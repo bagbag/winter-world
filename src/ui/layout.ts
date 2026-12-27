@@ -49,3 +49,12 @@ export function spread(points: readonly { x: number; y: number }[], gapX: number
   }
   return p;
 }
+
+/** Wie `spread`, aber wenn der Platz nicht für alle reicht, fallen Punkte vom Ende der Liste weg, bis keiner einen anderen bedeckt. */
+export function seat(points: readonly { x: number; y: number }[], gapX: number, gapY: number, width: number, height: number): { x: number; y: number }[] {
+  for (let n = points.length; n > 1; n--) {
+    const p = spread(points.slice(0, n), gapX, gapY, width, height);
+    if (!p.some((a, i) => p.slice(i + 1).some((b) => gapX - Math.abs(a.x - b.x) > 2 && gapY - Math.abs(a.y - b.y) > 2))) return p;
+  }
+  return spread(points.slice(0, 1), gapX, gapY, width, height);
+}

@@ -1,0 +1,483 @@
+import type {
+  Answer, Ask, Atlas, Clock, DoorView, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, Spot, Thing, ThingId, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
+} from '../contract.ts';
+import { DOORS, doorOpen } from '../advent.ts';
+import { pose, type Path } from '../core/path.ts';
+import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
+import { QUARTERS, LAKE, floorAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
+import { TABLE } from '../world/table/regions.ts';
+import { places as planned, regions, things } from '../world/places.ts';
+import { outfitOf, portrait } from '../view/folk/outfit.ts';
+import type { Edition } from './chronicle.ts';
+import type { EventName } from './events.ts';
+import type { Person } from './people.ts';
+import type { Route } from './rail.ts';
+import type { Vehicle } from './traffic.ts';
+import { HOME } from './visit.ts';
+import { DAY_SECONDS, type World } from './world.ts';
+import type { Elf } from './workshop.ts';
+
+/** Was ein Eingriff zeigt und hören lässt. Die Welt selbst bleibt ohne Browser lauffähig. */
+export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void };
+/** Gehört der Welt, steht aber nicht in `World.save` */
+export type Kept = { readonly greeting?: string; readonly route?: string; readonly papers?: readonly Paper[] };
+export type Body = { readonly kind: 'mensch'; readonly it: Person } | { readonly kind: 'wichtel'; readonly it: Elf };
+
+const GREETING = 'Frohe Weihnachten!';
+const ROUTES = [{ id: 'auto', name: 'nach Fahrplan' }, { id: 'see', name: 'See und Tunnel' }, { id: 'stadt', name: 'Stadtbogen' }] as const;
+const SWITCH: ThingId = 'ding:weiche-bahnhof';
+const lever = (i: number): ThingId => `ding:hebel-${i}`;
+/** Vom Schaltpult aus geschaltete Viertel, in der Reihenfolge der Hebel */
+const LEVERS = QUARTERS.slice(0, 5);
+/** Was als Fund ins Heft kommt; der Satz ist der des Ortes. */
+const FINDS: readonly PlaceId[] = ['ort:pinzette', 'ort:schneemann', 'ort:eisloch', 'ort:fuchsbau', 'ort:keks', 'ort:burgruine'];
+const slug = (s: string): string => s.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+const housePlace = (h: House): PlaceId => `ort:haus-${h.key.replace('/', '-')}`;
+/** Wer keinen Beruf im Namen trägt */
+const TITLES = /^(Bäcker|Elektrikerin|Fremdenführerin|Bahnhofsvorsteher|Eisangler|Astronomin|Förster|Skilehrer|Senn|Sennerin|Mesner|Tourist)\b/;
+const weatherNames: Readonly<Record<string, WeatherName>> = { 'Klar und knackig kalt.': 'klar', 'Bedeckt, mit Aussicht auf Kakao.': 'wolken', 'Schnee. Danach vermutlich Schnee.': 'schnee', 'Sturm. Mützen festhalten.': 'sturm', 'Nebel. Bitte langsam staunen.': 'nebel' };
+
+/** Orte rund um die Platte, die zu keinem Areal gehören */
+const rim = (levers: Spot): Place[] => ([
+  ['schaltpult', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', levers.x, levers.y, levers.z, -Math.PI / 2, 1.15],
+  ['keks', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', -46, -5, 79, 0, 0.4],
+  ['farben', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', 50, -4, 79, 0, 0.4],
+] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: 'region:stadt', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: 24 }, rank: 2 }));
+
+const line = (p: Path, step = 3): XZ[] => {
+  const o = pose(), n = Math.ceil(p.len / step);
+  return Array.from({ length: n + 1 }, (_, i) => (p.at((i / n) * p.len, o), [o.x, o.z] as XZ));
+};
+const shore = (): XZ[] => Array.from({ length: 33 }, (_, i) => [LAKE.x + Math.cos((i / 16) * Math.PI) * LAKE.rx, LAKE.z + Math.sin((i / 16) * Math.PI) * LAKE.rz]);
+const stream = (): XZ[] => {
+  const l = line(river, 2), side = (k: number): XZ[] => l.map(([x, z]) => [x + k, z]);
+  return [...side(-1.5), ...side(1.5).reverse()];
+};
+
+/** Übersetzt die Welt für die Oberfläche und führt ihre Bitten aus. Kennt weder Kamera noch Browser. */
+export class SimPort implements WorldPort {
+  readonly atlas: Atlas;
+  private readonly w: World;
+  private readonly fx: Effects;
+  private readonly bodies = new Map<PersonId, Body>();
+  private readonly ids = new Map<Person | Elf, PersonId>();
+  private readonly homes = new Map<PlaceId, House>();
+  private readonly listeners = new Set<(e: WorldEvent) => void>();
+  private readonly happening = new Map<string, Happening>();
+  private readonly levers = LEVERS.map(() => 'an');
+  private readonly later: { at: number; run: () => void }[] = [];
+  private news: Paper[] = [];
+  private hour = 0;
+  private pace: Pace = 'läuft';
+  private warp: { hour: number; then: () => void } | null = null;
+  /** Gespeicherter Gruß; ein Gruß aus dem Link gilt nur für diesen Besuch. */
+  private hello = '';
+
+  constructor(w: World, fx: Effects, at: { readonly panel: Spot; readonly levers: readonly Spot[]; readonly view: Atlas['view'] }) {
+    this.w = w;
+    this.fx = fx;
+    const id = (base: string): PersonId => {
+      for (let n = 1; ; n++) {
+        const q: PersonId = `person:${slug(base)}${n > 1 ? `-${n}` : ''}`;
+        if (!this.bodies.has(q)) return q;
+      }
+    };
+    for (const p of w.people.list) this.enter(id(p.name), { kind: 'mensch', it: p });
+    for (const e of w.workshop.elves) this.enter(id(`wichtel ${e.name}`), { kind: 'wichtel', it: e });
+    const own: Place[] = houses.map((h) => {
+      this.homes.set(housePlace(h), h);
+      const trade = h.role !== 'wohn' && h.role !== 'chalet';
+      return { id: housePlace(h), region: 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3 };
+    });
+    const places = [...planned, ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
+    const switches: Thing[] = [
+      ...LEVERS.map((name, i): Thing => ({ kind: 'hebel', id: lever(i), place: 'ort:schaltpult', name, verb: `Strom ${name} schalten`, sign: 'hebel', at: at.levers[i]!, brass: true, positions: [{ id: 'an', name: 'an' }, { id: 'aus', name: 'aus' }] })),
+      { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
+    ];
+    this.atlas = {
+      half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown)], water: [shore(), stream()],
+      finds: FINDS.flatMap((f) => places.filter((p) => p.id === f).map(({ id: ref, name, text, sign }) => ({ ref, name, text, sign }))), thread: [],
+    };
+    w.on((kind) => {
+      if (kind === 'zeitung') this.print();
+    });
+  }
+  private enter(id: PersonId, b: Body): void {
+    this.bodies.set(id, b);
+    this.ids.set(b.it, id);
+  }
+  /** Für die Kamera: wer hinter einer Kennung steht und umgekehrt */
+  body(id: PersonId): Body | null {
+    return this.bodies.get(id) ?? null;
+  }
+  people(): PersonId[] {
+    return [...this.bodies.keys()];
+  }
+  idOf(p: Person | Elf): PersonId {
+    return this.ids.get(p)!;
+  }
+
+  /* -------------------------------------------------------------- Dauer */
+  restore(k: Kept): void {
+    if (typeof k.greeting === 'string') this.greet(k.greeting, true);
+    if (ROUTES.some((r) => r.id === k.route)) this.w.rail.route = k.route as Route;
+    if (Array.isArray(k.papers)) this.news = k.papers.filter((p) => p && typeof p.day === 'number' && typeof p.lead?.text === 'string' && Array.isArray(p.items));
+  }
+  kept(): Kept {
+    return { greeting: this.hello, route: this.w.rail.route, papers: this.news };
+  }
+  /** Gruß auf dem Schild am Bahnhof. `keep` false: nur für diesen Besuch */
+  greet(text: string, keep: boolean): void {
+    const t = text.trim().slice(0, 36);
+    if (keep) this.hello = t;
+    gruss.text = t || GREETING;
+  }
+  /** Beim Start: Die heutige Ausgabe bleibt nach dem Neuladen, wie sie war, außer es gibt schon eine neuere. */
+  open(): void {
+    if (this.w.chronicle.edition?.day === this.w.day || this.news[0]?.day !== this.w.day) this.print();
+  }
+  /** Aktuelle Ausgabe festhalten; druckt eine, wenn es für heute noch keine gibt. */
+  print(): void {
+    const e = this.w.chronicle.edition?.day === this.w.day ? this.w.chronicle.edition : this.w.chronicle.print(), p = this.paper(e);
+    this.news = [p, ...this.news.filter((q) => q.day !== p.day)].slice(0, 7);
+    this.emit({ kind: 'zeitung', day: p.day });
+  }
+  private paper(e: Edition): Paper {
+    const item = (q: { text: string }) => ({ text: q.text, at: this.mentioned(q.text), story: null });
+    return { day: e.day, lead: item(e.lead), items: e.items.map(item), ad: e.ad, forecast: e.forecast, forecastWeather: weatherNames[e.forecast] ?? null, sky: e.sky };
+  }
+  /** Wen oder was eine Meldung nennt; der längste Name gilt. */
+  private mentioned(text: string): Ref | null {
+    let best: Ref | null = null, len = 3;
+    const test = (ref: Ref, name: string) => {
+      if (name.length > len && text.includes(name)) [best, len] = [ref, name.length];
+    };
+    for (const [id, b] of this.bodies) if (b.kind === 'mensch') test(id, b.it.name);
+    for (const p of this.atlas.places) test(p.id, p.name);
+    return best;
+  }
+
+  /* ------------------------------------------------------------ je Bild */
+  /** Vor `World.advance` */
+  tick(): void {
+    const w = this.w, h = this.warp;
+    if (h) {
+      // Zeit läuft vor bis zur gewünschten Stunde
+      const left = (((h.hour - w.hour) % 24) + 24) % 24;
+      w.dayRate = (Math.max(1.2, Math.min(7, left * 2.2)) * DAY_SECONDS) / 24;
+      if (left < 0.12 || left > 23.7) {
+        w.hour = h.hour;
+        this.warp = null;
+        h.then();
+      }
+    }
+    if (!this.warp) w.dayRate = { läuft: 1, eilt: 6, steht: 0 }[this.pace];
+    // Abendausgabe: Was seit dem Morgen geschah, soll nicht bis morgen warten.
+    if (this.hour < 18 && w.hour >= 18 && w.hour - this.hour < 6) {
+      w.chronicle.print();
+      this.print();
+    }
+    this.hour = w.hour;
+    for (let i = this.later.length - 1; i >= 0; i--) if (this.later[i]!.at <= w.time) this.later.splice(i, 1)[0]!.run();
+    LEVERS.forEach((_, i) => {
+      const now = w.power.failed[i] ? 'aus' : 'an';
+      if (now !== this.levers[i]) this.emit({ kind: 'griff', thing: lever(i), position: (this.levers[i] = now) });
+    });
+    const now = this.current();
+    for (const q of now) if (!this.happening.has(q.id)) this.emit({ kind: 'geschehen', what: q, on: true });
+    for (const [id, q] of this.happening) if (!now.some((n) => n.id === id)) this.emit({ kind: 'geschehen', what: q, on: false });
+    this.happening.clear();
+    for (const q of now) this.happening.set(q.id, q);
+  }
+  /** Vorlauf zu einer Stunde; jede andere Bitte um eine Stunde bricht ihn ab. */
+  warpTo(hour: number, then: () => void): void {
+    this.warp = { hour, then };
+  }
+  stopWarp(): void {
+    this.warp = null;
+  }
+  private current(): Happening[] {
+    const w = this.w, on = (n: string) => w.events.t[n]! >= 0, out: Happening[] = [];
+    if (on('katze')) out.push({ id: 'katze', text: 'Eine sehr große Katze schaut herein', at: 'ort:schaltpult', weight: 9 });
+    if (w.power.out) out.push({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 });
+    if (on('schlitten')) out.push({ id: 'schlitten', text: 'Etwas mit Glöckchen fliegt vorbei', at: 'ort:kirche', weight: 9 });
+    if (w.events.aurora > 0.05) out.push({ id: 'polarlicht', text: 'Polarlicht über den Bergen', at: 'ort:sternwarte', weight: 8 });
+    if (on('feuerwerk')) out.push({ id: 'feuerwerk', text: 'Feuerwerk über dem Markt', at: 'ort:markt', weight: 8 });
+    if (w.weather.kind === 'sturm') out.push({ id: 'sturm', text: 'Schneesturm. Mützen festhalten', at: 'ort:bauhof', weight: 5 });
+    if (w.weather.kind === 'nebel') out.push({ id: 'nebel', text: 'Der Nebel hat die Stadt verschluckt', at: 'ort:sternwarte', weight: 4 });
+    if (w.events.procession) out.push({ id: 'laternen', text: 'Laternenumzug um den Markt', at: 'ort:kirche', weight: 6 });
+    if (on('sternschnuppe')) out.push({ id: 'sternschnuppe', text: 'Eine Sternschnuppe. Schnell, wünsch dir was', at: 'ort:sternwarte', weight: 3 });
+    return out;
+  }
+  private emit(e: WorldEvent): void {
+    for (const l of [...this.listeners]) l(e);
+  }
+  on(l: (e: WorldEvent) => void): () => void {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+
+  /* -------------------------------------------------------------- Lesen */
+  clock(): Clock {
+    const w = this.w;
+    return { day: w.day, hour: w.hour, pace: this.pace, weather: w.weather.kind, weatherAuto: w.weather.auto, night: 1 - w.daylight };
+  }
+  happenings(): readonly Happening[] {
+    return [...this.happening.values()];
+  }
+  stories(): readonly [] {
+    return [];
+  }
+  papers(): readonly Paper[] {
+    return this.news;
+  }
+  doors(): readonly DoorView[] {
+    return DOORS.map(({ title, text, sign }, i) => ({ n: i + 1, title, text, sign, available: doorOpen(i + 1) }));
+  }
+  greeting(): string {
+    return gruss.text;
+  }
+  position(id: ThingId): string | null {
+    if (id === SWITCH) return this.w.rail.route;
+    const i = LEVERS.findIndex((_, k) => lever(k) === id);
+    return i < 0 ? null : this.w.power.failed[i] ? 'aus' : 'an';
+  }
+  /** Nächster benannter Ort im Umkreis */
+  near(x: number, z: number, r: number): PlaceId | null {
+    let best: PlaceId | null = null;
+    for (const p of this.atlas.places) {
+      const d = Math.hypot(p.at.x - x, p.at.z - z);
+      if (p.rank < 3 && d < r) [best, r] = [p.id, d];
+    }
+    return best;
+  }
+  /** Fahrzeug, in dem jemand sitzt */
+  carrier(p: Person): VehicleId | null {
+    if (!p.aboard) return null;
+    const t = this.w.rail.trains.find((q) => q.name === p.aboard), c = t ? null : this.w.traffic.cars.find((q) => q.name === p.aboard);
+    return t ? `fahrzeug:zug-${t.id}` : c ? `fahrzeug:auto-${c.id}` : null;
+  }
+  private behind(p: Person): PlaceId | null {
+    const d = p.within ? this.w.people.visits.doors.get(p.within) : undefined;
+    return d ? (d.house ? housePlace(d.house) : this.near(d.at[0], d.at[1], 14)) : p.inside && p.home ? housePlace(p.home) : null;
+  }
+  private where(p: Person): Whereabouts {
+    const v = this.carrier(p);
+    if (v) return { kind: 'fahrzeug', vehicle: v, text: v.startsWith('fahrzeug:zug') ? 'sitzt im Zug' : 'sitzt am Steuer' };
+    const h = this.behind(p);
+    if (h) return { kind: 'haus', place: h, awake: p.awake || !!p.within };
+    return { kind: 'draußen', place: this.near(p.x, p.z, 16) };
+  }
+  person(id: PersonId): PersonView | null {
+    const b = this.bodies.get(id);
+    if (!b) return null;
+    if (b.kind === 'wichtel') {
+      const e = b.it, hue = `#${portrait(outfitOf(e.name, { elf: true })).hat.slice(1)}`;
+      return { id, number: 501 + e.id, name: e.name, look: { form: 'wichtel', coat: hsl(e.hue, 0.52, 0.42), hat: hue }, role: e.job, now: e.note || e.job, says: null, where: { kind: 'draußen', place: 'ort:werkstatt' }, plan: [], ties: [], story: null };
+    }
+    const p = b.it, where = this.where(p);
+    return {
+      id, number: 1 + p.id, name: p.name, look: this.look(p), role: this.role(p), says: null, where, plan: this.plan(p), ties: this.ties(p), story: null,
+      now: p.note || (where.kind === 'haus' ? (where.awake ? 'ist daheim' : 'schläft') : 'ist einfach da'),
+    };
+  }
+  private look(p: Person): Look {
+    const l = portrait(outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }));
+    return p.kind === 'fuchs' ? { ...l, form: 'fuchs', coat: '#c4622d' } : l;
+  }
+  private role(p: Person): string {
+    if (p.kind === 'fuchs') return 'Stammgast am Bratwurststand';
+    const after = p.name.split(', ')[1], title = TITLES.exec(p.name)?.[1];
+    if (after || title) return after ?? title!;
+    return p.home ? `${p.kind === 'kind' ? 'Kind, ' : ''}wohnt: ${p.home.name}` : p.kind === 'kind' ? 'Kind' : 'auf Besuch';
+  }
+  private plan(p: Person): PlanStop[] {
+    const steps = p.day?.steps;
+    if (!steps?.length) return [];
+    const h = this.w.hour;
+    let now = -1;
+    steps.forEach((s, i) => {
+      if (s.hour <= h) now = i;
+    });
+    // Vor dem ersten Schritt gilt noch der letzte des Vortags.
+    const night = now < 0;
+    return steps.map((s, i): PlanStop => ({ hour: s.hour, text: s.text, place: this.goal(p, s), state: night ? 'geplant' : i < now ? 'vorbei' : i === now ? 'jetzt' : 'geplant' }));
+  }
+  private goal(p: Person, s: NonNullable<Person['day']>['steps'][number]): PlaceId | null {
+    if ('at' in s && s.at === HOME) return p.home ? housePlace(p.home) : null;
+    const node = 'at' in s ? s.at : typeof s.visit === 'string' ? [this.w.people.visits.rooms.get(s.visit)?.offer.node ?? []].flat()[0] : undefined;
+    const n = node === undefined ? undefined : walk[poi[node] ?? -1];
+    return n ? this.near(n.x, n.z, 20) : null;
+  }
+  private ties(p: Person): Tie[] {
+    const out: Tie[] = [];
+    if (p.mate) out.push({ who: this.idOf(p.mate), text: 'ist gerade mit dabei' });
+    if (p.home) for (const q of this.w.people.list) if (q !== p && q !== p.mate && q.home === p.home && out.length < 4) out.push({ who: this.idOf(q), text: 'wohnt im selben Haus' });
+    return out;
+  }
+  private car(id: VehicleId): Vehicle | null {
+    return id.startsWith('fahrzeug:auto-') ? (this.w.traffic.cars[Number(id.slice(14))] ?? null) : null;
+  }
+  vehicle(id: VehicleId): VehicleView | null {
+    const t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined, c = this.car(id);
+    if (!t && !c) return null;
+    const aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
+    return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: false, aboard };
+  }
+  place(id: PlaceId): PlaceView | null {
+    const p = this.atlas.places.find((q) => q.id === id), h = this.homes.get(id), l = this.w.people.list;
+    if (!p) return null;
+    if (h) return { id, now: this.house(h), here: l.filter((q) => this.behind(q) === id).map((q) => this.idOf(q)) };
+    const r = Math.max(7, p.framing.height * 0.35);
+    const here = (id === 'ort:werkstatt' ? this.w.workshop.elves.filter((e) => e.visible) : l.filter((q) => (q.visible ? Math.hypot(q.x - p.at.x, q.z - p.at.z) < r : this.behind(q) === id))).slice(0, 12).map((q) => this.idOf(q));
+    const now = id === 'ort:schneemann' ? `Zurzeit ${(1 + this.w.people.snowman * 5.2).toFixed(1).replace('.', ',')} Einheiten hoch.` : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : 'Gerade niemand da.';
+    return { id, now, here };
+  }
+  private house(h: House): string {
+    const w = this.w;
+    if (w.power.failed[h.quarter]) return 'Alles dunkel. Jemand sucht Streichhölzer.';
+    const gift = h.role === 'chalet' ? 'Päckchen kommen hier mit der Gondel.' : w.parcels.delivered.has(h.id) ? 'Das Päckchen ist da, der Baum leuchtet.' : 'Wartet noch auf ein Päckchen.';
+    const who = w.people.list.filter((p) => p.home === h), home = who.find((p) => p.inside);
+    return who.length ? `${home ? `${home.name} ist ${home.awake ? 'daheim' : 'im Bett'}.` : 'Gerade niemand da.'} ${gift}` : gift;
+  }
+  private o = pose();
+  /** Wo etwas gerade ist, mit Höhe; bei Figuren im Haus oder Zug dessen Lage */
+  spot(ref: Ref): Spot | null {
+    const b = this.bodies.get(ref as PersonId), o = this.o;
+    if (b?.kind === 'wichtel') return { x: b.it.x, y: b.it.y + 0.6, z: b.it.z };
+    if (b) {
+      const w = b.it.visible ? null : this.where(b.it);
+      return w?.kind === 'haus' ? this.spot(w.place) : w?.kind === 'fahrzeug' ? this.spot(w.vehicle) : { x: b.it.x, y: b.it.y + 0.6, z: b.it.z };
+    }
+    if (ref.startsWith('fahrzeug:zug-')) {
+      const t = this.w.rail.trains[Number(ref.slice(13))];
+      if (!t) return null;
+      this.w.rail.carPose(t, Math.min(1, t.cars.length - 1), o);
+      return { x: o.x, y: 1.2, z: o.z };
+    }
+    const c = this.car(ref as VehicleId);
+    if (c) {
+      this.w.traffic.pose(c, o);
+      return { x: o.x, y: 0.9, z: o.z };
+    }
+    return (this.atlas.places.find((p) => p.id === ref) ?? this.atlas.things.find((t) => t.id === ref) ?? this.atlas.regions.find((r) => r.id === ref))?.at ?? null;
+  }
+  locate(ref: Ref): XZ | null {
+    const s = this.spot(ref);
+    return s && [s.x, s.z];
+  }
+  trains(): readonly TrainDot[] {
+    return this.w.rail.trains.map((t) => ({ id: `fahrzeug:zug-${t.id}`, name: t.name, line: t.cars.map((_, k): XZ => (this.w.rail.carPose(t, k, this.o), [this.o.x, this.o.z])) }));
+  }
+  /** Mitte jedes Wagens */
+  cars(train: number): Spot[] {
+    const t = this.w.rail.trains[train]!;
+    return t.cars.map((_, k) => (this.w.rail.carPose(t, k, this.o), { x: this.o.x, y: 1.2, z: this.o.z }));
+  }
+  vehicles(): VehicleId[] {
+    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
+  }
+  find(text: string, limit: number): readonly Hit[] {
+    const q = text.trim().toLocaleLowerCase('de');
+    const people = [...this.bodies.keys()].map((id): Hit => { const p = this.person(id)!; return { ref: id, name: p.name, now: p.now, picture: p.look }; });
+    if (!q) {
+      const dull = new Set(['ist einfach da', 'ist daheim', 'schläft', '']), seen = new Set<string>();
+      return people.filter((h) => { const b = this.bodies.get(h.ref as PersonId)!; return b.kind === 'mensch' && b.it.visible && !dull.has(h.now) && !seen.has(h.now) && seen.add(h.now); }).slice(0, limit);
+    }
+    const all = [...people, ...this.vehicles().map((id): Hit => { const v = this.vehicle(id)!; return { ref: id, name: v.name, now: v.now, picture: v.sign }; }), ...this.atlas.places.map((p): Hit => ({ ref: p.id, name: p.name, now: p.text, picture: p.sign }))];
+    const rank = (h: Hit): number => { const n = h.name.toLocaleLowerCase('de'); return n.startsWith(q) || n.includes(` ${q}`) ? 0 : n.includes(q) ? 1 : 2; };
+    return all.filter((h) => `${h.name} ${h.now}`.toLocaleLowerCase('de').includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+  }
+
+  /* -------------------------------------------------------------- Bitten */
+  ask(a: Ask): Answer {
+    const w = this.w, done: Answer = { ok: true, when: 'sofort' };
+    switch (a.kind) {
+      case 'stunde':
+        this.warp = null;
+        w.hour = a.hour;
+        return done;
+      case 'gang':
+        this.pace = a.pace;
+        return done;
+      case 'wetter':
+        w.weather.auto = a.weather === 'auto';
+        // Von Hand Gewähltes bleibt, bis jemand etwas anderes wählt.
+        w.weather.set(a.weather === 'auto' ? w.weather.kind : a.weather, a.weather === 'auto' ? 20 : 1e9);
+        return done;
+      case 'gruß':
+        this.greet(a.text, true);
+        return done;
+      case 'werfen':
+        return this.throwAt(a.at, a.on);
+      case 'baum':
+        this.fx.touch('tanne', a.at);
+        for (let i = 0; i < 7; i++) this.after(i * 0.07, () => this.fx.puff({ x: a.at.x + Math.sin(i * 2.4) * 0.7, y: a.at.y + 2.4 - i * 0.3, z: a.at.z + Math.cos(i * 2.4) * 0.7 }));
+        return done;
+      case 'klopfen':
+        return this.knock(a.place);
+      case 'berühren':
+        return this.handle(a.thing, a.position);
+      case 'überraschung':
+        return this.surprise();
+    }
+  }
+  private after(sec: number, run: () => void): void {
+    this.later.push({ at: this.w.time + sec, run });
+  }
+  private throwAt(at: Spot, on: Ref | null): Answer {
+    const v = this.w.viewer, dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
+    const b = on ? this.bodies.get(on as PersonId) : undefined;
+    this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: b?.kind === 'mensch' ? b.it : null });
+    this.after(t, () => {
+      this.fx.touch('schneeball', at);
+      this.fx.puff({ x: at.x, y: at.y + 0.1, z: at.z });
+    });
+    return { ok: true, when: 'sofort' };
+  }
+  private knock(id: PlaceId): Answer {
+    const h = this.homes.get(id);
+    if (!h) return { ok: false, text: 'Hier gibt es keine Tür zum Klopfen.' };
+    this.fx.touch('haustür', { x: h.door[0], y: h.y + 1, z: h.door[1] });
+    const home = this.w.people.list.filter((p) => p.home === h && p.inside), up = home.find((p) => p.awake);
+    return { ok: true, when: 'sofort', text: up ? `${up.name} ruft: Moment!` : home.length ? 'Drinnen dreht sich jemand auf die andere Seite.' : 'Niemand macht auf.' };
+  }
+  private handle(id: ThingId, position?: string): Answer {
+    const w = this.w, t = this.atlas.things.find((q) => q.id === id), l = t?.positions;
+    if (!t || (position !== undefined && !l?.some((p) => p.id === position))) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };
+    const now = this.position(id), next = position ?? l?.[(l.findIndex((p) => p.id === now) + 1) % l.length]!.id ?? null;
+    if (id === SWITCH) {
+      w.rail.route = next as Route;
+      this.fx.touch('weiche', t.at);
+      this.emit({ kind: 'griff', thing: id, position: next });
+      return { ok: true, when: 'gleich', text: { auto: 'Ab jetzt wieder nach Fahrplan.', see: 'Der nächste Zug fährt um den See.', stadt: 'Der nächste Zug nimmt den Stadtbogen.' }[next as Route] };
+    }
+    const i = LEVERS.findIndex((_, k) => lever(k) === id);
+    if (i < 0) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };
+    if (next === 'an' && w.power.working === i) return { ok: false, text: 'Hier arbeitet gerade Elektrikerin Volta. Gleich leuchtet es von selbst.' };
+    if (next === now) return { ok: true, when: 'sofort' };
+    this.fx.touch('hebel', t.at);
+    w.power.failed[i] = next === 'aus';
+    if (next === 'an') w.emit('strom', i);
+    return { ok: true, when: 'sofort', text: next === 'aus' ? `${t.name} ist dunkel. Elektrikerin Volta fährt los.` : `${t.name} leuchtet wieder.` };
+  }
+  private surprise(): Answer {
+    const w = this.w, night = w.daylight < 0.1;
+    const list: [EventName, string][] = [['katze', 'Klick. Hat da etwas geschnurrt?'], ['schneesturm', 'Klick. Oh. Das war der Sturm.'], ['nebel', 'Klick. Wo ist die Stadt hin?'], ['laternen', 'Klick. Irgendwo werden Laternen angezündet.'], ['stromausfall', 'Klick. Das war wohl der falsche Knopf.'],
+      ...(night ? ([['polarlicht', 'Klick. Schau mal nach oben.'], ['feuerwerk', 'Klick. Über dem Markt tut sich etwas.'], ['schlitten', 'Klick. Hörst du die Glöckchen?'], ['sternschnuppe', 'Klick. Schnell, wünsch dir was!']] as [EventName, string][]) : [])];
+    for (const [, [n, text]] of list.map((l) => [Math.random(), l] as const).sort((a, b) => a[0] - b[0]))
+      if (w.events.trigger(n)) {
+        if (n === 'nebel' || n === 'schneesturm') w.weather.auto = true;
+        return { ok: true, when: 'gleich', text };
+      }
+    return { ok: false, text: 'Klick. Diesmal passiert nichts. Es ist schon genug los.' };
+  }
+}
+
+const hsl = (h: number, s: number, l: number): string => {
+  const f = (n: number): string => {
+    const k = (n + h * 12) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};

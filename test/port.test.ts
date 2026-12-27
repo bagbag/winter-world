@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Ref, WorldEvent } from '../src/contract.ts';
+import { SimPort } from '../src/sim/port.ts';
+import { World } from '../src/sim/world.ts';
+
+const spot = { x: 200, y: 5, z: 30 };
+const make = (seconds = 5) => {
+  const w = new World(), touched: string[] = [];
+  const port = new SimPort(w, { touch: (n) => touched.push(n), puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
+  const run = (sec: number) => {
+    for (let i = 0; i < sec * 30; i++) {
+      port.tick();
+      w.step(1 / 30);
+    }
+    port.tick();
+  };
+  run(seconds);
+  const events: WorldEvent[] = [];
+  port.on((e) => events.push(e));
+  return { w, port, run, events, touched };
+};
+
+test('jede Kennung ist eindeutig, auffindbar und liegt irgendwo', () => {
+  const { port } = make(), a = port.atlas;
+  const all: Ref[] = [...port.people(), ...port.vehicles(), ...a.places.map((p) => p.id), ...a.things.map((t) => t.id), ...a.regions.map((r) => r.id)];
+  assert.equal(new Set(all).size, all.length);
+  for (const r of all) assert.ok(port.locate(r)?.every(Number.isFinite), r);
+  const places = new Set(a.places.map((p) => p.id));
+  for (const t of a.things) assert.ok(places.has(t.place), `${t.id}: Ort ${t.place} fehlt`);
+  for (const id of port.people()) {
+    const p = port.person(id)!;
+    assert.ok(p.name && p.role && p.now, id);
+    assert.match(p.look.coat + p.look.hat, /^(#[0-9a-f]{6}){2}$/);
+    if (p.where.kind !== 'fahrzeug' && p.where.place) assert.ok(places.has(p.where.place), p.where.place);
+    assert.ok(p.plan.filter((s) => s.state === 'jetzt').length <= 1);
+  }
+  assert.equal(port.find('eilig', 5)[0]?.ref, 'person:herr-eilig');
+  assert.ok(port.find('', 4).length <= 4);
+});
+
+test('Hebel schaltet ein Viertel, meldet die Stellung und auch Voltas Reparatur', () => {
+  const { w, port, run, events } = make();
+  assert.equal(port.position('ding:hebel-1'), 'an');
+  assert.ok(port.ask({ kind: 'berühren', thing: 'ding:hebel-1' }).ok);
+  run(0.1);
+  assert.ok(w.power.failed[1]);
+  assert.deepEqual(events.filter((e) => e.kind === 'griff'), [{ kind: 'griff', thing: 'ding:hebel-1', position: 'aus' }]);
+  w.power.failed[1] = false;
+  run(0.1);
+  assert.deepEqual(events.filter((e) => e.kind === 'griff').at(-1), { kind: 'griff', thing: 'ding:hebel-1', position: 'an' });
+  assert.equal(port.ask({ kind: 'berühren', thing: 'ding:hebel-1', position: 'quer' }).ok, false);
+});
+
+test('Gruß, Weiche und Zeitungen überstehen das Speichern, der Gruß aus dem Link nicht', () => {
+  const a = make();
+  a.port.ask({ kind: 'gruß', text: 'Hallo Oma' });
+  a.port.ask({ kind: 'berühren', thing: 'ding:weiche-bahnhof', position: 'see' });
+  a.port.print();
+  a.port.greet('Nur heute', false);
+  assert.equal(a.port.greeting(), 'Nur heute');
+  const b = make();
+  b.port.restore(JSON.parse(JSON.stringify(a.port.kept())));
+  assert.equal(b.port.greeting(), 'Hallo Oma');
+  assert.equal(b.port.position('ding:weiche-bahnhof'), 'see');
+  assert.equal(b.port.papers()[0]?.lead.text, a.port.papers()[0]?.lead.text);
+  b.port.restore({ route: 'mond' });
+  assert.equal(b.port.position('ding:weiche-bahnhof'), 'see');
+});
+
+test('Neu geladen steht die heutige Zeitung noch da, ein neuer Tag bringt eine neue', () => {
+  const a = make();
+  a.w.chronicle.log('probe', 'Etwas Großes ist geschehen.', 99);
+  a.port.open();
+  const lead = a.port.papers()[0]!.lead.text;
+  assert.equal(lead, 'Etwas Großes ist geschehen.');
+  const b = make();
+  b.port.restore(a.port.kept());
+  b.port.open();
+  assert.equal(b.port.papers()[0]!.lead.text, lead);
+  b.w.day++;
+  b.port.open();
+  assert.deepEqual(b.port.papers().map((p) => p.day), [b.w.day, b.w.day - 1]);
+});
+
+test('Vorlauf erreicht die Stunde, eine neue Bitte bricht ihn ab', () => {
+  const { w, port, run } = make();
+  let there = 0;
+  port.warpTo(18, () => there++);
+  run(12);
+  assert.equal(there, 1);
+  assert.ok(w.hour >= 18 && w.hour < 19);
+  port.warpTo(6, () => there++);
+  port.ask({ kind: 'stunde', hour: 12 });
+  run(2);
+  assert.equal(there, 1);
+  port.ask({ kind: 'gang', pace: 'steht' });
+  const h = w.hour;
+  run(1);
+  assert.ok(Math.abs(w.hour - h) < 0.05);
+});
+
+test('Überraschung meldet ihr Ereignis erst nach der Antwort', () => {
+  const { port, run, events } = make();
+  const a = port.ask({ kind: 'überraschung' });
+  assert.equal(events.length, 0);
+  assert.ok(a.text);
+  run(1);
+  if (a.ok) assert.ok(events.some((e) => e.kind === 'geschehen' && e.on));
+});

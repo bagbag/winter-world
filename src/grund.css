@@ -1,0 +1,3 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; color: #f5ead4; }
+canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; outline: none; }
+#meldung { position: fixed; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; font: 18px 'Barlow Semi Condensed', sans-serif; background: #050608; }

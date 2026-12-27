@@ -1,7 +1,7 @@
 import type { Place, PlaceId, Ref, Region, Thing, XZ } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
-import { spread } from './layout.ts';
+import { seat } from './layout.ts';
 import { face, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
@@ -91,7 +91,7 @@ export class MapPanel implements Panel {
     const b = () => ui.memory.book;
     this.lists = [
       list('Gerade jetzt', () => (this.zoom ? [] : world.happenings().map((q) => ({ ref: q.at, name: q.text, now: '', picture: face(world, q.at)?.picture ?? ('stern' as const), lamp: q.weight >= 5 })))),
-      list('Hier', () => (this.zoom ? faces(this.pinned().map((p) => p.id)).map((r) => ({ ...r, now: this.switchText(r.ref) ?? r.now })) : [])),
+      list('Hier', () => (this.zoom ? faces(this.pinned(2).sort((p, q) => Number('kind' in p) - Number('kind' in q)).map((p) => p.id)).map((r) => ({ ...r, now: this.switchText(r.ref) ?? r.now })) : [])),
       list('Bekannte', () => (this.zoom ? [] : faces(b().known))),
       list('Zuletzt besucht', () => (this.zoom ? [] : faces(b().recent.filter((r) => !b().known.includes(r as never))))),
       list('Gerade unterwegs', () => (this.zoom ? [] : world.find('', 5).filter((q) => !b().known.includes(q.ref as never) && !b().recent.includes(q.ref)).map((q) => ({ ...q })))),
@@ -116,12 +116,12 @@ export class MapPanel implements Panel {
     const p = this.ui.world.position(t.id);
     return t.positions.find((q) => q.id === p)?.name ?? '';
   }
-  /** Orte von Rang 1 und 2 und die Weichen der vergrößerten Gegend */
-  private pinned(): Pin[] {
+  /** Weichen und Orte der vergrößerten Gegend, Wichtiges zuerst. Auf schmaler Tafel nur Rang 1, der Rest steht in der Liste. */
+  private pinned(rank: 1 | 2): Pin[] {
     const a = this.ui.world.atlas, z = this.zoom;
     if (!z) return [];
     const mine = new Set<PlaceId>(a.places.filter((p) => p.region === z.id).map((p) => p.id));
-    return [...a.places.filter((p) => mine.has(p.id) && p.rank < 3), ...a.things.filter((t) => t.kind === 'weiche' && mine.has(t.place))];
+    return [...a.things.filter((t) => t.kind === 'weiche' && mine.has(t.place)), ...a.places.filter((p) => mine.has(p.id) && p.rank <= rank).sort((p, q) => p.rank - q.rank)];
   }
   private go(to: Ref | 'tisch'): void {
     this.ui.view.order({ kind: 'reisen', to });
@@ -168,9 +168,9 @@ export class MapPanel implements Panel {
       return;
     }
     // Bei großer Schrift sind auch die Tasten größer
-    const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, names = this.size.w > 560 * k, list = this.pinned(), real = list.map((p) => this.pos(p.at.x, p.at.z));
-    const free = spread(real, (names ? 118 : 52) * k, (names ? 78 : 52) * k, this.size.w, this.size.h);
-    this.pins.replaceChildren(...list.map((p, i) => {
+    const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, names = this.size.w > 560 * k, list = this.pinned(names ? 2 : 1), real = list.map((p) => this.pos(p.at.x, p.at.z));
+    const free = seat(real, (names ? 118 : 52) * k, (names ? 78 : 52) * k, this.size.w, this.size.h);
+    this.pins.replaceChildren(...list.slice(0, free.length).map((p, i) => {
       const n = h('button', { type: 'button', class: `ort${'kind' in p ? ' weiche' : ''}`, 'data-ref': p.id, title: p.name, onclick: () => this.pick(p.id) }, h('span', { class: 'taste klein' }, drawing(sign(p.sign))), h('b', { class: names ? '' : 'nurlaut' }, p.name));
       const at = free[i]!, r = real[i]!;
       n.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;

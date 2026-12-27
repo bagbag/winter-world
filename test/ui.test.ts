@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Store } from '../src/contract.ts';
 import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
-import { insetsOf, spread } from '../src/ui/layout.ts';
+import { insetsOf, seat, spread } from '../src/ui/layout.ts';
 import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
 
 const store = (init: Record<string, string> = {}): Store & { data: Record<string, string> } => {
@@ -86,4 +86,12 @@ test('gedrängte Tasten rücken auseinander und bleiben im Rahmen', () => {
     assert.ok(p[a]!.x >= 26 && p[a]!.x <= 324 && p[a]!.y >= 26 && p[a]!.y <= 194);
     for (let b = a + 1; b < p.length; b++) assert.ok(Math.abs(p[a]!.x - p[b]!.x) > 44 || Math.abs(p[a]!.y - p[b]!.y) > 44, `${a} und ${b} überdecken sich`);
   }
+});
+
+test('reicht der Platz nicht, fallen die unwichtigsten Tasten weg statt zu überlappen', () => {
+  const dense = Array.from({ length: 30 }, (_, i) => ({ x: 100 + (i % 6) * 12, y: 100 + Math.floor(i / 6) * 9 }));
+  const p = seat(dense, 52, 52, 337, 210);
+  assert.ok(p.length >= 8 && p.length < 30);
+  for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= 50 || Math.abs(a.y - b.y) >= 50);
+  assert.equal(seat(dense.slice(0, 5), 52, 52, 337, 210).length, 5);
 });

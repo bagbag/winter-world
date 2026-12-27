@@ -6,7 +6,7 @@ import type {
   Answer, Ask, Atlas, Clock, DoorView, Framing, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
   Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
 } from '../contract.ts';
-import { DOORS, doorOpen } from './advent.ts';
+import { DOORS, doorOpen } from '../advent.ts';
 
 const spot = (x: number, z: number) => ({ x, y: 0, z });
 const framing = (height: number): Framing => ({ yaw: 0, pitch: 0.55, height });
@@ -73,8 +73,6 @@ const THINGS: Thing[] = [
 ];
 const WORDS = 'Für dich, weil du hinschaust, auch wenn hier einmal gar nichts passiert. Bin gleich zurück.'.split(' ');
 
-/** Bilder hinter den 24 Türen, in Reihenfolge von DOORS */
-const DOOR_SIGNS: Sign[] = ['brot', 'pinzette', 'zug', 'stern', 'haus', 'berg', 'eis', 'geschenk', 'kurbel', 'tanne', 'kirche', 'stern', 'laterne', 'gondel', 'wurst', 'gondel', 'stern', 'schild', 'wetter', 'hebel', 'eis', 'kugel', 'geschenk', 'zug'];
 
 /** Rundweg durch Stützpunkte */
 function ring(p: readonly XZ[], per = 14): XZ[] {
@@ -295,7 +293,7 @@ export class FakeWorld implements WorldPort {
     return PAPERS;
   }
   doors(): readonly DoorView[] {
-    return DOORS.map((d, i) => ({ n: i + 1, title: d.title, text: d.text, sign: DOOR_SIGNS[i]!, available: doorOpen(i + 1) }));
+    return DOORS.map((d, i) => ({ n: i + 1, title: d.title, text: d.text, sign: d.sign, available: doorOpen(i + 1) }));
   }
   greeting(): string {
     return this.hello;
