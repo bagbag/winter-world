@@ -108,7 +108,7 @@ export const ringelhaus = (h: Ringel): Model => ({
   signs: h.besonders === 'ohmke' ? [{ text: 'Bitte nichts verändern', w: 1.3, h: 0.34, o: { bg: '#f0e6cc', fg: '#2a2320', px: 150 }, at: [-1.15, 0.78, 2.44], ry: 0 }] : [],
   smokes: [[-L - 0.95, 4.5, 0]],
 });
-/** Fernfassung für viele Häuser: rund 260 Dreiecke statt der Grundform */
+/** Fernfassung für viele Häuser: rund 150 Dreiecke statt der Grundform */
 export const ringelhausFern = (h: Ringel) => (g: Geo): void => {
   turn(g, [[0, -L], [R + 0.2, -L + 0.5], [R, -L + 1.65], [R, L - 1.65], [R + 0.2, L - 0.5], [0, L]], 8, 0, CY, 0, skin[h.art], { ...lying, snow: 0.75 });
   colors(h.nr).forEach((k, i) => turn(g, [[BANDS[i]![2] + 0.03, BANDS[i]![0] - 0.25], [BANDS[i]![2] + 0.03, BANDS[i]![0] + 0.25]], 8, 0, CY, 0, k, { ...lying, snow: 0.45 }));

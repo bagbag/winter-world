@@ -20,8 +20,6 @@ const lage = <S>(key: string, model: Model<S>, x: number, z: number, ry: number,
 const fest = (key: string, model: Model, x: number, z: number, ry = 0): Lage => lage(key, model, x, z, ry, () => undefined);
 
 const mittel = (l: readonly number[]): number => l.reduce((a, b) => a + b, 0) / l.length;
-/** Ohmke hebt ab, wenn etwas ausfällt, und täglich um vier zum Tee mit Volta. */
-const hoerer = (w: World): number => Math.max(smooth(15.95, 16, w.hour) * (1 - smooth(16.6, 16.65, w.hour)), smooth(0, 0.3, 1 - Math.min(...w.power.level)));
 
 /** Werte nach der Reihe für Widerstände. Haus 24 trägt das Schild Nr. 13 am roten Faden, Ohmke wohnt in 91. */
 export const RINGELHAEUSER: readonly (Ringel & { readonly x: number; readonly z: number; readonly ry: number })[] = [
@@ -57,12 +55,13 @@ export const lagen: readonly Lage[] = [
   fest('turm-mittel', turmMittel, 250.5, -31), fest('turm-klein', turmKlein, 230, -31), fest('tantal', tantal, 257.5, -34, -0.3),
   ...[0, 1, 2].map((i) => fest(`scheibe${i}`, keramikscheibe, 256 + i * 1.6, -26 + i * 1.7, L - 0.25)),
   fest('trafo-west', trafo, 232, -22.5), fest('trafo-ost', trafo, 247, -22.5),
-  lage('leitwarte', leitwarte, 240, -13, 0, (w) => ({ level: w.power.level, hoerer: hoerer(w), zittern: Math.sin(w.time * 7.3) * Math.sin(w.time * 1.9) })),
+  // Den Hörer hebt erst Ohmke selbst ab, wenn sie am Tischchen steht
+  lage('leitwarte', leitwarte, 240, -13, 0, (w) => ({ level: w.power.level, hoerer: 0, zittern: Math.sin(w.time * 7.3) * Math.sin(w.time * 1.9) })),
   lage('sicherungskasten', sicherungskasten, 252, -13.5, -0.12, (w) => ({ offen: smooth(0, 0.5, 1 - Math.min(...w.power.level)), failed: w.power.failed })),
   fest('warntafel', warntafel, 235, -4.6, 0.15), fest('bank-werk', sicherungsbank, 245.5, -5.5),
-  ...[[227, -3.8], [250.5, -3.8]].map(([x, z], i) => fest(`zaun-süd${i}`, stiftzaun(i ? 22 : 24), x!, z!)),
-  ...[[227, -41], [239, -41], [251, -41]].map(([x, z], i) => fest(`zaun-nord${i}`, stiftzaun(24), x!, z!)),
-  ...[-35, -23, -11].flatMap((z, i) => [fest(`zaun-west${i}`, stiftzaun(24), 220.8, z, L), fest(`zaun-ost${i}`, stiftzaun(24), 261.5, z, L)]),
+  ...([[227, 24], [250.5, 22], [258.75, 11]] as const).map(([x, n], i) => fest(`zaun-süd${i}`, stiftzaun(n), x, -3.8)),
+  ...([[227, 24], [239, 24], [251, 24], [259.25, 9]] as const).map(([x, n], i) => fest(`zaun-nord${i}`, stiftzaun(n), x, -41)),
+  ...([[-35, 24], [-23, 24], [-10.5, 26]] as const).flatMap(([z, n], i) => [fest(`zaun-west${i}`, stiftzaun(n), 220.8, z, L), fest(`zaun-ost${i}`, stiftzaun(n), 261.5, z, L)]),
   lage('spulenhaus', spulenhaus, 215, 20, 0, (w) => ({ drehung: spulenDrehung(w.hour) })),
   fest('bank-spule', sicherungsbank, 221.5, 27.6), fest('bank-siedlung', sicherungsbank, 272.8, 36.6),
   ...RINGELHAEUSER.map((h) => fest(`ring-${h.nr}`, ringelhaus(h), h.x, h.z, h.ry)),

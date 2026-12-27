@@ -118,4 +118,9 @@ export const leuchte = (art: 'steht' | 'beugt', color: number = LED.warm): Model
     lamps: [{ x: 0, y: bow ? 2.2 : 3.4, z, r: bow ? 6.2 : 6.8, color, power: 0.85 }],
   };
 };
-export const leuchteFern = (color: number = LED.warm) => (g: Geo): void => { g.box(0.3, 3, 0.12, 0, 0, 0, C.zinn); g.box(0.75, 0.9, 0.75, 0, 2.95, 0, color, lit(1.5)); };
+export const leuchteFern = (art: 'steht' | 'beugt', color: number = LED.warm) => (g: Geo): void => {
+  const bow = art === 'beugt';
+  g.box(0.3, bow ? 3.5 : 3, 0.12, 0, 0, 0, C.zinn);
+  if (bow) g.box(0.3, 0.12, 1.3, 0, 3.42, 0.6, C.zinn);
+  g.box(0.75, 0.9, 0.75, 0, bow ? 2.1 : 2.95, bow ? 1.25 : 0, color, lit(1.5));
+};
