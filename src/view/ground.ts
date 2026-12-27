@@ -1,11 +1,9 @@
 import * as THREE from 'three';
-import { makeRng } from '../core/math.ts';
 import { pose, type Path, type XZ } from '../core/path.ts';
 import {
-  GRID, GX, GZ, HALF_X, HALF_Z, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, crossingDefs, doorNode, hasWalk, heights, nodes,
-  poi, railFront, railMain, railTown, river, roads, sidingOffset, tunnels, walk, workshopTop, zebras,
+  GRID, GX, GZ, HALF_X, HALF_Z, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, doorNode, hasWalk, heights, nodes,
+  poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, workshopTop, zebras,
 } from '../world/layout.ts';
-import { Geo } from './geo.ts';
 import { Chart } from './maps.ts';
 import { GLSL_COMMON, U, paint } from './material.ts';
 import { Terrain } from './terrain.ts';
@@ -161,7 +159,7 @@ const FRAG_GROUND = /* glsl */ `
   diffuseColor.rgb = base * mix(vec3(0.44,0.49,0.60), vec3(1.0), ao);
 `;
 
-export type Ground = { group: THREE.Group; terrain: Terrain; fixed: Geo };
+export type Ground = { group: THREE.Group; terrain: Terrain };
 /**
  * `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Es steht vor dem Bodenshader.
  * Wer es übergibt, baut mit `buildEdges` auch die Kanten selbst; ohne `cut` bekommt der Tisch den einfachen Rand der Stadt.
@@ -171,7 +169,7 @@ export function buildGround(cut?: string): Ground {
   const terrain = new Terrain((cut ?? '') + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}`, {});
   group.add(terrain.group, water());
   if (cut === undefined) group.add(skirt());
-  return { group, terrain, fixed: rails() };
+  return { group, terrain };
 }
 
 /** Schnittkanten der Platte mit Erdschichten; vorn links bleibt die Werkstatt offen. */
@@ -266,47 +264,3 @@ function water(): THREE.Group {
   return group;
 }
 export const deep = { value: 0 };
-
-function rails(): Geo {
-  const g = new Geo();
-  g.snow = 0.25;
-  const o = pose(), o2 = pose();
-  const rng = makeRng(4);
-  const lay = (at: (s: number, out: typeof o) => void, len: number, skip: (s: number) => boolean) => {
-    for (let s = 0; s < len; s += 0.62) {
-      if (skip(s)) continue;
-      at(s, o);
-      g.box(1.9, 0.12, 0.26, o.x, 0.02, o.z, rng() < 0.5 ? 0x4a3829 : 0x57432f, { ry: Math.atan2(o.dx, o.dz) });
-    }
-    for (let s = 0; s < len - 0.01; s += 1.24) {
-      if (skip(s) || skip(s + 1.24)) continue;
-      at(s, o);
-      at(Math.min(len, s + 1.27), o2);
-      for (const k of [-0.55, 0.55]) {
-        const a = [o.x - o.dz * k, 0.2, o.z + o.dx * k], b = [o2.x - o2.dz * k, 0.2, o2.z + o2.dx * k];
-        const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!);
-        g.box(0.1, 0.14, l, (a[0]! + b[0]!) / 2, 0.13, (a[2]! + b[2]!) / 2, 0x8d8f96, { ry: Math.atan2(b[0]! - a[0]!, b[2]! - a[2]!), snow: 0 });
-      }
-    }
-  };
-  const inTunnel = (s: number) => tunnels.some(([a, b]) => s > a + 3 && s < b - 3);
-  lay((s, out) => railMain.at(s, out), railMain.len, inTunnel);
-  lay((s, out) => railTown.at(s, out), railTown.len, () => false);
-  for (const sd of [SIDING_W, SIDING_S])
-    lay((s, out) => {
-      railFront.at(sd.from + s, out, sidingOffset(sd, sd.from + s));
-      const a = { ...out };
-      railFront.at(sd.from + s + 0.2, o2, sidingOffset(sd, sd.from + s + 0.2));
-      const l = Math.hypot(o2.x - a.x, o2.z - a.z) || 1;
-      out.dx = (o2.x - a.x) / l;
-      out.dz = (o2.z - a.z) / l;
-    }, sd.to - sd.from, () => false);
-  // Bohlen am Übergang
-  for (const c of crossingDefs) {
-    const p = (c.track === 'front' ? railFront : railTown).at(c.sTrack, o);
-    const ry = Math.atan2(p.dx, p.dz);
-    for (const [k, w] of [[-1.15, 0.8], [0, 0.82], [1.15, 0.8]] as const)
-      for (let u = -3.6; u <= 3.6; u += 0.6) g.box(w, 0.2, 0.52, c.x - p.dz * k + p.dx * u, 0.02, c.z + p.dx * k + p.dz * u, 0x6a5846, { ry, snow: 0 });
-  }
-  return g;
-}

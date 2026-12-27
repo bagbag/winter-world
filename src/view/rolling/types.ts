@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { Draw } from './kit.ts';
 
 /** Quellpunkt für Dampf und Rauch in Weltkoordinaten; Reihenfolge wie `Sky.puff` */
-export type Puff = readonly [x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, vx: number, vz: number];
+export type Puff = readonly [x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, vx: number, vz: number, dense: number];
 export type Place = { readonly x: number; readonly y: number; readonly z: number };
 
 /** Alles, was ein Modell über seine Lage und seinen Zustand weiß. Es kennt weder Zug noch Welt. */
@@ -40,7 +40,7 @@ export interface Ride {
   track(z: number): THREE.Matrix4;
   /** Teil in der Lage `at` · (Verschiebung, Drehung, Größe) aufstellen */
   put(name: string, at: THREE.Matrix4, x?: number, y?: number, z?: number, rx?: number, ry?: number, rz?: number, sx?: number, sy?: number, sz?: number, color?: THREE.Color): void;
-  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back?: number): void;
+  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back?: number, dense?: number): void;
   /** Wahr, sooft der Fahrweg ein Vielfaches von `each` überschreitet */
   every(each: number, shift?: number): boolean;
   /** Wahr etwa `rate`-mal je Sekunde */

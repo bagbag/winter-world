@@ -250,6 +250,12 @@ const vanDoor = (s: 1 | -1): [string, Draw][] => [
   }],
   [`lieferwagen/schlusslicht${s}`, (g) => g.box(0.12, 0.08, 0.012, -s * 0.5, 0.06, -0.045, 0xff3a24, bulb(1.8))],
 ];
+/** Liegeplätze im Laderaum, der hinterste zuerst: x, z, Papier, Band. Die Simulation lädt höchstens sechs Päckchen. */
+export const CARGO = [
+  [-0.19, -1.0, 0x4a86c5, 0xb5342f], [0.18, -0.97, 0xe6c14a, 0xb5342f], [-0.18, -0.63, 0x4fa382, 0xb5342f],
+  [0.19, -0.6, 0xb8443a, 0xe0b95a], [-0.17, -0.26, 0xd98aa8, 0xb5342f], [0.18, -0.24, 0x7a63b0, 0xe0b95a],
+] as const;
+const VAN_FLOOR = 0.69;
 const van: Look = {
   parts: {
     'lieferwagen/lack': (g) => {
@@ -312,6 +318,12 @@ const van: Look = {
       for (const s of [-1, 1]) g.cyl(0.1, 0.1, 0.012, s * 0.44, 0.574, VF + 0.018, 0xfff0c8, bulb(3, { rx: Math.PI / 2 }), 10);
     },
     ...Object.fromEntries(([-1, 1] as const).flatMap((s) => vanDoor(s))),
+    ...Object.fromEntries(CARGO.map(([, , box, tie], i): [string, Draw] => [`lieferwagen/päckchen${i}`, (g) => {
+      const h = 0.2 + hash(i + 5) * 0.07;
+      soft(g, 0.28, h, 0.28, 0, 0, 0, box, lit(0.3), 0.015);
+      for (const [w, d] of [[0.06, 0.286], [0.286, 0.06]] as const) g.box(w, h + 0.004, d, 0, 0, 0, tie, lit(0.3));
+      for (const s of [-1, 1]) g.ball(0.045, s * 0.045, h + 0.025, 0, tie, lit(0.3, { sy: 0.6 }), 6);
+    }])),
     'lieferwagen/haube': (g) => plan(g, 1.3, 1.96, 0.12, 0, SNOW, {}, 0.14, 0.1, 0, 0.05, -0.64),
   },
   far: (g) => {
@@ -334,6 +346,8 @@ const van: Look = {
       r.put(`lieferwagen/türzier${s}`, r.body, s * 0.69, 0.38, -VF + 0.02, 0, a);
       if (r.light > 0.02) r.put(`lieferwagen/schlusslicht${s}`, r.body, s * 0.69, 0.38, -VF + 0.02, 0, a, 0, 1, 1, 1, col.setScalar(r.light * (r.brake ? 1.6 : 0.8)));
     }
+    // Man sieht nur durch die offenen Türen hinein.
+    if (r.open > 0.02) CARGO.slice(0, Math.round(r.fill * CARGO.length)).forEach(([x, z], i) => r.put(`lieferwagen/päckchen${i}`, r.body, x, VAN_FLOOR, z, 0, (hash(i) - 0.5) * 0.3));
     if (r.folk && r.light > 0.4) r.put(r.hue < 0.2 ? 'botin' : 'bote', r.body, 0.32, 0.72, 0.62, 0, Math.sin(r.time * 0.5) * 0.15);
     if (r.snow > 0.03) r.put('lieferwagen/haube', r.body, 0, 1.75 + r.snow * 0.1);
     exhaust(r, -0.4, 0.2, -VF - 0.05);

@@ -25,32 +25,18 @@ export const bulb = (k: number, o: Opt = {}): Opt => ({ ...o, glow: -k });
  * Lack und Metall für Fahrzeuge. Schnee legt der Fuhrpark als eigene Haube auf, deshalb trägt aMat hier anderes:
  * x = eigenes Licht (siehe `lit`), y = Leuchten, z = Glanz (siehe `shiny`).
  */
-export const matRolling = ((): THREE.MeshStandardMaterial => {
-  const m = paint({
-    snow: false, roughness: 0.55,
-    frag: /* glsl */ `
-      totalEmissiveRadiance += diffuseColor.rgb * vAux.x * mix(0.34, 1.0, uNight);
-      if (vAux.z > 0.02) {
-        // Spiegelt ein gedachtes Zimmer: hell oben, dunkler Tisch unten, ein Fensterstreifen
-        vec3 e = normalize(vWp - cameraPosition), r = reflect(e, wn);
-        float f = pow(1.0 - max(dot(-e, wn), 0.0), 3.0), sky = smoothstep(-0.05, 0.75, r.y) * 0.5 + smoothstep(0.32, 0.42, r.y) * (1.0 - smoothstep(0.55, 0.66, r.y)) * 0.8;
-        vec3 tone = mix(vec3(1.0), diffuseColor.rgb * 1.7, smoothstep(0.5, 0.9, vAux.z));
-        totalEmissiveRadiance += tone * sky * vAux.z * mix(0.10 + f * 0.5, 0.5, smoothstep(0.5, 0.9, vAux.z)) * (0.09 + 0.75 * uDay);
-      }`,
-  });
-  const base = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => {
-    base.call(m, s, r);
-    // `paint` kennt nur InstancedMesh; hier kommt die Lage aus BatchedMesh dazu.
-    s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
-      #ifdef USE_BATCHING
-        vWp = (modelMatrix * batchingMatrix * vec4(transformed,1.0)).xyz;
-      #endif`);
-  };
-  const key = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `rollend${key.call(m)}`;
-  return m;
-})();
+export const matRolling = paint({
+  snow: false, roughness: 0.55,
+  frag: /* glsl */ `
+    totalEmissiveRadiance += diffuseColor.rgb * vAux.x * mix(0.34, 1.0, uNight);
+    if (vAux.z > 0.02) {
+      // Spiegelt ein gedachtes Zimmer: hell oben, dunkler Tisch unten, ein Fensterstreifen
+      vec3 e = normalize(vWp - cameraPosition), r = reflect(e, wn);
+      float f = pow(1.0 - max(dot(-e, wn), 0.0), 3.0), sky = smoothstep(-0.05, 0.75, r.y) * 0.5 + smoothstep(0.32, 0.42, r.y) * (1.0 - smoothstep(0.55, 0.66, r.y)) * 0.8;
+      vec3 tone = mix(vec3(1.0), diffuseColor.rgb * 1.7, smoothstep(0.5, 0.9, vAux.z));
+      totalEmissiveRadiance += tone * sky * vAux.z * mix(0.10 + f * 0.5, 0.5, smoothstep(0.5, 0.9, vAux.z)) * (0.09 + 0.75 * uDay);
+    }`,
+});
 
 /* --------------------------------------------------------------- Sammler */
 

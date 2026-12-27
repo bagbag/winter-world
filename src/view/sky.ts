@@ -18,7 +18,7 @@ export class Sky {
   readonly snow: THREE.Points;
   private snowMat: THREE.ShaderMaterial;
   private puffs: THREE.InstancedMesh;
-  private puffData: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; tone: number }[] = [];
+  private puffData: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; tone: number; dense: number }[] = [];
   private puffInfo: THREE.InstancedBufferAttribute;
   private aurora: THREE.Mesh;
   private auroraMat: THREE.ShaderMaterial;
@@ -70,14 +70,14 @@ export class Sky {
     this.group.add(this.snow);
 
     const pg = new THREE.PlaneGeometry(1, 1);
-    this.puffInfo = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 2), 2);
+    this.puffInfo = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 3), 3);
     pg.setAttribute('aI', this.puffInfo);
     this.puffs = new THREE.InstancedMesh(
       pg,
       new THREE.ShaderMaterial({
         uniforms: U, transparent: true, depthWrite: false,
-        vertexShader: 'attribute vec2 aI; varying vec2 vI; varying vec2 vQ; varying vec3 vW; void main(){ vI=aI; vQ=uv-0.5; vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0); vW=c.xyz; float s=length(instanceMatrix[0].xyz); vec4 m=viewMatrix*c; m.xy+=position.xy*s; gl_Position=projectionMatrix*m; }',
-        fragmentShader: `${GLSL_COMMON} varying vec2 vI; varying vec2 vQ; varying vec3 vW; void main(){ float d=length(vQ); float a=smoothstep(0.5,0.05,d); a*=a*vI.x; vec3 c=mix(vec3(0.10,0.12,0.17),vec3(0.86,0.87,0.90),uDay)*vI.y*(0.86+0.3*vQ.y)+lightAt(vW.xz)*0.09; gl_FragColor=vec4(c,a); }`,
+        vertexShader: 'attribute vec3 aI; varying vec3 vI; varying vec2 vQ; varying vec3 vW; void main(){ vI=aI; vQ=uv-0.5; vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0); vW=c.xyz; float s=length(instanceMatrix[0].xyz); vec4 m=viewMatrix*c; m.xy+=position.xy*s; gl_Position=projectionMatrix*m; }',
+        fragmentShader: `${GLSL_COMMON} varying vec3 vI; varying vec2 vQ; varying vec3 vW; void main(){ float d=length(vQ); float a=smoothstep(0.5,0.05,d); a*=mix(a,1.0,vI.z*0.75)*vI.x; vec3 c=mix(mix(vec3(0.10,0.12,0.17),vec3(0.30,0.33,0.41),vI.z),mix(vec3(0.86,0.87,0.90),vec3(0.27,0.29,0.34),vI.z),uDay)*vI.y*(0.86+mix(0.3,0.7,vI.z)*vQ.y)+lightAt(vW.xz)*mix(0.09,0.2,vI.z); gl_FragColor=vec4(c,a); }`,
       }),
       PUFFS,
     );
@@ -202,16 +202,17 @@ export class Sky {
     for (let i = 0; i < 6; i++) this.lamps.push({ x: 0, z: 0, r: 10, color: new THREE.Color(0xffb060), q: -1, power: 0 });
   }
 
-  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy = 1, vx = 0, vz = 0): void {
+  /** `dense` 0 zarter Dunst … 1 dicker Lokdampf: deckt stärker, hebt sich am Tag vom Schnee ab und bleibt nachts sichtbar */
+  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy = 1, vx = 0, vz = 0, dense = 0): void {
     if (this.puffData.length >= PUFFS) this.puffData.shift();
-    this.puffData.push({ x, y, z, vx, vy, vz, age: 0, life, size, tone });
+    this.puffData.push({ x, y, z, vx, vy, vz, age: 0, life, size, tone, dense });
   }
 
   setScale(px: number): void {
     this.snowMat.uniforms.uScale!.value = px;
   }
 
-  update(w: World, dt: number, o: { x: number; z: number; dx: number; dz: number; v: number }): void {
+  update(w: World, dt: number): void {
     const we = w.weather, u = this.snowMat.uniforms;
     u.uFall!.value = we.snowfall * (this.calm ? 0.5 : 1);
     u.uDrop!.value += dt * (2.6 + we.wind * 3.4) * (this.calm ? 0.6 : 1);
@@ -219,16 +220,13 @@ export class Sky {
     (u.uWind!.value as THREE.Vector2).y += dt * we.wind * we.wind * 2;
     this.snow.visible = we.snowfall > 0.005;
 
-    // Schornsteine und Dampflok
+    // Schornsteine der Häuser
     this.chimney += dt;
     if (this.chimney > 0.075) {
       this.chimney = 0;
       const s = this.smokes[this.rng.int(this.smokes.length)]!;
       const h = w.hour;
       if (h > 5 && h < 23.5) this.puff(s.x, s.y, s.z, 0.42, 1, 5, 0.75, we.wind * 1.2 + 0.12, 0.1);
-      const loco = w.rail.trains[0]!;
-      if (o.v > 0.3 && this.rng() < 0.4 + o.v * 0.09) this.puff(o.x + o.dx * 2, 3.1, o.z + o.dz * 2, 0.75, 0.96, 3.4, 1.5, o.dx * 0.8, o.dz * 0.8);
-      else if (loco.v < 0.3 && this.rng() < 0.2) this.puff(o.x + o.dx * 2, 3.1, o.z + o.dz * 2, 0.45, 1, 3, 0.8);
     }
     const m = new THREE.Matrix4();
     let n = 0;
@@ -241,7 +239,7 @@ export class Sky {
       const s = p.size * (1 + t * 3.4);
       m.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
       this.puffs.setMatrixAt(n, m);
-      this.puffInfo.setXY(n, 0.62 * smooth(0, 0.1, t) * (1 - t), p.tone);
+      this.puffInfo.setXYZ(n, (0.62 + 0.36 * p.dense) * smooth(0, 0.1, t) * (1 - t), p.tone, p.dense);
       n++;
     }
     this.puffs.count = n;

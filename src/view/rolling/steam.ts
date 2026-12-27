@@ -256,15 +256,16 @@ export const steamLoco: Look = {
     }
     // Vier Auspuffschläge je Umdrehung, ab höherem Tempo verschmelzen sie zur Fahne
     if (r.v > 0.3) {
-      if (r.every((Math.PI * R) / (r.v < 3 ? 2 : 5))) r.puff(0, 2.85, 2, 0.6 + 0.28 / (0.6 + r.v * 0.3), 0.97, 3.2, 1.7, 0.15);
+      if (r.every((Math.PI * R) / (r.v < 3 ? 2 : 5))) r.puff(0, 2.85, 2, 0.6 + 0.28 / (0.6 + r.v * 0.3), 0.97, 3.2, 1.7, 0.15, 1);
       if (r.v < 2 && r.every(0.35)) for (const s of [-1, 1]) r.puff(s * 0.85, 0.6, 2.1, 0.2, 1, 0.9, 0.3, 0);
     } else {
-      if (r.tick(3)) r.puff(0, 2.85, 2, 0.34, 1, 3, 0.8);
+      if (r.tick(3)) r.puff(0, 2.85, 2, 0.34, 1, 3, 0.8, 0, 0.6);
       if (r.tick(2.2)) r.puff(0.1, 2.4, -0.72, 0.13, 1, 1, 1.4);
     }
   },
   pools: [{ z: 5.4, r: 5.5, power: 0.9, kind: 'vorn' }, { z: 9.5, r: 6.5, power: 0.4, kind: 'vorn' }, { z: -1.9, r: 3.4, power: 0.4, kind: 'warm' }],
-  eye: { x: 0.6, y: 2.02, z: CZ + 0.34 },
+  // Dicht hinter dem Stirnfenster, sonst füllen die Pfosten das Bild
+  eye: { x: 0.56, y: 2.0, z: CZ + 0.54 },
 };
 
 /* ------------------------------------------------------------------ Tender */

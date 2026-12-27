@@ -9,7 +9,7 @@ import type { Lamp } from '../lightmap.ts';
 import { COMMON, coach, diner, luggage, plateCoach, plateDiner, plateTail } from './coaches.ts';
 import { parcelLoco, plateLoco, railbus, saturdayLoco } from './engines.ts';
 import { Depot, type Draw, hash, mat } from './kit.ts';
-import { ROAD, ROAD_COMMON, carLook, castOf, paintOf, type RoadKind } from './road.ts';
+import { CARGO, ROAD, ROAD_COMMON, carLook, castOf, paintOf, type RoadKind } from './road.ts';
 import { steamLoco, tender } from './steam.ts';
 import type { Look, Place, Puff, Ride } from './types.ts';
 import { FAR_FLOOR, FAR_LOADS, caboose, flourWagon, glassWagon, paperWagon, parcelWagon, saltWagon, woodWagon } from './wagons.ts';
@@ -116,10 +116,10 @@ class Rider implements Ride {
     if (this.silent) return;
     this.depot.put(name, this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, sx, sy, sz)), this.dist > FACE && CROWD.test(name) ? 1 : this.level, color);
   }
-  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back = 0): void {
+  puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back = 0, dense = 0): void {
     if (this.silent && size < 0.3) return;
     const p = this.u.set(x, y, z).applyMatrix4(this.body), e = this.body.elements;
-    this.puffs.push([p.x, p.y, p.z, size, tone, life, vy, e[8]! * this.v * back, e[10]! * this.v * back]);
+    this.puffs.push([p.x, p.y, p.z, size, tone, life, vy, e[8]! * this.v * back, e[10]! * this.v * back, dense]);
   }
   every(each: number, shift = 0): boolean {
     return Math.floor((this.way + shift) / each) !== Math.floor((this.before + shift) / each);
@@ -139,8 +139,8 @@ export type Ring = {
 export type Eye = Place & { heading: number; pitch: number };
 
 /**
- * Alles, was auf Schienen und Straßen fährt. Ersetzt `Vehicles`: gleiche Felder `group`, `lamps`, `tracks`, gleiches `update`.
- * Neu sind `puffs` (Dampf und Rauch dieses Bildes), die Kamera für die Feinheit und `eye` für den Blick aus dem Führerstand.
+ * Alles, was auf Schienen und Straßen fährt. `lamps`, `tracks` (Reifenspuren) und `puffs` (Dampf und Rauch) gelten für das laufende Bild.
+ * Die Kamera bestimmt die Feinheit, `eye` liefert den Blick aus dem Führerstand.
  */
 export class Rolling {
   readonly group = new THREE.Group();
@@ -341,7 +341,8 @@ export type Deed = { readonly open: number; readonly work: number; readonly fill
 export function deedOf(w: World, c: Vehicle): Deed {
   if (c.kind === 'lieferwagen') {
     const loads = w.parcels.list.some((p) => p.state === 'wagen' && p.carrier === c.id && p.t < 1), out = !c.parked && c.v < 0.05 && !!w.people.couriers[c.id]?.visible;
-    return { open: c.note.startsWith('lädt') || loads || out ? 1 : 0, work: 0, fill: 1 };
+    const stowed = w.parcels.list.filter((p) => p.state === 'wagen' && p.carrier === c.id && p.t >= 1).length;
+    return { open: c.note.startsWith('lädt') || loads || out ? 1 : 0, work: 0, fill: Math.min(1, stowed / CARGO.length) };
   }
   if (c.kind === 'räumer') return { open: 0, work: c.note.startsWith('räumt') ? 1 : 0, fill: c.note.startsWith('räumt') || c.note.startsWith('fährt zurück') ? 0.55 : 1 };
   if (c.kind === 'elektro') return { open: 0, work: w.power.working >= 0 ? 1 : 0, fill: 1 };

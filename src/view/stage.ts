@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { damp, smooth } from '../core/math.ts';
-import { pose } from '../core/path.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
 import { blocks } from '../world/places.ts';
 import type { World } from '../sim/world.ts';
 import { PAVILION } from '../regions/stadt/see/masse.ts';
-import { brush, buildBuildings, type Built, type Smoke } from './buildings.ts';
+import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine } from './engine.ts';
 import { FolkView } from './folk/folk.ts';
 import { Forest, townTrees } from './forest.ts';
@@ -19,12 +18,13 @@ import type { Lamp } from './lightmap.ts';
 import { GroundMaps, MAP_SIZES } from './maps.ts';
 import { U, matTiles } from './material.ts';
 import { plantTrees } from './nature.ts';
+import { Rolling } from './rolling/fleet.ts';
+import { TrackView } from './rolling/trackwork.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { Tiles } from './tiles.ts';
-import { Vehicles } from './vehicles.ts';
 import { View } from './view.ts';
 import { Windows, type Win } from './windows.ts';
 
@@ -44,12 +44,12 @@ export class Stage {
   /** Stärke der Umgebungsverdeckung am Tag. Nachts aus: Sie würde das Lampenlicht an Buden und Wänden dämpfen. */
   corners = 0.8;
   readonly scenery: Scenery;
-  readonly vehicles: Vehicles;
+  readonly rolling: Rolling;
+  readonly tracks = new TrackView();
   readonly figures: FolkView;
   readonly sky: Sky;
   readonly room = new Room();
   private eng: Engine;
-  private core: Built;
   private homes: Houses;
   /** Licht vor der Haustür, nach Hausnummer */
   private porch: Lamp[];
@@ -58,7 +58,6 @@ export class Stage {
   private tree = new Float32Array(houses.length);
   private prints: THREE.InstancedMesh;
   private nextPrint = 0;
-  private o = pose();
   private shown = false;
   /** 0 Nacht … 1 Tag, für Klang und Oberfläche */
   dark = 0;
@@ -69,7 +68,7 @@ export class Stage {
     this.maps = new GroundMaps(eng.gl, MAP_SIZES[eng.quality]);
     const g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
     const trees = plantTrees(), chart = groundChart();
-    this.core = buildBuildings(g);
+    const core = buildBuildings(g);
     this.homes = new Houses(houses, townSite(trees), TOWN);
     this.porch = Houses.lights(this.maps, houses);
     wins.push(...this.homes.wins);
@@ -82,17 +81,17 @@ export class Stage {
     this.maps.chart(eng.gl, chart);
     this.ground = buildGround();
     this.forest = new Forest(trees, townTrees(brush));
-    this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.ground.fixed], matTiles);
+    this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed], matTiles);
     for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
     const far = new FarShadow(eng.farShadow || 1024);
-    this.shadow = new SunShadow(eng.sun, eng.farShadow ? far : null);
+    this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
-    s.add(this.ground.group, this.tiles.group, this.forest.group, this.core.group, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.vehicles = new Vehicles(w);
+    s.add(this.ground.group, this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
+    this.rolling = new Rolling(w);
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
-    s.add(this.vehicles.group, this.figures.group, this.sky.group, this.room.group);
+    s.add(this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
 
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
@@ -155,20 +154,18 @@ export class Stage {
     this.homes.view(this.eng.camera.position);
     this.homes.doors.update(dt, w.people.list.filter((p) => p.visible));
 
-    // Schranken und Signale
-    for (const b of this.core.bars) b.pivot.rotation.z = (1 - smooth(0, 1, w.rail.crossings[b.i]!.bar)) * 1.42;
-    for (const s of this.core.signals) s.mesh.visible = w.rail.crossings[s.i]!.closed && Math.sin(w.time * 5) > -0.3;
-
-    this.vehicles.update(w, dt);
+    this.tracks.update(w, dt, this.eng.camera);
+    this.rolling.update(w, dt, this.eng.camera);
+    for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera);
     this.figures.update(w, this.scenery.figures, quarterAt, this.eng, this.scenery.beasts);
     this.room.update(w, dt);
-    w.rail.carPose(w.rail.trains[0]!, 0, this.o);
-    this.sky.update(w, dt, { ...this.o, v: w.rail.trains[0]!.v });
+    this.sky.update(w, dt);
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
 
     const gl = this.eng.gl;
+    this.shadow.far.strength = this.eng.farShadow ? 1 : 0;
     this.shadow.update(gl, view, this.mood.sunDir);
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.
     if (this.shown) this.tiles.work(view);
@@ -177,7 +174,7 @@ export class Stage {
     this.ground.terrain.select(view, this.shadow.frustum);
     this.forest.select(view, this.shadow.frustum);
     this.maps.follow(gl, view, dt);
-    this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.vehicles.tracks);
-    this.maps.shine(gl, night, w.power.level, [...this.vehicles.lamps, ...this.figures.lamps, ...this.sky.lamps]);
+    this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.rolling.tracks);
+    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps]);
   }
 }

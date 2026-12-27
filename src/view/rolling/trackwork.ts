@@ -6,7 +6,6 @@ import type { World } from '../../sim/world.ts';
 import { SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, roads, sMerge, sidingOffset, tunnels, type Siding } from '../../world/layout.ts';
 import { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
-import { matStatic } from '../material.ts';
 import { Depot, GAUGE, RAIL, bulb, hash, lathe, lit, mat, once, pearl, rim, rod, shiny, soft, stander, text, type Draw } from './kit.ts';
 
 /*
@@ -109,7 +108,10 @@ function sweep(g: Geo, at: At, stops: readonly number[], ring: (s: number) => re
   b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   b.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, { snow: snow(0) });
+  // Ursprung in die Mitte: `Tiles` sortiert Teile nach ihrer Lage in die Kacheln.
+  b.computeBoundingBox();
+  const m = b.boundingBox!.getCenter(new THREE.Vector3());
+  g.add(b.translate(-m.x, -m.y, -m.z), m.x, m.y, m.z, 1, 1, 1, 0xffffff, { snow: snow(0) });
 }
 /** Stützstellen: eng im Bogen, weit in der Geraden */
 function stations(at: At, a: number, b: number, max: number): number[] {
@@ -144,8 +146,8 @@ export type Track = {
   /** Zweiggleis: Schwellen erst, wo es eigene hat */
   readonly own?: (s: number) => boolean;
 };
-/** Schotter, Schwellen und Schienen eines Gleises. `cell` verteilt auf Netze, damit der Bildausschnitt aussortieren kann. */
-export function layTrack(t: Track, cell: (x: number, z: number) => Geo, seed: number): void {
+/** Schotter, Schwellen und Schienen eines Gleises. In Stücken, damit `Tiles` sie auf Kacheln verteilen kann. */
+export function layTrack(t: Track, g: Geo, seed: number): void {
   const rng = makeRng(seed), o = pose(), plank = (s: number) => crossingAt(t.at, s);
   const runs = (skip: (s: number) => boolean, step: number, fn: (a: number, b: number) => void) => {
     let a = Number.NaN;
@@ -159,18 +161,17 @@ export function layTrack(t: Track, cell: (x: number, z: number) => Geo, seed: nu
       }
     }
   };
-  const chunks = (list: readonly number[], fn: (g: Geo, part: readonly number[]) => void) => {
+  const chunks = (list: readonly number[], fn: (part: readonly number[]) => void) => {
     let i = 0;
     while (i + 1 < list.length) {
       let k = i + 1;
       while (k + 1 < list.length && list[k]! - list[i]! < 24) k++;
-      t.at((list[i]! + list[k]!) / 2, o);
-      fn(cell(o.x, o.z), list.slice(i, k + 1));
+      fn(list.slice(i, k + 1));
       i = k;
     }
   };
   const gone = (s: number) => t.skip?.(s) ?? false, low = t.own ? 0.018 : 0;
-  runs((s) => gone(s) || plank(s), 0.5, (a, b) => chunks(stations(t.at, a, b, 2.5), (g, part) => {
+  runs((s) => gone(s) || plank(s), 0.5, (a, b) => chunks(stations(t.at, a, b, 2.5), (part) => {
     const ragged = (s: number, k: number) => 1.24 + (hash(s * 3.7 + k + seed) - 0.5) * 0.22;
     sweep(g, t.at, part, (s) => [[-ragged(s, 1), 0.006], [-0.98, 0.1 - low], [0.98, 0.1 - low], [ragged(s, 2), 0.006]], (f, s) => (f === 1 ? BALLAST[Math.floor(hash(s + f) * 3)]! : BALLAST[3 + Math.floor(hash(s * 1.3 + f) * 2)]!), () => 0.14);
   }));
@@ -182,7 +183,7 @@ export function layTrack(t: Track, cell: (x: number, z: number) => Geo, seed: nu
     const tilt = -Math.atan((rise - o.y) / 0.4);
     t.at(s, o);
     const d = t.beside?.(s) ?? Number.NaN, w = Math.abs(d) < SHARED ? d : 0, len = 1.9 + Math.abs(w), jog = (rng() - 0.5) * 0.05;
-    cell(o.x, o.z).add(SLEEPER(), o.x - o.dz * (w / 2 + jog), o.y + 0.1, o.z + o.dx * (w / 2 + jog), len, 0.1, 0.25, [0x4a3829, 0x57432f, 0x513f30, 0x5d4a38][Math.floor(rng() * 4)]!, { ry: Math.atan2(o.dx, o.dz) + (rng() - 0.5) * 0.03, rx: tilt, snow: 0.16 });
+    g.add(SLEEPER(), o.x - o.dz * (w / 2 + jog), o.y + 0.1, o.z + o.dx * (w / 2 + jog), len, 0.1, 0.25, [0x4a3829, 0x57432f, 0x513f30, 0x5d4a38][Math.floor(rng() * 4)]!, { ry: Math.atan2(o.dx, o.dz) + (rng() - 0.5) * 0.03, rx: tilt, snow: 0.16 });
   }
   for (const side of [1, -1] as const) {
     // Genau an den Schnitten trennen, nicht am Raster
@@ -191,7 +192,7 @@ export function layTrack(t: Track, cell: (x: number, z: number) => Geo, seed: nu
       let from = a;
       for (const c of [...cuts, { a: b, b }]) {
         const to = Math.min(b, c.a);
-        if (to - from > 0.01) chunks(stations(t.at, from, to, 5), (g, part) => sweep(g, t.at, part, () => SECTION.map(([r, y]) => [side * GAUGE + r, y] as const), (f) => (f === 3 ? STEEL : RUST), () => 0));
+        if (to - from > 0.01) chunks(stations(t.at, from, to, 5), (part) => sweep(g, t.at, part, () => SECTION.map(([r, y]) => [side * GAUGE + r, y] as const), (f) => (f === 3 ? STEEL : RUST), () => 0));
         from = Math.max(from, Math.min(b, c.b));
       }
     });
@@ -521,8 +522,10 @@ function gatePost(c: (typeof crossingDefs)[number], s: number): [x: number, y: n
 }
 
 /* ------------------------------------------------------------------ Ansicht */
-const CELL = 80;
 export class TrackView {
+  /** Alles Unbewegte, für `Tiles` */
+  readonly fixed = new Geo();
+  /** Weichenzungen, Signalflügel, Schranken, Kräne, Stellwerk */
   readonly group = new THREE.Group();
   readonly lamps: Lamp[] = [];
   /** Stellung je Weiche, 0 Stamm, 1 Zweig; auch für den Klang beim Umlegen */
@@ -542,20 +545,10 @@ export class TrackView {
   private readonly tone = new THREE.Color();
 
   constructor() {
-    const cells = new Map<string, Geo>();
-    const cell = (x: number, z: number): Geo => {
-      const k = `${Math.floor(x / CELL)}/${Math.floor(z / CELL)}`;
-      let g = cells.get(k);
-      if (!g) cells.set(k, (g = new Geo()));
-      return g;
-    };
     const { stumpf } = PLACES;
     const stub: Track = { at: (s, o) => void railFront.at(s, o, SIDING_S.off), from: stumpf.from, to: stumpf.from + stumpf.len, own: (s) => SIDING_S.off - sidingOffset(SIDING_S, s) > SHARED, cuts: [] };
-    [...cityTracks(), stub].forEach((t, i) => layTrack(t, cell, 11 + i));
-    for (const g of cells.values()) this.group.add(g.mesh(matStatic, false));
-    const f = new Geo();
-    fixtures(f);
-    this.group.add(f.mesh(matStatic));
+    [...cityTracks(), stub].forEach((t, i) => layTrack(t, this.fixed, 11 + i));
+    fixtures(this.fixed);
 
     const parts: Record<string, Draw> = { ...PARTS };
     POINTS.forEach((p, i) => {

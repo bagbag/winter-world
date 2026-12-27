@@ -4,9 +4,8 @@ import { C, WARE, beacon, dry, still, times, tyre } from './kit.ts';
 
 /** Drehkran neben der Rampe. Bis Dreikönig hängt der Adventskranz des Bauhofs daran: ein Reifen mit vier Warnleuchten. */
 const TOP = 6.1, ROOT = 4.55, REACH = 4.2, TIP: V3 = [0, 6.35, REACH];
-/** Dorthin hängt der Haken, vom Fuß aus */
-/** So steht er am Tisch: Der Ausleger zeigt schräg über den Hof. Das Schild dreht sich zur Straße zurück. */
-export const TURN = -0.565;
+/** So steht er am Tisch: Der Ausleger zeigt zum Platz vor dem Pausenraum, damit Züge und Empfangshalle von vorn frei bleiben. Das Schild dreht sich zur Straße zurück. */
+export const TURN = 0.2;
 const HOOK = 5.95, WREATH = 3.35, R = 0.82;
 
 /** Fachwerk zwischen zwei Gurten */

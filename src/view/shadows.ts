@@ -24,9 +24,9 @@ export class SunShadow {
   private dir = new THREE.Vector3();
   private mid = new THREE.Vector3();
   private m = new THREE.Matrix4();
-  readonly far: FarShadow | null;
+  readonly far: FarShadow;
 
-  constructor(light: THREE.DirectionalLight, far: FarShadow | null) {
+  constructor(light: THREE.DirectionalLight, far: FarShadow) {
     this.light = light;
     this.far = far;
     light.shadow.bias = -0.0002;
@@ -75,7 +75,7 @@ export class SunShadow {
     c.lookAt(l.target.position);
     c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
-    this.far?.update(gl, this.dir, v.cut);
+    this.far.update(gl, this.dir, v.cut);
   }
 }
 
@@ -86,6 +86,7 @@ export class SunShadow {
 export class FarShadow {
   readonly scene = new THREE.Scene();
   draws = 0;
+  /** 0 schaltet die Fernkarte ab */
   strength = 1;
   private cam = new THREE.OrthographicCamera();
   private rt: THREE.WebGLRenderTarget;
@@ -115,6 +116,8 @@ export class FarShadow {
   }
   update(gl: THREE.WebGLRenderer, dir: THREE.Vector3, force: boolean): void {
     U.uFarInfo.value.y = this.strength;
+    // Einmal muss sie auch abgeschaltet entstehen: Eine nie gezeichnete Karte ist keine Vergleichstextur, und WebGL verwirft damit jeden Zeichenaufruf.
+    if (!this.strength && this.draws) return;
     // 0,15 Grad: Der Schatten eines Hauses wandert dabei um weniger als einen Punkt dieser Karte.
     if (!force && this.last.dot(dir) > Math.cos(0.0026)) return;
     if (this.last.dot(dir) > 0.9999999) return;

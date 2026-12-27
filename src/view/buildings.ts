@@ -1,56 +1,16 @@
 import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
-import { pose } from '../core/path.ts';
-import { QUARTERS, crossingDefs, portals, roads, trafos } from '../world/layout.ts';
+import { QUARTERS, portals, trafos } from '../world/layout.ts';
 import { Geo } from './geo.ts';
-import { matStatic, sign } from './material.ts';
+import { sign } from './material.ts';
 
 const SNOW = 0xe6edf6;
 
 export type Smoke = { x: number; y: number; z: number };
-export type Built = {
-  group: THREE.Group; bars: { pivot: THREE.Object3D; i: number; side: number }[]; signals: { mesh: THREE.Mesh; i: number }[];
-};
 
-/** Bahnübergänge, Trafohäuschen und Tunnelportale. Alles Feste landet in `g`. */
-export function buildBuildings(g: Geo): Built {
+/** Trafohäuschen und Tunnelportale. Alles Feste landet in `g`, die Schilder in der Gruppe. */
+export function buildBuildings(g: Geo): THREE.Group {
   const group = new THREE.Group();
-
-  const o = pose();
-  /* ------------------------------------------------------- Bahnübergänge */
-  const bars: Built['bars'] = [], signals: Built['signals'] = [];
-  crossingDefs.forEach((c, i) => {
-    const r = roads.find((q) => q.id === c.road)!;
-    r.path.at(c.sRoad, o);
-    const ry = Math.atan2(o.dx, o.dz);
-    for (const s of [1, -1]) {
-      // Jede Schranke steht rechts der Fahrspur, die auf das Gleis zufährt
-      const px = c.x - o.dx * 2.9 * s - o.dz * 2.75 * s, pz = c.z - o.dz * 2.9 * s + o.dx * 2.75 * s;
-      g.box(0.5, 1.05, 0.5, px, 0, pz, 0xd9d5cc, { ry });
-      g.cyl(0.06, 0.06, 2.4, px + o.dz * 0.55 * -s, 0, pz + o.dx * 0.55 * s, 0xd9d5cc, {}, 6);
-      for (const a of [0.75, -0.75]) g.box(1.15, 0.17, 0.05, px + o.dz * 0.55 * -s, 2.2, pz + o.dx * 0.55 * s, a > 0 ? 0xc23a35 : 0xf4f1ea, { ry, rz: a, snow: 0 });
-      const lg = new Geo();
-      lg.snow = 0;
-      lg.ball(0.15, 0, 0, 0, 0xff3a24, { glow: -3 }, 8);
-      const lm = lg.mesh(matStatic, false, false);
-      lm.position.set(px + o.dz * 0.55 * -s, 1.72, pz + o.dx * 0.55 * s);
-      group.add(lm);
-      signals.push({ mesh: lm, i });
-      const pivot = new THREE.Group();
-      const outer = new THREE.Group();
-      outer.position.set(px, 0.92, pz);
-      outer.rotation.y = ry + (s > 0 ? Math.PI : 0) + Math.PI;
-      const bg = new Geo();
-      bg.snow = 0;
-      for (let k = 0; k < 9; k++) bg.box(0.62, 0.12, 0.12, 0.35 + k * 0.62, -0.06, 0, k % 2 ? 0xf4f1ea : 0xc23a35);
-      bg.box(0.7, 0.3, 0.2, -0.45, -0.15, 0, 0x55585f);
-      const bm = bg.mesh(matStatic);
-      pivot.add(bm);
-      outer.add(pivot);
-      group.add(outer);
-      bars.push({ pivot, i, side: s });
-    }
-  });
 
   /* --------------------------------------------------------- Trafohäuschen */
   for (const t of trafos) {
@@ -88,8 +48,9 @@ export function buildBuildings(g: Geo): Built {
     });
   }
 
-  return { group, bars, signals };
+  return group;
 }
+
 /** Flaschenbürsten-Etage: ausgefranster Kegel, dessen Spitzen Schnee tragen. */
 export function brush(n: number, jag: number, green: number, frost = 1): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [];
