@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CABLE_LEN, ropeAt } from '../../../sim/cableway.ts';
 import type { World } from '../../../sim/world.ts';
+import type { Geo } from '../../../view/geo.ts';
 import { PEAK, heightAt } from '../../../world/layout.ts';
 
 /** Fußpunkte der Tal-, Mittel- und Bergstation */
@@ -30,8 +31,13 @@ export function at(s: number, out: THREE.Vector3): number {
 export const cabinAt = (w: World, i: number, out: THREE.Vector3): number => at(w.people.cableway.place(i), out);
 
 /** Seil als Linienzug in Bogenlängen, geschlossen */
-export const ring: readonly THREE.Vector3[] = Array.from({ length: Math.ceil(CABLE_LEN / 0.8) + 1 }, (_, i, l = Math.ceil(CABLE_LEN / 0.8)) => {
+const ring: readonly THREE.Vector3[] = Array.from({ length: Math.ceil(CABLE_LEN / 0.8) + 1 }, (_, i, l = Math.ceil(CABLE_LEN / 0.8)) => {
   const p = new THREE.Vector3();
   at((i * CABLE_LEN) / l, p);
   return p;
 });
+
+/** Das umlaufende Seil in Tischkoordinaten */
+export const seil = (g: Geo): void => {
+  for (let i = 1; i < ring.length; i++) g.beam(ring[i - 1]!.toArray(), ring[i]!.toArray(), 0.045, 0x2b3035, { snow: 0 });
+};

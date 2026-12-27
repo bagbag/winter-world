@@ -47,6 +47,6 @@ export function plantTrees(): Tree[] {
     const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
-  // Diese fünf stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen und in der Skihütte. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
-  return out.filter((t) => ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
+  // Diese sechs stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
+  return out.filter((t) => ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
 }
