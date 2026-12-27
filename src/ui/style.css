@@ -1,0 +1,117 @@
+:root {
+  --papier: #f3e8cf; --tinte: #221a12; --nacht: #10151b; --messing: #d9ae5f; --lack: #a5302b; --tanne: #2f5a46;
+  --sans: 'Barlow Semi Condensed', system-ui, sans-serif; --serif: 'Old Standard TT', Georgia, serif;
+  --rand: max(14px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; color: var(--papier); font-family: var(--sans); }
+canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; outline: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--messing); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+#blende { position: fixed; inset: 0; background: #050608; pointer-events: none; opacity: 1; }
+
+/* Leiste */
+#leiste {
+  position: fixed; left: 50%; bottom: var(--rand); translate: -50% 0; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 20px);
+  padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--nacht) 84%, transparent); border: 1px solid #ffffff1c; backdrop-filter: blur(10px);
+  transition: opacity .5s, translate .5s;
+}
+body.still #leiste, body.still #kopf { opacity: 0; pointer-events: none; }
+body.still { cursor: none; }
+#leiste button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 8px; background: none; }
+#leiste button:hover { background: #ffffff14; }
+#leiste button[aria-pressed='true'] { color: var(--messing); }
+#leiste svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#leiste .rot { width: 36px; height: 36px; margin: 0 4px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #e4685c, var(--lack) 60%); box-shadow: 0 0 0 3px #00000059, 0 0 0 4px #ffffff26; }
+#leiste .rot:hover { background: radial-gradient(circle at 38% 30%, #f08073, #b93831 60%); }
+#leiste .rot:active { transform: translateY(1px) scale(.96); }
+#leiste i { width: 1px; height: 24px; margin: 0 5px; background: #ffffff24; }
+#zeit { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-variant-numeric: tabular-nums; }
+#uhr { min-width: 5.3em; font-size: 15px; line-height: 1.15; }
+#uhr small { display: block; font-size: 12px; opacity: .7; }
+input[type='range'] { appearance: none; width: 150px; height: 22px; margin: 0; background: none; }
+input[type='range']::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: var(--spur, #ffffff40); }
+input[type='range']::-moz-range-track { height: 5px; border-radius: 3px; background: var(--spur, #ffffff40); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border-radius: 50%; background: var(--papier); box-shadow: 0 1px 4px #000a; }
+input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--papier); }
+#stunde { --spur: linear-gradient(90deg, #26365c, #26365c 25%, #e39a5b 31%, #f2dfb0 42%, #f2dfb0 60%, #e08a4f 69%, #26365c 76%); }
+#zurueck { position: fixed; right: 14px; bottom: var(--rand); padding: 9px 14px; border: 1px solid #ffffff30; border-radius: 9px; background: #10151bb0; opacity: .55; }
+#zurueck:hover { opacity: 1; }
+
+/* Beschriftung oben */
+#kopf { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; width: max-content; max-width: min(540px, calc(100vw - 28px)); transition: opacity .5s; }
+.karte { display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-radius: 10px; background: color-mix(in srgb, var(--nacht) 88%, transparent); border: 1px solid #ffffff1c; font-size: 16px; line-height: 1.35; animation: auf .35s ease-out; }
+.karte b { display: block; font-weight: 600; font-size: 18px; color: var(--messing); }
+.karte button { flex: none; padding: 7px 12px; border: 1px solid #ffffff3a; border-radius: 7px; background: none; }
+.karte button:hover { background: #ffffff14; }
+@keyframes auf { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Eingang */
+#start { position: fixed; inset: auto auto 0 0; padding: clamp(24px, 6vw, 76px); max-width: 640px; text-shadow: 0 1px 14px #000c; transition: opacity .9s; }
+#start::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(75deg, #050608f0, #050608b8 34%, transparent 70%); }
+#start h1 { margin: 0 0 14px; font: 400 clamp(38px, 6.4vw, 74px)/1 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
+#start p { margin: 0 0 24px; max-width: 32em; font-size: 18px; line-height: 1.5; }
+#start button { padding: 12px 20px; margin: 0 10px 8px 0; border-radius: 8px; border: 1px solid #ffffff55; background: #0006; font-size: 17px; }
+#start button:first-of-type { border-color: var(--messing); background: var(--messing); color: #20160a; font-weight: 600; text-shadow: none; }
+#start.weg { opacity: 0; pointer-events: none; }
+
+/* Tafeln */
+dialog { color: var(--papier); border: 0; padding: 0; background: none; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+dialog::backdrop { background: #05060894; }
+dialog .zu { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 24px; line-height: 1; }
+.tafel, #zeitung article { margin-inline: auto; }
+.tafel { position: relative; padding: 22px 24px 24px; border-radius: 12px; background: #171d23; border: 1px solid #ffffff1f; }
+.tafel h2 { margin: 0 44px 16px 0; font: 400 28px/1.1 var(--serif); }
+
+#kalender .tafel { width: min(760px, 100%); background: #1d3a30; border-color: #ffffff22; }
+#kalender ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+#kalender li button { position: relative; width: 100%; aspect-ratio: 1.08; padding: 8px; border: 1px dashed #f3e8cf66; border-radius: 4px; background: #25493c; text-align: left; font-size: 14px; line-height: 1.15; overflow: hidden; }
+#kalender li button:hover:not(:disabled) { background: #2f5b4b; }
+#kalender li:nth-child(3n + 1) button { background: #7d2b28; }
+#kalender li:nth-child(3n + 1) button:hover:not(:disabled) { background: #963633; }
+#kalender li:nth-child(5n + 3) button { background: #a87f35; }
+#kalender li:nth-child(5n + 3) button:hover:not(:disabled) { background: #bd9143; }
+#kalender b { display: block; font: 400 30px/1 var(--serif); }
+#kalender .offen { background: #10231c !important; border-style: solid; }
+#kalender .offen b { font-size: 17px; opacity: .65; margin-bottom: 4px; }
+#kalender button:disabled { opacity: .45; cursor: not-allowed; }
+
+#zeitung article { position: relative; width: min(780px, 100%); padding: 24px clamp(18px, 4vw, 40px) 30px; background: var(--papier); color: var(--tinte); font: 17px/1.42 var(--serif); border-radius: 2px; box-shadow: 0 14px 60px #000b; }
+#zeitung header { text-align: center; border-bottom: 3px double var(--tinte); padding-bottom: 8px; margin-bottom: 16px; }
+#zeitung h2 { margin: 0; font: 400 clamp(38px, 8vw, 64px)/1 'UnifrakturCook', serif; }
+#zeitung header p { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; font-size: 14px; }
+#zeitung h3 { margin: 0 0 16px; font: 700 clamp(23px, 3.6vw, 32px)/1.16 var(--serif); text-wrap: balance; }
+#zeitung .spalten { columns: 2 230px; column-gap: 28px; column-rule: 1px solid #0003; }
+#zeitung .spalten p { margin: 0 0 12px; break-inside: avoid; }
+#zeitung .anzeige { border: 1.5px solid var(--tinte); padding: 10px 12px; font-style: italic; }
+#zeitung .zu { color: var(--tinte); }
+
+#mehr .tafel { width: min(430px, 100%); }
+#mehr label, #mehr .zeile { display: grid; grid-template-columns: 1fr minmax(0, 200px); align-items: center; gap: 12px; padding: 8px 0; font-size: 16px; }
+#mehr select, #mehr input[type='text'] { width: 100%; padding: 8px 10px; border: 1px solid #ffffff38; border-radius: 7px; background: #0d1216; }
+#mehr input[type='checkbox'] { justify-self: end; width: 20px; height: 20px; accent-color: var(--messing); }
+#mehr .zeile button, #mehr .breit { padding: 9px 12px; border: 1px solid #ffffff38; border-radius: 7px; background: none; }
+#mehr .zeile button:hover, #mehr .breit:hover { background: #ffffff14; }
+#mehr p { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid #ffffff1f; font-size: 14.5px; line-height: 1.5; opacity: .82; }
+
+#foto { position: fixed; left: 50%; bottom: var(--rand); translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: #10151bdc; border: 1px solid #ffffff1c; white-space: nowrap; }
+#foto button { padding: 8px 14px; border: 1px solid #ffffff3a; border-radius: 7px; background: none; }
+#foto .haupt { background: var(--messing); border-color: var(--messing); color: #20160a; font-weight: 600; }
+#foto label { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+#foto input { width: 110px; }
+#meldung { position: fixed; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; font-size: 18px; background: #050608; }
+
+@media (max-width: 760px) {
+  #leiste { flex-wrap: wrap; justify-content: center; width: calc(100vw - 20px); }
+  #leiste > i { display: none; }
+  #zeit { order: -1; flex: 1 0 100%; }
+  #stunde { flex: 1; width: auto; }
+  #kalender ol { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #kalender li button { font-size: 13px; padding: 6px; }
+  .tafel { padding: 18px 16px; }
+  #start { padding-bottom: max(34px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Store } from '../src/contract.ts';
+import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
+import { insetsOf, spread } from '../src/ui/layout.ts';
+import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
+
+const store = (init: Record<string, string> = {}): Store & { data: Record<string, string> } => {
+  const data = { ...init };
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) };
+};
+
+test('alte Einstellungen werden übernommen, Gruß und Weiche an die Welt übergeben', () => {
+  const s = store({ 'tischrand.wahl': JSON.stringify({ quality: 'mittel', route: 'see', greeting: 'Hallo Oma', calm: true, doors: [3, 3, 7, 99, 'x'] }) });
+  const m = new Memory(s);
+  assert.equal(m.prefs.quality, 'mittel');
+  assert.equal(m.prefs.motion, 'ruhig');
+  assert.deepEqual(m.book.doors, [3, 7]);
+  assert.deepEqual(m.handover, { greeting: 'Hallo Oma', route: 'see' });
+  // Beim zweiten Start ist nichts mehr zu übergeben, und es fehlt nichts.
+  const again = new Memory(s);
+  assert.equal(again.handover, null);
+  assert.deepEqual(again.prefs, m.prefs);
+  assert.deepEqual(again.book, m.book);
+});
+
+test('kaputter oder verweigerter Speicher ergibt Vorgaben', () => {
+  for (const bad of ['{', '[]', 'null', '7', '{"v":2,"motion":4,"volume":{"musik":"laut","gesamt":9},"blur":"viel"}']) {
+    const m = new Memory(store({ 'tischrand.wahl': bad, 'tischrand.heft': bad }));
+    assert.equal(m.prefs.motion, 'system');
+    assert.equal(m.prefs.blur, 'dezent');
+    assert.equal(m.prefs.volume.musik, PREFS0.volume.musik);
+    assert.ok(m.prefs.volume.gesamt <= 1);
+    assert.deepEqual(m.book, BOOK0);
+  }
+  const no = (): never => { throw new Error('gesperrt'); };
+  const m = new Memory({ getItem: no, setItem: no });
+  m.setVolume({ musik: 0.2 });
+  assert.deepEqual(m.prefs.volume, { ...PREFS0.volume, musik: 0.2 });
+});
+
+test('das Heft merkt sich Neues einmal und verliert beim Leeren nur den Inhalt', () => {
+  const m = new Memory(store());
+  assert.equal(m.add('known', 'person:eilig'), true);
+  assert.equal(m.add('known', 'person:eilig'), false);
+  assert.equal(m.find('ort:see', 4), true);
+  assert.equal(m.find('ort:see', 5), false);
+  m.add('hints', 'ziehen');
+  for (const r of ['ort:a', 'ort:b', 'ort:a', 'ort:c', 'ort:d', 'ort:e', 'ort:f'] as const) m.visit(r);
+  assert.deepEqual(m.book.recent, ['ort:f', 'ort:e', 'ort:d', 'ort:c', 'ort:a']);
+  m.clearBook();
+  assert.deepEqual(m.book, { ...BOOK0, hints: ['ziehen'] });
+});
+
+test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
+  const k = (key: string, focus: KeyFocus = 'frei', photo = false, letters = true, extra = {}) => keyAction({ key, ctrlKey: false, metaKey: false, altKey: false, ...extra }, focus, photo, letters);
+  assert.deepEqual(k('/'), { do: 'suchen' }); // liegt auf Umschalt+7
+  assert.deepEqual(k('7'), { do: 'region', index: 6 });
+  assert.equal(k('k', 'text'), null);
+  assert.equal(k('Backspace', 'text'), null);
+  assert.deepEqual(k('Escape', 'text'), { do: 'ebene' });
+  assert.deepEqual(k(' '), { do: 'film' });
+  assert.equal(k(' ', 'taste'), null);
+  assert.deepEqual(k(' ', 'frei', true), { do: 'auslösen' });
+  assert.deepEqual(k('ArrowLeft', 'frei', true), { do: 'schärfe', dx: -1, dy: 0 });
+  assert.equal(k('ArrowLeft', 'regler', true), null);
+  assert.equal(k('ArrowLeft'), null); // gehört der Kamera
+  assert.equal(k('k', 'frei', false, false), null);
+  assert.deepEqual(k('Escape', 'frei', false, false), { do: 'ebene' });
+  assert.equal(k('f', 'frei', false, true, { ctrlKey: true }), null);
+});
+
+test('verdeckter Rand nimmt die günstigste Seite', () => {
+  const strip = { left: 850, top: 720, right: 1428, bottom: 798 };
+  assert.deepEqual(insetsOf([strip], 1440, 810), { top: 0, right: 0, bottom: 90, left: 0 });
+  const map = { left: 516, top: 110, right: 1428, bottom: 710 };
+  assert.equal(insetsOf([strip, map], 1440, 810).right, 924);
+  const tall = { left: 12, top: 188, right: 372, bottom: 798 };
+  assert.deepEqual(insetsOf([tall], 1440, 810), { top: 0, right: 0, bottom: 0, left: 372 });
+  assert.deepEqual(insetsOf([], 1440, 810), { top: 0, right: 0, bottom: 0, left: 0 });
+});
+
+test('gedrängte Tasten rücken auseinander und bleiben im Rahmen', () => {
+  const p = spread(Array.from({ length: 10 }, (_, i) => ({ x: 150 + (i % 3), y: 100 + (i % 2) })), 52, 52, 350, 220);
+  for (let a = 0; a < p.length; a++) {
+    assert.ok(p[a]!.x >= 26 && p[a]!.x <= 324 && p[a]!.y >= 26 && p[a]!.y <= 194);
+    for (let b = a + 1; b < p.length; b++) assert.ok(Math.abs(p[a]!.x - p[b]!.x) > 44 || Math.abs(p[a]!.y - p[b]!.y) > 44, `${a} und ${b} überdecken sich`);
+  }
+});

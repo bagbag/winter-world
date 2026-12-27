@@ -1,0 +1,66 @@
+import type { Look, PersonId, Prefs, Ref, Sign, SoundPort, StoryId, Target, ViewPort, WorldPort } from '../contract.ts';
+import type { IconName } from './icons.ts';
+import type { Memory } from './memory.ts';
+
+export type PanelName = 'uhr' | 'karte' | 'heft' | 'pult';
+export type Notice = {
+  text: string; title?: string; icon?: IconName; sec?: number;
+  /** Knopf „Hinreisen“ dazu */
+  go?: Ref;
+  /** Nur Antworten auf eigene Eingaben werden angesagt. */
+  quiet?: boolean;
+};
+/** Was die einzelnen Flächen voneinander brauchen. Zusammengesetzt wird in mount.ts. */
+export interface Ui {
+  readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort; readonly memory: Memory;
+  /** Was die Fahrkarte zeigt */
+  readonly sel: Ref | null; readonly also: readonly Ref[];
+  readonly panel: PanelName | null;
+  readonly calm: boolean;
+  /** Etwas Neues im Heft */
+  readonly news: boolean;
+  open(p: PanelName | null, focus?: 'suche'): void;
+  say(n: Notice): void;
+  prefs(p: Partial<Omit<Prefs, 'v'>>): void;
+  setSound(on: boolean): void;
+  photo(): void;
+  hide(): void;
+  surprise(): void;
+  readPaper(): void;
+  /** Zu jemandem wechseln: wer begleitet, begleitet weiter, sonst Reise mit Fahrkarte */
+  visit(r: Ref): void;
+  reveal(): void;
+}
+export interface Panel {
+  readonly el: HTMLElement;
+  /** Viermal je Sekunde, nur solange offen */
+  tick(): void;
+  opened(): void;
+}
+
+export const clockText = (hour: number): string => {
+  const m = Math.floor(hour * 60 + 1e-6) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+export const isPerson = (r: Target | null): r is PersonId => !!r?.startsWith('person:');
+export type Face = { ref: Ref; name: string; now: string; picture: Look | Sign };
+/** Name, Bild und Augenblick zu einer Kennung. `null`, wenn es sie nicht mehr gibt. */
+export function face(w: WorldPort, r: Ref): Face | null {
+  if (r.startsWith('person:')) {
+    const p = w.person(r as PersonId);
+    return p && { ref: r, name: p.name, now: p.now, picture: p.look };
+  }
+  if (r.startsWith('fahrzeug:')) {
+    const v = w.vehicle(r as `fahrzeug:${string}`);
+    return v && { ref: r, name: v.name, now: v.now, picture: v.sign };
+  }
+  const q = w.atlas.places.find((p) => p.id === r) ?? w.atlas.regions.find((p) => p.id === r) ?? w.atlas.things.find((p) => p.id === r);
+  return q ? { ref: r, name: q.name, now: 'text' in q ? q.text : '', picture: q.sign } : null;
+}
+export const WEATHER = [['auto', 'Wechselhaft', 'wechselhaft'], ['klar', 'Klar', 'klar'], ['wolken', 'Wolken', 'wolken'], ['schnee', 'Schnee', 'schnee'], ['sturm', 'Sturm', 'sturm'], ['nebel', 'Nebel', 'nebel']] as const;
+/** Fäden, die man lesen darf: jemand darin wurde gesehen oder davon wurde gelesen. */
+export function openStories(ui: Ui) {
+  const b = ui.memory.book, seen = new Set<Ref>([...b.known, ...b.recent, ...b.finds.map((f) => f.ref)]);
+  return ui.world.stories().filter((s) => s.beats.length && (b.met.includes(s.id) || s.who.some((r) => seen.has(r))));
+}
+export const meet = (ui: Ui, id: StoryId | null): boolean => id !== null && ui.memory.add('met', id);

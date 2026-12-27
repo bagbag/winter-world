@@ -1,0 +1,286 @@
+import * as THREE from 'three';
+import type { Geo, Opt } from '../../../view/geo.ts';
+import { makeRng, type Rng } from '../../../core/math.ts';
+import type { V3 } from '../../model.ts';
+
+/** Bausteine der Gärten: Bretterwände mit Löchern, Dachflächen, Zäune, Tonne, Kompost, Zwerg. */
+
+export { WARE } from '../../model.ts';
+export type { Model, Part, Pose, V3 } from '../../model.ts';
+
+/** Alles Bewegte hängt nur an Weltzeit und Uhr. */
+export type Zeit = { readonly time: number; readonly day: number; readonly hour: number };
+
+/** Grundfläche eines Gartens; Pforte in der Mitte der Rückseite (−z, zum Gehweg). */
+export const W = 6, D = 7, GATE = 0.62;
+export const AREA = { x0: -W / 2 - 0.1, x1: W / 2 + 0.1, z0: -D / 2 - 0.1, z1: D / 2 + 0.1 } as const;
+
+export const C = {
+  schnee: 0xe6edf6, holz: 0x9a6a40, dunkel: 0x5a3b26, hell: 0xcf9f63, latte: 0xb98a56, erde: 0x4a3626, eisen: 0x343a40, stahl: 0xb3bcc3, messing: 0xd9a441,
+  creme: 0xf0e4c8, rot: 0xb5342f, blau: 0x3f6d94, grün: 0x4f7a56, senf: 0xd29a3a, eis: 0xb4ddec, papier: 0xf5ecd8, haut: 0xe8b48c, tinte: 0x2a211d, stroh: 0xc9a65c, warm: 0xffbf73,
+} as const;
+/** Nichts auf diesem Teil: kein Schnee */
+export const DRY: Opt = { snow: 0 };
+/** Innenwand: abends vom Lampenlicht angeleuchtet */
+export const INNEN: Opt = { snow: 0, glow: 0.42 };
+export const lampe: Opt = { snow: 0, glow: 3 };
+
+const K = new THREE.Color();
+export const tone = (c: number, k: number): number => K.set(c).multiplyScalar(k).getHex();
+/** Eigene Zufallsfolge je Aufruf: `base` und `detail` hängen nie voneinander ab. */
+export const seeded = (n: number): Rng => makeRng(0x5c4eb + n * 7919);
+export const times = (n: number, f: (i: number) => void): void => { for (let i = 0; i < n; i++) f(i); };
+
+/* ------------------------------------------------------------- Körper */
+const flat = (pos: number[]): THREE.BufferGeometry => {
+  const b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  b.computeVertexNormals();
+  return b;
+};
+const put = (g: Geo, b: THREE.BufferGeometry, color: number, o?: Opt): void => { g.add(b, 0, 0, 0, 1, 1, 1, color, o); b.dispose(); };
+const QUADS = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]] as const;
+/** Sechsflächner. Ecken 0…3 sind die Vorderseite gegen den Uhrzeigersinn, 4…7 liegen dahinter. */
+export function hexa(g: Geo, p: readonly V3[], color: number, o?: Opt): void {
+  put(g, flat(QUADS.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flatMap((i) => [...p[i]!]))), color, o);
+}
+/** Platte über vier Ecken (gegen den Uhrzeigersinn von oben), nach unten verdickt */
+export function plate(g: Geo, p: readonly [V3, V3, V3, V3], t: number, color: number, o?: Opt): void {
+  hexa(g, [...p, ...p.map(([x, y, z]) => [x, y - t, z] as const)], color, o);
+}
+type P2 = readonly [number, number];
+/** Drehkörper, Profil von unten nach oben */
+export function lathe(g: Geo, p: readonly P2[], x: number, y: number, z: number, color: number, o?: Opt, seg = 16): void {
+  const b = new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), n = b.toNonIndexed();
+  g.add(n, x, y, z, 1, 1, 1, color, o);
+  b.dispose(); n.dispose();
+}
+/** Ausgesägte Platte in der xy-Ebene, mittig in der Tiefe */
+export function cut(g: Geo, p: readonly P2[], t: number, x: number, y: number, z: number, color: number, o?: Opt): void {
+  const b = new THREE.ExtrudeGeometry(new THREE.Shape(p.map(([a, c]) => new THREE.Vector2(a, c))), { depth: t, bevelEnabled: false, curveSegments: 1 });
+  const n = b.index ? b.toNonIndexed() : b;
+  n.translate(0, 0, -t / 2);
+  g.add(n, x, y, z, 1, 1, 1, color, o);
+  n.dispose();
+}
+/** Gebogene Fläche, beidseitig sichtbar; `tint` tönt je Ecke */
+export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, color: number, o: Opt = {}, tint?: (u: number, v: number) => number): void {
+  const b = new THREE.BufferGeometry(), pos: number[] = [], col: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    pos.push(...at(i / nu, j / nv));
+    const c = tint?.(i / nu, j / nv) ?? 1;
+    col.push(c, c, c);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const a = j * (nu + 1) + i;
+    idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1);
+  }
+  b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  b.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  b.setIndex(idx);
+  b.computeVertexNormals();
+  const f = b.toNonIndexed(), r = f.clone(), P = r.getAttribute('position'), N = r.getAttribute('normal'), Q = r.getAttribute('color');
+  const src = [P, N, Q].map((a) => a.array.slice());
+  for (let i = 0; i < P.count; i += 3) for (let k = 0; k < 3; k++) {
+    const s = (i + 2 - k) * 3, d = i + k;
+    P.setXYZ(d, src[0]![s]!, src[0]![s + 1]!, src[0]![s + 2]!);
+    N.setXYZ(d, -src[1]![s]!, -src[1]![s + 1]!, -src[1]![s + 2]!);
+    Q.setXYZ(d, src[2]![s]!, src[2]![s + 1]!, src[2]![s + 2]!);
+  }
+  g.add(f, 0, 0, 0, 1, 1, 1, color, o);
+  g.add(r, 0, 0, 0, 1, 1, 1, color, o);
+  for (const q of [b, f, r]) q.dispose();
+}
+export const line = (g: Geo, p: readonly V3[], r: number, color: number, o?: Opt): void => { for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, r, color, o); };
+export const sag = (a: V3, b: V3, drop: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - drop * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t] as const;
+});
+/** Lichterkette: Kabel und Birnen */
+export function lights(g: Geo, a: V3, b: V3, drop: number, n: number, colors: readonly number[] = [C.warm]): void {
+  const p = sag(a, b, drop, n);
+  line(g, p, 0.012, C.tinte, DRY);
+  p.slice(1, -1).forEach(([x, y, z], i) => g.ball(0.05, x, y - 0.05, z, colors[i % colors.length]!, lampe, 6));
+}
+
+/* ------------------------------------------------------------- Laube */
+/** Öffnung in einer Bretterwand: untere und obere Kante an der Stelle x, sonst null */
+export type Hole = (x: number) => readonly [number, number] | null;
+export const rect = (x0: number, x1: number, y0: number, y1: number): Hole => (x) => (x >= x0 - 1e-4 && x <= x1 + 1e-4 ? [y0, y1] : null);
+export const round = (cx: number, cy: number, r: number): Hole => (x) => {
+  const q = r * r - (x - cx) ** 2;
+  return q < -1e-6 ? null : [cy - Math.sqrt(Math.max(0, q)), cy + Math.sqrt(Math.max(0, q))];
+};
+/**
+ * Senkrechte Bretter in der xy-Ebene, Schauseite +z. Außen `color`, innen eine zweite, abends angeleuchtete Lage.
+ * `top` ist die Oberkante an der Stelle x. Bretter enden genau an den Löchern.
+ */
+export function boards(g: Geo, x0: number, x1: number, y0: number, top: (x: number) => number, color: number, o: { seed: number; holes?: readonly Hole[]; cuts?: readonly number[]; step?: number; inner?: number; t?: number; snow?: number }): void {
+  const rng = seeded(o.seed), step = o.step ?? 0.24, t = o.t ?? 0.05, n = Math.max(1, Math.round((x1 - x0) / step));
+  const xs = [...new Set([...Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), ...(o.cuts ?? [])])].sort((a, b) => a - b);
+  const tones = Array.from({ length: xs.length }, () => 0.86 + rng() * 0.22), deep = Array.from({ length: xs.length }, (_, i) => (i % 2) * 0.014);
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i]!, b = xs[i + 1]!, m = (a + b) / 2, c = tone(color, tones[i]!), z = t / 2 - deep[i]!;
+    const spans: [number, number, number, number][] = [];
+    let lo: P2 = [y0, y0];
+    const hs = (o.holes ?? []).filter((h) => h(m)).map((h) => [h(a) ?? h(m)!, h(b) ?? h(m)!] as const).sort((p, q) => p[0][0] - q[0][0]);
+    for (const [ha, hb] of hs) { spans.push([lo[0], lo[1], hb[0], ha[0]]); lo = [ha[1], hb[1]]; }
+    spans.push([lo[0], lo[1], top(b), top(a)]);
+    for (const [la, lb, ub, ua] of spans) {
+      if (ua - la < 0.01 && ub - lb < 0.01) continue;
+      hexa(g, [[a, la, z], [b, lb, z], [b, ub, z], [a, ua, z], [a, la, 0], [b, lb, 0], [b, ub, 0], [a, ua, 0]], c, { snow: o.snow ?? 0 });
+      hexa(g, [[a, la, 0], [b, lb, 0], [b, ub, 0], [a, ua, 0], [a, la, -t / 2], [b, lb, -t / 2], [b, ub, -t / 2], [a, ua, -t / 2]], tone(o.inner ?? color, 0.94 + (i % 2) * 0.08), INNEN);
+    }
+  }
+}
+/** Seitenwand: dieselben Bretter, Schauseite nach ±x; lokale x-Achse läuft dabei entlang z */
+export function sideBoards(g: Geo, x: number, face: 1 | -1, draw: (u: (z: number) => number) => void): void {
+  g.at(x, 0, 0, (face * Math.PI) / 2, () => draw((z) => -face * z));
+}
+/** Fensterrahmen mit Kreuz und Sims in der xy-Ebene */
+export function frame(g: Geo, x: number, y: number, z: number, w: number, h: number, color: number): void {
+  for (const s of [-1, 1]) { g.box(0.06, h + 0.12, 0.1, x + (s * w) / 2, y - 0.06, z, color, DRY); g.box(w, 0.06, 0.1, x, y + (s > 0 ? h : -0.06), z, color, DRY); }
+  g.box(0.035, h, 0.04, x, y, z, color, DRY);
+  g.box(w, 0.035, 0.04, x, y + h * 0.55, z, color, DRY);
+  g.box(w + 0.2, 0.05, 0.2, x, y - 0.11, z, color);
+}
+/** Dachfläche mit Schneekissen darauf; Ecken: vorn links, vorn rechts, hinten rechts, hinten links */
+export function roofPlate(g: Geo, p: readonly [V3, V3, V3, V3], color: number, snow = 0.12, inset = 0.07): void {
+  plate(g, p, 0.07, color, { snow: 0.6 });
+  const m = [0, 1, 2].map((k) => (p[0][k]! + p[1][k]! + p[2][k]! + p[3][k]!) / 4) as unknown as V3;
+  const l = Math.max(...p.map((q) => Math.hypot(q[0] - m[0], q[2] - m[2])));
+  const q = p.map((v) => v.map((a, k) => a + (m[k]! - a) * (inset / l)) as unknown as V3);
+  if (snow) hexa(g, [...q.map(([x, y, z]) => { const s = 1 - (inset * 0.9) / l; return [m[0] + (x - m[0]) * s, m[1] + (y - m[1]) * s + snow, m[2] + (z - m[2]) * s] as const; }), ...q.map(([x, y, z]) => [x, y + 0.004, z] as const)], C.schnee);
+}
+export function icicles(g: Geo, a: V3, b: V3, n: number, seed: number, max = 0.26): void {
+  const r = seeded(seed);
+  times(n, (i) => {
+    const t = (i + 0.2 + r() * 0.6) / n, l = max * (0.35 + r() * 0.65);
+    g.cyl(0.022, 0, l, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - l, a[2] + (b[2] - a[2]) * t, C.eis, { snow: 0, glow: 0.12 }, 5);
+  });
+}
+
+/* -------------------------------------------------------------- Zaun */
+/** Geht am Zaun entlang: Mitte jedes Felds, Drehung (Schauseite außen) und Länge. Die Pforte bleibt frei. */
+export function around(step: number, f: (x: number, z: number, ry: number, l: number, i: number) => void): void {
+  let k = 0;
+  const run = (ax: number, az: number, bx: number, bz: number, ry: number) => {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / step));
+    for (let i = 0; i < n; i++) f(ax + ((bx - ax) * (i + 0.5)) / n, az + ((bz - az) * (i + 0.5)) / n, ry, L / n, k++);
+  };
+  const x = W / 2, z = D / 2;
+  run(-x, z, x, z, 0);
+  run(x, z, x, -z, Math.PI / 2);
+  run(x, -z, GATE, -z, Math.PI);
+  run(-GATE, -z, -x, -z, Math.PI);
+  run(-x, -z, -x, z, -Math.PI / 2);
+}
+/** Ecken und Torpfosten */
+export const posts: readonly P2[] = [[-W / 2, D / 2], [W / 2, D / 2], [W / 2, -D / 2], [-W / 2, -D / 2], [GATE, -D / 2], [-GATE, -D / 2]];
+/** Pfortenflügel als bewegtes Teil: Drehpunkt am linken Pfosten, bei Tag angelehnt */
+export const gatePose = (t: Zeit, open: number): { ry: number } => ({ ry: t.hour > 8 && t.hour < 18.5 ? open : 0 });
+
+/* -------------------------------------------------- Wiederkehrendes */
+/** Regentonne unter dem Fallrohr, obenauf Eis */
+export function tonne(g: Geo, x: number, z: number, color: number, wood: boolean): void {
+  lathe(g, [[0.26, 0], [0.31, 0.2], [0.33, 0.4], [0.31, 0.6], [0.28, 0.76], [0.25, 0.76], [0.25, 0.66]], x, 0, z, color, DRY, 14);
+  g.cyl(0.255, 0.255, 0.03, x, 0.66, z, C.eis, { snow: 0.25, glow: 0.12 }, 14);
+  if (wood) for (const y of [0.17, 0.57]) g.cyl(0.328, 0.328, 0.05, x, y, z, C.eisen, DRY, 14);
+}
+/** Eis auf der Tonne von nahem: Sprung, eingefrorenes Laub, vergessene Gießkanne */
+export function tonneNah(g: Geo, x: number, z: number, seed: number): void {
+  const r = seeded(seed);
+  times(3, (i) => { const a = r() * 6.3; g.box(0.07, 0.006, 0.045, x + Math.cos(a) * 0.13, 0.692, z + Math.sin(a) * 0.13, [0xb4632c, 0xd29a3a, 0x7a4a2c][i]!, { snow: 0, ry: r() * 3 }); });
+  line(g, [[x - 0.2, 0.695, z + 0.08], [x - 0.03, 0.695, z + 0.02], [x + 0.06, 0.695, z - 0.08], [x + 0.19, 0.695, z - 0.1]], 0.006, 0xf4fbff, DRY);
+  g.cyl(0.02, 0.02, 0.1, x, 0.14, z + 0.36, C.messing, { snow: 0, rx: Math.PI / 2 }, 6);
+  g.cyl(0.02, 0, 0.12, x, 0.02, z + 0.4, C.eis, DRY, 5);
+}
+/** Kompost aus Latten; es dampft ein wenig, wenn der Garten das meldet */
+export function kompost(g: Geo, x: number, z: number, ry: number, color: number): void {
+  g.at(x, 0, z, ry, () => {
+    for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.07, 0.72, 0.07, s * 0.44, 0, q * 0.36, tone(color, 0.8));
+    times(4, (i) => { for (const q of [-1, 1]) { if (q < 0 || i < 3) g.box(0.94, 0.1, 0.03, 0, 0.05 + i * 0.16, q * 0.41, color, { snow: 0.5 }); g.box(0.03, 0.1, 0.7, q * 0.49, 0.05 + i * 0.16, 0, color, { snow: 0.5 }); } });
+    g.ball(0.42, 0, 0.36, 0, 0x4b3524, { sy: 0.55, sz: 0.78, snow: 0.55 }, 9);
+  });
+}
+export function kompostNah(g: Geo, x: number, z: number, ry: number, seed: number): void {
+  const r = seeded(seed);
+  g.at(x, 0, z, ry, () => {
+    times(9, (i) => { const a = r() * 6.3, q = 0.1 + r() * 0.2; g.box(0.12, 0.015, 0.07, Math.cos(a) * q, 0.56 - q * 0.35, Math.sin(a) * q, [0xc9803a, 0x5d7f52, 0xe0b24a, 0x7a4a2c][i % 4]!, { snow: 0, ry: r() * 3, rz: (r() - 0.5) * 0.7 }); });
+    g.torus(0.07, 0.022, 0.16, 0.56, 0.08, 0xd9b48c, { snow: 0, rx: 1.2 });
+    g.beam([-0.26, 0.4, 0.1], [-0.42, 1.25, 0.16], 0.022, C.latte, DRY);
+    g.box(0.18, 0.05, 0.03, -0.43, 1.24, 0.16, C.latte, { snow: 0, rz: 0.2 });
+  });
+}
+/** Nummernschild am Torpfosten: die Zahl als Punkte wie auf einem Würfel, auch ohne Lesen erkennbar */
+const PIPS: readonly (readonly P2[])[] = [[], [[0, 0]], [[-1, 1], [1, -1]], [[-1, 1], [0, 0], [1, -1]], [[-1, 1], [1, 1], [-1, -1], [1, -1]], [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]], [[-1, 1], [1, 1], [-1, 0], [0, 0], [1, 0], [-1, -1], [1, -1]]];
+export function nummer(g: Geo, n: number, x: number, y: number, z: number, ry: number): void {
+  g.at(x, y, z, ry, () => {
+    g.box(0.24, 0.24, 0.03, 0, -0.12, 0, C.creme, DRY);
+    for (const [a, b] of PIPS[n]!) g.cyl(0.026, 0.026, 0.012, a * 0.07, b * 0.07 - 0.006, 0.018, C.rot, { snow: 0, rx: Math.PI / 2 }, 7);
+  });
+}
+/** Trittplatten von der Pforte in den Garten */
+export function tritte(g: Geo, p: readonly P2[], seed: number): void {
+  const r = seeded(seed);
+  p.forEach(([x, z]) => g.cyl(0.2, 0.22, 0.05, x, 0, z, tone(0x8f8983, 0.9 + r() * 0.2), { snow: 0.25, ry: r() * 3, sz: 0.8 }, 7));
+}
+export function schneehaufen(g: Geo, x: number, z: number, r: number, h: number, ry = 0): void {
+  g.ball(r, x, 0.01, z, C.schnee, { sy: h / r, sz: 0.72, ry }, 9);
+}
+export function gieskanne(g: Geo, x: number, y: number, z: number, ry: number, color: number): void {
+  g.at(x, y, z, ry, () => {
+    g.cyl(0.11, 0.13, 0.22, 0, 0, 0, color, { snow: 0.4 }, 10);
+    g.beam([0.1, 0.06, 0], [0.33, 0.27, 0], 0.022, color, DRY);
+    g.cyl(0.055, 0.03, 0.05, 0.34, 0.26, 0, color, { snow: 0, rz: -0.8 }, 8);
+    line(g, [[-0.1, 0.05, 0], [-0.22, 0.14, 0], [-0.17, 0.27, 0], [0.02, 0.3, 0], [0.08, 0.22, 0]], 0.014, color, DRY);
+  });
+}
+export function topf(g: Geo, x: number, y: number, z: number, r: number, color = 0xb4633c): void {
+  g.cyl(r, r * 0.72, r * 1.5, x, y, z, color, { snow: 0.5 }, 9);
+  g.cyl(r * 1.13, r * 1.13, r * 0.35, x, y + r * 1.25, z, color, { snow: 0.5 }, 9);
+}
+/** Becher, aus dem es dampfen darf */
+export function becher(g: Geo, x: number, y: number, z: number, color: number): void {
+  g.cyl(0.05, 0.045, 0.1, x, y, z, color, DRY, 8);
+  g.cyl(0.042, 0.042, 0.006, x, y + 0.098, z, 0x5a3420, DRY, 8);
+  g.torus(0.03, 0.009, x + 0.06, y + 0.05, z, color, DRY);
+}
+
+/* -------------------------------------------------------------- Zwerg */
+export type Zwergform = { hut: number; rock: number; arm?: 'hoch' | 'ab' | 'vorn'; karte?: boolean; schlaf?: boolean; blau?: boolean; koffer?: boolean };
+/** Gartenzwerg, 0,62 hoch, Fuß bei y = 0, Blick nach +z. Gröber gezeichnet (`fein` = false) bleibt der Umriss gleich. */
+export function zwerg(g: Geo, f: Zwergform, fein: boolean): void {
+  const n = fein ? 9 : 6;
+  for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 6);
+  g.cyl(0.095, 0.145, 0.24, 0, 0.05, 0, f.rock, DRY, n);
+  g.cyl(0.143, 0.143, 0.035, 0, 0.12, 0, C.tinte, DRY, n);
+  g.ball(0.1, 0, 0.35, 0, C.haut, DRY, n);
+  // Bart als spitzer Lappen, Hut mit geknickter Spitze
+  g.cyl(0.095, 0.015, 0.2, 0, 0.14, 0.06, 0xf4f0e8, { snow: 0, rx: -0.12, sz: 0.62 }, n);
+  g.cyl(0.055, 0.125, 0.17, 0, 0.385, -0.01, f.hut, { snow: 0.45 }, n);
+  g.cone(0.056, 0.17, 0.015, 0.545, -0.025, f.hut, { snow: 0.5, rz: -0.25, rx: -0.2 }, n);
+  const arm = (s: number, up: boolean, fwd: boolean) => {
+    const a: V3 = [s * 0.1, 0.25, 0], b: V3 = up ? [s * 0.2, 0.43, 0.03] : fwd ? [s * 0.12, 0.2, 0.17] : [s * 0.17, 0.13, 0.05];
+    g.beam(a, b, 0.036, f.rock, DRY);
+    g.ball(0.036, ...b, C.haut, DRY, 5);
+    if (up && f.karte) g.box(0.12, 0.09, 0.014, b[0], b[1] + 0.03, b[2], f.blau ? 0x3f78b8 : 0x6fb06a, DRY);
+  };
+  arm(-1, f.arm === 'hoch', f.arm === 'vorn');
+  arm(1, false, f.arm === 'vorn');
+  if (!fein) return;
+  g.ball(0.034, 0, 0.345, 0.105, 0xd98a6a, DRY, 6);
+  for (const s of [-1, 1]) {
+    if (f.schlaf) g.box(0.034, 0.008, 0.01, s * 0.042, 0.37, 0.088, C.tinte, DRY);
+    else g.ball(0.013, s * 0.042, 0.375, 0.088, C.tinte, DRY, 5);
+    g.ball(0.036, s * 0.035, 0.31, 0.088, 0xf4f0e8, { snow: 0, sx: 1.3, sy: 0.7 }, 5);
+  }
+  g.box(0.045, 0.04, 0.02, 0, 0.118, 0.143, C.messing, DRY);
+  if (f.koffer) {
+    g.box(0.18, 0.13, 0.07, 0.24, 0, 0.05, 0x8a5a34, { snow: 0.2 });
+    for (const s of [-1, 1]) g.box(0.02, 0.132, 0.074, 0.24 + s * 0.05, 0, 0.05, C.messing, { snow: 0.2 });
+    g.torus(0.03, 0.009, 0.24, 0.14, 0.05, C.tinte, DRY);
+    // Aufkleber aus aller Welt
+    for (const [x, y, c] of [[0.2, 0.085, 0x3f78b8], [0.24, 0.05, 0xef9fb0], [0.29, 0.08, 0xf0b93a]] as const) g.box(0.032, 0.026, 0.004, x, y, 0.087, c, DRY);
+  }
+}

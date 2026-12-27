@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Oberfläche an der Attrappe</title>
+    <style>
+      /* Nur die Pappwelt. Alles andere steht in src/ui/pult.css. */
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #080605; }
+      #welt { position: fixed; inset: 0; overflow: hidden; touch-action: none; outline-offset: -4px; }
+      #platte { position: absolute; inset: 0; }
+      #platte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; pointer-events: none; }
+      #platte .nacht { opacity: var(--nacht, 0); }
+      .attrappe-ring { position: absolute; left: -26px; top: -14px; width: 52px; height: 28px; border: 3px solid #ffb84a; outline: 2px solid #0b0e0d; border-radius: 50%; pointer-events: none; }
+      .attrappe-ring[hidden] { display: none; }
+      #umschalter { position: fixed; top: 0; left: 50%; font: 12px sans-serif; opacity: .7; z-index: 9; }
+    </style>
+  </head>
+  <body>
+    <div id="welt" tabindex="0" aria-label="Weihnachtliche Modellbau-Anlage"><div id="platte"></div></div>
+    <div id="pult"></div>
+    <button id="umschalter" tabindex="-1">hell / dunkel</button>
+    <script type="module" src="/src/ui/dev.ts"></script>
+  </body>
+</html>

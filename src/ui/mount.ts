@@ -1,0 +1,399 @@
+import './pult.css';
+import type { Mode, MountUi, Ref, ThingId, UiHandle } from '../contract.ts';
+import { BookPanel, paperKey } from './book.ts';
+import { ClockPanel, heading } from './clock.ts';
+import { DeskPanel } from './desk.ts';
+import { attr, drawing, h } from './dom.ts';
+import { icon } from './icons.ts';
+import { keyAction, type KeyFocus } from './keys.ts';
+import { insetsOf, type Box } from './layout.ts';
+import { MapPanel } from './map.ts';
+import { Beacon, InSight, Labels, Slips } from './marks.ts';
+import { Memory } from './memory.ts';
+import { PhotoBar } from './photo.ts';
+import { isPerson, meet, type Panel, type PanelName, type Ui } from './shell.ts';
+import { Strip } from './strip.ts';
+import { Ticket } from './ticket.ts';
+
+const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'] } as const;
+/** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
+const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['messing', 'Messing darf man anfassen.']] as const;
+const STILL_AFTER = 4000, PEEK = 3000;
+
+/** Setzt die Oberfläche zusammen. Kennt die Welt nur durch den Vertrag. */
+export const mountUi: MountUi = (host): UiHandle => {
+  const { root, world, view, sound } = host, memory = new Memory(host.store), stop = new AbortController(), on = { signal: stop.signal };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = [];
+  let panel: PanelName | null = null, opener: HTMLElement | null = null, started = false, calm = false, news = false;
+  let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), nextTick = 0, hintAt = Infinity, followed = 0, surprised = 0, busy: boolean | null = null, disposed = false;
+
+  const ui: Ui = {
+    world, view, sound, memory,
+    get sel() { return sel; }, get also() { return also; }, get panel() { return panel; }, get calm() { return calm; }, get news() { return news; },
+    open, say: (n) => slips.say(n), hide, surprise,
+    prefs: (p) => {
+      memory.setPrefs(p);
+      apply();
+      tick();
+    },
+    setSound: (v) => {
+      memory.setPrefs({ sound: v });
+      // `toggle` muss noch in der Eingabe laufen, sonst sperrt der Browser den Ton.
+      void sound.toggle(v).then(tick, () => slips.say({ text: 'Der Browser lässt gerade keinen Ton zu.' }));
+      sound.volume(memory.prefs.volume);
+    },
+    photo: () => {
+      open(null);
+      if (view.mode().kind === 'foto') return view.order({ kind: 'fotoende' });
+      photo.start();
+    },
+    readPaper: () => {
+      const p = world.papers()[0];
+      if (p) memory.setBook({ read: paperKey(p) });
+      for (const i of p ? [p.lead, ...p.items] : []) meet(ui, i.story);
+      news = false;
+    },
+    visit: (r) => {
+      const m = view.mode();
+      if ((m.kind === 'begleiten' || m.kind === 'mitfahren') && isPerson(r)) view.order({ kind: 'begleiten', who: r });
+      else view.order({ kind: 'reisen', to: r });
+    },
+    reveal: () => {
+      view.revealThings(4);
+      if (innerWidth < 900) open(null);
+    },
+  };
+  function apply(): void {
+    calm = memory.prefs.motion === 'ruhig' || (memory.prefs.motion === 'system' && reduce.matches);
+    document.documentElement.dataset.motion = calm ? 'ruhig' : 'voll';
+    sound.volume(memory.prefs.volume);
+    host.prefs(memory.prefs);
+  }
+
+  /* ------------------------------------------------------------ Aufbau */
+  const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui);
+  const panels: Partial<Record<PanelName, Panel>> = {};
+  const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui), pult: () => new DeskPanel(ui) };
+  const inner = h('div', { class: 'inhalt' }), head = h('header', {});
+  const plate = h('section', { class: 'fläche', hidden: true }, head, h('button', { type: 'button', class: 'zu', 'aria-label': 'Schließen', onclick: () => open(null) }, drawing(icon('zu'))), inner);
+  const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
+  const back = h('button', { type: 'button', class: 'taste rückholer', hidden: true, onclick: show }, h('i', { class: 'schlitz' }), drawing(icon('pult')), h('span', { class: 'wort' }, 'Bedienung'));
+  const left = h('div', { class: 'links' }, slips.el, ticket.el);
+  const begin = (loud: boolean) => {
+    started = true;
+    last = performance.now();
+    hintAt = last + 8000;
+    start.inert = true;
+    // Die Fahrkarte wird gelocht, dann geht es los.
+    start.classList.add('gelocht', 'frisch', 'weg');
+    setTimeout(() => start.remove(), 1600);
+    if (loud) ui.setSound(true);
+    delete root.dataset.start;
+    tick();
+  };
+  const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
+    h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => begin(true) }, drawing(icon('ton')), h('span', {}, 'Herantreten')), h('button', { type: 'button', class: 'druck', onclick: () => begin(false) }, drawing(icon('stumm')), h('span', {}, 'Leise herantreten'))));
+  root.classList.add('stellpult');
+  root.dataset.start = '';
+  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live, start);
+
+  // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
+  let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, sent = '';
+  const measure = () => {
+    const boxes: Box[] = [];
+    if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
+    const i = insetsOf(boxes, innerWidth, innerHeight), key = JSON.stringify(i);
+    edge = { left: i.left, top: i.top, right: innerWidth - i.right, bottom: innerHeight - i.bottom };
+    if (key !== sent) {
+      sent = key;
+      view.insets(i);
+    }
+  };
+  const watch = new ResizeObserver(() => {
+    // Die Leiste bricht bei großer Schrift um; Fahrkarte und Flächen weichen ihr aus.
+    if (strip.el.offsetHeight) {
+      root.style.setProperty('--leiste', `${strip.el.offsetHeight}px`);
+      root.style.setProperty('--spalte', `${strip.el.offsetWidth}px`);
+    }
+    measure();
+  });
+  for (const e of [root, strip.el, photo.el, ticket.el, plate]) watch.observe(e);
+
+  /* ------------------------------------------------------------ Flächen */
+  function open(p: PanelName | null, focus?: 'suche'): void {
+    if (p === panel) {
+      if (p && focus) (panels.karte as MapPanel).focusSearch();
+      return;
+    }
+    if (p && hidden !== 'nein') show();
+    slips.clear();
+    const inside = plate.contains(document.activeElement);
+    if (p) {
+      if (!panel) opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      const q = (panels[p] ??= make[p]());
+      const t = heading(TITLES[p][0], TITLES[p][1]);
+      head.replaceChildren(t);
+      attr(plate, 'aria-label', TITLES[p][0]);
+      inner.replaceChildren(q.el);
+      inner.scrollTop = 0;
+      panel = p;
+      plate.dataset.art = p;
+      plate.hidden = false;
+      q.opened();
+      if (focus && p === 'karte') (q as MapPanel).focusSearch();
+      else t.focus({ preventScroll: true });
+    } else {
+      panel = null;
+      plate.hidden = true;
+      if (inside) opener?.isConnected && opener !== document.body ? opener.focus({ preventScroll: true }) : (document.activeElement as HTMLElement | null)?.blur();
+      opener = null;
+    }
+    tick();
+    measure();
+  }
+  function hide(): void {
+    if (hidden !== 'nein') return;
+    open(null);
+    hidden = 'gleich';
+    hideAt = performance.now() + PEEK;
+    slips.say({ icon: 'tippen', text: 'H oder eine Berührung holt mich zurück.', sec: PEEK / 1000 });
+    root.dataset.weg = 'gleich';
+    measure();
+  }
+  function show(): void {
+    if (hidden === 'nein') return;
+    const focused = document.activeElement === back;
+    hidden = 'nein';
+    delete root.dataset.weg;
+    back.hidden = true;
+    slips.clear();
+    if (focused) strip.tiles.uhr.focus({ preventScroll: true });
+    last = performance.now();
+    tick();
+    measure();
+  }
+  function surprise(): void {
+    const a = world.ask({ kind: 'überraschung' });
+    slips.say({ text: a.text ?? 'Klick.', sec: 4 });
+    if (a.ok) surprised = performance.now() + 8000;
+  }
+  function choose(r: Ref | null, more: readonly Ref[]): void {
+    sel = r;
+    also = more;
+    if (r) {
+      memory.visit(r);
+      learn('tippen');
+      if (isPerson(r)) {
+        const s = world.person(r)?.story ?? null;
+        if (meet(ui, s)) news = true;
+      }
+      found(r);
+    }
+    ticket.show(r);
+    if (r) slips.clear();
+    measure();
+  }
+  const learn = (what: string) => memory.add('hints', what);
+  const found = (r: Ref) => {
+    if (world.atlas.finds.some((f) => f.ref === r) && memory.find(r, world.clock().day)) news = true;
+  };
+
+  /* ---------------------------------------------------------- Meldungen */
+  const off = [
+    view.on((e) => {
+      if (e.kind === 'gewählt') choose(e.ref, e.also);
+      else if (e.kind === 'gesehen') found(e.ref);
+      else if (e.kind === 'art') {
+        if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, performance.now() + 8000);
+        if (e.mode.kind === 'foto' && panel) open(null);
+        followed = performance.now();
+        slips.clearCaption();
+        if (e.mode.kind !== 'film') wake();
+        tick();
+        measure();
+      } else if (e.kind === 'einstellung') {
+        if (memory.prefs.captions && started && hidden === 'nein' && !sel && !panel) slips.film(e.about, e.text);
+      } else if (e.kind === 'antwort') {
+        const t = e.thing && world.atlas.things.find((q) => q.id === e.thing), words = e.answer.text ?? '';
+        if (!t) {
+          if (words) slips.say({ text: words });
+          return;
+        }
+        learn('messing');
+        if (t.kind === 'schild') {
+          const w = world.atlas.thread.find((q) => q.thing === t.id);
+          if (w && memory.find(t.id, world.clock().day)) {
+            news = true;
+            slips.say({ title: w.word, text: 'Ein Papierschild an einem roten Faden.' });
+          }
+          return;
+        }
+        found(t.id);
+        // Beim ersten Mal steht der Name dabei, später nur noch, was zu sagen ist.
+        const first = memory.add('hints', `griff:${t.id}`);
+        if (first || words) slips.say({ title: first ? t.name : undefined, text: words, sec: words ? undefined : 4 });
+      }
+      if (e.kind !== 'einstellung') strip.tick();
+    }),
+    world.on((e) => {
+      if (e.kind === 'zeitung') news = true;
+      else if (e.kind === 'geschichte') news ||= !!memory.book.met.includes(e.story);
+      else if (e.kind === 'geschehen' && e.on && performance.now() < surprised) {
+        surprised = 0;
+        slips.say({ text: `${e.what.text}.`, sec: 9, go: e.what.at });
+      }
+    }),
+  ];
+
+  /* ------------------------------------------------------------ Eingabe */
+  const focusKind = (t: EventTarget | null): KeyFocus => {
+    const e = t instanceof HTMLElement ? t : null;
+    if (e?.matches('input[type=range]')) return 'regler';
+    if (e?.matches('input, textarea, select')) return 'text';
+    return e?.closest('button, summary, a') ? 'taste' : 'frei';
+  };
+  const letGo = () => {
+    // Eine Ebene zurück: Fläche, Foto, Mitfahren, Begleiten, Fahrkarte
+    const m = view.mode();
+    if (hidden !== 'nein') show();
+    else if (panel) open(null);
+    else if (m.kind === 'foto') view.order({ kind: 'fotoende' });
+    else if (m.kind === 'mitfahren') view.order(m.who ? { kind: 'begleiten', who: m.who } : { kind: 'frei' });
+    else if (m.kind === 'begleiten') view.order({ kind: 'frei' });
+    else if (sel) view.order({ kind: 'abwählen' });
+  };
+  addEventListener('keydown', (e) => {
+    wake(e);
+    if (!started || e.defaultPrevented) return;
+    const a = keyAction(e, focusKind(e.target), view.mode().kind === 'foto', memory.prefs.keys);
+    if (!a) return;
+    e.preventDefault();
+    if (e.repeat && a.do !== 'schärfe') return;
+    if (a.do === 'ebene') letGo();
+    else if (a.do === 'film') view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
+    else if (a.do === 'foto') ui.photo();
+    else if (a.do === 'auslösen') void photo.shoot();
+    else if (a.do === 'schärfe') photo.move(a.dx, a.dy);
+    else if (a.do === 'ton') ui.setSound(!sound.on);
+    else if (a.do === 'griffe') ui.reveal();
+    else if (a.do === 'ausblenden') hidden === 'nein' ? hide() : show();
+    else if (a.do === 'suchen') open('karte', 'suche');
+    else if (a.do === 'zurück') view.order({ kind: 'zurück' });
+    else if (a.do === 'tisch') view.order({ kind: 'reisen', to: 'tisch' });
+    else if (a.do === 'fläche') open(panel === a.which ? null : a.which);
+    else if (a.do === 'region') {
+      const r = world.atlas.regions[a.index];
+      if (r) view.order({ kind: 'reisen', to: r.id });
+    }
+  }, on);
+  /** Geweckte Tasten nehmen erst die nächste Berührung an, sonst träfe der Klick derselben Berührung die Leiste statt der Welt. */
+  let drowsy = 0;
+  const awake = () => {
+    clearTimeout(drowsy);
+    delete root.dataset.schlaf;
+  };
+  function wake(e?: Event): void {
+    last = performance.now();
+    if (e?.type === 'pointerdown' && (root.dataset.ruhe !== undefined || root.dataset.weg === 'ganz')) {
+      root.dataset.schlaf = '';
+      clearTimeout(drowsy);
+    }
+    if (root.dataset.ruhe !== undefined) delete root.dataset.ruhe;
+    if (hidden === 'ja') {
+      back.hidden = false;
+      root.dataset.weg = 'blick';
+    }
+  }
+  // Wecken geschieht nebenbei: Die Berührung selbst wirkt trotzdem ganz normal in der Welt.
+  for (const n of ['pointermove', 'pointerdown', 'wheel', 'focusin'] as const) addEventListener(n, wake, { capture: true, passive: true, signal: stop.signal });
+  for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { if (root.dataset.schlaf !== undefined) drowsy = window.setTimeout(awake, 60); }, { capture: true, signal: stop.signal });
+  let drag: { x: number; y: number } | null = null;
+  addEventListener('pointerdown', (e) => (drag = root.contains(e.target as Node) ? null : { x: e.clientX, y: e.clientY }), { capture: true, signal: stop.signal });
+  addEventListener('pointermove', (e) => drag && e.buttons && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 24 && learn('ziehen'), on);
+  addEventListener('pointerup', () => (drag = null), { capture: true, signal: stop.signal });
+  addEventListener('resize', measure, on);
+  reduce.addEventListener('change', apply, on);
+
+  /* --------------------------------------------------------------- Takt */
+  function tick(): void {
+    if (disposed) return;
+    const now = performance.now(), m = view.mode(), c = world.clock();
+    root.style.setProperty('--dunkel', `${Math.round(c.night * 100)}%`);
+    const p = world.papers()[0];
+    if (p && paperKey(p) !== memory.book.read && !(panel === 'heft')) news = true;
+    if (panel === 'heft') news = false;
+    const isPhoto = m.kind === 'foto';
+    strip.el.hidden = !started || isPhoto;
+    photo.el.hidden = !isPhoto;
+    left.classList.toggle('foto', isPhoto);
+    strip.tick();
+    photo.tick();
+    ticket.tick();
+    slips.tick(now);
+    if (panel) panels[panel]!.tick();
+    sight.tick(now);
+
+    const keysIn = strip.el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
+    if (m.kind === 'film' && started && !panel && !sel && !keysIn && hidden === 'nein' && now - last > STILL_AFTER) root.dataset.ruhe = '';
+    if (hidden === 'gleich' && now > hideAt) {
+      hidden = 'ja';
+      root.dataset.weg = 'ganz';
+    } else if (hidden === 'ja' && now - last > PEEK && document.activeElement !== back) {
+      back.hidden = false; // bleibt für Tastatur und Vorleser erreichbar, nur unsichtbar
+      root.dataset.weg = 'ganz';
+    }
+    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && m.kind === 'frei');
+    if (m.kind === 'begleiten' && isPerson(m.who) && now - followed > 45_000) {
+      followed = Infinity;
+      memory.add('known', m.who);
+    }
+    const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto;
+    if (quiet !== busy) view.busy((busy = quiet));
+    if (now > hintAt && now - last > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto) {
+      const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
+      hintAt = hint ? now + 20_000 : Infinity;
+      if (hint) {
+        learn(hint[0]);
+        slips.say({ icon: hint[0], text: hint[1], sec: 6, quiet: true });
+      }
+    }
+  }
+
+  apply();
+  // Gruß und Weiche standen früher bei den Einstellungen: einmal an die Welt übergeben.
+  if (memory.handover?.greeting) world.ask({ kind: 'gruß', text: memory.handover.greeting });
+  const route = memory.handover?.route;
+  if (route && route !== 'auto') {
+    const t = world.atlas.things.find((q) => q.kind === 'weiche' && q.positions?.some((p) => p.id === route));
+    if (t) world.ask({ kind: 'berühren', thing: t.id as ThingId, position: route });
+  }
+  if (sel) ticket.show(sel);
+  tick();
+  measure();
+
+  return {
+    frame: () => {
+      const now = performance.now();
+      if (now > nextTick) {
+        nextTick = now + 250;
+        tick();
+      }
+      if (hidden === 'nein') {
+        labels.frame(now, edge);
+        beacon.frame(edge);
+      }
+    },
+    veil: (v) => {
+      veil.style.opacity = v.toFixed(3);
+    },
+    dispose: () => {
+      disposed = true;
+      stop.abort();
+      clearTimeout(drowsy);
+      watch.disconnect();
+      for (const f of off) f();
+      root.replaceChildren();
+    },
+  };
+};

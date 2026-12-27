@@ -1,0 +1,567 @@
+/** Haltungen und Gänge als Gelenkwerte. Reine Rechnung: gleiche Zeit, gleiche Haltung. */
+import { TAU, clamp, lerp, smooth } from '../../core/math.ts';
+import type { Pose } from '../../sim/people.ts';
+import { J, JOINTS, REST, type Joint } from './skeleton.ts';
+
+/** Heutige Haltungen und die neuen */
+export type Act = Pose | 'renn' | 'trag' | 'schieb' | 'zieh' | 'iss' | 'trink' | 'plauder' | 'tanz' | 'lach' | 'stolper' | 'hinfall' | 'wirf' | 'jubel' | 'strick' | 'frier' | 'schlaf';
+export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
+/** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
+export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
+const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
+  munter: [1, 1, 1, 1, 0.05, 0, 0], gemütlich: [0.92, 0.7, 1.2, 0.7, 0, 0, 0], eilig: [1.08, 0.9, 0.7, 1.35, 0.13, 0, 0], würdig: [0.98, 0.5, 0.5, 0.45, -0.05, 0, -0.06],
+  schlurft: [0.72, 0.4, 0.9, 0.4, 0.1, 0, 0.24], hüpft: [1.02, 1.5, 0.9, 1.3, 0.02, 1, -0.04], watschelt: [0.8, 0.8, 2.6, 0.8, -0.03, 0, 0], stapft: [0.95, 1.4, 1.5, 1.1, 0.09, 0, 0.04],
+};
+export type Ctx = {
+  /** Uhr der Welt in Sekunden */
+  time: number;
+  /** Fester Zufall 0…1 je Person */
+  seed: number;
+  gait: Gait; mood: Mood; hold: string; carry: boolean;
+  /** Schrittzähler in Doppelschritten und Tempo in Körpergrößen je Sekunde */
+  step: number; speed: number;
+  /** Sekunden seit Beginn der Haltung */
+  since: number;
+  /** Drehung je Sekunde, legt Läufer in die Kurve */
+  spin: number;
+  old: boolean;
+};
+
+const running = (v: number): number => smooth(2.75, 3.35, v);
+const duty = (v: number): number => lerp(lerp(0.62, 0.54, smooth(0.5, 2, v)), 0.36, running(v));
+/** Weg eines Fußes am Boden je Schritt */
+const reach = (v: number, g: Gait): number => lerp(clamp(0.2 + v * 0.17, 0.16, 0.47), 0.5, running(v)) * GAITS[g][0];
+/** Länge eines Doppelschritts. Daraus zählt die Ansicht ihre Schritte, deshalb rutscht kein Fuß. */
+export const cycle = (v: number, g: Gait): number => reach(v, g) / duty(v);
+
+const wave = (t: number, k: number, p = 0): number => Math.sin(t * k + p);
+/** 0…1…0 in einem Zeitfenster */
+const bump = (u: number, a: number, b: number, soft = 0.25): number => smooth(a, lerp(a, b, soft), u) * (1 - smooth(lerp(b, a, soft), b, u));
+const hash = (n: number): number => {
+  const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+type Out = Float32Array;
+const set = (o: Out, v: Partial<Record<Joint, number>>): void => {
+  for (const k in v) o[J[k as Joint]] = v[k as Joint]!;
+};
+const add = (o: Out, k: Joint, v: number): void => void (o[J[k]]! += v);
+const mix = (o: Out, k: Joint, v: number, w: number): void => void (o[J[k]] = lerp(o[J[k]]!, v, w));
+/** Hand mit Gewicht `w` an einen Ort führen */
+const hand = (o: Out, right: boolean, x: number, y: number, z: number, w = 1, elbow = 0): void => {
+  const a = right ? J.handRX : J.handLX;
+  o[a] = lerp(o[a]!, right ? -x : x, w);
+  o[a + 1] = lerp(o[a + 1]!, y, w);
+  o[a + 2] = lerp(o[a + 2]!, z, w);
+  mix(o, right ? 'elbowR' : 'elbowL', elbow, w);
+};
+
+function feet(o: Out, c: Ctx, amount: number): void {
+  const v = c.speed, G = GAITS[c.gait], S = reach(v, c.gait), D = duty(v), run = running(v), skip = G[5] * (1 - run);
+  for (let i = 0; i < 2; i++) {
+    const p = (((c.step + i * 0.5) % 1) + 1) % 1, a = i ? J.footRX : J.footLX;
+    let z: number, y = 0, pitch: number;
+    if (p < D) {
+      const u = p / D;
+      z = S * (0.5 - u);
+      pitch = u < 0.16 ? -0.3 * (1 - u / 0.16) * (1 - run) : u > 0.52 ? ((u - 0.52) / 0.48) ** 1.6 * lerp(0.72, 0.95, run) : 0;
+    } else {
+      const u = (p - D) / (1 - D), e = u * u * (3 - 2 * u);
+      z = S * (e - 0.5);
+      y = Math.sin(Math.PI * u) ** 1.2 * (0.045 + 0.03 * run + 0.05 * skip + (c.gait === 'stapft' ? 0.05 : 0)) * (c.gait === 'schlurft' ? 0.35 : 1) + run * bump(u, 0.02, 0.75, 0.5) * 0.09;
+      pitch = lerp(lerp(0.72, 0.95, run), -0.3 * (1 - run), smooth(0.1, 0.95, u));
+    }
+    o[a + 2] = (z - 0.02) * amount;
+    o[a + 1] = y * amount;
+    o[a + 3] = pitch * amount;
+    o[a] = (i ? -1 : 1) * lerp(0.085, c.gait === 'watschelt' ? 0.105 : 0.07, amount);
+  }
+}
+
+function walk(o: Out, c: Ctx, arms = true): void {
+  const v = c.speed, G = GAITS[c.gait], run = running(v), a = clamp(v / 1.1), t = c.step * TAU, D = duty(v);
+  feet(o, c, smooth(0.02, 0.35, v));
+  // Mitte des Standbeins ist der höchste Punkt beim Gehen und der tiefste beim Rennen.
+  const mid = Math.cos((c.step - D / 2) * 2 * TAU);
+  const b = Math.sin((c.step - D / 2) * TAU + Math.PI / 2);
+  o[J.lift] = a * (-0.024 + mid * 0.013 * G[1] * (1 - run) - run * (mid * 0.03 + 0.005));
+  o[J.rise] = a * (run * Math.max(0, -mid) * 0.05 + G[5] * (1 - run) * Math.max(0, -mid) * 0.035);
+  o[J.hipX] = b * 0.014 * G[2] * a;
+  o[J.hipRoll] = b * 0.035 * G[2] * a;
+  o[J.chestRoll] = -b * 0.05 * G[2] * a;
+  o[J.tilt] = b * 0.02 * G[2] * a;
+  o[J.hipYaw] = -Math.cos(t) * 0.16 * a;
+  o[J.twist] = Math.cos(t) * 0.27 * a;
+  o[J.turn] = -Math.cos(t) * 0.11 * a;
+  o[J.lean] = a * (0.05 + G[4]) + run * 0.13;
+  o[J.bend] = G[6] * 0.8 + run * 0.05;
+  o[J.nod] = -G[6] * 0.75 - o[J.lean]! * 0.6 + mid * 0.015 * G[1] * a;
+  o[J.swing] = a * (0.22 + v * 0.08) + mid * 0.12 * a;
+  o[J.sway] = b * 0.12 * G[2] * a;
+  if (!arms) return;
+  const w = Math.cos(t) * a * (0.07 + 0.05 * v) * G[3];
+  for (const r of [false, true]) {
+    const s = (r ? 1 : -1) * w, q = clamp(run + (c.gait === 'eilig' ? 0.45 : 0));
+    hand(o, r, lerp(0.25, 0.2, q), lerp(0.42 + s * s * 1.4 + Math.max(0, s) * 0.12, 0.58 + s * 0.45, q), 0.03 + s * lerp(1, 0.85, q) + q * 0.12, 1, q * 0.12);
+  }
+  if (c.gait === 'würdig' && !c.hold && !c.carry && c.seed < 0.6) behind(o, 1);
+}
+const behind = (o: Out, w: number): void => {
+  hand(o, false, 0.035, 0.5, -0.17, w, 0.55);
+  hand(o, true, 0.035, 0.52, -0.175, w, 0.55);
+};
+
+/** Stehen, aber nie wie eine Schaufensterpuppe: Atem, Standbein, und alle paar Sekunden eine kleine Eigenheit. */
+function stand(o: Out, c: Ctx, quirks: boolean): void {
+  const t = c.time + c.seed * 97, G = GAITS[c.gait];
+  const br = wave(t, 1.7), leg = Math.tanh(wave(t, 0.23, c.seed * 9) * 4);
+  o[J.lift] = -0.006 + br * 0.0025;
+  o[J.hipX] = leg * 0.018;
+  o[J.hipRoll] = leg * 0.035;
+  o[J.chestRoll] = -leg * 0.045;
+  o[J.bend] = G[6] * 0.8 + br * 0.012;
+  o[J.nod] = -G[6] * 0.7 + wave(t, 0.41) * 0.05;
+  o[J.turn] = (wave(t, 0.31) + wave(t, 0.83, 2) * 0.4) * 0.3;
+  o[J.footLX] = 0.095;
+  o[J.footRX] = -0.09;
+  o[J.footLZ] = leg < 0 ? 0.03 : 0;
+  add(o, 'handLY', br * 0.004);
+  add(o, 'handRY', br * 0.004);
+  if (!quirks) return;
+  const slot = Math.floor(t / 7), u = t / 7 - slot, k = Math.floor(hash(slot + c.seed * 531) * (c.gait === 'hüpft' ? 13 : 10)), w = bump(u, 0.12, 0.82, 0.22);
+  switch (k) {
+    case 0: // Hände reiben
+      hand(o, false, 0.02, 0.6 + wave(t, 11) * 0.018, 0.21, w, 0.1);
+      hand(o, true, 0.02, 0.6 - wave(t, 11) * 0.018, 0.215, w, 0.1);
+      break;
+    case 1: // In die Hände hauchen
+      hand(o, false, 0.035, 0.85, 0.24, w, 0.15);
+      hand(o, true, 0.035, 0.85, 0.24, w, 0.15);
+      mix(o, 'nod', 0.12, w);
+      mix(o, 'open', 0.35 * (0.5 + 0.5 * wave(t, 3)), w);
+      break;
+    case 2: // Auf die Uhr sehen
+      hand(o, false, 0.03, 0.68, 0.24, w, 0.3);
+      mix(o, 'nod', 0.38, w);
+      mix(o, 'turn', 0.12, w);
+      break;
+    case 3: // Kopf kratzen
+      hand(o, true, 0.17, 1.07 + wave(t, 13) * 0.014, 0.05, w, 0.6);
+      mix(o, 'tilt', 0.13, w);
+      break;
+    case 4: // Auf den Fersen wippen
+      behind(o, w);
+      o[J.pitchL] = o[J.pitchR] = w * Math.max(0, wave(t, 3)) * 0.42;
+      o[J.footLZ] = 0;
+      add(o, 'lift', w * Math.max(0, wave(t, 3)) * 0.028);
+      break;
+    case 5: // Umschauen
+      mix(o, 'turn', wave(u, 9) * 0.85, w);
+      mix(o, 'twist', wave(u, 9) * 0.25, w);
+      break;
+    case 6: // Strecken
+      hand(o, false, 0.17, 1.05, 0.03, w * 0.95, 0.5);
+      hand(o, true, 0.17, 1.05, 0.03, w * 0.95, 0.5);
+      mix(o, 'bend', -0.14, w);
+      mix(o, 'nod', -0.16, w);
+      mix(o, 'eyes', 0.15, w);
+      break;
+    case 7: // Arme in die Seiten
+      hand(o, false, 0.19, 0.51, 0.05, w, 0.75);
+      hand(o, true, 0.19, 0.51, 0.05, w, 0.75);
+      break;
+    case 10:
+    case 11: // Kinder hopsen auf der Stelle
+      o[J.rise] = w * Math.abs(wave(t, 7)) * 0.075;
+      hand(o, false, 0.3, 0.55, 0.05, w, 0.3);
+      hand(o, true, 0.3, 0.55, 0.05, w, 0.3);
+      break;
+  }
+}
+
+function sit(o: Out, c: Ctx, astride = false): void {
+  const t = c.time + c.seed * 50, dangle = c.gait === 'hüpft' && !astride;
+  set(o, astride ? { lift: -0.03, lean: 0.03, footLX: 0.2, footRX: -0.2, footLY: 0.12, footRY: 0.12, footLZ: 0.08, footRZ: 0.08, pitchL: -0.2, pitchR: -0.2 } : { lift: -0.12, hipZ: -0.02, lean: -0.04, footLX: 0.08, footRX: -0.08, footLZ: 0.215, footRZ: 0.215 });
+  if (dangle) {
+    o[J.footLY] = o[J.footRY] = 0.05;
+    o[J.footLZ]! += wave(t, 4) * 0.06;
+    o[J.footRZ]! -= wave(t, 4) * 0.06;
+  }
+  hand(o, false, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
+  hand(o, true, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
+  set(o, { bend: 0.04 + GAITS[c.gait][6] * 0.6 + wave(t, 1.6) * 0.012, turn: wave(t, 0.33) * 0.4, nod: wave(t, 0.47) * 0.07, toes: 0.2 });
+}
+
+/** Handsachen: wo die Hände dann sind. `true`, wenn beide belegt sind. */
+function holding(o: Out, c: Ctx, act: string): void {
+  const t = c.time + c.seed * 31, still = act !== 'geh' && act !== 'renn' && act !== 'eis';
+  const music = Math.sin(c.time * 2.6 + (c.hold === 'tuba' ? -1.1 : 0));
+  if (c.carry) {
+    hand(o, false, 0.19, 0.58, 0.31, 1, 0.1);
+    hand(o, true, 0.19, 0.58, 0.31, 1, 0.1);
+    add(o, 'bend', -0.09);
+    add(o, 'nod', 0.03);
+    return;
+  }
+  switch (c.hold) {
+    case '': case 'wurst': case 'ski': return;
+    case 'laterne':
+      hand(o, true, 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
+      return;
+    case 'becher': case 'mandeln': case 'bratwurst': case 'lebkuchen': {
+      const drink = c.hold === 'becher', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
+      hand(o, true, lerp(0.14, 0.035, k), lerp(0.64, 0.845, k), lerp(0.235, 0.215, k), 1, 0.12 + k * 0.25);
+      if (drink && still) hand(o, false, 0.05, lerp(0.6, 0.8, k), lerp(0.235, 0.225, k), 0.8, 0.15);
+      o[J.item] = drink ? -k * 0.75 : -k * 0.35;
+      mix(o, 'nod', drink ? -0.2 : 0.04, k);
+      mix(o, 'turn', 0, k);
+      if (!drink && still && u > 0.3 && u < 0.7) o[J.open] = 0.3 * Math.max(0, wave(t, 9));
+      if (drink && u > 0.5 && u < 0.72 && still) mix(o, 'smile', 1, 0.8);
+      return;
+    }
+    case 'kerze': case 'stern': case 'fähnchen': case 'taktstock':
+      if (act === 'dirigiert') return;
+      hand(o, true, 0.15, c.hold === 'stern' ? 0.74 : 0.64 + (c.hold === 'fähnchen' ? wave(t, 6) * 0.05 : 0), 0.25, 1, 0.12);
+      if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
+      return;
+    case 'teddy':
+      hand(o, true, 0.07, 0.6, 0.23, 1, 0.1);
+      hand(o, false, 0.05, 0.57, 0.24, 1, 0.1);
+      return;
+    case 'noten': case 'brief': case 'buch': case 'zeitung': case 'klemmbrett':
+      hand(o, false, 0.13, 0.64 + music * 0.006, 0.26, 1, 0.05);
+      hand(o, true, 0.13, 0.64 + music * 0.006, 0.26, 1, 0.05);
+      if (still && act !== 'singt') {
+        mix(o, 'nod', 0.33, 0.85);
+        mix(o, 'turn', wave(t, 0.9) * 0.1, 0.9);
+      }
+      return;
+    case 'trompete':
+      hand(o, true, 0.04, 0.88, 0.32, 1, 0.55);
+      hand(o, false, 0.03, 0.865, 0.29, 1, 0.5);
+      return;
+    case 'posaune':
+      hand(o, false, 0.05, 0.875, 0.27, 1, 0.5);
+      hand(o, true, 0.03, 0.86, 0.33 + (act === 'bläst' ? Math.round(wave(t, 1.3) * 1.4) * 0.05 : 0), 1, 0.3);
+      return;
+    case 'tuba':
+      hand(o, false, 0.16, 0.56, 0.23, 1, 0.3);
+      hand(o, true, 0.09, 0.71, 0.27, 1, 0.3);
+      return;
+    case 'baum':
+      hand(o, false, 0.13, 0.66, 0.24, 1, 0.35);
+      hand(o, true, 0.09, 0.5, 0.26, 1, 0.35);
+      add(o, 'bend', -0.08);
+      mix(o, 'turn', -0.35, 0.8);
+      return;
+    case 'stuhl':
+      hand(o, false, 0.16, 0.62, 0.29, 1, 0.1);
+      hand(o, true, 0.16, 0.62, 0.29, 1, 0.1);
+      return;
+    case 'schaufel': case 'besen': case 'heugabel':
+      if (act === 'arbeit') return;
+      hand(o, true, 0.2, 0.63, 0.15, 1, 0.2);
+      return;
+    case 'schirm':
+      hand(o, true, 0.15, 0.84, 0.2, 1, 0.35);
+      return;
+    case 'koffer': case 'eimer': case 'gießkanne':
+      hand(o, true, 0.27, 0.415, 0.02 + (o[J.handRZ]! - 0.03) * 0.35);
+      add(o, 'chestRoll', 0.05);
+      return;
+    case 'fernrohr':
+      hand(o, false, 0.045, 1.0, 0.34, 1, 0.4);
+      hand(o, true, 0.05, 1.0, 0.24, 1, 0.45);
+      return;
+    case 'glaspfeife':
+      hand(o, false, 0.03, 0.84, 0.36, 1, 0.3);
+      hand(o, true, 0.03, 0.88, 0.25, 1, 0.45);
+      o[J.brow] = 0.012;
+      return;
+    case 'stock':
+      hand(o, true, 0.23, 0.5, 0.14 + (still ? 0 : (o[J.handRZ]! - 0.03) * 0.8), 1, 0.05);
+      return;
+    case 'strickzeug': return;
+    default:
+      hand(o, true, 0.15, 0.62, 0.25, 1, 0.12);
+  }
+}
+
+const MOODS: Record<Mood, Partial<Record<Joint, number>>> = {
+  ruhig: { smile: 0.5 }, froh: { smile: 1, brow: 0.005 }, lacht: { open: 0.95, smile: 1, brow: 0.012, eyes: 0.32 }, staunt: { open: 0.6, brow: 0.022, eyes: 1.18 },
+  müde: { eyes: 0.42, smile: 0.2, frown: -0.12 }, grantig: { smile: -0.75, frown: 0.42, brow: -0.012 }, traurig: { smile: -0.6, frown: -0.42, brow: 0.008 },
+};
+
+/** Bewegte Haltungen, die ihren Weg selbst über die Füße abrollen */
+export const isWalking = (act: string): boolean => act === 'geh' || act === 'renn' || act === 'trag' || act === 'schieb' || act === 'zieh';
+
+/** Füllt `o` mit der Haltung `act` zum Zeitpunkt aus `c`. */
+export function strike(o: Float32Array, act: string, c: Ctx): void {
+  o.set(REST);
+  const t = c.time + c.seed * 41, music = Math.sin(c.time * 2.6 + (c.hold === 'tuba' ? -1.1 : 0));
+  set(o, MOODS[c.mood]);
+  const free = !c.hold && !c.carry;
+  switch (act) {
+    case 'geh': case 'renn':
+      walk(o, c);
+      break;
+    case 'trag':
+      walk(o, c, false);
+      holding(o, { ...c, carry: true }, act);
+      break;
+    case 'schieb':
+      walk(o, c, false);
+      add(o, 'lean', 0.17);
+      hand(o, false, 0.17, 0.66, 0.3, 1, 0.05);
+      hand(o, true, 0.17, 0.66, 0.3, 1, 0.05);
+      add(o, 'nod', -0.12);
+      break;
+    case 'zieh':
+      walk(o, c);
+      add(o, 'lean', 0.2);
+      add(o, 'nod', -0.12);
+      hand(o, true, 0.2, 0.52, -0.17, 1, 0.1);
+      mix(o, 'twist', -0.22, 0.8);
+      break;
+    case 'sitz': sit(o, c); break;
+    case 'reit':
+      sit(o, c, true);
+      o[J.bend] = 0.05 + wave(t, 3.1) * 0.04;
+      set(o, { smile: 1 });
+      break;
+    case 'schlaf':
+      sit(o, c);
+      set(o, { nod: 0.42 + wave(t, 1.1) * 0.05, turn: 0.16, tilt: 0.14, eyes: 0, open: 0.16 + 0.12 * wave(t, 1.1), bend: 0.12 });
+      break;
+    case 'strick':
+      sit(o, c);
+      hand(o, false, 0.05, 0.59 + wave(t, 7) * 0.012, 0.23 + wave(t, 7, 1) * 0.01, 1, 0.2);
+      hand(o, true, 0.05, 0.59 - wave(t, 7) * 0.012, 0.23 - wave(t, 7, 1) * 0.01, 1, 0.2);
+      set(o, { nod: 0.26 + wave(t, 0.4) * 0.12, turn: wave(t, 0.3) * 0.15 });
+      break;
+    case 'wink': {
+      stand(o, c, false);
+      const w = wave(c.time, 8.2, c.seed * 3);
+      hand(o, true, 0.29 + w * 0.085, 1.045 - Math.abs(w) * 0.015, 0.09, smooth(0, 0.25, c.since), 0.5);
+      set(o, { turn: 0, nod: -0.16, tilt: 0.09 + w * 0.02, chestRoll: 0.05, bend: -0.04, smile: 1, open: 0.45, brow: 0.014, eyes: 1 });
+      break;
+    }
+    case 'schau':
+      stand(o, c, false);
+      o[J.nod] = -0.22 + wave(t, 0.5) * 0.06;
+      o[J.turn] = wave(t, 0.37) * 0.22;
+      if (free && c.seed < 0.35) behind(o, 1);
+      else if (free && c.seed < 0.55) {
+        hand(o, true, 0.04, 0.85, 0.2, 1, 0.1);
+        hand(o, false, 0.02, 0.62, 0.17, 1, 0.2);
+        o[J.tilt] = 0.08;
+      } else if (free && wave(t, 0.31, 2) > 0.5) {
+        hand(o, true, 0.1, 1.045, 0.18, smooth(0.5, 0.8, wave(t, 0.31, 2)), 0.6);
+      }
+      break;
+    case 'plauder': {
+      stand(o, c, false);
+      // Abwechselnd reden und zuhören; wer redet, redet mit den Händen.
+      const turnK = smooth(-0.15, 0.25, wave(c.time, 0.55, c.seed > 0.5 ? Math.PI : 0)), k = turnK * turnK;
+      const a = wave(t, 3.7), b2 = wave(t, 2.9, 1.3), big = 0.5 + 0.5 * wave(t, 0.8);
+      if (free || c.seed > 0.3) hand(o, false, 0.19 + b2 * 0.05, 0.63 + a * 0.05 + big * 0.06, 0.22 + b2 * 0.03, k * 0.95, 0.3);
+      if (free) hand(o, true, 0.18 + a * 0.05, 0.6 + b2 * 0.07, 0.22 - a * 0.03, k * 0.8, 0.3);
+      o[J.turn] = wave(t, 0.9) * 0.14;
+      o[J.nod] = lerp(Math.max(0, wave(t, 4.4)) * 0.13 * smooth(0, 0.6, wave(t, 0.7)), wave(t, 5.1) * 0.05 - 0.04, k);
+      o[J.tilt] = lerp(0.1, wave(t, 1.7) * 0.07, k);
+      o[J.lean] = 0.04;
+      o[J.open] = k > 0.25 ? 0.13 + 0.42 * Math.max(0, wave(t, 11) * 0.6 + wave(t, 7.3) * 0.5) : 0;
+      o[J.brow] = k * big * 0.016;
+      break;
+    }
+    case 'lach': {
+      stand(o, c, false);
+      const q = Math.abs(wave(t, 9));
+      set(o, { bend: 0.16 + q * 0.06, nod: -0.24 + q * 0.07, eyes: 0.12, open: 0.75 + q * 0.3, brow: 0.018, turn: wave(t, 0.8) * 0.2 });
+      o[J.lift] = -0.012 - q * 0.01;
+      if (free) {
+        hand(o, false, 0.05, 0.55 + q * 0.012, 0.19, 1, 0.35);
+        hand(o, true, 0.08, 0.6 + q * 0.012, 0.18, 1, 0.35);
+      }
+      break;
+    }
+    case 'jubel': {
+      stand(o, c, false);
+      const q = Math.abs(wave(t, 6.4));
+      set(o, { rise: q * 0.1, open: 0.9, smile: 1, brow: 0.018, nod: -0.2, turn: 0, pitchL: q * 0.5, pitchR: q * 0.5 });
+      hand(o, false, 0.22 + q * 0.05, 1.08, 0.04, 1, 0.5);
+      hand(o, true, 0.22 + q * 0.05, 1.08, 0.04, 1, 0.5);
+      break;
+    }
+    case 'frier': {
+      stand(o, c, false);
+      const q = wave(t, 23) * 0.006;
+      hand(o, false, -0.09, 0.66 + q, 0.17, 1, 0.25);
+      hand(o, true, -0.09, 0.62 - q, 0.18, 1, 0.25);
+      set(o, { bend: 0.13, nod: 0.05, frown: -0.3, smile: -0.35, lift: -0.02 + q });
+      o[J.footLY] = Math.max(0, wave(t, 6)) * 0.03;
+      o[J.footRY] = Math.max(0, -wave(t, 6)) * 0.03;
+      break;
+    }
+    case 'iss': case 'trink':
+      stand(o, c, false);
+      if (free) holding(o, { ...c, hold: act === 'iss' ? 'lebkuchen' : 'becher' }, act);
+      break;
+    case 'arbeit': {
+      stand(o, c, false);
+      if (c.hold === 'besen') {
+        const q = wave(c.time, 3.6, c.seed * 6);
+        set(o, { lean: 0.12, bend: 0.12, nod: 0.18, turn: q * 0.12, twist: q * 0.24, hipX: q * 0.015 });
+        hand(o, true, 0.06, 0.72, 0.17 + q * 0.03, 1, 0.3);
+        hand(o, false, -0.03 - q * 0.07, 0.52, 0.27, 1, 0.2);
+      } else if (c.hold === 'schaufel') {
+        const u = ((c.time * 0.46 + c.seed) % 1), dig = bump(u, 0, 0.42, 0.4), toss = bump(u, 0.42, 0.85, 0.35);
+        set(o, { lean: 0.12 + dig * 0.3 - toss * 0.12, bend: 0.1 + dig * 0.2, lift: -0.02 - dig * 0.05, nod: 0.05, twist: toss * 0.65, turn: 0, footLZ: 0.12, footRZ: -0.09, pitchR: 0.35 });
+        hand(o, false, 0.1, 0.52 + toss * 0.1, 0.27 + dig * 0.04, 1, 0.2);
+        hand(o, true, 0.06, 0.62 + toss * 0.08, 0.13 + dig * 0.1, 1, 0.2);
+      } else {
+        const q = wave(t, 5.2), r = wave(t, 5.2, 1.2);
+        set(o, { lean: 0.1, bend: 0.14 + q * 0.015, nod: 0.24 + wave(t, 0.6) * 0.06, turn: wave(t, 0.8) * 0.18 });
+        hand(o, false, 0.12 + r * 0.02, 0.62 + q * 0.05, 0.25 + r * 0.02, 1, 0.15);
+        hand(o, true, 0.12 - r * 0.02, 0.62 - q * 0.05, 0.25 - r * 0.02, 1, 0.15);
+      }
+      break;
+    }
+    case 'wirf': {
+      stand(o, c, false);
+      const u = (c.since * 0.8) % 1, back = bump(u, 0, 0.5, 0.45), go = bump(u, 0.42, 0.85, 0.2);
+      set(o, { twist: -back * 0.55 + go * 0.4, lean: go * 0.18 - back * 0.08, footLZ: 0.13, footRZ: -0.08, pitchR: go * 0.5, turn: 0.2 * back, smile: 1, nod: -0.05 });
+      hand(o, true, 0.2, 0.98, -0.12, back, 0.5);
+      hand(o, true, 0.12, 0.82, 0.32, go, 0.1);
+      hand(o, false, 0.2, 0.72, 0.24, back, 0.2);
+      break;
+    }
+    case 'tanz': {
+      stand(o, c, false);
+      const q = c.time * 4.4, a = Math.sin(q), b2 = Math.sin(q / 2), h = Math.abs(Math.cos(q));
+      set(o, { lift: -0.03 + h * 0.02, rise: h * 0.03, hipX: a * 0.03, hipRoll: a * 0.09, hipYaw: b2 * 0.35, twist: -b2 * 0.5, chestRoll: -a * 0.12, tilt: a * 0.1, turn: b2 * 0.2, nod: -0.06, smile: 1, open: a > 0.2 ? 0.35 : 0.2, sway: -a * 0.3, footLZ: b2 * 0.07, footRZ: -b2 * 0.07 });
+      o[J.footLY] = Math.max(0, a) * 0.07;
+      o[J.footRY] = Math.max(0, -a) * 0.07;
+      o[J.pitchL] = Math.max(0, a) * 0.5;
+      o[J.pitchR] = Math.max(0, -a) * 0.5;
+      hand(o, false, 0.27, 0.68 + a * 0.12, 0.1 - b2 * 0.1, 1, 0.4);
+      hand(o, true, 0.27, 0.68 - a * 0.12, 0.1 + b2 * 0.1, 1, 0.4);
+      break;
+    }
+    case 'klatscht': {
+      stand(o, c, false);
+      const q = 0.03 + (0.5 + 0.5 * wave(t, 13)) * 0.075;
+      hand(o, false, q, 0.68, 0.24, 1, 0.3);
+      hand(o, true, q, 0.68, 0.24, 1, 0.3);
+      set(o, { smile: 1, open: 0.4, brow: 0.01, turn: wave(t, 0.5) * 0.12, nod: -0.1 });
+      break;
+    }
+    case 'singt':
+      stand(o, c, false);
+      set(o, { chestRoll: music * 0.05, nod: -0.16 + wave(c.time, 5.2) * 0.03, turn: music * 0.07, tilt: music * 0.05, open: 0.3 + 0.5 * Math.max(0, wave(c.time, 5.2) * 0.7 + wave(c.time, 3.4) * 0.4), brow: 0.014, eyes: 0.75 });
+      if (free) {
+        hand(o, false, 0.03, 0.55, 0.2, 1, 0.3);
+        hand(o, true, 0.03, 0.56, 0.21, 1, 0.3);
+      }
+      break;
+    case 'bläst':
+      stand(o, c, false);
+      set(o, { bend: -0.05 + music * 0.05, nod: -0.05, turn: 0, chestRoll: music * 0.03, smile: 0.12, brow: 0.012, eyes: 0.55 });
+      break;
+    case 'dirigiert': {
+      stand(o, c, false);
+      const a = Math.sin(c.time * 2.6), b2 = Math.cos(c.time * 2.6), y = Math.abs(a);
+      hand(o, false, 0.2 + b2 * 0.06, 0.72 + y * 0.14, 0.26, 1, 0.4);
+      hand(o, true, 0.2 + b2 * 0.09, 0.78 + y * 0.18, 0.25, 1, 0.4);
+      set(o, { turn: b2 * 0.12, nod: -0.05 - y * 0.08, bend: 0.03, brow: 0.014, smile: 1, open: 0.25 });
+      break;
+    }
+    case 'ski':
+      set(o, { lift: -0.09, lean: 0.24, bend: 0.16, nod: -0.28, footLX: 0.09, footRX: -0.09, footLY: 0.03, footRY: 0.03, toes: 0, hipZ: -0.04, swing: 0.5, hipX: clamp(c.spin * 0.02, -0.05, 0.05), hipRoll: clamp(-c.spin * 0.12, -0.25, 0.25) });
+      hand(o, false, 0.25, 0.56, 0.2, 1, 0.25);
+      hand(o, true, 0.25, 0.56, 0.2, 1, 0.25);
+      break;
+    case 'eis': {
+      // Gleiten: ein Bein trägt und fährt, das andere stößt schräg nach hinten ab.
+      const q = c.step * TAU * 0.55, a = Math.sin(q), lead = smooth(-0.35, 0.35, a), m = clamp(c.speed / 1.6), curve = clamp(-c.spin * 0.16, -0.22, 0.22);
+      const push = (k: number) => k * k * m;
+      set(o, { lift: -0.05 * m - 0.012, lean: 0.17 * m, bend: 0.08, nod: -0.16 * m, hipX: (lead - 0.5) * 0.07 * m, hipRoll: curve, hipYaw: (lead - 0.5) * 0.3 * m, twist: (0.5 - lead) * 0.5 * m, toes: 0.3, swing: 0.35 * m, sway: a * 0.1 });
+      const L = push(1 - lead), R = push(lead);
+      set(o, { footLX: 0.075 + L * 0.13, footRX: -0.075 - R * 0.13, footLZ: 0.05 - L * 0.27, footRZ: 0.05 - R * 0.27, footLY: L * 0.07 + 0.018, footRY: R * 0.07 + 0.018, pitchL: L * 0.6, pitchR: R * 0.6 });
+      hand(o, false, 0.27, 0.5, 0.03 + (lead - 0.5) * 0.4 * m, 1, 0.2);
+      hand(o, true, 0.27, 0.5, 0.03 - (lead - 0.5) * 0.4 * m, 1, 0.2);
+      if (c.gait === 'würdig') behind(o, 1);
+      if (c.hold === 'stuhl') set(o, { lean: 0.26, bend: 0.12, brow: 0.018, open: 0.2, lift: -0.06 });
+      break;
+    }
+    case 'stolper': {
+      // Fängt sich nach einer guten Sekunde und lacht darüber.
+      const u = clamp(c.since / 1.3), k = bump(u, 0, 1, 0.2), f = wave(c.since, 19) * k;
+      if (c.speed > 0.2) walk(o, c, false);
+      else stand(o, c, false);
+      add(o, 'lean', k * 0.5);
+      add(o, 'lift', -k * 0.05);
+      mix(o, 'nod', -0.35, k);
+      hand(o, false, 0.33, 0.85 + f * 0.13, 0.14, k, 0.4);
+      hand(o, true, 0.33, 0.85 - f * 0.13, 0.14, k, 0.4);
+      mix(o, 'footLZ', 0.24, k);
+      mix(o, 'footLY', 0.02, k);
+      set(o, u < 1 ? { open: 0.7, brow: 0.026, eyes: 1.15 } : { ...MOODS.lacht });
+      break;
+    }
+    case 'hinfall': {
+      // Plumpst auf den Hosenboden, sitzt verdutzt, lacht und steht ab Sekunde 3,2 wieder auf.
+      const d = c.since, down = smooth(0, 0.42, d) * (1 - smooth(3.2, 4.2, d)), hit = bump(clamp((d - 0.36) / 0.5), 0, 1, 0.3);
+      stand(o, c, false);
+      mix(o, 'lift', -0.31 + hit * 0.03, down);
+      mix(o, 'lean', -0.22, down);
+      mix(o, 'hipZ', -0.12, down);
+      for (const k of ['footLZ', 'footRZ'] as const) mix(o, k, 0.27, down);
+      mix(o, 'footLX', 0.13, down);
+      mix(o, 'footRX', -0.13, down);
+      mix(o, 'pitchL', -0.55, down);
+      mix(o, 'pitchR', -0.55, down);
+      hand(o, false, 0.3, 0.44, -0.12, down, 0.3);
+      hand(o, true, 0.3, 0.44, -0.12, down, 0.3);
+      const flail = bump(clamp(d / 0.5), 0, 1, 0.3);
+      hand(o, false, 0.33, 0.95, 0.1, flail, 0.4);
+      hand(o, true, 0.33, 0.95, 0.1, flail, 0.4);
+      set(o, d < 1.4 ? { open: 0.55, brow: 0.024, eyes: 1.15 } : MOODS.lacht);
+      break;
+    }
+    default:
+      stand(o, c, free);
+  }
+  if (act !== 'trag' && act !== 'schieb' && act !== 'zieh' && act !== 'wink' && act !== 'hinfall') holding(o, c, act);
+  else if (act === 'zieh' && c.hold) holding(o, c, act);
+}
+
+/** Lidschlag: kurz, unregelmäßig, je Person anders */
+export function blink(time: number, seed: number): number {
+  const t = time + seed * 61, slot = Math.floor(t / 1.9), u = (t - slot * 1.9) - hash(slot + seed * 77) * 1.6;
+  if (hash(slot * 1.7 + seed * 13) < 0.35 || u < 0 || u > 0.17) return 1;
+  return Math.abs(u / 0.085 - 1);
+}
+
+/** Haltung aus dem Regionsvertrag (architektur.md 6.2): Winkel statt Orte. Setzt `o` auf die gleichwertigen Gelenkwerte. */
+export type Swing = { lean: number; lift: number; look: number; armL: [number, number]; armR: [number, number]; legL: [number, number]; legR: [number, number] };
+export type CustomPose = (j: Swing, phase: number) => void;
+export function strikeCustom(o: Float32Array, fn: CustomPose, c: Ctx): void {
+  const j: Swing = { lean: 0, lift: 0, look: 0, armL: [0, 0.16], armR: [0, -0.16], legL: [0, 0], legR: [0, 0] };
+  o.set(REST);
+  set(o, MOODS[c.mood]);
+  fn(j, c.time + c.seed * 41);
+  set(o, { lean: j.lean, lift: j.lift, nod: j.look });
+  for (const r of [false, true]) {
+    const [a, s] = r ? j.armR : j.armL, [b, q] = r ? j.legR : j.legL, side = r ? -1 : 1, k = r ? J.handRX : J.handLX, f = r ? J.footRX : J.footLX;
+    o[k] = side * 0.19 + Math.sin(s) * 0.34;
+    o[k + 1] = 0.76 - Math.cos(a) * Math.cos(s) * 0.34;
+    o[k + 2] = -Math.sin(a) * 0.34;
+    o[f] = side * 0.085 + Math.sin(q) * 0.36;
+    o[f + 1] = Math.max(0, 0.36 - Math.cos(b) * Math.cos(q) * 0.36 + j.lift);
+    o[f + 2] = -Math.sin(b) * 0.36;
+  }
+  holding(o, c, '');
+}
+export const newJoints = (): Float32Array => new Float32Array(JOINTS);

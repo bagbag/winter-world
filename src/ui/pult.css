@@ -1,0 +1,480 @@
+/*
+ * Oberfläche der großen Welt. Vier Gegenstände, vier Aufgaben:
+ * Stellpult (Schaltbares), Edmondsonsche Fahrkarte (Figuren und Orte), Prägeband (Namen in der Welt), Bausatzbogen (Heft).
+ * Alles ist deckend. Außen dunkle Fuge, innen helle Kante: Eine von beiden hebt sich immer ab, auf Schnee wie bei Nacht.
+ */
+.stellpult {
+  --pult: #26302d; --taste: #35423d; --kante: #aeb5a4; --fuge: #0b0e0d; --schrift: #efe9d6; --leise: #b9bfb0; --lampe: #ffb84a;
+  --tinte: #23201b; --linie: #1f3f78; --band: #24487f; --lack: #a5302b; --dunkel: 0%;
+  --karton: color-mix(in srgb, #b89a68 var(--dunkel), #d8bd8c); --bogen: color-mix(in srgb, #c3cbca var(--dunkel), #eef1ee); --druck: color-mix(in srgb, #c5c1b2 var(--dunkel), #eceade);
+  --sans: 'Barlow Semi Condensed', system-ui, sans-serif; --serif: 'Old Standard TT', Georgia, serif;
+  --r: max(12px, env(safe-area-inset-right)); --l: max(12px, env(safe-area-inset-left)); --u: max(12px, env(safe-area-inset-bottom)); --o: max(12px, env(safe-area-inset-top));
+  --hoch: 3.9rem; --breit: 3.9rem; --leiste: calc(var(--hoch) + 12px); --spalte: 5.5rem; /* beides gemessen, sobald die Leiste steht */
+  --rand: 1px;
+  position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; color: var(--schrift); font: 400 1rem/1.35 var(--sans); -webkit-text-size-adjust: 100%;
+}
+.stellpult *, .stellpult *::before, .stellpult *::after { box-sizing: border-box; }
+.stellpult [hidden] { display: none !important; }
+.stellpult :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.stellpult :is(ul, ol) { list-style: none; }
+.stellpult :is(button, input) { font: inherit; color: inherit; margin: 0; }
+.stellpult input { user-select: text; -webkit-user-select: text; }
+.stellpult button { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.stellpult :is(button, input, summary, [tabindex='0']):focus-visible, .stellpult .suchfeld:focus-within { outline: 3px solid var(--lampe); outline-offset: 1px; box-shadow: 0 0 0 6px var(--fuge); z-index: 2; }
+.stellpult [tabindex='-1']:focus { outline: none; }
+.stellpult .bild { display: inline-grid; flex: none; place-items: center; }
+.stellpult .bild svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.stellpult .bild svg.kopf { width: 2.5rem; height: 2.5rem; stroke: none; }
+.stellpult .nurlaut { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stellpult .leise { color: var(--leise); }
+.stellpult .ziffern { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.blende { position: fixed; inset: 0; background: #050608; opacity: 0; }
+
+/* ------------------------------------------------------------- Kacheln */
+.stellpult .taste {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: var(--breit); min-height: var(--hoch); padding: 1rem 3px 4px;
+  border: 0; border-radius: 3px; background: var(--taste); box-shadow: inset 0 1px 0 #55665f, inset 0 -2px 0 #222b28; color: var(--schrift); transition: background .12s, translate .12s;
+}
+.stellpult .taste .wort { font-size: .875rem; line-height: 1.1; white-space: nowrap; }
+.stellpult .taste.ohne { padding-top: 6px; justify-content: center; }
+@media (hover: hover) { .stellpult .taste:hover, .stellpult .blech:hover, .stellpult .hebel:hover { background: #414f49; } }
+.stellpult .taste:active { translate: 0 1px; box-shadow: inset 0 2px 0 #1a211f; }
+.stellpult .taste:is([aria-pressed='true'], [aria-expanded='true']) { background: #1d2523; box-shadow: inset 0 2px 0 #0f1413, inset 0 0 0 1px #0f1413; }
+/* Das Gleis läuft durch die ganze Leiste; leuchtet ein Abschnitt, ist er besetzt. */
+.stellpult .schlitz { position: absolute; top: .5rem; left: -4px; right: -4px; height: 2px; background: #7f8a7c; pointer-events: none; }
+.stellpult .schlitz::after { content: ''; position: absolute; left: 50%; top: -3px; width: 1.375rem; height: 8px; margin-left: -.6875rem; border: 1px solid #0f1413; border-radius: 2px; background: #171e1c; transition: background .12s, box-shadow .12s; }
+.stellpult :is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true'], .neu) > .schlitz::after, .stellpult .neu > .zeile > .schlitz::after { background: var(--lampe); box-shadow: 0 0 9px 1px #ffb84a99; }
+.stellpult .ohne > .schlitz { display: none; }
+
+.stellpult .leiste {
+  position: absolute; right: var(--r); bottom: var(--u); display: flex; gap: 4px; padding: 6px; border-radius: 5px; background: var(--pult); border: 2px solid var(--fuge); box-shadow: inset 0 0 0 var(--rand) var(--kante);
+  pointer-events: auto; transition: opacity .5s;
+}
+.stellpult .uhr { min-width: 6rem; }
+.stellpult .uhr .ziffern { font-size: 1.375rem; line-height: 1; }
+.stellpult .uhr .unten { display: flex; align-items: center; gap: 4px; }
+.stellpult .uhr .himmel svg { width: 1rem; height: 1rem; stroke-width: 2.2; }
+.stellpult .rot { padding: 0; justify-content: center; }
+.stellpult .rot .schlitz { right: 50%; }
+.stellpult .rot .schlitz::after { display: none; }
+.stellpult .knauf { position: relative; width: 2.625rem; height: 2.625rem; border-radius: 50%; background: var(--lack); border: 3px solid var(--fuge); box-shadow: 0 0 0 1px var(--kante), inset 0 3px 0 #cf5a50, inset 0 -4px 0 #7c211d; }
+.stellpult .rot:active .knauf { translate: 0 2px; box-shadow: 0 0 0 1px var(--kante), inset 0 2px 0 #7c211d; }
+.stellpult[data-ruhe] .leiste { opacity: 0; pointer-events: none; }
+.stellpult[data-schlaf] :is(.leiste, .rückholer) { pointer-events: none !important; }
+html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
+
+/* --------------------------------------------------- Zettel, Prägeband */
+.stellpult .band {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 2rem; padding: 3px 12px; border: 2px solid var(--fuge); border-radius: 1px; background: var(--band); color: #fff; box-shadow: inset 0 0 0 var(--rand) #8fa9cf;
+  font-weight: 600; font-size: .875rem; line-height: 1.15; letter-spacing: .08em; text-transform: uppercase; text-align: left; text-shadow: 0 0 2px #ffffff70, 0 1px 0 #12284b;
+}
+.stellpult .band .bild svg { width: 1.25rem; height: 1.25rem; }
+.stellpult .links { position: absolute; left: var(--l); bottom: var(--u); width: 22.5rem; max-width: calc(100vw - var(--l) - var(--r)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100dvh - var(--o) - var(--u)); }
+.stellpult .links.foto .fahrkarte { display: none; }
+.stellpult .zettelplatz { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.stellpult .unterschrift { position: relative; min-height: 2.25rem; pointer-events: auto; animation: herein .22s ease-out; }
+.stellpult .unterschrift::after, .stellpult .band.ort::after { content: ''; position: absolute; inset: -7px; }
+.stellpult .zettel { pointer-events: auto; max-width: 100%; animation: herein .22s ease-out; }
+.stellpult .zettel > .band { margin: 0 0 -5px 10px; position: relative; }
+.stellpult .zettel > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; background: var(--bogen); color: var(--tinte); border: 2px solid var(--fuge); border-radius: 2px; font-size: 1.0625rem; }
+.stellpult .zettel.nurband > div { display: none; }
+.stellpult .zettel p { flex: 1 1 10rem; }
+.stellpult .zettel > div > .bild svg { width: 2.25rem; height: 2.25rem; color: var(--linie); }
+.stellpult .schilder .band { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; white-space: nowrap; transition: opacity .18s; }
+.stellpult .schilder .band.da { opacity: 1; visibility: visible; pointer-events: auto; }
+
+/* ----------------------------------------------------------- Randlampe */
+.stellpult .randlampe { position: absolute; left: 0; top: 0; width: 3.25rem; height: 3.25rem; border-radius: 50%; border: 2px solid var(--fuge); background: var(--pult); box-shadow: inset 0 0 0 var(--rand) var(--kante); pointer-events: auto; padding: 0; }
+.stellpult .randlampe i { position: absolute; inset: 11px; border-radius: 50%; background: var(--lampe); border: 2px solid var(--fuge); box-shadow: 0 0 16px 3px #ffb84a99; animation: atmen 2.6s ease-in-out infinite; }
+.stellpult .randlampe .pfeil { position: absolute; inset: 0; rotate: var(--richtung, 0rad); }
+.stellpult .randlampe .pfeil::after { content: ''; position: absolute; right: -12px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 11px solid var(--lampe); border-right: 0; filter: drop-shadow(0 0 1px var(--fuge)) drop-shadow(0 0 1px var(--fuge)); }
+
+/* ----------------------------------------------------------- Fahrkarte */
+.stellpult :is(.fahrkarte, .fläche, .leiste) { isolation: isolate; }
+.stellpult .fahrkarte { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; color: var(--tinte); pointer-events: auto; }
+.stellpult .fahrkarte.neu { animation: schlitz .22s ease-out; }
+.stellpult .karton { position: absolute; inset: 0; border: 2px solid var(--fuge); border-radius: 4px; background: linear-gradient(90deg, transparent 2.5rem, #23201b3d 2.5rem calc(2.5rem + 1px), transparent calc(2.5rem + 1px)) var(--karton); box-shadow: inset 0 0 0 var(--rand) #f3e2bd, inset 0 0 0 4px var(--karton), inset 0 0 0 5px #23201b2e; }
+.stellpult .gelocht .karton { -webkit-mask: radial-gradient(circle at 1.3125rem 1.625rem, #0000 .71rem, #000 .75rem); mask: radial-gradient(circle at 1.3125rem 1.625rem, #0000 .71rem, #000 .75rem); }
+.stellpult .loch { position: absolute; left: .5625rem; top: .875rem; width: 1.5rem; height: 1.5rem; border: 2px dotted #23201b80; border-radius: 50%; }
+.stellpult .gelocht .loch { border: 2px solid var(--fuge); box-shadow: 0 0 0 1px #f3e2bd; }
+.stellpult .loch i { position: absolute; inset: 0; border-radius: 50%; background: var(--karton); opacity: 0; }
+.stellpult .frisch .loch i { animation: punkt .3s ease-in; }
+.stellpult .nummer { position: absolute; left: .5625rem; top: 3rem; width: 1.5rem; writing-mode: vertical-rl; rotate: 180deg; text-align: right; line-height: 1.5rem; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .06em; color: #5c1411; }
+.stellpult .kopfteil { position: relative; display: flex; gap: 10px; padding: 12px 8px 0 3.1rem; flex: 0 1 auto; min-height: 3.5rem; overflow-y: auto; scrollbar-width: none; }
+.stellpult .portrait svg { display: block; width: 3rem; height: 3rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.stellpult .portrait svg.kopf { stroke: none; }
+.stellpult .portrait { flex: none; }
+.stellpult .wer { flex: 1; min-width: 0; padding-top: 1px; }
+.stellpult .fahrkarte h2 { font-size: 1.25rem; line-height: 1.15; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.stellpult .fahrkarte .rolle { font-size: .9375rem; }
+.stellpult .fahrkarte .jetzt { min-height: 1.35em; }
+.stellpult .fahrkarte .sagt { margin-top: 3px; font: italic 400 1rem/1.35 var(--serif); }
+.stellpult .fahrkarte:not(.offen) .sagt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.stellpult .fahrkarte[data-art='ort'] .rolle { font-weight: 600; letter-spacing: .02em; }
+.stellpult .zu { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -6px 0 0 -6px; padding: 0; border: 0; border-radius: 3px; background: none; }
+.stellpult .knöpfe { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 12px 3.1rem; flex: none; }
+.stellpult .druck { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 2.875rem; padding: 4px 11px 4px 8px; border: 2px solid var(--tinte); border-radius: 3px; background: transparent; color: var(--tinte); font-weight: 600; line-height: 1.1; }
+.stellpult .druck.haupt, .stellpult .druck[aria-pressed='true']:not(.nurbild) { background: var(--tinte); color: #f6e8c8; }
+.stellpult .druck.nurbild { width: 2.875rem; padding: 0; }
+.stellpult .druck.nurbild[aria-pressed='true'] { color: #8c2620; }
+@media (hover: hover) { .stellpult .druck:hover { background: #23201b24; } .stellpult .druck.haupt:hover { background: #3b352c; } .stellpult .zu:hover { background: #7f8a7c40; } }
+.stellpult .druck:active { translate: 0 1px; }
+.stellpult .abschnitt { position: relative; flex-shrink: 99; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 7px 7px 2.6rem; padding: 10px 6px 6px 8px; border-top: 3px dotted #23201b8c; scrollbar-width: thin; scrollbar-color: #23201b80 transparent; }
+.stellpult .abschnitt section + section { margin-top: 12px; }
+.stellpult .abschnitt h3 { font-size: .875rem; font-weight: 600; }
+.stellpult .halt { position: relative; display: grid; grid-template-columns: 1.125rem 3rem 1fr auto; align-items: baseline; gap: 4px; padding: 3px 0; }
+.stellpult .halt i { align-self: center; width: .75rem; height: .75rem; border: 2px solid var(--tinte); border-radius: 50%; background: var(--karton); z-index: 1; }
+.stellpult .halt::before { content: ''; position: absolute; left: calc(.375rem - 1px); top: 0; bottom: 0; width: 2px; background: var(--tinte); }
+.stellpult .halt:first-child::before { top: 50%; }
+.stellpult .halt:last-child::before { bottom: 50%; }
+.stellpult .halt[data-state='jetzt'] { font-weight: 600; }
+.stellpult .halt:is([data-state='jetzt'], [data-state='vorbei']) i { background: var(--tinte); }
+.stellpult .halt[data-state='jetzt'] i { outline: 2px solid var(--tinte); outline-offset: 1px; }
+.stellpult .halt[data-state='geplatzt'] i { border-style: dashed; }
+.stellpult .halt .um { font-variant-numeric: tabular-nums; }
+.stellpult .halt small { font-size: .875rem; }
+.stellpult .erlebt { font: 400 1.0625rem/1.4 var(--serif); }
+
+/* Zeile mit Bild: Leute, Orte, Züge */
+.stellpult .zeile { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 3rem; padding: 3px 8px; border: 0; border-radius: 3px; background: none; text-align: left; }
+.stellpult .zeile .bild { width: 2.5rem; }
+.stellpult .zeile .bild svg:not(.kopf) { width: 1.75rem; height: 1.75rem; }
+.stellpult .zeile b { display: block; font-weight: 600; line-height: 1.15; }
+.stellpult .zeile small { display: block; font-size: .9375rem; line-height: 1.2; }
+.stellpult .zeile > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (hover: hover) { .stellpult .zeile:hover { background: #7f8a7c33; } }
+.stellpult .zeile:active { background: #7f8a7c55; }
+
+/* -------------------------------------------------------------- Flächen */
+.stellpult .fläche {
+  position: absolute; right: var(--r); bottom: calc(var(--u) + var(--leiste) + 12px); width: 27rem; max-width: calc(100vw - var(--l) - var(--r)); max-height: calc(100dvh - var(--o) - var(--u) - var(--leiste) - 12px); display: flex; flex-direction: column;
+  background: var(--pult); border: 2px solid var(--fuge); border-radius: 5px; box-shadow: inset 0 0 0 var(--rand) var(--kante); pointer-events: auto; animation: herauf .24s ease-out;
+}
+.stellpult .fläche > header { flex: none; padding: 12px 60px 8px 16px; }
+.stellpult .fläche h2 { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; line-height: 1.2; font-weight: 600; }
+.stellpult .fläche > .zu { position: absolute; top: 7px; right: 7px; margin: 0; z-index: 3; }
+.stellpult .inhalt { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 3px 3px; padding: 4px 13px 13px; scrollbar-width: thin; scrollbar-color: #7f8a7c transparent; }
+.stellpult .inhalt h3 { margin: 16px 0 6px; font-size: 1rem; font-weight: 600; color: var(--leise); }
+.stellpult .blech { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 2.75rem; padding: 4px 12px; border: 0; border-radius: 3px; background: var(--taste); box-shadow: inset 0 1px 0 #55665f, inset 0 -2px 0 #222b28; color: var(--schrift); line-height: 1.15; }
+.stellpult .blech.nurbild { width: 2.75rem; padding: 0; flex: none; }
+.stellpult .blech:active { translate: 0 1px; }
+.stellpult .blech[aria-pressed='true'] { background: #1d2523; box-shadow: inset 0 -3px 0 var(--lampe), inset 0 2px 0 #0f1413; font-weight: 600; }
+.stellpult .reihe { display: grid; gap: 4px; }
+.stellpult .reihe > .taste, .stellpult .reihe > .hebel { min-width: 0; }
+.stellpult .vier { grid-template-columns: repeat(auto-fit, minmax(max(4rem, 22%), 1fr)); }
+.stellpult .drei { grid-template-columns: repeat(auto-fit, minmax(max(5.5rem, 30%), 1fr)); margin-top: 6px; }
+.stellpult .reihe .bild svg { width: 1.875rem; height: 1.875rem; }
+.stellpult .reihe > .taste { min-height: 4.375rem; }
+
+/* Uhr */
+.stellpult .stand { display: flex; align-items: baseline; gap: 12px; }
+.stellpult .groß { font-size: 3rem; line-height: 1; }
+.stellpult input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 2.75rem; background: none; cursor: pointer; }
+.stellpult input[type='range']::-webkit-slider-runnable-track { height: 12px; border-radius: 2px; border: 2px solid var(--fuge); background: var(--spur); }
+.stellpult input[type='range']::-moz-range-track { height: 12px; border-radius: 2px; border: 2px solid var(--fuge); background: var(--spur); box-sizing: border-box; }
+.stellpult input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 1.625rem; height: 2.5rem; margin-top: calc(4px - 1.25rem); border-radius: 3px; border: 2px solid var(--fuge); background: linear-gradient(90deg, transparent 45%, var(--fuge) 45% 55%, transparent 55%) #c9cfc0; }
+.stellpult input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 1.625rem; height: 2.5rem; border-radius: 3px; border: 2px solid var(--fuge); background: linear-gradient(90deg, transparent 45%, var(--fuge) 45% 55%, transparent 55%) #c9cfc0; }
+.stellpult { --spur: linear-gradient(90deg, var(--lampe) var(--voll, 0%), #171e1c var(--voll, 0%)); }
+.stellpult .tageslauf { --spur: linear-gradient(90deg, #22315a, #22315a 23%, #d98a50 30%, #f2dfa8 40%, #f2dfa8 60%, #dd7f48 70%, #22315a 78%); margin: 4px 0 6px; }
+
+/* Pult */
+.stellpult .hebelreihe { grid-template-columns: repeat(auto-fit, minmax(max(4.7rem, 18%), 1fr)); }
+.stellpult .hebel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 1.125rem 2px 6px; border: 0; border-radius: 3px; background: var(--taste); box-shadow: inset 0 1px 0 #55665f, inset 0 -2px 0 #222b28; }
+.stellpult .hebel .wort { font-size: .875rem; line-height: 1.1; overflow-wrap: anywhere; }
+.stellpult .schaft { position: relative; width: 1.5rem; height: 4rem; border-radius: 3px; background: #171e1c; border: 2px solid var(--fuge); }
+.stellpult .schaft::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; margin-left: -3px; height: 1.25rem; background: #c9cfc0; border: 1px solid var(--fuge); }
+.stellpult .schaft i { position: absolute; left: 50%; top: 50%; width: 1.625rem; height: 1.625rem; margin: .375rem 0 0 -.8125rem; border-radius: 50%; background: #c9cfc0; border: 2px solid var(--fuge); box-shadow: inset 0 3px 0 #fff8; transition: margin .12s; }
+.stellpult .hebel[aria-checked='true'] .schaft i { margin-top: -2rem; }
+.stellpult .hebel[aria-checked='true'] .schaft::before { margin-top: -1.25rem; }
+.stellpult .klang { display: flex; gap: 12px; align-items: stretch; }
+.stellpult .klang > div { flex: 1; min-width: 0; }
+.stellpult .tonschalter .bild svg { width: 2rem; height: 2rem; }
+.stellpult .tonschalter { min-width: 4.5rem; justify-content: center; }
+.stellpult .regler { display: grid; grid-template-columns: 1.75rem 5.25rem minmax(4rem, 1fr) 2rem; align-items: center; gap: 6px; }
+.stellpult .regler output { text-align: right; font-variant-numeric: tabular-nums; }
+.stellpult .gruß { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.stellpult input:is([type='text'], [type='search']) { min-width: 0; min-height: 2.75rem; padding: 6px 12px; border: 2px solid var(--fuge); border-radius: 3px; background: #171e1c; color: var(--schrift); font-size: 1.0625rem; box-shadow: 0 0 0 1px #7f8a7c; }
+.stellpult .gruß input { flex: 1 1 100%; }
+.stellpult ::placeholder { color: var(--leise); opacity: 1; }
+.stellpult .wahl { display: grid; gap: 4px; margin: 4px 0 10px; }
+.stellpult .wahl > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.stellpult .wahl .blech { flex: 1 1 auto; }
+.stellpult .kipp { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 2.875rem; padding: 4px 0; border: 0; background: none; text-align: left; border-top: 1px solid #55665f; }
+.stellpult .kipp i { flex: none; position: relative; width: 3.25rem; height: 1.75rem; border-radius: 3px; background: #171e1c; border: 2px solid var(--fuge); box-shadow: 0 0 0 1px #7f8a7c; }
+.stellpult .kipp i::after { content: ''; position: absolute; inset: 1px auto 1px 1px; width: 1.375rem; border-radius: 2px; background: #7f8a7c; transition: translate .12s; }
+.stellpult .kipp[aria-checked='true'] i::after { translate: 1.5rem 0; background: var(--lampe); }
+.stellpult .frage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stellpult .frage span { flex: 1 1 100%; }
+.stellpult summary { min-height: 2.75rem; padding: 10px 0; cursor: pointer; font-weight: 600; }
+.stellpult .schaltpult dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; }
+.stellpult .schaltpult dt { font-weight: 600; }
+
+/* ------------------------------------------------------------ Gleisbild */
+.stellpult .fläche[data-art='karte'] { width: 57rem; }
+.stellpult .gleisbild { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 8px 14px; }
+.stellpult .suche { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.stellpult .suchfeld { position: relative; flex: 1 1 13rem; border-radius: 3px; }
+.stellpult .suchfeld .bild { position: absolute; left: 10px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.stellpult .suchfeld input { width: 100%; padding-left: 2.75rem; outline: none; box-shadow: 0 0 0 1px #7f8a7c; }
+.stellpult input::-webkit-search-cancel-button { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23efe9d6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain; }
+.stellpult .suchfeld input:focus-visible { outline: none; box-shadow: none; }
+.stellpult .tafel { position: relative; overflow: hidden; border: 2px solid var(--fuge); border-radius: 3px; box-shadow: 0 0 0 1px #7f8a7c; background: var(--fuge); }
+.stellpult .tafel > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stellpult .tafel :is(.fuge) { fill: #222b28; }
+.stellpult .tafel .kachel { fill: #3b4943; }
+.stellpult .tafel .gegend { fill: #56675e; fill-opacity: .4; stroke: #aeb5a4; stroke-opacity: .75; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.stellpult .tafel .g1 { fill: #73816f; }
+.stellpult .tafel .g2 { fill: #2b3833; }
+.stellpult .tafel .wasser { fill: #35608c; fill-opacity: .75; }
+.stellpult .tafel polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stellpult .tafel .bett { stroke: var(--fuge); stroke-width: 7; }
+.stellpult .tafel .gleis { stroke: var(--schrift); stroke-width: 3; }
+.stellpult .tafel .züge polyline { stroke: var(--lampe); stroke-width: 7; filter: drop-shadow(0 0 4px var(--lampe)); }
+.stellpult .tafel .licht rect { fill: var(--lampe); fill-opacity: .55; stroke: var(--lampe); stroke-width: 2; vector-effect: non-scaling-stroke; animation: atmen 2.6s ease-in-out infinite; }
+.stellpult .tafel .zeiger line { stroke: var(--schrift); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.stellpult .köpfe .bild { position: absolute; left: -.8125rem; top: -.8125rem; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--pult); border: 2px solid var(--schrift); overflow: hidden; pointer-events: none; }
+.stellpult .köpfe .bild svg.kopf { width: 1.5rem; height: 1.5rem; }
+.stellpult .stellen { position: absolute; inset: 0; }
+.stellpult .region { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; }
+.stellpult .region > span { display: grid; justify-items: center; padding: 3px 7px 4px; border-radius: 2px; background: var(--pult); box-shadow: 0 0 0 1px var(--fuge); }
+.stellpult .region b { font-weight: 600; font-size: .9375rem; line-height: 1.05; }
+.stellpult .region .bild svg { width: 1.75rem; height: 1.75rem; }
+@media (hover: hover) { .stellpult .region:hover { background: #ffb84a2e; } }
+.stellpult .region:active { background: #ffb84a55; }
+.stellpult .region:focus-visible { outline-offset: -4px !important; box-shadow: none !important; }
+.stellpult .ort:not(.band) { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; }
+.stellpult .ort .klein { min-width: 2.875rem; min-height: 2.875rem; padding: 0; justify-content: center; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
+.stellpult .ort .klein .bild svg { width: 1.75rem; height: 1.75rem; }
+.stellpult .ort b:not(.nurlaut) { max-width: 6.75rem; padding: 1px 5px; border-radius: 2px; background: var(--pult); font-size: .875rem; font-weight: 600; line-height: 1.1; }
+.stellpult .weiche .klein { background: #171e1c; color: var(--lampe); }
+.stellpult .weiche[data-stand='1'] .klein .bild { scale: -1 1; }
+.stellpult .weiche[data-stand='2'] .klein .bild { rotate: 90deg; }
+.stellpult .gegend:not(polygon) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 8px; }
+.stellpult .gegend b { flex: 1 1 auto; font-size: 1.1875rem; font-weight: 600; }
+.stellpult .liste { height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7f8a7c transparent; }
+.stellpult .liste h3 { margin: 10px 8px 2px; }
+.stellpult .liste section:first-of-type h3, .stellpult .liste [hidden] + section h3 { margin-top: 0; }
+.stellpult .liste .verdeckt { display: none; }
+.stellpult .liste .zeile { position: relative; }
+.stellpult .liste .schlitz { display: none; }
+.stellpult .liste .neu .schlitz { display: block; position: static; order: 3; flex: none; width: 1.375rem; height: 8px; margin-left: auto; background: none; }
+.stellpult .liste .neu .schlitz::after { position: static; display: block; margin: 0; }
+.stellpult .liste small { color: var(--leise); }
+
+/* ----------------------------------------------------------- Bastelheft */
+.stellpult .fläche[data-art='heft'] { width: 43rem; height: 46rem; background: var(--bogen); color: var(--tinte); }
+.stellpult .fläche[data-art='heft'] h2 { color: var(--linie); }
+.stellpult .fläche[data-art='heft'] .inhalt { display: flex; flex: 1; padding: 0; overflow: hidden; }
+.stellpult .heft { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.stellpult .register { flex: none; display: flex; padding: 0 12px; border-bottom: 2px solid var(--linie); }
+.stellpult .register button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 3.375rem; margin-bottom: -2px; padding: 5px 2px 4px; border: 2px solid transparent; border-bottom-color: var(--linie); border-radius: 4px 4px 0 0; background: none; color: var(--linie); font-size: .875rem; line-height: 1.1; }
+.stellpult .register button[aria-selected='true'] { border-color: var(--linie); border-bottom-color: var(--bogen); font-weight: 600; background: var(--bogen); }
+@media (hover: hover) { .stellpult .register button:hover { background: #1f3f781a; } }
+.stellpult .seite { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; font: 400 1.0625rem/1.45 var(--serif); scrollbar-width: thin; scrollbar-color: #1f3f7880 transparent; }
+.stellpult .leer { display: grid; justify-items: center; gap: 12px; padding: 12% 10%; text-align: center; color: var(--linie); font-size: 1.1875rem; }
+.stellpult .leer svg { width: 5rem; height: 5rem; stroke-width: 1; }
+.stellpult .verweis { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 3px; background: #1f3f7817; color: var(--linie); }
+.stellpult .bekannte .verweis { background: none; }
+@media (hover: hover) { .stellpult .verweis:hover { background: #1f3f7826; } }
+
+.stellpult .zeitung { padding: 14px clamp(12px, 3vw, 26px) 20px; background: var(--druck); box-shadow: 0 0 0 1px #23201b66, 3px 4px 0 #23201b26; }
+.stellpult .zeitung header { border-bottom: 3px double var(--tinte); padding-bottom: 6px; text-align: center; }
+.stellpult .inhalt .titelkopf { margin: 0; font: 400 clamp(2.25rem, 6vw, 3.25rem)/1.05 'UnifrakturCook', serif; color: inherit; }
+.stellpult .zeitung header p { display: flex; justify-content: space-between; gap: 12px; font-size: .9375rem; }
+.stellpult .aufmacher { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; }
+.stellpult .aufmacher h4 { flex: 1; font: 700 clamp(1.375rem, 3.4vw, 1.75rem)/1.18 var(--serif); text-wrap: balance; }
+.stellpult .vorhersage { display: flex; align-items: center; gap: 14px; padding: 8px 14px; margin-bottom: 12px; border: 2px solid var(--tinte); }
+.stellpult .vorhersage svg { width: 3rem; height: 3rem; }
+.stellpult .vorhersage b { display: block; }
+.stellpult .meldungen { columns: 2 14rem; column-gap: 24px; column-rule: 1px solid #23201b4d; }
+.stellpult .meldungen > div { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; break-inside: avoid; }
+.stellpult .meldungen p { flex: 1; }
+.stellpult .meldungen .verweis { margin-top: 2px; }
+.stellpult .anzeige { margin-top: 4px; padding: 8px 12px; border: 1px solid var(--tinte); outline: 1px solid var(--tinte); outline-offset: 2px; font-style: italic; text-align: center; }
+.stellpult .ausgaben { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; font-family: var(--sans); }
+
+.stellpult .faden { padding: 4px 0 18px; }
+.stellpult .faden + .faden { padding-top: 16px; border-top: 2px solid var(--linie); }
+.stellpult .seite .faden h3 { margin: 0 0 6px; font: 700 1.4375rem/1.15 var(--serif); color: var(--tinte); }
+.stellpult .gesichter { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; color: var(--linie); }
+.stellpult .gesichter button { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 3px; background: #1f3f7817; }
+.stellpult .gesichter svg:not(.kopf) { width: 2rem; height: 2rem; }
+.stellpult .faden li { padding-left: 14px; border-left: 2px solid #a5302b; margin-bottom: 8px; }
+.stellpult .faden small { font: 600 .875rem/1.2 var(--sans); }
+.stellpult .faden .frage { display: block; font-style: italic; font-size: 1.1875rem; color: var(--linie); }
+.stellpult .bekannte li { display: flex; align-items: center; border-bottom: 1px solid #1f3f7852; font-family: var(--sans); }
+.stellpult .bekannte .verweis { color: #8c2620; }
+
+/* Funde hängen wie Bauteile am Gießast */
+.stellpult .gießast { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 14px; font-family: var(--serif); }
+.stellpult .gießast li { position: relative; padding: 22px 4px 18px; text-align: center; }
+.stellpult .gießast li::before { content: ''; position: absolute; top: 0; left: -7px; right: -7px; height: 7px; border: 2px solid var(--linie); border-inline: 0; background: #1f3f781f; }
+.stellpult .gießast li::after { content: ''; position: absolute; top: 5px; left: 50%; width: 6px; margin-left: -3px; height: 19px; border: 2px solid var(--linie); border-block: 0; background: var(--bogen); }
+.stellpult .teil { position: relative; z-index: 1; display: inline-grid; justify-items: center; width: 100%; padding: 0; border: 0; background: none; color: var(--linie); }
+.stellpult .teil .bild { padding: 10px; background: var(--bogen); border: 2px solid var(--linie); border-radius: 4px; }
+.stellpult .teil .bild svg { width: 4rem; height: 4rem; stroke-width: 1; }
+@media (hover: hover) { .stellpult .teil:hover .bild { background: #1f3f7826; } }
+.stellpult .teil b { margin-top: 6px; font: 600 1.0625rem/1.2 var(--sans); }
+.stellpult .gießast p { font-size: 1rem; line-height: 1.3; }
+.stellpult .gießast small { font: 400 .875rem/1.4 var(--sans); }
+.stellpult .satz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 6px 20px; font-size: 1.375rem; }
+.stellpult .fadenwort { padding: 2px 9px; background: var(--druck); border: 1.5px solid var(--tinte); border-radius: 1px; }
+.stellpult .satz .garn svg { width: 3.75rem; height: 1rem; fill: none; stroke: #a5302b; stroke-width: 2.4; stroke-linecap: round; }
+
+.stellpult .türen { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5rem, 15%), 1fr)); gap: 8px; }
+.stellpult .tür { position: relative; width: 100%; height: 100%; min-height: max(5.75rem, min(13dvh, 7rem)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px 3px; border: 2px dashed var(--linie); border-radius: 2px; background: #1f3f7814; color: var(--linie); font: 600 .875rem/1.08 var(--sans); transition: translate .12s; overflow-wrap: anywhere; hyphens: auto; }
+.stellpult .tür b { font: 400 2.125rem/1 var(--serif); }
+.stellpult .t1 { background: #1f3f7838; }
+.stellpult .t2:not(.offen) { background: var(--linie); color: #eef1ee; border-color: #9fb4d6; }
+.stellpult .tür.offen { background: var(--pult); color: var(--lampe); border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
+.stellpult .tür.offen b { position: absolute; left: 6px; top: 4px; font-size: 1rem; }
+.stellpult .tür.offen svg { width: 2.25rem; height: 2.25rem; }
+.stellpult .tür.offen span:last-child { color: var(--schrift); }
+.stellpult .fest b::after { content: ''; display: block; width: 1.25rem; height: .5rem; margin: 5px auto 0; border: 2px solid currentColor; border-top-width: 4px; }
+@media (hover: hover) { .stellpult .tür:hover { translate: 0 -2px; } }
+
+/* ----------------------------------------------------------------- Foto */
+.stellpult .fotoleiste { right: auto; left: 50%; translate: -50% 0; }
+.stellpult .blende.taste { position: relative; inset: auto; opacity: 1; min-width: 14rem; background: var(--taste); }
+.stellpult .bilderpaar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 8px; margin: -4px 0 -6px; }
+.stellpult .blende .schlitz { display: none; }
+.stellpult .blende input { --spur: #171e1c; }
+.stellpult .auslöser .bild svg { width: 2rem; height: 2rem; }
+.stellpult .auslöser { min-width: 5rem; }
+.stellpult .blitz { animation: blitz .4s ease-out; }
+.stellpult .schärfepunkt { position: absolute; left: -1.5rem; top: -1.5rem; width: 3rem; height: 3rem; border: 3px solid var(--lampe); outline: 2px solid var(--fuge); border-radius: 3px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 35%, 0 35%, 0 65%, 100% 65%, 100% 100%, 0 100%); }
+
+/* ------------------------------------------------- Startbild, Ausblenden */
+.stellpult .startbild { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; padding: clamp(20px, 5vw, 64px); padding-bottom: max(clamp(20px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: auto; overflow-y: auto; transition: opacity .7s .75s; }
+html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
+.stellpult .titelkarte { position: relative; margin-top: auto; flex: none; max-width: 100%; }
+.stellpult .startbild h1 { position: relative; width: calc(7.1em + 2.5rem); max-width: 100%; padding: .3em .4em .38em calc(2.5rem + .4em); color: var(--tinte); font: 400 clamp(2.25rem, 6vw, 4.5rem)/1.02 var(--serif); letter-spacing: -.012em; }
+.stellpult .titelkarte .nummer { top: auto; bottom: .75rem; text-align: left; }
+.stellpult .startbild p { max-width: 30rem; padding: 10px 14px; background: var(--bogen); color: var(--tinte); border: 2px solid var(--fuge); border-radius: 2px; font-size: 1.1875rem; text-wrap: pretty; }
+.stellpult .startbild > div:last-child { display: flex; flex-wrap: wrap; gap: 10px; }
+.stellpult .startbild .druck { min-height: 3.75rem; padding: 8px 22px 8px 16px; background: var(--taste); color: var(--schrift); border-color: var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); font-size: 1.1875rem; }
+.stellpult .startbild .haupt { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 0 0 1px #ffe2ad; }
+@media (hover: hover) { .stellpult .startbild .druck:hover { background: #414f49; } .stellpult .startbild .haupt:hover { background: #ffc76e; } }
+.stellpult .weg { opacity: 0; pointer-events: none; }
+.stellpult[data-start] > :not(.startbild, .blende) { visibility: hidden; }
+
+.stellpult .rückholer { position: absolute; right: var(--r); bottom: var(--u); min-width: 5rem; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); pointer-events: auto; }
+.stellpult[data-weg='gleich'] > :not(.links, .blende) { visibility: hidden; }
+.stellpult[data-weg='gleich'] .fahrkarte { visibility: hidden; }
+.stellpult:is([data-weg='ganz'], [data-weg='blick']) > :not(.rückholer, .blende, .nurlaut) { visibility: hidden; }
+.stellpult:is([data-weg='ganz'], [data-weg='blick']) > .links * { visibility: hidden; }
+.stellpult[data-weg] .band.da { visibility: hidden; }
+.stellpult[data-weg='ganz'] .rückholer:not(:focus-visible) { opacity: 0; pointer-events: none; }
+
+/* In Sicht: erscheint nur, wer mit der Tastatur kommt */
+.stellpult .insicht { position: absolute; left: var(--l); top: var(--o); max-height: calc(100dvh - var(--o) - var(--u)); overflow-y: auto; padding: 10px; width: 21rem; max-width: calc(100vw - var(--l) - var(--r)); background: var(--pult); border: 2px solid var(--fuge); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--kante); opacity: 0; z-index: 4; }
+.stellpult .insicht:focus-within { opacity: 1; pointer-events: auto; }
+.stellpult .insicht h2 { padding: 2px 4px 8px; font-size: 1.125rem; font-weight: 600; }
+.stellpult .insicht ul { display: grid; gap: 4px; }
+.stellpult .insicht .blech { width: 100%; justify-content: flex-start; padding: 3px 10px; text-align: left; }
+.stellpult .insicht .bild { width: 2rem; }
+.stellpult .insicht .bild svg.kopf { width: 2rem; height: 2rem; }
+
+/* ---------------------------------------------------------- Anordnungen
+   In em: wer die Schrift vergrößert, bekommt die Anordnung des kleineren Bildes. */
+@media (min-width: 68.75em) { .stellpult .fläche { max-width: calc(100vw - 22.5rem - 3 * 12px); } }
+@media (max-width: 68.6875em) { .stellpult { --hoch: 3.6rem; --breit: 3.25rem; } .stellpult .uhr { min-width: 5.25rem; } }
+/* Wo die Fläche den Platz der Fahrkarte braucht, bleibt diese darunter liegen. */
+@media (max-width: 68.6875em), (max-height: 31.25em) and (orientation: landscape) {
+  .stellpult .links { z-index: 3; }
+  .stellpult .links.foto { top: var(--o); bottom: auto; }
+  .stellpult:has(.fläche:not([hidden])) .fahrkarte { visibility: hidden; }
+  /* Zettel über der Überschrift: Knöpfe und Schließen bleiben frei. */
+  .stellpult:has(.fläche:not([hidden])) .zettelplatz { position: fixed; top: calc(var(--o) + 6px); left: calc(var(--l) + 6px); width: min(calc(100vw - var(--l) - var(--r) - 4.25rem), 26rem); }
+  .stellpult:has(.fläche:not([hidden])) .zettel { width: 100%; pointer-events: none; }
+}
+@media (max-width: 56.1875em) {
+  .stellpult .links:not(.foto) { bottom: calc(var(--u) + var(--leiste) + 12px); max-height: calc(100dvh - var(--o) - var(--u) - var(--leiste) - 12px); }
+  .stellpult .gleisbild { grid-template-columns: minmax(0, 1fr); }
+  .stellpult .liste { height: auto; min-height: 0; overflow: visible; }
+  .stellpult .knapp { width: 2.75rem; padding: 0; flex: none; }
+  .stellpult .knapp span:last-child { display: none; }
+  .stellpult .fläche, .stellpult .fläche[data-art] { left: var(--l); width: auto; }
+  .stellpult .fläche[data-art='heft'] { height: 88dvh; }
+}
+@media (max-width: 44.9375em) {
+  .stellpult .breit { display: none; }
+  .stellpult .leiste { left: var(--l); flex-wrap: wrap; padding: 4px; }
+  .stellpult .leiste .taste { flex: 1 0 auto; min-width: 44px; padding-inline: 1px; }
+  .stellpult .leiste .uhr { flex-grow: 2; min-width: 60px; }
+  .stellpult .links { width: auto; right: var(--r); align-items: stretch; }
+  .stellpult .zettelplatz { align-self: flex-start; }
+  .stellpult .fotoleiste { right: var(--r); left: var(--l); translate: none; }
+  .stellpult .fotoleiste .blende { flex: 1 1 100%; }
+  .stellpult .fotoleiste .taste { min-width: 5rem; }
+  .stellpult .zeitung { padding-inline: 12px; }
+  .stellpult .hebelreihe { grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr)); }
+  .stellpult .türen { grid-template-columns: repeat(auto-fill, minmax(max(4.75rem, 22%), 1fr)); }
+}
+@media (max-width: 24.9375em) { .stellpult { --l: max(8px, env(safe-area-inset-left)); --r: max(8px, env(safe-area-inset-right)); } }
+@media (max-width: 21em) { .stellpult .leiste { gap: 2px; } }
+/* Sehr große Schrift auf dem Handy: der Name geht vor Abriss und Bild */
+@media (max-width: 16em) {
+  .stellpult .nummer, .stellpult .loch, .stellpult .portrait { display: none; }
+  .stellpult .karton { background: var(--karton); }
+  .stellpult .gelocht .karton { -webkit-mask: none; mask: none; }
+  .stellpult .kopfteil, .stellpult .knöpfe { padding-left: 12px; }
+  .stellpult .abschnitt { margin-left: 7px; }
+}
+/* Handy quer: Tasten am Daumen, Flächen links */
+@media (max-height: 31.25em) and (orientation: landscape) {
+  .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }
+  .stellpult .breit { display: none; }
+  .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.9rem), 1fr)); padding: 4px; }
+  .stellpult .leiste:not(.fotoleiste) .taste { min-height: 44px; min-width: 4.75rem; padding: 0 4px 2px 14px; justify-content: center; }
+  .stellpult .leiste:not(.fotoleiste) .bild svg { width: 1.375rem; height: 1.375rem; }
+  .stellpult .leiste:not(.fotoleiste) .himmel svg { width: .875rem; height: .875rem; }
+  /* Das Gleis läuft hier am Rand entlang nach unten. */
+  .stellpult .leiste:not(.fotoleiste) .schlitz { top: -4px; bottom: -4px; left: 5px; right: auto; width: 2px; height: auto; }
+  .stellpult .leiste:not(.fotoleiste) .schlitz::after { left: -3px; top: 50%; width: 8px; height: 1.125rem; margin: -.5625rem 0 0; }
+  .stellpult .leiste:not(.fotoleiste) .rot .schlitz { right: auto; bottom: 50%; }
+  .stellpult .fahrkarte:not(.offen) .sagt { display: none; }
+  .stellpult .knauf { width: 2.375rem; height: 2.375rem; }
+  .stellpult .links:not(.foto) { bottom: var(--u); max-height: calc(100dvh - var(--o) - var(--u)); }
+  .stellpult .links { width: 21.5rem; right: auto; max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 12px); }
+  .stellpult .fläche, .stellpult .fläche[data-art] { left: var(--l); right: auto; top: var(--o); bottom: var(--u); width: 56%; height: auto; max-height: none; max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 12px); }
+  .stellpult:has(.fläche:not([hidden])) .zettelplatz { width: calc(56% - 4rem); }
+  .stellpult .fläche > header { padding: 7px 60px 3px 14px; }
+  .stellpult .fläche h2 { font-size: 1.1875rem; }
+  .stellpult .fläche > .zu { top: 3px; right: 3px; }
+  .stellpult .register button { min-height: 2.75rem; flex-direction: row; justify-content: center; gap: 4px; font-size: .875rem; }
+  .stellpult .register button:not([aria-selected='true']) span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stellpult .register button[aria-selected='true'] { flex-grow: 2.4; }
+  .stellpult .startbild h1 { font-size: 2.25rem; }
+  .stellpult .startbild { gap: 10px; }
+}
+@media (max-height: 31.25em) and (min-width: 44em) and (orientation: landscape) {
+  /* Aufgeklappt liegt der Abschnitt daneben, nicht darunter: Höhe ist hier knapp. */
+  .stellpult .links:has(.offen) { width: 44rem; }
+  .stellpult .fahrkarte.offen { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100dvh - var(--o) - var(--u)); }
+  .stellpult .offen .kopfteil { overflow-y: auto; scrollbar-width: thin; }
+  .stellpult .offen .knöpfe { padding-right: 4px; }
+  .stellpult .offen .abschnitt { grid-area: 1 / 2 / 3 / 3; margin: 7px 7px 7px 0; padding: 4px 6px 6px 12px; border-top: 0; border-left: 3px dotted #23201b8c; }
+}
+/* Bilder statt Wörter, wo die Wörter sich drängen; vorgelesen werden sie weiter, und die Liste nennt sie. */
+@media (max-width: 16em), (max-height: 16em) {
+  .stellpult .region b, .stellpult .register button span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stellpult .suchfeld input { padding-left: 2.5rem; }
+}
+
+/* ------------------------------------------------------------- Bewegung */
+@keyframes herein { from { opacity: 0; transform: translateY(6px); } }
+@keyframes herauf { from { opacity: 0; transform: translateY(14px); } }
+@keyframes schlitz { from { transform: translateY(40px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes punkt { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(3.5rem) rotate(80deg) scaleY(.4); } }
+@keyframes atmen { 50% { opacity: .62; } }
+@keyframes blitz { from { box-shadow: 0 0 0 200vmax #fffc; } to { box-shadow: 0 0 0 200vmax #fff0; } }
+html[data-motion='ruhig'] .stellpult *, html[data-motion='ruhig'] .stellpult *::before, html[data-motion='ruhig'] .stellpult *::after { animation: none !important; transition: none !important; }
+
+/* -------------------------------------------------- Kontrast, Systemfarben */
+@media (prefers-contrast: more) { .stellpult { --rand: 3px; --leise: var(--schrift); } }
+@media (forced-colors: active) {
+  .stellpult :is(.taste, .blech, .hebel, .druck, .band, .leiste, .fläche, .zettel > div, .fahrkarte, .insicht, .verweis, .zeile, .region) { border: 2px solid ButtonText; forced-color-adjust: auto; }
+  .stellpult :is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true'], .neu) > .schlitz::after { background: Highlight; forced-color-adjust: none; }
+  .stellpult :focus-visible { outline: 3px solid Highlight !important; }
+}

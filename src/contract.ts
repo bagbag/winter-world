@@ -1,0 +1,228 @@
+/**
+ * Vertrag zwischen Welt, Kamera und Oberfläche. Nur Daten und Kennungen, kein three, keine Weltklassen.
+ * Die Oberfläche (src/ui) kennt von der übrigen App ausschließlich diese Datei.
+ */
+
+export type RegionId = `region:${string}`;
+export type PlaceId = `ort:${string}`;
+export type PersonId = `person:${string}`;
+export type VehicleId = `fahrzeug:${string}`;
+export type ThingId = `ding:${string}`;
+export type StoryId = `geschichte:${string}`;
+/** Alles, was man ansehen, antippen und besuchen kann. */
+export type Ref = RegionId | PlaceId | PersonId | VehicleId | ThingId;
+
+/** Boden und Bäume haben keine Kennung; ohne Zeiger gilt die Bildmitte. */
+export type Target = Ref | 'boden' | 'baum';
+
+export type XZ = readonly [number, number];
+export type Spot = { readonly x: number; readonly y: number; readonly z: number };
+/** height: sichtbare Bildhöhe in Einheiten, unabhängig vom Öffnungswinkel */
+export type Framing = { readonly yaw: number; readonly pitch: number; readonly height: number };
+export type ZoomStage = 'tisch' | 'region' | 'straße' | 'nah';
+
+/* ----------------------------------------------- Bilder statt Worte */
+/** Bildzeichen für alles, was kein Gesicht hat. Gezeichnet werden sie in src/ui/icons.ts. */
+export type Sign =
+  | 'stadt' | 'schiff' | 'windmühle' | 'streichholz' | 'buch' | 'berg' | 'flamme' | 'blitz' | 'zwinge'
+  | 'haus' | 'kirche' | 'tanne' | 'stand' | 'bahnhof' | 'geschenk' | 'leuchtturm' | 'brücke' | 'garn' | 'säge' | 'stern' | 'kugel' | 'brot' | 'eis' | 'wetter'
+  | 'zug' | 'auto' | 'gondel' | 'boot' | 'glocke' | 'hebel' | 'weiche' | 'laterne' | 'brief' | 'kurbel' | 'pinzette' | 'schneemann' | 'schal' | 'knopf' | 'zwerg' | 'uhr' | 'wurst' | 'schild';
+/** Aussehen einer Figur, damit ihr Bild zur Figur in der Welt passt. Farben als #rrggbb. */
+export type Look = { readonly form: 'mensch' | 'kind' | 'wichtel' | 'fuchs' | 'katze' | 'schaf'; readonly coat: string; readonly hat: string };
+
+/* ------------------------------------------------ Fest: Lage der Dinge */
+export type Region = { readonly id: RegionId; readonly name: string; readonly sign: Sign; readonly at: Spot; readonly outline: readonly XZ[]; readonly framing: Framing };
+export type Place = {
+  readonly id: PlaceId; readonly region: RegionId; readonly name: string; readonly text: string; readonly sign: Sign;
+  readonly at: Spot; readonly framing: Framing;
+  /** 1 steht zuerst auf der Karte. 3 nur in der Suche, so auch jedes einzelne Haus. */
+  readonly rank: 1 | 2 | 3;
+};
+/**
+ * Etwas zum Anfassen. Mehrere Stellungen laufen im Kreis.
+ * weiche: erscheint auch auf dem Gleisbild; hebel: auch im Pult; schild: Wort am roten Faden.
+ * brass false: Lebendiges und Großes, das von selbst einlädt (Schaf, Mühle, Zwerg).
+ */
+export type Thing = {
+  readonly kind: 'griff' | 'weiche' | 'hebel' | 'schild';
+  readonly id: ThingId; readonly place: PlaceId; readonly name: string; readonly sign: Sign;
+  /** Knopftext in der Liste „In Sicht“: „Glocke läuten“ */
+  readonly verb: string;
+  readonly at: Spot; readonly brass: boolean;
+  readonly positions?: readonly { readonly id: string; readonly name: string }[];
+};
+export type Atlas = {
+  readonly half: XZ;
+  /** Grenzen der sichtbaren Bildhöhe */
+  readonly view: { readonly min: number; readonly max: number };
+  readonly regions: readonly Region[]; readonly places: readonly Place[]; readonly things: readonly Thing[];
+  readonly tracks: readonly (readonly XZ[])[]; readonly water: readonly (readonly XZ[])[];
+  /** Was als Fund ins Heft darf, mit seinem Satz */
+  readonly finds: readonly { readonly ref: Ref; readonly name: string; readonly text: string; readonly sign: Sign }[];
+  /** Der rote Faden in Satzreihenfolge */
+  readonly thread: readonly { readonly thing: ThingId; readonly word: string }[];
+};
+
+/* --------------------------------------------- Lebendig: nur zum Lesen */
+export type WeatherName = 'klar' | 'wolken' | 'schnee' | 'sturm' | 'nebel';
+/** steht: nur die Uhrzeit hält an, das Leben geht weiter */
+export type Pace = 'läuft' | 'eilt' | 'steht';
+export type Clock = { readonly day: number; readonly hour: number; readonly pace: Pace; readonly weather: WeatherName; readonly weatherAuto: boolean; readonly night: number };
+
+export type Whereabouts =
+  | { readonly kind: 'draußen'; readonly place: PlaceId | null }
+  | { readonly kind: 'haus'; readonly place: PlaceId; readonly awake: boolean }
+  | { readonly kind: 'fahrzeug'; readonly vehicle: VehicleId; readonly text: string };
+/** hour null: wartet auf ein Ereignis statt auf eine Uhrzeit */
+export type PlanStop = { readonly hour: number | null; readonly text: string; readonly place: PlaceId | null; readonly state: 'vorbei' | 'jetzt' | 'geplant' | 'geplatzt' };
+export type Tie = { readonly who: PersonId; readonly text: string };
+export type PersonView = {
+  readonly id: PersonId; readonly number: number; readonly name: string; readonly look: Look; readonly role: string; readonly now: string;
+  /** Gerücht oder Bemerkung in eigenen Worten */
+  readonly says: string | null;
+  readonly where: Whereabouts; readonly plan: readonly PlanStop[]; readonly ties: readonly Tie[]; readonly story: StoryId | null;
+};
+export type VehicleView = { readonly id: VehicleId; readonly name: string; readonly sign: Sign; readonly now: string; readonly rideable: boolean; readonly aboard: readonly PersonId[] };
+export type PlaceView = { readonly id: PlaceId; readonly now: string; readonly here: readonly PersonId[] };
+export type TrainDot = { readonly id: VehicleId; readonly name: string; readonly line: readonly XZ[] };
+export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly weight: number };
+export type StoryView = {
+  readonly id: StoryId; readonly title: string; readonly who: readonly Ref[]; readonly open: string | null;
+  readonly beats: readonly { readonly day: number; readonly hour: number; readonly text: string; readonly at: Ref | null }[];
+};
+export type PaperItem = { readonly text: string; readonly at: Ref | null; readonly story: StoryId | null };
+export type Paper = { readonly day: number; readonly lead: PaperItem; readonly items: readonly PaperItem[]; readonly ad: string; readonly forecast: string; readonly forecastWeather: WeatherName | null; readonly sky: string };
+export type DoorView = { readonly n: number; readonly title: string; readonly text: string; readonly sign: Sign; readonly available: boolean };
+export type Hit = { readonly ref: Ref; readonly name: string; readonly now: string; readonly picture: Look | Sign };
+
+/* --------------------------------------------------------- Bitten */
+export type Ask =
+  | { readonly kind: 'berühren'; readonly thing: ThingId; readonly position?: string }
+  | { readonly kind: 'klopfen'; readonly place: PlaceId }
+  | { readonly kind: 'werfen'; readonly at: Spot; readonly on: Ref | null }
+  | { readonly kind: 'baum'; readonly at: Spot }
+  | { readonly kind: 'stunde'; readonly hour: number }
+  | { readonly kind: 'gang'; readonly pace: Pace }
+  | { readonly kind: 'wetter'; readonly weather: WeatherName | 'auto' }
+  | { readonly kind: 'gruß'; readonly text: string }
+  | { readonly kind: 'überraschung' };
+/** Die Welt darf aufschieben und ablehnen; text erklärt es in einem Satz. */
+export type Answer =
+  | { readonly ok: true; readonly when: 'sofort' | 'gleich'; readonly text?: string }
+  | { readonly ok: false; readonly text: string };
+
+export type WorldEvent =
+  | { readonly kind: 'zeitung'; readonly day: number }
+  | { readonly kind: 'geschehen'; readonly what: Happening; readonly on: boolean }
+  | { readonly kind: 'geschichte'; readonly story: StoryId }
+  | { readonly kind: 'griff'; readonly thing: ThingId; readonly position: string | null };
+
+export interface WorldPort {
+  readonly atlas: Atlas;
+  clock(): Clock;
+  person(id: PersonId): PersonView | null;
+  vehicle(id: VehicleId): VehicleView | null;
+  place(id: PlaceId): PlaceView | null;
+  position(id: ThingId): string | null;
+  /** Wo etwas gerade ist; bei Figuren im Haus oder Zug dessen Lage */
+  locate(ref: Ref): XZ | null;
+  trains(): readonly TrainDot[];
+  happenings(): readonly Happening[];
+  stories(): readonly StoryView[];
+  papers(): readonly Paper[];
+  doors(): readonly DoorView[];
+  greeting(): string;
+  /** Leerer Text: wer draußen gerade etwas Sehenswertes tut. */
+  find(text: string, limit: number): readonly Hit[];
+  ask(what: Ask): Answer;
+  on(listener: (e: WorldEvent) => void): () => void;
+}
+
+/* ------------------------------------------------ Kamera, Film, Auswahl */
+export type Mode =
+  | { readonly kind: 'film' }
+  | { readonly kind: 'frei' }
+  | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
+  | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
+  | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
+export type Order =
+  /** region: erst dort drehen. Ohne Angabe entscheidet die Kamera nach ihrer Lage. */
+  | { readonly kind: 'film'; readonly region?: RegionId }
+  /** Beendet Film, Begleiten, Mitfahren. Was ausgewählt ist, bleibt ausgewählt. */
+  | { readonly kind: 'frei' }
+  /** Fahrkarte weglegen; beendet auch Begleiten und Mitfahren, nicht aber Film oder Foto. */
+  | { readonly kind: 'abwählen' }
+  /** Foto verlassen: zurück in die Art, aus der es begann. */
+  | { readonly kind: 'fotoende' }
+  | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
+  | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
+  | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number }
+  /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). */
+  | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
+  | { readonly kind: 'tür'; readonly n: number }
+  | { readonly kind: 'zurück' };
+/** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
+export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
+export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+export type ViewEvent =
+  | { readonly kind: 'art'; readonly mode: Mode }
+  | { readonly kind: 'stufe'; readonly stage: ZoomStage }
+  | { readonly kind: 'gewählt'; readonly ref: Ref | null; readonly also: readonly Ref[] }
+  | { readonly kind: 'gesehen'; readonly ref: Ref }
+  | { readonly kind: 'antwort'; readonly thing: Ref | null; readonly answer: Answer }
+  | { readonly kind: 'einstellung'; readonly about: Ref | null; readonly text: string | null };
+
+export interface ViewPort {
+  mode(): Mode;
+  stage(): ZoomStage;
+  /** Beschreibung des vorigen Blicks oder null */
+  previous(): string | null;
+  order(what: Order): void;
+  /** Dasselbe wie Antippen. Für Knöpfe, Liste und Tastatur. */
+  activate(target: Target): void;
+  highlight(target: Target | null): void;
+  revealThings(seconds: number): void;
+  inSight(max: number): readonly { readonly target: Target; readonly label: string }[];
+  onScreen(ref: Ref): OnScreen | null;
+  /** Im Fotomodus: Schärfe auf einen Bildpunkt legen */
+  focusAt(x: number, y: number): void;
+  /** Von der Oberfläche verdeckter Rand */
+  insets(i: Insets): void;
+  /** Solange true, übernimmt der Film nicht von selbst. */
+  busy(on: boolean): void;
+  shoot(): Promise<Blob>;
+  on(listener: (e: ViewEvent) => void): () => void;
+}
+
+/* ------------------------------------------------ Einstellungen, Einbau */
+/** Lautstärken, je 0…1. Musik und Umgebung liegen hinter Gesamt. */
+export type Volume = { readonly gesamt: number; readonly musik: number; readonly umgebung: number };
+export type Prefs = {
+  readonly v: 2; readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | 'niedrig' | 'mittel' | 'hoch';
+  readonly captions: boolean; readonly beacon: boolean; readonly autoFilm: boolean; readonly keys: boolean; readonly sound: boolean;
+  /** Unschärfe der gewöhnlichen Ansicht (Film, frei, begleiten). Der Fotomodus hat seinen eigenen Regler. */
+  readonly blur: 'dezent' | 'aus';
+  readonly volume: Volume;
+};
+export type Book = {
+  readonly v: 1; readonly known: readonly PersonId[]; readonly recent: readonly Ref[]; readonly doors: readonly number[];
+  readonly met: readonly StoryId[]; readonly finds: readonly { readonly ref: Ref; readonly day: number }[]; readonly hints: readonly string[];
+  /** Zuletzt gelesene Ausgabe, damit die Lampe am Heft auch nach dem Neuladen stimmt */
+  readonly read: string;
+};
+export interface SoundPort { readonly on: boolean; toggle(on: boolean): Promise<void>; volume(v: Volume): void }
+export type Store = Pick<Storage, 'getItem' | 'setItem'>;
+export type UiHost = {
+  readonly root: HTMLElement; readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort;
+  /** localStorage in der App, eine Attrappe in ui.html */
+  readonly store: Store;
+  readonly prefs: (p: Prefs) => void;
+};
+export interface UiHandle {
+  /** Einmal je Bild nach der Kamera: nur Marken verschieben, kein Layout lesen */
+  frame(): void;
+  /** 0 frei … 1 schwarz */
+  veil(amount: number): void;
+  dispose(): void;
+}
+export type MountUi = (host: UiHost) => UiHandle;

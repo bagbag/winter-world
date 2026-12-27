@@ -1,0 +1,68 @@
+import { attr, drawing, h, text } from './dom.ts';
+import { icon, type IconName } from './icons.ts';
+import { clockText, type Ui } from './shell.ts';
+
+/** Eine Kachel des Stellpults: Leuchtschlitz im Gleis, Zeichen, Wort. */
+export function tile(pic: IconName | '', word: string, click: () => void, cls = ''): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: `taste ${cls}`, onclick: click }, h('i', { class: 'schlitz' }));
+  if (pic) b.append(drawing(icon(pic)));
+  b.append(h('span', { class: 'wort' }, word));
+  return b;
+}
+export function setPic(b: HTMLElement, pic: IconName): void {
+  if (b.dataset.pic === pic) return;
+  b.dataset.pic = pic;
+  b.querySelector('.bild')!.innerHTML = icon(pic);
+}
+
+/** Die Leiste am Bildrand */
+export class Strip {
+  readonly el: HTMLElement;
+  readonly tiles: Record<'uhr' | 'karte' | 'film' | 'heft' | 'foto' | 'ton' | 'pult' | 'rot', HTMLButtonElement>;
+  private ui: Ui;
+  private time = h('b', { class: 'ziffern' });
+  private day = h('span', { class: 'wort' });
+  private sky = h('span', { class: 'bild himmel', 'aria-hidden': 'true' });
+
+  constructor(ui: Ui) {
+    this.ui = ui;
+    const flip = (p: 'uhr' | 'karte' | 'heft' | 'pult') => () => ui.open(ui.panel === p ? null : p);
+    this.tiles = {
+      uhr: h('button', { type: 'button', class: 'taste uhr', onclick: flip('uhr') }, h('i', { class: 'schlitz' }), this.time, h('span', { class: 'unten' }, this.sky, this.day)),
+      karte: tile('karte', 'Karte', flip('karte')),
+      film: tile('film', 'Film', () => ui.view.order({ kind: ui.view.mode().kind === 'film' ? 'frei' : 'film' })),
+      heft: tile('heft', 'Heft', flip('heft')),
+      foto: tile('foto', 'Foto', () => ui.photo(), 'breit'),
+      ton: tile('stumm', 'Ton', () => ui.setSound(!ui.sound.on), 'breit'),
+      pult: tile('pult', 'Pult', flip('pult')),
+      rot: h('button', { type: 'button', class: 'taste rot', 'aria-label': 'Überraschung auslösen', title: 'Irgendetwas passiert', onclick: () => ui.surprise() }, h('i', { class: 'schlitz' }), h('span', { class: 'knauf' })),
+    };
+    this.el = h('nav', { class: 'leiste', 'aria-label': 'Stellpult' }, ...Object.values(this.tiles));
+    // Nach einem Klick mit Zeiger soll die Leertaste wieder den Film schalten und nicht dieselbe Kachel.
+    this.el.addEventListener('click', (e) => {
+      if (e.detail > 0 && this.el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    });
+  }
+  tick(): void {
+    const { world, view, panel, sound, news } = this.ui, c = world.clock(), t = this.tiles;
+    text(this.time, clockText(c.hour));
+    text(this.day, `Tag ${c.day}`);
+    const w = c.weather === 'klar' && c.night > 0.5 ? 'nacht' : c.weather;
+    if (this.sky.dataset.pic !== w) {
+      this.sky.dataset.pic = w;
+      this.sky.innerHTML = icon(w);
+    }
+    attr(t.uhr, 'aria-label', `Uhr und Wetter. ${clockText(c.hour)}, Tag ${c.day}`);
+    for (const p of ['uhr', 'karte', 'heft', 'pult'] as const) attr(t[p], 'aria-expanded', String(panel === p));
+    attr(t.film, 'aria-pressed', String(view.mode().kind === 'film'));
+    attr(t.ton, 'aria-pressed', String(sound.on));
+    setPic(t.ton, sound.on ? 'ton' : 'stumm');
+    const special = world.happenings().some((q) => q.weight >= 5);
+    this.lamp(t.karte, special, 'Karte', 'irgendwo geschieht etwas');
+    this.lamp(t.heft, news, 'Heft', 'Neues');
+  }
+  private lamp(b: HTMLElement, on: boolean, name: string, why: string): void {
+    b.classList.toggle('neu', on);
+    attr(b, 'aria-label', on ? `${name}, ${why}` : name);
+  }
+}

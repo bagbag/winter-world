@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import type { Geo } from '../geo.ts';
+
+export type P3 = readonly [number, number, number];
+export const mix3 = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const add3 = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const unit3 = (a: P3): P3 => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+export const cross3 = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot3 = (a: P3, b: P3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const color = (hex: number): THREE.Color => new THREE.Color(hex);
+
+/** Liegender Schnee, heller als das Lampenlicht und kühler als Papier */
+export const SNOW = color(0xe4ebf5), SNOW_SHADE = color(0xc3d0e2);
+
+/** Freie Dreiecke mit eigener Farbe. Die Drehrichtung ergibt sich aus der Seite, von der man sie sieht. */
+export class Skin {
+  private pos: number[] = [];
+  private nor: number[] = [];
+  private col: number[] = [];
+  get triangles(): number {
+    return this.pos.length / 9;
+  }
+  /** `out` zeigt vom Körper weg; `soft` mischt die Normale dorthin und nimmt der Fläche die Kante. */
+  tri(a: P3, b: P3, c: P3, out: P3, color: THREE.Color, soft = 0): void {
+    const n = unit3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
+    const back = dot3(n, out) < 0, f: P3 = back ? [-n[0], -n[1], -n[2]] : n;
+    const m = soft ? unit3(add3([f[0] * (1 - soft), f[1] * (1 - soft), f[2] * (1 - soft)], unit3(out), soft)) : f;
+    for (const p of back ? [a, c, b] : [a, b, c]) {
+      this.pos.push(p[0], p[1], p[2]);
+      this.nor.push(m[0], m[1], m[2]);
+      this.col.push(color.r, color.g, color.b);
+    }
+  }
+  quad(a: P3, b: P3, c: P3, d: P3, out: P3, color: THREE.Color, soft = 0): void {
+    this.tri(a, b, c, out, color, soft);
+    this.tri(a, c, d, out, color, soft);
+  }
+  /** Ins Netz übernehmen; `snow` sagt, wie viel frischer Schnee zusätzlich liegen bleibt. */
+  into(g: Geo, snow: number): void {
+    if (!this.pos.length) return;
+    const b = new THREE.BufferGeometry();
+    b.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    b.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    b.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, { snow });
+  }
+}
+
+/** Baum in drei Feinheiten, 0 nah. Fuß bei y = 0, bei Größe 1 rund 4,4 hoch. */
+export type TreeShape = (g: Geo, level: 0 | 1 | 2) => void;
