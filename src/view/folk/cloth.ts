@@ -105,7 +105,7 @@ function weld(layer: Layer, d: Detail): Chunk {
   const seen = new Map<string, number>(), from: number[] = [], index: number[] = [];
   const total = p.length / 3;
   for (let i = 0; i < total; i++) {
-    const a = i * 3, k = [p[a]! * 4000, p[a + 1]! * 4000, p[a + 2]! * 4000, n[a]! * 40, n[a + 1]! * 40, n[a + 2]! * 40, c[a]! * 900, c[a + 1]! * 900, c[a + 2]! * 900, m[a + 1]! * 9, m[a + 2]!].map(Math.round).join();
+    const a = i * 3, k = [p[a]! * 4000, p[a + 1]! * 4000, p[a + 2]! * 4000, n[a]! * 40, n[a + 1]! * 40, n[a + 2]! * 40, c[a]! * 900, c[a + 1]! * 900, c[a + 2]! * 900, m[i * 4 + 1]! * 9, m[i * 4 + 2]!].map(Math.round).join();
     let v = seen.get(k);
     if (v === undefined) {
       seen.set(k, (v = from.length));
@@ -120,8 +120,8 @@ function weld(layer: Layer, d: Detail): Chunk {
       out.nor[v * 3 + k] = n[i * 3 + k]!;
       out.col[v * 3 + k] = c[i * 3 + k]!;
     }
-    out.glow[v] = m[i * 3 + 1]!;
-    out.tint[v] = m[i * 3 + 2]!;
+    out.glow[v] = m[i * 4 + 1]!;
+    out.tint[v] = m[i * 4 + 2]!;
     weigh(layer.hang, p[i * 3 + 1]!, out.skin, v * 4);
   });
   // Entartete Dreiecke an Polen weglassen
@@ -143,7 +143,7 @@ const LIN = new THREE.Color();
 export function bake(layers: readonly Layer[], colors: Partial<Record<Tint, number>>, d: Detail, shape: Shape, beast = false): THREE.BufferGeometry {
   const parts = layers.map((l) => [l, chunk(l, d)] as const);
   const nv = parts.reduce((s, [, c]) => s + c.n, 0), ni = parts.reduce((s, [, c]) => s + c.index.length, 0);
-  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), mat = new Float32Array(nv * 3), skin = new Uint8Array(nv * 4), index = new Uint32Array(ni);
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), mat = new Float32Array(nv * 4), skin = new Uint8Array(nv * 4), index = new Uint32Array(ni);
   const pots = new Float32Array(36).fill(1);
   for (const k in colors) {
     LIN.set(colors[k as Tint]!);
@@ -189,15 +189,15 @@ export function bake(layers: readonly Layer[], colors: Partial<Record<Tint, numb
         skin[v * 4 + k] = c.skin[i * 4 + k]!;
       }
       col[v * 4 + 3] = 65535;
-      mat[v * 3 + 1] = c.glow[i]!;
-      mat[v * 3 + 2] = 5;
+      mat[v * 4 + 1] = c.glow[i]!;
+      mat[v * 4 + 2] = 5;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
   g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
-  g.setAttribute('aMat', new THREE.BufferAttribute(mat, 3));
+  g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4));
   g.setAttribute('aSkin', new THREE.BufferAttribute(skin, 4));
   g.setIndex(new THREE.BufferAttribute(index, 1));
   return g;

@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch';
-export const QUALITY: Record<Quality, { pixel: number; shadow: number; samples: number; dof: number; bloom: boolean; shadowEvery: number }> = {
-  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, bloom: true, shadowEvery: 3 },
-  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, bloom: true, shadowEvery: 2 },
-  hoch: { pixel: 2, shadow: 4096, samples: 4, dof: 44, bloom: true, shadowEvery: 1 },
+/** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
+export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; shadowEvery: number; farShadow: number };
+export const QUALITY: Record<Quality, Settings> = {
+  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, shadowEvery: 3, farShadow: 0 },
+  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, shadowEvery: 2, farShadow: 2048 },
+  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, shadowEvery: 1, farShadow: 4096 },
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
@@ -15,22 +17,56 @@ const LEVELS = 5;
 export class Engine {
   readonly gl: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
+  readonly camera = new THREE.PerspectiveCamera(32, 1, 0.5, 2500);
   readonly sun = new THREE.DirectionalLight(0xffffff, 3);
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
   quality: Quality = 'hoch';
   focus = 100;
-  aperture = 1;
+  /** Stärke der Unschärfe; bei 0 entfällt der Durchgang */
+  aperture = 0;
   /** Bereich um den Schärfepunkt, der ganz scharf bleibt: 0,4 heißt 40 % Abweichung in der Tiefe */
   sharp = 0.4;
   /** Größte Unschärfe als Anteil der Bildhöhe */
   blur = 0.006;
+  /** Stärke der Umgebungsverdeckung */
+  occlusion = 0.8;
   exposure = 1;
   private main!: THREE.WebGLRenderTarget;
   private blurred!: THREE.WebGLRenderTarget;
   private chain: THREE.WebGLRenderTarget[] = [];
   private quad = new FullScreenQuad();
   private frame = 0;
+  private set: Settings = QUALITY.hoch;
+  private ao!: THREE.WebGLRenderTarget;
+  private aoSoft!: THREE.WebGLRenderTarget;
+  /** Umgebungsverdeckung in halber Auflösung, nur aus der Tiefe: Ecken, Traufen, Dinge auf dem Boden */
+  private aoPass = mat(
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tD; uniform vec2 uPx; uniform vec3 uCam; uniform vec2 uTan; uniform float uReach;
+    float lin(float d){ return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x)); }
+    vec3 at(vec2 u){ float z=lin(texture2D(tD,u).r); return vec3((u*2.0-1.0)*uTan*z, -z); }
+    void main(){
+      vec3 p=at(vUv); if(-p.z>uCam.y*0.9){ gl_FragColor=vec4(1.0); return; }
+      vec3 r=at(vUv+vec2(uPx.x,0.0))-p, l=p-at(vUv-vec2(uPx.x,0.0)), t=at(vUv+vec2(0.0,uPx.y))-p, b=p-at(vUv-vec2(0.0,uPx.y));
+      vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l, abs(t.z)<abs(b.z)?t:b));
+      // Reichweite in der Welt, aber nie kleiner als ein paar Bildpunkte: sonst wird es in der Ferne zu Rauschen
+      float R=uReach, s=R/(-p.z*uTan.y)*0.5; if(s<uPx.y*3.0){ gl_FragColor=vec4(1.0); return; } s=min(s,0.16);
+      ivec2 q=ivec2(gl_FragCoord.xy)&3; float a=float((q.x*4+q.y*9)%16)*0.3927, sum=0.0;
+      for(int i=0;i<TAPS;i++){ float k=(float(i)+0.5)/float(TAPS); a+=2.39996; vec2 o=vec2(cos(a)*uTan.y/uTan.x,sin(a))*s*k;
+        vec3 v=at(vUv+o)-p; float d=dot(v,v); sum+=max(dot(v,n)-0.02+p.z*0.0006,0.0)/(sqrt(d)+0.01)*max(1.0-d/(R*R),0.0); }
+      float f=smoothstep(uPx.y*3.0,uPx.y*7.0,s);
+      gl_FragColor=vec4(vec3(1.0-clamp(sum/float(TAPS)*2.1,0.0,1.0)*f),1.0); }`,
+    { tD: { value: null }, uPx: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() }, uTan: { value: new THREE.Vector2() }, uReach: { value: 1.6 } },
+    { TAPS: 9 },
+  );
+  /** Das 4x4-Muster der Abtastung wegmitteln, ohne über Tiefensprünge zu wischen */
+  private aoBlur = mat(
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tA,tD; uniform vec2 uPx; uniform vec3 uCam;
+    float lin(float d){ return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x)); }
+    void main(){ float z=lin(texture2D(tD,vUv).r), s=0.0, w=0.0;
+      for(int y=0;y<4;y++) for(int x=0;x<4;x++){ vec2 u=vUv+(vec2(float(x),float(y))-1.5)*uPx; float k=max(0.0,1.0-abs(lin(texture2D(tD,u).r)-z)*(18.0/z))+0.001; s+=texture2D(tA,u).r*k; w+=k; }
+      gl_FragColor=vec4(vec3(s/w),1.0); }`,
+    { tA: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() } },
+  );
   private dof = mat(
     /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tD; uniform vec2 uPx; uniform float uNear,uFar,uFocus,uAp,uMax,uSharp;
     float lin(float d){ return uNear*uFar/(uFar-d*(uFar-uNear)); }
@@ -44,7 +80,7 @@ export class Engine {
         float m=smoothstep(r-0.8,r+0.8,sc); c+=mix(c/tot,s,m); tot+=1.0; }
       gl_FragColor=vec4(c/tot,1.0); }`,
     { tC: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, uNear: { value: 1 }, uFar: { value: 1 }, uFocus: { value: 1 }, uAp: { value: 1 }, uMax: { value: 8 }, uSharp: { value: 0 } },
-    { TAPS: 44 },
+    { TAPS: 22 },
   );
   private down = mat(
     `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; uniform float uCut;
@@ -57,12 +93,15 @@ export class Engine {
     { tC: { value: null }, uPx: { value: new THREE.Vector2() } },
   );
   private final = mat(
-    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tB; uniform float uExp,uBloom,uAspect;
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tB,tA; uniform float uExp,uBloom,uAspect,uAo;
     vec3 aces(vec3 x){ x*=0.72; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-    void main(){ vec3 c=texture2D(tC,vUv).rgb+texture2D(tB,vUv).rgb*uBloom; vec2 p=(vUv-0.5)*vec2(min(uAspect,1.6)/1.6,1.0); float v=1.0-smoothstep(0.35,0.95,length(p)*1.25)*0.62;
+    void main(){ vec3 c=texture2D(tC,vUv).rgb;
+      // Licht bleibt Licht: Fenster, Lämpchen und hell Beschienenes werden nicht abgedunkelt.
+      if(uAo>0.0){ float a=(1.0-texture2D(tA,vUv).r)*uAo*(1.0-smoothstep(0.75,1.5,max(c.r,max(c.g,c.b)))); c*=1.0-a*vec3(0.92,0.96,1.0); }
+      c+=texture2D(tB,vUv).rgb*uBloom; vec2 p=(vUv-0.5)*vec2(min(uAspect,1.6)/1.6,1.0); float v=1.0-smoothstep(0.35,0.95,length(p)*1.25)*0.62;
       c=aces(c*uExp*v); c=mix(vec3(dot(c,vec3(0.3,0.59,0.11))),c,1.10); c=pow(clamp(c,0.0,1.0),vec3(1.0/2.2)); c+=(h(gl_FragCoord.xy)-0.5)/255.0; gl_FragColor=vec4(c,1.0); }`,
-    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.35 }, uAspect: { value: 1 } },
+    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.35 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 } },
   );
 
   constructor(canvas: HTMLCanvasElement) {
@@ -74,34 +113,32 @@ export class Engine {
     this.gl.shadowMap.autoUpdate = false;
     this.gl.info.autoReset = false;
     this.gl.setClearColor(0x050608, 1);
-    const s = this.sun.shadow;
     this.sun.castShadow = true;
-    s.camera.left = -132;
-    s.camera.right = 132;
-    s.camera.top = 96;
-    s.camera.bottom = -96;
-    s.camera.near = 40;
-    s.camera.far = 420;
-    s.bias = -0.0004;
-    s.normalBias = 0.08;
-    s.radius = 2.2;
     this.scene.add(this.sun, this.sun.target, this.hemi);
   }
 
+  /** Breite der fernen Schattenkarte der gewählten Stufe */
+  get farShadow(): number {
+    return this.set.farShadow;
+  }
   setQuality(q: Quality): void {
     this.quality = q;
-    const o = QUALITY[q];
+    this.apply(QUALITY[q]);
+  }
+  apply(o: Settings): void {
+    this.set = o;
     this.sun.shadow.mapSize.set(o.shadow, o.shadow);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
-    if (o.dof) {
-      this.dof.defines.TAPS = o.dof;
-      this.dof.needsUpdate = true;
-    }
+    for (const [m, n] of [[this.dof, o.dof], [this.aoPass, o.ao]] as const)
+      if (n && m.defines.TAPS !== n) {
+        m.defines.TAPS = n;
+        m.needsUpdate = true;
+      }
     this.resize();
   }
   resize(): void {
-    const w = window.innerWidth, h = window.innerHeight, o = QUALITY[this.quality];
+    const w = window.innerWidth, h = window.innerHeight, o = this.set;
     let px = Math.min(window.devicePixelRatio, o.pixel);
     // Obergrenze für sehr große Bildschirme
     px = Math.min(px, Math.sqrt(5.2e6 / (w * h)));
@@ -110,11 +147,14 @@ export class Engine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     const W = Math.round(w * px), H = Math.round(h * px);
-    for (const t of [this.main, this.blurred, ...this.chain]) t?.dispose();
+    for (const t of [this.main, this.blurred, this.ao, this.aoSoft, ...this.chain]) t?.dispose();
     this.main?.depthTexture?.dispose();
     const depth = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
     this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: o.samples, depthTexture: depth });
     this.blurred = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
+    const half = { format: THREE.RedFormat, depthBuffer: false } as const;
+    this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
+    this.aoSoft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
     this.chain = Array.from({ length: LEVELS }, (_, i) => new THREE.WebGLRenderTarget(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)), { type: THREE.HalfFloatType, depthBuffer: false }));
     this.final.uniforms.uAspect!.value = w / h;
   }
@@ -126,14 +166,32 @@ export class Engine {
     this.gl.setRenderTarget(to);
     this.quad.render(this.gl);
   }
+  /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
+  begin(): void {
+    this.gl.info.reset();
+  }
   render(): void {
-    const o = QUALITY[this.quality], gl = this.gl;
+    const o = this.set, gl = this.gl;
     if (this.frame++ % o.shadowEvery === 0) gl.shadowMap.needsUpdate = true;
-    gl.info.reset();
     gl.setRenderTarget(this.main);
     gl.clear();
     gl.render(this.scene, this.camera);
     let src = this.main;
+    const ao = o.ao > 0 && this.occlusion > 0;
+    if (ao) {
+      const c = this.camera, a = this.aoPass.uniforms, b = this.aoBlur.uniforms, t = Math.tan((c.fov * Math.PI) / 360);
+      a.tD!.value = b.tD!.value = this.main.depthTexture;
+      (a.uPx!.value as THREE.Vector2).set(1 / this.ao.width, 1 / this.ao.height);
+      (b.uPx!.value as THREE.Vector2).copy(a.uPx!.value as THREE.Vector2);
+      (a.uCam!.value as THREE.Vector3).set(c.near, c.far, 0);
+      (b.uCam!.value as THREE.Vector3).set(c.near, c.far, 0);
+      (a.uTan!.value as THREE.Vector2).set(t * c.aspect, t);
+      b.tA!.value = this.ao.texture;
+      this.pass(this.aoPass, this.ao);
+      this.pass(this.aoBlur, this.aoSoft);
+    }
+    this.final.uniforms.tA!.value = this.aoSoft.texture;
+    this.final.uniforms.uAo!.value = ao ? this.occlusion : 0;
     if (o.dof && this.aperture > 0.01) {
       const u = this.dof.uniforms;
       u.tC!.value = this.main.texture;

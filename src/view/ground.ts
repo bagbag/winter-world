@@ -1,271 +1,177 @@
 import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
-import { pose, type Path } from '../core/path.ts';
+import { pose, type Path, type XZ } from '../core/path.ts';
 import {
   GRID, GX, GZ, HALF_X, HALF_Z, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, crossingDefs, doorNode, hasWalk, heights, nodes,
   poi, railFront, railMain, railTown, river, roads, sidingOffset, tunnels, walk, workshopTop, zebras,
 } from '../world/layout.ts';
 import { Geo } from './geo.ts';
-import { GLSL_COMMON, U, matStatic, paint } from './material.ts';
+import { Chart } from './maps.ts';
+import { GLSL_COMMON, U, paint } from './material.ts';
+import { Terrain } from './terrain.ts';
 
-const PX = 17;
-
-function paths(g: CanvasRenderingContext2D, p: Path, w: number, color: string, from = 0, to = p.len, off = 0): void {
-  const o = pose();
-  g.strokeStyle = color;
-  g.lineWidth = w;
-  g.lineCap = 'butt';
-  g.lineJoin = 'round';
-  g.beginPath();
-  for (let s = from; ; s = Math.min(to, s + 0.5)) {
-    p.at(s, o, off);
-    if (s === from) g.moveTo(o.x, o.z);
-    else g.lineTo(o.x, o.z);
-    if (s >= to) break;
-  }
-  g.stroke();
+/** Linie als Punktfolge; ein Punkt je Einheit genügt, Knicke rundet das Abstandsfeld */
+function trace(p: Path, from = 0, to = p.len, off = 0): XZ[] {
+  const o = pose(), n = Math.max(1, Math.ceil(to - from));
+  return Array.from({ length: n + 1 }, (_, i): XZ => {
+    p.at(from + ((to - from) * i) / n, o, off);
+    return [o.x, o.z];
+  });
 }
+const turned = (x: number, z: number, a: number, x0: number, z0: number, w: number, d: number): XZ[] =>
+  ([[x0, z0], [x0 + w, z0], [x0 + w, z0 + d], [x0, z0 + d]] as const).map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]);
 
-/** Bodenbemalung: R Straße, G Pflaster/Gehweg, B Kies und Trampelpfad. */
-function groundPaint(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = HALF_X * 2 * PX;
-  c.height = HALF_Z * 2 * PX;
-  const g = c.getContext('2d')!;
-  g.scale(PX, PX);
-  g.translate(HALF_X, HALF_Z);
-  g.fillStyle = '#000';
-  g.fillRect(-HALF_X, -HALF_Z, HALF_X * 2, HALF_Z * 2);
-  g.globalCompositeOperation = 'lighter';
+/** Bodenbemalung: Straße, Pflaster und Gehweg, Kies und Trampelpfad, helle Striche. */
+export function groundChart(): Chart {
+  const c = new Chart();
   // Kies: Schotterbett, Höfe, Pfade
-  paths(g, railMain, 3.4, '#00f');
-  g.globalCompositeOperation = 'source-over';
-  paths(g, railTown, 3.4, '#00f');
+  c.band(trace(railMain), 3.4, 'kies').band(trace(railTown), 3.4, 'kies');
   for (const sd of [SIDING_W, SIDING_S]) {
-    g.strokeStyle = '#00f';
-    g.lineWidth = 3.4;
-    g.beginPath();
-    const o = pose();
+    const o = pose(), l: XZ[] = [];
     for (let s = sd.from; s <= sd.to; s += 0.5) {
       railFront.at(s, o, sidingOffset(sd, s));
-      g.lineTo(o.x, o.z);
+      l.push([o.x, o.z]);
     }
-    g.stroke();
+    c.band(l, 3.4, 'kies');
   }
-  g.fillStyle = '#00f';
-  g.fillRect(-40, 53.6, 56, 6.4);
-  g.fillRect(-103, 53.6, 41, 3.4);
-  g.beginPath();
-  g.ellipse(PLATEAU.x + 0.5, PLATEAU.z + 0.4, 5.4, 4.6, 0, 0, 7);
-  g.fill();
-  g.fillRect(96, -4.5, 8, 5);
+  c.rect(-40, 53.6, 56, 6.4, 'kies').rect(-103, 53.6, 41, 3.4, 'kies').rect(96, -4.5, 8, 5, 'kies').ellipse(PLATEAU.x + 0.5, PLATEAU.z + 0.4, 5.4, 4.6, 'kies');
   // Wege von den Türen
-  g.lineCap = 'round';
-  for (const n of [...doorNode.filter((q) => q !== undefined), poi.pinzette!, poi.schneemann!, poi['gärten']!, poi['gärten2']!, poi.waldrand!, poi.seeufer!, poi.eis!]) {
-    for (const l of walk[n]!.links) {
-      g.strokeStyle = '#00f';
-      g.lineWidth = 1;
-      g.beginPath();
-      l.pts.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
-      g.stroke();
-    }
-  }
+  for (const n of [...doorNode.filter((q) => q !== undefined), poi.pinzette!, poi.schneemann!, poi['gärten']!, poi['gärten2']!, poi.waldrand!, poi.seeufer!, poi.eis!])
+    for (const l of walk[n]!.links) c.band(l.pts, 1, 'kies');
   // Gehwege, Markt, Bahnhofsplatz
-  g.fillStyle = '#0f0';
-  g.beginPath();
-  g.roundRect(-27.2, -5.2, 30.4, 20.4, 3);
-  g.fill();
-  g.fillRect(-27, 38.5, 31, 5.4);
-  g.fillRect(-27, -13, 10, 2.2);
-  g.fillRect(54, 3.6, 8, 1.4);
+  c.rect(-27.2, -5.2, 30.4, 20.4, 'pflaster', 3).rect(-27, 38.5, 31, 5.4, 'pflaster').rect(-27, -13, 10, 2.2, 'pflaster').rect(54, 3.6, 8, 1.4, 'pflaster');
   for (const r of roads) {
-    const wl = hasWalk(r, -1), wr = hasWalk(r, 1);
-    if (r.walks) paths(g, r.path, WALK_EDGE * (wl && wr ? 2 : 1), '#0f0', 0, r.path.len, wl && wr ? 0 : WALK_EDGE / 2);
-    if (!(wl && wr) && r.walks) {
-      paths(g, r.path, WALK_EDGE * 2, '#0f0', 0, 11);
-      paths(g, r.path, WALK_EDGE * 2, '#0f0', r.path.len - 11, r.path.len);
-    }
+    if (!r.walks) continue;
+    const both = hasWalk(r, -1) && hasWalk(r, 1), L = r.path.len;
+    c.band(trace(r.path, 0, L, both ? 0 : WALK_EDGE / 2), WALK_EDGE * (both ? 2 : 1), 'pflaster');
+    if (!both) c.band(trace(r.path, 0, Math.min(11, L)), WALK_EDGE * 2, 'pflaster').band(trace(r.path, Math.max(0, L - 11), L), WALK_EDGE * 2, 'pflaster');
   }
-  for (const n of Object.keys(arms)) {
-    if (n.startsWith('t')) continue;
+  for (const [n, a] of Object.entries(arms)) {
+    if (n.startsWith('t') || a.length < 2) continue;
     // Eckflächen der Kreuzungen
-    const a = arms[n]!;
-    g.fillStyle = '#0f0';
-    g.beginPath();
-    a.forEach((q, i) => {
-      for (const s of [-1, 1]) {
-        const x = q.x - q.dz * WALK_EDGE * s, z = q.z + q.dx * WALK_EDGE * s;
-        if (i === 0 && s < 0) g.moveTo(x, z);
-        else g.lineTo(x, z);
-      }
-    });
-    g.fill();
+    c.area(a.flatMap((q) => [-1, 1].map((s): XZ => [q.x - q.dz * WALK_EDGE * s, q.z + q.dx * WALK_EDGE * s])), 'pflaster');
   }
-  for (const r of roads) paths(g, r.path, ROAD_HALF * 2, '#f00');
+  for (const r of roads) c.band(trace(r.path), ROAD_HALF * 2, 'straße');
   // Kurvenradien aufweiten
-  g.fillStyle = '#f00';
-  for (const n of Object.keys(arms)) {
-    const [x, z] = nodes[n]!;
-    g.beginPath();
-    g.arc(x, z, n.startsWith('t') ? 2.6 : 3.1, 0, 7);
-    g.fill();
-  }
-  // Zebrastreifen und Mittellinien: Straße + Pflaster = Farbe
-  g.fillStyle = '#ff0';
-  for (const z of zebras) {
-    g.save();
-    g.translate(z.x, z.z);
-    g.rotate(Math.atan2(z.dz, z.dx));
-    for (let k = -2; k <= 2; k++) g.fillRect(-0.72, k * 0.9 - 0.24, 1.44, 0.48);
-    g.restore();
-  }
-  for (const r of roads) if (r.path.len > 20) {
-    g.setLineDash([1.1, 1.5]);
-    paths(g, r.path, 0.13, '#ff0', 7.5, r.path.len - 7.5);
-    g.setLineDash([]);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.anisotropy = 8;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  return t;
+  for (const n of Object.keys(arms)) c.area([[nodes[n]![0], nodes[n]![1]], [nodes[n]![0] + 0.01, nodes[n]![1]], [nodes[n]![0], nodes[n]![1] + 0.01]], 'straße', n.startsWith('t') ? 2.6 : 3.1);
+  // Zebrastreifen und Mittellinien
+  for (const z of zebras) for (let k = -2; k <= 2; k++) c.area(turned(z.x, z.z, Math.atan2(z.dz, z.dx), -0.72, k * 0.9 - 0.24, 1.44, 0.48), 'strich');
+  for (const r of roads) if (r.path.len > 20) for (let s = 7.5; s < r.path.len - 7.5; s += 2.6) c.band(trace(r.path, s, Math.min(s + 1.1, r.path.len - 7.5)), 0.18, 'strich');
+  return c;
 }
 
-/** Weiche Verschattung am Fuß von Gebäuden und Bäumen. */
-export function contactShade(spots: { x: number; z: number; r: number; k: number }[], boxes: { x: number; z: number; ry: number; w: number; d: number }[]): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  const s = 8;
-  c.width = HALF_X * 2 * s;
-  c.height = HALF_Z * 2 * s;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, c.width, c.height);
-  g.scale(s, s);
-  g.translate(HALF_X, HALF_Z);
-  for (const b of boxes) {
-    g.save();
-    g.translate(b.x, b.z);
-    g.rotate(-b.ry);
-    g.shadowColor = 'rgba(20,24,40,0.85)';
-    g.shadowBlur = 1.5 * s;
-    g.fillStyle = 'rgba(30,34,50,0.8)';
-    g.fillRect(-b.w / 2, -b.d / 2, b.w, b.d);
-    g.restore();
+/** Fels als Höhe über der Wand: Bänke, Kanten, Korn. on sagt je Größe, ob ein Bildpunkt sie noch auflöst. */
+const HEAD_ROCK = /* glsl */ `
+  /** Rauschen im Raum: zieht an steilen Wänden keine Streifen wie ein Muster von oben */
+  float vnoise3(vec3 p){ float i = floor(p.y), f = p.y-i; f = f*f*(3.0-2.0*f); return mix(vnoise(p.xz+i*17.31), vnoise(p.xz+(i+1.0)*17.31), f); }
+  /** Lage in der Schichtung; die Schichten sind verbogen und leicht gekippt */
+  float rockBed(vec3 p){ return p.y*0.62 + dot(p.xz, vec2(0.10,0.06)) + (vnoise(p.xz*0.16)-0.5)*3.0 + (vnoise(p.xz*0.55+7.0)-0.5)*0.6; }
+  /** Bank: springt vor und bricht mit scharfer Unterkante ab */
+  float bench(float t){ float f = fract(t); return smoothstep(0.0,0.12,f)*(1.0-f); }
+  float rockRise(vec3 p, vec3 on, float bare){
+    float t = rockBed(p);
+    // Bänke laufen nur stückweise: Durchgehende Linien sähen aus wie Höhenlinien auf einer Karte. Unter Schnee ist bare 0, dort liegt keine.
+    float h = bench(t)*0.45*on.x*bare*smoothstep(0.50,0.80, vnoise3(p*vec3(0.30,0.55,0.30)+31.0));
+    h -= abs(vnoise3(p*vec3(0.75,0.5,0.75)+4.0)-0.5)*1.5*on.x;
+    if (on.y > 0.0) h -= abs(vnoise3(p*vec3(2.1,1.5,2.1))-0.5)*0.50*on.y;
+    if (on.z > 0.0) h -= (abs(vnoise3(p*7.0)-0.5)*0.15 + vnoise3(p*19.0)*0.03)*on.z;
+    return h;
   }
-  g.shadowBlur = 0;
-  for (const p of spots) {
-    const r = g.createRadialGradient(p.x, p.z, 0, p.x, p.z, p.r);
-    r.addColorStop(0, `rgba(24,30,46,${p.k})`);
-    r.addColorStop(1, 'rgba(24,30,46,0)');
-    g.fillStyle = r;
-    g.fillRect(p.x - p.r, p.z - p.r, p.r * 2, p.r * 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  return t;
-}
+`;
 
 const FRAG_GROUND = /* glsl */ `
   vec2 muv = mapUv(vWp.xz);
-  vec3 pm = texture2D(uPaint, muv).rgb;
+  // Beide Karten tragen Abstände zur Kante, keine Deckung. Darum liegt die Kante in beiden an derselben Stelle.
+  vec4 ink = texture2D(uInk, muv), inkN = texture2D(uInkNear, nearUv(vWp.xz)); float nearK = nearShare(vWp.xz);
+  ink = mix(ink, inkN, nearK);
   float ao = texture2D(uShade, muv).r;
-  float dist = distance(vWp, cameraPosition);
+  float dist = vDist, foot = dist*uPx;
   float fine = 1.0 - smoothstep(35.0, 90.0, dist);
-  float road = smoothstep(0.38,0.62,pm.r), stone = smoothstep(0.38,0.62,pm.g), gravel = smoothstep(0.2,0.8,pm.b)*(1.0-road)*(1.0-stone);
-  float mark = road*stone; stone *= 1.0-road;
+  vec4 wide = max(fwidth(ink)*0.75, vec4(0.045));
+  vec4 on = clamp((ink-0.5)/wide + 0.5, 0.0, 1.0);
+  float road = on.r, stone = on.g*(1.0-road), gravel = smoothstep(0.36,0.62,ink.b)*(1.0-road)*(1.0-stone);
+  float mark = on.a*road;
   float n1 = vnoise(vWp.xz*0.35), n2 = vnoise(vWp.xz*2.3), n3 = vnoise(vWp.xz*9.0);
   // Wiese unter Schnee
-  // Schnee hält sich auf Simsen: Bänder nach Höhe, gestört durch Rauschen
-  float ledge = vnoise(vec2(vWp.y*0.9 + n1*3.0, (vWp.x+vWp.z)*0.12));
-  float steep = 1.0 - smoothstep(0.40, 0.60, wn.y + (n2-0.5)*0.22 + (ledge-0.5)*0.42 + uCover*0.06);
-  vec3 snowC = mix(vec3(0.74,0.80,0.91), vec3(0.88,0.91,0.96), n1*0.6+n2*0.4) * (0.965+0.05*n3*fine);
+  // Fels steht an, wo es steil ist. Schnee hält sich auf dem, was am Fels selbst nach oben zeigt, darum ist seine Kante scharf.
+  float steep = 0.0; vec3 rock = vec3(0.4), rockN = wn;
+  if (wn.y < 0.86) {
+    vec3 on3 = vec3(seen(2.6,dist), seen(0.8,dist), seen(0.24,dist));
+    float e = max(0.012, foot*1.2), hollow = n1*0.45 + vnoise3(vWp*0.9+13.0)*0.35 + n2*0.20;
+    float bald = 0.53 - wn.y + (0.5-hollow)*0.95 - uCover*0.05, open = smoothstep(0.0,0.14,bald), h0 = rockRise(vWp, on3, open);
+    vec3 a = normalize(cross(wn, vec3(0.31,0.0,0.95))), b = cross(wn, a);
+    vec2 g = vec2(rockRise(vWp+a*e, on3, open), rockRise(vWp+b*e, on3, open)) - h0;
+    rockN = normalize(wn - (a*g.x + b*g.y)/e*0.8);
+    bald += (wn.y-rockN.y)*0.24;
+    float soft = 0.02 + min(foot*1.5, 0.10);
+    steep = smoothstep(-soft, soft, bald);
+    float t = rockBed(vWp), bed = vnoise(vec2(t*0.9,3.0))*0.6 + vnoise(vec2(t*3.1,19.0))*0.4;
+    rock = mix(vec3(0.25,0.235,0.24), vec3(0.53,0.505,0.48), smoothstep(0.2,0.8,bed));
+    rock = mix(rock, vec3(0.50,0.41,0.34), smoothstep(0.55,0.85,vnoise(vec2(t*0.45+40.0,vWp.x*0.05)))*0.4);
+    rock *= 0.86 + 0.28*vnoise3(vWp*3.1) + 0.24*(vnoise3(vWp*13.0)-0.5)*on3.z;
+    // Klüfte liegen tief und sind dunkel, unter der Schneekante liegt ihr Schatten
+    rock *= mix(0.62, 1.12, smoothstep(-0.75,0.15,h0));
+    rock *= 1.0 - 0.45*(1.0-smoothstep(0.0,0.16,bald))*on3.x;
+  }
+  // Verwehungen: vom Wind quer gezogene Wellen in vier Größen. Jede verschwindet, bevor sie flimmern kann.
+  vec2 wd = vec2(vWp.x*0.94+vWp.z*0.34, vWp.z*0.94-vWp.x*0.34); vec2 bend = vec2(0.0, (n1-0.5)*1.6);
+  vec3 w1 = vnoised(wd*vec2(0.026,0.060)), w2 = vnoised(wd*vec2(0.085,0.21)+bend*0.3), w3 = vnoised(wd*vec2(0.30,0.85)+bend), w4 = vnoised(wd*vec2(1.5,3.6)+bend*2.0);
+  float s2 = seen(9.0,dist), s3 = seen(2.4,dist), s4 = seen(0.55,dist);
+  vec2 slope = w1.yz*vec2(0.026,0.060)*2.3 + w2.yz*vec2(0.085,0.21)*0.85*s2 + w3.yz*vec2(0.30,0.85)*0.17*s3 + w4.yz*vec2(1.5,3.6)*0.022*s4;
+  slope = vec2(slope.x*0.94-slope.y*0.34, slope.x*0.34+slope.y*0.94);
+  float crest = w1.x*0.42 + w2.x*0.34*s2 + 0.17*(1.0-s2) + w3.x*0.24*s3 + 0.12*(1.0-s3);
+  // Kämme warmweiß, Mulden bläulich: Schnee hat Farbe, auch ohne Schatten
+  vec3 snowC = mix(vec3(0.70,0.785,0.93), vec3(0.96,0.95,0.93), smoothstep(0.22,0.78,crest)) * (0.97+0.05*n3*fine);
   vec3 grass = mix(vec3(0.20,0.24,0.13), vec3(0.34,0.31,0.18), n2);
-  float bare = smoothstep(0.80-uCover*0.02, 0.93, n1*0.62+n2*0.38 + (0.45-uCover)*0.42);
+  float bare = smoothstep(0.80-uCover*0.02, 0.93, n1*0.62+n2*0.38 + (0.45-uCover)*0.42)*smoothstep(0.70,0.88,wn.y);
   vec3 base = mix(snowC, grass, bare*0.8);
-  float strata = vnoise(vec2(vWp.y*2.4 + vnoise(vWp.xz*0.3)*4.0, dot(vWp.xz,vec2(0.21,0.17))));
-  float crack = vnoise(vec2(dot(vWp.xz,vec2(1.1,-0.9)), vWp.y*0.7));
-  vec3 rock = mix(vec3(0.17,0.17,0.21), vec3(0.44,0.40,0.39), strata*0.7+crack*0.3) * (0.78+0.4*vnoise(vec2(dot(vWp.xz,vec2(3.1,2.7)), vWp.y*3.0)));
   base = mix(base, rock, steep);
+  // Eigene Farbe der Region, vorab mit ihrer Deckung malgenommen
+  vec4 own = mix(texture2D(uTint, muv), texture2D(uTintNear, nearUv(vWp.xz)), nearK);
+  base = mix(base, own.rgb/max(own.a,0.01)*(0.92+0.16*n2), own.a*(1.0-0.10*uCover*smoothstep(0.45,0.8,n2)));
   // Kies
   base = mix(base, mix(vec3(0.40,0.37,0.34), vec3(0.58,0.55,0.51), n3)*0.9, gravel*(0.82-0.55*uCover*smoothstep(0.3,0.7,n2)));
   // Pflaster
   vec2 q = vWp.xz*vec2(1.9,2.6); q.x += 0.5*mod(floor(q.y),2.0);
   vec2 qf = abs(fract(q)-0.5); float joint = smoothstep(0.38,0.47,max(qf.x,qf.y))*fine;
-  vec3 stoneC = mix(vec3(0.42,0.40,0.40), vec3(0.60,0.57,0.54), h21(floor(q)))*(1.0-joint*0.45);
-  stoneC = mix(stoneC, snowC, smoothstep(0.35,0.95, uCover*0.95 + (n2-0.5)*0.9 + joint*0.12)*0.85);
+  vec3 stoneC = mix(vec3(0.36,0.34,0.345), vec3(0.58,0.54,0.50), mix(0.5,h21(floor(q)),seen(0.7,dist)))*(1.0-joint*0.5);
+  vec2 dome = (fract(q)-0.5)*vec2(1.9,2.6)*0.16*seen(0.3,dist);
+  stoneC = mix(stoneC, snowC, smoothstep(0.50,0.78, uCover*0.95 + (n2-0.5)*0.9 + (n3-0.5)*0.30 + joint*0.14)*0.88);
   base = mix(base, stoneC, stone);
-  // Straße
-  vec2 rq = vWp.xz*2.4; vec3 roadC = mix(vec3(0.115,0.12,0.14), vec3(0.17,0.17,0.19), n3*0.6+n2*0.4);
+  // Straße: Asphalt mit Splitt, Flicken und gefrorenen Rissen, zum Bordstein hin Schneerand
+  vec2 pc = floor(vWp.xz*vec2(0.21,0.17)+3.0); float patchy = step(0.86,h21(pc))*seen(1.5,dist);
+  float grit = vnoise(vWp.xz*15.0)*0.6+vnoise(vWp.xz*29.0)*0.4, crackR = abs(vnoise(vWp.xz*0.9+n2*0.35)-0.5);
+  vec3 roadC = vec3(0.125,0.128,0.142)*(0.92+0.16*n1)*(1.0-0.20*patchy)*(1.0+(grit-0.5)*0.75*seen(0.12,dist)+(n3-0.5)*0.12*fine);
+  roadC = mix(roadC, vec3(0.045,0.05,0.06), smoothstep(0.014,0.004,crackR)*0.6*seen(0.25,dist));
   roadC = mix(roadC, vec3(0.80,0.78,0.72), mark*0.9);
   float rs = texture2D(uRoadSnow, muv).r;
-  roadC = mix(roadC, snowC*0.97, smoothstep(0.08,0.62, rs + (n2-0.5)*0.22*step(0.02,rs))*0.96);
+  float bank = (1.0-smoothstep(0.52,0.86,ink.r + (n2-0.5)*0.34))*smoothstep(0.1,0.5,uCover);
+  float onRoad = max(smoothstep(0.10,0.62, rs + (vnoise(vWp.xz*1.1)*0.6+n3*0.4-0.5)*0.16*step(0.02,rs))*0.96, bank*0.72);
+  roadC = mix(roadC, snowC*mix(vec3(0.80,0.79,0.78),vec3(0.97),smoothstep(0.2,0.7,rs)), onRoad);
   base = mix(base, roadC, road);
   // Bordstein
-  float curb = smoothstep(0.05,0.3,pm.r)*(1.0-smoothstep(0.5,0.8,pm.r))*smoothstep(0.1,0.4,pm.g+pm.r);
+  float curb = smoothstep(0.36,0.47,ink.r)*(1.0-smoothstep(0.50,0.56,ink.r))*smoothstep(0.3,0.6,ink.g)*seen(0.3,dist);
   base *= 1.0 - curb*0.28;
   // Glitzer: feine Kristalle nahe der Kamera
-  float gl = step(0.992, h21(floor(vWp.xz*14.0))) * (1.0-smoothstep(14.0,34.0,dist)) * (1.0-road)*(1.0-stone)*(1.0-steep);
-  base += gl*0.35*(0.5+0.5*sin(uTime*1.3*uTwinkle + h21(floor(vWp.xz*14.0)+3.0)*40.0 + cameraPosition.x));
-  diffuseColor.rgb = base * mix(0.42,1.0,ao);
+  base += sparkle(vWp.xz, cameraPosition, dist)*(0.35+uRich*1.05)*(1.0-road)*(1.0-stone)*(1.0-steep)*(1.0-bare);
+  float powder = (1.0-steep)*(1.0-bare)*max((1.0-road)*(1.0-stone*0.75), road*onRoad*0.5)*(1.0-gravel*0.6)*smoothstep(0.35,0.7,wn.y);
+  wn = normalize(wn - uRich*vec3(slope.x, 0.0, slope.y)*powder*wn.y + vec3(dome.x,0.0,dome.y)*stone*(1.0-0.6*uCover));
+  wn = normalize(mix(wn, rockN, steep*uRich));
+  // Verdeckung kühl statt grau: Im Schatten bleibt der Himmel übrig.
+  diffuseColor.rgb = base * mix(vec3(0.44,0.49,0.60), vec3(1.0), ao);
 `;
 
-export function buildGround(shade: THREE.Texture): THREE.Group {
+export type Ground = { group: THREE.Group; terrain: Terrain; fixed: Geo };
+/**
+ * `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Es steht vor dem Bodenshader.
+ * Wer es übergibt, baut mit `buildEdges` auch die Kanten selbst; ohne `cut` bekommt der Tisch den einfachen Rand der Stadt.
+ */
+export function buildGround(cut?: string): Ground {
   const group = new THREE.Group();
-  const step = 1;
-  const nx = (GX - 1) / step + 1, nz = (GZ - 1) / step + 1;
-  const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3);
-  const H = (a: number, b: number) => heights[Math.min(GZ - 1, Math.max(0, b)) * GX + Math.min(GX - 1, Math.max(0, a))]!;
-  for (let b = 0; b < nz; b++)
-    for (let a = 0; a < nx; a++) {
-      const i = (b * nx + a) * 3, x = a * step, z = b * step;
-      pos[i] = x * GRID - HALF_X;
-      pos[i + 1] = H(x, z);
-      pos[i + 2] = z * GRID - HALF_Z;
-      const dx = H(x - 1, z) - H(x + 1, z), dz = H(x, z - 1) - H(x, z + 1), l = Math.hypot(dx, 2 * GRID, dz);
-      nor[i] = dx / l;
-      nor[i + 1] = (2 * GRID) / l;
-      nor[i + 2] = dz / l;
-    }
-  // In Kacheln zerlegen, damit außerhalb des Bildes nichts gezeichnet wird
-  const mat = paint({
-    snow: false, roughness: 0.92, frag: FRAG_GROUND,
-    head: 'uniform sampler2D uPaint, uShade, uRoadSnow;',
-  });
-  const base = mat.onBeforeCompile;
-  const pt = groundPaint();
-  mat.onBeforeCompile = (s, r) => {
-    base.call(mat, s, r);
-    s.uniforms.uPaint = { value: pt };
-    s.uniforms.uShade = { value: shade };
-  };
-  const attrPos = new THREE.BufferAttribute(pos, 3), attrNor = new THREE.BufferAttribute(nor, 3);
-  const col = new THREE.BufferAttribute(new Uint8Array(nx * nz * 3).fill(255), 3, true), aux = new THREE.BufferAttribute(new Uint8Array(nx * nz * 3), 3);
-  const TX = 6, TZ = 4, cx = (nx - 1) / TX, cz = (nz - 1) / TZ;
-  for (let ty = 0; ty < TZ; ty++)
-    for (let tx = 0; tx < TX; tx++) {
-      const idx: number[] = [];
-      for (let b = ty * cz; b < (ty + 1) * cz; b++)
-        for (let a = tx * cx; a < (tx + 1) * cx; a++) {
-          const i = b * nx + a;
-          idx.push(i, i + nx, i + 1, i + 1, i + nx, i + nx + 1);
-        }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', attrPos);
-      g.setAttribute('normal', attrNor);
-      g.setAttribute('color', col);
-      g.setAttribute('aMat', aux);
-      g.setIndex(idx);
-      const x0 = tx * cx * GRID - HALF_X, z0 = ty * cz * GRID - HALF_Z;
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 + (cx * GRID) / 2, 12, z0 + (cz * GRID) / 2), 46);
-      const m = new THREE.Mesh(g, mat);
-      m.castShadow = m.receiveShadow = true;
-      group.add(m);
-    }
-  group.add(skirt());
-  group.add(water());
-  group.add(rails());
-  return group;
+  const terrain = new Terrain((cut ?? '') + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}`, {});
+  group.add(terrain.group, water());
+  if (cut === undefined) group.add(skirt());
+  return { group, terrain, fixed: rails() };
 }
 
 /** Schnittkanten der Platte mit Erdschichten; vorn links bleibt die Werkstatt offen. */
@@ -273,7 +179,7 @@ function skirt(): THREE.Mesh {
   const mat = paint({
     snow: false, roughness: 0.95, lamp: 0.0001,
     frag: /* glsl */ `
-      float t = vWp.x + vWp.z, y = vWp.y - texture2D(uHeight, mapUv(clamp(vWp.xz, -HALF+0.6, HALF-0.6))).r;
+      float t = vWp.x + vWp.z, y = vWp.y - groundAt(clamp(vWp.xz, -HALF+0.6, HALF-0.6));
       float w = (vnoise(vec2(t*0.13, 1.0))-0.5)*1.6 + (vnoise(vec2(t*0.6, 4.0))-0.5)*0.3;
       float d = -y + w*smoothstep(0.3,1.5,-y);
       vec3 c = vec3(0.86,0.89,0.94);
@@ -316,7 +222,7 @@ function skirt(): THREE.Mesh {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));
-  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
   const m = new THREE.Mesh(g, mat);
   m.receiveShadow = true;
   return m;
@@ -352,7 +258,7 @@ function water(): THREE.Group {
           vec3 c = mix(vec3(0.05,0.14,0.18), vec3(0.15,0.30,0.36), n);
           c += smoothstep(0.72,0.9,n*0.6+m*0.4)*0.35;
           vec3 light = vec3(0.95,0.92,0.86)*uDay + vec3(0.06,0.08,0.13);
-          c = c*light + texture2D(uLight,mapUv(p)).rgb*(0.10+0.25*step(0.62,m)) + pow(1.0-clamp(V.y,0.0,1.0),3.0)*vec3(0.2,0.25,0.3)*uDay;
+          c = c*light + lightAt(p)*(0.10+0.25*step(0.62,m)) + pow(1.0-clamp(V.y,0.0,1.0),3.0)*vec3(0.2,0.25,0.3)*uDay;
           gl_FragColor = vec4(applyMist(c,vWp,cameraPosition),1.0); }`,
       }),
     ),
@@ -361,7 +267,7 @@ function water(): THREE.Group {
 }
 export const deep = { value: 0 };
 
-function rails(): THREE.Mesh {
+function rails(): Geo {
   const g = new Geo();
   g.snow = 0.25;
   const o = pose(), o2 = pose();
@@ -402,6 +308,5 @@ function rails(): THREE.Mesh {
     for (const [k, w] of [[-1.15, 0.8], [0, 0.82], [1.15, 0.8]] as const)
       for (let u = -3.6; u <= 3.6; u += 0.6) g.box(w, 0.2, 0.52, c.x - p.dz * k + p.dx * u, 0.02, c.z + p.dx * k + p.dz * u, 0x6a5846, { ry, snow: 0 });
   }
-  const m = g.mesh(matStatic, false, true);
-  return m;
+  return g;
 }

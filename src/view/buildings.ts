@@ -69,6 +69,7 @@ export function buildBuildings(g: Geo): Built {
   }
 
   /* ------------------------------------------------------- Tunnelportale */
+  g.stuff = 'bruchstein';
   for (const p of portals) {
     const ry = Math.atan2(p.dx, p.dz), y = 0;
     g.at(p.x + p.dx * 0.6, y, p.z + p.dz * 0.6, ry, () => {
@@ -83,7 +84,7 @@ export function buildBuildings(g: Geo): Built {
         const a = (i / 8) * Math.PI;
         g.box(0.62, 0.6, 1.2, Math.cos(a) * 1.72, 2.2 + Math.sin(a) * 1.5, 0.08, 0xa59c90, { rz: a - Math.PI / 2, snow: 0.3 });
       }
-      g.box(3.2, 4, 0.1, 0, 0.02, -0.42, 0x050506, { snow: 0 });
+      g.box(3.2, 4, 0.1, 0, 0.02, -0.42, 0x050506, { snow: 0, stuff: 'lack' });
     });
   }
 

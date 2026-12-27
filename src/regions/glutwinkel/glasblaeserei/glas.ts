@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paint } from '../../../view/material.ts';
+import { PARLOR_WINDOW as F } from '../../../view/parlor.ts';
 
 /**
  * Glas ohne Spiegelbild: Jeder Bildpunkt fragt, was der gespiegelte Blick träfe, und bekommt eine gerechnete Antwort.
@@ -8,13 +9,13 @@ import { paint } from '../../../view/material.ts';
  *
  * `aMat` bedeutet hier: Schnee = 1 steht draußen (Himmel, Schneehaube), 0 steht drinnen (warmes Gewölbe). Leuchten = Kerze in der Kugel, brennt nachts auch ohne Strom.
  */
-/** Mitte des Zimmerfensters und seine halbe Größe, siehe view/room.ts */
-export const zimmerfenster = { mitte: { value: new THREE.Vector3(-104, 64, -212) }, halb: { value: new THREE.Vector2(42, 39) } };
+/** Mitte des Zimmerfensters und seine halbe Größe */
+export const zimmerfenster = { mitte: { value: new THREE.Vector3(F.x, F.y, F.z) }, halb: { value: new THREE.Vector2(F.w, F.h) } };
 
 const RAUM = /* glsl */ `
 uniform vec3 uFenster; uniform vec2 uFensterHalb;
 vec3 glasRaum(vec3 p, vec3 r, float aussen){
-  vec3 nah = texture2D(uLight, mapUv(p.xz)).rgb;
+  vec3 nah = lightAt(p.xz);
   float weich = fwidth(r.y) + 0.015, fein = 1.0 - smoothstep(0.10, 0.35, length(fwidth(r)));
   vec3 himmel = mix(vec3(0.016,0.024,0.055), mix(vec3(0.74,0.82,0.94), vec3(0.24,0.40,0.70), smoothstep(0.0,0.85,r.y)), uDay);
   himmel += nah * 0.30 * exp(-max(r.y,0.0)*3.5) + vec3(0.05,0.40,0.26) * uAurora * max(r.y,0.0);
@@ -34,9 +35,9 @@ vec3 glasRaum(vec3 p, vec3 r, float aussen){
   gewoelbe += (himmel*0.9 + 0.10*vec3(0.55,0.68,1.0)) * (1.0 - smoothstep(0.62, 0.62 + 2.0*weich, bogen)) * smoothstep(-0.02, 0.03, r.y);
   oben = mix(gewoelbe, oben, aussen);
   // Boden: wo der Blick auftrifft, liegt das Licht der Lampen
-  float h = clamp(p.y - texture2D(uHeight, mapUv(p.xz)).r, 0.3, 12.0);
+  float h = clamp(p.y - groundAt(p.xz), 0.3, 12.0);
   vec2 hin = p.xz + r.xz * min(h / max(-r.y, 0.03), 26.0);
-  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.62*uDay*mix(0.35,1.0,aussen) + 1.15*texture2D(uLight, mapUv(hin)).rgb);
+  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.62*uDay*mix(0.35,1.0,aussen) + 1.15*lightAt(hin));
   // Genau darunter liegt der eigene Schatten.
   boden *= mix(0.38, 1.0, smoothstep(0.0, 0.55, 1.0 + r.y));
   vec3 c = mix(oben, boden, smoothstep(0.0, mix(0.22, weich, aussen), -r.y));

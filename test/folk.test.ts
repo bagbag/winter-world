@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cycle, newJoints, strike, type Act, type Ctx, type Gait } from '../src/view/folk/acts.ts';
-import { TUNES, beastCycle, legOf, solveBeast, tune, type BeastPose, type Species } from '../src/view/folk/beasts.ts';
+import * as THREE from 'three';
+import { TUNES, beastCycle, beastLayers, legOf, solveBeast, tune, type BeastPose, type Species } from '../src/view/folk/beasts.ts';
 import { ITEMS } from '../src/view/folk/items.ts';
-import { CAST, invent, outfitOf } from '../src/view/folk/outfit.ts';
+import { CAST, JOBS, invent, outfitOf, type Beard, type Coat, type Extra, type Glasses, type Hair, type Hat, type Neck, type Nose, type Outfit } from '../src/view/folk/outfit.ts';
+import { chunk, type Layer } from '../src/view/folk/cloth.ts';
+import { FolkView, type Folk } from '../src/view/folk/folk.ts';
+import { ROOM, dress, layersOf } from '../src/view/folk/wardrobe.ts';
 import { World } from '../src/sim/world.ts';
 import { ANKLE, B, HIP, J, STRIDE, newGrip, solve } from '../src/view/folk/skeleton.ts';
 
@@ -109,4 +113,54 @@ test('Jeder Bewohner der Anlage bekommt ein Aussehen in seinem Alter, benannte F
     assert.ok(!seen.has(look) || seen.get(look) === p.name, `${p.name} sieht aus wie ${seen.get(look)}`);
     seen.set(look, p.name);
   }
+});
+
+/** Alle Zutaten. Als Record, damit die Typprüfung eine neue Zutat hier einfordert. */
+const all = <K extends string>(o: Record<K, 1>): K[] => Object.keys(o) as K[];
+const HAIR = all<Hair>({ glatze: 1, kranz: 1, kurz: 1, wuschel: 1, locken: 1, bob: 1, lang: 1, dutt: 1, zöpfe: 1, schwanz: 1 });
+const BEARD = all<Beard>({ '': 1, schnauzer: 1, kinnbart: 1, backenbart: 1, vollbart: 1, rauschebart: 1 });
+const NOSE = all<Nose>({ knopf: 1, knolle: 1, spitz: 1 });
+const HAT = all<Hat>({ '': 1, bommel: 1, schieber: 1, zylinder: 1, melone: 1, kapitän: 1, schaffner: 1, bäcker: 1, förster: 1, helm: 1, stirnlampe: 1, kopftuch: 1, stirnband: 1, zipfel: 1, fell: 1, barett: 1, südwester: 1, krempe: 1, topfhut: 1, ohrenwärmer: 1, turban: 1 });
+const COAT = all<Coat>({ mantel: 1, jacke: 1, stepp: 1, kleid: 1, uniform: 1, latz: 1, kittel: 1, talar: 1, poncho: 1, pulli: 1 });
+const NECK = all<Neck>({ '': 1, schal: 1, schlauch: 1, kragen: 1, pelz: 1, beffchen: 1, fliege: 1, halstuch: 1 });
+const GLASSES = all<Glasses>({ '': 1, rund: 1, eckig: 1, dick: 1, schutz: 1, monokel: 1, sonne: 1 });
+const EXTRA = all<Extra>({ tasche: 1, rucksack: 1, schürze: 1, werkzeug: 1, leiter: 1, seil: 1, umhang: 1, orden: 1, kelle: 1, fernglas: 1, postsack: 1, wichtel: 1, streifen: 1, bänder: 1, schlüssel: 1, maßband: 1, stifte: 1, flicken: 1 });
+
+test('Auch das größte mögliche Aussehen passt in seinen Platz', () => {
+  const base: Outfit = { ...invent('Niemand'), hair: 'glatze', beard: '', nose: 'knopf', hat: '', coat: 'mantel', neck: '', glasses: '', extras: [], freckles: false };
+  for (const d of [0, 1] as const) {
+    const size = (l: readonly Layer[]) => l.reduce((s, q) => { const c = chunk(q, d); return { v: s.v + c.n, i: s.i + c.index.length }; }, { v: 0, i: 0 });
+    const of = (o: Partial<Outfit>) => size(layersOf({ ...base, ...o }, d)), none = of({});
+    for (const k of ['v', 'i'] as const) {
+      const more = (l: Partial<Outfit>[]) => l.map((o) => of(o)[k] - none[k]).sort((a, b) => b - a);
+      // Haare, Bart und Hut hängen voneinander ab, alles andere kommt einzeln dazu.
+      const head = Math.max(...HAT.flatMap((hat) => HAIR.flatMap((hair) => BEARD.map((beard) => of({ hat, hair, beard })[k]))));
+      // Umhang und Ähnliches richten sich nach dem Mantel, also Extras je Mantel.
+      const body = Math.max(...COAT.map((coat) => {
+        const plain = of({ coat })[k];
+        return plain - none[k] + EXTRA.map((e) => of({ coat, extras: [e] })[k] - plain).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
+      }));
+      const most = head + body + more(NOSE.map((nose) => ({ nose })))[0]! + more(NECK.map((neck) => ({ neck })))[0]! + more(GLASSES.map((glasses) => ({ glasses })))[0]! + more([{ freckles: true }])[0]!;
+      assert.ok(most <= ROOM[d][k], `Fassung ${d}, ${k}: ${most} von ${ROOM[d][k]}`);
+      for (const s of SPECIES) assert.ok(size(beastLayers(s))[k] <= ROOM[d][k], `${s} in Fassung ${d}`);
+    }
+  }
+  for (const c of [...Object.values(CAST), ...Object.values(JOBS)]) assert.ok((c.extras?.length ?? 0) <= 3, 'Mehr als drei Extras: Annahme hinter ROOM prüfen');
+});
+
+test('Ausgewürfelte Leute passen in ihren Platz, Überladene bekommen die gröbere Fassung statt eines Absturzes', () => {
+  for (let i = 0; i < 1500; i++) for (const d of [0, 1] as const) {
+    const g = dress(outfitOf(`Jemand ${i}`, { kid: i % 4 === 0, elf: i % 9 === 0 }), d);
+    assert.ok(g.getAttribute('position').count <= ROOM[d].v && g.index!.count <= ROOM[d].i, `Jemand ${i}, Fassung ${d}`);
+  }
+  const view = new FolkView({ near: 2, mid: 2 }), camera = new THREE.PerspectiveCamera(40, 1.5, 0.1, 100), w = new World();
+  w.people.list.length = 0;
+  camera.position.set(0, 1, 4);
+  camera.updateMatrixWorld();
+  const packed: Folk = { x: 0, y: 0, z: 0, heading: 0, phase: 0, size: 1, coat: 0, hat: 0, pose: 'steh', hold: '', carry: false, alpha: 1, name: 'Lastesel', outfit: { ...invent('Lastesel'), extras: [...EXTRA, ...EXTRA, ...EXTRA] } };
+  for (let i = 0; i < 30; i++) {
+    w.time += 1 / 30;
+    view.update(w, [packed], () => 0, { camera, height: 1200 }, []);
+  }
+  assert.deepEqual([view.stats.near, view.stats.mid, view.stats.far], [0, 0, 1]);
 });

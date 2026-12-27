@@ -13,7 +13,7 @@ import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
 import { B, BONES, J, STRIDE, newGrip, solve } from './skeleton.ts';
-import { dress, layersOf, shapeOf } from './wardrobe.ts';
+import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
 /** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
 export type Figure = { x: number; y: number; z: number; heading: number; phase: number; size: number; coat: number; hat: number; pose: Pose; hold: Hold; carry: boolean; alpha: number; elf?: boolean };
@@ -60,29 +60,37 @@ function skinned<T extends THREE.Material>(m: T, bones: Bones): T {
     s.vertexShader = s.vertexShader
       .replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${SKIN}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(pose()) * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose() * vec4(transformed, 1.0)).xyz;')
-      // `paint` kennt BatchedMesh nicht; die Weltlage für Lampenlicht und Nebel hier nachtragen
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWp = (modelMatrix * batchingMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose() * vec4(transformed, 1.0)).xyz;');
   };
   m.customProgramCacheKey = () => `figur${key}`;
   return m;
 }
 
+/** Statt einer Platznummer: Diese Fassung passt in keinen Platz. */
+const TOO_BIG = -2;
 /** Feste Zahl gleich großer Plätze im Netz. Wer lange nicht zu sehen war, gibt seinen ab. */
 class Pool {
   private slots: { id: number; owner: Track | null; used: number }[] = [];
   private mesh: THREE.BatchedMesh;
-  constructor(mesh: THREE.BatchedMesh, n: number, v: number, i: number, seed: THREE.BufferGeometry) {
+  private room: { readonly v: number; readonly i: number };
+  constructor(mesh: THREE.BatchedMesh, n: number, room: { readonly v: number; readonly i: number }, seed: THREE.BufferGeometry) {
     this.mesh = mesh;
-    for (let k = 0; k < n; k++) this.slots.push({ id: mesh.addGeometry(seed, v, i), owner: null, used: -9 });
+    this.room = room;
+    for (let k = 0; k < n; k++) this.slots.push({ id: mesh.addGeometry(seed, room.v, room.i), owner: null, used: -9 });
   }
   get(t: Track, d: 0 | 1, frame: number, build: () => THREE.BufferGeometry | null): number {
+    if (t.slot[d] === TOO_BIG) return -1;
     let s = this.slots[t.slot[d]];
     if (s?.owner !== t) {
       const k = this.slots.findIndex((q) => q.used < frame - 1);
       if (k < 0) return -1;
       const g = build();
       if (!g) return -1;
+      // Ein Areal darf sich Aussehen mit beliebig vielen Extras ausdenken. Was nicht passt, bleibt bei der gröberen Fassung.
+      if (g.getAttribute('position').count > this.room.v || g.index!.count > this.room.i) {
+        t.slot[d] = TOO_BIG;
+        return -1;
+      }
       s = this.slots[k]!;
       this.mesh.setGeometryAt(s.id, g);
       s.owner = t;
@@ -140,12 +148,12 @@ export class FolkView {
     for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
     this.data = new Float32Array(this.cap * STRIDE);
     this.bones = { value: this.texture() };
-    this.mesh = new THREE.BatchedMesh(this.cap, near * 4900 + mid * 1500 + this.cap * FAR_V, near * 19500 + mid * 5700 + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46 }), this.bones));
+    this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46 }), this.bones));
     this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
     this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     const dot = dress(outfitOf('Niemand'), 2);
-    this.pools = [new Pool(this.mesh, near, 4900, 19500, dot), new Pool(this.mesh, mid, 1500, 5700, dot)];
+    this.pools = [new Pool(this.mesh, near, ROOM[0], dot), new Pool(this.mesh, mid, ROOM[1], dot)];
     this.items = new Props({ ...Object.fromEntries(Object.entries(this.known).map(([k, v]) => [k, v.make])), ...GEAR }, 900, 0, 5);
     this.group.add(this.mesh, this.items.mesh);
     for (let i = 0; i < 60; i++) this.lamps.push({ x: 0, z: 0, r: 2.8, color: new THREE.Color(0xffa040), q: -1, power: 0 });

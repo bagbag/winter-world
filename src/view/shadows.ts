@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { HALF_X, HALF_Z } from '../world/layout.ts';
+import { U } from './material.ts';
+import type { View } from './view.ts';
+
+const GROW = 1.25, LEAST = 28, MOST = 480;
+/** Abstand des Lichts vom Schattenkasten; groß genug für Berg und Ballon */
+const BACK = 300;
+
+/**
+ * Ein Schattenlicht, das dem Blick folgt, und eine grobe Fernkarte des ganzen Tisches, die nur selten neu entsteht.
+ * Der nahe Kasten wächst in festen Stufen und rastet auf ganze Schattenpunkte ein, sonst kriechen Schattenränder.
+ */
+export class SunShadow {
+  /** Was gerade Schatten in den nahen Kasten werfen kann */
+  readonly frustum = new THREE.Frustum();
+  /** Halbe Kante des nahen Kastens */
+  half = 0;
+  /** Weichheit in Bildpunkten, gleichbleibend über alle Größenstufen */
+  soft = 2.2;
+  private light: THREE.DirectionalLight;
+  private right = new THREE.Vector3();
+  private up = new THREE.Vector3();
+  private dir = new THREE.Vector3();
+  private mid = new THREE.Vector3();
+  private m = new THREE.Matrix4();
+  readonly far: FarShadow | null;
+
+  constructor(light: THREE.DirectionalLight, far: FarShadow | null) {
+    this.light = light;
+    this.far = far;
+    light.shadow.bias = -0.0002;
+    light.shadow.camera.near = 1;
+    light.shadow.camera.far = BACK * 2 + 200;
+  }
+
+  /** `sun` zeigt vom Tisch zur Sonne; Länge gleichgültig */
+  update(gl: THREE.WebGLRenderer, v: View, sun: THREE.Vector3): void {
+    const l = this.light, c = l.shadow.camera, map = l.shadow.mapSize.x;
+    const want = Math.min(MOST, Math.max(LEAST, v.dist * 1.15));
+    const level = Math.log(want / LEAST) / Math.log(GROW);
+    const now = Math.log(this.half / LEAST) / Math.log(GROW);
+    // Trägheit: erst wechseln, wenn die nächste Stufe deutlich erreicht ist
+    if (v.cut || !this.half || level > now + 0.15 || level < now - 1.15) this.half = LEAST * GROW ** Math.ceil(level - 0.001);
+    const half = this.half, texel = (half * 2) / map;
+
+    this.dir.copy(sun).normalize();
+    this.right.set(0, 1, 0).cross(this.dir).normalize();
+    this.up.crossVectors(this.dir, this.right);
+    // Bei flachem Blick liegt fast alles Sichtbare hinter dem Blickpunkt: Kasten dorthin schieben
+    const dx = v.look.x - v.pos.x, dz = v.look.z - v.pos.z, flat = Math.hypot(dx, dz) / v.dist;
+    const ahead = half * 0.45 * flat * flat;
+    this.mid.set(v.look.x + (dx / (Math.hypot(dx, dz) || 1)) * ahead, 0, v.look.z + (dz / (Math.hypot(dx, dz) || 1)) * ahead);
+    // Das Raster wandert nur um ganze Punkte und dreht sich um die Bildmitte. Um den Tischmittelpunkt gedreht
+    // glitte es bei laufender Sonne an fernen Stellen über den Boden, und die Schattenränder flimmerten.
+    const at = l.target.position;
+    if (v.cut) at.set(0, 0, 0);
+    const go = (axis: THREE.Vector3, step: number) => at.addScaledVector(axis, Math.round((this.mid.dot(axis) - at.dot(axis)) / step) * step);
+    go(this.right, texel);
+    go(this.up, texel);
+    // Auf der Lichtachse in groben Schritten, damit auch die Tiefenwerte beim Wandern gleich bleiben
+    go(this.dir, 16);
+    l.position.copy(l.target.position).addScaledVector(this.dir, BACK);
+    l.updateMatrixWorld();
+    l.target.updateMatrixWorld();
+    if (c.right !== half) {
+      c.left = c.bottom = -half;
+      c.right = c.top = half;
+      c.updateProjectionMatrix();
+    }
+    l.shadow.normalBias = texel * 1.6;
+    // Gleiche Weichheit auf dem Bildschirm, egal welche Stufe gerade gilt
+    l.shadow.radius = Math.min(4, Math.max(1, (this.soft * v.dist * 0.00069) / texel));
+    c.position.copy(l.position);
+    c.lookAt(l.target.position);
+    c.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    this.far?.update(gl, this.dir, v.cut);
+  }
+}
+
+/**
+ * Schatten des ganzen Tisches aus festen, großen Dingen: Häuser, Bäume, Berge. Neu gezeichnet wird erst,
+ * wenn die Sonne merklich gewandert ist. Das kostet im Mittel fast nichts und schließt die Lücke hinter dem nahen Kasten.
+ */
+export class FarShadow {
+  readonly scene = new THREE.Scene();
+  draws = 0;
+  strength = 1;
+  private cam = new THREE.OrthographicCamera();
+  private rt: THREE.WebGLRenderTarget;
+  private last = new THREE.Vector3();
+  private before: (() => void)[] = [];
+
+  constructor(size: number) {
+    this.rt = new THREE.WebGLRenderTarget(size, Math.round(size * 0.75));
+    const d = (this.rt.depthTexture = new THREE.DepthTexture(size, Math.round(size * 0.75), THREE.UnsignedIntType));
+    d.compareFunction = THREE.LessEqualCompare;
+    d.minFilter = d.magFilter = THREE.LinearFilter;
+    this.scene.matrixWorldAutoUpdate = false;
+    U.uFarShadow.value = d;
+  }
+  /** Schattenwerfer anmelden. Das Netz bekommt sein eigenes Tiefenmaterial. */
+  add(...m: THREE.Mesh[]): void {
+    for (const q of m) {
+      q.frustumCulled = false;
+      this.scene.add(q);
+    }
+    this.last.set(0, 0, 0);
+    this.scene.updateMatrixWorld(true);
+  }
+  /** Wird vor jedem Zeichnen gerufen, etwa um Auswahl und Umfang zu setzen */
+  onDraw(fn: () => void): void {
+    this.before.push(fn);
+  }
+  update(gl: THREE.WebGLRenderer, dir: THREE.Vector3, force: boolean): void {
+    U.uFarInfo.value.y = this.strength;
+    // 0,15 Grad: Der Schatten eines Hauses wandert dabei um weniger als einen Punkt dieser Karte.
+    if (!force && this.last.dot(dir) > Math.cos(0.0026)) return;
+    if (this.last.dot(dir) > 0.9999999) return;
+    this.last.copy(dir);
+    this.draws++;
+    const c = this.cam;
+    c.position.copy(dir).multiplyScalar(700);
+    c.up.set(0, 1, 0);
+    c.lookAt(0, 0, 0);
+    c.updateMatrixWorld();
+    // Kasten um den Tisch, vom Licht aus gesehen
+    let x = 0, y = 0;
+    for (const sx of [-HALF_X, HALF_X]) for (const sz of [-HALF_Z, HALF_Z]) for (const h of [-2, 45]) {
+      const p = new THREE.Vector3(sx, h, sz).applyMatrix4(c.matrixWorldInverse);
+      x = Math.max(x, Math.abs(p.x));
+      y = Math.max(y, Math.abs(p.y));
+    }
+    c.left = -x;
+    c.right = x;
+    c.top = y;
+    c.bottom = -y;
+    c.near = 100;
+    c.far = 1300;
+    c.updateProjectionMatrix();
+    U.uFarMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    U.uFarInfo.value.x = (2 * x) / this.rt.width;
+    for (const f of this.before) f();
+    const prev = gl.getRenderTarget(), need = gl.shadowMap.needsUpdate, auto = gl.autoClear;
+    gl.shadowMap.needsUpdate = false;
+    gl.autoClear = true;
+    gl.setRenderTarget(this.rt);
+    gl.render(this.scene, c);
+    gl.setRenderTarget(prev);
+    gl.autoClear = auto;
+    gl.shadowMap.needsUpdate = need;
+  }
+}

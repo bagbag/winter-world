@@ -372,7 +372,8 @@ async function main(): Promise<void> {
     eng.camera.updateMatrixWorld();
     w.viewer.look(c, v, mode === 'frei');
     stage.sky.setScale(eng.height / (2 * Math.tan((fov * Math.PI) / 360)));
-    stage.update(w, dt);
+    eng.begin();
+    stage.update(w, dt, v);
     eng.render();
     if (shoot) {
       shoot = false;

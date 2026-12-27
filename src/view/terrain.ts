@@ -1,0 +1,209 @@
+import * as THREE from 'three';
+import { GRID, GX, GZ, HALF_X, HALF_Z, heights } from '../world/layout.ts';
+import { paint } from './material.ts';
+import type { View } from './view.ts';
+
+/** Kantenlänge einer Kachel in Rasterschritten (40 Einheiten) */
+const CELLS = 80;
+const STEPS = [1, 2, 4, 8, 16] as const;
+const NX = Math.ceil((GX - 1) / CELLS), NZ = Math.ceil((GZ - 1) / CELLS);
+/** Darunter lohnt keine gröbere Stufe: Schienen und Wege liegen nur wenige Hundertstel über dem Boden. */
+const WORLD_LIMIT = 0.3;
+
+/** Höhen und Normalen als Texturen; die Normale steht fest und springt deshalb bei keinem Stufenwechsel. */
+function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
+  const height = new THREE.DataTexture(heights, GX, GZ, THREE.RedFormat, THREE.FloatType);
+  const n = new Uint16Array(GX * GZ * 2), h = THREE.DataUtils.toHalfFloat;
+  for (let b = 0; b < GZ; b++)
+    for (let a = 0; a < GX; a++) {
+      const i = b * GX + a;
+      const dx = heights[i - (a > 0 ? 1 : 0)]! - heights[i + (a < GX - 1 ? 1 : 0)]!, dz = heights[i - (b > 0 ? GX : 0)]! - heights[i + (b < GZ - 1 ? GX : 0)]!, l = Math.hypot(dx, 2 * GRID, dz);
+      n[i * 2] = h(dx / l);
+      n[i * 2 + 1] = h(dz / l);
+    }
+  const normal = new THREE.DataTexture(n, GX, GZ, THREE.RGFormat, THREE.HalfFloatType);
+  normal.magFilter = THREE.LinearFilter;
+  normal.minFilter = THREE.LinearMipmapLinearFilter;
+  normal.generateMipmaps = true;
+  height.needsUpdate = normal.needsUpdate = true;
+  return { height, normal };
+}
+
+/** Größte Abweichung der gröberen Stufe von der Höhenkarte, je Kachel */
+function errors(step: number): Float32Array {
+  const out = new Float32Array(NX * NZ);
+  if (step === 1) return out;
+  for (let tz = 0; tz < NZ; tz++)
+    for (let tx = 0; tx < NX; tx++) {
+      let worst = 0;
+      const a1 = Math.min(GX - 1, (tx + 1) * CELLS), b1 = Math.min(GZ - 1, (tz + 1) * CELLS);
+      for (let b = tz * CELLS; b < b1; b += step)
+        for (let a = tx * CELLS; a < a1; a += step) {
+          // Am Tischrand rücken die Ecken auf die Kante, wie im Netz: Die Tischmaße müssen kein Vielfaches der Kachel sein.
+          const w = Math.min(step, GX - 1 - a), d = Math.min(step, GZ - 1 - b);
+          const h00 = heights[b * GX + a]!, h10 = heights[b * GX + a + w]!, h01 = heights[(b + d) * GX + a]!, h11 = heights[(b + d) * GX + a + w]!;
+          for (let j = 0; j <= d; j++)
+            for (let i = 0; i <= w; i++) {
+              const u = i / w, v = j / d;
+              // dieselbe Teilung in Dreiecke wie im Netz
+              const flat = u + v <= 1 ? h00 + (h10 - h00) * u + (h01 - h00) * v : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+              worst = Math.max(worst, Math.abs(flat - heights[(b + j) * GX + a + i]!));
+            }
+        }
+      out[tz * NX + tx] = worst;
+    }
+  return out;
+}
+
+/** Kachelnetz einer Stufe samt Schürze rundum (y = 1 heißt: hängt nach unten) */
+function patch(step: number): { position: THREE.BufferAttribute; index: THREE.BufferAttribute } {
+  const n = CELLS / step, pos: number[] = [], idx: number[] = [];
+  for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) pos.push(a * step, 0, b * step);
+  const at = (a: number, b: number) => b * (n + 1) + a;
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) idx.push(at(a, b), at(a, b + 1), at(a + 1, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1));
+  const rim: [number, number][] = [];
+  for (let i = 0; i < n; i++) rim.push([i, 0]);
+  for (let i = 0; i < n; i++) rim.push([n, i]);
+  for (let i = n; i > 0; i--) rim.push([i, n]);
+  for (let i = n; i > 0; i--) rim.push([0, i]);
+  const base = pos.length / 3;
+  for (const [a, b] of rim) pos.push(a * step, 1, b * step);
+  rim.forEach(([a, b], i) => {
+    const j = (i + 1) % rim.length, [c, d] = rim[j]!;
+    idx.push(at(a, b), at(c, d), base + i, base + i, at(c, d), base + j);
+  });
+  return { position: new THREE.Float32BufferAttribute(pos, 3), index: new THREE.Uint16BufferAttribute(idx, 1) };
+}
+
+const PLACE_HEAD = `attribute vec3 aTile; uniform sampler2D uGrid; varying float vDrop;
+  ivec2 cellOf(vec3 p){ return min(ivec2(aTile.xy + p.xz + 0.5), ivec2(${GX - 1}, ${GZ - 1})); }
+  float gridAt(ivec2 c){ return texelFetch(uGrid, clamp(c, ivec2(0), ivec2(${GX - 1}, ${GZ - 1})), 0).r; }`;
+const PLACE = `ivec2 cell = cellOf(position); vDrop = position.y*aTile.z;
+  transformed = vec3(float(cell.x)*${GRID.toFixed(2)}-${HALF_X.toFixed(1)}, gridAt(cell)-vDrop, float(cell.y)*${GRID.toFixed(2)}-${HALF_Z.toFixed(1)});`;
+
+type Level = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: THREE.InstancedBufferAttribute; shadow: THREE.InstancedBufferGeometry; shadowAt: THREE.InstancedBufferAttribute };
+
+/**
+ * Gelände als fünf Netze (Schrittweiten 1 bis 16), je Bild auf die sichtbaren Kacheln verteilt.
+ * Gewählt wird je Kachel die gröbste Stufe, deren Fehler unter einem Bruchteil eines Bildpunkts bleibt.
+ */
+export class Terrain {
+  readonly group = new THREE.Group();
+  readonly material: THREE.MeshStandardMaterial;
+  /** Erlaubter Fehler in Bildpunkten; 0 zeichnet überall die feinste Stufe */
+  limit = 0.6;
+  private levels: Level[] = [];
+  private err = STEPS.map(errors);
+  private boxes: THREE.Box3[] = [];
+  private grid: { value: THREE.Texture };
+
+  /** `frag` färbt den Boden (setzt `diffuseColor`), `uniforms` gehören dazu */
+  constructor(frag: string, head: string, uniforms: Record<string, THREE.IUniform>) {
+    const { height, normal } = textures();
+    this.grid = { value: height };
+    const own = { uGrid: this.grid, uGroundNormal: { value: normal }, ...uniforms };
+    this.material = paint({
+      snow: false, roughness: 0.92, frag, head: `uniform sampler2D uGroundNormal; varying float vDrop;\n${head}`,
+      vertex: {
+        head: PLACE_HEAD,
+        normal: `{ ivec2 c = cellOf(position); objectNormal = normalize(vec3(gridAt(c-ivec2(1,0))-gridAt(c+ivec2(1,0)), ${(2 * GRID).toFixed(2)}, gridAt(c-ivec2(0,1))-gridAt(c+ivec2(0,1)))); }`,
+        place: PLACE,
+        // Schürzen färben sich wie die Kante, an der sie hängen
+        after: 'vWp.y += vDrop;',
+      },
+      normal: `groundNormal(vWp.xz)`,
+    });
+    const base = this.material.onBeforeCompile;
+    this.material.onBeforeCompile = (s, r) => {
+      base.call(this.material, s, r);
+      Object.assign(s.uniforms, own);
+      s.fragmentShader = s.fragmentShader.replace('varying float vDrop;', `varying float vDrop;
+        vec3 groundNormal(vec2 p){ vec2 n = texture2D(uGroundNormal, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0)).rg; return normalize(vec3(n.x, sqrt(max(1.0-dot(n,n), 0.0001)), n.y)); }`);
+    };
+    const depth = this.depthMaterial();
+    for (const step of STEPS) {
+      const p = patch(step);
+      const make = () => {
+        const geometry = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(NX * NZ * 3), 3);
+        at.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute('position', p.position);
+        geometry.setAttribute('aTile', at);
+        geometry.setIndex(p.index);
+        geometry.instanceCount = 0;
+        return { geometry, at };
+      };
+      const seen = make(), cast = make();
+      const mesh = new THREE.Mesh(seen.geometry, this.material);
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      const caster = new THREE.Mesh(cast.geometry, this.material);
+      caster.customDepthMaterial = depth;
+      onlyShadow(caster, cast.geometry);
+      this.group.add(mesh, caster);
+      this.levels.push({ mesh, geometry: seen.geometry, at: seen.at, shadow: cast.geometry, shadowAt: cast.at });
+    }
+    for (let z = 0; z < NZ; z++)
+      for (let x = 0; x < NX; x++) {
+        let lo = Infinity, hi = -Infinity;
+        for (let b = z * CELLS; b <= Math.min(GZ - 1, (z + 1) * CELLS); b++)
+          for (let a = x * CELLS; a <= Math.min(GX - 1, (x + 1) * CELLS); a++) {
+            const h = heights[b * GX + a]!;
+            if (h < lo) lo = h;
+            if (h > hi) hi = h;
+          }
+        this.boxes.push(new THREE.Box3(new THREE.Vector3(x * CELLS * GRID - HALF_X, lo - 1, z * CELLS * GRID - HALF_Z), new THREE.Vector3((x + 1) * CELLS * GRID - HALF_X, hi, (z + 1) * CELLS * GRID - HALF_Z)));
+      }
+  }
+  /** Tiefe für Schattenkarten mit derselben Verformung */
+  depthMaterial(): THREE.MeshDepthMaterial {
+    const m = new THREE.MeshDepthMaterial();
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uGrid = this.grid;
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PLACE_HEAD}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${PLACE}`);
+    };
+    m.customProgramCacheKey = () => 'gelände-tiefe';
+    return m;
+  }
+  /** Alle Kacheln, die überhaupt Schatten werfen, für die Fernkarte */
+  farCaster(): THREE.Mesh {
+    const p = patch(4), g = new THREE.InstancedBufferGeometry(), at: number[] = [];
+    this.boxes.forEach((b, i) => {
+      if (b.max.y - b.min.y > 4) at.push((i % NX) * CELLS, Math.floor(i / NX) * CELLS, 0.2);
+    });
+    g.setAttribute('position', p.position);
+    g.setAttribute('aTile', new THREE.InstancedBufferAttribute(new Float32Array(at), 3));
+    g.setIndex(p.index);
+    g.instanceCount = at.length / 3;
+    const m = new THREE.Mesh(g, this.depthMaterial());
+    return m;
+  }
+
+  select(v: View, light: THREE.Frustum): void {
+    const n = STEPS.map(() => 0), s = STEPS.map(() => 0);
+    this.boxes.forEach((box, i) => {
+      const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && light.intersectsBox(box);
+      if (!inView && !casts) return;
+      const allowed = Math.min(WORLD_LIMIT, box.distanceToPoint(v.pos) * v.px * this.limit);
+      let k = 0;
+      while (k < STEPS.length - 1 && this.err[k + 1]![i]! < allowed) k++;
+      const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS, drop = 0.15 + this.err[k]![i]! * 2 + this.err[Math.min(STEPS.length - 1, k + 1)]![i]!;
+      const l = this.levels[k]!;
+      if (inView) l.at.setXYZ(n[k]!++, x, z, drop);
+      if (casts) l.shadowAt.setXYZ(s[k]!++, x, z, 0.2);
+    });
+    this.levels.forEach((l, k) => {
+      l.geometry.instanceCount = n[k]!;
+      l.mesh.visible = n[k]! > 0;
+      l.shadow.userData.count = s[k]!;
+      l.at.needsUpdate = l.shadowAt.needsUpdate = true;
+    });
+  }
+}
+
+/** Netz, das nur in die Schattenkarte zeichnet. Eigene Auswahl, weil auch Unsichtbares ins Bild schatten kann. */
+export function onlyShadow(m: THREE.Mesh, g: THREE.InstancedBufferGeometry): void {
+  m.castShadow = true;
+  m.frustumCulled = false;
+  m.onBeforeRender = () => (g.instanceCount = 0);
+  m.onBeforeShadow = () => (g.instanceCount = (g.userData.count as number) ?? 0);
+}

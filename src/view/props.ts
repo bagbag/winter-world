@@ -4,17 +4,6 @@ import { paint } from './material.ts';
 
 type Part = (g: Geo) => void;
 
-/** Wie `matStatic`, aber für `BatchedMesh`: Lampenlicht und Schnee brauchen die Weltlage jedes Teils. */
-function matBatched(): THREE.MeshStandardMaterial {
-  const m = paint({ roughness: 0.6 });
-  const base = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => {
-    base.call(m, s, r);
-    s.vertexShader = s.vertexShader.replace('#ifdef USE_INSTANCING\n          wp4 = instanceMatrix * wp4;', '#ifdef USE_BATCHING\n          wp4 = batchingMatrix * wp4;\n        #endif\n        #ifdef USE_INSTANCING\n          wp4 = instanceMatrix * wp4;');
-  };
-  m.customProgramCacheKey = () => 'gebündelt' + key;
-  return m;
-}
 let shared: THREE.MeshStandardMaterial | null = null;
 
 /**
@@ -38,7 +27,7 @@ export class Props {
       fn(g);
       return [k, g.build()] as const;
     });
-    this.mesh = new THREE.BatchedMesh(max, built.reduce((s, [, g]) => s + g.getAttribute('position').count, 0), 0, (shared ??= matBatched()));
+    this.mesh = new THREE.BatchedMesh(max, built.reduce((s, [, g]) => s + g.getAttribute('position').count, 0), 0, (shared ??= paint({ roughness: 0.6 })));
     for (const [k, g] of built) this.ids.set(k, this.mesh.addGeometry(g));
     const first = this.ids.values().next().value!;
     for (let i = 0; i < max; i++) {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seedOf } from '../core/per-world.ts';
 import { makeRng } from '../core/math.ts';
 import { scenes } from '../regions/all-views.ts';
-import type { Bounds, DistrictId, Level, Puff, Scene, Sight, Site, View } from '../regions/contract.ts';
+import type { Bounds, DistrictId, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
 import { plots } from '../regions/all-plots.ts';
 import type { World } from '../sim/world.ts';
 import { QUARTERS, houses, quarterOf } from '../world/layout.ts';
@@ -11,16 +11,14 @@ import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
 import { Geo } from './geo.ts';
-import type { LightMap } from './lightmap.ts';
-import { matMoving, matStatic } from './material.ts';
+import type { Lights } from './lightmap.ts';
+import { matMoving } from './material.ts';
 import { Movers, visible } from './movers.ts';
 import { Signs } from './signs.ts';
 import { SLOTS, type Win } from './windows.ts';
 
 /** Bei 810 Zeilen ist ein Ding der Größe 1 bis hierher noch drei Bildpunkte groß. */
 const THREE_PIXELS = 470;
-/** Übliche Größe von Nahdetails */
-const DETAIL = 0.35;
 /** Ab hier genügt jedes vierte Bild. */
 const FAR = 260;
 const middle = (l: readonly Bounds[]): THREE.Vector3 => {
@@ -28,21 +26,25 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 };
 type Mounted = { view: View; at: THREE.Vector3; owed: number };
-type Job = { x: number; z: number; q: number; draw: (g: Geo) => void; sight: Sight };
+/** Nahdetails eines Orts für `Tiles.later`, `seen` nur bei eigener Regel */
+type Place = { readonly x: number; readonly z: number; readonly build: () => Geo; readonly seen: ((at: THREE.Vector3) => boolean) | undefined };
 
-/** Baut alle Regionen und Areale auf und hält sie in Bewegung. Einzige Stelle, an der aus ihren Körpern Netze werden. */
+/** Baut alle Regionen und Areale auf und hält sie in Bewegung. Aus ihren festen Körpern macht `Tiles` die Netze. */
 export class Scenery {
   readonly group = new THREE.Group();
   readonly figures: (Figure | Folk)[] = [];
   readonly beasts: Beast[] = [];
+  /** Festes aller Areale */
+  readonly fixed: Geo[] = [];
+  /** Nahdetails, die nach dem ersten Bild dazukommen */
+  readonly places: Place[] = [];
   private mounted: Mounted[] = [];
-  private jobs: Job[] = [];
-  private fades: { o: THREE.Object3D; at: THREE.Vector3; size: number; sight: Sight }[] = [];
   private movers = new Movers();
   private rules = new Map<Level, number>();
   private frame = 0;
+  private eye: Eye | null = null;
 
-  constructor(world: World, light: LightMap, wins: Win[], smokes: Smoke[], puff: Puff) {
+  constructor(world: World, light: Lights, wins: Win[], smokes: Smoke[], puff: Puff) {
     const signs = new Signs();
     const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3): void => {
       const g = new Geo(), rng = makeRng(seedOf(id)), glass = makeRng(seedOf(`${id}/fenster`));
@@ -56,7 +58,17 @@ export class Scenery {
       };
       const site: Site = {
         g, rng, q, world, puff,
-        near: (x, z, draw, sight = {}) => void this.jobs.push({ x, z, q, draw, sight }),
+        near: (x, z, draw, sight = {}) => void this.places.push({
+          x, z,
+          build: () => {
+            const d = new Geo();
+            d.q = q;
+            draw(d);
+            return d;
+          },
+          // Die Größe regelt `Tiles` je Bauteil, hier zählt nur die eigene Regel des Orts.
+          seen: sight.until === undefined && !sight.seen ? undefined : (at) => !!this.eye && visible(this.eye, at.x, at.y, at.z, 1, Infinity, sight),
+        }),
         part: (draw, sight) => this.movers.add(draw, q, sight),
         house: (key) => {
           const [region] = id.split('/'), h = houses.find((q) => q.key === (region === 'stadt' ? key : `${region}/${key}`));
@@ -69,7 +81,7 @@ export class Scenery {
         sign: (s) => signs.add(s),
       };
       const view = scene.build(site);
-      if (!g.empty) this.group.add(g.mesh(matStatic));
+      if (!g.empty) this.fixed.push(g);
       if (!view) return;
       if (view.group) this.group.add(view.group);
       if (view.detail) this.group.add(view.detail.group);
@@ -98,6 +110,7 @@ export class Scenery {
   update(w: World, dt: number, camera: THREE.Camera): void {
     const cam = camera.position, e = { x: cam.x, y: cam.y, z: cam.z, distance: 0, camera };
     this.frame++;
+    this.eye = e;
     this.mounted.forEach((m, i) => {
       const { view } = m;
       m.owed += dt;
@@ -107,30 +120,6 @@ export class Scenery {
       view.update?.(w, m.owed, e);
       m.owed = 0;
     });
-    for (const f of this.fades) f.o.visible = visible(e, f.at.x, f.at.y, f.at.z, f.size, THREE_PIXELS, f.sight);
     this.movers.update(e, THREE_PIXELS);
-  }
-
-  /** Zahl der Nahdetails, die noch fehlen */
-  get pending(): number {
-    return this.jobs.length;
-  }
-  /** Baut Nahdetails, nächste zuerst, bis `ms` verbraucht sind. Mindestens eines je Aufruf. Infinity baut alle. */
-  detail(x: number, z: number, ms: number): void {
-    const end = performance.now() + ms, far = (j: Job) => (j.x - x) ** 2 + (j.z - z) ** 2;
-    while (this.jobs.length) {
-      const i = this.jobs.reduce((b, j, k) => (far(j) < far(this.jobs[b]!) ? k : b), 0), [job] = this.jobs.splice(i, 1);
-      const g = new Geo();
-      g.q = job!.q;
-      job!.draw(g);
-      if (!g.empty) {
-        const m = g.mesh(matStatic, false);
-        m.geometry.computeBoundingSphere();
-        const s = m.geometry.boundingSphere!;
-        this.group.add(m);
-        this.fades.push({ o: m, at: s.center, size: DETAIL + s.radius / THREE_PIXELS, sight: job!.sight });
-      }
-      if (performance.now() >= end) return;
-    }
   }
 }

@@ -740,4 +740,10 @@ export const colorsOf = (o: Outfit): Partial<Record<Tint, number>> => ({
   skin: o.skin, hair: o.hairColor, hat: o.hatColor, hatTrim: o.hatTrim, coat: o.coatColor, trim: o.trim, neck: o.neckColor, legs: o.legs, shoes: o.shoes, gloves: o.gloves, extra: o.extraColor,
 });
 export const shapeOf = (o: Outfit): Shape => ({ girth: o.girth, head: o.age === 'kind' ? 1.2 : 1.03 });
+/**
+ * Platz für das größte mögliche Aussehen, nah und mittel: Ecken und Eckenverweise. Folgt aus den Schichten oben mit
+ * bis zu drei Extras; `folk.test.ts` rechnet alle Zutaten durch und verlangt mehr, sobald eine größere dazukommt.
+ * Als Zahl, weil das Durchrechnen beim Start gut 0,1 s kostete.
+ */
+export const ROOM = [{ v: 5900, i: 25000 }, { v: 2100, i: 8250 }] as const;
 export const dress = (o: Outfit, d: Detail): THREE.BufferGeometry => bake(layersOf(o, d), colorsOf(o), d, shapeOf(o));

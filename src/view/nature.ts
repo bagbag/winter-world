@@ -1,13 +1,8 @@
-import * as THREE from 'three';
 import { TAU, fbm, makeRng, noise2 } from '../core/math.ts';
 import {
   HALF_X, HALF_Z, PEAK, PLATEAU, RUIN, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath, tunnels,
 } from '../world/layout.ts';
-import { brush } from './buildings.ts';
-import { Geo } from './geo.ts';
-import { matStatic } from './material.ts';
-
-export type Tree = { x: number; z: number; s: number; kind: number; ry: number };
+import type { Tree } from './forest.ts';
 
 export function plantTrees(): Tree[] {
   const rng = makeRng(2024);
@@ -52,48 +47,6 @@ export function plantTrees(): Tree[] {
     const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
-  // Diese eine stünde genau vor der Alm. Sie fällt erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
-  return out.filter((t) => Math.hypot(t.x - 71.7, t.z + 17.5) > 0.5);
-}
-
-export function buildTrees(list: Tree[]): THREE.Group {
-  const group = new THREE.Group();
-  const shapes = [0, 1, 2].map((k) => {
-    const g = new Geo();
-    if (k < 2) {
-      g.snow = 0.3;
-      g.cyl(0.13, 0.2, 0.9, 0, -0.25, 0, 0x4f3625, {}, 6);
-      const tiers = k ? 5 : 4;
-      for (let i = 0; i < tiers; i++) {
-        const t = i / tiers, r = (k ? 0.95 : 1.35) * (1 - t * 0.78), y = 0.42 + i * (k ? 0.86 : 0.8);
-        const green = [0x1d4029, 0x22492f, 0x28523a, 0x2d5a41, 0x346349][i]!;
-        g.add(brush(16, 0.26, green), 0, y, 0, r, 1.5 - t * 0.35, r, 0xffffff, { ry: i * 1.1 + k, snow: 0 });
-      }
-    } else {
-      g.snow = 0.7;
-      g.cyl(0.09, 0.16, 1.5, 0, -0.1, 0, 0x4b3b31, {}, 7);
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.4, y = 1 + i * 0.13, l = 1.15 - i * 0.06;
-        const e = [Math.cos(a) * l, y + 0.95, Math.sin(a) * l];
-        g.beam([0, y, 0], e, 0.05, 0x4b3b31);
-        for (const s of [-0.6, 0.5]) g.beam([e[0]! * 0.6, y + 0.57, e[2]! * 0.6], [Math.cos(a + s) * l * 1.05, y + 1.35, Math.sin(a + s) * l * 1.05], 0.028, 0x5a493d);
-      }
-      for (let i = 0; i < 10; i++) g.ball(0.17, Math.cos(i * 2.4) * (0.55 + (i % 3) * 0.24), 1.95 + (i % 4) * 0.18, Math.sin(i * 2.4) * (0.55 + (i % 3) * 0.24), 0xe4ebf5, { sy: 0.6 }, 6);
-    }
-    return g.build();
-  });
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  // In vier Feldern instanzieren: bessere Sichtprüfung
-  for (let k = 0; k < 3; k++)
-    for (const sx of [-1, 1])
-      for (const sz of [-1, 1]) {
-        const l = list.filter((t) => t.kind === k && Math.sign(t.x || 1) === sx && Math.sign(t.z || 1) === sz);
-        if (!l.length) continue;
-        const im = new THREE.InstancedMesh(shapes[k]!, matStatic, l.length);
-        l.forEach((t, i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, heightAt(t.x, t.z) - 0.05, t.z), q.setFromAxisAngle(up, t.ry), new THREE.Vector3(t.s, t.s * (0.9 + ((i * 7) % 5) * 0.06), t.s))));
-        im.castShadow = im.receiveShadow = true;
-        im.computeBoundingSphere();
-        group.add(im);
-      }
-  return group;
+  // Diese fünf stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen und in der Skihütte. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
+  return out.filter((t) => ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
 }

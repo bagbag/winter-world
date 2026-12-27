@@ -5,7 +5,7 @@ import { Events } from '../sim/events.ts';
 import type { World } from '../sim/world.ts';
 import { Geo } from './geo.ts';
 import type { Lamp } from './lightmap.ts';
-import { U, matMoving } from './material.ts';
+import { GLSL_COMMON, U, matMoving } from './material.ts';
 import type { Smoke } from './buildings.ts';
 
 const PUFFS = 420;
@@ -77,7 +77,7 @@ export class Sky {
       new THREE.ShaderMaterial({
         uniforms: U, transparent: true, depthWrite: false,
         vertexShader: 'attribute vec2 aI; varying vec2 vI; varying vec2 vQ; varying vec3 vW; void main(){ vI=aI; vQ=uv-0.5; vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0); vW=c.xyz; float s=length(instanceMatrix[0].xyz); vec4 m=viewMatrix*c; m.xy+=position.xy*s; gl_Position=projectionMatrix*m; }',
-        fragmentShader: 'uniform float uDay; uniform sampler2D uLight; varying vec2 vI; varying vec2 vQ; varying vec3 vW; void main(){ float d=length(vQ); float a=smoothstep(0.5,0.05,d); a*=a*vI.x; vec3 c=mix(vec3(0.10,0.12,0.17),vec3(0.86,0.87,0.90),uDay)*vI.y*(0.86+0.3*vQ.y)+texture2D(uLight,vW.xz/vec2(240.0,150.0)+0.5).rgb*0.09; gl_FragColor=vec4(c,a); }',
+        fragmentShader: `${GLSL_COMMON} varying vec2 vI; varying vec2 vQ; varying vec3 vW; void main(){ float d=length(vQ); float a=smoothstep(0.5,0.05,d); a*=a*vI.x; vec3 c=mix(vec3(0.10,0.12,0.17),vec3(0.86,0.87,0.90),uDay)*vI.y*(0.86+0.3*vQ.y)+lightAt(vW.xz)*0.09; gl_FragColor=vec4(c,a); }`,
       }),
       PUFFS,
     );

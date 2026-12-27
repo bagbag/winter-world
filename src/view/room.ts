@@ -3,33 +3,16 @@ import { TAU, damp, makeRng, noise2, smooth } from '../core/math.ts';
 import { pose } from '../core/path.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import type { World } from '../sim/world.ts';
-import { starGeo } from './buildings.ts';
 import { Geo } from './geo.ts';
 import { capsule, ellipsoid, smin, surface } from './isosurface.ts';
+import type { Mood } from './light.ts';
 import { U, sign } from './material.ts';
+import { buildParlor, lightParlor, roomMaterial } from './parlor.ts';
 
 const FRAME = 8;
 const TOP = -5.6;
+const BACK_STARS = -(HALF_Z + 180);
 const EX = HALF_X + FRAME, EZ = HALF_Z + FRAME;
-
-/** Der Ausstellungsraum: gedämpft, warmes Restlicht von der Anlage. */
-function roomMaterial(k = 1, side: THREE.Side = THREE.FrontSide): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    side,
-    uniforms: { ...U, uK: { value: k } },
-    vertexShader: 'attribute vec3 color; attribute vec3 aMat; varying vec3 vC, vN, vW, vA; void main(){ vC=color; vA=aMat; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `uniform float uDay,uNight,uK,uTime,uTwinkle,uAurora; varying vec3 vC,vN,vW,vA;
-    void main(){ vec3 q=vec3(clamp(vW.x,-110.0,110.0),4.0,clamp(vW.z,-68.0,68.0)); vec3 L=q-vW; float d=length(L); L/=d;
-      float nl=max(dot(vN,L),0.0)*0.75+0.25; float f=1.0/(1.0+d*d*0.0011);
-      vec3 spill=mix(vec3(0.24,0.17,0.13), vec3(0.95,0.86,0.74), uDay)*f*nl;
-      vec3 top=vec3(1.0,0.86,0.70)*max(vN.y,0.0)*smoothstep(170.0,60.0,length(vW.xz))*(0.02+0.30*uDay);
-      vec3 c=vC*(spill+top+vec3(0.012,0.014,0.022))*uK;
-      c+=vC*vec3(0.02,0.12,0.08)*uAurora*f;
-      float tw=0.75+0.25*sin(uTime*0.7*uTwinkle+vW.x*3.1+vW.y*1.7);
-      c+=vC*vA.y*tw;
-      gl_FragColor=vec4(c,1.0); }`,
-  });
-}
 
 export class Room {
   readonly group = new THREE.Group();
@@ -81,36 +64,7 @@ export class Room {
     g.box(2.6, 1.6, 3, -46 + 2.7, F, fz - 2.4, oak, { ry: 0.6 });
     // Staubflusen
     for (let i = 0; i < 26; i++) g.ball(0.22 + rng() * 0.3, -EX + rng() * EX * 2, F + 0.1, -HALF_Z - 1.6 - rng() * 5, 0x8f8a86, { sy: 0.4, sx: 1.7, ry: rng() * 3 }, 5);
-    // Raum
-    const Y = -56, R = 300, B = -215;
-    g.box(R * 2, 1, 620, 0, Y - 1, 40, 0x4a3425);
-    for (let x = -R; x < R; x += 17) g.box(0.4, 0.06, 620, x, Y, 40, 0x2c1e15);
-    g.box(R * 2, 250, 2, 0, Y, B, 0x39424d);
-    g.box(R * 2, 62, 3, 0, Y, B + 1, 0x4c3626);
-    g.box(R * 2, 3, 5, 0, Y + 62, B + 1.5, 0x6b4a30);
-    for (let x = -R + 20; x < R; x += 40) g.box(32, 46, 1, x, Y + 8, B + 2.6, 0x59402d);
-    for (const s of [-1, 1]) g.box(2, 250, 620, s * R, Y, 40, 0x2f3740);
-    // Fenster mit Winternacht
-    g.box(84, 78, 3, -104, 26, B + 2, 0x8a7a66);
-    for (const x of [-124, -84]) for (const y of [30, 66]) g.box(37, 33, 1, x, y, B + 3.4, 0x2a4a7a, { glow: 0.55 });
-    for (let i = 0; i < 26; i++) g.ball(0.5 + rng() * 0.5, -142 + rng() * 76, 32 + rng() * 64, B + 4.2, 0xdfe8f6, { glow: 0.35 }, 6);
-    g.box(92, 3, 9, -104, 23, B + 5, 0x8a7a66);
-    // Weihnachtsbaum in der Zimmerecke
-    const tx = 168, tz = -160;
-    g.cyl(5, 6, 14, tx, Y, tz, 0x6b2b28, {}, 14);
-    for (let i = 0; i < 6; i++) g.cone(44 - i * 6.6, 40, tx, Y + 12 + i * 19, tz, i % 2 ? 0x17382a : 0x1b4030, {}, 16);
-    for (let i = 0; i < 150; i++) {
-      const t = rng(), a = rng() * TAU, r = (44 - t * 38) * 0.86;
-      g.ball(1.1 + rng() * 0.6, tx + Math.cos(a) * r, Y + 15 + t * 118, tz + Math.sin(a) * r, [0xffb765, 0xff6a4a, 0xffd98a, 0x7fc4ff][i % 4]!, { glow: 1.5 }, 6);
-    }
-    g.add(starGeo(), tx, Y + 158, tz, 8, 8, 8, 0xffd98a, { glow: 1.6 });
-    // Regal mit Bausatzkartons, Bilder
-    g.box(100, 3, 16, 44, 34, B + 9, 0x6b4a30);
-    for (let i = 0; i < 12; i++) g.box(6 + rng() * 3, 10 + rng() * 11, 11, 0 + i * 8, 37, B + 9, [0x8c2f2b, 0x35506b, 0xb98a3a, 0x2f5d4a, 0x6d5a7c][i % 5]!);
-    g.box(46, 34, 2, 44, 74, B + 2, 0x7a5a34);
-    g.box(41, 29, 1, 44, 76.5, B + 3, 0x93a9b8);
-    g.box(41, 10, 1, 44, 76.5, B + 3.3, 0xd6dde4);
-    g.cone(9, 17, 36, 84, B + 3.4, 0x5b6b72, { sz: 0.05 }, 4);
+    this.group.add(buildParlor());
     const m = new THREE.Mesh(g.build(), roomMaterial());
     this.group.add(m);
 
@@ -147,11 +101,11 @@ export class Room {
     // Leuchtsterne an der Zimmerdecke bilden ein vertrautes Tier
     const dots: number[] = [], sizes: number[] = [];
     for (const [a, b] of [[-34, 0], [-37, 13], [-33, 30], [-22, 15], [0, 17], [22, 15], [33, 30], [37, 13], [34, 0], [26, -15], [9, -23], [-9, -23], [-26, -15], [-13, 2], [13, 2], [0, -8], [-4, -12], [4, -12], [-44, -8], [-46, -13], [44, -8], [46, -13]] as const) {
-      dots.push(a * 2.1, 168 + b * 1.5, B + 20 - b * 0.2);
+      dots.push(a * 2.1, 168 + b * 1.5, BACK_STARS + 20 - b * 0.2);
       sizes.push(3.4);
     }
     for (let i = 0; i < 90; i++) {
-      dots.push((rng() - 0.5) * 520, 110 + rng() * 80, B + 16);
+      dots.push((rng() - 0.5) * 520, 110 + rng() * 80, BACK_STARS + 16);
       sizes.push(1 + rng() * 1.3);
     }
     const sgeo = new THREE.BufferGeometry();
@@ -293,6 +247,10 @@ export class Room {
     return body;
   }
 
+  /** Zimmer an Tageszeit und Wetter anpassen */
+  light(m: Mood, snowfall: number, hour: number): void {
+    lightParlor(m, snowfall, hour);
+  }
   private o = pose();
   update(w: World, dt: number): void {
     w.power.failed.forEach((f, i) => {

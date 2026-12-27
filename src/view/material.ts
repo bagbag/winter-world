@@ -1,18 +1,32 @@
 import * as THREE from 'three';
-import { QUARTERS, GX, GZ, HALF_X, HALF_Z, heights } from '../world/layout.ts';
+import { FRAG_STUFF, NORMAL_STUFF } from './surface.ts';
+import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
 
-const half = new Uint16Array(GX * GZ);
-for (let i = 0; i < heights.length; i++) half[i] = THREE.DataUtils.toHalfFloat(heights[i]!);
-const heightTex = new THREE.DataTexture(half, GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
+// Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
+const heightTex = new THREE.DataTexture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
 heightTex.minFilter = heightTex.magFilter = THREE.LinearFilter;
 heightTex.needsUpdate = true;
 
 /** Gemeinsame Werte aller Oberflächen der Anlage. */
 export const U = {
   uTime: { value: 0 },
+  /** Bemalung (Abstandsfelder), eigene Farben, Licht: je einmal ganzer Tisch und einmal scharf um den Blick */
+  uInk: { value: null as THREE.Texture | null },
+  uInkNear: { value: null as THREE.Texture | null },
+  uTint: { value: null as THREE.Texture | null },
+  uTintNear: { value: null as THREE.Texture | null },
   uLight: { value: null as THREE.Texture | null },
+  uLightNear: { value: null as THREE.Texture | null },
+  /** Nahausschnitt: Mitte, Deckung, Kehrwert der halben Kante */
+  uWin: { value: new THREE.Vector4(0, 1e6, 1, 1) },
+  uShade: { value: null as THREE.Texture | null },
   uHeight: { value: heightTex as THREE.Texture },
   uRoadSnow: { value: null as THREE.Texture | null },
+  /** Ferne Schatten, siehe shadows.ts */
+  uFarShadow: { value: null as THREE.Texture | null },
+  uFarMatrix: { value: new THREE.Matrix4() },
+  /** Einheiten je Punkt der Fernkarte, Stärke */
+  uFarInfo: { value: new THREE.Vector2(0.2, 0) },
   uPower: { value: QUARTERS.map(() => 1) },
   /** 0 Tag … 1 Lampen an */
   uNight: { value: 0 },
@@ -20,49 +34,120 @@ export const U = {
   uCover: { value: 0.5 },
   uMist: { value: 0 },
   uMistCol: { value: new THREE.Color(0.5, 0.55, 0.65) },
+  /** Dunst der Tiefe: Beginn, Zunahme je Einheit, größte Stärke */
+  uHaze: { value: new THREE.Vector3(1e6, 0, 0) },
+  uHazeCol: { value: new THREE.Color(0.5, 0.55, 0.65) },
   uAurora: { value: 0 },
   uTwinkle: { value: 1 },
+  /** Größe eines Bildpunkts in Entfernung 1; Muster unterhalb davon blenden aus */
+  uPx: { value: 0.0005 },
+  /** Werkstoffe und Verschattung am Wandfuß: 0 aus, 1 an */
+  uRich: { value: 1 },
 };
 
 export const GLSL_COMMON = /* glsl */ `
-uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle;
-uniform vec3 uMistCol;
-uniform sampler2D uLight, uHeight;
+uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle, uPx, uRich;
+uniform vec3 uMistCol, uHaze, uHazeCol;
+uniform vec4 uWin;
+uniform sampler2D uLight, uLightNear, uHeight;
 uniform float uPower[${QUARTERS.length}];
 const vec2 HALF = vec2(${HALF_X.toFixed(1)}, ${HALF_Z.toFixed(1)});
 vec2 mapUv(vec2 p){ return p / (2.0*HALF) + 0.5; }
 float h21(vec2 p){ p = fract(p*vec2(123.34,345.45)); p += dot(p,p+34.345); return fract(p.x*p.y); }
 float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
-vec3 lampLight(vec3 wp, vec3 n){
-  vec2 uv = mapUv(wp.xz + n.xz*1.3);
-  if (uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) return vec3(0.0);
-  float h = wp.y - texture2D(uHeight, mapUv(wp.xz)).r;
-  // Unter der Erde liegt nur die Werkstatt; dort brennen eigene Lampen.
-  if (h < -0.6) return wp.z > 61.0 ? vec3(1.0,0.74,0.46)*(0.55+0.35*max(n.z,0.0)+0.2*max(n.y,0.0)) : vec3(0.0);
-  float k = exp(-max(h-1.6,0.0)*0.42);
-  return texture2D(uLight, uv).rgb * k * (0.55 + 0.45*max(n.y,0.0) + 0.3*(1.0-abs(n.y)));
+/** Wert und Ableitung */
+vec3 vnoised(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f), du=6.0*f*(1.0-f);
+  float a=h21(i), b=h21(i+vec2(1,0)), c=h21(i+vec2(0,1)), d=h21(i+vec2(1,1)), k=a-b-c+d;
+  return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*vec2((b-a)+k*u.y, (c-a)+k*u.x)); }
+/** Anteil des Nahausschnitts an dieser Stelle: innen 1, auf den äußeren 12 % der Kante weich auf 0 */
+float nearShare(vec2 p){ vec2 q = abs(p-uWin.xy)*uWin.w; return uWin.z*(1.0 - smoothstep(0.76, 0.98, max(q.x,q.y))); }
+vec2 nearUv(vec2 p){ return (p-uWin.xy)*uWin.w*0.5 + 0.5; }
+/** Lampenlicht am Boden. Einziger Zugang zu den Lichtkarten. */
+vec3 lightAt(vec2 p){
+  vec3 c = textureLod(uLight, mapUv(p), 0.0).rgb; float k = nearShare(p);
+  return k > 0.0 ? mix(c, textureLod(uLightNear, nearUv(p), 0.0).rgb, k) : c;
 }
+/** Höhentextur auf Rasterpunkte ausgerichtet, damit sie mit heightAt übereinstimmt */
+float groundAt(vec2 p){ return textureLod(uHeight, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0), 0.0).r; }
+vec3 lampLight(vec3 wp, vec3 n, float h){
+  if (any(greaterThan(abs(wp.xz + n.xz*1.3), HALF))) return vec3(0.0);
+  // Unter der Erde liegt nur die Werkstatt; dort brennen eigene Lampen.
+  if (h < -0.6) return wp.z > 61.0 && wp.z < 75.5 && wp.x < -60.0 ? vec3(1.0,0.74,0.46)*(0.55+0.35*max(n.z,0.0)+0.2*max(n.y,0.0)) : vec3(0.0);
+  float k = exp(-max(h-1.6,0.0)*0.42);
+  return lightAt(wp.xz + n.xz*1.3) * k * (0.55 + 0.45*max(n.y,0.0) + 0.3*(1.0-abs(n.y)));
+}
+/** Höhe des Bildpunkts über dem Gelände; von paint gesetzt, damit niemand die Karte zweimal liest */
+float gAbove = -1e9;
+/** Feste Schnittstelle: Die Fabrik ersetzt genau diese Fassung per #define durch ihr Raumlicht. */
+vec3 lampLight(vec3 wp, vec3 n){ return lampLight(wp, n, gAbove > -1e8 ? gAbove : wp.y - groundAt(wp.xz)); }
 vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
   float d = distance(wp, cam);
+  // Dunst staffelt die Tiefe hinter dem Blickpunkt, der Blickpunkt selbst bleibt klar.
+  c = mix(c, uHazeCol, uHaze.z*(1.0-exp(-max(d-uHaze.x,0.0)*uHaze.y))*exp(-max(wp.y,0.0)*0.012));
+  if (uMist < 0.004) return c;
   float low = exp(-max(wp.y-0.4,0.0)*0.17);
   float n = 0.65 + 0.7*vnoise(wp.xz*0.05 + vec2(uTime*0.05, uTime*0.02));
   float f = clamp(uMist * low * n * (0.32 + 0.45*(1.0-exp(-d*0.012))), 0.0, 0.86);
-  vec3 glow = texture2D(uLight, mapUv(wp.xz)).rgb * 0.35;
-  return mix(c, uMistCol + glow, f);
+  return mix(c, uMistCol + lightAt(wp.xz)*0.35, f);
+}
+/** 1, solange ein Muster dieser Größe mehrere Bildpunkte bedeckt, sonst weich 0 */
+float seen(float size, float dist){ return 1.0 - smoothstep(0.22*size, 0.55*size, dist*uPx); }
+/** Funkelnde Kristalle: wenige Zellen blitzen auf, wenn sich Blick oder Zeit ändern */
+float sparkle(vec2 p, vec3 cam, float dist){
+  vec2 c = floor(p*13.0); float r = h21(c); if (r < 0.985) return 0.0;
+  float w = 0.5+0.5*sin(uTime*1.1*uTwinkle + h21(c+3.0)*40.0 + dot(cam.xz, vec2(0.9,0.7)));
+  return w*w*w*w*seen(0.077*3.0, dist);
 }
 `;
 
-export type PaintOpts = { snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; interior?: number; frag?: string; head?: string; mist?: boolean; lamp?: number };
+/** Statt der Schattenabfrage von three: am Rand der nahen Karte weich in die Fernkarte übergehen. */
+const SHADE_HEAD = /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform sampler2DShadow uFarShadow; uniform mat4 uFarMatrix; uniform vec2 uFarInfo;
+float sunShade(float near, vec4 sc){
+  vec2 q = abs(sc.xy*2.0-1.0); float k = smoothstep(0.80, 0.97, max(q.x,q.y));
+  if (k <= 0.0) return near;
+  float far = 1.0;
+  if (uFarInfo.y > 0.0) {
+    vec3 c = (uFarMatrix * vec4(vWp + normalize(vWn)*uFarInfo.x*1.2, 1.0)).xyz; vec2 px = 1.0/vec2(textureSize(uFarShadow, 0));
+    if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, vec3(1.0)))) {
+      far = 0.0; float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2;
+      for (int i=0;i<5;i++) far += texture(uFarShadow, vec3(c.xy + vogelDiskSample(i,5,phi)*px*1.3, c.z-0.0006))*0.2;
+      far = mix(1.0, far, uFarInfo.y);
+    }
+  }
+  return mix(near, far, k);
+}
+#endif
+`;
+const NEAR_CALL = /getShadow\( directionalShadowMap\[ i \],[^?:]*?vDirectionalShadowCoord\[ i \] \)/;
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(NEAR_CALL, (s) => `sunShade( ${s}, vDirectionalShadowCoord[ i ] )`);
+if (LIGHTS === THREE.ShaderChunk.lights_fragment_begin) throw new Error('Schattenabfrage von three hat sich geändert, siehe SHADE_HEAD in material.ts');
+
+export type PaintOpts = {
+  snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; interior?: number; frag?: string; head?: string; mist?: boolean; lamp?: number;
+  /** Netz aus `bake(…, true)`: Farben als Wurzel in Bytes, `aMat` in Bytes */
+  packed?: boolean;
+  /** GLSL im Eckenshader: Deklarationen, nach der Normale, nach der Lage, nach `vWp` */
+  vertex?: { head: string; normal?: string; place?: string; after?: string };
+  /** GLSL-Ausdruck für die Weltnormale im Bildpunkt statt der interpolierten */
+  normal?: string;
+  /** Wandfuß verschatten; nur für Dinge, die auf dem Gelände stehen */
+  foot?: boolean;
+};
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
-  const aux = !o.map;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
+  const aux = !o.map && !o.vertex;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec3 aMat;\nvarying vec3 vAux;' : ''}\nvarying vec3 vWp; varying vec3 vWn;`)
+      .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex?.place ?? ''}`)
+      .replace('#include <color_vertex>', o.packed ? 'vColor = vec4(color.rgb*color.rgb, 1.0);' : '#include <color_vertex>')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -75,23 +160,32 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         #endif
         vWp = (modelMatrix * wp4).xyz;
         vWn = inverseTransformDirection(transformedNormal, viewMatrix);
-        ${aux ? 'vAux = aMat;' : ''}`,
+        ${o.vertex?.after ?? ''}
+        ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? 'varying vec3 vAux;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.head ?? ''}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
+      .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 wn = normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0);
+        vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
+        float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
         ${o.frag ?? ''}
+        ${aux ? FRAG_STUFF : ''}
         ${
           o.snow === false || !aux
             ? ''
             : `{ float up = wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.35;
             float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a*0.95); }`
-        }`,
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y), a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
+        }
+        ${o.foot ? 'if (uRich > 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }' : ''}
+        ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n${o.normal ? 'normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);' : ''}${aux ? NORMAL_STUFF : ''}`)
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -107,10 +201,12 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       )
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : 'gl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp, cameraPosition);'}`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.interior, o.frag, o.head, o.mist, aux, o.lamp]);
+  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.interior, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot]);
   return m;
 }
 
+/** Unbewegtes in Kacheln */
+export const matTiles = paint({ packed: true, foot: true });
 export const matStatic = paint();
 export const matMoving = paint({ snow: false, roughness: 0.5 });
 export const matDouble = paint({ side: THREE.DoubleSide });

@@ -1,0 +1,267 @@
+import * as THREE from 'three';
+import { TAU, makeRng } from '../core/math.ts';
+import { HALF_X, HALF_Z } from '../world/layout.ts';
+import { starGeo } from './buildings.ts';
+import { Geo } from './geo.ts';
+import type { Mood } from './light.ts';
+import { U } from './material.ts';
+
+/**
+ * Das Bastelzimmer um den Tisch: Boden, Wände, Fenster, Möbel und ihr Licht. Es macht den Tag mit,
+ * bleibt aber dunkler und farbärmer als die Anlage. Das ganze Licht ist gerechnet, nicht geworfen:
+ * keine Schattenkarte, ein Zeichenaufruf.
+ */
+const FLOOR = -56, HIGH = 270;
+const SIDE = HALF_X + 300, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
+/** Fenster im gleichen Abstand an Rückwand, Vorderwand und linker Wand */
+const EVERY = 190, WIDE = 92, SILL = 58, TALL = 122;
+/** Das Fenster der Rückwand links der Mitte: Glaskugeln spiegeln es. Mitte, dann halbe Breite und Höhe */
+export const PARLOR_WINDOW = { x: -EVERY / 2, y: FLOOR + SILL + TALL / 2, z: BACK, w: WIDE / 2, h: TALL / 2 };
+const RIM = 8;
+/** Kennwert im Leuchtkanal: Hier blickt man durch die Scheibe nach draußen. */
+const PANE = 20;
+/** Hier steht ein Zifferblatt mit der Weltzeit. */
+const DIAL = 28, CLOCK = 116;
+
+const L = {
+  uSunTo: { value: new THREE.Vector3(0, 1, 0) },
+  uRoomSun: { value: new THREE.Color(0) },
+  uRoomSky: { value: new THREE.Color(0) },
+  uOutTop: { value: new THREE.Color(0) },
+  uOutLow: { value: new THREE.Color(0) },
+  uFlakes: { value: 0 },
+  uHour: { value: 12 },
+};
+/** Einmal je Bild aus der Lichtstimmung */
+export function lightParlor(m: Mood, snowfall: number, hour: number): void {
+  L.uHour.value = hour;
+  // Flacher als draußen: So reichen die Sonnenflecken durch das ganze Zimmer und unter den Tisch.
+  L.uSunTo.value.set(m.sunDir.x, m.sunDir.y * 0.42, m.sunDir.z).normalize();
+  L.uRoomSun.value.copy(m.roomSun);
+  L.uRoomSky.value.copy(m.roomSky);
+  L.uOutTop.value.copy(m.outTop);
+  L.uOutLow.value.copy(m.outLow);
+  L.uFlakes.value = snowfall;
+}
+
+const f = (x: number) => `(${x.toFixed(1)})`;
+const LIGHT = /* glsl */ `
+  uniform float uDay,uNight,uK,uTime,uTwinkle,uAurora,uFlakes,uHour; uniform vec3 uSunTo,uRoomSun,uRoomSky,uOutTop,uOutLow;
+  varying vec3 vCol,vN,vW,vA;
+  float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+  float n1(vec2 p){ vec2 i=floor(p),q=fract(p); q=q*q*(3.0-2.0*q); return mix(mix(h1(i),h1(i+vec2(1,0)),q.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),q.x),q.y); }
+  // weicher Kasten: 1 innen
+  float box1(float x, float a, float b, float s){ return smoothstep(a-s,a+s,x)*(1.0-smoothstep(b-s,b+s,x)); }
+  // Fensteröffnung samt Sprossen, a waagerecht, y Höhe, s Unschärfe
+  float pane(float a, float y, float s){ a=abs(fract(a/${f(EVERY)})-0.5)*${f(EVERY)}; float y0=${f(FLOOR + SILL)}, y1=${f(FLOOR + SILL + TALL)};
+    float bars=max(1.0-smoothstep(1.2,1.2+s*1.6,a), 1.0-smoothstep(1.0,1.0+s*1.6,abs(y-(y0+${f(TALL * 0.62)}))));
+    return (1.0-smoothstep(${f(WIDE / 2)}-s,${f(WIDE / 2)}+s,a))*box1(y,y0,y1,s)*(1.0-bars*(1.0-smoothstep(3.0,14.0,s)*0.7)); }
+  float sunSpot(vec3 p, vec3 n){
+    float nl=max(dot(n,uSunTo),0.0); if(nl<=0.0) return 0.0;
+    // Schatten der Anlage
+    float t=(-7.0-p.y)/uSunTo.y; if(t>0.0){ vec2 q=p.xz+uSunTo.xz*t; float s=2.0+t*0.03; if(box1(q.x,-${f(HALF_X + RIM)},${f(HALF_X + RIM)},s)*box1(q.y,-${f(HALF_Z + RIM)},${f(HALF_Z + RIM)},s)>0.98) return 0.0; nl*=1.0-box1(q.x,-${f(HALF_X + RIM)},${f(HALF_X + RIM)},s)*box1(q.y,-${f(HALF_Z + RIM)},${f(HALF_Z + RIM)},s); }
+    float tz=uSunTo.z>0.0?(${f(FRONT)}-p.z)/uSunTo.z:(${f(BACK)}-p.z)/uSunTo.z, tx=(-${f(SIDE)}-p.x)/min(uSunTo.x,-0.0001);
+    bool side=uSunTo.x<0.0 && tx<tz; float d=side?tx:tz; if(!side && uSunTo.z<0.0 && p.z<${f(BACK)}+6.0) return 0.0; vec3 q=p+uSunTo*d;
+    return pane(side?q.z:q.x, q.y, 0.6+d*0.012)*nl;
+  }
+  vec3 outside(){
+    vec2 a=abs(vN.z)>0.5?vW.xy:vec2(vW.z,vW.y); vec3 r=normalize(vW-cameraPosition);
+    float y=(vW.y-${f(FLOOR + SILL)})/${f(TALL)} - r.y*0.35, x=a.x*0.011+(abs(vN.z)>0.5?r.x:r.z)*0.5;
+    vec3 c=mix(uOutLow,uOutTop,smoothstep(0.25,1.05,y));
+    float hill=0.34+0.10*n1(vec2(x*1.7,1.0))+0.05*n1(vec2(x*5.0,2.0)); vec3 snow=mix(vec3(0.05,0.075,0.17),mix(uOutLow,vec3(0.80,0.86,0.95),0.65)*0.92,uDay);
+    c=mix(c, mix(uOutLow,snow,0.45), smoothstep(hill+0.012,hill-0.012,y));
+    float k=x*13.0, tr=0.24+0.13*n1(vec2(floor(k)*3.1,5.0))*(1.0-abs(fract(k)-0.5)*2.0)+0.03*n1(vec2(x*3.0,8.0));
+    c=mix(c, mix(vec3(0.02,0.04,0.06),vec3(0.17,0.25,0.25),uDay), smoothstep(tr+0.008,tr-0.008,y)*0.85);
+    c=mix(c, snow*mix(0.9,1.05,n1(vec2(x*6.0,y*9.0))), smoothstep(0.215,0.195,y+0.02*n1(vec2(x*4.0,3.0))));
+    for(int i=0;i<3;i++){ float s=float(i)*0.6+1.0; vec2 q=vec2(x*22.0/s+sin(uTime*0.23+float(i))*0.3, y*20.0/s+uTime*(0.55/s)); vec2 g=floor(q), o=vec2(h1(g+float(i)*7.0),h1(g+3.7))*0.6+0.2; c=mix(c, mix(vec3(0.30,0.36,0.5),vec3(1.0),uDay), (1.0-smoothstep(0.07,0.16,length(fract(q)-o)))*step(h1(g+9.0),uFlakes*0.9)*0.75); }
+    // Eisblumen in den Ecken der Scheibe
+    float ax=abs(fract(a.x/${f(EVERY)})-0.5)*2.0*${f(EVERY / WIDE)}, ay=(vW.y-${f(FLOOR + SILL)})/${f(TALL)}; float e=max(ax,abs(ay*2.0-1.0)); c=mix(c, mix(vec3(0.10,0.13,0.24),vec3(0.86,0.91,0.97),uDay), smoothstep(0.80,1.10,e+0.22*n1(a*0.35))*0.65);
+    return c;
+  }
+  float hand(vec2 p, float turn, float len, float wide){ float a=turn*6.28319; vec2 d=vec2(sin(a),cos(a)); float t=clamp(dot(p,d),-0.14,len); return 1.0-smoothstep(wide,wide+0.03,length(p-d*t)); }
+  // Uhren hängen genau auf dem Fensterraster zwischen zwei Fenstern; rechts heißt: aus dem Zimmer gesehen.
+  vec4 dial(){ float a=abs(vN.z)>0.5?vW.x*sign(vN.z):-vW.z*sign(vN.x); vec2 p=vec2((fract(a/${f(EVERY)}+0.5)-0.5)*${f(EVERY)}, vW.y-${f(FLOOR + CLOCK)})/16.5; float r=length(p); if(r>1.0) return vec4(0.0);
+    float k=atan(p.x,p.y)/6.28319*12.0, tick=(1.0-smoothstep(0.03,0.055,abs(fract(k+0.5)-0.5)*0.52*r))*step(0.76,r)*step(r,0.92);
+    float ink=max(tick,max(hand(p,uHour/12.0,0.46,0.045),hand(p,fract(uHour),0.72,0.03))); return vec4(mix(vec3(0.62,0.55,0.41),vec3(0.045,0.032,0.022),ink),1.0); }
+  void main(){
+    // Blickt die Kamera von außen durch eine Wand, fehlt auch alles, was an ihr hängt.
+    vec3 eye=cameraPosition;
+    if((eye.z<${f(BACK)}&&vW.z<${f(BACK + 22)})||(eye.z>${f(FRONT)}&&vW.z>${f(FRONT - 22)})||(eye.x<${f(-SIDE)}&&vW.x<${f(22 - SIDE)})||(eye.x>${f(SIDE)}&&vW.x>${f(SIDE - 22)})||(eye.y>${f(FLOOR + HIGH)}&&vW.y>${f(FLOOR + HIGH - 22)})) discard;
+    vec3 vC=vCol; float glow=vA.y;
+    if(glow>${f(DIAL - 1)}){ vec4 q=dial(); if(q.a<0.5) discard; vC=q.rgb; glow=0.0; }
+    else if(glow>${f(PANE - 1)}){ gl_FragColor=vec4(outside()*mix(0.34,0.62,uDay),1.0); return; }
+    vec3 q=vec3(clamp(vW.x,-${f(HALF_X - 10)},${f(HALF_X - 10)}),4.0,clamp(vW.z,-${f(HALF_Z - 7)},${f(HALF_Z - 7)})); vec3 D=q-vW; float d=length(D); D/=d;
+    float nl=max(dot(vN,D),0.0)*0.75+0.25, fall=1.0/(1.0+d*d*0.0011);
+    // Rückschein der Anlage: nachts wie bisher, am Tag das Weiß des Schnees
+    vec3 spill=mix(vec3(0.24,0.17,0.13), vec3(0.34,0.34,0.36), uDay)*fall*nl;
+    // Tageshelle: von den Fensterwänden her, in Ecken und unter dem Tisch gedämpft
+    float up=(vW.y-${f(FLOOR)}), ab=min(${f(SIDE)}-abs(vW.x), min(vW.z-${f(BACK)}, ${f(FRONT)}-vW.z));
+    float open=(0.42+0.58*smoothstep(0.0,120.0,up+max(vN.y,0.0)*300.0))*(0.45+0.55*smoothstep(0.0,90.0,ab+(1.0-abs(vN.y))*400.0));
+    float under=box1(vW.x,-${f(HALF_X)},${f(HALF_X)},34.0)*box1(vW.z,-${f(HALF_Z)},${f(HALF_Z)},34.0)*step(vW.y,-8.0);
+    float facing=0.62+0.26*vN.z-0.18*vN.x+0.20*max(vN.y,0.0);
+    vec3 day=uRoomSky*open*facing*(1.0-0.80*under) + uRoomSun*sunSpot(vW,vN)*0.8;
+    // Teilt der Sonnenfleck den Raum, hellt er ihn auch auf.
+    day+=uRoomSun*0.07*(1.0-under);
+    vec3 c=vC*(spill+day+vec3(0.012,0.014,0.022))*uK;
+    c+=vC*vec3(0.02,0.12,0.08)*uAurora*fall;
+    float tw=0.75+0.25*sin(uTime*0.7*uTwinkle+vW.x*3.1+vW.y*1.7);
+    c+=vC*glow*tw*mix(0.75,0.55,uDay);
+    // Luft im Zimmer: Fernes wird weicher und blasser, damit die Anlage vorn bleibt
+    float far=1.0-exp(-max(distance(vW,cameraPosition)-250.0,0.0)*0.0011); c=mix(c, vec3(dot(c,vec3(0.3,0.59,0.11)))*0.72+uRoomSky*0.10, far*0.62*uDay);
+    gl_FragColor=vec4(c,1.0); }`;
+
+export function roomMaterial(k = 1, side: THREE.Side = THREE.FrontSide): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    side,
+    uniforms: { ...U, ...L, uK: { value: k } },
+    vertexShader: 'attribute vec3 color; attribute vec4 aMat; varying vec3 vCol, vN, vW, vA; void main(){ vCol=color; vA=aMat.xyz; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: LIGHT,
+  });
+}
+
+/** Der Raum selbst als ein Netz */
+export function buildParlor(): THREE.Mesh {
+  const g = new Geo(), rng = makeRng(41), flat = new THREE.PlaneGeometry(1, 1).toNonIndexed();
+  g.snow = 0;
+  const oak = 0x7a5233, dark = 0x4a3222, wall = 0x66756f, panel = 0x6d5440, white = 0xb9ad98;
+  const Y = FLOOR, depth = FRONT - BACK, mid = (FRONT + BACK) / 2;
+  // Dielen
+  for (let x = -SIDE, i = 0; x < SIDE; x += 19, i++) for (let z = BACK - (i % 3) * 90; z < FRONT; z += 270) g.add(flat, x + 9.5, Y, z + 135, 18.6, 269, 1, [0x6a4a31, 0x745238, 0x62442d, 0x6e4d34][rng.int(4)]!, { rx: -Math.PI / 2 });
+  g.add(flat, 0, Y - 0.6, mid, SIDE * 2, depth, 1, 0x22170f, { rx: -Math.PI / 2 });
+  // Teppich unter der Anlage
+  const tx = HALF_X + 62, tz = HALF_Z + 52;
+  for (const [k, c] of [[0, 0x7b2f2c], [9, 0xb79a68], [13, 0x35424f], [30, 0xb79a68], [33, 0x7b2f2c]] as const) g.add(flat, 0, Y + 0.3 + k * 0.02, 0, (tx - k) * 2, (tz - k) * 2, 1, c, { rx: -Math.PI / 2 });
+  // Decke nur von unten sichtbar: Die Kamera darf in der Totale darüber stehen.
+  g.add(flat, 0, Y + HIGH, mid, SIDE * 2, depth, 1, 0x8b8272, { rx: Math.PI / 2 });
+
+  /** Wand mit Fenstern, von innen gesehen; `a` läuft in Weltrichtung an ihr entlang */
+  const side = (ry: number, len: number, off: number, holes: boolean, seen: boolean) => {
+    // Mittelpunkt der Wand liegt bei (0,0) der gedrehten Gruppe, die Wand blickt nach +z.
+    const at = ry === 0 ? [0, BACK] : ry === Math.PI ? [0, FRONT] : ry > 0 ? [-SIDE, mid] : [SIDE, mid];
+    g.at(at[0]!, 0, at[1]!, ry, () => {
+      g.add(flat, 0, Y + HIGH / 2, 0, len, HIGH, 1, wall);
+      g.box(len, 46, 2, 0, Y, 1, panel);
+      g.box(len, 3, 4.5, 0, Y + 46, 2, oak);
+      g.box(len, 9, 3.6, 0, Y, 1.8, dark);
+      for (let x = -len / 2 + 14; x < len / 2; x += 27) g.box(20, 28, 0.8, x, Y + 13, 2.2, 0x7b604a);
+      g.box(len, 5, 5, 0, Y + HIGH - 20, 2, 0x8d8371);
+      if (!holes) return;
+      // Fenster sitzen im Raster der Weltkoordinate, weil auch die Sonnenflecken danach rechnen.
+      const sign = ry === 0 || ry < 0 ? 1 : -1;
+      for (let k = Math.ceil((-len / 2 + off) / EVERY - 0.5); (k + 0.5) * EVERY < len / 2 + off; k++) {
+        const x = ((k + 0.5) * EVERY - off) * sign;
+        if (Math.abs(x) > len / 2 - 70) continue;
+        const y = Y + SILL;
+        g.add(flat, x, y + TALL / 2, 0.6, WIDE, TALL, 1, 0xffffff, { glow: PANE });
+        for (const s of [-1, 1]) {
+          g.box(7, TALL + 14, 4, x + s * (WIDE / 2 + 3), y - 6, 2, white);
+          g.box(2.2, TALL, 3, x + (s * WIDE) / 4, y, 1.4, white);
+          // Vorhänge in Falten
+          if (seen) for (let i = 0; i < 6; i++) g.box(4.6, TALL + 34, 3 + (i % 2) * 2.4, x + s * (WIDE / 2 + 8 + i * 4.2), y - 20, 4, i % 2 ? 0x7d3d36 : 0x66332d);
+        }
+        g.box(3.4, TALL, 3.4, x, y, 1.6, white);
+        g.box(WIDE, 3, 3.4, x, y + TALL * 0.62 - 1.5, 1.6, white);
+        g.box(WIDE + 22, 7, 5, x, y + TALL, 2, white);
+        g.box(WIDE + 30, 3, 15, x, y - 5, 7, white);
+        if (!seen) continue;
+        g.box(WIDE + 78, 2.4, 2.4, x, y + TALL + 16, 8, dark);
+        // Heizkörper, auf der Bank eine Kleinigkeit
+        for (let i = -7; i <= 7; i++) g.box(4.4, 38, 7, x + i * 5.4, Y + 9, 6, 0xa79d8c);
+        if (k % 2) {
+          g.cyl(5, 3.8, 8, x + 22, y - 2, 8, 0x9a5638, {}, 12);
+          for (let i = 0; i < 6; i++) g.beam([x + 22, y + 6, 8], [x + 22 + Math.cos(i) * 5, y + 15 + (i % 3) * 2, 8 + Math.sin(i) * 4], 0.8, 0x3b6a42);
+          for (let i = 0; i < 4; i++) g.ball(2.2, x + 22 + Math.cos(i * 1.7) * 5, y + 17 + (i % 2) * 2, 8 + Math.sin(i * 1.7) * 4, 0xb23a35, {}, 7);
+        } else {
+          // Schwibbogen
+          for (let i = 0; i <= 8; i++) {
+            const a = (i / 8) * Math.PI;
+            g.box(2, 2, 2, x + Math.cos(a) * 20, y - 2 + Math.sin(a) * 13, 8, oak);
+            g.cone(0.9, 3.4, x + Math.cos(a) * 20, y + 1 + Math.sin(a) * 13, 8, 0xffb765, { glow: 2.2 }, 6);
+          }
+          g.box(44, 2, 4, x, y - 2, 8, oak);
+        }
+      }
+      if (!seen) return;
+      // Zwischen den Fenstern abwechselnd Regal, Bild und Uhr
+      for (let k = Math.ceil((-len / 2 + off) / EVERY); k * EVERY < len / 2 + off; k++) {
+        const x = (k * EVERY - off) * sign;
+        if (Math.abs(x) > len / 2 - 45) continue;
+        const what = ((k % 3) + 3) % 3;
+        if (what === 0) {
+          for (const y of [52, 86, 120]) {
+            g.box(66, 2.4, 15, x, Y + y, 8.5, oak);
+            for (let u = -29; u < 27; ) {
+              const w = 4 + rng() * 7, h = 10 + rng() * 14;
+              if (rng() < 0.82) g.box(w, h, 10, x + u + w / 2, Y + y + 2.4, 8, [0x7c3a34, 0x3b5264, 0xa88445, 0x3f6151, 0x6a5b74, 0x9a8f7c][rng.int(6)]!);
+              u += w + 0.6;
+            }
+          }
+          for (const s of [-1, 1]) g.box(2.4, 104, 15, x + s * 33, Y + 48, 8.5, oak);
+        } else if (what === 1) {
+          g.box(56, 42, 2.4, x, Y + 88, 1.4, 0x7d5d36);
+          g.box(49, 35, 1, x, Y + 91.5, 2.5, 0x8ea2ae);
+          g.box(49, 12, 1, x, Y + 91.5, 2.8, 0xc8ced2);
+          g.cone(13, 20, x - 9, Y + 100, 3, 0x5d6c73, { sz: 0.05 }, 4);
+          g.cone(9, 14, x + 9, Y + 100, 3.1, 0x6d7b80, { sz: 0.05 }, 4);
+        } else {
+          g.cyl(19, 19, 3, x, Y + CLOCK, 1.5, dark, { rx: Math.PI / 2 }, 28);
+          g.add(flat, x, Y + CLOCK, 4.6, 34, 34, 1, 0xcfc4ac, { glow: DIAL });
+        }
+      }
+    });
+  };
+  side(0, SIDE * 2, 0, true, true);
+  side(Math.PI / 2, depth, mid, true, true);
+  side(Math.PI, SIDE * 2, 0, true, false);
+  side(-Math.PI / 2, depth, mid, false, true);
+
+  // Tür und Werkbank an der rechten Wand
+  g.at(SIDE, 0, mid, -Math.PI / 2, () => {
+    g.box(78, 176, 4, 60, Y, 2, white);
+    g.box(68, 171, 3, 60, Y, 3.4, 0x7a5a40);
+    for (const y of [16, 92]) for (const s of [-1, 1]) g.box(25, y > 50 ? 66 : 58, 1.4, 60 + s * 15.5, Y + y, 5, 0x86664a);
+    g.ball(2.6, 33, Y + 84, 7, 0xb79a58, {}, 10);
+    g.box(150, 5, 46, -90, Y + 62, 25, oak);
+    for (const x of [-160, -20]) for (const z of [8, 42]) g.box(7, 62, 7, x, Y, z, dark);
+    g.box(150, 48, 2, -90, Y + 78, 2, 0x5f4a37);
+    for (let i = 0; i < 9; i++) g.box(3, 16 + (i % 4) * 5, 2, -152 + i * 15, Y + 92, 4, [0x8f949a, 0xa04038, 0x3f5f7a][i % 3]!);
+    for (let i = 0; i < 7; i++) g.cyl(3.4, 3.4, 8, -146 + i * 9, Y + 67, 14, [0xa84038, 0x3b6a8a, 0xc49a3c, 0x44704e][i % 4]!, {}, 12);
+    g.box(22, 14, 16, -40, Y + 67, 20, 0x9a7a52);
+  });
+  // Weihnachtsbaum in der Ecke
+  const X = SIDE - 105, Z = BACK + 95;
+  g.cyl(13, 10, 17, X, Y, Z, 0x7b332d, {}, 16);
+  for (let i = 0; i < 7; i++) g.cone(57 - i * 7.2, 46, X, Y + 14 + i * 23, Z, i % 2 ? 0x274a37 : 0x2c523d, {}, 22);
+  for (let i = 0; i < 170; i++) {
+    const t = rng(), a = rng() * TAU, r = (57 - t * 50) * 0.84;
+    g.ball(1.2 + rng() * 0.7, X + Math.cos(a) * r, Y + 18 + t * 160, Z + Math.sin(a) * r, [0xffb765, 0xff6a4a, 0xffd98a, 0x7fc4ff][i % 4]!, { glow: 1.5 }, 6);
+  }
+  g.add(starGeo(), X, Y + 206, Z, 9, 9, 9, 0xffd98a, { glow: 1.6 });
+  for (let i = 0; i < 9; i++) {
+    const w = 15 + rng() * 17, h = 9 + rng() * 17, a = i * 0.7 + 1.4, x = X + Math.cos(a) * (62 + (i % 2) * 14), z = Z + Math.sin(a) * (54 + (i % 2) * 16);
+    const c = [0xa03a34, 0x3d5f78, 0xb08a42, 0x47684f, 0xc9bda6][i % 5]!;
+    g.at(x, 0, z, rng() * 3, () => {
+      g.box(w, h, w * 0.8, 0, Y, 0, c);
+      g.box(w * 0.16, h + 0.4, w * 0.82, 0, Y, 0, 0xd9c9a4);
+      g.box(w * 1.01, h + 0.4, w * 0.14, 0, Y, 0, 0xd9c9a4);
+    });
+  }
+  // Sessel, Hocker, Leiter und Bausatzkartons entlang der Rückwand
+  g.at(-SIDE + 110, 0, BACK + 90, 0.7, () => {
+    g.box(64, 20, 58, 0, Y + 14, 0, 0x4c6a5c);
+    g.box(68, 60, 15, 0, Y + 14, -28, 0x456154);
+    for (const s of [-1, 1]) g.box(14, 40, 58, s * 34, Y + 8, 0, 0x456154);
+    g.box(34, 26, 9, 4, Y + 34, -16, 0xa88445, { rx: -0.25 });
+  });
+  for (let i = 0; i < Math.floor(SIDE / 60); i++) {
+    const x = -SIDE + 240 + i * 118 + rng() * 26;
+    if (x > SIDE - 210) break;
+    let y = Y;
+    for (let k = 0; k < 1 + (i % 3); k++) {
+      const w = 40 - k * 7, h = 13 + rng() * 9;
+      g.box(w, h, 28 - k * 3, x, y, BACK + 28, [0x8f7350, 0x7c3a34, 0x3b5264, 0xa88445, 0x44634f][rng.int(5)]!, { ry: (rng() - 0.5) * 0.3 });
+      y += h;
+    }
+  }
+  return new THREE.Mesh(g.build(), roomMaterial());
+}

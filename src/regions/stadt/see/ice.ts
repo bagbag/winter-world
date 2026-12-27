@@ -235,11 +235,13 @@ iceSnow = mix(open*0.95, max(dust, smoothstep(0.55,1.0,shore)*0.9), clear);
 ice = mix(ice, vec3(0.80,0.86,0.95), iceSnow);
 diffuseColor.rgb = ice;
 iceRough = mix(0.16+0.30*max(mark*0.6,cut)+0.10*n3, 0.95, smoothstep(0.05,0.6,iceSnow));
+// Aus der Ferne liegen viele Rillen in einem Bildpunkt: Der Sonnenspiegel wird breit und matt statt den ganzen See zu überstrahlen.
+iceRough = max(iceRough, 0.46*smoothstep(0.015,0.12,px));
 
 // Spiegelung: Himmel und die Lampen am Ufer
 float bare = 1.0-iceSnow, fres = 0.045 + 0.955*pow(1.0-clamp(V3.y,0.0,1.0),5.0);
 vec2 rv = -V3.xz/max(V3.y,0.25)*1.6; vec3 rl = vec3(0.0);
-for (int i=1;i<6;i++) rl += texture2D(uLight, mapUv(p + rv*float(i)*1.15 + (vec2(n2,n3)-0.5)*0.55)).rgb;
+for (int i=1;i<6;i++) rl += lightAt(p + rv*float(i)*1.15 + (vec2(n2,n3)-0.5)*0.55);
 iceGlow = bare*( rl*0.30*(0.18+fres) + fres*(vec3(0.42,0.52,0.64)*uDay + vec3(0.02,0.032,0.065)) + uAurora*vec3(0.03,0.20,0.13)*(0.4+fres) );
 iceGlow += glow*(1.0-iceSnow*0.75)*(1.0-clamp(wall*0.12+cut*0.35,0.0,0.5));
 `;
@@ -276,7 +278,7 @@ export function createIce(share: Partial<IceState> = {}, size = 2048): Ice {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
   g.setIndex(idx);
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'eis';

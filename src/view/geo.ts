@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+import { STUFF, type Stuff } from './surface.ts';
 
-export type Opt = { ry?: number; rx?: number; rz?: number; snow?: number; glow?: number; q?: number; sx?: number; sy?: number; sz?: number };
+export type Opt = { ry?: number; rx?: number; rz?: number; snow?: number; glow?: number; q?: number; sx?: number; sy?: number; sz?: number; stuff?: Stuff };
+/** Ein Bauteil, bevor es ins Netz eingeht. `size` ist seine zweitgrößte Ausdehnung in Welteinheiten. */
+export type Part = { shape: THREE.BufferGeometry; at: THREE.Matrix4; r: number; g: number; b: number; snow: number; glow: number; q: number; stuff: number; size: number };
+
 const cache = new Map<string, THREE.BufferGeometry>();
 const unit = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
   let g = cache.get(key);
@@ -11,25 +15,102 @@ const unit = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeomet
   }
   return g;
 };
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), V = new THREE.Vector3(), N3 = new THREE.Matrix3();
+const Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), N3 = new THREE.Matrix3();
+
+/** Maserung folgt der längsten Kante: Pfosten senkrecht, Bretter waagerecht. */
+function code(s: Stuff, m: THREE.Matrix4): number {
+  if (s !== 'holz') return STUFF[s];
+  const e = m.elements;
+  const l = [0, 4, 8].map((k) => Math.hypot(e[k]!, e[k + 1]!, e[k + 2]!)), top = Math.max(...l), k = l.indexOf(top) * 4;
+  return Math.abs(e[k + 1]!) > 0.7 * top ? 2 : 1;
+}
+function sizeOf(shape: THREE.BufferGeometry, m: THREE.Matrix4): number {
+  if (!shape.boundingBox) shape.computeBoundingBox();
+  const b = shape.boundingBox!, e = m.elements;
+  const x = (b.max.x - b.min.x) * Math.hypot(e[0]!, e[1]!, e[2]!), y = (b.max.y - b.min.y) * Math.hypot(e[4]!, e[5]!, e[6]!), z = (b.max.z - b.min.z) * Math.hypot(e[8]!, e[9]!, e[10]!);
+  return x + y + z - Math.max(x, y, z) - Math.min(x, y, z);
+}
 
 /**
- * Sammelt einfache Körper in einem einzigen Netz mit Eckfarben.
- * `aMat` = (Schnee bleibt liegen, Leuchten, Stromviertel). Leuchten > 0 hängt am Netz, < 0 brennt immer.
+ * Verschmilzt Teile zu einem Netz, auf Wunsch in Häppchen. `aMat` = (Schnee bleibt liegen, Leuchten, Stromviertel, Werkstoff).
+ * `packed` braucht 24 statt 52 Byte je Ecke und verlangt ein Material mit `packed: true`.
  */
+export class Baker {
+  private parts: readonly Part[];
+  private packed: boolean;
+  private pos: Float32Array<ArrayBuffer>;
+  private nor: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
+  private col: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>;
+  private mat: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
+  private next = 0;
+  private o = 0;
+  constructor(parts: readonly Part[], packed = false) {
+    let n = 0;
+    for (const p of parts) n += p.shape.getAttribute('position').count;
+    this.parts = parts;
+    this.packed = packed;
+    this.pos = new Float32Array(n * 3);
+    this.nor = packed ? new Int8Array(n * 4) : new Float32Array(n * 3);
+    this.col = packed ? new Uint8Array(n * 4).fill(255) : new Float32Array(n * 3);
+    this.mat = packed ? new Int8Array(n * 4) : new Float32Array(n * 4);
+  }
+  /** Rund `vertices` Ecken weiterrechnen; true, wenn alles fertig ist */
+  step(vertices = Infinity): boolean {
+    const { packed, pos, nor, col, mat } = this, ns = packed ? 4 : 3, nk = packed ? 127 : 1, cs = ns, end = this.o + vertices;
+    const tone = packed ? (v: number) => 255 * Math.sqrt(Math.min(1, v)) + 0.5 : (v: number) => v;
+    let o = this.o;
+    while (this.next < this.parts.length && o < end) {
+      const part = this.parts[this.next++]!;
+      const a = part.shape.getAttribute('position').array, b = part.shape.getAttribute('normal').array, c = part.shape.getAttribute('color')?.array;
+      const e = part.at.elements, t = N3.getNormalMatrix(part.at).elements, count = a.length / 3;
+      for (let i = 0; i < count; i++, o++) {
+        const x = a[i * 3]!, y = a[i * 3 + 1]!, z = a[i * 3 + 2]!, u = b[i * 3]!, v = b[i * 3 + 1]!, w = b[i * 3 + 2]!;
+        pos[o * 3] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
+        pos[o * 3 + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
+        pos[o * 3 + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
+        const nx = t[0]! * u + t[3]! * v + t[6]! * w, ny = t[1]! * u + t[4]! * v + t[7]! * w, nz = t[2]! * u + t[5]! * v + t[8]! * w, l = nk / (Math.hypot(nx, ny, nz) || 1);
+        nor[o * ns] = nx * l;
+        nor[o * ns + 1] = ny * l;
+        nor[o * ns + 2] = nz * l;
+        col[o * cs] = tone(part.r * (c ? c[i * 3]! : 1));
+        col[o * cs + 1] = tone(part.g * (c ? c[i * 3 + 1]! : 1));
+        col[o * cs + 2] = tone(part.b * (c ? c[i * 3 + 2]! : 1));
+        mat[o * 4] = packed ? part.snow * 100 : part.snow;
+        mat[o * 4 + 1] = packed ? Math.max(-127, Math.min(127, Math.round(part.glow * 32))) : part.glow;
+        mat[o * 4 + 2] = part.q;
+        mat[o * 4 + 3] = part.stuff;
+      }
+    }
+    this.o = o;
+    return this.next === this.parts.length;
+  }
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry(), s = this.packed ? 4 : 3;
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor, s, this.packed));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col, s, this.packed));
+    g.setAttribute('aMat', new THREE.BufferAttribute(this.mat, 4));
+    return g;
+  }
+}
+export function bake(parts: readonly Part[], packed = false): THREE.BufferGeometry {
+  const b = new Baker(parts, packed);
+  b.step();
+  return b.geometry();
+}
+
+/** Sammelt einfache Körper; `build` macht daraus ein Netz mit Eckfarben, `Tiles` viele sortierte. */
 export class Geo {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private col: number[] = [];
-  private mat: number[] = [];
+  readonly parts: Part[] = [];
   private stack: THREE.Matrix4[] = [new THREE.Matrix4()];
   snow = 1;
   /** Grundleuchten für alles, was kein eigenes angibt */
   glow = 0;
   q = 5;
+  stuff: Stuff = 'lack';
 
   get empty(): boolean {
-    return this.pos.length === 0;
+    return this.parts.length === 0;
   }
   at(x: number, y: number, z: number, ry: number, fn: () => void, scale = 1): void {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(scale, scale, scale));
@@ -38,21 +119,10 @@ export class Geo {
     this.stack.pop();
   }
   add(g: THREE.BufferGeometry, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, o: Opt = {}): this {
-    M.compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), S.set(sx * (o.sx ?? 1), sy * (o.sy ?? 1), sz * (o.sz ?? 1)));
-    M.premultiply(this.stack[this.stack.length - 1]!);
-    N3.getNormalMatrix(M);
+    const m = new THREE.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), S.set(sx * (o.sx ?? 1), sy * (o.sy ?? 1), sz * (o.sz ?? 1)));
+    m.premultiply(this.stack[this.stack.length - 1]!);
     C.set(color);
-    const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color');
-    const sn = o.snow ?? this.snow, gl = o.glow ?? this.glow, q = o.q ?? this.q;
-    for (let i = 0; i < p.count; i++) {
-      V.fromBufferAttribute(p, i).applyMatrix4(M);
-      this.pos.push(V.x, V.y, V.z);
-      V.fromBufferAttribute(n, i).applyMatrix3(N3).normalize();
-      this.nor.push(V.x, V.y, V.z);
-      if (c) this.col.push(C.r * c.getX(i), C.g * c.getY(i), C.b * c.getZ(i));
-      else this.col.push(C.r, C.g, C.b);
-      this.mat.push(sn, gl, q);
-    }
+    this.parts.push({ shape: g, at: m, r: C.r, g: C.g, b: C.b, snow: o.snow ?? this.snow, glow: o.glow ?? this.glow, q: o.q ?? this.q, stuff: code(o.stuff ?? this.stuff, m), size: sizeOf(g, m) });
     return this;
   }
   /** Quader; y ist die Unterkante. */
@@ -90,12 +160,7 @@ export class Geo {
     return this.add(unit('beam', () => new THREE.CylinderGeometry(1, 1, 1, 6).rotateX(Math.PI / 2)), (a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
   }
   build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aMat', new THREE.Float32BufferAttribute(this.mat, 3));
-    return g;
+    return bake(this.parts);
   }
   mesh(material: THREE.Material, cast = true, receive = true): THREE.Mesh {
     const m = new THREE.Mesh(this.build(), material);

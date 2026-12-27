@@ -79,11 +79,12 @@ export const rod = (g: Geo, a: readonly number[], b: readonly number[], r: numbe
 };
 export const hoop = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}): Geo => g.add(hoopShape(), x, y, z, r, r, r, color, { snow: 0, ...o });
 
-/** Werkstoffe an einer Stelle: Sobald `Opt` eine Oberfläche kennt (Ziegel, Maserung, Putz), wird sie nur hier eingetragen. */
-export const HOLZ: Opt = { snow: 0.4 };
-export const PUTZ: Opt = {};
-export const MAUER: Opt = {};
-export const STEIN: Opt = { snow: 0.8 };
+/** Werkstoffe der Häuser, nur hier eingetragen */
+export const HOLZ: Opt = { snow: 0.4, stuff: 'holz' };
+export const PUTZ: Opt = { stuff: 'putz' };
+export const MAUER: Opt = { stuff: 'mauer' };
+export const STEIN: Opt = { snow: 0.8, stuff: 'stein' };
+/** Die Ziegelreihen sind geformt, ein Muster darüber läge schief dazu. */
 export const ZIEGEL: Opt = { snow: 0 };
-export const METALL: Opt = { snow: 0.3 };
-export const DECKE: Opt = { snow: 1 };
+export const METALL: Opt = { snow: 0.3, stuff: 'metall' };
+export const DECKE: Opt = { snow: 1, stuff: 'schnee' };

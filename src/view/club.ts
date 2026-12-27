@@ -60,7 +60,7 @@ export class Club {
     const tg = new THREE.BufferGeometry();
     tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    tg.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+    tg.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
     tg.setIndex(idx);
     tg.computeVertexNormals();
     this.group.add(new THREE.Mesh(tg, matInterior));
