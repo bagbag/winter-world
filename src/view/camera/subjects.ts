@@ -51,7 +51,11 @@ const put = (out: Point, x: number, y: number, z: number): true => {
 const figure = (key: string, p: { x: number; y: number; z: number; visible: boolean; size: number }, pose: () => 'aufrecht' | 'liegt' | 'tier'): Subject => ({
   key, known: false, wide: 0.26, tall: 0.28, at: (_, out) => put(out, p.x, p.y + { aufrecht: 0.84, liegt: 0.35, tier: 0.42 }[pose()] * p.size, p.z) && p.visible,
 });
-export const person = (p: Person): Subject => figure(`figur:${p.id}`, p, () => (p.kind === 'fuchs' ? 'tier' : 'aufrecht'));
+export function person(p: Person): Subject {
+  const f = figure(`figur:${p.id}`, p, () => (p.kind === 'fuchs' ? 'tier' : 'aufrecht'));
+  // Fahrgäste der Seilbahn zeichnet die Gondel; ihre Lage bleibt trotzdem die der Figur.
+  return { ...f, at: (t, out) => f.at(t, out) || p.aboard === 'seilbahn' };
+}
 export const elf = (e: Elf): Subject => figure(`wichtel:${e.id}`, e, () => (e.pose === 'liegt' ? 'liegt' : 'aufrecht'));
 export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, known: true, wide: 1.3, tall: 0.75, at: (t, out) => (carAt(w, id, t, o), put(out, o.x, 0.9, o.z)) });
 /** Bei Zügen steht der zweite Wagen in der Mitte, so sind Lok und Anfang des Zugs im Bild. */

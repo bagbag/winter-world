@@ -4,11 +4,28 @@ import { pose } from './core/path.ts';
 import { shots } from './regions/all-shots.ts';
 import { dolly, orbit, type Shot } from './regions/shots.ts';
 import { Events } from './sim/events.ts';
+import type { Vehicle } from './sim/traffic.ts';
 import type { World } from './sim/world.ts';
-import { ceilingAt } from './view/camera.ts';
+import type { FilmGuard } from './view/camera/film-guard.ts';
 
 const o = pose();
 
+/** Bleibt bei dem Lieferwagen, mit dem sie begann, auch wenn er unterwegs parkt. */
+function paket(): Shot {
+  let van: Vehicle | undefined, last = 1;
+  return {
+    id: 'paket', dur: 19, ap: 1.1, want: (w) => (w.traffic.cars.some((c) => c.kind === 'lieferwagen' && !c.parked) ? 1.9 : 0),
+    frame: (u, w, p, l) => {
+      if (!van || u < last) van = w.traffic.cars.find((q) => q.kind === 'lieferwagen' && !q.parked) ?? w.traffic.cars[0]!;
+      last = u;
+      const m = w.people.couriers[van.id];
+      w.traffic.pose(van, o);
+      if (m?.visible) l.set((o.x + m.x) / 2, 1, (o.z + m.z) / 2);
+      else l.set(o.x, 1, o.z);
+      p.set(o.x - 7 + u * 3, 13, o.z + 13);
+    },
+  };
+}
 /** Einstellungen über die ganze Anlage; alles Örtliche steht in den Ordnern der Areale. */
 const wide: readonly Shot[] = [
   orbit('panorama', 26, [0, 2, 2], 158, 92, 66, -0.34, 0.3, () => 1.5),
@@ -21,17 +38,7 @@ const wide: readonly Shot[] = [
       p.set(o.x + o.dx * (12 - u * 14) - o.dz * 15, 5.5 + u * 3, o.z + o.dz * (12 - u * 14) + o.dx * 15);
     },
   },
-  {
-    id: 'paket', dur: 19, ap: 1.1, want: (w) => (w.traffic.cars.some((c) => c.kind === 'lieferwagen' && !c.parked) ? 1.9 : 0),
-    frame: (u, w, p, l) => {
-      const c = w.traffic.cars.find((q) => q.kind === 'lieferwagen' && !q.parked) ?? w.traffic.cars[0]!;
-      const m = w.people.couriers[c.id];
-      w.traffic.pose(c, o);
-      if (m?.visible) l.set((o.x + m.x) / 2, 1, (o.z + m.z) / 2);
-      else l.set(o.x, 1, o.z);
-      p.set(o.x - 7 + u * 3, 13, o.z + 13);
-    },
-  },
+  paket(),
   dolly('katze', 24, [74, 26, 52], [84, 21, 44], [128, 13, 20], [131, 13, 20], (w) => (w.events.t.katze! >= 0 && w.events.t.katze! < 9 ? 1000 : 0)),
   orbit('strom', 26, [-6, 2, 8], 96, 62, 54, -0.2, 0.25, (w) => (w.power.out ? 6 : 0)),
   dolly('polarlicht', 28, [-22, 13, 96], [16, 17, 98], [-4, 33, -40], [8, 35, -40], (w) => (w.events.aurora > 0.15 ? 30 : 0)),
@@ -63,13 +70,15 @@ export class Director {
   private look = new THREE.Vector3();
   private sPos = new THREE.Vector3();
   private sLook = new THREE.Vector3();
+  private guard: FilmGuard;
   private fresh = true;
   /** 0…1 Abblende */
   veil = 1;
   still = false;
 
-  constructor(shots: Shot[]) {
+  constructor(shots: Shot[], guard: FilmGuard) {
     this.shots = shots;
+    this.guard = guard;
     this.shot = shots[0]!;
   }
   cut(id?: string): void {
@@ -107,13 +116,13 @@ export class Director {
     }
     this.veil = Math.max(1 - smooth(0, FADE, this.t), smooth(this.shot.dur - FADE, this.shot.dur, this.t));
     this.shot.frame(this.still ? 0.5 : this.t / this.shot.dur, w, this.pos, this.look);
-    if (!this.shot.free) this.pos.y = Math.max(this.pos.y, ceilingAt(this.pos.x, this.pos.z) + 0.6);
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt * 2.6);
+    const cut = this.fresh, k = cut ? 1 : 1 - Math.exp(-dt * 2.6);
     this.fresh = false;
     this.sPos.lerp(this.pos, k);
     this.sLook.lerp(this.look, k);
     cam.position.copy(this.sPos);
+    this.guard.apply(cam.position, this.sLook, cam, dt, cut, this.shot.free ?? false);
     cam.lookAt(this.sLook);
-    return { focus: this.sPos.distanceTo(this.sLook), aperture: this.shot.ap ?? 0.85, look: this.sLook };
+    return { focus: cam.position.distanceTo(this.sLook), aperture: this.shot.ap ?? 0.85, look: this.sLook };
   }
 }

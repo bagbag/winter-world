@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { makeRng } from '../src/core/math.ts';
+import type { RegionPlan } from '../src/regions/contract.ts';
 import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
+import { regionBlocks } from '../src/view/camera/city.ts';
 import { hidden } from '../src/view/camera/evade.ts';
 import { driveOf } from '../src/view/camera/gestures.ts';
 import { CameraRig, type Setting } from '../src/view/camera/rig.ts';
 import { Sight, type Solid } from '../src/view/camera/sight.ts';
-import { citySolids, cityTerrain, cityWalls, movers } from '../src/view/camera/solids.ts';
+import { blockSolid, citySolids, cityTerrain, cityWalls, movers } from '../src/view/camera/solids.ts';
 import { car, elf, person, train, type Subject } from '../src/view/camera/subjects.ts';
 import { plantTrees } from '../src/view/nature.ts';
+import { PEAK, heightAt } from '../src/world/layout.ts';
 
 const FPS = 60;
 const flat = { half: [120, 75] as const, height: () => 0, hollows: [] };
@@ -158,6 +161,15 @@ test('Schauebene: vor der Fabrik führt Ziehen durch die Etagen und oben weich i
   const p = r.cam.position;
   assert.ok(r.goal.z < 50 && !r.set.sight.inHollow(p.x, p.y, p.z), `Kamera steckt in der Fabrik: ${p.toArray()}`);
   assert.ok(hop < 1.5, `größter Kamerasprung ${hop}`);
+});
+
+test('Bauten der Regionen: Oberkante zählt ab Boden, auch auf dem Berg, und die Stadt bleibt bei ihren genauen Körpern', () => {
+  const block = { x: PEAK.x, z: PEAK.z, ry: 0, w: 4, d: 4, top: 3, solid: true }, y = heightAt(block.x, block.z), s = new Sight(cityTerrain, [blockSolid(block)]);
+  assert.ok(y > 20, 'der Fall braucht einen Berg');
+  assert.ok(!s.clear(block.x - 9, y + 2.5, block.z, block.x + 9, y + 2.5, block.z), 'knapp unter der Oberkante ist es verdeckt');
+  assert.ok(s.clear(block.x - 9, y + 3.5, block.z, block.x + 9, y + 3.5, block.z), 'darüber ist es frei');
+  const plan = (key: 'stadt' | 'harzmeer') => ({ key, plots: [], places: [], blocks: [block], districts: { platz: { places: [], blocks: [{ ...block, top: 5 }] } } }) as unknown as RegionPlan;
+  assert.deepEqual(regionBlocks([plan('stadt'), plan('harzmeer')]).map((b) => b.top), [3, 5]);
 });
 
 test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {

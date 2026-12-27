@@ -1,22 +1,26 @@
 /** Was der Kamera im Weg steht, aus Lageplan und Bauplänen. Maße wie in buildings.ts, market.ts, nature.ts und workshop-rooms.ts. */
+import { lerp } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
+import { GIPFEL, MITTE, TAL } from '../../regions/stadt/seilbahn-piste/seil.ts';
+import type { Block } from '../../regions/contract.ts';
 import { HUT, PAVILION } from '../../regions/stadt/see/masse.ts';
+import { plan as westwald } from '../../regions/stadt/westwald/plan.ts';
+import { CABLE_LEN, PROPS, ropeAt } from '../../sim/cableway.ts';
 import { FLOOR } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
 import {
-  HALF_X, HALF_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House, type Rect,
+  HALF_X, HALF_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House,
 } from '../../world/layout.ts';
 import { lookOf, type Look } from '../houses/look.ts';
 import type { Site } from '../houses/pen.ts';
 import { townSite } from '../houses/site.ts';
 import { TOWN } from '../houses/town.ts';
+import { PLACES, POSTS } from '../rolling/trackwork.ts';
 import type { Hollow, Solid, Terrain } from './sight.ts';
 import { carAt, trainAt } from './subjects.ts';
 import type { ViewWall } from './walls.ts';
 
 export type TreeSpot = { readonly x: number; readonly z: number; readonly s: number; readonly kind: number };
-/** Vereinfachte Grundfläche mit Oberkante, wie sie Regionen als `Content.blocks` liefern */
-export type Block = Rect & { readonly top: number };
 
 const box = (x: number, z: number, w: number, d: number, y0: number, y1: number, ry = 0): Solid => ({ kind: 'quader', x, z, ry, w, d, y0, y1 });
 const roof = (x: number, z: number, w: number, d: number, y0: number, h: number, ry = 0): Solid => ({ kind: 'dach', x, z, ry, w, d, y0, y1: y0 + h });
@@ -51,7 +55,10 @@ export function treeSolid(t: TreeSpot): Solid {
   if (t.kind === 2) return cone(t.x, t.z, 0.75 * s, 0.45 * s, y + 1.2 * s, y + 2.5 * s);
   return t.kind === 1 ? cone(t.x, t.z, 0.86 * s, 0.06, y + 0.4 * s, y + 5.1 * s) : cone(t.x, t.z, 1.24 * s, 0.08, y + 0.4 * s, y + 4.1 * s);
 }
-export const blockSolid = (b: Block): Solid => box(b.x, b.z, b.w, b.d, heightAt(b.x, b.z) - 0.5, b.top, b.ry);
+export function blockSolid(b: Block): Solid {
+  const y = heightAt(b.x, b.z);
+  return box(b.x, b.z, b.w, b.d, y - 0.5, y + b.top, b.ry);
+}
 
 function station(): Solid[] {
   const out: Solid[] = [];
@@ -97,8 +104,9 @@ function landmarks(): Solid[] {
   out.push(box(12, 54.28, 7.2, 0.16, 0, 3.2), box(12, 58.37, 7.2, 0.26, 2.7, 3.2), roof(12, 56.35, 4.8, 7.2, 3.1, 2.1, Math.PI / 2));
   for (const x of [8.48, 15.52]) out.push(box(x, 56.3, 0.16, 4.2, 0, 3.2));
   for (const x of [8.55, 12, 15.45]) out.push(box(x, 58.33, 0.36, 0.34, 0, 2.72));
-  // Salzturm auf Stelzen, Pausenraum, Kranmast, Adventskranz, Kegeltanne
-  out.push(box(-19.2, 55.7, 2.8, 2.6, 3.05, 5.7), box(6.4, 56.35, 4, 4.3, 0, 3.9), box(2.25, 54.95, 0.6, 0.6, 0, 6.7), box(0, 58.5, 2.2, 2.2, 2.9, 4.2), cone(-32.6, 56.5, 1.3, 0.1, 0, 3.6));
+  // Salzturm auf Stelzen, Pausenraum, Kegeltanne; Kran mit Ausleger, Gegengewicht und Adventskranz
+  out.push(box(2.25, 54.95, 0.6, 0.6, 0, 6.2), box(2.67, 57, 0.4, 4.2, 4.55, 6.45, 0.2), box(2.13, 54.34, 0.8, 0.42, 4.2, 4.7, 0.2), cone(3.08, 59.07, 1.1, 1.1, 2.8, 4.2));
+  out.push(box(-19.2, 55.7, 2.8, 2.6, 3.05, 5.7), box(6.4, 56.35, 4, 4.3, 0, 3.9), cone(-32.6, 56.5, 1.3, 0.1, 0, 3.6));
   for (const t of trafos) out.push(box(t.x, t.z, 1.8, 1.6, 0, 2.15, t.ry), roof(t.x, t.z, 2.1, 1.9, 2.1, 0.8, t.ry));
   // Tunnelportale: zwei Pfeiler und der Bogen darüber
   for (const p of portals) {
@@ -106,11 +114,28 @@ function landmarks(): Solid[] {
     for (const s of [-1, 1]) out.push(box(...L(s * 3.4, 0), 3.4, 1.2, -0.3, 7.5, ry));
     out.push(box(...L(0, 0), 9.6, 1.2, 3.7, 7.6, ry));
   }
-  // Seilbahn: Tal, Bergdorf, Gipfel. Offene Hallen, darum Dach und Rückwand getrennt.
-  out.push(box(58, 1.9, 5.6, 2, 0, 2.8), box(58, 0.2, 6.4, 6, 5, 5.45), box(58, 2.8, 5.6, 0.2, 2.8, 5));
-  for (const [x, z, y, w, ry] of [[61.2, -16.6, heightAt(61.2, -16.6), 4.6, -0.15], [80.4, -40.6, PEAK.y, 5, -0.7]] as const) out.push(box(x, z, w + 0.4, 4, y + 4.2, y + 4.65, ry), box(x, z, w, 3.6, y - 1.2, y + 0.3, ry));
-  const ski = heightAt(105.3, -2.4) - 0.1;
-  out.push(box(105.3, -2.4, 4.2, 3.6, ski, ski + 2.1, -Math.PI / 2), roof(105.3, -2.4, 5, 4.8, ski + 2.05, 1.9, -Math.PI / 2));
+  // Seilbahn: Talstation mit Maschinenturm, Bahnsteig und Wärterhäuschen im Bergdorf, Schindelpilz auf dem Gipfel, Skihütte
+  const tilt = Math.atan2(TAL.x - MITTE.x, TAL.z - MITTE.z), V = from(TAL.x, TAL.z, tilt), Q = from(MITTE.x, MITTE.z, tilt), my = MITTE.y, gy = GIPFEL.y;
+  out.push(box(TAL.x, TAL.z - 0.4, 5.3, 6, 0, 1.76), box(...V(0, -2.55), 1.4, 0.08, 1.76, 4.5, tilt), box(...V(0, -2.1), 1.54, 1.96, 4.42, 6.1, tilt), roof(...V(0, -2.1), 2.6, 1.6, 6, 1.05, tilt + Math.PI / 2));
+  out.push(box(...Q(-0.1, 0.72), 1, 2, my + 1.3, my + 1.42, tilt), box(MITTE.x - 3.2, MITTE.z + 0.35, 1.12, 1.2, my - 0.7, my + 1.53), roof(MITTE.x - 3.2, MITTE.z + 0.35, 1.6, 1.36, my + 1.44, 0.68, Math.PI / 2));
+  out.push(cone(GIPFEL.x, GIPFEL.z, 1.25, 0.8, gy - 0.4, gy + 0.8), cone(GIPFEL.x, GIPFEL.z, 0.34, 0.26, gy + 0.8, gy + 4.7), cone(GIPFEL.x, GIPFEL.z, 2.75, 0.1, gy + 4.65, gy + 6.85));
+  const ski = heightAt(105.25, -2.4), H = from(105.25, -2.4, -Math.PI / 2);
+  out.push(box(105.25, -2.4, 4.1, 3.4, ski - 0.5, ski + 2.17, -Math.PI / 2), roof(105.25, -2.4, 5, 4.6, ski + 1.81, 1.87, -Math.PI / 2), box(...H(-0.9, -0.5), 0.6, 0.6, ski + 2.9, ski + 4.5, -Math.PI / 2));
+  // Gittermasten: Man sieht zwar hindurch, ruhiger ist es daneben.
+  for (const [i, [a, b]] of ([[TAL, MITTE], [MITTE, GIPFEL]] as const).entries())
+    for (const [t] of PROPS[i]!) {
+      const x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t), y = heightAt(x, z);
+      let arm = 0;
+      for (let q = 0; q < CABLE_LEN; q += 0.2) {
+        const r = ropeAt(q);
+        if (Math.hypot(r.x - x, r.z - z) < 1.6) arm = Math.max(arm, r.y + 0.55);
+      }
+      out.push(cone(x, z, Math.min(0.62, 0.3 + (arm - y) * 0.022), 0.2, y - 0.3, arm), box(x, z, 2.9, 0.24, arm, arm + 0.24, Math.atan2(b.x - a.x, b.z - a.z)));
+    }
+  // Bahntechnik: Stellwerk, Wasserkran, Bekohlung, Signalmasten
+  const { stellwerk: sw, wasserkran: wk, bekohlung: bk } = PLACES;
+  out.push(box(sw.x, sw.z, 3.6, 2.4, 0, 4.5, sw.yaw), box(wk.x, wk.z, 0.5, 0.5, 0, 3, wk.yaw), box(bk.x, bk.z, 1, 0.9, 0, 0.8, bk.yaw), box(bk.x, bk.z, 0.4, 0.4, 0.8, 4.3, bk.yaw));
+  for (const q of POSTS) out.push(box(q.x, q.z, 0.25, 0.25, 0, 3.9, q.yaw));
   // Bergdorf: Kapelle, Alm, Sonnenterrasse mit Schirm, Heuschober. Die Alm ist vorn offen.
   const ky = heightAt(66.8, -25);
   out.push(box(66.8, -25.2, 2.9, 4.2, ky, ky + 2.35), roof(66.8, -25.2, 4.55, 3.5, ky + 2.34, 2, Math.PI / 2), box(66.8, -23.6, 1.4, 1.4, ky, ky + 5.5), cone(66.8, -23.6, 0.8, 0.05, ky + 5.5, ky + 8.1));
@@ -129,6 +154,8 @@ function landmarks(): Solid[] {
   out.push(cone(-83.75, -33.15, 2.5, 2.3, 7.8, 18.9), box(-79.29, -38.73, 7, 0.5, 5.6, 15.2, 0.4), box(-74.85, -36.48, 0.5, 7.2, 6, 10.4, 0.4));
   out.push(box(-78.86, -30.23, 1.05, 0.7, 7.6, 11.6, 0.4), box(-75.88, -31.48, 1.05, 0.7, 7.6, 10.8, 0.4));
   out.push(cone(TWEEZERS[0], TWEEZERS[1], 0.9, 0.3, 0, 9.6));
+  // Wunschpost mit Kasten; Klassenzimmer im Obergeschoss, darunter ist frei
+  out.push(box(13.75, -3.85, 1.7, 1.1, 0, 2.5), box(15.45, -4.2, 1.8, 1.8, 0, 2.5), box(11.88, -3.44, 1.1, 0.62, 0, 2.1, 0.44), box(-40.2, -4.2, 2.1, 2.7, 1.85, 4.2));
   // Gartenlauben
   for (const x of [-25, -14.8, -10.5, 20.7, 24.6, 34.8, 38.6]) out.push(box(x, 69.3, 2.5, 2.4, 0, 2.15));
   return out;
@@ -152,10 +179,10 @@ function factory(): Solid[] {
   return out;
 }
 
-/** Alles Feste der heutigen Stadt. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
+/** Alles Feste der heutigen Stadt; im Westwald genügen die Grundflächen aus seinem Plan. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
 export function citySolids(trees: readonly TreeSpot[], extra: readonly Block[] = []): Solid[] {
   const site = townSite(trees);
-  return [...houses.flatMap((h) => houseSolids(h, site, TOWN[h.id])), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...extra.map(blockSolid)];
+  return [...houses.flatMap((h) => houseSolids(h, site, TOWN[h.id])), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...[...westwald.blocks!, ...extra].map(blockSolid)];
 }
 const W = WORKSHOP;
 const hollows: Hollow[] = [
@@ -168,18 +195,26 @@ export const cityWalls: ViewWall[] = [
 ];
 
 const o = pose();
-/** Züge und Autos, wie sie in `ahead` Sekunden ungefähr stehen werden */
+/** Lauf des Seils je Sekunde bei vollem Strom, wie in `World.step` */
+const ROPE_SPEED = 1.9;
+/** Züge, Autos und Gondeln, wie sie in `ahead` Sekunden ungefähr stehen werden */
 export function movers(w: World, ahead = 0): Solid[] {
   const out: Solid[] = [];
   for (const t of w.rail.trains)
     t.cars.forEach((c, k) => {
       if (ahead && t.v > 0.05) trainAt(w, t.id, c.back + c.len / 2, ahead, o);
       else w.rail.carPose(t, k, o);
-      out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.7, d: c.len, y0: 0.1, y1: 2.35, of: `zug:${t.id}` });
+      out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.7, d: c.len, y0: 0.1, y1: 2.8, of: `zug:${t.id}` });
     });
   for (const c of w.traffic.cars) {
     carAt(w, c.id, ahead, o);
-    out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.len, y0: 0.1, y1: 1.75, of: `auto:${c.id}` });
+    out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.len, y0: 0.1, y1: 2.1, of: `auto:${c.id}` });
+  }
+  // Gondeln: Wanne und Dach. Dazwischen sind sie offen, dort sieht man die Fahrgäste.
+  const line = w.people.cableway;
+  for (let i = 0; i < line.cabins.length; i++) {
+    const r = ropeAt(line.place(i) + ahead * ROPE_SPEED * w.power.level[4]!);
+    for (const [y0, y1] of [[-2.5, -1.88], [-1.21, -0.75]] as const) out.push({ kind: 'quader', x: r.x, z: r.z, ry: r.heading, w: 1.2, d: 1.3, y0: r.y + y0, y1: r.y + y1 });
   }
   return out;
 }

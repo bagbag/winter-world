@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PEEP, peepUniforms } from './camera/peep.ts';
 import { FRAG_STUFF, NORMAL_STUFF } from './surface.ts';
 import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
 
@@ -43,6 +44,7 @@ export const U = {
   uPx: { value: 0.0005 },
   /** Werkstoffe und Verschattung am Wandfuß: 0 aus, 1 an */
   uRich: { value: 1 },
+  ...peepUniforms,
 };
 
 export const GLSL_COMMON = /* glsl */ `
@@ -164,7 +166,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
@@ -172,6 +174,8 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         `#include <color_fragment>
         vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
         float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
+        // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
+        if (abs(vAbove) > 0.15) peep(vWp);
         ${o.frag ?? ''}
         ${aux ? FRAG_STUFF : ''}
         ${

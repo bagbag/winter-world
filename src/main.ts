@@ -15,8 +15,14 @@ import type { WeatherKind } from './sim/weather.ts';
 import { DAY_SECONDS, World, type Saved } from './sim/world.ts';
 import { DOORS } from './ui/advent.ts';
 import { UI, type Settings } from './ui/ui.ts';
-import { CameraRig } from './view/camera.ts';
+import { citySetting } from './view/camera/city.ts';
+import { FilmGuard } from './view/camera/film-guard.ts';
+import { listen } from './view/camera/gestures.ts';
+import { showPeep } from './view/camera/peep.ts';
+import { CameraRig } from './view/camera/rig.ts';
+import { car, elf as elfSubject, person as personSubject, train, type Subject } from './view/camera/subjects.ts';
 import { Engine, type Quality } from './view/engine.ts';
+import type { Eye } from './view/rolling/fleet.ts';
 import { Stage } from './view/stage.ts';
 import { gruss } from './regions/stadt/bahnhof/gruss.ts';
 import { HALF_Z, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houses } from './world/layout.ts';
@@ -37,7 +43,7 @@ const store = (k: string, v: unknown): void => {
   }
 };
 
-type Follow = { name: string; note: () => string; at: (o: { x: number; y: number; z: number }) => void; train: number; dist: number; /** Aufgeschnittene Räume sieht man nur von vorn. */ front?: boolean };
+type Follow = { name: string; note: () => string; subject: Subject; train: number; dist: number };
 
 async function main(): Promise<void> {
   const canvas = document.querySelector('canvas')!;
@@ -57,8 +63,9 @@ async function main(): Promise<void> {
   const eng = new Engine(canvas);
   eng.setQuality(S.quality === 'auto' ? (touch ? 'mittel' : 'hoch') : S.quality);
   const stage = new Stage(eng, w);
-  const rig = new CameraRig(eng.camera, canvas);
-  const film = new Director(makeShots());
+  const setting = citySetting(w), rig = new CameraRig(eng.camera, setting);
+  rig.resize(innerWidth, innerHeight);
+  const film = new Director(makeShots(), new FilmGuard(setting));
   const sound = new Sound(w);
   stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
 
@@ -68,7 +75,7 @@ async function main(): Promise<void> {
 
   let mode: 'film' | 'frei' = 'film', follow: Follow | null = null, ride = false, photo = false, aperture = 1.4, photoFocus = 0;
   let warp: number | null = null, idle = 0, started = false, pace = 1, pending: (() => void) | null = null;
-  const at = { x: 0, y: 0, z: 0 };
+  const cab: Eye = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
 
   const toFree = () => {
     if (mode === 'frei') return;
@@ -81,23 +88,22 @@ async function main(): Promise<void> {
     if (follow) ui.clearCard();
     follow = null;
     ride = false;
-    rig.locked = false;
+    rig.release();
   };
   const start = (f: Follow) => {
     toFree();
     follow = f;
     ride = false;
-    rig.locked = true;
-    rig.jump(f.front ? { dist: f.dist, yaw: 0, pitch: 0.1 } : { dist: f.dist, pitch: Math.max(0.42, Math.min(0.85, rig.goal.pitch)) });
+    rig.follow(f.subject, f.dist, f.name, S.calm);
     ui.card(f.name, f.note(), 0, [...(f.train >= 0 ? ([['mitfahren', 'Vorn mitfahren']] as [string, string][]) : []), ['los', 'Loslassen']]);
   };
   const person = (name: string): Follow | null => {
     const p = w.people.list.find((k) => k.name === name);
-    return p ? { name: p.name, note: () => p.note || 'ist einfach da', at: (o) => Object.assign(o, { x: p.x, y: p.y + 0.8, z: p.z }), train: -1, dist: 15 } : elf(name);
+    return p ? { name: p.name, note: () => p.note || 'ist einfach da', subject: personSubject(p), train: -1, dist: 15 } : elf(name);
   };
   const elf = (name: string): Follow | null => {
     const e = w.workshop.elves.find((k) => k.name === name);
-    return e ? { name: e.name, note: () => e.note || e.job, at: (o) => Object.assign(o, { x: e.x, y: e.y + 0.6, z: e.z }), train: -1, dist: 9, front: true } : null;
+    return e ? { name: e.name, note: () => e.note || e.job, subject: elfSubject(e), train: -1, dist: 9 } : null;
   };
 
   const ui = new UI(
@@ -147,6 +153,8 @@ async function main(): Promise<void> {
       ride: () => {
         ride = !ride;
         rideYaw = 0;
+        // Beim Aussteigen sucht die Kamera neu einen freien Platz.
+        if (!ride && follow) rig.follow(follow.subject, follow.dist, follow.name, S.calm);
         document.querySelector('[data-a=mitfahren]')!.textContent = ride ? 'Aussteigen' : 'Vorn mitfahren';
       },
       hide: () => undefined,
@@ -199,7 +207,7 @@ async function main(): Promise<void> {
       } else if (d.view) {
         toFree();
         const [x, z, yaw, pitch, dist] = d.view;
-        rig.jump({ x, z, yaw, pitch, dist }, S.calm);
+        rig.travel({ x, z, yaw, pitch, dist }, d.title, S.calm);
       } else if (d.person) {
         const f = person(d.person);
         if (f) {
@@ -217,7 +225,7 @@ async function main(): Promise<void> {
       if (d.view) {
         toFree();
         const [x, z, yaw, pitch, dist] = d.view;
-        rig.jump({ x, z, yaw, pitch, dist: Math.max(dist, 60) }, S.calm);
+        rig.travel({ x, z, yaw, pitch, dist: Math.max(dist, 60) }, d.title, S.calm);
       }
     }
   };
@@ -238,10 +246,10 @@ async function main(): Promise<void> {
     ['Die Kapelle', 'Kleinste Glocke der Platte, größtes Selbstbewusstsein.', 66.8, 13.5, -25],
     ['Geschenkefabrik', 'Eigenes Aggregat. Ein Stromausfall ist hier nur ein Gerücht.', -81, 16.2, 75],
   ];
-  rig.onTap = (px, py) => {
+  const onTap = (px: number, py: number) => {
     if (photo) {
-      const g = rig.ground(px, py);
-      if (g) photoFocus = eng.camera.position.distanceTo(g);
+      const g = rig.pick(px, py);
+      if (g) photoFocus = eng.camera.position.distanceTo(v.set(g.x, g.y, g.z));
       return;
     }
     if (!started || ui.woke) return;
@@ -262,11 +270,11 @@ async function main(): Promise<void> {
     if (eng.camera.position.z > HALF_Z) for (const e of w.workshop.elves) if (e.visible) test(e.x, e.y + 0.5, e.z, 1, () => start(elf(e.name)!));
     for (const c of w.traffic.cars) {
       w.traffic.pose(c, o);
-      test(o.x, 0.8, o.z, 2.2, () => start({ name: c.name, note: () => c.note, at: (k) => { w.traffic.pose(c, o); Object.assign(k, { x: o.x, y: 0.9, z: o.z }); }, train: -1, dist: 20 }));
+      test(o.x, 0.8, o.z, 2.2, () => start({ name: c.name, note: () => c.note, subject: car(w, c.id), train: -1, dist: 20 }));
     }
     w.rail.trains.forEach((t, i) => t.cars.forEach((_, k) => {
       w.rail.carPose(t, k, o);
-      test(o.x, 1.2, o.z, 3, () => start({ name: t.name, note: () => t.note, at: (q2) => { w.rail.carPose(t, Math.min(1, t.cars.length - 1), o); Object.assign(q2, { x: o.x, y: 1.2, z: o.z }); }, train: i, dist: 30 }));
+      test(o.x, 1.2, o.z, 3, () => start({ name: t.name, note: () => t.note, subject: train(w, i), train: i, dist: 30 }));
     }));
     test(SNOWMAN[0], 1.4, SNOWMAN[1], 2, () => ui.card('Der Schneemann', `Zurzeit ${(1 + w.people.snowman * 5.2).toFixed(1).replace('.', ',')} Einheiten hoch. Die Kinder haben Pläne.`, 7));
     for (const [n, t, x, y, z] of marks) test(x, y, z, 3.4, () => ui.card(n, t, 7));
@@ -278,8 +286,12 @@ async function main(): Promise<void> {
     idle = 0;
     if (started && mode === 'film') toFree();
   };
+  listen(canvas, rig, onTap);
 
-  addEventListener('resize', () => eng.resize());
+  addEventListener('resize', () => {
+    eng.resize();
+    rig.resize(innerWidth, innerHeight);
+  });
   const save = () => store('welt', w.save());
   setInterval(save, 15000);
   addEventListener('pagehide', save);
@@ -311,35 +323,38 @@ async function main(): Promise<void> {
     } else w.dayRate = pace;
     w.advance(dt);
 
-    let focus: number, want: number;
+    // Film und Kamera rechnen mit diesem Bildwinkel; die Mitfahrt weitet ihn erst danach.
+    const base = innerWidth / innerHeight < 0.8 ? 46 : 32;
+    if (eng.camera.fov !== base) {
+      eng.camera.fov = base;
+      eng.camera.updateProjectionMatrix();
+    }
+    let focus: number, want: number, near = 0, riding = false;
     if (mode === 'film') {
       const f = film.update(dt, w, eng.camera);
       focus = f.focus;
       // In der Weite ist alles scharf, erst aus der Nähe tritt der Hintergrund zurück.
       want = f.aperture * smooth(110, 30, focus);
+      near = Math.max(0.3, Math.min(6, focus * 0.06));
       veil = film.veil;
       v.copy(f.look);
     } else {
       veil = damp(veil, 0, 5, dt);
-      if (follow) {
-        follow.at(at);
-        ui.note(w.time > noteFrom ? follow.note() : (document.querySelector('#kopf span')?.textContent ?? ''));
-      }
-      rig.update(dt, follow ? at : null, S.calm);
-      v.set(rig.now.x, rig.now.y, rig.now.z);
+      if (follow) ui.note(w.time > noteFrom ? follow.note() : (document.querySelector('#kopf span')?.textContent ?? ''));
+      rig.update(dt, S.calm);
+      v.set(rig.shown.x, rig.shown.y, rig.shown.z);
       focus = eng.camera.position.distanceTo(v);
       want = 0.5 * smooth(70, 20, focus);
-      if (ride && follow && follow.train >= 0) {
-        const t = w.rail.trains[follow.train]!;
-        w.rail.point(t, -0.3, o);
-        const x = o.x, z = o.z;
-        w.rail.carPose(t, 0, o);
-        const a = Math.atan2(o.dx, o.dz) + rideYaw;
-        eng.camera.position.set(x - o.dz * 0.05, 2.15, z + o.dx * 0.05);
-        eng.camera.lookAt(x + Math.sin(a) * 12, 1.7, z + Math.cos(a) * 12);
+      const e = ride && follow && follow.train >= 0 ? stage.rolling.eye(w.rail.trains[follow.train]!.name, cab) : null;
+      if (e) {
+        const a = e.heading + rideYaw;
+        eng.camera.position.set(e.x, e.y, e.z);
+        eng.camera.lookAt(e.x + Math.sin(a) * 12, e.y - 0.7 + Math.tan(e.pitch) * 12 * Math.cos(rideYaw), e.z + Math.cos(a) * 12);
+        riding = true;
         focus = 16;
+        near = 0.08;
         want = 0;
-        v.set(x, 1, z);
+        v.set(e.x, 1, e.z);
       }
       if (started && !photo && !follow) idle += dt;
       if (idle > 75 && !S.calm && !document.querySelector('dialog[open]')) {
@@ -350,7 +365,7 @@ async function main(): Promise<void> {
     }
     // Im Tunnel ist es dunkel
     const c = eng.camera.position;
-    tunnel = damp(tunnel, ride && heightAt(c.x, c.z) > 5 ? 0.97 : 0, 7, dt);
+    tunnel = damp(tunnel, riding && heightAt(c.x, c.z) > 5 ? 0.97 : 0, 7, dt);
     if (photo) {
       want = aperture;
       if (photoFocus) focus = photoFocus;
@@ -361,15 +376,15 @@ async function main(): Promise<void> {
     // Im Fotomodus bestimmt der Regler die Unschärfe allein, sonst bleibt sie dezent.
     eng.sharp = photo ? 0.04 : 0.4;
     eng.blur = photo ? 0.0125 : 0.006;
-    const narrow = innerWidth / innerHeight;
-    const fov = ride ? 62 : narrow < 0.8 ? 46 : 32;
-    const near = ride ? 0.15 : Math.max(0.3, Math.min(6, focus * 0.06));
-    if (Math.abs(eng.camera.fov - fov) > 0.1 || Math.abs(eng.camera.near - near) > near * 0.04) {
+    // Frei stellt `rig` die Nahebene selbst ein.
+    const fov = riding ? 62 : base;
+    if (eng.camera.fov !== fov || (near && Math.abs(eng.camera.near - near) > near * 0.04)) {
       eng.camera.fov = fov;
-      eng.camera.near = near;
+      if (near) eng.camera.near = near;
       eng.camera.updateProjectionMatrix();
     }
     eng.camera.updateMatrixWorld();
+    showPeep(rig.peep, mode === 'frei' && !riding);
     w.viewer.look(c, v, mode === 'frei');
     stage.sky.setScale(eng.height / (2 * Math.tan((fov * Math.PI) / 360)));
     eng.begin();
@@ -387,7 +402,7 @@ async function main(): Promise<void> {
       });
     }
     sound.update(eng.camera);
-    ui.frame(mode === 'film', Math.max(veil, tunnel));
+    ui.frame(mode === 'film', Math.max(veil, tunnel, mode === 'frei' ? rig.veil : 0));
 
     if ((tick += dt) > 0.25) {
       tick = 0;

@@ -1,3 +1,4 @@
+import { lerp, smooth } from '../../../core/math.ts';
 import { dolly, type Shot } from '../../shots.ts';
 
 export const shots: readonly Shot[] = [
@@ -7,7 +8,9 @@ export const shots: readonly Shot[] = [
     frame: (u, w, p, l) => {
       const e = w.people.eilig;
       l.set(e.x, e.y + 0.9, e.z);
-      p.set(e.x + 6 - u * 3, e.y + 7.5, e.z + 10.5);
+      // Von Osten: Das Empfangsgebäude steht dann nie dazwischen. Auf dem Bahnsteig schaut die Kamera unter dem Glasdach entlang.
+      const k = smooth(39.5, 42, e.z);
+      p.set(e.x + 9.5 - u * 2, l.y + lerp(3, 1.1, k), e.z + lerp(-2, 1.5, k));
     },
   },
 ];

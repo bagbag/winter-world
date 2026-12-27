@@ -43,7 +43,7 @@ export type Plot = {
 /* Reine Daten ohne three und ohne world/layout.ts, das sich erst aus den Plänen baut. */
 /** Begehbar über Gelände, Wasser oder Gleis: Steg, Treppe, Brücke, Bahnsteig. Darf bis 15 Einheiten über das Grundstück reichen. */
 export type Deck = { readonly area: Rect; readonly height: (x: number, z: number) => number };
-/** Grundfläche eines Sonderbaus, `top` ist die Oberkante über dem Boden, `solid` heißt: niemand geht hindurch. Heute liest sie der Kontaktschatten; Wald und Kamera führen noch eigene Listen. */
+/** Grundfläche eines Sonderbaus, `top` ist die Oberkante über dem Boden, `solid` heißt: niemand geht hindurch. Der Kontaktschatten liest sie und, außer in der Stadt, die Kamera; Stadt und Wald führen noch eigene Listen. */
 export type Block = Rect & { readonly top: number; readonly solid: boolean };
 /** Wege knüpfen an eigene Punkte, an die `gates` der Region oder an eine Haustür („tür:mühle“). */
 export type Walk = {
