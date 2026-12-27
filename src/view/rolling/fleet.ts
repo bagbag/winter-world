@@ -34,7 +34,12 @@ const dress = (kinds: readonly CarKind[]): StockId[] => {
 };
 
 /** Bis hierher fein, bis dahin grob, danach die einteilige Fassung */
-const NEAR = 24;
+const NEAR = 8;
+/** Mitfahrende sind viele und klein: fein erst aus nächster Nähe */
+const FACE = 7;
+const CROWD = /^(gast|insasse)\//;
+/** Bis hierher sitzen Leute in den Fenstern */
+const FOLK = 70;
 const MID = 120;
 const POOLS = { warm: new THREE.Color(0xffd29a), vorn: new THREE.Color(0xffe2b0), rot: new THREE.Color(0xff3010), gelb: new THREE.Color(0xff9a20), blau: new THREE.Color(0x3a78ff) };
 
@@ -53,6 +58,7 @@ class Meter {
   tour = 0;
   counted = false;
   level = 2;
+  dist = 0;
   open = 0;
   work = 0;
   steer = 0;
@@ -73,9 +79,10 @@ class Meter {
 
 class Rider implements Ride {
   readonly body = new THREE.Matrix4();
-  len = 1; seed = 0; time = 0; v = 0; way = 0; before = 0; level: 0 | 1 = 0; night = 0; snow = 0; open = 0; work = 0; fill = 1; light = 1; brake = 0; hue = 0; steer = 0; tour = 0;
+  len = 1; seed = 0; time = 0; v = 0; way = 0; before = 0; level: 0 | 1 = 0; folk = true; night = 0; snow = 0; open = 0; work = 0; fill = 1; light = 1; brake = 0; hue = 0; steer = 0; tour = 0;
   /** Fernfassung: Teile bleiben weg, große Dampfwolken nicht */
   silent = false;
+  dist = 0;
   dt = 0;
   rails: Rails | null = null;
   head = 0;
@@ -107,7 +114,7 @@ class Rider implements Ride {
   }
   put(name: string, at: THREE.Matrix4, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, color?: THREE.Color): void {
     if (this.silent) return;
-    this.depot.put(name, this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, sx, sy, sz)), this.level, color);
+    this.depot.put(name, this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, sx, sy, sz)), this.dist > FACE && CROWD.test(name) ? 1 : this.level, color);
   }
   puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back = 0): void {
     if (this.silent && size < 0.3) return;
@@ -195,8 +202,11 @@ export class Rolling {
   }
   /** Stufe 0…2 nach Abstand; beim Zurückkehren muss man ein Stück näher heran, damit an der Grenze nichts springt. */
   private grade(m: Meter, o: Pose, camera?: THREE.Camera): number {
-    if (!camera) return (m.level = 1);
-    const d = this.cam.distanceTo(P.set(o.x, o.y + 1, o.z)), k = (l: number) => (m.level <= l ? 1.06 : 1);
+    if (!camera) {
+      m.dist = FOLK;
+      return (m.level = 1);
+    }
+    const d = m.dist = this.cam.distanceTo(P.set(o.x, o.y + 1, o.z)), k = (l: number) => (m.level <= l ? 1.06 : 1);
     return (m.level = d < NEAR * k(0) ? 0 : d < MID * k(1) ? 1 : 2);
   }
   private light(x: number, z: number, r: number, power: number, kind: keyof typeof POOLS): void {
@@ -241,7 +251,9 @@ export class Rolling {
         r.head = c.back + c.len / 2;
         r.seed = hash(i * 7.7 + u.id.length);
         r.fill = clamp(u.fill(i));
-        const g = this.grade(this.meter(`${u.id}/${i}`), o, camera);
+        const q = this.meter(`${u.id}/${i}`), g = this.grade(q, o, camera);
+        r.dist = q.dist;
+        r.folk = q.dist < FOLK;
         this.show(id, look, g);
         if (g === 2) {
           const load = `${id.replace('wagen', '')}/fern`;
@@ -287,7 +299,10 @@ export class Rolling {
     Object.assign(r, { v: c.v, way: m.way, before: m.last, light: c.light, brake: c.braking ? 1 : 0, open: m.open, work: m.work, steer: m.steer, tour: 0, hue: c.hue, snow: m.snow, seed: hash(c.id * 3.3), fill: a.fill });
     this.seat(o, c.len);
     const cast = kind === 'pkw' || kind === 'kombi' ? castOf(c.name, kind, c.id) : null, look = cast ? carLook(cast) : ROAD[kind as keyof typeof ROAD];
-    this.show(cast ? `auto/${cast.split('/')[1]}` : kind, look, this.grade(m, o, camera), paintOf(kind, c.hue));
+    const g = this.grade(m, o, camera);
+    r.dist = m.dist;
+    r.folk = m.dist < FOLK;
+    this.show(cast ? `auto/${cast.split('/')[1]}` : kind, look, g, paintOf(kind, c.hue));
 
     const F = c.len / 2;
     if (c.light > 0.02) {

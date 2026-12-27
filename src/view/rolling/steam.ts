@@ -248,23 +248,23 @@ export const steamLoco: Look = {
       r.put('dampf/schieber', f, s * 0.72, AXLE + 0.26, 0.55 + Math.sin(w) * 0.12);
     }
     if (r.snow > 0.03) r.put('dampf/haube', r.body, 0, 2.27 + r.snow * 0.1, CZ - 0.06);
-    if (rich) {
+    if (r.folk) {
       r.put('dampf/führer', r.body, -0.55, 1.47, CZ - 0.02, 0, r.v < 0.1 ? -0.9 : 0.05 + Math.sin(r.time * 0.4) * 0.15);
       // Der Heizer schaufelt vom Tender ins Feuerloch
       const k = r.v > 0.2 ? Math.sin(r.time * 1.5) : -0.4;
       r.put('dampf/heizer', r.body, 0.12, FLOOR, CZ - 0.34, k > 0.8 ? 0.12 : 0, Math.PI / 2 - k * 1.45);
     }
-    // Vier Auspuffschläge je Umdrehung, ab höherem Tempo verschmelzen sie
+    // Vier Auspuffschläge je Umdrehung, ab höherem Tempo verschmelzen sie zur Fahne
     if (r.v > 0.3) {
-      if (r.every((Math.PI * R) / 2) && (r.v < 3 || r.tick(16))) r.puff(0, 2.85, 2, 0.5 + 0.28 / (0.6 + r.v * 0.3), 0.97, 3.2, 1.7, 0.15);
+      if (r.every((Math.PI * R) / (r.v < 3 ? 2 : 5))) r.puff(0, 2.85, 2, 0.6 + 0.28 / (0.6 + r.v * 0.3), 0.97, 3.2, 1.7, 0.15);
       if (r.v < 2 && r.every(0.35)) for (const s of [-1, 1]) r.puff(s * 0.85, 0.6, 2.1, 0.2, 1, 0.9, 0.3, 0);
     } else {
-      if (r.tick(1.6)) r.puff(0, 2.85, 2, 0.32, 1, 3, 0.8);
+      if (r.tick(3)) r.puff(0, 2.85, 2, 0.34, 1, 3, 0.8);
       if (r.tick(2.2)) r.puff(0.1, 2.4, -0.72, 0.13, 1, 1, 1.4);
     }
   },
   pools: [{ z: 5.4, r: 5.5, power: 0.9, kind: 'vorn' }, { z: 9.5, r: 6.5, power: 0.4, kind: 'vorn' }, { z: -1.9, r: 3.4, power: 0.4, kind: 'warm' }],
-  eye: { x: 0.52, y: 2.0, z: CZ + 0.12 },
+  eye: { x: 0.6, y: 2.02, z: CZ + 0.34 },
 };
 
 /* ------------------------------------------------------------------ Tender */

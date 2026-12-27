@@ -86,12 +86,14 @@ class Sheet extends Geo {
     return this.add(thin(m === w ? 'x' : m === h ? 'y' : 'z'), x, y + h / 2, z, w, h, d, color, o);
   }
   override cyl(rt: number, rb: number, h: number, x: number, y: number, z: number, color: number, o?: Opt, seg = 10): this {
-    return super.cyl(rt, rb, h, x, y, z, color, o, this.rough ? Math.min(seg, Math.max(5, Math.round(seg * 0.6))) : seg);
+    return super.cyl(rt, rb, h, x, y, z, color, o, this.rough ? coarse(seg, Math.max(rt, rb)) : seg);
   }
   override ball(r: number, x: number, y: number, z: number, color: number, o?: Opt, detail = 10): this {
     return super.ball(r, x, y, z, color, o, this.rough ? Math.min(detail, 6) : detail);
   }
 }
+/** Große Räder und Kessel bleiben rund, sonst sieht man die Stufe. */
+const coarse = (seg: number, r: number): number => Math.min(seg, r > 0.4 ? 14 : r > 0.22 ? 10 : Math.max(5, Math.round(seg * 0.6)));
 const isRough = (g: Geo): boolean => g instanceof Sheet && g.rough;
 
 /* --------------------------------------------------------------- Fuhrpark */
@@ -217,7 +219,7 @@ export function pearl(g: Geo, r: number, x: number, y: number, z: number, color:
 }
 /** Drehteil: Punkte (Radius, Höhe) um die y-Achse */
 export function lathe(g: Geo, pts: readonly (readonly [number, number])[], x: number, y: number, z: number, color: number, o: Opt = {}, segments = 14, crease = 0.6): void {
-  const seg = isRough(g) ? Math.max(7, Math.round(segments * 0.6)) : segments;
+  const seg = isRough(g) ? coarse(segments, Math.max(...pts.map((p) => p[0]))) : segments;
   g.add(once(`lathe${seg}/${pts.join()}`, () => {
     // Nur ein aufwärts laufender Umriss ergibt Flächen, die nach außen zeigen.
     const up = pts.reduce((a, [r, h], i) => { const q = pts[(i + 1) % pts.length]!; return a + r * q[1] - q[0] * h; }, 0) >= 0;
@@ -354,12 +356,12 @@ const SKIN = 0xe9b48e;
 export function head(g: Geo, x: number, y: number, z: number, hat: number, style: 'mütze' | 'schirm' | 'haar' | 'hut' = 'mütze', ry = 0): void {
   g.at(x, y, z, ry, () => {
     g.ball(0.16, 0, 0.15, 0, SKIN, {}, 7);
-    pearl(g, 0.034, 0, 0.13, 0.16, 0xd99474);
-    for (const s of [-1, 1]) g.box(0.03, 0.045, 0.02, s * 0.062, 0.165, 0.14, 0x221812);
+    pearl(g, 0.034, 0, 0.105, 0.16, 0xd99474);
+    for (const s of [-1, 1]) g.box(0.03, 0.045, 0.02, s * 0.062, 0.13, 0.145, 0x221812);
     if (style === 'mütze') {
-      g.ball(0.178, 0, 0.21, -0.012, hat, { sy: 0.8 }, 7);
-      g.cyl(0.178, 0.178, 0.06, 0, 0.18, -0.01, 0xf4efe6, {}, 7);
-      pearl(g, 0.044, 0, 0.385, -0.01, 0xfafafa);
+      g.ball(0.178, 0, 0.235, -0.03, hat, { sy: 0.8 }, 7);
+      g.cyl(0.178, 0.178, 0.055, 0, 0.2, -0.025, 0xf4efe6, {}, 7);
+      pearl(g, 0.044, 0, 0.405, -0.03, 0xfafafa);
     } else if (style === 'schirm') {
       g.cyl(0.19, 0.17, 0.1, 0, 0.22, -0.01, hat, {}, 10);
       g.box(0.24, 0.025, 0.13, 0, 0.22, 0.17, 0x17181b, { rx: 0.25 });
@@ -372,8 +374,19 @@ export function head(g: Geo, x: number, y: number, z: number, hat: number, style
     }
   });
 }
+/** Dieselbe Figur für die Ferne: Mantel, Kopf, Mütze, Augen. */
+function doll(g: Geo, x: number, y: number, z: number, coat: number, hat: number, style: Parameters<typeof head>[5], ry: number): void {
+  const blob = (r: number, cy: number, cz: number, sy: number, c: number) => g.add(once('kopf20', () => new THREE.IcosahedronGeometry(1, 0)), 0, cy, cz, r, r * sy, r, c);
+  g.at(x, y, z, ry, () => {
+    g.add(once('mantel5', () => new THREE.CylinderGeometry(0.62, 1, 1, 6, 1, true)), 0, 0.24, 0.02, 0.21, 0.48, 0.21, coat);
+    blob(0.165, 0.6, 0, 1, SKIN);
+    blob(style === 'hut' ? 0.22 : 0.185, style === 'haar' ? 0.65 : 0.69, -0.03, style === 'hut' ? 0.5 : 0.75, hat);
+    for (const s of [-1, 1]) g.box(0.03, 0.05, 0.015, s * 0.062, 0.575, 0.15, 0x221812);
+  });
+}
 /** Sitzende Figur bis zur Hüfte; y ist die Sitzfläche. */
 export function sitter(g: Geo, x: number, y: number, z: number, coat: number, hat: number, style: Parameters<typeof head>[5] = 'mütze', ry = 0): void {
+  if (isRough(g)) return doll(g, x, y, z, coat, hat, style, ry);
   g.at(x, y, z, ry, () => {
     g.cyl(0.13, 0.2, 0.42, 0, 0, 0, coat, {}, 7);
     g.ball(0.135, 0, 0.42, 0, coat, { sy: 0.6 }, 5);

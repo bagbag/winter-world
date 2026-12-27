@@ -123,7 +123,7 @@ const GUESTS: readonly (readonly [coat: number, hat: number, style: Parameters<t
 ];
 /** Fahrgäste sitzen auf den Plätzen; wer da ist, wechselt mit jeder Reise. */
 export function guests(r: Ride, seats: readonly (readonly [x: number, z: number, ry: number])[], share = 0.66, y = FLOOR + 0.31): void {
-  if (r.level) return;
+  if (!r.folk) return;
   seats.forEach(([x, z, ry], i) => {
     const h = hash(i * 3.1 + r.seed * 17 + r.tour * 5.3);
     if (h > share) return;
@@ -246,7 +246,7 @@ const dining = (l: Livery, tag: string, wall: number, cloth: number, name: strin
       r.put(`${tag}/raum`, r.body);
       running(r);
       guests(r, diners, 0.6, FLOOR + 0.31);
-      if (!r.level) {
+      if (r.folk) {
         // Die Kellnerin pendelt, das Tablett bleibt waagerecht
         const u = Math.sin(r.time * 0.22), dir = Math.cos(r.time * 0.22);
         r.put('kellnerin', r.body, 0, FLOOR, 0.9 + u * 1.5, 0, dir > 0 ? 0 : Math.PI);
@@ -308,7 +308,7 @@ export const luggage: Look = {
     r.put('gepäck/kasten', r.body);
     r.put('gepäck/raum', r.body);
     running(r);
-    if (!r.level) r.put('schaffner', r.body, -0.5, FLOOR + 0.2, -1.95, 0, -Math.PI / 2 + Math.sin(r.time * 0.3) * 0.5);
+    if (r.folk) r.put('schaffner', r.body, -0.5, FLOOR + 0.2, -1.95, 0, -Math.PI / 2 + Math.sin(r.time * 0.3) * 0.5);
     snowOn(r, 'gepäck/haube', WINTER);
   },
   pools: [{ z: 0, r: 3.4, power: 0.2, kind: 'warm' }, { z: -3.4, r: 1.8, power: 0.4, kind: 'rot' }],

@@ -60,12 +60,12 @@ export const parcelWagon: Look = {
         const x = s * 0.785;
         // Zuckerstangenstreifen
         for (let i = 0; i < 12; i++) g.box(0.012, 0.1, 0.19, x, y1 - 0.13, (i / 11 - 0.5) * (L5 - 0.62), CREAM, { rx: 0.5 });
-        for (const z of [-1.6, -0.55, 0.55, 1.6]) {
+        for (const z of [-1.7, -0.72, 0.72, 1.7]) {
           g.box(0.05, y1 - y0 - 0.02, 0.09, x + s * 0.015, y0 + 0.01, z, 0x8e2822);
           g.box(0.03, 0.06, 0.05, x + s * 0.045, 1.0, z, BRASS, shiny(1));
         }
         g.box(0.02, 0.035, L5 - 0.3, x, y1 - 0.02, 0, BRASS, shiny(0.8));
-        text(g, 'PÄCKCHEN', x + s * 0.008, 0.95, 0, 0.17, (s * Math.PI) / 2, CREAM);
+        text(g, 'PÄCKCHEN', x + s * 0.008, 0.95, 0, 0.145, (s * Math.PI) / 2, CREAM);
       }
       // Stirnwände mit Bogen und Laternenhalter
       for (const e of [1, -1]) {
@@ -79,14 +79,17 @@ export const parcelWagon: Look = {
         // Stern
         for (let i = 0; i < 4; i++) g.box(0.05, 0.3, 0.02, 0, 1.52, e * (H - 0.005), 0xf0c437, { rz: (i * Math.PI) / 4 });
       }
-      // Lichterkette zwischen den Stangen
-      for (const s of [-1, 1]) for (let i = 0; i < 13; i++) {
-        const u = i / 12, y = 2.1 - Math.sin(u * Math.PI) * 0.2, z = (u - 0.5) * 2 * (H - 0.06);
-        pearl(g, 0.036, s * 0.7, y - 0.04, z, [0xffc85a, 0xff5a3c, 0x6ad08a, 0x6ab0ff][i % 4]!, bulb(1.9));
-        if (i < 12) {
-          const v = (i + 1) / 12;
-          rod(g, [s * 0.7, y, z], [s * 0.7, 2.1 - Math.sin(v * Math.PI) * 0.2, (v - 0.5) * 2 * (H - 0.06)], 0.007, 0x24352b);
+      // Lichterketten unten am Kasten und über den Stirnwänden: Seitlich ragen die Päckchen über den Rand.
+      const string = (at: (u: number) => readonly [number, number, number], n: number) => {
+        for (let i = 0; i <= n; i++) {
+          const [x, y, z] = at(i / n);
+          pearl(g, 0.036, x, y - 0.035, z, [0xffc85a, 0xff5a3c, 0x6ad08a, 0x6ab0ff][i % 4]!, bulb(1.9));
+          if (i < n) rod(g, [x, y, z], at((i + 1) / n), 0.007, 0x24352b);
         }
+      };
+      for (const s of [-1, 1]) {
+        string((u) => [s * 0.81, 0.84 - Math.abs(Math.sin(u * Math.PI * 3)) * 0.06, (u - 0.5) * 2 * (H - 0.2)], 12);
+        string((u) => [(u - 0.5) * 1.4, 2.1 - Math.sin(u * Math.PI) * 0.12, s * (H - 0.06)], 5);
       }
       // Strohbett
       g.box(1.44, 0.05, L5 - 0.44, 0, PARCEL_FLOOR - 0.055, 0, 0xdcb765);
@@ -99,7 +102,7 @@ export const parcelWagon: Look = {
     g.box(1.44, 0.04, L5 - 0.4, 0, 1.27, 0, 0xdcb765);
     g.box(1.58, 0.08, L5 - 0.3, 0, 1.12, 0, CREAM);
     for (const e of [1, -1]) g.box(1.5, 0.52, 0.08, 0, 1.27, e * (H - 0.06), RED);
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) g.box(0.07, 0.07, 0.07, s * 0.7, 2.05 - Math.sin((i / 6) * Math.PI) * 0.18, (i / 6 - 0.5) * 4.4, 0xffc85a, bulb(1.9));
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) g.box(0.07, 0.07, 0.07, s * 0.79, 0.78, (i / 6 - 0.5) * 4.4, 0xffc85a, bulb(1.9));
   },
   show: (r) => {
     r.put('päckchenwagen/kasten', r.body);
@@ -197,7 +200,7 @@ export const caboose: Look = (() => {
       r.put('schluss/kasten', r.body);
       r.put('schluss/raum', r.body);
       axles(r);
-      if (!r.level) {
+      if (r.folk) {
         r.put('schluss/wart', r.body, -0.28, 0.8, -h + 0.28, 0, Math.PI + Math.sin(r.time * 0.25) * 0.3);
         r.put('schluss/laterne', r.body, 0.35, 1.38, -h - 0.06, Math.sin(r.time * 2.1) * 0.12 + Math.min(0.25, r.v * 0.03), 0, Math.sin(r.time * 1.7) * 0.1);
         r.put('schluss/kartenspieler', r.body, -0.42, 1.08, -0.32, 0, 0.1);
@@ -243,7 +246,7 @@ export const woodWagon = cargo('holz', {
       g.box(0.1, 0.05, 0.12, s * 0.755, 1.64, z, BRASS, shiny(0.8));
     }
     for (const z of [-1.4, 0, 1.4]) g.box(1.46, 0.06, 0.1, 0, 0.84, z, TIMBER);
-    mark(g, 'HOLZ', 0.72, 0.745);
+    mark(g, 'HOLZ', 0.7, 0.792);
     fittings(g, 0.84);
   },
   'holz/stamm': (g) => {
@@ -359,7 +362,7 @@ export const glassWagon = cargo('glas', {
       g.box(0.02, 0.1, 0.012, 0, 1.32, e * 2.352, RED);
       g.box(0.12, 0.02, 0.012, 0, 1.31, e * 2.352, RED);
     }
-    mark(g, 'GLAS', 0.72, 0.745);
+    mark(g, 'GLAS', 0.7, 0.792);
   },
   'glas/kugel': (g) => {
     g.ball(0.235, 0, 0, 0, GOODS.glas, shiny(0.5), 12);

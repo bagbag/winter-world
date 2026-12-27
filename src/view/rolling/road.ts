@@ -223,7 +223,7 @@ export function carLook(id: string): Look {
       roll(r, 'rad', 0.585, 0.27);
       shine(r, `${p}licht`);
       r.put(`dach/${roof}`, r.body, 0, c.top + 0.06, (c.cabin[0] + c.cabin[1]) / 2 - 0.05);
-      if (!r.level && r.light > 0.4) seats.forEach(([x, z], i) => r.put(`insasse/${(Math.floor(r.seed * 7) + i * 3) % 5}`, r.body, x, i > 1 ? 0.4 : 0.44, z, 0, Math.sin(r.time * 0.4 + i * 2) * 0.35 * (i ? 1 : 0.4)));
+      if (r.folk && r.light > 0.4) seats.forEach(([x, z], i) => r.put(`insasse/${(Math.floor(r.seed * 7) + i * 3) % 5}`, r.body, x, i > 1 ? 0.4 : 0.44, z, 0, Math.sin(r.time * 0.4 + i * 2) * 0.35 * (i ? 1 : 0.4)));
       if (r.snow > 0.03 && roof !== 'geschenke') r.put(`${p}haube`, r.body, 0, c.top - 0.07 + r.snow * 0.08);
       exhaust(r, -0.35, 0.2, -c.len / 2 - 0.05);
     },
@@ -272,11 +272,12 @@ const van: Look = {
         bumper(g, W, 0.24, e * (VF + 0.02), e);
       }
       // Laderaum mit Regal und Päckchen
-      g.box(W - 0.14, 0.03, 1.98, 0, 0.42, -0.65, 0x9a7a50, lit(0.35));
+      // Ladefläche auf 0,7: Dort stellt die Simulation das Päckchen ab, deshalb bleiben die Borde schmal.
+      g.box(W - 0.14, 0.27, 1.98, 0, 0.42, -0.65, 0x9a7a50, lit(0.35));
       for (const s of [-1, 1]) {
         g.box(0.012, 1.26, 1.98, s * (W / 2 - 0.07), 0.44, -0.65, 0xd8b078, lit(0.4));
-        g.box(0.26, 0.025, 1.3, s * 0.5, 1.05, -0.4, 0x9a6a3e, lit(0.35));
-        for (let i = 0; i < 4; i++) soft(g, 0.22, 0.16 + hash(i + s) * 0.12, 0.24, s * 0.5, 1.075, -0.9 + i * 0.31, [0xb8443a, 0x3f74b5, 0x4fa382, 0xf0c437][(i + (s > 0 ? 1 : 0)) % 4]!, lit(0.35), 0.02);
+        g.box(0.14, 0.025, 1.3, s * 0.57, 1.15, -0.4, 0x9a6a3e, lit(0.35));
+        for (let i = 0; i < 4; i++) soft(g, 0.13, 0.14 + hash(i + s) * 0.12, 0.24, s * 0.57, 1.175, -0.9 + i * 0.31, [0xb8443a, 0x3f74b5, 0x4fa382, 0xf0c437][(i + (s > 0 ? 1 : 0)) % 4]!, lit(0.35), 0.02);
       }
       g.box(W - 0.14, 1.26, 0.012, 0, 0.44, 0.33, 0xd8b078, lit(0.4));
       pearl(g, 0.05, 0, 1.63, -0.7, 0xffe2b0, bulb(1.8));
@@ -291,7 +292,7 @@ const van: Look = {
         g.box(0.025, 0.03, 0.13, x + s * 0.01, 0.78, 0.6, CHROME, shiny(1));
         lampGlass(g, s * 0.44, 0.58, VF, 0.11);
         // Posthorn und Schrift
-        text(g, 'PÄCKCHEN', x + s * 0.004, 0.72, -0.62, 0.17, (s * Math.PI) / 2, CREAM);
+        text(g, 'PÄCKCHEN', x + s * 0.004, 0.72, -1.08, 0.15, (s * Math.PI) / 2, CREAM);
         rim(g, 0.13, 0.022, x + s * 0.01, 1.16, -1.15, BRASS, shiny(0.8, { ry: Math.PI / 2 }));
         g.cone(0.07, 0.16, x + s * 0.01, 1.2, -1.32, BRASS, shiny(0.8, { rx: 1.9 }), 8);
         g.box(0.012, 1.42, 0.17, x, 0.36, -0.42, CREAM);
@@ -333,7 +334,7 @@ const van: Look = {
       r.put(`lieferwagen/türzier${s}`, r.body, s * 0.69, 0.38, -VF + 0.02, 0, a);
       if (r.light > 0.02) r.put(`lieferwagen/schlusslicht${s}`, r.body, s * 0.69, 0.38, -VF + 0.02, 0, a, 0, 1, 1, 1, col.setScalar(r.light * (r.brake ? 1.6 : 0.8)));
     }
-    if (!r.level && r.light > 0.4) r.put(r.hue < 0.2 ? 'botin' : 'bote', r.body, 0.32, 0.72, 0.62, 0, Math.sin(r.time * 0.5) * 0.15);
+    if (r.folk && r.light > 0.4) r.put(r.hue < 0.2 ? 'botin' : 'bote', r.body, 0.32, 0.72, 0.62, 0, Math.sin(r.time * 0.5) * 0.15);
     if (r.snow > 0.03) r.put('lieferwagen/haube', r.body, 0, 1.75 + r.snow * 0.1);
     exhaust(r, -0.4, 0.2, -VF - 0.05);
   },
@@ -355,7 +356,7 @@ const plough: Look = {
         for (const z of [AXLE * 3.6, -AXLE * 3.6]) g.add(once('wulst', () => new THREE.TorusGeometry(1, 0.13, 5, 12, Math.PI).rotateY(Math.PI / 2)), s * 0.6, 0.38, z, 1, 0.44, 0.44, 0x3a3d42, { sx: 1.1 });
         g.box(0.16, 0.04, 0.4, s * 0.66, 0.42, 0.45, 0x3a3d42);
         lampGlass(g, s * 0.36, 0.78, PF - 0.15, 0.1);
-        text(g, 'FLOCKE', s * 0.668, 0.78, 0.5, 0.17, (s * Math.PI) / 2, 0xf4f1ea);
+        text(g, 'FLOCKE', s * 0.668, 0.8, 0.48, 0.13, (s * Math.PI) / 2, 0xf4f1ea);
         // Warnstreifen
         for (let i = 0; i < 6; i++) g.box(0.012, 0.13, 0.1, s * 0.665, 0.5, -0.32 - i * 0.24, i % 2 ? 0xf4f1ea : 0xc23a35, { rx: 0.4 });
         for (const y of [0.88]) rod(g, [s * 0.55, y, PF - 0.5], [s * 0.6, 1.5, PF - 0.62], 0.014, CHROME, shiny(1));
@@ -426,7 +427,7 @@ const plough: Look = {
     r.put('räumer/teller', r.body, 0, 0.3, -PF - 0.1, 0, r.work > 0.5 && r.v > 0.1 ? r.time * 14 : 0);
     shine(r, 'räumer/licht');
     r.put('räumer/rundum', r.body, 0, 1.9, 0.42, 0, r.time * 5, 0, 1, 1, 1, col.setScalar(0.12 + 0.88 * r.light));
-    if (!r.level) r.put('räumfahrer', r.body, 0.3, 0.92, 0.32, 0, Math.sin(r.time * 0.5) * 0.2);
+    if (r.folk) r.put('räumfahrer', r.body, 0.3, 0.92, 0.32, 0, Math.sin(r.time * 0.5) * 0.2);
     if (r.snow > 0.03) r.put('räumer/haube', r.body, 0, 1.8 + r.snow * 0.09);
     if (r.work > 0.6 && r.v > 0.3) {
       if (r.tick(14)) r.puff(-1.05, 0.25, PF + 0.4, 0.2, 1, 0.9, 1, 0.3);
@@ -502,7 +503,7 @@ const electric: Look = {
       const y = 1.84 + (p === 'elektro/ausschub' ? 0.045 * Math.cos(rise) : 0), k = Math.cos(rise) * out;
       r.put(p, r.body, Math.sin(turn) * k, y + Math.sin(rise) * out, -1.05 + Math.cos(turn) * k, -rise, turn);
     }
-    if (!r.level && r.light > 0.4) r.put('volta', r.body, 0.3, 0.7, 0.48, 0, Math.sin(r.time * 0.6) * 0.2);
+    if (r.folk && r.light > 0.4) r.put('volta', r.body, 0.3, 0.7, 0.48, 0, Math.sin(r.time * 0.6) * 0.2);
     if (r.snow > 0.03) r.put('elektro/haube', r.body, 0, 1.6 + r.snow * 0.09);
   },
   pools: [],
@@ -583,7 +584,7 @@ const bus: Look = (() => {
       shine(r, 'bus/licht');
       // Falttür rechts (−x), zwei Flügel
       for (const [z, k] of [[1.98, 1], [1.34, -1]] as const) r.put(`bus/tür${k}`, r.body, -W / 2 - 0.012, 0.32, z, 0, k * r.open * 1.35);
-      if (!r.level) {
+      if (r.folk) {
         r.put('insasse/1', r.body, 0.36, 0.66, BF - 0.72, 0, 0);
         seats.forEach(([x, z], i) => { if (hash(i * 2.7 + r.seed * 9 + r.tour) < 0.6) r.put(`insasse/${i % 5}`, r.body, x, 0.68, z, 0, Math.sin(r.time * 0.3 + i) * 0.4); });
       }
@@ -608,13 +609,13 @@ const fireTruck: Look = {
         const x = s * (W / 2 + 0.002);
         // Rollläden mit Gerät dahinter
         for (const z of [-0.35, -1.75]) {
-          g.box(0.012, 0.5, 0.62, x, 0.46, z, CHROME, shiny(0.8));
-          for (let i = 0; i < 6; i++) g.box(0.018, 0.012, 0.62, x, 0.52 + i * 0.08, z, 0x8d9298);
+          g.box(0.012, 0.42, 0.62, x, 0.44, z, CHROME, shiny(0.8));
+          for (let i = 0; i < 5; i++) g.box(0.018, 0.012, 0.62, x, 0.5 + i * 0.08, z, 0x8d9298);
         }
         // Schlauchrolle
         rim(g, 0.18, 0.045, x + s * 0.01, 0.72, -1.05, CREAM, { ry: Math.PI / 2 });
         rim(g, 0.09, 0.04, x + s * 0.01, 0.72, -1.05, 0xdcc9a0, { ry: Math.PI / 2 });
-        text(g, 'FEUERWEHR', x + s * 0.004, 0.93, 0.02, 0.14, (s * Math.PI) / 2, CREAM);
+        text(g, 'FEUERWEHR', x + s * 0.004, 0.94, -1.0, 0.09, (s * Math.PI) / 2, CREAM);
         rod(g, [x - s * 0.05, 1.2, 0.3], [x - s * 0.05, 1.2, -2.1], 0.02, BRASS, shiny(1));
         for (const z of [0.3, -0.9, -2.1]) rod(g, [x - s * 0.05, 1.0, z], [x - s * 0.05, 1.2, z], 0.016, BRASS, shiny(1));
         lampGlass(g, s * 0.42, 0.68, FF - 0.01, 0.11);
@@ -676,7 +677,7 @@ const fireTruck: Look = {
       r.put(p, r.body, Math.sin(turn) * k, 1.44 + Math.sin(a) * out + (p === 'feuerwehr/ausschub' ? 0.05 : 0), -1.5 + Math.cos(turn) * k, -a, turn, 0, 1, 1, p === 'feuerwehr/ausschub' ? 0.98 : 1);
     }
     for (const [i, x] of [-0.42, 0.42].entries()) r.put('feuerwehr/blau', r.body, x, 1.78, 1.16, 0, r.time * 7 + i * 2, 0, 1, 1, 1, col.setScalar(r.work > 0.05 || r.v > 3.5 ? 1 : 0.15));
-    if (!r.level) for (const [i, x] of [0.32, -0.32].entries()) r.put('feuerwehrmann', r.body, x, 0.78, 0.7, 0, Math.sin(r.time * 0.5 + i) * 0.3);
+    if (r.folk) for (const [i, x] of [0.32, -0.32].entries()) r.put('feuerwehrmann', r.body, x, 0.78, 0.7, 0, Math.sin(r.time * 0.5 + i) * 0.3);
     if (r.snow > 0.03) r.put('feuerwehr/haube', r.body, 0, 1.64 + r.snow * 0.09);
     exhaust(r, -0.4, 0.24, -FF - 0.05);
   },
@@ -746,7 +747,7 @@ const garbage: Look = {
     // Die Tonne fährt beim Leeren hoch und kippt
     const k = Math.min(1, r.work * 1.4), t = Math.max(0, r.work * 3.5 - 2.5);
     if (r.work > 0.01) r.put('müllwagen/tonne', r.body, 0.1, 0.05 + k * 0.75, -2.42 + t * 0.12, t * 2.1);
-    if (!r.level) {
+    if (r.folk) {
       for (const [i, x] of [0.32, -0.32].entries()) r.put('müllmann', r.body, x, 0.72, 1.2, 0, Math.sin(r.time * 0.6 + i) * 0.3);
       r.put('müllmann/steher', r.body, -0.42, 0.49, -2.12, 0, r.work > 0.05 ? Math.PI / 2 : 0.1);
     }
@@ -817,7 +818,7 @@ const tractor: Look = {
     roll(r, 'traktor/rad', 0.56, 0.5, false, true, 0, -AXLE * r.len, 1.39);
     shine(r, 'traktor/licht');
     r.put('traktor/klappe', r.body, 0.17, 1.71, 0.68, r.light > 0.3 ? -0.5 - Math.abs(Math.sin(r.time * 9)) * 0.5 : 0);
-    if (!r.level) r.put('bauer', r.body, 0, 0.94, -0.64, 0, Math.sin(r.time * 0.4) * 0.2);
+    if (r.folk) r.put('bauer', r.body, 0, 0.94, -0.64, 0, Math.sin(r.time * 0.4) * 0.2);
     if (r.snow > 0.03) r.put('traktor/haube', r.body, 0, 1.86 + r.snow * 0.08);
     if (r.light > 0.3 && r.tick(r.v > 0.3 ? 6 : 3)) r.puff(0.17, 1.8, 0.72, 0.09, 0.5, 1.2, 1);
   },
@@ -1019,7 +1020,7 @@ const sleigh: Look = {
       r.put('schlitten/bein', r.body, x, hip, HORSE_Z + z, t);
       r.put('schlitten/fessel', r.body, x, hip - Math.cos(t) * 0.25, HORSE_Z + z - Math.sin(t) * 0.25, t + k);
     }
-    if (!r.level) {
+    if (r.folk) {
       r.put('kutscher', r.body, 0, 0.66, -0.68, 0, Math.sin(r.time * 0.4) * 0.15);
       r.put('insasse/2', r.body, 0.2, 0.62, -1.42, 0, -0.3);
       r.put('insasse/3', r.body, -0.2, 0.6, -1.42, 0, 0.3 + Math.sin(r.time * 0.5) * 0.3, 0, 0.85);

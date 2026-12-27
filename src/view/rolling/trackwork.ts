@@ -1,0 +1,663 @@
+import * as THREE from 'three';
+import { approach, clamp, makeRng, smooth } from '../../core/math.ts';
+import { pose, type Pose } from '../../core/path.ts';
+import type { EdgeId, Train } from '../../sim/rail.ts';
+import type { World } from '../../sim/world.ts';
+import { SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, roads, sMerge, sidingOffset, tunnels, type Siding } from '../../world/layout.ts';
+import { Geo } from '../geo.ts';
+import type { Lamp } from '../lightmap.ts';
+import { matStatic } from '../material.ts';
+import { Depot, GAUGE, RAIL, bulb, hash, lathe, lit, mat, once, pearl, rim, rod, shiny, soft, stander, text, type Draw } from './kit.ts';
+
+/*
+ * Bahntechnik: Oberbau, Weichen, Signale, Schranken, Wasserkran, Bekohlung, Prellbock, Stellwerk.
+ * Alles Bewegte liest die Simulation: Weichen und Signale die Belegung der Blockabschnitte, Schranken die Übergänge, Kran und Kohle den Halt.
+ * Seiten: „rechts“ ist (−dz, dx) zur jeweiligen Laufrichtung, wie bei `Path.offset`.
+ */
+type At = (s: number, out: Pose) => void;
+const HEAD = 0.036;
+const THROW = 0.13;
+/** So weit müssen zwei Schienen auseinander sein, damit ein Spurkranz dazwischenpasst. */
+const HEEL = 0.27;
+const TOE = 0.012;
+/** Bis zu diesem Gleisabstand liegen beide Gleise auf gemeinsamen, längeren Schwellen. */
+const SHARED = 1.97;
+const RUST = 0x6f5a4c, STEEL = 0xaab0b8, RED = 0xc23a35, WHITE = 0xf4f1ea, IRON = 0x34373d, TIMBER = 0x57432f;
+
+const siding = (sd: Siding): At => (s, out) => {
+  const q = pose();
+  railFront.at(s - 0.1, q, sidingOffset(sd, s - 0.1));
+  railFront.at(s + 0.1, out, sidingOffset(sd, s + 0.1));
+  const dx = out.x - q.x, dz = out.z - q.z, l = Math.hypot(dx, dz) || 1;
+  railFront.at(s, out, sidingOffset(sd, s));
+  out.dx = dx / l;
+  out.dz = dz / l;
+};
+
+/* ------------------------------------------------------------------ Weichen */
+type Points = {
+  /** Belegungsabschnitt der Simulation, der diese Weiche schützt */
+  readonly zone: number;
+  /** Stamm- und Zweiggleis, `u` zählt von der Zungenspitze weg */
+  readonly main: At; readonly branch: At;
+  /** Zweig liegt rechts (+1) oder links (−1), vom Weichenanfang aus gesehen */
+  readonly side: 1 | -1;
+  readonly toe: number; readonly heel: number;
+  readonly takes: (t: Train, next: EdgeId) => boolean;
+};
+const apart = (main: At, branch: At, u: number): number => {
+  const a = pose(), b = pose();
+  main(u, a);
+  branch(u, b);
+  return (b.x - a.x) * -a.dz + (b.z - a.z) * a.dx;
+};
+const away = (at: At, from: number, dir: 1 | -1): At => (u, out) => {
+  at(from + u * dir, out);
+  out.dx *= dir;
+  out.dz *= dir;
+};
+const points = (zone: number, main: At, branch: At, takes: Points['takes']): Points => {
+  let toe = 0, heel = 0;
+  for (let u = 0; u < 12 && !heel; u += 0.02) {
+    const d = Math.abs(apart(main, branch, u));
+    if (!toe && d > TOE) toe = u;
+    if (d > HEEL) heel = u;
+  }
+  return { zone, main, branch, side: apart(main, branch, heel) > 0 ? 1 : -1, toe, heel, takes };
+};
+const mainAt: At = (s, out) => void railMain.at(s, out);
+const frontAt: At = (s, out) => void railFront.at(s, out);
+const townAt: At = (s, out) => void railTown.at(s, out);
+const toTown = (t: Train, next: EdgeId): boolean => (t.edge === 'front' ? next : t.edge) === 'town';
+const fromTown = (t: Train): boolean => (t.edge === 'front' ? t.prev : t.edge) === 'town';
+const freight = (t: Train): boolean => t.kind === 'güter';
+export const POINTS: readonly Points[] = [
+  points(0, away(mainAt, sMerge, -1), away(townAt, railTown.len, -1), fromTown),
+  points(1, away(mainAt, 0, 1), away(townAt, 0, 1), toTown),
+  ...[SIDING_W, SIDING_S].flatMap((sd, i) => [
+    points(2 + i * 2, away(frontAt, sd.from, 1), away(siding(sd), sd.from, 1), freight),
+    points(3 + i * 2, away(frontAt, sd.to, -1), away(siding(sd), sd.to, -1), freight),
+  ]),
+];
+
+/* ------------------------------------------------------------------ Oberbau */
+/** Querschnitt entlang eines Wegs ziehen; `ring` liefert je Stelle Punkte (rechts, hoch) in gleicher Zahl. */
+function sweep(g: Geo, at: At, stops: readonly number[], ring: (s: number) => readonly (readonly [number, number])[], color: (face: number, s: number) => number, snow: (face: number) => number): void {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], o = pose(), c = new THREE.Color();
+  const cuts = stops.map((s) => {
+    at(s, o);
+    return { s, p: ring(s).map(([r, y]) => [o.x - o.dz * r, o.y + y, o.z + o.dx * r] as const), rx: -o.dz, rz: o.dx, f: ring(s) };
+  });
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const a = cuts[k]!, b = cuts[k + 1]!;
+    for (let f = 0; f + 1 < a.p.length; f++) {
+      const n = (q: typeof a) => {
+        const dr = q.f[f + 1]![0] - q.f[f]![0], dy = q.f[f + 1]![1] - q.f[f]![1], l = Math.hypot(dr, dy) || 1;
+        return [(q.rx * -dy) / l, dr / l, (q.rz * -dy) / l];
+      };
+      const na = n(a), nb = n(b), quad = [[a.p[f]!, na], [a.p[f + 1]!, na], [b.p[f + 1]!, nb], [a.p[f]!, na], [b.p[f + 1]!, nb], [b.p[f]!, nb]] as const;
+      c.set(color(f, a.s));
+      for (const [p, m] of quad) {
+        pos.push(...p);
+        nor.push(...m);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+  }
+  if (!pos.length) return;
+  const b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  b.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, { snow: snow(0) });
+}
+/** Stützstellen: eng im Bogen, weit in der Geraden */
+function stations(at: At, a: number, b: number, max: number): number[] {
+  const out = [a], o = pose();
+  at(a, o);
+  let s = a, yaw = Math.atan2(o.dx, o.dz);
+  for (let t = a + 0.5; t < b - 0.25; t += 0.5) {
+    at(t, o);
+    const y = Math.atan2(o.dx, o.dz), turn = Math.abs(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw)));
+    if (turn > 0.07 || t - s >= max) {
+      out.push((s = t));
+      yaw = y;
+    }
+  }
+  out.push(b);
+  return out;
+}
+const SECTION: readonly (readonly [number, number])[] = [[-0.07, 0.145], [-0.014, 0.17], [-HEAD, 0.225], [-HEAD, RAIL], [HEAD, RAIL], [HEAD, 0.225], [0.014, 0.17], [0.07, 0.145]];
+const SLEEPER = (): THREE.BufferGeometry => once('schwelle', () => {
+  // Ohne Unterseite
+  const b = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), keep = [0, 1, 2, 4, 5].flatMap((f) => Array.from({ length: 6 }, (_, i) => f * 6 + i)), q = new THREE.BufferGeometry();
+  for (const n of ['position', 'normal'] as const) q.setAttribute(n, new THREE.Float32BufferAttribute(keep.flatMap((i) => [b.getAttribute(n).getX(i), b.getAttribute(n).getY(i), b.getAttribute(n).getZ(i)]), 3));
+  return q;
+});
+export type Track = {
+  readonly at: At; readonly from: number; readonly to: number;
+  /** Schienenstücke auslassen: Seite in Laufrichtung des Gleises */
+  readonly cuts: readonly { readonly side: 1 | -1; readonly a: number; readonly b: number }[];
+  readonly skip?: (s: number) => boolean;
+  /** Abstand eines Zweiggleises an dieser Stelle, rechts positiv; NaN ohne Zweig */
+  readonly beside?: (s: number) => number;
+  /** Zweiggleis: Schwellen erst, wo es eigene hat */
+  readonly own?: (s: number) => boolean;
+};
+/** Schotter, Schwellen und Schienen eines Gleises. `cell` verteilt auf Netze, damit der Bildausschnitt aussortieren kann. */
+export function layTrack(t: Track, cell: (x: number, z: number) => Geo, seed: number): void {
+  const rng = makeRng(seed), o = pose(), plank = (s: number) => crossingAt(t.at, s);
+  const runs = (skip: (s: number) => boolean, step: number, fn: (a: number, b: number) => void) => {
+    let a = Number.NaN;
+    for (let s = t.from; s <= t.to + 1e-6; s += step) {
+      const off = skip(s), last = s + step > t.to + 1e-6;
+      if (!off && Number.isNaN(a)) a = s;
+      if (!Number.isNaN(a) && (off || last)) {
+        const e = last && !off ? t.to : s;
+        if (e - a > 0.02) fn(a, e);
+        a = Number.NaN;
+      }
+    }
+  };
+  const chunks = (list: readonly number[], fn: (g: Geo, part: readonly number[]) => void) => {
+    let i = 0;
+    while (i + 1 < list.length) {
+      let k = i + 1;
+      while (k + 1 < list.length && list[k]! - list[i]! < 24) k++;
+      t.at((list[i]! + list[k]!) / 2, o);
+      fn(cell(o.x, o.z), list.slice(i, k + 1));
+      i = k;
+    }
+  };
+  const gone = (s: number) => t.skip?.(s) ?? false, low = t.own ? 0.018 : 0;
+  runs((s) => gone(s) || plank(s), 0.5, (a, b) => chunks(stations(t.at, a, b, 2.5), (g, part) => {
+    const ragged = (s: number, k: number) => 1.24 + (hash(s * 3.7 + k + seed) - 0.5) * 0.22;
+    sweep(g, t.at, part, (s) => [[-ragged(s, 1), 0.006], [-0.98, 0.1 - low], [0.98, 0.1 - low], [ragged(s, 2), 0.006]], (f, s) => (f === 1 ? BALLAST[Math.floor(hash(s + f) * 3)]! : BALLAST[3 + Math.floor(hash(s * 1.3 + f) * 2)]!), () => 0.14);
+  }));
+  for (let s = t.from + 0.2; s < t.to; s += 0.62) {
+    if (gone(s) || plank(s) || (t.own && !t.own(s))) continue;
+    t.at(s + 0.2, o);
+    const rise = o.y;
+    t.at(s - 0.2, o);
+    const tilt = -Math.atan((rise - o.y) / 0.4);
+    t.at(s, o);
+    const d = t.beside?.(s) ?? Number.NaN, w = Math.abs(d) < SHARED ? d : 0, len = 1.9 + Math.abs(w), jog = (rng() - 0.5) * 0.05;
+    cell(o.x, o.z).add(SLEEPER(), o.x - o.dz * (w / 2 + jog), o.y + 0.1, o.z + o.dx * (w / 2 + jog), len, 0.1, 0.25, [0x4a3829, 0x57432f, 0x513f30, 0x5d4a38][Math.floor(rng() * 4)]!, { ry: Math.atan2(o.dx, o.dz) + (rng() - 0.5) * 0.03, rx: tilt, snow: 0.16 });
+  }
+  for (const side of [1, -1] as const) {
+    // Genau an den Schnitten trennen, nicht am Raster
+    const cuts = t.cuts.filter((c) => c.side === side).sort((p, q) => p.a - q.a);
+    runs(gone, 0.5, (a, b) => {
+      let from = a;
+      for (const c of [...cuts, { a: b, b }]) {
+        const to = Math.min(b, c.a);
+        if (to - from > 0.01) chunks(stations(t.at, from, to, 5), (g, part) => sweep(g, t.at, part, () => SECTION.map(([r, y]) => [side * GAUGE + r, y] as const), (f) => (f === 3 ? STEEL : RUST), () => 0));
+        from = Math.max(from, Math.min(b, c.b));
+      }
+    });
+  }
+}
+const BALLAST = [0xa39c94, 0x979189, 0xaea8a0, 0x8d8780, 0x9c968e] as const;
+const crossingAt = (at: At, s: number): boolean => {
+  const o = pose();
+  at(s, o);
+  return crossingDefs.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < 3.7);
+};
+
+function cityTracks(): Track[] {
+  const n = (p: Points, own: 'main' | 'branch', origin: number, dir: 1 | -1) => {
+    const side = (own === 'main' ? p.side : -p.side) * dir as 1 | -1, span = (a: number, b: number, q: 1 | -1) => ({ side: q, a: Math.min(origin + a * dir, origin + b * dir), b: Math.max(origin + a * dir, origin + b * dir) });
+    // Im Stamm fehlt die Schiene auf der Zweigseite, im Zweig die andere: Dort liegen die Zungen.
+    return own === 'main' ? [span(p.toe, p.heel, side)] : [span(-1, p.heel, side), span(-1, p.toe, (-side) as 1 | -1)];
+  };
+  const [north, south, wi, wo, si, so] = POINTS as [Points, Points, Points, Points, Points, Points];
+  const L = railMain.len, wrap = (c: { side: 1 | -1; a: number; b: number }) => (c.a < 0 ? [{ ...c, a: c.a + L, b: L }, { ...c, a: 0 }] : [c]);
+  const o = pose();
+  const beside = (s: number): number => {
+    for (const sd of [SIDING_W, SIDING_S]) {
+      const f = s - sMerge, d = sidingOffset(sd, f);
+      if (f > sd.from && f < sd.to && d > 0.01) return d;
+    }
+    railMain.at(s, o);
+    for (const u of s < 14 ? [s] : s > sMerge - 14 && s < sMerge ? [railTown.len - (sMerge - s)] : []) {
+      const q = pose(), x = o.x, z = o.z, dx = o.dx, dz = o.dz;
+      railTown.at(u, q);
+      return (q.x - x) * -dz + (q.z - z) * dx;
+    }
+    return Number.NaN;
+  };
+  const clear = (s: number) => {
+    townAt(s, o);
+    return s > 20 && s < railTown.len - 20 ? true : railMain.nearest(o.x, o.z).d > SHARED;
+  };
+  return [
+    { at: mainAt, from: 0, to: L, beside, skip: (s) => tunnels.some(([a, b]) => s > a + 3 && s < b - 3), cuts: [...n(north, 'main', sMerge, -1), ...n(south, 'main', 0, 1), ...n(wi, 'main', sMerge + SIDING_W.from, 1), ...n(wo, 'main', sMerge + SIDING_W.to, -1), ...n(si, 'main', sMerge + SIDING_S.from, 1), ...n(so, 'main', sMerge + SIDING_S.to, -1)].flatMap(wrap) },
+    { at: townAt, from: 0, to: railTown.len, own: clear, cuts: [...n(south, 'branch', 0, 1), ...n(north, 'branch', railTown.len, -1)] },
+    ...([[SIDING_W, wi, wo], [SIDING_S, si, so]] as const).map(([sd, a, b]): Track => ({ at: siding(sd), from: sd.from, to: sd.to, own: (s) => sidingOffset(sd, s) > SHARED, cuts: [...n(a, 'branch', sd.from, 1), ...n(b, 'branch', sd.to, -1)] })),
+  ];
+}
+
+/* ---------------------------------------------------------- Weichenzungen */
+/** Zunge als starres Teil; Ursprung an der Wurzel, dort dreht sie. */
+function blade(p: Points, which: 'main' | 'branch'): { draw: Draw; at: THREE.Matrix4; len: number } {
+  const at = which === 'main' ? p.main : p.branch, side = which === 'main' ? p.side : -p.side, h = pose();
+  at(p.heel, h);
+  // Drehpunkt auf der Schiene, nicht in Gleismitte: Sonst wandert die Wurzel beim Umlegen.
+  const heel = mat(new THREE.Matrix4(), h.x - h.dz * side * GAUGE, 0, h.z + h.dx * side * GAUGE, 0, Math.atan2(h.dx, h.dz)), back = heel.clone().invert();
+  const list = Array.from({ length: 7 }, (_, i) => p.toe + ((p.heel - p.toe) * i) / 6);
+  return {
+    at: heel, len: p.heel - p.toe,
+    draw: (g) => {
+      const q = new Geo();
+      sweep(q, at, list, (u) => {
+        // Die Zunge wird zur Spitze hin schmal, damit sie sich an die Backenschiene legt.
+        const a = side * (GAUGE - HEAD), b = side * Math.min(GAUGE + HEAD, GAUGE + Math.abs(apart(p.main, p.branch, u)) - HEAD - 0.003), l = Math.min(a, b), r = Math.max(a, b);
+        return [[l, 0.15], [l, RAIL - 0.004], [r, RAIL - 0.004], [r, 0.15]];
+      }, () => 0xc3c8ce, () => 0.04);
+      const b = q.build();
+      b.applyMatrix4(back);
+      g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, shiny(0.8));
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ Signale */
+type Post = { readonly x: number; readonly z: number; readonly yaw: number; readonly zone: number; readonly edge: EdgeId; readonly s: number; readonly freight?: boolean };
+const post = (zone: number, edge: EdgeId, s: number, right = 1.72, only?: boolean): Post => {
+  const o = pose();
+  ({ front: railFront, lake: railLake, town: railTown })[edge].at(s, o, right);
+  const base = { x: o.x, z: o.z, yaw: Math.atan2(-o.dx, -o.dz), zone, edge, s };
+  return only === undefined ? base : { ...base, freight: only };
+};
+/** Vor jedem geschützten Abschnitt eines, näher daran als die 1,2 Einheiten, die `Rail` beim Warten Abstand hält; an den Ausweichen stehen beide zwischen den Gleisen, das rechte gilt dem Güterzug. */
+export const POSTS: readonly Post[] = [
+  post(1, 'front', railFront.len - 4.3), post(0, 'lake', railLake.len - 14.9), post(0, 'town', railTown.len - 14.9),
+  ...[SIDING_W, SIDING_S].flatMap((sd, i) => [
+    post(2 + i * 2, 'front', sd.from - 1.8), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, 1.4, false), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, sd.off - 1.4, true),
+  ]),
+];
+const ARM_Y = 3.5;
+const mast = (g: Geo): void => {
+  g.box(0.5, 0.16, 0.5, 0, 0, 0, 0x9a958c, { snow: 0.6 });
+  for (const x of [-0.09, 0.09]) for (const z of [-0.09, 0.09]) rod(g, [x, 0.1, z], [x * 0.7, 3.7, z * 0.7], 0.02, WHITE);
+  for (let i = 0; i < 8; i++) for (const [ax, bx, az, bz] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]] as const) {
+    const y = 0.2 + i * 0.43, k = 0.09 - i * 0.003, q = i % 2 ? -1 : 1;
+    rod(g, [ax * k, q > 0 ? y : y + 0.43, az * k], [bx * k, q > 0 ? y + 0.43 : y, bz * k], 0.01, WHITE);
+  }
+  g.cone(0.12, 0.16, 0, 3.7, 0, RED, { snow: 1 }, 8);
+  for (let i = 0; i < 7; i++) g.box(0.2, 0.02, 0.03, 0, 0.5 + i * 0.4, -0.12, IRON, { snow: 0 });
+};
+
+/* --------------------------------------------------------------- Bauteile */
+const PARTS: Record<string, Draw> = {
+  'weiche/laterne': (g) => {
+    g.cyl(0.03, 0.03, 0.6, 0, 0.1, 0, IRON, {}, 6);
+    soft(g, 0.24, 0.24, 0.24, 0, 0.62, 0, IRON, {}, 0.03);
+    g.cone(0.15, 0.1, 0, 0.86, 0, IRON, {}, 8);
+    // Quer zum Gleis steht ein Balken, längs ein Pfeil.
+    for (const e of [1, -1]) {
+      g.box(0.05, 0.17, 0.01, 0, 0.655, e * 0.124, 0xfff3d8, bulb(1.8));
+      g.box(0.01, 0.05, 0.17, e * 0.124, 0.7, 0, 0xffc04a, bulb(1.8));
+    }
+  },
+  'weiche/hebel': (g) => {
+    rod(g, [0, 0, 0], [0, 0.62, 0], 0.022, IRON);
+    g.cyl(0.13, 0.13, 0.09, 0, 0.5, -0.045, WHITE, { rx: Math.PI / 2 }, 12);
+    g.box(0.27, 0.13, 0.095, 0, 0.44, 0, 0x26282c);
+  },
+  'signal/flügel': (g) => {
+    g.box(1.02, 0.2, 0.03, 0.56, -0.1, 0.1, RED);
+    g.cyl(0.19, 0.19, 0.032, 1.14, -0.016, 0.1, RED, { rx: Math.PI / 2 }, 14);
+    g.box(0.9, 0.09, 0.006, 0.56, -0.045, 0.118, WHITE);
+    g.cyl(0.11, 0.11, 0.006, 1.14, -0.003, 0.119, WHITE, { rx: Math.PI / 2 }, 12);
+    g.box(1.1, 0.18, 0.006, 0.6, -0.09, 0.082, WHITE);
+    // Blendenscheiben links vom Drehpunkt
+    for (const [a, c] of [[Math.PI, 0x7a1f18], [Math.PI * 0.75, 0x1f6a3a]] as const) rim(g, 0.09, 0.018, Math.cos(a) * 0.24, Math.sin(a) * 0.24 - 0.0, 0.1, c);
+    g.cyl(0.05, 0.05, 0.12, 0, 0, 0.06, IRON, { rx: Math.PI / 2 }, 8);
+  },
+  'signal/rot': (g) => pearl(g, 0.075, 0, 0, 0, 0xff2a18, bulb(3.4)),
+  'signal/grün': (g) => pearl(g, 0.075, 0, 0, 0, 0x35ff7a, bulb(2.6)),
+  'schranke/baum': (g) => {
+    for (let k = 0; k < 9; k++) g.box(0.62, 0.13 - k * 0.006, 0.09 - k * 0.004, 0.35 + k * 0.62, -0.065 + k * 0.003, 0, k % 2 ? WHITE : RED);
+    for (const s of [-1, 1]) g.box(0.75, 0.12, 0.04, -0.3, -0.06, s * 0.17, IRON);
+    soft(g, 0.34, 0.34, 0.42, -0.62, -0.17, 0, IRON, {}, 0.04);
+    g.cyl(0.07, 0.07, 0.5, 0, -0.25, 0, IRON, { rx: Math.PI / 2 }, 8);
+    for (const x of [1.9, 3.8, 5.3]) g.cyl(0.05, 0.05, 0.1, x, 0.05, 0, 0x5a1a14, {}, 7);
+  },
+  'schranke/licht': (g) => { for (const x of [1.9, 3.8, 5.3]) g.cyl(0.056, 0.056, 0.07, x, 0.07, 0, 0xff3a24, bulb(3), 7); },
+  'blinker': (g) => g.cyl(0.1, 0.1, 0.02, 0, -0.01, 0, 0xff2a18, bulb(4, { rx: Math.PI / 2 }), 12),
+  'wasserkran/arm': (g) => {
+    // Ausleger nach +z, Drehpunkt in der Säule
+    g.cyl(0.15, 0.13, 0.3, 0, -0.1, 0, 0x2f5f4a, {}, 12);
+    rod(g, [0, 0.06, 0], [0, 0.06, 2.05], 0.085, 0x2f5f4a);
+    rod(g, [0, 0.62, 0], [0, 0.14, 1.5], 0.016, IRON);
+    rod(g, [0, 0.1, 0], [0, 0.64, 0], 0.03, 0x2f5f4a);
+    lathe(g, [[0.085, 0], [0.1, 0.1], [0.075, 0.16], [0, 0.17]], 0, 0.02, 2.05, 0x2f5f4a, {}, 10);
+    rim(g, 0.13, 0.02, 0.0, 0.06, 0.55, 0xc79f4c, { ry: Math.PI / 2 });
+    // Eiszapfen
+    for (let i = 0; i < 6; i++) g.cone(0.022, 0.12 + hash(i) * 0.16, 0, -0.03 - 0.12 - hash(i) * 0.16, 0.3 + i * 0.26, 0xdff0fa, shiny(1, { rx: Math.PI }), 5);
+    g.cyl(0.07, 0.09, 0.14, 0, 0.12, -0.02, 0xffb347, bulb(1.6), 8);
+  },
+  'wasserkran/schlauch': (g) => {
+    g.cyl(0.075, 0.095, 1, 0, -1, 0, 0x4a3a2c, {}, 9);
+    g.cyl(0.1, 0.1, 0.05, 0, -1, 0, 0xc79f4c, shiny(1), 9);
+  },
+  'bekohlung/arm': (g) => {
+    rod(g, [0, 0, 0], [0, 0, 2.56], 0.06, 0x74302a);
+    rod(g, [0, 0, -0.7], [0, 0, 0], 0.06, 0x74302a);
+    rod(g, [0, 0.7, 0], [0, 0.03, 2.4], 0.018, IRON);
+    rod(g, [0, 0.7, 0], [0, 0.03, -0.6], 0.018, IRON);
+    rod(g, [0, 0, 0], [0, 0.72, 0], 0.05, 0x74302a);
+    soft(g, 0.3, 0.34, 0.36, 0, -0.17, -0.72, IRON, {}, 0.04);
+    rim(g, 0.09, 0.025, 0, 0.0, 2.56, IRON, { ry: Math.PI / 2 });
+  },
+  'bekohlung/seil': (g) => g.box(0.022, 1, 0.022, 0, -1, 0, 0x26282c),
+  'bekohlung/kübel': (g) => {
+    lathe(g, [[0, 0], [0.24, 0.02], [0.32, 0.4], [0.29, 0.4], [0.22, 0.06], [0, 0.05]], 0, -0.62, 0, 0x5a5d63, {}, 10);
+    for (const s of [-1, 1]) rod(g, [s * 0.3, -0.24, 0], [0, 0, 0], 0.012, IRON);
+  },
+  'bekohlung/kohle': (g) => { for (let i = 0; i < 7; i++) g.ball(0.11, Math.cos(i * 2.4) * 0.13 * (i ? 1 : 0), -0.24 + (i ? 0 : 0.05), Math.sin(i * 2.4) * 0.13, i % 2 ? 0x24262b : 0x30333a, { rx: i, ry: i * 2 }, 5); },
+  stellwerk: (g) => signalBox(g),
+  'stellwerk/wärter': (g) => stander(g, 0, 0, 0, 0x2f4a7a, 0x22304a, 'schirm', 0, 0.3),
+  'stellwerk/hebel': (g) => {
+    rod(g, [0, 0, 0], [0, 0.52, 0], 0.016, STEEL, shiny(1));
+    pearl(g, 0.04, 0, 0.54, 0, RED);
+  },
+};
+function signalBox(g: Geo): void {
+  const B = 0x9a4f38, W = 3.4, D = 2.2, F = 1.75, C = 0xf0e3c6, G = 0x2f5f4a;
+  g.box(W + 0.12, 0.2, D + 0.12, 0, 0, 0, 0x8d8780);
+  g.box(W, F - 0.2, D, 0, 0.2, 0, B);
+  // Ecksteine und Sturzbänder statt gemalter Ziegel
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 6; i++) g.box(i % 2 ? 0.26 : 0.18, 0.2, i % 2 ? 0.18 : 0.26, x * (W / 2 - 0.08), 0.26 + i * 0.245, z * (D / 2 - 0.08), 0xd8c9a8);
+  for (const x of [-0.95, 0.1]) {
+    g.box(0.52, 0.72, 0.03, x, 0.7, D / 2 + 0.01, 0xffca7a, lit(0.7));
+    for (const [w, h, a, b] of [[0.6, 0.06, 0, 0.66], [0.6, 0.08, 0, 1.4], [0.04, 0.74, 0, 0.69], [0.52, 0.04, 0, 1.04]] as const) g.box(w, h, 0.05, x + a, b, D / 2 + 0.02, C);
+  }
+  g.box(0.68, 1.4, 0.05, 1.15, 0.2, D / 2 + 0.01, G);
+  pearl(g, 0.035, 0.92, 0.85, D / 2 + 0.06, 0xc79f4c, shiny(1));
+  // Obergeschoss: Boden, Brüstung, Pfosten, offener Fensterkranz
+  g.box(W + 0.3, 0.1, D + 0.3, 0, F, 0, 0x6a4a30);
+  const y = F + 0.1;
+  for (const s of [-1, 1]) {
+    g.box(W + 0.1, 0.42, 0.06, 0, y, s * (D / 2 + 0.02), C);
+    g.box(0.06, 0.42, D + 0.1, s * (W / 2 + 0.02), y, 0, C);
+    for (let i = 0; i <= 5; i++) g.box(0.06, 0.86, 0.06, -W / 2 + (i / 5) * W, y + 0.42, s * (D / 2 + 0.02), C);
+    for (const z of [-0.36, 0.36]) g.box(0.06, 0.86, 0.06, s * (W / 2 + 0.02), y + 0.42, z, C);
+    g.box(W + 0.12, 0.07, 0.08, 0, y + 0.4, s * (D / 2 + 0.02), G);
+    g.box(0.08, 0.07, D + 0.12, s * (W / 2 + 0.02), y + 0.4, 0, G);
+  }
+  g.box(W, 0.02, D, 0, y, 0, 0x8a5f3c, lit(0.5));
+  g.box(W, 0.03, D, 0, y + 1.27, 0, 0xf4dfb4, lit(0.85));
+  // Hebelbank, Tisch mit Gleistafel, Ofen
+  g.box(1.9, 0.34, 0.3, -0.3, y, -0.62, G, lit(0.45));
+  g.box(1.5, 0.5, 0.03, -0.3, y + 0.72, -0.98, 0x26303a, lit(0.4));
+  for (let i = 0; i < 6; i++) pearl(g, 0.03, -0.9 + i * 0.24, y + 0.95 + (i % 2) * 0.1, -0.95, i % 3 ? 0x35ff7a : 0xff4a2a, bulb(2));
+  g.box(0.7, 0.04, 0.42, 1.15, y + 0.5, 0.6, 0x9a6a3e, lit(0.5));
+  g.cyl(0.06, 0.05, 0.1, 1.05, y + 0.54, 0.6, WHITE, lit(0.5), 8);
+  g.cyl(0.16, 0.18, 0.6, 1.3, y, -0.6, 0x26282c, lit(0.2), 10);
+  g.box(0.12, 0.09, 0.01, 1.3, y + 0.2, -0.42, 0xff8a2a, bulb(2.4));
+  g.cyl(0.05, 0.05, 2.2, 1.3, y + 0.55, -0.6, IRON, {}, 7);
+  g.ball(0.09, 0, y + 1.16, 0, 0xffe2b0, bulb(2.6), 8);
+  // Dach mit Schnee, Gauben fehlen absichtlich: nur ein Schild
+  g.roof(W + 0.9, 0.95, D + 0.9, 0, y + 1.3, 0, 0x4a4f58);
+  g.roof(W + 0.8, 0.95, D + 0.75, 0, y + 1.38, 0, 0xeaf1fa);
+  soft(g, 1.9, 0.3, 0.05, 0, y + 0.05, D / 2 + 0.09, 0x22406a, {}, 0.02);
+  text(g, 'STELLWERK', 0, y + 0.2, D / 2 + 0.125, 0.15, 0, WHITE);
+  // Außentreppe
+  for (let i = 0; i < 8; i++) g.box(0.26, 0.05, 0.6, W / 2 + 2.1 - i * 0.24, 0.18 + i * 0.22, 0.3, 0x7a5a3c);
+  for (const z of [0.02, 0.58]) {
+    rod(g, [W / 2 + 2.2, 0.1, z], [W / 2 + 0.2, F, z], 0.03, 0x6a4a30);
+    rod(g, [W / 2 + 2.2, 0.75, z], [W / 2 + 0.2, F + 0.65, z], 0.022, G);
+    rod(g, [W / 2 + 2.2, 0, z], [W / 2 + 2.2, 0.75, z], 0.022, G);
+  }
+  // Girlande unter dem Umgang
+  for (let i = 0; i <= 20; i++) pearl(g, i % 4 === 2 ? 0.05 : 0.065, -W / 2 + (i / 20) * W, y - 0.02 - Math.abs(Math.sin((i / 20) * Math.PI * 5)) * 0.1, D / 2 + 0.18, i % 4 === 2 ? 0xd63a2e : 0x2f6a3b);
+}
+
+/* --------------------------------------------- Lokbehandlung, Stumpfgleis, Stellwerk */
+const spotAt = (s: number, right: number) => {
+  const o = pose();
+  railFront.at(s, o, right);
+  return { x: o.x, z: o.z, yaw: Math.atan2(o.dx, o.dz) };
+};
+/**
+ * Tendermitte des Winterexpress, wenn er vor der Ausweiche West warten muss: `Rail` hält 1,2 vor dem Abschnitt, Lok und halber Tender sind 7,4 lang.
+ * Dort stehen Wasserkran und Bekohlung, damit am Bahnsteig der Blick auf Lok und Empfangshalle frei bleibt.
+ */
+const TENDER_BACK = 7.4;
+const TENDER_S = SIDING_W.from - 1 - 1.2 - TENDER_BACK;
+export const PLACES = {
+  wasserkran: spotAt(TENDER_S - 0.7, 2.2), bekohlung: spotAt(TENDER_S + 2.1, 2.2),
+  /** Stumpfgleis hinter der Ausweiche Süd; der Prellbock steht am Ende. */
+  stumpf: { from: SIDING_S.to - SIDING_S.ramp, len: 7.6 },
+  stellwerk: { x: 18.2, z: 56.8, yaw: 0 },
+} as const;
+
+function fixtures(g: Geo): void {
+  g.snow = 0.4;
+  for (const p of POINTS) {
+    const o = pose();
+    p.main(p.toe, o);
+    // Stellgestänge unter den Schienen bis zum Hebel auf der Gegenseite
+    const r = -p.side * 0.42;
+    g.box(1.95, 0.035, 0.06, o.x - o.dz * r, 0.115, o.z + o.dx * r, IRON, { ry: Math.atan2(o.dx, o.dz), snow: 0 });
+    g.box(0.5, 0.12, 0.6, o.x + o.dz * p.side * 1.45, 0.02, o.z - o.dx * p.side * 1.45, TIMBER, { ry: Math.atan2(o.dx, o.dz) });
+  }
+  for (const p of POSTS) g.at(p.x, 0, p.z, p.yaw, () => mast(g));
+  for (const c of crossingDefs) {
+    const o = pose();
+    (c.track === 'front' ? railFront : railTown).at(c.sTrack, o);
+    const ry = Math.atan2(o.dx, o.dz);
+    // Bohlen lassen neben jeder Schiene eine Rille für den Spurkranz frei
+    for (const [k, w] of [[-1.16, 1.02], [0, 0.88], [1.16, 1.02]] as const)
+      for (let u = -3.3; u <= 3.31; u += 0.6) g.box(w, 0.2, 0.55, c.x - o.dz * k + o.dx * u, 0.055, c.z + o.dx * k + o.dz * u, [0x6a5846, 0x74614d, 0x625040][Math.floor(hash(u * 3 + k) * 3)]!, { ry, snow: 0.15 });
+    for (const s of [1, -1]) g.at(...gatePost(c, s), () => {
+      soft(g, 0.52, 1.0, 0.5, 0, 0, 0, 0x7f868d, { snow: 0.6 }, 0.05);
+      g.box(0.36, 0.5, 0.02, 0, 0.3, -0.26, 0x6a7178, { snow: 0 });
+      for (const e of [1, -1]) g.box(0.1, 0.36, 0.05, 0, 0.86, e * 0.28, IRON, { snow: 0 });
+      // Andreaskreuz mit Wechselblinker und Läutewerk; der Verkehr sieht es von vorn (+z).
+      g.at(-0.62, 0, 0, 0, () => {
+        g.cyl(0.055, 0.065, 2.7, 0, 0, 0, WHITE, { snow: 0 }, 8);
+        for (const a of [0.62, -0.62]) for (const [w, c2] of [[1.24, WHITE], [0.4, RED]] as const) {
+          if (w > 1) g.box(w, 0.17, 0.035, 0, 2.3, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0.2 });
+          else for (const e of [1, -1]) g.box(0.2, 0.172, 0.037, e * Math.cos(a) * 0.53, 2.3 + e * Math.sin(a) * 0.53, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0 });
+        }
+        g.box(0.78, 0.3, 0.05, 0, 1.56, 0.06, 0x1d1e22, { snow: 0.3 });
+        for (const e of [1, -1]) {
+          g.cyl(0.125, 0.125, 0.05, e * 0.22, 1.685, 0.1, 0x4a1510, { rx: Math.PI / 2, snow: 0 }, 12);
+          g.box(0.27, 0.02, 0.16, e * 0.22, 1.84, 0.15, 0x1d1e22);
+        }
+        lathe(g, [[0.15, 0], [0.12, 0.05], [0.08, 0.13], [0, 0.17]], 0, 2.72, 0, 0xc79f4c, { snow: 0.5 }, 12);
+      });
+    });
+  }
+  const { wasserkran: k, bekohlung: b, stumpf } = PLACES;
+  g.at(k.x, 0, k.z, k.yaw, () => {
+    g.box(0.9, 0.14, 0.9, 0, 0, 0, 0x8d8780);
+    lathe(g, [[0.3, 0.14], [0.3, 0.22], [0.2, 0.32], [0.15, 0.5], [0.13, 2.7], [0.19, 2.76], [0.19, 2.9], [0.13, 2.94]], 0, 0, 0, 0x2f5f4a, { snow: 0 }, 12);
+    rim(g, 0.17, 0.03, 0.22, 1.1, 0, RED, { ry: Math.PI / 2, snow: 0 });
+    rod(g, [0.1, 1.1, 0], [0.22, 1.1, 0], 0.025, IRON);
+    g.box(0.4, 0.03, 0.55, 0, 0.14, 0, IRON);
+  });
+  // Bekohlung: Bansen aus Bohlen, voll Kohle; davor das Podest mit dem Kran (Säule beweglich)
+  g.at(b.x, 0, b.z, b.yaw, () => {
+    g.box(1.0, 0.7, 0.9, 0, 0, 0, 0x7a7670);
+    g.cyl(0.14, 0.18, 3.55, 0, 0.7, 0, 0x74302a, { snow: 0 }, 10);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.07, 0.17, 2.6, s * 0.58, 0.03 + i * 0.2, 1.9, i % 2 ? TIMBER : 0x634c36);
+    for (const z of [0.62, 3.2]) for (let i = 0; i < 4; i++) g.box(1.2, 0.17, 0.07, 0, 0.03 + i * 0.2, z, i % 2 ? 0x634c36 : TIMBER);
+    for (const s of [-1, 1]) for (const z of [0.7, 1.9, 3.1]) g.box(0.1, 0.95, 0.1, s * 0.66, 0, z, 0x4a3829);
+    for (let i = 0; i < 46; i++) {
+      const u = hash(i * 1.7), v = hash(i * 2.9 + 4), h = 0.62 - Math.abs(v - 0.5) * 0.5 - Math.abs(u - 0.5) * 0.24;
+      g.ball(0.13 + hash(i) * 0.07, (u - 0.5) * 0.94, h, 0.78 + v * 2.25, [0x202227, 0x2a2d33, 0x34373e][i % 3]!, { rx: i, ry: i * 2.3, snow: 0.1 }, 5);
+    }
+    g.box(1.1, 0.5, 2.5, 0, 0, 1.9, 0x1d1f23, { snow: 0.3 });
+    rod(g, [0.3, 0.72, 0.75], [0.5, 1.5, 0.9], 0.02, 0x8a6a48);
+    g.box(0.2, 0.26, 0.03, 0.51, 1.46, 0.91, IRON);
+  });
+  // Prellbock mit Laterne und Schneemütze
+  const e = spotAt(stumpf.from + stumpf.len, SIDING_S.off);
+  g.at(e.x, 0, e.z, e.yaw, () => {
+    for (const s of [-GAUGE, GAUGE]) {
+      rod(g, [s, 0.2, -1.4], [s, 1.0, -0.12], 0.05, IRON);
+      rod(g, [s, 0.2, 0.1], [s, 1.0, -0.1], 0.05, IRON);
+    }
+    soft(g, 1.9, 0.36, 0.2, 0, 0.78, -0.12, 0x7a5a3c, { snow: 1 }, 0.03);
+    for (let i = 0; i < 5; i++) g.box(0.24, 0.36, 0.012, -0.76 + i * 0.38, 0.78, -0.227, i % 2 ? WHITE : RED, { snow: 0 });
+    for (const s of [-1, 1]) {
+      g.cyl(0.07, 0.07, 0.18, s * 0.5, 0.86, -0.33, IRON, { rx: Math.PI / 2, snow: 0 }, 8);
+      g.cyl(0.16, 0.16, 0.05, s * 0.5, 0.93, -0.44, 0x55595f, { rx: Math.PI / 2, snow: 0 }, 12);
+    }
+    g.cyl(0.08, 0.08, 0.17, 0, 1.18, -0.12, 0xff3a24, { glow: -1.6, snow: 0 }, 8);
+    g.cone(0.12, 0.1, 0, 1.35, -0.12, IRON, {}, 8);
+    g.ball(0.6, 0, 0.05, 0.75, 0xeaf1fa, { sy: 0.6, sx: 1.5 }, 10);
+  });
+}
+/** Schrankenantrieb: rechts der Spur, die auf das Gleis zufährt. Ausrichtung wie bisher, der Baum zeigt nach +x. */
+function gatePost(c: (typeof crossingDefs)[number], s: number): [x: number, y: number, z: number, ry: number] {
+  const o = pose();
+  roads.find((q) => q.id === c.road)!.path.at(c.sRoad, o);
+  return [c.x - (o.dx * 2.9 + o.dz * 2.75) * s, 0, c.z - (o.dz * 2.9 - o.dx * 2.75) * s, Math.atan2(o.dx, o.dz) + (s > 0 ? Math.PI : 0)];
+}
+
+/* ------------------------------------------------------------------ Ansicht */
+const CELL = 80;
+export class TrackView {
+  readonly group = new THREE.Group();
+  readonly lamps: Lamp[] = [];
+  /** Stellung je Weiche, 0 Stamm, 1 Zweig; auch für den Klang beim Umlegen */
+  readonly set = POINTS.map(() => 0);
+  private readonly free = POSTS.map(() => 0);
+  private readonly depot: Depot;
+  private readonly blades: { readonly at: THREE.Matrix4; readonly len: number; readonly name: string; readonly i: number; readonly main: boolean }[] = [];
+  private readonly gates: { readonly m: THREE.Matrix4; readonly i: number; readonly x: number; readonly z: number }[];
+  private readonly posts: readonly THREE.Matrix4[];
+  private readonly levers: readonly THREE.Matrix4[];
+  private readonly places: Record<'wasserkran' | 'bekohlung' | 'stellwerk', THREE.Matrix4>;
+  private wait = 0;
+  private water = 0;
+  private coal = 0;
+  private readonly a = new THREE.Matrix4();
+  private readonly t = new THREE.Matrix4();
+  private readonly tone = new THREE.Color();
+
+  constructor() {
+    const cells = new Map<string, Geo>();
+    const cell = (x: number, z: number): Geo => {
+      const k = `${Math.floor(x / CELL)}/${Math.floor(z / CELL)}`;
+      let g = cells.get(k);
+      if (!g) cells.set(k, (g = new Geo()));
+      return g;
+    };
+    const { stumpf } = PLACES;
+    const stub: Track = { at: (s, o) => void railFront.at(s, o, SIDING_S.off), from: stumpf.from, to: stumpf.from + stumpf.len, own: (s) => SIDING_S.off - sidingOffset(SIDING_S, s) > SHARED, cuts: [] };
+    [...cityTracks(), stub].forEach((t, i) => layTrack(t, cell, 11 + i));
+    for (const g of cells.values()) this.group.add(g.mesh(matStatic, false));
+    const f = new Geo();
+    fixtures(f);
+    this.group.add(f.mesh(matStatic));
+
+    const parts: Record<string, Draw> = { ...PARTS };
+    POINTS.forEach((p, i) => {
+      for (const w of ['main', 'branch'] as const) {
+        const b = blade(p, w), name = `zunge/${i}/${w}`;
+        parts[name] = b.draw;
+        this.blades.push({ at: b.at, len: b.len, name, i, main: w === 'main' });
+      }
+    });
+    this.depot = new Depot(parts, 200);
+    this.group.add(this.depot.mesh);
+    const place = (x: number, y: number, z: number, yaw: number) => mat(new THREE.Matrix4(), x, y, z, 0, yaw);
+    this.gates = crossingDefs.flatMap((c, i) => [1, -1].map((s) => {
+      const [x, , z, ry] = gatePost(c, s);
+      return { m: place(x, 0, z, ry), i, x, z };
+    }));
+    this.posts = POSTS.map((p) => place(p.x, 0, p.z, p.yaw));
+    this.levers = POINTS.map((p) => {
+      const o = pose();
+      p.main(p.toe, o);
+      return place(o.x + o.dz * p.side * 1.45, 0.13, o.z - o.dx * p.side * 1.45, Math.atan2(o.dx, o.dz));
+    });
+    const { wasserkran: k, bekohlung: b, stellwerk: h } = PLACES;
+    this.places = { wasserkran: place(k.x, 2.96, k.z, k.yaw), bekohlung: place(b.x, 4.25, b.z, b.yaw), stellwerk: place(h.x, 0, h.z, h.yaw) };
+  }
+
+  update(w: World, dt: number, camera?: THREE.Camera): void {
+    const d = this.depot, night = 1 - smooth(0.12, 0.62, w.daylight), { zones, trains } = w.rail;
+    const eye = camera?.getWorldPosition(E);
+    d.begin();
+    this.lamps.length = 0;
+    const put = (name: string, at: THREE.Matrix4, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sy = 1, color?: THREE.Color) => {
+      const m = this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, 1, sy, 1)), e = m.elements;
+      const far = eye ? Math.hypot(e[12]! - eye.x, e[13]! - eye.y, e[14]! - eye.z) : 0;
+      if (far < 170) d.put(name, m, far > 30 ? 1 : 0, color);
+    };
+    // Weichen: umgelegt wird nur für den Zug, dem der Abschnitt gehört; ohne Zug bleibt die letzte Stellung.
+    POINTS.forEach((p, i) => {
+      const t = trains[zones[p.zone]?.holder ?? -1];
+      if (t) this.set[i] = approach(this.set[i]!, p.takes(t, w.rail.nextEdge(t, 'front')) ? 1 : 0, dt / 0.9);
+      const k = smooth(0, 1, this.set[i]!);
+      put('weiche/laterne', this.levers[i]!, 0, 0, -0.16, 0, (k * Math.PI) / 2);
+      put('weiche/hebel', this.levers[i]!, 0, 0, 0.16, 0, 0, (0.5 - k) * 1.5);
+    });
+    for (const b of this.blades) {
+      const p = POINTS[b.i]!, k = smooth(0, 1, this.set[b.i]!), shift = p.side * THROW * (b.main ? -k : 1 - k);
+      put(b.name, b.at, 0, 0, 0, 0, shift / b.len);
+    }
+    // Signale: frei nur für den Zug, dem der Abschnitt gehört, und nur bis seine Spitze vorbei ist.
+    POSTS.forEach((p, i) => {
+      const t = trains[zones[p.zone]?.holder ?? -1];
+      const go = !!t && t.edge === p.edge && t.s < p.s + 0.4 && t.s > p.s - 70 && (p.freight === undefined || p.freight === (t.kind === 'güter'));
+      this.free[i] = approach(this.free[i]!, go ? 1 : 0, dt / 0.7);
+      const k = smooth(0, 1, this.free[i]!), m = this.posts[i]!;
+      put('signal/flügel', m, 0, ARM_Y, 0, 0, 0, k * 0.785);
+      put(k > 0.5 ? 'signal/grün' : 'signal/rot', m, -0.24, ARM_Y, 0.07, 0, 0, 0, 1, this.tone.setScalar(0.35 + 0.65 * night));
+    });
+    // Schranken und Wechselblinker
+    for (const g of this.gates) {
+      const c = w.rail.crossings[g.i]!, up = (1 - smooth(0, 1, c.bar)) * 1.42, on = c.closed || c.bar > 0.02;
+      put('schranke/baum', g.m, 0, 0.98, 0, 0, 0, up);
+      if (!on) continue;
+      const beat = Math.floor(w.time * 2.6) % 2;
+      put('blinker', g.m, -0.62 + (beat ? 0.22 : -0.22), 1.685, 0.135);
+      put('schranke/licht', g.m, 0, 0.98, 0, 0, 0, up);
+      this.lamps.push({ x: g.x, z: g.z, r: 3, color: RED_LIGHT, q: -1, power: 0.5 + 0.2 * beat });
+    }
+    // Wasser und Kohle gibt es, sobald der Tender am Platz steht. Weiter geht es ohne Vorwarnung, also schwenkt beides rasch zurück.
+    const loco = trains.find((t) => t.cars[0]?.kind === 'dampflok');
+    this.wait = loco && loco.v < 0.01 && loco.edge === 'front' && Math.abs(loco.s - TENDER_BACK - TENDER_S) < 0.6 ? this.wait + dt : 0;
+    this.water = approach(this.water, this.wait > 1 && this.wait < 13 ? 1 : 0, dt / (this.wait ? 3 : 1.5));
+    this.coal = approach(this.coal, this.wait > 2 && this.wait < 10.5 ? 1 : 0, dt / (this.wait ? 4.5 : 2.2));
+    {
+      const m = this.places.wasserkran, turn = smooth(0, 0.7, this.water), drop = smooth(0.7, 1, this.water), a = Math.PI - (turn * Math.PI) / 2;
+      put('wasserkran/arm', m, 0, 0, 0, 0, a);
+      put('wasserkran/schlauch', m, Math.sin(a) * 2.05, 0.02, Math.cos(a) * 2.05, 0, 0, 0, 0.38 + drop * 0.42);
+    }
+    {
+      // Von der Kohle im Bansen über den Tender; der Kübel kippt dort.
+      const m = this.places.bekohlung, turn = smooth(0.12, 0.72, this.coal), dip = Math.max(1 - smooth(0, 0.12, this.coal), smooth(0.72, 0.95, this.coal) * 0.42);
+      const a = turn * AIM, x = Math.sin(a) * 2.56, z = Math.cos(a) * 2.56, l = 0.55 + dip * 2.3 * (this.coal < 0.4 ? 1 : 0.5), tip = smooth(0.9, 1, this.coal) * 2;
+      put('bekohlung/arm', m, 0, 0, 0, 0, a);
+      put('bekohlung/seil', m, x, 0, z, 0, 0, 0, l);
+      put('bekohlung/kübel', m, x, -l, z, 0, a, tip);
+      if (tip < 1) put('bekohlung/kohle', m, x, -l, z, 0, a, tip);
+    }
+    {
+      const m = this.places.stellwerk, y = 1.87;
+      put('stellwerk', m);
+      // Jeder Hebel gehört zu einer Weiche; der Wärter steht beim zuletzt bewegten.
+      const moving = this.set.findIndex((k) => k > 0.02 && k < 0.98);
+      this.set.forEach((k, i) => put('stellwerk/hebel', m, -1.05 + i * 0.3, y + 0.3, -0.62, (0.5 - smooth(0, 1, k)) * 0.8));
+      if (moving >= 0) this.desk = -1.05 + moving * 0.3;
+      this.stand = this.stand + clamp(this.desk - this.stand, -dt * 0.8, dt * 0.8);
+      put('stellwerk/wärter', m, this.stand, y, -0.12, 0, moving >= 0 ? Math.PI : Math.PI + Math.sin(w.time * 0.23) * 1.2);
+      this.lamps.push({ x: PLACES.stellwerk.x, z: PLACES.stellwerk.z, r: 4.2, color: WARM, q: -1, power: 0.55 });
+    }
+    d.end();
+  }
+  private desk = 0;
+  private stand = 0;
+}
+/** Richtung vom Kran zum vorderen Teil des Tenders, gemessen von der Fahrtrichtung aus */
+const AIM = Math.atan2(2.15, -1.6);
+const RED_LIGHT = new THREE.Color(0xff3010), WARM = new THREE.Color(0xffd29a), E = new THREE.Vector3();

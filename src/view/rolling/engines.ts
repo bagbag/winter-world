@@ -114,7 +114,7 @@ export const parcelLoco: Look = {
     r.put('elok/innen', r.body);
     r.put('elok/schlüssel', r.body, 0, 1.66, KEY_Z, 0, r.way * 0.35);
     running(r, 'elok/drehgestell');
-    if (!r.level) r.put('elok/fahrer', r.body, -0.42, 1.26, 0.25, 0, r.v < 0.1 ? -1.1 : Math.sin(r.time * 0.3) * 0.2);
+    if (r.folk) r.put('elok/fahrer', r.body, -0.42, 1.26, 0.25, 0, r.v < 0.1 ? -1.1 : Math.sin(r.time * 0.3) * 0.2);
     if (r.snow > 0.03) r.put('elok/haube', r.body, 0, 2.27 + r.snow * 0.09, 0);
   },
   pools: [{ z: 5.2, r: 5.2, power: 0.85, kind: 'vorn' }, { z: 0, r: 3.2, power: 0.3, kind: 'warm' }],
@@ -205,7 +205,7 @@ export const railbus: Look = (() => {
       r.put('brummer/raum', r.body, 0, y);
       running(r, 'brummer/drehgestell');
       guests(r, seats, 0.6, 1.12);
-      if (!r.level) r.put('brummer/fahrer', r.body, -0.3, 1.1, h - 0.62, 0, Math.sin(r.time * 0.35) * 0.2);
+      if (r.folk) r.put('brummer/fahrer', r.body, -0.3, 1.1, h - 0.62, 0, Math.sin(r.time * 0.35) * 0.2);
       if (r.snow > 0.03) r.put('brummer/haube', r.body, 0, TOP + 0.15 + r.snow * 0.1);
       if (r.tick(r.v > 0.3 ? 5 : 2)) r.puff(0.55, 2.58, 2.2, 0.12, 0.62, 1.4, 0.7);
     },
@@ -296,7 +296,7 @@ export const plateLoco: Look = (() => {
       r.put('triebkopf/kasten', r.body);
       r.put('triebkopf/innen', r.body);
       running(r, 'triebkopf/drehgestell');
-      if (!r.level) r.put('triebkopf/fahrerin', r.body, -0.4, 1.28, 0.95, 0, r.v < 0.1 ? -1.3 : Math.sin(r.time * 0.3) * 0.25);
+      if (r.folk) r.put('triebkopf/fahrerin', r.body, -0.4, 1.28, 0.95, 0, r.v < 0.1 ? -1.3 : Math.sin(r.time * 0.3) * 0.25);
       if (r.snow > 0.03) r.put('triebkopf/haube', r.body, 0, 2.05 + r.snow * 0.1);
       if (r.tick(r.v > 0.3 ? 7 : 1.5)) r.puff(r.tick(4) ? 0.3 : -0.3, 2.62, -2.6, 0.14, 0.8, 1.3, 1);
     },
@@ -419,7 +419,7 @@ export const saturdayLoco: Look = (() => {
           q.put('samstag/stange', t, e * s * 0.72, AX + Math.cos(b) * 0.15, e * Math.sin(b) * 0.15, 0, e > 0 ? 0 : Math.PI);
         }
       }
-      if (!q.level) {
+      if (q.folk) {
         q.put('samstag/fahrer', q.body, -0.42, 1.26, 0.25, 0, q.v < 0.1 ? -1.1 : Math.sin(q.time * 0.2) * 0.2);
         q.put('samstag/wäsche', q.body, 0.55, 2.82, 0, 0, 0, Math.sin(q.time * 2.3) * 0.12 + Math.min(0.3, q.v * 0.03));
       }

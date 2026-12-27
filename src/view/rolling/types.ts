@@ -17,6 +17,8 @@ export interface Ride {
   readonly way: number;
   /** 0 ganz nah, 1 mittel */
   readonly level: 0 | 1;
+  /** Nah genug, dass man Menschen in den Fenstern erkennt */
+  readonly folk: boolean;
   readonly night: number;
   /** Schneehaube 0…1 */
   readonly snow: number;
