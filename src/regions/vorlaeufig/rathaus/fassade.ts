@@ -82,6 +82,9 @@ const front = (g: Geo): void => {
   }
   g.box(5.9, 0.16, 0.3, 0, 10.44, FRONT + 0.15, C.stuck, { snow: 0.6, glow: 0.14 });
   turn(g, [[0.3, 12.3], [0.12, 12.5], [0.32, 12.8], [0.3, 13.05], [0.08, 13.25], [0.05, 13.75], [0, 13.8]], 0, 0, 0.05, C.gold, { seg: 12, soft: true, snow: 0.3, glow: 0.25 });
+  // Aufgehende Sonne im Giebel
+  slab(g, arch(0, 10.6, 0.9, 0.45), 0.1, 0, 0, FRONT, C.gold, GLOW);
+  for (let i = 0; i < 9; i++) slab(g, [[-0.05, 0.56], [0.05, 0.56], [0.11, i % 2 ? 1 : 1.35], [-0.11, i % 2 ? 1 : 1.35]], 0.07, 0, 10.6, FRONT, C.gold, { ...GLOW, rz: Math.PI / 2 - 0.12 - (i * (Math.PI - 0.24)) / 8 });
   // Linker Turm mit Zwiebel
   g.box(2.9, 0.2, 0.42, TOWER, 11.2, FRONT + 0.1, C.stuck, { snow: 0.7, glow: 0.14 });
   g.box(2.8, 0.16, 0.3, TOWER, 8.24, FRONT + 0.12, C.stuck, { snow: 0.6, glow: 0.12 });
@@ -184,11 +187,11 @@ const frontNear = (g: Geo): void => {
     lights(g, onion.map(([x, y]) => [TOWER + s * (x + 0.06), y + 0.1, FRONT + 0.06] as const), 0.065);
     g.beam([s * 1.72, 3.5, FRONT + 0.14], [s * 1.72, 3.62, FRONT + 0.55], 0.03, C.eisen, DRY);
     jarLamp(g, s * 1.72, 3.2, FRONT + 0.55);
-    lath(g, [6.1 + s * 0.3, 0, 1.75], [6.1 + s * 0.26, 4.3, 0.52], 0.09, 0.09, C.leiste, { snow: 0.3 });
+    lath(g, [5.7 + s * 0.3, 0, 1.75], [5.7 + s * 0.26, 4.3, 0.52], 0.09, 0.09, C.leiste, { snow: 0.3 });
   }
-  for (let i = 0; i < 4; i++) lights(g, sag([-7.4 + i * 3.7, 7.36, FRONT + 0.7], [-3.7 + i * 3.7, 7.36, FRONT + 0.7], 0.2, 9));
+  for (let i = 0; i < 4; i++) lights(g, sag([-7.4 + i * 3.7, 6.98, FRONT + 0.5], [-3.7 + i * 3.7, 6.98, FRONT + 0.5], 0.18, 9));
   // Malerleiter, Eimer, Kleckse
-  for (let i = 1; i < 11; i++) { const t = i / 11.3; g.beam([5.8, t * 4.3, 1.75 - t * 1.23], [6.4, t * 4.3, 1.75 - t * 1.23], 0.032, C.leisteDunkel, { snow: 0.3 }); }
+  for (let i = 1; i < 11; i++) { const t = i / 11.3; g.beam([5.4, t * 4.3, 1.75 - t * 1.23], [6, t * 4.3, 1.75 - t * 1.23], 0.032, C.leisteDunkel, { snow: 0.3 }); }
   bucket(g, 6.95, 0, 1.35, C.putz);
   g.beam([6.9, 0.3, 1.3], [7.25, 0.8, 1.42], 0.035, C.leiste, DRY);
   flat(g, circle(0.42, 0, 0, 9), 7.15, 0.03, 1.95, C.putz, { rx: -Math.PI / 2, sx: 1.3 });
@@ -330,7 +333,7 @@ const backNear = (g: Geo): void => {
   for (const h of openings) for (const s of [-1, 1]) for (const t of [0, 1]) tape(g, h.x + s * (h.w / 2 + 0.05), h.y + t * h.h, BACK - 0.035, 0.42, 0.15, { ...turned, rz: s * (t ? 0.8 : -0.8) });
   for (const [x, y, a] of [[TOWER, 11.35, 0.02], [TOWER + 0.4, 12.4, 0.5], [0, 10.9, -0.06]] as const) tape(g, x, y, BACK - 0.16, 2, 0.3, { ...turned, rz: a });
   // Wellen in der Schnittkante
-  for (const s of [-1, 1]) for (let i = 0; i < (s > 0 ? 38 : 56); i++) g.box(0.014, 0.1, 0.2, s * 7.4, 0.08 + i * 0.2, 0.05, C.pappeDunkel, { rx: i % 2 ? 0.75 : -0.75, snow: 0 });
+  for (const s of [-1, 1]) for (let i = 0; i < (s > 0 ? 38 : 56); i++) flat(g, rect(0, -0.045, 0.26, 0.09), s * 7.406, 0.13 + i * 0.2, 0.05, C.pappeDunkel, { ry: (s * Math.PI) / 2, rz: i % 2 ? 0.75 : -0.75 });
   // Aufdrucke der alten Kartons: diese Seite oben, zerbrechlich, trocken lagern
   g.at(0, 0, BACK - 0.012, Math.PI, () => {
     for (const x of [-0.42, 0.42]) flat(g, [[-0.12, 0], [0.12, 0], [0.12, 0.55], [0.3, 0.55], [0, 0.95], [-0.3, 0.55], [-0.12, 0.55]], x, 8.4, 0, C.pappeDunkel);
@@ -359,7 +362,7 @@ const backNear = (g: Geo): void => {
 };
 
 const nameplate = plate('Rathaus (vorläufig)', 0, 7.42, FRONT + 0.66, 0, 5.2, 0.6, { bg: '#2f5f8f', fg: '#fff3d4', border: '#dba63c', lamp: 3 });
-const later = plate('Fenster folgt', LATER.x - 0.05, 6.45, FRONT + 0.07, 0, 1.05, 0.32), here = plate('Hier weiter', 6.62, 4.05, FRONT + 0.07, 0, 0.7, 0.24);
+const later = plate('Fenster folgt', LATER.x - 0.05, 6.45, FRONT + 0.07, 0, 1.05, 0.32), here = plate('Hier weiter', 6.84, 4.05, FRONT + 0.07, 0, 0.7, 0.24);
 const knock = plate('Privat. Bitte vorn klopfen.', 4.55, 2.95, ROOM.z1 - 0.25, Math.PI, 1.9, 0.3);
 
 /** Pappbeamter auf einem Stock: Von vorn sieht man seinen Schatten am Fenster. */
@@ -369,7 +372,7 @@ const leaf: readonly P2[] = [[0, 0], [1.12, 0], [1.12, 3.17], ...Array.from({ le
 
 export const rathaus: Model<RathausState> = {
   name: 'Rathaus (vorläufig)',
-  area: { x0: -7.8, x1: 7.9, z0: -6.1, z1: 3.2, top: 16.3 },
+  area: { x0: -7.8, x1: 8, z0: -6.2, z1: 3.2, top: 16.3 },
   base: (g) => { front(g); back(g); },
   detail: (g) => {
     frontNear(g); backNear(g); office(g);

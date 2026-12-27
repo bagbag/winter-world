@@ -1,7 +1,7 @@
 import { TAU, clamp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { PaintOpts, SignOpts } from '../../../view/material.ts';
-import { C, DRY, WARE, board, circle, flat, lamp, lath, leaning, line, pin, plate, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
+import { C, DRY, WARE, board, circle, flat, lamp, lath, leaning, line, pin, plate, sag, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
 
 /** Leimsee, darin der Stiefel, daneben die Flasche, aus der alles kam. */
 export type LeimState = { readonly time: number };
@@ -23,13 +23,17 @@ const level = (x: number, z: number, k: number): number => {
   return 0.02 + 0.3 * Math.sqrt(Math.max(0, 1 - k ** 7)) + 0.4 * Math.exp(-((Math.max(0, d - 1) / 0.22) ** 2));
 };
 const skin = (u: number, v: number): V3 => {
-  const k = 1 - (1 - v) ** 1.6, [x, z] = ufer(-u * TAU, k);
+  const k = 1 - (1 - v) ** 1.6, [x, z] = ufer(u * TAU, k);
   return [x, level(x, z, k), z];
 };
 const ripple = (g: Geo, a0: number, a1: number, k: number, w: number, color: number): void => sheet(g, 14, 1, (u, v) => {
   const a = a0 + (a1 - a0) * u, q = k + (v - 0.5) * w * Math.sin(u * Math.PI), [x, z] = ufer(a, q);
   return [x, level(x, z, q) + 0.012, z];
 }, color, DRY);
+
+/** Pfosten der Absperrung; an der Düse steht keiner. */
+const POSTS = 26, NOZZLE = 13;
+const post = (i: number): readonly [number, number] => ufer((i / POSTS) * TAU, 1.13);
 
 /* ------------------------------------------------------------- Schilder */
 const POST = (g: Geo, x: number, z: number, h: number, lean = 0): void => lath(g, [x + lean, 0, z], [x, h, z], 0.15, 0.1, C.leisteDunkel, { snow: 0.3 });
@@ -50,25 +54,25 @@ const TABLES = [
 
 export const leimsee: Model<LeimState> = {
   name: 'Leimsee',
-  area: { x0: -15, x1: 15, z0: -9.4, z1: 9.8, top: 3 },
+  area: { x0: -15.3, x1: 15.2, z0: -9.4, z1: 9.8, top: 3 },
   base: (g) => {
     // Getrockneter Saum
-    sheet(g, 72, 2, (u, v) => { const [x, z] = ufer(-u * TAU, 0.97 + v * 0.085 + 0.012 * Math.sin(u * TAU * 9) * v); return [x, 0.07 * (1 - v) ** 0.5 + 0.02, z]; }, 0xd9c79c, { snow: 0.5, one: true });
+    sheet(g, 72, 2, (u, v) => { const [x, z] = ufer(u * TAU, 0.97 + v * 0.085 + 0.012 * Math.sin(u * TAU * 9) * v); return [x, 0.07 * (1 - v) ** 0.5 + 0.02, z]; }, 0xc9a253, { snow: 0.25, one: true });
     for (const s of TABLES) { g.at(s.at[0], 0, s.at[2], s.ry, () => POST(g, 0, -0.09, s.at[1] + s.h / 2 - 0.05, 0.06)); board(g, s, C.leiste); }
     // Pinnnadeln tragen das Absperrband
-    for (let i = 0; i < 26; i++) { const [x, z] = post(i); pin(g, x, 0, z, 1.05, i % 2 ? WARE.band : C.stuck, 0.045); }
+    for (let i = 0; i < POSTS; i++) if (i !== NOZZLE) { const [x, z] = post(i); pin(g, x, 0, z, 1.05, i % 2 ? WARE.band : C.stuck, 0.045); }
   },
   detail: (g) => {
     const r = makeRng(41);
-    // Rot-weißes Absperrband; an einer Stelle fehlt es, dort steckt das Schild im Leim
-    for (let i = 0; i < 26; i++) if (i !== 19) {
+    // Rot-weißes Absperrband; hinten fehlt ein Stück, links hängt die Düse herein
+    for (let i = 0; i < POSTS; i++) if (i !== 19 && i !== NOZZLE && i !== NOZZLE - 1) {
       const [ax, az] = post(i), [bx, bz] = post(i + 1);
       for (let k = 0; k < 6; k++) { const y = (t: number): number => 0.86 - 0.5 * t * (1 - t), p = (t: number, d: number): V3 => [ax + (bx - ax) * t, y(t) + d, az + (bz - az) * t]; sheet(g, 1, 1, (u, v) => p((k + u) / 6, (v - 0.5) * 0.15), k % 2 ? WARE.band : C.stuck, { snow: 0, glow: 0.05 }); }
     }
     // Blasen, die seit Monaten zerplatzen wollen
     for (let i = 0; i < 26; i++) { const k = Math.sqrt(r()) * 0.86, [x, z] = ufer(r() * TAU, k), q = r.range(0.07, 0.3); if (Math.hypot(x - STIEFEL.x, z - STIEFEL.z) < 4) continue; g.ball(q, x, level(x, z, k) - q * 0.25, z, i % 4 ? 0xfdf6e2 : 0xffffff, DRY, 9); }
     // Schlieren und Glanzlichter
-    for (const [a, b, k, w, c] of [[2.2, 3.7, 0.82, 0.05, 0xffffff], [2.5, 3.3, 0.7, 0.03, 0xffffff], [-1.2, -0.2, 0.86, 0.04, 0xffffff], [0.5, 1.7, 0.6, 0.05, 0xe6d6aa], [3.4, 4.6, 0.5, 0.05, 0xe6d6aa], [1.8, 2.9, 0.4, 0.05, 0xe6d6aa], [4.8, 5.9, 0.68, 0.04, 0xe6d6aa]] as const) ripple(g, a, b, k, w, c);
+    for (const [a, b, k, w, c] of [[2.2, 3.7, 0.82, 0.05, 0xffffff], [2.5, 3.3, 0.7, 0.03, 0xffffff], [-1.2, -0.2, 0.86, 0.04, 0xffffff], [0.5, 1.7, 0.6, 0.05, 0xd8b45e], [3.4, 4.6, 0.5, 0.05, 0xd8b45e], [1.8, 2.9, 0.4, 0.05, 0xd8b45e], [4.8, 5.9, 0.68, 0.04, 0xd8b45e]] as const) ripple(g, a, b, k, w, c);
     // Verlorenes am Ufer: Stiefelchen, Fäustling, Papierboot, das Schild des Schildermalers samt Eimer
     const [bx, bz] = ufer(1.2, 0.84);
     g.at(bx, 0.27, bz, 0.7, () => { g.cyl(0.13, 0.12, 0.34, 0, 0, 0, WARE.band, { rx: 0.2, snow: 0 }, 10); g.torus(0.13, 0.025, 0, 0.35, 0.035, C.stuck, { rx: Math.PI / 2 + 0.2, snow: 0 }); g.ball(0.13, 0, 0.05, 0.16, WARE.band, { sz: 1.5, sy: 0.8, snow: 0 }, 9); });
@@ -85,7 +89,7 @@ export const leimsee: Model<LeimState> = {
     POST(g, -8.2, 7.5, 1.6); POST(g, 5.2, 8.63, 1.6);
   },
   parts: [
-    { name: 'leim', at: [0, 0, 0], draw: (g) => sheet(g, 96, 16, skin, C.leim, { snow: 0, glow: 0.05, one: true, tint: (_u, v) => 0.86 + 0.14 * clamp(v * 1.4) }) },
+    { name: 'leim', at: [0, 0, 0], draw: (g) => sheet(g, 80, 12, skin, C.leim, { snow: 0, glow: 0.09, one: true, tint: (_u, v) => 0.72 + 0.28 * clamp(v * 1.3) }) },
     {
       // Das Schild wurde aufgestellt. Von wem, weiß man nicht mehr.
       name: 'schild', at: [-1.6, 0.25, 4.2],
@@ -101,7 +105,6 @@ export const leimsee: Model<LeimState> = {
   lamps: [0.35, 2.75, 4.7].map((a) => { const [x, z] = ufer(a, 1.2); return lamp(x, 1.6, z, 6, 0.65, 0xffc870); }),
   windows: [], smokes: [], signs: [...TABLES],
 };
-function post(i: number): readonly [number, number] { return ufer((i / 26) * TAU, 1.13); }
 
 /* ------------------------------------------------------------- Stiefel */
 const GUMMI = 0x2a6f7c, SOHLE = 0xf0dfb8;
@@ -114,15 +117,15 @@ const loft = (g: Geo, from: number, to: number, k: number, color: number, o: { i
   return [Math.sign(c) * Math.abs(c) ** e * w * k, y, z + Math.sign(s) * Math.abs(s) ** e * l * (1 + (k - 1) * 0.6) * (s < 0 && y < 2.6 ? 0.98 : 1)];
 }, color, { snow: 0.4, one: true });
 const collar = (g: Geo, y: number, h: number, i: number, k: number, color: number): void => {
-  const [, z, w, l] = slices[i]!, p = Array.from({ length: 29 }, (_, j): V3 => { const a = (j / 28) * TAU; return [Math.cos(a) * w * k, y, z + Math.sin(a) * l * k]; });
+  const [, z, w, l] = slices[i]!, p = Array.from({ length: 21 }, (_, j): V3 => { const a = (j / 20) * TAU; return [Math.cos(a) * w * k, y, z + Math.sin(a) * l * k]; });
   line(g, p, h, color, { snow: 0.6 });
 };
 /** Der Absatz sank zuerst. */
-const SUNK = -0.55, TILT = { rx: -0.17, snow: 0.4 }, TAG: V3 = [1.95, 2.7, 0.5];
+const SUNK = -0.55, TILT = { rx: -0.17, snow: 0.4, glow: 0.12 }, TAG: V3 = [1.95, 2.7, 0.5];
 /** Größe der Pinzette: 9,4 von der Sohle bis zum Rand, davon 8 zu sehen. */
 export const stiefel: Model = {
   name: 'Der Stiefel',
-  area: { x0: -3, x1: 3.6, z0: -3, z1: 5.8, top: 9 },
+  area: { x0: -4.9, x1: 2.3, z0: -3.7, z1: 5.8, top: 9 },
   base: (h) => leaning(h, SUNK, TILT, (g) => {
     loft(g, 0, slices.length - 1, 1, GUMMI);
     loft(g, 8, slices.length - 1, 0.9, 0xc9b48a, { inner: true });
@@ -144,7 +147,7 @@ export const stiefel: Model = {
       for (const [x, y] of [[0, -0.36], [0.33, 0], [-0.33, 0], [0.27, 0.33], [-0.27, 0.33]] as const) g.box(0.05, 0.16, 0.03, x, 5.22 + y, 1.57, C.stuck, DRY);
     });
     // Zugseil vom letzten Rettungsversuch, der rote Faden mit seinem Wort
-    line(h, [[-1.38, 4.6, -0.7], [-3.2, 2.3, 2.4], [-4.8, 0.36, 4.6]], 0.05, C.leiste);
+    line(h, sag([-1.38, 4.6, -0.7], [-4.8, 0.36, 4.6], 0.9, 8), 0.035, 0xcdb084);
     line(h, [[1.5, 7.3, -1.3], [1.66, 5.2, -0.6], [1.5, 3.32, 0.44]], 0.03, WARE.band);
     h.at(TAG[0], TAG[1], TAG[2], 0.35, () => thread(h, 0, 0, 0));
   },
@@ -157,7 +160,7 @@ const PFLAUME = 0x7d3f63, DUESE = 0xf08a2c;
 /** Umgekippte Leimflasche, Düse nach +x bei (6,3 | 1,75); ihr Faden reicht 1,5 tief bis auf den Leim. */
 export const leimflasche: Model<LeimState> = {
   name: 'Leimflasche',
-  area: { x0: -4.3, x1: 6.6, z0: -2.1, z1: 2.4, top: 3.9 },
+  area: { x0: -4.3, x1: 6.6, z0: -2.1, z1: 2.8, top: 3.9 },
   base: (g) => {
     const lie = { rz: -Math.PI / 2, seg: 28, soft: true };
     turn(g, [[0, -4], [1.62, -4], [1.84, -3.84], [1.9, -3.5], [1.9, 2], [1.78, 2.5], [1.4, 2.95], [0.9, 3.2]], 0, 1.86, 0, PFLAUME, { ...lie, snow: 0.6 });
@@ -185,5 +188,5 @@ export const leimflasche: Model<LeimState> = {
   // Alle zwölf Sekunden wandert ein Tropfen den Faden hinab
   pose: ({ time }) => { const t = (time / 12) % 1; return { tropfen: {}, perle: { y: -1.3 * t ** 1.6, show: t < 0.97 } }; },
   lamps: [], windows: [], smokes: [],
-  signs: [plate('LEIM\nklebt', -1.05, 1.86, 1.935, 0, 2.1, 1.1, { bg: '#f4ecd9', fg: '#7d3f63', border: '', px: 200 })],
+  signs: [plate('LEIM', -1.05, 1.86, 1.935, 0, 2.1, 1.1, { bg: '#f4ecd9', fg: '#7d3f63', border: '', px: 200 })],
 };

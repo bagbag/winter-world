@@ -18,7 +18,7 @@ const inkRing = (g: Geo, x: number, z: number, r: number, w: number, n = 40, das
 };
 export const festplatz: Model = {
   name: 'Festplatz',
-  area: { x0: -PLATZ.w / 2, x1: PLATZ.w / 2, z0: -PLATZ.d / 2, z1: PLATZ.d / 2, top: 0.4 },
+  area: { x0: -14.1, x1: 14.1, z0: -6.8, z1: 7.2, top: 0.6 },
   base: (g) => {
     const { w, d, brunnen: b } = PLATZ;
     // Blatt mit einer aufgerollten Ecke vorn rechts
@@ -127,7 +127,7 @@ export const BUEHNE = { y: 0.8, w: 7, d: 4.2, pult: [1.7, 0.8, 0.55] as V3, kape
 const S = BUEHNE;
 export const festbuehne: Model = {
   name: 'Festbühne',
-  area: { x0: -4.2, x1: 4.2, z0: -2.9, z1: 3, top: 5 },
+  area: { x0: -4.2, x1: 4.7, z0: -3, z1: 2.3, top: 5 },
   base: (g) => {
     const { y, w, d } = S;
     // Podest aus Paketen, darauf Bretter verschiedener Herkunft

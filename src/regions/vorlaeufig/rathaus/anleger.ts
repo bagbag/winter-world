@@ -27,7 +27,7 @@ export function anleger(drop: number): Model<AnlegerState> {
   };
   return {
     name: 'Fähranleger',
-    area: { x0: -24.2, x1: 3.6, z0: -3.4, z1: 3.6, top: 4 },
+    area: { x0: -24.5, x1: 3.6, z0: -3.4, z1: 3.6, top: 4 },
     base: (g) => {
       // Landkopf
       for (let i = 0; i < 11; i++) g.box(0.57, DECK, 5.4, HEAD + 0.3 + i * 0.6, 0, 0, [C.leiste, 0xcfa56c, 0xe3c08d][(i * 2) % 3]!, { snow: 0.35 });

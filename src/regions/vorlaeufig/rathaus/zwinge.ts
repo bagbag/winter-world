@@ -1,6 +1,6 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { C, DRY, WARE, cross, jarLamp, lamp, lath, lights, line, pencil, pin, plate, sag, sheet, slab, tape, turn, type Model, type P2, type V3 } from './kit.ts';
+import { C, DRY, WARE, cross, flat, jarLamp, lamp, lath, lights, line, pencil, pin, plate, rect, sag, sheet, slab, tape, turn, type Model, type P2, type V3 } from './kit.ts';
 
 /**
  * Schraubzwinge, Wahrzeichen von Vorläufig. Sie steht auf ihrem festen Backen und hält zwei Bretter,
@@ -24,11 +24,11 @@ const upper: readonly P2[] = [[-4.9, 8.7], [-4.6, 8.5], [-2.6, 8.5], [-2.3, 8.8]
 
 const base = (g: Geo): void => {
   // Schiene mit Endkappe
-  g.box(1.5, 17, 0.62, RAIL, 0.25, 0, C.stahl, { snow: 0.4, glow: 0.03 });
-  g.box(1.9, 0.5, 0.95, RAIL, 17.1, 0, LACK, { snow: 0.7, glow: 0.05 });
+  g.box(1.5, 17, 0.62, RAIL, 0.25, 0, C.stahl, { snow: 0.4, glow: 0.1 });
+  g.box(1.9, 0.5, 0.95, RAIL, 17.1, 0, LACK, { snow: 0.7, glow: 0.16 });
   // Fester und beweglicher Backen
-  for (const [p, z] of [[lower, 0.72], [upper, 0.66]] as const) slab(g, p, z * 2, 0, 0, -z, LACK, { snow: 0.6, glow: 0.05 });
-  g.cyl(0.95, 0.95, 1.95, SPIN, 9.98, 0, LACK, { snow: 0.5, glow: 0.05 }, 20);
+  for (const [p, z] of [[lower, 0.72], [upper, 0.66]] as const) slab(g, p, z * 2, 0, 0, -z, LACK, { snow: 0.6, glow: 0.16 });
+  g.cyl(0.95, 0.95, 1.95, SPIN, 9.98, 0, LACK, { snow: 0.5, glow: 0.16 }, 20);
   g.cyl(0.8, 0.9, 0.34, SPIN, 1.3, 0, C.eisen, DRY, 18);
   // Zwei Bretter, dazwischen der Leim; darauf die Zulage
   g.box(7.6, 0.82, 9.4, 3, 1.64, 0, C.leiste, { snow: 0.3 });
@@ -59,12 +59,12 @@ const base = (g: Geo): void => {
 const detail = (g: Geo): void => {
   const r = makeRng(23), p = PLATFORM;
   // Zähne der Schiene und eingeprägtes Maß
-  for (const s of [-1, 1]) for (let i = 0; i < 62; i++) { const y = 3.2 + i * 0.22; if (y > 8.3 && y < 12.4) continue; g.box(0.13, 0.09, 0.05, RAIL + 0.62, y, s * 0.32, C.eisen, DRY); }
+  for (const s of [-1, 1]) for (let i = 0; i < 62; i++) { const y = 3.2 + i * 0.22; if (y > 8.3 && y < 12.4) continue; flat(g, rect(0, 0, 0.13, 0.09), RAIL + 0.65, y, s * 0.316, C.eisen, { ry: s > 0 ? 0 : Math.PI }); }
   for (let i = 0; i < 11; i++) if (i < 5 || i > 8) g.box(i % 5 ? 0.35 : 0.6, 0.04, 0.03, RAIL - 0.35, 3.4 + i * 1.02, 0.315, C.eisen, DRY);
   // Vertiefte Felder und Nieten im Guss
   for (const s of [-1, 1]) {
-    slab(g, [[-1.4, 9.9], [2, 10.45], [2, 11.45], [-1.4, 11.65]], 0.03, 0, 0, s > 0 ? 0.65 : -0.68, LACK_DUNKEL, DRY);
-    slab(g, [[-1.2, 0.3], [2, 0.3], [2, 1], [-1.2, 1.35]], 0.03, 0, 0, s > 0 ? 0.71 : -0.74, LACK_DUNKEL, DRY);
+    slab(g, [[-1.4, 9.9], [2, 10.45], [2, 11.45], [-1.4, 11.65]], 0.03, 0, 0, s > 0 ? 0.65 : -0.68, LACK_DUNKEL, { snow: 0, glow: 0.12 });
+    slab(g, [[-1.2, 0.3], [2, 0.3], [2, 1], [-1.2, 1.35]], 0.03, 0, 0, s > 0 ? 0.71 : -0.74, LACK_DUNKEL, { snow: 0, glow: 0.12 });
     for (const [x, y] of [[-4.5, 8.9], [-4.5, 11.9], [-2.7, 8.9], [-2.7, 11.9], [-4.6, 0.4], [-4.6, 2.6], [-2.8, 2.6]] as const) g.ball(0.11, x, y, s * (y < 3 ? 0.72 : 0.66), C.stahl, DRY, 7);
   }
   for (const y of [10, 11.75]) turn(g, [[0.95, 0], [1.04, 0.05], [1.04, 0.15], [0.95, 0.2]], SPIN, y, 0, LACK_DUNKEL, { seg: 20, snow: 0.2 });
@@ -72,7 +72,8 @@ const detail = (g: Geo): void => {
   for (let i = 0; i < 26; i++) {
     const side = i % 3, t = r.range(-0.46, 0.46), l = r.range(0.15, 0.85), k = r.range(0.07, 0.15);
     const [x, z] = side === 0 ? [3 + t * 7.4, 4.74] : side === 1 ? [6.88, t * 9] : [3 + t * 7.4, -4.68];
-    g.ball(k * 1.3, x, 2.5, z, C.leim, DRY, 7);
+    if (side === 0 && x < 1.7) continue;
+    g.ball(k * 1.15, x, 2.51, z, C.leim, { snow: 0, sx: 1.5, sy: 0.7 }, 7);
     g.cyl(k * 0.75, k * 0.5, l, x, 2.5 - l, z, C.leim, DRY, 6);
     g.ball(k * 0.72, x, 2.5 - l, z, C.leim, { snow: 0, sy: 1.35 }, 6);
   }
@@ -119,11 +120,11 @@ const thread = (g: Geo): void => {
   const turns = 30, y0 = 3.9 - 8, len = 8.7;
   sheet(g, turns * 12, 2, (u, v) => { const a = -u * turns * TAU, k = [0.3, 0.42, 0.3][Math.round(v * 2)]!; return [Math.cos(a) * k, y0 + u * len + (v - 0.5) * (len / turns), Math.sin(a) * k]; }, C.stahl, { snow: 0, one: true });
 };
-const loops: readonly (readonly [y: number, k: number])[] = [[12.75, 1.04], [13.05, 1.12], [13.35, 1.06], [13.62, 1]];
+const loops: readonly (readonly [y: number, k: number])[] = [[7.15, 1.04], [7.45, 1.12], [7.75, 1.06], [8.02, 1]];
 
 export const schraubzwinge: Model<ZwingeState> = {
   name: 'Schraubzwinge',
-  area: { x0: -10.3, x1: 7, z0: -4.8, z1: 6, top: 19.2 },
+  area: { x0: -10.3, x1: 7.1, z0: -4.9, z1: 6, top: 19.2 },
   base, detail,
   parts: [
     {
@@ -134,7 +135,7 @@ export const schraubzwinge: Model<ZwingeState> = {
         turn(g, [[0.62, -4.25], [0.78, -4.1], [0.74, -3.85], [0.42, -3.62], [0.33, -3.6]], 0, 0, 0, C.eisen, { seg: 18, snow: 0.2 });
         // Gedrechselter Griff mit Zwinge aus Messing
         turn(g, [[0.4, 4.75], [0.52, 4.8], [0.52, 5.15], [0.46, 5.2]], 0, 0, 0, C.gold, { seg: 16, snow: 0 });
-        turn(g, [[0.46, 5.2], [0.66, 5.5], [0.82, 6.2], [0.86, 7], [0.78, 7.8], [0.6, 8.25], [0.3, 8.45], [0, 8.5]], 0, 0, 0, 0xa4502c, { seg: 18, soft: true, snow: 0.35, glow: 0.05 });
+        turn(g, [[0.46, 5.2], [0.66, 5.5], [0.82, 6.2], [0.86, 7], [0.78, 7.8], [0.6, 8.25], [0.3, 8.45], [0, 8.5]], 0, 0, 0, 0xa4502c, { seg: 18, soft: true, snow: 0.35, glow: 0.14 });
         for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; g.box(0.08, 1.7, 0.06, Math.sin(a) * 0.835, 6.05, Math.cos(a) * 0.835, 0x7c3a20, { ry: a, snow: 0 }); }
         g.beam([-1.15, 5.65, 0], [1.15, 5.65, 0], 0.09, C.stahl, DRY);
         for (const s of [-1, 1]) g.ball(0.15, s * 1.15, 5.65, 0, C.stahl, DRY, 8);
@@ -144,7 +145,7 @@ export const schraubzwinge: Model<ZwingeState> = {
       name: 'fingerhut', at: [-2.4, 0.06, 3.55],
       draw: (g) => {
         turn(g, [[0.5, 0], [0.55, 0.06], [0.66, 0.95], [0.72, 1], [0.66, 1.06], [0.6, 0.98], [0.5, 0.12], [0, 0.12]], 0, 0, 0, C.stahl, { seg: 20, snow: 0 });
-        for (let q = 0; q < 4; q++) for (let i = 0; i < 16; i++) { const a = ((i + (q % 2) * 0.5) / 16) * TAU, R = 0.572 + q * 0.021; g.box(0.06, 0.06, 0.012, Math.sin(a) * R, 0.2 + q * 0.18, Math.cos(a) * R, 0x727d85, { ry: a, snow: 0 }); }
+        for (let q = 0; q < 4; q++) for (let i = 0; i < 16; i++) { const a = ((i + (q % 2) * 0.5) / 16) * TAU, R = 0.572 + q * 0.021; flat(g, rect(0, 0, 0.06, 0.06), Math.sin(a) * (R + 0.012), 0.2 + q * 0.18, Math.cos(a) * (R + 0.012), 0x727d85, { ry: a, snow: 0 }); }
         for (const s of [-1, 1]) g.beam([s * 0.64, 1, 0], [0, 1.6, 0], 0.025, C.eisen, DRY);
         g.torus(0.09, 0.025, 0, 1.68, 0, C.eisen, DRY);
       },
@@ -162,12 +163,12 @@ export const schraubzwinge: Model<ZwingeState> = {
       name: 'schal', at: [RAIL, 0, 0],
       draw: (g) => {
         for (const [y, k] of loops) {
-          const n = 22, q = Array.from({ length: n + 1 }, (_, i): V3 => { const a = (i / n) * TAU, c = Math.cos(a), s = Math.sin(a), b = (v: number): number => Math.sign(v) * Math.abs(v) ** 0.55; return [b(c) * 0.93 * k, y + 0.04 * Math.sin(a * 3), b(s) * 0.5 * k]; });
-          line(g, q, 0.19, y > 13.3 || y < 12.9 ? WARE.band : 0xb02822, { snow: 0.2 });
+          const n = 16, q = Array.from({ length: n + 1 }, (_, i): V3 => { const a = (i / n) * TAU, c = Math.cos(a), s = Math.sin(a), b = (v: number): number => Math.sign(v) * Math.abs(v) ** 0.55; return [b(c) * 0.93 * k, y + 0.04 * Math.sin(a * 3), b(s) * 0.5 * k]; });
+          line(g, q, 0.19, y > 7.7 || y < 7.3 ? WARE.band : 0xb02822, { snow: 0.2 });
         }
         for (const [x, z, l] of [[0.5, 0.62, 3.4], [0.95, 0.5, 2.6]] as const) {
-          sheet(g, 1, 10, (u, v) => [x + (u - 0.5) * 0.5 + Math.sin(v * 4) * 0.08, 12.9 - v * l, z + 0.05 + Math.sin(v * 5) * 0.07], WARE.band, { snow: 0.1, glow: 0.05 });
-          for (let i = 0; i < 5; i++) g.beam([x - 0.2 + i * 0.1 + Math.sin(4) * 0.08, 12.9 - l, z], [x - 0.22 + i * 0.11 + Math.sin(4) * 0.08, 12.6 - l, z + 0.02], 0.025, C.stuck, DRY);
+          sheet(g, 1, 10, (u, v) => [x + (u - 0.5) * 0.5 + Math.sin(v * 4) * 0.08, 7.4 - v * l, z + 0.2 + Math.sin(v * 5) * 0.07], WARE.band, { snow: 0.1, glow: 0.05 });
+          for (let i = 0; i < 5; i++) g.beam([x - 0.2 + i * 0.1 + Math.sin(4) * 0.08, 7.4 - l, z + 0.13], [x - 0.22 + i * 0.11 + Math.sin(4) * 0.08, 7.1 - l, z + 0.15], 0.025, C.stuck, DRY);
         }
       },
     },

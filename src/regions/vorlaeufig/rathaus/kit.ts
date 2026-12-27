@@ -12,7 +12,7 @@ export type { Model, Part, Pose, V3 } from '../../model.ts';
 export const C = {
   pappe: 0xb68a58, pappeHell: 0xcba474, pappeDunkel: 0x86613a, leiste: 0xd9b27c, leisteDunkel: 0xa87c4a, band: 0xe9d59a, papier: 0xf4ecd9, blau: 0x3f78b8,
   putz: 0xe5946c, putzHell: 0xf0ab84, stuck: 0xfaf0dc, gold: 0xdba63c, kupfer: 0x5fae94, kupferDunkel: 0x3f8672, blei: 0x4b4b55, sockel: 0xa39a92,
-  stahl: 0xb7c0c7, eisen: 0x3a4148, samt: 0x9c2430, teppich: 0xb93038, warm: 0xffb964, dunkel: 0x241b18, leim: 0xf6edd2,
+  stahl: 0xb7c0c7, eisen: 0x3a4148, samt: 0x9c2430, teppich: 0xb93038, warm: 0xffb964, dunkel: 0x241b18, leim: 0xf2d892,
 } as const;
 /** Nichts bleibt liegen. */
 export const DRY: Opt = { snow: 0 };
@@ -88,7 +88,7 @@ export function turn(g: Geo, p: readonly P2[], x: number, y: number, z: number, 
   g.add(b, x, y, z, 1, 1, 1, color, o);
 }
 
-/** Zeichnet etwas als Ganzes geneigt. Schnee gilt dann einheitlich, Leuchten entfällt. */
+/** Zeichnet etwas als Ganzes geneigt. Schnee und Leuchten gelten dann einheitlich. */
 export function leaning(g: Geo, y: number, o: Opt, draw: (g: Geo) => void): void {
   const t = new Geo();
   draw(t);
@@ -100,10 +100,12 @@ const along = (a: V3, b: V3): { l: number; m: V3; o: Opt } => {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
   return { l, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], o: { ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) } };
 };
+/** Darunter genügen drei Seiten ohne Deckel. */
+const THIN = 0.03;
 /** Kantiger Stab von a (Radius r) nach b (Radius r1) */
 export function rod(g: Geo, a: V3, b: V3, r: number, color: number, o: Opt & { n?: number; r1?: number } = {}): void {
   const { l, m, o: t } = along(a, b);
-  const q = new THREE.CylinderGeometry(o.r1 ?? r, r, l, o.n ?? 6).rotateX(Math.PI / 2).toNonIndexed();
+  const q = new THREE.CylinderGeometry(o.r1 ?? r, r, l, o.n ?? 6, 1, r < THIN).rotateX(Math.PI / 2).toNonIndexed();
   q.computeVertexNormals();
   g.add(q, m[0], m[1], m[2], 1, 1, 1, color, { ...o, ...t });
 }
@@ -113,7 +115,7 @@ export function lath(g: Geo, a: V3, b: V3, w: number, t: number, color: number =
   g.box(w, t, q.l, q.m[0], q.m[1] - t / 2, q.m[2], color, { ...o, ...q.o });
 }
 export function line(g: Geo, pts: readonly V3[], r: number, color: number, o: Opt = DRY): void {
-  for (let i = 1; i < pts.length; i++) g.beam(pts[i - 1]!, pts[i]!, r, color, o);
+  for (let i = 1; i < pts.length; i++) if (r < THIN) rod(g, pts[i - 1]!, pts[i]!, r, color, { ...o, n: 3 }); else g.beam(pts[i - 1]!, pts[i]!, r, color, o);
 }
 /** Durchhängende Leine */
 export const sag = (a: V3, b: V3, drop: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
@@ -146,18 +148,18 @@ export function cross(g: Geo, x: number, y: number, z: number, l: number, o: Opt
 /** Stecknadel als Pfosten */
 export function pin(g: Geo, x: number, y: number, z: number, h: number, color: number, r = 0.035): void {
   g.cyl(r, r, h, x, y, z, C.stahl, DRY, 6);
-  g.ball(r * 3.3, x, y + h, z, color, { snow: 0.3 }, 8);
+  g.ball(r * 3.3, x, y + h, z, color, { snow: 0.3 }, 6);
 }
 /** Lichterkette; Draht und Birnen */
 export function lights(g: Geo, pts: readonly V3[], r = 0.075, glow = 2.6): void {
   line(g, pts, 0.017, C.dunkel);
-  for (const p of pts.slice(1, -1)) g.ball(r, p[0], p[1] - r * 0.7, p[2], C.warm, { glow, snow: 0 }, 6);
+  for (const p of pts.slice(1, -1)) g.ball(r, p[0], p[1] - r * 0.7, p[2], C.warm, { glow, snow: 0 }, 5);
 }
 /** Glühbirne im Marmeladenglas */
 export function jarLamp(g: Geo, x: number, y: number, z: number, k = 1): void {
   g.at(x, y, z, 0, () => {
-    g.cyl(0.17, 0.17, 0.09, 0, 0.3, 0, C.eisen, { snow: 0.6 }, 10);
-    g.cyl(0.19, 0.17, 0.3, 0, 0, 0, 0xffd18c, { glow: 2.1, snow: 0 }, 10);
+    g.cyl(0.17, 0.17, 0.09, 0, 0.3, 0, C.eisen, { snow: 0.6 }, 8);
+    g.cyl(0.19, 0.17, 0.3, 0, 0, 0, 0xffd18c, { glow: 2.1, snow: 0 }, 8);
   }, k);
 }
 /** Wimpelkette aus Papierresten in den Warenfarben; Wimpel hängen quer zur Leine */

@@ -26,8 +26,8 @@ export const LAGE = {
   leimsee: put(leimsee, LAKE.x, LAKE.z, 0, { time: 0 }),
   stiefel: put(stiefel, LAKE.x + STIEFEL.x, LAKE.z + STIEFEL.z, STIEFEL.ry, undefined),
   leimflasche: put(leimflasche, LAKE.x - 18.9, LAKE.z + 0.2, 0, { time: 0 }),
-  faehranleger: put(faehranleger, 203, 160, 0, { time: 0, gate: 0, bell: 0 }),
-  sandhaufen: put(sandhaufen, 211, 163.5, 0.2, { amount: 0.8 }),
+  faehranleger: put(faehranleger, 198, 160, 0, { time: 0, gate: 0, bell: 0 }),
+  sandhaufen: put(sandhaufen, 206, 163.8, 0.2, { amount: 0.8 }),
 } as const;
 export const MODELLE: readonly Model<never>[] = Object.values(LAGE).map((p) => p.model);
 
