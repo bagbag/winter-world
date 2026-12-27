@@ -7,7 +7,7 @@ import type { Geo } from '../geo.ts';
 import { doorPaths, dune, fenceDrift, houseDrifts, roadBanks } from './drifts.ts';
 import { drawPrints, drawRuts, layTrails, prints, type Trail } from './trails.ts';
 
-/** Zäune der Schrebergärten, wie `garden` in `regions/stadt/schrebergaerten/build.ts` sie setzt: Mitte, Breite 6, Tiefe 7, Tor nach Norden */
+/** Zäune der Schrebergärten, Lage wie in `regions/stadt/schrebergaerten/index.ts`: Mitte, Breite 6, Tiefe 7, Tor nach Norden */
 const GARDENS: readonly number[] = [-23.5, -16.5, -9, 19, 26, 33, 40];
 /** Rodelhänge: Burghügel und der Hang über dem See */
 const SLEDS: readonly XZ[] = [[-74.5, -25], [-73.3, -26.2], [-88, -26.5], [-87.2, -25.2]];
