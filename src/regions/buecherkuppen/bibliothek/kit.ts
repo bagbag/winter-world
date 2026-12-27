@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Rng } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
-import type { V3, WindowSpot } from '../../model.ts';
+import type { Pose, V3, WindowSpot } from '../../model.ts';
 
 /** Papierhandwerk des Areals: gebogene Platten, Bücher, Falten, Bleistifte, flache Zeichen. */
 
@@ -14,6 +14,13 @@ export const EINBAND = [0x8c3a38, 0x35557a, 0xb98a3a, 0x3c6b52, 0x6d5580, 0x9a5a
 export const DRY: Opt = { snow: 0 };
 
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
+
+const Q = new THREE.Quaternion(), E = new THREE.Euler();
+/** Erst neigen und rollen, dann drehen; umgerechnet in die Reihenfolge von `setPose` */
+export function blick(ry: number, rx: number, rz = 0): Pose {
+  E.setFromQuaternion(Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), 'XYZ');
+  return { rx: E.x, ry: E.y, rz: E.z };
+}
 
 export type P2 = readonly [number, number];
 type Tri = readonly [V3, V3, V3];
@@ -105,6 +112,16 @@ export function buch(g: Geo, w: number, h: number, d: number, x: number, y: numb
     if (o.gold) for (const s of [-1, 1]) g.box(w * 0.035, h * 0.98, 0.02, s * w * 0.36, h * 0.01, d / 2 + 0.004, C.gold, { ...q, snow: 0 });
   });
 }
+let ruecken: THREE.BufferGeometry | undefined;
+/** Quader ohne Boden und Rückseite: Im Regal stehen über tausend Bücher. */
+const imRegal = (): THREE.BufferGeometry => {
+  if (!ruecken) {
+    const b = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), k = [0, 1, 2, 4].flatMap((f) => Array.from({ length: 6 }, (_, i) => f * 6 + i));
+    ruecken = new THREE.BufferGeometry();
+    for (const n of ['position', 'normal'] as const) { const a = b.getAttribute(n); ruecken.setAttribute(n, new THREE.Float32BufferAttribute(k.flatMap((i) => [a.getX(i), a.getY(i), a.getZ(i)]), 3)); }
+  }
+  return ruecken;
+};
 /** Reihe winziger Bücher von x0 bis x1, Rücken nach +z. Lässt Lücken und lehnt manches an. */
 export function reihe(g: Geo, r: Rng, x0: number, x1: number, y: number, z: number, hoch: number, tief = 0.26, voll = 0.93, zier = 0.25): void {
   for (let x = x0; x < x1 - 0.05;) {
@@ -116,7 +133,7 @@ export function reihe(g: Geo, r: Rng, x0: number, x1: number, y: number, z: numb
       x += Math.max(b, 0.1) + 0.03;
       continue;
     }
-    g.box(w * 0.93, h, tief, x + w / 2, y, z + r.range(-0.02, 0.02), c, DRY);
+    g.add(imRegal(), x + w / 2, y + h / 2, z + r.range(-0.02, 0.02), w * 0.93, h, tief, c, DRY);
     if (r() < zier) g.box(w * 0.94, 0.02, 0.012, x + w / 2, y + h * 0.74, z + tief / 2 + 0.018, C.gold, DRY);
     x += w;
   }
@@ -208,3 +225,22 @@ export const deckelFlaeche = (b: Buchdach, s: number, hoch = 0.02): Flaeche => (
   const x = b.halb - v;
   return [s * x, dachY(b, x) + hoch, s > 0 ? b.z1 - u : b.z0 + u];
 };
+/** Schnee, der bis an den Außenrand gerutscht ist: oben gewellt, vorn eine runde Lippe */
+export function schneekante(g: Geo, b: Buchdach, s: number, breit: number): void {
+  const nz = 30, quer = [[0, 0], [0.12, 0.7], [0.4, 1], [0.7, 0.95], [0.93, 0.85], [1.02, 0.4], [1.02, -0.5]] as const, pos: number[] = [], idx: number[] = [], w = quer.length;
+  for (let i = 0; i <= nz; i++) {
+    const t = i / nz, ende = Math.min(1, Math.min(t, 1 - t) * 14 + 0.12), z = b.z0 + 0.04 + (b.z1 - b.z0 - 0.08) * t, tief = breit * (0.8 + 0.28 * Math.sin(t * 17 + s) + 0.16 * Math.sin(t * 41 + s * 2)) * (0.55 + 0.45 * ende), dick = (0.15 + 0.035 * Math.sin(t * 23)) * ende;
+    for (const [q, h] of quer) { const x = b.halb - (1 - q) * tief; pos.push(s * x, dachY(b, Math.min(x, b.halb)) + 0.005 + h * dick, z); }
+  }
+  for (let i = 0; i < nz; i++) for (let k = 0; k < w - 1; k++) {
+    const a = i * w + k, f = [a, a + w, a + w + 1, a, a + w + 1, a + 1];
+    idx.push(...(s > 0 ? f : f.reverse()));
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  m.setIndex(idx);
+  m.computeVertexNormals();
+  const n = m.toNonIndexed();
+  m.dispose();
+  put(g, n, C.schnee);
+}
