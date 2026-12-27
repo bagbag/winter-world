@@ -114,8 +114,7 @@ test('Halde: große zufällige Netze, geprüft gegen die Dreiecksungleichung', (
   }
 });
 
-test('Prüfsumme der Stadt ist wiederholbar', () => {
-  const a = townSum();
-  console.log('Prüfsumme der Stadt', a);
-  assert.deepEqual(townSum(), a);
+test('Die Stadt bleibt stehen, wenn ringsum etwas wächst', () => {
+  // Wer die Stadt absichtlich umbaut, trägt hier die neue Summe ein. Sonst ist etwas verrutscht.
+  assert.deepEqual(townSum(), { houses: '48187323', roads: 'eaab35a7', heights: 'b3964b01' });
 });

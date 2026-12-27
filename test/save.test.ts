@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { RegionPlan } from '../src/regions/contract.ts';
+import { receivers } from '../src/sim/parcels.ts';
+import { read, restore, snapshot } from '../src/sim/save.ts';
+import { World } from '../src/sim/world.ts';
+import { addRegion } from '../src/world/compose.ts';
+import { decks, doorNode, heightAt, houses, poi, walk } from '../src/world/layout.ts';
+
+const got = receivers.slice(3, 9);
+const old = { v: 1, day: 4, hour: 17.5, snowman: 0.7, delivered: got.map((h) => h.id), misses: 12, at: 1_700_000_000_000 };
+/** Einmal durch den Speicher des Browsers und in eine neue Welt */
+const through = (raw: unknown): World => {
+  const s = read(JSON.parse(JSON.stringify(raw))), w = new World();
+  assert.ok(s);
+  restore(w, s);
+  return w;
+};
+const check = (w: World): void => {
+  assert.deepEqual([w.day, w.hour, w.people.snowman, w.people.misses], [4, 17.5, 0.7, 12]);
+  assert.deepEqual([...w.parcels.delivered].sort((a, b) => a - b), got.map((h) => h.id));
+  assert.equal(w.pendingHouses, receivers.length - got.length);
+  assert.ok(w.parcels.wishes.every((id) => !w.parcels.delivered.has(id)), 'niemand bekommt sein Päckchen zweimal');
+};
+
+test('Sichern und Laden: Häuser stehen mit Schlüssel im Stand, Stand 1 mit Nummern gilt weiter', () => {
+  const w = through(old);
+  check(w);
+  const s = snapshot(w);
+  assert.equal(s.v, 2);
+  assert.deepEqual([...s.delivered].sort(), got.map((h) => h.key).sort());
+  check(through(s));
+  // Die Oberfläche legt eigene Felder daneben.
+  check(through({ greeting: 'Hallo', route: 'auto', papers: [], ...s }));
+});
+
+test('Ein Stand überlebt neue Häuser und verschwundene Schlüssel', () => {
+  const s = snapshot(through(old));
+  const plan: RegionPlan = { key: 'harzmeer', plots: [], places: [], districts: {}, walk: { nodes: { probe: [10, 96] }, links: [] }, houses: [{ key: 'probe', x: 10, z: 90, ry: 0, w: 4, d: 4, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn' }] };
+  addRegion({ houses, walk, poi, doorNode, decks }, plan, heightAt);
+  check(through({ ...s, delivered: [...s.delivered, 'harzmeer/probe', 'abgerissen'] }));
+});
+
+test('Kaputte Stände werden verworfen, statt die Welt zu verbiegen', () => {
+  for (const bad of [null, 'x', 7, {}, { ...old, v: 3 }, { ...old, delivered: undefined }, { ...old, hour: null }, { ...old, hour: 99 }, { ...old, day: 'vier' }, { ...old, snowman: -1 }]) assert.equal(read(bad), null);
+  assert.deepEqual(read({ ...old, delivered: [-1, 1e9, null, {}, got[0]!.id] })!.delivered, [got[0]!.key]);
+});

@@ -11,7 +11,8 @@ import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
 import { Session } from './session.ts';
 import { SimPort, type Kept } from './sim/port.ts';
-import { DAY_SECONDS, World, type Saved } from './sim/world.ts';
+import { read, restore, snapshot, type Saved } from './sim/save.ts';
+import { DAY_SECONDS, World } from './sim/world.ts';
 import { mountUi } from './ui/mount.ts';
 import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
@@ -40,8 +41,9 @@ const store: Store = {
 };
 function loadWorld(): (Saved & Kept) | null {
   try {
-    const s = JSON.parse(store.getItem(WORLD) ?? 'null') as (Saved & Kept) | null;
-    return s?.v === 1 ? s : null;
+    // Die Oberfläche legt Gruß, Weiche und Zeitungen daneben ab und prüft sie selbst.
+    const raw = JSON.parse(store.getItem(WORLD) ?? 'null') as Kept | null, s = read(raw);
+    return s && { ...raw!, ...s };
   } catch {
     return null;
   }
@@ -51,7 +53,7 @@ async function main(): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const w = new World(), saved = loadWorld();
-  if (saved) w.restore(saved);
+  if (saved) restore(w, saved);
   await Promise.all([document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
   const eng = new Engine(canvas), auto: Quality = coarse ? 'mittel' : 'hoch';
@@ -94,7 +96,7 @@ async function main(): Promise<void> {
     eng.resize();
     view.resize();
   });
-  const save = () => store.setItem(WORLD, JSON.stringify({ ...w.save(), ...port.kept() }));
+  const save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(w), ...port.kept() }));
   setInterval(save, 15000);
   addEventListener('pagehide', save);
   canvas.addEventListener('webglcontextlost', (e) => {

@@ -15,7 +15,6 @@ export const DAY_SECONDS = 660;
 /** Größter erlaubter Zeitschritt */
 export const STEP = 1 / 30;
 export type Listener = (kind: string, arg: number) => void;
-export type Saved = { v: 1; day: number; hour: number; snowman: number; delivered: number[]; misses: number; at: number };
 
 /** Der gesamte Zustand der Welt. Läuft auch ohne Browser. */
 export class World {
@@ -88,16 +87,5 @@ export class World {
     this.people.step(dt);
     this.viewer.step(dt);
     this.cable += dt * 1.9 * this.power.level[4]!;
-  }
-
-  save(): Saved {
-    return { v: 1, day: this.day, hour: this.hour, snowman: this.people.snowman, delivered: [...this.parcels.delivered], misses: this.people.misses, at: Date.now() };
-  }
-  restore(s: Saved): void {
-    this.day = s.day;
-    this.hour = s.hour;
-    this.people.snowman = s.snowman;
-    this.people.misses = s.misses;
-    this.parcels.restore(s.delivered);
   }
 }
