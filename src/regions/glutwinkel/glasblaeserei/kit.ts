@@ -50,6 +50,8 @@ export function tube(g: Geo, p: readonly V3[], r: number, color: number, o: Opt 
 
 /** Eigene grobe Öse: Es gibt sechzig davon, und Geo.torus hat 216 Dreiecke. */
 const OESE = new THREE.TorusGeometry(0.1, 0.025, 4, 9).toNonIndexed();
+/** Kleiner Ring aus Draht oder Kork, ein Drittel der Dreiecke von `Geo.torus` */
+export const ring = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}): void => void g.add(OESE, x, y, z, r * 10, r * 10, r * 10, color, o);
 /** Christbaumkugel mit Krone und Öse, Mittelpunkt bei x, y, z */
 export function bauble(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}, seg = 16): void {
   g.ball(r, x, y, z, color, o, seg);

@@ -119,7 +119,7 @@ export function warmleitung(load: keyof typeof LOADS | 'leer'): Model<WaescheSta
     },
     detail: (g) => {
       for (const x of [-HW + 0.08, HW - 0.08]) ringX(g, x, r);
-      for (const x of [-4.2, 4.2]) for (let k = 0; k < 4; k++) ringX(g, x - 0.18 + k * 0.12, 0.2, 1.51, C.stahl, 0.03);
+      for (const x of [-4.2, 4.2]) for (let k = 0; k < 4; k++) ringX(g, x - 0.18 + k * 0.12, 0.2, 1.51, C.stahl, 0.03, 8);
       const birds = load === 'leer' ? [-2.4, -2, -1.62, 0.9, 2.6] : load === 'socken' ? [0.1, 0.45, 4.6] : [-4.6, 0.2, 2];
       birds.forEach((x, i) => sparrow(g, x, PIPE_Y + r - 0.02, 0, [0.2, -0.3, 0.1, 2.9, -0.2, 0.5, -0.5][i % 7]!));
       if (load === 'leer') {
@@ -143,9 +143,9 @@ export function warmleitung(load: keyof typeof LOADS | 'leer'): Model<WaescheSta
   };
 }
 /** Muffe um ein Rohr entlang x */
-function ringX(g: Geo, x: number, r: number, y = PIPE_Y, color: number = C.messing, t = 0.09): void {
+function ringX(g: Geo, x: number, r: number, y = PIPE_Y, color: number = C.messing, t = 0.09, seg = 12): void {
   const p: readonly P2[] = [[r, -t], [r + t, 0], [r, t]];
-  grid(g, steps(12, 0, TAU), [2, 1, 0], (a, k) => [x + p[k]![1], y + Math.sin(a) * p[k]![0], Math.cos(a) * p[k]![0]], color, { snow: 0, closed: true });
+  grid(g, steps(seg, 0, TAU), [2, 1, 0], (a, k) => [x + p[k]![1], y + Math.sin(a) * p[k]![0], Math.cos(a) * p[k]![0]], color, { snow: 0, closed: true });
 }
 
 /* ----------------------------------------------------------- Rohrbogen */

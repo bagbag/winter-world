@@ -1,6 +1,6 @@
 import { TAU, clamp, lerp, makeRng, noise2 } from '../../../core/math.ts';
 import type { Model, V3 } from '../../model.ts';
-import { C, DRY, arc, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, put, rounded, route, sparrow, spin, star, steps, type Fired, type P2 } from './kit.ts';
+import { C, DRY, arc, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, put, rounded, route, sparrow, spin, star, steps, type P2 } from './kit.ts';
 
 /* ------------------------------------------------------------ Blasebalg */
 /** `hub` 0 zusammengedrückt … 1 aufgezogen */
@@ -95,7 +95,7 @@ export type BunkerState = {
 };
 const APEX = 2.48, MOUTH = 7.2, HAUL = 9.6, TRACK = 1.9;
 
-export const sandbunker: Fired<BunkerState> = {
+export const sandbunker: Model<BunkerState> = {
   name: 'Sandbunker',
   area: { x0: -12.2, x1: 7.2, z0: -5.2, z1: 5.2, top: 9 },
   base: (g) => {
@@ -176,9 +176,7 @@ export const sandbunker: Fired<BunkerState> = {
     const s = lerp(0.36, 1, Math.cbrt(clamp(sand))), x = -HAUL * clamp(fahrt);
     return { sand: { sx: s, sy: s, sz: s, show: sand > 0.01 }, wagen: { x }, sandfuhre: { x, show: ladung === 'sand' }, glasfuhre: { x, show: ladung === 'glas' } };
   },
-  bright: () => ({ glasfuhre: 1 }),
   lamps: [{ x: -1.6, y: 6.6, z: 5, r: 7, color: C.warm, power: 0.5 }],
-  lampLevel: () => [null],
   windows: [], signs: [], smokes: [],
 };
 

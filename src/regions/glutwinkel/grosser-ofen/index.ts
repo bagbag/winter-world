@@ -1,5 +1,6 @@
 import { TAU, clamp, smooth } from '../../../core/math.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
+import { OFEN, SIEDLUNG, TURM, toTable, type Lage } from '../lage.ts';
 import { polar, type Fired } from './kit.ts';
 import { WARM_SEATS, ofen, type OfenState } from './ofen.ts';
 import { schmiede, type SchmiedeState } from './schmiede.ts';
@@ -32,13 +33,7 @@ const place = <S>(id: string, m: Model<S>, at: V3, ry: number, state: (w: Werk) 
 });
 
 /* ------------------------------------------------ Lage in Tischkoordinaten */
-/** Mitte des Ofens. Etwas nordöstlich des Entwurfs (300, −165), damit der Große Ring am Halt (285, −150) frei bleibt. */
-export const OFEN = { x: 308, z: -178, ry: -0.35 } as const;
-const SIEDLUNG = { x: 351, z: -148, ry: 0 } as const;
-type Origin = { readonly x: number; readonly z: number; readonly ry: number };
-/** Punkt im Koordinatensystem eines Ursprungs → Tisch */
-export const toTable = (o: Origin, x: number, z: number): readonly [x: number, z: number] => [o.x + x * Math.cos(o.ry) + z * Math.sin(o.ry), o.z - x * Math.sin(o.ry) + z * Math.cos(o.ry)];
-const near = (o: Origin, x: number, z: number): V3 => { const [a, b] = toTable(o, x, z); return [a, 0, b]; };
+const near = (o: Lage, x: number, z: number): V3 => { const [a, b] = toTable(o, x, z); return [a, o.y, b]; };
 
 const BELLOWS = -1.62, [bx, , bz] = polar(22.4, 0, BELLOWS);
 const all = (w: Werk): Werk => w, none = (): void => {};
@@ -49,13 +44,13 @@ const pieces: readonly (readonly [id: string, m: Model<WaescheState>, x: number,
 const chimneys: readonly (readonly [x: number, z: number, ry: number])[] = [[7.5, 6.5, 0.3], [-8, -7, -0.2], [9, -8, 2.6]];
 
 export const placements: readonly Placed[] = [
-  place('ofen', ofen, [OFEN.x, 0, OFEN.z], OFEN.ry, all),
+  place('ofen', ofen, near(OFEN, 0, 0), OFEN.ry, all),
   place('blasebalg', blasebalg, near(OFEN, bx, bz), OFEN.ry + Math.atan2(Math.cos(BELLOWS), -Math.sin(BELLOWS)), all),
   place('sandbunker', sandbunker, near(OFEN, 13.6, 21.8), OFEN.ry, all),
   place('aschelager', aschelager, near(OFEN, -9.5, 22.8), OFEN.ry + 0.35, all),
   place('werkzeugwand', werkzeugwand, near(OFEN, 21.5, 7.5), OFEN.ry - 0.75, none),
   place('schmiede', schmiede, near(OFEN, -21.5, 17), OFEN.ry + 0.5, all),
-  place('thermometer', thermometer, [345, 0, -200], OFEN.ry, all),
+  place('thermometer', thermometer, near(TURM, 0, 0), TURM.ry, all),
   place('verteiler', verteiler, near(SIEDLUNG, 0, 0), 0, all),
   place('rohrbogen', rohrbogen, near(SIEDLUNG, -10, 0), 0, none),
   ...pieces.map(([id, m, x, z, ry]) => place(id, m, near(SIEDLUNG, x, z), ry, all)),

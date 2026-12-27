@@ -148,7 +148,7 @@ export const eierkarton: GlassModel<KartonState> = {
   },
   stacks: [{
     name: 'kugeln', skin: 'glas', near: false, size: MULDEN, count: (s) => s.kugeln,
-    each: (g, i) => bauble(g, R, spot(SLOT[i]!)[0], SIT, spot(SLOT[i]!)[2], GREEN[(i * 5) % 4]!, { snow: 0.4, ry: i }, 18),
+    each: (g, i) => bauble(g, R, spot(SLOT[i]!)[0], SIT, spot(SLOT[i]!)[2], GREEN[(i * 5) % 4]!, { snow: 0.4, ry: i }),
   }],
   lamps: [
     ...[-3.4, 0, 3.4].map((x) => ({ x, y: 2.2, z: 0.6, r: 5, color: 0xffc890, power: 0.62 })),
