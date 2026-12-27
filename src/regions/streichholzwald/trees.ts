@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TAU, lerp, makeRng } from '../../core/math.ts';
 import type { Geo } from '../../view/geo.ts';
+import type { TreeKind } from '../../world/table/forest.ts';
 import { C, WARE, lathe, type P2 } from './kit.ts';
 
 /** Baum in drei Feinheiten, 0 nah. Fuß bei y = 0. Deckt sich mit `TreeShape` des Regionsvertrags. */
@@ -99,4 +100,5 @@ export function streichholz(g: Geo, level: 0 | 1 | 2, cap = false): void {
   g.ball(0.17, 0, y + 0.86, 0, WARE.mehl, { snow: 0.4 }, near ? 6 : 4);
 }
 
-export const trees: Readonly<Record<string, TreeShape>> = { flaschenbuerste, streichholz: (g, l) => streichholz(g, l), muetzenholz: (g, l) => streichholz(g, l, true) };
+/** Formen zu den Arten, die `plantTable` in diesem Wald setzt */
+export const trees: Readonly<Record<Extract<TreeKind, 'flaschenbuerste' | 'streichholz' | 'muetzenholz'>, TreeShape>> = { flaschenbuerste, streichholz: (g, l) => streichholz(g, l), muetzenholz: (g, l) => streichholz(g, l, true) };

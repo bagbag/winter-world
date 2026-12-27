@@ -1,9 +1,10 @@
 import type { Geo } from '../../../view/geo.ts';
-import type { Model, V3 } from '../../model.ts';
+import type { V3 } from '../../model.ts';
 import { EINBAND, GOLD, SEITEN, TITEL, bleistift, fadenende, feld, gelaender, leselampe, leselicht, stapel, terrasse, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { BAND_B, band, type YZ } from './band.ts';
-import { C, DRY, RAD, TAU } from './kit.ts';
+import { C, DRY, TAU } from './kit.ts';
+import { RAD } from './masse.ts';
 
 /** Der Lesebändchen-Fall: Das Band quillt aus dem obersten Buch, fällt über drei Stufen und läuft gefaltet auf das Mühlrad. */
 const T = TITEL.papiermuehle, MATT = [EINBAND.weinrot, EINBAND.tanne, EINBAND.ocker, EINBAND.leder, EINBAND.pflaume, EINBAND.rost, EINBAND.sand, EINBAND.grau];
@@ -71,7 +72,7 @@ const anleitung = (g: Geo): void => g.at(...ANLEITUNG, -0.55, () => {
   g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => fadenende(g, 0.75, 2.12, 0.23, 'einmal'));
 });
 
-export const fall: Model = terrasse('Lesebändchen-Fall', fallBuecher, {
+export const fall = terrasse('Lesebändchen-Fall', fallBuecher, {
   area: { x0: -16.5, x1: 17, z0: -15.2, z1: ENDE + 1.6, top: H3 + 2.6 },
   base: (g) => {
     // Rinne: eine Schiene aus Pappe auf Bleistiftböcken

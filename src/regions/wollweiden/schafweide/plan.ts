@@ -1,0 +1,28 @@
+import type { Content } from '../../contract.ts';
+import { place } from '../ort.ts';
+
+/** Grundflächen zu den Bauwerken in index.ts. Unter der Mütze gehen die Schafe ein und aus. */
+export const plan: Content = {
+  blocks: [
+    { x: -269, z: 165.7, ry: 0.25, w: 9, d: 8.7, top: 5.6, solid: false },
+    { x: -253.6, z: 165.5, ry: -0.2, w: 6.2, d: 1.8, top: 2.2, solid: true },
+    { x: -238.9, z: 173.4, ry: -0.3, w: 8.6, d: 3.2, top: 4.7, solid: true },
+    { x: -247.2, z: 186.4, ry: -0.12, w: 6.6, d: 0.6, top: 3.8, solid: true },
+    { x: -253.1, z: 187.6, ry: 0.1, w: 3, d: 0.6, top: 2.1, solid: true },
+    { x: -264.6, z: 186.8, ry: 1, w: 1.8, d: 3.6, top: 1.5, solid: true },
+    { x: -285, z: 172.6, ry: 1.32, w: 5.9, d: 6.6, top: 4, solid: true },
+    { x: -271.5, z: 184.6, ry: 0.4, w: 1.6, d: 1, top: 0.5, solid: true },
+  ],
+  walk: {
+    nodes: { tor: [-258, 184.7], zaun: [-262.6, 184.2], zählen: [-255.4, 188.7], mützen: [-247.4, 188.9], wagen: [-240, 177.2], kämmplatz: [-287, 177.4] },
+    links: [
+      { a: 'weidetor', b: 'tor', mid: [[-243, 183.6], [-250, 184.4]] }, { a: 'weidetor', b: 'wagen', mid: [[-235, 180]] }, { a: 'tor', b: 'zaun' },
+      { a: 'tor', b: 'zählen', mid: [[-257, 187.4]] }, { a: 'zählen', b: 'mützen' },
+      { a: 'zaun', b: 'kämmplatz', mid: [[-267.6, 184], [-269.4, 186.6], [-274, 186.4], [-280.6, 181], [-283.6, 177.8]] },
+    ],
+  },
+  places: [
+    place('schafweide', 'Zwirns Schafweide', 'Vierzehn Bommeln, sagt Zwirn. Weiter als neun kommt er beim Zählen selten.', 'garn', [-262, 1.5, 171], 1),
+    place('schaeferwagen', 'Zwirns Wagen', 'Das Abendessen steht noch da. Es ist von gestern.', 'haus', [-238.5, 2.5, 173.5], 2),
+  ],
+};

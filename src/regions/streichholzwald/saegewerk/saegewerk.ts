@@ -1,6 +1,6 @@
-import { TAU, smooth } from '../../core/math.ts';
-import { KIND } from '../../view/windows.ts';
-import { C, DRY, WARE, circle, matchstick, pen, slab, windowAt, type Model, type P2 } from './kit.ts';
+import { TAU, smooth } from '../../../core/math.ts';
+import { KIND } from '../../../view/windows.ts';
+import { C, DRY, WARE, circle, matchstick, pen, slab, windowAt, type Model, type P2 } from '../kit.ts';
 
 /** Sägewerk Span. Ganze Hölzer rutschen vorn links herein, geköpft durch das Gatter, als gelbe Leisten in die Schachtel rechts. */
 const AXIS = 2, S = 0.8, LOG = 3, HALL = 4.6;

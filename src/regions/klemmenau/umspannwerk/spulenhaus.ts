@@ -136,7 +136,7 @@ export const spulenhaus: Model<SpulenState> = {
   ],
   // Die Kompassnadel zeigt nie nach Norden, sondern dem Haus hinterher.
   pose: ({ drehung }) => ({ spule: { ry: drehung * TAU }, nadel: { ry: 0.6 - drehung * TAU * 2 } }),
-  lamps: [{ x: 0, y: 1.9, z: 4.4, r: 6, color: C.warm, power: 0.75 }, { x: 4.6, y: 1.5, z: 5.6, r: 4, color: C.warm, power: 0.45 }, { x: 0, y: 2.6, z: -4.4, r: 6, color: C.warm, power: 0.35 }],
+  lamps: [{ x: 0, y: 1.9, z: 4.4, r: 6, color: C.warm, power: 0.75 }, { x: 4.6, y: 1.5, z: 5.6, r: 4, color: C.warm, power: 0.45 }],
   windows: [-0.95, 0.95, 2.6].map((a, i) => windowAt(...((p) => [p[0], 1.62, p[1]] as const)(polar(2.905, a)), a, 0.84, 0.84, [KIND.regal, KIND.leser, KIND.zufall][i]!)),
   signs: [{ text: 'Tür kommt gleich wieder', w: 1.9, h: 0.34, o: { bg: '#f0e6cc', fg: '#5a2a16', px: 130 }, at: [0.1, 2.66, 6.16], ry: 0 }],
 };

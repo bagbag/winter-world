@@ -1,13 +1,13 @@
 import { TAU } from '../../../core/math.ts';
 import type { Model } from '../../model.ts';
-import { ABDRUCK, BODEN } from './haltungen.ts';
+import { ABDRUCK, ABDRUCKMASS, BODEN } from './haltungen.ts';
 import { C, DRY, PFOTE, dreh, kreis, leuchtdiode, platte, widerstandsbank, zug, type P2 } from './kit.ts';
 
 /**
  * Der Dorfplatz im Pfotenabdruck. Sein Ursprung ist die Mitte ihrer Pfote, die Zehen zeigen nach +z, also in die Stadt.
  * Auf der Platine liegt nichts, was die Pfote stören könnte; alles Aufrechte steht am Rand.
  */
-const H = 0.46, K = 2.15, R = 5.5;
+const H = 0.46, K = ABDRUCKMASS, R = 5.5;
 /** Tiefe des Platzes: hier liegt die Sohle auf. */
 export const SOHLE = ABDRUCK[1] - BODEN;
 const zeh = (i: number): P2 => [PFOTE.zehen[i]![0] * K, PFOTE.zehen[i]![1] * K];

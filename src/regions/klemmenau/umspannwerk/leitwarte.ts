@@ -173,7 +173,7 @@ export const leitwarte: Model<LeitwarteState> = {
     p.hoerer = { x: -0.55 * h, y: 0.05 * h + 0.5 * h * (1 - h), z: -0.85 * h, rz: 1.45 * h };
     return p;
   },
-  lamps: [{ x: 0, y: 2, z: 2, r: 7, color: C.warm, power: 0.95 }, { x: -5.6, y: 2, z: 4.6, r: 4, color: C.warm, power: 0.6 }, { x: 0, y: 2, z: 6, r: 6, color: C.warm, power: 0.45 }],
+  lamps: [{ x: 0, y: 2, z: 3, r: 8.5, color: C.warm, power: 1 }, { x: -5.6, y: 2, z: 4.6, r: 4, color: C.warm, power: 0.6 }],
   windows: [
     windowAt(5.57, 2.2, D / 2 + 0.02, 0, 0.85, 1.15, KIND.regal),
     windowAt(W / 2 + 0.02, 1.75, -1.5, Math.PI / 2, 1.2, 1.1, KIND.pflanze), windowAt(-W / 2 - 0.02, 1.75, -1.5, -Math.PI / 2, 1.2, 1.1, KIND.zufall),

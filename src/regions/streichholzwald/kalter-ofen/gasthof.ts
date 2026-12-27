@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { TAU } from '../../core/math.ts';
-import type { Geo } from '../../view/geo.ts';
-import { KIND } from '../../view/windows.ts';
-import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type V3 } from './kit.ts';
+import { TAU } from '../../../core/math.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { KIND } from '../../../view/windows.ts';
+import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type V3 } from '../kit.ts';
 
 /** Gasthof Zum Kalten Ofen: Blockhaus aus Streichhölzern, daneben der namensgebende Ofen. Er war noch nie an. */
 const W = 7.4, D = 5.6, ROW = 0.29, ROWS = 15, H = ROW * ROWS;

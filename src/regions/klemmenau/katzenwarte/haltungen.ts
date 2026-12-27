@@ -12,6 +12,9 @@ export const BANK = -9, BODEN = 5.6;
 export const ACHSE = -15;
 /** Hier liegt die Pfote. Der Dorfplatz ist um diesen Punkt gebaut. */
 export const ABDRUCK: V3 = [3, BODEN + 0.12, 14.6];
+/** Sohle im Maß 1: Ballen (x, z, halbe Breite, halbe Tiefe), Zehenmitten, Halbmesser einer Zehe. Der Dorfplatz ist `ABDRUCKMASS` mal so groß. */
+export const SOHLENFORM = { ballen: [0, -0.3, 0.92, 0.76], zehen: [[-1.13, 0.5], [-0.43, 1.06], [0.43, 1.06], [1.13, 0.5]], zeh: 0.36 } as const;
+export const ABDRUCKMASS = 2.15;
 /** Fischdose auf dem Rahmen, rechts von ihr */
 export const NAPF: V3 = [-8.6, 0, 3.9];
 /** Hebelreihe des Schaltpults */

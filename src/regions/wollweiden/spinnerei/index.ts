@@ -5,6 +5,9 @@ import { LAP, bank, garnleine, schalstapel, waescheleine } from './deich.ts';
 import { layScarf, type Scarf } from './schal.ts';
 import { spinnerei } from './spinnerei.ts';
 
+export { portions } from './spinnerei.ts';
+export { spinnerei };
+
 export type { Masche } from './kit.ts';
 export { hatRoof, hatTip, wegweiser, type HatKind } from './dorfkern.ts';
 export type { Scarf } from './schal.ts';
@@ -21,7 +24,7 @@ export const SCARF_PATH: readonly (readonly [x: number, z: number])[] = [fromBen
 /** Der lange Schal aus G2: `mesh` in die Szene hängen, `show(laenge)` rufen, wenn sich die Länge ändert. */
 export const scarf = (height: (x: number, z: number) => number): Scarf => layScarf(SCARF_PATH, LAP[1], height);
 
-/** Alles Feste des Areals mit Lagevorschlag. Der Schal braucht das Gelände und kommt aus `scarf`. */
+/** Alles Feste des Areals. Der Schal braucht das Gelände und kommt aus `scarf`. */
 export const sites: readonly Site[] = [
   { model: spinnerei, x: -235, z: 125, ry: 0 },
   { model: garnleine, x: -251.5, z: 128, ry: 0.35 },

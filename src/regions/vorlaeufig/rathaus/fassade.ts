@@ -1,6 +1,7 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { C, DRY, WARE, WARES, arch, board, carton, circle, cross, flat, jarLamp, lamp, lath, lights, line, mirror, pencil, pin, plate, rect, rod, sag, sheet, slab, tape, turn, type Model, type P2, type V3 } from './kit.ts';
+import { PORTAL } from './lage.ts';
 
 /**
  * Rathaus: vorn Prunk, hinten Pappe. Eine einzige Platte, Vorderseite bei z = 0,2, Rückseite bei z = −0,1.
@@ -13,9 +14,7 @@ export type RathausState = {
   /** Glocke 0 still … 1 läutet */ readonly bell: number;
 };
 
-const FRONT = 0.2, BACK = -0.1, SILL = 1, TOWER = -6.1, CLOCK = 9.64;
-/** Trittfläche im Portal: vorn fünf Stufen bis `front`, hinten drei bis `back` */
-export const PORTAL = { y: SILL, front: 3.1, back: -1.9 } as const;
+const FRONT = 0.2, BACK = -0.1, SILL = PORTAL.y, TOWER = -6.1, CLOCK = 9.64;
 
 /* ------------------------------------------------------------- Umrisse */
 const volute: readonly P2[] = [[3.95, 7.8], [3.62, 7.9], [3.34, 8.2], [3.32, 8.6], [3.05, 8.75], [2.75, 9.1], [2.6, 9.6], [2.55, 10.2], [2.9, 10.25], [2.9, 10.6]];
@@ -234,7 +233,8 @@ const back = (g: Geo): void => {
   g.beam([ROOM.x0 - 0.2, 3.66, ROOM.z1], [ROOM.x1 + 0.2, 3.66, ROOM.z1], 0.07, C.leisteDunkel, { snow: 0.3 });
   sheet(g, 10, 8, blueprint, WARE.papier, { snow: 0.12, glow: 0.05 });
 };
-const office = (g: Geo): void => {
+/** Möbel und Wandschmuck der Amtsstube; nur von hinten zu sehen */
+export const amtsstube = (g: Geo): void => {
   const Y = DECK, B = BACK - 0.25;
   for (let i = 1; i < 12; i++) g.box(0.02, 0.012, 4.96, ROOM.x0 + i * 0.385, Y, BACK - 2.8, C.leisteDunkel, DRY);
   // Flickenteppich
@@ -325,7 +325,8 @@ const office = (g: Geo): void => {
     line(g, Array.from({ length: 6 }, (_, k): V3 => { const q = blueprint(a + ((c - a) * k) / 5, b + ((d - b) * k) / 5); return [q[0], q[1] + 0.025, q[2]]; }), 0.028, C.stuck);
   }
 };
-const backNear = (g: Geo): void => {
+/** Nahdetails der Rückseite */
+export const hinten = (g: Geo): void => {
   const turned = { ry: Math.PI };
   // Klebeband an jedem Knoten, an jeder Fensterecke und quer über die Stöße
   for (const x of POSTS) for (const y of [4.42, 7.45]) cross(g, x, y, BACK - 0.245, 0.95, { ...turned, rz: ((x * 7) % 3) * 0.12 });
@@ -375,7 +376,7 @@ export const rathaus: Model<RathausState> = {
   area: { x0: -7.8, x1: 8, z0: -6.2, z1: 3.2, top: 16.3 },
   base: (g) => { front(g); back(g); },
   detail: (g) => {
-    frontNear(g); backNear(g); office(g);
+    frontNear(g);
     g.box(5.4, 0.8, 0.1, 0, 7.02, FRONT + 0.6, C.gold, GLOW);
     for (const s of [later, here, knock]) board(g, s, C.papier, 0.03);
     for (const s of [-1, 1]) g.beam([4.55 + s * 0.8, 3.12, ROOM.z1 - 0.21], [4.55 + s * 0.8, 3.64, ROOM.z1 - 0.06], 0.014, WARE.band, DRY);

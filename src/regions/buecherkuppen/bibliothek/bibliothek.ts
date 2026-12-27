@@ -6,7 +6,7 @@ import { TITEL } from '../buecher.ts';
 import { druck, umbruch } from '../schrift.ts';
 import { flieger } from './flieger.ts';
 import { C, DRY, EINBAND, blockY, bogen, buch, buchdach, dachY, deckelFlaeche, falten, platte, schneekante, stapel, sternchen, strich, windowAt, type Buchdach, type P2 } from './kit.ts';
-import { F, FEUER, FLAMME, KAMIN, SAAL, UHR, galerie, leiter, lesesaal, regalwand } from './lesesaal.ts';
+import { F, FEUER, FLAMME, KAMIN, SAAL, UHR, galerie, leiter, regalwand, SAALNAH } from './lesesaal.ts';
 
 /** Bibliothek Stille Auflage: Ein Buch liegt aufgeschlagen auf dem Bauch, darunter wird gelesen. */
 const DACH: Buchdach = { halb: 8.4, first: 10.8, fall: 6.2, z0: -4.9, z1: 4.75, dick: 0.85, deckel: C.deckel, ruecken: C.deckelTief, schnee: 0.22 };
@@ -64,7 +64,6 @@ export const bibliothek: Model<BibliothekState> = {
   },
   detail: (g) => {
     const r = makeRng(212);
-    lesesaal(g, DACH);
     // Goldrahmen auf den Deckeln
     for (const s of [-1, 1]) {
       const f = deckelFlaeche(DACH, s, 0.035), L = DACH.z1 - DACH.z0;
@@ -122,10 +121,6 @@ export const bibliothek: Model<BibliothekState> = {
     bogen(g, [[SCHLOT.x - 0.85, dachY(DACH, 3.7) - 0.05], [SCHLOT.x + 0.85, dachY(DACH, 2) - 0.05]], [[SCHLOT.x - 0.85, dachY(DACH, 3.7) + 0.12], [SCHLOT.x + 0.85, dachY(DACH, 2) + 0.12]], -4.98, -4.3, 0x6f7780, { snow: 0.5 });
   },
   parts: [
-    { name: 'leiter', at: [0, SAAL.galerie + 0.14, -3.28], draw: (g) => { g.glow = -0.1; leiter(g, 3.5, 0.62); for (const s of [-0.19, 0.19]) g.cyl(0.05, 0.05, 0.04, s, 0.02, 0.62, C.messing, { rz: Math.PI / 2, snow: 0 }, 8); g.glow = 0; } },
-    { name: 'flamme', at: FEUER, draw: FLAMME },
-    { name: 'stunde', at: UHR, draw: (g) => void g.box(0.035, 0.17, 0.012, 0, -0.02, 0, C.tinte, DRY) },
-    { name: 'minute', at: [UHR[0], UHR[1], UHR[2] + 0.014], draw: (g) => void g.box(0.022, 0.25, 0.012, 0, -0.02, 0, C.rotstift, DRY) },
     {
       name: 'baendchen', at: [0, DACH.first - 0.3, DACH.z1 + 0.08],
       draw: (g) => {
@@ -134,18 +129,11 @@ export const bibliothek: Model<BibliothekState> = {
       },
     },
   ],
-  pose: ({ stunde, leiter: l = 0.7, wind = 0.15, zeit = 0 }) => ({
-    leiter: { x: lerp(-1.9, 1.9, clamp(l)) },
-    flamme: { sy: 1 + Math.sin(zeit * 7.3) * 0.12 + Math.sin(zeit * 11.9) * 0.08, sx: 1 + Math.sin(zeit * 5.1 + 1) * 0.07 },
-    stunde: { rz: (-(stunde % 12) / 12) * TAU },
-    minute: { rz: -(stunde % 1) * TAU },
+  pose: ({ wind = 0.15, zeit = 0 }) => ({
     baendchen: { rx: -wind * 0.5 - Math.sin(zeit * 1.9) * 0.1 * wind, rz: Math.sin(zeit * 1.3) * (0.02 + wind * 0.12) },
   }),
   lamps: [
     { x: 0, y: 2.6, z: 5.4, r: 6.5, color: C.warm, power: 0.9 },
-    { x: 0.5, y: 1.4, z: 0, r: 7.5, color: C.warm, power: 1.1 },
-    { x: KAMIN.x, y: 1, z: -2.2, r: 4.5, color: 0xff8a3c, power: 1 },
-    { x: 3.5, y: 1.6, z: 1.9, r: 4, color: C.warm, power: 0.7 },
     { x: -4.4, y: 2.2, z: 5.8, r: 4.5, color: C.warm, power: 0.4 }, { x: 4.4, y: 2.2, z: 5.6, r: 4.5, color: C.warm, power: 0.4 },
   ],
   windows: [
@@ -160,3 +148,32 @@ export const bibliothek: Model<BibliothekState> = {
   ],
   smokes: [[SCHLOT.x, 12.4, SCHLOT.z]],
 };
+
+/** Der Lesesaal hinter der offenen Front: Bücher, Möbel, Rollleiter, Feuer und Uhr. Steht genau auf `bibliothek`. */
+export const saal: Model<BibliothekState> = {
+  name: 'Lesesaal',
+  area: { x0: -SAAL.x, x1: SAAL.x, z0: SAAL.hinten, z1: SAAL.vorn, top: DACH.first },
+  base: () => {},
+  detail: (g) => { for (const n of saalNah) n(g); },
+  parts: [
+    { name: 'leiter', at: [0, SAAL.galerie + 0.14, -3.28], draw: (g) => { g.glow = -0.1; leiter(g, 3.5, 0.62); for (const s of [-0.19, 0.19]) g.cyl(0.05, 0.05, 0.04, s, 0.02, 0.62, C.messing, { rz: Math.PI / 2, snow: 0 }, 8); g.glow = 0; } },
+    { name: 'flamme', at: FEUER, draw: FLAMME },
+    { name: 'stunde', at: UHR, draw: (g) => void g.box(0.035, 0.17, 0.012, 0, -0.02, 0, C.tinte, DRY) },
+    { name: 'minute', at: [UHR[0], UHR[1], UHR[2] + 0.014], draw: (g) => void g.box(0.022, 0.25, 0.012, 0, -0.02, 0, C.rotstift, DRY) },
+  ],
+  pose: ({ stunde, leiter: l = 0.7, zeit = 0 }) => ({
+    leiter: { x: lerp(-1.9, 1.9, clamp(l)) },
+    flamme: { sy: 1 + Math.sin(zeit * 7.3) * 0.12 + Math.sin(zeit * 11.9) * 0.08, sx: 1 + Math.sin(zeit * 5.1 + 1) * 0.07 },
+    stunde: { rz: (-(stunde % 12) / 12) * TAU },
+    minute: { rz: -(stunde % 1) * TAU },
+  }),
+  // Das Feuer steht vorn: Es brennt auch bei Stromausfall.
+  lamps: [
+    { x: KAMIN.x, y: 1, z: -2.2, r: 4.5, color: 0xff8a3c, power: 1 },
+    { x: 0.5, y: 1.4, z: 0, r: 7.5, color: C.warm, power: 1.1 },
+    { x: 3.5, y: 1.6, z: 1.9, r: 4, color: C.warm, power: 0.7 },
+  ],
+  windows: [], signs: [], smokes: [],
+};
+/** `saal.detail` in Häppchen */
+export const saalNah: readonly ((g: Geo) => void)[] = SAALNAH.map((n) => (g: Geo) => n(g, DACH));

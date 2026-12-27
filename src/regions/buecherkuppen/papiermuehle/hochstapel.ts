@@ -1,13 +1,11 @@
-import type { Model } from '../../model.ts';
 import { EINBAND, GOLD, TITEL, buchForm, feld, gelaender, leselampe, leselicht, stapel, terrasse, treppe, woelbung, zeichne, type Lage } from '../buecher.ts';
+import { HOCHSTAPEL, LAUF } from './masse.ts';
 
 /**
  * Der Hochstapel unter der Fliegerrampe, höchster Punkt der Region. System der Rampe: Drehpunkt und Drehung sind dieselben,
  * +x ist die Abwurfrichtung. Hinauf führen drei steile Treppen aus Broschüren: vorn, an der Vorderwand, an der linken Wand.
  */
-const T = TITEL.hochstapel, H = 27, H1 = 9, H2 = 18, AUF = 0.36, PODEST = 1.4, B = 1.7;
-export const HOCHSTAPEL_HOEHE = H;
-const LAUF = 27 * AUF + PODEST;
+const T = TITEL.hochstapel, { h: H, h1: H1, h2: H2, auf: AUF, podest: PODEST, b: B } = HOCHSTAPEL;
 const waende = [
   // Turm: oben eben auf 14 × 11
   ...stapel({ seed: 64, x: 0, z: 0.3, w: 14, d: 11, h: H, dick: 2.7, titel: [undefined, undefined, undefined, T[6], T[5], undefined, T[4], T[3], T[1], T[0]] }),
@@ -27,16 +25,18 @@ const lauf = (seed: number, x: number, z: number, y: number, ry: number): { bloc
 const laeufe = [lauf(2, 9.5, 10.95 + B / 2, 0, -Math.PI / 2), lauf(4, -7, 6.25 + B / 2, H1, Math.PI / 2), lauf(6, -7.2 - B / 2, 5.6, H2, Math.PI)];
 const stufen = laeufe.flatMap((l) => l.stufen), dicke = [...waende, ...laeufe.flatMap((l) => l.block)];
 export const hochstapelBuecher = [...dicke, ...stufen];
-/** Weg hinauf für die Region: Fuß, Wendepunkte, Ankunft neben der Stufe der Rampe. x, Höhe, z im System der Rampe. */
-export const AUFSTIEG = [[9.5 - LAUF - 0.6, 0, 11.8], [8.8, H1, 11.8], [8.8, H1, 9.3], [-7 + LAUF + 0.6, H1, 9.3], [-7 + LAUF + 0.6, H1, 7.1], [-6.3, H2, 7.1], [-10.2, H2, 7.1], [-10.2, H2, -6.2], [-8.05, H2, -6.2], [-8.05, H, 4.9], [-6, H, 5.3]] as const;
 
 /** Leselampen, zur Wand gedreht */
 const LAMPEN = [[5.9, H1, 9.9], [-3.4, H1, 9.9]] as const;
 
-export const hochstapel: Model = terrasse('Hochstapel', dicke, {
+export const hochstapel = terrasse('Hochstapel', dicke, {
   area: { x0: -11.4, x1: 9.9, z0: -7.2, z1: 13, top: H + 1.1 },
   // Die Broschüren bekommen nur je zwei Goldstriche: Von ihnen sieht man kaum mehr als die Kante.
-  base: (g) => zeichne(g, stufen, buchForm),
+  base: (g) => {
+    zeichne(g, stufen, buchForm);
+    // Brett über den Spalt zwischen erster Treppe und Absatz
+    g.box(PODEST - 0.1, 0.12, 0.7, 9.5 - PODEST / 2, H1 - 0.1, 10.72, EINBAND.leder);
+  },
   detail: (g) => {
     zeichne(g, stufen, (q, b) => { for (const s of [-1, 1]) feld(q, 0.05, b.h * 0.6, s * (b.w / 2 - 0.22), b.h / 2, b.d / 2 + woelbung(b.h) + 0.012, GOLD); });
     const f = EINBAND.weinrot, z1 = 10.55 + B + 0.3, x3 = -7.2 - B + 0.1;

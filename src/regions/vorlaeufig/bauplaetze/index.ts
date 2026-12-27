@@ -4,15 +4,14 @@ import { drahtrand } from './draht.ts';
 import { ENTWUERFE } from './entwurf.ts';
 import { bauplatz, type Bauplatz } from './haus.ts';
 import { bauwagen, kleinteile, leimtopf, lieferplatz, zeichentisch, type LagerState, type LeimState, type TischState } from './hof.ts';
-import { kran, type KranState, type Lage } from './kran.ts';
+import { kran, type KranState } from './kran.ts';
+import { ACHSE, HAEUSER, type Lage } from './lage.ts';
 import { letzterPlatz, type LetzterState } from './letzter.ts';
 
 /** Areal vorlaeufig/bauplaetze. Alle Lagen in Tischkoordinaten; das Gelände ist hier eben und bleibt rohe Platte. */
-/** Mitte der Allee. Die Ringbahn läuft bei z = 150, Haus 7 und 8 liegen dazwischen. Alles hier hängt an dieser Zahl. */
-export const ACHSE = 172;
 export const BAUPLAETZE: readonly { readonly platz: Bauplatz; readonly lage: Lage }[] = ENTWUERFE.map((e, i) => ({
   platz: bauplatz(e),
-  lage: i < 6 ? { x: 254 + i * 14.8, z: ACHSE + 12, ry: Math.PI } : { x: 313.5 + (i - 6) * 14.8, z: ACHSE - 12, ry: 0 },
+  lage: HAEUSER[i]!,
 }));
 type Standort<S = void> = { readonly model: Model<S>; readonly lage: Lage };
 const at = <S>(model: Model<S>, x: number, z: number, ry = 0): Standort<S> => ({ model, lage: { x, z, ry } });
@@ -35,4 +34,4 @@ export const MODELLE = [allee, kran, bauwagen, zeichentisch, leimtopf, lieferpla
 export { GLASS, LIGHTS, NEAR_PARTS, STREET } from './haus.ts';
 export { HALT, begins, ends, stepAt, within, type Step } from './ablauf.ts';
 export { kranFuer } from './kran.ts';
-export { montage } from './montage.ts';
+export { ACHSE } from './lage.ts';

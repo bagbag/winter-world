@@ -328,6 +328,17 @@ export type HausState = {
   /** Läuten des Telefons, 0 bei Ruhe; steigt je Doppelton um 1 */
   readonly klingeln: number;
 };
+/** `haus.detail` in Häppchen, die beim Heranfahren nicht ruckeln */
+export const hausNah: readonly ((g: Geo) => void)[] = [halleNah, redaktionNah, (g) => {
+  hutNah(g);
+  rampeNah(g);
+  // Schneewehen am Buchrand
+  for (const [x, z, r] of [[-9.1, 3.2, 0.7], [-3.6, 5, 0.45], [2.4, 5.05, 0.5], [9, 4.4, 0.65], [-9, -4.1, 0.8], [3.4, -4.3, 0.7]] as const) g.ball(r, x, 0, z, C.schnee, { sy: 0.45, sx: 1.5 }, 9);
+  // Rücken des Sockels: Goldlinien
+  for (const x of [-8.6, -8.4, 8.4, 8.6]) g.cyl(F / 2 + 0.012, F / 2 + 0.012, 0.06, x, F / 2 - 0.03, 4.68, C.messing, { rz: SEITE, sz: 0.57, snow: 0.3 }, 16);
+  for (const y of [0.13, 0.2, 0.27]) g.box(0.012, 0.012, 8.6, 9.004, y, 0.1, C.satz, DRY);
+  for (const y of [0.13, 0.2, 0.27]) g.box(18.01, 0.012, 0.012, 0, y, -4.302, C.satz, DRY);
+}];
 export const haus: Model<HausState> = {
   name: 'Druckerei des Tischrand-Boten',
   area: { x0: -10.2, x1: 11, z0: -5, z1: 5.6, top: 9.8 },
@@ -339,18 +350,7 @@ export const haus: Model<HausState> = {
     hut(g);
     schriftband(g);
   },
-  detail: (g) => {
-    hutNah(g);
-    halleNah(g);
-    redaktionNah(g);
-    rampeNah(g);
-    // Schneewehen am Buchrand
-    for (const [x, z, r] of [[-9.1, 3.2, 0.7], [-3.6, 5, 0.45], [2.4, 5.05, 0.5], [9, 4.4, 0.65], [-9, -4.1, 0.8], [3.4, -4.3, 0.7]] as const) g.ball(r, x, 0, z, C.schnee, { sy: 0.45, sx: 1.5 }, 9);
-    // Rücken des Sockels: Goldlinien
-    for (const x of [-8.6, -8.4, 8.4, 8.6]) g.cyl(F / 2 + 0.012, F / 2 + 0.012, 0.06, x, F / 2 - 0.03, 4.68, C.messing, { rz: SEITE, sz: 0.57, snow: 0.3 }, 16);
-    for (const y of [0.13, 0.2, 0.27]) g.box(0.012, 0.012, 8.6, 9.004, y, 0.1, C.satz, DRY);
-    for (const y of [0.13, 0.2, 0.27]) g.box(18.01, 0.012, 0.012, 0, y, -4.302, C.satz, DRY);
-  },
+  detail: (g) => { for (const n of hausNah) n(g); },
   parts: [
     {
       name: 'licht', at: [0, 0, 0],

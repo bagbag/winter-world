@@ -2,13 +2,13 @@ import type { Geo } from '../../../view/geo.ts';
 import { clamp } from '../../../core/math.ts';
 import { WARE, type Model, type V3 } from '../../model.ts';
 import { C, DRY, circle, dust, lantern, sackDown, sackUp, sag, sheet, tube, turn } from './kit.ts';
+import { DECK, LAND, X0, X1, Z1 } from './masse.ts';
 import { level, type MuehlenState } from './zustand.ts';
 
 /**
  * Mehlsteg: Oben, auf Höhe der Weide (y = 6), warten die Säcke im Schuppen; über die Sackrutsche gleiten sie in den Kahn.
  * y = 0 ist der Wasserspiegel, +z zeigt aufs Meer hinaus. Der Kahn liegt auf der Seite −x, Bug nach +z.
  */
-export const LAND = 6, DECK = 1.35, X0 = -1.75, X1 = 2.45, Z1 = 15.4;
 /** Liegeplatz des Mehlkahns (10,6 lang, 4,1 breit): Mitte und Kurs */
 export const BERTH = { x: -4.15, z: 7.6, ry: 0 } as const;
 const TOP: V3 = [-1.9, LAND + 1.25, -1.2], END: V3 = [-3.75, 1.75, 6.1];

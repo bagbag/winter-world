@@ -1,0 +1,35 @@
+import type { Content } from '../../contract.ts';
+import { place } from '../ort.ts';
+
+/** Grundflächen zu den Bauwerken in index.ts. Die Leinen lassen Leute durch. */
+export const plan: Content = {
+  blocks: [
+    { x: -238, z: 124, ry: 0, w: 8.4, d: 6.7, top: 10.5, solid: true },
+    { x: -231, z: 125.5, ry: 0, w: 6.2, d: 8.4, top: 13.7, solid: true },
+    { x: -226.7, z: 124.7, ry: 0, w: 2.7, d: 5.2, top: 0.8, solid: true },
+    { x: -244.65, z: 124.25, ry: 0, w: 4.9, d: 5.1, top: 3.5, solid: true },
+    { x: -251.5, z: 128, ry: 0.35, w: 8.4, d: 1.8, top: 3.2, solid: false },
+    { x: -250, z: 132.5, ry: 0.35, w: 8.4, d: 1.8, top: 3.2, solid: false },
+    { x: -230, z: 138.5, ry: 0, w: 5, d: 5, top: 2.9, solid: true },
+    { x: -241, z: 140, ry: 1.1, w: 4.9, d: 4.4, top: 5.7, solid: true },
+    { x: -245, z: 149.5, ry: 0.9, w: 4.2, d: 4.2, top: 7.3, solid: true },
+    { x: -220, z: 141.5, ry: -0.95, w: 4.6, d: 4.5, top: 6.3, solid: true },
+    { x: -223, z: 134, ry: 0, w: 0.9, d: 0.9, top: 4.1, solid: true },
+    { x: -204.5, z: 129.8, ry: 0.25, w: 3.6, d: 1, top: 1.4, solid: true },
+  ],
+  walk: {
+    nodes: { platz: [-230, 133.6], stube: [-237, 129], rampe: [-225.4, 129], leine: [-246.2, 131], brunnen: [-234.4, 138.5], bank: [-205, 132.4] },
+    links: [
+      { a: 'platz', b: 'stube' }, { a: 'platz', b: 'rampe' }, { a: 'stube', b: 'leine' }, { a: 'platz', b: 'brunnen', mid: [[-234.2, 134.6]] }, { a: 'brunnen', b: 'dorf-süd', mid: [[-234.4, 143]] },
+      { a: 'rampe', b: 'halt', mid: [[-222.6, 126], [-222, 121]] },
+      { a: 'platz', b: 'dorf-ost', mid: [[-223, 132.4]] },
+      // Quert das Ende der Landstraße, dann südlich am Schal vorbei zu den Mühlen.
+      { a: 'dorf-ost', b: 'bank', mid: [[-210, 133.6]] }, { a: 'bank', b: 'mühlweg', mid: [[-203.6, 135], [-199, 135]] },
+    ],
+  },
+  places: [
+    place('masche', 'Masche', 'Ein Dorf unter Mützen. Eine sucht noch ihren Bommel.', 'garn', [-232, 4, 134], 1),
+    place('spinnerei', 'Spinnerei Masche', 'Das ganze Haus ist ein Spinnrad. Bitte nicht am Dach ziehen.', 'garn', [-235, 5, 125], 2),
+    place('deichbank', 'Bank am Deich', 'Komme gleich. Noch zwölf Reihen.', 'schal', [-205, 1.5, 130], 2),
+  ],
+};

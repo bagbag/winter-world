@@ -1,6 +1,7 @@
 import type { Model } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import type { Bauplatz } from './haus.ts';
+import type { Lage } from './lage.ts';
 import { C, DRY, board, hoop, button, lathe, peg, rect, slab, stroke, tube, write } from './kit.ts';
 
 /**
@@ -11,7 +12,6 @@ export const JIB = 15.2, REACH = { min: 2.2, max: 18.4 } as const;
 const BACK = -5.6, HOOK = 1.55, HALF = Math.PI / 2;
 /** dreh: Ausleger, 0 zeigt nach +x. katze: Abstand vom Mast. haken: Höhe des Klammermauls. weg: gefahrene Strecke für die Räder */
 export type KranState = { readonly dreh: number; readonly katze: number; readonly haken: number; readonly weg?: number };
-export type Lage = { readonly x: number; readonly z: number; readonly ry: number };
 
 export function kranFuer(p: Bauplatz, lage: Lage, achse: number, bau: number): KranState {
   const { p: h } = p.haken(bau), c = Math.cos(lage.ry), s = Math.sin(lage.ry);

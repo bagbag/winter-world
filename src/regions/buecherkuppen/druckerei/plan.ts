@@ -1,0 +1,18 @@
+import type { Content } from '../../contract.ts';
+import { block, ebene, place, punkt, schraege } from '../ort.ts';
+import { STAND as S } from './masse.ts';
+
+export const plan: Content = {
+  blocks: [
+    // Halle unter dem Papierhut, Redaktion, Sockel mit der Laderampe
+    block(S, [-4.7, 4.7, -3.6, 3.6], 9.7), block(S, [-8.6, -4.7, -2.8, 2.6], 4.2), block(S, [-9.15, 9.15, -4.3, 4.8], 0.45, false),
+    // Briefkasten, Aushang mit Kisten
+    block(S, [-7.1, -6.1, 5.6, 6.2], 2.2), block(S, [3.5, 5.4, 6, 6.6], 3.5), block(S, [5.85, 7.6, 5.7, 6.6], 0.7),
+  ],
+  decks: [ebene(S, [-9.15, 9.15, -4.3, 4.8], 0.45), ebene(S, [-2.5, 1.7, 4.8, 5.45], 0.22), schraege(S, [9.15, 11, 1.15, 2.85], 'x', 0.45, 0)],
+  walk: {
+    nodes: { vorplatz: punkt(S, -0.4, 7.6), presse: punkt(S, 0, 4.4), aushang: punkt(S, 4.6, 7.6), leserbriefe: punkt(S, -6.45, 7) },
+    links: [{ a: 'kreuzung', b: 'vorplatz', mid: [[-236, -148.6], [-231, -154.5]] }, { a: 'vorplatz', b: 'presse' }, { a: 'vorplatz', b: 'aushang' }, { a: 'vorplatz', b: 'leserbriefe' }],
+  },
+  places: [place('druckerei', 'Druckerei des Tischrand-Boten', 'Gedruckt wird, was stimmt. Oder was gut klingt.', 'brief', S, 4, 1, 28)],
+};

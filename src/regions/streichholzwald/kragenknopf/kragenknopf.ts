@@ -1,7 +1,7 @@
-import { TAU, clamp, lerp, smooth } from '../../core/math.ts';
-import type { Geo } from '../../view/geo.ts';
-import { KIND } from '../../view/windows.ts';
-import { C, DRY, WARE, circle, lathe, pen, slab, windowAt, type Model, type V3 } from './kit.ts';
+import { TAU, clamp, lerp, smooth } from '../../../core/math.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { KIND } from '../../../view/windows.ts';
+import { C, DRY, WARE, circle, lathe, pen, slab, windowAt, type Model, type V3 } from '../kit.ts';
 
 /**
  * Umladehalle Kragenknopf: Bahnsteiginsel unter einem Hemdknopf, mit rotem Faden angenäht.

@@ -153,7 +153,6 @@ export const tantal: Model = {
     // Eiszapfen
     for (let i = 0; i < 7; i++) g.cone(0.07, 0.35 + (i % 3) * 0.2, Math.cos(i * 0.9) * 0.9, 4.75 - (i % 3) * 0.2 - 0.25, Math.sin(i * 0.9) * 0.7, 0xbfdcec, { rx: Math.PI, snow: 0 }, 5);
   },
-  lamps: [{ x: 0, y: 1.5, z: 0.8, r: 3.5, color: C.warm, power: 0.3 }],
 };
 
 /** Keramikscheibe: flache Linse auf zwei gekröpften Beinen */

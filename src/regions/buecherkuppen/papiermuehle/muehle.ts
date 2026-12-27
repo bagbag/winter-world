@@ -4,7 +4,8 @@ import { KIND } from '../../../view/windows.ts';
 import { WARE, type Model, type Pose, type V3 } from '../../model.ts';
 import { EINBAND, GOLD, bleistift, buchDetail, buchForm, feld, treppe, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
-import { BAND_V, C, DRY, RAD, TAU, bogen, bruch, fensterAt, kranz, ries } from './kit.ts';
+import { BAND_V, C, DRY, TAU, bogen, bruch, fensterAt, kranz, ries } from './kit.ts';
+import { RAD } from './masse.ts';
 
 /**
  * Büttens Papiermühle. Links das Rad, dahinter die Daumenwelle, die durch die Wand läuft und die Stampfer hebt.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { V3, WindowSpot } from '../../model.ts';
+import { SOHLENFORM } from './haltungen.ts';
 
 /** Helfer und Farben der Katzenwarte. */
 export const C = {
@@ -38,7 +39,7 @@ export function zug(g: Geo, p: readonly V3[], r: number, farbe: number, o: Opt =
 
 /* ---------------------------------------------------------------- Pfote */
 /** Ballen und vier Zehen, Zehen nach +y. Gesamtbreite etwa 2,9. */
-export const PFOTE = { ballen: kreis(0.92, 0, -0.3, 22, 0.76), zehen: [[-1.13, 0.5], [-0.43, 1.06], [0.43, 1.06], [1.13, 0.5]] as readonly P2[], zeh: 0.36 } as const;
+export const PFOTE = { ballen: kreis(SOHLENFORM.ballen[2], SOHLENFORM.ballen[0], SOHLENFORM.ballen[1], 22, SOHLENFORM.ballen[3]), zehen: SOHLENFORM.zehen as readonly P2[], zeh: SOHLENFORM.zeh } as const;
 export function pfötchen(g: Geo, x: number, y: number, z: number, k: number, farbe: number, o: Opt = {}): void {
   bild(g, PFOTE.ballen, x, y, z, farbe, o, k);
   for (const [a, b] of PFOTE.zehen) bild(g, kreis(PFOTE.zeh, a, b, 10), x, y, z, farbe, o, k);

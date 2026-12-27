@@ -1,0 +1,33 @@
+import { heightAt } from '../../../world/layout.ts';
+import type { Scene } from '../../contract.ts';
+import type { Model } from '../../model.ts';
+import { place } from '../../place.ts';
+import { punkt, type Fuß } from '../lage.ts';
+import { ausguck, dorfplatz, fischkran, gabentisch, schutzraum, warntafel } from './index.ts';
+import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
+import { standVon } from './zustand.ts';
+
+/** Die Katze selbst steht nicht hier: Sie sitzt im Zimmer und gehört zu view/room.ts. */
+export const scene: Scene = {
+  build: (site) => {
+    const put = <S>(model: Model<S>, o: Fuß) => place(site, model, [o.x, heightAt(o.x, o.z), o.z], o.ry);
+    put(dorfplatz, DORFPLATZ);
+    const turm = put(ausguck, AUSGUCK), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
+    // Kerze und Petroleumlaterne: Im Schutzraum brennt auch ohne Netz Licht.
+    const raum = put({ ...schutzraum, lamps: [] }, SCHUTZRAUM);
+    for (const { x, z, r, color, power } of schutzraum.lamps) {
+      const [a, b] = punkt(SCHUTZRAUM, x, z);
+      site.lamp({ x: a, z: b, r, color, power, q: -1 });
+    }
+    return {
+      update: (w) => {
+        const s = standVon(w);
+        turm.pose(s.ausguck);
+        tafel.pose(s.tafel);
+        kran.pose(s.kran);
+        raum.pose(s.schutzraum);
+        tisch.pose(s.gaben);
+      },
+    };
+  },
+};

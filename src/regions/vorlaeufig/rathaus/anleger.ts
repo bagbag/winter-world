@@ -1,6 +1,7 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { C, DRY, WARE, WARES, board, carton, cross, flat, jarLamp, lamp, lath, line, pencil, pin, plate, rect, rod, sag, slab, tape, turn, type Model, type V3 } from './kit.ts';
+import { STEG } from './lage.ts';
 
 /** Fähranleger: oben ein Wartehäuschen aus Pappe, dann ein Lineal als Steg, unten ein Floß aus Bleistiften. */
 export type AnlegerState = {
@@ -8,7 +9,7 @@ export type AnlegerState = {
   /** Schranke am Steg 0 zu … 1 offen */ readonly gate: number;
   /** Glocke 0 still … 1 läutet */ readonly bell: number;
 };
-const DECK = 0.14, HEAD = -3, FOOT = -15.4, FLOAT = [-23.4, -15.2] as const, W = 0.95;
+const { deck: DECK, head: HEAD, foot: FOOT, float: FLOAT } = STEG, W = 0.95;
 const HUT = { x: 0.5, z: -1.5, w: 3, h: 2.35, d: 1.5 } as const;
 const ink = 0x5a4326;
 
@@ -76,8 +77,8 @@ export function anleger(drop: number): Model<AnlegerState> {
       // Glockenpfosten, Schrankenpfosten
       lath(g, [-2.55, DECK, -1.7], [-2.55, 2.75, -1.7], 0.15, 0.15, C.leiste, { snow: 0.3 }); lath(g, [-2.55, 2.7, -1.75], [-2.55, 2.7, -1.0], 0.1, 0.1, C.leisteDunkel, { snow: 0.3 });
       g.box(0.2, 1.0, 0.2, -2.8, DECK, 1.25, C.leisteDunkel, { snow: 0.3 }); g.box(0.16, 0.72, 0.16, -2.8, DECK, -1.15, C.leisteDunkel, { snow: 0.3 });
-      // Gepäck und Kisten mit Ziel Später
-      carton(g, 0.8, 0.6, 0.6, 2.7, DECK, 0.6, 0.25); carton(g, 0.55, 0.42, 0.5, 2.65, DECK + 0.62, 0.62, -0.3, C.pappeHell); g.box(0.55, 0.4, 0.22, 2.2, DECK, 1.5, 0x7a4a26, { ry: 0.5, snow: 0.2 }); g.box(0.2, 0.05, 0.05, 2.2, DECK + 0.42, 1.5, C.gold, { ry: 0.5, snow: 0 });
+      // Gepäck und Kisten mit Ziel Später, neben dem Häuschen: Der Weg auf den Steg bleibt frei
+      carton(g, 0.8, 0.6, 0.6, 2.7, DECK, -1.4, 0.25); carton(g, 0.55, 0.42, 0.5, 2.65, DECK + 0.62, -1.38, -0.3, C.pappeHell); g.box(0.55, 0.4, 0.22, 2.7, DECK, -2.2, 0x7a4a26, { ry: 0.5, snow: 0.2 }); g.box(0.2, 0.05, 0.05, 2.7, DECK + 0.42, -2.2, C.gold, { ry: 0.5, snow: 0 });
       // Floß: Klebebandwickel, Tauwerk, Radiergummis als Fender, Leiter
       for (const px of [FLOAT[0] + 0.25, FLOAT[1] - 0.35]) g.box(0.4, 0.66, 5.7, px, F - 0.74, 0, C.band, { snow: 0.1 });
       for (let i = 0; i < 4; i++) { const px = FLOAT[0] + 1.5 + i * 1.75; g.box(0.7, 0.42, 0.26, px, F - 0.52, 2.93, WARE.salz, DRY); g.box(0.26, 0.43, 0.27, px + 0.23, F - 0.525, 2.93, WARE.papier, DRY); g.beam([px, F - 0.1, 2.9], [px, F + 0.02, 2.4], 0.02, C.leiste, DRY); }
@@ -106,14 +107,14 @@ export function anleger(drop: number): Model<AnlegerState> {
     lamps: [lamp(0.5, 2, -0.6, 5, 0.85), lamp(3, 0.5, 2.3, 3.4, 0.5), lamp(FLOAT[0] + 1.5, 0.5, 0.6, 5, 0.6), lamp(FLOAT[1] - 1, 0.5, -1, 4.4, 0.5)],
     windows: [], smokes: [],
     signs: [
-      boardTop, timetable, wait, plate('Alles nach: Später', 2.7, DECK + 0.3, 0.92, 0.25, 0.62, 0.2),
+      boardTop, timetable, wait, plate('Alles nach: Später', 2.7, DECK + 0.3, -1.08, 0.25, 0.62, 0.2),
     ],
   };
 }
 const boardTop = plate('Fähre nach Harzmeer', HUT.x, DECK + HUT.h + 0.5, HUT.z + 0.72, 0, 2.7, 0.42, { bg: '#3f9a62', fg: '#fff3d4', lamp: 2.4 });
 const timetable = plate('Abfahrt: wenn sie da ist\nAnkunft: ebenso\nVerspätung: vorläufig keine', 1.6, 1.55, 2.35, 0.12, 1.7, 0.78);
 const wait = plate('Hier wartet: man', HUT.x + 0.6, DECK + 1.62, HUT.z - HUT.d / 2 + 0.09, 0, 0.95, 0.24);
-export const faehranleger = anleger(5.4);
+export const faehranleger = anleger(STEG.drop);
 /** Liegeplatz der Nussschale am Floß, Bug nach −x; Höhe ist der Wasserspiegel */
 export const LIEGEPLATZ = { x: -19.3, y: -6, z: 4.95, ry: -Math.PI / 2 } as const;
 

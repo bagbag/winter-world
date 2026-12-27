@@ -184,9 +184,7 @@ const interior = (g: Geo): void => {
   }
   for (const x of lamps3) { g.beam([x, 3.3, -0.4], [x, 2.92, -0.4], 0.018, C.dunkel, DRY); turn(g, [[0.3, 2.68], [0.12, 2.92], [0, 2.93]], x, 0, -0.4, C.petrol, { seg: 12, snow: 0 }); turn(g, [[0, 2.93], [0.12, 2.915], [0.29, 2.68]], x, -0.01, -0.4, C.creme, { seg: 12, snow: 0 }); g.ball(0.1, x, 2.7, -0.4, C.warm, { snow: 0, glow: 3 }, 9); }
 };
-const detail = (g: Geo): void => {
-  roofs(g, 'maschen');
-  interior(g);
+const trim = (g: Geo): void => {
   // Fransen an Giebel und Turm
   for (let i = 0; i < 25; i++) { const p = mainRoof(0, (i + 0.5) / 25); g.beam([p[0], p[1] - 0.12, p[2]], [p[0] - 0.05, p[1] - 0.52 - rnd(i) * 0.1, p[2]], 0.035, i % 3 ? C.creme : C.senf, { snow: 0.2 }); }
   for (let i = 0; i < 25; i++) { const p = towerRoof(1, (i + 0.5) / 25); g.beam([p[0], p[1] - 0.12, p[2]], [p[0], p[1] - 0.5 - rnd(i, 3) * 0.1, p[2] + 0.04], 0.035, i % 3 ? C.creme : C.petrol, { snow: 0.2 }); }
@@ -293,10 +291,12 @@ const windows = [
   pane(T1 + 0.02, 6.2, -0.6, Math.PI / 2, 1.0, 1.1, KIND.pflanze), pane(T1 + 0.02, 6.2, 1.7, Math.PI / 2, 0.9, 1.1, KIND.regal),
   ...[-5, -1].map((x) => pane(x, 4.6, ZB - 0.02, Math.PI, 0.95, 1, KIND.pflanze)), pane(-1, 1.9, ZB - 0.02, Math.PI, 1, 1.1, KIND.regal), pane(TX, 2.4, TB - 0.02, Math.PI, 1.1, 1.2, KIND.regal), pane(TX, 6.4, TB - 0.02, Math.PI, 1.1, 1.2, KIND.pflanze),
 ];
+/** Nahdetails in Portionen, die je für sich aufgebaut werden. `inside` sieht man nur durch die offene Front. */
+export const portions: readonly { readonly draw: (g: Geo) => void; readonly inside?: true }[] = [{ draw: (g) => roofs(g, 'maschen') }, { draw: interior, inside: true }, { draw: trim }];
 export const spinnerei = model({
   name: 'spinnerei',
   area: { x0: -12.5, x1: 9.7, z0: -5.3, z1: 5, top: 13.9 },
-  base, detail, parts, pose, windows,
+  base, detail: (g) => { for (const p of portions) p.draw(g); }, parts, pose, windows,
   lamps: [...lamps3.map((x) => lamp(x, 2.6, -0.6, 3.6, 0.8)), lamp(-2.6, 2, 3.6, 6, 0.6), lamp(TX, 3, 5, 6, 0.65), lamp(-9.4, 2.4, 1.2, 4.2, 0.6), lamp(T1 + 1.4, 3, -0.6, 4.4, 0.6)],
   smokes: [[-0.4, 11.4, -2.9], [-9.45, 1.3, -0.2]],
   signs: [

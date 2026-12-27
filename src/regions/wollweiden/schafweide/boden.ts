@@ -26,9 +26,10 @@ export function boden(h: Height = () => 0): Model {
   const [mx, mz] = MITTE, local: Height = (x, z) => h(x + mx, z + mz), shift = (l: readonly XZ[]): XZ[] => l.map(([x, z]) => [x - mx, z - mz]);
   const fences = ZAUN.map((l, i) => fence(l, local, { seed: 3 + i * 8 }));
   const patches = [patch(-10.5, 6.5, 4.2, 3.4, 0.3, [0x9c5a68, 0x7c4152, 0xd9b98f], local), patch(11, 3.2, 3.2, 3.6, -0.25, [0x5f7f95, 0x44627a, 0xc9c3a8], local), patch(19.5, -7, 3.8, 3, 0.15, [0xc09a4c, 0x99742f, 0xe0cfa0], local)];
-  const seams = [...[-12, -11, -10].map((k) => seamLine('längs', k, mz - 17, mz + 21)), ...[9, 10].map((k) => seamLine('quer', k, mx - 29, mx + 30))].map(shift);
+  // Nähte enden am Grundstück: im Norden vor dem Gleis, im Osten vor dem Weg.
+  const seams = [...[-12, -11].map((k) => seamLine('längs', k, mz - 11.5, mz + 18.5)), ...[9, 10].map((k) => seamLine('quer', k, mx - 18.5, mx + 28.5))].map(shift);
   return model({
-    name: 'weideboden', area: { x0: -30, x1: 31, z0: -18, z1: 22, top: 3 },
+    name: 'weideboden', area: { x0: -19, x1: 29, z0: -12.3, z1: 19, top: 3 },
     base: (g) => { for (const f of fences) f.base(g); for (const p of patches) p.base(g); },
     detail: (g) => {
       for (const f of fences) f.detail(g);

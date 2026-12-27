@@ -1,21 +1,48 @@
+import { ROAD_HALF, landRoads } from '../../../world/table/network.ts';
+import { pose } from '../../../core/path.ts';
 import type { Model } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import { C, DRY, hoop, PLATE, measure, pencil, pin, ring, slab, stroke, tube, write, type P2 } from './kit.ts';
+import { ACHSE, MITTE } from './lage.ts';
 
 /** Bleistiftallee: eine Straße, die nur aufgezeichnet ist. Ursprung in der Mitte, sie läuft entlang x. Der Boden darunter gehört der Region. */
 export const ALLEE = { half: 46, kerb: 4.2, rail: 1.1, walk: 5.8 } as const;
 const { half: H, kerb: K, rail: R, walk: W } = ALLEE;
 const HALF = Math.PI / 2;
 /** Gepflanzte Bäume gibt es noch keine. Vorgesehen sind sie. */
-const TREES: readonly P2[] = [[-34, -8.6], [-26, -8.9], [-5, -8.7], [2.6, -9]];
-const PINS: readonly P2[] = [[-38, -W], [-24, W], [-9.5, -W], [5, W], [19.5, -W], [34.2, W]];
+const TREES: readonly P2[] = [[-29.4, -8.6], [-25.2, -8.9], [-5, -8.7], [2.6, -9]];
+const PINS: readonly P2[] = [[-39, -W], [-24, W], [-9.5, -W], [5, W], [19.5, -W], [34.2, W]];
+
+/** Die Landstraße kommt vom Bahnübergang herunter und mündet schräg ein. Ihr Verlauf steht im gemeinsamen Netz. */
+const road = landRoads.find((r) => r.id === 'allee')!.path;
+/** Nordrand des Grundstücks, dahinter gehört der Boden dem Bahnübergang */
+const TOP = -18;
+/** Linie neben der Straßenmitte vom Bahnübergang bis zur Höhe `to`; `off` > 0 ist die Westseite */
+const side = (off: number, to: number): P2[] => {
+  const o = pose(), out: P2[] = [];
+  for (let s = 0; s < road.len; s += 0.25) {
+    road.at(s, o, off);
+    const p: P2 = [o.x - MITTE, o.z - ACHSE], last = out.at(-1);
+    if (p[1] > to) return [...out, p];
+    if (p[1] > TOP && (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 3)) out.push(p);
+  }
+  return out;
+};
+/** Wo der Fahrbahnrand die Linie z = `at` schneidet */
+const mouth = (s: 1 | -1, at: number): number => side(s * ROAD_HALF, at).at(-1)![0];
 
 export const allee: Model = {
   name: 'Bleistiftallee', area: { x0: -47, x1: 47, z0: -11, z1: 7, top: 3.6 },
   base: (g) => {
+    // Bordstein und Gehweg, nach Norden mit Lücke für die Zufahrt
+    for (const [at, w, double, seed] of [[K, 0.24, 0.2, 11], [W, 0.12, 0, 21]] as const) {
+      pencil(g, [[-H, at], [H, at]], { w, seed: seed + 1, double });
+      pencil(g, [[-H, -at], [mouth(1, -at), -at]], { w, seed: seed - 1, double });
+      pencil(g, [[mouth(-1, -at), -at], [H, -at]], { w, seed: seed - 2, double });
+    }
+    for (const s of [-1, 1] as const) pencil(g, side(s * ROAD_HALF, -K), { w: 0.24, seed: 13 + s, over: 0.05 });
+    pencil(g, side(0, -K), { w: 0.14, seed: 15, dash: 1.3, over: 0 });
     for (const s of [-1, 1]) {
-      pencil(g, [[-H, s * K], [H, s * K]], { w: 0.24, seed: 11 + s, double: 0.2 });
-      pencil(g, [[-H, s * W], [H, s * W]], { w: 0.12, seed: 21 + s });
       pencil(g, [[-H, s * R], [H - 3, s * R]], { w: 0.13, seed: 31 + s });
       pencil(g, [[-H + 1, s * 2.65], [H - 1, s * 2.65]], { w: 0.14, seed: 36 + s, dash: 1.3, over: 0 });
     }

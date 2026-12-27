@@ -217,18 +217,22 @@ export function oben(lagen: readonly Lage[], x: number, z: number, sonst = 0, ra
   return y;
 }
 export const zeichne = (g: Geo, lagen: readonly Lage[], teil: (g: Geo, b: Buch) => void): void => { for (const b of lagen) g.at(b.x, b.y, b.z, b.ry, () => teil(g, b)); };
-/** Stapel als fertiges Bauwerk. `dazu` ergänzt eigene Formen, Lampen oder Teile. */
-export function terrasse<S = void>(name: string, lagen: readonly Lage[], dazu: Partial<Model<S>> = {}): Model<S> {
+/** So viele Bücher ergeben ein Häppchen Nahdetail. */
+const HAPPEN = 24;
+/** Stapel als fertiges Bauwerk. `dazu` ergänzt eigene Formen, Lampen oder Teile. `nah` ist `detail` in Häppchen, die beim Heranfahren nicht ruckeln. */
+export function terrasse<S = void>(name: string, lagen: readonly Lage[], dazu: Partial<Model<S>> = {}): Model<S> & { readonly nah: readonly ((g: Geo) => void)[] } {
   const e = lagen.flatMap((b) => [-1, 1].flatMap((i) => [-1, 1].map((k) => {
     const dx = (i * b.w) / 2, dz = k > 0 ? b.d / 2 + woelbung(b.h) : -b.d / 2, c = Math.cos(b.ry), s = Math.sin(b.ry);
     return [b.x + dx * c + dz * s, b.z - dx * s + dz * c] as const;
   })));
+  const nah = Array.from({ length: Math.ceil(lagen.length / HAPPEN) }, (_, i) => (g: Geo) => zeichne(g, lagen.slice(i * HAPPEN, (i + 1) * HAPPEN), buchDetail));
+  if (dazu.detail) nah.push(dazu.detail);
   return {
     parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [],
     area: { x0: Math.min(...e.map((q) => q[0])), x1: Math.max(...e.map((q) => q[0])), z0: Math.min(...e.map((q) => q[1])), z1: Math.max(...e.map((q) => q[1])), top: Math.max(...lagen.map((b) => b.y + b.h)) },
-    ...dazu, name,
+    ...dazu, name, nah,
     base: (g) => { zeichne(g, lagen, buchForm); dazu.base?.(g); },
-    detail: (g) => { zeichne(g, lagen, buchDetail); dazu.detail?.(g); },
+    detail: (g) => { for (const n of nah) n(g); },
   };
 }
 

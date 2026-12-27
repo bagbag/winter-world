@@ -220,17 +220,27 @@ function decke(g: Geo, b: Buchdach): void {
   strich(g, f, [2, 1.15], [3.3, 0.4], 0.07, C.heft, {}, 3); strich(g, f, [3.3, 0.4], [4.6, 1.15], 0.07, C.heft, {}, 3); strich(g, f, [2, 1.15], [4.6, 1.15], 0.05, C.heft, {}, 4);
 }
 
-export function lesesaal(g: Geo, b: Buchdach): void {
-  g.glow = -0.1; // Feuerschein und offene Front: Innen ist es nie ganz dunkel
-  for (let i = 0; i < 13; i++) g.box(0.9, 0.03, 7.6, -5.5 + i * 0.917, F, 0, [0xa87442, 0x9a6638, 0xb27e4a][i % 3]!, DRY);
+type Stueck = (g: Geo, b: Buchdach) => void;
+/** Feuerschein und offene Front: Innen ist es nie ganz dunkel. */
+const gedimmt = (draw: Stueck): Stueck => (g, b) => {
+  g.glow = -0.1;
+  draw(g, b);
+  g.glow = 0;
+};
+const stuecke: readonly Stueck[] = [(g, b) => {
   const r = makeRng(1204);
   for (const [x0, x1, y] of regale(b)) {
     reihe(g, r, x0 + 0.03, x1 - 0.03, y, RZ + 0.06, HOCH - 0.07, 0.26, 0.955, 0.16);
   }
+}, (g) => {
+  const r = makeRng(1205);
   for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
     const y = i < 5 ? F + 0.1 + i * HOCH : G + 0.08 + (i - 5) * HOCH;
     g.at(s * 5.79, y, -1.05, -s * Math.PI / 2, () => reihe(g, r, -2.3, 2.3, 0, 0, HOCH - 0.07, 0.24, 0.955, 0.1));
   }
+}, (g, b) => {
+  const r = makeRng(1206);
+  for (let i = 0; i < 13; i++) g.box(0.9, 0.03, 7.6, -5.5 + i * 0.917, F, 0, [0xa87442, 0x9a6638, 0xb27e4a][i % 3]!, DRY);
   // Wangen der Regale
   for (const x of [-5.98, KAMIN.x - KAMIN.w / 2 - 0.02, KAMIN.x + KAMIN.w / 2 + 0.02, 1, 3.4, 5.98]) g.box(0.06, SAAL.galerie - F, TIEF + 0.03, x, F, RZ, C.holzTief, DRY);
   kamin(g);
@@ -260,8 +270,9 @@ export function lesesaal(g: Geo, b: Buchdach): void {
   }
   for (const [x, y, n, w] of [[-5.3, G, 6, 0.4], [5.3, G, 9, 0.44], [2.3, F + 0.03, 7, 0.42], [-1.35, F + 0.03, 4, 0.4]] as const) stapel(g, r, n, x, y, y > 2 ? 0.95 : x > 0 ? -2.75 : -3.0, w);
   buch(g, 0.7, 0.16, 0.5, 5.1, F + 0.04, 3.35, EINBAND[4], { ry: 0.3, snow: 0 });
-  g.glow = 0;
-}
+}];
+/** Der Lesesaal in Häppchen, die beim Heranfahren nicht ruckeln */
+export const SAALNAH = stuecke.map(gedimmt);
 export const FLAMME = (g: Geo): void => {
   for (const [x, z, h, w, c] of [[0, 0, 0.78, 0.17, 0xff9a2e], [-0.24, 0.03, 0.5, 0.13, 0xff7a1e], [0.24, -0.02, 0.56, 0.13, 0xff7a1e], [0.04, 0.09, 0.42, 0.1, 0xffd768]] as const) {
     g.cone(w, h * 0.75, x, h * 0.25, z, c, { glow: -2.2, snow: 0 }, 7);

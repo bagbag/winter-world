@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { TAU } from '../../core/math.ts';
-import { KIND } from '../../view/windows.ts';
-import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type P2, type V3 } from './kit.ts';
+import { TAU } from '../../../core/math.ts';
+import { KIND } from '../../../view/windows.ts';
+import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type P2, type V3 } from '../kit.ts';
 
 /** Feuerwache Schwefelhöhe: Wachturm unter einem Kerzenlöscher, eine Glocke, ein Eimer. */
 const DECK = 10, FOOT = 2.75, HEAD = 1.95, CAB = 1.45;

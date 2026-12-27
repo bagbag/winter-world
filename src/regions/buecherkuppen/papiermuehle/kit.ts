@@ -3,12 +3,8 @@ import type { Geo, Opt } from '../../../view/geo.ts';
 import type { WindowSpot } from '../../model.ts';
 import { einmal } from '../buecher.ts';
 
-/** Maße, die Fall und Mühle teilen: Das Band muss das Rad treffen. Alle Werte im System der Mühle. */
-export const RAD = { x: -9.2, y: 3.3, z: 0.6, r: 3 } as const;
 /** Tempo des Bands; das Rad läuft genauso schnell mit */
 export const BAND_V = 1.6;
-/** Fuß des Falls, gesehen von der Mühle */
-export const FALL_AT = [RAD.x - 3.4, 0, RAD.z - 9.5] as const;
 
 export const C = {
   balken: 0x5a3b28, brett: 0x9c6b41, brettDunkel: 0x73492c, hell: 0xe9d9b6, kalk: 0xf0e4ca, filz: 0xe6dcc6, brei: 0xdfe8ee, nass: 0x7fa9d2, messing: 0xd9a441, stahl: 0xaeb7bd, eisen: 0x3a4046, dunkel: 0x201815,

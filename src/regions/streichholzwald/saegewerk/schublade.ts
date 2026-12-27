@@ -1,6 +1,6 @@
-import { clamp, makeRng, smooth, TAU } from '../../core/math.ts';
-import type { Geo } from '../../view/geo.ts';
-import { C, DRY, WARE, matchstick, mirror, pen, slab, threadEnd, type Model, type P2 } from './kit.ts';
+import { clamp, makeRng, smooth, TAU } from '../../../core/math.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { C, DRY, WARE, matchstick, mirror, pen, slab, threadEnd, type Model, type P2 } from '../kit.ts';
 
 /** Holzlager Schublade: eine Streichholzschachtel auf Pfosten. Die Lade fährt nach vorn heraus und zeigt den Vorrat. */
 const W = 9, L = 13, H = 4.3, Y = 1.9, T = 0.18;

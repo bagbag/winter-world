@@ -1,10 +1,9 @@
 import type { Model, V3 } from '../../model.ts';
 import { C, DRY, circle, sheet, stitch, strand, tube, turn } from './kit.ts';
+import { BRÜCKE, walkY } from './masse.ts';
 
 /** Zwei Stricknadeln über einen Bach. Dazwischen hängt noch die Reihe, an der jemand aufgehört hat: Das ist der Gehweg. Läuft entlang x, Gehhöhe an den Enden 0,62. */
-const HALF = 6.6, WAY = 1.05, NY = 0.95, R = 0.24;
-/** Gehfläche: hängt zwischen den Nadeln leicht durch */
-export const walkY = (x: number): number => 0.62 - 0.2 * (1 - (x / HALF) ** 2);
+const HALF = BRÜCKE.half, WAY = 1.05, NY = 0.95, R = 0.24;
 const sole = (u: number, v: number): V3 => {
   const x = (u - 0.5) * 2 * HALF, k = (0.5 - v) * 2;
   return [x, walkY(x) + Math.abs(k) ** 4 * (NY - walkY(x)), k * (WAY + 0.12)];
