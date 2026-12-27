@@ -50,7 +50,7 @@ export const THERMOMETER = { x: 345, z: -200, h: 31 } as const;
 export const BOARD: Turned = { x: 252, z: 0, ry: 0, w: 236, d: 124 };
 /* Vorläufig */
 export const GLUE = { x: 296, z: 206, rx: 23, rz: 14 } as const;
-export const HALF_HILL = { x: 228, z: 208, r: 25, h: 13 } as const;
+export const HALF_HILL = { x: 222, z: 108, r: 22, h: 12 } as const;
 /* Harzmeer */
 export const SEA = { level: -6, bed: -7.2 } as const;
 export const SANDBAR = { x: 58, z: 203, rx: 31, rz: 17 } as const;
@@ -59,5 +59,5 @@ export const THUMBPRINT = { x: -58, z: 196, r: 25 } as const;
 export const BUBBLE = { x: 6, z: 118, r: 7 } as const;
 /* Wollweiden */
 /** Halbmesser der Mulden, in denen die Knäuel liegen */
-export const YARN: readonly (readonly [x: number, z: number, r: number])[] = [[-326, 186, 13], [-307, 196, 10], [-309, 180, 8]];
+export const YARN: readonly (readonly [x: number, z: number, r: number])[] = [[-325, 184, 13], [-305, 192, 10], [-289.5, 186, 8]];
 export const CREEK: readonly XZ[] = [[-262, 240], [-258, 222], [-236, 196], [-206, 178], [-170, 180], [-146, 174], [-135, 172]];

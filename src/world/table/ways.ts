@@ -11,10 +11,10 @@ const creek = new Path(CREEK);
 export type Pad = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly rx: number; readonly rz: number; readonly y: number; readonly soft: number };
 const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y: number, soft = 8): Pad => ({ region, x, z, rx, rz, y, soft });
 export const pads: readonly Pad[] = [
-  pad('streichholzwald', -232, 6, 30, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
-  pad('buecherkuppen', -262, -158, 38, 22, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 58, -128, 26, 18, 8), pad('gipsgebirge', 86, -152, 34, 9, 8, 6), pad('gipsgebirge', -40, -180, 9, 8, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
-  pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 308, -170, 26, 24, 0), pad('glutwinkel', 344, -148, 16, 12, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 345, -200, 9, 8, 0.6),
-  pad('wollweiden', -232, 134, 24, 14, 2), pad('wollweiden', -174, 125, 24, 9, 3), pad('wollweiden', -200, 170, 10, 4, 1.6),
+  pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
+  pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -40, -180, 9, 8, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
+  pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 254, -152, 23, 7, 0), pad('glutwinkel', 308, -170, 26, 24, 0), pad('glutwinkel', 344, -148, 16, 12, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 345, -200, 9, 8, 0.6),
+  pad('wollweiden', -218, 108, 10, 8, 0, 22), pad('wollweiden', -234, 135.5, 19, 16.5, 0), pad('wollweiden', -174, 125, 24, 9, 3), pad('wollweiden', -200, 170, 10, 4, 1.6),
 ];
 export type Ways = { readonly of: RegionHeight; /** Straßen mit Höhenprofil, Reihenfolge wie `landRoads` */ readonly roads: readonly Path[] };
 export function layWays(natural: RegionHeight, built: Built): Ways {

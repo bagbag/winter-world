@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TAU, lerp, makeRng, noise2 } from '../../core/math.ts';
+import { TAU, lerp, makeRng, noise2, smooth } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
 import type { Geo } from '../geo.ts';
 import { pillow } from './broadleaf.ts';
-import { SNOW, SNOW_SHADE, Skin, add3, color, mix3, type P3 } from './skin.ts';
+import { SNOW, SNOW_SHADE, Skin, add3, color, cross3, mix3, unit3, type P3 } from './skin.ts';
 
 type Height = (x: number, z: number) => number;
 
@@ -23,43 +23,32 @@ function sphere(detail: number): Lump {
   ball.set(detail, (l = { v, f }));
   return l;
 }
-/**
- * Unregelmäßiger Brocken; auf flachen Flächen liegt eine Haube, die am Rand auf den Stein ausläuft.
- * `cut` schleift die Flanken zu wenigen großen Bruchflächen ab.
- */
-function lump(out: Skin, snow: Skin, at: P3, size: P3, seed: number, base: THREE.Color, o: { cut?: number; cap?: number; up?: number; soft?: number; detail?: number } = {}): void {
-  const { v, f } = sphere(o.detail ?? 1), rng = makeRng(seed * 977 + 13), turn = rng() * TAU;
-  const planes = Array.from({ length: o.cut ?? 0 }, (_, i): [P3, number] => {
-    const a = i * 2.4 + rng(), y = rng() * 1.1 - 0.25, l = Math.hypot(1, y);
-    return [[Math.cos(a) / l, y / l, Math.sin(a) / l], 0.52 + rng() * 0.3];
-  });
+/** Unregelmäßiger Laubkörper; auf flachen Flächen liegt eine Haube, die am Rand ausläuft. */
+function lump(out: Skin, snow: Skin, at: P3, size: P3, seed: number, base: THREE.Color, o: { cap: number; up: number; soft: number; detail: number }): void {
+  const { v, f } = sphere(o.detail), turn = makeRng(seed * 977 + 13)() * TAU;
   const pts = v.map((p): P3 => {
     const k = 0.8 + noise2(p[0] * 1.7 + seed * 3.1 + p[1], p[2] * 1.7 - p[1] * 1.3 + seed) * 0.42;
-    let q: P3 = [p[0] * k, p[1] * k, p[2] * k];
-    for (const [n, d] of planes) {
-      const h = q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d;
-      if (h > 0) q = add3(q, n, -h);
-    }
+    const q: P3 = [p[0] * k, p[1] * k, p[2] * k];
     const c = Math.cos(turn), s = Math.sin(turn);
     return [at[0] + (q[0] * c + q[2] * s) * size[0], at[1] + q[1] * size[1], at[2] + (q[2] * c - q[0] * s) * size[2]];
   });
   const flat = f.map(([a, b, c]) => {
     const A = pts[a]!, B = pts[b]!, C = pts[c]!, u: P3 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w: P3 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
     const n: P3 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    return n[1] / (Math.hypot(...n) || 1) > (o.up ?? 0.58);
+    return n[1] / (Math.hypot(...n) || 1) > o.up;
   });
   const rim = new Set<number>();
   f.forEach((t, i) => {
     if (!flat[i]) for (const k of t) rim.add(k);
   });
-  const lift = (o.cap ?? 0.12) * Math.min(1, size[1]);
+  const lift = o.cap * Math.min(1, size[1]);
   f.forEach((t, i) => {
     const m: P3 = [(pts[t[0]]![0] + pts[t[1]]![0] + pts[t[2]]![0]) / 3, (pts[t[0]]![1] + pts[t[1]]![1] + pts[t[2]]![1]) / 3, (pts[t[0]]![2] + pts[t[1]]![2] + pts[t[2]]![2]) / 3];
     if (m[1] < at[1] - size[1] * 0.45) return;
     const away: P3 = [m[0] - at[0], (m[1] - at[1]) / size[1], m[2] - at[2]];
     const q = t.map((k): P3 => (flat[i] ? [pts[k]![0], pts[k]![1] + (rim.has(k) ? 0.015 : lift), pts[k]![2]] : pts[k]!));
     if (flat[i]) snow.tri(q[0]!, q[1]!, q[2]!, [0, 1, 0], SNOW, 0.45);
-    else out.tri(q[0]!, q[1]!, q[2]!, away, base.clone().multiplyScalar(0.72 + noise2(i * 3.7, seed) * 0.4 + away[1] * 0.12), o.soft ?? 0.1);
+    else out.tri(q[0]!, q[1]!, q[2]!, away, base.clone().multiplyScalar(0.72 + noise2(i * 3.7, seed) * 0.4 + away[1] * 0.12), o.soft);
   });
 }
 const paint = (g: Geo, fn: (body: Skin, snow: Skin) => void, dust = 0.1): void => {
@@ -70,22 +59,107 @@ const paint = (g: Geo, fn: (body: Skin, snow: Skin) => void, dust = 0.1): void =
 };
 
 const STONES = [0x7b767c, 0x6d6870, 0x857d78].map(color);
+/**
+ * Stein mit gerundeten Kanten. `cut` Bruchflächen geben ihm die Form, `round` (0…1) mischt die Eckennormalen ein.
+ * Der Schnee folgt der Neigung und nicht den Dreiecken: Seine Kante schneidet quer durch sie und läuft auf null aus.
+ */
+function stone(g: Geo, at: P3, size: P3, seed: number, o: { cut: number; round: number; cap: number; detail: number }): void {
+  const { v, f } = sphere(o.detail), rng = makeRng(seed * 977 + 13), base = STONES[seed % 3]!;
+  const planes = Array.from({ length: o.cut }, (_, i): [P3, number] => {
+    const a = i * 2.4 + rng(), y = rng() * 1.1 - 0.25, l = Math.hypot(1, y);
+    return [[Math.cos(a) / l, y / l, Math.sin(a) / l], 0.55 + rng() * 0.28];
+  });
+  const pts = v.map((p): P3 => {
+    const k = 0.84 + noise2(p[0] * 1.5 + seed * 3.1 + p[1], p[2] * 1.5 - p[1] * 1.3 + seed) * 0.32;
+    let q: P3 = [p[0] * k, p[1] * k, p[2] * k];
+    for (const [n, d] of planes) {
+      const h = q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d;
+      // Weich anlaufen lassen, damit an der Bruchfläche kein Grat stehen bleibt
+      if (h > -0.12) q = add3(q, n, h > 0.12 ? -h : -((h + 0.12) ** 2) / 0.48);
+    }
+    return [at[0] + q[0] * size[0], at[1] + q[1] * size[1], at[2] + q[2] * size[2]];
+  });
+  const sum = pts.map((): P3 => [0, 0, 0]), flat = f.map(([a, b, c]): P3 => {
+    const A = pts[a]!, B = pts[b]!, C = pts[c]!;
+    let n = cross3([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]);
+    const m = mix3(A, mix3(B, C, 0.5), 2 / 3);
+    if (n[0] * (m[0] - at[0]) + n[1] * (m[1] - at[1]) + n[2] * (m[2] - at[2]) < 0) n = [-n[0], -n[1], -n[2]];
+    for (const k of [a, b, c]) sum[k] = add3(sum[k]!, n);
+    return unit3(n);
+  });
+  const nor = sum.map(unit3), lift = o.cap * Math.min(1, size[1]);
+  // Über null liegt Schnee; das Rauschen macht den Rand unregelmäßig.
+  const lay = pts.map((p, i) => nor[i]![1] - 0.62 + (noise2(p[0] * 2.1 + seed, p[2] * 2.1) - 0.5) * 0.22);
+  type Corner = { p: P3; n: P3; s: number };
+  const cross = (a: Corner, b: Corner): Corner => {
+    const t = a.s / (a.s - b.s);
+    return { p: mix3(a.p, b.p, t), n: unit3(mix3(a.n, b.n, t)), s: 0 };
+  };
+  paint(g, (body, snow) => {
+    f.forEach((t, i) => {
+      const c = t.map((k): Corner => ({ p: pts[k]!, n: nor[k]!, s: lay[k]! })), low = Math.max(...c.map((q) => q.p[1]));
+      if (low < at[1] - size[1] * 0.45) return;
+      const tone = base.clone().multiplyScalar(0.8 + noise2(c[0]!.p[0] * 1.3 + seed, c[0]!.p[2] * 1.3) * 0.28);
+      const put = (list: readonly Corner[], white: boolean) => {
+        for (let k = 2; k < list.length; k++) {
+          const q = [list[0]!, list[k - 1]!, list[k]!];
+          if (white) {
+            const [a, b, d] = q.map(({ p, s }): P3 => [p[0], p[1] + 0.004 + lift * smooth(0, 0.3, s), p[2]]), n = q.map((e) => unit3(add3(e.n, [0, 1, 0], 0.4)));
+            snow.round(a!, b!, d!, n[0]!, n[1]!, n[2]!, SNOW);
+          } else {
+            const n = q.map((e) => unit3(mix3(flat[i]!, e.n, o.round)));
+            body.round(q[0]!.p, q[1]!.p, q[2]!.p, n[0]!, n[1]!, n[2]!, tone);
+          }
+        }
+      };
+      const up: Corner[] = [], down: Corner[] = [];
+      c.forEach((a, k) => {
+        const b = c[(k + 1) % 3]!;
+        (a.s > 0 ? up : down).push(a);
+        if (a.s > 0 !== b.s > 0) {
+          const x = cross(a, b);
+          up.push(x);
+          down.push(x);
+        }
+      });
+      put(up, true);
+      put(down, false);
+    });
+  });
+}
 /** Fels mit Bruchflächen und aufliegender Haube; `y` ist der Boden darunter */
 export function rock(g: Geo, x: number, y: number, z: number, s: number, seed: number): void {
   const t = 0.72 + ((seed * 0.37) % 1) * 0.5;
-  paint(g, (b, w) => lump(b, w, [x, y + s * t * 0.28, z], [s * 1.15, s * t, s], seed, STONES[seed % 3]!, { cut: 7 }));
+  stone(g, [x, y + s * t * 0.28, z], [s * 1.15, s * t, s], seed, { cut: 7, round: 0.55, cap: 0.12, detail: s > 0.6 ? 2 : 1 });
 }
 /** Runder Findling aus der Eiszeit, halb eingesunken */
 export function boulder(g: Geo, x: number, y: number, z: number, s: number, seed: number): void {
-  paint(g, (b, w) => lump(b, w, [x, y + s * 0.2, z], [s * 1.2, s * 0.82, s * 1.05], seed, STONES[(seed + 1) % 3]!, { cut: 2, cap: 0.16, soft: 0.35 }));
+  stone(g, [x, y + s * 0.2, z], [s * 1.2, s * 0.82, s * 1.05], seed, { cut: 3, round: 0.85, cap: 0.16, detail: 3 });
 }
-/** Schneehaufen vom Räumen: Brocken über Brocken, unten grau vom Streugut */
+/** Schneehaufen vom Räumen: eine einzige weiche Decke über mehreren Schaufelladungen, unten grau vom Streugut */
 export function heap(g: Geo, x: number, z: number, s: number, seed: number, height: Height): void {
-  const rng = makeRng(seed * 31 + 7), grey = color(0xcbd3df);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 2.4 + seed, r = i ? s * rng.range(0.45, 0.85) : 0, k = i ? s * rng.range(0.35, 0.6) : s * 0.85, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r * 0.8;
-    paint(g, (b, w) => lump(b, w, [px, height(px, pz) + k * 0.12, pz], [k, k * 0.72, k * 0.9], seed + i * 5, grey, { cap: 0.04, up: 0.3, soft: 0.55 }), 1);
-  }
+  const rng = makeRng(seed * 31 + 7), grey = color(0xc6cfdc), R = s * 1.45, rings = 6, n = 16;
+  const loads = Array.from({ length: 6 }, (_, i) => {
+    const a = i * 2.4 + seed, r = i ? s * rng.range(0.35, 0.8) : 0;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, w: s * (i ? rng.range(0.24, 0.42) : 0.62), h: s * (i ? rng.range(0.16, 0.3) : 0.42) };
+  });
+  // Zum Rand hin fällt die Decke unter den Boden, so entsteht nie eine Kante in der Luft.
+  const rise = (u: number, v: number): number => loads.reduce((h, l) => h + l.h * Math.exp(-((u - l.x) ** 2 + (v - l.z) ** 2) / (l.w * l.w)), 0) * (1 - smooth(0.55, 1, Math.hypot(u, v) / R)) - 0.05 * smooth(0.8, 1, Math.hypot(u, v) / R);
+  const top = (u: number, v: number): number => height(x + u, z + v) + rise(u, v), e = 0.06;
+  const dot = (i: number, k: number) => {
+    const r = (i / rings) * R, a = (k / n) * TAU + i * 0.2, u = Math.cos(a) * r, v = Math.sin(a) * r;
+    return { p: [x + u, top(u, v), z + v] as P3, n: unit3([-(top(u + e, v) - top(u - e, v)) / (2 * e), 1, -(top(u, v + e) - top(u, v - e)) / (2 * e)]) };
+  };
+  paint(g, (_, snow) => {
+    for (let i = 0; i < rings; i++) {
+      const tone = SNOW.clone().multiplyScalar(0.97).lerp(grey, smooth(0.45, 1, (i + 1) / rings) * 0.7);
+      for (let k = 0; k < n; k++) {
+        const a = dot(i, k), b = dot(i, k + 1), c = dot(i + 1, k + 1), d = dot(i + 1, k);
+        if (i) snow.round(a.p, b.p, c.p, a.n, b.n, c.n, tone);
+        snow.round(a.p, c.p, d.p, a.n, c.n, d.n, tone);
+      }
+    }
+  });
 }
 
 /** Dorn aus drei Flächen, unten offen */
@@ -202,29 +276,6 @@ export function log(g: Geo, x: number, z: number, ry: number, len: number, r: nu
     for (let i = 0; i < 3; i++) {
       const u = (i * 0.27 - 0.2) * len, a = i % 2 ? 0.5 : 2.5, o: P3 = [x + d[0] * u, y(u) + r * 0.55, z + d[2] * u];
       spike(b, o, [o[0] + side[0] * Math.cos(a) * r * 2.6 + d[0] * 0.15, o[1] + Math.sin(a) * r * 2.4, o[2] + side[2] * Math.cos(a) * r * 2.6 + d[2] * 0.15], r * 0.3, bark);
-    }
-  }, 0);
-}
-
-/** Schilfhorst: Halme, geknickte Blätter und Kolben mit Schneemützchen */
-export function reeds(g: Geo, x: number, y: number, z: number, s: number, seed: number): void {
-  const rng = makeRng(seed * 17 + 5), straw = [0xb79c62, 0xa3874f, 0xc7ae76].map(color), cob = color(0x5a3a24);
-  paint(g, (b, w) => {
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4 + seed, r = s * 0.42 * Math.sqrt(i / 9), o: P3 = [x + Math.cos(a) * r, y - 0.1, z + Math.sin(a) * r], h = s * rng.range(0.7, 1.15), lean = rng.range(0.04, 0.26);
-      const e: P3 = [o[0] + Math.cos(a) * lean, o[1] + h, o[2] + Math.sin(a) * lean], c = straw[i % 3]!;
-      spike(b, o, e, 0.022, c);
-      if (i % 3 === 1) {
-        const k: P3 = [e[0] + Math.cos(a) * 0.3, e[1] - 0.2, e[2] + Math.sin(a) * 0.3];
-        spike(b, mix3(o, e, 0.8), k, 0.028, c);
-      }
-      if (i % 3) continue;
-      const m = mix3(o, e, 0.78), q = 0.042, t = 0.2;
-      for (let k = 0; k < 4; k++) {
-        const u = (k / 4) * TAU, v = ((k + 1) / 4) * TAU, p = (n: number, f: number): P3 => [m[0] + Math.cos(n) * q, m[1] + f, m[2] + Math.sin(n) * q];
-        b.quad(p(u, 0), p(v, 0), p(v, t), p(u, t), [Math.cos((u + v) / 2), 0, Math.sin((u + v) / 2)], cob, 0.4);
-      }
-      pillow(w, [m[0], m[1] + t - 0.01, m[2]], q * 1.25, 0.05, 4);
     }
   }, 0);
 }

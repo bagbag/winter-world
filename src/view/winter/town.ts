@@ -4,7 +4,7 @@ import { HALF_X, HALF_Z, heightAt } from '../../world/layout.ts';
 import { SPECIES, type Growth } from '../flora/spread.ts';
 import type { Keep } from '../flora/keep.ts';
 import type { Geo } from '../geo.ts';
-import { doorPaths, dune, fenceDrift, houseDrifts, roadBanks } from './drifts.ts';
+import { atLake, doorPaths, dune, fenceDrift, houseDrifts, roadBanks } from './drifts.ts';
 import { drawPrints, drawRuts, layTrails, prints, type Trail } from './trails.ts';
 
 /** Zäune der Schrebergärten, Lage wie in `regions/stadt/schrebergaerten/index.ts`: Mitte, Breite 6, Tiefe 7, Tor nach Norden */
@@ -31,7 +31,7 @@ export function buildWinter(keep: Keep, w: Growth, base: Geo, near: Geo): { trai
   const rng = makeRng(91);
   for (let i = 0, n = 0; i < 1500 && n < 90; i++) {
     const x = rng.range(-HALF_X, HALF_X), z = rng.range(-HALF_Z, HALF_Z), len = rng.range(3, 7.5);
-    if (keep.all.at(x, z) < len * 0.36 + 0.6 || heightAt(x, z) > 9 || noise2(x * 0.1, z * 0.1 + 4) < 0.4 || !flat(x, z, len * 0.5) || !free(x, z, len * 0.3)) continue;
+    if (atLake(x, z) || keep.all.at(x, z) < len * 0.36 + 0.6 || heightAt(x, z) > 9 || noise2(x * 0.1, z * 0.1 + 4) < 0.4 || !flat(x, z, len * 0.5) || !free(x, z, len * 0.3)) continue;
     dune(base, x, z, len, rng.range(0.1, 0.2), i);
     n++;
   }

@@ -12,10 +12,10 @@ export const landmarks: readonly Landmark[] = [
   ...YARN.map(([x, z, r], i) => mark('wollweiden', `knäuel-${i + 1}`, x, z, r, 23)), mark('wollweiden', 'mühlen', -174, 125, 22, 14),
   { ...mark('streichholzwald', 'schachtel', -286, 8, 11, 31), platzhalter: true }, mark('streichholzwald', 'feuerwache', -270, -13, 10, 17),
   mark('buecherkuppen', 'fliegerrampe', -245, -185, 8, 30),
-  mark('gipsgebirge', 'wetteramt', 20, -205, 10, 53), mark('gipsgebirge', 'salzstreuer', SALT.x - 14, SALT.z, 8, 15),
+  mark('gipsgebirge', 'wetteramt', 20, -205, 10, 53), mark('gipsgebirge', 'salzstollen', SALT.x - 8, SALT.z + 18, 22, 15),
   mark('glutwinkel', 'großer-ofen', FURNACE.x, FURNACE.z, FURNACE.r + 6, FURNACE.h), mark('glutwinkel', 'thermometerturm', THERMOMETER.x, THERMOMETER.z, 6, THERMOMETER.h),
   mark('klemmenau', 'kondensatoren', 240, -33, 16, 24), mark('klemmenau', 'spulenhaus', 215, 20, 8, 13), { ...mark('klemmenau', 'leuchtdiode', 336, -46, 6, 27), platzhalter: true },
-  mark('vorlaeufig', 'schraubzwinge', 345, 200, 9, 19), mark('vorlaeufig', 'rathaus', 270, 130, 9, 16), { ...mark('vorlaeufig', 'bleistift', 222, 178, 4, 30), platzhalter: true },
+  mark('vorlaeufig', 'schraubzwinge', 345, 200, 9, 19), mark('vorlaeufig', 'rathaus', 270, 130, 9, 16), { ...mark('vorlaeufig', 'bleistift', 214, 137, 4, 30), platzhalter: true },
 ];
 
 /** Einfache Wohnhäuser als Maßstab und Nachtlicht; Platzhalter, bis die Region ihre Häuser meldet. */
@@ -26,9 +26,9 @@ export const cottages: readonly Cottage[] = (() => {
     for (const [x, z, ry] of at) out.push({ region, x, z, ry, w: 5.2 + rng() * 1.6, d: 4.6 + rng(), h: 2.6 + rng() * 1.6, tone: rng() });
   };
   row('streichholzwald', [-206, -1, 0.3], [-217, 3, 0.4], [-248, 28, 1.6], [-250, 38, 1.5], [-228, 42, -1.5], [-214, 19, 3.1]);
-  row('wollweiden', [-206, 140, -1.5], [-207, 147, -1.6], [-222, 150, 3], [-233, 149, 3.1]);
-  row('buecherkuppen', [-222, -103, 1], [-206, -103, -0.8], [-224, -119, 2.4], [-203, -121, 3.4], [-194, -110, 0.2], [-185, -126, 3]);
-  row('gipsgebirge', [38, -121, 1.3], [40, -130, 1.5], [76, -122, -1.2], [80, -131, -1.4], [68, -106, 0], [48, -104, 0], [30, -103, 0.2]);
+  row('wollweiden', [-206, 140, -1.5], [-207, 147, -1.6], [-199, 145, 1.5], [-261, 133, 1.4]);
+  row('buecherkuppen', [-230, -105, 1], [-218, -99, 0.2], [-224, -119, 2.4], [-203, -121, 3.4], [-194, -110, 0.2], [-185, -126, 3]);
+  row('gipsgebirge', [11, -102.5, 0.1], [23, -104, 0], [48, -106, 0], [60, -107, 0], [54, -121, -1.1], [9, -122, 1.3], [10, -132, 1.5]);
   row('glutwinkel', [238, -121, 3], [246, -123, 3.1], [240, -103, 0], [250, -102, 0], [272, -106, -0.6], [280, -116, -1]);
   return out;
 })();
@@ -46,11 +46,11 @@ export const glows: readonly Glow[] = (() => {
   add('wollweiden', -224, 134, 40, 0.6), add('wollweiden', -174, 126, 34, 0.6), add('wollweiden', -316, 188, 50, 0.75), add('wollweiden', -270, 205, 46, 0.3), add('wollweiden', -200, 205, 40, 0.25);
   add('streichholzwald', -228, 12, 32, 0.5), add('streichholzwald', -286, 16, 20, 0.9), add('streichholzwald', -270, -8, 11, 0.8);
   for (const [x, z] of [[-150, -7], [-178, -3], [-200, 5], [-240, 48], [-183, -60], [-196, -28]] as const) add('streichholzwald', x, z, 9, 0.7);
-  add('buecherkuppen', -262, -170, 44, 0.6), add('buecherkuppen', -276, -97, 46, 0.5), add('buecherkuppen', -180, -178, 32, 0.45), add('buecherkuppen', -330, -172, 36, 0.45), add('buecherkuppen', -212, -112, 26, 0.3), add('buecherkuppen', -245, -188, 20, 0.7);
-  add('gipsgebirge', SALT.x - 6, SALT.z + 4, 36, 0.95), add('gipsgebirge', 20, -200, 26, 0.8, 0xdfe9ff), add('gipsgebirge', 58, -128, 28, 0.4, 0xffc080), add('gipsgebirge', 150, -170, 22, 0.5, 0xffa860), add('gipsgebirge', -40, -174, 12, 0.8, 0xffc080);
-  add('glutwinkel', FURNACE.x, FURNACE.z + 10, 32, 1.5), add('glutwinkel', FURNACE.x, FURNACE.z, 78, 0.75), add('glutwinkel', THERMOMETER.x, THERMOMETER.z, 16, 0.8, 0xff2a20), add('glutwinkel', 258, -124, 28, 0.45, 0xff8a3c), add('glutwinkel', 344, -148, 20, 0.6);
+  add('buecherkuppen', -262, -170, 44, 1.1), add('buecherkuppen', -276, -97, 46, 0.9), add('buecherkuppen', -180, -178, 32, 0.81), add('buecherkuppen', -330, -172, 36, 0.81), add('buecherkuppen', -212, -112, 26, 0.54), add('buecherkuppen', -245, -188, 20, 1.3);
+  add('gipsgebirge', SALT.x - 6, SALT.z + 10, 46, 1.8), add('gipsgebirge', 20, -200, 40, 1.4, 0xdfe9ff), add('gipsgebirge', 30, -128, 26, 0.4, 0xffc080), add('gipsgebirge', 150, -170, 22, 0.5, 0xffa860), add('gipsgebirge', -40, -174, 12, 0.8, 0xffc080);
+  add('glutwinkel', FURNACE.x, FURNACE.z + 10, 32, 1.5), add('glutwinkel', FURNACE.x, FURNACE.z, 78, 0.75), add('glutwinkel', THERMOMETER.x, THERMOMETER.z, 16, 0.8, 0xff2a20), add('glutwinkel', 260, -150, 28, 0.45, 0xff8a3c), add('glutwinkel', 344, -148, 20, 0.6);
   add('klemmenau', 240, -26, 38, 0.8), add('klemmenau', 215, 24, 24, 0.7, 0xff9a3c), add('klemmenau', 336, -42, 40, 1.2, 0x3f86ff), add('klemmenau', 272, 28, 34, 0.5), add('klemmenau', 168, -34, 26, 0.6), add('klemmenau', 330, 48, 26, 0.6, 0xffd24a), add('klemmenau', 160, 42, 22, 0.6, 0xff4a4a);
-  add('vorlaeufig', 270, 137, 22, 0.8), add('vorlaeufig', 300, 162, 42, 0.8), add('vorlaeufig', 340, 204, 26, 0.7), add('vorlaeufig', 226, 200, 26, 0.5);
+  add('vorlaeufig', 270, 137, 22, 0.8), add('vorlaeufig', 300, 172, 42, 0.8), add('vorlaeufig', 340, 204, 26, 0.7), add('vorlaeufig', 226, 200, 26, 0.5);
   return out;
 })();
 

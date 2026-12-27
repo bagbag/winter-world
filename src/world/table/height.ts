@@ -67,7 +67,7 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
   harzmeer: (x, z) => {
     let h: number = SEA.bed;
     const shore = Math.min(x - boundsOf('harzmeer').x0, boundsOf('harzmeer').x1 - x), n = fbm(x * 0.045 + 2, z * 0.045 + 5, 3);
-    h += 2.4 * smooth(10 + n * 34, 2 + n * 12, shore);
+    h += 2.4 * smooth(8 + n * 26, 1 + n * 9, shore);
     h += 2.6 * smooth(1.05, 0.55, Math.hypot((x - SANDBAR.x) / SANDBAR.rx, (z - SANDBAR.z) / SANDBAR.rz) + (n - 0.5) * 0.5);
     h += 2.4 * smooth(1.05, 0.7, Math.hypot(x - LIGHT_ISLE.x, z - LIGHT_ISLE.z) / LIGHT_ISLE.r + (n - 0.5) * 0.4);
     return h;

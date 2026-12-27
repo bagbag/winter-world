@@ -19,7 +19,7 @@ export function forestAt(x: number, z: number, built: Built = ALL_BUILT): number
   if (key === 'streichholzwald') {
     const open = Math.min(oval(x, z, -230, 14, 42, 32), oval(x, z, -286, 10, 17, 15), oval(x, z, -326, -12, 18, 13), oval(x, z, -160, 46, 24, 14), oval(x, z, -346, 56, 21, 11));
     // Der Rand franst zu den Nachbarn hin aus.
-    const rim = smooth(0, 9, edgeDistance(boundsOf(key), x, z) + (noise2(x * 0.06, z * 0.06 + 3) - 0.4) * 22);
+    const rim = smooth(0, 9, edgeDistance(boundsOf(key), x, z) - noise2(x * 0.055, z * 0.055 + 3) * 30 + 8);
     return rim * smooth(0.86, 1.06, open + (n - 0.5) * 0.7) * smooth(0.24, 0.32, n + 0.05 * smooth(60, 0, distanceTo(boundsOf('stadt'), x, z)));
   }
   const e = edgeDistance(boundsOf(key), x, z);
@@ -47,7 +47,7 @@ export function plantTable(height: RegionHeight, built: Built = ALL_BUILT, keep:
       if (y > 26 || Math.hypot(height(key, x + 1, z) - y, height(key, x, z + 1) - y) > 1) continue;
       let kind: TreeKind;
       // Hohe Hölzer stehen in Horsten, jedes elfte trägt eine Mütze.
-      if (key === 'streichholzwald') kind = noise2(x * 0.07 + 9, z * 0.07) + size * 0.4 > 0.78 ? (out.length % 11 ? 'streichholz' : 'muetzenholz') : 'flaschenbuerste';
+      if (key === 'streichholzwald') kind = noise2(x * 0.07 + 9, z * 0.07) + size * 0.4 > 0.86 ? (out.length % 11 ? 'streichholz' : 'muetzenholz') : 'flaschenbuerste';
       else kind = KINDS[key][Math.floor(noise2(x * 0.9, z * 0.9) * KINDS[key].length * 0.999)]!;
       out.push({ x, y, z, ry, kind, s: kind === 'streichholz' || kind === 'muetzenholz' ? 1 + size * 0.35 : 0.95 + size * 0.6 });
     }

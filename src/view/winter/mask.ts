@@ -60,7 +60,7 @@ export function paintSnowMask(g: CanvasRenderingContext2D, m: SnowMask, halfX: n
 
 /**
  * Erprobte Vorgabe für `FRAG_GROUND`. Erwartet `vnoise`, `vWp`, `dist`, `steep`, `uCover` und `uSnow` (die Maske).
- * `snowLay` kommt nach der Schneefarbe, `snowBump` ersetzt hinter `normal_fragment_maps` die Normale:
+ * `lay` kommt nach der Schneefarbe, `bump` ersetzt hinter `normal_fragment_maps` die Normale:
  * Erst die geneigte Fläche nimmt das Tageslicht unterschiedlich an und macht aus Weiß eine Landschaft.
  */
 export const SNOW_GLSL = {
@@ -89,18 +89,34 @@ export const SNOW_GLSL = {
     snowC *= 1.0 - 0.10*smoothstep(0.05,0.6,length(gSnowN.xz));
     float needles = sm.g*smoothstep(0.42,0.72, vnoise(vWp.xz*7.0)*0.6 + vnoise(vWp.xz*17.0)*0.4*sFine + sm.g*0.25);
     snowC = mix(snowC, vec3(0.20,0.17,0.11), needles*0.62*(1.0-uCover*0.45));`,
-  /** ersetzt die Zeile `base = mix(base, rock, steep);`: harte Schneekante, Bänke, Klüfte statt Wolken */
+  /**
+   * ersetzt die Zeile `base = mix(base, rock, steep);`: Gipsfels mit weichen Schichten. Die Klüfte sind Stücke der
+   * Höhenlinien eines einzigen Rauschfelds. Solche Linien kreuzen sich nie, also kann kein Fugennetz entstehen.
+   */
   rock: /* glsl */ `
-    { float rf = 1.0 - smoothstep(60.0,190.0,dist);
-      float tilt = vWp.y*1.5 + dot(vWp.xz, vec2(0.23,0.11)) + vnoise(vWp.xz*0.5)*1.6, bank = fract(tilt), id = floor(tilt);
-      // Klüfte: je Bank eigener Takt und Versatz, stellenweise ganz ohne Fuge, sonst sieht Fels wie Mauerwerk aus
-      float ra = h21(vec2(id,3.0)), side = (dot(vWp.xz, normalize(vec2(-wn.z, wn.x)+1e-4)) + vnoise(vWp.xz*0.9+vWp.y)*1.7)*mix(0.16,0.46,ra) + ra*7.0 + bank*(ra-0.5)*0.5;
-      float joint = abs(fract(side)-0.5)*2.0, torn = vnoise(vWp.xz*0.8 + vWp.y*1.3 + 5.0);
-      float gap = max(smoothstep(0.90,0.985,joint)*smoothstep(0.35,0.6,torn), smoothstep(0.16,0.0,bank)*smoothstep(0.30,0.65,vnoise(vWp.xz*0.6 + 11.0)));
-      float edge = smoothstep(0.42,0.58, steep + (vnoise(vWp.xz*3.1+vWp.y*2.0)-0.5)*0.40*rf + (0.35-bank)*0.12*rf);
-      vec3 stone2 = mix(vec3(0.25,0.245,0.27), vec3(0.47,0.44,0.425), h21(vec2(id, floor(side+0.5)))*0.45 + vnoise(vWp.xz*1.3+vWp.y*0.9)*0.35 + vnoise(vWp.xz*4.0+vWp.y*5.0)*0.3*rf);
-      base = mix(base, stone2*(1.0-gap*0.5*rf), edge);
-      steep = max(steep, edge); }`,
+    { float rf = 1.0 - smoothstep(70.0,220.0,dist), nf = 1.0 - smoothstep(18.0,60.0,dist);
+      vec2 rp = vWp.xz; float bend = (vnoise(rp*0.16)-0.5)*3.2 + (vnoise(rp*0.55+7.0)-0.5)*0.7;
+      float t = vWp.y*0.85 + dot(rp, vec2(0.10,0.06)) + bend;
+      float bed = vnoise(vec2(t*0.9, bend*0.4+3.0))*0.62 + vnoise(vec2(t*2.6, bend*0.7+19.0))*0.38;
+      // Dieselben Schichten ein Stück höher: Der Unterschied gibt jeder Bank eine helle Ober- und eine schattige Unterseite
+      float lip = bed - vnoise(vec2((t+0.22)*0.9, bend*0.4+3.0))*0.62 - vnoise(vec2((t+0.22)*2.6, bend*0.7+19.0))*0.38;
+      // Seitlich entlang der Wand messen: je nach Blickrichtung der Fläche über x oder z
+      float face = smoothstep(0.38,0.62, wn.x*wn.x/(wn.x*wn.x + wn.z*wn.z + 1e-4));
+      float along = mix(rp.x, rp.y, face);
+      float cf = vnoise(vec2(along*0.42 + (vnoise(rp*0.7+vWp.y*0.5)-0.5)*0.9, vWp.y*0.13 + 5.0)) - 0.5;
+      float cleft = (1.0 - smoothstep(0.0,0.075,abs(cf))) * smoothstep(0.52,0.78, vnoise(rp*0.23 + vWp.y*0.17 + 31.0));
+      // Mulden sammeln Schnee, Rippen wehen frei
+      float hollow = vnoise(rp*0.33 + vWp.y*0.12)*0.52 + vnoise(rp*0.95 + 13.0)*0.30 + vnoise(rp*2.7 + vWp.y*0.6)*0.18*rf + 0.09*(1.0-rf);
+      float bald = (0.55 - wn.y) + (0.5-hollow)*0.62 - lip*0.30 - cleft*0.10 - uCover*0.05;
+      float edge = smoothstep(-0.02,0.075,bald);
+      // Der Saum ist angeweht: Körner von Fels scheinen durch
+      edge = clamp(edge + (vnoise(rp*7.0 + vWp.y*3.0)-0.5)*0.5*nf*edge*(1.0-edge)*2.0, 0.0, 1.0);
+      vec3 gyps = mix(vec3(0.27,0.25,0.25), vec3(0.54,0.515,0.49), smoothstep(0.25,0.75,bed));
+      gyps = mix(gyps, vec3(0.52,0.43,0.36), smoothstep(0.55,0.85,vnoise(vec2(t*0.45+40.0, bend*0.3)))*0.35);
+      gyps *= 0.93 + 0.14*vnoise(rp*2.2 + vWp.y*1.7) + 0.08*(vnoise(rp*8.0 + vWp.y*6.0)-0.5)*nf;
+      gyps *= clamp(1.0 + lip*1.3*rf, 0.6, 1.35)*(1.0 - cleft*0.42*rf);
+      base = mix(base*(1.0 - 0.07*smoothstep(0.0,0.5,edge)), gyps, edge);
+      steep = edge; }`,
   /** nach den Belägen: Straße, Pflaster und Fels behalten ihre eigene Normale */
   mask: 'gSnowK = (1.0-road)*(1.0-stone)*(1.0-steep)*(1.0-gravel*0.7);',
   /** hinter `#include <normal_fragment_maps>` */

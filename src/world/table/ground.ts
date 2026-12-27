@@ -48,7 +48,7 @@ const mesh = (x: number, z: number, step: number, w: number): number => Math.max
 type Paint = (x: number, z: number, h: number, edge: number, n: number, built: Built) => Look;
 const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
   streichholzwald: (x, z, _h, e, n, all) => {
-    const d = forestAt(x, z, all) * smooth(1, 15, e + (n - 0.5) * 26), mill = smooth(34, 8, Math.hypot(x + 246, (z - 12) * 1.3) + (n - 0.5) * 22);
+    const d = forestAt(x, z, all) * smooth(1, 12, e - noise2(x * 0.055, z * 0.055 + 3) * 30 + 5), mill = smooth(34, 8, Math.hypot(x + 246, (z - 12) * 1.3) + (n - 0.5) * 22);
     return mill > d ? { tone: C.dust, cover: mill * 0.85, belag: 'waldboden' } : { tone: mix(C.needle, C.moss, n), cover: d * 0.96, belag: 'waldboden' };
   },
   klemmenau: (x, z, _h, _e, n) => {
@@ -148,7 +148,7 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
     const b = Math.hypot(x - BUBBLE.x, z - BUBBLE.z);
     t = mix(t, C.ice, stroke(b - BUBBLE.r, 0.7) * 0.8 + 0.25 * smooth(BUBBLE.r, 0, b));
     // Eisschollen vor dem Tischrand
-    const floe = smooth(0.66, 0.7, noise2(x * 0.09, z * 0.12 + 40) - 0.3 + 0.45 * smooth(34, 4, 240 - z) + 0.3 * smooth(1.6, 0.9, SEA.level - h));
+    const floe = smooth(0.6, 0.64, noise2(x * 0.09, z * 0.12 + 40) - 0.75 + 0.95 * smooth(30, 3, 240 - z) + 0.5 * smooth(0.95, 0.5, SEA.level - h));
     return { tone: mix(t, C.ice, floe), cover: 1, belag: floe > 0.5 ? 'eis' : 'harz' };
   },
 };

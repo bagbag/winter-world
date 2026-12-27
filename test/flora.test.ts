@@ -8,7 +8,7 @@ import { ROAD_HALF, WALK_EDGE, houses, inRect, railMain, railTown, roads, tunnel
 
 const sight = { eye: [-58, 6.5, 45], look: [-67.5, 1.4, 34] } as const;
 const keep = keepClear([sight]), w = spread(keep);
-const all = [...w.trees, ...w.rocks, ...w.bushes, ...w.stumps, ...w.logs, ...w.reeds, ...w.puddles];
+const all = [...w.trees, ...w.rocks, ...w.bushes, ...w.stumps, ...w.logs, ...w.puddles];
 
 test('Bewuchs ist bei jedem Start gleich', () => {
   assert.deepEqual(spread(keepClear([sight])), w);

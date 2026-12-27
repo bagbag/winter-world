@@ -34,6 +34,16 @@ export class Skin {
       this.col.push(color.r, color.g, color.b);
     }
   }
+  /** Dreieck mit eigener Normale je Ecke, für runde Formen */
+  round(a: P3, b: P3, c: P3, na: P3, nb: P3, nc: P3, color: THREE.Color): void {
+    const n = cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+    const back = dot3(n, add3(add3(na, nb), nc)) < 0;
+    for (const [p, m] of back ? ([[a, na], [c, nc], [b, nb]] as const) : ([[a, na], [b, nb], [c, nc]] as const)) {
+      this.pos.push(...p);
+      this.nor.push(...m);
+      this.col.push(color.r, color.g, color.b);
+    }
+  }
   quad(a: P3, b: P3, c: P3, d: P3, out: P3, color: THREE.Color, soft = 0): void {
     this.tri(a, b, c, out, color, soft);
     this.tri(a, c, d, out, color, soft);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { heightAt } from '../src/world/layout.ts';
-import { BORDERS, FIRST_RELEASE_RAW, REGIONS, TABLE, builtFrom, inside, isCliff, joinRegions, layWays, makeBoard, plantTable, regionAt, regionId, type Raw, type RegionHeight } from '../src/world/table/index.ts';
+import { BORDERS, FIRST_RELEASE_RAW, REGIONS, TABLE, builtFrom, inside, isCliff, joinRegions, landRoads, layWays, makeBoard, plantTable, regionAt, regionId, ring, type Raw, type RegionHeight } from '../src/world/table/index.ts';
 
 const STATES: readonly (readonly [string, Raw])[] = [
   ['alles gebaut', new Set()], ['Erstausgabe', FIRST_RELEASE_RAW], ['alles roh', new Set(REGIONS.map((r) => regionId(r.key)))],
@@ -57,7 +57,10 @@ test('Der Wald steht nur auf gebautem Land, fern der Wege und immer gleich', () 
   const built = builtFrom(FIRST_RELEASE_RAW), of = layWays(joinRegions(heightAt, built), built).of, trees = plantTable(of, built);
   assert.ok(trees.length > 800);
   assert.deepEqual(plantTable(of, built), trees);
-  for (const t of trees) assert.equal(regionAt(t.x, t.z), 'streichholzwald');
+  for (const t of trees) {
+    assert.equal(regionAt(t.x, t.z), 'streichholzwald');
+    for (const p of [ring, ...landRoads.map((r) => r.path)]) assert.ok(p.nearest(t.x, t.z).d > 5, `Baum im Weg bei ${t.x}, ${t.z}`);
+  }
 });
 
 test('Der Tisch bleibt frei von three und vom Lageplan der Stadt', () => {

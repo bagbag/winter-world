@@ -6,7 +6,7 @@ import { birke, kopfweide, linde, obstbaum } from './broadleaf.ts';
 import { fichte, jungfichte, saeule, tanne, wetterfichte } from './conifers.ts';
 import type { Field, Keep } from './keep.ts';
 import type { TreeShape } from './skin.ts';
-import { boulder, bush, hedge, log, puddle, reeds, rock, stump } from './undergrowth.ts';
+import { boulder, bush, hedge, log, puddle, rock, stump } from './undergrowth.ts';
 
 export const FLORA = { fichte, tanne, saeule, wetterfichte, jungfichte, linde, birke, obstbaum, kopfweide } as const satisfies Record<string, TreeShape>;
 export type Species = keyof typeof FLORA;
@@ -21,7 +21,6 @@ export type Growth = {
   bushes: { x: number; z: number; s: number; seed: number }[];
   stumps: { x: number; z: number; s: number; seed: number }[];
   logs: { x: number; z: number; ry: number; len: number; r: number; plate: boolean }[];
-  reeds: { x: number; z: number; s: number; seed: number }[];
   puddles: { x: number; z: number; s: number; seed: number }[];
   hedges: XZ[][];
 };
@@ -83,7 +82,7 @@ const local = (h: House, u: number, v: number): XZ => [h.x + u * Math.cos(h.ry) 
 /** Bewuchs der ganzen Anlage aus einem Startwert */
 export function spread(keep: Keep, seed = 2024): Growth {
   const rng = makeRng(seed), crowd = new Crowd(), free: Field = keep.all;
-  const out: Growth = { trees: [], rocks: [], bushes: [], stumps: [], logs: [], reeds: [], puddles: [], hedges: [] };
+  const out: Growth = { trees: [], rocks: [], bushes: [], stumps: [], logs: [], puddles: [], hedges: [] };
   const plant = (name: Species, x: number, z: number, s: number, dense = 1): boolean => {
     const r = ROOM[name] * s * dense;
     if (free.at(x, z) < REACH[name] * s + 0.2 || !crowd.free(x, z, r) || slope(x, z) > 1.2) return false;
@@ -129,21 +128,12 @@ export function spread(keep: Keep, seed = 2024): Growth {
         if (siteAt(o.x, o.z).density < 0.5 && Math.abs(o.x) < 56) plant('linde', o.x, o.z, rng.range(0.72, 0.98));
       }
 
-  // Seeufer: Schilfgürtel mit Lücken, Kopfweiden und Birken dahinter
-  for (let i = 0; i < 700; i++) {
-    const a = rng() * TAU, ring = (goal: number): XZ => {
-      let k = 0.85;
-      while (lakeDist(LAKE.x + Math.cos(a) * LAKE.rx * k, LAKE.z + Math.sin(a) * LAKE.rz * k) < goal) k += 0.01;
-      return [LAKE.x + Math.cos(a) * LAKE.rx * k, LAKE.z + Math.sin(a) * LAKE.rz * k];
-    };
-    const belt = noise2(Math.cos(a) * 3.2 + 9, Math.sin(a) * 3.2 + 4), [x, z] = ring(rng.range(0.955, 1.03));
-    if (belt > 0.42 && heightAt(x, z) < LAKE.y + 0.4 && keep.ways.at(x, z) > 1 && Math.hypot(x - 83, z - 20) > 4.5 && Math.hypot(x - 61, z - 39) > 2.6 && crowd.free(x, z, 0.24)) {
-      crowd.add(x, z, 0.24);
-      out.reeds.push({ x, z, s: rng.range(0.75, 1.15), seed: out.reeds.length });
-    }
-    if (i > 80) continue;
-    const [u, v] = ring(rng.range(1.13, 1.42));
-    if (belt < 0.62) plant(rng() < 0.62 ? 'kopfweide' : 'birke', u, v, rng.range(0.6, 0.85), 1.5);
+  // Seeufer: Kopfweiden und Birken hinter dem Schilf, das zum Seeareal gehört
+  for (let i = 0; i < 81; i++) {
+    const a = rng() * TAU, belt = noise2(Math.cos(a) * 3.2 + 9, Math.sin(a) * 3.2 + 4), goal = rng.range(1.13, 1.42);
+    let k = 0.85;
+    while (lakeDist(LAKE.x + Math.cos(a) * LAKE.rx * k, LAKE.z + Math.sin(a) * LAKE.rz * k) < goal) k += 0.01;
+    if (belt < 0.62) plant(rng() < 0.62 ? 'kopfweide' : 'birke', LAKE.x + Math.cos(a) * LAKE.rx * k, LAKE.z + Math.sin(a) * LAKE.rz * k, rng.range(0.6, 0.85), 1.5);
   }
 
   // Wald: erst die Alten, dann füllt der Nachwuchs die Ränder
@@ -222,7 +212,6 @@ export function buildUndergrowth(w: Growth, base: Geo, near: Geo): void {
   for (const b of w.bushes) bush(base, b.x, heightAt(b.x, b.z), b.z, b.s, b.seed);
   for (const s of w.stumps) stump(near, s.x, heightAt(s.x, s.z), s.z, s.s, s.seed);
   for (const l of w.logs) log(base, l.x, l.z, l.ry, l.len, l.r, l.plate, heightAt);
-  for (const r of w.reeds) reeds(near, r.x, Math.max(LAKE.y, heightAt(r.x, r.z)), r.z, r.s, r.seed);
   for (const p of w.puddles) puddle(near, p.x, p.z, p.s, p.seed, heightAt);
   for (const h of w.hedges) hedge(base, h, heightAt);
 }

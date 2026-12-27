@@ -1,8 +1,9 @@
 import { TAU, clamp, noise2, smooth } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
+import { plots } from '../../regions/stadt/plots.ts';
 import { BRIDGE, WALK_EDGE, arms, crossingDefs, doorNode, hasWalk, heightAt, houses, roads, walk, type House } from '../../world/layout.ts';
 import { along, type Field, type Keep } from '../flora/keep.ts';
-import { SNOW, SNOW_SHADE, Skin, color, type P3 } from '../flora/skin.ts';
+import { SNOW, SNOW_SHADE, Skin, add3, color, cross3, unit3, type P3 } from '../flora/skin.ts';
 import { heap } from '../flora/undergrowth.ts';
 import type { Geo } from '../geo.ts';
 
@@ -10,12 +11,22 @@ import type { Geo } from '../geo.ts';
 const WIND: XZ = [-0.8, -0.6];
 /** Schnee am Boden: etwas dunkler als auf Dächern, damit er in die Fläche übergeht */
 const LYING = SNOW.clone().multiplyScalar(0.96), DIRTY = color(0xaeb6c2), CREST = SNOW.clone();
+/** Im Seeareal legt dessen eigener Bau die Schneehaufen. */
+const SHORE = plots.find((p) => p.id === 'stadt/see')!.ground;
+export const atLake = (x: number, z: number): boolean => SHORE.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
 /** Stationen je Bauteil. Kurze Stücke, damit der Kern sie nach Größe und Kachel ordnen kann. */
 const CHUNK = 5;
 
 /** Querschnitt entlang einer Linie: beliebig viele Punkte von innen nach außen */
 type Rib = { pts: P3[]; tint?: number };
-function sweep(g: Geo, ribs: readonly (Rib | null)[], soft = 0.35): void {
+function sweep(g: Geo, ribs: readonly (Rib | null)[]): void {
+  // Geglättete Normalen aus den Nachbarn in beide Richtungen: Schnee hat keine Kanten.
+  const normal = (i: number, k: number): P3 => {
+    const r = ribs[i]!.pts, a = r[Math.max(0, k - 1)]!, b = r[Math.min(r.length - 1, k + 1)]!, c = (ribs[i - 1] ?? ribs[i])!.pts[k]!, d = (ribs[i + 1] ?? ribs[i])!.pts[k]!;
+    const n = unit3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - c[0], d[1] - c[1], d[2] - c[2]])), up: P3 = n[1] < 0 ? [-n[0], -n[1], -n[2]] : n;
+    // Am Saum geht die Neigung in den Boden über
+    return k === 0 || k === r.length - 1 ? unit3(add3(up, [0, 1, 0], 1.2)) : up;
+  };
   let s = new Skin(), n = 0;
   const flush = () => {
     s.into(g, 1);
@@ -27,7 +38,9 @@ function sweep(g: Geo, ribs: readonly (Rib | null)[], soft = 0.35): void {
     if (!a || !b) continue;
     for (let k = 1; k < a.pts.length; k++) {
       const c = (k === 1 ? CREST : LYING).clone().lerp(DIRTY, ((a.tint ?? 0) + (b.tint ?? 0)) / 2);
-      s.quad(a.pts[k - 1]!, a.pts[k]!, b.pts[k]!, b.pts[k - 1]!, [0, 1, 0], k === a.pts.length - 1 && !a.tint ? c.lerp(SNOW_SHADE, 0.25) : c, soft);
+      const tone = k === a.pts.length - 1 && !a.tint ? c.lerp(SNOW_SHADE, 0.25) : c, A = a.pts[k - 1]!, B = a.pts[k]!, C = b.pts[k]!, D = b.pts[k - 1]!, nA = normal(i - 1, k - 1), nC = normal(i, k);
+      s.round(A, B, C, nA, normal(i - 1, k), nC, tone);
+      s.round(A, C, D, nA, nC, normal(i, k - 1), tone);
     }
     if (++n >= CHUNK) flush();
   }
@@ -85,7 +98,7 @@ function ridge(g: Geo, line: readonly { x: number; z: number; dx: number; dz: nu
     const nx = -dz * out, nz = dx * out, h = high * k, w = wide * (0.15 + Math.min(1, k * 1.3) * 0.85), j = (noise2(x * 2.3, z * 2.3 + 5) - 0.5) * wide * 0.3;
     const p = (u: number, v: number): P3 => [x + nx * u, heightAt(x + nx * u, z + nz * u) + v, z + nz * u];
     return { tint: dirt * (0.5 + noise2(x * 0.25, z * 0.25) * 0.5), pts: [p(0, -0.03), p(w * 0.22 + j, h * 0.86), p(w * 0.52 + j, h), p(w * 0.8 + j, h * 0.45), p(w + j, -0.04)] };
-  }), 0.2);
+  }));
 }
 
 /** Räumwälle am Fahrbahnrand und hinter dem Gehweg, dazu Haufen an den Ecken */
@@ -123,7 +136,7 @@ export function roadBanks(base: Geo, near: Geo, keep: Keep): void {
     for (const a of list)
       for (const side of [-1, 1]) {
         const x = a.x + a.dx * 1.6 - a.dz * side * 5.1, z = a.z + a.dz * 1.6 + a.dx * side * 5.1;
-        if (keep.all.at(x, z) > 1 && near2(doors, x, z) > 1.7) heap(base, x, z, 0.62 + ((k * 0.37) % 1) * 0.4, k, heightAt);
+        if (!atLake(x, z) && keep.all.at(x, z) > 1 && near2(doors, x, z) > 1.7) heap(base, x, z, 0.62 + ((k * 0.37) % 1) * 0.4, k, heightAt);
         k++;
       }
 }
@@ -168,5 +181,5 @@ export function dune(g: Geo, x: number, z: number, len: number, high: number, se
     };
     // Lee steil, Luv flach
     return { pts: [p(-w * 0.42, -0.05), p(-w * 0.12, high * k), p(w * 0.3, high * k * 0.62), p(w, -0.05)] };
-  }), 0.65);
+  }));
 }
