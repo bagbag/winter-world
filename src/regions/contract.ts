@@ -20,8 +20,8 @@ export type DistrictId = `${string}/${string}`;
 export type Bounds = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 
 /* ---------------------------------------------------------- plots.ts */
-/** Obergrenzen: feste Dreiecke, davon nah; eigene Zeichenaufrufe ohne Schatten; Lampen; Figuren; ms Rechenzeit je Bild */
-export type Budget = { readonly triangles: number; readonly near: number; readonly calls: number; readonly lamps: number; readonly people: number; readonly ms: number };
+/** Obergrenzen: feste Dreiecke samt eigener Netze, davon nah; bewegte aus `Site.part` in feinster Stufe; eigene Zeichenaufrufe ohne Schatten; Lampen; Figuren; ms Rechenzeit je Bild */
+export type Budget = { readonly triangles: number; readonly near: number; readonly moving: number; readonly calls: number; readonly lamps: number; readonly people: number; readonly ms: number };
 /** Name eines Wegpunkts. Eigene schlicht („markt“). */
 export type NodeName = string;
 /** Grundstück. Legt die Region fest, bevor das Areal gebaut wird. */

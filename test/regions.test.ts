@@ -49,7 +49,7 @@ const base = (): Base => ({ houses: [...houses], walk: [], poi: {}, doorNode: []
 /** Kleine Probe-Region: ein Areal mit Haus, Steg und Weg zum Tor */
 const sample = (district: Partial<Content> = {}): RegionPlan => ({
   key: 'harzmeer', places: [],
-  plots: [{ id: 'harzmeer/probe', name: 'Probe', ground: [{ x0: 0, x1: 20, z0: 80, z1: 100 }], gates: { kai: [10, 82] }, power: 'Harzmeer', offers: [], budget: { triangles: 1, near: 1, calls: 1, lamps: 1, people: 1, ms: 1 } }],
+  plots: [{ id: 'harzmeer/probe', name: 'Probe', ground: [{ x0: 0, x1: 20, z0: 80, z1: 100 }], gates: { kai: [10, 82] }, power: 'Harzmeer', offers: [], budget: { triangles: 1, near: 1, moving: 1, calls: 1, lamps: 1, people: 1, ms: 1 } }],
   districts: { 'harzmeer/probe': {
     places: [], houses: [{ key: 'hütte', x: 10, z: 90, ry: 0, w: 4, d: 4, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn' }],
     decks: [{ area: { x: 10, z: 104, ry: 0, w: 2, d: 8 }, height: () => -5.4 }],

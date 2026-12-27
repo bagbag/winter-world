@@ -1,8 +1,8 @@
 import type { Budget, Plot } from '../contract.ts';
 import { mittel, plot } from '../plot.ts';
 
-/** Drei Viertel jedes Hauses sind Zubehör für die Nähe. */
-const baustelle: Budget = { ...mittel, triangles: 91_000, near: 62_000 };
+/** Drei Viertel jedes Hauses sind Zubehör für die Nähe. Die acht Häuser wachsen Teil für Teil und zählen deshalb als bewegt. */
+const baustelle: Budget = { ...mittel, triangles: 91_000, near: 62_000, moving: 105_000 };
 /** Grundstücke der Region: um die gebauten Modelle gelegt, geprüft gegen Nachbarn, Ring und Landstraßen. */
 export const plots: readonly Plot[] = [
   plot('vorlaeufig/rathaus', 'Rathaus', 'Vorläufig', { ...mittel, near: 52_000 }, [[334, 353, 195, 207], [195, 210, 156, 167], [255, 286, 123, 131], [254, 286, 131, 148], [266, 306, 195, 216]],
