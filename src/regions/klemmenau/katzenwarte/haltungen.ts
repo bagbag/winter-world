@@ -132,11 +132,11 @@ export function übergang(a: Haltung, b: Haltung, u: number): Haltung {
   };
 }
 
-/** Putzen ist ein Kreislauf: viermal lecken, dreimal über das Ohr wischen. */
+/** Putzen ist ein Kreislauf: lecken, dann über das Ohr wischen. */
 const PUTZRUNDE = 8;
 function putzen(t: number): Haltung {
-  const u = t % PUTZRUNDE, h = übergang(lecken, wischen, smooth(3.6, 4.6, u) * (1 - smooth(7, 7.9, u)));
-  const leck = (1 - smooth(3.2, 3.7, u)) * smooth(0, 0.4, u), wisch = smooth(4.4, 4.8, u) * (1 - smooth(6.8, 7.1, u));
+  const u = t % PUTZRUNDE, h = übergang(lecken, wischen, smooth(3.6, 4.6, u) * (1 - smooth(6.2, 7.9, u)));
+  const leck = (1 - smooth(3.2, 3.7, u)) * smooth(0, 0.4, u), wisch = smooth(4.4, 4.8, u) * (1 - smooth(5.9, 6.3, u));
   const l = Math.sin(u * 7.2), w = Math.sin((u - 4.6) * 4.4);
   return {
     ...h,

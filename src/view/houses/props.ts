@@ -97,11 +97,11 @@ export function letterbox(p: Pen, x: number, y: number, c: number): void {
   p.near.box(0.11, 0.14, 0.012, x + 0.03, y + 0.2, 0.1, 0xf4ecd8, { rz: 0.12, snow: 0 });
 }
 /** Hausnummer aus Segmenten auf blauem Schild */
-function number(p: Pen, n: number, x: number, y: number): void {
-  const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'], s = String(n), g = p.near;
-  plate(g, 0.13 * s.length + 0.08, 0.24, 0.02, x, y, 0, 0x2f4a6a, METALL);
+function number(p: Pen, n: number, x: number, y: number, high = 0.24): void {
+  const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'], s = String(n), g = p.near, k = high / 0.24;
+  plate(g, (0.13 * s.length + 0.08) * k, high, 0.02, x, y, 0, 0x2f4a6a, METALL);
   [...s].forEach((d, i) => {
-    const cx = x + (i - (s.length - 1) / 2) * 0.12, m = SEG[+d]!, H = (yy: number) => plate(g, 0.07, 0.016, 0.008, cx, y + yy, 0.02, 0xf4f0e6, { snow: 0 }), V = (dx: number, yy: number) => plate(g, 0.016, 0.075, 0.008, cx + dx, y + yy, 0.02, 0xf4f0e6, { snow: 0 });
+    const cx = x + (i - (s.length - 1) / 2) * 0.12 * k, m = SEG[+d]!, H = (yy: number) => plate(g, 0.07 * k, 0.016, 0.008, cx, y + yy * k, 0.02, 0xf4f0e6, { snow: 0 }), V = (dx: number, yy: number) => plate(g, 0.016, 0.075 * k, 0.008, cx + dx * k, y + yy * k, 0.02, 0xf4f0e6, { snow: 0 });
     if (m[0] === '1') H(0.185);
     if (m[1] === '1') V(-0.03, 0.115);
     if (m[2] === '1') V(0.03, 0.115);
@@ -116,7 +116,10 @@ function number(p: Pen, n: number, x: number, y: number): void {
 export function doorstep(p: Pen, l: Look, F: Frame, r: Rng): void {
   const S = F.w, role = p.h.role;
   p.at(0, 0, F.front(0), 0, () => {
-    number(p, (p.h.id * 2) % 98 + 1, -0.72, 1.36);
+    // Neben der Ladentür ist kein Platz, dort sitzt sie über dem Türrahmen; die Bäckerei trägt dort ihr Schild
+    const no = (p.h.id * 2) % 98 + 1;
+    if (l.shop) number(p, no, 0, 1.8, 0.17);
+    else if (role !== 'bäckerei') number(p, no, -0.72, 1.36);
     if (role !== 'post') letterbox(p, -0.72, 0.84, shade(l.doorC, 1.15));
     if (role === 'gasthof' || role === 'post' || role === 'bäckerei' || role === 'schule' || role === 'club') return;
     if (l.shop) return void p.at(-0.95, 0, 0.12, 0, () => (l.folk === 'katze' || l.folk === 'ordnung' ? cat : l.folk === 'garten' ? pots : broom)(p, r));

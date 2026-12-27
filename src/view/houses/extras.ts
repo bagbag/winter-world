@@ -4,7 +4,7 @@ import { KIND } from '../windows.ts';
 import { type Frame, NICHE, drawWall, floorBase, floorTop, lantern, shade, sprigBox, timberFloor } from './facade.ts';
 import type { Look, Trade } from './look.ts';
 import { DECKE, HOLZ, METALL, type Pen, STEIN, bulb, cave, hoop, plate, strut, rod } from './pen.ts';
-import { archShape } from './shapes.ts';
+import { archShape, slabShape } from './shapes.ts';
 import { dormer, icicles, littleRoof, roofFace } from './roof.ts';
 
 const SNOW = 0xe6edf6, IRON = 0x2b2f33;
@@ -53,7 +53,8 @@ export function turret(p: Pen, l: Look, F: Frame, r: Rng): void {
   const R = 0.86, s = l.hand, x = s * (F.w / 2 - 0.2), z = F.front(F.floors - 1) - 0.2, y0 = floorBase(F, 1) + 0.12, y1 = F.top + 0.75, c = shade(l.wall, 1.05), a = R * Math.cos(Math.PI / 8), turn = { ry: Math.PI / 8 };
   p.at(x, 0, z, 0, () => {
     p.form.cyl(R, R, y1 - y0, 0, y0, 0, c, turn, 8);
-    p.form.cyl(R + 0.06, 0.24, 0.72, 0, y0 - 0.72, 0, l.trimC, { ...turn, snow: 0 }, 8);
+    const foot = l.shop ? 0.32 : 0.72;
+    p.form.cyl(R + 0.06, l.shop ? 0.45 : 0.24, foot, 0, y0 - foot, 0, l.trimC, { ...turn, snow: 0 }, 8);
     for (const y of [y0 - 0.02, y1 - 0.12]) p.trim.cyl(R + 0.07, R + 0.07, 0.13, 0, y, 0, l.trimC, { ...turn, snow: 0.4 }, 8);
     for (let f = 1; f < F.floors; f++)
       for (const k of [0, 1, 2])
@@ -143,7 +144,7 @@ export function porch(p: Pen, l: Look, F: Frame, r: Rng): void {
       p.trim.box(0.09, 0.09, D, s * 0.82, y - 0.09, D / 2, l.trimC, HOLZ);
     }
     p.trim.box(1.8, 0.1, 0.1, 0, y - 0.09, D - 0.06, l.trimC, HOLZ);
-    p.form.box(1.9, 0.6, 0.04, 0, y - 0.02, D - 0.06, l.wall, { snow: 0, sx: 0.55 });
+    p.form.add(slabShape([[-0.9, 0], [0.9, 0], [0, 0.54]], 0.04, true), 0, y - 0.02, D - 0.08, 1, 1, 1, l.wall, { snow: 0 });
     lantern(p, 0.62, 1.32, 0);
   });
 }
@@ -224,8 +225,10 @@ export function shop(p: Pen, l: Look, F: Frame, list: readonly { x: number; y: n
       });
     }
   }, 0xd9b27a);
-  for (const q of list) awning(p, q.x, q.y + q.h + 0.36, z, q.w + 0.36, 0.52, a, b);
-  const side = r() < 0.5 ? -1 : 1;
+  // Unter dem Eckturm hängt die Markise tiefer, damit sie dessen Fuß nicht schneidet
+  const turm = l.bay === 'turm';
+  for (const q of list) awning(p, q.x, q.y + q.h + (turm ? 0.21 : 0.36), z, q.w + 0.36, 0.52, a, b);
+  const either = r() < 0.5 ? -1 : 1, side = turm ? -l.hand : either;
   bracket(p, side * (F.w / 2 - 0.35), floorBase(F, 1) + 0.52, F.front(1), 0.8, () => {
     const t = p.trim;
     if (kind === 'uhren') {

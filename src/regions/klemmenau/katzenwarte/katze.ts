@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../../../core/math.ts';
+import type { Quality } from '../../../view/engine.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { V3 } from '../../model.ts';
 import { augenlicht, fell } from './fell.ts';
 import { ACHSE, BANK, BODEN, tritt, type Katzenstand, type Ziel } from './haltungen.ts';
-import { ARM, AUGE, BEIN, GELENK, KNOCHEN, LEIB, OFFEN, OHR, SCHWANZ, baueLeib, nummer, type Knochen } from './katzenleib.ts';
+import { ARM, AUGE, BEIN, GELENK, KNOCHEN, LEIB, OFFEN, OHR, SCHWANZ, netz, nummer, type Knochen } from './katzenleib.ts';
 
 const v = (a: readonly number[]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), E = new THREE.Euler();
@@ -14,6 +15,21 @@ function richte(q: THREE.Quaternion, ab: THREE.Vector3, vorn: THREE.Vector3): vo
   Z.copy(vorn).addScaledVector(Y, -vorn.dot(Y)).normalize();
   X.crossVectors(Y, Z);
   q.setFromRotationMatrix(M.makeBasis(X, Y, Z));
+}
+/** Höchstens so viele Dreiecke zeichnet die Katze, Schatten der Pfoten eingerechnet. */
+export const GRENZE: Readonly<Record<Quality, number>> = { hoch: 400_000, mittel: 200_000, niedrig: 80_000 };
+type Netze = { readonly arme: THREE.BufferGeometry; readonly rest: THREE.BufferGeometry; readonly haar: THREE.InstancedBufferGeometry };
+function netze(klein: boolean): Netze {
+  const { geo, arme } = netz(klein ? 0.5 : 0, false), schale = netz(klein ? 1.7 : 1, true).geo;
+  const teil = (g: THREE.BufferGeometry, von: THREE.BufferGeometry) => {
+    for (const k in von.attributes) g.setAttribute(k, von.attributes[k]!);
+    return g.setIndex(von.index);
+  };
+  const a = teil(new THREE.BufferGeometry(), geo), rest = teil(new THREE.BufferGeometry(), geo), haar = new THREE.InstancedBufferGeometry();
+  a.setDrawRange(0, arme);
+  rest.setDrawRange(arme, geo.index!.count - arme);
+  teil(haar, schale);
+  return { arme: a, rest, haar };
 }
 /** Abstände der Fellstufen zur Kamera */
 const STUFEN = [[34, 20], [60, 14], [110, 9], [190, 6], [1e9, 4]] as const;
@@ -26,14 +42,18 @@ export class Katze {
   readonly group = new THREE.Group();
   private wurzel = new THREE.Group();
   private bones: THREE.Bone[] = [];
-  private haar: THREE.SkinnedMesh;
-  private haarGeo: THREE.InstancedBufferGeometry;
+  private haarGeo!: THREE.InstancedBufferGeometry;
   private fell = fell();
-  private augen: { ball: THREE.Mesh; mat: THREE.ShaderMaterial }[] = [];
+  private haut: readonly [arme: THREE.SkinnedMesh, rest: THREE.SkinnedMesh];
+  private haar: THREE.SkinnedMesh;
+  private netze = new Map<boolean, Netze>();
+  /** Dreiecke ohne Fell */
+  private fest = 0;
+  private höchstens = 0;
+  private augen: { ball: THREE.Mesh; höhle: THREE.Group; seite: number; mat: THREE.ShaderMaterial }[] = [];
   private tupfen: THREE.Mesh[] = [];
 
-  constructor() {
-    const { geo, arme } = baueLeib(), n = geo.index!.count;
+  constructor(güte: Quality = 'hoch') {
     this.group.add(this.wurzel);
     // Alle Knochen hängen an der Wurzel, nur was zum Kopf gehört, hängt am Kopf.
     const inv = KNOCHEN.map(() => new THREE.Matrix4()), an = (k: Knochen, x: number, y: number, z: number) => inv[nummer(k)]!.makeTranslation(-x, -y, -z);
@@ -64,33 +84,19 @@ export class Katze {
       this.wurzel.add(q);
       return q;
     };
-    const teil = (a: number, len: number) => {
-      const g = new THREE.BufferGeometry();
-      for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]!);
-      g.setIndex(geo.index);
-      g.setDrawRange(a, len);
-      return g;
-    };
     // Nur die Pfoten werfen Schatten auf die Anlage. Ein Katzenschatten über der halben Stadt wäre zu viel.
-    hänge(teil(0, arme), this.fell.haut, true);
-    hänge(teil(arme, n - arme), this.fell.haut, false);
-    const h = (this.haarGeo = new THREE.InstancedBufferGeometry());
-    for (const k in geo.attributes) h.setAttribute(k, geo.attributes[k]!);
-    h.setIndex(geo.index);
-    this.haar = hänge(h, this.fell.haar, false);
+    const leer = new THREE.BufferGeometry();
+    this.haut = [hänge(leer, this.fell.haut, true), hänge(leer, this.fell.haut, false)];
+    this.haar = hänge(leer, this.fell.haar, false);
 
     for (const s of [1, -1]) {
       const mat = augenlicht(), ball = new THREE.Mesh(new THREE.SphereGeometry(AUGE.r, 32, 24), mat);
-      ball.position.set(s * AUGE.x, AUGE.y, AUGE.z);
-      this.b('kopf').add(ball);
-      this.augen.push({ ball, mat });
-      for (const [k, ry] of [['oben', 0.2], ['unten', 0.2]] as const) {
-        const l = this.b(`${k}${s > 0 ? 'L' : 'R'}`);
-        l.position.copy(ball.position);
-        l.rotation.order = 'YZX';
-        l.rotation.y = s * ry;
-        l.rotation.z = s * 0.06;
-      }
+      // Augapfel und Lider teilen sich eine Höhle, die sich beim Schließen in die Gesichtsfläche legt
+      const höhle = new THREE.Group();
+      höhle.rotation.order = 'YZX';
+      this.b('kopf').add(höhle);
+      höhle.add(ball, this.b(s > 0 ? 'obenL' : 'obenR'), this.b(s > 0 ? 'untenL' : 'untenR'));
+      this.augen.push({ ball, höhle, seite: s, mat });
       const o = this.b(s > 0 ? 'ohrL' : 'ohrR');
       o.position.set(s * OHR.x, OHR.y, OHR.z);
       o.rotation.order = 'YZX';
@@ -105,6 +111,27 @@ export class Katze {
       this.tupfen.push(t);
       this.wurzel.add(t);
     }
+    this.stufe(güte);
+  }
+  /** Detailstufe wechseln, jederzeit möglich */
+  stufe(güte: Quality): void {
+    const klein = güte === 'niedrig';
+    let q = this.netze.get(klein);
+    if (!q) this.netze.set(klein, (q = netze(klein)));
+    [this.haut[0].geometry, this.haut[1].geometry, this.haar.geometry] = [q.arme, q.rest, q.haar];
+    this.haarGeo = q.haar;
+    this.haar.material = klein ? this.fell.weich : this.fell.haar;
+    this.fest = 0;
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o === this.haar) return;
+      const g = o.geometry as THREE.BufferGeometry, zahl = Math.min(g.drawRange.count, g.index?.count ?? g.getAttribute('position').count) / 3;
+      this.fest += o.castShadow ? 2 * zahl : zahl;
+    });
+    this.höchstens = Math.floor((GRENZE[güte] - this.fest) / (this.haarGeo.index!.count / 3));
+  }
+  /** Gezeichnete Dreiecke im letzten Bild */
+  get dreiecke(): number {
+    return this.fest + (this.haarGeo.instanceCount * this.haarGeo.index!.count) / 3;
   }
   private b(k: Knochen): THREE.Bone {
     return this.bones[nummer(k)]!;
@@ -116,8 +143,8 @@ export class Katze {
     g.ball(0.36, 0, -1.25, 6.4, 0xd9857a, { sx: 0.95, sy: 0.85, sz: 0.75 }, 12);
     for (const s of [-1, 1]) {
       g.ball(0.13, s * 0.36, -1.08, 6.63, 0x7c3a34, { sx: 1.3, sy: 0.7, sz: 0.5 }, 8);
-      // Lippen: ein liegendes Omega, die Winkel zeigen nach oben
-      const p: V3[] = [[0, -1.5, 6.5], [0, -2.15, 6.42], [s * 0.3, -2.42, 6.42], [s * 0.8, -2.58, 6.3], [s * 1.4, -2.42, 6.02], [s * 1.95, -2.02, 5.6], [s * 2.35, -1.45, 5.05]];
+      // Lippen: zwei Bögen, die Winkel zeigen nach oben
+      const p: V3[] = [[0, -1.5, 6.5], [0, -2.2, 6.38], [s * 0.26, -2.46, 6.38], [s * 0.62, -2.55, 6.42], [s * 1.05, -2.42, 6.5], [s * 1.45, -2.12, 6.55], [s * 1.72, -1.72, 6.5]];
       for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.075 - i * 0.007, 0x54281c);
       // Schnurrhaare hängen leicht durch
       for (let i = 0; i < 5; i++) {
@@ -168,7 +195,7 @@ export class Katze {
     const f = frei * Math.min(1, last), neig = Math.sin(zeit * 0.6) * 0.04 * frei;
     K.rotation.set(lerp(h.dreh[0], nick, f * 0.9), h.dreh[1] * (1 - f) + gier * f * 0.9, h.dreh[2] + neig - gier * f * 0.1);
     K.updateMatrix();
-    const nacken = new THREE.Vector3(0, -2.6, -3.2).applyMatrix4(K.matrix);
+    const nacken = new THREE.Vector3(0, -2.6 - h.miene[1] * 0.8, -3.2 - h.miene[1] * 1.8).applyMatrix4(K.matrix);
     const P = [v(h.hüfte), v(h.rücken), v(h.brust), nacken];
     P[0]!.x += wiege;
     P[2]!.x -= wiege * 0.7;
@@ -187,7 +214,9 @@ export class Katze {
       Y.crossVectors(Z, X);
       b.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z));
       const dick = (1 / Math.sqrt(dehn)) * (1 + atem * hub * [0.02, 0.05, 0.07, 0.05, 0.02, 0][i]!);
-      b.scale.set(dick, dick, dehn);
+      // Beim Gähnen macht der Nacken dem Rachen Platz
+      const eng = i === 5 ? 1 - 0.3 * h.miene[1] : 1;
+      b.scale.set(dick * eng, dick * eng, dehn * eng);
       b.updateMatrix();
       if (i === 4) for (const s of [1, -1]) sch.push(new THREE.Vector3(s * 4.1, -1.2, 0.4).applyMatrix4(b.matrix));
       if (i === 1) for (const s of [1, -1]) hü.push(new THREE.Vector3(s * 4.4, -0.6, -1.6).applyMatrix4(b.matrix));
@@ -259,16 +288,14 @@ export class Katze {
     legt(3, P[0]!.x, BANK + 0.07, P[0]!.z + 1, 27, 27, 0.66 * smooth(13, -2, P[0]!.y));
     legt(4, P[2]!.x, BANK + 0.05, P[2]!.z - 2, 24, 22, 0.5 * smooth(14, 0, P[2]!.y));
 
-    if (kamera) {
-      const a = kamera.distanceTo(this.wurzel.getWorldPosition(X)), n = STUFEN.find(([bis]) => a < bis)![1];
-      this.haarGeo.instanceCount = this.fell.lagen.value = n;
-    } else this.haarGeo.instanceCount = this.fell.lagen.value;
+    const a = kamera ? kamera.distanceTo(this.wurzel.getWorldPosition(X)) : 0;
+    this.haarGeo.instanceCount = this.fell.lagen.value = Math.min(this.höchstens, STUFEN.find(([bis]) => a < bis)![1]);
   }
 
   private gesicht([lid, maul, zunge, ohren]: readonly number[], zeit: number, schreck: number, gier: number, senk: number): void {
     const ki = this.b('kiefer'), zu = this.b('zunge');
     // Gebaut ist das Maul mit OFFEN; beim Gähnen geht es noch weiter auf.
-    ki.rotation.x = -OFFEN - 0.05 + maul! * (OFFEN + 0.12);
+    ki.rotation.x = -OFFEN - 0.1 + maul! * (OFFEN + 0.12);
     const raus = zunge! * smooth(0.02, 0.12, maul!);
     // Die Zunge ruht im offen gebauten Kiefer
     const zy = -0.92 + raus * 0.45, zz = 0.75 + raus * 2.4;
@@ -276,13 +303,16 @@ export class Katze {
     zu.rotation.x = OFFEN - raus * 0.3;
     zu.scale.setScalar(0.92);
     const blase = Math.sin(zeit * 0.9) * 0.5 + 0.5;
-    // Mit den Lidern weicht der Augapfel zurück, sonst stünden geschlossene Augen vor
-    const tief = AUGE.z - 0.42 * smooth(0.45, 1, lid!);
-    this.augen.forEach(({ ball, mat }, i) => {
+    // Geschlossen ist das Auge ein flacher, schräger Bogen, der im Fell liegt
+    const schluss = smooth(0.35, 1, lid!);
+    this.augen.forEach(({ ball, höhle, seite: s, mat }, i) => {
       const seite = i ? 'R' : 'L', zuck = Math.sin(zeit * 0.37 + 2) > 0.93 ? 0.03 : 0;
-      ball.position.z = this.b(`oben${seite}`).position.z = this.b(`unten${seite}`).position.z = tief;
-      this.b(`oben${seite}`).rotation.x = lerp(-0.98 - schreck * 0.15, 0.5, lid!);
-      this.b(`unten${seite}`).rotation.x = lerp(0.86 + schreck * 0.28, 0.48, smooth(0.2, 1, lid!));
+      höhle.position.set(s * AUGE.x, AUGE.y, lerp(AUGE.z, 4.22, schluss));
+      höhle.rotation.set(0, s * lerp(0.2, 0.36, schluss), s * lerp(0.03, 0.15, schluss));
+      höhle.scale.set(lerp(1, 1.24, schluss), lerp(1, 1.12, schluss), lerp(1, 0.4, schluss));
+      ball.rotation.y = -höhle.rotation.y;
+      this.b(`oben${seite}`).rotation.x = lerp(-0.8 - schreck * 0.3, 0.5, lid! ** 2);
+      this.b(`unten${seite}`).rotation.x = lerp(0.86 + schreck * 0.28, 0.48, smooth(0, 0.75, lid!));
       mat.uniforms.uLid!.value = lid;
       mat.uniforms.uWeite!.value = clamp(0.7 + 0.12 * blase + schreck * 0.4 - lid! * 0.2);
       // Augen schauen etwas weiter als der Kopf und nach innen auf den Punkt
@@ -293,10 +323,6 @@ export class Katze {
       const zuck = Math.max(0, Math.sin(zeit * 1.7 + i * 2.6) - 0.965) * 6 * Math.sin(zeit * 31);
       o.rotation.set(-0.06 - ohren! * 0.42, s * (0.34 + ohren! * 0.75) + zuck, -s * (0.34 + ohren! * 0.34));
     }
-  }
-  dispose(): void {
-    this.haar.skeleton.dispose();
-    this.haarGeo.dispose();
   }
 }
 

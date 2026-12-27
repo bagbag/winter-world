@@ -118,7 +118,8 @@ const kopf: Teil = {
     // Wangenstriche, Hinterkopf
     s = Math.max(s, smooth(0.35, 0.8, Math.sin(y * 2.1 - ax * 0.65 + 1.1)) * smooth(3.7, 4.8, ax) * smooth(4.2, 2, z) * smooth(3, 1.6, y) * 0.8);
     s = Math.max(s, smooth(0.3, 0.8, Math.sin(ax * 2.3 + noise2(z * 0.6, 4) * 2)) * smooth(0.5, -1.6, z) * smooth(0, 2, y) * 0.75);
-    return tiger(s * 0.9).lerp(CREME, Math.max(schnauze, kinn, blesse));
+    const auge = Math.hypot(ax - AUGE.x, y - AUGE.y, z - AUGE.z - 0.35) - AUGE.r;
+    return tiger(s * 0.9).lerp(CREME, Math.max(schnauze, kinn, blesse)).lerp(LIDRAND, smooth(0.24, 0.08, auge));
   },
   strich: (x, y, z) => [x * 1.1, y + 1, z - 8.6],
   länge: (x, y, z, n) => {
@@ -220,8 +221,12 @@ function lid(k: Knochen, oben: boolean): { g: THREE.BufferGeometry; teil: Pick<T
   return { g, teil: { farbe: (_x, y) => tiger(0.05).lerp(LIDRAND, rand(y)), strich: () => [0, oben ? 1 : -1, -0.6], länge: (_x, y) => 0.34 * (1 - rand(y)), hält: () => [[k, 1]] } };
 }
 
-export type Leib = { readonly geo: THREE.BufferGeometry; /** Anteil der Vorderbeine am Anfang der Dreiecksliste */ readonly arme: number };
-export function baueLeib(): Leib {
+export type Netz = { readonly geo: THREE.BufferGeometry; /** Anteil der Vorderbeine am Anfang der Dreiecksliste */ readonly arme: number };
+/**
+ * @param grob 0 volle Feinheit; je größer, desto gröber das Raster, Gesicht und Ohren am wenigsten
+ * @param haar nur behaarte Stellen, für die Fellschalen
+ */
+export function netz(grob: number, haar: boolean): Netz {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], fell: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [];
   const N = new THREE.Vector3(), T = new THREE.Vector3();
   const füge = (g: THREE.BufferGeometry, t: Pick<Teil, 'farbe' | 'strich' | 'länge' | 'hält'>, malen: boolean, wenden = false) => {
@@ -246,12 +251,15 @@ export function baueLeib(): Leib {
     const ix = g.index!;
     for (let i = 0; i < ix.count; i++) idx.push(start + ix.getX(wenden ? ix.count - 1 - i : i));
   };
-  const teil = (t: Teil, wenden = false) => füge(surface(t.feld, t.von as [number, number, number], t.bis as [number, number, number], t.raster, t.farbe), t, false, wenden);
-  teil(arm(1));
-  teil(arm(-1));
+  const teil = (t: Teil, wenden = false, k = 1.9) => füge(surface(t.feld, t.von as [number, number, number], t.bis as [number, number, number], t.raster * (1 + (k - 1) * grob), t.farbe), t, false, wenden);
+  teil(arm(1), false, 1.6);
+  teil(arm(-1), false, 1.6);
   const arme = idx.length;
-  teil(rachen, true);
-  for (const t of [rumpf, kopf, zunge, ohr(1), ohr(-1), bein(1), bein(-1), schwanz]) teil(t);
+  if (!haar) for (const [t, um] of [[rachen, true], [zunge, false]] as const) teil(t, um);
+  // Ohren und Gesicht brauchen auch als Schale etwas mehr Form
+  teil(kopf, false, 1.3);
+  for (const s of [1, -1] as const) teil(ohr(s), false, 1.3);
+  for (const t of [rumpf, bein(1), bein(-1), schwanz]) teil(t);
   for (const [k, o] of [['obenL', true], ['obenR', true], ['untenL', false], ['untenR', false]] as const) {
     const l = lid(k, o);
     füge(l.g, l.teil, true);
@@ -263,6 +271,8 @@ export function baueLeib(): Leib {
   geo.setAttribute('aFell', new THREE.Float32BufferAttribute(fell, 4));
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-  geo.setIndex(idx);
+  // Eine Schale über nackter Haut wäre unsichtbar
+  const behaart = (i: number) => fell[idx[i]! * 4 + 3]! >= 0.03;
+  geo.setIndex(haar ? idx.filter((_, i) => [0, 1, 2].some((k) => behaart(i - (i % 3) + k))) : idx);
   return { geo, arme };
 }

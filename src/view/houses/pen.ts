@@ -65,7 +65,8 @@ export const plate = (g: Geo, w: number, h: number, d: number, x: number, y: num
 export const strut = (g: Geo, a: readonly [number, number], b: readonly [number, number], w: number, d: number, z: number, color: number, o: Opt = {}): Geo =>
   g.add(plateShape(), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, Math.hypot(b[0] - a[0], b[1] - a[1]), w, d, color, { ...o, rz: Math.atan2(b[1] - a[1], b[0] - a[0]) });
 export const cave = (g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o: Opt = {}): Geo =>
-  g.add(caveShape(), x, y + h / 2, z, w, h, d, color, { snow: 0, ...o });
+  // Eine Spur kleiner als die Öffnung, sonst flimmern Nische und Mauerlaibung ineinander
+  g.add(caveShape(), x, y + h / 2, z, w - 0.03, h - 0.03, d, color, { snow: 0, ...o });
 export const ring = (g: Geo, w: number, h: number, b: number, t: number, x: number, y: number, z: number, color: number, o: Opt = {}): Geo =>
   g.add(ringShape(w, h, b, t), x, y + h / 2, z, 1, 1, 1, color, { snow: 0.5, ...o });
 export const bulb = (g: Geo, r: number, x: number, y: number, z: number, color: number, glow = 3.2): Geo =>

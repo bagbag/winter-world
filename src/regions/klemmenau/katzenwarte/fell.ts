@@ -5,7 +5,7 @@ import { U } from '../../../view/material.ts';
  * Fell aus Schalen: Dieselbe Haut wird mehrmals übereinander gezeichnet, jede Lage weiter außen und lückenhafter.
  * `uLagen` = 0 zeichnet die Haut selbst.
  */
-export type Fell = { readonly haut: THREE.MeshStandardMaterial; readonly haar: THREE.MeshStandardMaterial; readonly lagen: { value: number } };
+export type Fell = { readonly haut: THREE.MeshStandardMaterial; readonly haar: THREE.MeshStandardMaterial; /** Ohne Kantenglättung wären einzelne Haare körnig: hier verlaufen die Schalen weich. */ readonly weich: THREE.MeshStandardMaterial; readonly lagen: { value: number } };
 
 const WARM = /* glsl */ `
   vec3 wn = normalize(vWn);
@@ -14,8 +14,8 @@ const WARM = /* glsl */ `
   float schein = clamp(-wn.x*0.55 - wn.y*0.35 + 0.42, 0.0, 1.0);
   totalEmissiveRadiance += diffuseColor.rgb * (schein * vec3(1.0,0.70,0.42) * (0.17 + 0.19*uNight) + rand * vec3(0.42,0.46,0.60) * 0.34 + vec3(0.035,0.036,0.042));`;
 
-function material(haar: boolean, lagen: { value: number }): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: haar ? 1 : 0.82, alphaToCoverage: haar });
+function material(haar: boolean, lagen: { value: number }, weich = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: haar ? 1 : 0.82, alphaToCoverage: haar && !weich, transparent: weich, depthWrite: !weich });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uDay: U.uDay, uNight: U.uNight, uLagen: lagen });
     s.vertexShader = s.vertexShader
@@ -24,10 +24,14 @@ function material(haar: boolean, lagen: { value: number }): THREE.MeshStandardMa
         '#include <begin_vertex>',
         haar
           ? `float lage = (float(gl_InstanceID) + 1.0) / uLagen;
-        vec3 transformed = position + aFell.w * (normal * lage * (1.0 - 0.3*lage) + aFell.xyz * lage*lage*0.85);
+        // Das Schalennetz ist gröber als die Haut und hebt sich deshalb etwas ab
+        vec3 transformed = position + normal * min(aFell.w*0.4, 0.05) + aFell.w * (normal * lage * (1.0 - 0.3*lage) + aFell.xyz * lage*lage*0.85);
         vHaut = position; vLage = lage; vLang = aFell.w;`
           : 'vec3 transformed = vec3(position); vHaut = position; vLage = 0.0; vLang = aFell.w;',
       )
+      // Knochen dehnen und stauchen: Die Normale braucht den Kofaktor, sonst sähen flache Lider weiter kugelig aus
+      .replace('#include <skinnormal_vertex>', `mat4 hautM = bindMatrixInverse * (skinWeight.x*boneMatX + skinWeight.y*boneMatY + skinWeight.z*boneMatZ + skinWeight.w*boneMatW) * bindMatrix;
+        objectNormal = normalize(mat3(cross(hautM[1].xyz, hautM[2].xyz), cross(hautM[2].xyz, hautM[0].xyz), cross(hautM[0].xyz, hautM[1].xyz)) * objectNormal);`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWn = inverseTransformDirection(transformedNormal, viewMatrix);');
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -56,7 +60,8 @@ function material(haar: boolean, lagen: { value: number }): THREE.MeshStandardMa
         nah *= step(vLage, ende);
         float fern = clamp(1.25 - vLage*1.15 + (busch-0.5)*1.1, 0.0, 1.0);
         float a = mix(nah, fern*fern, smoothstep(0.35, 0.85, klein));
-        if (a < 0.12) discard;
+        ${weich ? 'a = fern*fern*mix(1.0, 0.45 + 0.55*nah, 0.5*(1.0-klein)) * smoothstep(0.02, 0.62, abs(dot(normalize(vNormal), normalize(vViewPosition))));' : ''}
+        if (a < ${weich ? '0.01' : '0.12'}) discard;
         diffuseColor.a = a;`
           : ''
       }
@@ -66,12 +71,12 @@ function material(haar: boolean, lagen: { value: number }): THREE.MeshStandardMa
       )
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${WARM}`);
   };
-  m.customProgramCacheKey = () => `katzenfell/${haar}`;
+  m.customProgramCacheKey = () => `katzenfell/${haar}/${weich}`;
   return m;
 }
 export function fell(): Fell {
   const lagen = { value: 12 };
-  return { haut: material(false, lagen), haar: material(true, lagen), lagen };
+  return { haut: material(false, lagen), haar: material(true, lagen), weich: material(true, lagen, true), lagen };
 }
 
 /** Auge: Iris hinter einer Hornhaut, Schlitzpupille, zwei Glanzlichter, Schatten vom Oberlid. */
@@ -105,7 +110,7 @@ export function augenlicht(): THREE.ShaderMaterial {
         float g2 = smoothstep(0.985,0.997,dot(R, normalize(vec3(0.45,-0.30,0.85))));
         float saum = pow(1.0-clamp(dot(n,v),0.0,1.0),3.0);
         // unten spiegelt sich die Anlage
-        vec3 lichter = vec3(1.0,0.66,0.34) * smoothstep(0.93,0.99,dot(R, normalize(vec3(0.05,-0.72,0.62)))) * (0.04+0.10*uNight);
+        vec3 lichter = vec3(1.0,0.66,0.34) * smoothstep(0.985,0.998,dot(R, normalize(vec3(0.05,-0.72,0.62)))) * (0.04+0.10*uNight);
         gl_FragColor = vec4(c*hell + g1*vec3(1.0,0.97,0.92)*0.95 + g2*vec3(1.0,0.8,0.6)*0.4 + saum*vec3(0.10,0.12,0.18) + lichter, 1.0);
       }`,
   });
