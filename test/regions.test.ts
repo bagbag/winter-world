@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { XZ } from '../src/core/path.ts';
+import { plans } from '../src/regions/all-plans.ts';
+import { plots } from '../src/regions/all-plots.ts';
+import type { Bounds, Content, Plot, RegionPlan } from '../src/regions/contract.ts';
+import { raw, slots } from '../src/regions/map.ts';
+import { network } from '../src/regions/network.ts';
+import { Line } from '../src/sim/line.ts';
+import { addRegion, type Base } from '../src/world/compose.ts';
+import { QUARTERS, houses, quarterAt, quarterOf } from '../src/world/layout.ts';
+import { places, things } from '../src/world/places.ts';
+import { boundsOf, distanceTo, landRoads, regionAt, ring, type RegionKey } from '../src/world/table/index.ts';
+import { townSum } from './town-sum.ts';
+
+/** Platz neben der Gleismitte und neben der Straßenmitte, den kein Grundstück berühren darf */
+const TRACK = 2.2, ROAD = 2.7;
+/** So weit dürfen Stege über Grundstück und Region hinausragen. */
+const PIER = 15;
+const inside = (l: readonly Bounds[], x: number, z: number, pad = 0.01) => l.some((b) => distanceTo(b, x, z) <= pad);
+
+/** Alles, was an einer Liste von Grundstücken nicht stimmt */
+function faults(list: readonly Plot[]): string[] {
+  const out: string[] = [], seen = new Set<string>();
+  const parts = list.flatMap((p) => p.ground.map((b) => [p, b] as const));
+  for (const p of list) {
+    if (seen.has(p.id)) out.push(`${p.id}: doppelt`);
+    seen.add(p.id);
+    const home = boundsOf(p.id.split('/')[0] as RegionKey);
+    for (const b of p.ground) if (b.x0 >= b.x1 || b.z0 >= b.z1 || b.x0 < home.x0 || b.x1 > home.x1 || b.z0 < home.z0 || b.z1 > home.z1) out.push(`${p.id}: ragt aus der Region`);
+    if (!QUARTERS.includes(p.power)) out.push(`${p.id}: Viertel ${p.power} gibt es nicht`);
+  }
+  parts.forEach(([p, a], i) => {
+    for (const [q, b] of parts.slice(i + 1)) if (p !== q && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.01 && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 0.01) out.push(`${p.id} und ${q.id} überlappen`);
+    if (!p.ring) for (let k = 0; k < ring.n; k++) if (distanceTo(a, ring.xs[k]!, ring.zs[k]!) < TRACK) {
+      out.push(`${p.id}: Ring bei ${ring.xs[k]!.toFixed(0)}, ${ring.zs[k]!.toFixed(0)}`);
+      break;
+    }
+    // Die Stadt hat ihre Straßen schon, erst dahinter beginnen die Landstraßen.
+    if (!p.id.startsWith('stadt/')) for (const { id, path, pencil } of landRoads) if (!pencil) for (let k = 0; k < path.n; k++) if (distanceTo(a, path.xs[k]!, path.zs[k]!) < ROAD) {
+      out.push(`${p.id}: Straße ${id} bei ${path.xs[k]!.toFixed(0)}, ${path.zs[k]!.toFixed(0)}`);
+      break;
+    }
+  });
+  return out;
+}
+const move = (id: string, by: XZ): Plot[] => plots.map((p) => (p.id === id ? { ...p, ground: p.ground.map((b) => ({ x0: b.x0 + by[0], x1: b.x1 + by[0], z0: b.z0 + by[1], z1: b.z1 + by[1] })) } : p));
+const base = (): Base => ({ houses: [...houses], walk: [], poi: {}, doorNode: [], decks: [] });
+/** Kleine Probe-Region: ein Areal mit Haus, Steg und Weg zum Tor */
+const sample = (district: Partial<Content> = {}): RegionPlan => ({
+  key: 'harzmeer', places: [],
+  plots: [{ id: 'harzmeer/probe', name: 'Probe', ground: [{ x0: 0, x1: 20, z0: 80, z1: 100 }], gates: { kai: [10, 82] }, power: 'Harzmeer', offers: [], budget: { triangles: 1, near: 1, calls: 1, lamps: 1, people: 1, ms: 1 } }],
+  districts: { 'harzmeer/probe': {
+    places: [], houses: [{ key: 'hütte', x: 10, z: 90, ry: 0, w: 4, d: 4, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn' }],
+    decks: [{ area: { x: 10, z: 104, ry: 0, w: 2, d: 8 }, height: () => -5.4 }],
+    walk: { nodes: { steg: [10, 100] }, links: [{ a: 'kai', b: 'steg', mid: [[14, 90]] }] }, ...district,
+  } },
+});
+
+test('Grundstücke liegen in ihrer Region und frei von Nachbarn, Ring und Landstraßen', () => {
+  assert.deepEqual(faults(plots), []);
+  // Engste bekannte Stelle: die äußerste Leuchte der Ringelsiedlung
+  assert.ok(ring.nearest(289, 36).d > TRACK + 0.5);
+});
+
+test('Die Prüfung der Grundstücke schlägt an', () => {
+  assert.ok(faults(move('glutwinkel/glasblaeserei', [0, 12])).some((f) => f.includes('Ring')));
+  assert.ok(faults(move('klemmenau/umspannwerk', [5, 0])).some((f) => f.includes('nordost')));
+  assert.ok(faults(move('stadt/bahnhof', [0, 15])).some((f) => f.includes('überlappen')));
+  assert.ok(faults(move('harzmeer/hafen', [0, -5])).some((f) => f.includes('Region')));
+});
+
+test('Pläne: jedes Areal hat Grundstück und Ort, alles Gebaute liegt darauf, Kennungen sind einmalig', () => {
+  for (const [key, plan] of Object.entries(plans)) {
+    assert.equal(plan.key, key);
+    assert.deepEqual(Object.keys(plan.districts).sort(), plan.plots.map((p) => p.id).sort());
+    for (const p of plan.plots) {
+      const c = plan.districts[p.id]!, on = (what: string, x: number, z: number, pad?: number) => assert.ok(inside(p.ground, x, z, pad), `${p.id}: ${what} bei ${x}, ${z} liegt neben dem Grundstück`);
+      assert.ok(c.places.length > 0, `${p.id} hat keinen Ort`);
+      for (const q of c.places) on(q.id, q.at.x, q.at.z);
+      for (const q of [...(c.blocks ?? []), ...(c.houses ?? [])]) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        const a = (u * q.w) / 2, b = (v * q.d) / 2;
+        on('Bau', q.x + a * Math.cos(q.ry) + b * Math.sin(q.ry), q.z - a * Math.sin(q.ry) + b * Math.cos(q.ry), 0.3);
+      }
+      for (const [name, [x, z]] of Object.entries(c.walk?.nodes ?? {})) on(name, x, z, PIER);
+      for (const d of c.decks ?? []) on('Steg', d.area.x, d.area.z, PIER);
+    }
+  }
+  for (const list of [places, things]) assert.equal(new Set(list.map((p) => p.id)).size, list.length);
+  for (const p of places) assert.ok(slots.some((s) => s.id === p.region), `${p.id}: Region ${p.region} gibt es nicht`);
+  for (const t of things) assert.ok(places.some((p) => p.id === t.place), `${t.id}: Ort ${t.place} gibt es nicht`);
+});
+
+test('Gebaut ist, was einen Plan hat, alles andere ist roh', () => {
+  for (const s of slots) assert.equal(raw.has(s.id), !plans[s.key]);
+  assert.ok(!raw.has('region:stadt'));
+});
+
+test('Eine Region setzt Häuser, Wege und Stege an, ohne die Stadt zu berühren', () => {
+  const before = townSum(), to = base(), n = to.houses.length;
+  addRegion(to, sample(), () => -6);
+  const h = to.houses[n]!, poi = to.poi;
+  assert.deepEqual([h.id, h.key, h.y, h.quarter], [n, 'harzmeer/hütte', -6, quarterOf('harzmeer')]);
+  const way = to.walk[poi['harzmeer:kai']!]!.links.find((l) => l.to === poi['harzmeer/probe:steg'])!;
+  assert.ok(Math.abs(way.len - (Math.hypot(4, 8) + Math.hypot(4, 10))) < 1e-9);
+  assert.equal(to.walk[to.doorNode[n]!]!.links[0]!.to, poi['harzmeer/probe:steg']);
+  assert.equal(to.decks.length, 1);
+  assert.deepEqual(townSum(), before);
+});
+
+test('Falsche Namen und Häuser ohne Weg brechen mit Meldung ab', () => {
+  assert.throws(() => addRegion(base(), sample({ walk: { nodes: {}, links: [{ a: 'kai', b: 'nirgends' }] } }), () => 0), /nirgends/);
+  assert.throws(() => addRegion(base(), sample({ houses: [{ ...sample().districts['harzmeer/probe']!.houses![0]!, x: 60 }] }), () => 0), /keinen Weg/);
+  const twice = base();
+  addRegion(twice, sample(), () => 0);
+  assert.throws(() => addRegion(twice, sample(), () => 0), /doppelt/);
+});
+
+test('Jede Region hat ihr eigenes Stromviertel', () => {
+  const own = slots.filter((s) => s.key !== 'stadt').map((s) => quarterOf(s.key));
+  assert.equal(new Set(own).size, 8);
+  assert.ok(own.every((q) => q > 5));
+  assert.equal(quarterAt(240, -20), quarterOf('klemmenau'));
+  assert.equal(quarterAt(-12, 5), 2);
+});
+
+test('Die Züge des Rings erreichen jeden Halt', () => {
+  const [plan] = network.lines, line = new Line(plan!.path, plan!.stops, plan!.trains), seen = new Set<string>();
+  for (const s of plan!.stops) assert.ok(plan!.path.nearest(...s.at).d < 1.5, s.place);
+  for (let i = 0; i < 600 * 10; i++) {
+    line.step(0.1);
+    for (const v of line.vehicles) if (v.state === 'hält') for (const s of plan!.stops) {
+      const o = line.path.at(v.s, { x: 0, y: 0, z: 0, dx: 1, dz: 0 });
+      if (Math.hypot(o.x - s.at[0], o.z - s.at[1]) < 3) seen.add(s.place);
+    }
+  }
+  assert.equal(seen.size, plan!.stops.length, [...seen].join(' '));
+  assert.equal(regionAt(...plan!.stops[0]!.at), 'streichholzwald');
+});

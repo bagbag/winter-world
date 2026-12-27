@@ -4,11 +4,14 @@ import { QUARTERS, trafos } from '../world/layout.ts';
 import { nearestStop, type Vehicle } from './traffic.ts';
 import type { World } from './world.ts';
 
-/** Stromnetz: sechs Viertel, fünf davon hängen am Schaltpult. Die Werkstatt hat ein eigenes Aggregat. */
+/**
+ * Stromnetz. Fünf Viertel der Stadt hängen am Schaltpult und fallen gemeinsam aus, die Werkstatt hat ein eigenes Aggregat.
+ * Regionen schalten ihr Viertel selbst über `failed`.
+ */
 export class Power {
   readonly w: World;
-  level = [1, 1, 1, 1, 1, 1];
-  failed: boolean[] = [false, false, false, false, false, false];
+  level = QUARTERS.map(() => 1);
+  failed: boolean[] = QUARTERS.map(() => false);
   working = -1;
   private queue: { q: number; t: number }[] = [];
 
@@ -16,7 +19,7 @@ export class Power {
     this.w = w;
   }
   get out(): boolean {
-    return this.failed.some(Boolean) || this.queue.length > 0;
+    return trafos.some((t) => this.failed[t.q]) || this.queue.length > 0;
   }
   blackout(): boolean {
     if (this.out) return false;
@@ -30,13 +33,13 @@ export class Power {
       if (e.t <= 0) this.failed[e.q] = true;
     }
     this.queue = this.queue.filter((e) => e.t > 0);
-    for (let i = 0; i < 6; i++) this.level[i] = approach(this.level[i]!, this.failed[i] ? 0 : 1, this.failed[i] ? dt * 2.5 : dt * 0.55);
+    for (let i = 0; i < this.level.length; i++) this.level[i] = approach(this.level[i]!, this.failed[i] ? 0 : 1, this.failed[i] ? dt * 2.5 : dt * 0.55);
   }
 
   *electrician(c: Vehicle): Generator<void, void, void> {
     for (;;) {
       c.note = 'trinkt Tee und hofft auf eine ruhige Schicht';
-      while (!this.failed.some(Boolean)) yield* this.w.wait(0.5);
+      while (!trafos.some((t) => this.failed[t.q])) yield* this.w.wait(0.5);
       yield* this.w.wait(2);
       const p = this.w.people.volta;
       for (let q = this.next(c); q >= 0; q = this.next(c)) {

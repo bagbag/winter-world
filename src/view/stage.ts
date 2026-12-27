@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../core/math.ts';
 import { pose } from '../core/path.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
+import { blocks } from '../world/places.ts';
 import type { World } from '../sim/world.ts';
-import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
-import { BENCH, HUT, PAVILION } from '../regions/stadt/see/masse.ts';
+import { PAVILION } from '../regions/stadt/see/masse.ts';
 import { buildBuildings, type Built, type Smoke } from './buildings.ts';
 import type { Engine } from './engine.ts';
 import { FolkView } from './folk/folk.ts';
@@ -62,7 +62,7 @@ export class Stage {
     this.windows.mesh.frustumCulled = false;
     const shade = contactShade(
       [...trees.map((t) => ({ x: t.x, z: t.z, r: 1.7 * t.s, k: 0.5 })), { x: -12, z: 5, r: 5, k: 0.6 }, { ...MARKET.carousel, r: 3, k: 0.6 }, { ...MARKET.pyramid, r: 2, k: 0.6 }, ...MARKET.tables.map(([x, z]) => ({ x, z, r: 0.7, k: 0.45 })), { x: PAVILION.x, z: PAVILION.z, r: 3.6, k: 0.7 }],
-      [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), { x: -22, z: -23.2, ry: 0, w: 7, d: 11 }, { x: -22, z: -15.8, ry: 0, w: 4, d: 4 }, { x: -12, z: 41.6, ry: 0, w: 17, d: 3.8 }, { x: -0.9, z: 41.85, ry: 0, w: 2.2, d: 2.2 }, { x: -24.2, z: 41.75, ry: 0, w: 4.6, d: 2.6 }, { x: 8.5, z: 56.4, ry: 0, w: 9, d: 4.2 }, { x: 58, z: 1.6, ry: 0, w: 6, d: 2.6 }, { ...HUT, w: 5, d: 3 }, { ...BENCH, w: 2, d: 0.6 }],
+      [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), ...blocks],
     );
     s.add(buildGround(shade), g.mesh(matStatic), this.core.group, this.homes.group, this.scenery.group, this.windows.mesh, buildTrees(trees));
     this.vehicles = new Vehicles(w);
@@ -77,10 +77,6 @@ export class Stage {
     for (let i = 0; i < PRINTS; i++) this.prints.setMatrixAt(i, z);
     s.add(this.prints);
   }
-
-  /** Bis main.ts umgestellt ist: Das Banner folgt `gruss.text`, die Tafel stellt sich selbst. */
-  readonly built = { banner: { write: (s: string): void => void (gruss.text = s) } };
-  boardText(_: World): void {}
 
   private print(x: number, z: number, h: number, fox: boolean): void {
     const m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
@@ -102,7 +98,7 @@ export class Stage {
     U.uCover.value = w.weather.cover;
     U.uMist.value = w.weather.mist;
     U.uAurora.value = w.events.aurora;
-    for (let i = 0; i < 6; i++) U.uPower.value[i] = w.power.level[i]!;
+    w.power.level.forEach((l, i) => (U.uPower.value[i] = l));
 
     // Tageslicht als Bogenlampe über dem Tisch, nachts ein kühler Mond
     const sun = this.eng.sun, hemi = this.eng.hemi;

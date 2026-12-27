@@ -1,7 +1,5 @@
 import * as THREE from 'three';
-import { Geo } from '../view/geo.ts';
-import { matStatic } from '../view/material.ts';
-import type { Level, Site } from './contract.ts';
+import type { Eye, Level, Sight, Site } from './contract.ts';
 import { setPose, type Model, type V3 } from './model.ts';
 
 /** Lage eines Fensters oder Schilds, Vorderseite nach +z, um ry gedreht */
@@ -10,18 +8,21 @@ export const facing = (x: number, y: number, z: number, ry: number): THREE.Matri
 export const dusk: Level = (w) => (w.daylight < 0.45 ? 1 : 0);
 
 export type Placed<S> = {
-  /** Bewegte Teile. Gehört in `View.group` oder `View.detail`. */
+  /** Bewegte Teile. Muss nur dann in `View.group`, wenn eigene Netze daran hängen. */
   readonly group: THREE.Group;
   readonly parts: ReadonlyMap<string, THREE.Object3D>;
   pose(state: S): void;
 };
 
-/** Setzt ein Bauwerk auf den Tisch. `at` ist sein Fuß in Tischkoordinaten, `lit` regelt seine Fenster. */
-export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: string | Level = dusk): Placed<S> {
+/** Regel für offene Häuser: nur sichtbar, wenn die Kamera vor der Schauseite eines Bauwerks an `at` steht. */
+export const before = ([x, , z]: V3, ry: number) => (e: Eye): boolean => (e.x - x) * Math.sin(ry) + (e.z - z) * Math.cos(ry) > 0;
+
+/** Setzt ein Bauwerk auf den Tisch. `at` ist sein Fuß in Tischkoordinaten, `lit` regelt seine Fenster, `sight` gilt für Nahdetails und bewegte Teile. */
+export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: string | Level = dusk, sight?: Sight): Placed<S> {
   const [x, y, z] = at, frame = facing(x, y, z, ry), p = new THREE.Vector3();
   const world = (v: readonly number[]) => p.set(v[0]!, v[1]!, v[2]!).applyMatrix4(frame);
   site.g.at(x, y, z, ry, () => model.base(site.g));
-  site.near(x, z, (g) => g.at(x, y, z, ry, () => model.detail(g)));
+  site.near(x, z, (g) => g.at(x, y, z, ry, () => model.detail(g)), sight);
   for (const l of model.lamps) {
     world([l.x, l.y, l.z]);
     site.lamp({ x: p.x, z: p.z, r: l.r, color: l.color, power: l.power });
@@ -33,10 +34,7 @@ export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: strin
   const group = new THREE.Group(), parts = new Map<string, THREE.Object3D>();
   group.applyMatrix4(frame);
   for (const part of model.parts) {
-    const g = new Geo(), o = new THREE.Group();
-    g.q = site.q;
-    part.draw(g);
-    if (!g.empty) o.add(g.mesh(matStatic));
+    const o = site.part(part.draw, sight);
     setPose(o, part);
     parts.set(part.name, o);
   }

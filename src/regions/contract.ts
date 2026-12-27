@@ -1,13 +1,18 @@
 /** Vertrag zwischen Kern, Regionen und Arealen. Nur Typen. */
 import type * as THREE from 'three';
+import type { Cue, Kind, SoundSource, Venue } from '../audio.ts';
+import type { Place, PlaceId, Thing, VehicleId } from '../contract.ts';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
+import type { LineTrain } from '../sim/line.ts';
+import type { VehicleKind } from '../sim/traffic.ts';
 import type { World } from '../sim/world.ts';
 import type { Beast } from '../view/folk/beasts.ts';
 import type { Figure, Folk } from '../view/folk/folk.ts';
 import type { Geo } from '../view/geo.ts';
 import type { Lamp } from '../view/lightmap.ts';
-import type { House } from '../world/layout.ts';
+import type { House, Quarter, Rect } from '../world/layout.ts';
+import type { RegionKey } from '../world/table/regions.ts';
 import type { SignSpot, WindowSpot } from './model.ts';
 
 /** „stadt/see“, zugleich der Ordner unter src/regions */
@@ -25,11 +30,55 @@ export type Plot = {
   readonly ground: readonly Bounds[];
   /** Wegpunkte an der Grundstücksgrenze, an die das Areal seine Wege knüpft */
   readonly gates: Readonly<Record<NodeName, XZ>>;
-  /** Stromviertel, das hier versorgt */
-  readonly power: string;
+  /** Stromviertel, das hier versorgt. Gilt von selbst für alles, was das Areal baut. */
+  readonly power: Quarter;
+  /** Der Ring darf hier hindurch: Halle, Buchtunnel, Verladung. */
+  readonly ring?: true;
   /** Angebote, die andere Areale fest einplanen dürfen. Das Areal muss sie liefern. */
   readonly offers: readonly string[];
   readonly budget: Budget;
+};
+
+/* ------------------------------------------------------------ plan.ts */
+/* Reine Daten ohne three und ohne world/layout.ts, das sich erst aus den Plänen baut. */
+/** Begehbar über Gelände, Wasser oder Gleis: Steg, Treppe, Brücke, Bahnsteig. Darf bis 15 Einheiten über das Grundstück reichen. */
+export type Deck = { readonly area: Rect; readonly height: (x: number, z: number) => number };
+/** Grundfläche eines Sonderbaus, `top` ist die Oberkante über dem Boden, `solid` heißt: niemand geht hindurch. Heute liest sie der Kontaktschatten; Wald und Kamera führen noch eigene Listen. */
+export type Block = Rect & { readonly top: number; readonly solid: boolean };
+/** Wege knüpfen an eigene Punkte, an die `gates` der Region oder an eine Haustür („tür:mühle“). */
+export type Walk = {
+  readonly nodes: Readonly<Record<NodeName, XZ>>;
+  readonly links: readonly { readonly a: NodeName; readonly b: NodeName; readonly mid?: readonly XZ[] }[];
+};
+export type HousePlan = Pick<House, 'x' | 'z' | 'ry' | 'w' | 'd' | 'floors' | 'style' | 'hue' | 'roof' | 'gable' | 'role' | 'shell'> & {
+  /** Fest für immer: daran hängt der Speicherstand */
+  readonly key: string; readonly name?: string;
+};
+/** Was auf einem Stück Boden steht. Region und Areal liefern dasselbe, jede auf ihrem Grund. */
+export type Content = {
+  readonly houses?: readonly HousePlan[];
+  readonly blocks?: readonly Block[];
+  readonly decks?: readonly Deck[];
+  readonly walk?: Walk;
+  /** Der erste Ort eines Areals ist sein Eintrag auf der Karte. */
+  readonly places: readonly Place[];
+  readonly things?: readonly Thing[];
+};
+export type RegionPlan = Content & { readonly key: RegionKey; readonly plots: readonly Plot[]; readonly districts: Readonly<Record<DistrictId, Content>> };
+
+/* ---------------------------------------------------------- Fahrzeuge */
+export type FleetPlan =
+  | { readonly kind: 'auto'; readonly id: VehicleId; readonly name: string; readonly type: VehicleKind; readonly length: number; /** Wegpunkt, an dem es parkt und startet */ readonly home: NodeName }
+  /** Linie auf dem Wasser, `sim/line.ts` fährt sie. Länge und Startplatz stehen in `vessel`. */
+  | { readonly kind: 'boot'; readonly route: readonly XZ[]; readonly closed: boolean; readonly vessel: LineTrain; readonly stops: readonly { readonly at: XZ; readonly place: PlaceId; readonly dwell: number }[] };
+
+/* ----------------------------------------------------------- sound.ts */
+/** Klang eines Areals. Ohne three. `kinds` meldet eigene Klangarten an, bevor `sounds` sie nutzt. */
+export type SoundPlan = {
+  readonly kinds?: Readonly<Record<string, Kind>>;
+  readonly sounds?: (w: World) => readonly SoundSource[];
+  readonly venues?: (w: World) => readonly Venue[];
+  readonly cues?: Readonly<Record<string, Cue>>;
 };
 
 /* ----------------------------------------------------------- build.ts */
@@ -37,6 +86,16 @@ export type Plot = {
 export type Level = (w: World) => number;
 /** Dampf oder Rauch: Lage, Größe, Helligkeit, Dauer in Sekunden, Geschwindigkeit */
 export type Puff = (x: number, y: number, z: number, size: number, tone: number, life: number, vy?: number, vx?: number, vz?: number) => void;
+export type Draw = (g: Geo) => void;
+/** Eine Feinheit eines Teils bis zu dieser Entfernung der Kamera; die feinste zuerst */
+export type Step = { readonly draw: Draw; readonly until: number };
+/** Wann etwas zu sehen ist. Zu Kleines blendet der Kern von selbst aus, hier steht nur, was er nicht wissen kann. */
+export type Sight = {
+  /** höchstens bis zu dieser Entfernung der Kamera */
+  readonly until?: number;
+  /** nur wenn die Kamera hier steht, etwa vor der offenen Front (`before` in place.ts) */
+  readonly seen?: (e: Eye) => boolean;
+};
 export type LampPlan = {
   readonly x: number; readonly z: number; readonly r: number; readonly color: number; readonly power: number;
   /** Stromviertel, -1 brennt immer ohne Netz. Ohne Angabe das eigene. */
@@ -49,7 +108,9 @@ export interface Site {
   /** Unbewegtes. Der Kern macht daraus Netze und bestimmt, was aus der Ferne entfällt. */
   readonly g: Geo;
   /** Nahdetail. `draw` läuft erst nach dem ersten Bild, nächste Orte zuerst. Je Aufruf höchstens rund 15 000 Dreiecke, sonst ruckelt es. */
-  near(x: number, z: number, draw: (g: Geo) => void): void;
+  near(x: number, z: number, draw: Draw, sight?: Sight): void;
+  /** Bewegtes Teil. Alle zusammen kosten einen Zeichenaufruf. Dasselbe `draw` mehrfach angemeldet teilt sich die Form. Nur beim Aufbau. */
+  part(draw: Draw | readonly Step[], sight?: Sight): THREE.Object3D;
   /** Eigener Zufall aus dem Ordnernamen */
   readonly rng: Rng;
   /** Stromviertel des Grundstücks, in `g` und `near` schon gesetzt */
@@ -63,7 +124,8 @@ export interface Site {
   window(w: WindowSpot, lit: string | Level): void;
   /** Schornstein, raucht tagsüber */
   chimney(x: number, y: number, z: number): void;
-  sign(s: SignSpot): THREE.Mesh & { write: (t: string) => void };
+  /** Alle Schilder teilen sich wenige Bögen. `write` malt den ganzen Bogen neu in den Grafikspeicher: nur bei neuem Text rufen. */
+  sign(s: SignSpot): { write(text: string): void };
   readonly puff: Puff;
 }
 export type Eye = {
@@ -76,11 +138,7 @@ export type View = {
   /** Bewegtes und Veränderliches */
   readonly group?: THREE.Object3D;
   /** Bewegtes, Innenräume und Beschriftung für die Nähe. Jenseits von `until` ausgeblendet. */
-  readonly detail?: {
-    readonly group: THREE.Object3D; readonly until: number;
-    /** Zusätzliche Bedingung an die Kamera, etwa „steht vor der offenen Front“ */
-    readonly seen?: (e: Eye) => boolean;
-  };
+  readonly detail?: Sight & { readonly group: THREE.Object3D };
   /** Figuren, die nur zum Bild gehören und nicht zur Simulation */
   readonly figures?: readonly (Figure | Folk)[];
   /** Tiere. Wie bei Figuren gilt: Objekte behalten und verändern, nicht je Bild neu anlegen */

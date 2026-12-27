@@ -2,19 +2,22 @@ import * as THREE from 'three';
 import { seedOf } from '../core/per-world.ts';
 import { makeRng } from '../core/math.ts';
 import { scenes } from '../regions/all-views.ts';
-import type { Bounds, DistrictId, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
-import { plots } from '../regions/stadt/plots.ts';
+import type { Bounds, DistrictId, Level, Puff, Scene, Sight, Site, View } from '../regions/contract.ts';
+import { plots } from '../regions/all-plots.ts';
 import type { World } from '../sim/world.ts';
-import { QUARTERS, houses } from '../world/layout.ts';
+import { QUARTERS, houses, quarterOf } from '../world/layout.ts';
+import type { RegionKey } from '../world/table/regions.ts';
 import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
 import { Geo } from './geo.ts';
 import type { LightMap } from './lightmap.ts';
-import { matStatic, sign } from './material.ts';
+import { matMoving, matStatic } from './material.ts';
+import { Movers, visible } from './movers.ts';
+import { Signs } from './signs.ts';
 import { SLOTS, type Win } from './windows.ts';
 
-/** Sichthöhe bei 810 Zeilen: so weit ist ein Ding der Größe 1 noch drei Bildpunkte groß */
+/** Bei 810 Zeilen ist ein Ding der Größe 1 bis hierher noch drei Bildpunkte groß. */
 const THREE_PIXELS = 470;
 /** Übliche Größe von Nahdetails */
 const DETAIL = 0.35;
@@ -25,7 +28,7 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 };
 type Mounted = { view: View; at: THREE.Vector3; owed: number };
-type Job = { x: number; z: number; q: number; draw: (g: Geo) => void };
+type Job = { x: number; z: number; q: number; draw: (g: Geo) => void; sight: Sight };
 
 /** Baut alle Regionen und Areale auf und hält sie in Bewegung. Einzige Stelle, an der aus ihren Körpern Netze werden. */
 export class Scenery {
@@ -34,11 +37,13 @@ export class Scenery {
   readonly beasts: Beast[] = [];
   private mounted: Mounted[] = [];
   private jobs: Job[] = [];
-  private fades: { o: THREE.Object3D; at: THREE.Vector3; until: number }[] = [];
+  private fades: { o: THREE.Object3D; at: THREE.Vector3; size: number; sight: Sight }[] = [];
+  private movers = new Movers();
   private rules = new Map<Level, number>();
   private frame = 0;
 
   constructor(world: World, light: LightMap, wins: Win[], smokes: Smoke[], puff: Puff) {
+    const signs = new Signs();
     const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3): void => {
       const g = new Geo(), rng = makeRng(seedOf(id)), glass = makeRng(seedOf(`${id}/fenster`));
       g.q = q;
@@ -51,23 +56,17 @@ export class Scenery {
       };
       const site: Site = {
         g, rng, q, world, puff,
-        near: (x, z, draw) => void this.jobs.push({ x, z, q, draw }),
+        near: (x, z, draw, sight = {}) => void this.jobs.push({ x, z, q, draw, sight }),
+        part: (draw, sight) => this.movers.add(draw, q, sight),
         house: (key) => {
-          const h = houses[Number(/^h(\d+)$/.exec(key)?.[1])];
+          const [region] = id.split('/'), h = houses.find((q) => q.key === (region === 'stadt' ? key : `${region}/${key}`));
           if (!h) throw new Error(`${id}: Haus „${key}“ gibt es nicht`);
           return h;
         },
         lamp: (l) => light.add(l.x, l.z, l.r, l.color, l.q ?? q, l.power, l.on),
         window: (w, lit) => void wins.push({ m: w.m, w: w.w, h: w.h, kind: w.kind, house: slot(lit), q, seed: glass() }),
         chimney: (x, y, z) => void smokes.push({ x, y, z }),
-        sign: (s) => {
-          const m = sign(s.text, s.w, s.h, s.o);
-          m.position.set(...s.at);
-          m.rotation.set(s.rx ?? 0, s.ry, 0, 'YXZ');
-          this.group.add(m);
-          this.fades.push({ o: m, at: m.position, until: THREE_PIXELS * s.h });
-          return m;
-        },
+        sign: (s) => signs.add(s),
       };
       const view = scene.build(site);
       if (!g.empty) this.group.add(g.mesh(matStatic));
@@ -79,13 +78,16 @@ export class Scenery {
       this.mounted.push({ view, at, owed: 0 });
     };
     for (const [folder, region] of Object.entries(scenes)) {
-      mount(folder, region, QUARTERS.indexOf('Marktviertel'), new THREE.Vector3());
+      mount(folder, region, folder === 'stadt' ? QUARTERS.indexOf('Marktviertel') : quarterOf(folder as RegionKey), new THREE.Vector3());
       for (const [id, scene] of Object.entries(region.districts) as [DistrictId, Scene][]) {
         const p = plots.find((k) => k.id === id);
         if (!p) throw new Error(`Areal „${id}“ hat kein Grundstück`);
-        mount(id, scene, QUARTERS.indexOf(p.power as (typeof QUARTERS)[number]), middle(p.ground));
+        mount(id, scene, QUARTERS.indexOf(p.power), middle(p.ground));
       }
     }
+    this.group.add(signs.finish());
+    const parts = this.movers.finish(matMoving);
+    if (parts) this.group.add(parts);
   }
 
   /** Schaltet die Fenster, die einer eigenen Regel folgen. */
@@ -100,12 +102,13 @@ export class Scenery {
       const { view } = m;
       m.owed += dt;
       e.distance = cam.distanceTo(m.at);
-      if (view.detail) view.detail.group.visible = e.distance < view.detail.until && (view.detail.seen?.(e) ?? true);
+      if (view.detail) view.detail.group.visible = visible(e, m.at.x, m.at.y, m.at.z, 1, Infinity, view.detail);
       if (e.distance > FAR && (this.frame + i) % 4) return;
       view.update?.(w, m.owed, e);
       m.owed = 0;
     });
-    for (const f of this.fades) f.o.visible = cam.distanceTo(f.at) < f.until;
+    for (const f of this.fades) f.o.visible = visible(e, f.at.x, f.at.y, f.at.z, f.size, THREE_PIXELS, f.sight);
+    this.movers.update(e, THREE_PIXELS);
   }
 
   /** Zahl der Nahdetails, die noch fehlen */
@@ -125,7 +128,7 @@ export class Scenery {
         m.geometry.computeBoundingSphere();
         const s = m.geometry.boundingSphere!;
         this.group.add(m);
-        this.fades.push({ o: m, at: s.center, until: THREE_PIXELS * DETAIL + s.radius });
+        this.fades.push({ o: m, at: s.center, size: DETAIL + s.radius / THREE_PIXELS, sight: job!.sight });
       }
       if (performance.now() >= end) return;
     }

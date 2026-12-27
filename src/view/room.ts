@@ -296,7 +296,8 @@ export class Room {
   private o = pose();
   update(w: World, dt: number): void {
     w.power.failed.forEach((f, i) => {
-      const l = this.levers[i]!;
+      const l = this.levers[i];
+      if (!l) return;
       l.rotation.z = damp(l.rotation.z, f ? -0.75 : 0.55, 7, dt);
       (this.bulbs[i]!.material as THREE.MeshBasicMaterial).color.setHex(f ? 0x2a120c : 0xffb040);
     });

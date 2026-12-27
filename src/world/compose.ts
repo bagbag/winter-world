@@ -1,0 +1,90 @@
+/** Setzt die Pläne der Regionen an die Stadt an: Häuser, Wege, Stege. Die Stadt steht dann schon und ändert sich nicht mehr. */
+import type { XZ } from '../core/path.ts';
+import { plans } from '../regions/all-plans.ts';
+import type { Content, Deck, DistrictId, NodeName, RegionPlan } from '../regions/contract.ts';
+import { network } from '../regions/network.ts';
+import { QUARTERS } from './quarters.ts';
+import { REGIONS, regionAt, type RegionKey } from './table/index.ts';
+import { doorNode, heightAt, houses, inRect, poi, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
+
+/** Was beim Ansetzen wächst. Für die Welt sind das die Listen aus town.ts, für Prüfungen eigene. */
+export type Base = { readonly houses: House[]; readonly walk: WalkNode[]; readonly poi: Record<NodeName, number>; readonly doorNode: number[]; readonly decks: Deck[] };
+/** Weiter als das führt keine Haustür von selbst an einen Weg. */
+const DOORSTEP = 15;
+
+/** Stromviertel einer Region außerhalb der Stadt */
+export const quarterOf = (key: RegionKey): number => QUARTERS.indexOf(REGIONS.find((r) => r.key === key)!.name as (typeof QUARTERS)[number]);
+export function quarterAt(x: number, z: number): number {
+  const key = regionAt(x, z);
+  return key === 'stadt' ? townQuarterAt(x, z) : quarterOf(key);
+}
+/** Voller Name in `poi`. Die Stadt behält ihre schlichten Namen. */
+const full = (owner: string, name: NodeName): NodeName => (owner === 'stadt' ? name : `${owner}:${name}`);
+
+function connect(to: Base, a: number, b: number, mid: readonly XZ[] = []): void {
+  const A = to.walk[a]!, B = to.walk[b]!, pts: XZ[] = [[A.x, A.z], ...mid, [B.x, B.z]];
+  const len = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]), 0);
+  const link = (at: number, way: XZ[]): WalkLink => ({ to: at, len, pts: way, zebra: -1, crossings: [] });
+  A.links.push(link(b, pts));
+  B.links.push(link(a, [...pts].reverse()));
+}
+
+/** Setzt eine Region samt ihren Arealen an. Unbekannte und doppelte Namen brechen mit Meldung ab. */
+export function addRegion(to: Base, plan: RegionPlan, height: (x: number, z: number) => number): void {
+  const node = (owner: string, name: NodeName, [x, z]: XZ): number => {
+    const id = full(owner, name);
+    if (to.poi[id] !== undefined) throw new Error(`Wegpunkt doppelt: ${id}`);
+    return (to.poi[id] = to.walk.push({ id: to.walk.length, x, z, links: [] }) - 1);
+  };
+  const own: (readonly [string, Content])[] = [[plan.key, plan], ...(Object.entries(plan.districts) as [DistrictId, Content][])];
+  // Erst alle Punkte, dann die Verbindungen: Areale knüpfen an Tore der Region.
+  for (const p of plan.plots) for (const [name, at] of Object.entries(p.gates)) node(plan.key, name, at);
+  for (const [owner, c] of own) {
+    for (const [name, at] of Object.entries(c.walk?.nodes ?? {})) node(owner, name, at);
+    for (const h of c.houses ?? []) {
+      const key = `${plan.key}/${h.key}`;
+      if (to.houses.some((q) => q.key === key)) throw new Error(`Haus doppelt: ${key}`);
+      const door: XZ = [h.x + Math.sin(h.ry) * (h.d / 2 + 0.3), h.z + Math.cos(h.ry) * (h.d / 2 + 0.3)], id = to.houses.length;
+      let seed = 0;
+      for (const ch of key) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+      to.houses.push({ x: h.x, z: h.z, ry: h.ry, w: h.w, d: h.d, floors: h.floors, style: h.style, hue: h.hue, roof: h.roof, gable: h.gable, role: h.role, name: h.name ?? '', key, id, door, y: height(h.x, h.z), quarter: quarterOf(plan.key), seed: seed / 9973, ...(h.shell === 'eigen' && { shell: 'eigen' as const }) });
+      to.doorNode[id] = node(owner, `tür:${h.key}`, door);
+    }
+    to.decks.push(...(c.decks ?? []));
+  }
+  for (const [owner, c] of own) {
+    const find = (name: NodeName): number => {
+      const n = to.poi[full(owner, name)] ?? to.poi[full(plan.key, name)];
+      if (n === undefined) throw new Error(`${owner}: Wegpunkt „${name}“ gibt es weder hier noch bei der Region`);
+      return n;
+    };
+    for (const l of c.walk?.links ?? []) connect(to, find(l.a), find(l.b), l.mid);
+    for (const h of c.houses ?? []) {
+      const n = find(`tür:${h.key}`), at = to.walk[n]!;
+      if (at.links.length) continue;
+      let best = -1, near = DOORSTEP;
+      for (const q of [...Object.keys(c.walk?.nodes ?? {}), ...plan.plots.flatMap((p) => Object.keys(p.gates))].map(find)) {
+        const d = Math.hypot(to.walk[q]!.x - at.x, to.walk[q]!.z - at.z);
+        if (d < near) [best, near] = [q, d];
+      }
+      if (best < 0) throw new Error(`${owner}: Haus „${h.key}“ hat keinen Weg in ${DOORSTEP} Einheiten`);
+      connect(to, n, best);
+    }
+  }
+}
+
+export const decks: Deck[] = [];
+{
+  const to: Base = { houses, walk, poi, doorNode, decks };
+  for (const p of Object.values(plans)) if (p.key !== 'stadt') addRegion(to, p, heightAt);
+  for (const p of network.paths) {
+    const a = poi[p.a], b = poi[p.b];
+    // Fehlt eine Seite, ist ihre Region noch roh.
+    if (a !== undefined && b !== undefined) connect(to, a, b, p.mid);
+  }
+}
+/** Begehbare Höhe: Gelände, Brücke, Eis oder Steg. */
+export function floorAt(x: number, z: number): number {
+  for (const d of decks) if (inRect(d.area, x, z)) return d.height(x, z);
+  return townFloorAt(x, z);
+}

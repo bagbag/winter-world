@@ -12,7 +12,6 @@ import { flickzeug, nadelgatter, stieltor } from './zaun.ts';
 
 export { MITTE, boden } from './boden.ts';
 export { DECKE, KNIT_GLSL, KNIT_NORMAL_GLSL, knitGround, relief, seamLine } from './decke.ts';
-export { Jointed } from './gelenk.ts';
 export { Herde } from './herde.ts';
 export { HERDE, HÜPFER, SCHRITT, schaf, schafPose, type Haltung, type SchafState } from './schaf.ts';
 export { careLabel, fringe, hem, ladder, patch, seam, stitches } from './strick.ts';

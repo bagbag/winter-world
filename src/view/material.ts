@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GX, GZ, HALF_X, HALF_Z, heights } from '../world/layout.ts';
+import { QUARTERS, GX, GZ, HALF_X, HALF_Z, heights } from '../world/layout.ts';
 
 const half = new Uint16Array(GX * GZ);
 for (let i = 0; i < heights.length; i++) half[i] = THREE.DataUtils.toHalfFloat(heights[i]!);
@@ -13,7 +13,7 @@ export const U = {
   uLight: { value: null as THREE.Texture | null },
   uHeight: { value: heightTex as THREE.Texture },
   uRoadSnow: { value: null as THREE.Texture | null },
-  uPower: { value: [1, 1, 1, 1, 1, 1] },
+  uPower: { value: QUARTERS.map(() => 1) },
   /** 0 Tag … 1 Lampen an */
   uNight: { value: 0 },
   uDay: { value: 1 },
@@ -28,7 +28,7 @@ export const GLSL_COMMON = /* glsl */ `
 uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle;
 uniform vec3 uMistCol;
 uniform sampler2D uLight, uHeight;
-uniform float uPower[6];
+uniform float uPower[${QUARTERS.length}];
 const vec2 HALF = vec2(${HALF_X.toFixed(1)}, ${HALF_Z.toFixed(1)});
 vec2 mapUv(vec2 p){ return p / (2.0*HALF) + 0.5; }
 float h21(vec2 p){ p = fract(p*vec2(123.34,345.45)); p += dot(p,p+34.345); return fract(p.x*p.y); }
@@ -69,6 +69,9 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         vec4 wp4 = vec4(transformed,1.0);
         #ifdef USE_INSTANCING
           wp4 = instanceMatrix * wp4;
+        #endif
+        #ifdef USE_BATCHING
+          wp4 = batchingMatrix * wp4;
         #endif
         vWp = (modelMatrix * wp4).xyz;
         vWn = inverseTransformDirection(transformedNormal, viewMatrix);
@@ -114,7 +117,27 @@ export const matDouble = paint({ side: THREE.DoubleSide });
 export const matInterior = paint({ snow: false, interior: 0.62, mist: false });
 
 export type SignOpts = { bg?: string; fg?: string; font?: string; border?: string; px?: number; lamp?: number };
-/** Beschriftete Tafel; `draw` darf den Inhalt später ersetzen. */
+/** Malt eine Tafel in das Rechteck (x, y, w, h) der Leinwand. */
+export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: string, o: SignOpts = {}): void {
+  g.fillStyle = o.bg ?? '#2b4a3a';
+  g.fillRect(x, y, w, h);
+  if (o.border !== '') {
+    g.strokeStyle = o.border ?? o.fg ?? '#f3e6c4';
+    g.lineWidth = h * 0.045;
+    g.strokeRect(x + h * 0.07, y + h * 0.07, w - h * 0.14, h * 0.86);
+  }
+  g.fillStyle = o.fg ?? '#f3e6c4';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const lines = text.split('\n');
+  let size = (h * 0.66) / lines.length;
+  const font = (s: number) => `${s}px ${o.font ?? '"Barlow Semi Condensed", sans-serif'}`;
+  g.font = font(size);
+  size *= Math.min(1, (w * 0.9) / Math.max(...lines.map((l) => g.measureText(l).width)));
+  g.font = font(size);
+  lines.forEach((l, i) => g.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.12 + size * 0.04));
+}
+/** Beschriftete Tafel, deren Text sich mit `write` ändern lässt. */
 export function sign(text: string, w: number, h: number, o: SignOpts = {}): THREE.Mesh & { write: (t: string) => void } {
   const px = o.px ?? 96;
   const c = document.createElement('canvas');
@@ -124,25 +147,7 @@ export function sign(text: string, w: number, h: number, o: SignOpts = {}): THRE
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const write = (t: string) => {
-    const g = c.getContext('2d')!;
-    g.fillStyle = o.bg ?? '#2b4a3a';
-    g.fillRect(0, 0, c.width, c.height);
-    if (o.border !== '') {
-      g.strokeStyle = o.border ?? o.fg ?? '#f3e6c4';
-      g.lineWidth = c.height * 0.045;
-      g.strokeRect(c.height * 0.07, c.height * 0.07, c.width - c.height * 0.14, c.height * 0.86);
-    }
-    g.fillStyle = o.fg ?? '#f3e6c4';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const lines = t.split('\n');
-    let size = (c.height * 0.66) / lines.length;
-    const font = (s: number) => `${s}px ${o.font ?? '"Barlow Semi Condensed", sans-serif'}`;
-    g.font = font(size);
-    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-    size *= Math.min(1, (c.width * 0.9) / widest);
-    g.font = font(size);
-    lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (lines.length - 1) / 2) * size * 1.12 + size * 0.04));
+    letter(c.getContext('2d')!, 0, 0, c.width, c.height, t, o);
     tex.needsUpdate = true;
   };
   write(text);

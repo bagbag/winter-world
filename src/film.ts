@@ -49,7 +49,7 @@ const wide: readonly Shot[] = [
   },
 ];
 /** `main.ts` übergibt noch die Bühne; gebraucht wird sie nicht mehr. */
-export const makeShots = (_stage?: unknown): Shot[] => [...wide, ...shots];
+export const makeShots = (): Shot[] => [...wide, ...shots];
 
 /** Wählt Einstellungen nach dem, was gerade passiert, und blendet ruhig über. */
 export class Director {
