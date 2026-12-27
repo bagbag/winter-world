@@ -115,7 +115,10 @@ const lampen: readonly LampSpot[] = [
   { x: 0, y: 3, z: 0, r: 3, color: 0xffb765, power: 0.6 },
   { x: 4, y: 1.6, z: -0.8, r: 2.4, color: 0xffb765, power: 0.4 },
 ];
-const fenster: readonly WindowSpot[] = [...NORDFENSTER.map(([x, y]) => windowAt(x, y, STUBE.z0 - 0.03, Math.PI, 0.62, 0.7, KIND.pflanze)), ...LUKEN.map((a, i) => { const [x, z] = um(a, TURM + 0.012); return windowAt(x, 1.28, z, a, 0.62, 0.78, [KIND.regal, KIND.leser, KIND.katze, KIND.bogen][i]!); })];
+const luke = (i: 0 | 1 | 2 | 3, kind: number): WindowSpot => { const a = LUKEN[i], [x, z] = um(a, TURM + 0.012); return windowAt(x, 1.28, z, a, 0.62, 0.78, kind); };
+const nord = (i: 0 | 1): WindowSpot => windowAt(NORDFENSTER[i][0], NORDFENSTER[i][1], STUBE.z0 - 0.03, Math.PI, 0.62, 0.7, KIND.pflanze);
+/** Der Kern würfelt der Reihe nach, welche Fenster dunkel bleiben. In dieser Folge leuchten beide zum Tal. */
+const fenster: readonly WindowSpot[] = [luke(0, KIND.regal), luke(2, KIND.katze), luke(3, KIND.bogen), nord(1), luke(1, KIND.leser), nord(0)];
 const schilder: readonly SignSpot[] = [
   { text: 'Sternwarte\nTellerrand', w: 1.1, h: 0.34, o: { bg: '#2a4a80', fg: '#ffe2a6', px: 170 }, at: [V.x, 2.15, GIEBEL + 0.02], ry: 0 },
 ];

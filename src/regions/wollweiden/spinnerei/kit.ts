@@ -20,8 +20,6 @@ export type Masche = {
   readonly rad: number;
   /** Vorrat Band aus K1, 0 bis 1 */
   readonly band: number;
-  /** Länge des Schals aus G2, 0 bis 1 */
-  readonly laenge: number;
   /** Mutter Masche sitzt auf der Bank */
   readonly da: boolean;
   /** Der Bommel der ersten Mütze weidet gerade */

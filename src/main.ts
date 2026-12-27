@@ -228,7 +228,7 @@ async function main(): Promise<void> {
   const marks: [string, string, number, number, number][] = [
     ['Das Große Ding', 'Seit Menschengedenken im Feld. Touristisch gut erschlossen.', TWEEZERS[0], 4, TWEEZERS[1]],
     ['Der Große Baum', 'Elf Einheiten hoch, davon eine Stern.', TREE[0], 6, TREE[1]],
-    ['Sternwarte Tellerrand', 'Beobachtet das Große Auge. Das Fernrohr zeigt gerade auf dich.', PEAK.x + 2.4, PEAK.y + 3, PEAK.z - 1.4],
+    ['Sternwarte Tellerrand', 'Beobachtet das Große Auge. Vormittags wird geschlafen, bitte nicht zu nah heranschauen.', PEAK.x + 2.4, PEAK.y + 3, PEAK.z - 1.4],
     ['Eisloch', 'Darunter ist es tief. Nachts, sagt Ansgar, leuchtet da was.', 61.6, 0, 39.5],
     ['Burgruine', 'Das Feuer brennt immer. Wer es schürt, ist ungeklärt.', -80, 10, -33],
     ['Fuchsbau', 'Riecht schwach nach Bratwurst.', -71, 2, -26.5],

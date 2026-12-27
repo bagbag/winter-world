@@ -1,6 +1,6 @@
-import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
-import { C, DRY, WARE, WOLLE, ball, band, button, cut, hank, knit, lamp, model, motif, needle, plate, rnd, sag, skin, spool, strand, tag, turn, wood, type Masche, type Model, type P2, type Part, type Pose, type V3 } from './kit.ts';
+import { C, DRY, WARE, WOLLE, ball, band, button, cut, hank, knit, lamp, model, motif, needle, plate, rnd, sag, spool, strand, tag, turn, wood, type Masche, type Model, type P2, type Part, type V3 } from './kit.ts';
+import { COLS, WIDE } from './schal.ts';
 
 /* ---------------------------------------------------------- Bank am Deich */
 /** Sitzfläche 0,5 hoch, Blick nach +z. Mutter Masche sitzt bei x = −0,35, der Schal beginnt vor ihren Knien. */
@@ -122,65 +122,6 @@ export const garnleine = leine('garnleine', [skein, skein, skein, skein, skein, 
 export const waescheleine = leine('wäscheleine', [sock(WARE.band, 1), sweater, sock(C.moos, 1.5), sheepwear, pants, sock(C.himmel, 1), sock(C.pflaume, 1)]);
 
 /* ------------------------------------------------------------------ Schal */
-const SEG = 8, WIDE = 0.55, COLS = 6;
-/** Zwölf Schafe lang: zwölf helle Streifen, daran misst man ihn. */
-const red: (row: number, rows: number) => number = (row, rows) => { const k = ((row + 0.5) / rows) * 12, f = k - Math.floor(k); return f > 0.84 ? C.creme : f > 0.76 || f < 0.06 ? 0x9c2320 : WARE.band; };
-/**
- * Schal entlang eines Bodenwegs in den Koordinaten des Modells; der erste Punkt liegt unter dem Schoß.
- * `ground` ist die Bodenhöhe dort, auch quer zum Weg schmiegt er sich an. Fertige Abschnitte liegen still, der letzte wächst, die Fransen wandern mit.
- */
-export function schal(path: readonly P2[], ground: (x: number, z: number) => number): Model<Masche> {
-  const curve = new THREE.CatmullRomCurve3(path.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-  curve.arcLengthDivisions = 600;
-  const length = curve.getLength(), P = (t: number): THREE.Vector3 => { const p = curve.getPointAt(Math.min(1, Math.max(0, t))); p.y = floor(p.x, p.z, t); return p; };
-  /** Höhe des Bodens, am Anfang hinauf bis zum Schoß */
-  const floor = (x: number, z: number, t: number): number => { const k = Math.max(0, 1 - (Math.max(0, t) * length) / 1.3); return ground(x, z) + LAP[1] * k * k * (3 - 2 * k); };
-  const joints = Array.from({ length: SEG + 1 }, (_, i) => P(i / SEG));
-  const turnOf = (i: number): number => { const a = joints[i]!, b = joints[i + 1]!; return Math.atan2(b.x - a.x, b.z - a.z); };
-  const rows = 12, seg = (i: number) => (g: Geo): void => {
-    const o = joints[i]!, r = turnOf(i), c = Math.cos(r), s = Math.sin(r);
-    // Mittellinie samt Richtung, zurückgedreht in den Rahmen des Abschnitts
-    const at = (h: number, w: number) => (u: number, v: number): V3 => {
-      const t = (i + v) / SEG, p = P(t), q = P(t + 0.004), m = P(t - 0.004), dx = q.x - m.x, dz = q.z - m.z, l = Math.hypot(dx, dz) || 1, k = (u - 0.5) * w;
-      const x = p.x - (dz / l) * k - o.x, z = p.z + (dx / l) * k - o.z, curl = 0.02 * (Math.abs(u - 0.5) * 2) ** 3;
-      return [x * c - z * s, floor(x + o.x, z + o.z, t) - o.y + h - curl, x * s + z * c];
-    };
-    const top = at(0.13, WIDE * 2), color = (_: number, row: number): number => red(i * rows + row, SEG * rows);
-    knit(g, COLS, rows, top, color, 'grund', { snow: 0.05 });
-    knit(g, COLS, rows, top, color, 'maschen', { snow: 0.05, lift: 0.045 });
-    // Zunge unter dem nächsten Abschnitt: solange der gestaucht ist, klafft in Kurven sonst ein Spalt
-    if (i < SEG - 1) { const under = at(0.09, WIDE * 1.96); skin(g, 1, 1, (u, v) => under(u, 0.98 + v * 0.1), WARE.band, { snow: 0.05 }); }
-    for (const u of [0, 1]) strand(g, Array.from({ length: 6 }, (_, k) => { const p = top(u, k / 5); return [p[0], p[1] - 0.035, p[2]] as const; }), 0.06, 0x9c2320, { n: 7, seg: 4, snow: 0.1 });
-  };
-  const xs = path.map((p) => p[0]), zs = path.map((p) => p[1]);
-  return model({
-    name: 'schal', area: { x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, z0: Math.min(...zs) - 1, z1: Math.max(...zs) + 1, top: 1.2 },
-    base: () => {},
-    parts: [
-      ...Array.from({ length: SEG }, (_, i): Part => ({ name: `reihe${i}`, at: joints[i]!.toArray(), draw: seg(i) })),
-      { name: 'fransen', at: [0, 0, 0], draw: (g) => { for (let i = 0; i < 11; i++) { const x = -WIDE + 0.06 + i * ((WIDE * 2 - 0.12) / 10); strand(g, [[x, 0.06, -0.06], [x + (rnd(i) - 0.5) * 0.06, 0.05, 0.16], [x + (rnd(i, 2) - 0.5) * 0.14, 0.03, 0.36 + rnd(i, 1) * 0.1]], 0.035, i % 2 ? C.creme : WARE.band, { n: 5, seg: 4, snow: 0.1 }); } } },
-    ],
-    pose: (s) => {
-      const k = Math.min(1, Math.max(0, s.laenge)) * SEG, i = Math.min(SEG - 1, Math.floor(k)), f = Math.max(0.02, k - i), a = joints[i]!, b = joints[i + 1]!, out: Record<string, Pose> = {};
-      // Gestaucht liegt der wachsende Abschnitt über anderem Boden als fertig: so weit anheben, dass nichts im Deich steckt
-      const h = turnOf(i), ch = Math.cos(h), sh = Math.sin(h);
-      let lift = 0;
-      for (let n = 0; n <= 6; n++) for (const w of [-WIDE, 0, WIDE]) {
-        const t = (i + n / 6) / SEG, p = P(t), u = P(t + 0.004), v = P(t - 0.004), l = Math.hypot(u.x - v.x, u.z - v.z) || 1, px = p.x + ((u.z - v.z) / l) * w, pz = p.z - ((u.x - v.x) / l) * w;
-        const lx = (px - a.x) * ch - (pz - a.z) * sh, lz = ((px - a.x) * sh + (pz - a.z) * ch) * f;
-        lift = Math.max(lift, ground(a.x + lx * ch + lz * sh, a.z - lx * sh + lz * ch) - floor(px, pz, t));
-      }
-      for (let j = 0; j < SEG; j++) out[`reihe${j}`] = { ry: turnOf(j), sz: j === i ? f : 1, y: j === i ? lift : 0, show: j <= i && k > 0.02 };
-      // Die Fransen sitzen quer an der Endkante, die mit dem Abschnitt gestaucht ist
-      const e = P((i + 1) / SEG), m = P((i + 0.97) / SEG), r = turnOf(i), dx = e.x - m.x, dz = e.z - m.z, lx = (dx * Math.cos(r) - dz * Math.sin(r)) * f, lz = dx * Math.sin(r) + dz * Math.cos(r);
-      // Am Hang liegen sie auf der höchsten Stelle auf, sonst stecken sie im Deich
-      const x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f, ry = r + Math.atan2(lx, lz), c = Math.cos(ry), q = Math.sin(ry);
-      const rest = [-WIDE, 0, WIDE].flatMap((w) => [0, 0.35].map((l) => ground(x + w * c + l * q, z - w * q + l * c)));
-      out['fransen'] = { x, y: Math.max(a.y + (b.y - a.y) * f + lift, ...rest), z, ry, show: k > 0.02 };
-      return out;
-    },
-  });
-}
 /** Fertiger Schal, zusammengelegt für den Güterwagen: 1,1 × 2,6, sieben Lagen */
 export const schalstapel = model({
   name: 'schalstapel', area: { x0: -0.8, x1: 0.8, z0: -1.4, z1: 1.8, top: 1.3 },

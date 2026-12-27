@@ -116,7 +116,7 @@ function aussen(g: Geo, rng: () => number): void {
     if (rng() < 0.72) g.box(0.05, h, 0.5, X1 + 0.055, y, Z0 + 0.3 + off + i * 0.54, c, { snow: 0.5 });
     if (rng() < 0.72) g.box(0.5, h, 0.05, X0 + 0.4 + off + i * 0.54, y, Z0 - 0.035, c, { snow: 0.5 });
   }
-  for (const x of [X1]) for (const z of [Z0 + 0.1, MZ, Z1 - 0.2]) g.beam([x + 0.05, Y - 0.15, z], [x + 0.05, Y - 2.6, z], 0.1, F.steinDunkel);
+  for (const x of [X1]) for (const z of [Z0 + 0.1, MZ, Z1 - 0.2]) g.beam([x + 0.05, Y - 0.15, z], [x + 0.05, Y - 3.4, z], 0.1, F.steinDunkel);
   // Nordseite: Fensterrahmen, Läden, Dachleiter
   for (const [x, y] of NORDFENSTER) {
     g.box(0.8, 0.86, 0.04, x, y - 0.43, Z0 - 0.005, F.brettHell, DRY); g.box(0.86, 0.06, 0.16, x, y - 0.46, Z0 - 0.06, F.brettHell);

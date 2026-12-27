@@ -28,7 +28,8 @@ export const EL_MIN = 0.12, EL_MAX = 1.4;
 export const FASSUNGEN = 7;
 /** Tag, ab dem die jeweilige Fassung an der Tafel steht. Die letzte bleibt. */
 const AB_TAG = [1, 2, 3, 4, 6, 8, 11] as const;
-export const fassungAmTag = (tag: number): number => Math.max(1, AB_TAG.filter((t) => tag >= t).length);
+/** Lupe wischt und zeichnet neu, im Halbschlaf: Die Tafel wechselt um halb neun hinter geschlossenen Lidern. */
+export const fassungAmTag = (tag: number, stunde: number): number => Math.max(1, AB_TAG.filter((t) => (stunde < 8.5 ? tag - 1 : tag) >= t).length);
 
 /** Lupe schläft vormittags. Bei dichten Wolken macht sie die Lider halb zu. */
 export function lider(stunde: number, wolken: number, geweckt: boolean): number {

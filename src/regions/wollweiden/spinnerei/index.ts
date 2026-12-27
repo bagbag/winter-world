@@ -1,12 +1,13 @@
 import type { Model } from '../../model.ts';
 import type { Masche } from './kit.ts';
 import { eineFallen, knopfbrunnen, wegweiser, zweiLinks, zweiRechts } from './dorfkern.ts';
-import { LAP, bank, garnleine, schal, schalstapel, waescheleine } from './deich.ts';
+import { LAP, bank, garnleine, schalstapel, waescheleine } from './deich.ts';
+import { layScarf, type Scarf } from './schal.ts';
 import { spinnerei } from './spinnerei.ts';
 
 export type { Masche } from './kit.ts';
 export { hatRoof, hatTip, wegweiser, type HatKind } from './dorfkern.ts';
-export { schal } from './deich.ts';
+export type { Scarf } from './schal.ts';
 
 /** Tischkoordinaten; y kommt vom Gelände. */
 export type Site = { readonly model: Model<Masche>; readonly x: number; readonly z: number; readonly ry: number };
@@ -17,13 +18,10 @@ const POST = [-223, 134] as const, BENCH = { x: -205, z: 130, ry: 0.25 } as cons
 const fromBench = (x: number, z: number): readonly [number, number] => [BENCH.x + x * Math.cos(BENCH.ry) + z * Math.sin(BENCH.ry), BENCH.z - x * Math.sin(BENCH.ry) + z * Math.cos(BENCH.ry)];
 /** Weg des Schals in Tischkoordinaten: vom Schoß den Deich entlang, dann hinauf zum Gleis bei z ≈ 115, westlich an der Mühle Ritsch vorbei. */
 export const SCARF_PATH: readonly (readonly [x: number, z: number])[] = [fromBench(LAP[0], LAP[2]), fromBench(LAP[0], 1.15), [-203.6, 132.8], [-201.0, 133.2], [-198.4, 131.9], [-197.1, 128.6], [-197.0, 124.4], [-197.7, 120.2], [-197.1, 116.2]];
-/** Schal für ein Gelände. Ursprung ist die Bank, y = 0 ihr Fuß. */
-export const scarfOn = (height: (x: number, z: number) => number): Model<Masche> => {
-  const y0 = height(BENCH.x, BENCH.z);
-  return schal(SCARF_PATH.map(([x, z]) => [x - BENCH.x, z - BENCH.z] as const), (x, z) => height(x + BENCH.x, z + BENCH.z) - y0);
-};
+/** Der lange Schal aus G2: `mesh` in die Szene hängen, `show(laenge)` rufen, wenn sich die Länge ändert. */
+export const scarf = (height: (x: number, z: number) => number): Scarf => layScarf(SCARF_PATH, LAP[1], height);
 
-/** Alles Feste des Areals mit Lagevorschlag. Der Schal braucht das Gelände: `scarfOn(heightAt)` bei der Bank, ry = 0. */
+/** Alles Feste des Areals mit Lagevorschlag. Der Schal braucht das Gelände und kommt aus `scarf`. */
 export const sites: readonly Site[] = [
   { model: spinnerei, x: -235, z: 125, ry: 0 },
   { model: garnleine, x: -251.5, z: 128, ry: 0.35 },

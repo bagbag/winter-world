@@ -29,7 +29,7 @@ const terrasseGrund = (g: Geo): void => {
     g.beam([4.1, Y - 0.1, z], [4.1, -0.7, z], 0.08, F.balken, { snow: 0.2 });
   }
   g.box(0.16, 0.16, D - C, B - 0.12, Y - 0.3, (C + D) / 2, F.balken);
-  g.box(B - A, 0.34, 0.08, (A + B) / 2, -0.12, D - 0.05, F.brettDunkel, { snow: 0.3 });
+  g.box(B - A, 0.5, 0.08, (A + B) / 2, -0.28, D - 0.05, F.brettDunkel, { snow: 0.3 });
   for (const [x, z] of POSTEN) g.box(0.085, HOCH, 0.085, x, Y, z, F.brettHell, { snow: 0.3 });
   for (let k = 1; k < LAUF.length; k++) {
     const [x0, z0] = LAUF[k - 1]!, [x1, z1] = LAUF[k]!;
@@ -117,7 +117,7 @@ export const terrasse: Model<Stand> = {
   parts: [{ name: 'kinderrohr', at: KINDERROHR, draw: kinderrohr }],
   pose: (s) => ({ kinderrohr: dreht(s.kindAz, QUER, -s.kindEl) }),
   // Nach innen gerückt: Die Lichtkarte kennt keine Höhe und beschiene sonst den Hang unter den Pfählen.
-  lamps: [{ x: 3.9, y: 2.9, z: 2, r: 3.5, color: 0xffc27a, power: 0.9 }],
+  lamps: [{ x: 3.8, y: 2.9, z: 2.7, r: 3.7, color: 0xffc27a, power: 0.9 }],
   windows: [], smokes: [],
   signs: [{ text: 'Bitte zurückwinken!', w: 1.5, h: 0.32, o: { bg: '#f6eddb', fg: '#2a4a80', px: 150 }, at: [3.75, Y + 0.38, D + 0.03], ry: 0 }],
 };

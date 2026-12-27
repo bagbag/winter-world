@@ -9,6 +9,7 @@ const solids: (Rect & { top: number })[] = [
   { x: -12, z: 41.6, ry: 0, w: 18, d: 4.4, top: 7.4 },
   { x: -12, z: 5, ry: 0, w: 6, d: 6, top: 12.5 },
   { x: 86, z: -45, ry: 0, w: 8, d: 6, top: 42 },
+  { x: 89.5, z: -46.2, ry: 0, w: 5, d: 9.4, top: 39.5 },
 ];
 /** Höhe, über der die Kamera bleiben muss */
 export function ceilingAt(x: number, z: number): number {
