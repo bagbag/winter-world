@@ -1,8 +1,7 @@
-import type * as THREE from 'three';
-import type { Geo } from '../../view/geo.ts';
-import { KIND } from '../../view/windows.ts';
-import { HUE, WARM, dot, hoop, lampAt, line, match, model, nothing, patch, pin, ring, seat, sheet, signAt, slat, turn, windowAt, type Model, type Part, type V3 } from './kit.ts';
-import { barrel, coil, crate, lifebuoy } from './clutter.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { KIND } from '../../../view/windows.ts';
+import { HUE, WARM, dot, hoop, lampAt, line, match, moving, nothing, patch, pin, ring, seat, sheet, signAt, slat, still, turn, windowAt, type V3, area } from '../kit.ts';
+import { barrel, coil, crate, lifebuoy } from '../clutter.ts';
 
 /** Drei Garnrollen: Unterkante, Höhe, Scheibenradius, Garnradius, Garnfarbe */
 const REELS = [
@@ -63,8 +62,7 @@ const base = (g: Geo): void => {
 };
 
 /** Wärterhaus: Streichholzschachtel mit aufgezogener Lade als Vorplatz */
-const HX = -7.1, HZ = 0.2;
-const hut = (g: Geo): void => g.at(HX, 0, HZ, 0.16, () => {
+const hut = (g: Geo): void => {
   const W = 3.7, H = 2.35, D = 4.2, S = 0x6b3f35;
   g.box(W, 0.22, D, 0, 0, -0.4, HUE.paper);
   g.box(W + 0.02, 0.12, D, 0, H, -0.4, HUE.paper, { snow: 0.45 });
@@ -85,7 +83,24 @@ const hut = (g: Geo): void => g.at(HX, 0, HZ, 0.16, () => {
   g.box(W * 0.72, 0.05, D * 0.7, 0, H + 0.1, -0.5, HUE.rule, { snow: 0.18 });
   g.cyl(0.16, 0.16, 1.15, 1.15, H + 0.1, -1.8, HUE.iron, {}, 8);
   turn(g, [[0.3, H + 1.2], [0.23, H + 1.42], [0, H + 1.5]], 1.15, 0, -1.8, HUE.brass, { seg: 12 });
-});
+};
+
+/** Wäsche und Vorräte am Wärterhaus */
+const hutDetail = (g: Geo): void => {
+  const s = [[0, 0.5], [0.12, 0.16], [0.48, 0.15], [0.2, -0.06], [0.3, -0.4], [0, -0.2], [-0.3, -0.4], [-0.2, -0.06], [-0.48, 0.15], [-0.12, 0.16]] as const;
+  for (let i = 0; i < 10; i++) {
+    const [ax, ay] = s[i]!, [bx, by] = s[(i + 1) % 10]!;
+    g.beam([ax * 1.3, 2.52, -1.1 - ay * 1.3], [bx * 1.3, 2.52, -1.1 - by * 1.3], 0.035, HUE.band, { snow: 0 });
+  }
+  for (const z of [0.25, 0.42]) g.box(1.9, 0.02, 0.07, 0, 2.5, z, HUE.ink, { snow: 0 });
+  g.ball(0.05, -0.44, 1.1, 1.24, HUE.brass, { snow: 0 }, 6);
+  patch(g, 0.4, 0.4, -0.75, 1.55, 1.225, 0xffc27a, { glow: 1.3 });
+  g.box(0.05, 0.44, 0.03, -0.75, 1.33, 1.225, HUE.flour, { snow: 0 });
+  g.box(1.1, 0.08, 0.2, 0.75, 0.74, 1.24, HUE.flour);
+  g.at(1.2, 0.34, 2.2, 0, () => barrel.base(g), 0.55);
+  // Streichholzstapel als Brennholz
+  for (let y = 0; y < 4; y++) for (let i = 0; i < 6 - y; i++) match(g, [2.05, 0.09 + y * 0.15, -1.7 + (i + y / 2) * 0.17], [3, 0.09 + y * 0.15, -1.7 + (i + y / 2) * 0.17], 0.07);
+};
 
 const detail = (g: Geo): void => {
   REELS.forEach((r) => windings(g, r));
@@ -141,22 +156,6 @@ const detail = (g: Geo): void => {
   g.beam([-2.38, GALLERY_Y + 0.1, 1.08], [-2.3, GALLERY_Y + 0.1, 1.26], 0.12, HUE.brass, { snow: 0 });
   g.torus(0.13, 0.03, 4.72, HOIST[1], 0, HUE.steel, { ry: Math.PI / 2, snow: 0 });
   g.at(2.75, 0, 0, 0, () => { for (const y of [0.35, 0.45, 0.55]) hoop(g, 0.1, 0.03, 0, GALLERY_Y + y, 0, HUE.rope, { seg: 8 }); });
-  // Wäsche und Vorräte am Wärterhaus
-  g.at(HX, 0, HZ, 0.16, () => {
-    const s = [[0, 0.5], [0.12, 0.16], [0.48, 0.15], [0.2, -0.06], [0.3, -0.4], [0, -0.2], [-0.3, -0.4], [-0.2, -0.06], [-0.48, 0.15], [-0.12, 0.16]] as const;
-    for (let i = 0; i < 10; i++) {
-      const [ax, ay] = s[i]!, [bx, by] = s[(i + 1) % 10]!;
-      g.beam([ax * 1.3, 2.52, -1.1 - ay * 1.3], [bx * 1.3, 2.52, -1.1 - by * 1.3], 0.035, HUE.band, { snow: 0 });
-    }
-    for (const z of [0.25, 0.42]) g.box(1.9, 0.02, 0.07, 0, 2.5, z, HUE.ink, { snow: 0 });
-    g.ball(0.05, -0.44, 1.1, 1.24, HUE.brass, { snow: 0 }, 6);
-    patch(g, 0.4, 0.4, -0.75, 1.55, 1.225, 0xffc27a, { glow: 1.3 });
-    g.box(0.05, 0.44, 0.03, -0.75, 1.33, 1.225, HUE.flour, { snow: 0 });
-    g.box(1.1, 0.08, 0.2, 0.75, 0.74, 1.24, HUE.flour);
-    g.at(1.2, 0.34, 2.2, 0, () => barrel.base(g), 0.55);
-    // Streichholzstapel als Brennholz
-    for (let y = 0; y < 4; y++) for (let i = 0; i < 6 - y; i++) match(g, [2.05, 0.09 + y * 0.15, -1.7 + (i + y / 2) * 0.17], [3, 0.09 + y * 0.15, -1.7 + (i + y / 2) * 0.17], 0.07);
-  });
   seat(g, crate(HUE.flour).base, [[4.0, 0.42, -1.2, 0.3, 0.9]]);
   seat(g, crate(HUE.flour).detail, [[4.0, 0.42, -1.2, 0.3, 0.9]]);
   seat(g, (q) => { coil.base(q); coil.detail(q); }, [[-3.95, 0.42, 1.5, 0, 0.9]]);
@@ -168,9 +167,13 @@ const bowl = (u: number, v: number, k = 1, z = 0): V3 => {
   const a = u * Math.PI * 2, r = v, egg = 1 + 0.16 * Math.sin(a);
   return [Math.cos(a) * r * 0.98 * k * (1.08 - 0.1 * Math.sin(a)), 4.2 + Math.sin(a) * r * 1.28 * k * egg, -1.98 + r * r * 0.5 + z];
 };
-const parts: readonly Part[] = [
+/** Drehung des Spiegels, Flamme an oder aus, ihr Flackern um 1, Höhe des Essenskorbs von 0 (Knopf) bis 1 (Galerie) */
+export type LighthouseState = { readonly turn: number; readonly lit: boolean; readonly flicker: number; readonly basket: number };
+/** Fuß des Korbs unten und sein Weg nach oben */
+const BASKET = { low: 0.4, way: 13.9 } as const;
+const parts = [
   {
-    name: 'spiegel', at: [0, GALLERY_Y, 0], motion: 'rotation.y, gleichmäßig, eine Runde in rund 20 s; Strahl nach +z',
+    name: 'spiegel', at: [0, GALLERY_Y, 0],
     base: (g) => {
       sheet(g, 'löffel', 22, 5, (u, v) => bowl(u, v), 0xe6edf0, { flip: true, snow: 0, glow: 0.1 });
       sheet(g, 'löffelrücken', 22, 5, (u, v) => bowl(u, v, 1.03, -0.07), HUE.steel, { snow: 0.4 });
@@ -185,12 +188,12 @@ const parts: readonly Part[] = [
     },
   },
   {
-    name: 'schein', parent: 'spiegel', at: [0, 0, 0], motion: 'visible nur, solange die Kerze brennt',
+    name: 'schein', parent: 'spiegel', at: [0, 0, 0],
     base: (g) => sheet(g, 'schein', 22, 4, (u, v) => { const p = bowl(u, v * 0.86); return [p[0], p[1], p[2] + 0.03]; }, 0xffd9a0, { flip: true, snow: 0, glow: -1.1 }),
     detail: nothing,
   },
   {
-    name: 'flamme', at: [0, 17.35, 0], motion: 'visible bei Licht; scale.y und scale.x leicht flackern',
+    name: 'flamme', at: [0, 17.35, 0],
     base: (g) => {
       turn(g, [[0, 0], [0.26, 0.24], [0.36, 0.6], [0.28, 1.1], [0.12, 1.65], [0, 2.1]], 0, 0, 0, 0xffb64a, { seg: 16, soft: true, snow: 0, glow: -3.6 });
       turn(g, [[0.79, -1.1], [0.83, -0.6], [0.86, -0.16], [0.7, 0]], 0, 0, 0, 0xffc98a, { seg: 20, soft: true, snow: 0, glow: -0.5 });
@@ -199,7 +202,7 @@ const parts: readonly Part[] = [
     detail: nothing,
   },
   {
-    name: 'korb', at: [HOIST[0], 0.4, 0], motion: 'über poseHoist: position.y 0,4 (Knopf) bis 14,3 (Galerie)',
+    name: 'korb', at: [HOIST[0], BASKET.low, 0],
     base: (g) => turn(g, [[0.24, 0], [0.36, 0.42], [0.3, 0.42], [0.2, 0.06], [0, 0.06]], 0, 0, 0, HUE.rope, { seg: 12 }),
     detail: (g) => {
       for (const y of [0.1, 0.22, 0.34]) hoop(g, 0.255 + y * 0.28, 0.03, 0, y, 0, HUE.woodDark, { seg: 12 });
@@ -210,30 +213,35 @@ const parts: readonly Part[] = [
     },
   },
   {
-    name: 'korbseil', at: HOIST, motion: 'über poseHoist: scale.y ist die Seillänge',
+    name: 'korbseil', at: HOIST,
     base: (g) => g.box(0.035, 1, 0.035, 0, -1, 0, HUE.rope, { snow: 0 }),
     detail: nothing,
   },
-];
+] satisfies Parameters<typeof moving>[0]['parts'];
 
-/** Leuchtturm Docht: 19,5 hoch, Flammenspitze. Tür nach +z, Wärterhaus nach −x. */
-export const lighthouse: Model = model({
+/** Leuchtturm Docht: 19,5 hoch, Flammenspitze. Tür nach +z. */
+export const lighthouse = moving<LighthouseState>({
+  name: 'Leuchtturm Docht', area: area(-5.1, 5.1, -5.1, 5.1, 19.9),
   base, detail, parts,
+  pose: ({ turn: ry, lit, flicker, basket }) => ({
+    spiegel: { ry }, schein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
+    korb: { y: BASKET.way * basket }, korbseil: { sy: HOIST[1] - BASKET.low - BASKET.way * basket - 0.86 },
+  }),
   windows: [
     ...PEEPHOLES.map(([a, y, i]) => windowAt(Math.sin(a) * (REELS[i].yarn + 0.215), y, Math.cos(a) * (REELS[i].yarn + 0.215), a, 0.7, 0.9, i === 2 ? KIND.pflanze : KIND.zufall)),
-    windowAt(HX + 0.75 * Math.cos(0.16) + 1.22 * Math.sin(0.16), 1.26, HZ - 0.75 * Math.sin(0.16) + 1.22 * Math.cos(0.16), 0.16, 0.86, 0.8, KIND.leser),
   ],
-  lamps: [lampAt(0, 3.7, 4.4, 5.5, 0.7), lampAt(HX + 0.6, 1.6, HZ + 2.6, 4.5, 0.6), lampAt(HX, 1, HZ - 1, 3, 0.3)],
-  smokes: [[HX + 1.15 * Math.cos(0.16) - 1.8 * Math.sin(0.16), 3.95, HZ - 1.15 * Math.sin(0.16) - 1.8 * Math.cos(0.16)]],
+  lamps: [lampAt(0, 3.7, 4.4, 5.5, 0.7)],
   signs: [
     signAt('DOCHT', 0, 3.02, 3.72, 0, 1.15, 0.3, { bg: '#f0e3c6', fg: '#7a2520', px: 160 }),
-    signAt('Quast. Tagsüber bitte leise.', HX + 1.17 * Math.cos(0.16) + 2.76 * Math.sin(0.16), 0.62, HZ - 1.17 * Math.sin(0.16) + 2.76 * Math.cos(0.16), 0.16, 0.98, 0.3, { bg: '#f0e3c6', fg: '#2a2320', px: 200 }),
   ],
 });
 
-/** Stellt Korb und Seil: 0 steht unten auf dem Knopf, 1 hängt an der Galerie. */
-export function poseHoist(p: Readonly<Record<string, THREE.Object3D>>, up: number): void {
-  const y = 0.4 + 13.9 * up;
-  p.korb!.position.y = y;
-  p.korbseil!.scale.y = HOIST[1] - y - 0.86;
-}
+/** Wärterhaus, Fenster und Vorplatz nach +z */
+export const keepersHut = still({
+  name: 'Wärterhaus', area: area(-1.9, 3.1, -2.5, 3.2, 3.8),
+  base: hut, detail: hutDetail,
+  windows: [windowAt(0.75, 1.26, 1.22, 0, 0.86, 0.8, KIND.leser)],
+  lamps: [lampAt(0.2, 1.6, 2.65, 4.5, 0.6), lampAt(0.15, 1, -1, 3, 0.3)],
+  smokes: [[1.15, 3.95, -1.8]],
+  signs: [signAt('Quast. Tagsüber bitte leise.', 1.17, 0.62, 2.76, 0, 0.98, 0.3, { bg: '#f0e3c6', fg: '#2a2320', px: 200 })],
+});

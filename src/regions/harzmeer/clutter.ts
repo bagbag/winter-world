@@ -1,5 +1,5 @@
 import type { Geo } from '../../view/geo.ts';
-import { HUE, hoop, lampAt, line, match, model, nothing, patch, pin, prism, ring, sag, sheet, turn, type LampSpot, type Model, type Shape, type V3 } from './kit.ts';
+import { HUE, hoop, lampAt, line, match, moving, nothing, patch, pin, prism, ring, sag, sheet, still, turn, type LampSpot, type Shape, type V3, area } from './kit.ts';
 
 /* Kleinteile am Wasser. Fuß bei y = 0, wenn nichts anderes dabeisteht. */
 
@@ -70,7 +70,8 @@ export const anchor: Shape = {
   },
 };
 /** Kailaterne: Streichholzschaft, Glasperle als Licht, Fingerhut als Dach. 3 hoch */
-export const lantern: Model = model({
+export const lantern = still({
+  name: 'Kailaterne', area: area(-0.3, 0.3, -0.3, 0.3, 3.1),
   base: (g) => {
     g.cyl(0.13, 0.22, 0.22, 0, 0, 0, HUE.iron, {}, 8);
     g.cyl(0.06, 0.08, 2.3, 0, 0.2, 0, HUE.iron, {}, 6);
@@ -97,7 +98,7 @@ export const buoy: Shape = {
     g.torus(0.1, 0.025, 0, 0.42, 0.24, HUE.iron, { rx: 0.4 });
   },
 };
-/** Gefaltete Papiermöwe, 0,5 lang, Schnabel nach +z. Flügel schlagen um ihre Wurzel (rotation.z). */
+/** Gefaltete Papiermöwe, 0,5 lang, Schnabel nach +z. Flügel schlagen um ihre Wurzel. */
 const wing = (s: number): Shape => ({
   base: (g) => {
     sheet(g, 'fluegel' + s, 2, 1, (u, v) => [s * u * 0.5, u * 0.12 - Math.max(0, u - 0.5) * 0.3, 0.13 - v * 0.26 - u * 0.1], HUE.flour, { both: true, snow: 0 });
@@ -105,14 +106,17 @@ const wing = (s: number): Shape => ({
   },
   detail: nothing,
 });
-export const gull: Model = model({
+/** Flügelschlag: 0 angelegt, ±0,7 im Flug */
+export const gull = moving<number>({
+  name: 'Papiermöwe', area: area(-0.5, 0.5, -0.3, 0.4, 0.4),
   base: (g) => {
     sheet(g, 'moewe', 1, 2, (u, v) => [(v - 0.5) * 0.18 * (u ? 0.4 : 1), 0.16 + Math.abs(v - 0.5) * 0.24, 0.24 - u * 0.52], HUE.flour, { both: true, snow: 0 });
     g.cone(0.085, 0.2, 0, 0.24, 0.24, HUE.flour, { rx: 0.5, snow: 0 }, 4);
     g.cone(0.03, 0.13, 0, 0.27, 0.36, HUE.wood, { rx: Math.PI / 2, snow: 0 }, 4);
     for (const s of [-1, 1]) g.beam([s * 0.04, 0, 0], [s * 0.04, 0.2, 0], 0.011, HUE.wood);
   },
-  parts: ([['flügelLinks', 1], ['flügelRechts', -1]] as const).map(([name, s]) => ({ ...wing(s), name, at: [s * 0.03, 0.28, 0] as const, motion: 'rotation.z, ±0,7 beim Flug, sonst 0' })),
+  parts: ([['flügelLinks', 1], ['flügelRechts', -1]] as const).map(([name, s]) => ({ ...wing(s), name, at: [s * 0.03, 0.28, 0] as const })),
+  pose: (beat) => ({ 'flügelLinks': { rz: beat }, 'flügelRechts': { rz: -beat } }),
 });
 /** Papiermöwe mit angelegten Flügeln, als stilles Kleinteil */
 export const sittingGull = (g: Geo): void => {

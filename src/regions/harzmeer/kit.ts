@@ -1,46 +1,31 @@
 import * as THREE from 'three';
 import type { Geo, Opt } from '../../view/geo.ts';
-import type { Lamp } from '../../view/lightmap.ts';
 import type { SignOpts } from '../../view/material.ts';
-import type { Win } from '../../view/windows.ts';
+import type { LampSpot, Model, Part, SignSpot, V3, WindowSpot } from '../model.ts';
+import { facing } from '../place.ts';
 
-/*
- * Bausteine des Harzmeers. Jedes Modell steht im eigenen Ursprung, Fuß bei y = 0, Schauseite nach +z.
- * `base` ist die Grundform und steht für sich, `detail` kommt aus der Nähe dazu und ersetzt nichts.
- * Lampen, Fenster, Rauch und Schilder sind Daten; `placed` rechnet sie in die Lage des Modells um.
- */
-export type V3 = readonly [x: number, y: number, z: number];
+/* Bausteine des Harzmeers. Formen und Lage der Bauwerke beschreibt ../model.ts. */
+export type { LampSpot, Model, SignSpot, V3 } from '../model.ts';
 export type Draw = (g: Geo) => void;
+/** `base` ist die Grundform und steht für sich, `detail` kommt aus der Nähe dazu und ersetzt nichts. */
 export type Shape = { readonly base: Draw; readonly detail: Draw };
-export type LampSpot = Omit<Lamp, 'q'> & { readonly y: number };
-export type WindowSpot = Omit<Win, 'house' | 'q' | 'seed'>;
-export type SignSpot = { readonly text: string; readonly w: number; readonly h: number; readonly o?: SignOpts; readonly m: THREE.Matrix4 };
-export type Spots = { readonly lamps: readonly LampSpot[]; readonly windows: readonly WindowSpot[]; readonly smokes: readonly V3[]; readonly signs: readonly SignSpot[] };
-/** Bewegtes Teil. `at` ist der Drehpunkt, gerechnet vom Elternteil oder vom Modell; gezeichnet wird um ihn herum. */
-export type Part = Shape & { readonly name: string; readonly parent?: string; readonly at: V3; readonly motion: string };
-export type Model = Shape & Spots & { readonly parts: readonly Part[] };
-export type Placed = { readonly name: string; readonly model: Model; readonly at: V3; readonly ry: number };
+type Moving = Part | (Omit<Part, 'draw'> & Shape);
 
 export const nothing: Draw = () => {};
-export const model = (m: Partial<Model> & { base: Draw }): Model => ({ detail: nothing, parts: [], lamps: [], windows: [], smokes: [], signs: [], ...m });
+/** Bewegtes hat nur eine Fassung, der Kern blendet es nach Bildgröße aus. */
+export const whole = (s: Shape): Draw => (g) => { s.base(g); s.detail(g); };
+export const part = (p: Moving): Part => ('draw' in p ? p : { name: p.name, at: p.at, draw: whole(p), ...(p.parent !== undefined && { parent: p.parent }) });
+type Rest<S> = Pick<Model<S>, 'name' | 'area' | 'base'> & Partial<Pick<Model<S>, 'detail' | 'lamps' | 'windows' | 'signs' | 'smokes'>>;
+/** Bauwerk ohne Bewegtes */
+export const still = (m: Rest<void>): Model => ({ detail: nothing, parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [], ...m });
+export const moving = <S>(m: Rest<S> & { readonly parts: readonly Moving[]; readonly pose: Model<S>['pose'] }): Model<S> => ({ detail: nothing, lamps: [], windows: [], signs: [], smokes: [], ...m, parts: m.parts.map(part) });
+/** Grundfläche und Oberkante */
+export const area = (x0: number, x1: number, z0: number, z1: number, top: number): Model['area'] => ({ x0, x1, z0, z1, top });
 
-const pose = (x: number, y: number, z: number, ry: number, rx = 0): THREE.Matrix4 => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')), new THREE.Vector3(1, 1, 1));
 export const WARM = 0xffb066;
-export const lampAt = (x: number, y: number, z: number, r: number, power = 0.7, color = WARM): LampSpot => ({ x, y, z, r, power, color: new THREE.Color(color) });
-export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: pose(x, y, z, ry), w, h, kind });
-export const signAt = (text: string, x: number, y: number, z: number, ry: number, w: number, h: number, o?: SignOpts, rx = 0): SignSpot => ({ text, w, h, ...(o ? { o } : {}), m: pose(x, y, z, ry, rx) });
-
-/** Daten eines Modells an seinem Platz in der Welt */
-export function placed(s: Spots, at: V3, ry: number): Spots {
-  const t = pose(at[0], at[1], at[2], ry);
-  const move = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(t);
-  return {
-    lamps: s.lamps.map((l) => { const p = move(l.x, l.y, l.z); return { ...l, x: p.x, y: p.y, z: p.z }; }),
-    windows: s.windows.map((w) => ({ ...w, m: t.clone().multiply(w.m) })),
-    smokes: s.smokes.map((q) => { const p = move(...q); return [p.x, p.y, p.z] as const; }),
-    signs: s.signs.map((q) => ({ ...q, m: t.clone().multiply(q.m) })),
-  };
-}
+export const lampAt = (x: number, y: number, z: number, r: number, power = 0.7, color = WARM): LampSpot => ({ x, y, z, r, power, color });
+export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: facing(x, y, z, ry), w, h, kind });
+export const signAt = (text: string, x: number, y: number, z: number, ry: number, w: number, h: number, o?: SignOpts, rx = 0): SignSpot => ({ text, w, h, ...(o ? { o } : {}), at: [x, y, z], ry, ...(rx ? { rx } : {}) });
 
 /** Eine Ware behält ihre Farbe über den ganzen Tisch. */
 export const HUE = {

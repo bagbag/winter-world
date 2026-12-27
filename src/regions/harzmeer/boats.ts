@@ -1,5 +1,5 @@
 import type { Geo } from '../../view/geo.ts';
-import { HUE, digits, dot, hoop, lampAt, line, match, model, nothing, seat, sheet, slat, turn, type Model, type Part, type Seat, type V3 } from './kit.ts';
+import { HUE, digits, dot, hoop, lampAt, line, match, moving, nothing, part, seat, sheet, slat, turn, whole, type Seat, type Shape, type V3, area } from './kit.ts';
 import { barrel, coil, lifebuoy, sack } from './clutter.ts';
 
 /* Boote: Bug nach +z, Wasserlinie bei y = 0. Beide passen unter die Zollstockbrücke (lichte Höhe 4,7). */
@@ -63,8 +63,10 @@ const nutshellDetail = (g: Geo): void => {
   hoop(g, 0.09, 0.03, 0.45, 0.94, -2.12, HUE.rope, { seg: 10, snow: 0 });
   for (const s of [-1, 1] as const) g.at(s * 1.05, 0.62, 1.95, s * 0.75, () => digits(g, 1, 0, 0.02, 0.2, 0.36, HUE.flour));
 };
-const tiller = (z: number, y: number, len: number): Part => ({
-  name: 'ruder', at: [0, y, z], motion: 'rotation.y, ±0,5, dem Kurs entgegen',
+/** Zustand eines Boots: Ruderausschlag, höchstens 0,5, dem Kurs entgegen; Ladung 0 bis 1 */
+export type BoatState = { readonly rudder: number; readonly load: number };
+const tiller = (z: number, y: number, len: number): Shape & { readonly name: string; readonly at: V3 } => ({
+  name: 'ruder', at: [0, y, z],
   base: (g) => {
     g.beam([0, 0.12, 0.05], [0, 0.24, len], 0.045, HUE.wood, { snow: 0 });
     g.cyl(0.055, 0.055, 1.15, 0, -1, 0, HUE.woodDark, { snow: 0 }, 8);
@@ -73,7 +75,11 @@ const tiller = (z: number, y: number, len: number): Part => ({
   detail: (g) => { g.ball(0.075, 0, 0.24, len, HUE.band, { snow: 0 }, 8); },
 });
 /** Swantjes Nussschale: 5,8 lang, 3,5 breit, 3,9 über Wasser. Platz für vier. */
-export const nutshell: Model = model({ base: nutshellBase, detail: nutshellDetail, parts: [tiller(-2.86, 0.95, 0.95)], lamps: [lampAt(0, 1.68, 2.8, 4.5, 0.6)] });
+export const nutshell = moving<BoatState>({
+  name: 'Nussschale', area: area(-1.8, 1.8, -3.2, 3, 3.9), base: nutshellBase, detail: nutshellDetail, parts: [tiller(-2.86, 0.95, 0.95)],
+  pose: (s) => ({ ruder: { ry: s.rudder } }),
+  lamps: [lampAt(0, 1.68, 2.8, 4.5, 0.6)],
+});
 
 /* ------------------------------------------------------------ Mehlkahn */
 /** Mehlschaufel als Lastkahn: hinten rund und hoch, vorn flach ausgezogen. t: 0 Heck … 1 Bug */
@@ -143,18 +149,18 @@ export const bargeLoad: readonly Seat[] = [
   ...[-1.5, -0.65, 0.2, 1.05].flatMap((z) => [-0.62, 0.5].map((x) => [x, HOLD + 0.4, z, 0.08 - z * 0.06, 1] as const)),
   ...[-1.05, -0.2, 0.62].map((z) => [z * 0.12, HOLD + 0.8, z, 1.5 + z * 0.1, 1] as const),
 ];
-export const drawLoad = (g: Geo, amount: number, near = true): void => {
-  const s = sack();
-  seat(g, (q) => { s.base(q); if (near) s.detail(q); }, bargeLoad.slice(0, Math.round(amount * bargeLoad.length)));
-};
-/** Mehlkahn: 10,6 lang mit Stiel, 4,1 breit. Die Ladung ist ein eigenes Teil. */
-export const flourBarge: Model = model({
+/** Ein Säckchen für alle Plätze, dann teilen sie sich die Form. */
+const flour = whole(sack());
+/** Mehlkahn: 10,6 lang mit Stiel, 4,1 breit. Die Ladung besteht aus einzelnen Säcken. */
+export const flourBarge = moving<BoatState>({
+  name: 'Mehlkahn', area: area(-2.1, 2.1, -6, 4.9, 2.4),
   base: bargeBase, detail: bargeDetail,
   parts: [
     tiller(-5.62, 1.32, 1.5),
-    { name: 'ladung', at: [0, 0, 0], motion: 'je Füllstand mit drawLoad neu zeichnen', base: (g) => drawLoad(g, 1, false), detail: (g) => { const s = sack(); seat(g, s.detail, bargeLoad); } },
+    ...bargeLoad.map(([x, y, z], i) => ({ name: `sack${i}`, at: [x, y, z] as const, draw: flour })),
   ],
+  pose: (s) => ({ ruder: { ry: s.rudder }, ...Object.fromEntries(bargeLoad.map((q, i) => [`sack${i}`, { ry: q[3] ?? 0, show: i < Math.round(s.load * bargeLoad.length) }])) }),
   lamps: [lampAt(1.35, 1.86, -2.52, 4.5, 0.55)],
 });
-/** Schleppleine zwischen den Booten, 1 lang nach −z; scale.z ist die Entfernung */
-export const towRope: Part = { name: 'schleppleine', at: [0.45, 0.94, -2.12], motion: 'zeigt auf die Schleppöse des Kahns, scale.z ist die Entfernung', base: (g) => { for (let i = 0; i < 6; i++) { const y = (k: number) => -0.5 * 4 * (k / 6) * (1 - k / 6) * 0.5; g.beam([0, y(i), -i / 6], [0, y(i + 1), -(i + 1) / 6], 0.03, HUE.rope, { snow: 0 }); } }, detail: nothing };
+/** Schleppleine an der Nussschale, 1 lang nach −z: zeigt auf die Schleppöse des Kahns, sz ist die Entfernung */
+export const towRope = part({ name: 'schleppleine', at: [0.45, 0.94, -2.12], base: (g) => { for (let i = 0; i < 6; i++) { const y = (k: number) => -0.5 * 4 * (k / 6) * (1 - k / 6) * 0.5; g.beam([0, y(i), -i / 6], [0, y(i + 1), -(i + 1) / 6], 0.03, HUE.rope, { snow: 0 }); } }, detail: nothing });

@@ -1,5 +1,5 @@
 import type { Geo } from '../../view/geo.ts';
-import { HUE, lampAt, line, match, model, patch, sheet, signAt, turn, type Draw, type Model, type SignSpot, type V3 } from './kit.ts';
+import { HUE, lampAt, line, match, patch, sheet, signAt, still, turn, type Draw, type SignSpot, type V3, area } from './kit.ts';
 
 /*
  * Versteckte Details. An jedem hängt ein Endchen roter Faden mit Papierschild und genau einem Wort.
@@ -13,7 +13,8 @@ const tag = (g: Geo, x: number, y: number, z: number): void => {
 const word = (text: string, x: number, y: number, z: number): SignSpot => signAt(text, x, y, z + 0.004, 0, 0.48, 0.23, { bg: '#f0e3c6', fg: '#7a2520', border: '', px: 300, lamp: 4, font: '"Old Standard TT", serif' });
 
 /** Nr. 1 an der Alten Kante: Bleistiftstrich „bis hier“, durchgestrichen. Hängt flach an einer Wand nach +z, 3,2 breit; Strich bei y = 0. */
-export const pencilMark: Model = model({
+export const pencilMark = still({
+  name: 'Bis hier', area: area(-1.7, 1.6, 0, 0.2, 0.6),
   base: (g) => {
     patch(g, 3.2, 0.05, 0, 0, 0.03, 0x4a4a50);
     patch(g, 0.05, 0.5, -1.6, 0, 0.03, 0x4a4a50);
@@ -44,7 +45,8 @@ const cup = (u: number, v: number, k = 1): V3 => {
 /** Alles in der Blase bekommt einen Rest vom Licht der Lampe. */
 const lit = (draw: Draw): Draw => (g) => { const was = g.glow; g.glow = -0.3; draw(g); g.glow = was; };
 /** Nr. 4: Luftblase im Harz, Radius 2,2, als offene Schale; Wasserlinie bei y = 0, die Öffnung schaut nach oben und vorn. Darin ein Schreibtisch, an dem Licht brennt. */
-export const deskBubble: Model = model({
+export const deskBubble = still({
+  name: 'Luftblase', area: area(-2.1, 2.1, -2.1, 2.1, 0.6),
   base: lit((g) => {
     sheet(g, 'blase', 32, 8, (u, v) => cup(u, v), 0x7fd0c4, { flip: true, snow: 0, glow: 0.28 });
     sheet(g, 'blaserand', 32, 1, (u, v) => { const p = cup(u, 1, v ? 1.045 : 0.99); return [p[0], p[1] + 0.03, p[2]]; }, 0xe2fbf5, { snow: 0, glow: 0.5, both: true });

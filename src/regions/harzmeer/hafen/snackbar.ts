@@ -1,6 +1,6 @@
-import type { Geo } from '../../view/geo.ts';
-import { HUE, WARM, dot, hoop, lampAt, line, match, model, patch, pin, prism, ring, seat, sheet, signAt, turn, type Model, type Placed, type V3 } from './kit.ts';
-import { barrel, chain, lifebuoy, sittingGull } from './clutter.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { HUE, WARM, dot, hoop, lampAt, line, match, patch, pin, prism, ring, seat, sheet, signAt, still, turn, type V3, area } from '../kit.ts';
+import { barrel, chain, lifebuoy, sittingGull } from '../clutter.ts';
 
 /*
  * Imbiss Zur Luftblase: eine Fischdose auf der Längskante, der aufgerollte Deckel ist das Vordach.
@@ -106,7 +106,8 @@ const detail = (g: Geo): void => {
   g.at(-2.9, 1.45, 0, -Math.PI / 2, () => { lifebuoy.base(g); lifebuoy.detail(g); }, 0.95);
   g.at(1.9, TOP + 0.02, D / 2 - 1.05, 0.5, () => sittingGull(g), 0.95);
 };
-export const snackbar: Model = model({
+export const snackbar = still({
+  name: 'Imbiss Zur Luftblase', area: area(-3, 3.1, -1.9, 2.8, 5.4),
   base, detail,
   lamps: [lampAt(0, 2.5, 0.6, 5, 0.9), lampAt(0, 2, 3, 6, 0.75)],
   smokes: [[2.72, TOP + 2.1, -0.85]],
@@ -123,7 +124,8 @@ const cap = (g: Geo, x: number, z: number, color: number): void => {
   turn(g, [[0.12, 0], [0.12, 0.42], [0, 0.42]], x, 0, z, HUE.woodDark, { seg: 8 });
   prism(g, 16, 0.25, 0.32, 0.12, x, 0.42, z, color, { snow: 0.6 });
 };
-export const bistro: Model = model({
+export const bistro = still({
+  name: 'Gästetisch', area: area(-1.7, 1.7, -1.7, 1.7, 3.5),
   base: (g) => {
     turn(g, [[0.42, 0], [0.42, 0.1], [0.2, 0.16], [0.2, 0.78], [0.42, 0.84], [0.42, 0.9], [0, 0.9]], 0, 0, 0, HUE.wood, { seg: 16 });
     turn(g, [[0.78, 0.9], [0.84, 0.96], [0.84, 1.03], [0.76, 1.06], [0.68, 1.02], [0, 1.02]], 0, 0, 0, HUE.glass, { seg: 22, snow: 0.25 });
@@ -144,14 +146,18 @@ export const bistro: Model = model({
   },
 });
 /* ---------------------------------------------------------------- Floß */
-/** Floß aus Weinkorken unter dem Imbiss, 13 × 9; Deck bei y = 0, Wasser bei −0,6 */
-export const corkRaft: Model = model({
+/** Floß aus Weinkorken unter dem Imbiss, 13 × 9; Deck bei y = 0, Wasser bei −0,6. Hinten links ist das Geländer offen, dort liegt der Kai. */
+export const corkRaft = still({
+  name: 'Korkfloß', area: area(-6.6, 6.6, -4.5, 4.4, 1.1),
   base: (g) => {
     for (let i = 0; i < 8; i++) for (const x of [-4.4, 0, 4.4]) g.cyl(0.55, 0.55, 4.25, x, -2.7, -3.95 + i * 1.12, (i + x) % 3 ? HUE.cork : 0xb98452, { rz: Math.PI / 2, snow: 0.6 }, 14);
     for (let i = 0; i < 26; i++) g.box(0.48, 0.1, 8.9, -6.25 + i * 0.5, -0.1, 0, [0xc79a62, 0xb98a54, 0xd2a870][(i * 5) % 3]!, { snow: 0.4 });
     for (const x of [-6.2, -3.1, 0, 3.1, 6.2]) pin(g, x, 0, -4.2, 0.95, HUE.flour, 0.045);
     for (const [x, z] of [[-6.2, -1.4], [-6.2, 1.4], [-6.2, 4.2], [6.2, -1.4], [6.2, 1.4], [6.2, 4.2]] as const) pin(g, x, 0, z, 0.95, HUE.band, 0.045);
-    for (const y of [0.42, 0.82]) line(g, [[-6.2, y, 4.2], [-6.2, y, -4.2], [6.2, y, -4.2], [6.2, y, 4.2]], 0.032, HUE.band);
+    for (const y of [0.42, 0.82]) {
+      line(g, [[-6.2, y, 4.2], [-6.2, y, -1.4]], 0.032, HUE.band);
+      line(g, [[-6.2, y, -4.2], [6.2, y, -4.2], [6.2, y, 4.2]], 0.032, HUE.band);
+    }
   },
   detail: (g) => {
     for (let i = 0; i < 26; i++) for (const z of [-4.1, 4.1]) g.cyl(0.04, 0.04, 0.02, -6.25 + i * 0.5, 0, z, HUE.steel, { snow: 0 }, 6);
@@ -159,7 +165,8 @@ export const corkRaft: Model = model({
   },
 });
 const BULBS: readonly [V3, V3] = [[-6.2, 4, 4.2], [6.2, 4, 4.2]];
-const raftGoods: Model = model({
+export const raftGoods = still({
+  name: 'Floßgut', area: area(-6.3, 6.3, -3, 4.3, 4.3),
   base: (g) => { for (const p of BULBS) match(g, [p[0], 0, p[2]], [p[0], p[1] + 0.12, p[2]], 0.07); },
   detail: (g) => {
     chain(g, BULBS[0], BULBS[1], 0.55, 18);
@@ -176,11 +183,3 @@ const raftGoods: Model = model({
   lamps: [-3.6, 3.6].map((x) => lampAt(x, 3.5, 3.6, 4.5, 0.4)),
   signs: [signAt('Reserviert: Poller', 4.1, 1.16, 2.1, 0, 0.62, 0.22, { bg: '#f0e3c6', fg: '#7a2520', px: 260 }), signAt('Reserviert: Poller', 4.1, 1.16, 2.095, Math.PI, 0.62, 0.22, { bg: '#f0e3c6', fg: '#7a2520', px: 260 })],
 });
-/** Ganzer Imbiss auf seinem Floß, 13 × 9, Mitte im Ursprung, Theke nach +z */
-export const snackbarRaft: readonly Placed[] = [
-  { name: 'floß', model: corkRaft, at: [0, 0, 0], ry: 0 },
-  { name: 'imbiss', model: snackbar, at: [-0.4, 0, -1.7], ry: 0 },
-  { name: 'gästetisch', model: bistro, at: [-4, 0, 2], ry: 0.3 },
-  { name: 'gästetisch', model: bistro, at: [4.1, 0, 2.2], ry: 1.4 },
-  { name: 'floßgut', model: raftGoods, at: [0, 0, 0], ry: 0 },
-];

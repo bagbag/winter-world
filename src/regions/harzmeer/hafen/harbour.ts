@@ -1,22 +1,21 @@
-import type * as THREE from 'three';
-import type { Geo } from '../../view/geo.ts';
-import { KIND } from '../../view/windows.ts';
-import { HUE, WARM, dot, digits, lampAt, line, match, model, nothing, patch, pin, prism, ring, seat, sheet, signAt, turn, windowAt, type Model, type Placed, type Seat, type Shape, type V3 } from './kit.ts';
-import { anchor, barrel, bollard, chain, chainLamps, coil, crate, handcart, lantern, lifebuoy, netRack, pencil, sack, sittingGull } from './clutter.ts';
+import type { Geo } from '../../../view/geo.ts';
+import { KIND } from '../../../view/windows.ts';
+import { HUE, WARM, dot, digits, lampAt, line, match, moving, nothing, patch, pin, prism, ring, seat, sheet, signAt, still, turn, windowAt, type Seat, type Shape, type V3, area } from '../kit.ts';
+import { anchor, barrel, bollard, chain, chainLamps, coil, crate, handcart, lifebuoy, netRack, pencil, sack, sittingGull } from '../clutter.ts';
+import { QUAY, STAIRS } from './masse.ts';
 
 /*
- * Hafen Unterkante. Kaifläche bei y = 0, Wasser bei −0,6, Grund bei −1,8; die Kaikante liegt bei z = 0, das Land dahinter bei −z.
- * Steht der Kai in der Welt auf −5,4, stimmt das mit dem Meeresspiegel −6 und dem Werkstattboden überein.
+ * Hafen Unterkante. Kaifläche bei y = 0, Wasser bei −0,6, Grund bei −1,8; die Kaikante liegt bei z = 0, das Land dahinter bei −z. Lage am Tisch: masse.ts.
  */
 const BED = -1.8;
 const both = (...s: Shape[]): ((g: Geo) => void) => (g) => s.forEach((q) => { q.base(g); q.detail(g); });
 
 /* ------------------------------------------------------------- Kaimauer */
-export const QUAY = { length: 8, depth: 11 } as const;
 /** Ein Feld Kai, 8 lang (x −4…4), 11 tief: Bohlen aus Eisstielen auf den Schichten der Alten Kante, Buntstifte als Reibhölzer */
-export const quay: Model = model({
+export const quay = still({
+  name: 'Kai', area: area(-4, 4, -11, 0.4, 0.5),
   base: (g) => {
-    const { length: L, depth: D } = QUAY;
+    const { field: L, depth: D } = QUAY;
     const layers = [[0x8d6f52, 0.42, 0], [HUE.cork, 0.5, 0.06], [0x5f7d86, 0.26, -0.03], [HUE.card, 0.42, 0.04]] as const;
     let y = BED;
     for (const [c, h, out] of layers) { g.box(L, h, D - 0.12 + out, 0, y, -D / 2 - 0.06 + out / 2, c, { snow: 0.3 }); y += h; }
@@ -50,7 +49,12 @@ const slungLoad: Shape = {
 const PIVOT_Y = 3.3, JIB: V3 = [0, 0.55, 0.95], JIB_L = 8.6, MAST: V3 = [0, 3.7, -0.75];
 const jibTip = (tilt: number): V3 => [0, JIB[1] + Math.sin(tilt) * JIB_L, JIB[2] + Math.cos(tilt) * JIB_L];
 /** Kran aus Mutter und Schraube, Ausleger aus Streichhölzern, Spielwürfel als Gegengewicht, Büroklammer als Haken */
-export const crane: Model = model({
+/** Drehung (0 zeigt aufs Wasser), Ausladung ab Drehachse, Höhe des Hakens über dem Drehkranz */
+export type CraneState = { readonly slew: number; readonly reach: number; readonly hook: number; readonly load: boolean };
+/** Haken so hoch, dass die Last gerade aufsetzt */
+export const GROUNDED = 2.83 - PIVOT_Y;
+export const crane = moving<CraneState>({
+  name: 'Kran', area: area(-1.6, 1.3, -3, 9.8, 7.2),
   base: (g) => {
     prism(g, 6, 1.45, 1.55, 0.2, 0, 0, 0, HUE.iron);
     prism(g, 6, 1.55, 1.55, 0.6, 0, 0.2, 0, HUE.iron);
@@ -68,7 +72,7 @@ export const crane: Model = model({
   },
   parts: [
     {
-      name: 'dreh', at: [0, PIVOT_Y, 0], motion: 'rotation.y, Ausleger zeigt bei 0 nach +z',
+      name: 'dreh', at: [0, PIVOT_Y, 0],
       base: (g) => {
         g.cyl(1.25, 1.25, 0.16, 0, -0.1, 0, HUE.iron, {}, 20);
         g.box(1.1, 0.24, 3.4, 0, 0.06, -0.75, HUE.iron);
@@ -103,7 +107,7 @@ export const crane: Model = model({
       },
     },
     {
-      name: 'ausleger', parent: 'dreh', at: JIB, motion: 'über poseCrane: rotation.x = −Neigung, 0,15 bis 1,2',
+      name: 'ausleger', parent: 'dreh', at: JIB,
       base: (g) => {
         const r = (t: number) => 0.42 - 0.27 * t;
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) g.beam([a * r(0), b * r(0) * 0.9, 0.1], [a * r(1), b * r(1), JIB_L - 0.15], 0.075, HUE.wood, { snow: 0.5 });
@@ -123,10 +127,10 @@ export const crane: Model = model({
         for (const s of [-1, 1]) g.beam([s * 0.16, 0, JIB_L - 0.4], [s * 0.13, 0, JIB_L + 0.05], 0.04, HUE.iron, { snow: 0 });
       },
     },
-    { name: 'halteseil', parent: 'dreh', at: MAST, motion: 'über poseCrane: vom Bock zur Auslegerspitze', base: (g) => { for (const s of [-1, 1]) g.box(0.03, 0.03, 1, s * 0.06, -0.015, 0.5, HUE.iron, { snow: 0 }); }, detail: nothing },
-    { name: 'hubseil', parent: 'dreh', at: jibTip(0.7), motion: 'über poseCrane: scale.y ist die Seillänge', base: (g) => { for (const s of [-1, 1]) g.box(0.03, 1, 0.03, s * 0.05, -1, 0, HUE.iron, { snow: 0 }); }, detail: nothing },
+    { name: 'halteseil', parent: 'dreh', at: MAST, base: (g) => { for (const s of [-1, 1]) g.box(0.03, 0.03, 1, s * 0.06, -0.015, 0.5, HUE.iron, { snow: 0 }); }, detail: nothing },
+    { name: 'hubseil', parent: 'dreh', at: [0, 0, 0], base: (g) => { for (const s of [-1, 1]) g.box(0.03, 1, 0.03, s * 0.05, -1, 0, HUE.iron, { snow: 0 }); }, detail: nothing },
     {
-      name: 'haken', parent: 'dreh', at: [0, 0, 0], motion: 'über poseCrane',
+      name: 'haken', parent: 'dreh', at: [0, 0, 0],
       base: (g) => {
         turn(g, [[0, -0.09], [0.2, -0.09], [0.2, 0.09], [0, 0.09]], 0, -0.1, 0, HUE.band, { rz: Math.PI / 2, seg: 12, snow: 0 });
         const clip: V3[] = [[0.13, -0.35, 0], [0.13, -0.95, 0], [0.06, -1.07, 0], [-0.06, -1.07, 0], [-0.13, -0.95, 0], [-0.13, -0.3, 0], [-0.06, -0.2, 0], [0.12, -0.2, 0], [0.2, -0.3, 0], [0.2, -1.05, 0], [0.09, -1.22, 0], [-0.09, -1.22, 0], [-0.2, -1.08, 0], [-0.2, -0.8, 0]];
@@ -134,28 +138,24 @@ export const crane: Model = model({
       },
       detail: nothing,
     },
-    { name: 'last', parent: 'haken', at: [0, -1.2, 0], motion: 'visible, wenn etwas am Haken hängt', ...slungLoad },
+    { name: 'last', parent: 'haken', at: [0, -1.2, 0], ...slungLoad },
   ],
+  pose: ({ slew, reach, hook, load }) => {
+    const tilt = Math.acos(Math.min(1, (reach - JIB[2]) / JIB_L)), [x, y, z] = jibTip(tilt), dy = y - MAST[1], dz = z - MAST[2];
+    return { dreh: { ry: slew }, ausleger: { rx: -tilt }, halteseil: { rx: -Math.atan2(dy, dz), sz: Math.hypot(dy, dz) }, hubseil: { x, y, z, sy: y - hook }, haken: { x, y: hook, z }, last: { show: load } };
+  },
   lamps: [lampAt(0, 3, 1.6, 6, 0.5)],
 });
-/** Stellt den Kran: Drehung, Neigung des Auslegers über der Waagerechten, Seillänge ab Spitze. Haken und Seile folgen. */
-export function poseCrane(p: Readonly<Record<string, THREE.Object3D>>, slew: number, tilt: number, drop: number): void {
-  const [x, y, z] = jibTip(tilt), dy = y - MAST[1], dz = z - MAST[2];
-  p.dreh!.rotation.y = slew;
-  p.ausleger!.rotation.x = -tilt;
-  p.halteseil!.rotation.x = -Math.atan2(dy, dz);
-  p.halteseil!.scale.z = Math.hypot(dy, dz);
-  p.hubseil!.position.set(x, y, z);
-  p.hubseil!.scale.y = drop;
-  p.haken!.position.set(x, y - drop, z);
-}
 /* --------------------------------------------------------- Kaischuppen */
 const SW = 8.4, SD = 4.8, SH = 2.7, GABLE = 1.75, GATE = 2.8;
 const SIGN_Y = 3.42;
 const BOARDS = [0x3f7480, 0x4c828c, 0x386873, 0x5a8f96] as const;
 /** Wellpappe: u quer zu den Wellen, v von der Traufe zum First */
 const flute = (s: 1 | -1, lift: number) => (u: number, v: number): V3 => [(u - 0.5) * (SW + 1.1), SH - 0.18 + v * (GABLE + 0.2) + lift + 0.06 * Math.sin(u * 150), s * (SD / 2 + 0.5) * (1 - v)];
-export const shed: Model = model({
+/** Tor von 0 (zu) bis 1 (offen), Richtung des Wetterboots */
+export type ShedState = { readonly gate: number; readonly boat: number };
+export const shed = moving<ShedState>({
+  name: 'Kaischuppen', area: area(-5.1, 6.8, -3, 3, 6.3),
   base: (g) => {
     g.box(SW + 0.3, 0.12, SD + 0.3, 0, 0, 0, 0x7c6a5a);
     g.box(SW - 0.3, 0.06, SD - 0.3, 0, 0.12, 0, 0x9b7650, { snow: 0 });
@@ -220,7 +220,7 @@ export const shed: Model = model({
   },
   parts: [
     {
-      name: 'tor', at: [-GATE + 0.35, 0.16, SD / 2 + 0.2], motion: 'position.x von 0 (zu) bis −2,45 (offen)',
+      name: 'tor', at: [-GATE + 0.35, 0.16, SD / 2 + 0.2],
       base: (g) => { for (let i = 0; i < 7; i++) g.box(GATE / 7 - 0.02, 2.2, 0.08, -GATE / 2 + ((i + 0.5) * GATE) / 7, 0, 0, i % 2 ? HUE.band : 0xc9473c, { snow: 0.2 }); },
       detail: (g) => {
         for (const y of [0.15, 1.9]) g.box(GATE, 0.16, 0.06, 0, y, 0.07, HUE.cream, { snow: 0.4 });
@@ -230,7 +230,7 @@ export const shed: Model = model({
       },
     },
     {
-      name: 'wetterboot', at: [-3.2, SH + GABLE + 0.2, 0], motion: 'rotation.y in Windrichtung, Bug zeigt nach +z',
+      name: 'wetterboot', at: [-3.2, SH + GABLE + 0.2, 0],
       base: (g) => {
         g.beam([0, 0, 0], [0, 0.85, 0], 0.035, HUE.iron, { snow: 0 });
         // Papierboot
@@ -240,6 +240,7 @@ export const shed: Model = model({
       detail: nothing,
     },
   ],
+  pose: (s) => ({ tor: { x: -2.45 * s.gate }, wetterboot: { ry: s.boat } }),
   windows: [windowAt(SW / 2 + 1.8, 1.45, 0.825, 0, 0.8, 0.85, KIND.leser), windowAt(SW / 2 + 2.375, 1.4, -0.7, Math.PI / 2, 1.1, 0.95, KIND.regal), windowAt(-2.9, 1.7, SD / 2 + 0.09, 0, 1, 0.9, KIND.regal)],
   smokes: [[SW / 2 + 1.9, 4.1, -1.6]],
   lamps: [lampAt(0, 2.2, 0.8, 4.5, 0.8), lampAt(SW / 2 + 1.3, 2, 2, 4, 0.45)],
@@ -251,15 +252,13 @@ export const shed: Model = model({
 
 /* --------------------------------------------------------------- Treppe */
 /** Dominotreppe zur Stadt, steigt von x = 0 nach +x, Wand hinter z = −0,8. Tritte 1,4 breit, Podest auf halber Höhe. */
-export const STAIR_RUN = 0.36;
-const LANDING = 1.5;
-export function stairs(rise = 5.4): Model {
-  const n = Math.round(rise / 0.225), h = rise / n, half = Math.floor(n / 2);
+export const stairs = (() => {
+  const { n, rise, half, run: STAIR_RUN, landing: LANDING, step: h, length: total, middle: yl, foot: xl } = STAIRS;
   const x = (i: number) => (i + 0.5) * STAIR_RUN + (i >= half ? LANDING : 0), y = (i: number) => (i + 1) * h;
-  const total = n * STAIR_RUN + LANDING, yl = half * h, xl = half * STAIR_RUN;
   // Laufrichtung einer Holmseite: Anfang, Podest, Ende
   const run = (z: number, up: number): V3[] => [[0, up, z], [xl, yl + up, z], [xl + LANDING, yl + up, z], [total, rise + up, z]];
-  return model({
+  return still({
+    name: 'Dominotreppe', area: area(-0.1, 10.2, -0.8, 0.8, 6.5),
     lamps: [lampAt(xl + LANDING / 2, yl + 1.6, 0.3, 5, 0.6)],
     base: (g) => {
       g.beam([xl + LANDING - 0.05, yl, -0.62], [xl + LANDING - 0.05, yl + 2, -0.62], 0.05, HUE.iron);
@@ -293,7 +292,7 @@ export function stairs(rise = 5.4): Model {
       seat(g, both(sack(HUE.sand, HUE.glass)), [[xl + LANDING + 2.7, 0, 0, 1.4], [xl + LANDING + 2.75, 0.4, 0, 1.6]]);
     },
   });
-}
+})();
 
 /* -------------------------------------------------- Kaigut und Aufbau */
 const GOODS: readonly (readonly [number, Seat])[] = [
@@ -302,7 +301,8 @@ const GOODS: readonly (readonly [number, Seat])[] = [
 const HOOKS: readonly Seat[] = [[-17, 0, -0.95], [-10.5, 0, -0.95], [-1.6, 0, -0.95], [5.2, 0, -0.95], [12, 0, -0.95], [18.6, 0, -0.95]];
 /** Alles Lose auf 40 Einheiten Kai: Poller, Kisten, Fässer, Leinen, Lichterkette */
 const CHAIN: readonly [V3, V3][] = [[[-9.6, 3.1, -7.2], [1.6, 3.2, -5.2]], [[10.4, 3.2, -4.8], [15.2, 3, -5.2]]];
-export const quayGoods: Model = model({
+export const quayGoods = still({
+  name: 'Kaigut', area: area(-17.4, 19, -8.9, -0.6, 3.3),
   base: (g) => {
     seat(g, bollard.base, HOOKS);
     for (const [c, s] of GOODS) seat(g, crate(c).base, [s]);
@@ -330,12 +330,10 @@ export const quayGoods: Model = model({
   },
   lamps: CHAIN.flatMap(([a, b]) => chainLamps(a, b)),
 });
-/** Fertiger Hafen: 40 lang, 11 tief, Mitte der Kaikante im Ursprung. Der Imbiss liegt daneben auf seinem Floß. */
-export const harbour: readonly Placed[] = [
-  ...[-16, -8, 0, 8, 16].map((x) => ({ name: 'kai', model: quay, at: [x, 0, 0] as const, ry: 0 })),
-  { name: 'kran', model: crane, at: [-6.4, 0, -2.7], ry: 0 },
-  { name: 'schuppen', model: shed, at: [6, 0, -7.4], ry: 0 },
-  { name: 'treppe', model: stairs(), at: [-19.6, 0, -10.1], ry: 0 },
-  { name: 'kaigut', model: quayGoods, at: [0, 0, 0], ry: 0 },
-  ...([[-15, -2.4], [1.2, -2.2], [13.4, -2.4]] as const).map(([x, z]) => ({ name: 'laterne', model: lantern, at: [x, 0, z] as const, ry: 0 })),
-];
+/* -------------------------------------------------------- Laufbrücke */
+/** Kurze Laufbrücke aus Eisstielen zwischen Kai und Imbissfloß, begehbar entlang x */
+export const gangway = still({
+  name: 'Laufbrücke', area: area(-0.8, 0.8, -0.7, 0.7, 0.1),
+  base: (g) => { for (let i = 0; i < 3; i++) g.box(1.5, 0.05, 0.43, 0, 0.005, (i - 1) * 0.45, [0xc79a62, 0xd2a870, 0xb98a54][i]!, { snow: 0.4 }); },
+  detail: (g) => { for (const x of [-0.45, 0, 0.45]) g.box(0.07, 0.03, 1.3, x, 0.055, 0, HUE.woodDark, { snow: 0.3 }); },
+});

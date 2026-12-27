@@ -1,7 +1,6 @@
-import type * as THREE from 'three';
 import type { Geo } from '../../view/geo.ts';
 import { fbm } from '../../core/math.ts';
-import { HUE, dot, hoop, lampAt, line, match, model, nothing, patch, ring, seat, sheet, slat, turn, type Model, type V3 } from './kit.ts';
+import { HUE, dot, hoop, lampAt, line, match, moving, nothing, patch, ring, seat, sheet, slat, turn, type V3, area } from './kit.ts';
 import { anchor, barrel, coil, sack } from './clutter.ts';
 
 /*
@@ -93,11 +92,15 @@ const detail = (g: Geo): void => {
 };
 const sandCone = (g: Geo): void => { g.cone(0.32, 0.26, 0, 0, 0, HUE.sand, { snow: 0.1 }, 12); };
 
-export const sandWinch: Model = model({
+/** `up`: 0 Fingerhut im Schacht, 1 oben an der Rutsche; `tip`: 0 aufrecht, 1 ausgekippt; `full`: Sand im Fingerhut */
+export type WinchState = { readonly up: number; readonly tip: number; readonly full: boolean };
+const LIFT = 3.3, RIM = 0.95;
+export const sandWinch = moving<WinchState>({
+  name: 'Sandwinde', area: area(-7.2, 5.7, -4.4, 5.3, 8.8),
   base, detail,
   parts: [
     {
-      name: 'trommel', at: DRUM, motion: 'über poseWinch: rotation.z',
+      name: 'trommel', at: DRUM,
       base: (g) => {
         g.cyl(DRUM_R - 0.06, DRUM_R - 0.06, 1.2, 0, -0.6, 0, HUE.rope, { rx: Math.PI / 2, snow: 0 }, 16);
         for (const s of [-1, 1]) turn(g, [[0, -0.06], [0.72, -0.06], [0.76, 0], [0.72, 0.06], [0, 0.06]], 0, 0, s * 0.62, HUE.wood, { rx: Math.PI / 2, seg: 20, snow: 0 });
@@ -112,29 +115,33 @@ export const sandWinch: Model = model({
       },
     },
     {
-      name: 'rolle', at: [0.12, WHEEL_Y, 0], motion: 'über poseWinch: rotation.z',
+      name: 'rolle', at: [0.12, WHEEL_Y, 0],
       base: (g) => turn(g, [[0, -0.11], [0.42, -0.11], [0.3, 0], [0.42, 0.11], [0, 0.11]], 0, 0, 0, HUE.rule, { rx: Math.PI / 2, seg: 20, snow: 0 }),
       detail: (g) => { for (const s of [-1, 1] as const) for (const [x, y] of ring(4, 0.22)) dot(g, 0.06, x, y, s * 0.118, HUE.ink, { ry: s > 0 ? 0 : Math.PI }); },
     },
     {
-      name: 'fingerhut', at: [-0.2, 1.6, 0], motion: 'über poseWinch: position.y; Rand oben, zum Leeren rotation.z = 2,2',
-      base: (g) => {
+      name: 'bügel', at: [-0.2, 0, 0],
+      base: (g) => line(g, [[0, 0, -0.68], [0, 0.45, -0.45], [0, 0.65, 0], [0, 0.45, 0.45], [0, 0, 0.68]], 0.035, HUE.iron, { snow: 0 }),
+      detail: nothing,
+    },
+    {
+      // Hängt mit dem Rand im Bügel und kippt darin zur Rutsche.
+      name: 'fingerhut', parent: 'bügel', at: [0, 0, 0],
+      base: (g) => g.at(0, -RIM, 0, 0, () => {
         turn(g, [[0, 0], [0.3, 0.02], [0.42, 0.16], [0.56, 0.9], [0.62, 0.92], [0.62, 1.0], [0.55, 1.0]], 0, 0, 0, HUE.steel, { seg: 22, snow: 0 });
         turn(g, [[0.55, 1.0], [0.5, 0.82]], 0, 0, 0, 0x7d878d, { seg: 22, snow: 0 });
-        turn(g, [[0.52, 0.84], [0.3, 0.98], [0, 1.04]], 0, 0, 0, HUE.sand, { seg: 16, snow: 0 });
-        line(g, [[-0.58, 0.95, 0], [-0.4, 1.4, 0], [0, 1.6, 0], [0.4, 1.4, 0], [0.58, 0.95, 0]], 0.035, HUE.iron, { snow: 0 });
-      },
-      detail: (g) => { for (let k = 0; k < 48; k++) { const a = (k % 12) * 0.5236 + (Math.floor(k / 12) % 2) * 0.26, y = 0.28 + Math.floor(k / 12) * 0.15, r = 0.435 + (y - 0.16) * 0.189; dot(g, 0.038, Math.sin(a) * r, y, Math.cos(a) * r, 0x6d787e, { ry: a }); } },
+      }),
+      detail: (g) => g.at(0, -RIM, 0, 0, () => { for (let k = 0; k < 48; k++) { const a = (k % 12) * 0.5236 + (Math.floor(k / 12) % 2) * 0.26, y = 0.28 + Math.floor(k / 12) * 0.15, r = 0.435 + (y - 0.16) * 0.189; dot(g, 0.038, Math.sin(a) * r, y, Math.cos(a) * r, 0x6d787e, { ry: a }); } }),
     },
-    { name: 'förderseil', at: [-0.2, WHEEL_Y, 0], motion: 'über poseWinch: scale.y ist die Seillänge', base: (g) => g.box(0.045, 1, 0.045, 0, -1, 0, HUE.rope, { snow: 0 }), detail: nothing },
+    { name: 'sand', parent: 'fingerhut', at: [0, -RIM, 0], base: (g) => turn(g, [[0.52, 0.84], [0.3, 0.98], [0, 1.04]], 0, 0, 0, HUE.sand, { seg: 16, snow: 0 }), detail: nothing },
+    { name: 'förderseil', at: [-0.2, WHEEL_Y, 0], base: (g) => g.box(0.045, 1, 0.045, 0, -1, 0, HUE.rope, { snow: 0 }), detail: nothing },
   ],
+  pose: ({ up, tip, full }) => {
+    const y = -0.9 + up * LIFT + RIM;
+    return {
+      'bügel': { y }, fingerhut: { rz: tip * 2.2 }, sand: { show: full }, 'förderseil': { sy: WHEEL_Y - y - 0.65 },
+      trommel: { rz: -(up * LIFT) / DRUM_R }, rolle: { rz: -(up * LIFT) / 0.32 },
+    };
+  },
   lamps: [lampAt(1.02, 4.9, 1.2, 7, 0.8), lampAt(-3, 2, 0, 4, 0.3)],
 });
-/** Stellt die Winde: 0 Fingerhut im Schacht, 1 oben an der Rutsche. */
-export function poseWinch(p: Readonly<Record<string, THREE.Object3D>>, up: number): void {
-  const y = -0.9 + up * 3.3;
-  p.fingerhut!.position.y = y;
-  p.förderseil!.scale.y = WHEEL_Y - y - 1.6;
-  p.trommel!.rotation.z = -(up * 3.3) / DRUM_R;
-  p.rolle!.rotation.z = -(up * 3.3) / 0.32;
-}
