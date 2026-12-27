@@ -136,9 +136,9 @@ export const gasthof: Model<GasthofState> = {
       if (n === 1) for (let i = 0; i < 3; i++) g.ball(0.06, 0.1 - i * 0.09, 0.85 + (i === 1 ? 0.07 : 0), 0.32, [WARE.salz, WARE.mehl, COLD][i]!, DRY, 7);
       for (let k = 0; k < 3; k++) {
         const a = k * 2.1 + 0.4, bx = Math.cos(a) * 1.08, bz = Math.sin(a) * 1.08;
-        g.cyl(0.25, 0.21, 0.42, bx, 0, bz, C.brett, DRY, 9);
+        g.cyl(0.2, 0.27, 0.42, bx, 0, bz, C.brett, DRY, 9);
         const c = [WARE.band, WARE.papier, WARE.glas, WARE.salz][(k + n) % 4]!;
-        g.cyl(0.29, 0.31, 0.14, bx, 0.4, bz, c, { snow: 0.1 }, 10);
+        g.cyl(0.25, 0.27, 0.14, bx, 0.4, bz, c, { snow: 0.1 }, 10);
         g.box(0.3, 0.34, 0.05, bx + Math.cos(a) * 0.27, 0.12, bz + Math.sin(a) * 0.27, c, { ry: -a + Math.PI / 2, snow: 0 });
         g.box(0.3, 0.06, 0.06, bx + Math.cos(a) * 0.27, 0.16, bz + Math.sin(a) * 0.27, WARE.mehl, { ry: -a + Math.PI / 2, snow: 0 });
       }

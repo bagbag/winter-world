@@ -7,11 +7,14 @@ import { C, DRY, WARE, circle, lathe, pen, slab, windowAt, type Model, type V3 }
  * Umladehalle Kragenknopf: Bahnsteiginsel unter einem Hemdknopf, mit rotem Faden angenäht.
  * Die Gleise laufen in z-Richtung links und rechts vorbei.
  */
-export const GLEIS = { /** Abstand der beiden Gleismitten von der Hallenmitte */ x: 4.85, /** lichte Höhe unter dem Dachrand */ clear: 4.35 } as const;
+export const GLEIS = { /** Abstand der beiden Gleismitten von der Hallenmitte */ x: 4.85, /** lichte Höhe unter dem leeren, hochgezogenen Kranhaken; das Dach selbst liegt höher */ clear: 3 } as const;
 const PLAT = 0.3, HALF = GLEIS.x - 1.35, LEN = 16.4, R = 6.5, ROOF = 4.5, HOLE = 1.5;
 const RAIL_Z = 3.7, RAIL_Y = 3.95;
 
-export type KragenknopfState = { /** Umlauf der Laufkatze 0…1: links greifen, rechts absetzen, leer zurück */ readonly turn: number };
+export type KragenknopfState = { /**
+   * Umlauf der Laufkatze 0…1: links greifen, rechts absetzen, leer zurück. Nur laufen lassen, wenn auf beiden Gleisen
+   * offene Wagen stehen: Die Last hängt tiefer als ein Lokdach und erscheint und verschwindet auf Ladehöhe. Ruhe: 0,85.
+   */ readonly turn: number };
 
 const goods = [WARE.holz, WARE.band, WARE.papier, WARE.mehl, WARE.glas, WARE.salz];
 /** Stapel sortiert nach Farben, nicht nach Zielen. */

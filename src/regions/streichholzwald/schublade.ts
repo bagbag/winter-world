@@ -1,4 +1,4 @@
-import { clamp, makeRng, TAU } from '../../core/math.ts';
+import { clamp, makeRng, smooth, TAU } from '../../core/math.ts';
 import type { Geo } from '../../view/geo.ts';
 import { C, DRY, WARE, matchstick, mirror, pen, slab, threadEnd, type Model, type P2 } from './kit.ts';
 
@@ -88,7 +88,8 @@ export const schublade: Model<SchubladeState> = {
       const x = s * (W / 2 + 0.05);
       for (let i = 0; i < 90; i++) g.box(0.02, 0.06, 0.06 + rng() * 0.12, x, Y + 0.6 + rng() * (H - 1.3), rng.range(-6.1, 6.1), rng() < 0.5 ? 0x6b433a : 0x2f1a18, DRY);
       for (let i = 0; i < 7; i++) g.box(0.12, 0.95, 0.12, x + s * 1.2, -0.1, -6 + i * 2, C.spanDunkel);
-      for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) {
+      // Links bleibt das vordere Feld offen: dort lehnt die Leiter.
+      for (let i = 0; i < (s < 0 ? 5 : 6); i++) for (let k = 0; k < 4; k++) {
         const u = k / 4, v = (k + 1) / 4, sag = (t: number) => 0.76 - Math.sin(t * Math.PI) * 0.16;
         g.beam([x + s * 1.2, sag(u), -6 + (i + u) * 2], [x + s * 1.2, sag(v), -6 + (i + v) * 2], 0.03, WARE.band, DRY);
       }
@@ -136,7 +137,7 @@ export const schublade: Model<SchubladeState> = {
       name: 'lade', at: [0, Y + T + 0.05, 0],
       draw: (g) => {
         const paper = 0xe9d6ae;
-        g.box(TW, 0.16, TL, 0, 0, 0, C.span);
+        g.box(TW - 0.04, 0.18, TL - 0.04, 0, -0.02, 0, C.span);
         for (const s of [-1, 1]) {
           g.box(WALL, TH, TL, s * (TW / 2 - WALL / 2), 0, 0, paper);
           g.box(WALL + 0.04, 0.07, TL + 0.04, s * (TW / 2 - WALL / 2), TH - 0.05, 0, WARE.papier);
@@ -150,6 +151,11 @@ export const schublade: Model<SchubladeState> = {
         g.cyl(0.36, 0.42, 0.34, 0, 1.11, TL / 2 + 0.17, WARE.band, { rx: Math.PI / 2 }, 16);
         g.torus(0.56, 0.07, 0, 1.28, TL / 2 + 0.02, C.messing);
         for (const s of [-1, 1]) for (let i = 0; i < 2; i++) matchstick(g, [s * (3 + i * 0.7), 1, TL / 2 + 0.05], [s * (3 + i * 0.7), 2.7, TL / 2 + 0.05], 0.2, { snow: 0, color: 0xc99a4c });
+      },
+    },
+    {
+      name: 'zettel', at: [0, Y + T + 0.05, 0],
+      draw: (g) => {
         // Einkaufszettel an der Unterseite: Leim, Watte, Kekse, mehr Kekse
         g.at(-1.4, -0.72, TL / 2 - 0.3, 0.06, () => {
           g.box(1.16, 1.5, 0.02, 0, -0.75, 0, C.papier, { rz: 0.03 });
@@ -192,7 +198,9 @@ export const schublade: Model<SchubladeState> = {
   ],
   pose: ({ open, fill }) => {
     const z = clamp(open) * LADE.travel, h = clamp(fill) * (FULL - LAYER), some = fill > 0.005;
-    return { lade: { z }, stapel: { z, sy: Math.max(h, 0.001), show: some && h > 0.02 }, decklage: { z, y: h, show: some } };
+    // Der Zettel rollt sich erst aus, wenn die Unterseite vor der Hülse liegt.
+    const roll = smooth(0.62, 1.5, z);
+    return { lade: { z }, zettel: { z, sy: Math.max(roll, 0.001), show: roll > 0.01 }, stapel: { z, sy: Math.max(h, 0.001), show: some && h > 0.02 }, decklage: { z, y: h, show: some } };
   },
   lamps: [{ x: 0, y: 1.6, z: L / 2 + 5, r: 9, color: C.warm, power: 0.55 }, { x: -6, y: 1.6, z: 0, r: 7, color: C.warm, power: 0.4 }, { x: 6, y: 1.6, z: 0, r: 7, color: C.warm, power: 0.4 }],
   windows: [],
