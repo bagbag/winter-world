@@ -1,7 +1,5 @@
 import * as THREE from 'three';
-import { damp } from '../../../core/math.ts';
-import { Geo } from '../../../view/geo.ts';
-import { matStatic } from '../../../view/material.ts';
+import type { Beast } from '../../../view/folk/beasts.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 
@@ -26,46 +24,22 @@ export const scene: Scene = {
       g.cyl(0.11, 0.11, 0.22, 0.6, 1.5, 0.55, 0xffc070, { glow: -2.6, snow: 0 }, 6);
     });
     site.lamp({ x: -68.4, z: 34, r: 6.5, color: 0xffb765, power: 0.85, q: -1 });
-    // Rehe
-    const deer = ([[-66, 34, 0.4], [-68.4, 35.5, -0.9], [-88, 22, 2], [-97, -26, 1]] as const).map(([x, z, r], i) => {
-      const d = new THREE.Group();
-      const b = new Geo();
-      b.snow = 0.4;
-      const c = 0x8a5f3f;
-      b.ball(0.3, 0, 0.85, 0, c, { sz: 1.75, sy: 0.95 }, 9);
-      for (const sx of [-1, 1]) for (const sz of [-0.34, 0.36]) b.cyl(0.045, 0.03, 0.72, sx * 0.13, 0, sz, 0x6e4a30, { snow: 0 }, 5);
-      b.ball(0.09, 0, 0.98, -0.5, 0xf2ece0, { snow: 0 }, 6);
-      d.add(b.mesh(matStatic));
-      const h = new Geo();
-      h.snow = 0;
-      h.cyl(0.08, 0.13, 0.55, 0, 0, 0.05, c, { rx: 0.35 }, 7);
-      h.ball(0.12, 0, 0.6, 0.28, c, { sz: 1.6 }, 8);
-      h.ball(0.04, 0, 0.57, 0.48, 0x201612, {}, 5);
-      for (const s of [-1, 1]) {
-        h.ball(0.06, s * 0.13, 0.72, 0.16, c, { sx: 1.5, sy: 0.7 }, 6);
-        if (i % 2 === 0) {
-          h.beam([s * 0.05, 0.7, 0.18], [s * 0.22, 1.08, 0.08], 0.018, 0xc9b48c);
-          h.beam([s * 0.15, 0.92, 0.12], [s * 0.12, 1.12, 0.3], 0.014, 0xc9b48c);
-        }
-      }
-      const head = h.mesh(matStatic);
-      head.position.set(0, 0.95, 0.42);
-      d.add(head);
-      d.position.set(x, heightAt(x, z), z);
-      d.rotation.y = r;
-      group.add(d);
-      return d;
-    });
+    // Rehe: Wege, Fressen und Horchen bestimmt die Simulation. Zwei der vier tragen ein Geweih.
+    const beasts = [0, 1, 2, 3].map((i): Beast => ({ kind: i % 2 ? 'reh' : 'hirsch', x: 0, y: 0, z: 0, heading: 0, pose: 'steh', alpha: 0, seed: i / 4 }));
 
     return {
       group,
-      update: (w, dt) => {
-        const fox = w.people.fox;
-        deer.forEach((d, i) => {
-          const alert = fox.visible && Math.hypot(fox.x - d.position.x, fox.z - d.position.z) < 22;
-          const graze = !alert && Math.sin(w.time * 0.16 + i * 2) > 0.1, head = d.children[1]!;
-          head.rotation.x = damp(head.rotation.x, graze ? 1.5 : 0, 1.8, dt);
-          head.rotation.y = damp(head.rotation.y, graze ? 0 : Math.sin(w.time * 0.3 + i) * 0.7, 2, dt);
+      beasts,
+      update: (w) => {
+        beasts.forEach((b, i) => {
+          const d = w.people.wild.deer[i];
+          if (!d) return;
+          b.x = d.x;
+          b.y = d.y;
+          b.z = d.z;
+          b.heading = d.heading;
+          b.alpha = 1;
+          b.pose = d.speed > 0.06 ? 'geh' : d.alert ? 'schau' : d.graze > 0.5 ? 'frisst' : 'steh';
         });
       },
     };

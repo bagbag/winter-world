@@ -29,7 +29,7 @@ export type Build = { readonly girth: number; readonly head: number };
 
 export const NECK = 0.835, HIP = 0.42, WAIST = 0.52, SHOULDER = 0.75, SHOULDER_X = 0.175, LEG = 0.18, UPPER = 0.175, FORE = 0.19, ANKLE = 0.06;
 /** Augen, Brauen und Mund in Ruhelage */
-export const FACE = { eyeY: 1.0, browY: 1.052, browX: 0.066, mouthY: 0.928 };
+export const FACE = { eyeY: 1.0, browY: 1.052, browX: 0.066, mouthY: 0.928, mouthZ: 0.15 };
 
 type M = Float64Array;
 const m3 = (): M => new Float64Array(9), v3 = (): M => new Float64Array(3);
@@ -106,6 +106,8 @@ function bone(o: M, a: M, b: M, u: number, v: number, w: number): void {
 export type Grip = { l: Float32Array; r: Float32Array; chest: Float32Array; head: Float32Array; yaw: number };
 export const newGrip = (): Grip => ({ l: new Float32Array(3), r: new Float32Array(3), chest: new Float32Array(12), head: new Float32Array(12), yaw: 0 });
 
+const knee = new Float64Array(4);
+
 /** Gelenkwerte → Knochenlagen ab `at` in `out`. */
 export function solve(j: Float32Array, build: Build, out: Float32Array, at: number, grip: Grip): void {
   const o = (b: number) => at + b * 12, g = (k: number): number => j[k]!;
@@ -133,10 +135,18 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     put(out, o(b), rz ? T : Rk, p, x * f, NECK + up(y), 0, sx, sy, 1);
   };
   part(B.eyes, 0, FACE.eyeY, 0, 0, Math.max(0.09, g(J.eyes)));
-  part(B.browL, FACE.browX, FACE.browY, g(J.brow), -g(J.frown), 1);
-  part(B.browR, -FACE.browX, FACE.browY, g(J.brow), g(J.frown), 1);
+  part(B.browL, FACE.browX, FACE.browY, g(J.brow), g(J.frown), 1);
+  part(B.browR, -FACE.browX, FACE.browY, g(J.brow), -g(J.frown), 1);
   const smile = g(J.smile), open = g(J.open);
-  part(B.mouth, 0, FACE.mouthY, 0, smile < 0 ? Math.PI : 0, Math.max(0.12, Math.abs(smile)) * (open > 0.12 ? 0.001 : 1), open > 0.12 ? 0.001 : 1);
+  // Ein betrübter Mund ist der umgedrehte; er kippt mit, damit er der Rundung nach unten folgt.
+  if (smile < 0) {
+    turn(L, 0.72, 0, 0);
+    mul(R1, Rk, L);
+    turn(L, 0, 0, Math.PI);
+    mul(T, R1, L);
+  } else T.set(Rk);
+  move(p, Rk, 0, up(FACE.mouthY), FACE.mouthZ * f, pk);
+  put(out, o(B.mouth), T, p, 0, NECK + up(FACE.mouthY), FACE.mouthZ * f, open > 0.12 ? 0.001 : 1, open > 0.12 ? 0.001 : Math.max(0.12, Math.abs(smile)), 1);
   part(B.open, 0, FACE.mouthY, 0, 0, open > 0.12 ? open : 0.001, open > 0.12 ? 0.75 + open * 0.25 : 0.001);
   turn(L, -0.5 * g(J.swing), 0, g(J.sway));
   mul(T, Rk, L);
@@ -164,7 +174,7 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     (i ? grip.r : grip.l).set(h);
   }
   // Beine
-  let mean = 0, first = 0, spread = 0;
+  let mean = 0;
   for (let i = 0; i < 2; i++) {
     const side = i ? -1 : 1, a = i ? J.footRX : J.footLX, pitch = g(a + 3), yaw = side * g(J.toes);
     move(s, Rh, side * 0.075, 0, 0, ph);
@@ -180,14 +190,16 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     put(out, o(i ? B.footR : B.footL), Rf, h, side * 0.075, ANKLE, 0);
     const ang = Math.atan2(e[2]! - s[2]!, s[1]! - e[1]!);
     mean += ang / 2;
-    if (i) spread = Math.abs(ang - first);
-    else first = ang;
+    knee[i * 2] = s[1]! - e[1]!;
+    knee[i * 2 + 1] = e[2]! - s[2]!;
   }
-  // Der Saum folgt beiden Knien und wird mit dem Schritt weiter. Beim Gehen hängt er fast ruhig, erst im Sitzen liegt er auf.
-  turn(L, -(mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12), 0, 0);
+  // Der Saum hängt beim Gehen fast ruhig, liegt im Sitzen auf und wird nur so weit, wie das vordere Knie es verlangt.
+  const slope = mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, cs = Math.cos(slope), sn = Math.sin(slope);
+  turn(L, -slope, 0, 0);
   move(p, Rh, 0, 0, 0, ph);
   T.set(L);
-  const wide = 1 + Math.min(0.34, spread * 0.27), x2 = Math.max(1, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
+  const reach = Math.max(Math.abs(knee[1]! * cs - knee[0]! * sn), Math.abs(knee[3]! * cs - knee[2]! * sn)) + 0.08;
+  const wide = Math.max(1, Math.min(1.5, reach / 0.165)), x2 = Math.max(1, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
   turn(Rf, 0, g(J.hipYaw) * 0.5, g(J.hipRoll) * 0.5);
   mul(R1, Rf, T);
   put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1, wide);

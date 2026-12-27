@@ -1,0 +1,383 @@
+import { makeRng } from '../core/math.ts';
+import type { XZ } from '../core/path.ts';
+import { doorNode, poi, walk, type House } from '../world/layout.ts';
+import type { Hold, People, Person, Pose } from './people.ts';
+import type { World } from './world.ts';
+
+/**
+ * Besuche: was es an einem Ort zu tun gibt, sind Daten (`Offer`), was jemand am Tag vorhat, ebenso (`PlanStep`).
+ * Wählen, Hingehen, Platz belegen, Tun und Freigeben stehen einmal hier.
+ */
+export type Script = Generator<void, void, void>;
+/** Wie `Script`, meldet am Ende aber, ob es geklappt hat. */
+export type Attempt = Generator<void, boolean, void>;
+export type OfferKind = 'essen' | 'kaufen' | 'schauen' | 'spielen' | 'sitzen' | 'feiern' | 'helfen';
+/** „stadt/see:bank“: Region, Areal, Angebot */
+export type OfferId = `${string}/${string}:${string}`;
+/** Name eines Wegpunktes in `poi` */
+export type NodeName = string;
+/** Platz für genau eine Figur. `via` sind Zwischenpunkte ab dem Wegpunkt, `lift` ist die Höhe über dem Boden (Bank, Rampe). */
+export type Stand = { readonly at: XZ; readonly face: XZ; readonly via?: readonly XZ[]; readonly lift?: number };
+export type Offer = {
+  readonly id: OfferId; readonly kind: OfferKind;
+  /** Mehrere Eingänge: der nächste gilt */
+  readonly node: NodeName | readonly NodeName[];
+  /** Einzelplätze oder nur eine Höchstzahl, wenn `script` oder ein Innenraum die Leute aufnimmt */
+  readonly room: readonly Stand[] | number;
+  readonly pose?: Pose;
+  /** In der Hand: auf dem Hinweg, während des Aufenthalts, auf dem Heimweg */
+  readonly bring?: Hold; readonly hold?: Hold; readonly take?: Hold;
+  /** Aufenthalt in Sekunden. Endet früher, wenn der Ort schließt, Sturm aufzieht oder der Tagesplan weitergeht. */
+  readonly stay: readonly [min: number, max: number];
+  readonly notes: readonly [string, ...string[]];
+  readonly hours?: readonly [from: number, to: number];
+  readonly open?: (w: World) => boolean;
+  /** 0 heißt: nichts für diese Figur. Ohne Angabe 1. */
+  readonly appeal?: (p: Person, w: World) => number;
+  /** Findet hinter dieser Tür statt (`door`): unsichtbar, `room` ist eine Höchstzahl. Auch bei Sturm offen. */
+  readonly inside?: string;
+  /** Statt Stehen und Bleiben. Läuft bis `a.over(p)` und endet am eigenen Stand oder am Wegpunkt. Weg, Platz und Rückgabe macht trotzdem der Kern. */
+  readonly script?: (p: Person, a: Acting, stand: Stand | null) => Script;
+};
+/** `at: HOME` ist die eigene Haustür. Ein genanntes Angebot gilt einmal, Arten gelten so lange, bis der nächste Schritt beginnt. */
+export type PlanStep = { readonly hour: number; readonly text: string } & (
+  | { readonly at: NodeName; readonly pose?: Pose; readonly hold?: Hold; readonly asleep?: boolean }
+  | { readonly visit: OfferId | readonly OfferKind[] }
+);
+export const HOME = 'heim';
+/** Geht vor dem Tagesplan, sobald `due` gilt: der Laternenumzug. */
+export type Call = { readonly due: () => boolean; readonly run: () => Script };
+/** Tür zu einem Innenraum. Heraus kommt man einzeln. */
+export type Door = { readonly key: string; readonly at: XZ; readonly ry: number; readonly node: number; readonly house: House | null; free: number };
+/** Bausteine für eigene Abläufe eines Angebots */
+export interface Acting {
+  readonly world: World;
+  walk(p: Person, to: NodeName): Script;
+  line(p: Person, to: XZ, speed?: number): Script;
+  stay(p: Person, seconds: number, note: string, pose?: Pose, face?: XZ): Script;
+  home(p: Person): Script;
+  visit(p: Person, what: OfferId | readonly OfferKind[]): Attempt;
+  /** Zeit zu gehen: Aufenthalt vorbei, Ort zu, Sturm oder nächster Schritt im Tagesplan */
+  over(p: Person): boolean;
+}
+type Room = { readonly offer: Offer; readonly nodes: readonly number[]; readonly seats: (Person | null)[]; readonly going: Set<Person> };
+
+/** Stunden, gern über Mitternacht */
+export const within = (h: number, [a, b]: readonly [number, number]): boolean => (a < b ? h >= a && h < b : h >= a || h < b);
+/** Weltstunde in Sekunden; world.ts rechnet mit 660 Sekunden je Tag */
+export const HOUR = 660 / 24;
+
+export class Visits implements Acting {
+  readonly world: World;
+  readonly rooms = new Map<OfferId, Room>();
+  readonly doors = new Map<string, Door>();
+  private readonly people: People;
+  private readonly rng = makeRng(1206);
+  private readonly ends = new Map<Person, () => boolean>();
+
+  constructor(people: People) {
+    this.people = people;
+    this.world = people.w;
+  }
+
+  /* ------------------------------------------------------------ Angebote */
+
+  door(key: string, node: number, at: XZ, ry: number, house: House | null = null): void {
+    this.doors.set(key, { key, at, ry, node, house, free: 0 });
+  }
+  add(...offers: readonly Offer[]): void {
+    for (const o of offers) {
+      const nodes = [o.node].flat().map((n) => poi[n] ?? -1);
+      if (this.rooms.has(o.id)) throw new Error(`Angebot doppelt: ${o.id}`);
+      if (nodes.some((n) => n < 0)) throw new Error(`Angebot ${o.id}: Wegpunkt ${o.node} fehlt`);
+      if (o.inside !== undefined && (!this.doors.has(o.inside) || typeof o.room !== 'number')) throw new Error(`Angebot ${o.id}: Innenraum braucht eine Tür und eine Höchstzahl`);
+      this.rooms.set(o.id, { offer: o, nodes, seats: Array<Person | null>(typeof o.room === 'number' ? o.room : o.room.length).fill(null), going: new Set() });
+    }
+  }
+  private room(id: OfferId): Room {
+    const r = this.rooms.get(id);
+    if (!r) throw new Error(`Angebot ${id} gibt es nicht`);
+    return r;
+  }
+  /** Wer an diesem Angebot gerade einen Platz hat */
+  at(id: OfferId): Person[] {
+    return this.room(id).seats.filter((p) => p !== null);
+  }
+  /** Wie viele Leute sind hinter dieser Tür? */
+  crowd(key: string): number {
+    let n = 0;
+    for (const p of this.people.list) if (p.within === key) n++;
+    return n;
+  }
+  isOpen(o: Offer): boolean {
+    const w = this.world;
+    return (!o.hours || within(w.hour, o.hours)) && (o.inside !== undefined || w.weather.kind !== 'sturm') && (!o.open || o.open(w));
+  }
+  /** Offen, bis man ankommt: Wer einen Termin hat, geht schon vorher los. */
+  private soon(o: Offer): boolean {
+    const w = this.world;
+    return this.isOpen(o) || (!!o.hours && within((w.hour + 3) % 24, o.hours) && (o.inside !== undefined || w.weather.kind !== 'sturm') && (!o.open || o.open(w)));
+  }
+  private nearest(p: Person, r: Room): [node: number, dist: number] {
+    let best = r.nodes[0]!, bd = Infinity;
+    for (const n of r.nodes) {
+      const d = this.people.distance(p.node, n);
+      if (d < bd) [best, bd] = [n, d];
+    }
+    return [best, bd];
+  }
+
+  private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>): Room | null {
+    if (typeof what === 'string') {
+      const r = this.room(what);
+      return tried.has(r) || !this.soon(r.offer) ? null : r;
+    }
+    const list: [Room, number][] = [];
+    let sum = 0;
+    for (const r of this.rooms.values()) {
+      const o = r.offer;
+      if (!what.includes(o.kind) || tried.has(r) || !this.isOpen(o)) continue;
+      const a = o.appeal ? o.appeal(p, this.world) : 1;
+      if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
+      const d = this.nearest(p, r)[1];
+      if (d === Infinity || (o.hours && !within((this.world.hour + d / p.pace / HOUR + 0.3) % 24, o.hours))) continue;
+      const k = (a / (1 + d / 40)) * (p.last === o.id ? 0.2 : 1);
+      list.push([r, k]);
+      sum += k;
+    }
+    let q = this.rng() * sum;
+    for (const [r, k] of list) if ((q -= k) <= 0) return r;
+    return list.at(-1)?.[0] ?? null;
+  }
+
+  /** Belegt einen freien Platz; den Rückgabewert im `finally` freigeben. */
+  claim(p: Person, id: OfferId): { stand: Stand | null; free: () => void } | null {
+    return this.seat(p, this.room(id));
+  }
+  private seat(p: Person, r: Room): { stand: Stand | null; free: () => void } | null {
+    const open = r.seats.flatMap((s, i) => (s ? [] : [i]));
+    if (!open.length) return null;
+    const i = this.rng.pick(open);
+    r.seats[i] = p;
+    return { stand: typeof r.offer.room === 'number' ? null : r.offer.room[i]!, free: () => void (r.seats[i] === p && (r.seats[i] = null)) };
+  }
+
+  /** Käme jemand, der gerade nichts Festes vorhat, dorthin mit? */
+  wants(p: Person, id: OfferId): boolean {
+    const r = this.room(id), s = p.day?.steps[p.day.starts ? this.step(p) : 0];
+    if (!p.aim || p.aim === id || !s || !('visit' in s) || typeof s.visit === 'string') return false;
+    return this.isOpen(r.offer) && (r.offer.appeal?.(p, this.world) ?? 1) > 0 && r.seats.filter((q) => !q).length > r.going.size;
+  }
+
+  /* -------------------------------------------------------------- Besuch */
+
+  /** `here`: Nach einem Zeitsprung steht er schon dort. false: zu, voll, unerreichbar oder `end` kam dazwischen. */
+  *visit(p: Person, what: OfferId | readonly OfferKind[], end: () => boolean = () => false, here = false): Attempt {
+    const tried = new Set<Room>();
+    for (let miss = 0; miss < 2 && !end(); ) {
+      const guest = p.aim && !tried.has(this.room(p.aim)) && this.soon(this.room(p.aim).offer) ? this.room(p.aim) : null;
+      const r = guest ?? this.choose(p, what, tried);
+      if (!r) return false;
+      // Auf dem Hinweg darf eine Bekanntschaft das Ziel ändern (meet.ts).
+      p.aim = r.offer.id;
+      try {
+        if (yield* this.go(p, r, end, here)) {
+          p.last = r.offer.id;
+          return true;
+        }
+        // Unterwegs hat ihn jemand woandershin mitgenommen.
+        if (p.aim !== r.offer.id) continue;
+      } finally {
+        if (p.aim === r.offer.id) p.aim = null;
+      }
+      here = false;
+      tried.add(r);
+      miss++;
+    }
+    return false;
+  }
+
+  private *go(p: Person, r: Room, end: () => boolean, here: boolean): Attempt {
+    const P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r);
+    const stop = () => end() || !this.soon(o) || p.aim !== o.id;
+    if (o.bring) p.hold = o.bring;
+    if (!here) {
+      r.going.add(p);
+      try {
+        yield* P.walkTo(p, node, p.pace, stop);
+      } finally {
+        r.going.delete(p);
+        P.part(p);
+      }
+      if (p.node !== node || stop()) return this.empty(p, o);
+    }
+    const free = () => (this.isOpen(o) ? this.seat(p, r) : null);
+    let place = free();
+    if (!place && !here) {
+      const open = this.isOpen(o), until = w.time + (open ? 15 : 45);
+      p.note = open ? 'wartet, bis etwas frei wird' : 'wartet, bis es losgeht';
+      yield* P.beside(p, 1);
+      while (!stop() && !(place = free()) && w.time < until) yield* P.stay(p, 0.5);
+      if (!place) yield* P.line(p, [this.spot(node)], p.pace);
+    }
+    if (!place) return this.empty(p, o);
+    const s = place.stand, back: XZ[] = [...(s?.via ?? [])].reverse();
+    try {
+      const till = w.time + this.rng.range(...o.stay) * (here ? this.rng.range(0.3, 1) : 1), over = () => w.time >= till || end() || !this.isOpen(o);
+      this.ends.set(p, over);
+      p.note = this.rng.pick(o.notes);
+      if (here) yield* P.appear(p, node, s?.at ?? this.spot(node), s?.face ?? this.spot(node));
+      if (o.inside !== undefined) {
+        yield* this.enter(p, o.inside, here);
+        p.hold = '';
+        if (o.script) yield* o.script(p, this, null);
+        else while (!over()) yield;
+        yield* this.leave(p);
+      } else {
+        if (s && !here) yield* P.line(p, [...(s.via ?? []), s.at], p.pace);
+        p.lift = s?.lift ?? 0;
+        if (o.hold !== undefined || !o.script) p.hold = o.hold ?? '';
+        if (o.script) yield* o.script(p, this, s);
+        else yield* P.stay(p, over, s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau'));
+        p.lift = 0;
+        p.mood = 'ruhig';
+        if (o.hold !== undefined || !o.script) p.hold = '';
+        if (s) yield* P.line(p, [...back, this.spot(node)], p.pace);
+      }
+      if (o.take) p.hold = o.take;
+      return true;
+    } finally {
+      place.free();
+      this.ends.delete(p);
+      p.within = '';
+      p.mood = 'ruhig';
+    }
+  }
+  private empty(p: Person, o: Offer): boolean {
+    if (o.bring && p.hold === o.bring) p.hold = '';
+    return false;
+  }
+  private spot(node: number): XZ {
+    return [walk[node]!.x, walk[node]!.z];
+  }
+
+  /** Durch die Tür, bis man nicht mehr zu sehen ist */
+  *enter(p: Person, key: string, here = false): Script {
+    const d = this.doors.get(key)!;
+    if (here) p.alpha = 0;
+    else {
+      yield* this.people.line(p, [d.at], p.pace);
+      p.goal = d.ry + Math.PI;
+      yield* this.world.wait(0.4);
+    }
+    p.visible = false;
+    p.within = key;
+  }
+  *leave(p: Person): Script {
+    const w = this.world, d = this.doors.get(p.within)!;
+    while (w.time < d.free) yield;
+    d.free = w.time + 0.8;
+    [p.x, p.z] = d.at;
+    p.heading = p.goal = d.ry;
+    p.node = d.node;
+    p.within = '';
+    p.visible = true;
+    p.fade = 4;
+    yield* this.world.wait(0.35);
+  }
+
+  /* ---------------------------------------------------------- Tagesplan */
+
+  /** Der Schritt, der jetzt gilt. Zu festen Terminen geht man rechtzeitig los. */
+  step(p: Person): number {
+    const plan = p.day!;
+    if (!plan.starts) {
+      const t = (plan.starts = plan.steps.map((s, i) => this.start(p, s, plan.steps[i - 1])));
+      // Wer weit zu gehen hat, lässt aus, was vorher noch dran wäre.
+      for (let i = t.length - 2; i >= 0; i--) t[i] = Math.min(t[i]!, t[i + 1]! - 0.02);
+    }
+    let best = -1, bd = Infinity;
+    plan.starts.forEach((h, i) => {
+      const d = (((this.world.hour - h) % 24) + 24) % 24;
+      if (d < bd) [best, bd] = [i, d];
+    });
+    return best;
+  }
+  /** Aufbruch von dort, wo man vorher ist: daheim oder beim letzten festen Besuch */
+  private start(p: Person, s: PlanStep, prev?: PlanStep): number {
+    if (!('visit' in s) || typeof s.visit !== 'string' || !p.home) return s.hour;
+    const from = prev && 'visit' in prev && typeof prev.visit === 'string' ? this.room(prev.visit).nodes[0]! : doorNode[p.home.id]!, d = Math.min(...this.room(s.visit).nodes.map((n) => this.people.distance(from, n)));
+    return d < Infinity ? s.hour - d / p.pace / HOUR : s.hour;
+  }
+
+  /** Lebt nach Tagesplan. `here`: Nach einem Zeitsprung ist er schon mittendrin. */
+  *live(p: Person, here = false, delay = 0): Script {
+    const w = this.world, P = this.people, plan = p.day!;
+    yield* w.wait(delay);
+    for (;;) {
+      if (plan.call?.due()) {
+        yield* plan.call.run();
+        continue;
+      }
+      const i = this.step(p), s = plan.steps[i]!, end = () => this.step(p) !== i || (plan.call?.due() ?? false);
+      p.awake = true;
+      let home = 'at' in s && s.at === HOME;
+      if (!home) {
+        p.note = s.text;
+        if (!here) yield* P.goOut(p);
+        if ('visit' in s) {
+          const ok = yield* this.visit(p, s.visit, end, here);
+          // Zwischendurch heim: wer etwas trägt, wer seinen Termin hatte und wem gerade nichts einfällt.
+          home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || this.rng() < 0.3);
+        } else {
+          yield* P.walkTo(p, poi[s.at]!, p.pace, end);
+          if (!end()) {
+            yield* P.beside(p, 1);
+            p.hold = s.hold ?? '';
+            yield* P.stay(p, end, undefined, s.pose);
+            p.hold = '';
+          }
+        }
+        here = false;
+      }
+      if (!home || plan.call?.due()) continue;
+      here = false;
+      if (!p.inside) {
+        p.note = 'ist auf dem Heimweg';
+        yield* P.goHome(p, end);
+        // Unterwegs hat der nächste Schritt begonnen: gleich dorthin.
+        if (!p.inside) continue;
+      }
+      p.hold = '';
+      if (plan.call?.due()) continue;
+      const rest = 'at' in s || typeof s.visit === 'string' ? Infinity : w.time + this.rng.range(6, 22);
+      p.note = 'at' in s && s.at === HOME ? s.text : w.weather.kind === 'sturm' ? 'wartet den Sturm ab' : 'macht es sich gemütlich';
+      if ('at' in s && s.asleep) {
+        yield* w.wait(4);
+        p.awake = false;
+      }
+      while (!end() && w.time < rest) yield* w.wait(0.7);
+      // Nicht alle auf die Sekunde gleichzeitig
+      yield* w.wait(this.rng.range(0, 5));
+    }
+  }
+
+  /* -------------------------------------------------- Bausteine (Acting) */
+
+  *walk(p: Person, to: NodeName): Script {
+    yield* this.people.walkTo(p, poi[to]!);
+  }
+  *line(p: Person, to: XZ, speed = p.pace): Script {
+    yield* this.people.line(p, [to], speed);
+  }
+  *stay(p: Person, seconds: number, note: string, pose: Pose = 'steh', face?: XZ): Script {
+    p.note = note;
+    yield* this.people.stay(p, seconds, face, pose);
+  }
+  *home(p: Person): Script {
+    yield* this.people.goHome(p);
+  }
+  over(p: Person): boolean {
+    return this.ends.get(p)?.() ?? true;
+  }
+}

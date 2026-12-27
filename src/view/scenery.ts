@@ -7,7 +7,8 @@ import { plots } from '../regions/stadt/plots.ts';
 import type { World } from '../sim/world.ts';
 import { QUARTERS, houses } from '../world/layout.ts';
 import type { Smoke } from './buildings.ts';
-import type { Figure } from './figures.ts';
+import type { Beast } from './folk/beasts.ts';
+import type { Figure, Folk } from './folk/folk.ts';
 import { Geo } from './geo.ts';
 import type { LightMap } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
@@ -29,7 +30,8 @@ type Job = { x: number; z: number; q: number; draw: (g: Geo) => void };
 /** Baut alle Regionen und Areale auf und hält sie in Bewegung. Einzige Stelle, an der aus ihren Körpern Netze werden. */
 export class Scenery {
   readonly group = new THREE.Group();
-  readonly figures: Figure[] = [];
+  readonly figures: (Figure | Folk)[] = [];
+  readonly beasts: Beast[] = [];
   private mounted: Mounted[] = [];
   private jobs: Job[] = [];
   private fades: { o: THREE.Object3D; at: THREE.Vector3; until: number }[] = [];
@@ -73,6 +75,7 @@ export class Scenery {
       if (view.group) this.group.add(view.group);
       if (view.detail) this.group.add(view.detail.group);
       this.figures.push(...(view.figures ?? []));
+      this.beasts.push(...(view.beasts ?? []));
       this.mounted.push({ view, at, owed: 0 });
     };
     for (const [folder, region] of Object.entries(scenes)) {

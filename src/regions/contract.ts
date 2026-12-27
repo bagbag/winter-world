@@ -3,7 +3,8 @@ import type * as THREE from 'three';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { World } from '../sim/world.ts';
-import type { Figure } from '../view/figures.ts';
+import type { Beast } from '../view/folk/beasts.ts';
+import type { Figure, Folk } from '../view/folk/folk.ts';
 import type { Geo } from '../view/geo.ts';
 import type { Lamp } from '../view/lightmap.ts';
 import type { House } from '../world/layout.ts';
@@ -81,7 +82,9 @@ export type View = {
     readonly seen?: (e: Eye) => boolean;
   };
   /** Figuren, die nur zum Bild gehören und nicht zur Simulation */
-  readonly figures?: readonly Figure[];
+  readonly figures?: readonly (Figure | Folk)[];
+  /** Tiere. Wie bei Figuren gilt: Objekte behalten und verändern, nicht je Bild neu anlegen */
+  readonly beasts?: readonly Beast[];
   /** Zustand stets aus `w` ableiten: Ferne Orte bekommen nicht jedes Bild einen Aufruf. */
   readonly update?: (w: World, dt: number, eye: Eye) => void;
 };

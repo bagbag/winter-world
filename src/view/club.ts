@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { pose } from '../core/path.ts';
 import { HALF_X, HALF_Z, heightAt, houseOf, houses, lakeDist, railMain, roads } from '../world/layout.ts';
 import type { World } from '../sim/world.ts';
-import type { Figure } from './figures.ts';
+import type { Figure } from './folk/folk.ts';
 import { Geo } from './geo.ts';
 import type { Lights } from './lightmap.ts';
 import { matInterior } from './material.ts';

@@ -1,11 +1,10 @@
 /** Haltungen und Gänge als Gelenkwerte. Reine Rechnung: gleiche Zeit, gleiche Haltung. */
 import { TAU, clamp, lerp, smooth } from '../../core/math.ts';
-import type { Pose } from '../../sim/people.ts';
+import type { Mood, Pose } from '../../sim/people.ts';
 import { J, JOINTS, REST, type Joint } from './skeleton.ts';
 
 /** Heutige Haltungen und die neuen */
 export type Act = Pose | 'renn' | 'trag' | 'schieb' | 'zieh' | 'iss' | 'trink' | 'plauder' | 'tanz' | 'lach' | 'stolper' | 'hinfall' | 'wirf' | 'jubel' | 'strick' | 'frier' | 'schlaf';
-export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 /** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
 export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
 const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
@@ -24,7 +23,6 @@ export type Ctx = {
   since: number;
   /** Drehung je Sekunde, legt Läufer in die Kurve */
   spin: number;
-  old: boolean;
 };
 
 const running = (v: number): number => smooth(2.75, 3.35, v);
@@ -69,7 +67,7 @@ function feet(o: Out, c: Ctx, amount: number): void {
     } else {
       const u = (p - D) / (1 - D), e = u * u * (3 - 2 * u);
       z = S * (e - 0.5);
-      y = Math.sin(Math.PI * u) ** 1.2 * (0.045 + 0.03 * run + 0.05 * skip + (c.gait === 'stapft' ? 0.05 : 0)) * (c.gait === 'schlurft' ? 0.35 : 1) + run * bump(u, 0.02, 0.75, 0.5) * 0.09;
+      y = Math.sin(Math.PI * u) ** 1.2 * (0.045 + 0.03 * run + 0.05 * skip + (c.gait === 'stapft' ? 0.05 : 0)) * (c.gait === 'schlurft' ? 0.6 : 1) + run * bump(u, 0.02, 0.75, 0.5) * 0.09;
       pitch = lerp(lerp(0.72, 0.95, run), -0.3 * (1 - run), smooth(0.1, 0.95, u));
     }
     o[a + 2] = (z - 0.02) * amount;
@@ -209,7 +207,7 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'laterne':
       hand(o, true, 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
       return;
-    case 'becher': case 'mandeln': case 'bratwurst': case 'lebkuchen': {
+    case 'becher': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': {
       const drink = c.hold === 'becher', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
       hand(o, true, lerp(0.14, 0.035, k), lerp(0.64, 0.845, k), lerp(0.235, 0.215, k), 1, 0.12 + k * 0.25);
       if (drink && still) hand(o, false, 0.05, lerp(0.6, 0.8, k), lerp(0.235, 0.225, k), 0.8, 0.15);
@@ -224,6 +222,10 @@ function holding(o: Out, c: Ctx, act: string): void {
       if (act === 'dirigiert') return;
       hand(o, true, 0.15, c.hold === 'stern' ? 0.74 : 0.64 + (c.hold === 'fähnchen' ? wave(t, 6) * 0.05 : 0), 0.25, 1, 0.12);
       if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
+      return;
+    case 'heu':
+      hand(o, false, 0.17, 0.55, 0.27, 1, 0.15);
+      hand(o, true, 0.17, 0.55, 0.27, 1, 0.15);
       return;
     case 'teddy':
       hand(o, true, 0.07, 0.6, 0.23, 1, 0.1);

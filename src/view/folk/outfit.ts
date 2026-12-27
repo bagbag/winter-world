@@ -1,6 +1,7 @@
 /** Aussehen als Daten. Hier steht, wer wie aussieht; gebaut wird es in wardrobe.ts. */
 import { makeRng, type Rng } from '../../core/math.ts';
-import type { Gait, Mood } from './acts.ts';
+import type { Mood } from '../../sim/people.ts';
+import type { Gait } from './acts.ts';
 
 export type Age = 'kind' | 'erwachsen' | 'alt';
 export type Hair = 'glatze' | 'kranz' | 'kurz' | 'wuschel' | 'locken' | 'bob' | 'lang' | 'dutt' | 'zöpfe' | 'schwanz';
@@ -51,12 +52,18 @@ const other = (r: Rng, not: number): number => {
   return c;
 };
 
+/** Gefärbte Wolle statt Neon: Der Farbton bleibt erkennbar, Giftgrün und Magenta werden zu Tanne, Salbei, Beere und Altrosa. */
+const wool = (hue: number, l: number): number => {
+  const h = ((hue % 1) + 1) % 1, near = (m: number, w: number) => Math.max(0, 1 - Math.abs(h - m) / w), loud = Math.max(near(0.36, 0.17), near(0.83, 0.13));
+  return hsl(h, 0.5 - 0.27 * loud, l - 0.05 * loud);
+};
+
 /** Ein Gesicht in der Menge: aus dem Namen gewürfelt, immer dasselbe. `coat` und `hat` sind die Farbtöne der Simulation. */
 export function invent(name: string, o: { kid?: boolean; elf?: boolean; coat?: number; hat?: number } = {}): Outfit {
   const r = makeRng(hashName(name)), kid = o.kid ?? false, age: Age = kid ? 'kind' : r() < 0.24 ? 'alt' : 'erwachsen';
   const lady = r() < 0.5, old = age === 'alt';
-  const coatColor = o.coat === undefined ? r.pick(COATS) : hsl(o.coat, 0.5, 0.4 + r() * 0.08), tone = other(r, coatColor);
-  const hatColor = o.hat === undefined ? tone : hsl(o.hat, 0.5, 0.46), neckColor = r() < 0.5 ? hatColor : other(r, coatColor);
+  const coatColor = o.coat === undefined ? r.pick(COATS) : wool(o.coat, 0.4 + r() * 0.08), tone = other(r, coatColor);
+  const hatColor = o.hat === undefined ? tone : wool(o.hat, 0.45), neckColor = r() < 0.5 ? hatColor : other(r, coatColor);
   const base = {
     age, girth: kid ? r.range(0.98, 1.12) : r.pick([0.88, 0.94, 1, 1, 1.05, 1.12, 1.22]), skin: r.pick(SKIN), hairColor: old ? r.pick(GREY) : r.pick(HAIR),
     nose: r.pick(kid ? ['knopf', 'knopf', 'spitz'] as const : ['knopf', 'knolle', 'spitz'] as const), hatColor, hatTrim: r() < 0.6 ? CREAM : neckColor, coatColor, trim: r.pick([CREAM, DARK, tone, BRASS]), neckColor,
@@ -168,7 +175,8 @@ const FULL: Record<string, string> = { Krume: 'Bäcker Krume', Oda: 'Fremdenfüh
 export function outfitOf(name: string, o: { kid?: boolean; elf?: boolean; coat?: number; hat?: number } = {}): Outfit {
   const key = name.split(/[ ,]+/).map((w) => ALIAS[w] ?? w).find((w) => Object.hasOwn(CAST, w) && (!FULL[w] || name === w || name.startsWith(FULL[w])));
   const born = invent(name, o);
-  if (!key || o.elf) return born;
+  // Ein Kind, das nur zufällig wie eine erwachsene Figur heißt, bleibt ein Kind, und umgekehrt.
+  if (!key || o.elf || (o.kid !== undefined && o.kid !== (CAST[key]!.age === 'kind'))) return born;
   const { job, ...own } = CAST[key]!;
   return { ...born, extras: [], ...(job ? JOBS[job] : {}), ...own, ...(own.age === 'kind' ? {} : { freckles: own.freckles ?? false }) };
 }

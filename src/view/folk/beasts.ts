@@ -8,7 +8,9 @@ import { limb, move, mul, put, turn } from './skeleton.ts';
 export type Species = 'hund' | 'dackel' | 'spitz' | 'katze' | 'reh' | 'hirsch' | 'fuchs' | 'pferd' | 'schaf' | 'bommelschaf' | 'ziege' | 'vogel';
 export type BeastPose = 'steh' | 'geh' | 'sitz' | 'liegt' | 'frisst' | 'schau' | 'flieg' | 'bettelt' | 'putzt';
 /** Ein Tier, wie es die Ansicht braucht. Den Weg macht der Aufrufer, den Gang errechnet die Ansicht aus der Bewegung. */
-export type Beast = { kind: Species; x: number; y: number; z: number; heading: number; pose: BeastPose; alpha: number; size?: number; /** Fellfarbe statt der üblichen */ coat?: number; /** 0…1, unterscheidet Zwillinge */ seed?: number; wurst?: boolean };
+export type Beast = { kind: Species; x: number; y: number; z: number; heading: number; pose: BeastPose; alpha: number; size?: number; /** Fellfarbe statt der üblichen */ coat?: number; /** 0…1, unterscheidet Zwillinge */ seed?: number; wurst?: boolean; /** Was hinten angespannt ist. Deichseln sind steif: gleiche Richtung, `HITCH` dahinter */ pulls?: 'pferdeschlitten' };
+/** Abstand der Schlittenmitte hinter dem Pferd und Plätze darauf (vor, hoch, seitlich). Fahrgäste sitzen mit der Haltung `sitz`. */
+export const HITCH = 1.72, SEATS = [[0.12, 0.33, 0.2], [0.12, 0.33, -0.2], [-0.55, 0.33, 0.2], [-0.55, 0.33, -0.2]] as const;
 
 /** Maße in Einheiten der Welt: Schulterhöhe, halbe Breite, Beine vorn und hinten, Rumpf, Hals, Kopf */
 type Frame = {
@@ -248,12 +250,16 @@ export function tune(o: Float32Array, kind: Species, act: BeastPose, c: BeastCtx
       break;
     }
     case 'sitz': case 'bettelt':
-      o[Q.pitch] = -0.72;
-      o[Q.lift] = -L * 0.42;
-      foot(0, 0, -L * 0.3);
-      foot(1, 0, -L * 0.3);
-      foot(2, 0, L * 0.42);
-      foot(3, 0, L * 0.42);
+      {
+        // Der Rumpf sitzt auf, die Schultern bleiben auf Höhe der Vorderbeine; lange Hunde sitzen flacher.
+        const y = midY(f), low = f.r * 0.9, rise = Math.max(0.2, Math.min(0.68, (y * 1.1 - low) / (f.zf - f.zb))), a = Math.asin(rise), pull = f.zf * (1 - Math.cos(a));
+        o[Q.pitch] = -a;
+        o[Q.lift] = low - y - f.zb * rise;
+        foot(0, 0, -pull);
+        foot(1, 0, -pull);
+        foot(2, 0, L * 0.42 - f.zb * (1 - Math.cos(a)));
+        foot(3, 0, L * 0.42 - f.zb * (1 - Math.cos(a)));
+      }
       o[Q.neck] = 0.22;
       o[Q.nod] = act === 'bettelt' ? 0.12 : 0.5;
       if (act === 'bettelt') {
@@ -299,6 +305,14 @@ export function tune(o: Float32Array, kind: Species, act: BeastPose, c: BeastCtx
   }
 }
 
+/** Angelegter Flügel: Spitze nach hinten unten, Fläche an der Flanke */
+const fold = (sd: number): number[] => {
+  const ex = [0.1, -0.25 * sd, -0.963 * sd], ez = [0, 0.968, -0.251];
+  const ey = [ez[1]! * ex[2]! - ez[2]! * ex[1]!, ez[2]! * ex[0]! - ez[0]! * ex[2]!, ez[0]! * ex[1]! - ez[1]! * ex[0]!];
+  return [0, 1, 2].flatMap((k) => [ex[k]!, ey[k]!, ez[k]!]);
+};
+const FOLD_L = fold(1), FOLD_R = fold(-1);
+
 const m3 = () => new Float64Array(9), v3 = () => new Float64Array(3);
 const Rb = m3(), Rn = m3(), Rk = m3(), T = m3(), L3 = m3(), A = m3(), Z = m3(), pb = v3(), pn = v3(), pk = v3(), p = v3(), s = v3(), h = v3(), e = v3(), pole = v3();
 export function solveBeast(o: Float32Array, kind: Species, out: Float32Array, at: number): void {
@@ -315,7 +329,7 @@ export function solveBeast(o: Float32Array, kind: Species, out: Float32Array, at
       const w = o[Q.wing]!;
       turn(L3, 0, 0, sd * (w - HALF * (w > 0.2 ? 1 : 0.98)));
       // Angelegt liegt der Flügel am Rumpf, sonst schlägt er seitlich.
-      if (w < 0.2) turn(L3, 0, sd * 1.15, -sd * 1.35);
+      if (w < 0.2) L3.set(sd > 0 ? FOLD_L : FOLD_R);
       mul(T, Rb, L3);
       move(pk, Rb, sd * 0.042, 0.03, -0.006, p);
       put(out, b(16 + i), T, pk, sd * 0.042, 0.1, -0.006);

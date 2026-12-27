@@ -1,14 +1,21 @@
-import { TAU, angleDamp, clamp, damp, makeRng } from '../core/math.ts';
+import { shortest, type Search } from '../core/graph.ts';
+import { angleDamp, clamp, damp, makeRng } from '../core/math.ts';
 import { pose, type XZ } from '../core/path.ts';
-import {
-  LAKE, SNOWMAN, TWEEZERS, doorNode, floorAt, houseOf, houses, liftPath, poi, skiPath, stalls, walk, zebras, type House,
-} from '../world/layout.ts';
+import { doorNode, floorAt, houseOf, houses, inRect, liftPath, marketSolids, poi, skiPath, stalls, walk, zebras, type House } from '../world/layout.ts';
+import { Cableway } from './cableway.ts';
+import { Loaders } from './loaders.ts';
+import { Meetings, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
+import { settle } from './town.ts';
+import { HOUR, Visits, type Call, type OfferId, type PlanStep } from './visit.ts';
+import { Wild } from './wild.ts';
 import type { World } from './world.ts';
 
-export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht';
+export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
+  | 'plauder' | 'lach' | 'wirf' | 'hinfall';
+export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
@@ -20,7 +27,21 @@ export type Person = {
   fade: number;
   /** Höhe über dem Boden: Karussellpferd, Podium */
   lift: number;
+  mood: Mood;
+  /** Zu Besuch hinter dieser Tür (Visits.doors) oder in diesem Fahrzeug, sonst leer. Daheim ist `inside`. */
+  within: string; aboard: string;
+  /** Wohin er gerade unterwegs ist oder wo er zu Besuch ist, und wo er zuletzt war */
+  aim: OfferId | null; last: string;
+  day: Day | null;
+  /** Geht neben ihm her */
+  mate: Person | null;
+  scene: Scene | null;
+  /** Letzter Augenblick, in dem man ihn ansprechen durfte, und ab wann er wieder Lust auf Gesellschaft hat */
+  ready: number; social: number;
 };
+/** `starts`: wann man für jeden Schritt aufbricht */
+export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | null; starts: number[] | null };
+export type Snowball = { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: Person | null };
 type Script = Generator<void, void, void>;
 
 const FIRST = ['Alma', 'Bruno', 'Carla', 'Didi', 'Elke', 'Frieder', 'Greta', 'Hannes', 'Ida', 'Jörg', 'Käthe', 'Lutz', 'Minna', 'Norbert', 'Oda', 'Paul', 'Resi', 'Sepp', 'Tilda', 'Uwe', 'Vroni', 'Willi', 'Yara', 'Zacharias', 'Bärbel', 'Emil', 'Frida', 'Gustav', 'Hilde', 'Jonte'];
@@ -42,13 +63,21 @@ export class People {
   grace = false;
   /** Frische Spuren für die Ansicht */
   tracks: Track[] = [];
+  readonly visits: Visits;
+  readonly cableway = new Cableway(this);
+  readonly meetings = new Meetings(this);
+  readonly wild = new Wild(this);
+  readonly loaders: Loaders;
+  snowballs: Snowball[] = [];
+  dt = 1 / 30;
   private rng = makeRng(505);
-  private flows = new Map<number, Int32Array>();
+  private flows = new Map<number, Search>();
   private slopes = new Map<number, number>();
   private events: Record<string, number> = {};
 
   constructor(w: World) {
     this.w = w;
+    this.visits = new Visits(this);
     w.on((k) => (this.events[k] = this.w.time));
     houses.forEach((h, i) => {
       const n = LAST[i % LAST.length]!;
@@ -67,27 +96,23 @@ export class People {
     near[0]!.name = 'Haus Eilig';
     this.eilig.script = this.late(this.eilig);
 
-    const guide = this.add('Fremdenführerin Oda', 0.85, { home: this.house(3), hold: 'schirm' });
-    guide.script = this.tour(guide, 0);
+    const guide = this.add('Fremdenführerin Oda', 0.85, { home: this.house(3) });
+    const tour = [guide], builders: Person[] = [], skaters: Person[] = [];
     for (let i = 1; i < 6; i++) {
       const p = this.add(`Tourist ${LAST[i + 8]}`, this.rng(), { home: this.house(3 + i) });
-      p.script = this.tour(p, i);
+      tour.push(p);
     }
     for (let i = 0; i < 3; i++) {
       const p = this.add(['Mats', 'Leni', 'Pim'][i]!, [0.02, 0.15, 0.6][i]!, { kind: 'kind', home: this.house([26, 27, 9][i]!) });
-      p.script = this.builder(p, i);
+      builders.push(p);
     }
-    const lead = this.add('Laternenliese', 0.09, { home: this.house(1), hold: 'laterne' });
-    lead.script = this.lantern(lead, 0, null);
-    let prev = lead;
+    const lanterns = [this.add('Laternenliese', 0.09, { home: this.house(1) })];
     for (let i = 1; i < 10; i++) {
-      const p = this.add(FIRST[(i * 7 + 1) % FIRST.length]!, this.rng(), { kind: 'kind', home: this.house([10, 13, 17, 20, 21, 22][i % 6]!), hold: 'laterne' });
-      p.script = this.lantern(p, i, prev);
-      prev = p;
+      lanterns.push(this.add(FIRST[(i * 7 + 1) % FIRST.length]!, this.rng(), { kind: 'kind', home: this.house([10, 13, 17, 20, 21, 22][i % 6]!) }));
     }
     for (let i = 0; i < 6; i++) {
       const p = this.add(['Pirouetten-Petra', 'Kufen-Kalle', 'Rutsch-Rolf', 'Eis-Elfi', 'Schwung-Susi', 'Wackel-Willi'][i]!, i / 6, { home: this.house([40, 41, 42, 45, 40, 41][i]!) });
-      p.script = this.skater(p, i);
+      skaters.push(p);
     }
     const fisher = this.add('Eisangler Ansgar', 0.3, { pose: 'sitz', note: 'angelt. Beißt es, wäre er überrascht', x: 60.6, z: 38.6, heading: 0.7 });
     fisher.greetable = false;
@@ -100,14 +125,10 @@ export class People {
       const h = this.house(i * 3 + 5);
       const p = this.add(`${FIRST[(i * 11 + 4) % FIRST.length]} ${h.name.replace('Haus ', '').split(' ').pop()!.replace(/[„“]/g, '')}`, this.rng(), { home: h, kind: i % 5 === 4 ? 'kind' : 'mensch' });
       if (i % 9 === 1) p.pet = { x: p.x, z: p.z, heading: 0, phase: 0 };
-      p.script = this.resident(p);
       this.strollers.push(p);
     }
     const alm = houses.filter((h) => h.role === 'chalet');
-    alm.forEach((h, i) => {
-      const p = this.add(['Senn Alois', 'Sennerin Vroni', 'Mesner Xaver', 'Zenzi', 'Hias', 'Burgl'][i]!, this.rng(), { home: h });
-      p.script = this.villager(p, i);
-    });
+    const village = alm.map((h, i) => this.add(['Senn Alois', 'Sennerin Vroni', 'Mesner Xaver', 'Zenzi', 'Hias', 'Burgl'][i]!, this.rng(), { home: h }));
     this.fox = this.add('Der Fuchs', 0, { kind: 'fuchs', x: -72, z: -26, visible: false, pace: 2.3 });
     this.fox.greetable = false;
     this.fox.script = this.foxNight(this.fox);
@@ -116,6 +137,13 @@ export class People {
     const master = this.add('Bahnhofsvorsteher Pfeiffer', 0.62, { x: -8.6, z: 44.9, hat: 0.99, note: 'pfeift' });
     master.script = this.master(master);
     w.market.populate(this);
+    settle(this, { tour, builders, lanterns, skaters, village, townsfolk: this.strollers });
+    this.loaders = new Loaders(this);
+  }
+  /** Gibt jemandem einen Tagesplan. */
+  settle(p: Person, steps: readonly PlanStep[], call: Call | null = null): void {
+    p.day = { steps, call, starts: null };
+    p.script = this.visits.live(p, true, this.rng.range(0, 1.5));
   }
 
   house(i: number): House {
@@ -130,7 +158,8 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: this.rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : this.rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: this.rng(),
       size: kind === 'kind' ? 0.68 : this.rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
-      greet: 0, calm: 0, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, ...o,
+      greet: 0, calm: 0, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
       [p.x, p.z] = home.door;
@@ -144,39 +173,27 @@ export class People {
 
   /* ------------------------------------------------------------ Wegfindung */
 
-  private flow(target: number): Int32Array {
+  private flow(target: number): Search {
     let f = this.flows.get(target);
-    if (f) return f;
-    f = new Int32Array(walk.length).fill(-1);
-    const dist = new Float32Array(walk.length).fill(Infinity);
-    const done = new Uint8Array(walk.length);
-    dist[target] = 0;
-    for (;;) {
-      let u = -1;
-      for (let i = 0; i < walk.length; i++) if (!done[i] && dist[i]! < Infinity && (u < 0 || dist[i]! < dist[u]!)) u = i;
-      if (u < 0) break;
-      done[u] = 1;
-      walk[u]!.links.forEach((l) => {
-        const d = dist[u]! + l.len + (l.zebra >= 0 ? 4 : 0);
-        if (d < dist[l.to]!) {
-          dist[l.to] = d;
-          f![l.to] = u;
-        }
+    if (!f) {
+      f = shortest(walk.length, [[target, 0]], (u, visit) => {
+        for (const l of walk[u]!.links) visit(l.to, l.len + (l.zebra >= 0 ? 4 : 0));
       });
+      this.flows.set(target, f);
     }
-    this.flows.set(target, f);
     return f;
   }
+  /** Fußweg von a nach b. Zwischen Stadt und Bergdorf zählt die Seilbahn mit, sie kostet samt Warten so viel wie 25 Einheiten. */
   distance(a: number, b: number): number {
     const f = this.flow(b);
-    let d = 0;
-    while (a !== b) {
-      const n = f[a]!;
-      if (n < 0) return Infinity;
-      d += walk[a]!.links.find((l) => l.to === n)!.len;
-      a = n;
-    }
-    return d;
+    if (f.dist[a]! < Infinity) return f.dist[a]!;
+    const [from, to] = this.stations(a);
+    return this.flow(from).dist[a]! + 25 + f.dist[to]!;
+  }
+  /** Einstieg und Ausstieg für jemanden, der auf die andere Seite will */
+  private stations(node: number): [from: number, to: number] {
+    const down = poi.seilbahn!, up = poi.bergbahn!;
+    return this.flow(up).dist[node]! < Infinity ? [up, down] : [down, up];
   }
 
   /** Geht einen Schritt auf (tx,tz) zu; true, wenn angekommen. */
@@ -197,29 +214,41 @@ export class People {
 
   *line(p: Person, pts: readonly XZ[], speed: number): Script {
     p.pose = 'geh';
-    for (const [x, z] of pts) while (!this.stride(p, x, z, speed)) yield;
+    for (const [i, [x, z]] of pts.entries()) {
+      // Eng gesetzte Punkte überspringen, sonst geht es in einem Schritt über mehrere hinweg.
+      if (i < pts.length - 1 && Math.hypot(x - p.x, z - p.z) < 0.09) continue;
+      while (!this.stride(p, x, z, speed)) yield;
+    }
     p.pose = 'steh';
   }
 
-  *walkTo(p: Person, target: number, speed = p.pace): Script {
-    const f = this.flow(target);
-    const side = 0.18 + (p.id % 5) * 0.07;
+  /** Geht über das Wegenetz, wenn nötig mit der Seilbahn. `stop` beendet den Weg am nächsten Wegpunkt, nach einer Einladung wird sofort umgekehrt. */
+  *walkTo(p: Person, target: number, speed = p.pace, stop?: () => boolean): Script {
+    if (this.flow(target).dist[p.node] === Infinity) {
+      const [from, to] = this.stations(p.node);
+      if (this.flow(target).dist[to] === Infinity) return;
+      yield* this.walkTo(p, from, speed, stop);
+      if (p.node !== from || stop?.()) return;
+      yield* this.cableway.ride(p, to === poi.bergbahn ? 'mitte' : 'tal');
+    }
+    const next = this.flow(target).prev, side = 0.18 + (p.id % 5) * 0.07, aim = p.aim;
     while (p.node !== target) {
-      const n = f[p.node]!;
-      if (n < 0) return;
-      const l = walk[p.node]!.links.find((q) => q.to === n)!;
+      if (stop?.()) break;
+      const n = next[p.node]!, l = walk[p.node]!.links.find((q) => q.to === n)!;
       const z = l.zebra;
       if (z >= 0) {
         const lock = this.w.traffic.locks[zebras[z]!.node]!;
         p.pose = 'steh';
-        p.goal = Math.atan2(l.pts[1]![0] - l.pts[0]![0], l.pts[1]![1] - l.pts[0]![1]);
+        const ahead = (p.goal = Math.atan2(l.pts[1]![0] - l.pts[0]![0], l.pts[1]![1] - l.pts[0]![1]));
         while ((lock.car >= 0 && lock.zebras.includes(z)) || (this.w.traffic.zebraCarWait[z]! > 0 && this.w.traffic.zebraPeds[z] === 0)) {
-          p.speed = 0;
+          this.queue(p, ahead);
           yield;
         }
+        this.waiting.delete(p);
         this.w.traffic.zebraPeds[z]!++;
         p.calm = 9;
       }
+      const talk = z < 0 && !l.crossings.length && speed === p.pace && !p.follow;
       const gates = l.crossings.map((c) => ({ ...c, state: 0 }));
       try {
         p.pose = 'geh';
@@ -234,10 +263,11 @@ export class People {
             const c = this.w.rail.crossings[g.i]!;
             if (g.state === 0 && along + seg > g.s - 3.2) {
               while (c.closed || c.bar > 0.1) {
-                p.pose = 'steh';
-                p.speed = 0;
+                this.queue(p, Math.atan2(b[0] - a[0], b[1] - a[1]));
+                if (!p.speed && this.train(p)) p.pose = 'wink';
                 yield;
               }
+              this.waiting.delete(p);
               p.pose = 'geh';
               c.peds++;
               g.state = 1;
@@ -247,9 +277,21 @@ export class People {
               g.state = 2;
             }
           }
-          const k = last && walk[n]!.links.length === 1 ? 0 : side;
-          while (!this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : speed)) {
+          const end = last && walk[n]!.links.length === 1;
+          for (;;) {
+            // Zu zweit geht der eine innen, der andere außen.
+            const k = end ? 0 : p.mate && z < 0 ? (p.id < p.mate.id ? 0.02 : 0.62) : side;
+            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : p.mate ? this.abreast(p, p.mate, speed) : speed)) break;
             if (p.greet > 0) yield* this.wave(p);
+            else if (p.scene) {
+              yield* this.meetings.play(p);
+              p.pose = 'geh';
+              if (talk && stop && p.aim !== aim) {
+                // kommt mit in die andere Richtung
+                yield* this.line(p, l.pts.slice(0, i).reverse().map(([x, y]): XZ => [x - nx * k, y - nz * k]), speed);
+                return;
+              }
+            } else if (talk) p.ready = this.w.time;
             yield;
           }
           along += seg;
@@ -264,7 +306,46 @@ export class People {
     p.speed = 0;
   }
 
-  private *wave(p: Person): Script {
+  /** Wartet vor Straße oder Schranke. Wer später kommt, stellt sich dahinter oder daneben. */
+  private queue(p: Person, ahead: number): void {
+    let to = this.waiting.get(p);
+    if (!to) {
+      const sx = Math.sin(ahead), sz = Math.cos(ahead);
+      for (let k = 0; k < 25 && !to; k++) {
+        const back = Math.floor(k / 5) * 0.5, side = [0, 0.45, -0.45, 0.9, -0.9][k % 5]!, x = p.x - sx * back + sz * side, z = p.z - sz * back - sx * side;
+        if (![...this.waiting.values()].some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.4) && ![...houses, ...marketSolids].some((r) => inRect(r, x, z, 0.25))) to = [x, z];
+      }
+      this.waiting.set(p, (to ??= [p.x, p.z]));
+    }
+    if (this.stride(p, to[0], to[1], 1)) {
+      p.speed = 0;
+      p.pose = 'steh';
+      p.goal = ahead;
+    } else p.pose = 'geh';
+  }
+  private waiting = new Map<Person, XZ>();
+
+  /** Bleibt auf gleicher Höhe mit seinem Begleiter. */
+  private abreast(p: Person, m: Person, speed: number): number {
+    const dx = p.x - m.x, dz = p.z - m.z;
+    if (!m.visible || m.mate !== p || Math.hypot(dx, dz) > 5) {
+      this.part(p);
+      return speed;
+    }
+    return Math.min(p.pace, m.pace) * clamp(1 - (dx * Math.sin(p.goal) + dz * Math.cos(p.goal)) * 0.45, 0.6, 1.3);
+  }
+  /** Trennt zwei, die zusammen gehen. */
+  part(p: Person): void {
+    if (p.mate?.mate === p) p.mate.mate = null;
+    p.mate = null;
+  }
+  /** Rollt gerade ein Zug vorbei, dem dieser hier winken würde? */
+  private train(p: Person): boolean {
+    return (p.kind === 'kind' || p.id % 4 === 0) && this.w.rail.trains.some((t) => t.v > 0.8 && Math.hypot(this.w.rail.carPose(t, 0, this.spare).x - p.x, this.spare.z - p.z) < 9);
+  }
+  private spare = pose();
+
+  *wave(p: Person): Script {
     const v = this.w.viewer;
     p.pose = 'wink';
     p.speed = 0;
@@ -275,21 +356,35 @@ export class People {
     p.pose = 'geh';
   }
 
-  *stay(p: Person, sec: number, face?: XZ, pose: Pose = 'steh'): Script {
-    const end = this.w.time + sec;
+  /** Bleibt `sec` Sekunden oder bis `sec()` wahr wird. */
+  *stay(p: Person, sec: number | (() => boolean), face?: XZ, pose: Pose = 'steh'): Script {
+    const till = this.w.time + (typeof sec === 'number' ? sec : 0), over = typeof sec === 'number' ? () => this.w.time >= till : sec;
+    const chat = pose === 'steh' || pose === 'schau' || pose === 'sitz';
     p.pose = pose;
     p.speed = 0;
-    while (this.w.time < end) {
+    while (!over()) {
       if (p.greet > 0) {
         yield* this.wave(p);
         p.pose = pose;
-      } else if (face) p.goal = Math.atan2(face[0] - p.x, face[1] - p.z);
+      } else if (p.scene) yield* this.meetings.play(p);
+      else {
+        if (face) p.goal = Math.atan2(face[0] - p.x, face[1] - p.z);
+        if (chat) p.ready = this.w.time;
+        if (pose === 'steh') p.pose = this.near(p) && this.train(p) ? 'wink' : 'steh';
+      }
       yield;
     }
     p.pose = 'steh';
   }
-  *goHome(p: Person): Script {
-    yield* this.walkTo(p, doorNode[p.home!.id]!);
+  /** Steht er am Bahnsteig? */
+  private near(p: Person): boolean {
+    return p.z > 44 && p.z < 47 && p.x > -31 && p.x < 7;
+  }
+  /** Geht heim und verschwindet hinter der Tür, außer `stop` hält ihn unterwegs auf. */
+  *goHome(p: Person, stop?: () => boolean): Script {
+    const door = doorNode[p.home!.id]!;
+    yield* this.walkTo(p, door, p.pace, stop);
+    if (p.node !== door) return;
     yield* this.w.wait(0.4);
     p.visible = false;
     p.inside = true;
@@ -320,10 +415,42 @@ export class People {
     if (p.pet) Object.assign(p.pet, { x: p.x, z: p.z });
     yield;
   }
+  /** Setzt jemanden in der Luft auf Höhe y. */
+  float(p: Person, y: number): void {
+    p.y = y;
+    p.lift = y - floorAt(p.x, p.z);
+  }
+  /** Wirft einen Schneeball. Trifft er `at`, wird dort gelacht. */
+  toss(p: Person, to: XZ, at: Person | null): void {
+    const x = p.x + Math.sin(p.goal) * 0.3, z = p.z + Math.cos(p.goal) * 0.3, y = p.y + 0.85 * p.size, t = Math.hypot(to[0] - x, to[1] - z) / 6.5;
+    this.snowballs.push({ x, y, z, vx: (to[0] - x) / t, vy: ((at ? at.y + 0.5 : floorAt(...to)) - y) / t + 4.5 * t, vz: (to[1] - z) / t, at });
+  }
+  private throwing(dt: number): void {
+    for (const b of this.snowballs) {
+      b.x += b.vx * dt;
+      b.z += b.vz * dt;
+      b.vy -= 9 * dt;
+      b.y += b.vy * dt;
+      const q = b.at;
+      if (!q || q.mood === 'lacht' || q.pose === 'geh' || Math.hypot(b.x - q.x, b.z - q.z) > 0.3) continue;
+      b.y = -9;
+      q.mood = 'lacht';
+      this.hits.push({ p: q, till: this.w.time + 1.3 });
+      this.w.emit('schneeball', q.id);
+    }
+    if (this.snowballs.length) this.snowballs = this.snowballs.filter((b) => b.y > floorAt(b.x, b.z));
+    for (const h of this.hits) if (this.w.time >= h.till) h.p.mood = 'ruhig';
+    if (this.hits.length) this.hits = this.hits.filter((h) => this.w.time < h.till);
+  }
+  private hits: { p: Person; till: number }[] = [];
+
   /** Bricht ab, was jemand gerade tut, blendet ihn aus und beginnt daheim mit `next`. */
   restart(p: Person, next: Script): void {
     // `return` läuft durch alle finally-Blöcke und gibt Zebrastreifen, Plätze und Schlangen frei.
     p.script?.return();
+    this.part(p);
+    this.waiting.delete(p);
+    Object.assign(p, { aim: null, scene: null, within: '', aboard: '', mood: 'ruhig', carry: false });
     p.visible = false;
     p.inside = true;
     p.awake = this.between(6.5, 22);
@@ -338,9 +465,9 @@ export class People {
       yield* next;
     })();
   }
-  /** Schickt Spaziergänger heim, die zu dieser Stunde nicht mehr in `area` gehören. */
+  /** Schickt alle mit Tagesplan heim, die zu dieser Stunde nicht mehr in `area` gehören. */
   clear(area: (p: Person) => boolean): void {
-    for (const p of this.strollers) if (p.visible && area(p)) this.restart(p, this.resident(p));
+    for (const p of this.list) if (p.day && p.visible && area(p)) this.restart(p, this.visits.live(p));
   }
   private strollers: Person[] = [];
   between(a: number, b: number): boolean {
@@ -353,82 +480,16 @@ export class People {
 
   /* ------------------------------------------------------------ Tagesläufe */
 
-  private *resident(p: Person): Script {
-    const wake = 6 + this.rng() * 2.5, bed = 20.5 + this.rng() * 2.6;
-    yield* this.w.wait(this.rng.range(0, 50));
-    for (;;) {
-      if (!this.between(wake, bed)) {
-        if (!p.inside) yield* this.goHome(p);
-        yield* this.w.wait(6);
-        p.awake = false;
-        yield* this.until(wake, bed);
-        p.awake = true;
-        yield* this.w.wait(this.rng.range(5, 25));
-      }
-      const r = this.rng();
-      const storm = this.w.weather.kind === 'sturm';
-      if (storm || r < 0.12) {
-        if (!p.inside) yield* this.goHome(p);
-        p.note = storm ? 'wartet den Sturm ab' : 'macht es sich gemütlich';
-        yield* this.w.wait(this.rng.range(12, 35));
-        continue;
-      }
-      yield* this.goOut(p);
-      const h = this.w.hour; // erst vor der Tür: Beim Hinausgehen kann die Uhr verstellt werden
-      if (h > 10 && h < 21 && r < 0.62) {
-        p.note = 'bummelt zum Markt';
-        yield* this.w.market.visit(p);
-      } else if (r < 0.76 && h < 20) {
-        yield* this.travel(p);
-      } else {
-        const [n, say, face] = this.rng.pick<[string, string, XZ]>([
-          ['pinzette', 'bestaunt das Große Ding', TWEEZERS], ['schneemann', 'begutachtet den Schneemann', SNOWMAN], ['gärten', 'sieht nach den Gärten', [-14, 71]],
-          ['kirche', 'besucht die Kirche', [-22, -20]], ['seilbahn', 'schaut den Gondeln nach', [64, -24]], ['waldrand', 'lauscht dem Wald', [-78, -20]],
-        ]);
-        p.note = say;
-        yield* this.walkTo(p, poi[n]!);
-        yield* this.spot(p, 1.2);
-        yield* this.stay(p, this.rng.range(8, 22), face, 'schau');
-      }
-      p.note = 'ist auf dem Heimweg';
-      if (p.hold || this.rng() < 0.6) yield* this.goHome(p);
-      p.hold = '';
-      if (p.inside) yield* this.w.wait(this.rng.range(5, 25));
-    }
-  }
   /** Eigener Platz neben einem Wegpunkt, damit niemand im anderen steht. */
-  private *spot(p: Person, r: number): Script {
-    const a = p.id * 2.39996, k = r * (0.55 + (p.id % 3) * 0.25);
+  *beside(p: Person, r: number): Script {
     const n = walk[p.node]!;
-    yield* this.line(p, [[n.x + Math.cos(a) * k, n.z + Math.sin(a) * k * 0.45]], p.pace);
-  }
-
-  private *travel(p: Person): Script {
-    p.note = 'geht zum Bahnhof';
-    yield* this.walkTo(p, poi['gleis' + (p.id % 5)]!);
-    yield* this.line(p, [[walk[p.node]!.x + ((p.id % 7) - 3) * 0.55, 45.1 - (p.id % 2) * 0.5]], p.pace);
-    p.note = 'wartet auf den Zug';
-    const start = this.w.time;
-    for (;;) {
-      p.goal = 0;
-      const t = this.w.rail.trains.find((q) => q.state === 'hält' && q.stop === 'bahnhof' && q.timer > 2 && q.timer < 12);
-      if (t) {
-        yield* this.line(p, [[p.x, 46.3]], 1.5);
-        p.visible = false;
-        p.note = `fährt mit: ${t.name}`;
-        while (!rolling(t)) yield;
-        while (!(halted(t) && t.timer > 1.5 + (p.id % 5))) yield;
-        p.visible = true;
-        p.z = 46.2;
-        yield* this.line(p, [[p.x, 45.2]], 1.4);
-        return;
-      }
-      if (this.w.time - start > 150) return;
-      if (p.greet > 0) yield* this.wave(p);
-      p.pose = 'steh';
-      p.speed = 0;
-      yield;
+    let to: XZ = [n.x, n.z];
+    for (let i = p.id; i < p.id + 9; i++) {
+      const a = i * 2.39996, k = r * (0.55 + (i % 3) * 0.25);
+      to = [n.x + Math.cos(a) * k, n.z + Math.sin(a) * k * 0.45];
+      if (!this.list.some((q) => q !== p && q.visible && q.pose !== 'geh' && Math.hypot(q.x - to[0], q.z - to[1]) < 0.4)) break;
     }
+    yield* this.line(p, [to], p.pace);
   }
 
   private *baker(p: Person): Script {
@@ -503,114 +564,6 @@ export class People {
     }
   }
 
-  private *tour(p: Person, i: number): Script {
-    const [tx, tz] = TWEEZERS;
-    for (;;) {
-      yield* this.until(9.5, 15.5);
-      yield* this.w.wait(i * 1.4);
-      yield* this.goOut(p);
-      p.note = i ? 'folgt dem Schirm' : 'führt die Gruppe zum Großen Ding';
-      yield* this.walkTo(p, poi.pinzette!);
-      const a = i ? 0.55 + i * 0.42 : -0.05;
-      const r = i ? 4.3 : 3.4;
-      const at: XZ = [tx + Math.cos(a - 0.6) * r * 1.05, tz - Math.abs(Math.sin(a - 0.6)) * r * 0.55 - 1.4];
-      yield* this.line(p, [at], 1.3);
-      p.note = i ? this.rng.pick(['fotografiert das Große Ding', 'fragt, ob man es anfassen darf', 'tippt auf Außerirdische', 'findet es kleiner als im Prospekt']) : 'erklärt: „Herkunft unbekannt, Zweck umstritten“';
-      while (this.between(9.5, 15.5)) yield* this.stay(p, 6, i ? [tx, tz] : [tx + 3, tz - 5], i ? 'schau' : 'wink');
-      yield* this.line(p, [[walk[p.node]!.x, walk[p.node]!.z]], 1.3);
-      yield* this.goHome(p);
-    }
-  }
-
-  private *builder(p: Person, i: number): Script {
-    for (;;) {
-      yield* this.until(13.4, 17.4);
-      yield* this.w.wait(i * 2);
-      yield* this.goOut(p);
-      p.note = 'rennt zum Schneemann';
-      yield* this.walkTo(p, poi.schneemann!, 2.2);
-      p.note = 'baut am Schneemann';
-      let a = i * 2.1;
-      while (this.between(13.4, 17.4)) {
-        const r = 1.5 + this.snowman * 1.6;
-        const [sx, sz] = SNOWMAN;
-        const out: XZ = [sx + Math.cos(a) * (r + 2.6), sz + Math.sin(a) * Math.min(r + 2.6, 3.5)];
-        yield* this.line(p, [out], 1.9);
-        yield* this.stay(p, 1.2, undefined, 'arbeit');
-        yield* this.line(p, [[sx + Math.cos(a) * r, sz + Math.sin(a) * r]], 1.3);
-        yield* this.stay(p, 2.4, SNOWMAN, 'arbeit');
-        this.snowman = Math.min(1, this.snowman + 0.011 * this.w.weather.cover);
-        if (this.snowman > 0.6) this.w.chronicle.log('schneemann', 'Der Schneemann überragt inzwischen das Gartenhaus. Die Kinder sprechen von „Phase zwei“.', 4);
-        a += 0.35;
-        if (Math.sin(a) > 0.4 && r > 2.4) a += 1.6;
-      }
-      yield* this.line(p, [[SNOWMAN[0] + (i - 1) * 2, 66.6], [walk[p.node]!.x, walk[p.node]!.z]], 1.8);
-      yield* this.goHome(p);
-    }
-  }
-
-  private *lantern(p: Person, i: number, prev: Person | null): Script {
-    for (;;) {
-      while (!this.w.events.procession) yield* this.w.wait(0.7);
-      yield* this.w.wait(i * 0.3);
-      yield* this.goOut(p);
-      p.note = 'geht mit der Laterne zur Kirche';
-      yield* this.walkTo(p, poi.kirche!, 2.3);
-      const a = (i / 10) * TAU;
-      yield* this.line(p, [[-22 + Math.cos(a) * 1.9, -11.3 + Math.sin(a) * 0.6]], 1.6);
-      this.gathered++;
-      const t0 = this.w.time;
-      while (this.gathered < 9 && this.gathered > 0 && this.w.time - t0 < 45) {
-        p.goal = Math.atan2(-22 - p.x, -11 - p.z);
-        yield;
-      }
-      yield* this.w.wait(1 + i * 0.95);
-      p.follow = prev;
-      p.note = i ? 'singt etwas mit „Laterne“' : 'führt den Laternenumzug an';
-      for (const n of ['marktN', 'stand1', 'marktW', 'stand5', 'marktS', 'marktE', 'stand3', 'marktN', 'kirche']) yield* this.walkTo(p, poi[n]!, 1.35);
-      p.follow = null;
-      this.gathered = 0;
-      if (i === 9) this.w.events.procession = false;
-      yield* this.goHome(p);
-      yield* this.w.wait(25);
-    }
-  }
-  private gathered = 0;
-
-  private *skater(p: Person, i: number): Script {
-    for (;;) {
-      yield* this.until(9.8 + i * 0.2, 20.3);
-      yield* this.goOut(p);
-      p.note = 'geht aufs Eis';
-      yield* this.walkTo(p, poi.eis!);
-      const k = 0.3 + i * 0.078;
-      let a = -1.34;
-      const speed = [2.7, 2.4, 2.1, 2.5, 2.8, 0.9][i]!;
-      p.note = i === 5 ? 'hält sich an einem Stuhl fest. Der Stuhl kann es besser' : 'zieht Kreise auf dem See';
-      if (i === 5) p.hold = 'stuhl';
-      p.pose = 'eis';
-      let blend = 0;
-      const at = (q: number, m: number): XZ => [LAKE.x + Math.cos(q) * LAKE.rx * m, LAKE.z + Math.sin(q) * LAKE.rz * m];
-      const from: XZ = [p.x, p.z];
-      while (this.between(9.8, 20.3 - i * 0.1) || blend < 1 || Math.abs(((a + 1.34) % TAU) - TAU) > 0.06) {
-        blend = Math.min(1, blend + DT * 0.3);
-        const r = Math.hypot(Math.sin(a) * LAKE.rx * k, Math.cos(a) * LAKE.rz * k);
-        a += ((speed * (0.85 + 0.15 * Math.sin(this.w.time * 0.7 + i))) / r) * DT;
-        const [x, z] = at(a, k);
-        const e = blend * blend * (3 - 2 * blend);
-        const nx = from[0] + (x - from[0]) * e, nz = from[1] + (z - from[1]) * e;
-        p.goal = Math.atan2(nx - p.x, nz - p.z) + (i === 0 && Math.sin(this.w.time * 0.21) > 0.93 ? this.w.time * 7 : 0);
-        p.speed = speed;
-        p.x = nx;
-        p.z = nz;
-        yield;
-      }
-      p.hold = '';
-      yield* this.line(p, [[walk[poi.eis!]!.x, walk[poi.eis!]!.z]], 1.6);
-      yield* this.goHome(p);
-    }
-  }
-
   private *skier(p: Person, i: number): Script {
     const o = pose();
     const HUT: XZ = [103, -2.4];
@@ -667,23 +620,6 @@ export class People {
       }
       yield* this.line(p, [HUT], 1.3);
       p.visible = false;
-    }
-  }
-
-  private *villager(p: Person, i: number): Script {
-    const wake = 6 + i * 0.4;
-    for (;;) {
-      p.awake = this.between(wake, 21.5);
-      yield* this.until(wake, 19.5);
-      p.awake = true;
-      yield* this.goOut(p);
-      const goal = this.rng.pick(['kapelle', 'bergbahn', 'kapelle']);
-      p.note = goal === 'kapelle' ? 'schaut bei der Kapelle vorbei' : 'wartet auf Besuch von unten';
-      yield* this.walkTo(p, poi[goal]!);
-      yield* this.spot(p, 0.9);
-      yield* this.stay(p, this.rng.range(10, 24), goal === 'kapelle' ? [67.6, -24] : [61, -17], 'schau');
-      yield* this.goHome(p);
-      yield* this.w.wait(this.rng.range(15, 50));
     }
   }
 
@@ -762,13 +698,32 @@ export class People {
     }
     const who = this.occupied.get(h.id);
     const evening = hour > 15 && hour < 20.8 + h.seed * 2.6, morning = hour > 5.6 + h.seed * 1.5 && hour < 8;
-    if (who?.some((p) => p.inside && p.awake && hour > 5)) return 1;
+    if (who?.some((p) => p.inside && p.awake && hour > 5) || (this.visits.doors.get(h.role)?.house === h && this.visits.crowd(h.role))) return 1;
     return evening || morning ? 1 : 0;
   }
   private occupied: Map<number, Person[]> | null = null;
 
+  /** Nach einem Zeitsprung stehen alle dort, wo ihr Tagesplan sie zu dieser Stunde sieht. */
+  private clock(dt: number): void {
+    const d = this.w.hour - this.lastHour - dt / HOUR, off = Math.abs(d - 24 * Math.round(d / 24));
+    this.lastHour = this.w.hour;
+    if (off > 0.002) (this.skew += off), (this.calm = 0);
+    else this.calm += dt;
+    if (this.skew < 0.3 || this.calm < 0.25) return;
+    this.skew = 0;
+    for (const p of this.list) if (p.day) this.restart(p, this.visits.live(p, true, this.rng.range(0, 1.2)));
+  }
+  private lastHour = NaN;
+  private skew = 0;
+  private calm = 1;
+
   step(dt: number): void {
-    DT = dt;
+    this.dt = DT = dt;
+    this.clock(dt);
+    this.cableway.step();
+    this.meetings.step(dt);
+    this.wild.step(dt);
+    this.throwing(dt);
     this.snowman = Math.max(0.1, this.snowman - this.w.daylight * (1 - this.w.weather.cloud) * 0.0001 * dt);
     for (const p of this.list) {
       p.greet = Math.max(0, p.greet - dt);
@@ -796,9 +751,9 @@ export class People {
     }
   }
   private onSnow(x: number, z: number): boolean {
-    return (z > 66 && x > -48) || (x > 56 && z < -14);
+    return (z > 66 && x > -48) || (x > 56 && z < -14) || (x < -62 && z < 45 && (z > 12 || z < -5));
   }
 }
 let DT = 1 / 30;
-const rolling = (t: Train): boolean => t.state === 'fährt';
-const halted = (t: Train): boolean => t.state === 'hält' && t.stop === 'bahnhof';
+export const rolling = (t: Train): boolean => t.state === 'fährt';
+export const halted = (t: Train): boolean => t.state === 'hält' && t.stop === 'bahnhof';

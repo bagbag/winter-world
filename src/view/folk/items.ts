@@ -53,10 +53,11 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     g.beam([-0.09, 0.22, 0.33], [0.02, 0.55, 0.34], 0.032, 0x5a3d28);
     for (const y of [0.55, 0.78]) g.torus(0.2 - (y - 0.55) * 0.35, 0.008, 0.03 + (y - 0.55) * 0.3, y, 0.345, 0xe9dcc3, { rx: HALF, rz: -0.35 });
   }),
+  // Brief und Klemmbrett zeigen dem Leser das Gesicht, uns den Rücken
   brief: C((g) => {
-    g.box(0.22, 0.3, 0.008, 0, 0.55, 0.29, PAPER, { rx: -0.6 });
-    for (let k = 0; k < 5; k++) g.box(0.15 - (k === 4 ? 0.06 : 0), 0.01, 0.006, k === 4 ? -0.03 : 0, 0.78 - k * 0.04, 0.226 + k * 0.0275, 0x35506b, { rx: -0.6 });
-    g.ball(0.018, 0.07, 0.6, 0.33, 0xc8352b, { sz: 0.4 }, 6);
+    g.box(0.21, 0.28, 0.008, 0, 0.55, 0.28, PAPER, { rx: 0.7 });
+    for (let k = 0; k < 5; k++) g.box(0.15 - (k === 4 ? 0.06 : 0), 0.01, 0.006, k === 4 ? -0.03 : 0, 0.755 - k * 0.034, 0.336 - k * 0.029, 0x35506b, { rx: 0.7 });
+    g.ball(0.02, 0, 0.665, 0.292, 0xc8352b, { sz: 0.4, rx: 0.7 }, 6);
   }),
   buch: C((g) => book(g, 0.665, 0.275, 0x7a2b2b)),
   noten: C((g) => {
@@ -71,9 +72,9 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     }
   }),
   klemmbrett: C((g) => {
-    g.box(0.22, 0.3, 0.014, 0, 0.54, 0.29, 0x8a5f3c, { rx: -0.6 });
-    g.box(0.19, 0.25, 0.01, 0, 0.555, 0.297, PAPER, { rx: -0.6 });
-    g.box(0.07, 0.03, 0.02, 0, 0.785, 0.213, IRON, { rx: -0.6 });
+    g.box(0.21, 0.29, 0.014, 0, 0.54, 0.285, 0x8a5f3c, { rx: 0.7 });
+    g.box(0.18, 0.24, 0.01, 0, 0.56, 0.274, PAPER, { rx: 0.7 });
+    g.box(0.07, 0.03, 0.022, 0, 0.768, 0.36, IRON, { rx: 0.7 });
   }),
   schaufel: R((g) => {
     g.beam([-0.02, 0.24, -0.15], [0.045, -0.34, 0.3], 0.0145, WOOD);
@@ -124,19 +125,19 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     g.box(0.006, 0.075, 0.09, -0.052, -0.2, 0.0, 0xf2e3c4);
   }),
   schirm: R((g) => {
-    g.beam([0, -0.16, 0], [0, 0.66, 0.02], 0.0105, 0x2a2a2e);
+    g.beam([0, -0.16, 0], [0, 0.9, 0.02], 0.0105, 0x2a2a2e);
     g.torus(0.03, 0.0095, 0.028, -0.165, 0, WOOD);
     const k = [0xe04a3a, 0xf4ead6];
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2, b = ((i + 1) / 8) * Math.PI * 2, p = (q: number, r: number, y: number) => [Math.sin(q) * r, y, Math.cos(q) * r];
-      const v = [p(a, 0.42, 0.44), p(b, 0.42, 0.44), p(b, 0.25, 0.6), p(a, 0.25, 0.6)], t = [0, 0.67, 0];
+      const v = [p(a, 0.42, 0.68), p(b, 0.42, 0.68), p(b, 0.25, 0.84), p(a, 0.25, 0.84)], t = [0, 0.91, 0];
       const t3 = [v[0]!, v[1]!, v[2]!, v[0]!, v[2]!, v[3]!, v[3]!, v[2]!, t];
       const m = new THREE.BufferGeometry();
       m.setAttribute('position', new THREE.Float32BufferAttribute([...t3, ...[...t3].reverse()].flat(), 3));
       m.computeVertexNormals();
       g.add(m, 0, 0, 0.02, 1, 1, 1, k[i % 2]!);
     }
-    g.ball(0.016, 0, 0.69, 0.02, GOLD, {}, 6);
+    g.ball(0.016, 0, 0.93, 0.02, GOLD, {}, 6);
   }),
   stuhl: { on: 'boden', make: (g) => {
     g.box(0.34, 0.034, 0.32, 0, 0.35, 0.45, 0x9a6b42);
@@ -185,6 +186,14 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   hammer: R((g) => {
     g.beam([0, -0.05, -0.02], [0, 0.1, 0.17], 0.0125, WOOD);
     g.box(0.05, 0.05, 0.14, 0, 0.08, 0.18, IRON, { rx: 0.85 });
+  }),
+  heu: C((g) => {
+    for (let k = 0; k < 9; k++) g.ball(0.13, Math.sin(k * 2.4) * 0.15, 0.58 + (k % 3) * 0.07, 0.3 + Math.cos(k * 2.4) * 0.08, k % 2 ? 0xd9b45a : 0xc79c42, { sy: 0.6 }, 6);
+    for (let k = 0; k < 8; k++) g.beam([Math.sin(k * 2.1) * 0.12, 0.64, 0.3 + Math.cos(k * 2.1) * 0.06], [Math.sin(k * 2.1) * 0.29, 0.6 + (k % 3) * 0.08, 0.31 + Math.cos(k * 2.1) * 0.14], 0.007, 0xe6c874);
+  }),
+  tüte: R((g) => {
+    g.box(0.13, 0.19, 0.09, 0, -0.06, 0.05, 0xc99a63);
+    for (const s of [-1, 0, 1]) g.ball(0.034, s * 0.034, 0.135, 0.05 + (s ? 0 : 0.02), 0xb8763a, { sy: 1.2 }, 6);
   }),
   schneeball: R((g) => g.ball(0.055, 0, 0.0, 0.05, 0xf2f6fc, {}, 9)),
   ski: { on: 'boden', make: (g) => {

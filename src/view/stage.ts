@@ -7,7 +7,7 @@ import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
 import { BENCH, HUT, PAVILION } from '../regions/stadt/see/masse.ts';
 import { buildBuildings, type Built, type Smoke } from './buildings.ts';
 import type { Engine } from './engine.ts';
-import { Figures } from './figures.ts';
+import { FolkView } from './folk/folk.ts';
 import { Geo } from './geo.ts';
 import { buildGround, contactShade } from './ground.ts';
 import { Houses } from './houses/index.ts';
@@ -29,7 +29,7 @@ export class Stage {
   readonly light = new LightMap();
   readonly scenery: Scenery;
   readonly vehicles: Vehicles;
-  readonly figures: Figures;
+  readonly figures: FolkView;
   readonly sky: Sky;
   readonly room = new Room();
   private eng: Engine;
@@ -66,7 +66,7 @@ export class Stage {
     );
     s.add(buildGround(shade), g.mesh(matStatic), this.core.group, this.homes.group, this.scenery.group, this.windows.mesh, buildTrees(trees));
     this.vehicles = new Vehicles(w);
-    this.figures = new Figures(w);
+    this.figures = new FolkView();
     this.sky = new Sky(smokes);
     s.add(this.vehicles.group, this.figures.group, this.sky.group, this.room.group);
 
@@ -151,7 +151,7 @@ export class Stage {
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.
     if (this.shown) this.scenery.detail(w.viewer.fx, w.viewer.fz, 4);
     this.shown = true;
-    this.figures.update(w, this.scenery.figures, quarterAt);
+    this.figures.update(w, this.scenery.figures, quarterAt, this.eng, this.scenery.beasts);
     this.room.update(w, dt);
     w.rail.carPose(w.rail.trains[0]!, 0, this.o);
     this.sky.update(w, dt, { ...this.o, v: w.rail.trains[0]!.v });

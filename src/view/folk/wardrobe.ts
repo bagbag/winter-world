@@ -18,7 +18,8 @@ const front = (x: number, y: number): number => Math.sqrt(Math.max(0, R * R - x 
 function head(o: Outfit): Layer[] {
   const out: Layer[] = [];
   const add = (hang: Hang, key: string, make: Layer['make']) => void out.push({ hang, key, make });
-  add('head', `kopf-${o.nose}`, (g, d) => {
+  const ears = o.hair !== 'bob' && o.hair !== 'lang' && o.hat !== 'kopftuch';
+  add('head', `kopf-${o.nose}-${ears}`, (g, d) => {
     g.q = TINT.skin;
     g.ball(R, 0, Y, 0, 0xffffff, { sy: 0.98 }, [18, 11, 7][d]);
     if (d > 1) return;
@@ -29,7 +30,7 @@ function head(o: Outfit): Layer[] {
     else g.cone(0.028, 0.075, 0, 0.945, front(0, 0.974) + 0.01, nose, { rx: 1.32 }, [8, 5][d]);
     if (d) return;
     for (const [s] of L) {
-      g.ball(0.038, s * R, 0.985, -0.005, 0xf6dcd0, { sx: 0.55, sy: 1.15 }, 7);
+      if (ears) g.ball(0.038, s * R, 0.985, -0.005, 0xf6dcd0, { sx: 0.55, sy: 1.15 }, 7);
       g.ball(0.036, s * 0.103, 0.948, front(0.103, 0.948) - 0.004, 0xf28f7c, { sz: 0.42, sy: 0.8, ry: s * 0.6 }, 8);
     }
   });
@@ -276,7 +277,7 @@ function hat(o: Outfit): Layer[] {
         cap(g, d, [[-0.02, 0.206, 0.012], [-0.006, 0.216, 0.014], [0.004, 0.186]], SHADE);
         if (d < 2) {
           g.q = TINT.hatTrim;
-          if (k === 'helm') g.add(loft([[0, 0.03], [0.02, 0.03]], 4), 0, 0, 0, 0, 0, 0, 0xffffff), g.box(0.034, 0.02, 0.27, 0, y + 0.122, z - 0.015, 0xffffff, { rx: tilt });
+          if (k === 'helm') g.box(0.034, 0.02, 0.27, 0, y + 0.122, z - 0.015, 0xffffff, { rx: tilt });
           else {
             band(g, d, 0.187, 0.011, 0.03);
             g.cyl(0.04, 0.034, 0.05, 0, y + 0.03, 0.185, 0x6a6660, { rx: HALF, q: 0 }, 9);
@@ -718,14 +719,14 @@ function pawn(o: Outfit): Layer[] {
   const body: Row[] = c === 'poncho' ? [[0.47, 0.26], [0.65, 0.21], [0.8, 0.06]] : [[hem[0], Math.max(hem[1], 0.18)], [0.54, radius(rows, 0.54)], [0.72, 0.135], [0.8, 0.06]];
   const top: Row[] = tall ? [[0, 0.18], [0.24, 0.18], [0.25, 0]] : wide ? [[-0.03, 0.25], [0.04, 0.17], [0.13, 0]] : [[-0.01, 0.185], [0.08, 0.16], [0.16, 0]];
   const plain = (hang: Hang, key: string, tint: Tint, r: readonly Row[], seg: number, at: { x?: number; y?: number; z?: number; flat?: number } = {}): Layer => ({
-    hang, key, make: (g) => {
+    hang, key: `${key}-${tint}`, make: (g) => {
       g.q = TINT[tint];
       g.add(loft(r, seg, at.flat), at.x ?? 0, at.y ?? 0, at.z ?? 0, 1, 1, 1, 0xffffff);
     },
   });
   const collar: Tint = o.neck ? 'neck' : c === 'latz' ? 'trim' : 'coat';
   return [
-    plain('torso', `fern-${c}`, 'coat', body, 6, { flat: FLAT }), plain('chest', 'fern-hals', collar, [[0.76, 0.13], [0.86, 0.125]], 5),
+    plain('torso', `fern-${c}`, c === 'latz' ? 'trim' : 'coat', body, 6, { flat: FLAT }), plain('chest', 'fern-hals', collar, [[0.76, 0.13], [0.86, 0.125]], 5),
     plain('head', 'fern-kopf', 'skin', [[0.85, 0.09], [0.94, 0.16], [1.08, 0.155]], 6), plain('head', `fern-hut-${tall}-${wide}-${bare}`, bare ? 'hair' : 'hat', top, 6, { y: bare ? 1.05 : 1.07, z: -0.012 }),
     ...L.flatMap(([s, n]) => [
       plain(`arm${n}`, 'fern-arm', c === 'latz' ? 'trim' : 'coat', [[0.36, 0.05], [0.78, 0.055]], 3, { x: s * 0.175 }), plain(`leg${n}`, 'fern-bein', c === 'latz' ? 'coat' : 'legs', [[0.02, 0.055], [0.4, 0.06]], 3, { x: s * 0.075 }),

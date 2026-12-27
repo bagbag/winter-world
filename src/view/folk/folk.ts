@@ -1,23 +1,24 @@
 import * as THREE from 'three';
 import { angleDamp, clamp, damp, smooth } from '../../core/math.ts';
-import type { Person } from '../../sim/people.ts';
+import type { Hold, Mood, Person, Pose } from '../../sim/people.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
-import type { Figure } from '../figures.ts';
 import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { blink, cycle, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose, type Mood } from './acts.ts';
-import { TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
+import { blink, cycle, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
 import { B, BONES, J, STRIDE, newGrip, solve } from './skeleton.ts';
 import { dress, layersOf, shapeOf } from './wardrobe.ts';
 
+/** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
+export type Figure = { x: number; y: number; z: number; heading: number; phase: number; size: number; coat: number; hat: number; pose: Pose; hold: Hold; carry: boolean; alpha: number; elf?: boolean };
 /**
- * Was eine Figur zum Zeichnen braucht. Jede heutige `Figure` und `Person` passt unverändert.
+ * Was eine Figur zum Zeichnen braucht. Jede `Figure` und `Person` passt.
  * Der Rest ist Zugabe: eigene Haltungen und Handsachen heißen wie im Regionsvertrag („stadt/see:plumps“).
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
@@ -96,7 +97,7 @@ class Pool {
 type Track = {
   inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number;
   px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
-  key: string; since: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
+  key: string; act: string; since: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
 const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
 const ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
@@ -121,6 +122,10 @@ export class FolkView {
   private frame = 0;
   private time = -1;
   private budget = 0;
+  /** Bei Gedränge steigt die Schwelle, damit die Plätze an die Größten im Bild gehen */
+  private bar: [number, number] = [NEAR, MID];
+  private room: [number, number];
+  private ranks: [number[], number[]] = [[], []];
   /** Bauteile, die noch vor dem ersten Auftritt entstehen sollen */
   private todo: (() => void)[] = [];
   private tmp = newJoints();
@@ -129,6 +134,7 @@ export class FolkView {
 
   constructor(o: FolkOptions = {}) {
     const near = o.near ?? 40, mid = o.mid ?? 110;
+    this.room = [near, near + mid];
     this.poses = o.poses ?? {};
     this.known = { ...ITEMS };
     for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
@@ -171,7 +177,7 @@ export class FolkView {
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
     const t: Track = {
       inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
-      key: '', since: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
+      key: '', act: '', since: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
     };
     this.tracks.set(f, t);
     if (outfit) for (const d of [1, 0] as const) for (const l of layersOf(outfit, d)) this.todo.push(() => void chunk(l, d));
@@ -225,7 +231,13 @@ export class FolkView {
       return false;
     }
     const was = t.seen === this.frame - 1 ? t.level : 2;
-    let d: Detail = !seen ? 2 : px > NEAR * (was === 0 ? 0.88 : 1) ? 0 : px > MID * (was <= 1 ? 0.88 : 1) ? 1 : 2, id = -1;
+    // Wer eine Fassung schon hat, behält sie etwas länger; das verhindert Hin und Her an der Schwelle.
+    const a = was === 0 ? px / 0.88 : px, b = was <= 1 ? px / 0.88 : px;
+    if (seen) {
+      this.ranks[0].push(a);
+      this.ranks[1].push(b);
+    }
+    let d: Detail = !seen ? 2 : a > this.bar[0] ? 0 : b > this.bar[1] ? 1 : 2, id = -1;
     while (d < 2 && id < 0) {
       const q = d as 0 | 1;
       id = this.pools[q].get(t, q, this.frame, () => (this.budget-- > 0 ? make(q) : null));
@@ -247,10 +259,10 @@ export class FolkView {
    * Fuchs und Hunde der Bewohner kommen von selbst mit.
    */
   update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
-    this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight);
+    this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight, w.people.snowballs);
   }
   /** Wie `update`, aber ohne Welt: für Bühnen, Proben und Bilder. */
-  draw(time: number, all: readonly Folk[], beasts: readonly Beast[], eye: Eye, dark: (f: Folk, lit: boolean) => boolean = () => false, day = 1): void {
+  draw(time: number, all: readonly Folk[], beasts: readonly Beast[], eye: Eye, dark: (f: Folk, lit: boolean) => boolean = () => false, day = 1, balls: readonly { x: number; y: number; z: number }[] = []): void {
     const dt = this.time < 0 ? 0 : Math.max(0, time - this.time);
     this.time = time;
     this.frame++;
@@ -289,6 +301,7 @@ export class FolkView {
       this.person(f, dt, time, eye, dark, day, light);
     }
     for (const b of beasts) this.beast(b, b, dt, time, eye);
+    for (const b of balls) this.items.put('schneeball', M.makeTranslation(b.x, b.y, b.z));
     for (const [, t] of this.tracks) if (t.seen && t.seen < this.frame - 1) {
       this.mesh.setVisibleAt(t.inst, false);
       t.ready = t.posed = false;
@@ -296,6 +309,11 @@ export class FolkView {
     }
     while (lamps < this.lamps.length) this.lamps[lamps++]!.power = 0;
     this.items.end();
+    for (const d of [0, 1] as const) {
+      const r = this.ranks[d].sort((a, b) => b - a);
+      this.bar[d] = Math.max(d ? MID : NEAR, r[this.room[d]] ?? 0);
+      r.length = 0;
+    }
     this.bones.value.needsUpdate = true;
   }
   private hide(key: object): void {
@@ -307,7 +325,7 @@ export class FolkView {
     let t = this.tracks.get(f);
     if (!t) {
       const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
-      const o = f.outfit ?? outfitOf(name, { kid: f.kind === 'kind', elf: f.elf, coat: f.coat, hat: f.hat });
+      const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
       t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
     }
     const o = t.outfit!, s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.pose;
@@ -315,7 +333,9 @@ export class FolkView {
     if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait);
     else if (act === 'eis') t.step += Math.min(d, 1) * 0.42;
     const key = `${act}|${f.hold}|${f.carry}`;
-    t.since = key === t.key ? t.since + dt : 0;
+    // Der Ablauf zählt ab Beginn der Haltung; der Werfer lässt den Ball mittendrin los.
+    t.since = act === t.act && t.key ? t.since + dt : 0;
+    t.act = act;
     const y = f.y - (act === 'reit' ? 0.27 * s : 0) + (act === 'ski' ? 0.02 : 0);
     M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
     this.mesh.setMatrixAt(t.inst, M);
@@ -323,7 +343,7 @@ export class FolkView {
     const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
     if (!live && t.seen !== this.frame) return;
     if (live) {
-      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood ?? o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin, old: o.age === 'alt' };
+      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood && f.mood !== 'ruhig' ? f.mood : o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin };
       const own = this.poses[act];
       if (own) strikeCustom(this.tmp, own, c);
       else strike(this.tmp, act, c);
@@ -336,7 +356,7 @@ export class FolkView {
       t.now[J.eyes] = eyes;
     }
     const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
-    this.hang(t, base, act === 'ski' && !f.hold ? 'ski' : f.hold);
+    this.hang(t, base, f.hold || (OWN[act] ?? ''));
     if (act === 'eis' && t.level < 2)
       for (const k of [B.footL, B.footR]) {
         const x = k === B.footL ? 0.075 : -0.075;
@@ -401,9 +421,11 @@ export class FolkView {
     const y = floorAt(p.x, p.z);
     this.beast(p, { kind, x: p.x, y, z: p.z, heading: p.heading, pose, alpha: f.alpha, seed: t.seed, wurst: eats && fract(time / 9 + t.seed) > 0.55 }, dt, time, eye);
     if (t.level === 2) return;
-    const [cy, cz] = collar(kind), low = pose === 'liegt' ? 0.5 : 1;
+    const [cy, cz] = collar(kind), at = this.tracks.get(p);
+    if (!at) return;
     V.set(t.grip.l[0]!, t.grip.l[1]!, t.grip.l[2]!).applyMatrix4(base);
-    U.set(p.x + Math.sin(p.heading) * cz, y + cy * low, p.z + Math.cos(p.heading) * cz);
+    // Halsband am Halsknochen, damit die Leine beim Sitzen und Liegen mitgeht
+    U.set(0, cy, cz).applyMatrix4(lay(this.data, at.inst * STRIDE + 12)).applyMatrix4(spot(p.x, y, p.z, p.heading, f.alpha));
     this.rope(V, U, 0.12, 0.0075);
   }
 
@@ -428,12 +450,18 @@ export class FolkView {
       solveBeast(t.now, b.kind, this.data, t.inst * STRIDE);
       t.now[Q.eyes] = eyes;
     }
+    if (b.pulls) {
+      const x = b.x - Math.sin(b.heading) * HITCH * size, z = b.z - Math.cos(b.heading) * HITCH * size;
+      this.items.put(b.pulls, spot(x, floorAt(x, z) + (b.y - floorAt(b.x, b.z)), z, b.heading, s));
+    }
     if (b.wurst && t.level < 2) {
       const h = lay(this.data, t.inst * STRIDE + 24), [hy, hz] = MUZZLE[b.kind] ?? [0.3, 0.4];
       this.items.put('wurst', h.multiply(M.makeTranslation(0, hy, hz)).premultiply(spot(b.x, b.y, b.z, b.heading, s)));
     }
   }
 }
+/** Was eine Haltung mitbringt, wenn die Hände sonst leer wären */
+const OWN: Partial<Record<string, string>> = { ski: 'ski', iss: 'lebkuchen', trink: 'becher' };
 /** Wo die Wurst im Maul liegt */
 const MUZZLE: Partial<Record<Beast['kind'], readonly [number, number]>> = { fuchs: [0.315, 0.39], hund: [0.405, 0.4], dackel: [0.25, 0.44], spitz: [0.33, 0.255] };
 
