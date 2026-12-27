@@ -119,8 +119,8 @@ export const hut = model<HutState>({
     const e = sag([-W / 2 - 0.3, H - 0.22, F + 0.44], [W / 2 + 0.3, H - 0.12, F + 0.44], 0.05, 15);
     line(g, e, 0.01, HUE.dunkel);
     e.slice(1, -1).forEach(([x, y, z], i) => bulb(g, x, y - 0.08, z, 0.05, [WARM, 0xffd9a0][i % 2]!, 3.6));
-    // Eiszapfen vorn und hinten
-    for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, x = rng.range(-W / 2 - 0.2, W / 2 + 0.2), [, y] = slope(s, 0, 0)(x / (W + 0.7) + 0.5, 1); g.cone(rng.range(0.02, 0.045), -rng.range(0.1, 0.42), x, y, s * (F + OVER - 0.04), 0xc4e2f0, DRY, 5); }
+    // Eiszapfen. Vor den Öffnungen schlägt sie die Klappe ab
+    for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, x = rng.range(-W / 2 - 0.2, W / 2 + 0.2), [, y] = slope(s, 0, 0)(x / (W + 0.7) + 0.5, 1), r = rng.range(0.02, 0.045), l = rng.range(0.1, 0.42); if (s < 0 || BAYS.every(([b, w]) => Math.abs(x - b) > w / 2 + 0.06)) g.cone(r, -l, x, y, s * (F + OVER - 0.04), 0xc4e2f0, DRY, 5); }
     // Senkel, Ösen und Naht am großen Schuh
     g.at(0.25, RIDGE + 0.32, 0.25, 0, () => {
       for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
@@ -161,7 +161,7 @@ export const hut = model<HutState>({
       g.torus(0.045, 0.016, 0.24, 0.3, 0.06, WARE.band, { rx: Math.PI / 2, snow: 0 });
     } },
   ],
-  pose: (s) => { const rx = -1.72 * s.open; return { 'klappe-kakao': { rx }, 'klappe-verleih': { rx: rx * 0.96 }, kekse: { show: s.cookies && s.open > 0.5 }, besen: { show: s.broom } }; },
+  pose: (s) => { const rx = -1.3 * s.open; return { 'klappe-kakao': { rx }, 'klappe-verleih': { rx: rx * 0.96 }, kekse: { show: s.cookies && s.open > 0.5 }, besen: { show: s.broom } }; },
   lamps: [{ x: -1, y: 1.8, z: F + 1, r: 5.5, color: WARM, power: 0.9 }, { x: 1.4, y: 1.8, z: F + 0.8, r: 4.5, color: WARM, power: 0.7 }],
   signs: [{ text: 'Kufen & Kakao', w: 3.4, h: 0.4, at: [0, 2.41, F + 0.352], ry: 0, o: { bg: '#2f2018', fg: '#f6dfb0', px: 130 } }],
   smokes: [[-1.97, 4.55, -0.75]],
@@ -208,7 +208,7 @@ function chair(g: Geo, x: number, z: number, ry: number, c: number, k: number, f
     } else {
       for (const s of [-1, 1]) g.beam([s * 0.19, 0.02, 0.37], [s * 0.19, 0.12, 0.45], 0.02, HUE.stahl, DRY);
       g.beam([-0.19, 0.2, 0.19], [0.19, 0.2, 0.19], 0.014, c, DRY);
-      g.cyl(0.018, 0.018, 0.5, -0.25, 0.88, -0.22, HUE.creme, { rz: Math.PI / 2, snow: 0 }, 6);
+      g.beam([-0.25, 0.885, -0.235], [0.25, 0.885, -0.235], 0.018, HUE.creme, DRY);
     }
   }, k);
 }

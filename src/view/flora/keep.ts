@@ -68,7 +68,7 @@ export class Field {
 
 /** Fuchsbau und sein nächtlicher Weg, wie in `people.ts` */
 export const FOX: readonly XZ[] = [[-71, -26], [-70.5, -20], [-68.5, -12], [-71.5, -5.5], [-72, -2.5]];
-/** Standorte der Rehe und der Futterkrippe, wie in `nature.ts` */
+/** Standorte der Rehe und der Futterkrippe, wie in `regions/stadt/westwald/build.ts` */
 const DEER: readonly XZ[] = [[-66, 34], [-68.4, 35.5], [-88, 22], [-97, -26], [-69.6, 33]];
 
 export type Keep = {

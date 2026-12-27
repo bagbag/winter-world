@@ -56,14 +56,14 @@ function saeule(g: Geo, x: number, z: number, h: number, r: number): void {
 
 /* --------------------------------------------------------- Talstation */
 /** Mitte des Dachs, Halbmesser am Rand */
-const DX = 1.35, DZ = -5.2, DR = 5.9, DY = 4.5;
+const DX = 1.35, DZ = -5.2, DR = 5.9, DY = 5.4;
 export const talstation: Model = {
   name: 'Talstation',
   area: { x0: -5.2, x1: 7.8, z0: -11.8, z1: 3, top: 11.6 },
   base: (g) => {
     steig(g, -10.4, -0.2);
     treppe(g, 4.4, -0.2, 2.4);
-    for (const [x, z] of [[-3.45, -8.6], [-3.45, -1.7], [5.4, -9.2], [5.4, -1.1]] as const) saeule(g, x, z, DY + 0.35, 0.5);
+    for (const [x, z] of [[-3.45, -6.1], [-3.45, -1.7], [5.4, -9.2], [5.4, -1.1]] as const) saeule(g, x, z, DY + 0.35, 0.5);
     // Dach: ein umgestülpter Gipsbecher aus Gummi, ungespült
     dreh(g, [[DR - 0.35, DY + 0.15], [DR, DY], [DR + 0.22, DY + 0.18], [DR + 0.12, DY + 0.42], [DR - 0.12, DY + 0.5], [DR - 0.75, DY + 2.1], [DR - 1.9, DY + 3.7], [DR - 3.1, DY + 4.55], [2.25, DY + 4.85], [2.3, DY + 5.25], [2.1, DY + 5.35], [0, DY + 5.1]], DX, 0, DZ, C.gummi, { snow: 0.45, seg: 36 });
     dreh(g, [[0, DY + 4.4], [DR - 3.2, DY + 4.3], [DR - 1, DY + 2.1], [DR - 0.34, DY + 0.2]].reverse() as [number, number][], DX, 0, DZ, 0xd9764f, { snow: 0, glow: 0.35, seg: 24 });

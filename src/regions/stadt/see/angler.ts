@@ -1,7 +1,7 @@
 import { LAKE } from '../../../world/layout.ts';
 import { WARE, type V3 } from '../../model.ts';
 import { DRY, HUE, SEAT, WARM, lantern, line, model, pillow, sag, sheet, slab, turn, type P2 } from './kit.ts';
-import { HOLE, HOLE_R, STOOL } from './plan.ts';
+import { HOLE, HOLE_R, STOOL } from './masse.ts';
 
 /*
  * Ansgars Angelplatz. Achsen wie der Tisch (ry = 0), Ursprung ist der Hocker auf dem Eis.

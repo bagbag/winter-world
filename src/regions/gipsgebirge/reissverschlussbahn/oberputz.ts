@@ -174,7 +174,7 @@ export const stuckbogen: Model = {
         for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.ball(0.15, s * 3 + Math.cos(a) * 0.24, 4.05 + Math.sin(a) * 0.24, 0.58, C.gipsRosa, { ...stuck, sz: 0.5 }, 7); }
         g.ball(0.13, s * 3, 4.05, 0.66, C.messing, stuck, 8);
       }
-      for (let i = 1; i < 14; i++) { const a = (i / 14) * Math.PI; g.ball(0.12, Math.cos(a) * 3.1, 3.55 + Math.sin(a) * 2.57, 0.55, i % 2 ? C.gipsWarm : C.schnee, stuck, 6); }
+      for (let i = 1; i < 14; i++) { const a = (i / 14) * Math.PI; if (Math.abs(Math.cos(a)) > 0.45) g.ball(0.12, Math.cos(a) * 3.1, 3.55 + Math.sin(a) * 2.57, 0.55, i % 2 ? C.gipsWarm : C.schnee, stuck, 6); }
     });
     // Oben: gekreuzte Kellen im Kranz
     g.torus(0.52, 0.12, 0, 7.15, 0, 0x4d7a56, { snow: 0.6 });
@@ -184,7 +184,7 @@ export const stuckbogen: Model = {
       laterne(g, s * 2.2, 3.1, 0, 1.2);
       g.beam([s * 2.2, 3.4, 0], [s * 2.35, 3.75, 0], 0.025, C.eisen, DRY);
     }
-    nasen(g, [-2.5, 6.56, 0.74], [2.5, 6.56, 0.74], 9, 0.2, 0.08, C.gips, { snow: 0.4 });
+    nasen(g, [-2.5, 6.56, 0.74], [2.5, 6.56, 0.74], 9, 0.12, 0.08, C.gips, { snow: 0.4 });
     g.box(2.7, 0.75, 0.08, 0, 5.62, 0.55, C.gipsWarm, DRY);
   },
   parts: [], pose: () => ({}),

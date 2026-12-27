@@ -45,7 +45,11 @@ export class Skin {
     b.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     b.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     b.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, { snow });
+    // Ursprung in die eigene Mitte: Danach ordnet der Kern die Teile den Kacheln zu.
+    b.computeBoundingBox();
+    const o = b.boundingBox!.getCenter(new THREE.Vector3());
+    b.translate(-o.x, -o.y, -o.z);
+    g.add(b, o.x, o.y, o.z, 1, 1, 1, 0xffffff, { snow });
   }
 }
 

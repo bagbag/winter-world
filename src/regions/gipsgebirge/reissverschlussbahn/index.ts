@@ -8,7 +8,7 @@ import { wagen } from './wagen.ts';
 export { BETTEN, LIEGEN, TERRASSENTISCHE, WIRTSTISCHE, huette } from './huette.ts';
 export { RUTSCHE, klecks, quirlbrunnen, sackladen, spachtelturm, stuckbogen, stuckleuchte } from './oberputz.ts';
 export { bergstation, reibebank, sack, talstation, werkstatt } from './stationen.ts';
-export { AMTSWEG, AUSWEICHE, PUNKTE, strecke } from './strecke.ts';
+export { AMTSWEG, AUSWEICHE, HALT, PUNKTE, strecke } from './strecke.ts';
 export { reissverschluss, zahnreihe, type Fahrt, type Ort, type Seite, type Trasse } from './trasse.ts';
 export { BODEN, FAHRERSTAND, SITZE, ZUGLAENGE, fahrt, wagen, type WagenState } from './wagen.ts';
 

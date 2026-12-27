@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
 import { paint } from '../../../view/material.ts';
 import { LAKE, lakeDist, poi, walk } from '../../../world/layout.ts';
-import { HOLE, HOLE_R, RINK } from './plan.ts';
+import { HOLE, HOLE_R, RINK } from './masse.ts';
 
 /*
  * Eis mit Tiefe. Eine Karte über den ganzen See trägt im Rotkanal den Abstand zum nächsten Riss,
@@ -56,11 +56,12 @@ function iceMap(size: number): THREE.CanvasTexture {
       x += Math.cos(q) * 0.45;
       z += Math.sin(q) * 0.45;
       p.push([x, z]);
-      if (depth < 3 && rng() < 0.09) crack(x, z, q + (rng() < 0.5 ? -1 : 1) * rng.range(0.45, 1.15), len * rng.range(0.16, 0.42), peak * 0.97, depth + 1);
+      if (depth < 3 && rng() < 0.055) crack(x, z, q + (rng() < 0.5 ? -1 : 1) * rng.range(0.45, 1.15), len * rng.range(0.16, 0.42), peak * 0.97, depth + 1);
     }
-    stroke(p, 0.32, 12, (v) => `rgb(${v},0,0)`, peak);
+    // Zur Spitze hin läuft der Riss haarfein aus. Sterne beginnen in der Mitte, Seitenrisse an ihrem Hauptriss: dort sind sie am breitesten.
+    for (let i = 1; i < p.length; i++) stroke([p[i - 1]!, p[i]!], 0.32, 14, (v) => `rgb(${v},0,0)`, peak * (1 - 0.1 * ((i - 0.5) / (p.length - 1)) ** 1.5));
   };
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 9; i++) {
     const a = rng() * TAU, b = a + Math.PI + rng.range(-0.9, 0.9), P = [Math.cos(a) * LAKE.rx, Math.sin(a) * LAKE.rz], Q = [Math.cos(b) * LAKE.rx, Math.sin(b) * LAKE.rz];
     crack(LAKE.x + P[0]!, LAKE.z + P[1]!, Math.atan2(Q[1]! - P[1]!, Q[0]! - P[0]!), rng.range(9, 34), 1, 0);
   }
@@ -192,7 +193,7 @@ if (uPresent > 0.001 && dot(toWhale,toWhale) < 220.0) {
 vec3 tex = iceTex(p);
 float wall = 0.0;
 for (int i=1;i<7;i++){ float z=float(i)*0.085; vec2 q=p+slope*z; wall += smoothstep(0.80,0.98,iceTex(q).r)*(1.0-float(i)*0.13)*(0.35+0.9*vnoise(q*4.0+float(i))); }
-float cut = smoothstep(0.80,0.90,tex.r);
+float cut = smoothstep(0.86,0.96,tex.r)*(1.0-0.55*smoothstep(0.02,0.09,px));
 ice = mix(ice, vec3(0.44,0.66,0.72), clamp(wall*0.15,0.0,0.6));
 ice = mix(ice, vec3(0.80,0.90,0.94), cut*0.62);
 ice += vec3(0.05,0.075,0.08)*tex.r*tex.r*smoothstep(0.03,0.16,px);

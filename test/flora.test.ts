@@ -28,7 +28,7 @@ test('Nichts wächst auf Wegen, Gleisen, Häusern oder vor dem Fuchs', () => {
   for (const t of w.trees) assert.ok(Math.hypot(t.x - sight.eye[0], t.z - sight.eye[2]) > 1.6, 'Baum vor der Kamera');
 });
 
-test('Jede Art hat drei Feinheiten mit gleichem Umriss und sinkendem Aufwand', () => {
+test('Jede Art hat drei Feinheiten mit gleicher Höhe und sinkendem Aufwand', () => {
   for (const n of SPECIES) {
     const [a, b, c] = ([0, 1, 2] as const).map((l) => {
       const g = new Geo();
@@ -38,7 +38,7 @@ test('Jede Art hat drei Feinheiten mit gleichem Umriss und sinkendem Aufwand', (
       return { tri: q.getAttribute('position').count / 3, top: q.boundingBox!.max.y };
     });
     assert.ok(a!.tri > b!.tri * 1.4 && b!.tri > c!.tri * 1.4 && c!.tri <= 100, `${n}: ${a!.tri}, ${b!.tri}, ${c!.tri}`);
-    assert.ok(Math.abs(a!.top - c!.top) < 0.8 && Math.abs(a!.top - 4.4) < 0.3, `${n}: Höhe ${a!.top} und ${c!.top}`);
+    assert.ok([a, b, c].every((l) => Math.abs(l!.top - 4.4) < 0.4), `${n}: Höhe ${a!.top}, ${b!.top}, ${c!.top}`);
   }
 });
 

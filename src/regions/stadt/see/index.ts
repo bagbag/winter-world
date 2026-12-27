@@ -7,11 +7,11 @@ import { dock, frozenBoat } from './dock.ts';
 import { hockey } from './hockey.ts';
 import { hut, laceBench, learners, type HutState } from './hut.ts';
 import { pavilion, type PavilionState } from './pavilion.ts';
-import { HUT, PAVILION, RINK, STOOL } from './plan.ts';
+import { HUT, PAVILION, RINK, STOOL } from './masse.ts';
 import { lightChain, reeds, snowBanks, thinIce } from './shore.ts';
 
 export { createIce, type Ice, type IceState } from './ice.ts';
-export { HOLE, RINK, STOOL } from './plan.ts';
+export { HOLE, RINK, STOOL } from './masse.ts';
 
 /** Alles, was die Bauten vom Leben am See wissen müssen */
 export type LakeState = HutState & PavilionState & AnglerState & { /** 0 frisch gefegt … 1 zerkratzt, geht ans Eis */ readonly wear: number };

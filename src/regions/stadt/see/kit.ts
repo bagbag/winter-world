@@ -53,11 +53,12 @@ export function turn(g: Geo, p: readonly P2[], x: number, y: number, z: number, 
   l.dispose();
 }
 
-const octa = new THREE.OctahedronGeometry(1, 0), drop = new THREE.LatheGeometry([[0, -1.25], [0.78, -0.72], [0.9, 0.05], [0.4, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
+const drop = new THREE.LatheGeometry([[0, -1.25], [0.78, -0.72], [0.9, 0.05], [0.4, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
 /** Glühbirne, 30 Dreiecke; `y` ist die Mitte */
 export const bulb = (g: Geo, x: number, y: number, z: number, r: number, color: number, glow = 3.6): void => void g.add(drop, x, y, z, r, r, r, color, { glow, snow: 0 });
-/** Schneebrocken aus acht Dreiecken */
-export const clod = (g: Geo, x: number, y: number, z: number, r: number, turn: number): void => void g.add(octa, x, y, z, r, r * 0.75, r * 0.85, HUE.schnee, { ry: turn, rx: turn * 1.7, rz: turn * 0.6 });
+const ico = new THREE.IcosahedronGeometry(1, 0);
+/** Schneebrocken aus zwanzig Dreiecken */
+export const clod = (g: Geo, x: number, y: number, z: number, r: number, turn: number): void => void g.add(ico, x, y, z, r, r * 0.75, r * 0.85, HUE.schnee, { ry: turn, rx: turn * 1.7, rz: turn * 0.6 });
 const tri = new THREE.CylinderGeometry(1, 1, 1, 3, 1, true).rotateX(Math.PI / 2).toNonIndexed();
 /** Dünne Leine, sechs Dreiecke je Stück */
 export function line(g: Geo, p: readonly V3[], r: number, color: number, o: Opt = DRY): void {

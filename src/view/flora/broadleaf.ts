@@ -112,6 +112,7 @@ const broad = (c: Crown, trim?: Trim): TreeShape => {
   return (g, level) => {
     limbs ??= grow(c);
     const bark = new Skin(), snow = new Skin(), B = color(c.bark), fine = color(c.rod);
+    let shown: readonly Limb[] = limbs;
     if (level === 0)
       for (const l of limbs) {
         if (l.order === 0) tube(bark, l, 7, B);
@@ -122,22 +123,26 @@ const broad = (c: Crown, trim?: Trim): TreeShape => {
     else {
       // Dieselben Äste, nur weniger: Reisig entfällt, der Rest wird entsprechend kräftiger.
       let from: P3 | null = null;
-      for (const l of limbs) {
+      // Das Reisig bildet den Umriss. Wo es entfällt, streckt sich die Krone auf dieselbe Höhe und Breite.
+      const k = (4.4 - c.trunk) / (Math.max(...limbs.filter((l) => l.order < 3).map((l) => l.b[1])) - c.trunk);
+      const wide = (p: P3): P3 => (p[1] <= c.trunk ? p : [p[0] * k, c.trunk + (p[1] - c.trunk) * k, p[2] * k]);
+      const far = (shown = limbs.map((l) => ({ ...l, a: wide(l.a), b: wide(l.b) })));
+      for (const l of far) {
         if (l.order === 0) tube(bark, l, level === 1 ? 5 : 3, B);
         else if (level === 1) {
           if (l.order === 1 && !l.tip && !l.inner) limb(bark, snow, l, B, 1.2);
           else if (l.order === 1) twig(bark, snow, { ...l, b: l.tip ? l.b : add3(l.b, [l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]], 0.4) }, B, 1.1);
-          else if (l.order === 2 && !l.tip) twig(bark, snow, { ...l, b: limbs[l.rank + 1]!.b }, fine, 1.6);
+          else if (l.order === 2 && !l.tip) twig(bark, snow, { ...l, b: far[l.rank + 1]!.b }, fine, 1.6);
         } else if (l.order === 1) {
           // Von fern: je Hauptast ein Dorn, dazu wenige Seitenäste
           from ??= l.a;
           if (!l.tip) continue;
           twig(bark, snow, { ...l, a: from, b: add3(l.b, [l.b[0] - from[0], l.b[1] - from[1], l.b[2] - from[2]], 0.08), ra: c.r * 0.42 }, B);
           from = null;
-        } else if (l.order === 2 && !l.tip && l.rank % 3 === 0) twig(bark, snow, { ...l, b: limbs[l.rank + 1]!.b, ra: 0.055 }, fine);
+        } else if (l.order === 2 && !l.tip && l.rank % 3 === 0) twig(bark, snow, { ...l, b: far[l.rank + 1]!.b, ra: 0.055 }, fine);
       }
     }
-    trim?.(bark, snow, limbs, level);
+    trim?.(bark, snow, shown, level);
     bark.into(g, 0);
     snow.into(g, 1);
   };

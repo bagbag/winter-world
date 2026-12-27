@@ -4,7 +4,7 @@ import { LAKE, heightAt, lakeDist } from '../../../world/layout.ts';
 import type { LampSpot, V3 } from '../../model.ts';
 import { LANE, island } from './ice.ts';
 import { DRY, HUE, WARM, bulb, clod, line, model, pillow, sag, sheet, shoreAt, slab } from './kit.ts';
-import { HOLE, HUT, PAVILION, RINK } from './plan.ts';
+import { HOLE, HUT, PAVILION, RINK } from './masse.ts';
 
 /*
  * Was dem Ufer folgt. Ursprung ist die Seemitte in Tischhöhe (LAKE.x, 0, LAKE.z), Höhen kommen aus dem Gelände.
@@ -46,13 +46,13 @@ export const snowBanks = model({
     ridge(g, OUT, 71, 0.32, 0.8, closed, 190);
     ridge(g, IN, 72, 0.24, 0.62, whole, 80);
     // In der Mitte landet, was der Besen nicht loswird
-    for (const [x, z, k, r] of [[-0.9, -0.3, 1.3, 0.4], [0.5, 0.35, 1, 1.4], [1.7, -0.5, 0.7, 2.2]] as const) pillow(g, 2.3 * k, 0.42 * k, 1.5 * k, x, ICE - 0.06, z, { ry: r });
+    for (const [x, z, k, r] of [[-0.9, -0.3, 1.3, 0.4], [0.5, 0.35, 1, 1.4], [1.7, -0.5, 0.7, 2.2]] as const) pillow(g, 3 * k, 0.27 * k, 2 * k, x, ICE - 0.06, z, { ry: r });
     // Haufen am Einstieg, höher als alle anderen
     for (const [x, z, k] of [[86.1, 22.5, 0.9], [79.4, 21.7, 0.8], [93.4, 29.6, 0.7]] as const) pillow(g, 1.7 * k, 0.62 * k, 1.1 * k, x - LAKE.x, ICE - 0.05, z - LAKE.z, { ry: k * 4 });
   },
   detail: (g) => {
-    clods(g, OUT, 73, 260, closed);
-    clods(g, IN, 74, 80, whole);
+    clods(g, OUT, 73, 170, closed);
+    clods(g, IN, 74, 50, whole);
     // Schneeschieber, im Haufen vergessen
     g.at(86.1 - LAKE.x, ICE + 0.37, 22.5 - LAKE.z, 0.5, () => {
       g.beam([0, 0, 0], [0.28, 1.05, -0.2], 0.022, HUE.brettHell);

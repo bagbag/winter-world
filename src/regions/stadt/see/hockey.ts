@@ -2,7 +2,7 @@ import { makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { WARE, type V3 } from '../../model.ts';
 import { DRY, HUE, line, model, pillow, sheet } from './kit.ts';
-import { RINK } from './plan.ts';
+import { RINK } from './masse.ts';
 
 /* Spielfeld der Kinder. Ursprung ist die Feldmitte auf dem Eis, das Tor steht bei -z und schaut nach +z. */
 const HX = RINK.w / 2, HZ = RINK.d / 2, GOAL = -HZ + 0.95, GW = 0.78, GH = 0.98, GD = 0.62;
@@ -13,7 +13,7 @@ function stick(g: Geo, x: number, y: number, z: number, ry: number, rx: number, 
     g.beam([0, 0.03, 0], up, 0.02, HUE.brettHell, DRY);
     g.box(0.03, 0.07, 0.26, 0, 0, 0.12, HUE.brettHell, DRY);
     g.box(0.044, 0.05, 0.1, 0, 0.01, 0.16, c, DRY);
-    g.beam([0, up[1] * 0.84, up[2] * 0.84], [0, up[1] * 1.02, up[2] * 1.02], 0.026, c, DRY);
+    g.beam([0, up[1] * 0.84, up[2] * 0.84], [0, up[1] * 1.02, up[2] * 1.02], 0.03, c, DRY);
   }, k);
 }
 
@@ -22,14 +22,12 @@ export const hockey = model({
   base: (g) => {
     const rng = makeRng(311), P = [rng() * 6, rng() * 6];
     // Bande aus Schnee an drei Seiten. Im Westen schließt der Wall der Läuferbahn ab, mit einem Durchgang
-    const len = HX * 4 + HZ * 2;
+    const R = 0.9, arc = (R * Math.PI) / 2, L1 = HX * 2 - R, L2 = HZ * 2 - R * 2, len = L1 * 2 + L2 + arc * 2;
     sheet(g, 70, 4, (u, v) => {
-      const s = u * len, b = HX * 2, c = b + HZ * 2;
-      let x: number, z: number, nx = 0, nz = 0;
-      if (s < b) { x = -HX + s; z = -HZ; nz = -1; } else if (s < c) { x = HX; z = -HZ + (s - b); nx = 1; } else { x = HX - (s - c); z = HZ; nz = 1; }
-      // Ecken abrunden
-      const over = Math.max(0, Math.abs(x) + Math.abs(z) - (HX + HZ - 0.75)) * 0.5;
-      if (x > 0) { x -= over; z -= Math.sign(z) * over; }
+      const s = u * len, far = s > len / 2, q = far ? len - s : s, side = far ? 1 : -1;
+      // Eine Hälfte gerechnet, die andere gespiegelt; q läuft vom offenen Ende zur Mitte der Ostseite
+      const k = Math.min(1, Math.max(0, (q - L1) / arc)) * (Math.PI / 2), nx = Math.sin(k), nz = side * Math.cos(k);
+      const x = q < L1 ? -HX + q : HX - R + R * nx, z = side * (HZ - R) + R * nz - side * Math.max(0, q - L1 - arc);
       const e = Math.min(1, u * 14, (1 - u) * 14), t = v * Math.PI, h = (0.24 + 0.09 * Math.sin(u * 41 + P[0]!) + 0.06 * Math.sin(u * 97 + P[1]!)) * e, w = 0.24 + 0.05 * Math.sin(u * 63);
       return [x + nx * -Math.cos(t) * w, Math.sin(t) * h - 0.02, z + nz * -Math.cos(t) * w];
     }, HUE.schnee, { snow: 1 });
@@ -75,11 +73,11 @@ export const hockey = model({
     stick(g, -0.9, 0.02, 2.0, 0.6, 1.53, WARE.holz, 0.9);
     g.cyl(0.075, 0.075, 0.035, 0.42, 0.005, GOAL + 0.75, HUE.dunkel, DRY, 12);
     g.at(HX - 0.02, 0.24, 1.2, -Math.PI / 2, () => { // weich über den Wall geworfen
-      const fold = (u: number, v: number): V3 => { const t = (v - 0.45) * 2.1, w = 0.24 + 0.07 * Math.abs(t); return [(u * 2 - 1) * w + 0.03 * Math.sin(v * 9), 0.13 - 0.2 * t * t + 0.02 * Math.sin(u * 11), 0.02 - t * 0.33]; };
+      const fold = (u: number, v: number): V3 => { const t = (v - 0.45) * 2.1, w = 0.23; return [(u * 2 - 1) * w + 0.03 * Math.sin(v * 9), 0.13 - 0.2 * t * t + 0.02 * Math.sin(u * 11), 0.02 - t * 0.33]; };
       sheet(g, 6, 8, fold, WARE.band, { both: true, snow: 0.1 });
       line(g, [fold(0.5, 0), fold(0.5, 0.2), fold(0.5, 0.42)].map(([x, y, z]) => [x, y + 0.015, z + 0.012] as const), 0.012, HUE.creme);
-      for (const s of [-1, 1]) { g.beam([s * 0.24, 0.1, 0.08], [s * 0.42, -0.07, 0.27], 0.06, WARE.band, DRY); g.ball(0.055, s * 0.43, -0.08, 0.28, HUE.creme, DRY, 7); }
-      g.torus(0.09, 0.035, 0, 0.17, -0.02, HUE.creme, { rx: 1.4, snow: 0 }); });
+      for (const s of [-1, 1]) { g.beam([s * 0.2, 0.02, 0.24], [s * 0.45, 0, 0.12], 0.06, WARE.band, DRY); g.ball(0.055, s * 0.46, 0, 0.115, HUE.creme, DRY, 7); }
+      g.torus(0.09, 0.035, 0, 0, 0.32, HUE.creme, { rx: 0.7, snow: 0 }); });
     for (const [x, r] of [[-0.7, 0.2], [0.75, -0.35]] as const) g.at(x, 0, HZ - 0.95, r, () => { for (const s of [-1, 1]) { g.box(0.05, 0.06, 0.02, s * 0.12, 0.2, 0.155, HUE.messing, DRY); g.box(0.05, 0.34, 0.03, s * 0.13, 0.02, -0.12, HUE.balken, DRY); } line(g, [[-0.07, 0.4, -0.04], [0, 0.47, -0.04], [0.07, 0.4, -0.04]], 0.014, HUE.balken); });
     // Spielstand in Strichen an einem Brett: hier 4, dort 11
     g.at(HX + 0.02, 0.1, -2.4, -1.2, () => {
