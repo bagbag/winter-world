@@ -117,7 +117,7 @@ export const vogelgarten: Model<Zeit> = {
       times(9, (i) => { const t = 0.06 + i * 0.11; stab(g, [0.19 + 0.06 * t, 0.02 + 1.16 * t, 0.98 - 0.38 * t], [0.29 + 0.06 * t, 0.02 + 1.16 * t, 0.98 - 0.38 * t], 0.009, C.hell, DRY); });
       spatz(g, 0, 4.0 - 0.04, 0, 0.8, 0xe2b84c); spatz(g, -0.4, 2.14, 0.6, 0.2, 0xd8703c);
       // Katzenschreck: Blechmanschette am Stamm
-      g.cone(0.3, 0.2, 0, 0.72, 0, C.stahl, { snow: 0.5 }, 12);
+      g.cone(0.3, 0.2, 0, 0.72, 0, 0x8b969e, { snow: 0.05 }, 12);
     });
     // Leine mit Meisenknödeln und Erdnussringen
     const p = sag([RX - 0.1, 2.35, RZ], [HX + HW / 2 + 0.24, 1.42, HZ + 1.1], 0.3, 9);

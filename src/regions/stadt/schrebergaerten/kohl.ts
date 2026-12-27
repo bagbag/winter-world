@@ -14,7 +14,7 @@ function blatt(g: Geo, a: number, from: number, to: number, wide: number, r: num
     const s = u * 2 - 1, half = wide * Math.sin(Math.PI * (0.16 + v * 0.7)), t = a + s * half, e = from + (to - from) * (v - 0.12 * s * s * v);
     const q = r * (1 + curl * v ** 3 + 0.1 * curl * Math.abs(s) ** 3 + 0.035 * Math.sin(u * 19 + a * 7) * Math.abs(s) * (0.4 + v));
     return [Math.sin(t) * Math.cos(e) * q, r * 0.82 + Math.sin(e) * q * 0.86, Math.cos(t) * Math.cos(e) * q];
-  }, color, { snow: 0.55 }, (u, v) => { const s = Math.abs(u * 2 - 1); return 0.78 + 0.35 * v + (s < 0.08 ? 0.45 : 0) + s ** 4 * 0.3; }, both);
+  }, color, { snow: 0.25 }, (u, v) => { const s = Math.abs(u * 2 - 1); return 0.78 + 0.35 * v + (s < 0.08 ? 0.45 : 0) + s ** 4 * 0.3; }, both);
 }
 function kopf(g: Geo): void {
   g.ball(R * 0.8, 0, R * 0.86, 0, 0xa9c97e, { snow: 0.4 }, 12);
@@ -132,7 +132,7 @@ export const kohlgarten: Model<Zeit> = {
     { name: 'kohl', at: KOHL, draw: (g) => {
       kopf(g);
       // Handgestrickte Mütze gegen Nachtfrost, etwas knapp geraten
-      lathe(g, [[0.46, 0], [0.5, 0.05], [0.5, 0.15], [0.45, 0.19], [0.42, 0.3], [0.3, 0.45], [0.12, 0.54], [0, 0.55]], 0.1, R * 1.5, 0.06, WARE.band, { snow: 0.35, rz: -0.12, rx: 0.06 }, 16);
+      lathe(g, [[0.46, 0], [0.5, 0.05], [0.5, 0.15], [0.45, 0.19], [0.42, 0.3], [0.3, 0.45], [0.12, 0.54], [0, 0.55]], 0.1, R * 1.5, 0.06, WARE.band, { snow: 0.1, rz: -0.12, rx: 0.06 }, 16);
       times(16, (i) => { const a = i * 0.3927; stab(g, [0.11 + Math.cos(a) * 0.51, R * 1.5 + 0.02, 0.06 + Math.sin(a) * 0.51], [0.13 + Math.cos(a) * 0.51, R * 1.5 + 0.17, 0.07 + Math.sin(a) * 0.51], 0.022, 0xd8534a, DRY); });
       g.ball(0.14, 0.17, R * 1.5 + 0.63, 0.1, C.creme, { snow: 0.5 }, 9);
     } },

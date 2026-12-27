@@ -6,7 +6,7 @@
 //   npm run -s browser -- --status
 //
 // Gilt für Browser und für rechenintensive Tests. Nach 10 Sekunden wird der Lauf samt Browser beendet, damit alle schnell
-// drankommen. Längeres in mehrere Läufe teilen.
+// drankommen. Längeres in mehrere Läufe teilen. Browser nur ohne Fenster (headless), ein sichtbarer beendet den Lauf.
 // Vorbild: marchin-sqaures/tooling/browser-run.sh. macOS hat kein flock, deshalb Sperrdateien mit Prozessnummer.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -76,6 +76,8 @@ const family = (root) => {
   for (let i = 0; i < out.length; i++) out.push(...(kids.get(out[i]) ?? []));
   return out;
 };
+const visible = (root) => execFileSync('ps', ['-ww', '-o', 'command=', '-p', family(root).join(',')], { encoding: 'utf8' })
+  .split('\n').some((c) => /\/MacOS\/[^/]*Chrom/.test(c) && !/--type=|headless/.test(c));
 const signal = (pids, sig) => pids.forEach((p) => {
   try {
     process.kill(p, sig);
@@ -141,3 +143,16 @@ setInterval(() => {
     void stop(124);
   }
 }, 250);
+setInterval(() => {
+  if (stopping) return;
+  let seen = false;
+  try {
+    seen = visible(child.pid);
+  } catch {
+    // Lauf ist gerade zu Ende gegangen
+  }
+  if (seen) {
+    console.error('[browser] beendet: sichtbarer Browser, bitte mit headless: true starten');
+    void stop(125);
+  }
+}, 1000);
