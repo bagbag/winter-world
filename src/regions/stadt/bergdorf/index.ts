@@ -12,7 +12,7 @@ export { SITZE } from './platz.ts';
 export { WEGE } from './hang.ts';
 export { laeuten } from './kapelle.ts';
 
-/** Was die Vorschau von der Welt wissen muss; später speist es die Simulation des Areals. */
+/** Was die Bauwerke von der Welt wissen müssen. */
 export type Lage = { readonly hour: number; readonly time: number; /** Sekunden seit dem letzten Anläuten */ readonly glocke: number };
 export type Place = { readonly x: number; readonly y: number; readonly z: number; readonly ry: number };
 /** Ein Bauwerk an seinem Ort. `pose` ist bereits mit dem Tageslauf verbunden. */
@@ -26,17 +26,17 @@ const slope = (x: number, y: number, z: number, ry: number): Ground => (lx, lz) 
 const stadel = (x: number, y: number, z: number, ry: number): Placed => put(heuschober(slope(x, y, z, ry)), x, z, ry, () => ({ tor: 1 }), y);
 
 export const ALM = { x: 71.8, z: -20.88 } as const;
-/** Lagevorschlag in Tischkoordinaten. Alles liegt im Grundstück 53 bis 75,5 / −37 bis −19. */
+/** Lagen in Tischkoordinaten. Alles liegt im Grundstück 53 bis 75,5 / −37 bis −19. */
 export const BERGDORF: readonly Placed[] = [
-  put(kapelle, 66.8, -25.2, 0, (l) => ({ glocke: laeuten(l.glocke), tuer: between(l.hour, 7, 19.5) })),
+  put(kapelle, 66.8, -25.2, 0, (l) => ({ glocke: laeuten(l.glocke), tuer: between(l.hour, 7, 20.7) })),
   put(alm, ALM.x, ALM.z, 0, (l) => ({ ruehren: l.time * 1.9, kessel: between(l.hour, 6, 11) || between(l.hour, 16, 20) ? 0 : 1, feuer: between(l.hour, 5.5, 20.5) * (0.85 + 0.15 * Math.sin(l.time * 9)), gatter: between(l.hour, 8, 17), laibe: 7 + (Math.floor(l.time / 660) % 5) })),
   put(brunnen, 63.5, -23.7, 0, (l) => ({ bart: 1, t: l.time })),
   put(backofen, 62.35, -29.05, 0, (l) => ({ glut: between(l.hour, 5, 19), tuer: between(l.hour, 6, 18), schieber: swing(l.time, 9), brote: Math.floor(Math.min(6, Math.max(0, (l.hour - 6) * 1.2))) })),
-  put(packstation, 59.4, -19.75, 0, (l) => ({ fach: [0, 1, 2, 3, 4, 5].map((i) => l.hour > 9 + i * 0.7 && l.hour < 15 + ((i * 5) % 6)), fahne: between(l.hour, 9, 20) })),
-  put(hornschlitten, 62.75, -19.5, Math.PI / 2, (l) => ({ last: l.hour > 9 && l.hour < 17 ? 4 : 0 })),
+  put(packstation, 60.4, -24.2, -Math.PI / 2, (l) => ({ fach: [0, 1, 2, 3, 4, 5].map((i) => l.hour > 9 + i * 0.7 && l.hour < 15 + ((i * 5) % 6)), fahne: between(l.hour, 9, 20) })),
+  put(hornschlitten, 62.9, -21.9, Math.PI / 2, (l) => ({ last: l.hour > 9 && l.hour < 17 ? 4 : 0 })),
   put(schlittenplatz, 57.0, -19.55, 0, () => ({ frei: 3 })),
   put(sonnenterrasse, 67.75, -20.53, 0, (l) => ({ schirm: between(l.hour, 9, 16.5) })),
-  put(holzmiete, 66.35, -29.5, 0, () => undefined),
+  put(holzmiete, 66.35, -29.8, 0, () => undefined),
   stadel(62.15, 14.75, -36.1, 0.05),
   stadel(73.85, 14.0, -29.5, 0.25),
   { ...put(hang, HANG.x, HANG.z, 0, () => undefined, HANG.y) },
@@ -59,6 +59,6 @@ export function ziegen({ hour, time }: Lage): Ziege[] {
     // Eine steht immer auf dem Dach. Wie sie hinaufkommt, hat noch niemand gesehen.
     { x: ALM.x + 1.55, y: heightAt(ALM.x, ALM.z) + almDach(roofZ) - 0.02, z: ALM.z + roofZ, ry: 0.25, neigung: -roof, haltung: 'schaut', t: time + 7, groesse: 1, fell: FELL.falb },
     { ...on(74.62, -20.45), ry: 1.35, haltung: 'klettert', t: time + 1, groesse: 0.95, fell: FELL.grau },
-    { ...on(69.3, -22.1), ry: -0.9, haltung: 'springt', t: time + 4, groesse: 0.6, fell: FELL.weiss },
+    { ...on(64.95, -22.55), ry: -0.9, haltung: 'springt', t: time + 4, groesse: 0.6, fell: FELL.weiss },
   ];
 }

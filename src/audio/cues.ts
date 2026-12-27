@@ -21,7 +21,7 @@ function murmur(s: Scape, mood: Mood, max: number, spread: number): void {
   const near = s.w.people.list.filter((p) => p.visible && p.kind !== 'fuchs' && Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < 32).slice(0, max);
   near.forEach((p, i) => s.folk.say(p, mood, 0.25 + ((i * 0.618) % 1) * spread));
 }
-const CHURCH: At = [-22, 13, -16], CHAPEL: At = [66.8, 14, -25], STATION: At = [-12, 3, 42.5];
+const CHURCH: At = [-22, 13, -16], CHAPEL: At = [66.8, 16.2, -23.6], STATION: At = [-12, 3, 42.5];
 const lastBell = new WeakMap<Scape, number>();
 /** Läuten: die Kirche ruhig, die Kapelle eifriger und nie ganz gleichzeitig. */
 export function ring(s: Scape, strokes: number, gain: number): void {

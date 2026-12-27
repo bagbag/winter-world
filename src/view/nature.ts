@@ -52,7 +52,8 @@ export function plantTrees(): Tree[] {
     const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
-  return out;
+  // Diese eine stünde genau vor der Alm. Sie fällt erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
+  return out.filter((t) => Math.hypot(t.x - 71.7, t.z + 17.5) > 0.5);
 }
 
 export function buildTrees(list: Tree[]): THREE.Group {

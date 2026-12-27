@@ -65,6 +65,8 @@ const nearLane = (x: number, z: number): number => {
 };
 
 /** Der Weihnachtsmarkt: Buden, Kundschaft, Karussell, Kapelle, Nachschub und Spatzen. */
+const onMarket = (p: Person): boolean => p.x > -27 && p.x < 3 && p.z > -4.5 && p.z < 14.5;
+
 export class Market {
   readonly w: World;
   booths: Booth[] = stalls.map(() => ({ open: 0, goal: 0, staffed: false, stock: 0, line: [], busy: false, sold: 0, back: false }));
@@ -165,7 +167,7 @@ export class Market {
     if (this.skew < 0.3 || this.calm < 0.2) return;
     this.skew = 0;
     for (const fit of this.cast) fit();
-    if (!this.between(9.5, 22)) this.people.clear((p) => this.visitors.has(p) || (p.x > -27 && p.x < 3 && p.z > -4.5 && p.z < 14.5));
+    if (!this.between(9.5, 22)) this.people.clear((p) => this.visitors.has(p) || onMarket(p));
   }
 
   step(dt: number): void {
@@ -866,7 +868,14 @@ export class Market {
   private *touring(p: Person): Script {
     const kid = p.kind === 'kind';
     let fails = 0;
+    // Erst hingehen, dann aussuchen: Was von daheim aus lockt, ist bei der Ankunft vielleicht vorbei.
+    if (!onMarket(p)) {
+      const far = (n: string) => this.people.distance(p.node, poi[n]!);
+      yield* this.people.walkTo(p, poi[['marktN', 'marktS', 'marktW', 'marktE'].reduce((a, b) => (far(b) < far(a) ? b : a))]!);
+    }
     for (let n = 1 + this.rng.int(3); n > 0 && fails < 3 && !this.storm; ) {
+      // Feierabend: Wer jetzt noch sucht, steht den anderen nur im Weg.
+      if (!this.music && !stalls.some((_, i) => this.selling(i))) return;
       const r = this.rng();
       let done = true;
       if (this.dark && !p.hold && this.selling(KERZEN) && this.booths[KERZEN]!.line.length < PLACES) done = yield* this.buy(p, KERZEN);

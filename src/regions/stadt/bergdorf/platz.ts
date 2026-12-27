@@ -128,7 +128,7 @@ export const backofen: Model<OfenState> = model<OfenState>({
     schieber: { z: -0.62 * s.schieber, show: s.tuer > 0.9 },
     ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`brot${i}`, { show: i < s.brote }])),
   }),
-  lamps: [lampAt(0, 0.9, 1.3, 3.6, 0.85, 0xff9a4a)],
+  lamps: [lampAt(0, 0.9, 1.3, 3.6, 0.85, C.feuer)],
   smokes: [[0, DOME.y + 1.6, 0.52]],
 });
 

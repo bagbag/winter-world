@@ -8,6 +8,11 @@ const solids: (Rect & { top: number })[] = [
   { x: -22, z: -21, ry: 0, w: 8, d: 15, top: 21 },
   { x: -12, z: 41.6, ry: 0, w: 18, d: 4.4, top: 7.4 },
   { x: -12, z: 5, ry: 0, w: 6, d: 6, top: 12.5 },
+  // Bergdorf: Kapelle mit Turm, Alm, Sonnenterrasse
+  { x: 66.8, z: -25.2, ry: 0, w: 3.6, d: 4.6, top: 15.3 },
+  { x: 66.8, z: -23.6, ry: 0, w: 1.6, d: 1.6, top: 19.2 },
+  { x: 71.8, z: -20.88, ry: 0, w: 5.3, d: 3.5, top: 14.7 },
+  { x: 67.75, z: -20.53, ry: 0, w: 2.9, d: 2.6, top: 13.5 },
   { x: 86, z: -45, ry: 0, w: 8, d: 6, top: 42 },
   { x: 89.5, z: -46.2, ry: 0, w: 5, d: 9.4, top: 39.5 },
 ];

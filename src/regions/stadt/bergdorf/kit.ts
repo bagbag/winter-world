@@ -7,7 +7,7 @@ import type { LampSpot, Model, V3, WindowSpot } from '../../model.ts';
 export const C = {
   putz: 0xf0e7d4, holz: 0x7a5236, holzHell: 0xa8743f, holzDunkel: 0x4a2f20, schindel: 0x6f5a49, schindelRot: 0x8c3f30,
   stein: 0x8a8279, steinDunkel: 0x6a635c, steinWarm: 0x9c8e7c, eisen: 0x2c3136, messing: 0xe2b64c, kupfer: 0xc8703a,
-  schnee: 0xe6edf6, tritt: 0xb9c0cb, eis: 0xb4dcee, stroh: 0xd9b45c, heu: 0xb9a04e, kaese: 0xe9a93a, leinen: 0xefe4cc, warm: 0xffb765, glut: 0xff8a2c, tanne: 0x2c5b34,
+  schnee: 0xe6edf6, tritt: 0xb9c0cb, eis: 0xb4dcee, stroh: 0xd9b45c, heu: 0xb9a04e, kaese: 0xe9a93a, leinen: 0xefe4cc, warm: 0xffb765, glut: 0xff8a2c, feuer: 0xff9a4a, tanne: 0x2c5b34,
 } as const;
 /** Darauf bleibt kein Schnee liegen. */
 export const DRY: Opt = { snow: 0 };

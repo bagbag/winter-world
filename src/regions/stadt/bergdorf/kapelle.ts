@@ -136,7 +136,7 @@ export const kapelle: Model<KapelleState> = model<KapelleState>({
     { name: 'türR', at: [0.36, 0.17, TZ + TW / 2 + 0.03], draw: leaf(1) },
   ],
   // Der Klöppel bleibt zurück und schlägt am Rand an.
-  pose: (s) => ({ glocke: { rx: s.glocke }, klöppel: { rx: s.glocke * 0.55 }, türL: { ry: -1.75 * s.tuer }, türR: { ry: 1.75 * s.tuer } }),
+  pose: (s) => ({ glocke: { rx: s.glocke }, klöppel: { rx: s.glocke * 0.55 }, türL: { ry: -2.5 * s.tuer }, türR: { ry: 2.5 * s.tuer } }),
   lamps: [lampAt(0, 1.6, 3.4, 5, 0.75), lampAt(0, 5.3, TZ, 3.2, 0.45)],
   windows: [-1, 1].flatMap((s) => [-1.15, 0.15].map((z) => windowAt(s * (NW / 2 + 0.03), 1.4, z, (s * Math.PI) / 2, 0.6, 1.2, KIND.bogen))),
   signs: [{ text: 'Bitte leise läuten.\nDer Berg schläft.', w: 0.62, h: 0.3, at: [-0.98, 1.25, 2.02], ry: 0, o: { bg: '#5a3b26', fg: '#f3e6c4', px: 260 } }],

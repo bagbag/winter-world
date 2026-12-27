@@ -198,7 +198,7 @@ export const alm: Model<AlmState> = model<AlmState>({
     gatter: { ry: -1.45 * s.gatter },
     ...Object.fromEntries(SHELF.map((_, i) => [`laib${i}`, { show: i < s.laibe }])),
   }),
-  lamps: [lampAt(HEARTH.x, 0.7, 0.3, 3.4, 0.95, 0xff9a4a), lampAt(1.3, 2, 0.3, 3, 0.8), lampAt(0, 1.8, 2.3, 4.2, 0.6)],
+  lamps: [lampAt(HEARTH.x, 0.7, 0.3, 3.4, 0.95, C.feuer), lampAt(1.3, 2, 0.3, 3, 0.8), lampAt(0, 1.8, 2.3, 4.2, 0.6)],
   signs: [
     { text: 'Alois’ Alm', w: 1.7, h: 0.36, at: [-0.9, top - 0.02, SPAN / 2 + 0.14], ry: 0, o: { bg: '#4a2f20', fg: '#f5dfa8', px: 170, lamp: 2.2 } },
     { text: 'Heute: Käse.\nMorgen: Käse.', w: 0.78, h: 0.44, at: [-W / 2 + 0.5, 0.3, FRONT + 0.36], ry: 0, o: { bg: '#26302b', fg: '#f3ead2', px: 230, lamp: 1.8 } },

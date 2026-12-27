@@ -612,7 +612,7 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   link(v0, v1);
   link(v1, v2);
   // Zwischen Kapelle und Sonnenterrasse hindurch; hinter der Kapelle ist kein Weg.
-  link(v3, v4, [[68.4, -24.6], [68.85, -24.6], [68.85, -22.45], [65.9, -22.35], [65.2, -20.8]]);
+  link(v3, v4, [[68.4, -24.6], [68.95, -24.6], [68.95, -22.2], [65.9, -22.2], [65.2, -20.8]]);
   link(v4, v0);
   link(v4, chap);
   poi.bergbahn = v0;
