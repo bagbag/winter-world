@@ -1,6 +1,7 @@
 /** Ziele, denen die Kamera folgen kann: wo sie sind, wie groß sie sind und, wo die Strecke feststeht, wo sie bald sein werden. */
 import { pose, type Pose } from '../../core/path.ts';
 import type { Elf } from '../../sim/workshop.ts';
+import type { Person } from '../../sim/people.ts';
 import type { EdgeId } from '../../sim/rail.ts';
 import type { World } from '../../sim/world.ts';
 import { railFront, railLake, railTown } from '../../world/layout.ts';
@@ -43,12 +44,15 @@ const put = (out: Point, x: number, y: number, z: number): true => {
   out.z = z;
   return true;
 };
-/** Figuren gehen auf Zuruf; ihren Weg schätzt die Kamera aus der Bewegung. */
-export function person(p: { readonly id: number; x: number; y: number; z: number; visible: boolean; size: number; kind: string }): Subject {
-  const fox = p.kind === 'fuchs', tall = fox ? 0.35 : 0.6 * p.size;
-  return { key: `figur:${p.id}`, known: false, wide: fox ? 0.45 : 0.28, tall, at: (_, out) => put(out, p.x, p.y + tall, p.z) && p.visible };
-}
-export const elf = (e: Elf): Subject => ({ key: `wichtel:${e.id}`, known: false, wide: 0.28, tall: 0.6 * e.size, at: (_, out) => put(out, e.x, e.y + 0.6 * e.size, e.z) && e.visible });
+/**
+ * Bei Figuren zählen Kopf und Brust: Die Beine verdeckt oft schon die Theke, an der sie stehen.
+ * Figuren gehen auf Zuruf; ihren Weg schätzt die Kamera aus der Bewegung.
+ */
+const figure = (key: string, p: { x: number; y: number; z: number; visible: boolean; size: number }, pose: () => 'aufrecht' | 'liegt' | 'tier'): Subject => ({
+  key, known: false, wide: 0.26, tall: 0.28, at: (_, out) => put(out, p.x, p.y + { aufrecht: 0.84, liegt: 0.35, tier: 0.42 }[pose()] * p.size, p.z) && p.visible,
+});
+export const person = (p: Person): Subject => figure(`figur:${p.id}`, p, () => (p.kind === 'fuchs' ? 'tier' : 'aufrecht'));
+export const elf = (e: Elf): Subject => figure(`wichtel:${e.id}`, e, () => (e.pose === 'liegt' ? 'liegt' : 'aufrecht'));
 export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, known: true, wide: 1.3, tall: 0.75, at: (t, out) => (carAt(w, id, t, o), put(out, o.x, 0.9, o.z)) });
 /** Bei Zügen steht der zweite Wagen in der Mitte, so sind Lok und Anfang des Zugs im Bild. */
 export function train(w: World, id: number): Subject {

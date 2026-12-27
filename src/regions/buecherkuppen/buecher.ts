@@ -33,6 +33,11 @@ export const TITEL = {
     'Wie man Enten siezt', 'Löffel und ihre Feinde', 'Leitern, von unten betrachtet', 'Kekse: Theorie und Krümel', 'Band 4', 'Wo ist Band 4?', 'Moos, schnell erzählt', 'Suppen, die es fast gab',
     'Rückwärts einparken mit Pferd', 'Gähnen für Fortgeschrittene', 'Berühmte Umwege', 'Der dritte Knopf von oben', 'Bitte nicht wackeln', 'Winterschlaf für Eilige', 'Regen zum Mitnehmen',
   ],
+  /** Hochstapel unter der Fliegerrampe */
+  hochstapel: [
+    'Luft nach oben', 'Hochstapeln für Bescheidene', 'Wolken, alphabetisch', 'Fallschirme aus Versehen', 'Höhenangst, Band 1: Der Teppich', 'Wind, bitte wenden', 'Das dünnste Buch der Welt', 'Treppen, die nur abwärts führen',
+    'Aussicht mit Nachsicht', 'Verlaufen in zwölf Lektionen',
+  ],
   druckerei: [
     'Druckfehler und wie man sie fidnet', 'Schlagzeilen ohne Schläge', 'Die Gurke in der Diplomatie', 'Gerüchte, zweite, größere Auflage', 'Was noch zu sagen wäre, Band 11', 'Socken, paarweise betrachtet', 'Pinguine im Außendienst',
     'Kleingedrucktes in Großdruck', 'Gestern war morgen noch übermorgen', 'Interviews mit Türen', 'Tee ziehen lassen: ein Thriller', 'Wetter, das keiner bestellt hat', 'Vom Umgang mit Henkeln', 'Die halbe Wahrheit, Teil 1',
@@ -188,11 +193,14 @@ export function stapel(p: StapelPlan): Lage[] {
   });
   return out;
 }
-/** Treppe aus Broschüren, unterste Stufe vorn (+z). Hinten bündig bei z, Lauf nach −z. Auftritt 0,55. */
-export function treppe(seed: number, x: number, z: number, w: number, h: number, ry = 0, y = 0): Lage[] {
+/**
+ * Treppe aus Broschüren. (x, z) ist die Mitte der Hinterkante oben, von dort führt sie in Richtung `ry` hinab (0 = +z).
+ * `auftritt` 0,55 ist bequem, 0,36 steil; `podest` verlängert die oberste Stufe.
+ */
+export function treppe(seed: number, x: number, z: number, w: number, h: number, ry = 0, y = 0, auftritt = 0.55, podest = 0): Lage[] {
   const n = Math.ceil(h / 0.34), r = makeRng(seed), farben = [EINBAND.rost, EINBAND.sand, EINBAND.petrol, EINBAND.ocker, EINBAND.grau];
   return Array.from({ length: n }, (_, i) => {
-    const d = (n - i) * 0.55, m = d / 2;
+    const d = (n - i) * auftritt + podest, m = d / 2;
     return { w: w - r() * 0.12, h: h / n, d, farbe: farben[(i + seed) % farben.length]!, x: x + Math.sin(ry) * m, y: y + (i * h) / n, z: z + Math.cos(ry) * m, ry, alt: 0.8 };
   });
 }
@@ -237,9 +245,9 @@ export function bleistift(g: Geo, a: V3, b: V3, r: number, farbe: number, o: Opt
   g.add(kegel(0.1), ...at(schaft + holz + mine / 2), r * 0.32, r * 0.32, mine, 0x2b2b30, turn);
 }
 /** Geländer aus Bleistiften mit Garn, entlang der Punkte. Spitzen zeigen nach oben, stehen aber unter Aufsicht. */
-export function gelaender(g: Geo, pts: readonly V3[], farbe: number = EINBAND.tanne): void {
+export function gelaender(g: Geo, pts: readonly V3[], farbe: number = EINBAND.tanne, abstand = 1.5): void {
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 1.5));
+    const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / abstand));
     const at = (t: number, y: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, a[2] + (b[2] - a[2]) * t];
     for (let k = i > 1 ? 1 : 0; k <= n; k++) bleistift(g, at(k / n, 0), at(k / n, 1), 0.05, farbe);
     for (let k = 0; k < n; k++) for (const y of [0.42, 0.72]) {

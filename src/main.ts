@@ -18,6 +18,7 @@ import { UI, type Settings } from './ui/ui.ts';
 import { CameraRig } from './view/camera.ts';
 import { Engine, type Quality } from './view/engine.ts';
 import { Stage } from './view/stage.ts';
+import { gruss } from './regions/stadt/bahnhof/gruss.ts';
 import { HALF_Z, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houses } from './world/layout.ts';
 
 const KEY = 'tischrand';
@@ -57,7 +58,7 @@ async function main(): Promise<void> {
   eng.setQuality(S.quality === 'auto' ? (touch ? 'mittel' : 'hoch') : S.quality);
   const stage = new Stage(eng, w);
   const rig = new CameraRig(eng.camera, canvas);
-  const film = new Director(makeShots(stage));
+  const film = new Director(makeShots());
   const sound = new Sound(w);
   stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
 
@@ -156,14 +157,14 @@ async function main(): Promise<void> {
   let level: Quality = eng.quality;
   const apply = (s: Settings) => {
     w.rail.route = s.route;
-    stage.built.banner.write(s.greeting || 'Frohe Weihnachten!');
+    gruss.text = s.greeting || 'Frohe Weihnachten!';
     stage.sky.calm = film.still = s.calm;
     const want: Quality = s.quality === 'auto' ? (touch ? 'mittel' : 'hoch') : s.quality;
     if (want !== level) eng.setQuality((level = want));
   };
   w.rail.route = S.route;
   stage.sky.calm = film.still = S.calm;
-  if (S.greeting) stage.built.banner.write(S.greeting);
+  if (S.greeting) gruss.text = S.greeting;
   reduce.addEventListener('change', () => (stage.sky.calm = film.still = S.calm = reduce.matches));
 
   const surprise = () => {
@@ -391,7 +392,6 @@ async function main(): Promise<void> {
       tick = 0;
       ui.clock(w.day, w.hour, pace === 1 ? '1×' : pace ? '6×' : 'Ⅱ', { klar: 'klar', wolken: 'bedeckt', schnee: 'Schneefall', sturm: 'Schneesturm', nebel: 'Nebel' }[w.weather.kind as WeatherKind]);
       ui.state(mode === 'film', sound.on, w.chronicle.unread);
-      stage.boardText(w);
     }
     // Automatische Detailstufe: nur nach unten, nach anhaltend zähen Bildern
     if (S.quality === 'auto' && document.visibilityState === 'visible' && raw < 0.5) {

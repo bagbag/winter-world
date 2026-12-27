@@ -27,13 +27,19 @@ vec3 glasRaum(vec3 p, vec3 r, float aussen){
   float licht = haus * step(abs(f - 0.17), 0.075) * step(abs(r.y - 0.10), 0.035) * uNight;
   wand += vec3(1.5,0.85,0.35) * licht;
   vec3 oben = mix(himmel, wand, smoothstep(0.0, weich, dach - r.y) * mix(0.55, 1.0, fein));
-  vec3 gewoelbe = vec3(0.20,0.085,0.045) * (0.35 + 0.5*uDay) + nah * vec3(0.62,0.42,0.30) * (0.35 + 0.65*exp(-abs(r.y)*2.2));
+  vec3 gewoelbe = vec3(0.16,0.085,0.05) * (0.35 + 0.5*uDay) + nah * vec3(0.50,0.38,0.29) * (0.30 + 0.70*exp(-abs(r.y)*2.2));
+  // Drinnen steht der Betrachter immer vor der offenen Front, also spiegelt sie sich in seiner Richtung.
+  vec2 zu = normalize(cameraPosition.xz - p.xz), rh = normalize(r.xz + 1e-4);
+  float bogen = length(vec2(acos(clamp(dot(zu, rh), -1.0, 1.0)) * 1.25, max(r.y - 0.02, 0.0) * 1.5));
+  gewoelbe += (himmel*0.9 + 0.10*vec3(0.55,0.68,1.0)) * (1.0 - smoothstep(0.62, 0.62 + 2.0*weich, bogen)) * smoothstep(-0.02, 0.03, r.y);
   oben = mix(gewoelbe, oben, aussen);
   // Boden: wo der Blick auftrifft, liegt das Licht der Lampen
   float h = clamp(p.y - texture2D(uHeight, mapUv(p.xz)).r, 0.3, 12.0);
   vec2 hin = p.xz + r.xz * min(h / max(-r.y, 0.03), 26.0);
-  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.72*uDay*mix(0.35,1.0,aussen) + 1.15*texture2D(uLight, mapUv(hin)).rgb);
-  vec3 c = mix(oben, boden, smoothstep(0.0, weich, -r.y));
+  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.62*uDay*mix(0.35,1.0,aussen) + 1.15*texture2D(uLight, mapUv(hin)).rgb);
+  // Genau darunter liegt der eigene Schatten.
+  boden *= mix(0.38, 1.0, smoothstep(0.0, 0.55, 1.0 + r.y));
+  vec3 c = mix(oben, boden, smoothstep(0.0, mix(0.22, weich, aussen), -r.y));
   // Das Fenster, durch das der Winter ins Bastelzimmer schaut
   vec2 q = (p.xy + r.xy * ((uFenster.z - p.z) / min(r.z, -0.02)) - uFenster.xy) / uFensterHalb;
   vec2 a = abs(q);
@@ -61,11 +67,10 @@ export const glasSilber = mitWerten(
     frag: /* glsl */ `{${BLICK}
     float haube = smoothstep(0.80, 0.90, wn.y + 0.10*(vnoise(vWp.xz*7.0)-0.5)) * step(0.5, vAux.x) * smoothstep(0.15, 0.4, uCover);
     vec3 ton = diffuseColor.rgb;
-    totalEmissiveRadiance += bild * mix(ton*1.75 + 0.03, vec3(1.0), 0.08 + 0.55*rand) * (1.0 - haube);
+    totalEmissiveRadiance += bild * mix(ton*1.35, vec3(1.0), 0.03 + 0.45*rand) * (1.0 - haube);
     totalEmissiveRadiance += (ton + vec3(0.10,0.05,0.015)) * vAux.y * uNight * mix(0.35, 1.0, smoothstep(0.6, -0.8, wn.y)) * (1.0 - 0.6*rand);
-    diffuseColor.rgb = mix(ton * 0.30, vec3(0.80,0.86,0.95), haube);
-    vAuxGlas = 0.0; }`,
-  }).clone(),
+    diffuseColor.rgb = mix(ton * 0.20, vec3(0.80,0.86,0.95), haube); }`,
+  }),
   {},
 );
 
@@ -75,13 +80,13 @@ export function glasKlar(hitze: THREE.IUniform<number> = { value: 0 }): THREE.Me
     snow: false, roughness: 0.1,
     head: `${RAUM}\nuniform float uHitze;`,
     frag: /* glsl */ `{${BLICK}
-    float e = uHitze;
+    // Die Wand kühlt am Rand und unten zuerst.
+    float e = clamp(uHitze * (0.80 + 0.28*(1.0 - rand) + 0.16*wn.y) - 0.04, 0.0, 1.0);
     vec3 glut = mix(mix(vec3(0.55,0.02,0.004), vec3(1.0,0.20,0.03), smoothstep(0.1,0.55,e)), vec3(1.0,0.66,0.22), smoothstep(0.6,1.0,e));
     float warm = smoothstep(0.02, 0.4, e);
-    totalEmissiveRadiance += bild * mix(diffuseColor.rgb, vec3(1.0), 0.45) * (1.0 - 0.8*warm) * 1.25 + glut * e * (2.6 - 1.2*rand);
+    totalEmissiveRadiance += bild * mix(diffuseColor.rgb, vec3(1.0), 0.45) * (1.0 - 0.8*warm) * 1.25 + glut * e * (2.0 - 0.8*rand);
     diffuseColor.rgb = mix(diffuseColor.rgb * 0.5, vec3(0.1,0.02,0.01), warm);
-    diffuseColor.a = mix(clamp(0.13 + 0.75*rand + 0.35*smoothstep(0.35, 0.9, max(bild.r, bild.b)), 0.0, 0.92), 0.97, warm);
-    vAuxGlas = 0.0; }`,
+    diffuseColor.a = mix(clamp(0.13 + 0.75*rand + 0.35*smoothstep(0.35, 0.9, max(bild.r, bild.b)), 0.0, 0.92), 0.97, warm); }`,
   });
   m.transparent = true;
   return mitWerten(m, { uHitze: hitze });

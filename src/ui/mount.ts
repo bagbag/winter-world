@@ -191,7 +191,7 @@ export const mountUi: MountUi = (host): UiHandle => {
       found(r);
     }
     ticket.show(r);
-    if (r) slips.clear();
+    if (r) slips.clear(true);
     measure();
   }
   const learn = (what: string) => memory.add('hints', what);
@@ -309,7 +309,11 @@ export const mountUi: MountUi = (host): UiHandle => {
   for (const n of ['pointermove', 'pointerdown', 'wheel', 'focusin'] as const) addEventListener(n, wake, { capture: true, passive: true, signal: stop.signal });
   for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { if (root.dataset.schlaf !== undefined) drowsy = window.setTimeout(awake, 60); }, { capture: true, signal: stop.signal });
   let drag: { x: number; y: number } | null = null;
-  addEventListener('pointerdown', (e) => (drag = root.contains(e.target as Node) ? null : { x: e.clientX, y: e.clientY }), { capture: true, signal: stop.signal });
+  addEventListener('pointerdown', (e) => {
+    drag = root.contains(e.target as Node) ? null : { x: e.clientX, y: e.clientY };
+    // Der Schärfepunkt gehört den Pfeiltasten; ein Tipp ins Bild macht ihn ungültig.
+    if (drag) photo.cross.hidden = true;
+  }, { capture: true, signal: stop.signal });
   addEventListener('pointermove', (e) => drag && e.buttons && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 24 && learn('ziehen'), on);
   addEventListener('pointerup', () => (drag = null), { capture: true, signal: stop.signal });
   addEventListener('resize', measure, on);

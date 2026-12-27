@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Geo, type Opt } from '../geo.ts';
 import { paint } from '../material.ts';
 
@@ -53,34 +52,80 @@ export const matRolling = ((): THREE.MeshStandardMaterial => {
   return m;
 })();
 
+/* --------------------------------------------------------------- Sammler */
+
+const cache = new Map<string, THREE.BufferGeometry>();
+export const once = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+  let q = cache.get(key);
+  if (!q) {
+    q = make();
+    if (q.index) q = q.toNonIndexed();
+    cache.set(key, q);
+  }
+  return q;
+};
+
+const thin = (axis: 'x' | 'y' | 'z'): THREE.BufferGeometry => once(`blech${axis}`, () => {
+  const a = new THREE.PlaneGeometry(1, 1).translate(0, 0, 0.5).toNonIndexed(), b = a.clone().rotateY(Math.PI), q = mergeGeometries([a, b])!;
+  return axis === 'x' ? q.rotateY(Math.PI / 2) : axis === 'y' ? q.rotateX(-Math.PI / 2) : q;
+});
+/**
+ * Geo, das an unsichtbaren Stellen spart: Von Blechen und Leisten unter 2 cm bleiben nur die beiden Schauseiten.
+ * `rough` baut dieselbe Zeichnung gröber, für die mittlere Entfernung: weniger Ecken, keine Fasen, keine Drähte.
+ */
+class Sheet extends Geo {
+  readonly rough: boolean;
+  constructor(rough: boolean) {
+    super();
+    this.rough = rough;
+    this.snow = this.q = 0;
+  }
+  override box(w: number, h: number, d: number, x: number, y: number, z: number, color: number, o?: Opt): this {
+    const m = Math.min(w, h, d);
+    if (m > 0.02) return super.box(w, h, d, x, y, z, color, o);
+    return this.add(thin(m === w ? 'x' : m === h ? 'y' : 'z'), x, y + h / 2, z, w, h, d, color, o);
+  }
+  override cyl(rt: number, rb: number, h: number, x: number, y: number, z: number, color: number, o?: Opt, seg = 10): this {
+    return super.cyl(rt, rb, h, x, y, z, color, o, this.rough ? Math.min(seg, Math.max(5, Math.round(seg * 0.6))) : seg);
+  }
+  override ball(r: number, x: number, y: number, z: number, color: number, o?: Opt, detail = 10): this {
+    return super.ball(r, x, y, z, color, o, this.rough ? Math.min(detail, 6) : detail);
+  }
+}
+const isRough = (g: Geo): boolean => g instanceof Sheet && g.rough;
+
 /* --------------------------------------------------------------- Fuhrpark */
 
-/** Alle Teile aller Fahrzeuge in einem einzigen Netz. Jedes Bild stellt sie mit `put` neu auf. */
+/** Alle Teile aller Fahrzeuge in einem einzigen Netz, jedes fein und grob. Jedes Bild stellt sie mit `put` neu auf. */
 export class Depot {
   readonly mesh: THREE.BatchedMesh;
-  readonly triangles = new Map<string, number>();
+  /** Dreiecke je Teil: fein, grob */
+  readonly triangles = new Map<string, readonly [number, number]>();
   /** Dreiecke, die im laufenden Bild aufgestellt wurden */
   drawn = 0;
-  private readonly ids = new Map<string, number>();
+  private readonly ids = new Map<string, readonly [number, number]>();
   private readonly white = new THREE.Color(1, 1, 1);
   private n = 0;
   private shown = 0;
 
   constructor(parts: Readonly<Record<string, Draw>>, max: number) {
-    const geos = Object.entries(parts).map(([k, fn]) => {
-      const g = new Geo();
-      g.snow = g.q = 0;
+    const cast = (fn: Draw, rough: boolean): THREE.BufferGeometry => {
+      const g = new Sheet(rough);
       fn(g);
-      const b = mergeVertices(g.build(), 1e-4);
-      this.triangles.set(k, b.index!.count / 3);
-      return [k, b] as const;
+      return mergeVertices(g.build(), 1e-4);
+    };
+    const size = (b: THREE.BufferGeometry) => b.index!.count / 3;
+    const geos = Object.entries(parts).map(([k, fn]) => {
+      const fine = cast(fn, false), rough = k.startsWith('fern/') ? fine : cast(fn, true);
+      this.triangles.set(k, [size(fine), size(rough)]);
+      return [k, fine, size(rough) < size(fine) ? rough : fine] as const;
     });
-    const sum = (f: (b: THREE.BufferGeometry) => number) => geos.reduce((n, [, b]) => n + f(b), 0);
-    this.mesh = new THREE.BatchedMesh(max, sum((b) => b.getAttribute('position').count), sum((b) => b.index!.count), matRolling);
-    for (const [k, b] of geos) this.ids.set(k, this.mesh.addGeometry(b));
-    const first = this.ids.values().next().value!;
+    const all = [...new Set(geos.flatMap(([, a, b]) => [a, b]))];
+    this.mesh = new THREE.BatchedMesh(max, all.reduce((n, b) => n + b.getAttribute('position').count, 0), all.reduce((n, b) => n + b.index!.count, 0), matRolling);
+    const at = new Map(all.map((b) => [b, this.mesh.addGeometry(b)]));
+    for (const [k, a, b] of geos) this.ids.set(k, [at.get(a)!, at.get(b)!]);
     for (let i = 0; i < max; i++) {
-      this.mesh.addInstance(first);
+      this.mesh.addInstance(0);
       this.mesh.setVisibleAt(i, false);
       this.mesh.setColorAt(i, this.white);
     }
@@ -91,14 +136,14 @@ export class Depot {
   begin(): void {
     this.n = this.drawn = 0;
   }
-  put(name: string, m: THREE.Matrix4, color: THREE.Color = this.white): void {
+  put(name: string, m: THREE.Matrix4, level: 0 | 1, color: THREE.Color = this.white): void {
     const id = this.ids.get(name);
     if (id === undefined) throw new Error(`Teil fehlt: ${name}`);
     const i = this.n;
     if (i >= this.mesh.maxInstanceCount) return;
     this.n++;
-    this.drawn += this.triangles.get(name)!;
-    this.mesh.setGeometryIdAt(i, id);
+    this.drawn += this.triangles.get(name)![level];
+    this.mesh.setGeometryIdAt(i, id[level]);
     this.mesh.setMatrixAt(i, m);
     this.mesh.setColorAt(i, color);
     if (i >= this.shown) this.mesh.setVisibleAt(i, true);
@@ -116,23 +161,68 @@ export function mat(out: THREE.Matrix4, x: number, y: number, z: number, rx = 0,
 
 /* ----------------------------------------------------------------- Körper */
 
-const cache = new Map<string, THREE.BufferGeometry>();
-export const once = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
-  let q = cache.get(key);
-  if (!q) {
-    q = make();
-    if (q.index) q = q.toNonIndexed();
-    cache.set(key, q);
-  }
-  return q;
-};
-/** Quader mit gebrochenen Kanten; y ist die Unterkante. */
+/** Quader mit gefasten Kanten: Die Flächen bleiben eben, nur die Fasen schattieren weich. 44 Dreiecke. y ist die Unterkante. */
 export function soft(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o: Opt = {}, r = 0.05): void {
-  g.add(once(`soft${w}/${h}/${d}/${r}`, () => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01))), x, y + h / 2, z, 1, 1, 1, color, o);
+  if (isRough(g)) return void g.box(w, h, d, x, y, z, color, o);
+  const b = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
+  g.add(once(`soft${w}/${h}/${d}/${b}`, () => {
+    const half = [w / 2, h / 2, d / 2], pos: number[] = [], nor: number[] = [];
+    // Eckpunkt der Fläche `a` in Richtung der Vorzeichen s: außen auf Achse a, um die Fase eingerückt auf den anderen
+    const point = (a: number, s: readonly number[]) => half.map((e, i) => s[i]! * (i === a ? e : e - b));
+    const face = (list: readonly (readonly [number, readonly number[]])[]) => {
+      const p = list.map(([a, s]) => point(a, s)), n = list.map(([a, s]) => [0, 1, 2].map((i) => (i === a ? s[i]! : 0)));
+      const u = p[1]!.map((v, i) => v - p[0]![i]!), v = p[2]!.map((q, i) => q - p[0]![i]!), c = p[0]!.map((_, i) => p.reduce((k, q) => k + q[i]!, 0));
+      const out = (u[1]! * v[2]! - u[2]! * v[1]!) * c[0]! + (u[2]! * v[0]! - u[0]! * v[2]!) * c[1]! + (u[0]! * v[1]! - u[1]! * v[0]!) * c[2]! > 0;
+      for (let i = 1; i + 1 < p.length; i++) for (const k of out ? [0, i, i + 1] : [0, i + 1, i]) {
+        pos.push(...p[k]!);
+        nor.push(...n[k]!);
+      }
+    };
+    const sg = (i: number, si: number, j: number, sj: number, k: number, sk: number) => { const q = [0, 0, 0]; q[i] = si; q[j] = sj; q[k] = sk; return q; };
+    for (let a = 0; a < 3; a++) {
+      const i = (a + 1) % 3, j = (a + 2) % 3;
+      for (const s of [-1, 1]) {
+        face(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([p, q]) => [a, sg(a, s, i, p, j, q)] as const));
+        // Fase zwischen den Achsen a und i, entlang j
+        for (const t of [-1, 1]) face([[a, sg(a, s, i, t, j, -1)], [a, sg(a, s, i, t, j, 1)], [i, sg(a, s, i, t, j, 1)], [i, sg(a, s, i, t, j, -1)]]);
+      }
+    }
+    for (const x1 of [-1, 1]) for (const y1 of [-1, 1]) for (const z1 of [-1, 1]) face([0, 1, 2].map((a) => [a, [x1, y1, z1]] as const));
+    const q = new THREE.BufferGeometry();
+    q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    q.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return q;
+  }), x, y + h / 2, z, 1, 1, 1, color, o);
+}
+/** Stange zwischen zwei Punkten. Dünne sind vierkantig und an den Enden offen, das sieht dort niemand. */
+export function rod(g: Geo, a: readonly number[], b: readonly number[], r: number, color: number, o: Opt = {}): void {
+  if (r < 0.015 && isRough(g)) return;
+  const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, dz = b[2]! - a[2]!, l = Math.hypot(dx, dy, dz), n = r < 0.03 ? 4 : 6;
+  g.add(once(`stab${n}`, () => new THREE.CylinderGeometry(1, 1, 1, n, 1, n === 4).rotateX(Math.PI / 2)), (a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+}
+/** Schmaler Ring in der Bildebene */
+export function rim(g: Geo, r: number, tube: number, x: number, y: number, z: number, color: number, o: Opt = {}): void {
+  if (isRough(g) && r < 0.08) return;
+  const n = r < 0.13 || isRough(g) ? 8 : 12, k = tube / r > 0.2 ? 5 : 3;
+  g.add(once(`ring${(tube / r).toFixed(2)}/${n}`, () => new THREE.TorusGeometry(1, tube / r, k, n)), x, y, z, r, r, r, color, o);
+}
+/** Kleine Kugel: Lämpchen, Knauf, Beere */
+export function pearl(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}): void {
+  const small = r < 0.045 || isRough(g);
+  g.add(once(small ? 'perle8' : 'perle20', () => {
+    const b = small ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0);
+    b.setAttribute('normal', b.getAttribute('position').clone());
+    return b;
+  }), x, y, z, r, r, r, color, o);
 }
 /** Drehteil: Punkte (Radius, Höhe) um die y-Achse */
-export function lathe(g: Geo, pts: readonly (readonly [number, number])[], x: number, y: number, z: number, color: number, o: Opt = {}, seg = 14, crease = 0.6): void {
-  g.add(once(`lathe${seg}/${pts.join()}`, () => toCreasedNormals(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg), crease)), x, y, z, 1, 1, 1, color, o);
+export function lathe(g: Geo, pts: readonly (readonly [number, number])[], x: number, y: number, z: number, color: number, o: Opt = {}, segments = 14, crease = 0.6): void {
+  const seg = isRough(g) ? Math.max(7, Math.round(segments * 0.6)) : segments;
+  g.add(once(`lathe${seg}/${pts.join()}`, () => {
+    // Nur ein aufwärts laufender Umriss ergibt Flächen, die nach außen zeigen.
+    const up = pts.reduce((a, [r, h], i) => { const q = pts[(i + 1) % pts.length]!; return a + r * q[1] - q[0] * h; }, 0) >= 0;
+    return toCreasedNormals(new THREE.LatheGeometry((up ? pts : pts.toReversed()).map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg), crease);
+  }), x, y, z, 1, 1, 1, color, o);
 }
 /** Seitenriss (z, y) quer durchgezogen, Kanten gebrochen; Mitte bei x = 0. */
 export function profile(g: Geo, pts: readonly (readonly [number, number])[], w: number, color: number, o: Opt = {}, bevel = 0.05, x = 0): void {
@@ -223,20 +313,36 @@ const FONT: Readonly<Record<string, readonly number[]>> = Object.fromEntries(
   `A7E1111117E B7F49494936 C3E41414122 D7F4141221C E7F49494941 F7F09090901 G3E4149497A H7F0808087F I00417F4100 K7F08142241 L7F40404040 M7F020C027F N7F0408107F O3E4141413E P7F09090906 R7F09192946 S4649494931 T01017F0101 U3F4040403F V1F2040201F W3F4038403F X6314081463 Z6151494543 Ä7D1212127D Ü3D4040403D Ö3D4242423D 03E5149453E 100427F4000 24261514946 32141454B31 41814127F10 52745454539 63C4A494930 70171090503 83649494936 9064949291E -0808080808 .0060600000`
     .split(' ').map((s) => [s[0]!, [0, 1, 2, 3, 4].map((i) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16))]),
 );
+const drawn = new Map<string, readonly (readonly [col: number, row: number, cols: number, rows: number])[]>();
+/** Zeichen in möglichst lange waagerechte und senkrechte Striche zerlegt */
+function strokes(c: string): readonly (readonly [number, number, number, number])[] {
+  let out = drawn.get(c);
+  if (out) return out;
+  const f = FONT[c] ?? [], on = (k: number, a: number) => a < 7 && ((f[k] ?? 0) & (1 << a)) !== 0, done = new Set<number>(), list: [number, number, number, number][] = [];
+  const run = (k: number, a: number, dk: number, da: number) => {
+    let n = 0;
+    while (on(k + dk * n, a + da * n)) n++;
+    return n;
+  };
+  for (const turn of [1, 0])
+    for (let k = 0; k < 5; k++)
+      for (let a = 0; a < 7; a++) {
+        if (!on(k, a) || done.has(k * 8 + a) || on(turn ? k : k - 1, turn ? a - 1 : a)) continue;
+        const n = run(k, a, turn ? 0 : 1, turn ? 1 : 0);
+        if (n < 2) continue;
+        list.push(turn ? [k, a, 1, n] : [k, a, n, 1]);
+        for (let i = 0; i < n; i++) done.add(turn ? k * 8 + a + i : (k + i) * 8 + a);
+      }
+  for (let k = 0; k < 5; k++) for (let a = 0; a < 7; a++) if (on(k, a) && !done.has(k * 8 + a)) list.push([k, a, 1, 1]);
+  drawn.set(c, (out = list));
+  return out;
+}
 /** Erhabene Buchstaben, `h` hoch, mittig um (x, y); ry = ±90° für die Wagenseiten. */
 export function text(g: Geo, s: string, x: number, y: number, z: number, h: number, ry: number, color: number, o: Opt = {}, space = 1): void {
   const u = h / 7, adv = u * (5 + space), w = s.length * adv - u * space, face = once('blatt', () => new THREE.PlaneGeometry(1, 1));
   g.at(x, y, z, ry, () => {
     [...s].forEach((c, i) => {
-      const f = FONT[c];
-      f?.forEach((bits, k) => {
-        for (let a = 0; a < 7; a++) {
-          if (!(bits & (1 << a))) continue;
-          const from = a;
-          while (a < 6 && bits & (1 << (a + 1))) a++;
-          g.add(face, -w / 2 + i * adv + (k + 0.5) * u, h / 2 - ((from + a + 1) / 2) * u, 0, u * 1.04, (a - from + 1) * u, 1, color, o);
-        }
-      });
+      for (const [k, a, n, m] of strokes(c)) g.add(face, -w / 2 + i * adv + (k + n / 2) * u, h / 2 - (a + m / 2) * u, 0, n * u, m * u, 1, color, o);
     });
   });
 }
@@ -247,13 +353,13 @@ const SKIN = 0xe9b48e;
 /** Kopf mit Kopfbedeckung; y ist das Kinn. */
 export function head(g: Geo, x: number, y: number, z: number, hat: number, style: 'mütze' | 'schirm' | 'haar' | 'hut' = 'mütze', ry = 0): void {
   g.at(x, y, z, ry, () => {
-    g.ball(0.16, 0, 0.15, 0, SKIN, {}, 9);
-    g.ball(0.034, 0, 0.13, 0.16, 0xd99474, {}, 5);
+    g.ball(0.16, 0, 0.15, 0, SKIN, {}, 7);
+    pearl(g, 0.034, 0, 0.13, 0.16, 0xd99474);
     for (const s of [-1, 1]) g.box(0.03, 0.045, 0.02, s * 0.062, 0.165, 0.14, 0x221812);
     if (style === 'mütze') {
-      g.ball(0.175, 0, 0.21, -0.012, hat, { sy: 0.8 }, 9);
-      g.cyl(0.178, 0.178, 0.06, 0, 0.18, -0.01, 0xf4efe6, {}, 9);
-      g.ball(0.06, 0, 0.38, -0.01, 0xfafafa, {}, 5);
+      g.ball(0.178, 0, 0.21, -0.012, hat, { sy: 0.8 }, 7);
+      g.cyl(0.178, 0.178, 0.06, 0, 0.18, -0.01, 0xf4efe6, {}, 7);
+      pearl(g, 0.044, 0, 0.385, -0.01, 0xfafafa);
     } else if (style === 'schirm') {
       g.cyl(0.19, 0.17, 0.1, 0, 0.22, -0.01, hat, {}, 10);
       g.box(0.24, 0.025, 0.13, 0, 0.22, 0.17, 0x17181b, { rx: 0.25 });
@@ -269,9 +375,9 @@ export function head(g: Geo, x: number, y: number, z: number, hat: number, style
 /** Sitzende Figur bis zur Hüfte; y ist die Sitzfläche. */
 export function sitter(g: Geo, x: number, y: number, z: number, coat: number, hat: number, style: Parameters<typeof head>[5] = 'mütze', ry = 0): void {
   g.at(x, y, z, ry, () => {
-    g.cyl(0.13, 0.2, 0.42, 0, 0, 0, coat, {}, 9);
-    g.ball(0.135, 0, 0.42, 0, coat, { sy: 0.6 }, 7);
-    for (const s of [-1, 1]) g.beam([s * 0.16, 0.38, 0], [s * 0.15, 0.17, 0.2], 0.05, coat);
+    g.cyl(0.13, 0.2, 0.42, 0, 0, 0, coat, {}, 7);
+    g.ball(0.135, 0, 0.42, 0, coat, { sy: 0.6 }, 5);
+    for (const s of [-1, 1]) rod(g, [s * 0.16, 0.38, 0], [s * 0.15, 0.17, 0.2], 0.05, coat);
     head(g, 0, 0.45, 0, hat, style);
   });
 }
@@ -280,7 +386,7 @@ export function stander(g: Geo, x: number, y: number, z: number, coat: number, h
   g.at(x, y, z, ry, () => {
     for (const s of [-1, 1]) g.cyl(0.06, 0.065, 0.3, s * 0.08, 0, 0, 0x2a2b30, {}, 6);
     sitter(g, 0, 0.27, 0, coat, hat, style);
-    for (const s of [-1, 1]) g.beam([s * 0.16, 0.66, 0], [s * 0.14, 0.52, reach], 0.045, coat);
+    for (const s of [-1, 1]) rod(g, [s * 0.16, 0.66, 0], [s * 0.14, 0.52, reach], 0.045, coat);
   });
 }
 
@@ -288,13 +394,10 @@ export function stander(g: Geo, x: number, y: number, z: number, coat: number, h
 
 /** Radsatz mit Spurkranz, Mitte in der Achse. Farbtupfer auf der Scheibe machen das Rollen sichtbar. */
 export const wheelset = (r = WHEEL, seg = 14, disc = 0x4a2a26): Draw => (g) => {
-  g.cyl(0.045, 0.045, 1.24, 0, -0.62, 0, 0x5a5d63, { rz: Math.PI / 2 }, 6);
+  rod(g, [-0.6, 0, 0], [0.6, 0, 0], 0.045, 0x5a5d63);
   for (const s of [-1, 1]) {
-    lathe(g, [[0, 0.075], [0.075, 0.07], [0.09, 0.02], [r - 0.06, 0.02], [r - 0.045, 0.055], [r, 0.055], [r, -0.055], [r + 0.03, -0.06], [r + 0.03, -0.085], [0, -0.085]], s * 0.555, 0, 0, 0x8b9096, shiny(0.8, { rz: (-s * Math.PI) / 2 }), seg);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      g.cyl(r * 0.2, r * 0.2, 0.03, s * 0.585 - 0.015 * 0, Math.cos(a) * r * 0.52 - 0.015, Math.sin(a) * r * 0.52, disc, { rz: Math.PI / 2 }, 6);
-    }
+    lathe(g, [[0, 0.045], [r - 0.05, 0.02], [r - 0.045, 0.055], [r, 0.055], [r, -0.055], [r + 0.03, -0.065], [r + 0.02, -0.09]], s * 0.555, 0, 0, 0x8b9096, shiny(0.8, { rz: (-s * Math.PI) / 2 }), seg);
+    for (let i = 0; i < 3; i++) g.box(0.02, r * 0.34, r * 0.34, s * 0.585, Math.cos(i * 2.094) * r * 0.5 - r * 0.17, Math.sin(i * 2.094) * r * 0.5, disc, { rx: i * 2.094 });
   }
 };
 /** Drehgestellrahmen zwischen zwei Achsen bei z = ±`base`; Ursprung auf Gleismitte, Boden. */
@@ -318,9 +421,9 @@ export function buffers(g: Geo, len: number, color = 0x2b2d31, ends: readonly (1
       g.cyl(0.055, 0.075, 0.13, s * 0.46, 0.6, z + e * 0.055, color, { rx: (e * Math.PI) / 2 }, 8);
       g.cyl(0.115, 0.115, 0.035, s * 0.46, 0.65, z + e * 0.14, 0x8d9298, shiny(0.7, { rx: Math.PI / 2 }), 10);
     }
-    g.beam([0, 0.66, z], [0, 0.6, z + e * 0.36], 0.035, 0x55595f);
-    g.torus(0.06, 0.018, 0, 0.6, z + e * 0.35, 0x6b7076, { ry: Math.PI / 2 });
-    g.beam([0.2, 0.62, z], [0.2, 0.42, z + e * 0.2], 0.022, 0x1b1c1f);
+    rod(g, [0, 0.66, z], [0, 0.6, z + e * 0.36], 0.035, 0x55595f);
+    rim(g, 0.06, 0.018, 0, 0.6, z + e * 0.35, 0x6b7076, { ry: Math.PI / 2 });
+    rod(g, [0.2, 0.62, z], [0.2, 0.42, z + e * 0.2], 0.022, 0x1b1c1f);
   }
 }
 export const hash = (n: number): number => {

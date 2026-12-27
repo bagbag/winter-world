@@ -1,0 +1,63 @@
+/** Maße der großen Landschaftsformen. Gelände, Farbe, Wald und Ansicht lesen dieselben Zahlen. */
+import { makeRng } from '../../core/math.ts';
+import type { XZ } from '../../core/path.ts';
+
+export type Turned = { readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number };
+/** Lage im gedrehten Kasten; |u| ≤ 1 und |v| ≤ 1 heißt innen */
+export const local = (r: Turned, x: number, z: number): [u: number, v: number] => {
+  const c = Math.cos(r.ry), s = Math.sin(r.ry), dx = x - r.x, dz = z - r.z;
+  return [((dx * c - dz * s) * 2) / r.w, ((dx * s + dz * c) * 2) / r.d];
+};
+
+/* Bücherkuppen */
+export type Book = Turned & { readonly y0: number; readonly y1: number; readonly color: number; /** Seite des Rückens: 1 vorn (+z), -1 hinten */ readonly spine: 1 | -1 };
+const COVERS = [0x8a3436, 0x2f4d74, 0xb58635, 0x37644c, 0x66486f, 0x96522f, 0x3f6a75, 0x74283f] as const;
+export const books: readonly Book[] = (() => {
+  const rng = makeRng(87), out: Book[] = [];
+  const stack = (x: number, z: number, w: number, d: number, n: number, high: number, first: number, back = 0.55) => {
+    let y = 0;
+    for (let i = 0; i < n; i++) {
+      const k = 1 - (i / n) * 0.62, h = high * (0.8 + rng() * 0.4), bw = w * k * (0.94 + rng() * 0.08), bd = d * k * (0.94 + rng() * 0.08);
+      // Nach hinten versetzt: Zur Stadt hin entstehen begehbare Stufen.
+      out.push({ x: x + (rng() - 0.5) * w * (1 - k) * 0.35, z: z - (d - bd) * 0.5 * back, ry: (rng() - 0.5) * 0.2, w: bw, d: bd, y0: y, y1: (y += h), color: COVERS[(first + i) % COVERS.length]!, spine: 1 });
+    }
+  };
+  stack(-242, -211, 80, 50, 7, 4.3, 1);
+  stack(-330, -202, 74, 58, 6, 3.9, 4);
+  stack(-176, -206, 46, 48, 5, 3.9, 0);
+  stack(-137, -198, 28, 36, 3, 3.4, 5);
+  stack(-354, -140, 34, 30, 3, 3.1, 2);
+  stack(-150, -97, 40, 22, 2, 2.8, 6);
+  return out;
+})();
+/** Großes offenes Buch als Talboden. Die Zeilen sind Felder unter Schnee. */
+export const OPEN_BOOK: Turned = { x: -276, z: -97, ry: -0.05, w: 76, d: 34 };
+/** Blaues Lesebändchen: fällt am Areal Papiermühle herab, danach zugefrorener Bach bis zum Wald */
+export const RIBBON: readonly XZ[] = [[-270, -152], [-268, -140], [-272, -132], [-288, -126], [-318, -121], [-328, -104], [-326, -88], [-318, -76]];
+
+/* Gipsgebirge: x, z, Höhe, Halbmesser, Schärfe */
+export const PEAKS: readonly (readonly [number, number, number, number, number])[] = [
+  [20, -206, 62, 62, 1.15], [-50, -200, 46, 52, 1.1], [88, -208, 50, 50, 1.1], [146, -200, 38, 48, 1.1], [-92, -214, 25, 30, 1], [184, -222, 22, 30, 1], [-42, -152, 30, 27, 0.95], [-44, -126, 12, 18, 1],
+];
+/** Kahle Stelle, an der das Drahtgitter offen liegt */
+export const WIRE_WINDOW = { x: 150, z: -172, rx: 17, rz: 12 } as const;
+export const SALT = { x: 90, z: -156, r: 26 } as const;
+export const SIEVE = { x: 20, z: -205, r: 10, y: 45 } as const;
+/* Glutwinkel */
+export const FURNACE = { x: 308, z: -178, r: 18, h: 23 } as const;
+export const THERMOMETER = { x: 345, z: -200, h: 31 } as const;
+/* Klemmenau: Platine mit abgerundeten Ecken */
+export const BOARD: Turned = { x: 252, z: 0, ry: 0, w: 236, d: 124 };
+/* Vorläufig */
+export const GLUE = { x: 296, z: 206, rx: 23, rz: 14 } as const;
+export const HALF_HILL = { x: 228, z: 208, r: 25, h: 13 } as const;
+/* Harzmeer */
+export const SEA = { level: -6, bed: -7.2 } as const;
+export const SANDBAR = { x: 58, z: 203, rx: 31, rz: 17 } as const;
+export const LIGHT_ISLE = { x: 122, z: 196, r: 15 } as const;
+export const THUMBPRINT = { x: -58, z: 196, r: 25 } as const;
+export const BUBBLE = { x: 6, z: 118, r: 7 } as const;
+/* Wollweiden */
+/** Halbmesser der Mulden, in denen die Knäuel liegen */
+export const YARN: readonly (readonly [x: number, z: number, r: number])[] = [[-326, 186, 13], [-307, 196, 10], [-309, 180, 8]];
+export const CREEK: readonly XZ[] = [[-262, 240], [-258, 222], [-236, 196], [-206, 178], [-170, 180], [-146, 174], [-135, 172]];

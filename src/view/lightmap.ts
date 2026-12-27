@@ -3,6 +3,7 @@ import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { U } from './material.ts';
 
 export type Lamp = { x: number; z: number; r: number; color: THREE.Color; q: number; power: number; on?: () => number };
+export type Lights = Pick<LightMap, 'add'>;
 const MAX = 720;
 const STAMPS = 48;
 

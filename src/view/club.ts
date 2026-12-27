@@ -4,7 +4,7 @@ import { HALF_X, HALF_Z, heightAt, houseOf, houses, lakeDist, railMain, roads } 
 import type { World } from '../sim/world.ts';
 import type { Figure } from './figures.ts';
 import { Geo } from './geo.ts';
-import type { LightMap } from './lightmap.ts';
+import type { Lights } from './lightmap.ts';
 import { matInterior } from './material.ts';
 
 /** Im Modellbauklub steht diese Anlage noch einmal. Ihre Züge fahren synchron, ihre Katze auch. */
@@ -16,7 +16,7 @@ export class Club {
   private k: number;
   private o = pose();
 
-  constructor(w: World, light: LightMap) {
+  constructor(w: World, light: Lights) {
     const h = houseOf('club');
     const wide = h.w - 1.5;
     this.k = wide / (HALF_X * 2);

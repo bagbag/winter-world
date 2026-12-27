@@ -57,7 +57,8 @@ const TIMBER = [0x4a3022, 0x3a2a24, 0x5e3a26, 0x6a2f28];
 function reach(h: Shell, side: Side, max: number, ok: (x: number, z: number) => boolean): number {
   const c = Math.cos(h.ry), s = Math.sin(h.ry), along = side === 'vorn' || side === 'hinten' ? h.w : h.d, deep = (side === 'vorn' || side === 'hinten' ? h.d : h.w) / 2;
   for (let t = 0.1; t < max; t += 0.1)
-    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) {
+    // Vor der Tür läuft immer ein Weg; dort zählen nur die Hausecken
+    for (const k of side === 'vorn' ? [-0.5, 0.5] : [-0.5, -0.25, 0, 0.25, 0.5]) {
       const u = k * along, v = deep + t;
       const [lx, lz] = side === 'vorn' ? [u, v] : side === 'hinten' ? [u, -v] : side === 'links' ? [-v, u] : [v, u];
       if (!ok(h.x + lx * c + lz * s, h.z - lx * s + lz * c)) return t - 0.1;
@@ -79,7 +80,7 @@ export function lookOf(h: Shell, site: Site): Look {
   const l: Look = {
     wall: by(WALL[h.style], (h.hue * 7.3) % 1), base: pick([0x7d776f, 0x8a8074, 0x6c6762]), trimC: pick([0xe6ddc8, 0xefe9dc, 0xd2c3a4]), timber: pick(TIMBER),
     roofC: by(ROOF, h.roof), shutter: pick(SHUTTER), doorC: by(DOOR, h.seed), ground: null,
-    roof: 'sattel', gable: 'glatt', pitch: 0.6, snow: pick(['voll', 'voll', 'gerutscht', 'sonne', 'schwer'] as const),
+    roof: 'sattel', gable: 'glatt', pitch: 0.6, snow: pick(['voll', 'gerutscht', 'gerutscht', 'sonne', 'sonne', 'schwer'] as const),
     row: wide ? pick(['drei', 'paare', 'vier', 'fünf'] as const) : pick(['drei', 'drei', 'paare'] as const),
     shutters: r() < 0.55, jetty: 0, frame: pick(['mann', 'kreuz', 'raute', 'schlicht'] as const), bay: null, hand,
     dormers: 0, cross: false, shop: null, porch: false,
@@ -89,7 +90,7 @@ export function lookOf(h: Shell, site: Site): Look {
   const u = r();
   if (h.style === 'fachwerk') {
     l.jetty = h.floors > 1 ? 0.13 : 0;
-    l.pitch = r.range(0.6, 0.68);
+    l.pitch = r.range(0.58, 0.65);
     l.roof = u < 0.35 ? 'krüppel' : 'sattel';
     l.ground = h.floors > 1 && r() < 0.5 ? pick([0x9a8f80, 0xb9a88c]) : null;
     l.shutters = l.shutters && l.row !== 'fünf' && l.row !== 'vier';
@@ -129,13 +130,13 @@ export function lookOf(h: Shell, site: Site): Look {
       Object.assign(l, { bay: null, wall: 0x9a6248, gable: 'glatt', roof: 'sattel', row: 'paare', roofC: 0x4a535d, dormers: 0, snow: 'sonne', chimney: 'ziegel', doorC: 0x31506e, folk: 'kinder', pitch: 0.5 } satisfies Partial<Look>);
       break;
     case 'post':
-      Object.assign(l, { bay: 'balkon', wall: 0xdcae3c, trimC: 0xf4ecd8, roof: 'mansard', pitch: 0.5, row: 'drei', roofC: 0x4a535d, shutters: false, doorC: 0x31506e, dormers: 1, snow: 'gerutscht', folk: 'ordnung' } satisfies Partial<Look>);
+      Object.assign(l, { bay: null, wall: 0xdcae3c, trimC: 0xf4ecd8, roof: 'mansard', pitch: 0.5, row: 'drei', roofC: 0x4a535d, shutters: false, doorC: 0x31506e, dormers: 1, snow: 'gerutscht', folk: 'ordnung' } satisfies Partial<Look>);
       break;
     case 'club':
       Object.assign(l, { bay: null, row: 'drei', shutters: false, wall: 0xe6d8b8, timber: 0x3a4a54, frame: 'kreuz', jetty: 0, ground: null, doorC: 0x23415c, lights: null, folk: 'werkstatt' } satisfies Partial<Look>);
       break;
     case 'hütte':
-      Object.assign(l, { bay: null, pitch: 0.74, roof: 'krüppel', chimney: 'rohr', wall: 0xcdb98e, timber: 0x3a2a24, snow: 'schwer', row: 'drei', shutters: true, shutter: 0x7a3f38, folk: 'werkstatt', porch: true } satisfies Partial<Look>);
+      Object.assign(l, { bay: null, pitch: 0.65, roof: 'krüppel', chimney: 'rohr', wall: 0xcdb98e, timber: 0x3a2a24, snow: 'schwer', row: 'drei', shutters: true, shutter: 0x7a3f38, folk: 'werkstatt', porch: true } satisfies Partial<Look>);
       break;
     case 'chalet':
       Object.assign(l, { bay: 'balkon', pitch: 0.36, roof: 'sattel', snow: 'schwer', wall: by([0x8a6240, 0x7a5236, 0x9a7048], h.hue), ground: 0xe4dccb, timber: 0x4e3424, roofC: 0x5a4636, chimney: 'putz', row: 'drei', shutters: true, dormers: 0, cross: false, porch: false, lights: h.seed > 0.3 ? 'warm' : null, folk: h.hue < 0.5 ? 'ski' : 'vögel' } satisfies Partial<Look>);

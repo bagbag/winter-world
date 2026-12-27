@@ -184,7 +184,7 @@ export interface ViewPort {
   revealThings(seconds: number): void;
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[];
   onScreen(ref: Ref): OnScreen | null;
-  /** Im Fotomodus: Schärfe auf einen Bildpunkt legen */
+  /** Im Fotomodus: Schärfe auf einen Bildpunkt legen. Die Oberfläche ruft es für die Pfeiltasten; Tippen ins Bild erledigt die Kamera selbst. */
   focusAt(x: number, y: number): void;
   /** Von der Oberfläche verdeckter Rand */
   insets(i: Insets): void;

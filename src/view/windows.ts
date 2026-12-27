@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { houses } from '../world/layout.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
 /** Fenster mit räumlichem Innenleben: Zimmer, Lampe und Silhouetten entstehen im Shader. */
+/** Schaltplätze (`house`): zuerst die Häuser nach Nummer, danach die Regeln der Areale */
+export const SLOTS = 1024;
 export type Win = { m: THREE.Matrix4; w: number; h: number; house: number; q: number; seed: number; kind: number };
 export const KIND = { zufall: -1, baum: 0, bogen: 1, leser: 2, katze: 3, familie: 4, pflanze: 5, backstube: 6, regal: 7 } as const;
 
@@ -143,8 +144,8 @@ function atlas(): THREE.CanvasTexture {
 
 export class Windows {
   readonly mesh: THREE.InstancedMesh;
-  private state = new Uint8Array(64 * 4);
-  private tex = new THREE.DataTexture(this.state, 64, 1);
+  private state = new Uint8Array(SLOTS * 4);
+  private tex = new THREE.DataTexture(this.state, SLOTS, 1);
 
   constructor(list: Win[]) {
     const g = new THREE.PlaneGeometry(1, 1);
@@ -161,7 +162,7 @@ export class Windows {
         fragmentShader: `${GLSL_COMMON}
         uniform sampler2D uAtlas, uState; varying vec4 vA; varying vec3 vB; varying vec2 vQ; varying vec3 vRo; varying vec3 vPos; varying vec3 vWp;
         void main(){
-          vec2 S = vB.xy; vec4 st = texture2D(uState, vec2((vA.x+0.5)/64.0, 0.5));
+          vec2 S = vB.xy; vec4 st = texture2D(uState, vec2((vA.x+0.5)/${SLOTS}.0, 0.5));
           float on = st.r * uPower[int(vA.y+0.5)];
           float seed = vA.z; on *= step(0.16, fract(seed*7.31)) ;
           float tree = st.g;
@@ -221,7 +222,6 @@ export class Windows {
     this.mesh.computeBoundingSphere();
     this.tex.needsUpdate = true;
   }
-  /** Platz 60–63 sind Sonderbauten. */
   set(slot: number, lit: number, tree: number): void {
     this.state[slot * 4] = lit * 255;
     this.state[slot * 4 + 1] = tree * 255;
@@ -230,5 +230,3 @@ export class Windows {
     this.tex.needsUpdate = true;
   }
 }
-export const SLOT = { kirche: 60, bahnhof: 61, sonst: 62, kapelle: 63 } as const;
-if (houses.length > 60) throw new Error('Zu viele Häuser für die Fenstertextur');

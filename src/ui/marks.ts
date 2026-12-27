@@ -59,6 +59,8 @@ export class Beacon {
   private what: Happening | null = null;
   private next = 0;
   private seen = new Set<string>();
+  /** Halbe Breite samt Pfeil; im Takt gemessen, damit frame() kein Layout liest */
+  private reach = 44;
   constructor(ui: Ui) {
     this.ui = ui;
     this.el = h('button', { type: 'button', class: 'randlampe', hidden: true, onclick: () => {
@@ -76,6 +78,7 @@ export class Beacon {
     const list = this.ui.world.happenings().filter((q) => q.weight >= 5);
     for (const id of this.seen) if (!list.some((q) => q.id === id)) this.seen.delete(id);
     if (this.what && (!allowed || !list.some((q) => q.id === this.what!.id) || !this.ui.view.onScreen(this.what.at)?.edge)) this.set(null);
+    if (this.what) this.reach = this.el.offsetWidth / 2 + 18;
     if (this.what || !allowed || now < this.next) return;
     const w = list.find((q) => !this.seen.has(q.id) && this.ui.view.onScreen(q.at)?.edge);
     if (!w) return;
@@ -87,7 +90,7 @@ export class Beacon {
   frame(edge: Box): void {
     const s = this.what && this.ui.view.onScreen(this.what.at);
     if (!s) return;
-    const m = this.el.offsetWidth / 2 + 18, x = Math.min(edge.right - m, Math.max(edge.left + m, s.x)), y = Math.min(edge.bottom - m, Math.max(edge.top + m, s.y));
+    const m = this.reach, x = Math.min(edge.right - m, Math.max(edge.left + m, s.x)), y = Math.min(edge.bottom - m, Math.max(edge.top + m, s.y));
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     const a = Math.atan2(s.y - innerHeight / 2, s.x - innerWidth / 2);
     this.el.style.setProperty('--richtung', `${a.toFixed(2)}rad`);
@@ -111,6 +114,7 @@ export class Slips {
   private capEnd = 0;
   /** Unterschrift, die auf das Ende eines Zettels wartet. */
   private due = false;
+  private stays = false;
   constructor(ui: Ui) {
     this.ui = ui;
     this.go = h('button', { type: 'button', class: 'druck haupt', onclick: () => {
@@ -132,6 +136,7 @@ export class Slips {
     this.pic.innerHTML = n.icon ? icon(n.icon) : '';
     this.pic.hidden = !n.icon;
     this.to = n.go ?? null;
+    this.stays = !!n.stays;
     this.go.hidden = !n.go;
     this.slip.classList.toggle('nurband', !n.text && !n.icon && !n.go);
     this.slip.hidden = false;
@@ -152,8 +157,9 @@ export class Slips {
     this.due = false;
     this.caption.hidden = true;
   }
-  clear(): void {
-    this.slip.hidden = true;
+  /** `chosen`: Eine Auswahl räumt auf, lässt aber stehen, was zu ihr gehört. */
+  clear(chosen = false): void {
+    if (!chosen || !this.stays) this.slip.hidden = true;
     this.clearCaption();
   }
   tick(now: number): void {

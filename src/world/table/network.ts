@@ -1,0 +1,91 @@
+/** Verlauf von Ringbahn und Landstraßen über den ganzen Tisch. Lagen, keine Betriebsregeln. */
+import { smooth } from '../../core/math.ts';
+import { Path, spline, type XZ } from '../../core/path.ts';
+
+/** Der Große Ring. Gerade über das Meer, damit die Glieder der Zollstockbrücke passen. */
+export const ring = new Path(spline([
+  [-124.5, 15], [-124.5, 45], [-133, 78], [-158, 103], [-195, 112], [-250, 112], [-296, 116], [-322, 132], [-316, 153], [-280, 162], [-200, 155], [-150, 150], [-100, 150],
+  [-20, 150], [60, 150], [140, 150], [205, 150], [265, 150], [318, 146], [346, 122], [346, 88], [326, 50], [302, 15], [298, -20], [310, -62], [338, -96], [336, -124], [308, -138],
+  [262, -139], [225, -145], [170, -150], [110, -150], [60, -150], [0, -150], [-60, -150], [-115, -154], [-165, -155], [-198, -146], [-228, -131], [-264, -125], [-304, -119], [-338, -106], [-351, -84], [-336, -58], [-300, -42], [-250, -36], [-200, -40],
+  [-160, -40], [-134, -32], [-124.5, -8],
+], true), true);
+/** Über dem Meer und in der Ebene auf Höhe 0, zum Bahnhof Oberputz sanft auf 8 hinauf: höchstens 7 von 100. */
+export const OBERPUTZ_Y = 8;
+for (let i = 0; i < ring.n; i++) if (ring.zs[i]! < -118) ring.ys[i] = OBERPUTZ_Y * smooth(262, 92, ring.xs[i]!) * smooth(-168, -8, ring.xs[i]!);
+export type Stop = { readonly name: string; readonly x: number; readonly z: number };
+export const ringStops: readonly Stop[] = [
+  { name: 'Kragenknopf', x: -124.5, z: 15 }, { name: 'Masche', x: -215, z: 113.5 }, { name: 'Brückenhalt', x: 10, z: 150 }, { name: 'Vorläufig', x: 265, z: 150 }, { name: 'Klemmenau', x: 299, z: 0 },
+  { name: 'Glutwinkel', x: 285, z: -139 }, { name: 'Oberputz', x: 60, z: -150 }, { name: 'Eselsohr', x: -230, z: -131 }, { name: 'Span', x: -240, z: -36 },
+];
+/** Hier verformt der Ring das Gelände nicht. */
+export type Span = { readonly kind: 'brücke' | 'tunnel'; readonly x0: number; readonly x1: number; readonly z: number };
+export const ringSpans: readonly Span[] = [
+  { kind: 'brücke', x0: -122, x1: 182, z: 150 },
+  { kind: 'tunnel', x0: -52, x1: -14, z: -150 },
+];
+export const inSpan = (x: number, z: number): Span | undefined => ringSpans.find((s) => x > s.x0 && x < s.x1 && Math.abs(z - s.z) < 14);
+
+const line = (...p: XZ[]): XZ[] => spline(p, false, 16);
+/** Halbe Fahrbahnbreite wie in der Stadt */
+export const ROAD_HALF = 2.4;
+export type Road = { readonly id: string; readonly path: Path; /** nur aufgezeichnet, auch wenn die Region gebaut ist */ readonly pencil?: boolean };
+/** Von den beiden Wendeschleifen der Stadt in jede Landregion. Die ersten Meter liegen auf unverändertem Stadtboden. */
+export const landRoads: readonly Road[] = [
+  { id: 'wald', path: new Path(line([-94, -5], [-107, -5], [-120, -5], [-134, -5], [-158, -2], [-178, 1], [-204, 8], [-226, 13])) },
+  { id: 'nordwest', path: new Path(line([-178, 1], [-183, -18], [-182, -40], [-188, -78], [-200, -100], [-214, -111])) },
+  { id: 'nord', path: new Path(line([-214, -111], [-190, -118], [-155, -122], [-116, -119], [-70, -110], [-20, -106], [24, -112], [60, -114], [104, -112], [150, -108], [204, -109], [250, -113])) },
+  { id: 'nordost', path: new Path(line([250, -113], [262, -98], [260, -75], [264, -44], [262, -20], [254, 2])) },
+  { id: 'ost', path: new Path(line([100, 8], [111, 8], [120, 8], [136, 8], [170, 6], [214, 2], [254, 2])) },
+  { id: 'südost', path: new Path(line([254, 2], [251, 30], [252, 75], [250, 104], [252, 128])) },
+  { id: 'allee', path: new Path(line([252, 128], [252, 148], [262, 160], [300, 160], [340, 160])), pencil: true },
+  { id: 'südwest', path: new Path(line([-226, 13], [-240, 38], [-236, 75], [-222, 100], [-214, 118], [-214, 138])) },
+];
+/** Straße kreuzt Ring; in der Ortskarte fehlt hier niemals die Schranke. */
+export type RingCrossing = { readonly road: string; readonly sRoad: number; readonly sRing: number; readonly x: number; readonly z: number };
+export const ringCrossings: readonly RingCrossing[] = landRoads.flatMap(({ id, path }) => {
+  const out: RingCrossing[] = [];
+  let was = Infinity, best = Infinity, at = -1;
+  for (let i = 0; i < path.n; i += 2) {
+    const d = ring.nearest(path.xs[i]!, path.zs[i]!).d;
+    if (d < 1 && d < best) best = d, at = i;
+    if (d >= 1 && was < 1 && at >= 0) out.push({ road: id, sRoad: at * path.step, sRing: ring.nearest(path.xs[at]!, path.zs[at]!).s, x: path.xs[at]!, z: path.zs[at]! }), best = Infinity, at = -1;
+    was = d;
+  }
+  return out;
+});
+
+/** Nächster Stützpunkt mehrerer Wege, nur innerhalb von `reach`. */
+export class Nearby {
+  private readonly cells = new Map<number, number[]>();
+  private readonly paths: readonly Path[];
+  private readonly reach: number;
+  constructor(paths: readonly Path[], reach: number) {
+    this.paths = paths;
+    this.reach = reach;
+    paths.forEach((p, k) => {
+      for (let i = 0; i < p.n; i++) {
+        const key = this.key(Math.floor(p.xs[i]! / reach), Math.floor(p.zs[i]! / reach)), l = this.cells.get(key);
+        if (l) l.push(k, i);
+        else this.cells.set(key, [k, i]);
+      }
+    });
+  }
+  private key(a: number, b: number): number {
+    return (a + 512) * 1024 + b + 512;
+  }
+  find(x: number, z: number, out: { d: number; path: number; i: number }): boolean {
+    let best = this.reach * this.reach;
+    out.path = -1;
+    const a = Math.floor(x / this.reach), b = Math.floor(z / this.reach);
+    for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) {
+      const l = this.cells.get(this.key(u, v));
+      if (!l) continue;
+      for (let k = 0; k < l.length; k += 2) {
+        const p = this.paths[l[k]!]!, i = l[k + 1]!, d = (p.xs[i]! - x) ** 2 + (p.zs[i]! - z) ** 2;
+        if (d < best) best = d, out.path = l[k]!, out.i = i;
+      }
+    }
+    out.d = Math.sqrt(best);
+    return out.path >= 0;
+  }
+}

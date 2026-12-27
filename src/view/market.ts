@@ -4,9 +4,10 @@ import type { XZ } from '../core/path.ts';
 import { HORSES, horseAt } from '../sim/market.ts';
 import type { World } from '../sim/world.ts';
 import { MARKET, TREE, stalls } from '../world/layout.ts';
+import type { Puff } from '../regions/contract.ts';
 import { brush, starGeo } from './buildings.ts';
 import { Geo, type Opt } from './geo.ts';
-import type { Lamp, LightMap } from './lightmap.ts';
+import type { Lamp, Lights } from './lightmap.ts';
 import { U, matStatic, paint } from './material.ts';
 import { Props, bun, candle, cone, gingerheart, heart, mug, teddy } from './props.ts';
 
@@ -15,7 +16,6 @@ const Q = 2;
 /** Warenfarben der ganzen Welt: daran erkennt man eine Lieferung auf jede Entfernung. */
 const CARGO = { holz: 0xe0b03c, band: 0xc23a35, papier: 0x3f6fa8, mehl: 0xf1ece0, glas: 0x3f8a58, salz: 0xe59aa8 };
 const FREIGHT = [CARGO.glas, CARGO.salz, CARGO.band, CARGO.holz, CARGO.holz, CARGO.mehl, CARGO.band, CARGO.papier];
-export type Puff = (x: number, y: number, z: number, size: number, tone: number, life: number, vy?: number, vx?: number, vz?: number) => void;
 
 /** Färbt jedes Dreieck eines Körpers nach seiner Lage. */
 function tint(src: THREE.BufferGeometry, f: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
@@ -643,7 +643,7 @@ export class MarketView {
   private m = new THREE.Matrix4();
   private r = new THREE.Matrix4();
 
-  constructor(light: LightMap) {
+  constructor(light: Lights) {
     const B = new Geo(), N = new Geo(), sheet = new Sheet(), rng = makeRng(41);
     B.q = N.q = Q;
     this.place = stalls.map((s) => at(s.x, 0, s.z, s.ry));

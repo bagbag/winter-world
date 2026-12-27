@@ -212,10 +212,10 @@ export class Sight {
     return this.first(ax, ay, az, bx, by, bz, not, upto) === FREE;
   }
 
-  /** Steckt ein Punkt in etwas oder klebt er näher als r daran? */
-  crowded(x: number, y: number, z: number, r: number): boolean {
+  /** Steckt ein Punkt in etwas, klebt er näher als r daran oder tiefer als `above` über dem Boden? */
+  crowded(x: number, y: number, z: number, r: number, above = r): boolean {
     for (const m of this.moving) if (m.near(x, y, z, r)) return true;
-    if (this.underground(x, y - r, z)) return true;
+    if (this.underground(x, y - above, z)) return true;
     const k = this.row(z) * this.nx + this.col(x);
     if (y < this.top[k]! + r) for (const b of this.cells[k]!) if (b.near(x, y, z, r)) return true;
     return false;

@@ -1,0 +1,449 @@
+import * as THREE from 'three';
+import { angleDamp, clamp, damp, smooth } from '../../core/math.ts';
+import type { Person } from '../../sim/people.ts';
+import type { World } from '../../sim/world.ts';
+import { floorAt } from '../../world/layout.ts';
+import type { Figure } from '../figures.ts';
+import type { Geo } from '../geo.ts';
+import type { Lamp } from '../lightmap.ts';
+import { paint } from '../material.ts';
+import { Props } from '../props.ts';
+import { blink, cycle, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose, type Mood } from './acts.ts';
+import { TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
+import { chunk, type Detail } from './cloth.ts';
+import { GEAR, ITEMS, type Item } from './items.ts';
+import { outfitOf, type Outfit } from './outfit.ts';
+import { B, BONES, J, STRIDE, newGrip, solve } from './skeleton.ts';
+import { dress, layersOf, shapeOf } from './wardrobe.ts';
+
+/**
+ * Was eine Figur zum Zeichnen braucht. Jede heutige `Figure` und `Person` passt unverändert.
+ * Der Rest ist Zugabe: eigene Haltungen und Handsachen heißen wie im Regionsvertrag („stadt/see:plumps“).
+ */
+export type Folk = Omit<Figure, 'pose' | 'hold'> & {
+  pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
+  outfit?: Outfit; mood?: Mood; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+};
+export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
+export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?: Readonly<Record<string, (g: Geo) => void>>; /** Plätze für nahe und mittlere Fassungen */ near?: number; mid?: number };
+
+/** Ab dieser Bildhöhe in Punkten die nahe und die mittlere Fassung. Zurück geht es erst 12 % darunter. */
+const NEAR = 84, MID = 26, GONE = 1.5;
+const WIDTH = BONES * 3;
+/** Vorrat für ferne Fassungen je Figur im Mittel; Tiere brauchen mehr, Leute weniger */
+const FAR_V = 130, FAR_I = 420;
+
+/** Knochen aus der Textur; die Zeile ist die Nummer der Figur im BatchedMesh. */
+const SKIN = /* glsl */ `
+attribute vec4 aSkin;
+uniform highp sampler2D uBones;
+mat4 boneAt(int row, float bone){
+  int x = int(bone + 0.5) * 3;
+  vec4 a = texelFetch(uBones, ivec2(x, row), 0), b = texelFetch(uBones, ivec2(x + 1, row), 0), c = texelFetch(uBones, ivec2(x + 2, row), 0);
+  return mat4(a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0);
+}
+mat4 pose(){
+  int row = int(getIndirectIndex(gl_DrawID) + 0.5);
+  mat4 a = boneAt(row, aSkin.x);
+  if (aSkin.z < 0.5) return a;
+  float w = aSkin.z / 255.0;
+  return a * (1.0 - w) + boneAt(row, aSkin.y) * w;
+}
+`;
+type Bones = { value: THREE.DataTexture };
+function skinned<T extends THREE.Material>(m: T, bones: Bones): T {
+  const base = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r);
+    s.uniforms.uBones = bones;
+    s.vertexShader = s.vertexShader
+      .replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${SKIN}`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(pose()) * objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose() * vec4(transformed, 1.0)).xyz;')
+      // `paint` kennt BatchedMesh nicht; die Weltlage für Lampenlicht und Nebel hier nachtragen
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWp = (modelMatrix * batchingMatrix * vec4(transformed, 1.0)).xyz;');
+  };
+  m.customProgramCacheKey = () => `figur${key}`;
+  return m;
+}
+
+/** Feste Zahl gleich großer Plätze im Netz. Wer lange nicht zu sehen war, gibt seinen ab. */
+class Pool {
+  private slots: { id: number; owner: Track | null; used: number }[] = [];
+  private mesh: THREE.BatchedMesh;
+  constructor(mesh: THREE.BatchedMesh, n: number, v: number, i: number, seed: THREE.BufferGeometry) {
+    this.mesh = mesh;
+    for (let k = 0; k < n; k++) this.slots.push({ id: mesh.addGeometry(seed, v, i), owner: null, used: -9 });
+  }
+  get(t: Track, d: 0 | 1, frame: number, build: () => THREE.BufferGeometry | null): number {
+    let s = this.slots[t.slot[d]];
+    if (s?.owner !== t) {
+      const k = this.slots.findIndex((q) => q.used < frame - 1);
+      if (k < 0) return -1;
+      const g = build();
+      if (!g) return -1;
+      s = this.slots[k]!;
+      this.mesh.setGeometryAt(s.id, g);
+      s.owner = t;
+      t.slot[d] = k;
+    }
+    s.used = frame;
+    return s.id;
+  }
+}
+
+/** Was sich die Ansicht je Figur merkt: nur Übergänge und Schritte, nichts, wovon die Welt abhängt. */
+type Track = {
+  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number;
+  px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
+  key: string; since: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
+};
+const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
+const ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
+const spot = (x: number, y: number, z: number, ry: number, s = 1, rx = 0): THREE.Matrix4 => M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(rx, ry, 0, 'YXZ')), S.set(s, s, s));
+/** 3x4-Lage aus dem Gerippe als Matrix */
+const lay = (a: Float32Array, i = 0): THREE.Matrix4 => W.set(a[i]!, a[i + 1]!, a[i + 2]!, a[i + 3]!, a[i + 4]!, a[i + 5]!, a[i + 6]!, a[i + 7]!, a[i + 8]!, a[i + 9]!, a[i + 10]!, a[i + 11]!, 0, 0, 0, 1);
+const fract = (v: number): number => v - Math.floor(v);
+
+/** Bewohner und Tiere der ganzen Anlage: ein Netz, eine Knochentextur, dazu ein Netz für alles, was jemand trägt. */
+export class FolkView {
+  readonly group = new THREE.Group();
+  readonly lamps: Lamp[] = [];
+  readonly mesh: THREE.BatchedMesh;
+  private items: Props;
+  private known: Record<string, Item>;
+  private poses: Readonly<Record<string, CustomPose>>;
+  private bones: Bones;
+  private data: Float32Array;
+  private cap = 384;
+  private tracks = new Map<object, Track>();
+  private pools: [Pool, Pool];
+  private frame = 0;
+  private time = -1;
+  private budget = 0;
+  /** Bauteile, die noch vor dem ersten Auftritt entstehen sollen */
+  private todo: (() => void)[] = [];
+  private tmp = newJoints();
+  /** Zählung des letzten Bildes für Messungen */
+  readonly stats = { near: 0, mid: 0, far: 0, triangles: 0 };
+
+  constructor(o: FolkOptions = {}) {
+    const near = o.near ?? 40, mid = o.mid ?? 110;
+    this.poses = o.poses ?? {};
+    this.known = { ...ITEMS };
+    for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
+    this.data = new Float32Array(this.cap * STRIDE);
+    this.bones = { value: this.texture() };
+    this.mesh = new THREE.BatchedMesh(this.cap, near * 4900 + mid * 1500 + this.cap * FAR_V, near * 19500 + mid * 5700 + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46 }), this.bones));
+    this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
+    this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false;
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    const dot = dress(outfitOf('Niemand'), 2);
+    this.pools = [new Pool(this.mesh, near, 4900, 19500, dot), new Pool(this.mesh, mid, 1500, 5700, dot)];
+    this.items = new Props({ ...Object.fromEntries(Object.entries(this.known).map(([k, v]) => [k, v.make])), ...GEAR }, 900, 0, 5);
+    this.group.add(this.mesh, this.items.mesh);
+    for (let i = 0; i < 60; i++) this.lamps.push({ x: 0, z: 0, r: 2.8, color: new THREE.Color(0xffa040), q: -1, power: 0 });
+  }
+  private texture(): THREE.DataTexture {
+    const t = new THREE.DataTexture(this.data as Float32Array<ArrayBuffer>, WIDTH, this.cap, THREE.RGBAFormat, THREE.FloatType);
+    t.needsUpdate = true;
+    return t;
+  }
+  private grow(): void {
+    this.cap *= 2;
+    const old = this.data;
+    this.data = new Float32Array(this.cap * STRIDE);
+    this.data.set(old);
+    this.bones.value.dispose();
+    this.bones.value = this.texture();
+    this.mesh.setInstanceCount(this.cap);
+  }
+
+  private meet(f: object, name: string, outfit: Outfit | null, far: THREE.BufferGeometry, joints: number): Track {
+    if (this.tracks.size >= this.cap) this.grow();
+    if (this.mesh.unusedVertexCount < 600 || this.mesh.unusedIndexCount < 2400) {
+      const g = this.mesh.geometry;
+      this.mesh.setGeometrySize(g.getAttribute('position').count + 256 * FAR_V, g.index!.count + 256 * FAR_I);
+    }
+    const id = this.mesh.addGeometry(far);
+    const inst = this.mesh.addInstance(id);
+    let h = 7;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
+    const t: Track = {
+      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
+      key: '', since: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
+    };
+    this.tracks.set(f, t);
+    if (outfit) for (const d of [1, 0] as const) for (const l of layersOf(outfit, d)) this.todo.push(() => void chunk(l, d));
+    return t;
+  }
+  /** Schritte, Tempo und Drehung aus der wirklichen Bewegung; nach Sprüngen wird nichts nachgeholt. */
+  private follow(t: Track, x: number, z: number, heading: number, dt: number): number {
+    const d = Math.hypot(x - t.px, z - t.pz);
+    if (!t.ready || dt > 0.6 || d > 1 + dt * 12) {
+      t.speed = t.spin = 0;
+      t.key = '';
+      t.tow = null;
+      t.ready = true;
+      t.px = x;
+      t.pz = z;
+      t.heading = heading;
+      return 0;
+    }
+    if (dt > 1e-5) {
+      t.speed = damp(t.speed, d / dt, 14, dt);
+      let q = heading - t.heading;
+      q -= Math.round(q / (Math.PI * 2)) * Math.PI * 2;
+      t.spin = damp(t.spin, clamp(q / dt, -6, 6), 6, dt);
+    }
+    t.px = x;
+    t.pz = z;
+    t.heading = heading;
+    return d;
+  }
+  /** Weich von der alten in die neue Haltung: Der Unterschied im Moment des Wechsels klingt ab. */
+  private settle(t: Track, goal: Float32Array, key: string, dt: number, time: number): void {
+    if (t.key !== key) {
+      if (t.key && t.posed) {
+        for (let i = 0; i < goal.length; i++) t.from[i] = t.now[i]! - goal[i]!;
+        t.blend = time;
+      } else t.blend = 0;
+      t.key = key;
+    }
+    t.blend = Math.max(0, t.blend - dt);
+    const k = smooth(0, time, t.blend);
+    for (let i = 0; i < goal.length; i++) t.now[i] = goal[i]! + (k ? t.from[i]! * k : 0);
+    t.posed = true;
+  }
+  /** Feinheit wählen und das passende Netz einhängen. false: zu klein, um etwas zu sehen */
+  private show(t: Track, x: number, y: number, z: number, tall: number, eye: Eye, make: (d: 0 | 1) => THREE.BufferGeometry): boolean {
+    const c = eye.camera, dist = Math.hypot(x - c.position.x, y - c.position.y, z - c.position.z);
+    const px = (tall * c.projectionMatrix.elements[5]! * eye.height) / (2 * Math.max(0.1, dist));
+    const seen = cone.intersectsSphere(ball.set(P.set(x, y + tall / 2, z), tall * 0.9));
+    if (px < GONE) {
+      this.mesh.setVisibleAt(t.inst, false);
+      return false;
+    }
+    const was = t.seen === this.frame - 1 ? t.level : 2;
+    let d: Detail = !seen ? 2 : px > NEAR * (was === 0 ? 0.88 : 1) ? 0 : px > MID * (was <= 1 ? 0.88 : 1) ? 1 : 2, id = -1;
+    while (d < 2 && id < 0) {
+      const q = d as 0 | 1;
+      id = this.pools[q].get(t, q, this.frame, () => (this.budget-- > 0 ? make(q) : null));
+      if (id < 0) d = (d + 1) as Detail;
+    }
+    if (d === 2) id = t.far;
+    t.level = d;
+    t.seen = this.frame;
+    this.mesh.setGeometryIdAt(t.inst, id);
+    this.mesh.setVisibleAt(t.inst, true);
+    this.stats[(['near', 'mid', 'far'] as const)[d]]++;
+    this.stats.triangles += this.mesh.getGeometryRangeAt(id)!.count / 3;
+    // Fernes und Verdecktes bewegt sich nur jedes dritte Bild
+    return !t.posed || (seen && (d < 2 || (this.frame + t.inst) % 3 === 0));
+  }
+
+  /**
+   * Je Bild einmal. `extra` sind weitere Figuren (Klub, Gondel), `beasts` weitere Tiere.
+   * Fuchs und Hunde der Bewohner kommen von selbst mit.
+   */
+  update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
+    this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight);
+  }
+  /** Wie `update`, aber ohne Welt: für Bühnen, Proben und Bilder. */
+  draw(time: number, all: readonly Folk[], beasts: readonly Beast[], eye: Eye, dark: (f: Folk, lit: boolean) => boolean = () => false, day = 1): void {
+    const dt = this.time < 0 ? 0 : Math.max(0, time - this.time);
+    this.time = time;
+    this.frame++;
+    this.budget = 10;
+    for (const end = performance.now() + 2; this.todo.length && performance.now() < end; ) this.todo.pop()!();
+    Object.assign(this.stats, { near: 0, mid: 0, far: 0, triangles: 0 });
+    eye.camera.updateMatrixWorld();
+    cone.setFromProjectionMatrix(pv.multiplyMatrices(eye.camera.projectionMatrix, eye.camera.matrixWorldInverse));
+    this.items.begin();
+    let lamps = 0;
+    const light = (x: number, z: number, r: number, power: number) => {
+      const q = this.lamps[lamps];
+      if (!q) return;
+      lamps++;
+      q.x = x;
+      q.z = z;
+      q.r = r;
+      q.power = power;
+    };
+    for (const f of all) {
+      if (f.kind === 'fuchs') {
+        this.beast(f, { kind: 'fuchs', x: f.x, y: f.y, z: f.z, heading: f.heading, pose: f.pose === 'geh' ? 'geh' : 'schau', alpha: f.alpha, wurst: f.hold === 'wurst' }, dt, time, eye);
+        continue;
+      }
+      if (f.alpha <= 0.01) {
+        const t = this.tracks.get(f);
+        if (t?.seen) {
+          this.mesh.setVisibleAt(t.inst, false);
+          t.ready = false;
+          t.seen = 0;
+          t.posed = false;
+          if (f.pet) this.hide(f.pet);
+        }
+        continue;
+      }
+      this.person(f, dt, time, eye, dark, day, light);
+    }
+    for (const b of beasts) this.beast(b, b, dt, time, eye);
+    for (const [, t] of this.tracks) if (t.seen && t.seen < this.frame - 1) {
+      this.mesh.setVisibleAt(t.inst, false);
+      t.ready = t.posed = false;
+      t.seen = 0;
+    }
+    while (lamps < this.lamps.length) this.lamps[lamps++]!.power = 0;
+    this.items.end();
+    this.bones.value.needsUpdate = true;
+  }
+  private hide(key: object): void {
+    const t = this.tracks.get(key);
+    if (t) this.mesh.setVisibleAt(t.inst, false);
+  }
+
+  private person(f: Folk, dt: number, time: number, eye: Eye, dark: (f: Folk, lit: boolean) => boolean, day: number, light: (x: number, z: number, r: number, power: number) => void): void {
+    let t = this.tracks.get(f);
+    if (!t) {
+      const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
+      const o = f.outfit ?? outfitOf(name, { kid: f.kind === 'kind', elf: f.elf, coat: f.coat, hat: f.hat });
+      t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
+    }
+    const o = t.outfit!, s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.pose;
+    const v = t.speed / f.size;
+    if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait);
+    else if (act === 'eis') t.step += Math.min(d, 1) * 0.42;
+    const key = `${act}|${f.hold}|${f.carry}`;
+    t.since = key === t.key ? t.since + dt : 0;
+    const y = f.y - (act === 'reit' ? 0.27 * s : 0) + (act === 'ski' ? 0.02 : 0);
+    M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
+    this.mesh.setMatrixAt(t.inst, M);
+    const tall = 1.3 * f.size * f.alpha;
+    const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
+    if (!live && t.seen !== this.frame) return;
+    if (live) {
+      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood ?? o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin, old: o.age === 'alt' };
+      const own = this.poses[act];
+      if (own) strikeCustom(this.tmp, own, c);
+      else strike(this.tmp, act, c);
+      if (f.pet && f.hold !== 'becher') leash(this.tmp);
+      if (f.push) pushing(this.tmp);
+      this.settle(t, this.tmp, key, dt, act === 'stolper' || act === 'hinfall' ? 0.12 : 0.38);
+      const lid = t.level === 0 ? blink(time, t.seed) : 1, eyes = t.now[J.eyes]!;
+      t.now[J.eyes] = eyes * lid;
+      solve(t.now, t.build, this.data, t.inst * STRIDE, t.grip);
+      t.now[J.eyes] = eyes;
+    }
+    const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
+    this.hang(t, base, act === 'ski' && !f.hold ? 'ski' : f.hold);
+    if (act === 'eis' && t.level < 2)
+      for (const k of [B.footL, B.footR]) {
+        const x = k === B.footL ? 0.075 : -0.075;
+        this.items.put('kufe', lay(this.data, t.inst * STRIDE + k * 12).multiply(M.makeTranslation(x, 0, 0)).premultiply(base));
+      }
+    if (f.pet) this.dog(f, t, base, dt, time, eye);
+    if (f.tow) this.pull(f, t, base, dt);
+    if (f.push) {
+      V.set(0, 0, 0.72).applyMatrix4(base);
+      this.items.put(f.push, spot(V.x, floorAt(V.x, V.z) + (f.y - floorAt(f.x, f.z)), V.z, f.heading, s));
+    }
+    const lit = !!f.elf || !!f.hold, night = dark(f, lit);
+    if (f.hold === 'laterne' || f.hold === 'kerze' || night)
+      light(f.x + Math.sin(f.heading) * 0.6 * f.size, f.z + Math.cos(f.heading) * 0.6 * f.size, night || f.hold === 'kerze' ? 2 : 2.9, (night ? 0.4 : f.hold === 'kerze' ? 0.45 * (1 - day) : 0.85) * f.alpha);
+  }
+
+  private hang(t: Track, base: THREE.Matrix4, hold: string): void {
+    const it = this.known[hold];
+    if (!it || (t.level === 2 && !it.far)) return;
+    const g = t.grip;
+    if (it.on === 'brust') lay(g.chest);
+    else if (it.on === 'kopf') lay(g.head);
+    else if (it.on === 'boden') W.identity();
+    else {
+      const swing = hold === 'koffer' || hold === 'eimer' || hold === 'gießkanne' ? 0 : t.now[J.item]!;
+      W.compose(P.set(g.r[0]!, g.r[1]!, g.r[2]!), Q4.setFromEuler(E.set(swing, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
+    }
+    this.items.put(hold, W.premultiply(base));
+  }
+  /** Schlitten oder Wagen läuft am Seil hinterher und schneidet Kurven wie in echt. */
+  private pull(f: Folk, t: Track, base: THREE.Matrix4, dt: number): void {
+    const reach = 1.35 * f.size + 0.2, q = (t.tow ??= { x: f.x - Math.sin(f.heading) * reach, z: f.z - Math.cos(f.heading) * reach, heading: f.heading });
+    const dx = f.x - q.x, dz = f.z - q.z, d = Math.hypot(dx, dz) || 1;
+    if (d > reach) {
+      q.x = f.x - (dx / d) * reach;
+      q.z = f.z - (dz / d) * reach;
+      q.heading = angleDamp(q.heading, Math.atan2(dx, dz), 12, dt);
+    }
+    const y = floorAt(q.x, q.z) + (f.y - floorAt(f.x, f.z)), front = 0.42;
+    this.items.put(f.tow!, spot(q.x, y, q.z, q.heading, f.alpha));
+    V.set(t.grip.r[0]!, t.grip.r[1]!, t.grip.r[2]!).applyMatrix4(base);
+    U.set(q.x + Math.sin(q.heading) * front, y + 0.2, q.z + Math.cos(q.heading) * front);
+    this.rope(V, U, 0.05, 0.008);
+  }
+  /** Seil mit leichtem Durchhang aus drei Stücken */
+  private rope(a: THREE.Vector3, b: THREE.Vector3, sag: number, r: number): void {
+    let x = a.x, y = a.y, z = a.z;
+    for (let i = 1; i <= 3; i++) {
+      const u = i / 3, nx = a.x + (b.x - a.x) * u, ny = a.y + (b.y - a.y) * u - Math.sin(u * Math.PI) * sag, nz = a.z + (b.z - a.z) * u;
+      const dx = nx - x, dy = ny - y, dz = nz - z, l = Math.hypot(dx, dy, dz);
+      this.items.put('leine', M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(-Math.asin(dy / (l || 1)), Math.atan2(dx, dz), 0, 'YXZ')), S.set(r, r, l)));
+      x = nx;
+      y = ny;
+      z = nz;
+    }
+  }
+  private dog(f: Folk, t: Track, base: THREE.Matrix4, dt: number, time: number, eye: Eye): void {
+    const p = f.pet!, kind = (['hund', 'dackel', 'spitz'] as const)[Math.floor(t.seed * 2.999)]!, own = this.tracks.get(p), eats = f.hold === 'bratwurst';
+    const going = (own?.speed ?? 0) > 0.12;
+    t.rest = going ? 0 : t.rest + dt;
+    const pose: BeastPose = eats ? 'bettelt' : going ? 'geh' : t.rest > 2.5 ? (t.rest > 22 ? 'liegt' : 'sitz') : 'steh';
+    const y = floorAt(p.x, p.z);
+    this.beast(p, { kind, x: p.x, y, z: p.z, heading: p.heading, pose, alpha: f.alpha, seed: t.seed, wurst: eats && fract(time / 9 + t.seed) > 0.55 }, dt, time, eye);
+    if (t.level === 2) return;
+    const [cy, cz] = collar(kind), low = pose === 'liegt' ? 0.5 : 1;
+    V.set(t.grip.l[0]!, t.grip.l[1]!, t.grip.l[2]!).applyMatrix4(base);
+    U.set(p.x + Math.sin(p.heading) * cz, y + cy * low, p.z + Math.cos(p.heading) * cz);
+    this.rope(V, U, 0.12, 0.0075);
+  }
+
+  private beast(key: object, b: Beast, dt: number, time: number, eye: Eye): void {
+    if (b.alpha <= 0.02) return;
+    let t = this.tracks.get(key);
+    if (!t) {
+      t = this.meet(key, `${b.kind}${b.seed ?? this.tracks.size}`, null, furnish(b.kind, b.coat, 2), TUNES);
+      if (b.seed !== undefined) t.seed = b.seed;
+    }
+    const size = b.size ?? 1, s = size * b.alpha, d = this.follow(t, b.x, b.z, b.heading, dt), v = t.speed / size / legOf(b.kind);
+    t.step += d / size / beastCycle(b.kind, v);
+    this.mesh.setMatrixAt(t.inst, spot(b.x, b.y, b.z, b.heading, s));
+    const live = this.show(t, b.x, b.y, b.z, tallness(b.kind) * s, eye, (q) => furnish(b.kind, b.coat, q));
+    if (live) {
+      const o = this.tmp.subarray(0, TUNES);
+      t.since = b.pose === t.key ? t.since + dt : 0;
+      tune(o, b.kind, b.pose, { time, seed: t.seed, step: t.step, speed: v, since: t.since });
+      this.settle(t, o, b.pose, dt, 0.45);
+      const eyes = t.now[Q.eyes]!;
+      t.now[Q.eyes] = eyes * blink(time, t.seed);
+      solveBeast(t.now, b.kind, this.data, t.inst * STRIDE);
+      t.now[Q.eyes] = eyes;
+    }
+    if (b.wurst && t.level < 2) {
+      const h = lay(this.data, t.inst * STRIDE + 24), [hy, hz] = MUZZLE[b.kind] ?? [0.3, 0.4];
+      this.items.put('wurst', h.multiply(M.makeTranslation(0, hy, hz)).premultiply(spot(b.x, b.y, b.z, b.heading, s)));
+    }
+  }
+}
+/** Wo die Wurst im Maul liegt */
+const MUZZLE: Partial<Record<Beast['kind'], readonly [number, number]>> = { fuchs: [0.315, 0.39], hund: [0.405, 0.4], dackel: [0.25, 0.44], spitz: [0.33, 0.255] };
+
+function leash(o: Float32Array): void {
+  o[J.handLX] = 0.24;
+  o[J.handLY] = 0.52;
+  o[J.handLZ] = 0.1;
+}
+function pushing(o: Float32Array): void {
+  for (const k of [J.handLX, J.handRX]) o[k] = k === J.handLX ? 0.15 : -0.15;
+  o[J.handLY] = o[J.handRY] = 0.64;
+  o[J.handLZ] = o[J.handRZ] = 0.3;
+}

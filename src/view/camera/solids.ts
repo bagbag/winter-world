@@ -100,7 +100,12 @@ function factory(): Solid[] {
   const slab = (x0: number, x1: number, y: number, h: number) => out.push(box((x0 + x1) / 2, z, x1 - x0, d, y - h, y));
   for (const f of [1, 2]) slab(W.x0, W.x1, FLOOR[f]!, 0.36);
   slab(W.wingX, W.x1, FLOOR[3], 0.36);
-  const wall = (x: number, f: number) => out.push(box(x, z, 0.24, d, FLOOR[f]!, f === 3 ? W.y1 : FLOOR[f + 1]! - 0.3));
+  // Trennwände gehen hinten bis zur Decke; davor läuft über Bahn und Gang nur ein Sturz durch.
+  const wall = (x: number, f: number) => {
+    const y = FLOOR[f]!, top = f === 3 ? W.y1 : FLOOR[f + 1]! - 0.3;
+    out.push(box(x, W.z0 + 1.1, 0.3, 2.2, y, top));
+    if (!(f === 2 && x === W.wingX)) out.push(box(x, W.z0 + 4.65, 0.3, 4.9, y + 3.3, top));
+  };
   for (const [f, xs] of [[0, [-101, -98, -86.6, -79.2]], [1, [-101, -98, -84.6, -76.2]], [2, [-98, -83.5]], [3, [-86.6, -76]]] as const) for (const x of xs) wall(x, f);
   return out;
 }

@@ -78,12 +78,12 @@ export class BookPanel implements Panel {
     if (this.issue === 0) this.ui.readPaper();
     const w = WEATHER.find((k) => k[0] === p.forecastWeather);
     return [
+      all.length > 1 && h('div', { class: 'ausgaben', role: 'group', 'aria-label': 'Ältere Ausgaben' }, ...all.map((q, i) => h('button', { type: 'button', class: 'druck', 'aria-pressed': String(i === this.issue), onclick: () => { this.issue = i; this.tick(true); this.page.scrollTop = 0; } }, i === 0 ? 'Heute' : `Tag ${q.day}`))),
       h('article', { class: 'zeitung' },
         h('header', {}, h('h3', { class: 'titelkopf' }, 'Tischrand-Bote'), h('p', {}, h('span', {}, `Tag ${p.day}`), h('span', {}, p.sky))),
         h('div', { class: 'aufmacher' }, h('h4', {}, p.lead.text), this.travel(p.lead.at, p.lead.text)),
         h('div', { class: 'vorhersage' }, w ? drawing(icon(w[2])) : null, h('div', {}, h('b', {}, 'Morgen'), h('span', {}, p.forecast))),
         h('div', { class: 'meldungen' }, ...p.items.map((i) => h('div', {}, h('p', {}, i.text), this.travel(i.at, i.text)))), h('p', { class: 'anzeige' }, p.ad)),
-      all.length > 1 && h('div', { class: 'ausgaben', role: 'group', 'aria-label': 'Ältere Ausgaben' }, ...all.map((q, i) => h('button', { type: 'button', class: 'druck', 'aria-pressed': String(i === this.issue), onclick: () => { this.issue = i; this.tick(true); this.page.scrollTop = 0; } }, i === 0 ? 'Heute' : `Tag ${q.day}`))),
     ].filter((e) => e !== false);
   }
   private stories(): HTMLElement[] {
@@ -97,7 +97,10 @@ export class BookPanel implements Panel {
     const l = this.ui.memory.book.known.map((k) => face(this.ui.world, k)).filter((f) => f !== null);
     if (!l.length) return [this.empty('merken', 'Hier stehen alle, die du dir merkst. Tippe dafür auf das Herz einer Fahrkarte.')];
     return [h('ul', { class: 'bekannte' }, ...l.map((f) => h('li', { 'data-ref': f.ref }, h('button', { type: 'button', class: 'zeile', onclick: () => this.go(f.ref) }, drawing(picture(f.picture)), h('span', {}, h('b', {}, f.name), h('small', {}, f.now))),
-      h('button', { type: 'button', class: 'verweis', 'aria-label': `${f.name} nicht mehr merken`, title: 'Nicht mehr merken', onclick: () => this.ui.memory.setBook({ known: this.ui.memory.book.known.filter((k) => k !== (f.ref as PersonId)) }) }, drawing(icon('gemerkt'))))))];
+      h('button', { type: 'button', class: 'verweis', 'aria-label': `${f.name} nicht mehr merken`, title: 'Nicht mehr merken', onclick: () => {
+        this.ui.memory.setBook({ known: this.ui.memory.book.known.filter((k) => k !== (f.ref as PersonId)) });
+        this.tick(true);
+      } }, drawing(icon('gemerkt'))))))];
   }
   private finds(): HTMLElement[] {
     const { world, memory } = this.ui, a = world.atlas, b = memory.book;
@@ -130,7 +133,7 @@ export class BookPanel implements Panel {
           memory.add('doors', d.n);
           this.ui.open(null);
           view.order({ kind: 'tür', n: d.n });
-          this.ui.say({ title: `${d.n}. ${d.title}`, text: d.text, sec: 11 });
+          this.ui.say({ title: `${d.n}. ${d.title}`, text: d.text, sec: 11, stays: true });
         },
       }, h('b', {}, String(d.n)), open && drawing(sign(d.sign)), open && h('span', {}, d.title)));
     }))];

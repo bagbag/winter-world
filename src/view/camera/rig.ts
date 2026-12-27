@@ -1,0 +1,608 @@
+import * as THREE from 'three';
+import { clamp, damp, lerp } from '../../core/math.ts';
+import type { ZoomStage } from '../../contract.ts';
+import { Evader, hidden, type Aim, type Frame, type Limits } from './evade.ts';
+import type { Sight, Solid } from './sight.ts';
+import type { Point, Subject } from './subjects.ts';
+import { facing, offWall, onWall, type ViewWall } from './walls.ts';
+
+/** Blick: worauf (x, y, z), von wo (Drehung, Neigung, Abstand) */
+export type View = { x: number; y: number; z: number; yaw: number; pitch: number; dist: number };
+export type Room = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+export type Setting = {
+  readonly sight: Sight;
+  readonly walls: readonly ViewWall[];
+  /** Züge und Autos in `ahead` Sekunden */
+  readonly movers: (ahead: number) => readonly Solid[];
+  /** Zimmerwände; die Kamera bleibt 20 Einheiten davor */
+  readonly room: Room;
+  /** Grenzen der sichtbaren Bildhöhe, wie `Atlas.view` */
+  readonly view: { readonly min: number; readonly max: number };
+  /** Höhe des Tischrands; darunter taucht die Kamera nicht */
+  readonly rim: number;
+};
+/** Durchblick als letztes Mittel, siehe peep.ts. amount 0 … 1 */
+export type Peep = { readonly from: THREE.Vector3; readonly to: THREE.Vector3; radius: number; amount: number };
+type Past = { readonly view: View; readonly name: string; readonly subject: Subject | null };
+
+export const FAR = 2500;
+const PITCH: readonly [number, number] = [0.05, 1.42];
+/** In einen Schauraum darf man auch leicht von unten hineinsehen. */
+const INSIDE = -0.12;
+/** Ab dieser Bildhöhe steht das Blickziel nicht mehr auf dem Boden, sondern der ganze Tisch im Bild. */
+const WIDE: readonly [number, number] = [35, 90];
+const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['region', 240], ['tisch', Infinity]];
+/** So lange gilt nach eigenem Drehen allein der Winkel des Nutzers, wenn die Kamera etwas begleitet */
+const RESPECT = 8;
+const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+const smoother = (u: number): number => u * u * u * (u * (6 * u - 15) + 10);
+
+type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; bump: number; way: Float32Array; calm: boolean };
+
+/**
+ * Die Kamera ohne Bedienung: Lage, Reisen, Begleiten, Grenzen. Zeigergesten und Tasten übersetzt gestures.ts.
+ *
+ * Ein Bild entsteht aus drei Schichten: Wunsch des Nutzers (`goal`, weich nachgezogen in `now`), Ausweichen (`evade`)
+ * und feste Grenzen (Boden, Zimmer). Nur die erste gehört dem Nutzer, und nur er ändert sie.
+ */
+export class CameraRig {
+  readonly goal: View = { x: 0, y: 2, z: 6, yaw: 0, pitch: 0.55, dist: 190 };
+  readonly now: View = { ...this.goal };
+  /** Das fertige Bild samt Ausweichen */
+  readonly shown: View = { ...this.goal };
+  readonly peep: Peep = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 1, amount: 0 };
+  /** Abblende beim Versetzen in ruhiger Darstellung, 0 … 1 */
+  veil = 0;
+  onStage: (s: ZoomStage) => void = () => {};
+  /** Der Nutzer hat eingegriffen */
+  onInput: () => void = () => {};
+  readonly cam: THREE.PerspectiveCamera;
+  readonly set: Setting;
+  readonly evade: Evader;
+  /** Größe der Leinwand und verdeckte Ränder in CSS-Pixeln */
+  private size = { w: 1440, h: 810 };
+  private inset = { top: 0, right: 0, bottom: 0, left: 0 };
+  private shiftX = 0;
+  private shiftY = 0;
+  private zoomStage: ZoomStage = 'region';
+  private subject: Subject | null = null;
+  /** Ankerpunkt an einer Schauebene; dann ist goal.y frei */
+  private wall: ViewWall | null = null;
+  private flight: Flight | null = null;
+  private past: Past[] = [];
+  private place = 'voriger Blick';
+  private slide = { x: 0, y: 0 };
+  private dragging = false;
+  /** Zeit seit der letzten eigenen Verschiebung und seit dem letzten eigenen Drehen */
+  private still = 9;
+  private turned = 1e9;
+  private own = false;
+  private seen: Point = { x: 0, y: 0, z: 0 };
+  private speed: Point = { x: 0, y: 0, z: 0 };
+  private blocked = 0;
+  private check = 0;
+  private hold = 0;
+  private lift = 0;
+  private rise = 0;
+  private last = { x: 0, z: 0 };
+
+  constructor(cam: THREE.PerspectiveCamera, set: Setting) {
+    this.cam = cam;
+    this.set = set;
+    this.evade = new Evader(set.sight);
+  }
+
+  /* --------------------------------------------------------------- Maße */
+  resize(w: number, h: number): void {
+    this.size = { w, h };
+  }
+  insets(i: { top: number; right: number; bottom: number; left: number }): void {
+    this.inset = { ...i };
+  }
+  private get half(): number {
+    return Math.tan((this.cam.fov * Math.PI) / 360);
+  }
+  /** Sichtbare Bildhöhe in Einheiten am Blickziel */
+  get height(): number {
+    return 2 * this.now.dist * this.half;
+  }
+  distFor(height: number): number {
+    return clamp(height, this.set.view.min, this.set.view.max) / (2 * this.half);
+  }
+  private near(d: number): number {
+    return clamp(d, this.distFor(0), this.distFor(Infinity));
+  }
+  stage(): ZoomStage {
+    return this.zoomStage;
+  }
+  get following(): Subject | null {
+    return this.subject;
+  }
+  get locked(): boolean {
+    return this.subject !== null;
+  }
+  get flying(): boolean {
+    return this.flight !== null;
+  }
+
+  /* ------------------------------------------------------------ Eingaben */
+  /** Finger oder Maus liegt auf */
+  grab(on: boolean): void {
+    this.dragging = on;
+    if (on) this.slide.x = this.slide.y = 0;
+  }
+  /** Loslassen in Bewegung: Der Tisch rollt noch etwas nach. Bildpunkte je Sekunde. */
+  fling(vx: number, vy: number): void {
+    if (this.subject || Math.hypot(vx, vy) < 60) return;
+    const k = Math.min(1, 2600 / Math.hypot(vx, vy));
+    this.slide.x = vx * k;
+    this.slide.y = vy * k;
+  }
+  private touch(): void {
+    if (this.flight) this.land();
+    this.onInput();
+  }
+  turn(yaw: number, pitch: number): void {
+    this.touch();
+    this.keep();
+    const g = this.goal;
+    g.yaw += yaw;
+    g.pitch = this.tilt(g.pitch + pitch);
+    // Vor einer Schauseite endet das Drehen kurz bevor man an ihr entlang schaut.
+    if (this.wall && g.dist < this.distFor(WIDE[1])) g.yaw = this.wall.ry + clamp(short(g.yaw - this.wall.ry), -1.2, 1.2);
+    this.turned = 0;
+    this.own = true;
+  }
+  /** Was zu sehen ist, wird zum Wunsch. Danach weicht die Kamera von genau diesem Bild aus ab. */
+  private tilt(p: number): number {
+    return clamp(p, this.limits(this.goal).pitch[0] < 0 ? INSIDE : PITCH[0], PITCH[1]);
+  }
+  private keep(): void {
+    const e = this.evade;
+    if (e.resting) return;
+    const { yaw, pitch, near } = e;
+    for (const v of [this.goal, this.now]) {
+      v.yaw += yaw;
+      v.pitch = this.tilt(v.pitch + pitch);
+      v.dist = this.near(v.dist * Math.exp(near));
+    }
+    e.shift(yaw, pitch, near);
+    e.hold();
+  }
+  /** Zoomen; mit Zeiger bleibt der Punkt darunter liegen. */
+  zoom(k: number, px?: number, py?: number): void {
+    this.touch();
+    const g = this.goal, before = g.dist;
+    g.dist = this.near(g.dist * k);
+    this.still = 0;
+    this.own = false;
+    if (this.subject || px === undefined || py === undefined) return;
+    const hit = this.pick(px, py);
+    if (!hit) return;
+    const f = 1 - g.dist / before;
+    if (hit.wall && !this.wall && f > 0 && g.dist < this.distFor(WIDE[1])) this.attach(hit.wall, onWall(hit.wall, g.x, g.z).u, g.y);
+    g.x += (hit.x - g.x) * f;
+    g.z += (hit.z - g.z) * f;
+    if (this.wall) {
+      const { u } = onWall(this.wall, g.x, g.z);
+      this.attach(this.wall, u, g.y + (hit.y - g.y) * f);
+    }
+  }
+  /** Verschieben in Bildpunkten: Der Boden folgt dem Finger. */
+  pan(dx: number, dy: number): void {
+    this.touch();
+    this.move(-dx, -dy);
+  }
+  private move(dx: number, dy: number): void {
+    if (this.subject) return;
+    // Der Nutzer verschiebt das Bild, das er sieht.
+    const g = this.goal, yaw = g.yaw + this.evade.yaw, pitch = this.tilt(g.pitch + this.evade.pitch), k = (2 * g.dist * this.half) / this.size.h;
+    this.still = 0;
+    this.own = false;
+    if (this.wall && g.dist > this.distFor(WIDE[1])) this.detach(this.wall, 0);
+    if (this.wall) {
+      const w = this.wall, face = Math.max(0.3, facing(w, yaw)), at = onWall(w, g.x, g.z), u = at.u + dx * k * face, y = g.y - (dy * k) / Math.max(0.4, Math.cos(pitch)), top = w.high(u);
+      if (Math.abs(u) > w.w / 2) return this.detach(w, 0, u);
+      if (y > top + 0.8) return this.detach(w, -(y - top), u);
+      // Unten hört die Ebene auf; liegt davor Boden, geht es dort weiter.
+      if (y < w.low - 0.8 && this.ground(...offWall(w, u, 1.5)) !== null) return this.detach(w, w.low - y, u);
+      return this.attach(w, u, y);
+    }
+    const s = Math.sin(yaw), c = Math.cos(yaw), f = (dy * k) / Math.max(0.35, Math.sin(pitch)), x = g.x + dx * k * c + f * s, z = g.z - dx * k * s + f * c;
+    if (g.dist < this.distFor(WIDE[0]) * 1.4)
+      for (const w of this.set.walls) {
+        const a = onWall(w, g.x, g.z), b = onWall(w, x, z);
+        if (Math.abs(b.u) > w.w / 2 || facing(w, yaw) < 0.35) continue;
+        if (a.n < 0.01 && b.n >= -0.01 && b.n > a.n - 1e-9 && dy > 0) return this.attach(w, b.u, w.high(b.u));
+        if (a.n > 0 && b.n <= 0) return this.attach(w, b.u, w.low);
+      }
+    g.x = x;
+    g.z = z;
+  }
+  private attach(w: ViewWall, u: number, y: number): void {
+    const g = this.goal;
+    this.wall = w;
+    [g.x, g.z] = offWall(w, clamp(u, -w.w / 2, w.w / 2), -w.depth);
+    g.y = clamp(y, w.low, w.high(u));
+  }
+  private detach(w: ViewWall, n: number, u = onWall(w, this.goal.x, this.goal.z).u): void {
+    this.wall = null;
+    [this.goal.x, this.goal.z] = offWall(w, u, n > 0 ? n : Math.min(n, -0.3));
+  }
+  private ground(x: number, z: number): number | null {
+    const { half, height } = this.set.sight.terrain;
+    return Math.abs(x) <= half[0] && Math.abs(z) <= half[1] ? height(x, z) : null;
+  }
+  /** Blick, der schon in einem Schauraum liegt, dort festhalten */
+  private anchor(v: View): void {
+    this.wall = null;
+    for (const w of this.set.walls) {
+      const { u, n } = onWall(w, v.x, v.z);
+      if (Math.abs(u) < w.w / 2 && n < 1 && n > -w.room && v.y > w.low - 3 && v.y < w.high(u) + 2.2 && v.dist < this.distFor(WIDE[1])) return this.attach(w, u, v.y);
+    }
+  }
+
+  /* -------------------------------------------------------------- Zielen */
+  private ray = new THREE.Raycaster();
+  /** Punkt der Anlage unter dem Zeiger: Schauseite, sonst Gelände */
+  pick(px: number, py: number): { x: number; y: number; z: number; wall: ViewWall | null } | null {
+    this.ray.setFromCamera(new THREE.Vector2((px / this.size.w) * 2 - 1, 1 - (py / this.size.h) * 2), this.cam);
+    const { origin: o, direction: d } = this.ray.ray, S = this.set.sight, low = -8;
+    let best = Infinity, wall: ViewWall | null = null;
+    for (const w of this.set.walls) {
+      const a = onWall(w, o.x, o.z), b = onWall(w, o.x + d.x, o.z + d.z), dn = b.n - a.n;
+      if (a.n <= 0 || dn >= 0) continue;
+      const t = -a.n / dn, u = a.u + (b.u - a.u) * t, y = o.y + d.y * t;
+      if (Math.abs(u) < w.w / 2 && y > w.low - 2.2 && y < w.high(u) + 2.2 && t < best) {
+        best = t;
+        wall = w;
+      }
+    }
+    const under = (t: number): boolean => {
+      const h = this.ground(o.x + d.x * t, o.z + d.z * t);
+      return h !== null && o.y + d.y * t < h && !S.inHollow(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
+    };
+    for (let t = 0.5, last = 0; t < Math.min(FAR, best); last = t, t = t * 1.012 + 0.25) {
+      if (o.y + d.y * t < low) break;
+      if (!under(t)) continue;
+      let a = last, b = t;
+      for (let i = 0; i < 12; i++) {
+        const m = (a + b) / 2;
+        if (under(m)) b = m;
+        else a = m;
+      }
+      best = b;
+      wall = null;
+      break;
+    }
+    return best < FAR ? { x: o.x + d.x * best, y: o.y + d.y * best, z: o.z + d.z * best, wall } : null;
+  }
+
+  /* -------------------------------------------------------------- Reisen */
+  /** Blick setzen. Ohne `instant` gleitet die Kamera hin; der Winkel gilt als vom Nutzer gewählt. */
+  jump(v: Partial<View>, instant = false): void {
+    this.flight = null;
+    this.subject = null;
+    this.keep();
+    Object.assign(this.goal, v);
+    this.goal.yaw = this.now.yaw + short(this.goal.yaw - this.now.yaw);
+    this.goal.dist = this.near(this.goal.dist);
+    if (v.x !== undefined || v.z !== undefined || v.y !== undefined) {
+      if (v.y === undefined) this.goal.y = (this.ground(this.goal.x, this.goal.z) ?? 0) + 0.9;
+      this.anchor(this.goal);
+    }
+    this.settle(this.goal, 1);
+    this.own = true;
+    this.slide.x = this.slide.y = 0;
+    if (instant) {
+      Object.assign(this.now, this.goal);
+      Object.assign(this.shown, this.goal);
+      this.evade.reset();
+      this.lift = this.rise = 0;
+    }
+  }
+  /** Die Kamera dort übernehmen, wo gerade eine andere steht, etwa die des Films */
+  adopt(pos: THREE.Vector3, target: THREE.Vector3): void {
+    const d = pos.clone().sub(target), l = d.length() || 1;
+    this.jump({ x: target.x, y: target.y, z: target.z, dist: l, yaw: Math.atan2(d.x, d.z), pitch: clamp(Math.asin(d.y / l), ...PITCH) }, true);
+    this.own = false;
+    this.still = 0;
+  }
+  /** Im Bogen hinfliegen: heraus, hinüber, heran. Die Ankunft sucht sich einen freien Winkel. */
+  travel(to: Partial<View> & { x: number; z: number }, name: string, calm: boolean): void {
+    this.remember();
+    this.place = name;
+    this.depart(this.complete(to), null, calm);
+  }
+  /** Begleiten: hinfliegen und dranbleiben. */
+  follow(s: Subject, dist: number, name: string, calm: boolean): void {
+    this.remember();
+    this.place = name;
+    const p = { x: 0, y: 0, z: 0 };
+    s.at(0, p);
+    this.depart(this.complete({ ...p, dist, pitch: clamp(this.shown.pitch, 0.35, 0.8) }), s, calm);
+  }
+  /** Loslassen: Der Blick bleibt, wo er ist. */
+  release(): void {
+    if (!this.subject && !this.flight) return;
+    this.flight = null;
+    this.subject = null;
+    this.keep();
+    Object.assign(this.goal, this.now);
+    this.anchor(this.goal);
+    this.own = true;
+  }
+  previous(): string | null {
+    return this.past.at(-1)?.name ?? null;
+  }
+  back(calm: boolean): boolean {
+    const p = this.past.pop();
+    if (!p) return false;
+    this.place = p.name;
+    this.depart({ ...p.view }, p.subject, calm, true);
+    return true;
+  }
+  private remember(): void {
+    this.past.push({ view: { ...this.shown }, name: this.place, subject: this.subject });
+    if (this.past.length > 10) this.past.shift();
+  }
+  private complete(v: Partial<View>): View {
+    const o: View = { ...this.shown, ...v };
+    if (v.y === undefined) o.y = (this.ground(o.x, o.z) ?? 0) + 0.9;
+    o.dist = this.near(o.dist);
+    return o;
+  }
+  private depart(to: View, subject: Subject | null, calm: boolean, exact = false): void {
+    const from = { ...this.shown };
+    this.keep();
+    this.wall = null;
+    this.speed = { x: 0, y: 0, z: 0 };
+    this.seen = { x: to.x, y: to.y, z: to.z };
+    this.subject = subject;
+    this.slide.x = this.slide.y = 0;
+    const s = Math.hypot(to.x - from.x, to.z - from.z), T = clamp(0.8 + 0.6 * Math.log(1 + s / 20), 1, 3.2);
+    if (!exact) {
+      // Freier Platz bei der Ankunft, möglichst nahe am bisherigen Winkel
+      const lim = this.limits(to);
+      const aim = subject ? this.aimAt(subject, to, calm ? 0.2 : T) : (_: number, o: Aim) => void Object.assign(o, to);
+      this.evade.choose(aim, this.frame(to.dist), lim, this.prepare);
+      to.yaw += this.evade.yaw;
+      to.pitch = this.tilt(to.pitch + this.evade.pitch);
+      to.dist = this.near(to.dist * Math.exp(this.evade.near));
+    }
+    this.evade.reset();
+    to.yaw = from.yaw + short(to.yaw - from.yaw);
+    const h = 2 * this.half, h0 = from.dist * h, h1 = to.dist * h, mid = Math.min(0.6 * s, this.set.view.max);
+    const bump = mid > Math.max(h0, h1) ? Math.log(mid / Math.sqrt(h0 * h1)) : 0;
+    const f: Flight = { t: 0, T: calm ? 0.36 : Math.max(T, (1.9 * Math.abs(to.yaw - from.yaw)) / 1.5), from, to, subject, bump, way: new Float32Array(33), calm };
+    // Der Weg wächst mit der Bildhöhe: Draußen geht es schnell voran, in der Nähe langsam. So bleibt das Tempo im Bild gleichmäßig.
+    for (let i = 1; i <= 32; i++) f.way[i] = f.way[i - 1]! + this.span(f, smoother((i - 0.5) / 32)) * (smoother(i / 32) - smoother((i - 1) / 32));
+    for (let i = 1; i <= 32; i++) f.way[i]! /= f.way[32]!;
+    this.flight = f;
+    this.own = false;
+    this.still = 0;
+    this.turned = 1e9;
+  }
+  private span(f: Flight, e: number): number {
+    return Math.exp(lerp(Math.log(f.from.dist), Math.log(f.to.dist), e) + f.bump * 4 * e * (1 - e));
+  }
+  /** Flug abbrechen: Die Kamera gehört am jetzigen Punkt dem Nutzer. */
+  private land(): void {
+    const f = this.flight!;
+    this.flight = null;
+    this.veil = 0;
+    Object.assign(this.goal, this.now);
+    if (!f.subject || f.t < f.T * 0.7) {
+      this.subject = null;
+      this.anchor(this.goal);
+    }
+  }
+  private fly(dt: number): void {
+    const f = this.flight!, n = this.now;
+    f.t += dt;
+    const p: Point = { x: f.to.x, y: f.to.y, z: f.to.z };
+    if (f.subject) {
+      this.track(f.subject, dt, p);
+      Object.assign(f.to, p);
+    }
+    if (f.calm) {
+      this.veil = clamp(1 - Math.abs(f.t - f.T / 2) / (f.T / 2));
+      Object.assign(n, f.t < f.T / 2 ? f.from : f.to);
+    } else {
+      const u = clamp(f.t / f.T), e = smoother(u), i = Math.min(31, Math.floor(u * 32)), w = lerp(f.way[i]!, f.way[i + 1]!, u * 32 - i);
+      n.x = lerp(f.from.x, p.x, w);
+      n.z = lerp(f.from.z, p.z, w);
+      n.y = lerp(f.from.y, p.y, w);
+      n.yaw = lerp(f.from.yaw, f.to.yaw, e);
+      n.pitch = lerp(f.from.pitch, f.to.pitch, e);
+      n.dist = this.span(f, e);
+    }
+    Object.assign(this.goal, n);
+    if (f.t < f.T) return;
+    this.flight = null;
+    this.veil = 0;
+    Object.assign(this.goal, f.to);
+    Object.assign(n, f.to);
+    if (!f.subject) this.anchor(this.goal);
+  }
+
+  /* ----------------------------------------------------------- Begleiten */
+  /** Lage des Ziels jetzt; merkt sich Tempo für die Vorausschau. */
+  private track(s: Subject, dt: number, out: Point): void {
+    // Bei bekannter Strecke gleicht ein kleiner Vorgriff den Nachlauf der Glättung aus.
+    if (!s.at(s.known && !this.flight ? 0.15 : 0, out)) Object.assign(out, this.seen);
+    const h = this.ground(out.x, out.z);
+    // Im Tunnel schaut man auf den Berg darüber.
+    if (h !== null && out.y < h - 1.5 && !this.set.sight.inHollow(out.x, out.y, out.z)) out.y = h + 0.5;
+    if (dt > 0) {
+      const v = this.speed, k = 1 - Math.exp(-3 * dt), far = Math.hypot(out.x - this.seen.x, out.z - this.seen.z) > 5;
+      for (const a of ['x', 'y', 'z'] as const) v[a] = far ? 0 : v[a] + ((out[a] - this.seen[a]) / dt - v[a]) * k;
+    }
+    this.seen.x = out.x;
+    this.seen.y = out.y;
+    this.seen.z = out.z;
+  }
+  private aimAt(s: Subject, v: View, lead = 0): (t: number, o: Aim) => void {
+    return (t, o) => {
+      t += lead;
+      if (s.known) {
+        s.at(t, o);
+        const h = this.ground(o.x, o.z);
+        if (h !== null && o.y < h - 1.5 && !this.set.sight.inHollow(o.x, o.y, o.z)) o.y = h + 0.5;
+      } else {
+        // Wer zu Fuß geht, biegt bald ab: Weit voraus zählt die Schätzung immer weniger.
+        const k = 1.6 * (1 - Math.exp(-t / 1.6));
+        o.x = this.seen.x + this.speed.x * k;
+        o.y = this.seen.y;
+        o.z = this.seen.z + this.speed.z * k;
+      }
+      o.yaw = v.yaw;
+      o.pitch = v.pitch;
+      o.dist = v.dist;
+    };
+  }
+  private prepare = (t: number): void => this.set.sight.movers(this.set.movers(Math.max(0, t)));
+  private frame(dist: number): Frame {
+    const s = this.subject, small = dist * this.half * 0.12;
+    return { wide: s?.wide ?? small, tall: s?.tall ?? Math.min(small, 0.8), half: this.half, aspect: this.size.w / this.size.h, not: s?.key };
+  }
+  private limits(v: View): Limits {
+    const inside = this.set.walls.some((w) => {
+      const { u, n } = onWall(w, v.x, v.z);
+      return Math.abs(u) < w.w / 2 && n < 1 && n > -w.room && v.y < w.high(u) + 2.5;
+    });
+    return { pitch: [inside ? INSIDE : 0.1, 1.3], yaw: this.subject || inside ? Math.PI : 0.8 };
+  }
+
+  /* ------------------------------------------------------------ je Bild */
+  /** Dauertasten, je −1 … 1 */
+  readonly drive = { x: 0, y: 0, yaw: 0, pitch: 0, zoom: 0 };
+  private push = { x: 0, y: 0, yaw: 0, pitch: 0, zoom: 0 };
+
+  update(dt: number, calm: boolean): void {
+    const d = this.drive, p = this.push;
+    this.still += dt;
+    this.turned += dt;
+    for (const k of ['x', 'y', 'yaw', 'pitch', 'zoom'] as const) {
+      p[k] = calm ? d[k] : damp(p[k], d[k], 12, dt);
+      if (!d[k] && Math.abs(p[k]) < 0.02) p[k] = 0;
+    }
+    if (p.x || p.y) {
+      if (this.flight) this.land();
+      this.move(p.x * dt * 520, p.y * dt * 520);
+    }
+    if (p.yaw || p.pitch) this.turn(p.yaw * dt * 1.1, p.pitch * dt * 0.7);
+    if (p.zoom) this.zoom(Math.exp(p.zoom * dt * 1.2));
+    if (!this.dragging && (this.slide.x || this.slide.y)) {
+      this.move(-this.slide.x * dt, -this.slide.y * dt);
+      const k = calm ? 0 : Math.exp(-4.2 * dt);
+      this.slide.x *= k;
+      this.slide.y *= k;
+      if (Math.hypot(this.slide.x, this.slide.y) < 8) this.slide.x = this.slide.y = 0;
+    }
+    if (this.flight) this.fly(dt);
+    else this.ease(dt, calm);
+    this.dodge(dt, calm);
+    this.compose(dt);
+  }
+  /** Blickhöhe und Grenzen des Wunsches */
+  private settle(v: View, k: number): void {
+    const [hx, hz] = this.set.sight.terrain.half;
+    if (this.wall) {
+      v.y = clamp(v.y, this.wall.low, this.wall.high(onWall(this.wall, v.x, v.z).u));
+      return;
+    }
+    v.x = clamp(v.x, -hx, hx);
+    v.z = clamp(v.z, -hz, hz);
+    const wide = clamp((v.dist - this.distFor(WIDE[0])) / (this.distFor(WIDE[1]) - this.distFor(WIDE[0])));
+    v.y = lerp(v.y, lerp((this.ground(v.x, v.z) ?? 0) + 0.9, 2, wide), k);
+  }
+  private ease(dt: number, calm: boolean): void {
+    const g = this.goal, n = this.now, s = this.subject;
+    const r = calm ? 40 : this.dragging ? 22 : 10;
+    if (s) {
+      const was = { ...this.seen };
+      this.track(s, dt, g);
+      // Eingestiegen, umgezogen: nicht hinterherreißen, sondern hinreisen.
+      if (Math.hypot(g.x - was.x, g.y - was.y, g.z - was.z) > 5) return this.depart({ ...n, x: g.x, y: g.y, z: g.z }, s, calm);
+    } else this.settle(g, 1);
+    const q = s ? 10 : r;
+    n.x = damp(n.x, g.x, q, dt);
+    n.z = damp(n.z, g.z, q, dt);
+    n.y = damp(n.y, g.y, s ? 6 : this.wall ? r : 5, dt);
+    n.yaw = damp(n.yaw, g.yaw, r, dt);
+    n.pitch = damp(n.pitch, g.pitch, r, dt);
+    n.dist = damp(n.dist, g.dist, calm ? 40 : 10, dt);
+  }
+  /** Ausweichen, solange der Nutzer nicht selbst dreht oder schiebt */
+  private dodge(dt: number, calm: boolean): void {
+    if (this.flight) return;
+    const g = this.goal, s = this.subject, close = g.dist < this.distFor(64);
+    const may = !calm && close && !this.dragging && (s ? this.turned > RESPECT : !this.own && this.still > 0.45);
+    const aim = s ? this.aimAt(s, g) : (_: number, o: Aim) => void Object.assign(o, g);
+    // Wer weit wegzoomt, hat freie Sicht; das Ausweichen klingt dann aus.
+    this.evade.update(dt, aim, this.frame(g.dist), this.limits(g), this.prepare, may);
+    this.see(dt, close);
+  }
+  /** Durchblick erst, wenn etwas eine Weile wirklich im Weg ist, und dann nicht unter einer Dreiviertelsekunde */
+  private see(dt: number, close: boolean): void {
+    this.check -= dt;
+    if (this.check <= 0) {
+      this.check = 0.1;
+      const v = this.shown;
+      this.prepare(0);
+      const bad = close && !this.dragging && hidden(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist)) >= 0.4;
+      this.blocked = bad ? this.blocked + 0.1 : 0;
+    }
+    if (this.blocked > 0.25) this.hold = 0.75;
+    this.hold -= dt;
+    this.peep.amount = damp(this.peep.amount, this.hold > 0 ? 1 : 0, this.hold > 0 ? 6 : 3, dt);
+    if (this.peep.amount < 0.004) this.peep.amount = 0;
+  }
+  private compose(dt: number): void {
+    const n = this.now, e = this.evade, v = this.shown, { room, rim } = this.set;
+    v.x = n.x;
+    v.y = n.y;
+    v.z = n.z;
+    v.yaw = n.yaw + e.yaw;
+    v.pitch = this.tilt(n.pitch + e.pitch);
+    v.dist = n.dist * Math.exp(e.near);
+    const c = Math.cos(v.pitch) * v.dist, pos = this.cam.position;
+    pos.set(v.x + Math.sin(v.yaw) * c, v.y + Math.sin(v.pitch) * v.dist, v.z + Math.cos(v.yaw) * c);
+    pos.x = clamp(pos.x, room.x0 + 20, room.x1 - 20);
+    pos.z = clamp(pos.z, room.z0 + 20, room.z1 - 20);
+    // Über dem Boden bleiben: weich ab knapp einer Einheit, hart erst kurz davor
+    const h = this.set.sight.inHollow(pos.x, pos.y, pos.z) ? null : this.ground(pos.x, pos.z), k = 1 - Math.exp(-9 * dt);
+    // Am Hang beginnt das Heben schon für die Stellen, an denen die Kamera gleich sein wird.
+    const sx = pos.x - this.last.x, sz = pos.z - this.last.z, step = dt > 0 && Math.hypot(sx, sz) < 3 ? 1 / dt : 0;
+    let need = Math.max(rim, h === null ? rim : h + 0.8);
+    if (h !== null) for (const t of [0.2, 0.45, 0.75]) need = Math.max(need, (this.ground(pos.x + sx * step * t, pos.z + sz * step * t) ?? rim) + 0.8);
+    this.last.x = pos.x;
+    this.last.z = pos.z;
+    this.rise += (Math.max(0, need - pos.y) - this.rise) * k;
+    this.lift += (this.rise - this.lift) * k;
+    this.lift = Math.max(this.lift, (h === null ? rim - 0.5 : h + 0.3) - pos.y);
+    pos.y += this.lift;
+    this.cam.lookAt(v.x, v.y, v.z);
+    this.peep.from.copy(pos);
+    this.peep.to.set(v.x, v.y, v.z);
+    this.peep.radius = this.subject ? Math.max(this.subject.wide, this.subject.tall) * 1.9 : v.dist * this.half * 0.3;
+    this.lens(v.dist, pos.y - (h ?? rim - 1), dt);
+    const tall = 2 * v.dist * this.half, stage = STAGES.find(([k, up]) => tall < up * (k === this.zoomStage ? 1.06 : 0.94))![0];
+    if (stage !== this.zoomStage) this.onStage((this.zoomStage = stage));
+  }
+  /** Nah- und Fernebene, Bildmitte im freien Teil der Leinwand */
+  private lens(dist: number, above: number, dt: number): void {
+    const cam = this.cam, { w, h } = this.size, i = this.inset, near = clamp(Math.min(dist * 0.02, above / 2), 0.3, 8);
+    this.shiftX = damp(this.shiftX, (i.right - i.left) / 2, 5, dt);
+    this.shiftY = damp(this.shiftY, (i.bottom - i.top) / 2, 5, dt);
+    const move = Math.abs(this.shiftX) + Math.abs(this.shiftY) > 0.5, x = move ? this.shiftX : 0, y = move ? this.shiftY : 0;
+    const was = cam.view;
+    if (Math.abs(cam.near - near) < near * 0.04 && cam.far === FAR && (move ? was?.offsetX === x && was.offsetY === y && was.fullWidth === w : !was?.enabled)) return;
+    if (Math.abs(cam.near - near) >= near * 0.04) cam.near = near;
+    cam.far = FAR;
+    if (move) cam.setViewOffset(w, h, x, y, w, h);
+    else if (was?.enabled) cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }
+}

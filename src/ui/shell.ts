@@ -9,6 +9,8 @@ export type Notice = {
   go?: Ref;
   /** Nur Antworten auf eigene Eingaben werden angesagt. */
   quiet?: boolean;
+  /** Bleibt stehen, wenn dabei jemand ausgewählt wird: der Satz hinter einer Kalendertür. */
+  stays?: boolean;
 };
 /** Was die einzelnen Flächen voneinander brauchen. Zusammengesetzt wird in mount.ts. */
 export interface Ui {

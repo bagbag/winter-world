@@ -11,7 +11,7 @@ export const C = {
 /** Trocken: hier bleibt kein Schnee liegen. */
 export const DRY: Opt = { snow: 0 };
 /** Innenraum: trocken und abends von eigenen Lampen hell. */
-export const INNEN: Opt = { snow: 0, glow: 0.3 };
+export const INNEN: Opt = { snow: 0, glow: 0.22 };
 export const TAU = Math.PI * 2;
 
 export type P2 = readonly [r: number, y: number];
@@ -23,11 +23,13 @@ class Soup {
   private n: number[] = [];
   private c: number[] = [];
   private k = new THREE.Color();
-  tri(a: V3, b: V3, c: V3, na: N3, nb: N3, nc: N3, ta: number, tb: number, tc: number, color?: number): void {
+  tri(a: V3, b: V3, c: V3, na: N3, nb: N3, nc: N3, ta: number, tb: number, tc: number, color?: number | readonly [number, number, number]): void {
     this.p.push(...a, ...b, ...c);
     this.n.push(...na, ...nb, ...nc);
-    const { r, g, b: bl } = color === undefined ? { r: 1, g: 1, b: 1 } : this.k.set(color);
-    for (const t of [ta, tb, tc]) this.c.push(r * t, g * t, bl * t);
+    [ta, tb, tc].forEach((t, i) => {
+      const { r, g, b: bl } = color === undefined ? { r: 1, g: 1, b: 1 } : this.k.set(typeof color === 'number' ? color : color[i]!);
+      this.c.push(r * t, g * t, bl * t);
+    });
   }
   /** Ebenes Viereck, das nach `to` schaut; die Reihenfolge der Ecken läuft rundum. */
   flat(q: readonly [V3, V3, V3, V3], to: N3): void {
@@ -130,27 +132,32 @@ export function tube(g: Geo, pts: readonly V3[], r: number, color: number, o: Op
   });
   for (let i = 0; i < n - (o.closed ? 0 : 1); i++) for (let k = 0; k < sides; k++) {
     const A = ring[i]!, B = ring[(i + 1) % n]!, l = (k + 1) % sides, c = o.ply && (i + k) % 2 ? 1 - o.ply : 1;
-    s.tri(A[k]![0], A[l]![0], B[l]![0], A[k]![1], A[l]![1], B[l]![1], c, c, c);
-    s.tri(A[k]![0], B[l]![0], B[k]![0], A[k]![1], B[l]![1], B[k]![1], c, c, c);
+    s.tri(A[k]![0], B[l]![0], A[l]![0], A[k]![1], B[l]![1], A[l]![1], c, c, c);
+    s.tri(A[k]![0], B[k]![0], B[l]![0], A[k]![1], B[k]![1], B[l]![1], c, c, c);
   }
   s.into(g, color, o);
 }
 /** Nur die sichtbare Hälfte eines Strangs, der auf einer Fläche liegt: Punkt und Lot je Stelle. */
-export function strand(g: Geo, pts: readonly (readonly [p: V3, up: N3])[], r: number, color: number, o: Opt & { ply?: number; shade?: number } = {}): void {
-  const s = new Soup(), k = o.shade ?? 1, ply = o.ply ?? 0;
+export function strand(g: Geo, pts: readonly (readonly [p: V3, up: N3])[], r: number, color: number, o: Opt & { ply?: number; shade?: number; /** Tiefe der linken und rechten Kante in Strangradien */ low?: readonly [number, number] } = {}): void {
+  const s = new Soup(), [l0, l1] = o.low ?? [-0.15, -0.15], k = o.shade ?? 1, ply = o.ply ?? 0;
   const rows = pts.map(([p, up], i) => {
     const a = pts[Math.max(0, i - 1)]![0], b = pts[Math.min(pts.length - 1, i + 1)]![0], t = unit(b[0] - a[0], b[1] - a[1], b[2] - a[2]), q = cross(t, up);
     const mix = (c: number, d: number): N3 => unit(q[0] * c + up[0] * d, q[1] * c + up[1] * d, q[2] * c + up[2] * d);
     const pt = (c: number, d: number): V3 => [p[0] + (q[0] * c + up[0] * d) * r, p[1] + (q[1] * c + up[1] * d) * r, p[2] + (q[2] * c + up[2] * d) * r];
-    return [[pt(-1, -0.15), mix(-0.9, 0.45)], [pt(0, 0.8), up], [pt(1, -0.15), mix(0.9, 0.45)]] as const;
+    return [[pt(-1, l0), mix(-0.9, 0.45)], [pt(0, 0.8), up], [pt(1, l1), mix(0.9, 0.45)]] as const;
   });
   for (let i = 0; i < rows.length - 1; i++) for (const e of [0, 1] as const) {
     const [a, na] = rows[i]![e], [b, nb] = rows[i]![e + 1]!, [c, nc] = rows[i + 1]![e + 1]!, [d, nd] = rows[i + 1]![e];
     const l = k * ((i + e) % 2 ? 1 - ply : 1);
-    s.tri(a, c, b, na, nc, nb, l, l, l);
-    s.tri(a, d, c, na, nd, nc, l, l, l);
+    s.tri(a, b, c, na, nb, nc, l, l, l);
+    s.tri(a, c, d, na, nc, nd, l, l, l);
   }
   s.into(g, color, o);
+}
+/** Eine Hälfte einer Masche: kurzer Strang auf einer Fläche in Richtung `along`. Zwei davon bilden ein V. */
+export function stitch(g: Geo, p: V3, along: readonly [x: number, z: number], l: number, r: number, color: number, o: Opt = {}): void {
+  const up = [0, 1, 0] as const, q = (t: number, h: number): V3 => [p[0] + along[0] * l * t, p[1] + h, p[2] + along[1] * l * t];
+  strand(g, [[q(-0.5, -r * 0.5), up], [q(0, 0), up], [q(0.5, -r * 0.5), up]], r, color, o);
 }
 export const sag = (a: V3, b: V3, drop: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
   const t = i / n;
@@ -163,18 +170,18 @@ export const circle = (n: number, r: number, from = 0): [x: number, z: number, a
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
 
 /* ------------------------------------------------------- Papier-Windrad */
-export type Rad = { /** Halbmesser der Blätter */ r: number; blades: number; /** Farbe je Feld der Schauseite, `i` quer zum Blatt, `j` von der Nabe nach außen */ front: (i: number, j: number) => number; back: number; knopf: number; kopf: number };
+export type Rad = { /** Halbmesser der Blätter */ r: number; blades: number; /** Farbe je Feld der Schauseite: `i` 0…7 quer zum Blatt, `j` 0…5 von der Nabe nach außen */ front: (i: number, j: number) => number; back: number; knopf: number; kopf: number };
 /** Papierbogen, eingeschnitten, jede zweite Ecke zur Nabe gebogen und mit einer Stecknadel festgesteckt. Dreht um z, Wind kommt von +z. */
 export function pinwheel(g: Geo, o: Rad): void {
   const { r, blades: n } = o, w = TAU / n, h = r * 0.2, bulge = r * (n > 5 ? 0.3 : 0.24);
   for (let b = 0; b < n; b++) {
     const a = b * w, A = [Math.cos(a) * r, Math.sin(a) * r], m = a + w * 0.62, k = r * (n > 5 ? 0.98 : 0.9), B = [Math.cos(m) * k, Math.sin(m) * k], f = [Math.cos(a + w), Math.sin(a + w)];
     // t läuft vom geraden Schnitt zur umgebogenen Ecke, s von der Nabe zum Rand.
-    const at = (t: number, s: number): V3 => {
+    const at = (s: number, t: number): V3 => {
       const e = 1 - t, c = 2 * e * t, d = t * t, lift = Math.sin(s * Math.PI) * d;
       return [s * (e * e * A[0]! + c * B[0]!) + f[0]! * bulge * lift, s * (e * e * A[1]! + c * B[1]!) + f[1]! * bulge * lift, s * (d * h + c * h * 0.42) + lift * h * 0.35];
     };
-    sheet(g, 8, 6, at, 0xffffff, { snow: 0, paint: o.front, back: o.back });
+    sheet(g, 6, 8, at, 0xffffff, { snow: 0, glow: 0.2, paint: (j, i) => o.front(i, j), back: o.back });
   }
   // Mantelknopf als Nabe, Stecknadelkopf davor
   const kr = r * 0.13, front: P2[] = [[kr, 0], [kr * 1.05, 0.05], [kr * 0.9, 0.11], [kr * 0.62, 0.07], [0, 0.07]];
@@ -216,12 +223,18 @@ export function lantern(g: Geo, x: number, y: number, z: number, near: boolean, 
   for (const [dx, dz] of circle(4, 0.19, TAU / 8)) g.cyl(0.016, 0.016, 0.3, x + dx, y + 0.08, z + dz, C.eisen, DRY, 4);
   g.torus(0.07, 0.016, x, y + 0.59, z, C.eisen, DRY);
 }
-/** Mehlstaub am Boden: flacher, unregelmäßiger Fleck */
-export function dust(g: Geo, r: number, x: number, y: number, z: number, o: Opt & { seed?: number } = {}): void {
-  const s = o.seed ?? 1, n = 11, w = (i: number) => r * (0.78 + 0.22 * Math.sin(i * 2.3 + s * 5.1) * Math.cos(i * 1.1 + s));
+/** Mehlstaub: flacher Fleck, der zum Rand in die Farbe des Bodens ausläuft; `floor` fehlt auf Schnee */
+export function dust(g: Geo, r: number, x: number, y: number, z: number, o: Opt & { seed?: number; floor?: number } = {}): void {
+  const s = o.seed ?? 1, n = 13, w = (i: number) => r * (0.78 + 0.22 * Math.sin(i * 2.3 + s * 5.1) * Math.cos(i * 1.1 + s));
   const p = Array.from({ length: n }, (_, i): V3 => [Math.sin((i / n) * TAU) * w(i), 0, Math.cos((i / n) * TAU) * w(i)]), q = new Soup(), up: N3 = [0, 1, 0];
-  for (let i = 0; i < n; i++) q.tri([0, 0.02, 0], p[i]!, p[(i + 1) % n]!, up, up, up, 1, 1, 1);
-  q.into(g, C.mehl, { snow: 0, ...o }, x, y, z);
+  const half = ([a, , c]: V3): V3 => [a * 0.55, 0.012, c * 0.55], rim = o.floor ?? 0xe6edf6;
+  for (let i = 0; i < n; i++) {
+    const a = p[i]!, b = p[(i + 1) % n]!;
+    q.tri([0, 0.02, 0], half(a), half(b), up, up, up, 1, 1, 1, C.mehl);
+    q.tri(half(a), a, b, up, up, up, 1, 1, 1, [C.mehl, rim, rim]);
+    q.tri(half(a), b, half(b), up, up, up, 1, 1, 1, [C.mehl, rim, C.mehl]);
+  }
+  q.into(g, 0xffffff, { snow: 0, ...o }, x, y, z);
 }
 /** Mühlstein mit Mahlfurchen auf der Oberseite */
 export function stone(g: Geo, r: number, h: number, y: number, near: boolean, hole = 0.2): void {

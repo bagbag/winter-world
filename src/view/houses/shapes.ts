@@ -52,6 +52,18 @@ export const icicleShape = (): THREE.BufferGeometry =>
     return geometry(o);
   });
 /** Kranz aus wenigen Flächen, Ring in der xy-Ebene */
+/** Stab entlang z: vier Seiten, offene Enden, 8 statt 24 Dreiecke */
+export const rodShape = (): THREE.BufferGeometry =>
+  once('stab', () => {
+    const o: number[] = [], c: P2[] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (let i = 0; i < 4; i++) {
+      const a = c[i]!, b = c[(i + 1) % 4]!;
+      quad(o, [...a, -0.5], [...b, -0.5], [...b, 0.5], [...a, 0.5]);
+    }
+    return geometry(o);
+  });
+/** Schlanker Ring aus 42 Dreiecken statt 216 */
+export const hoopShape = (): THREE.BufferGeometry => once('ring', () => new THREE.TorusGeometry(1, 0.16, 3, 7).toNonIndexed());
 export const wreathShape = (): THREE.BufferGeometry => once('kranz', () => new THREE.TorusGeometry(1, 0.34, 4, 9).toNonIndexed());
 
 /** Flacher Rahmen um eine Öffnung w x h */
@@ -68,10 +80,13 @@ export const ringShape = (w: number, h: number, b: number, t: number): THREE.Buf
     return geometry(o);
   });
 
-/** Ebenes Vieleck mit Dicke t, Rückseite offen. Punkte gegen den Uhrzeigersinn. */
-export function slabShape(poly: readonly P2[], t: number): THREE.BufferGeometry {
+/** Ebenes Vieleck mit Dicke t. Punkte gegen den Uhrzeigersinn; `back` schließt die Rückseite. */
+export function slabShape(poly: readonly P2[], t: number, back = false): THREE.BufferGeometry {
   const o: number[] = [], v = poly.map(([x, y]) => new THREE.Vector2(x, y));
-  for (const f of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of f) o.push(poly[i!]![0], poly[i!]![1], t);
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(v, []) as [number, number, number][]) {
+    for (const i of [a, b, c]) o.push(...poly[i]!, t);
+    if (back) for (const i of [a, c, b]) o.push(...poly[i]!, 0);
+  }
   poly.forEach((a, i) => {
     const b = poly[(i + 1) % poly.length]!;
     quad(o, [...a, 0], [...b, 0], [...b, t], [...a, t]);

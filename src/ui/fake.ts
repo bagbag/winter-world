@@ -426,7 +426,7 @@ export class FakeView implements ViewPort {
     this.emit({ kind: 'gewählt', ref, also });
   }
   private tap(x: number, y: number): void {
-    if (this.m.kind === 'foto') return;
+    if (this.m.kind === 'foto') return this.focusAt(x, y);
     let best: Ref | null = null, d = 40;
     for (const r of [...PEOPLE.filter((p) => !p.inside), ...VEHICLES, ...THINGS, ...PLACES].map((q) => q.id)) {
       const s = this.onScreen(r);

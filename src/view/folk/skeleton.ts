@@ -183,11 +183,11 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     if (i) spread = Math.abs(ang - first);
     else first = ang;
   }
-  // Der Saum folgt beiden Knien und wird mit dem Schritt weiter.
-  turn(L, -Math.max(-0.25, Math.min(1.45, mean)) * 0.92, 0, 0);
+  // Der Saum folgt beiden Knien und wird mit dem Schritt weiter. Beim Gehen hängt er fast ruhig, erst im Sitzen liegt er auf.
+  turn(L, -(mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12), 0, 0);
   move(p, Rh, 0, 0, 0, ph);
   T.set(L);
-  const wide = 1 + Math.min(0.55, spread * 0.42), x2 = Math.max(1, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
+  const wide = 1 + Math.min(0.34, spread * 0.27), x2 = Math.max(1, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
   turn(Rf, 0, g(J.hipYaw) * 0.5, g(J.hipRoll) * 0.5);
   mul(R1, Rf, T);
   put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1, wide);

@@ -27,6 +27,8 @@ export interface Ride {
   /** Ladung 0…1 */
   readonly fill: number;
   readonly light: number;
+  /** Farbton 0…1 */
+  readonly hue: number;
   readonly brake: number;
   /** Lenkeinschlag in Radiant, positiv nach links (+x) */
   readonly steer: number;

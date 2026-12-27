@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// Höchstens fünf Browserläufe zugleich, der Reihe nach, über alle Arbeitskopien hinweg.
+// Höchstens zwei Läufe zugleich, der Reihe nach, über alle Arbeitskopien hinweg.
 //
 //   npm run -s browser -- node mein-skript.mjs ...     ein Platz
 //   npm run -s browser -- --alone node messen.mjs ...  alle Plätze, für Zeitmessungen
 //   npm run -s browser -- --status
 //
-// Nach 15 Minuten oder 3 Minuten ohne Ausgabe wird der Lauf samt Browser beendet (BROWSER_LIMIT, BROWSER_SILENCE in Sekunden).
+// Gilt für Browser und für rechenintensive Tests. Nach 10 Sekunden wird der Lauf samt Browser beendet, damit alle schnell
+// drankommen. Längeres in mehrere Läufe teilen.
 // Vorbild: marchin-sqaures/tooling/browser-run.sh. macOS hat kein flock, deshalb Sperrdateien mit Prozessnummer.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
-const SLOTS = 5;
+const SLOTS = 2, limit = 10;
 const dir = process.env.BROWSER_LOCKS ?? '/tmp/weihnachtswelt-browser', queue = join(dir, 'queue');
-const limit = Number(process.env.BROWSER_LIMIT ?? 900), silence = Number(process.env.BROWSER_SILENCE ?? 180);
 const slots = Array.from({ length: SLOTS }, (_, i) => join(dir, `slot-${i + 1}`));
 mkdirSync(queue, { recursive: true });
 
@@ -105,7 +105,7 @@ for (let waited = 0; ; waited++) {
     for (const s of slots) {
       if (mine.includes(s)) continue;
       const h = read(s);
-      let stale = h && (!alive(h.pid) || Date.now() - h.since > (h.limit + 120) * 1000);
+      let stale = h && (!alive(h.pid) || Date.now() - h.since > (h.limit + 20) * 1000);
       if (!h) try { stale = Date.now() - statSync(s).mtimeMs > 5000; } catch { /* frei */ }
       if (stale) rmSync(s, { force: true });
       try {
@@ -125,22 +125,19 @@ rmSync(join(queue, ticket), { force: true });
 // Die Frist zählt ab Zuteilung, nicht ab dem Anstellen.
 for (const s of mine) writeFileSync(s, JSON.stringify({ ...JSON.parse(me), since: Date.now() }));
 
-let heard = Date.now();
-const begun = heard;
-child = spawn(args[0], args.slice(1), { cwd: process.env.INIT_CWD ?? process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] });
-for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) from.on('data', (d) => {
-  heard = Date.now();
-  to.write(d);
-});
+const begun = Date.now();
+// Nachrangig, damit der Rechner nebenher benutzbar bleibt.
+child = spawn('nice', ['-n', '15', ...args], { cwd: process.env.INIT_CWD ?? process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] });
+child.stdout.pipe(process.stdout);
+child.stderr.pipe(process.stderr);
 child.on('error', (e) => {
   console.error(`[browser] ${e.message}`);
   process.exit(127);
 });
 child.on('close', (code, sig) => stopping || process.exit(code ?? 128 + (constants.signals[sig] ?? 0)));
 setInterval(() => {
-  const why = Date.now() - heard > silence * 1000 ? `${silence} s ohne Ausgabe` : Date.now() - begun > limit * 1000 ? `Frist von ${limit} s erreicht` : '';
-  if (why && !stopping) {
-    console.error(`[browser] beendet: ${why}`);
+  if (Date.now() - begun > limit * 1000 && !stopping) {
+    console.error(`[browser] beendet: Frist von ${limit} s erreicht, bitte in kürzere Läufe teilen`);
     void stop(124);
   }
-}, 1000);
+}, 250);

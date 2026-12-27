@@ -3,7 +3,7 @@ import type { Geo, Opt } from '../geo.ts';
 import type { SignOpts } from '../material.ts';
 import type { Win } from '../windows.ts';
 import type { House } from '../../world/layout.ts';
-import { bulbShape, caveShape, plateShape, ringShape } from './shapes.ts';
+import { bulbShape, caveShape, hoopShape, plateShape, ringShape, rodShape } from './shapes.ts';
 
 /** Alles, was ein Haus zum Zeichnen braucht. `House` passt, ebenso ein aufgelöster `HousePlan`. */
 export type Shell = Pick<House, 'id' | 'x' | 'y' | 'z' | 'ry' | 'w' | 'd' | 'floors' | 'style' | 'hue' | 'roof' | 'gable' | 'quarter' | 'role' | 'seed' | 'name'>;
@@ -70,6 +70,13 @@ export const ring = (g: Geo, w: number, h: number, b: number, t: number, x: numb
   g.add(ringShape(w, h, b, t), x, y + h / 2, z, 1, 1, 1, color, { snow: 0.5, ...o });
 export const bulb = (g: Geo, r: number, x: number, y: number, z: number, color: number, glow = 3.2): Geo =>
   g.add(bulbShape(), x, y, z, r, r, r, color, { glow, snow: 0 });
+
+/** Dünner Stab zwischen zwei Punkten, wie `Geo.beam`, aber kantig und billig */
+export const rod = (g: Geo, a: readonly number[], b: readonly number[], r: number, color: number, o: Opt = {}): Geo => {
+  const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, dz = b[2]! - a[2]!, l = Math.hypot(dx, dy, dz);
+  return g.add(rodShape(), (a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2, r * 1.15, r * 1.15, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+};
+export const hoop = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}): Geo => g.add(hoopShape(), x, y, z, r, r, r, color, { snow: 0, ...o });
 
 /** Werkstoffe an einer Stelle: Sobald `Opt` eine Oberfläche kennt (Ziegel, Maserung, Putz), wird sie nur hier eingetragen. */
 export const HOLZ: Opt = { snow: 0.4 };

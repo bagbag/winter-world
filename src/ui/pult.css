@@ -73,7 +73,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .links.foto .fahrkarte { display: none; }
 .stellpult .zettelplatz { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
 .stellpult .unterschrift { position: relative; min-height: 2.25rem; pointer-events: auto; animation: herein .22s ease-out; }
-.stellpult .unterschrift::after, .stellpult .band.ort::after { content: ''; position: absolute; inset: -7px; }
+.stellpult .unterschrift::after, .stellpult .band.ort::after { content: ''; position: absolute; inset: -10px; }
 .stellpult .zettel { pointer-events: auto; max-width: 100%; animation: herein .22s ease-out; }
 .stellpult .zettel > .band { margin: 0 0 -5px 10px; position: relative; }
 .stellpult .zettel > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; background: var(--bogen); color: var(--tinte); border: 2px solid var(--fuge); border-radius: 2px; font-size: 1.0625rem; }
@@ -291,7 +291,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .meldungen p { flex: 1; }
 .stellpult .meldungen .verweis { margin-top: 2px; }
 .stellpult .anzeige { margin-top: 4px; padding: 8px 12px; border: 1px solid var(--tinte); outline: 1px solid var(--tinte); outline-offset: 2px; font-style: italic; text-align: center; }
-.stellpult .ausgaben { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; font-family: var(--sans); }
+.stellpult .ausgaben { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; font-family: var(--sans); }
 
 .stellpult .faden { padding: 4px 0 18px; }
 .stellpult .faden + .faden { padding-top: 16px; border-top: 2px solid var(--linie); }
@@ -387,6 +387,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   /* Zettel über der Überschrift: Knöpfe und Schließen bleiben frei. */
   .stellpult:has(.fläche:not([hidden])) .zettelplatz { position: fixed; top: calc(var(--o) + 6px); left: calc(var(--l) + 6px); width: min(calc(100vw - var(--l) - var(--r) - 4.25rem), 26rem); }
   .stellpult:has(.fläche:not([hidden])) .zettel { width: 100%; pointer-events: none; }
+  .stellpult .zettel .druck { pointer-events: auto; }
 }
 @media (max-width: 56.1875em) {
   .stellpult .links:not(.foto) { bottom: calc(var(--u) + var(--leiste) + 12px); max-height: calc(100dvh - var(--o) - var(--u) - var(--leiste) - 12px); }

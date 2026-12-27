@@ -14,35 +14,40 @@ export type Aim = { x: number; y: number; z: number; yaw: number; pitch: number;
 export type Frame = { readonly wide: number; readonly tall: number; readonly half: number; readonly aspect: number; readonly not?: string };
 export type Limits = { readonly pitch: readonly [number, number]; /** größte Abweichung vom Wunsch */ readonly yaw: number };
 
-const YAW = Math.PI / 12, PITCH = 0.2, NY = 24, PS = [-2, -1, 0, 1, 2, 3, 4] as const, NP = PS.length;
+const YAW = Math.PI / 12, PITCH = 0.13, NY = 24, PS = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6] as const, NP = PS.length;
 /** Stützzeiten der Wegsuche in Sekunden */
-const TIMES = [0, 0.5, 1, 1.6, 2.4, 3.4, 4.6];
+const TIMES = [0, 0.5, 1, 1.6, 2.4, 3.4, 4.6, 6.2];
 const NT = TIMES.length;
 /** Größte Drehung und Neigung je Sekunde */
 const TURN = 0.7, TILT = 0.45;
-const NEAR = [1, 0.62] as const;
+/** Abstände zur Wahl: wie gewünscht, näher heran, weiter weg */
+const NEAR = [1, 0.62, 1.5] as const;
 /** Drei gleiche Glättungen hintereinander: Tempo und Beschleunigung ändern sich stetig. */
 const RATE = 6, LAG = 3 / RATE;
-const EVERY = 0.4;
+const EVERY = 0.5;
 const wrap = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
+const BODY = [[-0.8, 0.8], [0.8, 0.8], [-0.8, -0.8], [0.8, -0.8]] as const;
+const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
 /** Verdeckung eines Blicks: 0 frei … 1 ganz verdeckt, dazu bis 0,5 für Nahes, das ins Bild ragt */
 export function hidden(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
   const px = x + sy * cp * dist, py = y + sp * dist, pz = z + cy * cp * dist;
-  if (s.crowded(px, py, pz, 0.45)) return 1.5;
+  if (s.crowded(px, py, pz, 0.45, 1)) return 1.5;
   // Rechts und oben im Bild
   const rx = cy, rz = -sy, ux = -sy * sp, uy = cp, uz = -cy * sp;
-  let bad = s.clear(px, py, pz, x, y, z, f.not) ? 0 : 0.4;
-  for (const [a, b] of [[-0.75, 0.6], [0.75, 0.6], [-0.75, -0.4], [0.75, -0.4]] as const) {
+  // Wer an einer Wand lehnt, wird von ihr nicht verdeckt: Die letzten Handbreit zählen nicht.
+  const end = 1 - 0.25 / dist;
+  let bad = s.clear(px, py, pz, x, y, z, f.not, end) ? 0 : 0.4;
+  for (const [a, b] of BODY) {
     const q = a * f.wide, v = b * f.tall;
-    if (!s.clear(px, py, pz, x + rx * q + ux * v, y + uy * v, z + rz * q + uz * v, f.not)) bad += 0.15;
+    if (!s.clear(px, py, pz, x + rx * q + ux * v, y + uy * v, z + rz * q + uz * v, f.not, end)) bad += 0.15;
   }
   if (bad > 0.9) return bad;
-  const h = f.half * dist * 0.62, w = h * Math.min(f.aspect, 1.6);
-  for (const [a, b] of [[-1, 0], [1, 0], [0, 0.8], [0, -0.8], [-0.7, -0.6], [0.7, -0.6]] as const) {
+  const h = f.half * dist * 0.6, w = h * Math.min(f.aspect, 1.5);
+  for (const [a, b] of EDGE) {
     const q = a * w, v = b * h;
-    if (!s.clear(px, py, pz, x + rx * q + ux * v, y + uy * v, z + rz * q + uz * v, f.not, 0.5)) bad += 0.083;
+    if (!s.clear(px, py, pz, x + rx * q + ux * v, y + uy * v, z + rz * q + uz * v, f.not, 0.5)) bad += 0.0625;
   }
   return bad;
 }
@@ -60,6 +65,7 @@ export class Evader {
   private p = [0, 0, 0];
   private n = [0, 0, 0];
   private nearGoal = 0;
+  private nearSlow = 0;
   private path: Step[] = [{ t: 0, yaw: 0, pitch: 0 }];
   private clock = 0;
   private next = 0;
@@ -73,7 +79,7 @@ export class Evader {
     this.y = [yaw, yaw, yaw];
     this.p = [pitch, pitch, pitch];
     this.n = [near, near, near];
-    this.nearGoal = near;
+    this.nearGoal = this.nearSlow = near;
     this.yaw = yaw;
     this.pitch = pitch;
     this.near = near;
@@ -85,6 +91,7 @@ export class Evader {
     this.p = this.p.map((v) => v - pitch);
     this.n = this.n.map((v) => v - near);
     this.nearGoal -= near;
+    this.nearSlow -= near;
     this.yaw -= yaw;
     this.pitch -= pitch;
     this.near -= near;
@@ -120,7 +127,6 @@ export class Evader {
     this.nearSlow += clamp(this.nearGoal - this.nearSlow, -0.35 * dt, 0.35 * dt);
     this.near = pull(this.n, this.nearSlow);
   }
-  private nearSlow = 0;
 
   private head(t: number): Step {
     const p = this.path;
@@ -134,32 +140,28 @@ export class Evader {
 
   /** Bester Standpunkt ohne Rücksicht auf den Weg dorthin: für Schnitte und Flüge. Setzt ihn sofort. */
   choose(aim: (t: number, out: Aim) => void, f: Frame, lim: Limits, prepare: (t: number) => void): void {
-    const a = this.aim, sum = new Float64Array(NY * NP * NEAR.length), at = [0, 1.2, 2.6, 4.2];
-    for (const t of at) {
-      prepare(t);
-      aim(t, a);
-      for (let q = 0; q < NEAR.length; q++)
-        for (let j = 0; j < NP; j++)
-          for (let i = 0; i < NY; i++) {
-            const k = (q * NP + j) * NY + i, dy = wrap(i * YAW), dp = PS[j]! * PITCH, pitch = a.pitch + dp;
-            if (Math.abs(dy) > lim.yaw + 1e-6 || (dp && (pitch < lim.pitch[0] || pitch > lim.pitch[1]))) sum[k] = 1e9;
-            if (sum[k]! >= 1e8) continue;
-            sum[k]! += hidden(this.s, a.x, a.y, a.z, a.yaw + dy, pitch, a.dist * NEAR[q]!, f) / at.length;
-          }
+    const a = this.aim, at = [0, 1.5, 3.5];
+    let best = Infinity, yaw = 0, tilt = 0, near = 0;
+    // Hier genügt jede zweite Neigung; andere Abstände nur, wenn der gewünschte nichts Freies bietet.
+    for (const factor of NEAR) {
+      const sum = new Float64Array(NY * NP);
+      for (const t of at) {
+        prepare(t);
+        aim(t, a);
+        for (let k = 0; k < sum.length; k++) {
+          const p = PS[Math.floor(k / NY)]!, dy = wrap((k % NY) * YAW), pitch = a.pitch + p * PITCH;
+          if (p % 2 || Math.abs(dy) > lim.yaw + 1e-6 || (p && (pitch < lim.pitch[0] || pitch > lim.pitch[1]))) sum[k] = 1e9;
+          else if (sum[k]! < 1.2) sum[k]! += hidden(this.s, a.x, a.y, a.z, a.yaw + dy, pitch, a.dist * factor, f) / at.length;
+        }
+      }
+      for (let k = 0; k < sum.length; k++) {
+        const dy = wrap((k % NY) * YAW), dp = PS[Math.floor(k / NY)]! * PITCH, c = sum[k]! + 0.09 * Math.abs(dy) + 0.16 * Math.abs(dp) + (factor === 1 ? 0 : 0.12);
+        if (c < best) [best, yaw, tilt, near] = [c, dy, dp, Math.log(factor)];
+      }
+      if (best < 0.45) break;
     }
     prepare(0);
-    let best = Infinity, bi = 0;
-    sum.forEach((v, k) => {
-      const i = k % NY, j = Math.floor(k / NY) % NP, q = Math.floor(k / NY / NP);
-      const c = v + 0.09 * Math.abs(wrap(i * YAW)) + 0.16 * Math.abs(PS[j]! * PITCH) + q * 0.12;
-      if (c < best) {
-        best = c;
-        bi = k;
-      }
-    });
-    const q = Math.floor(bi / NY / NP), near = Math.log(NEAR[q]!);
-    this.nearSlow = near;
-    this.reset(wrap((bi % NY) * YAW), PS[Math.floor(bi / NY) % NP]! * PITCH, near);
+    this.reset(yaw, tilt, near);
     this.next = this.clock + EVERY;
   }
 
@@ -175,7 +177,7 @@ export class Evader {
       trouble = Math.max(trouble, hidden(s, a.x, a.y, a.z, a.yaw + h.yaw, clamp(a.pitch + h.pitch, ...lim.pitch), a.dist * near, f));
     }
     prepare(0);
-    const start = this.head(t0), off = Math.abs(start.yaw) + Math.abs(start.pitch) + Math.abs(this.nearGoal);
+    const start = this.head(t0), off = Math.abs(wrap(start.yaw)) + Math.abs(start.pitch) + Math.abs(this.nearGoal);
     if (trouble < 0.1 && off < 0.02) {
       this.next = t0 + 0.25;
       return;
@@ -183,7 +185,7 @@ export class Evader {
     yield;
     const plans: { cost: number; bad: number; path: Step[]; near: number }[] = [];
     // Der Plan gilt ab jetzt plus Rechenzeit; bis dahin läuft der alte weiter.
-    const lead = 0.22, from = this.head(t0 + lead);
+    const lead = 0.3, from = this.head(t0 + lead), moving = this.path.length > 1;
     for (const factor of NEAR) {
       const N = NY * NP, cost = Array.from({ length: NT }, () => new Float64Array(N).fill(1e9)), bad = Array.from({ length: NT }, () => new Float64Array(N)), back = Array.from({ length: NT }, () => new Int16Array(N).fill(-1));
       const iy = Math.round(from.yaw / YAW), ip = clamp(Math.round(from.pitch / PITCH), PS[0], PS[NP - 1]!) - PS[0];
@@ -192,7 +194,6 @@ export class Evader {
       cost[0]![ip * NY + start] = 0;
       for (let n = 1; n < NT; n++) {
         const t = TIMES[n]!, dt = t - TIMES[n - 1]!, my = Math.max(1, Math.floor((TURN * dt) / YAW)), mp = Math.max(1, Math.floor((TILT * dt) / PITCH));
-        const gone = t0;
         for (let k = 0; k < N; k++) {
           const c0 = cost[n - 1]![k]!;
           if (c0 >= 1e8) continue;
@@ -210,9 +211,11 @@ export class Evader {
             }
         }
         // Ein Teil der Zeit ist beim Rechnen schon vergangen.
-        const late = this.clock - gone, when = lead + t + LAG - late;
+        const late = this.clock - t0, when = lead + t + LAG - late;
         prepare(when);
         aim(when, a);
+        // Der begonnene Weg hat Vorrang, sonst schwankt die Kamera zwischen links und rechts herum.
+        const was = this.head(t0 + lead + t);
         for (let k = 0; k < N; k++) {
           if (cost[n]![k]! >= 1e8) continue;
           const dy = wrap((k % NY) * YAW), dp = PS[Math.floor(k / NY)]! * PITCH, pitch = a.pitch + dp;
@@ -222,8 +225,8 @@ export class Evader {
           }
           const b = hidden(s, a.x, a.y, a.z, a.yaw + dy, pitch, a.dist * factor, f);
           bad[n]![k] = bad[n - 1]![back[n]![k]!]! + b * dt;
-          cost[n]![k]! += (b * 1.5 + 0.035 * Math.abs(dy) + 0.07 * Math.abs(dp)) * dt;
-          if (k % 56 === 55) {
+          cost[n]![k]! += (b * 1.5 + 0.035 * Math.abs(dy) + 0.07 * Math.abs(dp) + (moving ? 0.09 * Math.min(1.6, Math.abs(wrap(dy - was.yaw))) : 0)) * dt;
+          if (k % 84 === 83) {
             // Bewegte Hindernisse gelten nur innerhalb eines Bildes.
             prepare(0);
             yield;
@@ -240,13 +243,13 @@ export class Evader {
       // Winkel stetig an die jetzige Lage anschließen
       let prev = from.yaw;
       for (const p of path) prev = p.yaw = prev + wrap(p.yaw - prev);
-      plans.push({ cost: total + (factor < 1 ? 0.3 : 0) + 0.25 * Math.abs(Math.log(factor) - this.nearGoal), bad: b, path, near: Math.log(factor) });
-      if (b < 0.4 && this.nearGoal === 0) break;
+      plans.push({ cost: total + (factor === 1 ? 0 : 0.3) + 0.25 * Math.abs(Math.log(factor) - this.nearGoal), bad: b, path, near: Math.log(factor) });
+      if (b < 0.15 && this.nearGoal === 0) break;
     }
     const best = plans.sort((u, v) => u.cost - v.cost)[0]!;
     // Bis zum Beginn des neuen Plans auf dem alten bleiben, dann von der genauen Lage aus weiter
-    const now = this.clock, first: Step = { t: Math.max(now, t0 + lead), yaw: this.head(Math.max(now, t0 + lead)).yaw, pitch: this.head(Math.max(now, t0 + lead)).pitch };
-    this.path = [this.head(now), first, ...best.path.filter((p, i) => i > 0 && p.t > first.t + 0.05)];
+    const now = this.clock, join = Math.max(now, t0 + lead), first: Step = { ...this.head(join), t: join };
+    this.path = [{ ...this.head(now), t: now }, first, ...best.path.slice(1).map((p) => ({ ...p, t: p.t + join - t0 - lead }))];
     this.nearGoal = best.near;
     this.next = t0 + EVERY;
   }

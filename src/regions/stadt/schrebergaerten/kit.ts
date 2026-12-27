@@ -13,7 +13,7 @@ export type Zeit = { readonly time: number; readonly day: number; readonly hour:
 
 /** Grundfläche eines Gartens; Pforte in der Mitte der Rückseite (−z, zum Gehweg). */
 export const W = 6, D = 7, GATE = 0.62;
-export const AREA = { x0: -W / 2 - 0.1, x1: W / 2 + 0.1, z0: -D / 2 - 0.1, z1: D / 2 + 0.1 } as const;
+export const AREA = { x0: -W / 2 - 0.2, x1: W / 2 + 0.2, z0: -D / 2 - 0.2, z1: D / 2 + 0.2 } as const;
 
 export const C = {
   schnee: 0xe6edf6, holz: 0x9a6a40, dunkel: 0x5a3b26, hell: 0xcf9f63, latte: 0xb98a56, erde: 0x4a3626, eisen: 0x343a40, stahl: 0xb3bcc3, messing: 0xd9a441,
@@ -31,6 +31,8 @@ export const tone = (c: number, k: number): number => K.set(c).multiplyScalar(k)
 export const seeded = (n: number): Rng => makeRng(0x5c4eb + n * 7919);
 export const times = (n: number, f: (i: number) => void): void => { for (let i = 0; i < n; i++) f(i); };
 
+export const many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
+
 /* ------------------------------------------------------------- Körper */
 const flat = (pos: number[]): THREE.BufferGeometry => {
   const b = new THREE.BufferGeometry();
@@ -41,14 +43,51 @@ const flat = (pos: number[]): THREE.BufferGeometry => {
 const put = (g: Geo, b: THREE.BufferGeometry, color: number, o?: Opt): void => { g.add(b, 0, 0, 0, 1, 1, 1, color, o); b.dispose(); };
 const QUADS = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]] as const;
 /** Sechsflächner. Ecken 0…3 sind die Vorderseite gegen den Uhrzeigersinn, 4…7 liegen dahinter. */
-export function hexa(g: Geo, p: readonly V3[], color: number, o?: Opt): void {
-  put(g, flat(QUADS.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flatMap((i) => [...p[i]!]))), color, o);
+/** `teil` 1 lässt die Rückseite weg, 2 zeichnet nur sie. */
+export function hexa(g: Geo, p: readonly V3[], color: number, o?: Opt, teil: 0 | 1 | 2 = 0): void {
+  put(g, flat(QUADS.filter((_, i) => !teil || (i === 1) === (teil === 2)).flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flatMap((i) => [...p[i]!]))), color, o);
 }
 /** Platte über vier Ecken (gegen den Uhrzeigersinn von oben), nach unten verdickt */
 export function plate(g: Geo, p: readonly [V3, V3, V3, V3], t: number, color: number, o?: Opt): void {
   hexa(g, [...p, ...p.map(([x, y, z]) => [x, y - t, z] as const)], color, o);
 }
 type P2 = readonly [number, number];
+const SQUARE = new THREE.PlaneGeometry(1, 1).toNonIndexed();
+/** Aufdruck: Rechteck um (x, y), Schauseite +z vor der Drehung, nur zwei Dreiecke */
+export function patch(g: Geo, w: number, h: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void {
+  g.add(SQUARE, x, y, z, w, h, 1, color, o);
+}
+const STAB = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).rotateX(Math.PI / 2).toNonIndexed();
+/** Balken wie `Geo.beam`; dünne Stäbe ohne Deckel und mit vier Seiten, denn davon gibt es hunderte */
+export function stab(g: Geo, a: readonly number[], b: readonly number[], r: number, color: number, o: Opt = {}): void {
+  if (r >= 0.025) { g.beam(a, b, r, color, o); return; }
+  const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, dz = b[2]! - a[2]!, l = Math.hypot(dx, dy, dz);
+  g.add(STAB, (a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+}
+const RINGE = new Map<string, THREE.BufferGeometry>();
+/** Ring wie `Geo.torus`, je kleiner desto gröber */
+export function reif(g: Geo, r: number, tube: number, x: number, y: number, z: number, color: number, o?: Opt): void {
+  const [n, m] = r < 0.08 ? [3, 7] : r < 0.12 ? [4, 9] : [5, 16], key = `${(tube / r).toFixed(2)}/${m}`;
+  let q = RINGE.get(key);
+  if (!q) { q = new THREE.TorusGeometry(1, tube / r, n, m).toNonIndexed(); RINGE.set(key, q); }
+  g.add(q, x, y, z, r, r, r, color, o);
+}
+const DOTS = new Map<number, THREE.BufferGeometry>();
+/** Flach auf dem Boden liegendes Rechteck, von oben sichtbar */
+export const fleck = (g: Geo, w: number, d: number, x: number, y: number, z: number, ry: number, color: number, o: Opt = DRY): void => patch(g, w, d, x, y, z, color, { ...o, rx: -Math.PI / 2, ry });
+const ROHRE = new Map<number, THREE.BufferGeometry>();
+/** Säule ohne Deckel, wo man die Enden nie sieht */
+export function saeule(g: Geo, r: number, h: number, x: number, y: number, z: number, color: number, o: Opt = DRY, seg = 6): void {
+  let q = ROHRE.get(seg);
+  if (!q) { q = new THREE.CylinderGeometry(1, 1, 1, seg, 1, true).toNonIndexed(); ROHRE.set(seg, q); }
+  g.add(q, x, y + h / 2, z, r, h, r, color, o);
+}
+/** Runder Aufdruck, Schauseite +z vor der Drehung */
+export function dot(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = DRY, seg = 8): void {
+  let q = DOTS.get(seg);
+  if (!q) { q = new THREE.CircleGeometry(1, seg).toNonIndexed(); DOTS.set(seg, q); }
+  g.add(q, x, y, z, r, r, 1, color, o);
+}
 /** Drehkörper, Profil von unten nach oben */
 export function lathe(g: Geo, p: readonly P2[], x: number, y: number, z: number, color: number, o?: Opt, seg = 16): void {
   const b = new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), n = b.toNonIndexed();
@@ -63,8 +102,8 @@ export function cut(g: Geo, p: readonly P2[], t: number, x: number, y: number, z
   g.add(n, x, y, z, 1, 1, 1, color, o);
   n.dispose();
 }
-/** Gebogene Fläche, beidseitig sichtbar; `tint` tönt je Ecke */
-export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, color: number, o: Opt = {}, tint?: (u: number, v: number) => number): void {
+/** Gebogene Fläche, Schauseite u × v; ohne `both` nur sie. `tint` tönt je Ecke */
+export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, color: number, o: Opt = {}, tint?: (u: number, v: number) => number, both = true): void {
   const b = new THREE.BufferGeometry(), pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     pos.push(...at(i / nu, j / nv));
@@ -88,10 +127,10 @@ export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number)
     Q.setXYZ(d, src[2]![s]!, src[2]![s + 1]!, src[2]![s + 2]!);
   }
   g.add(f, 0, 0, 0, 1, 1, 1, color, o);
-  g.add(r, 0, 0, 0, 1, 1, 1, color, o);
+  if (both) g.add(r, 0, 0, 0, 1, 1, 1, color, o);
   for (const q of [b, f, r]) q.dispose();
 }
-export const line = (g: Geo, p: readonly V3[], r: number, color: number, o?: Opt): void => { for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, r, color, o); };
+export const line = (g: Geo, p: readonly V3[], r: number, color: number, o?: Opt): void => { for (let i = 1; i < p.length; i++) stab(g, p[i - 1]!, p[i]!, r, color, o); };
 export const sag = (a: V3, b: V3, drop: number, n: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
   const t = i / n;
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - drop * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t] as const;
@@ -100,7 +139,7 @@ export const sag = (a: V3, b: V3, drop: number, n: number): V3[] => Array.from({
 export function lights(g: Geo, a: V3, b: V3, drop: number, n: number, colors: readonly number[] = [C.warm]): void {
   const p = sag(a, b, drop, n);
   line(g, p, 0.012, C.tinte, DRY);
-  p.slice(1, -1).forEach(([x, y, z], i) => g.ball(0.05, x, y - 0.05, z, colors[i % colors.length]!, lampe, 6));
+  p.slice(1, -1).forEach(([x, y, z], i) => g.ball(0.05, x, y - 0.05, z, colors[i % colors.length]!, lampe, 5));
 }
 
 /* ------------------------------------------------------------- Laube */
@@ -128,8 +167,9 @@ export function boards(g: Geo, x0: number, x1: number, y0: number, top: (x: numb
     spans.push([lo[0], lo[1], top(b), top(a)]);
     for (const [la, lb, ub, ua] of spans) {
       if (ua - la < 0.01 && ub - lb < 0.01) continue;
-      hexa(g, [[a, la, z], [b, lb, z], [b, ub, z], [a, ua, z], [a, la, 0], [b, lb, 0], [b, ub, 0], [a, ua, 0]], c, { snow: o.snow ?? 0 });
-      hexa(g, [[a, la, 0], [b, lb, 0], [b, ub, 0], [a, ua, 0], [a, la, -t / 2], [b, lb, -t / 2], [b, ub, -t / 2], [a, ua, -t / 2]], tone(o.inner ?? color, 0.94 + (i % 2) * 0.08), INNEN);
+      const p = [[a, la, z], [b, lb, z], [b, ub, z], [a, ua, z], [a, la, -t / 2], [b, lb, -t / 2], [b, ub, -t / 2], [a, ua, -t / 2]] as const;
+      hexa(g, p, c, { snow: o.snow ?? 0 }, 1);
+      hexa(g, p, tone(o.inner ?? color, 0.94 + (i % 2) * 0.08), INNEN, 2);
     }
   }
 }
@@ -139,7 +179,7 @@ export function sideBoards(g: Geo, x: number, face: 1 | -1, draw: (u: (z: number
 }
 /** Fensterrahmen mit Kreuz und Sims in der xy-Ebene */
 export function frame(g: Geo, x: number, y: number, z: number, w: number, h: number, color: number): void {
-  for (const s of [-1, 1]) { g.box(0.06, h + 0.12, 0.1, x + (s * w) / 2, y - 0.06, z, color, DRY); g.box(w, 0.06, 0.1, x, y + (s > 0 ? h : -0.06), z, color, DRY); }
+  for (const s of [-1, 1]) { g.box(0.06, h + 0.12, 0.1, x + (s * w) / 2, y - 0.06, z, color, DRY); g.box(w, 0.06, 0.1, x, y + (s > 0 ? h - 0.008 : -0.052), z, color, DRY); }
   g.box(0.035, h, 0.04, x, y, z, color, DRY);
   g.box(w, 0.035, 0.04, x, y + h * 0.55, z, color, DRY);
   g.box(w + 0.2, 0.05, 0.2, x, y - 0.11, z, color);
@@ -183,14 +223,14 @@ export const gatePose = (t: Zeit, open: number): { ry: number } => ({ ry: t.hour
 /* -------------------------------------------------- Wiederkehrendes */
 /** Regentonne unter dem Fallrohr, obenauf Eis */
 export function tonne(g: Geo, x: number, z: number, color: number, wood: boolean): void {
-  lathe(g, [[0.26, 0], [0.31, 0.2], [0.33, 0.4], [0.31, 0.6], [0.28, 0.76], [0.25, 0.76], [0.25, 0.66]], x, 0, z, color, DRY, 14);
-  g.cyl(0.255, 0.255, 0.03, x, 0.66, z, C.eis, { snow: 0.25, glow: 0.12 }, 14);
-  if (wood) for (const y of [0.17, 0.57]) g.cyl(0.328, 0.328, 0.05, x, y, z, C.eisen, DRY, 14);
+  lathe(g, [[0.26, 0], [0.31, 0.2], [0.33, 0.4], [0.31, 0.6], [0.28, 0.76], [0.25, 0.76], [0.25, 0.66]], x, 0, z, color, DRY, 11);
+  dot(g, 0.258, x, 0.69, z, C.eis, { snow: 0.25, glow: 0.12, rx: -Math.PI / 2 }, 11);
+  if (wood) for (const y of [0.17, 0.57]) saeule(g, 0.333, 0.05, x, y, z, C.eisen, DRY, 11);
 }
 /** Eis auf der Tonne von nahem: Sprung, eingefrorenes Laub, vergessene Gießkanne */
 export function tonneNah(g: Geo, x: number, z: number, seed: number): void {
   const r = seeded(seed);
-  times(3, (i) => { const a = r() * 6.3; g.box(0.07, 0.006, 0.045, x + Math.cos(a) * 0.13, 0.692, z + Math.sin(a) * 0.13, [0xb4632c, 0xd29a3a, 0x7a4a2c][i]!, { snow: 0, ry: r() * 3 }); });
+  times(3, (i) => { const a = r() * 6.3; g.box(0.07, 0.006, 0.045, x + Math.cos(a) * 0.13, 0.69 + i * 0.004, z + Math.sin(a) * 0.13, [0xb4632c, 0xd29a3a, 0x7a4a2c][i]!, { snow: 0, ry: r() * 3 }); });
   line(g, [[x - 0.2, 0.695, z + 0.08], [x - 0.03, 0.695, z + 0.02], [x + 0.06, 0.695, z - 0.08], [x + 0.19, 0.695, z - 0.1]], 0.006, 0xf4fbff, DRY);
   g.cyl(0.02, 0.02, 0.1, x, 0.14, z + 0.36, C.messing, { snow: 0, rx: Math.PI / 2 }, 6);
   g.cyl(0.02, 0, 0.12, x, 0.02, z + 0.4, C.eis, DRY, 5);
@@ -207,8 +247,8 @@ export function kompostNah(g: Geo, x: number, z: number, ry: number, seed: numbe
   const r = seeded(seed);
   g.at(x, 0, z, ry, () => {
     times(9, (i) => { const a = r() * 6.3, q = 0.1 + r() * 0.2; g.box(0.12, 0.015, 0.07, Math.cos(a) * q, 0.56 - q * 0.35, Math.sin(a) * q, [0xc9803a, 0x5d7f52, 0xe0b24a, 0x7a4a2c][i % 4]!, { snow: 0, ry: r() * 3, rz: (r() - 0.5) * 0.7 }); });
-    g.torus(0.07, 0.022, 0.16, 0.56, 0.08, 0xd9b48c, { snow: 0, rx: 1.2 });
-    g.beam([-0.26, 0.4, 0.1], [-0.42, 1.25, 0.16], 0.022, C.latte, DRY);
+    reif(g, 0.07, 0.022, 0.16, 0.56, 0.08, 0xd9b48c, { snow: 0, rx: 1.2 });
+    stab(g, [-0.26, 0.4, 0.1], [-0.42, 1.25, 0.16], 0.022, C.latte, DRY);
     g.box(0.18, 0.05, 0.03, -0.43, 1.24, 0.16, C.latte, { snow: 0, rz: 0.2 });
   });
 }
@@ -217,7 +257,7 @@ const PIPS: readonly (readonly P2[])[] = [[], [[0, 0]], [[-1, 1], [1, -1]], [[-1
 export function nummer(g: Geo, n: number, x: number, y: number, z: number, ry: number): void {
   g.at(x, y, z, ry, () => {
     g.box(0.24, 0.24, 0.03, 0, -0.12, 0, C.creme, DRY);
-    for (const [a, b] of PIPS[n]!) g.cyl(0.026, 0.026, 0.012, a * 0.07, b * 0.07 - 0.006, 0.018, C.rot, { snow: 0, rx: Math.PI / 2 }, 7);
+    for (const [a, b] of PIPS[n]!) dot(g, 0.026, a * 0.07, b * 0.07, 0.018, C.rot, DRY, 6);
   });
 }
 /** Trittplatten von der Pforte in den Garten */
@@ -231,7 +271,7 @@ export function schneehaufen(g: Geo, x: number, z: number, r: number, h: number,
 export function gieskanne(g: Geo, x: number, y: number, z: number, ry: number, color: number): void {
   g.at(x, y, z, ry, () => {
     g.cyl(0.11, 0.13, 0.22, 0, 0, 0, color, { snow: 0.4 }, 10);
-    g.beam([0.1, 0.06, 0], [0.33, 0.27, 0], 0.022, color, DRY);
+    stab(g, [0.1, 0.06, 0], [0.33, 0.27, 0], 0.022, color, DRY);
     g.cyl(0.055, 0.03, 0.05, 0.34, 0.26, 0, color, { snow: 0, rz: -0.8 }, 8);
     line(g, [[-0.1, 0.05, 0], [-0.22, 0.14, 0], [-0.17, 0.27, 0], [0.02, 0.3, 0], [0.08, 0.22, 0]], 0.014, color, DRY);
   });
@@ -242,32 +282,34 @@ export function topf(g: Geo, x: number, y: number, z: number, r: number, color =
 }
 /** Becher, aus dem es dampfen darf */
 export function becher(g: Geo, x: number, y: number, z: number, color: number): void {
-  g.cyl(0.05, 0.045, 0.1, x, y, z, color, DRY, 8);
-  g.cyl(0.042, 0.042, 0.006, x, y + 0.098, z, 0x5a3420, DRY, 8);
-  g.torus(0.03, 0.009, x + 0.06, y + 0.05, z, color, DRY);
+  saeule(g, 0.048, 0.1, x, y, z, color, DRY, 7);
+  dot(g, 0.048, x, y + 0.092, z, 0x5a3420, { snow: 0, rx: -Math.PI / 2 }, 7);
+  reif(g, 0.03, 0.009, x + 0.06, y + 0.05, z, color, DRY);
 }
 
 /* -------------------------------------------------------------- Zwerg */
-export type Zwergform = { hut: number; rock: number; arm?: 'hoch' | 'ab' | 'vorn'; karte?: boolean; schlaf?: boolean; blau?: boolean; koffer?: boolean };
+export type Zwergform = { hut: number; rock: number; /** 'ohne' lässt den linken Arm für ein bewegtes Teil frei */ arm?: 'hoch' | 'ab' | 'vorn' | 'ohne'; schlaf?: boolean; koffer?: boolean };
+/** Ein Arm, s = −1 links; mit Farbe hält er eine Stimmkarte */
+export function zwergArm(g: Geo, s: 1 | -1, wie: 'hoch' | 'ab' | 'vorn', rock: number, karte: number | null = null): void {
+  const b: V3 = wie === 'hoch' ? [s * 0.2, 0.43, 0.03] : wie === 'vorn' ? [s * 0.12, 0.2, 0.17] : [s * 0.17, 0.13, 0.05];
+  g.add(STAB, s * 0.05 + b[0] / 2, 0.125 + b[1] / 2, b[2] / 2, 0.04, 0.04, Math.hypot(b[0] - s * 0.1, b[1] - 0.25, b[2]), rock, { snow: 0, ry: Math.atan2(b[0] - s * 0.1, b[2]), rx: -Math.asin((b[1] - 0.25) / Math.hypot(b[0] - s * 0.1, b[1] - 0.25, b[2])) });
+  g.box(0.055, 0.055, 0.055, b[0], b[1] - 0.028, b[2], C.haut, DRY);
+  if (karte !== null) g.box(0.12, 0.09, 0.014, b[0], b[1] + 0.03, b[2], karte, DRY);
+}
 /** Gartenzwerg, 0,62 hoch, Fuß bei y = 0, Blick nach +z. Gröber gezeichnet (`fein` = false) bleibt der Umriss gleich. */
 export function zwerg(g: Geo, f: Zwergform, fein: boolean): void {
-  const n = fein ? 9 : 6;
-  for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 6);
+  const n = fein ? 8 : 5;
+  if (fein) for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 5);
+  else g.box(0.24, 0.07, 0.16, 0, 0, 0.03, 0x3a2a20, DRY);
   g.cyl(0.095, 0.145, 0.24, 0, 0.05, 0, f.rock, DRY, n);
-  g.cyl(0.143, 0.143, 0.035, 0, 0.12, 0, C.tinte, DRY, n);
+  if (fein) g.cyl(0.143, 0.143, 0.035, 0, 0.12, 0, C.tinte, DRY, n);
   g.ball(0.1, 0, 0.35, 0, C.haut, DRY, n);
   // Bart als spitzer Lappen, Hut mit geknickter Spitze
   g.cyl(0.095, 0.015, 0.2, 0, 0.14, 0.06, 0xf4f0e8, { snow: 0, rx: -0.12, sz: 0.62 }, n);
   g.cyl(0.055, 0.125, 0.17, 0, 0.385, -0.01, f.hut, { snow: 0.45 }, n);
   g.cone(0.056, 0.17, 0.015, 0.545, -0.025, f.hut, { snow: 0.5, rz: -0.25, rx: -0.2 }, n);
-  const arm = (s: number, up: boolean, fwd: boolean) => {
-    const a: V3 = [s * 0.1, 0.25, 0], b: V3 = up ? [s * 0.2, 0.43, 0.03] : fwd ? [s * 0.12, 0.2, 0.17] : [s * 0.17, 0.13, 0.05];
-    g.beam(a, b, 0.036, f.rock, DRY);
-    g.ball(0.036, ...b, C.haut, DRY, 5);
-    if (up && f.karte) g.box(0.12, 0.09, 0.014, b[0], b[1] + 0.03, b[2], f.blau ? 0x3f78b8 : 0x6fb06a, DRY);
-  };
-  arm(-1, f.arm === 'hoch', f.arm === 'vorn');
-  arm(1, false, f.arm === 'vorn');
+  if (f.arm !== 'ohne') zwergArm(g, -1, f.arm ?? 'ab', f.rock);
+  zwergArm(g, 1, f.arm === 'vorn' ? 'vorn' : 'ab', f.rock);
   if (!fein) return;
   g.ball(0.034, 0, 0.345, 0.105, 0xd98a6a, DRY, 6);
   for (const s of [-1, 1]) {
@@ -278,9 +320,55 @@ export function zwerg(g: Geo, f: Zwergform, fein: boolean): void {
   g.box(0.045, 0.04, 0.02, 0, 0.118, 0.143, C.messing, DRY);
   if (f.koffer) {
     g.box(0.18, 0.13, 0.07, 0.24, 0, 0.05, 0x8a5a34, { snow: 0.2 });
-    for (const s of [-1, 1]) g.box(0.02, 0.132, 0.074, 0.24 + s * 0.05, 0, 0.05, C.messing, { snow: 0.2 });
-    g.torus(0.03, 0.009, 0.24, 0.14, 0.05, C.tinte, DRY);
+    for (const s of [-1, 1]) g.box(0.02, 0.138, 0.08, 0.24 + s * 0.05, 0, 0.05, C.messing, { snow: 0.2 });
+    reif(g, 0.03, 0.009, 0.24, 0.14, 0.05, C.tinte, DRY);
     // Aufkleber aus aller Welt
-    for (const [x, y, c] of [[0.2, 0.085, 0x3f78b8], [0.24, 0.05, 0xef9fb0], [0.29, 0.08, 0xf0b93a]] as const) g.box(0.032, 0.026, 0.004, x, y, 0.087, c, DRY);
+    for (const [x, y, c] of [[0.2, 0.085, 0x3f78b8], [0.24, 0.05, 0xef9fb0], [0.29, 0.08, 0xf0b93a]] as const) g.box(0.032, 0.026, 0.01, x, y, 0.088, c, DRY);
   }
+}
+
+/* ------------------------------------------------- Rohbau und Möbel */
+export type Rohbau = {
+  readonly w: number; readonly d: number; readonly color: number; readonly inner: number; readonly seed: number;
+  /** Oberkante der Seitenwände an der Tiefe z, der Giebel an der Stelle x */
+  readonly side: (z: number) => number; readonly gable?: (x: number) => number;
+  readonly back?: readonly Hole[]; readonly left?: readonly Hole[]; readonly right?: readonly Hole[];
+  /** Kanten der Löcher, damit die Bretter dort enden; hinten in x, seitlich in z */
+  readonly backCuts?: readonly number[]; readonly sideCuts?: readonly number[];
+  readonly floor?: number;
+};
+/** Drei Bretterwände und Boden, vorn (+z) offen. Löcher rechnen in lokalen Koordinaten der Laube. */
+export function rohbau(g: Geo, r: Rohbau): void {
+  const { w, d } = r, y = r.floor ?? 0.14, top = r.gable ?? (() => r.side(-d / 2));
+  g.box(w + 0.12, y, d + 0.12, 0, 0, 0, tone(C.dunkel, 0.9), DRY);
+  g.box(w - 0.06, 0.03, d - 0.04, 0, y, 0.02, C.holz, { snow: 0, glow: 0.16 });
+  g.at(0, 0, -d / 2, Math.PI, () => boards(g, -w / 2, w / 2, y, (x) => top(-x), r.color, { seed: r.seed, inner: r.inner, holes: r.back?.map((h) => (x: number) => h(-x)), cuts: r.backCuts?.map((x) => -x) }));
+  for (const s of [1, -1] as const) sideBoards(g, (s * w) / 2, s, (u) => boards(g, -d / 2, d / 2, y, (q) => r.side(u(q)), r.color, { seed: r.seed + 1 + s, inner: r.inner, holes: (s > 0 ? r.right : r.left)?.map((h) => (q: number) => h(u(q))), cuts: r.sideCuts?.map(u) }));
+  for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.1, r.side((q * d) / 2) - 0.02, 0.1, (s * w) / 2, 0, (q * d) / 2, tone(r.color, 0.72), DRY);
+}
+export function regal(g: Geo, x: number, y: number, z: number, w: number, d = 0.2): void {
+  g.box(w, 0.035, d, x, y, z, C.hell, { snow: 0, glow: 0.2 });
+}
+/** Einmachglas mit Deckel */
+export function glas(g: Geo, x: number, y: number, z: number, color: number, k = 1): void {
+  saeule(g, 0.055 * k, 0.13 * k, x, y, z, color, { snow: 0, glow: 0.25 });
+  g.cyl(0.05 * k, 0.057 * k, 0.03 * k, x, y + 0.13 * k, z, C.rot, DRY, 6);
+}
+export function haengelampe(g: Geo, x: number, y: number, z: number, h: number, color: number): void {
+  stab(g, [x, y, z], [x, y - h, z], 0.01, C.tinte, DRY);
+  g.cyl(0.04, 0.15, 0.1, x, y - h - 0.08, z, color, DRY, 10);
+  g.ball(0.065, x, y - h - 0.1, z, C.warm, lampe, 7);
+}
+export function hocker(g: Geo, x: number, z: number, y: number, color: number, h = 0.36): void {
+  g.cyl(0.16, 0.16, 0.045, x, y + h - 0.045, z, color, DRY, 10);
+  times(3, (i) => { const a = i * 2.1; stab(g, [x + Math.cos(a) * 0.08, y + h - 0.04, z + Math.sin(a) * 0.08], [x + Math.cos(a) * 0.15, y, z + Math.sin(a) * 0.15], 0.018, tone(color, 0.7), DRY); });
+}
+export function sessel(g: Geo, x: number, y: number, z: number, ry: number, color: number): void {
+  g.at(x, y, z, ry, () => {
+    g.box(0.56, 0.26, 0.5, 0, 0.06, 0, color, DRY);
+    g.box(0.44, 0.09, 0.42, 0, 0.32, 0.03, tone(color, 1.25), DRY);
+    g.box(0.56, 0.52, 0.14, 0, 0.3, -0.24, color, { snow: 0, rx: -0.12 });
+    g.cyl(0.07, 0.07, 0.56, 0, 0.5, -0.29, color, { snow: 0, rz: Math.PI / 2 }, 9);
+    for (const s of [-1, 1]) { g.box(0.1, 0.2, 0.46, s * 0.27, 0.3, 0, color, DRY); g.cyl(0.06, 0.06, 0.46, s * 0.27, 0.27, 0, color, { snow: 0, rx: Math.PI / 2 }, 8); }
+  });
 }

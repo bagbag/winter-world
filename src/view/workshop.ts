@@ -5,7 +5,7 @@ import { WORKSHOP } from '../world/layout.ts';
 import { BELT_LEN, beltAt, type Parcel } from '../sim/parcels.ts';
 import { BELT_H, BOX, FLOOR, LEGS, LIFT, LIFT_TOP, LINE_Z, NIGHT, PODIUM, STUMP, TOP_RUN, legNo, testPose, topPose, type Factory, type StationId, type ToyKind } from '../sim/workshop.ts';
 import type { World } from '../sim/world.ts';
-import type { LightMap } from './lightmap.ts';
+import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
 import { ELF_SHAPES, putElf } from './workshop-crew.ts';
 import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, type Shape } from './workshop-kit.ts';
@@ -199,7 +199,7 @@ export class Workshop {
   private frustum = new THREE.Frustum();
   private bounds = new THREE.Sphere(new THREE.Vector3(-88, 5.5, 69), 34);
 
-  constructor(light: LightMap) {
+  constructor(light: Lights) {
     const r = buildRooms();
     const add = (m: THREE.Mesh, to: THREE.Group = this.group) => {
       m.matrixAutoUpdate = false;
