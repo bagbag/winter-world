@@ -8,7 +8,7 @@ import { C, FLOOR, bench, dry, globe, mark, pane, patch, plate, type GlassModel,
  */
 const L = 38, BACK = -1.5, EDGE = 1.65, ROOF = 16.5, ZB = -1.36, ZF = 1.42;
 /** Der Gruß hängt so hoch, dass man darunter auf das Gepäckdach sieht. */
-const BANNER = 4.72;
+const BANNER = 4.72, SPOTS = [-14.8, -10.6] as const;
 const top = (z: number) => 2.95 + (z - ZB) * 0.08, TILT = -Math.atan(0.08);
 export const POSTS = [-15, -9.9, -3.3, 2.4, 9.4, 15] as const;
 /** Bänke mit Blick zum Gleis */
@@ -31,7 +31,7 @@ function girder(g: Geo, x: number): void {
 
 export const platform: GlassModel = {
   name: 'Bahnsteig',
-  area: { x0: -19, x1: 19, z0: -2.7, z1: EDGE + 0.1, top: 5.5 },
+  area: { x0: -19, x1: 19, z0: -2.7, z1: 2, top: 5.9 },
   base: (g) => {
     // Unter dem Dach ist gefegt, draußen liegt Schnee.
     const deck = (x0: number, x1: number, snow: number) => g.box(x1 - x0, FLOOR + 0.12, EDGE - BACK, (x0 + x1) / 2, -0.12, (BACK + EDGE) / 2, 0xa59c91, { snow });
@@ -56,7 +56,7 @@ export const platform: GlassModel = {
     // Schnee: vom Hausdach gerutscht hinten, ein Saum vorn
     g.box(ROOF * 2 - 0.08, 0.13, 0.42, 0, top(ZB) + 0.05, ZB + 0.24, C.schnee, { rx: TILT });
     g.box(ROOF * 2 - 0.08, 0.05, 0.1, 0, top(ZF) + 0.045, ZF - 0.02, C.schnee, { rx: TILT });
-    for (const x of LAMPS) g.ball(0.12, x, 2.66, 0.6, C.warm, { glow: 4.6, snow: 0 }, 8);
+    for (const x of LAMPS) g.ball(0.12, x, 2.66, 0.6, C.birne, { glow: 4.6, snow: 0 }, 8);
     // Rückwand des Weihnachtsgrußes, am Westende über dem Dach
     g.box(7.56, 1.16, 0.08, -12.7, BANNER - 0.58, ZF - 0.02, 0x4a2a1c, { snow: 0.6 });
     g.box(7.7, 0.1, 0.2, -12.7, BANNER + 0.58, ZF - 0.02, C.schnee);
@@ -70,6 +70,14 @@ export const platform: GlassModel = {
     }
   },
   detail: (g) => {
+    // Zwei Strahler für den Gruß
+    dry((f) => {
+      for (const x of SPOTS) {
+        f.beam([x, BANNER + 0.55, ZF - 0.08], [x, BANNER + 0.95, ZF + 0.42], 0.022, C.eisen);
+        f.cone(0.15, 0.16, x, BANNER + 0.8, ZF + 0.42, C.eisen, {}, 10);
+        f.ball(0.07, x, BANNER + 0.8, ZF + 0.42, C.birne, { glow: 4 }, 7);
+      }
+    })(g);
     // Plattenfugen, Bordsteine, Rillen vor der Kante
     for (let i = 1; i < 38; i++) patch(g, 0.02, 2.7, -19 + i, FLOOR + 0.006, -0.1, 0x8a8177, { snow: 0 });
     for (const z of [-0.55, 0.45]) patch(g, L, 0.02, 0, FLOOR + 0.007, z, 0x8a8177, { snow: 0 });
@@ -154,7 +162,10 @@ export const platform: GlassModel = {
   },
   parts: [],
   pose: () => ({}),
-  lamps: LAMPS.map((x) => ({ x, y: 2.6, z: 0.6, r: 5, color: C.warm, power: 0.6 })),
+  lamps: [
+    ...LAMPS.map((x) => ({ x, y: 2.6, z: 0.6, r: 5, color: C.warm, power: 0.6 })),
+    ...SPOTS.map((x) => ({ x, y: BANNER + 0.8, z: ZF + 0.3, r: 4, color: C.warm, power: 0.7 })),
+  ],
   windows: [],
   signs: [
     { text: 'Frohe Weihnachten!', w: 7.4, h: 1, o: { bg: '#7d1f27', fg: '#ffe9bd', px: 128, lamp: 2.6 }, at: [-12.7, BANNER, ZF + 0.06], ry: 0 },

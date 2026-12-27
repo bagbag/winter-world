@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
 import { pose, type Path } from '../core/path.ts';
 import {
-  GRID, GX, GZ, HALF_X, HALF_Z, LAKE, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, crossingDefs, doorNode, hasWalk, heights, lakeDist, nodes,
+  GRID, GX, GZ, HALF_X, HALF_Z, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, crossingDefs, doorNode, hasWalk, heights, nodes,
   poi, railFront, railMain, railTown, river, roads, sidingOffset, tunnels, walk, workshopTop, zebras,
 } from '../world/layout.ts';
 import { Geo } from './geo.ts';
@@ -322,79 +322,15 @@ function skirt(): THREE.Mesh {
   return m;
 }
 
+/** Etwas Großes unter dem Eis: Ort x/z und Richtung, dazu `deep`, sein Leuchten. Setzt `regions/stadt/see`. */
 export const whale = { value: new THREE.Vector4(0, 0, 0, 0) };
 
-/** Eis auf dem See, offenes Wasser im Bach. Nachts zieht tief unten etwas Großes seine Bahn. */
+/** Offenes Wasser im Bach. Das Eis baut `regions/stadt/see`. */
 function water(): THREE.Group {
   const group = new THREE.Group();
-  const seg = 96;
-  const pos: number[] = [LAKE.x, LAKE.y, LAKE.z];
-  const idx: number[] = [];
-  for (let i = 0; i <= seg; i++) {
-    const a = (i / seg) * Math.PI * 2;
-    let r = 0.6;
-    while (r < 1.3 && lakeDist(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.z + Math.sin(a) * LAKE.rz * r) < 1.05) r += 0.01;
-    pos.push(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.y, LAKE.z + Math.sin(a) * LAKE.rz * r);
-    if (i) idx.push(0, i + 1, i);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
   const common = {
     vertexShader: 'varying vec3 vWp; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
   };
-  const ice = new THREE.Mesh(
-    g,
-    new THREE.ShaderMaterial({
-      uniforms: { ...U, uWhale: whale, uDeep: deep },
-      ...common,
-      fragmentShader: `${GLSL_COMMON}
-      uniform vec4 uWhale; uniform float uDeep; varying vec3 vWp;
-      float ell(vec2 p, vec2 r){ float k0=length(p/r), k1=length(p/(r*r)); return k0*(k0-1.0)/max(k1,1e-4); }
-      void main(){
-        vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp);
-        float n = vnoise(p*0.25), n2 = vnoise(p*1.4);
-        float cr = 1.0 - smoothstep(0.0, 0.035, abs(vnoise(p*0.42+7.0)-0.5)) ;
-        cr = max(cr, 0.7*(1.0 - smoothstep(0.0,0.03, abs(vnoise(p*0.9+2.0)-0.5))));
-        float shore = smoothstep(0.80,1.02, length((p-vec2(${LAKE.x}.0,${LAKE.z}.0))/vec2(${LAKE.rx.toFixed(1)},${LAKE.rz.toFixed(1)})));
-        vec3 ice = mix(vec3(0.16,0.33,0.42), vec3(0.34,0.55,0.63), n*0.6+0.25*n2);
-        ice = mix(ice, vec3(0.72,0.84,0.90), cr*0.35);
-        // Kufenspuren in Bahnen
-        float ring = length((p-vec2(${LAKE.x}.0,${LAKE.z}.0))/vec2(${LAKE.rx.toFixed(1)},${LAKE.rz.toFixed(1)}));
-        ice = mix(ice, vec3(0.80,0.88,0.93), 0.28*smoothstep(0.86,1.0,vnoise(vec2(ring*150.0, atan(p.y-34.0,p.x-78.0)*3.0)))*step(ring,0.76)*step(0.26,ring));
-        float drift = smoothstep(0.62,0.86, n*0.45+n2*0.25+shore*0.75+uCover*0.12);
-        ice = mix(ice, vec3(0.83,0.88,0.95), drift*0.9);
-        float fres = pow(1.0-clamp(V.y,0.0,1.0),4.0);
-        vec3 light = vec3(0.95,0.92,0.86)*uDay*0.95 + vec3(0.055,0.075,0.13);
-        vec3 c = ice*light + ice*texture2D(uLight, mapUv(p)).rgb*0.8;
-        // gespiegeltes Lampenlicht vom Ufer
-        vec2 rv = -V.xz/max(V.y,0.25)*1.6;
-        vec3 rl = vec3(0.0); for(int i=1;i<5;i++) rl += texture2D(uLight, mapUv(p + rv*float(i)*1.4 + (n2-0.5)*0.8)).rgb;
-        c += rl*0.10*(0.25+fres)*(1.0-drift);
-        c += fres*(1.0-drift)*(vec3(0.30,0.36,0.44)*uDay*0.6 + vec3(0.02,0.03,0.06));
-        c += uAurora*vec3(0.03,0.20,0.13)*(1.0-drift)*(0.4+fres);
-        // Unter dem Eis
-        if (uDeep > 0.001) {
-          vec2 dp = p + V.xz/max(V.y,0.3)*-1.1;
-          vec2 q = dp - uWhale.xy; float ca=cos(uWhale.z), sa=sin(uWhale.z); q = vec2(q.x*ca+q.y*sa, -q.x*sa+q.y*ca);
-          float bend = sin(uTime*0.9 + q.x*0.35)*0.10*(3.0-q.x)*0.35; q.y += bend;
-          float taper = mix(1.0, 0.22, smoothstep(0.5,-6.0,q.x));
-          float d = ell(q, vec2(6.2, 2.0*taper));
-          d = min(d, ell(vec2(q.x+6.3, abs(q.y)-0.95)*mat2(0.86,0.5,-0.5,0.86), vec2(0.55,1.15)));
-          d = min(d, ell(vec2(q.x-1.6, abs(q.y)-2.0)*mat2(0.8,0.6,-0.6,0.8), vec2(0.5,1.35)));
-          float body = 1.0 - smoothstep(-0.5,0.35,d);
-          float halo = exp(-max(d,0.0)*1.1);
-          float spots = smoothstep(0.80,0.93, vnoise(q*2.6))*body;
-          float eye = 1.0 - smoothstep(0.10,0.2, length(vec2(q.x-4.3, abs(q.y)-0.95)));
-          vec3 g = vec3(0.04,0.34,0.40)*halo*0.5 + vec3(0.08,0.62,0.66)*body*(0.30+0.35*smoothstep(-2.0,0.0,d)) + vec3(0.6,1.0,0.9)*spots*1.3 + vec3(1.0,0.95,0.7)*eye*1.6;
-          c += g*uDeep*(1.0-drift*0.75)*(1.0-cr*0.35);
-        }
-        gl_FragColor = vec4(applyMist(c, vWp, cameraPosition),1.0);
-      }`,
-    }),
-  );
-  group.add(ice);
-
   const rp: number[] = [], ri: number[] = [];
   const o = pose();
   for (let i = 0; i <= 40; i++) {

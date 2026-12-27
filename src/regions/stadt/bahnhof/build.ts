@@ -1,74 +1,103 @@
 import * as THREE from 'three';
+import { damp } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
-import { Clock } from '../../../view/clock.ts';
-import { KIND } from '../../../view/windows.ts';
-import type { Level, Scene } from '../../contract.ts';
-import { facing } from '../../place.ts';
-import { SNOW, WARM, WOOD } from '../farben.ts';
+import { Geo } from '../../../view/geo.ts';
+import { matStatic } from '../../../view/material.ts';
+import { Props } from '../../../view/props.ts';
+import type { Scene } from '../../contract.ts';
+import type { Model, Part, V3 } from '../../model.ts';
+import { place, type Placed } from '../../place.ts';
 import { gruss } from './gruss.ts';
+import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, kiosk, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
 
-const open: Level = (w) => (w.hour > 15.5 || w.hour < 8 ? 1 : 0);
-/** Anzeigetafel am Bahnsteig */
-function departures(w: World): string {
-  const { q, eta } = w.rail.trains.filter((t) => t.kind !== 'güter').map((t) => ({ q: t, eta: w.rail.eta(t) })).sort((a, b) => a.eta - b.eta)[0]!;
-  const when = eta === 0 ? 'abfahrbereit' : eta < 60 ? 'in Kürze' : 'pünktlich, später';
-  return `${q.name}: ${when}\nHerr Eilig: ${w.people.misses} × knapp`;
-}
+/** Bis hierher lohnen Zeiger der Dienststube, Türen, Zeitungsbündel und Klapptafeln. */
+const NEAR = 120;
+const STRIPE = { personen: '#2f7a4c', schienenbus: '#c8302a', güter: '#3f78b8' } as const;
+const at = (key: string): readonly [V3, number] => {
+  const p = placement.find((q) => q.key === key)!;
+  return [[p.x, p.y, p.z], p.ry];
+};
+/** Der Päckchenzug nimmt niemanden mit und steht deshalb nicht auf der Tafel. */
+const arrivals = (w: World) => w.rail.trains.filter((t) => t.kind !== 'güter').map((t) => ({ name: t.name, eta: w.rail.eta(t), stripe: STRIPE[t.kind as keyof typeof STRIPE] }));
+const halted = (w: World) => w.rail.trains.some((t) => t.stop === 'bahnhof' && (t.state === 'hält' || t.state === 'abfahrbereit'));
 
+/** Der Bahnhof am Tisch */
 export const scene: Scene = {
   build: (site) => {
-    const g = site.g;
-    g.at(-12, 0, 41.6, 0, () => {
-      const brick = 0xa8553d, trim = 0xe0d0b2;
-      g.box(17.4, 0.5, 4.2, 0, -0.18, 0, 0x837c74);
-      for (const [x, w, h] of [[-5.9, 5, 3.6], [0, 6.6, 5], [5.9, 5, 3.6]] as const) {
-        g.box(w, h, 3.7, x, 0.1, 0, brick);
-        g.box(w + 0.16, 0.2, 3.86, x, h - 0.1, 0, trim);
-        g.box(w + 0.1, 0.16, 3.8, x, 1.9, 0, trim);
-        g.roof(w + 0.6, 1.7, 4.4, x, h + 0.1, 0, 0x4c5560);
-        g.roof(w + 0.45, 1.7, 4.1, x, h + 0.27, 0, SNOW);
-      }
-      g.box(1.5, 1.9, 0.14, 0, 0.1, -1.86, 0x5c3a26, { snow: 0 });
-      g.box(1.5, 1.9, 0.14, 0, 0.1, 1.86, 0x5c3a26, { snow: 0 });
-    });
-    for (const x of [-19.2, -16.6, -14.2, -9.8, -7.4, -4.8]) for (const s of [-1, 1]) site.window({ m: facing(x, 1.25, 41.6 + s * 1.9, s > 0 ? 0 : Math.PI), w: 1.1, h: 1.15, kind: KIND.regal }, open);
-    for (const x of [-13.8, -12, -10.2]) for (const s of [-1, 1]) site.window({ m: facing(x, 3.5, 41.6 + s * 1.9, s > 0 ? 0 : Math.PI), w: 0.9, h: 1.2, kind: KIND.zufall }, open);
-    const clocks = [new Clock(-12, 5.35, 43.95, 0, 0.62, site.q), new Clock(-12, 5.35, 39.25, Math.PI, 0.62, site.q)];
-    // Bahnsteig und Dach
-    g.box(38, 0.42, 2.2, -12, -0.12, 45.55, 0x9b938a);
-    g.box(38, 0.05, 0.18, -12, 0.3, 46.45, 0xe9e2d2, { snow: 0 });
-    for (let x = -27; x <= 3; x += 5) {
-      g.cyl(0.08, 0.1, 2.7, x, 0.3, 44.7, 0x33493f, {}, 6);
-      g.beam([x, 2.6, 44.7], [x, 3, 46], 0.05, 0x33493f);
-    }
-    g.box(33, 0.12, 2.3, -12, 3, 45.3, 0x3f5b4f);
-    g.box(32.8, 0.16, 2.2, -12, 3.12, 45.3, SNOW);
-    for (let x = -25; x <= 1; x += 6.5) {
-      g.box(1.5, 0.08, 0.42, x, 0.75, 44.75, WOOD);
-      g.box(1.5, 0.4, 0.06, x, 0.85, 44.55, WOOD);
-      for (const s of [-0.6, 0.6]) g.box(0.08, 0.45, 0.4, x + s, 0.3, 44.75, 0x2c2c30);
-      g.ball(0.11, x + 2.4, 2.84, 45.3, WARM, { glow: 5, snow: 0 }, 6);
-      site.lamp({ x: x + 2.4, z: 45.6, r: 5, color: WARM, power: 0.6 });
-    }
-    const banner = site.sign({ text: gruss.text, w: 7.4, h: 1, o: { bg: '#7d1f27', fg: '#ffe9bd', px: 128, lamp: 2.6 }, at: [-12, 3.62, 46.42], ry: 0 });
-    g.box(7.6, 1.16, 0.08, -12, 3.04, 46.34, 0x4a2a1c, { snow: 0.6 });
-    const board = site.sign({ text: '', w: 2.6, h: 1, o: { bg: '#10243d', fg: '#ffe08a', border: '#d7dde6', px: 128 }, at: [-6.6, 2.3, 46.02], ry: 0 });
-    for (const x of [-28.5, 4.5]) {
-      site.sign({ text: 'Tellerrand', w: 2.6, h: 0.62, o: { bg: '#1c3f66', fg: '#ffffff' }, at: [x, 1.7, 45.1], ry: 0 });
-      g.box(2.7, 0.7, 0.06, x, 1.35, 45.05, 0xe8e8e8, { snow: 0.4 });
-      for (const k of [-1.1, 1.1]) g.cyl(0.05, 0.05, 1.5, x + k, 0.3, 45.03, 0x55585f, {}, 6);
-    }
+    const far = new THREE.Group(), near = new THREE.Group();
+    /** Bewegte Teile, gebündelt zu je einem Zeichenaufruf für fern und nah */
+    const moving: { name: string; draw: Part['draw']; o: THREE.Object3D; far: boolean }[] = [];
+    const roots: THREE.Group[] = [];
+    /** `visible` nennt Teile, die auch aus der Ferne in Bewegung bleiben. */
+    const put = <S>(model: Model<S>, key: string, visible: (part: string) => boolean = () => false): Placed<S> => {
+      const [pos, ry] = at(key), p = place(site, model, pos, ry);
+      for (const { name, draw } of model.parts) moving.push({ name: `${key}/${name}`, draw, o: p.parts.get(name)!, far: visible(name) });
+      roots.push(p.group);
+      return p;
+    };
+    // Das Haus baut seine Räume einzeln auf, sonst ruckelt es beim Näherkommen.
+    const [home] = at('gebäude');
+    const house = put({ ...station, detail: () => {} }, 'gebäude', (n) => n.startsWith('uhr/') || n === 'fahne');
+    for (const r of rooms) site.near(home[0] + r.x, home[2], (g) => g.at(...home, 0, () => r.draw(g)));
+    const [greeting, ...names] = platform.signs;
+    put({ ...platform, signs: names }, 'bahnsteig');
+    const [deck] = at('bahnsteig');
+    const banner = site.sign({ ...greeting!, text: gruss.text, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
+    const shop = put(kiosk, 'kiosk');
+    put(luggageRoof, 'gepäckdach');
+    put(trolley, 'wagen').pose({});
+    piles.forEach((p, i) => put(p, `stapel/${i + 1}`));
 
-    const group = new THREE.Group();
-    group.add(...clocks.map((c) => c.group));
-    let shown = '', greeting = gruss.text;
+    const g = new Geo();
+    g.q = site.q;
+    for (const p of placement) if (p.model.glass) g.at(p.x, p.y, p.z, p.ry, () => p.model.glass!(g));
+    const panes = g.mesh(glassMaterial(), false);
+    panes.renderOrder = 3;
+    far.add(panes);
+
+    const [inside, outside] = boards.map((b) => {
+      const f = flapBoard(b);
+      f.position.set(b.at[0], b.at[1], b.at[2]);
+      near.add(f);
+      return f;
+    });
+    const chalk = new Geo();
+    chalk.q = site.q;
+    chalk.at(...home, 0, () => tally(chalk));
+    const strokes = chalk.mesh(matStatic, false);
+    near.add(strokes);
+    const bundle = (list: typeof moving) => {
+      const props = new Props(Object.fromEntries(list.map((m) => [m.name, m.draw])), list.length, 0, site.q);
+      return { mesh: props.mesh, draw: () => {
+        props.begin();
+        for (const m of list) if (m.o.visible) props.put(m.name, m.o.matrixWorld);
+        props.end();
+      } };
+    };
+    const always = bundle(moving.filter((m) => m.far)), close = bundle(moving.filter((m) => !m.far));
+    far.add(always.mesh);
+    near.add(close.mesh);
+    let text = gruss.text, open = 0;
     return {
-      group,
-      update: (w) => {
-        for (const c of clocks) c.set(w.hour);
-        const s = departures(w);
-        if (s !== shown) board.write((shown = s));
-        if (gruss.text !== greeting) banner.write((greeting = gruss.text));
+      group: far,
+      detail: { group: near, until: NEAR },
+      update: (w, dt, eye) => {
+        if (gruss.text !== text) banner.write((text = gruss.text));
+        open = damp(open, halted(w) ? 1 : 0, 2.5, dt);
+        house.pose({ hour: w.hour, time: w.time, south: open, north: open * 0.6, wind: 0.5 + Math.sin(w.time * 0.7) * w.weather.wind * 0.4 });
+        const nearby = eye.distance <= NEAR;
+        // Frühmorgens liegen die Bündel des Tischrand-Boten vor dem Kiosk, bis zum Mittag sind sie verkauft.
+        if (nearby) shop.pose({ bundles: w.hour < 5 ? 0 : w.hour < 8 ? 4 : w.hour < 10 ? 3 : w.hour < 12 ? 2 : 1 });
+        for (const r of roots) r.updateMatrixWorld();
+        always.draw();
+        if (!nearby) return;
+        close.draw();
+        const misses = w.people.misses;
+        strokes.geometry.setDrawRange(0, (misses && ((misses - 1) % TALLY_MAX) + 1) * STROKE);
+        const all = timetable(arrivals(w), misses, boards[0]!.cols), rows = all.text.split('\n'), last = rows.length - 1;
+        inside!.write(all.text, all.stripes);
+        outside!.write(`${rows[0]}\n${rows[last]}`, [all.stripes[0], all.stripes[last]]);
+        for (const f of [inside!, outside!]) f.tick(w.time);
       },
     };
   },

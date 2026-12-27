@@ -13,7 +13,7 @@ import { lost } from './fundbuero.ts';
  */
 export const HALL = 3.3, WEST = -8.4, EAST = 7.85, NORTH = -1.7, SOUTH = 1.85, MIDDLE = 5.78;
 const T = 0.18, IN = 0.06, EAVE = 3.05, MID = (NORTH + SOUTH) / 2, SLOPE = 0.68, RIDGE = EAVE + (SOUTH - NORTH) / 2 * Math.tan(SLOPE);
-const AY = 2.9, AR = 3.42, FY = 3.2, FR = 2.2, CLOCK_Y = 6.12, CR = 0.95, CLOCK = 0.68;
+const AY = 2.9, AR = 3.42, FY = 3.2, FR = 2.2, CLOCK_Y = 6.4, CR = 0.95, CLOCK = 0.68;
 
 export type StationState = {
   /** Weltstunde */
@@ -80,11 +80,11 @@ function frontFine(g: Geo): void {
     dial(f, CLOCK, 0x6a4a22, true);
     f.torus(CLOCK * 1.18, 0.035, 0, 0, 0, C.messing);
   })(g));
-  // Keilsteine
+  // Keilsteine. Der Scheitel bleibt frei, dort sitzt die Uhr.
   for (let i = 0; i < 17; i++) {
-    const a = ((i + 0.5) / 17) * Math.PI, key = i === 8;
-    if (i % 2 && !key) continue;
-    g.box(key ? 0.3 : 0.27, key ? 0.42 : 0.3, 0.05, Math.cos(a) * (FR + 0.13), FY + Math.sin(a) * (FR + 0.13) - (key ? 0.17 : 0.15), 0.085, key ? 0xf0e4c8 : 0xcdbb98, { rz: a - Math.PI / 2, snow: 0.3 });
+    const a = ((i + 0.5) / 17) * Math.PI;
+    if (i % 2 || i === 8) continue;
+    g.box(0.27, 0.3, 0.05, Math.cos(a) * (FR + 0.13), FY + Math.sin(a) * (FR + 0.13) - 0.15, 0.085, 0xcdbb98, { rz: a - Math.PI / 2, snow: 0.3 });
   }
   // Zahnfries, Ziegelbänder, Eckquader
   for (let i = 0; i < 30; i++) g.box(0.1, 0.09, 0.07, (i / 29 - 0.5) * 6.6, 2.89, 0.045, C.stein, { snow: 0 });
@@ -100,14 +100,14 @@ function frontFine(g: Geo): void {
     }
     // Wandlaternen neben der Tür
     g.beam([s * 1.03, 2.3, 0], [s * 1.03, 2.38, 0.3], 0.022, C.eisenDunkel, { snow: 0 });
-    g.cyl(0.095, 0.065, 0.2, s * 1.03, 2.06, 0.3, C.warm, { snow: 0, glow: 3.8 }, 6);
+    g.cyl(0.095, 0.065, 0.2, s * 1.03, 2.06, 0.3, C.birne, { snow: 0, glow: 3.8 }, 6);
     g.cone(0.14, 0.12, s * 1.03, 2.26, 0.3, C.eisenDunkel, {}, 6);
   }
   // Verstreute dunklere Steine, damit die Ziegelwand nicht glatt ist
   for (let i = 0; i < 46; i++) {
     const a = scatter(i) * Math.PI, r = FR + 0.42 + scatter(i + 70) * 0.68, x = Math.cos(a) * r, y = 3.3 + Math.floor((Math.sin(a) * r) / 0.1) * 0.1;
     if (Math.hypot(x, y - AY) > AR - 0.15 || Math.hypot(x, y - CLOCK_Y) < CLOCK * 1.35) continue;
-    mark(g, 0.2, 0.08, x, y, 0.006, i % 3 ? C.ziegelDunkel : 0xb96a4e, { snow: 0 });
+    mark(g, 0.2, 0.08, x, y, i % 3 ? 0.006 : 0.01, i % 3 ? C.ziegelDunkel : 0xb96a4e, { snow: 0 });
   }
 }
 const frontGlass: Draw = (g) => {
@@ -185,7 +185,7 @@ function wallFine(g: Geo, x0: number, x1: number, holes: readonly Hole[], seed: 
   for (let i = 0; i < 46; i++) {
     const row = Math.floor(scatter(seed + i) * 20), x = x0 + 0.24 + (Math.floor(scatter(seed + i + 50) * ((x1 - x0 - 0.5) / 0.23)) + (row % 2) / 2) * 0.23, y = 0.72 + row * 0.1;
     if (holes.some(([a, b, c, d]) => x > a - 0.24 && x < c + 0.24 && y > b - 0.24 && y < d + 0.2)) continue;
-    mark(g, 0.2, 0.08, x, y, 0.006, i % 3 ? C.ziegelDunkel : 0xb96a4e, { snow: 0 });
+    mark(g, 0.2, 0.08, x, y, i % 3 ? 0.006 : 0.01, i % 3 ? C.ziegelDunkel : 0xb96a4e, { snow: 0 });
   }
   for (let i = 0; i < (x1 - x0) / 0.3; i++) g.box(0.09, 0.1, 0.06, x0 + 0.15 + i * 0.3, EAVE - 0.27, 0.03, C.stein, { snow: 0 });
 }
@@ -241,6 +241,65 @@ const OC = 0.225, OZ = NORTH + T + IN + 0.09;
 /** Pfeiffers eigene Uhr geht vor. Er nennt das vorausschauend. */
 const AHEAD = 4 / 60;
 
+function outside(g: Geo): void {
+  g.at(0, 0, SOUTH, 0, () => frontFine(g));
+  g.at(0, 0, NORTH, Math.PI, () => frontFine(g));
+  walls(g, (x0, x1, holes, i) => wallFine(g, x0, x1, holes, 100 + i * 100));
+  // Offener Dachstuhl
+  dry((f) => {
+    for (const x of [-7.9, -6.4, -4.9, 3.9, 5.3, 6.7]) {
+      f.box(0.1, 0.12, SOUTH - NORTH - 0.3, x, 3.02, MID, C.holzDunkel);
+      f.box(0.09, RIDGE - 3.3, 0.09, x, 3.1, MID, C.holzDunkel);
+      for (const s of [-1, 1]) f.beam([x, 3.1, MID + s * 0.8], [x, 3.72, MID + s * 0.05], 0.04, C.holzDunkel);
+    }
+  })(g);
+  // Eiszapfen an der Nordtraufe
+  const ey = RIDGE - Math.tan(SLOPE) * 2.02;
+  for (let i = 0; i < 34; i++) {
+    const x = i < 18 ? WEST + 0.1 + i * 0.28 : HALL + 0.2 + (i - 18) * 0.28, l = 0.1 + ((i * 7) % 5) * 0.05;
+    g.cone(0.028, -l, x, ey + 0.02, MID - 2.03, 0xc4e2f0, { snow: 0 }, 5);
+  }
+  // Anschlag an der Nordseite, Fußmatte, Abstreifer, Postkasten für verspätete Entschuldigungen
+  g.at(-6.6, 0, NORTH, Math.PI, () => dry((f) => {
+    f.box(1.4, 0.95, 0.06, 0, 1.2, 0.05, C.holzDunkel);
+    [[-0.44, 0.48, 0xf5ecd8], [0, 0.55, 0xbfd4e6], [0.44, 0.42, 0xf1d9a8]].forEach(([x, h, c], k) => {
+      f.box(0.36, h!, 0.015, x!, 1.28 + (k % 2) * 0.06, 0.09, c!);
+      for (let l = 0; l < 4; l++) f.box(0.24 - (l % 2) * 0.07, 0.022, 0.012, x!, 1.36 + l * 0.075 + (k % 2) * 0.06, 0.102, 0x6a5a48);
+      f.ball(0.02, x!, 1.24 + h! + (k % 2) * 0.06, 0.105, 0xc8302a, {}, 5);
+    });
+  })(g));
+  dry((f) => {
+    f.box(1.5, 0.02, 0.5, 0, FLOOR + 0.012, SOUTH - 0.62, 0x5b4030);
+    f.box(1.5, 0.02, 0.5, 0, FLOOR + 0.012, NORTH + 0.55, 0x5b4030);
+  })(g);
+}
+function officeClocks(g: Geo): void {
+  // Zifferblätter der Dienststube, darunter Schilder zum Ansehen statt Lesen: Haus, Pfeife, Fragezeichen
+  OFFICE_CLOCKS.forEach(([x, y], i) => g.at(x, y, OZ, 0, () => dry((f) => {
+    dial(f, OC, [0x6a4a22, C.messing, 0x35506b][i]!, true);
+    f.box(0.36, 0.17, 0.02, 0, -0.44, -0.03, C.papier);
+    if (i === 0) {
+      f.box(0.1, 0.06, 0.02, 0, -0.42, -0.015, 0xa8553d);
+      flat(f, [[-0.075, 0], [0.075, 0], [0, 0.055]], -0.004, C.schiefer);
+    } else if (i === 1) {
+      f.cyl(0.035, 0.035, 0.02, -0.03, -0.37, -0.012, C.messing, { rx: Math.PI / 2 }, 9);
+      f.box(0.1, 0.03, 0.02, 0.04, -0.36, -0.012, C.messing);
+    } else {
+      f.torus(0.03, 0.011, 0, -0.33, -0.012, 0xb23a34);
+      f.box(0.02, 0.03, 0.02, 0.006, -0.39, -0.012, 0xb23a34);
+      f.box(0.02, 0.02, 0.02, 0.006, -0.42, -0.012, 0xb23a34);
+    }
+  })(g)));
+}
+/** Nahdetails in Stücken, die sich ohne Ruckeln nacheinander aufbauen lassen; `x` ist die Mitte. */
+export const rooms: readonly { readonly x: number; readonly draw: Draw }[] = [
+  { x: 0, draw: outside },
+  { x: 0, draw: dry(hall) },
+  { x: -5.9, draw: dry(waiting) },
+  { x: 4.6, draw: (g) => { dry(office)(g); officeClocks(g); } },
+  { x: 6.8, draw: dry(lost) },
+];
+
 export const station: GlassModel<StationState> = {
   name: 'Bahnhof Tellerrand',
   area: { x0: WEST - 0.2, x1: EAST + 0.2, z0: -2.35, z1: 2.32, top: 8.3 },
@@ -284,7 +343,7 @@ export const station: GlassModel<StationState> = {
         g.box(w + 0.03, 0.08, VL, x, y - 0.04, VZ, C.kupfer, o);
         if (i > 1 && i < VN - 2) g.box(w + 0.02, 0.1, VL - 0.05, x + Math.cos(a) * 0.09, y + Math.sin(a) * 0.09 - 0.05, VZ, C.schnee, { ...o, snow: 1 });
       }
-      for (const z of [-0.58, 0.58]) g.box(w + 0.03, 0.1, 0.09, x, y - 0.05, VZ + z, C.rahmen, o);
+      for (const z of [-0.58, 0.58]) g.box(w + 0.06, 0.1, 0.09, x, y - 0.05, VZ + z, C.rahmen, o);
     }
     for (let i = 4; i <= VN - 4; i++) {
       const a = (i / VN) * Math.PI;
@@ -302,58 +361,7 @@ export const station: GlassModel<StationState> = {
     }
     dry(board)(g);
   },
-  detail: (g) => {
-    g.at(0, 0, SOUTH, 0, () => frontFine(g));
-    g.at(0, 0, NORTH, Math.PI, () => frontFine(g));
-    walls(g, (x0, x1, holes, i) => wallFine(g, x0, x1, holes, 100 + i * 100));
-    // Offener Dachstuhl
-    dry((f) => {
-      for (const x of [-7.9, -6.4, -4.9, 3.9, 5.3, 6.7]) {
-        f.box(0.1, 0.12, SOUTH - NORTH - 0.3, x, 3.02, MID, C.holzDunkel);
-        f.box(0.09, RIDGE - 3.3, 0.09, x, 3.1, MID, C.holzDunkel);
-        for (const s of [-1, 1]) f.beam([x, 3.1, MID + s * 0.8], [x, 3.72, MID + s * 0.05], 0.04, C.holzDunkel);
-      }
-    })(g);
-    // Eiszapfen an der Nordtraufe
-    const ey = RIDGE - Math.tan(SLOPE) * 2.02;
-    for (let i = 0; i < 34; i++) {
-      const x = i < 18 ? WEST + 0.1 + i * 0.28 : HALL + 0.2 + (i - 18) * 0.28, l = 0.1 + ((i * 7) % 5) * 0.05;
-      g.cone(0.028, -l, x, ey + 0.02, MID - 2.03, 0xc4e2f0, { snow: 0 }, 5);
-    }
-    // Anschlag an der Nordseite, Fußmatte, Abstreifer, Postkasten für verspätete Entschuldigungen
-    g.at(-6.6, 0, NORTH, Math.PI, () => dry((f) => {
-      f.box(1.4, 0.95, 0.06, 0, 1.2, 0.05, C.holzDunkel);
-      [[-0.44, 0.48, 0xf5ecd8], [0, 0.55, 0xbfd4e6], [0.44, 0.42, 0xf1d9a8]].forEach(([x, h, c], k) => {
-        f.box(0.36, h!, 0.015, x!, 1.28 + (k % 2) * 0.06, 0.09, c!);
-        for (let l = 0; l < 4; l++) f.box(0.24 - (l % 2) * 0.07, 0.022, 0.012, x!, 1.36 + l * 0.075 + (k % 2) * 0.06, 0.102, 0x6a5a48);
-        f.ball(0.02, x!, 1.24 + h! + (k % 2) * 0.06, 0.105, 0xc8302a, {}, 5);
-      });
-    })(g));
-    dry((f) => {
-      f.box(1.5, 0.02, 0.5, 0, FLOOR + 0.012, SOUTH - 0.62, 0x5b4030);
-      f.box(1.5, 0.02, 0.5, 0, FLOOR + 0.012, NORTH + 0.55, 0x5b4030);
-    })(g);
-    dry(hall)(g);
-    dry(waiting)(g);
-    dry(office)(g);
-    dry(lost)(g);
-    // Zifferblätter der Dienststube, darunter Schilder zum Ansehen statt Lesen: Haus, Pfeife, Fragezeichen
-    OFFICE_CLOCKS.forEach(([x, y], i) => g.at(x, y, OZ, 0, () => dry((f) => {
-      dial(f, OC, [0x6a4a22, C.messing, 0x35506b][i]!, true);
-      f.box(0.36, 0.17, 0.02, 0, -0.44, -0.03, C.papier);
-      if (i === 0) {
-        f.box(0.1, 0.06, 0.02, 0, -0.42, -0.015, 0xa8553d);
-        flat(f, [[-0.075, 0], [0.075, 0], [0, 0.055]], -0.004, C.schiefer);
-      } else if (i === 1) {
-        f.cyl(0.035, 0.035, 0.02, -0.03, -0.37, -0.012, C.messing, { rx: Math.PI / 2 }, 9);
-        f.box(0.1, 0.03, 0.02, 0.04, -0.36, -0.012, C.messing);
-      } else {
-        f.torus(0.03, 0.011, 0, -0.33, -0.012, 0xb23a34);
-        f.box(0.02, 0.03, 0.02, 0.006, -0.39, -0.012, 0xb23a34);
-        f.box(0.02, 0.02, 0.02, 0.006, -0.42, -0.012, 0xb23a34);
-      }
-    })(g)));
-  },
+  detail: (g) => rooms.forEach((r) => r.draw(g)),
   glass: (g) => {
     g.at(0, 0, SOUTH, 0, () => frontGlass(g));
     g.at(0, 0, NORTH, Math.PI, () => frontGlass(g));
@@ -381,9 +389,9 @@ export const station: GlassModel<StationState> = {
     { name: 'tür/dienst', at: [3.61, FLOOR, SOUTH - 0.09], draw: doorLeaf(0.68, 1.92, 1, 0x35506b) },
     {
       // Eine kleine Lok zeigt, woher der Wind kommt
-      name: 'fahne', at: [0, AY + VR + 0.37, VZ],
+      name: 'fahne', at: [0, AY + VR + 0.75, VZ],
       draw: (g) => {
-        g.cyl(0.03, 0.045, 0.75, 0, 0, 0, C.eisenDunkel, { snow: 0 }, 6);
+        g.cyl(0.03, 0.045, 1.13, 0, -0.38, 0, C.eisenDunkel, { snow: 0 }, 6);
         g.box(0.9, 0.05, 0.05, 0, 0.7, 0, C.messing, { snow: 0.4 });
         g.box(0.3, 0.13, 0.12, 0.05, 0.8, 0, C.messing, { snow: 0.4 });
         g.box(0.16, 0.24, 0.15, -0.17, 0.78, 0, C.messing, { snow: 0.4 });

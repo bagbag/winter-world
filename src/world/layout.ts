@@ -277,8 +277,17 @@ export function heightAt(x: number, z: number): number {
   return lerp(lerp(heights[k]!, heights[k + 1]!, u), lerp(heights[k + GX]!, heights[k + GX + 1]!, u), v);
 }
 export const BRIDGE = { x0: 69.6, x1: 78.2, z: 8 };
-/** Begehbare Höhe: Gelände, Brücke oder Eis. */
+const DECK = 0.3;
+/** Bahnsteig, Empfangsgebäude und die Rampe vom Fußweg herauf. 0 heißt: nicht am Bahnhof. */
+function stationFloor(x: number, z: number): number {
+  if (z < 39.9 || z > 46.65 || x < -31 || x > 7) return 0;
+  if (z >= 43.5 || (x > -20.4 && x < -4.15)) return DECK;
+  return x > -4.12 && x < -3.05 && z > 42.3 ? (DECK * (z - 42.3)) / 1.2 : 0;
+}
+/** Begehbare Höhe: Gelände, Brücke, Eis oder Bahnhof. */
 export function floorAt(x: number, z: number): number {
+  const deck = stationFloor(x, z);
+  if (deck) return deck;
   if (x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < WALK_EDGE + 0.3) return 0.04;
   if (x > 50 && z > 14 && lakeDist(x, z) < 1.02) return Math.max(LAKE.y, heightAt(x, z));
   return heightAt(x, z);
@@ -602,8 +611,8 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   const v0 = node(61.5, -20.4), v1 = node(61.6, -25.6), v2 = node(65.4, -28), v3 = node(68.4, -24.6), v4 = node(65.2, -20.8), chap = node(66.6, -22.6);
   link(v0, v1);
   link(v1, v2);
-  link(v2, v3);
-  link(v3, v4);
+  // Zwischen Kapelle und Sonnenterrasse hindurch; hinter der Kapelle ist kein Weg.
+  link(v3, v4, [[68.4, -24.6], [68.85, -24.6], [68.85, -22.45], [65.9, -22.35], [65.2, -20.8]]);
   link(v4, v0);
   link(v4, chap);
   poi.bergbahn = v0;

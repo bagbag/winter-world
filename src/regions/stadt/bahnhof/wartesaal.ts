@@ -58,8 +58,8 @@ function stove(g: Geo): void {
 }
 
 /** Reiseplakate der Gegenden: Leuchtturm, Bommelschaf, Streichholz. Bilder statt Wörter. */
-function poster(g: Geo, x: number, kind: number): void {
-  g.at(x, F + 1.12, WALL, 0, () => {
+function poster(g: Geo, x: number, z: number, ry: number, kind: number): void {
+  g.at(x, F + 1.12, z, ry, () => {
     const q = { glow: -0.2 }, p = (s: readonly P2[], l: number, c: number) => flat(g, s, 0.034 + l * 0.004, c, q);
     g.box(0.72, 0.96, 0.03, 0, 0, 0.012, C.holzDunkel);
     p(rect(-0.31, 0.05, 0.31, 0.91), 0, [0x8fc3dd, 0xf2d59a, 0xe9b28a][kind]!);
@@ -95,7 +95,10 @@ export function waiting(g: Geo): void {
   g.box(x1 - x0, 0.05, 0.07, (x0 + x1) / 2, F + 0.55, WALL + 0.02, C.holzHell);
   for (let i = 0; i < 14; i++) g.box(0.03, 0.5, 0.02, x0 + 1.4 + i * 0.26, F + 0.03, WALL + 0.055, 0x416656);
   stove(g);
-  for (const [x, k] of [[-6.05, 0], [-5.2, 1], [-4.35, 2]] as const) poster(g, x, k);
+  // Zwei neben dem Nordfenster, eines neben dem Durchgang zur Halle
+  poster(g, -6.08, WALL, 0, 0);
+  poster(g, -3.98, WALL, 0, 1);
+  poster(g, x1, 1.06, -Math.PI / 2, 2);
   bench(g, 1.5, -5.7, F, -1.12, 0, C.holz);
   bench(g, 0.9, -4.3, F, -1.12, 0, C.holz);
   bench(g, 1.6, -7.0, F, 1.32, Math.PI, C.holz);

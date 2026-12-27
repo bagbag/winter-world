@@ -4,12 +4,16 @@ import { pose } from '../core/path.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
 import type { World } from '../sim/world.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
+import { BENCH, HUT, PAVILION } from '../regions/stadt/see/masse.ts';
 import { buildBuildings, type Built, type Smoke } from './buildings.ts';
 import type { Engine } from './engine.ts';
 import { Figures } from './figures.ts';
 import { Geo } from './geo.ts';
 import { buildGround, contactShade } from './ground.ts';
-import { LightMap } from './lightmap.ts';
+import { Houses } from './houses/index.ts';
+import { townSite } from './houses/site.ts';
+import { TOWN } from './houses/town.ts';
+import { LightMap, type Lamp } from './lightmap.ts';
 import { U, matStatic } from './material.ts';
 import { buildTrees, plantTrees } from './nature.ts';
 import { Room } from './room.ts';
@@ -30,6 +34,9 @@ export class Stage {
   readonly room = new Room();
   private eng: Engine;
   private core: Built;
+  private homes: Houses;
+  /** Licht vor der Haustür, nach Hausnummer */
+  private porch: Lamp[];
   private windows: Windows;
   private lit = new Float32Array(houses.length);
   private tree = new Float32Array(houses.length);
@@ -44,16 +51,20 @@ export class Stage {
     this.eng = eng;
     const s = eng.scene;
     const g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
-    this.core = buildBuildings(g, wins, smokes, this.light);
+    const trees = plantTrees();
+    this.core = buildBuildings(g);
+    this.homes = new Houses(houses, townSite(trees), TOWN);
+    this.porch = Houses.lights(this.light, houses);
+    wins.push(...this.homes.wins);
+    smokes.push(...this.homes.smokes);
     this.scenery = new Scenery(w, this.light, wins, smokes, (...a) => this.sky.puff(...a));
     this.windows = new Windows(wins);
     this.windows.mesh.frustumCulled = false;
-    const trees = plantTrees();
     const shade = contactShade(
-      [...trees.map((t) => ({ x: t.x, z: t.z, r: 1.7 * t.s, k: 0.5 })), { x: -12, z: 5, r: 5, k: 0.6 }, { ...MARKET.carousel, r: 3, k: 0.6 }, { ...MARKET.pyramid, r: 2, k: 0.6 }, ...MARKET.tables.map(([x, z]) => ({ x, z, r: 0.7, k: 0.45 }))],
-      [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), { x: -22, z: -23.2, ry: 0, w: 7, d: 11 }, { x: -22, z: -15.8, ry: 0, w: 4, d: 4 }, { x: -12, z: 41.6, ry: 0, w: 17, d: 3.8 }, { x: 8.5, z: 56.4, ry: 0, w: 9, d: 4.2 }, { x: 58, z: 1.6, ry: 0, w: 6, d: 2.6 }],
+      [...trees.map((t) => ({ x: t.x, z: t.z, r: 1.7 * t.s, k: 0.5 })), { x: -12, z: 5, r: 5, k: 0.6 }, { ...MARKET.carousel, r: 3, k: 0.6 }, { ...MARKET.pyramid, r: 2, k: 0.6 }, ...MARKET.tables.map(([x, z]) => ({ x, z, r: 0.7, k: 0.45 })), { x: PAVILION.x, z: PAVILION.z, r: 3.6, k: 0.7 }],
+      [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), { x: -22, z: -23.2, ry: 0, w: 7, d: 11 }, { x: -22, z: -15.8, ry: 0, w: 4, d: 4 }, { x: -12, z: 41.6, ry: 0, w: 17, d: 3.8 }, { x: -0.9, z: 41.85, ry: 0, w: 2.2, d: 2.2 }, { x: -24.2, z: 41.75, ry: 0, w: 4.6, d: 2.6 }, { x: 8.5, z: 56.4, ry: 0, w: 9, d: 4.2 }, { x: 58, z: 1.6, ry: 0, w: 6, d: 2.6 }, { ...HUT, w: 5, d: 3 }, { ...BENCH, w: 2, d: 0.6 }],
     );
-    s.add(buildGround(shade), g.mesh(matStatic), this.core.group, this.scenery.group, this.windows.mesh, buildTrees(trees));
+    s.add(buildGround(shade), g.mesh(matStatic), this.core.group, this.homes.group, this.scenery.group, this.windows.mesh, buildTrees(trees));
     this.vehicles = new Vehicles(w);
     this.figures = new Figures(w);
     this.sky = new Sky(smokes);
@@ -122,12 +133,14 @@ export class Stage {
       this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, dt);
       this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, dt);
       this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!);
-      const l = this.core.porch[q.id]!;
+      const l = this.porch[q.id]!;
       l.on = undefined;
       l.power = 0.6 * this.lit[q.id]!;
     }
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
+    this.homes.view(this.eng.camera.position);
+    this.homes.doors.update(dt, w.people.list.filter((p) => p.visible));
 
     // Schranken und Signale
     for (const b of this.core.bars) b.pivot.rotation.z = (1 - smooth(0, 1, w.rail.crossings[b.i]!.bar)) * 1.42;

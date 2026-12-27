@@ -9,7 +9,7 @@ const DIAMOND = new THREE.OctahedronGeometry(1);
 /** Höhe des Gewölbes über x */
 const AT = (x: number): number => 2.9 + Math.sqrt(3.2 ** 2 - x * x);
 /** Tafel über den Schaltern, von der Bahnsteigseite durch Fächer und Glasdach zu lesen */
-export const HALL_BOARD = { at: [0, 3.22, DESK - 0.06] as const, w: 4.3, h: 1.12, rows: 4, cols: 22 };
+export const HALL_BOARD = { at: [0, 3.36, DESK - 0.06] as const, w: 4.3, h: 1.08, rows: 3, cols: 22 };
 
 /** Schalterwand und Tafelkasten: groß genug, um schon von weitem zu zählen */
 export function board(g: Geo): void {
@@ -82,7 +82,7 @@ export function hall(g: Geo): void {
     const x = (i - 2) * 0.95;
     g.beam([x, by + h / 2 + 0.12, bz - 0.05], [x, by + h / 2 + 0.24, bz + 0.2], 0.014, C.messing);
     g.cone(0.085, 0.09, x, by + h / 2 + 0.17, bz + 0.22, C.tanne, {}, 9);
-    g.ball(0.04, x, by + h / 2 + 0.17, bz + 0.22, C.warm, { glow: 4 }, 6);
+    g.ball(0.04, x, by + h / 2 + 0.17, bz + 0.22, C.birne, { glow: 4 }, 6);
   }
   // Große Leuchten
   for (const [x, y] of [[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const) globe(g, x, y, 0.55, AT(x), 0.19, 3.4);

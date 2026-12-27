@@ -19,9 +19,9 @@ const paper = (g: Geo, x: number, y: number, z: number, ry: number, rx = 0) => {
   g.box(0.2, 0.018, 0.27, x, y, z, C.papier, { ry, rx, glow: 0.05 });
   g.at(x, y, z, ry, () => {
     if (rx) return;
-    patch(g, 0.16, 0.035, 0, 0.02, -0.09, 0x3a3634);
-    patch(g, 0.07, 0.08, -0.04, 0.02, -0.01, 0x8fa3b0);
-    for (let i = 0; i < 3; i++) patch(g, 0.07, 0.012, 0.045, 0.02, -0.035 + i * 0.03, 0x8a8178);
+    patch(g, 0.16, 0.035, 0, 0.026, -0.09, 0x3a3634);
+    patch(g, 0.07, 0.08, -0.04, 0.026, -0.01, 0x8fa3b0);
+    for (let i = 0; i < 3; i++) patch(g, 0.07, 0.012, 0.045, 0.026, -0.035 + i * 0.03, 0x8a8178);
   });
 };
 export const bundle = (g: Geo): void => {
@@ -62,8 +62,9 @@ export const kiosk: GlassModel<KioskState> = {
         for (const q of [-0.2, 0.2]) f.box(0.32, 0.46, 0.03, q, F + 0.12, 0.05, 0x3b7c68);
         for (const q of [-0.2, 0.2]) f.box(0.16, 0.16, 0.02, q, F + 0.27, 0.07, 0xd9a441, { rz: Math.PI / 4 });
         if (!open) for (const q of [-0.2, 0.2]) f.box(0.32, 0.8, 0.03, q, F + 0.78, 0.05, 0x3b7c68);
-        for (let k = 0; k < 4; k++) f.cone(0.1, -0.15, (k - 1.5) * 0.24, H - 0.05, 0.42, k % 2 ? RED : C.papier, { sz: 0.15 }, 4);
-        f.ball(0.045, 0, H - 0.17, 0.4, C.warm, { glow: 4 }, 7);
+        // Vorn bleibt der Zeitungskopf frei.
+        if (i) for (let k = 0; k < 4; k++) f.cone(0.1, -0.15, (k - 1.5) * 0.24, H - 0.05, 0.42, k % 2 ? RED : C.papier, { sz: 0.15 }, 4);
+        if (i) f.ball(0.045, 0, H - 0.17, 0.4, C.birne, { glow: 4 }, 7);
       });
     }
     // Verkaufspult: Bote im Fächer, Hefte, Bonbongläser
@@ -109,7 +110,7 @@ export const kiosk: GlassModel<KioskState> = {
         }
       }
     });
-    f.ball(0.12, 0, 2.02, 0, C.warm, { glow: 4 }, 9);
+    f.ball(0.12, 0, 2.02, 0, C.birne, { glow: 4 }, 9);
     f.beam([0, 2.1, 0], [0, H, 0], 0.012, C.messing);
     f.cyl(0.16, 0.14, 0.05, -0.1, F + 0.32, -0.25, 0xb23a34, {}, 10);
     f.cyl(0.03, 0.1, 0.32, -0.1, F, -0.25, C.eisenDunkel, {}, 7);

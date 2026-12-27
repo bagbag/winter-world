@@ -174,7 +174,7 @@ export const luggageRoof: Model = {
       }
       f.beam([-0.4, H + 0.05, 0.3], [-0.4, 2.2, 0.3], 0.014, C.messing);
       f.cone(0.2, 0.12, -0.4, 2.12, 0.3, 0x2f5a4c, {}, 12);
-      f.ball(0.075, -0.4, 2.1, 0.3, C.warm, { glow: 4 }, 7);
+      f.ball(0.075, -0.4, 2.1, 0.3, C.birne, { glow: 4 }, 7);
       // Bildschild: ein Koffer
       f.box(0.8, 0.5, 0.05, 1.1, H - 0.1, D / 2 + 0.1, 0x1c3f66);
       f.box(0.42, 0.24, 0.02, 1.1, H + 0.0, D / 2 + 0.13, C.papier);

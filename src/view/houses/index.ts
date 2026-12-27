@@ -166,18 +166,38 @@ function gableTimber(p: Pen, l: Look, S: number, y: number, RH: number, wins: re
 /* ----------------------------------------------------------------- Szene */
 
 const CELL = 40;
-/** Ab hier entfallen Gliederung und Kleinkram, in Einheiten bis zur Kamera */
-const REACH = { trim: 330, near: 62 };
-type Cell = { x: number; y: number; z: number; r: number; trim: THREE.Mesh; near: THREE.Mesh };
+/** Ab hier entfallen die Teile, in Einheiten bis zur Kamera. Balken und Rahmen (`trim`) sähe man auch bei 290 noch fehlen. */
+const REACH = { trim: 330, fine: 190, near: 62, sign: 245 };
+const TIERS = ['trim', 'fine', 'near'] as const;
+const size = new THREE.Vector3();
+/** Gliederung. Dünnes und Winziges legt sie in `fine` ab, das früher entfällt; Leuchtendes trägt nachts weiter und bleibt. */
+class Trim extends Geo {
+  readonly fine = new Geo();
+  override at(...[x, y, z, ry, fn, scale]: Parameters<Geo['at']>): void {
+    super.at(x, y, z, ry, () => this.fine.at(x, y, z, ry, fn, scale), scale);
+  }
+  override add(...a: Parameters<Geo['add']>): this {
+    const [g, , , , sx, sy, sz, , o] = a;
+    if (!g.boundingBox) g.computeBoundingBox();
+    g.boundingBox!.getSize(size).multiply({ x: sx * (o?.sx ?? 1), y: sy * (o?.sy ?? 1), z: sz * (o?.sz ?? 1) });
+    const [, wide, long] = size.toArray().map(Math.abs).sort((p, q) => p - q) as [number, number, number];
+    if ((o?.glow ?? this.glow) !== 0 || (wide >= 0.11 && long >= 0.4)) return super.add(...a);
+    this.fine.q = this.q;
+    this.fine.add(...a);
+    return this;
+  }
+}
+type Cell = { x: number; y: number; z: number; r: number; trim: THREE.Mesh; fine: THREE.Mesh; near: THREE.Mesh };
 
-/** Viele Häuser: je Kachel ein Netz für Umriss, Gliederung und Kleinkram, dazu Türen und Schilder. */
+/** Viele Häuser: je Kachel ein Netz für Umriss, Gliederung, feine Gliederung und Kleinkram, dazu Türen und Schilder. */
 export class Houses {
   readonly group = new THREE.Group();
   readonly wins: Win[] = [];
   readonly smokes: Smoke[] = [];
   readonly doors: Doors;
-  readonly stats = { form: 0, trim: 0, near: 0 };
+  readonly stats = { form: 0, trim: 0, fine: 0, near: 0 };
   private cells: Cell[] = [];
+  private signs: THREE.Mesh[] = [];
 
   constructor(list: readonly Shell[], site: Site, overrides: Readonly<Record<number, Partial<Look>>> = {}) {
     const tiles = new Map<string, Shell[]>(), leaves: Leaf[] = [], boards: Sinks['boards'] = [];
@@ -186,19 +206,20 @@ export class Houses {
       tiles.set(k, [...(tiles.get(k) ?? []), h]);
     }
     for (const l of tiles.values()) {
-      const g = { form: new Geo(), trim: new Geo(), near: new Geo() };
+      const g = { form: new Geo(), trim: new Trim(), near: new Geo() };
       for (const h of l) drawHouse(h, site, { ...g, wins: this.wins, smokes: this.smokes, leaves, boards }, overrides[h.id]);
-      const form = g.form.mesh(matStatic), trim = g.trim.mesh(matStatic), near = g.near.mesh(matStatic, false);
+      const form = g.form.mesh(matStatic), trim = g.trim.mesh(matStatic), fine = g.trim.fine.mesh(matStatic, false), near = g.near.mesh(matStatic, false);
       form.geometry.computeBoundingSphere();
       const b = form.geometry.boundingSphere!;
-      this.cells.push({ x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, trim, near });
-      this.group.add(form, trim, near);
-      for (const k of ['form', 'trim', 'near'] as const) this.stats[k] += (k === 'form' ? form : k === 'trim' ? trim : near).geometry.getAttribute('position').count / 3;
+      this.cells.push({ x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, trim, fine, near });
+      this.group.add(form, trim, fine, near);
+      for (const [k, m] of Object.entries({ form, trim, fine, near }) as [keyof typeof this.stats, THREE.Mesh][]) this.stats[k] += m.geometry.getAttribute('position').count / 3;
     }
     for (const b of boards) {
       const m = sign(b.text, b.w, b.h, { px: 110, ...b.o });
       b.m.decompose(m.position, m.quaternion, m.scale);
       this.group.add(m);
+      this.signs.push(m);
     }
     this.doors = new Doors(leaves);
     this.group.add(this.doors.mesh);
@@ -211,7 +232,8 @@ export class Houses {
   view(cam: THREE.Vector3): void {
     for (const c of this.cells) {
       const d = Math.hypot(cam.x - c.x, cam.y - c.y, cam.z - c.z) - c.r;
-      for (const k of ['trim', 'near'] as const) c[k].visible = d < REACH[k] * (c[k].visible ? 1.1 : 1);
+      for (const k of TIERS) c[k].visible = d < REACH[k] * (c[k].visible ? 1.1 : 1);
     }
+    for (const s of this.signs) s.visible = cam.distanceTo(s.position) < REACH.sign;
   }
 }

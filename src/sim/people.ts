@@ -365,7 +365,7 @@ export class People {
         p.awake = true;
         yield* this.w.wait(this.rng.range(5, 25));
       }
-      const h = this.w.hour, r = this.rng();
+      const r = this.rng();
       const storm = this.w.weather.kind === 'sturm';
       if (storm || r < 0.12) {
         if (!p.inside) yield* this.goHome(p);
@@ -374,6 +374,7 @@ export class People {
         continue;
       }
       yield* this.goOut(p);
+      const h = this.w.hour; // erst vor der Tür: Beim Hinausgehen kann die Uhr verstellt werden
       if (h > 10 && h < 21 && r < 0.62) {
         p.note = 'bummelt zum Markt';
         yield* this.w.market.visit(p);

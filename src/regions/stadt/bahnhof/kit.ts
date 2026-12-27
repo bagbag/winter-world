@@ -11,7 +11,7 @@ export type GlassModel<S = void> = Model<S> & { readonly glass: Draw };
 export const C = {
   ziegel: 0xa8553d, ziegelDunkel: 0x8a4231, stein: 0xe0d0b2, sockel: 0x837c74, schiefer: 0x4c5560, schnee: 0xe6edf6,
   eisen: 0x2f5a4c, eisenDunkel: 0x203a32, rahmen: 0xefe6d2, holz: 0x8a5a34, holzHell: 0xb98650, holzDunkel: 0x5c3a26, messing: 0xd9a441,
-  kupfer: 0x5d9484, kessel: 0xb9683c, papier: 0xf5ecd8, dunkel: 0x1d1714, stahl: 0xb4bcc2, warm: 0xffc177, feuer: 0xff8a3c, tanne: 0x2c5b38,
+  kupfer: 0x5d9484, kessel: 0xb9683c, papier: 0xf5ecd8, dunkel: 0x1d1714, stahl: 0xb4bcc2, warm: 0xffc177, birne: 0xffe6c4, feuer: 0xff8a3c, tanne: 0x2c5b38,
 } as const;
 /** Fußboden der Halle und Oberkante des Bahnsteigs */
 export const FLOOR = 0.3;
@@ -123,7 +123,7 @@ export function suitcase(g: Geo, w: number, h: number, d: number, x: number, y: 
 export function globe(g: Geo, x: number, y: number, z: number, top: number, r = 0.14, glow = 3.6): void {
   g.beam([x, y + r, z], [x, top, z], 0.018, C.messing);
   g.cyl(r * 0.45, r * 0.7, 0.07, x, y + r * 0.8, z, C.messing, {}, 8);
-  g.ball(r, x, y, z, C.warm, { glow }, 9);
+  g.ball(r, x, y, z, C.birne, { glow }, 9);
 }
 /** Zifferblatt, Blick nach +z, Mitte im Ursprung von `at` */
 export function dial(g: Geo, r: number, rim: number, fine: boolean, face = 0xf7edd4): void {

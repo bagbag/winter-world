@@ -6,6 +6,21 @@ const F = FLOOR, WALL = -1.44;
 /** Tafel, auf der Pfeiffer über Herrn Eilig Buch führt */
 export const TALLY = { x: 5.1, y: 1.36, z: WALL + 0.05, w: 0.84, h: 0.56 } as const;
 
+const chalk = (g: Geo, ax: number, ay: number, bx: number, by: number) => mark(g, Math.hypot(bx - ax, by - ay), 0.014, TALLY.x + (ax + bx) / 2, TALLY.y + (ay + by) / 2, TALLY.z + 0.024, 0xf4f2ea, { rz: Math.atan2(by - ay, bx - ax), glow: -0.4 });
+/** So viele Striche passen auf die Tafel. Danach wischt Pfeiffer und fängt vorn an. */
+export const TALLY_MAX = 40;
+/** Ecken je Strich. Wer nur die ersten n Striche zeigen will, zeichnet n × STROKE Ecken. */
+export const STROKE = 6;
+/** Je Fehlversuch ein Strich, der fünfte quer */
+export function tally(g: Geo): void {
+  g.snow = 0;
+  for (let n = 0; n < TALLY_MAX; n++) {
+    const b = Math.floor(n / 5), k = n % 5, x = -0.35 + (b % 4) * 0.17, y = -0.02 - Math.floor(b / 4) * 0.13;
+    if (k < 4) chalk(g, x + k * 0.028, y, x + k * 0.028 + 0.005, y - 0.09);
+    else chalk(g, x - 0.015, y - 0.075, x + 0.1, y - 0.015);
+  }
+}
+
 export function office(g: Geo): void {
   for (let i = 0; i < 9; i++) patch(g, 2.36, 0.018, 4.55, F + 0.006, -1.2 + i * 0.34, 0x6e4526);
   // Uhrenbrett
@@ -14,18 +29,12 @@ export function office(g: Geo): void {
   // Kreidetafel mit Strichlisten, darüber ein rennendes Männchen
   g.box(TALLY.w + 0.1, TALLY.h + 0.1, 0.04, TALLY.x, TALLY.y - TALLY.h / 2 - 0.05, TALLY.z - 0.025, C.holzHell);
   g.box(TALLY.w, TALLY.h, 0.02, TALLY.x, TALLY.y - TALLY.h / 2, TALLY.z, 0x24312d);
-  const chalk = (ax: number, ay: number, bx: number, by: number) => mark(g, Math.hypot(bx - ax, by - ay), 0.014, TALLY.x + (ax + bx) / 2, TALLY.y + (ay + by) / 2, TALLY.z + 0.024, 0xf4f2ea, { rz: Math.atan2(by - ay, bx - ax), glow: -0.4 });
-  for (let n = 0; n < 28; n++) {
-    const b = Math.floor(n / 5), k = n % 5, x = -0.35 + (b % 4) * 0.17, y = -0.02 - Math.floor(b / 4) * 0.13;
-    if (k < 4) chalk(x + k * 0.028, y, x + k * 0.028 + 0.005, y - 0.09);
-    else chalk(x - 0.015, y - 0.075, x + 0.1, y - 0.015);
-  }
   g.ball(0.028, TALLY.x + 0.02, TALLY.y + 0.2, TALLY.z + 0.014, 0xf4f2ea, { sz: 0.3, glow: 0.4 }, 7);
-  chalk(0.01, 0.17, -0.03, 0.1);
-  chalk(-0.03, 0.1, 0.02, 0.05);
-  chalk(-0.03, 0.1, -0.09, 0.08);
-  chalk(0.0, 0.15, 0.06, 0.12);
-  chalk(0.0, 0.15, -0.07, 0.14);
+  chalk(g, 0.01, 0.17, -0.03, 0.1);
+  chalk(g, -0.03, 0.1, 0.02, 0.05);
+  chalk(g, -0.03, 0.1, -0.09, 0.08);
+  chalk(g, 0.0, 0.15, 0.06, 0.12);
+  chalk(g, 0.0, 0.15, -0.07, 0.14);
   g.box(0.09, 0.07, 0.01, TALLY.x + 0.09, TALLY.y + 0.07, TALLY.z + 0.014, 0xf4f2ea, { glow: 0.4 });
   // Schreibtisch: Telegraf, grüne Lampe, das Buch über Herrn Eilig, Tee
   g.at(4.98, F, -1.02, 0, () => {
@@ -44,7 +53,7 @@ export function office(g: Geo): void {
     g.cyl(0.07, 0.09, 0.02, -0.4, 0.68, -0.08, C.messing, {}, 12);
     g.cyl(0.012, 0.012, 0.24, -0.4, 0.7, -0.08, C.messing, {}, 6);
     g.cyl(0.06, 0.13, 0.1, -0.4, 0.92, -0.04, 0x2f8a5a, { glow: 1.8 }, 12);
-    g.ball(0.04, -0.4, 0.92, -0.04, C.warm, { glow: 4 }, 6);
+    g.ball(0.04, -0.4, 0.92, -0.04, C.birne, { glow: 4 }, 6);
     // Telegraf mit Papierstreifen bis auf den Boden
     g.box(0.24, 0.05, 0.18, 0.42, 0.68, 0.0, C.holzHell);
     g.cyl(0.07, 0.07, 0.03, 0.42, 0.8, -0.03, C.messing, { rx: Math.PI / 2 }, 14);

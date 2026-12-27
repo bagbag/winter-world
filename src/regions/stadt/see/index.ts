@@ -7,7 +7,7 @@ import { dock, frozenBoat } from './dock.ts';
 import { hockey } from './hockey.ts';
 import { hut, laceBench, learners, type HutState } from './hut.ts';
 import { pavilion, type PavilionState } from './pavilion.ts';
-import { HUT, PAVILION, RINK, STOOL } from './masse.ts';
+import { BENCH, HUT, PAVILION, RINK, STOOL } from './masse.ts';
 import { lightChain, reeds, snowBanks, thinIce } from './shore.ts';
 
 export { createIce, type Ice, type IceState } from './ice.ts';
@@ -23,7 +23,7 @@ const onIce = (model: Model<LakeState>, x: number, z: number, ry: number): Place
 /** Lagevorschlag in Tischkoordinaten. Alles steht außerhalb der Läuferbahnen und der Wege. */
 export const models: readonly Placed[] = [
   land(hut, HUT.x, HUT.z, HUT.ry),
-  land(laceBench, 80.4, 16, -0.17),
+  land(laceBench, BENCH.x, BENCH.z, BENCH.ry),
   onIce(learners, 89.1, 22.6, 0.12),
   land(pavilion, PAVILION.x, PAVILION.z, PAVILION.ry),
   { model: anglerSpot, x: STOOL.x, y: ANGLER_Y, z: STOOL.z, ry: 0 },
