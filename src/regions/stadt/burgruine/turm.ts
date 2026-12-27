@@ -1,0 +1,165 @@
+import { TAU, smooth } from '../../../core/math.ts';
+import type { Geo } from '../../../view/geo.ts';
+import type { Model, V3 } from '../../model.ts';
+import { DRY, F, LAGE, Netz, brocken, efeu, mauer, relief, wurf, type Loch, type Mauer, type Wand } from './kit.ts';
+import type { Stand } from './zustand.ts';
+
+/*
+ * Bergfried aus einer Papprolle. Winkel zählen ab +z (zum Betrachter) nach +x.
+ * Die Wand ist vorn bis auf Brusthöhe des oberen Podests eingestürzt, dahinter steigt die Spindeltreppe.
+ */
+const INNEN = 1.86, SPINDEL = 0.26;
+const aussen = (v: number): number => 2.3 - 0.026 * Math.max(0, v) + (v > KRANZ - 0.01 ? 0.2 : 0);
+const KRANZ = LAGE * 22, WEHR = LAGE * 24;
+const WAND: Wand = (u, v, s, p = 0) => {
+  const r = s > 0.5 ? aussen(v) + p - (1 - s) * 0.4 : INNEN - p + s * 0.4;
+  return [Math.sin(u) * r, v, Math.cos(u) * r];
+};
+/** Winkel in -π…π */
+const wende = (u: number): number => Math.atan2(Math.sin(u), Math.cos(u));
+/** Mauerkrone: vorn tief, links steil, rechts in Stufen hinauf zu den Zinnen */
+const krone = (u0: number): number => {
+  const u = wende(u0), rechts = u > 0, w = Math.abs(u), h = 4.5 + 5.1 * (rechts ? smooth(0.75, 2.15, w) : smooth(0.4, 1.15, w)) + (wurf(Math.floor(w * 5), rechts ? 3 : 8) - 0.5) * 0.7;
+  if (h < WEHR - 0.35) return h;
+  return (((u + TAU) * 9) / TAU) % 1 < 0.56 ? WEHR + LAGE * 3 : WEHR;
+};
+/** Treppe: beginnt neben der Tür und windet sich mit sinkendem Winkel hinauf. */
+export const TREPPE = { stufen: 32, hoch: 0.2, winkel: 0.235, von: 1.42 } as const;
+const PODEST = TREPPE.stufen * TREPPE.hoch;
+/** Winkel, an dem die Treppe das Podest erreicht, und Ende des Treppenlochs: darunter bleiben 1,5 Kopffreiheit. */
+const AN = TREPPE.von - TREPPE.stufen * TREPPE.winkel + TAU, LOCH = AN + 1.78;
+const TUER: Loch = { u0: 1.46, u1: 1.96, v0: 0, v1: 2 };
+const SCHARTEN: readonly Loch[] = [{ u0: -0.66, u1: -0.55, v0: 2, v1: 3.2 }, { u0: 2.7, u1: 2.81, v0: 2.8, v1: 4 }, { u0: 4.2, u1: 4.31, v0: 5.2, v1: 6.4 }].map((l) => (l.u0 < 0 ? { ...l, u0: l.u0 + TAU, u1: l.u1 + TAU } : l));
+/** Hier fehlt der Stein, und man sieht, woraus die Burg wirklich ist. */
+const PAPPE: Loch = { u0: 0.42, u1: 1.02, v0: 2.4, v1: 4 };
+const MAUER: Mauer = { at: WAND, u0: 0, u1: TAU, krone, fuss: () => -0.5, stein: TAU / 23, keim: 11, loch: [TUER, ...SCHARTEN], kahl: PAPPE, rund: true, glattInnen: true };
+
+const ring = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
+const keil = (n: Netz, a: number, b: number, r0: number, r1: number, y0: number, y1: number, farbe: number): void =>
+  n.block([ring(a, r0, y1), ring(b, r0, y1), ring(b, r1, y1), ring(a, r1, y1), ring(a, r0, y0), ring(b, r0, y0), ring(b, r1, y0), ring(a, r1, y0)], farbe);
+
+/* ---------------------------------------------- Bretterkammer im Turmkopf */
+/** Vorderwand als Sehne: Mitte M, längs L, nach vorn N */
+const VON = 2.36, BIS = 4.92, HAUS = 1.6;
+const A = ring(VON, INNEN - 0.05, PODEST), B = ring(BIS, INNEN - 0.05, PODEST), BREIT = Math.hypot(B[0] - A[0], B[2] - A[2]);
+const L = [(A[0] - B[0]) / BREIT, (A[2] - B[2]) / BREIT] as const, N = [-L[1], L[0]] as const, M = [(A[0] + B[0]) / 2, (A[2] + B[2]) / 2] as const;
+/** s längs der Vorderwand (rechts positiv), t davor */
+const K = (s: number, y: number, t: number): V3 => [M[0] + L[0] * s + N[0] * t, PODEST + y, M[1] + L[1] * s + N[1] * t];
+const DREH = Math.atan2(N[0], N[1]);
+const FENSTER = { s: 0.52, y: 0.62, w: 0.66, h: 0.66 } as const, KTUER = { s: -0.72, w: 0.62, h: 1.34 } as const;
+export const KAMMER: V3 = K(FENSTER.s, FENSTER.y + 0.33, 0);
+
+const grund = (g: Geo): void => {
+  mauer(g, MAUER);
+  const n = new Netz(), holz = new Netz();
+  // Kranz mit Kragsteinen, nur wo die Wand noch hoch genug steht
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; if (krone(a) > KRANZ + 0.3) keil(n, a - 0.05, a + 0.05, 2.02, 2.27, KRANZ - 0.34, KRANZ, F.werkstein); }
+  // Spindel und Stufen
+  for (let i = 0; i < TREPPE.stufen; i++) {
+    const a = TREPPE.von - i * TREPPE.winkel, y = (i + 1) * TREPPE.hoch;
+    keil(n, a, a - TREPPE.winkel - 0.03, SPINDEL - 0.04, INNEN + 0.01, y - 0.27, y, i % 3 ? F.werksteinDunkel : F.werkstein);
+  }
+  n.in(g, { snow: 0.12 });
+  g.cyl(SPINDEL, SPINDEL, PODEST + 0.3, 0, -0.3, 0, F.werksteinDunkel, { snow: 0.4 }, 8);
+  g.cyl(INNEN + 0.02, INNEN + 0.02, 0.3, 0, -0.28, 0, F.stein[4], { snow: 0.15 }, 18);
+  // Gewände der Tür
+  const gewaende = new Netz();
+  for (const u of [TUER.u0, TUER.u1]) for (let i = 0; i < 5; i++) keil(gewaende, u - 0.05, u + 0.05, 1.9, 2.36, i * 0.4 + 0.01, i * 0.4 + 0.39, i % 2 ? F.werkstein : F.werksteinDunkel);
+  keil(gewaende, TUER.u0 - 0.11, TUER.u1 + 0.11, 1.9, 2.38, 2, 2.34, F.werkstein);
+  gewaende.in(g, { snow: 0.8 });
+  // Podest: Bohlen als Keile, darunter Kragbalken
+  const m = 13, bis = AN + TAU;
+  for (let i = 0; i < m; i++) keil(holz, LOCH + ((bis - LOCH) * i) / m + 0.006, LOCH + ((bis - LOCH) * (i + 1)) / m - 0.006, SPINDEL - 0.03, INNEN + 0.02, PODEST - 0.12, PODEST, [F.brett, 0x7f5836, 0x9a6d46][i % 3]!);
+  // Kammer: Vorderwand aus Brettern mit Tür und Fenster
+  const wand = (s0: number, s1: number, y0: number, y1: number, c: number, t = 0.05): void => holz.block([K(s0, y0, t), K(s1, y0, t), K(s1, y1, t), K(s0, y1, t), K(s0, y0, 0), K(s1, y0, 0), K(s1, y1, 0), K(s0, y1, 0)], c);
+  const bretter = 15;
+  for (let i = 0; i < bretter; i++) {
+    const s0 = -BREIT / 2 + (BREIT * i) / bretter + 0.008, s1 = s0 + BREIT / bretter - 0.016, sm = (s0 + s1) / 2, c = [F.brett, F.brettHell, 0x80593a, 0x9b7048][Math.floor(wurf(i, 77) * 4)]!;
+    if (Math.abs(sm - KTUER.s) < KTUER.w / 2) wand(s0, s1, KTUER.h, HAUS, c);
+    else if (Math.abs(sm - FENSTER.s) < FENSTER.w / 2) { wand(s0, s1, 0, FENSTER.y, c); wand(s0, s1, FENSTER.y + FENSTER.h, HAUS, c); } else wand(s0, s1, 0, HAUS, c);
+  }
+  wand(KTUER.s - KTUER.w / 2 - 0.06, KTUER.s + KTUER.w / 2 + 0.06, 0, KTUER.h + 0.04, 0x6f7d74, 0.03);
+  for (const s of [-1, 1]) wand(FENSTER.s + s * 0.38 - 0.05, FENSTER.s + s * 0.38 + 0.05, FENSTER.y - 0.06, FENSTER.y + FENSTER.h + 0.06, F.brettHell, 0.08);
+  for (const y of [FENSTER.y - 0.05, FENSTER.y + FENSTER.h + 0.05]) wand(FENSTER.s - 0.43, FENSTER.s + 0.43, y - 0.05, y + 0.05, F.brettHell, 0.09);
+  // Pultdach, hinten an der Turmwand höher; obenauf Schnee
+  const weiss = new Netz(), dach = 12, tief = (s: number): number => Math.sqrt(Math.max(0.02, (INNEN - 0.02) ** 2 - s * s)) - Math.hypot(M[0], M[1]);
+  for (let i = 0; i < dach; i++) {
+    const s0 = -BREIT / 2 + (BREIT * i) / dach, s1 = s0 + BREIT / dach - 0.012, t0 = -Math.max(0.02, tief(s0)), t1 = -Math.max(0.02, tief(s1)), v = 0.34 + wurf(i, 6) * 0.12, y = (t: number): number => HAUS + 0.12 - t * 0.42;
+    const blatt = (net: Netz, lo: number, hi: number, vor: number, c: number): void => net.block([K(s0, y(vor) + lo, vor), K(s1, y(vor) + lo, vor), K(s1, y(t1) + lo, t1), K(s0, y(t0) + lo, t0), K(s0, y(vor) + hi, vor), K(s1, y(vor) + hi, vor), K(s1, y(t1) + hi, t1), K(s0, y(t0) + hi, t0)], c);
+    blatt(holz, 0, 0.06, v, i % 2 ? F.brettDunkel : 0x6d4b31);
+    blatt(weiss, 0.06, 0.15 + wurf(i, 9) * 0.05, v - 0.07, F.schnee);
+  }
+  holz.in(g, { snow: 0.25 });
+  weiss.in(g);
+  // Ofenrohr
+  const rohr = K(-1.05, 0, -0.5);
+  g.cyl(0.08, 0.08, 1.3, rohr[0], PODEST + 1.65, rohr[2], F.eisen, DRY, 8); g.cone(0.17, 0.13, rohr[0], PODEST + 3, rohr[2], F.eisen, {}, 8);
+  // Fensterloch, dunkel
+  const p = K(FENSTER.s, 0, 0.012);
+  g.box(FENSTER.w, FENSTER.h, 0.01, p[0], PODEST + FENSTER.y, p[2], 0x1b1a20, { ry: DREH, snow: 0 });
+  efeu(g, WAND, ranke, 330, 0.3, 21);
+};
+/** Mündung des Ofenrohrs */
+export const ROHR: V3 = (() => { const r = K(-1.05, 0, -0.5); return [r[0], PODEST + 3.15, r[2]] as const; })();
+
+/** Efeu links vorn bis unter die Zinnen, ein Ausläufer um die Tür */
+function ranke(r: (k: number) => number): readonly [number, number] | null {
+  // Drei Ranken aus einem Stock
+  const v = r(0) ** 1.35 * 9.4, zweig = Math.floor(r(3) * 3), mitte = [-1.5 - v * 0.05, -1.1 + v * 0.02, -0.85 + v * 0.055][zweig]!, breit = Math.max(0.07, 0.34 - v * 0.03), u = mitte + 0.1 * Math.sin(v * 1.6 + zweig * 2) + (r(1) - 0.5) * 2 * breit * r(2) ** 0.5;
+  if (v > [5.2, 9.4, 4.4][zweig]!) return null;
+  return v < krone(u) + 0.15 && !SCHARTEN.some((l) => wende(l.u0) - 0.05 < u && u < wende(l.u1) + 0.05 && v > l.v0 && v < l.v1) ? [u, v] : null;
+}
+
+const nah = (g: Geo): void => {
+  relief(g, MAUER);
+  efeu(g, WAND, ranke, 700, 0.17, 57);
+  efeu(g, WAND, (r) => { const v = r(0) * 3.4, u = 2.35 + 0.12 * Math.sin(v * 3) + (r(1) - 0.5) * (0.5 - v * 0.1); return [u, v]; }, 190, 0.16, 58);
+  // Wellpappe: reicht unter die Nachbarsteine, denn der Rand der Lücke folgt dem Verband
+  const n = new Netz(), wellen = 26, weg: V3 = [0, 3.2, 0];
+  const u = (i: number): number => PAPPE.u0 - 0.22 + ((PAPPE.u1 - PAPPE.u0 + 0.44) * i) / (wellen * 2), welle = (i: number, v: number): V3 => ring(u(i), aussen(v) - (i % 2 ? 0.03 : 0.1), v);
+  for (let i = 0; i < wellen * 2; i++) n.viereck(welle(i, PAPPE.v0 - 0.1), welle(i + 1, PAPPE.v0 - 0.1), welle(i + 1, PAPPE.v1 + 0.1), welle(i, PAPPE.v1 + 0.1), i % 2 ? F.pappe : F.pappeHell, weg);
+  n.in(g, DRY);
+  // Seil als Handlauf an der Spindel und Geländer vor dem Podest
+  for (const a of [4.98, 5.45, 5.95, 6.42]) { const p = ring(a, INNEN - 0.12, PODEST); g.cyl(0.03, 0.035, 0.72, p[0], PODEST, p[2], F.brettDunkel, { snow: 0.4 }, 6); }
+  for (const h of [0.36, 0.66]) for (let i = 0; i < 3; i++) { const a = [4.98, 5.45, 5.95, 6.42]; g.beam(ring(a[i]!, INNEN - 0.12, PODEST + h), ring(a[i + 1]!, INNEN - 0.12, PODEST + h), 0.018, 0xcdb084, { snow: 0.4 }); }
+  // Tür der Kammer: Bänder, Klinke, Fußmatte. Zwei Decken lüften auf dem Geländer.
+  const an = (s: number, y: number, t: number, w: number, h: number, d: number, c: number): void => { const p = K(s, y, t); g.box(w, h, d, p[0], p[1], p[2], c, { ry: DREH, snow: 0.1 }); };
+  for (const y of [0.25, 0.98]) an(KTUER.s - 0.12, y, 0.045, 0.4, 0.045, 0.02, F.eisen);
+  an(KTUER.s + 0.22, 0.62, 0.06, 0.05, 0.1, 0.05, F.senf); an(KTUER.s, 0.002, 0.24, 0.5, 0.02, 0.26, F.stroh);
+  an(FENSTER.s, FENSTER.y - 0.07, 0.15, 0.8, 0.04, 0.16, F.brettHell);
+  // Auf dem Fensterbrett: Tannenzapfen, der Größe nach
+  for (let i = 0; i < 4; i++) { const p = K(FENSTER.s - 0.27 + i * 0.17, FENSTER.y - 0.03, 0.17); g.cone(0.028 + i * 0.008, 0.08 + i * 0.022, p[0], p[1], p[2], 0x6a4528, { snow: 0.3 }, 7); }
+  // Besen neben der Turmtür, Fegerand
+  const b = ring(2.16, 2.52, 0);
+  g.beam([b[0] + 0.12, 0.3, b[2]], [b[0] - 0.12, 1.35, b[2] + 0.02], 0.024, F.brettHell, DRY); g.cone(0.13, 0.4, b[0] + 0.16, 0, b[2], F.stroh, { snow: 0.1 }, 8);
+  // Herabgefallenes am Fuß
+  for (let i = 0; i < 15; i++) { const a = -0.75 + wurf(i, 61) * 1.9, r = 2.5 + wurf(i, 62) * 1.1; brocken(g, Math.sin(a) * r, -0.1, Math.cos(a) * r, 0.25 + wurf(i, 63) * 0.4, i + 300); }
+  // Eiszapfen am Sturz und unter dem Kranz
+  for (let i = 0; i < 16; i++) { const a = 2.4 + wurf(i, 71) * 2.4, h = 0.18 + wurf(i, 72) * 0.4, p = ring(a, 2.2, KRANZ); g.cone(0.035, -h, p[0], KRANZ - 0.02, p[2], 0xcfe6f2, { snow: 0.2 }, 5); }
+};
+
+const laden = (g: Geo): void => {
+  // Angeschlagen am rechten Rand, hängt nach links
+  g.box(FENSTER.w + 0.04, FENSTER.h + 0.02, 0.035, -(FENSTER.w + 0.04) / 2, 0, 0, 0x5f7480, { snow: 0.05 });
+  for (const y of [0.1, 0.5]) g.box(FENSTER.w, 0.05, 0.02, -(FENSTER.w + 0.04) / 2, y, 0.025, F.brettHell, DRY);
+  g.cyl(0.05, 0.05, 0.01, -(FENSTER.w + 0.04) / 2, 0.31, 0.02, F.russ, { rx: Math.PI / 2, snow: 0 }, 10);
+};
+const scharnier = K(FENSTER.s + FENSTER.w / 2 + 0.02, FENSTER.y - 0.01, 0.115), scheibe = K(FENSTER.s, FENSTER.y, 0.03);
+
+export const bergfried: Model<Stand> = {
+  name: 'bergfried',
+  area: { x0: -3.7, x1: 3.7, z0: -2.6, z1: 3.7, top: 11.1 },
+  base: grund, detail: nah,
+  parts: [
+    { name: 'laden', at: scharnier, draw: laden },
+    { name: 'licht', at: scheibe, draw: (g) => {
+      g.box(FENSTER.w, FENSTER.h, 0.012, 0, 0, 0, F.warm, { glow: -2.6, snow: 0 });
+      g.box(0.03, FENSTER.h, 0.016, 0, 0, 0.004, F.brettDunkel, DRY); g.box(FENSTER.w, 0.03, 0.016, 0, FENSTER.h / 2, 0.004, F.brettDunkel, DRY);
+      // Vorhang, einen Spalt offen
+      for (const s of [-1, 1]) g.box(0.17, FENSTER.h, 0.016, s * 0.25, 0, 0.008, F.rot, { glow: -0.7, snow: 0 });
+    } },
+  ],
+  // Offen steht der Laden fast ganz an der Wand.
+  pose: (s) => ({ laden: { ry: DREH + (1 - s.laden) * 2.7 }, licht: { ry: DREH, show: s.licht } }),
+  lamps: [], windows: [], signs: [], smokes: [],
+};

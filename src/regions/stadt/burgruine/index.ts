@@ -1,0 +1,22 @@
+import { RUIN } from '../../../world/layout.ts';
+import type { Model, V3 } from '../../model.ts';
+import { DREHUNG, HOEHE, tisch } from './boden.ts';
+import { FEUER, hof } from './hof.ts';
+import { BECHER, HERD, palas } from './palas.ts';
+import { KAMMER, ROHR, bergfried } from './turm.ts';
+import type { Stand } from './zustand.ts';
+
+export { RUHE, flackern, folge, type Stand } from './zustand.ts';
+
+/** Fuß des Bergfrieds. Er steht ungedreht, damit der Bruch zum Betrachter zeigt. */
+const [TX, TZ] = tisch(-3.4, -1.6), TURM: V3 = [TX, HOEHE, TZ], MITTE: V3 = [RUIN.x, HOEHE, RUIN.z];
+const auf = (p: V3): V3 => { const [x, z] = tisch(p[0], p[2]); return [x, HOEHE + p[1], z]; };
+const amTurm = (p: V3): V3 => [TX + p[0], HOEHE + p[1], TZ + p[2]];
+/** Orte in Tischkoordinaten */
+export const ORTE = { feuer: auf(FEUER), herd: auf([HERD.x, 0.2, HERD.z + 0.5]), becher: auf(BECHER), kammer: amTurm(KAMMER), rohr: amTurm(ROHR) } as const;
+
+export const modelle: readonly { readonly model: Model<Stand>; readonly at: V3; readonly ry: number }[] = [
+  { model: bergfried, at: TURM, ry: 0 },
+  { model: palas, at: MITTE, ry: DREHUNG },
+  { model: hof, at: MITTE, ry: DREHUNG },
+];

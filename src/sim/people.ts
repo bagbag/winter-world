@@ -49,6 +49,9 @@ const LAST = ['Krume', 'Tannhuber', 'Zapf', 'Mütze', 'Stolle', 'Kessel', 'Nuss'
 
 export type Track = { x: number; z: number; heading: number; kind: 'fuchs' | 'mensch' };
 
+/** Sitzhöhe eines Erwachsenen. Kinder sitzen gleich hoch, ihre Beine sind nur kürzer. */
+const SEAT = 0.3;
+
 export class People {
   readonly w: World;
   list: Person[] = [];
@@ -733,7 +736,7 @@ export class People {
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * 3.4) / p.size : dt;
-      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift, 18, dt) : p.y;
+      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (p.pose === 'sitz' ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });
