@@ -209,6 +209,8 @@ const YARD: Record<Folk, readonly Thing[]> = {
 type Area = { x0: number; x1: number; z0: number; z1: number };
 /** Hof, Vorgarten und was an den Seitenwänden lehnt; nur auf freiem Boden. */
 export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
+  // Den Schulhof zeichnet das Areal post-schule
+  if (p.h.role === 'schule') return;
   const h = p.h, X = F.w / 2, Z = F.d / 2;
   const world = (x: number, z: number): [number, number] => [h.x + x * Math.cos(h.ry) + z * Math.sin(h.ry), h.z - x * Math.sin(h.ry) + z * Math.cos(h.ry)];
   const free = (a: Area) => {
