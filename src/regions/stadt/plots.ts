@@ -6,7 +6,7 @@ export const plots: readonly Plot[] = [
   plot('stadt/weihnachtsmarkt', 'Weihnachtsmarkt', 'Marktviertel', { triangles: 250_000, near: 120_000, calls: 25, lamps: 60, people: 45, ms: 0.5 }, [[-27.6, 3.4, -5.4, 15.4]], { marktW: [-25.6, 5], marktE: [1.6, 5], marktS: [-12, 13.6], marktN: [-12, -3.6] }),
   plot('stadt/werkstatt', 'Geschenkefabrik', 'Werkstatt', { triangles: 450_000, near: 300_000, calls: 40, lamps: 40, people: 25, ms: 0.8 }, [[-118, -60, 56, 75]]),
   plot('stadt/bahnhof', 'Bahnhof', 'Marktviertel', { ...mittel, near: 60_000 }, [[-31.5, 4, 38.4, 47]], { bahnhof: [-12, 39.4] }),
-  plot('stadt/bauhof', 'Bauhof', 'Marktviertel', klein, [[-42, 18, 51.5, 61]]),
+  plot('stadt/bauhof', 'Bauhof', 'Marktviertel', mittel, [[-42, 18, 51.5, 61]]),
   plot('stadt/altstadt', 'Altstadt', 'Marktviertel', { ...mittel, people: 40 }, [
     [-29, -15, -31, -10.6], [-63, -30.8, -46, -9.2], [-30.8, -28.7, -31, -9.2], [-49, -31.6, 9, 33.5], [-31.5, 5.4, 16.6, 34], [5.4, 24, 25.1, 34], [3.5, 33, -31, -12.7], [16.5, 24, -12.6, 3],
     [-5.5, 3.4, -31, -10.6], [-31.5, 36.5, -47, -29.9], [-63.2, -51.5, -9.3, 33], [32, 48, -27, 22], [-40.4, -28.7, -9.2, -5.5], [52, 66, 12, 19.5], [62.4, 71, -4, 3.6],

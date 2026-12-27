@@ -1,35 +1,69 @@
-import { hallSlot } from '../../../sim/parcels.ts';
-import type { Scene } from '../../contract.ts';
-import { SNOW, WARM } from '../farben.ts';
+import type { Vehicle } from '../../../sim/traffic.ts';
+import type { Person } from '../../../sim/people.ts';
+import type { World } from '../../../sim/world.ts';
+import type { Figure } from '../../../view/folk/folk.ts';
+import type { Scene, Site } from '../../contract.ts';
+import type { Model } from '../../model.ts';
+import { before, place, type Placed } from '../../place.ts';
+import { DECK, LIFT, SEATS, SLEIGH, breakRoom, sleigh, spots, trestles, workshop } from './index.ts';
 
+/** Bis hierher erkennt man den Schlitten hinter dem Tor. */
+const NEAR = 110;
+const home = (c: Vehicle): boolean => c.parked && c.lane === c.home.lane && c.s === c.home.s;
+
+/** Der Hubtisch steht dort, wo Sepp steht: unten, unter seinen Füßen oder auf Höhe der Rampe. */
+function lift(p: Person): number {
+  const [x0, , z0] = spots.rampe.at;
+  if (Math.abs(p.x - x0 - LIFT.x) < LIFT.w / 2 && Math.abs(p.z - z0 - LIFT.z) < LIFT.d / 2) return Math.min(DECK, Math.max(LIFT.low, p.y));
+  return p.lift > 0 ? DECK : LIFT.low;
+}
+/** Was das Salz angeht: Solange Schnee auf den Straßen liegt, wird gestreut, und der Vorrat sinkt. */
+const saltLeft = (w: World): number => 1 - 0.75 * Math.min(1, w.traffic.roadSnow());
+
+function put<S>(site: Site, s: { readonly model: Model<S>; readonly at: readonly [number, number, number]; readonly ry: number }): Placed<S> {
+  return place(site, s.model, s.at, s.ry);
+}
+
+/** Der Bauhof am Tisch */
 export const scene: Scene = {
   build: (site) => {
-    const g = site.g;
-    const goodsZ = 55.3;
-    g.box(28, 0.9, 2.7, -14, 0, goodsZ, 0x8d8478);
-    g.box(28.1, 0.1, 2.8, -14, 0.88, goodsZ, 0x7b5c40, { snow: 0.7 });
-    g.at(-24, 0.95, goodsZ, 0, () => {
-      g.box(7, 2.6, 2.4, 0, 0, 0, 0x7c4a34);
-      for (let x = -3.2; x <= 3.2; x += 0.64) g.box(0.07, 2.6, 2.48, x, 0, 0, 0x5e3727);
-      g.roof(7.7, 1.2, 3.4, 0, 2.55, 0, 0x4c5560);
-      g.roof(7.5, 1.2, 3.2, 0, 2.72, 0, SNOW);
-      g.box(1.8, 1.9, 0.1, 0.6, 0, 1.24, 0xb08a52, { snow: 0 });
-    });
-    for (let i = 0; i < 20; i += 2) {
-      const [x, y, z] = hallSlot(i);
-      g.box(1.3, 0.06, 2.1, x, y - 0.06, z + 0.55, 0x9c7a50, { snow: 0 });
-    }
-    g.at(8.5, 0, 56.4, 0, () => {
-      g.box(9, 3, 4.2, 0, 0, 0, 0xb9aa8c);
-      g.box(9.5, 0.2, 4.7, 0, 3, 0, 0x4c5560);
-      g.box(9.4, 0.22, 4.6, 0, 3.2, 0, SNOW);
-      for (const x of [-3, 0, 3]) {
-        g.box(2.3, 2.2, 0.1, x, 0, 2.12, 0x9b3b2f, { snow: 0 });
-        for (const y of [0.55, 1.1, 1.65]) g.box(2.3, 0.05, 0.12, x, y, 2.13, 0x74291f, { snow: 0 });
-      }
-    });
-    site.sign({ text: 'Bauhof & Winterdienst', w: 5, h: 0.55, o: { bg: '#d08a2c', fg: '#1f1a14' }, at: [8.5, 2.65, 58.56], ry: 0 });
-    for (const x of [-6, -18, 12]) site.lamp({ x, z: 58, r: 6, color: WARM, power: 0.6 });
-    return null;
+    const ramp = put(site, spots.rampe), salt = put(site, spots.salz), crane = put(site, spots.kran);
+    for (const s of [spots.schuppen, spots.halle, spots.kegel, spots.schnee]) put(site, s);
+    const [hx, , hz] = spots.halle.at;
+    // Die Räume sind nur durch die Tore und das Fenster zu sehen, von hinten braucht sie niemand.
+    const front = { seen: before(spots.halle.at, spots.halle.ry) };
+    for (const [dx, draw] of [[2, workshop], [0.25, trestles], [-3.6, breakRoom]] as const) site.near(hx + dx, hz, (g) => g.at(hx, 0, hz, 0, () => draw(g)), front);
+    const ride = site.part(sleigh, { until: NEAR, ...front });
+    ride.position.set(hx + SLEIGH.x, SLEIGH.y, hz + SLEIGH.z);
+
+    // Wer drinnen ist, ist draußen gerade nicht zu sehen.
+    const { crew } = site.world.people.loaders, { volta, w } = site.world.people;
+    const seated = (p: Person, [x, z, heading]: readonly [number, number, number], y: number, pose: Figure['pose'], hold: Figure['hold'] = ''): Figure =>
+      ({ x: hx + x, y, z: hz + z, heading, phase: p.phase, size: p.size, coat: p.coat, hat: p.hat, pose, hold, carry: false, alpha: 0 });
+    const sepp = seated(crew[0], SEATS.sepp, 0.36, 'sitz', 'becher'), bruno = seated(crew[1], SEATS.bruno, 0.36, 'sitz');
+    const phone = seated(volta, SEATS.phone, 0.08, 'plauder', 'becher');
+    /** Schlosser in der Grube, nur der Kopf und die Arme schauen heraus */
+    const smith: Figure = { x: hx + SLEIGH.x, y: 0.04, z: hz + 0.95, heading: Math.PI, phase: 2.1, size: 0.95, coat: 0.33, hat: 0.12, pose: 'arbeit', hold: '', carry: false, alpha: 0 };
+    const van = w.traffic.cars.find((c) => c.kind === 'elektro')!, plough = w.traffic.cars.find((c) => c.kind === 'räumer')!;
+
+    let down = 0;
+    return {
+      figures: [sepp, bruno, phone, smith],
+      update: (w, dt) => {
+        const wind = 0.25 + w.weather.wind;
+        crane.pose({ sway: Math.sin(w.time * 0.9) * wind, turn: Math.sin(w.time * 0.11) * 0.35 });
+        // Bei Schnee auf der Straße bekommt Flocke Nachschub, bevor es losgeht.
+        const goal = home(plough) && w.weather.snowfall > 0.02 ? 1 : 0;
+        down += (goal - down) * Math.min(1, dt * 1.2);
+        salt.pose({ fill: saltLeft(w), down });
+        const inside = (p: Person): number => (!p.visible && p.within === 'bauhof' ? 1 : 0), away = w.events.t.schlitten! >= 0;
+        sepp.alpha = inside(crew[0]);
+        bruno.alpha = inside(crew[1]);
+        phone.alpha = home(van) && !volta.visible ? 1 : 0;
+        smith.alpha = !away && w.hour > 7 && w.hour < 19.5 ? 1 : 0;
+        ramp.pose(lift(crew[0]));
+        ride.visible = !away;
+      },
+    };
   },
 };
