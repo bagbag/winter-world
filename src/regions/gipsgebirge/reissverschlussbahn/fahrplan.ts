@@ -1,0 +1,23 @@
+import { clamp } from '../../../core/math.ts';
+
+/** Abfahrten nach Hakens Tagesplan. Um elf kommt die Suppe mit, um eins ist sie oben. Abends steht der Wagen im Tal. */
+const ABFAHRT: readonly { readonly um: number; readonly bergauf: boolean }[] = [
+  { um: 7, bergauf: true }, { um: 9, bergauf: false }, { um: 11, bergauf: true }, { um: 13.6, bergauf: false }, { um: 15.2, bergauf: true }, { um: 17.2, bergauf: false },
+];
+/** Weltstunden für eine Fahrt; bei üblichem Tag etwa Tempo 3 */
+export const DAUER = 1.4;
+/** Anfahren und Bremsen, Anteil der Fahrt */
+const RAMPE = 0.12;
+const weich = (t: number): number => {
+  const v = 1 / (1 - RAMPE), a = clamp(t), b = Math.min(a, 1 - a), s = b < RAMPE ? (v * b * b) / (2 * RAMPE) : v * (b - RAMPE / 2);
+  return a < 0.5 ? s : 1 - s;
+};
+export type Stand = { /** 0 Tal … 1 Berg */ readonly weg: number; /** Bergauf rechts, bergab links */ readonly seite: 1 | -1; readonly faehrt: boolean; /** 0 fährt … 1 angezogen */ readonly bremse: number };
+/** Wo der Wagen zu einer Stunde steht, allein aus der Uhr */
+export function stand(hour: number): Stand {
+  let last = ABFAHRT[ABFAHRT.length - 1]!, t = 1;
+  for (const a of ABFAHRT) if (hour >= a.um) last = a, t = (hour - a.um) / DAUER;
+  if (hour < ABFAHRT[0]!.um) t = 1;
+  const f = weich(t), faehrt = t < 1;
+  return { weg: last.bergauf ? f : 1 - f, seite: last.bergauf ? -1 : 1, faehrt, bremse: faehrt ? 1 - Math.min(1, t / 0.02, (1 - t) / 0.03) : 1 };
+}

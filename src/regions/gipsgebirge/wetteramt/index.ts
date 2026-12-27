@@ -24,6 +24,3 @@ export const wetteramt: readonly Aufbau[] = [
   { model: raeumwerk, at: [-1.6, DECK, 6.15], ry: -0.19 },
   { model: ballon, at: [-14.9, DECK - 0.15, 0], ry: 0 },
 ];
-
-/** Tischkoordinaten. Der Drehort liegt fünf Einheiten nördlich des Kartenpunkts (20, −200), sonst stünde die Bergstation (20, −195) unter dem Sieb. */
-export const LAGE = { x: 20, y: 45, z: -205, ry: 0, eben: 9.8 } as const;

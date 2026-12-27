@@ -48,6 +48,8 @@ export function sack(g: Geo, x: number, y: number, z: number, k: number, ry: num
 /** Säule aus ungleichen Gipsscheiben */
 function saeule(g: Geo, x: number, z: number, h: number, r: number): void {
   const n = 4;
+  // Fuß im Boden: Neben der Trasse liegt das Gelände etwas tiefer als die Station
+  g.cyl(r * 0.9, r, 0.9, x, -0.9, z, C.gipsWarm, { snow: 0.2 }, 9);
   for (let i = 0; i < n; i++) {
     const q = r * (i % 2 ? 1.08 : 0.94), t = h / n;
     dreh(g, [[0, 0], [q * 0.92, 0], [q, t * 0.3], [q, t * 0.7], [q * 0.92, t], [0, t]], x, i * t, z, i % 2 ? C.gipsWarm : C.gips, { snow: 0.2, seg: 9 });

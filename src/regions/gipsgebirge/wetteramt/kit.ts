@@ -11,8 +11,9 @@ export const C = {
 } as const;
 /** Kein Schnee auf diesem Teil */
 export const DRY: Opt = { snow: 0 };
-/** Oberkante des Siebgewebes und Außenradius des Reifens */
-export const DECK = 5.4, RAND = 5.75, R = 8;
+export { DECK, R } from './masse.ts';
+/** Oberkante des Reifens */
+export const RAND = 5.75;
 export const GRAD = Math.PI / 180;
 
 export type P2 = readonly [number, number];

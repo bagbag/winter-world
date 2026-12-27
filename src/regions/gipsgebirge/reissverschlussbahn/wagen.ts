@@ -1,6 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { C, DRY, dreh, kreis, laterne, platte, put, rohr, type Model, type Pose, type V3 } from './kit.ts';
+import { STEIG } from './masse.ts';
 import { ZAHN_Y, type Fahrt, type Ort, type Trasse } from './trasse.ts';
 
 /**
@@ -8,7 +9,7 @@ import { ZAHN_Y, type Fahrt, type Ort, type Trasse } from './trasse.ts';
  * Jedes Abteil bleibt für sich waagerecht, bei Steigung wird der Zug von selbst zur Treppe.
  * Ursprung ist der Schieber auf der Trasse, bergauf zeigt nach +z.
  */
-export const BODEN = 1.36, LANG = 1.9;
+export const BODEN = STEIG, LANG = 1.9;
 const RAD = -1.62, ABTEIL = [-3.2, -5.9, -8.6] as const, R = 0.62;
 /** Letztes Stück hinter dem Schieber; so weit muss er mindestens ab Tal stehen. */
 export const ZUGLAENGE = 9.7;
