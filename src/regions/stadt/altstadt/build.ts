@@ -1,9 +1,154 @@
-import type { Scene } from '../../contract.ts';
-import { church } from './kirche.ts';
+import * as THREE from 'three';
+import { damp, smooth } from '../../../core/math.ts';
+import { DAY_SECONDS, type World } from '../../../sim/world.ts';
+import { Geo } from '../../../view/geo.ts';
+import { QUARTERS, quarterAt } from '../../../world/layout.ts';
+import type { Draw, Scene } from '../../contract.ts';
+import { WARM } from '../farben.ts';
+import { atlas, glasMaterial, raumMaterial, schein } from './fenster.ts';
+import { PLÄTZE, gemeinde, raum } from './innen.ts';
+import { FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
+import { BITTE, BRUNNEN, BÄLLE, HOF, LATERNEN, TAFEL, hofGrund, hofNah, laterne, platzGrund, platzNah, schneeball } from './platz.ts';
+import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, flügel, glocke, hahn, klöppel, tauben, zeiger } from './turm.ts';
+
+/** Die Kirche hängt am Netz der Nordstadt. */
+const Q = QUARTERS.indexOf('Nordstadt');
+/** Bis hierher lohnt der Blick durch die offene Tür. Jenseits davon bleibt sie zu. */
+const EINBLICK = 95;
+const ANDACHT = [17.3, 19.7] as const;
+
+/** Ausschlag der großen Glocke in rad. Volles Läuten um 0, 6, 12 und 18 Uhr mit drei Schlägen im Abstand von 2,2 s, sonst von 7 bis 21 Uhr ein Schlag (Klang: `stunde` in audio/cues.ts). */
+export function läuten(hour: number, dayRate: number): number {
+  if (dayRate > 1.5 || dayRate <= 0) return 0;
+  const voll = Math.round(hour), s = ((hour - voll) * DAY_SECONDS) / 24 / dayRate, h = voll % 24;
+  if (h % 6 === 0) return s < -5 || s > 13 ? 0 : 0.62 * smooth(-5, -0.6, s) * (1 - smooth(4.4, 13, s)) * Math.cos((s * Math.PI) / 2.2);
+  return h > 6 && h < 22 && s > 0 && s < 5 ? 0.09 * (1 - s / 5) ** 2 * Math.sin(s * 5) : 0;
+}
+/** Licht in der Kirche: ab dem Nachmittag, zur Andacht heller, je mehr Leute, desto mehr Kerzen */
+const lichter = (w: World, leute: number): number => (w.hour > 15.5 || w.hour < 1 ? 0.62 + 0.3 * Math.min(1, leute / 8) + (w.hour > ANDACHT[0] && w.hour < ANDACHT[1] ? 0.18 : 0) : w.hour > 8.6 && w.hour < 15.5 ? 0.12 : 0);
+const aushang = (h: number, leute: number): string =>
+  h > 17.9 && h < 19 && leute ? 'Pst.\nWir singen\ngerade.' : h >= 19 || h < 6 ? 'War schön.\nMorgen wieder,\n18 Uhr.' : 'Andacht\n18 Uhr. Kurz,\nes ist kalt.';
 
 export const scene: Scene = {
   build: (site) => {
-    const clock = church(site);
-    return { group: clock.group, update: (w) => clock.set(w.hour) };
+    const { g } = site, group = new THREE.Group(), innen = new THREE.Group();
+    group.position.set(ORT.x, 0, ORT.z);
+    innen.position.copy(group.position);
+    const mitQ = (q: number, draw: Draw): Draw => (h) => { const alt = h.q; h.q = q; draw(h); h.q = alt; };
+    const kirche = (draw: Draw): Draw => mitQ(Q, (h) => h.at(ORT.x, 0, ORT.z, 0, () => draw(h)));
+    kirche(grund)(g);
+    for (const n of nah) site.near(ORT.x + n.x, ORT.z + n.z, kirche(n.draw));
+    mitQ(Q, platzGrund)(g);
+    site.near(BRUNNEN.x, BRUNNEN.z, mitQ(Q, platzNah));
+    const hofQ = quarterAt(HOF.x, HOF.z);
+    mitQ(hofQ, hofGrund)(g);
+    site.near(HOF.x, HOF.z, mitQ(hofQ, hofNah));
+    for (const [x, z] of LATERNEN) {
+      const q = quarterAt(x, z);
+      laterne(g, x, z, q);
+      site.lamp({ x, z, r: 5.2, color: WARM, power: 0.75, q });
+    }
+    site.lamp({ x: HOF.x, z: HOF.z, r: 3.4, color: WARM, power: 0.4, q: hofQ });
+
+    /* Glas: außen leuchtet es nachts, innen lässt es tags die Sonne herein. Beides aus einem Bild. */
+    const bild = atlas(), außen = glasMaterial(bild), drinnen = glasMaterial(bild), holz = raumMaterial();
+    const scheiben = (material: THREE.Material, seite: 1 | -1): THREE.Mesh => {
+      const pos: number[] = [], nor: number[] = [], uv: number[] = [], v = new THREE.Vector3(), m = new THREE.Matrix4();
+      glas((b, f) => {
+        if (seite < 0 && f.bild === 'rose') return;
+        m.makeRotationY(f.ry).setPosition(f.x, f.y, f.z);
+        const t = b.toNonIndexed(), p = t.getAttribute('position'), n = new THREE.Vector3(Math.sin(f.ry) * seite, 0, Math.cos(f.ry) * seite), a = t.getAttribute('uv');
+        for (let i = 0; i < p.count; i += 3) for (const k of seite > 0 ? [0, 1, 2] : [0, 2, 1]) {
+          v.fromBufferAttribute(p, i + k).applyMatrix4(m);
+          pos.push(v.x, v.y, v.z);
+          nor.push(n.x, n.y, n.z);
+          uv.push(a.getX(i + k), a.getY(i + k));
+        }
+        t.dispose();
+      });
+      const b = new THREE.BufferGeometry();
+      b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      return new THREE.Mesh(b, material);
+    };
+    group.add(scheiben(außen, 1));
+    innen.add(scheiben(drinnen, -1));
+    const netz = (draw: Draw): THREE.Mesh => { const h = new Geo(); h.q = Q; draw(h); return h.mesh(holz, false); };
+    const bänke = netz(raum), leuteNetz = netz(gemeinde), je = leuteNetz.geometry.getAttribute('position').count / PLÄTZE.length;
+    innen.add(bänke, leuteNetz);
+
+    let glanz = 0, dunkel = 0, offen = 0, leute = 0, zettel = '';
+    // Farbige Flecken auf dem Schnee unter den Fenstern
+    for (const f of FENSTER) if (f.bild !== 'rose') site.lamp({ x: ORT.x + f.x + Math.sin(f.ry) * 1.5, z: ORT.z + f.z + Math.cos(f.ry) * 1.5, r: 2.3, color: schein(f.bild), power: 0.95, q: Q, on: () => glanz * dunkel });
+    site.lamp({ x: ORT.x, z: ORT.z + TZ + 3.3, r: 4.6, color: WARM, power: 0.7, q: Q });
+    site.lamp({ x: ORT.x, z: ORT.z + TZ + 2.7, r: 2.4, color: 0xffa24a, power: 0.9, q: -1, on: () => offen * (0.15 + glanz) });
+
+    /* Bewegtes. Alles hängt an `turm`, dessen Ursprung die Turmachse am Boden ist. */
+    const turm = new THREE.Group(), teil = (draw: Draw, x: number, y: number, z: number, eltern: THREE.Object3D = turm): THREE.Object3D => {
+      const o = site.part(mitQ(Q, draw));
+      o.position.set(x, y, z);
+      eltern.add(o);
+      return o;
+    };
+    turm.position.set(ORT.x, 0, ORT.z + TZ);
+    const uhren = SEITEN.map((ry, i) => {
+      const blatt = new THREE.Group(), nord = i === 2, r = nord ? UHR.nord.r : UHR.r, z = nord ? 2.17 : 2.14;
+      blatt.rotation.y = ry;
+      blatt.position.y = nord ? UHR.nord.y : UHR.y;
+      turm.add(blatt);
+      return [teil(zeiger(r, false), 0, 0, z, blatt), teil(zeiger(r, true), 0, 0, z + 0.035, blatt)] as const;
+    });
+    const große = teil(glocke(0.62), 0, JOCH, 0.36), großer = teil(klöppel(0.62), 0, JOCH, 0.36), kleine = teil(glocke(0.4), 0, JOCH + 0.1, -0.62), kleiner = teil(klöppel(0.4), 0, JOCH + 0.1, -0.62);
+    const links = teil(flügel(1), -TÜR.w / 2, 0, TÜR.z - TZ), rechts = teil(flügel(-1), TÜR.w / 2, 0, TÜR.z - TZ), gockel = teil(hahn, 0, HELM + 1.2, 0), schar = teil(tauben, 0, 12.05, 1.7);
+    const bälle = BÄLLE.map(([x, y, z]) => {
+      const o = site.part(schneeball);
+      o.position.set(x, y, z);
+      return o;
+    });
+    site.sign(BITTE);
+    const tafel = site.sign({ ...TAFEL, text: aushang(12, 0) });
+
+    return {
+      group,
+      detail: { group: innen, until: 240 },
+      update: (w, dt, eye) => {
+        leute = w.people.visits.crowd('kirche');
+        const strom = w.power.level[Q]!, flackern = 0.93 + 0.07 * Math.sin(w.time * 7.3) * Math.sin(w.time * 3.1), nahDran = Math.hypot(eye.x - ORT.x, eye.y - 3, eye.z - ORT.z) < EINBLICK;
+        glanz = damp(glanz, lichter(w, leute), 1.4, dt);
+        dunkel = 1 - smooth(0.05, 0.5, w.daylight);
+        // Ohne Strom bleiben die Kerzen.
+        const kerzen = glanz * 0.14 * flackern;
+        außen.emissive.setScalar(Math.max(glanz * strom, kerzen) * 1.3);
+        drinnen.emissive.setScalar(w.daylight * 1.5);
+        const hell = 0.03 + w.daylight * 0.18 + Math.max(glanz * strom, kerzen * 1.6) * 0.85;
+        holz.emissive.setRGB(hell, hell * (0.8 + 0.2 * w.daylight), hell * (0.56 + 0.44 * w.daylight));
+        // Offen steht sie zur Andacht und jedem, der gerade hineinwill; tagsüber einen Spalt.
+        const vorDerTür = w.people.list.some((p) => p.visible && Math.abs(p.x - ORT.x) < 0.7 && p.z < -12.2 && p.z > -13.8), h = w.hour;
+        const soll = !nahDran ? 0 : vorDerTür || (h > ANDACHT[0] && h < 18.4) || (h > 18.9 && h < ANDACHT[1]) ? 1 : h > 8.8 && h < 20 ? 0.62 : 0;
+        offen = damp(offen, soll, 2.6, dt);
+        innen.visible &&= nahDran && offen > 0.01 && eye.z > ORT.z + SCHIFF.z1;
+        leuteNetz.geometry.setDrawRange(0, Math.min(leute, PLÄTZE.length) * je);
+        const text = aushang(h, leute);
+        if (text !== zettel) tafel.write((zettel = text));
+
+        for (const [stunde, minute] of uhren) {
+          stunde.rotation.z = (-h / 12) * Math.PI * 2;
+          minute.rotation.z = -(h % 1) * Math.PI * 2;
+        }
+        const a = läuten(h, w.dayRate), b = läuten(h - 0.018 * w.dayRate, w.dayRate);
+        große.rotation.z = a;
+        großer.rotation.z = a * 0.45;
+        kleine.rotation.z = b * 1.1;
+        kleiner.rotation.z = b * 0.5;
+        links.rotation.y = offen * 1.75;
+        rechts.rotation.y = -offen * 1.75;
+        gockel.rotation.y = 0.5 + Math.sin(w.time * 0.21) * 0.5 + Math.sin(w.time * 1.7) * w.weather.wind * 0.35;
+        // Beim Läuten ziehen die Tauben die Köpfe ein.
+        schar.scale.y = 1 - Math.min(0.32, Math.abs(a) * 3);
+        // Je Besucher ein Schneeball, zwei hat niemand abgeholt.
+        bälle.forEach((o, i) => void (o.visible = i < 2 + leute));
+      },
+    };
   },
 };
