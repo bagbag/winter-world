@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { makeRng } from '../src/core/math.ts';
+import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
+import { hidden } from '../src/view/camera/evade.ts';
+import { driveOf } from '../src/view/camera/gestures.ts';
+import { CameraRig, type Setting } from '../src/view/camera/rig.ts';
+import { Sight, type Solid } from '../src/view/camera/sight.ts';
+import { citySolids, cityTerrain, cityWalls, movers } from '../src/view/camera/solids.ts';
+import { car, elf, person, train, type Subject } from '../src/view/camera/subjects.ts';
+import { plantTrees } from '../src/view/nature.ts';
+
+const FPS = 60;
+const flat = { half: [120, 75] as const, height: () => 0, hollows: [] };
+const house: Solid = { kind: 'quader', x: 0, z: 6, ry: 0, w: 8, d: 5, y0: 0, y1: 5 };
+const still = (x: number, z: number): Subject => ({ key: 'ziel', known: false, wide: 0.3, tall: 0.3, at: (_, o) => (Object.assign(o, { x, y: 0.9, z }), true) });
+
+function rigOf(solids: Solid[], over: Partial<Setting> = {}): CameraRig {
+  const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500);
+  return new CameraRig(cam, { sight: new Sight(flat, solids), walls: [], movers: () => [], room: { x0: -300, x1: 300, z0: -210, z1: 350 }, view: { min: 3.4, max: 166 }, rim: -4.4, ...over });
+}
+const run = (r: CameraRig, sec: number, each?: () => void): void => {
+  for (let i = 0; i < sec * FPS; i++) {
+    r.update(1 / FPS, false);
+    each?.();
+  }
+};
+const cover = (r: CameraRig): number => hidden(r.set.sight, r.shown.x, r.shown.y, r.shown.z, r.shown.yaw, r.shown.pitch, r.shown.dist, { wide: 0.3, tall: 0.3, half: Math.tan((16 * Math.PI) / 180), aspect: 16 / 9 });
+
+test('Sicht: Wand, Dach, Kegel und Gelände verdecken, daneben und darüber ist frei', () => {
+  const s = new Sight(flat, [house, { kind: 'dach', x: 30, z: 0, ry: 0, w: 8, d: 6, y0: 3, y1: 6 }, { kind: 'kegel', x: -30, z: 0, r0: 2, r1: 0.1, y0: 0, y1: 8 }]);
+  assert.equal(s.clear(0, 1, 0, 0, 1, 20), false);
+  assert.equal(s.clear(0, 1, 0, 0, 30, 20), true);
+  assert.equal(s.clear(9, 1, 0, 9, 1, 20), true);
+  assert.equal(s.clear(30, 4, -10, 30, 4, 10), false, 'durch das Dach');
+  assert.equal(s.clear(30, 5.5, -10, 30, 5.5, 10), false, 'knapp unter dem First');
+  assert.equal(s.clear(30, 1, -10, 30, 1, 10), true, 'unter dem Dach hindurch');
+  assert.equal(s.clear(-31.5, 6, -10, -31.5, 6, 10), true, 'neben der Spitze');
+  assert.equal(s.clear(-31.5, 0.5, -10, -31.5, 0.5, 10), false);
+  assert.equal(s.clear(60, 3, 0, 70, -3, 0), false, 'in den Boden');
+});
+
+test('Begleiten: ein Haus vor dem Ziel, die Kamera findet daneben oder darüber freie Sicht', () => {
+  const r = rigOf([house]);
+  r.jump({ x: 0, z: 0, yaw: 0, pitch: 0.42, dist: 15 }, true);
+  assert.ok(cover(r) >= 0.4, 'Vorbedingung: anfangs verdeckt');
+  r.follow(still(0, 0), 15, 'Ziel', false);
+  run(r, 5);
+  assert.ok(cover(r) < 0.1, `Verdeckung ${cover(r)}`);
+});
+
+test('Begleiten: ein Haus taucht auf, die Kamera weicht ohne Sprung aus', () => {
+  let block: Solid[] = [];
+  const r = rigOf([], { movers: () => block });
+  r.follow(still(0, 0), 15, 'Ziel', false);
+  run(r, 4);
+  const at = r.shown.yaw;
+  block = [{ ...house, x: Math.sin(at) * 6, z: Math.cos(at) * 6, ry: at }];
+  let last = r.shown.yaw, speed = 0, fastest = 0, jolt = 0;
+  run(r, 6, () => {
+    const v = (r.shown.yaw - last) * FPS;
+    jolt = Math.max(jolt, Math.abs(v - speed) * FPS);
+    fastest = Math.max(fastest, Math.abs(v));
+    speed = v;
+    last = r.shown.yaw;
+  });
+  assert.ok(cover(r) < 0.1);
+  assert.ok(fastest < 1, `Drehtempo ${fastest}`);
+  assert.ok(jolt < 6, `Beschleunigung ${jolt}`);
+});
+
+test('Wer dreht, behält seinen Winkel, auch wenn etwas im Weg ist', () => {
+  const r = rigOf([house]);
+  r.follow(still(0, 0), 15, 'Ziel', false);
+  run(r, 5);
+  // zurück vor das Haus
+  r.turn(-r.shown.yaw, 0.42 - r.shown.pitch);
+  run(r, 1);
+  const yaw = r.shown.yaw, pitch = r.shown.pitch;
+  run(r, 5);
+  assert.ok(Math.abs(r.shown.yaw - yaw) < 0.02 && Math.abs(r.shown.pitch - pitch) < 0.02, `${yaw} → ${r.shown.yaw}`);
+  assert.ok(r.peep.amount > 0.9, 'dafür wird das Hindernis durchsichtig');
+});
+
+test('Flug: jede Eingabe hält ihn an, Zurück führt zum vorigen Blick', () => {
+  const r = rigOf([]);
+  r.jump({ x: -60, z: 10, yaw: 0.3, pitch: 0.6, dist: 60 }, true);
+  run(r, 0.1);
+  const before = { ...r.shown };
+  r.travel({ x: 70, z: -20, dist: 40 }, 'Drüben', false);
+  run(r, 5);
+  assert.ok(Math.hypot(r.shown.x - 70, r.shown.z + 20) < 0.5);
+  assert.equal(r.previous(), 'voriger Blick');
+  assert.ok(r.back(false));
+  run(r, 5);
+  assert.ok(Math.hypot(r.shown.x - before.x, r.shown.z - before.z) < 0.5 && Math.abs(r.shown.dist - before.dist) < 0.5);
+  assert.equal(r.previous(), null);
+  r.travel({ x: 70, z: -20, dist: 40 }, 'Drüben', false);
+  run(r, 1);
+  r.pan(1, 0);
+  const x = r.shown.x;
+  run(r, 2);
+  assert.equal(r.flying, false);
+  assert.ok(Math.abs(r.shown.x - x) < 6 && r.shown.x < 60, 'bleibt unterwegs stehen');
+});
+
+test('Ruhige Darstellung: kein Gleiten, der Wechsel liegt unter der Abblende', () => {
+  const r = rigOf([]);
+  r.jump({ x: -60, z: 10, dist: 60 }, true);
+  r.travel({ x: 70, z: 0, dist: 40 }, 'Drüben', true);
+  let last = r.shown.x, dark = 0;
+  for (let i = 0; i < 60; i++) {
+    r.update(1 / FPS, true);
+    if (Math.abs(r.shown.x - last) > 0.01) dark = r.veil;
+    last = r.shown.x;
+  }
+  assert.ok(Math.abs(last - 70) < 0.1 && dark > 0.85, `Abblende ${dark}`);
+});
+
+test('Tischgrenze und Zoomgrenze halten', () => {
+  const r = rigOf([]);
+  for (let i = 0; i < 80; i++) r.pan(-900, 0);
+  r.zoom(1e-6);
+  run(r, 3);
+  assert.ok(r.shown.x <= 120.001);
+  assert.ok(Math.abs(r.height - 3.4) < 0.1);
+  r.zoom(1e6);
+  run(r, 3);
+  assert.ok(Math.abs(r.height - 166) < 2);
+});
+
+test('Schauebene: vor der Fabrik führt Ziehen durch die Etagen und oben weich ins Gelände', () => {
+  const r = rigOf([], { sight: new Sight(cityTerrain, []), walls: cityWalls }), w = cityWalls[0]!;
+  r.jump({ x: -81, y: w.low, z: 74, yaw: 0, pitch: 0.1, dist: 24 }, true);
+  let low = Infinity, high = -Infinity, step = 0, last = r.shown.y;
+  for (let i = 0; i < 260; i++) {
+    r.pan(0, 8);
+    r.update(1 / FPS, false);
+    low = Math.min(low, r.shown.y);
+    high = Math.max(high, r.shown.y);
+    step = Math.max(step, Math.abs(r.shown.y - last));
+    last = r.shown.y;
+  }
+  assert.ok(low < w.low + 0.5 && high > w.high(0) - 1.5, `${low} … ${high}`);
+  assert.ok(step < 1, `größter Schritt ${step}`);
+  assert.ok(r.goal.z < 71, 'hinter der Kante geht es auf dem Berg weiter');
+  // Kurz hinter der Kuppe anhalten: Die Kamera darf nicht in der Fabrik zurückbleiben und auch nicht hinausspringen.
+  r.jump({ x: -84, y: 17, z: 74, yaw: 0, pitch: 0.12, dist: 26 }, true);
+  r.update(1 / FPS, false);
+  let hop = 0, was = r.cam.position.y;
+  for (let i = 0; i < 400; i++) {
+    if (r.goal.z > 49) r.pan(0, 10);
+    r.update(1 / FPS, false);
+    hop = Math.max(hop, Math.abs(r.cam.position.y - was));
+    was = r.cam.position.y;
+  }
+  const p = r.cam.position;
+  assert.ok(r.goal.z < 50 && !r.set.sight.inHollow(p.x, p.y, p.z), `Kamera steckt in der Fabrik: ${p.toArray()}`);
+  assert.ok(hop < 1.5, `größter Kamerasprung ${hop}`);
+});
+
+test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {
+  const k = (key: string, code: string, shiftKey = false) => driveOf({ key, code, shiftKey });
+  assert.deepEqual(k('+', 'BracketRight'), ['zoom', -1]);
+  assert.deepEqual(k('-', 'Slash'), ['zoom', 1]);
+  assert.deepEqual(k('=', 'Equal'), ['zoom', -1]);
+  assert.deepEqual(k('+', 'Equal', true), ['zoom', -1]);
+  assert.equal(k('=', 'Digit0', true), null, 'Umschalt+0 ist auf deutscher Tastatur kein Zoom');
+  assert.deepEqual(k('W', 'KeyW', true), ['y', -1]);
+  assert.equal(k('Enter', 'Enter'), null);
+});
+
+test('Echte Welt: Figuren, Wichtel, Autos und Züge sind beim Begleiten fast immer frei zu sehen', () => {
+  const w = new World(), rng = makeRng(2024), sight = new Sight(cityTerrain, citySolids(plantTrees()));
+  let seen = 0, all = 0, fastest = 0;
+  for (let n = 0; n < 24; n++) {
+    for (let i = 0; i < DAY_SECONDS / 40 / STEP; i++) w.step(STEP);
+    const people = w.people.list.filter((p) => p.visible), elves = w.workshop.elves.filter((e) => e.visible), pick = <T>(l: readonly T[]): T => l[Math.floor(rng() * l.length)]!;
+    const s = n % 4 === 0 ? car(w, Math.floor(rng() * w.traffic.cars.length)) : n % 4 === 1 ? train(w, Math.floor(rng() * w.rail.trains.length)) : n % 4 === 2 && elves.length ? elf(pick(elves)) : people.length ? person(pick(people)) : train(w, 0);
+    const r = rigOf([], { sight, walls: cityWalls, movers: (t) => movers(w, t) }), q = new THREE.Quaternion(), o = { x: 0, y: 0, z: 0 };
+    r.jump({ x: 0, z: 0, yaw: rng() * 6, dist: 60 }, true);
+    r.follow(s, 16, 'Ziel', false);
+    for (let i = 0; i < 9 * 30; i++) {
+      w.step(STEP);
+      r.update(STEP, false);
+      if (r.flying || i < 130) q.copy(r.cam.quaternion);
+      else {
+        fastest = Math.max(fastest, q.angleTo(r.cam.quaternion) / STEP);
+        q.copy(r.cam.quaternion);
+        // Im Tunnel gibt es nichts zu sehen.
+        if (i % 6 || !s.at(0, o) || (cityTerrain.height(o.x, o.z) > o.y + 1.5 && !sight.inHollow(o.x, o.y, o.z))) continue;
+        sight.movers(movers(w));
+        all++;
+        const c = r.cam.position;
+        if (sight.clear(c.x, c.y, c.z, o.x, o.y, o.z, s.key, 1 - 0.25 / c.distanceTo(new THREE.Vector3(o.x, o.y, o.z)))) seen++;
+      }
+    }
+  }
+  assert.ok(all > 300 && seen / all > 0.93, `${seen} von ${all} frei`);
+  assert.ok(fastest < 1.2, `Drehtempo ${fastest}`);
+});

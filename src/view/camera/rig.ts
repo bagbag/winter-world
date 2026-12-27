@@ -68,6 +68,8 @@ export class CameraRig {
   private subject: Subject | null = null;
   /** Ankerpunkt an einer Schauebene; dann ist goal.y frei */
   private wall: ViewWall | null = null;
+  /** So weit wurde schon über ihren Rand hinausgezogen */
+  private over = 0;
   private flight: Flight | null = null;
   private past: Past[] = [];
   private place = 'voriger Blick';
@@ -203,9 +205,10 @@ export class CameraRig {
     if (this.wall) {
       const w = this.wall, face = Math.max(0.3, facing(w, yaw)), at = onWall(w, g.x, g.z), u = at.u + dx * k * face, y = g.y - (dy * k) / Math.max(0.4, Math.cos(pitch)), top = w.high(u);
       if (Math.abs(u) > w.w / 2) return this.detach(w, 0, u);
-      if (y > top + 0.8) return this.detach(w, -(y - top), u);
-      // Unten hört die Ebene auf; liegt davor Boden, geht es dort weiter.
-      if (y < w.low - 0.8 && this.ground(...offWall(w, u, 1.5)) !== null) return this.detach(w, w.low - y, u);
+      // Am Rand hält die Ebene kurz fest; erst wer weiterzieht, kommt aufs Gelände darüber oder davor.
+      const past = y > top ? y - top : Math.min(0, y - w.low);
+      this.over = past ? this.over + past : 0;
+      if (this.over > 0.8 || (this.over < -0.8 && this.ground(...offWall(w, u, 1.5)) !== null)) return this.detach(w, -this.over, u);
       return this.attach(w, u, y);
     }
     const s = Math.sin(yaw), c = Math.cos(yaw), f = (dy * k) / Math.max(0.35, Math.sin(pitch)), x = g.x + dx * k * c + f * s, z = g.z - dx * k * s + f * c;
@@ -227,6 +230,7 @@ export class CameraRig {
   }
   private detach(w: ViewWall, n: number, u = onWall(w, this.goal.x, this.goal.z).u): void {
     this.wall = null;
+    this.over = 0;
     [this.goal.x, this.goal.z] = offWall(w, u, n > 0 ? n : Math.min(n, -0.3));
   }
   private ground(x: number, z: number): number | null {
@@ -551,7 +555,8 @@ export class CameraRig {
       this.check = 0.1;
       const v = this.shown;
       this.prepare(0);
-      const bad = close && !this.dragging && hidden(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist)) >= 0.4;
+      // Frei schaut man auch auf Dächer; nur beim Begleiten steht fest, was zu sehen sein soll.
+      const bad = this.subject && close && !this.dragging && hidden(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist)) >= 0.4;
       this.blocked = bad ? this.blocked + 0.1 : 0;
     }
     if (this.blocked > 0.25) this.hold = 0.75;
@@ -572,11 +577,17 @@ export class CameraRig {
     pos.x = clamp(pos.x, room.x0 + 20, room.x1 - 20);
     pos.z = clamp(pos.z, room.z0 + 20, room.z1 - 20);
     // Über dem Boden bleiben: weich ab knapp einer Einheit, hart erst kurz davor
-    const h = this.set.sight.inHollow(pos.x, pos.y, pos.z) ? null : this.ground(pos.x, pos.z), k = 1 - Math.exp(-9 * dt);
+    const S = this.set.sight, inside = S.inHollow(v.x, v.y, v.z), k = 1 - Math.exp(-9 * dt);
+    // In einem Hohlraum steht die Kamera nur, wenn auch ihr Ziel darin liegt. Sonst gleitet sie durch die Decke hinaus.
+    const floor = (x: number, z: number): number => (inside && S.inHollow(x, pos.y, z) ? rim : (this.ground(x, z) ?? rim));
+    const h = S.inHollow(pos.x, pos.y, pos.z) ? null : this.ground(pos.x, pos.z);
     // Am Hang beginnt das Heben schon für die Stellen, an denen die Kamera gleich sein wird.
     const sx = pos.x - this.last.x, sz = pos.z - this.last.z, step = dt > 0 && Math.hypot(sx, sz) < 3 ? 1 / dt : 0;
-    let need = Math.max(rim, h === null ? rim : h + 0.8);
-    if (h !== null) for (const t of [0.2, 0.45, 0.75]) need = Math.max(need, (this.ground(pos.x + sx * step * t, pos.z + sz * step * t) ?? rim) + 0.8);
+    let need = rim;
+    for (const t of [0, 0.2, 0.45, 0.75]) {
+      const f = floor(pos.x + sx * step * t, pos.z + sz * step * t);
+      if (f > rim) need = Math.max(need, f + 0.8);
+    }
     this.last.x = pos.x;
     this.last.z = pos.z;
     this.rise += (Math.max(0, need - pos.y) - this.rise) * k;

@@ -29,6 +29,10 @@ const wrap = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math
 
 const BODY = [[-0.8, 0.8], [0.8, 0.8], [-0.8, -0.8], [0.8, -0.8]] as const;
 const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
+/** Abstände der feinen Suche */
+const FINE = [1, 0.75, 1.3] as const;
+/** So viele aussichtsreiche Plätze werden auch für später geprüft */
+const KEEP = 300;
 /** Verdeckung eines Blicks: 0 frei … 1 ganz verdeckt, dazu bis 0,5 für Nahes, das ins Bild ragt */
 export function hidden(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
@@ -141,7 +145,7 @@ export class Evader {
   /** Bester Standpunkt ohne Rücksicht auf den Weg dorthin: für Schnitte und Flüge. Setzt ihn sofort. */
   choose(aim: (t: number, out: Aim) => void, f: Frame, lim: Limits, prepare: (t: number) => void): void {
     const a = this.aim, at = [0, 1.5, 3.5];
-    let best = Infinity, yaw = 0, tilt = 0, near = 0;
+    let best = Infinity, raw = Infinity, yaw = 0, tilt = 0, near = 0;
     // Hier genügt jede zweite Neigung; andere Abstände nur, wenn der gewünschte nichts Freies bietet.
     for (const factor of NEAR) {
       const sum = new Float64Array(NY * NP);
@@ -156,9 +160,33 @@ export class Evader {
       }
       for (let k = 0; k < sum.length; k++) {
         const dy = wrap((k % NY) * YAW), dp = PS[Math.floor(k / NY)]! * PITCH, c = sum[k]! + 0.09 * Math.abs(dy) + 0.16 * Math.abs(dp) + (factor === 1 ? 0 : 0.12);
-        if (c < best) [best, yaw, tilt, near] = [c, dy, dp, Math.log(factor)];
+        if (c < best) [best, raw, yaw, tilt, near] = [c, sum[k]!, dy, dp, Math.log(factor)];
       }
-      if (best < 0.45) break;
+      if (raw < 0.1) break;
+    }
+    // Hinter Theken und unter Vordächern sind freie Plätze schmal; das grobe Raster läuft daran vorbei.
+    if (raw >= 0.1) {
+      type Spot = { dy: number; dp: number; factor: number; cost: number };
+      let spots: Spot[] = [];
+      for (const factor of FINE)
+        for (let i = 0; i < NY * 2; i++)
+          for (let q = PS[0]! * 2; q <= PS[NP - 1]! * 2; q++) {
+            const dy = wrap((i * YAW) / 2), dp = (q * PITCH) / 2, cost = 0.09 * Math.abs(dy) + 0.16 * Math.abs(dp) + 0.12 * Math.abs(Math.log(factor));
+            if (Math.abs(dy) <= lim.yaw + 1e-6 && cost < best) spots.push({ dy, dp, factor, cost });
+          }
+      for (const t of at) {
+        prepare(t);
+        aim(t, a);
+        spots = spots.filter((v) => {
+          const pitch = a.pitch + v.dp, d = a.dist * v.factor, cp = Math.cos(pitch), yw = a.yaw + v.dy;
+          if (v.dp && (pitch < lim.pitch[0] || pitch > lim.pitch[1])) return false;
+          // Verdeckte Mitte scheidet sofort aus, das hält die Suche billig.
+          if (!this.s.clear(a.x + Math.sin(yw) * cp * d, a.y + Math.sin(pitch) * d, a.z + Math.cos(yw) * cp * d, a.x, a.y, a.z, f.not, 1 - 0.25 / d)) return false;
+          return (v.cost += hidden(this.s, a.x, a.y, a.z, yw, pitch, d, f) / at.length) < best;
+        });
+        if (spots.length > KEEP) spots = spots.sort((u, v) => u.cost - v.cost).slice(0, KEEP);
+      }
+      for (const v of spots) if (v.cost < best) [best, yaw, tilt, near] = [v.cost, v.dy, v.dp, Math.log(v.factor)];
     }
     prepare(0);
     this.reset(yaw, tilt, near);

@@ -1,10 +1,15 @@
 /** Was der Kamera im Weg steht, aus Lageplan und Bauplänen. Maße wie in buildings.ts, market.ts, nature.ts und workshop-rooms.ts. */
 import { pose } from '../../core/path.ts';
+import { HUT, PAVILION } from '../../regions/stadt/see/masse.ts';
 import { FLOOR } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
 import {
-  HALF_X, HALF_Z, MARKET, PEAK, RUIN, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House, type Rect,
+  HALF_X, HALF_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House, type Rect,
 } from '../../world/layout.ts';
+import { lookOf, type Look } from '../houses/look.ts';
+import type { Site } from '../houses/pen.ts';
+import { townSite } from '../houses/site.ts';
+import { TOWN } from '../houses/town.ts';
 import type { Hollow, Solid, Terrain } from './sight.ts';
 import { carAt, trainAt } from './subjects.ts';
 import type { ViewWall } from './walls.ts';
@@ -19,12 +24,27 @@ const cone = (x: number, z: number, r0: number, r1: number, y0: number, y1: numb
 /** Lokale Lage in einem gedrehten Bau nach außen rechnen */
 const from = (x: number, z: number, ry: number) => (lx: number, lz: number): [number, number] => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
-export function houseSolids(h: House): Solid[] {
-  const top = h.y + h.floors * (h.role === 'chalet' ? 1.65 : 2) + 0.45;
-  const walls = box(h.x, h.z, h.w + 0.16, h.d + 0.16, h.y - 0.2, top, h.ry);
-  if (h.role === 'club') return [walls];
-  const rise = (h.gable ? h.w : h.d) * (h.role === 'chalet' ? 0.36 : h.style === 'holz' ? 0.5 : 0.62) + 0.17;
-  return [walls, h.gable ? roof(h.x, h.z, h.d + 0.7, h.w + 0.7, top, rise, h.ry + Math.PI / 2) : roof(h.x, h.z, h.w + 0.7, h.d + 0.7, top, rise, h.ry)];
+/** Wände und Dach nach denselben Entscheidungen, nach denen houses/index.ts das Haus zeichnet */
+export function houseSolids(h: House, site: Site, over: Partial<Look> = {}): Solid[] {
+  const look = { ...lookOf(h, site), ...over }, chalet = h.role === 'chalet', w = chalet ? h.w * 0.84 : h.w, top = h.y + h.floors * (chalet ? 1.65 : 2) + 0.45, L = from(h.x, h.z, h.ry);
+  if (h.role === 'club') {
+    // Oben offen: Man schaut von oben in die Werkstatt, nur Erdgeschoss und Außenwände stehen im Weg.
+    const out: Solid[] = [box(h.x, h.z, w, h.d, h.y - 0.2, h.y + 2.3, h.ry)];
+    for (const k of [-1, 1]) out.push(box(...L(k * (w / 2 - 0.1), 0), 0.42, h.d + 0.2, h.y + 2.3, top + 0.14, h.ry), box(...L(0, k * (h.d / 2 - 0.1)), w + 0.2, 0.42, h.y + 2.3, top + 0.14, h.ry));
+    return out;
+  }
+  const front = h.d / 2 + look.jetty * (h.floors - 1), depth = front + h.d / 2, [mx, mz] = L(0, (front - h.d / 2) / 2), out: Solid[] = [box(mx, mz, w + 0.16, depth + 0.1, h.y - 0.2, top, h.ry)];
+  const across = h.gable ? w : depth, along = h.gable ? depth : w, ry = h.ry + (h.gable ? Math.PI / 2 : 0), rise = Math.min(across * look.pitch, 4.4), y = top + 0.06;
+  // Schnee trägt etwa eine Handbreit auf; Überstand wie im Mittel der Dächer
+  if (look.roof === 'mansard') {
+    const knee = rise * 0.62;
+    out.push(box(mx, mz, along + 0.3, across * 0.95, y, y + knee, ry), roof(mx, mz, along + 0.4, across * 0.8, y + knee, rise - knee + 0.2, ry));
+  } else out.push(roof(mx, mz, along + (look.roof === 'sattel' ? 0.6 : 0.2), across + 0.8, y - 0.2, rise + 0.4, ry));
+  if (look.bay === 'turm') {
+    const [x, z] = L(look.hand * (w / 2 - 0.2), front - 0.2);
+    out.push(cone(x, z, 0.9, 0.9, h.y + 2, top + 0.75), cone(x, z, 1.05, 0.05, top + 0.75, top + 2.6));
+  }
+  return out;
 }
 export function treeSolid(t: TreeSpot): Solid {
   const y = heightAt(t.x, t.z) - 0.05, s = t.s;
@@ -35,9 +55,11 @@ export const blockSolid = (b: Block): Solid => box(b.x, b.z, b.w, b.d, heightAt(
 
 function station(): Solid[] {
   const out: Solid[] = [];
-  for (const [x, w, h] of [[-17.9, 5, 3.7], [-12, 6.6, 5.1], [-6.1, 5, 3.7]] as const) out.push(box(x, 41.6, w, 3.8, 0, h), roof(x, 41.6, w + 0.6, 4.4, h, 1.9));
-  // Bahnsteigdach mit Banner
-  return [...out, box(-12, 45.3, 33, 2.3, 3, 3.28), box(-12, 46.38, 7.6, 0.1, 3.04, 4.2)];
+  // Seitenflügel und Halle mit Bogengiebel. Das Glasdach am Bahnsteig hat so dichte Sprossen, dass man besser darunter schaut.
+  out.push(box(-12.28, 41.68, 16.3, 3.6, 0, 3.05), roof(-12.28, 41.68, 16.6, 4.1, 2.95, 1.75), box(-12, 41.68, 6.8, 3.7, 3, 4.6), roof(-12, 41.68, 3.9, 6.9, 4.6, 2.3, Math.PI / 2));
+  // Gepäckdach und Kiosk
+  out.push(box(-24.2, 41.75, 5, 3.4, 2.75, 3.05), cone(-0.9, 41.9, 1.5, 1.1, 0, 3));
+  return [...out, box(-12, 45.03, 33, 2.8, 2.9, 3.2), box(-24.7, 46.4, 7.6, 0.12, 4.1, 5.3)];
 }
 function market(): Solid[] {
   const out: Solid[] = [];
@@ -49,7 +71,11 @@ function market(): Solid[] {
     put(0, 0.75, 2.9, 0.7, 0.05, 1.03);
     put(0, -0.9, 2.8, 0.12, 0.05, i === 3 ? 1.15 : 2.13);
     put(-D * 1.38, 0, 0.12, 1.7, 0.05, i === 3 ? 0.95 : 2.13);
-    if (i !== 3) put(D * 1.38, 0.42, 0.12, 0.86, 0.05, 2.13);
+    if (i !== 3) {
+      put(D * 1.38, 0.42, 0.12, 0.86, 0.05, 2.13);
+      // Feld über der Tür
+      put(D * 1.38, -0.42, 0.12, 0.9, 1.71, 2.13);
+    }
     put(0, 0, 3.6, 2.8, 2.08, 2.35);
     out.push(roof(s.x, s.z, 3.3, 2.7, 2.35, 0.95, s.ry));
   });
@@ -61,11 +87,18 @@ function market(): Solid[] {
 }
 function landmarks(): Solid[] {
   const out: Solid[] = [];
-  // Kirche
-  out.push(box(-22, -23.2, 7.3, 11, 0, 6.1), roof(-22, -23.2, 11.6, 8, 6.05, 5.1, Math.PI / 2), cone(-22, -28.6, 2.6, 2.6, 0, 5.7), cone(-22, -28.6, 3, 0.1, 5.7, 9.1));
-  out.push(box(-22, -15.8, 4.1, 4.1, 0, 11.6), cone(-22, -15.8, 2.5, 0.1, 11.6, 19));
-  // Güterhalle und Bauhof
-  out.push(box(-14, 55.3, 28, 2.7, 0, 0.95), box(-24, 55.3, 7, 2.4, 0.9, 3.5), roof(-24, 55.3, 7.7, 3.4, 3.5, 1.3), box(8.5, 56.4, 9.5, 4.7, 0, 3.4));
+  // Kirche: Schiff, Chor, dann Turm mit vier Giebeln, Helm und Hahn
+  out.push(box(-22, -22.1, 7, 9, 0, 5.35), roof(-22, -22.1, 9, 8, 5.3, 4.55, Math.PI / 2), cone(-22, -27.1, 2.4, 2.4, 0, 4.95), cone(-22, -27.1, 2.7, 0.1, 4.95, 8.5));
+  out.push(box(-22, -15.8, 4.1, 4.1, 0, 14.8), roof(-22, -15.8, 4.1, 4.1, 14.8, 2.3), roof(-22, -15.8, 4.1, 4.1, 14.8, 2.3, Math.PI / 2), cone(-22, -15.8, 1.9, 0.1, 14.8, 24.9), box(-22, -15.8, 0.3, 0.3, 24.9, 26.2));
+  // Laderampe, Güterschuppen (vorn und zum Gleis hin offen) und Bauhof
+  out.push(box(-14, 55.3, 28, 2.7, 0, 0.95), roof(-24.5, 55.3, 7.4, 3.3, 3.1, 1.8), box(-24.5, 56.45, 6.8, 0.1, 2.95, 3.25), box(-24.5, 56.5, 0.98, 0.16, 0.98, 2.95));
+  for (const s of [-1, 1]) out.push(box(-24.5 + s * 3.36, 55.3, 0.08, 2.4, 0.98, 3.25), box(-24.5 + s * 2.135, 54.14, 2.37, 0.08, 0.98, 3.25));
+  // Fahrzeughalle: Rückwand, Seiten, Pfeiler, Sturz und Dach. Durch die beiden Tore sieht man hinein.
+  out.push(box(12, 54.28, 7.2, 0.16, 0, 3.2), box(12, 58.37, 7.2, 0.26, 2.7, 3.2), roof(12, 56.35, 4.8, 7.2, 3.1, 2.1, Math.PI / 2));
+  for (const x of [8.48, 15.52]) out.push(box(x, 56.3, 0.16, 4.2, 0, 3.2));
+  for (const x of [8.55, 12, 15.45]) out.push(box(x, 58.33, 0.36, 0.34, 0, 2.72));
+  // Salzturm auf Stelzen, Pausenraum, Kranmast, Adventskranz, Kegeltanne
+  out.push(box(-19.2, 55.7, 2.8, 2.6, 3.05, 5.7), box(6.4, 56.35, 4, 4.3, 0, 3.9), box(2.25, 54.95, 0.6, 0.6, 0, 6.7), box(0, 58.5, 2.2, 2.2, 2.9, 4.2), cone(-32.6, 56.5, 1.3, 0.1, 0, 3.6));
   for (const t of trafos) out.push(box(t.x, t.z, 1.8, 1.6, 0, 2.15, t.ry), roof(t.x, t.z, 2.1, 1.9, 2.1, 0.8, t.ry));
   // Tunnelportale: zwei Pfeiler und der Bogen darüber
   for (const p of portals) {
@@ -78,20 +111,26 @@ function landmarks(): Solid[] {
   for (const [x, z, y, w, ry] of [[61.2, -16.6, heightAt(61.2, -16.6), 4.6, -0.15], [80.4, -40.6, PEAK.y, 5, -0.7]] as const) out.push(box(x, z, w + 0.4, 4, y + 4.2, y + 4.65, ry), box(x, z, w, 3.6, y - 1.2, y + 0.3, ry));
   const ski = heightAt(105.3, -2.4) - 0.1;
   out.push(box(105.3, -2.4, 4.2, 3.6, ski, ski + 2.1, -Math.PI / 2), roof(105.3, -2.4, 5, 4.8, ski + 2.05, 1.9, -Math.PI / 2));
-  // Kapelle, Sternwarte
+  // Bergdorf: Kapelle, Alm, Sonnenterrasse mit Schirm, Heuschober. Die Alm ist vorn offen.
   const ky = heightAt(66.8, -25);
-  out.push(box(66.8, -25.2, 2.8, 4, ky, ky + 2.5), roof(66.8, -25.2, 4.7, 3.4, ky + 2.5, 2.05, Math.PI / 2), box(66.8, -23.6, 1.1, 1.1, ky, ky + 4.4), cone(66.8, -23.6, 0.8, 0.05, ky + 4.4, ky + 6.5));
-  out.push(cone(86.4, -45.4, 2.4, 2.3, PEAK.y - 0.3, PEAK.y + 2.6), cone(86.4, -45.4, 2.3, 1.2, PEAK.y + 2.4, PEAK.y + 4.6), box(83.4, -44.8, 3.7, 2.7, PEAK.y, PEAK.y + 2.35));
-  // Ruine: Turm und die beiden Mauern
-  const R = from(RUIN.x, RUIN.z, 0.4), ry = heightAt(RUIN.x, RUIN.z) - 0.2;
-  const [ax, az] = R(-3.4, -1.6);
-  out.push(cone(ax, az, 2.3, 2, ry, ry + 7.8), box(...R(2.8, -2.6), 9.4, 0.7, ry, ry + 2.4, 0.4), box(...R(7.6, 0.6), 0.7, 5.6, ry, ry + 1.8, 0.4));
+  out.push(box(66.8, -25.2, 2.9, 4.2, ky, ky + 2.35), roof(66.8, -25.2, 4.55, 3.5, ky + 2.34, 2, Math.PI / 2), box(66.8, -23.6, 1.4, 1.4, ky, ky + 5.5), cone(66.8, -23.6, 0.8, 0.05, ky + 5.5, ky + 8.1));
+  out.push(box(71.8, -20.88, 4.7, 2.75, ky - 0.6, ky + 0.36), box(71.8, -22.19, 4.7, 0.14, ky + 0.36, ky + 2.65), roof(71.8, -20.88, 5.3, 3.45, ky + 2.65, 1.2));
+  for (const s of [-1, 1]) out.push(box(71.8 + s * 2.29, -20.88, 0.14, 2.75, ky + 0.36, ky + 2.65));
+  out.push(box(67.75, -20.53, 2.8, 2.5, ky, ky + 0.25), cone(67.25, -20.65, 0.95, 0.05, ky + 1.75, ky + 2.35), box(60.4, -24.2, 2.4, 1.1, ky, ky + 2.3, -Math.PI / 2));
+  // Sternwarte: Turm mit Kuppel, Vorbau, dahinter die vorn offene Stube
+  const [sx, sz] = [86.4, -45.4], sy = PEAK.y;
+  out.push(cone(sx, sz, 2.5, 2.5, sy - 0.3, sy + 2.7), cone(sx, sz, 2.6, 1.3, sy + 2.7, sy + 5.1), box(sx - 3, sz + 0.55, 1.9, 2.5, sy, sy + 1.9), roof(sx - 3, sz + 0.6, 2.9, 2.4, sy + 1.9, 0.95, Math.PI / 2));
+  out.push(box(sx + 3.15, sz - 3.1, 4.5, 3.8, sy - 2, sy + 0.32), box(sx + 3.15, sz - 4.95, 4.5, 0.12, sy, sy + 2.86), box(sx + 3.15, sz - 3.1, 4.8, 4.2, sy + 2.3, sy + 2.9));
+  for (const x of [0.95, 5.35]) out.push(box(sx + x, sz - 3.1, 0.12, 3.8, sy, sy + 2.5));
+  // See: Hütte und Pavillon. Der Pavillon ist ringsum offen, nur sein Dach zählt.
+  const hy = heightAt(HUT.x, HUT.z), py = heightAt(PAVILION.x, PAVILION.z);
+  out.push(box(HUT.x, HUT.z, 5, 3, hy, hy + 2.15, HUT.ry), roof(HUT.x, HUT.z, 5.5, 3.84, hy + 2.1, 1.5, HUT.ry), cone(PAVILION.x, PAVILION.z, 2.45, 0.1, py + 2.5, py + 4.2));
+  // Burgruine: Turm, Giebel, Ostmauer und zwei Torpfeiler
+  out.push(cone(-83.75, -33.15, 2.5, 2.3, 7.8, 18.9), box(-79.29, -38.73, 7, 0.5, 5.6, 15.2, 0.4), box(-74.85, -36.48, 0.5, 7.2, 6, 10.4, 0.4));
+  out.push(box(-78.86, -30.23, 1.05, 0.7, 7.6, 11.6, 0.4), box(-75.88, -31.48, 1.05, 0.7, 7.6, 10.8, 0.4));
   out.push(cone(TWEEZERS[0], TWEEZERS[1], 0.9, 0.3, 0, 9.6));
   // Gartenlauben
-  for (const [x, i] of [[-23.5, 0], [-16.5, 1], [-9, 2], [19, 4], [26, 5], [33, 6], [40, 7]] as const) {
-    const lx = x + (i % 2 ? 1.2 : -1.2), a = i % 2 ? -0.1 : 0.12;
-    out.push(box(lx, 72, 2.5, 2.1, 0, 1.7, a), roof(lx, 72, 2.9, 2.7, 1.7, 1, a));
-  }
+  for (const x of [-25, -14.8, -10.5, 20.7, 24.6, 34.8, 38.6]) out.push(box(x, 69.3, 2.5, 2.4, 0, 2.15));
   return out;
 }
 /** Zwischendecken und Trennwände der Fabrik. Maschinen fehlen: Zwischen ihnen findet das Auge seinen Weg. */
@@ -104,15 +143,19 @@ function factory(): Solid[] {
   const wall = (x: number, f: number) => {
     const y = FLOOR[f]!, top = f === 3 ? W.y1 : FLOOR[f + 1]! - 0.3;
     out.push(box(x, W.z0 + 1.1, 0.3, 2.2, y, top));
+    // Pfosten an der Schnittkante
+    out.push(box(x, HALF_Z - 0.22, 0.4, 0.44, y - 0.2, top + 0.1));
     if (!(f === 2 && x === W.wingX)) out.push(box(x, W.z0 + 4.65, 0.3, 4.9, y + 3.3, top));
   };
+  for (const [x, top] of [[W.x0, W.wingY], [W.x1, W.y1]] as const) out.push(box(x, HALF_Z - 0.22, 0.4, 0.44, W.y0, top));
   for (const [f, xs] of [[0, [-101, -98, -86.6, -79.2]], [1, [-101, -98, -84.6, -76.2]], [2, [-98, -83.5]], [3, [-86.6, -76]]] as const) for (const x of xs) wall(x, f);
   return out;
 }
 
 /** Alles Feste der heutigen Stadt. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
 export function citySolids(trees: readonly TreeSpot[], extra: readonly Block[] = []): Solid[] {
-  return [...houses.flatMap(houseSolids), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...extra.map(blockSolid)];
+  const site = townSite(trees);
+  return [...houses.flatMap((h) => houseSolids(h, site, TOWN[h.id])), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...extra.map(blockSolid)];
 }
 const W = WORKSHOP;
 const hollows: Hollow[] = [
