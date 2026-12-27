@@ -32,9 +32,9 @@ const from = (x: number, z: number, ry: number) => (lx: number, lz: number): [nu
 export function houseSolids(h: House, site: Site, over: Partial<Look> = {}): Solid[] {
   const look = { ...lookOf(h, site), ...over }, chalet = h.role === 'chalet', w = chalet ? h.w * 0.84 : h.w, top = h.y + h.floors * (chalet ? 1.65 : 2) + 0.45, L = from(h.x, h.z, h.ry);
   if (h.role === 'club') {
-    // Oben offen: Man schaut von oben in die Werkstatt, nur Erdgeschoss und Außenwände stehen im Weg.
-    const out: Solid[] = [box(h.x, h.z, w, h.d, h.y - 0.2, h.y + 2.3, h.ry)];
-    for (const k of [-1, 1]) out.push(box(...L(k * (w / 2 - 0.1), 0), 0.42, h.d + 0.2, h.y + 2.3, top + 0.14, h.ry), box(...L(0, k * (h.d / 2 - 0.1)), w + 0.2, 0.42, h.y + 2.3, top + 0.14, h.ry));
+    // Oben offen: Man schaut von oben in die Werkstatt, nur Erdgeschoss, Außenwände und Leuchtschrift stehen im Weg.
+    const out: Solid[] = [box(h.x, h.z, w, h.d, h.y - 0.2, h.y + 2.85, h.ry), box(7.4, 19.1, 3.15, 0.15, h.y + 4.6, h.y + 5.5, 0.842)];
+    for (const k of [-1, 1]) out.push(box(...L(k * (w / 2 - 0.1), 0), 0.42, h.d + 0.2, h.y + 2.85, top + 0.14, h.ry), box(...L(0, k * (h.d / 2 - 0.1)), w + 0.2, 0.42, h.y + 2.85, top + 0.14, h.ry));
     return out;
   }
   const front = h.d / 2 + look.jetty * (h.floors - 1), depth = front + h.d / 2, [mx, mz] = L(0, (front - h.d / 2) / 2), out: Solid[] = [box(mx, mz, w + 0.16, depth + 0.1, h.y - 0.2, top, h.ry)];
