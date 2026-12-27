@@ -124,7 +124,10 @@ export type Elf = {
   /** kurzzeitige Reaktion, überdeckt die Haltung */
   act: ElfPose | null; hue: number; look: ElfLook; size: number; asleep: boolean; ready: boolean; note: string;
   post: PostId | null; /** bedient gerade diese Station */ station: StationId | null; shift: 0 | 1; bed: number; script: Script | null; visible: boolean;
+  /** steht auf dem Boden und ist damit im Weg; nicht im Bett, auf Leiter oder Stange */
+  solid: boolean; /** reserviertes Ziel oder Standplatz */ dest: Spot | null; /** Warteplatz vor Leiter oder Stange */ slot: Spot | null;
 };
+type Spot = { floor: number; x: number; z: number };
 type Script = Generator<void, void, void>;
 const CREW: [string, PostId, ElfLook, number][] = [
   ['Tinte', 'lesen', 'brille', 0.02], ['Schnörkel', 'lesen', 'bart', 0.6],
@@ -135,6 +138,24 @@ const CREW: [string, PostId, ElfLook, number][] = [
   ['Hüpf', 'testen', 'rund', 0.14], ['Probine', 'testen', 'zopf', 0.38],
   ['Masche', 'packen', 'rund', 0.96], ['Falz', 'packen', 'brille', 0.52],
 ];
+/** Abstand, den alle halten; der Kittel ist am Saum 0,56 breit. */
+const BODY = 0.6;
+/** Rechtsverkehr im Gang hinter den Bahnen: z nach links, z nach rechts. Die Zwischenwände reichen bis 67,34. */
+const LANES: readonly (readonly [number, number])[] = [[67.68, 68.3], [68.9, 69.52], [67.68, 68.3], [67.68, 68.3]];
+/** So weit darf man beim Ausweichen nach hinten und vorn */
+const AISLE: readonly (readonly [number, number])[] = [[67.68, 69], [67.68, 71.2], [67.68, 69], [67.68, 69]];
+/** Warteplätze an Leiter und Stange, die besten zuerst */
+const WAIT: readonly Spot[][] = FLOOR.map((_, floor) => (floor === 1
+  ? [70.2, 70.85].flatMap((z) => [-86.4, -87.1, -85.7, -87.8, -85, -88.5, -89.2].map((x) => ({ floor, x, z })))
+  : [0.9, 1.6, 2.3, 3, -0.9, 3.7].map((d) => ({ floor, x: LADDER[0] + d, z: 68.92 }))));
+/** Plätze der Kakaoköchin, die sonst niemand belegt */
+const KITCHEN: readonly Spot[] = [[-78.6, 68.3], [-79.4, 70.4], [-77.2, 70.9]].map(([x, z]) => ({ floor: 1, x: x!, z: z! }));
+/** Leseplätze auf dem Teppich, Zuschauerplätze an der Murmelbahn */
+const READING = 70.9;
+const reading = (i: number) => [-96 + i * 0.95, READING] as const, marbles = (i: number) => [-74.6 + i, 67.9] as const;
+/** Ausweichrichtungen gegen den Weg gemessen, rechts zuerst; die zweite Reihe löst Verklemmungen. */
+const TURNS = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4], BACK = [2, -2, 2.6, -2.6];
+type Way = 'leiter' | 'stange';
 const SHIFT: readonly (readonly [number, number])[] = [[5, 13.7], [13.3, 22]];
 const SLEEP: readonly (readonly [number, number])[] = [[20.6, 4.6], [22.6, 10.5]];
 const within = (h: number, a: number, b: number): boolean => (a < b ? h >= a && h < b : h >= a || h < b);
@@ -168,7 +189,8 @@ export class Factory {
   private started = false;
   private bag: ToyKind[] = [];
   private rng = makeRng(1224);
-  private ladder = -1;
+  /** Wer Leiter und Stange gerade benutzt und wer davor wartet */
+  private ways: Record<Way, { by: number; line: Elf[] }> = { leiter: { by: -1, line: [] }, stange: { by: -1, line: [] } };
   private seats = new Set<number>();
   private idle = 90;
   private turn = 0;
@@ -178,7 +200,7 @@ export class Factory {
     const mk = (name: string, job: string, look: ElfLook, hue: number, o: Partial<Elf> = {}): Elf => {
       const e: Elf = {
         id: this.elves.length, name, job, x: 0, y: 0, z: 68.2, floor: 0, heading: 0, goal: 0, phase: this.elves.length * 2.3, pose: 'steh', hold: '', act: null, hue, look,
-        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, ...o,
+        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, solid: true, dest: null, slot: null, ...o,
       };
       this.elves.push(e);
       return e;
@@ -400,23 +422,63 @@ export class Factory {
 
   /* ---------------------------------------------------------------- Skripte */
 
-  private *to(e: Elf, x: number, z: number, v = 1.9): Script {
-    if (Math.hypot(x - e.x, z - e.z) < 0.02) return;
-    const was = e.pose;
-    e.pose = 'geh';
-    e.goal = Math.atan2(x - e.x, z - e.z);
-    let last = this.w.time;
+  /** Wäre der Wichtel an dieser Stelle jemandem zu nah? Wer schon zu nah steht, darf sich entfernen. */
+  private clear(e: Elf, x: number, z: number): boolean {
+    for (const o of this.elves) {
+      if (o === e || !o.solid || o.floor !== e.floor) continue;
+      const d = Math.hypot(o.x - x, o.z - z);
+      if (d < BODY && d <= Math.hypot(o.x - e.x, o.z - e.z)) return false;
+    }
+    return true;
+  }
+  /** Hat niemand sonst diesen Platz als Ziel oder Standplatz? */
+  private vacant(e: Elf, s: Spot): boolean {
+    const near = (q: Spot | null) => q !== null && q.floor === s.floor && Math.hypot(q.x - s.x, q.z - s.z) < BODY;
+    return !KITCHEN.some(near) && !this.elves.some((o) => o !== e && (near(o.dest) || near(o.slot)));
+  }
+  /** Zu Fuß zum Punkt, um andere herum. `near` genügt für Zwischenpunkte. */
+  private *to(e: Elf, x: number, z: number, v = 1.9, near = 0): Script {
+    if (Math.hypot(x - e.x, z - e.z) < Math.max(0.02, near)) return;
+    const was = e.pose === 'geh' ? 'steh' : e.pose;
+    let last = this.w.time, stuck = 0, back = 0, side = 1;
     for (;;) {
       yield;
-      const dt = this.w.time - last, d = Math.hypot(x - e.x, z - e.z), s = v * dt;
+      const dt = this.w.time - last, dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz), s = v * dt;
       last = this.w.time;
-      if (d <= s) break;
-      e.x += ((x - e.x) / d) * s;
-      e.z += ((z - e.z) / d) * s;
+      if (near > 0 && d < near) break;
+      if (d <= s && (!e.solid || this.clear(e, x, z))) {
+        e.x = x;
+        e.z = z;
+        break;
+      }
+      if (d < 1e-6) continue;
+      let moved = false;
+      for (const t of back > 0 ? BACK : TURNS) {
+        const a = t * side, c = Math.cos(a), n = Math.sin(a), ux = (dx * c - dz * n) / d, uz = (dx * n + dz * c) / d;
+        const step = Math.min(s, d), nx = e.x + ux * step, nz = e.z + uz * step;
+        if (e.solid) {
+          // Etwas vorausschauen, damit niemand erst an der Nasenspitze abbiegt
+          const far = Math.min(d, 0.25), [z0, z1] = AISLE[e.floor]!;
+          if (!this.clear(e, nx, nz) || !this.clear(e, e.x + ux * far, e.z + uz * far)) continue;
+          if (t !== 0 && ((nz < z0 && nz < e.z) || (nz > z1 && nz > e.z))) continue;
+        }
+        if (a !== 0) side = Math.sign(a);
+        e.x = nx;
+        e.z = nz;
+        e.goal = Math.atan2(ux, uz);
+        moved = true;
+        break;
+      }
+      e.pose = moved ? 'geh' : 'steh';
+      back -= dt;
+      stuck = moved && back <= 0 ? 0 : stuck + dt;
+      if (stuck > 1.5 + (e.id % 5) * 0.6) {
+        back = 0.7;
+        stuck = 0;
+        side = -side;
+      }
     }
-    e.x = x;
-    e.z = z;
-    e.pose = was === 'geh' ? 'steh' : was;
+    e.pose = was;
   }
   private *rise(e: Elf, y: number, v: number, pose: ElfPose): Script {
     const was = e.pose;
@@ -429,38 +491,76 @@ export class Factory {
     }
     e.pose = was;
   }
-  /** Gang hinter den Bahnen; jeder hält seine eigene Spur. */
-  private lane(e: Elf): number {
-    return 68 + (e.id % 4) * 0.14;
+  /** In den Gang treten, auf die Spur der eigenen Richtung */
+  private *lane(e: Elf, x: number): Script {
+    yield* this.to(e, x, LANES[e.floor]![x > e.x ? 1 : 0], 1.9, 0.12);
+  }
+  /** Anstehen und Leiter oder Stange belegen; `leave` gibt sie wieder frei. */
+  private *board(e: Elf, way: Way): Script {
+    const q = this.ways[way], [x, z] = way === 'leiter' ? [LADDER[0], LADDER[1] + 0.34] : [POLE[0], POLE[1] + 0.22];
+    if (q.by >= 0 || q.line.length || Math.abs(x - e.x) > 2.5) {
+      let slot: Spot | undefined;
+      while (!(slot = WAIT[e.floor]!.find((s) => this.vacant(e, s)))) yield;
+      e.slot = slot;
+      yield* this.lane(e, slot.x);
+      yield* this.to(e, slot.x, slot.z);
+      e.goal = Math.atan2(x - e.x, z - e.z);
+    }
+    q.line.push(e);
+    while (q.by >= 0 || q.line[0] !== e) yield;
+    q.line.shift();
+    q.by = e.id;
+    yield* this.to(e, x, LANES[e.floor]![0], 1.9, 0.12);
+    e.slot = null;
+    yield* this.to(e, x, z);
+    e.goal = Math.PI;
+    e.solid = false;
+  }
+  private *leave(e: Elf, way: Way, floor: number): Script {
+    e.floor = floor;
+    e.solid = true;
+    yield* this.to(e, e.x, LANES[floor]![0], 1.9, 0.12);
+    this.ways[way].by = -1;
   }
   private *go(e: Elf, floor: number, x: number, z: number): Script {
     e.hold = e.hold === 'laterne' ? 'laterne' : '';
     e.pose = 'steh';
+    const dest = { floor, x, z };
+    while (!this.vacant(e, dest)) yield;
+    e.dest = dest;
     if (e.y !== FLOOR[e.floor]) yield* this.rise(e, FLOOR[e.floor]!, 1.6, 'steh');
-    if (floor !== e.floor || Math.abs(x - e.x) > 1.2) yield* this.to(e, e.x, this.lane(e));
     if (e.floor === 1 && floor === 0) {
-      yield* this.to(e, POLE[0], this.lane(e));
-      yield* this.to(e, POLE[0], POLE[1] + 0.22);
-      e.goal = Math.PI;
+      yield* this.board(e, 'stange');
       yield* this.rise(e, FLOOR[0], 3.6, 'rutscht');
-      e.floor = 0;
-      yield* this.to(e, POLE[0], this.lane(e));
+      yield* this.leave(e, 'stange', 0);
     } else if (floor !== e.floor) {
-      const queue = LADDER[0] + (floor > e.floor ? -0.9 : 0.9) - (e.id % 3) * 0.35 * Math.sign(floor - e.floor);
-      yield* this.to(e, queue, this.lane(e));
-      while (this.ladder >= 0) yield;
-      this.ladder = e.id;
-      yield* this.to(e, LADDER[0], this.lane(e));
-      yield* this.to(e, LADDER[0], LADDER[1] + 0.34);
-      e.goal = Math.PI;
-      yield* this.rise(e, FLOOR[floor]!, 2.3, 'klettert');
-      e.floor = floor;
-      yield* this.to(e, LADDER[0], this.lane(e));
-      this.ladder = -1;
-      if (floor === 0 && x > LADDER[0]) yield* this.to(e, x, this.lane(e));
+      yield* this.board(e, 'leiter');
+      yield* this.rise(e, FLOOR[floor]!, 3.4, 'klettert');
+      yield* this.leave(e, 'leiter', floor);
     }
-    if (Math.abs(x - e.x) > 0.02) yield* this.to(e, x, this.lane(e));
+    if (Math.abs(x - e.x) > 1.2) {
+      yield* this.lane(e, e.x + Math.sign(x - e.x) * 0.3);
+      yield* this.lane(e, x);
+    }
     yield* this.to(e, x, z);
+  }
+  /** Vom Boden ins eigene Bett */
+  private *toBed(e: Elf): Script {
+    const b = bed(e.bed), foot = { floor: 1, x: b[0], z: 67.25 };
+    // Drei Betten teilen sich einen Tritt: erst im Schlafsaal beanspruchen, sonst blockiert ihn, wer noch an der Leiter ansteht
+    while (e.floor !== 1 || !this.vacant(e, foot)) {
+      const rest = e.floor === 1 && e.dest?.z === READING ? null : this.spot(e, 6, reading) ?? this.spot(e, 6, marbles);
+      if (rest) yield* this.go(e, 1, rest.x, rest.z);
+      else yield;
+    }
+    yield* this.go(e, 1, foot.x, foot.z);
+    e.goal = Math.PI;
+    yield* this.rise(e, b[1], 1.7, 'klettert');
+    e.solid = false;
+    e.pose = 'klettert';
+    yield* this.to(e, b[0], b[2], 1.4);
+    e.dest = null;
+    e.pose = 'liegt';
   }
   private put(e: Elf, floor: number, x: number, z: number, heading = 0): void {
     e.floor = floor;
@@ -468,6 +568,20 @@ export class Factory {
     e.y = FLOOR[floor]!;
     e.z = z;
     e.heading = e.goal = heading;
+    e.dest = { floor, x, z };
+  }
+  private lieDown(e: Elf): void {
+    const b = bed(e.bed);
+    this.put(e, 1, b[0], b[2]);
+    e.y = b[1];
+    e.pose = 'liegt';
+    e.asleep = true;
+    e.solid = false;
+    e.dest = null;
+  }
+  /** Seite, auf der die Ablösung wartet: weg von der Maschine */
+  private relief(s: Station): Spot {
+    return { floor: s.floor, x: s.at[0] + Math.sign(s.at[0] - s.x) * 1.15, z: s.at[1] - 0.5 };
   }
 
   private *life(e: Elf): Script {
@@ -476,16 +590,13 @@ export class Factory {
     const tired = () => !duty() && within(this.w.hour, ...SLEEP[e.shift]!);
     if (duty()) {
       const s = this.pick(e);
-      this.put(e, s.floor, s.at[0], s.at[1]);
+      const at = { floor: s.floor, x: s.at[0], z: s.at[1] }, q = this.vacant(e, at) ? at : this.relief(s);
+      this.put(e, q.floor, q.x, q.z);
     } else if (tired()) {
-      const b = bed(e.bed);
-      this.put(e, 1, b[0], b[2]);
-      e.y = b[1];
-      e.pose = 'liegt';
-      e.asleep = true;
+      this.lieDown(e);
       while (tired()) yield;
       yield* this.getUp(e);
-    } else this.put(e, 1, -84 + e.bed * 0.6, 68.2);
+    } else this.put(e, 1, -97 + e.bed * 0.8, 69.2);
     let breakDay = within(h0, ...SHIFT[e.shift]!) ? this.w.day : -1;
     for (;;) {
       if (duty()) {
@@ -496,12 +607,14 @@ export class Factory {
           if (!e.ready || e.station !== s.id) {
             e.ready = false;
             const mate = this.elves.find((o) => o !== e && o.post === e.post && o.ready);
-            if (mate) {
+            const at = { floor: s.floor, x: s.at[0], z: s.at[1] };
+            if (mate || !this.vacant(e, at)) {
               // Schichtwechsel: warten, winken, übernehmen
-              yield* this.go(e, s.floor, s.at[0] + 1.15, s.at[1] - 0.5);
+              const q = this.relief(s);
+              yield* this.go(e, q.floor, q.x, q.z);
               e.pose = 'wink';
-              e.goal = -Math.PI / 2;
-              while (mate.ready && (duty() || this.at(s.id)?.u)) yield;
+              e.goal = Math.atan2(s.at[0] - q.x, s.at[1] - q.z);
+              while ((mate?.ready || !this.vacant(e, at)) && duty()) yield;
               e.pose = 'steh';
               yield* this.w.wait(1.2);
               continue;
@@ -525,12 +638,7 @@ export class Factory {
         yield* this.w.wait(0.8);
         e.pose = 'steh';
       } else if (tired()) {
-        const b = bed(e.bed);
-        yield* this.go(e, 1, b[0], 67.25);
-        e.goal = Math.PI;
-        yield* this.rise(e, b[1], 1.7, 'klettert');
-        yield* this.to(e, b[0], b[2], 1.4);
-        e.pose = 'liegt';
+        yield* this.toBed(e);
         yield* this.w.wait(2.5);
         e.asleep = true;
         e.note = 'schläft';
@@ -539,12 +647,27 @@ export class Factory {
       } else yield* this.leisure(e, duty, tired);
     }
   }
+  /** Vom Bett an die Kante; der Platz darunter ist schon reserviert. */
+  private *climbOut(e: Elf): Script {
+    let last = this.w.time;
+    e.pose = 'klettert';
+    while (e.z < 67.25) {
+      yield;
+      e.z = approach(e.z, 67.25, 1.2 * (this.w.time - last));
+      last = this.w.time;
+    }
+  }
   private *getUp(e: Elf): Script {
     e.asleep = false;
     yield* this.w.wait(0.6 + (e.bed % 7) * 1.1);
+    // Erst aussteigen, wenn unten Platz ist; drei Betten teilen sich einen Tritt
+    const foot = { floor: 1, x: e.x, z: 67.25 };
+    while (!this.vacant(e, foot) || !this.clear(e, foot.x, foot.z)) yield;
+    e.dest = foot;
+    e.solid = true;
     e.pose = 'steh';
     e.goal = 0;
-    yield* this.to(e, e.x, 67.25, 1.2);
+    yield* this.climbOut(e);
     e.goal = Math.PI;
     yield* this.rise(e, FLOOR[1], 1.9, 'klettert');
     e.goal = 0;
@@ -616,8 +739,7 @@ export class Factory {
     }
     this.seats.add(i);
     const [x, z, a] = SEATS[i]!;
-    yield* this.go(e, 1, x, i < 2 ? 69 : z);
-    yield* this.to(e, x, z);
+    yield* this.go(e, 1, x, z);
     e.goal = a;
     e.pose = 'sitz';
     e.hold = 'becher';
@@ -626,8 +748,12 @@ export class Factory {
     while (this.w.time < end && !until()) yield;
     e.pose = 'steh';
     e.hold = '';
-    if (i < 2) yield* this.to(e, x, 69);
     this.seats.delete(i);
+  }
+  /** Einen der Plätze aussuchen, die gerade niemand hat */
+  private spot(e: Elf, n: number, at: (i: number) => readonly [number, number]): Spot | null {
+    const open = Array.from({ length: n }, (_, i) => ({ floor: 1, x: at(i)[0], z: at(i)[1] })).filter((s) => this.vacant(e, s));
+    return open.length ? open[this.rng.int(open.length)]! : null;
   }
   private *leisure(e: Elf, duty: () => boolean, tired: () => boolean): Script {
     const stop = () => duty() || tired();
@@ -638,28 +764,36 @@ export class Factory {
     })();
     if (what === 0) yield* this.drink(e, this.rng.range(16, 28), stop);
     else if (what === 1) {
-      yield* this.go(e, 1, -74.6 + (e.id % 5) * 1.1, 69.4 + (e.id % 2) * 0.5);
+      const q = this.spot(e, 6, marbles);
+      if (!q) return yield* this.w.wait(1);
+      yield* this.go(e, 1, q.x, q.z);
       e.goal = Math.PI + (e.id % 2 ? 0.5 : -0.5);
       e.pose = 'staunt';
       e.note = 'schaut der Murmelbahn zu';
       yield* linger(this.rng.range(14, 24), this.w);
     } else if (what === 2) {
-      yield* this.go(e, 1, -92 + this.rng() * 5, 70.4);
+      const q = this.spot(e, 6, reading);
+      if (!q) return yield* this.w.wait(1);
+      yield* this.go(e, 1, q.x, q.z);
       e.pose = 'sitz';
       e.hold = 'buch';
       e.goal = 0.3;
       e.note = 'liest ein Buch über sehr große Leute';
       yield* linger(this.rng.range(16, 28), this.w);
     } else {
-      const x = this.rng.range(-91, -72);
-      yield* this.go(e, 1, x, this.lane(e));
+      const q = this.spot(e, 12, (i) => [-91 + i * 1.7, 68.2]);
+      if (!q) return yield* this.w.wait(1);
+      yield* this.go(e, 1, q.x, q.z);
       e.hold = 'besen';
       e.note = 'fegt';
       for (let i = 0; i < 4 && !stop(); i++) {
         e.pose = 'fegt';
         e.goal = i % 2 ? 1.2 : -1.2;
         yield* linger(2.6, this.w);
-        if (!stop()) yield* this.to(e, clamp(e.x + (i % 2 ? 0.9 : -0.9), -91, -72), e.z, 1);
+        const next = { floor: 1, x: clamp(e.x + (i % 2 ? 0.9 : -0.9), -91, -72), z: q.z };
+        if (stop() || !this.vacant(e, next)) continue;
+        e.dest = next;
+        yield* this.to(e, next.x, next.z, 1);
       }
     }
     e.pose = 'steh';
@@ -752,10 +886,10 @@ export class Factory {
     const on = () => within(this.w.hour, 21.4, 5.6);
     const b = bed(e.bed);
     let inBed = !on();
-    this.put(e, 1, b[0], inBed ? b[2] : 68.2);
+    this.put(e, 1, b[0], 68.2);
+    if (inBed) this.lieDown(e);
     for (;;) {
       if (inBed) {
-        e.y = b[1];
         e.pose = 'liegt';
         e.asleep = true;
         while (!on()) yield;
@@ -764,18 +898,19 @@ export class Factory {
       }
       e.hold = 'laterne';
       e.note = 'macht die Nachtrunde';
-      for (const [f, x] of [[1, -72], [2, -76], [2, -104], [3, -72], [3, -92], [2, -88], [1, -80], [0, -88], [0, -74]] as const) {
+      for (const [f, x] of [[1, -72], [2, -76], [2, -104], [3, -72], [3, -92], [2, -88], [1, -80], [0, -88], [0, -76.4]] as const) {
         if (!on()) break;
+        if (!this.vacant(e, { floor: f, x, z: 68.9 })) {
+          yield;
+          continue;
+        }
         yield* this.go(e, f, x, 68.9);
         e.goal = 0;
         yield* this.w.wait(3.5);
       }
       if (!on()) {
         e.hold = '';
-        yield* this.go(e, 1, b[0], 67.25);
-        e.goal = Math.PI;
-        yield* this.rise(e, b[1], 1.7, 'klettert');
-        yield* this.to(e, b[0], b[2], 1.4);
+        yield* this.toBed(e);
         inBed = true;
       }
     }
@@ -784,6 +919,7 @@ export class Factory {
     e.x = x;
     e.y = 0.72;
     e.z = 57.05;
+    e.solid = false;
     e.heading = e.goal = Math.PI;
     for (;;) {
       const t = this.w.rail.trains[1]!, busy = t.state === 'hält' && t.stop === 'werkstatt';
