@@ -3,10 +3,11 @@ import { pose } from '../core/path.ts';
 import { houses, type House } from '../world/layout.ts';
 import type { Train } from './rail.ts';
 import { YARD, nearestStop, type Vehicle } from './traffic.ts';
+import { townHouses } from './homes.ts';
 import type { World } from './world.ts';
 import { LIFT, LIFT_TOP, type ToyKind } from './workshop.ts';
 
-export type ParcelState = 'werk' | 'band' | 'waggon' | 'halle' | 'wagen' | 'getragen' | 'haustür' | 'drinnen';
+export type ParcelState = 'werk' | 'band' | 'waggon' | 'halle' | 'wagen' | 'talstation' | 'getragen' | 'haustür' | 'drinnen';
 export type Parcel = { id: number; house: number; state: ParcelState; slot: number; belt: number; carrier: number; from: [number, number, number] | null; t: number; hue: number; size: number; age: number;
   /** Was drinsteckt und wo es in der Fabrik gerade ist: Abschnitt, Weg darauf, Fortschritt an der Station (0…1) */
   kind: ToyKind; leg: number; d: number; u: number;
@@ -35,8 +36,13 @@ export function beltAt(d: number): V3 {
 const HALL_SLOTS = 20;
 export const hallSlot = (i: number): V3 => [-3 - Math.floor(i / 2) * 1.5, 1.02, 54.9 + (i % 2) * 1.1];
 const CAPACITY = 12;
-/** Empfänger: alles, was eine Straße vor der Tür hat. */
-export const receivers: House[] = houses.filter((h) => h.role !== 'chalet');
+/** Empfänger: alles in der Stadt, was eine Straße vor der Tür hat. */
+export const receivers: readonly House[] = townHouses.filter((h) => h.role !== 'chalet');
+
+/** Das Bergdorf hat keine Straße: Päckchen kommen mit dem Wagen zur Talstation und mit der Seilbahn hinauf. Sie zählen nicht zur Runde. */
+const chalets: readonly House[] = townHouses.filter((h) => h.role === 'chalet');
+const STATION = { x: 58, z: 3.25, ry: 0, y: 0, door: [58, 3.25] as [number, number], name: 'Talstation' };
+const place = (p: Parcel) => (chalets.some((h) => h.id === p.house) ? STATION : houses[p.house]!);
 
 export class Parcels {
   readonly w: World;
@@ -55,6 +61,8 @@ export class Parcels {
   private hop = 0;
   private rng = makeRng(2412);
   private nextId = 1;
+  /** Häuser im Bergdorf, wer am längsten wartet zuerst */
+  private readonly post = chalets.map((h) => h.id);
 
   constructor(w: World) {
     this.w = w;
@@ -67,6 +75,15 @@ export class Parcels {
     this.earlyRound = this.round;
     this.early = [];
     this.wishes = this.shuffled(receivers.map((h) => h.id).filter((id) => !this.list.some((p) => p.house === id)));
+  }
+  /** Bergpost: Jedes achte Päckchen geht ins Bergdorf, reihum, solange dort nicht schon eines unterwegs ist. So hat Mesner Xaver fast jeden Tag etwas zu tragen. */
+  private mail(): number | undefined {
+    if ((this.produced + 5) % 8) return undefined;
+    const i = this.post.findIndex((id) => !this.list.some((p) => p.house === id));
+    if (i < 0) return undefined;
+    const [id] = this.post.splice(i, 1);
+    this.post.push(id!);
+    return id;
   }
   private shuffled(ids: number[]): number[] {
     for (let i = ids.length - 1; i > 0; i--) {
@@ -81,7 +98,7 @@ export class Parcels {
   }
   /** Ein Wunsch trifft in der Fabrik ein. */
   order(kind: ToyKind, hue: number, oops: boolean): boolean {
-    let house = this.wishes.pop(), round = this.round;
+    let house = this.mail() ?? this.wishes.pop(), round = this.round;
     if (house === undefined) {
       if (this.earlyRound === this.round) {
         this.earlyRound = this.round + 1;
@@ -110,6 +127,27 @@ export class Parcels {
   get complete(): boolean {
     return this.delivered.size >= receivers.length;
   }
+  /** Bergpost: wie viele Päckchen an der Talstation liegen */
+  get waiting(): number {
+    return this.list.reduce((n, p) => n + (p.state === 'talstation' && p.t >= 1 ? 1 : 0), 0);
+  }
+  /** Bergpost: nimmt eines mit, bei vollem Lager zwei, und nennt ihre Häuser. Der Rest bleibt für morgen, so kommt fast jeden Tag etwas oben an. */
+  pick(carrier: number): number[] {
+    const l = this.list.filter((p) => p.state === 'talstation' && p.t >= 1).slice(0, this.waiting > 2 ? 2 : 1);
+    l.forEach((p, i) => this.move(p, 'getragen', i, carrier));
+    return l.map((p) => p.house);
+  }
+  /** Bergpost: legt das Päckchen für dieses Haus vor die Tür. */
+  drop(house: number): void {
+    const p = this.list.find((q) => q.house === house && q.state === 'getragen');
+    if (p) this.move(p, 'haustür', 0);
+    for (const q of this.list) if (p && q.state === 'getragen' && q.carrier === p.carrier) q.slot = 0;
+  }
+  /** Bergpost: Wer unterwegs aufgibt, lässt alles an der Talstation. */
+  giveBack(carrier: number): void {
+    for (const p of this.list) if (p.state === 'getragen' && p.carrier === carrier) this.move(p, 'talstation', this.slotFree('talstation', 12));
+  }
+
   count(s: ParcelState): number {
     return this.list.reduce((n, p) => n + (p.state === s ? 1 : 0), 0);
   }
@@ -133,7 +171,7 @@ export class Parcels {
     }
     this.list = this.list.filter((p) => {
       if (p.state !== 'haustür' || p.age < 5) return true;
-      if (!this.delivered.has(p.house)) {
+      if (place(p) !== STATION && !this.delivered.has(p.house)) {
         this.delivered.add(p.house);
         this.total++;
         this.w.emit('geliefert', p.house);
@@ -185,7 +223,7 @@ export class Parcels {
       while (this.list.filter((p) => p.state === 'halle' && p.t >= 1 && p.round <= this.round).length < (this.wishes.length ? 3 : 1) || this.w.hour < 5.5) yield* this.w.wait(1);
       c.note = 'lädt Päckchen ein';
       for (let i = 0; i < 6; i++) {
-        const p = this.list.find((q) => q.state === 'halle' && q.t >= 1 && q.round <= this.round);
+        const ready = this.list.filter((q) => q.state === 'halle' && q.t >= 1 && q.round <= this.round), p = ready.find((q) => place(q) === STATION) ?? ready[0];
         if (!p) break;
         this.move(p, 'wagen', i, c.id);
         yield* this.w.wait(1.1);
@@ -193,9 +231,9 @@ export class Parcels {
       let load = this.list.filter((p) => p.state === 'wagen' && p.carrier === c.id);
       let at = { x: YARD[0]!.lane.path.xs[0]!, z: YARD[0]!.lane.path.zs[0]! };
       while (load.length) {
-        load.sort((a, b) => Math.hypot(houses[a.house]!.x - at.x, houses[a.house]!.z - at.z) - Math.hypot(houses[b.house]!.x - at.x, houses[b.house]!.z - at.z));
+        load.sort((a, b) => Math.hypot(place(a).x - at.x, place(a).z - at.z) - Math.hypot(place(b).x - at.x, place(b).z - at.z));
         const p = load.shift()!;
-        const h = houses[p.house]!;
+        const h = place(p);
         const stop = nearestStop(h.door[0], h.door[1]);
         c.note = `bringt ein Päckchen zu ${h.name}`;
         yield* this.w.traffic.driveTo(c, stop.lane, stop.s);
@@ -211,7 +249,8 @@ export class Parcels {
         yield* this.w.wait(0.7);
         const d: [number, number] = [h.door[0] + Math.sin(h.ry) * 0.5, h.door[1] + Math.cos(h.ry) * 0.5];
         yield* this.w.people.line(m, [d], 1.7);
-        this.move(p, 'haustür', 0);
+        if (h === STATION) this.move(p, 'talstation', this.slotFree('talstation', 12));
+        else this.move(p, 'haustür', 0);
         m.carry = false;
         m.pose = 'wink';
         yield* this.w.wait(1.2);
@@ -250,9 +289,12 @@ export class Parcels {
         this.w.traffic.pose(this.w.traffic.cars[p.carrier]!, o);
         to = [o.x - o.dx * 0.8, 0.7, o.z - o.dz * 0.8];
         break;
+      case 'talstation':
+        to = [59.3 + (p.slot % 4) * 0.85, 0.02 + Math.floor(p.slot / 4) * 0.7, 3.3];
+        break;
       case 'getragen': {
         const m = this.w.people.list[p.carrier]!;
-        to = [m.x + Math.sin(m.heading) * 0.36, m.y + 0.5, m.z + Math.cos(m.heading) * 0.36];
+        to = [m.x + Math.sin(m.heading) * 0.36, m.y + 0.5 + p.slot * 0.5, m.z + Math.cos(m.heading) * 0.36];
         break;
       }
       default: {
@@ -265,6 +307,6 @@ export class Parcels {
     return [f[0] + (to[0] - f[0]) * e, f[1] + (to[1] - f[1]) * e + Math.sin(e * Math.PI) * 0.9, f[2] + (to[2] - f[2]) * e];
   }
   visible(p: Parcel): boolean {
-    return p.state !== 'drinnen' && !(p.state === 'wagen' && p.t >= 1);
+    return p.state !== 'drinnen' && !(p.state === 'wagen' && p.t >= 1) && !(p.state === 'getragen' && !this.w.people.list[p.carrier]!.visible);
   }
 }

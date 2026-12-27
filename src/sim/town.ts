@@ -5,6 +5,7 @@ import { path } from './paths.ts';
 import { halted, rolling, type People, type Person } from './people.ts';
 import { HOME, type Acting, type Offer, type OfferId, type OfferKind, type PlanStep, type Script, type Stand } from './visit.ts';
 import { CRIB } from './wild.ts';
+import { townHouses } from './homes.ts';
 
 /**
  * Was man in der Stadt tun kann und wer es wann tut. Oben die Orte, in der Mitte die Tagespläne, unten eigene Abläufe.
@@ -25,11 +26,12 @@ path('schulhof', [[-36.1, -0.7]]);
 const row = (n: number, x: number, z: number, dx: number, face: (x: number) => XZ, via?: (x: number) => XZ[]): Stand[] =>
   Array.from({ length: n }, (_, i) => ({ at: [x + i * dx, z] as const, face: face(x + i * dx), ...(via && { via: via(x + i * dx) }) }));
 const at = (list: readonly XZ[], face: XZ, via?: readonly XZ[]): Stand[] => list.map((p) => ({ at: p, face, ...(via && { via }) }));
-/** Plätze am Feuer zwischen den Trümmern. Der Weg führt durch den Bogen und außen um die Sitzenden herum. Bis dort Stämme liegen, sitzt man auf der Decke im Schnee. */
-const ring: Stand[] = [0, -70, -103, -136, -169, -200].map((deg) => {
+/** Stämme am Feuer (regions/stadt/burgruine/hof.ts), Oberkante LOG. Der Weg führt durch das Tor und auf kurzem Weg außen um die Sitzenden herum. */
+const LOG = 0.21;
+const ring: Stand[] = [0, -70, -103, -136, 191, 160].map((deg) => {
   const q = (a: number, r: number): XZ => [FIRE[0] + Math.cos((a / 180) * Math.PI) * r, FIRE[1] + Math.sin((a / 180) * Math.PI) * r];
-  const n = Math.ceil((70 - deg) / 32), to = Math.max(deg, -186);
-  return { at: q(deg, 1.45), face: FIRE, via: [[-76.72, -30.3], [-76.85, -31.1], ...Array.from({ length: n + 1 }, (_, k) => q(70 + ((to - 70) * k) / n, 2))], lift: -0.16 };
+  const gate = 113, n = Math.ceil(Math.abs(gate - deg) / 32);
+  return { at: q(deg, 1.42), face: FIRE, via: [[-76.99, -29.98], [-77.36, -30.86], [-77.71, -31.69], ...Array.from({ length: n + 1 }, (_, k) => q(gate + ((deg - gate) * k) / n, 2))], lift: LOG - 0.3 };
 });
 /** Bänke am Bahnsteig (regions/stadt/bahnhof/bahnsteig.ts) */
 const BENCHES = [-24.6, -22.9, -19.1, -17.1, -13.8, -5.2];
@@ -39,7 +41,7 @@ const MARKET = 'stadt/weihnachtsmarkt:bummel', SCHOOL = 'stadt/post-schule:schul
 const child = (p: Person) => p.kind === 'kind';
 const never = () => 0;
 
-function places(P: People, acts: Record<'reise' | 'führung' | 'schneemann' | 'eis' | 'feuer' | 'schneeball' | 'heu' | 'ausfahrt', NonNullable<Offer['script']>>): Offer[] {
+function places(P: People, acts: Record<'reise' | 'führung' | 'schneemann' | 'eis' | 'feuer' | 'schneeball' | 'heu' | 'ausfahrt' | 'bergpost', NonNullable<Offer['script']>>): Offer[] {
   const w = P.w;
   return [
     // Altstadt und Markt
@@ -76,6 +78,7 @@ function places(P: People, acts: Record<'reise' | 'führung' | 'schneemann' | 'e
     { id: 'stadt/bergdorf:aussicht', kind: 'schauen', node: 'bergbahn', stay: [16, 34], hours: [8.5, 20], notes: ['sieht von hier oben das eigene Dach', 'winkt der Stadt. Sie winkt nicht zurück'], room: row(4, 64.4, -17.7, 0.9, () => [40, 20]), appeal: () => 1.6 },
     { id: 'stadt/bergdorf:kapelle', kind: 'feiern', node: 'kapelle', inside: 'kapelle', room: 6, stay: [12, 26], hours: [7, 20.5], notes: ['läutet die kleinste Glocke der Platte'], appeal: () => 0.7 },
     { id: 'stadt/bergdorf:seilbahn', kind: 'schauen', node: 'bergbahn', stay: [12, 26], hours: [7, 21], notes: ['wartet auf Besuch von unten', 'zählt die Gondeln. Sechs, wie gestern'], room: at([[59.7, -20], [60.3, -21.2]], [61.2, -16.6]), appeal: (p) => (p.home?.role === 'chalet' ? 2 : 0.2) },
+    { id: 'stadt/bergdorf:bergpost', kind: 'helfen', node: 'seilbahn', room: 1, stay: [900, 900], hours: [7, 19], notes: ['holt die Päckchen fürs Bergdorf'], open: () => w.parcels.waiting > 0, appeal: never, script: acts.bergpost },
     // Burgruine
     { id: FIREPLACE, kind: 'feiern', node: 'ruine', room: ring, stay: [70, 130], hours: [16.6, 22.4], notes: ['hält Stockbrot ins Feuer', 'kennt die Geschichte schon und lacht trotzdem', 'wärmt sich die Hände'], appeal: (p) => (child(p) ? 0 : 6), script: acts.feuer },
     // Westwald
@@ -111,7 +114,7 @@ const pupil = (from: number, ...rest: PlanStep[]): PlanStep[] => [...PUPIL.slice
 const VILLAGE: readonly (readonly PlanStep[])[] = [
   [home(6, 'melkt'), visit(8.4, 'schaut nach dem Rechten', STROLL), home(12, 'isst Käsebrot'), visit(14, 'fährt hinunter zum Markt', MARKET), visit(18.5, 'schaut noch einmal hinaus', STROLL), bed(20.5)],
   [home(6.4, 'heizt ein'), visit(9, 'fährt zur Bäckerei hinunter', 'stadt/altstadt:bäckerei'), visit(12, 'hält einen Plausch', ['schauen', 'feiern']), home(16, 'schneidet Käse'), bed(21)],
-  [home(6, 'poliert die Glocke'), visit(7.6, 'läutet den Tag ein', 'stadt/bergdorf:kapelle'), visit(10, 'bringt die Bergpost ins Tal', POST), visit(14, 'dreht seine Runde', ['schauen', 'feiern']), visit(18, 'läutet den Abend ein', 'stadt/bergdorf:kapelle'), bed(20.8)],
+  [home(6, 'poliert die Glocke'), visit(7.6, 'läutet den Tag ein', 'stadt/bergdorf:kapelle'), visit(10, 'bringt die Bergpost ins Tal', POST), visit(13.4, 'holt die Päckchen von der Talstation', 'stadt/bergdorf:bergpost'), visit(18, 'läutet den Abend ein', 'stadt/bergdorf:kapelle'), bed(20.8)],
   [home(7, 'strickt'), visit(10.5, 'fährt hinunter in die Stadt', FEAST), home(16, 'strickt weiter'), visit(17.5, 'schaut den Lichtern zu', 'stadt/bergdorf:aussicht'), bed(21)],
   [home(7.4, 'wachst die Ski'), visit(9, 'wartet auf Besuch', 'stadt/bergdorf:seilbahn'), home(12, 'wartet auf die Suppe'), visit(15, 'geht zur Seilbahn', ['schauen', 'feiern']), bed(21.5)],
   [home(6.8, 'zählt die Ziegen'), visit(9.6, 'geht an die Luft', ['schauen', 'feiern']), home(13, 'macht Butter'), visit(17.8, 'fährt zur Andacht hinunter', CHURCH), bed(21)],
@@ -225,7 +228,7 @@ export function settle(P: People, cast: Cast): void {
     yield* P.line(p, [back(p)], 1.6);
   }
 
-  /** Reihum steht einer auf und erzählt, alle hören zu, am Schluss lachen alle. */
+  /** Reihum steigt einer auf seinen Stamm und erzählt, alle hören zu, am Schluss lachen alle. */
   function* fireside(p: Person, a: Acting, s: Stand | null): Script {
     const own = p.note, sip = rng() < 0.5;
     while (!a.over(p)) {
@@ -233,7 +236,7 @@ export function settle(P: People, cast: Cast): void {
       const teller = all.length > 2 && t < 17 ? all[Math.floor(w.time / 21) % all.length] : undefined, up = teller === p && t > 1 && t < 12.6;
       const laugh = !!teller && t > 13 && t < 16.4, look = teller && teller !== p && t < 13 ? [(teller.x + FIRE[0]) / 2, (teller.z + FIRE[1]) / 2] as const : FIRE;
       p.pose = up ? 'plauder' : 'sitz';
-      p.lift = up ? 0 : s!.lift!;
+      p.lift = up ? LOG : s!.lift!;
       p.goal = Math.atan2(look[0] - p.x, look[1] - p.z);
       p.mood = laugh ? 'lacht' : !teller ? 'ruhig' : t > 9 && !up ? 'staunt' : 'froh';
       p.hold = sip && !up ? 'becher' : '';
@@ -300,7 +303,29 @@ export function settle(P: People, cast: Cast): void {
     p.visible = true;
   }
 
-  V.add(...places(P, { reise: travel, führung: tour, schneemann: build, eis: skate, feuer: fireside, schneeball: snowballs, heu: feed, ausfahrt: drive }));
+  /** Trägt die Päckchen des Tages von der Talstation hinauf. */
+  function* haul(p: Person): Script {
+    try {
+      yield* P.line(p, [[59.8, 4.3]], p.pace);
+      const ids = w.parcels.pick(p.id);
+      p.carry = ids.length > 0;
+      yield* P.stay(p, 1, [59.8, 3]);
+      yield* P.line(p, [back(p)], p.pace);
+      for (const id of ids) {
+        const h = houses[id]!;
+        p.note = `bringt ein Päckchen zu ${h.name}`;
+        yield* P.walkTo(p, doorNode[id]!);
+        w.parcels.drop(id);
+        p.carry = id !== ids.at(-1);
+        yield* P.stay(p, 1.6, h.door, 'wink');
+      }
+    } finally {
+      p.carry = false;
+      w.parcels.giveBack(p.id);
+    }
+  }
+
+  V.add(...places(P, { reise: travel, führung: tour, schneemann: build, eis: skate, feuer: fireside, schneeball: snowballs, heu: feed, ausfahrt: drive, bergpost: haul }));
 
   /** Laternenumzug: geht jedem Tagesplan vor. */
   let gathered = 0;
@@ -349,6 +374,6 @@ export function settle(P: People, cast: Cast): void {
   cast.village.forEach((p, i) => P.settle(p, shift(VILLAGE[i]!, rng.range(-0.3, 0.3))));
 
   P.settle(P.add('Förster Tann', 0.33, { home: houseOf('hütte'), hat: 0.3 }), FORESTER);
-  const near = houses.filter((h) => h.role === 'wohn').sort((a, b) => Math.hypot(a.x + 22, a.z + 14) - Math.hypot(b.x + 22, b.z + 14))[0]!;
+  const near = townHouses.filter((h) => h.role === 'wohn').sort((a, b) => Math.hypot(a.x + 22, a.z + 14) - Math.hypot(b.x + 22, b.z + 14))[0]!;
   P.settle(P.add('Der Pfarrer', 0.66, { home: near, hat: 0.66 }), PASTOR);
 }

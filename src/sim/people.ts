@@ -10,6 +10,7 @@ import { settle } from './town.ts';
 import { HOUR, Visits, type Call, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
 import type { World } from './world.ts';
+import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall';
@@ -83,6 +84,8 @@ export class People {
     this.visits = new Visits(this);
     w.on((k) => (this.events[k] = this.w.time));
     houses.forEach((h, i) => {
+      // Regionen benennen ihre Häuser selbst.
+      if (h.name) return;
       const n = LAST[i % LAST.length]!;
       h.name = { bäckerei: 'Bäckerei Krume', club: 'Modellbauklub „Kleine Welt“', gasthof: 'Gasthof zum Tellerrand', schule: 'Alte Schule', post: 'Postamt', hütte: 'Forsthaus Tann', chalet: `Alm ${n}`, wohn: `Haus ${n}` }[h.role];
     });
@@ -92,7 +95,7 @@ export class People {
     const baker = this.add('Bäcker Krume', 0.99, { home: houseOf('bäckerei'), note: 'backt' });
     baker.script = this.baker(baker);
     this.eilig = this.add('Herr Eilig', 0.62, { hold: 'koffer', note: '' });
-    const near = houses.filter((h) => h.role === 'wohn' && h.x > -32 && h.x < 26 && h.z > -30).sort((a, b) => Math.abs(this.distance(doorNode[a.id]!, poi.gleis1!) - 52) - Math.abs(this.distance(doorNode[b.id]!, poi.gleis1!) - 52));
+    const near = townHouses.filter((h) => h.role === 'wohn' && h.x > -32 && h.x < 26 && h.z > -30).sort((a, b) => Math.abs(this.distance(doorNode[a.id]!, poi.gleis1!) - 52) - Math.abs(this.distance(doorNode[b.id]!, poi.gleis1!) - 52));
     this.eilig.home = near[0]!;
     // beginnt daheim, nicht am Nullpunkt mitten auf dem Markt
     Object.assign(this.eilig, { x: near[0]!.door[0], z: near[0]!.door[1], node: doorNode[near[0]!.id]!, inside: true, visible: false });
@@ -130,7 +133,7 @@ export class People {
       if (i % 9 === 1) p.pet = { x: p.x, z: p.z, heading: 0, phase: 0 };
       this.strollers.push(p);
     }
-    const alm = houses.filter((h) => h.role === 'chalet');
+    const alm = townHouses.filter((h) => h.role === 'chalet');
     const village = alm.map((h, i) => this.add(['Senn Alois', 'Sennerin Vroni', 'Mesner Xaver', 'Zenzi', 'Hias', 'Burgl'][i]!, this.rng(), { home: h }));
     this.fox = this.add('Der Fuchs', 0, { kind: 'fuchs', x: -72, z: -26, visible: false, pace: 2.3 });
     this.fox.greetable = false;
@@ -150,8 +153,8 @@ export class People {
   }
 
   house(i: number): House {
-    const l = houses.filter((h) => h.role === 'wohn' || h.role === 'gasthof' || h.role === 'schule');
-    return i >= 40 ? (houses.filter((h) => h.x > 40 && h.z > -8 && h.role === 'wohn')[i % 5] ?? l[0]!) : l[i % l.length]!;
+    const l = townHouses.filter((h) => h.role === 'wohn' || h.role === 'gasthof' || h.role === 'schule');
+    return i >= 40 ? (townHouses.filter((h) => h.x > 40 && h.z > -8 && h.role === 'wohn')[i % 5] ?? l[0]!) : l[i % l.length]!;
   }
 
   add(name: string, coat: number, o: Partial<Person> = {}): Person {

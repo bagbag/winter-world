@@ -1,8 +1,9 @@
 import { TAU, approach, clamp, makeRng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
-import { MARKET, doorNode, houseOf, houses, marketLane, poi, stalls, walk, type House } from '../world/layout.ts';
+import { MARKET, doorNode, houseOf, marketLane, poi, stalls, walk, type House } from '../world/layout.ts';
 import type { Hold, People, Person } from './people.ts';
 import { DAY_SECONDS, type World } from './world.ts';
+import { townHouses } from './homes.ts';
 
 type Script = Generator<void, void, void>;
 /** Wie `Script`, meldet am Ende aber, ob es geklappt hat. */
@@ -310,7 +311,7 @@ export class Market {
     this.people = people;
     // Wer auf dem Markt arbeitet, wohnt in Rufweite.
     const way = (h: House) => people.distance(doorNode[h.id]!, poi.marktN!);
-    const close = houses.filter((h) => h.role === 'wohn').sort((a, b) => way(a) - way(b));
+    const close = townHouses.filter((h) => h.role === 'wohn').sort((a, b) => way(a) - way(b));
     const near = (i: number) => close[i % Math.min(26, close.length)]!;
     const NAMES = ['Glühwein-Hannes', 'Mandel-Ida', 'Kerzen-Jörg', 'Brater Käthe', 'Spielzeug-Lutz', 'Lebkuchen-Minna', 'Mützen-Norbert', 'Sternen-Oda'];
     stalls.forEach((s, i) => {
