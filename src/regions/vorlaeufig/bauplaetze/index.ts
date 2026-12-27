@@ -8,7 +8,8 @@ import { kran, type KranState, type Lage } from './kran.ts';
 import { letzterPlatz, type LetzterState } from './letzter.ts';
 
 /** Areal vorlaeufig/bauplaetze. Alle Lagen in Tischkoordinaten; das Gelände ist hier eben und bleibt rohe Platte. */
-export const ACHSE = 160;
+/** Mitte der Allee. Die Ringbahn läuft bei z = 150, Haus 7 und 8 liegen dazwischen. Alles hier hängt an dieser Zahl. */
+export const ACHSE = 172;
 export const BAUPLAETZE: readonly { readonly platz: Bauplatz; readonly lage: Lage }[] = ENTWUERFE.map((e, i) => ({
   platz: bauplatz(e),
   lage: i < 6 ? { x: 254 + i * 14.8, z: ACHSE + 12, ry: Math.PI } : { x: 313.5 + (i - 6) * 14.8, z: ACHSE - 12, ry: 0 },
@@ -22,11 +23,11 @@ export const STANDORTE: {
 } = {
   allee: at(allee, 292, ACHSE),
   kran: at(kran, 283.6, ACHSE),
-  bauwagen: at(bauwagen, 236.5, 171, 0.12),
-  zeichentisch: at(zeichentisch, 302, 151.5, -0.1),
-  leimtopf: at(leimtopf, 238, 184.5, 0.3),
-  lieferplatz: at(lieferplatz, 238, 178, 0),
-  kleinteile: at(kleinteile, 226.5, 176, 0.5),
+  bauwagen: at(bauwagen, 236.5, ACHSE + 11, 0.12),
+  zeichentisch: at(zeichentisch, 301.2, ACHSE - 8.5, -0.1),
+  leimtopf: at(leimtopf, 238, ACHSE + 24.5, 0.3),
+  lieferplatz: at(lieferplatz, 238, ACHSE + 18.6),
+  kleinteile: at(kleinteile, 226.5, ACHSE + 16, 0.5),
   letzterPlatz: at(letzterPlatz, 345.5, ACHSE),
   drahtrand: at(drahtrand, 364, ACHSE - 2, -Math.PI / 2),
 };

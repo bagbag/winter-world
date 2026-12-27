@@ -3,7 +3,7 @@ import { clamp, lerp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose, V3, WindowSpot } from '../../model.ts';
 import { WARE } from '../../model.ts';
-import { begins, carry, ease, ends, grip, lift, within, type Place, type Step } from './ablauf.ts';
+import { LOOSE, begins, carry, ease, ends, grip, lift, within, type Place, type Step } from './ablauf.ts';
 import type { Entwurf } from './entwurf.ts';
 import { C, DRY, hoop, PLATE, board, button, circle, measure, peg, pencil, pin, rect, ring, slab, stroke, write, type P2 } from './kit.ts';
 
@@ -44,6 +44,17 @@ const outline = (e: Entwurf, f: Face, W: number): P2[] => {
   const { eave, k, peak } = measures(e), h = f.gable ? eave + (e.d - W) * 0.5 * k : eave;
   return f.gable ? [[-W / 2, 0], [W / 2, 0], [W / 2, h], [0, peak], [-W / 2, h]] : [[-W / 2, 0], [W / 2, 0], [W / 2, h], [-W / 2, h]];
 };
+
+/** Höhe der Oberkante genau über der Mitte einer in ihrer Ebene gedrehten Platte: Dort greift der Haken. */
+function above(p: readonly P2[], mid: number, rz: number): number {
+  const c = Math.cos(rz), s = Math.sin(rz), q = p.map(([x, y]): P2 => [x * c - y * s, x * s + y * c]), x = -mid * s;
+  let top = mid * c;
+  q.forEach((a, i) => {
+    const b = q[(i + 1) % q.length]!;
+    if (a[0] !== b[0] && (a[0] - x) * (b[0] - x) <= 0) top = Math.max(top, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]));
+  });
+  return top;
+}
 
 /* ------------------------------------------------------------ Bausatzteile */
 function wall(g: Geo, e: Entwurf, f: Face): void {
@@ -111,7 +122,7 @@ function purlins(g: Geo, e: Entwurf): void {
     g.box(L, w, w, 0, m.eave - 0.2, s * z, C.leiste, DRY);
     for (const x of [-0.155, 0.155]) g.box(w, m.eave - 0.2, w, x * e.w, 0, s * z, C.leiste, DRY);
     // Sparren
-    for (const x of [-0.17, 0.17]) g.at(x * e.w, 0, 0, HALF, () => stick(g, [s * z, m.eave - 0.1], [0, m.peak - 0.3], 0.11, 0, C.leisteDunkel));
+    for (const x of [-0.17, 0.17]) g.at(x * e.w, 0, 0, HALF, () => stick(g, [s * z, m.eave - 0.1], [0, m.peak - 0.3], 0.11, 0));
   }
   g.box(L, w, w, 0, m.peak - 0.34, 0, C.leiste, DRY);
   if (e.floors > 1) g.box(e.w - 0.95, 0.08, e.d - 0.72, 0, STOREY + 0.24, 0, C.holz, DRY);
@@ -311,16 +322,16 @@ export function bauplatz(e: Entwurf): Bauplatz {
     part(`strich-${i}`, (g) => pencil(g, [[0, 0], [l, 0]], { w: 0.17, seed: e.nr * 9 + i, double: 0.13, over: 0.3 }), (b) => ({ ry: -Math.atan2(q[1] - p[1], q[0] - p[0]), sx: Math.max(0.001, drawn(b, i)), show: under(b) && drawn(b, i) > 0 }), [p[0], 0, p[1]]);
   });
   part('zimmer', (g) => {
-    const wx = e.w * 0.52, d = e.d;
+    const wx = e.w * 0.52, d = e.d, label = (t: string, x: number, z: number, size: number) => write(g, t, x, z + (turn ? -0.5 : 0.5) * size, size, { w: size * 0.19, turn });
     pencil(g, [[wx, 0.1], [wx, d * 0.4]], { w: 0.1, seed: 3 });
     pencil(g, [[wx, d * 0.68], [wx, d - 0.1]], { w: 0.1, seed: 4 });
     pencil(g, [[wx, d * 0.5], [e.w - 0.1, d * 0.5]], { w: 0.1, seed: 5 });
     ring(g, wx, d * 0.4, d * 0.27, { from: HALF, to: Math.PI, n: 8, w: 0.07 });
     pencil(g, [[0.5, 0.5], [1.7, 0.5], [1.7, 1.5], [0.5, 1.5], [0.5, 0.5]], { w: 0.08, seed: 6 });
-    write(g, 'SOFA', 1.1, 1.14, 0.26, { w: 0.05 });
+    label('SOFA', 1.1, 1.01, 0.26);
     ring(g, wx * 0.45, d * 0.68, 0.45, { w: 0.08, n: 12 });
-    write(g, 'BAD', (wx + e.w) / 2, d * 0.3, 0.32, { w: 0.06 });
-    write(g, e.nr % 2 ? 'KEKSE' : 'BETT', (wx + e.w) / 2, d * 0.82, 0.3, { w: 0.06 });
+    label('BAD', (wx + e.w) / 2, d * 0.26, 0.32);
+    label(e.nr % 2 ? 'KEKSE' : 'BETT', (wx + e.w) / 2, d * 0.78, 0.3);
   }, (b) => ({ sx: Math.max(0.001, drawn(b, 4)), show: under(b) && drawn(b, 4) > 0 }), [x0, 0, z0]);
   const tip = (b: number): V3 => {
     const t = within(b, 'zeichnung'), i = t >= 0.72 ? 4 : cuts.findIndex((c, k) => t < cuts[k + 1]!), k = drawn(b, i);
@@ -398,13 +409,15 @@ export function bauplatz(e: Entwurf): Bauplatz {
     });
     const pose = (b: number): Pose => {
       const q = packed(rack, b), t = within(b, p.step);
-      return carry(t, { p: q.p, ry: HALF + q.ry, rz: p.lying ? HALF : 0 }, p.home, m.top, p.out);
+      const c = carry(t, { p: q.p, ry: HALF + q.ry, rz: p.lying ? HALF : 0 }, p.home, m.top, p.out), k = lift(t);
+      // Solange der Giebel schräg hängt, reicht seine Ecke tiefer als der Fuß: entsprechend höher tragen.
+      return { ...c, y: c.y! + ease(0, 0.24, k) * (1 - ease(0.64, LOOSE, k)) * Math.abs(Math.sin(c.rz!)) * (p.w / 2) };
     };
     const f = p.name.startsWith('dach') ? null : fs[p.slot === 0 ? 3 : p.slot === 1 ? 1 : p.slot === 2 ? fixSide : openSide]!;
     part(p.name, (g) => (f ? wall(g, e, f) : roofHalf(g, p.w, p.h, C.pappe, 0, 0.12, 6, C.pappeDunkel)), (b) => ({ ...pose(b), show: here(b) && !(f && hidden(b)) }));
     holds.set(p.step, (b) => {
       const q = pose(b), v = new THREE.Vector3(0, p.lying ? p.h / 2 : p.h, 0).applyEuler(new THREE.Euler(q.rx, q.ry, q.rz));
-      return [q.x! + v.x, q.y! + v.y + (p.lying ? (Math.abs(Math.cos(q.rz!)) * p.h + Math.abs(Math.sin(q.rz!)) * p.w) / 2 : 0), q.z! + v.z];
+      return [q.x! + v.x, q.y! + (f && p.lying ? above(outline(e, f, f.W), p.h / 2, q.rz!) : v.y), q.z! + v.z];
     });
   }
 
@@ -432,7 +445,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     const step = `farbe-${f.side}` as const;
     part(step, (g) => {
       g.add(slab(outline(e, f, f.full), 0.025), 0, 0, 0, 1, f.gable ? 0.995 : 1, 1, e.wall, DRY);
-      if (!f.gable) g.box(f.full, 0.16, 0.05, 0, 0, 0.025, e.trim, { snow: 0.4 });
+      if (!f.gable) g.box(f.full + 0.04, 0.16, 0.06, 0, 0, 0.025, e.trim, { snow: 0.4 });
     }, (b) => ({ ry: f.ry, sy: Math.max(0.001, ease(0, 1, within(b, step))), show: within(b, step) > 0 }), [f.x + Math.sin(f.ry) * T, FY, f.z + Math.cos(f.ry) * T]);
   });
   part('pinsel', (g) => brush(g, e.wall), (b) => {
@@ -447,7 +460,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     part(s > 0 ? 'dachfarbe-v' : 'dachfarbe-h', (g) => {
       roofHalf(g, m.run + 0.04, m.slope + 0.02, e.roof, 0.12, 0.05, 6, new THREE.Color(e.roof).multiplyScalar(0.72).getHex());
       if (s > 0) g.box(m.run + 0.08, 0.2, 0.2, 0, m.slope - 0.1, 0.1, e.roof, { snow: 0.6 });
-      g.box(m.run + 0.06, 0.1, 0.24, 0, -0.05, 0.08, e.trim, DRY);
+      g.box(m.run + 0.12, 0.13, 0.3, 0, -0.05, 0.09, e.trim, DRY);
     }, (b) => ({ ...o, sy: Math.max(0.001, ease(s > 0 ? 0 : 0.5, s > 0 ? 0.5 : 1, within(b, 'dachfarbe'))), show: within(b, 'dachfarbe') > (s > 0 ? 0 : 0.5) }), h.p);
     // 6 Schnee
     const edge = Array.from({ length: 13 }, (_, i): P2 => [(i / 12 - 0.5) * (m.run - 0.05), 0.2 + rnd() * 0.22 + (i % 3 ? 0 : 0.12)]);
@@ -518,8 +531,8 @@ export function bauplatz(e: Entwurf): Bauplatz {
       for (const x of [-6.8, 6.9]) for (const z of [-5.8, 5.8]) pin(g, x, z, 0.75, [WARE.band, WARE.papier, WARE.glas, WARE.holz][(e.nr + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)) % 4]!);
       for (const z of [-5.8, 5.8]) g.beam([-6.8, 0.6, z], [6.9, 0.55, z], 0.012, C.faden, DRY);
       for (const x of [-6.8, 6.9]) g.beam([x, 0.6, -5.8], [x, 0.55, x < 0 ? 5.8 : 5.8], 0.012, C.faden, DRY);
-      measure(g, [x0, z0 - 0.9], [x1, z0 - 0.9], 0.06);
-      write(g, e.w.toFixed(1).replace('.', ','), HX, z0 - (openSide ? 1.45 : 1.05), 0.34, { w: 0.055, turn });
+      measure(g, [x0, z0 - 1.35], [x1, z0 - 1.35], 0.06);
+      write(g, e.w.toFixed(1).replace('.', ','), HX, z0 - (openSide ? 1.95 : 1.5), 0.34, { w: 0.055, turn });
       measure(g, [-6.35, z0], [-6.35, z1], 0.06);
       for (const s of [-0.5, 0.5]) pencil(g, [[dx + s, z1 + 0.3], [dx + s, 5.7]], { w: 0.07, seed: 60 + e.nr, dash: 0.35 });
       // Farbdose, der Deckel liegt daneben

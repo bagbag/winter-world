@@ -52,7 +52,7 @@ export const letzterPlatz: Model<LetzterState> = {
       // Der Faden läuft weiter und verlässt den Grundriss.
       g.beam([0.8, 0.62, 0.8], [1.5, 0.03, 1.5], 0.018, C.faden, DRY);
     });
-    pencil(g, [[2.42, 0.42], [3.4, 1.5], [3.1, 2.7], [4.1, 3.6], [5.9, 3.9]], { w: 0.05, seed: 230, color: C.faden, over: 0 });
+    pencil(g, [[2.42, 0.42], [3.4, 1.5], [3.1, 2.7], [4.1, 3.6], [5.9, 3.9]], { w: 0.05, seed: 230, color: C.faden, over: 0, sheet: { lying: true, level: 0.042 } });
     // Spuren im Staub: Hier hat schon jemand Probe gestanden, nicht gesessen.
     for (let i = 0; i < 7; i++) g.box(0.12, 0.008, 0.24, -3.4 + i * 0.42, 0.02, 0.7 - i * 0.08 + (i % 2) * 0.22, 0xb59a70, { snow: 0, ry: 1.4 });
     write(g, '9', -5.4, -3.4, 0.9, { w: 0.12 });

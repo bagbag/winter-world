@@ -7,7 +7,7 @@ import { C, DRY, board, hoop, button, lathe, peg, rect, slab, stroke, tube, writ
  * Baukran: ein Bleistift mit Lineal. Er fährt auf zwei gezeichneten Schienen in der Mitte der Allee (Drehpunkt im Ursprung).
  * Der ganze Ort sucht den, der die Linien gezogen hat. Er steht seit jeher mit der Spitze nach oben mitten auf der Straße.
  */
-export const JIB = 14.4, REACH = { min: 2.2, max: 18.4 } as const;
+export const JIB = 15.2, REACH = { min: 2.2, max: 18.4 } as const;
 const BACK = -5.6, HOOK = 1.55, HALF = Math.PI / 2;
 /** dreh: Ausleger, 0 zeigt nach +x. katze: Abstand vom Mast. haken: Höhe des Klammermauls. weg: gefahrene Strecke für die Räder */
 export type KranState = { readonly dreh: number; readonly katze: number; readonly haken: number; readonly weg?: number };
@@ -137,7 +137,7 @@ export const kran: Model<KranState> = {
     },
   ],
   pose: ({ dreh, katze, haken, weg = 0 }) => {
-    const r = Math.min(REACH.max, Math.max(REACH.min, katze)), x = Math.cos(dreh) * r, z = -Math.sin(dreh) * r, y = Math.min(haken, JIB - HOOK - 0.8);
+    const r = Math.min(REACH.max, Math.max(REACH.min, katze)), x = Math.cos(dreh) * r, z = -Math.sin(dreh) * r, y = Math.min(haken, JIB - HOOK - 0.88);
     return {
       ausleger: { ry: dreh }, spule: { x: Math.cos(dreh) * -2.2, y: 0.85, z: Math.sin(dreh) * 2.2, ry: dreh, rz: (haken + weg) * 2.2 },
       katze: { x, z, ry: dreh }, seil: { x, z, ry: dreh, sy: Math.max(0.05, JIB - 0.7 - y - HOOK) }, haken: { x, y, z, ry: dreh },

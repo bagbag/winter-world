@@ -17,11 +17,11 @@ export const bauwagen: Model = {
     g.box(7.03, 0.75, 3.03, 0, 0.95, 0, WARE.papier, DRY);
     g.roof(7.02, 1.25, 3.02, 0, 3.45, 0, 0xf4f1ea, DRY);
     // Zusammengeklebter Falz über dem Giebel
-    g.box(7.02, 0.7, 0.14, 0, 4.6, 0, WARE.papier, { snow: 0.7 });
+    g.box(7.08, 0.7, 0.14, 0, 4.6, 0, WARE.papier, { snow: 0.7 });
     g.box(7.3, 0.14, 3.2, 0, 0.62, 0, C.holzDunkel, DRY);
   },
   detail: (g) => {
-    for (const x of [-2.4, 2.4]) for (const s of [-1, 1]) {
+    for (const x of [-2.4, 2.92]) for (const s of [-1, 1]) {
       button(g, 0.58, x, 0.6, s * 1.68, x < 0 ? WARE.band : WARE.glas);
       g.beam([x, 0.6, s * 1.6], [x, 0.6, s * 1.2], 0.07, C.stahl, DRY);
     }
@@ -113,7 +113,7 @@ export const zeichentisch: Model<TischState> = {
       q(-0.95, -0.5, 0.42, 0.24, 0.036, C.gummi);
     });
     // Geodreieck, Dosenlampe, Becher mit Stiften
-    g.at(-0.55, 1.2, -0.42, 0, () => g.add(slab([[-0.6, 0], [0.6, 0], [0, 0.6]], 0.02, [[[-0.28, 0.12], [0.28, 0.12], [0, 0.4]]]), 0, 0.03, 0.2, 1, 1, 1, 0x9fd8c4, { snow: 0, rx: -HALF + 0.32 }));
+    g.at(-0.55, 1.215, -0.42, 0, () => g.add(slab([[-0.6, 0], [0.6, 0], [0, 0.6]], 0.02, [[[-0.28, 0.12], [0.28, 0.12], [0, 0.4]]]), 0, 0.03, 0.2, 1, 1, 1, 0x9fd8c4, { snow: 0, rx: -HALF + 0.32 }));
     g.cyl(0.14, 0.12, 0.34, 1.62, 1.18, -0.62, C.messing, DRY, 10);
     g.box(0.5, 0.06, 0.4, 1.6, 1.12, -0.62, C.holz, DRY);
     for (let i = 0; i < 5; i++) g.beam([1.62 + (i - 2) * 0.02, 1.3, -0.62], [1.62 + (i - 2) * 0.08, 1.85 + (i % 2) * 0.12, -0.62 + (i % 3 - 1) * 0.06], 0.025, [WARE.band, C.lack, WARE.papier, WARE.glas, C.graphit][i]!, DRY);
@@ -188,7 +188,7 @@ export const leimtopf: Model<LeimState> = {
     for (let i = 0; i < 4; i++) g.box(0.13, 0.012, 0.26, 3.4 - i * 0.05 + (i % 2) * 0.24, 0.03, 3.3 - i * 0.36 + 0.02, C.leim, { snow: 0, ry: 0.1 });
     for (const q of [0, 1]) g.at(1.9 + q * 0.42, 0.05, 1.65 + q * 0.14, 0.3 - q * 0.8, () => {
       g.box(0.15, 0.06, 0.32, 0, 0, 0.06, WARE.band, DRY);
-      g.box(0.15, 0.065, 0.09, 0, 0, 0.18, WARE.mehl, DRY);
+      g.box(0.17, 0.07, 0.09, 0, 0, 0.18, WARE.mehl, DRY);
       g.box(0.15, 0.1, 0.12, 0, 0.03, -0.09, WARE.band, { snow: 0, rx: -0.5 });
     });
     // Klebestreifen-Schild: betreten auf eigene Gefahr der Schuhe
@@ -318,7 +318,7 @@ export const kleinteile: Model = {
     [[-3.75, 4.75, '1'], [-0.2, 4.75, '2'], [3.8, 4.75, '3'], [-3.95, 2.55, '4'], [0.95, 2.45, '5'], [2.65, 1.95, '6']].forEach(([x, y, t]) => {
       const X = x as number, Y = y as number;
       g.box(0.36, 0.34, 0.06, X, Y - 0.12, 0, C.rahmen, DRY);
-      write(g, t as string, X, Y - 0.05, 0.2, { sheet: board(0.036), w: 0.032 });
+      write(g, t as string, X, Y - 0.05, 0.2, { sheet: board(0.046), w: 0.032 });
     });
     // Abgezwickte Reste und der Seitenschneider
     for (let i = 0; i < 9; i++) g.box(0.07, 0.06, 0.18 + (i % 3) * 0.06, -3.6 + ((i * 37) % 23) * 0.09, 0.01, 0.5 + ((i * 17) % 11) * 0.07, C.rahmen, { snow: 0, ry: i * 1.3 });

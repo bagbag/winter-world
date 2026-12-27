@@ -24,7 +24,7 @@ export const drahtrand: Model = {
     // Gipsbinden: von hinten her weiß, zur Schauseite ausgefranst
     const rnd = makeRng(77);
     for (let i = 0; i < 30; i++) {
-      const x = -W / 2 + 1.4 + (i % 10) * 2.55 + rnd.range(-0.3, 0.3), row = Math.floor(i / 10), z = -9.4 + row * 2.45 + rnd.range(-0.3, 0.3);
+      const x = -W / 2 + 2.5 + (i % 10) * 2.32 + rnd.range(-0.3, 0.3), row = Math.floor(i / 10), z = -9.4 + row * 2.45 + rnd.range(-0.3, 0.3);
       if (row === 2 && (i % 10 > 3 && i % 10 < 8)) continue;
       const e = 0.3, sx = Math.atan2(height(x + e, z) - height(x - e, z), 2 * e), sz = Math.atan2(height(x, z + e) - height(x, z - e), 2 * e);
       g.box(3.1, 0.07, 2.9, x, height(x, z) + 0.03 + (i % 3) * 0.02, z, 0xf1efe8, { snow: 0.9, rx: -sz, rz: sx, ry: rnd.range(-0.12, 0.12) });

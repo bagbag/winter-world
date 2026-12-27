@@ -70,7 +70,7 @@ export function stroke(g: Geo, a: P2, b: P2, w: number, s: Sheet = PLATE, color 
 export type Hand = { readonly w?: number; readonly seed?: number; readonly over?: number; readonly dash?: number; readonly double?: number; readonly color?: number; readonly sheet?: Sheet };
 /** Linienzug von Hand: leicht zittrig, an den Ecken übergezogen. */
 export function pencil(g: Geo, p: readonly P2[], o: Hand = {}): void {
-  const w = o.w ?? 0.12, rnd = makeRng(o.seed ?? 7), over = o.over ?? w * 2;
+  const w = o.w ?? 0.12, rnd = makeRng(o.seed ?? 7), over = o.over ?? w * 2, sheet = o.sheet ?? PLATE;
   for (let pass = 0; pass < (o.double ? 2 : 1); pass++)
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1]!, b = p[i]!, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, off = pass * (o.double ?? 0);
@@ -79,7 +79,7 @@ export function pencil(g: Geo, p: readonly P2[], o: Hand = {}): void {
       let j = rnd.range(-0.25, 0.25) * w;
       for (let k = 0; k < n; k++) {
         const f = -over + (k / n) * (l + 2 * over), e = f + ((l + 2 * over) / n) * (o.dash ? 0.55 : 1), j2 = rnd.range(-0.3, 0.3) * w;
-        stroke(g, at(f, j), at(e, j2), w * rnd.range(0.85, 1.1), o.sheet, o.color ?? (pass ? C.graphitHell : C.graphit));
+        stroke(g, at(f, j), at(e, j2), w * rnd.range(0.85, 1.1), pass ? { ...sheet, level: sheet.level - 0.01 } : sheet, o.color ?? (pass ? C.graphitHell : C.graphit));
         j = j2;
       }
     }

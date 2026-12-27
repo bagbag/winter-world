@@ -7,7 +7,7 @@ export const ALLEE = { half: 46, kerb: 4.2, rail: 1.1, walk: 5.8 } as const;
 const { half: H, kerb: K, rail: R, walk: W } = ALLEE;
 const HALF = Math.PI / 2;
 /** Gepflanzte Bäume gibt es noch keine. Vorgesehen sind sie. */
-const TREES: readonly P2[] = [[-34, -8.6], [-26, -8.9], [-5, -8.7], [6, -9]];
+const TREES: readonly P2[] = [[-34, -8.6], [-26, -8.9], [-5, -8.7], [2.6, -9]];
 const PINS: readonly P2[] = [[-38, -W], [-24, W], [-9.5, -W], [5, W], [19.5, -W], [34.2, W]];
 
 export const allee: Model = {
@@ -19,7 +19,7 @@ export const allee: Model = {
       pencil(g, [[-H, s * R], [H - 3, s * R]], { w: 0.13, seed: 31 + s });
       pencil(g, [[-H + 1, s * 2.65], [H - 1, s * 2.65]], { w: 0.14, seed: 36 + s, dash: 1.3, over: 0 });
     }
-    for (let x = -H + 1; x < H - 3; x += 2.6) stroke(g, [x, -R - 0.35], [x + ((x * 7) % 3) * 0.05, R + 0.35], 0.08, PLATE, C.graphitHell);
+    for (let x = -H + 1; x < H - 3; x += 2.6) stroke(g, [x, -R - 0.35], [x + ((x * 7) % 3) * 0.05, R + 0.35], 0.08, { lying: true, level: 0.018 }, C.graphitHell);
     pencil(g, [[H - 3, -R - 0.6], [H - 3, R + 0.6]], { w: 0.3, seed: 5 });
     pencil(g, [[-H, -W], [-H, W]], { w: 0.14, seed: 6 });
     // Zebrastreifen, sorgfältig schraffiert
@@ -72,7 +72,7 @@ export const allee: Model = {
     // Das Maßband: neunzig, wie gestern
     g.box(18, 0.02, 0.24, 36 - 9.4, 0.02, -5, WARE.holz, DRY);
     for (let i = 0; i <= 60; i++) g.box(0.03, 0.028, i % 5 ? 0.1 : 0.22, 18 + i * 0.29, 0.02, i % 5 ? -4.94 : -5, C.graphit, DRY);
-    write(g, '90', 34.6, -5.3, 0.6, { w: 0.09, color: WARE.band });
+    write(g, '90', 34.6, -5.32, 0.6, { w: 0.09, color: WARE.band });
     measure(g, [-W - 38.6, -W], [-W - 38.6, W], 0.07);
     // Büroklammern sperren den Teil, der noch schlechter gezeichnet ist
     for (let i = 0; i < 3; i++) g.at(H - 1.3, 0, (i - 1) * 2.6, HALF, () => {
