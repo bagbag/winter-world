@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smooth } from '../../../core/math.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
 import { livelier } from '../../../view/cabin/company.ts';
@@ -7,7 +8,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { WARE } from '../../model.ts';
 import { DRY } from '../bergdorf/kit.ts';
 import { B, loft, skier } from './kit.ts';
-import { AUGE } from './platz.ts';
+import { AUGE, GRUSS, winktNoch } from './platz.ts';
 import { COLORS } from './seil.ts';
 
 /** Unter dem Seil: Boden (wie in sim/cableway.ts) und Dach. +z ist vorn, das Gehänge greift bei −x außen um die Rollen. */
@@ -84,10 +85,15 @@ export class Fahrgaeste {
       f.y = p.y + BODEN;
       f.z = p.z + Math.cos(ry) * SITZ * s - Math.sin(ry) * quer;
       delete f.gaze;
-      f.heading = ry + (gast ? livelier(f, [quer, SITZ * s, 0], AUGE, time) : s > 0 ? Math.PI : 0);
+      const noch = gast ? winktNoch(time) : 0, eigen = gast ? livelier(f, [quer, SITZ * s, 0], AUGE, time) : s > 0 ? Math.PI : 0;
+      const zu = Math.atan2(AUGE.x - quer, AUGE.z - SITZ * s) - eigen;
+      f.gruss = noch;
+      // Zum Winken dreht er sich ganz her und hat die Hand frei.
+      if (noch) delete f.gaze;
+      f.heading = ry + eigen + (noch ? Math.atan2(Math.sin(zu), Math.cos(zu)) * smooth(0, 0.4, GRUSS - noch) * smooth(0, 0.4, noch) : 0);
       f.alpha = 1;
       // Steht die Bahn, werden die Brote ausgepackt.
-      f.hold = dark ? 'lebkuchen' : r.hold || (gast ? 'becher' : '');
+      f.hold = noch ? '' : dark ? 'lebkuchen' : r.hold || (gast ? 'becher' : '');
       this.aboard.push(f);
     });
   }

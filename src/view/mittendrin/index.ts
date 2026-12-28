@@ -47,9 +47,9 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:wunschrad': { verb: 'Geschenk aussuchen', zeit: { von: [6, 17.5], ab: 9, außer: (w) => !!w.workshop.wunsch.gift }, los: amWunschrad },
   // Tief in der Nacht schläft fast jeder.
   'ort:nebenan': { verb: 'Hallo sagen', zeit: { von: [6.5, 22.5], ab: 9 }, braucht: { da: jemandDa, why: 'Gerade ist kaum jemand draußen.', hin: () => 'ort:markt' }, los: beiJemandem },
-  'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 22.4], ab: 17 }, los: amFeuer },
+  'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 20], ab: 17 }, los: amFeuer },
   // Vor sieben steht der Wagen nur im Tal.
-  'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b.calm) },
+  'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b) },
   // Ohne Strom steht das Seil. Solange kann man der Elektrikerin zusehen.
   'ort:seilbahn': { verb: 'Mit einsteigen', braucht: { da: (w) => w.power.level[4]! > 0.5, why: 'Kein Strom. Elektrikerin Volta repariert schon.', hin: (w) => auto(w, 'elektro') }, los: (b) => gondelfahrt(b) },
 };

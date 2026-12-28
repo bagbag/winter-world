@@ -867,7 +867,7 @@ export class Session implements ViewPort {
   }
   change(): Order | null {
     const { m } = this;
-    if (m.kind !== 'mitfahren' || m.on.startsWith('ort:') || !this.eye.both(this.train(m.on))) return null;
+    if (m.kind !== 'mitfahren' || m.on.startsWith('ort:') || this.cab.abschied || !this.eye.both(this.train(m.on))) return null;
     const { seat, ...rest } = m;
     // Reihum: gutes Fenster, Fenster gegenüber, vorn
     return seat === 'vorn' ? rest : { ...rest, seat: seat ? 'vorn' : 'drüben' };

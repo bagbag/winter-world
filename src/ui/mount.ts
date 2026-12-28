@@ -24,7 +24,8 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
-  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
+  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation! Der Bus hupt zum Abschied.', zug: 'Wieder am Bahnhof! Der Zug fährt weiter.',
+  feuer: 'Sie winken dir. Bis bald!', zipper: 'Angekommen! Haken winkt zum Abschied.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Tipp irgendwohin. Es antwortet.']] as const;

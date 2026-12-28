@@ -1055,9 +1055,9 @@ export class People {
    * Winkt nebenbei und macht dabei weiter, was er gerade tut. Kein Ablauf fragt danach: Weg, Haltung und Zufall bleiben gleich, auch im Film.
    * Ohne freie Hand nickt er nur. false: Er kann gerade nicht einmal das.
    */
-  winkt(p: Person): boolean {
+  winkt(p: Person, sekunden = 1.8): boolean {
     if (!p.visible || p.kind === 'fuchs' || p.pose === 'liegt' || p.pose === 'hinfall') return false;
-    p.gruss = 1.8;
+    p.gruss = sekunden;
     return true;
   }
   /** Wer lange beobachtet wird, merkt es irgendwann. */

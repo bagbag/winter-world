@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Spot } from '../../contract.ts';
-import type { InteriorPlan } from '../../regions/contract.ts';
 import { angleDamp, clamp, smooth } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
 import type { Train } from '../../sim/rail.ts';
@@ -8,7 +7,7 @@ import type { World } from '../../sim/world.ts';
 import { RAILS, heightAt } from '../../world/layout.ts';
 import type { Eye, Source } from '../cabin/types.ts';
 import type { Folk } from '../folk/folk.ts';
-import { schau, type Bühne } from './quelle.ts';
+import { GESICHTER, schau, type Bühne } from './quelle.ts';
 import { STELLEN, ZAUN, type Stelle } from './zaun.ts';
 
 /*
@@ -27,12 +26,6 @@ const BALD = 58;
 const ABSCHIED = 5.5;
 /** Dabei geht man quer einen Schritt auf sie zu. Hochkant stehen sie schon groß im Bild. */
 const SCHRITT = 0.8;
-/** Dabei fällt Laternenlicht auf ihre Gesichter: Die Sonne steht meist hinter ihnen. */
-const LICHT: InteriorPlan = {
-  box: { x0: -0.9, x1: 0.9, y0: 0.02, y1: 1.7, z0: -0.9, z1: 0.9 },
-  // Eine Lampe brennt nur im Dunkeln, das hier soll auch mittags leuchten.
-  lights: [{ kind: 'ofen', at: [0, 1.2, 0.85], power: 1, color: 0xffd9ae }],
-};
 /** So lange winken sie nach einem Tipp. */
 const GRUSS = 2.6;
 /** Blick gegen das Gleis gedreht: erst dem Zug entgegen, dann zu ihm hin, nie schneller als `DREH` je Sekunde. Hochkant weniger weit, sonst rückt das Kind aus dem Bild. */
@@ -107,7 +100,7 @@ export function amGleis(id: number, b: Bühne): Source {
     b.leute(leute.map((g) => g.figur));
     if (fort) {
       const [{ figur: k }, { figur: g }] = leute as [(typeof leute)[0], (typeof leute)[0]], mx = (k.x + g.x) / 2, mz = (k.z + g.z) / 2;
-      b.schein({ plan: LICHT, frame: rahmen.makeRotationY(Math.atan2(x - mx, z - mz)).setPosition(mx, k.y, mz) });
+      b.schein({ plan: GESICHTER, frame: rahmen.makeRotationY(Math.atan2(x - mx, z - mz)).setPosition(mx, k.y, mz) });
     }
     if (!fort && voraus < 24 && voraus > -5) b.winkt(id);
     if (fort) out.abschied = true;

@@ -33,10 +33,10 @@ const { Rolling } = await import('../src/view/rolling/fleet.ts');
 const nichts = () => {}, w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 }, rolling = new Rolling(w);
 const port = new SimPort(shown, { touch: nichts, puff: nichts }, { panel: spot, levers: Array(5).fill(spot), view: set.view });
 const rig = new CameraRig(new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), set);
-const bild = canvas(), view = new Session(bild, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: (t, out, sight) => mitKnopf(w, t, rolling.passenger(t, out, sight), nichts) ?? rolling.eye(t, out), front: (t, out) => rolling.eye(t, out), both: (t) => rolling.seats(t) });
+const bild = canvas(), view = new Session(bild, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: (t, out, sight) => mitKnopf(w, t, rolling.passenger(t, out, sight), nichts, () => ({ ok: true, when: 'sofort' })) ?? rolling.eye(t, out), front: (t, out) => rolling.eye(t, out), both: (t) => rolling.seats(t) });
 view.setup({ autoFilm: true, blur: 'dezent' }, false);
 let klänge = 0;
-Object.assign(places, plätze({ calm: () => false, hoch: () => false, puff: nichts, rider: nichts, leute: nichts, winkt: nichts, ballon: nichts, schein: nichts, bitte: (a) => port.ask(a), klang: () => { klänge++; }, stimme: nichts, wer: (p) => port.idOf(p), sieht: (a, b) => !set.sight.crowded(a.x, a.y, a.z, 0.4) && set.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => { for (let i = 0; i < 60 && !bis?.(); i++) w.step(1 / 30); } }));
+Object.assign(places, plätze({ calm: () => false, hoch: () => false, puff: nichts, rider: nichts, funken: nichts, leute: nichts, winkt: nichts, ballon: nichts, schein: nichts, bitte: (a) => port.ask(a), klang: () => { klänge++; }, stimme: nichts, wer: (p) => port.idOf(p), sieht: (a, b) => !set.sight.crowded(a.x, a.y, a.z, 0.4) && set.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => { for (let i = 0; i < 60 && !bis?.(); i++) w.step(1 / 30); } }));
 const run = (sec: number) => {
   for (let t = 0; t < sec; t += 1 / 15) {
     w.step(1 / 15);

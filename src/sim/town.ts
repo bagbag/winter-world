@@ -512,7 +512,9 @@ export function settle(P: People, cast: Cast): void {
       const hi = p.greet > 0, t = w.time % 21;
       p.pose = 'sitz';
       p.lift = s!.lift!;
-      p.goal = Math.atan2(FIRE[0] - p.x, FIRE[1] - p.z);
+      const feuer = Math.atan2(FIRE[0] - p.x, FIRE[1] - p.z), wer = p.blick, ab = wer ? Math.atan2(wer.x - p.x, wer.z - p.z) - feuer : 0;
+      // Wer jemandem winkt, der neben ihm sitzt, dreht sich auf dem Stamm mit, sonst verdeckt der Kopf den Arm.
+      p.goal = feuer + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(ab), Math.cos(ab))));
       if (hi) p.gruss = Math.max(p.gruss, 0.5);
       p.mood = hi || (t > 13 && t < 16.4) ? 'lacht' : 'froh';
       yield;

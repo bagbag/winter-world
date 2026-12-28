@@ -1,5 +1,7 @@
 import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Source } from '../../../view/cabin/types.ts';
+import { Neben } from '../../../view/mittendrin/neben.ts';
+import type { Bühne } from '../../../view/mittendrin/quelle.ts';
 import { stand } from './fahrplan.ts';
 import { ABTEIL, AUSWEICHE, PUNKTE, STEIG } from './masse.ts';
 import { gleis } from './gleis.ts';
@@ -22,16 +24,26 @@ const TREPPE = {
 const NAH = 0.14;
 /** So viele Sekunden schaut man nach der Ankunft noch, dann geht man ans andere Ende; so schnell schließt sich dafür der Schleier. */
 const BLEIBT = 6, BLENDE = 0.45;
+/** Nach der Fahrt steigt man aus: So lange steht man noch im Wagen, dann winkt Haken zum Abschied, die Stadt im Rücken. */
+const STEHT = 0.4, ABSCHIED = 4.6, WINKT = { weit: 1.9, hoch: 0.1 } as const, FAHRER = 'Bergbahner Haken';
+/** Nach diesen Sekunden kommt Hakens Glocke vom Berg zurück, von so weit weg. */
+const ECHO = [[1, 16], [2, 34]] as const;
 const dreh = (from: number, to: number, k: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
-/** Mitfahren in Hakens Wagen. Er fährt nach seinem Tagesplan; wer bleibt, fährt wieder mit zurück. */
-export const zipfahrt = (calm: () => boolean): Source => {
-  let vorn: boolean | null = null, seit = 0;
+/** Mitfahren in Hakens Wagen. Er fährt nach seinem Tagesplan bis zur nächsten Station, dort ist die Fahrt zu Ende. */
+export const zipfahrt = (b: Bühne): Source => {
+  const { calm } = b;
+  let vorn: boolean | null = null, seit = 0, fuhr = false, da = -1, neben: Neben | null = null, zuletzt = -1, gewinkt = -Infinity, geläutet = -Infinity, hallt = 0;
   return (w, out) => {
     const f = stand(w.hour), ort = haelt(w.hour), { at } = schieber(w.hour), soll = ort ? ort === 'tal' : f.seite === -1;
     // Der Schleier ist beim Einsteigen und nach einem Zeitsprung schon zu.
     if (vorn === null || !ort) vorn = soll;
-    if (vorn === soll) seit = w.time;
+    const haken = w.people.list.find((q) => q.name === FAHRER), dt = zuletzt < 0 ? 0 : clamp(w.time - zuletzt, 0, 0.1);
+    zuletzt = w.time;
+    fuhr ||= !ort;
+    if (fuhr && ort && da < 0) da = w.time;
+    // Ausgestiegen wird dort, wo man angekommen ist, ohne vorher das Wagenende zu wechseln.
+    if (vorn === soll || da >= 0) seit = w.time;
     let wartet = w.time - seit;
     if (wartet > BLEIBT + BLENDE || wartet < 0) vorn = soll, wartet = 0;
     const weit = vorn && !calm() ? smooth(WEITE[0], WEITE[1], f.weg) : 0, [u, hoch, v] = VORN.at;
@@ -42,8 +54,39 @@ export const zipfahrt = (calm: () => boolean): Source => {
       pitch: lerp(vorn ? o.steigung * 0.75 - 0.2 : -o.steigung * 0.6 - 0.14, -0.14, weit), seated: true, way: at, look: LOOK, veil: smooth(BLEIBT, BLEIBT + BLENDE, wartet),
     });
     out.stop = { name: (ort ? ort === 'tal' : f.seite === 1) ? 'Talstation' : 'Bergstation', here: ort !== null, near: ort === null && (f.seite === 1 ? f.weg : 1 - f.weg) < NAH };
-    if (ort) out.after = TREPPE[ort];
-    else delete out.after;
+    if (!ort) delete out.after;
+    else if (!neben) out.after = { ...TREPPE[ort], still: true };
+    for (const [nach, weg] of ECHO.slice(hallt)) if (w.time - geläutet > nach) {
+      hallt++;
+      b.klang('bau-glocke', { x: p.x + weg, y: p.y, z: p.z - weg });
+    }
+    if (da >= 0) {
+      const u = w.time - da - STEHT;
+      if (u > BLENDE + ABSCHIED) return null;
+      if (u > 0) out.veil = 1;
+      if (u <= BLENDE) return out;
+      if (!haken?.visible) return null;
+      if (w.time - gewinkt > 1.6) {
+        if (gewinkt < 0) b.stimme(haken, 'gruß');
+        gewinkt = w.time;
+        w.people.winkt(haken);
+      }
+      out.veil = (neben ??= new Neben()).folge(b, out, { x: haken.x, y: haken.y + 0.6, z: haken.z }, Math.atan2(haken.x - STADT.x, haken.z - STADT.z), WINKT.weit, WINKT.hoch, dt);
+      haken.blick = { x: out.x, z: out.z, von: gewinkt, bis: gewinkt + 2.6 };
+      // Danach geht die freie Kamera von hier aus auf Abstand, die Stadt bleibt im Bild.
+      out.after = { x: haken.x, y: haken.y + 0.6, z: haken.z, yaw: out.heading + Math.PI, pitch: 0.24, dist: 6.5, still: true };
+      delete out.way;
+      out.abschied = true;
+      return out;
+    }
+    out.rat = 'Tipp, dann läutet Haken.';
+    out.tipp = () => {
+      geläutet = w.time;
+      hallt = 0;
+      b.klang('bau-glocke', p);
+      if (haken) w.people.winkt(haken);
+      return { ok: true, when: 'sofort', text: 'Haken läutet. Der Berg antwortet!' };
+    };
     return out;
   };
 };

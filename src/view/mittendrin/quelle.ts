@@ -2,7 +2,15 @@ import type { Person } from '../../sim/people.ts';
 import type { Answer, Ask, PersonId, Spot } from '../../contract.ts';
 import type { Mood } from '../../audio/dsp.ts';
 import type { Eye, Schein, Strahl } from '../cabin/types.ts';
+import type { InteriorPlan } from '../../regions/contract.ts';
 import type { Folk } from '../folk/folk.ts';
+
+/** Laternenlicht auf Gesichter, die sich einem zuwenden: Die Sonne steht oft hinter ihnen. +z zeigt zum Betrachter. */
+export const GESICHTER: InteriorPlan = {
+  box: { x0: -0.9, x1: 0.9, y0: 0.02, y1: 1.7, z0: -0.9, z1: 0.9 },
+  // Eine Lampe brennt nur im Dunkeln, das hier soll auch mittags leuchten.
+  lights: [{ kind: 'ofen', at: [0, 1.2, 0.85], power: 1, color: 0xffd9ae }],
+};
 
 /** Was ein Erlebnis vom Bild braucht */
 export type Bühne = {
@@ -23,6 +31,8 @@ export type Bühne = {
   readonly winkt: (id: number) => void;
   /** Bittet die Welt um dasselbe wie ein Tipp von außen */
   readonly bitte: (a: Ask) => Answer;
+  /** Ein Schwung Funken steigt aus einem Feuer. */
+  readonly funken: (at: Spot) => void;
   /** Handgriff, den man hört (`TOUCHES` in audio/cues.ts) */
   readonly klang: (name: string, at: Spot) => void;
   /** Jemand sagt etwas. */

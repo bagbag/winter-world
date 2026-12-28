@@ -133,6 +133,7 @@ export const TOUCHES: Record<string, readonly (readonly [TakeName, number, numbe
   'hupe-horn': [['horn', 0, 0.35]],
   'hupe-auto': [['horn', 0, 0.22, 1.9], ['horn', 0.42, 0.22, 1.9]],
   'hupe-glocke': [['schelle', 0, 0.35, 1.1], ['schelle', 0.16, 0.3, 1.3], ['schelle', 0.32, 0.3, 1.5]],
+  funken: [['holz', 0, 0.3, 1.5], ['zisch', 0.03, 0.12, 1.4], ['holz', 0.16, 0.18, 1.9]],
   'hupe-ballon': [['zisch', 0, 0.4, 0.6]],
   'holz-raucht': [['zisch', 0, 0.12, 0.7]],
   'holz-glüht': [['zisch', 0, 0.2, 1.1], ['holz', 0.1, 0.15, 1.6]],

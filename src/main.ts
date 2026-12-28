@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { Sound } from './audio.ts';
-import type { Order, PlaceId, Prefs } from './contract.ts';
+import type { Order, PlaceId, Prefs, VehicleId } from './contract.ts';
 import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
@@ -20,8 +20,10 @@ import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
 import { CameraRig } from './view/camera/rig.ts';
 import { Engine, type Quality } from './view/engine.ts';
+import { fahrgäste } from './view/cabin/fahrgast.ts';
 import { places } from './view/cabin/places.ts';
 import { plätze } from './view/mittendrin/index.ts';
+import type { Bühne } from './view/mittendrin/quelle.ts';
 import { Stage } from './view/stage.ts';
 import { Stufe } from './view/stufe.ts';
 import { Vorlauf } from './vorlauf.ts';
@@ -97,10 +99,14 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, { seat: (train, out, sight) => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => sound.touch('halteknopf', p.x, p.y, p.z)) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), (x, y) => eng.distance(x, y));
+  const bühne: Bühne = { calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: (landung) => void (landung ? (stage.sky.landung = landung) : (stage.sky.mitflug = true)), bitte: (a) => port.ask(a), funken: (p) => stage.sky.funken(p.x, p.y, p.z), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) };
+  const mitfahrt = fahrgäste(bühne);
+  const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, {
+    seat: (train, out, sight) => mitfahrt(shown.world, train, out, () => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => bühne.klang('halteknopf', p), () => bühne.bitte({ kind: 'grüßen', who: train as VehicleId })) ?? stage.rolling.eye(train, out)),
+    front: (train, out) => mitfahrt(shown.world, train, out, () => stage.rolling.eye(train, out)), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), (x, y) => eng.distance(x, y));
   eng.scene.add(view.hints.group);
   eng.warmAlso(view.hints.group);
-  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: (landung) => void (landung ? (stage.sky.landung = landung) : (stage.sky.mitflug = true)), bitte: (a) => port.ask(a), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) }));
+  Object.assign(places, plätze(bühne));
   view.on((e) => {
     if (e.kind === 'ansage') sound.gong();
     const c = eng.camera.position;

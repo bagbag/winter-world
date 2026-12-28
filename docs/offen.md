@@ -18,9 +18,8 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
-  1. Zug, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Gondel und Postbus brauchen ein schönes Ende statt einer Textkarte.
-  2. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
-  3. Zug, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alle Plätze einmal mit Ton.
+  1. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
+  2. Kirche hochkant prüfen, alle Plätze einmal mit Ton.
 - Sternwarte: Neues Spiel „Durchs Fernrohr schauen“ (in Arbeit): Sterne zu Bildern verbinden, die lebendig werden und danach die Nacht über am Himmel stehen. Am Ende sieht man das Große Auge.
 - Antippen, Runde C (in Arbeit): Burgbrunnen, Turmladen, Ansgars Angel, Ziegen; Mützenhäuser, Kronkorken-Töne, Glasbläserei, Langer Span; Quirlbrunnen, Kran mit Würfel, Buchstabenweide, Keks mit Kantenmaus.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
