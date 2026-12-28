@@ -50,6 +50,12 @@ export type PlanStep = { readonly hour: number; readonly text: string } & (
   | { readonly visit: OfferId | readonly OfferKind[] }
 );
 export const HOME = 'heim';
+/** Ordnet einen Tagesplan nach der Uhr. Wer mit der Nachtschicht anfängt (22, 3, 9), wird nur gedreht. Springt die Uhr sonst zurück, ist unklar, was gemeint war. */
+export function inOrder(name: string, steps: readonly PlanStep[]): readonly PlanStep[] {
+  const k = steps.findIndex((s, i) => i > 0 && s.hour < steps[i - 1]!.hour), day = k < 0 ? steps : [...steps.slice(k), ...steps.slice(0, k)];
+  if (day.some((s, i) => i > 0 && s.hour < day[i - 1]!.hour)) throw new Error(`${name}: Der Tagesplan springt in der Uhrzeit zurück (${steps.map((s) => s.hour).join(', ')}). Erlaubt ist das nur einmal, über Mitternacht`);
+  return day;
+}
 /** Geht vor dem Tagesplan, sobald `due` gilt: der Laternenumzug. */
 export type Call = { readonly due: () => boolean; readonly run: () => Script };
 /** Tür zu einem Innenraum. Heraus kommt man einzeln. */
@@ -306,6 +312,8 @@ export class Visits implements Acting {
     if (!plan.starts) {
       const t = (plan.starts = plan.steps.map((s, i) => this.start(p, s, plan.steps[i - 1])));
       // Wer weit zu gehen hat, lässt aus, was vorher noch dran wäre.
+      // Das gilt auch über Mitternacht: Der letzte Schritt weicht dem ersten des nächsten Tages.
+      if (t.length > 1) t.push(Math.min(t.pop()!, t[0]! + 24 - 0.02));
       for (let i = t.length - 2; i >= 0; i--) t[i] = Math.min(t[i]!, t[i + 1]! - 0.02);
     }
     let best = -1, bd = Infinity;

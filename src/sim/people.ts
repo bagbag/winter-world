@@ -10,16 +10,16 @@ import { Loaders } from './loaders.ts';
 import { Meetings, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
 import { settle } from './town.ts';
-import { HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
+import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
 import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
-  | 'plauder' | 'lach' | 'wirf' | 'hinfall';
+  | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb';
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
@@ -154,7 +154,7 @@ export class People {
   }
   /** Gibt jemandem einen Tagesplan. */
   settle(p: Person, steps: readonly PlanStep[], call: Call | null = null): void {
-    p.day = { steps, call, starts: null };
+    p.day = { steps: inOrder(p.name, steps), call, starts: null };
     p.script = this.visits.live(p, true, p.circle.self.range(0, 1.5));
   }
 

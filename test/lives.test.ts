@@ -109,3 +109,23 @@ test('Was nicht zusammenpasst, bricht beim Start mit Meldung ab', () => {
   bad(only({ offers: [{ ...offers[0]!, id: 'stadt/see:probe' }] }), /beginnt mit/);
   bad(only({}, life.repair), /wohnt hier aber nicht/);
 });
+
+test('Ein Tagesplan darf mit der Nachtschicht anfangen, sonst nicht rückwärts springen', () => {
+  const night = (...hours: number[]): Life => ({
+    offers: [
+      { id: 'harzmeer/probe:ofen', kind: 'helfen', node: 'platz', room: [{ at: [17, 99], face: [17, 104] }], stay: [900, 900], roofed: true, appeal: () => 0, notes: ['heizt'] },
+      { id: 'harzmeer/probe:tor', kind: 'helfen', node: 'kai', room: [{ at: [9, 98], face: [9, 90] }], stay: [900, 900], roofed: true, appeal: () => 0, notes: ['wacht'] },
+    ],
+    people: [{ name: 'Probe-Nacht', home: 'krug', coat: 0.3, day: hours.map((hour, i) => (i === 0 ? { hour, text: 'heizt', visit: 'harzmeer/probe:ofen' } : i === 1 ? { hour, text: 'wacht', visit: 'harzmeer/probe:tor' } : { hour, text: 'schläft', at: HOME, asleep: true })) }],
+  });
+  const seen = (...hours: number[]): string[] => {
+    const w = new World();
+    addLife(w.people, plan, only(night(...hours)));
+    const p = w.people.list.find((q) => q.name === 'Probe-Nacht')!;
+    return [[1, 23.5], [2, 2], [2, 4.5], [2, 12], [2, 23.5]].map(([d, h]) => (until(w, d!, h!), p.aim ?? (p.inside ? 'daheim' : 'unterwegs')));
+  };
+  const [ofen, tor] = ['harzmeer/probe:ofen', 'harzmeer/probe:tor'];
+  assert.deepEqual(seen(22, 3, 9), [ofen, ofen, tor, 'daheim', ofen]);
+  assert.throws(() => addLife(new World().people, plan, only(night(22, 3, 1))), /Probe-Nacht.*22, 3, 1/);
+  assert.throws(() => addLife(new World().people, plan, only(night(9, 12, 10))), /Probe-Nacht/);
+});
