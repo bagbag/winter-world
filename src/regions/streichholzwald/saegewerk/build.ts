@@ -6,7 +6,7 @@ import { DRY, WARE, inHänden } from '../kit.ts';
 import { holzstapel, schlitten, stammlager, warnschild } from '../kleinteile.ts';
 import { werk as betrieb } from './life.ts';
 import { LAGER, WERK } from './plan.ts';
-import { saegewerk } from './saegewerk.ts';
+import { halleFest, halleLicht, halleNah, saegewerk } from './saegewerk.ts';
 import { schublade } from './schublade.ts';
 
 /** Sekunden je Stamm */
@@ -15,10 +15,19 @@ const TAKT = 13;
 const SCHICHT = [6, 16] as const;
 const offen: Level = (w) => (besetzt(w, 'streichholzwald/saegewerk:pult').length || besetzt(w, 'streichholzwald/saegewerk:helfen').length ? dusk(w) : 0);
 
+/** Diese Teile laufen durch die Halle; das Sägerad dreht sich über dem Dach. */
+const DRINNEN: ReadonlySet<string> = new Set(['stamm', 'leisten', 'gatter', 'stange']);
+
 /** Sägewerk Span mit dem Holzlager Schublade */
 export const scene: Scene = {
   build: (site) => {
-    const werk = place(site, saegewerk, WERK, 0, offen), lager = place(site, schublade, LAGER);
+    const halle = site.interior({ at: WERK, ...halleLicht });
+    const model: typeof saegewerk = {
+      ...saegewerk,
+      base: (g) => { saegewerk.base(g); halle(halleFest)(g); }, detail: (g) => { saegewerk.detail(g); halle(halleNah)(g); },
+      parts: saegewerk.parts.map((p) => (DRINNEN.has(p.name) ? { ...p, draw: halle(p.draw) } : p)),
+    };
+    const werk = place(site, model, WERK, 0, offen), lager = place(site, schublade, LAGER);
     const y = WERK[1];
     site.near(-243, 12, (g) => {
       g.at(-246, y, 12.6, 0, () => stammlager(g));

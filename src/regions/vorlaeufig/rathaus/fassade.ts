@@ -1,6 +1,9 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan } from '../../contract.ts';
+import { kerze, polster } from '../../einrichtung.ts';
 import { C, DRY, WARE, WARES, arch, board, carton, circle, cross, flat, jarLamp, lamp, lath, lights, line, mirror, pencil, pin, plate, rect, rod, sag, sheet, slab, tape, turn, type Model, type P2, type V3 } from './kit.ts';
+import { glockenschwung } from '../kalender.ts';
 import { PORTAL } from './lage.ts';
 
 /**
@@ -11,7 +14,6 @@ export type RathausState = {
   /** Uhrzeit 0…24 */ readonly hour: number;
   readonly time: number;
   /** Portal 0 zu … 1 offen */ readonly door: number;
-  /** Glocke 0 still … 1 läutet */ readonly bell: number;
 };
 
 const FRONT = 0.2, BACK = -0.1, SILL = PORTAL.y, TOWER = -6.1, CLOCK = 9.64;
@@ -200,14 +202,17 @@ const frontNear = (g: Geo): void => {
 const DECK = 0.14, STRUTS = [-7.05, -2.05, 1.95, 7.1] as const, POSTS = [-7.05, -4.42, -1.95, 1.95, 4.42, 7.05] as const;
 /** Amtsstube und Wohnung in einem; offen nach hinten */
 const ROOM = { x0: 2.25, x1: 6.85, z1: -3.7 } as const;
+/** Lichter Kasten der Stube. Ein schmaler Rand der Dielen bleibt draußen und schneit ein. */
+const STUBE = { x0: ROOM.x0 - 0.03, x1: ROOM.x1 + 0.03, y0: DECK, y1: 4.2, z0: -5.05, z1: BACK - 0.01 } as const;
 /** Das Dach ist der Bauplan selbst. */
 const blueprint = (u: number, v: number): V3 => {
   const flap = Math.max(0, v - 0.88);
   return [ROOM.x0 - 0.35 + u * (ROOM.x1 - ROOM.x0 + 0.7), 4.26 - v * 0.5 - Math.sin(Math.min(1, v / 0.88) * Math.PI) * (0.14 + 0.07 * Math.sin(u * Math.PI)) - flap * 3.6, BACK - 0.25 - Math.min(v, 0.88) * 4 - flap * 0.8];
 };
 const back = (g: Geo): void => {
-  for (const [a, b, y] of [[-7.3, -1.3, 1.25], [1.3, 7.3, 1.25], [-7.3, 7.3, 4.42], [-7.3, 7.3, 7.45]] as const) g.box(b - a, 0.3, 0.14, (a + b) / 2, y - 0.15, BACK - 0.17, C.leiste, { snow: 0.5 });
-  for (const x of POSTS) g.box(0.3, 7.4, 0.1, x, 0.05, BACK - 0.05, C.leisteDunkel, { snow: 0.3 });
+  for (const [a, b, y] of [[-7.3, -1.3, 1.25], [1.3, STUBE.x0, 1.25], [-7.3, 7.3, 4.42], [-7.3, 7.3, 7.45]] as const) g.box(b - a, 0.3, 0.14, (a + b) / 2, y - 0.15, BACK - 0.17, C.leiste, { snow: 0.5 });
+  // Was davon in der Stube steht, zeichnet `stubeFest`.
+  for (const x of POSTS) { const y = x > STUBE.x0 && x < STUBE.x1 ? STUBE.y1 : 0.05; g.box(0.3, 7.45 - y, 0.1, x, y, BACK - 0.05, C.leisteDunkel, { snow: 0.3 }); }
   for (const s of [-1, 1]) g.box(0.24, 4.4, 0.1, s * 1.1, 7.3, BACK - 0.05, C.leiste, { snow: 0.4 });
   g.box(0.26, 5.6, 0.12, TOWER - 0.95, 7.3, BACK - 0.08, C.leiste, { snow: 0.4 });
   // Latten hinter dem Turmblatt
@@ -231,34 +236,78 @@ const back = (g: Geo): void => {
   for (let i = 0; i < 2; i++) g.box(2.2, 0.62 - i * 0.31, 0.38, 0, 0, BACK - 1.27 - i * 0.37, C.leiste, { snow: 0.4 });
   for (const x of [ROOM.x0, ROOM.x1]) lath(g, [x, 0.1, ROOM.z1], [x, 3.72, ROOM.z1], 0.15, 0.15, C.leiste, { snow: 0.3 });
   g.beam([ROOM.x0 - 0.2, 3.66, ROOM.z1], [ROOM.x1 + 0.2, 3.66, ROOM.z1], 0.07, C.leisteDunkel, { snow: 0.3 });
-  sheet(g, 10, 8, blueprint, WARE.papier, { snow: 0.12, glow: 0.05 });
+  sheet(g, 10, 8, blueprint, WARE.papier, { snow: 0.12, glow: 0.05, one: true });
 };
-/** Möbel und Wandschmuck der Amtsstube; nur von hinten zu sehen */
-export const amtsstube = (g: Geo): void => {
-  const Y = DECK, B = BACK - 0.25;
-  for (let i = 1; i < 12; i++) g.box(0.02, 0.012, 4.96, ROOM.x0 + i * 0.385, Y, BACK - 2.8, C.leisteDunkel, DRY);
-  // Flickenteppich
-  for (let i = 0; i < 9; i++) {
-    g.box(0.24, 0.025, 1.7, 2.6 + i * 0.24, Y + 0.01, -4.05, WARES[(i * 5 + 1) % 6]!, DRY);
-    for (const s of [-1, 1]) g.box(0.05, 0.02, 0.1, 2.6 + i * 0.24, Y + 0.01, -4.05 + s * 0.89, C.papier, DRY);
-  }
+
+/* ------------------------------------------------------------ Amtsstube */
+/** Alles hier in Koordinaten des Rathauses. Der Schreibtisch steht verkehrt herum: `tisch` rechnet um. */
+const TISCH = [3.5, -3.95] as const, tisch = (x: number, z: number): readonly [number, number] => [TISCH[0] - x, TISCH[1] - z];
+const [LX, LZ] = tisch(-0.6, -0.22), [KX, KZ] = tisch(-0.36, -0.34), OFEN = [2.72, BACK - 0.87] as const, KETTE = ROOM.z1 - 0.02;
+/** Nur die Vorderwand gehört zum Haus. Nach hinten und zu den Seiten endet die Stube an der frischen Luft. */
+export const stubeLicht: InteriorPlan = {
+  box: STUBE,
+  lights: [
+    { kind: 'fenster', at: [4.55, 2, STUBE.z0], size: [4.6, 3.6], ry: 0, power: 0.42 },
+    ...[-1, 1].map((s) => ({ kind: 'fenster', at: [s < 0 ? STUBE.x0 : STUBE.x1, 2, -2.6], size: [4.4, 3.6], ry: (-s * Math.PI) / 2, power: 0.25 }) as const),
+    { kind: 'lampe', at: [LX, DECK + 1.3, LZ], power: 0.85 },
+    ...[3.35, 5.75].map((x) => ({ kind: 'lampe', at: [x, 3.2, KETTE], power: 0.5 }) as const),
+    { kind: 'ofen', at: [OFEN[0], DECK + 0.46, OFEN[1]], power: 0.32 },
+    { kind: 'kerze', at: [KX, DECK + 1.06, KZ], power: 0.36 },
+  ],
+};
+/** Haut der Stube und die Möbel, auf denen jemand sitzt oder schläft */
+export const stubeFest = (g: Geo): void => {
+  const Y = DECK, B = BACK - 0.25, { x0, x1, y0, y1, z0 } = STUBE, holz = { stuff: 'holz' } as const, stoff = { stuff: 'stoff' } as const;
+  g.box(x1 - x0, 0.012, BACK - 0.02 - z0, (x0 + x1) / 2, Y, (BACK - 0.02 + z0) / 2, C.leiste, { stuff: 'latten' });
+  // Rohe Pappe rings um die beiden Papierfenster
+  for (const [a, b, u, v] of [[x0, x1, y0, 1.69], [x0, x1, 3.76, y1], [x0, 2.37, 1.69, 3.76], [3.83, 5.02, 1.69, 3.76], [6.48, x1, 1.69, 3.76]] as const) g.box(b - a, v - u, 0.01, (a + b) / 2, u, BACK - 0.012, C.pappe, { stuff: 'putz' });
+  g.box(0.3, y1 - y0, 0.1, 4.42, y0, BACK - 0.05, C.leisteDunkel, holz);
+  g.box(7.3 - x0, 0.3, 0.14, (7.3 + x0) / 2, 1.1, BACK - 0.17, C.leiste, holz);
+  // Unterseite des Bauplans: Das Licht der Stube scheint dagegen.
+  sheet(g, 8, 6, (u, v) => { const p = blueprint(1 - u, v); return [p[0], p[1] - 0.01, p[2]]; }, WARE.papier, { one: true });
   // Bett in einer Streichholzschachtel
   g.at(6.05, Y, B - 1.5, 0, () => {
-    g.box(1.4, 0.42, 2.7, 0, 0, 0, WARE.papier, DRY);
-    g.box(1.24, 0.06, 2.54, 0, 0.42, 0, C.papier, DRY);
-    g.box(1.32, 0.12, 1.75, 0, 0.44, -0.42, WARE.band, DRY);
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) g.box(0.27, 0.02, 0.29, -0.45 + i * 0.3, 0.555, -1.1 + k * 0.34, WARES[(i * 2 + k * 3) % 6]!, DRY);
-    g.ball(0.3, 0, 0.55, 0.92, C.stuck, { sx: 1.6, sy: 0.5, snow: 0 }, 9);
-    g.box(1.44, 0.85, 0.08, 0, 0, 1.36, C.pappeHell, DRY);
-    for (const s of [-1, 1]) { g.box(0.012, 0.26, 2.3, s * 0.706, 0.08, 0, C.pappeDunkel, DRY); g.ball(0.11, s * 0.16 - 0.1, 0.08, -1.62, WARE.salz, { sz: 1.7, sy: 0.7, snow: 0 }, 7); }
+    g.box(1.4, 0.42, 2.7, 0, 0, 0, WARE.papier);
+    g.box(1.24, 0.06, 2.54, 0, 0.42, 0, C.papier, stoff);
+    g.box(1.32, 0.12, 1.75, 0, 0.44, -0.42, WARE.band, stoff);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) g.box(0.27, 0.02, 0.29, -0.45 + i * 0.3, 0.555, -1.1 + k * 0.34, WARES[(i * 2 + k * 3) % 6]!, stoff);
+    // Der Zipfel, an dem sie morgens hinausklettert
+    g.box(0.5, 0.05, 0.4, -0.78, 0.3, -0.95, WARE.band, { ...stoff, rz: 0.9 });
+    polster(g, 0.92, 0.26, 0.5, 0, 0.46, 0.94, C.stuck, { ry: 0.07 });
+    g.box(1.44, 0.85, 0.08, 0, 0, 1.36, C.pappeHell, { stuff: 'putz' });
+  });
+  // Stuhl aus Schraube und Knopf
+  g.at(3.5, Y, -2.9, 0, () => {
+    g.cyl(0.3, 0.3, 0.05, 0, 0, 0, C.eisen, { stuff: 'metall' }, 10);
+    g.cyl(0.05, 0.05, 0.36, 0, 0.05, 0, C.stahl, { stuff: 'metall' }, 7);
+    turn(g, [[0.3, 0.4], [0.36, 0.45], [0.33, 0.51], [0.25, 0.48], [0, 0.48]], 0, 0, 0, WARE.band, { seg: 14 });
+    g.box(0.52, 0.5, 0.07, 0, 0.62, 0.32, WARE.band, stoff);
+    for (const s of [-1, 1]) g.box(0.05, 0.3, 0.05, s * 0.16, 0.44, 0.32, C.eisen);
+  });
+};
+/** Was auf Tisch, Boden und an der Wand der Amtsstube liegt; nur von hinten zu sehen */
+export const amtsstube = (g: Geo): void => {
+  const Y = DECK, B = BACK - 0.25;
+  // Flickenteppich
+  for (let i = 0; i < 9; i++) {
+    g.box(0.24, 0.025, 1.7, 2.6 + i * 0.24, Y + 0.01, -4.05, WARES[(i * 5 + 1) % 6]!, { stuff: 'stoff', rz: ((i * 7) % 3 - 1) * 0.012 });
+    for (const s of [-1, 1]) g.box(0.05, 0.02, 0.1, 2.6 + i * 0.24, Y + 0.01, -4.05 + s * 0.89, C.papier, DRY);
+  }
+  // Am Bett: Reibflächen der Schachtel, Hausschuhe, die Wärmflasche von gestern
+  g.at(6.05, Y, B - 1.5, 0, () => {
+    for (const s of [-1, 1]) { g.box(0.012, 0.26, 2.3, s * 0.706, 0.08, 0, C.pappeDunkel, { stuff: 'putz' }); g.ball(0.11, s * 0.16 - 0.1, 0.08, -1.62 - s * 0.05, WARE.salz, { sz: 1.7, sy: 0.7, stuff: 'stoff', ry: s * 0.25 }, 6); }
+    polster(g, 0.3, 0.1, 0.42, 0.3, 0.57, 0.35, 0xb5506a, { stuff: 'lack', ry: 0.5 });
   });
   // Schreibtisch: Zeichenbrett auf Zwirnrollen, darauf die Rede; man sitzt mit dem Rücken zur Wand
   g.at(3.5, Y, -3.95, Math.PI, () => {
     for (const s of [-1, 1]) {
       turn(g, [[0.3, 0], [0.3, 0.1], [0.16, 0.18], [0.16, 0.56], [0.3, 0.64], [0.3, 0.74], [0, 0.74]], s * 0.72, 0, 0, C.leiste, { seg: 12, snow: 0 });
-      g.cyl(0.24, 0.24, 0.34, s * 0.72, 0.2, 0, s > 0 ? WARE.glas : WARE.band, DRY, 12);
+      g.cyl(0.24, 0.24, 0.34, s * 0.72, 0.2, 0, s > 0 ? WARE.glas : WARE.band, { stuff: 'stoff' }, 12);
     }
-    g.box(2.2, 0.08, 1.05, 0, 0.74, 0, C.leisteDunkel, DRY);
+    // Für die Abende, an denen auch der Strom nur vorläufig ist
+    kerze(g, -0.36, 0.82, -0.34, 0.15, { r: 0.045 });
+    g.cyl(0.09, 0.07, 0.012, -0.36, 0.82, -0.34, C.gold, { stuff: 'metall' }, 7);
+    g.box(2.2, 0.08, 1.05, 0, 0.74, 0, C.leisteDunkel, { stuff: 'holz' });
     g.box(0.62, 0.02, 0.8, 0.05, 0.82, 0.02, C.papier, { ry: 0.1, snow: 0 });
     for (let i = 0; i < 6; i++) g.box(0.42 - (i % 3) * 0.08, 0.008, 0.025, 0.02, 0.84, -0.25 + i * 0.1, C.blei, { ry: 0.1, snow: 0 });
     for (let i = 0; i < 7; i++) g.box(0.46, 0.028, 0.36, -0.75 + (i % 3) * 0.02, 0.82 + i * 0.03, 0.12, i % 3 ? C.papier : 0xe5d8b8, { ry: 0.05 * (i % 4), snow: 0 });
@@ -268,23 +317,17 @@ export const amtsstube = (g: Geo): void => {
     g.torus(0.055, 0.016, 0.98, 0.9, 0.02, WARE.papier, DRY);
     line(g, [[-0.95, 0.82, -0.36], [-0.95, 1.32, -0.42], [-0.62, 1.5, -0.24]], 0.024, C.gold);
     turn(g, [[0.2, 1.34], [0.07, 1.5], [0, 1.52]], -0.6, 0, -0.22, WARE.glas, { seg: 12, snow: 0 });
-    g.ball(0.085, -0.6, 1.35, -0.22, 0xffd9a0, { glow: 3.2, snow: 0 }, 7);
+    g.ball(0.085, -0.6, 1.35, -0.22, 0xffd9a0, { glow: 3.2, stuff: 'birne' }, 6);
   });
-  // Stuhl aus Schraube und Knopf
-  g.at(3.5, Y, -2.9, 0, () => {
-    g.cyl(0.3, 0.3, 0.05, 0, 0, 0, C.eisen, DRY, 10);
-    g.cyl(0.05, 0.05, 0.36, 0, 0.05, 0, C.stahl, DRY, 8);
-    turn(g, [[0.3, 0.4], [0.36, 0.45], [0.33, 0.51], [0.25, 0.48], [0, 0.48]], 0, 0, 0, WARE.band, { seg: 14, snow: 0 });
-    g.box(0.52, 0.5, 0.07, 0, 0.62, 0.32, WARE.band, DRY);
-    for (const s of [-1, 1]) g.box(0.05, 0.3, 0.05, s * 0.16, 0.44, 0.32, C.eisen, DRY);
-  });
+  // Was der Rede bisher zum Opfer fiel: verworfene Anfänge
+  for (const [x, z, k] of [[2.75, -3.2, 0.085], [4.62, -3.55, 0.07], [4.78, -4.2, 0.09], [4.3, -2.75, 0.075], [5.02, -4.1, 0.08]] as const) g.ball(k, x, Y + k * 0.8, z, C.papier, { ry: x * 9, rx: z * 5, sy: 0.85 }, 5);
   // Teelichtofen mit Kessel
   g.at(2.72, Y, B - 0.62, 0, () => {
-    g.box(0.72, 0.09, 0.62, 0, 0, 0, C.sockel, DRY);
-    turn(g, [[0.26, 0.09], [0.28, 0.13], [0.28, 0.36], [0.25, 0.36], [0.25, 0.3], [0, 0.3]], 0, 0, 0, C.stahl, { seg: 14, snow: 0 });
+    g.box(0.72, 0.09, 0.62, 0, 0, 0, C.sockel, { stuff: 'stein' });
+    turn(g, [[0.26, 0.09], [0.28, 0.13], [0.28, 0.36], [0.25, 0.36], [0.25, 0.3], [0, 0.3]], 0, 0, 0, C.stahl, { seg: 12, stuff: 'metall' });
     g.cone(0.05, 0.17, 0, 0.32, 0, 0xffa13c, { glow: -3, snow: 0 }, 6);
     for (const s of [-1, 1]) for (const t of [-1, 1]) g.beam([s * 0.3, 0.09, t * 0.26], [s * 0.2, 0.64, t * 0.18], 0.022, C.eisen, DRY);
-    turn(g, [[0.2, 0.62], [0.27, 0.7], [0.24, 0.9], [0.09, 1.02], [0, 1.03]], 0, 0, 0, WARE.glas, { seg: 14, soft: true, snow: 0 });
+    turn(g, [[0.2, 0.62], [0.27, 0.7], [0.24, 0.9], [0.09, 1.02], [0, 1.03]], 0, 0, 0, WARE.glas, { seg: 14, soft: true, stuff: 'metall' });
     g.beam([0.2, 0.76, 0], [0.44, 0.95, 0], 0.035, WARE.glas, DRY);
     g.ball(0.04, 0, 1.06, 0, C.gold, DRY, 6);
     g.torus(0.2, 0.02, 0, 1, 0, C.eisen, DRY);
@@ -292,12 +335,12 @@ export const amtsstube = (g: Geo): void => {
   // Pappwand im Zimmer; x zeigt hier nach links
   g.at(0, 0, B, Math.PI, () => {
     // Garderobe: Amtskette, Hut, Schal
-    g.box(1.6, 0.12, 0.06, -3.55, 2.5, 0.02, C.leisteDunkel, DRY);
+    g.box(1.6, 0.12, 0.06, -3.55, 2.5, 0.02, C.leisteDunkel, { stuff: 'holz' });
     for (let i = 0; i < 3; i++) g.beam([-4.15 + i * 0.5, 2.54, 0.04], [-4.15 + i * 0.5, 2.6, 0.2], 0.02, C.gold, DRY);
     for (let i = 0; i < 12; i++) { const a = (i / 11) * Math.PI; g.ball(0.04, -4.15 + Math.cos(a) * 0.16, 2.5 - Math.sin(a) * 0.52, 0.13, C.gold, DRY, 6); }
     g.cyl(0.14, 0.14, 0.03, -4.15, 1.8, 0.14, C.gold, { rx: Math.PI / 2, snow: 0 }, 10);
-    turn(g, [[0.3, 0], [0.31, 0.03], [0.19, 0.04], [0.17, 0.24], [0, 0.26]], -3.65, 2.42, 0.2, C.blau, { seg: 14, snow: 0, rx: 0.9 });
-    slab(g, [[-0.09, 0], [0.09, 0], [0.12, -1.05], [-0.07, -1.05]], 0.04, -3.15, 2.58, 0.1, WARE.salz, DRY);
+    turn(g, [[0.3, 0], [0.31, 0.03], [0.19, 0.04], [0.17, 0.24], [0, 0.26]], -3.65, 2.42, 0.2, C.blau, { seg: 12, stuff: 'stoff', rx: 0.9 });
+    slab(g, [[-0.09, 0], [0.09, 0], [0.12, -1.05], [-0.07, -1.05]], 0.04, -3.15, 2.58, 0.1, WARE.salz, { stuff: 'stoff' });
     for (let i = 0; i < 3; i++) g.box(0.19, 0.07, 0.05, -3.13, 1.68 + i * 0.16, 0.12, C.stuck, DRY);
     // Strichliste der Eröffnungen
     for (let i = 0; i < 30; i++) {
@@ -317,17 +360,19 @@ export const amtsstube = (g: Geo): void => {
     const r = makeRng(31);
     for (let i = 0; i < 22; i++) g.box(0.07, 0.015, r.range(0.15, 0.34), r.range(-0.22, 0.22), 0.22 + r() * 0.2, r.range(-0.2, 0.2), i % 5 ? WARE.band : C.samt, { ry: r() * 6, rx: r() - 0.5, snow: 0 });
   });
-  lights(g, sag([ROOM.x0, 3.55, ROOM.z1 - 0.02], [ROOM.x1, 3.55, ROOM.z1 - 0.02], 0.3, 11), 0.07, 2.2);
+  const kette = sag([ROOM.x0, 3.55, KETTE], [ROOM.x1, 3.55, KETTE], 0.3, 11);
+  line(g, kette, 0.017, C.dunkel);
+  for (const [x, y, z] of kette.slice(1, -1)) g.ball(0.07, x, y - 0.05, z, C.warm, { glow: 2.4, stuff: 'birne' }, 5);
+};
+/** Nahdetails der Rückseite */
+export const hinten = (g: Geo): void => {
+  const turned = { ry: Math.PI };
   // Haus auf dem Bauplan, in weißer Linie
   const plan: readonly (readonly P2[])[] = [[[0.12, 0.7], [0.88, 0.7], [0.88, 0.34], [0.62, 0.34], [0.5, 0.12], [0.38, 0.34], [0.12, 0.34], [0.12, 0.7]], [[0.3, 0.7], [0.3, 0.34]], [[0.7, 0.7], [0.7, 0.34]], [[0.45, 0.7], [0.45, 0.52], [0.55, 0.52], [0.55, 0.7]], [[0.06, 0.8], [0.94, 0.8]]];
   for (const p of plan) for (let i = 1; i < p.length; i++) {
     const [a, b] = p[i - 1]!, [c, d] = p[i]!;
     line(g, Array.from({ length: 6 }, (_, k): V3 => { const q = blueprint(a + ((c - a) * k) / 5, b + ((d - b) * k) / 5); return [q[0], q[1] + 0.025, q[2]]; }), 0.028, C.stuck);
   }
-};
-/** Nahdetails der Rückseite */
-export const hinten = (g: Geo): void => {
-  const turned = { ry: Math.PI };
   // Klebeband an jedem Knoten, an jeder Fensterecke und quer über die Stöße
   for (const x of POSTS) for (const y of [4.42, 7.45]) cross(g, x, y, BACK - 0.245, 0.95, { ...turned, rz: ((x * 7) % 3) * 0.12 });
   for (const x of STRUTS) for (const y of [6.7, 5.9, 1.2]) { const t = (7.3 - y) / 7.06; g.box(0.27, 0.19, 0.2, x, y - 0.17, BACK - 0.27 - t * 5.18, C.band, { rx: 0.94, snow: 0 }); }
@@ -422,10 +467,10 @@ export const rathaus: Model<RathausState> = {
       },
     },
   ],
-  pose: ({ hour, time, door, bell }) => ({
+  pose: ({ hour, time, door }) => ({
     türLinks: { ry: door * 1.45 }, türRechts: { ry: -door * 1.45 },
     stunde: { rz: (-hour / 12) * TAU }, minute: { rz: -(hour % 1) * TAU },
-    glocke: { rz: 0.5 * bell * Math.sin(time * 4.2) },
+    glocke: { rz: glockenschwung(hour, time) },
     // Dienst von acht bis achtzehn Uhr, danach lehnt er still am Rahmen
     beamter: hour > 8 && hour < 18 ? { x: Math.sin(time * 0.35) * 0.18, y: Math.abs(Math.sin(time * 1.4)) * 0.03, rz: Math.sin(time * 0.7) * 0.05 } : { x: -0.2, rz: 0.1 },
     fahne: { ry: 0.35 * Math.sin(time * 0.6) + 0.15 * Math.sin(time * 1.7) },

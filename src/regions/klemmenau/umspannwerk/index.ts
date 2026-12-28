@@ -8,7 +8,7 @@ import { VIERTEL } from './kit.ts';
 import { HAUPTTURM_HAKEN, hauptturm, keramikscheibe, tantal, turmKlein, turmMittel } from './kondensatoren.ts';
 import { LED, hakenVon, leitung, leuchte, mastGross, mastKlein, spanne, type MastArt, type MastPlatz } from './leitung.ts';
 import { AM_TELEFON, BÄNKE, FERNLEITUNG, HAUPTTURM, LEITWARTE, LEUCHTEN, ORTSLEITUNG, RINGELHAEUSER, SCHEIBEN, SICHERUNGSKASTEN, SPULENHAUS, STROMKREIS, TANTAL, TRAFOS, TURM_KLEIN, TURM_MITTEL, WARNTAFEL, ZÄUNE } from './lage.ts';
-import { LEITWARTE_HAKEN, leitwarte } from './leitwarte.ts';
+import { LEITWARTE_HAKEN, leitwarte, leitwarteFest, leitwarteNah, leitwartenLicht } from './leitwarte.ts';
 import { leiterschleife, sicherungsbank, sicherungskasten, stiftzaun, trafo, warntafel } from './kleinteile.ts';
 import { ringelhaus } from './ringelhaus.ts';
 import { schaltpult } from './schaltpult.ts';
@@ -16,7 +16,7 @@ import { KLEMME, spulenDrehung, spulenhaus } from './spulenhaus.ts';
 
 export { FARBCODE, RINGELHAUS, ringelhaus, ringelhausFern } from './ringelhaus.ts';
 export { HAKEN, LED, draht, hakenVon, leitung, leuchte, leuchteFern, mastFern, mastGross, mastKlein, spanne } from './leitung.ts';
-export { hauptturm, keramikscheibe, leitwarte, schaltpult, sicherungsbank, sicherungskasten, spulenDrehung, spulenhaus, stiftzaun, tantal, trafo, turmKlein, turmMittel, warntafel };
+export { hauptturm, keramikscheibe, leitwarte, leitwarteFest, leitwarteNah, leitwartenLicht, schaltpult, sicherungsbank, sicherungskasten, spulenDrehung, spulenhaus, stiftzaun, tantal, trafo, turmKlein, turmMittel, warntafel };
 
 /** Bauwerk an seinem Platz. Mit `state` bewegt es sich, der Zustand kommt allein aus der Welt. */
 export type Lage<S = never> = { readonly key: string; readonly model: Model<S>; readonly at: Fuß; readonly state?: (w: World) => S; /** Haus, dessen Bewohner seine Fenster regeln */ readonly haus?: string };

@@ -1,6 +1,8 @@
 import { clamp, lerp } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
+import type { InteriorPlan } from '../../contract.ts';
+import { kerze, polster } from '../../einrichtung.ts';
 import { WARE, type Model, type Part, type Pose } from '../../model.ts';
 import { C, DRY, VIERTEL, bare, bead, disc, lit, patch, paw, still, turn, windowAt, wire, zeichen, type P2 } from './kit.ts';
 import { HOCKER, PFORTE, instrument as dialX } from './lage.ts';
@@ -23,8 +25,9 @@ const leg = (g: Geo, x: number, s: 1 | -1): void => {
 /** Rundinstrument mit Skala, Mitte im Ursprung */
 const dial = (g: Geo, q: number): void => {
   const x = dialX(q), z = BACK;
-  turn(g, [[0.62, 0], [0.62, 0.1], [0.55, 0.14], [0.55, 0.07], [0, 0.07]], 22, x, DIAL_Y, z, q === 5 ? 0x31608a : C.eisen, { rx: Math.PI / 2, snow: 0 });
-  disc(g, 0.55, x, DIAL_Y, z + 0.075, C.skala, lit(0.45), 22);
+  turn(g, [[0.62, 0], [0.62, 0.1], [0.55, 0.14], [0.55, 0.07], [0, 0.07]], 16, x, DIAL_Y, z, q === 5 ? 0x31608a : C.eisen, { rx: Math.PI / 2, stuff: 'metall' });
+  // Von hinten beleuchtet, solange Strom da ist
+  disc(g, 0.55, x, DIAL_Y, z + 0.075, C.skala, { glow: 0.22, stuff: 'birne' }, 16);
 };
 const needle = (q: number): Part => ({
   name: `zeiger${q}`, at: [dialX(q), DIAL_Y - 0.1, BACK + 0.11],
@@ -35,6 +38,96 @@ const needle = (q: number): Part => ({
     disc(g, 0.1, 0, -0.36, 0.01, C.rot, still(1.5), 14);
   },
 });
+
+/* ---------------------------------------------------------------- Innen */
+const HOLZ = { stuff: 'holz' } as const, FRONT = D / 2 - 0.15;
+/** Zwei Hängelampen über dem Pult, Mitte der Birne */
+const LAMPEN = [-1.9, 1.9] as const, BIRNE = [2.98, 1.75] as const;
+/** Kerze am Ende des Pults. Ein Umspannwerk hat für den Fall der Fälle vorgesorgt. */
+const NOTLICHT = [1.88, FLOOR + 0.88, 1.92] as const;
+export const leitwartenLicht: InteriorPlan = {
+  box: { x0: -OPEN, x1: OPEN, y0: FLOOR, y1: LINTEL, z0: BACK, z1: FRONT },
+  lights: [
+    { kind: 'fenster', at: [0, (LINTEL + FLOOR + 0.86) / 2, FRONT], size: [2 * OPEN, LINTEL - FLOOR - 0.86], ry: Math.PI, power: 0.8 },
+    ...LAMPEN.map((x) => ({ kind: 'lampe', at: [x, BIRNE[0] - 0.12, BIRNE[1]], power: 1.5 }) as const),
+    { kind: 'kerze', at: [NOTLICHT[0], NOTLICHT[1] + 0.28, NOTLICHT[2]], power: 0.5 },
+  ],
+};
+/** Haut der Stube, dazu der Hocker, weil darauf jemand sitzt */
+export function leitwarteFest(g: Geo): void {
+  const d = FRONT - BACK, z = (FRONT + BACK) / 2;
+  g.box(2 * OPEN, LINTEL - FLOOR, 0.02, 0, FLOOR, BACK, 0xd8c79c, { stuff: 'putz' });
+  for (const s of [-1, 1]) g.box(0.02, LINTEL - FLOOR, d, s * OPEN, FLOOR, z, 0xc9b88c, { stuff: 'putz' });
+  g.box(2 * OPEN, 0.02, d, 0, LINTEL - 0.02, z, C.creme, { stuff: 'latten' });
+  g.box(2 * OPEN, 0.012, d, 0, FLOOR, z, 0x9a6638, { stuff: 'bretter' });
+  const [hx, hz] = HOCKER;
+  g.cyl(0.28, 0.28, 0.07, hx, FLOOR + 0.43, hz, C.rot, { stuff: 'stoff' }, 12);
+  g.cyl(0.05, 0.05, 0.41, hx, FLOOR, hz, C.zinn, DRY, 6);
+  g.cyl(0.24, 0.27, 0.05, hx, FLOOR, hz, C.eisen, DRY, 10);
+}
+/** Instrumente, Pult und was sich in dreißig Dienstjahren ansammelt */
+export function leitwarteNah(g: Geo): void {
+  for (let q = 0; q < VIERTEL; q++) {
+    dial(g, q);
+    const x = dialX(q), z = BACK + 0.085;
+    for (let i = 0; i <= 6; i++) { const a = lerp(0.95, -0.95, i / 6), r = R - 0.02; patch(g, 0.025, i % 3 ? 0.08 : 0.14, x - Math.sin(a) * r, DIAL_Y - 0.1 + Math.cos(a) * r, z, i < 2 ? C.rot : C.tinte, { rz: a }); }
+    const [lx, ly] = lampAt(q, 0.95), [bx, by] = lampAt(q, -0.6);
+    disc(g, 0.092, lx, ly, z + 0.005, C.bernstein, still(1.7), 14);
+    // Blende über der Ruhelage der roten Marke
+    g.cyl(0.135, 0.135, 0.03, bx, by - 0.015, BACK + 0.135, q === 5 ? 0x31608a : C.eisen, { rx: Math.PI / 2, stuff: 'metall' }, 9);
+    g.cyl(0.05, 0.05, 0.03, x, DIAL_Y - 0.115, BACK + 0.14, C.zinn, { rx: Math.PI / 2, snow: 0 }, 8);
+    // Bildzeichen des Viertels
+    g.box(0.56, 0.46, 0.04, x, 1.24, BACK + 0.02, C.creme);
+    zeichen(g, q, x, 1.47, BACK + 0.05, 0.36, q === 5 ? 0x31608a : C.tinte);
+    wire(g, [[x, 1.69, BACK + 0.04], [x, 1.83, BACK + 0.05]], 0.03, C.kupfer, 1, 5);
+  }
+  // Pult mit Tasten, dahinter Ohmkes Platz
+  g.box(4.7, 0.78, 0.7, -0.3, FLOOR, 2.0, 0x5f7a70, { stuff: 'metall' });
+  g.box(4.9, 0.09, 0.9, -0.3, FLOOR + 0.8, 1.98, 0x47605a, { stuff: 'metall', rx: -0.09 });
+  for (let i = 0; i < 24; i++) g.box(0.13, 0.05, 0.13, -2.3 + (i % 12) * 0.29, FLOOR + 0.87 + (i > 11 ? -0.02 : 0.02), i > 11 ? 1.78 : 2.06, [C.creme, C.creme, 0x57b57c, C.rot][(i * 7) % 4]!, { glow: i % 5 ? 0 : 1, stuff: i % 5 ? 'lack' : 'birne' });
+  // Tischchen mit Telefon, Tee für zwei. Voltas Tasse ist kalt.
+  g.box(1.5, 0.08, 0.9, 3.1, FLOOR + 0.66, 2.0, 0xa8713c, HOLZ);
+  for (const x of [2.45, 3.75]) for (const z of [1.62, 2.38]) g.box(0.08, 0.66, 0.08, x, FLOOR, z, 0x744a2a, HOLZ);
+  g.box(0.5, 0.16, 0.4, PHONE[0], FLOOR + 0.74, PHONE[2], C.eisen, DRY);
+  turn(g, [[0.15, 0], [0.13, 0.03], [0, 0.03]], 12, PHONE[0], FLOOR + 0.8, PHONE[2] + 0.17, C.creme, { rx: 0.9, snow: 0 });
+  turn(g, [[0.17, 0], [0.24, 0.12], [0.2, 0.28], [0.07, 0.34], [0, 0.35]], 14, 3.36, FLOOR + 0.74, 1.8, WARE.band, DRY);
+  wire(g, [[3.56, FLOOR + 0.86, 1.8], [3.68, FLOOR + 0.92, 1.8], [3.72, FLOOR + 1.04, 1.8]], 0.035, WARE.band, 4, 5);
+  for (const [x, z, c] of [[3.2, 2.28, C.papier], [3.6, 2.28, 0x6f9fd0]] as const) {
+    g.cyl(0.1, 0.07, 0.13, x, FLOOR + 0.75, z, c, DRY, 10);
+    disc(g, 0.085, x, FLOOR + 0.882, z, 0x7a3f1c, { rx: -Math.PI / 2 }, 10);
+    g.cyl(0.16, 0.13, 0.02, x, FLOOR + 0.74, z, c, DRY, 12);
+  }
+  // Rechte Wand: Katzenwarnlicht mit Pfotenbild. Linke Wand: Akten unverändert seit der Verlängerung
+  g.box(0.05, 0.75, 0.75, OPEN - 0.04, 2.35, 1.5, C.creme, DRY);
+  g.at(OPEN - 0.075, 2.72, 1.5, -Math.PI / 2, () => paw(g, 0, 0, 0, 0.55, C.tinte));
+  g.ball(0.12, OPEN - 0.12, 3.3, 1.5, 0xe5762a, { glow: 1.2, stuff: 'birne' }, 7);
+  for (let k = 0; k < 2; k++) {
+    g.box(0.34, 0.06, 1.9, -OPEN + 0.2, 1.75 + k * 0.75, 1.4, 0x744a2a, HOLZ);
+    for (let i = 0; i < 11; i++) g.box(0.26, 0.46 + ((i * 7) % 3) * 0.05, 0.13, -OPEN + 0.18, 1.81 + k * 0.75, 0.6 + i * 0.16, [0x35506b, 0x8e3a2a, 0x47605a, 0xb98a4c][(i + k) % 4]!, { rx: k && i === 10 ? -0.22 : 0 });
+  }
+  // Teppichläufer und Kabelkanal
+  g.box(5.6, 0.02, 0.8, -0.2, FLOOR, 1, 0x8e3a2a, { stuff: 'stoff' });
+  // Vor jedem Glas hat er den Läufer durchgestanden.
+  for (let q = 0; q < VIERTEL; q++) if (Math.abs(dialX(q) + 0.2) < 2.7) disc(g, 0.2, dialX(q), FLOOR + 0.0215, 0.86, 0xa8624a, { rx: -Math.PI / 2, sx: 1.5, stuff: 'stoff' }, 8);
+  g.box(2 * OPEN - 0.2, 0.12, 0.14, 0, 1.0, BACK + 0.07, C.zinnDunkel, DRY);
+  for (const x of LAMPEN) {
+    g.beam([x, BIRNE[0] + 0.15, BIRNE[1]], [x, LINTEL - 0.02, BIRNE[1]], 0.015, C.eisen);
+    turn(g, [[0.23, 0], [0.12, 0.13], [0.05, 0.16]], 12, x, BIRNE[0], BIRNE[1], 0x47605a, { stuff: 'metall' });
+    turn(g, [[0.05, 0.13], [0.215, 0]], 12, x, BIRNE[0], BIRNE[1], C.creme, { glow: 0.5 });
+    g.ball(0.085, x, BIRNE[0], BIRNE[1], C.warm, { glow: 3.5, stuff: 'birne' }, 6);
+  }
+  kerze(g, ...NOTLICHT, 0.16, { r: 0.042 });
+  // Die Bögen dieser Woche, der Stempel „unverändert“ samt Kissen, Butterbrotpapier, ein einzelner Handschuh
+  for (let i = 0; i < 5; i++) g.box(0.27, 0.006, 0.36, -2.0 + (i % 2) * 0.05, FLOOR + 0.89 + i * 0.007, 1.92, i % 2 ? C.papier : 0xe2d3ae, { ry: i * 0.14 - 0.2, rx: -0.09 });
+  g.cyl(0.05, 0.06, 0.05, -1.55, FLOOR + 0.89, 1.9, C.eisen, {}, 6);
+  g.cyl(0.025, 0.035, 0.12, -1.55, FLOOR + 0.94, 1.9, 0xa8713c, {}, 5);
+  g.box(0.26, 0.008, 0.2, 0.95, FLOOR + 0.89, 1.92, 0xf4ead4, { ry: 0.5, rx: -0.09 });
+  // Mantel und Schal am Haken
+  g.beam([-OPEN + 0.02, 3.45, 2.35], [-OPEN + 0.14, 3.42, 2.35], 0.02, C.zinn);
+  g.box(0.13, 0.95, 0.42, -OPEN + 0.1, 2.45, 2.35, 0x31608a, { stuff: 'stoff', rz: -0.03 });
+  g.box(0.05, 0.7, 0.13, -OPEN + 0.18, 2.72, 2.26, C.rot, { stuff: 'stoff', rx: 0.05 });
+  polster(g, 0.12, 0.05, 0.19, 1.35, FLOOR + 0.89, 1.95, 0x31608a, { ry: 0.7 });
+}
 
 export type LeitwarteState = {
   /** Strom je Viertel 0…1 in der Reihenfolge von QUARTERS */
@@ -58,10 +151,6 @@ export const leitwarte: Model<LeitwarteState> = {
     for (const s of [-1, 1]) g.box(W / 2 - OPEN, TOP - LOW, D / 2 - BACK, s * (W / 2 + OPEN) / 2, LOW, (D / 2 + BACK) / 2, C.chip, { snow: 0.7 });
     g.box(2 * OPEN, TOP - LINTEL, D / 2 - BACK, 0, LINTEL, (D / 2 + BACK) / 2, C.chip, { snow: 0.7 });
     g.box(2 * OPEN, FLOOR - LOW, D / 2 - BACK, 0, LOW, (D / 2 + BACK) / 2, 0xa8713c, DRY);
-    // Stube
-    g.box(2 * OPEN, LINTEL - FLOOR, 0.02, 0, FLOOR, BACK, 0xd8c79c, { snow: 0, glow: 0.2 });
-    for (const s of [-1, 1]) g.box(0.02, LINTEL - FLOOR, D / 2 - BACK, s * OPEN, FLOOR, (D / 2 + BACK) / 2, 0xc9b88c, { snow: 0, glow: 0.16 });
-    g.box(2 * OPEN, 0.02, D / 2 - BACK, 0, LINTEL - 0.02, (D / 2 + BACK) / 2, C.creme, { snow: 0, glow: 0.3 });
     // Beinchen: hinten alle acht, vorn fehlen vier
     for (let i = 0; i < 8; i++) leg(g, (i - 3.5) * 1.86, -1);
     for (const x of [-6.5, -4.65, 4.65, 6.5]) leg(g, x, 1);
@@ -100,57 +189,12 @@ export const leitwarte: Model<LeitwarteState> = {
     for (let i = 0; i < 9; i++) {
       const x = (i - 4) * 1.02;
       g.cyl(0.13, 0.13, 0.08, x, LINTEL - 0.06, D / 2 + 0.5, 0xf4ead4, DRY, 8);
-      g.ball(0.105, x, LINTEL - 0.08, D / 2 + 0.5, i % 4 ? C.bernstein : 0x57b57c, lit(2.8), 8);
-    }
-    for (let q = 0; q < VIERTEL; q++) {
-      dial(g, q);
-      const x = dialX(q), z = BACK + 0.085;
-      for (let i = 0; i <= 6; i++) { const a = lerp(0.95, -0.95, i / 6), r = R - 0.02; patch(g, 0.025, i % 3 ? 0.08 : 0.14, x - Math.sin(a) * r, DIAL_Y - 0.1 + Math.cos(a) * r, z, i < 2 ? C.rot : C.tinte, { rz: a }); }
-      const [lx, ly] = lampAt(q, 0.95), [bx, by] = lampAt(q, -0.6);
-      disc(g, 0.092, lx, ly, z + 0.005, C.bernstein, still(1.7), 14);
-      // Blende über der Ruhelage der roten Marke
-      g.cyl(0.135, 0.135, 0.03, bx, by - 0.015, BACK + 0.135, q === 5 ? 0x31608a : C.eisen, { rx: Math.PI / 2, snow: 0 }, 14);
-      g.cyl(0.05, 0.05, 0.03, x, DIAL_Y - 0.115, BACK + 0.14, C.zinn, { rx: Math.PI / 2, snow: 0 }, 8);
-      // Bildzeichen des Viertels
-      g.box(0.56, 0.46, 0.04, x, 1.24, BACK + 0.02, C.creme, { snow: 0, glow: 0.2 });
-      zeichen(g, q, x, 1.47, BACK + 0.05, 0.36, q === 5 ? 0x31608a : C.tinte);
-      wire(g, [[x, 1.69, BACK + 0.04], [x, 1.83, BACK + 0.05]], 0.03, C.kupfer, 1, 5);
+      g.ball(0.105, x, LINTEL - 0.08, D / 2 + 0.5, i % 4 ? C.bernstein : 0x57b57c, lit(2.8), 6);
     }
     // Zifferblattdeckel des großen Instruments: Blitz und Schrauben
     zack(g, BIG.x, BIG.y + 0.63, BIG.z + 0.09, 0.62, C.bernstein, lit(0.7));
     for (const s of [-1, 1]) for (const y of [0.13, BIG.h - 0.14]) disc(g, 0.1, BIG.x + s * (BIG.w / 2 - 0.16), BIG.y + y, BIG.z + 0.012, C.zinn, {}, 8);
     for (const s of [-1, 1]) g.beam([BIG.x + s * 1.9, TOP, -2.4], [BIG.x + s * 1.9, BIG.y + 2.6, BIG.z - 0.6], 0.06, C.zinn, DRY);
-    // Pult mit Tasten, dahinter Ohmkes Platz
-    g.box(4.7, 0.78, 0.7, -0.3, FLOOR, 2.0, 0x5f7a70, DRY);
-    g.box(4.9, 0.09, 0.9, -0.3, FLOOR + 0.8, 1.98, 0x47605a, { snow: 0, rx: -0.09 });
-    for (let i = 0; i < 24; i++) g.box(0.13, 0.05, 0.13, -2.3 + (i % 12) * 0.29, FLOOR + 0.87 + (i > 11 ? -0.02 : 0.02), i > 11 ? 1.78 : 2.06, [C.creme, C.creme, 0x57b57c, C.rot][(i * 7) % 4]!, { snow: 0, glow: i % 5 ? 0 : 1 });
-    const [hx, hz] = HOCKER;
-    g.cyl(0.28, 0.28, 0.07, hx, FLOOR + 0.43, hz, C.rot, DRY, 12);
-    g.cyl(0.05, 0.05, 0.41, hx, FLOOR, hz, C.zinn, DRY, 6);
-    g.cyl(0.24, 0.27, 0.05, hx, FLOOR, hz, C.eisen, DRY, 10);
-    // Tischchen mit Telefon, Tee für zwei. Voltas Tasse ist kalt.
-    g.box(1.5, 0.08, 0.9, 3.1, FLOOR + 0.66, 2.0, 0xa8713c, DRY);
-    for (const x of [2.45, 3.75]) for (const z of [1.62, 2.38]) g.box(0.08, 0.66, 0.08, x, FLOOR, z, 0x744a2a, DRY);
-    g.box(0.5, 0.16, 0.4, PHONE[0], FLOOR + 0.74, PHONE[2], C.eisen, DRY);
-    turn(g, [[0.15, 0], [0.13, 0.03], [0, 0.03]], 12, PHONE[0], FLOOR + 0.8, PHONE[2] + 0.17, C.creme, { rx: 0.9, snow: 0 });
-    turn(g, [[0.17, 0], [0.24, 0.12], [0.2, 0.28], [0.07, 0.34], [0, 0.35]], 14, 3.36, FLOOR + 0.74, 1.8, WARE.band, DRY);
-    wire(g, [[3.56, FLOOR + 0.86, 1.8], [3.68, FLOOR + 0.92, 1.8], [3.72, FLOOR + 1.04, 1.8]], 0.035, WARE.band, 4, 5);
-    for (const [x, z, c] of [[3.2, 2.28, C.papier], [3.6, 2.28, 0x6f9fd0]] as const) {
-      g.cyl(0.1, 0.07, 0.13, x, FLOOR + 0.75, z, c, DRY, 10);
-      disc(g, 0.085, x, FLOOR + 0.882, z, 0x7a3f1c, { rx: -Math.PI / 2 }, 10);
-      g.cyl(0.16, 0.13, 0.02, x, FLOOR + 0.74, z, c, DRY, 12);
-    }
-    // Rechte Wand: Katzenwarnlicht mit Pfotenbild. Linke Wand: Akten unverändert seit der Verlängerung
-    g.box(0.05, 0.75, 0.75, OPEN - 0.04, 2.35, 1.5, C.creme, DRY);
-    g.at(OPEN - 0.075, 2.72, 1.5, -Math.PI / 2, () => paw(g, 0, 0, 0, 0.55, C.tinte));
-    g.ball(0.12, OPEN - 0.12, 3.3, 1.5, 0xe5762a, lit(1.2), 9);
-    for (let k = 0; k < 2; k++) {
-      g.box(0.34, 0.06, 1.9, -OPEN + 0.2, 1.75 + k * 0.75, 1.4, 0x744a2a, DRY);
-      for (let i = 0; i < 11; i++) g.box(0.26, 0.46 + ((i * 7) % 3) * 0.05, 0.13, -OPEN + 0.18, 1.81 + k * 0.75, 0.6 + i * 0.16, [0x35506b, 0x8e3a2a, 0x47605a, 0xb98a4c][(i + k) % 4]!, DRY);
-    }
-    // Teppichläufer und Kabelkanal
-    g.box(5.6, 0.02, 0.8, -0.2, FLOOR, 1, 0x8e3a2a, DRY);
-    g.box(2 * OPEN - 0.2, 0.12, 0.14, 0, 1.0, BACK + 0.07, C.zinnDunkel, DRY);
     // Kiste mit Ersatzbeinchen neben der Tür, Klimagerät auf dem Dach
     g.box(1.1, 0.5, 0.7, -2.2, 0, D / 2 + 1.1, 0xa8713c);
     for (let i = 0; i < 6; i++) g.box(0.1, 0.62, 0.05, -2.6 + i * 0.16, 0.32, D / 2 + 1.05 + (i % 2) * 0.12, C.zinn, { rz: 0.1 - i * 0.05, snow: 0 });

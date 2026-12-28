@@ -130,35 +130,36 @@ function purlins(g: Geo, e: Entwurf): void {
 }
 
 /* ---------------------------------------------------------------- Einrichtung */
+const STOFF = { snow: 0, stuff: 'stoff' } as const, HOLZ = { snow: 0, stuff: 'holz' } as const;
 /** Steht zur offenen Seite, Blick nach +z */
 function furniture(g: Geo, e: Entwurf): void {
   const c = [WARE.papier, 0x9c4a3a, 0x4a7a5e, 0xc08a3a][e.nr % 4]!;
-  g.box(3.5, 0.03, 2.2, 0, 0, 0, 0x8c3a34, DRY);
-  g.box(3.1, 0.034, 1.8, 0, 0, 0, 0xe2cfa6, DRY);
-  g.box(2.7, 0.038, 1.4, 0, 0, 0, 0x8c3a34, DRY);
+  g.box(3.5, 0.03, 2.2, 0, 0, 0, 0x8c3a34, STOFF);
+  g.box(3.1, 0.034, 1.8, 0, 0, 0, 0xe2cfa6, STOFF);
+  g.box(2.7, 0.038, 1.4, 0, 0, 0, 0x8c3a34, STOFF);
   g.at(-0.75, 0.04, 0.05, 0.35, () => {
-    g.box(0.85, 0.32, 0.75, 0, 0.1, 0, c, DRY);
-    g.box(0.85, 0.75, 0.2, 0, 0.3, -0.34, c, DRY);
-    g.cyl(0.1, 0.1, 0.85, 0, 0.62, -0.34, c, { snow: 0, rz: HALF }, 8);
-    for (const s of [-1, 1]) g.box(0.16, 0.5, 0.72, s * 0.42, 0.12, 0.02, c, DRY);
-    g.box(0.5, 0.1, 0.5, 0, 0.42, 0.04, WARE.mehl, DRY);
-    for (const s of [-1, 1]) g.cyl(0.05, 0.04, 0.12, s * 0.34, 0, 0.3, C.holzDunkel, DRY, 6);
+    g.box(0.85, 0.32, 0.75, 0, 0.1, 0, c, STOFF);
+    g.box(0.85, 0.75, 0.2, 0, 0.3, -0.34, c, STOFF);
+    g.cyl(0.1, 0.1, 0.85, 0, 0.62, -0.34, c, { ...STOFF, rz: HALF }, 8);
+    for (const s of [-1, 1]) g.box(0.16, 0.5, 0.72, s * 0.42, 0.12, 0.02, c, STOFF);
+    g.box(0.5, 0.1, 0.5, 0, 0.42, 0.04, WARE.mehl, STOFF);
+    for (const s of [-1, 1]) g.cyl(0.05, 0.04, 0.12, s * 0.34, 0, 0.3, C.holzDunkel, HOLZ, 6);
   });
-  g.cyl(0.36, 0.36, 0.05, 0.3, 0.42, 0.42, C.holz, DRY, 12);
-  g.cyl(0.05, 0.16, 0.42, 0.3, 0.03, 0.42, C.holzDunkel, DRY, 8);
+  g.cyl(0.36, 0.36, 0.05, 0.3, 0.42, 0.42, C.holz, HOLZ, 12);
+  g.cyl(0.05, 0.16, 0.42, 0.3, 0.03, 0.42, C.holzDunkel, HOLZ, 8);
   g.cyl(0.075, 0.06, 0.12, 0.38, 0.47, 0.44, WARE.band, DRY, 8);
   g.box(0.2, 0.03, 0.26, 0.17, 0.47, 0.38, WARE.papier, { snow: 0, ry: 0.4 });
   // Stehlampe
-  g.cyl(0.18, 0.2, 0.05, -1.5, 0.03, -0.35, C.eisen, DRY, 10);
-  g.beam([-1.5, 0.05, -0.35], [-1.5, 1.2, -0.35], 0.025, C.messing, DRY);
+  g.cyl(0.18, 0.2, 0.05, -1.5, 0.03, -0.35, C.eisen, { snow: 0, stuff: 'metall' }, 10);
+  g.beam([-1.5, 0.05, -0.35], [-1.5, 1.2, -0.35], 0.025, C.messing, { snow: 0, stuff: 'metall' });
   g.cyl(0.16, 0.3, 0.32, -1.5, 1.14, -0.35, 0xffd9a0, { snow: 0, glow: 1.6 }, 12);
   // Christbaum, schon geschmückt. Prioritäten.
   g.cyl(0.16, 0.12, 0.2, 1.35, 0.03, -0.3, WARE.band, DRY, 8);
   for (let i = 0; i < 3; i++) g.cone(0.42 - i * 0.1, 0.5, 1.35, 0.25 + i * 0.3, -0.3, 0x2f6a48, DRY, 9);
   for (let i = 0; i < 9; i++) g.ball(0.035, 1.35 + Math.cos(i * 2.4) * (0.38 - i * 0.032), 0.33 + i * 0.095, -0.3 + Math.sin(i * 2.4) * (0.38 - i * 0.032), i % 2 ? C.warm : WARE.band, { snow: 0, glow: i % 2 ? 2.2 : 0 }, 6);
   // Umzugskiste
-  g.box(0.5, 0.38, 0.4, 1.15, 0.04, 0.62, 0xb98d5a, { snow: 0, ry: -0.2 });
-  g.box(0.08, 0.39, 0.41, 1.15, 0.04, 0.62, C.kreppband, { snow: 0, ry: -0.2 });
+  g.box(0.5, 0.38, 0.4, 1.15, 0.04, 0.62, 0xb98d5a, { snow: 0, ry: -0.2, stuff: 'putz' });
+  g.box(0.08, 0.39, 0.41, 1.15, 0.04, 0.62, C.kreppband, { snow: 0, ry: -0.2, stuff: 'putz' });
 }
 
 /* ------------------------------------------------------------------ Schmuck */

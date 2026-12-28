@@ -3,7 +3,7 @@ import type { Scene } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { place } from '../../place.ts';
 import { punkt, type Fuß } from '../lage.ts';
-import { ausguck, dorfplatz, fischkran, gabentisch, schutzraum, warntafel } from './index.ts';
+import { ausguck, dorfplatz, fischkran, gabentisch, schutzFest, schutzLicht, schutzNah, schutzraum, warntafel } from './index.ts';
 import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
 import { standVon } from './zustand.ts';
 
@@ -14,7 +14,11 @@ export const scene: Scene = {
     put(dorfplatz, DORFPLATZ);
     const turm = put(ausguck, AUSGUCK, 'kork'), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
     // Kerze und Petroleumlaterne: Im Schutzraum brennt auch ohne Netz Licht.
-    const raum = put({ ...schutzraum, lamps: [] }, SCHUTZRAUM);
+    const { x: sx, z: sz, ry } = SCHUTZRAUM, stube = site.interior({ at: [sx, heightAt(sx, sz), sz], ry, ...schutzLicht((w) => standVon(w).schutzraum.tür) });
+    const raum = put({
+      ...schutzraum, lamps: [],
+      base: (g) => { schutzraum.base(g); stube(schutzFest)(g); }, detail: (g) => { schutzraum.detail(g); stube(schutzNah)(g); },
+    }, SCHUTZRAUM);
     for (const { x, z, r, color, power } of schutzraum.lamps) {
       const [a, b] = punkt(SCHUTZRAUM, x, z);
       site.lamp({ x: a, z: b, r, color, power, q: -1 });

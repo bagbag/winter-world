@@ -4,8 +4,8 @@ import type { Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { place } from '../../place.ts';
 import type { Fuß } from '../lage.ts';
-import { draehte, lagen, spulenDrehung, spulenhaus } from './index.ts';
-import { SPULENHAUS } from './lage.ts';
+import { draehte, lagen, leitwarte, leitwarteFest, leitwarteNah, leitwartenLicht, spulenDrehung, spulenhaus } from './index.ts';
+import { LEITWARTE, SPULENHAUS } from './lage.ts';
 
 /** Runden je Sekunde, mit denen die Spule höchstens läuft oder nach einem Ausfall aufholt */
 const TEMPO = 0.15;
@@ -25,8 +25,15 @@ function spulenlauf(q: number): (w: World, dt: number) => number {
 export const scene: Scene = {
   build: (site) => {
     const fuß = ({ x, z }: Fuß): V3 => [x, heightAt(x, z), z];
-    const bewegt = lagen.flatMap(({ model, at, state, haus }) => {
-      const p = place(site, model as unknown as Model<unknown>, fuß(at), at.ry, haus);
+    const stube = site.interior({ at: fuß(LEITWARTE), ry: LEITWARTE.ry, ...leitwartenLicht });
+    const warte: typeof leitwarte = {
+      ...leitwarte,
+      base: (g) => { leitwarte.base(g); stube(leitwarteFest)(g); }, detail: (g) => { leitwarte.detail(g); stube(leitwarteNah)(g); },
+      // Der große Zeiger sitzt draußen auf dem Dach.
+      parts: leitwarte.parts.map((p) => (p.name === 'last' ? p : { ...p, draw: stube(p.draw) })),
+    };
+    const bewegt = lagen.flatMap(({ key, model, at, state, haus }) => {
+      const p = place(site, (key === 'leitwarte' ? warte : model) as unknown as Model<unknown>, fuß(at), at.ry, haus);
       return state ? [(w: World) => p.pose(state(w))] : [];
     });
     draehte(site.g, heightAt);

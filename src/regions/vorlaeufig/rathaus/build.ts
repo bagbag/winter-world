@@ -7,12 +7,10 @@ import type { Scene, Sight, Site } from '../../contract.ts';
 import { WARE } from '../../model.ts';
 import { before, dusk, place, type Placed } from '../../place.ts';
 import { BAND, ZWINGE, bandtag } from '../kalender.ts';
-import { LAGE, LEIM, amtsstube, hinten, type Placed as Lage } from './index.ts';
+import { LAGE, LEIM, amtsstube, hinten, stubeFest, stubeLicht, type Placed as Lage } from './index.ts';
 import { BETT, aufzug } from './lage.ts';
 
 const put = <S>(site: Site, l: Lage<S>, sight?: Sight): Placed<S> => place(site, l.model, [l.x, 0, l.z], l.ry, dusk, sight);
-/** Schlägt es, dauert es ein paar Sekunden. */
-const TOLL = 0.3;
 /** Zeit seit der vollen Stunde `at`, von 0 bis 24 */
 const since = (w: World, at: number): number => (w.hour - at + 24) % 24;
 
@@ -30,21 +28,22 @@ const door = (w: World): number => {
 export const scene: Scene = {
   build: (site) => {
     const { rathaus, band, schraubzwinge, leimsee, leimflasche, faehranleger, sandhaufen } = LAGE;
-    const hall = put(site, rathaus), ribbon = put(site, band), vise = put(site, schraubzwinge), bottle = put(site, leimflasche), pier = put(site, faehranleger);
+    const stube = site.interior({ at: [rathaus.x, 0, rathaus.z], ry: rathaus.ry, ...stubeLicht });
+    const hall = put(site, { ...rathaus, model: { ...rathaus.model, base: (g) => { rathaus.model.base(g); stube(stubeFest)(g); } } }), ribbon = put(site, band), vise = put(site, schraubzwinge), bottle = put(site, leimflasche), pier = put(site, faehranleger);
     // Rückseite und Amtsstube sieht nur, wer dahinter steht.
-    for (const draw of [hinten, amtsstube]) site.near(rathaus.x, rathaus.z - 3, (g) => g.at(rathaus.x, 0, rathaus.z, rathaus.ry, () => draw(g)), { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
+    for (const draw of [hinten, stube(amtsstube)]) site.near(rathaus.x, rathaus.z - 3, (g) => g.at(rathaus.x, 0, rathaus.z, rathaus.ry, () => draw(g)), { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
     for (const l of [LAGE.festplatz, LAGE.buehne, LAGE.tribuene, LAGE.wegweiser, LAGE.bauschild, LAGE.parkschild, LAGE.stiefel]) put(site, l);
     // Der Sandvorrat aus dem Harzmeer (K4) hat noch keine Zahl in der Welt.
     put(site, sandhaufen).pose(sandhaufen.rest);
 
     // Wer hier schläft, ist an der Zipfelmütze zu erkennen.
-    const sleeper = site.part((g) => {
-      const o = { snow: 0 };
+    const sleeper = site.part(stube((g) => {
+      const o = { stuff: 'stoff' } as const;
       g.ball(1, 0, 0.56, -0.35, WARE.band, { ...o, sx: 0.5, sy: 0.24, sz: 0.85 }, 10);
-      g.ball(0.17, 0, 0.78, 0.78, 0xf0c8a4, o, 10);
+      g.ball(0.17, 0, 0.78, 0.78, 0xf0c8a4, {}, 10);
       g.cone(0.18, 0.42, 0, 0.8, 0.86, WARE.papier, { ...o, rx: 1.1 }, 9);
       g.ball(0.06, 0, 0.97, 1.26, WARE.mehl, o, 6);
-    }, { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
+    }), { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
     sleeper.position.set(rathaus.x + BETT.x, 0.14, rathaus.z + BETT.z);
 
     // Der Leim glänzt und braucht deshalb ein eigenes Netz.
@@ -58,8 +57,7 @@ export const scene: Scene = {
       group,
       update: (w) => {
         const time = w.time, h = w.hour;
-        const tolls = [8, 12, 18].some((at) => since(w, at) < TOLL) ? 1 : 0;
-        hall.pose({ hour: h, time, door: door(w), bell: tolls });
+        hall.pose({ hour: h, time, door: door(w) });
         ribbon.pose({ cut: cut(w), time });
         const mayor = w.people.list.find((p) => p.name === 'Bürgermeisterin Skizze');
         sleeper.visible = !!mayor?.inside && !mayor.awake;

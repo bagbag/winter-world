@@ -1,12 +1,122 @@
-import { TAU } from '../../../core/math.ts';
 import { KIND } from '../../../view/windows.ts';
+import { TAU, makeRng } from '../../../core/math.ts';
+import type { World } from '../../../sim/world.ts';
+import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan } from '../../contract.ts';
+import { buch, kerze, polster } from '../../einrichtung.ts';
 import type { Model } from '../../model.ts';
-import { C, DRY, bild, dreh, pfötchen, windowAt, zug, type P2 } from './kit.ts';
+import { C, DRY, bild, dreh, kreis, pfötchen, windowAt, zug, type P2 } from './kit.ts';
 
 /** Schutzraum in einer Flachbatterie. Drinnen brennen Kerzen, die keinen Strom brauchen. Seit Jahren kommt man vor allem wegen des Tees. */
 export type SchutzraumState = { /** 0 zu … 1 offen */ readonly tür: number; /** Drehung des Ausgucks aus Trinkhalm */ readonly ausguck: number };
 const B = 7.6, T = 6.4, H = 2.9, W = 0.22, TÜR = 1.35, SCHEITEL = 2.25, V = T / 2;
 const HALM = [2.6, H, -1.6] as const;
+
+/* ---------------------------------------------------------------- Innen */
+/** Innenseite der Wände, Oberkante der Dielen, Decke */
+const IW = B / 2 - W - 0.02, ID = V - W - 0.02, BODEN = 0.08, DECKE = H - 0.05;
+/** Dochte: auf dem Tisch, auf dem Regal, im Halter neben dem Bild. Sie brennen Tag und Nacht, mit oder ohne Netz. */
+const TISCH = 0.89, KERZEN = [[0, TISCH + 0.46, -0.35, 1.5], [2.72, 2.42, -ID + 0.24, 0.7], [-3.05, 2.02, -ID + 0.2, 0.7]] as const;
+export const schutzLicht = (offen: (w: World) => number): InteriorPlan => ({
+  box: { x0: -IW, x1: IW, y0: BODEN, y1: DECKE, z0: -ID, z1: ID },
+  lights: [
+    { kind: 'fenster', at: [0, SCHEITEL / 2 + 0.05, ID], size: [2 * TÜR, SCHEITEL - 0.1], ry: Math.PI, on: offen },
+    ...[-2.62, 2.62].map((x) => ({ kind: 'fenster', at: [x, 1.58, ID], size: [1, 0.76], ry: Math.PI }) as const),
+    ...KERZEN.map(([x, y, z, power]) => ({ kind: 'kerze', at: [x, y + 0.1, z + 0.02], power, on: () => 1 }) as const),
+  ],
+});
+const HOLZ = { stuff: 'holz' } as const, STOFF = { stuff: 'stoff' } as const, PUTZ = { stuff: 'putz' } as const, KISSEN = [C.rot, 0x3f9a62, C.blau, 0xf0b93a] as const;
+
+/** Haut des Raums und alles, worauf jemand sitzt */
+export function schutzFest(g: Geo): void {
+  g.box(2 * IW, 0.012, 2 * ID, 0, BODEN, 0, 0xa87a4c, { stuff: 'bretter' });
+  g.box(2 * IW, 0.03, 2 * ID, 0, DECKE, 0, 0xb98f62, { stuff: 'latten' });
+  // Unten Täfelung, oben Tapete mit Streifen
+  g.box(2 * IW, 1.02, 0.03, 0, 0.06, -ID, 0x9a6d42, { stuff: 'latten' });
+  g.box(2 * IW, DECKE - 1.05, 0.03, 0, 1.06, -ID, 0xe9c79a, PUTZ);
+  g.box(2 * IW, 0.06, 0.07, 0, 1.05, -ID + 0.02, C.holzDunkel, HOLZ);
+  for (const s of [-1, 1]) {
+    g.box(0.03, 1.02, 2 * ID, s * IW, 0.06, 0, 0x9a6d42, { stuff: 'latten' });
+    g.box(0.03, DECKE - 1.05, 2 * ID, s * IW, 1.06, 0, 0xe2ba8a, PUTZ);
+    g.box(0.07, 0.06, 2 * ID, s * (IW - 0.02), 1.05, 0, C.holzDunkel, HOLZ);
+    g.box(IW - TÜR, DECKE - 0.06, 0.03, (s * (IW + TÜR)) / 2, 0.06, ID, 0xe2ba8a, PUTZ);
+  }
+  for (let i = -4; i <= 4; i++) g.box(0.05, DECKE - 1.1, 0.012, i * 0.78, 1.1, -ID + 0.02, 0xcf9a62, PUTZ);
+  for (const z of [-1.7, 0.2, 2.1]) g.box(2 * IW, 0.13, 0.16, 0, DECKE - 0.13, z, C.holzDunkel, HOLZ);
+  // Bänke: Jedes Kissen ist anders platt gesessen.
+  for (const s of [-1, 1]) {
+    const x = s * (IW - 0.36);
+    g.box(0.62, 0.1, 3.7, x, 0.44, -0.3, C.holz, HOLZ);
+    for (const z of [-1.9, 1.3]) g.box(0.5, 0.42, 0.12, x, 0.05, z, C.holzDunkel, HOLZ);
+    for (let i = 0; i < 4; i++) polster(g, 0.5, 0.13 + ((i * 3 + s) % 3) * 0.02, 0.66, x, 0.53, -1.6 + i * 0.95, KISSEN[(i + (s > 0 ? 1 : 0)) % 4]!, { ry: ((i * 5) % 3 - 1) * 0.09 });
+  }
+  g.box(2.9, 0.1, 0.6, -0.3, 0.44, -ID + 0.38, C.holz, HOLZ);
+  g.box(0.12, 0.42, 0.5, -1.4, 0.05, -ID + 0.38, C.holzDunkel, HOLZ);
+  g.box(0.12, 0.42, 0.5, 0.8, 0.05, -ID + 0.38, C.holzDunkel, HOLZ);
+  g.cyl(0.92, 0.92, 0.09, 0, TISCH - 0.09, -0.35, C.holz, HOLZ, 18);
+  g.cyl(0.13, 0.2, 0.76, 0, 0.05, -0.35, C.holzDunkel, HOLZ, 8);
+}
+
+/** Was auf Tisch, Regal und Boden liegt. Die Wege zu den Plätzen bleiben frei. */
+export function schutzNah(g: Geo): void {
+  const an = -3, r = makeRng(29);
+  // Drei Kerzen: dick auf dem Tisch, im Marmeladendeckel, im Blechhalter
+  kerze(g, 0, TISCH + 0.02, -0.35, 0.42, { r: 0.085, glow: an });
+  g.cyl(0.17, 0.14, 0.025, 0, TISCH, -0.35, C.messing, { stuff: 'metall' }, 9);
+  kerze(g, KERZEN[1][0], 2.12, KERZEN[1][2], 0.28, { r: 0.055, color: C.rot, glow: an });
+  kerze(g, KERZEN[2][0], 1.74, KERZEN[2][2], 0.26, { r: 0.05, glow: an });
+  g.box(0.24, 0.02, 0.24, KERZEN[2][0], 1.72, KERZEN[2][2], C.messing, { stuff: 'metall' });
+  g.box(0.24, 0.5, 0.015, KERZEN[2][0], 1.72, -ID + 0.035, C.messing, { stuff: 'metall' });
+  // Becher und Karten: Einer hat das Spiel gewonnen und ist gegangen.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.5, x = Math.cos(a) * 0.62, z = -0.35 + Math.sin(a) * 0.62;
+    g.cyl(0.095, 0.075, 0.17, x, TISCH, z, [C.rot, C.creme, C.blau, 0x3f9a62, 0xf0b93a][i]!, {}, 8);
+    g.cyl(0.075, 0.075, 0.006, x, TISCH + 0.166, z, 0x5a3018, {}, 7);
+    for (let k = 0; k < (i === 2 ? 4 : 2); k++) g.box(0.13, 0.006, 0.19, Math.cos(a + 0.6) * 0.38 + k * 0.045, TISCH + 0.001 + k * 0.006, -0.35 + Math.sin(a + 0.6) * 0.38, k % 2 ? 0xd9c9a4 : C.papier, { ry: -a + k * 0.3 });
+  }
+  // Kanne auf dem Stövchen; das Teelicht darin schimmert nur
+  for (const s of [-1, 1]) g.box(0.03, 0.09, 0.26, 0.42 + s * 0.12, TISCH, -0.72, C.eisen);
+  g.cone(0.03, 0.07, 0.42, TISCH + 0.01, -0.72, 0xffa63c, { glow: -2 }, 4);
+  g.add(dreh([[0.13, 0], [0.24, 0.08], [0.26, 0.22], [0.17, 0.38], [0.08, 0.41], [0, 0.44]], 11), 0.42, TISCH + 0.09, -0.72, 1, 1, 1, 0xb5506a);
+  g.beam([0.62, TISCH + 0.25, -0.72], [0.8, TISCH + 0.42, -0.74], 0.035, 0xb5506a);
+  // Regal: Fischdosen, Kerzenvorrat, Wolle
+  for (const y of [1.45, 2.05]) g.box(2.7, 0.07, 0.36, 1.6, y, -ID + 0.2, C.holzDunkel, HOLZ);
+  for (let i = 0; i < 6; i++) g.box(0.34, 0.12, 0.24, 0.5 + (i % 3) * 0.42, 1.52 + (i > 2 ? 0.12 : 0), -ID + 0.2, [C.blau, C.rot, C.blau][i % 3]!, { stuff: 'metall', ry: ((i * 7) % 5 - 2) * 0.06 });
+  for (let i = 0; i < 5; i++) g.cyl(0.05, 0.05, 0.3, 1.9 + i * 0.13, 1.52, -ID + 0.2, i % 2 ? C.creme : C.rot, {}, 6);
+  g.cyl(0.05, 0.05, 0.3, 2.7, 1.57, -ID + 0.24, C.creme, { rz: Math.PI / 2 }, 6);
+  for (let i = 0; i < 4; i++) g.ball(0.17, 0.5 + i * 0.4, 2.28, -ID + 0.22, [C.rot, C.creme, 0x3f9a62, 0xb5506a][i]!, STOFF, 7);
+  for (let i = 0; i < 3; i++) buch(g, 2.24, 2.12 + i * 0.04, -ID + 0.2, [C.blau, 0x8a2f28, 0x3f9a62][i]!, 0.2 - i * 0.25, 1.4);
+  // Adas Fußwärmer für die Katze, Größe 86, bis zur Ferse fertig. Der Faden läuft zum Knäuel unter der Bank.
+  g.add(dreh([[0.17, -0.75], [0.2, -0.7], [0.18, -0.2], [0.2, 0], [0.17, 0.02]], 9), -0.35, 2.36, -ID + 0.26, 1, 1, 0.55, 0xb5506a, STOFF);
+  for (const y of [1.72, 1.92, 2.12]) g.cyl(0.205, 0.205, 0.05, -0.35, y, -ID + 0.26, C.creme, { ...STOFF, sz: 0.56 }, 9);
+  for (const s of [-1, 1]) g.beam([-0.35 - s * 0.24, 1.72, -ID + 0.4], [-0.35 + s * 0.24, 1.58, -ID + 0.42], 0.012, C.messing);
+  zug(g, [[-0.35, 2.36, -ID + 0.2], [-0.35, 2.46, -ID + 0.03]], 0.02, C.eisen);
+  zug(g, [[-0.4, 1.62, -ID + 0.34], [-0.62, 0.95, -ID + 0.6], [-0.75, 0.28, -ID + 0.75]], 0.009, 0xb5506a);
+  g.ball(0.2, -0.75, 0.27, -ID + 0.62, 0xb5506a, STOFF, 8);
+  // Stiefel zum Trocknen, Futternapf, für alle Fälle gefüllt
+  for (const [x, c] of [[-1.85, C.schwarz], [-1.66, C.schwarz], [1.4, C.rot]] as const) { g.box(0.13, 0.27, 0.14, x, BODEN, -ID + 0.2, c); g.box(0.13, 0.1, 0.17, x, BODEN, -ID + 0.34, c); }
+  g.add(dreh([[0.24, 0], [0.2, 0.13], [0.16, 0.13], [0.13, 0.05], [0, 0.05]], 10), 1.95, BODEN, -ID + 0.5, 1, 1, 1, C.blau);
+  for (let i = 0; i < 3; i++) g.box(0.17, 0.03, 0.05, 1.93 + i * 0.03, BODEN + 0.06 + i * 0.025, -ID + 0.44 + i * 0.05, 0x9fb2bd, { ry: i * 0.9, stuff: 'metall' });
+  // Nasse Tritte von der Tür herein, vor dem Tisch teilen sie sich
+  for (let i = 0; i < 9; i++) bild(g, kreis(0.07, 0, 0, 6, 0.13), (i % 2 ? 0.13 : -0.13) + Math.max(0, i - 4) * 0.27, BODEN + 0.018, 2.75 - Math.min(i, 5) * 0.27 - Math.max(0, i - 5) * 0.12, 0x5e4029, { rx: -Math.PI / 2 });
+  // Papierfische unter dem Balken, von Kindern geschnitten, keiner gleich lang
+  g.box(5.4, 0.012, 0.012, 0, DECKE - 0.36, -1.6, C.papier);
+  for (let i = 0; i < 9; i++) bild(g, [[-0.2, 0], [-0.06, 0.08], [0.08, 0.05], [0.13, 0], [0.22, 0.08], [0.22, -0.08], [0.13, 0], [0.08, -0.05], [-0.06, -0.08]].map(([x, y]): P2 => [x!, y!]), -2.4 + i * 0.6, DECKE - 0.46, -1.59, [C.rot, C.blau, C.creme, 0x3f9a62, 0xf0b93a][i % 5]!, { rz: r.range(-0.3, 0.3) }, r.range(0.8, 1.15));
+  // Strichliste der Alarme, von niemandem nachgezählt
+  for (let i = 0; i < 13; i++) bild(g, [[-0.012, 0], [0.012, 0], [0.012, 0.16], [-0.012, 0.16]], -0.98 + (i % 5) * 0.06 + (i % 5 === 4 ? -0.14 : 0), 2.3 - Math.floor(i / 5) * 0.23, -ID + 0.034, 0x5a3b26, { rz: i % 5 === 4 ? 1.1 : r.range(-0.1, 0.1) });
+  // Wandbild: das Dorf aus Sicht der Kinder. Die Pfote ist größer als die Häuser und trägt eine Schleife.
+  g.at(-1.9, 1.75, -ID + 0.03, 0, () => {
+    g.box(1.5, 1.05, 0.05, 0, -0.52, 0, C.holzDunkel, HOLZ);
+    g.box(1.36, 0.91, 0.02, 0, -0.455, 0.03, 0xcfe2ee, PUTZ);
+    bild(g, [[-0.68, -0.45], [0.68, -0.45], [0.68, -0.22], [-0.68, -0.18]], 0, 0, 0.045, C.creme, PUTZ);
+    for (const x of [-0.5, -0.22]) {
+      bild(g, [[x - 0.09, -0.22], [x + 0.09, -0.22], [x + 0.09, -0.06], [x - 0.09, -0.06]], 0, 0, 0.05, C.rot, PUTZ);
+      bild(g, [[x - 0.13, -0.06], [x + 0.13, -0.06], [x, 0.06]], 0, 0, 0.05, C.holzDunkel, PUTZ);
+    }
+    pfötchen(g, 0.3, 0.0, 0.05, 0.27, C.fell, PUTZ);
+    for (const s of [-1, 1]) bild(g, s < 0 ? [[0.3, -0.3], [0.13, -0.21], [0.13, -0.39]] : [[0.3, -0.3], [0.47, -0.39], [0.47, -0.21]], 0, 0, 0.055, C.rot, PUTZ);
+  });
+}
 
 export const schutzraum: Model<SchutzraumState> = {
   name: 'Schutzraum Flachbatterie',
@@ -37,52 +147,6 @@ export const schutzraum: Model<SchutzraumState> = {
     for (const [x, z, r, sx, sz] of [[-B / 2 - 0.55, -1.2, 1, 0.68, 2.3], [B / 2 + 0.5, -0.6, 1, 0.62, 2.6], [0, -V - 0.45, 1, 3.6, 0.58]] as const) g.ball(r, x, 0, z, C.schnee, { sx, sz, sy: 0.95 }, 14);
   },
   detail: (g) => {
-    const L = -0.16; // Kerzenschein, hängt nicht am Netz
-    // Innen: Tapete, Decke, Bänke, Tisch
-    const iw = B / 2 - W - 0.02, id = V - W - 0.02;
-    g.box(2 * iw, H - 0.1, 0.03, 0, 0.06, -id, 0xe9c79a, { snow: 0, glow: L });
-    for (const s of [-1, 1]) g.box(0.03, H - 0.1, 2 * id, s * iw, 0.06, 0, 0xe2ba8a, { snow: 0, glow: L });
-    g.box(2 * iw, 0.03, 2 * id, 0, H - 0.05, 0, 0xb98f62, { snow: 0, glow: L * 0.7 });
-    for (let i = -4; i <= 4; i++) g.box(0.05, H - 0.2, 0.02, i * 0.78, 0.06, -id + 0.02, 0xcf9a62, { snow: 0, glow: L });
-    const kissen = [C.rot, 0x3f9a62, C.blau, 0xf0b93a];
-    for (const s of [-1, 1]) {
-      g.box(0.62, 0.1, 3.7, s * (iw - 0.36), 0.44, -0.3, C.holz, { snow: 0, glow: L * 0.6 });
-      for (const z of [-1.9, 1.3]) g.box(0.5, 0.42, 0.12, s * (iw - 0.36), 0.05, z, C.holzDunkel, { snow: 0, glow: L * 0.4 });
-      for (let i = 0; i < 4; i++) g.ball(0.26, s * (iw - 0.36), 0.58, -1.6 + i * 0.95, kissen[(i + (s > 0 ? 1 : 0)) % 4]!, { sy: 0.35, sz: 1.35, snow: 0, glow: L * 0.7 }, 10);
-    }
-    g.box(2.9, 0.1, 0.6, -0.3, 0.44, -id + 0.38, C.holz, { snow: 0, glow: L * 0.6 });
-    g.cyl(0.92, 0.92, 0.09, 0, 0.8, -0.35, C.holz, { snow: 0, glow: L }, 20);
-    g.cyl(0.13, 0.2, 0.76, 0, 0.05, -0.35, C.holzDunkel, DRY, 10);
-    // Auf dem Tisch: Kerze, Becher, Kanne, Karten
-    g.cyl(0.1, 0.11, 0.42, 0, 0.89, -0.35, C.creme, { snow: 0, glow: -0.5 }, 10);
-    g.ball(0.07, 0, 1.42, -0.35, 0xffc46a, { sy: 1.9, snow: 0, glow: -3 }, 8);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU + 0.5;
-      g.cyl(0.095, 0.075, 0.17, Math.cos(a) * 0.62, 0.89, -0.35 + Math.sin(a) * 0.62, [C.rot, C.creme, C.blau, 0x3f9a62, 0xf0b93a][i]!, { snow: 0, glow: L }, 9);
-      g.cyl(0.07, 0.07, 0.01, Math.cos(a) * 0.62, 1.055, -0.35 + Math.sin(a) * 0.62, 0x5a3018, DRY, 8);
-      g.box(0.13, 0.008, 0.19, Math.cos(a + 0.6) * 0.36, 0.892, -0.35 + Math.sin(a + 0.6) * 0.36, C.papier, { ry: -a, snow: 0, glow: L });
-    }
-    g.add(dreh([[0.13, 0], [0.24, 0.08], [0.26, 0.22], [0.17, 0.38], [0.08, 0.41], [0, 0.44]], 14), 0.42, 0.89, -0.72, 1, 1, 1, 0xb5506a, { snow: 0, glow: L });
-    // Regal: Fischdosen, Kerzenvorrat, Wolle
-    for (const y of [1.45, 2.05]) g.box(2.7, 0.07, 0.36, 1.6, y, -id + 0.2, C.holzDunkel, { snow: 0, glow: L * 0.5 });
-    for (let i = 0; i < 6; i++) g.box(0.34, 0.12, 0.24, 0.5 + (i % 3) * 0.42, 1.52 + (i > 2 ? 0.125 : 0), -id + 0.2, [C.blau, C.rot, C.blau][i % 3]!, { snow: 0, glow: L });
-    for (let i = 0; i < 6; i++) g.cyl(0.05, 0.05, 0.34, 1.9 + i * 0.15, 1.52, -id + 0.2, i % 2 ? C.creme : C.rot, { snow: 0, glow: L }, 7);
-    for (let i = 0; i < 5; i++) g.ball(0.17, 0.5 + i * 0.42, 2.28, -id + 0.22, [C.rot, C.creme, 0x3f9a62, 0xb5506a, C.blau][i]!, { snow: 0, glow: L }, 10);
-    // Wandbild: das Dorf aus Sicht der Kinder. Die Pfote ist größer als die Häuser und trägt eine Schleife.
-    g.at(-1.9, 1.75, -id + 0.03, 0, () => {
-      g.box(1.5, 1.05, 0.05, 0, -0.52, 0, C.holzDunkel, { snow: 0, glow: L * 0.5 });
-      g.box(1.36, 0.91, 0.02, 0, -0.455, 0.03, 0xcfe2ee, { snow: 0, glow: L });
-      const o = { glow: L };
-      bild(g, [[-0.68, -0.45], [0.68, -0.45], [0.68, -0.22], [-0.68, -0.18]], 0, 0, 0.045, C.creme, o);
-      for (const x of [-0.5, -0.22]) {
-        bild(g, [[x - 0.09, -0.22], [x + 0.09, -0.22], [x + 0.09, -0.06], [x - 0.09, -0.06]], 0, 0, 0.05, C.rot, o);
-        bild(g, [[x - 0.13, -0.06], [x + 0.13, -0.06], [x, 0.06]], 0, 0, 0.05, C.holzDunkel, o);
-      }
-      pfötchen(g, 0.3, 0.0, 0.05, 0.27, C.fell, o);
-      const s: P2[] = [[0.3, -0.3], [0.13, -0.21], [0.13, -0.39]];
-      bild(g, s, 0, 0, 0.055, C.rot, o);
-      bild(g, [[0.3, -0.3], [0.47, -0.39], [0.47, -0.21]], 0, 0, 0.055, C.rot, o);
-    });
     // Außen: Zuckerwürfelmauer, Bohlen vor der Tür, Laterne, Holzstapel, Becherbrett
     for (let y = 0; y < 3; y++) for (let i = 0; i < 6 - y; i++) for (const s of [-1, 1]) {
       const n = (i + y * 0.5) * 0.52;
@@ -141,7 +205,8 @@ export const schutzraum: Model<SchutzraumState> = {
   ],
   pose: (s) => ({ türL: { ry: -1.75 * s.tür }, türR: { ry: 1.75 * s.tür }, ausguck: { ry: s.ausguck } }),
   lamps: [
-    { x: 0, y: 1.4, z: -0.3, r: 4.2, color: 0xffa04a, power: 0.42 },
+    // Schein durch die offene Tür. Drinnen gilt `schutzLicht`.
+    { x: 0, y: 1, z: V + 1.1, r: 3.4, color: 0xffa04a, power: 0.4 },
     { x: -1.2, y: 2, z: V + 1.2, r: 4.6, color: 0xffb765, power: 0.7 },
   ],
   windows: [-2.62, 2.62].map((x, i) => windowAt(x, 1.58, V + 0.012, 0, 1, 0.76, [KIND.familie, KIND.leser][i]!)),

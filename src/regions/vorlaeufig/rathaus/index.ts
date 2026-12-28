@@ -14,7 +14,7 @@ export type Placed<S> = {
 const put = <S>(model: Model<S>, x: number, z: number, ry: number, rest: S): Placed<S> => ({ model, x, z, ry, rest });
 
 export const LAGE = {
-  rathaus: put(rathaus, HALL.x, HALL.z, 0, { hour: 10.2, time: 0, door: 0.8, bell: 0 }),
+  rathaus: put(rathaus, HALL.x, HALL.z, 0, { hour: 10.2, time: 0, door: 0.8 }),
   festplatz: put(festplatz, HALL.x, HALL.z + 9.6, 0, undefined),
   band: put(einweihungsband, HALL.x, HALL.z + 5, 0, { cut: 0, time: 0 }),
   buehne: put(festbuehne, STAGE.x, STAGE.z, STAGE.ry, undefined),
@@ -33,7 +33,7 @@ export const MODELLE: readonly Model<never>[] = Object.values(LAGE).map((p) => p
 
 export { anleger, LIEGEPLATZ } from './anleger.ts';
 export { PORTAL, SITZE } from './lage.ts';
-export { amtsstube, hinten } from './fassade.ts';
+export { amtsstube, hinten, stubeFest, stubeLicht } from './fassade.ts';
 export { BUEHNE, PLATZ } from './fest.ts';
 export { LEIM, ufer } from './leimsee.ts';
 export { AUSSICHT } from './zwinge.ts';
