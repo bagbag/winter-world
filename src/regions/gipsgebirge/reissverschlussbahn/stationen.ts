@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
-import { C, DRY, INNEN, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, rolle, schicht, windowAt, type Model, type V3 } from './kit.ts';
+import { C, DRY, INNEN, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, rolle, schicht, stumpf, windowAt, type Model, type V3 } from './kit.ts';
 import { BODEN } from './wagen.ts';
 
 /*
@@ -211,7 +211,7 @@ export const werkstatt: Model<{ /** Pendeln des Schiebers am Kran, rad */ readon
       if (y === 1 && x === 5) continue;
       const k = 0.55 + x * 0.05;
       g.box(0.2 * k, 0.24 * k, 0.09, -2.45 + x * 0.29, 1.36 + y * 0.31, -WD / 2 + 0.37, C.messing, { snow: 0, glow: 0.3 });
-      g.cyl(0.07 * k, 0.07 * k, 0.1, -2.45 + x * 0.29, 1.36 + y * 0.31 + 0.22 * k, -WD / 2 + 0.37, C.messingDunkel, { ...I, rx: Math.PI / 2 }, 6);
+      stumpf(g, 0.07 * k, 0.07 * k, 0.1, -2.45 + x * 0.29, 1.36 + y * 0.31 + 0.22 * k, -WD / 2 + 0.37, C.messingDunkel, { ...I, rx: Math.PI / 2 }, 6);
     }
     // Werkbank mit Schraubstock, darin ein krummer Zahn
     g.box(3, 0.12, 0.85, -1.35, 0.86, -1.65, C.holzHell, I);

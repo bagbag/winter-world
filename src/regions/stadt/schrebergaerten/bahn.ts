@@ -1,7 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import { Path, pose as spot, spline, type XZ } from '../../../core/path.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, many, nummer, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, many, nummer, perle, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 2, die Gartenbahn: wieder eine Welt kleiner. Ein Hochbeet ist der Tisch, darauf Stadt, See, Berg und Pinzette.
@@ -122,23 +122,23 @@ export const bahngarten: Model<Zeit> = {
       g.box(0.42, 0.24, 0.18, 0.1, 0, -0.43, 0x9b4f3b, DRY); g.roof(0.5, 0.13, 0.26, 0.1, 0.24, -0.43, 0x5a4a4a);
       times(3, (i) => g.box(0.06, 0.09, 0.006, -0.04 + i * 0.14, 0.08, -0.339, C.warm, { snow: 0, glow: 2.2 }));
       g.cyl(0.012, 0.012, 0.3, -0.4, 0.04, -0.25, C.eisen, DRY, 5); g.cyl(0.05, 0.05, 0.02, -0.4, 0.36, -0.25, C.creme, { snow: 0, rx: Math.PI / 2, glow: 1 }, 10);
-      times(3, (i) => { const c = [WARE.band, WARE.papier, WARE.glas][i]!, x = [-0.2, -0.13, 0.5][i]!; g.cyl(0.012, 0.024, 0.07, x, 0.045, -0.24, c, DRY, 6); g.ball(0.018, x, 0.13, -0.24, C.haut, DRY, 5); });
+      times(3, (i) => { const c = [WARE.band, WARE.papier, WARE.glas][i]!, x = [-0.2, -0.13, 0.5][i]!; g.cyl(0.012, 0.024, 0.07, x, 0.045, -0.24, c, DRY, 6); perle(g, 0.018, x, 0.13, -0.24, C.haut, DRY); });
     });
     // Das Große Ding, der See und der Baum auf dem Markt, alles schon da
     for (const s of [-1, 1]) { stab(g, [-2.1 + s * 0.012, Y, 1.05], [-2.1 + s * 0.05, Y + 0.24, 1.05], 0.012, C.stahl, DRY); stab(g, [-2.1 + s * 0.05, Y + 0.24, 1.05], [-2.1, Y + 0.5, 1.05], 0.014, C.stahl, DRY); }
     g.cyl(0.34, 0.36, 0.012, 1.0, Y, 1.92, 0xa9d6ea, { snow: 0.1, sx: 1.25 }, 16);
     times(5, (i) => { const a = i * 1.3; g.cyl(0.01, 0.018, 0.06, 1 + Math.cos(a) * 0.25, Y + 0.012, 1.92 + Math.sin(a) * 0.18, [C.rot, C.blau, C.senf, C.grün, WARE.salz][i]!, DRY, 5); });
     g.cone(0.13, 0.34, -0.85, Y + 0.05, 1.5, 0x2f6a45, DRY, 8); g.cone(0.09, 0.22, -0.85, Y + 0.26, 1.5, 0x35754d, DRY, 8); g.ball(0.028, -0.85, Y + 0.5, 1.5, 0xffdf7a, { snow: 0, glow: 3 }, 6);
-    times(12, (i) => g.ball(0.013, -0.85 + Math.cos(i * 2.4) * (0.125 - i * 0.007), Y + 0.08 + i * 0.026, 1.5 + Math.sin(i * 2.4) * (0.125 - i * 0.007), [0xff6a4a, 0xffd36a, 0x6ab8ff][i % 3]!, { snow: 0, glow: 2.5 }, 5));
+    times(12, (i) => perle(g, 0.013, -0.85 + Math.cos(i * 2.4) * (0.125 - i * 0.007), Y + 0.08 + i * 0.026, 1.5 + Math.sin(i * 2.4) * (0.125 - i * 0.007), [0xff6a4a, 0xffd36a, 0x6ab8ff][i % 3]!, { snow: 0, glow: 2.5 }));
     // Sieben Schrebergärten, in einem davon ein Beet mit Oval
     times(7, (i) => g.at(1.0 + (i % 4) * 0.21 + (i > 3 ? 0.1 : 0), Y, i > 3 ? 2.52 : 2.32, 0, () => {
       if (i > 3 && i > 6) return;
       for (const [w, d, x, z] of [[0.17, 0.008, 0, 0.08], [0.17, 0.008, 0, -0.08], [0.008, 0.16, 0.085, 0], [0.008, 0.16, -0.085, 0]] as const) g.box(w, 0.03, d, x, 0, z, [C.creme, C.holz, 0x6f8f7a, 0xb0574a][i % 4]!, DRY);
       g.box(0.055, 0.05, 0.045, -0.04, 0, -0.045, [0x9b4f3b, 0x4f7a6a, 0xc79a4a][i % 3]!, DRY); g.roof(0.07, 0.03, 0.065, -0.04, 0.05, -0.045, 0x5a4a4a);
       if (i === 1) { g.box(0.12, 0.016, 0.07, 0.01, 0, 0.035, 0xa8713c, DRY); reif(g, 0.024, 0.004, 0.01, 0.019, 0.035, C.tinte, { snow: 0, rx: Math.PI / 2, sx: 1.7 }); g.box(0.014, 0.012, 0.01, 0.01, 0.018, 0.058, 0xff5a3a, { snow: 0, glow: 1.5 }); }
-      else g.ball(0.018, 0.035, 0.012, 0.03, [0x6fa04f, C.rot, C.eis][i % 3]!, DRY, 5);
+      else perle(g, 0.018, 0.035, 0.012, 0.03, [0x6fa04f, C.rot, C.eis][i % 3]!, DRY);
     }));
-    times(9, (i) => { const p = at((i / 9) * gleis.len + 0.3), q = 0.2; stab(g, [p.x + Math.cos(p.ry) * q, Y, p.z - Math.sin(p.ry) * q], [p.x + Math.cos(p.ry) * q, Y + 0.2, p.z - Math.sin(p.ry) * q], 0.007, C.eisen, DRY); g.ball(0.018, p.x + Math.cos(p.ry) * q, Y + 0.21, p.z - Math.sin(p.ry) * q, C.warm, { snow: 0, glow: 3 }, 5); });
+    times(9, (i) => { const p = at((i / 9) * gleis.len + 0.3), q = 0.2; stab(g, [p.x + Math.cos(p.ry) * q, Y, p.z - Math.sin(p.ry) * q], [p.x + Math.cos(p.ry) * q, Y + 0.2, p.z - Math.sin(p.ry) * q], 0.007, C.eisen, DRY); perle(g, 0.018, p.x + Math.cos(p.ry) * q, Y + 0.21, p.z - Math.sin(p.ry) * q, C.warm, { snow: 0, glow: 3 }); });
     // Beschläge am Hochbeet und die Bastelkiste davor
     for (const x of [-2.4, -0.8, 0.8, 2.4]) g.box(0.09, 0.44, 0.03, x, 0, BZ + BD / 2 + 0.05, C.dunkel, DRY);
     g.box(0.42, 0.2, 0.26, -2.2, 0, -0.45, WARE.papier, { snow: 0.3 }); reif(g, 0.08, 0.013, -2.2, 0.2, -0.45, C.eisen, DRY); g.box(0.2, 0.02, 0.05, -1.75, 0.02, -0.4, C.stahl, { snow: 0, ry: 0.6 });
@@ -151,10 +151,10 @@ export const bahngarten: Model<Zeit> = {
       haengelampe(g, 0, 2.6, 0, 0.42, C.creme);
       // Hebelbank: viele Hebel, alle für dieselbe Schranke
       g.box(1.25, 0.34, 0.3, 0.25, F + 0.03, -0.62, 0x3b5a4e, DRY);
-      times(7, (i) => { const x = -0.25 + i * 0.165, a = i === 4 ? 0.5 : -0.2; stab(g, [x, F + 0.36, -0.6], [x, F + 0.8, -0.6 + a * 0.42], 0.016, C.stahl, DRY); g.ball(0.032, x, F + 0.82, -0.6 + a * 0.44, [C.rot, C.blau, C.senf][i % 3]!, DRY, 6); });
+      times(7, (i) => { const x = -0.25 + i * 0.165, a = i === 4 ? 0.5 : -0.2; stab(g, [x, F + 0.36, -0.6], [x, F + 0.8, -0.6 + a * 0.42], 0.016, C.stahl, DRY); perle(g, 0.032, x, F + 0.82, -0.6 + a * 0.44, [C.rot, C.blau, C.senf][i % 3]!, DRY); });
       // Gleisplan mit zwei Lämpchen
       g.box(0.9, 0.3, 0.03, 0.2, F + 1.5, -HD / 2 + 0.07, C.creme, INNEN); reif(g, 0.1, 0.01, 0.2, F + 1.65, -HD / 2 + 0.09, C.tinte, { snow: 0, sx: 2.6 });
-      g.ball(0.02, 0.45, F + 1.67, -HD / 2 + 0.1, 0x6fe07a, { snow: 0, glow: 2.5 }, 5); g.ball(0.02, -0.03, F + 1.61, -HD / 2 + 0.1, 0xff5a3a, { snow: 0, glow: 2.5 }, 5);
+      perle(g, 0.02, 0.45, F + 1.67, -HD / 2 + 0.1, 0x6fe07a, { snow: 0, glow: 2.5 }); perle(g, 0.02, -0.03, F + 1.61, -HD / 2 + 0.1, 0xff5a3a, { snow: 0, glow: 2.5 });
       hocker(g, 0.45, 0.1, F + 0.03, C.senf, 0.4);
       g.box(0.5, 0.04, 0.36, -0.8, F + 0.42, -0.15, C.hell, DRY); for (const q of [-1, 1]) g.box(0.04, 0.4, 0.3, -0.8 + q * 0.2, F + 0.03, -0.15, C.dunkel, DRY);
       becher(g, -0.72, F + 0.46, -0.06, C.rot); g.box(0.2, 0.012, 0.15, -0.9, F + 0.46, -0.18, C.papier, INNEN);

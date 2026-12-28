@@ -42,7 +42,7 @@ function lacquer(g: Geo, kind: number): void {
     }
   } else for (const [l, c] of [[-0.45, F.rot], [-0.15, F.gruen], [0.15, F.rot], [0.45, F.gruen]] as const) zone(g, R, x, y, 0, l - 0.06, l + 0.06, c, DRY, 24);
 }
-const orb = (g: Geo, q: (typeof PLATZ)[number], y: number, glow: number) => g.at(q.x, y, q.z, q.ry, () => bauble(g, R, OUT, HANG, 0, TINT[q.kind]!, { snow: 1, glow }, 24));
+const orb = (g: Geo, q: (typeof PLATZ)[number], y: number, glow: number) => g.at(q.x, y, q.z, q.ry, () => bauble(g, R, OUT, HANG, 0, TINT[q.kind]!, { snow: 1, glow }, 20));
 
 export function kugelallee(ground: Ground = eben): GlassModel<AlleeState> {
   const each = (g: Geo, near: boolean) => {

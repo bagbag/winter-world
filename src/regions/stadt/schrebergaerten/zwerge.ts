@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, many, nummer, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, type Model, type V3, type Zeit, type Zwergform } from './kit.ts';
+import { AREA, C, D, DRY, GATE, INNEN, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, many, nummer, perle, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, type Model, type V3, type Zeit, type Zwergform } from './kit.ts';
 
 /*
  * Garten 5, die Zwergenversammlung. Drei Halbkreise vor dem Rednerpilz (0,5 | 0,35), ein Platz bleibt leer: Der Siebte ist auf Reisen.
@@ -72,14 +72,14 @@ export const zwergengarten: Model<Zeit> = {
       for (const s of [-1, 1]) stab(g, [s * 0.04, 0, 0], [s * 0.03, 0.44, 0], 0.012, 0x8a4a4a, DRY);
       g.ball(0.15, 0, 0.54, 0, WARE.salz, { snow: 0.3, sz: 1.5, sy: 0.85 }, 9); g.cone(0.08, 0.16, 0, 0.5, -0.26, WARE.salz, { snow: 0.2, rx: -1.3 }, 6);
       line(g, [[0, 0.6, 0.16], [0, 0.76, 0.27], [0, 0.94, 0.22], [0, 1.06, 0.14], [0, 1.12, 0.22]], 0.03, WARE.salz, DRY); g.ball(0.055, 0, 1.12, 0.24, WARE.salz, DRY, 7); g.cone(0.028, 0.12, 0, 1.02, 0.31, C.tinte, { snow: 0, rx: 2.4 }, 6);
-      for (const s of [-1, 1]) g.ball(0.01, s * 0.045, 1.14, 0.265, C.tinte, DRY, 5);
+      for (const s of [-1, 1]) perle(g, 0.01, s * 0.045, 1.14, 0.265, C.tinte, DRY);
       // Mit eigener, geliehener Mütze
       g.cone(0.07, 0.2, 0, 1.15, 0.22, C.rot, { snow: 0.3, rx: -0.2 }, 8);
     });
     // Der leere Platz: Hut hält ihn frei, davor Fußspuren, die nach vier Schritten aufhören
     const [lx, lz, la] = LEER;
     g.cyl(0.17, 0.2, 0.13, lx, 0, lz, 0x8a6a48, { snow: 0 }, 8); g.box(0.17, 0.1, 0.01, lx, 0.14, lz, C.papier, { snow: 0, ry: la, rx: -0.2 }); stab(g, [lx - 0.04, 0.19, lz - 0.012], [lx + 0.05, 0.19, lz - 0.012], 0.008, C.rot, DRY);
-    times(4, (i) => { for (const s of [-1, 1]) g.ball(0.034, lx + 0.28 + i * 0.15, 0.002, lz + 0.1 + i * 0.06 + s * 0.05, 0x9fb2c8, { snow: 0, sx: 1.6, sy: 0.12 }, 5); });
+    times(4, (i) => { for (const s of [-1, 1]) perle(g, 0.034, lx + 0.28 + i * 0.15, 0.002, lz + 0.1 + i * 0.06 + s * 0.05, 0x9fb2c8, { snow: 0, sx: 1.6, sy: 0.12 }); });
     // Banner mit Wimpeln und Laterne je Pfosten
     for (const s of [-1, 1]) { g.box(0.12, 0.17, 0.12, RED[0] + s * 1.05, 1.75, RED[2] - 0.75, C.warm, { snow: 0, glow: 2.2 }); g.cone(0.12, 0.12, RED[0] + s * 1.05, 1.92, RED[2] - 0.75, C.rot, {}, 4); }
     lights(g, [RED[0] + 1.05, 1.72, RED[2] - 0.75], [2.9, 0.98, 3.4], 0.25, 9, [0xff8a5a, 0xffd36a, 0x8ad07a, 0x7ab8ff]);

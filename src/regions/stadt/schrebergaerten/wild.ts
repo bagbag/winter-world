@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, around, becher, frame, haengelampe, hexa, icicles, kompost, kompostNah, line, nummer, patch, posts, rect, regal, reif, rohbau, roofPlate, seeded, sheet, stab, tone, tonne, tonneNah, topf, tritte, times, type Model, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, around, becher, frame, haengelampe, hexa, icicles, kompost, kompostNah, line, nummer, patch, perle, posts, rect, regal, reif, rohbau, roofPlate, seeded, sheet, stab, tone, tonne, tonneNah, topf, tritte, times, type Model, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 7, der wilde Garten. Durch das Laubendach wächst ein Apfelbaum, niemand wollte ihm das ausreden.
@@ -68,7 +68,7 @@ export const wildgarten: Model<Zeit> = {
     tonneNah(g, -0.05, -1.1, 134); kompostNah(g, 2.35, -2.75, 0.06, 135);
     // Hohes Gras, Disteln und Karden mit Schneehäubchen
     times(96, (i) => { const e = i % 4, x = e === 0 ? 2.55 + r() * 0.3 : e === 1 ? -2.85 + r() * 0.35 : -2.7 + r() * 5.4, z = e < 2 ? -2.2 + r() * 5.4 : e === 2 ? 2.95 + r() * 0.35 : 0.1 + r() * 0.5; if ((e === 3 && x < 0.9 && x > -0.4) || (e === 2 && Math.abs(x - IX) < 1.1)) return; halm(g, x, z, 0.3 + r() * 0.5, r() * TAU, [0xb99a5c, 0xa58a56, 0xcbb072][i % 3]!); });
-    times(12, (i) => { const x = i % 2 ? 2.62 - r() * 0.4 : -2.65 + r() * 0.4, z = -1.6 + i * 0.4, h = 0.75 + r() * 0.45; stab(g, [x, 0, z], [x + 0.03, h, z], 0.014, 0x7d6a45, DRY); g.ball(0.07, x + 0.03, h + 0.05, z, 0x8a6f4a, { sy: 1.5, snow: 1 }, 5); });
+    times(12, (i) => { const x = i % 2 ? 2.62 - r() * 0.4 : -2.65 + r() * 0.4, z = -1.6 + i * 0.4, h = 0.75 + r() * 0.45; stab(g, [x, 0, z], [x + 0.03, h, z], 0.014, 0x7d6a45, DRY); perle(g, 0.07, x + 0.03, h + 0.05, z, 0x8a6f4a, { sy: 1.5, snow: 1 }); });
     // Rohrkolben
     times(9, (i) => { const a = 2.2 + i * 0.27, x = -1.5 + Math.cos(a) * 1.02, z = 1.75 + Math.sin(a) * 0.8, h = 0.8 + (i % 3) * 0.17; halm(g, x, z, h, a, 0x9a8450); g.cyl(0.035, 0.035, 0.17, x + Math.cos(a) * h * 0.26, h * 0.93, z + Math.sin(a) * h * 0.26, 0x5a3a24, { snow: 0.4 }, 6); });
     // Im Eis: ein Gummistiefel

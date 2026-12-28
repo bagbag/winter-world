@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Geo } from '../../../view/geo.ts';
-import { DRY, F, bauble, dab, lathe, threadEnd, tube, turned, zone, type GlassModel, type V3 } from './kit.ts';
+import { DRY, F, bauble, dab, halm, lathe, threadEnd, tube, turned, zone, type GlassModel, type V3 } from './kit.ts';
 
 /** Eierkarton: Lager für Zerbrechliches, eine Kugel pro Mulde. In der zwölften liegt ein Ei. */
 export type KartonState = {
@@ -93,7 +93,7 @@ export const eierkarton: GlassModel<KartonState> = {
       const [x, , z] = spot(i);
       for (let k = 0; k < 7; k++) {
         const a = k * 2.4 + i, r = 0.2 + (k % 3) * 0.1, y = 0.08 + (k % 3) * 0.09;
-        g.beam([x + Math.cos(a) * r, y, z + Math.sin(a) * r], [x + Math.cos(a + 1.9) * r * 1.2, y + 0.07, z + Math.sin(a + 1.9) * r * 1.2], 0.022, 0xe3c27e, DRY);
+        halm(g, [x + Math.cos(a) * r, y, z + Math.sin(a) * r], [x + Math.cos(a + 1.9) * r * 1.2, y + 0.07, z + Math.sin(a + 1.9) * r * 1.2], 0.022, 0xe3c27e);
       }
     }
     // Lichterkette an der Deckelkante. Glas verträgt Wärme, Pappe weniger, deshalb elektrisch.

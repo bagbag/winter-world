@@ -19,15 +19,19 @@ export const INNEN: Opt = { snow: 0, glow: -0.3 };
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
 
 /* ------------------------------------------------------------- Körper */
-/** Geschlossener Körper aus Ringen gleicher Punktzahl, mit Deckeln. Die Wicklung stellt sich selbst richtig. */
-export function loft(rings: readonly (readonly V3[])[], soft = false): THREE.BufferGeometry {
+/** Flächen, die an anderen Teilen anliegen oder darin stecken und deshalb entfallen: Deckel am ersten und letzten Ring, Seiten ab diesen Punkten des Rings */
+export type Weg = { readonly unten?: boolean; readonly oben?: boolean; readonly seiten?: readonly number[] };
+/** Körper aus Ringen gleicher Punktzahl, mit Deckeln. Die Wicklung stellt sich selbst richtig. */
+export function loft(rings: readonly (readonly V3[])[], soft = false, weg: Weg = {}): THREE.BufferGeometry {
   const n = rings[0]!.length, pos: number[] = [], side: number[] = [], caps: number[] = [];
   for (const r of rings) for (const p of r) pos.push(...p);
   for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) {
     const a = j * n + i, b = j * n + ((i + 1) % n);
     side.push(a, b, b + n, a, b + n, a + n);
   }
+  let first = 0;
   for (const [j, turn] of [[0, true], [rings.length - 1, false]] as const) {
+    first = caps.length;
     const flat = THREE.ShapeUtils.triangulateShape(plan(rings[j]!), []);
     for (const t of flat) caps.push(...(turn ? [t[2]!, t[1]!, t[0]!] : [t[0]!, t[1]!, t[2]!]).map((k) => j * n + k));
   }
@@ -46,7 +50,9 @@ export function loft(rings: readonly (readonly V3[])[], soft = false): THREE.Buf
     if (!smooth) f.computeVertexNormals();
     return f;
   };
-  const a = mesh(fix(side), soft), b = mesh(fix(caps), false), out = new THREE.BufferGeometry();
+  // Erst wenden, dann weglassen: Das Volumen stimmt nur am geschlossenen Körper
+  const seiten = fix(side).filter((_, k) => !weg.seiten?.includes(Math.floor(k / 6) % n)), deckel = fix(caps).filter((_, k) => !(k < first ? weg.unten : weg.oben));
+  const a = mesh(seiten, soft), b = mesh(deckel, false), out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) out.setAttribute(name, new THREE.Float32BufferAttribute([...a.getAttribute(name).array, ...b.getAttribute(name).array], 3));
   return out;
 }
@@ -72,20 +78,40 @@ export function eckig(w: number, d: number, r: number, n = 3): [number, number][
   return out;
 }
 /** Eine Lage Gips: quillt an der Kante etwas heraus. y ist die Unterkante. */
-export function schicht(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o: Opt & { quell?: number; r?: number; n?: number } = {}): void {
+export function schicht(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o: Opt & { quell?: number; r?: number; n?: number } = {}, weg?: Weg): void {
   const q = o.quell ?? 0.05, r = Math.min(o.r ?? 0.14, w / 2.01, d / 2.01), e = eckig(w, d, r, o.n ?? 3);
   const ring = (k: number, yy: number): V3[] => e.map(([a, b]) => [a + Math.sign(a) * k, yy, b + Math.sign(b) * k]);
-  put(g, loft([ring(-q * 0.4, 0), ring(q, h * 0.3), ring(q, h * 0.72), ring(-q * 0.4, h)], true), color, o, [x, y, z]);
+  put(g, loft([ring(-q * 0.4, 0), ring(q, h * 0.3), ring(q, h * 0.72), ring(-q * 0.4, h)], true, weg), color, o, [x, y, z]);
 }
-/** Wand oder Sockel aus mehreren Lagen in wechselnden Tönen */
+/** Wand oder Sockel aus mehreren Lagen in wechselnden Tönen. Wo Lage auf Lage liegt, gibt es keine Deckel. */
 export const TONE = [C.gipsWarm, C.gips, C.gipsRosa, C.gips, C.gipsGrau, C.gips] as const;
 export function lagen(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, n: number, o: Opt & { from?: number; quell?: number; r?: number; n?: number } = {}): void {
-  for (let i = 0; i < n; i++) schicht(g, w, h / n, d, x, y + (i * h) / n, z, TONE[(i + (o.from ?? 0)) % TONE.length]!, { snow: 0.25, ...o });
+  for (let i = 0; i < n; i++) schicht(g, w, h / n, d, x, y + (i * h) / n, z, TONE[(i + (o.from ?? 0)) % TONE.length]!, { snow: 0.25, ...o }, { unten: i > 0, oben: i < n - 1 });
 }
+const ohneBoden = new Map<string, THREE.BufferGeometry>();
+/** Wie `Geo.cyl`, aber unten offen: für alles, was aufliegt oder in einem anderen Teil steckt */
+export function stumpf(g: Geo, rt: number, rb: number, h: number, x: number, y: number, z: number, color: number, o: Opt = {}, seg = 6): void {
+  const k = (rt / rb).toFixed(3), key = `${k}/${seg}`;
+  let q = ohneBoden.get(key);
+  if (!q) {
+    q = new THREE.CylinderGeometry(rt / rb, 1, 1, seg).toNonIndexed();
+    // Reihenfolge in three: Mantel (2 je Seite), oberer Deckel, unterer Deckel (je 1)
+    for (const [name, a] of Object.entries(q.attributes)) q.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, seg * 9 * a.itemSize), a.itemSize));
+    ohneBoden.set(key, q);
+  }
+  g.add(q, x, y + h / 2, z, rb, h, rb, color, o);
+}
+const KNOPF = new THREE.SphereGeometry(1, 6, 4).toNonIndexed();
+/** Grobe Kugel für Köpfe und Perlen bis 0,15 */
+export const knopf = (g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(KNOPF, x, y, z, r, r, r, color, o);
+// `Geo.ball` mit 6 Seiten ohne die Kappe, die im Zapfen steckt
+const TROPFEN = new THREE.SphereGeometry(1, 6, 4, 0, Math.PI * 2, Math.PI / 5, (Math.PI * 4) / 5).toNonIndexed();
 /** Gips, der beim Tropfen fest wurde. (x, y, z) ist der Ansatz oben. */
 export function nase(g: Geo, x: number, y: number, z: number, l: number, r: number, color: number = C.schnee, o: Opt = {}): void {
-  g.cyl(r, r * 0.75, l, x, y - l, z, color, o, 6);
-  g.ball(r * 0.95, x, y - l, z, color, { ...o, ry: Math.PI / 6 }, 6);
+  stumpf(g, r, r * 0.75, l, x, y - l, z, color, o);
+  const q = r * 0.95, m = { ...o, ry: Math.PI / 6 };
+  if (l > r) g.add(TROPFEN, x, y - l, z, q, q, q, color, m);
+  else g.ball(q, x, y - l, z, color, m, 6);
 }
 /** Reihe von Nasen unterschiedlicher Länge von a nach b */
 export function nasen(g: Geo, a: V3, b: V3, n: number, l: number, r: number, color?: number, o?: Opt): void {
@@ -94,9 +120,16 @@ export function nasen(g: Geo, a: V3, b: V3, n: number, l: number, r: number, col
     nase(g, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, l * k, r * (0.75 + ((i * 3) % 4) * 0.12), color, o);
   }
 }
+/** Ohne die Dreiecke, die auf der Achse eines Drehkörpers zu Strichen zusammenfallen */
+function voll(b: THREE.BufferGeometry): THREE.BufferGeometry {
+  const p = b.getAttribute('position'), keep: number[] = [], same = (i: number, j: number) => Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j)) < 1e-7;
+  for (let i = 0; i < p.count; i += 3) if (!same(i, i + 1) && !same(i + 1, i + 2) && !same(i, i + 2)) keep.push(i, i + 1, i + 2);
+  b.setIndex(keep);
+  return b.toNonIndexed();
+}
 /** Drehkörper aus (Radius, Höhe) von unten nach oben */
 export function dreh(g: Geo, p: readonly (readonly [number, number])[], x: number, y: number, z: number, color: number, o: Opt & { seg?: number } = {}): void {
-  put(g, new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), o.seg ?? 20).toNonIndexed(), color, o, [x, y, z]);
+  put(g, voll(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), o.seg ?? 20).toNonIndexed()), color, o, [x, y, z]);
 }
 export function rohr(g: Geo, p: readonly V3[], r: number, color: number, o: Opt & { n?: number; seg?: number } = {}): void {
   const c = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q)), false, 'centripetal');
@@ -111,10 +144,19 @@ export function platte(p: readonly (readonly [number, number])[], t: number, hol
 }
 export const kreis = (r: number, x = 0, y = 0, n = 14): [number, number][] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * r]);
 
-/** Dünner Vierkantstab, halb so teuer wie `Geo.beam` */
-export function stab(g: Geo, a: V3, b: V3, w: number, color: number, o: Opt = DRY): void {
+/** Einheitsquader um den Ursprung, ohne einzelne Seiten. Reihenfolge in three: ±x, ±y, ±z, je zwei Dreiecke */
+const quader = (...weg: readonly number[]): THREE.BufferGeometry => {
+  const b = new THREE.BoxGeometry(1, 1, 1);
+  b.setIndex([...b.index!.array].filter((_, i) => !weg.includes(Math.floor(i / 6))));
+  return b.toNonIndexed();
+};
+const STAEBE = { voll: quader(), enden: quader(4, 5), unten: quader(3) } as const;
+/** Quader wie `Geo.box`, der aufliegt und deshalb keine Unterseite braucht */
+export const klotz = (g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(STAEBE.unten, x, y + h / 2, z, w, h, d, color, o);
+/** Dünner Vierkantstab, halb so teuer wie `Geo.beam`. `ohne` lässt verdeckte Enden oder die aufliegende Seite weg. */
+export function stab(g: Geo, a: V3, b: V3, w: number, color: number, o: Opt = DRY, ohne: 'enden' | 'unten' | 'voll' = 'voll'): void {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
-  g.box(w, w, l, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - w / 2, (a[2] + b[2]) / 2, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+  g.add(STAEBE[ohne], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, w, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
 }
 
 /* ------------------------------------------------------ Wiederkehrendes */
@@ -151,8 +193,8 @@ export function schneeschuh(g: Geo, x: number, y: number, z: number, k: number, 
   g.at(x, y, z, o.ry ?? 0, () => {
     const q = { ...m, ry: 0 };
     for (let i = 1; i < p.length; i++) stab(g, p[i - 1]!, p[i]!, 0.036 * k, color, q);
-    for (let i = -1; i < 2; i++) stab(g, [i * 0.075 * k, 0.2 * k, 0], [i * 0.075 * k, 0.78 * k, 0], 0.012 * k, C.papier, q);
-    for (let i = 0; i < 6; i++) stab(g, [-0.14 * k, (0.24 + i * 0.09) * k, 0], [0.14 * k, (0.24 + i * 0.09) * k, 0], 0.012 * k, C.papier, q);
+    for (let i = -1; i < 2; i++) stab(g, [i * 0.075 * k, 0.2 * k, 0], [i * 0.075 * k, 0.78 * k, 0], 0.012 * k, C.papier, q, 'enden');
+    for (let i = 0; i < 6; i++) stab(g, [-0.14 * k, (0.24 + i * 0.09) * k, 0], [0.14 * k, (0.24 + i * 0.09) * k, 0], 0.012 * k, C.papier, q, 'enden');
     g.box(0.2 * k, 0.07 * k, 0.03 * k, 0, 0.42 * k, 0.012 * k, C.holzDunkel, q);
   });
 }

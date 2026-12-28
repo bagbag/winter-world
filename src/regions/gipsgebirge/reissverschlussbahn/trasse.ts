@@ -3,7 +3,7 @@ import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { matMoving } from '../../../view/material.ts';
 import type { LampSpot } from '../../model.ts';
-import { C, DRY, loft, put, stab, type Model, type V3 } from './kit.ts';
+import { C, DRY, klotz, knopf, loft, put, stab, stumpf, type Model, type V3 } from './kit.ts';
 
 /**
  * Die Trasse ist ein Reißverschluss entlang einer beliebigen Raumkurve. Überall geschlossen, nur um einen Wagen herum offen:
@@ -106,10 +106,10 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     return { x: p.x + n.x * q(at) + u.x * hoch, y: p.y + u.y * hoch, z: p.z + n.z * q(at) + u.z * hoch, ry: Math.atan2(dx, dz), steigung: Math.asin(clamp(t.y, -1, 1)) };
   };
 
-  /** Streifen gleichen Querschnitts von a bis b; `form` liefert je Stelle die Ecken (quer, hoch). */
-  const streifen = (g: Geo, a: number, b: number, form: (s: number) => readonly (readonly [number, number])[], color: number, snow: number, every = 1) => {
+  /** Streifen gleichen Querschnitts von a bis b; `form` liefert je Stelle die Ecken (quer, hoch). `weg` nennt Seiten, die niemand sieht. */
+  const streifen = (g: Geo, a: number, b: number, form: (s: number) => readonly (readonly [number, number])[], color: number, snow: number, weg: readonly number[] = [], every = 1) => {
     const m = Math.max(1, Math.round((b - a) / every));
-    put(g, loft(Array.from({ length: m + 1 }, (_, i) => { const s = lerp(a, b, i / m); return form(s).map(([q, h]) => punkt(s, q, h)); })), color, { snow });
+    put(g, loft(Array.from({ length: m + 1 }, (_, i) => { const s = lerp(a, b, i / m); return form(s).map(([q, h]) => punkt(s, q, h)); }), false, { seiten: weg }), color, { snow });
   };
   const tief = (s: number, quer: number): number => {
     const [x, y, z] = punkt(s, quer, 0);
@@ -134,10 +134,10 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     base: (g) => {
       // Damm aus zwei Wangen, dazwischen nichts als dunkle Tiefe
       for (const h of [1, -1] as const) {
-        streifen(g, 0, len, (s) => { const e = h * (spreiz(s) + 1.95), a = tief(s, h * (spreiz(s) + BREITE)); return [[e, 0.04], [e + h * 0.5, 0.17], [e + h * 0.8, 0.05], [e + h * 1.35, a], [e - h * 0.15, a]]; }, C.gips, 0.7);
+        streifen(g, 0, len, (s) => { const e = h * (spreiz(s) + 1.95), a = tief(s, h * (spreiz(s) + BREITE)); return [[e, 0.04], [e + h * 0.5, 0.17], [e + h * 0.8, 0.05], [e + h * 1.35, a], [e - h * 0.15, a]]; }, C.gips, 0.7, [3]);
         streifen(g, 0, len, (s) => { const e = h * spreiz(s); return [[e + h * INNEN_KANTE, 0.13], [e + h * AUSSEN_KANTE, 0.13], [e + h * (AUSSEN_KANTE + 0.06), 0], [e + h * (INNEN_KANTE + 0.1), 0.08]]; }, C.bandHell, 0.12);
       }
-      streifen(g, 0, len, (s) => { const e = spreiz(s) + 1.96; return [[-e, -0.5], [e, -0.5], [e, -0.8], [-e, -0.8]]; }, C.dunkel, 0);
+      streifen(g, 0, len, (s) => { const e = spreiz(s) + 1.96; return [[-e, -0.5], [e, -0.5], [e, -0.8], [-e, -0.8]]; }, C.dunkel, 0, [1, 2, 3]);
       if (o.ausweiche) {
         // Mittelstreifen: hier sind die beiden inneren Bänder aufeinandergenäht
         const [a, b] = mitte();
@@ -153,10 +153,10 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     detail: (g) => {
       // Drahtgitter im Spalt: Wer hineinschaut, sieht, dass der Berg hohl ist. Es spricht nur niemand darüber.
       const gleise = (s: number) => (spreiz(s) > 0.6 ? [1, -1] : [1]);
-      for (const q of [-0.45, 0.45]) for (let s = 0.6; s < len - 2; s += 1.6) for (const h of gleise(s)) stab(g, punkt(s, h * spreiz(s) + q, -0.36), punkt(s + 1.6, h * spreiz(s + 1.6) + q, -0.36), 0.05, C.stahl, { snow: 0, glow: 0.12 });
-      for (let s = 0.8; s < len; s += 1) for (const h of gleise(s)) stab(g, punkt(s, h * spreiz(s) - 0.95, -0.4), punkt(s, h * spreiz(s) + 0.95, -0.4), 0.05, C.stahl, { snow: 0, glow: 0.12 });
+      for (const q of [-0.45, 0.45]) for (let s = 0.6; s < len - 2; s += 1.6) for (const h of gleise(s)) stab(g, punkt(s, h * spreiz(s) + q, -0.36), punkt(s + 1.6, h * spreiz(s + 1.6) + q, -0.36), 0.05, C.stahl, { snow: 0, glow: 0.12 }, 'enden');
+      for (let s = 0.8; s < len; s += 1) for (const h of gleise(s)) stab(g, punkt(s, h * spreiz(s) - 0.95, -0.4), punkt(s, h * spreiz(s) + 0.95, -0.4), 0.05, C.stahl, { snow: 0, glow: 0.12 }, 'enden');
       // Steppnähte
-      for (const h of [1, -1]) for (let s = 0.7; s < len - 0.7; s += 1.1) stab(g, punkt(s - 0.17, h * (spreiz(s - 0.17) + 1.62), 0.14), punkt(s + 0.17, h * (spreiz(s + 0.17) + 1.62), 0.14), 0.08, C.garn);
+      for (const h of [1, -1]) for (let s = 0.7; s < len - 0.7; s += 1.1) stab(g, punkt(s - 0.17, h * (spreiz(s - 0.17) + 1.62), 0.14), punkt(s + 0.17, h * (spreiz(s + 0.17) + 1.62), 0.14), 0.08, C.garn, DRY, 'unten');
       if (o.ausweiche) {
         const [a, b] = mitte();
         for (let s = a + 1; s < b - 1; s += 0.8) stab(g, punkt(s - 0.1, 0.16, 0.19), punkt(s + 0.12, -0.16, 0.19), 0.08, C.garn);
@@ -165,8 +165,8 @@ export function reissverschluss(o: TrasseOpts): Trasse {
       for (let s = 2.4, i = 0; s < len - 2; s += 3.1, i++) {
         const h = i % 2 ? 1 : -1, e = h * (spreiz(s) + 2.25);
         const a = punkt(s, e, 0.05), b = punkt(s + 0.25, e + h * 0.12, 0.55);
-        g.beam(a, b, 0.022, C.stahl, DRY);
-        g.ball(0.1, ...b, [C.rost, C.garn, C.papier, 0x4fa382][i % 4]!, { snow: 0.2 }, 7);
+        stab(g, a, b, 0.04, C.stahl, DRY, 'enden');
+        knopf(g, 0.1, ...b, [C.rost, C.garn, C.papier, 0x4fa382][i % 4]!, { snow: 0.2 });
       }
       // Tropfen am Damm
       for (let s = 1.5, i = 0; s < len - 1; s += 3.3, i++) {
@@ -189,8 +189,9 @@ export function reissverschluss(o: TrasseOpts): Trasse {
 /** Ein Zahn mit seinem Stück Band. Zahnmitte im Ursprung, Band nach +x. */
 function zahn(g: Geo): void {
   const brass = { snow: 0, glow: 0.07 };
-  g.box(0.78, 0.2, 0.4, 0.42, 0.08, 0, C.messing, brass);
-  g.cyl(0.21, 0.23, 0.24, -0.02, 0.07, 0, 0xe8b659, brass, 6);
+  // Messing liegt auf dem Band; ohne Unterseiten spart das bei jedem der bald dreihundert Zähne
+  klotz(g, 0.78, 0.2, 0.4, 0.42, 0.08, 0, C.messing, brass);
+  stumpf(g, 0.21, 0.23, 0.24, -0.02, 0.07, 0, 0xe8b659, brass);
   g.box(1.32, 0.05, TEILUNG * 1.2, 0.72, 0.03, 0, C.band, DRY);
 }
 

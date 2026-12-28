@@ -72,6 +72,30 @@ export function reif(g: Geo, r: number, tube: number, x: number, y: number, z: n
   if (!q) { q = new THREE.TorusGeometry(1, tube / r, n, m).toNonIndexed(); RINGE.set(key, q); }
   g.add(q, x, y, z, r, r, r, color, o);
 }
+// Etwas größer, weil die groben Flächen innerhalb der Kugel liegen
+const PERLE = new THREE.SphereGeometry(1.1, 5, 3).toNonIndexed();
+/** Kügelchen bis rund 0,1 Halbmesser: Beeren, Nasen, Augen. Halb so teuer wie die gröbste `Geo.ball`, denn davon gibt es hunderte. Nicht für helle Birnen: Vor der Nacht sieht man ihre Ecken. */
+export function perle(g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void {
+  g.add(PERLE, x, y, z, r, r, r, color, o);
+}
+const BLATT = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).toNonIndexed();
+/** Liegendes Laub: nur die Oberseite, die Dicke sähe niemand */
+export function laub(g: Geo, w: number, d: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void {
+  g.add(BLATT, x, y, z, w, 1, d, color, o);
+}
+const MAENTEL = new Map<string, THREE.BufferGeometry>();
+/** Kegelstumpf wie `Geo.cyl`, dessen Enden in anderen Teilen stecken: ohne Deckel, mit `oben` nur ohne den unteren */
+function mantel(g: Geo, rt: number, rb: number, h: number, x: number, y: number, z: number, color: number, o: Opt, seg: number, oben = false): void {
+  const k = (rt / rb).toFixed(3), key = `${k}/${seg}/${oben}`;
+  let q = MAENTEL.get(key);
+  if (!q) {
+    q = new THREE.CylinderGeometry(rt / rb, 1, 1, seg, 1, !oben).toNonIndexed();
+    // Reihenfolge in three: Mantel, oberer, unterer Deckel
+    if (oben) for (const [name, a] of Object.entries(q.attributes)) q.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, seg * 9 * a.itemSize), a.itemSize));
+    MAENTEL.set(key, q);
+  }
+  g.add(q, x, y + h / 2, z, rb, h, rb, color, o);
+}
 const DOTS = new Map<number, THREE.BufferGeometry>();
 /** Flach auf dem Boden liegendes Rechteck, von oben sichtbar */
 export const fleck = (g: Geo, w: number, d: number, x: number, y: number, z: number, ry: number, color: number, o: Opt = DRY): void => patch(g, w, d, x, y, z, color, { ...o, rx: -Math.PI / 2, ry });
@@ -230,7 +254,7 @@ export function tonne(g: Geo, x: number, z: number, color: number, wood: boolean
 /** Eis auf der Tonne von nahem: Sprung, eingefrorenes Laub, vergessene Gießkanne */
 export function tonneNah(g: Geo, x: number, z: number, seed: number): void {
   const r = seeded(seed);
-  times(3, (i) => { const a = r() * 6.3; g.box(0.07, 0.006, 0.045, x + Math.cos(a) * 0.13, 0.69 + i * 0.004, z + Math.sin(a) * 0.13, [0xb4632c, 0xd29a3a, 0x7a4a2c][i]!, { snow: 0, ry: r() * 3 }); });
+  times(3, (i) => { const a = r() * 6.3; laub(g, 0.07, 0.045, x + Math.cos(a) * 0.13, 0.696 + i * 0.004, z + Math.sin(a) * 0.13, [0xb4632c, 0xd29a3a, 0x7a4a2c][i]!, { snow: 0, ry: r() * 3 }); });
   line(g, [[x - 0.2, 0.695, z + 0.08], [x - 0.03, 0.695, z + 0.02], [x + 0.06, 0.695, z - 0.08], [x + 0.19, 0.695, z - 0.1]], 0.006, 0xf4fbff, DRY);
   g.cyl(0.02, 0.02, 0.1, x, 0.14, z + 0.36, C.messing, { snow: 0, rx: Math.PI / 2 }, 6);
   g.cyl(0.02, 0, 0.12, x, 0.02, z + 0.4, C.eis, DRY, 5);
@@ -246,7 +270,7 @@ export function kompost(g: Geo, x: number, z: number, ry: number, color: number)
 export function kompostNah(g: Geo, x: number, z: number, ry: number, seed: number): void {
   const r = seeded(seed);
   g.at(x, 0, z, ry, () => {
-    times(9, (i) => { const a = r() * 6.3, q = 0.1 + r() * 0.2; g.box(0.12, 0.015, 0.07, Math.cos(a) * q, 0.56 - q * 0.35, Math.sin(a) * q, [0xc9803a, 0x5d7f52, 0xe0b24a, 0x7a4a2c][i % 4]!, { snow: 0, ry: r() * 3, rz: (r() - 0.5) * 0.7 }); });
+    times(9, (i) => { const a = r() * 6.3, q = 0.1 + r() * 0.2; laub(g, 0.12, 0.07, Math.cos(a) * q, 0.575 - q * 0.35, Math.sin(a) * q, [0xc9803a, 0x5d7f52, 0xe0b24a, 0x7a4a2c][i % 4]!, { snow: 0, ry: r() * 3, rz: (r() - 0.5) * 0.7 }); });
     reif(g, 0.07, 0.022, 0.16, 0.56, 0.08, 0xd9b48c, { snow: 0, rx: 1.2 });
     stab(g, [-0.26, 0.4, 0.1], [-0.42, 1.25, 0.16], 0.022, C.latte, DRY);
     g.box(0.18, 0.05, 0.03, -0.43, 1.24, 0.16, C.latte, { snow: 0, rz: 0.2 });
@@ -299,23 +323,23 @@ export function zwergArm(g: Geo, s: 1 | -1, wie: 'hoch' | 'ab' | 'vorn', rock: n
 /** Gartenzwerg, 0,62 hoch, Fuß bei y = 0, Blick nach +z. Gröber gezeichnet (`fein` = false) bleibt der Umriss gleich. */
 export function zwerg(g: Geo, f: Zwergform, fein: boolean): void {
   const n = fein ? 8 : 5;
-  if (fein) for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 5);
+  if (fein) for (const s of [-1, 1]) perle(g, 0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 });
   else g.box(0.24, 0.07, 0.16, 0, 0, 0.03, 0x3a2a20, DRY);
-  g.cyl(0.095, 0.145, 0.24, 0, 0.05, 0, f.rock, DRY, n);
+  mantel(g, 0.095, 0.145, 0.24, 0, 0.05, 0, f.rock, DRY, n, true);
   if (fein) g.cyl(0.143, 0.143, 0.035, 0, 0.12, 0, C.tinte, DRY, n);
   g.ball(0.1, 0, 0.35, 0, C.haut, DRY, n);
   // Bart als spitzer Lappen, Hut mit geknickter Spitze
   g.cyl(0.095, 0.015, 0.2, 0, 0.14, 0.06, 0xf4f0e8, { snow: 0, rx: -0.12, sz: 0.62 }, n);
   g.cyl(0.055, 0.125, 0.17, 0, 0.385, -0.01, f.hut, { snow: 0.45 }, n);
-  g.cone(0.056, 0.17, 0.015, 0.545, -0.025, f.hut, { snow: 0.5, rz: -0.25, rx: -0.2 }, n);
+  mantel(g, 0, 0.056, 0.17, 0.015, 0.545, -0.025, f.hut, { snow: 0.5, rz: -0.25, rx: -0.2 }, n);
   if (f.arm !== 'ohne') zwergArm(g, -1, f.arm ?? 'ab', f.rock);
   zwergArm(g, 1, f.arm === 'vorn' ? 'vorn' : 'ab', f.rock);
   if (!fein) return;
-  g.ball(0.034, 0, 0.345, 0.105, 0xd98a6a, DRY, 6);
+  perle(g, 0.034, 0, 0.345, 0.105, 0xd98a6a, DRY);
   for (const s of [-1, 1]) {
     if (f.schlaf) g.box(0.034, 0.008, 0.01, s * 0.042, 0.37, 0.088, C.tinte, DRY);
-    else g.ball(0.013, s * 0.042, 0.375, 0.088, C.tinte, DRY, 5);
-    g.ball(0.036, s * 0.035, 0.31, 0.088, 0xf4f0e8, { snow: 0, sx: 1.3, sy: 0.7 }, 5);
+    else perle(g, 0.013, s * 0.042, 0.375, 0.088, C.tinte, DRY);
+    perle(g, 0.036, s * 0.035, 0.31, 0.088, 0xf4f0e8, { snow: 0, sx: 1.3, sy: 0.7 });
   }
   g.box(0.045, 0.04, 0.02, 0, 0.118, 0.143, C.messing, DRY);
   if (f.koffer) {

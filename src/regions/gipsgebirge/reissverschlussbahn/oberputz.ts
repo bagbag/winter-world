@@ -1,7 +1,7 @@
 import type { Geo } from '../../../view/geo.ts';
 import { TAU } from '../../../core/math.ts';
 import { KIND } from '../../../view/windows.ts';
-import { C, DRY, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, schicht, windowAt, type Model, type V3 } from './kit.ts';
+import { C, DRY, WARE, dreh, eckig, knopf, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, schicht, windowAt, type Model, type V3 } from './kit.ts';
 import { reibebank, sack } from './stationen.ts';
 
 /** Einzelstücke für den Ortskern Oberputz. Häuser, Leute und den Halt der Ringbahn liefern andere. */
@@ -171,10 +171,10 @@ export const stuckbogen: Model = {
       // Kanneluren, Rosetten, Perlstab
       for (const s of [-1, 1]) {
         for (let i = 0; i < 3; i++) g.box(0.13, 2.5, 0.06, s * 3 + (i - 1) * 0.3, 0.6, 0.57, C.gipsGrau, DRY);
-        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.ball(0.15, s * 3 + Math.cos(a) * 0.24, 4.05 + Math.sin(a) * 0.24, 0.58, C.gipsRosa, { ...stuck, sz: 0.5 }, 7); }
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; knopf(g, 0.15, s * 3 + Math.cos(a) * 0.24, 4.05 + Math.sin(a) * 0.24, 0.58, C.gipsRosa, { ...stuck, sz: 0.5 }); }
         g.ball(0.13, s * 3, 4.05, 0.66, C.messing, stuck, 8);
       }
-      for (let i = 1; i < 14; i++) { const a = (i / 14) * Math.PI; if (Math.abs(Math.cos(a)) > 0.45) g.ball(0.12, Math.cos(a) * 3.1, 3.55 + Math.sin(a) * 2.57, 0.55, i % 2 ? C.gipsWarm : C.schnee, stuck, 6); }
+      for (let i = 1; i < 14; i++) { const a = (i / 14) * Math.PI; if (Math.abs(Math.cos(a)) > 0.45) knopf(g, 0.12, Math.cos(a) * 3.1, 3.55 + Math.sin(a) * 2.57, 0.55, i % 2 ? C.gipsWarm : C.schnee, stuck); }
     });
     // Oben: gekreuzte Kellen im Kranz
     g.torus(0.52, 0.12, 0, 7.15, 0, 0x4d7a56, { snow: 0.6 });

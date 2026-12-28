@@ -48,6 +48,25 @@ export function tube(g: Geo, p: readonly V3[], r: number, color: number, o: Opt 
   q.dispose();
 }
 
+const ohneBoden = new Map<string, THREE.BufferGeometry>();
+/** Wie `Geo.cyl`, aber unten offen: für alles, was auf einer Kugel sitzt */
+function kappe(g: Geo, rt: number, rb: number, h: number, x: number, y: number, z: number, color: number, o: Opt, seg: number): void {
+  const k = (rt / rb).toFixed(3), key = `${k}/${seg}`;
+  let q = ohneBoden.get(key);
+  if (!q) {
+    q = new THREE.CylinderGeometry(rt / rb, 1, 1, seg).toNonIndexed();
+    // Reihenfolge in three: Mantel (2 je Seite), oberer Deckel, unterer Deckel (je 1)
+    for (const [name, a] of Object.entries(q.attributes)) q.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, seg * 9 * a.itemSize), a.itemSize));
+    ohneBoden.set(key, q);
+  }
+  g.add(q, x, y + h / 2, z, rb, h, rb, color, o);
+}
+const HALM = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).rotateX(Math.PI / 2).toNonIndexed();
+/** Balken wie `Geo.beam`, vierkantig und ohne Enden, ein Drittel der Dreiecke: für Dünnes, das zu Dutzenden liegt */
+export function halm(g: Geo, a: V3, b: V3, r: number, color: number, o: Opt = DRY): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
+  g.add(HALM, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+}
 /** Eigene grobe Öse: Es gibt sechzig davon, und Geo.torus hat 216 Dreiecke. */
 const OESE = new THREE.TorusGeometry(0.1, 0.025, 4, 9).toNonIndexed();
 /** Kleiner Ring aus Draht oder Kork, ein Drittel der Dreiecke von `Geo.torus` */
@@ -56,7 +75,7 @@ export const ring = (g: Geo, r: number, x: number, y: number, z: number, color: 
 export function bauble(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = {}, seg = 16): void {
   g.ball(r, x, y, z, color, o, seg);
   const cap = { snow: 0, ry: o.ry ?? 0 };
-  g.cyl(r * 0.2, r * 0.22, r * 0.2, x, y + r * 0.94, z, F.gold, cap, 9);
+  kappe(g, r * 0.2, r * 0.22, r * 0.2, x, y + r * 0.94, z, F.gold, cap, 9);
   g.add(OESE, x, y + r * 1.22, z, r, r, r, F.gold, cap);
 }
 /** Lackierter Streifen zwischen zwei Breitengraden (rad) */
@@ -70,7 +89,7 @@ export function zone(g: Geo, r: number, x: number, y: number, z: number, lat0: n
 /** Flacher Farbtupfer auf der Kugel. `n` Ecken: 4 Raute, 12 Punkt */
 export function dab(g: Geo, r: number, x: number, y: number, z: number, lat: number, lon: number, s: number, color: number, n = 10, o: Opt = DRY): void {
   const c = Math.cos(lat), k = r * 1.0;
-  g.cyl(s * 0.9, s, 0.02, x + Math.sin(lon) * c * k, y + Math.sin(lat) * k - 0.01, z + Math.cos(lon) * c * k, color, { ...o, ry: lon, rx: Math.PI / 2 - lat }, n);
+  kappe(g, s * 0.9, s, 0.02, x + Math.sin(lon) * c * k, y + Math.sin(lat) * k - 0.01, z + Math.cos(lon) * c * k, color, { ...o, ry: lon, rx: Math.PI / 2 - lat }, n);
 }
 /** Sechszackige Flocke in der xy-Ebene */
 export function flake(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void {

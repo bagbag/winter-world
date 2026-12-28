@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, boards, cut, dot, frame, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, line, many, nummer, posts, rect, regal, rohbau, roofPlate, round, sag, seeded, sessel, sheet, tone, tonne, tonneNah, topf, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, boards, cut, dot, frame, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, line, many, nummer, perle, posts, rect, regal, rohbau, roofPlate, round, sag, seeded, sessel, sheet, tone, tonne, tonneNah, topf, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 3, Oma Trude und die Vögel. Ihre Laube ist selbst ein Vogelhaus: rundes Einflugloch, Sitzstange, steiles Dach.
@@ -131,7 +131,7 @@ export const vogelgarten: Model<Zeit> = {
     // Auf dem Eis der Tränke: ein Spatz und winzige Kufenspuren
     spatz(g, -1.68, 0.605, 1.3, -0.6, 0xb98a5c);
     reif(g, 0.16, 0.006, -1.75, 0.607, 1.35, 0xf4fbff, { snow: 0, rx: Math.PI / 2 }); reif(g, 0.09, 0.005, -1.82, 0.607, 1.42, 0xf4fbff, { snow: 0, rx: Math.PI / 2 });
-    times(5, (i) => { const x = 2.72 - (i % 2) * 0.16, z = -1.55 + i * 0.36, h = 0.55 + (i % 3) * 0.2; for (const s of [-1, 1]) g.ball(0.1, x + s * 0.09, h + s * 0.1, z, 0x8a7a48, { sy: 0.18, sz: 0.55, rz: s * -0.6, snow: 0.6 }, 5); });
+    times(5, (i) => { const x = 2.72 - (i % 2) * 0.16, z = -1.55 + i * 0.36, h = 0.55 + (i % 3) * 0.2; for (const s of [-1, 1]) perle(g, 0.1, x + s * 0.09, h + s * 0.1, z, 0x8a7a48, { sy: 0.18, sz: 0.55, rz: s * -0.6, snow: 0.6 }); });
     g.at(HX, 0, HZ, 0, () => {
       reif(g, 0.36, 0.045, 0, 1.45, -HD / 2 - 0.03, 0xf3ede0, DRY);
       g.at(-HW / 2, 0, 0, Math.PI / 2, () => frame(g, 0, 0.75, 0, 0.7, 0.55, 0xf3ede0));
@@ -148,12 +148,12 @@ export const vogelgarten: Model<Zeit> = {
       // Futtersäcke, Körnergläser, Vogeltafel
       times(3, (i) => g.ball(0.2, -0.85 + (i % 2) * 0.12, 0.36 + (i > 1 ? 0.3 : 0), -0.72 + (i % 2) * 0.26, [0xc9b08a, 0xb99a70, 0xd6c09a][i]!, { snow: 0, sy: 1.1, sx: 0.8 }, 8));
       regal(g, 0.0, 1.88, -HD / 2 + 0.13, 1.0); times(6, (i) => glas(g, -0.4 + i * 0.16, 1.915, -HD / 2 + 0.13, [0x4a3323, 0xd9b45c, 0xb4632c, 0x8a7a48][i % 4]!, 1));
-      g.at(-HW / 2 + 0.035, 1.02, -0.68, Math.PI / 2, () => { g.box(0.44, 0.5, 0.012, 0, 0, 0, C.papier, INNEN); times(6, (i) => { const x = -0.11 + (i % 2) * 0.2, y = 0.1 + Math.floor(i / 2) * 0.15; g.ball(0.045, x, y, 0.014, [0xe2b84c, 0xd8703c, 0x4d7186, C.rot, 0x6f6259, C.grün][i]!, { snow: 0, sz: 0.2, sx: 1.3 }, 5); g.ball(0.027, x + 0.055, y + 0.035, 0.014, C.tinte, { snow: 0, sz: 0.2 }, 5); }); });
+      g.at(-HW / 2 + 0.035, 1.02, -0.68, Math.PI / 2, () => { g.box(0.44, 0.5, 0.012, 0, 0, 0, C.papier, INNEN); times(6, (i) => { const x = -0.11 + (i % 2) * 0.2, y = 0.1 + Math.floor(i / 2) * 0.15; perle(g, 0.045, x, y, 0.014, [0xe2b84c, 0xd8703c, 0x4d7186, C.rot, 0x6f6259, C.grün][i]!, { snow: 0, sz: 0.2, sx: 1.3 }); perle(g, 0.027, x + 0.055, y + 0.035, 0.014, C.tinte, { snow: 0, sz: 0.2 }); }); });
       // Eine Meise hat den Vortritt auf der Sitzstange
       spatz(g, 0.03, 0.29, HD / 2 + 0.55, 2.6, 0xe2b84c);
       cut(g, [[0, 0.1], [0.07, 0.17], [0.15, 0.14], [0.16, 0.05], [0, -0.13], [-0.16, 0.05], [-0.15, 0.14], [-0.07, 0.17]], 0.03, 0, 2.28, HD / 2 + 0.05, WARE.band, DRY);
       icicles(g, [-HW / 2 - 0.26, 1.2, -1.2], [-HW / 2 - 0.26, 1.2, 1.3], 8, 57); icicles(g, [HW / 2 + 0.26, 1.2, 0.2], [HW / 2 + 0.26, 1.2, 1.3], 5, 59);
-      topf(g, 0.85, 0, HD / 2 + 0.3, 0.13); g.ball(0.17, 0.85, 0.34, HD / 2 + 0.3, 0x3f6a48, { snow: 0.6 }, 8); times(6, (i) => g.ball(0.026, 0.85 + Math.cos(i) * 0.15, 0.33 + (i % 3) * 0.06, HD / 2 + 0.3 + Math.sin(i) * 0.15, C.rot, DRY, 5));
+      topf(g, 0.85, 0, HD / 2 + 0.3, 0.13); g.ball(0.17, 0.85, 0.34, HD / 2 + 0.3, 0x3f6a48, { snow: 0.6 }, 8); times(6, (i) => perle(g, 0.026, 0.85 + Math.cos(i) * 0.15, 0.33 + (i % 3) * 0.06, HD / 2 + 0.3 + Math.sin(i) * 0.15, C.rot, DRY));
     });
     // Tafel: ein Vogel, ein Messer, durchgestrichen. Gemeint ist die Katze.
     stab(g, [2.1, 0, 3.05], [2.1, 0.75, 3.05], 0.025, C.holz, DRY);
