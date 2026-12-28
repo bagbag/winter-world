@@ -140,7 +140,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       }
       if (why) slips.say({ icon: 'warten', text: why, stays: true });
       else if (hour !== null && !staunen) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
-      else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 5 }), wartet = gespielt === 'gleis';
+      else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 9 }), wartet = gespielt === 'gleis';
     },
     reveal: () => {
       view.revealThings(4);

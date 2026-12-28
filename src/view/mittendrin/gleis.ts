@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Spot } from '../../contract.ts';
 import type { InteriorPlan } from '../../regions/contract.ts';
 import { angleDamp, clamp, smooth } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
@@ -18,6 +19,8 @@ import { STELLEN, ZAUN, type Stelle } from './zaun.ts';
 const NEBEN = ZAUN + 1.25, HOCH = 0.8;
 /** So weit weg muss die Zugspitze beim Hinstellen sein, bei stehendem Zug weniger: Man sieht ihn dann anfahren. */
 const VORLAUF = 32, VORLAUF_STEHT = 12, WEIT = 250;
+/** So weit kommt er höchstens, während die Kamera erst zum Zaun fliegt. */
+const ANFLUG = 40;
 /** Ist er noch weiter weg oder hält er noch, läuft die Welt hinter dem Schleier vor: Nach ein paar Sekunden ist er da. */
 const BALD = 58;
 /** Ist er vorbei, bleibt man noch am Zaun stehen: Die beiden drehen sich um und winken. In Sekunden */
@@ -40,12 +43,19 @@ function bis(w: World, t: Train, [e, s]: Stelle): number {
   if (t.edge === e && s >= t.s) return s - t.s;
   return w.rail.nextEdge(t, t.edge) === e ? RAILS[t.edge].len - t.s + s : Infinity;
 }
-const nächste = (w: World, t: Train): Stelle | null =>
-  STELLEN.map((q) => [q, bis(w, t, q)] as const).filter(([, d]) => d >= (t.v < 0.5 ? VORLAUF_STEHT : VORLAUF) && d < WEIT).sort((x, y) => x[1] - y[1])[0]?.[0] ?? null;
+const nächste = (w: World, t: Train, extra = 0): Stelle | null =>
+  STELLEN.map((q) => [q, bis(w, t, q)] as const).filter(([, d]) => d >= (t.v < 0.5 ? VORLAUF_STEHT : VORLAUF) + extra && d < WEIT).sort((x, y) => x[1] - y[1])[0]?.[0] ?? null;
 /** Weg dieses Zugs bis zum nächsten Ausguck; Infinity: Er kommt so bald nicht vorbei. */
 export function bisAusguck(w: World, id: number): number {
-  const t = w.rail.trains[id], q = t && nächste(w, t);
+  const t = w.rail.trains[id], q = t && nächste(w, t, ANFLUG);
   return q ? bis(w, t, q) : Infinity;
+}
+/** Wo man auf diesen Zug warten würde, und von welcher Seite man dort über den Zaun aufs Gleis sieht */
+export function ausguck(w: World, id: number): (Spot & { readonly yaw: number }) | null {
+  const t = w.rail.trains[id], q = t && nächste(w, t, ANFLUG);
+  if (!q) return null;
+  const { x, z } = RAILS[q[0]].at(q[1], pose(), NEBEN), mitte = RAILS[q[0]].at(q[1], pose());
+  return { x, y: heightAt(x, z), z, yaw: Math.atan2(x - mitte.x, z - mitte.z) };
 }
 
 /** Wer schon am Zaun steht: Weg entlang des Gleises, Abstand zum Zaun */

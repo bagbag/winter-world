@@ -9,6 +9,7 @@ import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
+import { places } from '../src/view/cabin/places.ts';
 import { citySetting } from '../src/view/camera/city.ts';
 import { FilmGuard } from '../src/view/camera/film-guard.ts';
 import { CameraRig } from '../src/view/camera/rig.ts';
@@ -66,6 +67,38 @@ test('Wer mitfährt und denselben Zug aufruft, bleibt sitzen', () => {
   view.order({ kind: 'mitfahren', on: id, who: null });
   view.order({ kind: 'reisen', to: id });
   assert.equal(view.mode().kind, 'mitfahren');
+});
+
+test('Ein Spiel beginnt mit dem Flug dorthin: Sein Platz läuft erst nach der Landung, ein Tipp kürzt ab, Zurück bricht ab', () => {
+  const vorher = places['ort:kirche'];
+  const offen: number[] = [];
+  places['ort:kirche'] = () => (offen.push(1), (_, out) => Object.assign(out, { x: 0, y: 5, z: 0, heading: 0, pitch: 0 }));
+  const los = () => {
+    const q = start();
+    q.wait(1);
+    q.view.order({ kind: 'frei' });
+    q.rig.jump({ x: 260, z: 0, dist: 60 }, true);
+    q.wait(1);
+    offen.length = 0;
+    q.view.order({ kind: 'mitfahren', on: 'ort:kirche', who: null });
+    assert.equal(q.view.mode().kind, 'mitfahren');
+    q.wait(0.5);
+    assert.ok(q.rig.flying && !offen.length, 'noch unterwegs');
+    return q;
+  };
+  try {
+    los().wait(6);
+    assert.equal(offen.length, 1, 'gelandet');
+    los().view.touch();
+    assert.equal(offen.length, 1, 'ein Tipp setzt sofort hinein');
+    const { view, rig, wait } = los();
+    view.order({ kind: 'zurück' });
+    wait(6);
+    assert.ok(view.mode().kind === 'frei' && !rig.flying && !offen.length, 'abgebrochen');
+  } finally {
+    if (vorher) places['ort:kirche'] = vorher;
+    else delete places['ort:kirche'];
+  }
 });
 
 test('Der Film geht dort weiter, wo man hinschaut', () => {

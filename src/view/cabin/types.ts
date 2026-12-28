@@ -68,7 +68,7 @@ export type Eye = { x: number; y: number; z: number; heading: number; pitch: num
   /**
    * Blick der freien Kamera statt vom Sitz aus: ihr Öffnungswinkel, und hier liegt ihr Blickpunkt. Endet der Platz, geht sie ohne Schleier in `after` über;
    * ohne `tipp` ist sie dorthin unterwegs, und der Kopf wendet sich nach vorn;
-   * `ort` ist dann gewählt, und „Zurück“ führt dorthin, wo man vorher war.
+   * `ort` ist dann gewählt, und „Zurück“ führt über diesen Ort.
    */
   frei?: { readonly x: number; readonly y: number; readonly z: number; readonly ort?: PlaceId };
   /** Wo die Kamera nach dem Aussteigen steht; sonst bleibt sie, wo sie das Fahrzeug begleitete. */

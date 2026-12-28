@@ -133,6 +133,9 @@ const tippt = (dx = 0, dauer = 90): void => {
 };
 const hin = (p: BoardPicture): void => {
   takeSeat(port, view, eintrag(p));
+  run(0.2);
+  // Im Flug setzt ein Tipp sofort hinein.
+  if (rig.flying) view.touch();
   // Bis der Schleier offen ist
   for (let i = 0; i < 60; i++) {
     run(0.2);
@@ -170,7 +173,7 @@ test('Ein kurzes, verwackeltes Tippen gilt, langes Ziehen dreht den Kopf', () =>
   assert.equal(baumstand(w).nr, nr + 2, 'gezogen');
 });
 
-test('Zurück führt dorthin, wo man vorher war', () => {
+test('Zurück führt über den Ort des Spiels, und noch einmal dorthin, wo man vorher war', () => {
   for (const p of ['schneeball', 'katze', 'weiche', 'kirche'] as const) {
     uhr(12);
     rig.jump({ x: 6, z: 40, dist: 40, yaw: 0.3, pitch: 0.5 }, true);
@@ -180,6 +183,9 @@ test('Zurück führt dorthin, wo man vorher war', () => {
     view.order({ kind: 'zurück' });
     run(0.1);
     assert.equal(view.mode().kind, 'frei', p);
+    assert.ok(!rig.flying && Math.hypot(rig.shown.x - vorher.x, rig.shown.z - vorher.z) > 5, `${p}: noch am alten Platz`);
+    view.order({ kind: 'zurück' });
+    run(6);
     for (const k of ['x', 'z', 'dist', 'yaw'] as const) assert.ok(Math.abs(rig.shown[k] - vorher[k]) < 0.5, `${p}: ${k}`);
   }
 });

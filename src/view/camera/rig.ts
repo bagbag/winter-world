@@ -377,7 +377,12 @@ export class CameraRig {
   /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
   stelle(to: Partial<View> & { x: number; z: number }, name: string): void {
     this.travel(to, name, true);
-    this.flight!.t = this.flight!.T;
+    this.lande();
+  }
+  /** Den Rest des Flugs überspringen. Auch das gehört hinter ein verdecktes Bild. */
+  lande(): void {
+    if (!this.flight) return;
+    this.flight.t = this.flight.T;
     this.fly(0);
     Object.assign(this.shown, this.now);
   }

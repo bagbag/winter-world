@@ -20,6 +20,7 @@ import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
+import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
 import { gang } from './sim/katzengang.ts';
 import { starte, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
@@ -83,6 +84,8 @@ export class Session implements ViewPort {
   private source: Source | null = null;
   /** Woher die freie Kamera ohne Schleier auf den Platz kam: Aus diesem Blick schwenkt sie auf den des Platzes. */
   private von: { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly t: number } | null = null;
+  /** Anflug auf einen Platz: Gespielt wird schon, gesessen erst nach der Landung. `zu`: So weit ist das Bild dafür schon zugegangen, 0 bis 1. */
+  private anflug: { readonly on: VehicleId | PlaceId; zu: number } | null = null;
   /** Halt, dessen Ansage gerade gilt */
   private called: string | null = null;
   private told = '';
@@ -146,6 +149,7 @@ export class Session implements ViewPort {
   private set(m: Mode): void {
     const ride = this.führt();
     this.m = m;
+    if (!this.cabin()) this.anflug = null;
     this.scan = 0;
     this.idle = 0;
     if (ride !== this.führt()) {
@@ -234,16 +238,16 @@ export class Session implements ViewPort {
       x = null;
     });
     addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.repeat && this.m.kind === 'mitfahren' && this.cab.tipp && (e.target === document.body || e.target === this.el)) return this.touch();
+      if (e.key === 'Enter' && !e.repeat && this.m.kind === 'mitfahren' && (this.cab.tipp || this.anflug) && (e.target === document.body || e.target === this.el)) return this.touch();
       const k = ({ ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] } as Record<string, [number, number]>)[e.key];
       if (k === undefined || this.m.kind !== 'mitfahren' || (e.target as Element).matches?.('input, textarea, select')) return;
       e.preventDefault();
       turn(...k);
     });
   }
-  /** Fährt der Platz gerade von selbst in die freie Kamera über? */
+  /** Fliegt die Kamera gerade erst hin, oder fährt der Platz von selbst in die freie Kamera über? */
   private unterwegs(): boolean {
-    return !!this.cab.frei && !this.cab.tipp;
+    return !!this.anflug || (!!this.cab.frei && !this.cab.tipp);
   }
   private strahl(x: number, y: number): Strahl {
     const { cam } = this.rig, von = cam.position, hin = new THREE.Vector3((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(cam).sub(von).normalize();
@@ -251,6 +255,8 @@ export class Session implements ViewPort {
   }
   /** Auf einem Platz entscheidet der Platz, was ein Tipp bewirkt. */
   private tippe(x: number, y: number): void {
+    // Wer nicht warten mag, ist mit einem Tipp da.
+    if (this.anflug) return this.einsteigen();
     const answer = this.cab.tipp?.(this.strahl(x, y));
     if (!answer) return;
     if (answer.ok) [this.getan, this.pause] = [this.cab.rat ?? null, 0];
@@ -312,7 +318,7 @@ export class Session implements ViewPort {
     source(this.w, eye);
     const answer = eye.tipp?.(this.strahl(x, y));
     if (!answer?.ok) return false;
-    this.order({ kind: 'mitfahren', on: ort.id, who: null });
+    this.mitfahren({ kind: 'mitfahren', on: ort.id, who: null }, false);
     Object.assign(this, { source, von, veil: 0 });
     this.emit({ kind: 'antwort', thing: null, answer });
     return true;
@@ -419,6 +425,7 @@ export class Session implements ViewPort {
         this.set(this.before.kind === 'begleiten' && !this.rig.following ? { kind: 'frei' } : this.before);
         return;
       case 'foto':
+        if (this.anflug) this.einsteigen();
         if (this.m.kind !== 'foto') {
           this.before = this.m.kind === 'film' ? { kind: 'frei' } : this.m;
           this.adopt();
@@ -439,29 +446,8 @@ export class Session implements ViewPort {
           return this.leave(true);
         }
         return this.follow(o.who);
-      case 'mitfahren': {
-        if (o.on.startsWith('ort:')) {
-          const open = places[o.on as PlaceId];
-          if (!open) return;
-          this.adopt();
-          this.rig.release();
-          this.source = open();
-        } else {
-          const id = o.on as VehicleId;
-          if (!this.port.vehicle(id)?.rideable) return;
-          this.adopt();
-          // Die Kamera bleibt derweil am Zug, dann steht man beim Aussteigen daneben.
-          if (this.rig.following?.key !== this.subject(id)!.key) this.rig.follow(this.subject(id)!, 30, this.name(id), this.calm);
-        }
-        this.select(o.who ?? o.train ?? o.on);
-        delete this.cab.after;
-        // Von der Tafel aus springt man quer über den Tisch: Der Sprung liegt hinter dem Schleier.
-        this.veil = 1;
-        this.yaw = this.nod = this.pause = 0;
-        this.getan = this.von = null;
-        this.set({ ...o });
-        return;
-      }
+      case 'mitfahren':
+        return this.mitfahren(o, !this.calm);
       case 'reisen':
         return this.travel(o.to);
       case 'tür':
@@ -474,6 +460,58 @@ export class Session implements ViewPort {
         if (this.rig.back(this.calm)) this.arrive();
         return;
     }
+  }
+  /** Setzt auf einen Platz. Mit `flug` fliegt die Kamera erst sichtbar hin, wie über die Karte: So weiß man, wo auf dem Tisch man spielt. */
+  private mitfahren(o: Extract<Order, { kind: 'mitfahren' }>, flug: boolean): void {
+    const saß = this.cabin(), { rig } = this, ort = o.on.startsWith('ort:');
+    if (ort ? !places[o.on as PlaceId] : !this.port.vehicle(o.on as VehicleId)?.rideable) return;
+    this.adopt();
+    this.leere();
+    delete this.cab.after;
+    this.source = null;
+    if (ort) {
+      rig.release();
+      flug &&= this.fliegeZu(o);
+    } else {
+      const s = this.subject(o.on as VehicleId)!, da = rig.following?.key === s.key;
+      // Die Kamera bleibt derweil am Zug, dann steht man beim Aussteigen daneben.
+      if (!da) rig.follow(s, 30, this.name(o.on), this.calm);
+      flug &&= !da || (!!this.anflug && rig.flying);
+    }
+    this.select(o.who ?? o.train ?? o.on);
+    this.getan = this.von = null;
+    this.anflug = flug ? { on: o.on, zu: 0 } : null;
+    // Von einem Platz zum nächsten beginnt der Flug dort, wo die freie Kamera wartet: Dieser Schnitt liegt hinter dem Schleier.
+    if (saß) this.veil = 1;
+    this.set({ ...o });
+    if (!flug) this.einsteigen();
+  }
+  /** Schickt die freie Kamera dorthin, wo das Spiel stattfindet. false: Sie ist schon da, oder das Spiel sucht sich seinen Ort erst selbst. */
+  private fliegeZu({ on, train }: Extract<Order, { kind: 'mitfahren' }>): boolean {
+    const { rig } = this, orte = this.port.atlas.places, ort = orte.find((p) => p.id === on) ?? orte.find((p) => p.id === train);
+    const zaun = on.startsWith('ort:gleis-') ? ausguck(this.w, Number(on.slice(10))) : null;
+    const to = ort ? this.ansicht(ort) : zaun && { ...zaun, pitch: 0.42, dist: rig.distFor(22) };
+    if (to) {
+      const { x, z, dist } = rig.shown;
+      if (Math.hypot(to.x - x, to.z - z) < 5 && dist < to.dist * 1.4) return false;
+      rig.travel(to, this.name(ort?.id ?? train ?? on), false);
+      return true;
+    }
+    const s = train?.startsWith('fahrzeug:') ? this.subject(train as VehicleId) : null;
+    if (s) rig.follow(s, 30, this.name(train!), false);
+    return !!s;
+  }
+  /** Jetzt sitzt man. Erst hier beginnt der Platz zu laufen, vorher verginge seine Zeit ungesehen. */
+  private einsteigen(): void {
+    const on = this.cabin();
+    if (this.anflug) this.rig.lande();
+    this.anflug = null;
+    if (on?.startsWith('ort:')) {
+      this.rig.release();
+      this.source = places[on as PlaceId]!();
+    }
+    this.veil = 1;
+    this.yaw = this.nod = this.pause = 0;
   }
   /** Wo der Film weitergehen soll: in der Gegend vor Augen oder, wenn sie keine Einstellungen hat, in der nächsten. Leer, wenn er dort schon war oder der ganze Tisch im Bild ist. */
   private nearby(): { region?: RegionKey } {
@@ -780,8 +818,12 @@ export class Session implements ViewPort {
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
       focus = rig.schärfe;
       aperture = 0.5 * smooth(70, 20, focus) * smooth(3, 7, Math.min(...this.port.atlas.places.map((p) => (p.scharf ? Math.hypot(p.at.x - look.x, p.at.z - look.z) : Infinity))));
-      const cabin = this.cabin();
-      if (cabin) {
+      const cabin = this.cabin(), { anflug } = this;
+      if (anflug && !rig.flying) {
+        this.veil = Math.max(this.veil, (anflug.zu += dt * 5));
+        if (anflug.zu >= 1) this.einsteigen();
+      }
+      if (cabin && !this.anflug) {
         const veil = this.ride(cabin);
         if (veil === null) {
           // Wer frei in der Welt ankommt, ist nicht am Ende.
@@ -831,12 +873,13 @@ export class Session implements ViewPort {
     return seat === 'vorn' ? rest : { ...rest, seat: seat ? 'vorn' : 'drüben' };
   }
   /**
-   * Für alle Plätze der eine Ausgang. Wer von einem Ort selbst zurückgeht, steht wieder da, wo er vorher war: Dort blieb die freie Kamera.
+   * Für alle Plätze der eine Ausgang. Wer von einem Ort selbst zurückgeht, steht dort, wohin die freie Kamera geflogen war: über dem Ort. Im Anflug bleibt sie, wo sie gerade ist.
    * Endet ein Platz von selbst oder steigt man aus einem Fahrzeug, steht sie, wo er es zuletzt sagte.
    */
   private leave(selbst = false): void {
     const zurück = selbst && !!this.cabin()?.startsWith('ort:'), { after, frei } = this.cab;
-    if (zurück) this.veil = 1;
+    if (this.anflug) this.rig.release();
+    else if (zurück) this.veil = 1;
     else if (after) {
       const ort = this.port.atlas.places.find((p) => p.id === this.cabin());
       if (frei && ort) {
@@ -853,24 +896,18 @@ export class Session implements ViewPort {
     this.set({ kind: 'frei' });
     if (!zurück && frei?.ort) this.select(frei.ort);
   }
+  /** Was ein Platz über sich sagt, gilt nur für dieses Bild. */
+  private leere(): void {
+    const { cab } = this;
+    for (const k of ['look', 'tipp', 'rat', 'ziel', 'frei', 'knöpfe', 'taste', 'abschied', 'wer', 'veil', 'way', 'stop'] as const) delete cab[k];
+  }
   /** Der Satz zum Ende dieser Fahrt ist gesagt. */
   private verabschiedet = false;
   /** Blick vom Platz. Rückgabe: wie dunkel der Schleier davor ist, null: Der Platz ist zu Ende. */
   private ride(on: VehicleId | PlaceId): number | null {
     const { cab } = this, cam = this.rig.cam, tall = innerWidth / innerHeight < 0.8;
     cab.seated = false;
-    delete cab.look;
-    delete cab.tipp;
-    delete cab.rat;
-    delete cab.ziel;
-    delete cab.frei;
-    delete cab.knöpfe;
-    delete cab.taste;
-    delete cab.abschied;
-    delete cab.wer;
-    delete cab.veil;
-    delete cab.way;
-    delete cab.stop;
+    this.leere();
     const m = this.m.kind === 'foto' ? this.before : this.m, seat = m.kind === 'mitfahren' ? m.seat : undefined, train = this.train(on);
     const e = on.startsWith('ort:') ? this.source?.(this.w, cab) ?? null : seat === 'vorn' ? this.eye.front(train, cab) : this.eye.seat(train, cab, { tall, calm: this.calm, turned: this.still < HEAD || Math.abs(this.yaw) > 0.3, across: seat === 'drüben' });
     if (!e) return null;
