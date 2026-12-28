@@ -1,5 +1,5 @@
 import type { Matrix4 } from 'three';
-import type { Answer, PersonId } from '../../contract.ts';
+import type { Answer, PersonId, PlaceId } from '../../contract.ts';
 import type { InteriorPlan } from '../../regions/contract.ts';
 import type { World } from '../../sim/world.ts';
 import type { Draw } from '../rolling/kit.ts';
@@ -53,6 +53,8 @@ export type Eye = { x: number; y: number; z: number; heading: number; pitch: num
   rat?: string;
   /** Worauf man am besten tippt. Dorthin zeigt ein Finger, und dorthin tippt die Tastatur. Ohne Angabe soll man selbst suchen. */
   ziel?: { readonly x: number; readonly y: number; readonly z: number };
+  /** Der Satz ist hier selbst eine Taste, die in der Welt nichts trifft: So löst sie niemand beim Weiterspielen aus. */
+  taste?: () => Answer;
   /** Halteknöpfe des Busses */
   knöpfe?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
   /** Wer gerade neben einem ist: Seine Fahrkarte wird gezeigt. */
@@ -61,6 +63,12 @@ export type Eye = { x: number; y: number; z: number; heading: number; pitch: num
   stop?: Stop;
   /** 0 frei … 1 dunkel. Springen darf ein Platz nur, solange er 1 meldet. */
   veil?: number;
+  /**
+   * Blick der freien Kamera statt vom Sitz aus: ihr Öffnungswinkel, und hier liegt ihr Blickpunkt. Endet der Platz, geht sie ohne Schleier in `after` über;
+   * ohne `tipp` ist sie dorthin unterwegs, und der Kopf wendet sich nach vorn;
+   * `ort` ist dann gewählt, und „Zurück“ führt dorthin, wo man vorher war.
+   */
+  frei?: { readonly x: number; readonly y: number; readonly z: number; readonly ort?: PlaceId };
   /** Wo die Kamera nach dem Aussteigen steht; sonst bleibt sie, wo sie das Fahrzeug begleitete. */
   after?: { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly dist: number };
 };

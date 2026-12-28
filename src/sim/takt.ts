@@ -109,6 +109,8 @@ const ERSTER = [60, 90] as const, ABSTAND = [150, 200] as const;
 const GEDULD = 150;
 /** So lange bleibt es nach etwas Großem mindestens ruhig. */
 const RUHE = 45;
+/** Seine Runde dauert den halben Abend. Nur ihr Anfang, in s, hat die Bühne für sich. */
+const VORTRITT = 26;
 /** Dasselbe erst nach einer halben Stunde wieder; ist sonst nichts möglich, nach einer Viertelstunde. */
 const PAUSE = 1800, KURZ = 900;
 /** So lange ohne Katze, dann ist sie die Nächste, notfalls noch einmal auf demselben Weg: Man soll sie jede Viertelstunde sehen. */
@@ -154,7 +156,7 @@ export class Takt {
       los = true;
       this.zuletzt.set(n, Math.max(w.time - 60, this.zuletzt.get(n) ?? -Infinity));
     }
-    if (los || w.power.out || w.weather.kind === 'sturm' || w.events.t.feuerwerk! >= 0 || w.events.t.schlitten! >= 0) this.rest = Math.max(this.rest, RUHE);
+    if (los || w.power.out || w.weather.kind === 'sturm' || w.events.t.feuerwerk! >= 0 || (w.events.t.schlitten! >= 0 && w.events.t.schlitten! < VORTRITT)) this.rest = Math.max(this.rest, RUHE);
     if (this.rest > 0) return;
     const gruß = this.erster && imBlick(w.viewer, AUFTRITTE.hintenherum.kopf(AUFTRITTE.hintenherum.halt));
     if (this.erster && !gruß && this.da < GEDULD) return;

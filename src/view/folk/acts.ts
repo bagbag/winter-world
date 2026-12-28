@@ -146,9 +146,9 @@ function stand(o: Out, c: Ctx, quirks: boolean): void {
       hand(o, false, 0.02, 0.6 + wave(t, 11) * 0.018, 0.21, w, 0.1);
       hand(o, true, 0.02, 0.6 - wave(t, 11) * 0.018, 0.215, w, 0.1);
       break;
-    case 1: // In die Hände hauchen
-      hand(o, false, 0.035, 0.85, 0.24, w, 0.15);
-      hand(o, true, 0.035, 0.85, 0.24, w, 0.15);
+    case 1: // In die Hände hauchen. Lägen sie höher, klappten die Ellbogen nach oben.
+      hand(o, false, 0.035, 0.8, 0.22, w, 0.15);
+      hand(o, true, 0.035, 0.8, 0.22, w, 0.15);
       mix(o, 'nod', 0.12, w);
       mix(o, 'open', 0.35 * (0.5 + 0.5 * wave(t, 3)), w);
       break;
@@ -533,12 +533,21 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       break;
     }
     case 'steckt': {
-      // Vornübergebeugt bis zum Bauch in einer Öffnung. Nur der Po bleibt draußen, und der sucht mit.
+      // Über einen Rand gebeugt, Kopf und Schultern drin: Eine Hand stützt, die andere schirmt die Augen. Der Kopf sucht, der Po sucht mit.
       const such = wave(c.time, 5.2) * (0.55 + 0.45 * wave(c.time, 1.3));
       stand(o, c, false);
-      set(o, { lift: -0.02, lean: 1.3, bend: 0.22, nod: 0.1, turn: such * 0.3, hipX: such * 0.035, hipRoll: such * 0.16, hipYaw: such * 0.14, footLX: 0.13, footRX: -0.13, footLZ: 0.03, footRZ: -0.05, pitchL: Math.max(0, such) * 0.5, pitchR: Math.max(0, -such) * 0.5 });
-      hand(o, false, 0.24, 0.98, 0.2, 1, 0.4);
-      hand(o, true, 0.24, 0.98, 0.2, 1, 0.4);
+      set(o, { lift: -0.01, hipZ: -0.04, lean: 0.82, bend: 0.3, nod: -0.3, turn: such * 0.6, eyes: 1.1, hipX: such * 0.03, hipRoll: such * 0.14, hipYaw: such * 0.12, footLX: 0.13, footRX: -0.13, footLZ: 0.02, footRZ: -0.06, pitchL: Math.max(0, such) * 0.5, pitchR: Math.max(0, -such) * 0.5 });
+      hand(o, false, 0.15, 1.04, 0.2, 1, 0.5);
+      grab(o, true, -0.24, 0.52, 0.4);
+      break;
+    }
+    case 'krault': {
+      const k = smooth(0, 0.7, c.since), reibt = wave(c.time, 7.5) * (0.6 + 0.4 * wave(c.time, 0.9));
+      stand(o, c, false);
+      set(o, { lift: -0.21 * k, hipX: 0, hipZ: -0.05 * k, lean: 0.28 * k, bend: 0.22 * k, nod: 0.02 * k, turn: 0.1 * wave(c.time, 0.7), tilt: 0.12 * k, footLX: 0.1, footLZ: 0.2 * k, footRX: -0.1, footRZ: -0.24 * k, pitchR: 1.15 * k, smile: 1, eyes: 0.85 });
+      grab(o, false, 0.11, 0.24, 0.2);
+      hand(o, true, 0.245, 0.415, 0.03, 1 - k);
+      grab(o, true, -0.04 + reibt * 0.025, 0.5 + 0.015 * wave(c.time, 5.1), 0.42);
       break;
     }
     case 'beugt': {
@@ -879,7 +888,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

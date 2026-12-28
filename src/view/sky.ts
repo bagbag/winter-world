@@ -52,8 +52,6 @@ export class Sky {
   private innen: THREE.Mesh;
   /** Der Betrachter steht im Korb: Dann hält der Ballon still und schaut in Fahrtrichtung. */
   mitflug = false;
-  private sleigh = new THREE.Group();
-  private sleighDeer: THREE.Object3D[] = [];
   private meteor: THREE.Mesh;
   private sparks: THREE.Points;
   private sparkPos = new Float32Array(SPARKS * 3);
@@ -61,6 +59,8 @@ export class Sky {
   private sparkCol = new Float32Array(SPARKS * 3);
   private sparkLife = new Float32Array(SPARKS);
   private nextSpark = 0;
+  /** Wo der Schlitten im letzten Bild war: Schwebt er am Schornstein, glitzert nichts. */
+  private spur = { x: 0, z: 0 };
   private burst = 0;
   private chimney = 0;
   private rng = makeRng(17);
@@ -173,48 +173,6 @@ export class Sky {
     this.balloon.add(this.hülle, (this.aussen = schlicht.mesh(matMoving)), (this.gäste = leute.mesh(matMoving)), (this.innen = korb.mesh(matMoving)));
     this.group.add(this.balloon);
 
-    // Schlitten mit vier Hirschen aus Lebkuchen
-    const s = new Geo();
-    s.snow = 0;
-    s.glow = -0.5; // Schein der Laterne am Bug
-    s.box(1.3, 0.6, 2.2, 0, 0.2, 0, 0xa8322b);
-    s.box(1.3, 0.8, 0.22, 0, 0.6, -1.06, 0xa8322b);
-    s.box(1.4, 0.1, 2.3, 0, 0.78, 0, 0xd8a94a);
-    for (const k of [-0.6, 0.6]) {
-      s.beam([k, 0, -1.3], [k, 0, 1.2], 0.06, 0xd8a94a);
-      s.beam([k, 0, 1.2], [k, 0.5, 1.7], 0.06, 0xd8a94a);
-    }
-    s.ball(0.75, 0, 1.1, -0.5, 0x6b5236, {}, 10);
-    for (let i = 0; i < 5; i++) s.box(0.42, 0.42, 0.42, Math.cos(i * 1.3) * 0.4, 1.4 + (i % 2) * 0.2 + i * 0.005, -0.5 + Math.sin(i * 1.3) * 0.4, [0x31608a, 0x2f6b4a, 0xd8a94a][i % 3]!, { ry: i });
-    s.cyl(0.22, 0.34, 0.75, 0, 0.7, 0.4, 0x7d2b4a, {}, 10);
-    s.ball(0.2, 0, 1.6, 0.4, 0xe9b48e, {}, 9);
-    s.ball(0.17, 0, 1.48, 0.52, 0xf4efe6, {}, 8);
-    s.cone(0.23, 0.55, 0, 1.68, 0.36, 0x7d2b4a, { rx: -0.3 }, 9);
-    s.ball(0.12, 0.55, 1.1, 1.2, 0xffd98a, { glow: -4 }, 8);
-    this.sleigh.add(s.mesh(matMoving));
-    for (let i = 0; i < 4; i++) {
-      const d = new Geo();
-      d.snow = 0;
-      d.glow = -0.42;
-      const c = 0x8a5530, ic = 0xf4efe6;
-      d.ball(0.26, 0, 0.55, 0, c, { sz: 1.9 }, 9);
-      d.cyl(0.09, 0.13, 0.5, 0, 0.62, 0.42, c, { rx: 0.4 }, 7);
-      d.ball(0.15, 0, 1.12, 0.62, c, { sz: 1.5 }, 8);
-      d.ball(0.05, 0, 1.12, 0.86, ic, {}, 6);
-      for (const u of [-1, 1]) {
-        d.beam([u * 0.05, 1.22, 0.55], [u * 0.28, 1.6, 0.45], 0.022, ic);
-        d.beam([u * 0.18, 1.42, 0.5], [u * 0.1, 1.68, 0.66], 0.018, ic);
-        d.beam([u * 0.14, 0.45, 0.3], [u * 0.14, 0.05, 0.62], 0.04, c);
-        d.beam([u * 0.14, 0.45, -0.35], [u * 0.14, 0.05, -0.72], 0.04, c);
-      }
-      d.torus(0.17, 0.035, 0, 0.78, 0.44, 0xb5342f, { rx: 1.1 });
-      const m = d.mesh(matMoving);
-      m.position.set(i % 2 ? 0.45 : -0.45, 0, 3 + Math.floor(i / 2) * 2);
-      this.sleigh.add(m);
-      this.sleighDeer.push(m);
-    }
-    this.group.add(this.sleigh);
-
     const mg = new THREE.PlaneGeometry(1, 1);
     this.meteor = new THREE.Mesh(
       mg,
@@ -305,16 +263,17 @@ export class Sky {
     this.aussen.visible = !this.mitflug;
     this.gäste.visible = !this.mitflug && b.on > 0;
 
-    const st = w.events.t.schlitten!;
-    this.sleigh.visible = st >= 0;
-    if (st >= 0) {
-      const k = st / Events.duration('schlitten'), a = Events.sleigh(k), c = Events.sleigh(k + 0.01);
-      this.sleigh.position.set(a.x, a.y, a.z);
-      this.sleigh.lookAt(c.x, c.y, c.z);
-      this.sleighDeer.forEach((d, i) => (d.position.y = Math.sin(st * 7 + i * 1.6) * 0.14));
-      for (let i = 0; i < 2; i++) this.spark(a.x, a.y, a.z, (this.rng() - 0.5) * 2.4, -0.6, (this.rng() - 0.5) * 2.4, [0.2, 0.14, 0.055], 2.2);
-      Object.assign(this.lamps[0]!, { x: a.x, z: a.z, r: 13, power: 0.22 });
-    } else this.lamps[0]!.power = 0;
+    // Hinter dem Weihnachtsmann glitzert es, solange er fliegt.
+    const { fahrt, lage: g } = w.weihnachtsmann, fliegt = fahrt && g.y > 3 && Math.hypot(g.x - this.spur.x, g.z - this.spur.z) > dt * 1.5;
+    Object.assign(this.spur, { x: g.x, z: g.z });
+    if (fliegt) {
+      const c = Math.cos(g.kurs), s = Math.sin(g.kurs);
+      for (let i = 0; i < (this.calm ? 1 : 4); i++) {
+        const q = (this.rng() - 0.5) * 1.2, z = -1.2 - this.rng() * 1.5;
+        this.spark(g.x + c * q + s * z, g.y + 0.1, g.z - s * q + c * z, (this.rng() - 0.5) * 1.6, -0.5, (this.rng() - 0.5) * 1.6, [0.26, 0.18, 0.07], 3.4);
+      }
+    }
+    Object.assign(this.lamps[0]!, fahrt ? { x: g.x, z: g.z, r: 13, power: 0.26 } : { power: 0 });
 
     const mt = w.events.t.sternschnuppe!;
     this.meteor.visible = mt >= 0;

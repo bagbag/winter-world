@@ -6,7 +6,7 @@ import type { World } from './world.ts';
 
 /*
  * Der Schneemann zum Selberbauen: Neben dem großen liegt ein Haufen, und jeder Schneeball darauf lässt ihn wachsen, erst Bauch, dann Mitte, dann Kopf.
- * Ist er fertig, kommen Möhre, Schal und Hut dazu. Einen halben Tag später niest er und ist wieder ein Haufen; der nächste sieht anders aus.
+ * Ist er fertig, kommen Möhre, Schal und Hut dazu. Einen halben Tag später, oder sobald jemand noch einen bauen will, niest er und ist wieder ein Haufen; der nächste sieht anders aus.
  * Dahinter steht ein Pfosten mit einer Glocke und einem Häuschen: Eiszapfen klingen, und der Schnee rutscht vom Dach.
  * Ohne Schneeball geschieht nichts. Gespeichert wird nur, wie weit der Schneemann ist (sim/save.ts).
  */
@@ -36,6 +36,13 @@ function stand(w: World): Stand {
 export function bau(w: World): Readonly<Bau> & { /** Sekunden, seit er fertig ist, sonst −1 */ readonly da: number; /** Sekunden, seit er niest, sonst −1 */ readonly niest: number } {
   const b = stand(w), da = b.fertig === null ? -1 : w.time - b.fertig;
   return { n: b.n, nr: b.nr, fertig: b.fertig, stoß: b.stoß, da, niest: da > STEHT ? da - STEHT : -1 };
+}
+/** „Noch einen!“: Er winkt, niest gleich und macht dem nächsten Platz. Erst, wenn er ganz fertig ist. */
+export function nochEinen(w: World): boolean {
+  const { da, niest } = bau(w);
+  if (da < KOMMT.fertig || niest >= 0) return false;
+  buch(w).fertig = w.time - STEHT - 0.001;
+  return true;
 }
 /** Der Platz meldet sich in jedem Bild. Nur dann stehen die beiden Kinder da und tragen etwas herbei. */
 export function dabei(w: World): void {

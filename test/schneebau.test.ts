@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { read, restore, snapshot } from '../src/sim/save.ts';
-import { FERTIG, NIEST, bau, glocke, haufen, häuschen, landet, pfosten } from '../src/sim/schneebau.ts';
+import { FERTIG, NIEST, bau, glocke, haufen, häuschen, landet, nochEinen, pfosten } from '../src/sim/schneebau.ts';
 import { World } from '../src/sim/world.ts';
 
 const treffer = (w: World, n: number): void => { for (let i = 0; i < n; i++) landet(w, haufen()); };
@@ -33,6 +33,22 @@ test('Er bleibt stehen, niest irgendwann und liegt als Haufen da; der nächste s
   w.time += NIEST + 1;
   assert.deepEqual([bau(w).n, bau(w).nr], [0, 1]);
   assert.equal(landet(w, haufen()), 'wächst');
+});
+
+test('„Noch einen!“ geht erst, wenn er ganz fertig ist, und macht gleich Platz; Weiterwerfen löst es nie aus', () => {
+  const w = new World();
+  treffer(w, 3);
+  assert.equal(nochEinen(w), false, 'halb gebaut');
+  treffer(w, FERTIG - 3);
+  assert.equal(nochEinen(w), false, 'Möhre und Hut fehlen noch');
+  w.time += 10;
+  treffer(w, 20);
+  assert.deepEqual([bau(w).n, bau(w).niest], [FERTIG, -1]);
+  assert.equal(nochEinen(w), true);
+  assert.equal(nochEinen(w), false, 'er niest schon');
+  assert.ok(bau(w).niest >= 0);
+  w.time += NIEST + 0.1;
+  assert.deepEqual([bau(w).n, bau(w).nr, landet(w, haufen())], [0, 1, 'wächst']);
 });
 
 test('Glocke und Häuschen: Der Schnee rutscht einmal, dann muss neuer fallen', () => {

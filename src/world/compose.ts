@@ -97,6 +97,8 @@ export const decks: Deck[] = [];
 {
   const to: Base = { houses, walk, poi, doorNode, decks };
   for (const p of Object.values(plans)) if (p.key !== 'stadt') addRegion(to, p, heightAt);
+  // Die Stadt steht schon, nur ihre Areale dürfen noch Böden über dem Gelände nennen.
+  for (const c of Object.values(plans.stadt!.districts)) decks.push(...(c.decks ?? []));
   for (const p of network.paths) {
     const a = poi[p.a], b = poi[p.b];
     // Fehlt eine Seite, steht ihre Region noch nicht in all-plans.ts.

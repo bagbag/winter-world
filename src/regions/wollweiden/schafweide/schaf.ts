@@ -99,7 +99,7 @@ function eyes(g: Geo, s: Schaf, stufe: Stufe): void {
 function parts(i: number, stufe: Stufe): Part[] {
   const s = HERDE[i]!, { k, leg, cy } = frame(s), hue = garnfarbe(s, i);
   if (stufe === 0) return [{ name: 'körper', at: [0, cy, 0], draw: (g) => {
-    pompon(g, s.r, 0, hue, i, { fine: 7 });
+    pompon(g, s.r, hue, 7);
     g.ball(0.17 * k, 0, 0.08 * k, s.r + 0.04 * k, s.gesicht, { sz: 1.2 }, 5);
     for (const m of [-1, 1]) g.box(0.36 * k, leg + s.r * 0.3, 0.09 * k, 0, -cy, m * 0.17 * k, s.bein, DRY);
   } }];

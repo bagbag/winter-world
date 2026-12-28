@@ -112,21 +112,21 @@ const derHügel: Kapitel = {
 const bei = (x: number, z: number, ry: number) => (a: number, hoch: number, b: number): V3 => weide(x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry), hoch);
 const RAHMEN = bei(8.9, 16.6, 0.1), LÖFFEL = bei(8.5, -5.5, -0.2), PANTOFFEL = bei(-2.6, 15.8, 1);
 const ort = (v: V3, nach: V3): Anker => { const ry = richtung(xz(v), xz(nach)); return () => ({ x: v[0], y: v[1], z: v[2], ry }); };
-const VORN = PANTOFFEL(0.5, 0, 3.3), LINSE = PANTOFFEL(0.1, 0.95, 6.3);
+const VORN = PANTOFFEL(0.5, 0, 3.3), LINSE = PANTOFFEL(0.1, 0.95, 6.3), VOR_DEM_RAND = PANTOFFEL(-0.95, 0, 1.58);
 /** Standort `weit` weg von einem Punkt auf der Wolle, auf der Seite, von der Krümel vor dem dunklen Zimmer steht */
 const seitlich = ([x, y, z]: V3, weit: number, hoch: number): V3 => [x + Math.sin(HÜGEL.ry - 0.85) * weit, y + hoch, z + Math.cos(HÜGEL.ry - 0.85) * weit];
 const HANG: readonly Leib[] = [[-5.4, -4.4], [-4.1, -3.1], [-4.7, -3.7], [-2.7, -1.7]];
 const ZWIRN_2: readonly Auftritt[] = [
   { name: 'rahmen', ort: xz(RAHMEN(0.2, 0, 0.62)), schaut: xz(RAHMEN(0, 0, 0)), dort: { pose: 'sitz', lift: 0.26, mood: 'staunt', note: 'vermisst jemanden' } },
   { name: 'löffel', ort: xz(LÖFFEL(-0.35, 0, 1.05)), schaut: xz(LÖFFEL(-1.2, 0, -0.4)), dort: { pose: 'beugt', note: 'sucht Krümel' } },
-  { name: 'pantoffel', ort: xz(PANTOFFEL(0, 0, 0.62)), schaut: xz(PANTOFFEL(0, 0, -1)), dort: { pose: 'steckt', lift: 0.3, note: 'sucht Krümel' }, frist: 60, bleibt: (w) => { const k = w.regie.lage('krümel'); return !!k && k.station === 'weg' && k.u > 0.45; } },
-  { name: 'raus', ort: xz(PANTOFFEL(0, 0, 1.9)), schaut: xz(LINSE), dort: { mood: 'staunt', note: 'sucht Krümel' } },
+  { name: 'pantoffel', ort: xz(VOR_DEM_RAND), schaut: xz(PANTOFFEL(0.1, 0, 0.3)), dort: { pose: 'steckt', note: 'sucht Krümel' }, frist: 60, bleibt: (w) => { const k = w.regie.lage('krümel'); return !!k && k.station === 'weg' && k.u > 0.45; } },
+  { name: 'raus', ort: xz(VOR_DEM_RAND), schaut: xz(LINSE), dort: { mood: 'staunt', note: 'sucht Krümel' } },
 ];
 const KRÜMEL_2: readonly Halt[] = [
   { name: 'wartet', ort: ort(PANTOFFEL(-8, 0, 8), VORN), haltung: 'schauen' },
   { name: 'start', ort: ort(PANTOFFEL(-3.2, 0, 3), VORN), haltung: 'schauen', bleibt: 0.2 },
   { name: 'vorn', ort: ort(VORN, LINSE), ...hüpft(3), haltung: 'schauen', bleibt: 1 },
-  { name: 'guckt', ort: ort(PANTOFFEL(0.6, 0, 3.2), PANTOFFEL(0, 0, 0)), ...hüpft(1), haltung: 'schauen', bleibt: 2 },
+  { name: 'guckt', ort: ort(PANTOFFEL(0.6, 0, 3.2), VOR_DEM_RAND), ...hüpft(1), haltung: 'schauen', bleibt: 2 },
   { name: 'weg', ort: ort(PANTOFFEL(4.4, 0, 2.9), PANTOFFEL(9, 0, 3)), ...hüpft(3), haltung: 'schauen' },
   { name: 'hang', ort: aufLeib(HANG[0]!, 0.8), haltung: 'schauen', bleibt: 0.4 },
   { name: 'halb', ort: aufLeib(HANG[1]!, 0.8), ...überLeib(2, HANG[0]!, HANG[1]!), haltung: 'schauen', bleibt: 0.25 },
@@ -150,7 +150,7 @@ const woIst: Kapitel = {
     { id: '2.1', dauer: 8, blick: fest(RAHMEN(-1.1, 1.2, -2.9), RAHMEN(-0.3, 1.25, 0), [RAHMEN(-1.3, 1.3, -4), RAHMEN(-0.5, 1.1, 0)]), figur: zwirnGanz, text: 'Eine Perle bleibt übrig, die gelbe. Wer fehlt da?' },
     { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('zwirn', 'löffel'), blick: fest(LÖFFEL(-0.9, 2, -4.7), LÖFFEL(-0.7, 0.78, 0), [LÖFFEL(-6.5, 2.65, -2.05), LÖFFEL(-0.95, 1.1, 0.15)]), figur: zwirnGanz, text: 'Krümel, bist du im Löffel?' },
     { id: '2.3', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('zwirn', 'pantoffel'), blick: fest(PANTOFFEL(-4.6, 1.9, 3.4), PANTOFFEL(0, 0.88, 0), [PANTOFFEL(-4.9, 2.4, 4.4), PANTOFFEL(0, 1.1, 0)]), figur: zwirnGanz, text: 'Bist du im Pantoffel? Wuff!' },
-    { id: '2.4', dauer: 12, beginn: (w) => w.regie.stelle('krümel', 'start'), blick: fest(LINSE, PANTOFFEL(0.1, 0.6, 0), [PANTOFFEL(0.2, 1.4, 6.6), PANTOFFEL(0.2, 0.55, 1.5)]), textWenn: (w) => w.regie.lage('krümel')?.station !== 'start' && (w.regie.lage('krümel')?.station !== 'vorn' || w.regie.ist('krümel', 'vorn')), text: 'Hinter dir, Zwirn!' },
+    { id: '2.4', dauer: 12, beginn: (w) => w.regie.stelle('krümel', 'start'), blick: fest(LINSE, PANTOFFEL(0.1, 0.6, 0), [PANTOFFEL(0.05, 1.5, 8), PANTOFFEL(0, 0.55, 1.5)]), textWenn: (w) => w.regie.lage('krümel')?.station !== 'start' && (w.regie.lage('krümel')?.station !== 'vorn' || w.regie.ist('krümel', 'vorn')), text: 'Hinter dir, Zwirn!' },
     { id: '2.5', dauer: 6.6, davor: 'blende', beginn: (w) => w.regie.stelle('krümel', 'hang'), blick: amHang, figur: krümel, text: null },
   ],
 };

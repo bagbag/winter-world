@@ -1,4 +1,4 @@
-import { C, DRY, TAU, tile, button, circle, cast, dot, fell, model, pin, pompon, skein, slab, surface, threadEnd, turn, ring, yarn, type P2, type Surface } from './kit.ts';
+import { C, DRY, TAU, tile, button, circle, cast, dot, fell, model, pin, skein, slab, surface, threadEnd, turn, ring, yarn, type P2, type Surface } from './kit.ts';
 import { HERDE } from './schaf.ts';
 import { peg } from './zaun.ts';
 import type { Geo } from '../../../view/geo.ts';
@@ -55,7 +55,7 @@ const scissor = (g: Geo): void => {
 };
 const basket = (g: Geo, x: number, z: number, color: number): void => {
   turn(g, [[0.3, 0], [0.4, 0.42], [0.36, 0.42], [0.28, 0.06], [0, 0.06]], x, 0, z, 0xb98a56, { seg: 12, snow: 0 });
-  pompon(g, 0.33, 40, (_x, _y, _z, i) => (i % 5 ? color : C.wolle), Math.round(x * 7) + 90, { x, y: 0.42, z, flat: 0.75, fine: 7 });
+  fell(g, 0.34, 11, (_x, _y, _z, i) => (i % 5 ? color : C.wolle), Math.round(x * 7) + 90, { x, y: 0.42, z, flat: 0.75 });
 };
 export const kämmplatz: Model<KämmState> = model<KämmState>({
   name: 'kämmplatz', area: { x0: -3.9, x1: 4.2, z0: -3.4, z1: 3.3, top: 4.1 },
@@ -135,21 +135,23 @@ export const hundehütte: Model<HüttenState> = model<HüttenState>({
   },
   detail: (g) => {
     // Lammfell am Fersenrand
-    for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9 - 0.5) * Math.PI; pompon(g, 0.12, 12, () => 0xb98f63, i + 230, { x: Math.sin(a) * 0.82, y: 0.5 - 0.15 * Math.cos(a), z: 0.3 + Math.cos(a) * 1.24, fine: 5 }); }
+    for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9 - 0.5) * Math.PI; fell(g, 0.13, 7, () => 0xb98f63, i + 230, { x: Math.sin(a) * 0.82, y: 0.5 - 0.15 * Math.cos(a), z: 0.3 + Math.cos(a) * 1.24 }); }
     slab(g, sole.map(([x, y]): P2 => [x * 0.88, y * 0.9]), 0.05, 0, 0.19, 0, 0xead9bd, { lying: true, snow: 0 });
     // Decke, angenagter Bleistift, Napf aus einem Druckknopf
     g.ball(0.52, 0, 0.26, 0.55, C.beere, { snow: 0, sy: 0.22, sz: 1.1 }, 12);
     ring(g, 0.5, 0.08, 0, 0.28, 0.55, 0xb84a62, { snow: 0, rx: Math.PI / 2, sy: 1.1 });
-    cast(g, 'kaustift', (q) => { q.cyl(0.07, 0.07, 0.62, 0, 0, 0, C.senf, DRY, 6); q.cone(0.07, 0.16, 0, 0.62, 0, C.holzHell, DRY, 6); q.cone(0.025, 0.06, 0, 0.72, 0, C.dunkel, DRY, 6); q.cyl(0.075, 0.075, 0.1, 0, -0.1, 0, 0xe79aa6, DRY, 6); for (const y of [0.2, 0.33, 0.41]) q.ball(0.045, 0.06, y, 0, C.holzHell, DRY, 5); }, -1.2, 0.08, 1.7, { rx: Math.PI / 2, ry: 0.8 });
+    cast(g, 'kaustift', (q) => { q.cyl(0.07, 0.07, 0.62, 0, 0, 0, C.senf, DRY, 6); q.cone(0.07, 0.16, 0, 0.62, 0, C.holzHell, DRY, 6); q.cone(0.025, 0.06, 0, 0.72, 0, C.dunkel, DRY, 6); q.cyl(0.075, 0.075, 0.1, 0, -0.1, 0, 0xe79aa6, DRY, 6); for (const y of [0.2, 0.33, 0.41]) q.ball(0.045, 0.06, y, 0, C.holzHell, DRY, 5); }, -1.4, 0.08, -0.5, { rx: Math.PI / 2 });
     turn(g, [[0.36, 0], [0.38, 0.08], [0.28, 0.2], [0.23, 0.2], [0.22, 0.08], [0, 0.08]], 1.35, 0, 1.55, C.stahl, { seg: 16, snow: 0 });
     slab(g, circle(0.22, 14), 0.01, 1.35, 0.14, 1.55, C.wasser, { lying: true, snow: 0 });
-    skein(g, 0.2, -0.75, 0.2, 2.1, C.creme, 3);
+    skein(g, 0.2, -1.35, 0.2, 0.62, C.creme, 3);
     pin(g, 1.45, 0, 0.3, 1.2, C.beere, { r: 0.04 });
     // Laufnaht an der Sohle
     for (let i = 0; i < 28; i++) { const [x, y] = sole[i]!, a = Math.atan2(x, -y); g.box(0.12, 0.045, 0.03, x * 1.005, 0.11, -y * 1.005, C.creme, { ry: a, snow: 0 }); }
   },
   parts: [{ name: 'filz', at: [0, 0.18, 0], draw: (g) => g.at(0, -0.18, 0, 0, () => {
-      surface(g, 16, 12, upper(0), 0x4a7a6c, { snow: 0.15, both: 0xead9bd, tint: (i, j) => (i % 3 === 0 ? (j % 3 === 0 ? 0xf0c860 : 0xc9963a) : j % 3 === 0 ? 0xc9963a : 0x3d7568) });
+      // Futter mit ebenen Feldern: Mit weichen Normalen fingen einzelne Dreiecke Licht, das von hinten kommt.
+      surface(g, 16, 12, upper(-0.05), 0xead9bd, { snow: 0, flip: true, hard: true });
+      surface(g, 16, 12, upper(0), 0x4a7a6c, { snow: 0.15, tint: (i, j) => (i % 3 === 0 ? (j % 3 === 0 ? 0xf0c860 : 0xc9963a) : j % 3 === 0 ? 0xc9963a : 0x3d7568) });
       // Lammfellkragen
       for (let i = 0; i < 13; i++) { const q = upper(0.02)(i / 12, 0.01); fell(g, 0.15, 7, () => 0xb98f63, i + 200, { x: q[0], y: q[1], z: q[2] }); }
     }) }],

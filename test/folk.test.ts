@@ -12,7 +12,7 @@ import { World } from '../src/sim/world.ts';
 import { ANKLE, B, HIP, J, STRIDE, newGrip, solve } from '../src/view/folk/skeleton.ts';
 
 const GAITS: Gait[] = ['munter', 'gemütlich', 'eilig', 'würdig', 'schlurft', 'hüpft', 'watschelt', 'stapft'];
-const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'schuh', 'schreck', 'horcht', 'hebel', 'nachwink', 'seufz', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'gähn', 'speist', 'werkelt', 'liegt', 'daumen', 'steckt', 'beugt', 'angelehnt', 'hochschau', 'zuckt', 'fängt', 'beschaut', 'verneigt', 'zeigt', 'verdutzt'];
+const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'schuh', 'schreck', 'horcht', 'hebel', 'krault', 'nachwink', 'seufz', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'gähn', 'speist', 'werkelt', 'liegt', 'daumen', 'steckt', 'beugt', 'angelehnt', 'hochschau', 'zuckt', 'fängt', 'beschaut', 'verneigt', 'zeigt', 'verdutzt'];
 const SPECIES: Species[] = ['hund', 'dackel', 'spitz', 'katze', 'reh', 'hirsch', 'fuchs', 'pferd', 'schaf', 'bommelschaf', 'ziege'];
 const ctx = (o: Partial<Ctx>): Ctx => ({ time: 5, seed: 0.3, gait: 'munter', mood: 'ruhig', hold: '', carry: false, step: 0, speed: 0, since: 1, spin: 0, ...o });
 /** Punkt der Ruhelage nach der Haltung */
@@ -149,7 +149,7 @@ const HAT = all<Hat>({ '': 1, bommel: 1, schieber: 1, zylinder: 1, melone: 1, ka
 const COAT = all<Coat>({ mantel: 1, jacke: 1, stepp: 1, kleid: 1, uniform: 1, latz: 1, kittel: 1, talar: 1, poncho: 1, pulli: 1 });
 const NECK = all<Neck>({ '': 1, schal: 1, schlauch: 1, kragen: 1, pelz: 1, beffchen: 1, fliege: 1, halstuch: 1 });
 const GLASSES = all<Glasses>({ '': 1, rund: 1, eckig: 1, dick: 1, schutz: 1, monokel: 1, sonne: 1 });
-const EXTRA = all<Extra>({ tasche: 1, rucksack: 1, schürze: 1, werkzeug: 1, leiter: 1, seil: 1, umhang: 1, orden: 1, kelle: 1, fernglas: 1, postsack: 1, wichtel: 1, streifen: 1, bänder: 1, schlüssel: 1, maßband: 1, stifte: 1, flicken: 1 });
+const EXTRA = all<Extra>({ tasche: 1, rucksack: 1, schürze: 1, werkzeug: 1, leiter: 1, seil: 1, umhang: 1, orden: 1, kelle: 1, fernglas: 1, postsack: 1, wichtel: 1, streifen: 1, bänder: 1, schlüssel: 1, maßband: 1, stifte: 1, flicken: 1, weihnachtsmann: 1 });
 
 test('Auch das größte mögliche Aussehen passt in seinen Platz', () => {
   const base: Outfit = { ...invent('Niemand'), hair: 'glatze', beard: '', nose: 'knopf', hat: '', coat: 'mantel', neck: '', glasses: '', extras: [], freckles: false };

@@ -14,6 +14,7 @@ import { Stories } from './stories/index.ts';
 import { Traffic } from './traffic.ts';
 import { Viewer } from './viewer.ts';
 import { Weather } from './weather.ts';
+import { Weihnachtsmann } from './weihnachtsmann.ts';
 import { Factory } from './workshop.ts';
 
 export const DAY_SECONDS = 660;
@@ -42,6 +43,7 @@ export class World {
   readonly people = new People(this);
   readonly regie = new Regie(this);
   readonly events = new Events(this);
+  readonly weihnachtsmann = new Weihnachtsmann(this);
   readonly flock = new Flock(this);
   readonly viewer = new Viewer(this);
   readonly stories = new Stories(this);
@@ -97,6 +99,7 @@ export class World {
     this.weather.step(dt);
     this.power.step(dt);
     this.events.step(dt);
+    this.weihnachtsmann.step();
     this.rail.step(dt);
     this.ring.step(dt, this.rail.collecting, (i) => this.traffic.onCrossing(this.rail.crossings.length + i));
     this.workshop.step(dt);

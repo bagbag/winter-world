@@ -6,6 +6,7 @@ import { bake, Geo } from '../../../view/geo.ts';
 import type { plantTrees } from '../../../view/nature.ts';
 import { BRIDGE, TOWN_X, TOWN_Z, LAKE, MARKET, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houseOf, houses, lakeDist, railMain, railTown, river, roads, skiPath, stalls, tunnels, type House } from '../../../world/layout.ts';
 import type { V3 } from '../../model.ts';
+import { LANE, island } from '../see/ice.ts';
 import { C, DRY, bogen, haut, mal } from './kit.ts';
 import { STROM } from './masse.ts';
 
@@ -63,14 +64,21 @@ function band(g: Geo, p: Path, w: number, hoch: number, color: number, o: { off?
 }
 export function wege(g: Geo): void {
   band(g, river, 3.4, 0.25, 0x86bfd6);
-  g.add(haut(48, 1, (u, v) => {
-    const a = u * TAU;
-    let r = 0.6;
-    while (r < 1.4 && lakeDist(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.z + Math.sin(a) * LAKE.rz * r) < 1) r += 0.02;
-    return [LAKE.x + Math.cos(a) * LAKE.rx * r * (1 - v), 0.22, LAKE.z + Math.sin(a) * LAKE.rz * r * (1 - v)];
-  }), 0, 0, 0, 1, 1, 1, 0x7fbdd8, DRY);
-  // Frei gefegte Bahn, auf der auch hier jemand läuft
-  mal(9, (i) => g.ball(0.55, LAKE.x + Math.cos(i * 2.4) * (4 + i), 0.75, LAKE.z + Math.sin(i * 2.4) * (3 + i * 0.7), [C.rot, C.senf, C.blau, C.grün][i % 4]!, { snow: 0, sy: 1.5 }, 6));
+  // Der See wie der große: das Ufer, wo sich das Eis ins Gelände legt, die gefegte Bahn zwischen zwei Schneewällen und die Schneeinsel
+  const ring = (r: (a: number) => number, bis: (a: number) => number, y: number, color: number): void => void g.add(haut(72, 1, (u, v) => {
+    const a = u * TAU, k = v ? bis(a) : r(a);
+    return [LAKE.x + Math.cos(a) * LAKE.rx * k, y, LAKE.z + Math.sin(a) * LAKE.rz * k];
+  }), 0, 0, 0, 1, 1, 1, color, DRY);
+  const ufer = (a: number): number => {
+    let r = 0.7;
+    while (r < 1.3 && heightAt(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.z + Math.sin(a) * LAKE.rz * r) < LAKE.y) r += 0.005;
+    return r;
+  };
+  ring(ufer, () => 0, 0.22, 0x7fbdd8);
+  ring(() => LANE.outer + 0.035, () => LANE.outer, 0.4, SCHNEE);
+  ring(island, () => 0, 0.4, SCHNEE);
+  // Die Eisläufer auf ihren Bahnen, dieselben wie in sim/town.ts
+  mal(6, (i) => { const m = 0.3 + i * 0.078, a = i * 2.4; g.ball(0.42, LAKE.x + Math.cos(a) * LAKE.rx * m, 0.75, LAKE.z + Math.sin(a) * LAKE.rz * m, [C.rot, C.senf, C.blau, C.grün][i % 4]!, { snow: 0, sy: 1.7 }, 6); });
   band(g, skiPath, 5.4, 0.3, 0xb9d3ea);
   for (const r of roads) band(g, r.path, 5, r.loop ? 0.34 : 0.3, 0x5d6069);
   for (const [p, weg] of [[railMain, imTunnel], [railTown, () => false]] as const) {

@@ -11,7 +11,7 @@ import { CabinView } from './cabin/view.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine, Quality } from './engine.ts';
 import { FolkView, type Folk } from './folk/folk.ts';
-import { Forest, townTrees } from './forest.ts';
+import { Forest, townTrees, type Tree } from './forest.ts';
 import { Geo } from './geo.ts';
 import { buildGround, groundChart, type Ground } from './ground.ts';
 import { Houses } from './houses/index.ts';
@@ -33,7 +33,7 @@ import { FarShadow, SunShadow } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { edgeCut } from './table/edges.ts';
 import { tunnelCut } from './table/roehren.ts';
-import { landBodies, landLights, landShapes, landTrees, paintLand } from './table/landscape.ts';
+import { landBodies, landLights, istHolz, landShapes, landTrees, paintLand } from './table/landscape.ts';
 import { buildSea } from './table/sea.ts';
 import { Tiles } from './tiles.ts';
 import { View } from './view.ts';
@@ -55,6 +55,8 @@ export class Stage {
   readonly tiles: Tiles;
   readonly ground: Ground;
   readonly forest: Forest;
+  /** Alle Bäume, von denen man Schnee schütteln kann */
+  readonly schüttelbar: readonly Tree[];
   readonly shadow: SunShadow;
   readonly view = new View();
   readonly mood = new Mood();
@@ -128,7 +130,9 @@ export class Stage {
     this.maps.chart(chart);
     this.ground = buildGround(edgeCut(built) + tunnelCut());
     const shapes = townTrees(brush);
-    this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...landTrees(shapes.length)], [...shapes, ...landShapes]);
+    const wald = landTrees(shapes.length);
+    this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]);
+    this.schüttelbar = [...trees, ...wald.filter((t) => !istHolz(t, shapes.length))];
     this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()], matTiles);
     for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
@@ -168,16 +172,20 @@ export class Stage {
   /** Ein Baum wird geschüttelt: Er wackelt, und der Schnee rutscht rundum herunter. */
   rüttelt({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): void {
     this.forest.rüttelt(x, z);
-    for (let i = 0; i < 26; i++) {
+    const { calm } = this.sky;
+    for (let i = 0; i < (calm ? 13 : 26); i++) {
       const a = i * 2.4, r = 0.4 + (i % 13) * 0.09;
-      this.sky.puff(x + Math.sin(a) * r, y + 4.2 - (i % 13) * 0.27, z + Math.cos(a) * r, 0.3 + (i % 3) * 0.12, 1.25, 1 + (i % 5) * 0.16, -1.9, Math.sin(a) * 0.5, Math.cos(a) * 0.5);
+      this.sky.puff(x + Math.sin(a) * r, y + 4.2 - (i % 13) * 0.27, z + Math.cos(a) * r, 0.3 + (i % 3) * 0.12, 1.25, (1 + (i % 5) * 0.16) * (calm ? 1.6 : 1), calm ? -0.9 : -1.9, Math.sin(a) * 0.5, Math.cos(a) * 0.5);
     }
   }
 
   /** `look` ist der Punkt, auf den die Kamera schaut; `cut` nach einem Sprung in Ort oder Zeit. Eine andere Welt gilt immer als Sprung. */
   update(w: World, dt: number, look: THREE.Vector3, cut = false): void {
     if (this.last !== w) {
-      if (this.last) this.clear();
+      if (this.last) {
+        this.clear();
+        this.forest.still();
+      }
       this.last = w;
       cut = true;
     }

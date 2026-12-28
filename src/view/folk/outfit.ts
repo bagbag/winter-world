@@ -11,7 +11,7 @@ export type Hat = '' | 'bommel' | 'schieber' | 'zylinder' | 'melone' | 'kapitän
 export type Coat = 'mantel' | 'jacke' | 'stepp' | 'kleid' | 'uniform' | 'latz' | 'kittel' | 'talar' | 'poncho' | 'pulli';
 export type Neck = '' | 'schal' | 'schlauch' | 'kragen' | 'pelz' | 'beffchen' | 'fliege' | 'halstuch';
 export type Glasses = '' | 'rund' | 'eckig' | 'dick' | 'schutz' | 'monokel' | 'sonne';
-export type Extra = 'tasche' | 'rucksack' | 'schürze' | 'werkzeug' | 'leiter' | 'seil' | 'umhang' | 'orden' | 'kelle' | 'fernglas' | 'postsack' | 'wichtel' | 'streifen' | 'bänder' | 'schlüssel' | 'maßband' | 'stifte' | 'flicken';
+export type Extra = 'tasche' | 'rucksack' | 'schürze' | 'werkzeug' | 'leiter' | 'seil' | 'umhang' | 'orden' | 'kelle' | 'fernglas' | 'postsack' | 'wichtel' | 'streifen' | 'bänder' | 'schlüssel' | 'maßband' | 'stifte' | 'flicken' | /** Pelzsaum, Gurt, Flicken am Mantel und ein rechter Stiefel, der nicht zum linken passt */ 'weihnachtsmann';
 
 export type Outfit = {
   readonly age: Age;
@@ -120,6 +120,7 @@ export const CAST: Readonly<Record<string, Person>> = {
   Oda: { age: 'erwachsen', girth: 0.95, skin: SKIN[3], hair: 'dutt', hairColor: 0xa8482a, beard: '', nose: 'spitz', hat: 'krempe', hatColor: 0xd9532f, hatTrim: 0xf4ead6, coat: 'mantel', coatColor: 0x2f8a86, trim: BRASS, neck: 'halstuch', neckColor: 0xf0b92e, legs: 0x4a3a50, glasses: '', extras: ['tasche'], extraColor: 0xd9532f, gait: 'munter', mood: 'froh' },
   Ilse: { job: 'post', girth: 1.02, skin: SKIN[0], hair: 'zöpfe', hairColor: 0xe6be6a, beard: '', nose: 'knopf', freckles: true, glasses: '', gait: 'eilig', mood: 'froh' },
   Kuno: { job: 'post', girth: 1.18, skin: SKIN[5], hair: 'kurz', hairColor: 0x231a17, beard: 'vollbart', nose: 'knolle', glasses: '', gait: 'stapft', mood: 'ruhig' },
+  Weihnachtsmann: { age: 'alt', girth: 1.28, skin: SKIN[1], hair: 'kurz', hairColor: 0xf7f2ea, beard: 'rauschebart', nose: 'knolle', hat: 'zipfel', hatColor: 0xb8281f, hatTrim: 0xf7f2ea, coat: 'mantel', coatColor: 0xb8281f, trim: 0xe8b84a, neck: 'pelz', neckColor: 0xf7f2ea, legs: 0x4a3a33, shoes: 0x5a3a26, gloves: 0x3f7a4c, extraColor: 0x3f7a4c, glasses: '', extras: ['weihnachtsmann'], gait: 'watschelt', mood: 'froh' },
   Ansgar: { age: 'alt', girth: 1.16, skin: SKIN[1], hair: 'kurz', hairColor: GREY[1], beard: 'rauschebart', nose: 'knolle', hat: 'fell', hatColor: 0x7a4f30, hatTrim: 0xd9c3a0, coat: 'stepp', coatColor: 0x4a6a5a, trim: 0xd99a2b, neck: 'schal', neckColor: 0x8a5a38, legs: 0x4a4438, glasses: '', extras: ['flicken'], extraColor: 0xb5382f, gait: 'gemütlich', mood: 'ruhig' },
   Lupe: { age: 'erwachsen', girth: 0.9, skin: SKIN[5], hair: 'locken', hairColor: 0x3a2a26, beard: '', nose: 'spitz', hat: 'barett', hatColor: 0x4a3f7a, hatTrim: 0xf0d27a, coat: 'mantel', coatColor: 0x33407a, trim: 0xf0d27a, neck: 'schal', neckColor: 0xf0d27a, legs: 0x3a3550, glasses: 'dick', extras: ['stifte'], gait: 'gemütlich', mood: 'staunt' },
   Tann: { job: 'förster', age: 'erwachsen', girth: 1.1, skin: SKIN[1], hair: 'kurz', hairColor: 0xa8482a, beard: 'vollbart', nose: 'knolle', glasses: '', gait: 'stapft', mood: 'ruhig' },

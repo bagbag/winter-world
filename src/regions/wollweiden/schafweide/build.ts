@@ -1,4 +1,4 @@
-import { TAU, damp, smooth } from '../../../core/math.ts';
+import { TAU, angleDamp, approach, damp, smooth } from '../../../core/math.ts';
 import { griff, type Lage } from '../../../sim/griffe.ts';
 import type { Beast } from '../../../view/folk/beasts.ts';
 import type { Geo } from '../../../view/geo.ts';
@@ -62,7 +62,7 @@ export const scene: Scene = {
     const { x, z, ry } = hundehütte, fussel: Beast = { kind: 'hund', x: x + Math.sin(ry) * 0.5, y: heightAt(x, z) + 0.36, z: z + Math.cos(ry) * 0.5, heading: ry, pose: 'liegt', alpha: 1, seed: 0.4 };
 
     const herd = new Herde(site);
-    let lap = 0, offen = 0, eng = 0, tür = 0, perlen = 0;
+    let lap = 0, offen = 0, eng = 0, raus = 0, tür = 0, perlen = 0;
     // Krümel unterwegs: seine letzte und seine jetzige Haltung
     let vorher: Haltung = 'schauen', jetzt: Haltung = 'schauen', gewechselt = 0, gelandet = 0;
     // Sein Garn: gleiche Stücke, eine Einheit lang nach +z, jedes auf seine Strecke gezogen
@@ -85,11 +85,16 @@ export const scene: Scene = {
         button.pose({ t });
         home.pose({ klappe: klappe(w.hour), tür });
         lap += (dt * (1 - night) * SCHRITT.länge) / SCHRITT.dauer / RUNDE;
-        // Steckt jemand den Kopf herein, rückt Fussel zur Seite und schaut ihm zu.
+        // Steckt jemand den Kopf herein, rückt Fussel zur Seite und schaut heraus. Kommt Zwirn ihn kraulen, springt er über den Rand zu ihm.
         eng = damp(eng, w.people.list.some((p) => p.pose === 'steckt' && Math.hypot(p.x - x, p.z - z) < 2.5) ? 1 : 0, 5, dt);
         pantoffel.pose({ t, wackelt: eng * (eye.calm ? 0.3 : 1) });
-        fussel.x = x + Math.sin(ry) * (0.5 + eng * 0.25) - Math.cos(ry) * eng * 0.46;
-        fussel.z = z + Math.cos(ry) * (0.5 + eng * 0.25) + Math.sin(ry) * eng * 0.46;
+        const krault = dort(w, 'wollweiden/schafweide:fussel') ? 1 : 0, läuft = raus !== krault, vor = 0.5 + eng * 0.25 + raus * 2.15, quer = eng * 0.4 + raus * 0.05;
+        raus = approach(raus, krault, dt / 1.5);
+        fussel.x = x + Math.sin(ry) * vor + Math.cos(ry) * quer;
+        fussel.z = z + Math.cos(ry) * vor - Math.sin(ry) * quer;
+        fussel.y = heightAt(fussel.x, fussel.z) + 0.36 * (1 - smooth(0.45, 0.8, raus)) + 0.3 * smooth(0.2, 0.45, raus) * (1 - smooth(0.52, 0.85, raus));
+        fussel.pose = läuft ? 'geh' : krault ? 'sitz' : 'liegt';
+        fussel.heading = angleDamp(fussel.heading, ry + (läuft && !krault ? Math.PI : krault && !läuft ? -0.8 : 0), 9, dt);
         const flucht = w.regie.lage('krümel') ? null : ausflug(w), fort = w.regie.lage('krümel') ?? flucht, seit = gähntSeit(w);
         SPUR.slice(1).forEach((ende, i) => {
           const o = spur[i]!, a = SPUR[i]!;

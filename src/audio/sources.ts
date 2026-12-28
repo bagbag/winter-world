@@ -102,7 +102,7 @@ export function townSources(w: World): SoundSource[] {
     { id: 'skilift', kind: 'seilbahn', at: [101.5, 2, -1], near: 6, reach: 38, quarter: 4, level: hours(8.2, 16.6) },
     { id: 'see/tief', kind: 'wal', at: (_, out) => Object.assign(out, { x: LAKE.x, y: -4, z: LAKE.z, muffle: 0.3 }), near: 20, reach: 105, level: (q) => q.events.deep },
     { id: 'ballon', kind: 'ballon', near: 9, reach: 74, at: (q, out) => void Object.assign(out, Events.balloon(q.hour)), level: (q) => Events.balloon(q.hour).on },
-    { id: 'schlitten', kind: 'schlitten', near: 22, reach: 190, level: (q) => (q.events.t.schlitten! >= 0 ? 1 : 0), at: (q, out) => void Object.assign(out, Events.sleigh(Math.max(0, q.events.t.schlitten!) / Events.duration('schlitten'))) },
+    { id: 'schlitten', kind: 'schlitten', near: 22, reach: 190, level: (q) => (q.events.t.schlitten! >= 0 ? 1 : 0), at: (q, out) => { const { x, y, z } = q.weihnachtsmann.lage; Object.assign(out, { x, y, z }); } },
     { id: 'katze', kind: 'katze', at: [HALF_X + 13, 10, 19], near: 42, reach: 360, level: (q) => (q.events.t.katze! >= 0 ? 1 : 0) },
     { id: 'katze/auftritt', kind: 'katzengang', near: 42, reach: 420, level: (q) => (q.events.auftritt || versteckspiel(q)?.fund ? 1 : 0), at: (q, out) => {
       const a = q.events.auftritt;

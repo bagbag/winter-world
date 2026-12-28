@@ -4,13 +4,15 @@
  */
 import { clamp, lerp, smooth } from '../../core/math.ts';
 
-export const BONES = 21;
+export const BONES = 27;
 /** Zahlen je Figur in der Knochentextur: drei Zeilen einer 3x4-Lage je Knochen */
 export const STRIDE = BONES * 12;
 
 export const B = {
   hips: 0, chest: 1, head: 2, eyes: 3, browL: 4, browR: 5, mouth: 6, open: 7, armL: 8, foreL: 9, armR: 10, foreR: 11,
   thighL: 12, shinL: 13, footL: 14, thighR: 15, shinR: 16, footR: 17, skirt: 18, tip: 19, scarf: 20,
+  /** Überwurf: Mitte, links, rechts, je vorn und hinten. Er folgt Leib und Armen, hängt aber, wie Stoff hängt. */
+  drapeF: 21, drapeFL: 22, drapeFR: 23, drapeB: 24, drapeBL: 25, drapeBR: 26,
 } as const;
 
 /** Gelenkwerte. Hände gelten im Rahmen der Brust, Füße (Sohle unter dem Knöchel) im Rahmen der ganzen Figur. */
@@ -173,7 +175,17 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     flip(R2);
     put(out, o(i ? B.armR : B.armL), R1, s, sx, SHOULDER, 0, 1, k, 1);
     put(out, o(i ? B.foreR : B.foreL), R2, e, sx, SHOULDER - UPPER, 0, 1, k, 1);
+    drape(o(i ? B.drapeFR : B.drapeFL), out, sx, 1);
+    drape(o(i ? B.drapeBR : B.drapeBL), out, sx, -1);
     (i ? grip.r : grip.l).set(h);
+  }
+  // Beim Bücken hängt der Überwurf vorn herab und legt sich hinten auf den Rücken, beim Zurücklehnen umgekehrt.
+  const vor = Math.atan2(Rc[7]!, Rc[4]!);
+  move(p, Rc, 0, 0.8 - WAIST, 0, pc);
+  for (const [b, a] of [[B.drapeF, clamp(vor, -0.2, 1.1)], [B.drapeB, clamp(vor, -1.1, 0.2)]] as const) {
+    turn(L, -a, 0, 0);
+    mul(T, Rc, L);
+    put(out, o(b), T, p, 0, 0.8, 0);
   }
   // Beine
   let mean = 0;
@@ -223,6 +235,23 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     q[1] = c * y - d * z + g(J.rise);
     q[2] = d * y + c * z;
   }
+}
+/** Dreht den Stoff über der Schulter mit dem Arm, aber nicht um ihn herum. Der vordere (1) geht nur nach vorn mit, der hintere (-1) nur nach hinten, sonst zöge ein Arm ihn durch den Leib. */
+function drape(at: number, out: Float32Array, x: number, front: 1 | -1): void {
+  // Richtung des Oberarms im Rahmen der Brust
+  for (let k = 0; k < 3; k++) p[k] = e[k]! - s[k]!;
+  const along = (k: number): number => Rc[k]! * p[0]! + Rc[k + 3]! * p[1]! + Rc[k + 6]! * p[2]!, n = Math.hypot(p[0]!, p[1]!, p[2]!) || 1e-6;
+  let u = along(0) / n, v = along(1) / n, z = front * Math.max(-0.05, (front * along(2)) / n);
+  // Wer sich tief bückt, dem hängt er links und rechts herab, statt den Armen zu folgen.
+  const k = smooth(0.7, 1.3, Math.atan2(Rc[7]!, Rc[4]!));
+  u = lerp(u, front > 0 ? -Rc[3]! : 0, k); v = lerp(v, front > 0 ? -Rc[4]! : -0.8, k); z = lerp(z, front > 0 ? -Rc[5]! : 0.6, k);
+  // Kürzeste Drehung von „hinab“ dorthin. Höher als gut waagerecht rutscht der Stoff am Arm hinunter.
+  const side = Math.hypot(u, z) || 1e-6, a = Math.min(1.7, Math.atan2(side, -v)), c = Math.cos(a), d = Math.sin(a), q = 1 - c, kx = -z / side, kz = u / side;
+  L[0] = c + kx * kx * q; L[1] = -kz * d; L[2] = kx * kz * q;
+  L[3] = kz * d; L[4] = c; L[5] = -kx * d;
+  L[6] = kx * kz * q; L[7] = kx * d; L[8] = c + kz * kz * q;
+  mul(T, Rc, L);
+  put(out, at, T, s, x, SHOULDER, 0);
 }
 /** Ganze Figur um die Füße kippen (Sturz) oder heben (Hüpfer) */
 function tip(out: Float32Array, at: number, a: number, rise: number): void {

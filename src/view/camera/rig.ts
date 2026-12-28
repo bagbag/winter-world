@@ -330,6 +330,13 @@ export class CameraRig {
     this.fly(0);
     Object.assign(this.shown, this.now);
   }
+  /** Dort weitermachen, wo ein Platz die Kamera ohne Schleier hingeführt hat: genau dieser Blick, schon in diesem Bild. */
+  setze(to: Partial<View>, name: string): void {
+    this.remember();
+    this.place = name;
+    this.jump(to, true);
+    this.update(0, true);
+  }
   /** Liegt der Punkt in einem der offenen Räume? Dort findet die Kamera nach dem Film denselben Blick wieder. */
   drinnen({ x, y, z }: THREE.Vector3): boolean {
     return this.limits({ ...this.goal, x, y, z }).pitch[0] < 0;

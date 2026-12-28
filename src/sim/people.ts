@@ -32,6 +32,8 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'hebel'
   // zeigt mit dem Daumen hinter sich; steckt mit Kopf und Schultern in etwas und sucht
   | 'daumen' | 'steckt'
+  // kniet neben einem Tier und krault es hinter dem Ohr
+  | 'krault'
   // beugt sich über etwas und schaut hinein; lehnt sich rücklings an etwas, das atmet; hebt langsam den Kopf, immer höher; zuckt mit den Schultern
   | 'beugt' | 'angelehnt' | 'hochschau' | 'zuckt'
   // streckt die Arme nach etwas aus, das von oben kommt; sieht an, was er im Arm hält; verneigt sich

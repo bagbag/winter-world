@@ -5,7 +5,7 @@ import { TOWN_Z } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import type { CameraRig } from './camera/rig.ts';
 import { bodyKey } from './camera/subjects.ts';
-import type { Tree } from './forest.ts';
+import { TALL, type Tree } from './forest.ts';
 
 type Seen = { x: number; y: number; depth: number; ahead: boolean };
 export type Hit = { readonly target: Target; readonly at: Spot | null };
@@ -87,19 +87,27 @@ export class Picker {
     for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test(t.id, at, t.reach ?? (t.kind === 'hebel' ? 2 : 1.4), true);
     const home = this.port.atlas.things.find((t) => t.id === hit?.ref)?.place;
     for (const p of this.port.atlas.places) if (p.id !== home) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
-    const ground = this.rig.pick(px, py), tree = ground && this.tree(ground);
+    const ground = this.rig.pick(px, py), tree = this.tree(px, py, coarse);
     // Ein Haus fängt viel Umgebung ein; wer wirklich auf einen Baum tippt, meint ihn.
     if (tree && (!hit || (hit as { ref: Ref }).ref.startsWith('ort:')) && best > 0.35) return { target: 'baum', at: tree };
     if (hit) return { target: (hit as { ref: Ref }).ref, at: (hit as { at: Spot }).at };
     return { target: 'boden', at: ground };
   }
-  /** Der Baum am Blickpunkt; Zeiger auf der Krone treffen den Boden dahinter, deshalb zählt auch ein Stück davor. */
-  private tree(g: Spot): Spot | null {
-    const c = this.cam.position, d = Math.hypot(c.x - g.x, c.z - g.z) || 1, ux = (c.x - g.x) / d, uz = (c.z - g.z) / d;
-    let best: Spot | null = null, near = 1.1;
+  /** Der vorderste Baum unter dem Zeiger, vom Fuß bis zur Spitze. Hinter Häusern und Hügeln gilt er nicht. */
+  private tree(px: number, py: number, coarse: boolean): Spot | null {
+    const c = this.cam.position, d = this.v.set((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(this.cam).sub(c).normalize(), flat = d.x * d.x + d.z * d.z;
+    let best: Spot | null = null, near = Infinity;
+    if (flat < 1e-4) return null;
     for (const t of this.trees) {
-      const along = Math.min(3, Math.max(0, (t.x - g.x) * ux + (t.z - g.z) * uz)), r = Math.hypot(t.x - g.x - ux * along, t.z - g.z - uz * along) / t.s;
-      if (r < near) [near, best] = [r, { x: t.x, y: this.rig.set.sight.terrain.height(t.x, t.z), z: t.z }];
+      // Wo der Blick der Achse des Baums am nächsten kommt
+      const way = ((t.x - c.x) * d.x + (t.z - c.z) * d.z) / flat;
+      if (way <= 0 || way >= near) continue;
+      const aside = Math.hypot(c.x + d.x * way - t.x, c.z + d.z * way - t.z);
+      if (aside > 1.7 * t.s) continue;
+      const y = this.rig.set.sight.terrain.height(t.x, t.z), up = (c.y + d.y * way - y) / (TALL * t.s);
+      if (up < -0.03 || up > 1.03 || aside > (1.35 * (1 - 0.8 * up) + (coarse ? 0.25 : 0.1)) * t.s) continue;
+      const free = Math.max(0, 1 - (1.5 * t.s) / way);
+      if (this.rig.set.sight.clear(c.x, c.y, c.z, c.x + d.x * way, c.y + d.y * way, c.z + d.z * way, undefined, free)) [near, best] = [way, { x: t.x, y, z: t.z }];
     }
     return best;
   }

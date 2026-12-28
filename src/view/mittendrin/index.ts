@@ -1,6 +1,7 @@
 import type { World } from '../../sim/world.ts';
 import { LETZTE } from '../../regions/gipsgebirge/reissverschlussbahn/fahrplan.ts';
 import { zipfahrt } from '../../regions/gipsgebirge/reissverschlussbahn/platz.ts';
+import { hinein } from '../../regions/stadt/modellbauklub/platz.ts';
 import { gondelfahrt } from '../../regions/stadt/seilbahn-piste/platz.ts';
 import { within } from '../../sim/visit.ts';
 import type { BoardEntry, Order, PlaceId, Ref, Seat, VehicleId } from '../../contract.ts';
@@ -38,6 +39,7 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:schneemann': { verb: 'Schneemann bauen', los: amSchneemann },
   // Es gibt nur eine Katze. Sitzt sie gerade am Pult, ist sie schon gefunden.
   'ort:katzenwarte': { verb: 'Katze suchen', braucht: { da: (w) => w.events.t.katze! < 0, why: 'Die Katze ist gerade zu Besuch. Da ist sie!', hin: () => 'ort:schaltpult' }, los: anDerKatzenwarte },
+  'ort:klub': { verb: 'Hineinsinken', los: hinein },
   'ort:waldlichtung': { verb: 'Baum schütteln', los: amBaum },
   'ort:bahnhof': { verb: 'Wohin fährt der Zug?', los: anDerWeiche },
   'ort:wunschrad': { verb: 'Geschenk aussuchen', los: amWunschrad },
@@ -95,6 +97,7 @@ export function tafel(w: World): readonly BoardEntry[] {
   const mit = (on: VehicleId): Seat => ({ verb: 'Mit einsteigen', order: { kind: 'mitfahren', on, who: null } });
   return [
     ein('zug', 'Zug', mit(`${ZUG}0`)),
+    ein('kleinewelt', 'Kleine Welt', amOrt(w, 'ort:klub')),
     ein('ballon', 'Ballon', imFlug(w)),
     ein('kirche', 'Kirche', amOrt(w, 'ort:kirche')),
     ein('feuer', 'Lagerfeuer', amOrt(w, 'ort:burgruine')),

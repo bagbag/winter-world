@@ -11,11 +11,13 @@ const GAESTE: readonly Gast[] = [
   { x: 1.5, z: -INNEN.z + 0.86, ry: Math.PI, von: 10, bis: 22.4, pose: 'arbeit' },
   { x: 0.85, z: RUECK, ry: -0.15, von: 14, bis: 22.2, pose: 'schau', hold: 'becher' },
   { x: -INNEN.x + 0.24, z: 0.3, ry: Math.PI / 2, von: 19, bis: 22.6, pose: 'schau' },
-  { x: -0.85, z: VORN, ry: Math.PI, von: 19, bis: 22.5, pose: 'arbeit' },
-  { x: 1.1, z: VORN, ry: Math.PI + 0.2, von: 19, bis: 22.3, pose: 'plauder', hold: 'becher' },
+  { x: -1.75, z: VORN, ry: Math.PI, von: 19, bis: 22.5, pose: 'arbeit' },
+  { x: 1.95, z: VORN, ry: Math.PI + 0.2, von: 19, bis: 22.3, pose: 'plauder', hold: 'becher' },
   // Zaungäste auf der Mauerkrone
   { x: -AUSSEN.x + 0.2, z: -0.95, ry: Math.PI / 2, von: 13.5, bis: 18.8, pose: 'sitz', kind: true, oben: true },
   { x: -AUSSEN.x + 0.2, z: -0.1, ry: Math.PI / 2 + 0.1, von: 14.5, bis: 19.6, pose: 'sitz', kind: true, oben: true },
+  // Schaut durch ein Fernrohr dorthin, woher man in die Stadt hineinsinkt
+  { x: AUSSEN.x - 0.2, z: -1.7, ry: -ORT.ry, von: 8, bis: 22.6, pose: 'fernrohr', hold: 'fernrohr', kind: true, oben: true },
 ];
 /** Brennt das Licht über der Anlage? Solange jemand da ist. */
 export const offen = (w: World): boolean => w.hour > 9 && w.hour < ZU;

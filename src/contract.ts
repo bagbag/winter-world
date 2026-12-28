@@ -40,6 +40,8 @@ export type Place = {
   readonly rank: 1 | 2 | 3;
   /** Hat eine Haustür: Antippen klopft. */
   readonly door?: true;
+  /** Hier ist alles winzig: Die freie Kamera zeigt es ohne Unschärfe. */
+  readonly scharf?: true;
 };
 /**
  * Etwas zum Anfassen. Mehrere Stellungen laufen im Kreis.
@@ -210,7 +212,7 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
  */
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
-export type BoardPicture = 'zug' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
+export type BoardPicture = 'zug' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
 /** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren */
 export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
@@ -253,7 +255,7 @@ export interface ViewPort {
    * Was man auf diesem Platz tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
    * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.
    */
-  hint(): { readonly text: string; readonly due: boolean; readonly at: { readonly x: number; readonly y: number } | null } | null;
+  hint(): { readonly text: string; readonly due: boolean; readonly at: { readonly x: number; readonly y: number } | null; /** Der Satz ist selbst die Taste, etwa „Noch einen!“. */ readonly taste?: boolean } | null;
   /** Tut es, wie ein Tipp dorthin. Für Knopf, Tastatur und Vorleser. */
   touch(): void;
   /** Ob der Film in dieser Gegend Einstellungen hat */

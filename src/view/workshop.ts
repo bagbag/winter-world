@@ -341,9 +341,10 @@ export class Workshop {
         ry = Math.atan2(-at.dz, at.dx) * p.t;
       } else if (p.state === 'getragen') ry = w.people.list[p.carrier]!.heading;
       else if (p.state !== 'band') ry = ((p.id * 0.7) % 0.5) - 0.25;
-      const s = p.state === 'band' ? lerp(BIG, 1, smooth(2.6, 6, p.belt)) : p.state === 'wagen' ? 1 - p.t * 0.7 : p.state === 'getragen' ? 0.8 : 1;
+      const s = p.state === 'band' ? lerp(BIG, 1, smooth(2.6, 6, p.belt)) : p.state === 'wagen' ? 1 - p.t * 0.7 : p.state === 'getragen' ? 0.8 : p.state === 'schlitten' ? w.weihnachtsmann.paket(p).größe : 1;
       mat(B, x, y, z, 0, ry, 0, s);
-      this.gift(O, p, B, FULL);
+      // Über den Dächern steht keine Straßenlaterne: Dort hellt die Laterne am Schlitten es auf.
+      this.gift(O, p, B, FULL, 0, p.state === 'schlitten' && y > 3 ? 1 + 3.5 * (1 - w.daylight) : 1);
       this.star(O, p, w);
       // Das gemalte Kärtchen erkennt man nur von Nahem
       if (!cam || V.setFromMatrixPosition(cam.matrixWorld).distanceToSquared(V2.set(x, y, z)) < 45 * 45) this.card(O, p, mat(K, -0.25, 0.3, 0.485, 0, 0, 0.12, 0.5));
@@ -353,15 +354,15 @@ export class Workshop {
     O.end();
   }
   /** Eingepacktes Geschenk, je nach Fortschritt mit Band und Schleife */
-  private gift(O: Puppets, p: Parcel, base: THREE.Matrix4, L: Look, lift = 0): void {
+  private gift(O: Puppets, p: Parcel, base: THREE.Matrix4, L: Look, lift = 0, hell = 1): void {
     const h = TALL[p.kind], s = BOX_W + 0.02;
     const put = (n: string, m: THREE.Matrix4, c?: THREE.Color) => O.put(n, T.multiplyMatrices(base, m), c);
-    farbton(hue, p.hue, 0.6, 0.5);
+    farbton(hue, p.hue, 0.6, 0.5).multiplyScalar(hell);
     if (p.paper) put('paket', mat(A, 0, lift, 0, 0, 0, 0, s, h, s), hue);
     else put('zeitung', mat(A, 0, lift, 0, 0, 0, 0, s, h, s));
     if (p.id === this.rider) return;
     const red = p.hue < 0.04 || p.hue > 0.95;
-    tint.copy(red ? GOLD : RIBBON);
+    tint.copy(red ? GOLD : RIBBON).multiplyScalar(hell);
     if (p.ribbon) {
       if (L.band1 > 0) put('band1', mat(A, 0, 0, 0, 0, 0, 0, s * 1.012, h * L.band1 * 1.008, s), tint);
       if (L.band2 > 0) put('band2', mat(A, 0, 0, 0, 0, 0, 0, s, h * L.band2 * 1.008, s * 1.012), tint);

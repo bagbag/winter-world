@@ -5,7 +5,7 @@ import { ausflug } from './ausreisser.ts';
 import { MITTE } from './masse.ts';
 import { zählen, zählung } from './zaehlen.ts';
 
-const weide = von(MITTE[0], MITTE[1], 0), rahmen = von(MITTE[0] + 8.9, MITTE[1] + 16.6, 0.1);
+const weide = von(MITTE[0], MITTE[1], 0), rahmen = von(MITTE[0] + 8.9, MITTE[1] + 16.6, 0.1), pantoffel = von(MITTE[0] - 2.6, MITTE[1] + 15.8, 1);
 type Halt = { readonly at: XZ; readonly face?: XZ; readonly note?: string; readonly arbeit?: true };
 /** Runde durch die Herde: Jeder Punkt hält Abstand zu den Plätzen in masse.ts. Wer angesehen wird, steht dabei. */
 const RUNDE: readonly Halt[] = ([
@@ -37,6 +37,7 @@ export const life: Life = {
       { hour: 6, text: 'klappt den Wagen auf und sucht den zweiten Handschuh', at: 'heim' },
       { hour: 7.2, text: 'geht zur Herde', unterwegs: true, visit: 'wollweiden/schafweide:hüten' },
       { hour: 11, text: 'hat eine lose Stecknadel gehört', unterwegs: true, visit: 'wollweiden/schafweide:flicken' },
+      { hour: 11.65, text: 'geht Fussel kraulen', unterwegs: true, visit: 'wollweiden/schafweide:fussel' },
       { hour: 12.6, text: 'will heute bis vierzehn kommen', unterwegs: true, visit: 'wollweiden/schafweide:zählen' },
       { hour: 14.6, text: 'geht wieder zur Herde', unterwegs: true, visit: 'wollweiden/schafweide:hüten' },
       { hour: 18.6, text: 'bringt seine Zahl in die Spinnerei', unterwegs: true, visit: 'wollweiden/spinnerei:zwirns-platz' },
@@ -64,6 +65,10 @@ export const life: Life = {
     {
       id: 'wollweiden/schafweide:flicken', kind: 'helfen', node: 'zaun', room: [{ at: weide(-8.2, 12.75), face: weide(-8.2, 11.4), via: [weide(-5.6, 13)] }],
       stay: [900, 900], appeal: () => 0, pose: 'arbeit', notes: ['steckt den Zaun wieder fest', 'zieht einen Faden nach. Er ist länger als gedacht'],
+    },
+    {
+      id: 'wollweiden/schafweide:fussel', kind: 'helfen', node: 'zaun', room: [{ at: pantoffel(-0.6, 2.7), face: pantoffel(0.05, 2.65), via: [pantoffel(2.4, 3.3), pantoffel(0, 3.7)] }],
+      stay: [900, 900], appeal: () => 0, pose: 'krault', notes: ['krault Fussel hinter dem Ohr', 'sagt Fussel, dass er der beste Hund am ganzen Tisch ist'],
     },
     {
       id: 'wollweiden/schafweide:zählen', kind: 'helfen', node: 'zählen', room: [{ at: seat, face: rahmen(0.2, 0), via: [rahmen(0.2, 1.3)], lift: 0.26 }],

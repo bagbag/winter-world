@@ -8,8 +8,8 @@ export type Detail = 0 | 1 | 2;
 /** Farbtopf eines Bauteils. Steht im dritten Wert von `aMat`, den Figuren sonst nicht brauchen. */
 export const TINT = { none: 0, skin: 1, hair: 2, hat: 3, hatTrim: 4, coat: 5, trim: 6, neck: 7, legs: 8, shoes: 9, gloves: 10, extra: 11 } as const;
 export type Tint = keyof typeof TINT;
-/** Woran ein Bauteil hängt; „torso“, „arm“ und „leg“ biegen weich über ein Gelenk. */
-export type Hang = 'torso' | 'hips' | 'chest' | 'head' | 'eyes' | 'browL' | 'browR' | 'mouth' | 'open' | 'armL' | 'armR' | 'handL' | 'handR' | 'legL' | 'legR' | 'footL' | 'footR' | 'tip' | 'scarf' | `b${number}`;
+/** Woran ein Bauteil hängt; „torso“, „arm“ und „leg“ biegen weich über ein Gelenk, „drape“ liegt über Schultern und Oberarmen. */
+export type Hang = 'torso' | 'hips' | 'chest' | 'head' | 'eyes' | 'browL' | 'browR' | 'mouth' | 'open' | 'armL' | 'armR' | 'handL' | 'handR' | 'legL' | 'legR' | 'footL' | 'footR' | 'tip' | 'scarf' | 'drape' | `b${number}`;
 export type Layer = { readonly hang: Hang; readonly key: string; readonly make: (g: Geo, d: Detail) => void };
 
 const RING = [12, 7, 6] as const;
@@ -59,7 +59,7 @@ export type Chunk = { n: number; pos: Float32Array; nor: Float32Array; col: Floa
 
 const HOLDS: Partial<Record<Hang, number>> = { hips: B.hips, chest: B.chest, head: B.head, eyes: B.eyes, browL: B.browL, browR: B.browR, mouth: B.mouth, open: B.open, handL: B.foreL, handR: B.foreR, footL: B.footL, footR: B.footR, tip: B.tip, scarf: B.scarf };
 /** Zwei Knochen und der Anteil des zweiten */
-function weigh(hang: Hang, y: number, out: Uint8Array, i: number): void {
+function weigh(hang: Hang, x: number, y: number, z: number, out: Uint8Array, i: number): void {
   let a: number, b: number, w = 0;
   if (hang === 'torso') {
     a = B.hips;
@@ -75,6 +75,10 @@ function weigh(hang: Hang, y: number, out: Uint8Array, i: number): void {
     a = hang === 'armL' ? B.armL : B.armR;
     b = a + 1;
     w = smooth(SHOULDER - UPPER + 0.045, SHOULDER - UPPER - 0.045, y);
+  } else if (hang === 'drape') {
+    a = z > 0 ? B.drapeF : B.drapeB;
+    b = a + (x > 0 ? 1 : 2);
+    w = smooth(0.06, 0.2, Math.abs(x));
   } else if (hang === 'legL' || hang === 'legR') {
     a = hang === 'legL' ? B.thighL : B.thighR;
     b = a + 1;
@@ -123,7 +127,7 @@ function weld(layer: Layer, d: Detail): Chunk {
     }
     out.glow[v] = m[i * 4 + 1]!;
     out.tint[v] = m[i * 4 + 2]!;
-    weigh(layer.hang, p[i * 3 + 1]!, out.skin, v * 4);
+    weigh(layer.hang, p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!, out.skin, v * 4);
   });
   // Entartete Dreiecke an Polen weglassen
   let q = 0;
@@ -178,7 +182,8 @@ export function bake(layers: readonly Layer[], colors: Partial<Record<Tint, numb
         shade = 1 - 0.2 * smooth(0.5, 0.24, y);
         const t = 1 + (G - 1) * (1 - 0.6 * smooth(0.66, 0.79, y));
         x *= t;
-        z *= t;
+        // Vorn wird der Überwurf mit dem Bauch kaum tiefer: Die Arme sind bei allen gleich lang, sonst blieben die Hände darunter stecken.
+        z *= h === 'drape' && z > 0 ? 0.75 + t / 4 : t;
       }
       pos[v * 3] = x;
       pos[v * 3 + 1] = y;

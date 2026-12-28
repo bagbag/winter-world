@@ -15,7 +15,8 @@ const FINE = 110, MIDDLE = 40;
 const SLACK = 0.06;
 /** Dauer des Übergangs in Sekunden. Er läuft immer zu Ende, auch wenn die Kamera steht. */
 const FADE = 0.35;
-const TALL = 4.4;
+/** Höhe eines Baums der Größe 1 */
+export const TALL = 4.4;
 const CELL = 40;
 
 /** Wie weit die Wipfel im Wind ausschlagen. Gerechnet wird im Eckenshader; Schatten bleiben stehen. */
@@ -192,6 +193,11 @@ export class Forest {
   rüttelt(x: number, z: number): void {
     stoß.value.set(x, z, 0, 0);
     this.geschüttelt = 0;
+  }
+  /** Andere Welt: Dort hat niemand geschüttelt. */
+  still(): void {
+    this.geschüttelt = KAHL + WEISS;
+    stoß.value.set(0, 0, 0, 0);
   }
   schwingt(dt: number, calm: boolean): void {
     const t = (this.geschüttelt = Math.min(KAHL + WEISS, this.geschüttelt + dt));

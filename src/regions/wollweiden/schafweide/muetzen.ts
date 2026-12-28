@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose } from '../../model.ts';
-import { C, DRY, TAU, tile, button, circle, model, pompon, slab, stub, surface, ring, yarn, type Surface } from './kit.ts';
+import { C, DRY, TAU, tile, button, circle, model, fell, slab, stub, surface, ring, yarn, type Surface } from './kit.ts';
 import { HERDE, garnfarbe, type Schaf } from './schaf.ts';
 
 /*
@@ -34,7 +34,7 @@ const hats: readonly Part[] = HERDE.flatMap((s, i): Part[] => {
   const at = seat(i), k = size(s);
   return [
     { name: `mütze${i}`, at, draw: (g) => hat(g, s) },
-    { name: `bommel${i}`, at, draw: (g) => pompon(g, 0.17 * k, 36, garnfarbe(s, i), i + 60, { y: 0.52 * k, fine: 7 }) },
+    { name: `bommel${i}`, at, draw: (g) => fell(g, 0.175 * k, 10, garnfarbe(s, i), i + 60, { y: 0.52 * k }) },
   ];
 });
 const roof: Surface = (u, v) => { const x = (u - 0.5) * 7.3, t = (v - 0.5) * 2; return [x, 3.42 - Math.abs(t) * 0.5 + 0.03 * Math.sin(u * 14) * Math.abs(t), t * 0.95]; };

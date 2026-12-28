@@ -24,7 +24,7 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort */ schein?: readonly [x: number, y: number, z: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 const wach = (): number => 0;
@@ -455,6 +455,7 @@ export class FolkView {
       this.hand.value.set(V.x, V.y, V.z, 1 - day);
     }
     // Das Lämpchen über dem Hebel scheint ihr ins Gesicht, hell erst, wenn der Strom wieder da ist.
+    if (f.schein && !this.hand.value.w) this.hand.value.set(...f.schein, 1 - day);
     if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * lerp(0.4, 1, smooth(1.1, 1.7, t.since)) * (1 - smooth(3, 3.2, t.since)));
     if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
     if (f.pet) this.dog(f, t, base, dt, time, eye);

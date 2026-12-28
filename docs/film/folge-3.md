@@ -88,7 +88,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Smidgen, are you in the spoon?
 
 **2.3 Im Pantoffel** · 7 s
-- **Bild:** Zwirn kriecht mit Kopf und Schultern in den großen Pantoffel. Der Pantoffel wackelt, und Fussel, der dort wohnt, macht ihm Platz und schaut zu.
+- **Bild:** Zwirn steht vor dem großen Pantoffel, beugt sich mit Kopf und Schultern über den Rand hinein und hält sich suchend die Hand über die Augen. Der Pantoffel wackelt, und Fussel, der dort wohnt, macht ihm Platz und schaut zu.
 - **Freude:** Da wohnt doch jemand!
 - **Kamera:** Schräg von der Seite: karierte Kappe, Sohle und Kragen, damit jeder den Pantoffel erkennt. **Ton:** Rumpeln, dann ein lautes Wuff.
 - **Auslöser:** Zwirn an der Hundehütte. **Ersatz:** Zwirn beugt sich nur hinein, derselbe Text.
@@ -96,7 +96,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Are you in the slipper? Woof!
 
 **2.4 Hinter dir!** · 12 s
-- **Bild:** Hinten ragt Zwirns Po aus dem Pantoffel. Ganz vorn hüpft Krümel groß durchs Bild, bleibt kurz stehen, schaut zum Po und hüpft weiter. Dann kommt Zwirn heraus und schaut sich um, einen Moment zu spät.
+- **Bild:** Zwirn beugt sich links in den Pantoffel, der Po ragt heraus, und Fussel schaut rechts daneben zu uns. Ganz vorn hüpft Krümel groß durchs Bild, bleibt kurz stehen, schaut zum Po und hüpft weiter. Dann kommt Zwirn heraus und schaut sich um, einen Moment zu spät.
 - **Freude:** Der beste Ruf der Folge: Beide sind zu sehen, nur Zwirn sieht nichts.
 - **Kamera:** Von vorn auf den Eingang, tief am Boden, Krümel dicht vor der Kamera. Kein Schwenk. **Ton:** Xylophon, dazu gedämpfte Tuba aus dem Pantoffel. Nach dem Text drei Sekunden Platz.
 - **Auslöser:** Krümel läuft auf fester Bahn vor dem Eingang vorbei, solange Zwirn drinsteckt. **Ersatz:** Krümel steht vorn, statt zu hüpfen. Ohne einen von beiden entfällt die Einstellung.

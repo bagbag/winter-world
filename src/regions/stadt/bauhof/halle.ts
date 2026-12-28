@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
 import type { Stuff } from '../../../view/surface.ts';
 import type { InteriorPlan } from '../../contract.ts';
@@ -516,6 +517,11 @@ export const breakRoom: Draw = (f) => {
 
 /* -------------------------------------------- Der Schlitten auf den Böcken */
 /** Bug nach +z, Unterkante der Kufen bei 0 */
+const BORD: readonly (readonly [z: number, h: number])[] = Array.from({ length: 15 }, (_, i) => {
+  const t = i / 14;
+  return [-1.05 + t * 2, 0.32 + 0.4 * (1 - t) ** 2 + 0.57 * Math.max(0, t - 0.55) ** 1.6];
+});
+const BORDWAND = new THREE.ExtrudeGeometry(new THREE.Shape([[-1.05, 0], [0.95, 0], ...[...BORD].reverse()].map(([z, h]) => new THREE.Vector2(z, h))), { depth: 0.05, bevelEnabled: false }).translate(0, 0, -0.025).rotateY(-Math.PI / 2);
 export const sleigh: Draw = (g) => {
   const R = 0xb5261f, K = C.messing, brass = { stuff: 'metall' } as const;
   for (const s of [-1, 1]) {
@@ -528,11 +534,8 @@ export const sleigh: Draw = (g) => {
     });
     for (const z of [-0.75, 0, 0.6]) g.beam([x, 0.04, z], [x * 0.85, 0.42, z], 0.025, K, brass);
     // Bordwand mit Schwung: hinten hoch, vorn aufgebogen
-    times(9, (i) => {
-      const t = i / 8, h = 0.32 + 0.4 * (1 - t) ** 2 + 0.26 * Math.max(0, t - 0.6) ** 1.2 * 2.2;
-      g.box(0.05, h, 0.24, s * 0.44, 0.42, -0.95 + t * 1.8, R);
-      g.box(0.07, 0.04, 0.25, s * 0.44, 0.42 + h, -0.95 + t * 1.8, K, brass);
-    });
+    g.add(BORDWAND, s * 0.44, 0.42, 0, 1, 1, 1, R);
+    times(BORD.length - 1, (i) => g.beam([s * 0.44, 0.44 + BORD[i]![1], BORD[i]![0]], [s * 0.44, 0.44 + BORD[i + 1]![1], BORD[i + 1]![0]], 0.034, K, brass));
     g.ball(0.07, s * 0.44, 0.92, 0.95, K, brass, 12);
   }
   g.box(0.86, 0.06, 1.95, 0, 0.4, -0.05, R);

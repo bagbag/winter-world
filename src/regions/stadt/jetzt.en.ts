@@ -2,7 +2,7 @@ import type { Texte } from '../../sprache/index.ts';
 
 export default {
   'Eine sehr große Katze schaut herein': 'A very big cat is looking in',
-  'Etwas mit Glöckchen fliegt vorbei': 'Something with little bells is flying past',
+  'Der Weihnachtsmann ist unterwegs': 'Father Christmas is out and about',
   'Polarlicht über den Bergen': 'Northern lights over the mountains',
   'Feuerwerk über dem Markt': 'Fireworks over the market',
   'Schneesturm. Mützen festhalten': 'Snowstorm. Hold on to your hats',

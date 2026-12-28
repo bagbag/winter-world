@@ -14,6 +14,7 @@ export default {
   'Dein Wunsch ist angekommen und wird gerade gelesen. Folge dem goldenen Stern.': 'Your wish has arrived and is being read. Follow the golden star.',
   'Dein Geschenk wird gerade gebaut. Folge dem goldenen Stern.': 'Your present is being made. Follow the golden star.',
   'Dein Geschenk wird gerade eingepackt. Folge dem goldenen Stern.': 'Your present is being wrapped. Follow the golden star.',
+  'Dein Geschenk fliegt heute mit dem Weihnachtsmann.': 'Your present is flying with Father Christmas today.',
   'Dein Geschenk rollt gerade zum Päckchenzug.': 'Your present is rolling towards the parcel train.',
   'Dein Geschenk fährt mit dem Päckchenzug.': 'Your present is riding on the parcel train.',
   'Dein Geschenk wartet am Bahnhof auf den Lieferwagen.': 'Your present is waiting for the van at the station.',

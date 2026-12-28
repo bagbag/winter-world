@@ -9,7 +9,7 @@ export const jetzt: readonly Jetzt[] = [
   ...werkstatt,
   ...Object.entries(SZENEN).map(([was, { text, at }]): Jetzt => ({ id: `szene-${was}`, text, at, weight: 6, when: (w) => w.events.szene?.was === was })),
   { id: 'katze', text: 'Eine sehr große Katze schaut herein', at: 'ort:schaltpult', weight: 9, when: läuft('katze') },
-  { id: 'schlitten', text: 'Etwas mit Glöckchen fliegt vorbei', at: 'ort:kirche', weight: 9, when: läuft('schlitten') },
+  { id: 'schlitten', text: 'Der Weihnachtsmann ist unterwegs', at: 'ort:bauhof', weight: 9, when: läuft('schlitten') },
   { id: 'polarlicht', text: 'Polarlicht über den Bergen', at: 'ort:sternwarte', weight: 8, when: (w) => w.events.aurora > 0.05 },
   { id: 'feuerwerk', text: 'Feuerwerk über dem Markt', at: 'ort:markt', weight: 8, when: läuft('feuerwerk') },
   { id: 'sternregen', text: 'Es regnet Sternschnuppen', at: 'ort:sternwarte', weight: 7, when: (w) => w.events.regen !== null },

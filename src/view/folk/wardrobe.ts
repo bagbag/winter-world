@@ -19,7 +19,9 @@ function head(o: Outfit): Layer[] {
   const out: Layer[] = [];
   const add = (hang: Hang, key: string, make: Layer['make']) => void out.push({ hang, key, make });
   const ears = o.hair !== 'bob' && o.hair !== 'lang' && o.hat !== 'kopftuch';
-  add('head', `kopf-${o.nose}-${ears}`, (g, d) => {
+  // Er lacht so breit, dass man es über dem Bart sieht.
+  const froh = o.extras.includes('weihnachtsmann');
+  add('head', `kopf-${o.nose}-${ears}${froh ? '-froh' : ''}`, (g, d) => {
     g.q = TINT.skin;
     g.ball(R, 0, Y, 0, 0xffffff, { sy: 0.98 }, [18, 11, 7][d]);
     if (d > 1) return;
@@ -31,7 +33,7 @@ function head(o: Outfit): Layer[] {
     if (d) return;
     for (const [s] of L) {
       if (ears) g.ball(0.038, s * R, 0.985, -0.005, 0xf6dcd0, { sx: 0.55, sy: 1.15 }, 7);
-      g.ball(0.036, s * 0.103, 0.948, front(0.103, 0.948) - 0.004, 0xf28f7c, { sz: 0.42, sy: 0.8, ry: s * 0.6 }, 8);
+      g.ball(froh ? 0.045 : 0.036, s * 0.103, froh ? 0.958 : 0.948, front(0.103, 0.948) - (froh ? 0 : 0.004), froh ? 0xf0705c : 0xf28f7c, { sz: froh ? 0.6 : 0.42, sy: 0.8, ry: s * 0.6 }, 8);
     }
   });
   if (o.freckles)
@@ -51,8 +53,9 @@ function head(o: Outfit): Layer[] {
       g.q = TINT.hair;
       if (d < 2) g.ball(0.026, s * FACE.browX, FACE.browY, front(0.066, FACE.browY) + 0.003, 0xb8b0a8, { sy: 0.3, sz: 0.35, ry: s * 0.4, rz: -s * 0.12 }, [8, 4][d]);
     });
-  add('mouth', 'mund', (g, d) => {
-    if (d < 2) g.add(new THREE.TorusGeometry(0.041, 0.0068, d ? 3 : 5, d ? 5 : 9, Math.PI * 0.84).toNonIndexed(), 0, 0.957, front(0, 0.94) - 0.002, 1, 1, 1, 0x8e3a32, { rz: Math.PI * 1.08, rx: 0.36 });
+  add('mouth', froh ? 'mund-froh' : 'mund', (g, d) => {
+    if (d < 2 && froh) g.add(new THREE.TorusGeometry(0.056, 0.0125, d ? 3 : 5, d ? 5 : 9, Math.PI * 0.8).toNonIndexed(), 0, 0.928, 0.172, 1, 1, 1, 0xb23a34, { rz: Math.PI * 1.1, rx: 0.2 });
+    else if (d < 2) g.add(new THREE.TorusGeometry(0.041, 0.0068, d ? 3 : 5, d ? 5 : 9, Math.PI * 0.84).toNonIndexed(), 0, 0.957, front(0, 0.94) - 0.002, 1, 1, 1, 0x8e3a32, { rz: Math.PI * 1.08, rx: 0.36 });
   });
   add('open', 'rachen', (g, d) => {
     if (d === 2) return;
@@ -200,9 +203,9 @@ function hat(o: Outfit): Layer[] {
   const out: Layer[] = [], y = 1.076, z = -0.012, tilt = -0.13;
   const cap = (g: Geo, d: Detail, rows: readonly Row[], c = 0xffffff, more: { rx?: number; rz?: number; flat?: number; seg?: number } = {}) => turned(g, d, rows, c, { y, z, rx: tilt, ...more });
   const band = (g: Geo, d: Detail, r: number, t: number, at = 0, c = 0xffffff) => g.add(new THREE.TorusGeometry(r, t, [6, 4, 3][d]!, [18, 10, 6][d]!).toNonIndexed(), 0, y + at, z - at * tilt, 1, 1, 1, c, { rx: HALF + tilt });
-  const pom = (g: Geo, d: Detail, r: number, py: number, pz: number) => {
-    g.ball(r, 0, py, pz, 0xffffff, {}, [9, 6, 4][d]);
-    if (!d) for (let i = 0; i < 9; i++) g.ball(r * 0.42, Math.sin(i * 2.4) * r * 0.75 * Math.sqrt(1 - ((i / 4.5) - 1) ** 2 * 0.9), py + r * 0.8 * (i / 4.5 - 1), pz + Math.cos(i * 2.4) * r * 0.75 * Math.sqrt(1 - ((i / 4.5) - 1) ** 2 * 0.9), i % 2 ? 0xf2f2f2 : 0xffffff, {}, 5);
+  const pom = (g: Geo, d: Detail, r: number, py: number, pz: number, px = 0) => {
+    g.ball(r, px, py, pz, 0xffffff, {}, [9, 6, 4][d]);
+    if (!d) for (let i = 0; i < 9; i++) g.ball(r * 0.42, px + Math.sin(i * 2.4) * r * 0.75 * Math.sqrt(1 - ((i / 4.5) - 1) ** 2 * 0.9), py + r * 0.8 * (i / 4.5 - 1), pz + Math.cos(i * 2.4) * r * 0.75 * Math.sqrt(1 - ((i / 4.5) - 1) ** 2 * 0.9), i % 2 ? 0xf2f2f2 : 0xffffff, {}, 5);
   };
   const add = (hang: Hang, key: string, make: Layer['make']) => void out.push({ hang, key: `${k}-${key}`, make });
   const dome: Row[] = [[0, 0.181], [0.04, 0.18], [0.085, 0.158], [0.125, 0.108], [0.145, 0.05], [0.15, 0]];
@@ -330,13 +333,17 @@ function hat(o: Outfit): Layer[] {
         break;
     }
   });
+  const weit = o.extras.includes('weihnachtsmann');
   if (k === 'bommel' || k === 'zipfel')
-    add('tip', 'bommel', (g, d) => {
+    // Seine Mütze kippt zur Seite: So ist der Bommel auch von vorn und von weitem zu sehen.
+    add('tip', weit ? 'bommel-weit' : 'bommel', (g, d) => {
       if (k === 'zipfel') {
         g.q = TINT.hat;
-        g.cone(0.074, 0.22, 0, 1.3, -0.105, 0xffffff, { rx: -0.85 }, [10, 6, 4][d]);
+        if (weit) g.cone(0.076, 0.26, 0.075, 1.28, -0.05, 0xffffff, { rz: -1.05, rx: -0.2 }, [10, 6, 4][d]);
+        else g.cone(0.074, 0.22, 0, 1.3, -0.105, 0xffffff, { rx: -0.85 }, [10, 6, 4][d]);
       }
       g.q = TINT.hatTrim;
+      if (weit) return pom(g, d, 0.095, 1.435, -0.075, 0.2);
       pom(g, d, 0.058, k === 'zipfel' ? 1.47 : 1.262, k === 'zipfel' ? -0.235 : -0.035);
     });
   return out;
@@ -365,7 +372,7 @@ function clothes(o: Outfit): Layer[] {
   const fz = (y: number) => radius(rows, y) * FLAT;
   const button = (g: Geo, x: number, y: number, r = 0.0165) => g.ball(r, x, y, Math.sqrt(Math.max(0, 1 - (x / radius(rows, y)) ** 2)) * fz(y) + 0.004, 0xffffff, { sz: 0.55 }, 7);
   add('torso', 'rumpf', (g, d) => {
-    g.q = c === 'latz' ? TINT.trim : TINT.coat;
+    g.q = c === 'latz' || c === 'poncho' ? TINT.trim : TINT.coat;
     turned(g, d, d === 2 ? rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 3 === 1) : d ? rows.filter((_, i) => i !== 1 && (c === 'stepp' || i % 2 === 0 || i === rows.length - 1)) : rows, 0xffffff, { flat: FLAT, seg: 1.1 });
     if (d === 2) return;
     // Unterseite, damit man beim Hinsetzen nicht hineinsieht
@@ -423,8 +430,10 @@ function clothes(o: Outfit): Layer[] {
   for (const [s, n] of L) {
     add(`arm${n}`, 'ärmel', (g, d) => {
       const x = s * 0.175, wide = c === 'talar' || c === 'kittel' ? 0.014 : c === 'stepp' ? 0.01 : 0;
-      g.q = c === 'latz' ? TINT.trim : TINT.coat;
+      g.q = c === 'latz' || c === 'poncho' ? TINT.trim : TINT.coat;
       if (d === 2) return void turned(g, d, [[0.395, 0.052], [0.575, 0.05], [0.78, 0.05]], 0xffffff, { x, seg: 0.7 });
+      // Unter dem Überwurf endet der Ärmel am Oberarm, die Schulter ist sein Stoff.
+      if (c === 'poncho') return void turned(g, d, d ? [[0.432, 0.054], [0.575, 0.052], [0.7, 0.05]] : [[0.432, 0.03], [0.436, 0.056], [0.46, 0.057], [0.475, 0.05], [0.575, 0.052], [0.65, 0.053], [0.7, 0.048]], 0xffffff, { x, seg: 0.72 });
       if (d) return void turned(g, d, [[0.432, 0.054 + wide], [0.575, 0.054 + wide], [0.715, 0.059], [0.785, 0.02]], 0xffffff, { x, seg: 0.72 });
       const puff = c === 'stepp' && !d;
       turned(g, d, puff
@@ -452,17 +461,18 @@ function clothes(o: Outfit): Layer[] {
       if (d) return void turned(g, d, [[0.12, 0.05 + w * 0.5], [0.24, 0.056 + w * 0.7], [0.42, 0.06 + w]], 0xffffff, { x, seg: 0.66 });
       turned(g, d, [[0.12, 0.046 + w * 0.5], [0.18, 0.052 + w * 0.6], [0.24, 0.055 + w * 0.7], [0.3, 0.059 + w], [0.37, 0.062 + w], [0.42, 0.055 + w]], 0xffffff, { x, seg: 0.66 });
     });
-    add(`b${n === 'L' ? 13 : 16}`, 'schaft', (g, d) => {
+    const odd = n === 'R' && o.extras.includes('weihnachtsmann'), boot = odd ? TINT.extra : TINT.shoes, other = odd ? '-zwei' : '';
+    add(`b${n === 'L' ? 13 : 16}`, `schaft${other}`, (g, d) => {
       if (d === 2) return;
       const x = s * 0.075;
-      g.q = TINT.shoes;
+      g.q = boot;
       turned(g, d, d ? [[0.055, 0.046], [0.148, 0.064]] : [[0.055, 0.044], [0.09, 0.053], [0.142, 0.063], [0.15, 0.05]], 0xffffff, { x, seg: 0.66 });
       g.q = TINT.gloves;
       if (!d) turned(g, 0, [[0.138, 0.055], [0.14, 0.0665], [0.155, 0.0665], [0.158, 0.05]], 0xffffff, { x, seg: 0.66 });
     });
-    add(`foot${n}`, 'schuh', (g, d) => {
+    add(`foot${n}`, `schuh${other}`, (g, d) => {
       const x = s * 0.075;
-      g.q = TINT.shoes;
+      g.q = boot;
       g.ball(0.061, x, 0.047, 0.032, 0xffffff, { sx: 0.95, sy: 0.7, sz: 1.52 }, [11, 6, 4][d]);
       if (d) return;
       g.ball(0.055, x, 0.06, 0.0, 0xffffff, {}, 7);
@@ -470,18 +480,57 @@ function clothes(o: Outfit): Layer[] {
       for (const z of [0.05, 0.072]) g.beam([x - 0.022, 0.088 - (z - 0.05) * 0.35, z], [x + 0.022, 0.088 - (z - 0.05) * 0.35, z], 0.005, 0xe9dcc3, { q: 0 });
     });
   }
-  if (c === 'poncho')
-    add('chest', 'überwurf', (g, d) => {
-      const p: Row[] = [[0.475, 0.275], [0.49, 0.278], [0.56, 0.256], [0.65, 0.222], [0.725, 0.17], [0.775, 0.1], [0.81, 0.066]];
-      g.q = TINT.coat;
-      turned(g, d, d ? p.filter((_, i) => i % 2 === 0) : p, 0xffffff, { flat: 0.8, seg: 1.1 });
-      if (d === 2) return;
-      turned(g, d, [[0.56, 0.2], [0.476, 0.272]], 0x808080, { flat: 0.8 });
-      g.q = TINT.trim;
-      for (const y of d ? [0.53] : [0.515, 0.555, 0.655]) turned(g, d, [[y - 0.01, radius(p, y - 0.01) - 0.008], [y - 0.009, radius(p, y - 0.009) + 0.004], [y + 0.009, radius(p, y + 0.009) + 0.004], [y + 0.01, radius(p, y) - 0.01]], 0xffffff, { flat: 0.8, seg: 1.1 });
-      if (!d) for (let i = 0; i < 22; i++) g.beam([Math.sin(i * 0.2856) * 0.274, 0.48, Math.cos(i * 0.2856) * 0.274 * 0.8], [Math.sin(i * 0.2856) * 0.282, 0.45, Math.cos(i * 0.2856) * 0.282 * 0.8], 0.0055, 0xffffff);
-    });
+  if (c === 'poncho') add('drape', 'überwurf', poncho);
   return out;
+}
+
+/** Vom Hals zum Saum: Anteil des Wegs, Breite, Tiefe / Breite. Über der Schulter ist er flach, denn darunter liegen die Arme. */
+const CLOTH = [[0, 0.07, 1], [0.07, 0.12, 0.9], [0.16, 0.19, 0.7], [0.28, 0.236, 0.66], [0.44, 0.256, 0.7], [0.52, 0.262, 0.72], [0.6, 0.268, 0.74], [0.68, 0.274, 0.76], [0.76, 0.279, 0.78], [0.84, 0.284, 0.79], [1, 0.29, 0.8]] as const;
+/** Zwischen diesen Ringen ist der Streifen eingewebt. */
+const WOVEN = [4, 6, 8];
+/** Ein Tuch mit Loch für den Kopf: fällt über Schultern und Oberarme, vorn und hinten länger als an den Seiten. */
+function poncho(g: Geo, d: Detail): void {
+  const seg = d ? 8 : 28, rings = d ? [0, 2, 3, 4, 5, 6, 7, 10] : CLOTH.map((_, i) => i), pos: number[] = [], idx: number[] = [];
+  const ring = (t: number, r: number, flat: number): void => {
+    for (let i = 0; i < seg; i++) {
+      const a = ((i + 0.5) / seg) * Math.PI * 2, long = Math.abs(Math.cos(a)) ** 1.5;
+      pos.push(Math.sin(a) * r, 0.812 - t * (0.242 + 0.105 * long * t), Math.cos(a) * r * flat);
+    }
+  };
+  for (const [t, r, flat] of rings.map((k) => CLOTH[k]!)) ring(t, r, flat);
+  // Futter: vom Saum an den Leib, damit man nie von unten hineinsieht
+  ring(1, 0.29, 0.8);
+  ring(0.4, 0.12, 0.8);
+  const quads = (k: number): void => {
+    for (let i = 0; i < seg; i++) {
+      const a = k * seg + i, b = k * seg + ((i + 1) % seg);
+      idx.push(a, a + seg, b + seg, a, b + seg, b);
+    }
+  };
+  for (let k = 0; k + 1 < rings.length; k++) quads(k);
+  quads(rings.length);
+  const cloth = new THREE.BufferGeometry();
+  cloth.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  cloth.setIndex(idx);
+  cloth.computeVertexNormals();
+  for (let k = 0; k < rings.length; k++) {
+    const band = cloth.clone();
+    band.setIndex(idx.slice(k * seg * 6, (k + 1) * seg * 6));
+    g.q = k + 1 < rings.length && WOVEN.includes(rings[k]!) ? TINT.trim : TINT.coat;
+    g.add(band.toNonIndexed(), 0, 0, 0, 1, 1, 1, k + 1 < rings.length ? 0xffffff : 0xd0d0d0);
+  }
+  if (d) return;
+  // Fransen, von beiden Seiten
+  const hem = (rings.length - 1) * seg, fringe: number[] = [];
+  for (let i = 0; i < seg; i++) {
+    const [a, b] = [i, (i + 1) % seg].map((k) => pos.slice((hem + k) * 3, (hem + k) * 3 + 3)) as [number[], number[]], tip = [0, 1, 2].map((k) => ((a[k]! + b[k]!) / 2) * (k === 1 ? 1 : 1.02) - (k === 1 ? 0.036 : 0));
+    fringe.push(...a, ...tip, ...b, ...a, ...b, ...tip);
+  }
+  const f = new THREE.BufferGeometry();
+  f.setAttribute('position', new THREE.Float32BufferAttribute(fringe, 3));
+  f.computeVertexNormals();
+  g.q = TINT.coat;
+  g.add(f, 0, 0, 0, 1, 1, 1, 0xffffff);
 }
 
 /** Stoffbahn, die vorn dem Mantel folgt: Leisten und Schürzen. `half` ist die halbe Breite als Winkel. */
@@ -617,6 +666,26 @@ function extras(o: Outfit): Layer[] {
           g.box(0.12, 0.075, 0.012, 0, 0.36, radius(rows, 0.4) * FLAT + 0.012, SHADE, { rx: -0.12 });
         });
         break;
+      case 'weihnachtsmann': {
+        const rows = CUT[o.coat], low = rows[0]!, on = (x: number, y: number, more = 0): readonly [number, number, number] => [x, y, Math.sqrt(Math.max(0, 1 - (x / radius(rows, y)) ** 2)) * radius(rows, y) * FLAT + more];
+        add('torso', `${e}-${o.coat}`, (g, d) => {
+          g.q = TINT.neck;
+          turned(g, d, [[low[0] - 0.008, low[1] - 0.03], [low[0] - 0.01, low[1] + 0.014], [low[0] + 0.042, low[1] + 0.008], [low[0] + 0.045, low[1] - 0.03]], 0xffffff, { flat: FLAT, seg: 1.1 });
+          girdle(g, d, 0x4a3024, 0.475);
+          g.box(0.07, 0.058, 0.016, 0, 0.446, 0.166, 0xe8b84a);
+          if (d) return;
+          // Zwei Flicken, von Hand aufgenäht: einer am Bauch, einer am Schoß
+          for (const [x, y, w, rz, c, tint] of [[0.092, 0.565, 0.062, 0.2, 0xffffff, TINT.extra], [-0.118, 0.36, 0.074, -0.15, 0xe0a83a, 0]] as const) {
+            const [px, py, pz] = on(x, y + w / 2, 0.002), ry = Math.atan2(x / FLAT, Math.sqrt(Math.max(0, radius(rows, y) ** 2 - x * x))), k = { ry, rz };
+            g.box(w, w, 0.012, px, py - w / 2, pz, c, { ...k, q: tint });
+            for (const [sx, sy] of tint ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [[-1, 0], [1, 0]]) {
+              const u = (sx! * w) / 2, v = (sy! * w) / 2, c2 = Math.cos(rz), s2 = Math.sin(rz), lx = u * c2 - v * s2, ly = u * s2 + v * c2;
+              g.box(sx ? 0.014 : 0.005, sx ? 0.005 : 0.014, 0.006, px + lx * Math.cos(ry), py + ly - (sx ? 0.0025 : 0.007), pz - lx * Math.sin(ry) + 0.007, 0xf7f2ea, { ...k, q: 0 });
+            }
+          }
+        });
+        break;
+      }
       case 'werkzeug':
         add('hips', e, (g, d) => {
           girdle(g, d, 0x6a4226);
@@ -720,7 +789,7 @@ function extras(o: Outfit): Layer[] {
 /** Spielfigur für die Ferne: Umriss und Farben, sonst nichts. Rund 100 Dreiecke. */
 function pawn(o: Outfit): Layer[] {
   const rows = CUT[o.coat], c = o.coat, hem = rows[0]!, tall = o.hat === 'zylinder' || o.hat === 'bäcker', wide = o.hat === 'krempe' || o.hat === 'förster' || o.hat === 'südwester', bare = !o.hat || o.hat === 'stirnband' || o.hat === 'ohrenwärmer';
-  const body: Row[] = c === 'poncho' ? [[0.47, 0.26], [0.65, 0.21], [0.8, 0.06]] : [[hem[0], Math.max(hem[1], 0.18)], [0.54, radius(rows, 0.54)], [0.72, 0.135], [0.8, 0.06]];
+  const body: Row[] = c === 'poncho' ? [[0.5, 0.285], [0.72, 0.25], [0.8, 0.06]] : [[hem[0], Math.max(hem[1], 0.18)], [0.54, radius(rows, 0.54)], [0.72, 0.135], [0.8, 0.06]];
   const top: Row[] = tall ? [[0, 0.18], [0.24, 0.18], [0.25, 0]] : wide ? [[-0.03, 0.25], [0.04, 0.17], [0.13, 0]] : [[-0.01, 0.185], [0.08, 0.16], [0.16, 0]];
   const plain = (hang: Hang, key: string, tint: Tint, r: readonly Row[], seg: number, at: { x?: number; y?: number; z?: number; flat?: number } = {}): Layer => ({
     hang, key: `${key}-${tint}`, make: (g) => {
@@ -733,7 +802,7 @@ function pawn(o: Outfit): Layer[] {
     plain('torso', `fern-${c}`, c === 'latz' ? 'trim' : 'coat', body, 6, { flat: FLAT }), plain('chest', 'fern-hals', collar, [[0.76, 0.13], [0.86, 0.125]], 5),
     plain('head', 'fern-kopf', 'skin', [[0.85, 0.09], [0.94, 0.16], [1.08, 0.155]], 6), plain('head', `fern-hut-${tall}-${wide}-${bare}`, bare ? 'hair' : 'hat', top, 6, { y: bare ? 1.05 : 1.07, z: -0.012 }),
     ...L.flatMap(([s, n]) => [
-      plain(`arm${n}`, 'fern-arm', c === 'latz' ? 'trim' : 'coat', [[0.36, 0.05], [0.78, 0.055]], 3, { x: s * 0.175 }), plain(`leg${n}`, 'fern-bein', c === 'latz' ? 'coat' : 'legs', [[0.02, 0.055], [0.4, 0.06]], 3, { x: s * 0.075 }),
+      plain(`arm${n}`, c === 'poncho' ? 'fern-ärmel' : 'fern-arm', c === 'latz' || c === 'poncho' ? 'trim' : 'coat', [[0.36, 0.05], [c === 'poncho' ? 0.7 : 0.78, 0.055]], 3, { x: s * 0.175 }), plain(`leg${n}`, 'fern-bein', c === 'latz' ? 'coat' : 'legs', [[0.02, 0.055], [0.4, 0.06]], 3, { x: s * 0.075 }),
     ]),
   ];
 }

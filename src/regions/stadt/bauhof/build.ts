@@ -5,6 +5,7 @@ import type { Figure } from '../../../view/folk/folk.ts';
 import type { Draw, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
+import { gespann } from '../../../view/weihnachtsmann/gespann.ts';
 import { DECK, LIFT, SEATS, SLEIGH, breakRoom, goods, rooms, shell, sleigh, spots, store, trestles, workshop } from './index.ts';
 
 /** Bis hierher erkennt man den Schlitten hinter dem Tor. */
@@ -50,10 +51,13 @@ export const scene: Scene = {
     /** Schlosser in der Grube, nur der Kopf und die Arme schauen heraus */
     const smith: Figure = { x: hx + SLEIGH.x, y: 0.04, z: hz + 0.95, heading: Math.PI, phase: 2.1, size: 0.95, coat: 0.33, hat: 0.12, pose: 'arbeit', hold: '', carry: false, alpha: 0 };
 
+    const fahrt = gespann(site);
+
     let down = 0;
     return {
-      figures: [sepp, bruno, phone, smith],
-      update: (w, dt) => {
+      figures: [sepp, bruno, phone, smith, ...fahrt.figuren],
+      update: (w, dt, eye) => {
+        fahrt.update(w, eye.calm);
         const wind = 0.25 + w.weather.wind, { loaders, volta: chefin } = w.people, [er, zweiter] = loaders.crew;
         const van = w.traffic.cars.find((c) => c.kind === 'elektro')!, plough = w.traffic.cars.find((c) => c.kind === 'räumer')!;
         crane.pose({ sway: Math.sin(w.time * 0.9) * wind, turn: Math.sin(w.time * 0.11) * 0.35 });

@@ -92,7 +92,7 @@ export function schneebau(site: Site): (w: World, calm: boolean) => void {
   eis.position.set(haus.x, py + PFOSTEN.hoch - 0.02, haus.z);
   return (w, calm) => {
     const b = bau(w), k = kugeln(w), ruhe = calm ? 0.25 : 1, t = w.time - b.stoß, voll = b.n >= FERTIG, mit = geholfen(w);
-    // Getroffen wackelt er. Kurz bevor er niest, holt er Luft.
+    // Getroffen wackelt er. Bevor er niest, winkt er zum Abschied und holt Luft.
     const luft = b.niest < 0 ? 0 : smooth(0, 1.1, b.niest) * (1 - smooth(1.4, 1.6, b.niest)), kipp = ((t < 3 ? 0.07 * Math.sin(t * 14) * Math.exp(-t * 3) : 0) + luft * -0.05 * Math.sin(b.niest * 40)) * ruhe;
     mound.scale.setScalar(1 - 0.42 * smooth(0, 4, b.n) * (b.niest < 0 ? 1 : 1 - smooth(1.5, 2.3, b.niest)));
     const auf = (h: number): number => x - Math.sin(kipp) * h;
@@ -106,7 +106,7 @@ export function schneebau(site: Site): (w: World, calm: boolean) => void {
     zweige.visible = b.n >= 5 && mitte.r > 0.1;
     zweige.position.set(auf(mitte.y), y + mitte.y, z);
     zweige.scale.setScalar(mitte.r);
-    zweige.rotation.z = kipp + (voll && t < 2 ? 0.15 * Math.sin(t * 11) * ruhe : 0);
+    zweige.rotation.z = kipp + (voll && t < 2 ? 0.15 * Math.sin(t * 11) * ruhe : 0) + (b.niest >= 0 ? 0.3 * Math.sin(b.niest * 13) * (1 - smooth(1.1, 1.5, b.niest)) * ruhe : 0);
     kopf.forEach((o, i) => {
       o.visible = b.n >= 6 && i === b.nr % 3 && oben.r > 0.05;
       o.position.set(auf(oben.y), ky, kz);

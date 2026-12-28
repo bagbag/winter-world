@@ -4,10 +4,12 @@ import { houses, type House } from '../world/layout.ts';
 import type { Train } from './rail.ts';
 import { YARD, nearestStop, type Vehicle } from './traffic.ts';
 import { townHouses } from './homes.ts';
+import { LADUNG, amMarkt, hatKamin, stapelplatz } from './weihnachtsmann.ts';
 import type { World } from './world.ts';
 import { LIFT, LIFT_TOP, type ToyKind } from './workshop.ts';
 
-export type ParcelState = 'werk' | 'band' | 'waggon' | 'halle' | 'wagen' | 'talstation' | 'getragen' | 'haustür' | 'drinnen';
+/** `beiseite`: neben der Rampe für den Weihnachtsmann zurückgelegt, `schlitten`: von ihm übernommen */
+export type ParcelState = 'werk' | 'band' | 'beiseite' | 'schlitten' | 'waggon' | 'halle' | 'wagen' | 'talstation' | 'getragen' | 'haustür' | 'drinnen';
 export type Parcel = { id: number; house: number; state: ParcelState; slot: number; belt: number; carrier: number; from: [number, number, number] | null; t: number; hue: number; size: number; age: number;
   /** Was drinsteckt und wo es in der Fabrik gerade ist: Abschnitt, Weg darauf, Fortschritt an der Station (0…1) */
   kind: ToyKind; leg: number; d: number; u: number;
@@ -18,7 +20,9 @@ export type Parcel = { id: number; house: number; state: ParcelState; slot: numb
   /** false: Paketschnur statt Schleife */
   ribbon: boolean;
   /** Die erste Schleife misslingt */
-  oops: boolean };
+  oops: boolean;
+  /** Bestellung eines Kindes am Wunschrad oder „Päckchen sein“ */
+  bestellt?: true };
 export type V3 = [number, number, number];
 
 /** Weg des Förderbands: oben am Aufzug → Stollen → Laderampe. */
@@ -33,9 +37,15 @@ export function beltAt(d: number): V3 {
   const t = clamp((d - beltCum[i - 1]!) / (beltCum[i]! - beltCum[i - 1]!));
   return BELT[i]!.map((v, k) => BELT[i - 1]![k]! + (v - BELT[i - 1]![k]!) * t) as V3;
 }
+/** Was am ersten Tag bereitliegt */
+const FARBE = [0.02, 0.36, 0.13], SORTE: readonly ToyKind[] = ['pferd', 'bahn', 'teddy'];
 const HALL_SLOTS = 20;
 export const hallSlot = (i: number): V3 => [-3 - Math.floor(i / 2) * 1.5, 1.02, 54.9 + (i % 2) * 1.1];
 const CAPACITY = 12;
+/** So viele Päckchen liegen für den Weihnachtsmann bereit. */
+const VORRAT = 3;
+/** Bestellte bringt die Post: „Päckchen sein“ begleitet sie über Zug und Haustür. Sonst dürfte er sie auch bringen. */
+const darfFliegen = (p: Parcel): boolean => !p.bestellt && hatKamin(p.house);
 /** Empfänger: alles in der Stadt, was eine Straße vor der Tür hat. */
 export const receivers: readonly House[] = townHouses.filter((h) => h.role !== 'chalet');
 
@@ -59,6 +69,8 @@ export class Parcels {
   private early: number[] = [];
   private earlyRound = 0;
   private hop = 0;
+  /** Häuser, denen er schon das Päckchen der nächsten Runde gebracht hat */
+  private voraus = new Set<number>();
   private rng = makeRng(2412);
   private nextId = 1;
   /** Häuser im Bergdorf, wer am längsten wartet zuerst */
@@ -67,14 +79,16 @@ export class Parcels {
   constructor(w: World) {
     this.w = w;
     this.newRound();
+    this.bereitlegen();
   }
 
   newRound(): void {
-    this.delivered.clear();
+    this.delivered = this.voraus;
+    this.voraus = new Set();
     this.round = this.earlyRound ? this.round + 1 : this.round;
     this.earlyRound = this.round;
     this.early = [];
-    this.wishes = this.shuffled(receivers.map((h) => h.id).filter((id) => !this.list.some((p) => p.house === id)));
+    this.wishes = this.shuffled(receivers.map((h) => h.id).filter((id) => !this.delivered.has(id) && !this.list.some((p) => p.house === id)));
   }
   /** Bergpost: Jedes achte Päckchen geht ins Bergdorf, reihum, solange dort nicht schon eines unterwegs ist. So hat Mesner Xaver fast jeden Tag etwas zu tragen. */
   private mail(): number | undefined {
@@ -123,7 +137,7 @@ export class Parcels {
     if (!h) return null;
     this.wishes = this.wishes.filter((id) => id !== h.id);
     this.early = this.early.filter((id) => id !== h.id);
-    const p: Parcel = { id: this.nextId++, house: h.id, state: 'werk', slot: 0, belt: 0, carrier: -1, from: null, t: 1, hue, size: 0.9, age: 0, kind, leg, d: 0, u: 0, round: this.round, paper: true, ribbon: true, oops: false };
+    const p: Parcel = { id: this.nextId++, house: h.id, state: 'werk', slot: 0, belt: 0, carrier: -1, from: null, t: 1, hue, size: 0.9, age: 0, kind, leg, d: 0, u: 0, round: this.round, paper: true, ribbon: true, oops: false, bestellt: true };
     this.list.push(p);
     this.produced++;
     return p;
@@ -143,6 +157,54 @@ export class Parcels {
   restore(ids: number[]): void {
     for (const id of ids) if (receivers.some((h) => h.id === id)) this.delivered.add(id);
     this.wishes = this.wishes.filter((id) => !this.delivered.has(id));
+    // Was für ihn bereitlag, gilt noch, außer das Haus hat sein Päckchen schon.
+    this.list = this.list.filter((p) => p.state !== 'beiseite' || !this.delivered.has(p.house));
+    this.bereitlegen();
+  }
+  /** Zu Beginn liegt schon etwas neben der Rampe, sonst flöge er am ersten Abend mit leerem Sack. */
+  private bereitlegen(): void {
+    const da = this.count('beiseite');
+    for (let n = da; n < VORRAT; n++) {
+      const markt = !this.list.some((p) => p.state === 'beiseite' && amMarkt(p.house)), house = this.wishes.find((id) => hatKamin(id) && (!markt || amMarkt(id))) ?? this.wishes.find(hatKamin);
+      if (house === undefined) return;
+      this.wishes = this.wishes.filter((id) => id !== house);
+      const id = this.nextId++;
+      this.list.push({ id, house, state: 'beiseite', slot: this.slotFree('beiseite', LADUNG), belt: 0, carrier: -1, from: null, t: 1, hue: FARBE[n % FARBE.length]!, size: 0.9, age: 0, kind: SORTE[n % SORTE.length]!, leg: 0, d: 0, u: 0, round: this.round, paper: true, ribbon: true, oops: false });
+      this.produced++;
+    }
+  }
+  /** Vom Ende des Bands auf den Stapel für den Weihnachtsmann. Eines soll am Markt wohnen, dort schauen abends alle hin. */
+  private zurücklegen(): void {
+    const { fahrt, t } = this.w.weihnachtsmann;
+    // Nicht, solange er lädt. Gleich danach schon: Der rote Knopf soll auch nachts etwas finden.
+    if (!this.w.events.auto || this.count('beiseite') >= VORRAT || (fahrt && t < fahrt.laden.bis)) return;
+    const l = this.reif().filter(darfFliegen), p = l.find((q) => amMarkt(q.house)) ?? l[0];
+    if (!p || (!amMarkt(p.house) && this.count('beiseite') === VORRAT - 1 && !this.list.some((q) => q.state === 'beiseite' && amMarkt(q.house)))) return;
+    this.move(p, 'beiseite', this.slotFree('beiseite', LADUNG));
+  }
+  private reif(): Parcel[] {
+    return this.list.filter((p) => p.state === 'band' && p.belt > RAMP_START + 1.5).sort((a, b) => b.belt - a.belt);
+  }
+  /** Seine Ladung: der Stapel, dazu was gerade am Band wartet. Ab jetzt gehört sie ihm. */
+  abholen(): Parcel[] {
+    for (const p of this.reif().filter(darfFliegen)) {
+      const slot = this.slotFree('beiseite', LADUNG);
+      if (slot < 0) break;
+      this.move(p, 'beiseite', slot);
+    }
+    return this.list.filter((p) => p.state === 'beiseite');
+  }
+  /** Durch den Schornstein gebracht. Vorproduktion zählt für die nächste Runde. */
+  gebracht(p: Parcel): void {
+    this.list = this.list.filter((q) => q !== p);
+    // Liegt das Päckchen dieser Runde noch in Fabrik oder Halle, tauschen beide: Der Baum soll gleich angehen, das andere wartet auf die nächste.
+    const q = p.round > this.round && this.list.find((o) => o.house === p.house && o.round <= this.round && !o.bestellt && ['werk', 'band', 'waggon', 'halle'].includes(o.state));
+    if (q) [p.round, q.round] = [q.round, p.round];
+    const set = p.round > this.round ? this.voraus : this.delivered;
+    if (set.has(p.house)) return;
+    set.add(p.house);
+    this.total++;
+    this.w.emit('geliefert', p.house);
   }
   get complete(): boolean {
     return this.delivered.size >= receivers.length;
@@ -185,6 +247,7 @@ export class Parcels {
   }
   step(dt: number): void {
     this.belt(dt);
+    this.zurücklegen();
     for (const p of this.list) {
       if (p.t < 1) p.t = Math.min(1, p.t + dt / 0.8);
       p.age += dt;
@@ -218,7 +281,7 @@ export class Parcels {
   loading(t: Train, dt: number): boolean {
     this.hop -= dt;
     const slot = this.slotFree('waggon', CAPACITY);
-    const ready = this.list.filter((p) => p.state === 'band' && p.belt > RAMP_START + 1.5).sort((a, b) => b.belt - a.belt);
+    const ready = this.reif();
     if (slot >= 0 && ready.length && this.hop <= 0) {
       this.hop = 0.85;
       this.move(this.mine(ready) ?? ready[0]!, 'waggon', slot, t.id);
@@ -298,6 +361,11 @@ export class Parcels {
       case 'band':
         to = beltAt(p.belt);
         break;
+      case 'beiseite':
+        to = stapelplatz(p.slot);
+        break;
+      case 'schlitten':
+        return this.w.weihnachtsmann.paket(p).at;
       case 'waggon': {
         const t = this.w.rail.trains[1]!;
         this.w.rail.carPose(t, 1 + (p.slot % 3), o);
@@ -330,6 +398,6 @@ export class Parcels {
     return [f[0] + (to[0] - f[0]) * e, f[1] + (to[1] - f[1]) * e + Math.sin(e * Math.PI) * 0.9, f[2] + (to[2] - f[2]) * e];
   }
   visible(p: Parcel): boolean {
-    return p.state !== 'drinnen' && !(p.state === 'wagen' && p.t >= 1) && !(p.state === 'getragen' && !this.w.people.list[p.carrier]!.visible);
+    return p.state !== 'drinnen' && !(p.state === 'schlitten' && !this.w.weihnachtsmann.paket(p).größe) && !(p.state === 'wagen' && p.t >= 1) && !(p.state === 'getragen' && !this.w.people.list[p.carrier]!.visible);
   }
 }

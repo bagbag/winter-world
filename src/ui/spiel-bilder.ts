@@ -14,6 +14,10 @@ export const SPIELBILDER: Record<BoardPicture, string> = {
   zug: feld('#9cc3cf', `${schnee(74)}<path d="M0 82h96" ${N} stroke="#23201b" stroke-width="4"/><path d="M68 20c-8-2-7-13 3-12 2-7 14-6 14 1 7 1 7 11-1 11z" fill="#fffdf4" ${O}/>
     <path d="M70 24h12v18H70z" fill="#23201b" ${O}/><path d="M38 40h50v30H38z" fill="#2f5d46" ${O}/><path d="M8 26h34v44H8z" fill="#c43a31" ${O}/><path d="M3 20h44v8H3z" fill="#eadfc4" ${O}/><path d="M14 33h22v20H14z" fill="#ffd98a" ${O}/>
     <circle cx="25" cy="46" r="7" fill="#f0c39c" ${O}/><path d="M17.500 44c0-11 15-11 15 0z" fill="#24487f" ${O}/><path d="M88 60l6 12H84z" fill="#c99a62" ${O}/><circle cx="20" cy="74" r="9" fill="#c43a31" ${O}/><circle cx="46" cy="74" r="9" fill="#c43a31" ${O}/><circle cx="70" cy="74" r="9" fill="#c43a31" ${O}/>`),
+  // Die Stadt auf einem Tisch, und ein Pfeil führt hinein
+  kleinewelt: feld('#9cc3cf', `<path d="M16 74v20M80 74v20" ${N} stroke="#23201b" stroke-width="9"/><path d="M6 66h84v10H6z" fill="#8a5631" ${O}/><path d="M10 66c10-9 22-11 38-11s28 2 38 11z" fill="#f6f4ea" ${O}/>
+    <path d="M22 44h16v15H22z" fill="#eadfc4" ${O}/><path d="M18 45l12-12 12 12z" fill="#c43a31" ${O}/><path d="M58 44h16v15H58z" fill="#eadfc4" ${O}/><path d="M54 45l12-12 12 12z" fill="#24487f" ${O}/><path d="M27 49h6v6h-6zM63 49h6v6h-6z" fill="#ffb84a"/>
+    ${tanne(84, 57, 0.36)}${tanne(12, 58, 0.36)}<path d="M43 6h10v26h9L48 49 34 32h9z" fill="#ffd98a" ${O}/>`),
   ballon: feld('#8fc0dc', `<path d="M4 26c0-6 8-8 11-3 5-3 11 1 9 6H6zM70 76c0-6 8-8 11-3 5-3 11 1 9 6H72z" fill="#fffdf4"/><path d="M48 6c22 0 32 16 28 32-3 12-14 18-18 24H38c-4-6-15-12-18-24C16 22 26 6 48 6z" fill="#c43a31" ${O}/>
     <path d="M48 6c10 10 12 40 5 56H43C36 46 38 16 48 6z" fill="#ffd98a" ${O}/><path d="M39 62l2 12M57 62l-2 12" ${N} ${O}/><path d="M38 74h20l-2 16H40z" fill="#c99a62" ${O}/><path d="M38 80h20" ${N} ${O}/>`),
   kirche: feld('#24375c', `<circle cx="80" cy="16" r="7" fill="#ffd98a"/><path d="M12 20h.1M50 12h.1M88 40h.1" stroke="#fffdf4" stroke-width="4" stroke-linecap="round"/>${schnee(80)}

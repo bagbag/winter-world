@@ -17,17 +17,18 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
 **Mitmachen**
+- Schilder am Handy verdecken zu viel: Die Namen schrumpfen nach kurzer Zeit auf kleine Zeichen. Dazu kommen im Pult „Namen zeigen“ und „Alles ausblenden“. Wird gebaut.
+- Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
+- iPhone, am echten Gerät geprüft: Laden ist gut, aber die Welt verschwindet beim Bewegen weiterhin, so ist sie dort nicht benutzbar. Es gibt noch genau einen sauberen Versuch (deutlich weniger Speicher, dazu eine Anzeige der Ursache). Hilft er nicht, bleibt es dabei. Eine kleine Fassung fürs Handy wird nicht gebaut (vom Nutzer entschieden).
 - Streichholzwald (Runde B, vom Nutzer entschieden): Ein Streichholz antippen, in drei Stufen. Erster Tipp: Es raucht, Löschke schnuppert. Zweiter: Es glüht, er rennt los. Dritter: Es brennt mit kleiner, fröhlicher Flamme, er löscht, „Pffft“, und setzt ihm eine Wollmütze auf. Wer aufhört, bei dem kühlt es von selbst ab. Ein Schneeball löscht auch. Es dürfen beliebig viele brennen, er löscht eins nach dem anderen. Das Feuer springt nie über. Dazu unter „Überraschungen“ die Kachel „Alle Streichhölzer an!“: Der ganze Wald leuchtet auf, und alle helfen löschen.
 - Die Katze spielt mehr mit: Selten schaltet sie ein einzelnes Ding aus, und jemand schaltet es wieder ein. Noch seltener geht sie quer über den Tisch, Leute und Autos laufen und fahren davon. Dazu ein Bereich „Überraschungen“ unter „Spielen“, in dem man seltene Ereignisse selbst startet.
 - Antippen, Runde A (nach den Spielen): Auch verwackelte und lange Tipps gelten. Der Tipp trifft das Ding, das man sieht. Leute winken, Fahrzeuge hupen, an jedem Haus kann man klopfen. Der zweite Tipp löst keine Reise mehr aus, die Karte wird am Handy ein flacher Streifen.
 - Antippen, Runde B (erst nach einem Test von A): Aufklappbuch, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Spulenhaus, Schublade, Wetterhäuschen, Glaskugel.
 - Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
-- Figuren mit Poncho (Schäfer Zwirn, Masche, Passanten): Die Arme stechen durch den Stoff, beim Bücken ist der Poncho hohl, wird behoben. Dazu Fussels Hütte: Im Film (Folge 3, 2.3) soll Zwirn davor stehen und nur hineinschauen, der Bommelrand ist zersplittert. Neu in der freien Welt: Er krault Fussel.
-- Weihnachtsmann: holt abends fertige Geschenke an der Fabrik ab und bringt sie mit dem Schlitten zu den Häusern, möglichst auch das eigene vom Wunschrad. Danach, wenn die Spiele fertig sind: Mitfliegen als Platz.
-- Modellbauklub „Kleine Welt“: Tipp auf eine Stelle der Miniatur zoomt sauber hinein, bis man dort in der echten Stadt steht. Am kleinen Klub geht es endlos weiter. Ohne Lupe (Entscheidung des Nutzers). Danach als weiterer Eintrag auf die Tafel „Spielen“.
-- Schneebälle sollen etwas bewirken: Treffer auf einen Haufen bauen einen eigenen Schneemann, der eine Weile in der Welt bleibt. Dazu zwei oder drei Überraschungen (Glocke, Eiszapfen, Dachlawine).
+- Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Offen: das eigene Geschenk vom Wunschrad mitnehmen (`darfFliegen` in `sim/parcels.ts`, dazu die letzten Kapitel in `view/mittendrin/paket.ts`), danach Mitfliegen als Platz. Den Ton zur neuen Bahn hat noch niemand gehört.
+- „Kleine Welt“, der Zoom in die Miniatur im Modellbauklub: einmal am echten Handy ausprobieren.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
-- Die 16 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
+- Die 17 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone, untersucht im Simulator, wird jetzt behoben (vom Nutzer freigegeben). In dieser Reihenfolge:
   1. Schwarz beim ersten Besuch (belegt): Das erste Bild wartet auf 76 Shader, Safari bricht nach 15 s ab. Shader im Hintergrund fertigstellen, dabei sofort Titel und Fortschritt zeigen.
   2. Kein Ton (wahrscheinlich Stummschalter): `navigator.audioSession.type = 'playback'` beim Einschalten.

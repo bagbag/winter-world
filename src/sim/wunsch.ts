@@ -129,6 +129,8 @@ export class Wunsch {
         if (within(this.w.hour, ...NIGHT)) return 'Die Wichtel schlafen. Morgen früh bauen sie an deinem Geschenk weiter.';
         return p.leg < LEGS.findIndex((l) => l.id === 'c1') ? 'Dein Wunsch ist angekommen und wird gerade gelesen. Folge dem goldenen Stern.'
           : p.leg < LEGS.findIndex((l) => l.id === 'a2') ? 'Dein Geschenk wird gerade gebaut. Folge dem goldenen Stern.' : 'Dein Geschenk wird gerade eingepackt. Folge dem goldenen Stern.';
+      case 'beiseite': case 'schlitten':
+        return 'Dein Geschenk fliegt heute mit dem Weihnachtsmann.';
       case 'band':
         return 'Dein Geschenk rollt gerade zum Päckchenzug.';
       case 'waggon':

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { makeRng } from '../../../core/math.ts';
 import { Geo, type Opt } from '../../../view/geo.ts';
 import type { Model, V3, WindowSpot } from '../../model.ts';
 
@@ -151,43 +150,19 @@ export function skein(g: Geo, r: number, x: number, y: number, z: number, color:
   for (let i = 0; i < wraps; i++) ring(g, r * 0.93, r * 0.1, x, y, z, color, { snow: 0.2, rx: i * 1.1, ry: i * 0.75 });
 }
 
-/** Lage der Fäden eines Bommels: Richtung zum Fadenende */
+/** Farbe an einer Stelle der Wolle, `x`, `y`, `z` zeigen vom Mittelpunkt dorthin */
 export type Yarnhue = (x: number, y: number, z: number, i: number) => number;
-/**
- * Bommel: dunkler Kern und viele gestutzte Fäden. Die Normalen zeigen vom Mittelpunkt weg, so bleibt er weich.
- * strands: 0 nur Kugel, sonst 3 Dreiecke je Faden.
- */
-export function pompon(g: Geo, r: number, strands: number, color: Yarnhue, seed: number, o: { x?: number; y?: number; z?: number; flat?: number; fine?: number } = {}): void {
-  const rnd = makeRng(seed * 7919 + 13), pos: number[] = [], nor: number[] = [], col: number[] = [], flat = o.flat ?? 1;
-  const vertex = (x: number, y: number, z: number, c: THREE.Color, k: number) => { pos.push(x, y * flat, z); const l = Math.hypot(x, y, z) || 1; nor.push(x / l, y / l, z / l); col.push(c.r * k, c.g * k, c.b * k); };
-  const c = new THREE.Color(), core = r * (strands ? 0.9 : 0.98);
-  const ball = new THREE.SphereGeometry(core, o.fine ?? (strands ? 9 : 12), strands ? 6 : 8).toNonIndexed(), bp = ball.getAttribute('position');
-  for (let i = 0; i < bp.count; i += 3) {
-    const m = [0, 1, 2].map((k) => bp.getX(i + k) / 3), n = [0, 1, 2].map((k) => bp.getY(i + k) / 3), q = [0, 1, 2].map((k) => bp.getZ(i + k) / 3);
-    c.set(color(m.reduce((a, b) => a + b) / core, n.reduce((a, b) => a + b) / core, q.reduce((a, b) => a + b) / core, i));
-    for (let k = 0; k < 3; k++) vertex(bp.getX(i + k), bp.getY(i + k), bp.getZ(i + k), c, strands ? 0.74 : 0.95);
+/** Bommel für die Ferne: schlichte Kugel, je Dreieck gefärbt. Von Nahem zeichnet `fell`. */
+export function pompon(g: Geo, r: number, color: Yarnhue, fine: number): void {
+  const core = r * 0.98, ball = new THREE.SphereGeometry(core, fine, 8).toNonIndexed(), at = ball.getAttribute('position'), col: number[] = [], c = new THREE.Color();
+  for (let i = 0; i < at.count; i += 3) {
+    const [x, y, z] = [0, 1, 2].map((k) => (at.getComponent(i, k) + at.getComponent(i + 1, k) + at.getComponent(i + 2, k)) / 3 / core) as [number, number, number];
+    c.set(color(x, y, z, i));
+    for (let k = 0; k < 3; k++) col.push(c.r * 0.95, c.g * 0.95, c.b * 0.95);
   }
+  ball.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.add(ball, 0, 0, 0, 1, 1, 1, 0xffffff, DRY);
   ball.dispose();
-  const d = new THREE.Vector3(), s = new THREE.Vector3(), t = new THREE.Vector3(), w = r * 2.6 / Math.sqrt(strands || 1);
-  for (let i = 0; i < strands; i++) {
-    const y = 1 - (2 * (i + 0.5)) / strands, a = i * 2.39996 + rnd.range(-0.2, 0.2), h = Math.sqrt(1 - y * y);
-    d.set(Math.cos(a) * h, y + rnd.range(-0.05, 0.05), Math.sin(a) * h).normalize();
-    c.set(color(d.x, d.y, d.z, i));
-    s.set(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize();
-    t.crossVectors(d, s);
-    const turn0 = rnd() * TAU, end = r * rnd.range(0.99, 1.07), rim = r * rnd.range(0.89, 0.92), k = rnd.range(0.95, 1.05), n = 3;
-    const at = (q: number) => { const b = turn0 + (q / n) * TAU, cs = Math.cos(b) * w * 0.62, sn = Math.sin(b) * w * 0.62; return [d.x * rim + s.x * cs + t.x * sn, d.y * rim + s.y * cs + t.y * sn, d.z * rim + s.z * cs + t.z * sn] as const; };
-    for (let q = 0; q < n; q++) {
-      const p0 = at(q), p1 = at(q + 1);
-      vertex(...p0, c, k * 0.91); vertex(...p1, c, k * 0.91); vertex(d.x * end, d.y * end, d.z * end, c, k * 1.03);
-    }
-  }
-  const b = new THREE.BufferGeometry();
-  b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  b.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.add(b, o.x ?? 0, o.y ?? 0, o.z ?? 0, 1, 1, 1, 0xffffff, DRY);
-  b.dispose();
 }
 
 /**

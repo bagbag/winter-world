@@ -1,5 +1,5 @@
 import { drawing, h, text } from './dom.ts';
-import { icon } from './icons.ts';
+import { icon, sign } from './icons.ts';
 import type { Ui } from './shell.ts';
 
 /** So lange steht da, was ein Tipp bewirkt hat. */
@@ -15,11 +15,12 @@ export class Rat {
   readonly finger = h('div', { class: 'fingerzeig', hidden: true, 'aria-hidden': 'true' }, h('i', {}), drawing(icon('tippen')));
   private readonly ui: Ui;
   private readonly wort = h('span', {});
+  private readonly bild = drawing(icon('tippen'));
   private bis = 0;
   private gerufen = false;
   constructor(ui: Ui) {
     this.ui = ui;
-    this.el = h('button', { type: 'button', class: 'rat', hidden: true, onclick: () => ui.view.touch() }, drawing(icon('tippen')), this.wort);
+    this.el = h('button', { type: 'button', class: 'rat', hidden: true, onclick: () => ui.view.touch() }, this.bild, this.wort);
   }
   /** Sobald der Platz offen ist, bekommt der Knopf den Fokus: Wer mit der Tastatur kam, drückt gleich noch einmal und meint die Sache. */
   ruf(): void {
@@ -48,7 +49,11 @@ export class Rat {
     }
     if (!q || !zeigt) return void (this.finger.hidden = true);
     text(this.wort, q.text);
-    this.el.dataset.art = q.due ? 'rat' : 'still';
+    const art = q.taste ? 'taste' : q.due ? 'rat' : 'still';
+    if (this.el.dataset.art !== art) {
+      this.el.dataset.art = art;
+      this.bild.innerHTML = q.taste ? sign('schneemann') : icon('tippen');
+    }
     this.finger.hidden = !q.due || !q.at;
   }
   /** Je Bild: Der Finger bleibt auf der Sache, auch wenn sie sich bewegt. */

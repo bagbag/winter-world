@@ -21,7 +21,7 @@ import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
-import type { Eye, Sight, Source } from './view/cabin/types.ts';
+import type { Eye, Sight, Source, Strahl } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
@@ -78,6 +78,8 @@ export class Session implements ViewPort {
   private still = Infinity;
   /** Der Platz an einem Ort, auf dem man gerade sitzt */
   private source: Source | null = null;
+  /** Woher die freie Kamera ohne Schleier auf den Platz kam: Aus diesem Blick schwenkt sie auf den des Platzes. */
+  private von: { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly t: number } | null = null;
   /** Halt, dessen Ansage gerade gilt */
   private called: string | null = null;
   private told = '';
@@ -197,6 +199,7 @@ export class Session implements ViewPort {
   /** Beim Mitfahren drehen Zeiger und Pfeiltasten nur den Kopf. */
   private steer(): void {
     const turn = (by: number, tilt = 0) => {
+      if (this.unterwegs()) return;
       const { side, up, down } = this.cab.look ?? { side: 2, up: 0, down: 0 };
       this.still = 0;
       this.yaw = Math.max(-side, Math.min(side, this.yaw + by));
@@ -235,10 +238,17 @@ export class Session implements ViewPort {
       turn(...k);
     });
   }
+  /** Fährt der Platz gerade von selbst in die freie Kamera über? */
+  private unterwegs(): boolean {
+    return !!this.cab.frei && !this.cab.tipp;
+  }
+  private strahl(x: number, y: number): Strahl {
+    const { cam } = this.rig, von = cam.position, hin = new THREE.Vector3((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(cam).sub(von).normalize();
+    return { von: von.toArray(), hin: hin.toArray() };
+  }
   /** Auf einem Platz entscheidet der Platz, was ein Tipp bewirkt. */
   private tippe(x: number, y: number): void {
-    const { cam } = this.rig, von = cam.position, hin = new THREE.Vector3((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(cam).sub(von).normalize();
-    const answer = this.cab.tipp?.({ von: von.toArray(), hin: hin.toArray() });
+    const answer = this.cab.tipp?.(this.strahl(x, y));
     if (!answer) return;
     if (answer.ok) [this.getan, this.pause] = [this.cab.rat ?? null, 0];
     this.emit({ kind: 'antwort', thing: null, answer });
@@ -255,10 +265,12 @@ export class Session implements ViewPort {
   hint(): ReturnType<ViewPort['hint']> {
     const { tipp, rat } = this.cab;
     if (this.m.kind !== 'mitfahren' || !tipp || !rat || this.tunnel > 0.4) return null;
+    if (this.cab.taste) return { text: rat, due: true, at: null, taste: true };
     return { text: rat, due: this.getan !== rat || this.pause > WIEDER, at: this.zeigt() };
   }
   touch(): void {
     if (this.m.kind !== 'mitfahren') return;
+    if (this.cab.taste) return this.emit({ kind: 'antwort', thing: null, answer: this.cab.taste() });
     // Wer den Kopf dreht, meint die Mitte seines Blicks.
     const p = (Math.abs(this.yaw) + Math.abs(this.nod) < 0.12 && this.zeigt()) || { x: innerWidth / 2, y: innerHeight / 2 };
     this.tippe(p.x, p.y);
@@ -286,7 +298,20 @@ export class Session implements ViewPort {
   private tap(x: number, y: number): void {
     this.idle = 0;
     if (this.m.kind === 'foto') return this.focusAt(x, y);
-    this.act(this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches));
+    if (this.m.kind !== 'frei' || !this.hinein(x, y)) this.act(this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches));
+  }
+  /** Schwebt die freie Kamera schon über einem winzigen Ort, gilt ein Tipp darauf gleich als Tipp von dessen Platz aus. Von hier geht es ohne Schleier weiter. */
+  private hinein(x: number, y: number): boolean {
+    const { cam, shown } = this.rig, ort = this.port.atlas.places.find((p) => p.scharf && Math.hypot(p.at.x - shown.x, p.at.z - shown.z) < 3 && cam.position.y < p.at.y + 12), source = ort && places[ort.id]?.();
+    if (!source) return false;
+    const eye = {} as Eye, von = { p: cam.position.clone(), q: cam.quaternion.clone(), t: this.w.time };
+    source(this.w, eye);
+    const answer = eye.tipp?.(this.strahl(x, y));
+    if (!answer?.ok) return false;
+    this.order({ kind: 'mitfahren', on: ort.id, who: null });
+    Object.assign(this, { source, von, veil: 0 });
+    this.emit({ kind: 'antwort', thing: null, answer });
+    return true;
   }
   activate(t: Target): void {
     this.idle = 0;
@@ -424,7 +449,7 @@ export class Session implements ViewPort {
         // Von der Tafel aus springt man quer über den Tisch: Der Sprung liegt hinter dem Schleier.
         this.veil = 1;
         this.yaw = this.nod = this.pause = 0;
-        this.getan = null;
+        this.getan = this.von = null;
         this.set({ ...o });
         return;
       }
@@ -702,14 +727,17 @@ export class Session implements ViewPort {
       if (this.follows() && !rig.following && !this.cabin()?.startsWith('ort:')) this.set({ kind: 'frei' });
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
       focus = cam.position.distanceTo(look);
-      aperture = 0.5 * smooth(70, 20, focus);
+      aperture = 0.5 * smooth(70, 20, focus) * smooth(3, 7, Math.min(...this.port.atlas.places.map((p) => (p.scharf ? Math.hypot(p.at.x - look.x, p.at.z - look.z) : Infinity))));
       const cabin = this.cabin();
       if (cabin) {
         const veil = this.ride(cabin);
         if (veil === null) {
-          this.emit({ kind: 'angekommen' });
+          // Wer frei in der Welt ankommt, ist nicht am Ende.
+          if (!this.cab.frei) this.emit({ kind: 'angekommen' });
           this.leave();
         } else tunnel = veil;
+        // Während einer Fahrt in die freie Kamera wendet sich der Kopf nach vorn, sonst risse der Blick am Ende herum.
+        if (this.unterwegs()) for (const k of ['yaw', 'nod'] as const) this[k] = this.calm ? 0 : damp(this[k], 0, 3, dt);
         focus = 16;
         aperture = 0;
       }
@@ -755,13 +783,22 @@ export class Session implements ViewPort {
    * Endet ein Platz von selbst oder steigt man aus einem Fahrzeug, steht sie, wo er es zuletzt sagte.
    */
   private leave(selbst = false): void {
-    const zurück = selbst && !!this.cabin()?.startsWith('ort:'), { after } = this.cab;
+    const zurück = selbst && !!this.cabin()?.startsWith('ort:'), { after, frei } = this.cab;
     if (zurück) this.veil = 1;
     else if (after) {
-      this.veil = 1;
-      this.rig.jump(after, true);
+      const ort = this.port.atlas.places.find((p) => p.id === this.cabin());
+      if (frei && ort) {
+        // Wer von weit her kam, findet mit „Zurück“ trotzdem an diesen Platz.
+        if (Math.hypot(ort.at.x - this.rig.shown.x, ort.at.z - this.rig.shown.z) > 3) this.rig.stelle({ ...ort.at, yaw: ort.framing.yaw, pitch: ort.framing.pitch, dist: this.rig.distFor(ort.framing.height) }, ort.name);
+        this.rig.setze(after, this.name(frei.ort ?? ort.id));
+        this.look.set(after.x, after.y, after.z);
+      } else {
+        this.veil = 1;
+        this.rig.jump(after, true);
+      }
     }
     this.set({ kind: 'frei' });
+    if (!zurück && frei?.ort) this.select(frei.ort);
   }
   /** Blick vom Platz. Rückgabe: wie dunkel der Schleier davor ist, null: Der Platz ist zu Ende. */
   private ride(on: VehicleId | PlaceId): number | null {
@@ -771,7 +808,9 @@ export class Session implements ViewPort {
     delete cab.tipp;
     delete cab.rat;
     delete cab.ziel;
+    delete cab.frei;
     delete cab.knöpfe;
+    delete cab.taste;
     delete cab.wer;
     delete cab.veil;
     delete cab.way;
@@ -795,6 +834,17 @@ export class Session implements ViewPort {
     cam.position.set(e.x, e.y + Math.sin(s * 1.9) * 0.0035 + Math.sin(s * 0.83) * 0.003, e.z);
     cam.lookAt(e.x + dx, cam.position.y + (e.seated ? -0.35 : -0.7) + Math.tan(e.pitch) * far * Math.cos(this.yaw) + Math.tan(this.nod) * far, e.z + dz);
     cam.rotateZ(Math.sin(s * 0.61) * 0.005 + Math.sin(s * 1.37) * 0.0025);
+    if (e.frei) {
+      if (this.von) {
+        const { p, q, t } = this.von, k = this.calm ? 0 : smooth(0, 1.2, this.w.time - t);
+        cam.position.lerpVectors(p, cam.position, k);
+        cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), k);
+        if (this.calm || k === 1) this.von = null;
+      }
+      this.look.set(e.frei.x, e.frei.y, e.frei.z);
+      this.lens(winkel(innerWidth / innerHeight), Math.max(0.03, Math.min(8, cam.position.distanceTo(this.look) * 0.02)));
+      return e.veil ?? 0;
+    }
     this.lens(e.seated ? (tall ? SEATED.tall : SEATED.wide) : RIDE, e.seated ? 0.05 : 0.08);
     // Vom Fensterplatz liegt der Blick draußen in der Landschaft: Danach richten sich Dunst, Schatten und Feinheit.
     if (e.seated) this.look.set(e.x + dx * 1.5, e.y - 1.5, e.z + dz * 1.5);

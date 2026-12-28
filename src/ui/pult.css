@@ -335,6 +335,8 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .rat { position: absolute; left: 50%; top: max(12px, var(--o)); translate: -50% 0; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(30rem, calc(100vw - var(--l) - var(--r))); min-height: 3rem; padding: 6px 18px 6px 12px; border: 2px solid var(--fuge); border-radius: 1.5rem; background: var(--bogen); color: var(--tinte); font-size: 1.125rem; font-weight: 600; line-height: 1.2; text-align: left; pointer-events: auto; transition: opacity .3s; z-index: 2; }
 .stellpult .rat[hidden], .stellpult .fingerzeig[hidden] { display: none; }
 .stellpult .rat .bild svg { display: block; width: 1.75rem; height: 1.75rem; color: var(--linie); }
+.stellpult .rat[data-art='taste'] { border-color: var(--tinte); background: var(--lampe); }
+.stellpult .rat[data-art='taste'] .bild svg { color: var(--tinte); }
 .stellpult .rat[data-art='ergebnis'] { font-weight: 500; }
 .stellpult .rat[data-art='ergebnis'] .bild { display: none; }
 .stellpult .rat[data-art='ergebnis'] { padding-left: 18px; pointer-events: none; }
@@ -595,7 +597,7 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
   /* Vier Tasten nebeneinander sind breiter als eine Fahrkarte. */
   .stellpult .links:has(.sitzt:not([hidden])) { width: auto; min-width: 21.5rem; }
   .stellpult .fläche, .stellpult .fläche[data-art] { left: var(--l); right: auto; top: var(--o); bottom: var(--u); width: 56%; height: auto; max-height: none; max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 12px); }
-  /* Quer passen so fast alle Bilder auf einmal hin. */
+  /* Quer zählt jede Spalte: So stehen alle neun Plätze auf einmal da. */
   .stellpult .fläche[data-art='spiel'] { width: auto; right: calc(var(--r) + var(--spalte) + 12px); }
   .stellpult:has(.fläche:not([hidden])) .zettelplatz { width: calc(56% - 4rem); }
   .stellpult .fläche > header { padding: 7px 60px 3px 14px; }

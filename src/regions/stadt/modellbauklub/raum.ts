@@ -21,8 +21,6 @@ export const UHR = { x: -X + 0.36, y: B + 1.32, z: -Z + 0.05, r: 0.23 } as const
 /** Beide hängen in der Lücke zwischen den Leuten am hinteren Tischrand, sonst verdecken sie beim Besuch Gesichter. `wand` ist ihr Halter, neben Tafel und Bord. */
 const LAMPEN = [{ x: -0.7, wand: -1.02 }, { x: 0.28, wand: 0.045 }].map((l) => ({ ...l, y: TISCH.y + 0.78, z: -0.62 }));
 const LUPE = { x: 1.62, z: BANK.z + 0.04 } as const;
-/** Steht in der Miniatur dort, wo draußen der Klub steht */
-const KLUB: V3 = [9.6 * K, TISCH.y + 0.05, TISCH.z + 20.6 * K];
 /** Kerzen für den Stromausfall, auf Werkbank und Kaffeeschrank */
 const KERZEN: readonly V3[] = [[-0.02, B + BANK.y, BANK.z + 0.13], [-X + 1.07, B + 0.655, -Z + 0.14]];
 
@@ -144,14 +142,6 @@ function lupe(g: Geo): void {
   g.ball(0.024, x + 0.06, 0.34, -0.12, C.messing, STAHL, 9).ball(0.022, h[0] + 0.15, 0.47, -0.02, C.messing, STAHL, 9).beam([h[0] + 0.15, 0.47, -0.02], [h[0] + 0.09, h[1] + 0.02, 0.05], 0.013, C.creme, STAHL);
   g.torus(0.115, 0.022, ...h, C.creme, { ...STAHL, rx: 1.02 }).torus(0.1, 0.011, h[0], h[1] - 0.012, h[2] - 0.004, 0xfff3d8, { snow: 0, glow: 2.6, rx: 1.02 });
 }
-/** Zweite Lupe am Tischrand. Sie steht genau über dem Klub im Modell: Hier soll man hinschauen. */
-function zeigelupe(g: Geo): void {
-  const m: V3 = [KLUB[0], KLUB[1] + 0.2, KLUB[2] + 0.17], f: V3 = [KLUB[0] + 0.3, TISCH.y - 0.02, TISCH.z + TISCH.d / 2 + 0.03];
-  g.torus(0.13, 0.013, ...m, C.messing, { snow: 0, rx: -0.85 });
-  g.box(0.09, 0.09, 0.07, f[0], f[1] - 0.05, f[2], C.eisen, STAHL).cyl(0.014, 0.014, 0.07, f[0], f[1] - 0.11, f[2] + 0.01, C.messing, STAHL, 8);
-  rohr(g, [[f[0], f[1], f[2]], [f[0] + 0.02, f[1] + 0.2, f[2] - 0.05], [m[0] + 0.125, m[1] - 0.01, m[2] + 0.02]], 0.011, C.messing);
-}
-
 function kaffee(g: Geo): void {
   // Schränkchen links hinten, darüber Becher an Haken
   g.at(-X + 0.62, B, -Z + 0.27, 0, () => {
@@ -313,7 +303,7 @@ export const einrichtung: Model<Stand> = {
   name: 'modellbauklub-einrichtung', area: { ...area, top: KRONE }, ...leer,
   base: () => {},
   detail: (g) => {
-    kaffee(g); plaene(g); plaetze(g); zeigelupe(g);
+    kaffee(g); plaene(g); plaetze(g);
     fenster(g, -X, -0.35, TAU / 4);
     for (const x of [-1.6, 0, 1.6]) fenster(g, x, Z, Math.PI);
   },

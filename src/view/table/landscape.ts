@@ -45,6 +45,8 @@ const onPath = (x: number, z: number): boolean => legs.some(([[ax, az], [bx, bz]
 export const landTrees = (first: number): Tree[] =>
   plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z) || aufNaht(x, z))
     .map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
+/** Ein Streichholz trägt keinen Schnee, den man abschütteln könnte. */
+export const istHolz = (t: Tree, first: number): boolean => ['streichholz', 'muetzenholz'].includes(KINDS[t.kind - first]!);
 
 /** Bodenarten, Gleisbett und Landstraßen */
 export function paintLand(c: Chart): void {

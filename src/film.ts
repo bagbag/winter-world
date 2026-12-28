@@ -3,7 +3,6 @@ import { makeRng, smooth } from './core/math.ts';
 import { pose } from './core/path.ts';
 import { shots } from './regions/all-shots.ts';
 import { dolly, orbit, type Shot } from './regions/shots.ts';
-import { Events } from './sim/events.ts';
 import type { World } from './sim/world.ts';
 import type { Arc, View } from './view/camera/arc.ts';
 import { standOf, viewOf, type FilmGuard } from './view/camera/film-guard.ts';
@@ -52,15 +51,22 @@ const wide: readonly Shot[] = [
   orbit('strom', 26, [-6, 2, 8], 100, 38, 34, -0.2, 0.25, (w) => (w.power.out ? 6 : 0), { free: true, about: 'person:elektrikerin-volta' }),
   dolly('polarlicht', 28, [-22, 13, 96], [16, 17, 98], [-4, 33, -40], [8, 35, -40], (w) => (w.events.aurora > 0.15 ? 30 : 0), { about: null }),
   dolly('feuerwerk', 26, [-34, 13, 74], [2, 17, 77], [-12, 25, -8], [-10, 27, -8], (w) => (w.events.t.feuerwerk! >= 0 && w.events.t.feuerwerk! < 12 ? 40 : 0), { about: null }),
+  // Der Weihnachtsmann: hinaus aus der Halle und gleich darauf laden. Den zu engen Schornstein zeigt der Film nur, wenn er ohnehin wechselt, sonst unterbräche eine Fahrt den Rundgang zweimal.
   {
-    id: 'schlitten', dur: 21, about: null, ap: 0.7, want: (w) => (w.events.t.schlitten! >= 0 && w.events.t.schlitten! < 5 ? 60 : 0),
+    id: 'schlitten', dur: 21, about: null, ap: 0.7, free: true, want: (w) => (w.events.t.schlitten! >= 0 && w.events.t.schlitten! < 5 ? 60 : 0),
+    frame: (_, w, p, l) => {
+      const g = w.weihnachtsmann.lage, k = smooth(4, 11, w.events.t.schlitten!);
+      l.set(g.x - k * 2.5, g.y + 0.9, g.z);
+      p.set(g.x + 3 + k * 4, 3.4 + k * (g.y - 0.4), Math.max(g.z + 9, 68) + k * 5);
+    },
+  },
+  dolly('schlitten-laden', 16, [-50.5, 5.2, 50.6], [-52, 4, 51.6], [-61, 0.9, 57], [-60.6, 1, 57], (w) => (w.weihnachtsmann.lädt < 3 ? 45 : 0), { about: null, free: true }),
+  {
+    id: 'schlitten-kamin', dur: 11, about: null, ap: 0.8, free: true, want: (w) => (w.weihnachtsmann.klemmt < 3 ? 12 : 0),
     frame: (u, w, p, l) => {
-      // etwas voraus, damit das Gespann trotz weicher Kamera im Bild bleibt
-      const s = Events.sleigh(Math.max(0, w.events.t.schlitten!) / Events.duration('schlitten') + 0.032);
-      // von außen gesehen, die Stadt liegt immer dahinter
-      const dx = s.x + 6, dz = s.z + 2, d = Math.hypot(dx, dz) || 1;
-      l.set(s.x - (dx / d) * 5, s.y - 4.5, s.z - (dz / d) * 5);
-      p.set(s.x + (dx / d) * (25 - u * 5), s.y + 9.5, s.z + (dz / d) * (25 - u * 5));
+      const g = w.weihnachtsmann.lage, a = g.kurs - 0.95 + u * 0.3;
+      l.set(g.x, g.y + 0.7, g.z);
+      p.set(g.x + Math.sin(a) * 9.5, g.y + 4.2, g.z + Math.cos(a) * 9.5);
     },
   },
 ];
@@ -315,7 +321,11 @@ export class Director {
     f.t += dt;
     if ((urgent || this.still) && f.fade < 0 && f.t < f.T - FADE) f.fade = f.t;
     this.veil = f.fade < 0 ? 0 : smooth(0, FADE, f.t - f.fade);
-    if (this.veil >= 1) return this.take(urgent ?? f.next);
+    if (this.veil >= 1) {
+      // Die angeflogene Gegend kommt nach dem Ereignis noch dran.
+      if (urgent && f.next.region !== urgent.region) this.route.unshift(f.next.region);
+      return this.take(urgent ?? f.next);
+    }
     f.arc.at(f.t / f.T, this.aim);
     standOf(this.aim, this.pos, this.look);
     if (f.t < f.T) return;

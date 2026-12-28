@@ -1,5 +1,5 @@
 import type { Spot } from '../../contract.ts';
-import { FERTIG, KOMMT, bau, dabei, glocke, haufen, helfer, häuschen, kugeln, pfosten } from '../../sim/schneebau.ts';
+import { FERTIG, KOMMT, bau, dabei, glocke, haufen, helfer, häuschen, kugeln, nochEinen, pfosten } from '../../sim/schneebau.ts';
 import { KUGELN, fuß, größe, grüßt } from '../../sim/schneemann.ts';
 import type { Source, Strahl } from '../cabin/types.ts';
 import type { Folk } from '../folk/folk.ts';
@@ -16,6 +16,8 @@ const FLUG = 0.75;
 const LACHT = 1.5, HOLT = 0.68, ZURÜCK = 0.8;
 /** So oft winkt jemand, solange niemand wirft */
 const WINKT = 7;
+/** Steht er fertig da, zeigt der Finger höchstens so lange auf die Glocke. Danach und nie mitten im Werfen gibt es „Noch einen!“. */
+const GLOCKE = 12, RUHE = 4.5;
 /** Um diesen Winkel darf ein Tipp danebengehen und gilt doch */
 const NACHSICHT = 0.13;
 /** So nah am Haufen zählt ein Tipp auf den Boden für ihn. */
@@ -34,9 +36,9 @@ export function amSchneemann(b: Bühne): Source {
   const leute = kinder(), rück: Rückwurf[] = [];
   /** Ankunft der Schneebälle, die noch zum Haufen fliegen */
   let fliegen: number[] = [];
-  let da = -1, wurf: Wurf | null = null, gegrüßt = 0, kopf = 0, niest = -1;
+  let da = -1, stand = false, wurf: Wurf | null = null, gegrüßt = 0, kopf = 0, niest = -1;
   return (w, out) => {
-    if (da < 0) da = w.time;
+    if (da < 0) [da, stand] = [w.time, bau(w).da >= 0];
     dabei(w);
     const t = w.time, h = haufen(), calm = b.calm(), { weit, auge, blick } = b.hoch() ? HOCHKANT : QUER, x = h.x - 0.03 * weit, y = h.y + auge, z = h.z + weit, bild = bau(w), steht = pfosten(w);
     schau(out, x, y, z, h.x, h.y + blick, h.z);
@@ -104,7 +106,10 @@ export function amSchneemann(b: Bühne): Source {
 
     // Steht er, gibt es noch mehr zu treffen.
     const fertig = bild.da > KOMMT.fertig + 2 && bild.niest < 0;
-    out.rat = fertig ? 'Triff die Glocke!' : 'Wirf auf den Haufen!';
+    if (bild.da < 0) stand = false;
+    const geworfen = wurf && wurf.zeit > w.time - bild.da + KOMMT.fertig + 2, noch = fertig && (stand || geworfen || bild.da > KOMMT.fertig + 2 + GLOCKE) && (!wurf || t - wurf.zeit > RUHE);
+    out.rat = noch ? 'Noch einen!' : fertig ? 'Triff die Glocke!' : 'Wirf auf den Haufen!';
+    if (noch) out.taste = () => (nochEinen(w) ? { ok: true, when: 'sofort', text: 'Tschüss! Und jetzt du.' } : { ok: false, text: 'Gleich.' });
     out.ziel = fertig ? glocke() : { x: h.x, y: h.y + Math.max(0.3, kugeln(w)[1]!.y), z: h.z + 0.3 };
     out.tipp = (s) => {
       fliegen = fliegen.filter((q) => q > w.time);

@@ -615,7 +615,9 @@ export class Factory {
   }
   /** Auf den Tritt oder wieder hinunter, sobald dort niemand steht */
   private *hop(e: Elf, z: number, y: number): Script {
-    while (!this.clear(e, e.x, z)) yield;
+    // Der Hüpfer dauert 0,4 s; wer geht, kommt in der Zeit noch ein Stück näher.
+    const kommt = (): boolean => this.elves.some((o) => o !== e && o.solid && o.floor === e.floor && o.pose === 'geh' && Math.hypot(o.x - e.x, o.z - z) < BODY + 1.9 * 0.4);
+    while (!this.clear(e, e.x, z) || kommt()) yield;
     const z0 = e.z, y0 = e.y, t0 = this.w.time;
     for (let k = 0; k < 1; ) {
       yield;

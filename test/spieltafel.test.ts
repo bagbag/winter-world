@@ -61,8 +61,8 @@ const setzt = (p: BoardPicture): void => {
   assert.ok(danach.kind === 'mitfahren' && danach.on === o.on, `${p}: nach vier Sekunden ${danach.kind}`);
 };
 
-test('Die Tafel zeigt zu jeder Stunde dieselben neun Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
-  assert.equal(PLÄTZE.length, 9);
+test('Die Tafel zeigt zu jeder Stunde dieselben zehn Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
+  assert.equal(PLÄTZE.length, 10);
   for (const hour of [23, 12]) for (const p of PLÄTZE) {
     uhr(hour);
     assert.deepEqual(view.board().filter((e) => e.group === 'platz').map((e) => e.picture), PLÄTZE);
@@ -206,10 +206,14 @@ test('Ein Griff an den Hebel legt ihn immer auf die andere Seite, auch wenn vorh
 
 test('Der Halteknopf im Postbus wirkt, und an der Haltestelle ist der Wunsch erledigt', () => {
   uhr(12);
-  hin('bus');
-  const m = view.mode(), bus = w.traffic.cars.find((c) => m.kind === 'mitfahren' && `fahrzeug:auto-${c.id}` === m.on)!;
+  // Macht der Bus gerade Pause oder endet seine Runde, steigt man in den nächsten.
+  const meiner = () => { const m = view.mode(); return w.traffic.cars.find((c) => m.kind === 'mitfahren' && `fahrzeug:auto-${c.id}` === m.on); };
+  for (let i = 0; i < 400 && !(meiner()?.tour && meiner()!.tour!.timer < 0 && view.hint()?.at); i++) {
+    if (!meiner() && !eintrag('bus').later) takeSeat(port, view, eintrag('bus'));
+    run(0.5);
+  }
+  const bus = meiner()!;
   assert.ok(bus);
-  for (let i = 0; i < 200 && !(bus.tour && bus.tour.timer < 0 && view.hint()?.at); i++) run(0.5);
   const halt = bus.tour!.stop;
   view.touch();
   assert.equal(bus.tour!.ruf, true);

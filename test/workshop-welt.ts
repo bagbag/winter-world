@@ -56,7 +56,7 @@ export const madeWhole = (first: number, hour: number, dark: number): Promise<vo
       last.set(p.id, { p: v, state: p.state, leg: p.leg });
     }
     for (const [id, q] of last) if (!now.has(id)) {
-      assert.equal(q.state, 'haustür', `${at}: Päckchen ${id} verschwand aus ${q.state}`);
+      assert.ok(q.state === 'haustür' || q.state === 'schlitten', `${at}: Päckchen ${id} verschwand aus ${q.state}`);
       last.delete(id);
     }
     // Wunsch, Weg oder Ziel: jedes Haus genau einmal in dieser Runde
