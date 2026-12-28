@@ -1,6 +1,6 @@
 # Geschichten und Figuren
 
-Was in dieser Welt geschieht und warum. **Heute lebt nur die Stadt.** Regionen, Kreisläufe, die zwölf Geschichten und der rote Faden sind vorgesehen und verbindlicher Rahmen für alles Neue. Was davon läuft, steht jeweils dabei. Lagen und Maße stehen nur im Quelltext (`plots.ts`, `world/table`).
+Was in dieser Welt geschieht und warum. Regionen, Kreisläufe, die zwölf Geschichten und der rote Faden sind vorgesehen und verbindlicher Rahmen für alles Neue. Was davon läuft, steht jeweils dabei. Lagen und Maße stehen nur im Quelltext (`plots.ts`, `world/table`).
 
 ## Grundidee
 
@@ -266,9 +266,9 @@ Klemmenau → Kupferdraht → alle Regionen.
 
 ## Zwölf fortlaufende Geschichten
 
-*Vorgesehen, keine läuft bisher.*
+**G2 und G6 laufen.** G1 ist bis zum leuchtenden Turm gebaut und ruht, solange das Harzmeer ausgeschaltet ist. Die übrigen sind vorgesehen.
 
-**Format.** Eine Geschichte ist eine Zustandsnummer plus höchstens eine Zusatzzahl, beides wird gespeichert. Jeder Zustand hat ein Zeitlimit, nach dem er von selbst weitergeht. Hinter jeder Zeitungsmeldung stehen Thema und Gewicht.
+**Format.** Eine Geschichte ist ein Zustand mit einigen benannten Zahlen und bis zu acht Kapiteln (`src/sim/stories`, je Geschichte eine Datei). Gespeichert werden nur Kennungen und Zahlen, die Sätze entstehen beim Lesen. Sie schaut nur zu: Weiter geht es, wenn in der Welt wirklich etwas geschah. Bild und Bewohner lesen ihren Stand. Fehlt ihre Region, ruht sie. Hinter jeder Zeitungsmeldung stehen Thema und Gewicht.
 
 **Taktung.** Höchstens drei Geschichten laufen gleichzeitig, davon nur eine laute (●). Leise (○) laufen im Hintergrund. Zwischen zwei Zustandswechseln liegen mindestens sechs Weltstunden, damit in der Zeitung Platz für den Alltag bleibt.
 
@@ -286,6 +286,7 @@ Orte: Harzmeer, Wollweiden, Glutwinkel. Beteiligte: Quast, Masche, Swantje, Perl
 | 3 Docht zu Ende | nach 3 Nächten | Licht flackert und erlischt, Boote bleiben im Hafen | „Der Turm schweigt. Quast hält eine Taschenlampe. Es hilft moralisch.“ (`leuchtturm`, 6) |
 | 4 neuer Docht | nächstes Boot vom Mehlsteg | Swantje bringt eine Rolle Garn über das dunkle Wasser | „Docht geliefert. Gestrickt, zwei rechts, zwei links.“ (`leuchtturm`, 5), zurück zu 2 |
 
+- **Stand:** gebaut bis Zustand 2. Zustand 3 und 4 brauchen Boote.
 - **Eingriff:** Nebel startet die Geschichte. Wer im dunklen Zustand 8 s auf den Turm schaut, bekommt drei Taschenlampenblitze.
 - **Danach** lautet die Nebelmeldung: „Nebel. Der Leuchtturmwärter war nützlich.“
 
@@ -295,13 +296,14 @@ Orte: Wollweiden, Alte Kante. Beteiligte: Masche, Zwirn, Tender. Zusatzzahl: Lä
 
 | Zustand | Auslöser | Zu sehen | Zeitung |
 |---|---|---|---|
-| 0 strickt | täglich 13–20 Uhr | Ein roter Schal wächst von der Bank den Deich entlang | „Der Schal misst jetzt zwölf Schafe.“ (`schal`, 3) |
-| 1 zu lang | Länge 1 (ca. 5 Tage) | Er reicht bis zum Gleis, Zwirn trägt das Ende | „Mutter Masche ist fertig. Für wen, sagt sie nicht. Er friert offenbar viel.“ (`schal`, 5) |
-| 2 verhakt | nächste Zugabfahrt, jedes dritte Mal | Der Zug zieht einen roten Faden hinter sich her, die Bank wird leer | „Schal unterwegs. Der Rest ist Garn.“ (`schal`, 7), zurück zu 0 mit Länge 0,4 |
-| 3 übergeben | nächste Zugabfahrt sonst | Der Schal liegt auf einem Güterwagen, am nächsten Morgen trägt ihn der Empfänger | „Der Schneemann hat jetzt einen richtigen Schal. Er wirkt gefasster.“ (`schal`, 8) |
+| 0 strickt | Masche sitzt auf der Strickbank | Ein roter Schal wächst von der Bank den Deich entlang | „Der Schal misst jetzt zwölf Schafe.“ (`schal`, 3) |
+| 1 zu lang | Länge 1 (ca. 5 Tage) | Er reicht bis zum Gleis | „Mutter Masche ist fertig. Für wen der Schal ist, sagt sie nicht. Er friert offenbar viel.“ (`schal`, 5) |
+| 2 verhakt | nächste Zugabfahrt, jedes dritte Mal | Der Zug zieht einen roten Faden hinter sich her, der Schal wird kürzer | „Der Schal blieb am Zug hängen. Ein Stück ist noch da. Der Rest ist Faden.“ (`schal`, 7), zurück zu 0 mit Länge 0,4 |
+| 3 übergeben | nächste Zugabfahrt sonst | Der Schal rollt sich zum wartenden Zug hin ein, am Morgen nach der Ankunft trägt ihn der Empfänger | „Der Schneemann hat jetzt einen richtigen Schal. Er wirkt gefasster.“ (`schal`, 8) |
 
 - **Empfänger der Reihe nach:** Schneemann, Leuchtturm, Pinzette, Schraubzwinge. Danach beginnt es von vorn.
-- **Eingriff:** Schnee lässt sie schneller stricken. Sturm wickelt den Schal über Nacht um eine Mühle, das kostet einen Tag.
+- **Fehlt noch:** Zwirn am Schalende, der Schal auf dem Güterwagen und der Leuchtturm als Empfänger, solange ihn noch niemand mit Schal gebaut hat.
+- **Eingriff:** Schnee lässt sie schneller stricken. Vorgesehen: Sturm wickelt den Schal über Nacht um eine Mühle, das kostet einen Tag.
 
 ### G3 ● Der falsche richtige Zug
 
@@ -353,13 +355,13 @@ Orte: Vorläufig, Streichholzwald, Glutwinkel. Beteiligte: Skizze, Zirkel, Erna.
 | Zustand | Auslöser | Zu sehen | Zeitung |
 |---|---|---|---|
 | 0 Strich | freier Bauplatz | Zirkel zeichnet einen Grundriss | „Neubaugebiet: sehr flach.“ (`bau`, 3) |
-| 1 Gerippe | Holz geliefert | Leisten stehen | „Es hat bereits Kanten.“ (`bau`, 3) |
-| 2 Pappe | Papier geliefert | graues Haus | „Erste Bewohner eingezogen. Sie loben die Aussicht, es fehlt noch eine Wand.“ (`bau`, 4) |
-| 3 fertig | Glas geliefert | Farbe, Licht im Fenster, Skizze schneidet ein Band durch | „Bürgermeisterin Skizze eröffnet ein Haus. Es ist eines.“ (`bau`, 6), weiter mit dem nächsten |
+| 1 Gerippe | Baukalender, später Holz geliefert | Leisten stehen | „Es hat bereits Kanten.“ (`bau`, 3) |
+| 2 Pappe | Baukalender, später Papier geliefert | graues Haus | „Haus 5 hat Wände. Eine fehlt noch, dafür ist die Aussicht gut.“ (`bau`, 4) |
+| 3 fertig | Baukalender, später Glas geliefert | Farbe, Licht im Fenster, Skizze schneidet ein Band durch | „Bürgermeisterin Skizze eröffnet Haus 5. An der Wand steht noch die Teilenummer.“ Jedes Haus hat seine eigene Macke. Kommt Skizze nicht durch, heißt es nur „ist fertig“ (`bau`, 6), weiter mit dem nächsten |
 
-- **Eingriff:** Der Bauplatz, den der Betrachter am längsten ansieht, kommt als nächster dran.
-- **Schleife:** Sind alle acht fertig, nimmt der nächste Sturm ein noch leeres mit. Übrig bleibt der Strich.
-- **Zeitlimit:** Fehlt eine Lieferung, geht es nach zwei Tagen „mit Resten“ weiter.
+- **Eingriff** (vorgesehen): Der Bauplatz, den der Betrachter am längsten ansieht, kommt als nächster dran.
+- **Schleife:** Sind alle acht fertig, holt der Wind am Abend vor dem nächsten Bau ein Haus (`bau`, 7). Übrig bleibt der Strich.
+- **Zeitlimit** (sobald geliefert wird): Fehlt eine Lieferung, geht es nach zwei Tagen „mit Resten“ weiter.
 
 ### G7 ● Der Rummel zieht um
 

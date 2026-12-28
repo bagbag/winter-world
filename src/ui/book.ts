@@ -82,16 +82,16 @@ export class BookPanel implements Panel {
       h('article', { class: 'zeitung' },
         h('header', {}, h('h3', { class: 'titelkopf' }, 'Tischrand-Bote'), h('p', {}, h('span', {}, `Tag ${p.day}`), h('span', {}, p.sky))),
         h('div', { class: 'aufmacher' }, h('h4', {}, p.lead.text), this.travel(p.lead.at, p.lead.text)),
-        h('div', { class: 'vorhersage' }, w ? drawing(icon(w[2])) : null, h('div', {}, h('b', {}, 'Morgen'), h('span', {}, p.forecast))),
+        h('div', { class: 'vorhersage' }, w ? drawing(icon(w[2])) : null, h('div', {}, h('b', {}, 'Für morgen'), h('span', {}, p.forecast))),
         h('div', { class: 'meldungen' }, ...p.items.map((i) => h('div', {}, h('p', {}, i.text), this.travel(i.at, i.text)))), h('p', { class: 'anzeige' }, p.ad)),
     ].filter((e) => e !== false);
   }
   private stories(): HTMLElement[] {
     const l = openStories(this.ui), { world } = this.ui;
-    if (!l.length) return [this.empty('geschichten', world.stories().length ? 'Noch keine Geschichte. Tippe jemanden an, dann beginnt eine.' : 'Dieses Blatt ist noch leer. An den Geschichten wird noch geschrieben.')];
+    if (!l.length) return [this.empty('geschichten', world.stories().length ? 'Noch keine Geschichte. Tippe jemanden an, dann beginnt eine.' : 'Noch keine Geschichte. Es ist noch nichts passiert, worüber man reden müsste.')];
     return l.map((s) => h('article', { class: 'faden' }, h('h3', {}, s.title),
       h('div', { class: 'gesichter' }, ...s.who.map((r) => face(world, r)).filter((f) => f !== null).map((f) => h('button', { type: 'button', 'aria-label': `${f.name}. Hinreisen`, title: f.name, onclick: () => this.go(f.ref) }, drawing(picture(f.picture))))),
-      h('ol', {}, ...s.beats.map((b) => h('li', {}, h('small', {}, `Tag ${b.day}, ${clockText(b.hour)}`), h('p', {}, b.text)))), s.open && h('p', { class: 'frage' }, s.open)));
+      h('ol', {}, ...s.beats.map((b) => h('li', {}, h('small', {}, `Tag ${b.day}, ${clockText(b.hour)}`), h('div', {}, h('p', {}, b.text), this.travel(b.at, b.text))))), s.open && h('p', { class: 'frage' }, s.open)));
   }
   private known(): HTMLElement[] {
     const l = this.ui.memory.book.known.map((k) => face(this.ui.world, k)).filter((f) => f !== null);

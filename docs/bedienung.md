@@ -41,8 +41,8 @@ Die Tabulatortaste führt durch eine Liste „In Sicht“ mit allem, was sich im
 Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den roten Überraschungsknopf. Im Film tritt sie nach vier ruhigen Sekunden zurück.
 
 - **Uhr:** Stunde, Gang der Uhr (läuft, eilt sechsfach, steht) und Wetter. Der Gang betrifft nur die Uhr. Gewähltes Wetter bleibt, bis man „Wechselhaft“ oder ein anderes wählt.
-- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Ohne Eingabe stehen dort Ereignisse, Bekannte, zuletzt Besuchte, wer unterwegs ist, und die Gegenden. In der vergrößerten Gegend lassen sich Weichen stellen. „Film von hier“ gibt es nur in der Stadt, denn nur dort hat der Film Einstellungen.
-- **Heft:** Zeitung mit bis zu sieben Ausgaben, Geschichten, Bekannte, Funde und Adventskalender. Bekannt wird, wem man das Herz gibt oder eine Weile folgt.
+- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Ohne Eingabe stehen dort Ereignisse, Bekannte, zuletzt Besuchte, wer unterwegs ist, und die Gegenden. Auf dem Handy weicht die Tafel, solange man sucht; quer steht die Liste neben ihr. In der vergrößerten Gegend lassen sich Weichen stellen. „Film von hier“ beginnt mit einem Fernbild der Gegend und bleibt erst einmal dort. Es fehlt nur, wo es keine Einstellungen gibt.
+- **Heft:** Zeitung mit bis zu sieben Ausgaben, Geschichten, Bekannte, Funde und Adventskalender. Eine Geschichte erscheint, sobald man jemanden daraus angetippt oder in der Zeitung von ihr gelesen hat. Sie zeigt nur, was schon geschah, und führt mit einem Tipp dorthin. Bekannt wird, wem man das Herz gibt oder eine Weile folgt.
 - **Pult:** fünf Stromhebel, Klang in drei Reglern, Gruß am Bahnhof mit Link zum Verschicken, Bewegung, Detailstufe, einzelne Hilfen, Heft leeren, Hilfe mit Kurztasten und Mitwirkende: wessen Aufnahmen, Schriften und Programme mitlaufen, mit Lizenz und Quelle.
 - **Foto:** Unschärfe regeln, die Welt stillhalten, auf das tippen, was scharf sein soll (oder Pfeiltasten), auslösen mit Knopf, Leertaste oder Eingabe. Das Bild wird als Datei gespeichert.
 
@@ -62,12 +62,11 @@ Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den rote
 - Ruhige Darstellung gilt überall gleich: kein Flug, kein Schwanken. Statt zu fliegen, blendet die Kamera kurz ab.
 - Langes Hinsehen darf etwas auslösen. Die Bedienung erklärt das nicht und zeigt keinen Fortschritt.
 - Texte: kurze Sätze, Du, trocken und freundlich. Knöpfe sagen, was passiert. Eine Verweigerung erklärt sich: „Die Weiche ist besetzt. Sie stellt sich gleich.“
-- Tasten mindestens 44 Pixel groß, Schrift mindestens 14 Pixel, sichtbarer Fokus, Zustände nie nur durch Farbe.
+- Tasten mindestens 44 Pixel groß, Schrift mindestens 14 Pixel, sichtbarer Fokus (um die Anlage selbst ein Rahmen, wenn man mit Tab wandert), Zustände nie nur durch Farbe.
 
 ## Vorgesehen
 
-- **Geschichten und roter Faden.** Die Seiten im Heft sind da, die Welt liefert noch keinen Inhalt. Geschichten zeigen nur, was schon geschah. Auch sagt noch niemand etwas auf seiner Fahrkarte.
-- **Film von hier.** Für die anderen Gegenden fehlen noch Einstellungen. Sind sie da, müssen `films` und `order` in `src/session.ts` sie kennen.
+- **Roter Faden.** Die Seite im Heft ist da, die Welt liefert noch keinen Inhalt. Auch sagt noch niemand etwas auf seiner Fahrkarte.
 
 ### Griffe
 

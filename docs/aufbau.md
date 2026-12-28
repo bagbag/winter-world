@@ -32,7 +32,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 1. **Die Simulation weiß nichts vom Bild.** Sie rechnet überall gleich genau, auch wo niemand hinsieht. Vereinfacht wird nur die Darstellung. Einzige Ausnahme ist `sim/viewer.ts`: Dort ist das Hinsehen selbst die Ursache.
 2. **Die Ansicht hält keinen eigenen Stand der Dinge.** Ein `update` leitet das Bild aus der Welt ab und darf Bilder auslassen. Ferne Areale bekommen nur jedes vierte Bild einen Aufruf. Reine Zierbewegung (Schwanken, Nachlaufen) darf in der Ansicht bleiben.
 3. **Zufall kommt aus festen Startwerten.** Jedes Areal bekommt über `Site.rng` eine eigene Folge aus seinem Ordnernamen, damit eine Änderung hier nichts anderes verschiebt. `Math.random` ist in Simulation, Lage und Arealen tabu.
-4. **Kleine Schritte.** `World.advance` teilt die Zeit seit dem letzten Bild in Schritte von höchstens 1/30 Sekunde, Prüfungen rechnen mit genau diesem Schritt. Die Reihenfolge der Teilsysteme steht in `sim/world.ts` und ist Absicht: Wetter, Strom, Ereignisse, Bahn, Werkstatt, Päckchen, Verkehr, Markt, Leute, Betrachter.
+4. **Kleine Schritte.** `World.advance` teilt die Zeit seit dem letzten Bild in Schritte von höchstens 1/30 Sekunde, Prüfungen rechnen mit genau diesem Schritt. Die Reihenfolge der Teilsysteme steht in `sim/world.ts` und ist Absicht: Wetter, Strom, Ereignisse, Bahn, Werkstatt, Päckchen, Verkehr, Markt, Leute, Betrachter, Geschichten. Die Geschichten kommen zuletzt, weil sie nur erzählen, was im selben Schritt geschah.
 5. **Schlüssel bleiben für immer.** An Kennungen von Häusern, Orten und Wegpunkten hängen Speicherstand (`sim/save.ts`), Heft und Simulation.
 
 ## Wie die Welt entsteht

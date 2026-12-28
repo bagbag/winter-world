@@ -3,8 +3,8 @@ import { Geo } from '../../../view/geo.ts';
 import { matStatic } from '../../../view/material.ts';
 import { C, WARE, knit, rnd, skin, strand, type P2, type V3 } from './kit.ts';
 
-/** Ein Netz für den ganzen Schal. `show` deckt Reihen auf, 0 bis 1. Die Lage am Tisch ist schon gesetzt. */
-export type Scarf = { readonly mesh: THREE.Mesh; readonly show: (laenge: number) => void };
+/** Ein Netz für den ganzen Schal. `show` deckt Reihen auf, 0 bis 1, `ab` lässt vorn welche weg. `end` ist die Mitte der letzten Reihe. Die Lage am Tisch ist schon gesetzt. */
+export type Scarf = { readonly mesh: THREE.Mesh; readonly show: (laenge: number, ab?: number) => void; readonly end: (laenge: number) => V3 };
 
 export const WIDE = 0.55, COLS = 6;
 const ROWS = 96, STRIPES = 12, ROLL = 0.05;
@@ -50,11 +50,11 @@ export function layScarf(path: readonly P2[], lap: number, height: (x: number, z
   const fringe = f.mesh(matStatic), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   fringe.matrixAutoUpdate = false;
   mesh.add(fringe);
-  const show = (laenge: number): void => {
-    const rows = Math.round(clamp(laenge) * ROWS), t = rows / ROWS;
-    mesh.visible = rows > 0;
-    mesh.geometry.setDrawRange(0, rows * block);
-    if (!rows) return;
+  const show = (laenge: number, ab = 0): void => {
+    const rows = Math.round(clamp(laenge) * ROWS), first = Math.round(clamp(ab) * rows), t = rows / ROWS;
+    mesh.visible = rows > first;
+    mesh.geometry.setDrawRange(first * block, (rows - first) * block);
+    if (rows <= first) return;
     // Rahmen der letzten Reihe: quer, senkrecht zur Fläche, vorwärts
     X.set(...at(t, WIDE, 0)).sub(Y.set(...at(t, -WIDE, 0))).normalize();
     // Vorwärts heißt: dorthin, wo die Fransenspitzen liegen. Hinter dem Wegende gilt die letzte Reihe.
@@ -66,5 +66,9 @@ export function layScarf(path: readonly P2[], lap: number, height: (x: number, z
     fringe.matrixWorldNeedsUpdate = true;
   };
   show(1);
-  return { mesh, show };
+  const end = (laenge: number): V3 => {
+    const [x, y, z] = at(clamp(laenge), 0, TOP);
+    return [x + ox, y + oy, z + oz];
+  };
+  return { mesh, show, end };
 }

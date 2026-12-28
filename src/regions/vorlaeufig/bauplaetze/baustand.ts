@@ -23,7 +23,8 @@ export type Baustand = {
 };
 const DAYS = [0, HALT.gerippe, HALT.pappe, HALT.fertig] as const, N = HAEUSER.length;
 /** Der nächste Bautag zählt ab dem Feierabend davor. Dann kommt auch der Wind und braucht GUST Stunden. */
-const EVE = 16.5, GUST = 0.4;
+export const EVE = 16.5;
+const GUST = 0.4;
 
 /** Der wievielte Bau an welchem Platz: erst der Reihe nach, danach quer durch die Allee */
 export const site = (n: number): number => (n < N ? Math.max(0, n) : ((n - N) * 3 + 2) % N);

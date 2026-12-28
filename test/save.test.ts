@@ -62,3 +62,16 @@ test('Die Ringzüge fahren nach dem Laden dort weiter, wo sie waren; ein unpasse
   for (const bad of [undefined, 'x', [], [null, 7], was.slice(1), was.map((v) => ({ ...v, s: 'weit' })), was.map((v) => ({ ...v, s: v.s + 40 })), was.map((v) => ({ ...v, next: 99 })), was.map((v) => ({ ...v, s: was[0]!.s, left: was[0]!.left, next: was[0]!.next }))])
     assert.deepEqual(load(bad), start);
 });
+
+test('Geschichten: alter Stand ohne sie, Unsinn und ein echter Stand', () => {
+  const w = new World(), start = w.stories.save();
+  for (let t = 0; t < 3; t += STEP) w.step(STEP);
+  const was = w.stories.save(), [id, first] = Object.entries(was).find(([, q]) => q.beats.length)!;
+  const load = (stories: unknown) => through({ ...snapshot(w), stories }).stories.save();
+  assert.deepEqual(load(was), was);
+  const fresh = Object.values(load(undefined));
+  assert.ok(fresh.every((q) => !q.beats.length) && fresh.length === Object.keys(start).length);
+  for (const bad of [null, 7, 'x', [], [1], { [id]: null }, { [id]: { ...first, state: 'constructor' } }, { [id]: { ...first, facts: Object.fromEntries(Object.keys(first.facts).map((k) => [k, 'weit'])) } }, { [id]: { ...first, facts: 'x' } }, { [id]: { ...first, beats: 3 } }, { __proto__: null, fremd: first }]) assert.equal(load(bad)[id]!.beats.length, 0);
+  // Ein kaputtes Kapitel fehlt, der Rest bleibt.
+  assert.deepEqual(load({ ...was, [id]: { ...first, beats: [null, { what: 'toString', day: 1, hour: 1, n: 0 }, ...first.beats] } })[id], first);
+});

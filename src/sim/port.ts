@@ -1,5 +1,5 @@
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, Spot, Thing, ThingId, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
+  Answer, Ask, Atlas, Clock, DoorView, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
@@ -9,11 +9,12 @@ import { TABLE } from '../world/table/regions.ts';
 import { ringStops } from '../world/table/network.ts';
 import { places as planned, regions, things } from '../world/places.ts';
 import { outfitOf, portrait } from '../view/folk/outfit.ts';
-import type { Edition } from './chronicle.ts';
+import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
 import type { Person } from './people.ts';
 import type { LineVehicle } from './line.ts';
 import type { Route } from './rail.ts';
+import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
 import { HOME } from './visit.ts';
 import { DAY_SECONDS, type World } from './world.ts';
@@ -111,8 +112,9 @@ export class SimPort implements WorldPort {
       half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown)], water: [shore(), stream()],
       finds: FINDS.flatMap((f) => places.filter((p) => p.id === f).map(({ id: ref, name, text, sign }) => ({ ref, name, text, sign }))), thread: [],
     };
-    w.on((kind) => {
+    w.on((kind, arg) => {
       if (kind === 'zeitung') this.print();
+      if (kind === 'geschichte') this.emit({ kind: 'geschichte', story: Stories.id(arg) as StoryId });
     });
   }
   private enter(id: PersonId, b: Body): void {
@@ -156,7 +158,7 @@ export class SimPort implements WorldPort {
     this.emit({ kind: 'zeitung', day: p.day });
   }
   private paper(e: Edition): Paper {
-    const item = (q: { text: string }) => ({ text: q.text, at: this.mentioned(q.text), story: null });
+    const item = (q: Entry) => ({ text: q.text, at: this.mentioned(q.text), story: Stories.about(q.kind) as StoryId | null });
     return { day: e.day, lead: item(e.lead), items: e.items.map(item), ad: e.ad, forecast: e.forecast, forecastWeather: weatherNames[e.forecast] ?? null, sky: e.sky };
   }
   /** Wen oder was eine Meldung nennt; der längste Name gilt. */
@@ -238,8 +240,14 @@ export class SimPort implements WorldPort {
   happenings(): readonly Happening[] {
     return [...this.happening.values()];
   }
-  stories(): readonly [] {
-    return [];
+  stories(): readonly StoryView[] {
+    return this.w.stories.told().map((s) => ({ ...s, id: s.id as StoryId, who: s.who.flatMap((q) => this.known(q) ?? []), beats: s.beats.map((b) => ({ ...b, at: this.known(b.at) })) }));
+  }
+  /** Kennung zu einem vollen Namen oder Ort; `null`, wenn es beides gerade nicht gibt */
+  private known(name: string): Ref | null {
+    if (name.startsWith('ort:')) return this.atlas.places.find((p) => p.id === name)?.id ?? null;
+    for (const [id, b] of this.bodies) if (b.kind === 'mensch' && b.it.name === name) return id;
+    return null;
   }
   papers(): readonly Paper[] {
     return this.news;
@@ -267,6 +275,8 @@ export class SimPort implements WorldPort {
   /** Fahrzeug, in dem jemand sitzt */
   carrier(p: Person): VehicleId | null {
     if (!p.aboard) return null;
+    const ring = this.w.people.travel.train(p);
+    if (ring) return ring.id as VehicleId;
     const t = this.w.rail.trains.find((q) => q.name === p.aboard), c = t ? null : this.w.traffic.cars.find((q) => q.name === p.aboard);
     return t ? `fahrzeug:zug-${t.id}` : c ? `fahrzeug:auto-${c.id}` : null;
   }
@@ -276,7 +286,7 @@ export class SimPort implements WorldPort {
   }
   private where(p: Person): Whereabouts {
     const v = this.carrier(p);
-    if (v) return { kind: 'fahrzeug', vehicle: v, text: v.startsWith('fahrzeug:zug') ? 'sitzt im Zug' : 'sitzt am Steuer' };
+    if (v) return { kind: 'fahrzeug', vehicle: v, text: v.startsWith('fahrzeug:auto') ? 'sitzt am Steuer' : 'sitzt im Zug' };
     const h = this.behind(p);
     if (h) return { kind: 'haus', place: h, awake: p.awake || !!p.within };
     return { kind: 'draußen', place: this.near(p.x, p.z, 16) };
@@ -290,7 +300,7 @@ export class SimPort implements WorldPort {
     }
     const p = b.it, where = this.where(p);
     return {
-      id, number: 1 + p.id, name: p.name, look: this.look(p), role: this.role(p), says: null, where, plan: this.plan(p), ties: this.ties(p), story: null,
+      id, number: 1 + p.id, name: p.name, look: this.look(p), role: this.role(p), says: null, where, plan: this.plan(p), ties: this.ties(p), story: this.w.stories.of(p.name) as StoryId | null,
       now: p.note || (where.kind === 'haus' ? (where.awake ? 'ist daheim' : 'schläft') : 'ist einfach da'),
     };
   }
@@ -313,8 +323,9 @@ export class SimPort implements WorldPort {
       if (s.hour <= h) now = i;
     });
     // Vor dem ersten Schritt gilt noch der letzte des Vortags.
-    const night = now < 0;
-    return steps.map((s, i): PlanStop => ({ hour: s.hour, text: s.text, place: this.goal(p, s), state: night ? 'geplant' : i < now ? 'vorbei' : i === now ? 'jetzt' : 'geplant' }));
+    // Wer verreist ist, macht daheim gerade nichts davon.
+    const idle = now < 0 || this.w.people.travel.away.has(p);
+    return steps.map((s, i): PlanStop => ({ hour: s.hour, text: s.text, place: this.goal(p, s), state: idle ? 'geplant' : i < now ? 'vorbei' : i === now ? 'jetzt' : 'geplant' }));
   }
   private goal(p: Person, s: NonNullable<Person['day']>['steps'][number]): PlaceId | null {
     if ('at' in s && s.at === HOME) return p.home ? housePlace(p.home) : null;
@@ -337,13 +348,12 @@ export class SimPort implements WorldPort {
   }
   vehicle(id: VehicleId): VehicleView | null {
     const t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined, c = this.car(id);
-    const r = this.ringTrain(id);
+    const r = this.ringTrain(id), aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
     if (r) {
       const stop = this.w.ring.line.stopOf(r)!.place, name = ringStops.find((s) => `ort:${s.name.toLowerCase()}` === stop)?.name ?? '';
-      return { id, name: r.name, sign: 'zug', now: r.state === 'hält' || r.state === 'abfahrbereit' ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard: [] };
+      return { id, name: r.name, sign: 'zug', now: r.state === 'hält' || r.state === 'abfahrbereit' ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard };
     }
     if (!t && !c) return null;
-    const aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
     return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: false, aboard };
   }
   place(id: PlaceId): PlaceView | null {

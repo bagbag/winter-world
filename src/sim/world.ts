@@ -8,6 +8,7 @@ import { Power } from './power.ts';
 import type { LineTrain } from './line.ts';
 import { Rail, type Crossing } from './rail.ts';
 import { RingRail } from './ring.ts';
+import { Stories } from './stories/index.ts';
 import { Traffic } from './traffic.ts';
 import { Viewer } from './viewer.ts';
 import { Weather } from './weather.ts';
@@ -39,6 +40,7 @@ export class World {
   readonly people = new People(this);
   readonly events = new Events(this);
   readonly viewer = new Viewer(this);
+  readonly stories = new Stories(this);
   /** Weg der Seilbahn; steht bei Stromausfall */
   cable = 0;
 
@@ -99,5 +101,7 @@ export class World {
     this.people.step(dt);
     this.viewer.step(dt);
     this.cable += dt * 1.9 * this.power.level[4]!;
+    // Zuletzt: Geschichten erzählen, was in diesem Schritt geschah.
+    this.stories.step(dt);
   }
 }

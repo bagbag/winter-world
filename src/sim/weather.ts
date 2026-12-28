@@ -1,4 +1,5 @@
 import { damp, makeRng } from '../core/math.ts';
+import { leuchtet } from './stories/leuchtturm.ts';
 import type { World } from './world.ts';
 
 export type WeatherKind = 'klar' | 'wolken' | 'schnee' | 'sturm' | 'nebel';
@@ -33,7 +34,7 @@ export class Weather {
       const said: Partial<Record<WeatherKind, string>> = {
         schnee: 'Es schneit. Die Mützenverkäuferin am Markt hebt vorsichtshalber die Preise.',
         sturm: 'Schneesturm über der Platte! Fensterläden zu, Kekse raus.',
-        nebel: 'Nebel im Tal. Der Leuchtturmwärter wäre jetzt nützlich, wir haben leider keinen.',
+        nebel: leuchtet(this.w) ? 'Nebel im Tal. Der Leuchtturmwärter war nützlich.' : 'Nebel im Tal. Der Leuchtturmwärter wäre jetzt nützlich, wir haben leider keinen.',
       };
       if (said[kind]) this.w.chronicle.log('wetter', said[kind], kind === 'sturm' ? 5 : 3);
     }

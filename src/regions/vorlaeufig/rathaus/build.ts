@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, smooth } from '../../../core/math.ts';
+import { trägtSchal } from '../../../sim/stories/schal.ts';
 import type { World } from '../../../sim/world.ts';
 import { Geo } from '../../../view/geo.ts';
 import { paint } from '../../../view/material.ts';
@@ -61,7 +62,7 @@ export const scene: Scene = {
         ribbon.pose({ cut: cut(w), time });
         const mayor = w.people.list.find((p) => p.name === 'Bürgermeisterin Skizze');
         sleeper.visible = !!mayor?.inside && !mayor.awake;
-        vise.pose({ time, turns: turns(w), lift: aufzug(h), scarf: false });
+        vise.pose({ time, turns: turns(w), lift: aufzug(h), scarf: trägtSchal(w, 'zwinge') });
         lake.pose({ time });
         bottle.pose({ time });
         // Solange keine Fähre fährt, bleibt die Schranke zu.

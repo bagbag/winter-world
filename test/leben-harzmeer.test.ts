@@ -14,7 +14,14 @@ const { inRect, quarterOf } = await import('../src/world/layout.ts');
 const { CAB, CRANE } = await import('../src/regions/harzmeer/hafen/masse.ts');
 const { SHIFTS, craneRuns } = await import('../src/regions/harzmeer/hafen/dienst.ts');
 const { GALLERY_Y, TOWER } = await import('../src/regions/harzmeer/leuchtturm/masse.ts');
+const { leuchtturm } = await import('../src/sim/stories/leuchtturm.ts');
 type W = InstanceType<typeof World>;
+/** Eine Welt, in der der Turm schon leuchtet. Bis dahin putzt Quast nur. */
+const world = (): W => {
+  const w = new World();
+  w.stories.load({ [leuchtturm.id]: { state: 'leuchtet', since: 0, facts: {}, beats: [] } });
+  return w;
+};
 
 const until = (w: W, day: number, hour: number, each?: () => void): void => {
   for (let i = 0; w.day * 24 + w.hour < day * 24 + hour; i++) {
@@ -74,7 +81,7 @@ function day(w: W, d: number): Map<string, number> {
 
 test('Harzmeer: An zwei verschiedenen Tagen kommt jeder an seinen Platz, und niemand steckt in Wand oder Wasser', () => {
   for (const start of [0, 9.5]) {
-    const w = new World();
+    const w = world();
     w.hour = start;
     until(w, w.day, start + 0.5);
     const seen = day(w, w.day), spent = (name: string, offer: string): number => [...seen].find(([k]) => k.includes(name) && k.endsWith(`:${offer}`))?.[1] ?? 0;
@@ -90,7 +97,7 @@ test('Harzmeer: An zwei verschiedenen Tagen kommt jeder an seinen Platz, und nie
 });
 
 test('Harzmeer: Bei Nebel singt Swantje, bei Sturm ist der Kai leer, und Poller bringt nachts den Strom zurück', () => {
-  const w = new World(), q = quarterOf('harzmeer');
+  const w = world(), q = quarterOf('harzmeer');
   w.weather.auto = false;
   w.hour = 8;
   w.weather.set('nebel', 999);

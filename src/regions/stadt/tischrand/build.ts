@@ -1,6 +1,10 @@
 import { TAU } from '../../../core/math.ts';
 import { SNOWMAN, TWEEZERS, heightAt } from '../../../world/layout.ts';
+import { trägtSchal } from '../../../sim/stories/schal.ts';
+import { Geo } from '../../../view/geo.ts';
+import { matMoving } from '../../../view/material.ts';
 import type { Scene } from '../../contract.ts';
+import { amDing, amSchneemann } from './schal.ts';
 import { snowman } from './schneemann.ts';
 
 export const scene: Scene = {
@@ -35,9 +39,18 @@ export const scene: Scene = {
 
     const man = snowman();
     man.rotation.y = -0.15;
+    // Eigenes Netz, weil es am Schneemann mitwächst
+    const wool = new Geo(), ding = site.part(amDing);
+    amSchneemann(wool);
+    const schal = wool.mesh(matMoving);
+    man.add(schal);
+    ding.position.set(px, 0, pz);
+    ding.rotation.y = -0.35;
     return {
       group: man,
       update: (w) => {
+        schal.visible = trägtSchal(w, 'schneemann');
+        ding.visible = trägtSchal(w, 'pinzette');
         const k = 0.35 + w.people.snowman * 2.3;
         man.position.set(SNOWMAN[0], heightAt(...SNOWMAN) - 0.08 * k, SNOWMAN[1]);
         man.scale.setScalar(k);

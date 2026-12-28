@@ -176,6 +176,8 @@ function away(w: World, s: Saved): void {
   w.people.snowman = Math.min(1, w.people.snowman + (sec / DAY_SECONDS) * 0.05);
   const span = sec > 172800 ? `${Math.round(sec / 86400)} Tage` : sec > 5400 ? `${Math.round(sec / 3600)} Stunden` : `${Math.round(sec / 60)} Minuten`;
   w.chronicle.log('rückkehr', `Das Große Auge ist zurück! ${span} war es fort. Herr Eilig verpasste derweil ${missed} Züge.`, 12);
+  // Was inzwischen weiterging, soll noch in diese Zeitung.
+  w.stories.away(hours / 24);
   w.chronicle.print();
 }
 
