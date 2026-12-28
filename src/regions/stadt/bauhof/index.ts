@@ -6,7 +6,8 @@ import { salt } from './salz.ts';
 import { coneTree, usedSnow } from './schmuck.ts';
 import { shed } from './schuppen.ts';
 
-export { SEATS, SLEIGH, breakRoom, sleigh, trestles, workshop } from './halle.ts';
+export { SEATS, SLEIGH, breakRoom, rooms, shell, sleigh, trestles, workshop } from './halle.ts';
+export { goods, store } from './schuppen.ts';
 export { LIFT } from './rampe.ts';
 export { DECK } from './kit.ts';
 

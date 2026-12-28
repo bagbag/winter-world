@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
-import { C, DECK, WARE, dry, gable, inside, mark, saddle, scatter, still, times } from './kit.ts';
+import { C, DECK, WARE, dry, gable, mark, ring, saddle, scatter, still, times } from './kit.ts';
 
 /**
  * Salzturm: steht auf der Rampe neben dem Stellplatz des Räumers. Der Rüssel lässt das Salz in dessen Mulde rutschen.
@@ -64,7 +64,7 @@ export const salt: Model<Salt> = {
       f.box(0.12, 0.14, 0.75, 0, TOP + 0.28, BIN.z0 - 0.2, C.holzDunkel);
       f.cyl(0.1, 0.1, 0.07, 0, TOP + 0.12, BIN.z0 - 0.46, C.dunkel, { rz: Math.PI / 2 }, 12);
       f.beam([0, TOP + 0.1, BIN.z0 - 0.52], [0, 3.72, BIN.z0 - 0.52], 0.012, 0xc9a65c);
-      f.torus(0.1, 0.012, 0, 3.68, BIN.z0 - 0.52, C.dunkel);
+      ring(f, 0.1, 0.012, 0, 3.68, BIN.z0 - 0.52, C.dunkel);
       f.cyl(0.16, 0.12, 0.26, 0, 3.36, BIN.z0 - 0.52, C.stahl, {}, 12);
       f.ball(0.14, 0, 3.61, BIN.z0 - 0.52, WARE.salz, { sy: 0.45 }, 8);
       // Luke, durch die der Kübel kippt
@@ -82,7 +82,7 @@ export const salt: Model<Salt> = {
     times(16, (i) => g.ball(0.035 + scatter(i) * 0.05, (scatter(i + 40) - 0.5) * 1.4, DECK + 0.005, 0.1 + (scatter(i + 80) - 0.5) * 0.9, WARE.salz, { sy: 0.5, snow: 0 }, 5));
   },
   parts: [
-    { name: 'vorrat', at: [0, SILL + 0.02, MID], draw: inside((g) => {
+    { name: 'vorrat', at: [0, SILL + 0.02, MID], draw: dry((g) => {
       times(15, (i) => {
         const a = i * 2.4, r = Math.sqrt(i / 15) * 0.72;
         g.ball(0.42 - r * 0.2, Math.cos(a) * r * 0.95, 0.24 - r * 0.18, Math.sin(a) * r * 0.82, i % 3 ? WARE.salz : 0xf6bcc7, { sy: 0.9 }, 7);

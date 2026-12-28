@@ -3,7 +3,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { LAKE, heightAt, lakeDist } from '../../../world/layout.ts';
 import type { LampSpot, V3 } from '../../model.ts';
 import { LANE, island } from './ice.ts';
-import { DRY, HUE, WARM, bulb, clod, line, model, pillow, sag, sheet, shoreAt, slab } from './kit.ts';
+import { DRY, HUE, WARM, bulb, clod, line, model, pillow, ring, sag, sheet, shoreAt, slab } from './kit.ts';
 import { HOLE, HUT, PAVILION, RINK } from './masse.ts';
 
 /*
@@ -105,7 +105,7 @@ export const lightChain = model({
     poles.forEach(([x, y, z], i) => {
       pillow(g, 0.6, 0.16, 0.6, x, y - 0.03, z);
       const [tx, ty, tz] = tip(i);
-      g.torus(0.07, 0.02, tx, ty - 0.1, tz, HUE.leine, { rx: Math.PI / 2, snow: 0 });
+      ring(g, 0.07, tx, ty - 0.1, tz, HUE.leine, { rx: Math.PI / 2, snow: 0 });
       if (i % 4 === 1) { // Meisenknödel
         line(g, [[tx, ty - 0.12, tz], [tx + 0.14, ty - 0.2, tz], [tx + 0.14, ty - 0.45, tz]], 0.008, HUE.leine);
         g.ball(0.075, tx + 0.14, ty - 0.5, tz, 0x9a7a4a, DRY, 7);

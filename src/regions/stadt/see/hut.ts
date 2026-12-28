@@ -1,7 +1,9 @@
 import { makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan, Level } from '../../contract.ts';
+import { buch, girlande, kerze, polster } from '../../einrichtung.ts';
 import { WARE, type V3 } from '../../model.ts';
-import { DRY, HUE, SEAT, WARM, bulb, lantern, line, model, mug, pillow, sag, sheet, skate, slab } from './kit.ts';
+import { DRY, HUE, SEAT, WARM, bulb, lantern, line, model, mug, pillow, ring, sag, sheet, skate, slab, turn } from './kit.ts';
 
 /*
  * Kufen & Kakao: windschiefe Bretterhütte mit zwei Klappen, oben ein riesiger roter Schlittschuh.
@@ -46,12 +48,11 @@ export const hut = model<HutState>({
     boards(g);
     for (const x of [-W / 2, 0, W / 2]) for (const z of [-F, F]) if (x || z > 0) g.box(0.16, H + 0.06, 0.16, x, 0.02, z, HUE.balken, DRY);
     g.box(W - 0.2, SILL - 0.05, 0.03, 0, 0.04, F - 0.13, HUE.dunkel, DRY);
+    // Dunkle Pappe hinter den Ritzen, sonst schimmerte die Stube nach draußen
+    g.box(W - 0.2, H - 0.05, 0.02, 0, 0.05, -0.4, HUE.dunkel, DRY);
+    for (const s of [-1, 1]) g.box(0.012, H - 0.05, D - 0.2, s * (W / 2 - 0.052), 0.05, 0, HUE.dunkel, DRY);
     // Theke
     g.box(W - 0.05, 0.08, 0.52, 0, SILL, F + 0.12, HUE.brettHell, { snow: 0.15 });
-    // Innen: Rückwand und Regale
-    g.box(W - 0.3, 1.75, 0.04, 0, 0.3, -0.35, 0xd59c5c, { snow: 0, glow: 0.35 });
-    g.box(W - 0.3, 0.05, 1.8, 0, H - 0.02, 0.5, HUE.brettAlt, DRY);
-    for (const y of [1.18, 1.52]) g.box(2.1, 0.04, 0.3, 1.18, y, -0.18, HUE.brett, DRY);
     // Dach: Bretter, darauf eine dicke Lage Schnee mit runder Kante
     for (const s of [-1, 1]) {
       sheet(g, 10, 5, slope(s, 0.02, 0), HUE.brettAlt, { flip: s < 0, both: true, snow: 0 });
@@ -82,30 +83,12 @@ export const hut = model<HutState>({
     const rng = makeRng(89);
     for (const [x, w] of BAYS) for (const s of [-1, 1]) g.box(0.07, HEAD - SILL, 0.12, x + s * (w / 2 + 0.02), SILL + 0.05, F, HUE.balken, DRY);
     for (let i = 0; i < 9; i++) g.box(0.012, 0.012, 0.5, -2.2 + i * 0.55, SILL + 0.075, F + 0.12, HUE.brett, DRY);
-    // Verleih: Regal voller Schuhe, nach Farben, nicht nach Größen
-    for (const [r, y] of [1.22, 1.56].entries()) for (let i = 0; i < 6; i++) for (const s of [-0.06, 0.06]) skate(g, 0.36 + i * 0.33 + s, y, -0.17, rng.range(-0.1, 0.1), BOOTS[(i + r * 2) % 6]!, 0.74 + r * 0.12, r === 1 || i % 2 === 0);
-    for (let i = 0; i < 4; i++) { // an den Senkeln aufgehängt
-      const x = 0.5 + i * 0.44, c = BOOTS[(i * 2 + 1) % 6]!;
-      line(g, [[x - 0.07, 1.62, F - 0.12], [x, 1.88, F - 0.12], [x + 0.07, 1.62, F - 0.12]], 0.007, HUE.creme);
-      for (const s of [-1, 1]) skate(g, x + s * 0.075, 1.36, F - 0.12, s * 0.5, c, 0.72, false);
-    }
     skate(g, 0.75, SILL + 0.08, F + 0.16, 0.7, BOOTS[1]!, 0.9);
     skate(g, 0.93, SILL + 0.08, F + 0.2, 0.4, BOOTS[1]!, 0.9);
     // Fußmaß: ein aufgemalter Fuß genügt
     g.box(0.34, 0.012, 0.44, 1.75, SILL + 0.08, F + 0.12, HUE.creme, DRY);
     g.box(0.1, 0.014, 0.26, 1.75, SILL + 0.081, F + 0.13, WARE.papier, DRY);
-    // Kakao: Topf auf dem Ofen, Becher, Kelle
-    g.cyl(0.36, 0.4, 0.95, -1.62, 0.05, 0.25, HUE.eisen, DRY, 12);
-    g.box(0.3, 0.2, 0.02, -1.62, 0.42, 0.66, 0xff8a3c, { snow: 0, glow: -1.5 });
-    g.cyl(0.3, 0.26, 0.42, -1.62, 1.0, 0.25, WARE.band, DRY, 14);
-    g.cyl(0.275, 0.275, 0.01, -1.62, 1.415, 0.25, 0x4a2716, DRY, 14);
-    for (const s of [-1, 1]) g.torus(0.07, 0.02, -1.62 + s * 0.32, 1.27, 0.25, HUE.dunkel, DRY);
-    g.beam([-1.55, 1.42, 0.3], [-1.35, 1.85, 0.42], 0.016, HUE.stahl, DRY);
     for (let i = 0; i < 5; i++) mug(g, -0.98 + (i % 3) * 0.19, SILL + 0.08, F + 0.05 + Math.floor(i / 3) * 0.18, [WARE.papier, HUE.creme, WARE.glas, WARE.band, WARE.holz][i]!, i < 3);
-    for (let i = 0; i < 6; i++) mug(g, -2.0 + i * 0.3, 1.64, -0.2, [HUE.creme, WARE.band, WARE.papier, WARE.glas, HUE.creme, WARE.holz][i]!, false);
-    g.box(2, 0.035, 0.24, -1.18, 1.6, -0.2, HUE.brett, DRY);
-    g.cyl(0.13, 0.13, 0.26, -0.55, SILL + 0.08, F - 0.22, HUE.creme, DRY, 10);
-    for (let i = 0; i < 5; i++) g.ball(0.05, -0.55 + Math.cos(i * 1.26) * 0.06, SILL + 0.36, F - 0.22 + Math.sin(i * 1.26) * 0.06, 0xffffff, DRY, 6);
     g.cyl(0.15, 0.11, 0.025, -1.95, SILL + 0.08, F + 0.14, HUE.creme, DRY, 12);
     // Bildtafel neben der Theke: Becher und Schuh, je ein Knopf
     g.at(-W / 2 - 0.09, 1.0, 0.75, -Math.PI / 2, () => {
@@ -158,7 +141,7 @@ export const hut = model<HutState>({
     { name: 'besen', at: [2.62, 0, F - 0.25], draw: (g) => {
       g.beam([0.3, 0.02, 0.1], [0, 1.5, -0.1], 0.024, HUE.brettHell, DRY);
       g.at(0.3, 0, 0.1, 0.2, () => { for (let i = 0; i < 11; i++) g.beam([-0.02, 0.32, 0], [-0.03 + Math.cos(i * 2.4) * 0.12, 0, Math.sin(i * 2.4) * 0.09 + 0.02], 0.014, 0xb08a4c, DRY); });
-      g.torus(0.045, 0.016, 0.24, 0.3, 0.06, WARE.band, { rx: Math.PI / 2, snow: 0 });
+      ring(g, 0.045, 0.24, 0.3, 0.06, WARE.band, { rx: Math.PI / 2, snow: 0 });
     } },
   ],
   pose: (s) => { const rx = -1.3 * s.open; return { 'klappe-kakao': { rx }, 'klappe-verleih': { rx: rx * 0.96 }, kekse: { show: s.cookies && s.open > 0.5 }, besen: { show: s.broom } }; },
@@ -166,6 +149,107 @@ export const hut = model<HutState>({
   signs: [{ text: 'Kufen & Kakao', w: 3.4, h: 0.4, at: [0, 2.41, F + 0.352], ry: 0, o: { bg: '#2f2018', fg: '#f6dfb0', px: 130 } }],
   smokes: [[-1.97, 4.55, -0.75]],
 });
+
+/* ------------------------------------------------------ Hinter der Theke */
+/** Lichte Maße: Die Rückwand steht mitten im Haus, dahinter liegt das Lager. */
+const IN = { x: W / 2 - 0.09, back: -0.33, front: F - 0.1, top: H - 0.03 } as const;
+const STOVE: V3 = [-1.62, 0.06, 0.25], BULBS = [[-0.62, 1.74, 0.55], [1.18, 1.78, 0.62]] as const, CANDLE: V3 = [-0.36, 1.62, -0.2];
+/** `open` 0…1: wie weit die Klappen offen stehen. Nur dann fällt Tageslicht herein. */
+export const hutRoom = (open: Level): InteriorPlan => ({
+  box: { x0: -IN.x, x1: IN.x, y0: 0.06, y1: IN.top, z0: IN.back, z1: IN.front },
+  lights: [
+    ...BAYS.map(([x, w]) => ({ kind: 'fenster', at: [x, (SILL + HEAD) / 2 + 0.05, IN.front], size: [w, HEAD - SILL], ry: Math.PI, on: open }) as const),
+    ...BULBS.map(([x, y, z]) => ({ kind: 'lampe', at: [x, y - 0.06, z], power: 0.62 }) as const),
+    // Die Lichterkette an der Traufe scheint über die Theke herein.
+    { kind: 'lampe', at: [0, 1.7, F + 0.4], power: 0.4 },
+    { kind: 'ofen', at: [STOVE[0] + 0.1, 0.62, STOVE[2] + 0.55], power: 0.5 },
+    // Glut im Ring um den Topf
+    { kind: 'ofen', at: [STOVE[0] + 0.42, 1.08, STOVE[2] + 0.12], power: 0.14 },
+    { kind: 'kerze', at: [CANDLE[0], CANDLE[1] + 0.2, CANDLE[2] + 0.03], power: 0.35 },
+  ],
+});
+/** Boden, Wände und Decke, im festen Netz */
+export function hutShell(g: Geo): void {
+  const { x, back, front, top } = IN, deep = front - back, mid = (front + back) / 2, rng = makeRng(90);
+  g.stuff = 'holz';
+  g.box(x * 2, 0.02, deep, 0, 0.04, mid, 0x7d5836);
+  // Stehende Bretter, jedes mit eigenem Ton
+  for (let i = 0, n = 17, w = (x * 2) / n; i < n; i++) g.box(w - 0.012, top - 0.06, 0.03, -x + w * (i + 0.5), 0.06, back - 0.02 - (i % 3) * 0.004, rng.pick([0xc98f52, 0xbd8449, 0xd39a5d, 0xc28a50]));
+  for (const s of [-1, 1]) g.box(0.03, top - 0.06, deep, s * (x + 0.012), 0.06, mid, 0xb27a45, { stuff: 'latten' });
+  g.box(x * 2, 0.04, deep, 0, top, mid, 0x8f6540, { stuff: 'bretter' });
+  for (const s of [-1.4, 0, 1.4]) g.box(0.1, 0.1, deep, s, top - 0.09, mid, HUE.balken);
+  g.stuff = 'lack';
+}
+/** Verleih rechts, Kakao links. Was auf der Theke steht, gehört nach draußen zu `hut`. */
+export function hutGear(g: Geo): void {
+  const rng = makeRng(92), [ox, oy, oz] = STOVE;
+  g.stuff = 'holz';
+  for (const y of [1.18, 1.52]) {
+    g.box(2.1, 0.035, 0.3, 1.18, y, -0.18, HUE.brett);
+    for (const x of [0.16, 1.18, 2.2]) g.beam([x, y - 0.16, -0.31], [x, y, -0.08], 0.018, HUE.balken);
+  }
+  g.box(2, 0.035, 0.24, -1.18, 1.6, -0.2, HUE.brett);
+  // Arbeitsbrett an der Innenseite der Theke, auf der Kakaoseite fleckig
+  g.box(W - 1.9, 0.04, 0.34, 0.72, SILL + 0.03, IN.front - 0.18, 0xb98650);
+  g.stuff = 'lack';
+  // Regal voller Schuhe, nach Farben, nicht nach Größen. Ein Paar ist unterwegs, dort liegt ein Hausschuh als Pfand.
+  for (const [r, y] of [1.215, 1.555].entries()) for (let i = 0; i < 6; i++) {
+    const x = 0.36 + i * 0.33;
+    if (r === 0 && i === 3) {
+      polster(g, 0.1, 0.05, 0.25, x, y, -0.15, 0x8a4a3a, { ry: 0.25 });
+      g.ball(0.052, x + 0.012, y + 0.055, -0.1, 0xa85a46, { sz: 1.3, sy: 0.8, stuff: 'stoff' }, 7);
+      continue;
+    }
+    for (const s of [-0.06, 0.06]) skate(g, x + s, y, -0.17, rng.range(-0.1, 0.1), BOOTS[(i + r * 2) % 6]!, 0.74 + r * 0.12, r === 0 && i % 2 === 0);
+  }
+  for (let i = 0; i < 4; i++) { // an den Senkeln aufgehängt
+    const x = 0.5 + i * 0.44, c = BOOTS[(i * 2 + 1) % 6]!;
+    line(g, [[x - 0.07, 1.62, F - 0.32], [x, IN.top, F - 0.32], [x + 0.07, 1.62, F - 0.32]], 0.007, HUE.creme);
+    for (const s of [-1, 1]) skate(g, x + s * 0.075, 1.36, F - 0.32, s * 0.5, c, 0.72, false);
+  }
+  // Kakao: Kanonenofen, darauf der Topf mit Kelle; er ist oft übergekocht
+  g.stuff = 'metall';
+  g.cyl(0.36, 0.4, 0.9, ox, oy, oz, HUE.eisen, {}, 16);
+  g.cyl(0.4, 0.4, 0.045, ox, 0.95, oz, 0x434c53, {}, 18);
+  g.torus(0.315, 0.012, ox, 1.0, oz, 0xff7a2a, { rx: Math.PI / 2, glow: -1.8 });
+  g.box(0.3, 0.2, 0.02, ox, 0.42, oz + 0.4, 0xff8a3c, { glow: -1.5 });
+  turn(g, [[0.25, 0], [0.275, 0.02], [0.3, 0.4], [0.32, 0.41], [0.32, 0.43], [0.285, 0.43], [0.27, 0.36]], ox, 1.0, oz, WARE.band, {}, 20);
+  g.cyl(0.277, 0.277, 0.01, ox, 1.365, oz, 0x4a2716, { stuff: 'lack' }, 20);
+  for (let i = 0; i < 5; i++) g.ball(0.035, ox - 0.12 + i * 0.05, 1.375, oz + 0.12 + Math.sin(i * 2) * 0.06, 0x8a5a3a, { sy: 0.3, stuff: 'lack' }, 6);
+  for (const [a, l] of [[0.5, 0.16], [0.75, 0.24], [1.0, 0.11]] as const) g.ball(0.018, ox + Math.sin(a) * 0.3, 1.41 - l / 2, oz + Math.cos(a) * 0.3, 0x4a2716, { sy: l * 28, stuff: 'lack' }, 6);
+  for (const s of [-1, 1]) ring(g, 0.06, ox + s * 0.33, 1.3, oz, HUE.dunkel);
+  g.beam([ox + 0.07, 1.37, oz + 0.05], [ox + 0.3, 1.8, oz + 0.14], 0.014, HUE.stahl);
+  g.cyl(0.12, 0.12, 0.66, ox - 0.1, IN.top - 0.66, oz - 0.36, HUE.eisen, {}, 12);
+  // Borde: Becher, Kakaodosen, eine Kerze für den Fall der Fälle
+  g.stuff = 'lack';
+  for (let i = 0; i < 4; i++) mug(g, -2.02 + i * 0.24, 1.636, -0.17, [HUE.creme, WARE.band, WARE.papier, WARE.glas][i]!, false);
+  for (const [x, h, c] of [[-1.02, 0.22, 0x6a3a22], [-0.82, 0.18, WARE.band], [-0.62, 0.22, 0x6a3a22]] as const) {
+    g.cyl(0.085, 0.085, h, x, 1.636, -0.2, c, {}, 11);
+    g.cyl(0.089, 0.089, 0.03, x, 1.636 + h - 0.02, -0.2, HUE.messing, { stuff: 'metall' }, 11);
+    g.box(0.09, 0.08, 0.01, x, 1.68, -0.115, HUE.creme);
+  }
+  g.cyl(0.055, 0.045, 0.012, CANDLE[0], 1.636, CANDLE[2], HUE.messing, { stuff: 'metall' }, 9);
+  kerze(g, CANDLE[0], CANDLE[1] + 0.025, CANDLE[2], 0.13, { r: 0.024 });
+  girlande(g, [[-2.15, 1.6, -0.06], [-1.65, 1.54, -0.05], [-1.18, 1.59, -0.06], [-0.7, 1.54, -0.05], [-0.22, 1.6, -0.06]], 0.085, { seed: 71, kugel: 0.45, licht: 0.4 });
+  // Schürze und Geschirrtuch am Nagel zwischen den Seiten
+  for (const [x, w, h, c] of [[-0.12, 0.26, 0.5, WARE.glas], [0.06, 0.13, 0.34, HUE.creme]] as const) {
+    sheet(g, 5, 3, (u, v) => [x + (u - 0.5) * w * (0.55 + 0.45 * (1 - v)), 1.5 - h + v * h, IN.back + 0.05 + Math.sin(u * 9 + v) * 0.018], c, { stuff: 'stoff' });
+    g.ball(0.016, x, 1.51, IN.back + 0.05, HUE.messing, {}, 5);
+  }
+  // Marshmallows, zwei sind danebengegangen; das Pfandbuch liegt aufgeschlagen beim Verleih
+  const y = SILL + 0.07, z = IN.front - 0.18;
+  turn(g, [[0.1, 0], [0.13, 0.03], [0.13, 0.2], [0.11, 0.23], [0.12, 0.25]], -0.55, y, z, HUE.creme, {}, 14);
+  for (let i = 0; i < 7; i++) g.cyl(0.032, 0.032, 0.05, -0.55 + Math.cos(i * 1.05) * (i < 6 ? 0.065 : 0), y + (i < 6 ? 0.2 : 0.235), z + Math.sin(i * 1.05) * (i < 6 ? 0.065 : 0), i % 3 ? 0xffffff : 0xf6c9d0, { rx: i * 0.7, rz: i }, 8);
+  for (const [dx, dz] of [[0.2, 0.06], [0.27, -0.03]] as const) g.cyl(0.032, 0.032, 0.05, -0.55 + dx, y, z + dz, 0xffffff, { rz: dx * 5 }, 8);
+  buch(g, 1.42, y, z, WARE.band, 0.2, 1.1);
+  g.beam([1.56, y + 0.012, z + 0.06], [1.68, y + 0.012, z - 0.05], 0.007, WARE.holz);
+  // Zwei Emaillelampen
+  for (const [x, ly, lz] of BULBS) {
+    g.beam([x, ly + 0.12, lz], [x, IN.top, lz], 0.009, HUE.dunkel);
+    g.cyl(0.04, 0.17, 0.12, x, ly, lz, HUE.tanne, {}, 16);
+    bulb(g, x, ly, lz, 0.05, WARM, 3.6);
+  }
+}
 
 /* ------------------------------------------------------------ Schnürbank */
 /** Zwei Plätze bei x = -0,4 und 0,4, Blick nach +z. */

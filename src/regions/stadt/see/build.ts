@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { deep, whale } from '../../../view/ground.ts';
 import { LAKE } from '../../../world/layout.ts';
-import type { Scene } from '../../contract.ts';
-import { place } from '../../place.ts';
+import type { Draw, Scene } from '../../contract.ts';
+import { before, place } from '../../place.ts';
 import { anglerSpot } from './angler.ts';
-import { createIce, models, stateOf } from './index.ts';
+import { createIce, models, rooms, stateOf } from './index.ts';
 
 export const scene: Scene = {
   build: (site) => {
@@ -17,6 +17,11 @@ export const scene: Scene = {
       if (q.model.parts.length) group.add(p.group);
       return p;
     });
+    for (const { at, ry, plan, shell, gear } of rooms) {
+      const stube = site.interior({ ...plan, at, ry }), here = (draw: Draw): Draw => stube((g) => g.at(...at, ry, () => draw(g)));
+      here(shell)(site.g);
+      site.near(at[0], at[2], here(gear), { seen: before(at, ry) });
+    }
     return {
       group,
       update: (w) => {

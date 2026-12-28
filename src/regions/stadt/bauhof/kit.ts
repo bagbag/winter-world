@@ -20,16 +20,13 @@ export const scatter = (n: number): number => {
 };
 export const still = { parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [] } as const;
 
-const over = (key: 'snow' | 'glow', v: number) => (fn: Draw): Draw => (g) => {
-  const old = g[key];
-  g[key] = v;
-  fn(g);
-  g[key] = old;
-};
 /** Unter Dach bleibt kein Schnee liegen. */
-export const dry = over('snow', 0);
-/** Innenraum: ohne Schnee, mit schwachem Restlicht, das auch ohne Netz bleibt. So sieht man am hellen Tag hinein. */
-export const inside = (fn: Draw): Draw => dry(over('glow', -0.2)(fn));
+export const dry = (fn: Draw): Draw => (g) => {
+  const old = g.snow;
+  g.snow = 0;
+  fn(g);
+  g.snow = old;
+};
 /** Leuchtet am Netz */
 export const lit = (k: number): Opt => ({ glow: k, snow: 0 });
 
@@ -39,13 +36,16 @@ export const mark = (g: Geo, w: number, h: number, x: number, y: number, z: numb
 export const dot = (g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(DISC, x, y, z, r, r, 1, color, o);
 
 const TORI = new Map<string, THREE.BufferGeometry>();
-/** Reifen, Achse z, Mitte bei x, y, z */
-export function tyre(g: Geo, r: number, t: number, x: number, y: number, z: number, o: Opt = {}, color: number = C.gummi): void {
-  const key = (t / r).toFixed(2);
+const torus = (g: Geo, tube: number, around: number, r: number, t: number, x: number, y: number, z: number, color: number, o?: Opt): void => {
+  const key = `${(t / r).toFixed(2)}/${around}`;
   let q = TORI.get(key);
-  if (!q) TORI.set(key, (q = new THREE.TorusGeometry(1, t / r, 7, 20).toNonIndexed()));
+  if (!q) TORI.set(key, (q = new THREE.TorusGeometry(1, t / r, tube, around).toNonIndexed()));
   g.add(q, x, y, z, r, r, r, color, o);
-}
+};
+/** Reifen, Achse z, Mitte bei x, y, z */
+export const tyre = (g: Geo, r: number, t: number, x: number, y: number, z: number, o: Opt = {}, color: number = C.gummi): void => torus(g, 6, 16, r, t, x, y, z, color, o);
+/** Kleiner Ring, Bügel oder Henkel: 88 statt der 216 Dreiecke von `Geo.torus` */
+export const ring = (g: Geo, r: number, t: number, x: number, y: number, z: number, color: number, o?: Opt): void => torus(g, 4, 11, r, t, x, y, z, color, o);
 
 /** Dreieckige Giebelwand in der xy-Ebene, Fuß bei y, Mitte der Dicke bei z */
 export function gable(g: Geo, half: number, h: number, x: number, y: number, z: number, t: number, color: number, o?: Opt): void {
@@ -91,11 +91,11 @@ export function cone(g: Geo, x: number, y: number, z: number, h = 0.55, o: Opt =
 export function beacon(g: Geo, x: number, y: number, z: number, s = 1, glow = 3.2): void {
   g.box(0.2 * s, 0.13 * s, 0.13 * s, x, y, z, C.senf, { snow: 0 });
   g.cyl(0.095 * s, 0.095 * s, 0.09 * s, x, y + 0.19 * s, z, C.leucht, { rx: Math.PI / 2, glow, snow: 0 }, 12);
-  g.torus(0.1 * s, 0.018 * s, x, y + 0.235 * s, z, C.senf, { snow: 0 });
+  ring(g, 0.1 * s, 0.018 * s, x, y + 0.235 * s, z, C.senf, { snow: 0 });
 }
 /** Sack, liegend; y ist die Unterkante. */
 export function sack(g: Geo, x: number, y: number, z: number, color: number, ry = 0, s = 1): void {
-  g.ball(0.25 * s, x, y + 0.1 * s, z, color, { ry, sx: 1.25, sy: 0.44, sz: 0.8 }, 8);
+  g.ball(0.25 * s, x, y + 0.1 * s, z, color, { ry, sx: 1.25, sy: 0.44, sz: 0.8 }, 7);
   const c = Math.cos(ry), q = Math.sin(ry);
   for (const e of [-1, 1]) g.box(0.06 * s, 0.05 * s, 0.2 * s, x + c * e * 0.31 * s, y + 0.08 * s, z - q * e * 0.31 * s, color, { ry });
 }
@@ -128,7 +128,7 @@ export function chain(g: Geo, a: V3, b: V3, n: number, sag: number, colors: read
   times(n, (i) => {
     const p = at(i / n), q = at((i + 1) / n), m = at((i + 0.5) / n);
     g.beam(p, q, 0.009, C.dunkel, { snow: 0 });
-    g.ball(0.05, m[0], m[1] - 0.05, m[2], colors[i % colors.length]!, lit(3.2), 6);
+    g.ball(0.05, m[0], m[1] - 0.05, m[2], colors[i % colors.length]!, lit(3.2), 5);
   });
 }
 /** Tannengirlande zwischen zwei Punkten */

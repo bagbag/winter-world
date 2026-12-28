@@ -88,11 +88,14 @@ export function skate(g: Geo, x: number, y: number, z: number, ry: number, color
     for (const s of [-1, 1]) g.beam([0, 0.19, 0.06], [s * 0.07, 0.17, 0.12], 0.007, HUE.creme, DRY);
   }, k);
 }
+const loop = new THREE.TorusGeometry(1, 0.3, 4, 9).toNonIndexed();
+/** Kleiner Ring, Henkel oder Bügel: 72 statt der 216 Dreiecke von `Geo.torus` */
+export const ring = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void => void g.add(loop, x, y, z, r, r, r, color, o);
 /** Dampfender Becher */
 export function mug(g: Geo, x: number, y: number, z: number, color: number, full = true): void {
   g.cyl(0.06, 0.05, 0.12, x, y, z, color, DRY, 8);
   if (full) g.cyl(0.05, 0.05, 0.006, x, y + 0.118, z, 0x4a2716, DRY, 8);
-  g.torus(0.032, 0.01, x + 0.068, y + 0.06, z, color, DRY);
+  ring(g, 0.032, x + 0.068, y + 0.06, z, color);
 }
 /** Sturmlaterne, Bügel oben, Höhe 0,36 */
 export function lantern(g: Geo, x: number, y: number, z: number, k = 1): void {

@@ -1,11 +1,12 @@
 import { smooth } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
 import { LAKE, heightAt } from '../../../world/layout.ts';
-import type { Model } from '../../model.ts';
-import { ANGLER_Y, anglerSpot, type AnglerState } from './angler.ts';
+import type { Draw, InteriorPlan } from '../../contract.ts';
+import type { Model, V3 } from '../../model.ts';
+import { ANGLER_Y, TENT, anglerSpot, tentGear, tentRoom, tentShell, type AnglerState } from './angler.ts';
 import { dock, frozenBoat } from './dock.ts';
 import { hockey } from './hockey.ts';
-import { hut, laceBench, learners, type HutState } from './hut.ts';
+import { hut, hutGear, hutRoom, hutShell, laceBench, learners, type HutState } from './hut.ts';
 import { pavilion, type PavilionState } from './pavilion.ts';
 import { BENCH, HUT, PAVILION, RINK, STOOL } from './masse.ts';
 import { lightChain, reeds, snowBanks, thinIce } from './shore.ts';
@@ -46,3 +47,9 @@ export function stateOf(w: World): LakeState {
     wear: h < 9.8 ? 0.12 : h < 20 ? 0.12 + 0.88 * smooth(9.8, 14, h) : 0.12 + 0.88 * (1 - smooth(20, 20.6, h)),
   };
 }
+
+/** Innenräume in Tischkoordinaten: `shell` steht im festen Netz, `gear` kommt aus der Nähe dazu. */
+export const rooms: readonly { readonly at: V3; readonly ry: number; readonly plan: InteriorPlan; readonly shell: Draw; readonly gear: Draw }[] = [
+  { at: [HUT.x, heightAt(HUT.x, HUT.z), HUT.z], ry: HUT.ry, plan: hutRoom((w) => stateOf(w).open), shell: hutShell, gear: hutGear },
+  { at: [STOOL.x + TENT.x, ANGLER_Y, STOOL.z + TENT.z], ry: TENT.ry, plan: tentRoom, shell: tentShell, gear: tentGear },
+];

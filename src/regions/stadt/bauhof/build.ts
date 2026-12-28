@@ -2,10 +2,10 @@ import type { Vehicle } from '../../../sim/traffic.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Figure } from '../../../view/folk/folk.ts';
-import type { Scene, Site } from '../../contract.ts';
+import type { Draw, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
-import { DECK, LIFT, SEATS, SLEIGH, breakRoom, sleigh, spots, trestles, workshop } from './index.ts';
+import { DECK, LIFT, SEATS, SLEIGH, breakRoom, goods, rooms, shell, sleigh, spots, store, trestles, workshop } from './index.ts';
 
 /** Bis hierher erkennt man den Schlitten hinter dem Tor. */
 const NEAR = 110;
@@ -32,8 +32,13 @@ export const scene: Scene = {
     const [hx, , hz] = spots.halle.at;
     // Die Räume sind nur durch die Tore und das Fenster zu sehen, von hinten braucht sie niemand.
     const front = { seen: before(spots.halle.at, spots.halle.ry) };
-    for (const [dx, draw] of [[2, workshop], [0.25, trestles], [-3.6, breakRoom]] as const) site.near(hx + dx, hz, (g) => g.at(hx, 0, hz, 0, () => draw(g)), front);
-    const ride = site.part(sleigh, { until: NEAR, ...front });
+    const { halle, schuppen } = spots, here = (s: typeof halle, draw: Draw): Draw => (g) => g.at(...s.at, s.ry, () => draw(g));
+    const stube = site.interior(rooms.map((r) => ({ ...r, at: halle.at, ry: halle.ry }))), lager = site.interior({ ...store, at: schuppen.at, ry: schuppen.ry });
+    stube(here(halle, shell))(site.g);
+    for (const [dx, draw] of [[2, workshop], [0.25, trestles], [-3.6, breakRoom]] as const) site.near(hx + dx, hz, stube(here(halle, draw)), front);
+    // Der Schuppen ist zu beiden Seiten offen.
+    site.near(schuppen.at[0], schuppen.at[2], lager(here(schuppen, goods)));
+    const ride = site.part(stube(sleigh), { until: NEAR, ...front });
     ride.position.set(hx + SLEIGH.x, SLEIGH.y, hz + SLEIGH.z);
 
     // Wer drinnen ist, ist draußen gerade nicht zu sehen.
