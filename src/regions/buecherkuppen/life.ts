@@ -1,0 +1,11 @@
+import type { RegionLife } from '../contract.ts';
+import { life as bibliothek } from './bibliothek/life.ts';
+import { KASTEN, life as druckerei } from './druckerei/life.ts';
+import { life as papiermuehle } from './papiermuehle/life.ts';
+
+export const life: RegionLife = {
+  key: 'buecherkuppen',
+  // Fällt der Strom aus, steht als Erstes die Presse. Deshalb schaltet sie der Setzer wieder ein.
+  repair: { who: 'Setzer Blocksatz', node: 'presse', stand: KASTEN, note: 'dreht die Sicherung hinein. Bündig', done: 'In den Bücherkuppen ging das Licht wieder an. Setzer Blocksatz hat die Sicherung im Blocksatz eingedreht.' },
+  districts: { 'buecherkuppen/papiermuehle': papiermuehle, 'buecherkuppen/druckerei': druckerei, 'buecherkuppen/bibliothek': bibliothek },
+};

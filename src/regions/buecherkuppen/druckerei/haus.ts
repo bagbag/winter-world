@@ -177,6 +177,9 @@ const halleNah = (g: Geo): void => {
     g.beam([x, 5, 1.9], [x, 4.16, 1.9], 0.02, C.eisen, DRY);
     g.cone(0.46, 0.32, x, 3.94, 1.9, C.gruen, DRY, 14);
   }
+  // Sicherungskasten am rechten Pfeiler: Setzer Blocksatz dreht hier die Sicherung ein (life.ts).
+  g.box(0.5, 0.62, 0.14, X, F + 0.62, Z + 0.32, C.gruenDunkel, DRY).box(0.42, 0.05, 0.02, X, F + 1.1, Z + 0.4, C.messing, DRY);
+  for (let i = 0; i < 3; i++) g.box(0.07, 0.16, 0.05, X - 0.14 + i * 0.14, F + 0.78, Z + 0.4, C.druckHell, DRY);
   // Außen: Buchecken aus Messing und alte Ausgaben an den Wänden
   for (const s of [-1, 1]) for (const y of [F, wandOben(-Z) - 0.75]) {
     g.box(0.7, 0.7, 0.05, s * (X - 0.3), y, -Z - 0.11, C.messing, DRY);
@@ -249,8 +252,10 @@ const redaktionNah = (g: Geo): void => {
     for (let i = 0; i < 4; i++) g.beam([0, 0.08, 0], [Math.cos(i * 1.57) * 0.27, 0.03, Math.sin(i * 1.57) * 0.27], 0.022, C.eisen, DRY);
     g.box(0.42, 0.4, 0.05, 0, 0.62, -0.26, C.leinen, DRY);
   });
-  g.cyl(0.2, 0.15, 0.36, R.x0 + 0.5, F + 0.03, 1.5, C.stahl, DRY, 10);
-  for (let i = 0; i < 9; i++) g.ball(0.085, R.x0 + 0.5 + Math.cos(i * 2.4) * (i < 5 ? 0.09 : 0.32), i < 5 ? F + 0.4 + (i % 2) * 0.07 : F + 0.1, 1.5 + Math.sin(i * 2.4) * (i < 5 ? 0.09 : 0.32), i % 2 ? C.druckHell : C.druck, DRY, 5);
+  // Der Papierkorb steht hinten, vorn geht Agathe zu ihrem Stuhl.
+  const [KX, KZ] = [R.x0 + 0.36, -1.25];
+  g.cyl(0.2, 0.15, 0.36, KX, F + 0.03, KZ, C.stahl, DRY, 10);
+  for (let i = 0; i < 9; i++) g.ball(0.085, KX + Math.abs(Math.cos(i * 2.4)) * (i < 5 ? 0.09 : 0.32), i < 5 ? F + 0.4 + (i % 2) * 0.07 : F + 0.1, KZ + Math.sin(i * 2.4) * (i < 5 ? 0.09 : 0.32), i % 2 ? C.druckHell : C.druck, DRY, 5);
   // Ofen und Liege für den Vormittagsschlaf: zugedeckt wird mit der Ausgabe von gestern
   g.at(R.x0 + 0.55, F, R.z0 + 0.6, 0, () => {
     g.cyl(0.27, 0.3, 0.85, 0, 0.1, 0, C.eisen, DRY, 12);
@@ -327,6 +332,8 @@ export type HausState = {
   readonly licht: boolean;
   /** Läuten des Telefons, 0 bei Ruhe; steigt je Doppelton um 1 */
   readonly klingeln: number;
+  /** Unter der Ausgabe von gestern schläft jemand; Atemzug 0…1 */
+  readonly schlaf?: number | null;
 };
 /** `haus.detail` in Häppchen, die beim Heranfahren nicht ruckeln */
 export const hausNah: readonly ((g: Geo) => void)[] = [halleNah, redaktionNah, (g) => {
@@ -367,10 +374,19 @@ export const haus: Model<HausState> = {
         for (const s of [-1, 1]) g.cyl(0.05, 0.06, 0.07, s * 0.15, -0.03, 0, C.tinte, DRY, 9);
       },
     },
+    {
+      // Agathe auf der Liege: ein Haarschopf auf dem Kissen, der Rest ist Zeitung.
+      name: 'schlaf', at: [R.x1 - 0.62, F + 0.54, -1.75],
+      draw: (g) => {
+        g.ball(0.17, 0, 0.17, -0.5, 0x231a17, DRY, 10).ball(0.12, 0, 0.2, -0.38, 0xf0c8a8, DRY, 8);
+        g.ball(0.3, 0, 0.02, 0.1, C.druckHell, { sx: 1.05, sy: 0.85, sz: 1.75, snow: 0 }, 12);
+        for (let i = 0; i < 5; i++) g.box(0.34 - (i % 2) * 0.08, 0.012, 0.03, 0, 0.262 - Math.abs(i - 2) * 0.012, -0.08 + i * 0.09, C.satz, DRY);
+      },
+    },
   ],
-  pose: ({ licht, klingeln }) => {
+  pose: ({ licht, klingeln, schlaf = null }) => {
     const u = klingeln - Math.floor(klingeln), k = klingeln > 0 && u < 0.6 ? Math.abs(Math.sin(u * Math.PI * 20)) : 0;
-    return { licht: { show: licht }, hoerer: { y: k * 0.035, rz: k ? Math.sin(u * Math.PI * 40) * 0.08 : 0 } };
+    return { licht: { show: licht }, hoerer: { y: k * 0.035, rz: k ? Math.sin(u * Math.PI * 40) * 0.08 : 0 }, schlaf: { show: schlaf !== null, sy: 1 + (schlaf ?? 0) * 0.1 } };
   },
   // Die ersten vier gehören zum Arbeitslicht (`ARBEITSLICHT`), der Rest brennt jede Nacht.
   lamps: [

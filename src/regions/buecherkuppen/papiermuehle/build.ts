@@ -4,6 +4,7 @@ import type { Scene } from '../../contract.ts';
 import { setPose } from '../../model.ts';
 import { setzen } from '../setzen.ts';
 import { bandMaterial, lage } from './index.ts';
+import { muehle as zustand } from './zustand.ts';
 
 /** Papiermühle, Lesebändchen-Fall, Lager, Hochstapel und Buchtunnel am Tisch. Die Rampe obenauf baut die Bibliothek. */
 export const scene: Scene = {
@@ -24,13 +25,14 @@ export const scene: Scene = {
       setPose(o, p, ruhe[p.name]);
       tuch.add(o);
     }
-    // Einen Papiervorrat führt die Welt noch nicht: Die Fächer bleiben voll, der Haken leer.
-    lager.pose({ vorrat: 1 });
     return {
       group: tuch,
       update: (w) => {
-        // `w.time` ist auch die Zeit des Bandes (`U.uTime`), so läuft das Rad mit ihm. Sieb und Presse ruhen, solange niemand schöpft.
-        muehle.pose({ t: w.time, bogen: 0, wind: w.weather.wind });
+        // `w.time` ist auch die Zeit des Bandes (`U.uTime`), so läuft das Rad mit ihm.
+        const { bogen, druck, last } = zustand(w);
+        muehle.pose({ t: w.time, bogen, druck, wind: w.weather.wind });
+        // Einen Papiervorrat führt die Welt noch nicht: Die Fächer bleiben voll.
+        lager.pose({ vorrat: 1, ...(last !== null && { last }) });
         tunnel.pose({ t: w.time });
       },
     };

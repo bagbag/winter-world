@@ -5,6 +5,8 @@ import { STAND } from './masse.ts';
 const { bibliothek: B, schule: S } = STAND;
 /** Bibliothek und Schule. Ort, Weg und Grundfläche der Fliegerrampe stehen im Plan der Papiermühle, auf deren Grund sie steht. */
 export const plan: Content = {
+  // Das Schulhaus selbst; die Tür liegt vor dem Vorbau.
+  houses: [{ key: 'dorfschule', name: 'Dorfschule Eselsohr', x: punkt(S, 0.4, 0.55)[0], z: punkt(S, 0.4, 0.55)[1], ry: S.ry, w: 7.4, d: 6.3, floors: 1, style: 'putz', hue: 0.1, roof: 0.6, gable: true, role: 'schule', shell: 'eigen' }],
   blocks: [
     block(B, [-7.3, 7.3, -5.7, 4.6], 10.8), block(B, [-5.2, -3, 5.8, 6.4], 1.1), block(B, [3.9, 5.3, 5.4, 6.1], 1.25),
     // Schulhaus, Glockenturm aus einem Bleistift
@@ -14,8 +16,8 @@ export const plan: Content = {
   walk: {
     nodes: { eingang: punkt(B, 0, 7.2), lesesaal: punkt(B, 0, 3), schultor: punkt(S, 0.4, 12.8), schulhof: punkt(S, 0.4, 8) },
     links: [
-      { a: 'kreuzung', b: 'eingang', mid: [[-262, -146.8], [-268.5, -138.5], [-272, -132.3]] }, { a: 'eingang', b: 'lesesaal' },
-      { a: 'eingang', b: 'schultor', mid: [[-287, -130.3], [-292, -128.6]] }, { a: 'schultor', b: 'schulhof' },
+      { a: 'gabel', b: 'eingang', mid: [[-269.5, -141], [-272, -132.3]] }, { a: 'gasse1', b: 'eingang', mid: [[-272, -131.4]] }, { a: 'eingang', b: 'lesesaal' },
+      { a: 'eingang', b: 'schultor', mid: [[-287, -130.3], [-292, -128.6]] }, { a: 'schultor', b: 'schulhof' }, { a: 'schulhof', b: 'tür:dorfschule' },
     ],
   },
   places: [

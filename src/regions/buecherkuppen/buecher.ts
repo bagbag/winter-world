@@ -205,6 +205,19 @@ export function treppe(seed: number, x: number, z: number, w: number, h: number,
   });
 }
 /**
+ * Steiler Lauf in drei Absätzen: Dicke Bücher tragen, nur die Stufen selbst sind Broschüren. Sonst flimmert die Seitenwand vor
+ * lauter Kanten. (x, z) wie bei `treppe`.
+ */
+export function lauf(seed: number, x: number, z: number, y: number, ry: number, { h: ganz, b, auf, podest }: { readonly h: number; readonly b: number; readonly auf: number; readonly podest: number }): { readonly block: Lage[]; readonly stufen: Lage[] } {
+  const block: Lage[] = [], stufen: Lage[] = [], h = ganz / 3, n = Math.ceil(h / 0.34), farben = [EINBAND.leder, EINBAND.grau, EINBAND.weinrot, EINBAND.petrol];
+  for (let k = 0; k < 3; k++) {
+    const vorn = n * (2 - k) * auf + podest, d = vorn - woelbung(h), s = Math.sin(ry), c = Math.cos(ry);
+    block.push({ w: b, h, d, farbe: farben[(seed + k) % 4]!, x: x + (s * d) / 2, y: y + k * h, z: z + (c * d) / 2, ry, alt: 0.6 });
+    stufen.push(...treppe(seed + k, x + s * vorn, z + c * vorn, b, h, ry, y + k * h, auf));
+  }
+  return { block, stufen };
+}
+/**
  * Oberkante des höchsten Buchs an einer Stelle, sonst `sonst`. Für begehbare Flächen (`Deck`) mit `rand` 0. Für die Höhenkarte
  * `rand` 0,6 nehmen: Dann hat jede Wand die Höhe des Absatzes davor, und Lampen beleuchten sie von unten gleichmäßig.
  */

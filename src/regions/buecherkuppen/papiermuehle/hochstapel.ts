@@ -1,4 +1,4 @@
-import { EINBAND, GOLD, TITEL, buchForm, feld, gelaender, leselampe, leselicht, stapel, terrasse, treppe, woelbung, zeichne, type Lage } from '../buecher.ts';
+import { EINBAND, GOLD, TITEL, buchForm, feld, gelaender, lauf, leselampe, leselicht, stapel, terrasse, woelbung, zeichne } from '../buecher.ts';
 import { HOCHSTAPEL, LAUF } from './masse.ts';
 
 /**
@@ -12,17 +12,8 @@ const waende = [
   ...stapel({ seed: 71, x: 1.25, z: 8.4, w: 16.5, d: 4.2, h: H1, dick: 2.3, titel: [T[9], undefined, T[7], T[8]], platz: [{ x: -4.2, breite: 6.4 }] }),
   ...stapel({ seed: 75, x: -9.2, z: 0.65, w: 4, d: 15.3, h: H2, dick: 2.6 }),
 ];
-/** Ein Lauf: Dicke Bücher tragen, nur die Stufen selbst sind Broschüren. Sonst flimmert die Seitenwand vor lauter Kanten. */
-const lauf = (seed: number, x: number, z: number, y: number, ry: number): { block: Lage[]; stufen: Lage[] } => {
-  const block: Lage[] = [], stufen: Lage[] = [], h = H1 / 3, farben = [EINBAND.leder, EINBAND.grau, EINBAND.weinrot, EINBAND.petrol];
-  for (let k = 0; k < 3; k++) {
-    const vorn = (27 - 9 * (k + 1)) * AUF + PODEST, d = vorn - woelbung(h), s = Math.sin(ry), c = Math.cos(ry);
-    block.push({ w: B, h, d, farbe: farben[(seed + k) % 4]!, x: x + (s * d) / 2, y: y + k * h, z: z + (c * d) / 2, ry, alt: 0.6 });
-    stufen.push(...treppe(seed + k, x + s * vorn, z + c * vorn, B, h, ry, y + k * h, AUF));
-  }
-  return { block, stufen };
-};
-const laeufe = [lauf(2, 9.5, 10.95 + B / 2, 0, -Math.PI / 2), lauf(4, -7, 6.25 + B / 2, H1, Math.PI / 2), lauf(6, -7.2 - B / 2, 5.6, H2, Math.PI)];
+const MASS = { h: H1, b: B, auf: AUF, podest: PODEST };
+const laeufe = [lauf(2, 9.5, 10.95 + B / 2, 0, -Math.PI / 2, MASS), lauf(4, -7, 6.25 + B / 2, H1, Math.PI / 2, MASS), lauf(6, -7.2 - B / 2, 5.6, H2, Math.PI, MASS)];
 const stufen = laeufe.flatMap((l) => l.stufen), dicke = [...waende, ...laeufe.flatMap((l) => l.block)];
 export const hochstapelBuecher = [...dicke, ...stufen];
 

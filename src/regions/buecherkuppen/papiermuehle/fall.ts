@@ -1,13 +1,15 @@
 import type { Geo } from '../../../view/geo.ts';
 import type { V3 } from '../../model.ts';
-import { EINBAND, GOLD, SEITEN, TITEL, bleistift, fadenende, feld, gelaender, leselampe, leselicht, stapel, terrasse, type Lage } from '../buecher.ts';
+import { EINBAND, GOLD, SEITEN, TITEL, bleistift, buchForm, fadenende, feld, gelaender, lauf, leselampe, leselicht, stapel, terrasse, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { BAND_B, band, type YZ } from './band.ts';
 import { C, DRY, TAU } from './kit.ts';
-import { RAD } from './masse.ts';
+import { BANKTREPPE as T1, RAD } from './masse.ts';
 
 /** Der Lesebändchen-Fall: Das Band quillt aus dem obersten Buch, fällt über drei Stufen und läuft gefaltet auf das Mühlrad. */
 const T = TITEL.papiermuehle, MATT = [EINBAND.weinrot, EINBAND.tanne, EINBAND.ocker, EINBAND.leder, EINBAND.pflaume, EINBAND.rost, EINBAND.sand, EINBAND.grau];
+/** Hinauf zur Aussichtsbank, vor der rechten Flanke */
+const AUFGANG = lauf(3, T1.x, T1.z, 0, Math.PI / 2, T1);
 /** Neben dem Band, abwechselnd rechts und links */
 const DANEBEN = [{ x: 2.95, breite: 3.1 }, { x: -2.95, breite: 3.1 }];
 const H1 = 7.2, H2 = 14, H3 = 19.4, ENDE = 9.5;
@@ -75,6 +77,9 @@ const anleitung = (g: Geo): void => g.at(...ANLEITUNG, -0.55, () => {
 export const fall = terrasse('Lesebändchen-Fall', fallBuecher, {
   area: { x0: -16.5, x1: 17, z0: -15.2, z1: ENDE + 1.6, top: H3 + 2.6 },
   base: (g) => {
+    zeichne(g, [...AUFGANG.block, ...AUFGANG.stufen], buchForm);
+    const seite = T1.z + T1.b / 2 - 0.05;
+    gelaender(g, [[T1.x + T1.lang - 0.3, 0.33, seite], [T1.x + T1.podest, T1.h, seite], [T1.x - 0.05, T1.h, seite]], EINBAND.tanne, 2.4);
     // Rinne: eine Schiene aus Pappe auf Bleistiftböcken
     const y = (z: number) => H1 - 0.02 - (z * 0.46) / 8, tilt = Math.atan(0.46 / 8);
     g.box(BAND_B + 0.7, 0.14, ENDE + 0.9, 0, y(5.3) - 0.36, 5.35, C.brett, { rx: tilt, snow: 0 });
@@ -99,7 +104,8 @@ export const fall = terrasse('Lesebändchen-Fall', fallBuecher, {
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(1.5, 0.045, 0.5, s * (BAND_B / 2 + 0.75), H3 + 1.02 + i * 0.13, -8.35, i % 2 ? 0xfaf1da : 0xdccba4, { snow: 0, rz: s * (0.05 - i * 0.035) });
     for (const p of LAMPEN) leselampe(g, ...p);
     // Aussicht am mittleren Absatz, Lesestoff liegt aus
-    gelaender(g, [[2, H1, 0.05], [5.7, H1, 0.05], [5.7, H1, -4]]);
+    gelaender(g, [[2, H1, 0.05], [5.7, H1, 0.05]]);
+    gelaender(g, [[5.7, H1, -1.1], [5.7, H1, -4]]);
     g.box(1.7, 0.1, 0.5, 4.2, H1 + 0.42, -2.9, C.brett);
     for (const s of [-1, 1]) g.box(0.12, 0.42, 0.44, 4.2 + s * 0.68, H1, -2.9, C.balken);
     g.box(1.7, 0.42, 0.08, 4.2, H1 + 0.6, -3.18, C.brett, { rx: -0.15 });

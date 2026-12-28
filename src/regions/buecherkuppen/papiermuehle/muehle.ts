@@ -5,7 +5,7 @@ import { WARE, type Model, type Pose, type V3 } from '../../model.ts';
 import { EINBAND, GOLD, bleistift, buchDetail, buchForm, feld, treppe, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { BAND_V, C, DRY, TAU, bogen, bruch, fensterAt, kranz, ries } from './kit.ts';
-import { RAD } from './masse.ts';
+import { FILZ, RAD } from './masse.ts';
 
 /**
  * Büttens Papiermühle. Links das Rad, dahinter die Daumenwelle, die durch die Wand läuft und die Stampfer hebt.
@@ -16,19 +16,20 @@ export const FUNDAMENT: Lage = { w: 12.6, h: F, d: 10.2, farbe: EINBAND.petrol, 
 const STUFEN = treppe(3, 3.7, FUNDAMENT.z + FUNDAMENT.d / 2 + 0.1, 2.6, F);
 export const muehleBuecher: readonly Lage[] = [FUNDAMENT, ...STUFEN];
 
-const BUETTE = [-1.7, 1.6, 1.25] as const, FILZ = [1.1, 1.9] as const, PRESSE = [3.5, 0.2] as const, WELLE_Z = -3.03, PINION = 0.38, GANG = 1 / PINION;
+const BUETTE = [-1.7, 1.6, 1.25] as const, PRESSE = [3.5, 0.2] as const, WELLE_Z = -3.03, SIEB_Z = 1.1, PINION = 0.38, GANG = 1 / PINION;
 const BLAU = [WARE.papier, 0x4a83c2, 0x3a6da8, C.nass, 0x5b8fca];
 
 export type MuehleState = {
   /** Weltzeit: Rad und Band laufen gemeinsam */ readonly t: number;
   /** Zahl der geschöpften Bögen, stetig wachsend; steht, wenn Bütten nicht da ist */ readonly bogen: number;
+  /** Presse: 0 offen … 1 zugedreht */ readonly druck?: number;
   /** 0 still … 1 böig */ readonly wind?: number;
 };
-/** Ein Bogen dauert etwa 14 s: eintauchen, heben, schütteln, abtropfen, auf den Filz legen, zurück. Alle sechs Bögen wird gepresst. */
+/** Ein Bogen dauert etwa 14 s: eintauchen, heben, schütteln, abtropfen, auf den Filz legen, zurück. */
 export function sieb(bogenZahl: number): Pose {
   const u = bruch(bogenZahl), ein = smooth(0, 0.12, u) - smooth(0.2, 0.34, u), hin = smooth(0.52, 0.64, u) - smooth(0.82, 0.96, u), kipp = smooth(0.62, 0.7, u) - smooth(0.76, 0.84, u);
   const schuettel = u > 0.34 && u < 0.46 ? Math.sin(u * 420) * 0.035 : 0;
-  return { x: hin * (FILZ[0] - BUETTE[0]) + schuettel, y: -0.5 * ein + 0.35 * Math.sin(hin * Math.PI) - 0.1 * hin + 0.6 * Math.sin(kipp * Math.PI), z: hin * (FILZ[1] - BUETTE[1]), rx: 0.5 * ein * (1 - smooth(0.12, 0.2, u)), rz: -kipp * Math.PI * 0.94 };
+  return { x: hin * (FILZ[0] - BUETTE[0]) + schuettel, y: -0.5 * ein + 0.6 * Math.sin(kipp * Math.PI), z: hin * (FILZ[1] - SIEB_Z), rx: 0.5 * ein * (1 - smooth(0.12, 0.2, u)), rz: -kipp * Math.PI * 0.94 };
 }
 /** Vier Daumen je Umdrehung heben langsam und lassen fallen. */
 const hub = (w: number): number => { const u = bruch(w); return u < 0.72 ? 0.42 * smooth(0, 0.72, u) : 0.42 * (1 - ((u - 0.72) / 0.1) ** 2) * (u < 0.82 ? 1 : 0); };
@@ -249,7 +250,7 @@ export const papiermuehle: Model<MuehleState> = {
     { name: 'stampfer1', at: [-4.48, F + 0.62, -2.62], draw: (g) => { stampfer(g, 0); stampfer(g, 2); } },
     { name: 'stampfer2', at: [-4.48, F + 0.62, -2.62], draw: (g) => { stampfer(g, 1); stampfer(g, 3); } },
     {
-      name: 'sieb', at: [BUETTE[0], F + 1.3, BUETTE[1]],
+      name: 'sieb', at: [BUETTE[0], F + 1.2, SIEB_Z],
       draw: (g) => {
         for (const s of [-1, 1]) { g.box(1.3, 0.09, 0.07, 0, -0.045, s * 0.42, C.hell, DRY); g.box(0.07, 0.09, 0.84, s * 0.6, -0.045, 0, C.hell, DRY); }
         g.box(1.14, 0.02, 0.78, 0, -0.03, 0, C.messing, DRY);
@@ -264,8 +265,8 @@ export const papiermuehle: Model<MuehleState> = {
         for (let i = 0; i < 12; i++) g.torus(0.135, 0.022, 0, -1.05 + i * 0.15, 0, C.eisen, { rx: Math.PI / 2 + 0.12, snow: 0 });
         g.cyl(0.72, 0.72, 0.16, 0, -1.34, 0, C.brettDunkel, DRY, 20);
         g.cyl(0.26, 0.26, 0.24, 0, -0.62, 0, C.eisen, DRY, 10);
-        g.beam([-1.02, -0.5, 0], [1.02, -0.5, 0], 0.055, C.hell, DRY);
-        for (const s of [-1, 1]) g.ball(0.1, s * 1.02, -0.5, 0, C.rot, DRY, 7);
+        g.beam([-1.02, -0.95, 0], [1.02, -0.95, 0], 0.055, C.hell, DRY);
+        for (const s of [-1, 1]) g.ball(0.1, s * 1.02, -0.95, 0, C.rot, DRY, 7);
       },
     },
     {
@@ -284,11 +285,11 @@ export const papiermuehle: Model<MuehleState> = {
       },
     },
   ],
-  pose: ({ t, bogen: b, wind = 0.3 }) => {
-    const a = (-t * BAND_V) / RAD.r, w = (-a * GANG) / Math.PI, p = b / 6, u = bruch(p), druckt = smooth(0.02, 0.2, u) - smooth(0.75, 0.95, u);
+  pose: ({ t, bogen: b, druck = 0, wind = 0.3 }) => {
+    const a = (-t * BAND_V) / RAD.r, w = (-a * GANG) / Math.PI;
     return {
       rad: { rz: a }, welle: { rx: -w * Math.PI }, stampfer1: { y: hub(w) }, stampfer2: { y: hub(w + 0.5) }, sieb: sieb(b),
-      presse: { y: 0.12 - 0.17 * druckt, ry: druckt * 3.4 },
+      presse: { y: 0.12 - 0.17 * druck, ry: druck * 3.4 },
       leine: { ry: LEINE_RY, rz: wind * (0.22 + 0.2 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 2.9)) },
     };
   },

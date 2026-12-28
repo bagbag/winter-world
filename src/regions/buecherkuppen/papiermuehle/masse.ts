@@ -4,6 +4,8 @@ import { BODEN, type Stand } from '../ort.ts';
 
 /** Maße, die Fall und Mühle teilen: Das Band muss das Rad treffen. Alle Werte im System der Mühle. */
 export const RAD = { x: -9.2, y: 3.3, z: 0.6, r: 3 } as const;
+/** Filztisch neben der Bütte, im System der Mühle */
+export const FILZ = [1.1, 1.9] as const;
 const MUEHLE: Stand = { x: -261.5, y: BODEN, z: -157.5, ry: 0 };
 
 /**
@@ -11,6 +13,8 @@ const MUEHLE: Stand = { x: -261.5, y: BODEN, z: -157.5, ry: 0 };
  * System der Fliegerrampe: Drehpunkt und Drehung sind dieselben, +x ist die Abwurfrichtung.
  */
 export const HOCHSTAPEL = { h: 27, h1: 9, h2: 18, auf: 0.36, podest: 1.4, b: 1.7 } as const;
+/** Treppe zur Aussichtsbank am Fall: Höhe, Auftritt, oberste Stufe, Breite, dann Hinterkante oben und Mitte. System des Falls. */
+export const BANKTREPPE = { h: 7.2, auf: 0.36, podest: 0.6, b: 1.4, x: 6.05, z: -0.2, lang: 24 * 0.36 + 0.6 } as const;
 export const LAUF = 27 * HOCHSTAPEL.auf + HOCHSTAPEL.podest;
 const { h, h1, h2 } = HOCHSTAPEL;
 /** Weg hinauf: Fuß, Wendepunkte, Ankunft neben der Stufe der Rampe. x, Höhe, z im System der Rampe. */

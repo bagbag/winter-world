@@ -4,6 +4,7 @@ import { KIND } from '../../../view/windows.ts';
 import type { Model, V3 } from '../../model.ts';
 import { flieger } from './flieger.ts';
 import { C, DRY, EINBAND, bleistift, blockY, buch, buchdach, dachY, falten, platte, stiftBalken, strich, sternchen, windowAt, type Buchdach, type P2 } from './kit.ts';
+import { SCHAUKEL, WIPPE, WIPPWINKEL } from './masse.ts';
 
 /** Dorfschule Eselsohr: Wände aus Linienpapier, ein Schreibheft als Dach, ein Bleistift als Glockenturm. */
 const W = 7.6, T = 5.2, B = 0.24;
@@ -11,7 +12,6 @@ const W = 7.6, T = 5.2, B = 0.24;
 const HEFT: Buchdach = { halb: 3.75, first: 5.5, fall: 2.75, z0: -4.55, z1: 4.55, dick: 0.3, deckel: C.heft, ruecken: C.heftTief, schnee: 0.25 };
 const TURM = { x: -4.75, z: 1.2, h: 10.4, r: 0.72 } as const, GLOCKE: V3 = [TURM.x, 7.15, TURM.z + 1.18];
 const HOF = { x0: -7.4, x1: 7.4, z0: 2.9, z1: 11.6 } as const;
-const WIPPE: V3 = [4.6, 0.5, 8.9], SCHAUKEL: V3 = [-4.7, 2.5, 8.4];
 export const STIFTE = [0xc8302a, 0xf0b93a, 0x3f9a62, 0x3f78b8, 0x8a5aa8, 0xe07a2a, 0xef9fb0, 0x7a4c2c] as const;
 
 export type SchulState = {
@@ -147,7 +147,7 @@ export const schule: Model<SchulState> = {
       },
     },
   ],
-  pose: ({ glocke = 0, schaukel = 0, wippe = 1 }) => ({ glocke: { rz: glocke }, schaukel: { rx: schaukel }, wippe: { rz: -wippe * 0.24 } }),
+  pose: ({ glocke = 0, schaukel = 0, wippe = 1 }) => ({ glocke: { rz: glocke }, schaukel: { rx: schaukel }, wippe: { rz: -wippe * WIPPWINKEL } }),
   lamps: [
     { x: 0.4, y: 2.2, z: 4.4, r: 5, color: C.warm, power: 0.8 },
     { x: -2, y: 1.6, z: 3.4, r: 4, color: C.warm, power: 0.45 },

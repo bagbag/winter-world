@@ -1,6 +1,11 @@
 import { BODEN, type Stand } from '../ort.ts';
 import { HOCHSTAPEL, STAND as MUEHLE } from '../papiermuehle/masse.ts';
 
+/** Rampe, Sekunden nach dem Auslösen: von wann bis wann die Winde den Schlitten zurückholt. */
+export const SPANNEN = [3, 10] as const;
+/** Schulhof, im System der Schule: Drehpunkte von Wippe und Schaukel, halbe Brettlänge bis zum Sitz, Ausschlag bei `wippe` 1, Seillänge bis zur Sitzfläche */
+export const WIPPE = [4.6, 0.5, 8.9] as const, SCHAUKEL = [-4.7, 2.5, 8.4] as const;
+export const WIPPSITZ = 1.5, WIPPWINKEL = 0.24, SCHAUKELSEIL = 1.955;
 /**
  * Lagen am Tisch. Bibliothek und Schule teilen sich eine Terrasse und schauen nach Süden, zwischen ihnen bleibt eine Gasse.
  * Die Rampe zeigt zur Stadt und steht auf dem Hochstapel, also auf dem Grund der Papiermühle.

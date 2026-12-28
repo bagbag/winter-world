@@ -67,7 +67,7 @@ export function wunschbild(g: Geo, w: Wunsch): void {
 }
 
 /* ---------------------------------------------------------------- Flug */
-/** Einheiten je Sekunde, wie in geschichten.md */
+/** Einheiten je Sekunde, wie in docs/geschichten.md */
 export const TEMPO = 12;
 export type Flug = {
   /** Sekunden vom Loslassen bis zum Liegen */

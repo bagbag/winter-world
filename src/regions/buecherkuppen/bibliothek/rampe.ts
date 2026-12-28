@@ -4,6 +4,7 @@ import type { Model, Pose, V3 } from '../../model.ts';
 import { FALTUNGEN, TEMPO, flieger, type Faltung } from './flieger.ts';
 import { C, DRY, EINBAND, blick, bleistift, buch, falten, stiftBalken, strich, sternchen, type P2 } from './kit.ts';
 import { leiter } from './lesesaal.ts';
+import { SPANNEN } from './masse.ts';
 
 /** Fliegerrampe von Falz: ein gebogenes Lineal mit Gummiband-Katapult, daneben die Falterei unter einem haushohen Flieger. */
 const B = 0.3, BZ = 2.4, START = -4.7, STOPP = 2.2, LIPPE = 8.1, KNICK = 2, K = 0.037;
@@ -18,7 +19,6 @@ const T1 = (2 * (STOPP - START)) / TEMPO;
 const BAHN = Array.from({ length: 41 }, (_, i) => STOPP + ((LIPPE - STOPP) * i) / 40);
 const WEG = BAHN.reduce<number[]>((l, x, i) => [...l, i ? l[i - 1]! + Math.hypot(x - BAHN[i - 1]!, bahnY(x) - bahnY(BAHN[i - 1]!)) : 0], []);
 const T2 = T1 + WEG[40]! / TEMPO;
-const SPANNEN = [3, 10] as const;
 /** Loslassen: Sekunden nach dem Auslösen, Ort und Richtung im Bauwerk. Hier übernimmt `planeFlug`. */
 export const ABWURF = { nach: T2, ort: [LIPPE, bahnY(LIPPE) + 0.2, BZ] as V3, kurs: [1, steigung(LIPPE), 0] as V3, bereit: SPANNEN[1] + 0.5 } as const;
 
@@ -144,13 +144,13 @@ export const fliegerrampe: Model<RampenState> = {
     g.at(3.1, B, -3.1, 0.15, () => {
       buch(g, 2, 0.13, 0.52, 0, 0.34, 0, EINBAND[1], { snow: 0.35 });
       for (const s of [-1, 1]) buch(g, 0.42, 0.34, 0.46, s * 0.7, 0, 0, EINBAND[s + 4]!, DRY);
-      g.box(0.24, 0.02, 0.3, -0.1, 0.48, 0.03, 0xf6f3ea, { ry: 0.2, snow: 0 }).beam([-0.12, 0.51, -0.05], [0.02, 0.51, 0.12], 0.013, C.rotstift, DRY).cyl(0.06, 0.09, 0.26, 0.55, 0.47, 0, C.heft, DRY, 10).cyl(0.05, 0.06, 0.05, 0.55, 0.73, 0, C.seite, DRY, 8);
+      g.box(0.24, 0.02, 0.3, -0.1, 0.48, 0.03, 0xf6f3ea, { ry: 0.2, snow: 0 }).beam([-0.12, 0.51, -0.05], [0.02, 0.51, 0.12], 0.013, C.rotstift, DRY).cyl(0.06, 0.09, 0.26, 0.9, 0.47, 0, C.heft, DRY, 10).cyl(0.05, 0.06, 0.05, 0.9, 0.73, 0, C.seite, DRY, 8);
     });
     // Tafelpfosten, Leiter am Mast, Seil ringsum
     for (const s of [-1, 1]) g.beam([1.35 + s * 0.68, B, -4.4], [1.35 + s * 0.68, B + 1.95, -4.4], 0.05, C.holz, { snow: 0.3 });
     g.box(1.6, 0.95, 0.06, 1.35, B + 0.98, -4.36, C.holzTief, { snow: 0.6 });
     g.at(MAST[0], B, MAST[2] + 0.12, 0, () => leiter(g, 3.4, 0.7));
-    const ecke: readonly V3[] = [[-6.5, B, 3.6], [-6.5, B, -4.7], [6.4, B, -4.7], [6.4, B, 1.4]];
+    const ecke: readonly V3[] = [[-6.72, B, 3.6], [-6.72, B, -4.7], [6.4, B, -4.7], [6.4, B, 1.4]];
     for (let e = 1; e < ecke.length; e++) {
       const a = ecke[e - 1]!, b = ecke[e]!, n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.65), at = (t: number): V3 => [lerp(a[0], b[0], t), B + 0.8, lerp(a[2], b[2], t)];
       for (let i = e > 1 ? 1 : 0; i <= n; i++) { const p = at(i / n); bleistift(g, 0.07, 0.95, p[0], B, p[2], [C.rotstift, C.lineal, C.heft, C.leseglas][(i + e) % 4]!, { snow: 0.3 }); }
