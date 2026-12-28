@@ -3,9 +3,9 @@ import { WARE, type Model, type Pose } from '../../model.ts';
 import { C, DRY, VIERTEL, bare, disc, lit, patch, paw, slab, turn, wire, zeichen, type P2 } from './kit.ts';
 
 /**
- * Schaltpult am Tischrahmen, ersetzt das Pult in room.ts. Schauseite +z zeigt vom Tisch weg, also ry = π/2 im Zimmer.
+ * Schaltpult am Tischrahmen, aufgestellt in view/room.ts. Schauseite +z zeigt vom Tisch weg, also ry = π/2 im Zimmer.
  * Gezeichnet mit dem Material des Zimmers: Leuchten zählt dort sofort und unabhängig von Nacht und Netz.
- * Hebel, Lämpchen, Grundfläche und Neigung liegen genau wie bisher, daran tastet die Katzenpfote.
+ * Hebel, Lämpchen, Grundfläche und Neigung liegen fest: Daran tasten die Katzenpfote und die Kugelgriffe aus main.ts.
  */
 const TILT = 0.16;
 /** Oberfläche des schrägen Deckels */

@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { clamp, lerp } from '../../../core/math.ts';
+import { clamp } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
 import { Windows, type Win } from '../../../view/windows.ts';
 import type { Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { dusk, place, type Placed } from '../../place.ts';
-import { ease } from './ablauf.ts';
 import { TISCHZEIT, WORK } from '../kalender.ts';
-import { baustand, type Baustand } from './baustand.ts';
-import { ACHSE, BAUPLAETZE, GLASS, LIGHTS, NEAR_PARTS, STANDORTE, kranFuer, within } from './index.ts';
+import { baustand } from './baustand.ts';
+import { BAUPLAETZE, GLASS, LIGHTS, NEAR_PARTS, STANDORTE, within } from './index.ts';
+import { crane } from './koerper.ts';
 import type { KranState } from './kran.ts';
 
 /** Bis hierher lohnen Zierleisten, Möbel und Pinsel. */
@@ -25,18 +25,6 @@ const rolling = (m: Model<KranState>): Model<KranState> => ({
   ...m, base: nothing, detail: nothing, lamps: [],
   parts: [{ name: 'mast', at: [0, 0, 0], draw: m.base }, { name: 'beschläge', at: [0, 0, 0], draw: m.detail }, ...m.parts],
 });
-/** Kran über dem Haken von Platz `i`; `x` ist sein Stand auf der Allee */
-const craneAt = (i: number, bau: number): KranState & { readonly x: number } => {
-  const { platz, lage } = BAUPLAETZE[i]!;
-  return { ...kranFuer(platz, lage, ACHSE, bau), x: lage.x };
-};
-function crane(b: Baustand): KranState & { readonly x: number } {
-  const to = craneAt(b.hier, b.bau[b.hier]!);
-  if (b.fahrt >= 1) return to;
-  const from = craneAt(b.vorher, 1), k = ease(0, 1, b.fahrt), mix = (key: 'dreh' | 'katze' | 'haken' | 'x'): number => lerp(from[key], to[key], k), x = mix('x');
-  return { dreh: mix('dreh'), katze: mix('katze'), haken: mix('haken'), x, weg: x };
-}
-
 /** Ein Haus: seine Teile stehen, wie es der Bau verlangt, Licht und Rauch kommen erst, wenn es sie gibt. */
 function house(site: Site, i: number) {
   const { platz, lage } = BAUPLAETZE[i]!, at = [lage.x, 0, lage.z] as const;

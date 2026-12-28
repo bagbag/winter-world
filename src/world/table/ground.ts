@@ -35,7 +35,7 @@ const stroke = (d: number, w: number): number => smooth(w + 0.35, Math.max(0, w 
 const C = {
   needle: hex(0x2f3f35), moss: hex(0x46543d), dust: hex(0xd3a869), board: hex(0x12583f), boardLight: hex(0x2a7d59), gold: hex(0xdcae52),
   plaster: hex(0xf5f1e9), plasterDeep: hex(0x9fadc4), wire: hex(0x3e3f44), wireLight: hex(0xa7a9a8), salt: hex(0xec93a9), paper: hex(0xcfb27e), page: hex(0xf2e4c2), ink: hex(0x6f6558), ribbon: hex(0x2458a6),
-  ash: hex(0x2b2526), slag: hex(0x52403d), clay: hex(0xa04c2b), ember: hex(0xf0641e), rose: hex(0xb4585f), cream: hex(0xeed6b6), wine: hex(0x7d2c39), sage: hex(0x71896f),
+  ash: hex(0x2b2526), soil: hex(0x43352a), lawn: hex(0x5d6b38), slag: hex(0x52403d), clay: hex(0xa04c2b), ember: hex(0xf0641e), rose: hex(0xb4585f), cream: hex(0xeed6b6), wine: hex(0x7d2c39), sage: hex(0x71896f),
   ply: hex(0xbf9458), plyLight: hex(0xd6b076), graph: hex(0xc9dfe8), graphLine: hex(0x5d97b5), pencil: hex(0x45413e), glue: hex(0xf7efc6), news: hex(0xb9b6ab),
   deep: hex(0x0a3947), sea: hex(0x115e6c), shoal: hex(0x4fa9a4), ice: hex(0xc4e4e6), sand: hex(0xdfbc7e), white: hex(0xeef2f8),
 };
@@ -99,7 +99,10 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
     // Gebrannter Ton tritt in runden Inseln zutage. Harte Kanten sähen von fern wie ein grobes Raster aus.
     const clay = noise2(x * 0.075 + 3, z * 0.09) + (noise2(x * 0.3, z * 0.3) - 0.5) * 0.16;
     const t = mix(mix(C.ash, C.slag, smooth(0.35, 0.7, n)), C.clay, smooth(0.6, 0.74, clay) * 0.75);
-    return { tone: mix(t, C.ember, clamp(crack) * smooth(76, 24, d)), cover: smooth(5, 20, e + (n - 0.5) * 34), belag: 'schlacke' };
+    // Rund um den Ofen ist der Boden getaut: feuchte Erde, darauf Moos. Dort glimmt keine Ritze.
+    const thaw = smooth(30, 23, d + (n - 0.5) * 12), moss = smooth(0.36, 0.52, noise2(x * 0.21 + 11, z * 0.21));
+    const warm = mix(mix(t, C.ember, clamp(crack) * smooth(76, 24, d) * (1 - thaw)), mix(C.soil, C.lawn, moss), thaw);
+    return { tone: warm, cover: smooth(5, 20, e + (n - 0.5) * 34), belag: 'schlacke' };
   },
   wollweiden: (x, z, _h, e, n) => {
     const t = (z * 0.94 + x * 0.34 + noise2(x * 0.014 + 2, z * 0.014) * 46) / 21, i = Math.floor(t), f = t - i, k = ((i % 5) + 5) % 5;

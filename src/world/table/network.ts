@@ -15,7 +15,7 @@ export const OBERPUTZ_Y = 8;
 for (let i = 0; i < ring.n; i++) if (ring.zs[i]! < -118) ring.ys[i] = OBERPUTZ_Y * smooth(262, 92, ring.xs[i]!) * smooth(-168, -8, ring.xs[i]!);
 export type Stop = { readonly name: string; readonly x: number; readonly z: number };
 export const ringStops: readonly Stop[] = [
-  { name: 'Kragenknopf', x: -119.78, z: 15 }, { name: 'Masche', x: -215, z: 113.5 }, { name: 'Brückenhalt', x: 10, z: 150 }, { name: 'Vorläufig', x: 265, z: 150 }, { name: 'Klemmenau', x: 299, z: 0 },
+  { name: 'Kragenknopf', x: -119.78, z: 15 }, { name: 'Masche', x: -215, z: 113.5 }, { name: 'Brückenhalt', x: 10, z: 150 }, { name: 'Vorläufig', x: 273, z: 150 }, { name: 'Klemmenau', x: 299, z: 0 },
   { name: 'Glutwinkel', x: 285, z: -139 }, { name: 'Oberputz', x: 60, z: -150 }, { name: 'Eselsohr', x: -230, z: -131 }, { name: 'Span', x: -240, z: -36 },
 ];
 /** Liegt hier Gleis? Das Stück am Kragenknopf steht auf Stadtboden, gehört aber zum Streichholzwald. */
@@ -67,8 +67,8 @@ export const ringGates: readonly RingGate[] = [
     const o = landRoads.find((r) => r.id === c.road)!.path.at(c.sRoad, pose());
     return { x: c.x, z: c.z, s: c.sRing, dx: o.dx, dz: o.dz, half: 2.75 };
   }),
-  // Gipsdorf, Halt Glutwinkel, Eselsohr, Weidetor, Halt Klemmenau
-  ...([[37, -150], [285, -139], [-231, -134.6], [-232, 156], [298.5, 0]] as const).map(([x, z]) => {
+  // Gipsdorf, Halt Glutwinkel, Eselsohr, Weidetor, Halt Klemmenau, Festplatz Vorläufig
+  ...([[37, -150], [285, -139], [-231, -134.6], [-232, 156], [298.5, 0], [244.5, 150.4]] as const).map(([x, z]) => {
     const { s } = ring.nearest(x, z), o = ring.at(s, pose());
     return { x: o.x, z: o.z, s, dx: -o.dz, dz: o.dx, half: 1.3 };
   }),

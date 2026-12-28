@@ -65,6 +65,11 @@ export function paintLand(c: Chart): void {
   landRoads.forEach((r, i) => {
     if (!r.pencil) along(roadsAcross[i]!, (x, z) => built.has(regionAt(x, z)), (l) => c.band(l, 4.2, 'straße'));
   });
+  // Fußwege, wo ihre Region ihnen einen Belag gibt. Als Farbe im Boden folgen sie jedem Gelände.
+  for (const [a, b] of legs) {
+    const key = regionAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), trail = plans[key]?.trail;
+    if (trail && built.has(key)) c.band([a, b], trail.width, new THREE.Color(trail.color));
+  }
   // Zebrastreifen, wo ein Fußweg eine Landstraße quert. An Bahnübergängen liegen schon Bohlen.
   for (const [a, b] of legs) for (const r of landRoads) if (!r.pencil) for (const { sb, x, z } of meets(new Path([a, b], false, Math.hypot(b[0] - a[0], b[1] - a[1])), r.path)) {
     if (ringGates.some((g) => Math.hypot(g.x - x, g.z - z) < 5)) continue;

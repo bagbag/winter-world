@@ -65,7 +65,13 @@ export type Content = {
   readonly places: readonly Place[];
   readonly things?: readonly Thing[];
 };
-export type RegionPlan = Content & { readonly key: RegionKey; readonly plots: readonly Plot[]; readonly districts: Readonly<Record<DistrictId, Content>> };
+export type RegionPlan = Content & {
+  readonly key: RegionKey; readonly plots: readonly Plot[]; readonly districts: Readonly<Record<DistrictId, Content>>;
+  /** Belag aller Fußwege der Region: Farbe und Breite. Ohne Angabe bleiben sie unsichtbar. */
+  readonly trail?: { readonly color: number; readonly width: number };
+  /** Obergrenze für das, was die Region zwischen ihren Arealen baut */
+  readonly budget?: Budget;
+};
 
 /* ------------------------------------------------------------ life.ts */
 /**

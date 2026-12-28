@@ -47,11 +47,11 @@ Welche Regionen noch aus sind und was ihnen fehlt, steht in [offen.md](offen.md)
 Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei Arealen.
 
 1. **Areale vollständig**, jedes nach der Anleitung oben. Hilfslichter und Probeböden sind entfernt.
-2. **`plan.ts` der Region**: `key`, `plots`, `districts`, dazu Orte, Grundflächen und Wege zwischen den Arealen.
+2. **`plan.ts` der Region**: `key`, `plots`, `districts`, dazu Orte, Grundflächen und Wege zwischen den Arealen. `budget` begrenzt, was dort gebaut wird, `trail` gibt den Fußwegen Farbe und Breite.
 3. **`build.ts` der Region**: dieselben Schlüssel in `districts`, dazu die Bauten der Region.
 4. **Boden**: Ebene Bauflächen stehen in `world/table/ways.ts`, das Relief in `world/table/height.ts`. Sockel und Boden müssen zusammenpassen.
 5. **Anschlüsse**: Wege enden an den `gates` und an den Fußwegen in `regions/network.ts`. Einen Fußweg über den Ring trägt zusätzlich `ringGates` in `world/table/network.ts` ein, sonst fehlt die Schranke.
-6. **Einschalten**: je eine Zeile in `all-plans.ts`, `all-views.ts`, `all-lives.ts` und `all-sounds.ts` unter `regions/`, Filmeinstellungen in `all-shots.ts`. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
-7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/budget.test.ts`, `test/sim.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
+6. **Einschalten**: je eine Zeile in `all-plans.ts`, `all-views.ts`, `all-lives.ts` und `all-sounds.ts` unter `regions/`, Filmeinstellungen in `all-shots.ts`. Dort braucht die Region mindestens einen Auftakt (`Shot.auftakt`): ein Fernbild, das zu jeder Zeit geht und in freier Luft liegt, denn dorthin fliegt die Kamera. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
+7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/budget.test.ts` und alle `test/sim*.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
 
 Eine Region erscheint erst, wenn sie Landschaft, Fernbild, Ortskern, Bewohner, Ablauf, Klang und Nachtlicht hat. Bis dahin ist die rohe Platte das bessere Bild: Der Erbauer ist eben noch nicht so weit.

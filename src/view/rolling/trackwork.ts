@@ -296,6 +296,16 @@ const mast = (g: Geo): void => {
 };
 
 /* --------------------------------------------------------------- Bauteile */
+/** Schrankenbaum aus `n` Feldern zu 0,62, nach −x über den Weg, Gegengewicht bei +x. Neun reichen über eine Straße, fünf über einen Fußweg. */
+function boom(g: Geo, n: number): void {
+  for (let k = 0; k < n; k++) g.box(0.62, 0.13 - k * 0.006, 0.09 - k * 0.004, -0.35 - k * 0.62, -0.065 + k * 0.003, 0, k % 2 ? WHITE : RED);
+  for (const s of [-1, 1]) g.box(0.75, 0.12, 0.04, 0.3, -0.06, s * 0.17, IRON);
+  soft(g, 0.34, 0.34, 0.42, 0.62, -0.17, 0, IRON, {}, 0.04);
+  g.cyl(0.07, 0.07, 0.5, 0, -0.25, 0, IRON, { rx: Math.PI / 2 }, 8);
+  for (const x of boomLamps(n)) g.cyl(0.05, 0.05, 0.1, -x, 0.05, 0, 0x5a1a14, {}, 7);
+}
+const boomLamps = (n: number): number[] => [0.34, 0.68, 0.95].map((k) => k * n * 0.62);
+const bulbs = (g: Geo, n: number): void => { for (const x of boomLamps(n)) g.cyl(0.056, 0.056, 0.07, -x, 0.07, 0, 0xff3a24, bulb(3), 7); };
 const PARTS: Record<string, Draw> = {
   'weiche/laterne': (g) => {
     g.cyl(0.03, 0.03, 0.6, 0, 0.1, 0, IRON, {}, 6);
@@ -324,14 +334,10 @@ const PARTS: Record<string, Draw> = {
   },
   'signal/rot': (g) => pearl(g, 0.075, 0, 0, 0, 0xff2a18, bulb(3.4)),
   'signal/grün': (g) => pearl(g, 0.075, 0, 0, 0, 0x35ff7a, bulb(2.6)),
-  'schranke/baum': (g) => {
-    for (let k = 0; k < 9; k++) g.box(0.62, 0.13 - k * 0.006, 0.09 - k * 0.004, 0.35 + k * 0.62, -0.065 + k * 0.003, 0, k % 2 ? WHITE : RED);
-    for (const s of [-1, 1]) g.box(0.75, 0.12, 0.04, -0.3, -0.06, s * 0.17, IRON);
-    soft(g, 0.34, 0.34, 0.42, -0.62, -0.17, 0, IRON, {}, 0.04);
-    g.cyl(0.07, 0.07, 0.5, 0, -0.25, 0, IRON, { rx: Math.PI / 2 }, 8);
-    for (const x of [1.9, 3.8, 5.3]) g.cyl(0.05, 0.05, 0.1, x, 0.05, 0, 0x5a1a14, {}, 7);
-  },
-  'schranke/licht': (g) => { for (const x of [1.9, 3.8, 5.3]) g.cyl(0.056, 0.056, 0.07, x, 0.07, 0, 0xff3a24, bulb(3), 7); },
+  'schranke/baum': (g) => boom(g, 9),
+  'schranke/licht': (g) => bulbs(g, 9),
+  'schranke/baum/kurz': (g) => boom(g, 5),
+  'schranke/licht/kurz': (g) => bulbs(g, 5),
   'blinker': (g) => g.cyl(0.1, 0.1, 0.02, 0, -0.01, 0, 0xff2a18, bulb(4, { rx: Math.PI / 2 }), 12),
   'wasserkran/arm': (g) => {
     // Ausleger nach +z, Drehpunkt in der Säule
@@ -441,6 +447,8 @@ export const PLACES = {
   stellwerk: { x: 18.2, z: 56.8, yaw: 0 },
 } as const;
 
+/** Das Andreaskreuz steht außen neben dem Gegengewicht. */
+const CROSS_X = 1.05;
 function fixtures(g: Geo): void {
   g.snow = 0.4;
   for (const p of POINTS) {
@@ -463,7 +471,7 @@ function fixtures(g: Geo): void {
       g.box(0.36, 0.5, 0.02, 0, 0.3, -0.26, 0x6a7178, { snow: 0 });
       for (const e of [1, -1]) g.box(0.1, 0.36, 0.05, 0, 0.86, e * 0.28, IRON, { snow: 0 });
       // Andreaskreuz mit Wechselblinker und Läutewerk; der Verkehr sieht es von vorn (+z).
-      g.at(-0.62, 0, 0, 0, () => {
+      g.at(CROSS_X, 0, 0, 0, () => {
         g.cyl(0.055, 0.065, 2.7, 0, 0, 0, WHITE, { snow: 0 }, 8);
         for (const a of [0.62, -0.62]) for (const [w, c2] of [[1.24, WHITE], [0.4, RED]] as const) {
           if (w > 1) g.box(w, 0.17, 0.035, 0, 2.3, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0.2 });
@@ -519,7 +527,7 @@ function fixtures(g: Geo): void {
     g.ball(0.6, 0, 0.05, 0.75, 0xeaf1fa, { sy: 0.6, sx: 1.5 }, 10);
   });
 }
-/** Schrankenantrieb: rechts der Spur, die auf das Gleis zufährt. Ausrichtung wie bisher, der Baum zeigt nach +x. */
+/** Schrankenantrieb: rechts der Spur, die auf das Gleis zufährt. +z schaut dem Verkehr entgegen, der Weg liegt bei −x. */
 function gatePost(c: (typeof CROSSINGS)[number], s: number): [x: number, y: number, z: number, ry: number] {
   return [c.x - (c.dx * 2.9 + c.dz * c.half) * s, c.y, c.z - (c.dz * 2.9 - c.dx * c.half) * s, Math.atan2(c.dx, c.dz) + (s > 0 ? Math.PI : 0)];
 }
@@ -536,7 +544,7 @@ export class TrackView {
   private readonly free = POSTS.map(() => 0);
   private readonly depot: Depot;
   private readonly blades: { readonly at: THREE.Matrix4; readonly len: number; readonly name: string; readonly i: number; readonly main: boolean }[] = [];
-  private readonly gates: { readonly m: THREE.Matrix4; readonly i: number; readonly x: number; readonly z: number }[];
+  private readonly gates: { readonly m: THREE.Matrix4; readonly i: number; readonly x: number; readonly z: number; readonly size: '' | '/kurz' }[];
   private readonly posts: readonly THREE.Matrix4[];
   private readonly levers: readonly THREE.Matrix4[];
   private readonly places: Record<'wasserkran' | 'bekohlung' | 'stellwerk', THREE.Matrix4>;
@@ -566,7 +574,7 @@ export class TrackView {
     const place = (x: number, y: number, z: number, yaw: number) => mat(new THREE.Matrix4(), x, y, z, 0, yaw);
     this.gates = CROSSINGS.flatMap((c, i) => [1, -1].map((s) => {
       const [x, y, z, ry] = gatePost(c, s);
-      return { m: place(x, y, z, ry), i, x, z };
+      return { m: place(x, y, z, ry), i, x, z, size: c.half < 2 ? '/kurz' : '' } as const;
     }));
     this.posts = POSTS.map((p) => place(p.x, 0, p.z, p.yaw));
     this.levers = POINTS.map((p) => {
@@ -611,12 +619,12 @@ export class TrackView {
     });
     // Schranken und Wechselblinker
     for (const g of this.gates) {
-      const c = w.gates[g.i]!, up = (1 - smooth(0, 1, c.bar)) * 1.42, on = c.closed || c.bar > 0.02;
-      put('schranke/baum', g.m, 0, 0.98, 0, 0, 0, up);
+      const c = w.gates[g.i]!, up = (smooth(0, 1, c.bar) - 1) * 1.42, on = c.closed || c.bar > 0.02;
+      put(`schranke/baum${g.size}`, g.m, 0, 0.98, 0, 0, 0, up);
       if (!on) continue;
       const beat = Math.floor(w.time * 2.6) % 2;
-      put('blinker', g.m, -0.62 + (beat ? 0.22 : -0.22), 1.685, 0.135);
-      put('schranke/licht', g.m, 0, 0.98, 0, 0, 0, up);
+      put('blinker', g.m, CROSS_X + (beat ? 0.22 : -0.22), 1.685, 0.135);
+      put(`schranke/licht${g.size}`, g.m, 0, 0.98, 0, 0, 0, up);
       this.lamps.push({ x: g.x, z: g.z, r: 3, color: RED_LIGHT, q: -1, power: 0.5 + 0.2 * beat });
     }
     // Wasser und Kohle gibt es, sobald der Tender am Platz steht. Weiter geht es ohne Vorwarnung, also schwenkt beides rasch zurück.

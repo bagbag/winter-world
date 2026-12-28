@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { damp, makeRng } from '../core/math.ts';
+import { makeRng } from '../core/math.ts';
 import { pose } from '../core/path.ts';
 import { KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwarte/index.ts';
+import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
+import { setPose, type Part } from '../regions/model.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import type { World } from '../sim/world.ts';
 import type { Quality } from './engine.ts';
@@ -20,8 +22,8 @@ export class Room {
   /** Die Katze am Tischrand. Ihre Feinheit folgt der Qualitätsstufe (`stufe`). */
   readonly cat: Katze;
   private stars: THREE.Points;
-  private levers: THREE.Object3D[] = [];
-  private bulbs: THREE.Mesh[] = [];
+  private desk = new THREE.Group();
+  private moving: (readonly [Part, THREE.Object3D])[] = [];
   readonly panel = new THREE.Vector3(EX - 3.4, TOP + 1.8, 33);
 
   constructor(quality: Quality) {
@@ -67,30 +69,29 @@ export class Room {
     this.group.add(plate);
 
     // Schaltpult auf dem rechten Rahmen
-    const pg = new Geo();
-    pg.snow = 0;
-    pg.box(6.4, 2, 17, 0, 0, 0, 0x4c5a55, { rz: -0.16 });
-    pg.box(6, 0.12, 16.4, 0.16, 2, 0, 0xcfc4a8, { rz: -0.16 });
-    for (let i = 0; i < 6; i++) pg.box(0.7, 0.06, 1.4, -1.6, 2.38, -6.4 + i * 2.3, 0x2a2a2e, { rz: -0.16 });
-    pg.torus(1.2, 0.18, 1.5, 2.0, 5.2, 0x2a2a2e, { rx: Math.PI / 2 });
-    for (let i = 0; i < 5; i++) pg.box(1.4, 0.05, 0.12, 0.4, 2.13, -6.4 + i * 2.3, 0x9b3b2f, { rz: -0.16 });
-    const pm = new THREE.Mesh(pg.build(), roomMaterial(1.5));
-    pm.position.set(this.panel.x, TOP, this.panel.z);
-    this.group.add(pm);
-    for (let i = 0; i < 6; i++) {
-      const lg = new Geo();
-      lg.snow = 0;
-      lg.cyl(0.13, 0.16, 1.5, 0, 0, 0, 0xc9ced4);
-      lg.ball(0.36, 0, 1.6, 0, i === 5 ? 0x31608a : 0xb5342f, {}, 10);
-      const l = new THREE.Mesh(lg.build(), roomMaterial(1.5));
-      l.position.set(this.panel.x - 1.6, TOP + 2.35, this.panel.z - 6.4 + i * 2.3);
-      this.group.add(l);
-      this.levers.push(l);
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb040 }));
-      b.position.set(this.panel.x + 1, TOP + 2.2, this.panel.z - 6.4 + i * 2.3);
-      this.group.add(b);
-      this.bulbs.push(b);
+    const desk = new Geo();
+    desk.snow = 0;
+    pult.model.base(desk);
+    pult.model.detail(desk);
+    this.desk.add(new THREE.Mesh(desk.build(), roomMaterial(1.5)));
+    for (const part of pult.model.parts) {
+      const d = new Geo();
+      d.snow = 0;
+      part.draw(d);
+      const o = new THREE.Mesh(d.build(), roomMaterial(1.5));
+      setPose(o, part);
+      this.desk.add(o);
+      this.moving.push([part, o]);
     }
+    for (const { text, w, h, o, at, ry } of pult.model.signs) {
+      const label = sign(text, w, h, o);
+      label.position.set(...at);
+      label.rotation.y = ry;
+      this.desk.add(label);
+    }
+    this.desk.position.set(this.panel.x, TOP, this.panel.z);
+    this.desk.rotation.y = pult.ry;
+    this.group.add(this.desk);
 
     // Leuchtsterne an der Zimmerdecke bilden ein vertrautes Tier
     const dots: number[] = [], sizes: number[] = [];
@@ -133,12 +134,8 @@ export class Room {
   }
   private o = pose();
   update(w: World, dt: number, camera: THREE.Vector3): void {
-    w.power.failed.forEach((f, i) => {
-      const l = this.levers[i];
-      if (!l) return;
-      l.rotation.z = damp(l.rotation.z, f ? -0.75 : 0.55, 7, dt);
-      (this.bulbs[i]!.material as THREE.MeshBasicMaterial).color.setHex(f ? 0x2a120c : 0xffb040);
-    });
+    const stand = pult.pose(w);
+    for (const [part, o] of this.moving) setPose(o, part, stand[part.name]);
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);

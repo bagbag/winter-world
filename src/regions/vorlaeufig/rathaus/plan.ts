@@ -44,7 +44,7 @@ export const plan: Content = {
       warten: [199.2, 160.3], faehranleger: [180.6, 161],
     },
     links: [
-      { a: 'festplatz', b: 'brunnen', mid: [[258, 145]] }, { a: 'brunnen', b: 'band', mid: [[267.2, 139.4]] }, { a: 'band', b: 'tribuene' },
+      { a: 'festplatz', b: 'brunnen', mid: [[258, 145]] }, { a: 'brunnen', b: 'band', mid: [[267.2, 139.4]] }, { a: 'band', b: 'tribuene' }, { a: 'tribuene', b: 'festtor', mid: [[277.4, 143.3]] },
       { a: 'band', b: 'aufgang' }, { a: 'aufgang', b: 'pult' },
       // Am Band vorbei, durch das Portal und hinten herum in die Amtsstube
       { a: 'band', b: 'portal', mid: [[266.7, 136.2], [267, 134.2]] }, { a: 'portal', b: 'stube', mid: [[270, 127.7]] }, { a: 'stube', b: 'tür:amtsstube', mid: [[274.2, 128.4]] },

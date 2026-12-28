@@ -25,7 +25,6 @@ export const network: Network = {
     { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-77.5, -6.8], [-80.5, -12.6], [-85, -15.6], [-92.8, -15], [-98, -9.5], [-98.5, -2.1], [-108, -2.1], [-114.9, -2.1]] },
     // Innerhalb einer Region, aber über den Ring
     { a: 'gipsgebirge:ring-süd', b: 'gipsgebirge:ring-nord', mid: [[37, -153]] },
-    { a: 'glutwinkel:halt', b: 'glutwinkel:landstraße', mid: [[285, -134], [281, -116], [277, -111.2]] },
     { a: 'buecherkuppen:eselsohr', b: 'buecherkuppen:landstraße', mid: [[-228.6, -126.3], [-223, -118.5]] },
     { a: 'klemmenau:halt', b: 'klemmenau:warte', mid: [[292.6, 1], [305, 1]] },
     { a: 'wollweiden/muehlen:mehlsteg', b: 'harzmeer:mehlsteg' },
