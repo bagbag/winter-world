@@ -2,10 +2,11 @@ import type * as THREE from 'three';
 import { lerp, smooth } from '../core/math.ts';
 import { böe, filmfahrt, imBoot, imRumpf } from '../regions/harzmeer/fahrplan.ts';
 import { KISTE, RUDER, anBord } from '../regions/harzmeer/mitfahren.ts';
+import { life as kante } from '../regions/harzmeer/kante/life.ts';
 import { NEST } from '../regions/harzmeer/kante/masse.ts';
-import { tuchAmNest, type Maustun } from '../regions/harzmeer/kante/mausfilm.ts';
+import { WACH, tuchAmNest, type Maustun } from '../regions/harzmeer/kante/mausfilm.ts';
 import { platschen } from '../regions/harzmeer/platsch.ts';
-import { SÜDRAND, katzennase, type Katzentun } from '../regions/klemmenau/katzenwarte/schnupfen.ts';
+import { SCHUB, SÜDRAND, katzennase, type Katzentun } from '../regions/klemmenau/katzenwarte/schnupfen.ts';
 import type { Blick } from '../regions/shots.ts';
 import type { Hold, Pose } from '../sim/people.ts';
 import { gerade, type Halt, type Lage } from '../sim/regie.ts';
@@ -100,31 +101,41 @@ const HIN: Halt = { name: 'segel', ort: boot, haltung: 'segel', dauer: 6.5, unte
   return { ...g, x: g.x + 2.5 * Math.sin(Math.PI * e), y: g.y + 7 * Math.sin(Math.PI * Math.max(0, e - 0.06) / 0.94) };
 } };
 const TUCH_AB_NEST: readonly Halt[] = [{ name: 'decke', ort: tuchAmNest, haltung: 'Decke' }, { name: 'pfoten', ort: tuchAmNest, haltung: 'in den Pfoten' }, HIN];
+const NEST_NAH = blick([[56.2, -3.1, 81], [58.5, -3.5, 75]], undefined, [[56.2, -2.9, 84.6], [58.5, -3.6, 75]]);
 const MAUS: Figur = { x: NEST[0] - 1.6, y: NEST[1] + 0.2, z: NEST[2] + 0.6, hoch: 3 };
+
+/** Beim Nest geht gerade niemand vorbei: Vor der Maus soll keiner stehen. */
+const stegFrei = (w: World): void => { for (const p of w.people.list) if (KANTE.includes(p.name)) Object.assign(p, { script: null, day: null, visible: false }); };
+const KANTE: readonly string[] = kante.people!.map((p) => p.name);
 
 /* -------------------------------------------------------- Kapitel 2 */
 const MAUS_2: readonly Halt[] = [
   maus('schläft', 'schläft'),
-  // Erst nach der Blende bläht der Wind das Tuch.
-  maus('träumt', 'schläft', { bleibt: 1.5 }), maus('geweckt', 'geweckt'),
-  maus('grübelt', 'schaut', { bleibt: 3.6 }), maus('weiß es', 'horcht'),
-  maus('nickt', 'nickt', { bleibt: 1.4 }), maus('gibt', 'hält das Tuch', { bleibt: 1.5, beginn: (w) => w.regie.stelle('tuch', 'pfoten') }), maus('schaut nach', 'schaut', { beginn: (w) => w.regie.los('tuch', 'segel') }),
+  // Erst nach der Blende weht es herein.
+  maus('träumt', 'schläft', { bleibt: 1.3 }), maus('geweckt', 'geweckt'), maus('überlegt', 'überlegt'),
+  maus('will', 'entschließt sich', { bleibt: 3.8 }), maus('gibt', 'hält das Tuch', { bleibt: 1.2, beginn: (w) => w.regie.stelle('tuch', 'pfoten') }), maus('schaut nach', 'schaut', { beginn: (w) => w.regie.los('tuch', 'segel') }),
 ];
+/** Ist sie wach? Erst dann verrät der Satz, wer da wohnt. */
+const mausWach = (w: World): boolean => { const l = w.regie.lage('nachbarin')!; return l.haltung === 'geweckt' && w.time - l.seit > WACH + 0.2; };
+const niestGleich = (name: string, luft: number): readonly Halt[] => [{ name, ort: () => SÜDRAND, haltung: 'holt Luft', bleibt: luft }, { name: `${name}: Nieser`, ort: () => SÜDRAND, haltung: 'niest' }];
 const werWohntDa: Kapitel = {
   id: '2', titel: 'Wer wohnt da?', bild: 'zelt', einstieg: 'Die Katze hat Schnupfen.', lage: klar(15.1, VORLAUF), vorlauf: VORLAUF,
   aufstellung: (w) => {
-    w.regie.bewege('katze', [{ name: 'luft', ort: () => SÜDRAND, haltung: 'holt Luft', bleibt: 2.7 }, { name: 'niest', ort: () => SÜDRAND, haltung: 'niest' }]);
+    w.regie.bewege('katze', [...niestGleich('erst', 2.7), ...niestGleich('dann', 1.9)]);
+    stegFrei(w);
     w.regie.bewege('nachbarin', MAUS_2);
     w.regie.bewege('tuch', TUCH_AB_NEST);
     filmfahrt(w, 'hin');
     swantjeTut(w, 'arbeit');
   },
   einstellungen: [
-    { id: '2.1', dauer: 8, blick: blick([[X + 13, 25, 270], [X - 16, 5, 150]], undefined, [[X + 7, 28, 280], [X - 10, 5, 150]]), text: 'Haaa … hatschi! Der Nieser saust davon.' },
+    { id: '2.1', dauer: 8, blick: blick([[X + 15, 13.5, 219], [X, 12.5, 243]], [[X + 11, 9, 212], [74, -1, 110]], [[X + 13, 14.5, 209], [X, 12, 243]], [[X + 10, 10, 206], [76, -1, 110]], (u) => smooth(0.44, 0.72, u)), text: 'Haaa … hatschi! Der Nieser saust davon.' },
     { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => { böe(w); swantjeTut(w, 'festhalten'); }, blick: mitBoot([-1.5, 1.9, 3.4], [-0.3, 1.35, -1.6], [[-1.4, 2.1, 4.6], [-0.55, 1.35, -1.5]]), figur: swantjeGanz, text: 'Über das Meer! Halt dich fest, Swantje!' },
-    { id: '2.3', dauer: 8, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'träumt'), blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[55.6, -2.8, 87.5], [57.9, -3.7, 75]]), figur: () => MAUS, text: 'Oh, da wohnt jemand. Es ist die Maus!' },
-    { id: '2.4', dauer: 9, beginn: (w) => w.regie.stelle('nachbarin', 'grübelt'), blick: blick([[56.2, -3.1, 81.4], [58.7, -3.4, 75]], undefined, [[55.8, -3, 84.6], [58.4, -3.5, 75]]), figur: () => MAUS, text: 'Die Katze braucht ein großes Taschentuch. Siehst du eins?' },
-    { id: '2.5', dauer: 8, beginn: (w) => { filmfahrt(w, 'hin'); w.regie.stelle('nachbarin', 'nickt'); }, blick: { ...blick([[59, -2.1, 71.7], [59.4, -2.9, 80]], undefined, [[59.3, -2, 71.6], [59.35, -3, 80]]), fov: [48, 66] }, text: 'Das bekommt die Katze! Huiii!' },
+    { id: '2.3', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'träumt'), blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[56.4, -2.8, 87.5], [58.5, -3.7, 75]]), figur: () => MAUS, text: 'Oh, da wohnt jemand. Es ist die Maus!', textWenn: mausWach },
+    { id: '2.3a', dauer: 4.4, beginn: (w) => w.regie.stelle('katze', 'dann'), blick: blick(VOR_IHR, undefined, VOR_IHR_HOCH), figur: () => KOPF, text: null },
+    { id: '2.4', dauer: 8, beginn: (w) => w.regie.stelle('nachbarin', 'überlegt'), blick: NEST_NAH, figur: () => MAUS, text: 'Die Katze braucht ein großes Taschentuch. Siehst du eins?' },
+    { id: '2.5', dauer: 5.6, beginn: (w) => { filmfahrt(w, 'hin'); w.regie.stelle('nachbarin', 'will'); }, blick: blick([[56.6, -2.7, 82.6], [58.4, -3.5, 75]], undefined, [[56, -2.6, 86], [58.2, -3.6, 75]]), figur: () => MAUS, text: 'Das bekommt die Katze!' },
+    { id: '2.6', dauer: 5.5, blick: { ...blick([[60.4, -1.95, 71.6], [61.7, -3.1, 82]], undefined, [[60.2, -1.95, 71.6], [62.6, -3, 82]]), fov: [40, 54] }, text: 'Huiii!' },
   ],
 };
 
@@ -134,10 +145,11 @@ const katzenplan = (...plan: readonly (readonly [Katzentun, number?])[]): readon
 /* ------------------------------------------------- Tuch über das Meer */
 /** Sekunden seit dem Losreißen: Bis HERAN fliegt es zu ihr und schwebt dann. Bei SOG holen alle Luft, da zieht es bis FAST_DA vor die Nase. Landen darf es erst im nächsten Kapitel. */
 const FLUG = 22.5, HERAN = 8.5, SOG = 14.5, FAST_DA = 17.8;
-const VOR_NASE = [-7.3, 2.3, -8] as const, FAST = [-0.8, 1.2, -3.2] as const;
+/** Neben ihr über dem Wasser, dann, wieder ganz im Bild, neben ihrem Kopf. Der Wechsel liegt in der Blende vor 3.4. */
+const NEBEN_IHR = [-21, 0, -25] as const, VOR_NASE = [-8, 3.8, -6] as const, FAST = [-0.8, 1.2, -3.2] as const;
 const ZUR_NASE: Halt = { name: 'nase', ort: katzennase, haltung: 'nase', dauer: FLUG, unterwegs: 'zur Nase', bahn: (u, von, nach) => {
-  const t = u * FLUG, e = smooth(0, HERAN, t), s = smooth(SOG, FAST_DA, t), schwebt = smooth(HERAN - 2, HERAN, t) * (1 - s);
-  const da: Lage = { x: nach.x + lerp(VOR_NASE[0], FAST[0], s), y: nach.y + lerp(VOR_NASE[1], FAST[1], s) + schwebt * 0.7 * Math.sin(t * 1.7), z: nach.z + lerp(VOR_NASE[2], FAST[2], s), ry: nach.ry };
+  const t = u * FLUG, e = smooth(0, HERAN, t), s = smooth(SOG, FAST_DA, t), schwebt = smooth(HERAN - 2, HERAN, t) * (1 - s), näher = smooth(HERAN + 0.5, HERAN + 1, t), v = zwischen(zwischen(NEBEN_IHR, VOR_NASE, näher), FAST, s);
+  const da: Lage = { x: nach.x + v[0], y: nach.y + v[1] + schwebt * 0.7 * Math.sin(t * 1.7), z: nach.z + v[2], ry: nach.ry };
   const g = gerade(e, von, da);
   return { ...g, y: g.y + 9 * Math.sin(Math.PI * e) };
 } };
@@ -164,10 +176,10 @@ const schnell: Kapitel = {
     swantjeTut(w, 'arbeit');
   },
   einstellungen: [
-    { id: '3.1', dauer: 8, blick: { ...amBootEntlang([[-1.7, 1.5, 2.6], [-0.4, 1.6, -1.4]], [[-3.4, 1.7, 9.8], [0, 3.1, 0]], [[-1.5, 1.6, 3.4], [-0.5, 1.6, -1.4]], [[-2.6, 1.8, 12.5], [0, 3, 0]], (u) => smooth(0.18, 0.62, u)), fov: [40, 46] }, figur: (w) => ({ ...boot(w), hoch: 6 }), text: 'Das Taschentuch wird ein Segel. Schnell, Swantje!' },
+    { id: '3.1', dauer: 8, blick: { ...amBootEntlang([[-1.7, 1.5, 2.6], [-0.4, 1.6, -1.4]], [[-3.4, 1.7, 9.8], [0, 3.1, 0]], [[-1.5, 1.6, 3.4], [-0.5, 1.6, -1.4]], [[-2.6, 1.8, 12.5], [0, 3, 0]], (u) => smooth(0.44, 0.8, u)), fov: [40, 46] }, text: 'Das Taschentuch wird ein Segel. Schnell, Swantje!' },
     { id: '3.2', dauer: 6, davor: 'blende', beginn: katze('holt Luft'), blick: blick(VOR_IHR, VOR_IHR, VOR_IHR_HOCH), figur: () => KOPF, text: 'Haaa …' },
-    { id: '3.3', dauer: 9, davor: 'blende', beginn: (w) => w.regie.los('tuch', 'nase'), blick: { free: true, ap: 0.4, frame: hinterher(14, -4, 1, 0.45), hochkant: hinterher(17, -3.2, 0.5, 0.5), fov: [40, 52] }, text: 'Noch nicht niesen, Katze! Oh, sie pustet rückwärts!' },
-    { id: '3.4', dauer: 9, davor: 'blende', blick: blick([[X, 12, 209], [X - 1.5, 12.4, 246]], undefined, [[X - 1, 13, 197], [X - 1.8, 12, 246]]), figur: () => KOPF, text: 'Helft ihr! Alle holen ganz tief Luft: Haaa …' },
+    { id: '3.3', dauer: 9, davor: 'blende', beginn: (w) => w.regie.los('tuch', 'nase'), blick: { free: true, ap: 0.4, frame: hinterher(15, -5.5, 1, 0.55), hochkant: hinterher(21, -4.2, 0.5, 0.55), fov: [40, 52] }, text: 'Noch nicht niesen, Katze! Oh, sie pustet rückwärts!' },
+    { id: '3.4', dauer: 9, davor: 'blende', blick: blick([[X, 14, 205], [X - 0.5, 14, 246]], undefined, [[X - 1.7, 14, 183], [X - 2.2, 13.5, 246]]), figur: () => KOPF, text: 'Helft ihr! Alle holen ganz tief Luft: Haaa …' },
   ],
 };
 
@@ -182,41 +194,52 @@ const trööt: Kapitel = {
       { name: 'vor ihr', ort: () => { const n = katzennase(w); return { ...n, x: n.x - 4.6, y: n.y + 3.6, z: n.z - 5 }; }, bleibt: 0 },
       { name: 'landet', ort: katzennase, haltung: 'nase', dauer: 2.6, unterwegs: 'zur Nase', bahn: (u, von, nach) => gerade(sanft(u), von, nach) }, { name: 'fort', ort: katzennase },
     ]);
+    stegFrei(w);
+    w.regie.bewege('nachbarin', [maus('wartet', 'schaut'), maus('horcht', 'schaut', { bleibt: 1.6 }), maus('gern', 'nickt', { bleibt: 1.4 }), maus('ist stolz', 'horcht')]);
     filmfahrt(w, 'hin');
     swantjeTut(w, 'steh');
   },
   einstellungen: [
     { id: '4.1', dauer: 6, blick: blick(NAH, undefined, NAH_HOCH), figur: () => KOPF, text: null },
     { id: '4.2', dauer: 6, blick: blick(NAH, undefined, NAH_HOCH), figur: () => KOPF, text: 'Trööööt!' },
-    { id: '4.3', dauer: 7, davor: 'blende', beginn: (w) => { böe(w); swantjeTut(w, 'klatscht'); swantje(w).mood = 'lacht'; }, blick: { ...mitBoot([-1.5, 1.7, 2.4], [-0.45, 1.45, -1.5], [[-1.3, 1.8, 3.4], [-0.55, 1.4, -1.5]]), fov: [36, 40] }, figur: swantjeGanz, text: 'Swantje klatscht. Was für ein Trööt!' },
-    { id: '4.4', dauer: 8, davor: 'blende', beginn: (w) => { w.regie.stelle('tuch', 'fort'); w.regie.stelle('katze', 'frei'); }, blick: blick(NAH, [[X, 12.6, 220], [X, 12.4, 246]], NAH_HOCH), figur: () => KOPF, text: 'Die Nase ist wieder frei. Danke, liebe Maus!' },
+    { id: '4.3', dauer: 7, davor: 'blende', beginn: (w) => { böe(w); swantjeTut(w, 'applaudiert'); }, blick: { ...mitBoot([-1.35, 1.55, 1.7], [-0.5, 1.5, -1.45], [[-1.15, 1.6, 2.5], [-0.58, 1.45, -1.45]]), fov: [34, 38] }, figur: swantjeGanz, text: 'Swantje klatscht. Was für ein Trööt!' },
+    { id: '4.4', dauer: 6, davor: 'blende', beginn: (w) => { w.regie.stelle('tuch', 'fort'); w.regie.stelle('katze', 'frei'); }, blick: blick(NAH, [[X, 12.6, 220], [X, 12.4, 246]], NAH_HOCH), figur: () => KOPF, text: 'Die Nase ist wieder frei.' },
+    { id: '4.5', dauer: 5, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'horcht'), blick: NEST_NAH, figur: () => MAUS, text: 'Danke, liebe Maus!' },
   ],
 };
 
 /* -------------------------------------------------------- Kapitel 5 */
-/** Das Bündel liegt im Bug, vor dem Mast: Man sieht es, und man sieht noch, wer steuert. */
-const imBug = (w: World) => imBoot(w, { at: [-0.35, 0.95, 1.7], ry: 0 });
-const NEST_NAH = blick([[56.2, -3.1, 81], [58.5, -3.5, 75]], undefined, [[55.9, -3, 84.2], [58.2, -3.6, 75]]);
+/** Vor ihren Pfoten auf dem Rand, und so weit, wie die Pfote sie schiebt */
+const amRand = (vor: number) => (): Lage => ({ x: SÜDRAND.x + 4, y: SÜDRAND.y, z: SÜDRAND.z - 6.4 - vor, ry: Math.PI });
+/** Das Bündel steht im Bug, vor dem Mast: Man sieht es, und man sieht noch, wer steuert. */
+const imBug = (w: World) => imBoot(w, { at: [0.32, 0.42, 1.3], ry: Math.PI - 0.5 });
 const socke: Kapitel = {
   id: '5', titel: 'Größe sechsundachtzig', bild: 'socke', einstieg: 'Die Maus hat ihr Taschentuch verschenkt.', lage: klar(19, VORLAUF), vorlauf: VORLAUF,
   aufstellung: (w) => {
-    w.regie.bewege('katze', [...katzenplan(['schaut']), { name: 'ruhig', ort: () => SÜDRAND, haltung: 'schaut', bleibt: 1.6 }, ...katzenplan(['erschrickt'])]);
+    w.regie.bewege('katze', katzenplan(['schaut'], ['schiebt'], ['erschrickt']));
+    stegFrei(w);
     w.regie.bewege('nachbarin', [
-      maus('wartet', 'schaut', { bleibt: 1.4 }), maus('friert', 'friert', { bleibt: 2.6 }), maus('hofft', 'schaut'), maus('freut sich', 'nickt', { bleibt: 1.4 }), maus('sitzt warm', 'horcht'),
-      maus('kitzelt', 'schaut', { bleibt: 0.6 }), maus('haaa', 'holt Luft', { bleibt: 4 }), maus('hatschi', 'niest'), maus('hört zu', 'horcht', { bleibt: 4.6 }), maus('dankt', 'nickt', { bleibt: 1.4 }), maus('ist froh', 'horcht'),
+      maus('wartet', 'schaut', { bleibt: 1.4 }), maus('friert', 'friert', { bleibt: 3.4 }), maus('hofft', 'schaut'), maus('freut sich', 'nickt', { bleibt: 1.4 }), maus('sitzt warm', 'horcht'),
+      maus('kitzelt', 'schaut', { bleibt: 0.5 }), maus('haaa', 'holt Luft'), maus('hatschi', 'niest'), maus('hört zu', 'horcht', { bleibt: 4.6 }), maus('dankt', 'nickt', { bleibt: 1.4 }), maus('ist froh', 'horcht'),
     ]);
-    w.regie.bewege('socke', [{ name: 'bündel', ort: imBug, haltung: 'Bündel' }, { name: 'an', ort: tuchAmNest, haltung: 'angezogen' }]);
+    w.regie.bewege('socke', [
+      { name: 'wartet', ort: amRand(0), haltung: 'Geschenk' }, { name: 'gleich', ort: amRand(0), haltung: 'Geschenk', bleibt: SCHUB.ab },
+      { name: 'geschoben', ort: amRand(SCHUB.weit), haltung: 'Geschenk', unterwegs: 'Geschenk', dauer: SCHUB.bis - SCHUB.ab, bahn: (u, von, nach) => gerade(sanft(u), von, nach) },
+      { name: 'bündel', ort: imBug, haltung: 'Bündel' }, { name: 'an', ort: tuchAmNest, haltung: 'angezogen' },
+    ]);
     w.regie.bewege('tuch', [{ name: 'fort', ort: katzennase }]);
     filmfahrt(w, 'zurück');
     swantjeTut(w, 'arbeit');
   },
   einstellungen: [
     { id: '5.1', dauer: 5, blick: NEST_NAH, figur: () => MAUS, text: 'Brr! Jetzt friert die Maus.' },
-    { id: '5.2', dauer: 7, davor: 'blende', blick: { ...mitBoot([-3.5, 2.2, 6.6], [-0.5, 2, 0.2], [[-3, 2.5, 9], [-0.35, 2.3, 0.2]]), fov: [36, 42] }, figur: (w) => ({ ...boot(w), hoch: 3.7 }), text: 'Aber da kommt schon etwas. Etwas Warmes!' },
-    { id: '5.3', dauer: 10, davor: 'blende', beginn: (w) => { w.regie.stelle('socke', 'an'); w.regie.stelle('nachbarin', 'freut sich'); }, blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[55.9, -2.8, 88], [58.4, -3.7, 75]]), figur: () => MAUS, text: 'Eine Socke von der Katze. Größe sechsundachtzig! Passt genau.' },
-    { id: '5.4', dauer: 8, beginn: (w) => w.regie.stelle('nachbarin', 'kitzelt'), blick: blick([[56, -3.1, 80], [58.1, -3.4, 75]], undefined, [[55.7, -3, 82.6], [57.8, -3.5, 75]]), figur: () => MAUS, text: 'Haaa … haaa … hatschi.' },
-    { id: '5.5', dauer: 5, davor: 'blende', beginn: (w) => w.regie.stelle('katze', 'ruhig'), blick: blick([[X, 13, 212], [X, 13.2, 246]], undefined, [[X, 13.5, 201], [X, 12, 246]]), figur: () => KOPF, text: null },
-    { id: '5.6', dauer: 9, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'hört zu'), blick: NEST_NAH, figur: () => MAUS, text: 'Und jetzt alle: Gesundheit, Maus!' },
+    { id: '5.1a', dauer: 4.5, davor: 'blende', beginn: (w) => { w.regie.stelle('katze', 'schiebt'); w.regie.stelle('socke', 'gleich'); }, blick: blick([[X - 6, 13, 195], [X + 2.5, 7.5, 243]], undefined, [[X - 4, 14, 190], [X + 1.5, 8, 243]]), figur: () => KOPF, text: null },
+    { id: '5.2', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('socke', 'bündel'), blick: { ...mitBoot([-4, 2.2, 6.2], [-0.4, 1.9, 0.2], [[-5.6, 2.6, 9.6], [-0.05, 2.4, 0.4]]), fov: [36, 42] }, figur: (w) => ({ ...boot(w), hoch: 3.7 }), text: 'Aber da kommt schon etwas. Etwas Warmes!' },
+    { id: '5.3', dauer: 10, davor: 'blende', beginn: (w) => { w.regie.stelle('socke', 'an'); w.regie.stelle('nachbarin', 'freut sich'); }, blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[56.1, -2.7, 91.5], [58.4, -3.6, 75]]), figur: () => MAUS, text: 'Eine Socke von der Katze. Größe sechsundachtzig! Passt genau.' },
+    { id: '5.4', dauer: 4, beginn: (w) => w.regie.stelle('nachbarin', 'kitzelt'), blick: blick([[56, -3.1, 80], [58.1, -3.4, 75]], undefined, [[55.7, -3, 82.6], [57.8, -3.5, 75]]), figur: () => MAUS, text: 'Haaa … haaa …' },
+    { id: '5.4a', dauer: 1.3, beginn: (w) => w.regie.stelle('nachbarin', 'hatschi'), blick: blick([[56, -3.1, 80], [58.1, -3.4, 75]], undefined, [[55.7, -3, 82.6], [57.8, -3.5, 75]]), figur: () => MAUS, text: '… hatschi.' },
+    { id: '5.5', dauer: 4, beginn: (w) => w.regie.stelle('katze', 'erschrickt'), blick: blick([[X, 13, 212], [X, 13.2, 246]], undefined, [[X, 13.5, 201], [X, 12, 246]]), figur: () => KOPF, text: null },
+    { id: '5.6', dauer: 9, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'hört zu'), blick: blick([[56.2, -3.1, 81], [58.5, -3.5, 75]], undefined, [[56.5, -2.8, 86.6], [58.95, -3.6, 75]]), figur: () => MAUS, text: 'Und jetzt alle: Gesundheit, Maus!' },
   ],
 };
 

@@ -10,6 +10,8 @@ const { furnish } = await import('../src/view/folk/beasts.ts');
 const { GEAR, ITEMS } = await import('../src/view/folk/items.ts');
 const { FLORA } = await import('../src/view/flora/spread.ts');
 const { World } = await import('../src/sim/world.ts');
+const { ELF_SHAPES, TALLER, putElf } = await import('../src/view/workshop-crew.ts');
+const { TOY_SHAPES } = await import('../src/view/workshop-toys.ts');
 const { Room } = await import('../src/view/room.ts');
 const { Sky } = await import('../src/view/sky.ts');
 const { Szenen } = await import('../src/view/szenen.ts');
@@ -32,8 +34,9 @@ const dinge = (l: Readonly<Record<string, (g: InstanceType<typeof Geo>) => void>
 }] as const);
 
 const TIERE = ['hund', 'dackel', 'spitz', 'katze', 'reh', 'hirsch', 'fuchs', 'pferd', 'schaf', 'bommelschaf', 'ziege', 'vogel'] as const;
+const welt = new World();
 /** Alle, die in der Welt herumlaufen, dazu jede Rolle und jeder Beruf */
-const leute = new Map([...[...Object.keys(CAST), ...Object.keys(JOBS)].map((n) => [n, outfitOf(n)] as const), ...new World().people.list.map((p) => [p.name, outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat })] as const)]);
+const leute = new Map([...[...Object.keys(CAST), ...Object.keys(JOBS)].map((n) => [n, outfitOf(n)] as const), ...welt.people.list.map((p) => [p.name, outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat })] as const)]);
 export const figuren = (d: 0 | 1): Teil[] => {
   const alle = reihe([
     ...[...leute].map(([n, o]) => [n, (at: THREE.Matrix4) => netz(dress(o, d), at)] as const),
@@ -41,7 +44,18 @@ export const figuren = (d: 0 | 1): Teil[] => {
   ]);
   return alle.map((t) => Object.assign(t, { sicht: SICHT[d] }));
 };
-export const mitgebracht = (): Teil[] => reihe(dinge({ ...Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.make])), ...GEAR }));
+/** Die Wichtel der Geschenkefabrik, aus Einzelteilen zusammengestellt */
+export const wichtel = (): Teil[] => reihe(welt.workshop.elves.map((e, i) => [`wichtel ${i}`, (at: THREE.Matrix4) => {
+  const out: Teil[] = [], heim = new THREE.Matrix4().makeTranslation(-e.x, -e.y, -e.z);
+  putElf({ put: (name: string, m: THREE.Matrix4, tint?: THREE.Color) => {
+    const g = new Geo();
+    g.snow = 0.25;
+    ELF_SHAPES[name]!(g);
+    out.push(...teileVon(g.parts, '', 'welt', new THREE.Matrix4().multiplyMatrices(at, heim).multiply(m), tint));
+  } } as Parameters<typeof putElf>[0], e, 0, false, TALLER);
+  return out;
+}] as const));
+export const mitgebracht = (): Teil[] => reihe(dinge({ ...Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.make])), ...GEAR, ...TOY_SHAPES }));
 /** Alle Baumarten, aus der Nähe und aus mittlerer Entfernung */
 export const bäume = (level: 0 | 1): Teil[] => reihe(Object.entries(FLORA).map(([name, draw]) => [name, (at: THREE.Matrix4) => {
   const g = new Geo();

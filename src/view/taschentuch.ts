@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth } from '../core/math.ts';
-import { TUCH } from '../regions/harzmeer/kante/masse.ts';
+import { NEST, TUCH } from '../regions/harzmeer/kante/masse.ts';
 import { katzeImFilm, type Katze } from '../regions/klemmenau/katzenwarte/index.ts';
 import type { World } from '../sim/world.ts';
 import { SEA } from '../world/table/shapes.ts';
@@ -115,9 +115,13 @@ export class Taschentuch {
     f.visible = !!k?.flocke;
     this.stäube(staub, k?.staub ?? null);
     this.wehe(wind, k, ruhig);
+    this.wehtHerein(wind, w);
+    this.saugt(wind, w);
     tuch.visible = !!l && (!l.da || l.haltung === 'segel' || l.haltung === 'nase');
     leinen.visible = !!l?.da && l.haltung === 'segel';
     if (!l || !tuch.visible) return;
+    // Das Segel stünde zwischen Sonne und Swantje.
+    tuch.castShadow = l.haltung !== 'segel';
     // Vor ihrem Gesicht ist es dunkler als auf dem Meer. Dort und auf dem Flug dahin soll es trotzdem weiß sein.
     tuch.material.emissiveIntensity = l.haltung === 'nase' ? 0.18 : l.haltung === 'zur Nase' ? 0.04 + 0.16 * smooth(0, 0.2, l.u) : 0.04;
     if (l.da && l.haltung === 'nase') {
@@ -175,6 +179,32 @@ export class Taschentuch {
     }
     wind.instanceMatrix.needsUpdate = true;
   }
+  /** Was vom Nieser am anderen Ufer ankommt: Flocken wehen ins Nest und wecken die Maus. */
+  private wehtHerein(wind: THREE.InstancedMesh, w: World): void {
+    const l = w.regie.lage('nachbarin'), t = l && l.haltung === 'geweckt' ? w.time - l.seit : -1;
+    if (t < 0 || t > 3.2) return;
+    wind.visible = true;
+    for (let i = 0; i < WEHT; i++) {
+      const s = (t - 1.1 * streu(i, 6)) / (0.9 + 0.6 * streu(i, 7)), u = smooth(0, 1, s), groß = i < 420 && s > 0 && s < 1.25 ? (0.03 + 0.07 * streu(i, 9) ** 2) * smooth(0, 0.1, s) * (1 - smooth(0.95, 1.25, s)) : 0;
+      const quer = (streu(i, 8) * 2 - 1) * 4.4, hoch = 0.4 + streu(i, 5) * 2.3 + 0.35 * Math.sin(s * 7 + i);
+      wind.setMatrixAt(i, this.m.makeScale(groß, groß, groß).setPosition(NEST[0] + quer + 5 * (1 - u), NEST[1] + hoch + 1.2 * (1 - u), NEST[2] + 14 - 13.4 * u));
+    }
+    wind.instanceMatrix.needsUpdate = true;
+  }
+  /** Sie holt Luft, und alles ringsum zieht es ihr ins Maul. */
+  private saugt(wind: THREE.InstancedMesh, w: World): void {
+    const l = w.regie.lage('katze'), t = l && l.haltung === 'holt Luft' ? w.time - l.seit : -1;
+    if (t < 0.9) return;
+    wind.visible = true;
+    this.cat.nase.updateWorldMatrix(true, false);
+    const stark = smooth(0.9, 2, t);
+    for (let i = 0; i < WEHT; i++) {
+      const s = (t * (0.55 + 0.25 * streu(i, 6)) + streu(i, 7)) % 1, u = s * s, a = streu(i, 8) * Math.PI * 2 + u * 2.2, r = (3 + 8 * streu(i, 5)) * (1 - u) ** 1.2, groß = i < 260 ? (0.05 + 0.08 * streu(i, 9) ** 2) * stark * smooth(0, 0.2, s) * (1 - smooth(0.9, 1, s)) : 0;
+      this.ort.set(MAUL[0] + Math.cos(a) * r, MAUL[1] + Math.sin(a) * r, MAUL[2] + 17 * (1 - u)).applyMatrix4(this.cat.nase.matrixWorld);
+      wind.setMatrixAt(i, this.m.makeScale(groß, groß, groß).setPosition(this.ort));
+    }
+    wind.instanceMatrix.needsUpdate = true;
+  }
   /** Schnee, den der Nieser vor sich her bläst, `t` Sekunden danach */
   private stäube(staub: THREE.InstancedMesh, t: number | null): void {
     staub.visible = t !== null && t > 0 && t < 1.4;
@@ -186,4 +216,6 @@ export class Taschentuch {
     staub.instanceMatrix.needsUpdate = true;
   }
 }
+/** Mitte ihres offenen Mauls, vom Kopf aus */
+const MAUL = [0, -3.6, 4.2] as const;
 const MEER = SEA.level, HOCH = new THREE.Vector3(0, 1, 0);

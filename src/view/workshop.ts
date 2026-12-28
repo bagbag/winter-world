@@ -68,7 +68,7 @@ const MACHINE: Record<string, Shape> = {
   },
   brücke: (g) => {
     for (const s of [-1, 1]) g.box(0.12, 0.14, 5.3, s * 0.3, 0, 0, 0xf2b93a, { snow: 0.7 });
-    for (const s of [-1, 1]) g.box(0.9, 0.2, 0.3, 0, 0, s * 2.5, IRON);
+    for (const s of [-1, 1]) g.box(0.9, 0.21, 0.3, 0, -0.01, s * 2.505, IRON);
   },
   greifer: (g) => {
     g.cyl(0.2, 0.26, 0.2, 0, 0.06, 0, 0xf2b93a, { snow: 0.9 }, 12);
@@ -87,7 +87,7 @@ const MACHINE: Record<string, Shape> = {
   },
   spindel: (g) => {
     g.cyl(0.11, 0.11, 2, 0, 0, 0, STEEL, { snow: 1 }, 10);
-    g.cyl(0.26, 0.2, 0.16, 0, 0, 0, BRASS, { snow: 1 }, 14);
+    g.cyl(0.26, 0.2, 0.17, 0, -0.01, 0, BRASS, { snow: 1 }, 14);
     for (let i = 0; i < 3; i++) g.box(0.09, 0.14, 0.09, Math.sin(i * 2.1) * 0.17, -0.1, Math.cos(i * 2.1) * 0.17, RED);
   },
   zwinge: (g) => {
@@ -290,7 +290,7 @@ export class Workshop {
     if (cam) {
       const p = V.setFromMatrixPosition(cam.matrixWorld);
       far = p.distanceTo(V2.set(clamp(p.x, WORKSHOP.x0, WORKSHOP.x1), clamp(p.y, WORKSHOP.y0, WORKSHOP.y1), 72)) > NEAR;
-      seen = this.frustum.setFromProjectionMatrix(A.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).intersectsSphere(this.bounds);
+      seen = this.frustum.setFromProjectionMatrix(A.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).intersectsSphere(this.bounds);
     }
     this.near.visible = !far;
     this.drive += dt * (0.35 + 0.75 * f.running);
@@ -460,7 +460,7 @@ export class Workshop {
       this.inner.put(`${kind}:form`, B, kind === 'teddy' ? undefined : tint.setHSL(farbe, 0.62, 0.52));
       this.inner.put(`${kind}:zier`, B);
       if (kind === 'bahn') this.inner.put('bahn:räder', B);
-      if (p.zu > 0.97) this.inner.put('teddy:wimpern', B);
+      if (p.zu > 0.8) this.inner.put('teddy:wimpern', B);
       if (p.zu > 0.02) this.inner.put('teddy:lider', p.zu < 1 ? B.multiply(LID.makeScale(1, p.zu, 1).setPosition(0, 0.684 * (1 - p.zu), 0)) : B);
       if (p.z > 67) this.blob(p.x, p.y < FLOOR[1] - 0.2 ? FLOOR[0] : FLOOR[1], p.z, 0.32);
     });

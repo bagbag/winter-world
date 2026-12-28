@@ -106,7 +106,7 @@ export class Katze {
       o.rotation.order = 'YZX';
     }
     this.kniff = this.kniffe();
-    this.b('kopf').add(this.schnauze(), this.kniff, this.nase);
+    this.b('kopf').add(this.schnauze(), this.lächeln, this.kniff, this.nase);
 
     // Weicher Kontaktschatten unter Pfoten, Kinn und Leib
     const fleck = new THREE.CanvasTexture(kreis());
@@ -170,16 +170,24 @@ export class Katze {
     m.visible = false;
     return m;
   }
+  /** Mundwinkel. Nur bei geschlossenem Maul, sonst hätte sie zwei. */
+  private readonly lächeln = this.winkel();
+  private winkel(): THREE.Mesh {
+    const g = new Geo();
+    for (const s of [-1, 1]) {
+      const p: V3[] = [[0, -2.2, 6.38], [s * 0.26, -2.46, 6.38], [s * 0.62, -2.55, 6.42], [s * 1.05, -2.42, 6.5], [s * 1.45, -2.12, 6.55], [s * 1.72, -1.72, 6.5]];
+      for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.068 - i * 0.007, 0x54281c);
+    }
+    return new THREE.Mesh(g.build(), this.gesichtMat);
+  }
   private schnauze(): THREE.Mesh {
     const g = new Geo();
     // Nase: Herz aus drei Kugeln
     g.ball(0.5, 0, -0.98, 6.36, 0xd9857a, { sx: 1.5, sy: 0.62, sz: 0.7 }, 14);
     g.ball(0.36, 0, -1.25, 6.4, 0xd9857a, { sx: 0.95, sy: 0.85, sz: 0.75 }, 12);
+    g.beam([0, -1.5, 6.5], [0, -2.2, 6.38], 0.068, 0x54281c);
     for (const s of [-1, 1]) {
       g.ball(0.13, s * 0.36, -1.08, 6.63, 0x7c3a34, { sx: 1.3, sy: 0.7, sz: 0.5 }, 8);
-      // Lippen: zwei Bögen, die Winkel zeigen nach oben
-      const p: V3[] = [[0, -1.5, 6.5], [0, -2.2, 6.38], [s * 0.26, -2.46, 6.38], [s * 0.62, -2.55, 6.42], [s * 1.05, -2.42, 6.5], [s * 1.45, -2.12, 6.55], [s * 1.72, -1.72, 6.5]];
-      for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.075 - i * 0.007, 0x54281c);
       // Schnurrhaare hängen leicht durch
       for (let i = 0; i < 5; i++) {
         const y = -1.35 - i * 0.24, a: V3 = [s * (1.5 + (i % 2) * 0.35), y, 6.05 - (i % 2) * 0.25], b: V3 = [s * 5, y + 0.55 - i * 0.42, 6.1 - i * 0.15], e: V3 = [s * (8.4 - Math.abs(i - 2) * 0.5), y + 0.25 - i * 0.78, 5.1 - i * 0.2];
@@ -353,6 +361,7 @@ export class Katze {
       // Augen schauen etwas weiter als der Kopf und nach innen auf den Punkt
       (mat.uniforms.uBlick!.value as THREE.Vector2).set(clamp(gier * 0.12, -0.12, 0.12) + (i ? -0.13 : 0.13) + zuck, clamp(-senk * 0.3, -0.14, 0.08) - 0.02).lerp(NASENWÄRTS.set(-s * 0.5, -0.3), schiel);
     });
+    this.lächeln.visible = maul! < 0.1;
     this.kniff.visible = kneif > 0.3;
     this.kniff.scale.y = 0.4 + 0.6 * kneif;
     for (const [i, s] of [[0, 1], [1, -1]] as const) {

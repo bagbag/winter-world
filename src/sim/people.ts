@@ -25,6 +25,8 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'horcht'
   // hält im Sturm den Hut fest, die andere Hand am Ruder
   | 'festhalten'
+  // klatscht mit weiten Armen und hopst dabei
+  | 'applaudiert'
   // zieht am Trafohäuschen den großen Hebel herunter und stemmt dann die Hände in die Hüften
   | 'hebel'
   // zeigt mit dem Daumen hinter sich; steckt mit Kopf und Schultern in etwas und sucht

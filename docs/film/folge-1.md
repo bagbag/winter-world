@@ -121,7 +121,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 3: Das rote Geschenk / The Red Present (Bild: Schleife)
 
-*Filmwelt: 9,3 Uhr, Vorlauf 5 s. Zu jeder Station wird unter der Blende dieselbe rote Bahn für Haus Eilig gestellt, die erste Schleife misslingt.* **Dauer 41 s.**
+*Filmwelt: 9,3 Uhr, Vorlauf 5 s. Zu jeder Station wird unter der Blende dieselbe rote Bahn für Haus Eilig gestellt, die erste Schleife misslingt.* **Dauer 36 s.**
 
 **Einstieg:** Herr Eilig hat sich etwas gewünscht. / Mr Scurry has made a wish.
 
@@ -141,19 +141,19 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Ein kleiner Zug, ganz rot. So rot wie sein Schal.
 - **EN:** A little train, all red. As red as his scarf.
 
-**3.3 Die Rutsche** · 10,8 s in drei Bildern
+**3.3 Die Rutsche** · gut 8 s in drei Bildern
 - **Bild:** Der Zug saust die Wendelrutsche hinunter: 3.3 durch den lila Raum, 3.3a durch den gelben. In 3.3b sitzen wir selbst im Karton und fahren auf die Wichtel zu.
 - **Freude:** Mitrutschen.
 - **Kamera:** Neben der Rutsche mit hinab, der Zug ganz im Bild. Sie bleibt im Raum und wartet auf ihn, sonst führe die Zimmerdecke durchs Bild. Mitgefahren wird erst auf dem geraden Band dahinter, mit geradem Horizont: Auf der Rutsche wären es 100 Grad Drehung je Sekunde, davon wird einem übel. **Ton:** Fallende Tonleiter über alle drei Bilder.
-- **Auslöser:** Die Bahn liegt oben auf der Rutsche, davor Blende. **Ersatz:** 3.3b auslassen.
+- **Auslöser:** Die Bahn ist gleich zu sehen, davor Blende. Geschnitten wird, sobald sie hinter der Rutsche verschwindet. Der Text endet mit der Rutsche, 3.3b hat keinen. **Ersatz:** 3.3b auslassen.
 - **DE:** Und jetzt die Rutsche … huiii!
 - **EN:** And now the slide … wheee!
 
-**3.4 Die Schleife** · 10 s
+**3.4 Die Schleife** · knapp 8 s
 - **Bild:** Die Schleife wird größer als das Päckchen. Der Wichtel staunt. In 3.5 sieht man, dass die zweite passt.
 - **Freude:** Es geht schief, und es ist nicht schlimm.
 - **Kamera:** Nah und fest. **Ton:** Band quietscht, Plopp, Pause.
-- **Auslöser:** Die Arbeit an der Schleife beginnt, davor Blende. Der Text kommt, wenn sie zu groß ist. **Ersatz:** Keiner nötig, das Missgeschick ist gestellt.
+- **Auslöser:** Die Arbeit an der Schleife beginnt, davor Blende. Der Text kommt, wenn sie zu groß ist, und das Bild endet, wenn sie wieder schrumpft. **Ersatz:** Keiner nötig, das Missgeschick ist gestellt.
 - **DE:** Noch eine Schleife … Oh, viel zu groß!
 - **EN:** Now for a bow … Oh, much too big!
 
@@ -327,7 +327,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** He did it!
 
 **6.3a Danke, Volta** · 3 s
-- **Bild:** Volta zieht am Trafohäuschen den großen roten Hebel herunter. Erst da gehen hinter ihr die Lichter an. Dann stemmt sie die Hände in die Hüften und lacht.
+- **Bild:** Volta zieht am Trafohäuschen den großen roten Hebel herunter. Erst da wird es um sie hell und warm. Dann stemmt sie die Hände in die Hüften und lacht.
 - **Freude:** Das Kind weiß, warum der Zug gleich fährt. Herr Eilig weiß es nicht.
 - **Kamera:** Nah von der Seite. **Ton:** Ein sattes Klack.
 - **Regel:** Nur der große Hebel. Keine Kabel, kein offener Trafo, nichts, was ein Kind nachmachen könnte.

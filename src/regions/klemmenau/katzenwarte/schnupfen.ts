@@ -10,7 +10,7 @@ import { HALTUNG, übergang, type Haltung, type Katzenstand } from './haltungen.
  * Die Katze hat Schnupfen (Folge „Hatschi!“). Im Film führt sie die Regie als Ding `katze`: Der Halt sagt, wo sie sitzt, `haltung`, was sie dort tut.
  * Alles Weitere folgt aus der Zeit seit Beginn der Station. Im Alltag kommt nichts davon vor.
  */
-export const TUN = ['schaut', 'kitzelt', 'holt Luft mit Flocke', 'holt Luft', 'niest', 'lauscht', 'schnäuzt', 'frei', 'erschrickt'] as const;
+export const TUN = ['schaut', 'kitzelt', 'holt Luft mit Flocke', 'holt Luft', 'niest', 'lauscht', 'schnäuzt', 'frei', 'schiebt', 'erschrickt'] as const;
 export type Katzentun = (typeof TUN)[number];
 /** Ihr Platz am vorderen Tischrand hinter dem Harzmeer, dem Nest der Maus gegenüber und neben dem Pinsel */
 export const SÜDRAND: Lage = { x: 98, y: RAHMEN, z: TABLE.z1 + 8, ry: Math.PI };
@@ -18,12 +18,14 @@ export const SÜDRAND: Lage = { x: 98, y: RAHMEN, z: TABLE.z1 + 8, ry: Math.PI }
 export const TRÖÖT = { ab: 3, bis: 5.2 } as const;
 /** Sekunden nach Beginn von „niest“, bis der Wind losgeht */
 export const NIESWIND = 0.05;
+/** Sekunden, in denen die Pfote schiebt, und wie weit */
+export const SCHUB = { ab: 1.3, bis: 2.4, weit: 3.6 } as const;
 
 const { schauen, gähnen } = HALTUNG, still = [0, 0, 0] as const;
 const kitzelt: Haltung = { ...schauen, dreh: [0.1, 0, 0.04], miene: [0.08, 0, 0, 0.1], sonst: still };
 const haaa: Haltung = { ...gähnen, dreh: [-0.36, 0, 0.03] };
 const nies: Haltung = { ...schauen, rücken: [0, 5, -17.5], brust: [0, 11, -9], kopf: [0, 18, 2], dreh: [0.3, 0, 0.05], miene: [1, 0.62, 0, 1], sonst: still };
-const zurück: Haltung = { ...schauen, brust: [0, 12.6, -13], kopf: [0, 22.6, -9.4], dreh: [-0.14, 0, 0.05], miene: [0, 0.3, 0, 1], sonst: still };
+const zurück: Haltung = { ...schauen, brust: [0, 12.6, -13], kopf: [0, 22.6, -8.6], dreh: [-0.1, 0, 0.05], miene: [0, 0.42, 0, 0.5], sonst: still };
 
 /** Punkt am Kopf von ihr aus, wie ihn `Katze` setzt: gedreht um Y, X, Z */
 const amKopf = ({ kopf, dreh: [nick, gier, neig] }: Pick<Haltung, 'kopf' | 'dreh'>, [x, y, z]: V3): V3 => {
@@ -66,7 +68,16 @@ export function schnupfen(tun: Katzentun, t: number, ruhig = false): Schnupfen {
     }
     // Die Pfoten sinken, sie atmet auf und blinzelt langsam.
     case 'frei': return bild(lid(übergang(hält(0, 0), { ...schauen, dreh: [-0.04, 0, 0.1], sonst: still }, t / 1.4), blinzelt(1.6)), { ellbogen: 0.7 * (1 - smooth(0, 1.2, t)) });
-    case 'erschrickt': return bild(übergang({ ...schauen, sonst: still }, zurück, t / 0.35), { schreck: smooth(0.05, 0.3, t) * (ruhig ? 0.3 : 1) });
+    // Etwas Leichtes über den Rand: hinschauen, mit einer Pfote anschieben, nachschauen.
+    case 'schiebt': {
+      const s = smooth(SCHUB.ab, SCHUB.bis, t), hin = smooth(0, 0.7, t) * (1 - smooth(SCHUB.bis + 0.2, SCHUB.bis + 1, t)), hebt = Math.sin(Math.PI * smooth(SCHUB.ab - 0.5, SCHUB.ab, t)) * 1.6;
+      return bild({ ...schauen, dreh: [0.06 + hin * 0.34, hin * -0.12, hin * 0.08], pr: [schauen.pr[0], hebt + smooth(SCHUB.ab - 0.5, SCHUB.ab, t) * 1.1, schauen.pr[2] + s * SCHUB.weit], sonst: still });
+    }
+    // Hopst vor Schreck, ein kleines O im Gesicht. Dann merkt sie: Das war ja bloß die Maus.
+    case 'erschrickt': {
+      const hops = Math.sin(Math.PI * clamp(t / 0.5)) * 2.4 * (ruhig ? 0.3 : 1), ruhe = smooth(2, 3, t), h = übergang(übergang({ ...schauen, sonst: still }, zurück, t / 0.35), kitzelt, ruhe), auf = ([x, y, z]: V3): V3 => [x, y + hops, z];
+      return bild({ ...h, rücken: auf(h.rücken), brust: auf(h.brust), kopf: auf(h.kopf), pl: auf(h.pl), pr: auf(h.pr) }, { schreck: smooth(0.05, 0.3, t) * (1 - ruhe) * (ruhig ? 0.3 : 1) });
+    }
   }
 }
 

@@ -28,15 +28,19 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
 
 ## Flächen am selben Platz
 
-Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich die Kamera bewegt. `test/flaechen-*.test.ts` suchen sie an der fertigen Geometrie: Fahrzeuge, Figuren und was sie tragen, Bäume, Zimmer, Himmel, Stadt, Umland und Häuser, auch über Bauteilgrenzen hinweg. Die Meldung nennt Bauteil, Quellzeile, Ort, Größe und Abstand.
+Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich die Kamera bewegt. `test/flaechen-*.test.ts` suchen sie an der fertigen Geometrie: Fahrzeuge, Figuren, Wichtel und was sie tragen, Bäume, Zimmer, Himmel, Stadt, Umland und Häuser, auch über Bauteilgrenzen hinweg. Die Meldung nennt Bauteil, Quellzeile, Ort, Größe und Abstand.
 
 - **Beheben am Maß**, nicht mit `polygonOffset`: Was aufliegt, steht mindestens 4 mm vor (0,004 Einheiten), Schmales unter 5 cm mindestens 2 mm. Bündige Enden um 5 mm versetzen oder ineinanderstecken. In Reihen, die sich überlappen, jedes zweite Teil versetzen.
 - **Was niemand sieht, zählt nicht**: Flächen im Inneren eines Körpers, unter dem Boden oder ohne freien Blick davor, gleiches Aussehen und Splitter. Woher der nötige Abstand kommt, steht am Anfang von `test/flaechen.ts`.
+- **Auf links gedrehte Körper**: Läuft das Profil von `sweep` verkehrt herum, sieht man durch die Vorderseite auf das Innere. Der Prüfer behandelt solche Körper als durchsichtig, wie die Grafikkarte.
+- **Unter dem Gelände** sieht die Kamera nur in die Geschenkefabrik (`hollows` in `camera/solids.ts`). Wer dort einen weiteren Raum öffnet, trägt ihn ein, sonst überspringt ihn der Prüfer.
 - **Nicht geprüft**: bewegte Teile in anderen als ihrer Ruhestellung, der Kater, das Taschentuch, die Haltestellentafel im Wagen, die gröbste Stufe von Figuren und Bäumen, Getragenes gegen den Körper, der es hält. Fernes flimmert während der Mitfahrt eher, weil dort die nahe Schnittebene dicht vor dem Auge liegt.
 
 ## Aufwand prüfen
 
 - **Nahe Schatten entstehen in jedem Bild neu**, auf jeder Stufe (`test/schatten.test.ts`). Eine ältere Karte lässt Bewegtes Schatten auf sich selbst werfen, und Wände blinken.
+- **Kein Bildpunkt darf ungültig sein.** Ein einziger unendlicher oder negativer Wert blitzt über das Glühen als heller Hof auf. Darum gibt `Baker` jeder Ecke eine Normale (`test/tiles.test.ts`), und Farben und Normalen reisen als `centroid varying` zum Bildpunkt.
+- **Die Tiefe läuft umgekehrt** (1 nah, 0 fern), wo der Browser es kann. Eigene Shader lesen sie über `linear` in `engine.ts`, Sichtkegel bekommen `reversedDepth` der Kamera, und gezeichnet wird nie mit einer nackten `THREE.Camera`.
 - **Die automatische Stufe** (`view/stufe.ts`) fällt nach anhaltend zähen Bildern und versucht es nach 20 flotten Sekunden wieder höher, nur im Schnitt oder bei ruhender Kamera. Scheitert ein Versuch, verdoppelt sich die Wartezeit.
 - **Budget je Areal** steht an seinem Grundstück in `plots.ts`. Was eine Region zwischen ihren Arealen baut, begrenzt `budget` in ihrem Plan, dort zählt der Test auch die Lampen. `test/budget.test.ts` zählt feste, nahe und bewegte Dreiecke nach (Bewegtes in feinster Stufe), auch in Regionen, die noch nicht eingeschaltet sind. Weihnachtsmarkt und Werkstatt bauen eigene Netze, dort greift nur die Grenze für Festes.
 - **Eine höhere Grenze braucht einen Grund**, der neben ihr steht. Erst ausdünnen, was niemand sieht: runde Körper mit zu vielen Seiten, Kleinstes unter 0,05 Einheiten.
@@ -46,8 +50,8 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
   - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.
   - Derselbe Lauf zählt abweichende Bildpunkte. Wer beschleunigt, darf nichts Sichtbares ändern.
   - `--alone` hält alle anderen auf. Nur nehmen, wo es ohne nicht geht, etwa für die Startzeit.
-  - Der Bodenshader ist der größte Posten: am Tisch und über der Stadt rund 45 % der GPU-Zeit (M5 Pro, `EXT_disjoint_timer_query_webgl2`). Wer Tempo sucht, fängt dort an. Die nahe Schattenkarte neu zu zeichnen kostet dagegen meist unter 2 ms.
-  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht mit neun Gegenden, neben anderer Arbeit gemessen, im ruhigsten Zehntel 12 bis 14 ms und in der Mitte 24 bis 27 ms (mittel nachts, hoch tags und nachts). Schwächere Rechner liegen darüber.
+  - Der Bodenshader ist der größte Posten: am Tisch und über der Stadt rund 45 % der GPU-Zeit (M5 Pro, `EXT_disjoint_timer_query_webgl2`). Wer Tempo sucht, fängt dort an.
+  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht mit neun Gegenden, neben anderer Arbeit gemessen, in der Mitte rund 18 ms (mittel) und 20 ms (hoch, bei Tag), im ruhigsten Zehntel 14 und 16 ms. Schwächere Rechner liegen darüber.
 
 ## Verhalten prüfen
 

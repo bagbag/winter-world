@@ -76,7 +76,7 @@ export class SunShadow {
     c.position.copy(l.position);
     c.lookAt(l.target.position);
     c.updateMatrixWorld();
-    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem, c.reversedDepth);
     this.far.update(gl, this.dir, v.cut);
   }
 }
@@ -98,7 +98,6 @@ export class FarShadow {
   constructor(size: number) {
     this.rt = new THREE.WebGLRenderTarget(size, Math.round(size * 0.75));
     const d = (this.rt.depthTexture = new THREE.DepthTexture(size, Math.round(size * 0.75), THREE.UnsignedIntType));
-    d.compareFunction = THREE.LessEqualCompare;
     d.minFilter = d.magFilter = THREE.LinearFilter;
     this.scene.matrixWorldAutoUpdate = false;
     U.uFarShadow.value = d;
@@ -144,14 +143,18 @@ export class FarShadow {
     c.near = 100;
     c.far = 1300;
     c.updateProjectionMatrix();
-    U.uFarMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     U.uFarInfo.value.x = (2 * x) / this.rt.width;
+    this.rt.depthTexture!.compareFunction = gl.capabilities.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;
     for (const f of this.before) f();
     const prev = gl.getRenderTarget(), need = gl.shadowMap.needsUpdate, auto = gl.autoClear;
     gl.shadowMap.needsUpdate = false;
     gl.autoClear = true;
     gl.setRenderTarget(this.rt);
     gl.render(this.scene, c);
+    // Erst jetzt: Beim ersten Zeichnen stellt three die Kamera auf umgekehrte Tiefe um, und die reicht von 0 bis 1 statt von -1 bis 1.
+    // Darin steckt auch das Stück zum Licht hin, damit nichts auf seinem eigenen Schatten liegt.
+    const [k, o] = c.reversedDepth ? [1, 0.0006] : [0.5, 0.5 - 0.0006];
+    U.uFarMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, k, o, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     gl.setRenderTarget(prev);
     gl.autoClear = auto;
     gl.shadowMap.needsUpdate = need;

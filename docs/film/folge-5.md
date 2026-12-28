@@ -23,13 +23,13 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 | 3 | niemand, der Teddy ist allein unterwegs | leise, neugierig |
 | 4 | Funzel | geborgen |
 
-**Länge:** 4 Kapitel, rund 2:28 Minuten ohne Blenden.
+**Länge:** 4 Kapitel, rund 2:26 Minuten ohne Blenden.
 
 **Ablauf in der Simulation:** „Spielzeugnacht“ mit den Stationen wach, unten, Tanz, allein, Küche, Schoß, erstarrt. Jedes Kapitel beginnt an einer davon.
 
 ## Kapitel 1: Noch wach / Still awake (Bild: Teddy im Regal)
 
-*Filmwelt: 22,6 Uhr, drinnen, Betriebsruhe. Die Wichtel liegen in den Betten, die Spielzeuge stehen im Regal, Funzel ist eine Etage höher.* **Dauer 39 s.**
+*Filmwelt: 22,6 Uhr, drinnen, Betriebsruhe. Die Wichtel liegen in den Betten, die Spielzeuge stehen im Regal, Funzel ist eine Etage höher.* **Dauer 38 s.**
 
 **1.1 Alle schlafen** · 8 s
 - **Bild:** Drei Reihen Betten unter dem Mond aus Pappe. Überall kleine Z.
@@ -56,41 +56,41 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Plopp! Da sind auch die anderen. Jetzt wird getanzt!
 - **EN:** Plop! Here come the others. Time to dance!
 
-**1.4 Licht!** · bis 5,5 s
-- **Bild:** Vorn wird noch getanzt, hinten kommt Funzel mit der Laterne den Gang entlang. Sein Schein wächst.
-- **Freude:** Das Kind sieht ihn zuerst.
-- **Kamera:** Über die Spielzeuge hinweg zur Tür. **Ton:** Die Spieluhr, dahinter Schritte, die näher kommen.
+**1.4 Licht!** · bis zum „Stopp!“, etwa 4 s
+- **Bild:** Vorn ein wilder Tanz: Der Teddy hüpft hin und her, dann auf dem Kopf weiter. Hinten kommt Funzel mit der Laterne den Gang entlang, sein Schein wächst. Die Spielzeuge merken nichts.
+- **Freude:** Das Kind weiß es vor ihnen.
+- **Kamera:** Fest, über alle fünf hinweg zur Tür. **Ton:** Die Spieluhr, dahinter Schritte, die näher kommen.
 - **Auslöser:** Funzel geht los. **Ersatz:** Nur der Lichtschein, derselbe Text.
 - **DE:** Licht! Nachtwache Funzel kommt! Er darf nichts merken.
 - **EN:** A light! Here comes Glimmer the nightwatchman! He mustn’t find out!
 
-**1.5 Stopp!** · 9 s
-- **Bild:** Alle erstarren, genau mit dem Satz. Funzel schaut herein, mit Lachaugen und hochgezogenen Mundwinkeln. Der Teddy steht auf dem Kopf.
+**1.5 Stopp!** · 8 s
+- **Bild:** Alles steht, genau so, wie es eben noch getanzt hat: der Teddy schief auf dem Kopf, der Zug auf den Hinterrädern. Nur Funzels Licht bewegt sich noch. Er bleibt stehen und lacht mit den Augen.
 - **Freude:** Selbst erstarren.
-- **Kamera:** Fest, Spielzeuge vorn, Funzel dicht dahinter, sein Gesicht im Laternenlicht. **Ton:** Die Spieluhr bricht ab. Schritte, dann drei Sekunden gar nichts.
-- **Auslöser:** Die Spielzeuge erstarren. **Ersatz:** derselbe Text.
-- **DE:** Und alle: Stopp!
-- **EN:** Everyone, freeze!
+- **Kamera:** Derselbe feste Blick wie 1.4, kein Schnitt. **Ton:** Die Spieluhr bricht ab. Schritte, dann gar nichts.
+- **Auslöser:** Die Spielzeuge halten an. **Ersatz:** derselbe Text.
+- **DE:** Stopp! Alle sind ganz still.
+- **EN:** Freeze! Everyone keeps very still.
 
 ## Kapitel 2: Keiner wackelt / No Wobbling (Bild: schiefer Kreisel)
 
-*Filmwelt: 23,0 Uhr, drinnen. Die Spielzeuge tanzen im Prüfraum, Funzel ist auf dem Weg zurück.* **Dauer 31 s.**
+*Filmwelt: 23,0 Uhr, drinnen. Die Spielzeuge tanzen im Prüfraum, Funzel ist auf dem Weg zurück.* **Dauer 30 s.**
 
 **Einstieg:** Nachts tanzen die Spielzeuge. / At night the toys dance.
 
-**2.1 Weiter!** · 7 s
-- **Bild:** Der Kreisel dreht sich, das Pferd hopst, der Zug fährt Kreise um den Teddy.
-- **Freude:** Zappeln und mittanzen.
+**2.1 Weiter!** · 4,2 s
+- **Bild:** Der Teddy springt aufs Pferd, die Bausteine springen ihm auf den Kopf. Der Turm schaukelt, der Zug fährt um ihn herum.
+- **Freude:** Zappeln und mittanzen. Hält das?
 - **Kamera:** Auf Höhe der Spielzeuge, ganz leicht kreisend. **Ton:** Spieluhr im Galopp.
 - **Auslöser:** Kapitelbeginn, Station „Tanz“. **Ersatz:** Keiner nötig.
 - **DE:** Funzel ist weg. Weiter geht’s! Hopp, hopp, hopp!
 - **EN:** Glimmer’s gone. On with the dance! Hop, hop, hop!
 
-**2.2 Stopp!** · 9,5 s
-- **Bild:** Alle erstarren mitten im Schwung: der Teddy verkehrt herum auf dem Pferd, der Kreisel ganz schief auf seiner Spitze.
+**2.2 Stopp!** · 11 s
+- **Bild:** Der Turm schwankt immer mehr, Funzels Licht kommt von links. Dann steht alles, der Turm ganz schief. Funzel stellt sich daneben und leuchtet.
 - **Freude:** Das geht doch gar nicht!
-- **Kamera:** Fest, alle nebeneinander wie auf einem Foto. **Ton:** Abbruch mitten im Ton. Ganz leises Zittern.
-- **Auslöser:** Funzels Licht ist da. **Ersatz:** Funzel weglassen, derselbe Text.
+- **Kamera:** Fest, vom Tanz bis zum Ende ein einziges Bild. **Ton:** Abbruch mitten im Ton.
+- **Auslöser:** Gleich nach 2.1. Der Text kommt genau mit dem Anhalten.
 - **DE:** Stopp! Und keiner wackelt. Auch du nicht!
 - **EN:** Freeze! And no wobbling. Not even you!
 
@@ -102,10 +102,10 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Ohne Text.** Das Bild erzählt es allein.
 
 **2.4 Plumps** · 6,5 s
-- **Bild:** Das Licht ist weg. Alle fallen gleichzeitig um.
+- **Bild:** Das Licht ist weg. Einer nach dem anderen fällt: Bausteine, Teddy, Pferd, Zug. Pause. Der gerade gerückte Kreisel wackelt und kippt als Letzter.
 - **Freude:** Losprusten.
-- **Kamera:** Derselbe Blick wie 2.2. **Ton:** Pause. Pause. Plumps!
-- **Auslöser:** Funzel ist gegangen. **Ersatz:** Keiner nötig.
+- **Kamera:** Näher, alle fünf in einem Bild. Der Blick senkt sich mit dem Turm auf den Boden. **Ton:** Pause. Dann plumpst jeder für sich.
+- **Auslöser:** Funzel ist gegangen. Der Text steht von Anfang an da: Vorgelesen kommt „Plumps!“ mit dem ersten Fall. **Ersatz:** Keiner nötig.
 - **DE:** Er ist weg. Und alle: Plumps!
 - **EN:** He’s gone. Everyone, flump!
 
@@ -134,7 +134,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.3 Mandel** · 10 s
 - **Bild:** Im roten Sessel schläft Mandel. Der Teddy schaut an ihr hoch. Der Schoß ist weit oben und sehr weich.
 - **Freude:** Das Kind weiß es zuerst: Da hin!
-- **Kamera:** Vom Teddy langsam hinauf zu ihrem Gesicht, von tief unten, denn ihr Kopf ist gesenkt. **Ton:** Ein langer, gemütlicher Schnarcher.
+- **Kamera:** Beide ganz im Bild, vom ersten Moment an, dann ein wenig näher. **Ton:** Ein langer, gemütlicher Schnarcher.
 - **Auslöser:** Mandel schläft im Sessel. **Ersatz:** Keiner nötig. Der Ablauf setzt Mandel selbst in den Sessel.
 - **Achtung:** Mandel schläft ohne Tafel und Buch, ihr Schoß ist frei.
 - **DE:** Das ist Mandel, die Köchin. Sie sieht sehr weich aus.
@@ -155,8 +155,8 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 **Einstieg:** Der Teddy hat einen weichen Platz gefunden. / Teddy has found a soft place.
 
-**4.1 Schon wieder Licht** · 7 s
-- **Bild:** Ein warmer Schein wandert über die Wand der Küche. Die Augen des Teddys werden groß.
+**4.1 Schon wieder Licht** · 6,7 s
+- **Bild:** Ein warmer Schein wandert über die Wand der Küche. Der Teddy war schon eingeschlafen. Seine Augen gehen auf und werden groß.
 - **Freude:** Schnell, was machen wir jetzt?
 - **Kamera:** Nah auf den Teddy. **Ton:** Schritte. Die Spieluhr zögert.
 - **Auslöser:** Funzel ist vor der Küche. **Ersatz:** Nur der Schein.
@@ -164,17 +164,17 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Oh, there’s the light again. Glimmer is coming!
 
 **4.2 Wer macht Stopp?** · 11 s
-- **Bild:** Funzel sieht die beiden und erstarrt mitten im Schritt: ein Bein in der Luft, einen Finger am Mund.
+- **Bild:** Funzel kommt herein, sieht die beiden und hält mitten im Schritt an: ein Bein in der Luft, einen Finger am Mund.
 - **Freude:** Jetzt macht der Große mit!
-- **Kamera:** Fest, Funzel ganz im Bild, die Laterne leuchtet ihm ins Gesicht: Lachaugen, Mundwinkel oben. **Ton:** Die Spieluhr bricht ab, ganz weich. Stille.
-- **Auslöser:** Station „erstarrt“. **Ersatz:** Funzel steht einfach still, derselbe Text.
+- **Kamera:** Fest. Funzel, Mandel und der Teddy bleiben alle im Bild, breit und hochkant. **Ton:** Die Spieluhr bricht ab, ganz weich. Stille.
+- **Auslöser:** Funzel kommt zur Küchentür herein, noch im Gehen. **Ersatz:** Funzel steht einfach still, derselbe Text.
 - **DE:** Und wer macht jetzt Stopp? Funzel! Pst …
 - **EN:** And who freezes this time? Glimmer! Shh …
 
 **4.3 Klein** · 9 s
 - **Bild:** Noch immer auf einem Bein, dreht er die Laterne klein, bis nur noch der Ofen glimmt.
 - **Freude:** Es wird dunkel, und das ist schön.
-- **Kamera:** Fast derselbe Blick, etwas näher an Funzel. Das Bild wird langsam dunkler. **Ton:** Ein leises Quietschen am Rädchen.
+- **Kamera:** Derselbe Blick wie 4.2. Das Bild wird langsam dunkler. **Ton:** Ein leises Quietschen am Rädchen.
 - **Auslöser:** Das Licht der Laterne sinkt. **Ersatz:** Blende bis zum Ofenlicht.
 - **DE:** Er macht das Licht ganz klein. Ganz leise.
 - **EN:** He turns the light down low. Very, very softly.
@@ -190,6 +190,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 ## Warum es so ist
 
 - **Es ist Stopptanz.** Zweimal erstarren die Spielzeuge, das dritte Mal erstarrt der Große.
+- **Beim „Stopp!“ hört die Bewegung nur auf.** Die verrückte Lage entsteht vorher im Tanz, und die Kamera schneidet nicht. Kippten sie erst beim „Stopp!“ in ihre Lage, wäre das die größte Bewegung im Bild, und niemand sähe den Halt.
 - **Der Satz „Er darf nichts merken“** muss bleiben. Ohne ihn weiß niemand, warum alle stehen bleiben.
 - **Funzel hat nah ein freundliches Gesicht:** Lachaugen, ein Mund im Bart, die Mütze höher. Mit verdeckten Augen wirkt er streng, und das Licht in der Tür würde erschrecken.
 - **Er merkt natürlich alles.** Das sehen die Kinder daran, dass er den Kreisel gerade rückt.

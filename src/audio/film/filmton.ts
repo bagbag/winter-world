@@ -248,9 +248,9 @@ export class FilmTon implements Regie {
     if (l?.haltung === haltung && t >= nach && t < nach + 0.6) this.einmalImKapitel(`${ding}/${haltung}/${l.seit}/${nach}`, tu);
   }
   /** Einzelner heller Ton, etwa für eine Bewegung, die man mitzählen kann */
-  ton(midi: number): void {
+  ton(midi: number, stärke = 1): void {
     const v = this.scape.roomVoice(1, 0, 9000, 0.4, 'stube');
-    v.strip.tone(midi < 72 ? 'harfe' : 'klangstab', midi, this.scape.now + 0.02, midi < 72 ? 0.21 : 0.14);
+    v.strip.tone(midi < 72 ? 'harfe' : 'klangstab', midi, this.scape.now + 0.02, (midi < 72 ? 0.21 : 0.14) * stärke);
     v.once = true;
   }
   /** Ganz nah vor der Kamera, wo immer sie steht */

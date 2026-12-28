@@ -43,5 +43,5 @@ export default {
   /* ------------------------------------------------------- Nie gezeigt: Bauteile */
   'Haus Dübel': null, 'wohn': null,
   // Was die Maus im Film tut: nur Kennungen
-  'hält das Tuch': null, 'holt Luft': null,
+  'hält das Tuch': null, 'holt Luft': null, 'entschließt sich': null,
 } satisfies Texte;

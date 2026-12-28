@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import type { FolgeState } from '../src/contract.ts';
+import { Ablauf } from '../src/folge/ablauf.ts';
 import { Erzähler, stumm } from '../src/folge/erzaehler.ts';
-import type { Folge, Kapitel } from '../src/folge/typen.ts';
+import type { Einstellung, Folge, Kapitel } from '../src/folge/typen.ts';
 import { Shown } from '../src/shown.ts';
 import { snapshot } from '../src/sim/save.ts';
 import { World } from '../src/sim/world.ts';
@@ -53,6 +54,27 @@ test('Zwei Folgen mit denselben Nummern: Jede spielt ihre eigene, und nach der e
   assert.deepEqual(bilder, ['zweite/1.1', 'zweite/1.2']);
   assert.deepEqual(gesehen, ['zweite/1']);
   assert.ok(dunkel > 0.5, 'Statt des Schnitts kommt eine Blende');
+});
+
+test('Weniger Bewegung: Ein Schnitt wird eine Blende, aber nicht, wenn der Blick derselbe bleibt', () => {
+  const k = kapitel('1'), [eins, zwei] = k.einstellungen as [Einstellung, Einstellung], { blick } = eins, anders = () => null;
+  const dunkelstes = (e: Partial<Einstellung>, extra: Partial<Kapitel> = {}): number => {
+    const w = new World(), a = new Ablauf({ ...k, ...extra, einstellungen: [eins, { ...zwei, ...e }] }, w, true, true);
+    let veil = 0;
+    for (let i = 0; i < 300 && !a.fertig; i++) {
+      a.schritt(w);
+      if (w.time > 1) veil = Math.max(veil, a.schleier);
+      w.step(1 / 30);
+    }
+    assert.deepEqual(a.gezeigt, ['1.1', '1.2']);
+    return veil;
+  };
+  assert.equal(dunkelstes({}), 1, 'anderer Blick');
+  assert.equal(dunkelstes({ blick }), 0, 'derselbe Blick');
+  assert.equal(dunkelstes({ wenn: () => false, ersatz: { text: null, blick } }), 0, 'derselbe Blick als Ersatz');
+  assert.equal(dunkelstes({ blick, figur: anders }), 1, 'hochkant auf eine andere Figur gerichtet');
+  assert.equal(dunkelstes({ blick, davor: 'blende' }), 1, 'gewollte Blende');
+  assert.equal(dunkelstes({ blick }, { blendet: true }), 1, 'das Kapitel blendet immer');
 });
 
 test('Anhalten, Springen, Gehen: Die eigene Welt bleibt, wie sie war', () => {

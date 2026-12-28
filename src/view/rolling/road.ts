@@ -471,7 +471,7 @@ const electric: Look = {
         for (const z of [-0.35, -1.05]) {
           g.box(0.012, 0.46, 0.6, x, 1.06, z, 0xf7edd6);
           for (const [a, b, c, d] of [[0.46, 0.014, 1.06, -0.3], [0.46, 0.014, 1.06, 0.3]] as const) g.box(0.016, a, b, x, c, z + d, 0xb9a880);
-          g.box(0.03, 0.03, 0.12, x + s * 0.01, 1.42, z, CHROME, shiny(1));
+          g.box(0.03, 0.03, 0.12, x + s * 0.012, 1.42, z, CHROME, shiny(1));
         }
         text(g, 'VOLTA', s * (W / 2 + 0.004), 0.7, 0.3, 0.2, (s * Math.PI) / 2, 0xf0c437);
         // Blitz

@@ -1,13 +1,13 @@
-import { lerp, smooth } from '../../../core/math.ts';
+import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Anker } from '../../../sim/regie.ts';
 import type { World } from '../../../sim/world.ts';
 import { NEST } from './masse.ts';
 
 /**
  * Was die Maus im Nest tut, wenn ein Film sie braucht (Folge „Hatschi!“). Die Regie führt sie als Ding `nachbarin`, `haltung` ist eines von diesen.
- * Tuch und Socke sind eigene Dinge: `tuch` ist hier `Decke` oder `in den Pfoten`, `socke` ist `angezogen` oder `Bündel` (dann liegt es, wo der Halt sagt).
+ * Tuch und Socke sind eigene Dinge: `tuch` ist hier `Decke` oder `in den Pfoten`, `socke` ist `angezogen`, `Bündel` im Boot oder `Geschenk` bei der Katze (dann liegt es, wo der Halt sagt).
  */
-export const MAUSTUN = ['schläft', 'geweckt', 'horcht', 'nickt', 'hält das Tuch', 'friert', 'schaut', 'holt Luft', 'niest'] as const;
+export const MAUSTUN = ['schläft', 'geweckt', 'horcht', 'überlegt', 'entschließt sich', 'nickt', 'hält das Tuch', 'friert', 'schaut', 'holt Luft', 'niest'] as const;
 export type Maustun = (typeof MAUSTUN)[number];
 
 /** Vom Nest aus: wo sie die Oberkante des Tuchs hält */
@@ -25,28 +25,45 @@ export type Maushaltung = {
   readonly zittert: number;
   /** Der Windstoß bläht die Decke: 0 … 1 */
   readonly wind: number;
+  /** Ganz unter dem Tuch: Zu sehen ist nur ein Hügel. */
+  readonly versteckt?: boolean;
 };
 const schläft: Maushaltung = { hoch: 0, vor: 0, nick: 0, gier: 0, ohr: [-0.25, 0.32], auge: 'zu', maul: 0, zittert: 0, wind: 0 };
 const wach: Maushaltung = { ...schläft, hoch: 0.62, nick: -0.1, gier: 0.3, ohr: [-0.12, 0.16], auge: 'offen' };
 const luft: Maushaltung = { ...wach, hoch: 0.74, nick: -0.4, gier: 0.42, auge: 'zu', maul: 1 };
 const mix = (a: Maushaltung, b: Maushaltung, u: number): Maushaltung => ({ ...b, hoch: lerp(a.hoch, b.hoch, u), vor: lerp(a.vor, b.vor, u), nick: lerp(a.nick, b.nick, u), gier: lerp(a.gier, b.gier, u), ohr: [lerp(a.ohr[0], b.ohr[0], u), lerp(a.ohr[1], b.ohr[1], u)] });
 
+const AUFS_TUCH: Maushaltung = { ...wach, hoch: 0.78, nick: 0.2, gier: 1.15, ohr: [-0.05, 0.3] };
+/** Sekunden, bis der Wind sie geweckt hat */
+export const WACH = 1.5;
+/** Zwei große Nicker in 1,4 Sekunden */
+const nickt = (t: number): number => 0.5 * Math.sin(clamp(t / 1.4) * Math.PI * 2) ** 2;
 /** Wie sie `t` Sekunden nach Beginn aussieht. `ruhig`: weniger Wackeln */
 export function maushaltung(tun: Maustun, t: number, ruhig = false): Maushaltung {
   const wackeln = ruhig ? 0.3 : 1;
   switch (tun) {
-    case 'schläft': return schläft;
-    // Der Wind bläht das Tuch wie ein Zelt, dann fährt sie hoch, die Ohren noch durcheinander.
+    case 'schläft': return { ...schläft, versteckt: true };
+    // Der Nieser weht herein und bläht das Tuch wie ein Zelt, dann fährt sie hoch, die Ohren noch durcheinander.
     case 'geweckt': {
-      const auf = smooth(0.9, 1.2, t), schwingt = Math.exp(-Math.max(0, t - 1.2) * 3) * Math.sin(Math.max(0, t - 1.2) * 14) * 0.12 * wackeln;
+      const auf = smooth(WACH - 0.05, WACH + 0.3, t), schwingt = Math.exp(-Math.max(0, t - WACH - 0.3) * 3) * Math.sin(Math.max(0, t - WACH - 0.3) * 14) * 0.12 * wackeln;
       const h = mix(schläft, { ...wach, hoch: 0.7, ohr: [-0.05, 0.42] }, auf);
-      return { ...h, hoch: h.hoch + schwingt, auge: auf > 0.3 ? 'offen' : 'zu', wind: smooth(0, 0.5, t) * (1 - smooth(1.1, 1.9, t)) };
+      return { ...h, hoch: h.hoch + schwingt, auge: auf > 0.3 ? 'offen' : 'zu', wind: smooth(0.4, 1.3, t) * (1 - smooth(WACH + 0.1, WACH + 0.9, t)), versteckt: t < WACH };
+    }
+    // Hinaus zur Katze, dann aufs Tuch. Pling: Beide Ohren steil, und sie schaut uns an.
+    case 'überlegt': {
+      const tuch = smooth(1.7, 2.6, t), pling = smooth(4.4, 4.65, t), h = mix({ ...wach, hoch: 0.8, gier: 0.75, ohr: [-0.2, 0.06] }, AUFS_TUCH, tuch);
+      return mix(h, { ...wach, hoch: 0.86, gier: 0.35, ohr: [-0.24, 0.03] }, pling);
+    }
+    // Aufs Tuch, zur Katze, und ein großes Ja.
+    case 'entschließt sich': {
+      const h = mix(AUFS_TUCH, { ...wach, hoch: 0.8, gier: 0.75, ohr: [-0.2, 0.06] }, smooth(0.9, 1.6, t)), ja = mix(h, { ...wach, hoch: 0.8, gier: 0.42 }, smooth(2.1, 2.6, t));
+      return { ...ja, nick: ja.nick + nickt(t - 2.4), hoch: ja.hoch - nickt(t - 2.4) * 0.3 };
     }
     // Erst fällt ein Ohr, dann stehen beide steil.
     case 'horcht': return { ...wach, hoch: 0.7 + 0.08 * smooth(1.8, 2, t), gier: 0.05 + 0.3 * smooth(1.2, 1.7, t), ohr: [-0.12 - 0.12 * smooth(1.8, 2, t), lerp(0.42, 0.04, smooth(1.8, 1.95, t))] };
-    case 'nickt': return { ...wach, hoch: 0.7, nick: -0.1 + 0.34 * Math.sin(Math.min(1, t / 1.3) * Math.PI * 2) ** 2 };
+    case 'nickt': return { ...wach, hoch: 0.7, nick: -0.1 + nickt(t) };
     case 'hält das Tuch': return { ...wach, hoch: 0.9, gier: 0.42 };
-    case 'friert': return { ...wach, hoch: 0.36, nick: 0.06, ohr: [-0.05, 0.6], zittert: smooth(0.3, 0.6, t) * (1 - smooth(1.6, 2.1, t)) * Math.sin(t * 44) * 0.035 * wackeln };
+    case 'friert': return { ...wach, hoch: 0.36, nick: 0.06, ohr: [-0.05, 0.6], zittert: smooth(0.2, 0.5, t) * (1 - smooth(2.6, 3.1, t)) * Math.sin(t * 40) * 0.06 * wackeln };
     case 'schaut': return { ...wach, hoch: 0.52, gier: 0.42 };
     case 'holt Luft': { const u = smooth(0, 1.4, t), h = mix({ ...wach, hoch: 0.52, gier: 0.42 }, luft, u); return { ...h, hoch: h.hoch + Math.sin(t * 30) * 0.014 * u * wackeln, auge: u > 0.4 ? 'zu' : 'offen', maul: u }; }
     case 'niest': {

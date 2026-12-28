@@ -138,11 +138,11 @@ export function gehtAus(w: World): void {
 /** Die rote Bahn für Herrn Eilig, solange sie in der Fabrik oder auf dem Band ist */
 export const roteBahn = (w: World): Parcel | undefined => w.parcels.list.find((p) => p.house === w.people.eilig.home!.id && p.kind === 'bahn');
 /** Die rote Bahn liegt gleich an der Station am Ende dieses Abschnitts, oder am Anfang eines Abschnitts ohne Station. Andere Kartons sind nicht im Weg. */
-export function bahnAn(w: World, abschnitt: string): void {
-  const { parcels, people } = w, leg = legNo(abschnitt), { station, track } = LEGS[leg]!, haus = people.eilig.home!.id;
+export function bahnAn(w: World, abschnitt: string, weg = LEGS[legNo(abschnitt)]!.station ? LEGS[legNo(abschnitt)]!.track.len : 0): void {
+  const { parcels, people } = w, leg = legNo(abschnitt), haus = people.eilig.home!.id;
   const bahn = roteBahn(w) ?? { ...parcels.list[0]!, id: -1, house: haus, slot: 0, belt: 0, carrier: -1, from: null, t: 1, age: 0, round: parcels.round, kind: 'bahn', hue: ROT, paper: true, ribbon: true, oops: true };
   parcels.wishes = parcels.wishes.filter((id) => id !== haus);
-  parcels.list = [...parcels.list.filter((p) => p !== bahn && p.house !== haus && p.state !== 'werk'), Object.assign(bahn, { state: 'werk' as const, leg, d: station ? track.len : 0, u: 0 })];
+  parcels.list = [...parcels.list.filter((p) => p !== bahn && p.house !== haus && p.state !== 'werk'), Object.assign(bahn, { state: 'werk' as const, leg, d: weg, u: 0 })];
 }
 /** Fertig gepackt liegt sie auf dem Band zum Zug, `weg` nach dem Aufzug. */
 export function bahnAufsBand(w: World, weg: number): void {

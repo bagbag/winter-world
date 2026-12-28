@@ -221,10 +221,11 @@ const geschenk: Kapitel = {
   einstellungen: [
     { id: '3.1', dauer: 6, blick: station('d1', 0.6, 3, 0.9, [0.65, 0.4]), text: 'Das ist sein Brief. Was ist da drauf?' },
     { id: '3.2', dauer: 6, davor: 'blende', beginn: (w) => bahnAn(w, 'c8'), blick: station('c8', 0.5, 3, 0.5, [0.3, 1.3]), text: 'Ein kleiner Zug, ganz rot. So rot wie sein Schal.' },
-    { id: '3.3', dauer: 3.8, davor: 'blende', beginn: (w) => bahnAn(w, 'wendel'), blick: rutsche(FLOOR[1]!), text: 'Und jetzt die Rutsche … huiii!' },
-    { id: '3.3a', dauer: 3.8, wenn: (w) => gerutscht(w) > 12.4, frist: 6, blick: rutsche(FLOOR[0]!), text: 'Und jetzt die Rutsche … huiii!' },
-    { id: '3.3b', dauer: 3.2, wenn: (w) => gerutscht(w) > LEGS[legNo('wendel')]!.track.len + 1.5, frist: 5, ersatz: 'auslassen', blick: ausDemKarton, text: 'Und jetzt die Rutsche … huiii!' },
-    { id: '3.4', dauer: 10, davor: 'blende', beginn: (w) => bahnAn(w, 'a3'), blick: station('a3', 0.5, 4.2, 0.75, [0.4, 2.6]), text: 'Noch eine Schleife … Oh, viel zu groß!', textWenn: (w) => arbeit(w, 'a3') > 0.17 },
+    // Die Stücke, in denen die Bahn hinter der Rutsche oder in der Decke steckt, liegen in den Schnitten.
+    { id: '3.3', dauer: 3.8, davor: 'blende', beginn: (w) => bahnAn(w, 'wendel', 3.6), bis: (w) => gerutscht(w) > 10.6, blick: rutsche(FLOOR[1]!), text: 'Und jetzt die Rutsche … huiii!' },
+    { id: '3.3a', dauer: 3.8, wenn: (w) => gerutscht(w) > 10.6, frist: 6, beginn: (w) => bahnAn(w, 'wendel', 13.6), bis: (w) => gerutscht(w) > 20.2, blick: rutsche(FLOOR[0]!), text: 'Und jetzt die Rutsche … huiii!' },
+    { id: '3.3b', dauer: 3.2, wenn: (w) => gerutscht(w) > 20.2, frist: 5, ersatz: 'auslassen', beginn: (w) => bahnAn(w, 'a1', 1.6), blick: ausDemKarton, text: null },
+    { id: '3.4', dauer: 10, davor: 'blende', beginn: (w) => bahnAn(w, 'a3'), bis: (w) => arbeit(w, 'a3') > 0.44, blick: station('a3', 0.5, 4.2, 0.75, [0.4, 2.6]), text: 'Noch eine Schleife … Oh, viel zu groß!', textWenn: (w) => arbeit(w, 'a3') > 0.17 },
     { id: '3.5', dauer: 6, davor: 'blende', beginn: (w) => bahnAufsBand(w, 19), blick: aufDemBand, text: null },
   ],
 };
@@ -500,9 +501,9 @@ const zug: Kapitel = {
   },
   einstellungen: [
     { id: '6.2', dauer: 5, davor: 'blende', blick: daStehtEr, text: 'Ohne Licht kann der Zug nicht los. Er wartet!' },
-    { id: '6.1', dauer: 9, wenn: rennt, frist: 12, bis: vorDerHalle(-7.7), blick: nebenher, figur: eilig, text: 'Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.' },
+    { id: '6.1', dauer: 9, wenn: rennt, frist: 12, bis: vorDerHalle(-8.4), blick: nebenher, figur: eilig, text: 'Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.' },
     // Nur auf dem freien Stück vor der Halle, drinnen stünde die Schwelle im Bild.
-    { id: '6.1a', dauer: 2.4, wenn: vorDerHalle(-7.7), frist: 1, ersatz: 'auslassen', bis: vorDerHalle(-11.6), blick: amSenkel, text: 'Und der Schuh? Keine Zeit …' },
+    { id: '6.1a', dauer: 2.4, wenn: vorDerHalle(-8.4), frist: 1, ersatz: 'auslassen', bis: vorDerHalle(-11.6), blick: amSenkel, text: 'Und der Schuh? Keine Zeit …' },
     // Der Satz bleibt stehen, bis er am Bahnsteig ist.
     { id: '6.1b', dauer: 2.4, wenn: vorDerHalle(-11.6), frist: 3, blick: einsteigen, text: 'Und der Schuh? Keine Zeit …' },
     { id: '6.3', dauer: 8, wenn: (w) => rennt(w) && w.people.eilig.z > 44.3 && w.people.eilig.x < -12.6, frist: 6, ersatz: { text: null }, blick: einsteigen, text: 'Geschafft!', textWenn: (w) => imZug(w) > 2.4 },

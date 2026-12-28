@@ -7,7 +7,7 @@ export default {
   'Der Teddy ist noch wach. Sein Regal ist so hart!': 'Teddy is still awake. His shelf is so hard!',
   'Plopp! Da sind auch die anderen. Jetzt wird getanzt!': 'Plop! Here come the others. Time to dance!',
   'Licht! Nachtwache Funzel kommt! Er darf nichts merken.': 'A light! Here comes Glimmer the nightwatchman! He mustn’t find out!',
-  'Und alle: Stopp!': 'Everyone, freeze!',
+  'Stopp! Alle sind ganz still.': 'Freeze! Everyone keeps very still.',
   'Keiner wackelt': 'No Wobbling',
   'Nachts tanzen die Spielzeuge.': 'At night the toys dance.',
   'Funzel ist weg. Weiter geht’s! Hopp, hopp, hopp!': 'Glimmer’s gone. On with the dance! Hop, hop, hop!',

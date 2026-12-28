@@ -77,8 +77,8 @@ const houseTrim: Shape = (g) => {
   g.ball(0.013, 0.04, 0.13, 0.24, GOLD, {}, 5);
   for (const x of [-0.2, 0.2]) {
     g.box(0.15, 0.16, 0.016, x, 0.2, 0.222, CREAM);
-    g.box(0.11, 0.12, 0.022, x, 0.22, 0.224, 0xffdf8a, { glow: -0.9 });
-    g.box(0.015, 0.12, 0.03, x, 0.22, 0.224, CREAM);
+    g.box(0.11, 0.12, 0.02, x, 0.22, 0.227, 0xffdf8a, { glow: -0.9 });
+    g.box(0.015, 0.12, 0.03, x, 0.22, 0.226, CREAM);
   }
   g.cyl(0.05, 0.05, 0.03, 0, 0.5, 0.25, 0xffdf8a, { rx: HALF, glow: -0.9 }, 12);
   g.box(0.1, 0.24, 0.1, 0.2, 0.58, -0.04, 0xa8503a);
@@ -209,7 +209,7 @@ export const TOY_SHAPES: Record<string, Shape> = {
   // Karton in Wunschfarbe, der Unterteil fährt vom ersten Moment an mit
   karton: (g) => {
     const w = BOX_W, t = 0.045, h = 0.24;
-    g.box(w, 0.04, w, 0, 0, 0, 0xd8d8d8);
+    g.box(w - 0.02, 0.035, w - 0.02, 0, 0.005, 0, 0xd8d8d8);
     for (const s of [-1, 1]) {
       g.box(w, h, t, 0, 0, s * (w / 2 - t / 2), 0xffffff);
       g.box(t, h, w - t * 2, s * (w / 2 - t / 2), 0, 0, 0xf0f0f0);
@@ -219,8 +219,8 @@ export const TOY_SHAPES: Record<string, Shape> = {
   zettel: (g) => {
     g.box(0.62, 0.72, 0.018, 0, 0, 0, 0xfffaf0);
     for (const s of [-1, 1]) {
-      g.box(0.62, 0.028, 0.024, 0, s > 0 ? 0.692 : 0, 0, 0xffd23c);
-      g.box(0.028, 0.72, 0.024, s * 0.296, 0, 0, 0xffd23c);
+      g.box(0.62, 0.028, 0.024, 0, s > 0 ? 0.695 : -0.003, 0, 0xffd23c);
+      g.box(0.028, 0.726, 0.024, s * 0.3, -0.003, 0, 0xffd23c);
     }
   },
   kapsel: (g) => {

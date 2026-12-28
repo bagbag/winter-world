@@ -140,6 +140,11 @@ float sparkle(vec2 p, vec3 cam, float dist){
 /** Statt der Schattenabfrage von three: am Rand der nahen Karte weich in die Fernkarte übergehen. */
 const SHADE_HEAD = /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+#ifdef USE_REVERSED_DEPTH_BUFFER
+#define ZUM_LICHT 1.0
+#else
+#define ZUM_LICHT -1.0
+#endif
 uniform sampler2DShadow uFarShadow; uniform mat4 uFarMatrix; uniform vec2 uFarInfo;
 /**
  * Auf groben Rundungen zeigt die weiche Normale noch zur Sonne, während die Facette schon abgewandt ist. Sie liegt dann genau auf ihrem eigenen
@@ -151,7 +156,7 @@ vec4 offFacet(vec4 sc, vec3 light){
   vec3 sun = inverseTransformDirection(light, viewMatrix);
   float facet = dot(normalize(cross(dFdx(vWp), dFdy(vWp))), sun), smoothed = dot(normalize(vWn), sun);
   // Je flacher das Licht die Facette streift, desto tiefer reicht sie in ihren eigenen Schatten.
-  sc.z -= mix(0.003, 0.0012, smoothstep(0.0, 0.2, abs(facet)))*(1.0 - smoothstep(0.1, 0.35, facet))*smoothstep(0.01, 0.07, smoothed - facet);
+  sc.z += ZUM_LICHT*mix(0.003, 0.0012, smoothstep(0.0, 0.2, abs(facet)))*(1.0 - smoothstep(0.1, 0.35, facet))*smoothstep(0.01, 0.07, smoothed - facet);
 #endif
   return sc;
 }
@@ -163,7 +168,7 @@ float sunShade(float near, vec4 sc){
     vec3 c = (uFarMatrix * vec4(vWp + normalize(vWn)*uFarInfo.x*1.2, 1.0)).xyz; vec2 px = 1.0/vec2(textureSize(uFarShadow, 0));
     if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, vec3(1.0)))) {
       far = 0.0; float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2;
-      for (int i=0;i<5;i++) far += texture(uFarShadow, vec3(c.xy + vogelDiskSample(i,5,phi)*px*1.3, c.z-0.0006))*0.2;
+      for (int i=0;i<5;i++) far += texture(uFarShadow, vec3(c.xy + vogelDiskSample(i,5,phi)*px*1.3, c.z))*0.2;
       far = mix(1.0, far, uFarInfo.y);
     }
   }

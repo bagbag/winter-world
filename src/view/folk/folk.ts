@@ -311,7 +311,7 @@ export class FolkView {
     for (const end = performance.now() + 2; this.todo.length && performance.now() < end; ) this.todo.pop()!();
     Object.assign(this.stats, { near: 0, mid: 0, far: 0, triangles: 0 });
     eye.camera.updateMatrixWorld();
-    cone.setFromProjectionMatrix(pv.multiplyMatrices(eye.camera.projectionMatrix, eye.camera.matrixWorldInverse));
+    cone.setFromProjectionMatrix(pv.multiplyMatrices(eye.camera.projectionMatrix, eye.camera.matrixWorldInverse), eye.camera.coordinateSystem, eye.camera.reversedDepth);
     this.items.begin();
     this.hand.value.w = 0;
     let lamps = 0;
@@ -447,8 +447,8 @@ export class FolkView {
       V.set(l[0]!, l[1]! - 0.13, l[2]! + 0.05).applyMatrix4(base);
       this.hand.value.set(V.x, V.y, V.z, 1 - day);
     }
-    // Das Lämpchen über dem Hebel scheint ihr ins Gesicht.
-    if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * (1 - smooth(2.6, 3.2, t.since)));
+    // Das Lämpchen über dem Hebel scheint ihr ins Gesicht, hell erst, wenn der Strom wieder da ist.
+    if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * lerp(0.4, 1, smooth(1.1, 1.7, t.since)) * (1 - smooth(3, 3.2, t.since)));
     if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
     if (f.pet) this.dog(f, t, base, dt, time, eye);
     if (f.tow) this.pull(f, t, base, dt);

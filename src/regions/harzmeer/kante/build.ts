@@ -10,7 +10,7 @@ import { WARM } from '../kit.ts';
 import { feldhaus, kapsel } from './haeuser.ts';
 import { BRETTER, CASE, FACE, FLOOR, HOUSE, LAGER, LAGERTÜR, LOCH, NEST, SCHILD, SHELL, STECKER, TAPE, WHEEL } from './masse.ts';
 import { HALT, mausImFilm } from './mausfilm.ts';
-import { MUND, arme, augenFest, augenOffen, augenZu, ausgebreitet, decke, höhle, kopf, käse, laterne, leib, mund, ohr, pfoten, polster, raum, schwanz, socke } from './nest.ts';
+import { MUND, arme, augenFest, augenOffen, augenZu, ausgebreitet, decke, höhle, hügel, kopf, käse, laterne, leib, mund, ohr, pfoten, polster, raum, schwanz, socke, sockeGanz } from './nest.ts';
 import { GUSS, KREUZ, amStrahl, guss, hahn, kammer, kammerPlan, kreuz, rad, strahl, tropfen } from './rad.ts';
 import { steg, wandkette } from './steg.ts';
 import { wand } from './wand.ts';
@@ -44,13 +44,12 @@ export const scene: Scene = {
     const front = { seen: before([NEST[0], 0, NEST[2] + raum.box.z0], 0) };
     site.near(NEST[0], 75.4, drin(polster), front);
     const teil = (draw: Draw, x: number, y: number, z: number) => { const o = site.part(imNest(draw), front); o.position.set(NEST[0] + x, NEST[1] + y, NEST[2] + z); return o; };
-    const rumpf = teil((g) => { leib(g); g.at(0, 0, 0.25, 0, () => schwanz(g)); }, 0, 0, -0.25), zudecke = teil(decke, 0, 0, -0.25), strumpf = teil(socke, 0, 0, -0.1);
+    const rumpf = teil((g) => { leib(g); g.at(0, 0, 0.25, 0, () => schwanz(g)); }, 0, 0, -0.25), zudecke = teil(decke, 0, 0, -0.25), berg = teil(hügel, 0, 0, -0.25), strumpf = teil(socke, 0, 0, -0.1);
     const haupt = teil(kopf, ...HALS), augen = { zu: teil(augenZu, ...HALS), offen: teil(augenOffen, ...HALS), fest: teil(augenFest, ...HALS) }, maul = teil(mund, ...HALS), kinn = teil(pfoten, ...HALS), ohren = [teil(ohr, 0, 0, 0), teil(ohr, 0, 0, 0)] as const;
     const amHals = [haupt, ...Object.values(augen), maul, kinn, ...ohren], vorn = [teil(ausgebreitet, ...HALT), teil(arme, ...HALT)] as const;
     for (const o of vorn) o.rotation.y = -0.3;
-    // Dieselbe Socke, noch unterwegs zu ihr: So klein zusammengedrückt passt sie in den Bug, und man sieht noch, wer steuert.
-    const bündel = site.part(socke);
-    bündel.scale.setScalar(0.4);
+    // Dieselbe Socke, noch unterwegs zu ihr: bei der Katze groß, im Boot so klein, dass man noch sieht, wer steuert.
+    const bündel = site.part(sockeGanz);
     site.near(NEST[0], 76.2, (g) => g.at(NEST[0] - 2.75, FLOOR - 0.03, 76.3, 0, () => käse(g)));
 
     const inKammer = site.interior(kammerPlan);
@@ -102,27 +101,31 @@ export const scene: Scene = {
         // Ist sie unterwegs, bleibt nur die Kuhle. Sie schlüpft nach hinten hinaus.
         const daheim = film ? 1 : mausImNest(world), hier = daheim > 0.02, tief = (1 - daheim) * 3.6;
         const tuch = world.regie.lage('tuch'), wolle = world.regie.lage('socke'), hält = !!tuch?.da && tuch.haltung === 'in den Pfoten';
-        for (const o of [rumpf, zudecke, strumpf]) {
+        for (const o of [rumpf, zudecke, berg, strumpf]) {
           o.position.x = NEST[0] + h.zittert;
           o.scale.set(1 + atem * 0.006, 1 + atem * 0.022, 1 + atem * 0.012);
         }
-        rumpf.position.z = zudecke.position.z = NEST[2] - 0.25 - tief;
+        rumpf.position.z = zudecke.position.z = berg.position.z = NEST[2] - 0.25 - tief;
         // Bläht es sich, wächst es vom Rücken weg.
         zudecke.scale.multiplyScalar(1 + h.wind * (0.28 + 0.03 * Math.sin(t * 17) * ruhig));
+        berg.scale.multiplyScalar(1 + h.wind * (0.2 + 0.03 * Math.sin(t * 17) * ruhig));
+        // Ohne Tuch gibt es nichts, worunter sie sich verstecken könnte.
+        const zugedeckt = !tuch || (tuch.da && tuch.haltung === 'Decke'), weg = !!h.versteckt && zugedeckt && !wolle;
         rumpf.visible = hier;
-        zudecke.visible = hier && (!tuch || (tuch.da && tuch.haltung === 'Decke'));
+        zudecke.visible = hier && zugedeckt && !weg;
+        berg.visible = hier && weg;
         for (const o of vorn) o.visible = hält;
         strumpf.visible = !!wolle && wolle.haltung === 'angezogen';
-        bündel.visible = !!wolle && wolle.haltung === 'Bündel';
-        if (wolle && bündel.visible) { bündel.position.set(wolle.x, wolle.y, wolle.z); bündel.rotation.y = wolle.ry; }
+        bündel.visible = !!wolle && (wolle.haltung === 'Bündel' || wolle.haltung === 'Geschenk');
+        if (wolle && bündel.visible) { bündel.position.set(wolle.x, wolle.y, wolle.z); bündel.rotation.y = wolle.ry; bündel.scale.setScalar(wolle.haltung === 'Geschenk' ? 3.1 : 0.62); }
 
         for (const o of amHals) {
           o.position.set(NEST[0] + HALS[0] + h.zittert, NEST[1] + HALS[1] + h.hoch + atem * 0.012, NEST[2] + HALS[2] + h.vor - tief);
           o.rotation.set(h.nick, h.gier, 0, 'YXZ');
-          o.visible = hier;
+          o.visible = hier && !weg;
         }
-        for (const [k, o] of Object.entries(augen)) o.visible = hier && k === h.auge;
-        kinn.visible = hier && !hält;
+        for (const [k, o] of Object.entries(augen)) o.visible = hier && !weg && k === h.auge;
+        kinn.visible = hier && !weg && !hält;
         maul.visible = hier && h.maul > 0.05;
         maul.position.add(ab.set(...MUND).applyEuler(haupt.rotation));
         maul.scale.setScalar(Math.max(0.01, h.maul));

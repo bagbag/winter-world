@@ -347,7 +347,7 @@ function stall(i: number, B: Geo, N: Geo, rng: () => number): void {
       B.box(0.26, 0.14, 0.24, x, 0, z, 0x2a2118, { snow: 0.2 });
       for (const k of [-0.05, 0.05]) B.cyl(0.045, 0.05, 0.42, x + k, 0.14, z, CREAM, { snow: 0 }, 7);
       B.cyl(0.12, 0.12, 0.4, x, 0.54, z, s > 0 ? RED : 0x2f6b4a, { snow: 0 }, 10);
-      B.box(0.16, 0.2, 0.15, x, 0.94, z, 0xe9b48e, { snow: 0 });
+      B.box(0.16, 0.2, 0.156, x, 0.94, z, 0xe9b48e, { snow: 0 });
       B.cyl(0.11, 0.11, 0.22, x, 1.14, z, 0x26262b, { snow: 0.3 }, 10);
       N.box(0.12, 0.07, 0.03, x, 0.93, z + 0.08, CREAM, { snow: 0 });
       N.box(0.1, 0.12, 0.05, x, 0.83, z + 0.08, 0xf4efe6, { snow: 0 });

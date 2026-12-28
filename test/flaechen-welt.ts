@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import type { RegionScene, Scene } from '../src/regions/contract.ts';
 import type { Win } from '../src/view/windows.ts';
 import { eye } from './wechsel-ansicht.ts';
-import { netze, teileVon, type Teil } from './flaechen.ts';
+import { netze, teileVon, type Boden, type Teil } from './flaechen.ts';
 
 const { World } = await import('../src/sim/world.ts');
-const { houses } = await import('../src/world/layout.ts');
+const { heightAt, houses } = await import('../src/world/layout.ts');
+const { cityTerrain } = await import('../src/view/camera/solids.ts');
 const { scenes } = await import('../src/regions/all-views.ts');
 const { naehte } = await import('../src/regions/naehte/alle.ts');
 const { Geo } = await import('../src/view/geo.ts');
@@ -21,6 +22,8 @@ const { buildBuildings } = await import('../src/view/buildings.ts');
 const { TrackView } = await import('../src/view/rolling/trackwork.ts');
 const { zäune } = await import('../src/view/mittendrin/zaun.ts');
 const { landBodies } = await import('../src/view/table/landscape.ts');
+/** Gelände, in der Geschenkefabrik deren unterster Fußboden: Sie liegt im Berg, und die Kamera steht darin. */
+export const boden: Boden = (x, z, y) => cityTerrain.hollows.find((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1 && y >= h.y0 && y < h.y1)?.y0 ?? heightAt(x, z);
 type Draw = (g: InstanceType<typeof Geo>) => void;
 
 const world = new World();
@@ -48,6 +51,11 @@ const alle: ReadonlyMap<string, { readonly scenes: Record<string, RegionScene>; 
 ]);
 export const orte = [...alle.keys()];
 
+/** Die Fabrik bewegt ihre Maschinen und Wichtel nur, wenn jemand hineinsieht. */
+const fabrik = eye.clone();
+fabrik.position.set(-89, 5, 110);
+fabrik.lookAt(-89, 5, 70);
+fabrik.updateMatrixWorld();
 /** Baut einen Ort für sich allein. `Scenery` liest ihre Liste erst beim Aufbau, darum genügt es, sie so lange auszutauschen. */
 export function ort(id: string): Teil[] {
   const { scenes: mine, naht } = alle.get(id)!, list = scenes as Record<string, RegionScene>, seams = naehte as (typeof naehte)[number][], before = { ...list }, seamsBefore = [...seams];
@@ -69,10 +77,11 @@ export function ort(id: string): Teil[] {
   if (naht) seams.push(naht);
   try {
     const s = new Scenery(world, { add: (x, z, r, color, q, power = 1) => ({ x, z, r, color: new THREE.Color(color), q, power }) }, wins, [], () => undefined);
-    s.update(world, 1 / 60, eye, true);
+    s.update(world, 1 / 60, id === 'stadt/werkstatt' ? fabrik : eye, true);
     for (const g of s.fixed) out.push(...teileVon(g.parts, id));
     for (const p of s.places) out.push(...teileVon(p.build().parts, `${id} nah`));
-    out.push(...netze(s.group, `${id} netz`), ...fenster(wins, id));
+    // Die Wichtel stehen beim Start alle auf einem Fleck; jeden für sich prüft flaechen-figuren.ts.
+    out.push(...netze(s.group, `${id} netz`).filter((t) => !t.von?.startsWith('view/workshop-crew')), ...fenster(wins, id));
   } finally {
     Movers.prototype.add = add;
     Lettering.prototype.add = write;

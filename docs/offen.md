@@ -7,11 +7,11 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **Ziel:** Kindern macht sie Spaß, und sie ist aus jeder Entfernung schön. Fertig ist sie, wenn alles hier erledigt, unabhängig geprüft und auf der [Webseite](https://bagbag.github.io/winter-world/) ist.
 
 **Film** ([Drehbücher](film/uebersicht.md))
-- Folge 1 „Die Nacht, in der der Zug wartete“: alle sieben Kapitel sind gebaut, die Nacharbeit aus beiden Prüfungen ist drin. Offen: dieselben zwei prüfen noch einmal nur die Änderungen (2.3a, 2.4, 3.1, 4.2 bis 4.5, 5.2a, Kapitel 6 und 7). Hochkant sind Schläfer und Zug in 4.3 und sein Gesicht in 7.4a klein. Den Ton hat noch niemand gehört.
+- Folge 1 „Die Nacht, in der der Zug wartete“: gebaut und geprüft. Offen: Den Ton hat noch niemand gehört.
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
 - Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
-- Folgen 2 „Hatschi!“, 4 „Der Papierflieger“ und 5 „Stopp!“ sind samt Ton gebaut und in der unabhängigen Prüfung. Danach nachbessern und in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
-- Folge 3 „Der Hügel macht Mäh“: Alle fünf Kapitel stehen, noch nicht im Programm (`src/folge/alle.ts`). Es fehlen die unabhängige Prüfung und das Anhören des Tons.
+- Folgen 2 „Hatschi!“, 4 „Der Papierflieger“ und 5 „Stopp!“ sind samt Ton gebaut und geprüft, sie werden nachgebessert. Danach Nachprüfung der Änderungen und in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
+- Folge 3 „Der Hügel macht Mäh“: gebaut, samt Ton, in der unabhängigen Prüfung. Den Ton hat noch niemand gehört.
 
 **Mitmachen**
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
@@ -83,12 +83,12 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 
 ## Flimmern (vom Nutzer gemeldet, in Arbeit)
 
-- Flächen in derselben Ebene streiten sich, etwa die goldene Fensterleiste im Kurzen Freitag. Prüfer für alle Modelle und Behebung an der Quelle.
-- Dünne Kanten sind treppig und wandern.
+- Der Flächenprüfer (`test/flaechen-*.test.ts`) erfasst Bewegtes nur in der Ruhestellung, den Kater gar nicht.
+- Dünne Kanten sind treppig und wandern. FXAA verwischt Schrift und Leitungen, SMAA flimmert mehr, mehr Abtastungen halfen nicht durchgehend. Übrig ist zeitliche Glättung mit Bewegungsvektoren, ein größerer Umbau.
+- Browser ohne `EXT_clip_control` nehmen die gewöhnliche Tiefe, dort zerfällt Fernes beim Mitfahren weiter. Safari und Firefox sind nicht geprüft.
 
 ## Tempo ohne Verlust
 
-- Schatten: Stehendes nur bei Bedarf neu zeichnen, Bewegtes in jedem Bild (in Arbeit).
-- Automatische Detailstufe steigt nie wieder (in Arbeit).
-- Verdeckten Boden nicht berechnen (in Arbeit).
-- Danach nach Messung entscheiden: Bodenmuster einmal vorbereiten, nicht einsehbare Innenräume auslassen, Programme beim Start zusammenlegen.
+- Bodenmuster einmal vorbereiten: Der Bodenshader braucht am Tisch und über der Stadt rund 45 % der GPU-Zeit, das ist der einzige große Posten.
+- Kein messbarer Gewinn: Boden zuletzt zeichnen, Innenräume der Häuser auslassen. Stehendes und Bewegtes im Schatten zu trennen brächte höchstens 2 bis 4 ms auf „mittel“ und war nicht sicher messbar.
+- Die Übersetzung aller 163 Programme dauert ohne Zwischenspeicher rund 0,3 bis 0,4 s und läuft neben dem Aufbau.

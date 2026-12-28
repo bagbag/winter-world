@@ -136,7 +136,7 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
       cushion(g, 0.16, 0.1, 0.13, 0.015, 0.02, 1.02, front - 0.13, MESSING, { stuff: 'metall' });
       g.box(0.05, 0.05, 0.004, 0.02, 1.1, front - 0.2, 0xf7f1e2, { rx: -0.3 });
       suitcase(g, 0.3, 0.2, 0.16, -0.2, 1.02, front - 0.12, 0xc99a5a, 0.1);
-      for (const s of [-1, 1]) for (const z of windows) g.at(s * (X - 0.015), 1.047, z, (-s * Math.PI) / 2, () => {
+      for (const s of [-1, 1]) for (const z of windows) g.at(s * (X - 0.0165), 1.047, z, (-s * Math.PI) / 2, () => {
         g.box(0.27, 0.026, 0.006, 0, -0.013, 0, 0xf4efe2);
         text(g, 'NICHT MIT DEM FAHRER SPRECHEN', 0, 0, 0.005, 0.0105, 0, 0x27406a);
       });

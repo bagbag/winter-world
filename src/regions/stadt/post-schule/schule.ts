@@ -94,7 +94,7 @@ function raum(g: Geo): void {
   g.box(1.76, 0.03, l - 0.1, 0, TOP - 0.035, m, 0xe6d8b4, { stuff: 'latten' });
   const wand = (b: number, farbe: number) => {
     g.box(b, TOP - F - 0.04, 0.01, 0, F, 0.005, farbe, { stuff: 'putz' });
-    g.box(b, 0.46, 0.016, 0, F, 0.012, grün, { stuff: 'latten' }), g.box(b, 0.035, 0.04, 0, F + 0.46, 0.018, C.holz, INNEN), g.box(b, 0.07, 0.03, 0, F, 0.016, 0x47604f, INNEN);
+    g.box(b, 0.46, 0.016, 0, F, 0.012, grün, { stuff: 'latten' }), g.box(b, 0.035, 0.04, 0, F + 0.46, 0.018, C.holz, INNEN), g.box(b, 0.07, 0.028, 0, F, 0.017, 0x47604f, INNEN);
   };
   g.at(0, 0, N + 0.081, 0, () => wand(1.76, 0xe8d6a6)), g.at(-X + 0.051, 0, m, Math.PI / 2, () => wand(l - 0.1, 0xeadbb4));
   // Unter den Scheiben

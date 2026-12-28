@@ -3,7 +3,7 @@ import { griff } from '../../sim/griffe.ts';
 import { mausAmKeks, mausAmPult } from '../../sim/maus.ts';
 import type { Parcel } from '../../sim/parcels.ts';
 import { zugImFenster } from '../../sim/stories/zug.ts';
-import { LEGS, legNo } from '../../sim/workshop.ts';
+import { legNo } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
 import type { FilmTon } from './filmton.ts';
 import type { Folgenton, Szene } from './szenen.ts';
@@ -49,20 +49,19 @@ const päckchen = (w: World, leg: string): Parcel | undefined => {
 };
 /** Purzelnde Tonleiter in F-Dur über drei Oktaven, zwei Töne je Stufe */
 const stufe = (n: number): number => 53 + 12 * Math.floor(n / 7) + [0, 2, 4, 5, 7, 9, 11][n % 7]!;
-export const RUTSCHE = Array.from({ length: 40 }, (_, i) => stufe(20 - (i >> 1) + (i % 2 ? 1 : 0)));
+export const RUTSCHE = Array.from({ length: 34 }, (_, i) => stufe(20 - (i >> 1) + (i % 2 ? 1 : 0)));
 
-/** Die Tonleiter purzelt mit dem Päckchen über alle Schnitte hinweg bis unten. */
-const rutsche = (weiter: boolean): Szene => ({
+/** So viel Rutsche liegt zwischen zwei Tönen. Die gezeigten Stücke reichen zusammen gerade bis unten. */
+const JE_TON = 0.4;
+/** Die Tonleiter purzelt mit dem Päckchen. Springt der Schnitt ein Stück weiter, folgt trotzdem der nächste Ton. */
+const rutsche: Szene = {
   welt: fabrik(0.15),
   weiter: (f, w) => {
     const p = päckchen(w, 'wendel');
-    if (p) {
-      f.einmalImKapitel('rutscht', () => {});
-      const stufe = Math.floor((p.d / LEGS[p.leg]!.track.len) * RUTSCHE.length) + 1;
-      f.stufen(stufe, (n) => n <= RUTSCHE.length && f.ton(RUTSCHE[n - 1]!), weiter ? stufe : undefined);
-    } else if (f.warImKapitel('rutscht')) f.einmalImKapitel('unten', () => [53, 65].forEach((m) => f.ton(m)));
+    if (p) f.stufen(Math.floor(p.d / JE_TON) + 1, () => { const m = RUTSCHE[f.zähle('rutsche')]; if (m) f.ton(m, 0.75); });
+    else if (f.warImKapitel('3.3')) f.einmalImKapitel('unten', () => [53, 65].forEach((m) => f.ton(m)));
   },
-});
+};
 
 const mäh = (f: FilmTon, n: number): void => f.nah(['mäh', 0, 0.3 - n * 0.012, [1.12, 0.94, 1.22, 0.88, 1.05][n % 5]! * (1 - n * 0.012), 3800]);
 /** Zwirn schiebt Perlen über die Stange: klack. */
@@ -139,19 +138,17 @@ const szenen: Folgenton['szenen'] = {
     welt: fabrik(0.15), beginn: (f) => f.summe(0.2),
     weiter: (f) => f.stufen(Math.floor(f.dauert / 1.55) + 1, (n) => f.laut('pinsel', n % 2 ? 0.13 : 0.1, { tempo: n % 3 ? 1 : 1.12 })),
   },
-  '3.3': rutsche(false),
-  '3.3a': rutsche(true),
-  '3.3b': rutsche(true),
+  '3.3': rutsche,
+  '3.3a': rutsche,
+  '3.3b': rutsche,
   '3.4': {
     welt: fabrik(0.12),
     weiter: (f, w) => {
       const p = päckchen(w, 'a3');
       if (!p || p.u <= 0) return;
       f.einmal('band', () => f.laut('quietschen', 0.24));
-      // Zu groß: Sie platzt auf, dann ist es still, bis der zweite Versuch beginnt.
-      if (!p.oops) return;
-      if (p.u > 0.42) f.einmal('plopp', () => f.laut('plopp', 0.4));
-      if (p.u > 0.6) f.einmal('zweites', () => f.laut('quietschen', 0.14, { tempo: 1.25 }));
+      // Zu groß: Sie platzt auf, gleich darauf wird es dunkel.
+      if (p.oops && p.u > 0.42) f.einmal('plopp', () => f.laut('plopp', 0.4));
     },
   },
   '3.5': { welt: fabrik(1) },

@@ -1,6 +1,7 @@
 import { clamp, lerp } from '../../core/math.ts';
+import { FALL, FIGUREN } from '../../sim/spielnacht.ts';
 import type { World } from '../../sim/world.ts';
-import type { FilmTon } from './filmton.ts';
+import type { FilmTon, Schlag } from './filmton.ts';
 import { instrumente, type Stück } from './stueck.ts';
 import type { Folgenton, Szene } from './szenen.ts';
 
@@ -20,15 +21,25 @@ const DOSE = ['dose', 'bass'], TIEF = ['tief', 'bass'];
 /* Augenblicke, die mehrere Einstellungen teilen: Wann jemand hereinschaut, entscheidet die Werkstatt, nicht der Schnitt. */
 /** Funzels Schritte, lauter, je näher das Licht kommt */
 const schritte = (f: FilmTon, w: World): void => f.gang('funzel', w.workshop.nachtwache, 0.62, (n) => f.nah(['pflaster', 0, lerp(0.1, 0.22, clamp((w.workshop.nachtwache.x + 90) / 14)), n % 2 ? 0.8 : 0.72, 900]));
+/** So lange nach dem Schreck liegt der Erste (sim/spielnacht.ts) */
+const LIEGT = 1.26;
+/** Jeder fällt mit seinem eigenen Gewicht: der Teddy weich, das Pferd hölzern, die Steine purzeln, und der Kreisel klappert nach. */
+const PLUMPS: Partial<Record<(typeof FIGUREN)[number]['kind'], readonly Schlag[]>> = {
+  steine: [['holz', 0, 0.45, 0.9, 2600], ['holz', 0.07, 0.36, 1.15, 2600], ['holz', 0.16, 0.27, 1.35, 2600], ['wumms', 0, 0.39, 1.2, 1300]],
+  teddy: [['wumms', 0, 0.63, 0.9, 1200]],
+  pferd: [['wumms', 0, 0.48, 1.05, 1300], ['holz', 0.01, 0.48, 0.7, 1800]],
+  bahn: [['wumms', 0, 0.42, 1.25, 1400], ['holz', 0.02, 0.39, 1.0, 2200], ['holz', 0.14, 0.18, 1.2, 2200]],
+  kreisel: [['holz', 0, 0.45, 1.45, 3000], ...[0.16, 0.28, 0.37, 0.44].map((t, i): Schlag => ['holz', t, 0.24 - i * 0.045, 1.6, 3000])],
+};
 const tanzt = (f: FilmTon, w: World): void => {
   const { starr, plumps } = w.workshop.spiel;
-  if (starr >= 0) {
-    f.musik.halte();
-    // Wer so schief steht, zittert ein bisschen.
-    if (starr > 0.6 && starr < 2.2) f.einmal('zittern', () => f.nah(...[0, 0.11, 0.21, 0.33, 0.42, 0.55].map((t, i) => ['holz', t, 0.05 - i * 0.005, 1.7 + (i % 3) * 0.15] as const)));
-  } else if (plumps < 0) f.musik.weiter(0.2);
-  // Erst eine Pause, dann fallen alle um, jeder mit seinem eigenen Gewicht.
-  if (plumps >= 0.95) f.einmalImKapitel('plumps', () => f.nah(...[0, 0.13, 0.22, 0.38, 0.62].flatMap((t, i) => [['wumms', t, 0.38 - i * 0.03, 0.85 + i * 0.12, 900], ['holz', t + 0.01, 0.18, 0.7 + i * 0.13, 1800]] as const)));
+  // Stopp heißt still: Außer Funzels Schritten rührt sich nichts.
+  if (starr >= 0) f.musik.halte();
+  else if (plumps < 0) f.musik.weiter(0.2);
+  FIGUREN.forEach(({ kind }, i) => {
+    const t = plumps - LIEGT - FALL[i]!;
+    if (plumps >= 0 && t >= 0 && t < 0.4) f.einmalImKapitel(`plumps/${kind}`, () => f.nah(...(PLUMPS[kind] ?? [])));
+  });
   schritte(f, w);
 };
 const tanz = (tempo: number): Szene => ({ musik: { stück: SPIELUHR, mit: DOSE, tempo, laut: 0.76 }, weiter: tanzt });

@@ -70,7 +70,7 @@ export const buchtunnel: Model<TunnelState> = {
         g.box(1, 0.12, 0.02, 0.95, y + 1.02, z, k, DRY);
         g.box(0.26, 0.5, 0.02, -0.85, y + 0.6, z, k, DRY);
         g.box(0.42, 0.12, 0.02, -0.85, y + 1.08, z, k, DRY);
-        for (const [wx, wr] of [[-0.8, 0.27], [-0.2, 0.27], [0.45, 0.27], [1.05, 0.27]] as const) { g.cyl(wr, wr, 0.02, wx, y - 0.17, z, k, { rx: Math.PI / 2, snow: 0 }, 14); g.cyl(0.13, 0.13, 0.024, wx, y - 0.17, z + 0.002, 0xf7efda, { rx: Math.PI / 2, snow: 0 }, 10); }
+        for (const [wx, wr] of [[-0.8, 0.27], [-0.2, 0.27], [0.45, 0.27], [1.05, 0.27]] as const) { g.cyl(wr, wr, 0.02, wx, y - 0.17, z, k, { rx: Math.PI / 2, snow: 0 }, 14); g.cyl(0.13, 0.13, 0.02, wx, y - 0.17, z + 0.004, 0xf7efda, { rx: Math.PI / 2, snow: 0 }, 10); }
         for (let q = 0; q < 3; q++) g.cyl(0.14 + q * 0.06, 0.14 + q * 0.06, 0.02, -0.65 + q * 0.42, y + 1.42 + q * 0.06, z, 0x9a917f, { rx: Math.PI / 2, snow: 0 }, 12);
         druck(g, '87', 0, 1.35, z, 0x7a2a26, { groesse: 0.62 });
       } else {

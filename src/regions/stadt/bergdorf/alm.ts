@@ -213,7 +213,7 @@ function stall(g: Geo): void {
   // Leckstein am Strick, rund geleckt; Decke für kalte Nächte
   stab(g, [RECHTS - 0.1, F + 1.5, -0.35], [RECHTS - 0.1, F + 0.85, -0.35], 0.01, C.stroh); g.ball(0.1, RECHTS - 0.1, F + 0.78, -0.35, WARE.salz, { ...STEIN, sx: 0.7 }, 7);
   g.box(0.03, 0.5, 0.56, RECHTS - 0.03, F + 0.95, 0.42, 0xa8362f, STOFF);
-  for (const y of [0.08, 0.4]) g.box(0.034, 0.045, 0.565, RECHTS - 0.031, F + 0.95 + y, 0.42, C.leinen, STOFF);
+  for (const y of [0.08, 0.4]) g.box(0.04, 0.045, 0.565, RECHTS - 0.031, F + 0.95 + y, 0.42, C.leinen, STOFF);
   lantern(g, ...LATERNE.stall, 0.9);
 }
 

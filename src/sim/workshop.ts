@@ -117,7 +117,7 @@ export type ElfLook = 'bart' | 'zopf' | 'brille' | 'rund' | 'jung';
 export type Elf = {
   id: number; name: string; job: string; x: number; y: number; z: number; floor: number; heading: number; goal: number; phase: number; pose: ElfPose; hold: ElfHold;
   /** kurzzeitige Reaktion, überdeckt die Haltung */
-  act: ElfPose | null; hue: number; look: ElfLook; size: number; asleep: boolean; ready: boolean; /** lächelt in den Bart */ lacht: boolean; /** hält die Laterne ganz klein */ funzelt: boolean; /** Wie fest im Schlaf der Arm um den Teddy liegt, 0…1 */ umarmt: number; /** Farbspritzer des Tages (Farbton 0…1), nach dem Schlafen ist der Kittel wieder sauber */ kleckse: number[]; note: string;
+  act: ElfPose | null; hue: number; look: ElfLook; size: number; asleep: boolean; ready: boolean; /** lächelt in den Bart */ lacht: boolean; /** Wie klein die Laterne gedreht ist, 0…1 */ funzelt: number; /** Wie fest im Schlaf der Arm um den Teddy liegt, 0…1 */ umarmt: number; /** Farbspritzer des Tages (Farbton 0…1), nach dem Schlafen ist der Kittel wieder sauber */ kleckse: number[]; note: string;
   post: PostId | null; /** bedient gerade diese Station */ station: StationId | null; shift: 0 | 1; bed: number; script: Script | null; visible: boolean;
   /** steht auf dem Boden und ist damit im Weg; nicht im Bett, auf Leiter oder Stange */
   solid: boolean; /** reserviertes Ziel oder Standplatz */ dest: Spot | null; /** Warteplatz vor Leiter oder Stange */ slot: Spot | null;
@@ -233,7 +233,7 @@ export class Factory {
     const mk = (name: string, job: string, look: ElfLook, hue: number, o: Partial<Elf> = {}): Elf => {
       const e: Elf = {
         id: this.elves.length, name, job, x: 0, y: 0, z: 68.2, floor: 0, heading: 0, goal: 0, phase: this.elves.length * 2.3, pose: 'steh', hold: '', act: null, hue, look,
-        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, lacht: false, funzelt: false, umarmt: 0, kleckse: [], note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, solid: true, dest: null, slot: null, ...o,
+        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, lacht: false, funzelt: 0, umarmt: 0, kleckse: [], note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, solid: true, dest: null, slot: null, ...o,
       };
       this.elves.push(e);
       return e;
@@ -459,7 +459,7 @@ export class Factory {
     this.wunsch.step(dt);
     this.spiel.step(dt);
     this.nachtwache.lacht = this.spiel.starr > 0.6 || this.nachtwache.hold === 'teddy' || this.nachtwache.pose === 'pst';
-    this.nachtwache.funzelt = this.nachtwache.pose === 'pst' && (this.laterne ?? 0) < 0.5;
+    this.nachtwache.funzelt = 1 - (this.laterne ?? (this.nachtwache.pose === 'pst' ? 0 : 1));
     this.flow(dt * (this.wunsch.gift?.state === 'werk' ? HURRY : 1), (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
     for (const e of this.elves) {
       if (e.script?.next().done) e.script = null;

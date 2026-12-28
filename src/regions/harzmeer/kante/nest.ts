@@ -1,5 +1,5 @@
 /** Das Nest der Nachbarin: eine echte Maus im Hohlraum unter der Stadt. Für sie ist die Welt eine warme Kiste. */
-import { TAU, makeRng } from '../../../core/math.ts';
+import { TAU, clamp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Draw, InteriorPlan } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
@@ -65,6 +65,11 @@ export const decke: Draw = (g) => tuch(g, 'nest/decke', (u, v, off = 0) => {
   const a = -0.3 + u * 1.75, b = -1.2 + v * 2.85, k = 1.05 + off + 0.018 * Math.sin(u * 17 + v * 5);
   return [0.35 + 2.05 * k * Math.sin(a), 0.92 + 1.12 * k * Math.cos(a) * Math.cos(b), 1.2 * k * Math.cos(a) * Math.sin(b)];
 }, 14, 14);
+/** Dasselbe Tuch über die ganze Maus gezogen */
+export const hügel: Draw = (g) => tuch(g, 'nest/hügel', (u, v, off = 0) => {
+  const a = -1.62 + u * 3.24, b = -1.2 + v * 2.85, k = 1.05 + off + 0.02 * Math.sin(u * 19 + v * 5) + 0.025 * Math.sin(u * 7 - v * 9);
+  return [-0.15 + 2.5 * k * Math.sin(a), 0.7 + 1.5 * k * Math.max(-0.2, Math.cos(a)) ** 0.8 * Math.cos(b) || 0.7, 0.1 + 1.45 * k * Math.sqrt(Math.max(0.02, Math.cos(a))) * Math.sin(b)];
+}, 18, 10);
 export const rumpf: Draw = (g) => { leib(g); decke(g); };
 /** Ausgebreitet, größer als sie: hängt vor ihr aus dem Nest und läuft auf dem Steg aus. Ursprung in der Mitte der Oberkante */
 export const ausgebreitet: Draw = (g) => tuch(g, 'nest/ausgebreitet', (u, v, off = 0) => {
@@ -108,6 +113,28 @@ export const socke: Draw = (g) => {
     for (let k = -2; k <= 2; k++) g.box(0.03, 0.13, 0.02, X + s * 0.79, Y + k * 0.2 - 0.065, Z, ROT, { snow: 0 });
   }
   digits(g, 86, X, Y, Z + 0.012, 0.78, GRÜN);
+};
+/** Dieselbe Socke leer und flach, von der Seite: Bund oben, Ferse, Spitze nach rechts. Steht auf der Sohle, 3,2 hoch. */
+export const sockeGanz: Draw = (g) => {
+  const ROT = 0xc23b34, CREME = 0xe4d6ba, GRÜN = 0x3f7a5a, N = 28, M = 20, KNICK = 0.46, FUSS = 0.7;
+  const mitte = (t: number): readonly [number, number, number] => {
+    const w = clamp((t - KNICK) / (FUSS - KNICK)) * (Math.PI / 2);
+    return [0.62 * (1 - Math.cos(w)) + Math.max(0, t - FUSS) * 4.4, 0.66 + 0.62 * (1 - Math.sin(w)) + Math.max(0, KNICK - t) * 4, w];
+  };
+  const haut = (t: number, a: number, off: number): V3 => {
+    const [x, y, w] = mitte(t), R = (0.66 + 0.05 * Math.sin(t * 40) * 0.3 + off) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.86) / 0.14) ** 2.4)), c = Math.cos(a) * R;
+    return [x + Math.cos(w) * c, y + Math.sin(w) * c, Math.sin(a) * R * 0.62];
+  };
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N, bund = i < 4;
+    sheet(g, `nest/ganz${i}`, M, 1, (u, v) => haut(t0 + (t1 - t0) * v, u * TAU, bund ? 0.09 : 0), bund || i > N - 6 ? GRÜN : Math.floor(i / 2) % 2 ? CREME : ROT, { stuff: 'stoff', both: bund, snow: 0 });
+    if (i > 11 && i < 20) sheet(g, `nest/ganzferse${i}`, 10, 1, (u, v) => haut(t0 + (t1 - t0) * v, Math.PI * (0.55 + u * 0.9), 0.03), GRÜN, { stuff: 'stoff', snow: 0 });
+  }
+  // Von beiden Seiten zu lesen
+  for (const ry of [0, Math.PI]) g.at(0, 0, 0, ry, () => {
+    g.box(0.96, 0.7, 0.06, 0, 1.75, 0.42, CREME, { stuff: 'stoff', snow: 0 });
+    digits(g, 86, 0, 2.1, 0.49, 0.5, GRÜN);
+  });
 };
 /** Kopf, Drehpunkt im Nacken: Die Nase zeigt nach vorn links. Augen, Mund und Pfoten sind eigene Teile am selben Ort. */
 const amKopf = (draw: Draw): Draw => (g) => g.at(0, 0, 0, -0.62, () => draw(g));

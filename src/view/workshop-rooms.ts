@@ -42,7 +42,7 @@ export function buildRooms(): Rooms {
   /* Hülle */
   for (const r of ROOMS) shell(base, near, r);
   const W = WORKSHOP;
-  base.box(0.4, W.y1 - W.wingY + 0.4, ZF - Z0, W.wingX - 0.2, W.wingY - 0.3, (ZF + Z0) / 2, 0x6b4a30);
+  base.box(0.4, W.y1 - W.wingY + 0.39, ZF - Z0, W.wingX - 0.205, W.wingY - 0.29, (ZF + Z0) / 2, 0x6b4a30);
   // Außenwände, sonst sähe man durch den Berg
   base.box(0.3, W.wingY - W.y0, ZF - Z0, W.x0 - 0.15, W.y0, (ZF + Z0) / 2, 0x8f6632);
   base.box(0.3, W.y1 - W.y0, ZF - Z0, W.x1 + 0.15, W.y0, (ZF + Z0) / 2, 0x6a7fa0);
@@ -52,8 +52,8 @@ export function buildRooms(): Rooms {
     base.box(0.02, roomTop(e) - unten, ZF - Z0, e.x0 === W.x0 ? e.x0 + 0.01 : e.x1 - 0.01, unten, (ZF + Z0) / 2, e.wall, { stuff: e.stuff[0], snow: 0 });
   }
   // Rahmen der Schnittkante
-  const beamX = (x0: number, x1: number, y: number, h = 0.42) => base.box(x1 - x0, h, 0.42, (x0 + x1) / 2, y, ZF - 0.18, BEAM, { snow: 0.25 });
-  const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.44, x, y0, ZF - 0.17, BEAM, { snow: 0.25 });
+  const beamX = (x0: number, x1: number, y: number, h = 0.42) => base.box(x1 - x0 - 0.02, h, 0.42, (x0 + x1) / 2, y, ZF - 0.18, BEAM, { snow: 0.25 });
+  const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.45, x, y0, ZF - 0.175, BEAM, { snow: 0.25 });
   beamX(W.x0 - 0.2, W.x1 + 0.2, W.y0);
   beamX(W.x0 - 0.2, W.x1 + 0.2, F[1] - 0.4);
   beamX(W.x0 - 0.2, W.x1 + 0.2, F[2] - 0.4);
@@ -92,7 +92,7 @@ export function buildRooms(): Rooms {
   /* Rutschen */
   const chute = (pts: number[][], c: number, lip: number, w = 0.56) => {
     base.add(sweep(pts, [[-w - 0.08, 0.3], [-w, 0.3], [-w, -0.02], [w, -0.02], [w, 0.3], [w + 0.08, 0.3], [w + 0.08, -0.1], [-w - 0.08, -0.1]]), 0, 0, 0, 1, 1, 1, c, { snow: 0.8 });
-    for (const s of [-w - 0.04, w + 0.04]) base.add(sweep(pts, [[s - 0.06, 0.29], [s - 0.06, 0.37], [s + 0.06, 0.37], [s + 0.06, 0.29]].reverse() as [number, number][]), 0, 0, 0, 1, 1, 1, lip, { snow: 0.6 });
+    for (const s of [-w - 0.04, w + 0.04]) base.add(sweep(pts, [[s - 0.06, 0.29], [s - 0.06, 0.37], [s + 0.06, 0.37], [s + 0.06, 0.29]]), 0, 0, 0, 1, 1, 1, lip, { snow: 0.6 });
   };
   const s1 = track(['rutsche1', 'rutsche2']);
   chute(s1.filter((p) => p[0] > -112 || p[2] < LINE_Z - 0.65), 0x2f8f8a, 0xf2c14e);
@@ -157,7 +157,7 @@ function shell(g: Geo, n: Geo, r: Room): void {
     const mx = (xs[i]! + xs[i + 1]!) / 2, mz = (zs[k]! + zs[k + 1]!) / 2;
     if (holes.some((h) => mx > h[0] && mx < h[1] && mz > h[2] && mz < h[3])) continue;
     g.box(xs[i + 1]! - xs[i]!, slab, zs[k + 1]! - zs[k]!, mx, y0 - slab, mz, r.ground, { stuff: r.stuff[1], snow: r.stuff[1] === 'stein' ? 0.1 : 0.2 });
-    if (r.floor) g.box(xs[i + 1]! - xs[i]!, 0.02, zs[k + 1]! - zs[k]!, mx, y0 - slab - 0.012, mz, 0xd9c8a8, plain);
+    if (r.floor) g.box(xs[i + 1]! - xs[i]!, 0.012, zs[k + 1]! - zs[k]!, mx, y0 - slab - 0.012, mz, 0xd9c8a8, plain);
   }
   for (const h of holes) if (h[1] - h[0] < 2) for (const [x, z, a, b] of [[(h[0] + h[1]) / 2, h[3], h[1] - h[0] + 0.12, 0.08], [h[0], (h[2] + h[3]) / 2, 0.08, h[3] - h[2]], [h[1], (h[2] + h[3]) / 2, 0.08, h[3] - h[2]]] as const) g.box(a, 0.07, b, x, y0, z, 0xd8a94a);
   if (r.floor === 3 || r.id === 'holz') g.box(w, 0.3, D, cx, y1, (Z0 + ZF) / 2, 0xd9c8a8, plain);
@@ -180,12 +180,12 @@ function shell(g: Geo, n: Geo, r: Room): void {
     for (const [s, c] of [[-1, r], [1, q ?? r]] as const) {
       const x = r.x1 + s * 0.07;
       g.box(0.14, top - y0, 2.2, x, y0, Z0 + 1.1, c.wall, { stuff: c.stuff[0], snow: 0 });
-      g.box(0.15, 0.95, 2.22, x, y0, Z0 + 1.1, c.trim, { stuff: 'latten' });
+      g.box(0.145, 0.95, 2.22, x + s * 0.0025, y0, Z0 + 1.1, c.trim, { stuff: 'latten' });
       if (r.id === 'holz') continue;
       g.box(0.14, top - y0 - 3.3, 4.9, x, y0 + 3.3, Z0 + 4.65, c.wall, { stuff: c.stuff[0], snow: 0 });
     }
     g.box(0.34, 3.3, 0.16, r.x1, y0, Z0 + 2.26, 0xe2cfa4);
-    if (r.id !== 'holz') g.box(0.34, 0.16, 4.9, r.x1, y0 + 3.2, Z0 + 4.65, 0xe2cfa4);
+    if (r.id !== 'holz') g.box(0.34, 0.16, 4.92, r.x1, y0 + 3.2, Z0 + 4.66, 0xe2cfa4);
   }
   for (const [x, y, z] of r.lamps) {
     const at = y0 + y;
@@ -198,7 +198,7 @@ function shell(g: Geo, n: Geo, r: Room): void {
 }
 
 function conveyor(g: Geo, pts: readonly (readonly number[])[], floor: number): void {
-  for (const s of [-0.6, 0.6]) g.add(sweep(pts, [[s - 0.05, -0.16], [s - 0.05, 0.04], [s + 0.05, 0.04], [s + 0.05, -0.16]].reverse() as [number, number][]), 0, 0, 0, 1, 1, 1, 0x3f6f78, { snow: 0.6 });
+  for (const s of [-0.6, 0.6]) g.add(sweep(pts, [[s - 0.05, -0.16], [s - 0.05, 0.04], [s + 0.05, 0.04], [s + 0.05, -0.16]]), 0, 0, 0, 1, 1, 1, 0x3f6f78, { snow: 0.6 });
   let run = 0, leg = 0.4;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1]!, b = pts[i]!, l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!), ry = Math.atan2(b[0]! - a[0]!, b[2]! - a[2]!);
@@ -218,9 +218,9 @@ const rollGeo = new THREE.CylinderGeometry(1, 1, 1, 8).rotateX(HALF).toNonIndexe
 
 /** Regal mit offenen Fächern */
 function shelf(g: Geo, x: number, y: number, z: number, w: number, rows: number, rowH: number, d: number, c: number): void {
-  for (let i = 0; i <= rows; i++) g.box(w, 0.08, d, x, y + 0.12 + i * rowH, z, c);
+  for (let i = 0; i <= rows; i++) g.box(w, 0.08, d - 0.01, x, y + 0.12 + i * rowH, z, c);
   for (const s of [-1, 1]) g.box(0.1, rows * rowH + 0.24, d, x + s * (w / 2), y, z, c);
-  g.box(w, rows * rowH + 0.2, 0.04, x, y, z - d / 2 + 0.02, new THREE.Color(c).multiplyScalar(0.7).getHex());
+  g.box(w, rows * rowH + 0.18, 0.04, x, y + 0.01, z - d / 2 + 0.03, new THREE.Color(c).multiplyScalar(0.7).getHex());
 }
 function toy(g: Geo, k: (typeof TOYS)[number], x: number, y: number, z: number, s: number, ry: number, hue: number): void {
   const c = new THREE.Color().setHSL(hue, 0.62, 0.52);
@@ -313,8 +313,8 @@ function plan3(g: Geo, n: Geo): void {
   g.box(5.6, 2.1, 0.1, -80.8, y + 1.75, 67.1, DARK);
   g.box(5.4, 1.9, 0.12, -80.8, y + 1.85, 67.12, 0x2c5f94);
   for (const s of [-1, 1]) g.box(0.12, 3.9, 0.12, -80.8 + s * 2.6, y, 67.05, DARK);
-  for (let i = 1; i < 12; i++) n.box(0.012, 1.9, 0.125, -83.5 + i * 0.45, y + 1.85, 67.125, 0x4d7fb2);
-  for (let i = 1; i < 5; i++) n.box(5.4, 0.012, 0.125, -80.8, y + 1.85 + i * 0.38, 67.125, 0x4d7fb2);
+  for (let i = 1; i < 12; i++) n.box(0.012, 1.89, 0.125, -83.5 + i * 0.45, y + 1.855, 67.125, 0x4d7fb2);
+  for (let i = 1; i < 5; i++) n.box(5.39, 0.012, 0.125, -80.8, y + 1.85 + i * 0.38, 67.125, 0x4d7fb2);
   for (const x of [-81.75, -79.9]) {
     g.box(0.34, 0.07, 0.02, x, y + 2.74, 67.2, 0xffe27a);
     for (const s of [-1, 1]) g.box(0.2, 0.07, 0.02, x + 0.12, y + 2.74 + s * 0.06, 67.2, 0xffe27a, { rz: -s * 0.75 });
@@ -341,7 +341,7 @@ function plan3(g: Geo, n: Geo): void {
   for (let i = 0; i < 22; i++) n.box(0.12, 0.4 + ((i * 5) % 4) * 0.06, 0.32, -78.4 + (i % 11) * 0.19, y + 1.76 + Math.floor(i / 11) * 0.8, 65.45, RAINBOW[(i * 3) % 7]!, { rz: i % 5 === 4 ? 0.16 : 0 });
   // Erfindung unter der Decke: ein Fahrrad mit Flügeln
   g.at(-83.6, y + 3.5, 71.6, 0.3, () => {
-    for (const x of [-0.4, 0.4]) g.torus(0.26, 0.025, x, 0, 0, 0x3a3a40);
+    for (const x of [-0.4, 0.4]) g.torus(0.26, 0.028, x, 0, 0, 0x3a3a40);
     g.beam([-0.4, 0, 0], [0, 0.3, 0], 0.025, RED);
     g.beam([0.4, 0, 0], [0, 0.3, 0], 0.025, RED);
     g.beam([-0.4, 0, 0], [0.4, 0, 0], 0.025, RED);
@@ -430,7 +430,7 @@ function wood2(g: Geo, n: Geo): void {
     n.box(0.07, 0.62, 0.05, x, y + 1.2, Z0 + 0.18, 0xe0b060);
     if (k === 0) n.box(0.32, 0.16, 0.09, x, y + 1.8, Z0 + 0.18, 0x9aa2ab, { snow: 0.9 });
     else if (k === 1) n.box(0.26, 0.5, 0.03, x, y + 1.65, Z0 + 0.18, 0xb9c2c9, { rz: 0.1, snow: 0.9 });
-    else if (k === 2) n.torus(0.13, 0.03, x, y + 1.92, Z0 + 0.18, 0x9aa2ab);
+    else if (k === 2) n.torus(0.13, 0.03, x, y + 1.92, Z0 + 0.19, 0x9aa2ab);
     else n.cone(0.07, 0.3, x, y + 1.8, Z0 + 0.18, 0xb9c2c9, {}, 7);
   }
   // Fensterbrett-Regal mit unbemalten Musterstücken
@@ -473,7 +473,7 @@ function sew2(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   g.cyl(0.78, 0.78, 0.18, sx, y + 2.7, 69, 0xc75c7a, { snow: 0.7 }, 20);
   g.cone(0.5, 0.5, sx, y + 2.88, 69, BRASS, { snow: 1 }, 18);
   glass.push(new THREE.CylinderGeometry(0.74, 0.74, 2.2, 24, 1, true).translate(sx, y + 1.6, 69).toNonIndexed());
-  for (let i = 0; i < 16; i++) g.ball(0.24 + (i % 3) * 0.05, sx + Math.sin(i * 2.4) * 0.38, y + 0.7 + (i % 4) * 0.2, 69 + Math.cos(i * 2.4) * 0.38, [0xfff6ea, 0xf6dfe4, 0xf2e6c8][i % 3]!, SOFT, 9);
+  for (let i = 0; i < 16; i++) g.ball(0.24 + (i % 3) * 0.05, sx + Math.sin(i * 2.42) * 0.36, y + 0.7 + (i % 4) * 0.2, 69 + Math.cos(i * 2.42) * 0.36, [0xfff6ea, 0xf6dfe4, 0xf2e6c8][i % 3]!, SOFT, 9);
   g.beam([sx + 0.5, y + 2.9, 69.3], [sx + 0.55, y + 2.75, 70.6], 0.12, BRASS, { snow: 1 });
   // Stoffballen-Wand und Garnrollenregal
   for (let i = 0; i < 12; i++) g.cyl(0.17, 0.17, 2.4, -94.6 + (i % 6) * 0.38, y + 1.2 + Math.floor(i / 6) * 0.42 - 1.2 + 0.2, 65.5, [0xd8627e, 0xf2c14e, 0x6fb0c8, 0xa9713f, 0x86b070, 0xf4ead2][(i * 5) % 6]!, { rx: 0.05, ...SOFT }, 12);
@@ -524,7 +524,7 @@ function paint2(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   // Das Bild darauf. Nahdetails haben ihren eigenen Rahmen.
   n.at(mx - 1.7, y, 69.2, 0.35, () => {
     n.ball(0.16, -0.2, 1.42, 0.1, 0xf4cc3e, { sz: 0.1 }, 12);
-    n.box(0.9, 0.2, 0.02, 0, 0.98, 0.09, 0x7fb060, { rx: -0.1 });
+    n.box(0.9, 0.2, 0.02, 0, 0.98, 0.094, 0x7fb060, { rx: -0.1 });
     n.box(0.3, 0.26, 0.02, 0.2, 1.12, 0.1, RED, { rx: -0.1 });
     n.cone(0.24, 0.18, 0.2, 1.38, 0.07, 0x7a4a30, { sz: 0.08 }, 4);
   });
@@ -586,7 +586,7 @@ function gears1(g: Geo, n: Geo): void {
   g.box(1, 0.3, 1, -112.6, y, 70, IRON);
   // Schalttafel mit Lämpchen und Hebeln
   g.box(2.6, 1.2, 0.6, -107.4, y, 73.2, 0xa83f32, { snow: 0.4 });
-  g.box(2.6, 0.7, 0.08, -107.4, y + 1.1, 73, 0xc25a44, { rx: -0.5, snow: 0.4 });
+  g.box(2.62, 0.7, 0.08, -107.4, y + 1.1, 73, 0xc25a44, { rx: -0.5, snow: 0.4 });
   g.box(2.72, 0.09, 0.7, -107.4, y + 0.06, 73.2, BRASS);
   g.box(2.72, 0.07, 0.66, -107.4, y + 1.0, 73.2, BRASS);
   for (const [i, x] of [-108.2, -107.4, -106.6].entries()) {
@@ -643,7 +643,7 @@ function dorm1(g: Geo, n: Geo): void {
       g.box(1.84, 0.12, 1.05, x, b[1] - 0.16, b[2], OAK);
       g.box(1.78, 0.16, 0.98, x, b[1] - 0.05, b[2], 0xf2ead8, SOFT);
       polster(g, 0.46, 0.17, 0.72, x - 0.62, b[1] + 0.1, b[2], 0xffffff, SOFT);
-      g.box(1.84, 0.26, 0.06, x, b[1] - 0.2, b[2] + 0.53, Q[(c + t * 2) % 5]!);
+      g.box(1.86, 0.26, 0.06, x, b[1] - 0.2, b[2] + 0.53, Q[(c + t * 2) % 5]!);
       polster(n, 0.62, 0.09, 0.98, x + 0.54, b[1] + 0.1, b[2], Q[(c + t * 2) % 5]!, SOFT);
       n.box(0.12, 0.13, 0.02, x + 0.3, b[1] - 0.14, b[2] + 0.57, 0xffe27a, { rz: HALF / 2 });
     }
@@ -723,8 +723,8 @@ function cocoa1(g: Geo, n: Geo): void {
   n.ball(0.05, -83.3, y + 1.34, 65.7, 0xd42f2a, {}, 7);
   for (let i = 0; i < 3; i++) g.cyl(0.14, 0.14, 0.34, -82.4 + i * 0.36, y + 0.99, 65.6, [0x6b3f26, 0xf4cc3e, 0x3f8078][i]!, { snow: 0.7 }, 12);
   armchair(g, -77.2, y, 70.9, -0.6, 0xb5463c);
-  n.ball(0.22, -77.9, y + 0.12, 72.2, 0xe58ab0, {}, 12);
-  for (let i = 0; i < 3; i++) n.torus(0.21, 0.012, -77.9, y + 0.12, 72.2, 0xf2b8d0, { rx: i, ry: i * 1.3 });
+  n.ball(0.22, -76.2, y + 0.12, 72, 0xe58ab0, {}, 12);
+  for (let i = 0; i < 3; i++) n.torus(0.21, 0.012, -76.2, y + 0.12, 72, 0xf2b8d0, { rx: i, ry: i * 1.3 });
 }
 
 /** Murmelbahn: Zickzack an der Rückwand, rechts hebt ein Schaufelrad die Murmeln wieder hinauf. */
@@ -824,7 +824,7 @@ function bow0(g: Geo, n: Geo): void {
     const rx = -92.2 + (i % 6) * 0.86, ry = y + 1.95 + Math.floor(i / 6) * 0.95, c = i % 2 ? 0xf2c14e : WARE.band;
     g.cyl(0.33, 0.33, 0.24, rx, ry - 0.12, 65.35, c, { rx: HALF, snow: 0.5 }, 18);
     g.cyl(0.1, 0.1, 0.28, rx, ry - 0.14, 65.35, OAK, { rx: HALF }, 10);
-    n.box(0.18, 0.5 + (i % 3) * 0.15, 0.02, rx + 0.3, ry - 0.55 - (i % 3) * 0.15, 65.4, c);
+    n.box(0.18, 0.5 + (i % 3) * 0.15, 0.02, rx + 0.3, ry - 0.54 - (i % 3) * 0.15, 65.4, c);
   }
   g.box(5.4, 0.1, 0.4, -90.05, y + 1.4, 65.25, OAK);
   // Waage mit Zeiger und Stempelpresse
@@ -850,7 +850,7 @@ function bow0(g: Geo, n: Geo): void {
 function pack0(g: Geo, n: Geo): void {
   const y = FLOOR[0], x = -83;
   // Packmaschine: Turm mit Trichter, aus dem der Deckel kommt
-  for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.2, 2.5, 0.2, x + a * 1.1, y, LINE_Z + b * 0.92, 0xf2c14e, { snow: 0.7 });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.2, 2.4, 0.2, x + a * 1.1, y, LINE_Z + b * 0.92, 0xf2c14e, { snow: 0.7 });
   // Rahmen statt Deckel: Durch die Öffnung kommt der Karton
   for (const s of [-1, 1]) {
     g.box(2.7, 1.45, 0.34, x, y + 2.4, LINE_Z + s * 0.85, 0x2f66a3, { snow: 0.7 });
@@ -881,7 +881,7 @@ function plate(g: Geo, x: number, y: number, drop: number, c: number, draw: (g: 
   const h = w * 0.84, size = w / 1.55;
   const z = Z0 + 0.42;
   g.box(w, h, 0.06, x, y - h / 2, z, c, { snow: 0.6 });
-  g.box(w - 0.14, h - 0.14, 0.07, x, y - h / 2 + 0.07, z + 0.004, 0xfffaf0, { snow: 0.6 });
+  g.box(w - 0.14, h - 0.14, 0.06, x, y - h / 2 + 0.07, z + 0.009, 0xfffaf0, { snow: 0.6 });
   for (const s of [-1, 1]) {
     for (let k = 0; k * 0.12 < drop; k++) g.torus(0.045, 0.012, x + s * (w / 2 - 0.16), y + h / 2 + 0.05 + k * 0.12, z, BRASS, { ry: k % 2 ? HALF : 0 });
     g.ball(0.035, x + s * (w / 2 - 0.16), y + h / 2 - 0.07, z + 0.05, BRASS, {}, 7);
@@ -949,7 +949,7 @@ function test0(g: Geo, n: Geo): void {
   // Fünf davon sind nachts unterwegs, die zeichnet view/workshop.ts
   for (const i of [1, 6, 7, 8, 9, 10, 11, 12, 13, 14]) toy(n, TOYS[(i * 3) % 7]!, -78.2 + (i % 5) * 0.9, y + 1.4 + Math.floor(i / 5) * 0.95, 65.55, 0.85, ((i * 7) % 5 - 2) * 0.18, (i * 0.37) % 1);
   // Große Messlatte und Urkunde mit Häkchen
-  g.box(0.3, 3, 0.08, -73.4, y + 0.95, Z0 + 0.08, CREAM);
+  g.box(0.3, 3, 0.08, -73.4, y + 0.96, Z0 + 0.08, CREAM);
   for (let i = 0; i < 14; i++) n.box(i % 2 ? 0.12 : 0.22, 0.03, 0.02, -73.46 + (i % 2 ? 0 : 0.03), y + 1.1 + i * 0.2, Z0 + 0.13, 0xd8413a);
   g.box(1.3, 1.1, 0.08, -71.9, y + 2.3, Z0 + 0.08, 0xfffaf0);
   g.box(0.16, 0.5, 0.05, -72.1, y + 2.45, Z0 + 0.14, 0x3f9a5c, { rz: 0.75 });
@@ -1000,7 +1000,9 @@ function festive(n: Geo): void {
 /** Was beim Arbeiten liegen bleibt; alles vor den Bahnen, wo niemand geht */
 function mess(n: Geo): void {
   const [E, G, C, D] = FLOOR, rng = makeRng(77), r = (a: number, b: number) => a + rng() * (b - a);
-  const flat = (x: number, y: number, z: number, w: number, d: number, c: number, stuff: Stuff = 'lack') => n.box(w, 0.012, d, x, y + rng() * 0.012, z, c, { ry: r(0, 3), stuff, snow: 0.05 });
+  let lage = 0;
+  // Vier Lagen im Wechsel: So liegen verschiedenfarbige Reste nie gleich hoch.
+  const flat = (x: number, y: number, z: number, w: number, d: number, c: number, stuff: Stuff = 'lack') => n.box(w, 0.012, d, x, y + (lage++ % 4) * 0.004 + rng() * 0.001, z, c, { ry: r(0, 3), stuff, snow: 0.05 });
   // Kessel: Kohleneimer und verlorene Stücke auf dem Weg zum Feuer
   n.cyl(0.3, 0.22, 0.42, -104.6, E, 72.9, IRON, {}, 12);
   for (let i = 0; i < 7; i++) n.ball(0.12, -104.6 + Math.sin(i * 2.4) * 0.13, E + 0.42, 72.9 + Math.cos(i * 2.4) * 0.13, 0x2f2c2b, { snow: 0.4 }, 6);

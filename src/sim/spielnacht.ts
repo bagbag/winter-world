@@ -5,6 +5,7 @@ import type { World } from './world.ts';
 
 /**
  * Wenn die Wichtel schlafen, klettern fünf Spielzeuge aus dem Prüfregal und tanzen. Schaut jemand herein, bleibt ihre Uhr stehen: Stopp!
+ * Die verrückten Lagen gehören schon zum Tanz. Beim „Stopp!“ bewegt sich nichts mehr dorthin, es hört nur auf.
  * Später sucht der Teddy einen weichen Platz, und die Nachtwache trägt ihn am Morgen zurück.
  *
  * Jede Haltung folgt allein aus Station und Zeit, deshalb springt nichts und es braucht keinen Zufall.
@@ -21,12 +22,20 @@ const E = FLOOR[0], G = FLOOR[1];
 export const KLEIN = 0.85;
 export const FIGUREN: readonly Figur[] = [
   { kind: 'teddy', fach: [-78.2, E + 2.35, 65.55], ry: -0.36, hue: 0, platz: [-74, 73.3, 0], h: 0.39, b: 0.26, t: 0.21 },
-  { kind: 'pferd', fach: [-74.6, E + 1.4, 65.55], ry: 0.18, hue: 0.48, platz: [-75.65, 73.2, -0.5], h: 0.42, b: 0.42, t: 0.17 },
-  { kind: 'kreisel', fach: [-75.5, E + 1.4, 65.55], ry: -0.18, hue: 0.11, platz: [-72.4, 73.1, 0], h: 0.38, b: 0.225, t: 0.225 },
+  { kind: 'pferd', fach: [-74.6, E + 1.4, 65.55], ry: 0.18, hue: 0.48, platz: [-75.65, 73.2, 0.7], h: 0.42, b: 0.42, t: 0.17 },
+  { kind: 'kreisel', fach: [-75.5, E + 1.4, 65.55], ry: -0.18, hue: 0.11, platz: [-73.1, 74.25, 0], h: 0.38, b: 0.225, t: 0.225 },
   { kind: 'bahn', fach: [-78.2, E + 1.4, 65.55], ry: -0.36, hue: 0, platz: [-73.1, 73.3, Math.PI / 2], h: 0.33, b: 0.37, t: 0.2 },
-  { kind: 'steine', fach: [-76.4, E + 1.4, 65.55], ry: 0.36, hue: 0.74, platz: [-71.5, 73.3, 0.2], h: 0.32, b: 0.35, t: 0.18 },
+  { kind: 'steine', fach: [-76.4, E + 1.4, 65.55], ry: 0.36, hue: 0.74, platz: [-74.9, 72, 0.2], h: 0.32, b: 0.35, t: 0.18 },
 ];
-const RUND = 0.9, SPRUNG = 1.9, STAFFEL = 0.35, UNTEN = 5;
+/** Wie weit der Takt je Sekunde schwingt */
+export const SCHLAG = TAU / 1.1;
+/** Dauer eines Kopfstandtanzes und eines Turms, dann von vorn */
+const KOPF = 8, TURM = 12;
+/** Sekunden, die jeder nach dem ersten umfällt, wie in `FIGUREN`: von oben nach unten, zuletzt der Kreisel */
+export const FALL: readonly number[] = [0.3, 0.6, 1.6, 0.85, 0];
+/** So lange nach dem Schreck liegen sie */
+const AUFSTEHEN = 3;
+const RUND = 0.75, SPRUNG = 1.9, STAFFEL = 0.35, UNTEN = 5;
 const SPRUNG_ALLE = SPRUNG + STAFFEL * (FIGUREN.length - 1) + 0.2;
 /** Mandels Schoß im roten Sessel */
 export const SCHOSS: V3 = [-77.24, G + 0.4, 71.36];
@@ -51,8 +60,10 @@ export class Spielnacht {
   starr = -1;
   /** Sekunden, seit der Schreck vorbei ist, −1 = tanzt oder steht wieder */
   plumps = -1;
-  /** Das wievielte „Stopp!“ dieser Nacht */
+  /** Das wievielte „Stopp!“ dieser Nacht. Danach wechseln sie den Tanz: Kopfstand oder Turm. */
   mal = 0;
+  /** Für eine Folge: Vor dieser Tanzzeit bemerken sie das Licht nicht. So hält jeder in der Lage an, die ins Bild gehört. */
+  stoppBei: number | null = null;
   frei = true;
   /** Hier wartet der Teddy auf seinem Weg */
   hält: Halte | null = null;
@@ -65,6 +76,8 @@ export class Spielnacht {
   private heimT = 0;
   /** Tanzzeit; sie läuft nur, wenn getanzt wird */
   private takt = 0;
+  /** Tanzzeit, zu der dieser Tanz begann */
+  private ab = UNTEN;
   private träger: Elf | null = null;
   private readonly w: World;
   constructor(w: World) {
@@ -73,10 +86,12 @@ export class Spielnacht {
 
   /** Beginnt an dieser Station, wie von selbst dorthin gekommen. */
   start(s: Exclude<Station, 'getragen' | 'abgestellt'>): void {
+    this.stoppBei = null;
     this.weiter(s);
     this.starr = this.plumps = this.gerade = -1;
     this.hält = this.augen = null;
     this.takt = s === 'tanz' ? UNTEN + 4 : 0;
+    this.ab = this.mal % 2 ? this.takt : UNTEN;
     this.andere = s === 'allein' || s === 'küche' || s === 'schoß' || s === 'heim' ? 'müde' : 'mit';
     if (s === 'küche') this.t = TUER / TEMPO;
   }
@@ -154,9 +169,11 @@ export class Spielnacht {
       this.starr += dt;
       if (this.schaut) return;
       this.starr = -1;
+      this.stoppBei = null;
       this.plumps = tanzt ? 0 : -1;
     } else if (this.plumps >= 0) {
       this.plumps += dt;
+      if (this.plumps >= AUFSTEHEN && this.plumps - dt < AUFSTEHEN) this.ab = this.takt;
       if (this.schaut && this.plumps < 0.7) this.plumps = -1, this.starr = 0.5;
       if (this.plumps < 4 || !this.frei) return;
       this.plumps = -1;
@@ -165,7 +182,7 @@ export class Spielnacht {
         this.weiter('allein');
       }
       return;
-    } else if (!hüpft && (tanzt || s === 'wach' || this.unterwegs) && this.schaut) {
+    } else if (!hüpft && (tanzt || s === 'wach' || this.unterwegs) && this.schaut && this.takt >= (this.stoppBei ?? 0)) {
       this.starr = 0;
       if (tanzt) this.mal++;
       return;
@@ -181,6 +198,7 @@ export class Spielnacht {
     else if (s === 'sprung' && this.t > SPRUNG_ALLE) {
       this.weiter('unten');
       this.takt = 0;
+      this.ab = UNTEN;
     } else if (s === 'unten' && this.takt > UNTEN) this.weiter('tanz');
     else if (s === 'allein' && this.strecke >= TUER) this.station = 'küche';
     else if (s === 'küche' && this.strecke >= WEG.len) this.weiter('schoß');
@@ -239,60 +257,82 @@ export class Spielnacht {
       y: p.y + h * (1 - Math.cos(p.rz) * Math.cos(p.rx)) + Math.abs(sz) * (f.b * KLEIN - h) + Math.abs(sx) * (f.t * KLEIN - h),
     };
   }
-  /** Am Platz wippen, nach fünf Sekunden richtig tanzen; dazu Erstarren und Umfallen */
+  /** Wer an anderen hängt, kippt mit ihnen: hebt auf, was `kippe` am Boden zurechtrückt. */
+  private ohneKippe(f: Figur, p: Haltung): Haltung {
+    const k = this.kippe(f, { ...p, x: 0, y: 0, z: 0 });
+    return { ...p, x: p.x - k.x, y: p.y - k.y, z: p.z - k.z };
+  }
+  /** Am Platz wippen, nach fünf Sekunden richtig tanzen; dazu Anhalten, Umfallen und Aufstehen */
   private tanz(i: number): Haltung {
-    const p = this.schritt(i);
-    if (this.starr < 0 && this.plumps < 0) return p;
-    const starr = this.verrückt(i, p), weit = Math.hypot(starr.x - p.x, starr.z - p.z) > 0.3 ? 0.6 : 0.12;
-    if (this.starr >= 0) return this.zwischen(p, starr, smooth(0, 0.4, this.starr), weit);
-    const q = this.plumps, liegt = this.liegt(i);
-    if (q < 2.6 || !this.frei) return this.zwischen(starr, liegt, smooth(0.9, 1.25, q), 0.05);
-    // Der Teddy steht auf und bleibt wach, die anderen nur, solange die Nacht noch jung ist
-    const müde = this.frei && within(this.w.hour, 1, 12);
-    return müde && i ? liegt : this.zwischen(liegt, müde ? this.steht(FIGUREN[0]!) : p, smooth(2.7, 3.8, q), 0.1);
-  }
-  private schritt(i: number): Haltung {
-    const f = FIGUREN[i]!, p = this.steht(f), t = this.takt, v = Math.max(0, t - UNTEN), k = smooth(0, 2.5, v), lauf = v < 2 ? (v * v) / 4 : v - 1, wipp = smooth(0.4 * i, 0.4 * i + 0.8, t);
-    const auf = Math.abs(Math.sin(t * 3.6 + (i % 2) * 0.6)) * wipp, hin = Math.sin(t * 3.6 + (i % 2) * 0.6) * wipp;
-    p.y += auf * (f.kind === 'bahn' ? 0.02 : lerp(0.05, 0.14, k));
-    p.rz = hin * lerp(0.06, 0.18, k);
-    if (f.kind === 'bahn') {
-      const a = lauf * 1.25;
-      p.x = -74 + Math.cos(a) * RUND;
-      p.z = 73.3 - Math.sin(a) * RUND;
-      p.ry = a + Math.PI / 2;
-      p.rz = hin * 0.04;
-    } else if (f.kind === 'kreisel') {
-      p.ry = lauf * 11;
-      p.rz = 0.14 * k + 0.02;
-    } else if (f.kind === 'steine') p.ry += Math.sin(t * 1.8) * 0.5 * k;
-    else if (f.kind === 'teddy') p.ry = Math.sin(t * 0.9) * 0.7 * k;
-    return p;
-  }
-  /** In dieser Lage hat sie das Licht erwischt */
-  private verrückt(i: number, p: Haltung): Haltung {
-    const a = this.mal % 2 === 1;
-    switch (FIGUREN[i]!.kind) {
-      case 'teddy': {
-        const [x, z, ry] = FIGUREN[1]!.platz;
-        return a ? { ...p, y: E, ry: 0, rz: Math.PI } : { ...p, x, y: E + 0.5, z, ry: ry + 0.4, rz: Math.PI };
-      }
-      case 'pferd': return { ...p, y: E, rz: a ? 0.75 : 0 };
-      case 'kreisel': return { ...p, y: E, ry: 0, rz: (a ? 0.62 : -0.62) * (1 - smooth(0, 0.5, this.gerade)) };
-      case 'bahn': return { ...p, y: E, rz: a ? Math.PI / 2 : -Math.PI / 2 };
-      default: return { ...p, y: E, rz: a ? 0.55 : -0.55 };
+    const f = FIGUREN[i]!, q = this.plumps;
+    if (this.starr < 0 && q < 0) return this.schritt(i, this.mal, this.takt - this.ab, 1);
+    // Ab hier zählt noch der Tanz, der gerade unterbrochen wurde. Wer im Hüpfen erwischt wird, setzt nur noch auf.
+    const steht = this.schritt(i, this.mal - 1, this.takt - this.ab, 1 - smooth(0, 0.12, this.starr >= 0 ? this.starr : 1));
+    if (f.kind === 'kreisel') steht.rz *= 1 - smooth(0, 0.5, this.gerade);
+    if (q < 0) return steht;
+    const liegt = this.liegt(i), ab = 0.9 + FALL[i]!, k = clamp((q - ab) / 0.36), nach = Math.max(0, q - ab - 0.36);
+    if (q < AUFSTEHEN || !this.frei) {
+      const p = this.zwischen(steht, liegt, k * k), feder = k < 1 ? 0 : Math.abs(Math.sin(nach * 13)) * Math.exp(-nach * 5) * 0.3;
+      // Der Kreisel fällt als Letzter: Erst schwankt er, immer weiter
+      if (f.kind === 'kreisel' && k === 0) p.rz += Math.sin((q - 0.9) * 9) * 0.16 * smooth(0.9, ab, q);
+      if (liegt.rx) p.rx -= Math.sign(liegt.rx) * feder;
+      else p.rz -= Math.sign(liegt.rz) * feder;
+      return p;
     }
+    // Der Teddy steht auf und bleibt wach, die anderen nur, solange die Nacht noch jung ist
+    const müde = within(this.w.hour, 1, 12);
+    return müde && i ? liegt : this.zwischen(liegt, müde ? this.steht(FIGUREN[0]!) : this.schritt(i, this.mal, this.takt - this.ab, 1), smooth(AUFSTEHEN, 3.9, q), 0.1);
+  }
+  /**
+   * Der Tanz `mal`, `c` Sekunden nach seinem Beginn. Alle wiegen sich im selben Takt von einer Seite zur anderen: am Rand stehen sie fest
+   * und am schiefsten, dazwischen hüpfen sie. `hüpf` 0…1: wie viel davon.
+   */
+  private schritt(i: number, mal: number, c: number, hüpf: number): Haltung {
+    const f = FIGUREN[i]!, p = this.steht(f), t = this.takt, v = Math.max(0, t - UNTEN), lauf = v < 2 ? (v * v) / 4 : v - 1, seite = i % 2 ? -1 : 1;
+    const da = smooth(0.4 * i, 0.4 * i + 0.8, t), k = smooth(0, 2, v), wild = lerp(0.12, 1, k) * da, hin = Math.sin(t * SCHLAG) * seite, auf = Math.abs(Math.cos(t * SCHLAG)) * wild * hüpf;
+    const turm = Math.abs(mal) % 2 === 1 && mal > 0;
+    if (f.kind === 'bahn') {
+      const a = lauf * 1.25 + (turm ? 3.4 : 0);
+      return { ...p, x: -74 + Math.cos(a) * RUND, z: 73.3 - Math.sin(a) * RUND, ry: a + Math.PI / 2, rz: k * Math.max(0, 0.62 + 0.62 * (turm ? -hin : hin)) };
+    }
+    if (f.kind === 'kreisel') return { ...p, ry: lauf * 7, rz: 0.02 + 0.6 * k };
+    if (turm) {
+      const u = c % TURM, g = smooth(2.4, 5, u) * (1 - smooth(TURM - 3, TURM - 2, u)), wie = hin * seite, pferd: Haltung = { ...this.steht(FIGUREN[1]!), rz: 0.13 * wie * lerp(0.6, 1, g) };
+      pferd.y += auf * 0.05;
+      if (f.kind === 'pferd') return pferd;
+      const [teddy, block] = [FIGUREN[0]!, FIGUREN[4]!], oben: Haltung = { ...this.auf(FIGUREN[1]!, pferd, 0.5), ry: 0.45, rz: lerp(0.1, 0.36, g) * wie };
+      const hoch = (von: number, bis: number): number => smooth(von, von + 0.8, u) * (1 - smooth(bis, bis + 0.8, u));
+      const reitet = this.zwischen({ ...this.steht(teddy), y: p.y + (i ? 0 : auf * 0.16), rz: 0.35 * wie * wild }, this.ohneKippe(teddy, oben), hoch(0.9, TURM - 1.2), 0.55);
+      if (f.kind === 'teddy') return reitet;
+      const kopf: Haltung = { ...this.auf(teddy, oben, 0.63), ry: 0.6, rz: lerp(0.12, 0.42, g) * wie };
+      return this.zwischen({ ...p, y: p.y + auf * 0.12, rz: 0.4 * hin * wild }, this.ohneKippe(block, kopf), hoch(2.1, TURM - 2.1), 0.7);
+    }
+    p.y += auf * 0.17;
+    if (f.kind === 'teddy') {
+      // Vier Sekunden hin und her, dann hüpft er auf dem Kopf weiter
+      const u = Math.max(0, c) % KOPF, kopf = smooth(3.6, 4.3, u) + smooth(KOPF - 0.8, KOPF, u);
+      return { ...p, y: p.y + Math.sin((kopf % 1) * Math.PI) * 0.5, ry: k * (0.55 + Math.sin(t * SCHLAG * 0.5) * 0.4), rz: Math.PI * kopf + 0.34 * hin * wild };
+    }
+    if (f.kind === 'pferd') return { ...p, rz: wild * (0.36 + 0.44 * hin) };
+    return { ...p, ry: p.ry + Math.sin(t * SCHLAG * 0.5) * 0.6 * k, rz: 0.5 * hin * wild };
+  }
+  /** Mitten auf `f`, `h` über seinem Fuß; kippt mit ihm */
+  private auf(f: Figur, p: Haltung, h: number): Haltung {
+    const s = Math.sin(p.rz) * h, fuß = f.kind === 'pferd' ? this.kippe(f, p) : p;
+    return { ...p, x: fuß.x - s * Math.cos(p.ry), y: fuß.y + Math.cos(p.rz) * h, z: fuß.z + s * Math.sin(p.ry) };
   }
   private liegt(i: number): Haltung {
-    const p = this.steht(FIGUREN[i]!), k = FIGUREN[i]!.kind;
-    // Vom Pferd fällt er daneben
-    if (k === 'teddy' && this.mal % 2 === 0) p.x = -74.85;
+    const p = this.steht(FIGUREN[i]!), k = FIGUREN[i]!.kind, turm = this.mal > 1 && this.mal % 2 === 0;
+    // Vom Turm fallen sie daneben
+    if (turm && k === 'teddy') p.x = -74.6, p.z = 73.05;
+    if (turm && k === 'steine') p.x = -75.05, p.z = 72.3;
     // Die Bahn kippt dort um, wo sie gerade fährt
-    if (k === 'bahn') Object.assign(p, { ...this.schritt(i), y: E, rz: 0 });
+    if (k === 'bahn') Object.assign(p, { ...this.schritt(i, this.mal - 1, 0, 0), rz: 0 });
     if (k === 'kreisel') p.rz = 0.78;
     else if (k === 'steine') p.rz = Math.PI / 2;
     else if (k === 'teddy') p.rz = -1.4; // auf die Seite, das Gesicht nach vorn
-    else p.rx = Math.PI / 2;
+    else if (k === 'pferd') p.rz = 1.2; // aufs Hinterteil, sonst schaut es traurig
+    else p.rx = turm ? -Math.PI / 2 : Math.PI / 2;
     return p;
   }
   private läuft(): Haltung {

@@ -12,6 +12,14 @@ export const QUALITY: Record<Quality, Settings> = {
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+/** Tiefenwert zu Entfernung, für beide Richtungen der Tiefe (siehe `reversedDepthBuffer`) */
+const LIN = /* glsl */ `float linear(float d, float near, float far){
+#ifdef USE_REVERSED_DEPTH_BUFFER
+  return near*far/(near+d*(far-near));
+#else
+  return near*far/(far-d*(far-near));
+#endif
+}`;
 // Die Kantenglättung wertet Eckenwerte in der Mitte des Bildpunkts aus, auch wenn das Dreieck sie nicht deckt. Bei schmalen Dreiecken kommen dabei negative
 // Farben und unendliche Normalen heraus, und ein einziger solcher Punkt blitzt über das Glühen als heller Hof auf. `centroid` bleibt in der Fläche.
 // Lagen (`vWp`, `vViewPosition`) bleiben ohne: Ihre Ableitungen brauchen das gleichmäßige Raster.
@@ -49,7 +57,7 @@ export class Engine {
   /** Umgebungsverdeckung in halber Auflösung, nur aus der Tiefe: Ecken, Traufen, Dinge auf dem Boden */
   private aoPass = mat(
     /* glsl */ `varying vec2 vUv; uniform sampler2D tD; uniform vec2 uPx; uniform vec3 uCam; uniform vec2 uTan; uniform float uReach;
-    float lin(float d){ return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x)); }
+    ${LIN} float lin(float d){ return linear(d, uCam.x, uCam.y); }
     vec3 at(vec2 u){ float z=lin(texture2D(tD,u).r); return vec3((u*2.0-1.0)*uTan*z, -z); }
     void main(){
       vec3 p=at(vUv); if(-p.z>uCam.y*0.9){ gl_FragColor=vec4(1.0); return; }
@@ -68,7 +76,7 @@ export class Engine {
   /** Das 4x4-Muster der Abtastung wegmitteln, ohne über Tiefensprünge zu wischen */
   private aoBlur = mat(
     /* glsl */ `varying vec2 vUv; uniform sampler2D tA,tD; uniform vec2 uPx; uniform vec3 uCam;
-    float lin(float d){ return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x)); }
+    ${LIN} float lin(float d){ return linear(d, uCam.x, uCam.y); }
     void main(){ float z=lin(texture2D(tD,vUv).r), s=0.0, w=0.0;
       for(int y=0;y<4;y++) for(int x=0;x<4;x++){ vec2 u=vUv+(vec2(float(x),float(y))-1.5)*uPx; float k=max(0.0,1.0-abs(lin(texture2D(tD,u).r)-z)*(18.0/z))+0.001; s+=texture2D(tA,u).r*k; w+=k; }
       gl_FragColor=vec4(vec3(s/w),1.0); }`,
@@ -76,7 +84,7 @@ export class Engine {
   );
   private dof = mat(
     /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tD; uniform vec2 uPx; uniform float uNear,uFar,uFocus,uAp,uMax,uSharp;
-    float lin(float d){ return uNear*uFar/(uFar-d*(uFar-uNear)); }
+    ${LIN} float lin(float d){ return linear(d, uNear, uFar); }
     float coc(float z){ float d=1.0-uFocus/z; return clamp(sign(d)*max(abs(d)-uSharp,0.0)*uAp,-1.0,1.0)*uMax; }
     void main(){
       vec3 c=texture2D(tC,vUv).rgb; float z=lin(texture2D(tD,vUv).r); float cc=abs(coc(z));
@@ -112,7 +120,9 @@ export class Engine {
   );
 
   constructor(canvas: HTMLCanvasElement) {
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    // Wer mitfährt, hat die nahe Ebene dicht vor den Augen. Gewöhnliche Tiefe unterscheidet dann in der Ferne halbe Einheiten nicht mehr, Zimmertür und Dächer
+    // zerfallen in Zacken. Umgekehrt und als Fließkommazahl bleibt sie überall genau. Browser ohne EXT_clip_control nehmen von selbst die gewöhnliche.
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.shadowMap.enabled = true;
@@ -156,7 +166,7 @@ export class Engine {
     const W = Math.round(w * px), H = Math.round(h * px);
     for (const t of [this.main, this.blurred, this.ao, this.aoSoft, ...this.chain]) t?.dispose();
     this.main?.depthTexture?.dispose();
-    const depth = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+    const depth = new THREE.DepthTexture(W, H, this.gl.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType);
     this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: o.samples, depthTexture: depth });
     this.blurred = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
     const half = { format: THREE.RedFormat, depthBuffer: false } as const;

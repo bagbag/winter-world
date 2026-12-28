@@ -53,7 +53,7 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
       float shadeAt(vec3 wp){
         if (uFarInfo.y <= 0.0) return 1.0;
         vec3 c = (uFarMatrix*vec4(wp,1.0)).xyz; if (any(lessThan(c, vec3(0.0))) || any(greaterThan(c, vec3(1.0)))) return 1.0;
-        return mix(1.0, texture(uFarShadow, vec3(c.xy, c.z-0.0006)), uFarInfo.y);
+        return mix(1.0, texture(uFarShadow, vec3(c.xy, c.z)), uFarInfo.y);
       }
       /** Eine Wellenschar entlang d: xy Neigung, z Höhe 0 bis 1. Täler breit, Kämme schmal, wie in Harz gegossen. */
       vec3 schar(vec2 q, vec2 d, float lang, float tempo, float ph){

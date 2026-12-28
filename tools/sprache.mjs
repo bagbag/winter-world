@@ -42,7 +42,7 @@ function istTechnik(s, klar, feld, vorlage) {
     || /^[a-z]\w*\([^()]*\)$/.test(s)
     || /^(?=.*X)(?=.*Y)(?=.*Z)[XYZ]{3}$/.test(s) // Drehreihenfolge von three.js
     // Stile, Zeichnungen, Shader
-    || (!vorlage && /[{};]\s*$/.test(s)) || /^\s*(#|\.|<|M\d)|gl_|vec[234]|sans-serif|serif|translate|\brgb|\d+px|http/.test(klar) || /\n\s*(\/\/|float|if|uniform)|^\s*(uniform|varying) \w+ |&&|\bsmoothstep\(/.test(s);
+    || (!vorlage && /[{};]\s*$/.test(s)) || /^\s*(#|\.|<|M\d)|gl_|vec[234]|sans-serif|serif|translate|\brgb|\d+px|http/.test(klar) || /\n\s*(\/\/|#(ifn?def|else|endif)|float|if|uniform)|^\s*(uniform|varying) \w+ |&&|\bsmoothstep\(/.test(s);
 }
 
 /** Alle Texte einer Datei. `sicher: false` heißt: kann Text sein, zählt aber nicht als fehlend. */

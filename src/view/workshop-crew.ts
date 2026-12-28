@@ -34,7 +34,7 @@ export const ELF_SHAPES: Record<string, Shape> = {
   },
   schürze: (g) => {
     g.box(0.3, 0.34, 0.025, 0, 0.3, 0.245, 0xf2e3c4, { rx: -0.2 });
-    g.box(0.16, 0.09, 0.03, 0, 0.36, 0.262, 0xd9c49a, { rx: -0.2 });
+    g.box(0.16, 0.09, 0.03, 0, 0.36, 0.264, 0xd9c49a, { rx: -0.2 });
   },
   kopf: (g) => face(g, 'auf'),
   kopfzu: (g) => face(g, 'zu'),
@@ -288,15 +288,13 @@ export function putElf(out: Puppets, e: Elf, time: number, still: boolean, grow 
       turn = 0;
       break;
     case 'pst':
-      // Auf einem Bein, den Finger am Mund
-      ll = -1.15;
-      l = -1.8;
-      lz = -0.62;
+      // Mitten im Schritt, das Bein noch in der Luft, den Finger am Mund
+      ll = -1.05;
       r = -1.05;
       lean = -0.04;
       roll = 0.05 + Math.sin(t * 2.1) * 0.012;
-      look = 0.1;
-      turn = 0;
+      look = 0.05;
+      turn = -0.45;
       break;
   }
   if (sit) {
@@ -338,10 +336,10 @@ B.makeBasis(LX, LY, LZ).scale(L.setScalar(s)).setPosition(e.x + 0.6 * s, e.y + 0
   if (!lie) {
     add('rumpf', mat(A, 0, 0, 0, 0, 0, 0, slim, 1, slim), coat);
     if (e.post || (e.job.includes('köchin') && !sit) || e.job.includes('meister')) add('schürze', A);
-    add('bein', mat(A, 0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, ll, 0, pose === 'reitet' ? 0.5 : 0));
+    add('bein', mat(A, 0.1, sit ? 0.32 : 0.33, sit ? 0.06 : pose === 'pst' ? 0.2 : 0, ll, 0, pose === 'reitet' ? 0.5 : 0));
     add('bein', mat(A, -0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, rl, 0, pose === 'reitet' ? -0.5 : 0));
-    add('arm', mat(A, 0.2, 0.74, pose === 'pst' ? 0.1 : 0, l, 0, lz), coat);
-    if (pose === 'pst') add('finger', mat(A, 0.05, 0.81, 0.4));
+    // Beim „Pst“ quer vor die Brust bis unter den Mund
+    add('arm', pose === 'pst' ? mat(A, 0.2, 0.74, 0.12, -1.62, -1.02, 0) : mat(A, 0.2, 0.74, 0, l, 0, lz), coat);
     add('arm', mat(A, -0.2, 0.74, 0, r, 0, rz), coat);
     if (!still) e.kleckse.slice(0, FLECK.length).forEach((farbe, i) => {
       const [w, h] = FLECK[i]!, rad = (0.285 - (h - 0.3) * 0.26) * slim + (Math.abs(w) < 0.65 && h < 0.52 ? 0.03 : 0);
@@ -350,7 +348,7 @@ B.makeBasis(LX, LY, LZ).scale(L.setScalar(s)).setPosition(e.x + 0.6 * s, e.y + 0
     if (hold && HOLD.has(hold)) {
       // Hand am Ende des rechten Arms; das Werkzeug bleibt aufrecht
       const hx = -0.2 + Math.sin(rz) * 0.33, hy = 0.74 - Math.cos(r) * 0.33, hz = -Math.sin(r) * 0.33;
-      add(e.funzelt ? 'hält:funzel' : `hält:${hold}`, mat(A, hx, hy, hz, -lean, 0, pose === 'fegt' ? Math.sin(t * 3.4) * 0.35 : 0));
+      add(e.funzelt > 0.98 ? 'hält:funzel' : `hält:${hold}`, mat(A, hx, hy, hz, -lean, 0, pose === 'fegt' ? Math.sin(t * 3.4) * 0.35 : 0), e.funzelt > 0 && e.funzelt <= 0.98 ? dye.setScalar(lerp(1, 0.2, e.funzelt)) : undefined);
     }
   } else if (!still) {
     quilt.setHSL((e.bed * 0.23 + 0.02) % 1, 0.45, 0.42);
@@ -364,6 +362,7 @@ B.makeBasis(LX, LY, LZ).scale(L.setScalar(s)).setPosition(e.x + 0.6 * s, e.y + 0
   if (!still && !lie) for (let i = FLECK.length; i < e.kleckse.length; i++)
     out.put('klecks', T.multiplyMatrices(H, i === FLECK.length ? mat(A, 0.02, -0.02, 0.262, 0, 0, 0, 0.8) : mat(A, -0.07, 0.26, 0.12, -0.5, -0.3, 0, 1.3)), dye.setHSL(e.kleckse[i]!, 0.8, 0.55));
   if (e.lacht) head('lächeln');
+  if (pose === 'pst') out.put('finger', T.multiplyMatrices(H, mat(A, 0, -0.2, 0.3)));
   if (e.look === 'bart') head('bart');
   else if (e.look === 'zopf') head('zopf', hair);
   else if (e.look === 'brille') head('brille');

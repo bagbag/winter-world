@@ -24,7 +24,7 @@ export class View {
     this.look.copy(look);
     this.dist = Math.max(1, cam.position.distanceTo(look));
     this.px = (2 * Math.tan((cam.fov * Math.PI) / 360)) / rows;
-    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     return this;
   }
 }

@@ -18,7 +18,7 @@ type Hörer = {
  */
 export class Ablauf {
   readonly kapitel: Kapitel;
-  /** Weniger Bewegung: Jeder Schnitt wird eine kurze Blende. */
+  /** Weniger Bewegung: Jeder Schnitt wird eine kurze Blende, außer der Blick bleibt derselbe. */
   sanft: boolean;
   bild: Bild | null = null;
   fertig = false;
@@ -101,9 +101,12 @@ export class Ablauf {
     return w.time - this.abAb >= AB;
   }
   private zeige(w: World, e: Einstellung, ersatz: boolean): void {
-    if ((this.sanft || this.kapitel.blendet) && !this.ab(w)) return;
-    const { ersatz: statt } = e, anders = ersatz && typeof statt === 'object' && 'text' in statt ? statt : null, dunkel = !this.bild || this.abAb >= 0;
-    this.bild = { e, blick: anders?.blick ?? e.blick, ersatz, seit: w.time };
+    const { ersatz: statt } = e, anders = ersatz && typeof statt === 'object' && 'text' in statt ? statt : null, blick = anders?.blick ?? e.blick, alt = this.bild;
+    // Derselbe Blick: Es gibt keinen Schnitt zu mildern. Ohne eigenen Hochkantblick zieht die Figur ihn hochkant zu sich.
+    const derselbe = alt?.blick === blick && (!!blick.hochkant || alt.e.figur === e.figur);
+    if (((this.sanft && !derselbe) || this.kapitel.blendet) && !this.ab(w)) return;
+    const dunkel = !alt || this.abAb >= 0;
+    this.bild = { e, blick, ersatz, seit: w.time };
     this.gezeigt.push(e.id);
     this.nächste++;
     this.wartet = this.abAb = -1;

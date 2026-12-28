@@ -141,7 +141,7 @@ export class GroundMaps implements Lights {
   private stampScene = new THREE.Scene();
   private crop = { value: new THREE.Vector4(0, 0, HALF_X, HALF_Z) };
   private colored = { value: 0 };
-  private cam = new THREE.Camera();
+  private cam = new THREE.OrthographicCamera();
   private hasTint = false;
   private inkMats: THREE.ShaderMaterial[] = [];
   private lampAt = new THREE.InstancedBufferAttribute(new Float32Array(0), 3);

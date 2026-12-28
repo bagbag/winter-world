@@ -246,15 +246,17 @@ const FAR = 14, STRIDE = 1;
 const BODEN: Teil = { shape: new THREE.BufferGeometry(), at: new THREE.Matrix4(), r: 1, g: 1, b: 1, snow: 1, glow: 0, q: 0, stuff: 0, wo: 'boden', von: 'boden', art: 'farbe' };
 const aus = (a: Teil, b: Teil): boolean => a.aus !== b.aus && a.netz === true && b.netz === true;
 
+/** Höhe des Bodens; `y` sagt, ob man darüber steht oder in einer Höhle darunter. */
+export type Boden = (x: number, z: number, y: number) => number;
 export class Flaechen {
   readonly bilanz: Bilanz = { teile: 0, paare: 0, gleich: 0, genug: 0, klein: 0, verdeckt: 0 };
   private readonly teile: readonly Teil[];
   private readonly faces: (Face[] | undefined)[] = [];
   private readonly raster: Raster;
-  private readonly ground: ((x: number, z: number) => number) | null;
+  private readonly ground: Boden | null;
   private readonly augen: THREE.Box3 | null;
   /** `ground`: Höhe des Bodens. Was darunter liegt oder dicht darüber nach unten schaut, sieht niemand. `augen`: Raum, in dem Kameras sein können; was ihm ganz den Rücken kehrt, sieht niemand. */
-  constructor(teile: readonly Teil[], ground: ((x: number, z: number) => number) | null = null, augen: THREE.Box3 | null = null) {
+  constructor(teile: readonly Teil[], ground: Boden | null = null, augen: THREE.Box3 | null = null) {
     this.teile = teile;
     this.augen = augen;
     this.ground = ground;
@@ -283,7 +285,7 @@ export class Flaechen {
   boden(): Fund[] {
     const { ground, teile } = this, out: Fund[] = [];
     if (ground) for (let i = 0; i < teile.length; i++) {
-      const b = this.raster.boxes[i]!, y = ground((b[0]! + b[3]!) / 2, (b[2]! + b[5]!) / 2);
+      const b = this.raster.boxes[i]!, y = ground((b[0]! + b[3]!) / 2, (b[2]! + b[5]!) / 2, (b[1]! + b[4]!) / 2);
       if (b[4]! < y - 0.5 || b[1]! > y + 0.5) continue;
       for (const f of this.of(i)) {
         if (f.ny < 0.98 || f.box[4]! - f.box[1]! > 0.5) continue;
@@ -292,7 +294,7 @@ export class Flaechen {
           const [, , , l] = normal(f.tris, k), t = f.tris;
           area += l / 2;
           for (const [u, v] of [[1 / 3, 1 / 3], [0.15, 0.15], [0.7, 0.15], [0.15, 0.7]] as const) {
-            const p = [0, 1, 2].map((a) => t[k + a]! * (1 - u - v) + t[k + 3 + a]! * u + t[k + 6 + a]! * v) as [number, number, number], d = p[1] - ground(p[0], p[2]);
+            const p = [0, 1, 2].map((a) => t[k + a]! * (1 - u - v) + t[k + 3 + a]! * u + t[k + 6 + a]! * v) as [number, number, number], d = p[1] - ground(p[0], p[2], p[1]);
             if (Math.abs(d) >= MOST || !this.open(p, f, Math.max(0, -d) + 0.003)) continue;
             close += l / 8;
             at ??= p;
@@ -344,7 +346,7 @@ export class Flaechen {
   /** Ist vor dieser Stelle in irgendeiner Richtung freie Luft? Trifft der erste Blick eine Fläche von innen, steckt die Stelle in einem Körper. */
   private open(p: readonly [number, number, number], { nx, ny, nz }: Face, lift: number): boolean {
     const x = p[0] + nx * lift, y = p[1] + ny * lift, z = p[2] + nz * lift, { ground } = this;
-    if (ground && y < ground(x, z) - 0.01) return false;
+    if (ground && y < ground(x, z, y) - 0.01) return false;
     const { augen: A } = this;
     if (A && ((nx > 0 ? A.max.x : A.min.x) - x) * nx + ((ny > 0 ? A.max.y : A.min.y) - y) * ny + ((nz > 0 ? A.max.z : A.min.z) - z) * nz <= 0) return false;
     const k = Math.abs(nx) < 0.7 ? 1 : 0, dot = k ? nx : ny, ux = k - nx * dot, uy = 1 - k - ny * dot, uz = -nz * dot, l = Math.hypot(ux, uy, uz), vx = (ny * uz - nz * uy) / l, vy = (nz * ux - nx * uz) / l, vz = (nx * uy - ny * ux) / l;
@@ -352,14 +354,20 @@ export class Flaechen {
       const dx = (ux / l) * a + vx * b + nx * c, dy = (uy / l) * a + vy * b + ny * c, dz = (uz / l) * a + vz * b + nz * c;
       // Nach unten muss Platz für ein Auge sein, sonst genügt ein Spalt.
       const room = dy < 0 && ny < -0.5 ? EYE / -dy : AIR;
-      if (ground && y + dy * room < ground(x + dx * room, z + dz * room)) return false;
+      if (ground && y + dy * room < ground(x + dx * room, z + dz * room, y)) return false;
       // Zählt mit, in wie viele Körper der Blick ein- und austritt. Tritt er öfter aus als ein, begann er in einem.
-      let deep = 0, first = true;
+      // Ein Körper dicht davor versperrt den Blick mit seiner fernen Seite. Fehlt die, steht er auf links oder ist ein einseitiges Blatt, und die Kamera sieht hindurch, wenn dahinter Platz für sie ist.
+      let deep = 0, first = true, zu = false;
       for (let from = 0; from < FAR; from += STRIDE) for (const hit of this.ray(x, y, z, dx, dy, dz, from, from + STRIDE)) {
-        if (first && hit > 0 && hit < room) return false;
+        if (first && hit > 0 && hit < room) {
+          const far = hit + AIR;
+          if (dy < 0 && ny < -0.5) return false;
+          if (ground && y + dy * far < ground(x + dx * far, z + dz * far, y + dy * far)) return false;
+          zu = true;
+        }
         first = false;
         deep += hit > 0 ? 1 : -1;
-        if (deep < 0) return false;
+        if (deep < 0 || (zu && deep === 0)) return false;
       }
       return true;
     });
@@ -420,6 +428,17 @@ const lines = new WeakMap<object, Error>(), built = new WeakMap<THREE.BufferGeom
     return g;
   };
 }
+/** Formen eines Sammelnetzes in der Reihenfolge ihrer Nummern */
+const batched = new WeakMap<THREE.BatchedMesh, THREE.BufferGeometry[]>();
+{
+  const { addGeometry } = THREE.BatchedMesh.prototype;
+  THREE.BatchedMesh.prototype.addGeometry = function (g, ...rest) {
+    const id = addGeometry.call(this, g, ...rest), l = batched.get(this) ?? [];
+    l[id] = g;
+    batched.set(this, l);
+    return id;
+  };
+}
 /** Die zeichnenden Zeilen, ohne die Körper aus geo.ts */
 export function lineOf(p: object): string | undefined {
   const s = lines.get(p)?.stack?.split('\n').slice(2).map((l) => /\/src\/(.*?):(\d+):(\d+)/.exec(l)).filter((m) => m && m[1] !== 'view/geo.ts').map((m) => `${m![1]!}:${m![2]!}`);
@@ -468,7 +487,14 @@ export function netze(top: THREE.Object3D, wo: string, skip: (o: THREE.Object3D)
     if (skip(o)) return;
     if (!o.visible) off = o;
     const name = o.name ? `${path}/${o.name}` : path;
-    if (o instanceof THREE.Mesh && !(o instanceof THREE.BatchedMesh)) {
+    if (o instanceof THREE.BatchedMesh) for (let i = 0; i < o.instanceCount; i++) {
+      const parts = o.getVisibleAt(i) && built.get(batched.get(o)![o.getGeometryIdAt(i)]!);
+      if (!parts) continue;
+      o.getMatrixAt(i, at);
+      o.getColorAt(i, tint);
+      if (Math.abs(at.determinant()) > 1e-12) for (const t of teileVon(parts, name, 'welt', new THREE.Matrix4().multiplyMatrices(o.matrixWorld, at), tint)) out.push(Object.assign(t, { netz: true, aus: off }));
+    }
+    else if (o instanceof THREE.Mesh) {
       const g = o.geometry as THREE.BufferGeometry, mat = (Array.isArray(o.material) ? o.material[0] : o.material) as THREE.MeshStandardMaterial, known = built.get(g), base = mat.color ?? tint.set(1, 1, 1);
       if (mat.depthWrite !== false) {
         const art: Art = g.getAttribute('aMat') ? 'welt' : 'farbe', put = (m: THREE.Matrix4, c: THREE.Color): void => {

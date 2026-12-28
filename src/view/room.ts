@@ -190,8 +190,10 @@ export class Room {
     this.bench.position.set(...sitz.at);
     this.bench.rotation.y = sitz.ry;
     if (film) {
-      this.cat.nah = Math.hypot(camera.x - film.at[0], camera.y - film.at[1] - 19, camera.z - film.at[2]) < 15;
-      this.cat.stelle(film.at, film.ry, film.licht, true);
+      const weg = Math.hypot(camera.x - film.at[0], camera.y - film.at[1] - 19, camera.z - film.at[2]);
+      this.cat.nah = weg < 15;
+      // Ist die Kamera nachts bei ihr, soll man ihr Gesicht sehen.
+      this.cat.stelle(film.at, film.ry, film.licht, weg > 50 || (w.hour > 7 && w.hour < 17));
       this.cat.update(film.stand, w.time, {}, camera);
       this.tuch.update(w, this.calm);
       return;

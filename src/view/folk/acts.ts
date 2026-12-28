@@ -758,6 +758,16 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.27, 0.68 - a * 0.12, 0.1 + b2 * 0.1, 1, 0.4);
       break;
     }
+    case 'applaudiert': {
+      // Mit weiten Armen und kleinen Hopsern, auch aus der Ferne zu sehen
+      stand(o, c, false);
+      const auf = 0.5 + 0.5 * wave(t, 9), q = 0.03 + auf * 0.24;
+      hand(o, false, q, 0.84 + auf * 0.05, 0.26, 1, 0.5);
+      hand(o, true, q, 0.84 + auf * 0.05, 0.26, 1, 0.5);
+      add(o, 'rise', Math.abs(wave(t, 4.5)) * 0.05);
+      set(o, { smile: 1, open: 0.85, brow: 0.018, eyes: 1.08, turn: 0, nod: -0.16, tilt: wave(t, 4.5) * 0.06 });
+      break;
+    }
     case 'klatscht': {
       stand(o, c, false);
       const q = 0.03 + (0.5 + 0.5 * wave(t, 13)) * 0.075;
@@ -847,7 +857,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

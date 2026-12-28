@@ -116,7 +116,7 @@ const seitlich = ([x, y, z]: V3, weit: number, hoch: number): V3 => [x + Math.si
 const HANG: readonly Leib[] = [[-5.4, -4.4], [-4.1, -3.1], [-4.7, -3.7], [-2.7, -1.7]];
 const ZWIRN_2: readonly Auftritt[] = [
   { name: 'rahmen', ort: xz(RAHMEN(0.2, 0, 0.62)), schaut: xz(RAHMEN(0, 0, 0)), dort: { pose: 'sitz', lift: 0.26, mood: 'staunt', note: 'vermisst jemanden' } },
-  { name: 'löffel', ort: xz(LÖFFEL(-1.5, 0, -1.3)), schaut: xz(LÖFFEL(-1.5, 0, 0)), dort: { pose: 'beugt', note: 'sucht Krümel' } },
+  { name: 'löffel', ort: xz(LÖFFEL(0.25, 0, -0.85)), schaut: xz(LÖFFEL(-1.3, 0, -0.1)), dort: { pose: 'beugt', note: 'sucht Krümel' } },
   { name: 'pantoffel', ort: xz(PANTOFFEL(0, 0, 0.62)), schaut: xz(PANTOFFEL(0, 0, -1)), dort: { pose: 'steckt', lift: 0.3, note: 'sucht Krümel' }, frist: 60, bleibt: (w) => { const k = w.regie.lage('krümel'); return !!k && k.station === 'weg' && k.u > 0.45; } },
   { name: 'raus', ort: xz(PANTOFFEL(0, 0, 1.9)), schaut: xz(LINSE), dort: { mood: 'staunt', note: 'sucht Krümel' } },
 ];
@@ -146,7 +146,7 @@ const woIst: Kapitel = {
   ablauf: (w, t) => { if (t > 1.3) zählung(w).perlen = 13; },
   einstellungen: [
     { id: '2.1', dauer: 8, blick: fest(RAHMEN(-1.1, 1.2, -2.9), RAHMEN(-0.3, 1.25, 0), [RAHMEN(-1.3, 1.3, -4), RAHMEN(-0.5, 1.1, 0)]), figur: zwirnGanz, text: 'Eine Perle bleibt übrig, die gelbe. Wer fehlt da?' },
-    { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('zwirn', 'löffel'), blick: fest(LÖFFEL(-2.3, 1.1, 2.3), LÖFFEL(-1.5, 0.8, -0.7)), figur: zwirnGanz, text: 'Krümel, bist du im Löffel?' },
+    { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('zwirn', 'löffel'), blick: fest(LÖFFEL(-4.5, 1.75, -0.3), LÖFFEL(-0.3, 0.72, -0.3), [LÖFFEL(-4.7, 2, -0.3), LÖFFEL(-0.3, 0.7, -0.35)]), figur: zwirnGanz, text: 'Krümel, bist du im Löffel?' },
     { id: '2.3', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('zwirn', 'pantoffel'), blick: fest(LINSE, PANTOFFEL(0.1, 0.6, 0)), figur: zwirnGanz, text: 'Bist du im Pantoffel? Wuff!' },
     { id: '2.4', dauer: 12, beginn: (w) => w.regie.stelle('krümel', 'start'), blick: fest(LINSE, PANTOFFEL(0.1, 0.6, 0), [PANTOFFEL(0.2, 1.4, 6.6), PANTOFFEL(0.2, 0.55, 1.5)]), textWenn: (w) => w.regie.lage('krümel')?.station !== 'start' && (w.regie.lage('krümel')?.station !== 'vorn' || w.regie.ist('krümel', 'vorn')), text: 'Hinter dir, Zwirn!' },
     { id: '2.5', dauer: 6.6, davor: 'blende', beginn: (w) => w.regie.stelle('krümel', 'hang'), blick: amHang, figur: krümel, text: null },
@@ -192,13 +192,13 @@ const boing: Kapitel = {
 /** Krümel auf Zwirns Armen, `hoch` und `vor` wie bei `am`. Verneigt sich Zwirn, geht er mit. */
 const imArm = (hoch: number, vor: number, dreht: number): Anker => (w) => {
   const p = zwirn(w), s = w.regie.stand('zwirn'), k = s?.station === 'verneigt' && s.da ? verneigung(w.time - s.seit) : 0, q = VERNEIGT * k, HÜFTE = 0.42, h = hoch - HÜFTE;
-  return { ...am(p, HÜFTE + h * Math.cos(q) - vor * Math.sin(q), vor * Math.cos(q) + h * Math.sin(q) - 0.08 * k)(w), ry: p.heading + dreht };
+  return { ...am(p, HÜFTE + h * Math.cos(q) - vor * Math.sin(q), vor * Math.cos(q) + h * Math.sin(q) + 0.06 * k)(w), ry: p.heading + dreht };
 };
 /** Schräg im Arm: Sein Faden hängt so neben Zwirn vorbei, nicht durch ihn hindurch. */
 const TRÄGT = imArm(0.42, 0.37, 1.05);
 const KRÜMEL_4: readonly Halt[] = [
   { name: 'sitzt', ort: aufKopf(PLÄTZE.bommel, -0.3), haltung: 'schauen' },
-  { name: 'bommel', ort: aufKopf(PLÄTZE.bommel, -0.3), haltung: 'schauen', bleibt: 6.5 },
+  { name: 'bommel', ort: aufKopf(PLÄTZE.bommel, -0.3), haltung: 'schauen', bleibt: 7.3 },
   { name: 'drüber', ort: aufKopf(PLÄTZE.lugt), ...überKopf(2, PLÄTZE.bommel, PLÄTZE.lugt), haltung: 'schauen', bleibt: 0 },
   { name: 'auge', ort: aufKopf(PLÄTZE.auge), ...überKopf(1, PLÄTZE.lugt, PLÄTZE.auge), haltung: 'schauen' },
   { name: 'rand', ort: aufKopf(PLÄTZE.auge), haltung: 'sitzt', bleibt: 0.5 },
@@ -234,7 +234,7 @@ const dieMütze: Kapitel = {
     { id: '4.2', dauer: 6, beginn: (w) => w.regie.stelle('zwirn', 'zuckt'), blick: NAH, figur: zwirnGanz, textWenn: (w) => w.regie.ist('zwirn', 'zuckt') && w.time - w.regie.stand('zwirn')!.seit > 1.7, text: '„Na ja, es ist kalt.“' },
     { id: '4.3', dauer: 8, davor: 'blende', beginn: (w) => w.regie.stelle('krümel', 'bommel'), blick: fest(amKopf(2.2, 2.2, 4), amKopf(2.8, 2.45, 0.2), [amKopf(2.4, 2.3, 4.6), amKopf(2.75, 2.2, 0.2)]), text: 'Eine rote Bommel. Und eine gelbe … mit Beinen?' },
     { id: '4.4', dauer: 6, beginn: (w) => Object.assign(hügel(w), { auf: w.time + 0.5, blick: { x: 0, y: 1 } }), blick: fest(amKopf(-1.5, 0.9, 7), amKopf(-0.7, 1.52, 2.8)), figur: () => AUGE, text: null },
-    { id: '4.5', dauer: 4.4, beginn: (w) => { w.regie.stelle('zwirn', 'fängt'); w.regie.stelle('krümel', 'rand'); }, blick: fest(amKopf(-7.4, -0.2, 7.6), amKopf(0, -0.65, 5.2), [amKopf(-9.4, -0.2, 8.6), amKopf(0, -0.7, 5.9)]), text: null },
+    { id: '4.5', dauer: 4.4, beginn: (w) => { w.regie.stelle('zwirn', 'fängt'); w.regie.stelle('krümel', 'rand'); }, blick: fest(amKopf(-8.2, 0, 8.2), amKopf(0, -0.35, 5.1), [amKopf(-8, 0.35, 14.4), amKopf(0, -0.35, 4.95)]), text: null },
     { id: '4.6', dauer: 5, blick: ZU_ZWEIT, figur: zwirnGanz, text: 'Hoppla! „Krümel, da bist du ja!“' },
   ],
 };
@@ -242,7 +242,7 @@ const dieMütze: Kapitel = {
 const KRÜMEL_5: readonly Halt[] = [
   { name: 'arm', ort: TRÄGT, an: 'zwirn', haltung: 'baumelt' },
   // Nase an Nase, zu uns gedreht: Sein Gesicht gehört zum Witz.
-  { name: 'hoch', ort: imArm(0.42, 0.5, 2.1), an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
+  { name: 'hoch', ort: imArm(0.42, 0.56, 1.95), an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
   { name: 'zurück', ort: TRÄGT, an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
 ];
 const ZWIRN_5: readonly Auftritt[] = [

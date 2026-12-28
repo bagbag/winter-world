@@ -56,7 +56,7 @@ function head(g: Geo, s: Schaf, i: number, stufe: Stufe): void {
   if (stufe < 2) return;
   for (const m of [-1, 1]) {
     g.ball(0.055 * k, m * 0.225 * k, 0.012 * k, 0.095 * k, 0xd99a92, { sx: 1.2, sy: 0.25, sz: 0.6, rz: m * -0.5, ry: m * 0.25 }, 5);
-    dot(g, 0.013 * k, m * 0.035 * k, -0.06 * k, 0.374 * k, light ? 0x8a5a50 : 0x14100f, { n: 5 });
+    dot(g, 0.013 * k, m * 0.035 * k, -0.06 * k, 0.366 * k, light ? 0x8a5a50 : 0x14100f, { n: 5 });
   }
   yarn(g, [[-0.05 * k, -0.115 * k, 0.353 * k], [0, -0.132 * k, 0.358 * k], [0.05 * k, -0.115 * k, 0.353 * k]], 0.008 * k, light ? 0x8a5a50 : 0x9a7f74, { n: 4, sides: 3 });
   fell(g, 0.105 * k, 9, garnfarbe(s, i), i + 40, { y: 0.165 * k, z: 0.03 * k, flat: 0.8 });
