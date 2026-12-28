@@ -4,10 +4,12 @@ import type {
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
-import { QUARTERS, LAKE, floorAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
+import { QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
+import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
-import { TABLE } from '../world/table/regions.ts';
-import { ringStops } from '../world/table/network.ts';
+import { TABLE, boundsOf } from '../world/table/regions.ts';
+import { ring, ringStops } from '../world/table/network.ts';
+import { SEA } from '../world/table/shapes.ts';
 import { places as planned, regions, things } from '../world/places.ts';
 import { outfitOf, portrait } from '../view/folk/outfit.ts';
 import type { Edition, Entry } from './chronicle.ts';
@@ -68,36 +70,50 @@ const stream = (): XZ[] => {
   return [...side(-1.5), ...side(1.5).reverse()];
 };
 
-/** Übersetzt die Welt für die Oberfläche und führt ihre Bitten aus. Kennt weder Kamera noch Browser. */
+/** Uferlinie des Harzmeers, aus dem Gelände abgelesen */
+const sea = (): XZ[] => {
+  const b = boundsOf('harzmeer'), rows = Array.from({ length: 15 }, (_, i) => b.z0 + 1 + ((b.z1 - b.z0 - 2) * i) / 14);
+  const edge = (z: number, from: number, dir: 1 | -1): XZ => {
+    let x = from;
+    while (Math.abs(x - from) < 60 && heightAt(x, z) > SEA.level) x += dir;
+    return [x, z];
+  };
+  return [...rows.map((z) => edge(z, b.x0, 1)), ...rows.reverse().map((z) => edge(z, b.x1, -1))];
+};
+
+/** Was der Port zu einer Welt führt. Wechselt die gezeigte Welt, wechselt alles davon mit und wartet auf ihre Rückkehr. */
+type Side = {
+  readonly w: World;
+  readonly bodies: ReadonlyMap<PersonId, Body>;
+  readonly ids: ReadonlyMap<Person | Elf, PersonId>;
+  readonly happening: Map<string, Happening>;
+  readonly levers: string[];
+  readonly later: { at: number; run: () => void }[];
+  news: Paper[];
+  hour: number;
+  pace: Pace;
+  warp: { hour: number; then: () => void } | null;
+};
+
+/** Übersetzt die gezeigte Welt für die Oberfläche und führt ihre Bitten aus. Kennt weder Kamera noch Browser. */
 export class SimPort implements WorldPort {
   readonly atlas: Atlas;
-  private readonly w: World;
+  private readonly shown: Shown;
+  private readonly sides = new WeakMap<World, Side>();
   private readonly fx: Effects;
-  private readonly bodies = new Map<PersonId, Body>();
-  private readonly ids = new Map<Person | Elf, PersonId>();
   private readonly homes = new Map<PlaceId, House>();
   private readonly listeners = new Set<(e: WorldEvent) => void>();
-  private readonly happening = new Map<string, Happening>();
-  private readonly levers = LEVERS.map(() => 'an');
-  private readonly later: { at: number; run: () => void }[] = [];
-  private news: Paper[] = [];
-  private hour = 0;
-  private pace: Pace = 'läuft';
-  private warp: { hour: number; then: () => void } | null = null;
   /** Gespeicherter Gruß; ein Gruß aus dem Link gilt nur für diesen Besuch. */
   private hello = '';
 
-  constructor(w: World, fx: Effects, at: { readonly panel: Spot; readonly levers: readonly Spot[]; readonly view: Atlas['view'] }) {
-    this.w = w;
+  constructor(shown: Shown, fx: Effects, at: { readonly panel: Spot; readonly levers: readonly Spot[]; readonly view: Atlas['view'] }) {
+    this.shown = shown;
     this.fx = fx;
-    const id = (base: string): PersonId => {
-      for (let n = 1; ; n++) {
-        const q: PersonId = `person:${slug(base)}${n > 1 ? `-${n}` : ''}`;
-        if (!this.bodies.has(q)) return q;
-      }
-    };
-    for (const p of w.people.list) this.enter(id(p.name), { kind: 'mensch', it: p });
-    for (const e of w.workshop.elves) this.enter(id(`wichtel ${e.name}`), { kind: 'wichtel', it: e });
+    // Zeitung und Geschichten gibt es nur aus der eigenen Welt. Was in einer fremden geschieht, soll danach nicht als Neuigkeit im Heft stehen.
+    shown.own.on((kind, arg) => {
+      if (kind === 'zeitung') this.print();
+      if (kind === 'geschichte') this.emit({ kind: 'geschichte', story: Stories.id(arg) as StoryId });
+    });
     const own: Place[] = houses.flatMap((h) => {
       this.homes.set(housePlace(h), h);
       if (landmark.has(h)) return [];
@@ -110,37 +126,57 @@ export class SimPort implements WorldPort {
       { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
     ];
     this.atlas = {
-      half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown)], water: [shore(), stream()],
+      half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown), line(ring)], water: [shore(), stream(), sea()],
       finds: FINDS.flatMap((f) => places.filter((p) => p.id === f).map(({ id: ref, name, text, sign }) => ({ ref, name, text, sign }))), thread: [],
     };
-    w.on((kind, arg) => {
-      if (kind === 'zeitung') this.print();
-      if (kind === 'geschichte') this.emit({ kind: 'geschichte', story: Stories.id(arg) as StoryId });
-    });
   }
-  private enter(id: PersonId, b: Body): void {
-    this.bodies.set(id, b);
-    this.ids.set(b.it, id);
+  private get w(): World {
+    return this.shown.world;
+  }
+  private get now(): Side {
+    return this.side(this.w);
+  }
+  /** Dieselben Leute tragen in jeder Welt dieselben Kennungen. */
+  private side(w: World): Side {
+    const old = this.sides.get(w);
+    if (old) return old;
+    const bodies = new Map<PersonId, Body>(), ids = new Map<Person | Elf, PersonId>();
+    const enter = (base: string, b: Body): void => {
+      for (let n = 1; ; n++) {
+        const id: PersonId = `person:${slug(base)}${n > 1 ? `-${n}` : ''}`;
+        if (bodies.has(id)) continue;
+        bodies.set(id, b);
+        ids.set(b.it, id);
+        return;
+      }
+    };
+    for (const p of w.people.list) enter(p.name, { kind: 'mensch', it: p });
+    for (const e of w.workshop.elves) enter(`wichtel ${e.name}`, { kind: 'wichtel', it: e });
+    const s: Side = { w, bodies, ids, happening: new Map(), levers: LEVERS.map(() => 'an'), later: [], news: [], hour: 0, pace: 'läuft', warp: null };
+    this.sides.set(w, s);
+    return s;
   }
   /** Für die Kamera: wer hinter einer Kennung steht und umgekehrt */
   body(id: PersonId): Body | null {
-    return this.bodies.get(id) ?? null;
+    return this.now.bodies.get(id) ?? null;
   }
   people(): PersonId[] {
-    return [...this.bodies.keys()];
+    return [...this.now.bodies.keys()];
   }
   idOf(p: Person | Elf): PersonId {
-    return this.ids.get(p)!;
+    return this.now.ids.get(p)!;
   }
 
   /* -------------------------------------------------------------- Dauer */
   restore(k: Kept): void {
     if (typeof k.greeting === 'string') this.greet(k.greeting, true);
     if (ROUTES.some((r) => r.id === k.route)) this.w.rail.route = k.route as Route;
-    if (Array.isArray(k.papers)) this.news = k.papers.filter((p) => p && typeof p.day === 'number' && typeof p.lead?.text === 'string' && Array.isArray(p.items));
+    if (Array.isArray(k.papers)) this.now.news = k.papers.filter((p) => p && typeof p.day === 'number' && typeof p.lead?.text === 'string' && Array.isArray(p.items));
   }
+  /** Immer aus der eigenen Welt, auch während eine andere gezeigt wird */
   kept(): Kept {
-    return { greeting: this.hello, route: this.w.rail.route, papers: this.news };
+    const { own } = this.shown;
+    return { greeting: this.hello, route: own.rail.route, papers: this.side(own).news };
   }
   /** Gruß auf dem Schild am Bahnhof. `keep` false: nur für diesen Besuch */
   greet(text: string, keep: boolean): void {
@@ -150,12 +186,12 @@ export class SimPort implements WorldPort {
   }
   /** Beim Start: Die heutige Ausgabe bleibt nach dem Neuladen, wie sie war, außer es gibt schon eine neuere. */
   open(): void {
-    if (this.w.chronicle.edition?.day === this.w.day || this.news[0]?.day !== this.w.day) this.print();
+    if (this.w.chronicle.edition?.day === this.w.day || this.now.news[0]?.day !== this.w.day) this.print();
   }
   /** Aktuelle Ausgabe festhalten; druckt eine, wenn es für heute noch keine gibt. */
   print(): void {
     const e = this.w.chronicle.edition?.day === this.w.day ? this.w.chronicle.edition : this.w.chronicle.print(), p = this.paper(e);
-    this.news = [p, ...this.news.filter((q) => q.day !== p.day)].slice(0, 7);
+    this.now.news = [p, ...this.now.news.filter((q) => q.day !== p.day)].slice(0, 7);
     this.emit({ kind: 'zeitung', day: p.day });
   }
   private paper(e: Edition): Paper {
@@ -168,7 +204,7 @@ export class SimPort implements WorldPort {
     const test = (ref: Ref, name: string) => {
       if (name.length > len && text.includes(name)) [best, len] = [ref, name.length];
     };
-    for (const [id, b] of this.bodies) if (b.kind === 'mensch') test(id, b.it.name);
+    for (const [id, b] of this.now.bodies) if (b.kind === 'mensch') test(id, b.it.name);
     for (const p of this.atlas.places) test(p.id, p.name);
     return best;
   }
@@ -176,41 +212,41 @@ export class SimPort implements WorldPort {
   /* ------------------------------------------------------------ je Bild */
   /** Vor `World.advance` */
   tick(): void {
-    const w = this.w, h = this.warp;
+    const w = this.w, h = this.now.warp;
     if (h) {
       // Zeit läuft vor bis zur gewünschten Stunde
       const left = (((h.hour - w.hour) % 24) + 24) % 24;
       w.dayRate = (Math.max(1.2, Math.min(7, left * 2.2)) * DAY_SECONDS) / 24;
       if (left < 0.12 || left > 23.7) {
         w.hour = h.hour;
-        this.warp = null;
+        this.now.warp = null;
         h.then();
       }
     }
-    if (!this.warp) w.dayRate = { läuft: 1, eilt: 6, steht: 0 }[this.pace];
+    if (!this.now.warp) w.dayRate = { läuft: 1, eilt: 6, steht: 0 }[this.now.pace];
     // Abendausgabe: Was seit dem Morgen geschah, soll nicht bis morgen warten.
-    if (this.hour < 18 && w.hour >= 18 && w.hour - this.hour < 6) {
+    if (w === this.shown.own && this.now.hour < 18 && w.hour >= 18 && w.hour - this.now.hour < 6) {
       w.chronicle.print();
       this.print();
     }
-    this.hour = w.hour;
-    for (let i = this.later.length - 1; i >= 0; i--) if (this.later[i]!.at <= w.time) this.later.splice(i, 1)[0]!.run();
+    this.now.hour = w.hour;
+    for (let i = this.now.later.length - 1; i >= 0; i--) if (this.now.later[i]!.at <= w.time) this.now.later.splice(i, 1)[0]!.run();
     LEVERS.forEach((_, i) => {
       const now = w.power.failed[i] ? 'aus' : 'an';
-      if (now !== this.levers[i]) this.emit({ kind: 'griff', thing: lever(i), position: (this.levers[i] = now) });
+      if (now !== this.now.levers[i]) this.emit({ kind: 'griff', thing: lever(i), position: (this.now.levers[i] = now) });
     });
     const now = this.current();
-    for (const q of now) if (!this.happening.has(q.id)) this.emit({ kind: 'geschehen', what: q, on: true });
-    for (const [id, q] of this.happening) if (!now.some((n) => n.id === id)) this.emit({ kind: 'geschehen', what: q, on: false });
-    this.happening.clear();
-    for (const q of now) this.happening.set(q.id, q);
+    for (const q of now) if (!this.now.happening.has(q.id)) this.emit({ kind: 'geschehen', what: q, on: true });
+    for (const [id, q] of this.now.happening) if (!now.some((n) => n.id === id)) this.emit({ kind: 'geschehen', what: q, on: false });
+    this.now.happening.clear();
+    for (const q of now) this.now.happening.set(q.id, q);
   }
   /** Vorlauf zu einer Stunde; jede andere Bitte um eine Stunde bricht ihn ab. */
   warpTo(hour: number, then: () => void): void {
-    this.warp = { hour, then };
+    this.now.warp = { hour, then };
   }
   stopWarp(): void {
-    this.warp = null;
+    this.now.warp = null;
   }
   private current(): Happening[] {
     const w = this.w, on = (n: string) => w.events.t[n]! >= 0, out: Happening[] = [];
@@ -236,10 +272,10 @@ export class SimPort implements WorldPort {
   /* -------------------------------------------------------------- Lesen */
   clock(): Clock {
     const w = this.w;
-    return { day: w.day, hour: w.hour, pace: this.pace, weather: w.weather.kind, weatherAuto: w.weather.auto, night: 1 - w.daylight };
+    return { day: w.day, hour: w.hour, pace: this.now.pace, weather: w.weather.kind, weatherAuto: w.weather.auto, night: 1 - w.daylight };
   }
   happenings(): readonly Happening[] {
-    return [...this.happening.values()];
+    return [...this.now.happening.values()];
   }
   stories(): readonly StoryView[] {
     return this.w.stories.told().map((s) => ({ ...s, id: s.id as StoryId, who: s.who.flatMap((q) => this.known(q) ?? []), beats: s.beats.map((b) => ({ ...b, at: this.known(b.at) })) }));
@@ -247,11 +283,11 @@ export class SimPort implements WorldPort {
   /** Kennung zu einem vollen Namen oder Ort; `null`, wenn es beides gerade nicht gibt */
   private known(name: string): Ref | null {
     if (name.startsWith('ort:')) return this.atlas.places.find((p) => p.id === name)?.id ?? null;
-    for (const [id, b] of this.bodies) if (b.kind === 'mensch' && b.it.name === name) return id;
+    for (const [id, b] of this.now.bodies) if (b.kind === 'mensch' && b.it.name === name) return id;
     return null;
   }
   papers(): readonly Paper[] {
-    return this.news;
+    return this.now.news;
   }
   doors(): readonly DoorView[] {
     return DOORS.map(({ title, text, sign }, i) => ({ n: i + 1, title, text, sign, available: doorOpen(i + 1) }));
@@ -293,7 +329,7 @@ export class SimPort implements WorldPort {
     return { kind: 'draußen', place: this.near(p.x, p.z, 16) };
   }
   person(id: PersonId): PersonView | null {
-    const b = this.bodies.get(id);
+    const b = this.now.bodies.get(id);
     if (!b) return null;
     if (b.kind === 'wichtel') {
       const e = b.it, hue = `#${portrait(outfitOf(e.name, { elf: true })).hat.slice(1)}`;
@@ -313,7 +349,8 @@ export class SimPort implements WorldPort {
     if (p.kind === 'fuchs') return 'Stammgast am Bratwurststand';
     const after = p.name.split(', ')[1], title = TITLES.exec(p.name)?.[1];
     if (after || title) return after ?? title!;
-    return p.home ? `${p.kind === 'kind' ? 'Kind, ' : ''}wohnt: ${p.home.name}` : p.kind === 'kind' ? 'Kind' : 'auf Besuch';
+    if (p.kind === 'kind') return p.home ? `Kind, wohnt: ${p.home.name}` : 'Kind';
+    return p.home ? `wohnt: ${p.home.name}` : 'auf Besuch';
   }
   private plan(p: Person): PlanStop[] {
     const steps = p.day?.steps;
@@ -372,12 +409,16 @@ export class SimPort implements WorldPort {
     // Päckchen kommen nur zu den Häusern der Stadt.
     const gift = settled(h) ? '' : h.role === 'chalet' ? 'Päckchen kommen hier mit der Gondel.' : w.parcels.delivered.has(h.id) ? 'Das Päckchen ist da, der Baum leuchtet.' : 'Wartet noch auf ein Päckchen.';
     const who = w.people.list.filter((p) => p.home === h), home = who.find((p) => p.inside);
-    return who.length ? `${home ? `${home.name} ist ${home.awake ? 'daheim' : 'im Bett'}.` : 'Gerade niemand da.'} ${gift}`.trim() : gift || 'Gerade niemand da.';
+    if (home) {
+      const wo = home.awake ? 'daheim' : 'im Bett';
+      return gift ? `${home.name} ist ${wo}. ${gift}` : `${home.name} ist ${wo}.`;
+    }
+    return !gift ? 'Gerade niemand da.' : who.length ? `Gerade niemand da. ${gift}` : gift;
   }
   private o = pose();
   /** Wo etwas gerade ist, mit Höhe; bei Figuren im Haus oder Zug dessen Lage */
   spot(ref: Ref): Spot | null {
-    const b = this.bodies.get(ref as PersonId), o = this.o;
+    const b = this.now.bodies.get(ref as PersonId), o = this.o;
     if (b?.kind === 'wichtel') return { x: b.it.x, y: b.it.y + 0.6, z: b.it.z };
     if (b) {
       const w = b.it.visible ? null : this.where(b.it);
@@ -425,10 +466,10 @@ export class SimPort implements WorldPort {
   }
   find(text: string, limit: number): readonly Hit[] {
     const q = text.trim().toLocaleLowerCase('de'), low = (s: string): string => s.toLocaleLowerCase('de');
-    const people = [...this.bodies.keys()].map((id): Hit => { const p = this.person(id)!; return { ref: id, name: p.name, now: p.now, picture: p.look }; });
+    const people = [...this.now.bodies.keys()].map((id): Hit => { const p = this.person(id)!; return { ref: id, name: p.name, now: p.now, picture: p.look }; });
     if (!q) {
       const dull = new Set(['ist einfach da', 'ist daheim', 'schläft', '']), seen = new Set<string>();
-      return people.filter((h) => { const b = this.bodies.get(h.ref as PersonId)!; return b.kind === 'mensch' && b.it.visible && !dull.has(h.now) && !seen.has(h.now) && seen.add(h.now); }).slice(0, limit);
+      return people.filter((h) => { const b = this.now.bodies.get(h.ref as PersonId)!; return b.kind === 'mensch' && b.it.visible && !dull.has(h.now) && !seen.has(h.now) && seen.add(h.now); }).slice(0, limit);
     }
     const all = [...people, ...this.vehicles().map((id): Hit => { const v = this.vehicle(id)!; return { ref: id, name: v.name, now: v.now, picture: v.sign }; }), ...this.atlas.regions.map((r): Hit => ({ ref: r.id, name: r.name, now: '', picture: r.sign })), ...this.atlas.places.map((p): Hit => ({ ref: p.id, name: p.name, now: p.text, picture: p.sign }))];
     // Beide Namen gelten: „Eilig“ und „Scurry“ finden denselben.
@@ -441,11 +482,11 @@ export class SimPort implements WorldPort {
     const w = this.w, done: Answer = { ok: true, when: 'sofort' };
     switch (a.kind) {
       case 'stunde':
-        this.warp = null;
+        this.now.warp = null;
         w.hour = a.hour;
         return done;
       case 'gang':
-        this.pace = a.pace;
+        this.now.pace = a.pace;
         return done;
       case 'wetter':
         w.weather.auto = a.weather === 'auto';
@@ -470,12 +511,12 @@ export class SimPort implements WorldPort {
     }
   }
   private after(sec: number, run: () => void): void {
-    this.later.push({ at: this.w.time + sec, run });
+    this.now.later.push({ at: this.w.time + sec, run });
   }
   /** Wen ein Schneeball auf diese Stelle träfe. Wer geht, läuft darunter weg. */
   target(at: Spot): PersonId | null {
     let best: PersonId | null = null, r = 1.8;
-    for (const [id, b] of this.bodies) {
+    for (const [id, b] of this.now.bodies) {
       if (b.kind !== 'mensch' || !b.it.visible || b.it.pose === 'geh') continue;
       const d = Math.hypot(b.it.x - at.x, b.it.y - at.y, b.it.z - at.z);
       if (d < r) [best, r] = [id, d];
@@ -483,7 +524,7 @@ export class SimPort implements WorldPort {
     return best;
   }
   private throwAt(ground: Spot, on: Ref | null): Answer {
-    const b = on ? this.bodies.get(on as PersonId) : undefined, foe = b?.kind === 'mensch' && b.it.visible ? b.it : null;
+    const b = on ? this.now.bodies.get(on as PersonId) : undefined, foe = b?.kind === 'mensch' && b.it.visible ? b.it : null;
     const at = foe ? { x: foe.x, y: foe.y + 0.5, z: foe.z } : ground;
     const v = this.w.viewer, dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
     this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: foe });

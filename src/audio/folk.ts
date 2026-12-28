@@ -39,6 +39,13 @@ export class Folk {
       out.z = p.z;
     };
   }
+  /** Vergisst alle, die zur bisherigen Welt gehören. */
+  leave(): void {
+    for (const k of this.walkers) this.scape.close(k.voice);
+    this.walkers.length = this.near.length = 0;
+    this.talk = null;
+    this.sighed = -1;
+  }
   /** Lässt jemanden etwas Unverständliches sagen. `then` erfährt beim Einsatz, wie lange es dauert; 0 heißt: blieb stumm. */
   say(p: Person, mood: Mood, delay = 0.03, then?: (seconds: number) => void): void {
     const who = this.persona(p), n = this.rng.int(5), due = this.scape.now + delay;

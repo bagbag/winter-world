@@ -47,7 +47,7 @@ export const scene: Scene = {
     site.near(SHED[0] + 5.4, SHED[2], drin(officeLoose), { seen: (e: Eye) => front(e) || e.x > SHED[0] + 6.5 });
     const seated = SEATS.flatMap(([name, [x, y, z], heading]) => {
       const p = site.world.people.list.find((q) => q.name === name);
-      return p ? [{ p, figure: indoors(p, [SHED[0] + x, SHED[1] + y, SHED[2] + z], heading, 'sitz', 'brief') }] : [];
+      return p ? [{ id: p.id, figure: indoors(p, [SHED[0] + x, SHED[1] + y, SHED[2] + z], heading, 'sitz', 'brief') }] : [];
     });
     // So gedreht, dass zwischen den Hockern und der Theke ein Durchgang bleibt.
     for (const t of [TABLES.left, TABLES.right]) place(site, bistro, t.at, t.ry);
@@ -68,7 +68,10 @@ export const scene: Scene = {
     return {
       figures: seated.map((s) => s.figure),
       update: (w, dt) => {
-        for (const { p, figure } of seated) figure.alpha = p.inside && p.awake ? 1 : 0;
+        for (const { id, figure } of seated) {
+          const p = w.people.list[id]!;
+          figure.alpha = p.inside && p.awake ? 1 : 0;
+        }
         // Zieht Sturm auf, schwenkt der Kran von dort, wo er gerade ist, sanft in die Ruhelage.
         run = damp(run, craneRuns(w) ? 1 : 0, SWING, dt);
         if (craneRuns(w)) last = craneAt(craneTime(w));

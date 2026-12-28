@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
+import { Shown } from '../src/shown.ts';
 import { Sound } from '../src/audio.ts';
 import { impulse, mumble, persona } from '../src/audio/dsp.ts';
 import { hear, type Ear, type Heard } from '../src/audio/hearing.ts';
@@ -63,7 +64,7 @@ test('Noten: Melodie, Akkorde und Einzelstimmen sind gleich lang, Herkunft ist v
 });
 
 test('jeder Musikort hat etwas zu spielen', () => {
-  for (const v of townVenues(() => true)) {
+  for (const v of townVenues()) {
     for (const r of v.records ?? []) assert.ok((TAKES[r] as Take).piece && (TAKES[r] as Take).title, `${v.id}: ${r}`);
     assert.ok(v.records?.length || PIECES.some((p) => v.play && v.feels?.includes(p.feel)), v.id);
   }
@@ -116,7 +117,7 @@ test('Es klingen genau die Regionen, die stehen', () => {
 });
 
 test('Sound läuft ohne Browser mit, nimmt Anmeldungen vor dem ersten Ton an und weist Unbekanntes ab', () => {
-  const w = new World(), s = new Sound(w);
+  const w = new World(), s = new Sound(new Shown(w));
   const off = s.add({ id: 'test', kind: 'windmühle', at: [0, 0, 0], reach: 40 });
   s.volume({ gesamt: 0.5, musik: 1, umgebung: 0 });
   assert.throws(() => s.add({ id: 'falsch', kind: 'gibtsnicht', at: [0, 0, 0], reach: 40 }), /unbekannte Art/);

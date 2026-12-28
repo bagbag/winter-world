@@ -25,18 +25,18 @@ const steht = ({ at: [x, y, z], ry }: { readonly at: V3; readonly ry: number }):
 /** Die Druckerei am Tisch */
 export const scene: Scene = {
   build: (site) => {
-    const { world, q } = site, strom = (w: World): number => w.power.level[q]!;
+    const { q } = site, strom = (w: World): number => w.power.level[q]!;
     const licht = (w: World): number => (druckerei(w).arbeiten ? 1 - w.daylight : 0);
     const m = modelle, ganz = m.haus.model, innen = { until: NEAR, seen: before([STAND.x, STAND.y, STAND.z], STAND.ry) };
     setzen(site, { ...ganz, lamps: ganz.lamps.slice(ARBEITSLICHT) }, steht(m.haus), { nah: hausNah, lit: licht });
-    lampen(site, STAND, ganz.lamps.slice(0, ARBEITSLICHT), { on: () => licht(world) });
+    lampen(site, STAND, ganz.lamps.slice(0, ARBEITSLICHT), { on: () => licht(site.world) });
     // Halle und Redaktion, samt Presse und Falzwerk. Was durch den Auslass zur Rampe reicht, bekommt dort das Licht der Straße.
     const raum = site.interior(raumplan(STAND, licht)), drin = <S>(o: Model<S>): Model<S> => ({ ...o, base: raum(o.base), detail: raum(o.detail), parts: o.parts.map((p) => ({ ...p, draw: raum(p.draw) })) });
     const stuben = setzen(site, drin(m.stuben.model), steht(m.stuben), { nah: stubenNah.map(raum), sight: innen });
     const presse = setzen(site, drin(m.presse.model), steht(m.presse), { sight: innen }), falzwerk = setzen(site, drin(m.falzwerk.model), steht(m.falzwerk), { sight: innen });
     const kasten = setzen(site, m.briefkasten.model, steht(m.briefkasten)), boten = setzen(site, m.botenplatz.model, steht(m.botenplatz)), { door } = site.house('redaktion');
     // Wer daheim ist, ist in der Simulation unsichtbar. Schläft Agathe, liegt ihr Bild auf der Liege.
-    const agathe = world.people.list.find((p) => p.home?.door === door), bett = steht({ at: [...LIEGE], ry: 0 });
+    const agathe = site.world.people.list.find((p) => p.home?.door === door), bett = steht({ at: [...LIEGE], ry: 0 });
     const figur: Folk | null = agathe ? { x: bett.x, y: bett.y, z: bett.z, heading: bett.ry, phase: 0, size: agathe.size, coat: agathe.coat, hat: agathe.hat, name: agathe.name, kind: agathe.kind, pose: 'liegt', hold: '', carry: false, alpha: 0 } : null;
     let tempo = 0, run = 0;
     return {
@@ -49,7 +49,7 @@ export const scene: Scene = {
         falzwerk.pose({ run, stapel: (run / BUENDEL) % 1 });
         kasten.pose({ klappe: smooth(0, 0.4, auf) * (1 - smooth(1.1, 1.6, auf)) });
         boten.pose({ glocke: clamp((w.time - d.ruf) / RUF) * 3 });
-        const muede = !!agathe && agathe.inside && !agathe.awake;
+        const sie = agathe && w.people.list[agathe.id]!, muede = !!sie && sie.inside && !sie.awake;
         if (figur) figur.alpha = muede ? 1 : 0;
         stuben.pose({ licht: licht(w) > 0.3 && strom(w) > 0.5, klingeln: klingeln(w), schlaf: muede ? 0.5 + 0.5 * Math.sin(w.time * 1.4) : null });
       },

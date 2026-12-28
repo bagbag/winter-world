@@ -18,6 +18,8 @@ import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
+  // bindet kniend den Schuh, winkt etwas Verlorenem nach, seufzt
+  | 'schuh' | 'nachwink' | 'seufz'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'strick' | 'speist' | 'werkelt'
@@ -34,6 +36,8 @@ export type Person = {
   phase: number; speed: number; pace: number; visible: boolean; pose: Pose; hold: Hold; carry: boolean;
   coat: number; hat: number; size: number; circle: Circle; home: House | null; node: number; inside: boolean; awake: boolean;
   note: string; script: Script | null; /** Dieser Ablauf wartet bis `till`. Ein neuer beginnt sofort. */ doze: { script: Script | null; till: number }; /** Boden an der Stelle, an der zuletzt gefragt wurde */ ground: { x: number; z: number; y: number }; follow: Person | null; greet: number; calm: number; greetable: boolean;
+  /** Rennt statt zu gehen (`pose` bleibt 'geh') */
+  rush: boolean;
   /** Anteil der Strecke dieses Bilds, der noch nicht gegangen ist */
   left: number;
   /** Steht oder schwebt über dem Gelände (`float`), bis `lift` wieder 0 ist. */
@@ -212,7 +216,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
-      greet: 0, calm: 0, left: 1, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -603,11 +607,13 @@ export class People {
       if (!train) continue;
       yield* this.goOut(p);
       p.note = `rennt zum Zug „${train.name}“`;
-      yield* this.walkTo(p, poi.gleis1!, clamp(dist / 20, 2.2, 3.3));
+      p.rush = true;
+      yield* this.walkTo(p, poi.gleis1!, clamp(dist / 16.5, 2.2, 3.6));
+      p.rush = false;
       // Kurz vor dem Ziel ist immer noch etwas
       if (!this.grace && !rolling(train) && this.w.power.level[2]! > 0.5) {
         p.note = 'bindet sich noch schnell den Schuh';
-        p.pose = 'arbeit';
+        p.pose = 'schuh';
         while (!rolling(train) && this.w.power.level[2]! > 0.5) yield;
       }
       if (halted(train)) {
@@ -615,19 +621,21 @@ export class People {
         this.w.chronicle.log('eilig', this.grace ? 'Weihnachtswunder am Gleis: Der Zug wartete auf Herrn Eilig. Er fuhr eine Runde und weinte ein bisschen.' : 'Sensation: Herr Eilig erreicht den Zug, weil dieser im Dunkeln warten musste. Er wirkte ratlos.', 9);
         yield* this.line(p, [[p.x, 46.3]], 2);
         p.visible = false;
+        p.aboard = train.name;
         this.grace = false;
         while (!rolling(train)) yield;
         while (!(halted(train) && train.timer > 3)) yield;
         p.visible = true;
+        p.aboard = '';
         p.note = 'war eine Runde fort und ist sehr stolz';
         yield* this.line(p, [[p.x, 45.2]], 1.4);
       } else {
         this.misses++;
         p.note = `verpasst Zug Nummer ${this.misses}`;
         this.w.chronicle.log('eilig', `Herr Eilig verpasste ${this.misses === 1 ? 'einen Zug' : `seinen ${this.misses}. Zug`}. „Knapp“, sagte er.`, 4);
-        yield* this.stay(p, 4, undefined, 'wink');
+        yield* this.stay(p, 4, [p.x + 9, 49], 'nachwink');
         p.note = 'seufzt';
-        yield* this.stay(p, 6, [p.x + 9, 49], 'schau');
+        yield* this.stay(p, 6, [p.x + 9, 49], 'seufz');
       }
       if (this.misses - tried >= ELSEWHERE.every && this.between(6, 11) && !this.grace) {
         tried = this.misses;
@@ -837,7 +845,7 @@ export class People {
       p.heading = angleDamp(p.heading, p.goal, 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
-      p.phase += moving ? (p.speed * dt * 3.4) / p.size : dt;
+      p.phase += moving ? (p.speed * dt * (p.rush ? 5.8 : 3.4)) / p.size : dt;
       p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, this.ground(p) + p.lift + (seated(p.pose) ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))

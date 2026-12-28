@@ -34,7 +34,8 @@ export const scene: Scene = {
     return {
       figures: asleep ? [asleep] : [],
       update: (w) => {
-        if (quast && asleep) asleep.alpha = quast.inside && !quast.awake ? 1 : 0;
+        const er = quast && w.people.list[quast.id]!;
+        if (er && asleep) asleep.alpha = er.inside && !er.awake ? 1 : 0;
         on = burning(w);
         flicker = 1 + 0.05 * Math.sin(w.time * 7.3) + 0.04 * Math.sin(w.time * 11.9 + 1);
         candle.power = 0.8 * flicker;

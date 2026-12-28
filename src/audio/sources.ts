@@ -46,18 +46,18 @@ export function townSources(w: World): SoundSource[] {
     add({ id: `zug${i}/lok`, kind, at: at(0, 1.6), near: 11, reach: 105, drive, train: i, gain: 1 });
     add({ id: `zug${i}/räder`, kind: 'fahrwerk', at: at(t.cars.length >> 1, 0.4), near: 10, reach: 82, drive, train: i, level: (q) => (drive(q) > 0.05 ? 1 : 0.02) });
   });
-  const { line } = w.ring, q = { ...pose(), dy: 0 };
-  line.vehicles.forEach((v, i) => {
-    const at = (car: number, y: number): SoundSource['at'] => (_, out) => {
-      line.carPose(v, car, q);
+  const q = { ...pose(), dy: 0 };
+  w.ring.line.vehicles.forEach((v, i) => {
+    const at = (car: number, y: number): SoundSource['at'] => ({ ring: { line } }, out) => {
+      line.carPose(line.vehicles[i]!, car, q);
       out.x = q.x;
       out.y = q.y + y;
       out.z = q.z;
       out.muffle = inSpan(q.x, q.z)?.kind === 'tunnel' ? 1 : smooth(3, 7, heightAt(q.x, q.z) - q.y);
     };
-    const drive = () => v.v;
+    const drive = ({ ring }: World) => ring.line.vehicles[i]!.v;
     add({ id: `ring${i}/lok`, kind: 'elok', at: at(0, 1.6), near: 11, reach: 105, drive, gain: 1 });
-    add({ id: `ring${i}/räder`, kind: 'fahrwerk', at: at(v.cars.length >> 1, 0.4), near: 10, reach: 82, drive, cars: v.cars, level: () => (v.v > 0.05 ? 1 : 0.02) });
+    add({ id: `ring${i}/räder`, kind: 'fahrwerk', at: at(v.cars.length >> 1, 0.4), near: 10, reach: 82, drive, cars: v.cars, level: (s) => (drive(s) > 0.05 ? 1 : 0.02) });
   });
   w.traffic.cars.forEach((c, i) => {
     add({

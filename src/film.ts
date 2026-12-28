@@ -4,7 +4,6 @@ import { pose } from './core/path.ts';
 import { shots } from './regions/all-shots.ts';
 import { dolly, orbit, type Shot } from './regions/shots.ts';
 import { Events } from './sim/events.ts';
-import type { Vehicle } from './sim/traffic.ts';
 import type { World } from './sim/world.ts';
 import type { Arc, View } from './view/camera/arc.ts';
 import { standOf, viewOf, type FilmGuard } from './view/camera/film-guard.ts';
@@ -15,12 +14,13 @@ const o = pose();
 
 /** Bleibt bei dem Lieferwagen, mit dem sie begann, auch wenn er unterwegs parkt. */
 function paket(): Shot {
-  let van: Vehicle | undefined, last = 1;
+  let nr = -1, last = 1;
   return {
     id: 'paket', dur: 19, ap: 1.1, want: (w) => (w.traffic.cars.some((c) => c.kind === 'lieferwagen' && !c.parked) ? 1.9 : 0),
     frame: (u, w, p, l) => {
-      if (!van || u < last) van = w.traffic.cars.find((q) => q.kind === 'lieferwagen' && !q.parked) ?? w.traffic.cars[0]!;
+      if (nr < 0 || u < last) nr = Math.max(0, w.traffic.cars.findIndex((q) => q.kind === 'lieferwagen' && !q.parked));
       last = u;
+      const van = w.traffic.cars[nr]!;
       const m = w.people.couriers[van.id];
       w.traffic.pose(van, o);
       if (m?.visible) l.set((o.x + m.x) / 2, 1, (o.z + m.z) / 2);

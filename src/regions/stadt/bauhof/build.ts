@@ -42,31 +42,31 @@ export const scene: Scene = {
     ride.position.set(hx + SLEIGH.x, SLEIGH.y, hz + SLEIGH.z);
 
     // Wer drinnen ist, ist draußen gerade nicht zu sehen.
-    const { crew } = site.world.people.loaders, { volta, w } = site.world.people;
+    const { crew } = site.world.people.loaders, { volta } = site.world.people;
     const seated = (p: Person, [x, z, heading]: readonly [number, number, number], y: number, pose: Figure['pose'], hold: Figure['hold'] = ''): Figure =>
       ({ x: hx + x, y, z: hz + z, heading, phase: p.phase, size: p.size, coat: p.coat, hat: p.hat, pose, hold, carry: false, alpha: 0 });
     const sepp = seated(crew[0], SEATS.sepp, 0.36, 'sitz', 'becher'), bruno = seated(crew[1], SEATS.bruno, 0.36, 'sitz');
     const phone = seated(volta, SEATS.phone, 0.08, 'plauder', 'becher');
     /** Schlosser in der Grube, nur der Kopf und die Arme schauen heraus */
     const smith: Figure = { x: hx + SLEIGH.x, y: 0.04, z: hz + 0.95, heading: Math.PI, phase: 2.1, size: 0.95, coat: 0.33, hat: 0.12, pose: 'arbeit', hold: '', carry: false, alpha: 0 };
-    const van = w.traffic.cars.find((c) => c.kind === 'elektro')!, plough = w.traffic.cars.find((c) => c.kind === 'räumer')!;
 
     let down = 0;
     return {
       figures: [sepp, bruno, phone, smith],
       update: (w, dt) => {
-        const wind = 0.25 + w.weather.wind;
+        const wind = 0.25 + w.weather.wind, { loaders, volta: chefin } = w.people, [er, zweiter] = loaders.crew;
+        const van = w.traffic.cars.find((c) => c.kind === 'elektro')!, plough = w.traffic.cars.find((c) => c.kind === 'räumer')!;
         crane.pose({ sway: Math.sin(w.time * 0.9) * wind, turn: Math.sin(w.time * 0.11) * 0.35 });
         // Bei Schnee auf der Straße bekommt Flocke Nachschub, bevor es losgeht.
         const goal = home(plough) && w.weather.snowfall > 0.02 ? 1 : 0;
         down += (goal - down) * Math.min(1, dt * 1.2);
         salt.pose({ fill: saltLeft(w), down });
         const inside = (p: Person): number => (!p.visible && p.within === 'bauhof' ? 1 : 0), away = w.events.t.schlitten! >= 0;
-        sepp.alpha = inside(crew[0]);
-        bruno.alpha = inside(crew[1]);
-        phone.alpha = home(van) && !volta.visible ? 1 : 0;
+        sepp.alpha = inside(er);
+        bruno.alpha = inside(zweiter);
+        phone.alpha = home(van) && !chefin.visible ? 1 : 0;
         smith.alpha = !away && w.hour > 7 && w.hour < 19.5 ? 1 : 0;
-        ramp.pose(lift(crew[0]));
+        ramp.pose(lift(er));
         ride.visible = !away;
       },
     };

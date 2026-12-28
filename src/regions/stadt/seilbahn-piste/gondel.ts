@@ -53,12 +53,12 @@ export function gondel(g: Geo, i: number): void {
 /** Zeigt, wer laut Simulation in einer Gondel sitzt. Jeder hat hier seine eigene Figur, damit er aussieht wie zu Fuß. */
 export class Fahrgaeste {
   readonly figures: Folk[];
-  private readonly by = new Map<Person, Folk>();
+  private readonly by = new Map<number, Folk>();
   private aboard: Folk[] = [];
   constructor(w: World) {
     this.figures = w.people.list.filter((p) => p.kind !== 'fuchs').map((p) => {
       const f: Folk = { x: p.x, y: 0, z: p.z, heading: 0, phase: 0, size: p.size, coat: p.coat, hat: p.hat, pose: 'sitz', hold: '', carry: false, alpha: 0, name: p.name, kind: p.kind, elf: p.kind === 'elf' };
-      this.by.set(p, f);
+      this.by.set(p.id, f);
       return f;
     });
   }
@@ -69,7 +69,7 @@ export class Fahrgaeste {
   /** Plätze der Gondel an `p` mit Fahrtrichtung `ry` besetzen */
   seat(riders: readonly Person[], p: THREE.Vector3, ry: number, dark: boolean): void {
     riders.forEach((r, k) => {
-      const f = this.by.get(r);
+      const f = this.by.get(r.id);
       if (!f) return;
       const s = k ? 1 : -1;
       f.x = p.x + Math.sin(ry) * SITZ * s;

@@ -339,6 +339,11 @@ export class CameraRig {
     this.anchor(this.goal);
     this.own = true;
   }
+  /** Lässt los und vergisst, wem sie folgte: Alle gehörten zu einer anderen Welt. */
+  forget(): void {
+    this.release();
+    this.past.length = 0;
+  }
   previous(): string | null {
     return this.past.at(-1)?.name ?? null;
   }

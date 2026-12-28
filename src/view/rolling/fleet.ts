@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
-import type { Line } from '../../sim/line.ts';
 import type { CarKind } from '../../sim/rail.ts';
 import type { Vehicle } from '../../sim/traffic.ts';
 import type { World } from '../../sim/world.ts';
@@ -52,6 +51,8 @@ type RailUnit = {
   readonly at: (i: number, out: Spot) => void; readonly rails: Rails; readonly v: () => number;
   readonly stand: () => number; readonly fill: (car: number) => number;
 };
+/** Sekunden, die ein Zug schon hält; −1, wenn er fährt */
+const stood = (t: { readonly state: string; readonly timer: number }): number => (t.state === 'hält' ? t.timer : -1);
 class Meter {
   way = 0;
   last = 0;
@@ -130,11 +131,10 @@ class Rider implements Ride {
 }
 
 export type Ring = {
-  readonly line: Line;
   /** Aussehen je Fahrzeugkennung; ohne Angabe nach der Art des Wagens */
   readonly looks?: Readonly<Record<string, readonly StockId[]>>;
   /** Füllstand 0…1 eines Wagens */
-  readonly fill?: (train: string, car: number) => number;
+  readonly fill?: (w: World, train: string, car: number) => number;
 };
 export type Eye = Place & { heading: number; pitch: number };
 
@@ -151,13 +151,16 @@ export class Rolling {
   /** Woran man sieht, was ein Straßenfahrzeug tut. Neue Arten (Bus, Müllwagen …) hängen sich hier ein. */
   deed: (w: World, c: Vehicle) => Deed = deedOf;
   private readonly units: RailUnit[];
+  /** Die Welt des laufenden Bildes */
+  private w: World;
   private readonly meters = new Map<string, Meter>();
   private readonly rider: Rider;
   private readonly spare: Lamp[] = [];
   private readonly o = spot();
   private readonly cam = new THREE.Vector3();
 
-  constructor(w: World, rings: readonly Ring[] = []) {
+  constructor(w: World, ring: Ring = {}) {
+    this.w = w;
     const parts: Record<string, Draw> = { ...COMMON, ...ROAD_COMMON, ...FAR_LOADS };
     for (const [id, l] of Object.entries<Look>(STOCK)) Object.assign(parts, l.parts, { [`fern/${id}`]: l.far });
     for (const [id, l] of Object.entries<Look>(ROAD)) Object.assign(parts, l.parts, { [`fern/${id}`]: l.far });
@@ -166,33 +169,33 @@ export class Rolling {
     this.group.add(this.depot.mesh);
     this.rider = new Rider(this.depot, this.puffs);
 
-    this.units = w.rail.trains.map((t): RailUnit => ({
+    // Gemerkt wird nur die Stelle im Fahrplan: Der Zug selbst ist in jeder Welt ein anderer.
+    this.units = w.rail.trains.map((t, n): RailUnit => ({
       id: t.name, cars: t.cars, looks: dress(t.cars.map((c) => c.kind)),
       at: (i, out) => {
-        w.rail.carPose(t, i, out);
+        this.w.rail.carPose(this.w.rail.trains[n]!, i, out);
         out.dy = 0;
       },
       rails: (d, out) => {
         // Vor der Spitze gibt es keinen Gleispunkt der Simulation: geradeaus verlängern
-        w.rail.point(t, Math.max(0, d), out);
+        this.w.rail.point(this.w.rail.trains[n]!, Math.max(0, d), out);
         if (d < 0) {
           out.x -= out.dx * d;
           out.z -= out.dz * d;
         }
       },
-      v: () => t.v, stand: () => (t.state === 'hält' ? t.timer : -1), fill: () => 1,
+      v: () => this.w.rail.trains[n]!.v, stand: () => stood(this.w.rail.trains[n]!), fill: () => 1,
     }));
-    for (const ring of rings)
-      for (const v of ring.line.vehicles) {
-        const kinds = v.cars.map((c) => c.kind);
-        if (kinds.includes('boot')) continue;
-        this.units.push({
-          id: v.id, cars: v.cars, looks: ring.looks?.[v.id] ?? dress(kinds as CarKind[]),
-          at: (i, out) => void ring.line.carPose(v, i, out),
-          rails: (d, out) => void ring.line.path.at(v.s + v.len / 2 - d, out),
-          v: () => v.v, stand: () => (v.state === 'hält' ? v.timer : -1), fill: (car) => ring.fill?.(v.id, car) ?? 1,
-        });
-      }
+    w.ring.line.vehicles.forEach((v, n) => {
+      const kinds = v.cars.map((c) => c.kind), now = () => this.w.ring.line.vehicles[n]!;
+      if (kinds.includes('boot')) return;
+      this.units.push({
+        id: v.id, cars: v.cars, looks: ring.looks?.[v.id] ?? dress(kinds as CarKind[]),
+        at: (i, out) => void this.w.ring.line.carPose(now(), i, out),
+        rails: (d, out) => void this.w.ring.line.path.at(now().s + v.len / 2 - d, out),
+        v: () => now().v, stand: () => stood(now()), fill: (car) => ring.fill?.(this.w, v.id, car) ?? 1,
+      });
+    });
   }
 
   private meter(id: string): Meter {
@@ -225,6 +228,9 @@ export class Rolling {
 
   update(w: World, dt: number, camera?: THREE.Camera): void {
     const r = this.rider, o = this.o;
+    // Wege, Schnee und Türen der Wagen gehören zur Welt, in der sie fuhren.
+    if (w !== this.w) this.meters.clear();
+    this.w = w;
     if (camera) camera.getWorldPosition(this.cam);
     this.depot.begin();
     this.lamps.length = this.tracks.length = this.puffs.length = 0;

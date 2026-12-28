@@ -12,6 +12,7 @@ import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
 import { network } from './regions/network.ts';
 import { Session } from './session.ts';
+import { Shown } from './shown.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
@@ -23,6 +24,7 @@ import { CameraRig } from './view/camera/rig.ts';
 import { Engine, type Quality } from './view/engine.ts';
 import { plantTrees } from './view/nature.ts';
 import { Stage } from './view/stage.ts';
+import { Vorlauf } from './vorlauf.ts';
 
 const WORLD = 'tischrand.welt';
 /** Ohne Speicher (privates Fenster) läuft die Welt trotzdem, sie erinnert sich nur nicht. */
@@ -55,31 +57,31 @@ function loadWorld(): (Saved & Kept) | null {
 async function main(): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const w = new World(network.lines[0]!.trains), saved = loadWorld();
-  if (saved) restore(w, saved);
+  const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
+  if (saved) restore(own, saved);
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
   const eng = new Engine(canvas), auto: Quality = coarse ? 'mittel' : 'hoch';
   let quality = chosen().quality, level: Quality = quality === 'auto' ? auto : quality;
   eng.setQuality(level);
-  const stage = new Stage(eng, w), sound = new Sound(w);
-  announce(sound, w);
+  const stage = new Stage(eng, own), sound = new Sound(shown);
+  announce(sound, own);
   stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.
-  for (let i = 0; i < 2700; i++) w.step(1 / 30);
-  if (saved) away(w, saved);
+  for (let i = 0; i < 2700; i++) own.step(1 / 30);
+  if (saved) away(own, saved);
 
-  const setting = citySetting(w), rig = new CameraRig(eng.camera, setting), film = new Director(makeShots(), new FilmGuard(setting));
-  const { panel } = stage.room, port = new SimPort(w, {
+  const setting = citySetting(shown), rig = new CameraRig(eng.camera, setting), film = new Director(makeShots(), new FilmGuard(setting));
+  const { panel } = stage.room, port = new SimPort(shown, {
     touch: (name, p) => sound.touch(name, p.x, p.y, p.z),
     puff: (p) => stage.sky.puff(p.x, p.y, p.z, 0.4, 1, 1.1, 0.5),
     // Kugelgriffe am Schaltpult, wie view/room.ts sie setzt
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, w, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out));
+  const view = new Session(canvas, shown, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out));
   eng.scene.add(view.hints.group);
 
   const prefs = (p: Prefs): void => {
@@ -107,7 +109,7 @@ async function main(): Promise<void> {
     eng.resize();
     view.resize();
   });
-  const save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(w), ...port.kept() }));
+  const save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
   setInterval(save, 15000);
   addEventListener('pagehide', save);
   canvas.addEventListener('webglcontextlost', (e) => {
@@ -124,22 +126,23 @@ async function main(): Promise<void> {
     last = now;
     if (world) {
       port.tick();
-      w.advance(world);
+      shown.advance(world);
     }
-    const f = view.update(dt);
+    const f = view.update(dt), w = shown.world;
     aperture = damp(aperture, f.aperture, 4, dt);
     eng.focus = damp(eng.focus, f.focus, f.film ? 30 : 8, dt);
     eng.aperture = aperture < 0.002 ? 0 : aperture;
     // Im Fotomodus bestimmt der Regler die Unschärfe allein, sonst bleibt sie dezent.
     eng.sharp = f.photo ? 0.04 : 0.4;
     eng.blur = f.photo ? 0.0125 : 0.006;
-    w.viewer.look(eng.camera.position, f.look, !f.film);
+    // In einer fremden Welt soll niemand winken: Ihr Ablauf darf nicht am Blick hängen.
+    if (w === own) w.viewer.look(eng.camera.position, f.look, !f.film);
     stage.sky.setScale(eng.height / (2 * Math.tan((eng.camera.fov * Math.PI) / 360)));
     eng.begin();
-    stage.update(w, world, f.look);
+    stage.update(w, world, f.look, f.cut);
     eng.render();
     view.drawn();
-    sound.update(eng.camera);
+    sound.update(eng.camera, f.look);
     ui.frame();
     ui.veil(f.veil);
 
@@ -156,10 +159,10 @@ async function main(): Promise<void> {
   requestAnimationFrame(loop);
   if (import.meta.env.DEV) {
     const follow = (name: string) => {
-      const p = w.people.list.find((q) => q.name === name) ?? w.workshop.elves.find((q) => q.name === name);
+      const w = shown.world, p = w.people.list.find((q) => q.name === name) ?? w.workshop.elves.find((q) => q.name === name);
       if (p) view.order({ kind: 'begleiten', who: port.idOf(p) });
     };
-    Object.assign(window, { ww: { fehlt, language, w, eng, stage, rig, film, ui, port, view, sound, free: () => view.order({ kind: 'frei' }), follow } });
+    Object.assign(window, { ww: { fehlt, language, get w() { return shown.world; }, shown, Vorlauf, eng, stage, rig, film, ui, port, view, sound, free: () => view.order({ kind: 'frei' }), follow } });
   }
 }
 
@@ -208,7 +211,7 @@ function away(w: World, s: Saved): void {
   w.people.snowman = Math.min(1, w.people.snowman + (sec / DAY_SECONDS) * 0.05);
   const span = sec > 172800 ? `${Math.round(sec / 86400)} Tage` : sec > 5400 ? `${Math.round(sec / 3600)} Stunden` : `${Math.round(sec / 60)} Minuten`;
   const late = missed === 0 ? '' : missed === 1 ? ' Herr Eilig verpasste derweil einen Zug.' : ` Herr Eilig verpasste derweil ${missed} Züge.`;
-  w.chronicle.log('rückkehr', `Das Große Auge ist zurück! ${span} war es fort.${late}`, 12);
+  w.chronicle.log('rückkehr', late ? `Das Große Auge ist zurück! ${span} war es fort.${late}` : `Das Große Auge ist zurück! ${span} war es fort.`, 12);
   // Was inzwischen weiterging, soll noch in diese Zeitung.
   w.stories.away(hours / 24);
   w.chronicle.print();

@@ -29,12 +29,12 @@ const DISCS: readonly TakeName[] = ['platte_volkslied', 'platte_rose', 'platte_h
 const CHOIR: readonly TakeName[] = ['chor_ros'];
 const PIANO: readonly TakeName[] = ['klavier_stille', 'klavier_schlitten', 'divertimento'];
 
-export function townVenues(signal: (name: string) => boolean): Venue[] {
+export function townVenues(): Venue[] {
   const alm = houses.find((h) => h.role === 'chalet');
   return [
     { id: 'karussell', at: [MARKET.carousel.x, 2, MARKET.carousel.z], near: 9, reach: 62, gain: 0.62, records: DISCS, rest: [22, 50], when: (w) => w.market.carousel.phase === 'fahrt' && w.power.level[2]! > 0.5, spin: (w) => (w.power.level[2]! > 0.3 ? clamp(w.market.carousel.v / 0.55) : 0) },
-    { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], when: () => signal('bläser') },
-    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: () => signal('chor') },
+    { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], when: (w) => w.market.music === 'bläser' },
+    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: (w) => w.market.music === 'chor' },
     { id: 'kirche', at: (_, out) => void Object.assign(out, { x: -22, y: 4, z: -18, muffle: 0.3 }), near: 13, reach: 62, gain: 0.62, play: 'orgel', feels: ['choral'], rest: [40, 90], when: (w) => (w.hour > 9 && w.hour < 10.6) || (w.hour > 17 && w.hour < 18.4) || w.hour > 22.6 },
     ...(alm ? [{ id: 'alm', at: [64, 12.5, -26] as const, near: 9, reach: 48, gain: 0.66, play: 'saiten' as const, feels: ['lied', 'tanz', 'nacht'] as const, rest: [45, 100] as const, when: (w: World) => w.hour > 11 && w.hour < 22 }] : []),
   ];

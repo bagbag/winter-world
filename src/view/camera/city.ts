@@ -1,6 +1,6 @@
 import { plans } from '../../regions/all-plans.ts';
 import type { Block, Content, RegionPlan } from '../../regions/contract.ts';
-import type { World } from '../../sim/world.ts';
+import type { Shown } from '../../shown.ts';
 import { HALF_X, HALF_Z } from '../../world/layout.ts';
 import { plantTrees } from '../nature.ts';
 import type { Setting } from './rig.ts';
@@ -15,10 +15,10 @@ export const regionBlocks = (list: readonly RegionPlan[] = Object.values(plans))
   list.filter((p) => p.key !== 'stadt').flatMap((p): Content[] => [p, ...Object.values(p.districts)]).flatMap((c) => c.blocks ?? []);
 
 /** Der Tisch im Bastelzimmer, wie `CameraRig` und `FilmGuard` sie brauchen. Einmal bauen und beiden geben. */
-export const citySetting = (w: World, trees = plantTrees()): Setting => ({
+export const citySetting = (shown: Shown, trees = plantTrees()): Setting => ({
   sight: new Sight(cityTerrain, citySolids(trees, regionBlocks())),
   walls: cityWalls,
-  movers: (ahead) => movers(w, ahead),
+  movers: (ahead) => movers(shown.world, ahead),
   // Die Totale steht hinter den Zimmerwänden: `Room` lässt die Wand weg, vor der die Kamera draußen ist.
   room: { x0: -HALF_X - 340, x1: HALF_X + 340, z0: -HALF_Z - 480, z1: HALF_Z + 480 },
   view: { min: 3.4, max: 480 },

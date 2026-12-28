@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Shown } from '../src/shown.ts';
 import type { Ref, VehicleId, WorldEvent } from '../src/contract.ts';
 import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
@@ -9,7 +10,7 @@ import { ring } from '../src/world/table/network.ts';
 const spot = { x: 200, y: 5, z: 30 };
 const make = (seconds = 5) => {
   const w = new World(network.lines[0]!.trains), touched: string[] = [];
-  const port = new SimPort(w, { touch: (n) => touched.push(n), puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
+  const port = new SimPort(new Shown(w), { touch: (n) => touched.push(n), puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
   const run = (sec: number) => {
     for (let i = 0; i < sec * 30; i++) {
       port.tick();

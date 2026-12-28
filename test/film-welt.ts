@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Shown } from '../src/shown.ts';
 import { makeRng } from '../src/core/math.ts';
 import { Director, makeShots } from '../src/film.ts';
 import { World } from '../src/sim/world.ts';
@@ -11,7 +12,7 @@ const region = (id: string): RegionKey => (Object.keys(reel) as RegionKey[]).fin
 
 /** Lässt den Film laufen und nennt die Gegenden in ihrer Reihenfolge. */
 export function play(minutes: number, still: boolean, each: (o: { film: Director; w: World; cam: THREE.PerspectiveCamera; from: THREE.Vector3; crowded: () => boolean; t: number }) => void): RegionKey[] {
-  const w = new World(), set = citySetting(w), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), film = new Director(reel, new FilmGuard(set), makeRng(11)), from = new THREE.Vector3(), seen: RegionKey[] = [];
+  const w = new World(), set = citySetting(new Shown(w)), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), film = new Director(reel, new FilmGuard(set), makeRng(11)), from = new THREE.Vector3(), seen: RegionKey[] = [];
   film.still = still;
   while (w.hour < 8 || w.hour > 9) w.step(0.1);
   film.cut(w);
@@ -28,6 +29,6 @@ export function play(minutes: number, still: boolean, each: (o: { film: Director
 
 /** Welt, Regie und Kamera für einen einzelnen Fall */
 export function studio(seed: number): { w: World; film: Director; cam: THREE.PerspectiveCamera; step: () => ReturnType<Director['update']> } {
-  const w = new World(), film = new Director(reel, new FilmGuard(citySetting(w)), makeRng(seed)), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500);
+  const w = new World(), film = new Director(reel, new FilmGuard(citySetting(new Shown(w))), makeRng(seed)), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500);
   return { w, film, cam, step: () => (w.step(DT), film.update(DT, w, cam)) };
 }

@@ -5,6 +5,7 @@ import { damp, smooth } from './core/math.ts';
 import type { Director } from './film.ts';
 import { raw } from './regions/map.ts';
 import type { RegionId } from './world/table/regions.ts';
+import type { Shown } from './shown.ts';
 import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
@@ -20,7 +21,9 @@ import { inSpan } from './world/table/network.ts';
 import type { RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
-export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean };
+export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean;
+  /** Nach einem Sprung in Ort oder Zeit: Alles Weiche steht sofort, wo es hingehört. */
+  readonly cut: boolean };
 const IDLE = 75;
 const RIDE = 62;
 
@@ -29,7 +32,9 @@ export class Session implements ViewPort {
   readonly hints = new Hints();
   readonly picker: Picker;
   private readonly el: HTMLCanvasElement;
-  private readonly w: World;
+  private readonly shown: Shown;
+  /** Die Welt des letzten Bildes */
+  private seen: World;
   private readonly port: SimPort;
   private readonly rig: CameraRig;
   private readonly film: Director;
@@ -55,19 +60,33 @@ export class Session implements ViewPort {
   /** Führerstand eines Zuges, aus der Bühne */
   private readonly eye: (train: string, out: Eye) => Eye | null;
 
-  constructor(el: HTMLCanvasElement, w: World, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: (train: string, out: Eye) => Eye | null) {
+  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: (train: string, out: Eye) => Eye | null) {
     this.el = el;
-    this.w = w;
+    this.shown = shown;
+    this.seen = shown.world;
     this.port = port;
     this.rig = rig;
     this.film = film;
     this.eye = eye;
-    this.picker = new Picker(w, rig, port, trees);
+    this.picker = new Picker(shown, rig, port, trees);
     rig.onInput = () => this.touched();
     rig.onStage = (stage) => this.emit({ kind: 'stufe', stage });
     this.resize();
     this.gestures(true);
     this.steer();
+  }
+
+  private get w(): World {
+    return this.shown.world;
+  }
+  /** Auswahl und Begleitung hängen an Figuren und Zügen der alten Welt. */
+  private arrived(): void {
+    if (this.seen === this.w) return;
+    this.seen = this.w;
+    this.rig.forget();
+    this.lit = null;
+    this.select(null);
+    if (this.follows()) this.set({ kind: 'frei' });
   }
 
   /* ------------------------------------------------------------ Meldungen */
@@ -406,6 +425,7 @@ export class Session implements ViewPort {
     c.updateProjectionMatrix();
   }
   update(dt: number): Frame {
+    this.arrived();
     const { rig, look, w } = this, cam = rig.cam, base = innerWidth / innerHeight < 0.8 ? 46 : 32;
     this.lens(base);
     let focus: number, aperture: number, tunnel = 0;
@@ -417,6 +437,8 @@ export class Session implements ViewPort {
       aperture = f.aperture * smooth(110, 30, focus);
       this.veil = this.film.veil;
       this.lens(base, Math.max(0.3, Math.min(6, focus * 0.06)));
+      // Der Film darf mitten im Bild die Welt wechseln.
+      this.arrived();
       this.caption();
     } else {
       this.veil = damp(this.veil, 0, 5, dt);
@@ -445,7 +467,7 @@ export class Session implements ViewPort {
     showPeep(rig.peep, this.m.kind !== 'film' && !this.cabin());
     this.watch(dt);
     this.hints.update(dt, cam, photo ? null : this.marked(), (r) => this.port.spot(r), this.calm);
-    return { focus, aperture, photo, look, veil: Math.max(this.veil, this.tunnel, this.m.kind === 'film' ? 0 : rig.veil), film: this.m.kind === 'film' };
+    return { focus, aperture, photo, look, veil: Math.max(this.veil, this.tunnel, this.m.kind === 'film' ? 0 : rig.veil), film: this.m.kind === 'film', cut: false };
   }
   private marked(): Ref | null {
     if (this.lit && this.lit !== 'boden' && this.lit !== 'baum') return this.lit;

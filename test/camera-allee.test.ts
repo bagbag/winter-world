@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { Shown } from '../src/shown.ts';
 import { koerper } from '../src/regions/vorlaeufig/bauplaetze/koerper.ts';
 import { World } from '../src/sim/world.ts';
 import { citySetting } from '../src/view/camera/city.ts';
@@ -9,7 +10,7 @@ import { CameraRig, type Setting } from '../src/view/camera/rig.ts';
 const FPS = 30;
 
 test('Bleistiftallee: Wer mitten in ein fertiges Haus oder den Kran fährt und loslässt, steht gleich wieder davor', () => {
-  const w = new World(), set = citySetting(w), all = koerper(w), kran = all.find((s) => s.kind === 'kegel')!, haus = all.find((s) => s.kind === 'quader' && s.y0 < 0)!;
+  const w = new World(), set = citySetting(new Shown(w)), all = koerper(w), kran = all.find((s) => s.kind === 'kegel')!, haus = all.find((s) => s.kind === 'quader' && s.y0 < 0)!;
   for (const s of [kran, haus]) {
     /** Zieht so weit heran, dass der Wunschplatz im Körper liegt, wartet drei Sekunden und meldet, ob die Kamera noch darin steckt. */
     const stuck = (scene: Setting): boolean => {

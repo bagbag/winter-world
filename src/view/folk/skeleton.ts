@@ -2,6 +2,8 @@
  * Gerippe aller Figuren: Gelenkwerte hinein, Knochenlagen heraus. Reine Rechnung ohne three, damit sie im Test läuft.
  * Maße in Figurengröße 1: Hüfte 0,42, Schulter 0,76, Kopfmitte 1,0. Blick nach +z, links ist +x.
  */
+import { clamp, lerp, smooth } from '../../core/math.ts';
+
 export const BONES = 21;
 /** Zahlen je Figur in der Knochentextur: drei Zeilen einer 3x4-Lage je Knochen */
 export const STRIDE = BONES * 12;
@@ -198,8 +200,15 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
   turn(L, -slope, 0, 0);
   move(p, Rh, 0, 0, 0, ph);
   T.set(L);
-  const reach = Math.max(Math.abs(knee[1]! * cs - knee[0]! * sn), Math.abs(knee[3]! * cs - knee[2]! * sn)) + 0.08;
-  const wide = Math.max(1, Math.min(1.5, reach / 0.165)), x2 = Math.max(1, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
+  // Je höher das Knie und je schmaler die Figur, desto enger ist dort der Mantel. Es sitzt außen, also wird er auch breiter. Im Sitzen liegt er auf und braucht beides nicht.
+  let reach = 0, need = 0;
+  for (const i of [0, 2]) {
+    const out = Math.abs(knee[i + 1]! * cs - knee[i]! * sn) + 0.08, down = knee[i]! * cs + knee[i + 1]! * sn;
+    reach = Math.max(reach, out);
+    need = Math.max(need, out / (lerp(0.095, 0.148, clamp(down / 0.2)) * Math.min(1, build.girth)));
+  }
+  const free = 1 - smooth(0.6, 0.95, mean), wide = Math.max(1, lerp(Math.min(1.5, reach / 0.165), Math.min(2.1, need), free));
+  const x2 = Math.max(1 + Math.min(0.5, (wide - 1) * 0.6) * free, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
   turn(Rf, 0, g(J.hipYaw) * 0.5, g(J.hipRoll) * 0.5);
   mul(R1, Rf, T);
   put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1, wide);

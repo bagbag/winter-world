@@ -7,30 +7,29 @@ import type { Venue } from './audio/music.ts';
 import { Scape } from './audio/scape.ts';
 import type { SoundPort, Volume } from './contract.ts';
 import { clamp } from './core/math.ts';
+import type { Shown } from './shown.ts';
 import type { World } from './sim/world.ts';
 
 export type { Cue, Kind, SoundSource, Venue };
+type Point = { readonly x: number; readonly z: number };
 
 /** Aufnahmen und Musik, jede dort, wo sie herkommt. Vor dem ersten Einschalten wird nichts geladen und kein Audiokontext geöffnet. */
 export class Sound implements SoundPort {
   on = false;
-  private w: World;
+  private readonly shown: Shown;
+  /** Welten, deren Ereignisse hier ankommen */
+  private readonly heard = new WeakSet<World>();
   private ctx: AudioContext | null = null;
   private scape: Scape | null = null;
   private vol: Volume = { gesamt: 0.8, musik: 0.8, umgebung: 0.8 };
-  /** Was angemeldet oder gemeldet wird, bevor der Ton zum ersten Mal läuft */
-  private signals = new Map<string, number>();
+  /** Was angemeldet wird, bevor der Ton zum ersten Mal läuft */
   private sources = new Map<string, SoundSource>();
   private venues: Venue[] = [];
   private cues = new Map<string, Cue>();
   private ear: Ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, dist: 200 };
 
-  constructor(w: World) {
-    this.w = w;
-    w.on((k, a) => {
-      if (this.scape && this.live) this.scape.event(k, a);
-      else (this.scape?.signals ?? this.signals).set(k, a);
-    });
+  constructor(shown: Shown) {
+    this.shown = shown;
   }
   private get live(): boolean {
     return this.on && this.ctx?.state === 'running' && !document.hidden;
@@ -101,16 +100,24 @@ export class Sound implements SoundPort {
 
   /* ------------------------------------------------------------- Laufzeit */
 
-  update(cam: THREE.PerspectiveCamera): void {
+  /** `look` ist der Punkt, auf den die Kamera schaut. */
+  update(cam: THREE.PerspectiveCamera, look: Point): void {
+    const { world: w } = this.shown;
+    if (!this.heard.has(w)) {
+      this.heard.add(w);
+      w.on((k, a) => {
+        if (this.live && this.shown.world === w) this.scape!.event(k, a);
+      });
+    }
     if (!this.live) return;
-    this.scape!.update(listen(cam, this.w, this.ear));
+    this.scape!.show(w);
+    this.scape!.update(listen(cam, look, this.ear));
   }
   private build(): void {
-    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })), s = (this.scape = new Scape(c, this.w, this.vol));
+    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })), s = (this.scape = new Scape(c, this.shown.world, this.vol));
     s.add([...this.sources.values()]);
     for (const v of this.venues) s.venue(v);
     for (const [k, q] of this.cues) s.cues.set(k, q);
-    for (const [k, a] of this.signals) s.signals.set(k, a);
     document.addEventListener('visibilitychange', () => void this.settle());
   }
   /** Bringt den Audiokontext in den Zustand, den Schalter und Fenster gerade verlangen. */
@@ -134,17 +141,17 @@ export class Sound implements SoundPort {
 }
 
 /** Das Ohr sitzt auf halbem Weg zwischen Kamera und Blickziel: Was man ansieht, hört man, nicht was unter der Kamera liegt. */
-export function listen(cam: THREE.PerspectiveCamera, w: World, out: Ear): Ear {
-  const m = cam.matrixWorld.elements, p = cam.position, v = w.viewer;
+export function listen(cam: THREE.PerspectiveCamera, look: Point, out: Ear): Ear {
+  const m = cam.matrixWorld.elements, p = cam.position;
   out.rx = m[0]!;
   out.ry = m[1]!;
   out.rz = m[2]!;
   out.fx = -m[8]!;
   out.fy = -m[9]!;
   out.fz = -m[10]!;
-  out.dist = v.dist;
-  out.x = p.x + (v.fx - p.x) * 0.5;
+  out.dist = Math.hypot(p.x - look.x, p.y, p.z - look.z);
+  out.x = p.x + (look.x - p.x) * 0.5;
   out.y = p.y + (1 - p.y) * 0.5;
-  out.z = p.z + (v.fz - p.z) * 0.5;
+  out.z = p.z + (look.z - p.z) * 0.5;
   return out;
 }

@@ -35,7 +35,8 @@ const AHEAD = 0.26, CONTROL = 0.08;
  */
 export class Scape {
   readonly ctx: BaseAudioContext;
-  readonly w: World;
+  /** Die Welt, die gerade zu hören ist; wechselt mit `show` */
+  w: World;
   readonly kit: Kit;
   readonly music: Conductor;
   /** Letzte Ausgangsstufe; der Besitzer blendet daran ein und aus. */
@@ -44,8 +45,6 @@ export class Scape {
   /** 0 mitten drin … 1 die ganze Anlage im Blick */
   far = 1;
   now = 0;
-  /** Zuletzt gemeldete Werte von Ereignissen */
-  readonly signals = new Map<string, number>();
   readonly sources = new Map<string, SoundSource>();
   readonly cues = new Map<string, Cue>(Object.entries(CUES));
   private live = new Map<string, Live>();
@@ -101,13 +100,23 @@ export class Scape {
 
     this.folk = new Folk(this);
     this.interior = new Room(this);
-    this.music = new Conductor(this, townVenues((n) => this.signals.get(n) === 1));
+    this.music = new Conductor(this, townVenues());
     for (const s of townSources(w)) this.sources.set(s.id, s);
 // Schläge dürfen beim ersten Mal nicht fehlen und liegen darum bereit. Schleifen und Instrumente kommen, wenn sie dran sind.
     this.stock = (Object.entries(TAKES) as [TakeName, Take][]).filter(([, t]) => !t.loop && !t.piece && !t.tones).map(([n]) => n);
     this.setVolumes(vol, 0);
   }
 
+  /** Wechselt zu einer anderen Welt. Was noch klingt, gehört zur alten und verstummt; das Zimmer klingt weiter. */
+  show(w: World): void {
+    if (w === this.w) return;
+    this.w = w;
+    for (const id of [...this.live.keys()]) this.end(id);
+    this.folk.leave();
+    for (const v of [...this.extras]) if (!v.fixed) this.close(v);
+    this.dark = [...w.power.failed];
+    this.spin = [...w.power.level];
+  }
   setVolumes(v: Volume, tc = 0.08): void {
     const t = this.ctx.currentTime, set = (g: GainNode, x: number) => (tc ? g.gain.setTargetAtTime(loudness(x), t, tc) : g.gain.setValueAtTime(loudness(x), t));
     set(this.vol.master, clamp(v.gesamt));
@@ -195,7 +204,6 @@ export class Scape {
   }
 
   event(kind: string, arg: number): void {
-    this.signals.set(kind, arg);
     this.cues.get(kind)?.(this, arg);
   }
 

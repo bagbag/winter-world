@@ -12,7 +12,7 @@ import { World } from '../src/sim/world.ts';
 import { ANKLE, B, HIP, J, STRIDE, newGrip, solve } from '../src/view/folk/skeleton.ts';
 
 const GAITS: Gait[] = ['munter', 'gemütlich', 'eilig', 'würdig', 'schlurft', 'hüpft', 'watschelt', 'stapft'];
-const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'speist', 'werkelt', 'liegt'];
+const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'schuh', 'nachwink', 'seufz', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'speist', 'werkelt', 'liegt'];
 const SPECIES: Species[] = ['hund', 'dackel', 'spitz', 'katze', 'reh', 'hirsch', 'fuchs', 'pferd', 'schaf', 'bommelschaf', 'ziege'];
 const ctx = (o: Partial<Ctx>): Ctx => ({ time: 5, seed: 0.3, gait: 'munter', mood: 'ruhig', hold: '', carry: false, step: 0, speed: 0, since: 1, spin: 0, ...o });
 /** Punkt der Ruhelage nach der Haltung */

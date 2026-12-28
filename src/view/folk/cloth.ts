@@ -63,9 +63,10 @@ function weigh(hang: Hang, y: number, out: Uint8Array, i: number): void {
   let a: number, b: number, w = 0;
   if (hang === 'torso') {
     a = B.hips;
-    if (y < 0.44) {
+    // Ein gehobenes Knie reicht bis 0,32: Dort folgt der Stoff schon ganz dem Saum.
+    if (y < 0.45) {
       b = B.skirt;
-      w = smooth(0.44, 0.33, y);
+      w = smooth(0.45, 0.36, y);
     } else {
       b = B.chest;
       w = smooth(0.45, 0.59, y);

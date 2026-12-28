@@ -4,6 +4,7 @@ import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan, Level } from '../../contract.ts';
 import { girlande, kerze, polster } from '../../einrichtung.ts';
+import { fadenschild } from '../../faden.ts';
 import type { Model, V3 } from '../../model.ts';
 import { MONDE, SCHRIFT, bogenBase, bogenDetail, bogenKasten, himmel, kroneBase, kroneDetail, mond, sonne } from './himmel.ts';
 import { C, DRY, HOLZ, STAHL, STOFF, becher, farbtopf, haeuschen, kiste, kreis, mal, pinsel, platte, rohr } from './kit.ts';
@@ -303,7 +304,7 @@ export const werkstatt: Model<Stand> = {
   }),
   signs: [
     { text: 'NOCH ZU BAUEN\nBerg: steht\nKlub: steht\nKlub im Klub: fast', w: 0.84, h: 0.5, at: [-0.43, B + 1.3, -Z + 0.055], ry: 0, o: { bg: '#24423a', fg: '#f4f0e2', px: 300 } },
-    { text: 'dich,', w: 0.15, h: 0.075, at: [LUPE.x + 0.2, B + BANK.y + 0.045, BANK.z + 0.24], ry: 0, rx: -0.75, o: { bg: '#f6eddb', fg: '#2a211d', border: '#c8302a', px: 700 } },
+    { text: fadenschild(2), w: 0.15, h: 0.075, at: [LUPE.x + 0.2, B + BANK.y + 0.045, BANK.z + 0.24], ry: 0, rx: -0.75, o: { bg: '#f6eddb', fg: '#2a211d', border: '#c8302a', px: 700 } },
     { text: 'VORLÄUFIG', w: 0.3, h: 0.036, at: [LUPE.x - 0.1, B + BANK.y + 0.026, BANK.z + 0.183], ry: 0, o: { bg: '#d9a441', fg: '#2a211d', border: '', px: 420 } },
   ],
 };

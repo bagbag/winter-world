@@ -182,7 +182,7 @@ export interface Site {
   readonly rng: Rng;
   /** Stromviertel des Grundstücks, in `g` und `near` schon gesetzt */
   readonly q: number;
-  /** Für das wenige, was schon beim Aufbau feststeht, etwa die Zahl der Wagen */
+  /** Die gerade gezeigte Welt. Der Film wechselt sie: Beim Aufbau nur lesen, was in jeder gleich ist, etwa die Zahl der Wagen; Leute, Züge und Autos sucht `update` in seinem `w`. */
   readonly world: World;
   house(key: string): House;
   /** Die Rückgabe darf ihre Stärke im `update` ändern. */

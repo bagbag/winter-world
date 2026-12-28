@@ -23,7 +23,7 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
 };
 export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
 export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?: Readonly<Record<string, (g: Geo) => void>>; /** Plätze für nahe und mittlere Fassungen */ near?: number; mid?: number };
@@ -129,6 +129,7 @@ export class FolkView {
   private pools: [Pool, Pool];
   private frame = 0;
   private time = -1;
+  private world: World | null = null;
   private budget = 0;
   /** Bei Gedränge steigt die Schwelle, damit die Plätze an die Größten im Bild gehen */
   private bar: [number, number] = [NEAR, MID];
@@ -267,7 +268,25 @@ export class FolkView {
    * Fuchs und Hunde der Bewohner kommen von selbst mit.
    */
   update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
+    if (this.world !== w) this.move(w);
     this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight, w.people.snowballs);
+  }
+  /** In jeder Welt wohnen dieselben Leute. Wer seine Figur mitnimmt, muss beim Wechsel nicht neu genäht werden. */
+  private move(w: World): void {
+    const hand = (from: object | null, to: object | null): void => {
+      const t = from && to && this.tracks.get(from);
+      if (!t) return;
+      this.tracks.delete(from);
+      this.tracks.set(to, t);
+    };
+    this.world?.people.list.forEach((p, i) => {
+      const q = w.people.list[i]!;
+      hand(p, q);
+      hand(p.pet, q.pet);
+    });
+    for (const t of this.tracks.values()) t.ready = t.posed = false;
+    this.time = -1;
+    this.world = w;
   }
   /** Wie `update`, aber ohne Welt: für Bühnen, Proben und Bilder. */
   draw(time: number, all: readonly Folk[], beasts: readonly Beast[], eye: Eye, dark: (f: Folk, lit: boolean) => boolean = () => false, day = 1, balls: readonly { x: number; y: number; z: number }[] = []): void {
@@ -336,9 +355,9 @@ export class FolkView {
       const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
       t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
     }
-    const o = t.outfit!, s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.pose;
+    const o = t.outfit!, s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.rush && f.pose === 'geh' ? 'renn' : f.pose;
     const v = t.speed / f.size;
-    if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait);
+    if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait, act === 'renn');
     else if (act === 'eis') t.step += Math.min(d, 1) * 0.42;
     const key = `${act}|${f.hold}|${f.carry}`;
     // Der Ablauf zählt ab Beginn der Haltung; der Werfer lässt den Ball mittendrin los.
@@ -385,11 +404,12 @@ export class FolkView {
     const it = this.known[hold];
     if (!it || (t.level === 2 && !it.far)) return;
     const g = t.grip;
-    if (it.on === 'brust') lay(g.chest);
+    if (hold === 'koffer' && t.act === 'schuh') W.makeTranslation(-0.34, KOFFER, -0.02);
+    else if (it.on === 'brust') lay(g.chest);
     else if (it.on === 'kopf') lay(g.head);
     else if (it.on === 'boden') W.identity();
     else {
-      const swing = hold === 'koffer' || hold === 'eimer' || hold === 'gießkanne' ? 0 : t.now[J.item]!;
+      const swing = hold === 'eimer' || hold === 'gießkanne' ? 0 : t.now[J.item]!;
       W.compose(P.set(g.r[0]!, g.r[1]!, g.r[2]!), Q4.setFromEuler(E.set(swing, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
     }
     this.items.put(hold, W.premultiply(base));
@@ -470,6 +490,8 @@ export class FolkView {
 }
 /** Was eine Haltung mitbringt, wenn die Hände sonst leer wären */
 const OWN: Partial<Record<string, string>> = { ski: 'ski', iss: 'lebkuchen', trink: 'becher', speist: 'löffel' };
+/** So hoch ist der Griff, wenn der Koffer steht */
+const KOFFER = 0.386;
 /** Wo die Wurst im Maul liegt */
 const MUZZLE: Partial<Record<Beast['kind'], readonly [number, number]>> = { fuchs: [0.315, 0.39], hund: [0.405, 0.4], dackel: [0.25, 0.44], spitz: [0.33, 0.255] };
 

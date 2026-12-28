@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { beimWechsel, t } from '../../sprache/index.ts';
 import { Geo, type Opt } from '../geo.ts';
 import { paint } from '../material.ts';
 
@@ -86,7 +87,8 @@ const isRough = (g: Geo): boolean => g instanceof Sheet && g.rough;
 
 /** Alle Teile aller Fahrzeuge in einem einzigen Netz, jedes fein und grob. Jedes Bild stellt sie mit `put` neu auf. */
 export class Depot {
-  readonly mesh: THREE.BatchedMesh;
+  /** Wird bei einem Sprachwechsel ersetzt, denn die Aufschriften sind gebaut. Nicht festhalten. */
+  mesh: THREE.BatchedMesh;
   /** Dreiecke je Teil: fein, grob */
   readonly triangles = new Map<string, readonly [number, number]>();
   /** Dreiecke, die im laufenden Bild aufgestellt wurden */
@@ -97,6 +99,17 @@ export class Depot {
   private shown = 0;
 
   constructor(parts: Readonly<Record<string, Draw>>, max: number) {
+    this.mesh = this.build(parts, max);
+    beimWechsel(() => {
+      const old = this.mesh, { parent } = old;
+      this.mesh = this.build(parts, max);
+      this.shown = 0;
+      parent?.add(this.mesh);
+      old.removeFromParent();
+      old.dispose();
+    });
+  }
+  private build(parts: Readonly<Record<string, Draw>>, max: number): THREE.BatchedMesh {
     const cast = (fn: Draw, rough: boolean): THREE.BufferGeometry => {
       const g = new Sheet(rough);
       fn(g);
@@ -109,17 +122,18 @@ export class Depot {
       return [k, fine, size(rough) < size(fine) ? rough : fine] as const;
     });
     const all = [...new Set(geos.flatMap(([, a, b]) => [a, b]))];
-    this.mesh = new THREE.BatchedMesh(max, all.reduce((n, b) => n + b.getAttribute('position').count, 0), all.reduce((n, b) => n + b.index!.count, 0), matRolling);
-    const at = new Map(all.map((b) => [b, this.mesh.addGeometry(b)]));
+    const mesh = new THREE.BatchedMesh(max, all.reduce((n, b) => n + b.getAttribute('position').count, 0), all.reduce((n, b) => n + b.index!.count, 0), matRolling);
+    const at = new Map(all.map((b) => [b, mesh.addGeometry(b)]));
     for (const [k, a, b] of geos) this.ids.set(k, [at.get(a)!, at.get(b)!]);
     for (let i = 0; i < max; i++) {
-      this.mesh.addInstance(0);
-      this.mesh.setVisibleAt(i, false);
-      this.mesh.setColorAt(i, this.white);
+      mesh.addInstance(0);
+      mesh.setVisibleAt(i, false);
+      mesh.setColorAt(i, this.white);
     }
-    this.mesh.sortObjects = false;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    mesh.sortObjects = false;
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
   }
   begin(): void {
     this.n = this.drawn = 0;
@@ -326,8 +340,8 @@ function strokes(c: string): readonly (readonly [number, number, number, number]
   return out;
 }
 /** Erhabene Buchstaben, `h` hoch, mittig um (x, y); ry = ±90° für die Wagenseiten. */
-export function text(g: Geo, s: string, x: number, y: number, z: number, h: number, ry: number, color: number, o: Opt = {}, space = 1): void {
-  const u = h / 7, adv = u * (5 + space), w = s.length * adv - u * space, face = once('blatt', () => new THREE.PlaneGeometry(1, 1));
+export function text(g: Geo, deutsch: string, x: number, y: number, z: number, h: number, ry: number, color: number, o: Opt = {}, space = 1): void {
+  const s = t(deutsch), u = h / 7, adv = u * (5 + space), w = s.length * adv - u * space, face = once('blatt', () => new THREE.PlaneGeometry(1, 1));
   g.at(x, y, z, ry, () => {
     [...s].forEach((c, i) => {
       for (const [k, a, n, m] of strokes(c)) g.add(face, -w / 2 + i * adv + (k + n / 2) * u, h / 2 - (a + m / 2) * u, 0, n * u, m * u, 1, color, o);

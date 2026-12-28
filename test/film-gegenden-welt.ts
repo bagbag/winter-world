@@ -1,6 +1,7 @@
 /** Spielt die Einstellungen ganzer Gegenden ab, gemeinsam für film.test.ts und film-gegenden.test.ts. */
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { Shown } from '../src/shown.ts';
 import { makeRng } from '../src/core/math.ts';
 import { Director, makeShots } from '../src/film.ts';
 import { World } from '../src/sim/world.ts';
@@ -17,7 +18,7 @@ export const halves = [far.filter((_, i) => i % 2 === 0), far.filter((_, i) => i
 
 /** Jede Einstellung kommt vor, endet, bleibt in ihrer Gegend und steckt nirgends drin. */
 export const play = (keys: readonly RegionKey[]): void => {
-  const w = new World(), set = citySetting(w), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), film = new Director(reel, new FilmGuard(set), makeRng(7)), open = new Set(list.filter(({ k }) => keys.includes(k)));
+  const w = new World(), set = citySetting(new Shown(w)), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), film = new Director(reel, new FilmGuard(set), makeRng(7)), open = new Set(list.filter(({ k }) => keys.includes(k)));
   w.weather.auto = false;
   w.weather.set('klar', 1e9);
   for (let day = 0; day < 660 * 4 && open.size; day += 2) {

@@ -22,7 +22,7 @@ import { plantTrees } from './nature.ts';
 import { CONSISTS, Rolling } from './rolling/fleet.ts';
 import { TrackView } from './rolling/trackwork.ts';
 import { Room } from './room.ts';
-import { Scenery } from './scenery.ts';
+import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { edgeCut } from './table/edges.ts';
@@ -67,6 +67,8 @@ export class Stage {
   private prints: THREE.InstancedMesh;
   private nextPrint = 0;
   private shown = false;
+  /** Die Welt des letzten Bildes */
+  private last: World | null = null;
   /** 0 Nacht … 1 Tag, für Klang und Oberfläche */
   dark = 0;
 
@@ -101,7 +103,7 @@ export class Stage {
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.rolling = new Rolling(w, [{ line: w.ring.line, looks: RING_LOOKS, fill: (id, car) => (id === 'fahrzeug:samstag' ? (w.ring.freight.wagon[car - 1] ?? 1) : 1) }]);
+    this.rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : 1) });
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
     s.add(this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
@@ -109,12 +111,17 @@ export class Stage {
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
     this.prints.frustumCulled = false;
-    const z = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < PRINTS; i++) this.prints.setMatrixAt(i, z);
+    this.clear();
     s.add(this.prints);
     eng.warm();
   }
 
+  /** Fußspuren wegwischen */
+  private clear(): void {
+    const z = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < PRINTS; i++) this.prints.setMatrixAt(i, z);
+    this.prints.instanceMatrix.needsUpdate = true;
+  }
   private print(x: number, z: number, h: number, fox: boolean): void {
     const m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
     const side = this.nextPrint % 2 ? 0.1 : -0.1, r = fox ? 0.055 : 0.085;
@@ -125,8 +132,14 @@ export class Stage {
     this.nextPrint = (this.nextPrint + 1) % PRINTS;
   }
 
-  /** `look` ist der Punkt, auf den die Kamera schaut; `cut` bei hartem Schnitt */
+  /** `look` ist der Punkt, auf den die Kamera schaut; `cut` nach einem Sprung in Ort oder Zeit. Eine andere Welt gilt immer als Sprung. */
   update(w: World, dt: number, look: THREE.Vector3, cut = false): void {
+    if (this.last !== w) {
+      if (this.last) this.clear();
+      this.last = w;
+      cut = true;
+    }
+    const soft = cut ? SETTLED : dt;
     const view = this.view.set(this.eng.camera, look, this.eng.height, cut);
     const h = w.hour, day = w.daylight, cloud = w.weather.cloud;
     const night = 1 - smooth(0.12, 0.62, day * (1 - cloud * 0.35));
@@ -156,8 +169,8 @@ export class Stage {
     // Häuser
     for (const q of houses) {
       const goal = w.people.lit(q);
-      this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, dt);
-      this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, dt);
+      this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, soft);
+      this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, soft);
       this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!);
       // Häuser mit eigener Hülle bringen ihr Licht selbst mit.
       const l = this.porch[q.id]!;
@@ -167,12 +180,12 @@ export class Stage {
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
     this.homes.view(this.eng.camera.position);
-    this.homes.doors.update(dt, w.people.list.filter((p) => p.visible));
+    this.homes.doors.update(soft, w.people.list.filter((p) => p.visible));
 
     this.tracks.update(w, dt, this.eng.camera);
     this.rolling.update(w, dt, this.eng.camera);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
-    this.scenery.update(w, dt, this.eng.camera);
+    this.scenery.update(w, dt, this.eng.camera, cut);
     this.figures.update(w, this.scenery.figures, quarterAt, this.eng, this.scenery.beasts);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
     this.room.update(w, dt, this.eng.camera.position);

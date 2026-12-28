@@ -16,7 +16,7 @@ const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const scene: Scene = {
   build: (site) => {
     // Die Schule hängt an einem anderen Netz als die Post, nach der das Grundstück benannt ist.
-    const amt = houseOf('post'), q = houseOf('schule').quarter, { people } = site.world;
+    const amt = houseOf('post'), q = houseOf('schule').quarter;
     /** Stellt den Raum in sein Haus: Kasten und Quellen anmelden, Innenhaut fest, Einrichtung nur, solange man hineinsehen kann */
     const mitRaum = <S>(o: { readonly model: Model<S>; readonly at: V3 }, r: (typeof räume)[keyof typeof räume], netz: number, seen: (e: Eye) => boolean): typeof o => {
       const stube = site.interior({ ...r.plan, at: o.at, q: netz }), fest = stube(r.fest), bewegt: readonly string[] = r.bewegt;
@@ -55,7 +55,7 @@ export const scene: Scene = {
         versunken.alpha = w.hour > 6 && w.hour < 22 ? 1 : 0;
         post.pose({ time: w.time, lauf, schub: versunken.alpha && Math.sin(w.time * 0.35) > 0.8 ? 1 : 0 });
         // Wer in der Schule ist, sitzt hier. Bleibt jemand zu Hause, bleibt sein Platz leer.
-        const da = people.list.filter((p) => p.within === 'schule');
+        const da = w.people.list.filter((p) => p.within === 'schule');
         kinder.forEach((k, i) => {
           const p: Person | undefined = da[i];
           k.alpha = p ? 1 : 0;
