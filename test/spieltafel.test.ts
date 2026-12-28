@@ -70,6 +70,20 @@ test('Die Tafel zeigt zu jeder Stunde dieselben elf Plätze, und wer einen antip
   }
 });
 
+test('Nachts stellt „Geschenk aussuchen“ die Uhr und führt ans Wunschrad, nicht in die Fabrik', () => {
+  uhr(23);
+  // Wessen Geschenk noch unterwegs ist, wie hier nach „Päckchen sein“, darf immer hin.
+  const { wunsch } = w.workshop, { gift } = wunsch;
+  assert.ok(gift && !eintrag('geschenk').later);
+  wunsch.gift = null;
+  const e = eintrag('geschenk');
+  assert.ok(e.later && 'hour' in e.later);
+  takeSeat(port, view, e);
+  const m = view.mode();
+  assert.equal(m.kind === 'mitfahren' && m.on, 'ort:wunschrad');
+  wunsch.gift = gift;
+});
+
 test('Außerhalb der Zeit nennt der Platz die Stunde, und genau dann ist er offen', () => {
   uhr(23);
   const zu = view.board().filter((e) => e.group !== 'staunen' && e.later && 'hour' in e.later).map((e) => e.picture);

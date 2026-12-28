@@ -372,7 +372,7 @@ export class Workshop {
   }
   /** Der goldene Stern steckt hinten im Karton. Wer selbst darin sitzt, sieht ihn nicht. */
   private star(O: Puppets, p: Parcel, w: World): void {
-    if (p === w.workshop.wunsch.gift && p.id !== this.rider) O.put('sternstab', T.multiplyMatrices(B, mat(A, 0.34, 0.04, -0.36, 0, Math.sin(w.time * 1.3) * 0.5, 0)));
+    if (w.workshop.wunsch.eigen(p) && p.id !== this.rider) O.put('sternstab', T.multiplyMatrices(B, mat(A, 0.34, 0.04, -0.36, 0, Math.sin(w.time * 1.3) * 0.5, 0)));
   }
   /** Das angekommene Geschenk springt aus dem Papier und sitzt dann neben der Haustür. Im Lieferwagen steckt der Stern oben auf dem Dach. */
   private arrived(w: World): void {
@@ -485,7 +485,7 @@ export class Workshop {
     const f = w.workshop, leg = LEGS[p.leg]!, [x, y, z] = f.position(p), P = this.inner, s = f.station(p)?.id;
     const t = w.time;
     if (leg.id === 'himmel' || (leg.id === 'rohr' && p.d < leg.track.len - 1e-3)) {
-      this.letter(p, x, y, z, t, p === f.wunsch.gift);
+      this.letter(p, x, y, z, t, f.wunsch.eigen(p));
       return;
     }
     // Karton folgt der Neigung der Rutsche, an den Enden liegt er wieder flach wie auf dem Band

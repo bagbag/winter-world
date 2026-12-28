@@ -24,7 +24,7 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
-  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
+  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Tipp irgendwohin. Es antwortet.']] as const;
@@ -304,6 +304,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (world.atlas.finds.some((f) => f.ref === r) && memory.find(r, world.clock().day)) news = true;
   };
 
+  /** Wer mit seinem Geschenk mitgereist ist, steht schon davor. */
+  const vorDerTür = (at: Ref): boolean => {
+    const m = view.mode(), s = view.onScreen(at);
+    return m.kind === 'mitfahren' && (m.on === 'ort:werkstatt' || m.on === 'ort:wunschrad') && !!s && !s.edge;
+  };
+
   /* ---------------------------------------------------------- Meldungen */
   const off = [
     view.on((e) => {
@@ -370,7 +376,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       // Zeitung und Geschichten der Filmwelt sind für das eigene Heft keine Neuigkeit.
       if (memory.sealed()) return;
       if (e.kind === 'zeitung') news = true;
-      else if (e.kind === 'geschehen' && e.on && e.what.mein === 'ruft') slips.say({ icon: 'geschenk', text: `${e.what.text}.`, sec: 12, ...(sel !== e.what.at && { go: e.what.at }) });
+      else if (e.kind === 'geschehen' && e.on && e.what.mein === 'ruft') vorDerTür(e.what.at) || slips.say({ icon: 'geschenk', text: `${e.what.text}.`, sec: 12, ...(sel !== e.what.at && { go: e.what.at }) });
       else if (e.kind === 'geschichte') news ||= !!memory.book.met.includes(e.story);
       // Der rote Knopf löst nur Seltenes aus. Was in den Gegenden ohnehin beginnt, soll ihm den Zettel nicht wegnehmen.
       else if (e.kind === 'geschehen' && e.on && performance.now() < surprised && (e.what.region === 'region:stadt' || e.what.weight >= 8)) {

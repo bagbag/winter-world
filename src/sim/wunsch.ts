@@ -53,6 +53,8 @@ export class Wunsch {
   offen = false;
   /** Das Päckchen, solange es unterwegs ist, auch nach der Fabrik */
   gift: Parcel | null = null;
+  /** „Päckchen sein“: das Päckchen, in dem man reist oder zuletzt reiste. Eine abgebrochene Reise gibt Stern und Vorrang an die nächste ab. */
+  reist: Parcel | null = null;
   /** Das jüngste Geschenk, das angekommen ist: Es sitzt vor seiner Tür. */
   daheim: { readonly house: number; readonly kind: ToyKind; readonly hue: number; readonly at: number } | null = null;
   /** 0 drinnen, 1 draußen: Ein Kind kommt aus der Tür und freut sich. Bei Nacht und Sturm nimmt es sein Geschenk mit hinein. */
@@ -81,16 +83,23 @@ export class Wunsch {
       this.offen = !this.gift;
     }
   }
-  /** „Päckchen sein“ ohne Wunschrad: ein neues Geschenk vom ersten Brief an. Ist schon eines mit Stern unterwegs, reist dieses als gewöhnliches Päckchen. null: Der Weg in die Fabrik ist gerade besetzt. */
+  /** Geschenk eines Kindes: mit Stern, und es geht überall vor */
+  eigen(p: Parcel): boolean {
+    return p === this.gift || p === this.reist;
+  }
+  /** „Päckchen sein“ ohne Wunschrad: ein neues Geschenk vom ersten Brief an. Eines vom Wunschrad reist daneben weiter und kommt auch an. null: Der Weg in die Fabrik ist gerade besetzt. */
   schick(kind: ToyKind, hue: number): Parcel | null {
     const p = this.w.parcels.wish(kind, hue, brief());
-    if (p) this.gift ??= p;
+    if (!p) return null;
+    if (!this.gift || this.gift === this.reist) this.gift = p;
+    this.reist = p;
     return p;
   }
   /** Das Päckchen steht vor der Tür und wird aufgemacht. */
   ankunft(p: Parcel): void {
-    if (p !== this.gift) return;
-    this.gift = null;
+    if (!this.eigen(p)) return;
+    if (p === this.gift) this.gift = null;
+    if (p === this.reist) this.reist = null;
     this.daheim = { house: p.house, kind: p.kind, hue: p.hue, at: this.w.time };
     this.draußen = 0;
     this.w.chronicle.log('griff', this.meldung!, 5);
@@ -144,4 +153,4 @@ export class Wunsch {
 }
 const EIN_NEU: Record<ToyKind, string> = { teddy: 'ein Teddy', bahn: 'eine Eisenbahn', kreisel: 'ein Kreisel', haus: 'ein Puppenhaus', drachen: 'ein Drachen', steine: 'ein Turm Bauklötze', pferd: 'ein Schaukelpferd' };
 /** Was das Rad gerade zeigt, als Satz */
-export const gewuenscht = (k: ToyKind): string => `Du wünschst dir ${EIN[k]}. Tippst du noch einmal, dreht sich das Rad weiter.`;
+export const gewuenscht = (k: ToyKind): string => `Du wünschst dir ${EIN[k]}.`;

@@ -64,7 +64,11 @@ export function takeSeat(world: WorldPort, view: ViewPort, s: Seat): Seat {
   if (later && 'hour' in later) {
     world.ask({ kind: 'stunde', hour: later.hour });
     if (order.kind === 'überraschung') now = view.board().find((e) => e.picture === order.was) ?? s;
-    if (order.kind === 'mitfahren') now = view.seat((order.train ?? order.on) as Ref) ?? s;
+    if (order.kind === 'mitfahren') {
+      // Am Gleis und im Ballon kennt nur das Fahrzeug den Platz. Sonst gilt der Platz selbst, `train` ist nur, was auf der Karte steht.
+      const { train } = order, platz = view.seat(order.on as Ref);
+      now = platz ? { ...platz, order: train && platz.order.kind === 'mitfahren' ? { ...platz.order, train } : platz.order } : (train && view.seat(train as Ref)) || s;
+    }
   }
   view.order(now.order);
   return now;

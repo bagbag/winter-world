@@ -24,7 +24,7 @@ type Mittendrin = {
   /** Beschriftung des Knopfs */
   readonly verb: string;
   /** Tagesstunden, in denen es sich lohnt; `ab`: dorthin stellt man die Uhr, wenn man nicht warten will. */
-  readonly zeit?: { readonly von: readonly [number, number]; readonly ab: number };
+  readonly zeit?: { readonly von: readonly [number, number]; readonly ab: number; /** Dann gilt die Zeit nicht. */ readonly außer?: (w: World) => boolean };
   /** Was außer der Stunde noch stimmen muss. Sonst steht `why` da, und der Knopf führt zu `hin`. */
   readonly braucht?: { readonly da: (w: World) => boolean; readonly why: string; readonly hin: (w: World) => Ref };
   /** Jede Fahrt braucht eine neue Quelle, sie merkt sich, wie weit sie ist. */
@@ -43,7 +43,8 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:klub': { verb: 'Hineinsinken', los: hinein },
   'ort:waldlichtung': { verb: 'Baum schütteln', los: amBaum },
   'ort:bahnhof': { verb: 'Wohin fährt der Zug?', los: anDerWeiche },
-  'ort:wunschrad': { verb: 'Geschenk aussuchen', los: amWunschrad },
+  // Wie bei der Fabrik: Nachts bliebe der Wunsch bis zum Morgen liegen. Wessen Geschenk schon unterwegs ist, darf immer hin.
+  'ort:wunschrad': { verb: 'Geschenk aussuchen', zeit: { von: [6, 17.5], ab: 9, außer: (w) => !!w.workshop.wunsch.gift }, los: amWunschrad },
   // Tief in der Nacht schläft fast jeder.
   'ort:nebenan': { verb: 'Hallo sagen', zeit: { von: [6.5, 22.5], ab: 9 }, braucht: { da: jemandDa, why: 'Gerade ist kaum jemand draußen.', hin: () => 'ort:markt' }, los: beiJemandem },
   'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 22.4], ab: 17 }, los: amFeuer },
@@ -65,7 +66,7 @@ export const plätze = (b: Bühne): Partial<Record<PlaceId, () => Source>> => Ob
   [...Object.entries(ORTE), ['ort:ballon', mitflug] as const, ['ort:schlitten', schlitten] as const, ...[0, 1, 2].map((id) => [`ort:gleis-${id}`, gleis(id)] as const)].map(([id, m]) => [id, () => m!.los(b)]));
 /** Jetzt oder später: die einzige Stelle, die entscheidet, ob ein Platz gerade geht */
 function platz(w: World, { verb, zeit, braucht }: Mittendrin, order: Order): Seat {
-  if (zeit && !within(w.hour, zeit.von)) return { verb, order, later: { hour: zeit.ab } };
+  if (zeit && !within(w.hour, zeit.von) && !zeit.außer?.(w)) return { verb, order, later: { hour: zeit.ab } };
   if (braucht && !braucht.da(w)) return { verb, order: { kind: 'reisen', to: braucht.hin(w) }, later: { why: braucht.why } };
   return { verb, order };
 }

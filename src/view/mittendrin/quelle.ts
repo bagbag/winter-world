@@ -46,6 +46,13 @@ export function aufBoden({ von, hin }: Strahl, y: number, weit: number): Spot | 
   return t > 0 && t * Math.hypot(hin[0], hin[2]) < weit ? { x: von[0] + hin[0] * t, y, z: von[2] + hin[2] * t } : null;
 }
 
+/** Ein Geschenk freut sich: ein paar Funken und ein Glöckchen */
+export function funkeln(b: Bühne, { x, y, z }: Spot): Answer {
+  for (let i = 0; i < 6; i++) b.puff(x + 0.3 * Math.sin(i * 2.4), y + 0.25, z + 0.3 * Math.cos(i * 2.4), 0.1, 1, 0.8, 0.8, 0.5 * Math.sin(i * 2.4), 0.5 * Math.cos(i * 2.4), 0.6);
+  b.klang('glöckchen', { x, y, z });
+  return { ok: true, when: 'sofort', text: 'Es klingelt und funkelt.' };
+}
+
 /** Richtet den Blick von (x, y, z) auf einen Punkt. Der Horizont bleibt gerade. */
 export function schau(out: Eye, x: number, y: number, z: number, tx: number, ty: number, tz: number): Eye {
   // Die Fahrt schaut von sich aus 0,7 auf 12 Einheiten nach unten (session.ts).

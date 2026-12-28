@@ -460,7 +460,7 @@ export class Factory {
     this.spiel.step(dt);
     this.nachtwache.lacht = this.spiel.starr > 0.6 || this.nachtwache.hold === 'teddy' || this.nachtwache.pose === 'pst';
     this.nachtwache.funzelt = 1 - (this.laterne ?? (this.nachtwache.pose === 'pst' ? 0 : 1));
-    this.flow(dt * (this.wunsch.gift?.state === 'werk' ? HURRY : 1), (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
+    this.flow(dt * (this.wunsch.gift?.state === 'werk' || this.wunsch.reist?.state === 'werk' ? HURRY : 1), (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
     for (const e of this.elves) {
       if (e.script?.next().done) e.script = null;
       e.phase += dt * (e.pose === 'geh' || e.pose === 'klettert' ? 7.2 : 1);

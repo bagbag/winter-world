@@ -45,7 +45,7 @@ export default {
   'Tipp auf den Baum.': 'Tap the tree.',
   'Wohin fährt der Zug? Tipp auf den Hebel.': 'Where will the train go? Tap the lever.',
   'Tipp auf das Rad.': 'Tap the wheel.',
-  'Tipp noch einmal, dann gehst du mit.': 'Tap again to go along with it.',
+  'Dein Wunsch fliegt los! Tipp und flieg mit.': 'Off flies your wish! Tap to fly along.',
   'Tipp auf dein Geschenk.': 'Tap your present.',
   'Tipp auf die Kerzen.': 'Tap the candles.',
   'Tipp und sag Hallo.': 'Tap to say hello.',

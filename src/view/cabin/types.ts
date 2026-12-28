@@ -70,7 +70,9 @@ export type Eye = { x: number; y: number; z: number; heading: number; pitch: num
    */
   frei?: { readonly x: number; readonly y: number; readonly z: number; readonly ort?: PlaceId };
   /** Wo die Kamera nach dem Aussteigen steht; sonst bleibt sie, wo sie das Fahrzeug begleitete. */
-  after?: { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly dist: number };
+  after?: { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly dist: number;
+    /** Man steht woanders als am Anfang: Die Fahrkarte des Orts verschwindet. */
+    readonly still?: true };
 };
 /** Wie der Betrachter schaut: hochkant? weniger Bewegung? Hat er den Kopf gerade selbst gedreht? */
 export type Sight = { readonly tall: boolean; readonly calm: boolean; readonly turned: boolean; /** am anderen Fenster als dem, das man zuerst bekam */ readonly across: boolean };

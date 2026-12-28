@@ -51,6 +51,9 @@ type Bauteile = {
   readonly core: ReturnType<typeof buildBuildings>; readonly homes: Houses; readonly porch: Lamp[]; readonly scenery: Scenery;
 };
 
+/** Schein aus der Tür, vor der gerade ein Geschenk angekommen ist, bei vollem Tageslicht */
+const TÜRSCHEIN = 1.5;
+
 /** Setzt den Zustand der Welt in Bilder um. */
 export class Stage {
   readonly maps: GroundMaps;
@@ -243,6 +246,13 @@ export class Stage {
       const l = this.porch[q.id]!;
       l.on = undefined;
       l.power = q.shell ? 0 : 0.6 * this.lit[q.id]!;
+      // Auch am Tag fällt Licht aus der offenen Tür auf das Kind mit seinem Geschenk, sonst stünde es mittags im blauen Schatten.
+      const { wunsch } = w.workshop, warm = wunsch.freut(q.id) ? TÜRSCHEIN * wunsch.draußen * day : 0;
+      if (warm) {
+        const abends = l.power * night;
+        l.on = () => abends + warm;
+        l.power = 1;
+      }
     }
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();

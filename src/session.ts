@@ -843,6 +843,7 @@ export class Session implements ViewPort {
       } else {
         this.veil = 1;
         this.rig.jump(after, true);
+        if (after.still) this.select(null);
       }
     }
     this.set({ kind: 'frei' });

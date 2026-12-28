@@ -146,9 +146,28 @@ export class Parcels {
     this.produced++;
     return p;
   }
-  /** Das Geschenk eines Kindes geht vor. */
+  /** Das Geschenk eines Kindes geht vor, zuerst das, in dem es gerade reist. */
   private mine(l: readonly Parcel[]): Parcel | undefined {
-    return l.find((p) => p === this.w.workshop.wunsch.gift);
+    const { gift, reist } = this.w.workshop.wunsch;
+    return l.find((p) => p === reist) ?? l.find((p) => p === gift);
+  }
+  /** Nachmittags füllt die Vorproduktion Halle und Zug bis zum nächsten Morgen. Dann tauscht das Geschenk eines Kindes seinen Platz mit einem, das noch warten kann. */
+  private tauschen(p: Parcel, state: ParcelState): void {
+    const q = this.list.find((o) => o.state === state && o.t >= 1 && !this.w.workshop.wunsch.eigen(o));
+    if (!q) return;
+    const { slot, carrier } = q, von = p.state, { belt } = p, platz = p.slot, wagen = p.carrier;
+    this.move(q, von, platz, wagen);
+    q.belt = belt;
+    this.move(p, state, slot, carrier);
+  }
+  /** Stellt ein Päckchen gleich vor seine Haustür. Nur hinter dem Schleier: Es verschwindet, wo es war. Ist der Bote schon damit unterwegs, bringt er es selbst. */
+  zustellen(p: Parcel): void {
+    if (!this.list.includes(p) || p.state === 'getragen' || p.state === 'haustür') return;
+    this.move(p, 'haustür', 0);
+    p.from = null;
+    p.t = 1;
+    // Es steht schon einen Augenblick da, gleich geht die Tür auf.
+    p.age = 2.5;
   }
   /** Übergabe vom Aufzug aufs Förderband; false, solange dort kein Platz ist. */
   toBelt(p: Parcel): boolean {
@@ -287,10 +306,13 @@ export class Parcels {
   loading(t: Train, dt: number): boolean {
     this.hop -= dt;
     const slot = this.slotFree('waggon', CAPACITY);
-    const ready = this.reif();
-    if (slot >= 0 && ready.length && this.hop <= 0) {
+    const ready = this.reif(), mein = this.mine(ready);
+    if (slot < 0 && mein && this.hop <= 0) {
       this.hop = 0.85;
-      this.move(this.mine(ready) ?? ready[0]!, 'waggon', slot, t.id);
+      this.tauschen(mein, 'waggon');
+    } else if (slot >= 0 && ready.length && this.hop <= 0) {
+      this.hop = 0.85;
+      this.move(mein ?? ready[0]!, 'waggon', slot, t.id);
     }
     return this.count('waggon') < CAPACITY && ready.length > 0;
   }
@@ -298,9 +320,10 @@ export class Parcels {
     this.hop -= dt;
     const full = this.list.filter((q) => q.state === 'waggon' && q.t >= 1), p = this.mine(full) ?? full[0];
     const slot = this.slotFree('halle', HALL_SLOTS);
-    if (p && slot >= 0 && this.hop <= 0) {
+    if (p && this.hop <= 0 && (slot >= 0 || this.mine([p]))) {
       this.hop = 0.85;
-      this.move(p, 'halle', slot);
+      if (slot >= 0) this.move(p, 'halle', slot);
+      else this.tauschen(p, 'halle');
     }
     return p !== undefined && slot >= 0;
   }
@@ -329,6 +352,8 @@ export class Parcels {
         const stop = nearestStop(h.door[0], h.door[1]);
         c.note = `bringt ein Päckchen zu ${h.name}`;
         yield* this.w.traffic.driveTo(c, stop.lane, stop.s);
+        // Inzwischen schon zugestellt
+        if (p.state !== 'wagen') continue;
         const o = this.w.traffic.pose(c, pose());
         const side: [number, number] = [o.x - o.dz * 1.25 - o.dx * 0.4, o.z + o.dx * 1.25 - o.dz * 0.4];
         const m = courier();

@@ -1,7 +1,7 @@
 import { type Texte } from '../sprache/index.ts';
 
 export default {
-  'Du wünschst dir {0}. Tippst du noch einmal, dreht sich das Rad weiter.': 'You’re wishing for {0}. Tap again and the wheel moves on.',
+  'Du wünschst dir {0}.': 'You’re wishing for {0}.',
   '{0}: Hier ist {1} mit goldenem Stern angekommen.': '{0}: {1} with a golden star has arrived here.',
   'ein Teddy': 'a teddy bear',
   'eine Eisenbahn': 'a toy train',

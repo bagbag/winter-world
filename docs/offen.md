@@ -18,11 +18,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
-  1. „Ein Päckchen sein“ geht kaputt, wenn man abbricht und neu startet (3 von 3), und einmal beim Start um 15:02: kein Ankommen, keine Haustür.
-  2. Wunschrad: zwei Texte widersprechen sich, ein Globus verdeckt das Geschenk, nach dem Tipp lange Wartezeit.
-  3. Zug, Ballon, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Ballon, Gondel, Zug schauen und Postbus brauchen ein schönes Ende statt einer Textkarte.
-  4. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
-  5. Weiche: deutlicher zeigen, dass der Zug jetzt anders fährt. Danach Zug, Ballon, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alles einmal mit Ton.
+  1. Zug, Ballon, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Ballon, Gondel, Zug schauen und Postbus brauchen ein schönes Ende statt einer Textkarte.
+  2. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
+  3. Weiche: deutlicher zeigen, dass der Zug jetzt anders fährt. Danach Zug, Ballon, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alles einmal mit Ton.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
 - iPhone, am echten Gerät geprüft: Laden ist gut, aber die Welt verschwindet beim Bewegen weiterhin, so ist sie dort nicht benutzbar. Es gibt noch genau einen sauberen Versuch (deutlich weniger Speicher, dazu eine Anzeige der Ursache). Hilft er nicht, bleibt es dabei. Eine kleine Fassung fürs Handy wird nicht gebaut (vom Nutzer entschieden).
