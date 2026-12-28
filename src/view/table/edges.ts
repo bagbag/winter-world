@@ -75,9 +75,9 @@ export function buildEdges(g: Geo, of: RegionHeight, built: Built, openings: rea
         };
         let da = 0, db = 0;
         layers.forEach(([thick, color], i) => {
-          const last = i === layers.length - 1, w = built.has(key) && i ? (Math.sin(mid * 0.31 + i * 2) + Math.sin(mid * 0.83 + i)) * 0.09 * thick : 0;
+          const last = i === layers.length - 1, wave = (q: number) => (built.has(key) && i ? (Math.sin(q * 0.31 + i * 2) + Math.sin(q * 0.83 + i)) * 0.09 * thick : 0);
           const ta = Math.max(la, ha - da), tb = Math.max(lb, hb - db);
-          da += Math.min(thick, 6) + w, db += Math.min(thick, 6) + w;
+          da += Math.min(thick, 6) + wave(t), db += Math.min(thick, 6) + wave(u);
           const ba = last ? la : Math.max(la, ha - da), bb = last ? lb : Math.max(lb, hb - db);
           if (!hole) return put(Math.min(ta, ba), ta, Math.min(tb, bb), tb, color);
           const c = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

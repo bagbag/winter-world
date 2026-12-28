@@ -9,6 +9,10 @@ const STEPS = [1, 2, 4, 8, 16] as const;
 const NX = Math.ceil((GX - 1) / CELLS), NZ = Math.ceil((GZ - 1) / CELLS);
 /** Darunter lohnt keine gröbere Stufe: Schienen und Wege liegen nur wenige Hundertstel über dem Boden. */
 const WORLD_LIMIT = 0.3;
+/** Weicht schon die zweite Stufe weiter ab, hat das Gelände dort Kanten: Bücher, Tunnel und Schnittkanten, aus denen der Bodenshader genau eine Masche schneidet. */
+const LEDGE = 0.8;
+/** So viele Schattenpunkte darf der Schattenwurf abweichen; so weich ist sein Rand ohnehin. */
+const SOFT = 3;
 
 /** Höhen und Normalen als Texturen; die Normale steht fest und springt deshalb bei keinem Stufenwechsel. */
 function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
@@ -95,6 +99,8 @@ const PLACE_HEAD = `attribute vec3 aTile; uniform sampler2D uGrid; varying float
   ivec2 cellOf(vec3 p){ return min(ivec2(aTile.xy + p.xz + 0.5), ivec2(${GX - 1}, ${GZ - 1})); }
   float gridAt(ivec2 c){ return texelFetch(uGrid, clamp(c, ivec2(0), ivec2(${GX - 1}, ${GZ - 1})), 0).r; }`;
 const PLACE = `ivec2 cell = cellOf(position); vDrop = position.y*aTile.z;
+  // Am Tischrand steht schon die Randwand. Eine Schürze läge genau in ihrer Ebene, und beide flackerten.
+  if (cell.x == 0 || cell.y == 0 || cell.x == ${GX - 1} || cell.y == ${GZ - 1}) vDrop = 0.0;
   transformed = vec3(float(cell.x)*${GRID.toFixed(2)}-${HALF_X.toFixed(1)}, gridAt(cell)-vDrop, float(cell.y)*${GRID.toFixed(2)}-${HALF_Z.toFixed(1)});`;
 
 type Level = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: THREE.InstancedBufferAttribute; shadow: THREE.InstancedBufferGeometry; shadowAt: THREE.InstancedBufferAttribute };
@@ -108,6 +114,8 @@ export class Terrain {
   readonly material: THREE.MeshStandardMaterial;
   /** Erlaubter Fehler in Bildpunkten; 0 zeichnet überall die feinste Stufe */
   limit = 0.6;
+  /** Kleinste Masche in Bildpunkten, außer an Kanten. Feineres sieht niemand, und an jeder Dreieckskante färbt die Grafikkarte Punkte mehrfach. */
+  cell = 2;
   private levels: Level[] = [];
   private err = STEPS.map(errors);
   private seam = STEPS.map(seams);
@@ -222,8 +230,10 @@ export class Terrain {
       return k;
     };
     const allowed = this.boxes.map((box, i) => {
-      const pixel = box.distanceToPoint(v.pos) * v.px * this.limit, most = Math.min(WORLD_LIMIT, pixel);
-      this.level[i] = coarsest(i, most, pixel);
+      const foot = box.distanceToPoint(v.pos) * v.px, most = Math.min(WORLD_LIMIT, foot * this.limit);
+      let k = coarsest(i, most, foot * this.limit);
+      if (this.err[1]![i]! < LEDGE) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * this.cell) k++;
+      this.level[i] = k;
       return most;
     });
     this.boxes.forEach((box, i) => {
@@ -234,7 +244,7 @@ export class Terrain {
         this.levels[k]!.at.setXYZ(n[k]!++, x, z, this.drop(i));
       }
       if (!casts) return;
-      const k = coarsest(i, Math.max(allowed[i]!, texel), texel * 1.5);
+      const k = coarsest(i, Math.max(allowed[i]!, texel * SOFT), texel * 1.5);
       this.levels[k]!.shadowAt.setXYZ(s[k]!++, x, z, 0.2);
     });
     this.levels.forEach((l, k) => {

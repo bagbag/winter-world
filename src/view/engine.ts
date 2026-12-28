@@ -166,6 +166,22 @@ export class Engine {
     this.gl.setRenderTarget(to);
     this.quad.render(this.gl);
   }
+  /**
+   * Übersetzung aller Shader anstoßen, ohne auf sie zu warten. Der Browser übersetzt sie nebeneinander, während die Seite
+   * weiterrechnet. Sonst geschähe es im ersten Bild nacheinander, und beim ersten Heranfahren ruckelte es noch einmal.
+   */
+  warm(): void {
+    const gl = this.gl, before = gl.getRenderTarget(), pass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    gl.setRenderTarget(this.main);
+    gl.compile(this.scene, this.camera);
+    for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.final, null]] as const) {
+      pass.material = m;
+      gl.setRenderTarget(to);
+      gl.compile(pass, this.camera);
+    }
+    pass.geometry.dispose();
+    gl.setRenderTarget(before);
+  }
   /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
   begin(): void {
     this.gl.info.reset();

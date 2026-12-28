@@ -9,6 +9,7 @@ import { brush, starGeo } from './buildings.ts';
 import { Geo, type Opt } from './geo.ts';
 import type { Lamp, Lights } from './lightmap.ts';
 import { U, matStatic, paint } from './material.ts';
+import { graded } from './tiles.ts';
 import { Props, bun, candle, cone, gingerheart, heart, mug, teddy } from './props.ts';
 
 const SNOW = 0xe6edf6, WARM = 0xffb765, GREEN = 0x24523a, WOOD = 0x7a5236, PALE = 0xb58a5a, CREAM = 0xf0e6d2, RED = 0xb5342f, GOLD = 0xe2b64c;
@@ -999,7 +1000,7 @@ export class MarketView {
 
     this.far.add(B.mesh(matStatic), sheet.build(), this.star, this.carousel);
     // Zu fein für die Schattenkarte; was Schatten braucht, steckt in der Grundform.
-    this.near.add(N.mesh(matStatic, false));
+    this.near.add(graded(N, matStatic));
     this.group.add(this.far, this.near, this.props.mesh);
   }
 

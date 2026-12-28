@@ -1,179 +1,206 @@
 /**
- * Misst Aufbau, Vorlauf und Simulationsschritt in Node, dann fünf Blicke zu zwei Uhrzeiten im Browser.
+ * Misst Rechenzeit, Startzeit, Bilder im Stand und beim Hineinfahren und vergleicht zwei Stände. Jeder Aufruf bleibt unter
+ * den 10 Sekunden von tools/browser.mjs.
  *
- *   npm run -s browser -- --alone node tools/measure.mjs http://localhost:5199/ <Ausgabeordner>
+ *   node tools/browser.mjs node tools/measure.mjs vergleich <Ausgabeordner> <Adresse alt> <Stufe> <Uhrzeit> <Blick> <Adresse neu>
+ *   node tools/browser.mjs --alone node tools/measure.mjs node  <Ausgabeordner>
+ *   node tools/browser.mjs --alone node tools/measure.mjs start <Ausgabeordner> <Adresse> [Stufe]
+ *   node tools/browser.mjs --alone node tools/measure.mjs blick <Ausgabeordner> <Adresse> <Stufe> <Uhrzeit> <Blick> [Blick]
+ *   node tools/browser.mjs --alone node tools/measure.mjs fahrt <Ausgabeordner> <Adresse> <Stufe> <Uhrzeit> <Blick>
+ *   node tools/measure.mjs tabelle <Ausgabeordner>
  *
- * --alone hält andere Browserläufe des Projekts fern, die sonst die Zeiten verfälschen.
- * Braucht die Entwicklungsfassung (window.ww) und ein lokal vorhandenes Playwright samt Chromium.
- * Schreibt messung.md und je Blick ein Bild. Vergleichbar sind nur Läufe derselben Sitzung ohne andere Grafiklast.
+ * Auf dem Rechner laufen oft andere Programme auf der Grafikkarte. Verlässlich ist deshalb nur `vergleich`: Er zeichnet alt und
+ * neu im selben Lauf abwechselnd, nennt das Verhältnis und zählt abweichende Bildpunkte. Mehrmals wiederholen.
+ * --alone hält alle anderen auf, darum nur für `start` und einzelne Zeiten. `vergleich`, `blick` und `fahrt` brauchen die
+ * Entwicklungsfassung, `start` misst auch den Produktionsbau. `node` misst den Quelltext neben diesem Skript.
+ * Jeder Lauf hängt Zeilen an messung.jsonl an, `tabelle` macht daraus messung.md. Vergleichbar sind nur Läufe derselben Sitzung.
  */
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { launch, newPage, openBench } from './bench-page.mjs';
 
-const [url, out] = process.argv.slice(2);
-if (!url || !out) {
-  console.error('Aufruf: npm run -s browser -- --alone node tools/measure.mjs <Adresse> <Ausgabeordner>');
+/** x, z, Drehung, Neigung, Abstand */
+const VIEWS = {
+  tisch: [0, 0, 0, 0.75, 800],
+  stadt: [0, 6, 0, 0.55, 190],
+  markt: [-12, 4, 0, 0.62, 45],
+  wald: [-80, -30, 0.4, 0.4, 60],
+  figur: [0, 0, 0.3, 0.42, 14],
+  glutwinkel: [300, -160, 0, 0.55, 150],
+  ofen: [302, -178, 0, 0.5, 45],
+  klemmenau: [245, 0, 0, 0.55, 150],
+  umspannwerk: [240, -20, 0, 0.5, 45],
+  vorläufig: [290, 170, 0, 0.55, 150],
+  bauplätze: [290, 172, 0, 0.5, 45],
+  streichholzwald: [-245, 0, 0, 0.55, 130],
+  wollweiden: [-240, 150, 0, 0.55, 150],
+  gipsgebirge: [40, -155, 0, 0.55, 170],
+};
+const LEVELS = ['niedrig', 'mittel', 'hoch'], FRAMES = 60, LEAD = 2700, STEPS = 3000;
+const usage = () => {
+  console.error('Aufruf: node tools/measure.mjs node|start|blick|fahrt|vergleich|tabelle <Ausgabeordner> …, Näheres im Kopf der Datei');
   process.exit(2);
-}
-const HOURS = [12.5, 18.5];
-/** x, z, Drehung, Neigung, Abstand; der Blick auf eine Figur sucht sich seine Mitte selbst. */
-const VIEWS = [
-  ['tisch', [0, 0, 0, 0.75, 800]],
-  ['stadt', [0, 6, 0, 0.55, 190]],
-  ['markt', [-12, 4, 0, 0.62, 45]],
-  ['wald', [-80, -30, 0.4, 0.4, 60]],
-  ['figur', [0, 0, 0.3, 0.42, 14]],
-];
-const FRAMES = 60;
-const LEAD = 2700;
-const STEPS = 3000;
-const RUNS = 3;
-
+};
 const sorted = (l) => [...l].sort((a, b) => a - b);
 const median = (l) => sorted(l)[l.length >> 1];
 const p95 = (l) => sorted(l)[Math.floor(l.length * 0.95)];
-const ms = (v, n = 1) => v.toFixed(n).replace('.', ',');
+/** Ruhigstes Zehntel: Andere Programme auf der Grafikkarte machen Bilder nur langsamer, nie schneller. */
+const calm = (l) => sorted(l)[Math.floor(l.length * 0.1)];
+const [mode, out, url, level = 'hoch', hour, ...names] = process.argv.slice(2), other = mode === 'vergleich' ? names.pop() : undefined;
+if (!out || !['node', 'start', 'blick', 'fahrt', 'vergleich', 'tabelle'].includes(mode)) usage();
+if (mode !== 'node' && mode !== 'tabelle' && (!url || !LEVELS.includes(level))) usage();
+if (['blick', 'fahrt', 'vergleich'].includes(mode) && (!(Number(hour) >= 0) || !names.length || names.some((n) => !VIEWS[n]))) usage();
+mkdirSync(out, { recursive: true });
+const file = join(out, 'messung.jsonl');
+const put = (row) => {
+  appendFileSync(file, `${JSON.stringify({ mode, ...row })}\n`);
+  console.log(JSON.stringify(row));
+};
 
-/** Jede Probe in einem eigenen Prozess, weil der Lageplan beim Laden entsteht. */
-function measureNode() {
-  const src = (f) => JSON.stringify(new URL(`../src/${f}`, import.meta.url).href);
-  const code = `
-    const t0 = performance.now();
-    await import(${src('world/layout.ts')});
-    const t1 = performance.now();
-    const { World, STEP } = await import(${src('sim/world.ts')});
-    const w = new World(), t2 = performance.now();
-    for (let i = 0; i < ${LEAD}; i++) w.step(STEP);
-    const t3 = performance.now();
-    for (let i = 0; i < ${STEPS}; i++) w.step(STEP);
-    console.log(JSON.stringify([t1 - t0, t3 - t2, (performance.now() - t3) / ${STEPS}]));`;
-  const runs = Array.from({ length: RUNS }, (_, i) => {
-    console.log(`Node: Lauf ${i + 1} von ${RUNS}`);
-    return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').at(-1));
+/** Ein Lauf je Aufruf, weil der Lageplan beim Laden entsteht. */
+async function measureNode() {
+  const t0 = performance.now();
+  await import('../src/world/layout.ts');
+  const t1 = performance.now();
+  const { World, STEP } = await import('../src/sim/world.ts');
+  const w = new World(), t2 = performance.now();
+  for (let i = 0; i < LEAD; i++) w.step(STEP);
+  const t3 = performance.now();
+  for (let i = 0; i < STEPS; i++) w.step(STEP);
+  put({ plan: t1 - t0, lead: t3 - t2, step: (performance.now() - t3) / STEPS });
+}
+
+/** Zeit bis zum ersten fertigen Bild. Erkannt wird es am ersten Zeichenaufruf auf die Leinwand, das geht auch im Produktionsbau. */
+async function measureStart(browser) {
+  const page = await newPage(browser, level);
+  await page.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype, { bindFramebuffer, drawArrays, drawElements } = G;
+    let canvas = true, done = false;
+    G.bindFramebuffer = function (t, f) {
+      if (t !== this.READ_FRAMEBUFFER) canvas = !f;
+      return bindFramebuffer.call(this, t, f);
+    };
+    const seen = (gl) => {
+      if (done || !canvas) return;
+      done = true;
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      window.firstImage = performance.now();
+    };
+    G.drawArrays = function (...a) { drawArrays.apply(this, a); seen(this); };
+    G.drawElements = function (...a) { drawElements.apply(this, a); seen(this); };
+    // Längste Blockade: So lange antwortet die Seite nicht.
+    window.blocks = [];
+    new PerformanceObserver((l) => window.blocks.push(...l.getEntries().map((e) => [e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true });
   });
-  return [0, 1, 2].map((k) => median(runs.map((r) => r[k])));
+  await page.goto(url, { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.firstImage, null, { timeout: 60_000 });
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({
+    first: window.firstImage,
+    block: Math.max(0, ...window.blocks.filter(([s]) => s < window.firstImage).map(([, d]) => d)),
+    marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('start:')).map((m) => [m.name.slice(6), m.startTime]),
+  }));
+  put({ url, level, ...r });
 }
 
-/** Playwright gehört nicht zum Projekt. Genommen wird, was npx schon geholt hat und wozu ein Chromium vorliegt. */
-function findChromium() {
-  const cache = join(homedir(), '.npm/_npx');
-  for (const dir of existsSync(cache) ? readdirSync(cache) : []) {
-    const at = join(cache, dir, 'node_modules/playwright-core/package.json');
-    if (!existsSync(at)) continue;
-    const { chromium } = createRequire(at)('playwright-core');
-    if (existsSync(chromium.executablePath())) return chromium;
-  }
-  throw new Error('Kein lokales Playwright mit Chromium unter ~/.npm/_npx gefunden.');
-}
-
-async function measureBrowser() {
-  // channel: volles Chromium ohne Fenster. Die abgespeckte Fassung rechnet Grafik ohne Grafikkarte.
-  const browser = await findChromium().launch({ channel: 'chromium', args: ['--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] });
-  try {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2 });
-    // Feste Stufe, sonst regelt die Seite unter Last herunter und jede Zeile misst etwas anderes.
-    await context.addInitScript(() => localStorage.setItem('tischrand.wahl', JSON.stringify({ quality: 'hoch' })));
-    const page = await context.newPage();
-    // Ohne Verbindung zum Entwicklungsserver lädt die Seite nicht neu, wenn jemand Dateien ändert.
-    await page.routeWebSocket(/.*/, () => {});
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(url);
-    await page.waitForFunction(() => window.ww, null, { timeout: 60_000 }).catch(() => {
-      throw new Error(`Die Seite meldet kein window.ww. ${errors.join(' | ')}`);
-    });
-    page.on('framenavigated', (f) => f === page.mainFrame() && errors.push('Die Seite wurde während der Messung neu geladen.'));
-    await page.click('[data-a=leise]');
-    const gpu = await page.evaluate(() => {
-      const gl = window.ww.eng.gl.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
-      return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    });
-    if (/swiftshader|llvmpipe|software/i.test(gpu)) throw new Error(`Keine echte Grafikkarte: ${gpu}`);
-
-    console.log(`Browser bereit: ${gpu}`);
-    const rows = [];
-    for (const hour of HOURS)
-      for (const [name, view] of VIEWS) {
-        const aim = () => page.evaluate(({ name, view, hour }) => {
-          const { w, rig, free } = window.ww;
-          let [x, z, yaw, pitch, dist] = view, who = '';
-          if (name === 'figur') {
-            // Der Angler sitzt immer am selben Fleck. So bleibt das Bild von Lauf zu Lauf vergleichbar.
-            const p = w.people.list.find((q) => q.visible && q.name === 'Eisangler Ansgar') ?? w.people.list.find((q) => q.visible);
-            [x, z, who] = [p.x, p.z, p.name];
-          }
-          w.hour = hour;
-          w.weather.auto = false;
-          w.weather.set('klar', 1e9);
-          // Ohne diesen Sprung zögen Wolken und Nebel vom Vorlauf noch durch die ersten Blicke.
-          Object.assign(w.weather, { snowfall: 0, wind: 0.15, cloud: 0, mist: 0, cover: 0.45 });
-          free();
-          rig.onInput();
-          rig.jump({ x, z, yaw, pitch, dist }, true);
-          return { who, time: w.time };
-        }, { name, view, hour });
-        // Licht und Kamera schwingen in Weltzeit ein, unabhängig von der Bildrate. Nach einem Sprung der Uhr dauert es länger.
-        const { who, time } = await aim();
-        await page.waitForFunction((t) => window.ww.w.time > t, time + (name === VIEWS[0][0] ? 6 : 1.5), { timeout: 60_000 });
-
-        // Alles in einem Zug, damit die Bildschleife der Seite nicht dazwischenkommt.
-        const r = await page.evaluate((frames) => {
-          const { w, eng, stage } = window.ww, gl = eng.gl.getContext(), px = new Uint8Array(4), info = eng.gl.info;
-          const all = [], cpu = [];
-          let calls = 0, triangles = 0;
-          for (let i = -5; i < frames; i++) {
-            info.reset();
-            const t0 = performance.now();
-            w.step(1 / 60);
-            stage.update(w, 1 / 60);
-            // eng.render setzt die Zählung zurück; Vorarbeiten wie die Lichtkarte zählen mit.
-            const pre = { ...info.render };
-            eng.render();
-            const t1 = performance.now();
-            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-            const t2 = performance.now();
-            if (i < 0) continue;
-            all.push(t2 - t0);
-            cpu.push(t1 - t0);
-            calls = Math.max(calls, pre.calls + info.render.calls);
-            triangles = Math.max(triangles, pre.triangles + info.render.triangles);
-          }
-          return { all, cpu, calls, triangles, geometries: info.memory.geometries, textures: info.memory.textures, quality: eng.quality, pixel: eng.gl.getPixelRatio() };
-        }, FRAMES);
-        const label = `${name}-${String(hour).replace('.5', '30')}`;
-        await page.screenshot({ path: join(out, `${label}.jpg`), type: 'jpeg', quality: 85 });
-        if (errors.length) throw new Error(errors.join(' | '));
-        rows.push({ label, who, ...r });
-        console.log(label, `${ms(median(r.all))} ms`, r.calls, r.triangles, who);
+async function measureViews(browser) {
+  const { page, gpu, errors } = await openBench(browser, url, level);
+  for (const name of names) {
+    const r = await page.evaluate(({ view, hour, frames, drive }) => {
+      const { stage, eng } = window.ww, { frame, jump, settle, complete } = window.bench, list = [];
+      const from = Math.min(view[4] * 4, 400);
+      settle(hour, drive ? [...view.slice(0, 4), from] : view);
+      if (!drive) {
+        complete();
+        for (let i = 0; i < 5; i++) frame(1 / 60);
       }
-    return { gpu, rows };
+      const far = stage.shadow.far.draws, total = drive ? 180 : frames;
+      for (let i = 0; i < total; i++) {
+        // In zwei Sekunden heran, dann eine Sekunde stehen. Nahdetails entstehen dabei wie im Betrieb.
+        if (drive) jump([...view.slice(0, 4), from * (view[4] / from) ** Math.min(1, i / 120)]);
+        list.push(frame(1 / 60));
+      }
+      return { list, far: stage.shadow.far.draws - far, pending: stage.tiles.pending, lamps: stage.maps.lamps.length, pixel: eng.gl.getPixelRatio() };
+    }, { view: VIEWS[name], hour: Number(hour), frames: FRAMES, drive: mode === 'fahrt' });
+    await page.screenshot({ path: join(out, `${mode}-${name}-${hour}-${level}.jpg`), type: 'jpeg', quality: 85 });
+    if (errors.length) throw new Error(errors.join(' | '));
+    const all = r.list.map((f) => f.all);
+    put({
+      url, gpu, level, hour: Number(hour), name, calm: calm(all), ms: median(all), p95: p95(all), max: Math.max(...all), cpu: median(r.list.map((f) => f.cpu)),
+      calls: Math.max(...r.list.map((f) => f.calls)), triangles: Math.max(...r.list.map((f) => f.triangles)),
+      far: r.far, pending: r.pending, lamps: r.lamps, pixel: r.pixel,
+      ...(mode === 'fahrt' ? { late: all.filter((v) => v > 1000 / 60).length } : {}),
+    });
+  }
+}
+
+/** Zwei Seiten im selben Browser, abwechselnd je fünf Bilder. Beide rechnen dieselben Schritte, also muss auch das Bild gleich sein. */
+async function measurePair(browser) {
+  const sides = await Promise.all([url, other].map((u) => openBench(browser, u, level))), view = VIEWS[names[0]];
+  await Promise.all(sides.map(({ page }) => page.evaluate(({ view, hour }) => {
+    window.bench.settle(hour, view);
+    window.bench.complete();
+    for (let i = 0; i < 4; i++) window.bench.frame(1 / 60);
+  }, { view, hour: Number(hour) })));
+  const lists = [[], []];
+  for (let round = 0; round < 6; round++)
+    // Wer zuerst zeichnet, wechselt: Sonst träfe eine wachsende Störung immer dieselbe Seite.
+    for (const k of round % 2 ? [1, 0] : [0, 1])
+      lists[k].push(...(await sides[k].page.evaluate(() => Array.from({ length: 5 }, () => window.bench.frame(1 / 60)).slice(1))));
+  const [a, b] = await Promise.all(sides.map(async ({ page }, k) => {
+    const png = await page.evaluate(() => (window.bench.frame(1 / 60), document.querySelector('canvas').toDataURL('image/png')));
+    writeFileSync(join(out, `vergleich-${names[0]}-${hour}-${level}-${k ? 'neu' : 'alt'}.png`), Buffer.from(png.split(',')[1], 'base64'));
+    return png;
+  }));
+  const pixels = await sides[0].page.evaluate(async (list) => {
+    const [p, q] = await Promise.all(list.map(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      c.drawImage(img, 0, 0);
+      return c.getImageData(0, 0, img.width, img.height).data;
+    }));
+    let some = 0, clear = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2]));
+      if (d > 2) some++;
+      if (d > 16) clear++;
+    }
+    return { all: p.length / 4, some, clear };
+  }, [a, b]);
+  const errors = sides.flatMap((s) => s.errors);
+  if (errors.length) throw new Error(errors.join(' | '));
+  const sum = (l) => ({ calm: calm(l.map((f) => f.all)), ms: median(l.map((f) => f.all)), calls: Math.max(...l.map((f) => f.calls)), triangles: Math.max(...l.map((f) => f.triangles)) });
+  const [old, now] = lists.map(sum);
+  put({ url, other, level, hour: Number(hour), name: names[0], old, now, ratioCalm: now.calm / old.calm, ratio: now.ms / old.ms, pixels });
+}
+
+function table() {
+  const rows = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), of = (m) => rows.filter((r) => r.mode === m);
+  const n = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const mid = (l, f) => median(l.map(f));
+  const grid = (head, body) => (body.length ? `\n| ${head.join(' | ')} |\n|${'---|'.repeat(head.length)}\n${body.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n` : '');
+  const groups = (l) => [...Map.groupBy(l, (r) => [r.url, r.name, r.hour, r.level].join('|'))].sort(([a], [b]) => a.localeCompare(b)).map(([, g]) => g);
+  const text = `# Messung
+
+Grafik: ${rows.find((r) => r.gpu)?.gpu ?? 'nicht gemessen'}, 1440 x 810. Bei mehreren Läufen die Mitte, beim ruhigsten Zehntel der kleinste Wert. Je Bild auf die fertige Grafik gewartet.
+${grid(['Node, Läufe', 'Lageplan ms', `${LEAD} Schritte Vorlauf ms`, 'ein Schritt ms'], of('node').length ? [[of('node').length, n(mid(of('node'), (r) => r.plan)), n(mid(of('node'), (r) => r.lead)), n(mid(of('node'), (r) => r.step), 4)]] : [])}${
+  grid(['Start', 'Stufe', 'Läufe', 'erstes Bild ms', 'längste Blockade ms', 'Marken (letzter Lauf, ms)'], groups(of('start')).map((l) => [l[0].url, l[0].level, l.length, n(mid(l, (r) => r.first), 0), n(mid(l, (r) => r.block), 0), l.at(-1).marks.map(([k, t]) => `${k} ${n(t, 0)}`).join(', ')]))}${
+  grid(['Blick', 'Uhr', 'Stufe', 'Läufe', 'ruhigstes Zehntel ms', 'Mitte ms', '95 % unter', 'längstes', 'davon CPU', 'Aufrufe', 'Dreiecke'], groups(of('blick')).map((l) => [l[0].name, n(l[0].hour), l[0].level, l.length, n(Math.min(...l.map((r) => r.calm))), n(mid(l, (r) => r.ms)), n(mid(l, (r) => r.p95)), n(mid(l, (r) => r.max)), n(mid(l, (r) => r.cpu)), l.at(-1).calls, n(l.at(-1).triangles, 0)]))}${
+  grid(['Fahrt', 'Uhr', 'Stufe', 'Läufe', 'ruhigstes Zehntel ms', 'Mitte ms', '95 % unter', 'längstes', 'Bilder über 16,7 ms'], groups(of('fahrt')).map((l) => [l[0].name, n(l[0].hour), l[0].level, l.length, n(Math.min(...l.map((r) => r.calm))), n(mid(l, (r) => r.ms)), n(mid(l, (r) => r.p95)), n(mid(l, (r) => r.max)), mid(l, (r) => r.late)]))}${
+  grid(['Vergleich', 'Uhr', 'Stufe', 'Läufe', 'neu/alt, ruhigstes Zehntel', 'neu/alt, Mitte', 'Aufrufe alt → neu', 'Dreiecke alt → neu', 'Bildpunkte deutlich anders'], groups(of('vergleich')).map((l) => [l[0].name, n(l[0].hour), l[0].level, l.length, n(mid(l, (r) => r.ratioCalm), 2), n(mid(l, (r) => r.ratio), 2), `${l.at(-1).old.calls} → ${l.at(-1).now.calls}`, `${n(l.at(-1).old.triangles, 0)} → ${n(l.at(-1).now.triangles, 0)}`, `${n((l.at(-1).pixels.clear / l.at(-1).pixels.all) * 100, 3)} %`]))}`;
+  writeFileSync(join(out, 'messung.md'), text);
+  console.log(text);
+}
+
+if (mode === 'node') await measureNode();
+else if (mode === 'tabelle') table();
+else {
+  const browser = await launch();
+  try {
+    await ({ start: measureStart, vergleich: measurePair }[mode] ?? measureViews)(browser);
   } finally {
     await browser.close();
   }
 }
-
-mkdirSync(out, { recursive: true });
-const [build, lead, step] = measureNode();
-console.log(`Node: Lageplan ${ms(build)} ms, Vorlauf ${ms(lead)} ms, Schritt ${ms(step, 4)} ms`);
-const { gpu, rows } = await measureBrowser();
-const text = `# Messung ${new Date().toLocaleString('de-DE')}
-
-- Adresse: ${url}
-- Grafik: ${gpu}, 1440 x 810, Stufe ${rows[0].quality}, Pixeldichte ${ms(rows[0].pixel, 2)}
-- Node ${process.version}: Mitte aus ${RUNS} Läufen. Browser: Mitte aus ${FRAMES} Bildern, je Bild auf die fertige Grafik gewartet.
-
-| Node | ms |
-|---|---|
-| Lageplan aufbauen | ${ms(build)} |
-| ${LEAD} Schritte Vorlauf | ${ms(lead)} |
-| ein Schritt | ${ms(step, 4)} |
-
-| Blick | ms je Bild | 95 % unter | davon CPU | Aufrufe | Dreiecke | Geometrien | Texturen |
-|---|---|---|---|---|---|---|---|
-${rows.map((r) => `| ${r.label}${r.who ? ` (${r.who})` : ''} | ${ms(median(r.all))} | ${ms(p95(r.all))} | ${ms(median(r.cpu))} | ${r.calls} | ${r.triangles.toLocaleString('de-DE')} | ${r.geometries} | ${r.textures} |`).join('\n')}
-`;
-writeFileSync(join(out, 'messung.md'), text);
-console.log(`\n${text}`);

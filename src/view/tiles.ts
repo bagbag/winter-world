@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Baker, type Geo, type Part } from './geo.ts';
+import { Baker, bake, type Geo, type Part } from './geo.ts';
+import { U } from './material.ts';
 import type { View } from './view.ts';
 
 const SIZE = 80;
@@ -170,7 +171,7 @@ export class Tiles {
     });
   }
   /** Ecken einer Kachel, deren Teile ab `size` groß sind */
-  static count(t: Tile, size: number): number {
+  static count(t: Pick<Tile, 'keys' | 'ends'>, size: number): number {
     let lo = 0, hi = t.keys.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
@@ -191,6 +192,25 @@ export class Tiles {
     for (const s of this.small) s.mesh.visible = s.size > s.at.distanceTo(v.pos) * v.px * 1.5 * Math.min(1, this.limit);
   }
 }
+/**
+ * Kleinkram eines Areals mit eigenem Netz nach derselben Regel: größte Teile zuerst, gezeichnet wird nur, was mindestens
+ * `limit` Bildpunkte groß ist. Ohne Schatten, dafür ist er zu fein.
+ */
+export function graded(g: Geo, material: THREE.Material, receive = true, limit = 0.6): THREE.Mesh {
+  const sorted = g.parts.map((p, i) => ({ p, key: weight(p) * (0.75 + 0.5 * scatter(i + 1)) })).sort((a, b) => b.key - a.key);
+  const geometry = bake(sorted.map((q) => q.p)), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
+  let n = 0;
+  sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
+  geometry.computeBoundingBox();
+  mesh.receiveShadow = receive;
+  mesh.onBeforeRender = (_, __, camera) => {
+    AT.setFromMatrixPosition(camera.matrixWorld);
+    BOX.copy(geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+    geometry.setDrawRange(0, Tiles.count({ keys, ends }, BOX.distanceToPoint(AT) * U.uPx.value * limit));
+  };
+  return mesh;
+}
+const AT = new THREE.Vector3(), BOX = new THREE.Box3();
 function free(this: THREE.BufferAttribute): void {
   this.array = new (this.array.constructor as Float32ArrayConstructor)(0);
 }

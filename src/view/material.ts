@@ -98,9 +98,12 @@ vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
 float seen(float size, float dist){ return 1.0 - smoothstep(0.22*size, 0.55*size, dist*uPx); }
 /** Funkelnde Kristalle: wenige Zellen blitzen auf, wenn sich Blick oder Zeit ändern */
 float sparkle(vec2 p, vec3 cam, float dist){
-  vec2 c = floor(p*13.0); float r = h21(c); if (r < 0.985) return 0.0;
+  // Eigene Streuung: h21 wiederholt sich auf ganzen Zahlen, die Kristalle lägen in Reihen.
+  vec2 c = floor(p*13.0); vec3 q = fract(c.xyx*0.1031); q += dot(q, q.yzx + 33.33); if (fract((q.x+q.y)*q.z) < 0.985) return 0.0;
+  // Rund und kleiner als die Zelle, sonst sähe man aus der Nähe Quadrate
+  float spot = 1.0 - smoothstep(0.16, 0.36, length(p*13.0 - c - 0.5)); if (spot <= 0.0) return 0.0;
   float w = 0.5+0.5*sin(uTime*1.1*uTwinkle + h21(c+3.0)*40.0 + dot(cam.xz, vec2(0.9,0.7)));
-  return w*w*w*w*seen(0.077*3.0, dist);
+  return spot*w*w*w*w*seen(0.077*3.0, dist);
 }
 `;
 

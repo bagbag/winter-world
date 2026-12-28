@@ -99,10 +99,11 @@ export function buildLandmarks(g: Geo, of: RegionHeight, built: Built, skip: Rea
     }
     // Schnee nur dort, wo ihn der Wind liegen lässt: an der Nordkante
     g.ball(1, w * 0.12, 3.3, -d / 2 + 0.9, 0xeef3fa, { ...DRY, sx: w * 0.3, sy: 0.32, sz: 1 }, 12).ball(1, -w * 0.28, 3.3, -d / 2 + 1, 0xeef3fa, { ...DRY, sx: w * 0.12, sy: 0.4, sz: 1.2 }, 12);
-    // Beinchen: heraus, hinunter und mit dem Fuß auf ein verzinntes Lötauge
+    // Beinchen: heraus, hinunter und mit dem Fuß auf ein verzinntes Lötauge. An der Böschung sind sie länger, damit keines in der Luft steht.
     for (let u = -w / 2 + 1.5; u < w / 2 - 0.6; u += 2.4) for (const s of [-1, 1]) {
-      g.box(0.85, 0.22, 0.95, u, 1.95, s * (d / 2 + 0.4), 0xc7ccd1, DRY).box(0.7, 1.95, 0.22, u, 0.15, s * (d / 2 + 0.8), 0xbcc2c8, DRY);
-      g.box(1.5, 0.12, 1.7, u, 0, s * (d / 2 + 1.2), 0xd2b45e, DRY).box(0.8, 0.2, 0.9, u, 0.1, s * (d / 2 + 1.15), 0xc7ccd1, DRY);
+      const foot = s * (d / 2 + 1.2), y = Math.min(0, of('klemmenau', x + u, z + foot) - of('klemmenau', x, z));
+      g.box(0.85, 0.22, 0.95, u, 1.95, s * (d / 2 + 0.4), 0xc7ccd1, DRY).box(0.7, 1.95 - y, 0.22, u, 0.15 + y, s * (d / 2 + 0.8), 0xbcc2c8, DRY);
+      g.box(1.5, 0.12, 1.7, u, y, foot, 0xd2b45e, DRY).box(0.8, 0.2, 0.9, u, y + 0.1, s * (d / 2 + 1.15), 0xc7ccd1, DRY);
     }
     g.box(0.8, 0.12, 0.8, w / 2 - 1.6, 3.5, d / 2 - 1.6, 0x4dff9a, { glow: 2, snow: 0 });
   });

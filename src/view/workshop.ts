@@ -8,6 +8,7 @@ import { BELT_H, BOX, FLOOR, LEGS, LIFT, LIFT_TOP, LINE_Z, NIGHT, PODIUM, STUMP,
 import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
+import { graded } from './tiles.ts';
 import { ELF_SHAPES, putElf } from './workshop-crew.ts';
 import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, roomOwn, shadeRooms, type Shape } from './workshop-kit.ts';
 import { CHIMNEY, CLOCK, FLY, LIFTWHEEL, MARBLE, MARBLE_Z, RAIL_Y, TANKS, TRAIN, bayPos, buildRooms } from './workshop-rooms.ts';
@@ -208,8 +209,8 @@ export class Workshop {
       to.add(m);
       return m;
     };
-    add(r.base.mesh(matFactory, false, false));
-    add(r.near.mesh(matFactory, false, false), this.near);
+    add(graded(r.base, matFactory, false));
+    add(graded(r.near, matFactory, false), this.near);
     add(r.outside.mesh(matStatic));
     add(new THREE.Mesh(merge(r.glass), matGlass)).renderOrder = 3;
     this.shade = new Shade([...r.base.parts, ...r.near.parts], shadeRooms());

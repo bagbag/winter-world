@@ -63,20 +63,21 @@ export class Baker {
       const part = this.parts[this.next++]!;
       const a = part.shape.getAttribute('position').array, b = part.shape.getAttribute('normal').array, c = part.shape.getAttribute('color')?.array;
       const e = part.at.elements, t = N3.getNormalMatrix(part.at).elements, count = a.length / 3;
+      const cr = tone(part.r), cg = tone(part.g), cb = tone(part.b), snow = packed ? part.snow * 100 : part.snow, glow = packed ? Math.max(-127, Math.min(127, Math.round(part.glow * 32))) : part.glow;
       for (let i = 0; i < count; i++, o++) {
         const x = a[i * 3]!, y = a[i * 3 + 1]!, z = a[i * 3 + 2]!, u = b[i * 3]!, v = b[i * 3 + 1]!, w = b[i * 3 + 2]!;
         pos[o * 3] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
         pos[o * 3 + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
         pos[o * 3 + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
-        const nx = t[0]! * u + t[3]! * v + t[6]! * w, ny = t[1]! * u + t[4]! * v + t[7]! * w, nz = t[2]! * u + t[5]! * v + t[8]! * w, l = nk / (Math.hypot(nx, ny, nz) || 1);
+        const nx = t[0]! * u + t[3]! * v + t[6]! * w, ny = t[1]! * u + t[4]! * v + t[7]! * w, nz = t[2]! * u + t[5]! * v + t[8]! * w, l = nk / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
         nor[o * ns] = nx * l;
         nor[o * ns + 1] = ny * l;
         nor[o * ns + 2] = nz * l;
-        col[o * cs] = tone(part.r * (c ? c[i * 3]! : 1));
-        col[o * cs + 1] = tone(part.g * (c ? c[i * 3 + 1]! : 1));
-        col[o * cs + 2] = tone(part.b * (c ? c[i * 3 + 2]! : 1));
-        mat[o * 4] = packed ? part.snow * 100 : part.snow;
-        mat[o * 4 + 1] = packed ? Math.max(-127, Math.min(127, Math.round(part.glow * 32))) : part.glow;
+        col[o * cs] = c ? tone(part.r * c[i * 3]!) : cr;
+        col[o * cs + 1] = c ? tone(part.g * c[i * 3 + 1]!) : cg;
+        col[o * cs + 2] = c ? tone(part.b * c[i * 3 + 2]!) : cb;
+        mat[o * 4] = snow;
+        mat[o * 4 + 1] = glow;
         mat[o * 4 + 2] = part.q;
         mat[o * 4 + 3] = part.stuff;
       }

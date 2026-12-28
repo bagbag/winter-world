@@ -9,16 +9,16 @@ import type { Site } from './pen.ts';
 export function townSite(trees: readonly { x: number; z: number; s: number }[]): Site {
   // Stützpunkte in Fächern von 4 Einheiten; die volle Suche je Anfrage kostete über eine Sekunde
   const bins = (list: readonly { path: { readonly n: number; readonly xs: ArrayLike<number>; readonly zs: ArrayLike<number> }; d: number }[]) => {
-    const map = new Map<string, [x: number, z: number, d: number][]>();
+    const map = new Map<number, [x: number, z: number, d: number][]>(), cell = (a: number, b: number) => (a + 512) * 1024 + b + 512;
     for (const { path, d } of list)
       for (let i = 0; i < path.n; i++) {
-        const x = path.xs[i]!, z = path.zs[i]!, k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`, l = map.get(k);
+        const x = path.xs[i]!, z = path.zs[i]!, k = cell(Math.floor(x / 4), Math.floor(z / 4)), l = map.get(k);
         if (l) l.push([x, z, d]);
         else map.set(k, [[x, z, d]]);
       }
     return (x: number, z: number): boolean => {
       const a = Math.floor(x / 4), b = Math.floor(z / 4);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of map.get(`${a + i},${b + j}`) ?? []) if (Math.hypot(p[0] - x, p[1] - z) < p[2]) return true;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of map.get(cell(a + i, b + j)) ?? []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < p[2] ** 2) return true;
       return false;
     };
   };

@@ -28,14 +28,19 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
 
 ## Aufwand prüfen
 
-- **Budget je Areal** steht an seinem Grundstück in `plots.ts`. `test/budget.test.ts` zählt feste, nahe und bewegte Dreiecke nach (Bewegtes in feinster Stufe), auch in Regionen, die noch nicht eingeschaltet sind. Weihnachtsmarkt und Werkstatt bauen eigene Netze, dort greift nur die Grenze für Festes.
+- **Budget je Areal** steht an seinem Grundstück in `plots.ts`. Was eine Region zwischen ihren Arealen baut, begrenzt `budget` in ihrem Plan, dort zählt der Test auch die Lampen. `test/budget.test.ts` zählt feste, nahe und bewegte Dreiecke nach (Bewegtes in feinster Stufe), auch in Regionen, die noch nicht eingeschaltet sind. Weihnachtsmarkt und Werkstatt bauen eigene Netze, dort greift nur die Grenze für Festes.
 - **Eine höhere Grenze braucht einen Grund**, der neben ihr steht. Erst ausdünnen, was niemand sieht: runde Körper mit zu vielen Seiten, Kleinstes unter 0,05 Einheiten.
-- **Aufrufe, Lampen, Figuren und Rechenzeit** des Budgets prüft noch niemand automatisch.
-- **Bildzeiten** misst `tools/measure.mjs` mit fünf festen Blicken zu zwei Uhrzeiten. Vergleichbar sind nur Läufe derselben Sitzung ohne andere Grafiklast. Ohne solche Messung wird keine Zeit behauptet.
+- **Aufrufe, Figuren und Rechenzeit** des Budgets prüft noch niemand automatisch, ebenso die Lampen der Areale.
+- **Bildzeiten** misst `tools/measure.mjs`. Auf dem Rechner arbeitet oft ein zweites Projekt auf der Grafikkarte, einzelne Millisekunden sagen deshalb wenig. Es gilt:
+  - Erster Beleg sind Dreiecke, Aufrufe und gezeichnete Bildpunkte. Sie sind genau.
+  - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.
+  - Derselbe Lauf zählt abweichende Bildpunkte. Wer beschleunigt, darf nichts Sichtbares ändern.
+  - `--alone` hält alle anderen auf. Nur nehmen, wo es ohne nicht geht, etwa für die Startzeit.
+  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen.
 
 ## Verhalten prüfen
 
-- `test/sim.test.ts` lässt die Welt laufen und sucht Zusammenstöße und Stillstand. Jede neue Regel für Züge, Autos oder Leute muss ihn bestehen.
+- `test/sim.test.ts` (drei Tage, nur die Stadt) und `test/sim-*.test.ts` (je ein Tag, ganze Welt) suchen Zusammenstöße und Stillstand. Jede neue Regel für Züge, Autos oder Leute muss sie bestehen.
 - Zwei gleiche Läufe liefern dasselbe Ergebnis.
 - Wer einen Fehler behebt, zeigt ihn zuerst in einem Test, wenn er sonst unbemerkt zurückkäme.
 

@@ -76,17 +76,16 @@ export const ringGates: readonly RingGate[] = [
 
 /** Nächster Stützpunkt mehrerer Wege, nur innerhalb von `reach`. */
 export class Nearby {
+  /** Je Zelle vier Zahlen je Stützpunkt: Weg, Nummer, x, z */
   private readonly cells = new Map<number, number[]>();
-  private readonly paths: readonly Path[];
   private readonly reach: number;
   constructor(paths: readonly Path[], reach: number) {
-    this.paths = paths;
     this.reach = reach;
     paths.forEach((p, k) => {
       for (let i = 0; i < p.n; i++) {
         const key = this.key(Math.floor(p.xs[i]! / reach), Math.floor(p.zs[i]! / reach)), l = this.cells.get(key);
-        if (l) l.push(k, i);
-        else this.cells.set(key, [k, i]);
+        if (l) l.push(k, i, p.xs[i]!, p.zs[i]!);
+        else this.cells.set(key, [k, i, p.xs[i]!, p.zs[i]!]);
       }
     });
   }
@@ -94,15 +93,19 @@ export class Nearby {
     return (a + 512) * 1024 + b + 512;
   }
   find(x: number, z: number, out: { d: number; path: number; i: number }): boolean {
-    let best = this.reach * this.reach;
+    const { reach } = this;
+    let best = reach * reach;
     out.path = -1;
-    const a = Math.floor(x / this.reach), b = Math.floor(z / this.reach);
+    const a = Math.floor(x / reach), b = Math.floor(z / reach);
     for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) {
+      // Zellen, die ganz außerhalb des bisher besten Abstands liegen, bringen nichts mehr.
+      const ox = Math.max(u * reach - x, x - (u + 1) * reach, 0), oz = Math.max(v * reach - z, z - (v + 1) * reach, 0);
+      if (ox * ox + oz * oz > best) continue;
       const l = this.cells.get(this.key(u, v));
       if (!l) continue;
-      for (let k = 0; k < l.length; k += 2) {
-        const p = this.paths[l[k]!]!, i = l[k + 1]!, d = (p.xs[i]! - x) ** 2 + (p.zs[i]! - z) ** 2;
-        if (d < best) best = d, out.path = l[k]!, out.i = i;
+      for (let k = 0; k < l.length; k += 4) {
+        const dx = l[k + 2]! - x, dz = l[k + 3]! - z, d = dx * dx + dz * dz;
+        if (d < best) best = d, out.path = l[k]!, out.i = l[k + 1]!;
       }
     }
     out.d = Math.sqrt(best);

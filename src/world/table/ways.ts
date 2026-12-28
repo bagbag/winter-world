@@ -39,16 +39,19 @@ function onLedge({ line, half, deep }: Ledge, x: number, z: number, h: number): 
 }
 export type Ways = { readonly of: RegionHeight; /** Straßen mit Höhenprofil, Reihenfolge wie `landRoads` */ readonly roads: readonly Path[] };
 export function layWays(natural: RegionHeight, built: Built): Ways {
+  const flat = new Map([...built].map((key) => [key, pads.filter((p) => p.region === key)] as const));
   const joined: RegionHeight = (key, x, z) => {
-    let h = natural(key, x, z);
-    if (built.has(key)) for (const p of pads) if (p.region === key) {
+    const bare = natural(key, x, z);
+    let h = bare;
+    for (const p of flat.get(key) ?? []) {
+      if (Math.abs(x - p.x) >= p.rx + p.soft || Math.abs(z - p.z) >= p.rz + p.soft) continue;
       const d = Math.hypot(x - clamp(x, p.x - p.rx, p.x + p.rx), z - clamp(z, p.z - p.rz, p.z + p.rz));
       if (d < p.soft) h = lerp(p.y, h, smooth(0, p.soft, d));
     }
     if (key === 'gipsgebirge' && built.has(key) && x > -60 && x < 70 && z < -140 && z > -225) {
       // Der ebene Gipfel unter dem Wetteramt bleibt unberührt.
       const free = smooth(SIEVE.r, SIEVE.r + 2, Math.hypot(x - SIEVE.x, z - SIEVE.z));
-      h = lerp(natural(key, x, z), ledges.reduce((y, l) => onLedge(l, x, z, y), h), free);
+      h = lerp(bare, ledges.reduce((y, l) => onLedge(l, x, z, y), h), free);
     }
     return h;
   };
@@ -85,6 +88,7 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
     }
   }
   const nearRing = new Nearby([ring], 14), nearRoad = new Nearby(roads, 14), hit = { d: 0, path: 0, i: 0 };
+  const creekX = Math.min(...creek.xs) - 5, creekEnd = Math.max(...creek.xs) + 5, creekZ = Math.min(...creek.zs) - 5, creekLow = Math.max(...creek.zs) + 5;
   const S = boundsOf('stadt'), M = boundsOf('harzmeer');
 
   const of: RegionHeight = (key, x, z) => {
@@ -97,7 +101,7 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
     if (free * land === 0) return h;
     if (nearRoad.find(x, z, hit) && !landRoads[hit.path]!.pencil) h = lerp(roads[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3.6, 13, hit.d)) * free * land);
     if (nearRing.find(x, z, hit) && inSpan(ring.xs[hit.i]!, ring.zs[hit.i]!)?.kind !== 'tunnel') h = lerp(ring.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
-    if (key === 'wollweiden') for (let i = 0; i < creek.n; i += 4) {
+    if (key === 'wollweiden' && x > creekX && x < creekEnd && z > creekZ && z < creekLow) for (let i = 0; i < creek.n; i += 4) {
       const d = Math.hypot(creek.xs[i]! - x, creek.zs[i]! - z);
       if (d < 5) return h - 1.1 * smooth(5, 1.5, d) * smooth(0, 14, M.x0 - x);
     }
