@@ -1,7 +1,9 @@
-/** Umgebung der Häuser in der bestehenden Stadt. Regionen liefern ihre eigene. */
+/** Umgebung aller Häuser am Tisch, in der Stadt wie in den Regionen */
 import {
-  TOWN_X, TOWN_Z, WALK_EDGE, heightAt, houses, inRect, railMain, railTown, reserved, roads, walk,
+  HALF_X, HALF_Z, TOWN_X, TOWN_Z, WALK_EDGE, heightAt, houses, inRect, railMain, railTown, reserved, roads, walk,
 } from '../../world/layout.ts';
+import { blocks } from '../../world/places.ts';
+import { ROAD_HALF, landRoads, ring } from '../../world/table/network.ts';
 import type { Site } from './pen.ts';
 
 export function townSite(trees: readonly { x: number; z: number; s: number }[]): Site {
@@ -20,8 +22,8 @@ export function townSite(trees: readonly { x: number; z: number; s: number }[]):
       return false;
     };
   };
-  const onRail = bins([railMain, railTown].map((path) => ({ path, d: 2.8 })));
-  const onRoad = bins(roads.map((e) => ({ path: e.path, d: (e.walks ? WALK_EDGE : 3) + 0.05 })));
+  const onRail = bins([railMain, railTown, ring].map((path) => ({ path, d: 2.8 })));
+  const onRoad = bins([...roads.map((e) => ({ path: e.path, d: (e.walks ? WALK_EDGE : 3) + 0.05 })), ...landRoads.map((e) => ({ path: e.path, d: ROAD_HALF + 0.05 }))]);
   const onWalk = bins(
     walk.flatMap((n) => n.links.filter((l) => l.to > n.id).map((l) => {
       const xs: number[] = [], zs: number[] = [];
@@ -36,7 +38,10 @@ export function townSite(trees: readonly { x: number; z: number; s: number }[]):
   return {
     ground: heightAt,
     use: (x, z) => {
-      if (Math.abs(x) > TOWN_X - 0.6 || Math.abs(z) > TOWN_Z - 0.6) return 'belegt';
+      // Ein schmaler Streifen am Stadtrand bleibt frei: Dort endet die Schneedecke der Stadt.
+      const ax = Math.abs(x), az = Math.abs(z), town = ax <= TOWN_X && az <= TOWN_Z;
+      if (town ? ax > TOWN_X - 0.6 || az > TOWN_Z - 0.6 : ax > HALF_X - 0.6 || az > HALF_Z - 0.6) return 'belegt';
+      if (!town && blocks.some((b) => b.solid && inRect(b, x, z))) return 'belegt';
       if (houses.some((h) => Math.abs(h.x - x) < 6 && Math.abs(h.z - z) < 6 && inRect(h, x, z))) return 'belegt';
       if (reserved.some((q) => inRect(q, x, z))) return 'belegt';
       if (onRail(x, z)) return 'belegt';

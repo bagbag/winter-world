@@ -12,7 +12,7 @@ export type Solid =
   | { readonly kind: 'kegel'; readonly x: number; readonly z: number; readonly r0: number; readonly r1: number; readonly y0: number; readonly y1: number; readonly of?: string };
 /** Ausgeschnittener Raum im Gelände: aufgeschnittener Berg, Tunnel, Bühne */
 export type Hollow = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly y0: number; readonly y1: number };
-export type Terrain = { readonly half: readonly [x: number, z: number]; readonly height: (x: number, z: number) => number; readonly hollows: readonly Hollow[] };
+export type Terrain = { readonly half: readonly [x: number, z: number]; readonly height: (x: number, z: number) => number; /** Worauf man steht, auch Steg, Bühne und Eis; fehlt es, zählt `height` */ readonly floor?: (x: number, z: number) => number; readonly hollows: readonly Hollow[] };
 
 const CELL = 8;
 const FREE = Infinity;

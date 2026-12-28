@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import './nur-stadt.ts';
 import { pose } from '../src/core/path.ts';
 import { STOCK, horseAt } from '../src/sim/market.ts';
 import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';

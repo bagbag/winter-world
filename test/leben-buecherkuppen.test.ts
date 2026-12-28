@@ -97,7 +97,8 @@ test('Ein Zeitsprung lässt nichts in der Hand, in der Luft oder am Laufen', () 
 test('Fällt nachts der Strom aus, steht der Setzer auf und dreht die Sicherung ein', () => {
   const w = welt(20), q = quarterOf('buecherkuppen');
   w.power.blackout();
-  lauf(w, 20.1);
+  // Die Regionen fallen nacheinander aus, die letzte nach gut vier Sekunden.
+  lauf(w, 20.22);
   assert.ok(w.power.failed[q]);
   lauf(w, 23.5);
   assert.ok(!w.power.failed[q]);

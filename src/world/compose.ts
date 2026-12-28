@@ -103,8 +103,25 @@ export const decks: Deck[] = [];
     if (a !== undefined && b !== undefined) connect(to, a, b, p.mid);
   }
 }
+/** Decks nach Feldern: Jede Figur fragt in jedem Schritt nach dem Boden, und fast nirgends liegt ein Deck. */
+const CELL = 8, fields = new Map<number, Deck[]>();
+let filed = 0;
+const fieldOf = (x: number, z: number): number => Math.floor(x / CELL) * 1024 + Math.floor(z / CELL);
+/** Nachträgliche Decks (`addRegion`) kommen beim nächsten Fragen dazu. */
+function file(): void {
+  for (; filed < decks.length; filed++) {
+    const d = decks[filed]!, { x, z, w, d: deep } = d.area, r = Math.hypot(w, deep) / 2;
+    for (let a = Math.floor((x - r) / CELL); a <= Math.floor((x + r) / CELL); a++)
+      for (let b = Math.floor((z - r) / CELL); b <= Math.floor((z + r) / CELL); b++) {
+        const k = fieldOf(a * CELL, b * CELL), l = fields.get(k);
+        if (l) l.push(d);
+        else fields.set(k, [d]);
+      }
+  }
+}
 /** Begehbare Höhe: Gelände, Brücke, Eis oder Steg. */
 export function floorAt(x: number, z: number): number {
-  for (const d of decks) if (inRect(d.area, x, z)) return d.height(x, z);
+  if (filed < decks.length) file();
+  for (const d of fields.get(fieldOf(x, z)) ?? []) if (inRect(d.area, x, z)) return d.height(x, z);
   return Math.abs(x) <= TOWN_X && Math.abs(z) <= TOWN_Z ? townFloorAt(x, z) : heightAt(x, z);
 }

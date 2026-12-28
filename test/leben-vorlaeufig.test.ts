@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lives } from '../src/regions/all-lives.ts';
 import { HX, HZ, auf } from '../src/regions/vorlaeufig/bauplaetze/masse.ts';
 import { baustand } from '../src/regions/vorlaeufig/bauplaetze/baustand.ts';
 import { HAEUSER } from '../src/regions/vorlaeufig/bauplaetze/lage.ts';
@@ -22,7 +23,7 @@ function start(day: number, hour: number): { w: World; own: Person[]; who: (n: s
   w.hour = hour;
   w.weather.auto = false;
   w.weather.set('klar', 9e9);
-  addLife(w.people, plan, life);
+  if (!lives.vorlaeufig) addLife(w.people, plan, life);
   const own = w.people.list.filter((p) => p.circle.region === 'vorlaeufig');
   w.people.list = own;
   return { w, own, who: (n) => own.find((p) => p.name === n)! };

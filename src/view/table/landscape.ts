@@ -15,7 +15,7 @@ import type { Tree, TreeShape } from '../forest.ts';
 import { Geo } from '../geo.ts';
 import type { Chart, GroundMaps } from '../maps.ts';
 import { layTrack } from '../rolling/trackwork.ts';
-import { buildBooks, buildCottages, buildHalfHill, buildPlaceholders, buildPortals } from './bodies.ts';
+import { buildBooks, buildCottages, buildHalfHill, buildLandmarks, buildPortals } from './bodies.ts';
 import { buildEdges } from './edges.ts';
 import { buildBench } from './props.ts';
 
@@ -83,7 +83,7 @@ export function landBodies(): Geo {
   layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, cuts: [], skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z) || buried(o.x, o.z)) }, g, 31);
   buildPortals(g, built, buried);
   buildCottages(g, regionHeight, built, homes);
-  buildPlaceholders(g, regionHeight, built, new Set(plans.streichholzwald ? ['schachtel'] : []));
+  buildLandmarks(g, regionHeight, built, new Set(plans.streichholzwald ? ['schachtel'] : []));
   for (const { key } of REGIONS) if (key !== 'stadt' && !built.has(key)) buildBench(g, key);
   if (built.has('harzmeer') && !plans.harzmeer) bridge(g);
   return g;

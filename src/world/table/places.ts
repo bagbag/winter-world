@@ -4,21 +4,21 @@ import type { XZ } from '../../core/path.ts';
 import type { RegionKey } from './regions.ts';
 import { BUBBLE, FURNACE, LIGHT_ISLE, SALT, THERMOMETER, YARN } from './shapes.ts';
 
-/** Der große Alltagsgegenstand, an dem man die Region von weitem erkennt. `platzhalter`: einfacher Körper, noch von keinem Areal geliefert. */
-export type Landmark = { readonly id: string; readonly region: RegionKey; readonly x: number; readonly z: number; readonly r: number; readonly top: number; readonly platzhalter?: true };
+/** Der große Alltagsgegenstand, an dem man die Region von weitem erkennt. `frei`: gehört zu keinem Areal, die Landschaft zeichnet es. */
+export type Landmark = { readonly id: string; readonly region: RegionKey; readonly x: number; readonly z: number; readonly r: number; readonly top: number; readonly frei?: true };
 const mark = (region: RegionKey, id: string, x: number, z: number, r: number, top: number): Landmark => ({ id, region, x, z, r, top });
 export const landmarks: readonly Landmark[] = [
   mark('harzmeer', 'leuchtturm', LIGHT_ISLE.x, LIGHT_ISLE.z, 6, 20),
   ...YARN.map(([x, z, r], i) => mark('wollweiden', `knäuel-${i + 1}`, x, z, r, 23)), mark('wollweiden', 'mühlen', -174, 125, 22, 14),
-  { ...mark('streichholzwald', 'schachtel', -286, 8, 11, 31), platzhalter: true }, mark('streichholzwald', 'feuerwache', -270, -13, 10, 17),
+  { ...mark('streichholzwald', 'schachtel', -286, 8, 11, 31), frei: true }, mark('streichholzwald', 'feuerwache', -270, -13, 10, 17),
   mark('buecherkuppen', 'fliegerrampe', -245, -185, 8, 30),
   mark('gipsgebirge', 'wetteramt', 20, -205, 10, 53), mark('gipsgebirge', 'salzstollen', SALT.x - 8, SALT.z + 18, 22, 15),
   mark('glutwinkel', 'großer-ofen', FURNACE.x, FURNACE.z, FURNACE.r + 6, FURNACE.h), mark('glutwinkel', 'thermometerturm', THERMOMETER.x, THERMOMETER.z, 6, THERMOMETER.h),
-  mark('klemmenau', 'kondensatoren', 240, -33, 16, 24), mark('klemmenau', 'spulenhaus', 215, 20, 8, 13), { ...mark('klemmenau', 'leuchtdiode', 336, -46, 6, 27), platzhalter: true },
-  mark('vorlaeufig', 'schraubzwinge', 345, 200, 9, 19), mark('vorlaeufig', 'rathaus', 270, 130, 9, 16), { ...mark('vorlaeufig', 'bleistift', 214, 137, 4, 30), platzhalter: true },
+  mark('klemmenau', 'kondensatoren', 240, -33, 16, 24), mark('klemmenau', 'spulenhaus', 215, 20, 8, 13), { ...mark('klemmenau', 'leuchtdiode', 336, -46, 6, 27), frei: true },
+  mark('vorlaeufig', 'schraubzwinge', 345, 200, 9, 19), mark('vorlaeufig', 'rathaus', 270, 130, 9, 16), { ...mark('vorlaeufig', 'bleistift', 214, 137, 4, 30), frei: true },
 ];
 
-/** Einfache Wohnhäuser als Maßstab und Nachtlicht; Platzhalter, bis die Region ihre Häuser meldet. */
+/** Einfache Wohnhäuser als Maßstab und Nachtlicht, solange ihre Region ausgeschaltet ist. */
 export type Cottage = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number; readonly h: number; readonly tone: number };
 export const cottages: readonly Cottage[] = (() => {
   const rng = makeRng(412), out: Cottage[] = [];
@@ -48,7 +48,7 @@ export const glows: readonly Glow[] = (() => {
   for (const [x, z] of [[-150, -7], [-178, -3], [-200, 5], [-240, 48], [-183, -60], [-196, -28]] as const) add('streichholzwald', x, z, 9, 0.7);
   add('buecherkuppen', -262, -170, 44, 1.1), add('buecherkuppen', -276, -97, 46, 0.9), add('buecherkuppen', -180, -178, 32, 0.81), add('buecherkuppen', -330, -172, 36, 0.81), add('buecherkuppen', -212, -112, 26, 0.54), add('buecherkuppen', -245, -188, 20, 1.3);
   add('gipsgebirge', SALT.x - 6, SALT.z + 10, 46, 0.8), add('gipsgebirge', 20, -200, 40, 0.4, 0xdfe9ff), add('gipsgebirge', 30, -128, 26, 0.4, 0xffc080), add('gipsgebirge', 150, -170, 22, 0.5, 0xffa860), add('gipsgebirge', -40, -174, 12, 0.8, 0xffc080);
-  add('glutwinkel', FURNACE.x, FURNACE.z + 10, 32, 1.5), add('glutwinkel', FURNACE.x, FURNACE.z, 78, 0.75), add('glutwinkel', THERMOMETER.x, THERMOMETER.z, 16, 0.8, 0xff2a20), add('glutwinkel', 260, -150, 28, 0.45, 0xff8a3c), add('glutwinkel', 344, -148, 20, 0.6);
+  add('glutwinkel', FURNACE.x, FURNACE.z + 10, 32, 0.25, 0xff7a38), add('glutwinkel', FURNACE.x, FURNACE.z, 78, 0.3, 0xff6428), add('glutwinkel', THERMOMETER.x, THERMOMETER.z, 16, 0.8, 0xff2a20), add('glutwinkel', 260, -150, 28, 0.45, 0xff8a3c), add('glutwinkel', 344, -148, 20, 0.6);
   add('klemmenau', 240, -26, 38, 0.8), add('klemmenau', 215, 24, 24, 0.7, 0xff9a3c), add('klemmenau', 336, -42, 40, 1.2, 0x3f86ff), add('klemmenau', 272, 28, 34, 0.5), add('klemmenau', 168, -34, 26, 0.6), add('klemmenau', 330, 48, 26, 0.6, 0xffd24a), add('klemmenau', 160, 42, 22, 0.6, 0xff4a4a);
   add('vorlaeufig', 270, 137, 22, 0.8), add('vorlaeufig', 300, 172, 42, 0.8), add('vorlaeufig', 340, 204, 26, 0.7), add('vorlaeufig', 226, 200, 26, 0.5);
   return out;
@@ -59,5 +59,5 @@ export const traces: readonly (readonly XZ[])[] = [
   [[142, -48], [186, -48], [201, -33], [220, -33]], [[142, 40], [174, 40], [194, 20], [206, 20]], [[240, -4], [240, 4], [248, 12], [248, 50], [300, 50], [310, 40], [330, 40]],
   [[260, -33], [276, -33], [286, -46], [328, -46]], [[336, -36], [336, 0], [322, 14], [322, 30]], [[204, -44], [216, -56], [306, -56], [318, -50]], [[150, -30], [150, 20], [160, 30], [186, 30]], [[358, -50], [358, 40]],
 ];
-/** Schaltkreise: x, z, Breite, Tiefe; Platzhalter */
-export const chips: readonly (readonly [x: number, z: number, w: number, d: number])[] = [[174, -22, 24, 13], [284, -14, 20, 12], [160, 51, 16, 9], [346, 50, 16, 10]];
+/** Schaltkreise: x, z, Breite, Tiefe */
+export const chips: readonly (readonly [x: number, z: number, w: number, d: number])[] = [[174, -17.5, 24, 13], [284, -14, 20, 12], [160, 51, 16, 9], [346, 50, 16, 10]];

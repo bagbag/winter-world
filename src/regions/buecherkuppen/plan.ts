@@ -20,6 +20,8 @@ export const plan: RegionPlan = {
   walk: {
     // Der Halt liegt nördlich des Gleises: Von dort erreicht man alles, ohne den Ring zu queren.
     nodes: {
+      /** Jenseits des Gleises, am Rand der Landstraße; den Übergang nennt regions/network.ts */
+      landstraße: [-216.2, -113.8],
       eselsohr: [-231, -134.6], kreuzung: [-246, -147], gabel: [-262, -146.8], hinterweg: [-253.2, -165.5],
       gasse1: [-264, -132.6], gasse2: [-257, -132.8], gasse3: [-250, -133], gasse4: [-243, -133.2],
       /** Oben auf dem Hochstapel neben der Rampe. Hinauf führt der Weg der Papiermühle, oben arbeitet die Bibliothek. */

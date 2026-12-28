@@ -63,9 +63,14 @@ test('Plätze liegen frei von Häusern und Straßen und nicht ineinander', () =>
     if (typeof r.offer.room === 'number') continue;
     for (const { at: [x, z] } of r.offer.room) {
       assert.ok(Number.isFinite(floorAt(x, z)));
-      for (const h of houses) assert.ok(!inRect(h, x, z, 0.15), `${id} liegt in ${h.name}`);
+      // Häuser mit eigener Hülle sind offene Räume ihres Areals, darin sitzt man wirklich.
+      for (const h of houses) assert.ok(h.shell || !inRect(h, x, z, 0.15), `${id} liegt in ${h.name}`);
       for (const e of roads) assert.ok(e.path.nearest(x, z).d > 2.5, `${id} liegt auf der Straße ${e.id}`);
-      for (const o of all) assert.ok(Math.hypot(o.x - x, o.z - z) >= 0.6, `${id} und ${o.id} liegen ineinander`);
+      // Genau derselbe Punkt ist ein Stuhl für mehrere Tätigkeiten. Ob dort je zwei zugleich sind, prüft der Welttag.
+      for (const o of all) {
+        const d = Math.hypot(o.x - x, o.z - z);
+        assert.ok(d < 0.001 || d > 0.599, `${id} und ${o.id} liegen ineinander`);
+      }
       all.push({ id, x, z });
     }
   }
@@ -122,7 +127,7 @@ test('Sturm, Stromausfall und Zeitsprung lassen niemanden zurück', { timeout: 6
   run(w, 2, look);
   w.weather.set('sturm', 40);
   run(w, 1.2, look);
-  for (const [id, r] of V.rooms) if (r.offer.inside === undefined && !r.offer.script) assert.ok(r.seats.every((p) => !p), `${id} ist im Sturm besetzt`);
+  for (const [id, r] of V.rooms) if (r.offer.inside === undefined && !r.offer.roofed && !r.offer.script) assert.ok(r.seats.every((p) => !p), `${id} ist im Sturm besetzt`);
   // Der Strom fällt aus, während jemand in der Luft ist.
   for (let i = 0; i < hours(6) && !C.cabins.some((c) => c.riders.length); i++) w.step(1 / 30);
   const riders = C.cabins.flatMap((c) => c.riders);

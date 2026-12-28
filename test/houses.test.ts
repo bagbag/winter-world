@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { houses, roads, walk, type House } from '../src/world/layout.ts';
+import { houses as homes, roads, walk, type House } from '../src/world/layout.ts';
 import { Geo } from '../src/view/geo.ts';
 import { drawHouse, shellOf, type Shell, type Sinks } from '../src/view/houses/index.ts';
 import { townSite } from '../src/view/houses/site.ts';
@@ -8,6 +8,8 @@ import { TOWN } from '../src/view/houses/town.ts';
 import { plantTrees } from '../src/view/nature.ts';
 
 const site = townSite(plantTrees());
+// Häuser mit eigener Hülle zeichnet ihr Areal, nicht dieser Baukasten.
+const houses = homes.filter((h) => !h.shell);
 const draw = (h: Shell, where = site) => {
   const o: Sinks = { form: new Geo(), trim: new Geo(), near: new Geo(), wins: [], smokes: [], leaves: [], boards: [] };
   drawHouse(h, where, o, TOWN[h.id]);

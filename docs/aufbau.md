@@ -7,7 +7,8 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 - **Tisch**: die ganze Anlage, 760 × 480 Einheiten. +x ist rechts, +z zum Betrachter, Norden also −z. Ein Mensch ist etwa 1,2 Einheiten hoch.
 - **Region**: eine von neun Flächen des Tisches. Die Stadt liegt in der Mitte.
 - **Areal**: ein Ort mit eigenem Grundstück und eigenem Ordner, zum Beispiel `stadt/see`.
-- **Rohe Platte**: So liegt eine Region da, bis sie eingeschaltet wird. Eingeschaltet ist derzeit nur die Stadt.
+- **Eingeschaltet**: Areale, Wege, Bewohner und Klang einer Region stehen. Von den übrigen zeigt der Tisch nur Landschaft und einfache Häuser. Welche es sind, sagt `regions/all-plans.ts`.
+- **Rohe Platte**: eine Region ganz ohne Landschaft (`raw` in `regions/map.ts`). Derzeit gibt es keine.
 
 ## Ordner
 

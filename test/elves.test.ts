@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { test } from 'node:test';
+import './nur-stadt.ts';
 import { promisify } from 'node:util';
 import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
 import { FLOOR, type Elf } from '../src/sim/workshop.ts';

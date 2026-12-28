@@ -16,11 +16,14 @@ const probe: RegionPlan = {
     walk: { nodes: {}, links: [{ a: 'tor', b: 'tür:amt' }] },
   } },
 };
+// Nur die Stadt und die neue Region, egal, was sonst eingeschaltet ist
+for (const k of Object.keys(plans) as RegionKey[]) if (k !== 'stadt') delete plans[k];
 plans.streichholzwald = probe;
 const { network } = await import('../src/regions/network.ts');
 (network.paths as { a: string; b: string; mid?: [number, number][] }[]).push({ a: 'waldrand', b: 'streichholzwald:tor', mid: [[-94, -2.1], [-160, -2.1]] });
 const { crossingDefs, doorNode, floorAt, heightAt, houses, poi, walk } = await import('../src/world/layout.ts');
 const { ring } = await import('../src/world/table/index.ts');
+await import('./nur-stadt.ts');
 const { World } = await import('../src/sim/world.ts');
 
 test('Eine neue Region steht auf ihrem Gelände und ist aus der Stadt zu Fuß erreichbar', () => {

@@ -30,7 +30,9 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 - `group` eines aufgestellten Modells gehört nur dann in `View.group`, wenn eigene Netze daran hängen.
 - `sign.write` nur bei neuem Text rufen, es malt den ganzen Bogen neu.
 - `update` liest die Welt und schreibt Stellungen. Figuren und Tiere anlegen und verändern, nicht je Bild neu erzeugen.
-- Lampen aus `Model.lamps` hängen immer am Strom. Eine Feuerlampe deshalb nicht dort eintragen, sondern mit `site.lamp({ …, q: -1 })` setzen.
+- Lampen aus `Model.lamps` hängen am Strom des Grundstücks. Eine Feuerlampe bekommt dort `q: -1`, eine eigene Schaltung `on`.
+- Ein Haus mit `shell: 'eigen'` zeichnet das Areal selbst. Die Kamera kennt von ihm nur den Rumpf, Dach und Anbauten gehören in `blocks`.
+- Nahdetails brauchen nach einem Kamerasprung gut eine Sekunde. Bilder zur Prüfung also erst danach machen.
 
 **5. Leben.** Angebote und Tagespläne der Stadt stehen in `sim/town.ts`, ihre Figuren in `sim/people.ts`. Eine Bank ohne Angebot bleibt leer.
 
@@ -40,7 +42,7 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 ## Eine Region einschalten
 
-Alle acht Regionen außerhalb der Stadt haben `plan.ts` und `build.ts`, keine ist eingeschaltet. **Vorher müssen die Hindernisse aus [offen.md](offen.md), Abschnitt „Bevor eine Region eingeschaltet wird“, behoben sein.** Sonst stehen Häuser und Leute auf falscher Höhe.
+Welche Regionen noch aus sind und was ihnen fehlt, steht in [offen.md](offen.md).
 
 Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei Arealen.
 
@@ -48,8 +50,8 @@ Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei 
 2. **`plan.ts` der Region**: `key`, `plots`, `districts`, dazu Orte, Grundflächen und Wege zwischen den Arealen.
 3. **`build.ts` der Region**: dieselben Schlüssel in `districts`, dazu die Bauten der Region.
 4. **Boden**: Ebene Bauflächen stehen in `world/table/ways.ts`, das Relief in `world/table/height.ts`. Sockel und Boden müssen zusammenpassen.
-5. **Anschlüsse**: Wege enden an den `gates` und an den Fußwegen in `regions/network.ts`. Niemand geht ungesichert über Ring oder Landstraße.
-6. **Einschalten**: je eine Zeile in `regions/all-plans.ts` und `regions/all-views.ts`, Filmeinstellungen in `all-shots.ts`, Klang in `all-sounds.ts`. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
-7. **Prüfen**: `test/regions.test.ts`, `test/table.test.ts`, `test/budget.test.ts`, `test/sim.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
+5. **Anschlüsse**: Wege enden an den `gates` und an den Fußwegen in `regions/network.ts`. Einen Fußweg über den Ring trägt zusätzlich `ringGates` in `world/table/network.ts` ein, sonst fehlt die Schranke.
+6. **Einschalten**: je eine Zeile in `all-plans.ts`, `all-views.ts`, `all-lives.ts` und `all-sounds.ts` unter `regions/`, Filmeinstellungen in `all-shots.ts`. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
+7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/budget.test.ts`, `test/sim.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
 
 Eine Region erscheint erst, wenn sie Landschaft, Fernbild, Ortskern, Bewohner, Ablauf, Klang und Nachtlicht hat. Bis dahin ist die rohe Platte das bessere Bild: Der Erbauer ist eben noch nicht so weit.

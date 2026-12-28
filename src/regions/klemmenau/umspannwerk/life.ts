@@ -123,7 +123,7 @@ function* fließen(p: Person, a: Acting, s: Stand | null): Script {
     else if (w.power.level[EIGEN]! < 0.5 && !a.over(p)) yield* bleib(p, a, 1, 'steht still. Unterbrechung im Stromkreis', 'steh', [STROMKREIS.x, STROMKREIS.z]);
     else if (noch <= 0 && !a.over(p)) {
       yield* bleib(p, a, 7, 'macht Pause. Auch Strom muss einmal atmen', 'steh', [STROMKREIS.x, STROMKREIS.z]);
-      noch = 32 + (i % 16);
+      noch = 32;
     } else {
       p.note = 'ist heute der Strom und rennt im Kreis';
       noch--;

@@ -30,8 +30,8 @@ test('Häuser einer Region behalten ihren Namen und bekommen weder Päckchen noc
   assert.ok(houses.every((h) => h.name), 'jedes Haus hat einen Namen');
   assert.ok(receivers.length > 40 && receivers.every((h) => h.id < town));
   assert.equal(w.pendingHouses, receivers.length);
-  assert.ok(w.people.list.every((p) => !p.home || p.home.id < town), 'niemand aus der Stadt wohnt in der Region');
-  while (w.day < 3) for (let i = 0; i < 10; i++) w.step(1 / 30);
+  assert.ok(w.people.list.every((p) => !p.home || p.circle.region !== 'stadt' || p.home.id < town), 'niemand aus der Stadt wohnt in der Region');
+  while (w.day < 3 && w.parcels.total <= 5) for (let i = 0; i < 10; i++) w.step(1 / 30);
   assert.ok(w.parcels.total > 5);
   assert.ok([...w.parcels.delivered, ...w.parcels.wishes, ...w.parcels.list.map((p) => p.house)].every((id) => id < town));
 });

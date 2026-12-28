@@ -2,30 +2,17 @@
 
 Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehakt.
 
-## Bevor eine Region eingeschaltet wird
+## Regionen einschalten
 
-Diese Punkte treffen jede Region. Keiner fällt heute auf, weil nur die Stadt eingeschaltet ist.
+Eingeschaltet sind Stadt, Glutwinkel, Klemmenau und Vorläufig. Es folgen Streichholzwald, Wollweiden und Gipsgebirge, zuletzt Harzmeer und Bücherkuppen. Wie es geht, steht in [bauen.md](bauen.md). Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.
 
-1. **Höhen außerhalb der Stadt.** `world/compose.ts` fragt das Gelände der Stadt, das am Stadtrand endet. Häuser, Orte und Leute einer Region stünden auf Stadtrandhöhe. Das Gelände des Tisches liegt in `world/table/height.ts` bereit.
-2. **Eigen gezeichnete Häuser.** `shell: 'eigen'` liest niemand, solche Häuser erschienen doppelt. Alle übrigen Häuser bekämen den Stil der Stadt.
-3. **Übergänge.** `Walk` kann keinen Übergang nennen. Leute liefen über Ring und Landstraße, ohne auf Züge zu achten. Wege, die den Ring schon kreuzen, brauchen ihn zuerst.
-4. **Leben.** Figuren und Angebote lassen sich nur zentral in `sim/people.ts` und `sim/town.ts` anlegen. Vorgesehen ist je Region eine eigene Datei mit eigenem Zufall, die Figuren, Angebote und Pläne anmeldet.
-5. **Klang.** `announce()` in `regions/all-sounds.ts` ruft niemand auf, Klänge von Arealen blieben stumm.
-6. **Prüfung in der echten Welt.** Kein Test schaltet eine Region wirklich ein und lässt sie einen Tag laufen. Er fände das meiste hiervon.
+Was noch fehlt:
 
-## Reihenfolge der Regionen
-
-Zuerst Harzmeer und Streichholzwald, zusammen mit der Stadt die Erstausgabe (`FIRST_RELEASE_RAW` in `world/table/regions.ts`). Danach Region für Region. Es gilt [qualitaet.md](qualitaet.md): lieber rohe Platte als Halbfertiges.
-
-Was je Region noch fehlt, neben den Punkten oben:
-
-- **Alle:** Bahnsteig am Halt, Bewohner, eigene Empfänger für Päckchen (die Stadt beliefert nur sich selbst), Klang, Bewuchs und Zäune zwischen den Arealen.
-- **Bücherkuppen:** ebene Baufläche für die Bibliothek in `world/table/ways.ts`, Übergang über den Ring am Eselsohr, das Dorf an der Landstraße, ein Zugang zur Aussichtsbank am Fall.
-- **Gipsgebirge:** Gelände an Salzstollen und Bahn anpassen, Übergang südlich der Talstation, Wege zu Drahtfenster und Schutzhütte, Gipshäuser.
-- **Glutwinkel:** größere Bauflächen, Übergang am Halt (er trennt Ofen und Eierkarton), Wohnhäuser, getauter Boden um den Ofen.
-- **Klemmenau:** Übergang am Halt zur Katzenwarte. Die neue Katze und das neue Schaltpult ersetzen die in `view/room.ts`.
-- **Wollweiden:** Übergang zwischen Spinnerei und Schafweide.
-- **Streichholzwald:** Die Bäume der Stadt dürfen Hallengrundstück und Ringstreifen in Kragenknopf nicht bedecken.
+- **Alle:** Empfänger für Päckchen (die Stadt beliefert nur sich selbst), Filmeinstellungen, Bewuchs und Zäune zwischen den Arealen.
+- **Klemmenau:** Die neue Katze und das neue Schaltpult ersetzen die in `view/room.ts`.
+- **Vorläufig:** Bahnsteig und Brückenhalt haben keinen eigenen Wegpunkt.
+- **Wege ohne Anschluss:** Treppenfuß, Bergweg und Drahtfenster im Gipsgebirge, Winde und Leuchtturm im Harzmeer. Im Streichholzwald hängen Span und Kragenknopf nicht zusammen.
+- **Bücherkuppen:** der Fußweg durch den Buchtunnel.
 
 ## Reihenfolge der Geschichten
 
@@ -47,7 +34,6 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 ## Areale und Bild
 
 - **Grundflächen stehen mehrfach von Hand:** `blocks` in `plan.ts`, `view/nature.ts`, `view/flora/keep.ts`, `view/camera/solids.ts`. `Model.area` liest niemand. Die Kamera liest `blocks` nur in den Regionen, nicht in der Stadt. Ziel: Das Modell nennt seine Grundflächen, Schatten, Bewuchs und Kamera lesen nur sie.
-- **Feuerlampen.** `LampSpot` in `regions/model.ts` kennt kein `q`. Mehrere Areale setzen ihre Feuerlampen deshalb von Hand.
 - **Stromviertel.** Häuser und Laternen der Stadt folgen ihrer Lage, Lampen eines Areals seinem Grundstück. In der Altstadt kann eines dunkel sein und das andere nicht.
 - **Handwerkszeug.** Viele `kit.ts` enthalten dieselben Helfer, zum Teil mit anderer Reihenfolge der Angaben. Zusammenführen, wenn die Modelle ruhen, mit Bildvergleich.
 - **Doppelte Lagen.** `index.ts` mancher Region führt noch eigene Lagelisten neben `plan.ts`.

@@ -25,6 +25,7 @@ export const network: Network = {
     // Innerhalb einer Region, aber über den Ring
     { a: 'gipsgebirge:ring-süd', b: 'gipsgebirge:ring-nord', mid: [[37, -153]] },
     { a: 'glutwinkel:halt', b: 'glutwinkel:landstraße', mid: [[285, -134], [281, -116], [277, -111.2]] },
+    { a: 'buecherkuppen:eselsohr', b: 'buecherkuppen:landstraße', mid: [[-228.6, -126.3], [-223, -118.5]] },
     { a: 'klemmenau:halt', b: 'klemmenau:warte', mid: [[292.6, 1], [305, 1]] },
     { a: 'wollweiden/muehlen:mehlsteg', b: 'harzmeer:mehlsteg' },
     { a: 'vorlaeufig/rathaus:faehranleger', b: 'harzmeer:faehranleger' },

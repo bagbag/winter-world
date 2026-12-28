@@ -120,7 +120,8 @@ test('Sturm hält weder Bahn noch Schicht auf, das Sieb bleibt aber ungekurbelt'
 test('Fällt nachts der Strom aus, klopft Löffler auf den Sicherungskasten und schläft weiter', { timeout: 7000 }, () => {
   const w = welt(1), q = quarterOf('gipsgebirge'), p = wer(w, 'Kranführer Löffler');
   w.power.blackout();
-  lauf(w, 0.1);
+  // Die Regionen fallen nacheinander aus, die letzte nach gut vier Sekunden.
+  lauf(w, 0.2);
   assert.ok(w.power.failed[q]);
   for (let i = 0; i < 30 * 27.5 * 4 && w.power.failed[q]; i++) w.step(1 / 30);
   assert.ok(!w.power.failed[q]);

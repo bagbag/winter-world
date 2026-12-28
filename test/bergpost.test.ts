@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import './nur-stadt.ts';
 import { World } from '../src/sim/world.ts';
 import { houses } from '../src/world/layout.ts';
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import './nur-stadt.ts';
 import type { Life, RegionLife, RegionPlan } from '../src/regions/contract.ts';
 import { addLife } from '../src/sim/lives.ts';
 import type { Person } from '../src/sim/people.ts';

@@ -9,7 +9,7 @@ import { CABLE_LEN, PROPS, ropeAt } from '../../sim/cableway.ts';
 import { FLOOR } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
 import {
-  HALF_X, HALF_Z, TOWN_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House,
+  HALF_X, HALF_Z, TOWN_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, floorAt, heightAt, houses, portals, stalls, trafos, workshopTop, type House,
 } from '../../world/layout.ts';
 import { lookOf, type Look } from '../houses/look.ts';
 import type { Site } from '../houses/pen.ts';
@@ -187,17 +187,17 @@ function factory(): Solid[] {
   return out;
 }
 
-/** Alles Feste der heutigen Stadt; im Westwald genügen die Grundflächen aus seinem Plan. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
+/** Alles Feste der heutigen Stadt; im Westwald genügen die Grundflächen aus seinem Plan. Häuser mit eigener Hülle zählen nur mit ihrem Rumpf, Dach und Anbauten nennt ihr Areal in `blocks`. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
 export function citySolids(trees: readonly TreeSpot[], extra: readonly Block[] = []): Solid[] {
   const site = townSite(trees);
-  return [...houses.flatMap((h) => houseSolids(h, site, TOWN[h.id])), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...[...westwald.blocks!, ...extra].map(blockSolid)];
+  return [...houses.flatMap((h) => (h.shell ? [box(h.x, h.z, h.w, h.d, h.y - 0.2, h.y + h.floors * 2 + 0.45, h.ry)] : houseSolids(h, site, TOWN[h.id]))), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...[...westwald.blocks!, ...extra].map(blockSolid)];
 }
 const W = WORKSHOP;
 const hollows: Hollow[] = [
   { x0: W.x0, x1: W.wingX, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.wingY },
   { x0: W.wingX, x1: W.x1, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.y1 },
 ];
-export const cityTerrain: Terrain = { half: [HALF_X, HALF_Z], height: heightAt, hollows };
+export const cityTerrain: Terrain = { half: [HALF_X, HALF_Z], height: heightAt, floor: floorAt, hollows };
 export const cityWalls: ViewWall[] = [
   { id: 'fabrik', x: (W.x0 + W.x1) / 2, z: TOWN_Z, ry: 0, w: W.x1 - W.x0, low: W.y0 + 2, high: (u) => workshopTop((W.x0 + W.x1) / 2 + u) - 2, depth: 4, room: TOWN_Z - W.z0 },
 ];

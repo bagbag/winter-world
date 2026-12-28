@@ -237,6 +237,11 @@ export class CameraRig {
     const { half, height } = this.set.sight.terrain;
     return Math.abs(x) <= half[0] && Math.abs(z) <= half[1] ? height(x, z) : null;
   }
+  /** Blickhöhe über dem, worauf dort jemand steht: am Kai der Steg, nicht der Meeresgrund */
+  private eyes(x: number, z: number): number {
+    const { half, height, floor = height } = this.set.sight.terrain;
+    return (Math.abs(x) <= half[0] && Math.abs(z) <= half[1] ? floor(x, z) : 0) + 0.9;
+  }
   /** Blick, der schon in einem Schauraum liegt, dort festhalten */
   private anchor(v: View): void {
     this.wall = null;
@@ -292,7 +297,7 @@ export class CameraRig {
     this.goal.yaw = this.now.yaw + short(this.goal.yaw - this.now.yaw);
     this.goal.dist = this.near(this.goal.dist);
     if (v.x !== undefined || v.z !== undefined || v.y !== undefined) {
-      if (v.y === undefined) this.goal.y = (this.ground(this.goal.x, this.goal.z) ?? 0) + 0.9;
+      if (v.y === undefined) this.goal.y = this.eyes(this.goal.x, this.goal.z);
       this.anchor(this.goal);
     }
     this.settle(this.goal, 1);
@@ -352,7 +357,7 @@ export class CameraRig {
   }
   private complete(v: Partial<View>): View {
     const o: View = { ...this.shown, ...v };
-    if (v.y === undefined) o.y = (this.ground(o.x, o.z) ?? 0) + 0.9;
+    if (v.y === undefined) o.y = this.eyes(o.x, o.z);
     o.dist = this.near(o.dist);
     return o;
   }
@@ -519,7 +524,7 @@ export class CameraRig {
     v.x = clamp(v.x, -hx, hx);
     v.z = clamp(v.z, -hz, hz);
     const wide = clamp((v.dist - this.distFor(WIDE[0])) / (this.distFor(WIDE[1]) - this.distFor(WIDE[0])));
-    v.y = lerp(v.y, lerp((this.ground(v.x, v.z) ?? 0) + 0.9, 2, wide), k);
+    v.y = lerp(v.y, lerp(this.eyes(v.x, v.z), 2, wide), k);
   }
   private ease(dt: number, calm: boolean): void {
     const g = this.goal, n = this.now, s = this.subject;
