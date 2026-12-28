@@ -1,14 +1,17 @@
 import { TAU, damp, lerp } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
-import type { Scene } from '../../contract.ts';
-import { place } from '../../place.ts';
+import type { Draw, Eye, Scene } from '../../contract.ts';
+import { before, dusk, place } from '../../place.ts';
 import { nutshell } from '../boats.ts';
 import { lantern } from '../clutter.ts';
+import { WARM } from '../kit.ts';
+import { indoors } from '../raum.ts';
 import { pencilMark } from '../secrets.ts';
 import { SWING, craneAt, craneRuns, craneTime, onDuty } from './dienst.ts';
 import { crane, gangway, quay, quayGoods, shed, stairs } from './harbour.ts';
 import { BERTH, BREAK_BOARD, CRANE, EDGE, FUSE_BOX, GANGWAY, LANTERNS, MARK, NUT_HOUSE, QUAY, SHED, STAIR, TABLES, TIN, WAITING, onQuay, onRaft } from './masse.ts';
-import { bistro, corkRaft, raftGoods, snackbar } from './snackbar.ts';
+import { bistro, corkRaft, raftGoods, snackbar, tinGoods, tinPlan, tinShell } from './snackbar.ts';
+import { SEATS, officeLoose, officeShell, roomPlans, storeLoose, storeShell } from './stuben.ts';
 import { SUITCASE, breakBoard, fuseBox, mooring, nutHouse, suitcase, waitingBench } from './wohnen.ts';
 
 /** Das Tor steht im Dienst offen und wartet auf jeden, der noch davorsteht. */
@@ -29,6 +32,23 @@ export const scene: Scene = {
     for (const at of LANTERNS) place(site, lantern, at);
     place(site, corkRaft, onRaft(0, 0));
     place(site, snackbar, TIN);
+    const [office, berths, tin] = [site.house('schreibstube'), site.house('schuppen'), site.house('luftblase')];
+    const inDose = site.interior({ ...tinPlan((w) => w.people.lit(tin)), at: TIN }), dose = (draw: Draw): Draw => inDose((g) => g.at(...TIN, 0, () => draw(g)));
+    dose(tinShell)(site.g);
+    site.near(TIN[0], TIN[2], dose(tinGoods), { seen: before(TIN, 0) });
+    // Durch das Tor fällt nur Licht, soweit es offen steht.
+    let gate = onDuty(site.world) ? 1 : 0;
+    site.lamp({ x: SHED[0], z: SHED[2] + 3.3, r: 3.4, color: WARM, power: 0.7, on: () => dusk(site.world) * gate });
+    const inShed = site.interior(roomPlans((w) => w.people.lit(office), (w) => w.people.lit(berths), () => gate).map((p) => ({ ...p, at: SHED }))), drin = (draw: Draw): Draw => inShed((g) => g.at(...SHED, 0, () => draw(g)));
+    for (const draw of [storeShell, officeShell]) drin(draw)(site.g);
+    const front = before(SHED, 0);
+    site.near(SHED[0], SHED[2], drin(storeLoose), { seen: front });
+    // In die Stube sieht man von vorn und durch das breite Fenster an der Schmalseite.
+    site.near(SHED[0] + 5.4, SHED[2], drin(officeLoose), { seen: (e: Eye) => front(e) || e.x > SHED[0] + 6.5 });
+    const seated = SEATS.flatMap(([name, [x, y, z], heading]) => {
+      const p = site.world.people.list.find((q) => q.name === name);
+      return p ? [{ p, figure: indoors(p, [SHED[0] + x, SHED[1] + y, SHED[2] + z], heading, 'sitz', 'brief') }] : [];
+    });
     // So gedreht, dass zwischen den Hockern und der Theke ein Durchgang bleibt.
     for (const t of [TABLES.left, TABLES.right]) place(site, bistro, t.at, t.ry);
     place(site, raftGoods, onRaft(0, 0));
@@ -44,9 +64,11 @@ export const scene: Scene = {
     bag.position.set(...SUITCASE);
 
     const rest = craneAt(0);
-    let last = rest, run = craneRuns(site.world) ? 1 : 0, gate = onDuty(site.world) ? 1 : 0;
+    let last = rest, run = craneRuns(site.world) ? 1 : 0;
     return {
+      figures: seated.map((s) => s.figure),
       update: (w, dt) => {
+        for (const { p, figure } of seated) figure.alpha = p.inside && p.awake ? 1 : 0;
         // Zieht Sturm auf, schwenkt der Kran von dort, wo er gerade ist, sanft in die Ruhelage.
         run = damp(run, craneRuns(w) ? 1 : 0, SWING, dt);
         if (craneRuns(w)) last = craneAt(craneTime(w));

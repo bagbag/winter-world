@@ -1,8 +1,10 @@
+import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
-import { KIND } from '../../../view/windows.ts';
-import { HUE, WARM, dot, digits, lampAt, line, match, moving, nothing, patch, pin, prism, ring, seat, sheet, signAt, still, turn, windowAt, type Seat, type Shape, type V3, area } from '../kit.ts';
+import { HUE, dot, digits, lampAt, line, match, moving, nothing, patch, pin, prism, ring, seat, sheet, signAt, still, turn, type Seat, type Shape, type V3, area } from '../kit.ts';
 import { anchor, barrel, bollard, chain, chainLamps, coil, crate, handcart, lifebuoy, netRack, pencil, sack, sittingGull } from '../clutter.ts';
 import type { CraneState } from './dienst.ts';
+import { sash, wall } from '../raum.ts';
+import { OFFICE, OFFICE_FRONT, OFFICE_SIDE, STORE_FRONT, roomSigns } from './stuben.ts';
 import { CAB, EDGE, GANGWAY_WIDTH, HOPS, LADDER, PIVOT_Y, QUAY, STAIRS } from './masse.ts';
 
 /*
@@ -25,7 +27,7 @@ export const quay = still({
     [[-3, HUE.band], [-1, HUE.paper], [1, HUE.glass], [3, HUE.rule]].forEach(([x, c]) => pencil(g, x!, BED, 0.2, 2.1, c!, true, 0.17));
   },
   detail: (g) => {
-    for (let i = 0; i < 16; i++) for (const z of [-1.05, -5.6, -10.6]) dot(g, 0.045, -3.75 + i * 0.5, 0.018, z, HUE.steel, { rx: -Math.PI / 2 });
+    for (let i = 0; i < 16; i++) for (const z of [-1.05, -5.6, -10.6]) patch(g, 0.08, 0.08, -3.75 + i * 0.5, 0.018, z, HUE.steel, { rx: -Math.PI / 2 });
     // Wellen im Karton, Körner im Kork, gelbe Warnstriche auf der Kante
     for (let i = 0; i < 40; i++) patch(g, 0.035, 0.24, -3.9 + i * 0.2, -0.41, 0.0, 0x8a5f38);
     for (let i = 0; i < 22; i++) patch(g, 0.12, 0.05, -3.8 + ((i * 1.37) % 7.6), -1.3 + ((i * 0.23) % 0.38), 0.01, 0x94683f);
@@ -158,14 +160,12 @@ export const shed = moving<ShedState>({
   name: 'Kaischuppen', area: area(-5.1, 6.8, -3, 3, 6.3),
   base: (g) => {
     g.box(SW + 0.3, 0.12, SD + 0.3, 0, 0, 0, 0x7c6a5a);
-    g.box(SW - 0.3, 0.06, SD - 0.3, 0, 0.12, 0, 0x9b7650, { snow: 0 });
     // Eisstiele als Wand, Lücke für das Tor
     const n = 20, w = SW / n;
     for (let i = 0; i < n; i++) {
       const x = -SW / 2 + (i + 0.5) * w, c = BOARDS[(i * 7) % 4]!;
       g.box(w - 0.02, SH, 0.12, x, 0.1, -SD / 2, c, { snow: 0.3 });
-      if (Math.abs(x) > GATE / 2) g.box(w - 0.02, SH, 0.12, x, 0.1, SD / 2, c, { snow: 0.3 });
-      else g.box(w - 0.02, SH - 2.2, 0.12, x, 2.3, SD / 2, c, { snow: 0.3 });
+      wall(g, x - w / 2 + 0.01, x + w / 2 - 0.01, 0.1, 0.1 + SH, SD / 2, 0.12, STORE_FRONT.flatMap(([a, b, y0, y1]) => (x > a && x < b ? [[x - w / 2 + 0.01, x + w / 2 - 0.01, y0 === STORE_FRONT[1]![2] ? 0.1 : y0, y1] as const] : [])), c, { snow: 0.3 });
     }
     for (const s of [-1, 1]) for (let i = 0; i < 12; i++) {
       const z = -SD / 2 + ((i + 0.5) * SD) / 12, h = SH + GABLE * (1 - Math.abs(z) / (SD / 2)) - 0.12;
@@ -177,19 +177,23 @@ export const shed = moving<ShedState>({
     g.box(5.2, 0.82, 0.08, 0, SIGN_Y - 0.41, SD / 2 + 0.38, HUE.woodDark);
     for (const s of [-1, 1]) { g.beam([s * 2, SH - 0.05, SD / 2 + 0.3], [s * 2, SIGN_Y + 0.3, SD / 2 + 0.3], 0.05, HUE.iron); g.beam([s * 2, SIGN_Y + 0.1, SD / 2 + 0.3], [s * 2, SIGN_Y + 0.1, SD / 2 - 0.55], 0.04, HUE.iron); }
     // Schreibstube des Hafenmeisters
-    g.box(2.3, 2.3, 3, SW / 2 + 1.2, 0.06, -0.7, HUE.cream);
+    g.at(OFFICE.x, 0, OFFICE.z, 0, () => {
+      g.box(2.3, 0.06, 3, 0, 0.06, 0, HUE.cream);
+      g.box(2.3, 0.03, 3, 0, 2.33, 0, HUE.cream);
+      wall(g, -1.15, 1.15, 0.12, 2.33, 1.47, 0.06, OFFICE_FRONT, HUE.cream);
+      wall(g, -1.15, 1.15, 0.12, 2.33, -1.47, 0.06, [], HUE.cream);
+      g.at(1.12, 0, 0, Math.PI / 2, () => { wall(g, -1.44, 1.44, 0.12, 2.33, 0, 0.06, [OFFICE_SIDE], HUE.cream); sash(g, OFFICE_SIDE, 0.02, 4, 2, HUE.flour); });
+      sash(g, OFFICE_FRONT[1]!, 1.49, 2, 2, HUE.flour);
+    });
+    sash(g, STORE_FRONT[0]!, SD / 2 + 0.05, 2, 2, HUE.cream, 0.06);
     g.box(2.7, 0.14, 3.5, SW / 2 + 1.22, 2.42, -0.7, HUE.band, { rz: -0.1 });
-    g.box(0.9, 1.7, 0.08, SW / 2 + 0.75, 0.1, 0.83, HUE.glass, { snow: 0 });
+    wall(g, SW / 2 + 0.3, SW / 2 + 1.2, 0.1, 1.8, 0.83, 0.08, OFFICE_FRONT.slice(0, 1).map(([a, b, c, d]) => [OFFICE.x + a, OFFICE.x + b, c, d] as const), HUE.glass, { snow: 0 });
     g.cyl(0.13, 0.13, 1.5, SW / 2 + 1.9, 2.3, -1.6, HUE.iron, {}, 8);
     g.cone(0.26, 0.2, SW / 2 + 1.9, 3.8, -1.6, HUE.iron, {}, 8);
-    // Vorrat im offenen Tor: jede Ware in ihrer Farbe
-    seat(g, sack().base, [[-0.9, 0.18, 1.2, 0.1], [-0.9, 0.18, 0.55, -0.1], [-0.85, 0.58, 0.9, 0.05], [-2.1, 0.18, 0.9, 0.2]]);
-    seat(g, crate(HUE.glass).base, [[0.55, 0.18, 0.7, 0.05, 1.1], [0.6, 0.93, 0.65, 0.25, 0.9]]);
-    for (let i = 0; i < 5; i++) g.cyl(0.13, 0.13, 1.5, 1.35 + (i % 3) * 0.28 - (i > 2 ? 0.14 : 0), 0.18 + (i > 2 ? 0.24 : 0), 0.4, HUE.paper, { rx: Math.PI / 2, snow: 0 }, 9);
   },
   detail: (g) => {
+    g.box(SW + 0.1, 0.14, 0.06, 0, 0.75, -SD / 2 - 0.08, 0x2f565f, { snow: 0.4 });
     for (const s of [-1, 1]) {
-      g.box(SW + 0.1, 0.14, 0.06, 0, 0.75, s * (SD / 2 + 0.08) * (s > 0 ? 0 : 1), 0x2f565f, { snow: 0.4 });
       g.box((SW - GATE) / 2 + 0.05, 0.14, 0.06, s * (SW / 4 + GATE / 4), 0.62, SD / 2 + 0.09, 0x2f565f, { snow: 0.4 });
       g.box(0.16, 2.3, 0.18, s * (GATE / 2 + 0.06), 0.06, SD / 2, HUE.woodDark, { snow: 0.3 });
       // Runde Stielenden über dem Giebel, Windfeder
@@ -198,14 +202,11 @@ export const shed = moving<ShedState>({
     g.box(5.9, 0.1, 0.1, -1.4, 2.42, SD / 2 + 0.2, HUE.iron);
     // Büroklammern halten den First
     for (const x of [-3.6, -1.2, 1.2, 3.6]) line(g, [[x, SH + GABLE - 0.05, 0.42], [x, SH + GABLE + 0.24, 0.1], [x, SH + GABLE + 0.24, -0.1], [x, SH + GABLE - 0.05, -0.42]], 0.035, HUE.steel, { snow: 0 });
-    // Hängelampe im Schuppen
-    g.beam([0, SH + 1, 0.8], [0, 2.32, 0.8], 0.02, HUE.iron);
-    g.ball(0.15, 0, 2.2, 0.8, WARM, { glow: 4, snow: 0 }, 8);
-    turn(g, [[0.34, 2.24], [0.1, 2.46], [0, 2.47]], 0, 0, 0.8, HUE.glass, { seg: 12, snow: 0 });
     // Stube: Rahmen, Knauf, Briefkasten, Uhr mit einem Zeiger
     g.box(1.06, 0.12, 0.14, SW / 2 + 0.75, 1.8, 0.84, HUE.wood);
     g.ball(0.05, SW / 2 + 1.05, 0.95, 0.9, HUE.brass, { snow: 0 }, 6);
-    g.box(0.86, 0.1, 0.2, SW / 2 + 1.8, 0.95, 0.88, HUE.wood);
+    g.box(0.98, 0.08, 0.2, OFFICE.x + 0.57, 0.89, 0.88, HUE.wood);
+    g.box(0.2, 0.08, 1.86, OFFICE.x + 1.23, 0.86, OFFICE.z, HUE.wood);
     turn(g, [[0.3, 0], [0.3, 0.06], [0.26, 0.08], [0, 0.07]], SW / 2 - 0.55, 1.75, SD / 2 + 0.06, HUE.cream, { rx: Math.PI / 2, seg: 18, snow: 0 });
     for (const [x, y] of ring(12, 0.21)) dot(g, 0.018, SW / 2 - 0.55 + x, 1.75 + y, SD / 2 + 0.15, HUE.ink);
     g.box(0.03, 0.18, 0.02, SW / 2 - 0.55, 1.75, SD / 2 + 0.15, HUE.band, { snow: 0 });
@@ -214,8 +215,6 @@ export const shed = moving<ShedState>({
     g.at(SW / 2 - 1.15, 0.75, SD / 2 + 0.14, 0, () => { lifebuoy.base(g); lifebuoy.detail(g); }, 0.9);
     for (const z of [-0.3, 0.3]) g.beam([-SW / 2 - 0.85, 0, z - 0.4], [-SW / 2 - 0.12, 2.6, z - 0.4], 0.045, HUE.wood);
     for (let i = 1; i < 9; i++) g.beam([-SW / 2 - 0.85 + 0.081 * i, i * 0.289, -0.7], [-SW / 2 - 0.85 + 0.081 * i, i * 0.289, -0.1], 0.035, HUE.wood);
-    seat(g, sack().detail, [[-0.9, 0.18, 1.2, 0.1], [-0.9, 0.18, 0.55, -0.1], [-0.85, 0.58, 0.9, 0.05], [-2.1, 0.18, 0.9, 0.2]]);
-    seat(g, crate(HUE.glass).detail, [[0.55, 0.18, 0.7, 0.05, 1.1], [0.6, 0.93, 0.65, 0.25, 0.9]]);
     seat(g, sittingGull, [[1.7, SH + GABLE + 0.21, 0, 0.5], [2.4, SH + GABLE + 0.21, 0, -0.4]]);
   },
   parts: [
@@ -241,16 +240,18 @@ export const shed = moving<ShedState>({
     },
   ],
   pose: (s) => ({ tor: { x: -2.45 * s.gate }, wetterboot: { ry: s.boat } }),
-  windows: [windowAt(SW / 2 + 1.8, 1.45, 0.825, 0, 0.8, 0.85, KIND.leser), windowAt(SW / 2 + 2.375, 1.4, -0.7, Math.PI / 2, 1.1, 0.95, KIND.regal), windowAt(-2.9, 1.7, SD / 2 + 0.09, 0, 1, 0.9, KIND.regal)],
   smokes: [[SW / 2 + 1.9, 4.1, -1.6]],
-  lamps: [lampAt(0, 2.2, 0.8, 4.5, 0.8), lampAt(SW / 2 + 1.3, 2, 2, 4, 0.45)],
+  // Schein vor der Stubentür. Den vor dem Tor schaltet build.ts mit dem Tor, drinnen leuchtet das Raumlicht (stuben.ts).
+  lamps: [lampAt(SW / 2 + 1.3, 2, 2, 4, 0.45)],
   signs: [
     signAt('Hafen Unterkante', 0, SIGN_Y, SD / 2 + 0.44, 0, 5, 0.66, { bg: '#f0e3c6', fg: '#23415c', px: 128 }),
     signAt('Ankunft: heute.\nAbfahrt: auch.', SW / 2 + 1.8, 0.62, 0.815, 0, 0.85, 0.42, { bg: '#23415c', fg: '#ffe08a', px: 200 }),
+    ...roomSigns,
   ],
 });
 
 /* --------------------------------------------------------------- Treppe */
+const EYE = new THREE.CircleGeometry(1, 6).toNonIndexed();
 /** Dominotreppe zur Stadt, steigt von x = 0 nach +x, Wand hinter z = −0,8. Tritte 1,4 breit, Podest auf halber Höhe. */
 export const stairs = (() => {
   const { n, rise, half, run: STAIR_RUN, landing: LANDING, step: h, length: total, middle: yl, foot: xl } = STAIRS;
@@ -279,7 +280,7 @@ export const stairs = (() => {
         for (const s of [-1, 1]) {
           const k = ((i * 5 + (s > 0 ? 3 : 0)) % 6) + 1;
           const eyes: readonly (readonly [number, number])[] = [...(k % 2 ? [[0, 0]] as const : []), ...(k > 1 ? [[-1, -1], [1, 1]] as const : []), ...(k > 3 ? [[-1, 1], [1, -1]] as const : []), ...(k > 5 ? [[0, 1], [0, -1]] as const : [])];
-          for (const [a, b] of eyes) dot(g, 0.034, x(i) + a * 0.1, y(i) + 0.014, s * 0.35 + b * 0.2, HUE.ink, { rx: -Math.PI / 2 });
+          for (const [a, b] of eyes) g.add(EYE, x(i) + a * 0.1, y(i) + 0.014, s * 0.35 + b * 0.2, 0.034, 0.034, 1, HUE.ink, { rx: -Math.PI / 2, snow: 0 });
         }
         if (i % 2) pin(g, x(i), y(i) - 0.05, 0.66, 0.9, i % 4 > 1 ? HUE.flour : HUE.rule, 0.028);
       }
