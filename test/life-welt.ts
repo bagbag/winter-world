@@ -1,4 +1,4 @@
-/** Gemeinsam für life.test.ts und life-sprung.test.ts: Welt zu einer Stunde, Zeit vergehen lassen, Leute überwachen */
+/** Gemeinsam für die life-Tests: Welt zu einer Stunde, Zeit vergehen lassen, Leute überwachen */
 import assert from 'node:assert/strict';
 import { HOUR } from '../src/sim/visit.ts';
 import { World } from '../src/sim/world.ts';

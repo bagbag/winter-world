@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { World } from '../src/sim/world.ts';
 import { floorAt, houses, inRect, roads } from '../src/world/layout.ts';
-import { run, trace, watch, world } from './life-welt.ts';
+import { run, watch, world } from './life-welt.ts';
 
 test('Plätze liegen frei von Häusern und Straßen und nicht ineinander', () => {
   const all: { id: string; x: number; z: number }[] = [];
@@ -40,11 +40,4 @@ test('zwei Welttage: niemand steckt fest, kein Platz bleibt belegt, die Orte hab
   assert.ok(w.people.cableway.rides >= 20, `nur ${w.people.cableway.rides} Fahrgäste`);
   const c = w.people.meetings.count;
   assert.ok(c.gruß && c.schwatz && c.nachbarn && c.geleit, JSON.stringify(c));
-});
-
-test('gleicher Start ergibt den gleichen Tag', { timeout: 60_000 }, () => {
-  const a = world(2, 9), b = world(2, 9);
-  run(a, 12);
-  run(b, 12);
-  assert.equal(trace(a), trace(b));
 });
