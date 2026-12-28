@@ -172,6 +172,15 @@ test('Bauten der Regionen: Oberkante zählt ab Boden, auch auf dem Berg, und die
   assert.deepEqual(regionBlocks([plan('stadt'), plan('harzmeer')]).map((b) => b.top), [3, 5]);
 });
 
+test('Marktbude: das offene Vordach verdeckt die Verkäuferin von vorn oben, durch die Tür ist sie zu sehen', () => {
+  const w = new World(), sight = new Sight(cityTerrain, citySolids(plantTrees()));
+  Object.assign(w.market.booths[5]!, { open: 1, staffed: true, stock: 12 });
+  sight.movers(movers(w));
+  const from = (yaw: number, pitch: number, d: number) => sight.clear(-15.2 + Math.sin(yaw) * Math.cos(pitch) * d, 0.86 + Math.sin(pitch) * d, 12.5 + Math.cos(yaw) * Math.cos(pitch) * d, -15.2, 0.86, 12.5, undefined, 1 - 0.25 / d);
+  assert.equal(from(-2.49, 0.42, 11.3), false);
+  assert.equal(from(1.37, 0.4, 15), true);
+});
+
 test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {
   const k = (key: string, code: string, shiftKey = false) => driveOf({ key, code, shiftKey });
   assert.deepEqual(k('+', 'BracketRight'), ['zoom', -1]);

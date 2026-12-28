@@ -9,7 +9,7 @@ import { CABLE_LEN, PROPS, ropeAt } from '../../sim/cableway.ts';
 import { FLOOR } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
 import {
-  HALF_X, HALF_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House,
+  HALF_X, HALF_Z, TOWN_Z, MARKET, PEAK, TREE, TWEEZERS, WORKSHOP, heightAt, houses, portals, stalls, trafos, workshopTop, type House,
 } from '../../world/layout.ts';
 import { lookOf, type Look } from '../houses/look.ts';
 import type { Site } from '../houses/pen.ts';
@@ -83,8 +83,16 @@ function market(): Solid[] {
       // Feld über der Tür
       put(D * 1.38, -0.42, 0.12, 0.9, 1.71, 2.13);
     }
-    put(0, 0, 3.6, 2.8, 2.08, 2.35);
-    out.push(roof(s.x, s.z, 3.3, 2.7, 2.35, 0.95, s.ry));
+    // Jede Bude trägt ihr eigenes Dach. Länglich runde sind zwei Kegel nebeneinander, die Bude steht nur um 0 oder π gedreht.
+    const round = (rx: number, rz: number, r1: number, y0: number, y1: number) => { for (const k of [-1, 1]) out.push(cone(s.x + k * (rx - rz), s.z, rz, r1, y0, y1)); };
+    if (i === 0) out.push(roof(s.x, s.z, 3.7, 2.9, 2.08, 0.95, s.ry), cone(s.x, s.z, 0.48, 0.48, 2.88, 3.7));
+    if (i === 1) round(2.12, 1.72, 0.05, 2.05, 3.75);
+    if (i === 6) { round(2.05, 1.7, 1.5, 2, 2.75); round(1.85, 1.5, 1.05, 2.75, 3.3); out.push(cone(s.x, s.z, 1.3, 0.5, 3.3, 4.2)); }
+    if (i === 7) round(2.2, 1.8, 0.05, 2.05, 4);
+    if (i === 2) out.push(roof(s.x, s.z, 2.55, 3.6, 2.1, 1.82, s.ry + Math.PI / 2));
+    if (i === 3) { put(0, 0.05, 3.6, 2.9, 2.4, 2.8); put(-0.95, -0.45, 0.66, 0.66, 2.5, 3.55); put(0.3, 0.15, 2.5, 0.75, 2.8, 3.45); }
+    if (i === 4) { put(0, -0.05, 3.3, 2.35, 2.12, 2.4); put(0, 1.1, 2.9, 0.22, 2.2, 2.9); put(0, 1.1, 1.8, 0.22, 2.9, 3.6); }
+    if (i === 5) out.push(roof(s.x, s.z, 3.6, 3.1, 2.08, 1.5, s.ry));
   });
   const { carousel: C, pyramid: P, till: K, crib: B, store: S, treeSale: T } = MARKET;
   out.push(cone(C.x, C.z, 0.46, 0.42, 0.2, 2.4), cone(C.x, C.z, 2.42, 2.4, 2.32, 2.72), cone(C.x, C.z, 2.42, 0.1, 2.72, 3.75));
@@ -162,7 +170,7 @@ function landmarks(): Solid[] {
 }
 /** Zwischendecken und Trennwände der Fabrik. Maschinen fehlen: Zwischen ihnen findet das Auge seinen Weg. */
 function factory(): Solid[] {
-  const W = WORKSHOP, z = (W.z0 + HALF_Z) / 2, d = HALF_Z - W.z0, out: Solid[] = [];
+  const W = WORKSHOP, z = (W.z0 + TOWN_Z) / 2, d = TOWN_Z - W.z0, out: Solid[] = [];
   const slab = (x0: number, x1: number, y: number, h: number) => out.push(box((x0 + x1) / 2, z, x1 - x0, d, y - h, y));
   for (const f of [1, 2]) slab(W.x0, W.x1, FLOOR[f]!, 0.36);
   slab(W.wingX, W.x1, FLOOR[3], 0.36);
@@ -171,10 +179,10 @@ function factory(): Solid[] {
     const y = FLOOR[f]!, top = f === 3 ? W.y1 : FLOOR[f + 1]! - 0.3;
     out.push(box(x, W.z0 + 1.1, 0.3, 2.2, y, top));
     // Pfosten an der Schnittkante
-    out.push(box(x, HALF_Z - 0.22, 0.4, 0.44, y - 0.2, top + 0.1));
+    out.push(box(x, TOWN_Z - 0.22, 0.4, 0.44, y - 0.2, top + 0.1));
     if (!(f === 2 && x === W.wingX)) out.push(box(x, W.z0 + 4.65, 0.3, 4.9, y + 3.3, top));
   };
-  for (const [x, top] of [[W.x0, W.wingY], [W.x1, W.y1]] as const) out.push(box(x, HALF_Z - 0.22, 0.4, 0.44, W.y0, top));
+  for (const [x, top] of [[W.x0, W.wingY], [W.x1, W.y1]] as const) out.push(box(x, TOWN_Z - 0.22, 0.4, 0.44, W.y0, top));
   for (const [f, xs] of [[0, [-101, -98, -86.6, -79.2]], [1, [-101, -98, -84.6, -76.2]], [2, [-98, -83.5]], [3, [-86.6, -76]]] as const) for (const x of xs) wall(x, f);
   return out;
 }
@@ -186,18 +194,20 @@ export function citySolids(trees: readonly TreeSpot[], extra: readonly Block[] =
 }
 const W = WORKSHOP;
 const hollows: Hollow[] = [
-  { x0: W.x0, x1: W.wingX, z0: W.z0, z1: HALF_Z + 1, y0: W.y0, y1: W.wingY },
-  { x0: W.wingX, x1: W.x1, z0: W.z0, z1: HALF_Z + 1, y0: W.y0, y1: W.y1 },
+  { x0: W.x0, x1: W.wingX, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.wingY },
+  { x0: W.wingX, x1: W.x1, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.y1 },
 ];
 export const cityTerrain: Terrain = { half: [HALF_X, HALF_Z], height: heightAt, hollows };
 export const cityWalls: ViewWall[] = [
-  { id: 'fabrik', x: (W.x0 + W.x1) / 2, z: HALF_Z, ry: 0, w: W.x1 - W.x0, low: W.y0 + 2, high: (u) => workshopTop((W.x0 + W.x1) / 2 + u) - 2, depth: 4, room: HALF_Z - W.z0 },
+  { id: 'fabrik', x: (W.x0 + W.x1) / 2, z: TOWN_Z, ry: 0, w: W.x1 - W.x0, low: W.y0 + 2, high: (u) => workshopTop((W.x0 + W.x1) / 2 + u) - 2, depth: 4, room: TOWN_Z - W.z0 },
 ];
 
 const o = pose();
+/** Der Grillstand hat weder Klappe noch Tür. */
+const GRILL = 3;
 /** Lauf des Seils je Sekunde bei vollem Strom, wie in `World.step` */
 const ROPE_SPEED = 1.9;
-/** Züge, Autos und Gondeln, wie sie in `ahead` Sekunden ungefähr stehen werden */
+/** Züge, Autos, Gondeln und Budenklappen, wie sie in `ahead` Sekunden ungefähr stehen werden */
 export function movers(w: World, ahead = 0): Solid[] {
   const out: Solid[] = [];
   for (const t of w.rail.trains)
@@ -210,6 +220,18 @@ export function movers(w: World, ahead = 0): Solid[] {
     carAt(w, c.id, ahead, o);
     out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.len, y0: 0.1, y1: 2.1, of: `auto:${c.id}` });
   }
+  // Buden: Klappe (offen ein Vordach), Ware auf oder über der Theke, offene Tür. Maße wie in view/market.ts.
+  w.market.booths.forEach((b, i) => {
+    if (i === GRILL) return;
+    const s = stalls[i]!, L = from(s.x, s.z, s.ry), D = s.z < 5 ? 1 : -1, e = 1.78 * b.open * b.open * (3 - 2 * b.open), reach = Math.max(0.1, 0.94 * Math.sin(e)), tip = 2.02 - 0.94 * Math.cos(e);
+    out.push(box(...L(0, 1.09 + reach / 2), 2.76, reach, Math.min(tip, 2), Math.max(tip, 2.05), s.ry));
+    if (b.open > 0.02 && b.stock) {
+      // Herzen und Sterne hängen als Reihe in der Öffnung, alles andere steht auf der Theke.
+      const [y0, y1, d] = i === 5 ? [1.3, 1.65, 0.1] : i === 7 ? [1.3, 1.78, 0.25] : [1.03, i === 4 ? 1.4 : 1.25, 0.4];
+      out.push(box(...L(0, 0.92 - d / 2), 2.6, d, y0, y1, s.ry));
+    }
+    if (b.staffed) out.push(box(...L(D * 1.61, -1.3), 0.06, 0.86, 0.1, 1.7, s.ry + D * 2.75));
+  });
   // Gondeln: Wanne und Dach. Dazwischen sind sie offen, dort sieht man die Fahrgäste.
   const line = w.people.cableway;
   for (let i = 0; i < line.cabins.length; i++) {
