@@ -7,7 +7,7 @@ import type { Draw, Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { place, type Placed } from '../../place.ts';
 import { gruss } from './gruss.ts';
-import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, innenbau, kiosk, lights, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
+import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, innenbau, kiosk, kioskHaut, kioskLicht, kioskWaren, lights, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
 
 /** Bis hierher lohnen Zeitungsbündel, Strichliste und Klapptafeln. */
 const NEAR = 120;
@@ -35,7 +35,9 @@ export const scene: Scene = {
     put({ ...platform, signs: names }, 'bahnsteig');
     const [deck] = at('bahnsteig');
     const banner = site.sign({ ...greeting!, text: gruss.text, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
-    const shop = put(kiosk, 'kiosk');
+    const shop = put(kiosk, 'kiosk'), [laden, ry] = at('kiosk'), imLaden = site.interior({ ...kioskLicht, at: laden, ry }), dort = (draw: Draw): Draw => imLaden((g) => g.at(...laden, ry, () => draw(g)));
+    dort(kioskHaut)(site.g);
+    site.near(laden[0], laden[2], dort(kioskWaren));
     put(luggageRoof, 'gepäckdach');
     put(trolley, 'wagen').pose({});
     piles.forEach((p, i) => put(p, `stapel/${i + 1}`));

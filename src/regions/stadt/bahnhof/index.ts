@@ -4,12 +4,12 @@ import { STROKE, TALLY_MAX, tally } from './dienststube.ts';
 import { innenbau, lights, rooms, station } from './gebaeude.ts';
 import { luggageRoof, piles, trolley } from './gepaeck.ts';
 import { HALL_BOARD } from './halle.ts';
-import { kiosk } from './kiosk.ts';
+import { kiosk, kioskHaut, kioskLicht, kioskWaren } from './kiosk.ts';
 import type { GlassModel } from './kit.ts';
 
 export { glassMaterial } from './glas.ts';
 export { flapBoard, timetable, type Arrival, type FlapBoard, type FlapSpec } from './klapptafel.ts';
-export { station, rooms, innenbau, lights, tally, STROKE, TALLY_MAX, platform, kiosk, trolley, piles, luggageRoof, HALL_BOARD, PLATFORM_BOARD };
+export { station, rooms, innenbau, lights, tally, STROKE, TALLY_MAX, platform, kiosk, kioskHaut, kioskLicht, kioskWaren, trolley, piles, luggageRoof, HALL_BOARD, PLATFORM_BOARD };
 
 /** Ein Modell mit beliebigem Zustand; `glass` haben nur die verglasten Bauten. */
 export type Placed = { readonly key: string; readonly model: Model<never> & Partial<Pick<GlassModel, 'glass'>>; readonly x: number; readonly y: number; readonly z: number; readonly ry: number };

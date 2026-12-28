@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU } from '../../../core/math.ts';
+import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
 
@@ -57,6 +57,76 @@ const QUAD = new THREE.PlaneGeometry(1, 1).toNonIndexed(), LYING = new THREE.Pla
 export const mark = (g: Geo, w: number, h: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(QUAD, x, y, z, w, h, 1, color, o);
 /** Aufgemaltes auf dem Boden */
 export const patch = (g: Geo, w: number, d: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(LYING, x, y, z, w, 1, d, color, o);
+/* Sparformen: Es fehlt nur, was in der Einbaulage niemand sieht. */
+const FLECK = new THREE.CircleGeometry(1, 8).toNonIndexed(), STAB = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2).toNonIndexed();
+/** Runde Marke nach +z; mit `rx: -Math.PI / 2` liegt sie. (x, y, z) ist die Mitte. */
+export const fleck = (g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(FLECK, x, y, z, r, r, 1, color, o);
+/** Dünner Stab ohne Endflächen, sonst wie `beam` */
+export function stab(g: Geo, a: V3, b: V3, r: number, color: number, o?: Opt): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
+  g.add(STAB, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+}
+/** Wie `lathe`, aber ohne die Dreiecke, die an der Achse zu Strichen zusammenfallen */
+export function dreh(g: Geo, p: readonly P2[], x: number, y: number, z: number, color: number, seg = 10, o?: Opt): void {
+  const q = new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), at = q.getAttribute('position'), i = q.index!.array, keep: number[] = [];
+  const same = (a: number, b: number) => Math.hypot(at.getX(a) - at.getX(b), at.getY(a) - at.getY(b), at.getZ(a) - at.getZ(b)) < 1e-6;
+  for (let k = 0; k < i.length; k += 3) { const [a, b, c] = [i[k]!, i[k + 1]!, i[k + 2]!]; if (!same(a, b) && !same(b, c) && !same(a, c)) keep.push(a, b, c); }
+  g.add(q.setIndex(keep).toNonIndexed(), x, y, z, 1, 1, 1, color, o);
+}
+/** Halbkugel ohne Boden, Scheitel nach +y: Knäufe, Bonbons, Blätter */
+const KUPPE = new THREE.SphereGeometry(1, 6, 2, 0, TAU, 0, Math.PI / 2).toNonIndexed();
+export const kuppe = (g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(KUPPE, x, y, z, r, r, r, color, o);
+/** Gebogener Draht durch die Punkte, mit `n` Abschnitten */
+export function draht(g: Geo, p: readonly V3[], r: number, color: number, n: number, o?: Opt): void {
+  g.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(...v)), false, 'centripetal'), n, r, 5).toNonIndexed(), 0, 0, 0, 1, 1, 1, color, o);
+}
+/** Quader ohne Rückseite (−z) und Boden; y ist die Unterkante. */
+const VORN = ((): THREE.BufferGeometry => {
+  const b = new THREE.BoxGeometry(1, 1, 1), i = Array.from(b.index!.array);
+  b.setIndex([...i.slice(0, 18), ...i.slice(24, 30)]);
+  return b.toNonIndexed();
+})();
+export const vorn = (g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(VORN, x, y + h / 2, z, w, h, d, color, o);
+/** Füllung mit schrägen Kanten nach +z, für Schubladen, Türen und Theken; (x, y) ist die Mitte, z der Grund. */
+const KASSETTE = ((): THREE.BufferGeometry => {
+  const o = [[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]], i = o.map(([x, y]) => [x! * 0.76, y! * 0.76, 1]), v: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => v.push(...a, ...b, ...c, ...a, ...c, ...d);
+  quad(i[0]!, i[1]!, i[2]!, i[3]!);
+  for (let k = 0; k < 4; k++) quad(o[k]!, o[(k + 1) % 4]!, i[(k + 1) % 4]!, i[k]!);
+  const b = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  b.computeVertexNormals();
+  return b;
+})();
+export const kassette = (g: Geo, w: number, h: number, x: number, y: number, z: number, color: number, o?: Opt, tief = 0.025): void => void g.add(KASSETTE, x, y, z, w, h, tief, color, { stuff: 'holz', ...o });
+/** Papierstreifen entlang der Punkte, `b` breit. Wo er steil fällt, darf er nicht seitlich wandern, sonst verdreht er sich. */
+export function streifen(g: Geo, p: readonly V3[], b: number, color: number): void {
+  for (let i = 1; i < p.length; i++) {
+    const [ax, ay, az] = p[i - 1]!, [bx, by, bz] = p[i]!, dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz);
+    vorn(g, b, 0.003, l + 0.006, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, color, { ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+  }
+}
+/** Dielen zwischen den Wänden, einzeln gefärbt, mit Fugen zum dunklen Grund; `hell` ist der ausgetretene Weg in z. */
+export function dielen(g: Geo, x0: number, x1: number, seed: number, hell: readonly [number, number]): void {
+  const r = makeRng(seed);
+  for (let i = 0; i < 17; i++) {
+    const z = -1.35 + i * 0.18, worn = z > hell[0] && z < hell[1];
+    for (let x = x0, k = 0; x < x1 - 0.05; k++) {
+      const rest = x1 - x, n = rest < 0.7 ? rest : Math.min(rest, k ? r.range(0.8, 1.5) : r.range(0.4, 1.3));
+      patch(g, n - 0.008, 0.172, x + n / 2, FLOOR + 0.006, z, worn ? r.pick([0xa3744a, 0x99693f]) : r.pick([0x845635, 0x92623c, 0x7a4e30]), { stuff: 'holz' });
+      x += n;
+    }
+  }
+}
+/** Bahnerlaterne; y ist ihr Fuß. Sie brennt mit Petroleum, die Quelle dazu (`kerze`) gehört in den Raumplan. */
+export function laterne(g: Geo, x: number, y: number, z: number, color: number, s = 1): void {
+  g.at(x, y, z, 0.4, () => {
+    dreh(g, [[0.062, 0], [0.064, 0.022], [0.044, 0.036]], 0, 0, 0, color, 8, { stuff: 'metall' });
+    dreh(g, [[0.042, 0.034], [0.051, 0.08], [0.042, 0.132]], 0, 0, 0, 0xffc27a, 8, { glow: 2.4 });
+    dreh(g, [[0.064, 0.128], [0.046, 0.158], [0.021, 0.172], [0.021, 0.196], [0, 0.2]], 0, 0, 0, color, 8, { stuff: 'metall' });
+    for (let i = 0; i < 4; i++) { const a = i * (TAU / 4), c = Math.cos(a) * 0.056, d = Math.sin(a) * 0.056; stab(g, [c, 0.02, d], [c, 0.135, d], 0.005, color, { stuff: 'metall' }); }
+    draht(g, [[-0.05, 0.15, 0], [-0.055, 0.22, 0], [0, 0.272, 0], [0.055, 0.22, 0], [0.05, 0.15, 0]], 0.005, C.eisenDunkel, 5);
+  }, s);
+}
 /** Wiederholbares Streuen, 0…1 */
 export const scatter = (n: number): number => {
   const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
@@ -127,7 +197,7 @@ export function dial(g: Geo, r: number, rim: number, fine: boolean, face = 0xf7e
   if (!fine) return;
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU, l = r * (i % 3 ? 0.14 : 0.24);
-    g.box(r * (i % 3 ? 0.05 : 0.09), l, 0.02, Math.sin(a) * r * 0.76, Math.cos(a) * r * 0.76 - l / 2, 0.047, 0x2a2018, { rz: -a });
+    mark(g, r * (i % 3 ? 0.05 : 0.09), l, Math.sin(a) * r * 0.76, Math.cos(a) * r * 0.76, 0.048, 0x2a2018, { rz: -a });
   }
 }
 export const hand = (r: number, minute: boolean): Draw => dry((g) => {

@@ -3,10 +3,10 @@ import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan } from '../../contract.ts';
 import type { Pose } from '../../model.ts';
 import { C, FLOOR, arc, dial, dry, flat, hand, hands, mark, pane, plate, rect, sash, scatter, type Draw, type GlassModel, type P2 } from './kit.ts';
-import { board, hall } from './halle.ts';
+import { HALL_FLAMES, board, hall } from './halle.ts';
 import { waiting, waitingGreen, waitingLoose, wartesaal } from './wartesaal.ts';
-import { office } from './dienststube.ts';
-import { lost } from './fundbuero.ts';
+import { OFFICE_FLAME, office } from './dienststube.ts';
+import { LOST_FLAME, lost } from './fundbuero.ts';
 
 /**
  * Empfangsgebäude. Ursprung in der alten Mitte (−12 | 41,6), Bahnsteig bei +z, Stadt bei −z.
@@ -351,14 +351,17 @@ export const lights: readonly InteriorPlan[] = [
     { kind: 'fenster', at: [0, 5.9, MID], size: [4.4, 2.8], above: true, power: 0.7 },
     ...([[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const).map(([x, y]) => ({ kind: 'lampe', at: [x, y, 0.55], power: 1.1 }) as const),
     { kind: 'lampe', at: [0, 4.2, -0.4], power: 0.7 }, { kind: 'lampe', at: [-1.6, 1.5, -0.9], power: 0.25 },
+    ...HALL_FLAMES.map(([x, y, z]) => ({ kind: 'kerze', at: [x, y + 0.18, z + 0.08], power: 0.45 }) as const),
   ] },
   { box: { ...OBEN, x0: HALL + 0.06, x1: MIDDLE - 0.05 }, lights: [
     { kind: 'fenster', at: [4.6, 1.7, Z1], size: [1.9, 1.5], ry: Math.PI, power: 0.8 }, { kind: 'fenster', at: [4.75, 3.72, MID + 0.92], size: [1.8, 1.2], above: true, power: 0.8 },
-    { kind: 'lampe', at: [4.62, 2.42, 0.45], power: 0.8 }, { kind: 'lampe', at: [4.58, 1.2, -1.04], power: 0.16, color: 0xc8f0b0 }, { kind: 'ofen', at: [3.78, 0.65, -0.78], power: 0.3 },
+    { kind: 'lampe', at: [4.62, 2.42, 0.45], power: 1 }, { kind: 'lampe', at: [4.58, 1.2, -1.04], power: 0.16, color: 0xc8f0b0 }, { kind: 'ofen', at: [3.78, 0.65, -0.78], power: 0.45 },
+    { kind: 'kerze', at: [OFFICE_FLAME[0] + 0.1, OFFICE_FLAME[1] + 0.1, OFFICE_FLAME[2]], power: 0.3 },
   ] },
   { box: { ...OBEN, x0: MIDDLE + 0.05, x1: EAST - T - IN }, lights: [
     { kind: 'fenster', at: [6.78, 1.6, Z1], size: [1.5, 1.6], ry: Math.PI, power: 0.8 }, { kind: 'fenster', at: [6.6, 3.72, MID + 0.92], size: [1.5, 1.2], above: true, power: 0.8 },
-    { kind: 'fenster', at: [EAST - T - IN, 1.75, MID], size: [1.4, 1.2], ry: -Math.PI / 2, power: 0.6 }, { kind: 'lampe', at: [6.72, 2.42, 0.5], power: 0.8 },
+    { kind: 'fenster', at: [EAST - T - IN, 1.75, MID], size: [1.4, 1.2], ry: -Math.PI / 2, power: 0.6 }, { kind: 'lampe', at: [6.72, 2.42, 0.5], power: 1.2 },
+    { kind: 'kerze', at: [LOST_FLAME[0], LOST_FLAME[1] + 0.26, LOST_FLAME[2]], power: 0.4 },
   ] },
 ];
 
