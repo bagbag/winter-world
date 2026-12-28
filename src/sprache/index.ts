@@ -31,6 +31,8 @@ export function sucher(texte: Texte): (deutsch: string) => string | null {
     if (!/\p{L}/u.test(s)) return s.replace(/(\d),(\d)/g, '$1.$2');
     const ganz = fest.get(s);
     if (ganz !== undefined) return setze(ganz, []);
+    // Kartenfelder wie „B4“ heißen überall gleich.
+    if (/^[A-Z]\d+$/.test(s)) return s;
     for (const m of muster) {
       const teile = m.re.exec(s)?.slice(1).map(suche);
       if (teile?.every((q) => q !== null)) return setze(m.wert, teile);

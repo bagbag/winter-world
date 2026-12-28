@@ -13,7 +13,8 @@ export default {
   'ZIEL': 'FINISH',
   'Übungshang · 1 Lehrer\nim Winter: Schnee': 'Learners · 1 teacher\nin winter: snow',
   'auch\ndabei': 'took\npart',
-  'Hält an jeder Station, außer beim ersten Versuch.': 'Stops at every station, only never at the first go.',
+  'Die Gondeln halten nie. Man steigt im Vorbeifahren ein.': 'The gondolas never stop. You hop on as they go by.',
   'Bergbahn': 'Cable Car',
   'Abfahrt: ständig\nHalt: nie': 'Leaves: always\nStops: never',
+  '200 g': '200 g',
 } satisfies Texte;

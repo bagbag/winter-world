@@ -108,6 +108,25 @@ export const LEGS: Leg[] = (() => {
 const legIndex = new Map(LEGS.map((l, i) => [l.id, i]));
 export const legNo = (id: string): number => legIndex.get(id)!;
 export const stationTime = (s: Station, k: ToyKind): number => (typeof s.time === 'number' ? s.time : (s.time[k] ?? 0));
+const EIN: Record<ToyKind, string> = { teddy: 'einen Teddy', bahn: 'eine Eisenbahn', kreisel: 'einen Kreisel', haus: 'ein Puppenhaus', drachen: 'einen Drachen', steine: 'Bauklötze', pferd: 'ein Schaukelpferd' };
+const PROBE: Record<ToyKind, string> = {
+  teddy: 'lässt den Teddy hüpfen. Er lacht nicht, das ist normal', bahn: 'lässt die Eisenbahn Kurven fahren. Sie ist pünktlich', kreisel: 'zählt mit, wie oft sich der Kreisel dreht', haus: 'dreht das Puppenhaus einmal herum. Niemand fällt heraus',
+  drachen: 'lässt den Drachen steigen. Bis zur Decke', steine: 'rüttelt an den Bauklötzen. Sie halten', pferd: 'reitet das Schaukelpferd zur Probe. Gründlich',
+};
+/** Was an einer Station gerade getan wird. Ohne Eintrag arbeitet dort eine Maschine. */
+const WERK: Partial<Record<StationId, (k: ToyKind) => string>> = {
+  lesen: (k) => `findet ${EIN[k]} auf dem Wunschzettel`,
+  plan: (k) => `zeichnet ${EIN[k]}`,
+  'säge': (k) => `sägt ${EIN[k]} zurecht`,
+  drehbank: (k) => `drechselt ${EIN[k]}`,
+  leim: (k) => `leimt ${EIN[k]} zusammen`,
+  'nähen': (k) => `näht ${EIN[k]}`,
+  stopfen: (k) => (k === 'drachen' ? 'gibt dem Drachen seine Schnur' : `stopft ${EIN[k]} aus`),
+  malen: (k) => `malt ${EIN[k]} an`,
+  test: (k) => PROBE[k],
+  schleife: () => 'bindet eine Schleife und verrät nicht, was drin ist',
+  siegel: () => 'drückt das Siegel auf. Jetzt wird nicht mehr geguckt',
+};
 /** Laufende Klänge und Meldungen beim Arbeitsbeginn einer Station */
 const CUE: Record<StationId, string> = {
   post: 'rohrpost', lesen: 'umschlag', plan: 'zeichnen', kran: 'greifarm', 'säge': 'säge', drehbank: 'drehbank', leim: 'hammer', 'nähen': 'nähmaschine', stopfen: 'stopfen',
@@ -699,7 +718,7 @@ export class Factory {
     e.y = FLOOR[s.floor]! + (s.id === 'test' ? 0 : STEP_UP);
     e.x = s.at[0];
     e.z = s.at[1];
-    e.note = p ? `${s.id}: ${p.kind}` : 'wartet auf das nächste Stück';
+    e.note = (p && WERK[s.id]?.(p.kind)) ?? 'wartet auf das nächste Stück';
     if (!p) {
       e.pose = 'steh';
       return;

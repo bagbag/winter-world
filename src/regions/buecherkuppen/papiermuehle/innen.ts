@@ -106,6 +106,13 @@ const boden = (g: Geo): void => {
   // Rieselgut: Unter jeder Leine liegt, was der Wind abgenommen hat.
   for (let i = 0; i < 6; i++) g.box(0.24, 0.006, 0.3, r.range(-4.6, 4.2), 4.756, r.range(-3.6, 1.2), i % 3 ? WARE.papier : C.papier, { ry: r() * 6 });
 };
+const KOERBE = [[-4.6, 0.1, 'Absagen'], [-4.7, 1.5, 'Entwürfe']] as const;
+const werkSchrift = (g: Geo): void => {
+  for (const [x, z, wort] of KOERBE) druck(g, wort, x, F + 0.45, z + 0.52, C.dunkel, { groesse: 0.15, breite: 0.7 });
+  const [px, pz] = PRESSE;
+  druck(g, 'Nur Mut', px, F + 2.56, pz + 0.29, C.rot, { groesse: 0.17, breite: 1.5 });
+  g.at(1.75, F + 1.95, HINTEN + 0.25, 0, () => druck(g, 'Er hatte Pläne', 0, 0.2, 0.065, C.dunkel, { groesse: 0.1, breite: 1.1 }));
+};
 const werkstatt = (g: Geo): void => {
   const r = makeRng(1872);
   for (const x of [-3.4, -1.3, 0.8, 2.9]) g.box(0.16, 3.1, 0.1, x, F, HINTEN + 0.19, C.balken, HOLZ);
@@ -118,13 +125,12 @@ const werkstatt = (g: Geo): void => {
   for (const x of [-5.05, -2.05]) g.box(0.2, 2.6, 0.26, x, F, -2.62, C.balken, HOLZ);
   for (const z of [-2.36, -2.88]) g.box(3.1, 0.18, 0.1, -3.55, F + 1.5, z, C.balken, HOLZ);
   // Altpapierkörbe: Rohstoff mit Vorgeschichte
-  for (const [x, z, schrift] of [[-4.6, 0.1, 'Absagen'], [-4.7, 1.5, 'Entwürfe']] as const) {
+  for (const [x, z] of KOERBE) {
     g.cyl(0.52, 0.42, 0.75, x, F + 0.06, z, 0xb08a55, DRY, 12);
     for (const y of [0.25, 0.5]) g.torus(0.48, 0.035, x, F + 0.06 + y, z, C.brettDunkel, { ...HOLZ, rx: Math.PI / 2 });
     for (let i = 0; i < 9; i++) g.box(0.4, 0.02, 0.3, x + r.range(-0.22, 0.22), F + 0.78 + i * 0.025, z + r.range(-0.2, 0.2), i % 3 ? C.papier : 0xd8d2c2, { ry: r() * 6, rz: r.range(-0.4, 0.4), snow: 0 });
     g.ball(0.15, x + 0.1, F + 0.98, z, C.papier, DRY, 5);
     g.box(0.8, 0.26, 0.03, x, F + 0.32, z + 0.5, C.papier, DRY);
-    druck(g, schrift, x, F + 0.45, z + 0.52, C.dunkel, { groesse: 0.15, breite: 0.7 });
   }
   // Bütte: Reifen, Brei, ein Papierschiffchen auf großer Fahrt
   const [bx, bz, br] = BUETTE;
@@ -148,7 +154,6 @@ const werkstatt = (g: Geo): void => {
   const [px, pz] = PRESSE;
   for (let i = 0; i < 9; i++) g.box(i % 2 ? 1.08 : 1.24, 0.06, i % 2 ? 0.8 : 0.96, px, F + 0.42 + i * 0.06, pz, i % 2 ? WARE.papier : C.filz, DRY);
   feld(g, 1.7, 0.26, px, F + 2.56, pz + 0.275, C.papier);
-  druck(g, 'Nur Mut', px, F + 2.56, pz + 0.29, C.rot, { groesse: 0.17, breite: 1.5 });
   g.cone(0.13, 0.3, px + 1.45, F + 0.05, pz + 0.6, C.stahl, METALL, 9);
 
   // Abschiedspult: das Buch der gegangenen Bögen, Feder, Taschentuch
@@ -166,7 +171,6 @@ const werkstatt = (g: Geo): void => {
     feld(g, 1.34, 0.84, 0, 0.5, 0.05, 0xe7dcc2);
     for (const s of [-1, 1]) g.box(0.62, 0.02, 0.17, 0, 0.55 + s * 0.05, 0.12, WARE.papier, { rz: 0.25, rx: s * 0.7, snow: 0 });
     g.beam([-0.67, 0.86, 0.08], [-0.4, 0.93, 0.08], 0.035, C.dunkel, DRY);
-    druck(g, 'Er hatte Pläne', 0, 0.2, 0.065, C.dunkel, { groesse: 0.1, breite: 1.1 });
   });
   // Ausschusskorb, Tee, Besen, Zählbrett
   g.box(1.1, 0.7, 0.55, 1.6, F + 0.06, -3.6, C.brett, HOLZ);
@@ -206,6 +210,7 @@ export const werk: Model<WerkState> = {
   area: { x0: L, x1: R, z0: HINTEN, z1: VORN, top: FIRST },
   // Die blauen Bögen erkennt man schon von der Bahn aus, sie gehören zur Grundform.
   base: (g) => { fest(g); boden(g); },
+  schrift: werkSchrift,
   detail: (g) => { for (const n of werkNah) n(g); },
   parts: [
     {

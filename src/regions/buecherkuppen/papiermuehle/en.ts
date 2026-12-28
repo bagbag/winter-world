@@ -19,18 +19,15 @@ export default {
   'Bitte einzeln verabschieden': 'One goodbye each, please',
 
   /* ------------------------------------------------------- Buchtunnel */
-  'Zwischen den Zeilen': 'Along the Right Lines',
+  'Zwischen den Zeilen': 'All Aboard for Page 87',
   'Ein Reiseroman in einem Zug': 'One Long Train of Thought',
   'Bitte während der Fahrt nicht zuschlagen': 'Please do not close while train is moving',
   'Seite 87': 'Page 87',
   'Kapitel 1': 'Chapter 1',
   'Ende': 'The End',
 
-  /* ------------------------------------------------------- Das leere Buch und der rote Faden */
+  /* ------------------------------------------------------- Das leere Buch */
   'Anleitung': 'How To',
-  // „For you, because you look, even when for once nothing much happens. Be right back.“ Fünfzehn Schilder, dieselbe Reihenfolge wie im Deutschen.
-  'einmal': 'once',
-  'gar': 'nothing',
 
   /* ------------------------------------------------------- Fahrkarten */
   'Jedes Blatt wird einzeln geschöpft und persönlich verabschiedet.': 'Every sheet is made by hand and waved off in person.',

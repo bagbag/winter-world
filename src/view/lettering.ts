@@ -13,7 +13,10 @@ type Item = { readonly mesh: THREE.Mesh; readonly draws: Draw[]; /** Hängt an e
  */
 export class Lettering {
   private items: Item[] = [];
-  constructor() {
+  private readonly finish: (parts: Geo['parts']) => void;
+  /** `finish` trägt Teile eines Innenraums dort ein, wie bei `Site.near`. */
+  constructor(finish: (parts: Geo['parts']) => void) {
+    this.finish = finish;
     beimWechsel(() => {
       for (const i of this.items) i.fresh = false;
     });
@@ -45,6 +48,7 @@ export class Lettering {
     const g = new Geo();
     g.q = i.q;
     for (const draw of i.draws) draw(g);
+    this.finish(g.parts);
     i.size = Math.max(0, ...g.parts.map((p) => p.size));
     i.mesh.geometry.dispose();
     i.mesh.geometry = g.build();

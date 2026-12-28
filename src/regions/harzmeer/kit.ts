@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Geo, Opt } from '../../view/geo.ts';
-import type { SignOpts } from '../../view/material.ts';
+import type { Aufschrift, SignOpts } from '../../view/material.ts';
 import type { LampSpot, Model, Part, SignSpot, V3, WindowSpot } from '../model.ts';
 import { facing } from '../place.ts';
 
@@ -15,7 +15,7 @@ export const nothing: Draw = () => {};
 /** Bewegtes hat nur eine Fassung, der Kern blendet es nach Bildgröße aus. */
 export const whole = (s: Shape): Draw => (g) => { s.base(g); s.detail(g); };
 export const part = (p: Moving): Part => ('draw' in p ? p : { name: p.name, at: p.at, draw: whole(p), ...(p.parent !== undefined && { parent: p.parent }) });
-type Rest<S> = Pick<Model<S>, 'name' | 'area' | 'base'> & Partial<Pick<Model<S>, 'detail' | 'lamps' | 'windows' | 'signs' | 'smokes'>>;
+type Rest<S> = Pick<Model<S>, 'name' | 'area' | 'base'> & Partial<Pick<Model<S>, 'detail' | 'schrift' | 'lamps' | 'windows' | 'signs' | 'smokes'>>;
 /** Bauwerk ohne Bewegtes */
 export const still = (m: Rest<void>): Model => ({ detail: nothing, parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [], ...m });
 export const moving = <S>(m: Rest<S> & { readonly parts: readonly Moving[]; readonly pose: Model<S>['pose'] }): Model<S> => ({ detail: nothing, lamps: [], windows: [], signs: [], smokes: [], ...m, parts: m.parts.map(part) });
@@ -25,7 +25,7 @@ export const area = (x0: number, x1: number, z0: number, z1: number, top: number
 export const WARM = 0xffb066;
 export const lampAt = (x: number, y: number, z: number, r: number, power = 0.7, color = WARM): LampSpot => ({ x, y, z, r, power, color });
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: facing(x, y, z, ry), w, h, kind });
-export const signAt = (text: string, x: number, y: number, z: number, ry: number, w: number, h: number, o?: SignOpts, rx = 0): SignSpot => ({ text, w, h, ...(o ? { o } : {}), at: [x, y, z], ry, ...(rx ? { rx } : {}) });
+export const signAt = (text: Aufschrift, x: number, y: number, z: number, ry: number, w: number, h: number, o?: SignOpts, rx = 0): SignSpot => ({ text, w, h, ...(o ? { o } : {}), at: [x, y, z], ry, ...(rx ? { rx } : {}) });
 
 /** Eine Ware behält ihre Farbe über den ganzen Tisch. */
 export const HUE = {

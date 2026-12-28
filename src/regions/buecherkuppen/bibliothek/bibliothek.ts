@@ -3,7 +3,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import type { Model, V3 } from '../../model.ts';
 import { TITEL } from '../buecher.ts';
-import { druck, umbruch } from '../schrift.ts';
+import { titel } from '../schrift.ts';
 import { flieger } from './flieger.ts';
 import { C, DRY, EINBAND, blockY, bogen, buch, buchdach, dachY, deckelFlaeche, falten, platte, schneekante, stapel, sternchen, strich, windowAt, type Buchdach, type P2 } from './kit.ts';
 import { F, FEUER, FLAMME, KAMIN, SAAL, SAALNAH, UHR, leiter, saalFest } from './lesesaal.ts';
@@ -59,6 +59,13 @@ export const bibliothek: Model<BibliothekState> = {
     // Schornstein: ein Stapel, der warm bleibt
     for (let i = 0, y = 0; i < 21; i++) { const h = 0.5 + ((i * 7) % 4) * 0.045; buch(g, 1.35 - ((i * 3) % 4) * 0.05, h, 1.05, SCHLOT.x + ((i * 5) % 3 - 1) * 0.04, y, SCHLOT.z, EINBAND[(i * 7 + 2) % EINBAND.length]!, { ry: Math.PI + (((i * 3) % 5) - 2) * 0.03, snow: 0.3 }); y += h; if (y > 11.6) break; }
   },
+  schrift: (g) => {
+    // Titel auf den Wandbänden, von oben nach unten zu lesen
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const i = [1, 3, 5, 6][k]!, hell = [2, 8].includes(((i + (s > 0 ? 3 : 0)) * 3 + 1) % EINBAND.length), h = 3.55 + ((i * 5) % 4) * 0.13, lang = h - 1.95;
+      g.at(s * 6.36, F, -3.42 + i * 0.98, (s * Math.PI) / 2, () => titel(g, TITEL.bibliothek[k + (s > 0 ? 4 : 0)]!, 0, 0.84 + lang / 2, 0.222, hell ? C.tinte : C.gold, { groesse: 0.36, breite: lang, hoehe: 0.62, rz: -Math.PI / 2 }));
+    }
+  },
   detail: (g) => {
     const r = makeRng(212);
     // Goldrahmen auf den Deckeln
@@ -66,11 +73,6 @@ export const bibliothek: Model<BibliothekState> = {
       const f = deckelFlaeche(DACH, s, 0.035), L = DACH.z1 - DACH.z0;
       for (const [d, w] of [[0.42, 0.11], [0.66, 0.045]] as const) for (const [a, b] of [[[d, d], [L - d, d]], [[d, 7.3], [L - d, 7.3]], [[d, d], [d, 7.3]], [[L - d, d], [L - d, 7.3]]] as const) strich(g, f, a, b, w, C.gold, { snow: 0.1 }, 9);
       for (const u of [1.15, L - 1.15]) for (const v of [1.15, 6.7]) sternchen(g, f, u, v, 0.3, 0.09, C.gold, { snow: 0.1 });
-    }
-    // Titel auf den Wandbänden, von oben nach unten zu lesen
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
-      const i = [1, 3, 5, 6][k]!, hell = [2, 8].includes(((i + (s > 0 ? 3 : 0)) * 3 + 1) % EINBAND.length), h = 3.55 + ((i * 5) % 4) * 0.13, lang = h - 1.95;
-      g.at(s * 6.36, F, -3.42 + i * 0.98, (s * Math.PI) / 2, () => void druck(g, umbruch(TITEL.bibliothek[k + (s > 0 ? 4 : 0)]!, lang, 0.62), 0, 0.84 + lang / 2, 0.222, hell ? C.tinte : C.gold, { groesse: 0.36, breite: lang, rz: -Math.PI / 2 }));
     }
     // Feine Sprossen
     for (const s of [-1, 1]) for (const x of [2.1, 2.9, 4.5, 5.3]) g.box(0.045, blockY(DACH, x) - 3.2, 0.05, s * x, 3.25, V, C.holz, DRY);

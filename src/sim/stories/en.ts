@@ -66,7 +66,7 @@ export default {
   'Klemmenau bietet Verhandlungen an. Und Fisch.': 'Humming has offered talks. And fish.',
   'Die Katze nahm den Fisch und ließ das Licht an. Katzenwart Schnurr spricht von einem Durchbruch.': 'The cat took the fish and left the lights on. Cat Warden Purr is calling it a breakthrough.',
   'Die Katze wollte spielen und erwischte das Licht. Es tut ihr leid. Man sah es an den Ohren.': 'The cat wanted to play and caught the lights. She is sorry. You could tell by the ears.',
-  'Kurz dunkel, dann ein sehr schuldbewusster Blick. Die Beziehungen gelten weiter als gut.': 'A short darkness, then a very guilty look. Relations are still said to be good.',
+  'Kurz dunkel, dann ein sehr schuldbewusster Blick. Die Beziehungen gelten weiter als gut.': 'The lights went out for a moment. Then came a very guilty look. Relations are still said to be good.',
   'Die Katze schläft am Tischrand. Bitte fahren Sie leise.': 'The cat is asleep at the edge of the table. Please drive quietly.',
   'Was mag eine Katze lieber als Schalter?': 'What does a cat like better than switches?',
   'Mag sie Fisch?': 'Does she like fish?',

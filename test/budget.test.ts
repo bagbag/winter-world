@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { stelle, type Texte } from '../src/sprache/index.ts';
 import type { Budget, Draw, RegionPlan, RegionScene, Scene, Site, View } from '../src/regions/contract.ts';
 
 // Schilder und Karten malen beim Aufbau auf eine Zeichenfläche. Gezählt werden nur Dreiecke, deshalb genügt eine, die alles hinnimmt.
@@ -92,4 +93,12 @@ for (const { key, budget } of plans) if (budget) test(`Was ${key} zwischen seine
   assert.ok(far <= most && m.lamps <= budget.lamps, text);
   // Was nicht nah ist, zeichnet auch das Fernbild. Es darf nicht wachsen, nur weil nah noch Platz ist.
   assert.ok(m.fixed + m.own <= budget.triangles - budget.near, `${text}, fern ${Math.round(m.fixed + m.own)} von ${budget.triangles - budget.near}`);
+});
+
+test('Alles lässt sich auch auf Englisch bauen', async () => {
+  // Die Alphabete sind klein. Ein fehlendes Zeichen fiele sonst erst beim Heranfahren auf.
+  const tool = (await import(new URL('../tools/sprache.mjs', import.meta.url).href)) as { wörterbücher(): Promise<readonly { texte: Texte }[]>; vereint(b: readonly { texte: Texte }[]): Texte };
+  stelle('en', tool.vereint(await tool.wörterbücher()));
+  for (const [id, scene] of [...regions].flatMap(([key, r]) => [[key, r] as const, ...Object.entries(r.districts)])) assert.doesNotThrow(() => measure(id, scene, 0), id);
+  stelle('de');
 });

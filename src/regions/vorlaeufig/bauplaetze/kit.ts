@@ -100,16 +100,19 @@ export function measure(g: Geo, a: P2, b: P2, w: number, s: Sheet = PLATE): void
 /** Einstrichschrift, je Zeichen Linienzüge aus Ziffernpaaren auf einem Gitter 4 × 6 */
 const GLYPH: Record<string, string> = {
   A: '002640 1232', B: '00063645443303 3342413000', C: '4536160501103041', D: '00062644422000', E: '46060040 0333', F: '460600 0333', G: '45361605011030414323', H: '0006 4046 0343', I: '2026', J: '4641301001',
-  K: '0006 460340', L: '060040', M: '0006234640', N: '00064046', O: '160501103041453616', P: '00063645443303', R: '00063645443303 2340', S: '453616050413334241301001', T: '0646 2620', U: '060110304146', V: '062046', W: '0610233046',
+  K: '0006 460340', L: '060040', M: '0006234640', N: '00064046', O: '160501103041453616', P: '00063645443303', Q: '160501103041453616 2240', R: '00063645443303 2340', S: '453616050413334241301001', T: '0646 2620', U: '060110304146', V: '062046', W: '0610233046',
   X: '0046 0640', Y: '062346 2320', Z: '06460040', Ä: '002640 1232 0727 2747', Ü: '060110304146 1718 3738', Ö: '160501103041453616 1718 3738',
   0: '160501103041453616', 1: '142620', 2: '05163645440040', 3: '0516364544334241301001 1333', 4: '30360242', 5: '460604344341301001', 6: '4536160501103041423303', 7: '064610', 8: '160504133344453616 1302011030414233', 9: '0110304145361605041343',
-  ',': '1100', '.': '1121', '-': '1333', '?': '05163645443322 2021', '!': '2622 2120', '/': '0046', '(': '362430', ')': '162410', '=': '0242 0444',
+  ',': '1100', '.': '1121', '-': '1333', '?': '05163645443322 2021', '!': '2622 2120', '/': '0046', '’': '2624', '(': '362430', ')': '162410', '=': '0242 0444',
 };
 /** Handschrift, übersetzt. Gehört in `schrift` eines Modells oder Teils, sonst bleibt sie beim Sprachwechsel stehen. (x, y) ist die Mitte der Grundlinie, `size` die Höhe der Großbuchstaben. */
 export function write(g: Geo, deutsch: string, x: number, y: number, size: number, o: { w?: number; sheet?: Sheet; turn?: number; color?: number } = {}): void {
   const text = t(deutsch).toLocaleUpperCase('de'), s = o.sheet ?? PLATE, k = size / 6, step = 5.4 * k, turn = o.turn ?? 0, c = Math.cos(turn), d = Math.sin(turn), up = s.lying ? -1 : 1, x0 = -((text.length - 1) * step + 4 * k) / 2;
   [...text].forEach((ch, i) => {
-    for (const line of (GLYPH[ch] ?? '').split(' ')) {
+    if (ch === ' ') return;
+    const lines = GLYPH[ch];
+    if (!lines) throw new Error(`Handschrift kennt kein „${ch}“ in „${text}“`);
+    for (const line of lines.split(' ')) {
       const p: P2[] = [];
       for (let q = 0; q + 1 < line.length; q += 2) {
         const u = x0 + i * step + Number(line[q]) * k, v = (Number(line[q + 1]) * k + ((i * 7) % 3) * k * 0.12) * up;

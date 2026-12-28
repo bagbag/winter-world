@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { makeRng, type Rng } from '../../core/math.ts';
 import type { Geo, Opt } from '../../view/geo.ts';
 import type { Model, V3 } from '../model.ts';
-import { druck, umbruch } from './schrift.ts';
+import { fadenschild } from '../faden.ts';
+import { druck, praege, titel } from './schrift.ts';
 
 /**
  * Baukasten der Bücherkuppen: liegende Bücher als Felswände, Treppen und Fundamente, für alle Areale der Region.
@@ -99,7 +100,19 @@ export function buchForm(g: Geo, b: Buch): void {
   g.box(b.w - 0.44, b.h - 2 * t, b.d - 0.24, 0, t, 0.1, b.schnitt ?? SEITEN, DRY);
   g.add(ruecken(true), 0, b.h / 2, b.d / 2 - 0.01, b.w, b.h, woelbung(b.h), b.farbe, { snow: 0.6 });
 }
-/** Titel, Bünde, Prägung, Seiten, Kapitalband und Abnutzung */
+/** Wo der Titel steht und in welcher Farbe */
+function titelfeld(b: Buch) {
+  const rand = b.w * 0.5 - 0.35, frei = b.w - 2 * (rand > 2 ? 0.9 + (b.buende ?? 0) * 0.62 : 0.5);
+  return { mx: b.platz?.x ?? 0, breit: b.platz?.breite ?? frei, front: b.d / 2 - 0.01 + woelbung(b.h) + (b.schild === undefined ? 0.022 : 0.036), farbe: b.schild === undefined ? (b.gold ?? GOLD) : 0x2a211c };
+}
+/** Titel und kleine Zeile, für `schrift` */
+export function buchTitel(g: Geo, b: Buch): void {
+  if (!b.titel) return;
+  const { mx, breit, front, farbe } = titelfeld(b), breite = breit * 0.94;
+  titel(g, b.titel, mx, b.h * (b.zusatz ? 0.61 : 0.5), front, farbe, { breite, hoehe: b.h * (b.zusatz ? 0.44 : 0.56) });
+  if (b.zusatz) druck(g, b.zusatz, mx, b.h * 0.2, front, farbe, { groesse: b.h * 0.13, breite: breite * 0.8 });
+}
+/** Titelschild, Bünde, Prägung, Seiten, Kapitalband und Abnutzung */
 export function buchDetail(g: Geo, b: Buch): void {
   const t = deckel(b.h), z = b.d / 2 - 0.01, k = woelbung(b.h), gold = b.gold ?? GOLD, alt = b.alt ?? 0.4, block = b.h - 2 * t;
   const streif = (x: number, w: number, dick: number, c: number) => g.add(ruecken(false), x, b.h / 2, z + dick, w, b.h - 0.05, k, c, DRY);
@@ -112,19 +125,12 @@ export function buchDetail(g: Geo, b: Buch): void {
     // Abgestoßenes Kapital: die Pappe schaut durch
     if (alt > 0.15) streif(s * (b.w / 2 - 0.05), 0.11, 0.012, mix(b.farbe, PAPPE, 0.4 + 0.5 * alt));
   }
-  const frei = b.w - 2 * (rand > 2 ? 0.9 + n * 0.62 : 0.5);
   if (b.titel) {
-    const mx = b.platz?.x ?? 0;
-    const zeile = b.zusatz ? 0.2 : 0, hoch = b.h * (b.zusatz ? 0.44 : 0.56), feldB = b.platz?.breite ?? frei, breit = feldB * 0.94;
-    const satz = umbruch(b.titel, breit, hoch), lines = satz.split('\n').length, y = b.h * (0.5 + zeile * 0.55);
-    const farbe = b.schild === undefined ? gold : 0x2a211c;
+    const { mx, breit: feldB } = titelfeld(b);
     if (b.schild !== undefined) {
       g.box(feldB, b.h * 0.8, k * 0.5, mx, b.h * 0.1, z + k * 0.75 + 0.02, b.schild, DRY);
       for (const s of [-1, 1]) feld(g, feldB - 0.16, 0.035, mx, b.h * (0.5 + s * 0.36), z + k + 0.035, gold);
     }
-    const front = z + k + (b.schild === undefined ? 0.022 : 0.036);
-    druck(g, satz, mx, y, front, farbe, { groesse: hoch / (lines > 1 ? 2.5 : 1), breite: breit });
-    if (b.zusatz) druck(g, b.zusatz, mx, b.h * 0.2, front, farbe, { groesse: b.h * 0.13, breite: breit * 0.8 });
   } else if (b.w > 3) {
     // Ohne Titel wenigstens eine Raute
     feld(g, b.h * 0.28, b.h * 0.28, 0, b.h / 2, z + k + 0.02, gold, { rz: Math.PI / 4 });
@@ -245,6 +251,7 @@ export function terrasse<S = void>(name: string, lagen: readonly Lage[], dazu: P
     area: { x0: Math.min(...e.map((q) => q[0])), x1: Math.max(...e.map((q) => q[0])), z0: Math.min(...e.map((q) => q[1])), z1: Math.max(...e.map((q) => q[1])), top: Math.max(...lagen.map((b) => b.y + b.h)) },
     ...dazu, name, nah,
     base: (g) => { zeichne(g, lagen, buchForm); dazu.base?.(g); },
+    schrift: (g) => { zeichne(g, lagen, buchTitel); dazu.schrift?.(g); },
     detail: (g) => { for (const n of nah) n(g); },
   };
 }
@@ -283,10 +290,10 @@ export function leselampe(g: Geo, x: number, y: number, z: number, farbe: number
   g.ball(0.17, x, y + 1.36, z + 1.05, 0xffe2a8, { glow: 2.8, snow: 0 }, 8);
 }
 export const leselicht = (x: number, y: number, z: number) => ({ x, y: y + 1.3, z: z + 1.4, r: 5.5, color: 0xffc47a, power: 0.75 });
-/** Der rote Faden: ein Endchen Nähgarn mit Papierschild und einem Wort */
-export function fadenende(g: Geo, x: number, y: number, z: number, wort: string): void {
+/** Der rote Faden: ein Endchen Nähgarn mit Papierschild. Sein Wort setzt `fadenwort` mit denselben Maßen. */
+export function fadenende(g: Geo, x: number, y: number, z: number): void {
   const p: V3[] = [[x, y, z], [x + 0.1, y - 0.14, z + 0.05], [x + 0.03, y - 0.3, z + 0.08], [x + 0.1, y - 0.44, z + 0.07]];
   for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.018, 0xc8302a, DRY);
   g.box(0.5, 0.26, 0.012, x + 0.1, y - 0.7, z + 0.07, 0xf5ecd8, DRY);
-  druck(g, wort, x + 0.1, y - 0.57, z + 0.085, 0x35506b, { groesse: 0.13, breite: 0.42 });
 }
+export const fadenwort = (g: Geo, x: number, y: number, z: number, nr: number): void => praege(g, fadenschild(nr)(), x + 0.1, y - 0.57, z + 0.085, 0x35506b, { groesse: 0.13, breite: 0.42 });

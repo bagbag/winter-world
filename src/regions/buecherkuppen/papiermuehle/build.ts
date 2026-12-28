@@ -12,7 +12,7 @@ export const scene: Scene = {
     const { papiermuehle, werk, fall, papierlager, hochstapel, buchtunnel } = lage;
     const muehle = setzen(site, papiermuehle.model, papiermuehle.at), lager = setzen(site, papierlager.model, papierlager.at), tunnel = setzen(site, buchtunnel.model, buchtunnel.at);
     const raum = site.interior(raumplan(werk.at)), { model } = werk;
-    const drin = setzen(site, { ...model, base: raum(model.base), parts: model.parts.map((p) => ({ ...p, draw: raum(p.draw) })) }, werk.at, { nah: werkNah.map(raum) });
+    const drin = setzen(site, { ...model, base: raum(model.base), schrift: raum(model.schrift!), parts: model.parts.map((p) => ({ ...p, draw: raum(p.draw) })) }, werk.at, { nah: werkNah.map(raum) });
     setzen(site, hochstapel.model, hochstapel.at, { nah: hochstapel.model.nah });
     // Das Lesebändchen fließt: Es trägt sein eigenes Material und bleibt deshalb außerhalb des gemeinsamen Bündels.
     setzen(site, { ...fall.model, parts: [] }, fall.at, { nah: fall.model.nah });

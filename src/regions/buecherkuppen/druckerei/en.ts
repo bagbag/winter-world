@@ -7,7 +7,7 @@ export default {
   'stimmt': 'true',
   'klingt gut': 'sounds good',
   'Leserbriefe': 'Letters',
-  'Vermisst:\neine Bratwurst': 'Missing:\none bratwurst',
+  'Vermisst:\neine Bratwurst': 'Missing:\none sausage',
   'Extrablatt!': 'Extra! Extra!',
 
   /* ------------------------------------------------------- Fahrkarte */

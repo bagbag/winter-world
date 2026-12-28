@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, test } from 'node:test';
+import { FADEN, fadenschild } from '../src/regions/faden.ts';
+import en from '../src/regions/faden.en.ts';
 import { beimWechsel, ENGLISCH_FERTIG, fehlt, nth, stelle, t, type Texte } from '../src/sprache/index.ts';
 
 type Meldung = { readonly art: string; readonly datei: string; readonly was: string };
@@ -49,6 +51,14 @@ test('t: Unbekanntes bleibt ganz deutsch und wird gemeldet, Deutsch bleibt unber
   stelle('en', { '{0} {1}': '{0} {1}', Jörg: 'Jory', Wolle: 'Woolley', strickt: 'knitting', Schnee: 'Snow', 'im Bett': 'in bed' });
   assert.equal(t('Jörg Wolle'), 'Jory Woolley');
   for (const s of ['strickt Wolle', 'Schnee im Bett']) assert.equal(t(s), s);
+});
+
+test('Der rote Faden: fünfzehn Schilder ergeben in beiden Sprachen den ganzen Satz', () => {
+  const schilder = Array.from({ length: 15 }, (_, i) => fadenschild(i + 1)), lies = () => schilder.map((s) => s()).join(' ');
+  assert.equal(lies(), FADEN);
+  stelle('en', en);
+  assert.equal(lies(), 'For you, because you look so closely, even when nothing is happening. Be back soon.');
+  assert.deepEqual([...fehlt], []);
 });
 
 test('beimWechsel ruft nach dem Wechsel und lässt sich abmelden', () => {

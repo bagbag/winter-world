@@ -9,7 +9,7 @@ export default {
   'Zeitungskiosk': null,
   ' ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789:.,-!?×': null,
   'Fahrkarten': 'Tickets',
-  'Fundbüro': 'Mislaid',
+  'Fundbüro': 'Lost Things',
   'Wartesaal': 'Wait Here',
   // Klapptafel: 22 Zeichen je Zeile
   'jetzt!': 'now!',

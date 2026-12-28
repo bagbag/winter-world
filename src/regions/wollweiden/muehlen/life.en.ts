@@ -1,0 +1,28 @@
+import type { Texte } from '../../../sprache/index.ts';
+
+export default {
+  'geht zur Windtafel': 'off to the wind board',
+  'geht zu Ritsch, der drängelt': 'off to Snip, who can’t wait',
+  'geht zu Ratsch, der hält sich an Regeln': 'off to Snap, who follows the rules',
+  'geht zu Rutsch. Der hat Zeit': 'off to Slide. No hurry there',
+  'geht auf den Steg und wartet auf niemanden': 'out on the jetty, waiting for nobody',
+  'geht wieder zu Ratsch': 'back to Snap',
+  'steigt in ihre Wohnung': 'climbing up to her flat',
+  'schläft. Bei Wind besser': 'asleep. Sleeps better when it’s windy',
+  'liest die Windtafel': 'reading the wind board',
+  'liest, was der Wind versprochen hat': 'reading what the wind promised',
+  'redet dem Wind ins Gewissen': 'having a serious word with the wind',
+  'mahlt': 'milling',
+  'mahlt grob und schnell': 'milling, fast and coarse',
+  'sagt Ritsch, er soll langsam machen': 'telling Snip to slow down',
+  'prüft das feine Mehl zwischen zwei Fingern': 'testing the fine flour between two fingers',
+  'zählt die Klicks. Es sind immer gleich viele': 'counting the clicks. Always the same number',
+  'fängt Säcke': 'catching sacks',
+  'steigt die Leiter hinauf': 'climbing the ladder',
+  'schaut aufs Meer. Das Boot kommt schon': 'looking out to sea. The boat will come',
+  'sitzt auf dem Steg und wartet ausdrücklich nicht': 'sitting on the jetty, very much not waiting',
+  'holt Mehl und bekommt eine Meinung dazu': 'fetching flour, with an opinion thrown in',
+  'nimmt das feine Mehl. Das grobe sieht genauso aus': 'taking the fine flour. The coarse looks just the same',
+  'fragt sich, welche Mühle recht hat': 'wondering which mill is right',
+  'findet, dass Ritsch angibt': 'of the opinion that Snip is showing off',
+} satisfies Texte;

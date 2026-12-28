@@ -1,7 +1,7 @@
 import { clamp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { WARE, type Model, type V3 } from '../../model.ts';
-import { EINBAND, GOLD, bleistift, buchDetail, buchForm, feld, treppe, zeichne, type Lage } from '../buecher.ts';
+import { EINBAND, GOLD, bleistift, buchDetail, buchForm, buchTitel, feld, treppe, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { C, DRY, bogen, ries } from './kit.ts';
 
@@ -37,6 +37,12 @@ export const papierlager: Model<LagerState> = {
     for (let i = 1; i < p.length; i++) { g.beam(p[i - 1]!, p[i]!, 0.085, C.stahl, DRY); g.ball(0.085, ...p[i]!, C.stahl, DRY, 6); }
     g.box(1.3, 0.5, 1.3, 5.2, 0, HAKEN[2] - 0.75, C.balken);
   },
+  schrift: (g) => {
+    zeichne(g, lagerBuecher, buchTitel);
+    druck(g, 'Hier wird blau gemacht', 0, H + 0.29, D / 2 + 0.083, 0x2b4a78, { groesse: 0.42, breite: 5.9, glow: 0.35 });
+    for (const [i, s] of ['fein', 'feiner', 'Flieger'].entries()) druck(g, s, -W / 2 + 0.95, [1.05, 2.45, 3.85][i]! - 0.02, D / 2 + 0.002, i === 2 ? C.rot : C.dunkel, { groesse: 0.15, breite: 0.8 });
+    druck(g, 'Bitte einzeln verabschieden', -0.2, RAMPE + 0.012, 3.35, 0xe9c37a, { groesse: 0.24, breite: 5.5, lage: 'liegt' });
+  },
   detail: (g) => {
     const r = makeRng(23);
     zeichne(g, lagerBuecher, buchDetail);
@@ -47,10 +53,9 @@ export const papierlager: Model<LagerState> = {
     feld(g, W - 0.1, 0.05, 0, T / 2, D / 2 + 0.012, GOLD);
     // Schild auf der Kante
     g.box(6.4, 0.86, 0.1, 0, H - 0.14, D / 2 + 0.02, C.papier, { snow: 0.3 });
-    druck(g, 'Hier wird blau gemacht', 0, H + 0.29, D / 2 + 0.083, 0x2b4a78, { groesse: 0.42, breite: 5.9, glow: 0.35 });
     for (const x of [-1.3, 1.5]) for (const y of [1.55, 2.9]) g.box(0.08, 1.15, 0.08, x, y, D / 2 - 0.15, C.balken, DRY);
     // Fachzettel: weich, weicher, noch ein Bogen
-    for (const [i, s] of ['fein', 'feiner', 'Flieger'].entries()) { g.box(0.95, 0.26, 0.03, -W / 2 + 0.95, [0.92, 2.32, 3.72][i]! - 0.02, D / 2 - 0.02, C.papier, DRY); druck(g, s, -W / 2 + 0.95, [1.05, 2.45, 3.85][i]! - 0.02, D / 2 + 0.002, i === 2 ? C.rot : C.dunkel, { groesse: 0.15, breite: 0.8 }); }
+    for (let i = 0; i < 3; i++) { g.box(0.95, 0.26, 0.03, -W / 2 + 0.95, [0.92, 2.32, 3.72][i]! - 0.02, D / 2 - 0.02, C.papier, DRY); }
     // Ein Ries bleibt immer. Es ist reserviert.
     ries(g, 3.1, T + 0.02, 0.2, 0.2, WARE.papier);
     // Hängelampe im Schuber und Laterne am Kran
@@ -77,7 +82,6 @@ export const papierlager: Model<LagerState> = {
       for (const s of [-1, 1]) g.cyl(0.24, 0.17, 0.05, s * 0.45, s < 0 ? 0.6 : 0.52, 0, C.messing, DRY, 12);
       bogen(g, 0.34, 0.3, -0.45, 0.72, -0.15, 0xffffff, 2, { rx: -Math.PI / 2 });
     });
-    druck(g, 'Bitte einzeln verabschieden', -0.2, RAMPE + 0.012, 3.35, 0xe9c37a, { groesse: 0.24, breite: 5.5, lage: 'liegt' });
     // Poller: Radiergummis, falls jemand anstößt
     for (const x of [6.9, 8.4]) { g.box(0.7, 0.42, 0.42, x, 0, 7.4, 0xe8e2d6, { snow: 0.6 }); g.box(0.36, 0.44, 0.44, x - 0.1, -0.005, 7.4, C.stift, { snow: 0.6 }); }
     bleistift(g, [-4.2, 0, 7], [-4.2, 2.9, 7], 0.1, C.stift);

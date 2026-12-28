@@ -66,7 +66,7 @@ function vorn(m: Masse, bau: number, s: Step): Posten {
     case 'schnee': return { at: [0.2, 4.4], face: [HX, 3], pose: 'arbeit', hold: 'schaufel', note: 'schippt den Schnee, der eben geliefert wurde' };
     case 'licht': return schaut('sagt „jetzt“');
     case 'garten': return { at: [tuerX(m) - 1.7, GATE - 0.6], face: [tuerX(m), GATE], pose: within(bau, s) > 0.6 ? 'arbeit' : 'schau', note: 'stellt den Vorgarten gerade' };
-    case 'einzug': return { at: [m.doorAt < 0 ? -1.2 : -5.4, 6.8], face: [tuerX(m), GATE], pose: offiziell(bau) ? 'klatscht' : 'steh', note: offiziell(bau) ? 'klatscht mit Handschuhen' : 'putzt die Hände an der Hose ab' };
+    case 'einzug': return { at: [m.doorAt < 0 ? -1.2 : -5.4, 6.8], face: [tuerX(m), GATE], pose: offiziell(bau) ? 'klatscht' : 'steh', note: offiziell(bau) ? 'klatscht mit Handschuhen' : 'wischt sich die Hände an der Hose ab' };
   }
 }
 
@@ -81,7 +81,7 @@ function offen(m: Masse, bau: number, s: Step): Posten {
     const x = eigen ? lerp(-r, 0.6, 0.5 - 0.5 * Math.cos(k * Math.PI * 5)) : s === 'abkleben' ? lerp(-r, 0.4, k) : -0.4;
     return {
       at: [HX + q * x, ze + q * (GERUEST + 0.35)], face: [HX + q * x, HZ], hoch: bretter(m).at(-1)! + 0.07, pose: eigen || s === 'abkleben' ? 'arbeit' : 'schau',
-      note: eigen ? 'streicht die Aussicht zu' : s === 'abkleben' ? 'klebt die Fenster ab, auch die von innen schönen' : 'sitzt den anderen Seiten die Zeit ab, im Stehen',
+      note: eigen ? 'streicht die Aussicht zu' : s === 'abkleben' ? 'klebt die Fenster ab, auch die von innen schönen' : 'wartet oben, bis die anderen Seiten dran waren',
     };
   }
   switch (s) {

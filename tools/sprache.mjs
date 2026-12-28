@@ -16,13 +16,11 @@ import { sucher } from '../src/sprache/index.ts';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /**
- * Hier fehlt das Englische noch. Fehlendes und Verwaistes wird nur gezählt, es macht nichts rot. Ist ein Ordner übersetzt, streicht
+ * Hier fehlt das Englische noch, oder das Freischalten steht aus: Solange eine Zeile bleibt, ist der Umschalter verborgen. Fehlendes und Verwaistes wird nur gezählt, es macht nichts rot. Ist ein Ordner übersetzt, streicht
  * der Koordinator seine Zeile. `src/*.ts` meint nur die Dateien direkt in `src`. Neue Ordner daneben sind von Anfang an streng.
  */
 export const OFFEN = [
-  'src/*.ts', 'src/audio', 'src/credits', 'src/sim', 'src/ui', 'src/view', 'src/world', 'src/regions/*.ts',
-  'src/regions/stadt', 'src/regions/streichholzwald', 'src/regions/klemmenau', 'src/regions/gipsgebirge', 'src/regions/buecherkuppen',
-  'src/regions/glutwinkel', 'src/regions/wollweiden', 'src/regions/vorlaeufig', 'src/regions/harzmeer',
+  'src/ui',
 ];
 const ordner = (datei) => datei.slice(0, datei.lastIndexOf('/'));
 const unter = (datei, stelle) => (stelle.endsWith('/*.ts') ? ordner(datei) === stelle.slice(0, -5) : datei === stelle || datei.startsWith(`${stelle}/`));
@@ -158,10 +156,10 @@ export async function prüfe({ root = ROOT, offen = OFFEN } = {}) {
   }
 
   // Verwaist: Der Schlüssel steht nirgends im Quelltext, auch nicht als Teil („Bäcker“ wird aus dem Namen gelöst, „Kuno, Paketdienst“ aus beiden gebildet), und entsteht aus
-  // keiner Vorlage mit bekannten Teilen („Haus {0}“ und „Wolle“).
+  // keiner Vorlage mit bekannten Teilen („Haus {0}“ und „Wolle“). Vorlagen ohne Buchstaben („{0}.“) nimmt der Auszug nicht auf, also zählen sie nie.
   const quelltext = new Set(texte.map((q) => q.text)), entsteht = sucher(Object.fromEntries([...quelltext].map((s) => [s, s])));
   const steht = (k) => new RegExp(`(?<!\\p{L})${wörtlich(k)}(?!\\p{L})`, 'u').test(alles);
-  for (const { datei, texte: t } of bücher) for (const k of Object.keys(t)) if (!quelltext.has(k) && !steht(k) && !(/^\p{Lu}[\p{L}-]+, \p{Lu}[\p{L}-]+$/u.test(k) && k.split(', ').every(steht)) && (lücken(k).length || entsteht(k) === null)) melde(!istOffen(datei), 'verwaist', datei, `„${k}“`);
+  for (const { datei, texte: t } of bücher) for (const k of Object.keys(t)) if (/\p{L}/u.test(k) && !quelltext.has(k) && !steht(k) && !(/^\p{Lu}[\p{L}-]+, \p{Lu}[\p{L}-]+$/u.test(k) && k.split(', ').every(steht)) && (lücken(k).length || entsteht(k) === null)) melde(!istOffen(datei), 'verwaist', datei, `„${k}“`);
 
   // Namen aus der Liste
   const namen = Object.entries(bücher.find((b) => b.datei === NAMEN)?.texte ?? {}).filter(([k, v]) => typeof v === 'string' && erkennbar(k)).map(([k, v]) => ({ k, v, re: new RegExp(`(?<!\\p{L})${wörtlich(k)}(?!\\p{L})`, 'u') }));

@@ -57,7 +57,7 @@ export default {
   'wirft die Berichtigung der Berichtigung ein': 'posting the correction to the correction',
   'Bruder Fußnote berichtigt die gestrige Berichtigung. Die Redaktion dankt und berichtigt den Dank.': 'Brother Footnote has corrected yesterday’s correction. The editor thanks him, and has since corrected the thanks.',
   'kauft eine Zeitung und fragt, ob es stimmt': 'buying a paper and asking if it’s true',
-  'liest die Vermisstenanzeige. Es ist eine Bratwurst': 'reading who has gone missing. It’s one bratwurst',
+  'liest die Vermisstenanzeige. Es ist eine Bratwurst': 'reading who has gone missing. It’s one sausage',
   'liest die Überschrift und nickt': 'reading the headline and nodding',
   'möchte anonym bleiben. Alle grüßen': 'would like to stay anonymous. Everyone says hello',
 } satisfies Texte;

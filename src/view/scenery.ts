@@ -23,6 +23,8 @@ import { SLOTS, type Win } from './windows.ts';
 const THREE_PIXELS = 470;
 /** Ab hier genügt jedes vierte Bild. */
 const FAR = 260;
+/** Nach so vielen Sekunden ist jede weiche Bewegung am Ziel. */
+export const SETTLED = 30;
 /** Der Dunst hat die Farbe des Himmels. So viel heller ist ein Fenster, durch das man ihn sieht. */
 const OUTDOORS = 4.8, SKY = new THREE.Color();
 const middle = (l: readonly Bounds[]): THREE.Vector3 => {
@@ -45,13 +47,16 @@ export class Scenery {
   private mounted: Mounted[] = [];
   private movers = new Movers();
   private interiors = new Interiors();
-  private lettering = new Lettering();
+  private lettering = new Lettering((parts) => this.interiors.fill(parts));
   private rules = new Map<Level, number>();
   private frame = 0;
   private eye: Eye | null = null;
+  /** Die Welt des laufenden Bildes; `site.world` fragt hier. */
+  private world: World;
 
   constructor(world: World, light: Lights, wins: Win[], smokes: Smoke[], puff: Puff) {
-    const signs = new Signs();
+    this.world = world;
+    const signs = new Signs(), now = (): World => this.world;
     const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3): void => {
       // In der Stadt versorgt das Viertel, in dem etwas steht, wie bei Häusern und Laternen; draußen gilt das Grundstück.
       const supply = (x: number, z: number): number => (id.startsWith('stadt') ? quarterAt(x, z) : q);
@@ -69,7 +74,10 @@ export class Scenery {
         return n;
       };
       const site: Site = {
-        g, rng, q, world, puff,
+        g, rng, q, puff,
+        get world() {
+          return now();
+        },
         near: (x, z, draw, sight = {}) => void this.places.push({
           x, z,
           build: () => {
@@ -139,16 +147,18 @@ export class Scenery {
     for (const [rule, slot] of this.rules) set(slot, rule(w));
   }
 
-  update(w: World, dt: number, camera: THREE.Camera): void {
+  /** `fresh`: Alles steht sofort, wie es zur Welt passt, auch Fernes. */
+  update(w: World, dt: number, camera: THREE.Camera, fresh = false): void {
     const cam = camera.position, e = { x: cam.x, y: cam.y, z: cam.z, distance: 0, camera };
     this.frame++;
     this.eye = e;
+    this.world = w;
     this.mounted.forEach((m, i) => {
       const { view } = m;
-      m.owed += dt;
+      m.owed += fresh ? SETTLED : dt;
       e.distance = cam.distanceTo(m.at);
       if (view.detail) view.detail.group.visible = visible(e, m.at.x, m.at.y, m.at.z, 1, Infinity, view.detail);
-      if (e.distance > FAR && (this.frame + i) % 4) return;
+      if (e.distance > FAR && (this.frame + i) % 4 && !fresh) return;
       view.update?.(w, m.owed, e);
       m.owed = 0;
     });

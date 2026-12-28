@@ -3,6 +3,7 @@ import { type Texte } from '../../sprache/index.ts';
 export default {
   'fährt zurück': null,
   // Gemalte Buchstaben haben feste Breite, also zählt jeder.
+  'TELLERRAND-EXPRESS': 'PLATERIM EXPRESS',
   'SPEISEWAGEN': 'DINING CAR',
   'GEPÄCK': 'BAGS',
   'ENDE': 'END',

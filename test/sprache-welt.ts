@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Shown } from '../src/shown.ts';
 import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
@@ -34,7 +35,7 @@ export const achtStunden = (day: number, hour: number): Promise<void> => test(`T
   const w = new World(network.lines[0]!.trains), spot = { x: 200, y: 5, z: 30 };
   w.day = day;
   w.hour = hour;
-  const port = new SimPort(w, { touch: () => undefined, puff: () => undefined }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
+  const port = new SimPort(new Shown(w), { touch: () => undefined, puff: () => undefined }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
   const deutsch = new Set<string>(), lies = (l: Iterable<string | null | undefined>) => { for (const s of l) if (s) deutsch.add(s); };
   const { places, regions, things, finds, thread } = port.atlas;
   lies(regions.map((p) => p.name));

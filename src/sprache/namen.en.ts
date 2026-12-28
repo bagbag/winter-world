@@ -139,7 +139,7 @@ export default {
   'Pantoffel': 'Slipper',
   'Marzahn': 'Marzipan',
   'Leim': 'Glue',
-  'Mütze': 'Bobble Hat',
+  'Mütze': 'Hat',
   'Haus Mütze': 'Mitten House',
   'Alm Mütze': 'Mitten Croft',
   'Tourist Mütze': 'Tourist Mitten',

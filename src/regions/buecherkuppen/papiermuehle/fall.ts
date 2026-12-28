@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import type { V3 } from '../../model.ts';
-import { EINBAND, GOLD, SEITEN, TITEL, bleistift, buchForm, fadenende, feld, gelaender, lauf, leselampe, leselicht, stapel, terrasse, zeichne, type Lage } from '../buecher.ts';
+import { EINBAND, GOLD, SEITEN, TITEL, bleistift, buchForm, fadenende, fadenwort, feld, gelaender, lauf, leselampe, leselicht, stapel, terrasse, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { BAND_B, band, type YZ } from './band.ts';
 import { C, DRY, TAU } from './kit.ts';
@@ -64,14 +64,17 @@ const anleitung = (g: Geo): void => g.at(...ANLEITUNG, -0.55, () => {
   };
   haelfte();
   g.cyl(0.13, 0.13, h, -0.02, 0, 0.02, EINBAND.petrol, { snow: 0.6 }, 10);
-  druck(g, 'Anleitung', w / 2, h * 0.68, 0.107, GOLD, { groesse: 0.3, breite: w * 0.8 });
   for (const s of [-1, 1]) feld(g, w * 0.8, 0.03, w / 2, h * 0.68 + s * 0.3, 0.107, GOLD);
   // Zweite Hälfte klappt nach hinten auf; ihre leere Seite zeigt nach rechts vorn.
   g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => g.at(w, 0, 0, Math.PI, () => { g.at(0, 0, 0, 0, () => {
     g.box(w, h, 0.09, w / 2, 0, 0.05, EINBAND.petrol, { snow: 0.6 });
     for (let i = 0; i < 4; i++) g.box(w - 0.12 - i * 0.03, h - 0.16, 0.05, w / 2 + 0.05, 0.08, -0.025 - i * 0.052, i % 2 ? 0xf6efdc : 0xe6d9b8, DRY);
   }); }));
-  g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => fadenende(g, 0.75, 2.12, 0.23, 'einmal'));
+  g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => fadenende(g, 0.75, 2.12, 0.23));
+});
+const anleitungSchrift = (g: Geo): void => g.at(...ANLEITUNG, -0.55, () => {
+  druck(g, 'Anleitung', 0.85, 1.564, 0.107, GOLD, { groesse: 0.3, breite: 1.36 });
+  g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => fadenwort(g, 0.75, 2.12, 0.23, 9));
 });
 
 export const fall = terrasse('Lesebändchen-Fall', fallBuecher, {
@@ -90,6 +93,7 @@ export const fall = terrasse('Lesebändchen-Fall', fallBuecher, {
       g.beam([-1.5, 1.6, z], [1.28, 5.2, z], 0.07, C.balken, DRY);
     }
   },
+  schrift: anleitungSchrift,
   detail: (g) => {
     anleitung(g);
     gischt(g, H2, -6.15, 0);

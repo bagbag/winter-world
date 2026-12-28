@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t as zeige } from '../../sprache/index.ts';
 import type { Geo, Opt } from '../../view/geo.ts';
 
 /**
@@ -56,6 +57,7 @@ const G: Readonly<Record<string, Glyph>> = {
   ':': { w: 0.3, s: [[[0.15, 0.08], [0.15, 0.22]], [[0.15, 0.6], [0.15, 0.74]]] },
   '!': { w: 0.32, s: [[[0.16, 0.99], [0.16, 0.3]], [[0.16, 0.01], [0.16, 0.14]]] },
   '?': { w: 0.56, s: [[...arc(0.27, 0.74, 0.21, 0.22, 160, -60, 6), [0.27, 0.28]], [[0.27, 0.01], [0.27, 0.14]]] },
+  '’': { w: 0.26, s: [[[0.16, 1], [0.1, 0.78]]] },
   '–': { w: 0.7, s: [[[0.08, 0.45], [0.62, 0.45]]] }, '-': { w: 0.44, s: [[[0.06, 0.45], [0.38, 0.45]]] }, ' ': { w: 0.36, s: [] },
 };
 const GAP = 0.1, LINE = 1.5;
@@ -106,8 +108,17 @@ export type Druck = Opt & {
   /** steht: lesbar von +z. liegt: lesbar von oben, Kopf nach −z */
   readonly lage?: 'steht' | 'liegt';
 };
-/** Zeilen mit \n trennen. (x, y, z) ist die Mitte der Fläche. Gibt die tatsächliche Schriftgröße zurück. */
-export function druck(g: Geo, text: string, x: number, y: number, z: number, color: number, o: Druck): number {
+/**
+ * Prägt einen Text, übersetzt. Gehört in `schrift` eines Modells oder in `Site.schrift`, sonst bleibt er beim Sprachwechsel stehen.
+ * Zeilen mit \n trennen. (x, y, z) ist die Mitte der Fläche.
+ */
+export const druck = (g: Geo, text: string, x: number, y: number, z: number, color: number, o: Druck): void => praege(g, zeige(text), x, y, z, color, o);
+/** Wie `druck`, ein- oder zweizeilig, je nachdem, was größer wird. Ohne `groesse` füllt der Text die Höhe. */
+export function titel(g: Geo, text: string, x: number, y: number, z: number, color: number, { hoehe, groesse, ...o }: Omit<Druck, 'groesse' | 'breite'> & { readonly breite: number; readonly hoehe: number; readonly groesse?: number }): void {
+  const satz = umbruch(zeige(text), o.breite, hoehe);
+  praege(g, satz, x, y, z, color, { ...o, groesse: groesse ?? hoehe / (satz.includes('\n') ? 2.5 : 1) });
+}
+export function praege(g: Geo, text: string, x: number, y: number, z: number, color: number, o: Druck): void {
   const lines = text.split('\n'), widest = Math.max(...lines.map(widthOf)), size = Math.min(o.groesse, (o.breite ?? Infinity) / widest);
   const pos: number[] = [];
   lines.forEach((t, i) => {
@@ -122,10 +133,9 @@ export function druck(g: Geo, text: string, x: number, y: number, z: number, col
   b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   b.computeVertexNormals();
   g.add(b, x, y, z, size, size, 1, color, { snow: 0, ...o, ...(o.lage === 'liegt' ? { rx: -Math.PI / 2 } : {}) });
-  return size;
 }
 /** Setzt einen Titel ein- oder zweizeilig, je nachdem, was größer wird. */
-export function umbruch(t: string, breite: number, hoehe: number): string {
+function umbruch(t: string, breite: number, hoehe: number): string {
   if (t.includes('\n')) return t;
   const one = Math.min(hoehe, breite / widthOf(t));
   let best = t, top = one * 1.15;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import { Geo, type Opt } from '../../../view/geo.ts';
-import type { SignOpts } from '../../../view/material.ts';
+import type { Aufschrift, SignOpts } from '../../../view/material.ts';
 import { WARE, type LampSpot, type SignSpot, type V3 } from '../../model.ts';
 
 /** Werkstoffe und Kleinteile von Vorläufig: Pappe, Leisten, Klebeband, Bleistift, Stecknadeln. */
@@ -193,7 +193,7 @@ export function thread(g: Geo, x: number, y: number, z: number): void {
 /* ------------------------------------------------------ Schild und Licht */
 const HAND: SignOpts = { bg: '#f4ecd9', fg: '#3f3f4a', border: '', font: '"Old Standard TT", serif', lamp: 2 };
 /** Tafel mit Pappe dahinter; `hand` ist mit Bleistift auf Papier geschrieben */
-export const plate = (text: string, x: number, y: number, z: number, ry: number, w: number, h: number, o: SignOpts | 'hand' = 'hand'): SignSpot => ({ text, w, h, o: { px: Math.min(260, Math.round(520 / w)), ...(o === 'hand' ? HAND : o) }, at: [x, y, z], ry });
+export const plate = (text: Aufschrift, x: number, y: number, z: number, ry: number, w: number, h: number, o: SignOpts | 'hand' = 'hand'): SignSpot => ({ text, w, h, o: { px: Math.min(260, Math.round(520 / w)), ...(o === 'hand' ? HAND : o) }, at: [x, y, z], ry });
 export const board = (g: Geo, s: SignSpot, color: number = C.pappeHell, m = 0.08): void => {
   g.at(s.at[0], s.at[1], s.at[2], s.ry, () => void g.box(s.w + m * 2, s.h + m * 2, 0.05, 0, -s.h / 2 - m, -0.035, color, { snow: 0.3 }));
 };

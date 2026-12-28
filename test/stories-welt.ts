@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Shown } from '../src/shown.ts';
 import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { read, restore, snapshot } from '../src/sim/save.ts';
@@ -8,7 +9,7 @@ import { STEP, World } from '../src/sim/world.ts';
 
 export const world = (): World => new World(network.lines[0]!.trains);
 export const spot = { x: 200, y: 5, z: 30 };
-export const port = (w: World): SimPort => new SimPort(w, { touch: () => {}, puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
+export const port = (w: World): SimPort => new SimPort(new Shown(w), { touch: () => {}, puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
 export const run = (w: World, sec: number, until?: () => boolean): boolean => {
   for (let t = 0; t < sec; t += STEP) {
     w.step(STEP);

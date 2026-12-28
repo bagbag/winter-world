@@ -16,7 +16,7 @@ export default {
   'Karte, Notizheft, Uhr, Pult': 'map, notebook, clock, desk',
   'jemanden suchen': 'look for someone',
   'Foto, Ton': 'photo, sound',
-  'Griffe zeigen': 'show handles',
+  'Griffe zeigen': 'Show handles',
   'alles ausblenden': 'hide everything',
   'Rücktaste': 'Backspace',
   'Esc': 'Esc',
@@ -44,7 +44,8 @@ export default {
   'Gruß am Bahnhof': 'Station greeting',
   'Darstellung': 'Display',
   'Sprache': 'Language',
-  'Sprache · Language': 'Language · Sprache',
+  // Steht immer in beiden Sprachen da.
+  'Sprache · Language': null,
   'Bewegung': 'Motion',
   'Wie das Gerät': 'As on device',
   'Ruhig': 'Calm',

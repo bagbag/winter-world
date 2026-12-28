@@ -2,7 +2,7 @@ import { makeRng, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { WARE, type Model, type Pose, type V3 } from '../../model.ts';
-import { EINBAND, GOLD, bleistift, buchDetail, buchForm, feld, treppe, zeichne, type Lage } from '../buecher.ts';
+import { EINBAND, GOLD, bleistift, buchDetail, buchForm, buchTitel, feld, treppe, zeichne, type Lage } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { BAND_V, C, DRY, TAU, bogen, bruch, fensterAt, kranz } from './kit.ts';
 import { FILZ, RAD } from './masse.ts';
@@ -76,13 +76,16 @@ export const papiermuehle: Model<MuehleState> = {
     // Firmentafel: ein großer Büttenbogen am Trockenboden
     g.box(7.6, 1.12, 0.1, -0.25, 4.12, VORN + 0.27, C.papier, DRY);
   },
+  schrift: (g) => {
+    zeichne(g, muehleBuecher, buchTitel);
+    druck(g, 'Büttens Papiermühle', -0.25, 4.8, VORN + 0.335, 0x2b4a78, { groesse: 0.44, breite: 6.8, glow: 0.35 });
+    druck(g, 'Jedes Blatt ein Abschied', -0.25, 4.38, VORN + 0.335, 0x7a5a3c, { groesse: 0.2, breite: 6 });
+  },
   detail: (g) => {
     const r = makeRng(1871);
     zeichne(g, muehleBuecher, buchDetail);
     deckelwand(g, true);
     // Tafel
-    druck(g, 'Büttens Papiermühle', -0.25, 4.8, VORN + 0.335, 0x2b4a78, { groesse: 0.44, breite: 6.8, glow: 0.35 });
-    druck(g, 'Jedes Blatt ein Abschied', -0.25, 4.38, VORN + 0.335, 0x7a5a3c, { groesse: 0.2, breite: 6 });
     for (let i = 0; i < 26; i++) g.box(0.3, 0.05 + r() * 0.06, 0.1, -3.9 + i * 0.292, r() < 0.5 ? 4.09 : 5.2, VORN + 0.27, C.papier, { snow: 0, rz: r.range(-0.2, 0.2) });
     for (const x of [-3.6, 3.1]) { g.beam([x, 5.2, VORN + 0.27], [x + 0.1, 5.6, VORN + 0.1], 0.025, C.hell, DRY); g.cyl(0.09, 0.09, 0.05, x, 5.06, VORN + 0.33, C.messing, { rx: Math.PI / 2, snow: 0 }, 8); }
 

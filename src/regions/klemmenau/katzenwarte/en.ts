@@ -1,0 +1,19 @@
+import { type Texte } from '../../../sprache/index.ts';
+
+export default {
+  // Modelle, ihre Namen zeigt niemand
+  'Ausguck der Katzenwarte': null,
+  'Fischdose am Flaschenzug': null,
+  'Tisch der Friedensgeschenke': null,
+  'Schutzraum Flachbatterie': null,
+  'Warntafel in Pfotenstufen': null,
+  'YXZ': null,
+  'YZX': null,
+  'BITTE FREIHALTEN\nSie kommt gern vorbei': 'PLEASE KEEP CLEAR\nShe likes to drop by',
+  'FISCH': 'FISH',
+  'ABWEHRMATERIAL': 'CAT DEFENCES',
+  'SCHUTZRAUM\nTee ab fünf': 'SHELTER\nTea from five',
+  'KATZENLAGE': 'CAT LEVEL',
+  'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.': 'A telescope, a flag and a tin of fish. As long as the tower is lit, nothing has happened.',
+  'Bitte freihalten. Sie kommt gern vorbei.': 'Please keep clear. She likes to drop by.',
+} satisfies Texte;

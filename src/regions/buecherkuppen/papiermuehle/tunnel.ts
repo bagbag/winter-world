@@ -1,6 +1,6 @@
 import { makeRng, smooth } from '../../../core/math.ts';
 import type { Model } from '../../model.ts';
-import { EINBAND, GOLD, SEITEN, einmal, fadenende, feld, lesezeichen } from '../buecher.ts';
+import { EINBAND, GOLD, SEITEN, einmal, fadenende, fadenwort, feld, lesezeichen } from '../buecher.ts';
 import { druck } from '../schrift.ts';
 import { C, DRY, TAU, bruch, platte } from './kit.ts';
 
@@ -31,6 +31,16 @@ export const buchtunnel: Model<TunnelState> = {
     // Portale aus Pappe mit rundem Bogen
     const tor = einmal('tunneltor', () => platte([[-2.95, 0], [-2.95, 5.05], [2.95, 5.05], [2.95, 0], [FREI, 0], ...Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * FREI, 2.5 + Math.sin(a) * FREI] as [number, number]; }), [-FREI, 0]], 0.26));
     for (const s of [-1, 1]) g.add(tor, s > 0 ? innen - 0.05 : -innen + 0.05, 0, 0, 1, 1, 1, EINBAND.sand, { ry: (s * Math.PI) / 2, snow: 0.4 });
+  },
+  schrift: (g) => {
+    const oben = HOCH + DECK + 0.014;
+    druck(g, 'Zwischen den Zeilen', 0, oben, -1.4, GOLD, { groesse: 1.5, breite: 15.5, lage: 'liegt', glow: 0.12 });
+    druck(g, 'Ein Reiseroman in einem Zug', 0, oben, 0.7, GOLD, { groesse: 0.72, breite: 13, lage: 'liegt' });
+    druck(g, 'Bitte während der Fahrt nicht zuschlagen', 0, oben, 3.2, 0xd9c79a, { groesse: 0.42, breite: 13, lage: 'liegt' });
+    g.at(0, 0, -D / 2 - 0.555, Math.PI, () => { druck(g, 'Zwischen den Zeilen', 0, HOCH / 2 + 0.2, 0.02, GOLD, { groesse: 0.9, breite: 8 }); });
+    for (const [i, x] of FENSTER.entries()) druck(g, i === 1 ? 'Seite 87' : `${86 + i}`, x, 4.86, tief + 0.085, i === 1 ? 0x7a2a26 : 0x6b6156, { groesse: 0.44, breite: 2.1 });
+    for (const s of [-1, 1]) g.at(s * (innen + 0.22), 0, 0, (s * Math.PI) / 2, () => druck(g, s > 0 ? 'Kapitel 1' : 'Ende', 0, 5.19, 0.065, 0x5a2a26, { groesse: 0.27, breite: 3.4 }));
+    fadenwort(g, 2.65, 3.3, tief + 0.06, 10);
   },
   detail: (g) => {
     const r = makeRng(87);
@@ -69,7 +79,6 @@ export const buchtunnel: Model<TunnelState> = {
     // Seitenzahl über jedem Bogen, Brüstung, Lampe
     for (const [i, x] of FENSTER.entries()) {
       g.box(i === 1 ? 2.4 : 1.1, 0.72, 0.08, x, 4.5, tief + 0.03, 0xf7efda, DRY);
-      druck(g, i === 1 ? 'Seite 87' : `${86 + i}`, x, 4.86, tief + 0.085, i === 1 ? 0x7a2a26 : 0x6b6156, { groesse: 0.44, breite: 2.1 });
       g.box(4.2, 0.1, tief - FREI + 0.1, x, 0.75, (tief + FREI) / 2 + 0.05, C.brett, { snow: 0.4 });
       g.beam([x, LICHT, 0.9], [x, 4.15, 0.9], 0.025, C.dunkel, DRY);
       g.ball(0.17, x, 4.05, 0.9, 0xffdfa0, { glow: 2.6, snow: 0 }, 8);
@@ -77,11 +86,7 @@ export const buchtunnel: Model<TunnelState> = {
     // Einband: Titel auf dem Deckel, Goldrahmen, Bünde und Rückentitel hinten
     const oben = HOCH + DECK + 0.014, flachO = { rx: -Math.PI / 2 };
     for (const s of [-1, 1]) for (const [e, w] of [[0.55, 0.12], [0.85, 0.05]] as const) { feld(g, L - 2 * e, w, 0, oben, s * (D / 2 - e), GOLD, flachO); feld(g, w, D - 2 * e, s * (L / 2 - e), oben, 0, GOLD, flachO); }
-    druck(g, 'Zwischen den Zeilen', 0, oben, -1.4, GOLD, { groesse: 1.5, breite: 15.5, lage: 'liegt', glow: 0.12 });
-    druck(g, 'Ein Reiseroman in einem Zug', 0, oben, 0.7, GOLD, { groesse: 0.72, breite: 13, lage: 'liegt' });
-    druck(g, 'Bitte während der Fahrt nicht zuschlagen', 0, oben, 3.2, 0xd9c79a, { groesse: 0.42, breite: 13, lage: 'liegt' });
     for (const x of [-7.6, -4.6, 4.6, 7.6]) g.cyl(1, 1, 0.34, x, HOCH / 2, -D / 2 + 0.06, 0x274637, { rz: Math.PI / 2, sz: 0.68, sx: 3, snow: 0.3 }, 18);
-    g.at(0, 0, -D / 2 - 0.555, Math.PI, () => { druck(g, 'Zwischen den Zeilen', 0, HOCH / 2 + 0.2, 0.02, GOLD, { groesse: 0.9, breite: 8 }); });
     // Abgestoßene Ecken und Eselsohr im Deckel
     for (const s of [-1, 1]) for (const [a, l] of [[0, 0.9], [0.24, 0.55]] as const) g.box(l, DECK + 0.03 + a * 0.02, l, s * (L / 2 - 0.12), HOCH - 0.015, D / 2 - 0.12, a ? 0xcbb890 : 0x9a8f6c, { ry: Math.PI / 4, sx: 0.5, snow: 0.4 });
     // Portale: Schlussstein, Fahrtregel, Signal
@@ -89,11 +94,10 @@ export const buchtunnel: Model<TunnelState> = {
       for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * Math.PI; g.box(0.5, 0.62, 0.12, Math.cos(a) * 2.2, 2.5 + Math.sin(a) * 2.2 - 0.31, 0, i % 2 ? 0xb99f6c : 0xd9c597, { rz: a - Math.PI / 2, snow: 0 }); }
       for (const q of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.6, 0.58, 0.12, q * 2.22, 0.02 + i * 0.61, 0, i % 2 ? 0xb99f6c : 0xd9c597, DRY);
       g.box(4, 0.42, 0.1, 0, 4.98, 0, SEITEN, DRY);
-      druck(g, s > 0 ? 'Kapitel 1' : 'Ende', 0, 5.19, 0.065, 0x5a2a26, { groesse: 0.27, breite: 3.4 });
     });
     // Lesezeichen und roter Faden am mittleren Bogen
     lesezeichen(g, 8.6, 3.4, tief, 2.2, C.rot, 0.6);
-    fadenende(g, 2.65, 3.3, tief + 0.06, 'gar');
+    fadenende(g, 2.65, 3.3, tief + 0.06);
     // Loch des Bücherwurms samt Bröseln
     g.cyl(0.36, 0.36, 0.04, -8.95, 2.58, tief, C.dunkel, { rx: Math.PI / 2, snow: 0 }, 14);
     for (let i = 0; i < 9; i++) g.box(0.1, 0.05, 0.08, -8.95 + r.range(-0.45, 0.45), 0.2, tief + 0.12 + r() * 0.25, SEITEN, { ry: r() * 6 });

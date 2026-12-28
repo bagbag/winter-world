@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TAU, clamp, lerp, makeRng, noise2, smooth } from '../../../core/math.ts';
+import { t } from '../../../sprache/index.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { type V3 } from '../../model.ts';
 import { grid, mix, steps } from '../../flaechen.ts';
@@ -26,6 +27,8 @@ const PLATEAU = 19.1, RIM = 15.4;
 const FOOT = 1.9, LEDGE = 6.6, NECK = 18.6;
 /** Außenwand des Topfs */
 const wall = (y: number): number => (y < LEDGE ? lerp(11.9, 11.3, (y - FOOT) / (LEDGE - FOOT)) : lerp(10.1, 7.1, (y - LEDGE) / (NECK - LEDGE)));
+/** Punkt auf dem Preisschild, `off` vor der Wand */
+const tag = (x: number, y: number, off: number): V3 => polar(wall(4.3 + y) + off, 4.3 + y, -0.92 + x / 11.6);
 const TILT = Math.atan2(3, NECK - LEDGE);
 const inner = (y: number): number => (y < LEDGE ? lerp(10.7, 9.3, (y - FOOT) / (LEDGE - FOOT)) : lerp(9.3, 6.3, (y - LEDGE) / (18.2 - LEDGE)));
 const DOOR = { half: 3.1, spring: 5.4, front: 12.7 };
@@ -219,6 +222,11 @@ export const ofen: Fired<OfenState> = {
       for (const w of steps(3, a + 0.06, b - 0.06)) { const [x, , z] = polar(14.4, 0, w); g.box(0.5, 0.34, 0.9, x, FLOOR - 0.02, z, C.ziegel, { ry: w, snow: 0 }); }
     }
   },
+  schrift: (g) => {
+    // Neun Buchstaben füllen das Preisschild, ein längeres Wort wird kleiner.
+    const wort = t('FROSTFEST');
+    print(g, wort, 0.72 * Math.min(1, 9 / wort.length), 0.1, (x, y) => tag(x, y + 0.02, 0.06), C.tinte);
+  },
   detail: (g) => {
     // Keilsteine; der Schlussstein trägt einen Stern
     for (let i = 0; i < 15; i++) {
@@ -241,10 +249,8 @@ export const ofen: Fired<OfenState> = {
       }
     }
     // Preisschild. Die Siedlung hält es für einen Feiertag.
-    const tag = (x: number, y: number, off: number): V3 => polar(wall(4.3 + y) + off, 4.3 + y, -0.92 + x / 11.6);
     grid(g, steps(10, -2.7, 2.7), steps(3, -1.1, 1.1), (x, y) => tag(x, y, 0.03), C.papier, DRY);
     grid(g, steps(10, -2.7, 2.7), [0.62, 1.1], (x, y) => tag(x, y, 0.05), 0x2f6fa8, DRY);
-    print(g, 'FROSTFEST', 0.72, 0.1, (x, y) => tag(x, y + 0.02, 0.06), C.tinte);
     for (let i = 0; i < 16; i++) { const x = 0.7 + i * 0.11; if ((i * 5) % 7 !== 3) grid(g, [x, x + 0.045 + ((i * 3) % 4) * 0.012], [-0.95, -0.52], (u, v) => tag(u, v, 0.06), C.tinte, DRY); }
     for (let i = 0; i < 3; i++) { const w = (i * Math.PI) / 3; grid(g, [-0.24, 0.24], [-0.025, 0.025], (u, v) => tag(-2.1 + Math.cos(w) * u - Math.sin(w) * v, -0.72 + Math.sin(w) * u + Math.cos(w) * v, 0.06), 0x2f6fa8, DRY); }
 

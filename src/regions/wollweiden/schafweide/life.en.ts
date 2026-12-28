@@ -1,0 +1,33 @@
+import { type Texte } from '../../../sprache/index.ts';
+
+export default {
+  'sagt Krümel, dass das Gatter auch für ihn gilt': 'telling Smidgen that gates are meant for him as well',
+  'überredet Kloß, auf der Wiese zu bleiben': 'talking Dumpling into staying in the meadow',
+  'sieht Himbeere beim Hüpfen zu': 'watching Raspberry hop',
+  'hat Flocke gefunden. Heute liegt sie nicht im Schnee, sie steht darauf': 'has found Snowdrop. For once she’s on top of the snow, not in it',
+  'lässt Kohle und Möhre kuscheln und schaut nicht hin': 'letting Coal and Carrot have their cuddle and not looking',
+  'wartet, bis Ringel wieder vorbeikommt': 'waiting for Hoopla to come round again',
+  'zupft Pflaume die Schleife gerade': 'straightening Damson’s bow',
+  'fragt Halbundhalb nach einer Entscheidung': 'asking Fifty-Fifty for a decision',
+  'bürstet Pfütze. Pfütze trinkt weiter': 'brushing Puddle. Puddle goes on drinking',
+  'geht leiser, weil Streusel schläft': 'walking on tiptoe, because Sprinkles is asleep',
+  'fragt Rosine nach dem Weg. Sie kennt ihn auch nicht': 'asking Raisin the way. She doesn’t know it either',
+  'klappt den Wagen auf und sucht den zweiten Handschuh': 'opening up the wagon and looking for his other glove',
+  'geht zur Herde': 'off to his flock',
+  'hat eine lose Stecknadel gehört': 'heard a pin drop. Off to find it',
+  'will heute bis vierzehn kommen': 'hoping to get to fourteen today',
+  'geht wieder zur Herde': 'back to his flock',
+  'bringt seine Zahl in die Spinnerei': 'taking his number to the Spinning Mill',
+  'schläft. Gezählt hat er vorhin schon': 'asleep. He did his counting earlier',
+  'steht zwischen seinen Schafen': 'standing among his sheep',
+  'steckt den Zaun wieder fest': 'pinning the fence back up',
+  'zieht einen Faden nach. Er ist länger als gedacht': 'pulling a thread tight. It’s longer than he thought',
+  'ist bei neun eingenickt': 'fell asleep at sheep number nine',
+  'wacht auf und fängt von vorn an': 'waking up and starting again from one',
+  // Für alle
+  'lehnt am Zaun und kommt bis zwölf': 'leaning on the fence and getting as far as twelve',
+  'sucht das Schaf, das bei Schnee nicht zu finden ist': 'looking for the sheep you can’t find when it snows',
+  'wartet, dass Himbeere hüpft': 'waiting for Raspberry to hop',
+  'findet vierzehn Bommeln und keinen, der passt': 'finding fourteen bobbles, and not one that fits',
+  'fragt sich, wer das alles aufhat': 'wondering who wears all these',
+} satisfies Texte;

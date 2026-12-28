@@ -1,0 +1,67 @@
+import { type Texte } from '../../../sprache/index.ts';
+
+export default {
+  // Mutter Masche
+  'sucht ihre Brille. Sie hat sie auf': 'looking for her glasses. They’re on her nose',
+  'geht ans große Rad': 'off to the big wheel',
+  'setzt sich an den Webstuhl': 'sitting down at the loom',
+  'ist auf dem Weg zu ihrer Bank': 'on the way to her bench',
+  'sieht nach, ob Zwirn gegessen hat': 'seeing whether Twine has had his supper',
+  'schläft. Die Nadeln liegen griffbereit': 'asleep. Her needles are within reach',
+  'spinnt. Das Rad ist größer als das Haus. Dem Haus hat das noch keiner gesagt': 'spinning. The wheel is bigger than the house. Nobody has told the house',
+  'spinnt am großen Rad und lässt nichts fallen': 'spinning at the big wheel, and not dropping a thing',
+  'webt zwei rechts, zwei links': 'weaving. Two over, two under',
+  'webt und zählt nicht mit. Das macht der Webstuhl': 'weaving, and not counting. The loom does that',
+  'strickt am langen Schal. Noch zwölf Reihen': 'knitting the long scarf. Twelve more rows',
+  'strickt. „Komme gleich“, steht auf dem Schild': 'knitting. “Back soon,” says the sign',
+  'hat den Teller zugedeckt und zählt leise bis vierzehn': 'has covered the plate and is quietly counting to fourteen',
+  'passt auf, dass Zwirn nicht vom Hocker fällt': 'making sure Twine doesn’t fall off his stool',
+  // Färberin Krapp
+  'wäscht sich die Hände. Sie bleiben blau': 'washing her hands. They stay blue',
+  'geht zu den Kesseln': 'off to the dye pots',
+  'geht wieder zu den Kesseln': 'back to the dye pots',
+  'vergleicht den Himmel mit ihrem Blau': 'comparing the sky with her blue',
+  'träumt vielleicht blau': 'dreaming, maybe in blue',
+  'rührt im Kessel „Vielleicht blau“': 'stirring the pot marked “Maybe blue”',
+  'rührt. Es wird eine Farbe, so viel steht fest': 'stirring. It’s going to be a colour, that much is certain',
+  // Packer Ballen
+  'geht zur Rampe': 'off to the loading ramp',
+  'hat Feierabend und noch Schwung': 'done for the day, and still full of beans',
+  'packt Band auf die Rampe': 'stacking ribbon on the ramp',
+  'wickelt Band auf Rollen und zählt nur die ganzen': 'winding ribbon onto reels and counting only the full ones',
+  'hält Ausschau nach dem Langen Samstag': 'keeping an eye out for the Long Saturday',
+  // Häkel-Hanne
+  'sortiert Socken. Eine bleibt immer übrig': 'sorting socks. There’s always one left over',
+  'geht zur Leine': 'off to the washing line',
+  'holt Mehl bei Wanda': 'fetching flour from Wanda',
+  'geht vor die Tür': 'popping outside',
+  'zählt Kinder und kommt auf zwei': 'counting children and getting to two',
+  'hängt Garn auf und nimmt Socken ab': 'hanging up yarn and taking down socks',
+  'sucht die zweite Socke': 'looking for the other sock',
+  // Oma Flausch
+  'ribbelt auf, was sie gestern gestrickt hat': 'unravelling what she knitted yesterday',
+  'geht an die Luft. Die ist hier kratzig': 'getting some air. The air is a bit itchy here',
+  'kocht Nudeln und zieht keine Fäden': 'cooking spaghetti and trying not to knit it',
+  'sieht nach, was die Enkel verknoten': 'seeing what the grandchildren are tying in knots',
+  'liest Litze und Troddel vor. Alle Schafe kommen vor': 'reading Ribbon and Toggle a story. Every sheep is in it',
+  'schläft unter elf Decken, alle selbst gestrickt': 'asleep under eleven blankets. She knitted the lot',
+  // Litze und Troddel
+  'zieht zwei verschiedene Handschuhe an': 'putting on two different gloves',
+  'muss dringend nach draußen': 'simply has to go outside',
+  'isst Nudeln. Es sind keine Fäden': 'eating spaghetti. It isn’t yarn',
+  'muss wieder nach draußen': 'simply has to go outside again',
+  'erzählt, wie viele Schafe es wirklich sind': 'telling everyone how many sheep there really are',
+  // Zwirns Platz am Knopftisch
+  'erzählt von neun Schafen und noch welchen': 'talking about nine sheep, and then some',
+  'schläft vor dem zugedeckten Teller': 'asleep in front of his covered plate',
+  // Für alle
+  'sitzt daneben und zählt Reihen': 'sitting alongside and counting rows',
+  'hält das Knäuel. Es wird nicht kleiner': 'holding the ball of wool. It isn’t getting any smaller',
+  'hat gefragt, für wen der Schal ist. Er ist für länger': 'asked who the scarf is for. For ages, by the look of it',
+  'sitzt am Knopftisch und zieht an keinem Faden': 'sitting at the button table and not pulling any threads',
+  'sucht den Knopf, der hier Tisch heißt': 'looking for the button that thinks it’s a table',
+  'sieht dem Garn beim Fallen zu': 'watching the yarn come down',
+  'wirft einen Knopf hinein und wünscht sich den zweiten': 'dropping in a button and wishing for another to match',
+  'wirft einen Schneeball und duckt sich vorher': 'throwing a snowball, but ducking first',
+  'behauptet, der letzte habe gezählt': 'insisting that the last one counted',
+} satisfies Texte;

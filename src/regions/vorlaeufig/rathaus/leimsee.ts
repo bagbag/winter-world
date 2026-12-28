@@ -1,6 +1,7 @@
 import { TAU, clamp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { PaintOpts, SignOpts } from '../../../view/material.ts';
+import { fadenschild } from '../../faden.ts';
 import { C, DRY, WARE, board, circle, flat, lamp, lath, leaning, line, pin, plate, sag, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
 
 /** Leimsee, darin der Stiefel, daneben die Flasche, aus der alles kam. */
@@ -152,7 +153,7 @@ export const stiefel: Model = {
     h.at(TAG[0], TAG[1], TAG[2], 0.35, () => thread(h, 0, 0, 0));
   },
   parts: [], pose: () => ({}), lamps: [], windows: [], smokes: [],
-  signs: [plate('gleich', TAG[0] + 0.002, TAG[1], TAG[2] + 0.006, 0.35, 0.48, 0.23, { bg: '#f0e3c6', fg: '#7a2520', border: '', px: 300, lamp: 4, font: '"Old Standard TT", serif' })],
+  signs: [plate(fadenschild(14), TAG[0] + 0.002, TAG[1], TAG[2] + 0.006, 0.35, 0.48, 0.23, { bg: '#f0e3c6', fg: '#7a2520', border: '', px: 300, lamp: 4, font: '"Old Standard TT", serif' })],
 };
 
 /* ------------------------------------------------------------- Flasche */

@@ -1,0 +1,83 @@
+import { nth, type Texte } from '../../../sprache/index.ts';
+
+export default {
+  /* -------------------------------------------------------------- Zirkel misst */
+  'frühstückt im Stehen und schaut auf sieben Uhr': 'having breakfast standing up, with one eye on seven o’clock',
+  'misst nach. Es stimmt, das beunruhigt ihn': 'measuring again. It’s correct, which worries him',
+  'spitzt den Stift': 'sharpening the pencil',
+  'zieht eine Wand': 'drawing a wall',
+  'zeichnet das Sofa ein. Wichtiges zuerst': 'drawing in the sofa. Important things first',
+  'misst die Allee': 'measuring the avenue',
+  'misst die Allee zum {0}. Mal': (n) => `measuring the avenue for the ${nth(n)} time`,
+  'liest ab: neunzig': 'reading the tape: ninety',
+  'neunzig. Wie gestern': 'ninety. Same as yesterday',
+  'vergleicht die Allee mit dem Plan. Einer von beiden irrt': 'comparing the avenue with the plan. One of them is wrong',
+  'legt den Plan gerade': 'straightening the plan',
+  'sucht den, der die Linien gezogen hat. Sieht lange am Kran hinauf. Kommt nicht darauf': 'wondering who drew all these lines. Takes a long look up at the crane, which is a pencil. No idea',
+
+  /* ------------------------------------------------------------------ Einweihung */
+  'hebt die Schere': 'raising the scissors',
+  'sieht zu, wie aus nichts ein Strich wird': 'watching nothing turn into a line',
+  'übt den Satz: „Dies ist ein Haus. Es ist eines.“': 'practising a speech: “This is a house. It really is.”',
+  'erklärt den Strich für eröffnet': 'declaring the pencil line open',
+  'erklärt das Haus für eröffnet': 'declaring the house open',
+  'gratuliert dem Strich': 'congratulating the pencil line',
+  'gratuliert dem Haus': 'congratulating the house',
+
+  /* ----------------------------------------------------------------- Probewohnen */
+  'lobt die Aussicht. Es fehlt noch eine Wand': 'admiring the view. There’s still a wall missing',
+  'wohnt zur Probe': 'having a practice at living here',
+  'findet das Wohnzimmer luftig': 'finding the living room rather airy',
+  'überlegt, ob die Wand sein muss': 'wondering if that last wall is really necessary',
+  'hat fast vergessen, dass es kalt ist': 'almost forgetting that it’s cold',
+  'klopft an. Niemand da, sehr gut': 'knocking. Nobody in, very good',
+  'prüft, ob das Haus noch steht. Es steht noch': 'checking that the house is still standing. It’s still standing',
+  'liest das Klingelschild. Es ist leer und sauber': 'reading the name by the doorbell. It’s blank, and beautifully clean',
+  'zählt die Wände und kommt auf vier': 'counting the walls and getting to four',
+
+  /* ------------------------------------------------------------------------ Leim */
+  'rührt den Leim. Der Leim rührt sie auch': 'stirring the glue. She’s very attached to it',
+  'zählt die Umdrehungen und verliert': 'counting the stirs. The glue is winning',
+  'rührt gegen die Haut an': 'stirring, so the glue can’t grow a skin',
+  'rührt den Leim': 'stirring the glue',
+  'hält Abstand. Die Socken dort sind eine Warnung': 'keeping well back. Those socks are a warning',
+
+  /* ------------------------------------------------------------------ Tagesläufe */
+  'ist am Bau': 'on the building site',
+  'zeichnet': 'drawing',
+  'kommt zur Einweihung': 'coming to the grand opening',
+  'schreibt die gestrige Zahl an: 90': 'writing up yesterday’s number: 90',
+  'geht zum Zeichentisch': 'off to the drawing table',
+  'geht zur Schraubzwinge': 'off to the Clamp',
+  'träumt in Zentimetern': 'dreaming in centimetres',
+  'geht auf den Bau': 'off to the building site',
+  'schläft im Dreivierteltakt': 'snoring in waltz time',
+  'schläft fest, angedübelt': 'fast asleep and firmly fixed',
+  'schläft in zwei Schichten': 'asleep under two coats',
+  'geht zum Leimtopf': 'off to the glue pot',
+  'schläft und klebt ein wenig': 'asleep and slightly sticky',
+  'sieht nach den Häusern': 'looking in on the houses',
+  'sucht sich ein Wohnzimmer': 'looking for a living room',
+  'schläft zur Probe': 'having a practice sleep',
+  'sucht jemanden zum Helfen': 'looking for somebody to help',
+  'geht herum': 'wandering about',
+  'schläft mit Helm': 'asleep with the helmet on',
+
+  /* ---------------------------------------------------------------- Wer vorbeikommt */
+  'hält das andere Ende. Es ist das wichtigere': 'holding the other end. It’s the important one',
+  'baut ein Haus aus Schnee. Es ist schneller fertig': 'building a house out of snow. It’s much quicker',
+  'vergleicht': 'comparing',
+  'wartet auf die Zeiger': 'waiting for the hands of the clock to arrive',
+  'sitzt auf einem Radiergummi. Bisher ist alles noch da': 'sitting on an eraser. Nothing has gone missing so far',
+  'findet ihn fast rund': 'finding it almost round',
+  'wartet, bis der Kreis fertig ist': 'waiting for the circle to be finished',
+  'trinkt Kaffee, der schon einmal Kaffee war': 'drinking coffee that has been coffee once before',
+  'hat Feierabend, genau nach Plan': 'doing nothing, strictly according to plan',
+  'sitzt auf einem Eisstiel und sagt nichts dazu': 'sitting on a lolly stick and saying nothing about it',
+  'sitzt auf der gezeichneten Bank. Also auf dem Boden': 'sitting on the pencil bench. So, on the ground',
+  'fragt sich, wer so groß ist': 'wondering who could be that big',
+  'setzt sich nicht. Das macht hier niemand': 'not sitting down. Nobody here does',
+  'nickt dem Stuhl zu': 'nodding to the chair',
+  'schaut durch den Berg hindurch': 'looking straight through the mountain',
+  'sieht den Berg schon vor sich': 'picturing the mountain already',
+} satisfies Texte;

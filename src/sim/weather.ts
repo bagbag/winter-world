@@ -32,7 +32,7 @@ export class Weather {
   set(kind: WeatherKind, hold = 90): void {
     if (kind !== this.kind) {
       const said: Partial<Record<WeatherKind, string>> = {
-        schnee: 'Es schneit. Die Mützenverkäuferin am Markt hebt vorsichtshalber die Preise.',
+        schnee: 'Es schneit. Der Mützenstand am Markt hebt vorsichtshalber die Preise.',
         sturm: 'Schneesturm über der Platte! Fensterläden zu, Kekse raus.',
         nebel: leuchtet(this.w) ? 'Nebel im Tal. Der Leuchtturmwärter war nützlich.' : 'Nebel im Tal. Der Leuchtturmwärter wäre jetzt nützlich, wir haben leider keinen.',
       };

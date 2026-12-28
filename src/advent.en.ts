@@ -4,7 +4,7 @@ export default {
   'Der Erste': 'First One Up',
   'Bäcker Krume macht Licht, wenn alle anderen noch schlafen.': 'Baker Crumb puts the light on while everyone else is still asleep.',
   'Niemand weiß, wer es verloren hat. Seither gibt es Führungen.': 'Nobody knows who lost it. There have been guided tours ever since.',
-  'Knapp': 'Close',
+  'Knapp': 'So Close',
   'Herr Eilig ist gleich unterwegs. Der Zug auch.': 'Mr Scurry is about to set off. So is the train.',
   'Ein neuer Stern': 'A New Star',
   'Astronomin Lupe hat etwas Großes entdeckt. Es bist du.': 'Astronomer Lens has discovered something big. It’s you.',

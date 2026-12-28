@@ -7,7 +7,7 @@ export default {
   'Salzturm': null,
   'Kegeltanne': null,
   'Gebrauchter Schnee': null,
-  'Güterschuppen': null,
+  'Güterschuppen': 'Goods Shed',
   'Bauhof & Winterdienst': 'Council Yard & Snow',
   'Kran bis Dreikönig\nim Adventsdienst': 'This crane is off\nbeing Christmassy',
   'Hier steht alles, was gestern noch fehlte.': 'Everything that was missing yesterday is parked here.',

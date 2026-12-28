@@ -16,4 +16,5 @@ export default {
   'Leise herantreten': 'Tiptoe closer',
   'H oder eine Berührung holt mich zurück.': 'Press H or tap, and I’ll be back.',
   'Ein Papierschild an einem roten Faden.': 'A paper tag on a red thread.',
+  '{0}.': '{0}.',
 } satisfies Texte;

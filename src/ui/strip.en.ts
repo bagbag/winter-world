@@ -14,6 +14,8 @@ export default {
   'irgendwo geschieht etwas': 'something is happening somewhere',
   'Neues': 'something new',
   'Wie der Browser': 'As in browser',
-  'Deutsch': 'Deutsch',
-  'English': 'English',
+  // Jede Sprache heißt in sich selbst.
+  'Deutsch': null,
+  'English': null,
+  '{0}, {1}': '{0}, {1}',
 } satisfies Texte;
