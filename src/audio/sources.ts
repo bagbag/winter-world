@@ -4,6 +4,7 @@ import { Events } from '../sim/events.ts';
 import type { RailCar } from '../sim/rail.ts';
 import type { World } from '../sim/world.ts';
 import { HALF_X, LAKE, RUIN, TREE, crossingDefs, heightAt, houses, river, stalls, trafos } from '../world/layout.ts';
+import { inSpan } from '../world/table/network.ts';
 import type { SoundSource } from './kinds.ts';
 
 const o = pose();
@@ -52,7 +53,7 @@ export function townSources(w: World): SoundSource[] {
       out.x = q.x;
       out.y = q.y + y;
       out.z = q.z;
-      out.muffle = smooth(3, 7, heightAt(q.x, q.z) - q.y);
+      out.muffle = inSpan(q.x, q.z)?.kind === 'tunnel' ? 1 : smooth(3, 7, heightAt(q.x, q.z) - q.y);
     };
     const drive = () => v.v;
     add({ id: `ring${i}/lok`, kind: 'elok', at: at(0, 1.6), near: 11, reach: 105, drive, gain: 1 });

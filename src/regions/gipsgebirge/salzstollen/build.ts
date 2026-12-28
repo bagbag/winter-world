@@ -2,7 +2,6 @@ import { smooth } from '../../../core/math.ts';
 import { pose as pathPose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { tunnels } from '../../../world/layout.ts';
 import type { Draw, InteriorPlan, Level, Scene, Site } from '../../contract.ts';
 import type { Model, Part } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
@@ -28,11 +27,6 @@ function round(u: number): { s: number; fill: number; tip: number } {
 }
 /** Klopfzeichen, klingt je Schlag ab */
 const knock = (w: World): number => Math.max(0, ...KLOPFEN.schlaege.map((b) => { const d = seitKlopfen(w.time) - b; return d < 0 ? 0 : 1 - d / 0.4; }));
-/** Fährt ein Zug der Stadtbahn durch den alten Gipfel, zieht im Fenster der kleine eigene vorbei. */
-function train(w: World): number | null {
-  for (const t of w.rail.trains) if (t.edge === 'lake') for (const [a, b] of tunnels) if (t.s > a && t.s < b) return (t.s - a) / (b - a);
-  return null;
-}
 /** Vorrat aus K3: Der Bauhof streut, solange Schnee auf den Straßen liegt. */
 const stock = (w: World): number => 1 - 0.6 * Math.min(1, w.traffic.roadSnow());
 
@@ -83,8 +77,8 @@ export const scene: Scene = {
           c.group.rotation.set(0, Math.atan2(o.dx, o.dz), 0);
           c.pose(r);
         });
-        // Bis zum Durchbruch (G5) horcht Salome; der kleine Zug zeigt sich erst, wenn die Wand gefallen ist.
-        mine.pose({ stage: 0, step: 0, knock: knock(w), train: train(w) });
+        // Bis zum Durchbruch (G5) horcht Salome; erst danach sieht man die Ringzüge dahinter.
+        mine.pose({ stage: 0, step: 0, knock: knock(w) });
         tower.pose({ lift: 0.5 - 0.5 * Math.cos(u * 12 * Math.PI * 2), fill: 0.75 - 0.35 * (1 - u) * u * 4 });
         house.pose({ run: packt(w.hour) ? w.time * 1.1 : 0, flow: packt(w.hour) });
         heap.pose(stock(w));

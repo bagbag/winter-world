@@ -24,8 +24,8 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 
 ## Welt und Simulation
 
-- **Der Große Ring fährt nicht.** `sim/line.ts`, `sim/crossing.ts` und der Fahrplan in `regions/network.ts` laufen nur in Prüfungen. Vorher klären: Der Zug hinter der Stollenwand (G5) und der Ring überschneiden sich im Tunnel des Gipsgebirges.
-- **Kragenknopf** braucht einen Halt am Stadtgleis, sonst wird nichts umgeladen.
+- **Der Große Ring fährt nicht.** Alles dafür liegt bereit und läuft in Prüfungen; eingeschaltet wird er in `main.ts`, wo `new World` die Züge aus `regions/network.ts` bekommt.
+- **Kragenknopf:** Personenzüge der Stadt halten dort, sobald der Streichholzwald eingeschaltet ist. Umgeladen wird noch nichts, der Päckchenzug fährt durch.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
 - **Startzeit.** Der Vorlauf rechnet am Stück und hält die Seite so lange an. Mit der Welt wächst er. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.

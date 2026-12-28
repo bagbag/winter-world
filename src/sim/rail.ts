@@ -1,6 +1,7 @@
 import { approach, clamp } from '../core/math.ts';
 import { pose, type Path, type Pose } from '../core/path.ts';
-import { SIDING_S, SIDING_W, S_STATION, S_WORKSHOP, crossingDefs, railFront, railLake, railTown, sidingOffset } from '../world/layout.ts';
+import { SIDING_S, SIDING_W, S_STATION, S_WORKSHOP, crossingDefs, poi, quarterOf, railFront, railLake, railTown, sidingOffset } from '../world/layout.ts';
+import { ringStops } from '../world/table/network.ts';
 import type { World } from './world.ts';
 
 export type EdgeId = 'front' | 'lake' | 'town';
@@ -21,7 +22,17 @@ const TRACK: Record<EdgeId, Path> = { front: railFront, lake: railLake, town: ra
 const GAP = 0.5;
 const ACC = 1;
 const F = railFront.len;
-const STOPS: Record<string, { s: number; dwell: number }> = { bahnhof: { s: S_STATION, dwell: 17 }, werkstatt: { s: S_WORKSHOP, dwell: 9 }, güterhalle: { s: S_STATION, dwell: 9 } };
+/** Pause zwischen Abfahrbereit und Anfahren */
+const READY = 3.2;
+const KNOPF = ringStops.find((s) => s.name === 'Kragenknopf')!;
+/** `s` für die Zugmitte auf 'front', `power` ist das Stromviertel seiner Signale. Am Kragenknopf liegen Stadtgleis und Ring nebeneinander. */
+const STOPS: Record<string, { s: number; dwell: number; power: number }> = {
+  kragenknopf: { s: railFront.nearest(KNOPF.x, KNOPF.z).s, dwell: 12, power: quarterOf('streichholzwald') },
+  bahnhof: { s: S_STATION, dwell: 17, power: 2 }, werkstatt: { s: S_WORKSHOP, dwell: 9, power: 5 }, güterhalle: { s: S_STATION, dwell: 9, power: 2 },
+};
+/** Halte in Fahrtrichtung. Der Kragenknopf zählt erst, wenn es ihn gibt. */
+const PEOPLE = poi['streichholzwald/kragenknopf:bahnsteig'] === undefined ? ['bahnhof'] : ['kragenknopf', 'bahnhof'];
+const plan = (t: Train): readonly string[] => (t.kind === 'güter' ? ['werkstatt', 'güterhalle'] : PEOPLE);
 
 export class Rail {
   readonly w: World;
@@ -105,8 +116,7 @@ export class Rail {
   }
 
   private pending(t: Train): { name: string; dist: number } | null {
-    const list = t.kind === 'güter' ? ['werkstatt', 'güterhalle'] : ['bahnhof'];
-    for (const n of list) {
+    for (const n of plan(t)) {
       if (t.done.has(n)) continue;
       const d = this.ahead(t, 'front', STOPS[n]!.s + t.len / 2);
       if (d < Infinity) return { name: n, dist: d };
@@ -134,14 +144,13 @@ export class Rail {
   }
 
   private drive(t: Train, dt: number): void {
-    const p = this.pending(t);
     let limit = Infinity;
     t.note = '';
     if (t.state === 'hält') {
       t.v = 0;
       t.timer += dt;
       const st = STOPS[t.stop!]!;
-      const power = this.w.power.level[t.stop === 'werkstatt' ? 5 : 2]! > 0.5;
+      const power = this.w.power.level[st.power]! > 0.5;
       const busy = t.stop === 'werkstatt' ? this.w.parcels.loading(t, dt) : t.stop === 'güterhalle' ? this.w.parcels.unloading(t, dt) : false;
       t.note = !power ? 'wartet auf Strom für die Signale' : busy ? (t.stop === 'werkstatt' ? 'lädt Päckchen' : 'entlädt Päckchen') : 'steht am Bahnsteig';
       const late = this.w.people.grace && t.stop === 'bahnhof' && this.w.people.eilig.visible && !this.w.people.away;
@@ -155,7 +164,7 @@ export class Rail {
     if (t.state === 'abfahrbereit') {
       t.timer += dt;
       t.note = 'gleich geht es los';
-      if (t.timer < 3.2) return;
+      if (t.timer < READY) return;
       t.done.add(t.stop!);
       if (t.stop === 'bahnhof') {
         this.departures++;
@@ -164,6 +173,8 @@ export class Rail {
       t.stop = null;
       t.state = 'fährt';
     }
+    // Erst nach dem Abhaken des Halts, sonst hielte der Zug an derselben Stelle gleich noch einmal.
+    const p = this.pending(t);
     if (p) limit = Math.min(limit, p.dist);
 
     const reach = (t.v * t.v) / (2 * ACC) + 9;
@@ -221,10 +232,18 @@ export class Rail {
     }
   }
 
-  /** Sekunden bis zur nächsten Einfahrt eines Personenzugs, grob geschätzt. */
+  /** Sekunden bis zur nächsten Einfahrt am letzten Halt des Fahrplans, bei Personenzügen also am Bahnhof. Grob geschätzt, Halte davor zählen mit. */
   eta(t: Train): number {
-    if (t.state === 'hält' && t.stop === 'bahnhof') return 0;
-    const p = this.pending(t);
-    return p ? p.dist / Math.max(2, clamp(t.vmax * 0.85, 2, 9)) : Infinity;
+    const list = plan(t), last = list[list.length - 1]!;
+    if (t.state === 'hält' && t.stop === last) return 0;
+    if (t.done.has(last)) return Infinity;
+    const way = (n: string) => this.ahead(t, 'front', STOPS[n]!.s + t.len / 2);
+    let pause = 0;
+    for (const n of list) {
+      if (n === last || t.done.has(n)) continue;
+      if (n === t.stop) pause += t.state === 'hält' ? Math.max(0, STOPS[n]!.dwell - t.timer) + READY : READY - t.timer;
+      else if (way(n) < Infinity) pause += STOPS[n]!.dwell + READY;
+    }
+    return way(last) / Math.max(2, clamp(t.vmax * 0.85, 2, 9)) + pause;
   }
 }

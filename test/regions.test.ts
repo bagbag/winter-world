@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { Vector3 } from 'three';
 import type { XZ } from '../src/core/path.ts';
 import { lives } from '../src/regions/all-lives.ts';
 import { plans } from '../src/regions/all-plans.ts';
@@ -8,10 +9,14 @@ import { plots } from '../src/regions/all-plots.ts';
 import type { Bounds, Content, Plot, RegionPlan } from '../src/regions/contract.ts';
 import { GLEIS } from '../src/regions/streichholzwald/kragenknopf/kragenknopf.ts';
 import { AMTSWEG, PUNKTE } from '../src/regions/gipsgebirge/reissverschlussbahn/masse.ts';
+import { kammerFest, kammerNah } from '../src/regions/gipsgebirge/salzstollen/kammer.ts';
+import { HOF } from '../src/regions/gipsgebirge/salzstollen/masse.ts';
+import { stollen } from '../src/regions/gipsgebirge/salzstollen/stollen.ts';
 import { raw, slots } from '../src/regions/map.ts';
 import { network } from '../src/regions/network.ts';
 import { Line } from '../src/sim/line.ts';
 import { CONSISTS } from '../src/view/rolling/fleet.ts';
+import { Geo } from '../src/view/geo.ts';
 import { addRegion, type Base } from '../src/world/compose.ts';
 import { GX, GZ, QUARTERS, heightAt, heights, houses, poi, quarterAt, quarterOf, railMain, roads, townHeightAt, walk } from '../src/world/layout.ts';
 import { places, things } from '../src/world/places.ts';
@@ -179,6 +184,32 @@ test('Am Kragenknopf passt die Halle zwischen Stadtgleis und Ring', () => {
     const gap = railMain.nearest(ring.xs[i]!, ring.zs[i]!).d;
     assert.ok(Math.abs(gap - 2 * GLEIS.x) < 0.15, `${gap} bei ${ring.zs[i]}`);
   }
+});
+
+test('Hinter der Kristallkammer ist Platz für die Ringzüge, auch wenn die Bruchwand noch steht', () => {
+  const [X, , Z] = HOF, p = new Vector3(), corners = [new Vector3(), new Vector3(), new Vector3()] as const, g = new Geo();
+  stollen.base(g);
+  stollen.detail(g);
+  kammerFest(g);
+  kammerNah(g);
+  for (const part of stollen.parts) g.at(part.at[0], part.at[1], part.at[2], 0, () => part.draw(g));
+  const hits = new Set<string>();
+  for (const part of g.parts) {
+    const a = part.shape.getAttribute('position'), idx = part.shape.index, n = idx?.count ?? a.count;
+    for (let i = 0; i < n; i += 3) {
+      corners.forEach((c, k) => c.fromBufferAttribute(a, idx ? idx.getX(i + k) : i + k).applyMatrix4(part.at));
+      const [A, B, C] = corners, m = Math.ceil(Math.max(A.distanceTo(B), A.distanceTo(C), B.distanceTo(C)) / 0.2) || 1;
+      if (corners.every((c) => c.z > -8.9) || corners.every((c) => c.z < -11.2)) continue;
+      for (let u = 0; u <= m; u++) for (let v = 0; u + v <= m; v++) {
+        p.copy(A).multiplyScalar(1 - (u + v) / m).addScaledVector(B, u / m).addScaledVector(C, v / m);
+        // Zwischen der schwarzen Fläche am Tunnelende und der im Portal sieht niemand hinein.
+        // Die Wagen des Rings sind bis 0,86 je Seite breit und 2,92 hoch.
+        if (p.y < 0.4 || p.y > 3 || Math.abs(p.x) > 14 || (Math.abs(p.x) > 8.7 && Math.abs(p.x) < 12.1)) continue;
+        if (ring.nearest(X + p.x, Z + p.z).d < 0.9) hits.add(`${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(2)}`);
+      }
+    }
+  }
+  assert.deepEqual([...hits].slice(0, 5), []);
 });
 
 test('Das Gelände deckt den Tisch, und in der Stadt gilt ihr eigenes Raster', () => {

@@ -1,17 +1,17 @@
 import type { Geo } from '../../../view/geo.ts';
 import { clamp } from '../../../core/math.ts';
 import { BACK, GH, GW, HH, HORCHT, HW, bruchwand, stablampen, truemmer } from './kammer.ts';
-import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2, type V3 } from './kit.ts';
+import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2 } from './kit.ts';
 
 /*
  * Stollenmund im Gipsbuckel. Dahinter die offene Kristallkammer (kammer.ts), an ihrer Rückwand die Stelle, an der es klopft (G5):
- * Erst steht dort eine Kristallwand, dann fällt sie, dahinter zieht ein Zug vorbei.
+ * Erst steht dort eine Kristallwand, dann fällt sie, dahinter fahren die Züge des Großen Rings vorbei.
  */
 const MOUND: Hump = { w: 11.5, h: 10.6, d: 9, b: 8, seed: 3.7 };
-const TZ = -11.2;
-// Ein Wagen ist erst weit neben dem Fenster ganz verdeckt: HIDE ist diese Lage seiner Mitte
-const CARS = 4, CAR = 4.6, GAP = 0.4, HIDE = 6.3, RUN = 2 * HIDE + (CARS - 1) * (CAR + GAP);
-const cars = (u: number): number[] => Array.from({ length: CARS }, (_, i) => -HIDE + u * RUN - i * (CAR + GAP));
+/** Mitte des Ringgleises hinter der Kammer */
+const TZ = -10.05;
+/** Halbe Länge des sichtbaren Tunnels und Lage der Portale. Wie in der Stadt fährt der Zug dort durch eine schwarze Fläche. */
+const INNEN = 8.8, PORTAL = 12.2;
 
 export type StollenState = {
   /** G5: 0 horcht, 1 gräbt, 2 Durchbruch, 3 Fenster */
@@ -20,8 +20,6 @@ export type StollenState = {
   readonly step: number;
   /** Klopfzeichen: klingt je Schlag von 1 auf 0 ab */
   readonly knock: number;
-  /** Zug hinter dem Fenster, 0…1 über die ganze Durchfahrt; null heißt kein Zug */
-  readonly train: number | null;
 };
 
 /** Kristalle, die durch den Gips nach draußen wachsen. Sie glimmen, damit man nachts ahnt, was im Buckel steckt. */
@@ -37,6 +35,9 @@ const band = (g: Geo, grow: number, prof: readonly P2[], color: number): void =>
   return [x, y - (u === 0 || u === 1 ? 0.3 : 0), z];
 }, color, { snow: 0.6, flip: true });
 
+/** Umriss eines Portals */
+const bogen = (hw: number, h: number): P2[] => Array.from({ length: 21 }, (_, i) => arch(hw, h, (i / 20) * Math.PI));
+
 export const stollen: Model<StollenState> = {
   name: 'Stollenmund',
   area: { x0: -12.8, x1: 12.8, z0: -18, z1: 2.4, top: 12 },
@@ -47,11 +48,16 @@ export const stollen: Model<StollenState> = {
     // Boden vor dem Mund und der Bahntunnel hinter der Bruchstelle, mit gemauerter Wand
     g.box(2 * HW + 2.6, 0.12, 1.3, 0, -0.07, 0.45, 0xb58890, { snow: 0, stuff: 'stein' });
     g.box(17.8, 4, 0.2, 0, -0.1, TZ - 1.5, 0x3d3236, DRY);
-    g.box(17.8, 0.2, 3.2, 0, 3.7, TZ, 0x2c2428, DRY);
-    g.box(17.8, 0.2, 3.2, 0, -0.14, TZ, 0x4a4042, DRY);
-    for (const s of [-1, 1]) g.box(0.2, 4, 3, s * 8.8, -0.1, TZ, 0x181316, DRY);
-    for (const s of [-1, 1]) g.box(6, 4, 0.16, s * (GW + 3), -0.1, BACK - 0.5, 0x2c2428, DRY);
-    g.box(6, 0.7, 0.16, 0, GH, BACK - 0.5, 0x2c2428, DRY);
+    g.box(17.8, 0.2, 2.8, 0, 3.7, TZ - 0.2, 0x2c2428, DRY);
+    for (const s of [-1, 1]) g.box(0.1, 4, 2.6, s * INNEN, -0.1, TZ - 0.2, 0x050506, DRY);
+    // Trennwand zur Kammer: davor liegt die Rückplatte der Bruchwand, dahinter fährt der Zug.
+    for (const s of [-1, 1]) g.box(6.3, 4, 0.16, s * (GW + 3.15), -0.1, BACK - 0.34, 0x2c2428, DRY);
+    g.box(6, 0.7, 0.16, 0, GH, BACK - 0.34, 0x2c2428, DRY);
+    for (const s of [-1, 1]) g.at(s * PORTAL, 0, TZ, (s * Math.PI) / 2, () => {
+      slab(g, [[-3, -0.3], [3, -0.3], [3, 4.3], [2.2, 5.1], [-2.2, 5.1], [-3, 4.3]], 0.6, 0, 0, 0, C.gipsBruch, { snow: 0.4, holes: [bogen(1.55, 3.9)] });
+      sheet(g, 20, 1, (u, v) => { const [x, y] = arch(1.55 + 0.4 * v, 3.9 + 0.4 * v, u * Math.PI); return [x, y - 0.1, 0.36]; }, C.gips, { snow: 0.2, flip: true });
+      slab(g, bogen(1.6, 3.95), 0.1, 0, 0, -0.2, 0x050506, DRY);
+    });
     // Kristalle, die oben durch den Gips gewachsen sind: Nachts zeigt der Buckel, was in ihm steckt
     for (const [x, y, z, rx, rz, k] of [[4.2, 8.9, -7.6, 0.25, -0.35, 1.5], [5.4, 8.3, -8.6, 0, -0.6, 1.0], [-6.7, 7.2, -6.4, 0.5, 0.5, 1.1]] as const) cluster(g, x, y, z, rx, rz, k, x + 2, 6);
     // Korken am Horchplatz: Salome steht darauf, deshalb gehört er nicht ins Nahdetail.
@@ -91,23 +97,12 @@ export const stollen: Model<StollenState> = {
     g.at(8.6, 0, 1.6, -0.2, () => { stick(g, 1.9, 0.2, 0.1, 0, 0.95, -0.09, C.holz, { rz: Math.PI / 2 }); g.box(2, 0.72, 0.05, 0, 1.39, -0.035, C.holzDunkel); });
     // Halde und Spuren vor dem Mund
     for (let i = 0; i < 16; i++) g.ball(0.1 + 0.14 * jit(i, 3), (i % 2 ? 1 : -1) * (3.5 + 1.2 * jit(i, 4)), 0, 0.8 + 1.1 * jit(i, 5), i % 3 ? C.gips : C.salz, { sy: 0.7, ry: i, snow: 0.4 }, 5);
-    // Schienen und Schotter im Bahntunnel
-    for (const s of [-1, 1]) g.box(16, 0.1, 0.09, 0, 0.17, TZ + s * 0.5, C.chromDunkel, DRY);
-    for (let i = 0; i < 22; i++) g.box(0.22, 0.08, 1.5, -7.3 + i * 0.7, 0.07, TZ, 0x4a3426, DRY);
+    // Ziegel an der Tunnelwand
     for (let r = 0; r < 7; r++) for (let i = 0; i < 9; i++) patch(g, 0.92, 0.42, -4 + i + (r % 2) * 0.5, 0.35 + r * 0.48, TZ - 1.39, (i * 3 + r) % 4 ? 0x5e4b4d : 0x6d585a);
   },
   parts: [
     { name: 'wand', at: [0, 0, BACK], draw: bruchwand },
     { name: 'brocken', at: [0, 0.05, BACK + 0.6], draw: truemmer },
-    ...Array.from({ length: CARS }, (_, i) => ({ name: `wagen${i}`, at: [0, 0, TZ] as V3, draw: (g: Geo) => {
-      g.box(CAR, 0.72, 1.5, 0, 0.72, 0, 0x7d2b2b, DRY);
-      g.box(CAR, 0.56, 1.5, 0, 2.02, 0, 0x7d2b2b, DRY);
-      g.box(CAR - 0.1, 0.7, 1.4, 0, 1.4, 0, 0x7d2b2b, DRY);
-      for (let k = 0; k < 4; k++) { patch(g, 0.72, 0.56, (k - 1.5) * 1.06, 1.74, 0.72, 0xffbd72, { glow: -1.5 }); patch(g, 0.24, 0.3, (k - 1.5) * 1.06 + (k % 2 ? 0.14 : -0.12), 1.6, 0.73, 0x3a2420); dot(g, 0.1, (k - 1.5) * 1.06 + (k % 2 ? 0.14 : -0.12), 1.8, 0.73, 0x3a2420); }
-      g.box(CAR, 0.06, 1.54, 0, 1.38, 0, 0xe0c48a, DRY);
-      for (const f of [-0.36, -0.22, 0.22, 0.36]) g.cyl(0.27, 0.27, 0.12, f * CAR, 0.42, 0.6, C.dunkel, { rx: Math.PI / 2, snow: 0 }, 10);
-      g.box(CAR * 0.9, 0.25, 1, 0, 0.5, 0, C.dunkel, DRY);
-    } })),
     // Galerie: Geländer aus Salzstangen, zwei Hocker
     {
       name: 'galerie', at: [0, 0.05, BACK + 0.75], draw: (g) => {
@@ -127,13 +122,12 @@ export const stollen: Model<StollenState> = {
     },
     { name: 'steinchen', at: [5.3, 0.02, 1.0], draw: (g) => { for (let i = 0; i < 9; i++) g.ball(0.05, 0.35 + jit(i, 1) * 0.9, 0.03, (jit(i, 2) - 0.5) * 0.8, i % 2 ? C.salz : C.gipsBruch, DRY, 5); } },
   ],
-  pose: ({ stage, step, knock, train }) => {
-    const fall = stage < 2 ? 0 : stage > 2 ? 1 : clamp(step), xs = train === null ? [] : cars(clamp(train)), open = fall > 0.1;
+  pose: ({ stage, step, knock }) => {
+    const fall = stage < 2 ? 0 : stage > 2 ? 1 : clamp(step);
     return {
       // Die Wand rutscht in sich zusammen, statt zu kippen; am Ende liegen nur noch Brocken
       wand: { y: -fall * 3.4, z: knock * 0.03, show: fall < 0.98 },
       brocken: { sy: Math.max(0.01, fall), show: fall > 0.02 && stage === 2 },
-      ...Object.fromEntries(Array.from({ length: CARS }, (_, i) => [`wagen${i}`, { x: xs[i] ?? 0, show: open && xs[i] !== undefined && Math.abs(xs[i]!) < HIDE }])),
       galerie: { show: stage === 3 },
       licht: { z: stage === 0 ? HORCHT : stage === 1 ? HORCHT - 4.2 * clamp(step) : HORCHT - 4.2 },
       löffel: { rz: knock * 0.5 * Math.sin(knock * 14) },

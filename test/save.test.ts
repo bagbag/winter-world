@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RegionPlan } from '../src/regions/contract.ts';
+import { network } from '../src/regions/network.ts';
 import { receivers } from '../src/sim/parcels.ts';
 import { read, restore, snapshot } from '../src/sim/save.ts';
-import { World } from '../src/sim/world.ts';
+import { STEP, World } from '../src/sim/world.ts';
 import { addRegion } from '../src/world/compose.ts';
 import { decks, doorNode, heightAt, houses, poi, walk } from '../src/world/layout.ts';
 
@@ -44,4 +45,20 @@ test('Ein Stand überlebt neue Häuser und verschwundene Schlüssel', () => {
 test('Kaputte Stände werden verworfen, statt die Welt zu verbiegen', () => {
   for (const bad of [null, 'x', 7, {}, { ...old, v: 3 }, { ...old, delivered: undefined }, { ...old, hour: null }, { ...old, hour: 99 }, { ...old, day: 'vier' }, { ...old, snowman: -1 }]) assert.equal(read(bad), null);
   assert.deepEqual(read({ ...old, delivered: [-1, 1e9, null, {}, got[0]!.id] })!.delivered, [got[0]!.key]);
+});
+
+test('Die Ringzüge fahren nach dem Laden dort weiter, wo sie waren; ein unpassender Stand lässt sie am Startplatz', () => {
+  const { trains } = network.lines[0]!, w = new World(trains), start = new World(trains).ring.line.save();
+  for (let t = 0; t < 47; t += STEP) w.step(STEP);
+  const was = w.ring.line.save();
+  assert.notDeepEqual(was, start);
+  const load = (ring: unknown) => {
+    const s = read(JSON.parse(JSON.stringify({ ...snapshot(w), ring }))), fresh = new World(trains);
+    assert.ok(s);
+    restore(fresh, s);
+    return fresh.ring.line.save();
+  };
+  assert.deepEqual(load(was), was);
+  for (const bad of [undefined, 'x', [], [null, 7], was.slice(1), was.map((v) => ({ ...v, s: 'weit' })), was.map((v) => ({ ...v, s: v.s + 40 })), was.map((v) => ({ ...v, next: 99 })), was.map((v) => ({ ...v, s: was[0]!.s, left: was[0]!.left, next: was[0]!.next }))])
+    assert.deepEqual(load(bad), start);
 });

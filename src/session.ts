@@ -16,6 +16,7 @@ import { Picker, type Hit } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import type { Eye } from './view/rolling/fleet.ts';
 import { heightAt } from './world/layout.ts';
+import { inSpan } from './world/table/network.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean };
@@ -464,7 +465,7 @@ export class Session implements ViewPort {
     cam.lookAt(e.x + Math.sin(a) * 12, e.y - 0.7 + Math.tan(e.pitch) * 12 * Math.cos(this.yaw), e.z + Math.cos(a) * 12);
     this.lens(RIDE, 0.08);
     this.look.set(e.x, e.y - 1, e.z);
-    return heightAt(e.x, e.z) > e.y + 3 ? 0.97 : 0;
+    return heightAt(e.x, e.z) > e.y + 3 || inSpan(e.x, e.z)?.kind === 'tunnel' ? 0.97 : 0;
   }
   /** „gesehen“ nach anderthalb Sekunden ruhigem Hinschauen */
   private watch(dt: number): void {
