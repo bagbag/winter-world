@@ -190,7 +190,7 @@ export const schmiede: Fired<SchmiedeState> = {
     for (let k = 0; k < 9; k++) g.beam([-5 + k * 0.1, 0.5, 3.8 + (k % 3) * 0.12], [-5.05 + k * 0.12, 1.05 + (k % 4) * 0.08, 3.75 + (k % 3) * 0.16], 0.025, C.stahl, DRY), g.cyl(0.06, 0.06, 0.02, -5.05 + k * 0.12, 1.05 + (k % 4) * 0.08, 3.75 + (k % 3) * 0.16, C.stahl, DRY, 6);
     pipe(g, steps(12).map((k): V3 => { const a = Math.PI + (k / 12) * Math.PI; return [4.7 + Math.cos(a) * 0.5, 0.75 + Math.sin(a) * 0.5, 3.6]; }), 0.17, C.rot, { seg: 8, snow: 0.2, caps: true });
     for (const s of [-1, 1]) g.cyl(0.175, 0.175, 0.25, 4.7 + s * 0.5, 0.75, 3.6, C.stahl, DRY, 8);
-    for (let k = 0; k < 9; k++) icicle(g, -3.4 + k * 0.85, H + 0.02 - 0.02 * (k % 2), BACK + D + 0.12, 0.2 + ((k * 7) % 5) * 0.08);
+    for (let k = 0; k < 9; k++) icicle(g, -3.4 + k * 0.85, H + 0.014 - 0.02 * (k % 2), BACK + D + 0.12, 0.2 + ((k * 7) % 5) * 0.08);
   },
   parts: [
     {

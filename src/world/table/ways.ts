@@ -70,6 +70,7 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
     return h;
   };
   const crossingsOf = (id: string) => ringCrossings.filter((c) => c.road === id);
+  const pins: Uint8Array[] = [];
   const roads = landRoads.map(({ id, path }) => {
     const p = new Path(Array.from(path.xs, (x, i) => [x, path.zs[i]!] as const), false, path.step);
     const pin = new Uint8Array(p.n);
@@ -79,8 +80,20 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
       if (k === 'stadt' || !built.has(k) || distanceTo(boundsOf('stadt'), x, z) < 1) pin[i] = 1;
       if (crossingsOf(id).some((c) => Math.abs(i * p.step - c.sRoad) < 5) && k !== 'stadt') p.ys[i] = ring.at(crossingsOf(id).reduce((a, c) => (Math.abs(i * p.step - c.sRoad) < Math.abs(i * p.step - a.sRoad) ? c : a)).sRing, pose()).y, pin[i] = 1;
     }
-    const { ys } = p;
-    for (let r = 0; r < 1600; r++) {
+    pins.push(pin);
+    return p;
+  });
+  // Gabelung: Wo zwei Straßen vom selben Ende aus nebeneinander laufen, ziehen sie sich auf gleiche Höhe. Sonst steht zwischen ihnen eine Stufe.
+  const beside = roads.flatMap((p, a) => roads.flatMap((q, b) => {
+    if (a >= b || landRoads[a]!.pencil || landRoads[b]!.pencil || ![0, p.n - 1].some((i) => [0, q.n - 1].some((k) => Math.hypot(p.xs[i]! - q.xs[k]!, p.zs[i]! - q.zs[k]!) < 0.5))) return [];
+    return Array.from(p.xs, (x, i) => {
+      const { s, d } = q.nearest(x, p.zs[i]!), k = Math.round(s / q.step);
+      return { a, b, i, k, pull: k > 0 && k < q.n - 1 ? 0.5 * smooth(8, 4, d) : 0 };
+    }).filter((o) => o.pull > 0);
+  }));
+  for (let r = 0; r < 1600; r++) {
+    roads.forEach(({ ys }, a) => {
+      const pin = pins[a]!;
       let prev = ys[0]!, cur = ys[1]!;
       for (let i = 1; i < pin.length - 1; i++) {
         const next = ys[i + 1]!;
@@ -88,9 +101,13 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
         prev = cur;
         cur = next;
       }
+    });
+    for (const { a, b, i, k, pull } of beside) {
+      const p = roads[a]!.ys, q = roads[b]!.ys, off = (q[k]! - p[i]!) * pull;
+      if (!pins[a]![i]) p[i] = p[i]! + off;
+      if (!pins[b]![k]) q[k] = q[k]! - off;
     }
-    return p;
-  });
+  }
   /** Hebt ein Ende einer Straße um `off` und läuft bis zum 60. Stützpunkt aus. Die Stadt bleibt, wie sie ist. */
   const lift = (p: Path, end: number, off: number): void => {
     for (let k = 0; k < Math.min(p.n, 60); k++) {
@@ -125,7 +142,8 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
     const land = key === 'harzmeer' ? smooth(BLEND, 6, Math.min(x - M.x0, M.x1 - x)) : 1;
     if (free * land === 0) return h;
     if (byRoad) h = lerp(roads[road.path]!.ys[road.i]!, h, 1 - (1 - smooth(3.6, 13, road.d)) * free * land);
-    if (byRail) h = lerp(rails[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
+    // Auf der Straße läuft der Bahndamm schon nach 5 aus: So weit liegt sie am Übergang eben, dahinter gilt ihre eigene Rampe.
+    if (byRail) h = lerp(rails[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3, byRoad ? lerp(5, 13, smooth(3.6, 13, road.d)) : 13, hit.d)) * free * land);
     // Rinne für das Lesebändchen, nur unter dem Gleis
     if (key === 'buecherkuppen' && nearRing.find(x, z, hit) && hit.path === 0 && hit.d < 9) {
       const under = smooth(9, 3.4, hit.d), { d } = ribbon.nearest(x, z);

@@ -184,5 +184,3 @@ const WOLLIG = { snow: 0.2, glow: SCHIMMER, rand: 0.96, neigt: 0.22 } as const;
 export const KÖRPER: readonly Step[] = [{ draw: (g) => { körper(58, 32)(g); büschel(g, aufDerHaut(850, 0.6), WOLLIG); }, until: 95 }, { draw: (g) => { körper(36, 18)(g); büschel(g, aufDerHaut(150, 1.1), WOLLIG); }, until: Infinity }];
 const stufen = (d: (fein: boolean) => (g: Geo) => void): readonly Step[] => [{ draw: d(true), until: 95 }, { draw: d(false), until: Infinity }];
 export const KOPF = { schädel: stufen(kopf), beine: stufen(beine), mütze: stufen(schlafmütze), bommel: stufen(bommel), kiefer: stufen(kiefer), oberlid: stufen(oberlid), unterlid: stufen(unterlid), pupille: stufen(pupille) } as const;
-/** Atem: langsam ein, länger aus. −1 … 1 */
-export const atem = (t: number): number => { const p = (t / 7.5) % 1; return p < 0.42 ? -Math.cos((p / 0.42) * Math.PI) : Math.cos(((p - 0.42) / 0.58) * Math.PI); };

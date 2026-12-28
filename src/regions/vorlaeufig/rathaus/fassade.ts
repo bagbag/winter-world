@@ -77,9 +77,9 @@ const front = (g: Geo): void => {
   g.box(15.2, 0.24, 0.62, 0, 7.48, FRONT + 0.3, C.stuck, { snow: 0.7, glow: 0.12 });
   // Giebelrand, Vasen, Zapfen
   for (const s of [-1, 1]) {
-    line(g, gable.map(([x, y]) => [s * x, y, FRONT + 0.02] as const), 0.13, C.stuck, { snow: 0.6, glow: 0.14 });
+    line(g, gable.map(([x, y]) => [s * x, y + 0.005, FRONT + 0.02] as const), 0.13, C.stuck, { snow: 0.6, glow: 0.14 });
     turn(g, [[0.28, 7.72], [0.34, 7.85], [0.16, 8], [0.2, 8.1], [0.38, 8.4], [0.3, 8.7], [0, 8.95]], s * 3.95, 0, FRONT + 0.22, C.gold, { seg: 12, soft: true, snow: 0.5, glow: 0.1 });
-    line(g, onion.map(([x, y]) => [TOWER + s * x, y + 0.08, FRONT - 0.02] as const), 0.08, C.kupferDunkel, { snow: 0.5, glow: 0.1 });
+    line(g, onion.map(([x, y]) => [TOWER + s * x, y + 0.074, FRONT - 0.02] as const), 0.08, C.kupferDunkel, { snow: 0.5, glow: 0.1 });
   }
   g.box(5.9, 0.16, 0.3, 0, 10.44, FRONT + 0.15, C.stuck, { snow: 0.6, glow: 0.14 });
   turn(g, [[0.3, 12.3], [0.12, 12.5], [0.32, 12.8], [0.3, 13.05], [0.08, 13.25], [0.05, 13.75], [0, 13.8]], 0, 0, 0.05, C.gold, { seg: 12, soft: true, snow: 0.3, glow: 0.25 });
@@ -104,7 +104,7 @@ const front = (g: Geo): void => {
   }
   g.box(4.3, 0.2, 1.75, 0, 4.42, FRONT + 0.88, C.stuck, { snow: 0.6, glow: 0.1 });
   g.box(4.5, 0.09, 0.14, 0, 5.38, FRONT + 1.72, C.gold, { snow: 0.5, glow: 0.12 });
-  slab(g, arch(0, SILL, 2.75, 3.42, 12), 0.16, 0, 0, FRONT, C.stuck, GLOW, [arch(0, SILL + 0.001, 2.3, 3.2, 12)]);
+  slab(g, arch(0, SILL, 2.75, 3.42, 12), 0.16, 0, 0, FRONT, C.stuck, GLOW, [arch(0, SILL + 0.004, 2.3, 3.2, 12)]);
   // Fenster: Rahmen, Sprossen, Verdachung, dahinter Transparentpapier
   for (const h of openings) {
     const k = h.x > 5 && !h.round ? C.pappeHell : C.stuck;
@@ -129,7 +129,7 @@ const flowers = (g: Geo, x: number, y: number, w: number, k: number): void => {
 const bucket = (g: Geo, x: number, y: number, z: number, color: number): void => {
   turn(g, [[0.2, 0], [0.27, 0.42], [0.24, 0.42], [0.22, 0.34], [0, 0.34]], x, y, z, C.stahl, { seg: 14, snow: 0 });
   g.cyl(0.225, 0.225, 0.01, x, y + 0.35, z, color, DRY, 14);
-  g.box(0.1, 0.24, 0.02, x + 0.03, y + 0.18, z + 0.26, color, DRY);
+  g.box(0.1, 0.234, 0.02, x + 0.03, y + 0.18, z + 0.26, color, DRY);
 };
 /** Ausgeschnittene Schatten für die Papierfenster */
 const SHADE = 0x6b3a20;
@@ -261,7 +261,7 @@ export const stubeFest = (g: Geo): void => {
   g.box(x1 - x0, 0.012, BACK - 0.02 - z0, (x0 + x1) / 2, Y, (BACK - 0.02 + z0) / 2, C.leiste, { stuff: 'latten' });
   // Rohe Pappe rings um die beiden Papierfenster
   for (const [a, b, u, v] of [[x0, x1, y0, 1.69], [x0, x1, 3.76, y1], [x0, 2.37, 1.69, 3.76], [3.83, 5.02, 1.69, 3.76], [6.48, x1, 1.69, 3.76]] as const) g.box(b - a, v - u, 0.01, (a + b) / 2, u, BACK - 0.012, C.pappe, { stuff: 'putz' });
-  g.box(0.3, y1 - y0, 0.1, 4.42, y0, BACK - 0.05, C.leisteDunkel, holz);
+  g.box(0.3, y1 - y0 - 0.005, 0.1, 4.42, y0, BACK - 0.05, C.leisteDunkel, holz);
   g.box(7.3 - x0, 0.3, 0.14, (7.3 + x0) / 2, 1.1, BACK - 0.17, C.leiste, holz);
   // Unterseite des Bauplans: Das Licht der Stube scheint dagegen.
   sheet(g, 8, 6, (u, v) => { const p = blueprint(1 - u, v); return [p[0], p[1] - 0.01, p[2]]; }, WARE.papier, { one: true });

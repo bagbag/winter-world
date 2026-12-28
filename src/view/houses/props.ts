@@ -87,7 +87,7 @@ const woodpile = (w: number, rows: number): Thing => (p, r) => {
 const bench: Thing = (p, r) => {
   const c = [0x4c6a54, 0x7a3f38, WOOD][Math.floor(r() * 3)]!;
   p.trim.box(1.15, 0.06, 0.3, 0, 0.36, 0.18, c, HOLZ);
-  p.trim.box(1.15, 0.22, 0.04, 0, 0.52, 0.03, c, HOLZ);
+  p.trim.box(1.15, 0.22, 0.04, 0, 0.52, 0.034, c, HOLZ);
   for (const s of [-0.48, 0.48]) p.near.box(0.07, 0.38, 0.26, s, 0, 0.17, IRON, { snow: 0 });
 };
 const DOORSTEP: Record<Folk, readonly Thing[]> = {
@@ -128,7 +128,8 @@ export function doorstep(p: Pen, l: Look, F: Frame, r: Rng): void {
     if (l.shop) return void p.at(-0.95, 0, 0.12, 0, () => (l.shop === 'uhren' ? shopCat : l.folk === 'katze' || l.folk === 'ordnung' ? cat : l.folk === 'garten' ? pots : broom)(p, r));
     const things = DOORSTEP[l.folk], xs = [-1.32, Math.min(S / 2 - 0.45, 1.45), -Math.min(S / 2 - 0.4, 2.2)];
     things.forEach((t, i) => {
-      p.at(xs[i]!, 0.0, 0.09, 0, () => t(p, r));
+      // Wo an schmalen Häusern der Platz fehlt, lehnt das dritte Ding vor dem ersten.
+      p.at(xs[i]!, 0.0, i === 2 ? 0.12 : 0.09, 0, () => t(p, r));
     });
   });
 }
@@ -201,7 +202,7 @@ const shed: Thing = (p, r) => {
   const c = [0x7a5a3e, 0x7f3b33, 0x5f7468][Math.floor(r() * 3)]!;
   p.form.box(1.15, 1.25, 0.8, 0, -0.1, 0, c, HOLZ);
   roofFace(p, { ry: 0, y0: 1.08, z0: 0.56, y1: 1.5, z1: -0.5, half: [[0, 0.68], [1, 0.68]] }, 0x55504f, r, { from: 0.03, rag: 0.05, thick: 0.13, inset: 0.03 }, 0.5);
-  for (const s of [-1, 1]) p.trim.box(0.05, 1.45 - 0.2, 0.05, s * 0.55, 0, 0.41, shade(c, 0.7), { snow: 0 });
+  for (const s of [-1, 1]) p.trim.box(0.05, 1.45 - 0.2, 0.05, s * 0.553, 0, 0.41, shade(c, 0.7), { snow: 0 });
   p.trim.box(0.5, 0.92, 0.04, -0.15, 0.05, 0.41, shade(c, 1.25), { snow: 0 });
   p.near.box(0.13, 0.13, 0.02, -0.15, 0.68, 0.435, 0x2c2622, { rz: Math.PI / 4, snow: 0 });
 };
@@ -231,6 +232,8 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
   const put = (x: number, z: number, ry: number, t: Thing) => p.at(x, down(x, z), z, ry, () => t(p, r));
   const kind = h.style === 'holz' ? 'latten' : h.style === 'putz' ? (r() < 0.5 ? 'eisen' : 'hecke') : h.style === 'backstein' ? 'mauer' : 'jäger';
   const col = kind === 'latten' ? l.trimC : kind === 'jäger' ? 0x7a5a3e : IRON;
+  // Zäune von Nachbarn teilen sich manchmal einen Pfosten; darum ist jede Art anders stark und anders hoch.
+  const [thick, over] = kind === 'eisen' ? [0.07, 0.07] : kind === 'jäger' ? [0.09, 0.105] : [0.08, 0.075];
   const fence = (ax: number, az: number, bx: number, bz: number, H: number) => {
     const L = Math.hypot(bx - ax, bz - az);
     if (L < 0.5) return;
@@ -239,8 +242,8 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
       const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u;
       p.at(x, down(x, z), z, ry, () => {
         if (kind === 'hecke') {
-          p.trim.box(s + 0.02, H, 0.32, 0, -0.05, 0, 0x34543c, { snow: 1 });
-          p.trim.box(s + 0.03, 0.1, 0.36, 0, H - 0.07, 0, SNOW, DECKE);
+          p.trim.box(s + 0.02, H, 0.33, 0, -0.05, 0, 0x34543c, { snow: 1 });
+          p.trim.box(s + 0.03, 0.1, 0.37, 0, H - 0.07, 0, SNOW, DECKE);
           return;
         }
         if (kind === 'mauer') {
@@ -250,14 +253,14 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
           if (i % 2 === 0) p.trim.box(0.24, H, 0.24, -s / 2, -0.1, 0, shade(l.wall, 0.86), {});
           return;
         }
-        p.trim.box(0.08, H + 0.08, 0.08, -s / 2, -0.1, 0, col, HOLZ);
-        if (i === n - 1) p.trim.box(0.08, H + 0.08, 0.08, s / 2, -0.1, 0, col, HOLZ);
+        p.trim.box(thick, H + over, thick, -s / 2, -0.1, 0, col, HOLZ);
+        if (i === n - 1) p.trim.box(thick, H + over, thick, s / 2, -0.1, 0, col, HOLZ);
         if (kind === 'jäger') {
           for (const q of [-1, 1]) rod(p.trim, [(-s / 2) * q, 0.06, 0], [(s / 2) * q, H - 0.08, 0.02 * q], 0.025, col);
           rod(p.trim, [-s / 2, H - 0.06, 0], [s / 2, H - 0.06, 0], 0.03, col);
           return;
         }
-        for (const y of [H * 0.25, H * 0.72]) p.trim.box(s, 0.05, 0.03, 0, y, 0, col, HOLZ);
+        for (const y of [H * 0.25, H * 0.71]) p.trim.box(s, 0.05, 0.03, 0, y, 0, col, HOLZ);
         const k = Math.round(s / (kind === 'eisen' ? 0.13 : 0.19));
         for (let j = 0; j < k; j++) {
           const v = ((j + 0.5) / k - 0.5) * s;
@@ -298,9 +301,9 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
     const { x0, x1, z0, z1 } = back, H = 0.62;
     fence(x0, z0, x1, z0, H);
     if (x0 < -X) fence(x0, z1, x0, z0, H), fence(-X, z1, x0, z1, H);
-    else fence(-X + 0.05, -Z, -X + 0.05, z0, H);
+    else fence(-X + 0.055, -Z, -X + 0.055, z0, H);
     if (x1 > X) fence(x1, z0, x1, z1, H), fence(x1, z1, X + 0.1, z1, H);
-    else fence(X - 0.05, z0, X - 0.05, -Z, H);
+    else fence(X - 0.055, z0, X - 0.055, -Z, H);
     const list = YARD[l.folk], n = Math.max(2, Math.min(list.length, Math.floor((x1 - x0) / 1.7)));
     for (let i = 0; i < n; i++) put(x0 + ((i + 0.5) / n) * (x1 - x0), -Z - Math.min(deep - 0.55, deep * 0.55), (r() - 0.5) * 0.3, list[i]!);
   }
@@ -314,7 +317,7 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
         else if (u < 0.65) {
           p.near.cyl(0.22, 0.19, 0.6, -0.7 * s, 0, 0.24, 0x6e4a2e, {}, 9);
           for (const y of [0.12, 0.42]) p.near.cyl(0.225, 0.22, 0.04, -0.7 * s, y, 0.24, 0x55585f, { snow: 0 }, 9);
-          p.near.cyl(0.19, 0.19, 0.03, -0.7 * s, 0.57, 0.24, 0xbfd6e6, {}, 9);
+          p.near.cyl(0.19, 0.19, 0.03, -0.7 * s, 0.577, 0.24, 0xbfd6e6, {}, 9);
         } else if (u < 0.82) {
           for (const k of [-1, 1]) rod(p.trim, [k * 0.17, 0, 0.32], [k * 0.15, 2.1, 0.02], 0.022, 0xb08a52);
           for (let i = 0; i < 7; i++) rod(p.near, [-0.16, 0.25 + i * 0.27, 0.29 - i * 0.038], [0.16, 0.25 + i * 0.27, 0.29 - i * 0.038], 0.015, 0xb08a52);

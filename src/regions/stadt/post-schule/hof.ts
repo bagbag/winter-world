@@ -74,7 +74,7 @@ export const wettbewerb: Model = {
       g.beam([0, -0.5, -0.03], [0, 0, -0.03], 0.013, C.holz, HOLZ);
       times(10, (i) => g.box(0.07, 0.07, 0.012, Math.cos(i * 0.628) * 0.105, Math.sin(i * 0.628) * 0.105 - 0.035, -0.01, C.messing, { snow: 0, rz: i * 0.628 + 0.785 }));
       punkt(g, 0.1, 0, 0, 0.004, C.rot);
-      for (const s of [-1, 1]) g.box(0.055, 0.22, 0.01, s * 0.045, -0.28, -0.012, C.rot, { snow: 0, rz: s * 0.2 });
+      for (const s of [-1, 1]) g.box(0.055, 0.22, 0.01, s * 0.045, -0.28, -0.015, C.rot, { snow: 0, rz: s * 0.2 });
     });
   },
   signs: [

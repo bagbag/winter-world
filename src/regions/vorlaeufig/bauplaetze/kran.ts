@@ -72,7 +72,7 @@ export const kran: Model<KranState> = {
         // Lineal mit Bohrung
         const L = REACH.max + 0.5 - BACK, mx = (REACH.max + 0.5 + BACK) / 2;
         g.add(slab(rect(mx, 0, L, 1.7), 0.16, [Array.from({ length: 12 }, (_, i) => [Math.cos(i * 0.5236) * 0.66, Math.sin(i * 0.5236) * 0.66] as const)]), 0, 0.16, 0, 1, 1, 1, 0xe3bd7c, { rx: HALF, snow: 0 });
-        g.box(L, 0.05, 0.06, mx, 0.05, 0.87, C.stahl, DRY);
+        g.box(L - 0.01, 0.05, 0.06, mx, 0.05, 0.87, C.stahl, DRY);
         const top = { lying: true, level: 0.175 };
         for (let i = 0; i <= 46; i++) {
           const x = 1 + i * 0.38;

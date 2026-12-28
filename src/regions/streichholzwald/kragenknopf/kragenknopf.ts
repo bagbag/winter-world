@@ -86,7 +86,9 @@ export const kragenknopf: Model<KragenknopfState> = {
     // Kreuzstich obenauf
     for (const s of [-1, 1]) for (const k of [-0.2, 0, 0.2]) {
       const n = Math.SQRT1_2 * k, up = s > 0 ? 0.34 : 0;
-      const p: V3[] = [[-HOLE - n, ROOF + 0.45, -s * HOLE + s * n], [-0.9 - n, ROOF + 0.78 + up / 2, -s * 0.9 + s * n], [0.9 - n, ROOF + 0.78 + up / 2, s * 0.9 + s * n], [HOLE - n, ROOF + 0.45, s * HOLE + s * n]];
+      // Der mittlere Faden sticht tiefer ein und knickt früher, sonst lägen die Stirnflächen der drei in einer Ebene.
+      const ein = ROOF + (k ? 0.45 : 0.43), oben = ROOF + 0.78 + up / 2, knick = k ? 0.9 : 0.89;
+      const p: V3[] = [[-HOLE - n, ein, -s * HOLE + s * n], [-knick - n, oben, -s * knick + s * n], [knick - n, oben, s * knick + s * n], [HOLE - n, ein, s * HOLE + s * n]];
       for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.14, k ? WARE.band : 0xb0251f, { snow: 0.12, glow: 0.05 });
     }
     // Namensschilder hängen an Fäden vom Knopfrand
@@ -105,10 +107,10 @@ export const kragenknopf: Model<KragenknopfState> = {
   },
   detail: (g) => {
     piles.forEach((p, i) => {
-      if (i !== 3) g.box(1.22, 0.1, 0.84, 0, PLAT + 0.02, p.z, C.balken, DRY);
+      if (i !== 3) g.box(1.21, 0.1, 0.84, 0, PLAT + 0.02, p.z, C.balken, DRY);
       // Farbtafel vor jedem Stapel
       for (const s of [-1, 1]) g.box(0.04, 0.4, 0.4, s * 0.66, PLAT + 0.12, p.z, C.papier, DRY);
-      for (const s of [-1, 1]) g.box(0.05, 0.26, 0.26, s * 0.665, PLAT + 0.19, p.z, p.color, DRY);
+      for (const s of [-1, 1]) g.box(0.045, 0.26, 0.26, s * 0.6675, PLAT + 0.19, p.z, p.color, DRY);
     });
     for (let i = 0; i < 18; i++) g.box(2 * HALF - 1.22, 0.02, 0.035, 0, PLAT + 0.015, -6 + i * 0.64, 0x7d6750, DRY);
     // Lampen unter dem Knopf
@@ -136,13 +138,13 @@ export const kragenknopf: Model<KragenknopfState> = {
     });
     // Bude: Tür, Dachrand als Hemdkragen, Uhr, Frachtzettel nach Farben
     g.box(0.8, 1.6, 0.06, -0.6, PLAT, -5.28, C.span, DRY);
-    for (const s of [-1, 1]) g.add(slab([[0, 0], [s * 1.35, 0], [s * 1.35, -0.34], [s * 0.62, -0.62]], 0.06), 0, PLAT + 2.42, -5.12, 1, 1, 1, WARE.mehl, { snow: 0.2 });
+    for (const s of [-1, 1]) g.add(slab([[0, 0], [s * 1.355, 0], [s * 1.355, -0.34], [s * 0.62, -0.62]], 0.06), 0, PLAT + 2.42, -5.12, 1, 1, 1, WARE.mehl, { snow: 0.2 });
     g.cyl(0.13, 0.13, 0.05, 0, PLAT + 2.2, -5.02, 0xd8b56e, { rx: Math.PI / 2, snow: 0 }, 12);
     g.at(0, PLAT + 1.2, -7.12, Math.PI, () => {
       const p = pen(g, DRY);
       p.poly([[-0.8, -0.5], [0.8, -0.5], [0.8, 0.5], [-0.8, 0.5]], C.papier, 1);
       for (let i = 0; i < 6; i++) {
-        p.disc(0.09, -0.6, 0.38 - i * 0.15, goods[i]!, 2, 10);
+        p.disc(0.09, -0.6, 0.38 - i * 0.15, goods[i]!, i % 2 ? 2.4 : 2, 10);
         p.bar([-0.42, 0.38 - i * 0.15], [0.1 + ((i * 5) % 4) * 0.16, 0.38 - i * 0.15], 0.05, goods[i]!, 2);
       }
     });

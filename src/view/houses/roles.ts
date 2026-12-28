@@ -85,7 +85,7 @@ export function role(p: Pen, l: Look, F: Frame, front: readonly Opening[], top: 
             hoop(t, 0.37, 0, -0.63, s * 0.03, 0x44607a, { sz: 0.6 });
           }
           t.box(0.05, 0.62, 0.03, -0.56, -0.95, 0, GOLD, METALL);
-          for (const q of [-0.05, 0, 0.05]) t.box(0.02, 0.2, 0.03, -0.56 + q, -0.38, 0, GOLD, { snow: 0 });
+          for (const q of [-0.05, 0, 0.05]) t.box(0.02, 0.2, 0.034, -0.56 + q, -0.38, 0, GOLD, { snow: 0 });
           t.box(0.06, 0.8, 0.03, 0.56, -0.97, 0, GOLD, METALL);
       });
       // Derselbe Teller groß im Giebel
@@ -133,7 +133,7 @@ export function role(p: Pen, l: Look, F: Frame, front: readonly Opening[], top: 
       // Schlittenreihe und Kreidetafel
       for (let i = 0; i < 2; i++) p.at(-X + 0.4 + i * 0.5, 0, z + 0.09, 0, () => sled(p, r));
       t.box(0.7, 0.5, 0.04, X - 0.62, 0.5, z + 0.12, 0x2c3f36, { snow: 0 });
-      t.box(0.8, 0.06, 0.06, X - 0.62, 0.46, z + 0.13, 0x8a6242, HOLZ);
+      t.box(0.8, 0.06, 0.06, X - 0.62, 0.46, z + 0.133, 0x8a6242, HOLZ);
       n.add(heart(), X - 0.75, 0.76, z + 0.14, 0.09, 0.09, 0.02, 0xf4f0e6, { snow: 0 });
       for (const v of [0.66, 0.78, 0.88]) n.box(0.24, 0.02, 0.006, X - 0.46, v, z + 0.142, 0xf4f0e6, { snow: 0 });
       break;
@@ -190,7 +190,7 @@ export function role(p: Pen, l: Look, F: Frame, front: readonly Opening[], top: 
         for (let i = 0; i < 9; i++) n.box(0.24, 0.025, 0.05, 0, 0.4 + i * 0.42, -0.07, 0x55585f, { snow: 0 });
       });
       for (const s of [-1, 1]) t.box(0.95, 0.15, 0.04, X - 0.6, 1.0, z + 0.12, 0xf4f0e6, { rz: s * 0.6, snow: 0.3 });
-      for (const s of [-1, 1]) for (const k of [-1, 1]) t.box(0.18, 0.155, 0.045, X - 0.6 + k * 0.38 * Math.cos(0.6), 1.0 + k * s * 0.38 * Math.sin(0.6), z + 0.121, 0xb5342f, { rz: s * 0.6, snow: 0 });
+      for (const s of [-1, 1]) for (const k of [-1, 1]) t.box(0.18, 0.156, 0.05, X - 0.6 + k * 0.38 * Math.cos(0.6), 0.997 + k * s * 0.38 * Math.sin(0.6), z + 0.121, 0xb5342f, { rz: s * 0.6, snow: 0 });
       for (const s of [-1, 1]) lantern(p, s * 0.72, 1.4, z);
       break;
     }

@@ -1,7 +1,7 @@
 import type { Geo } from '../../../view/geo.ts';
 import { coursesShape, onFace, snowShape, soffitShape, type Face } from '../../../view/houses/shapes.ts';
 import { makeRng } from '../../../core/math.ts';
-import { C, DRY, bogen, innen, kreis, leiste, mitTor, platte, put, quader, spitz, strebe, wand, type P2 } from './kit.ts';
+import { C, DRY, bogen, innen, kreis, leiste, mitTor, platte, put, quader, spitz, strebe, wand, zuschnitt, type P2 } from './kit.ts';
 import { scheibe, type Bild } from './fenster.ts';
 import { TZ, UHR, turmGrund, turmNah } from './turm.ts';
 
@@ -45,6 +45,8 @@ const dach = (l: number): Face => ({ ry: 0, y0: SCHIFF.traufe - 0.05, z0: 4.02, 
 const KANTE = CHOR.r + 0.32, chorDach: Face = { ry: 0, y0: CHOR.traufe - 0.02, z0: KANTE, y1: CHOR.spitze, z1: 0, half: [[0, KANTE * Math.tan(Math.PI / 8)], [1, 0]] };
 /** Chorseiten: drei mit Fenster, zwei blinde am Schiff */
 const CHORSEITEN = [0.5, 0.75, 1, 1.25, 1.5].map((k) => k * Math.PI), CB = CHOR.r * Math.tan(Math.PI / 8);
+/** Die blinden Seiten enden an der Rückwand des Schiffs, sonst ragten Mauer, Dach und Eiszapfen in den Kirchenraum. Bereich in x von Seite i, höchstens ±b */
+const chorweite = (i: number, b: number): P2 => [i === 0 ? CHOR.z - SCHIFF.z0 : -b, i === CHORSEITEN.length - 1 ? SCHIFF.z0 - CHOR.z : b];
 
 export function grund(g: Geo): void {
   const l = SCHIFF.z1 - SCHIFF.z0, r = makeRng(77);
@@ -84,15 +86,17 @@ export function grund(g: Geo): void {
   // Chor: halbes Achteck unter eigenem Zeltdach
   for (const [i, ry] of CHORSEITEN.entries()) g.at(0, 0, CHOR.z, ry, () => {
     g.at(0, 0, CHOR.r, 0, () => {
-      const offen = i > 0 && i < 4;
-      wand(g, [[-CB, -0.1], [CB, -0.1], [CB, CHOR.traufe], [-CB, CHOR.traufe]], offen ? [LICHT.schmal] : [], TIEF, C.stein, { glow: 0.05 });
+      const offen = i > 0 && i < 4, [x0, x1] = chorweite(i, CB);
+      const sims = (über: number, h: number, t: number, y: number, z: number, color: number, snow?: number) => { const [a, b] = chorweite(i, CB + über); g.box(b - a, h, t, (a + b) / 2, y, z, color, snow === undefined ? undefined : { snow }); };
+      wand(g, [[x0, -0.1], [x1, -0.1], [x1, CHOR.traufe], [x0, CHOR.traufe]], offen ? [LICHT.schmal] : [], TIEF, C.stein, { glow: 0.05 });
       if (offen) { maßwerk(g, KW, KH, KY); einfassung(g, KW, KH, KY); }
-      g.box(CB * 2 + 0.06, 0.62, 0.14, 0, -0.1, 0, C.sockel, { snow: 0.6 });
-      g.box(CB * 2 + 0.14, 0.18, 0.22, 0, CHOR.traufe - 0.2, 0.02, C.werk);
+      sims(0.03, 0.62, 0.14, -0.1, 0, C.sockel, 0.6);
+      sims(0.07, 0.18, 0.22, CHOR.traufe - 0.2, 0.02, C.werk);
     });
-    put(g, coursesShape(chorDach, 0.4, 0.05), 0, 0, 0, C.schiefer, { snow: 0.35 });
-    put(g, soffitShape(chorDach), 0, 0, 0, C.holz, DRY);
-    put(g, snowShape(chorDach, r, { from: 0.26, rag: 0.22, thick: 0.18, inset: 0.05, cell: 0.4 }), 0, 0, 0, C.schnee, { snow: 0.6 });
+    const weite = chorweite(i, KANTE);
+    put(g, zuschnitt(coursesShape(chorDach, 0.4, 0.05), weite), 0, 0, 0, C.schiefer, { snow: 0.35 });
+    put(g, zuschnitt(soffitShape(chorDach), weite), 0, 0, 0, C.holz, DRY);
+    put(g, zuschnitt(snowShape(chorDach, r, { from: 0.26, rag: 0.22, thick: 0.18, inset: 0.05, cell: 0.4 }), weite), 0, 0, 0, C.schnee, { snow: 0.6 });
   });
   for (const k of [0.625, 0.875, 1.125, 1.375]) g.at(0, 0, CHOR.z, k * Math.PI, () => g.at(0, 0, CHOR.r / Math.cos(Math.PI / 8) - 0.06, 0, () => strebe(g, 0, 4.6, 0.4, 0.46)));
   g.ball(0.16, 0, CHOR.spitze + 0.2, CHOR.z, C.gold, { snow: 0.4 }, 8);
@@ -124,10 +128,10 @@ export const nah: readonly { readonly x: number; readonly z: number; readonly dr
   { x: 0, z: CHOR.z - 1, draw: (g) => {
     const r = makeRng(411);
     for (const [i, ry] of CHORSEITEN.entries()) g.at(0, 0, CHOR.z, ry, () => g.at(0, 0, CHOR.r, 0, () => {
-      const p = spitz(KW + 0.5, KH + 0.3, 0, KY - 0.17), offen = i > 0 && i < 4;
-      quader(g, -CB + 0.02, CB - 0.02, 0.55, CHOR.traufe - 0.22, (x, y) => !(offen && innen(p, x, y)), 420 + i);
+      const p = spitz(KW + 0.5, KH + 0.3, 0, KY - 0.17), offen = i > 0 && i < 4, [x0, x1] = chorweite(i, CB - 0.02);
+      quader(g, x0, x1, 0.55, CHOR.traufe - 0.22, (x, y) => !(offen && innen(p, x, y)), 420 + i);
       if (offen) nasen(g, 0, KW, KH, KY);
-      zapfen(g, -CB, CB, CHOR.traufe - 0.08, 0.34, 12, r);
+      zapfen(g, x0, x1, CHOR.traufe - 0.08, 0.34, Math.round(6 * (x1 - x0)), r);
     }));
     for (const [z, ry] of [[SCHIFF.z1, 0], [SCHIFF.z0, Math.PI]] as const) g.at(0, 0, z, ry, () => quader(g, -SCHIFF.w, SCHIFF.w, 0.55, SCHIFF.first - 0.5, (x, y) => (ry ? Math.abs(x) > 2.5 || y > 5.6 : Math.abs(x) > 2.0) && y < SCHIFF.first - 0.35 - Math.abs(x) * 1.2, ry ? 440 : 441));
   } },

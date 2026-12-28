@@ -200,7 +200,7 @@ export function coachCabin({ half, round, windows, seats, door }: Hull, stil: St
       g.box(0.3, 0.006, L - 0.9, 0, Y0, 0, carpet, { stuff: 'stoff' });
       for (const s of [-1, 1]) g.box(0.012, 0.008, L - 0.9, s * 0.135, Y0, 0, 0xd8b25a, { stuff: 'stoff' });
       plan(g, 1.5, L - 0.1, SILL - Y0, Y0, low, { stuff }, round - 0.05, round - 0.05, 0.03);
-      plan(g, 1.5, L - 0.1, 0.16, EDGE - 0.02, high, {}, round - 0.05, round - 0.05, 0.03);
+      plan(g, 1.5, L - 0.1, 0.165, EDGE - 0.025, high, {}, round - 0.05, round - 0.05, 0.03);
       for (let i = -7; i <= 7; i++) for (const s of [-1, 1]) g.box(0.006, SILL - Y0 - 0.12, 0.012, s * (X - 0.002), Y0 + 0.08, i * 0.4, seam);
       for (const s of [-1, 1]) {
         g.box(0.012, 0.07, wall * 2, s * (X - 0.004), Y0, 0, seam, { stuff });
@@ -240,7 +240,7 @@ export function coachCabin({ half, round, windows, seats, door }: Hull, stil: St
         });
         // Einstiege: Tür mit Griff
         for (const e of [-1, 1]) {
-          g.box(0.012, 1.14, 0.4, s * (X - 0.004), Y0 + 0.02, e * door, stil.door);
+          g.box(0.017, 1.14, 0.4, s * (X - 0.004), Y0 + 0.02, e * door, stil.door);
           rod(g, [s * (X - 0.035), 1.3, e * door + 0.14], [s * (X - 0.035), 1.5, e * door + 0.14], 0.01, MESSING, { stuff: 'metall' });
         }
       }
@@ -262,7 +262,7 @@ export function coachCabin({ half, round, windows, seats, door }: Hull, stil: St
         if (desk) {
           g.at(0, 0, 0, e > 0 ? 0 : Math.PI, () => desk(g));
           // Pfosten der Stirnfenster
-          for (const s of [-1, 1]) g.box(0.055, EDGE - SILL + 0.02, 0.03, s * 0.17, SILL - 0.01, e * (half - 0.065), high);
+          for (const s of [-1, 1]) g.box(0.055, EDGE - SILL + 0.01, 0.03, s * 0.17, SILL, e * (half - 0.065), high);
         } else g.at(0, 0, 0, e > 0 ? Math.PI : 0, () => {
           // Stirnwand mit Tür zum nächsten Wagen
           const z = 0.1 - half;
@@ -271,7 +271,7 @@ export function coachCabin({ half, round, windows, seats, door }: Hull, stil: St
           g.box(X * 2, 0.022, 0.026, 0, SILL - 0.02, z, 0xb87c48, { stuff: 'holz' });
           g.box(0.5, 1.12, 0.02, 0, Y0, z, stil.door, { stuff: 'holz' });
           for (const s of [-1, 1]) g.box(0.03, 1.15, 0.03, s * 0.265, Y0, z, 0xb87c48, { stuff: 'holz' });
-          g.box(0.56, 0.03, 0.03, 0, Y0 + 1.12, z, 0xb87c48, { stuff: 'holz' });
+          g.box(0.57, 0.03, 0.036, 0, Y0 + 1.123, z, 0xb87c48, { stuff: 'holz' });
           rod(g, [0.18, 1.3, z + 0.035], [0.18, 1.48, z + 0.035], 0.01, MESSING, { stuff: 'metall' });
         });
       }

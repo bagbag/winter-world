@@ -52,7 +52,7 @@ export const grillgarten: Model<Zeit> = {
   base: (g) => {
     // Brennholz statt Latten: niedrige Wand zwischen Pfählen
     around(1.15, (x, z, ry, l, i) => g.at(x, 0, z, ry, () => { g.box(l - 0.06, 0.52, 0.17, 0, 0, -0.02, 0x4b3526, DRY); g.box(l, 0.06, 0.3, 0, 0.56, 0, C.schnee); times(Math.round(l / 0.24), (k) => { for (let j = 0; j < 2; j++) for (const f of [1, -1]) dot(g, 0.122, -l / 2 + 0.12 + k * (l / Math.round(l / 0.24)), 0.13 + j * 0.25, f * 0.09 - 0.02, tone([0x9a6a40, 0x86583a, 0xa87a4c][(k + j + i) % 3]!, 0.95), { snow: 0, ry: f > 0 ? 0 : Math.PI, rz: k + j }, 6); }); }));
-    for (const [x, z] of posts) g.cyl(0.09, 0.1, 0.85, x, 0, z, C.dunkel, {}, 7);
+    for (const [x, z] of posts) g.cyl(0.09, 0.1, 0.855, x, -0.005, z, C.dunkel, {}, 7);
     g.at(HX, 0, HZ, 0, () => {
       rohbau(g, LAUBE, 'außen');
       const x = HW / 2 + 0.2;
@@ -101,7 +101,7 @@ export const grillgarten: Model<Zeit> = {
       for (const x of [-0.62, 0.62]) reif(g, 0.41, 0.02, x, 0.82, 0, 0x5a646b, { snow: 0.3, ry: Math.PI / 2 });
     });
     // Tisch gedeckt, Teelicht, dampfende Becher
-    g.box(0.5, 0.008, 0.5, SX, 0.751, SZ, C.rot, { snow: 0, ry: 0.4 }); g.box(0.5, 0.013, 0.1, SX, 0.751, SZ, C.creme, { snow: 0, ry: 0.4 });
+    g.box(0.5, 0.008, 0.5, SX, 0.751, SZ, C.rot, { snow: 0, ry: 0.4 }); g.box(0.508, 0.013, 0.1, SX, 0.751, SZ, C.creme, { snow: 0, ry: 0.4 });
     for (const [x, z, c] of [[-0.35, 0.2, C.blau], [0.32, 0.25, C.grün], [0.1, -0.38, C.senf]] as const) { becher(g, SX + x, 0.75, SZ + z, c); g.cyl(0.13, 0.1, 0.018, SX + x * 0.55 + 0.12, 0.756, SZ + z * 0.6 - 0.02, C.creme, DRY, 10); wurst(g, SX + x * 0.55 + 0.12, 0.8, SZ + z * 0.6 - 0.02, x * 4); }
     g.cyl(0.06, 0.05, 0.09, SX + 0.12, 0.76, SZ + 0.12, WARE.glas, { snow: 0, glow: 1 }, 8); g.ball(0.025, SX + 0.12, 0.88, SZ + 0.12, 0xffb35a, { snow: 0, glow: -3, sy: 1.8 }, 5);
     lights(g, [SX + 0.5, 2.1, SZ - 0.8], [HX + 0.9, 1.6, HZ + 1.3], 0.18, 8, [0xff9a4a, 0xffd36a]);

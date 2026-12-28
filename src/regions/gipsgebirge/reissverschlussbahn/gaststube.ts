@@ -105,9 +105,9 @@ export function stubeHinten(g: Geo): void {
   for (let i = 0; i < 6; i++) { const x = -4.33 + (i % 3) * 0.17 + (i > 2 ? 0.08 : 0), y = Y + 0.085 + (i > 2 ? 0.145 : 0); g.cyl(0.085, 0.085, 0.5, x, y - 0.25, -0.62, i % 2 ? 0x7a5438 : 0x64442e, { snow: 0, stuff: 'holz', rx: Math.PI / 2 }, 7); scheibe(g, 0.07, x, y, -0.366, 0xd9b27c, { snow: 0, rx: Math.PI / 2 }, 7); }
   // Theke: Füllungen, Fass, Borde. Die Torte ist angeschnitten, waagerecht. Der Deckel wartet daneben.
   for (let i = 0; i < 5; i++) kachel(g, 0.46, 0.66, 0.03, 2.0 + i * 0.525, Y + 0.47, -1.05, 0x9a6638, HOLZ);
-  scheibe(g, 0.33, 2.0, Y + 1.006, -1.35, C.stahl, BLECH, 12);
+  scheibe(g, 0.33, 2.0, Y + 1.0085, -1.35, C.stahl, BLECH, 12);
   torte(g, 2.0, Y + 1.01, -1.35, 5, 0.25, { kirsche: false });
-  scheibe(g, 0.3, 2.42, Y + 1.006, -1.58, C.holzHell, HOLZ, 12);
+  scheibe(g, 0.3, 2.42, Y + 1.004, -1.58, C.holzHell, HOLZ, 12);
   torte(g, 2.42, Y + 1.01, -1.58, 2, 0.25);
   g.box(0.5, 0.012, 0.05, 2.02, Y + 1.765, -1.12, C.stahl, { ...BLECH, ry: 0.5 });
   stab(g, [2.22, Y + 1.775, -1.23], [2.38, Y + 1.775, -1.32], 0.035, C.holzDunkel, HOLZ);
@@ -163,7 +163,7 @@ export function stubeVorn(g: Geo): void {
       scheibe(g, 0.26, x + 0.1, t + 0.006, z, C.gips, DRY, 10);
       torte(g, x + 0.1, Y + 0.7, z, 3, 0.18);
       // Zwei Teller, auf jedem eine Lage
-      for (const s of [-1, 1]) { scheibe(g, 0.15, x - 0.36 * s, t + 0.006, z + s * 0.27, C.papier, DRY, 9); torte(g, x - 0.36 * s, Y + 0.7, z + s * 0.27, 1, 0.1, { kirsche: false }); }
+      for (const s of [-1, 1]) { scheibe(g, 0.15, x - 0.36 * s, t + 0.0085, z + s * 0.27, C.papier, DRY, 9); torte(g, x - 0.36 * s, Y + 0.7, z + s * 0.27, 1, 0.1, { kirsche: false }); }
     } else {
       dreh(g, [[0.12, 0], [0.24, 0.1], [0.25, 0.2], [0.2, 0.17]], x, Y + 0.72, z, C.rost, { ...BLECH, seg: 11 });
       scheibe(g, 0.21, x, Y + 0.89, z, 0xf0c860, DRY, 11);
@@ -206,7 +206,7 @@ export function schlafFest(g: Geo): void {
   }
   BETTEN.forEach(([x, , z]) => {
     klotz(g, 1.06, 0.2, 2.3, x, u, z, 0x8f5f38, HOLZ);
-    klotz(g, 1.06, 0.62, 0.07, x, u, z - 1.18, C.holzDunkel, HOLZ);
+    klotz(g, 1.072, 0.62, 0.07, x, u, z - 1.18, C.holzDunkel, HOLZ);
     klotz(g, 0.98, 0.14, 2.2, x, u + 0.2, z, WARE.mehl, STOFF);
   });
 }

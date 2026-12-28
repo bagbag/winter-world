@@ -213,7 +213,7 @@ export class Folge {
     this.endEl.replaceChildren(h('div', { class: 'leine' },
       // „Noch einmal“ heißt hier: die ganze Geschichte. Das letzte Kapitel allein findet man bei den Kapiteln.
       big([SCHLUSSBILDER.nochmal], 'Noch einmal', () => this.start()),
-      many ? big(four(all), 'Filme', () => this.openWall()) : chapters.length > 1 && big(four(chapters), 'Kapitel', () => this.openWall()),
+      many ? big(four(all), 'Filme', () => this.openWall()) : chapters.length > 1 && big(four(chapters), 'Kapitel', () => this.hang({ episode: (this.episode ?? all[0]!).id, from: true })),
       big([SCHLUSSBILDER.welt], 'In meine Welt', () => this.leave(false))));
   }
   tick(): void {

@@ -97,8 +97,8 @@ const detail = (g: Geo): void => {
     fish(g, -0.75, 2.15, 0.012, 1.5, HUE.band);
   });
   // Tür hinten
-  g.box(0.95, 1.75, 0.06, -1.2, Y0 + 0.05, -D / 2 + 0.02, HUE.band, { snow: 0 });
-  dot(g, 0.22, -1.2, 1.5, -D / 2 - 0.02, 0xffc27a, { glow: 1.5, ry: Math.PI });
+  g.box(0.95, 1.75, 0.06, -1.2, Y0 + 0.05, -D / 2 + 0.015, HUE.band, { snow: 0 });
+  dot(g, 0.22, -1.2, 1.5, -D / 2 - 0.021, 0xffc27a, { glow: 1.5, ry: Math.PI });
   g.ball(0.05, -0.85, 0.95, -D / 2 - 0.03, HUE.brass, { snow: 0 }, 6);
   g.box(1.1, 0.12, 0.5, -1.2, 0, -D / 2 - 0.25, HUE.woodDark);
   g.at(-2.9, 1.45, 0, -Math.PI / 2, () => { lifebuoy.base(g); lifebuoy.detail(g); }, 0.95);
@@ -174,7 +174,7 @@ export const tinGoods = (g: Geo): void => {
   for (const [x, y] of [[0.52, 1.33], [0.7, 1.38], [0.62, 1.27]] as const) g.ball(0.032, x, y, back + 0.16, HUE.brass, {}, 6);
   g.at(-0.72, 1.4, back - 0.17, 0, () => {
     g.box(0.62, 0.3, 0.03, 0, -0.15, 0, HUE.ink, { stuff: 'stein' });
-    for (let i = 0; i < 4; i++) { const x = -0.21 + i * 0.14; dot(g, 0.045, x, 0.03, 0.017, 0x9fe0d8); dot(g, 0.034, x, 0.03, 0.0175, HUE.ink); stroke(g, [[x - 0.03, -0.07], [x - 0.008, -0.1], [x + 0.035, -0.035]], 0.011, 0.018, HUE.flour); }
+    for (let i = 0; i < 4; i++) { const x = -0.21 + i * 0.14; dot(g, 0.045, x, 0.03, 0.017, 0x9fe0d8); dot(g, 0.034, x, 0.03, 0.019, HUE.ink); stroke(g, [[x - 0.03, -0.07], [x - 0.008, -0.1], [x + 0.035, -0.035]], 0.011, 0.0195, HUE.flour); }
   });
 };
 export const snackbar = still({

@@ -58,7 +58,7 @@ export const siebhaus: Model<SiebState> = {
     for (const s of [-1, 1]) g.box(0.16, H, DZ - 0.32, s * (W / 2 - 0.08), 0.2, 0, C.creme, DRY);
     slab(g, [[-W / 2, 0.2], [W / 2, 0.2], [W / 2, H + 0.2], [-W / 2, H + 0.2]], 0.16, 0, 0, F - 0.08, C.creme, { snow: 0, holes: [[[-CW / 2, 0.3], [CW / 2, 0.3], [CW / 2, CH], [CW / 2 - 0.5, CH + 0.45], [-CW / 2 + 0.5, CH + 0.45], [-CW / 2, CH]]] });
     // Oberteil geschlossen: Deckel und Laschen
-    g.box(W, 0.12, DZ, 0, H + 0.14, 0, 0xe2d3b4, { snow: 0.8 });
+    g.box(W + 0.016, 0.12, DZ + 0.016, 0, H + 0.14, 0, 0xe2d3b4, { snow: 0.8 });
     g.box(W, 0.1, 1.9, 0, H + 0.5, F + 0.5, C.creme, { rx: 0.5, snow: 0.7 });
     g.box(1.6, 0.1, DZ - 0.2, -W / 2 - 0.45, H + 0.62, 0, C.creme, { rz: -0.55, snow: 0.7 });
     g.box(W - 0.4, 0.1, 1.4, 0, H + 0.55, -F - 0.3, 0xe2d3b4, { rx: -0.6, snow: 0.7 });

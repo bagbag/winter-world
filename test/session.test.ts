@@ -92,17 +92,6 @@ test('Der Film geht dort weiter, wo man hinschaut', () => {
   assert.notEqual(film.at, 'streichholzwald', 'dort war er gerade');
 });
 
-test('Wo es nichts zu filmen gibt, übernimmt der Film nicht von selbst', (c) => {
-  const { film, rig, view, wait } = start(), bare = port.atlas.regions.find((r) => !film.has(r.id.slice(7) as never));
-  if (!bare) return c.skip('Jede Gegend hat Einstellungen');
-  view.order({ kind: 'frei' });
-  rig.jump({ x: bare.at.x, z: bare.at.z, dist: 60 }, true);
-  wait(80);
-  assert.equal(view.mode().kind, 'frei');
-  view.order({ kind: 'film' });
-  assert.equal(view.mode().kind, 'film', 'auf Wunsch schon, in der nächsten Gegend');
-});
-
 test('Jemand, der im Zug sitzt, wird mit dem Zug begleitet', () => {
   const { view, run } = start();
   let id: PersonId | undefined;

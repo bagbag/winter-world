@@ -33,11 +33,11 @@ export function bank(g: Geo, x: number, z: number, ry: number): void {
   });
 }
 /** Flaches Pflaster, darauf geht man eben */
-function pflaster(g: Geo, x0: number, x1: number, z0: number, z1: number, seed: number, da: (x: number, z: number) => boolean): void {
+function pflaster(g: Geo, x0: number, x1: number, z0: number, z1: number, seed: number, da: (x: number, z: number) => boolean, hub = 0): void {
   const r = makeRng(seed);
   for (let z = z0, i = 0; z < z1; z += 0.42, i++) for (let x = x0 + (i % 2) * 0.3; x < x1; x += 0.6) {
     if (!da(x, z) || r() < 0.06) continue;
-    g.box(0.56, 0.05, 0.38, x + r() * 0.02, -0.018 + r() * 0.008, z, [0xb9ada0, 0xa89c90, 0xc6baa9, 0x9d9389][Math.floor(r() * 4)]!, { snow: 0.52 });
+    g.box(0.56, 0.05, 0.38, x + r() * 0.02, hub - 0.018 + r() * 0.008, z, [0xb9ada0, 0xa89c90, 0xc6baa9, 0x9d9389][Math.floor(r() * 4)]!, { snow: 0.52 });
   }
 }
 
@@ -70,7 +70,8 @@ export function platzGrund(g: Geo): void {
 
 export function platzNah(g: Geo): void {
   pflaster(g, -29.1, -24.2, -17.6, -11.9, 5, (x, z) => x + 29.5 > (z + 17) * 0.2 && Math.hypot(x - BRUNNEN.x, z - BRUNNEN.z) > 1.1 && !(x > -24.4 && z < -13.4));
-  pflaster(g, -24.1, -19.4, -13.25, -11.85, 6, () => true);
+  // Überlappt das erste Feld und liegt darum tiefer.
+  pflaster(g, -24.1, -19.4, -13.25, -11.85, 6, () => true, -0.011);
   // Eis am Brunnen: Zapfen am Schirm, zwei Strahlen mitten im Fallen
   const r = makeRng(9), c = Math.cos(0.35), s = Math.sin(0.35), sx = BRUNNEN.x + 0.2 * c + 0.14 * s, sz = BRUNNEN.z - 0.2 * s + 0.14 * c;
   for (let i = 0; i < 34; i++) { const a = (i / 34) * Math.PI * 2, l = 0.12 + r() ** 2 * 0.5; g.cone(0.02 + l * 0.07, -l, sx + Math.cos(a) * 0.75, 2.36, sz + Math.sin(a) * 0.75, 0xcfe9f6, DRY, 5); }
@@ -116,7 +117,7 @@ function fahrrad(g: Geo, x: number, z: number, ry: number): void {
   g.at(x, 0, z, ry, () => {
     const R = 0.3, blau = 0x2f5d7a;
     for (const k of [-0.48, 0.48]) { g.torus(R, 0.02, k, R + 0.02, 0, 0x1d1b1a, { snow: 0.5 }); for (let i = 0; i < 4; i++) g.beam([k - Math.cos(i * 0.785) * R, R + 0.02 - Math.sin(i * 0.785) * R, 0], [k + Math.cos(i * 0.785) * R, R + 0.02 + Math.sin(i * 0.785) * R, 0], 0.005, 0xb9b9b9, DRY); }
-    for (const [a, b] of [[[-0.48, 0.32], [-0.08, 0.3]], [[-0.48, 0.32], [-0.18, 0.72]], [[-0.18, 0.76], [-0.08, 0.3]], [[-0.08, 0.3], [0.34, 0.68]], [[-0.18, 0.66], [0.34, 0.72]], [[0.48, 0.32], [0.32, 0.92]]] as const) g.beam([a[0], a[1], 0], [b[0], b[1], 0], 0.02, blau, DRY);
+    for (const [a, b] of [[[-0.48, 0.32], [-0.08, 0.3]], [[-0.48, 0.32], [-0.18, 0.72]], [[-0.18, 0.76], [-0.08, 0.3]], [[-0.08, 0.3], [0.34, 0.68]], [[-0.18, 0.66], [0.34, 0.72]], [[0.48, 0.32], [0.32, 0.92]]] as const) g.beam([a[0], a[1], 0], [b[0], b[1], 0], 0.017, blau, DRY);
     g.beam([0.3, 0.92, -0.22], [0.3, 0.92, 0.22], 0.016, 0x2a2521, DRY);
     g.ball(0.11, -0.19, 0.82, 0, C.rot, { sx: 1.4, sy: 0.55, snow: 0.3 }, 8);
     g.ball(0.035, -0.32, 0.86, 0, 0xf6efe0, DRY, 6);
@@ -142,8 +143,8 @@ export function hofGrund(g: Geo): void {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       g.at(Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72, a, () => {
-        g.box(0.62, 0.06, 0.36, 0, 0.42, 0, C.holzHell, { snow: i % 3 ? 0.4 : 1 });
-        g.box(0.07, 0.42, 0.3, 0.27, 0, 0, C.eisen, DRY);
+        g.box(0.62, 0.06, 0.36, 0, 0.42 + (i % 2) * 0.004, 0, C.holzHell, { snow: i % 3 ? 0.4 : 1 });
+        g.box(0.07, 0.425, 0.3, 0.27, 0, 0, C.eisen, DRY);
       });
     }
   });

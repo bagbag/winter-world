@@ -84,9 +84,9 @@ export function drawWall(p: Pen, l: Look, contour: readonly P2[], list: readonly
     if (q.as === 'fenster') windowAt(p, l, q, r, o.plain ?? false);
     else if (q.as === 'blind') {
       plate(p.trim, q.w, q.h, 0.05, q.x, q.y, -0.12, shade(l.doorC, 0.8), HOLZ);
-      ring(p.trim, q.w, q.h, 0.08, 0.04, q.x, q.y, 0, l.trimC);
+      ring(p.trim, q.w, q.h, 0.08, 0.045, q.x, q.y, 0, l.trimC);
       p.near.ball(0.035, q.x + q.w * 0.36, q.y + 0.72, -0.05, 0xc9a24a, { snow: 0 }, 5);
-      p.trim.box(q.w + 0.3, 0.1, 0.4, q.x, 0, 0.2, 0x8d877f, STEIN);
+      p.trim.box(q.w + 0.3, 0.108, 0.4, q.x, 0, 0.2, 0x8d877f, STEIN);
     }
   }
 }
@@ -94,7 +94,8 @@ export function drawWall(p: Pen, l: Look, contour: readonly P2[], list: readonly
 export function windowAt(p: Pen, l: Look, q: Opening, r: Rng, plain: boolean): void {
   const { x, y, w, h } = q, t = p.trim, style = p.h.style;
   p.win(x, y + h / 2, -REVEAL + 0.02, w, h, q.kind, r());
-  plate(t, w + 0.18, 0.07, 0.13, x, y - 0.07, 0, style === 'fachwerk' ? l.timber : l.trimC, style === 'fachwerk' ? HOLZ : STEIN);
+  // Die Bank deckt den unteren Rahmenschenkel ganz zu und steht oben wie unten etwas über.
+  plate(t, w + 0.18, 0.08, 0.13, x, y - 0.075, 0, style === 'fachwerk' ? l.timber : l.trimC, style === 'fachwerk' ? HOLZ : STEIN);
   if (style === 'backstein') t.add(archShape(w + 0.18, 0.1, 0.12, 0.05), x, y + h, 0, 1, 1, 1, l.trimC, { snow: 0.3 });
   else if (style === 'putz' && !plain) {
     ring(t, w, h, 0.08, 0.035, x, y, 0, l.trimC);
@@ -139,12 +140,12 @@ export function sprigBox(p: Pen, x: number, y: number, w: number, r: Rng): void 
 
 /* -------------------------------------------------------------- Fachwerk */
 
-/** Waagerechtes Stück zwischen a und b, unterbrochen durch Öffnungen, die y schneiden */
+/** Waagerechtes Stück zwischen a und b, unterbrochen durch Öffnungen, die y schneiden. Es endet hinter deren Rahmen, nicht bündig mit ihm. */
 export function spans(a: number, b: number, y: number, list: readonly Opening[]): P2[] {
   let out: P2[] = [[a, b]];
   for (const q of list) {
     if (y <= q.y + 0.01 || y >= q.y + q.h - 0.01) continue;
-    const x0 = q.x - q.w / 2, x1 = q.x + q.w / 2;
+    const x0 = q.x - q.w / 2 - 0.01, x1 = q.x + q.w / 2 + 0.01;
     out = out.flatMap(([u, v]): P2[] => (x1 <= u || x0 >= v ? [[u, v]] : [[u, Math.min(v, x0)], [Math.max(u, x1), v]])).filter(([u, v]) => v - u > 0.08);
   }
   return out;
@@ -225,25 +226,27 @@ export function articulate(p: Pen, l: Look, F: Frame, walls: { side: Side; ry: n
         // Zahnfries unter der Traufe
         const n = Math.round(S / 0.3);
         for (let i = 0; i < n; i++) plate(W.side === 'vorn' ? t : p.near, 0.13, 0.13, 0.06, ((i + 0.5) / n - 0.5) * S, F.top - 0.24, z, shade(l.wall, 0.82), MAUER);
+        const used: P2[] = [];
         if (W.side !== 'hinten') for (let i = 0; i < 3; i++) {
           // Einzelne Läufer stehen in kleinen Gruppen vor, dicht an der Hausecke, wo kein Fenster ist
           const x = (r() < 0.5 ? -1 : 1) * (S / 2 - 0.55), y = 0.6 + Math.floor((r() * (F.top - 1.6)) / 0.08) * 0.08;
-          if (W.list.flat().some((q) => Math.abs(q.x - x) < q.w / 2 + 0.36 && y > q.y - 0.3 && y < q.y + q.h + 0.35)) continue;
+          if (W.list.flat().some((q) => Math.abs(q.x - x) < q.w / 2 + 0.36 && y > q.y - 0.3 && y < q.y + q.h + 0.35) || used.some(([a, b]) => a === x && Math.abs(b - y) < 0.2)) continue;
+          used.push([x, y]);
           for (let k = 0; k < 4; k++) plate(p.near, 0.17, 0.06, 0.01, x + ((k % 2) - 0.5) * 0.19 + (k >> 1) * 0.09, y + (k >> 1) * 0.08, z, shade(l.wall, k % 3 ? 0.9 : 1.12), MAUER);
         }
       } else if (style === 'putz') {
-        for (const s of [-1, 1]) for (let y = 0.36, i = 0; y < F.top - 0.4; y += 0.36, i++) plate(W.side === 'hinten' ? p.near : t, i % 2 ? 0.26 : 0.38, 0.3, 0.035, s * (S / 2 - (i % 2 ? 0.13 : 0.19)), y, z, l.trimC, STEIN);
+        for (const s of [-1, 1]) for (let y = 0.36, i = 0; y < F.top - 0.4; y += 0.36, i++) plate(W.side === 'hinten' ? p.near : t, i % 2 ? 0.26 : 0.38, 0.3, 0.03, s * (S / 2 - (i % 2 ? 0.13 : 0.19)), y, z, l.trimC, STEIN);
         plate(t, S + 0.1, 0.16, 0.09, 0, F.top - 0.22, z, l.trimC, STEIN);
         if (F.floors > 1) plate(t, S + 0.06, 0.1, 0.06, 0, floorBase(F, 1) - 0.02, z, l.trimC, STEIN);
       } else if (style === 'holz' && !chalet) {
         for (const s of [-1, 1]) plate(t, 0.16, F.top - 0.1, 0.05, s * (S / 2 - 0.08), 0.1, z, l.trimC, HOLZ);
-        plate(t, S, 0.12, 0.055, 0, F.top - 0.14, z, l.trimC, HOLZ);
-        if (F.floors > 1) plate(t, S, 0.12, 0.055, 0, floorBase(F, 1) - 0.06, z, l.trimC, HOLZ);
+        plate(t, S + 0.01, 0.12, 0.055, 0, F.top - 0.14, z, l.trimC, HOLZ);
+        if (F.floors > 1) plate(t, S + 0.01, 0.12, 0.055, 0, floorBase(F, 1) - 0.06, z, l.trimC, HOLZ);
         const n = Math.round(S / 0.36), g = W.side === 'vorn' ? t : p.near;
         for (let i = 1; i < n; i++) {
           const x = (i / n - 0.5) * S;
           for (let f = 0; f < F.floors; f++) {
-            const hit = W.list[f]!.find((q) => Math.abs(x - q.x) < q.w / 2 + 0.1), y0 = floorBase(F, f) + 0.02, y1 = floorTop(F, f) - 0.12;
+            const hit = W.list[f]!.find((q) => Math.abs(x - q.x) < q.w / 2 + (q.as === 'fenster' ? 0.1 : 0.17)), y0 = floorBase(F, f) + 0.02, y1 = floorTop(F, f) - 0.12;
             if (!hit) plate(g, 0.055, y1 - y0, 0.025, x, y0, z, shade(l.wall, 0.86), HOLZ);
             else if (hit.as === 'fenster') plate(g, 0.055, hit.y - 0.09 - y0, 0.025, x, y0, z, shade(l.wall, 0.86), HOLZ);
           }
@@ -253,7 +256,7 @@ export function articulate(p: Pen, l: Look, F: Frame, walls: { side: Side; ry: n
         plate(t, S + 0.1, 0.16, 0.08, 0, y0 - 0.08, z, l.timber, HOLZ);
         for (let y = y0 + 0.3; y < F.top - 0.1; y += 0.27) for (const [a, b] of spans(-S / 2, S / 2, y + 0.03, W.list[1]!)) plate(t, b - a, 0.05, 0.03, (a + b) / 2, y, z, shade(l.wall, 0.74), HOLZ);
         // Balkenköpfe an der Ecke
-        for (const s of [-1, 1]) for (let y = y0 + 0.14; y < F.top - 0.2; y += 0.54) p.near.box(0.16, 0.16, 0.14, s * (S / 2 - 0.08), y, z + 0.06, l.timber, HOLZ);
+        for (const s of [-1, 1]) for (let y = y0 + 0.14; y < F.top - 0.2; y += 0.54) p.near.box(0.16, 0.16, 0.14, s * (S / 2 - 0.07), y, z + 0.06, l.timber, HOLZ);
       }
     });
   }
@@ -271,7 +274,7 @@ export function doorway(p: Pen, l: Look, z: number, r: Rng): void {
     n.box(0.18, 0.46, 0.07, -0.2, y + 0.7, -NICHE + 0.06, 0x44607a, { snow: 0 });
     n.box(0.15, 0.34, 0.07, 0.2, y + 0.82, -NICHE + 0.06, 0xb5342f, { snow: 0 });
     // Rahmen
-    if (style !== 'fachwerk') ring(t, W, H, 0.13, 0.07, 0, y, 0, l.trimC);
+    if (style !== 'fachwerk') ring(t, W, H, 0.13, 0.076, 0, y, 0, l.trimC);
     p.form.box(1.15, 0.14, 0.55, 0, -0.02, 0.25, 0x8d877f, STEIN);
     n.box(0.62, 0.02, 0.32, 0, 0.12, 0.3, [0x7a5236, 0x6b6f58, 0x8a4a3c][Math.floor(r() * 3)]!, { snow: 0.3 });
     if (l.porch || role === 'club' || role === 'gasthof' || role === 'bäckerei' || role === 'post' || role === 'schule' || l.shop) return;
@@ -282,10 +285,10 @@ export function doorway(p: Pen, l: Look, z: number, r: Rng): void {
       for (const s of [-1, 1]) rod(t, [s * 0.56, 1.56, 0.03], [s * 0.56, 1.86, 0.36], 0.03, l.timber, { snow: 0 });
     } else if (u < 0.75) {
       for (const s of [-1, 1]) t.box(0.86, 0.06, 0.5, s * 0.36, 1.98, 0.24, l.roofC, { rz: -s * 0.62, snow: 1 });
-      t.box(1.3, 0.08, 0.46, 0, 1.75, 0.23, l.trimC, HOLZ);
+      t.box(1.3, 0.08, 0.46, 0, 1.756, 0.226, l.trimC, HOLZ);
     } else {
       plate(t, 1.34, 0.12, 0.24, 0, 1.84, 0, l.trimC, STEIN);
-      plate(t, 0.22, 0.26, 0.12, 0, 1.68, 0, l.trimC, STEIN);
+      plate(t, 0.22, 0.265, 0.12, 0, 1.675, 0, l.trimC, STEIN);
     }
   });
 }

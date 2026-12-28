@@ -71,10 +71,16 @@ const cloth = (g: Geo, x: number, w: number, front: number, back: number, r: num
   const path: P2[] = [...[1, 0.8, 0.6, 0.4, 0.2].map((k): P2 => [r + 0.02 + 0.03 * k, -front * k]), ...steps(6).map((k): P2 => { const a = (k / 6) * Math.PI; return [Math.cos(a) * (r + 0.02), Math.sin(a) * (r + 0.02)]; }), ...[0.25, 0.5, 0.75, 1].map((k): P2 => [-r - 0.02 - 0.03 * k, -back * k])];
   grid(g, steps(n, x - w / 2, x + w / 2), steps(path.length - 1), (u, k) => [u, path[k]![1], path[k]![0] + (path[k]![1] < 0 ? Math.sin(u * 7) * 0.035 : 0)], 0, { snow: 0, both: true, cell: paint });
 };
+/** Jede Ecke um `k` von der Mitte der Figur weg */
+const weiter = (p: readonly P2[], k: number): P2[] => {
+  const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
+  return p.map(([a, b]): P2 => [a + Math.sign(a - cx) * k, b + Math.sign(b - cy) * k]);
+};
 /** Kleidungsstück als flache Form, mit zwei Klammern vorn am Rohr */
 const pinned = (g: Geo, x: number, p: readonly P2[], color: number, r: number, clips: readonly number[], trim?: readonly (readonly [readonly P2[], number])[]): void => {
   put(g, plate(p, 0.045), x, -r - 0.02, r + 0.02, color, DRY);
-  for (const [q, c] of trim ?? []) put(g, plate(q, 0.06), x, -r - 0.02, r + 0.013, c, DRY);
+  // Besatz 5 mm über den Stoff hinaus, sonst liegen Kanten und Seiten aufeinander
+  for (const [q, c] of trim ?? []) put(g, plate(weiter(q, 0.005), 0.06), x, -r - 0.02, r + 0.013, c, DRY);
   for (const k of clips) g.box(0.07, 0.24, 0.1, x + k, -r - 0.12, r + 0.045, C.holz, DRY);
 };
 const SOCK: readonly P2[] = [[-0.15, 0], [0.15, 0], [0.15, -0.55], [0.42, -0.72], [0.4, -0.92], [0.02, -0.95], [-0.15, -0.75]];

@@ -55,11 +55,11 @@ const grund = (g: Geo): void => {
   mauer(g, MAUER);
   const n = new Netz(), holz = new Netz();
   // Kranz mit Kragsteinen, nur wo die Wand noch hoch genug steht
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; if (krone(a) > KRANZ + 0.3) keil(n, a - 0.05, a + 0.05, 2.02, 2.27, KRANZ - 0.34, KRANZ, F.werkstein); }
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; if (krone(a) > KRANZ + 0.3) keil(n, a - 0.05, a + 0.05, 2.02, 2.27, KRANZ - 0.34, KRANZ + 0.006, F.werkstein); }
   // Spindel und Stufen
   for (let i = 0; i < TREPPE.stufen; i++) {
     const a = TREPPE.von - i * TREPPE.winkel, y = (i + 1) * TREPPE.hoch;
-    keil(n, a, a - TREPPE.winkel - 0.03, SPINDEL - 0.04, INNEN + 0.01, y - 0.27, y, i % 3 ? F.werksteinDunkel : F.werkstein);
+    keil(n, a, a - TREPPE.winkel - 0.03, SPINDEL - 0.04, INNEN + 0.01, y - 0.27, y - 0.006, i % 3 ? F.werksteinDunkel : F.werkstein);
   }
   n.in(g, { snow: 0.12 });
   g.cyl(SPINDEL, SPINDEL, PODEST + 0.3, 0, -0.3, 0, F.werksteinDunkel, { snow: 0.4 }, 8);
@@ -67,11 +67,11 @@ const grund = (g: Geo): void => {
   // Gewände der Tür
   const gewaende = new Netz();
   for (const u of [TUER.u0, TUER.u1]) for (let i = 0; i < 5; i++) keil(gewaende, u - 0.05, u + 0.05, 1.9, 2.36, i * 0.4 + 0.01, i * 0.4 + 0.39, i % 2 ? F.werkstein : F.werksteinDunkel);
-  keil(gewaende, TUER.u0 - 0.11, TUER.u1 + 0.11, 1.9, 2.38, 2, 2.34, F.werkstein);
+  keil(gewaende, TUER.u0 - 0.11, TUER.u1 + 0.11, 1.9, 2.38, 1.994, 2.34, F.werkstein);
   gewaende.in(g, { snow: 0.8 });
   // Podest: Bohlen als Keile, darunter Kragbalken
   const m = 13, bis = AN + TAU;
-  for (let i = 0; i < m; i++) keil(holz, LOCH + ((bis - LOCH) * i) / m + 0.006, LOCH + ((bis - LOCH) * (i + 1)) / m - 0.006, SPINDEL - 0.03, INNEN + 0.02, PODEST - 0.12, PODEST, [F.brett, 0x7f5836, 0x9a6d46][i % 3]!);
+  for (let i = 0; i < m; i++) keil(holz, LOCH + ((bis - LOCH) * i) / m + 0.006, LOCH + ((bis - LOCH) * (i + 1)) / m - 0.006, SPINDEL - 0.03, INNEN + 0.02, PODEST - 0.12, PODEST + 0.006, [F.brett, 0x7f5836, 0x9a6d46][i % 3]!);
   // Kammer: Vorderwand aus Brettern mit Tür und Fenster
   const wand = (s0: number, s1: number, y0: number, y1: number, c: number, t = 0.05): void => holz.block([K(s0, y0, t), K(s1, y0, t), K(s1, y1, t), K(s0, y1, t), K(s0, y0, 0), K(s1, y0, 0), K(s1, y1, 0), K(s0, y1, 0)], c);
   const bretter = 15;
@@ -85,7 +85,7 @@ const grund = (g: Geo): void => {
   for (const [s0, s1, y0, y1] of [[-rand, f0, 0, HAUS + 0.04], [f1, rand, 0, HAUS + 0.04], [f0, f1, 0, FENSTER.y], [f0, f1, FENSTER.y + FENSTER.h, HAUS + 0.04]] as const) wand(s0, s1, y0, y1, F.brettDunkel, -0.012);
   // Eckpfosten schließen den Spalt zur runden Mauer.
   for (const s of [-1, 1]) {
-    const e = ([[0, 0.06], [HAUS, 0.06], [HAUS, -0.22], [0, -0.22]] as const).flatMap(([y, t]) => [K(s * (BREIT / 2 - 0.03), y, t), K(s * (BREIT / 2 + 0.12), y, t)]);
+    const e = ([[0, 0.06], [HAUS - 0.006, 0.06], [HAUS - 0.006, -0.22], [0, -0.22]] as const).flatMap(([y, t]) => [K(s * (BREIT / 2 - 0.03), y, t), K(s * (BREIT / 2 + 0.12), y, t)]);
     holz.block([0, 1, 3, 2, 6, 7, 5, 4].map((i) => e[i]!), F.brettDunkel);
   }
   wand(KTUER.s - KTUER.w / 2 - 0.06, KTUER.s + KTUER.w / 2 + 0.06, 0, KTUER.h + 0.04, 0x6f7d74, 0.03);
@@ -143,7 +143,7 @@ const nah = (g: Geo): void => {
   const b = ring(2.16, 2.52, 0);
   g.beam([b[0] + 0.12, 0.3, b[2]], [b[0] - 0.12, 1.35, b[2] + 0.02], 0.024, F.brettHell, DRY); g.cone(0.13, 0.4, b[0] + 0.16, 0, b[2], F.stroh, { snow: 0.1 }, 8);
   // Herabgefallenes am Fuß
-  for (let i = 0; i < 15; i++) { const a = -0.75 + wurf(i, 61) * 1.9, r = 2.5 + wurf(i, 62) * 1.1; brocken(g, Math.sin(a) * r, -0.1, Math.cos(a) * r, 0.25 + wurf(i, 63) * 0.4, i + 300); }
+  for (let i = 0; i < 15; i++) { const a = -0.75 + wurf(i, 61) * 1.9, r = 2.5 + wurf(i, 62) * 1.1; brocken(g, Math.sin(a) * r, -0.1 - i * 0.004, Math.cos(a) * r, 0.25 + wurf(i, 63) * 0.4, i + 300); }
   // Eiszapfen am Sturz und unter dem Kranz
   for (let i = 0; i < 16; i++) { const a = 2.4 + wurf(i, 71) * 2.4, h = 0.18 + wurf(i, 72) * 0.4, p = ring(a, 2.2, KRANZ); g.cone(0.035, -h, p[0], KRANZ - 0.02, p[2], 0xcfe6f2, { snow: 0.2 }, 5); }
 };

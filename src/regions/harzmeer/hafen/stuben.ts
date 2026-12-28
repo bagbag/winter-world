@@ -88,12 +88,12 @@ export const officeLoose = (g: Geo): void => g.at(OFFICE.x, 0, OFFICE.z, 0, () =
     g.box(0.44, 0.012, 0.29, 0, 0, 0, HUE.paper, { stuff: 'stoff' });
     for (const s of [-1, 1]) {
       g.box(0.205, 0.022, 0.265, s * 0.104, 0.012, 0, 0xe2d6bc);
-      patch(g, 0.2, 0.26, s * 0.103, 0.036, 0, 0xfaf3e2, { rx: -Math.PI / 2 });
+      patch(g, 0.2, 0.26, s * 0.103, 0.0375, 0, 0xfaf3e2, { rx: -Math.PI / 2 });
       for (let i = 0; i < 3; i++) {
-        if (s < 0 || i < 2) digits(g, 0, s * 0.103 + 0.05, 0.0375, -0.08 + i * 0.075, 0.05, 0x23415c, 'liegend');
-        patch(g, 0.09, 0.006, s * 0.103 - 0.04, 0.0375, -0.075 + i * 0.075, 0x8a7a68, { rx: -Math.PI / 2 });
+        if (s < 0 || i < 2) digits(g, 0, s * 0.103 + 0.05, 0.039, -0.08 + i * 0.075, 0.05, 0x23415c, 'liegend');
+        patch(g, 0.09, 0.006, s * 0.103 - 0.04, 0.039, -0.075 + i * 0.075, 0x8a7a68, { rx: -Math.PI / 2 });
       }
-      for (const z of [0.1, 0.112]) if (s < 0) patch(g, 0.16, 0.004, s * 0.103, 0.0375, z, HUE.band, { rx: -Math.PI / 2 });
+      for (const z of [0.1, 0.112]) if (s < 0) patch(g, 0.16, 0.004, s * 0.103, 0.039, z, HUE.band, { rx: -Math.PI / 2 });
     }
     g.cyl(0.006, 0.004, 0.17, 0.13, -0.045, 0.06, HUE.band, { rz: 1.5, ry: 0.5 }, 5);
   });
@@ -131,10 +131,10 @@ export const officeLoose = (g: Geo): void => g.at(OFFICE.x, 0, OFFICE.z, 0, () =
   // Bild der Pinzette: der große Kollege, im Urlaub
   g.at(0.24, 1.2, -OD, 0, () => {
     g.box(0.36, 0.44, 0.025, 0, 0, 0.012, HUE.wood, { stuff: 'holz' });
-    patch(g, 0.3, 0.38, 0, 0.22, 0.026, 0x9fcbe0);
-    patch(g, 0.3, 0.1, 0, 0.08, 0.027, HUE.sand);
-    dot(g, 0.04, 0.09, 0.33, 0.0275, HUE.rule);
-    for (const s of [-1, 1]) stroke(g, [[-0.03, 0.36], [-0.03 + s * 0.045, 0.24], [-0.03 + s * 0.012, 0.09]], 0.018, 0.028, 0x5f6d76);
+    patch(g, 0.3, 0.38, 0, 0.22, 0.029, 0x9fcbe0);
+    patch(g, 0.3, 0.1, 0, 0.08, 0.031, HUE.sand);
+    dot(g, 0.04, 0.09, 0.33, 0.0315, HUE.rule);
+    for (const s of [-1, 1]) stroke(g, [[-0.03, 0.36], [-0.03 + s * 0.045, 0.24], [-0.03 + s * 0.012, 0.09]], 0.018, 0.032, 0x5f6d76);
   });
   // Tafel: Kreide und Schwamm; Taschenuhr mit einem Zeiger
   g.box(0.06, 0.02, 0.5, -OW + 0.06, 1.075, -0.05, HUE.wood, { stuff: 'holz' });
@@ -210,7 +210,7 @@ export const storeLoose = (g: Geo): void => {
   for (let i = 0; i < 5; i++) card(-0.27 + i * 0.014, -0.13 + i * 0.065, 1.9 - i * 0.16, i % 2 ? HUE.ink : HUE.band, i * 0.002);
   for (let i = 0; i < 4; i++) { patch(g, 0.085, 0.12, cx + 0.27, table + 0.006 + i * 0.002, cz - 0.1 + i * 0.02, HUE.band, { rx: -Math.PI / 2, ry: 1.5 + i * 0.12 }); }
   card(-0.02, 0.05, 0.4, HUE.band);
-  card(0.04, 0.02, -0.3, HUE.ink, 0.002);
+  card(0.04, 0.02, -0.3, HUE.ink, 0.004);
   for (let i = 0; i < 9; i++) match(g, [cx + 0.22 + (i % 3) * 0.03, table + 0.012 + Math.floor(i / 5) * 0.018, cz + 0.12 + i * 0.012], [cx + 0.32 + (i % 2) * 0.03, table + 0.012 + Math.floor(i / 5) * 0.018, cz + 0.14 + i * 0.013], 0.008);
   match(g, [cx - 0.22, table + 0.01, cz + 0.24], [cx - 0.12, table + 0.01, cz + 0.27], 0.008);
   oilLamp(g, CARD_FLAME[0], table, CARD_FLAME[2], HUE.rule, 1.05);
@@ -223,7 +223,7 @@ export const storeLoose = (g: Geo): void => {
   glove(0.72, -1);
   glove(0.9, 1);
   g.box(0.025, 0.09, 0.03, 0.81, at(0.81) - 0.05, L, HUE.wood);
-  for (const [x, c] of [[-0.75, HUE.rule], [-0.55, HUE.paper], [1.35, 0xe08a3a]] as const) { g.box(0.09, 0.2, 0.04, x, at(x) - 0.2, L, c, { stuff: 'stoff' }); g.box(0.15, 0.08, 0.04, x + 0.03, at(x) - 0.27, L, c, { stuff: 'stoff' }); g.box(0.092, 0.03, 0.042, x, at(x) - 0.05, L, HUE.flour, { stuff: 'stoff' }); }
+  for (const [x, c] of [[-0.75, HUE.rule], [-0.55, HUE.paper], [1.35, 0xe08a3a]] as const) { g.box(0.09, 0.2, 0.04, x, at(x) - 0.2, L, c, { stuff: 'stoff' }); g.box(0.15, 0.08, 0.04, x + 0.03, at(x) - 0.27, L, c, { stuff: 'stoff' }); g.box(0.092, 0.03, 0.048, x, at(x) - 0.05, L, HUE.flour, { stuff: 'stoff' }); }
   // Kissen in der Hängematte; ihr Becher hängt am Haken, sie zieht ihn hoch
   polster(g, 0.3, 0.1, 0.34, 1.5, 1.64, -1.9, HUE.cream, { rz: -0.3 });
   polster(g, 0.7, 0.08, 0.42, 2.12, 1.53, -1.9, HUE.glass, { rz: 0.12 });

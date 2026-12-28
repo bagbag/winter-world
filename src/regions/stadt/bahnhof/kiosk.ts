@@ -168,7 +168,7 @@ export const kiosk: GlassModel<KioskState> = {
         const { x, z, ry } = face(i), a = side(i), open = OPEN.includes(i);
         f.box(W, open ? 0.72 : H - F, 0.09, x, F, z, GREEN, { ry });
         f.cyl(0.055, 0.055, H - F, Math.sin(a) * R, F, Math.cos(a) * R, C.rahmen, {}, 7);
-        f.box(W + 0.04, 0.24, 0.13, x * 1.01, H - 0.24, z * 1.01, i % 2 ? GREEN : 0x3b7c68, { ry });
+        f.box(W + 0.04, 0.24 + (i % 2) * 0.004, 0.13, x * 1.01, H - 0.24 - (i % 2) * 0.004, z * 1.01, i % 2 ? GREEN : 0x3b7c68, { ry });
       }
     })(g);
     // Zwiebelhaube mit Schneemütze
@@ -216,7 +216,7 @@ export const kiosk: GlassModel<KioskState> = {
             const sky = [0x8fc3dd, 0xf2d59a, 0xd9e6ee, 0xf0b48a, 0x9fb4d6][(r + s * 2) % 5]!, land = [0x2f6b9a, 0x7fa364, 0xf4f2ee, 0x7a4a3a, 0x3f7a4d][(r * 2 + s) % 5]!;
             g.box(0.21, 0.15, 0.01, 0, 0.385 + r * 0.19, 0.115, C.papier, { rx: -0.12 });
             g.box(0.18, 0.12, 0.01, 0, 0.4 + r * 0.19, 0.12, sky, { rx: -0.12, glow: 0.1 });
-            g.box(0.18, 0.045, 0.012, 0, 0.4 + r * 0.19, 0.126, land, { rx: -0.12, glow: 0.1 });
+            g.box(0.17, 0.045, 0.012, 0, 0.4 + r * 0.19, 0.126, land, { rx: -0.12, glow: 0.1 });
             g.ball(0.016, -0.05 + ((r + s) % 3) * 0.05, 0.49 + r * 0.19, 0.12, (r + s) % 2 ? 0xffe9a0 : 0xc8302a, { sz: 0.6 }, 6);
           }
         });

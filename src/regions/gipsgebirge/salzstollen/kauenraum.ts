@@ -26,7 +26,7 @@ export function kaueFest(g: Geo): void {
   slab(g, Array.from({ length: 48 }, (_, i) => round(i / 48, 0.97)), 0.12, 0, 0.08, 0, 0x9a6b40, { rx: Math.PI / 2, snow: 0, stuff: 'latten' });
   const y = H + Math.sin(TILT) * HD + 0.05, z = -HD + Math.cos(TILT) * HD;
   slab(g, Array.from({ length: 48 }, (_, i) => { const [a, b] = round(i / 48, 1.03); return [a * 0.93, b * 0.9] as const; }), 0.32, 0, y - 0.02, z, 0xe4d2ac, { rx: Math.PI / 2 - TILT, snow: 0, stuff: 'putz' });
-  g.box(HW * 1.8, 0.12, 0.12, 0, 3.72, -0.2, C.holzDunkel, HOLZ);
+  g.box(HW * 1.8, 0.12, 0.11, 0, 3.72, -0.2, C.holzDunkel, HOLZ);
   for (const s of [-1, 1]) g.box(0.12, 0.9, 0.12, s * 3.55, H - 0.1, -0.2, C.holzDunkel, HOLZ);
   // Bank, Tisch und Korkhocker
   g.box(5.9, 0.1, 0.6, -0.47, 0.55, -1.8, C.holz, HOLZ);
@@ -71,11 +71,11 @@ export function kaueNah(g: Geo): void {
     g.cyl(0.29, 0.29, 0.01, 0, 0.875, 0, 0x9fc4cc, BLECH, 12);
     g.box(0.16, 0.07, 0.1, 0.32, 0.75, 0.2, C.salz, { snow: 0, stuff: 'schnee' });
     g.box(0.3, 0.42, 0.02, -0.18, 0.31, 0.285, C.creme, STOFF);
-    for (const h of [0.36, 0.42]) g.box(0.31, 0.03, 0.022, -0.18, h, 0.285, C.faden, STOFF);
+    for (const h of [0.36, 0.42]) g.box(0.31, 0.03, 0.028, -0.18, h, 0.285, C.faden, STOFF);
   });
   // Pausentisch: angeschnittener Christstollen. Der andere Stollen.
   g.at(...TISCH, () => {
-    patch(g, 1.1, 0.5, -0.1, 0.713, 0, C.faden, { ...STOFF, rx: -Math.PI / 2 });
+    patch(g, 1.1, 0.5, -0.1, 0.715, 0, C.faden, { ...STOFF, rx: -Math.PI / 2 });
     stick(g, 1.2, 0.46, 0.03, -0.05, 0.73, 0, C.creme, { rx: -Math.PI / 2, ...HOLZ });
     g.ball(0.26, -0.22, 0.8, 0, 0xa96a34, { sx: 1.7, sy: 0.72, sz: 0.85, snow: 0, stuff: 'putz' }, 11);
     g.ball(0.25, -0.22, 0.86, 0, 0xd0c7b6, { sx: 1.66, sy: 0.6, sz: 0.78, snow: 0 }, 11);
@@ -98,7 +98,7 @@ function barbara(g: Geo, r: ReturnType<typeof makeRng>): void {
   for (const x of [-1.3, 0.5]) g.box(0.05, 0.16, 0.2, x, BORD - 0.21, z - 0.03, C.holzDunkel, HOLZ);
   g.at(-0.45, BORD, z, 0, () => {
     g.box(1.06, 0.05, 0.12, 0, 0, 0, C.holz, HOLZ);
-    for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * Math.PI; g.box(0.185, 0.05, 0.05, Math.cos(a) * 0.48, 0.03 + Math.sin(a) * 0.42, 0, C.holz, { ...HOLZ, rz: a + Math.PI / 2 }); }
+    for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * Math.PI; g.box(0.185, 0.05, i % 2 ? 0.042 : 0.05, Math.cos(a) * 0.48, 0.03 + Math.sin(a) * 0.42, 0, C.holz, { ...HOLZ, rz: a + Math.PI / 2 }); }
     for (let i = 0; i < 7; i++) { const a = ((i + 0.5) / 7) * Math.PI, x = Math.cos(a) * 0.5, y = 0.08 + Math.sin(a) * 0.45; g.box(0.03, 0.08, 0.03, x, y, 0, C.creme, DRY); g.cone(0.02, 0.055, x, y + 0.08, 0, LIT, { snow: 0, stuff: 'birne', glow: 2.6 }, 5); }
     // Zwei Bergleute tragen gekreuzte Löffel
     for (const s of [-1, 1]) { g.cyl(0.03, 0.05, 0.16, s * 0.2, 0.05, 0, C.petrol, DRY, 6); g.box(0.055, 0.055, 0.055, s * 0.2, 0.21, 0, 0xe2b48c, DRY); g.cyl(0.03, 0.045, 0.05, s * 0.2, 0.265, 0, C.dunkel, DRY, 6); g.beam([s * -0.09, 0.08, 0.02], [s * 0.09, 0.27, 0.02], 0.01, C.chrom, BLECH); }

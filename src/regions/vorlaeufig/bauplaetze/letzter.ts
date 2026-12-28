@@ -48,7 +48,7 @@ export const letzterPlatz: Model<LetzterState> = {
       for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.02, C.faden, DRY);
       hoop(g, 0.13, 0.025, 0.68, 1.24, 0.66, C.faden, { snow: 0, rx: Math.PI / 2 });
       g.box(0.32, 0.4, 0.015, 0.8, 0.22, 0.8, C.papier, { snow: 0, rz: 0.12 });
-      g.box(0.2, 0.035, 0.02, 0.82, 0.4, 0.803, C.graphit, { snow: 0, rz: 0.12 });
+      g.box(0.2, 0.035, 0.02, 0.82, 0.4, 0.806, C.graphit, { snow: 0, rz: 0.12 });
       // Der Faden läuft weiter und verlässt den Grundriss.
       g.beam([0.8, 0.62, 0.8], [1.5, 0.03, 1.5], 0.018, C.faden, DRY);
     });

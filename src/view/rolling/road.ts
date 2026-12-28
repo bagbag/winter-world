@@ -163,8 +163,8 @@ const ROOF: Readonly<Record<string, Draw>> = {
   geschenke: (g) => {
     for (const [x, y, z, w, h, d, c, k] of [[-0.17, 0.02, -0.3, 0.42, 0.3, 0.42, 0xb8443a, 0xf0dca8], [0.24, 0.02, -0.22, 0.34, 0.22, 0.5, 0x3f74b5, 0xf4f1ea], [0, 0.02, 0.24, 0.6, 0.2, 0.36, 0x4fa382, 0xf0c437], [-0.05, 0.31, -0.26, 0.3, 0.2, 0.3, 0xf0c437, 0xb8322c]] as const) {
       soft(g, w, h, d, x, y, z, c, shiny(0.25), 0.02);
-      g.box(w + 0.01, h + 0.01, 0.05, x, y, z, k);
-      g.box(0.05, h + 0.012, d + 0.01, x, y, z, k);
+      g.box(w + 0.01, h + 0.014, 0.05, x, y - 0.004, z, k);
+      g.box(0.05, h + 0.016, d + 0.01, x, y - 0.004, z, k);
       for (const s of [-1, 1]) pearl(g, 0.06, x + s * 0.055, y + h + 0.03, z, k, { sy: 0.6 });
     }
   },
@@ -340,7 +340,7 @@ const van: Look = {
     const c = paintOf('lieferwagen', r.hue);
     r.put('lieferwagen/lack', r.body, 0, 0, 0, 0, 0, 0, 1, 1, 1, c);
     r.put('lieferwagen/zier', r.body);
-    roll(r, 'rad', 0.635, 0.29, true, true, AXLE * r.len, -AXLE * r.len, 1.07);
+    roll(r, 'rad', 0.65, 0.29, true, true, AXLE * r.len, -AXLE * r.len, 1.07);
     shine(r, 'lieferwagen/licht');
     for (const s of [-1, 1]) {
       const a = -s * r.open * 1.95;
@@ -543,13 +543,13 @@ const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string
       [`${id}/kasten`]: (g) => {
         const o = shiny(0.45);
         plan(g, W, L, S - 0.26, 0.26, G, o, 0.3, 0.2, 0.05);
-        plan(g, W + 0.01, L + 0.01, 0.14, S - 0.14, CREAM, o, 0.3, 0.2, 0.05);
+        plan(g, W + 0.01, L + 0.01, 0.144, S - 0.14, CREAM, o, 0.3, 0.2, 0.05);
         plan(g, W, L, 0.3, T, CREAM, o, 0.3, 0.2, 0, 0.12);
         for (const s of [-1, 1]) {
-          for (const z of [-2.3, -1.58, -0.86, -0.14, 0.58, 1.3]) g.box(0.05, T - S + 0.04, 0.09, s * (W / 2 - 0.025), S - 0.01, z, CREAM, o);
-          g.box(0.06, T - S + 0.04, 0.05, s * (W / 2 - 0.1), S - 0.01, BF - 0.1, CREAM, { ...o, ry: s * 0.8 });
-          g.box(0.05, T - S + 0.04, 0.24, s * (W / 2 - 0.05), S - 0.01, -BF + 0.16, CREAM, o);
-          for (const e of [1, -1]) g.cyl(0.38, 0.38, 0.06, s * (W / 2 - 0.02), 0.3, e * AXLE * 5.2, 0x15161a, { rz: Math.PI / 2 }, 14);
+          for (const z of [-2.3, -1.58, -0.86, -0.14, 0.58, 1.3]) g.box(0.05, T - S + 0.03, 0.09, s * (W / 2 - 0.025), S, z, CREAM, o);
+          g.box(0.06, T - S + 0.03, 0.05, s * (W / 2 - 0.1), S, BF - 0.1, CREAM, { ...o, ry: s * 0.8 });
+          g.box(0.05, T - S + 0.03, 0.24, s * (W / 2 - 0.05), S, -BF + 0.16, CREAM, o);
+          for (const e of [1, -1]) g.cyl(0.38, 0.38, 0.064, s * (W / 2 - 0.022), 0.3 - 0.002, e * AXLE * 5.2, 0x15161a, { rz: Math.PI / 2 }, 14);
           text(g, 'POSTBUS', s * (W / 2 + 0.006), 0.62, -0.2, 0.21, (s * Math.PI) / 2, CREAM);
           // Posthorn
           rim(g, 0.12, 0.024, s * (W / 2 + 0.012), 0.62, -1.12, CREAM, { ry: Math.PI / 2 });
@@ -635,8 +635,8 @@ const fireTruck: Look = {
         const x = s * (W / 2 + 0.002);
         // Rollläden mit Gerät dahinter
         for (const z of [-0.35, -1.75]) {
-          g.box(0.012, 0.42, 0.62, x, 0.44, z, CHROME, shiny(0.8));
-          for (let i = 0; i < 5; i++) g.box(0.018, 0.012, 0.62, x, 0.5 + i * 0.08, z, 0x8d9298);
+          g.box(0.016, 0.42, 0.62, x, 0.44, z, CHROME, shiny(0.8));
+          for (let i = 0; i < 5; i++) g.box(0.02, 0.012, 0.62, x + s * 0.001, 0.5 + i * 0.08, z, 0x8d9298);
         }
         // Schlauchrolle
         rim(g, 0.18, 0.045, x + s * 0.01, 0.72, -1.05, CREAM, { ry: Math.PI / 2 });
@@ -750,7 +750,7 @@ const garbage: Look = {
     'müllwagen/tonne': (g) => {
       profile(g, [[-0.14, 0.05], [0.14, 0.05], [0.18, 0.5], [-0.18, 0.5]], 0.34, 0x3a5a4a, shiny(0.3), 0.02);
       soft(g, 0.4, 0.05, 0.42, 0, 0.5, 0.01, 0x2f4a3c, shiny(0.3), 0.02);
-      for (const s of [-1, 1]) g.cyl(0.055, 0.055, 0.04, s * 0.15, 0.035, -0.15, 0x1d1e22, { rz: Math.PI / 2 }, 7);
+      for (const s of [-1, 1]) g.cyl(0.055, 0.055, 0.04, s * 0.155, 0.035, -0.15, 0x1d1e22, { rz: Math.PI / 2 }, 7);
     },
     'müllwagen/licht': (g) => {
       for (const s of [-1, 1]) g.cyl(0.092, 0.092, 0.012, s * 0.42, 0.654, MF - 0.01, 0xfff0c8, bulb(3, { rx: Math.PI / 2 }), 10);
@@ -937,12 +937,12 @@ const bike: Look = {
       head(g, 0, 0.42, 0.12, 0xb5342f);
       // Der Schal weht hinterher
       rim(g, 0.13, 0.045, 0, 0.42, 0.1, 0x3f7a58, { rx: Math.PI / 2 });
-      for (let i = 0; i < 3; i++) g.box(0.09, 0.025, 0.17, 0.06, 0.4 + i * 0.035, -0.09 - i * 0.15, i % 2 ? 0xf0e3c6 : 0x3f7a58, { rx: 0.22 });
+      for (let i = 0; i < 3; i++) g.box(0.09 - i * 0.008, 0.025, 0.17, 0.06, 0.4 + i * 0.035, -0.09 - i * 0.15, i % 2 ? 0xf0e3c6 : 0x3f7a58, { rx: 0.22 });
     },
     'bein/ober': (g) => rod(g, [0, 0, 0], [0, -0.26, 0], 0.052, 0x3a4a6a),
     'bein/unter': (g) => {
       rod(g, [0, 0, 0], [0, -0.24, 0], 0.042, 0x3a4a6a);
-      soft(g, 0.085, 0.06, 0.17, 0, -0.28, 0.035, 0x3a241a, {}, 0.02);
+      soft(g, 0.08, 0.06, 0.17, 0, -0.28, 0.035, 0x3a241a, {}, 0.02);
     },
   },
   far: (g) => {
@@ -1104,7 +1104,7 @@ const CREW: Record<string, Draw> = {
   feuerwehrmann: (g) => {
     sitter(g, 0, 0, 0, 0x2a2c34, 0xc0302a, 'haar');
     g.ball(0.19, 0, 0.67, -0.01, 0xc0302a, shiny(0.5, { sy: 0.75 }), 9);
-    g.cyl(0.22, 0.24, 0.02, 0, 0.62, -0.02, 0xc0302a, shiny(0.5), 12);
+    g.cyl(0.22, 0.24, 0.02, 0, 0.63, -0.02, 0xc0302a, shiny(0.5), 12);
     g.box(0.4, 0.04, 0.4, 0, 0.13, 0, 0xf0e07a);
   },
   müllmann: (g) => sitter(g, 0, 0, 0, 0xe8752a, 0x4a7a52),

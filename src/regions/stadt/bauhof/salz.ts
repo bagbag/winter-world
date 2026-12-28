@@ -31,11 +31,11 @@ export const salt: Model<Salt> = {
     g.box(BIN.x * 2 - 0.06, TOP - SILL - 0.01, 0.08, 0, SILL, BIN.z0 + 0.04, C.holz, { snow: 0 });
     for (const s of [-1, 1]) {
       g.box(0.08, TOP - SILL - 0.01, BIN.z1 - BIN.z0 - 0.02, s * (BIN.x - 0.04), SILL, MID, C.holz, { snow: 0 });
-      g.box(0.15, TOP - SILL, 0.1, s * (BIN.x - 0.06), SILL - 0.01, BIN.z1 - 0.035, C.creme, { snow: 0 });
+      g.box(0.15, TOP - SILL + 0.005, 0.1, s * (BIN.x - 0.06), SILL - 0.01, BIN.z1 - 0.035, C.creme, { snow: 0 });
       g.at(0, TOP, s > 0 ? BIN.z1 - 0.06 : BIN.z0 + 0.06, 0, () => gable(g, BIN.x, 0.72, 0, 0, 0, 0.08, C.brett, { snow: 0 }));
     }
     g.box(BIN.x * 2 - 0.2, 0.24, 0.09, 0, SILL, BIN.z1 - 0.045, C.creme, { snow: 0 });
-    g.box(BIN.x * 2 - 0.12, 0.02, BIN.z1 - BIN.z0 - 0.12, 0, SILL, MID, WARE.salz, { snow: 0 });
+    g.box(BIN.x * 2 - 0.12, 0.02, BIN.z1 - BIN.z0 - 0.12, 0, SILL + 0.005, MID, WARE.salz, { snow: 0 });
     saddle(g, 'z', BIN.z0 - 0.25, BIN.z1 + 0.22, 0, BIN.x + 0.24, TOP - 0.14, TOP + 0.76);
   },
   detail: (g) => {

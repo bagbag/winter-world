@@ -72,7 +72,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       photo.start();
     },
     film: () => {
-      if (view.mode().kind !== 'film' && view.episodes().length) {
+      if (view.episodes().length) {
         open(null);
         folge.openWall();
       } else view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
@@ -419,7 +419,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       back.hidden = false; // bleibt für Tastatur und Vorleser erreichbar, nur unsichtbar
       root.dataset.weg = 'ganz';
     }
-    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && (m.kind === 'frei' || m.kind === 'film'));
+    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && (m.kind === 'frei' || m.kind === 'film'), m.kind === 'film');
     if (m.kind === 'begleiten' && isPerson(m.who) && now - followed > 45_000) {
       followed = Infinity;
       memory.add('known', m.who);

@@ -157,7 +157,7 @@ export const wetterhaus: Model<WetteramtState> = {
     for (const x of [-0.98, 0, 0.98]) for (const y of [0.55, 0.85, 1.15]) p.disc(0.035, x, y, x ? C.emaille : C.gold, 2, 7);
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) g.ball(0.055, s * (0.12 + i * 0.19), 2.46 - i * 0.145, 0.62, C.emaille, DRY, 6);
     for (let i = 0; i < 9; i++) { g.box(0.05, 0.3, 0.05, -1.16 + i * 0.29, 0.3, 0.93, C.zahnstocher, DRY); }
-    g.box(2.4, 0.05, 0.07, 0, 0.55, 0.93, C.zahnstocher, { snow: 0.4 });
+    g.box(2.4, 0.05, 0.07, 0, 0.545, 0.93, C.zahnstocher, { snow: 0.4 });
     g.box(1.95, 1.2, 0.02, 0, 0.35, -0.53, 0x5a3320, DRY);
     g.ball(0.07, 0, 2.6, 0.55, C.gold, DRY, 7);
   },

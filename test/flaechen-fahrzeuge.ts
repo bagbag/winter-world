@@ -10,11 +10,21 @@ const nur = (l: Teil[], sicht: readonly [number, number]): Teil[] => l.map((t) =
 
 const { Geo } = await import('../src/view/geo.ts');
 const { Depot, mat } = await import('../src/view/rolling/kit.ts');
-const { STOCK } = await import('../src/view/rolling/fleet.ts');
+const { STOCK, CONSISTS } = await import('../src/view/rolling/fleet.ts');
 const { COMMON } = await import('../src/view/rolling/coaches.ts');
-const { ROAD, ROAD_COMMON, carLook } = await import('../src/view/rolling/road.ts');
+const { ROAD, ROAD_COMMON, ROAD_LEN, carLook } = await import('../src/view/rolling/road.ts');
 const DACH = Object.keys(ROAD_COMMON).filter((k) => k.startsWith('dach/')).map((k) => k.slice(5));
 const { FAR_LOADS, FAR_FLOOR } = await import('../src/view/rolling/wagons.ts');
+
+/** Längen wie in der Simulation: Davon hängt ab, wo Räder und Drehgestelle stehen. */
+const LEN: Readonly<Record<string, number>> = { ...ROAD_LEN,
+  dampflok: 5.6, tender: 2.6, personenwagen: 6.4, speisewagen: 6.4, gepäckwagen: 5.6, päckchenlok: 5.6, päckchenwagen: 5, begleitwagen: 3.4, brummer: 7.2,
+  ...Object.fromEntries(Object.values(CONSISTS).flatMap((z) => z.map(([, len, id]) => [id, len]))) };
+const lenOf = (id: string): number => {
+  const l = LEN[id] ?? LEN[id.split('/')[0]!] ?? (id.startsWith('auto/kombi/') ? LEN.kombi : id.startsWith('auto/') ? LEN.pkw : undefined);
+  if (!l) throw new Error(`Länge fehlt: ${id}`);
+  return l;
+};
 
 type Draw = Look['far'];
 type Sammler = InstanceType<typeof Geo>;
@@ -46,7 +56,7 @@ export const STÄNDE: readonly Stand[] = [{ snow: 0, open: 0, work: 0, folk: tru
 export function außen(id: string, look: Look, level: 0 | 1, stand: Stand, hides: readonly string[] = []): Teil[] {
   const out: Teil[] = [], wo = `${id} ${level ? 'grob' : 'fein'}${stand.snow ? ' offen' : ''}`, a = new THREE.Matrix4();
   const r: Ride = {
-    body: new THREE.Matrix4(), len: 5, seed: 0.37, time: 3.7, v: 2, way: 0.21, level, night: 0, fill: 1, light: 1, hue: 0.4, brake: 1, steer: 0, tour: 1, taken: new Set(), ridden: hides.length > 0, ...stand,
+    body: new THREE.Matrix4(), len: lenOf(id), seed: 0.37, time: 3.7, v: 2, way: 0.21, level, night: 0, fill: 1, light: 1, hue: 0.4, brake: 1, steer: 0, tour: 1, taken: new Set(), ridden: hides.length > 0, ...stand,
     track: (z) => new THREE.Matrix4().makeTranslation(0, 0, z),
     put: (name, at, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, color) => {
       if (hides.includes(name) || (hides.length && name.startsWith('gast/'))) return;

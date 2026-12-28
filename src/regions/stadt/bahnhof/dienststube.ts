@@ -119,7 +119,7 @@ function hebelbank(g: Geo): void {
 function brett(g: Geo): void {
   g.at(3.38, F, -0.3, Math.PI / 2, () => {
     vorn(g, 0.72, 0.46, 0.025, 0, 1.16, 0.012, C.holzDunkel, { stuff: 'holz' });
-    for (const s of [-1, 1]) { g.box(0.03, 0.5, 0.04, s * 0.36, 1.14, 0.02, C.holz, { stuff: 'holz' }); g.box(0.75, 0.03, 0.04, 0, 1.375 + s * 0.235, 0.02, C.holz, { stuff: 'holz' }); }
+    for (const s of [-1, 1]) { g.box(0.03, 0.49, 0.04, s * 0.36, 1.145, 0.02, C.holz, { stuff: 'holz' }); g.box(0.76, 0.03, 0.048, 0, 1.375 + s * 0.235, 0.02, C.holz, { stuff: 'holz' }); }
     for (let i = 0; i < 10; i++) {
       const x = -0.28 + (i % 5) * 0.14, y = 1.52 - Math.floor(i / 5) * 0.2;
       mark(g, 0.05, 0.022, x, y + 0.035, 0.026, C.papier);
@@ -156,8 +156,8 @@ function ofen(g: Geo): void {
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5; stab(g, [Math.cos(a) * 0.14, 0.12, Math.sin(a) * 0.14], [Math.cos(a) * 0.2, 0.01, Math.sin(a) * 0.2], 0.022, 0x33393e); }
     // Feuertür mit Glut hinter dem Rost
     vorn(g, 0.2, 0.19, 0.05, 0, 0.255, 0.185, 0x2a2f33);
-    mark(g, 0.15, 0.13, 0, 0.35, 0.2115, 0x7a2410, { glow: -1.1, stuff: 'lack' });
-    for (let i = 0; i < 5; i++) fleck(g, 0.022, -0.05 + i * 0.026, 0.31 + (i % 3) * 0.012, 0.2125 + i * 0.0006, i % 2 ? 0xffb040 : 0xff7a24, { sy: 1.5 + (i % 3) * 0.6, glow: -2.4, stuff: 'lack' });
+    mark(g, 0.15, 0.13, 0, 0.35, 0.214, 0x7a2410, { glow: -1.1, stuff: 'lack' });
+    for (let i = 0; i < 5; i++) fleck(g, 0.022, -0.05 + i * 0.026, 0.31 + (i % 3) * 0.012, 0.218 + i * 0.0012, i % 2 ? 0xffb040 : 0xff7a24, { sy: 1.5 + (i % 3) * 0.6, glow: -2.4, stuff: 'lack' });
     for (let i = 0; i < 4; i++) stab(g, [-0.05 + i * 0.033, 0.28, 0.222], [-0.05 + i * 0.033, 0.42, 0.222], 0.006, C.dunkel);
     g.ball(0.016, 0.085, 0.35, 0.225, C.messing, {}, 5);
     // Rohr bis unter die Decke, mit Schelle
@@ -181,7 +181,7 @@ export function office(g: Geo): void {
   g.box(2.1, 0.09, 0.05, 4.62, 2.56, WALL + 0.02, C.holzDunkel, { stuff: 'holz' });
   g.box(2.1, 0.05, 0.12, 4.62, 1.74, WALL + 0.05, C.holzDunkel, { stuff: 'holz' });
   // Kreidetafel mit Strichlisten, darüber ein rennendes Männchen
-  g.box(TALLY.w + 0.1, TALLY.h + 0.1, 0.03, TALLY.x, TALLY.y - TALLY.h / 2 - 0.05, TALLY.z - 0.025, C.holzHell, { stuff: 'holz' });
+  g.box(TALLY.w + 0.09, TALLY.h + 0.09, 0.03, TALLY.x, TALLY.y - TALLY.h / 2 - 0.045, TALLY.z - 0.025, C.holzHell, { stuff: 'holz' });
   for (const s of [-1, 1]) { vorn(g, 0.05, TALLY.h + 0.1, 0.03, TALLY.x + s * (TALLY.w / 2 + 0.025), TALLY.y - TALLY.h / 2 - 0.05, TALLY.z, C.holzHell, { stuff: 'holz' }); vorn(g, TALLY.w, 0.05, 0.03, TALLY.x, TALLY.y - 0.025 + s * (TALLY.h / 2 + 0.025), TALLY.z, C.holzHell, { stuff: 'holz' }); }
   mark(g, TALLY.w, TALLY.h, TALLY.x, TALLY.y, TALLY.z + 0.01, 0x24312d, { stuff: 'putz' });
   // Verwischtes von gestern, Kreide und Schwamm auf der Leiste

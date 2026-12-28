@@ -101,7 +101,7 @@ export const backofen: Model<OfenState> = model<OfenState>({
     g.box(0.94, 0.5, 0.02, 0, 0, 0.735, 0x1a0f0a, DRY);
     logs(g, 0.9, 0.46, 0.2, -0.45, 0, 0.72, 2, 0.075);
     // Bogen über dem Ofenloch
-    for (let i = 0; i < 7; i++) { const a = ((i + 0.5) / 7) * Math.PI; g.box(0.13, 0.13, 0.07, Math.cos(a) * 0.29, DOME.y + 0.24 + Math.sin(a) * 0.25, 0.77, i % 2 ? 0xa55a3c : 0x8f4a33, { rz: a - Math.PI / 2, snow: 0.1 }); }
+    for (let i = 0; i < 7; i++) { const a = ((i + 0.5) / 7) * Math.PI; g.box(0.13, 0.13, 0.07 + (i % 2) * 0.008, Math.cos(a) * 0.29, DOME.y + 0.24 + Math.sin(a) * 0.25, 0.77, i % 2 ? 0xa55a3c : 0x8f4a33, { rz: a - Math.PI / 2, snow: 0.1 }); }
     for (const s of [-1, 1]) g.box(0.13, 0.28, 0.07, s * 0.29, DOME.y, 0.77, 0x9a5238, DRY);
     g.box(1.0, 0.07, 0.3, 0, DOME.y - 0.06, 0.86, C.stein, DRY);
     // Fugen der Kuppel
@@ -150,7 +150,7 @@ export const packstation: Model<PackState> = model<PackState>({
   base: (g) => {
     g.box(2.2, 0.5, 0.86, 0, -0.18, 0, C.steinDunkel, { snow: 0.4 });
     for (const x of [-1.02, -0.33, 0.33, 1.02]) g.box(0.07, 1.4, BOX.d, x, BOX.y - 0.1, 0, C.holz, { snow: 0.1 });
-    for (const y of [0.34, 1.0, 1.68]) g.box(2.1, 0.07, BOX.d, 0, y, 0, C.holzHell, { snow: 0.05 });
+    for (const y of [0.34, 1.0, 1.68]) g.box(2.1, 0.07, BOX.d + 0.01, 0, y, 0, C.holzHell, { snow: 0.05 });
     g.at(0, 0, 0, Math.PI / 2, () => gable(g, 1.2, 2.5, 0.42, 1.76, 0, C.schindel, { t: 0.08, snow2: 0.2, snow: 0.1 }));
     snowPad(g, 2.3, 0.3, 0.1, 0, 2.22, 0, { n: 12 });
     // Rollenbahn von der Gondel

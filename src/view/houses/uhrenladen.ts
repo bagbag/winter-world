@@ -96,7 +96,7 @@ const stand: Uhr = (p, c) => {
   const g = p.near;
   g.box(0.2, 0.05, 0.1, 0, 0, 0, c, HOLZ);
   for (const s of [-1, 1]) g.box(0.03, 0.15, 0.09, s * 0.065, 0.05, 0, c, HOLZ);
-  g.box(0.12, 0.15, 0.02, 0, 0.05, -0.035, DUNKEL, HOLZ);
+  g.box(0.12, 0.15, 0.02, 0, 0.05, -0.033, DUNKEL, HOLZ);
   g.box(0.19, 0.17, 0.1, 0, 0.2, 0, c, HOLZ);
   for (const s of [-1, 1]) g.box(0.13, 0.02, 0.12, s * 0.05, 0.39, 0, DUNKEL, { ...HOLZ, rz: s * -0.5 });
   g.ball(0.018, 0, 0.44, 0, GOLD, { snow: 0 }, 8);

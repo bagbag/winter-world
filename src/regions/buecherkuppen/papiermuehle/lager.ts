@@ -29,8 +29,8 @@ export const papierlager: Model<LagerState> = {
     // Schuber
     g.box(W, T, D, 0, 0, 0, EINBAND.pflaume, DRY);
     g.box(W, T, D, 0, H - T, 0, EINBAND.pflaume);
-    for (const s of [-1, 1]) g.box(T, H, D, s * (W / 2 - T / 2), 0, 0, EINBAND.pflaume, DRY);
-    g.box(W, H, T, 0, 0, -D / 2 + T / 2, EINBAND.pflaume, DRY);
+    for (const s of [-1, 1]) g.box(T, H - 0.006, D, s * (W / 2 - T / 2), 0, 0, EINBAND.pflaume, DRY);
+    g.box(W, H - 0.006, T, 0, 0, -D / 2 + T / 2, EINBAND.pflaume, DRY);
     for (const y of [1.45, 2.8]) g.box(W - 2 * T, 0.1, D - 0.5, 0, y, 0.1, C.brett, DRY);
     // Kran: Büroklammer
     const p: V3[] = [[5.1, 0.3, HAKEN[2] - 0.8], [5.1, 5.7, HAKEN[2] - 0.8], [5.35, 6, HAKEN[2] - 0.68], [HAKEN[0] + 0.25, 5.75, HAKEN[2]], [HAKEN[0] + 0.3, 5.45, HAKEN[2]], [5.7, 4.9, HAKEN[2] - 0.45], [5.42, 4.5, HAKEN[2] - 0.62], [5.42, 1.2, HAKEN[2] - 0.62]];
@@ -47,7 +47,7 @@ export const papierlager: Model<LagerState> = {
     const r = makeRng(23);
     zeichne(g, lagerBuecher, buchDetail);
     // Schuber: Marmorpapier auf den Seiten, Goldrand, Innenfutter
-    for (const s of [-1, 1]) for (let i = 0; i < 22; i++) feld(g, 0.3 + r() * 0.7, 0.05 + r() * 0.07, s * (W / 2 + 0.012 + i * 0.0006), 0.4 + r() * (H - 0.8), r.range(-D / 2 + 0.6, D / 2 - 0.6), [0xa8788e, 0xd9b98a, 0x8a4f63][i % 3]!, { ry: (s * Math.PI) / 2, rz: r.range(-0.7, 0.7) });
+    for (const s of [-1, 1]) for (let i = 0; i < 22; i++) feld(g, 0.3 + r() * 0.7, 0.05 + r() * 0.07, s * (W / 2 + 0.012 + (i % 3) * 0.004), 0.4 + r() * (H - 0.8), r.range(-D / 2 + 0.6, D / 2 - 0.6), [0xa8788e, 0xd9b98a, 0x8a4f63][i % 3]!, { ry: (s * Math.PI) / 2, rz: r.range(-0.7, 0.7) });
     g.box(W - 2 * T - 0.02, H - 2 * T, 0.04, 0, T, -D / 2 + T + 0.03, 0xe6d3a6, { snow: 0, glow: 0.22 });
     for (const s of [-1, 1]) feld(g, 0.05, H - 0.12, s * (W / 2 - T / 2), H / 2, D / 2 + 0.012, GOLD);
     feld(g, W - 0.1, 0.05, 0, T / 2, D / 2 + 0.012, GOLD);

@@ -19,7 +19,7 @@ function wagen(g: Geo): void {
     g.box(1.3, 0.46, 2.7, 0, 0.3, 0, 0x3fa0a8, { snow: 0.1 }).ball(1, 0, 0.55, 1.25, 0x3fa0a8, { snow: 0.1, sx: 0.65, sy: 0.24, sz: 0.3 }, 14).box(1.36, 0.08, 2.8, 0, 0.42, 0, CREME, { snow: 0.1 });
     g.box(1.12, 0.52, 1.3, 0, 0.76, -0.2, CREME, { snow: 0 }).box(1.2, 0.09, 1.42, 0, 1.27, -0.2, 0x3fa0a8, { snow: 0.9 });
     g.box(0.94, 0.34, 0.03, 0, 0.84, 0.46, 0x2c4a5c, DRY); for (const s of [-1, 1]) g.box(0.03, 0.34, 1.02, s * 0.57, 0.84, -0.2, 0x2c4a5c, DRY);
-    for (const s of [-1, 1]) for (const z of [-0.85, 0.85]) g.cyl(0.3, 0.3, 0.2, s * 0.66, 0.2, z, 0x26282c, { snow: 0, rz: Math.PI / 2 }, 14).cyl(0.17, 0.17, 0.22, s * 0.67, 0.19, z, ROT, { snow: 0, rz: Math.PI / 2 }, 12);
+    for (const s of [-1, 1]) for (const z of [-0.85, 0.85]) g.cyl(0.3, 0.3, 0.2, s * 0.66, 0.2, z, 0x26282c, { snow: 0, rz: Math.PI / 2 }, 14).cyl(0.17, 0.17, 0.22, s * 0.675, 0.19, z, ROT, { snow: 0, rz: Math.PI / 2 }, 12);
     // Halb geschlossene Scheinwerfer: es schläft
     for (const s of [-0.36, 0.36]) g.ball(0.15, s, 0.6, 1.42, 0xf8efcf, DRY, 12).ball(1, s, 0.63, 1.43, 0x3fa0a8, { snow: 0, sx: 0.165, sy: 0.125, sz: 0.16 }, 12);
     g.box(0.5, 0.05, 0.05, 0, 0.36, 1.45, METALL, BLECH);
@@ -41,7 +41,7 @@ export const batterie: Model = {
     g.cyl(0.78, 0.84, 0.22, p, H - 0.03, 0, METALL, BLECH, 18).cyl(0.52, 0.52, 0.66, p, H + 0.15, 0, 0xffd98a, { snow: 0, glow: 2.2, stuff: 'birne' }, 18).cyl(0.62, 0.62, 0.16, p, H + 0.78, 0, METALL, { snow: 0.9, stuff: 'metall' }, 18);
     g.cyl(1, 1.04, 0.22, m, H - 0.03, 0, METALL, BLECH, 6).cyl(0.74, 0.74, 0.5, m, H + 0.15, 0, 0xffd98a, { snow: 0, glow: 2.2, stuff: 'birne' }, 6).cyl(0.92, 1, 0.18, m, H + 0.62, 0, METALL, { snow: 0.9, stuff: 'metall' }, 6);
     // Torrahmen und Vordach aus einem Stück Etikett
-    for (const s of [-1, 1]) g.box(0.14, TOR_H, 0.12, s * TOR, 0, D / 2 + 0.03, GELB, DRY); g.box(TOR * 2 + 0.14, 0.14, 0.12, 0, TOR_H, D / 2 + 0.03, GELB, DRY);
+    for (const s of [-1, 1]) g.box(0.14, TOR_H, 0.12, s * TOR, 0, D / 2 + 0.03, GELB, DRY); g.box(TOR * 2 + 0.14, 0.146, 0.12, 0, TOR_H - 0.006, D / 2 + 0.03, GELB, DRY);
     wagen(g);
     for (const [a, b] of SAEULEN) g.box(0.4, 2.2, 0.26, a, 0, b, SCHWARZ, { snow: 0.1 }).box(0.5, 0.12, 0.36, a, 2.2, b, KUPFER, { snow: 0.7, stuff: 'metall' });
   },
@@ -59,7 +59,7 @@ export const batterie: Model = {
       const tuch = [ROT, BLAU, GRUEN][i]!;
       for (const s of [-1, 1]) g.beam([s * 0.36, 0.02, 0.6], [s * 0.36, 1.05, -0.55], 0.035, HOLZ, DRY).beam([s * 0.32, 0.02, -0.48], [s * 0.32, 0.4, 0.5], 0.035, DUNKEL, DRY);
       const p = [[0.34, 0.5], [0.26, 0.24], [0.28, -0.06], [0.62, -0.32], [1.02, -0.53]] as const;
-      for (let k = 0; k < 4; k++) { const [a, b] = [p[k]!, p[k + 1]!], l = Math.hypot(b[0] - a[0], b[1] - a[1]); g.box(0.62, 0.035, l + 0.03, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, k % 2 ? tuch : CREME, { snow: 0.05, stuff: 'stoff', rx: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }); }
+      for (let k = 0; k < 4; k++) { const [a, b] = [p[k]!, p[k + 1]!], l = Math.hypot(b[0] - a[0], b[1] - a[1]); g.box(k % 2 ? 0.62 : 0.612, 0.035, l + 0.03, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, k % 2 ? tuch : CREME, { snow: 0.05, stuff: 'stoff', rx: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }); }
       // Kakao auf einer Mignonzelle als Tischchen
       g.cyl(0.15, 0.15, 0.4, 0.62, 0, 0.36, i % 2 ? GELB : GRUEN, DRY, 12).cyl(0.15, 0.15, 0.09, 0.62, 0.4, 0.36, KUPFER, BLECH, 12).cyl(0.05, 0.05, 0.05, 0.62, 0.49, 0.36, METALL, BLECH, 8).cyl(0.075, 0.06, 0.13, 0.62, 0.53, 0.3, CREME, DRY, 10).cyl(0.065, 0.065, 0.01, 0.62, 0.655, 0.3, 0x5a3520, DRY, 10);
     }));

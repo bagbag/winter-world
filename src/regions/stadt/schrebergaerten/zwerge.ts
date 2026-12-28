@@ -60,7 +60,7 @@ function einrichtung(g: Geo): void {
   stab(g, [0.72, 0.17, 0.1], [0.72, 1.32, 0.1], 0.024, C.dunkel, DRY); times(5, (i) => { const a = i * 1.3, y = 1.28 - i * 0.2; stab(g, [0.72, y, 0.1], [0.72 + Math.cos(a) * 0.16, y + 0.06, 0.1 + Math.sin(a) * 0.16], 0.012, C.dunkel, DRY); g.cone(0.09, 0.22, 0.72 + Math.cos(a) * 0.17, y + 0.02, 0.1 + Math.sin(a) * 0.17, [C.rot, C.grün, C.blau, C.rot, C.senf][i]!, STOFF, 8); });
   // Kleine Betten übereinander: Zwerge schlafen offiziell nicht
   times(2, (i) => { g.box(0.36, 0.05, 0.72, -0.72, 0.28 + i * 0.44, 0.02, C.holz, HOLZ); g.box(0.32, 0.07, 0.5, -0.72, 0.33 + i * 0.44, 0.1, [C.blau, C.grün][i]!, STOFF); g.box(0.28, 0.06, 0.15, -0.72, 0.33 + i * 0.44, -0.25, C.creme, STOFF); }); for (const z of [-0.32, 0.36]) g.box(0.05, 0.95, 0.05, -0.55, 0.16, z, C.dunkel, HOLZ);
-  g.cyl(0.42, 0.42, 0.012, 0.05, 0.172, 0.35, C.rot, STOFF, 14); g.cyl(0.3, 0.3, 0.014, 0.05, 0.172, 0.35, C.creme, STOFF, 14); g.cyl(0.18, 0.18, 0.016, 0.05, 0.172, 0.35, C.rot, STOFF, 12);
+  g.cyl(0.42, 0.42, 0.012, 0.05, 0.172, 0.35, C.rot, STOFF, 14); g.cyl(0.3, 0.3, 0.016, 0.05, 0.172, 0.35, C.creme, STOFF, 14); g.cyl(0.18, 0.18, 0.02, 0.05, 0.172, 0.35, C.rot, STOFF, 12);
 }
 export const zwergenlaube: Raum = {
   at: [HX, 0, HZ],

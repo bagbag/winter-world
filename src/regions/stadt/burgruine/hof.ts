@@ -151,7 +151,7 @@ const leine = (t: number) => (g: Geo): void => {
     const p = LEINE[i]!;
     g.at(p[0] - mitte[0], p[1] - mitte[1], p[2] - mitte[2], dreh, () => {
       for (let k = 0; k < 4; k++) g.box(0.13, 0.085, 0.05, 0, -0.085 * (k + 1), 0, k % 2 ? d : c, DRY);
-      g.box(0.22, 0.1, 0.055, 0.045, -0.42, 0, c, DRY); g.box(0.07, 0.1, 0.057, 0.15, -0.42, 0, d, DRY);
+      g.box(0.21, 0.1, 0.055, 0.05, -0.42, 0, c, DRY); g.box(0.07, 0.104, 0.059, 0.15, -0.422, 0, d, DRY);
       g.box(0.025, 0.09, 0.075, 0, -0.03, 0, F.brettHell, DRY);
     });
   };

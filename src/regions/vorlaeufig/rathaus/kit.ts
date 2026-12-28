@@ -179,7 +179,7 @@ export function carton(g: Geo, w: number, h: number, d: number, x: number, y: nu
     if (!near) return;
     g.box(w * 0.98, 0.012, 0.16, 0, h, 0, C.band, DRY);
     for (const s of [-1, 1]) {
-      g.box(0.012, h * 0.35, 0.16, s * (w / 2), h * 0.65, 0, C.band, DRY);
+      g.box(0.012, h * 0.35 - 0.005, 0.16, s * (w / 2), h * 0.65, 0, C.band, DRY);
       g.box(w * 0.3, 0.07, 0.014, 0, h * 0.68, s * (d / 2), C.pappeDunkel, DRY);
     }
   });

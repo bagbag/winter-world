@@ -143,14 +143,15 @@ const SHADE_HEAD = /* glsl */ `
 uniform sampler2DShadow uFarShadow; uniform mat4 uFarMatrix; uniform vec2 uFarInfo;
 /**
  * Auf groben Rundungen zeigt die weiche Normale noch zur Sonne, während die Facette schon abgewandt ist. Sie liegt dann genau auf ihrem eigenen
- * Schatten und bekommt Streifen. Nur dort rückt der Punkt knapp eine Einheit zum Licht; die Karte ist 800 tief, siehe shadows.ts.
+ * Schatten und bekommt Streifen. Nur dort rückt der Punkt ein bis zweieinhalb Einheiten zum Licht; die Karte ist 800 tief, siehe shadows.ts.
  * Wer seine Normale im Bildpunkt rechnet (Gelände), hat dieses Auseinanderlaufen nicht.
  */
 vec4 offFacet(vec4 sc, vec3 light){
 #ifndef NORMAL_IM_PUNKT
   vec3 sun = inverseTransformDirection(light, viewMatrix);
   float facet = dot(normalize(cross(dFdx(vWp), dFdy(vWp))), sun), smoothed = dot(normalize(vWn), sun);
-  sc.z -= 0.0012*(1.0 - smoothstep(0.1, 0.35, facet))*smoothstep(0.01, 0.07, smoothed - facet);
+  // Je flacher das Licht die Facette streift, desto tiefer reicht sie in ihren eigenen Schatten.
+  sc.z -= mix(0.003, 0.0012, smoothstep(0.0, 0.2, abs(facet)))*(1.0 - smoothstep(0.1, 0.35, facet))*smoothstep(0.01, 0.07, smoothed - facet);
 #endif
   return sc;
 }

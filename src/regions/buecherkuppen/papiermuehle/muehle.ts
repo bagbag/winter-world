@@ -41,9 +41,9 @@ function deckelwand(g: Geo, fein: boolean): void {
     if (i % 2 && !fenster) for (const r of [0.34, 0.2]) feld(g, r, r, 0, h * 0.5, r > 0.3 ? 0.115 : 0.13, r > 0.3 ? GOLD : farben[i % 5]!, { rz: Math.PI / 4 });
   });
   for (let i = 0; i < 5; i++) platte(L + 1.05 + i * 2.1, F, HINTEN, 2.06, DECKE - F, Math.PI, i, i % 2 > 0);
-  platte(L, F, HINTEN + 1.12, 2.05, DECKE - F, -Math.PI / 2, 2);
-  platte(L, F, HINTEN + 3.22, 2.05, DECKE - F, -Math.PI / 2, 5, true);
-  platte(R, F, HINTEN + 1.12, 2.05, DECKE - F, Math.PI / 2, 1);
+  platte(L, F, HINTEN + 1.12, 2.035, DECKE - F, -Math.PI / 2, 2);
+  platte(L, F, HINTEN + 3.22, 2.035, DECKE - F, -Math.PI / 2, 5, true);
+  platte(R, F, HINTEN + 1.12, 2.035, DECKE - F, Math.PI / 2, 1);
   for (let i = 0; i < 5; i++) platte(L + 1.05 + i * 2.1, OBEN, HINTEN, 2.06, TRAUFE - OBEN, Math.PI, i + 2);
 }
 export const FIRST = 9.6, MITTE = (HINTEN + VORN) / 2, HALB = (VORN - HINTEN) / 2 + 0.75, STEIG = (FIRST - TRAUFE) / HALB;
@@ -98,7 +98,7 @@ export const papiermuehle: Model<MuehleState> = {
     g.cyl(0.17, 0.17, R - L + 1.7, (L + R) / 2, FIRST - (R - L + 1.7) / 2 + 0.14, MITTE, C.papier, { rz: Math.PI / 2 }, 8);
     for (const x of [L - 0.87, R + 0.87]) g.torus(0.11, 0.03, x, FIRST + 0.14, MITTE, 0xc9b48a, { ry: Math.PI / 2, snow: 0 });
     // Kamin: Rollkante, Schnur, dunkles Loch
-    for (let i = 0; i < 9; i++) g.box(0.05, 4, 0.05, 3 + 0.53 * Math.cos(1.1 + i * 0.03), 7.7, HINTEN + 1.3 + 0.53 * Math.sin(1.1 + i * 0.03), 0xd8c9a4, DRY);
+    for (let i = 0; i < 9; i++) g.box(0.05, 4, 0.05, 3 + 0.53 * Math.cos(1.1 + i * 0.03), 7.705, HINTEN + 1.3 + 0.53 * Math.sin(1.1 + i * 0.03), 0xd8c9a4, DRY);
     g.cyl(0.4, 0.4, 0.02, 3, 11.7, HINTEN + 1.3, C.dunkel, DRY, 14);
     for (const y of [9.9, 10.9]) g.torus(0.52, 0.045, 3, y, HINTEN + 1.3, C.rot, { rx: Math.PI / 2, snow: 0 });
 

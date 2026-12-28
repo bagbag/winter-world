@@ -17,7 +17,7 @@ import { BODEN as F, C, DRY, HOLZ, METALL, SEITE, STOFF, type Flaeche, type P2, 
 const LAMPEN = [[-2.6, 1.9], [2.6, 1.9], [-3.4, -1.9], [2.75, -2.2]] as const, LX = RM - 0.9;
 const OFEN = { x: R.x0 + 0.55, z: R.z0 + 0.6 } as const, BLEI = { x: 3.75, z: -2.6 } as const;
 /** Innenseiten der Wände */
-const IX = X - 0.1, IZ = Z - 0.1, RX0 = R.x0 + 0.16, RX1 = -X - 0.1, RZ0 = R.z0 + 0.08;
+const IX = X - 0.1, IZ = Z - 0.1, RX0 = R.x0 + 0.16, RX1 = -X - 0.1, RZ0 = R.z0 + 0.075;
 /** Agathe auf der Liege: Hier liegen ihre Füße, der Kopf auf dem Kissen in Richtung −z. */
 export const LIEGE = [R.x1 - 0.62, F + 0.54, -1.35] as const;
 const PUTZ = 0xd9c49a, TAPETE = 0xc9a872;
@@ -71,13 +71,13 @@ const fest = (g: Geo): void => {
   for (const [s, hole] of [[-1, loch(0.3, 1.5, 2.1)], [1, loch(-3, -0.9, 2.5)]] as const) {
     const [[a], [b], [, h]] = hole as [P2, P2, P2, P2], x = s < 0 ? -IX : IX - 0.012;
     platte(g, [[-IZ, F], [a, F], [a, h], [b, h], [b, F], [IZ, F], [IZ, wandOben(-Z)], [-IZ, wandOben(Z)]], 0.012, x, 0, 0, PUTZ, { ry: SEITE, stuff: 'putz' });
-    for (const [u, v] of [[-IZ, a], [b, IZ]] as const) if (v - u > 0.1) { g.box(0.03, SOCKEL, v - u, s * (IX - 0.015), F, -(u + v) / 2, C.gruenDunkel, { stuff: 'latten' }); g.box(0.06, 0.06, v - u, s * (IX - 0.03), F + SOCKEL, -(u + v) / 2, C.gruen, HOLZ); }
+    for (const [u, v] of [[-IZ, a], [b, IZ]] as const) if (v - u > 0.1) { g.box(0.03, SOCKEL, v - u + 0.01, s * (IX - 0.015), F, -(u + v) / 2, C.gruenDunkel, { stuff: 'latten' }); g.box(0.06, 0.06, v - u + 0.012, s * (IX - 0.03), F + SOCKEL, -(u + v) / 2, C.gruen, HOLZ); }
   }
   g.box(2 * IX, wandOben(-Z) - F, 0.012, 0, F, -IZ + 0.006, PUTZ, { stuff: 'putz' });
   hutInnen(g, IX);
   // Redaktion: Tapete, Fußleiste, die Unterseite des Umschlags als Decke
   const zm = (RZ0 + R.z1) / 2, d = R.z1 - RZ0, seite: P2[] = [[-RZ0, umschlagY(RZ0)], [-R.z1, umschlagY(R.z1)]];
-  g.box(RX1 - RX0, 0.03, d, (RX0 + RX1) / 2, F, zm, C.holzHell, { stuff: 'bretter' });
+  g.box(RX1 - RX0, 0.03, d - 0.01, (RX0 + RX1) / 2, F, zm, C.holzHell, { stuff: 'bretter' });
   g.box(RX1 - RX0, umschlagY(RZ0) - F, 0.012, (RX0 + RX1) / 2, F, RZ0 + 0.006, TAPETE, { stuff: 'putz' });
   platte(g, [[-R.z1, F], [-RZ0, F], ...seite], 0.012, RX0, 0, 0, TAPETE, { ry: SEITE, stuff: 'putz' }, [[[-1.4, F + 1], [0, F + 1], [0, F + 2.2], [-1.4, F + 2.2]]]);
   platte(g, [[-R.z1, F], [0.3, F], [0.3, F + 2.1], [1.5, F + 2.1], [1.5, F], [-RZ0, F], ...seite], 0.012, RX1 - 0.012, 0, 0, TAPETE, { ry: SEITE, stuff: 'putz' });
@@ -238,11 +238,11 @@ const redaktionNah = (g: Geo): void => {
   g.at(R.x0 + 0.55, F, R.z0 + 0.6, 0, () => {
     g.cyl(0.27, 0.3, 0.85, 0, 0.1, 0, C.eisen, METALL, 12);
     g.box(0.22, 0.2, 0.04, 0, 0.35, 0.28, 0xff8a3a, { glow: 1.7 });
-    g.cyl(0.13, 0.13, 2.2, 0, 0.9, 0, C.eisen, METALL, 10);
+    g.cyl(0.124, 0.124, 2.2, 0, 0.9, 0, C.eisen, METALL, 10);
   });
   // Rahmen der Tür zur Halle, daneben die Kiste mit Lupes Fliegern
   for (const z of [-0.24, -1.56]) g.box(0.14, 2.15, 0.1, -X - 0.06, F, z, C.holzHell, HOLZ);
-  g.box(0.14, 0.12, 1.44, -X - 0.06, F + 2.1, -0.9, C.holzHell, HOLZ);
+  g.box(0.15, 0.12, 1.44, -X - 0.06, F + 2.094, -0.9, C.holzHell, HOLZ);
   g.at(R.x1 - 0.55, F, 1.8, -0.15, () => {
     g.box(0.75, 0.42, 0.6, 0, 0, 0, C.holzHell, HOLZ);
     for (let i = 0; i < 7; i++) flieger(g, -0.22 + (i % 3) * 0.2, 0.42 + (i % 2) * 0.05, -0.15 + Math.floor(i / 3) * 0.15, i * 1.3, -0.5 - (i % 3) * 0.3, 0.32);

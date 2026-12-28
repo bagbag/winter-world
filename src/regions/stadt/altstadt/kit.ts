@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
+import type { V3 } from '../../model.ts';
 import { plateShape, slabShape, type P2 } from '../../../view/houses/shapes.ts';
 
 /** Baukasten der Stadtkirche: Farben, Spitzbögen, Mauern mit Öffnungen, Profile, Quader. */
@@ -19,6 +20,20 @@ const own = (pos: number[]): THREE.BufferGeometry => {
   g.computeVertexNormals();
   return g;
 };
+/** Schneidet eine Form auf das Stück zwischen x0 und x1 zu. Die Schnittkante bleibt offen, sie gehört also in eine Mauer. */
+export function zuschnitt(b: THREE.BufferGeometry, [x0, x1]: P2): THREE.BufferGeometry {
+  const p = (b.index ? b.toNonIndexed() : b).getAttribute('position'), out: number[] = [];
+  for (let i = 0; i < p.count; i += 3) {
+    let v = [0, 1, 2].map((k): V3 => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]);
+    for (const [s, m] of [[1, x0], [-1, x1]] as const) v = v.flatMap((a, k): V3[] => {
+      const c = v[(k + 1) % v.length]!, da = (a[0] - m) * s, dc = (c[0] - m) * s, u = da / (da - dc), drin = da >= 0;
+      return [...(drin ? [a] : []), ...(drin !== dc >= 0 ? [[m, a[1] + (c[1] - a[1]) * u, a[2] + (c[2] - a[2]) * u] as const] : [])];
+    });
+    for (let k = 2; k < v.length; k++) out.push(...v[0]!, ...v[k - 1]!, ...v[k]!);
+  }
+  b.dispose();
+  return own(out);
+}
 /** Einmal gebrauchte Form in den Sammler legen */
 export const put = (g: Geo, b: THREE.BufferGeometry, x: number, y: number, z: number, color: number, o?: Opt): void => {
   g.add(b.index ? b.toNonIndexed() : b, x, y, z, 1, 1, 1, color, o);
@@ -119,7 +134,7 @@ export function strebe(g: Geo, x: number, h: number, b: number, tief: number): v
   const t2 = tief * 0.62, m = h * 0.46, p: P2[] = [[0, -0.1], [tief, -0.1], [tief, m], [t2, m + 0.34], [t2, h - 0.5], [0, h]];
   g.at(x + b / 2, 0, 0, -Math.PI / 2, () => {
     platte(g, p, b, 0, 0, 0, C.stein, { snow: 0.3 }, true);
-    platte(g, [[0, -0.1], [tief + 0.08, -0.1], [tief + 0.08, 0.5], [tief, 0.6], [0, 0.6]], b + 0.12, 0, 0, -0.06, C.sockel, { snow: 0.6 }, true);
+    platte(g, [[0.005, -0.1], [tief + 0.08, -0.1], [tief + 0.08, 0.5], [tief, 0.6], [0.005, 0.6]], b + 0.12, 0, 0, -0.06, C.sockel, { snow: 0.6 }, true);
     for (const [[ax, ay], [bx, by]] of [[p[2]!, p[3]!], [p[4]!, p[5]!]] as const) {
       const l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax);
       g.box(l + 0.1, 0.09, b + 0.1, (ax + bx) / 2 + 0.03, (ay + by) / 2 - 0.02, b / 2, C.werk, { rz: a, snow: 0 });

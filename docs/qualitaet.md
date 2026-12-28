@@ -28,6 +28,8 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
 
 ## Aufwand prüfen
 
+- **Nahe Schatten entstehen in jedem Bild neu**, auf jeder Stufe (`test/schatten.test.ts`). Eine ältere Karte lässt Bewegtes Schatten auf sich selbst werfen, und Wände blinken.
+- **Die automatische Stufe** (`view/stufe.ts`) fällt nach anhaltend zähen Bildern und versucht es nach 20 flotten Sekunden wieder höher, nur im Schnitt oder bei ruhender Kamera. Scheitert ein Versuch, verdoppelt sich die Wartezeit.
 - **Budget je Areal** steht an seinem Grundstück in `plots.ts`. Was eine Region zwischen ihren Arealen baut, begrenzt `budget` in ihrem Plan, dort zählt der Test auch die Lampen. `test/budget.test.ts` zählt feste, nahe und bewegte Dreiecke nach (Bewegtes in feinster Stufe), auch in Regionen, die noch nicht eingeschaltet sind. Weihnachtsmarkt und Werkstatt bauen eigene Netze, dort greift nur die Grenze für Festes.
 - **Eine höhere Grenze braucht einen Grund**, der neben ihr steht. Erst ausdünnen, was niemand sieht: runde Körper mit zu vielen Seiten, Kleinstes unter 0,05 Einheiten.
 - **Aufrufe, Figuren und Rechenzeit** des Budgets prüft noch niemand automatisch, ebenso die Lampen der Areale.
@@ -36,7 +38,8 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
   - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.
   - Derselbe Lauf zählt abweichende Bildpunkte. Wer beschleunigt, darf nichts Sichtbares ändern.
   - `--alone` hält alle anderen auf. Nur nehmen, wo es ohne nicht geht, etwa für die Startzeit.
-  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht je nach Last in der Mitte 11 bis 18 ms (mittel) und 13 bis 17 ms (hoch). Schwächere Rechner liegen darüber.
+  - Der Bodenshader ist der größte Posten: am Tisch und über der Stadt rund 45 % der GPU-Zeit (M5 Pro, `EXT_disjoint_timer_query_webgl2`). Wer Tempo sucht, fängt dort an. Die nahe Schattenkarte neu zu zeichnen kostet dagegen meist unter 2 ms.
+  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht mit neun Gegenden, neben anderer Arbeit gemessen, im ruhigsten Zehntel 12 bis 14 ms und in der Mitte 24 bis 27 ms (mittel nachts, hoch tags und nachts). Schwächere Rechner liegen darüber.
 
 ## Verhalten prüfen
 

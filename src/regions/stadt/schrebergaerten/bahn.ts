@@ -147,8 +147,8 @@ export const bahngarten: Model<Zeit> = {
       const p = at((i / 400) * gleis.len), a = Math.atan2(-(p.z - bz) / 0.86, (p.x - bx) / 0.92), q = br * (1 + 0.13 * Math.sin(a * 3) + 0.07 * Math.sin(a * 7));
       const inside = Math.hypot((p.x - bx) / 0.92, (p.z - bz) / 0.86) < q * 0.86;
       if (inside !== was && i) g.at(p.x, Y, p.z, p.ry + (inside ? Math.PI : 0), () => {
-        for (const s of [-1, 1]) g.box(0.08, 0.26, 0.16, s * 0.17, 0, 0, 0x8f8983, { snow: 0.3 });
-        times(7, (k) => { const b = (k / 6) * Math.PI; g.box(0.1, 0.09, 0.16, Math.cos(b) * 0.17, 0.24 + Math.sin(b) * 0.15, 0, k % 2 ? 0x8f8983 : 0x7a736d, { snow: 0.3, rz: b - Math.PI / 2 }); });
+        for (const s of [-1, 1]) g.box(0.08, 0.26, 0.168, s * 0.17, 0, 0, 0x8f8983, { snow: 0.3 });
+        times(7, (k) => { const b = (k / 6) * Math.PI; g.box(0.1, 0.09, 0.16 + (k % 2) * 0.008, Math.cos(b) * 0.17, 0.24 + Math.sin(b) * 0.15, 0, k % 2 ? 0x8f8983 : 0x7a736d, { snow: 0.3, rz: b - Math.PI / 2 }); });
         g.box(0.27, 0.34, 0.02, 0, 0, -0.05, 0x0d0b0c, DRY);
       });
       was = inside;
@@ -159,7 +159,7 @@ export const bahngarten: Model<Zeit> = {
       g.box(1.2, 0.045, 0.16, 0, 0, -0.24, 0x8f8983, { snow: 0.5 });
       g.box(0.42, 0.24, 0.18, 0.1, 0, -0.43, 0x9b4f3b, DRY); g.roof(0.5, 0.13, 0.26, 0.1, 0.24, -0.43, 0x5a4a4a);
       times(3, (i) => g.box(0.06, 0.09, 0.006, -0.04 + i * 0.14, 0.08, -0.339, C.warm, { snow: 0, glow: 2.2 }));
-      g.cyl(0.012, 0.012, 0.3, -0.4, 0.04, -0.25, C.eisen, DRY, 5); g.cyl(0.05, 0.05, 0.02, -0.4, 0.36, -0.25, C.creme, { snow: 0, rx: Math.PI / 2, glow: 1 }, 10);
+      g.cyl(0.012, 0.012, 0.3, -0.4, 0.04, -0.25, C.eisen, DRY, 5); g.cyl(0.05, 0.05, 0.028, -0.4, 0.356, -0.25, C.creme, { snow: 0, rx: Math.PI / 2, glow: 1 }, 10);
       times(3, (i) => { const c = [WARE.band, WARE.papier, WARE.glas][i]!, x = [-0.2, -0.13, 0.5][i]!; g.cyl(0.012, 0.024, 0.07, x, 0.045, -0.24, c, DRY, 6); perle(g, 0.018, x, 0.13, -0.24, C.haut, DRY); });
     });
     // Das Große Ding, der See und der Baum auf dem Markt, alles schon da
@@ -190,7 +190,7 @@ export const bahngarten: Model<Zeit> = {
       // Bahnhofsuhr am Giebel
       g.cyl(0.21, 0.21, 0.07, 0.72, 2.02, HD / 2 + 0.1, C.eisen, { snow: 0, rx: Math.PI / 2 }, 16); g.cyl(0.18, 0.18, 0.02, 0.72, 2.02 + 0.025, HD / 2 + 0.145, 0xfff6e0, { snow: 0, rx: Math.PI / 2, glow: 1.1 }, 16);
       stab(g, [0.72, 2.055, HD / 2 + 0.16], [0.72, 2.19, HD / 2 + 0.16], 0.01, C.tinte, DRY); stab(g, [0.72, 2.055, HD / 2 + 0.16], [0.81, 2.0, HD / 2 + 0.16], 0.013, C.tinte, DRY);
-      g.box(0.5, 0.05, 0.06, 0.88, 2.03, HD / 2 + 0.02, C.eisen, DRY);
+      g.box(0.5, 0.05, 0.06, 0.88, 2.03, HD / 2 + 0.025, C.eisen, DRY);
     });
     // Mast: Leiter und Laterne
     times(8, (i) => g.box(0.18, 0.02, 0.02, -1.02, 0.4 + i * 0.22, -2.98, C.eisen, DRY));
@@ -199,7 +199,7 @@ export const bahngarten: Model<Zeit> = {
   parts: [
     { name: 'lok', at: [0, Y + 0.036, 0], draw: (g) => {
       g.box(0.13, 0.05, 0.33, 0, 0.025, 0, C.tinte, DRY); g.cyl(0.055, 0.055, 0.2, 0, 0.025, 0.06, WARE.band, { snow: 0, rx: Math.PI / 2 }, 12);
-      g.box(0.13, 0.15, 0.11, 0, 0.07, -0.1, WARE.band, DRY); g.box(0.16, 0.02, 0.15, 0, 0.22, -0.1, C.tinte, DRY); for (const s of [-1, 1]) g.box(0.006, 0.05, 0.06, s * 0.066, 0.145, -0.1, C.warm, { snow: 0, glow: 2 });
+      g.box(0.12, 0.15, 0.11, 0, 0.07, -0.1, WARE.band, DRY); g.box(0.16, 0.02, 0.15, 0, 0.22, -0.1, C.tinte, DRY); for (const s of [-1, 1]) g.box(0.006, 0.05, 0.06, s * 0.066, 0.145, -0.1, C.warm, { snow: 0, glow: 2 });
       g.cyl(0.026, 0.018, 0.1, 0, 0.16, 0.12, C.tinte, DRY, 8); g.ball(0.026, 0, 0.185, 0.03, C.messing, DRY, 7); g.cyl(0.057, 0.057, 0.012, 0, 0.119, 0.15, C.messing, { snow: 0, rx: Math.PI / 2 }, 12);
       g.ball(0.022, 0, 0.13, 0.172, 0xfff0c0, { snow: 0, glow: 3.5 }, 7); g.box(0.14, 0.03, 0.02, 0, 0.012, 0.172, C.rot, DRY);
       for (const s of [-1, 1]) for (const z of [-0.1, 0.01, 0.1]) g.cyl(0.034, 0.034, 0.012, s * 0.066, 0.028, z, C.rot, { snow: 0, rz: Math.PI / 2 }, 9);
@@ -216,7 +216,7 @@ export const bahngarten: Model<Zeit> = {
       g.ball(0.06, 1.38, 0, 0, 0xff5a3a, { snow: 0, glow: 2.5 }, 7);
     } },
     { name: 'signal', at: [-1.02, 2.22, -2.97], draw: (g) => {
-      g.box(0.72, 0.13, 0.03, 0.36, -0.065, 0, C.rot, DRY); g.box(0.1, 0.13, 0.034, 0.56, -0.065, 0, C.creme, DRY); g.cyl(0.13, 0.13, 0.03, 0.74, -0.015, 0, C.rot, { snow: 0, rx: Math.PI / 2 }, 12);
+      g.box(0.72, 0.13, 0.03, 0.36, -0.065, 0, C.rot, DRY); g.box(0.1, 0.134, 0.034, 0.56, -0.067, 0, C.creme, DRY); g.cyl(0.13, 0.13, 0.03, 0.74, -0.015, 0, C.rot, { snow: 0, rx: Math.PI / 2 }, 12);
       g.box(0.13, 0.13, 0.05, -0.08, -0.065, 0, C.eisen, DRY);
     } },
   ],

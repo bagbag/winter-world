@@ -22,7 +22,7 @@ export const bahnsteig: Model = {
   name: 'Bahnsteig Vorläufig', area: { x0: -L, x1: L, z0: -D, z1: D, top: 3.2, solid: false },
   base: (g) => {
     for (let i = 0; i < 3; i++) block(g, i);
-    for (let k = 0; k < 2; k++) g.box(stufe + 0.02, (Y * (k + 1)) / 3, D * 2 - 0.5, -L + stufe * (k + 0.5), 0, 0, k ? C.pappe : C.pappeDunkel, { snow: 0.3 });
+    for (let k = 0; k < 2; k++) g.box(stufe + 0.02, (Y * (k + 1)) / 3, D * 2 - 0.5 - k * 0.012, -L + stufe * (k + 0.5), 0, 0, k ? C.pappe : C.pappeDunkel, { snow: 0.3 });
     // Dach: ein gefalteter Bogen Millimeterpapier auf vier Bleistiften
     const rx = 3, front = -0.95, back = 1.5;
     sheet(g, 8, 2, (u, v) => { const k = Math.abs(((u * 4) % 1) - 0.5) * 2; return [bx - rx + u * rx * 2, 2.95 + k * 0.42 + v * 0.18, back + (front - back) * v]; }, 0xd4e6ed, { snow: 0.5 });

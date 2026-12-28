@@ -70,7 +70,7 @@ export const ramp: Model<number> = {
   parts: [
     { name: 'tisch', at: [LIFT.x, 0, LIFT.z], draw: dry((g) => {
       g.box(LIFT.w, 0.05, LIFT.d, 0, -0.05, 0, C.stahl);
-      for (const s of [-1, 1]) times(8, (i) => g.box(LIFT.w / 8, 0.055, 0.03, (i - 3.5) * (LIFT.w / 8), -0.055, s * (LIFT.d / 2 + 0.01), i % 2 ? C.dunkel : C.senf));
+      for (const s of [-1, 1]) times(8, (i) => g.box(LIFT.w / 8, 0.05, 0.03, (i - 3.5) * (LIFT.w / 8), -0.055, s * (LIFT.d / 2 + 0.01), i % 2 ? C.dunkel : C.senf));
     }) },
     { name: 'schere', at: [LIFT.x, 0.02, LIFT.z], draw: dry((g) => {
       for (const s of [-1, 1]) for (const k of [-1, 1]) g.beam([-0.55 * k, 0, s * 0.45 + k * 0.03], [0.55 * k, 0.93, s * 0.45 + k * 0.03], 0.03, C.eisen);

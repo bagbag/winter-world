@@ -314,7 +314,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Nah auf seine Füße: Der rote Senkel ist offen und schlackert. Dann (6.1b) der Bahnsteig, da kommt er gerannt.
 - **Freude:** Das kennt das Kind aus Kapitel 1. Bückt er sich wieder?
 - **Kamera:** Dicht über dem Boden schräg vor ihm her, dann derselbe Ausschnitt wie 1.4. **Ton:** Schnelle Schritte.
-- **Auslöser:** Er rennt. **Ersatz:** 6.1a auslassen.
+- **Auslöser:** Er rennt vor der Bahnhofshalle entlang. Nur dort ist der Boden frei, drinnen stünde die Schwelle im Bild. **Ersatz:** 6.1a auslassen.
 - **DE:** Und der Schuh? Keine Zeit …
 - **EN:** And his shoe? No time for that …
 

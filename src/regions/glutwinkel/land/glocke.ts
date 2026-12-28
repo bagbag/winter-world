@@ -74,7 +74,7 @@ export const fruehling: Model = {
     BLUETEN.forEach(([x, y, z, r], i) => { if (z > -0.8 && i % 2) g.cyl(0.11, 0.03, 0.06, x + (rng() - 0.5) * r, y + r * 0.3, z + r * 0.8, i % 6 === 1 ? 0xffc2d3 : 0xfff3f5, { snow: 0, rx: 1.1 }, 5); });
     // Liegestuhl nach Süden. Der Platz ist reserviert, seit November.
     g.at(2.5, lawn(3.4), 2.5, 0.55, () => {
-      for (const s of [-1, 1]) g.beam([s * 0.42, 0.02, 0.75], [s * 0.42, 1.2, -0.72], 0.04, C.holz, DRY).beam([s * 0.36, 0.02, -0.6], [s * 0.36, 0.72, 0.2], 0.035, C.holzDunkel, DRY);
+      for (const s of [-1, 1]) g.beam([s * 0.42, 0.02, 0.75], [s * 0.42, 1.2, -0.72], 0.04, C.holz, DRY).beam([s * 0.354, 0.02, -0.6], [s * 0.354, 0.72, 0.2], 0.035, C.holzDunkel, DRY);
       for (let i = 0; i < 6; i++) g.box(0.13, 0.03, 1.62, -0.325 + i * 0.13, 0.52, 0, i % 2 ? 0xf4efe4 : 0x3f8f8a, { rx: 0.66, snow: 0 });
       g.box(0.6, 0.02, 0.4, 0, 0.44, 0.5, 0xe9c65a, { rx: 0.66, snow: 0 });
       g.cyl(0.24, 0.24, 0.04, 0.85, 0.42, 0.1, C.holz, DRY, 10).cyl(0.03, 0.03, 0.42, 0.85, 0, 0.1, C.holzDunkel, DRY, 5).cyl(0.075, 0.06, 0.22, 0.85, 0.46, 0.1, 0xf2d667, DRY, 8);

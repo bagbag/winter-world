@@ -54,16 +54,21 @@ export function wunsch(g: Geo, art: number, s: number, z = 0.002): void {
   }
 }
 const FARBEN = [C.papier, C.weiss, C.himmel, C.papier, 0xf0c9a0, C.weiss, 0xe9d9e4] as const;
+const HINGELEGT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 /** Ein Wunschzettel, liegend in der xz-Ebene. `n` bestimmt Farbe und Bild. */
 export function zettel(g: Geo, x: number, y: number, z: number, n: number, o: Opt = {}, bild = false): void {
   g.box(0.19, 0.008, 0.14, x, y, z, FARBEN[n % FARBEN.length]!, { snow: 0, ...o });
-  if (bild) punkt(g, 0.035, x, y + 0.02, z, [C.rot, C.gruen, C.himmel, C.orange][n % 4]!, { snow: 0, ry: o.ry ?? 0, rx: (o.rx ?? 0) - Math.PI / 2 });
+  if (!bild) return;
+  // Das Bild liegt auf dem Blatt, wie schräg es auch steht.
+  const lage = new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ'));
+  const ab = new THREE.Vector3(0, 0.0065, 0).applyQuaternion(lage), e = new THREE.Euler().setFromQuaternion(lage.multiply(HINGELEGT), 'YXZ');
+  punkt(g, 0.035, x + ab.x, y + 0.004 + ab.y, z + ab.z, [C.rot, C.gruen, C.himmel, C.orange][n % 4]!, { snow: 0, rx: e.x, ry: e.y, rz: e.z });
 }
 /** Haufen aus `n` Zetteln auf einer flachen Kuppe */
 export function haufen(g: Geo, x: number, z: number, rx: number, rz: number, h: number, n: number, saat: number, y = 0): void {
   times(n, (i) => {
     const a = i * 2.399, r = Math.sqrt((i + 0.5) / n), k = streu(i + saat), hoch = h * (1 - r * r);
-    zettel(g, x + Math.cos(a) * r * rx, y + hoch + k * 0.025, z + Math.sin(a) * r * rz, Math.floor(k * 97), { ry: k * 6.3, rx: Math.sin(a) * r * h * 0.8 / rz + (streu(i + saat + 9) - 0.5) * 0.7, rz: -Math.cos(a) * r * h * 0.8 / rx + (streu(i + saat + 5) - 0.5) * 0.7 }, i % 3 === 0);
+    zettel(g, x + Math.cos(a) * r * rx, y + hoch + ((i * 3) % 5) * 0.006, z + Math.sin(a) * r * rz, Math.floor(k * 97), { ry: k * 6.3, rx: Math.sin(a) * r * h * 0.8 / rz + (streu(i + saat + 9) - 0.5) * 0.7, rz: -Math.cos(a) * r * h * 0.8 / rx + (streu(i + saat + 5) - 0.5) * 0.7 }, i % 3 === 0);
   });
 }
 /** Sack Post, stehend; y ist die Unterkante. */
@@ -72,7 +77,7 @@ export function sack(g: Geo, x: number, y: number, z: number, s: number, ry: num
     g.ball(0.24, 0, 0.2, 0, 0xc7ab7c, { ...STOFF, snow: 0.3, sy: 1.1, sz: 0.85 }, 12);
     g.cyl(0.16, 0.1, 0.12, 0, 0.4, 0, 0xc7ab7c, STOFF, 12);
     g.torus(0.105, 0.018, 0, 0.42, 0, C.rot, { snow: 0, rx: Math.PI / 2 });
-    times(5, (i) => zettel(g, (i - 2) * 0.045, 0.53, 0.02 * (i % 2), i * 3 + 1, { rx: Math.PI / 2, rz: (i - 2) * 0.25, ry: 0.2 * i }));
+    times(5, (i) => zettel(g, (i - 2) * 0.045, 0.53, (i - 1) * 0.009, i * 3 + 1, { rx: Math.PI / 2, rz: (i - 2) * 0.25, ry: 0.2 * i }));
   }, s);
 }
 
@@ -120,7 +125,7 @@ export function hügel(g: Geo, mitte: V3, halb: V3, n: number, saat: number): vo
   times(n, (i) => {
     const v = 1 - (i + 0.5) / n, a = i * 2.399963, s = Math.sqrt(1 - v * v), d: V3 = [Math.cos(a) * s, v, Math.sin(a) * s];
     if (d[2] < -0.3 && v < 0.75) return;
-    const k = streu(i + saat), l = Math.hypot(d[0] / halb[0], d[1] / halb[1], d[2] / halb[2]), hoch = 1.005 + streu(i + saat + 3) * 0.035;
+    const k = streu(i + saat), l = Math.hypot(d[0] / halb[0], d[1] / halb[1], d[2] / halb[2]), hoch = 1.005 + ((i * 5) % 13) * 0.0035;
     g.add(post(k < 0.6 ? 0 : 1 + (i % 3), Math.floor(streu(i + saat + 5) * 5)), mitte[0] + d[0] * halb[0] * hoch, mitte[1] + d[1] * halb[1] * hoch, mitte[2] + d[2] * halb[2] * hoch, 1, 1, 1, k < 0.6 ? POSTFARBEN[Math.floor(k * 97) % POSTFARBEN.length]! : C.weiss, {
       snow: 0, ry: Math.atan2(d[0] / halb[0], d[2] / halb[2]), rx: Math.acos(Math.min(1, d[1] / halb[1] / l)) + (streu(i + saat + 7) - 0.5) * 0.35, rz: (streu(i + saat + 9) - 0.5) * 0.4,
     });

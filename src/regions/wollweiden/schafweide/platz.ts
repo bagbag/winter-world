@@ -1,4 +1,4 @@
-import { C, DRY, TAU, tile, button, circle, cast, dot, model, pin, pompon, skein, slab, surface, threadEnd, turn, ring, yarn, type P2, type Surface } from './kit.ts';
+import { C, DRY, TAU, tile, button, circle, cast, dot, fell, model, pin, pompon, skein, slab, surface, threadEnd, turn, ring, yarn, type P2, type Surface } from './kit.ts';
 import { HERDE } from './schaf.ts';
 import { peg } from './zaun.ts';
 import type { Geo } from '../../../view/geo.ts';
@@ -124,17 +124,17 @@ const upper = (k: number): Surface => (u, v) => {
   const a = (u - 0.5) * Math.PI, z = 0.35 - v * 2.02, open = 1 - v, w = (0.86 + 0.1 * (1 - open)) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 3.2))) + 0.02, h = (1.28 - 0.42 * v) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 5))) + 0.02;
   return [Math.sin(a) * (w + k), 0.18 + Math.pow(Math.cos(a), 0.8) * (h + k), z - (v > 0.99 ? k : 0) + 0.35 * Math.cos(a) * (1 - v) * -0.4];
 };
-export const hundehütte: Model = model({
+/** `wackelt` 0…1: Drinnen sucht jemand. Nur der Filz bewegt sich, die Sohle steht. */
+type HüttenState = { readonly t: number; readonly wackelt: number };
+export const hundehütte: Model<HüttenState> = model<HüttenState>({
   name: 'hundehütte', area: { x0: -1.6, x1: 2.0, z0: -2.0, z1: 2.4, top: 2.1 },
   base: (g) => {
     slab(g, sole, 0.2, 0, 0, 0, 0x5c4334, { lying: true, snow: 0.4 });
-    surface(g, 16, 12, upper(0), 0x4a7a6c, { snow: 0.15, both: 0xead9bd, tint: (i, j) => (i % 3 === 0 ? (j % 3 === 0 ? 0xf0c860 : 0xc9963a) : j % 3 === 0 ? 0xc9963a : 0x3d7568) });
     // Fersenrand, plattgetreten
     surface(g, 18, 5, (u, v) => { const a = (u - 0.5) * Math.PI, r = 0.93 - 0.08 * v; return [Math.sin(a) * r * 0.93, 0.18 + 0.34 * Math.sin(v * 1.57) * (1 - 0.45 * Math.cos(a)), 0.3 + Math.cos(a) * (1.42 - 0.2 * v)]; }, 0x37605a, { both: 0xead9bd, snow: 0.3 });
   },
   detail: (g) => {
-    // Lammfellkragen aus gestutzten Fäden
-    for (let i = 0; i < 13; i++) { const q = upper(0.02)(i / 12, 0.01); pompon(g, 0.15, 18, () => 0xb98f63, i + 200, { x: q[0], y: q[1], z: q[2], fine: 6 }); }
+    // Lammfell am Fersenrand
     for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9 - 0.5) * Math.PI; pompon(g, 0.12, 12, () => 0xb98f63, i + 230, { x: Math.sin(a) * 0.82, y: 0.5 - 0.15 * Math.cos(a), z: 0.3 + Math.cos(a) * 1.24, fine: 5 }); }
     slab(g, sole.map(([x, y]): P2 => [x * 0.88, y * 0.9]), 0.05, 0, 0.19, 0, 0xead9bd, { lying: true, snow: 0 });
     // Decke, angenagter Bleistift, Napf aus einem Druckknopf
@@ -148,6 +148,12 @@ export const hundehütte: Model = model({
     // Laufnaht an der Sohle
     for (let i = 0; i < 28; i++) { const [x, y] = sole[i]!, a = Math.atan2(x, -y); g.box(0.12, 0.045, 0.03, x * 1.005, 0.11, -y * 1.005, C.creme, { ry: a, snow: 0 }); }
   },
+  parts: [{ name: 'filz', at: [0, 0.18, 0], draw: (g) => g.at(0, -0.18, 0, 0, () => {
+      surface(g, 16, 12, upper(0), 0x4a7a6c, { snow: 0.15, both: 0xead9bd, tint: (i, j) => (i % 3 === 0 ? (j % 3 === 0 ? 0xf0c860 : 0xc9963a) : j % 3 === 0 ? 0xc9963a : 0x3d7568) });
+      // Lammfellkragen
+      for (let i = 0; i < 13; i++) { const q = upper(0.02)(i / 12, 0.01); fell(g, 0.15, 7, () => 0xb98f63, i + 200, { x: q[0], y: q[1], z: q[2] }); }
+    }) }],
+  pose: ({ t, wackelt }) => ({ filz: { rz: 0.055 * wackelt * Math.sin(t * 9.4), ry: 0.03 * wackelt * Math.sin(t * 6.1), sy: 1 + 0.045 * wackelt * Math.sin(t * 12.7) } }),
   signs: [{ text: 'Fussel', w: 0.8, h: 0.28, o: { bg: '#f0e3c6', fg: '#7a2538', px: 220 }, at: [1.45, 0.82, 0.36], ry: 0.12 }],
 });
 

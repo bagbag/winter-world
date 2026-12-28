@@ -373,7 +373,7 @@ export function rohbau(g: Geo, r: Rohbau, teil: Schale): void {
   if (teil === 'außen') g.box(w + 0.12, y, d + 0.12, 0, 0, 0, tone(C.dunkel, 0.9), DRY);
   else g.box(w - 0.06, 0.03, d - 0.04, 0, y, 0.02, C.holz, BRETTER);
   g.at(0, 0, -d / 2, Math.PI, () => boards(g, -w / 2, w / 2, y, (x) => top(-x), r.color, { seed: r.seed, inner: r.inner, holes: r.back?.map((h) => (x: number) => h(-x)), cuts: r.backCuts?.map((x) => -x), teil }));
-  for (const s of [1, -1] as const) sideBoards(g, (s * w) / 2, s, (u) => boards(g, -d / 2, d / 2, y, (q) => r.side(u(q)), r.color, { seed: r.seed + 1 + s, inner: r.inner, holes: (s > 0 ? r.right : r.left)?.map((h) => (q: number) => h(u(q))), cuts: r.sideCuts?.map(u), teil }));
+  for (const s of [1, -1] as const) sideBoards(g, (s * w) / 2, s, (u) => boards(g, -d / 2, d / 2, y, (q) => r.side(u(q)) - 0.004, r.color, { seed: r.seed + 1 + s, inner: r.inner, holes: (s > 0 ? r.right : r.left)?.map((h) => (q: number) => h(u(q))), cuts: r.sideCuts?.map(u), teil }));
   if (teil === 'außen') for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.1, r.side((q * d) / 2) - 0.02, 0.1, (s * w) / 2, 0, (q * d) / 2, tone(r.color, 0.72), DRY);
 }
 /** Bretter unter dem Dach, Schauseite nach unten. Liegt knapp unter der Dachplatte und nur über dem Raum. */

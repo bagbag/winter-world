@@ -248,7 +248,7 @@ const zuDenSchafen: Blick = {
 };
 /** 4.2: der Schäfer von vorn, neben den Perlen. Mit jeder Zahl rutscht eine herüber. */
 const schäfer: Blick = {
-  free: true, ap: 0.4, fov: [30, 40],
+  free: true, ap: 0.4, fov: [30, 62],
   frame: (u, _, p, l) => {
     p.set(-252.6 - u * 0.15, 2.25, 185.8);
     l.set(-252.85, 1.42, 188.6);
@@ -476,6 +476,8 @@ const davon: Blick = {
 };
 /** Der Schienenbus fährt mit ihm, schneller als `v`. */
 const rollt = (w: World, v: number): boolean => imZug(w) > 0 && w.rail.trains.some((t) => t.name === w.people.eilig.aboard && t.v > v);
+/** Er rennt vor der Bahnhofshalle entlang und ist schon an `x` vorbei. */
+const vorDerHalle = (x: number) => (w: World): boolean => rennt(w) && w.people.eilig.z > 38.3 && w.people.eilig.x < x;
 const zug: Kapitel = {
   id: '6', titel: 'Der Zug wartet', bild: 'zug', einstieg: 'Die Katze hat das Licht ausgemacht.', lage: (w) => klar(w, 17.3), vorlauf: 50,
   aufstellung: (w) => {
@@ -498,12 +500,13 @@ const zug: Kapitel = {
   },
   einstellungen: [
     { id: '6.2', dauer: 5, davor: 'blende', blick: daStehtEr, text: 'Ohne Licht kann der Zug nicht los. Er wartet!' },
-    { id: '6.1', dauer: 6.9, wenn: rennt, frist: 12, blick: nebenher, figur: eilig, text: 'Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.' },
-    { id: '6.1a', dauer: 1.6, wenn: rennt, frist: 1, ersatz: 'auslassen', blick: amSenkel, text: 'Und der Schuh? Keine Zeit …' },
+    { id: '6.1', dauer: 9, wenn: rennt, frist: 12, bis: vorDerHalle(-7.7), blick: nebenher, figur: eilig, text: 'Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.' },
+    // Nur auf dem freien Stück vor der Halle, drinnen stünde die Schwelle im Bild.
+    { id: '6.1a', dauer: 2.4, wenn: vorDerHalle(-7.7), frist: 1, ersatz: 'auslassen', bis: vorDerHalle(-11.6), blick: amSenkel, text: 'Und der Schuh? Keine Zeit …' },
     // Der Satz bleibt stehen, bis er am Bahnsteig ist.
-    { id: '6.1b', dauer: 2.4, wenn: (w) => rennt(w) && w.people.eilig.z > 38.5, frist: 3, blick: einsteigen, text: 'Und der Schuh? Keine Zeit …' },
+    { id: '6.1b', dauer: 2.4, wenn: vorDerHalle(-11.6), frist: 3, blick: einsteigen, text: 'Und der Schuh? Keine Zeit …' },
     { id: '6.3', dauer: 8, wenn: (w) => rennt(w) && w.people.eilig.z > 44.3 && w.people.eilig.x < -12.6, frist: 6, ersatz: { text: null }, blick: einsteigen, text: 'Geschafft!', textWenn: (w) => imZug(w) > 1.6 },
-    { id: '6.3a', dauer: 3.2, wenn: (w) => w.people.volta.visible && w.people.volta.pose === 'hebel' && !strom(w), frist: 6, blick: amHebel, text: 'Volta macht das Licht wieder an. Danke, Volta!' },
+    { id: '6.3a', dauer: 3.2, wenn: (w) => w.people.volta.visible && w.people.volta.pose === 'hebel' && !strom(w), frist: 6, bis: (w) => w.people.volta.pose === 'geh', blick: amHebel, text: 'Volta macht das Licht wieder an. Danke, Volta!' },
     // Ohne Strom für die Signale führe der Zug nie ab. Kommt Volta nicht, geht das Licht von selbst an.
     { id: '6.3b', dauer: 4, wenn: (w) => !w.power.failed[AM_BAHNHOF], frist: 5, ersatz: { tu: (w) => w.power.repair(AM_BAHNHOF) }, blick: karussell, text: 'Volta macht das Licht wieder an. Danke, Volta!' },
     { id: '6.4a', dauer: 5, wenn: (w) => rollt(w, 0.4), frist: 8, blick: mitfahren, text: 'Herr Eilig fährt Zug! Tuuut!' },

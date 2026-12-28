@@ -50,12 +50,13 @@ function kasten(g: Geo, zu: boolean): void {
   for (const s of [-1, 1]) {
     g.box(2.2, 0.62, 0.09, 0, BODEN, s * (LANG / 2 - 0.05), ROST, LACK);
     g.box(2.24, 0.09, 0.13, 0, BODEN + 0.62, s * (LANG / 2 - 0.05), C.creme, LACK);
-    g.box(2.22, 0.1, 0.1, 0, BODEN + 0.24, s * (LANG / 2 - 0.045), C.creme, LACK);
+    g.box(2.22, 0.1, 0.095, 0, BODEN + 0.24, s * (LANG / 2 - 0.0425), C.creme, LACK);
     for (const x of [-1, 1]) g.box(0.1, 1.72, 0.1, x * 1.04, BODEN, s * (LANG / 2 - 0.05), C.holzDunkel, DRY);
   }
-  g.box(0.09, 0.62, LANG, 1.055, BODEN, 0, ROST, LACK);
-  g.box(0.13, 0.09, LANG, 1.055, BODEN + 0.62, 0, C.creme, LACK);
-  g.box(0.1, 0.1, LANG, 1.06, BODEN + 0.24, 0, C.creme, LACK);
+  // Endet hinter den Eckpfosten; Leisten ragen innen nicht bündig mit ihnen heraus
+  g.box(0.09, 0.62, LANG - 0.02, 1.055, BODEN, 0, ROST, LACK);
+  g.box(0.124, 0.09, LANG, 1.058, BODEN + 0.62, 0, C.creme, LACK);
+  g.box(0.095, 0.1, LANG, 1.0625, BODEN + 0.24, 0, C.creme, LACK);
   if (zu) rohr(g, [[-1.04, BODEN + 0.6, -0.85], [-1.05, BODEN + 0.42, 0], [-1.04, BODEN + 0.6, 0.85]], 0.025, C.messing, { snow: 0, n: 6, seg: 5 });
   g.box(0.35, 0.06, LANG * 0.7, -1.2, BODEN - 0.42, 0, C.messingDunkel, DRY);
   // Dach: gewölbt wie ein Dosendeckel

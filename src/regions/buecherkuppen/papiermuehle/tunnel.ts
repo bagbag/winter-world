@@ -29,7 +29,9 @@ export const buchtunnel: Model<TunnelState> = {
     for (const s of [-1, 1]) g.box(L, 0.3, D / 2 - FREI - 0.03, 0, -0.12, (s * (D / 2 + FREI + 0.03)) / 2, EINBAND.tanne);
     g.cyl(1, 1, L, 0, HOCH / 2 + 0.17 - L / 2, -D / 2 + 0.08, EINBAND.tanne, { rz: Math.PI / 2, sz: 0.62, sx: 2.95, snow: 0.6 }, 18);
     // Portale aus Pappe mit rundem Bogen
-    const tor = einmal('tunneltor', () => platte([[-2.95, 0], [-2.95, 5.05], [2.95, 5.05], [2.95, 0], [FREI, 0], ...Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * FREI, 2.5 + Math.sin(a) * FREI] as [number, number]; }), [-FREI, 0]], 0.26));
+    // Die Laibung tritt 6 mm hinter die Innenwand zurück.
+    const BOGEN = FREI + 0.006;
+    const tor = einmal('tunneltor', () => platte([[-2.95, 0], [-2.95, 5.05], [2.95, 5.05], [2.95, 0], [BOGEN, 0], ...Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * BOGEN, 2.5 + Math.sin(a) * BOGEN] as [number, number]; }), [-BOGEN, 0]], 0.26));
     for (const s of [-1, 1]) g.add(tor, s > 0 ? innen - 0.05 : -innen + 0.05, 0, 0, 1, 1, 1, EINBAND.sand, { ry: (s * Math.PI) / 2, snow: 0.4 });
   },
   schrift: (g) => {
@@ -88,7 +90,7 @@ export const buchtunnel: Model<TunnelState> = {
     for (const s of [-1, 1]) for (const [e, w] of [[0.55, 0.12], [0.85, 0.05]] as const) { feld(g, L - 2 * e, w, 0, oben, s * (D / 2 - e), GOLD, flachO); feld(g, w, D - 2 * e, s * (L / 2 - e), oben, 0, GOLD, flachO); }
     for (const x of [-7.6, -4.6, 4.6, 7.6]) g.cyl(1, 1, 0.34, x, HOCH / 2, -D / 2 + 0.06, 0x274637, { rz: Math.PI / 2, sz: 0.68, sx: 3, snow: 0.3 }, 18);
     // Abgestoßene Ecken und Eselsohr im Deckel
-    for (const s of [-1, 1]) for (const [a, l] of [[0, 0.9], [0.24, 0.55]] as const) g.box(l, DECK + 0.03 + a * 0.02, l, s * (L / 2 - 0.12), HOCH - 0.015, D / 2 - 0.12, a ? 0xcbb890 : 0x9a8f6c, { ry: Math.PI / 4, sx: 0.5, snow: 0.4 });
+    for (const s of [-1, 1]) for (const [a, l] of [[0, 0.9], [0.24, 0.55]] as const) g.box(l, DECK + 0.03 + a * 0.05, l, s * (L / 2 - 0.12), HOCH - 0.015 - a * 0.025, D / 2 - 0.12, a ? 0xcbb890 : 0x9a8f6c, { ry: Math.PI / 4, sx: 0.5, snow: 0.4 });
     // Portale: Schlussstein, Fahrtregel, Signal
     for (const s of [-1, 1]) g.at(s * (innen + 0.22), 0, 0, (s * Math.PI) / 2, () => {
       for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * Math.PI; g.box(0.5, 0.62, 0.12, Math.cos(a) * 2.2, 2.5 + Math.sin(a) * 2.2 - 0.31, 0, i % 2 ? 0xb99f6c : 0xd9c597, { rz: a - Math.PI / 2, snow: 0 }); }

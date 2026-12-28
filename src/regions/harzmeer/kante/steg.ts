@@ -22,12 +22,12 @@ export const steg: { readonly fern: Draw; readonly nah: Draw } = {
   fern: (g) => {
     g.box(x1 - x0, 0.07, w, (x0 + x1) / 2, FLOOR - 0.07, z, HUE.rule, { snow: 0 });
     // Gewölbt wie ein echtes Band: Beide Ränder stehen etwas hoch.
-    for (const e of [Z0, Z1]) g.box(x1 - x0, 0.1, 0.09, (x0 + x1) / 2, FLOOR - 0.05, e, 0xe0ae2c, { snow: 0.5 });
+    for (const e of [Z0, Z1]) g.box(x1 - x0 - 0.01, 0.1, 0.09, (x0 + x1) / 2, FLOOR - 0.05, e, 0xe0ae2c, { snow: 0.5 });
     // Bretter bis an die Wand
-    g.box(x1 - x0, 0.05, Z0 - FACE - 0.55, (x0 + x1) / 2, FLOOR - 0.09, (Z0 + FACE + 0.55) / 2, HUE.woodDark, { stuff: 'holz', snow: 0.75 });
+    g.box(x1 - x0 - 0.02, 0.044, Z0 - FACE - 0.55, (x0 + x1) / 2, FLOOR - 0.09, (Z0 + FACE + 0.55) / 2, HUE.woodDark, { stuff: 'holz', snow: 0.75 });
     for (const x of posts) {
       match(g, [x, -7.2, RAND], [x, FLOOR + 1.35, RAND], 0.075, 0xe6c78c, false);
-      g.box(0.16, 0.12, w + 0.5, x, FLOOR - 0.2, z, HUE.woodDark, { snow: 0.3 });
+      g.box(0.16, 0.12, w + 0.49, x, FLOOR - 0.2, z, HUE.woodDark, { snow: 0.3 });
     }
     bögen.forEach((b, i) => b.forEach((p, k) => {
       if (k % 2) g.add(BIRNE, p[0], p[1] - 0.09, p[2], 0.1, 0.12, 0.1, [WARM, 0xffd27a, 0xff9f5a][(i + (k >> 1)) % 3]!, { glow: 3.2, q: -1, snow: 0 });

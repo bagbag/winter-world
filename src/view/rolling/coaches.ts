@@ -27,7 +27,7 @@ function posts(g: Geo, len: number, list: readonly Bay[], color: number, o = shi
   let from = -h + 0.02;
   for (const c of [...cuts, { z: h - 0.02, w: 0 }]) {
     const to = c.z - c.w / 2;
-    if (to - from > 0.01) for (const s of [-1, 1]) g.box(0.05, HEAD - SILL + 0.02, to - from, s * (W / 2 - 0.025), SILL - 0.01, (from + to) / 2, color, o);
+    if (to - from > 0.01) for (const s of [-1, 1]) g.box(0.05, HEAD - SILL + 0.01, to - from, s * (W / 2 - 0.025), SILL, (from + to) / 2, color, o);
     from = c.z + c.w / 2;
   }
 }
@@ -39,8 +39,8 @@ function body(g: Geo, len: number, l: Livery, list: readonly Bay[], name: string
   plan(g, W, L, EAVE - HEAD, HEAD, l.band, shiny(0.35), l.round, l.round, 0.05);
   // Stirnwände mit Übergang
   for (const e of [1, -1]) {
-    for (const s of [-1, 1]) g.box(0.46, HEAD - SILL + 0.02, 0.05, s * (W / 2 - 0.23 - l.round * 0.5), SILL - 0.01, e * (h - 0.025), l.band, shiny(0.35));
-    g.box(0.5, HEAD - SILL + 0.02, 0.03, 0, SILL - 0.01, e * (h - 0.06), 0x5a3a26);
+    for (const s of [-1, 1]) g.box(0.46, HEAD - SILL + 0.01, 0.05, s * (W / 2 - 0.23 - l.round * 0.5), SILL, e * (h - 0.025), l.band, shiny(0.35));
+    g.box(0.5, HEAD - SILL + 0.01, 0.03, 0, SILL, e * (h - 0.06), 0x5a3a26);
     if (!ends.includes(e as 1 | -1)) continue;
     // Faltenbalg: zwei Rippen, die in der Kurve locker ineinander liegen
     for (const [k, w] of [[0.05, 0.86], [0.12, 0.92], [0.19, 0.84]] as const) {
@@ -103,8 +103,9 @@ function room(g: Geo, len: number, list: readonly Bay[], wall: number, floor: nu
     g.box(0.012, SILL - FLOOR - 0.03, L, s * (W / 2 - 0.062), FLOOR, 0, wall, lit(0.5));
     g.box(0.012, EAVE - HEAD, L, s * (W / 2 - 0.062), HEAD, 0, wall, lit(0.6));
   }
-  for (const e of [1, -1]) g.box(W - 0.14, EAVE - FLOOR, 0.02, 0, FLOOR, e * (L / 2 - 0.02), wall, lit(0.55));
-  for (const e of [1, -1]) for (const s of [-1, 1]) g.box(0.5, EAVE - FLOOR, 0.03, s * 0.47, FLOOR, e * (len / 2 - 0.86), wall, lit(0.55));
+  // Zwischenwände enden in der Decke, nicht mit ihr.
+  for (const e of [1, -1]) g.box(W - 0.14, EAVE - FLOOR - 0.01, 0.02, 0, FLOOR, e * (L / 2 - 0.02), wall, lit(0.55));
+  for (const e of [1, -1]) for (const s of [-1, 1]) g.box(0.5, EAVE - FLOOR - 0.01, 0.03, s * 0.47, FLOOR, e * (len / 2 - 0.86), wall, lit(0.55));
   const lamps = Math.max(2, Math.round(list.length / 2));
   for (let i = 0; i < lamps; i++) pearl(g, 0.055, 0, EAVE - 0.09, ((i + 0.5) / lamps - 0.5) * (len - 1.8), 0xffe2b0, bulb(2.4));
 }
@@ -132,7 +133,8 @@ export function guests(r: Ride, seats: readonly Seat[], share = 0.66, y = SEAT):
     if (h > share || r.taken.has(i)) return;
     const k = Math.floor((h / share) * GUESTS.length), look = Math.sin(r.time * 0.23 + i * 2.4);
     // Meist nach vorn, ab und zu aus dem Fenster
-    r.put(`gast/${k}`, r.body, x, y, z, 0, ry + (look > 0.3 ? Math.sign(x) * (Math.cos(ry) > 0 ? 1 : -1) * (look - 0.3) * 1.5 : 0));
+    // Rücken an Rücken stecken die Mäntel ineinander: Jeder zweite sitzt etwas höher.
+    r.put(`gast/${k}`, r.body, x, y + (i % 2) * 0.012, z, 0, ry + (look > 0.3 ? Math.sign(x) * (Math.cos(ry) > 0 ? 1 : -1) * (look - 0.3) * 1.5 : 0));
   });
 }
 const curtain = (g: Geo, list: readonly Bay[], color: number): void => {
@@ -223,7 +225,7 @@ const dining = (l: Livery, tag: string, wall: number, cloth: number, name: strin
       [`${tag}/raum`]: (g) => {
         room(g, L64, all, wall, 0x6a3a2c);
         curtain(g, DINE, l === WINTER ? 0xc9a04a : 0x2f5aa8);
-        g.box(W - 0.14, EAVE - FLOOR, 0.04, 0, FLOOR, -1.02, wall, lit(0.5));
+        g.box(W - 0.14, EAVE - FLOOR - 0.01, 0.04, 0, FLOOR, -1.02, wall, lit(0.5));
         for (const [x, z] of TABLES) {
           g.box(0.46, 0.035, 0.38, x, 1.33, z, cloth, lit(0.8));
           g.box(0.47, 0.13, 0.39, x, 1.21, z, cloth, lit(0.6));
@@ -328,7 +330,7 @@ export function onion(g: Geo, len: number, y = 0.94): void {
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
     const z = ((i + 0.5) / n - 0.5) * (len - 0.5);
     if (Math.abs(z) < 0.95) continue;
-    g.at(s * (W / 2 + 0.006), y, z, (s * Math.PI) / 2, () => {
+    g.at(s * (W / 2 + 0.008), y, z, (s * Math.PI) / 2, () => {
       g.box(0.06, 0.06, 0.008, 0, 0.07, 0, 0x2f5aa8, { rz: Math.PI / 4 });
       for (const k of [-1, 1]) g.box(0.03, 0.09, 0.008, k * 0.07, 0, 0, 0x2f5aa8, { rz: k * 0.8 });
     });
@@ -348,14 +350,14 @@ export const plateTail: Look = {
       let from = -h + 0.78;
       for (const b of [...VIEW, door, { z: h - 0.1, w: 0 }]) {
         const to = b.z - b.w / 2;
-        if (to - from > 0.01) for (const s of [-1, 1]) g.box(0.05, HEAD - SILL + 0.02, to - from, s * (W / 2 - 0.025), SILL - 0.01, (from + to) / 2, l.band, shiny(0.35));
+        if (to - from > 0.01) for (const s of [-1, 1]) g.box(0.05, HEAD - SILL + 0.01, to - from, s * (W / 2 - 0.025), SILL, (from + to) / 2, l.band, shiny(0.35));
         from = b.z + b.w / 2;
       }
       g.box(W - 0.3, HEAD - SILL, 0.05, 0, SILL, h - 0.03, l.band);
       // Pfosten im Halbkreis des Hecks
       for (let i = 0; i <= 4; i++) {
         const a = (i / 4) * Math.PI;
-        g.box(0.06, HEAD - SILL + 0.02, 0.05, Math.cos(a) * (W / 2 - 0.03), SILL - 0.01, -h + 0.76 - Math.sin(a) * 0.73, l.band, shiny(0.35, { ry: a }));
+        g.box(0.06, HEAD - SILL + 0.01, 0.05, Math.cos(a) * (W / 2 - 0.03), SILL, -h + 0.76 - Math.sin(a) * 0.73, l.band, shiny(0.35, { ry: a }));
       }
       for (const [y, c] of [[SILL - 0.05, BRASS], [0.79, BRASS], [EAVE - 0.03, BRASS]] as const) plan(g, W + 0.02, L + 0.02, 0.022, y, c, shiny(0.8), l.round, 0.77, 0.03);
       onion(g, TAIL - 1.2);
@@ -383,7 +385,7 @@ export const plateTail: Look = {
       g.box(W - 0.12, 0.03, L - 0.9, 0, EAVE - 0.03, 0.4, 0xf4dfb4, lit(0.8));
       g.cyl(W / 2 - 0.09, W / 2 - 0.09, 0.03, 0, EAVE - 0.03, -TAIL / 2 + 0.88, 0xf4dfb4, lit(0.8), 16);
       for (const s of [-1, 1]) g.box(0.012, 0.6, L - 1, s * (W / 2 - 0.062), FLOOR, 0.4, 0xe2b27a, lit(0.5));
-      g.box(W - 0.2, EAVE - FLOOR, 0.03, 0, FLOOR, TAIL / 2 - 0.86, 0xe2b27a, lit(0.5));
+      g.box(W - 0.2, EAVE - FLOOR - 0.01, 0.03, 0, FLOOR, TAIL / 2 - 0.86, 0xe2b27a, lit(0.5));
       g.ball(0.4, 0, EAVE + 0.2, 0.3, 0xffd694, lit(0.9, { sy: 0.8 }), 9);
       for (const [x, z, ry] of lounge) g.at(x, FLOOR, z, ry, () => {
         soft(g, 0.42, 0.24, 0.36, 0, 0.05, 0, 0x2f5aa8, lit(0.5), 0.06);

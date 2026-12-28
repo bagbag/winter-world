@@ -82,6 +82,7 @@ test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
   const k = (key: string, focus: KeyFocus = 'frei', photo = false, letters = true, extra = {}) => keyAction({ key, ctrlKey: false, metaKey: false, altKey: false, ...extra }, focus, photo, letters);
   assert.deepEqual(k('/'), { do: 'suchen' }); // liegt auf Umschalt+7
   assert.deepEqual(k('7'), { do: 'region', index: 6 });
+  assert.deepEqual(k('j'), { do: 'fläche', which: 'spiel' });
   assert.equal(k('k', 'text'), null);
   assert.equal(k('Backspace', 'text'), null);
   assert.deepEqual(k('Escape', 'text'), { do: 'ebene' });

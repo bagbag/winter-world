@@ -40,7 +40,7 @@ function liege(g: Geo, [x, y, z]: V3, tuch: number, decke: number): void {
     const p: V3[] = [[0, 0.52, 0.5], [0, 0.3, 0.22], [0, 0.34, -0.06], [0, 0.66, -0.32], [0, 1.02, -0.55]];
     for (let i = 0; i < 4; i++) {
       const a = p[i]!, b = p[i + 1]!, l = Math.hypot(b[1] - a[1], b[2] - a[2]);
-      g.box(0.62, 0.035, l + 0.03, 0, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, i % 2 ? tuch : WARE.mehl, { snow: 0.1, rx: Math.atan2(b[1] - a[1], -(b[2] - a[2])) });
+      g.box(i % 2 ? 0.62 : 0.612, 0.035, l + 0.03, 0, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, i % 2 ? tuch : WARE.mehl, { snow: 0.1, rx: Math.atan2(b[1] - a[1], -(b[2] - a[2])) });
     }
     g.box(0.5, 0.05, 0.42, 0.02, 0.38, 0.1, decke, { snow: 0.1, rx: -0.1 });
     g.box(0.5, 0.3, 0.05, 0.02, 0.16, 0.46, decke, { snow: 0.1, rx: 0.1 });
@@ -52,11 +52,12 @@ export const huette: Model<{ /** Ausschlag des Wirtshausschildes, rad */ readonl
   area: { x0: -7.4, x1: 7.6, z0: -4.6, z1: 9.4, top: 10.4 },
   base: (g) => {
     schicht(g, W + 1, FUSS + 0.5, D + 0.9, 0, -0.5, 0, C.gipsGrau, { r: 0.5, quell: 0.12 });
-    lagen(g, W, H, 0.5, 0, FUSS, -D / 2 + 0.25, 6, { quell: 0.09 });
+    // Rück- und Frontstücke 8 mm hinter den Seitenwänden, sonst liegen die Ecken beider Wände aufeinander
+    lagen(g, W - 0.016, H - 0.006, 0.5, 0, FUSS, -D / 2 + 0.258, 6, { quell: 0.09 });
     lagen(g, 0.5, H, D, -W / 2 + 0.25, FUSS, 0, 6, { from: 1, quell: 0.09 });
     lagen(g, 0.5, H, D, W / 2 - 0.25, FUSS, 0, 6, { from: 2, quell: 0.09 });
-    lagen(g, 1.1, H, 0.5, -W / 2 + 0.55, FUSS, ZF - 0.25, 6, { from: 3, quell: 0.09 });
-    lagen(g, 0.9, H, 0.5, W / 2 - 0.45, FUSS, ZF - 0.25, 6, { from: 4, quell: 0.09 });
+    lagen(g, 1.1, H - 0.006, 0.5, -W / 2 + 0.558, FUSS, ZF - 0.258, 6, { from: 3, quell: 0.09 });
+    lagen(g, 0.9, H - 0.006, 0.5, W / 2 - 0.458, FUSS, ZF - 0.258, 6, { from: 4, quell: 0.09 });
     // Balkenköpfe des Schlafbodens schauen vorn heraus
     g.box(W + 0.2, 0.34, 0.3, 0, FUSS + H - 0.24, ZF - 0.05, C.holzDunkel, { snow: 0.4 });
     for (let i = 0; i < 8; i++) g.box(0.24, 0.24, 0.5, -4.55 + i * 1.3, FUSS + H - 0.19, ZF + 0.18, C.holz, { snow: 0.5 });
@@ -98,14 +99,14 @@ export const huette: Model<{ /** Ausschlag des Wirtshausschildes, rad */ readonl
     });
     LIEGEN.forEach((p, i) => liege(g, p, [WARE.papier, C.rost, 0x4a8a92][i]!, [C.garn, WARE.band, WARE.mehl][i]!));
     for (let i = 0; i <= 10; i++) if (i !== 4 && i !== 5) g.box(0.1, 0.8, 0.1, -6 + i * 1.2, 0.2, 8.2, C.holz, { snow: 0.5 });
-    for (const [x0, x1] of [[-6, -2.4], [0, 6]] as const) for (const h of [0.55, 0.92]) g.box(x1 - x0 + 0.1, 0.08, 0.1, (x0 + x1) / 2, h, 8.2, C.holzHell, { snow: 0.6 });
-    for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) g.box(0.1, 0.8, 0.1, s * 6, 0.2, 4.4 + i * 1.2, C.holz, { snow: 0.5 }); for (const h of [0.55, 0.92]) g.box(0.1, 0.08, 3.9, s * 6, h, 6.3, C.holzHell, { snow: 0.6 }); }
+    for (const [x0, x1] of [[-6, -2.4], [0, 6]] as const) for (const h of [0.55, 0.914]) g.box(x1 - x0 + 0.09, 0.08, 0.112, (x0 + x1) / 2, h, 8.2, C.holzHell, { snow: 0.6 });
+    for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) g.box(0.1, 0.8, 0.1, s * 6, 0.2, 4.4 + i * 1.2, C.holz, { snow: 0.5 }); for (const h of [0.556, 0.926]) g.box(0.112, 0.08, 3.92, s * 6, h, 6.3, C.holzHell, { snow: 0.6 }); }
     for (let i = 0; i < 2; i++) schicht(g, 2.3, 0.2 - i * 0.1 + 0.3, 0.45, -1.2, -0.32, 8.75 + i * 0.4 - 0.2, C.gips, { snow: 0.4, r: 0.08 });
     // Schneeschuhverleih: fünf Paar am Gestell. Das sechste gehört niemandem, den man kennt.
     g.at(-5.55, 0.24, 4.3, 0.35, () => {
       for (const s of [-1, 1]) g.box(0.1, 1.7, 0.1, s * 0.95, 0, 0, C.holzDunkel, { snow: 0.4 });
-      for (const h of [0.55, 1.55]) g.box(2, 0.08, 0.1, 0, h, 0, C.holz, { snow: 0.5 });
-      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) schneeschuh(g, -0.72 + i * 0.48 + s * 0.11, 0.2, 0.09, 1.25, [C.holzHell, C.rost, WARE.holz, C.bandHell][i]!, { rx: 0 });
+      for (const h of [0.55, 1.55]) g.box(1.99, 0.08, 0.112, 0, h, 0, C.holz, { snow: 0.5 });
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) schneeschuh(g, -0.72 + i * 0.48 + s * 0.11, 0.2, 0.09 + (i % 2) * 0.008, 1.25, [C.holzHell, C.rost, WARE.holz, C.bandHell][i]!, { rx: 0 });
     });
     for (const s of [-1, 1]) schneeschuh(g, 6.05 + s * 0.42, -0.1, 3.1 + s * 0.05, 3.6, C.holzHell, { snow: 0.1, ry: 0.12 });
     laterne(g, -4.5, FUSS + 1.75, ZF + 0.35, 1.2);

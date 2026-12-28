@@ -6,7 +6,7 @@ import { HUE, hoop, lampAt, line, match, moving, nothing, patch, pin, prism, rin
 /** Kiste aus Furnier, 0,9 × 0,7 × 0,7; die Farbe nennt die Ware. */
 export const crate = (goods: number): Shape => ({
   base: (g) => {
-    g.box(0.9, 0.62, 0.7, 0, 0.04, 0, HUE.card);
+    g.box(0.9, 0.615, 0.7, 0, 0.04, 0, HUE.card);
     g.box(0.74, 0.1, 0.54, 0, 0.62, 0, goods, { snow: 0.4 });
   },
   detail: (g) => {

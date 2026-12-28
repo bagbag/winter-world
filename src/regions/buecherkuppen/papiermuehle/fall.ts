@@ -22,9 +22,10 @@ export const fallBuecher: readonly Lage[] = [
   quelle,
   // Flanken, niedriger und versetzt: eine Treppe für die Augen
   ...stapel({ seed: 33, x: -10.6, z: -5.6, w: 8.4, d: 9, h: 4.4, dick: 2.2, farben: MATT, titel: [T[11], T[12]] }),
-  ...stapel({ seed: 38, x: -10.2, z: -10.6, w: 8.6, d: 7.6, h: 11.2, dick: 2.3, farben: MATT, titel: [undefined, undefined, T[8], T[9], T[10]] }),
+  // Die hinteren Flanken greifen in die vorderen: 6 mm tiefer, damit sich ihre Deckel keine Ebene teilen.
+  ...stapel({ seed: 38, x: -10.2, z: -10.6, y: -0.006, w: 8.6, d: 7.6, h: 11.206, dick: 2.3, farben: MATT, titel: [undefined, undefined, T[8], T[9], T[10]] }),
   ...stapel({ seed: 44, x: 10.9, z: -6.4, w: 8.8, d: 10, h: 9.4, dick: 2.4, farben: MATT, titel: [T[15], T[16], T[13], T[14]] }),
-  ...stapel({ seed: 47, x: 10.3, z: -11.6, w: 8.8, d: 6, h: 16.8, dick: 2.4, farben: MATT, titel: [undefined, undefined, undefined, undefined, T[17], T[18], T[19]] }),
+  ...stapel({ seed: 47, x: 10.3, z: -11.6, y: -0.006, w: 8.8, d: 6, h: 16.806, dick: 2.4, farben: MATT, titel: [undefined, undefined, undefined, undefined, T[17], T[18], T[19]] }),
 ];
 
 const MATTE = 0.17;
@@ -68,7 +69,7 @@ const anleitung = (g: Geo): void => g.at(...ANLEITUNG, -0.55, () => {
   // Zweite Hälfte klappt nach hinten auf; ihre leere Seite zeigt nach rechts vorn.
   g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => g.at(w, 0, 0, Math.PI, () => { g.at(0, 0, 0, 0, () => {
     g.box(w, h, 0.09, w / 2, 0, 0.05, EINBAND.petrol, { snow: 0.6 });
-    for (let i = 0; i < 4; i++) g.box(w - 0.12 - i * 0.03, h - 0.16, 0.05, w / 2 + 0.05, 0.08, -0.025 - i * 0.052, i % 2 ? 0xf6efdc : 0xe6d9b8, DRY);
+    for (let i = 0; i < 4; i++) g.box(w - 0.12 - i * 0.03, h - 0.17, 0.05, w / 2 + 0.05, 0.085, -0.025 - i * 0.052, i % 2 ? 0xf6efdc : 0xe6d9b8, DRY);
   }); }));
   g.at(0, 0, -0.02, Math.PI / 2 + 0.25, () => fadenende(g, 0.75, 2.12, 0.23));
 });

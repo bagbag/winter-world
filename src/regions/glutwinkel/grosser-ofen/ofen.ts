@@ -215,7 +215,7 @@ export const ofen: Fired<OfenState> = {
     }
     for (const r of [STAIR.r0 + 0.06, STAIR.r1 - 0.06]) pipe(g, steps(14, 0, STAIR.n - 1).map((i): V3 => { const [a, y] = tread(i); return polar(r, y - 0.24, a); }), 0.1, C.holzDunkel, { seg: 5, snow: 0 });
     for (const i of [7, 14, 21, 26]) for (const r of [STAIR.r0 + 0.06, STAIR.r1 - 0.06]) { const [a, y] = tread(i), [x, , z] = polar(r, 0, a); g.cyl(0.09, 0.09, y - 0.3 - FLOOR, x, FLOOR, z, C.holzDunkel, DRY, 6); }
-    arc(g, 11.4, STAIR.r1, DECK - 0.2, DECK, 1.2, STAIR.high - 0.01, C.holz, { snow: 0.35 });
+    arc(g, 11.4, STAIR.r1, DECK - 0.195, DECK - 0.005, 1.2, STAIR.high - 0.01, C.holz, { snow: 0.35 });
     // Wärmebänke: gebogene Tonscherben auf Ziegeln
     for (const [a, b] of BENCHES) {
       arc(g, 13.8, 15.1, SEAT.y - 0.18, SEAT.y, a, b, C.tonHell, { snow: 0, seg: 12 });

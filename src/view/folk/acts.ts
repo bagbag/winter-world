@@ -1,5 +1,6 @@
 /** Haltungen und Gänge als Gelenkwerte. Reine Rechnung: gleiche Zeit, gleiche Haltung. */
 import { TAU, clamp, lerp, smooth } from '../../core/math.ts';
+import { VERNEIGT, atem, verneigung } from '../../sim/gesten.ts';
 import type { Mood, Pose } from '../../sim/people.ts';
 import { HIP, J, JOINTS, REST, WAIST, type Joint } from './skeleton.ts';
 
@@ -234,6 +235,10 @@ function holding(o: Out, c: Ctx, act: string): void {
       if (act === 'dirigiert') return;
       hand(o, true, 0.15, c.hold === 'stern' ? 0.74 : 0.64 + (c.hold === 'fähnchen' ? wave(t, 6) * 0.05 : 0), 0.25, 1, 0.12);
       if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
+      return;
+    case 'lamm':
+      hand(o, false, 0.2, 0.5, 0.27, 1, 0.25);
+      hand(o, true, 0.2, 0.5, 0.27, 1, 0.25);
       return;
     case 'heu': case 'decke':
       hand(o, false, 0.17, 0.55, 0.27, 1, 0.15);
@@ -531,6 +536,60 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.24, 0.98, 0.2, 1, 0.4);
       break;
     }
+    case 'beugt': {
+      // Hände auf den Knien, die Nase fast drin. Der Kopf geht suchend hin und her.
+      const k = smooth(0, 0.7, c.since), such = wave(c.time, 1.9);
+      stand(o, c, false);
+      set(o, { lift: -0.03 * k, hipZ: -0.1 * k, hipX: 0, lean: 0.44 * k, bend: 0.2 * k, nod: -0.22 * k, eyes: 1.1, turn: such * 0.4 * k, tilt: such * 0.16 * k, brow: 0.016, footLX: 0.13, footRX: -0.13 });
+      for (const r of [false, true]) grab(o, r, 0.13, 0.33, 0.1);
+      break;
+    }
+    case 'angelehnt': {
+      // Steif wie ein Brett an etwas Weichem: Hebt es sich, wird er vorgeschoben, sinkt es, sinkt er mit.
+      const k = smooth(0, 0.6, c.since), a = atem(c.time);
+      stand(o, c, false);
+      set(o, { fall: k * (0.085 * a - 0.13), hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0.03, nod: 0.1 - 0.05 * a, turn: wave(t, 0.5) * 0.22, tilt: 0.1, brow: 0.012, footLX: 0.1, footRX: -0.1, footLZ: 0.05, footRZ: 0.02 });
+      if (free) {
+        hand(o, true, 0.05, 0.8, 0.2, k, 0.3);
+        hand(o, false, 0.05, 0.6, 0.17, k, 0.3);
+      }
+      break;
+    }
+    case 'hochschau': {
+      const k = smooth(0.8, 4.2, c.since);
+      stand(o, c, false);
+      set(o, { turn: 0, nod: lerp(0.08, -0.62, k), bend: lerp(0.03, -0.2, k), brow: 0.018 * k, open: 0.25 * smooth(3.4, 4.2, c.since) });
+      break;
+    }
+    case 'zuckt': {
+      // Erst überlegen, dann heben sich Schultern und Hände, und alles ist geklärt.
+      const denkt = 1 - smooth(1.5, 1.9, c.since), k = smooth(1.7, 2.05, c.since) * (1 - smooth(3.1, 3.7, c.since));
+      stand(o, c, false);
+      set(o, { hipX: 0, turn: 0.2 * denkt, tilt: 0.12 * denkt - 0.16 * k, nod: -0.12 * denkt - 0.04, brow: 0.01 + 0.014 * k, frown: 0.2 * denkt, smile: 1 - 0.7 * denkt, rise: 0.012 * k, eyes: 1, open: c.since > 1.9 && c.since < 4 ? 0.28 * Math.max(0, wave(c.time, 10)) : 0 });
+      if (free) {
+        hand(o, true, 0.045, 0.85, 0.19, denkt, 0.3);
+        for (const r of [false, true]) hand(o, r, 0.33, 0.74, 0.16, k, 0.7);
+      }
+      break;
+    }
+    case 'fängt': {
+      const a = wave(c.time, 7) * 0.02, k = smooth(0, 0.3, c.since);
+      stand(o, c, false);
+      set(o, { lift: -0.03, bend: -0.12, nod: -0.42, turn: 0, brow: 0.026, open: 0.55, eyes: 1.15, footLX: 0.13, footRX: -0.13 });
+      hand(o, false, 0.2, 0.7 + a, 0.31, k, 0.2);
+      hand(o, true, 0.2, 0.7 - a, 0.31, k, 0.2);
+      break;
+    }
+    case 'beschaut':
+      stand(o, c, false);
+      set(o, { hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0.02, turn: wave(c.time, 0.7) * 0.06, tilt: 0.1 + wave(c.time, 0.6) * 0.05, nod: 0.16, brow: 0.014 });
+      break;
+    case 'verneigt': {
+      const k = verneigung(c.since);
+      stand(o, c, false);
+      set(o, { hipX: 0, hipRoll: 0, chestRoll: 0, turn: 0, hipZ: -0.08 * k, lean: VERNEIGT * k, bend: 0, nod: -0.05 + 0.28 * k, eyes: 1 - 0.95 * smooth(0.5, 0.9, k), smile: 0.8 });
+      break;
+    }
     case 'schau':
       stand(o, c, false);
       o[J.nod] = -0.22 + wave(t, 0.5) * 0.06;
@@ -788,8 +847,8 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
-const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */
 function spare(act: string, hold: string, carry: boolean, leash: boolean): 'l' | 'r' | null {

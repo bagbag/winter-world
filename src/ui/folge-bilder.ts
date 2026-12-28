@@ -30,6 +30,18 @@ export const KAPITELBILDER: Record<FolgeBild, string> = {
     <path d="M12 33h12v14H12zM30 33h12v14H30zM48 33h10c5 2 8 8 9 14H48z" fill="#ffd98a" ${O}/><circle cx="71" cy="64" r="4.500" fill="#ffd98a" ${O}/>
     <circle cx="22" cy="73" r="8.500" fill="#4a4a48" ${O}/><circle cx="56" cy="73" r="8.500" fill="#4a4a48" ${O}/>`),
   // Ein Schaf mit Mütze: schläft auf einer Seite, schaut auf der anderen
+  perle: feld('#e9eef0', `<path d="M10 10v76M86 10v76" ${N} stroke="#8a5a34" stroke-width="9" stroke-linecap="round"/><path d="M10 32h76M10 66h76" ${N} stroke="#23201b" stroke-width="4"/>
+    <circle cx="74" cy="32" r="9" fill="#c43a31" ${O}/><circle cx="56" cy="32" r="9" fill="#2f8a86" ${O}/><circle cx="38" cy="32" r="9" fill="#6a3f9a" ${O}/><circle cx="74" cy="66" r="9" fill="#e8588c" ${O}/>
+    <circle cx="29" cy="66" r="15" fill="#f6d94a" ${O}/>`),
+  boing: feld('#2f5d46', `<path d="M0 96C8 74 30 70 48 80c18-10 40-6 48 16z" fill="#f6efdd" ${O}/><path d="M22 72c-6-8-6-14-2-22M76 72c6-8 6-14 2-22" ${N} stroke="#f6efdd" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 52l-9 9M42 56l-3 11M56 56l3 11M66 52l9 9" ${N} stroke="#23201b" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="36" r="23" fill="#f6d94a" ${O}/>
+    <ellipse cx="60" cy="34" rx="12" ry="14" fill="#3b322e" ${O}/><circle cx="56" cy="30" r="4" fill="#fffdf4"/><circle cx="65" cy="30" r="4" fill="#fffdf4"/><circle cx="57" cy="30" r="1.800" fill="#23201b"/><circle cx="65" cy="30" r="1.800" fill="#23201b"/>`),
+  bommeln: feld('#5b8790', `<path d="M0 96V74c20-14 76-14 96 0v22z" fill="#2f8a86" ${O}/><path d="M0 84c22-12 74-12 96 0" ${N} stroke="#f6efdd" stroke-width="6"/>
+    <circle cx="26" cy="48" r="20" fill="#c43a31" ${O}/><path d="M61 56v13M77 56v13" ${N} stroke="#23201b" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="40" r="20" fill="#f6d94a" ${O}/>
+    <ellipse cx="69" cy="40" rx="11" ry="12" fill="#3b322e" ${O}/><circle cx="65" cy="37" r="3.500" fill="#fffdf4"/><circle cx="74" cy="37" r="3.500" fill="#fffdf4"/><circle cx="65" cy="37" r="1.600" fill="#23201b"/><circle cx="74" cy="37" r="1.600" fill="#23201b"/>`),
+  danke: feld('#cfdde2', `<path d="M0 82h96v14H0z" fill="#f6f4ea"/><path d="M60 86V58M72 86V58" ${N} stroke="#5a4030" stroke-width="8" stroke-linecap="round"/><path d="M80 62C82 40 62 26 44 30l-8 20c14 0 24 6 28 14z" fill="#f2e8d2" ${O}/>
+    <path d="M40 42l28 16" ${N} stroke="#b5652f" stroke-width="4"/><circle cx="28" cy="40" r="13" fill="#e0a57c" ${O}/><path d="M10 34l24-16 8 18-22 15z" fill="#a8855a" ${O}/><path d="M4 46L36 16" ${N} stroke="#a8855a" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="44" cy="68" r="12" fill="#f6d94a" ${O}/><circle cx="34" cy="68" r="7" fill="#3b322e" ${O}/>`),
   hügel: feld('#2f5d46', `<path d="M4 96C-2 60 14 26 34 24c8-12 26-12 34 1 20 3 34 34 26 71z" fill="#f6efdd" ${O}/>
     <path d="M27 50C14 44 4 50 5 60c8 6 18 4 25-2zM69 50c13-6 23 0 22 10-8 6-18 4-25-2z" fill="#54433f" ${O}/><path d="M25 52c0-18 10-26 23-26s23 8 23 26c0 22-8 38-23 38S25 74 25 52z" fill="#54433f" ${O}/>
     <ellipse cx="48" cy="72" rx="19" ry="14" fill="#7a635b" ${O}/><circle cx="42" cy="67" r="2.500" fill="#23201b"/><circle cx="54" cy="67" r="2.500" fill="#23201b"/><path d="M38 75c5 6 15 6 20 0" ${N} ${O}/>

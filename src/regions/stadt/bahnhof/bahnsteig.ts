@@ -38,8 +38,8 @@ export const platform: GlassModel = {
     deck(-L / 2, -ROOF, 1);
     deck(-ROOF, ROOF, 0.12);
     deck(ROOF, L / 2, 1);
-    g.box(L, 0.03, 0.18, 0, FLOOR, 1.45, 0xe9e2d2, { snow: 0 });
-    g.box(L, 0.14, 0.06, 0, 0.17, EDGE + 0.02, 0xc4baa9, { snow: 0 });
+    g.box(L + 0.01, 0.03, 0.18, 0, FLOOR, 1.45, 0xe9e2d2, { snow: 0 });
+    g.box(L + 0.01, 0.14, 0.06, 0, 0.17, EDGE + 0.02, 0xc4baa9, { snow: 0 });
     const wedge: P2[] = [[-RAMP.z1, 0], [-RAMP.z1, FLOOR], [-RAMP.z0, 0.01], [-RAMP.z0, 0]];
     g.at(RAMP.x0, 0, 0, Math.PI / 2, () => plate(g, wedge, [], 0, RAMP.x1 - RAMP.x0, 0x9b938a, { snow: 0.3 }));
     for (const x of POSTS) girder(g, x);
@@ -113,7 +113,7 @@ export const platform: GlassModel = {
         globe(f, x, 2.66, 0.6, top(0.6), 0.14, 4.6);
         f.cone(0.26, 0.1, x, 2.77, 0.6, C.eisen, {}, 12);
       }
-      BENCHES.forEach((x) => bench(f, 1.5, x, FLOOR, -1.18, 0));
+      BENCHES.forEach((x) => bench(f, 1.49, x, FLOOR, -1.18, 0));
       // Lichterkette unter der Traufe
       for (let i = 0; i < 50; i++) {
         const t = i / 49, x = -ROOF + 0.3 + t * (ROOF * 2 - 0.6), sag = Math.abs(((i % 7) / 7 - 0.5) * 2), y = top(ZF) - 0.27 + sag * sag * 0.1;

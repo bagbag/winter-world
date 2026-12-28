@@ -28,7 +28,7 @@ export const hutShell = (g: Geo): void => {
   const low = 0.92, side = (x: number, ry: number) => g.at(x, 0, (BACK + FRONT) / 2, ry, () => { const l = (FRONT - BACK) / 2; wall(g, -l, l, F, low, -0.012, 0.024, [], 0x7a3f34, { stuff: 'latten' }); wall(g, -l, l, low, TOP, -0.012, 0.024, [], 0xe6d6b4, { stuff: 'putz' }); g.box(l * 2, 0.035, 0.03, 0, low - 0.02, 0.012, HUE.wood, { stuff: 'holz' }); });
   side(-W, Math.PI / 2);
   side(W, -Math.PI / 2);
-  for (const [z, holes] of [[BACK - 0.012, []], [FRONT + 0.012, HUT_FRONT]] as const) { wall(g, -W, W, F, low, z, 0.024, [], 0x7a3f34, { stuff: 'latten' }); wall(g, -W, W, low, TOP, z, 0.024, holes, 0xe6d6b4, { stuff: 'putz' }); }
+  for (const [z, holes] of [[BACK - 0.012, []], [FRONT + 0.012, HUT_FRONT]] as const) { wall(g, -W, W, F, low, z, 0.024, [], 0x7a3f34, { stuff: 'latten' }); wall(g, -W, W, low, TOP, z, 0.024, holes.map(([a, b, c, d]) => [a - 0.005, b + 0.005, c - 0.005, d + 0.005] as const), 0xe6d6b4, { stuff: 'putz' }); }
   g.box(W * 2, 0.035, 0.03, 0, low - 0.02, BACK + 0.012, HUE.wood, { stuff: 'holz' });
   g.box(W * 2, 0.03, FRONT - BACK, 0, TOP, (BACK + FRONT) / 2, 0xc9a06a, { stuff: 'bretter' });
   planks(g, -W, W, BACK, FRONT, F + 0.004, 73, (x, z) => (x < 0 && z > 0) || Math.hypot(x - 0.5, z + 0.5) < 0.4);
@@ -95,7 +95,7 @@ export const hutLoose = (g: Geo): void => {
   // Vorhang gegen den Tag. Er klemmt seit dem Sommer.
   g.beam([-0.12, 2.12, FRONT - 0.07], [1.62, 2.12, FRONT - 0.07], 0.014, HUE.brass);
   for (let i = 0; i < 5; i++) g.cyl(0.045, 0.055, 1.28, -0.08 + i * 0.07, 0.83, FRONT - 0.07 + (i % 2) * 0.025, i % 2 ? 0x8f2620 : 0xa8302a, { stuff: 'stoff' }, 6);
-  for (let i = 0; i < 2; i++) g.cyl(0.045, 0.05, 1.28, 1.5 + i * 0.065, 0.83, FRONT - 0.07, i ? 0x8f2620 : 0xa8302a, { stuff: 'stoff' }, 6);
+  for (let i = 0; i < 2; i++) g.cyl(0.045, 0.05, 1.28 - i * 0.006, 1.5 + i * 0.065, 0.83, FRONT - 0.07, i ? 0x8f2620 : 0xa8302a, { stuff: 'stoff' }, 6);
   // Fensterbank: Wecker, für später gestellt, und ein Glas mit Zweigen
   g.box(1.1, 0.03, 0.16, 0.86, 0.93, FRONT - 0.06, HUE.wood, { stuff: 'holz' });
   g.cyl(0.06, 0.06, 0.05, 1.28, 0.995, FRONT - 0.09, HUE.brass, { rx: Math.PI / 2, stuff: 'metall' }, 11);
@@ -113,7 +113,7 @@ export const hutLoose = (g: Geo): void => {
   for (const s of [-1, 1]) { g.ball(0.05, 0.1 + s * 0.065, F + 0.035, -0.62, HUE.band, { sz: 1.8, sy: 0.7, stuff: 'stoff' }, 7); g.cyl(0.05, 0.045, 0.22, -1.5 + s * 0.08, F, 0.62 + s * 0.05, 0x2c5676, { rz: s > 0 ? 0 : 1.4 }, 7); }
   // Links: Ölzeug mit Pfütze, Bord mit Büchern und Buddel
   g.at(-W, 0, 0.35, Math.PI / 2, () => oilskin(g, 0, 1.55, 0, HUE.rule));
-  patch(g, 0.34, 0.24, -1.5, F + 0.006, 0.32, 0x54361f, { rx: -Math.PI / 2 });
+  patch(g, 0.34, 0.24, -1.5, F + 0.007, 0.32, 0x54361f, { rx: -Math.PI / 2 });
   g.box(0.2, 0.03, 0.9, -W + 0.1, 1.42, -0.75, HUE.woodDark, { stuff: 'holz' });
   for (let i = 0; i < 6; i++) g.box(0.14, 0.2 + (i % 3) * 0.03, 0.05, -W + 0.09, 1.45, -1.1 + i * 0.056, [HUE.paper, HUE.band, HUE.cream, HUE.glass, 0x6b3f35, HUE.rule][i]!, { stuff: 'stoff' });
   buch(g, -W + 0.1, 1.45, -0.62, HUE.glass, 0.2);
@@ -148,8 +148,8 @@ export const stairwell = (g: Geo): void => {
     const a = a0 + i * turnBy, y = SF + (i + 1) * rise;
     g.at(0, y, 0, a, () => {
       g.box(0.46, 0.05, 1.3, 0, -0.05, 0.76, i % 2 ? 0xd2a35c : HUE.wood, { stuff: 'holz' });
-      patch(g, 0.3, 0.7, 0, 0.003, 0.8, 0xe6c88e, { rx: -Math.PI / 2, stuff: 'holz' });
-      digits(g, i < 11 ? i + 1 : i, 0, 0.006, 1.18, 0.2, HUE.band, 'liegend');
+      patch(g, 0.3, 0.7, 0, 0.0045, 0.8, 0xe6c88e, { rx: -Math.PI / 2, stuff: 'holz' });
+      digits(g, i < 11 ? i + 1 : i, 0, 0.0065, 1.18, 0.2, HUE.band, 'liegend');
       if (i < n - 3) g.box(0.03, 0.62, 0.03, 0, 0, 1.36, HUE.band);
     });
     if (i < n - 3) rail.push([Math.sin(a) * 1.36, y + 0.62, Math.cos(a) * 1.36]);

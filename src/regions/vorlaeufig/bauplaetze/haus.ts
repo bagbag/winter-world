@@ -138,8 +138,8 @@ const STOFF = { snow: 0, stuff: 'stoff' } as const, HOLZ = { snow: 0, stuff: 'ho
 function furniture(g: Geo, e: Entwurf): void {
   const c = [WARE.papier, 0x9c4a3a, 0x4a7a5e, 0xc08a3a][e.nr % 4]!;
   g.box(3.5, 0.03, 2.2, 0, 0, 0, 0x8c3a34, STOFF);
-  g.box(3.1, 0.034, 1.8, 0, 0, 0, 0xe2cfa6, STOFF);
-  g.box(2.7, 0.038, 1.4, 0, 0, 0, 0x8c3a34, STOFF);
+  g.box(3.1, 0.03, 1.8, 0, 0.004, 0, 0xe2cfa6, STOFF);
+  g.box(2.7, 0.03, 1.4, 0, 0.008, 0, 0x8c3a34, STOFF);
   g.at(-0.75, 0.04, 0.05, 0.35, () => {
     g.box(0.85, 0.32, 0.75, 0, 0.1, 0, c, STOFF);
     g.box(0.85, 0.75, 0.2, 0, 0.3, -0.34, c, STOFF);
@@ -461,7 +461,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     const h = roofHome(s), o = { rx: h.rx, ry: h.ry };
     part(s > 0 ? 'dachfarbe-v' : 'dachfarbe-h', (g) => {
       roofHalf(g, m.run + 0.04, m.slope + 0.02, e.roof, 0.12, 0.05, 6, new THREE.Color(e.roof).multiplyScalar(0.72).getHex());
-      if (s > 0) g.box(m.run + 0.08, 0.2, 0.2, 0, m.slope - 0.1, 0.1, e.roof, { snow: 0.6 });
+      if (s > 0) g.box(m.run + 0.08, 0.2, 0.19, 0, m.slope - 0.1, 0.105, e.roof, { snow: 0.6 });
       g.box(m.run + 0.12, 0.13, 0.3, 0, -0.05, 0.09, e.trim, DRY);
     }, (b) => ({ ...o, sy: Math.max(0.001, ease(s > 0 ? 0 : 0.5, s > 0 ? 0.5 : 1, within(b, 'dachfarbe'))), show: within(b, 'dachfarbe') > (s > 0 ? 0 : 0.5) }), h.p);
     // 6 Schnee
@@ -532,7 +532,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     },
     // Der Strich bleibt, auch wenn der Sturm das Haus mitnimmt.
     base: (g) => {
-      pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7 });
+      pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7, sheet: { lying: true, level: 0.027 } });
     },
     detail: (g) => {
       for (const x of [-6.8, 6.9]) for (const z of [-5.8, 5.8]) pin(g, x, z, 0.75, [WARE.band, WARE.papier, WARE.glas, WARE.holz][(e.nr + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)) % 4]!);

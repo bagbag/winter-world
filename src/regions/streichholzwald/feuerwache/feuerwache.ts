@@ -74,15 +74,15 @@ export const feuerwache: Model<FeuerwacheState> = {
       const y0 = 0.1 + k * 2.4, s = k % 2 ? 1 : -1, w = leg(y0 + 2.4) - 0.45, z = s * (leg(y0 + 1.2) - 0.75), dir = k % 2 ? -1 : 1;
       for (let i = 0; i < 9; i++) g.box(0.34, 0.06, 0.7, dir * (-w + (i / 8) * 2 * w), y0 + 0.2 + i * 0.27, z, C.span, { snow: 0.4 });
       for (const q of [-0.36, 0.36]) g.beam([-dir * w, y0 + 0.1, z + q], [dir * w, y0 + 2.34, z + q], 0.05, C.balken, DRY);
-      if (k < 3) g.box(0.6, 0.08, 2 * leg(y0 + 2.4) - 1, dir * (w - 0.05), y0 + 2.36, 0, C.brettDunkel, { snow: 0.4 });
+      if (k < 3) g.box(0.6, 0.08, 2 * leg(y0 + 2.4) - 1, dir * (w - 0.05), y0 + 2.355, 0, C.brettDunkel, { snow: 0.4 });
     }
     // Rutschstange mit Matte
     g.cyl(0.06, 0.06, DECK, 0, 0, 0, C.messing, DRY, 8);
     g.cyl(0.9, 0.9, 0.22, 0, 0, 0, WARE.papier, { snow: 0.1 }, 16);
     // Geländer, Fensterrahmen, Tür
     for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) {
-      g.box(0.07, 1, 0.07, i * 0.8, DECK + 0.2, s * 2.4, C.spanDunkel, { snow: 0.3 });
-      if (Math.abs(i) < 3) g.box(0.07, 1, 0.07, s * 2.4, DECK + 0.2, i * 0.8, C.spanDunkel, { snow: 0.3 });
+      g.box(0.07, 0.99, 0.07, i * 0.8, DECK + 0.2, s * 2.4, C.spanDunkel, { snow: 0.3 });
+      if (Math.abs(i) < 3) g.box(0.07, 0.99, 0.07, s * 2.4, DECK + 0.2, i * 0.8, C.spanDunkel, { snow: 0.3 });
     }
     for (let k = 0; k < 4; k++)
       g.at(0, 0, 0, (k * Math.PI) / 2, () => {
@@ -108,7 +108,7 @@ export const feuerwache: Model<FeuerwacheState> = {
     g.at(FOOT - 0.32, 0, FOOT + 0.32, 0, () => {
       g.box(0.5, 2.2, 0.06, 0, 1.2, 0, C.papier, { snow: 0.3 });
       g.box(0.09, 1.35, 0.03, 0, 1.75, 0.04, 0xd4dde2, DRY);
-      g.box(0.09, 0.42, 0.04, 0, 1.6, 0.045, C.kopf, DRY);
+      g.box(0.1, 0.42, 0.04, 0, 1.6, 0.045, C.kopf, DRY);
       g.ball(0.14, 0, 1.5, 0.05, C.kopf, { snow: 0, sz: 0.5 }, 9);
       for (let i = 0; i < 6; i++) g.box(0.12, 0.025, 0.02, 0.16, 2 + i * 0.19, 0.04, i < 1 ? WARE.papier : C.kopf, DRY);
     });

@@ -11,6 +11,8 @@ const onSlope = (g: Geo, fn: () => void): void => g.at(-HANG.x, -HANG.y, -HANG.z
 
 /* ------------------------------------------------------------- Treppenwege */
 const STEP = 0.4, RISER = 0.15, HALF = 0.42;
+/** Die Rundhölzer stehen seitlich knapp über die Stufen hinaus. */
+const RUND = HALF + 0.006;
 type Tread = { readonly x: number; readonly y: number; readonly z: number; readonly ry: number; readonly dx: number; readonly dz: number; readonly len: number; /** Abstand zum Gelände an der linken und rechten Kante */ readonly drop: readonly [number, number] };
 /** Legt Stufen über das Gelände: nie darin versunken, gleich hohe Tritte, dazwischen Absätze. */
 function treads(line: Path): Tread[] {
@@ -97,7 +99,7 @@ function detail(g: Geo): void {
         // Rundholz vor jeder Stufe
         if (p && Math.abs(p.y - t.y) > 0.05) {
           const s = p.y < t.y ? -1 : 1, y = Math.max(p.y, t.y), n = Math.round(Math.abs(p.y - t.y) / RISER), hi = s < 0 ? t : p, d = s < 0 ? -t.len / 2 : p.len / 2;
-          for (let k = 0; k < n; k++) { const ex = hi.x + hi.dx * d, ez = hi.z + hi.dz * d; g.beam([ex + hi.dz * HALF, y - 0.06 - k * RISER, ez - hi.dx * HALF], [ex - hi.dz * HALF, y - 0.06 - k * RISER, ez + hi.dx * HALF], 0.055, k ? C.holz : C.holzHell, { snow: 0.15 }); }
+          for (let k = 0; k < n; k++) { const ex = hi.x + hi.dx * d, ez = hi.z + hi.dz * d; g.beam([ex + hi.dz * RUND, y - 0.06 - k * RISER, ez - hi.dx * RUND], [ex - hi.dz * RUND, y - 0.06 - k * RISER, ez + hi.dx * RUND], 0.055, k ? C.holz : C.holzHell, { snow: 0.15 }); }
         }
         // Tritte im festgetretenen Schnee
         g.box(0.13, 0.012, 0.22, t.x + t.dz * (i % 2 ? 0.11 : -0.11), t.y, t.z - t.dx * (i % 2 ? 0.11 : -0.11), 0x8f9aab, { ry: t.ry, snow: 0 });
@@ -154,7 +156,7 @@ export const heuschober = (ground: Ground): Model<SchoberState> => {
       g.box(w + 0.08, 0.1, d + 0.08, 0, -0.03, 0, C.holzDunkel, { snow: 0.2 });
       g.box(w - 0.1, h, d - 0.1, 0, 0.05, 0, 0xc09a48, { snow: 0, glow: 0.35 });
       g.at(0, 0, 0, 0, () => gable(g, w + 0.45, d + 0.4, 0.6, h - 0.02, 0, C.schindel, { t: 0.08, snow2: 0.2, snow: 0.1 }));
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(w * (1 - (i + 0.4) / 3), 0.19, 0.06, 0, h + 0.03 + i * 0.17, s * (d / 2 - 0.03), i % 2 ? C.holz : 0x6e4a30, DRY);
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(w * (1 - (i + 0.4) / 3), i < 2 ? 0.17 : 0.19, 0.06, 0, h + 0.03 + i * 0.17, s * (d / 2 - 0.03), i % 2 ? C.holz : 0x6e4a30, DRY);
     },
     detail: (g) => {
       // Rundhölzer mit Luftspalten, dahinter leuchtet das Heu

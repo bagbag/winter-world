@@ -187,7 +187,7 @@ export function snowShape(f: Face, rng: Rng, s: SnowOpts): THREE.BufferGeometry 
     const rows: P2[] = [[lo, s.from < 0.02 ? -0.02 : 0.02], [lo + 0.05 / L, full * 0.72], [lo + (top - lo) * 0.42, full], [top, s.to === undefined ? full : 0.02]];
     for (const [v, h] of rows) {
       const half = Math.max(0, halfAt(f, Math.max(0, v)) - s.inset), x = (u * 2 - 1) * half;
-      const p = onFace(f, x, v, edge ? Math.min(h, 0.02) : v === 1 ? 0 : h);
+      const p = onFace(f, x, v, edge ? Math.min(h, 0.03) : v === 1 ? 0 : h);
       // Am First treffen sich beide Seiten: dort senkrecht statt quer zur Fläche anheben
       if (v === 1 && !edge) p[1] += h * 1.15;
       pos.push(...p);

@@ -44,12 +44,12 @@ export const festplatz: Model = {
     inkRing(g, b.x, b.z, b.r * 0.5, 0.05, 24, true); inkRing(g, b.x, b.z, b.r * 0.25, 0.05, 16);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; inked(g, [b.x + Math.cos(a) * 0.65, b.z + Math.sin(a) * 0.65], [b.x + Math.cos(a) * 1.0, b.z + Math.sin(a) * 1.0], 0.05); }
     // Gestrichelter Weg vom Band zum Portal, Maß am Rand
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if (-5.5 + i * 0.7 < b.z - b.r - 0.5) inked(g, [s * 1, -5.9 + i * 0.7], [s * 1, -5.5 + i * 0.7], 0.06, WARE.band);
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if (-5.5 + i * 0.7 < b.z - b.r - 0.5) inked(g, [s * 1, -5.9 + i * 0.7], [s * 1, -5.5 + i * 0.7], 0.06, WARE.band, 0.0525);
     for (const [x, z, a] of [[-13.2, -5.9, 0.8], [13.2, -5.9, -0.8], [-13.2, 5.9, -0.8], [-4.5, 6.2, 1.5], [5, 6.2, 1.6]] as const) g.box(1.7, 0.03, 0.5, x, 0.045, z, C.band, { ry: a, snow: 0.1 });
     // Der Zeichenstift liegt noch da, Radiergummi und Krümel auch
     pencil(g, [9.2, 0.19, 5.1], [12.1, 0.19, 4.4], 0.14, WARE.holz, { snow: 0.3 });
     g.box(0.8, 0.32, 0.5, 8.4, 0.045, 4.6, WARE.salz, { ry: 0.5, snow: 0.3 });
-    g.box(0.34, 0.33, 0.51, 8.6, 0.045, 4.5, WARE.papier, { ry: 0.5, snow: 0.3 });
+    g.box(0.34, 0.33, 0.524, 8.6, 0.045, 4.5, WARE.papier, { ry: 0.5, snow: 0.3 });
     for (let i = 0; i < 9; i++) g.ball(0.05, 7.5 + rng() * 0.9, 0.06, 4.2 + rng() * 0.9, WARE.salz, DRY, 5);
   },
   parts: [], pose: () => ({}), lamps: [], windows: [], smokes: [],
@@ -143,7 +143,7 @@ export const festbuehne: Model = {
     g.cyl(0.62, 0.62, 0.05, -1.8, 2.95, -1.93, 0xffe39a, { rx: Math.PI / 2, snow: 0, glow: 0.7 }, 24);
     for (const [x, yy, k] of [[0.5, 3.2, 1], [2.2, 2.5, 0.8]] as const) for (const [dx, q] of [[-0.42, 0.26], [0, 0.38], [0.45, 0.28]] as const) g.cyl(q * k, q * k, 0.04, x + dx * k, yy + (q - 0.26) * 0.7 * k, -1.92 + dx * 0.03, C.stuck, { rx: Math.PI / 2, snow: 0, glow: 0.25 }, 14);
     // Treppe an der Seite
-    for (let i = 0; i < 3; i++) g.box(0.36, y - 0.2 - i * 0.2, 1.2, w / 2 + 0.28 + i * 0.34, 0, 0.3, i % 2 ? C.leiste : 0xcfa56c, { snow: 0.3 });
+    for (let i = 0; i < 3; i++) g.box(0.36, y - 0.2 - i * 0.2, 1.2 - (i % 2) * 0.012, w / 2 + 0.28 + i * 0.34, 0, 0.3, i % 2 ? C.leiste : 0xcfa56c, { snow: 0.3 });
     // Rednerpult: hochkant gestellte Streichholzschachtel mit schräger Platte
     const [px, , pz] = S.pult;
     g.box(0.72, 0.66, 0.42, px, y, pz + 0.35, WARE.papier, DRY);
@@ -217,14 +217,14 @@ export const ehrentribuene: Model = {
     for (const r of [1, 2]) g.box(0.36, 0.25, 0.3, 0, (r - 1) * STEP + 0.03, 1.62 - r * 1.15 , C.leisteDunkel, { snow: 0.3 });
     g.at(3.45, 0, 1.15, 0, () => { g.cyl(0.2, 0.17, 0.4, 0, 0, 0, WARE.glas, DRY, 12); for (let i = 0; i < 6; i++) { const a = i * 1.05, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.12; g.beam([x * 0.4, 0.2, z * 0.4], [x, 0.85, z], 0.012, C.leiste, DRY); slab(g, [[0, 0], [0.26, -0.08], [0, -0.17]], 0.012, x, 0.85, z, WARES[i]!, { ry: a * 0.4, snow: 0 }); } });
     g.box(0.6, 0.05, 0.54, SITZE[7]![0], SITZE[7]![1] + 0.03, SITZE[7]![2], WARE.band, { snow: 0 });
-    for (const k of [-0.15, 0.1]) g.box(0.61, 0.052, 0.05, SITZE[7]![0], SITZE[7]![1] + 0.031, SITZE[7]![2] + k, C.stuck, DRY);
+    for (const k of [-0.15, 0.1]) g.box(0.61, 0.055, 0.05, SITZE[7]![0], SITZE[7]![1] + 0.028, SITZE[7]![2] + k, C.stuck, DRY);
     g.cyl(0.08, 0.08, 0.3, -3.35, STEP + 0.03, 0.05, C.stahl, DRY, 10); g.cyl(0.06, 0.08, 0.09, -3.35, STEP + 0.33, 0.05, WARE.band, DRY, 10);
     for (const s of [-1, 1]) cross(g, s * 3.55, 1.98, -1.95, 0.5);
   },
   parts: [], pose: () => ({}),
   lamps: [lamp(0, 1.5, 0.2, 5, 0.5)],
   windows: [], smokes: [],
-  signs: [plate('Ehrentribüne\nbis 1 Ehrengast', -2.7, 2.62, -1.98, 0, 1.6, 0.56, { bg: '#9c2430', fg: '#fff0d0' }), plate('Reserviert für die Reserve', 2.55, 1.98, -1.98, 0, 1.6, 0.26)],
+  signs: [plate('Ehrentribüne\nbis 1 Ehrengast', -2.7, 2.62, -1.975, 0, 1.6, 0.56, { bg: '#9c2430', fg: '#fff0d0' }), plate('Reserviert für die Reserve', 2.55, 1.98, -1.98, 0, 1.6, 0.26)],
 };
 
 /* ------------------------------------------------------------- Schilder */

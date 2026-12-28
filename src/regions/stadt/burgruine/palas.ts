@@ -9,7 +9,7 @@ import type { Stand } from './zustand.ts';
  * In der trockenen Ecke unter dem Dachrest hat sich jemand eingerichtet. Wer, bleibt offen.
  */
 const X0 = 0.3, X1 = 6.1, Z0 = -5, Z1 = -2.4, DICK = 0.5, FIRST = 3.2;
-const GIEBEL = gerade(X0 - 0.9, Z0, X1 + DICK / 2, Z0, DICK), OST = gerade(X1, Z1 + 0.2, X1, Z0 + DICK / 2, DICK), WEST = gerade(X0, Z0 + DICK / 2, X0, Z1, DICK), FRONT = gerade(X0 - 0.25, Z1, X1 - DICK / 2, Z1, DICK);
+const GIEBEL = gerade(X0 - 0.9, Z0, X1 + DICK / 2, Z0, DICK), OST = gerade(X1, Z1 + 0.2, X1, Z0 + DICK / 2, DICK), WEST = gerade(X0, Z0 + DICK / 2, X0, Z1, DICK), FRONT = gerade(X0 - 0.244, Z1, X1 - DICK / 2, Z1, DICK);
 /** x in u der jeweiligen Wand */
 const gu = (x: number): number => x - X0 + 0.9;
 const giebelhoch = (u: number): number => {
@@ -26,7 +26,8 @@ export const HERD = { x: FIRST, w: 1.5, z: Z0 + DICK / 2 } as const;
 const WAENDE: readonly Mauer[] = [
   { at: (u, v, s, p) => GIEBEL.at(u, v, 1 - s, p), u0: 0, u1: GIEBEL.lang, krone: giebelhoch, fuss: fuss(GIEBEL), stein: 0.62, keim: 3, loch: FENSTER },
   { at: OST.at, u0: 0, u1: OST.lang, krone: (u) => (u < 0.7 ? 1.3 : u < 1.25 ? 2.1 : u < 1.6 ? 2.9 : 3.6), fuss: fuss(OST), stein: 0.6, keim: 5 },
-  { at: WEST.at, u0: 0, u1: WEST.lang, krone: (u) => [1.3, 0.9, 0.5, 0.9][Math.min(3, Math.floor(u / 0.6))]!, fuss: fuss(WEST), stein: 0.6, keim: 7 },
+  // Knapp tiefer: An den Ecken lägen die Kronen sonst in einer Ebene.
+  { at: (u, v, s, p) => WEST.at(u, v - 0.006, s, p), u0: 0, u1: WEST.lang, krone: (u) => [1.3, 0.9, 0.5, 0.9][Math.min(3, Math.floor(u / 0.6))]!, fuss: fuss(WEST), stein: 0.6, keim: 7 },
   // Front: niedriger Rest, in der Mitte offen zum Feuer hin
   { at: FRONT.at, u0: 0, u1: FRONT.lang, krone: (u) => [0.9, 1.3, 0.9, 0.5, -1, -1, -1, 0.5, 0.9, 0.9][Math.min(9, Math.floor(u / 0.57))]!, fuss: () => -0.35, stein: 0.57, keim: 9 },
 ];
@@ -70,7 +71,7 @@ function kamin(g: Geo): void {
     if (i === 4 && s > 0) continue;
     g.box(0.43, 0.29, 0.66, x + s * 0.215, 7.2 + i * 0.3, Z0, F.stein[(i * 2 + (s > 0 ? 1 : 0)) % 6]!, { snow: i > 2 ? 1 : 0.4 });
   }
-  g.box(1.02, 0.12, 0.8, x, 8.1, Z0, F.werkstein);
+  g.box(1.02, 0.12, 0.8, x, 8.094, Z0, F.werkstein);
 }
 
 /** Drei Sparren und ein paar Schindeln vom Ostdach */
@@ -90,10 +91,10 @@ function dachrest(g: Geo): void {
   // Schindeln: unten dicht, nach oben und vorn lückig
   for (let r = 0; r < 9; r++) for (let k = 0; k < 6; k++) {
     if (wurf(r, k + 50) < (r / 9) * 0.55 + (k / 6) * 0.35 - 0.2) continue;
-    const t0 = r / 9.2, t1 = t0 + 0.135, z0 = Z0 + 0.27 + k * 0.33, z1 = z0 + 0.315, h = 0.09 + (r % 2) * 0.012;
-    const lage = (net: Netz, a: number, b: number, c: number): void => net.block([aufDach(t0, a + 0.05, z0), aufDach(t0, a + 0.05, z1), aufDach(t1, a, z1), aufDach(t1, a, z0), aufDach(t0, b + 0.05, z0), aufDach(t0, b + 0.05, z1), aufDach(t1, b, z1), aufDach(t1, b, z0)], c);
+    const t0 = r / 9.2, t1 = t0 + 0.135, z0 = Z0 + 0.27 + k * 0.33 + (r % 2) * 0.006, z1 = z0 + 0.315, h = 0.09 + (r % 2) * 0.012;
+    const lage = (net: Netz, a: number, b: number, c: number, ein = 0): void => net.block([aufDach(t0, a + 0.05, z0 + ein), aufDach(t0, a + 0.05, z1 - ein), aufDach(t1, a, z1 - ein), aufDach(t1, a, z0 + ein), aufDach(t0, b + 0.05, z0 + ein), aufDach(t0, b + 0.05, z1 - ein), aufDach(t1, b, z1 - ein), aufDach(t1, b, z0 + ein)], c);
     lage(n, h, h + 0.035, [0x6d5440, 0x7c614a, 0x5d4736][Math.floor(wurf(k, r + 70) * 3)]!);
-    if (wurf(r, k + 90) > 0.22) lage(weiss, h + 0.035, h + 0.1 + wurf(r + 3, k) * 0.04, F.schnee);
+    if (wurf(r, k + 90) > 0.22) lage(weiss, h + 0.035, h + 0.1 + wurf(r + 3, k) * 0.04, F.schnee, 0.009);
   }
   n.in(g, { snow: 0.2 });
   weiss.in(g);
@@ -144,8 +145,8 @@ const nah = (g: Geo): void => {
     g.ball(0.085, 0.1, 0.61, 0.06, F.senf, DRY, 9);
     for (const s of [-1, 1]) g.beam([0.1, 0.62, 0.06], [0.1 + s * 0.13, 0.78, 0.0], 0.008, F.brettHell, DRY);
     // Der Schal ist schon bis zum Boden gestrickt.
-    for (let i = 0; i < 7; i++) g.box(0.15, 0.085, 0.02, -0.12, 0.44 - i * 0.075 - 0.02, 0.26, i % 2 ? F.creme : F.senf, DRY);
-    for (let i = 0; i < 6; i++) g.box(0.15, 0.02, 0.085, -0.12, 0.012, 0.3 + i * 0.08, i % 2 ? F.senf : F.creme, DRY);
+    for (let i = 0; i < 7; i++) g.box(0.15, 0.075, 0.02, -0.12, 0.44 - i * 0.075 - 0.02, 0.26, i % 2 ? F.creme : F.senf, DRY);
+    for (let i = 0; i < 6; i++) g.box(0.146, 0.02, 0.08, -0.12, 0.012, 0.3 + i * 0.08, i % 2 ? F.senf : F.creme, DRY);
   });
   // Schlafecke: Strohsack, Kissen und ein Paar Stiefel unter dem Vorhang
   g.box(1.6, 0.16, 0.8, 4.75, 0.06, -4.25, F.stroh, DRY); g.box(1.5, 0.09, 0.76, 4.8, 0.22, -4.25, F.creme, DRY); g.ball(0.26, 5.3, 0.38, -4.25, 0xf4efe4, { snow: 0, sy: 0.42, sz: 1.2 }, 10);
@@ -160,7 +161,7 @@ const nah = (g: Geo): void => {
   const s = schnur([NISCHE.x0 - 0.1, 2.5, -3.1], [X1 - 0.27, 2.45, -3.12], 0.16, 7);
   kette(g, s, 0.007, 0xcdb084, DRY);
   for (let i = 1; i < 7; i++) for (const w of [0, Math.PI / 3]) g.cyl(0.075, 0.075, 0.012, s[i]![0], s[i]![1] - 0.1, s[i]![2] + w * 0.01, i % 2 ? F.creme : F.senf, { rx: Math.PI / 2, rz: w, snow: 0 }, 3);
-  efeu(g, GIEBEL.at, efeuGiebel, 330, 0.17, 32, 1);
+  efeu(g, GIEBEL.at, efeuGiebel, 330, 0.17, 33, 1);
   // Gestürzte Steine, wo Westwand und Front lagen
   for (let i = 0; i < 20; i++) { const w = i < 12, a = w ? X0 - 0.95 + wurf(i, 81) * 0.75 : X0 + 0.35 + wurf(i, 81) * 0.9, b = w ? Z0 + 0.6 + wurf(i, 82) * 2 : Z1 - 0.7 + wurf(i, 82) * 0.4; brocken(g, a, boden(a, b) - 0.06, b, 0.24 + wurf(i, 83) * 0.36, i + 400); }
   // Eiszapfen an der Traufe

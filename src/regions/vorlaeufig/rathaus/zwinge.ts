@@ -33,7 +33,7 @@ const base = (g: Geo): void => {
   g.cyl(0.8, 0.9, 0.34, SPIN, 1.3, 0, C.eisen, DRY, 18);
   // Zwei Bretter, dazwischen der Leim; darauf die Zulage
   g.box(7.6, 0.82, 9.4, 3, 1.64, 0, C.leiste, { snow: 0.3 });
-  g.box(7.5, 0.13, 9.3, 3, 2.45, 0, C.leim, DRY);
+  g.box(7.5, 0.13, 9.29, 3, 2.45, 0, C.leim, DRY);
   g.box(7.6, 0.79, 9.4, 3.06, 2.56, 0.05, 0xcb9a5c, { snow: 0.75 });
   g.box(1.9, 0.4, 1.9, SPIN, WOOD, 0, C.leisteDunkel, { snow: 0.3 });
   // Plattform auf Streben
@@ -81,8 +81,9 @@ const detail = (g: Geo): void => {
   // Maserung und Hirnholz
   for (let i = 0; i < 9; i++) for (const [y, c] of [[1.75, C.leisteDunkel], [2.68, 0xa87c4a]] as const) g.box(r.range(1, 3.4), 0.03, 0.015, 3 + r.range(-2, 2), y + (i % 5) * 0.13, y < 2 ? 4.705 : 4.755, c, DRY);
   // Geländer: Nadeln und rot-weiße Schnur
-  const rail = (a: V3, b: V3, n: number): void => { for (let i = 0; i <= n; i++) pin(g, a[0] + ((b[0] - a[0]) * i) / n, DECK, a[2] + ((b[2] - a[2]) * i) / n, 0.98, i % 2 ? WARE.band : C.stuck, 0.03); for (const y of [0.35, 0.65]) line(g, [[a[0], DECK + y, a[2]], [b[0], DECK + y, b[2]]], 0.022, y > 0.5 ? WARE.band : C.stuck); };
-  rail([p.x0, 0, p.z0], [p.x1, 0, p.z0], 7); rail([p.x1, 0, p.z0], [p.x1, 0, p.z1], 6); rail([p.x1, 0, p.z1], [p.x0, 0, p.z1], 7); rail([p.x0, 0, p.z0], [p.x0, 0, 0.9], 4);
+  // `von` 1: Der Eckpfosten steht schon vom vorigen Stück da
+  const rail = (a: V3, b: V3, n: number, von = 0): void => { for (let i = von; i <= n; i++) pin(g, a[0] + ((b[0] - a[0]) * i) / n, DECK, a[2] + ((b[2] - a[2]) * i) / n, 0.98, i % 2 ? WARE.band : C.stuck, 0.03); for (const y of [0.35, 0.65]) line(g, [[a[0], DECK + y, a[2]], [b[0], DECK + y, b[2]]], 0.022, y > 0.5 ? WARE.band : C.stuck); };
+  rail([p.x0, 0, p.z0], [p.x1, 0, p.z0], 7); rail([p.x1, 0, p.z0], [p.x1, 0, p.z1], 6, 1); rail([p.x1, 0, p.z1], [p.x0, 0, p.z1], 7, 1); rail([p.x0, 0, p.z0], [p.x0, 0, 0.9], 4, 1);
   for (let f = 0; f < FLIGHTS; f++) {
     const s = f % 2 ? -1 : 1, x = f % 2 ? -6.72 : -9, y = (f * DECK) / FLIGHTS, up = DECK / FLIGHTS;
     line(g, [[x, y + 0.95, s * RUN], [x, y + up + 0.85, -s * RUN]], 0.035, C.leiste, { snow: 0.3 });
@@ -108,7 +109,7 @@ const detail = (g: Geo): void => {
   g.box(0.34, 0.09, 0.09, SCHNUR.x, 0.86, SCHNUR.z, C.leiste, DRY);
   // Aufzugsgalgen
   lath(g, [-2.4, DECK + 1.9, 0.4], [-2.4, DECK + 1.9, 3.7], 0.14, 0.16, C.leisteDunkel, { snow: 0.4 });
-  lath(g, [-2.4, DECK, 2.3], [-2.4, DECK + 1.9, 2.3], 0.14, 0.14, C.leiste, { snow: 0.3 });
+  lath(g, [-2.4, DECK, 2.3], [-2.4, DECK + 1.9, 2.3], 0.128, 0.128, C.leiste, { snow: 0.3 });
   g.box(1.3, 0.16, 0.14, -2.95, DECK + 1.72, 0.45, C.leisteDunkel, { snow: 0.3 });
   cross(g, -2.4, DECK + 1.7, 2.4, 0.5);
   // Unten: Wartebank, Werkzeug, das niemand mehr wegräumt, und ein Bleistift als offene Schranke

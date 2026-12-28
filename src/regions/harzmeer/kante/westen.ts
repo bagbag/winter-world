@@ -15,7 +15,7 @@ export const steg: { readonly fern: Draw; readonly nah: Draw } = {
     const rng = makeRng(811);
     for (let x = x0; x < x1 - 0.3; ) {
       const w = Math.min(rng.range(1.1, 2), x1 - x);
-      g.box(w - 0.06, 0.09, z1 - z0 + rng.range(-0.12, 0.1), x + w / 2, FLOOR - 0.09, (z0 + z1) / 2 + rng.range(-0.05, 0.05), rng.pick([0xd8b683, 0xc79c63, 0xb98a56, 0xd9c49a, 0x9fb5a6]), { stuff: 'holz', snow: 0.55 });
+      g.box(w - 0.06, 0.09, z1 - z0 + rng.range(-0.12, 0.1), x + w / 2, FLOOR - 0.095, (z0 + z1) / 2 + rng.range(-0.05, 0.05), rng.pick([0xd8b683, 0xc79c63, 0xb98a56, 0xd9c49a, 0x9fb5a6]), { stuff: 'holz', snow: 0.55 });
       x += w;
     }
     // Er schwimmt auf Korken und steht an Streichhölzern.
@@ -29,7 +29,7 @@ export const steg: { readonly fern: Draw; readonly nah: Draw } = {
     for (const x of SITZE) { g.beam([x, FLOOR + 1.36, RAND], [x + 0.28, FLOOR + 1.3, RAND], 0.02, HUE.iron); g.ball(0.14, x, FLOOR + 1.5, RAND, HUE.band, { sy: 1.25, snow: 0.2 }, 7); }
     // Tau von Streichholz zu Streichholz, zum Festhalten und Festmachen
     SITZE.slice(1).forEach((x, i) => line(g, sag([SITZE[i]!, FLOOR + 0.8, RAND], [x, FLOOR + 0.8, RAND], 0.28, 7), 0.03, HUE.rope, { snow: 0.3 }));
-    for (const x of [-44.2, -27.5]) turn(g, [[0.26, 0], [0.3, 0.1], [0.12, 0.16], [0.12, 0.3], [0.24, 0.4], [0, 0.44]], x, FLOOR, z1 - 0.5, HUE.steel, { seg: 12, stuff: 'metall', snow: 0.4 });
+    for (const x of [-44.2, -27.5]) turn(g, [[0.26, 0], [0.3, 0.1], [0.12, 0.16], [0.12, 0.3], [0.24, 0.4], [0, 0.44]], x, FLOOR - 0.005, z1 - 0.5, HUE.steel, { seg: 12, stuff: 'metall', snow: 0.4 });
   },
 };
 
@@ -76,10 +76,10 @@ const haus = (g: Geo, x: number, y: number, z: number, s: number, wand: number, 
 /** Alles, was die Welt doppelt hat: Mond, Bäume, Häuser, Schnee */
 export const lager: { readonly fern: Draw; readonly nah: Draw } = {
   fern: (g) => {
-    const h = OBEN + 0.9, d = VORN - HINTEN, mid = (VORN + HINTEN) / 2, HOLZ = 0xa9855a;
+    const h = OBEN + 0.89, d = VORN - HINTEN, mid = (VORN + HINTEN) / 2, HOLZ = 0xa9855a;
     g.box(B * 2 + 0.2, h, 0.1, 0, -0.9, HINTEN, 0x9a7a54, { stuff: 'bretter' });
     for (const x of [-B, B]) g.box(0.1, h, d, x, -0.9, mid, HOLZ, { stuff: 'bretter' });
-    g.box(B * 2, 0.1, d, 0, OBEN - 0.05, mid, 0xb48f60, { stuff: 'bretter' });
+    g.box(B * 2, 0.1, d - 0.01, 0, OBEN - 0.05, mid - 0.005, 0xb48f60, { stuff: 'bretter' });
     g.box(B * 2, 0.9, d + 0.3, 0, -0.9, mid + 0.15, 0xb98a56, { stuff: 'bretter' });
     for (const [x, y, w] of FÄCHER) g.box(w, 0.1, 1.2, x, y - 0.1, HINTEN + 0.65, 0xc79c63, { stuff: 'holz' });
     // Ersatzmond, in Holzwolle gebettet

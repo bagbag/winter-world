@@ -14,7 +14,8 @@ const HOLE = { x0: -1.95, x1: 1.75, y0: 1.72, y1: 2.66 } as const;
 const WALL = [0x6f9db0, 0x7eabbd, 0x638fa3], CORD = 0xb5552f;
 const roof = (k: number): Surface => (u, v) => { const a = (v - 0.5) * 2.5, z = Math.sin(a) / Math.sin(1.25); return [(u - 0.5) * (L + 0.7), E - 0.1 + (TOP - E) * (Math.cos(a) - Math.cos(1.25)) / (1 - Math.cos(1.25)) + k, z * (D / 2 + 0.3 + k)]; };
 const cordRoof: Surface = (u, v) => { const q = roof(0)(u, v), i = Math.round(v * 44) % 2; return [q[0], q[1] + i * 0.055, q[2]]; };
-const arch = (r: number): [number, number][] => [[-D / 2, 0], [D / 2, 0], [D / 2, H], ...Array.from({ length: 9 }, (_, i): [number, number] => { const a = 1.25 - ((i + 0.5) / 9) * 2.5; return [(Math.sin(a) / Math.sin(1.25)) * D * 0.5, H - r + (TOP - E) * (Math.cos(a) - Math.cos(1.25)) / (1 - Math.cos(1.25))]; }), [-D / 2, H]];
+/** Giebel: endet knapp vor den Außenseiten der Längswände. */
+const arch = (r: number, a0 = D / 2 - 0.005): [number, number][] => [[-a0, 0], [a0, 0], [a0, H], ...Array.from({ length: 9 }, (_, i): [number, number] => { const a = 1.25 - ((i + 0.5) / 9) * 2.5; return [(Math.sin(a) / Math.sin(1.25)) * D * 0.5, H - r + (TOP - E) * (Math.cos(a) - Math.cos(1.25)) / (1 - Math.cos(1.25))]; }), [-a0, H]];
 const quilt: Surface = (u, v) => { const s = (v - 0.5) * 2; return [-2.42 + u * 1.55, 1.79 + 0.11 * (1 - s ** 4) + 0.03 * Math.sin(u * 9) * (1 - Math.abs(s)), -0.72 - s * 0.5]; };
 
 /** Wie weit die Klappe offen steht, 0 bis 1. Zwirn schließt sie zur Nacht. */
@@ -38,7 +39,7 @@ export const wagen: Model<WagenState> = model<WagenState>({
     g.box(L / 2 - HOLE.x1, H, 0.08, (HOLE.x1 + L / 2) / 2, F, D / 2 - 0.04, WALL[0]!, { snow: 0.1 });
     g.box(HOLE.x1 - HOLE.x0, HOLE.y0 - F, 0.08, (HOLE.x0 + HOLE.x1) / 2, F, D / 2 - 0.04, WALL[0]!, { snow: 0.1 });
     g.box(HOLE.x1 - HOLE.x0, E - HOLE.y1, 0.08, (HOLE.x0 + HOLE.x1) / 2, HOLE.y1, D / 2 - 0.04, WALL[0]!, { snow: 0.1 });
-    for (const s of [-1, 1]) slab(g, arch(0.2), 0.08, s * (L / 2) - (s > 0 ? 0.08 : 0), F, 0, WALL[1]!, { ry: Math.PI / 2, snow: 0.1 });
+    for (const s of [-1, 1]) slab(g, arch(0.2), 0.08, s * (L / 2 + 0.006) - (s > 0 ? 0.08 : 0), F, 0, WALL[1]!, { ry: Math.PI / 2, snow: 0.1 });
     surface(g, 1, 44, cordRoof, CORD, { snow: 0.55, flip: true, hard: true, tint: (_i, j) => (j % 2 ? 0xc9653a : 0x9c4526) });
     // Ofenrohr mit Fingerhut
     g.cyl(0.15, 0.15, 1.75, 1.75, TOP - 0.75, -0.55, C.eisen, DRY, 12);
@@ -58,7 +59,7 @@ export const wagen: Model<WagenState> = model<WagenState>({
       if (x < HOLE.x0 - 0.1 || x > HOLE.x1 + 0.1) plank(x, F - 0.08, H + 0.06, D / 2, 1, i);
       else plank(x, F - 0.08, HOLE.y0 - F + 0.04, D / 2, 1, i);
     }
-    g.box(HOLE.x1 - HOLE.x0 + 0.24, 0.09, 0.34, (HOLE.x0 + HOLE.x1) / 2, HOLE.y0 - 0.09, D / 2 + 0.08, C.holzHell, { snow: 0.35 });
+    g.box(HOLE.x1 - HOLE.x0 + 0.24, 0.09, 0.34, (HOLE.x0 + HOLE.x1) / 2, HOLE.y0 - 0.084, D / 2 + 0.08, C.holzHell, { snow: 0.35 });
     for (const x of [HOLE.x0, HOLE.x1]) g.box(0.1, 1.0, 0.12, x, HOLE.y0, D / 2 + 0.03, C.creme, DRY);
     // Außen: Hirtenstab, Futtersack mit Fusseln, Laterne, Bremsklotz aus Radiergummi, Dachnaht
     g.at(-2.1, 0, D / 2 + 0.55, 0, () => crook(g, 1.75, C.messing, { rx: -0.2 }));
@@ -120,7 +121,7 @@ export const wagenRaum: Raum = {
     // Bett
     g.box(1.95, 0.5, 1.1, -1.55, F + 0.02, -0.72, C.holz, { stuff: 'holz' });
     g.box(1.85, 0.18, 1.0, -1.58, F + 0.52, -0.72, C.papier, { stuff: 'stoff' });
-    g.box(0.1, 1.0, 1.1, -2.42, F + 0.02, -0.72, C.holzDunkel, { stuff: 'holz' });
+    g.box(0.1, 1.006, 1.11, -2.42, F + 0.014, -0.72, C.holzDunkel, { stuff: 'holz' });
     g.ball(0.26, -2.12, 1.86, -0.72, 0xf7f1e4, { sz: 1.5, sy: 0.5, stuff: 'stoff' }, 10);
     surface(g, 14, 8, bett, 0xffffff, { stuff: 'stoff', tint: (i) => REIHEN[i]! });
     // Ofen: Fingerhut auf drei Stecknadelbeinen
@@ -151,7 +152,7 @@ export const wagenRaum: Raum = {
     g.stuff = 'stoff';
     [C.beere, C.senf, C.petrol, C.flieder, C.himmel].forEach((c, i) => skein(g, 0.14, -0.55 + i * 0.32, 2.49, -D / 2 + 0.24, c, 2));
     yarn(g, [[0.7, 2.5, 0.75], [1.4, 2.42, 0.4], [2.35, 2.52, 0.3]], 0.012, C.wolle, { n: 8, sides: 3 });
-    for (const [x, z, c] of [[1.05, 0.58, C.senf], [1.35, 0.42, C.senf], [1.85, 0.34, C.petrol]] as const) { g.box(0.1, 0.24, 0.05, x, 2.18, z, c); g.box(0.1, 0.09, 0.17, x, 2.14, z + 0.06, c); g.box(0.105, 0.05, 0.055, x, 2.37, z, C.creme); }
+    for (const [x, z, c] of [[1.05, 0.58, C.senf], [1.35, 0.42, C.senf], [1.85, 0.34, C.petrol]] as const) { g.box(0.1, 0.24, 0.05, x, 2.18, z, c); g.box(0.1, 0.09, 0.17, x, 2.14, z + 0.06, c); g.box(0.105, 0.05, 0.055, x, 2.376, z, C.creme); }
     g.box(0.11, 0.06, 0.05, 1.6, 2.36, 0.37, C.creme); g.ball(0.068, 1.6, 2.28, 0.37, C.beere, { sy: 1.35, sz: 0.5 }, 7); g.ball(0.026, 1.67, 2.3, 0.37, C.beere, { sy: 1.6, rz: -0.6 }, 5);
     // Vorhang, zur Seite gezogen
     for (const s of [-1, 1]) surface(g, 8, 4, (u, v) => { const x = s < 0 ? HOLE.x0 - 0.06 : HOLE.x1 + 0.06, p = 1 - Math.abs(v - 0.35) * 0.5; return [x - s * (s < 0 ? u : 1 - u) * (s < 0 ? 0.34 : 0.2) * p, 1.74 + v * 0.98, D / 2 - 0.13 + Math.sin(u * 15) * 0.025]; }, C.beere, { tint: (i, k) => ((i >> 1) + k) % 2 ? 0x9a3048 : 0xb8566a, both: true });

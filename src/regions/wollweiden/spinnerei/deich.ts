@@ -72,11 +72,11 @@ const mirror = (p: readonly P2[]): P2[] => [...p, ...p.toReversed().map(([x, y])
 const SWEATER = mirror([[0.13, 0], [0.3, -0.04], [0.66, -0.4], [0.52, -0.56], [0.32, -0.36], [0.32, -0.9]]);
 const PANTS = mirror([[0.3, 0], [0.36, -1.15], [0.12, -1.15], [0.03, -0.42]]);
 const SOCK: readonly P2[] = [[-0.12, 0], [0.12, 0], [0.12, -0.62], [0.4, -0.72], [0.42, -0.9], [0.3, -0.96], [-0.06, -0.94], [-0.14, -0.78]];
-const pegs = (g: Geo, x: number, y: number, w: number): void => { for (const s of w ? [-w, w] : [0]) g.box(0.05, 0.17, 0.09, x + s, y - 0.1, 0, C.holzHell, DRY); };
+const pegs = (g: Geo, x: number, y: number, w: number): void => { for (const s of w ? [-w, w] : [0]) g.box(0.05, 0.17, 0.11, x + s, y - 0.1, 0, C.holzHell, DRY); };
 const skein: Item = (g, x, y, i) => { const c = WOLLE[(i * 3) % 8]!; hank(g, x, y + 0.04, 0, c, 1.25 + rnd(i) * 0.2); hank(g, x, y + 0.04, 0, c, 1.25 + rnd(i) * 0.2, 'maschen'); };
 const sweater: Item = (g, x, y) => {
   cut(g, 'pullover', SWEATER, 0.09, x, y, 0, C.petrol, { snow: 0.3 });
-  for (const s of [-1, 1]) { g.box(0.66, 0.09, 0.1, x, y - 0.52, 0, C.creme, DRY); g.box(0.66, 0.07, 0.11, x, y - 0.9, 0, C.creme, DRY); for (let i = 0; i < 4; i++) g.box(0.06, 0.06, 0.11, x - 0.24 + i * 0.16, y - 0.7, 0, C.senf, DRY); g.box(0.2, 0.06, 0.1, x + s * 0.57, y - 0.5, 0, C.creme, { snow: 0, rz: s * -0.86 }); }
+  for (const s of [-1, 1]) { g.box(0.66, 0.09, 0.1, x, y - 0.52, 0, C.creme, DRY); g.box(0.66, 0.07, 0.11, x, y - 0.906, 0, C.creme, DRY); for (let i = 0; i < 4; i++) g.box(0.06, 0.06, 0.11, x - 0.24 + i * 0.16, y - 0.7, 0, C.senf, DRY); g.box(0.2, 0.06, 0.1, x + s * 0.57, y - 0.5, 0, C.creme, { snow: 0, rz: s * -0.86 }); }
   pegs(g, x, y, 0.2);
 };
 /** Vier Beine, ein Bommel: gehört keinem Menschen */
@@ -89,7 +89,7 @@ const sheepwear: Item = (g, x, y) => {
   pegs(g, x, y + 0.01, 0.3);
 };
 const sock = (c: number, long: number): Item => (g, x, y) => { g.at(x, y, 0, 0, () => { cut(g, `socke${long}`, SOCK.map(([a, b]) => [a, b > -0.7 && b < 0 ? b * long : b < 0 ? b - 0.62 * (long - 1) : b] as const), 0.08, 0, 0, 0, c, { snow: 0.2 }); for (const k of [0.1, 0.24]) g.box(0.25, 0.06, 0.09, 0, -k - 0.03, 0, C.creme, DRY); }); pegs(g, x, y, 0); };
-const pants: Item = (g, x, y) => { cut(g, 'hose', PANTS, 0.09, x, y, 0, C.rosa, { snow: 0.2 }); g.box(0.62, 0.1, 0.1, x, y - 0.1, 0, C.creme, DRY); for (const s of [-1, 1]) g.box(0.26, 0.08, 0.1, x + s * 0.24, y - 1.15, 0, C.creme, DRY); g.box(0.18, 0.18, 0.1, x + 0.17, y - 0.62, 0, C.himmel, { snow: 0, rz: 0.3 }); pegs(g, x, y, 0.24); };
+const pants: Item = (g, x, y) => { cut(g, 'hose', PANTS, 0.09, x, y, 0, C.rosa, { snow: 0.2 }); g.box(0.62, 0.1, 0.1, x, y - 0.094, 0, C.creme, DRY); for (const s of [-1, 1]) g.box(0.26, 0.08, 0.1, x + s * 0.24, y - 1.156, 0, C.creme, DRY); g.box(0.18, 0.18, 0.1, x + 0.17, y - 0.62, 0, C.himmel, { snow: 0, rz: 0.3 }); pegs(g, x, y, 0.24); };
 
 const POST = 3.4, TOP = 2.55, DROP = 0.22;
 function leine(name: string, items: readonly Item[]): Model<Masche> {

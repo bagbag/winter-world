@@ -136,7 +136,7 @@ export function innen(g: Geo): void {
   turned(g, [[0.12, 0], [0.2, 0.05], [0.24, 0.2], [0.21, 0.2], [0, 0.17]], ox + 0.02, my - 0.42, mz + 0.24, 0x5a2a1c, { stuff: 'stein' }, 10);
   for (let i = 0; i < 9; i++) g.ball(0.07, ox - 0.36 + i * 0.09, my - 0.46 + Math.abs(i - 4) * 0.035, mz + 0.22, i % 3 === 1 ? 0x2a1612 : 0xff7a2a, { glow: i % 3 === 1 ? 0 : -1.3, ry: i }, 5);
   g.box(0.74, 0.36, 0.12, ox, 0.24, mz + 0.06, F.eisen, BLECH);
-  for (let i = 0; i < 4; i++) g.box(0.1, 0.2, 0.03, ox - 0.24 + i * 0.16, 0.32, mz + 0.125, 0xff5a1a, { snow: 0, glow: -1.8 });
+  for (let i = 0; i < 4; i++) g.box(0.1, 0.2, 0.03, ox - 0.246 + i * 0.164, 0.32, mz + 0.125, 0xff5a1a, { snow: 0, glow: -1.8 });
   // Offene Ofentür am Scharnier, Thermometer
   g.cyl(0.6, 0.6, 0.07, ox - 1.28, my - 0.035, mz + 0.36, F.eisen, { rx: Math.PI / 2, ry: -0.75, snow: 0 }, 16);
   g.beam([ox - 1.45, my - 0.1, mz + 0.3], [ox - 1.02, my - 0.1, mz + 0.72], 0.03, F.messing, DRY);
@@ -147,7 +147,7 @@ export function innen(g: Geo): void {
   // Pfeifenständer mit Reservepfeifen und nassem Eimer
   g.at(-4.55, FLOOR, 1.35, 0.35, () => {
     g.box(1.1, 0.12, 0.5, 0, 0, 0, F.holzDunkel, HOLZ);
-    for (const s of [-0.5, 0.5]) g.box(0.1, 1.5, 0.1, s, 0.1, 0, F.holzDunkel, HOLZ);
+    for (const s of [-0.494, 0.494]) g.box(0.1, 1.5, 0.1, s, 0.1, 0, F.holzDunkel, HOLZ);
     for (const y of [0.7, 1.4]) g.box(1.1, 0.09, 0.14, 0, y, 0, F.holz, HOLZ);
     for (let i = 0; i < 4; i++) {
       const x = -0.33 + i * 0.22;
@@ -237,7 +237,7 @@ export function innen(g: Geo): void {
   });
   // Die Hundertste: Vitrine für das beste Stück, Kissen und Sockel
   g.at(1.75, FLOOR, 3.05, 0, () => {
-    g.box(0.5, 0.66, 0.5, 0, 0, 0, F.holzDunkel, HOLZ);
+    g.box(0.5, 0.66, 0.51, 0, 0, 0, F.holzDunkel, HOLZ);
     g.box(0.6, 0.07, 0.6, 0, 0.66, 0, F.messing, DRY);
     g.ball(0.26, 0, 0.77, 0, WARE.band, { snow: 0, sy: 0.35 }, 12);
     flake(g, 0.2, 0, 1.17, 0, 0xffffff, DRY);
@@ -291,9 +291,9 @@ function aussen(g: Geo): void {
     for (const s of [-1, 1]) g.beam([s * 0.42, 0.3, 0], [s * 0.72, 1.12, 0], 0.05, F.messing, DRY);
     g.torus(0.72, 0.07, 0, 1.08, 0, F.messing, { snow: 0.4 });
     g.box(0.44, 0.3, 0.02, 0.25, 0.02, 0.32, F.kreme, { snow: 0, rz: -0.06 });
-    g.box(0.05, 0.16, 0.03, 0.12, 0.09, 0.325, WARE.band, DRY);
-    g.box(0.13, 0.05, 0.03, 0.12, 0.24, 0.325, WARE.band, DRY);
-    for (let i = 0; i < 2; i++) g.box(0.17, 0.025, 0.03, 0.32, 0.14 + i * 0.07, 0.325, F.dunkel, DRY);
+    g.box(0.05, 0.16, 0.03, 0.12, 0.09, 0.328, WARE.band, DRY);
+    g.box(0.13, 0.05, 0.03, 0.12, 0.24, 0.328, WARE.band, DRY);
+    for (let i = 0; i < 2; i++) g.box(0.17, 0.025, 0.03, 0.32, 0.14 + i * 0.07, 0.328, F.dunkel, DRY);
   });
   // Draußen rechts: Scherbenkiste, Besen, Fernrohr auf dem Dreibein
   g.at(...KISTE, -0.4, () => {

@@ -111,7 +111,7 @@ export function crate(g: Geo, w: number, h: number, d: number, x: number, y: num
         g.box(0.03, (h / n) * 0.8, d - 0.03, (s * w) / 2, y0, 0, color);
       }
     });
-    for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.06, h + 0.01, 0.06, (a * w) / 2, 0, (b * d) / 2, C.holzDunkel);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.06, h + 0.015, 0.06, (a * w) / 2, -0.005, (b * d) / 2, C.holzDunkel);
     if (open === undefined) times(3, (i) => g.box(w * 0.96, 0.03, d * 0.28, 0, h * 0.93, (i - 1) * d * 0.31, color));
     else times(8, (i) => g.ball(Math.min(w, d) * 0.17, ((i % 4) / 3 - 0.5) * w * 0.66, h * 0.95, (i < 4 ? -0.22 : 0.22) * d, open, {}, 7));
   });

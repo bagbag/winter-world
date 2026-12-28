@@ -43,7 +43,8 @@ export const scene: Scene = {
       return q;
     };
     const { tränke, wagen, kämmplatz, knopf, unterstand, nadelgatter, stieltor, mützenständer, zählrahmen, hundehütte, flickzeug } = LAGE;
-    for (const p of [unterstand, hundehütte, flickzeug]) put(p);
+    for (const p of [unterstand, flickzeug]) put(p);
+    const pantoffel = put(hundehütte);
     put(stieltor);
     put(mützenständer);
     const gate = put(nadelgatter), beads = put(zählrahmen), door = houses.find((h) => h.key === 'wollweiden/schäferwagen')?.door;
@@ -66,7 +67,7 @@ export const scene: Scene = {
         offen = damp(offen, near(nadelgatter.x, nadelgatter.z, 1.5), 5, dt);
         gate.pose({ offen });
         tür = damp(tür, door ? near(door[0], door[1], 1.1) : 0, 5, dt);
-        const reihe = dort(w, 'wollweiden/schafweide:zählen') ? zählung(w).perlen : 0;
+        const reihe = dort(w, 'wollweiden/schafweide:zählen') || w.regie.stand('zwirn') ? zählung(w).perlen : 0;
         perlen = damp(perlen, reihe, 5, dt);
         beads.pose({ gezählt: Math.abs(perlen - reihe) < 0.01 ? reihe : perlen });
         button.pose({ t });
@@ -74,6 +75,7 @@ export const scene: Scene = {
         lap += (dt * (1 - night) * SCHRITT.länge) / SCHRITT.dauer / RUNDE;
         // Steckt jemand den Kopf herein, rückt Fussel nach hinten.
         eng = damp(eng, w.people.list.some((p) => p.pose === 'steckt' && Math.hypot(p.x - x, p.z - z) < 2.5) ? 1 : 0, 5, dt);
+        pantoffel.pose({ t, wackelt: eng * (eye.calm ? 0.3 : 1) });
         fussel.x = x + Math.sin(ry) * (0.5 - eng * 1.5);
         fussel.z = z + Math.cos(ry) * (0.5 - eng * 1.5);
         const ausflug = w.regie.lage('krümel');

@@ -121,9 +121,9 @@ export function reissverschluss(o: TrasseOpts): Trasse {
       // Damm aus zwei Wangen, dazwischen nichts als dunkle Tiefe
       for (const h of [1, -1] as const) {
         streifen(g, 0, len, (s) => { const e = h * (spreiz(s) + 1.95), a = tief(s, h * (spreiz(s) + BREITE)); return [[e, 0.04], [e + h * 0.5, 0.17], [e + h * 0.8, 0.05], [e + h * 1.35, a], [e - h * 0.15, a]]; }, C.gips, 0.7, [3]);
-        streifen(g, 0, len, (s) => { const e = h * spreiz(s); return [[e + h * INNEN_KANTE, 0.13], [e + h * AUSSEN_KANTE, 0.13], [e + h * (AUSSEN_KANTE + 0.06), 0], [e + h * (INNEN_KANTE + 0.1), 0.08]]; }, C.bandHell, 0.12);
+        streifen(g, 0.005, len - 0.005, (s) => { const e = h * spreiz(s); return [[e + h * INNEN_KANTE, 0.13], [e + h * AUSSEN_KANTE, 0.13], [e + h * (AUSSEN_KANTE + 0.06), 0], [e + h * (INNEN_KANTE + 0.1), 0.08]]; }, C.bandHell, 0.12);
       }
-      streifen(g, 0, len, (s) => { const e = spreiz(s) + 1.96; return [[-e, -0.5], [e, -0.5], [e, -0.8], [-e, -0.8]]; }, C.dunkel, 0, [1, 2, 3]);
+      streifen(g, 0.005, len - 0.005, (s) => { const e = spreiz(s) + 1.96; return [[-e, -0.5], [e, -0.5], [e, -0.8], [-e, -0.8]]; }, C.dunkel, 0, [1, 2, 3]);
       if (o.ausweiche) {
         // Mittelstreifen: hier sind die beiden inneren Bänder aufeinandergenäht
         const [a, b] = mitte();

@@ -159,7 +159,7 @@ export type ShedState = { readonly gate: number; readonly boat: number };
 export const shed = moving<ShedState>({
   name: 'Kaischuppen', area: area(-5.1, 6.8, -3, 3, 6.3),
   base: (g) => {
-    g.box(SW + 0.3, 0.12, SD + 0.3, 0, 0, 0, 0x7c6a5a);
+    g.box(SW + 0.3, 0.115, SD + 0.3, 0, 0, 0, 0x7c6a5a);
     // Eisstiele als Wand, Lücke für das Tor
     const n = 20, w = SW / n;
     for (let i = 0; i < n; i++) {
@@ -187,8 +187,8 @@ export const shed = moving<ShedState>({
     });
     sash(g, STORE_FRONT[0]!, SD / 2 + 0.05, 2, 2, HUE.cream, 0.06);
     g.box(2.7, 0.14, 3.5, SW / 2 + 1.22, 2.42, -0.7, HUE.band, { rz: -0.1 });
-    wall(g, SW / 2 + 0.3, SW / 2 + 1.2, 0.1, 1.8, 0.83, 0.08, OFFICE_FRONT.slice(0, 1).map(([a, b, c, d]) => [OFFICE.x + a, OFFICE.x + b, c, d] as const), HUE.glass, { snow: 0 });
-    g.cyl(0.13, 0.13, 1.5, SW / 2 + 1.9, 2.3, -1.6, HUE.iron, {}, 8);
+    wall(g, SW / 2 + 0.3, SW / 2 + 1.2, 0.1, 1.8, 0.83, 0.08, OFFICE_FRONT.slice(0, 1).map(([a, b, c, d]) => [OFFICE.x + a + 0.005, OFFICE.x + b - 0.005, c + 0.005, d - 0.005] as const), HUE.glass, { snow: 0 });
+    g.cyl(0.13, 0.13, 1.5, SW / 2 + 1.9, 2.306, -1.6, HUE.iron, {}, 8);
     g.cone(0.26, 0.2, SW / 2 + 1.9, 3.8, -1.6, HUE.iron, {}, 8);
   },
   detail: (g) => {
@@ -267,7 +267,7 @@ export const stairs = (() => {
       g.ball(0.17, xl + LANDING - 0.05, yl + 1.76, -0.1, 0xffd08a, { glow: 4, snow: 0 }, 8);
       g.cone(0.27, 0.16, xl + LANDING - 0.05, yl + 1.84, -0.1, HUE.brass, {}, 10);
       for (let i = 0; i < n; i++) g.box(STAIR_RUN + 0.03, 0.11, 1.4, x(i), y(i) - 0.11, 0, HUE.cream, { snow: 0.45 });
-      g.box(LANDING, 0.12, 1.5, xl + LANDING / 2, yl - 0.11, 0, HUE.wood, { snow: 0.6 });
+      g.box(LANDING, 0.125, 1.5, xl + LANDING / 2, yl - 0.115, 0, HUE.wood, { snow: 0.6 });
       for (const z of [-0.62, 0.62]) line(g, run(z, -0.2), 0.09, HUE.woodDark);
       for (const [px, py] of [[xl * 0.55, yl * 0.55], [xl + 0.12, yl], [xl + LANDING - 0.12, yl], [xl + LANDING + (total - xl - LANDING) * 0.5, (yl + rise) / 2], [total - 0.15, rise]] as const) for (const z of [-0.62, 0.62]) g.beam([px, 0, z], [px, py - 0.22, z], 0.085, HUE.wood);
       line(g, run(0.66, 0.85), 0.045, HUE.band);

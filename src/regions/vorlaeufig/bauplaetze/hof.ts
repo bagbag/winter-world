@@ -24,7 +24,7 @@ export const bauwagen: Model = {
   detail: (g) => {
     for (const x of [-2.4, 2.92]) for (const s of [-1, 1]) {
       button(g, 0.58, x, 0.6, s * 1.68, x < 0 ? WARE.band : WARE.glas);
-      g.beam([x, 0.6, s * 1.6], [x, 0.6, s * 1.2], 0.07, C.stahl, DRY);
+      g.beam([x, 0.6, s * 1.606], [x, 0.6, s * 1.2], 0.07, C.stahl, DRY);
     }
     // Kartonkanten, Falze, aufgedruckte Kuh-Flecken
     for (const x of [-3.5, 3.5]) for (const s of [-1, 1]) g.box(0.05, 2.7, 0.05, x, 0.75, s * 1.5, 0xd8d3c8, DRY);
@@ -114,7 +114,7 @@ export const zeichentisch: Model<TischState> = {
       q(-0.95, -0.5, 0.42, 0.24, 0.036, C.gummi);
     });
     // Geodreieck, Dosenlampe, Becher mit Stiften
-    g.at(-0.55, 1.215, -0.42, 0, () => g.add(slab([[-0.6, 0], [0.6, 0], [0, 0.6]], 0.02, [[[-0.28, 0.12], [0.28, 0.12], [0, 0.4]]]), 0, 0.03, 0.2, 1, 1, 1, 0x9fd8c4, { snow: 0, rx: -HALF + 0.32 }));
+    g.at(-0.55, 1.218, -0.42, 0, () => g.add(slab([[-0.6, 0], [0.6, 0], [0, 0.6]], 0.02, [[[-0.28, 0.12], [0.28, 0.12], [0, 0.4]]]), 0, 0.03, 0.2, 1, 1, 1, 0x9fd8c4, { snow: 0, rx: -HALF + 0.32 }));
     g.cyl(0.14, 0.12, 0.34, 1.62, 1.18, -0.62, C.messing, DRY, 10);
     g.box(0.5, 0.06, 0.4, 1.6, 1.12, -0.62, C.holz, DRY);
     for (let i = 0; i < 5; i++) g.beam([1.62 + (i - 2) * 0.02, 1.3, -0.62], [1.62 + (i - 2) * 0.08, 1.85 + (i % 2) * 0.12, -0.62 + (i % 3 - 1) * 0.06], 0.025, [WARE.band, C.lack, WARE.papier, WARE.glas, C.graphit][i]!, DRY);
@@ -141,12 +141,12 @@ export const zeichentisch: Model<TischState> = {
     g.cyl(0.3, 0.3, 0.2, -1.9, 0.02, 1.2, WARE.holz, DRY, 14);
     g.cyl(0.12, 0.12, 0.22, -1.9, 0.02, 1.2, C.papier, DRY, 9);
     g.box(1.1, 0.015, 0.16, -1.35, 0.03, 1.48, WARE.holz, DRY);
-    for (let i = 0; i < 9; i++) g.box(0.015, 0.02, i % 4 ? 0.07 : 0.14, -1.8 + i * 0.115, 0.03, 1.47, C.graphit, DRY);
+    for (let i = 0; i < 9; i++) g.box(0.015, 0.02, i % 4 ? 0.07 : 0.14, -1.8 + i * 0.115, 0.03, 1.473, C.graphit, DRY);
   },
   parts: [{
     name: 'arm', at: [1.2, 1.38, -0.7],
     draw: (g) => {
-      g.box(1.9, 0.03, 0.12, -0.85, 0.02, 0, 0xe9dcae, DRY);
+      g.box(1.89, 0.03, 0.12, -0.855, 0.02, 0, 0xe9dcae, DRY);
       for (let i = 0; i < 16; i++) g.box(0.012, 0.035, i % 5 ? 0.05 : 0.09, -1.7 + i * 0.11, 0.02, 0.02, C.graphit, DRY);
       g.ball(0.07, 0, 0.04, 0, C.messing, DRY, 7);
     },

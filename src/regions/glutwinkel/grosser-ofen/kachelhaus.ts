@@ -19,7 +19,7 @@ export const kachelhaus: Model = {
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
         if (side === 0 && i === 2 && j < 2) continue;
         const pane = PANES[side]?.some(([a, b]) => a === i && b === j);
-        g.box(S - 0.06, S - 0.06, 0.12, at(i), FOOT + j * S + 0.03, F - 0.01, pane ? C.creme : GLAZE[(i * 3 + j * 5 + side) % 4]!, { snow: 0, glow: 0.02 });
+        g.box(S - 0.06, S - 0.06 - (side % 2) * 0.008, 0.12, at(i), FOOT + j * S + 0.03 + (side % 2) * 0.004, F - 0.01, pane ? C.creme : GLAZE[(i * 3 + j * 5 + side) % 4]!, { snow: 0, glow: 0.02 });
       }
     });
     // Gesims, Krone mit Warmhaltefach, Kochplatte als Dach
@@ -34,7 +34,7 @@ export const kachelhaus: Model = {
     g.beam([-0.2, y + 0.25, 0.4], [0.2, y + 0.62, 0.4], 0.08, C.rot, { snow: 0.2 });
     g.torus(0.36, 0.04, -0.7, y + 0.78, 0.4, C.holzDunkel, DRY);
     // Haustür aus Gusseisen
-    g.box(S + 0.1, 1.72, 0.1, 0, FOOT - 0.02, F, 0x2e3238, DRY);
+    g.box(S + 0.1, 1.72, 0.1, 0, FOOT - 0.02, F + 0.004, 0x2e3238, DRY);
     g.box(S - 0.14, 1.5, 0.08, 0, FOOT, F + 0.05, 0x4c555c, DRY);
     for (const h of [0.35, 1.2]) g.box(0.3, 0.09, 0.06, -0.24, FOOT + h, F + 0.1, C.messing, DRY);
     g.ball(0.06, 0.24, FOOT + 0.75, F + 0.12, C.messing, DRY, 6);

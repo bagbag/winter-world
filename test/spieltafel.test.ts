@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { Director, makeShots } from '../src/film.ts';
 import { makeRng } from '../src/core/math.ts';
-import type { BoardEntry, BoardPicture } from '../src/contract.ts';
+import type { BoardEntry, BoardPicture, Ref } from '../src/contract.ts';
+import { network } from '../src/regions/network.ts';
 import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
 import { SimPort } from '../src/sim/port.ts';
@@ -21,7 +22,7 @@ const canvas = () => Object.assign(new EventTarget(), { width: 1, height: 1, sty
 Object.assign(globalThis, { window: new EventTarget(), innerWidth: 1280, innerHeight: 720, document: { createElement: canvas }, addEventListener: () => {} });
 const { Rolling } = await import('../src/view/rolling/fleet.ts');
 
-const nichts = () => {}, w = new World(), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 }, rolling = new Rolling(w);
+const nichts = () => {}, w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 }, rolling = new Rolling(w);
 const port = new SimPort(shown, { touch: nichts, puff: nichts }, { panel: spot, levers: Array(5).fill(spot), view: set.view });
 const rig = new CameraRig(new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), set);
 const view = new Session(canvas(), shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: (t, out, sight) => rolling.passenger(t, out, sight) ?? rolling.eye(t, out), front: (t, out) => rolling.eye(t, out), both: (t) => rolling.seats(t) });
@@ -87,11 +88,33 @@ test('Ohne Strom führt die Gondel zur Elektrikerin statt ins Leere', () => {
   run(3);
 });
 
-test('Was man ausprobieren kann, liegt auf dem Tisch, und die Kamera kommt nah genug heran', () => {
-  for (const hour of [12, 23]) for (const e of view.board().filter((q) => q.group === 'tun')) {
-    uhr(hour);
-    takeSeat(port, view, eintrag(e.picture));
-    for (let t = 0; t < 8; t += 1 / 4) view.update(1 / 4);
-    assert.ok(['nah', 'straße'].includes(view.stage()) || view.mode().kind === 'begleiten', `${e.picture}: ${view.stage()}`);
+test('Die Reißverschlussbahn fährt nach dem Sprung auf ihre Stunde gleich los', () => {
+  uhr(23);
+  takeSeat(port, view, eintrag('zipper'));
+  run(3);
+  const start = rig.cam.position.clone();
+  run(12);
+  assert.ok(rig.cam.position.distanceTo(start) > 3, `nur ${rig.cam.position.distanceTo(start).toFixed(1)} weit`);
+});
+
+test('Was man ausprobieren kann, geht dort mit dem nächsten Tipp, quer und hochkant', () => {
+  const antworten: string[] = [];
+  view.on((e) => e.kind === 'antwort' && antworten.push(e.answer.ok ? 'ja' : `nein: ${e.answer.text}`));
+  for (const [breit, hoch] of [[1280, 720], [390, 844]]) {
+    Object.assign(globalThis, { innerWidth: breit, innerHeight: hoch });
+    view.resize();
+    for (const e of view.board().filter((q) => q.group === 'tun')) {
+      uhr(12);
+      takeSeat(port, view, eintrag(e.picture));
+      for (let t = 0; t < 8; t += 1 / 4) view.update(1 / 4);
+      const wo = `${e.picture} ${breit}`, { order } = e;
+      if (e.picture === 'schneeball') {
+        antworten.length = 0;
+        view.activate('boden');
+        assert.deepEqual(antworten, ['ja'], wo);
+      } else if (e.picture === 'baum') assert.notEqual(view.stage(), 'region', wo);
+      else if (order.kind === 'reisen') assert.equal(view.onScreen(order.to as Ref)?.edge, false, wo);
+      else assert.equal(view.mode().kind, 'begleiten', wo);
+    }
   }
 });

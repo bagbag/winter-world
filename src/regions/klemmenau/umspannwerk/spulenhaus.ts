@@ -45,7 +45,7 @@ const rotor = (g: Geo): void => {
   // Kerben und Lötstifte in den Ecken: daran sieht man die Drehung
   for (let i = 0; i < 4; i++) {
     const [x, z] = polar(5.35, ((i + 0.5) / 4) * TAU);
-    for (const y of [0, H - RIM]) g.cyl(0.13, 0.13, RIM + 0.4, x, y, z, C.zinn, DRY, 7);
+    for (const y of [0, H - RIM]) g.cyl(0.13, 0.13, RIM + 0.406, x, y - 0.006, z, C.zinn, DRY, 7);
     g.ball(0.17, x, H + 0.42, z, i % 2 ? C.warm : C.rot, lit(3), 7);
   }
   // Drahtende: vom oberen Rand herab zum Lötstift
@@ -100,7 +100,7 @@ export const spulenhaus: Model<SpulenState> = {
     g.beam([4.1, 1.14, 6.1], [1.05, 3.75, 6.1], 0.045, C.kupfer, DRY);
     for (const x of [1.05, 0.1, -0.85]) g.box(0.05, 0.75, 0.05, x, 3.0, 6.1, C.zinn, DRY);
     g.beam([1.05, 3.75, 6.1], [-0.85, 3.75, 6.1], 0.045, C.kupfer, DRY);
-    for (let i = 0; i < 9; i++) g.box(0.06, 0.02, 1.35, 4.2 - i * 0.36, 0.295 + i * 0.32, 5.45, C.kupfer, DRY);
+    for (let i = 0; i < 9; i++) g.box(0.06, 0.02, 1.338, 4.205 - i * 0.36, 0.295 + i * 0.32, 5.45, C.kupfer, DRY);
     // Wartebank für alle, deren Tür gerade hinten ist
     g.box(1.7, 0.1, 0.5, -2.6, 0.66, 4.5, 0xa8713c, { ry: -0.5 });
     g.box(1.7, 0.42, 0.08, -2.72, 0.86, 4.28, 0xa8713c, { ry: -0.5, snow: 0.3 });

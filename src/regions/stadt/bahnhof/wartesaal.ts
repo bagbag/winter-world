@@ -97,7 +97,7 @@ function poster(g: Geo, x: number, z: number, ry: number, kind: number): void {
   g.at(x, F + 1.12, z, ry, () => {
     const q = { stuff: 'putz' } as const, p = (s: readonly P2[], l: number, c: number) => flat(g, s, 0.034 + l * 0.004, c, q);
     g.box(0.72, 0.96, 0.03, 0, 0, 0.012, C.holzDunkel, { stuff: 'holz' });
-    for (const s of [-1, 1]) { g.box(0.045, 0.99, 0.045, s * 0.345, -0.015, 0.02, C.holz, { stuff: 'holz' }); g.box(0.72, 0.045, 0.045, 0, 0.46 + s * 0.475, 0.021, C.holz, { stuff: 'holz' }); }
+    for (const s of [-1, 1]) { g.box(0.045, 0.985, 0.045, s * 0.345, -0.01, 0.0215, C.holz, { stuff: 'holz' }); g.box(0.72, 0.045, 0.053, 0, 0.46 + s * 0.475, 0.0215, C.holz, { stuff: 'holz' }); }
     p(rect(-0.31, 0.05, 0.31, 0.91), 0, [0x8fc3dd, 0xf2d59a, 0xe9b28a][kind]!);
     if (kind === 0) {
       p(rect(-0.31, 0.05, 0.31, 0.3), 1, 0x2f6b9a);
@@ -135,7 +135,7 @@ function saalbank(g: Geo, w: number, x: number, z: number, ry: number, seed: num
     const p: P2[] = [[-0.25, 0], [-0.16, 0], [-0.13, 0.2], [0.15, 0.2], [0.17, 0], [0.25, 0], [0.24, 0.28], [0.24, 0.44], [0.2, 0.49], [-0.08, 0.47], [-0.17, 0.55], [-0.21, 0.78], [-0.27, 0.8], [-0.28, 0.74], [-0.23, 0.4]];
     for (const s of [-1, 1]) g.at(s * (w / 2), 0, 0, -Math.PI / 2, () => plate(g, p, [], -0.0225, 0.045, C.holzDunkel));
     g.stuff = 'lack';
-    for (let i = 0; i < 2; i++) if (r() < 0.6) polster(g, 0.34, 0.055, 0.3, r.range(-w / 2 + 0.25, w / 2 - 0.25), 0.3, 0.03, r.pick([0xa8362f, 0x3f6a4d, 0x35506b]), { ry: r.range(-0.2, 0.2) });
+    for (let i = 0; i < 2; i++) if (r() < 0.6) polster(g, 0.34, 0.055 + i * 0.004, 0.3, r.range(-w / 2 + 0.25, w / 2 - 0.25), 0.3, 0.03, r.pick([0xa8362f, 0x3f6a4d, 0x35506b]), { ry: r.range(-0.2, 0.2) });
   });
 }
 
@@ -250,7 +250,7 @@ function garderobe(g: Geo): void {
   g.box(0.035, 0.1, 1.0, X0 + 0.02, F + 1.62, 1.12, C.holzDunkel, { stuff: 'holz' });
   g.box(0.2, 0.025, 1.0, X0 + 0.1, F + 1.8, 1.12, C.holzHell, { stuff: 'holz' });
   for (let i = 0; i < 3; i++) {
-    const z = 0.82 + i * 0.27, c = [0x6b4a6e, 0x3f6a4d, 0xb3322b][i]!, x = X0 + 0.11;
+    const z = 0.82 + i * 0.27, c = [0x6b4a6e, 0x3f6a4d, 0xb3322b][i]!, x = X0 + 0.11 + (i % 2) * 0.004;
     g.cyl(0.009, 0.009, 0.09, X0 + 0.08, F + 1.6, z, C.messing, { rz: Math.PI / 2 }, 6);
     g.ball(0.02, X0 + 0.13, F + 1.645, z, C.messing, {}, 8);
     if (i < 2) {

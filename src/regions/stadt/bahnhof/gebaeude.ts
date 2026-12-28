@@ -55,7 +55,7 @@ function front(g: Geo): void {
   for (let i = 1; i < outer.length; i++) {
     const [ax, ay] = outer[i - 1]!, [bx, by] = outer[i]!, a = Math.atan2(by - ay, bx - ax), l = Math.hypot(bx - ax, by - ay);
     g.box(l + 0.05, 0.09, T + 0.2, (ax + bx) / 2, (ay + by) / 2 - 0.045, -T / 2, C.stein, { rz: a, snow: 0 });
-    if (Math.abs(Math.cos(a)) > 0.3) g.box(l + 0.05, 0.08, T + 0.14, (ax + bx) / 2 - Math.sin(a) * -0.07, (ay + by) / 2 + Math.abs(Math.cos(a)) * 0.07 - 0.04, -T / 2, C.schnee, { rz: a });
+    if (Math.abs(Math.cos(a)) > 0.3) g.box(l + 0.04, 0.08, T + 0.14, (ax + bx) / 2 - Math.sin(a) * -0.07, (ay + by) / 2 + Math.abs(Math.cos(a)) * 0.07 - 0.04, -T / 2, C.schnee, { rz: a });
   }
   // Fächerfenster: Strahlen, Ringe, Kämpfer
   dry((f) => {
@@ -158,7 +158,7 @@ function wall(g: Geo, x0: number, x1: number, holes: readonly Hole[], gable = fa
   for (const [a, b, c, d, nx, ny] of holes) {
     dry((f) => sash(f, a, c, b > FLOOR ? b : 2.24, d, nx, ny, -0.09))(g);
     if (b > FLOOR) g.box(c - a + 0.2, 0.09, 0.15, (a + c) / 2, b - 0.09, 0.076, C.stein);
-    g.box(c - a + 0.24, 0.16, 0.07, (a + c) / 2, d, 0.03, C.stein, { snow: 0.5 });
+    g.box(c - a + 0.24, 0.165, 0.07, (a + c) / 2, d - 0.005, 0.03, C.stein, { snow: 0.5 });
   }
   let a = x0;
   for (const h of [...holes.filter((h) => h[1] <= FLOOR), [x1, 0, x1] as const]) {
@@ -172,7 +172,7 @@ function lining(g: Geo, x0: number, x1: number, holes: readonly Hole[], inner: n
   const inset = (x: number) => (Math.abs(x) === HALL ? IN : T), l = x0 + inset(x0), r = x1 - inset(x1);
   const rooms = split ? [{ a: l, b: split.x - 0.05, inner, dado }, { a: split.x + 0.05, b: r, inner: split.inner, dado: split.dado }] : [{ a: l, b: r, inner, dado }];
   for (const r of rooms) {
-    const mine = holes.filter(([a, , c]) => a > r.a && c < r.b).map(([a, b, c, d]) => rect(a, b, c, d));
+    const mine = holes.filter(([a, , c]) => a > r.a && c < r.b).map(([a, b, c, d]) => rect(a, b <= FLOOR ? b - 0.005 : b, c, d));
     plate(g, rect(r.a, FLOOR - 0.03, r.b, EAVE), mine, -T - IN, IN, r.inner, { stuff: 'putz' });
     // Holzverkleidung bis Brusthöhe, von Türen unterbrochen
     let a = r.a;
@@ -236,14 +236,14 @@ export const innenbau: Draw = (g) => {
       else lining(g, x0, x1, holes, (i === 5 ? LOST : WAIT)[0], (i === 5 ? LOST : WAIT)[1]);
     });
     // Trennwände mit Durchgang zum Wartesaal
-    const gable: P2[] = [[NORTH + T, FLOOR], [SOUTH - T, FLOOR], [SOUTH - T, EAVE + 0.1], [MID, RIDGE - 0.02], [NORTH + T, EAVE + 0.1]];
+    const gable: P2[] = [[NORTH + T, FLOOR - 0.005], [SOUTH - T, FLOOR - 0.005], [SOUTH - T, EAVE + 0.1], [MID, RIDGE - 0.02], [NORTH + T, EAVE + 0.1]];
     const back = gable.map(([x, y]): P2 => [-x, y]).reverse();
-    const pass = rect(-0.55, FLOOR, 0.55, 2.35);
+    const pass = rect(-0.55, FLOOR - 0.005, 0.55, 2.35);
     g.at(-HALL, 0, 0, -Math.PI / 2, () => {
       plate(g, gable, [pass], 0, 0.06, WAIT[0], { stuff: 'putz' });
       plate(g, gable, [pass], -0.1, 0.1, 0xe9d3a2, { stuff: 'putz' });
-      for (const s of [-1, 1]) g.box(0.1, 2.15, 0.24, s * 0.55, FLOOR, -0.02, C.holzDunkel, { stuff: 'holz' });
-      g.box(1.3, 0.13, 0.24, 0, 2.35, -0.02, C.holzDunkel, { stuff: 'holz' });
+      for (const s of [-1, 1]) g.box(0.1, 2.15, 0.23, s * 0.55, FLOOR, -0.02, C.holzDunkel, { stuff: 'holz' });
+      g.box(1.3, 0.13, 0.24, 0, 2.345, -0.02, C.holzDunkel, { stuff: 'holz' });
     });
     g.at(HALL, 0, 0, Math.PI / 2, () => {
       plate(g, back, [], 0, 0.06, OFFICE[0], { stuff: 'putz' });

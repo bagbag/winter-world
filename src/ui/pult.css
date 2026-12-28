@@ -293,7 +293,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .liste li { display: flex; align-items: center; }
 .stellpult .liste li .zeile { flex: 1 0 100%; min-width: 0; }
 .stellpult .liste li { flex-wrap: wrap; }
-.stellpult .liste .mit { flex: none; margin: 0 8px 6px 3.625rem; background: var(--lampe); color: var(--tinte); font-weight: 600; }
+.stellpult .liste .mit { flex: none; margin: 0 8px 6px 3.625rem; color: var(--lampe); font-weight: 600; }
 .stellpult .liste .schlitz { display: none; }
 .stellpult .liste .neu .schlitz { display: block; position: static; order: 3; flex: none; width: 1.375rem; height: 8px; margin-left: auto; background: none; }
 .stellpult .liste .neu .schlitz::after { position: static; display: block; margin: 0; }

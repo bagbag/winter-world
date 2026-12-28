@@ -16,8 +16,8 @@ function boards(g: Geo, x0: number, x1: number, y0: number, y1: number, z: numbe
 function door(g: Geo, x: number, w: number, z: number): void {
   const h = TOP - DECK - 0.02;
   g.box(w, h, 0.05, x, DECK + 0.02, z, C.tor, { snow: 0 });
-  for (const y of [0.02, h - 0.14]) g.box(w, 0.12, 0.03, x, DECK + y + 0.02, z + 0.035, C.creme, { snow: 0 });
-  for (const s of [-1, 1]) g.box(0.1, h, 0.03, x + s * (w / 2 - 0.05), DECK + 0.02, z + 0.035, C.creme, { snow: 0 });
+  for (const y of [0.02, h - 0.145]) g.box(w - 0.02, 0.12, 0.03, x, DECK + y + 0.02, z + 0.035, C.creme, { snow: 0 });
+  for (const s of [-1, 1]) g.box(0.1, h - 0.01, 0.03, x + s * (w / 2 - 0.055), DECK + 0.025, z + 0.035, C.creme, { snow: 0 });
   g.beam([x - w / 2 + 0.1, DECK + 0.18, z + 0.035], [x + w / 2 - 0.1, TOP - 0.18, z + 0.035], 0.045, C.creme, { snow: 0 });
   for (const s of [-1, 1]) g.cyl(0.07, 0.07, 0.03, x + s * w * 0.3, TOP + 0.02, z + 0.03, C.dunkel, { rx: Math.PI / 2, snow: 0 }, 10);
 }
@@ -35,11 +35,11 @@ export const shed: Model = {
     }
     g.box(1.9, EAVE - TOP, 0.08, 0, TOP, -D + 0.04, C.brett, { snow: 0 });
     g.box(W * 2 - 0.1, EAVE - TOP - 0.01, 0.1, 0, TOP, D - 0.05, C.brettDunkel, { snow: 0 });
-    for (const x of [-W + 0.1, -0.45, 0.45, W - 0.1]) g.box(0.16, EAVE - DECK - 0.03, 0.16, x, DECK, D - 0.05, C.creme, { snow: 0 });
+    for (const x of [-W + 0.1, -0.45, 0.45, W - 0.1]) g.box(0.16, EAVE - DECK - 0.025, 0.16, x, DECK, D - 0.05, C.creme, { snow: 0 });
     g.box(0.8, TOP - DECK, 0.06, 0, DECK, D - 0.08, C.brett, { snow: 0 });
     saddle(g, 'x', -W - 0.3, W + 0.3, 0, D + 0.42, EAVE - 0.12, RIDGE);
     // Offene Tore, zur Seite geschoben
-    door(g, 0, 0.98, D + 0.08);
+    door(g, 0, 0.97, D + 0.08);
     g.box(W * 2 - 0.2, 0.05, 0.05, 0, TOP + 0.06, D + 0.1, C.dunkel, { snow: 0.4 });
   },
   detail: (g) => {
@@ -76,8 +76,8 @@ export const shed: Model = {
     chain(g, [-W, EAVE - 0.2, D + 0.54], [0, EAVE - 0.2, D + 0.54], 12, 0.22);
     chain(g, [0, EAVE - 0.2, D + 0.54], [W, EAVE - 0.2, D + 0.54], 12, 0.22);
     for (const x of [-W, 0, W]) for (const s of [-1, 1]) {
-      times(3, (i) => g.box(0.085, 0.12, 0.02, x + s * (0.06 + i * 0.075), EAVE - 0.2 + i * 0.02, D + 0.62, i % 2 ? C.weiss : WARE.band, { rz: s * 0.25, snow: 0 }));
-      times(3, (i) => g.box(0.08, 0.1, 0.02, x + s * (0.05 + i * 0.025), EAVE - 0.31 - i * 0.095, D + 0.615, i % 2 ? WARE.band : C.weiss, { rz: s * 0.25, snow: 0 }));
+      times(3, (i) => g.box(0.085, 0.12, 0.02, x + s * (0.06 + i * 0.075), EAVE - 0.2 + i * 0.02, D + 0.62 + (i % 2) * 0.004, i % 2 ? C.weiss : WARE.band, { rz: s * 0.25, snow: 0 }));
+      times(3, (i) => g.box(0.08, 0.1, 0.02, x + s * (0.05 + i * 0.025), EAVE - 0.31 - i * 0.095, D + 0.61 + (i % 2) * 0.004, i % 2 ? WARE.band : C.weiss, { rz: s * 0.25, snow: 0 }));
     }
   },
   lamps: [{ x: 0, y: 3, z: 2.4, r: 5, color: C.warm, power: 0.45 }],
@@ -105,7 +105,7 @@ export const goods: Draw = (f) => {
   // Fächer mit Bildern: Tanne (Markt), Laden, Fragezeichen
   const z = -0.72;
   for (const x of [-3.2, -2.1, -1.02, 1.02, 2.1, 3.2]) f.box(0.06, 1.75, 0.62, x, DECK, z, C.holz);
-  for (const s of [-1, 1]) for (const y of [0.78, 1.72]) f.box(2.24, 0.05, 0.62, s * 2.1, DECK + y, z, C.holz);
+  for (const s of [-1, 1]) for (const y of [0.78, 1.72]) f.box(2.24, 0.05, 0.61, s * 2.1, DECK + y, z, C.holz);
   const y1 = DECK + 0.02, y2 = DECK + 0.83;
   // Holz und Papierrollen
   times(9, (i) => f.box(0.95, 0.07, 0.13, -2.65, y1 + Math.floor(i / 3) * 0.085, -0.92 + (i % 3) * 0.17, i % 2 ? WARE.holz : 0xdca535));
@@ -131,7 +131,7 @@ export const goods: Draw = (f) => {
   f.box(0.42, 0.34, 0.36, 2.55, y2 + 0.18, -0.68, 0xc79a62);
   for (const s of [-1, 1]) {
     f.box(0.05, 0.18, 0.06, 2.55 + s * 0.1, y2, -0.6, 0x35506b);
-    f.box(0.08, 0.05, 0.14, 2.55 + s * 0.1, y2, -0.56, C.tor);
+    f.box(0.08, 0.05, 0.14, 2.55 + s * 0.1, y2, -0.555, C.tor);
   }
   f.beam([2.95, y2, -0.55], [3.06, y2 + 0.72, -0.75], 0.03, C.tanne);
   // Kleine Bildtafeln an der Mittelkante: Tanne für den Markt, Brief für die Läden, Fragezeichen für den Rest
@@ -162,5 +162,5 @@ export const goods: Draw = (f) => {
   crate(f, 0.6, 0.4, 0.46, -2.75, DECK, 0.5, 0.1);
   crate(f, 0.5, 0.36, 0.42, 2.8, DECK, 0.55, -0.15, WARE.band);
   for (const x of [-1.65, 1.65]) shade(f, x, 2.62, 0.35, EAVE - 0.06, C.eisen, 0.22);
-  f.box(W * 2 - 0.1, 0.1, 0.1, 0, EAVE - 0.06, 0.35, C.holzDunkel);
+  f.box(W * 2 - 0.1, 0.1, 0.1, 0, EAVE - 0.065, 0.35, C.holzDunkel);
 };

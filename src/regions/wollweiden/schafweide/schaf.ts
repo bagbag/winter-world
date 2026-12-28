@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose } from '../../model.ts';
-import { C, DRY, TAU, dot, model, pompon, turn, ring, yarn, type Yarnhue } from './kit.ts';
+import { C, DRY, TAU, dot, fell, model, pompon, turn, ring, yarn, type Yarnhue } from './kit.ts';
 
 /*
  * Zwirns Herde. Jedes Schaf ist ein Bommel mit vier Beinen, jedes hat sein Garn, seine Größe und ein Merkmal.
@@ -25,7 +25,7 @@ export const HERDE: readonly Schaf[] = [
   { name: 'Pfütze', r: 0.39, garn: [0x35b0a8], muster: 'uni', gesicht: DARK, bein: DARK, merkmal: 'knopfauge', eigenart: 'steht immer an der Tränke' },
   { name: 'Kohle', r: 0.43, garn: [0x2b2a33], muster: 'uni', gesicht: PALE, bein: DARK, merkmal: 'keins', eigenart: 'nachts nur zwei Augen' },
   { name: 'Möhre', r: 0.4, garn: [0xef7d22, 0x5fa345], muster: 'schopf', gesicht: PALE, bein: BROWN, merkmal: 'keins', eigenart: 'wird vom Schneemann beobachtet' },
-  { name: 'Kloß', r: 0.68, garn: [0xc9ad82, 0xe5d3b0], muster: 'meliert', gesicht: BROWN, bein: BROWN, merkmal: 'schal', eigenart: 'gehört auf die große Mütze und will nicht zurück' },
+  { name: 'Kloß', r: 0.68, garn: [0xcdb48c, 0xd6c09b], muster: 'meliert', gesicht: BROWN, bein: BROWN, merkmal: 'schal', eigenart: 'gehört auf die große Mütze und will nicht zurück' },
   { name: 'Krümel', r: 0.25, garn: [0xf6e27a], muster: 'uni', gesicht: DARK, bein: DARK, merkmal: 'faden', eigenart: 'passt unter jedem Gatter durch' },
 ];
 /** Garnfarbe in Richtung (x, y, z) vom Mittelpunkt, z zeigt zum Kopf */
@@ -59,7 +59,7 @@ function head(g: Geo, s: Schaf, i: number, stufe: Stufe): void {
     dot(g, 0.013 * k, m * 0.035 * k, -0.06 * k, 0.374 * k, light ? 0x8a5a50 : 0x14100f, { n: 5 });
   }
   yarn(g, [[-0.05 * k, -0.115 * k, 0.353 * k], [0, -0.132 * k, 0.358 * k], [0.05 * k, -0.115 * k, 0.353 * k]], 0.008 * k, light ? 0x8a5a50 : 0x9a7f74, { n: 4, sides: 3 });
-  pompon(g, 0.105 * k, 16, garnfarbe(s, i), i + 40, { y: 0.165 * k, z: 0.03 * k, flat: 0.8, fine: 6 });
+  fell(g, 0.105 * k, 9, garnfarbe(s, i), i + 40, { y: 0.165 * k, z: 0.03 * k, flat: 0.8 });
   if (s.merkmal === 'glocke') {
     turn(g, [[0.02, 0.09], [0.05, 0.08], [0.062, 0.03], [0.085, 0], [0, 0.005]].reverse() as [number, number][], 0, -0.335 * k, 0.2 * k, C.gold, { seg: 10 });
     g.ball(0.022, 0, -0.34 * k, 0.2 * k, C.dunkel, DRY, 5);
@@ -95,8 +95,8 @@ function parts(i: number, stufe: Stufe): Part[] {
   } }];
   return [
     { name: 'körper', at: [0, cy, 0], draw: (g) => {
-      pompon(g, s.r, stufe === 2 ? Math.round(230 * Math.min(1.9, Math.max(0.6, k))) : 80, hue, i, { fine: stufe === 2 ? 9 : 7 });
-      if (stufe === 2) pompon(g, 0.1 * k, 12, hue, i + 20, { y: s.r * 0.2, z: -s.r * 1.02, fine: 5 });
+      fell(g, s.r, stufe === 2 ? Math.round(24 * Math.min(1.35, Math.max(0.85, k))) : 15, hue, i);
+      if (stufe === 2) fell(g, 0.1 * k, 8, hue, i + 20, { y: s.r * 0.2, z: -s.r * 1.02 });
       if (stufe === 2 && s.merkmal === 'faden') yarn(g, [[0, 0, -s.r * 0.9], [0.05, -s.r * 0.6, -s.r * 1.5], [-0.12, -cy + 0.03, -s.r * 2.1], [0.1, -cy + 0.03, -s.r * 3.2]], 0.016, s.garn[0], { n: 10, sides: 4 });
     } },
     { name: 'kopf', at: [0, cy + s.r * 0.22, s.r * 0.78], draw: (g) => head(g, s, i, stufe) },
@@ -110,7 +110,7 @@ function parts(i: number, stufe: Stufe): Part[] {
 }
 
 /* ------------------------------------------------------------ Haltung */
-export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln' | 'gehen' | 'schleicht';
+export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln' | 'gehen' | 'schleicht' | 'sitzt' | 'baumelt';
 /**
  * t in Sekunden, treibt Kauen, Atmen, Sprünge und Schritte; jedes Schaf bekommt seinen eigenen Versatz.
  * `von` und `anteil` (0…1) blenden aus einer anderen Haltung herüber. `seite` 1 lehnt sich nach +x, −1 nach −x.
@@ -133,6 +133,10 @@ function raw(i: number, h: Haltung, time: number, side: number): Raw {
     }
     case 'schlafen': return { ...REST, y: sit, sy: 0.95 * (1 + 0.025 * Math.sin(t * 1.1)), rx: 0.05, hy: -s.r * 0.42 + 0.01 * Math.sin(t * 1.1), hz: s.r * 0.1, hrx: 0.2, hrz: 0.22 * side, hry: 0.25 * side, auge: 0.1, vl: -1.45, vr: -1.45, hl: 1.45, hr: 1.45, fuß: 1 };
     case 'kuscheln': return { ...REST, y: sit, sy: 0.97 * breath, rz: -0.13 * side, hy: -s.r * 0.2, hry: 0.55 * side, hrz: -0.4 * side, hrx: 0.05, auge: 0.42 * (0.4 + 0.6 * blink), vl: -1.45, vr: -1.45, hl: 1.45, hr: 1.45, fuß: 1 };
+    // Auf dem Bauch, die Beine von sich gestreckt, hellwach: So rutscht es.
+    case 'sitzt': return { ...REST, y: sit, sy: breath, hy: s.r * 0.08, hrx: -0.1, hry: 0.3 * Math.sin(t * 0.9), hrz: 0.1 * Math.sin(t * 0.6), auge: 1.15 * blink, vl: -1.3, vr: -1.3, hl: 1.3, hr: 1.3, fuß: 1 };
+    // Auf einem Arm: Der Bauch liegt auf, die Beine hängen.
+    case 'baumelt': { const w = 0.16 * Math.sin(t * 2.3); return { ...REST, y: sit, sy: breath, hy: s.r * 0.06, hrx: -0.08, hry: 0.28 * Math.sin(t * 0.9), hrz: 0.1 * Math.sin(t * 0.6), auge: blink, vl: 0.2 + w, vr: 0.2 - w, hl: -0.2 - w, hr: -0.2 + w }; }
     case 'hüpfen': {
       const p = (t / HÜPFER) % 1, q = clamp((p - 0.2) / 0.62), air = 4 * q * (1 - q), crouch = Math.max(smooth(0, 0.12, p) * (1 - smooth(0.12, 0.24, p)), smooth(0.8, 0.86, p) * (1 - smooth(0.86, 1, p)));
       return { ...REST, y: air * 0.62 * Math.sqrt(k) - crouch * leg * 0.4, sy: 1 - 0.14 * crouch + 0.05 * air, rx: 0.32 * Math.sin((q - 0.5) * Math.PI) * (air > 0 ? 1 : 0), hrx: -0.2 * air, auge: 1, vl: -0.75 * air, vr: -0.6 * air, hl: 0.75 * air, hr: 0.6 * air, fuß: -crouch * 0.4 };

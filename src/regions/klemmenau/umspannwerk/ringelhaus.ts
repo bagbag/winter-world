@@ -91,7 +91,7 @@ const detail = (h: Ringel) => (g: Geo): void => {
     for (const x of [-1.86, 2.75]) {
       turn(g, [[R + 0.27, x - 0.09], [R + 0.27, x + 0.09]], 14, 0, CY, 0, C.zinn, { ...lying, snow: 0.3, from: Math.PI, arc: Math.PI });
       turn(g, [[R + 0.27, x - 0.09], [R + 0.27, x + 0.09]], 14, 0, CY, 0, C.zinn, { ...lying, snow: 0.3, from: 0, arc: Math.PI });
-      for (const z of [-1, 1]) { g.box(0.36, 0.1, 1.1, x, 0.4, z * 1.77, C.zinn); g.cyl(0.11, 0.11, 0.1, x, 0.5, z * 2.08, C.zinnDunkel, DRY, 6); g.box(0.3, 0.42, 0.4, x, 0, z * 2.08, 0x8c9196); }
+      for (const z of [-1, 1]) { g.box(0.36, 0.106, 1.1, x, 0.4, z * 1.77, C.zinn); g.cyl(0.11, 0.11, 0.1, x, 0.5, z * 2.08, C.zinnDunkel, DRY, 6); g.box(0.3, 0.42, 0.4, x, 0, z * 2.08, 0x8c9196); }
     }
     g.box(1.38, 0.42, 0.05, -1.15, 0.57, 2.4, C.eisen, DRY);
     for (const s of [-1, 1]) g.box(0.07, 0.62, 0.05, -1.15 + s * 0.5, 0, 2.38, C.eisen, DRY);

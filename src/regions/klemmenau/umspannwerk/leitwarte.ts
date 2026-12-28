@@ -34,7 +34,7 @@ const needle = (q: number): Part => ({
   // Hinten am Zeiger sitzt die rote Marke. Ohne Strom liegt sie über dem Lämpchen, sonst hinter der Blende.
   draw: (g) => {
     g.box(0.04, 0.5, 0.012, 0, -0.05, 0, C.rot, DRY);
-    g.box(0.045, 0.32, 0.012, 0, -0.32, 0, C.eisen, DRY);
+    g.box(0.045, 0.27, 0.012, 0, -0.32, 0, C.eisen, DRY);
     disc(g, 0.1, 0, -0.36, 0.01, C.rot, still(1.5), 14);
   },
 });
@@ -103,12 +103,12 @@ export function leitwarteNah(g: Geo): void {
   g.ball(0.12, OPEN - 0.12, 3.3, 1.5, 0xe5762a, { glow: 1.2, stuff: 'birne' }, 7);
   for (let k = 0; k < 2; k++) {
     g.box(0.34, 0.06, 1.9, -OPEN + 0.2, 1.75 + k * 0.75, 1.4, 0x744a2a, HOLZ);
-    for (let i = 0; i < 11; i++) g.box(0.26, 0.46 + ((i * 7) % 3) * 0.05, 0.13, -OPEN + 0.18, 1.81 + k * 0.75, 0.6 + i * 0.16, [0x35506b, 0x8e3a2a, 0x47605a, 0xb98a4c][(i + k) % 4]!, { rx: k && i === 10 ? -0.22 : 0 });
+    for (let i = 0; i < 11; i++) g.box(0.26, 0.46 + ((i * 7) % 3) * 0.05, 0.13, -OPEN + (k && i === 10 ? 0.184 : 0.18), 1.81 + k * 0.75, 0.6 + i * 0.16, [0x35506b, 0x8e3a2a, 0x47605a, 0xb98a4c][(i + k) % 4]!, { rx: k && i === 10 ? -0.22 : 0 });
   }
   // Teppichläufer und Kabelkanal
   g.box(5.6, 0.02, 0.8, -0.2, FLOOR, 1, 0x8e3a2a, { stuff: 'stoff' });
   // Vor jedem Glas hat er den Läufer durchgestanden.
-  for (let q = 0; q < VIERTEL; q++) if (Math.abs(dialX(q) + 0.2) < 2.7) disc(g, 0.2, dialX(q), FLOOR + 0.0215, 0.86, 0xa8624a, { rx: -Math.PI / 2, sx: 1.5, stuff: 'stoff' }, 8);
+  for (let q = 0; q < VIERTEL; q++) if (Math.abs(dialX(q) + 0.2) < 2.7) disc(g, 0.2, dialX(q), FLOOR + 0.024, 0.86, 0xa8624a, { rx: -Math.PI / 2, sx: 1.5, stuff: 'stoff' }, 8);
   g.box(2 * OPEN - 0.2, 0.12, 0.14, 0, 1.0, BACK + 0.07, C.zinnDunkel, DRY);
   for (const x of LAMPEN) {
     g.beam([x, BIRNE[0] + 0.15, BIRNE[1]], [x, LINTEL - 0.02, BIRNE[1]], 0.015, C.eisen);

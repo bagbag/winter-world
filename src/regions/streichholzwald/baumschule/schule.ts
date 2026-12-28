@@ -15,15 +15,17 @@ function dach(g: Geo): void {
     // Linien auf der Unterseite, man schaut beim Lernen hinauf
     for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9; g.box(w / 2 - 0.4, 0.012, 0.03, (s * w) / 4, y0 + (y1 - y0) * t - 0.075, v0 + (v1 - v0) * t, 0x8fb2d0, { rx, rz: -s * 0.05, snow: 0 }); }
   }
-  g.beam([0, y0 + 0.1, v0], [0, y1 + 0.1, v1], 0.09, 0x24496e, { snow: 0.6 });
+  // Der Falz steht an beiden Stirnseiten 5 mm über.
+  const du = 0.005 / l;
+  g.beam([0, y0 + 0.1 + (y0 - y1) * du, v0 - (v1 - v0) * du], [0, y1 + 0.1 - (y0 - y1) * du, v1 + (v1 - v0) * du], 0.09, 0x24496e, { snow: 0.6 });
 }
 export const schule: Model = {
   name: 'baumschule', area: [{ x0: -3.4, x1: 3.4, z0: DACH.v0, z1: DACH.v1, top: 4.7 }],
   base: (g) => {
     const { w, y, h, v } = TAFEL;
     g.box(w, h, 0.1, 0, y, v, SCHIEFER, DRY);
-    for (const s of [-1, 1]) g.box(0.22, h + 0.44, 0.2, s * (w / 2 + 0.05), y - 0.22, v, HOLZ, { snow: 0.1, stuff: 'holz' }).box(0.24, 4.6, 0.2, s * (w / 2 - 0.35), -0.3, v - 0.16, DUNKEL, { snow: 0.1, stuff: 'holz' });
-    for (const k of [y - 0.2, y + h]) g.box(w + 0.32, 0.2, 0.2, 0, k, v, HOLZ, { snow: 0.3, stuff: 'holz' });
+    for (const s of [-1, 1]) g.box(0.22, h + 0.44, 0.21, s * (w / 2 + 0.05), y - 0.22, v, HOLZ, { snow: 0.1, stuff: 'holz' }).box(0.24, 4.6, 0.2, s * (w / 2 - 0.35), -0.3, v - 0.16, DUNKEL, { snow: 0.1, stuff: 'holz' });
+    for (const k of [y - 0.2, y + h]) g.box(w + 0.31, 0.2, 0.19, 0, k, v, HOLZ, { snow: 0.3, stuff: 'holz' });
     dach(g);
     for (const s of [-1, 1]) bleistift(g, [s * 3.1, DACH.y1 - 0.02, DACH.v1 - 0.15], [s * 3.1, -0.1, DACH.v1 - 0.15], 0.15, s < 0 ? GELB : 0xc8352b);
     // Glockenpfosten: Lineal, damit man sieht, wer gewachsen ist
@@ -37,7 +39,7 @@ export const schule: Model = {
     g.beam([2.35, TAFEL.y + 0.05, TAFEL.v + 0.14], [2.4, 0.42, TAFEL.v + 0.2], 0.014, KREIDE, DRY).box(0.34, 0.2, 0.16, 2.4, 0.24, TAFEL.v + 0.2, GELB, STOFF);
     // Pult: Radiergummi auf zwei Büchern, darauf Klassenbuch, Apfel und Gießkanne
     g.at(PULT[0], 0, PULT[1], 0.08, () => {
-      g.box(1.2, 0.16, 0.54, 0, 0, 0, 0x4f8f5a, DRY).box(1.12, 0.15, 0.5, 0.03, 0.16, 0, 0x8a4a78, DRY).box(1.25, 0.3, 0.55, 0, 0.31, 0, 0xf2f0ea, DRY).box(0.62, 0.302, 0.555, 0.32, 0.31, 0, BLAU, DRY);
+      g.box(1.2, 0.16, 0.54, 0, 0, 0, 0x4f8f5a, DRY).box(1.12, 0.15, 0.5, 0.03, 0.16, 0, 0x8a4a78, DRY).box(1.25, 0.3, 0.55, 0, 0.31, 0, 0xf2f0ea, DRY).box(0.62, 0.305, 0.56, 0.32, 0.31, 0, BLAU, DRY);
       g.box(0.36, 0.05, 0.28, -0.32, 0.61, 0.03, 0xc8352b, { snow: 0, ry: 0.2 }).ball(0.075, 0.02, 0.68, 0.08, 0xc8352b, DRY, 10).beam([0.02, 0.74, 0.08], [0.04, 0.8, 0.08], 0.01, DUNKEL, DRY);
       g.cyl(0.12, 0.14, 0.24, 0.4, 0.61, 0, MESSING, { snow: 0, stuff: 'metall' }, 12).beam([0.5, 0.68, 0], [0.72, 0.86, 0], 0.025, MESSING, { snow: 0, stuff: 'metall' }).cyl(0.06, 0.03, 0.05, 0.73, 0.84, 0, MESSING, { snow: 0, stuff: 'metall' }, 9).torus(0.1, 0.018, 0.27, 0.75, 0, MESSING, { snow: 0, stuff: 'metall' });
     });
@@ -64,7 +66,7 @@ export function schueler(g: Geo, b: Schueler): void {
   for (const s of [-1, 1]) g.ball(0.085, s * 0.11, auge, -vorn, 0xffffff, DRY, 8).ball(0.042, s * 0.1, auge, -vorn - 0.062, 0x1d2126, DRY, 6);
   // Ranzen mit zwei Schnallen
   const h = 1.15 * k + y;
-  g.box(0.42, 0.36, 0.17, 0, h, vorn + 0.2, b.farbe, { snow: 0.15 }).box(0.44, 0.2, 0.19, 0, h + 0.18, vorn + 0.21, DUNKEL, { snow: 0.25 });
+  g.box(0.42, 0.36, 0.17, 0, h, vorn + 0.2, b.farbe, { snow: 0.15 }).box(0.44, 0.2, 0.2, 0, h + 0.18, vorn + 0.21, DUNKEL, { snow: 0.25 });
   for (const s of [-0.11, 0.11]) g.box(0.05, 0.09, 0.03, s, h + 0.13, vorn + 0.31, MESSING, { snow: 0, stuff: 'metall' });
   lichter(g, k, y, 5);
 }
@@ -77,7 +79,7 @@ export function riese(g: Geo): void {
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; g.beam([Math.sin(a) * 0.3, 0.6, Math.cos(a) * 0.3], [Math.sin(a) * 0.56, 0.34, Math.cos(a) * 0.56], 0.055, DUNKEL, DRY).beam([Math.sin(a) * 0.56, 0.36, Math.cos(a) * 0.56], [Math.sin(a) * 0.62, 0.02, Math.cos(a) * 0.62], 0.04, DUNKEL, DRY); }
   g.at(0, y, 0, 0.6, () => tanne(g, 0), k);
   for (const s of [-1, 1]) g.ball(0.13, s * 0.17, 3.3, -0.85, 0xffffff, DRY, 10).ball(0.065, s * 0.15, 3.28, -0.95, 0x1d2126, DRY, 8);
-  g.box(0.42, 0.36, 0.17, 0, 2, 1.32, RIESE.farbe, { snow: 0.15 }).box(0.44, 0.2, 0.19, 0, 2.18, 1.33, DUNKEL, { snow: 0.25 }); for (const s of [-0.11, 0.11]) g.box(0.05, 0.09, 0.03, s, 2.13, 1.43, MESSING, { snow: 0, stuff: 'metall' });
+  g.box(0.42, 0.36, 0.17, 0, 2, 1.32, RIESE.farbe, { snow: 0.15 }).box(0.44, 0.2, 0.2, 0, 2.18, 1.33, DUNKEL, { snow: 0.25 }); for (const s of [-0.11, 0.11]) g.box(0.05, 0.09, 0.03, s, 2.13, 1.43, MESSING, { snow: 0, stuff: 'metall' });
   lichter(g, k, y, 9);
 }
 /** Glocke, Drehpunkt an der Aufhängung */

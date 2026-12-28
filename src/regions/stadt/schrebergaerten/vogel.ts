@@ -120,7 +120,7 @@ export const vogelgarten: Model<Zeit> = {
       // Giebelfront mit Einflugloch
       g.at(0, 0, HD / 2, 0, () => boards(g, -HW / 2, HW / 2, 0.14, giebel, 0x5a8ba3, { ...FRONT, teil: 'außen' }));
       reif(g, 0.82, 0.07, 0, 1.18, HD / 2 + 0.03, 0xf3ede0, { snow: 0.3 });
-      g.cyl(0.055, 0.055, 0.75, 0, 0.18 - 0.375 + 0.05, HD / 2 + 0.35, C.hell, { rx: Math.PI / 2, snow: 0.5 }, 9);
+      g.cyl(0.055, 0.055, 0.76, 0, 0.18 - 0.38 + 0.05, HD / 2 + 0.35, C.hell, { rx: Math.PI / 2, snow: 0.5 }, 9);
       const x = HW / 2 + 0.24, y = giebel(HW / 2 + 0.24) + 0.04, t = giebel(0) + 0.05, z = HD / 2 + 0.34;
       roofPlate(g, [[0, t, z], [x, y, z], [x, y, -z], [0, t, -z]], C.rot);
       roofPlate(g, [[-x, y, z], [0, t, z], [0, t, -z], [-x, y, -z]], C.rot);
@@ -163,7 +163,7 @@ export const vogelgarten: Model<Zeit> = {
     p.slice(1, -1).forEach(([x, y, z], i) => { stab(g, [x, y, z], [x, y - 0.12, z], 0.007, C.rot, DRY); if (i % 2) reif(g, 0.07, 0.024, x, y - 0.2, z, 0xc99a5c, { snow: 0.2 }); else g.ball(0.075, x, y - 0.19, z, 0xb9a27a, { snow: 0.3 }, 6); });
     // Futter: Körner, Apfelhälften, Spuren
     times(26, () => fleck(g, 0.034, 0.024, -0.25 + r() * 0.7, 0.858, 1.86 + r() * 0.48, r() * 3, [0x4a3323, 0xd9b45c, 0xb4632c][Math.floor(r() * 3)]!));
-    times(26, () => { const a = r() * TAU, q = 0.35 + r() * 0.75; fleck(g, 0.034, 0.024, 0.1 + Math.cos(a) * q, 0.02, 2.1 + Math.sin(a) * q, r() * 3, [0x4a3323, 0xb98a3c][Math.floor(r() * 2)]!); });
+    times(26, (i) => { const a = r() * TAU, q = 0.35 + r() * 0.75; fleck(g, 0.034, 0.024, 0.1 + Math.cos(a) * q, 0.02 + (i % 5) * 0.0012, 2.1 + Math.sin(a) * q, r() * 3, [0x4a3323, 0xb98a3c][Math.floor(r() * 2)]!); });
     times(2, (i) => { g.ball(0.07, 0.36 - i * 0.55, 0.88, 2.3 - i * 0.35, C.rot, { snow: 0, sy: 0.7 }, 8); g.cyl(0.062, 0.062, 0.012, 0.36 - i * 0.55, 0.915, 2.3 - i * 0.35, 0xf3e7c0, DRY, 9); });
     times(30, (i) => { const k = Math.floor(i / 6), q = i % 6, a = [0.3, 1.9, 2.6, 4.1, 5.3][k]!, x = 0.1 + Math.cos(a) * (0.55 + q * 0.17), z = 2.1 + Math.sin(a) * (0.45 + q * 0.13); if (Math.abs(x) > 2.7 || z > 3.3) return; for (const b of [-0.5, 0, 0.5]) fleck(g, 0.01, 0.06, x + Math.sin(-a + b) * 0.02, 0.012, z + Math.cos(-a + b) * 0.02, -a + b + Math.PI / 2, 0x9fb2c8); });
     // Auf dem Eis der Tränke: ein Spatz und winzige Kufenspuren

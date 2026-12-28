@@ -95,7 +95,7 @@ export function baeumeNah(g: Geo): void {
       // Der Umriss steht noch gestrichelt auf der Pappe.
       if (k === 2 || k === 3) for (const s of [-1, 1]) for (let i = 1; i <= PINE.length; i++) {
         const [ax, ay] = PINE[i - 1]!, [px, py] = PINE[i % PINE.length]!, l = Math.hypot(px - ax, py - ay), m = Math.max(1, Math.round(l / 0.3));
-        for (let q = 0; q < m; q++) { const t = (q + 0.5) / m; g.box((l / m) * 0.6, 0.05, 0.012, (ax + (px - ax) * t) * 0.93, (ay + (py - ay) * t) * 0.95 + 0.06, s * (CUT / 2 + 0.008), C.graphit, { snow: 0, rz: Math.atan2(py - ay, px - ax) }); }
+        for (let q = 0; q < m; q++) { const t = (q + 0.5) / m; g.box((l / m) * 0.6, 0.05, 0.012, (ax + (px - ax) * t) * 0.93, (ay + (py - ay) * t) * 0.95 + 0.06, s * (CUT / 2 + 0.0095), C.graphit, { snow: 0, rz: Math.atan2(py - ay, px - ax) }); }
       }
       // Bis zur Hälfte ausgemalt
       if (k === 3) for (let i = 0; i < 12; i++) g.box(0.5 + (i % 3) * 0.12, 0.055, 0.012, -0.18 + (i % 2) * 0.12, 0.65 + i * 0.09, CUT / 2 + 0.008, GREEN, { snow: 0, rz: 0.35 });

@@ -256,7 +256,7 @@ export const werkzeugwand: Model = {
     hang([[-0.07, -1], [0.07, -1], [0.07, 0.55], [0.5, 0.55], [0.5, 0.95], [-0.5, 0.95], [-0.5, 0.55], [-0.07, 0.55]], 0.95, 2.3, 0x6d767c);
     hang([[-0.3, -1], [-0.18, -1], [0.02, 0.05], [0.2, 0.9], [0.06, 0.9], [-0.06, 0.25], [-0.2, 0.9], [-0.32, 0.9], [-0.1, 0.05]], 1.95, 2.3, C.eisen);
     hang([[-0.05, -0.2], [0.05, -0.2], [0.05, 0.95], [-0.05, 0.95]], 2.75, 2.4, C.holzDunkel);
-    put(g, plate(circle(0.32, 2.75, 1.95), 0.16), 0, 0, 0.14, C.messing, DRY);
+    put(g, plate(circle(0.32, 2.75, 1.95), 0.16), 0, 0, 0.144, C.messing, DRY);
     // Fensterbrett mit Kerzenstummel und Streichholz, darunter Kisten
     g.box(3, 0.1, 0.6, 1.6, 0.98, 0.35, C.holzDunkel, DRY);
     g.cyl(0.16, 0.18, 0.22, 0.6, 1.08, 0.4, C.wachs, DRY, 9);

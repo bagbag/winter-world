@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan, Level, LightPlan } from '../../contract.ts';
 import { baum, buch, girlande, kerze, kranz, polster, schleife, zweig } from '../../einrichtung.ts';
 import type { V3 } from '../../model.ts';
-import { C, bogen, gedreht, leiste, mitTor, platte, spitz, stern, wand, type P2 } from './kit.ts';
+import { C, bogen, gedreht, leiste, mitTor, platte, put, spitz, stern, wand, zuschnitt, type P2 } from './kit.ts';
 import { CHOR, LICHT, SCHIFF, TURMBOGEN } from './kirche.ts';
 import { TÜR } from './turm.ts';
 
@@ -75,7 +76,7 @@ export function hülle(g: Geo): void {
     }
     // Gemaltes Band unter der Decke
     g.box(LANG, 0.2, 0.012, 0, H - 0.42, 0.006, 0x8c3b30);
-    for (let k = 0; k < 28; k++) g.box(0.1, 0.1, 0.014, -LANG / 2 + 0.16 + k * 0.31, H - 0.37, 0.008, 0xe2b64c, { rz: Math.PI / 4 });
+    for (let k = 0; k < 28; k++) g.box(0.1, 0.1, 0.012, -LANG / 2 + 0.16 + k * 0.31, H - 0.37, 0.009, 0xe2b64c, { rz: Math.PI / 4 });
   });
   for (const s of [-1, 1]) g.box(W * 1.13, 0.08, LANG, s * W * 0.5, H + 0.72, MITTE, 0x9a6a3e, { rz: -s * 0.46, stuff: 'latten' });
   g.stuff = 'holz';
@@ -90,21 +91,22 @@ export function hülle(g: Geo): void {
   // Chorbogen und Chor
   g.at(0, 0, SCHIFF.z0 + 0.16, 0, () => {
     wand(g, mitTor([[-W, 0], [W, 0], [W, H], [0, H + 1.4], [-W, H]], spitz(4.2, 4.7)), [], 0, PUTZ);
-    leiste(g, bogen(4.32, 4.78, 0, 0, 16), 0.2, 0.1, 0, C.werk, { stuff: 'quader' });
+    leiste(g, bogen(4.32, 4.78, 0, 0, 16), 0.21, 0.1, 0, C.werk, { stuff: 'quader' });
     leiste(g, bogen(4.72, 5.06, 0, 0, 16), 0.07, 0.03, 0, 0x8c3b30);
   });
-  const R = CHOR.r - 0.27, b = R * Math.tan(Math.PI / 8) + 0.02;
+  // Er endet am Chorbogen: `V` ist sein Stück davor, von seiner Mitte aus. Der Rest des Achtecks stünde im Schiff.
+  const R = CHOR.r - 0.27, b = R * Math.tan(Math.PI / 8) + 0.02, V = SCHIFF.z0 + 0.15 - CHOR.z;
   for (const k of [0.5, 0.75, 1, 1.25, 1.5]) g.at(Math.sin(k * Math.PI) * R, 0, CHOR.z + Math.cos(k * Math.PI) * R, k * Math.PI + Math.PI, () => {
-    const offen = k > 0.6 && k < 1.4;
-    wand(g, [[-b, 0], [b, 0], [b, 4.9], [-b, 4.9]], offen ? [LICHT.schmal] : [], 0.04, 0xdcc9a4);
-    täfer(g, b * 2, 1.0);
+    const offen = k > 0.6 && k < 1.4, x0 = k > 1.4 ? -V : -b, x1 = k < 0.6 ? V : b;
+    wand(g, [[x0, 0], [x1, 0], [x1, 4.9], [x0, 4.9]], offen ? [LICHT.schmal] : [], 0.03, 0xdcc9a4);
+    g.at((x0 + x1) / 2, 0, 0, 0, () => täfer(g, x1 - x0, 1.0));
     if (offen) leiste(g, bogen(1.26, 3.3, 0, 1.25, 12), 0.11, 0.05, 0, C.werk, { stuff: 'stein' });
-    g.cyl(0.07, 0.07, 4.0, b, 0.9, 0.02, C.werk, { stuff: 'stein' }, 14);
+    if (k > 0.6) g.cyl(0.07, 0.07, 4.0, b, 0.9, 0.02, C.werk, { stuff: 'stein' }, 14);
   });
   // Sternenhimmel über dem Chor
-  g.at(0, 4.85, CHOR.z, Math.PI / 8, () => g.cyl(R + 0.15, R + 0.15, 0.08, 0, 0, 0, 0x2f3f73, { stuff: 'putz' }, 8));
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 26) * (R - 0.15); g.at(Math.cos(a) * q, 4.84, CHOR.z + Math.sin(a) * q, a, () => g.at(0, 0, 0, 0, () => { for (const s of [0, 1]) g.box(0.075, 0.008, 0.075, 0, 0, 0, C.gold, { ry: s * Math.PI / 4, stuff: 'lack' }); })); }
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + Math.PI / 8; g.beam([Math.cos(a) * R, 4.55, CHOR.z + Math.sin(a) * R], [0, 4.82, CHOR.z], 0.05, C.werk, { stuff: 'stein' }); }
+  g.at(0, 4.89, CHOR.z, -Math.PI / 2, () => put(g, zuschnitt(new THREE.CylinderGeometry(R + 0.15, R + 0.15, 0.08, 8).rotateY(Math.PI / 8), [-R - 0.2, V]), 0, 0, 0, 0x2f3f73, { stuff: 'putz' }));
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 26) * (R - 0.15); if (Math.sin(a) * q < V - 0.06) g.at(Math.cos(a) * q, 4.84, CHOR.z + Math.sin(a) * q, a, () => g.at(0, 0, 0, 0, () => { for (const s of [0, 1]) g.box(0.075, 0.008, 0.075, 0, 0, 0, C.gold, { ry: s * Math.PI / 4, stuff: 'lack' }); })); }
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + Math.PI / 8, l = Math.min(1, V / Math.max(0.01, Math.sin(a) * R)); g.beam([Math.cos(a) * R * l, 4.82 - 0.27 * l, CHOR.z + Math.sin(a) * R * l], [0, 4.82, CHOR.z], 0.05, C.werk, { stuff: 'stein' }); }
   // Chorstufe
   g.stuff = 'stein';
   g.box(3.9, 0.12, 2.9, 0, 0.02, CHOR.z - 0.35, C.werk);
@@ -114,8 +116,8 @@ export function hülle(g: Geo): void {
 /** Holzverkleidung einer Wand nach +z: Bretter, Fußleiste, Abschluss, unten von Schuhen gedunkelt */
 function täfer(g: Geo, l: number, h: number): void {
   g.box(l, h, 0.035, 0, 0, 0.018, TÄFER, { stuff: 'latten' });
-  g.box(l, 0.14, 0.06, 0, 0, 0.03, 0x47604f, { stuff: 'holz' });
-  g.box(l, 0.05, 0.09, 0, h - 0.02, 0.045, 0x6d8f7a, { stuff: 'holz' });
+  g.box(l + 0.01, 0.135, 0.055, 0, 0, 0.0325, 0x47604f, { stuff: 'holz' });
+  g.box(l + 0.01, 0.05, 0.085, 0, h - 0.02, 0.0475, 0x6d8f7a, { stuff: 'holz' });
 }
 
 /* -------------------------------------------------------- Einrichtung */
@@ -178,9 +180,9 @@ function ziffer(g: Geo, n: number, x: number, y: number, z: number): void {
 function läufer(g: Geo): void {
   const z0 = CHOR.z + 1.2, z1 = 6.5, l = z1 - z0, m = (z0 + z1) / 2, r = makeRng(3);
   g.box(1.04, 0.022, l, 0, 0.028, m, 0x7e2220, { stuff: 'stoff' });
-  for (const s of [-1, 1]) { g.box(0.045, 0.024, l, s * 0.42, 0.028, m, 0xc99a3c, { stuff: 'stoff' }); g.box(0.012, 0.024, l, s * 0.37, 0.028, m, 0xc99a3c); }
+  for (const s of [-1, 1]) { g.box(0.045, 0.024, l - 0.01, s * 0.42, 0.028, m, 0xc99a3c, { stuff: 'stoff' }); g.box(0.012, 0.024, l - 0.01, s * 0.37, 0.028, m, 0xc99a3c); }
   for (let k = 0; k < 17; k++) g.box(0.15, 0.024, 0.15, 0, 0.0285, z0 + 0.5 + k * ((l - 1) / 16), 0xa83a30, { ry: Math.PI / 4, stuff: 'stoff' });
-  for (let k = 0; k < 26; k += 2) for (const [z, s] of [[z0, -1], [z1, 1]] as const) g.box(0.014, 0.008, 0.07 + r() * 0.03, -0.5 + k * 0.04, 0.027, z + s * 0.04, 0xd8bd84, { ry: r.range(-0.3, 0.3) });
+  for (let k = 0; k < 26; k += 2) for (const [z, s] of [[z0, -1], [z1, 1]] as const) g.box(0.014, 0.008, 0.07 + r() * 0.03, -0.5 + k * 0.04, 0.0295, z + s * 0.04, 0xd8bd84, { ry: r.range(-0.3, 0.3) });
   // Eine Welle, über die jeder einmal stolpert
   g.cyl(0.035, 0.035, 1.03, 0.0, -0.475, 3.05, 0x7e2220, { rz: Math.PI / 2, ry: 0.06, stuff: 'stoff', sx: 0.9 }, 9);
   // Nasse Tritte von der Tür herein, sie werden kleiner
@@ -198,8 +200,8 @@ function altar(g: Geo): void {
     // Tuch mit Bogenkante und Stickerei
     g.box(1.7, 0.018, 0.8, 0, 0.8, 0, 0xf6efe0, { stuff: 'stoff' });
     g.box(1.7, 0.13, 0.016, 0, 0.68, 0.4, 0xf6efe0, { stuff: 'stoff' });
-    for (let k = 0; k < 17; k++) g.cyl(0.05, 0.05, 0.014, -0.8 + k * 0.1, 0.673, 0.4, 0xf6efe0, { rx: Math.PI / 2 }, 9);
-    for (let k = 0; k < 17; k++) g.cyl(0.014, 0.014, 0.017, -0.8 + k * 0.1, 0.67, 0.401, 0xb3221c, { rx: Math.PI / 2 }, 6);
+    for (let k = 0; k < 17; k++) g.cyl(0.05, 0.05, 0.024, -0.8 + k * 0.1, 0.668, 0.4, 0xf6efe0, { rx: Math.PI / 2 }, 9);
+    for (let k = 0; k < 17; k++) g.cyl(0.014, 0.014, 0.022, -0.8 + k * 0.1, 0.667, 0.405, 0xb3221c, { rx: Math.PI / 2 }, 6);
     g.box(0.52, 0.5, 0.014, 0, 0.2, 0.3, 0x2f5f96, { stuff: 'stoff' });
     platte(g, stern(0.17, 0, 0.45, 8), 0.02, 0, 0, 0.312, C.gold);
     for (let k = 0; k < 13; k++) g.box(0.012, 0.07, 0.01, -0.24 + k * 0.04, 0.14, 0.306, C.gold);
@@ -240,7 +242,7 @@ function kanzel(g: Geo): void {
     gedreht(g, [[0.3, 0], [0.3, 0.08], [0.17, 0.14], [0.13, 0.3], [0.17, 0.5], [0.13, 0.72], [0.2, 0.86], [0.42, 1.02], [0.5, 1.06]], 0, 0, 0, NUSS, {}, 9);
     g.cyl(0.52, 0.48, 0.8, 0, 1.05, 0, C.holzHell, {}, 8);
     for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * TAU, q = 0.465; g.at(Math.sin(a) * q, 0, Math.cos(a) * q, a, () => { g.box(0.27, 0.54, 0.02, 0, 1.17, 0.012, 0x8f5f34, { rx: -0.05 }); platte(g, stern(0.075, 0, 1.44, 5), 0.02, 0, 0, 0.028, C.gold, { stuff: 'lack' }); }); }
-    for (const [y, q] of [[1.05, 0.53], [1.84, 0.58]] as const) g.cyl(q, q, 0.07, 0, y, 0, NUSS, {}, 8);
+    for (const [y, q] of [[1.045, 0.53], [1.84, 0.58]] as const) g.cyl(q, q, 0.07, 0, y, 0, NUSS, {}, 8);
     g.stuff = 'lack';
     g.box(0.46, 0.03, 0.32, 0, 1.98, 0.32, NUSS, { rx: 0.4, stuff: 'holz' });
     g.box(0.4, 0.3, 0.014, 0, 1.6, 0.545, 0x2f5f96, { stuff: 'stoff' });

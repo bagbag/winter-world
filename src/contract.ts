@@ -162,7 +162,7 @@ export interface WorldPort {
 /* -------------------------------------------------- Der Film in Kapiteln */
 /** Bild, an dem ein Kind sein Kapitel erkennt */
 export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase' | 'zelt' | 'segel' | 'taschentuch' | 'socke'
-  | 'zeichnung' | 'hut' | 'leuchtturm' | 'lampe';
+  | 'zeichnung' | 'hut' | 'leuchtturm' | 'lampe' | 'perle' | 'boing' | 'bommeln' | 'danke';
 /** `id` gilt über alle Folgen hinweg: „eilig/1“ */
 export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };
 export type FilmEpisode = { readonly id: string; readonly picture: FolgeBild; readonly title: string; readonly chapters: readonly FilmChapter[] };
@@ -182,7 +182,7 @@ export type Mode =
   | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId; readonly seat?: Sitz }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
 export type Order =
-  /** region: erst dort drehen. Ohne Angabe in der Gegend vor Augen, sonst in der nächsten mit Einstellungen; vom ganzen Tisch aus geht es weiter, wo der Film zuletzt war. */
+  /** Rundgang: erst ein Blick über die ganze Welt, dann die Gegend vor Augen, sonst die nächste der Runde. region: gleich dort und länger. */
   | { readonly kind: 'film'; readonly region?: RegionId }
   /** Dieses Kapitel von vorn, auch „Noch einmal“ und mitten aus einem anderen. Läuft danach, auch wenn vorher angehalten war. */
   | { readonly kind: 'folge'; readonly chapter: string }

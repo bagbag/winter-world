@@ -42,7 +42,7 @@ export function schneemann(g: Geo, nr: number): void {
   switch (nr % 4) {
     case 0: g.cyl(0.62, 0.62, 0.34, 0, hut, 0, farbe, { snow: 0.6 }, 16); break;
     case 1: g.add(lathe([[0.62, 0], [0.62, 0.1], [0.46, 0.12], [0.36, 0.75], [0.2, 0.9], [0, 0.93]], 16), 0, hut, 0, 1, 1, 1, C.messing, { snow: 0.3 }); break;
-    case 2: g.cyl(0.42, 0.52, 0.8, 0, hut, 0, farbe, { snow: 0.5 }, 14); g.cyl(0.56, 0.56, 0.08, 0, hut, 0, C.papier, DRY, 14); break;
+    case 2: g.cyl(0.42, 0.52, 0.8, 0, hut, 0, farbe, { snow: 0.5 }, 14); g.cyl(0.56, 0.56, 0.08, 0, hut + 0.005, 0, C.papier, DRY, 14); break;
     default: g.cone(0.56, 1.1, 0, hut, 0, C.papier, { snow: 0.3 }, 4); for (let i = 0; i < 5; i++) g.ball(0.08, Math.cos((i / 5) * TAU) * 0.5, hut + 0.1, Math.sin((i / 5) * TAU) * 0.5, zweite, DRY, 6);
   }
 }

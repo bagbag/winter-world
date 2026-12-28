@@ -42,15 +42,15 @@ export type Bilanz = { teile: number; paare: number; gleich: number; genug: numb
  * Tiefe mit 24 Bit: Eine Stufe misst d²/(nah·2²⁴) in Entfernung d. Zwei Stufen trennen sicher.
  * - Freie Kamera (`lens` in camera/rig.ts): nah = 0,02·Abstand des Blickziels, mindestens 0,3. Was dreimal so weit weg ist wie
  *   das Ziel, liegt noch klar im Bild. Gerechnet bis 190, dem Abstand, aus dem man den Tisch als Ganzes sieht.
- * - Mitfahren (`lens` in session.ts): nah = 0,08 im Führerstand, 0,05 am Platz. Gerechnet bis 40: Bis dahin reicht, was man
- *   vom Fenster aus genau ansieht. Weiter draußen bräuchte alles Zentimeter; das löst die Nahebene, nicht das Modell.
+ * - Mitfahren (`lens` in session.ts): nah = 0,08 im Führerstand, 0,05 am Platz. Gerechnet bis 25: So weit reicht der
+ *   Bahnsteig gegenüber. Weiter draußen bräuchte alles Zentimeter; das löst die Nahebene, nicht das Modell.
  * - Netze der Welt liegen bis 380 Einheiten vom Ursprung. Einfache Fließkommazahlen runden dort auf 0,00003, über zwei Matrizen
  *   kommt rund ein Zehntausendstel zusammen. Näher als 0,0004 kommt sich deshalb nichts.
  * Ein schmaler Streifen ist ab `wide`·800 Einheiten kleiner als zwei Bildpunkte; für ihn zählt nur, was davor liegt.
  */
 const STEP = 2 ** -24, PIXELS = 800, ROUND = 0.0004;
 export function need(wide: number, bis = Infinity): number {
-  const seen = Math.min(wide * PIXELS, bis), free = Math.min(190, seen), seat = Math.min(40, seen);
+  const seen = Math.min(wide * PIXELS, bis), free = Math.min(190, seen), seat = Math.min(25, seen);
   return Math.max(ROUND, (2 * STEP * free * free) / Math.max(0.3, (0.02 * free) / 3), (2 * STEP * seat * seat) / 0.05);
 }
 const MOST = need(Infinity);
@@ -243,6 +243,7 @@ const LOOK: readonly (readonly [number, number, number])[] = [[0, 0, 1], ...[0.7
 /** Weiter reicht kein Körper, in dem etwas steckt. */
 const FAR = 14, STRIDE = 1;
 
+const BODEN: Teil = { shape: new THREE.BufferGeometry(), at: new THREE.Matrix4(), r: 1, g: 1, b: 1, snow: 1, glow: 0, q: 0, stuff: 0, wo: 'boden', von: 'boden', art: 'farbe' };
 const aus = (a: Teil, b: Teil): boolean => a.aus !== b.aus && a.netz === true && b.netz === true;
 
 export class Flaechen {
@@ -275,6 +276,31 @@ export class Flaechen {
       if (l > 1e-10) f.push({ tris: t, nx, ny, nz, box: boxOf(t), tint });
     }
     return (this.faces[i] = f);
+  }
+  /** Deckflächen, die fast genau im Boden liegen */
+  boden(): Fund[] {
+    const { ground, teile } = this, out: Fund[] = [];
+    if (ground) for (let i = 0; i < teile.length; i++) {
+      const b = this.raster.boxes[i]!, y = ground((b[0]! + b[3]!) / 2, (b[2]! + b[5]!) / 2);
+      if (b[4]! < y - 0.5 || b[1]! > y + 0.5) continue;
+      for (const f of this.of(i)) {
+        if (f.ny < 0.98 || f.box[4]! - f.box[1]! > 0.5) continue;
+        let area = 0, close = 0, at: [number, number, number] | undefined, gap = 0;
+        for (let k = 0; k < f.tris.length; k += 9) {
+          const [, , , l] = normal(f.tris, k), t = f.tris;
+          area += l / 2;
+          for (const [u, v] of [[1 / 3, 1 / 3], [0.15, 0.15], [0.7, 0.15], [0.15, 0.7]] as const) {
+            const p = [0, 1, 2].map((a) => t[k + a]! * (1 - u - v) + t[k + 3 + a]! * u + t[k + 6 + a]! * v) as [number, number, number], d = p[1] - ground(p[0], p[2]);
+            if (Math.abs(d) >= MOST || !this.open(p, f, Math.max(0, -d) + 0.012)) continue;
+            close += l / 8;
+            at ??= p;
+            gap = Math.max(gap, Math.abs(d));
+          }
+        }
+        if (at && close > area / 2 && close > 0.02) out.push({ a: teile[i]!, b: BODEN, at, n: [f.nx, f.ny, f.nz], area: close, wide: Math.sqrt(close), gap, need: MOST });
+      }
+    }
+    return out;
   }
   /** Sucht alle Paare; `ask` wählt aus, wessen Paare zählen. */
   suche(ask: (a: Teil, b: Teil) => boolean = () => true): Fund[] {
@@ -323,40 +349,41 @@ export class Flaechen {
       // Nach unten muss Platz für ein Auge sein, sonst genügt ein Spalt.
       const room = dy < 0 && ny < -0.5 ? EYE / -dy : AIR;
       if (ground && y + dy * room < ground(x + dx * room, z + dz * room)) return false;
-      for (let from = 0; from < FAR; from += STRIDE) {
-        const hit = this.ray(x, y, z, dx, dy, dz, from, from + STRIDE);
-        if (hit) return hit > room;
+      // Zählt mit, in wie viele Körper der Blick ein- und austritt. Tritt er öfter aus als ein, begann er in einem.
+      let deep = 0, first = true;
+      for (let from = 0; from < FAR; from += STRIDE) for (const hit of this.ray(x, y, z, dx, dy, dz, from, from + STRIDE)) {
+        if (first && hit > 0 && hit < room) return false;
+        first = false;
+        deep += hit > 0 ? 1 : -1;
+        if (deep < 0) return false;
       }
       return true;
     });
   }
-  /** Erster Treffer zwischen `from` und `to`: Entfernung, negativ von innen; 0, wenn nichts da ist */
-  private ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, from: number, to: number): number {
-    const box = new Float64Array(6);
+  /** Alle Treffer zwischen `from` und `to` der Reihe nach: Entfernung, beim Austritt aus einem Körper negativ */
+  private ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, from: number, to: number): number[] {
+    const box = new Float64Array(6), hits: number[] = [];
     [x, y, z].forEach((o, k) => {
       const d = [dx, dy, dz][k]!, a = o + d * from, b = o + d * to;
       box[k] = Math.min(a, b), box[k + 3] = Math.max(a, b);
     });
-    let best = to, hit = 0;
     for (const i of this.raster.near(box)) {
       const q = this.raster.boxes[i]!, slab = (o: number, d: number, k: number): void => {
         const a = (q[k]! - 1e-6 - o) / d, b = (q[k + 3]! + 1e-6 - o) / d;
         t0 = Math.max(t0, Math.min(a, b));
         t1 = Math.min(t1, Math.max(a, b));
       };
-      let t0 = from, t1 = best;
+      let t0 = from, t1 = to;
       slab(x, dx || 1e-12, 0), slab(y, dy || 1e-12, 1), slab(z, dz || 1e-12, 2);
       if (t0 > t1) continue;
       for (const f of this.of(i)) {
         const down = dx * f.nx + dy * f.ny + dz * f.nz;
         if (Math.abs(down) < 1e-6) continue;
         const t = ((f.tris[0]! - x) * f.nx + (f.tris[1]! - y) * f.ny + (f.tris[2]! - z) * f.nz) / down;
-        if (t < from || t >= best || !inside(f, x + dx * t, y + dy * t, z + dz * t)) continue;
-        best = t;
-        hit = down < 0 ? t : -t - 1e-9;
+        if (t >= from && t < to && inside(f, x + dx * t, y + dy * t, z + dz * t)) hits.push(down < 0 ? t : -t - 1e-9);
       }
     }
-    return hit;
+    return hits.sort((a, b) => Math.abs(a) - Math.abs(b));
   }
 }
 function inside({ tris: t, nx, ny, nz, box }: Face, x: number, y: number, z: number): boolean {
@@ -477,4 +504,9 @@ export function gruppen(l: readonly Fund[]): { readonly n: number; readonly area
     }
   }
   return [...by.values()].sort((a, b) => b.area - a.area);
+}
+/** Meldung für einen Test: je Stelle im Quelltext eine Zeile */
+export function liste(l: readonly Fund[]): string {
+  const g = gruppen(l);
+  return g.length ? `${g.length} Stellen, ${l.length} Paare:\n${g.map((x) => `${x.n}× ${nenne(x.first)}`).join('\n')}` : '';
 }

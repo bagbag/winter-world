@@ -29,6 +29,10 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'hebel'
   // zeigt mit dem Daumen hinter sich; steckt mit Kopf und Schultern in etwas und sucht
   | 'daumen' | 'steckt'
+  // beugt sich über etwas und schaut hinein; lehnt sich rücklings an etwas, das atmet; hebt langsam den Kopf, immer höher; zuckt mit den Schultern
+  | 'beugt' | 'angelehnt' | 'hochschau' | 'zuckt'
+  // streckt die Arme nach etwas aus, das von oben kommt; sieht an, was er im Arm hält; verneigt sich
+  | 'fängt' | 'beschaut' | 'verneigt'
   // weist mit beiden Armen ein; gibt die linke oder die rechte Hand, die andere bleibt frei
   | 'einwink' | 'handlinks' | 'handrechts'
   // zielt mit geschlossenen Augen, die linke Hand am Hebel; lehnt mit beiden Armen auf einem Sims
@@ -44,7 +48,9 @@ const SITS: ReadonlySet<Pose> = new Set(['sitz', 'schlaf', 'gähn', 'strick', 's
 export const seated = (pose: Pose): boolean => SITS.has(pose);
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'wunschbrief' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug' | 'taschentuch';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug' | 'taschentuch'
+  // ein kleines Tier auf beiden Armen. Es lebt und wird dort gezeichnet, wo es wohnt.
+  | 'lamm';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;

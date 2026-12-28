@@ -40,9 +40,9 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
   p.at(h.x, h.y, h.z, h.ry, () => {
     const d = h.d, top = F.top, last = F.floors - 1;
     // Fundament und Sockel; vor der Tür unterbrochen
-    p.form.box(w + 0.14, 0.32 - low, d + 0.14, 0, -0.22 + low, 0, shade(l.base, 0.9), STEIN);
-    for (const [x, z, ww, dd] of [[0, -d / 2, w + 0.12, 0.14], [-w / 2, 0, 0.14, d + 0.12], [w / 2, 0, 0.14, d + 0.12]] as const) p.form.box(ww, 0.26, dd, x, 0.1, z, l.base, STEIN);
-    for (const k of [-1, 1]) p.form.box(w / 2 - 0.5, 0.26, 0.14, (k * (w / 2 + 0.56)) / 2, 0.1, d / 2, l.base, STEIN);
+    p.form.box(w + 0.14, 0.312 - low, d + 0.14, 0, -0.22 + low, 0, shade(l.base, 0.9), STEIN);
+    for (const [x, z, ww, dd] of [[0, -d / 2, w + 0.12, 0.14], [-w / 2, 0, 0.14, d + 0.12], [w / 2, 0, 0.14, d + 0.12]] as const) p.form.box(ww, 0.268, dd, x, 0.092, z, l.base, STEIN);
+    for (const k of [-1, 1]) p.form.box(w / 2 - 0.5, 0.268, 0.14, (k * (w / 2 + 0.56)) / 2, 0.092, d / 2, l.base, STEIN);
 
     // Wände
     const sides: Side[] = ['vorn', 'hinten', 'links', 'rechts'], ry: Record<Side, number> = { vorn: 0, hinten: Math.PI, links: -Math.PI / 2, rechts: Math.PI / 2 };
@@ -70,7 +70,7 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
     }
     articulate(p, l, F, walls, r('gliederung'));
     for (let f = 1; f < F.floors; f++) if (l.jetty) {
-      p.form.box(w, 0.06, l.jetty + 0.1, 0, floorBase(F, f), F.front(f) - l.jetty / 2 - 0.05, l.timber, { snow: 0 });
+      p.form.box(w - 0.01, 0.06, l.jetty + 0.1, 0, floorBase(F, f), F.front(f) - l.jetty / 2 - 0.055, l.timber, { snow: 0 });
       beamHeads(p, l, w, floorBase(F, f), F.front(f - 1) + 0.09);
     }
     // Kern: hält Licht und Blicke draußen
@@ -82,7 +82,7 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
         p.form.box(w + 0.2, 0.14, 0.42, 0, top, k * (d / 2 - 0.1), 0x8a5c38, STEIN);
         p.form.box(0.42, 0.14, d + 0.2, k * (w / 2 - 0.1), top, 0, 0x8a5c38, STEIN);
       }
-      p.form.box(w - 0.3, 0.2, d - 0.3, 0, FH + 0.1, 0, 0xa9794c, { snow: 0 });
+      p.form.box(w - 0.3, 0.205, d - 0.3, 0, FH + 0.095, 0, 0xa9794c, { snow: 0 });
       p.form.box(w - 0.4, FH, d - 0.8, 0, 0.1, -0.2, 0x2c2622, { snow: 0 });
     } else p.form.box(w - 0.4, top - 0.15, d - 0.8, 0, 0.1, -0.2, 0x2c2622, { snow: 0 });
 

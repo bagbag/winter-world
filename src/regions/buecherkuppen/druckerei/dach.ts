@@ -58,7 +58,7 @@ export function hutNah(g: Geo): void {
   for (const s of [1, -1]) {
     const f = seiteVon(s, 0);
     // Feine Zeilen zwischen den groben
-    ZEILEN.forEach((z, i) => { for (const d of [0.12, 0.21]) for (const [a, b] of spalten(z + d)) for (let k = 0, n = Math.ceil((b - a) / 1.7), w = (b - a) / n; k < n; k++) druck(g, f, a + k * w + 0.05, -z - d - 0.03, (w - 0.1) * ((i * 5 + k * 3) % 4 ? 1 : 0.6), 0.04, C.satz); });
+    ZEILEN.forEach((z, i) => { for (const d of [0.12, 0.21]) for (const [a, b] of spalten(z + d)) for (let k = 0, n = Math.ceil((b - a) / 1.7), w = (b - a) / n; k < n; k++) druck(g, f, a + k * w + 0.05, -z - d - 0.03, (w - 0.1) * ((i * 5 + k * 3) % 4 ? 1 : 0.6), 0.04, C.satz, 5.5); });
     motiv(g, f, s > 0 ? 'berg' : 'auge', BILD.x + 0.8, -BILD.y - BILD.h + 0.04, 0.76, 7, HUT_HELL);
     // Mittelfalz und Schatten unter dem Umschlag
     feld(g, f, -0.02, -first(0) + 0.05, 0.04, SPITZE - 0.1, C.satz, 3, { snow: 0.3, ny: 6 });

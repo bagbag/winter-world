@@ -63,16 +63,16 @@ function waende(g: Geo): void {
     g.box(w, KRONE - B - 0.13, 0.02, 0, 0, 0.005, C.putz, { snow: 0, stuff: 'putz' });
     g.box(w, 0.56, 0.02, 0, 0.09, 0.02, C.täfelung, { snow: 0, stuff: 'latten' });
     g.box(w, 0.09, 0.035, 0, 0, 0.022, C.leiste, HOLZ).box(w, 0.045, 0.05, 0, 0.64, 0.025, C.leiste, HOLZ);
-    g.box(w, 0.07, 0.05, 0, KRONE - B - 0.2, 0.02, C.holzDunkel, HOLZ);
+    g.box(w, 0.07, 0.05, 0, KRONE - B - 0.206, 0.025, C.holzDunkel, HOLZ);
   });
-  for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.11, KRONE - B - 0.13, 0.11, s * (X - 0.04), B, q * (Z - 0.04), C.holzDunkel, HOLZ);
+  for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.11, KRONE - B - 0.124, 0.11, s * (X - 0.04), B, q * (Z - 0.04), C.holzDunkel, HOLZ);
 }
 /** Fenster von innen: Rahmen, tiefe Bank, kühles Glas. Sie sitzen dort, wo außen welche sind. */
 function fenster(g: Geo, x: number, z: number, ry: number): void {
   g.at(x, B, z, ry, () => {
     g.box(0.66, 0.74, 0.012, 0, 0.74, 0.018, 0x7f9db4, STAHL);
-    for (const s of [-1, 1]) g.box(0.055, 0.84, 0.05, s * 0.34, 0.7, 0.03, C.creme, HOLZ).box(0.73, 0.055, 0.05, 0, s > 0 ? 1.47 : 0.7, 0.03, C.creme, HOLZ);
-    g.box(0.03, 0.74, 0.03, 0, 0.74, 0.03, C.creme, HOLZ).box(0.66, 0.03, 0.03, 0, 1.12, 0.03, C.creme, HOLZ).box(0.84, 0.035, 0.16, 0, 0.67, 0.07, C.creme, HOLZ);
+    for (const s of [-1, 1]) g.box(0.055, 0.84, 0.05, s * 0.34, 0.7, 0.03, C.creme, HOLZ).box(0.73, 0.055, 0.058, 0, s > 0 ? 1.47 : 0.695, 0.03, C.creme, HOLZ);
+    g.box(0.03, 0.74, 0.03, 0, 0.74, 0.03, C.creme, HOLZ).box(0.66, 0.03, 0.036, 0, 1.12, 0.03, C.creme, HOLZ).box(0.84, 0.035, 0.16, 0, 0.67, 0.07, C.creme, HOLZ);
     for (const s of [-1, 1]) mal(3, (i) => g.box(0.055, 0.66, 0.018 + (i % 2) * 0.014, s * (0.4 + i * 0.045), 0.84, 0.045, C.rot, STOFF));
     g.beam([-0.6, 1.53, 0.06], [0.6, 1.53, 0.06], 0.012, C.messing, STAHL);
   });
@@ -80,7 +80,7 @@ function fenster(g: Geo, x: number, z: number, ry: number): void {
 
 function werkbank(g: Geo): void {
   const { x0, x1, z, d, y } = BANK, w = x1 - x0, m = (x0 + x1) / 2, top = B + y, r = makeRng(511);
-  g.box(w, 0.055, d, m, top - 0.055, z, C.holzHell, HOLZ).box(w, 0.09, 0.03, m, top - 0.145, z + d / 2 - 0.04, C.holz, HOLZ);
+  g.box(w, 0.055, d, m, top - 0.055, z, C.holzHell, HOLZ).box(w, 0.09, 0.03, m, top - 0.145, z + d / 2 - 0.035, C.holz, HOLZ);
   for (const x of [x0 + 0.06, m + 0.1, x1 - 0.06]) for (const s of [-1, 1]) g.box(0.07, y - 0.05, 0.07, x, B, z + s * (d / 2 - 0.06), C.holz, HOLZ);
   // Schubladen rechts, Kisten und Papierrollen links darunter
   mal(3, (i) => {
@@ -130,7 +130,7 @@ function vorlaeufig(g: Geo): void {
   g.at(LUPE.x + 0.06, 0, -0.02, 0, () => {
     g.box(0.86, 0.05, 0.4, 0, 0, 0, 0xa8713c, HOLZ).box(0.82, 0.012, 0.36, 0, 0.048, 0, 0xe6edf6, { snow: 0, stuff: 'schnee' });
     g.box(0.82, 0.004, 0.05, 0, 0.06, 0.03, 0x5d6069, DRY);
-    mal(8, (i) => haeuschen(g, -0.33 + (i % 4) * 0.18 + (i > 3 ? 0.05 : 0), 0.058, i > 3 ? 0.125 : -0.085, i > 3 ? 0 : (i - 2) * 0.12, 0.42, [0xe0b04a, 0xd98a92, 0x7fa9c4, 0x8fb08a, 0xd98a5a, 0xc9b4d8, 0xe9e0cc, 0xc96f58][i]!, C.rot, 4));
+    mal(8, (i) => haeuschen(g, -0.33 + (i % 4) * 0.18 + (i > 3 ? 0.05 : 0), 0.06, i > 3 ? 0.125 : -0.085, i > 3 ? 0 : (i - 2) * 0.12, 0.42, [0xe0b04a, 0xd98a92, 0x7fa9c4, 0x8fb08a, 0xd98a5a, 0xc9b4d8, 0xe9e0cc, 0xc96f58][i]!, C.rot, 4));
     mal(6, (i) => g.cone(0.022, 0.075, [-0.38, -0.24, 0.31, 0.38, 0.35, -0.38][i]!, 0.058, [0.14, -0.15, -0.13, -0.05, 0.1, -0.02][i]!, 0x35694a, DRY, 7));
     // Der rote Faden schaut heraus, daran ein Schild
     rohr(g, [[0.3, 0.062, 0.1], [0.345, 0.066, 0.15], [0.35, 0.064, 0.2], [0.33, 0.01, 0.24], [0.27, 0.006, 0.255], [0.2, 0.006, 0.245]], 0.005, 0xd0302a);
@@ -204,10 +204,10 @@ function plaetze(g: Geo): void {
   // Farbeimer mit Kissen
   g.cyl(0.17, 0.15, 0.33, 1.72, B, v, C.stahl, STAHL, 18).box(0.06, 0.12, 0.01, 1.66, B + 0.2, v + 0.158, C.blau, DRY).cyl(0.18, 0.17, 0.06, 1.72, B + 0.33, v, C.senf, STOFF, 18);
   // Hoher Stuhl für Kinder mit Tritt
-  g.at(0.18, B, v + 0.03, 0.15, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.beam([s * 0.17, 0, q * 0.17], [s * 0.12, 0.5, q * 0.12], 0.017, C.grün, HOLZ); g.box(0.3, 0.035, 0.3, 0, 0.5, 0, C.grün, HOLZ).box(0.26, 0.03, 0.12, 0, 0.24, -0.19, C.grün, HOLZ).box(0.3, 0.07, 0.025, 0, 0.72, 0.14, C.grün, HOLZ); for (const s of [-1, 1]) g.box(0.03, 0.28, 0.025, s * 0.12, 0.52, 0.14, C.grün, HOLZ); });
+  g.at(0.18, B, v + 0.03, 0.15, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.beam([s * 0.17, 0, q * 0.17], [s * 0.12, 0.5, q * 0.12], 0.017, C.grün, HOLZ); g.box(0.3, 0.035, 0.3, 0, 0.5, 0, C.grün, HOLZ).box(0.26, 0.03, 0.12, 0, 0.24, -0.19, C.grün, HOLZ).box(0.3, 0.07, 0.025, 0, 0.72, 0.14, C.grün, HOLZ); for (const s of [-1, 1]) g.box(0.03, 0.28, 0.02, s * 0.12, 0.52, 0.135, C.grün, HOLZ); });
   // Schulstuhl vor der Werkbank, Bücherstapel mit Kissen links
-  g.at(0.38, B, -Z + 0.78, 2.7, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.03, q < 0 ? 0.78 : 0.36, 0.03, s * 0.14, 0, q * 0.14, C.holz, HOLZ); g.box(0.34, 0.03, 0.34, 0, 0.36, 0, C.holzHell, HOLZ).box(0.31, 0.16, 0.02, 0, 0.6, -0.14, C.holzHell, HOLZ); });
-  mal(5, (i) => g.box(0.32 - (i % 2) * 0.03, 0.062, 0.25, -X + 0.27, B + i * 0.064, -0.95, [C.rot, C.täfelung, C.senf, C.grün, 0x7a4a5a][i]!, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }).box(0.29, 0.046, 0.235, -X + 0.285, B + 0.008 + i * 0.064, -0.945, C.papier, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }));
+  g.at(0.38, B, -Z + 0.78, 2.7, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.03, q < 0 ? 0.78 : 0.36, 0.03, s * 0.14, 0, q * 0.14, C.holz, HOLZ); g.box(0.34, 0.03, 0.34, 0, 0.36, 0, C.holzHell, HOLZ).box(0.3, 0.16, 0.02, 0, 0.6, -0.14, C.holzHell, HOLZ); });
+  mal(5, (i) => g.box(0.32 - (i % 2) * 0.03, 0.062, 0.25, -X + 0.27, B + i * 0.064, -0.95, [C.rot, C.täfelung, C.senf, C.grün, 0x7a4a5a][i]!, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }).box(0.29, 0.046, 0.225, -X + 0.13 + (0.32 - (i % 2) * 0.03) / 2, B + 0.008 + i * 0.064, -0.945, C.papier, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }));
   polster(g, 0.34, 0.08, 0.31, -X + 0.28, B + 0.32, -0.95, C.rosa);
   // Läufer vor dem Tisch, Späne am Boden
   g.box(2.9, 0.012, 0.6, -0.1, B, v - 0.03, 0x8c3f3a, STOFF); for (const s of [-1, 1]) g.box(2.9, 0.004, 0.05, -0.1, B + 0.012, v - 0.03 + s * 0.22, C.creme, STOFF);

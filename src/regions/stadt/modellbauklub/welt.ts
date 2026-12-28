@@ -97,7 +97,7 @@ export function wald(g: Geo, baeume: ReturnType<typeof plantTrees>): void {
 function satteldach(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, ry: number, color: number): void {
   g.roof(w + 0.7, h, d + 1, x, y, z, color, { snow: 0, ry });
   // Schneedecke, unten bleibt ein Streifen Dach frei
-  g.roof(w + 0.76, h * 0.8, (d + 1) * 0.8, x, y + h * 0.23, z, SCHNEE, { snow: 0, ry });
+  g.roof(w + 0.9, h * 0.8, (d + 1) * 0.8, x, y + h * 0.23 + 0.3, z, SCHNEE, { snow: 0, ry });
 }
 export function haeuser(g: Geo): void {
   for (const h of stadthaeuser) {
@@ -134,10 +134,10 @@ export function wahrzeichen(g: Geo): void {
   // Bahnhof: Flügel, Halle mit Bogen, Glasdach am Gleis
   g.box(16.3, 3.1, 3.6, -12.28, 0, 41.68, 0xa65a42, DRY);
   satteldach(g, 16.3, 1.7, 3.6, -12.28, 3.1, 41.68, 0, 0x4a535d);
-  g.box(7, 4.7, 4.4, -12, 0, 41.68, 0xe8d8b0, DRY).cyl(3.5, 3.5, 4.4, -12, 2.5, 41.68, 0x3f6b5a, { snow: 0, rx: TAU / 4 }, 24);
+  g.box(7, 4.7, 4.4, -12, 0, 41.68, 0xe8d8b0, DRY).cyl(3.5, 3.5, 4.6, -12, 2.4, 41.68, 0x3f6b5a, { snow: 0, rx: TAU / 4 }, 24);
   for (const s of [-1, 1]) {
-    g.add(new THREE.ShapeGeometry(new THREE.Shape(bogen(2.85, 0, Math.PI, 14).map(([x, y]) => new THREE.Vector2(x, y)))).toNonIndexed(), -12, 4.75, 41.68 + s * 2.24, 1, 1, 1, WARM, { snow: 0, glow: 2, q: 2, ry: s > 0 ? 0 : Math.PI });
-    g.box(5.4, 2.4, 0.2, -12, 0.6, 41.68 + s * 2.2, WARM, { snow: 0, glow: 1.4, q: 2 });
+    g.add(new THREE.ShapeGeometry(new THREE.Shape(bogen(2.85, 0, Math.PI, 14).map(([x, y]) => new THREE.Vector2(x, y)))).toNonIndexed(), -12, 4.75, 41.68 + s * 2.42, 1, 1, 1, WARM, { snow: 0, glow: 2, q: 2, ry: s > 0 ? 0 : Math.PI });
+    g.box(5.4, 2.4, 0.2, -12, 0.6, 41.68 + s * 2.26, WARM, { snow: 0, glow: 1.4, q: 2 });
   }
   g.box(33, 0.35, 3, -12, 3, 45.1, 0x6fa394, DRY).box(33, 0.8, 2.6, -12, 0, 45.1, 0xa59d92, DRY);
   mal(8, (i) => g.cyl(0.2, 0.2, 2.4, -26.5 + i * 4.15, 0.8, 45.6, 0x2f4d3f, DRY, 5));
@@ -172,7 +172,7 @@ export function klubhaus(g: Geo): void {
     for (const s of [-1, 1]) g.box(h.w + 0.3, 0.5, 0.7, 0, 4.6, (s * (h.d - 0.4)) / 2, 0x8a5c38, DRY).box(0.7, 0.5, h.d + 0.3, (s * (h.w - 0.4)) / 2, 4.6, 0, 0x8a5c38, DRY);
     for (const x of [-1, 0, 1]) for (const s of [-1, 1]) g.box(0.4, 4.6, 0.1, x * (h.w / 2 - 0.3), 0, s * (h.d / 2 + 0.03), 0x3a4a54, DRY);
     g.box(h.w - 0.8, 0.3, h.d - 0.8, 0, 2.55, 0, 0xa9794c, DRY);
-    g.box(4.3, 0.2, 2.76, 0, 3.35, 0.25, 0xa8713c, DRY);
+    g.box(4.3, 0.19, 2.76, 0, 3.35, 0.25, 0xa8713c, DRY);
     g.add(karte(), 0, 3.57, 0.25, 4.1 / 240, 4.1 / 240, 4.1 / 240, 0xffffff, DRY);
     const b = bogen(2.12, 0, Math.PI, 12);
     mal(12, (i) => g.beam([b[i]![0], 3.5 + b[i]![1], -1.2], [b[i + 1]![0], 3.5 + b[i + 1]![1], -1.2], 0.1, C.messing, DRY));

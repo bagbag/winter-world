@@ -16,7 +16,7 @@ const o = pose();
 function paket(): Shot {
   let nr = -1, last = 1;
   return {
-    id: 'paket', dur: 19, ap: 1.1, want: (w) => (w.traffic.cars.some((c) => c.kind === 'lieferwagen' && !c.parked) ? 1.9 : 0),
+    id: 'paket', dur: 19, ap: 1.1, want: (w) => (w.traffic.cars.some((c) => c.kind === 'lieferwagen' && !c.parked) ? 1.2 : 0),
     frame: (u, w, p, l) => {
       if (nr < 0 || u < last) nr = Math.max(0, w.traffic.cars.findIndex((q) => q.kind === 'lieferwagen' && !q.parked));
       last = u;
@@ -25,7 +25,9 @@ function paket(): Shot {
       w.traffic.pose(van, o);
       if (m?.visible) l.set((o.x + m.x) / 2, 1, (o.z + m.z) / 2);
       else l.set(o.x, 1, o.z);
-      p.set(o.x - 7 + u * 3, 7.5, o.z + 14);
+      // Vor ihm her über der Straße: Neben ihr stehen Häuser.
+      const vor = 14 - u * 4;
+      p.set(o.x + o.dx * vor - o.dz * 3, 5, o.z + o.dz * vor + o.dx * 3);
     },
   };
 }
@@ -294,7 +296,7 @@ export class Director {
       this.sah = this.t;
     }
     // Nur das Ende rückt vor. Die Fahrt läuft unter der Abblende weiter, sonst spränge das Bild.
-    if (this.t > this.start + 3 && this.t < this.stop - FADE && ((urgent && this.shot.want(w) < 30) || (this.shot.alive && !this.shot.alive(w)) || this.zu > 0.8)) this.stop = this.t + FADE;
+    if (this.t > this.start + 3 && this.t < this.stop - FADE && ((urgent && this.shot.want(w) < 30) || (this.shot.alive && !this.shot.alive(w)) || this.zu > 0.5)) this.stop = this.t + FADE;
     if (this.t >= this.stop - FADE && !this.next) {
       this.next = urgent ?? this.choose(w, cam);
       if (!urgent) this.flight = this.depart(this.next, w, cam);

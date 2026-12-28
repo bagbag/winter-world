@@ -26,7 +26,7 @@ const umbrella = (g: Geo, x: number, y: number, z: number, c: number, lean: numb
 
 /** Regal an der Rückwand mit zwölf Fächern */
 function regal(g: Geo): void {
-  g.box(1.72, 2.2, 0.03, 6.72, F, WALL + 0.02, 0x6e4a30, { stuff: 'latten' });
+  g.box(1.72, 2.19, 0.03, 6.72, F, WALL + 0.02, 0x6e4a30, { stuff: 'latten' });
   g.stuff = 'holz';
   for (const x of [5.88, 6.45, 7.02, 7.57]) g.box(0.05, 2.2, 0.38, x, F, WALL + 0.2, C.holz);
   const Y = [0.06, 0.6, 1.12, 1.66];
@@ -166,7 +166,7 @@ export function lost(g: Geo): void {
   g.at(7.42, F, 1.44, 0, () => {
     g.box(0.1, 1.5, 0.02, 0, 0, 0, 0xf0b93a, { rx: -0.05, stuff: 'holz' });
     draht(g, [[0, 1.47, -0.035], [0, 1.54, -0.035], [0, 1.6, -0.005], [0, 1.64, 0.04]], 0.028, 0xf0b93a, 4, { sx: 1.5 });
-    g.box(0.1, 0.09, 0.05, 0, 0.66, -0.025, C.dunkel, { rx: -0.05, stuff: 'metall' });
+    g.box(0.09, 0.09, 0.05, 0, 0.66, -0.025, C.dunkel, { rx: -0.05, stuff: 'metall' });
     for (const y of [1.15, 1.22, 1.29]) g.box(0.102, 0.025, 0.022, 0, y, -0.03, y === 1.22 ? C.papier : WARE_RED, { rx: -0.05 });
   });
   pferd(g);

@@ -12,12 +12,12 @@ export const kammerPlan: InteriorPlan = {
   lights: [{ kind: 'fenster', at: [MID, -3.8, FACE + 0.4], size: [7.6, 3.6], ry: Math.PI, power: 0.8 }, { kind: 'lampe', at: [81, -2.6, 74.9], power: 1, color: WARM }, { kind: 'lampe', at: [75.2, -2.5, 74.9], power: 0.8, color: WARM }],
 };
 export const kammer: Draw = (g) => {
-  const h = RAIL.y1 + 7.2, d = FACE - BACK, z = (FACE + BACK) / 2;
+  const h = RAIL.y1 + 7.19, d = FACE - BACK, z = (FACE + BACK) / 2;
   g.box(X1 - X0, h, 0.1, MID, -7.2, BACK, 0x8fb0ad, { stuff: 'bretter' });
   for (const x of [X0, X1]) g.box(0.1, h, d, x, -7.2, z, 0xa9855a, { stuff: 'bretter' });
-  g.box(X1 - X0, 0.1, d, MID, RAIL.y1 - 0.05, z, 0xb48f60, { stuff: 'bretter' });
+  g.box(X1 - X0, 0.1, d - 0.01, MID, RAIL.y1 - 0.05, z - 0.005, 0xb48f60, { stuff: 'bretter' });
   // Rinne unter dem Rad
-  g.box(X1 - X0, 0.3, d, MID, -6.05, z, 0x9cc9d8);
+  g.box(X1 - X0, 0.3, d - 0.01, MID, -6.05, z - 0.005, 0x9cc9d8);
   // Lagerbock, daneben der Dynamo vom Fahrrad mit seiner Leitung zur Lampe
   for (const s of [-1, 1]) g.beam([WHEEL[0] + s, -5.8, WHEEL[2] - 0.75], [WHEEL[0], WHEEL[1], WHEEL[2] - 0.75], 0.13, HUE.woodDark, { stuff: 'holz' });
   turn(g, [[0.12, 0], [0.34, 0.12], [0.36, 0.85], [0.3, 1], [0.12, 1.05], [0.12, 1.25], [0.2, 1.27], [0.2, 1.5], [0, 1.5]], 81, -5.75, 74.7, HUE.steel, { seg: 14, stuff: 'metall' });
@@ -49,7 +49,7 @@ export const hahn: Draw = (g) => {
   const rng = makeRng(611);
   for (const [from, to, n] of [[74.6, 76.3, 8], [79.6, 82, 10]] as const) for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n, l = (0.7 + 1.5 * (from < 77 ? u : 1 - u)) * rng.range(0.7, 1.15);
-    g.cone(0.15, l, from + u * (to - from), RAIL.y1 - 0.15 - l, 76.12 + rng() * 0.12, i % 3 ? 0xc4e4f1 : 0xe2f3f9, { rx: Math.PI, snow: 0 }, 5);
+    g.cone(0.15, l, from + u * (to - from), RAIL.y1 - 0.15 - l - (i % 2) * 0.006, 76.12 + rng() * 0.12, i % 3 ? 0xc4e4f1 : 0xe2f3f9, { rx: Math.PI, snow: 0 }, 5);
   }
 };
 /** Drehkreuz am Hahn, Achse entlang z. `KREUZ` ist sein Platz. */

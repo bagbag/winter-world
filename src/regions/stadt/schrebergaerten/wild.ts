@@ -113,7 +113,7 @@ export const wildgarten: Model<Zeit> = {
     line(g, [[-2.1, 0.03, 1.6], [-1.75, 0.03, 1.72], [-1.45, 0.03, 1.55], [-1.2, 0.03, 1.62]], 0.01, 0xeefaff, DRY);
     g.at(HX, 0, HZ, 0.07, () => {
       krone(g, true);
-      frame(g, -0.5, 0.85, -HD / 2, 0.6, 0.5, 0xd9cfb4); g.at(-HW / 2, 0, 0.05, Math.PI / 2, () => frame(g, 0, 0.75, 0, 0.7, 0.55, 0xd9cfb4));
+      frame(g, -0.49, 0.85, -HD / 2, 0.6, 0.5, 0xd9cfb4); g.at(-HW / 2, 0, 0.05, Math.PI / 2, () => frame(g, 0, 0.75, 0, 0.71, 0.55, 0xd9cfb4));
       reif(g, 0.2, 0.05, 0.25, 1.86, -0.1, C.stroh, { rx: Math.PI / 2, snow: 0.3 });
       // Efeu an Wand und Pfosten
       times(46, (i) => { const s = i % 2; const x = s ? HW / 2 + 0.05 : -HW / 2 + 0.05 + r() * 0.5, y = 0.1 + r() * 1.35, z = s ? -0.95 + r() * 1.0 : HD / 2 + 0.02; if (!s && x > -0.85) return; g.box(s ? 0.012 : 0.1, 0.09, s ? 0.1 : 0.012, x, y, z, [0x3f6a3e, 0x55803f, 0x345a3a][i % 3]!, { snow: 0.3, rx: r() - 0.5, rz: r() - 0.5 }); });

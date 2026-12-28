@@ -79,12 +79,12 @@ export const sieb: Model<WetteramtState> = {
     for (let i = -19; i <= 19; i++) {
       const c = i * 0.4, l = 2 * Math.sqrt((R - 0.3) ** 2 - c * c);
       g.box(0.05, 0.05, l, c, BODEN, 0, C.zinn, { snow: 0.12 });
-      g.box(l, 0.05, 0.05, 0, BODEN + 0.03, c, C.zinn, { snow: 0.12 });
+      g.box(l - 0.01, 0.05, 0.05, 0, BODEN + 0.03, c, C.zinn, { snow: 0.12 });
     }
     // Laufbretter, damit niemand gesiebt wird
     const steg = (x0: number, z0: number, x1: number, z1: number) => {
       const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 0.42), ry = Math.atan2(x1 - x0, z1 - z0);
-      for (let i = 0; i < n; i++) g.box(1.15, 0.06, 0.35, x0 + ((x1 - x0) * (i + 0.5)) / n, DECK - 0.02 + (i % 2) * 0.004, z0 + ((z1 - z0) * (i + 0.5)) / n, i % 3 ? C.brett : C.span, { ry: ry + ((i * 7) % 5 - 2) * 0.012, snow: 0.3 });
+      for (let i = 0; i < n; i++) g.box(1.15, 0.06, 0.35, x0 + ((x1 - x0) * (i + 0.5)) / n, DECK - 0.015 + (i % 2) * 0.004, z0 + ((z1 - z0) * (i + 0.5)) / n, i % 3 ? C.brett : C.span, { ry: ry + ((i * 7) % 5 - 2) * 0.012, snow: 0.3 });
     };
     steg(7.3, 0.6, 3.4, 1.5);
     steg(2.7, 1.5, -7.3, 1.5);

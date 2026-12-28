@@ -5,14 +5,14 @@
  * Gemustert wird im Raum des Netzes. Muster haften deshalb auch an fahrenden Dingen, und benachbarte Teile
  * eines Gebäudes laufen ohne Naht durch. Jedes Muster blendet aus, bevor es kleiner als etwa zwei Bildpunkte wird.
  */
-export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'kristall' | 'wolle' | 'birne';
+export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'kristall' | 'wolle' | 'flausch' | 'birne';
 /**
  * `holz` belegt zwei Nummern: 1 liegend, 2 stehend; Geo wählt nach der längsten Kante.
  * `kristall` ist durchscheinend und in kleine Bruchflächen geteilt, jede spiegelt für sich. Funkeln macht erst das Raumlicht.
- * `wolle` sind Locken im Raum, ohne Naht auch auf Kugeln: für große Tiere und Bommeln, eine Locke misst eine halbe Einheit.
+ * `wolle` sind Locken im Raum, ohne Naht auch auf Kugeln: für große Tiere und Bommeln, eine Locke misst eine halbe Einheit. `flausch` ist dasselbe für kleine Tiere, ein Viertel so groß.
  * `birne` ist ein elektrisches Lämpchen ohne eigene Quelle: ohne Muster, sein `glow` folgt im Raum der nächsten Lampe, nie einer Flamme.
  */
-export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, kristall: 15, wolle: 16, birne: 17 };
+export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, kristall: 15, wolle: 16, flausch: 17, birne: 18 };
 
 /** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss`, `relief` (Höhe in Einheiten) `rim` (Bildpunkte bis zum nächsten Sprung des Musters)
  * und bei Kristall `spark` (Weltnormale der Bruchfläche, Stärke des Funkelns). */
@@ -98,14 +98,14 @@ export const FRAG_STUFF = /* glsl */ `
       float near = seen(0.12, max(vDist, max(length(dFdx(vSp)), length(dFdy(vSp)))/uPx));
       c *= 1.0 + h.x*0.24*near; gloss = 0.35;
       spark = vec4(normalize(inverseTransformDirection(flach, viewMatrix) + h*0.45), near);
-    } else if (st == ${STUFF.wolle}) {
+    } else if (st == ${STUFF.wolle} || st == ${STUFF.flausch}) {
       // Zwei verschlungene Wellenflächen: Ihre Nulllinien winden sich als Fäden durch den Raum.
-      vec3 p = vSp*5.2 + 1.1*sin(vSp.yzx*2.3), q = vSp.zxy*14.0 + 1.3*sin(p);
+      float eng = st == ${STUFF.flausch} ? 4.0 : 1.0; vec3 o = vSp*eng, p = o*5.2 + 1.1*sin(o.yzx*2.3), q = o.zxy*14.0 + 1.3*sin(p);
       // Schräg gesehen rücken die Fäden enger zusammen, als die Entfernung sagt.
-      float weit = max(vDist, max(length(dFdx(vSp)), length(dFdy(vSp)))/uPx), s = seen(0.5, weit), fein = seen(0.17, weit), a = abs(dot(sin(p), cos(p.yzx)))*0.8, b = abs(dot(sin(q), cos(q.yzx)))*0.8;
+      float weit = max(vDist, max(length(dFdx(vSp)), length(dFdy(vSp)))/uPx), s = seen(0.5/eng, weit), fein = seen(0.17/eng, weit), a = abs(dot(sin(p), cos(p.yzx)))*0.8, b = abs(dot(sin(q), cos(q.yzx)))*0.8;
       float locke = 1.0-min(a,1.0), faden = 1.0-min(b,1.0);
       c *= 1.0 + (locke-0.62)*0.30*s + (faden-0.62)*0.16*fein;
-      relief = locke*0.036*seen(0.34, weit) + faden*0.014*fein; rim = 1e3;
+      relief = (locke*0.036*seen(0.34/eng, weit) + faden*0.014*fein)/eng; rim = 1e3;
     } else {
       float a = vnoise(vSp.xz*0.9), b = vnoise(vSp.xz*4.0);
       c *= mix(vec3(0.94,0.97,1.03), vec3(1.02,1.01,0.98), a); relief = a*0.10*seen(1.5, vDist) + b*0.018*seen(0.4, vDist);

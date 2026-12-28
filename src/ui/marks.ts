@@ -80,6 +80,7 @@ export class Beacon {
   private what: Happening | null = null;
   private next = 0;
   private seen = new Set<string>();
+  private since = 0;
   /** Halbe Breite samt Pfeil; im Takt gemessen, damit frame() kein Layout liest */
   private reach = 44;
   constructor(ui: Ui) {
@@ -95,10 +96,11 @@ export class Beacon {
     this.el.hidden = !w;
     if (w) attr(this.el, 'aria-label', `Dort geschieht etwas: ${w.text}. Hinreisen`);
   }
-  tick(now: number, allowed: boolean): void {
+  /** `film`: Der Rundgang gehört dem Bild, dort genügt ein kurzer Hinweis. */
+  tick(now: number, allowed: boolean, film: boolean): void {
     const list = this.ui.world.happenings().filter((q) => q.weight >= 5).sort((a, b) => b.weight - a.weight);
     for (const id of this.seen) if (!list.some((q) => q.id === id)) this.seen.delete(id);
-    if (this.what && (!allowed || !list.some((q) => q.id === this.what!.id) || !this.ui.view.onScreen(this.what.at)?.edge)) this.set(null);
+    if (this.what && (!allowed || (film && now - this.since > 8000) || !list.some((q) => q.id === this.what!.id) || !this.ui.view.onScreen(this.what.at)?.edge)) this.set(null);
     if (this.what) this.reach = this.el.offsetWidth / 2 + 18;
     if (this.what || !allowed) return;
     // Kleineres wartet anderthalb Minuten, Besonderes ist bis dahin vorbei.
@@ -106,6 +108,7 @@ export class Beacon {
     if (!w) return;
     this.seen.add(w.id);
     this.next = now + 90_000;
+    this.since = now;
     this.set(w);
   }
   /** Bleibt im freien Bild: `edge` ist der Rand, den die Oberfläche übrig lässt. */
@@ -148,7 +151,7 @@ export class Slips {
     this.slip = h('div', { class: 'zettel', hidden: true }, this.title, h('div', {}, this.pic, this.words, this.go));
     this.caption = h('button', { type: 'button', class: 'band unterschrift', hidden: true, onclick: () => this.about && ui.view.activate(this.about) }, h('span', {}));
     this.el = h('div', { class: 'zettelplatz' }, this.caption, this.slip);
-    this.el.addEventListener('pointermove', () => { this.held = true; });
+    this.el.addEventListener('pointermove', (e) => { this.held ||= !!(e.movementX || e.movementY); });
     this.el.addEventListener('pointerleave', () => { this.held = false; });
   }
   get busy(): boolean {

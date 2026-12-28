@@ -20,7 +20,7 @@ export const windtafel: Model<MuehlenState> = {
     lantern(g, 1.25, 0, 0.45, false);
   },
   detail: (g) => {
-    for (let i = 0; i <= 10; i++) { const w = Math.PI * (1 - i / 10); g.box(0.03, i % 5 ? 0.12 : 0.2, 0.02, Math.cos(w) * 1.14, 2.4 + Math.sin(w) * 1.14 - 0.08, 0.12, C.tinte, { rz: w - Math.PI / 2, snow: 0 }); }
+    for (let i = 0; i <= 10; i++) { const w = Math.PI * (1 - i / 10); g.box(0.03, i % 5 ? 0.12 : 0.2, 0.02, Math.cos(w) * 1.14, 2.4 + Math.sin(w) * 1.14 - 0.08, 0.123, C.tinte, { rz: w - Math.PI / 2, snow: 0 }); }
     for (const [x, y, a] of circle(8, 1.33)) if (y > -0.2) g.ball(0.05, x, 2.4 + y, 0.12, C.messing, { snow: 0, sz: 0.5 + a * 0 }, 6);
     // Gesichter: gähnt, nickt, streckt die Zunge heraus
     for (const [x, y, m] of [[-0.86, 0.36, 0], [0.1, 0.94, 1], [0.86, 0.4, 2]] as const) {

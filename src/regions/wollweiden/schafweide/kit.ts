@@ -190,6 +190,20 @@ export function pompon(g: Geo, r: number, strands: number, color: Yarnhue, seed:
   b.dispose();
 }
 
+/**
+ * Fell: rund mit weichen Buckeln, die Löckchen zeichnet der Werkstoff. `fein` Felder rundum, halb so viele von oben nach unten.
+ * Jeder Buckel hat seine eigene Farbe; `color` bekommt seine Richtung und Nummer.
+ */
+export function fell(g: Geo, r: number, fein: number, color: Yarnhue, seed: number, o: { x?: number; y?: number; z?: number; flat?: number } = {}): void {
+  const zahl = Math.round(fein * 2.6), locken = Array.from({ length: zahl }, (_, i): V3 => { const y = 1 - (2 * (i + 0.5)) / zahl, q = Math.sqrt(1 - y * y), a = i * 2.39996 + seed; return [Math.cos(a) * q, y, Math.sin(a) * q]; });
+  const nah = (x: number, y: number, z: number): { i: number; d: number } => locken.reduce((n, [a, b, c], i) => { const d = (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2; return d < n.d ? { i, d } : n; }, { i: 0, d: 9 });
+  const flat = o.flat ?? 1, weit = 9 / zahl, richtung = (u: number, v: number): V3 => { const a = u * TAU, t = 0.001 + v * (Math.PI - 0.002), s = Math.sin(t); return [Math.cos(a) * s, Math.cos(t), Math.sin(a) * s]; };
+  const nu = fein, nv = Math.round(fein * 0.6);
+  g.at(o.x ?? 0, o.y ?? 0, o.z ?? 0, 0, () => surface(g, nu, nv, (u, v) => { const [x, y, z] = richtung(u, v), k = r * (0.9 + 0.13 * Math.sqrt(Math.max(0, 1 - nah(x, y, z).d / weit))); return [x * k, y * k * flat, z * k]; }, 0xffffff, {
+    ...DRY, stuff: 'flausch', tint: (i, j) => { const { i: n } = nah(...richtung((i + 0.5) / nu, (j + 0.5) / nv)); return color(...locken[n]!, n); },
+  }));
+}
+
 /* ---------------------------------------------------------- Nähkasten */
 /** Stecknadel. `glow` lässt die Perle nachts glimmen. */
 export function pin(g: Geo, x: number, y: number, z: number, h: number, color: number, o: { r?: number; glow?: number; rx?: number; rz?: number; fine?: number } = {}): void {

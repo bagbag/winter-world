@@ -73,7 +73,7 @@ Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, d
 
 Angaben für besondere Bilder: `fov: [quer, hochkant]` am Blick ist sein Öffnungswinkel in Grad, etwa `[5, 7]` durch ein Fernrohr. `hochkant` gibt ihm im Hochformat einen eigenen Standort, wenn nebeneinander nicht alles hineinpasst. `innen: true` heißt: Die Kamera fährt in Herrn Eiligs Wagen mit, er ist dann von innen eingerichtet. `blendet: true` am Kapitel macht aus jedem Schnitt eine kurze Blende.
 
-Mit `pause`, `nach` und `schnitt` kann auch das Ruhebild jemanden über mehrere Einstellungen verfolgen, siehe `regions/stadt/bahnhof/film.ts`. Mit `erste` markierte Einstellungen eröffnen es.
+Im Ruhebild läuft von einem nahen Bild nur das Ende (10 s), vom Fernbild der Anfang (7 s). `pause` hält Abstand bis zur Wiederholung, mit `erste` markierte Einstellungen eröffnen es. Jede Gegend braucht mindestens ein nahes Bild, das zu jeder Stunde geht. Die Kamera schaut flach, höchstens 28 Grad geneigt; Ausnahmen stehen mit Namen in `test/rundgang.test.ts`.
 
 ## Eine Region einschalten
 

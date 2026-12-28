@@ -69,7 +69,7 @@ export function farbtopf(g: Geo, x: number, y: number, z: number, color: number,
   g.cyl(0.046, 0.046, 0.07, x, y, z, 0xc9ccd0, STAHL, 14);
   g.cyl(0.0475, 0.0475, 0.034, x, y + 0.014, z, color, DRY, 14);
   ring(g, 0.043, x, y + 0.07, z, 0xdfe2e4, { ...STAHL, rx: Math.PI / 2, sz: 0.5 });
-  g.cyl(0.04, 0.04, 0.004, x, y + 0.066, z, color, { snow: 0 }, 14);
+  g.cyl(0.04, 0.04, 0.004, x, y + 0.068, z, color, { snow: 0 }, 14);
   g.box(0.012, 0.04, 0.004, x + 0.012, y + 0.034, z + 0.046, color, DRY);
   if (deckel) g.cyl(0.046, 0.046, 0.008, x + 0.075, y, z + 0.055, 0xdfe2e4, STAHL, 14).cyl(0.034, 0.034, 0.004, x + 0.075, y + 0.008, z + 0.055, color, DRY, 12);
 }

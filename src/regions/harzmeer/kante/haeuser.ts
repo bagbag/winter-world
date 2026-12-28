@@ -14,7 +14,7 @@ export const feldhaus = still({
   base: (g) => {
     g.box(W, 4.1, 0.2, 0, -0.6, 0.02, ROT, { stuff: 'bretter', snow: 0.2 });
     // Laube oben
-    g.box(W, 0.12, 0.95, 0, 1.92, 0.5, HUE.wood, { stuff: 'holz', snow: 0.7 });
+    g.box(W + 0.012, 0.12, 0.95, 0, 1.92, 0.5, HUE.wood, { stuff: 'holz', snow: 0.7 });
     for (const x of [-W / 2 + 0.15, -1.2, 1.2, W / 2 - 0.15]) g.box(0.12, 0.72, 0.12, x, 2.04, 0.9, CREME, { snow: 0.3 });
     g.box(W, 0.1, 0.14, 0, 2.68, 0.9, CREME, { snow: 0.8 });
     g.box(0.98, 1.72, 0.12, 0, 0, 0.12, CREME, { snow: 0.3 });

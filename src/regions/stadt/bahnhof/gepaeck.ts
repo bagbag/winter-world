@@ -79,7 +79,7 @@ export const trolley: Model<TrolleyState> = {
 const PILES: readonly Draw[] = [
   (g) => {
     suitcase(g, 0.6, 0.44, 0.24, -0.1, 0, -0.06, 3, 0.05);
-    suitcase(g, 0.42, 0.32, 0.18, 0.4, 0, 0.0, 1, -0.3);
+    suitcase(g, 0.42, 0.32, 0.18, 0.44, 0, 0.0, 1, -0.3);
     suitcase(g, 0.44, 0.17, 0.3, -0.1, 0.5, -0.06, 4, 0.2);
     hatbox(g, -0.08, 0.68, -0.06, 0.13, 0xf0b93a);
     suitcase(g, 0.3, 0.22, 0.13, 0.06, 0, 0.2, 5, 0.25);
@@ -179,7 +179,7 @@ export const luggageRoof: Model = {
       f.box(0.8, 0.5, 0.05, 1.1, H - 0.1, D / 2 + 0.1, 0x1c3f66);
       f.box(0.42, 0.24, 0.02, 1.1, H + 0.0, D / 2 + 0.13, C.papier);
       f.torus(0.07, 0.018, 1.1, H + 0.26, D / 2 + 0.13, C.papier);
-      for (const s of [-1, 1]) f.box(0.03, 0.24, 0.022, 1.1 + s * 0.12, H, D / 2 + 0.132, 0x1c3f66);
+      for (const s of [-1, 1]) f.box(0.03, 0.23, 0.022, 1.1 + s * 0.12, H + 0.005, D / 2 + 0.132, 0x1c3f66);
     })(g);
   },
   lamps: [{ x: -0.4, y: 2.1, z: 0.6, r: 4.4, color: C.warm, power: 0.75 }],

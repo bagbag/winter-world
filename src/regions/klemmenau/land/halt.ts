@@ -80,7 +80,7 @@ export const uhr: Model<Uhrstand> = {
   base: (g) => {
     for (let i = 0; i < 10; i++) g.box(0.24, FUSS + 0.1, 0.2, -6.3 + i * 1.4, 0, 0, C.zinn, DRY);
     g.box(BREIT, HOCH, 0.9, 0, FUSS, 0, 0x202328, { snow: 0.9 }).box(BREIT - 0.5, HOCH - 0.5, 0.04, 0, FUSS + 0.25, 0.45, 0x1d0c0c, DRY);
-    for (const x of STELLE) for (const [u, v, l] of STRICHE) strich(g, !!l, x + u, YM + v, VORN - 0.03, 0x3a1614);
+    for (const x of STELLE) for (const [u, v, l] of STRICHE) strich(g, !!l, x + u, YM + v, VORN - 0.05, 0x3a1614);
   },
   detail: (g) => {
     for (const s of [-1, 1]) for (const y of [0.13, HOCH - 0.13]) disc(g, 0.09, s * (BREIT / 2 - 0.13), FUSS + y, 0.46, C.zinn, {}, 8);

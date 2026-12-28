@@ -75,7 +75,7 @@ export function anleger(drop: number): Model<AnlegerState> {
       g.box(0.8, 0.56, 0.012, x - 0.75, DECK + 1.25, z - d / 2 + 0.055, C.papier, DRY);
       slab(g, [[-0.2, 0.1], [-0.12, 0], [0.12, 0], [0.2, 0.1]], 0.01, x - 0.78, DECK + 1.38, z - d / 2 + 0.062, 0xa9713f, DRY); slab(g, [[0, 0.12], [0.16, 0.12], [0, 0.32]], 0.01, x - 0.78, DECK + 1.38, z - d / 2 + 0.062, WARE.band, DRY); g.box(0.7, 0.05, 0.012, x - 0.75, DECK + 1.31, z - d / 2 + 0.062, WARE.papier, DRY); g.ball(0.06, x - 0.5, DECK + 1.7, z - d / 2 + 0.065, WARE.holz, { sz: 0.2, snow: 0 }, 8);
       // Glockenpfosten, Schrankenpfosten
-      lath(g, [-2.55, DECK, -1.7], [-2.55, 2.75, -1.7], 0.15, 0.15, C.leiste, { snow: 0.3 }); lath(g, [-2.55, 2.7, -1.75], [-2.55, 2.7, -1.0], 0.1, 0.1, C.leisteDunkel, { snow: 0.3 });
+      lath(g, [-2.55, DECK, -1.7], [-2.55, 2.756, -1.7], 0.15, 0.15, C.leiste, { snow: 0.3 }); lath(g, [-2.55, 2.7, -1.75], [-2.55, 2.7, -1.0], 0.1, 0.1, C.leisteDunkel, { snow: 0.3 });
       g.box(0.2, 1.0, 0.2, -2.8, DECK, 1.25, C.leisteDunkel, { snow: 0.3 }); g.box(0.16, 0.72, 0.16, -2.8, DECK, -1.15, C.leisteDunkel, { snow: 0.3 });
       // Gepäck und Kisten mit Ziel Später, neben dem Häuschen: Der Weg auf den Steg bleibt frei
       carton(g, 0.8, 0.6, 0.6, 2.7, DECK, -1.4, 0.25); carton(g, 0.55, 0.42, 0.5, 2.65, DECK + 0.62, -1.38, -0.3, C.pappeHell); g.box(0.55, 0.4, 0.22, 2.7, DECK, -2.2, 0x7a4a26, { ry: 0.5, snow: 0.2 }); g.box(0.2, 0.05, 0.05, 2.7, DECK + 0.42, -2.2, C.gold, { ry: 0.5, snow: 0 });

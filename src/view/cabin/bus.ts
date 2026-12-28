@@ -29,9 +29,9 @@ function bench(g: Geo): void {
 function mail(g: Geo): void {
   g.box(X * 2, TOP - Y0, 0.02, 0, Y0, -0.012, CREME);
   g.at(0, 0.84, 0.01, 0, () => {
-    g.box(1.06, 0.62, 0.02, 0, 0, 0, 0x5a3820, { stuff: 'holz' });
-    for (let i = 0; i <= 6; i++) g.box(0.016, 0.62, 0.1, -0.522 + i * 0.174, 0, 0.055, HOLZ, { stuff: 'holz' });
-    for (let k = 0; k <= 4; k++) g.box(1.06, 0.016, 0.104, 0, k * 0.151, 0.055, HOLZ, { stuff: 'holz' });
+    g.box(1.05, 0.61, 0.02, 0, 0.003, 0, 0x5a3820, { stuff: 'holz' });
+    for (let i = 0; i <= 6; i++) g.box(0.016, 0.614, 0.1, -0.522 + i * 0.174, 0.003, 0.055, HOLZ, { stuff: 'holz' });
+    for (let k = 0; k <= 4; k++) g.box(1.066, 0.016, 0.104, 0, k * 0.151, 0.055, HOLZ, { stuff: 'holz' });
     for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) for (let n = 0, q = i * 7 + k * 31; n < Math.floor(hash(q) * 4.4); n++) {
       const u = hash(q + n * 3 + 1);
       g.box(0.012 + u * 0.012, 0.085 + u * 0.03, 0.075, -0.493 + i * 0.174 + n * 0.034, 0.017 + k * 0.151, 0.055 + u * 0.015, [0xf7f1e2, 0xf0d9a8, 0xe8b8a8, 0xc9d8e8, 0xf7f1e2][Math.floor(u * 5)]!, { rz: (hash(q + n) - 0.5) * 0.24 });
@@ -117,8 +117,8 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
       plan(g, X * 2 - 0.02, half * 2 - 0.16, 0.012, TOP, 0xf6ecd4, {}, 0.23, 0.15, 0);
       for (const z of [-1.58, -0.86, -0.14, 0.58, 1.3]) g.box(X * 2 - 0.02, 0.014, 0.03, 0, TOP - 0.014, z, 0xb87c48, { stuff: 'holz' });
       for (const z of lamps) {
-        g.cyl(0.075, 0.075, 0.014, 0, TOP - 0.014, z, MESSING, { stuff: 'metall' }, 18);
-        g.ball(0.055, 0, TOP - 0.016, z, 0xffe6c0, { sy: 0.7, glow: 1.8 }, 10);
+        g.cyl(0.075, 0.075, 0.018, 0, TOP - 0.018, z, MESSING, { stuff: 'metall' }, 18);
+        g.ball(0.055, 0, TOP - 0.02, z, 0xffe6c0, { sy: 0.7, glow: 1.8 }, 10);
       }
       for (const [x, z] of seats) g.at(x, Y0, z, 0, () => bench(g));
       g.at(0, 0, back, 0, () => {

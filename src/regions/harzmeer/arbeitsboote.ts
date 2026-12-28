@@ -46,7 +46,7 @@ const schieben: Shape = {
   base: (g) => {
     g.box(2.5, 0.62, 0.09, 0, -0.14, LANG + 0.38, HUE.rule, { rx: -0.2, snow: 0.2 });
     for (const s of [-1, 1]) g.beam([s * 0.55, 0.4, LANG - 0.15], [s * 0.7, 0.2, LANG + 0.38], 0.06, HUE.iron, { snow: 0 });
-    match(g, [0.6, DOSENBODEN, 0.75], [0.6, 1.9, 0.75], 0.055);
+    match(g, [0.6, DOSENBODEN - 0.01, 0.75], [0.6, 1.9, 0.75], 0.055);
   },
   detail: (g) => {
     for (let i = 0; i < 12; i++) g.box(0.022, i % 5 ? 0.14 : 0.26, 0.012, -1.15 + i * 0.21, 0.3 - (i % 5 ? 0.14 : 0.26) + 0.12, LANG + 0.44, HUE.ink, { rx: -0.2, snow: 0 });

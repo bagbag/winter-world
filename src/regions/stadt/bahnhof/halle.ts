@@ -73,7 +73,7 @@ function geschlossen(g: Geo, cx: number): void {
 function karte(g: Geo): void {
   g.at(3.19, 0, 0.35, -Math.PI / 2, () => {
     g.box(1.5, 1.1, 0.03, 0, 1.15, 0.0, 0x4a2e1e, { stuff: 'holz' });
-    for (const s of [-1, 1]) { g.box(0.05, 1.14, 0.05, s * 0.75, 1.13, 0.01, C.holz, { stuff: 'holz' }); g.box(1.55, 0.05, 0.052, 0, 1.675 + s * 0.55, 0.01, C.holz, { stuff: 'holz' }); }
+    for (const s of [-1, 1]) { g.box(0.05, 1.14, 0.05, s * 0.75, 1.13, 0.01, C.holz, { stuff: 'holz' }); g.box(1.56, 0.05, 0.058, 0, 1.675 + s * 0.55, 0.01, C.holz, { stuff: 'holz' }); }
     mark(g, 1.0, 0.8, 0, 1.7, 0.026, 0xe9dcb4, { stuff: 'putz' });
     for (const [x, y, w, h, r, c] of [[-0.58, 1.34, 0.26, 0.5, 0.06, 0xf0d9c4], [0.6, 1.42, 0.3, 0.42, -0.08, 0xd6e4ea], [0.06, 1.17, 0.7, 0.2, 0.03, 0xf4efe4], [-0.05, 2.02, 0.8, 0.2, -0.03, 0xdcead6]] as const) {
       vorn(g, w, h, 0.01, x, y, 0.036, c, { rz: r, stuff: 'putz' });

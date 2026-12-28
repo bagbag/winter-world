@@ -71,9 +71,9 @@ export function halleNah(g: Geo): void {
   // Leistenregal links: jede Sorte ein Fach
   for (let k = 0; k < 4; k++) {
     g.box(2.2, 0.08, 0.7, -3.1, 0.5 + k * 0.75, -3.1, C.balken, HOLZ);
-    for (let i = 0; i < 9; i++) g.box(2.3, 0.1, 0.12, -3.1 + ((i * 7) % 5) * 0.03, 0.58 + k * 0.75 + (i % 2) * 0.11, -3.36 + Math.floor(i / 2) * 0.14, [WARE.holz, C.span, C.spanDunkel, C.brett][(k + (i % 2)) % 4]!, HOLZ);
+    for (let i = 0; i < 9; i++) g.box(2.3, 0.1, 0.12, -3.095 + ((i * 7) % 5) * 0.03, 0.58 + k * 0.75 + (i % 2) * 0.11, -3.36 + Math.floor(i / 2) * 0.14, [WARE.holz, C.span, C.spanDunkel, C.brett][(k + (i % 2)) % 4]!, HOLZ);
   }
-  for (const x of [-4.2, -2]) g.box(0.1, 3.1, 0.7, x, 0.3, -3.1, C.balken, HOLZ);
+  for (const x of [-4.2, -2]) g.box(0.1, 3.1, 0.71, x, 0.3, -3.1, C.balken, HOLZ);
 
   // Rollen, Führungen, Anzeiger am Gatter
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) g.cyl(0.07, 0.07, 0.9, s * (0.62 + i * 0.52), AXIS - S / 2 - 0.52, 0, C.stahl, { rx: Math.PI / 2, ...METALL }, 7);
@@ -126,7 +126,7 @@ export function halleNah(g: Geo): void {
   polster(g, 0.2, 0.95, 0.5, IN - 0.13, 1.72, -2.5, 0x3f6a8a, { rx: 0.03 });
   for (const s of [-1, 1]) g.box(0.12, 0.62, 0.13, IN - 0.14, 1.9, -2.5 + s * 0.27, 0x3a607e, { ...STOFF, rx: s * -0.12 });
   g.box(0.05, 0.85, 0.15, IN - 0.13, 1.8, -1.98, C.kopf, { ...STOFF, rx: 0.04 });
-  for (let i = 0; i < 3; i++) g.box(0.054, 0.06, 0.152, IN - 0.13, 1.88 + i * 0.13, -1.98, WARE.mehl, { ...STOFF, rx: 0.04 });
+  for (let i = 0; i < 3; i++) g.box(0.054, 0.06, 0.154, IN - 0.13, 1.88 + i * 0.13, -1.98 + (i * 0.13 - 0.315) * 0.04, WARE.mehl, { ...STOFF, rx: 0.04 });
   for (const z of [-2.62, -2.4]) { g.box(0.16, 0.34, 0.15, IN - 0.2, DIELE, z, C.dunkel); g.box(0.26, 0.12, 0.15, IN - 0.27, DIELE, z, C.dunkel); }
   // Die Kiste mit allem, was zu kurz geriet. Sie ist voll, und zwar zuerst.
   g.at(3.35, DIELE, -2.35, -0.12, () => {
@@ -183,7 +183,7 @@ export const saegewerk: Model<SaegewerkState> = {
     g.roof(3.95, 0.9, 1.95, -HALL - 1.8, 3.24, -0.05, C.schnee);
     g.box(3.6, 0.95, 1.5, HALL + 1.9, 0, 0, C.stein);
     g.box(3.6, 1.7, 1.7, HALL + 1.9, 1.1, 0, WARE.papier, { snow: 0.2 });
-    g.box(3.62, 1.34, 1.34, HALL + 1.91, 1.28, 0, C.papier, DRY);
+    g.box(3.61, 1.34, 1.34, HALL + 1.91, 1.28, 0, C.papier, DRY);
 
     // Rutsche mit Annahmekasten
     const X = -HALL - 1.8, y0 = AXIS - S / 2 - 0.12;
@@ -201,8 +201,8 @@ export const saegewerk: Model<SaegewerkState> = {
     for (let i = 0; i < 15; i++) g.box(0.05, 4, 0.04, -4.3 + i * 0.614, 0.2, -3.73, C.brettDunkel, DRY);
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) g.box(0.04, 3.7, 0.05, s * (HALL + 0.11), 0.2, -3.3 + i * 0.52, C.brettDunkel, DRY);
     // Häuschen: Schlitz, Lederstreifen, Kopfrutsche und die sorgfältig gekühlte Kopfkiste
-    g.box(3.6, 1.15, 0.05, X, 1.45, 0.71, C.dunkel, DRY);
-    g.box(0.05, 1.05, 1.1, -HALL + 0.02, 1.5, 0, C.dunkel, DRY);
+    g.box(3.59, 1.15, 0.05, X, 1.45, 0.71, C.dunkel, DRY);
+    g.box(0.05, 1.044, 1.1, -HALL + 0.02, 1.5, 0, C.dunkel, DRY);
     for (let i = 0; i < 5; i++) g.box(0.03, 0.26, 0.17, -HALL + 0.07, 2.34, -0.42 + i * 0.21, C.balken, DRY);
     for (let i = 0; i < 12; i++) g.box(0.24, 0.24, 0.03, X - 1.6 + i * 0.29, 2.5, 0.75, C.balken, DRY);
     for (let y = 0.4; y < 3; y += 0.42) g.box(3.64, 0.05, 1.54, X, y, -0.05, C.balken, DRY);
@@ -257,8 +257,8 @@ export const saegewerk: Model<SaegewerkState> = {
       name: 'stamm', at: [0, AXIS, 0],
       draw: (g) => {
         g.box(1, S, S, -0.5, -S / 2, 0, C.span, { snow: 0, stuff: 'holz' });
-        for (const z of [-0.22, 0.05, 0.27]) g.box(1, 0.02, 0.04, -0.5, S / 2 - 0.002, z, C.spanDunkel, DRY);
-        for (const y of [-0.2, 0.14]) g.box(1, 0.04, 0.02, -0.5, y, S / 2 - 0.002, C.spanDunkel, DRY);
+        for (const z of [-0.22, 0.05, 0.27]) g.box(0.99, 0.02, 0.04, -0.5, S / 2 - 0.002, z, C.spanDunkel, DRY);
+        for (const y of [-0.2, 0.14]) g.box(0.99, 0.04, 0.02, -0.5, y, S / 2 - 0.002, C.spanDunkel, DRY);
       },
     },
     {
@@ -282,7 +282,7 @@ export const saegewerk: Model<SaegewerkState> = {
       name: 'stange', at: [0, AXIS + FRAME, 0.2],
       draw: (g) => {
         g.box(0.12, ROD, 0.09, 0, 0, 0, C.messing, DRY);
-        for (const y of [0, ROD]) g.cyl(0.14, 0.14, 0.12, 0, y - 0.06, 0, C.eisen, { rx: Math.PI / 2, snow: 0 }, 9);
+        for (const y of [0, ROD]) g.cyl(0.14, 0.14, 0.13, 0, y - 0.065, 0, C.eisen, { rx: Math.PI / 2, snow: 0 }, 9);
       },
     },
     {

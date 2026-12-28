@@ -147,7 +147,7 @@ export function kammerNah(g: Geo): void {
     // Kiste mit Brot auf Papier, einmal abgebissen; dahinter die Thermoskanne
     g.box(0.62, 0.36, 0.42, 0.75, 0, 0.85, C.holzDunkel, { snow: 0, stuff: 'bretter' });
     g.box(0.36, 0.008, 0.28, 0.7, 0.36, 0.88, C.zeitung, { snow: 0, ry: 0.2 });
-    for (const [y, c] of [[0.37, 0xb9793f], [0.395, 0xf0c04a], [0.41, 0xb9793f]] as const) slab(g, [[-0.12, -0.08], [0.12, -0.08], [0.12, 0.02], [0.07, 0.03], [0.05, 0.09], [-0.12, 0.09]], 0.022, 0.7, y, 0.88, c, { snow: 0, rx: -Math.PI / 2 });
+    for (const [y, c] of [[0.37, 0xb9793f], [0.395, 0xf0c04a], [0.417, 0xb9793f]] as const) slab(g, [[-0.12, -0.08], [0.12, -0.08], [0.12, 0.02], [0.07, 0.03], [0.05, 0.09], [-0.12, 0.09]], 0.022, 0.7, y, 0.88, c, { snow: 0, rx: -Math.PI / 2 });
     g.cyl(0.07, 0.07, 0.26, 0.94, 0.36, 0.75, C.salzTief, { snow: 0, stuff: 'metall' }, 8);
     g.cyl(0.055, 0.06, 0.07, 0.94, 0.62, 0.75, C.creme, DRY, 8);
   });

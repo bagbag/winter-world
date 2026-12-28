@@ -93,7 +93,7 @@ export function drawRoof(p: Pen, l: Look, F: Frame, r: Rng): { ridge: number; RH
             const o = (s * e > 0 ? zs[1]! : zs[0]!), w = 0.17, c = h.style === 'fachwerk' || chalet ? l.timber : l.trimC;
             const a: P2 = [s * (S / 2 + o), y - o * tan - 0.1];
             const line: P2[] = l.roof === 'mansard' ? [a, [s * S * 0.37, y + RH * 0.62 - 0.1], [0, top - 0.1]] : l.roof === 'krüppel' ? [a, [s * S * 0.2, y + RH * 0.6 - 0.1]] : [a, [0, top - 0.1]];
-            for (let i = 1; i < line.length; i++) strut(p.trim, line[i - 1]!, line[i]!, w, 0.05, out - 0.03, c, HOLZ);
+            for (let i = 1; i < line.length; i++) strut(p.trim, line[i - 1]!, line[i]!, w, 0.05 + i * 0.005 + (s > 0 ? 0.0025 : 0), out - 0.03, c, HOLZ);
           }
           if (chalet) for (const s of [-1, 1]) strut(p.trim, [0, top - 0.25], [s * 0.42, top + 0.32], 0.12, 0.05, out, l.timber, HOLZ);
         });
@@ -109,7 +109,7 @@ export function drawRoof(p: Pen, l: Look, F: Frame, r: Rng): { ridge: number; RH
       if (h.gable || i > 0) {
         p.trim.beam([ex, yy - 0.09, z + s * 0.05], [ex, yy - 0.5, wz], 0.04, 0x6d7a78, { snow: 0 });
         p.trim.beam([ex, yy - 0.48, wz], [ex, 0.2, wz], 0.04, 0x6d7a78, { snow: 0 });
-        for (const u of [0.25, 0.75]) p.near.box(0.12, 0.05, 0.12, ex, yy * u, wz, 0x4f5a58, { snow: 0 });
+        for (const u of [0.2, 0.75]) p.near.box(0.12, 0.05, 0.12, ex, 0.2 + (yy - 0.68) * u, wz, 0x4f5a58, { snow: 0 });
       }
       if (load[i]!.from > 0.08 && l.roof === 'sattel') {
         const f: Face = { ry: 0, y0: yy, z0: S / 2 + o, y1: top, z1: 0, half: [[0, half], [1, half]] };
@@ -147,7 +147,7 @@ export function dormer(p: Pen, l: Look, x: number, y: number, z: number, w: numb
     const ww = wide ? 0.72 : 0.56, wh = wide ? 0.95 : 0.66;
     const list = (wide ? [-0.44, 0.44] : [0]).map((u) => ({ x: u, y: y + 0.14, w: ww, h: wh, as: 'fenster' as const, kind: KIND.zufall, wing: [0, 0] as const }));
     drawWall(p, { ...l, shutters: false }, contour, list, c, r, { plain: true });
-    for (const s of [-1, 1]) p.form.box(0.05, hd + 0.2, back * 0.8, s * (w / 2 - 0.025), y - 0.25, -back * 0.4, c, { snow: 0 });
+    for (const s of [-1, 1]) p.form.box(0.045, hd + 0.2, back * 0.8, s * (w / 2 - 0.0225), y - 0.25, -back * 0.4, c, { snow: 0 });
     p.form.box(w - 0.12, hd, back * 0.7, 0, y - 0.25, -REVEAL - 0.08 - back * 0.35, 0x2c2622, { snow: 0 });
     for (const s of [-1, 1]) plate(p.trim, 0.1, hd + 0.2, 0.03, s * (w / 2 - 0.05), y - 0.2, 0, p.h.style === 'fachwerk' ? l.timber : l.trimC, HOLZ);
     littleRoof(p, 0, y + hd - 0.05, -back, 0.16, w + 0.26, rise + 0.06, l.roofC, r);
@@ -175,7 +175,8 @@ export function chimney(p: Pen, l: Look, F: Frame, top: number, RH: number, r: R
       g.roof(w + 0.3, 0.22, 0.86, 0, end + 0.3, 0, l.roofC, ZIEGEL);
       g.roof(w + 0.2, 0.22, 0.76, 0, end + 0.37, 0, SNOW, DECKE);
     } else for (const s of l.chimney === 'doppelt' ? [-0.22, 0.22] : [0]) g.cyl(0.11, 0.14, 0.3, s, end + 0.08, 0, 0xa8603f, { snow: 0 }, 7);
-    for (let i = 0; i < 7; i++) p.near.box(0.2, 0.07, 0.56, (r() - 0.5) * (w - 0.2), top - 0.1 + r() * 0.6, 0, shade(col, r() < 0.5 ? 0.82 : 1.15), MAUER);
+    // Einzelne Ziegel, je einer in seiner Lage
+    for (let i = 0; i < 7; i++) p.near.box(0.2, (end - top) / 7 - 0.006, 0.56, (r() - 0.5) * (w - 0.22), top - 0.1 + (i * (end - top)) / 7 + r() * 0.005, 0, shade(col, r() < 0.5 ? 0.82 : 1.15), MAUER);
     p.out.smokes.push(at(p, 0, end + 0.5, 0));
   });
 }

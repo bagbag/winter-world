@@ -106,7 +106,9 @@ export const woelbung = (h: number): number => Math.min(0.42, h * 0.2);
 export function buchForm(g: Geo, b: Buch): void {
   const t = deckel(b.h);
   for (const y of [0, b.h - t]) g.box(b.w, t, b.d, 0, y, 0, b.farbe);
-  g.box(b.w - 0.44, b.h - 2 * t, b.d - 0.24, 0, t, 0.1, b.schnitt ?? SEITEN, DRY);
+  // Sehr flache Bücher (oberster Absatz eines Laufs) brauchen einen schmaleren Block, sonst stülpt er sich um.
+  const tief = Math.max(b.d - 0.24, b.d / 2);
+  g.box(b.w - 0.44, b.h - 2 * t, tief, 0, t, b.d / 2 - 0.02 - tief / 2, b.schnitt ?? SEITEN, DRY);
   g.add(ruecken(true), 0, b.h / 2, b.d / 2 - 0.01, b.w, b.h, woelbung(b.h), b.farbe, { snow: 0.6 });
 }
 /** Wo der Titel steht und in welcher Farbe */
@@ -154,14 +156,17 @@ export function buchDetail(g: Geo, b: Buch): void {
   }
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.1, block / 4 - 0.02, 0.13, s * (b.w / 2 - 0.2), t + (i * block) / 4, b.d / 2 - 0.12, i % 2 ? 0xc8a24a : 0xe9dcc0, DRY);
   // Falz auf dem Deckel, Ecken
-  for (const y of [t + 0.001, b.h + 0.012]) feld(g, b.w - 0.1, 0.1, 0, y === b.h + 0.012 ? y : 0.012, b.d / 2 - 0.36, mix(b.farbe, 0, 0.25), { rx: -Math.PI / 2, snow: 1 });
+  // Nur oben: Unter dem Buch läge er in der Ebene des Falzes darunter.
+  feld(g, b.w - 0.1, 0.1, 0, b.h + 0.012, b.d / 2 - 0.36, mix(b.farbe, 0, 0.25), { rx: -Math.PI / 2, snow: 1 });
   for (const s of [-1, 1]) for (const f of [-1, 1]) for (const y of [0, b.h - t]) {
     const leder = b.ecken !== undefined && f < 0;
     if (!leder && rnd() > alt + 0.25) continue;
     const l = leder ? Math.min(1.1, b.d * 0.2) : 0.2 + rnd() * 0.4 * (0.4 + alt), m = leder ? l : l * (0.6 + rnd() * 0.7), e = 0.014;
     // Das Eck zeigt nach innen; Viertelwenden ordnen die Schenkel zu.
     const ry = s < 0 ? (f < 0 ? 0 : Math.PI / 2) : f < 0 ? -Math.PI / 2 : Math.PI;
-    g.add(eck(), s * (b.w / 2 + e), y - e, f * (b.d / 2 + (f < 0 ? e : -0.02)), l, t + 2 * e, m, leder ? b.ecken! : mix(b.farbe, PAPPE, 0.75), { ry, snow: 1 });
+    // Im Stapel dürfen sie sich nicht mit denen des Nachbarbuchs überschneiden: unten 5 mm höher, oben knapp 4 mm über dem Deckel.
+    const von = y === 0 ? 0.005 : y - e, bis = y === 0 ? t + e : b.h + 0.0038;
+    g.add(eck(), s * (b.w / 2 + e), von, f * (b.d / 2 + (f < 0 ? e : -0.025)), l, bis - von, m, leder ? b.ecken! : mix(b.farbe, PAPPE, 0.75), { ry, snow: 1 });
   }
   if (b.zeichen) lesezeichen(g, b.zeichen.x, b.h * 0.5, b.d / 2 + k, b.zeichen.lang, b.zeichen.farbe);
 }

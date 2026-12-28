@@ -19,8 +19,8 @@ export const warntafel: Model<TafelState> = {
     g.box(W, 5 * REIHE + 0.36, 0.16, 0, U - 0.1, 0, C.creme, DRY);
     for (let i = 0; i < 5; i++) g.box(W - 0.2, REIHE - 0.08, 0.05, 0, U + 0.13 + i * REIHE, 0.09, FARBE[i]!, { snow: 0, glow: 0.12 });
     // Rückseite: Rahmen und Streben aus Holz
-    for (const s of [-1, 1]) g.box(0.16, 5 * REIHE + 0.36, 0.09, s * (W / 2 - 0.08), U - 0.1, -0.12, C.holz, DRY);
-    for (const y of [U - 0.1, U + 2.5 * REIHE, U + 5 * REIHE + 0.08]) g.box(W - 0.32, 0.18, 0.09, 0, y, -0.12, C.holz, DRY);
+    for (const s of [-1, 1]) g.box(0.16, 5 * REIHE + 0.35, 0.09, s * (W / 2 - 0.085), U - 0.095, -0.12, C.holz, DRY);
+    for (const y of [U - 0.095, U + 2.5 * REIHE, U + 5 * REIHE + 0.08]) g.box(W - 0.32, 0.18, 0.09, 0, y, -0.12, C.holz, DRY);
     for (const [a, b] of [[U + 0.08, U + 2.5 * REIHE], [U + 5 * REIHE + 0.08, U + 2.5 * REIHE + 0.18]] as const) g.beam([-W / 2 + 0.2, a, -0.12], [W / 2 - 0.2, b, -0.12], 0.05, C.holz, DRY);
     g.roof(W + 0.9, 0.55, 1, 0, U + 5 * REIHE + 0.72, 0, C.rot, { snow: 1 });
     g.box(W + 0.3, 0.52, 0.2, 0, U + 5 * REIHE + 0.24, 0, C.platine, DRY);

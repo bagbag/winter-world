@@ -95,13 +95,13 @@ export const allee: Model = {
     g.add(slab(smudge, 0.006), -10.8, 0.012, -8.3, 1, 1, 1, 0xd9bd8e, { snow: 0, rx: -HALF, rz: 0.08 });
     pencil(g, [[-12.6, -8.6], [-9, -8.1]], { w: 0.09, seed: 51, color: 0xa99c86 });
     pencil(g, [[-12.4, -8], [-9.6, -8.7]], { w: 0.09, seed: 52, color: 0xa99c86 });
-    for (let i = 0; i < 26; i++) g.box(0.1 + (i % 4) * 0.05, 0.07, 0.07, -9.3 + ((i * 29) % 17) * 0.13, 0.015, -7.5 + ((i * 13) % 9) * 0.1, i % 3 ? C.gummi : 0xb88f8a, { snow: 0, ry: i * 1.9 });
+    for (let i = 0; i < 26; i++) g.box(0.1 + (i % 4) * 0.05, 0.07, 0.07, -9.3 + ((i * 29) % 17) * 0.13, i % 3 ? 0.015 : 0.013, -7.5 + ((i * 13) % 9) * 0.1, i % 3 ? C.gummi : 0xb88f8a, { snow: 0, ry: i * 1.9 });
     g.box(1.15, 0.5, 0.7, -11.9, 0.02, -6.9, C.gummi, { snow: 0.4, ry: 0.5 });
     g.box(0.5, 0.52, 0.72, -12.18, 0.015, -6.75, C.gummiBlau, { snow: 0.4, ry: 0.5 });
     // Das Maßband: neunzig, wie gestern
     g.box(18, 0.02, 0.24, 36 - 9.4, 0.02, -5, WARE.holz, DRY);
     for (let i = 0; i <= 60; i++) g.box(0.03, 0.028, i % 5 ? 0.1 : 0.22, 18 + i * 0.29, 0.02, i % 5 ? -4.94 : -5, C.graphit, DRY);
-    write(g, '90', 34.6, -5.32, 0.6, { w: 0.09, color: WARE.band });
+    write(g, '90', 34.6, -5.32, 0.6, { w: 0.09, color: WARE.band, sheet: { lying: true, level: 0.033 } });
     measure(g, [-W - 38.6, -W], [-W - 38.6, W], 0.07);
     // Büroklammern sperren den Teil, der noch schlechter gezeichnet ist
     for (let i = 0; i < 3; i++) g.at(H - 1.3, 0, (i - 1) * 2.6, HALF, () => {

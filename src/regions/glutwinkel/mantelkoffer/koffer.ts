@@ -9,9 +9,9 @@ const an = (g: Geo, s: Seite, draw: () => void): void => { const h = HAELFTE[s];
 
 /** Schale einer Hälfte von außen, offen nach +z */
 function schale(g: Geo): void {
-  g.box(W, H, DICK, 0, 0, -D / 2 + DICK / 2, LEDER, { snow: 0.1 });
-  for (const s of [-1, 1]) g.box(DICK, H, D, s * (W / 2 - DICK / 2), 0, 0, LEDER, { snow: 0.1 });
-  g.box(W, DICK, D, 0, H - DICK, 0, LEDER, { snow: 0.9 }).box(W, 0.12, D, 0, 0, 0, KANTE, DRY);
+  g.box(W, H - 0.006, DICK, 0, 0, -D / 2 + DICK / 2, LEDER, { snow: 0.1 });
+  for (const s of [-1, 1]) g.box(DICK, H - 0.006, D, s * (W / 2 - DICK / 2), 0, 0, LEDER, { snow: 0.1 });
+  g.box(W, DICK, D, 0, H - DICK, 0, LEDER, { snow: 0.9 }).box(W + 0.01, 0.12, D + 0.01, 0, 0, 0, KANTE, DRY);
   // Lederkanten mit Nieten, Bänder und Messingecken
   for (const s of [-1, 1]) {
     g.box(0.24, H + 0.04, 0.2, s * (W / 2 - 0.1), 0, D / 2 - 0.06, KANTE, { snow: 0.1 }).box(0.24, H + 0.04, 0.24, s * (W / 2 - 0.09), 0, -D / 2 + 0.09, KANTE, { snow: 0.1 });
@@ -86,7 +86,7 @@ export const koffer: Model = {
       g.cyl(0.13, 0.13, 0.14, -0.1, 0.13, 0.05, 0xfbf7ee, { snow: 0, rz: Math.PI / 2 }, 12).box(0.13, 0.01, 0.34, -0.17, 0, 0.18, 0xfbf7ee, DRY);
     });
     // Hutschachtel als Nähplatz
-    g.at(NAEHKISTE[0], 0, NAEHKISTE[1], 0, () => { g.cyl(0.42, 0.42, NAEH_H - 0.1, 0, 0, 0, 0xd66f8a, DRY, 18).cyl(0.45, 0.45, 0.1, 0, NAEH_H - 0.1, 0, CREME, DRY, 18).box(0.1, NAEH_H, 0.86, 0, 0, 0, MESSING, { snow: 0, stuff: 'stoff' }); });
+    g.at(NAEHKISTE[0], 0, NAEHKISTE[1], 0, () => { g.cyl(0.42, 0.42, NAEH_H - 0.1, 0, 0, 0, 0xd66f8a, DRY, 18).cyl(0.45, 0.45, 0.1, 0, NAEH_H - 0.1, 0, CREME, DRY, 18).box(0.1, NAEH_H + 0.005, 0.86, 0, 0, 0, MESSING, { snow: 0, stuff: 'stoff' }); });
     // Leine der einzelnen Handschuhe
     const a: [number, number, number] = [4.05, 3.3, 1.55], b: [number, number, number] = [LEINE[0], 2.9, LEINE[1]];
     g.cyl(0.07, 0.09, 3.1, b[0], -0.2, b[2], HOLZ_DUNKEL, { snow: 0.3 }, 8);
@@ -107,9 +107,9 @@ export const koffer: Model = {
 export function futter(g: Geo): void {
   for (const s of ['links', 'rechts'] as const) an(g, s, () => {
     const w = W - DICK * 2, n = 9;
-    for (let i = 0; i < n; i++) g.box(w / n, H - DICK - 0.12, 0.03, -w / 2 + ((i + 0.5) * w) / n, 0.12, -D / 2 + DICK + 0.015, i % 2 ? FUTTER : FUTTER_HELL, DRY);
-    for (const k of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.03, H - DICK - 0.12, 0.5, k * (w / 2 - 0.015), 0.12, -0.78 + i * 0.5, i % 2 ? FUTTER : FUTTER_HELL, DRY);
-    g.box(w, 0.03, D - DICK - 0.1, 0, H - DICK - 0.03, 0.04, FUTTER, DRY).box(w, BODEN - 0.12, D - DICK - 0.1, 0, 0.12, 0.04, HOLZ, { snow: 0, stuff: 'bretter' });
+    for (let i = 0; i < n; i++) g.box(w / n, H - DICK - 0.126, 0.03, -w / 2 + ((i + 0.5) * w) / n, 0.12, -D / 2 + DICK + 0.015, i % 2 ? FUTTER : FUTTER_HELL, DRY);
+    for (const k of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.03, H - DICK - 0.126, 0.5, k * (w / 2 - 0.015), 0.12, -0.78 + i * 0.5, i % 2 ? FUTTER : FUTTER_HELL, DRY);
+    g.box(w - 0.01, 0.03, D - DICK - 0.1, 0, H - DICK - 0.03, 0.04, FUTTER, DRY).box(w - 0.01, BODEN - 0.12, D - DICK - 0.1, 0, 0.12, 0.04, HOLZ, { snow: 0, stuff: 'bretter' });
   });
 }
 export function einrichtung(g: Geo): void {
@@ -135,9 +135,9 @@ export function einrichtung(g: Geo): void {
     // Spiegel, in dem jeder Mantel passt
     g.box(1.36, 2.9, 0.1, 1.02, BODEN + 0.15, -0.86, MESSING, { snow: 0, stuff: 'metall' });
     // Angedeutetes Spiegelbild: unten Weg, oben Himmel, dazwischen die Tannen von gegenüber, darüber zwei Lichtstreifen
-    g.box(1.1, 2.62, 0.04, 1.02, BODEN + 0.29, -0.8, 0x6f8b9b, DRY).box(1.1, 0.7, 0.01, 1.02, BODEN + 0.29, -0.775, 0x57595f, DRY).box(1.1, 0.24, 0.01, 1.02, BODEN + 0.93, -0.774, 0x93a5b0, DRY);
-    for (const [x, h, b] of [[0.68, 0.95, 0.34], [1.0, 0.7, 0.28], [1.36, 1.1, 0.36]] as const) for (let k = 0; k < 3; k++) g.box(b * (1 - k * 0.3), h / 3, 0.01, x, BODEN + 1.1 + (k * h) / 3, -0.772, 0x4a6a68, DRY);
-    for (const [x, b] of [[0.88, 0.09], [1.06, 0.035]] as const) g.box(b, 1.5, 0.01, x, BODEN + 1.05, -0.768, 0xa9bec9, { snow: 0, rz: -0.32 });
+    g.box(1.1, 2.62, 0.04, 1.02, BODEN + 0.29, -0.8, 0x6f8b9b, DRY).box(1.1, 0.7, 0.01, 1.02, BODEN + 0.29, -0.775, 0x57595f, DRY).box(1.09, 0.24, 0.01, 1.02, BODEN + 0.93, -0.772, 0x93a5b0, DRY);
+    for (const [x, h, b] of [[0.68, 0.95, 0.34], [1.0, 0.7, 0.28], [1.36, 1.1, 0.36]] as const) for (let k = 0; k < 3; k++) g.box(b * (1 - k * 0.3), h / 3, 0.01, x, BODEN + 1.1 + (k * h) / 3, -0.769, 0x4a6a68, DRY);
+    for (const [x, b] of [[0.88, 0.09], [1.06, 0.035]] as const) g.box(b, 1.5, 0.01, x, BODEN + 1.05, -0.765, 0xa9bec9, { snow: 0, rz: -0.32 });
   });
   for (const s of ['links', 'rechts'] as const) an(g, s, () => g.beam([0, H - DICK, 0.5], [0, H - 0.5, 0.5], 0.02, EISEN, DRY).cyl(0.1, 0.3, 0.2, 0, H - 0.7, 0.5, CREME, DRY, 14).ball(0.11, 0, H - 0.7, 0.5, 0xffe2a8, { snow: 0, glow: 3, stuff: 'birne' }, 8));
 }

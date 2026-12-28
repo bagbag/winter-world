@@ -79,5 +79,5 @@ const BLUME = [0x8a63bd, 0xf4effa, 0xf2c53d] as const;
 /** Ein Büschel Frühling am Ofen */
 export function bueschel(g: Geo, x: number, y: number, z: number, kind: number, rng: () => number): void {
   for (let i = 0; i < 3; i++) g.cone(0.05, 0.22 + rng() * 0.12, x + (rng() - 0.5) * 0.5, y - 0.02, z + (rng() - 0.5) * 0.5, 0x6f9440, { snow: 0, rz: (rng() - 0.5) * 0.5 }, 3);
-  for (let i = 0; i < 5; i++) g.cyl(0.11, 0.03, 0.24, x + (rng() - 0.5) * 0.8, y, z + (rng() - 0.5) * 0.8, BLUME[kind % 3]!, DRY, 4);
+  for (let i = 0; i < 5; i++) g.cyl(0.11, 0.03, 0.24, x + (rng() - 0.5) * 0.8, y + (kind % 3) * 0.004, z + (rng() - 0.5) * 0.8, BLUME[kind % 3]!, DRY, 4);
 }

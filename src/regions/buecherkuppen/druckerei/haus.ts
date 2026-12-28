@@ -89,7 +89,7 @@ const rampe = (g: Geo): void => {
   }
   // Bohlen hinunter zum Weg
   g.box(2, 0.07, 1.7, 10, 0.19, 2, C.holz, { rz: -0.235, snow: 0.6 });
-  g.box(0.12, F, 8.7, 9.18, 0, 0.1, C.holzDunkel, { snow: 0.5 });
+  g.box(0.12, F - 0.006, 8.7, 9.18, 0, 0.1, C.holzDunkel, { snow: 0.5 });
   // Zwei Hocker für Interviews
   for (const [x, z] of [[7.35, 2.35], [8.55, 2.35]] as const) {
     g.cyl(0.22, 0.22, 0.06, x, F + 0.42, z, C.holzHell, { snow: 0.5 }, 12);
@@ -173,8 +173,8 @@ const rampeNah = (g: Geo): void => {
   g.beam([X + 0.1, F + 2.85, 1.95], [X + 0.5, F + 2.85, 1.95], 0.03, C.eisen, DRY);
   g.cone(0.24, 0.17, X + 0.5, F + 2.68, 1.95, C.gruen, DRY, 12);
   g.ball(0.08, X + 0.5, F + 2.68, 1.95, C.licht, { glow: 2.4, snow: 0 }, 8);
-  for (const s of [-1, 1]) g.box(0.26, 2.55, 0.1, X, F, 1.95 + s * 1.09, C.holzHell, DRY);
-  g.box(0.26, 0.12, 2.28, X, F + 2.5, 1.95, C.holzHell, DRY);
+  for (const s of [-1, 1]) g.box(0.27, 2.55, 0.1, X, F, 1.95 + s * 1.09, C.holzHell, DRY);
+  g.box(0.26, 0.12, 2.28, X, F + 2.494, 1.95, C.holzHell, DRY);
 };
 
 /** `haus.detail` in Häppchen, die beim Heranfahren nicht ruckeln */

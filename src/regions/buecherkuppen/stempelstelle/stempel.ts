@@ -49,7 +49,7 @@ export const amt: Model = {
     // Diese Anträge waren schneller als der Stempel.
     for (const [u, v, a] of [[-5.4, -1.6, 0.5], [-3.4, -2.1, -0.7], [0.2, 6.9, 0.35], [-3.2, 5.9, 1.1]] as const) g.box(0.62, 0.02, 0.44, u, 0.03, v, PAPIER, { snow: 0, ry: a, rz: 0.03 }).box(0.4, 0.012, 0.03, u, 0.052, v, 0x8fa3b0, { snow: 0, ry: a, rz: 0.03 });
     // Wartebank: Radiergummi auf zwei Heftklammerblöcken
-    g.at(BANK[0], 0, BANK[1], 0, () => { g.box(1.4, 0.2, 0.46, 0, BANK_H - 0.2, 0, 0xf2f0ea, { snow: 0.05 }).box(0.7, 0.204, 0.465, 0.3, BANK_H - 0.202, 0, BLAU, { snow: 0.05 }); for (const s of [-0.5, 0.5]) g.box(0.16, BANK_H - 0.2, 0.38, s, 0, 0, METALL, BLECH); });
+    g.at(BANK[0], 0, BANK[1], 0, () => { g.box(1.4, 0.2, 0.46, 0, BANK_H - 0.2, 0, 0xf2f0ea, { snow: 0.05 }).box(0.7, 0.207, 0.47, 0.3, BANK_H - 0.202, 0, BLAU, { snow: 0.05 }); for (const s of [-0.5, 0.5]) g.box(0.16, BANK_H - 0.2, 0.38, s, 0, 0, METALL, BLECH); });
     // Nummernspender mit heraushängendem Zettel
     g.at(NUMMERN[0], 0, NUMMERN[1], 0, () => { g.cyl(0.05, 0.07, 0.95, 0, 0, 0, METALL, BLECH, 8).box(0.36, 0.44, 0.26, 0, 0.92, 0, ROT, { snow: 0.6 }).box(0.13, 0.2, 0.012, 0, 0.8, 0.15, PAPIER, { snow: 0, rx: 0.25 }); });
     g.at(TAFEL[0], 0, TAFEL[1], 0.18, () => { g.box(1.3, 1.26, 0.06, 0, 0.12, 0, HOLZ, { rx: -0.16, snow: 0.3, stuff: 'holz' }); for (const s of [-0.5, 0.5]) g.beam([s, 1.25, -0.24], [s, -0.05, -0.6], 0.035, DUNKEL, DRY); });
@@ -74,7 +74,7 @@ export function stube(g: Geo): void {
   const w = W / 2 - DICK, t = D / 2 - DICK;
   g.box(w * 2, STUFE - 0.1, D - DICK, 0, 0.1, DICK / 2, HOLZ, LACK);
   for (let i = 0; i < 10; i++) g.box((w * 2) / 10, H - 0.3, 0.02, -w + ((i + 0.5) * w * 2) / 10, STUFE, -t + 0.01, i % 2 ? WAND : WAND_HELL, DRY);
-  for (const s of [-1, 1]) g.box(0.02, H - 0.3, D - DICK, s * (w - 0.01), STUFE, DICK / 2, WAND, DRY).box(0.03, 0.5, D - DICK, s * (w - 0.02), STUFE, DICK / 2, GRUEN, DRY);
+  for (const s of [-1, 1]) g.box(0.02, H - 0.3, D - DICK, s * (w - 0.01), STUFE, DICK / 2, WAND, DRY).box(0.03, 0.5, D - DICK - 0.01, s * (w - 0.02), STUFE, DICK / 2, GRUEN, DRY);
   g.box(w * 2, 0.62, 0.08, 0, H - 0.74, D / 2 - 0.07, SCHWARZ, DRY);
 }
 export function einrichtung(g: Geo): void {
@@ -94,7 +94,7 @@ export function einrichtung(g: Geo): void {
     g.box(3, 0.05, 0.3, 0.4, y + 0.52 * (r + 1), -t + 0.17, DUNKEL, LACK);
     if (r < 3) for (let i = 0; i < 13; i++) { const schief = i === 8 && r === 1; if ((i + r * 5) % 11 === 9) continue; g.box(0.17, 0.4, 0.24, -0.95 + i * 0.225, y + 0.52 * r + 0.07, -t + 0.18, farben[(i * 2 + r) % 5]!, { snow: 0, rz: schief ? -0.35 : 0 }).box(0.09, 0.13, 0.01, -0.95 + i * 0.225, y + 0.52 * r + 0.25, -t + 0.305, PAPIER, { snow: 0, rz: schief ? -0.35 : 0 }); }
   }
-  for (const x of [-1.1, 1.9]) g.box(0.05, 2.1, 0.3, x, y, -t + 0.17, DUNKEL, LACK);
+  for (const x of [-1.1, 1.9]) g.box(0.05, 2.1, 0.31, x, y, -t + 0.17, DUNKEL, LACK);
   // Kaktus und eine Uhr, die auf Feierabend steht
   g.cyl(0.13, 0.1, 0.2, 1.75, y, 0.9, 0xb5603c, DRY, 10).ball(0.12, 1.75, y + 0.34, 0.9, GRUEN, { snow: 0, sy: 0.24 }, 10).ball(0.04, 1.75, y + 0.58, 0.9, 0xe98aa0, DRY, 6);
   g.cyl(0.24, 0.24, 0.05, -1.6, y + 1.45, -t + 0.04, 0xf6f0e2, { snow: 0, rx: Math.PI / 2 }, 18).torus(0.25, 0.03, -1.6, y + 1.45, -t + 0.07, SCHWARZ, DRY).beam([-1.6, y + 1.45, -t + 0.1], [-1.6, y + 1.3, -t + 0.1], 0.018, SCHWARZ, DRY).beam([-1.6, y + 1.45, -t + 0.1], [-1.6, y + 1.64, -t + 0.1], 0.013, ROT, DRY);

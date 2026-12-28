@@ -60,7 +60,7 @@ function portal(g: Geo, s: 1 | -1): void {
     const grad = s > 0 ? w : 180 - w, [x, y] = arch(2.02, 4.36, (grad * Math.PI) / 180), quer = (x / 2.02) * (y > 3 ? 0.75 : 0.42);
     for (let i = 0; i < m; i++) {
       const q = (i / (m - 1) - 0.5) * 2, h = k * (1 - 0.55 * Math.abs(q)) * (0.8 + 0.4 * jit(i, w)), rz = -quer - q * 0.62;
-      crystal(g, (0.13 + 0.05 * jit(i, w + 1)) * (0.55 + 0.6 * k), h + 0.2, x * 0.97 + q * 0.2 * k, y - 0.26, 0.08 + 0.18 * (i % 2), [C.salz, C.salzHell, C.salzTief][i % 3]!, { rz, rx: 0.12 + 0.4 * (i % 2) });
+      crystal(g, (0.13 + 0.05 * jit(i, w + 1)) * (0.55 + 0.6 * k), h + 0.2, x * 0.97 + q * 0.2 * k, y - 0.26, 0.24 + 0.12 * (i % 2), [C.salz, C.salzHell, C.salzTief][i % 3]!, { rz, rx: 0.12 + 0.4 * (i % 2) });
     }
   }
   // Loses Salz am Fuß, so fein zerfällt es von selbst
@@ -78,9 +78,9 @@ export const stollen: Model<StollenState> = {
     band(g, -0.12, [[0, -0.7], [0, 0.42], [0.16, 0.5], [0.24, 0.36], [0.5, 0.36], [0.56, 0.46], [0.72, 0.42], [0.8, 0.22], [0.86, -0.5]], C.gipsBruch);
     // Boden vor dem Mund und der Bahntunnel hinter der Bruchstelle, mit gemauerter Wand
     g.box(2 * HW + 2.6, 0.12, 1.3, 0, -0.07, 0.45, 0xb58890, { snow: 0, stuff: 'stein' });
-    g.box(ROHR, 4.3, 0.2, 0, -0.1, TZ - 1.65, 0x9a7f80, MAUER);
-    g.box(ROHR, 0.2, 3.2, 0, 4.1, TZ, 0x8a7072, MAUER);
-    g.box(ROHR, 0.05, 3.2, 0, -0.03, TZ, 0x6b5b5e, { snow: 0, stuff: 'stein' });
+    g.box(ROHR, 4.3, 0.2, 0, -0.1, TZ - 1.655, 0x9a7f80, MAUER);
+    g.box(ROHR + 0.012, 0.2, 3.2, 0, 4.1, TZ, 0x8a7072, MAUER);
+    g.box(ROHR + 0.024, 0.05, 3.2, 0, -0.03, TZ, 0x6b5b5e, { snow: 0, stuff: 'stein' });
     for (const x of STOLLENLAMPEN.x) { const { y, z } = STOLLENLAMPEN; g.ball(0.13, x, y, TZ + z, 0xffdf9e, { snow: 0, glow: -3 }, 8); for (const k of [-1, 1]) g.box(0.32, 0.05, 0.26, x, y - 0.03 + k * 0.19, TZ + z, 0x2f2a26, DRY); }
     // Trennwand zur Kammer: davor liegt die Rückplatte der Bruchwand, dahinter fährt der Zug.
     slab(g, [[-ROHR / 2, -0.1], [ROHR / 2, -0.1], [ROHR / 2, 4.2], [-ROHR / 2, 4.2]], 0.16, 0, 0, BACK - 0.34, 0x9a7f80, { ...MAUER, holes: [bogen(GW, GH)] });

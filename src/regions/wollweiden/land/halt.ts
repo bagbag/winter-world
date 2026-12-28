@@ -68,7 +68,7 @@ const schirmmuster = (_: number, r: number): number => (r === 0 ? C.creme : r % 
 export const leuchte: Model = {
   ...leer, name: 'Nadelleuchte', area: { x0: -0.2, x1: 0.2, z0: -0.2, z1: 0.2, top: 3.1 },
   base: (g) => {
-    g.cyl(0.05, 0.065, 2.7, 0, 0, 0, C.petrolHell, DRY, 6);
+    g.cyl(0.05, 0.065, 2.706, 0, -0.006, 0, C.petrolHell, DRY, 6);
     strand(g, [[0, 2.65, 0], [0.04, 2.92, 0], [0.24, 3.06, 0], [0.48, 2.97, 0], [0.55, 2.78, 0], [0.55, 2.54, 0]], 0.05, C.petrolHell, { ...DRY, n: 8, seg: 5 });
     knit(g, 10, 4, schirm, schirmmuster, 'grund', { snow: 0.5, glow: 0.35 });
     g.ball(0.17, 0.55, 2.16, 0, C.warm, { snow: 0, glow: 1.5 }, 7);

@@ -88,7 +88,7 @@ export function thimbleStove(g: Geo, x: number, y: number, z: number, top: numbe
   for (let i = 0; i < 27; i++) { const a = 0.75 + ((i % 9) + (i > 8 && i < 18 ? 0.5 : 0)) * 0.55, q = y + 0.24 + Math.floor(i / 9) * 0.09, R = 0.228 - (q - y - 0.14) * 0.08; patch(g, 0.034, 0.034, x + Math.sin(a) * R, q, z + 0.04 + Math.cos(a) * R, 0x59646b, { ry: a, rz: 0.78 }); }
   g.box(0.21, 0.19, 0.05, x, y + 0.17, z + 0.245, HUE.iron, { stuff: 'metall' });
   patch(g, 0.15, 0.13, x, y + 0.265, z + 0.272, 0x7a2410, { glow: -1.1 });
-  for (let i = 0; i < 5; i++) patch(g, 0.035, 0.05 + (i % 3) * 0.02, x - 0.05 + i * 0.025, y + 0.235 + (i % 3) * 0.008, z + 0.274 + i * 0.0006, i % 2 ? 0xffb040 : 0xff7a24, { glow: -2.4, rz: 0.78 });
+  for (let i = 0; i < 5; i++) patch(g, 0.035, 0.05 + (i % 3) * 0.02, x - 0.05 + i * 0.025, y + 0.235 + (i % 3) * 0.008, z + 0.274 + i * 0.0012, i % 2 ? 0xffb040 : 0xff7a24, { glow: -2.4, rz: 0.78 });
   for (let i = 0; i < 4; i++) g.box(0.01, 0.14, 0.01, x - 0.05 + i * 0.033, y + 0.195, z + 0.28, HUE.ink);
   g.cyl(0.055, 0.055, top - y - 0.56, x, y + 0.56, z, 0x3b4348, { stuff: 'metall' }, 9);
   for (const q of [0.62, 1.15]) g.cyl(0.066, 0.066, 0.04, x, y + q, z, 0x5a656b, { stuff: 'metall' }, 9);
@@ -101,7 +101,7 @@ export function pot(g: Geo, x: number, y: number, z: number, color: number): voi
 }
 /** Schachtelschublade als Koje: Länge entlang x, Kopf bei −x, Oberkante der Matratze bei h. */
 export function matchboxBed(g: Geo, l: number, d: number, x: number, y: number, z: number, h: number, sleeve: number): void {
-  g.box(l, 0.03, d, x, y, z, HUE.card, { stuff: 'putz' });
+  g.box(l - 0.01, 0.025, d - 0.01, x, y + 0.005, z, HUE.card, { stuff: 'putz' });
   for (const s of [-1, 1]) {
     g.box(l, h - 0.02, 0.03, x, y, z + s * (d / 2 - 0.015), HUE.cream, { stuff: 'putz' });
     g.box(0.03, h + (s < 0 ? 0.14 : 0.02), d, x + s * (l / 2 - 0.015), y, z, HUE.cream, { stuff: 'putz' });

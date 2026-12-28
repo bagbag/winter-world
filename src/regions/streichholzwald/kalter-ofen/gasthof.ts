@@ -99,7 +99,7 @@ export const gasthof: Model<GasthofState> = {
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) g.box(0.12, 0.12, 0.05, s * 1.9 + (i - 2) * 0.3, y + 0.62, 2.62, WARE.mehl, DRY);
 
     // Ofen: in der offenen Tür Eisblöcke und Flaschen; Griffe, Zierrat
-    g.box(1.62, 0.06, 0.3, OX, 2.05, F + 0.14, 0x55616b, DRY);
+    g.box(1.63, 0.06, 0.3, OX, 2.05, F + 0.14, 0x55616b, DRY);
     g.box(1.8, 0.09, 0.5, OX, 1.32, F + 0.22, 0x55616b, DRY);
     for (let i = 0; i < 3; i++) g.box(0.4, 0.36, 0.3, OX - 0.5 + i * 0.5, 1.41, F + 0.2, [0xbfe8f6, 0xd6f1fa, 0xa9dcf0][i]!, { ry: 0.15 - i * 0.12, snow: 0, glow: 0.15 });
     for (let i = 0; i < 5; i++) {
@@ -140,7 +140,7 @@ export const gasthof: Model<GasthofState> = {
         const c = [WARE.band, WARE.papier, WARE.glas, WARE.salz][(k + n) % 4]!;
         g.cyl(0.25, 0.27, 0.14, bx, 0.4, bz, c, { snow: 0.1 }, 10);
         g.box(0.3, 0.34, 0.05, bx + Math.cos(a) * 0.27, 0.12, bz + Math.sin(a) * 0.27, c, { ry: -a + Math.PI / 2, snow: 0 });
-        g.box(0.3, 0.06, 0.06, bx + Math.cos(a) * 0.27, 0.16, bz + Math.sin(a) * 0.27, WARE.mehl, { ry: -a + Math.PI / 2, snow: 0 });
+        g.box(0.31, 0.06, 0.06, bx + Math.cos(a) * 0.27, 0.16, bz + Math.sin(a) * 0.27, WARE.mehl, { ry: -a + Math.PI / 2, snow: 0 });
       }
     }));
     g.at(-1.7, 0.2, 3.7, 0.4, () => {

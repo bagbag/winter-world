@@ -63,7 +63,9 @@ function hügel(g: Geo, s: Stück, top: Top): void {
     const u = RAIL.y1 + k * H;
     bahn(g, `hügel${k}`, teil, 0.95, 1, (x, v) => {
       const deckel = top(x) - 0.3;
-      return [x, Math.min(deckel, v < 0.5 ? u + H : Math.max(RAIL.y1, u - 0.6 + riss(x, 40 + k) * 0.7)), SHELL + s.back - 0.12 + k * 0.004 + (v < 0.5 ? 0 : 0.07)];
+      const y = Math.min(deckel, v < 0.5 ? u + H : Math.max(RAIL.y1, u - 0.6 + riss(x, 40 + k) * 0.7));
+      // Am Deckel ohne Versatz: Sonst lägen dort die Säume aller höheren Reihen aufeinander.
+      return [x, y, SHELL + s.back - 0.12 + k * 0.004 + (v < 0.5 || y >= deckel ? 0 : 0.07)];
     }, [0xc9bfa5, 0xe9e2d0, 0xa99f86, 0xd6cdb8, 0xbab39f][k % 5]!, { snow: 0.2, stuff: 'putz', tint: (q) => 0.92 + 0.12 * noise2(q * 9, k) });
   }
 }
@@ -118,7 +120,7 @@ function bedrucken(g: Geo, b: Bay, seed: number): void {
   const rng = makeRng(seed + 7);
   for (const { x, y, z, w, h, ry, rz, art } of stapel(b, seed)) g.at(x, y + h / 2, z, ry, () => {
     const v = 0.415, auf = (pw: number, ph: number, px: number, py: number, c: number, dz = 0) => patch(g, pw, ph, px * Math.cos(rz) - py * Math.sin(rz), px * Math.sin(rz) + py * Math.cos(rz), v + dz, c, { rz });
-    if (art === 'karton') { auf(w, 0.14, 0, h * 0.18, 0xe6d3a4, 0.004); auf(0.3, 0.22, w * 0.25, -h * 0.22, 0xe9dfc8, 0.004); return; }
+    if (art === 'karton') { auf(w, 0.14, 0, h * 0.18, 0xe6d3a4, 0.004); auf(0.3, 0.22, w * 0.25, -h * 0.22, 0xe9dfc8, 0.007); return; }
     if (art === 'titel') {
       auf(w - 0.08, h - 0.08, 0, 0, 0xf0eadb, 0.002);
       auf(w * 0.72, 0.11, 0, h / 2 - 0.16, 0x2c2a28, 0.006);
@@ -174,7 +176,7 @@ function fern(g: Geo, s: Stück, nr: number, top: Top): void {
     if (kai) tafel(g, w, 0.5, 0.45, c, -5.86, 74.85, HOLZ2, { stuff: 'holz', snow: 0.5 });
     else tafel(g, w, 0.62, 0.5, c, -6.3, FACE + 0.35, HOLZ2, { stuff: 'holz', snow: 0.8 });
   });
-  for (const x of [...s.bays.map((b) => b.x0), s.x1]) tafel(g, 0.5, RAIL.y1 - SOCKEL, 0.5, clamp(x, s.x0 + 0.25, s.x1 - 0.25), SOCKEL, RIB + back - 0.2, HOLZ, { stuff: 'holz', snow: 0.3 });
+  for (const x of [...s.bays.map((b) => b.x0), s.x1]) tafel(g, 0.5, RAIL.y1 - SOCKEL + 0.005, 0.5, clamp(x, s.x0 + 0.245, s.x1 - 0.245), SOCKEL, RIB + back - 0.2, HOLZ, { stuff: 'holz', snow: 0.3 });
   // Eis am Fuß, wo Harz und Holz sich berühren
   if (!kai) bahn(g, 'eis', s, s.fein ? 1 : 1.5, s.fein ? 2 : 1, (x, v) => {
     const w = 0.5 + noise2(x * 0.45, 31) * 1.5 + noise2(x * 1.9, 8) * 0.4;

@@ -105,7 +105,7 @@ function schreibtisch(g: Geo, r: ReturnType<typeof makeRng>): void {
     g.box(1.35, 0.07, 0.72, 0, 0.72, 0, C.span, HOLZ);
     for (const a of [-0.6, 0.6]) for (const b of [-0.28, 0.28]) g.box(0.08, 0.72, 0.08, a, 0, b, C.brettDunkel, HOLZ);
     g.box(0.4, 0.34, 0.6, 0.4, 0.38, 0, C.brett, HOLZ);
-    for (const y of [0.4, 0.56]) { g.box(0.34, 0.13, 0.02, 0.4, y, -0.31, C.span, HOLZ); g.ball(0.02, 0.4, y + 0.065, -0.33, C.messing, BLECH, 5); }
+    for (const y of [0.4, 0.56]) { g.box(0.34, 0.13, 0.024, 0.4, y, -0.312, C.span, HOLZ); g.ball(0.02, 0.4, y + 0.065, -0.33, C.messing, BLECH, 5); }
     g.at(-0.25, 0.79, 0.02, 0, () => { // Schreibmaschine
       g.box(0.44, 0.1, 0.36, 0, 0, 0, C.tinte, LACK);
       g.box(0.4, 0.13, 0.14, 0, 0.1, 0.1, C.tinte, LACK);
@@ -158,8 +158,8 @@ function waende(g: Geo, r: ReturnType<typeof makeRng>): void {
     g.box(1.1, 0.05, 0.26, 0, 0, -0.16, C.brett, HOLZ);
     [C.rot, 0x3f78b8, C.gold, C.petrolHell, 0xef9fb0].forEach((c, i) => { g.cyl(0.07, 0.07, 0.24, -0.4 + i * 0.2, 0.05, -0.16, c, BLECH, 8); g.cyl(0.05, 0.05, 0.05, -0.4 + i * 0.2, 0.29, -0.16, C.kork, HOLZ, 7); });
     g.box(1.1, 0.05, 0.24, 0, 0.6, -0.17, C.brett, HOLZ);
-    for (let i = 0; i < 13; i++) g.box(0.055, 0.2 + ((i * 7) % 4) * 0.03, 0.17, -0.44 + i * 0.066, 0.65, -0.17, [C.rot, C.petrol, C.gold, C.brettDunkel, C.tinte][(i * 3) % 5]!, { ...STOFF, rz: i === 12 ? 0.22 : 0 });
-    for (const s of [-0.45, 0.45]) g.beam([s, 0.0, -0.05], [s, 0.6, -0.05], 0.018, C.messing, BLECH);
+    for (let i = 0; i < 13; i++) g.box(0.055, 0.2 + ((i * 7) % 4) * 0.03, 0.17, -0.44 + i * 0.066, 0.65, i === 12 ? -0.174 : -0.17, [C.rot, C.petrol, C.gold, C.brettDunkel, C.tinte][(i * 3) % 5]!, { ...STOFF, rz: i === 12 ? 0.22 : 0 });
+    for (const s of [-0.45, 0.45]) g.beam([s, 0.01, -0.05], [s, 0.6, -0.05], 0.018, C.messing, BLECH);
   });
   // Kranz zwischen Karte und Ofenrohr
   innen(193, 2.6, () => { for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; zweig(g, [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.06], [-Math.sin(a), Math.cos(a), 0.2], 0.28, r, 1.6); } });

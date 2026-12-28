@@ -29,7 +29,7 @@ export interface Ui {
   /** Fehlt, solange es nur eine Sprache gibt */
   readonly language: ((l: Prefs['sprache']) => void) | undefined;
   photo(): void;
-  /** Kachel „Film“: zeigt die Kapitel, wo es welche gibt, sonst das Ruhebild */
+  /** Kachel „Film“: zeigt Geschichten und Rundgang zur Wahl, auch während der Rundgang läuft. Ohne Geschichten schaltet sie ihn. */
   film(): void;
   hide(): void;
   surprise(): void;

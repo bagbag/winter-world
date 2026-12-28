@@ -19,7 +19,7 @@ export const schachtel: Model = {
   base: (g) => {
     g.box(W, H, D - 0.5, 0, 0, -0.25, 0x8c2a34, { snow: 0 });
     // Stege zwischen den Fächern, dahinter Seidenpapier
-    g.box(W - 0.1, H - 0.1, 0.04, 0, 0.05, FRONT - 0.48, F.kreme, DRY);
+    g.box(W - 0.1, H - 0.1, 0.04, 0, 0.05, FRONT - 0.475, F.kreme, DRY);
     for (const x of [-1.5, -0.5, 0.5, 1.5]) g.box(0.12, H, 0.5, x * CELL * 0.985, 0, FRONT - 0.25, 0xa8343e, DRY);
     for (const y of [0, ROW, ROW * 2]) g.box(W, 0.12, 0.5, 0, y, FRONT - 0.25, 0xa8343e, { snow: 0 });
     for (const [c, r] of FACH) g.box(1.26, 1.36, 0.1, c * CELL, r * ROW + 0.3, FRONT - 0.42, F.holzHell, DRY);
@@ -55,7 +55,7 @@ export const sechserpack: Model = {
   ...still, name: 'Sechserpack',
   area: { x0: -SECHSERPACK.w / 2, x1: SECHSERPACK.w / 2, z0: -SECHSERPACK.d / 2, z1: SECHSERPACK.d / 2 + 0.7, top: 3.6 },
   base: (g) => {
-    g.box(P * 3 - 0.2, RIM, P * 2 - 0.3, 0, 0, 0, F.pappeDunkel, DRY);
+    g.box(P * 3 - 0.2, RIM - 0.006, P * 2 - 0.3, 0, 0, 0, F.pappeDunkel, DRY);
     for (const [x, z] of CUPS) {
       g.cyl(0.68, 0.48, RIM, x, 0, z, F.pappe, { snow: 0.3 }, 12);
       g.cyl(0.42, 0.66, 0.8, x, RIM + 0.08, z, F.pappe, { snow: 1 }, 12);

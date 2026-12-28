@@ -56,7 +56,7 @@ const base = (g: Geo): void => {
   // Rahmen der offenen Front
   g.box(X1 - X0 + 0.04, 0.3, 0.36, (X0 + X1) / 2 - 0.05, 3.2, ZF - 0.06, C.balken);
   for (const x of [X0 + 0.14, -3.95, X1 - 0.16]) g.box(0.3, 3.2 - FLOOR, 0.34, x, FLOOR, ZF - 0.08, C.balken);
-  for (const x of [X0 + 0.08, -4.8, -2.9, X1 - 0.12]) g.box(0.2, EAVE - 3.5, 0.08, x, 3.5, ZF + 0.03, C.balken, DRY);
+  for (const x of [X0 + 0.08, -4.8, -2.9, X1 - 0.12]) g.box(0.2, EAVE - 3.506, 0.08, x, 3.5, ZF + 0.03, C.balken, DRY);
   g.box(3.6, 0.17, 0.8, -2.3, 0, ZF + 0.5, C.stein);
   g.roof(X1 - X0, RIDGE - EAVE, ZF - ZB, (X0 + X1) / 2, EAVE, ZM, C.putz, DRY);
   // Turm
@@ -131,7 +131,7 @@ const loom = (g: Geo): void => {
     for (const y of [0.35, 1.0]) g.box(0.11, 0.12, 1.5, x, y, 0, C.holzHell);
     g.box(0.11, 0.12, 1.1, x, 2.0, -0.25, C.holzHell);
   }
-  g.box(2.2, 0.13, 0.13, 0, 2.02, -0.75, C.holz);
+  g.box(2.2, 0.13, 0.118, 0, 2.02, -0.75, C.holz);
   g.cyl(0.13, 0.13, 1.95, 0, -0.03, 0.75, C.creme, { rz: Math.PI / 2 }, 12);
   g.cyl(0.17, 0.17, 1.95, 0, 0.12, -0.8, WARE.band, { rz: Math.PI / 2 }, 12);
   // Tuch mit Schafen, die Kette läuft dahinter weiter
@@ -178,7 +178,7 @@ const interior = (g: Geo): void => {
   // Spulenwand
   g.stuff = 'holz';
   for (let y = 0; y < 5; y++) g.box(3.5, 0.06, 0.4, -4.75, 0.75 + y * 0.56, ZB + 0.5, C.holz);
-  for (const x of [-6.5, -4.75, -3]) g.box(0.07, 2.35, 0.4, x, 0.75, ZB + 0.5, C.holz);
+  for (const x of [-6.5, -4.75, -3]) g.box(0.07, 2.356, 0.41, x, 0.744, ZB + 0.5, C.holz);
   for (let y = 0; y < 4; y++) for (let i = 0; i < 9; i++) {
     if (rnd(i, y) < 0.09) continue;
     const c = WOLLE[Math.floor(i / 1.2 + y * 3) % WOLLE.length]!, x = -6.24 + i * 0.37 + (i > 4 ? 0.05 : 0);
@@ -282,7 +282,7 @@ const trim = (g: Geo): void => {
   for (let i = 0; i < 12; i++) { const x = -12.2 + i * 0.46; g.beam([x, 2.6 + (x + 12.2) * 0.187, 2.02], [x + 0.23, 2.6 + (x + 12.43) * 0.187, 2.03], 0.03, C.creme, { snow: 0.3 }); }
   // Bahnseite: Tor, Knopfbeschlag, Garnrollenkisten
   for (const s of [-1, 1]) for (const y of [1.1, 2.2]) stud(g, 0.13, T1 + 0.09, y, -0.6 + s * 0.42, C.senf, Math.PI / 2);
-  g.box(0.03, 1.9, 0.03, T1 + 0.075, 0.8, -0.6, C.dunkel, DRY);
+  g.box(0.03, 1.894, 0.03, T1 + 0.075, 0.8, -0.6, C.dunkel, DRY);
   for (let i = 0; i < 6; i++) g.box(2.68, 0.012, 0.03, T1 + 1.3, 0.795, -2.4 + i * 0.75, C.balken, DRY);
   for (const [a, b] of [[0, 0.1], [0.85, 0]] as const) g.box(a ? 0.06 : 0.99, a ? 0.9 : 0.1, a ? 0.89 : 0.89, T1 + 1.95, a ? 4.73 : 5.1 + b, -0.6, WARE.band, DRY);
   for (let i = 0; i < 3; i++) g.box(0.9, 0.26, 0.36, T1 + 1.3, 0.1 + i * 0.2, 1.75 + 0.35 * (2 - i), C.stein, { snow: 0.8 });

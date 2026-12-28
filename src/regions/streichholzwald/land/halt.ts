@@ -39,7 +39,7 @@ export const briefchen: Model = {
       for (let i = 0; i < 9; i++) g.box(0.3, 1.5, 0.14, -2.04 + i * 0.51, 0.8, 0.72, i % 2 ? C.span : 0xe8c588, DRY).ball(0.25, -2.04 + i * 0.51, 2.53, 0.72, C.kopf, { snow: 0, sy: 1.3, sz: 0.8 }, 7);
       // Deckel: steht hinten auf den Hölzern und ragt als Dach bis über die Bank
       g.box(4.8, 0.12, 2.7, 0, 2.86, -0.1, 0x2f5a86, { snow: 0.25 });
-      g.box(4.8, 0.34, 0.1, 0, 2.6, -1.42, WARE.band, { snow: 0.2 });
+      g.box(4.79, 0.34, 0.1, 0, 2.6, -1.42, WARE.band, { snow: 0.2 });
       for (const s of [-1, 1]) matchstick(g, [s * 2.16, 0, -0.62], [s * 2.16, 2.9, -0.62], 0.17, { snow: 0, head: null });
       g.box(3.9, 0.12, 0.62, 0, 0.42, 0.2, WARE.band, { snow: 0.05 });
       for (const s of [-1, 1]) g.box(0.16, 0.42, 0.5, s * 1.6, 0, 0.22, C.balken, DRY);
@@ -57,7 +57,7 @@ export const briefchen: Model = {
       // Heftklammer
       g.box(1.1, 0.07, 0.05, 1.5, 0.62, 0.91, C.stahl, DRY);
       // Reibfläche, vorsorglich umwickelt
-      g.box(0.5, 0.36, 0.42, -1.55, 0.54, 0.24, 0x6f4a3a, DRY).box(0.54, 0.12, 0.46, -1.55, 0.6, 0.24, WARE.mehl, DRY).box(0.54, 0.12, 0.46, -1.55, 0.78, 0.24, WARE.glas, DRY);
+      g.box(0.5, 0.36, 0.42, -1.55, 0.54, 0.24, 0x6f4a3a, DRY).box(0.54, 0.12, 0.46, -1.55, 0.6, 0.24, WARE.mehl, DRY).box(0.54, 0.12, 0.46, -1.55, 0.76, 0.24, WARE.glas, DRY);
       g.add(lathe([[0.1, 0], [0.13, 0.24], [0.11, 0.25]], 9), 1.45, 0.54, 0.2, 1, 1, 1, WARE.papier, DRY);
       g.ball(0.13, 0, 2.5, -0.5, 0xffdca0, { snow: 0, glow: 1.8 }, 8);
     });

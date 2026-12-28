@@ -69,7 +69,7 @@ export const schublade: Model<SchubladeState> = {
     for (const s of [-1, 1]) g.box(T, H - 2 * T, L, s * (W / 2 - T / 2), Y + T, 0, 0xd2a45e, { snow: 0, glow: 0.04 });
     for (const s of [-1, 1]) {
       g.box(0.05, H - 1, L - 0.5, s * (W / 2 + 0.02), Y + 0.5, 0, 0x4a2b26, { snow: 0, glow: 0.05 });
-      for (const z of [-1, 1]) g.box(W + 0.05, 0.05, 0.3, 0, Y + H - 0.025, z * (L / 2 - 0.15), WARE.papier, { snow: 0.1 });
+      for (const z of [-1, 1]) g.box(W + 0.05, 0.05, 0.3, 0, Y + H - 0.025, z * (L / 2 - 0.155), WARE.papier, { snow: 0.1 });
     }
     g.at(0, Y + H, 0, 0, () => label(g, W - 0.5, L - 0.8));
     // Laufrost für die Lade
@@ -86,7 +86,11 @@ export const schublade: Model<SchubladeState> = {
     // Reibfläche: Körnung, abgesperrt und mit Decke entschärft
     for (const s of [-1, 1]) {
       const x = s * (W / 2 + 0.05);
-      for (let i = 0; i < 90; i++) g.box(0.02, 0.06, 0.06 + rng() * 0.12, x, Y + 0.6 + rng() * (H - 1.3), rng.range(-6.1, 6.1), rng() < 0.5 ? 0x6b433a : 0x2f1a18, DRY);
+      for (let i = 0; i < 90; i++) {
+        const lang = 0.06 + rng() * 0.12, y = Y + 0.6 + rng() * (H - 1.3), z = rng.range(-6.1, 6.1), hell = rng() < 0.5;
+        // Helle Körner stehen vor den dunklen, damit sich überlappende nicht streiten.
+        g.box(0.02, 0.06, lang, x + (hell ? s * 0.003 : 0), y, z, hell ? 0x6b433a : 0x2f1a18, DRY);
+      }
       for (let i = 0; i < 7; i++) g.box(0.12, 0.95, 0.12, x + s * 1.2, -0.1, -6 + i * 2, C.spanDunkel);
       // Links bleibt das vordere Feld offen: dort lehnt die Leiter.
       for (let i = 0; i < (s < 0 ? 5 : 6); i++) for (let k = 0; k < 4; k++) {
@@ -120,7 +124,7 @@ export const schublade: Model<SchubladeState> = {
     for (const s of [-1, 1]) g.beam([rx + s * 0.6, 0, L / 2 - 0.7], [rx + s * 0.6, 3, L / 2 + 2.9], 0.07, C.balken, DRY);
     for (const [x, z] of [[0.78, -1.5], [0.78, 0], [0.78, 1.5], [-0.6, 1.62]] as const) g.box(0.1, 0.95, 0.1, rx + x, 3.1, L / 2 + 4.6 + z, C.spanDunkel);
     g.box(0.12, 0.1, 3.3, rx + 0.78, 4.02, L / 2 + 4.6, C.span);
-    g.box(1.5, 0.1, 0.12, rx + 0.1, 4.02, L / 2 + 6.22, C.span);
+    g.box(1.49, 0.1, 0.12, rx + 0.105, 4.02, L / 2 + 6.22, C.span);
     // Leiter ans Dach, Besen und zusammengefegter Schnee
     for (const s of [-1, 1]) g.beam([-W / 2 - 1.35, 0, 5.2 + s * 0.3], [-W / 2 + 0.05, Y + H + 0.7, 5.2 + s * 0.3], 0.05, C.span, DRY);
     for (let i = 1; i < 14; i++) g.beam([-W / 2 - 1.35 + i * 0.1, i * 0.492, 4.9], [-W / 2 - 1.35 + i * 0.1, i * 0.492, 5.5], 0.035, C.spanDunkel, DRY);
@@ -179,7 +183,7 @@ export const schublade: Model<SchubladeState> = {
       name: 'stapel', at: [0, Y + T + 0.21, 0],
       // Dehnt sich in der Höhe, darum nur Senkrechtes: vorn Säulen aus Köpfen
       draw: (g) => {
-        g.box(TW - 2 * WALL - 0.1, 1, TL - 1.5, 0, 0, -0.3, C.spanDunkel);
+        g.box(TW - 2 * WALL - 0.1, 0.99, TL - 1.5, 0, 0, -0.3, C.spanDunkel);
         for (let i = 0; i < 15; i++) g.cyl(0.26, 0.26, 1, (i / 14 - 0.5) * (TW - 2 * WALL - 0.7), 0, TL / 2 - 1.05, i % 2 ? C.kopf : 0xa8201a, DRY, 8);
       },
     },

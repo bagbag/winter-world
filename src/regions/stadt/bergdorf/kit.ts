@@ -180,7 +180,7 @@ export function wallCore(g: Geo, pts: readonly WallPoint[], ground: Ground): voi
     const foot = Math.min(...[a, b].flatMap((p) => [0, THICK].map((o) => ground(p.x + nx * o, p.z + nz * o)))) - 0.25, top = (a.top + b.top) / 2;
     if (top - foot < 0.3) continue;
     g.box(l + 0.08, top - foot - 0.08, THICK, (a.x + b.x) / 2, foot, (a.z + b.z) / 2, C.steinDunkel, { ry, snow: 0.4 });
-    g.box(l + 0.02, 0.13, THICK + 0.14, (a.x + b.x) / 2, top - 0.1, (a.z + b.z) / 2, STEINE[(i * 3) % 5]!, { ry, rz: Math.atan2(b.top - a.top, l) });
+    g.box(l + 0.02, 0.13, THICK + 0.14 + (i % 2) * 0.009, (a.x + b.x) / 2, top - 0.1 + (i % 2) * 0.005, (a.z + b.z) / 2, STEINE[(i * 3) % 5]!, { ry, rz: Math.atan2(b.top - a.top, l) });
   }
 }
 /** Steine der Sichtseite in durchlaufenden Lagen, unabhängig von den Stützpunkten der Mauer */

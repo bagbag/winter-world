@@ -12,7 +12,7 @@ import { World } from '../src/sim/world.ts';
 import { ANKLE, B, HIP, J, STRIDE, newGrip, solve } from '../src/view/folk/skeleton.ts';
 
 const GAITS: Gait[] = ['munter', 'gemütlich', 'eilig', 'würdig', 'schlurft', 'hüpft', 'watschelt', 'stapft'];
-const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'schuh', 'schreck', 'horcht', 'hebel', 'nachwink', 'seufz', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'gähn', 'speist', 'werkelt', 'liegt', 'daumen', 'steckt'];
+const ACTS: Act[] = ['steh', 'geh', 'schau', 'sitz', 'wink', 'arbeit', 'reit', 'ski', 'singt', 'bläst', 'eis', 'renn', 'schuh', 'schreck', 'horcht', 'hebel', 'nachwink', 'seufz', 'trag', 'schieb', 'zieh', 'iss', 'trink', 'plauder', 'tanz', 'lach', 'stolper', 'hinfall', 'wirf', 'jubel', 'strick', 'frier', 'schlaf', 'gähn', 'speist', 'werkelt', 'liegt', 'daumen', 'steckt', 'beugt', 'angelehnt', 'hochschau', 'zuckt', 'fängt', 'beschaut', 'verneigt'];
 const SPECIES: Species[] = ['hund', 'dackel', 'spitz', 'katze', 'reh', 'hirsch', 'fuchs', 'pferd', 'schaf', 'bommelschaf', 'ziege'];
 const ctx = (o: Partial<Ctx>): Ctx => ({ time: 5, seed: 0.3, gait: 'munter', mood: 'ruhig', hold: '', carry: false, step: 0, speed: 0, since: 1, spin: 0, ...o });
 /** Punkt der Ruhelage nach der Haltung */
@@ -75,7 +75,7 @@ test('Hufe und Pfoten rutschen nicht', () => {
 
 test('Jede Haltung mit jeder Handsache ergibt ein heiles Gerippe über dem Boden', () => {
   const j = newJoints(), out = new Float32Array(STRIDE), grip = newGrip();
-  for (const act of ACTS) for (const hold of ['', ...Object.keys(ITEMS)]) for (const since of [0, 0.6, 1.3, 4]) {
+  for (const act of ACTS) for (const hold of ['', 'lamm', ...Object.keys(ITEMS)]) for (const since of [0, 0.6, 1.3, 4]) {
     strike(j, act, ctx({ hold, since, time: 9 + since }));
     solve(j, { girth: 1.1, head: 1 }, out, 0, grip);
     assert.ok(out.every(Number.isFinite), `${act} mit ${hold}`);

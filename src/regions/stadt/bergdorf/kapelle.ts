@@ -15,13 +15,13 @@ export const kapelleOffen = (hour: number): number => (hour > 7 && hour < 20.7 ?
 /** Schiff 2,7 × 4, Turm vorn, Tür bei (0; 2,2): dieselben Maße wie bisher. */
 const NW = 2.7, TZ = 1.6, TW = 1.18, SHAFT = 4.15, BELL = 5.18;
 /** Andachtsnische hinter der Tür: halbe Breite, Boden, Ansatz des Gewölbes, Scheitel, Rückwand, Schwelle */
-const NI = { b: 0.388, y0: 0.18, y1: 1.2, top: 1.59, z0: 0.45, z1: TZ + TW / 2 - 0.03 } as const;
+const NI = { b: 0.385, y0: 0.18, y1: 1.2, top: 1.59, z0: 0.45, z1: TZ + TW / 2 - 0.03 } as const;
 const onion = [[0.76, 0], [0.78, 0.05], [0.62, 0.15], [0.45, 0.29], [0.42, 0.38], [0.6, 0.56], [0.7, 0.78], [0.66, 1], [0.46, 1.26], [0.24, 1.48], [0.11, 1.72], [0.06, 2.0]] as const;
 
 function base(g: Geo): void {
   // Schiff
   // Hinter der Tür bleibt der Bau für die Nische hohl.
-  g.box(NW + 0.22, 0.75, NI.z0 + 2.15, 0, -0.35, (NI.z0 - 2.15) / 2, C.steinDunkel);
+  g.box(NW + 0.22, 0.75, NI.z0 + 2.145, 0, -0.35, (NI.z0 - 2.155) / 2, C.steinDunkel);
   g.box(NW, 2.35, NI.z0 + 1.98, 0, 0.1, (NI.z0 - 1.98) / 2, C.putz);
   for (const s of [-1, 1]) {
     g.box(1.06, 0.75, 2.05 - NI.z0, s * 0.93, -0.35, (2.05 + NI.z0) / 2, C.steinDunkel);
@@ -70,8 +70,8 @@ function detail(g: Geo): void {
   // Ecksteine am Turm
   for (const s of [-1, 1]) for (let i = 0; i < 10; i++) g.box(i % 2 ? 0.17 : 0.27, 0.19, 0.03, s * (TW / 2 - (i % 2 ? 0.075 : 0.125)), 0.36 + i * 0.37, TZ + TW / 2 + 0.005, i % 3 ? C.steinWarm : C.stein, { snow: 0.3 });
   // Türrahmen, Vordach und Laterne
-  for (const s of [-1, 1]) g.box(0.1, 1.55, 0.08, s * 0.41, 0.12, TZ + TW / 2 + 0.03, C.holzDunkel, DRY);
-  g.box(0.95, 0.12, 0.1, 0, 1.6, TZ + TW / 2 + 0.03, C.holzDunkel, DRY);
+  for (const s of [-1, 1]) g.box(0.1, 1.55, 0.08, s * 0.41, 0.12, TZ + TW / 2 + 0.025, C.holzDunkel, DRY);
+  g.box(0.95, 0.12, 0.1, 0, 1.595, TZ + TW / 2 + 0.03, C.holzDunkel, DRY);
   g.at(0, 0, 2.42, 0, () => {
     gable(g, 1.3, 0.62, 0.36, 1.78, 0, C.schindel, { t: 0.06, snow2: 0.12, snow: 0.2 });
     for (const s of [-1, 1]) g.beam([s * 0.5, 1.4, -0.2], [s * 0.5, 1.82, 0.18], 0.035, C.holzDunkel, DRY);
@@ -81,7 +81,7 @@ function detail(g: Geo): void {
   // Fensterlaibungen mit Rundbogen und Schneebank
   for (const s of [-1, 1]) for (const z of [-1.15, 0.15]) g.at(s * (NW / 2 + 0.01), 0.72, z, (s * Math.PI) / 2, () => {
     for (const k of [-1, 1]) g.box(0.1, 1.22, 0.07, k * 0.35, 0.02, 0.02, C.steinWarm, DRY);
-    for (let i = 0; i < 5; i++) { const a = ((i + 0.5) / 5) * Math.PI; g.box(0.23, 0.11, 0.09, Math.cos(a) * 0.35, 1.2 + Math.sin(a) * 0.2, 0.02, i === 2 ? C.stein : C.steinWarm, { rz: a - Math.PI / 2, snow: 0.4 }); }
+    for (let i = 0; i < 5; i++) { const a = ((i + 0.5) / 5) * Math.PI; g.box(0.23, 0.11, i === 2 ? 0.098 : 0.09, Math.cos(a) * 0.35, 1.2 + Math.sin(a) * 0.2, 0.02, i === 2 ? C.stein : C.steinWarm, { rz: a - Math.PI / 2, snow: 0.4 }); }
     g.box(0.9, 0.08, 0.18, 0, -0.06, 0.06, C.steinWarm);
   });
   // Rückwand: Rundfenster
@@ -90,7 +90,7 @@ function detail(g: Geo): void {
   // Zifferloser Turm: kleiner Schlitz, Schindelschürze der Glockenstube
   g.box(0.14, 0.42, 0.03, 0, 2.65, TZ + TW / 2 + 0.005, 0xffc46a, { glow: 1.4, snow: 0 });
   for (const s of [0, 1, 2, 3]) g.at(0, SHAFT + 0.12, TZ, (s * Math.PI) / 2, () => {
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) g.box(0.15, 0.15, 0.025, (i - 3) * 0.17, -0.02 + r * 0.115, 0.6 - r * 0.012, [C.schindelRot, 0x7a3428, 0x9c4a3a][(i * 2 + r) % 3]!, { rx: -0.1, snow: 0.05 });
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) g.box(r ? 0.142 : 0.16, 0.15, 0.025, (i - 3) * 0.17, -0.02 + r * 0.115, 0.6 - r * 0.007, [C.schindelRot, 0x7a3428, 0x9c4a3a][(i * 2 + r) % 3]!, { rx: -0.1, snow: 0.05 });
     // Bogenbretter zwischen den Pfosten
     for (const k of [-1, 1]) g.beam([k * 0.45, 5.12 - SHAFT, 0.53], [k * 0.18, 5.35 - SHAFT, 0.53], 0.04, C.holz, DRY);
   });
@@ -136,7 +136,7 @@ function haut(g: Geo): void {
   }
   quads(g, decke, blau, putz); quads(g, hinten, blau, putz); quads(g, stirn, weiss, putz);
   // Gemalter Sockel
-  quads(g, [[[-NB + 0.003, y0, z1], [-NB + 0.003, y0, z0], [-NB + 0.003, y0 + 0.3, z0], [-NB + 0.003, y0 + 0.3, z1]], [[NB - 0.003, y0, z0], [NB - 0.003, y0, z1], [NB - 0.003, y0 + 0.3, z1], [NB - 0.003, y0 + 0.3, z0]]], 0x8c3f30, putz);
+  quads(g, [[[-NB + 0.004, y0, z1], [-NB + 0.004, y0, z0], [-NB + 0.004, y0 + 0.3, z0], [-NB + 0.004, y0 + 0.3, z1]], [[NB - 0.004, y0, z0], [NB - 0.004, y0, z1], [NB - 0.004, y0 + 0.3, z1], [NB - 0.004, y0 + 0.3, z0]]], 0x8c3f30, putz);
 }
 
 /** Geschnitzte Ziege, wo sonst das Schaf stünde */

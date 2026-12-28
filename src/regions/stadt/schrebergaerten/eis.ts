@@ -62,7 +62,7 @@ export const eisgarten: Model<Zeit> = {
     // Eisstiele, oben rund, manche mit Farbresten
     around(0.29, (x, z, ry, _, i) => g.at(x, 0, z, ry, () => cut(g, [[-0.085, 0], [0.085, 0], [0.085, 0.66], [0.045, 0.745], [-0.045, 0.745], [-0.085, 0.66]], 0.03, 0, (i * 7) % 3 * 0.025, 0.02, tone(0xe3c08d, 0.9 + ((i * 5) % 4) * 0.05), DRY)));
     around(1.5, (x, z, ry, l) => g.at(x, 0, z, ry, () => g.box(l, 0.05, 0.03, 0, 0.36, -0.01, 0xcfa56e, { snow: 0.6 })));
-    for (const [x, z] of posts) { g.box(0.2, 0.9, 0.2, x, 0, z, KLAR, EIS); g.cone(0.15, 0.2, x, 0.9, z, HELL, EIS, 4); }
+    for (const [x, z] of posts) { g.box(0.2, 0.905, 0.2, x, -0.005, z, KLAR, EIS); g.cone(0.15, 0.2, x, 0.9, z, HELL, EIS, 4); }
     g.at(HX, 0, HZ, 0, () => {
       rohbau(g, LAUBE, 'außen');
       const x = HW / 2 + 0.2;
@@ -119,7 +119,7 @@ export const eisgarten: Model<Zeit> = {
     // Schlitten mit dem nächsten Block, Säge lehnt daran
     g.at(0.15, 0, 0.35, 0.8, () => { for (const s of [-1, 1]) { line(g, [[s * 0.2, 0.05, -0.5], [s * 0.2, 0.05, 0.42], [s * 0.2, 0.2, 0.6]], 0.026, C.rot); } times(4, (i) => g.box(0.46, 0.03, 0.12, 0, 0.13, -0.38 + i * 0.22, C.hell)); g.box(0.36, 0.28, 0.4, 0, 0.16, -0.05, TIEF, EIS); line(g, [[0, 0.18, 0.6], [0.1, 0.05, 0.85], [0.3, 0.03, 0.95]], 0.012, C.stroh, DRY); });
     // Decke und Kissen auf dem Thron, sonst sitzt da keiner
-    g.at(-2.3, 0, -1.0, 0.45, () => { g.box(0.42, 0.06, 0.4, 0, 0.36, 0.06, 0xb0574a, DRY); g.box(0.42, 0.3, 0.03, 0, 0.12, 0.31, 0xb0574a, DRY); times(3, (i) => g.box(0.425, 0.03, 0.034, 0, 0.16 + i * 0.09, 0.312, C.creme, DRY)); });
+    g.at(-2.3, 0, -1.0, 0.45, () => { g.box(0.42, 0.06, 0.4, 0, 0.36, 0.06, 0xb0574a, DRY); g.box(0.42, 0.3, 0.03, 0, 0.12, 0.31, 0xb0574a, DRY); times(3, (i) => g.box(0.425, 0.03, 0.034, 0, 0.16 + i * 0.09, 0.315, C.creme, DRY)); });
     kerze(g, -2.5, 0, 2.95, 0.42, 0xff9a5a); kerze(g, -2.15, 0, 3.05, 0.28, 0x7ad0ff); kerze(g, 0.45, 0, 2.95, 0.36, 0xc58aff); kerze(g, -0.75, 0, -3.1, 0.4, 0xffb765); kerze(g, 0.62, 0, 2.85, 0.24, 0xff9a5a);
     schneehaufen(g, -0.25, 2.75, 0.4, 0.2);
     // Kleiner Pinguin aus Eis, der erste Versuch

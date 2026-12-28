@@ -21,7 +21,7 @@ export const halt: Model = {
       g.box(L - e, 0.13, D - e, 0, i * 0.2 - 0.02, 0, C.gipsBruch, DRY).box(L - e + 0.03, 0.07, D - e + 0.03, 0, i * 0.2 + 0.11, 0, KARTON, { snow: 0 });
     }
     g.box(L, 0.03, D, 0, Y - 0.03, 0, C.gipsBruch, { snow: 0.35 });
-    g.box(L, 0.03, 0.16, 0, Y - 0.018, -D / 2 + 0.5, C.salz, DRY);
+    g.box(L - 0.01, 0.03, 0.16, 0, Y - 0.018, -D / 2 + 0.5, C.salz, DRY);
     for (let i = 0; i < 2; i++) g.box(1.8, 0.2 + i * 0.2, 0.45, tx, 0, D / 2 + 0.675 - i * 0.45, C.gips, { snow: 0.3 });
     // Halle: außen glatt gestrichen, innen sieht man die Wicklung
     sheet(g, 12, 7, huelle(0.12), C.gipsBruch, { flip: true, snow: 0.45, tint: (u, v) => 0.93 + 0.07 * Math.cos(u * 75 + v * 5) });

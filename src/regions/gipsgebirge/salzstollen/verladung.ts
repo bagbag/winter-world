@@ -22,7 +22,7 @@ export const verladung: Model<LoeffelState> = {
     // Bahnsteig aus Zuckerstücken, Kante zum Gleis
     g.box(10.4, 0.62, 3.6, 0, -0.1, -0.5, C.gipsSchatten);
     g.box(10.6, 0.16, 3.8, 0, 0.52, -0.5, C.gipsBruch, { snow: 0.7 });
-    g.box(10.6, 0.05, 0.22, 0, 0.67, -2.2, C.salz, { snow: 0.2 });
+    g.box(10.59, 0.05, 0.22, 0, 0.67, -2.2, C.salz, { snow: 0.2 });
     // Drehsäule: umgedrehter Kerzenständer
     turn(g, [[1.05, 0.66], [1.05, 0.82], [0.7, 0.95], [0.34, 1.15], [0.24, 1.6], [0.36, 1.85], [0.36, 2.0], [0.22, 2.2], [0.2, 2.8], [0.34, 2.95], [0.34, 3.08]], 0, 0, 0, C.messing, { seg: 18, soft: true, snow: 0.2 });
     // Stufen zum Hof
@@ -30,7 +30,7 @@ export const verladung: Model<LoeffelState> = {
     for (const x of [-4.6, 4.6]) { g.cyl(0.07, 0.09, 2.6, x, 0.66, 0.9, C.petrol, {}, 7); g.beam([x, 3.2, 0.95], [x, 3.35, -0.4], 0.05, C.petrol); g.cone(0.38, 0.26, x, 3.02, -0.4, C.petrol, {}, 12); g.ball(0.14, x, 3.02, -0.4, LIT, { snow: 0, glow: 3 }, 8); }
   },
   detail: (g) => {
-    for (let i = 0; i < 9; i++) g.box(0.03, 0.03, 3.8, -4.6 + i * 1.15, 0.665, -0.5, C.gipsSchatten, { snow: 0.4 });
+    for (let i = 0; i < 9; i++) g.box(0.03, 0.03, 3.79, -4.6 + i * 1.15, 0.665, -0.5, C.gipsSchatten, { snow: 0.4 });
     for (let i = 0; i < 14; i++) g.box(0.68, 0.5, 0.06, -4.8 + i * 0.74, 0.0, 1.3, i % 2 ? C.gipsBruch : 0xd9d2c5, { snow: 0.2 });
     // Sicherungskasten am rechten Mast. Drinnen steckt, was gerade da war.
     g.box(0.44, 0.56, 0.16, 4.6, 1.35, 0.78, C.petrol, { snow: 0.3 });
@@ -49,7 +49,7 @@ export const verladung: Model<LoeffelState> = {
     });
     // Frachtbriefe an der Wäscheklammer, Salzspuren an der Kante, Rollwagen
     g.at(-3.4, 0.68, -0.4, -0.3, () => { g.cyl(0.04, 0.04, 1.2, 0, 0, 0, C.eisen, DRY, 6); for (const s of [-1, 1]) stick(g, 0.62, 0.1, 0.05, 0, 1.24, s * 0.05, C.holz, { rz: Math.PI / 2, rx: s * 0.06, snow: 0 }); for (let i = 0; i < 3; i++) { g.box(0.42, 0.56, 0.01, 0.05 * i - 0.05, 0.5 - i * 0.02, 0.1 + i * 0.015, C.gipsBruch, { snow: 0, rz: (i - 1) * 0.1 }); } for (let i = 0; i < 4; i++) patch(g, 0.28, 0.03, 0.05, 0.94 - i * 0.08, 0.138, C.petrolDunkel, { rz: 0.1 }); });
-    for (let i = 0; i < 34; i++) g.box(0.08, 0.06, 0.08, (jit(i, 1) - 0.5) * 3.4, 0.67, -2.2 + jit(i, 2) * 2, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 });
+    for (let i = 0; i < 34; i++) g.box(0.08, 0.06, 0.08, (jit(i, 1) - 0.5) * 3.4, i % 3 ? 0.67 : 0.6715, -2.2 + jit(i, 2) * 2, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 });
     g.at(-2.3, 0.68, -1.4, 0.2, () => { g.box(1.2, 0.08, 0.7, 0, 0.22, 0, C.holz, DRY); for (const x of [-0.42, 0.42]) for (const z of [-0.3, 0.3]) g.cyl(0.12, 0.12, 0.06, x, 0.09, z, C.eisen, { rx: Math.PI / 2, snow: 0 }, 10); line(g, [[0.6, 0.26, 0], [1.0, 0.9, 0], [1.0, 0.9, 0.2]], 0.03, C.eisen); for (let i = 0; i < 3; i++) g.box(0.3, 0.3, 0.3, -0.38 + i * 0.36, 0.3, (i % 2) * 0.1, C.creme, { ry: i * 0.2, snow: 0.3 }); });
   },
   parts: [

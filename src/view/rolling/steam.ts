@@ -39,7 +39,7 @@ const chassis: Draw = (g) => {
     soft(g, 0.3, 0.2, 0.5, s * 0.66, AXLE + 0.15, 1.76, BLACK, shiny(0.35), 0.04);
     // Gleitbahn des Kreuzkopfs
     for (const y of [0.075, -0.1]) g.box(0.05, 0.025, 0.62, s * MAIN_X, AXLE + y, 1.14, STEEL, shiny(0.9));
-    g.box(0.12, 0.34, 0.05, s * 0.7, AXLE - 0.12, 0.82, RED);
+    g.box(0.12, 0.36, 0.05, s * 0.7, AXLE - 0.12, 0.82, RED);
     // Bremsklötze und Sandrohre
     for (const z of [0.95, MID, -1.25]) {
       g.box(0.05, 0.24, 0.05, s * 0.54, AXLE - 0.2, z - R - 0.05, 0x3a3d42, { rx: 0.12 });
@@ -102,7 +102,7 @@ const boiler: Draw = (g) => {
   // Umlaufblech mit roter Kante, Laufstange, Leitungen
   for (const s of [-1, 1]) {
     g.box(0.42, 0.045, 3.95, s * 0.6, 1.1, 0.7, BLACK, shiny(0.3));
-    g.box(0.03, 0.08, 3.95, s * 0.8, 1.07, 0.7, RED, shiny(0.35));
+    g.box(0.03, 0.08, 3.96, s * 0.8, 1.07, 0.7, RED, shiny(0.35));
     rod(g, [s * (BR + 0.09), BOILER + 0.14, -1.2], [s * (BR + 0.09), BOILER + 0.14, 2.2], 0.016, BRASS, shiny(1));
     for (const z of [-0.8, 0.3, 1.4, 2.15]) rod(g, [s * BR * 0.95, BOILER + 0.14, z], [s * (BR + 0.09), BOILER + 0.14, z], 0.014, BRASS, shiny(1));
     g.cyl(0.13, 0.13, 0.8, s * 0.6, 0.86, 0.1, BLACK, shiny(0.35, { rx: Math.PI / 2 }), 10);
@@ -117,7 +117,7 @@ const boiler: Draw = (g) => {
   g.cyl(0.08, 0.08, 0.2, -0.62, 1.44, 1.2, BRASS, shiny(1), 10);
   // Pufferbohle
   soft(g, 1.56, 0.26, 0.12, 0, 0.62, 2.68, RED, shiny(0.35), 0.03);
-  g.box(1.52, 0.03, 0.4, 0, 1.1, 2.5, BLACK);
+  g.box(1.52, 0.035, 0.4, 0, 1.095, 2.5, BLACK);
   g.box(1.3, 0.24, 0.05, 0, 0.88, 2.62, BLACK);
   text(g, '24-12', 0, 0.75, 2.745, 0.11, 0, CREAM);
   for (const [x, y] of [[-0.5, 1.26], [0.5, 1.26]] as const) lamp(g, x, y, 2.6);
@@ -147,7 +147,7 @@ const cab: Draw = (g) => {
     g.box(0.05, 0.13, CL, x, 2.22, CZ, BLACK, shiny(0.35));
     for (const [z, w] of [[z1 - 0.07, 0.14], [CZ + 0.02, 0.09], [z0 + 0.05, 0.1]] as const) g.box(0.05, 0.52, w, x, 1.74, z, BLACK, shiny(0.35));
     g.box(0.06, 0.035, CL + 0.02, x + s * 0.01, 1.71, CZ, BRASS, shiny(1));
-    g.box(0.1, 0.05, 0.72, x + s * 0.03, 1.73, CZ + 0.33, 0x6a3f26);
+    g.box(0.1, 0.055, 0.72, x + s * 0.03, 1.73, CZ + 0.33, 0x6a3f26);
     // Zierlinie und Nummernschild
     for (const y of [1.12, 1.6]) g.box(0.01, 0.018, CL - 0.16, x + s * 0.026, y, CZ, BRASS, shiny(1));
     for (const z of [z0 + 0.08, z1 - 0.08]) g.box(0.01, 0.49, 0.018, x + s * 0.026, 1.12, z, BRASS, shiny(1));
@@ -160,11 +160,11 @@ const cab: Draw = (g) => {
     // Stirnwand mit Fenster
     g.box(0.5, 0.74, 0.045, s * 0.54, FLOOR - 0.02, z1, BLACK, shiny(0.35));
     g.box(0.09, 0.5, 0.045, s * 0.745, 1.76, z1, BLACK, shiny(0.35));
-    g.box(0.08, 0.5, 0.045, s * 0.36, 1.76, z1, BLACK);
+    g.box(0.08, 0.5, 0.045, s * 0.36, 1.76, z1, BLACK, shiny(0.35));
     rim(g, 0.02, 0.008, s * 0.55, 1.76, z1 + 0.03, BRASS);
   }
   g.box(CW, 0.14, 0.045, 0, 2.22, z1, BLACK, shiny(0.35));
-  g.box(0.7, 0.2, 0.045, 0, 2.06, z1, BLACK);
+  g.box(0.7, 0.2, 0.045, 0, 2.06, z1, BLACK, shiny(0.35));
   vault(g, CW + 0.12, 0.2, CL + 0.42, 0.06, 2.34, CZ - 0.06, 0x3a4844, shiny(0.25));
   g.box(0.5, 0.05, 0.4, 0, 2.6, CZ, 0x2f3b38);
   // Lichterkette an der Dachkante

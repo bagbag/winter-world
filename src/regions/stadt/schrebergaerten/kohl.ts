@@ -24,7 +24,7 @@ function kopf(g: Geo): void {
   // Innere Blätter legen sich übereinander und schließen den Kopf
   times(3, (i) => blatt(g, i * 2.094 + 0.5, -0.1, 1.95, 1.5, R * (0.83 + i * 0.012), 0.015, [0xa9c97e, 0x9cc070, 0xb4d08a][i]!, 7, 5, false));
   times(5, (i) => blatt(g, i * 1.257 + 0.2, -0.3, 1.3, 0.95, R * 0.9, 0.09, 0x86b25e, 7, 5, false));
-  times(6, (i) => blatt(g, i * 1.047 + 0.65, -0.8, 0.8, 0.78, R * 0.98, 0.24, GRUEN, 7, 5));
+  times(6, (i) => blatt(g, i * 1.047 + 0.65, -0.8, 0.8, 0.78, R * (0.98 + (i % 2) * 0.007), 0.24, GRUEN, 7, 5));
   times(7, (i) => blatt(g, i * 0.898, -1.05, 0.12, 0.68, R * 1.02, 0.44, 0x55873f, 7, 4));
   // Rippen auf den äußeren Blättern
   for (const [n, d, o, r] of [[6, 1.047, 0.65, 1.0]] as const) times(n, (i) => {
@@ -118,7 +118,7 @@ export const kohlgarten: Model<Zeit> = {
     for (const [x, z] of posts) { g.box(0.12, 0.86, 0.12, x, 0, z, C.dunkel); g.box(0.17, 0.05, 0.17, x, 0.86, z, C.schnee); }
     // Beet mit Brettern
     g.box(3.2, 0.2, 3, 0.95, 0, 1.55, C.erde, { snow: 0.45 });
-    for (const [w, d, x, z] of [[3.3, 0.08, 0.95, 3.05], [3.3, 0.08, 0.95, 0.05], [0.08, 3, -0.68, 1.55], [0.08, 3, 2.58, 1.55]] as const) g.box(w, 0.28, d, x, 0, z, C.holz);
+    for (const [w, d, x, z] of [[3.3, 0.08, 0.95, 3.05], [3.3, 0.08, 0.95, 0.05], [0.08, 3, -0.68, 1.55], [0.08, 3, 2.58, 1.55]] as const) g.box(w, 0.285, d, x, -0.005, z, C.holz);
     // Messlatte, höher als jedes Haus im Garten
     g.at(LATTE[0], 0, LATTE[2], 0, () => {
       times(12, (i) => g.box(0.26, 0.25, 0.07, 0, 0.1 + i * 0.25, 0, i % 2 ? C.rot : C.creme, DRY));

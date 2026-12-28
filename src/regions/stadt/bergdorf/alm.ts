@@ -34,12 +34,12 @@ function roof(g: Geo): void {
 }
 function base(g: Geo): void {
   g.box(W + 0.12, 0.9, D + 0.12, 0, -0.6, 0, C.steinDunkel, { snow: 0.3 });
-  g.box(W, 0.06, D, 0, F - 0.03, 0, C.holz, DRY);
+  g.box(W, 0.06, D - 0.03, 0, F - 0.03, -0.015, C.holz, DRY);
   // Rück- und Seitenwände; vorn ist die Alm aufgeschnitten. Die Innenhaut steht davor, sie gehört zum Raum.
-  g.box(W, H, 0.1, 0, F, BACK + 0.05, WALL[0]!, DRY);
-  for (const s of [-1, 1]) g.box(0.1, H, D, s * (W / 2 - 0.05), F, 0, WALL[1]!, DRY);
+  g.box(W, H - 0.006, 0.1, 0, F, BACK + 0.05, WALL[0]!, DRY);
+  for (const s of [-1, 1]) g.box(0.1, H, D - 0.02, s * (W / 2 - 0.05), F, 0, WALL[1]!, DRY);
   // Giebel
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.12, 0.24, D * (1 - (i + 0.35) / 4), s * (W / 2 - 0.06), top + i * 0.21, 0, WALL[i % 2]!, DRY);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.115, i < 3 ? 0.21 : 0.24, D * (1 - (i + 0.35) / 4), s * (W / 2 - 0.0575), top + i * 0.21, 0, WALL[i % 2]!, DRY);
   // Pfosten und Schwelle vorn
   for (const x of [-W / 2 + 0.09, MID, W / 2 - 0.09]) g.box(0.16, H, 0.16, x, F, FRONT - 0.08, C.holzDunkel, DRY);
   g.box(W + 0.5, 0.2, 0.18, 0, top - 0.12, FRONT - 0.08, C.holzDunkel, DRY);
@@ -63,7 +63,7 @@ function detail(g: Geo): void {
   for (const s of [-1, 1]) {
     const n = 26;
     for (let i = 0; i < n; i++) {
-      const l = 0.26 + noise2(i * 1.9, s * 4) * 0.12, c = SPAN / 2 - (l / 2 - 0.05) * Math.cos(a);
+      const l = 0.26 + noise2(i * 1.9, s * 4) * 0.12, c = SPAN / 2 - (l / 2 - 0.058) * Math.cos(a);
       g.box((W + 0.7) / n - 0.015, 0.035, l, ((i + 0.5) / n - 0.5) * (W + 0.7), top + RISE * (1 - c / (SPAN / 2)) + 0.035, s * c, [C.schindel, 0x7d6755, 0x5e4c3e][(i * 5 + (s > 0 ? 1 : 0)) % 3]!, { rx: s * a, snow: 0.25 });
     }
     const z = s * SPAN * 0.33;
@@ -99,7 +99,7 @@ const HOLZ = { stuff: 'holz' } as const, METALL = { stuff: 'metall' } as const, 
 
 /** Innenhaut: Bretter an Wand, Boden und Heubodendecke; sie trägt den Raum schon von weitem. */
 function haut(g: Geo): void {
-  const bretter = { stuff: 'bretter' } as const, y = F + 0.032;
+  const bretter = { stuff: 'bretter' } as const, y = F + 0.035;
   for (const [a, b, boden, wand] of [[LINKS, MID - 0.05, 0xa8743f, 0xa8713c], [MID + 0.05, RECHTS, 0x8a6238, 0x94653a]] as const) {
     quads(g, [[[a, y, FRONT], [b, y, FRONT], [b, y, HINTEN], [a, y, HINTEN]]], boden, bretter);
     quads(g, [[[a, y, HINTEN + 0.005], [b, y, HINTEN + 0.005], [b, DECKE, HINTEN + 0.005], [a, DECKE, HINTEN + 0.005]]], wand, bretter);
@@ -127,7 +127,7 @@ function wochenplan(g: Geo): void {
 
 function kaeserei(g: Geo): void {
   // Käseregal an der Rückwand; die Laibe sind bewegte Teile
-  for (let r = 0; r < 3; r++) g.box(1.86, 0.05, 0.42, -1.34, F + 0.57 + r * 0.46, BACK + 0.36, C.holzHell, HOLZ);
+  for (let r = 0; r < 3; r++) g.box(1.86, 0.05, 0.43, -1.34, F + 0.57 + r * 0.46, BACK + 0.36, C.holzHell, HOLZ);
   for (const x of [-2.2, -0.45]) g.box(0.07, 1.8, 0.42, x + 0.03, F, BACK + 0.36, C.holzDunkel, HOLZ);
   // Steinring, Scheite und die Glut, die nie ganz ausgeht
   for (let i = 0; i < 11; i++) { const t = (i / 11) * TAU; g.ball(0.11, HEARTH.x + Math.cos(t) * 0.48, F + 0.24, HEARTH.z + Math.sin(t) * 0.48, [C.stein, C.steinDunkel, C.steinWarm][i % 3]!, { sy: 0.8 }, 6); }
@@ -152,7 +152,7 @@ function kaeserei(g: Geo): void {
     reif(g, 0.045, 0.012, 0, 0.55, 0, C.eisen);
     reif(g, 0.165, 0.014, 0, 0.29, 0, 0x8d969c, { rx: Math.PI / 2 });
   }, s);
-  const milch = 0xfbf4df, boden = F + 0.036, flach = { rx: -Math.PI / 2 } as const;
+  const milch = 0xfbf4df, boden = F + 0.039, flach = { rx: -Math.PI / 2 } as const;
   scheibe(g, 0.15, -1.75, boden, 0.78, milch, { ...flach, sx: 1.3 }, 9); scheibe(g, 0.06, -1.56, boden, 0.86, milch, flach, 7);
   // … und jemand mit Hufen ist hindurchgelaufen, zum Käse und zurück in den Stall.
   for (const [i, [x, z]] of ([[-1.55, 0.66], [-1.32, 0.76], [-1.1, 0.7], [-0.86, 0.8], [-0.64, 0.98], [-0.42, 0.93], [-0.16, 1.1], [0.08, 1.05]] as const).entries())
@@ -200,7 +200,7 @@ function stall(g: Geo): void {
     for (let i = 0; i < 9; i++) stab(g, [-0.76 + i * 0.19, 0.6, 0.04], [-0.76 + i * 0.19, 1.25, 0.32], 0.018, C.holzHell);
     for (const [y, z] of [[0.6, 0.04], [1.25, 0.32]] as const) g.beam([-0.82, y, z], [0.82, y, z], 0.03, C.holzDunkel, HOLZ);
     // Trog
-    g.box(1.6, 0.22, 0.05, 0, 0.12, 0.36, C.holzHell, HOLZ); g.box(1.6, 0.06, 0.34, 0, 0.1, 0.2, C.holz, HOLZ);
+    g.box(1.6, 0.22, 0.05, 0, 0.12, 0.36, C.holzHell, HOLZ); g.box(1.59, 0.06, 0.34, 0, 0.1, 0.2, C.holz, HOLZ);
   });
   // Melkschemel und Eimer
   g.at(1.95, F + 0.06, 0.55, 0.4, () => {

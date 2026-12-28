@@ -16,13 +16,13 @@ export const raum: InteriorPlan = {
 };
 /** Höhle, Polster und Lämpchen */
 export const höhle: Draw = (g) => {
-  const h = TOP + 1.3, mid = (BACK + FRONT) / 2, d = FRONT - BACK, dark = 0x9a7a54;
-  g.box(X1 - X0 + 0.5, h, 0.1, 0, -1.3, BACK, dark, { stuff: 'bretter' });
+  const h = TOP + 1.29, mid = (BACK + FRONT) / 2, d = FRONT - BACK, cx = (X0 + X1) / 2, dark = 0x9a7a54;
+  g.box(X1 - X0 + 0.5, h, 0.1, cx, -1.3, BACK, dark, { stuff: 'bretter' });
   for (const x of [X0, X1]) g.box(0.1, h, d, x, -1.3, mid, dark, { stuff: 'bretter' });
-  g.box(X1 - X0, 0.1, d, 0, TOP - 0.05, mid, 0xb48f60, { stuff: 'bretter' });
-  g.box(X1 - X0, 0.8, d, 0, -1.3, mid, 0x8d7a5c);
+  g.box(X1 - X0, 0.1, d - 0.01, cx, TOP - 0.05, mid - 0.005, 0xb48f60, { stuff: 'bretter' });
+  g.box(X1 - X0, 0.8, d - 0.01, cx, -1.294, mid - 0.005, 0x8d7a5c);
   // Papierfüllung in groben Zügen, die Knäuel kommen aus der Nähe dazu
-  g.box(X1 - X0, 0.9, 0.5, 0, -1, FRONT, 0xd9d1bd).box(X1 - X0, 1.3, 1.2, 0, -0.4, BACK + 0.6, 0xcfc6b0);
+  g.box(X1 - X0, 0.9, 0.5, cx, -1, FRONT, 0xd9d1bd).box(X1 - X0, 1.3, 1.2, cx, -0.4, BACK + 0.6, 0xcfc6b0);
   line(g, sag([X0 + 0.2, 2.8, 1.5], [X1 - 0.2, 2.7, 1.5], 0.15, 10), 0.025, HUE.ink);
   for (const [x, y, z] of [[2.9, 2.42, 1.5], [-3.6, 2.5, 1.5]] as const) g.ball(0.13, x, y, z, WARM, { glow: 2.4, stuff: 'birne' }, 8);
 };

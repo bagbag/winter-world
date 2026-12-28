@@ -6,14 +6,15 @@ Die Oberfläche steht in `src/ui` und kennt nur den Vertrag `src/contract.ts` un
 
 ## Heute
 
-**Start:** „Herantreten“ oder „Leise herantreten“ (ohne Ton). Beim allerersten Mal beginnt der Film in Kapiteln. Später führt die Filmkamera durch die eigene Welt, bis man eingreift. Sie beginnt nah bei jemandem und zeigt die ganze Stadt höchstens alle fünf Minuten. Nach 75 Sekunden Ruhe übernimmt sie wieder. Der Film geht in der Gegend weiter, die man gerade vor Augen hat, vom ganzen Tisch aus dort, wo er zuletzt war. Gibt es in einer Gegend keine Einstellungen, übernimmt er nicht von selbst, und die Taste führt in die nächste Gegend, die welche hat. Von selbst übernimmt er auch nicht, wenn jemand ausgewählt oder eine Fläche offen ist, beim Fotografieren, bei ruhiger Darstellung oder wenn man es am Pult abschaltet.
+**Start:** „Herantreten“ oder „Leise herantreten“ (ohne Ton). Beim allerersten Mal beginnt der Film in Kapiteln. Später führt die Filmkamera durch die eigene Welt, bis man eingreift. Sie beginnt nah bei jemandem und geht dann reihum durch alle Gegenden. Nach 75 Sekunden Ruhe übernimmt sie wieder, und zwar in der Gegend, die man gerade vor Augen hat, vom ganzen Tisch aus dort, wo sie zuletzt war. Von selbst übernimmt sie nicht, wenn jemand ausgewählt oder eine Fläche offen ist, beim Fotografieren, bei ruhiger Darstellung oder wenn man es am Pult abschaltet. Mehr unter „Der Rundgang“.
 
 | Absicht | Maus | Finger | Tasten |
 |---|---|---|---|
 | schieben | ziehen | ein Finger | Pfeile, W A S D |
 | drehen, kippen | rechte oder mittlere Taste ziehen, auch Umschalt oder Strg | zwei Finger drehen, zwei Finger gemeinsam auf und ab | Q, E, Bild auf, Bild ab |
 | näher, weiter | Rad | zwei Finger spreizen | +, − |
-| Film an, aus | Film | Film | Leertaste |
+| Geschichten und Rundgang wählen | Film | Film | |
+| Rundgang an, aus | an: Film, „Zeig mir die Welt“; aus: Tisch berühren | ebenso | Leertaste |
 | Karte, Heft, Uhr, Pult | Leiste | Leiste | K, N, U, P |
 | Spielen: hinein, mitfahren, ausprobieren | Leiste | Leiste | J |
 | jemanden suchen | Karte | Karte | / |
@@ -49,18 +50,27 @@ Die Tabulatortaste führt durch eine Liste „In Sicht“ mit allem, was sich im
 Die Leiste zeigt Uhr und Wetter, Karte, Spielen, Film, Heft, Ton, Pult und den roten Überraschungsknopf. Das Foto liegt auf der Tafel „Spielen“ und im Pult. Wer am Wunschrad ein Geschenk bestellt hat, findet dort außerdem „Meins“: Ein Tipp führt jederzeit hin, erst zum Päckchen unterwegs, dann vor die Haustür. Kommt es an, klingt ein leiser Gong und ein Zettel mit Päckchenbild bietet „Hinreisen“ an. Im Film tritt sie nach vier ruhigen Sekunden zurück.
 
 - **Uhr:** Stunde, Gang der Uhr (läuft, eilt sechsfach, steht) und Wetter. Der Gang betrifft nur die Uhr. Gewähltes Wetter ist in etwa fünf Sekunden da, bei Schnee und Sturm samt weißer Straßen. Es bleibt, bis man „Wechselhaft“ oder ein anderes wählt.
-- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Farben, Straßen, Halte, Seil- und Reißverschlussbahn machen die Gegenden kenntlich, ein weißer Punkt mit Lichtkegel zeigt, wohin man gerade schaut. Ohne Eingabe stehen in der Liste, was gerade geschieht, die Züge, Bekannte, zuletzt Besuchte und die Gegenden, jede mit einem Satz dazu, wen man dort antrifft. Ist niemand draußen, sagt der Satz, wie es dort sonst steht. Brennt am Schild einer Gegend eine Lampe, lohnt sich die Reise jetzt. In Züge kann man gleich aus der Liste einsteigen, und wo es einen Platz mittendrin gibt, führt dieselbe gelbe Taste dorthin. Nach jeder Wahl schließt sich die Karte, damit das Ziel frei liegt. Auf dem Handy weicht die Tafel, solange man sucht; quer steht die Liste neben ihr. In der vergrößerten Gegend trägt jede Taste Bild und Namen. Wird es eng, behalten die hinteren nur ihr Bild, denn wer nicht liest, findet daran hin. Ihre Namen stehen in der Liste. Auch Weichen lassen sich hier stellen. „Film von hier“ beginnt mit einem Fernbild der Gegend und bleibt erst einmal dort. Es fehlt nur, wo es keine Einstellungen gibt.
+- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Farben, Straßen, Halte, Seil- und Reißverschlussbahn machen die Gegenden kenntlich, ein weißer Punkt mit Lichtkegel zeigt, wohin man gerade schaut. Ohne Eingabe stehen in der Liste, was gerade geschieht, die Züge, Bekannte, zuletzt Besuchte und die Gegenden, jede mit einem Satz dazu, wen man dort antrifft. Ist niemand draußen, sagt der Satz, wie es dort sonst steht. Brennt am Schild einer Gegend eine Lampe, lohnt sich die Reise jetzt. In Züge kann man gleich aus der Liste einsteigen, und wo es einen Platz mittendrin gibt, führt dieselbe Taste mit Wort dorthin. Nach jeder Wahl schließt sich die Karte, damit das Ziel frei liegt. Auf dem Handy weicht die Tafel, solange man sucht; quer steht die Liste neben ihr. In der vergrößerten Gegend trägt jede Taste Bild und Namen. Wird es eng, behalten die hinteren nur ihr Bild, denn wer nicht liest, findet daran hin. Ihre Namen stehen in der Liste. Auch Weichen lassen sich hier stellen. „Film von hier“ beginnt mit einem Fernbild der Gegend und bleibt erst einmal dort. Es fehlt nur, wo es keine Einstellungen gibt.
 - **Spielen:** Bilder statt Wörter, damit auch ein Kind, das nicht liest, alles in zwei Tipps findet. Oben neun Plätze: Zug, Ballon, Kirche, Lagerfeuer, Reißverschlussbahn, Gondel, Päckchen, Postbus, Zug schauen. Darunter, was man ausprobieren kann: Geschenk, Schneeball, Baum, Weiche, jemanden begleiten, Katze, Foto. Ein Tipp setzt gleich hinein oder bringt hin, ein Zettel sagt dann, was man antippt. Nichts verschwindet: Ein blasses Bild mit Zifferblatt zeigt, ab wann es geht, und der Tipp stellt die Uhr dorthin. Eine Sanduhr heißt „gleich wieder“, der Tipp führt so lange dorthin, wo man den Grund sieht, etwa zur Elektrikerin. Ist ein Geschenk bestellt, führt sein Bild dorthin.
 - **Heft:** Zeitung mit bis zu sieben Ausgaben, Geschichten, Bekannte, Funde und Adventskalender. Eine Geschichte erscheint, sobald man jemanden daraus angetippt oder in der Zeitung von ihr gelesen hat. Sie zeigt nur, was schon geschah, und führt mit einem Tipp dorthin. Bekannt wird, wem man das Herz gibt oder eine Weile folgt.
 - **Pult:** fünf Stromhebel, Klang in drei Reglern, Gruß am Bahnhof mit Link zum Verschicken, Bewegung, Detailstufe, einzelne Hilfen, Heft leeren, Hilfe mit Kurztasten und Mitwirkende: wessen Aufnahmen, Schriften und Programme mitlaufen, mit Lizenz und Quelle.
 - **Foto:** Unschärfe regeln, die Welt stillhalten, auf das tippen, was scharf sein soll (oder Pfeiltasten), auslösen mit Knopf, Leertaste oder Eingabe. Das Bild wird als Datei gespeichert.
+
+### Der Rundgang
+
+- **Auftakt:** Wer ihn startet, sieht zuerst den ganzen Tisch im Bastelzimmer. Danach geht es in die Gegend, die man vor Augen hatte, sonst in die nächste der Runde.
+- **Runde:** Die Stadt, dann die acht Gegenden rundherum, mal links, mal rechts. Jede bekommt ein Fernbild und ein nahes Bild, die Stadt zwei nahe. Alle neun kommen in knapp vier Minuten dran. Das nahe Bild richtet sich danach, was gerade geschieht.
+- **Seltenes** (Katze, Polarlicht, Feuerwerk, Schlitten, Fuchs auf der Straße) unterbricht, danach geht die Runde weiter. Was dabei ausfiel, wird nachgeholt.
+- **Herr Eilig** kommt höchstens alle zehn Minuten vor. Sein ganzer Weg zum Zug gehört in den Film.
+- **Ortsschild:** Es nennt beim Fernbild die Gegend, im Flug schon vor der Landung, danach Ort oder Person.
+- **Blick:** wie ein Kind an der Tischkante, meist unter 20 Grad geneigt. Steht etwas im Weg, weicht die Kamera zur Seite aus oder geht näher heran und schaut höchstens 8 Grad steiler. Reicht das nicht, entfällt die Einstellung oder endet früher. Bewusst steil sind Modellbauklub, leuchtender Wal unter dem Eis und Zeichenstift. `test/rundgang.test.ts` prüft es.
 
 ### Der Film in Kapiteln
 
 Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md](aufbau.md), Regel 6). Das Heft nimmt dabei nichts auf.
 
 - **Kapitelwand:** Die Film-Taste der Leiste öffnet sie, sobald es Kapitel gibt. Ein Loch heißt gesehen, das laufende Kapitel ist gelb.
-- **Zeig mir die Welt:** Der Rundgang der Filmkamera durch die eigene Welt hängt als grüne Karte neben den Geschichten und neben den Kapiteln, auch mitten in einer Folge. Die Leertaste startet ihn ebenso, und nach 75 Sekunden Ruhe beginnt er von selbst.
+- **Zeig mir die Welt:** Der Rundgang der Filmkamera durch die eigene Welt hängt als grüne Karte neben den Geschichten und neben den Kapiteln, auch mitten in einer Folge. Die Leertaste startet ihn ebenso, und nach 75 Sekunden Ruhe beginnt er von selbst, dann ohne den Blick über die Welt.
 - **Mehrere Geschichten:** Die Film-Taste zeigt zuerst die Bilder der Folgen und den Rundgang, nach einem Tipp auf eine Folge deren Kapitel. Das gilt auch, solange es nur eine Folge gibt. Mitten im Film kommen gleich die Kapitel der laufenden Geschichte. „Alle Filme“ und Zurück führen von dort zur Auswahl. Ein Loch heißt hier: alle Kapitel gesehen. `ui.html?folgen=5` zeigt es mit erfundenen Folgen.
 - **Anhalten:** Tipp auf den Papierstreifen, Leertaste, Escape oder die Zurück-Taste des Handys. Tipp und Leertaste setzen fort. Im Halt führen Escape und Zurück hinaus, an denselben Ort in der eigenen Welt.
 - **Tipp auf jemanden:** Er winkt nebenbei zurück, mehr geschieht nicht. Die Geschichte läuft unverändert weiter. Im Halt steht das Bild, dann winkt auch niemand.

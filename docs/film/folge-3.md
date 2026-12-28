@@ -24,9 +24,9 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 | 4 | hebt den Kopf und bewundert die Mütze | Da sitzt Krümel! |
 | 5 | bedankt sich beim Hügel | Das war der Hügel! |
 
-**Länge:** 5 Kapitel, rund 2:40 Minuten ohne Blenden.
+**Länge:** 5 Kapitel, rund 2:45 Minuten ohne Blenden.
 
-**Ablauf in der Simulation:** „Krümels Ausflug“ mit den Stationen Herde, Gatter, Pantoffel, oben, Mütze, Auge, rutscht, im Arm. Jedes Kapitel beginnt an einer davon.
+**Ablauf in der Simulation:** „Krümels Ausflug“ mit den Stationen Herde, Gatter, Pantoffel, oben, Mütze, Auge, rutscht, im Arm. Jedes Kapitel beginnt an einer davon. Die Regie stellt Zwirn und Krümel in jeder Einstellung selbst auf, darum braucht keine einen Ersatz.
 
 ## Kapitel 1: Der Hügel / The Hill (Bild: Schaf mit Mütze)
 
@@ -66,12 +66,12 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 2: Wo ist Krümel? / Where Is Smidgen? (Bild: gelbe Perle)
 
-*Filmwelt: 12,6 Uhr, Schneefall. Zwirn sitzt am Zählrahmen, Krümel wartet hinter der Hundehütte.* **Dauer 37 s.**
+*Filmwelt: 12,6 Uhr, Schneefall. Zwirn sitzt am Zählrahmen, Krümel wartet hinter der Hundehütte.* **Dauer 41 s.**
 
 **Einstieg:** Krümel ist unter dem Gatter durchgeschlüpft. / Smidgen has slipped under the gate.
 
 **2.1 Die gelbe Perle** · 8 s
-- **Bild:** Am Zählrahmen sind alle bunten Perlen drüben. Eine gelbe ist übrig.
+- **Bild:** Am Zählrahmen sind alle bunten Perlen drüben. Die vorletzte rutscht noch hinüber, eine gelbe ist übrig.
 - **Freude:** Farbe erkennen: Gelb ist Krümel!
 - **Kamera:** Nah auf den Rahmen, Zwirns Gesicht daneben. **Ton:** Klack, klack, klack, dann nichts.
 - **Auslöser:** Zwirn am Rahmen, nur die gelbe Perle fehlt noch. **Ersatz:** Nur der Rahmen, derselbe Text.
@@ -95,8 +95,8 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Bist du im Pantoffel? Wuff!
 - **EN:** Are you in the slipper? Woof!
 
-**2.4 Hinter dir!** · 9 s
-- **Bild:** Hinten ragt Zwirns Po aus dem Pantoffel. Ganz vorn hüpft Krümel groß durchs Bild, bleibt kurz stehen, schaut zum Po und hüpft weiter.
+**2.4 Hinter dir!** · 12 s
+- **Bild:** Hinten ragt Zwirns Po aus dem Pantoffel. Ganz vorn hüpft Krümel groß durchs Bild, bleibt kurz stehen, schaut zum Po und hüpft weiter. Dann kommt Zwirn heraus und schaut sich um, einen Moment zu spät.
 - **Freude:** Der beste Ruf der Folge: Beide sind zu sehen, nur Zwirn sieht nichts.
 - **Kamera:** Derselbe Blick, tief am Boden, Krümel dicht vor der Kamera. Kein Schwenk. **Ton:** Xylophon, dazu gedämpfte Tuba aus dem Pantoffel. Nach dem Text drei Sekunden Platz.
 - **Auslöser:** Krümel läuft auf fester Bahn vor dem Eingang vorbei, solange Zwirn drinsteckt. **Ersatz:** Krümel steht vorn, statt zu hüpfen. Ohne einen von beiden entfällt die Einstellung.
@@ -104,7 +104,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Hinter dir, Zwirn!
 - **EN:** Behind you, Twine!
 
-**2.5 Hinauf** · 6 s
+**2.5 Hinauf** · 6,6 s
 - **Bild:** Krümel hopst den dicken Hügel hinauf, rutscht ein Stück und hopst weiter.
 - **Freude:** Aha, dahin will er!
 - **Kamera:** Nah, seitlich an der Wolle. **Ton:** Das Xylophon stolpert aufwärts.
@@ -125,7 +125,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Boing, boing! So ein weicher Hügel!
 - **EN:** Boing, boing! What a soft hill!
 
-**3.2 Nichts** · 10 s
+**3.2 Nichts** · 10,5 s
 - **Bild:** Zwirn steht mit dem Rücken zum riesigen Schafsgesicht, genau über ihm hüpft Krümel auf der Stirn. Zwirn dreht sich um, und in dem Augenblick duckt sich Krümel hinter die Mütze. Zwirn starrt geradeaus auf Nase und Hufe und sieht nichts.
 - **Freude:** Um ein Haar! Er hört auf uns, hat das ganze Gesicht vor der Nase und sieht es trotzdem nicht.
 - **Kamera:** Von vorn, Zwirn ganz im Bild dicht vor den Hufen, Krümel senkrecht darüber, gelb auf dunkler Stirn. Das passt auch ins Hochformat. **Ton:** Boing, boing, plumps. Die Tuba zögert. Nach „Hinter dir!“ zwei Sekunden Platz.
@@ -144,7 +144,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 4: Die Mütze / The Hat (Bild: zwei Bommeln)
 
-*Filmwelt: 13,2 Uhr, Schneefall. Krümel sitzt auf der Mütze neben der roten Bommel, Zwirn steht vor dem Gesicht.* **Dauer 36 s.**
+*Filmwelt: 13,2 Uhr, Schneefall. Krümel sitzt auf der Mütze neben der roten Bommel, Zwirn steht vor dem Gesicht.* **Dauer 37 s.**
 
 **Einstieg:** Krümel sitzt auf dem Hügel. / Smidgen is on top of the hill.
 
@@ -165,7 +165,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** “Well, it is cold.”
 
 **4.3 Zwei Bommeln** · 8 s
-- **Bild:** Auf der Mütze sitzen zwei Bommeln: eine rote und eine gelbe. Die gelbe hat Beine.
+- **Bild:** Auf der Mütze sitzen zwei Bommeln: eine rote und eine gelbe. Die gelbe hat Beine. Zum Schluss hüpft sie hinüber auf die Stirn, dort geht 4.4 weiter.
 - **Freude:** Selbst rufen: Das ist Krümel! Nach dem Text zwei Sekunden Platz.
 - **Kamera:** Sehr nah, Krümel groß, die rote Bommel angeschnitten daneben. Krümel gegen das dunkle Zimmer, nicht vor den gelben Streifen der Mütze. **Ton:** Xylophon, ein einziger Ton.
 - **Auslöser:** Krümel sitzt still auf der Mütze. **Ersatz:** Auslassen.
@@ -179,17 +179,24 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Auslöser:** Station „Auge“. Es geht zügig auf, nicht schläfrig. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
 
-**4.5 Rutsch** · 8 s
+**4.5 Rutsch** · 4,4 s
 - **Bild:** Krümel rutscht über die Stirn und die Nase, genau in Zwirns Arme.
 - **Freude:** Endlich!
 - **Kamera:** Fest auf Stirn und Nase, Zwirns ausgestreckte Arme am unteren Rand. Das Gelb hebt sich vom dunklen Gesicht gut ab. **Ton:** Eine kurze Tonfolge abwärts, dann ein weicher Plumps.
 - **Auslöser:** Station „rutscht“. **Ersatz:** Zwirn hält ihn schon im Arm.
+- **Ohne Text.** Der Satz kommt erst mit Zwirns Gesicht.
+
+**4.6 Da bist du ja!** · 5 s
+- **Bild:** Zwirns Gesicht groß, Krümel in seinen Armen.
+- **Freude:** So froh sind die beiden!
+- **Kamera:** Nah von vorn auf beide Gesichter. **Ton:** Tuba und Xylophon, ein kurzer froher Schluss.
+- **Auslöser:** Zwirn hat ihn gefangen. **Ersatz:** Keiner nötig.
 - **DE:** Hoppla! „Krümel, da bist du ja!“
 - **EN:** Whoops! “Smidgen, there you are!”
 
 ## Kapitel 5: Danke, Hügel / Thank You, Hill (Bild: Zwirn verneigt sich)
 
-*Filmwelt: 13,6 Uhr, es schneit weiter. Zwirn steht mit Krümel im Arm vor dem Hügel.* **Dauer 31 s.**
+*Filmwelt: 13,6 Uhr, es schneit weiter. Zwirn steht mit Krümel im Arm vor dem Hügel.* **Dauer 30 s.**
 
 **Einstieg:** Zwirn hat Krümel gefunden. / Twine has found Smidgen.
 
@@ -201,7 +208,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** „Alle da! Danke, Hügel“, sagt Zwirn.
 - **EN:** “That’s everyone! Thank you, hill,” says Twine.
 
-**5.2 Mäh!** · 6 s
+**5.2 Mäh!** · 5,5 s
 - **Bild:** Der Hügel macht das Maul auf und mäht. Dabei rutscht ihm die Mütze über ein Auge.
 - **Freude:** Das größte und wolligste Mäh der Welt.
 - **Kamera:** Eigenes Bild nur für das Gesicht: Mütze und Maul groß, ohne Zwirn. **Ton:** Ein Mäh wie aus einem dicken Kissen: tief, weich, am Ende zittrig. Kein Schiffston.
@@ -217,7 +224,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** „Krümel“, sagt Zwirn, „was hast du für eine tiefe Stimme!“
 - **EN:** “Smidgen,” says Twine, “what a deep voice you have!”
 
-**5.4 Hinter dir** · 8 s
+**5.4 Hinter dir** · 7,5 s
 - **Bild:** Zwirn stapft mit Krümel davon, uns entgegen. Hinter ihm der Hügel, die Mütze schief über dem einen Auge. Mit dem anderen zwinkert er.
 - **Freude:** Ein letztes Mal rufen: Das ist ein Schaf!
 - **Kamera:** Fest, Zwirn geht aus dem Bild, der Hügel bleibt. **Ton:** Tuba und Xylophon, zum ersten Mal im selben Takt.

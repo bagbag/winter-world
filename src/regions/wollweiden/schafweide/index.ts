@@ -26,7 +26,7 @@ export const LAGE = {
   wagen: put(wagen, 23.5, 2.5, -0.3, { klappe: 1, tür: 0 }),
   mützenständer: put(mützenständer, 14.8, 15.4, -0.12, { haken: [] }),
   zählrahmen: put(zählrahmen, 8.9, 16.6, 0.1, { gezählt: 0 }),
-  hundehütte: put(hundehütte, -2.6, 15.8, 1.0, undefined),
+  hundehütte: put(hundehütte, -2.6, 15.8, 1.0, { t: 0, wackelt: 0 }),
   kämmplatz: put(kämmplatz, -23, 1.6, Math.PI / 2 - 0.25, { kamm: 0, t: 0 }),
   flickzeug: put(flickzeug, -9.5, 13.6, 0.4, undefined),
   knopf: put(knopfschaf, 13.6, -8.2, 2.3, { t: 0 }),

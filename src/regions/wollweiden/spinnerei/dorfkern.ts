@@ -71,7 +71,7 @@ function cottage(o: Cottage): Model<Masche> {
     base: (g) => {
       g.box(w + 0.24, 0.22, d + 0.24, 0, 0, 0, C.stein);
       g.box(w, WALL - 0.18, d, 0, 0.18, 0, o.wall, DRY);
-      for (const x of [-1, 1]) for (const z of [-1, 1]) g.cyl(0.16, 0.16, WALL - 0.2, x * w / 2, 0.2, z * d / 2, C.creme, DRY, 10);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) g.cyl(0.16, 0.16, WALL - 0.194, x * w / 2, 0.2, z * d / 2, C.creme, DRY, 10);
       g.box(0.95, 1.75, 0.1, dx, 0.2, d / 2 + 0.03, o.door, DRY);
       g.box(1.3, 0.14, 0.7, dx, 0, d / 2 + 0.4, C.stein);
       hatRoof(g, kind, w, d, WALL, 'grund');
@@ -85,7 +85,7 @@ function cottage(o: Cottage): Model<Masche> {
       for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0.62, 0.78, 1.76]) turn(g, [[0.16, -0.08], [0.215, 0], [0.16, 0.08]], x * w / 2, y, z * d / 2, HATS[kind].cuff === C.creme ? C.pflaume : HATS[kind].cuff, { snow: 0, seg: 8 });
       // Tür: Knöpfe als Beschlag, eine Reihe Knopfleiste
       for (const y of [0.55, 0.95, 1.35]) stud(g, 0.1, dx, y + 0.1, d / 2 + 0.1, C.creme);
-      for (const s of [-1, 1]) g.box(0.09, 1.86, 0.14, dx + s * 0.53, 0.2, d / 2 + 0.05, C.creme, DRY);
+      for (const s of [-1, 1]) g.box(0.09, 1.84, 0.14, dx + s * 0.53, 0.22, d / 2 + 0.05, C.creme, DRY);
       g.box(1.2, 0.1, 0.2, dx, 2.0, d / 2 + 0.05, C.creme, DRY);
       g.ball(0.05, dx + 0.34, 1.0, d / 2 + 0.12, C.messing, DRY, 7);
       g.ball(0.11, dx - side * 0.86, 1.72, d / 2 + 0.22, C.warm, { snow: 0, glow: 2.6 }, 10);

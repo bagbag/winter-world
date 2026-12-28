@@ -28,7 +28,7 @@ const ornament = (g: Geo, x: number, y: number, z: number, ry: number, k: number
     disc(g, 0.17, s * 0.12, 0.1, 0.012, C.rot, { rx: Math.PI / 2, seg: 10, snow: 0 });
     g.box(0.24, 0.24, 0.012, s * 0.001, -0.14, 0.004, C.rot, { rz: Math.PI / 4, snow: 0 });
     tube(g, [[s * 0.3, -0.1, 0.01], [s * 0.6, 0.12, 0.01], [s * 0.9, 0.02, 0.01], [s * 1.02, -0.25, 0.01], [s * 0.86, -0.36, 0.01]], 0.03, C.creme, { sides: 4, snow: 0 });
-    for (const [a, b, r] of [[0.62, 0.32, 0.5], [0.85, -0.14, -0.6], [1.16, -0.02, 0.9]] as const) g.ball(0.1, s * a, b, 0, C.senf, { sx: 1.4, sy: 0.7, sz: 0.2, rz: s * r, snow: 0 }, 6);
+    for (const [a, b, r] of [[0.62, 0.32, 0.5], [0.85, -0.14, -0.6], [1.16, -0.02, 0.9]] as const) g.ball(0.1, s * a, b, -0.006, C.senf, { sx: 1.4, sy: 0.7, sz: 0.2, rz: s * r, snow: 0 }, 6);
   }
 }, k);
 
@@ -209,7 +209,7 @@ export const ratschRaum: Raum = {
     g.box(1.7, 0.07, 0.36, -1.25, FLOOR + 1.75, -D + 0.46, C.holz, { stuff: 'holz' });
     for (const [x, c, h] of [[-1.95, C.heide, 0.3], [-1.6, C.creme, 0.4], [-1.25, C.senf, 0.26], [-0.9, C.garnrot, 0.34], [-0.58, C.creme, 0.22]] as const) turn(g, [[0.12, 0], [0.14, h * 0.5], [0.12, h], [0, h]], x, FLOOR + 1.82, -D + 0.46, c, { seg: 8 });
     for (const [x, r] of [[-1.7, 0.3], [-1.02, 0.24]] as const) { turn(g, [[r, -0.05], [r, 0.05], [r - 0.05, 0.05], [r - 0.05, -0.05]], x, FLOOR + 1.35, -D + 0.34, C.holzHell, { rx: Math.PI / 2, seg: 14, stuff: 'holz' }); disc(g, r - 0.05, x, FLOOR + 1.35, -D + 0.32, C.stahl, { rx: Math.PI / 2, seg: 12, stuff: 'metall' }); }
-    g.box(0.05, 0.9, 0.55, W - 0.32, FLOOR + 0.9, 0.55, C.rosa, { stuff: 'stoff' });
+    g.box(0.05, 0.9, 0.55, W - 0.325, FLOOR + 0.9, 0.55, C.rosa, { stuff: 'stoff' });
     g.box(0.06, 0.24, 0.3, W - 0.34, FLOOR + 1.12, 0.55, C.creme, { stuff: 'stoff' });
     for (const s of [-1, 1]) g.beam([W - 0.32, FLOOR + 1.78, 0.55 + s * 0.22], [W - 0.32, FLOOR + 2.05, 0.55], 0.015, C.rosa);
     // Dreibeinhocker aus einem Knopf, Besen

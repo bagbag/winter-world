@@ -103,6 +103,6 @@ export class Papierflieger {
       if (k > 0) this.props.put('strich', N.compose(P.set(au, STRICHE.y, -av), Q.setFromEuler(E.set(0, Math.atan2(bv - av, bu - au), 0)), S.set(Math.hypot(bu - au, bv - av) * k, 1, 1)).premultiply(TISCH));
     });
     const [von, sek] = ZUG[2]!, weg = smooth(von + sek + 0.2, von + sek + 1.3, t);
-    this.props.put('hand', N.makeTranslation(x + weg * 0.34, STRICHE.y + hoch, z + weg * 0.42).premultiply(TISCH));
+    this.props.put('hand', N.makeTranslation(x + weg * 0.03, STRICHE.y + hoch, z + weg * 0.13).premultiply(TISCH));
   }
 }

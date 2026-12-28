@@ -51,7 +51,7 @@ export const scene: Scene = {
     // Dieselbe Socke, noch unterwegs zu ihr: So klein zusammengedrückt passt sie in den Bug, und man sieht noch, wer steuert.
     const bündel = site.part(socke);
     bündel.scale.setScalar(0.4);
-    site.near(NEST[0], 76.2, (g) => g.at(NEST[0] - 2.75, FLOOR - 0.04, 76.3, 0, () => käse(g)));
+    site.near(NEST[0], 76.2, (g) => g.at(NEST[0] - 2.75, FLOOR - 0.03, 76.3, 0, () => käse(g)));
 
     const inKammer = site.interior(kammerPlan);
     inKammer(kammer)(site.g);

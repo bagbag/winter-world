@@ -30,20 +30,25 @@ export const haut = (u: number, v: number): V3 => {
 const [hx, hz] = punkt(HÜGEL, 0, HALS), [tx, tz] = punkt(HÜGEL, 0, -HALS);
 export const GEFÄLLE = Math.atan2(heightAt(hx, hz) - heightAt(tx, tz), 2 * HALS);
 export const FUSS = (heightAt(hx, hz) + heightAt(tx, tz)) / 2 - 0.2;
+/** So viel hebt ein Atemzug: Leib breiter und höher, der Kopf nickt um den Hals. */
+export const HEBT = { breit: 0.008, hoch: 0.02, nickt: 0.012 } as const;
 /** Punkt im Maß des Leibs (+z zum Kopf) am Tisch */
 export const amTisch = (x: number, y: number, z: number): V3 => {
   const c = Math.cos(GEFÄLLE), s = Math.sin(GEFÄLLE), [a, b] = punkt(HÜGEL, x, z * c - y * s);
   return [a, FUSS + y * c + z * s, b];
 };
-/** Punkt im Maß des Kopfes, vom Hals aus. Ohne `y` auf dem Boden */
+/** Punkt im Maß des Kopfes, vom Hals aus. Ohne `y` auf dem Boden. `a`: Atem, wer auf dem Kopf steht, geht mit. */
 const KINN = punkt(HÜGEL, 0, HALS + 4.5), HALSHÖHE = heightAt(...KINN) + 2.77;
-export const amKopf = (x: number, y: number | null, z: number): V3 => {
-  const [a, b] = punkt(HÜGEL, x, HALS + z);
-  return [a, y === null ? heightAt(a, b) : HALSHÖHE + y, b];
+/** So hoch sitzt der Hals im Maß des Leibs, und so weit vorn ist er am Tisch: Der Leib liegt schräg, darum rückt er zurück. */
+export const HALS_Y = (HALSHÖHE - FUSS - HALS * Math.sin(GEFÄLLE)) / Math.cos(GEFÄLLE);
+const VORN = HALS * Math.cos(GEFÄLLE) - HALS_Y * Math.sin(GEFÄLLE);
+export const amKopf = (x: number, y: number | null, z: number, a = 0): V3 => {
+  const n = a * HEBT.nickt, [p, q] = punkt(HÜGEL, x, VORN + z - (y ?? 0) * n);
+  return [p, y === null ? heightAt(p, q) : HALSHÖHE + y + z * n, q];
 };
-/** Fußpunkt auf der Wolle über (x, z) im Maß des Leibs, am Tisch. So tief stecken die Hufe im Flausch: */
+/** Fußpunkt auf der Wolle über (x, z) im Maß des Leibs, am Tisch. `a`: Atem. So tief stecken die Hufe im Flausch: */
 const FLAUSCH = 0.16;
-export function aufWolle(x: number, z: number): V3 {
+export function aufWolle(x: number, z: number, a = 0): V3 {
   let px = x / rx, pz = z / rz, y = 1;
   for (let i = 0; i < 12; i++) {
     y = Math.sqrt(Math.max(0, 1 - px * px - pz * pz));
@@ -51,5 +56,5 @@ export function aufWolle(x: number, z: number): V3 {
     px += (x - qx) / rx;
     pz += (z - qz) / rz;
   }
-  return amTisch(x, außen(px, y, pz)[1] + FLAUSCH, z);
+  return amTisch(x * (1 + a * HEBT.breit), (außen(px, y, pz)[1] + FLAUSCH) * (1 + a * HEBT.hoch), z);
 }

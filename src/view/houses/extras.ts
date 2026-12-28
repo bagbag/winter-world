@@ -74,7 +74,7 @@ export function turret(p: Pen, l: Look, F: Frame, r: Rng): void {
     p.form.cone(R * 0.5, 1.4, 0, y1 + 0.75, 0.0, SNOW, { ...turn, ...DECKE }, 8);
     p.form.cyl(0.03, 0.04, 0.6, 0, y1 + 2.1, 0, 0xc9a24a, METALL, 5);
     p.form.ball(0.11, 0, y1 + 2.42, 0, 0xc9a24a, { snow: 0 }, 6);
-    p.trim.box(0.5, 0.18, 0.03, s * 0.22, y1 + 2.52, 0, 0xc9a24a, { snow: 0 });
+    p.trim.box(0.5, 0.18, 0.03, s * 0.22, y1 + 2.527, 0, 0xc9a24a, { snow: 0 });
   });
 }
 
@@ -108,7 +108,7 @@ export function balcony(p: Pen, l: Look, F: Frame, r: Rng): void {
       for (let i = 0; i < 4; i++) bulb(p.near, 0.03, -w / 2 + 0.34 + Math.cos(i * 1.7) * 0.16, y + 0.42 + i * 0.07, 0.3 + Math.sin(i * 1.7) * 0.16, 0xffb765);
     } else if (k < 0.7) {
       p.near.box(0.5, 0.5, 0.03, w / 2 - 0.55, y + 0.36, D - 0.005, [0xb5342f, 0x44607a, 0xc9a24a][Math.floor(r() * 3)]!, { snow: 0 });
-      for (const v of [0.46, 0.7]) p.near.box(0.5, 0.05, 0.032, w / 2 - 0.55, y + v, D - 0.004, 0xefe6d2, { snow: 0 });
+      for (const v of [0.46, 0.7]) p.near.box(0.508, 0.05, 0.036, w / 2 - 0.55, y + v, D - 0.004, 0xefe6d2, { snow: 0 });
     } else sprigBox(p, 0, y + 0.55, 0.8, r);
   });
 }
@@ -124,7 +124,7 @@ export function loggia(p: Pen, l: Look, F: Frame, r: Rng): void {
     p.trim.add(archTop(w), 0, y + h, 0, 1, 1, 1, l.trimC, { snow: 0.3 });
     // Klappstuhl mit Decke
     p.near.box(0.3, 0.05, 0.26, 0.72, y + 0.34, -0.26, 0x8a6a48, { snow: 0 });
-    p.near.box(0.3, 0.42, 0.04, 0.72, y + 0.36, -0.4, 0xb5342f, { snow: 0, rx: -0.15 });
+    p.near.box(0.306, 0.42, 0.04, 0.72, y + 0.36, -0.4, 0xb5342f, { snow: 0, rx: -0.15 });
     sprigBox(p, 0, y + 0.44, 0.9, r);
   });
 }
@@ -132,7 +132,7 @@ const archTop = (w: number) => archShape(w + 0.2, 0.16, 0.14, 0.06);
 
 /** Zwerchhaus: Giebel über der Vorderwand eines traufständigen Hauses */
 export function crossGable(p: Pen, l: Look, F: Frame, tan: number, r: Rng): void {
-  dormer(p, { ...l, trimC: l.trimC }, 0, F.top + 0.1, F.front(F.floors - 1) + 0.04, Math.min(2.5, F.w * 0.4), 1.02, tan, r, true);
+  dormer(p, { ...l, trimC: l.trimC }, 0, F.top + 0.107, F.front(F.floors - 1) + 0.04, Math.min(2.5, F.w * 0.4), 1.02, tan, r, true);
 }
 
 export function porch(p: Pen, l: Look, F: Frame, r: Rng): void {
@@ -144,7 +144,7 @@ export function porch(p: Pen, l: Look, F: Frame, r: Rng): void {
       strut(p.trim, [s * 0.8, 1.45], [s * 0.45, y], 0.08, 0.06, D - 0.09, l.trimC, HOLZ);
       p.trim.box(0.09, 0.09, D, s * 0.82, y - 0.09, D / 2, l.trimC, HOLZ);
     }
-    p.trim.box(1.8, 0.1, 0.1, 0, y - 0.09, D - 0.06, l.trimC, HOLZ);
+    p.trim.box(1.8, 0.1, 0.11, 0, y - 0.09, D - 0.06, l.trimC, HOLZ);
     p.form.add(slabShape([[-0.9, 0], [0.9, 0], [0, 0.54]], 0.04, true), 0, y - 0.02, D - 0.08, 1, 1, 1, l.wall, { snow: 0 });
     lantern(p, 0.62, 1.32, 0);
   });

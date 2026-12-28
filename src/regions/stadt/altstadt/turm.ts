@@ -37,16 +37,18 @@ export function turmGrund(g: Geo): void {
   // Unterbau: vorn die Tür, innen hohl
   g.at(0, 0, TZ + A, 0, () => wand(g, mitTor([[-A, -0.1], [A, -0.1], [A, E1], [-A, E1]], tor.map(([x, y], i): P2 => [x, i < 2 ? -0.1 : y])), [], 0, C.stein));
   for (const s of [-1, 1]) g.box(0.3, E1 + 0.1, A * 2, s * (A - 0.15), -0.1, TZ, C.stein);
-  g.box(A * 2, 0.3, A * 2, 0, E1 - 0.3, TZ, C.stein);
-  for (const s of [-1, 1]) g.box(0.16, 0.6, A * 2 + 0.16, s * A, -0.1, TZ, C.sockel, { snow: 0.6 });
-  g.box(A * 2, E2 - E1, A * 2, 0, E1, TZ, C.stein, NACHTS);
-  g.box(B * 2, E3 - E2, B * 2, 0, E2, TZ, C.stein, NACHTS);
-  for (const [y, w] of [[E1, A], [E2, A], [E3, B], [E4, B]] as const) gesims(g, w * 2, w * 2, y, TZ, NACHTS.glow);
+  g.box(A * 2, 0.295, A * 2, 0, E1 - 0.3, TZ, C.stein);
+  // Was am Turm vorspringt, endet hinten in der Giebelwand des Schiffs, sonst stünde es im Kirchenraum.
+  for (const s of [-1, 1]) g.box(0.16, 0.6, A * 2 + 0.01, s * A, -0.1, TZ + 0.075, C.sockel, { snow: 0.6 });
+  g.box(A * 2, E2 - E1 - 0.005, A * 2, 0, E1, TZ, C.stein, NACHTS);
+  g.box(B * 2, E3 - E2 - 0.005, B * 2, 0, E2, TZ, C.stein, NACHTS);
+  gesims(g, A * 2, A * 2 - 0.23, E1, TZ + 0.115, NACHTS.glow);
+  for (const [y, w] of [[E2, A], [E3, B], [E4, B]] as const) gesims(g, w * 2, w * 2, y, TZ, NACHTS.glow);
   // Eckstreben
   for (const a of [-1, 1]) {
     g.at(0, 0, TZ + A, 0, () => strebe(g, a * (A - 0.24), 7.5, 0.48, 0.42));
     g.at(a * A, 0, TZ + A - 0.24, (a * Math.PI) / 2, () => strebe(g, 0, 7.5, 0.48, 0.42));
-    g.at(a * A, 0, TZ - A + 0.24, (a * Math.PI) / 2, () => strebe(g, 0, 7.5, 0.48, 0.42));
+    g.at(a * A, 0, TZ - A + 0.305, (a * Math.PI) / 2, () => strebe(g, 0, 7.5, 0.35, 0.42));
   }
   // Uhr: im Norden sitzt sie im Giebel, darunter sähe sie nur das Kirchendach
   for (const [i, ry] of SEITEN.entries()) g.at(0, 0, TZ, ry, () => (i === 2 ? blatt(g, UHR.nord.y, B + 0.21, UHR.nord.r) : blatt(g, UHR.y, A + 0.05, UHR.r)));
@@ -70,7 +72,7 @@ export function turmGrund(g: Geo): void {
     g.roof(B * 2, 2.3, B * 2, 0, E4 + 0.16, 0, C.kupfer, { ry: Math.PI / 2, snow: 0.9 });
     // Fialen
     g.at(B - 0.05, E4 + 0.16, B - 0.05, 0, () => {
-      g.box(0.56, 0.75, 0.56, 0, 0, 0, C.werk);
+      g.box(0.56, 0.755, 0.56, 0, -0.005, 0, C.werk);
       g.box(0.68, 0.1, 0.68, 0, 0.75, 0, C.stein);
       g.cone(0.4, 1.35, 0, 0.85, 0, C.kupfer, { ry: Math.PI / 4, snow: 0.5 }, 4);
       g.ball(0.09, 0, 2.24, 0, C.gold, { snow: 0.3 }, 7);
@@ -113,7 +115,7 @@ function portal(g: Geo): void {
   const p: P2[] = Array.from({ length: 16 }, (_, i) => [Math.sin((-i / 8) * Math.PI) * (i % 2 ? 0.13 : 0.3), 3.72 + Math.cos((i / 8) * Math.PI) * (i % 2 ? 0.13 : 0.3)] as const);
   platte(g, p, 0.07, 0, 0, z + t, 0xffd98a, { snow: 0, glow: 2.2 });
   // Trittstein, bündig: Alle gehen zu ebener Erde
-  g.box(1.9, 0.1, 0.9, 0, -0.06, z + t + 0.1, 0x9b9287, { snow: 0.3 });
+  g.box(1.9, 0.105, 0.9, 0, -0.06, z + t + 0.1, 0x9b9287, { snow: 0.3 });
 }
 
 /** Mauerwerk und Kleinteile, in Stücken fürs Nachladen */
@@ -236,8 +238,8 @@ export const flügel = (s: 1 | -1, nah: boolean) => (g: Geo): void => {
 /** Wetterhahn, Blick nach +x. Den Schal hat jemand aus den Wollweiden geschickt. */
 export function hahn(g: Geo): void {
   platte(g, [[-0.5, 0.1], [-0.2, 0.02], [0.18, 0.02], [0.36, 0.26], [0.42, 0.52], [0.3, 0.66], [0.2, 0.5], [0.05, 0.36], [-0.2, 0.36], [-0.4, 0.62], [-0.62, 0.5], [-0.66, 0.24]], 0.05, 0, 0, -0.025, C.gold, {}, true);
-  platte(g, [[0.4, 0.5], [0.54, 0.46], [0.42, 0.42]], 0.05, 0, 0, -0.025, 0xe8862a, {}, true);
-  platte(g, [[0.24, 0.62], [0.42, 0.6], [0.4, 0.74], [0.33, 0.68], [0.27, 0.76]], 0.05, 0, 0, -0.025, C.rot, {}, true);
+  platte(g, [[0.4, 0.5], [0.54, 0.46], [0.42, 0.42]], 0.056, 0, 0, -0.028, 0xe8862a, {}, true);
+  platte(g, [[0.24, 0.62], [0.42, 0.6], [0.4, 0.74], [0.33, 0.68], [0.27, 0.76]], 0.058, 0, 0, -0.029, C.rot, {}, true);
   g.box(0.22, 0.1, 0.12, 0.31, 0.34, 0, C.rot, { rz: -0.35 });
   g.box(0.36, 0.09, 0.05, 0.05, 0.3, 0.05, C.rot, { rz: 0.25 });
 }

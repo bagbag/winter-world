@@ -43,7 +43,7 @@ export const mehlsteg: Model<MuehlenState> = {
     g.box(X1 - X0, 0.14, Z1, (X0 + X1) / 2, DECK - 0.24, Z1 / 2, C.holzDunkel, { snow: 0.2 });
     for (let i = 0; i < 22; i++) g.box(X1 - X0 + 0.24, 0.12, 0.64, (X0 + X1) / 2 + Math.sin(i * 2.7) * 0.06, DECK - 0.1, 0.36 + i * 0.703, i % 5 === 3 ? 0xc79a63 : C.holzHell, { snow: 0.75 });
     for (const [x, z, t, c, s] of PILES) hook(g, x, z, t, c, s);
-    for (const [x, z] of [[X0 + 0.2, 2.6], [X1 - 0.2, 2.6], [X0 + 0.15, 6.9]] as const) g.cyl(0.17, 0.17, DECK + 1.3, x, -1.4, z, C.stahl, DRY, 8);
+    for (const [x, z] of [[X0 + 0.2, 2.6], [X1 - 0.2, 2.6], [X0 + 0.15, 6.9]] as const) g.cyl(0.17, 0.17, DECK + 1.306, x, -1.4, z, C.stahl, DRY, 8);
     // Laternen an den Haken; die letzte trägt eine eigene Flamme
     PILES.forEach(([x, z, t, , s], i) => { if (i !== 3) lantern(g, x + s * 0.46, t - 0.33, z, false); });
     // Treppe vom Land auf den Steg

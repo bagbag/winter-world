@@ -94,7 +94,7 @@ export const fischkran: Model<KranState> = {
     {
       name: 'dose', at: [0, 0, 0],
       draw: (g) => {
-        platte(g, oval(L, T), 0.1, 0, 0.02, 0, C.stahl, DRY);
+        platte(g, oval(L - 0.006, T - 0.006), 0.1, 0, 0.02, 0, C.stahl, DRY);
         platte(g, oval(L, T), DH - 0.1, 0, 0.06, 0, 0x2f6ea8, DRY, [oval(L - 0.1, T - 0.1)]);
         for (const y of [0, DH - 0.09]) platte(g, oval(L + 0.07, T + 0.07), 0.13, 0, y, 0, C.stahl, { snow: 0 }, [oval(L - 0.12, T - 0.12)]);
         platte(g, oval(L - 0.1, T - 0.1), 0.02, 0, 0.72, 0, 0xe2b45a, DRY);

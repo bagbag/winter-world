@@ -78,7 +78,7 @@ export const nadelgatter: Model<Offen> = model<Offen>({
 });
 /** Türchen aus Eisstielen zwischen zwei Wäscheklammern, lichte Weite 1,5. Schwingt nach +z auf. */
 export const peg = (g: Geo, x: number, y: number, z: number, h: number, ry = 0): void => cast(g, `klammer${h}`, (q) => {
-  for (const s of [-1, 1]) q.box(0.12, h, 0.2, 0, 0, 0.09 * s, C.holzHell, { rx: s * 0.02, snow: 0.3 });
+  for (const s of [-1, 1]) q.box(0.132, h, 0.2, 0, 0, 0.09 * s, C.holzHell, { rx: s * 0.02, snow: 0.3 });
   ring(q, 0.1, 0.028, 0, h * 0.62, 0, C.stahl, { ry: Math.PI / 2, snow: 0 });
   q.beam([-0.09, h * 0.62, 0], [0.09, h * 0.62, 0], 0.05, C.stahl, DRY);
 }, x, y, z, { ry, snow: 0.3 });

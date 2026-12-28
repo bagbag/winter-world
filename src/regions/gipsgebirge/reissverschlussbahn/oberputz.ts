@@ -13,7 +13,7 @@ export const quirlbrunnen: Model<{ /** Weg des Quirls in rad; er rührt trotzdem
   name: 'Quirlbrunnen',
   area: { x0: -3.4, x1: 3.4, z0: -3.4, z1: 3.4, top: 8.4 },
   base: (g) => {
-    for (const [r, y] of [[3.3, -0.3], [2.75, 0]] as const) dreh(g, [[0, 0], [r - 0.12, 0], [r, 0.1], [r, 0.22], [r - 0.12, 0.3], [0, 0.3]], 0, y, 0, y ? C.gipsWarm : C.gips, { snow: 0.3, seg: 26 });
+    for (const [r, y] of [[3.3, -0.294], [2.75, 0]] as const) dreh(g, [[0, 0], [r - 0.12, 0], [r, 0.1], [r, 0.22], [r - 0.12, 0.3], [0, 0.3]], 0, y, 0, y ? C.gipsWarm : C.gips, { snow: 0.3, seg: 26 });
     dreh(g, [[1.35, 0.3], [1.5, 0.36], [1.55, 0.55], [2.05, 1.55], [2.2, 1.62], [2.2, 1.76], [2.05, 1.82], [1.95, 1.76], [1.86, 1.4]], 0, 0, 0, C.bandHell, { snow: 0.15, seg: 28 });
     // Erstarrte Wirbel
     dreh(g, [[1.9, 1.42], [1.6, 1.52], [1.35, 1.44], [1.05, 1.62], [0.75, 1.52], [0.45, 1.78], [0.12, 1.82]].reverse().map(([r, y]) => [r!, y!] as const).reverse(), 0, 0, 0, C.gips, { snow: 0.6, seg: 28 });
@@ -85,7 +85,7 @@ export const spachtelturm: Model<{ readonly hour?: number; /** Ausschlag der Glo
   },
   parts: [
     { name: 'stunde', at: [0, 6.4, 0.36], draw: (g) => { g.box(0.12, 0.72, 0.03, 0, -0.12, 0, C.dunkel, DRY); } },
-    { name: 'minute', at: [0, 6.4, 0.4], draw: (g) => { g.box(0.075, 1.02, 0.03, 0, -0.14, 0, C.dunkel, DRY); g.cyl(0.09, 0.09, 0.05, 0, -0.025, 0.01, C.messing, { rx: Math.PI / 2, snow: 0 }, 8); } },
+    { name: 'minute', at: [0, 6.4, 0.4], draw: (g) => { g.box(0.075, 1.02, 0.03, 0, -0.14, 0, C.dunkel, DRY); g.cyl(0.09, 0.09, 0.044, 0, -0.025, 0.013, C.messing, { rx: Math.PI / 2, snow: 0 }, 8); } },
     {
       name: 'glocke', at: [0, 11.75, 0],
       draw: (g) => { dreh(g, [[0, -0.16], [0.1, -0.16], [0.2, -0.3], [0.25, -0.75], [0.38, -1.02], [0.33, -1.02], [0, -0.7]].reverse() as [number, number][], 0, 0, 0, C.messing, { snow: 0, glow: 0.06, seg: 14 }); g.ball(0.09, 0, -1.02, 0, C.messingDunkel, DRY, 7); },
@@ -114,14 +114,14 @@ export const sackladen: Model = {
     g.box(4.9, 0.1, 1.3, 0, 2.62, 2.5, WARE.mehl, { rx: 0.32, snow: 0.5 });
   },
   detail: (g) => {
-    for (let i = 0; i < 5; i++) g.box(0.5, 0.03, 1.32, -2 + i * 1, 2.685, 2.5, C.rost, { rx: 0.32, snow: 0.25 });
+    for (let i = 0; i < 5; i++) g.box(0.5, 0.03, 1.332, -2 + i * 1, 2.685, 2.5, C.rost, { rx: 0.32, snow: 0.25 });
     for (let i = 0; i < 10; i++) g.cyl(0.24, 0.24, 0.05, -2.22 + i * 0.49, 2.38, 3.12, i % 2 ? C.rost : WARE.mehl, { rx: Math.PI / 2, snow: 0 }, 9);
-    for (let i = 0; i < 14; i++) g.box(0.24, 0.05, 0.05, -2.45 + i * 0.4, 6.62, 0.52, C.rost, { rx: -0.12, snow: 0 });
+    for (let i = 0; i < 14; i++) g.box(0.24, 0.05, 0.05, -2.46 + i * 0.4, 6.62, 0.52, C.rost, { rx: -0.12, snow: 0 });
     // Tür in der Mitte wie im Plan, dort gehen die Leute hinein; links Schaufensterrahmen und Auslage
     g.box(1.25, 2.1, 0.22, 0, 0.14, 2, C.holzDunkel, DRY);
     g.box(1, 1.86, 0.1, 0, 0.16, 2.1, C.bandHell, DRY);
     g.box(0.66, 0.7, 0.06, 0, 1.1, 2.15, C.warm, { snow: 0, glow: 0.8 });
-    for (const [w, h, x, y] of [[0.05, 0.7, 0, 1.1], [0.66, 0.05, 0, 1.43]] as const) g.box(w, h, 0.08, x, y, 2.16, C.bandHell, DRY);
+    for (const [w, h, x, y] of [[0.05, 0.71, 0, 1.095], [0.67, 0.05, 0, 1.43]] as const) g.box(w, h, 0.08, x, y, 2.16, C.bandHell, DRY);
     g.ball(0.05, 0.35, 0.95, 2.2, C.messing, DRY, 6);
     g.box(1.9, 1.62, 0.2, -1.75, 0.72, 2, C.holzDunkel, DRY);
     g.box(2, 0.12, 0.7, -1.75, 0.68, 2.36, C.holz, { snow: 0.1 });

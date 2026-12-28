@@ -24,7 +24,7 @@ function porch(g: Geo, frame: number, door: number, hood: number): void {
   g.box(1.3, 1.86, 1.1, 0, -0.1, 1.6, frame, { snow: 0.2 });
   g.box(0.9, 1.62, 0.08, 0, 0.06, 2.16, door, DRY);
   g.cyl(0.78, 0.78, 1.24, 0, 1.18, 1.64, hood, { rx: Math.PI / 2, sz: 0.62, snow: 0.7 }, 14);
-  g.box(1.3, 0.1, 0.5, 0, -0.03, 2.35, C.ziegel, { snow: 0.2 });
+  g.box(1.31, 0.1, 0.5, 0, -0.03, 2.35, C.ziegel, { snow: 0.2 });
 }
 const trim = (g: Geo): void => {
   put(g, plate(circle(0.17, 0, 0, 10), 0.03), 0, 1.3, 2.2, 0xffd695, { snow: 0, glow: 0.9 });
@@ -88,7 +88,7 @@ export const henkeltasse: Model = {
     }
     // Löffel als Regenrinne, darunter ein Fass
     g.beam([-1.25, 2.9, 1.2], [-2.05, 0.75, 1.45], 0.04, C.stahl, DRY).ball(0.2, -1.2, 3.02, 1.18, C.stahl, { sy: 0.4, sz: 1.4, snow: 0.4 }, 9);
-    g.cyl(0.34, 0.3, 0.7, -2.1, 0, 1.5, C.holz, { snow: 0 }, 10).cyl(0.29, 0.29, 0.02, -2.1, 0.68, 1.5, 0x9fc3cf, DRY, 10);
+    g.cyl(0.34, 0.3, 0.7, -2.1, 0, 1.5, C.holz, { snow: 0 }, 10).cyl(0.29, 0.29, 0.02, -2.1, 0.685, 1.5, 0x9fc3cf, DRY, 10);
   },
   lamps: [{ x: 0, y: 2, z: 3.1, r: 5, color: C.warm, power: 0.55 }],
   windows: openings(BECHER, BECHER_FENSTER), signs: [], smokes: [[-0.45, 3.95, -0.3]],

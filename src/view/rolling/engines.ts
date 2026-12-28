@@ -26,8 +26,8 @@ const desk = (g: Geo, y: number, z: number, w: number): void => {
   g.cyl(0.04, 0.035, 0.09, 0.42, y + 0.06, z, 0x3f74b5, lit(0.4), 8);
 };
 const cabRoom = (g: Geo, w: number, l: number, y0: number, y1: number, z: number, wall: number): void => {
-  g.box(w - 0.1, 0.03, l, 0, y0, z, 0x5a4a3c, lit(0.4));
-  g.box(w - 0.1, 0.03, l, 0, y1 - 0.05, z, 0xf0dcb4, lit(0.75));
+  g.box(w - 0.11, 0.03, l, 0, y0, z, 0x5a4a3c, lit(0.4));
+  g.box(w - 0.11, 0.03, l, 0, y1 - 0.05, z, 0xf0dcb4, lit(0.75));
   for (const s of [-1, 1]) g.box(0.012, 0.56, l, s * (w / 2 - 0.055), y0, z, wall, lit(0.45));
   pearl(g, 0.05, 0, y1 - 0.1, z, 0xffe2b0, bulb(2.4));
 };
@@ -64,10 +64,11 @@ const windup = (kasten: string, G: number, GD: number, name: string, size: numbe
       pearl(g, 0.075, 0, 1.76, 1.65, 0xa3231f);
       // Führerhaus: Pfosten statt Wand, wo Fenster sind
       for (const s of [-1, 1]) {
-        g.box(0.05, 0.9, C * 2, s * 0.755, 0.86, 0, G, shiny(0.4));
+        g.box(0.05, 0.88, C * 2, s * 0.755, 0.88, 0, G, shiny(0.4));
         for (const z of [-C + 0.06, 0, C - 0.06]) g.box(0.05, 0.5, 0.12, s * 0.755, 1.72, z, G, shiny(0.4));
         g.box(0.055, 0.1, C * 2, s * 0.755, 2.18, 0, G, shiny(0.4));
-        g.box(0.06, 0.03, C * 2, s * 0.76, 1.73, 0, BRASS, shiny(1));
+        // Die Leiste umgreift die Wand: innen, oben und an den Enden steht sie über.
+        g.box(0.066, 0.03, C * 2 + 0.02, s * 0.757, 1.735, 0, BRASS, shiny(1));
         g.box(0.012, 0.022, C * 2 - 0.1, s * 0.783, 1.0, 0, CREAM);
         text(g, name, s * 0.785, 1.36, 0, size, (s * Math.PI) / 2, CREAM);
         text(g, number, s * 0.785, 1.14, 0, 0.1, (s * Math.PI) / 2, BRASS, shiny(0.6));
@@ -79,7 +80,7 @@ const windup = (kasten: string, G: number, GD: number, name: string, size: numbe
         for (const x of [-0.5, 0.2]) wiper(g, x, 1.76, e * (C + 0.02), e);
       }
       plan(g, 1.68, C * 2 + 0.3, 0.16, 2.26, 0x4b555c, shiny(0.3), 0.18, 0.18, 0, 0.06);
-      g.cyl(0.09, 0.11, 0.1, 0.4, 2.42, 0.5, 0xffa22a, bulb(1.2), 9);
+      g.cyl(0.09, 0.11, 0.12, 0.4, 2.42, 0.5, 0xffa22a, bulb(1.2), 9);
       for (const s of [-0.09, 0.09]) lathe(g, [[0.02, 0], [0.025, 0.2], [0.06, 0.28]], s - 0.35, 2.47, 0.7, BRASS, shiny(1, { rx: Math.PI / 2 }), 8);
       under(g, L, { frame: DARK });
     },
@@ -105,7 +106,7 @@ const windup = (kasten: string, G: number, GD: number, name: string, size: numbe
       for (const s of [-1, 1]) g.box(0.2, 0.2, 0.06, s * 0.42, 1.04, e * 2.72, e > 0 ? 0xfff0c8 : 0xff3a24, bulb(3));
       g.box(1.3, 0.3, 1.2, 0, RAIL, e * 1.68, DARK);
     }
-    g.box(1.56, 0.86, 2.04, 0, 0.86, 0, G);
+    g.box(1.56, 0.84, 2.04, 0, 0.88, 0, G);
     g.box(1.5, 0.5, 1.98, 0, 1.7, 0, 0xffbf74, lit(0.95));
     g.box(1.68, 0.16, 2.3, 0, 2.2, 0, 0x4b555c);
     g.box(1.46, 0.08, 0.2, 0, 1.63, 1.65, 0xc22d2d);
@@ -140,10 +141,10 @@ export const railbus: Look = (() => {
         plan(g, W, L, 0.14, TOP, C, shiny(0.45), RR, RR, 0.05);
         // Fensterpfosten, vorn und hinten im Bogen
         const cuts = [-h + RR + 0.02, ...wins.flatMap((b) => [b.z - b.w / 2, b.z + b.w / 2]), h - RR - 0.02];
-        for (let i = 0; i < cuts.length; i += 2) for (const s of [-1, 1]) g.box(0.05, TOP - SILL + 0.02, cuts[i + 1]! - cuts[i]!, s * (W / 2 - 0.025), SILL - 0.01, (cuts[i]! + cuts[i + 1]!) / 2, C, shiny(0.45));
+        for (let i = 0; i < cuts.length; i += 2) for (const s of [-1, 1]) g.box(0.05, TOP - SILL + 0.01, cuts[i + 1]! - cuts[i]!, s * (W / 2 - 0.025), SILL, (cuts[i]! + cuts[i + 1]!) / 2, C, shiny(0.45));
         for (const e of [1, -1]) for (const s of [-1, 1]) {
-          g.box(0.06, TOP - SILL + 0.02, 0.05, s * (W / 2 - RR * 0.32), SILL - 0.01, e * (h - RR * 0.32), C, shiny(0.45, { ry: s * e * 0.78 }));
-          g.box(0.05, TOP - SILL + 0.02, 0.05, s * 0.17, SILL - 0.01, e * (h - 0.025), C, shiny(0.45));
+          g.box(0.06, TOP - SILL + 0.01, 0.05, s * (W / 2 - RR * 0.32), SILL, e * (h - RR * 0.32), C, shiny(0.45, { ry: s * e * 0.78 }));
+          g.box(0.05, TOP - SILL + 0.01, 0.05, s * 0.17, SILL, e * (h - 0.025), C, shiny(0.45));
           wiper(g, s * 0.34, SILL + 0.02, e * (h + 0.012), e);
           lantern(g, s * 0.5, 1.0, e * (h - 0.06), e, e > 0, 0.1);
           lantern(g, s * 0.5, 0.82, e * (h - 0.06), e, false, 0.035);
@@ -155,7 +156,7 @@ export const railbus: Look = (() => {
         }
         // Zugzielanzeige und breites Lächeln unter den Scheiben
         for (const e of [1, -1]) {
-          soft(g, 0.8, 0.17, 0.05, 0, TOP + 0.0, e * (h + 0.01), DARK, {}, 0.02);
+          soft(g, 0.8, 0.178, 0.05, 0, TOP - 0.008, e * (h + 0.01), DARK, {}, 0.02);
           text(g, 'BRUMMER', 0, TOP + 0.085, e * (h + 0.038), 0.095, e > 0 ? 0 : Math.PI, 0xffd27a, bulb(1.2));
           for (let i = -4; i <= 4; i++) g.box(0.09, 0.03, 0.02, i * 0.084, 0.86 + i * i * 0.0055, e * (h + 0.006), STEEL, shiny(1, { rz: i * 0.13 }));
         }
@@ -295,7 +296,7 @@ export const plateLoco: Look = (() => {
       loft(g, [{ z: h, w: 0.7, y0: 0.6, y1: 1.2, r: 0.7 }, { z: h - 0.4, w: 1.4, y0: 0.6, y1: 1.5, r: 0.6 }, { z: FRONT, w: W, y0: 0.68, y1: 1.64, r: 0.4 }, { z: BACK, w: W, y0: 0.68, y1: 1.64, r: 0.4 }], W0);
       loft(g, [{ z: BACK, w: W, y0: 0.68, y1: 2.42, r: 0.42 }, { z: -h, w: W, y0: 0.68, y1: 2.42, r: 0.42 }], W0);
       g.box(W - 0.1, 0.5, FRONT - BACK - 0.05, 0, 1.6, (FRONT + BACK) / 2, 0xffbf74, lit(0.95));
-      loft(g, [{ z: FRONT + 0.1, w: 1.4, y0: 2.1, y1: 2.3, r: 0.8 }, { z: BACK, w: W + 0.03, y0: 2.08, y1: 2.45, r: 0.8 }, { z: -h, w: W + 0.03, y0: 2.08, y1: 2.45, r: 0.8 }], B);
+      loft(g, [{ z: FRONT + 0.1, w: 1.4, y0: 2.1, y1: 2.3, r: 0.8 }, { z: BACK, w: W + 0.03, y0: 2.08, y1: 2.45, r: 0.8 }, { z: -h - 0.01, w: W + 0.03, y0: 2.08, y1: 2.45, r: 0.8 }], B);
       g.box(W + 0.02, 0.26, EL - 1.5, 0, 1.18, -0.62, B);
       g.cyl(0.2, 0.2, 0.1, 0, 1.15, h - 0.02, 0xfff0c8, bulb(3.2, { rx: Math.PI / 2 }), 8);
       for (const e of [1, -1]) g.box(1.3, 0.34, 1.2, 0, RAIL, e * PIVOT * EL, DARK);
@@ -322,8 +323,8 @@ export const saturdayLoco: Look = (() => {
     // Vorbau sitzt auf dem Drehgestell und schwenkt mit; Ursprung im Drehpunkt, Bug +z
     const F = KL / 2 - 0.1 - P0;
     loft(g, [{ z: F, w: 0.86, y0: 0.8, y1: 1.36, r: 0.5 }, { z: F - 0.18, w: 0.98, y0: 0.8, y1: 1.5, r: 0.45 }, { z: -0.92, w: 1.04, y0: 0.8, y1: 1.62, r: 0.4 }], C, shiny(0.4));
-    g.box(1.5, 0.1, F + 0.86, 0, 0.72, (F - 0.86) / 2, D);
-    soft(g, 1.54, 0.22, 0.1, 0, 0.6, F - 0.03, RED, shiny(0.35), 0.03);
+    g.box(1.5, 0.1, F + 0.85, 0, 0.72, (F - 0.87) / 2, D);
+    soft(g, 1.54, 0.23, 0.1, 0, 0.6, F - 0.03, RED, shiny(0.35), 0.03);
     for (const s of [-1, 1]) {
       for (let i = 0; i < 6; i++) g.box(0.012, 0.32, 0.055, s * 0.515, 0.98, -0.7 + i * 0.2, D, { rz: s * 0.02 });
       g.box(0.05, 0.3, 2.0, s * 0.42, AX - 0.12, 0, RED);
@@ -351,7 +352,7 @@ export const saturdayLoco: Look = (() => {
         for (const s of [-1, 1]) {
           for (const z of [-Z + 0.08, -0.3, 0.3, Z - 0.08]) g.box(0.05, 0.48, 0.13, s * 0.775, 1.74, z, C, shiny(0.4));
           g.box(0.05, 0.12, Z * 2, s * 0.775, 2.18, 0, C, shiny(0.4));
-          g.box(0.06, 0.03, Z * 2, s * 0.78, 1.75, 0, BRASS, shiny(1));
+          g.box(0.07, 0.03, Z * 2 + 0.01, s * 0.775, 1.75, 0, BRASS, shiny(1));
           text(g, 'LANGER', s * 0.806, 1.48, 0, 0.15, (s * Math.PI) / 2, 0xf0e3c6);
           text(g, 'SAMSTAG', s * 0.806, 1.24, 0, 0.15, (s * Math.PI) / 2, 0xf0e3c6);
           rod(g, [s * 0.82, 1.0, -Z + 0.03], [s * 0.82, 1.7, -Z + 0.03], 0.013, BRASS, shiny(1));

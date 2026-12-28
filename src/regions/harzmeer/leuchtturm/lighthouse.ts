@@ -114,7 +114,7 @@ const hut = (g: Geo): void => {
   for (const s of [-1, 1]) g.box(0.1, 0.55, 1.6, s * (W / 2 - 0.2), 0.34, 1.95, HUE.cream, { snow: 0.6 });
   for (const s of [-1, 1]) g.box(1.06, 0.55, 0.1, s * 1.17, 0.34, 2.7, HUE.cream, { snow: 0.6 });
   g.box(1.2, 0.16, 0.4, 0, 0, 2.95, HUE.woodDark);
-  wall(g, -1.18, -0.32, 0.34, 1.94, 1.18, 0.08, HUT_FRONT.slice(0, 1), HUE.band, { snow: 0 });
+  wall(g, -1.18, -0.32, 0.34, 1.94, 1.18, 0.08, HUT_FRONT.slice(0, 1).map(([a, b, c, d]) => [a + 0.005, b - 0.005, c + 0.005, d - 0.005] as const), HUE.band, { snow: 0 });
   const [x0, x1, y0, y1] = HUT_FRONT[1]!;
   sash(g, [x0 - 0.08, x1 + 0.08, y0 - 0.08, y1 + 0.08], 1.17, 1, 1, HUE.wood, 0.1, { snow: 0.6 });
   sash(g, [x0, x1, y0, y1], 1.15, 2, 2, HUE.flour);

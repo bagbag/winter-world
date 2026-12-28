@@ -62,7 +62,7 @@ export const bank: Model = {
   },
   detail: (g) => {
     // Koffer mit Wolldecke: Jemand hat für den Norden gepackt. Östlich der Bank warten Reisende, dort bleibt es frei.
-    g.at(-2, 0, 0, 0.2, () => { g.box(0.72, 0.46, 0.28, 0, 0, 0, 0x7b4c30, DRY).box(0.1, 0.48, 0.3, -0.2, 0, 0, C.messing, DRY).box(0.1, 0.48, 0.3, 0.2, 0, 0, C.messing, DRY); loop(g, 0.1, 0.02, 0, 0.5, 0, C.eisen); pipe(g, [[-0.36, 0.58, 0], [0.36, 0.58, 0]], 0.13, 0xc9b98e, { seg: 8, caps: true, snow: 0 }); });
+    g.at(-2, 0, 0, 0.2, () => { g.box(0.72, 0.46, 0.28, 0, 0, 0, 0x7b4c30, DRY).box(0.1, 0.48, 0.3, -0.2, 0, 0, C.messing, DRY).box(0.1, 0.48, 0.3, 0.2, 0, 0, C.messing, DRY); loop(g, 0.1, 0.02, 0, 0.5, 0, C.eisen); pipe(g, [[-0.365, 0.58, 0], [0.365, 0.58, 0]], 0.13, 0xc9b98e, { seg: 8, caps: true, snow: 0 }); });
     put(g, plate(circle(0.2, 0, 0, 12), 0.04), 1.0, 1.05, -0.28, C.creme, DRY);
     g.beam([1.0, 1.25, -0.27], [1.0, 1.62, -0.27], 0.015, C.eisen, DRY);
   },

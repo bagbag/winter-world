@@ -33,7 +33,7 @@ export const aushang: Model<Zeit> = {
   base: (g) => {
     for (const s of [-1, 1]) { g.box(0.13, 2.05, 0.13, s * (W / 2 + 0.06), 0, 0, 0x4f6b52, DRY); g.box(0.24, 0.12, 0.24, s * (W / 2 + 0.06), 0, 0, 0x7f7a74); }
     g.box(W, H, 0.07, 0, Y, 0, 0xc9a36c, KASTEN);
-    for (const q of [-1, 1]) { for (const s of [-1, 1]) g.box(W + 0.02, 0.07, 0.1, 0, s > 0 ? Y + H : Y - 0.07, q * 0.07, 0x4f6b52, DRY); g.box(0.05, H, 0.1, q * (W / 2 - 0.02), Y, 0, 0x4f6b52, DRY); }
+    for (const q of [-1, 1]) { for (const s of [-1, 1]) g.box(W + 0.02, 0.07, 0.1, 0, s > 0 ? Y + H : Y - 0.07, q * 0.07, 0x4f6b52, DRY); g.box(0.05, H - 0.012, 0.1, q * (W / 2 - 0.02), Y + 0.006, 0, 0x4f6b52, DRY); }
     // Vollwertiges Satteldach mit Schornstein, nur eben für einen Schaukasten
     roofPlate(g, [[-1.5, 1.98, 0.5], [1.5, 1.98, 0.5], [1.5, 2.42, 0], [-1.5, 2.42, 0]], C.rot, 0.1); roofPlate(g, [[1.5, 1.98, -0.5], [-1.5, 1.98, -0.5], [-1.5, 2.42, 0], [1.5, 2.42, 0]], C.rot, 0.1);
     g.box(0.2, 0.42, 0.2, 0.95, 2.3, 0, 0x9b4f3b); g.box(0.26, 0.06, 0.26, 0.95, 2.72, 0, C.schnee);
@@ -49,7 +49,7 @@ export const aushang: Model<Zeit> = {
     // Fußmatte, Garderobenhaken mit Schirm, Briefkasten
     g.box(0.8, 0.025, 0.45, 0, 0, 0.62, 0x8a5a34, { snow: 0 }); times(5, (i) => g.box(0.76, 0.006, 0.03, 0, 0.025, 0.46 + i * 0.08, 0xb08050, DRY));
     stab(g, [1.28, 1.45, 0], [1.44, 1.45, 0], 0.016, C.messing, DRY); g.cone(0.07, 0.62, 1.42, 0.76, 0, C.blau, { snow: 0.1, rx: Math.PI }, 8); reif(g, 0.04, 0.011, 1.42, 1.43, 0, C.dunkel, DRY);
-    g.at(-1.36, 0.85, 0.02, 0, () => { g.box(0.24, 0.3, 0.16, 0, 0, 0, C.senf); plate(g, [[-0.14, 0.31, 0.11], [0.14, 0.31, 0.11], [0.14, 0.36, -0.09], [-0.14, 0.36, -0.09]], 0.03, C.senf); g.box(0.15, 0.018, 0.01, 0, 0.21, 0.082, C.tinte, DRY); nummer(g, 1, 0, 0.1, 0.085, 0); });
+    g.at(-1.36, 0.85, 0.02, 0, () => { g.box(0.25, 0.3, 0.16, 0, 0, 0, C.senf); plate(g, [[-0.14, 0.31, 0.11], [0.14, 0.31, 0.11], [0.14, 0.36, -0.09], [-0.14, 0.36, -0.09]], 0.03, C.senf); g.box(0.15, 0.018, 0.01, 0, 0.21, 0.082, C.tinte, DRY); nummer(g, 1, 0, 0.1, 0.09, 0); });
     // Abgesteckter Grundriss mit Schnur, zwei Pflöcke haben Schneehauben
     const P = [[-1.45, 0.95], [1.45, 0.95], [1.45, 2.95], [-1.45, 2.95]] as const;
     P.forEach(([x, z], i) => { const [a, b] = P[(i + 1) % 4]!; stab(g, [x, 0, z], [x, 0.42, z], 0.03, C.hell, { snow: 0.6 }); if (i !== 0) line(g, [[x, 0.36, z], [(x + a) / 2, 0.31, (z + b) / 2], [a, 0.36, b]], 0.009, WARE.band, DRY); });

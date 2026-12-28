@@ -12,6 +12,8 @@ const DRY: Opt = { snow: 0 }, DICK = 0.1;
 const P = { creme: 0xf4ead0, stein: 0xc9bfae, dach: 0xb8433a, gold: 0xe2b75a, blau: 0x3f78b8, blauTief: 0x2d5a92, holz: 0x9c6a3c, holzTief: 0x70462a, tor: 0x4a3020, gruen: 0x4f9a5c, gruenTief: 0x357347, bauch: 0xf0d58a, rot: 0xd0473a, dunkel: 0x2b2622 } as const;
 const druck = (g: Geo, p: readonly P2[], farbe: number, lage = 1): void => platte(g, p, DICK + (lage - 1) * 0.035, 0.035, farbe, DRY);
 const karte = (g: Geo, p: readonly P2[], farbe: number): void => platte(g, p, 0, DICK, farbe, DRY);
+/** Steckt hinter einer anderen Karte: beidseits 5 mm dünner, damit sich die Flächen nicht streiten */
+const einlage = (g: Geo, p: readonly P2[], farbe: number): void => platte(g, p, 0.005, DICK - 0.01, farbe, DRY);
 const eck = (x0: number, y0: number, x1: number, y1: number): P2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const kreis = (x: number, y: number, r: number, n = 12, ry = r): P2[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * ry]);
 /** Mauer mit `n` Zinnen */
@@ -39,7 +41,7 @@ const wellen = (von: number, bis: number, h: number, n: number): P2[] => {
 };
 
 type Karte = { readonly v: number; readonly draw: (g: Geo) => void; /** Fenster, die leuchten, solange vorgelesen wird */ readonly licht?: readonly P2[] };
-const fenster = (g: Geo, l: readonly P2[]): void => { for (const [x, y] of l) druck(g, bogenfenster(x, y), P.dunkel); };
+const fenster = (g: Geo, l: readonly P2[]): void => { for (const [x, y] of l) druck(g, bogenfenster(x, y), P.dunkel, 1.15); };
 const MITTE: readonly P2[] = [[-2.9, 4.4], [2.9, 4.4]], HINTEN: readonly P2[] = [[0, 6], [-1.2, 4.3], [1.2, 4.3]];
 const burg: readonly Karte[] = [
   { v: -3.2, draw: (g) => {
@@ -55,8 +57,8 @@ const burg: readonly Karte[] = [
   } },
   { v: -8.2, licht: HINTEN, draw: (g) => {
     turm(g, 0, 1.9, 7.4, 0.9);
-    karte(g, eck(-0.05, 8.2, 0.05, 8.7), P.dunkel);
-    druck(g, [[0.05, 8.1], [1.2, 8.4], [0.05, 8.7]], P.blau);
+    einlage(g, eck(-0.05, 8.2, 0.05, 8.7), P.dunkel);
+    druck(g, [[0.05, 8.1], [1.2, 8.4], [0.05, 8.7]], P.blau, 1.15);
     fenster(g, HINTEN);
   } },
 ];
@@ -78,7 +80,7 @@ const schiff: readonly Karte[] = [
   } },
   { v: -7.2, draw: (g) => {
     karte(g, wellen(-3.4, 3.4, 2.2, 4), P.blauTief);
-    karte(g, [[2, 1.4], [2.4, 1.4], [2.4, 5.6], [2, 5.6]], P.creme);
+    einlage(g, [[2, 1.4], [2.4, 1.4], [2.4, 5.6], [2, 5.6]], P.creme);
     karte(g, kreis(2.2, 6.4, 0.95, 14), P.gold);
   } },
 ];
@@ -97,7 +99,7 @@ const drache: readonly Karte[] = [
     druck(g, kreis(-1.6, 6.85, 0.2, 8), P.dunkel, 2);
     druck(g, kreis(-3.4, 6.45, 0.12, 6), P.dunkel);
     druck(g, [[-3.6, 5.95], [-2.6, 5.85], [-1.7, 6.2], [-2.6, 6.05]], P.dunkel);
-    for (const [x, y] of [[0.35, 6.4], [0, 5.3], [1.1, 4], [2.3, 3.2], [2.95, 2]] as const) karte(g, [[x - 0.35, y - 0.2], [x + 0.3, y - 0.4], [x + 0.55, y + 0.6]], P.rot);
+    for (const [x, y] of [[0.35, 6.4], [0, 5.3], [1.1, 4], [2.3, 3.2], [2.95, 2]] as const) einlage(g, [[x - 0.35, y - 0.2], [x + 0.3, y - 0.4], [x + 0.55, y + 0.6]], P.rot);
   } },
   { v: -7.6, draw: (g) => {
     for (const s of [-1, 1]) {

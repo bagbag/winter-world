@@ -91,7 +91,7 @@ export const talstation: Model = {
     g.box(0.86, 0.7, 0.3, 4.42, top + 0.95, -7.5, C.dunkel, { ry: -0.55, snow: 0 });
     g.box(0.7, 0.54, 0.32, 4.4, top + 1.03, -7.46, C.warm, { ry: -0.55, snow: 0, glow: -1.1 });
     g.box(1.05, 0.08, 0.42, 4.36, top + 0.9, -7.4, C.holz, { ry: -0.55, snow: 0 });
-    dreh(g, [[0, 0.12], [0.03, 0.12], [0.11, 0.03], [0.11, 0], [0, 0]], 4.6, top + 0.98, -7.22, C.messing, { snow: 0, seg: 8 });
+    dreh(g, [[0, 0.12], [0.03, 0.12], [0.11, 0.03], [0.11, 0], [0, 0]], 4.6, top + 0.974, -7.22, C.messing, { snow: 0, seg: 8 });
     // Bänke, Koffer, Säcke, Wanderstöcke
     reibebank(g, 5.05, top, -5.6, -Math.PI / 2);
     reibebank(g, 5.05, top, -3.3, -Math.PI / 2);
@@ -184,10 +184,10 @@ export const werkstatt: Model<{ /** Pendeln des Schiebers am Kran, rad */ readon
   area: { x0: -4, x1: 5.6, z0: -3.2, z1: 5, top: 8.2 },
   base: (g) => {
     schicht(g, WW + 0.9, 0.42, WD + 1.5, 0, -0.28, 0.4, C.gipsGrau, { r: 0.4, snow: 0.6 });
-    lagen(g, WW, WH, 0.4, 0, 0.12, -WD / 2, 5);
+    lagen(g, WW, WH - 0.006, 0.4, 0, 0.12, -WD / 2, 5);
     lagen(g, 0.4, WH, WD, -WW / 2, 0.12, 0, 5, { from: 1 });
     lagen(g, 0.4, WH, WD, WW / 2, 0.12, 0, 5, { from: 3 });
-    g.box(WW + 0.5, 0.35, 0.4, 0, WH - 0.2, WD / 2 - 0.1, C.holzDunkel, { snow: 0.3 });
+    g.box(WW + 0.52, 0.35, 0.4, 0, WH - 0.2, WD / 2 - 0.1, C.holzDunkel, { snow: 0.3 });
     // Stube unterm Dach, dahinter schläft Haken
     lagen(g, WW - 0.4, 1.72, WD * 0.55, 0, WH + 0.1, -WD * 0.22, 3, { from: 2 });
     // Dach: ein breiter Flächenspachtel, der Stiel ist der Schornstein

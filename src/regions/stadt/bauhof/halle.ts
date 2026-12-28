@@ -20,7 +20,7 @@ const DOOR = [-4.95, -4.05] as const, PANE = [-3.75, -1.95] as const, SOLE = 0.0
 function leaf(g: Geo, x: number, s: 1 | -1): void {
   g.at(x, 0, Z, s * 0.12, () => {
     for (const [o, r] of [[0, 0], [0.07, 0.1]] as const) {
-      g.box(0.05, HEAD - 0.12, 0.74, -s * o, 0.1, 0.42, r ? C.torDunkel : C.tor, { snow: 0, ry: s * r });
+      g.box(0.05, HEAD - (r ? 0.125 : 0.12), 0.74, -s * o, 0.1, 0.42, r ? C.torDunkel : C.tor, { snow: 0, ry: s * r });
     }
     for (const y of [0.2, 1.1, HEAD - 0.3]) g.box(0.03, 0.1, 0.7, s * 0.035, y, 0.42, C.creme, { snow: 0 });
     // Beidseitig: von innen sieht man die Streben
@@ -35,7 +35,7 @@ function leaf(g: Geo, x: number, s: 1 | -1): void {
 const rueckseite: Draw = dry((g) => {
   const x0 = -W1, x1 = -WM, paus = -W0, o = { snow: 0 };
   bricks(g, x0, x1, 0.5, EAVE, 0, 30, 700);
-  g.box(HALF * 2, 0.34, 0.06, -MID, 0, 0.02, C.sockel, { snow: 0.3 });
+  g.box(HALF * 2 + 0.01, 0.34, 0.06, -MID, 0, 0.02, C.sockel, { snow: 0.3 });
   // Bild auf der Hallenwand
   g.box(3.5, 3, 0.04, -MID, 0.9, 0.02, 0x2f5f8f, o);
   for (const y of [0.86, 3.86]) g.box(3.66, 0.08, 0.07, -MID, y, 0.03, C.creme, o);
@@ -75,7 +75,7 @@ export const hall: Model = {
     g.box(0.16, EAVE, Z * 2 - 0.1, WM + 0.08, 0, -0.05, C.ziegel, o);
     for (const x of [WM + 0.15, MID, W1 - 0.15]) {
       g.box(x === MID ? 0.36 : 0.3, HEAD, 0.34, x, 0, Z - 0.17, C.ziegel, o);
-      g.box(x === MID ? 0.44 : 0.38, 0.34, 0.4, x, 0, Z - 0.17, C.sockel, { snow: 0.2 });
+      g.box(x === MID ? 0.44 : 0.37, 0.34, 0.4, x, 0, Z - 0.17, C.sockel, { snow: 0.2 });
     }
     g.box(HALF * 2, EAVE - HEAD, 0.26, MID, HEAD, Z - 0.13, C.ziegel, o);
     g.box(HALF * 2 + 0.04, 0.12, 0.32, MID, HEAD - 0.02, Z - 0.13, C.stein, { snow: 0.3 });
@@ -144,15 +144,15 @@ export const hall: Model = {
       for (const x of DOOR) f.box(0.09, 2.02, 0.2, x, 0, Z - 0.05, C.creme);
       f.box(dw + 0.18, 0.1, 0.2, dm, 1.98, Z - 0.05, C.creme);
       // Schwelle und Fußabstreifer aus einem alten Besen
-      f.box(dw, SOLE, 0.3, dm, 0, Z - 0.02, C.stein);
+      f.box(dw, SOLE + 0.005, 0.3, dm, 0, Z - 0.02, C.stein);
       f.box(0.72, 0.03, 0.28, dm, 0, Z + 0.26, 0x8a6a3a);
       // Kranz aus einer Radmutter und Handschuhen: an der Tür hängt der kleine Reifen
       tyre(f, 0.17, 0.055, dm, 0.62, Z + 0.03);
       times(9, (i) => f.ball(0.05, dm + Math.cos(i * 0.698) * 0.17, 0.62 + Math.sin(i * 0.698) * 0.17, Z + 0.075, i % 3 ? C.tanne : WARE.band, {}, 6));
       // Fensterrahmen und Bank mit Kannen
       const pw = PANE[1] - PANE[0], pm = (PANE[0] + PANE[1]) / 2;
-      for (const x of [PANE[0], pm, PANE[1]]) f.box(0.08, 1.36, 0.16, x, 0.77, Z - 0.06, C.creme);
-      f.box(pw + 0.08, 0.08, 0.16, pm, 2.08, Z - 0.06, C.creme);
+      for (const x of [PANE[0], pm, PANE[1]]) f.box(0.08, 1.36, 0.15, x, 0.77, Z - 0.055, C.creme);
+      f.box(pw + 0.08, 0.08, 0.15, pm, 2.08, Z - 0.055, C.creme);
       f.box(pw, 0.045, 0.1, pm, 1.72, Z - 0.06, C.creme);
       f.box(pw + 0.2, 0.06, 0.34, pm, 0.74, Z + 0.02, C.stein);
       for (const [x, c] of [[-3.45, WARE.band], [-2.3, 0x3f78b8]] as const) {
@@ -234,7 +234,7 @@ export const shell: Draw = (g) => {
   };
   g.at(MID, 0, back, 0, () => wall(x1 - x0, EAVE));
   for (const [x, s] of [[x0 + 0.005, 1], [x1 - 0.005, -1]] as const) g.at(x, 0, -0.05, (s * Math.PI) / 2, () => wall(deep, EAVE));
-  gable(g, HALF - 0.16, RIDGE - EAVE - 0.12, MID, EAVE, back, 0.02, CREME, { stuff: 'putz' });
+  gable(g, HALF - 0.16, RIDGE - EAVE - 0.12, MID, EAVE - 0.005, back, 0.02, CREME, { stuff: 'putz' });
   const slope = Math.atan2(RIDGE - EAVE, HALF);
   for (const s of [-1, 1]) g.box(HALF / Math.cos(slope), 0.03, Z * 2 - 0.2, MID + (s * HALF) / 2, (EAVE + RIDGE) / 2 - 0.1, 0, 0x9a6a3e, { rz: -slope * s, stuff: 'latten' });
   // Pausenraum: Dielen, Täfelung, Bretterdecke
@@ -257,10 +257,13 @@ export const shell: Draw = (g) => {
 /* ------------------------------------------------------------ Werkstatt */
 const tool = (f: Geo, x: number, y: number, i: number): void => {
   // Umriss auf der Wand, davor das Werkzeug. Jedes fünfte fehlt, sein Umriss bleibt.
+  // Werkzeuge, die einander überdecken, sind verschieden dick.
+  let thick = i < 5 ? 0.03 : 0.038;
   const gone = i % 5 === 3, put = (w: number, h: number, dx: number, dy: number, c: number, stuff: Stuff = c === C.stahl ? 'metall' : c === C.holz ? 'holz' : 'lack') => {
     mark(f, w + 0.05, h + 0.05, x + dx, y + dy, 0.006, C.weiss);
     mark(f, w, h, x + dx, y + dy, 0.012, 0x35544c);
-    if (!gone) f.box(w, h, 0.03, x + dx, y + dy - h / 2, 0.03, c, { stuff });
+    if (!gone) f.box(w, h, thick, x + dx, y + dy - h / 2, 0.03, c, { stuff });
+    thick += 0.004;
   };
   if (i % 4 === 0) { put(0.05, 0.36, 0, -0.04, C.holz); put(0.19, 0.09, 0, 0.17, C.dunkel); }
   else if (i % 4 === 1) { put(0.05, 0.38, 0, 0, C.stahl); put(0.13, 0.08, 0, 0.19, C.stahl); }
@@ -289,7 +292,7 @@ export const workshop: Draw = (f) => {
   f.stuff = 'holz';
   times(3, (i) => f.box(2.9, 0.09, 0.2, 3.75, FLOOR + 0.72, BENCH + (i - 1) * 0.207, [C.holz, 0xab7a46, 0xc08e58][i]!));
   for (const x of [2.45, 3.75, 5.05]) f.box(0.12, 0.72, 0.5, x, FLOOR, BENCH, C.holzDunkel);
-  f.box(2.6, 0.04, 0.5, 3.75, FLOOR + 0.2, BENCH, C.holzDunkel);
+  f.box(2.6, 0.04, 0.49, 3.75, FLOOR + 0.2, BENCH, C.holzDunkel);
   times(4, (i) => crate(f, 0.42, 0.26, 0.38, 2.78 + i * 0.6, FLOOR + 0.24, BENCH, 0, i % 2 ? C.stahl : undefined));
   f.at(3.75, FLOOR + 1.36, back + 0.01, 0, () => {
     f.box(3, 1.02, 0.02, 0, -0.42, 0, 0x4b7568, { stuff: 'bretter' });
@@ -319,7 +322,7 @@ export const workshop: Draw = (f) => {
   // Becher auf seinem eigenen Rand, daneben der von gestern
   for (const [x, z] of [[4.02, 0.15], [3.36, 0.2]] as const) ring(f, 0.045, 0.004, x, top + 0.001, BENCH + z, 0x6b452b, { rx: Math.PI / 2 });
   f.cyl(0.05, 0.042, 0.1, 3.36, top, BENCH + 0.2, C.weiss, {}, 9);
-  f.cyl(0.042, 0.042, 0.004, 3.36, top + 0.097, BENCH + 0.2, 0x5a3018, {}, 9);
+  f.cyl(0.042, 0.042, 0.004, 3.36, top + 0.098, BENCH + 0.2, 0x5a3018, {}, 9);
   polster(f, 0.26, 0.03, 0.17, 3.1, top, BENCH + 0.15, 0x9c4a34, { ry: 0.5 });
   // Sturmlaterne
   f.at(5.02, top, BENCH + 0.02, 0.4, () => {
@@ -340,7 +343,7 @@ export const workshop: Draw = (f) => {
       times(9, (k) => f.box(k % 2 ? 0.05 : 0.022, 0.13, k % 2 ? 0.022 : 0.05, x + Math.sin((k / 9) * Math.PI * 2) * 0.12, FLOOR + 1.555 + Math.cos((k / 9) * Math.PI * 2) * 0.23, 0.07, C.stahl, { rz: -(k / 9) * Math.PI * 2 - Math.PI / 2 }));
     });
     // Ersatzschild lehnt an der Wand
-    times(5, (i) => f.box(1.8, 0.15, 0.05, 0.05, FLOOR + 0.02 + i * 0.14, 0.44 - Math.sin(i * 0.72) * 0.1 - i * 0.05, i % 2 ? C.weiss : WARE.band, { rx: -0.25 }));
+    times(5, (i) => f.box(1.8, 0.14, 0.05, 0.05, FLOOR + 0.02 + i * 0.14, 0.44 - Math.sin(i * 0.72) * 0.1 - i * 0.05, i % 2 ? C.weiss : WARE.band, { rx: -0.25 }));
   });
   f.stuff = 'lack';
   for (const [x, y] of [[2.55, 0], [2.5, 0.2], [2.57, 0.4]] as const) {
@@ -369,7 +372,7 @@ export const workshop: Draw = (f) => {
   times(8, (i) => f.box(0.035, 0.008, 0.02, x0 + 0.3 + scatter(i) * 0.4, FLOOR, -1.05 + scatter(i + 9) * 0.35, 0xcfa86a, { ry: i }));
   // Auftragstafel: Bilder statt Text, der Schlitten ist rot umrandet
   f.at(0.2, FLOOR + 1.5, back + 0.012, 0, () => {
-    f.box(1.7, 0.86, 0.03, 0, -0.36, 0, C.holzDunkel, { stuff: 'holz' });
+    f.box(1.7, 0.86, 0.03, 0, -0.36, -0.002, C.holzDunkel, { stuff: 'holz' });
     mark(f, 1.58, 0.74, 0, 0.07, 0.018, 0x2b3a34);
     times(6, (i) => {
       const x = -0.52 + (i % 3) * 0.52, y = i < 3 ? 0.24 : -0.1;
@@ -390,7 +393,7 @@ export const workshop: Draw = (f) => {
   f.stuff = 'holz';
   for (const z of [-1.1, 0.7]) {
     f.box(x1 - x0, 0.12, 0.12, MID, EAVE - 0.1, z, C.holzDunkel);
-    f.box(0.12, RIDGE - EAVE - 0.2, 0.12, MID, EAVE, z, C.holzDunkel);
+    f.box(0.11, RIDGE - EAVE - 0.2, 0.11, MID, EAVE, z, C.holzDunkel);
     for (const s of [-1, 1]) f.beam([MID + s * 0.06, EAVE + 0.1, z], [MID + s * 1.5, EAVE + 0.82, z], 0.05, C.holzDunkel);
   }
   f.stuff = 'lack';
@@ -455,10 +458,10 @@ export const breakRoom: Draw = (f) => {
     f.cyl(0.054, 0.054, 0.035, 0, 0.21, -0.03, C.creme, { stuff: 'stoff' }, 9);
   });
   // Runder Teppich, aus Absperrband und alten Schals geflochten
-  times(4, (i) => f.cyl(0.78 - i * 0.18, 0.78 - i * 0.18, 0.008, tx, SOLE + i * 0.003, tz, [WARE.band, C.creme, 0x3f6f96, C.senf][i]!, { stuff: 'stoff' }, 22));
+  times(4, (i) => f.cyl(0.78 - i * 0.18, 0.78 - i * 0.18, 0.008, tx, SOLE + i * 0.004, tz, [WARE.band, C.creme, 0x3f6f96, C.senf][i]!, { stuff: 'stoff' }, 22));
   // Kartentisch: das Spiel liegt offen, ein Ass zu viel
   f.cyl(0.4, 0.4, 0.045, tx, top + 0.005, tz, C.holz, { stuff: 'holz' }, 22);
-  f.cyl(0.36, 0.36, 0.004, tx, top + 0.049, tz, 0x3a6b50, { stuff: 'stoff' }, 22);
+  f.cyl(0.36, 0.36, 0.005, tx, top + 0.049, tz, 0x3a6b50, { stuff: 'stoff' }, 22);
   f.cyl(0.05, 0.05, 0.62, tx, SOLE, tz, C.dunkel, { stuff: 'metall' }, 8);
   f.cyl(0.2, 0.24, 0.04, tx, SOLE + 0.012, tz, C.dunkel, { stuff: 'metall' }, 12);
   f.stuff = 'lack';
@@ -472,7 +475,7 @@ export const breakRoom: Draw = (f) => {
   kerze(f, tx + 0.02, top + 0.09, tz - 0.04, 0.12, { r: 0.022 });
   for (const [dx, dz, c] of [[-0.22, -0.2, WARE.band], [0.24, 0.18, 0x3f78b8]] as const) {
     f.cyl(0.05, 0.04, 0.09, tx + dx, top + 0.053, tz + dz, c, {}, 9);
-    f.cyl(0.042, 0.042, 0.004, tx + dx, top + 0.14, tz + dz, 0x5a3018, {}, 9);
+    f.cyl(0.042, 0.042, 0.004, tx + dx, top + 0.141, tz + dz, 0x5a3018, {}, 9);
   }
   for (const [x, z] of [SEATS.sepp, SEATS.bruno]) {
     f.cyl(0.19, 0.18, 0.05, x, SOLE + 0.25, z, C.tor, { stuff: 'stoff' }, 14);

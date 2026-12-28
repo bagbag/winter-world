@@ -35,7 +35,7 @@ const base = (e: Elko) => (g: Geo): void => {
     g.box(1.5, 2.1, 0.7, 0, 0.2, r - 0.12, C.alu, { snow: 0.6 });
     g.box(1, 1.65, 0.05, 0, 0.2, r + 0.24, e.dark, DRY);
     g.box(1.8, 0.16, 1.1, 0, 2.3, r + 0.1, C.zinnDunkel);
-    for (let i = 0; i < 2; i++) g.box(1.5, 0.1 * (2 - i), 0.32, 0, 0, r + 0.42 + i * 0.3, 0x8c9196);
+    for (let i = 0; i < 2; i++) g.box(1.5, 0.1 * (2 - i) + 0.006, 0.32, 0, 0, r + 0.42 + i * 0.3, 0x8c9196);
   });
   for (const [a, y] of e.fenster) {
     const [x, z] = polar(r - 0.02, a);
@@ -57,7 +57,7 @@ const detail = (e: Elko) => (g: Geo): void => {
   turn(g, [[r - 0.19, FOOT + 1.41], [r - 0.19, FOOT + 1.54]], SEG, 0, 0, 0, e.dark, DRY);
   for (let i = 0; i < 28; i++) {
     const [x, z] = polar(r - 0.16, (i / 28) * TAU);
-    g.box(0.05, 0.05, 0.36, x, h - 0.17 + (i % 3) * 0.015, z, e.dark, { ry: (i / 28) * TAU, snow: 0 });
+    g.box(0.044, 0.05, 0.36, x, h - 0.17 + (i % 3) * 0.015, z, e.dark, { ry: (i / 28) * TAU, snow: 0 });
   }
   // Prägung und Pfütze auf dem Deckel
   for (let i = 0; i < e.kerben * 2; i++) {

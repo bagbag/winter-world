@@ -90,12 +90,11 @@ test('Spuren liegen auf der Fahrbahn, Haltestellen abseits von Gleis und Kreuzun
   assert.ok(BUS_DWELL > 5);
 });
 
-test('Auf der Fahrbahn wölbt sich kein Buckel, auch nicht an Einmündung und Stadtrand', () => {
-  // Offen (docs/offen.md): An der Gabelung in den Wollweiden laufen Wendeschleife und Spinnweg nebeneinander auf verschiedener Höhe.
-  for (const [i, p] of roadsAcross.entries()) if (!landRoads[i]!.pencil && landRoads[i]!.id !== 'spinnweg') for (let s = 0; s < p.len; s += 0.5) for (const side of [-1.6, -0.8, 0, 0.8, 1.6]) {
+test('Der Boden der Landstraßen liegt auf Fahrhöhe: kein Buckel, kein Loch, niemand schwebt', () => {
+  for (const [i, p] of roadsAcross.entries()) if (!landRoads[i]!.pencil) for (let s = 0; s < p.len; s += 0.5) for (const side of [-1.6, -0.8, 0, 0.8, 1.6]) {
     p.at(s, o, side);
     const y = p.at(s, pose()).y, up = heightAt(o.x, o.z) - y;
-    assert.ok(up < 0.25, `${landRoads[i]!.id}: ${up.toFixed(2)} zu hoch bei ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
+    assert.ok(Math.abs(up) < 0.2, `${landRoads[i]!.id}: ${up.toFixed(2)} daneben bei ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
   }
 });
 

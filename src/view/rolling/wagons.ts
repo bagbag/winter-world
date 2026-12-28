@@ -26,7 +26,7 @@ const guards = (g: Geo, len: number): void => {
 };
 const chassis = (g: Geo, len = L5): void => {
   g.box(1.36, 0.1, len - 0.24, 0, 0.64, 0, IRON);
-  for (const s of [-1, 1]) g.box(0.06, 0.15, len - 0.2, s * 0.71, 0.63, 0, IRON);
+  for (const s of [-1, 1]) g.box(0.06, 0.15, len - 0.21, s * 0.71, 0.63, 0, IRON);
   for (const e of [1, -1]) soft(g, 1.52, 0.17, 0.08, 0, 0.62, e * (len / 2 - 0.13), IRON, {}, 0.02);
   guards(g, len);
   buffers(g, len);
@@ -63,7 +63,7 @@ export const parcelWagon: Look = {
         // Zuckerstangenstreifen
         for (let i = 0; i < 12; i++) g.box(0.012, 0.1, 0.19, x, y1 - 0.13, (i / 11 - 0.5) * (L5 - 0.62), CREAM, { rx: 0.5 });
         for (const z of [-1.7, -0.72, 0.72, 1.7]) {
-          g.box(0.05, y1 - y0 - 0.02, 0.09, x + s * 0.015, y0 + 0.01, z, 0x8e2822);
+          g.box(0.05, y1 - y0 - 0.02, 0.09, x + s * 0.017, y0 + 0.01, z, 0x8e2822);
           g.box(0.03, 0.06, 0.05, x + s * 0.045, 1.0, z, BRASS, shiny(1));
         }
         g.box(0.02, 0.035, L5 - 0.3, x, y1 - 0.02, 0, BRASS, shiny(0.8));
@@ -73,7 +73,7 @@ export const parcelWagon: Look = {
       for (const e of [1, -1]) {
         plan(g, 1.5, 0.08, 0.5, y1, RED, shiny(0.35), 0.03, 0.03, 0, 0, e * (H - 0.06));
         g.cyl(0.4, 0.4, 0.08, 0, 1.73, e * (H - 0.06), RED, shiny(0.35, { rx: Math.PI / 2, sz: 0.45 }), 16);
-        g.box(1.5, 0.03, 0.1, 0, y1 + 0.48, e * (H - 0.06), BRASS, shiny(0.8));
+        g.box(1.51, 0.03, 0.1, 0, y1 + 0.48, e * (H - 0.06), BRASS, shiny(0.8));
         for (const s of [-1, 1]) {
           rod(g, [s * 0.7, y1, e * (H - 0.06)], [s * 0.7, 2.12, e * (H - 0.06)], 0.024, OAK);
           pearl(g, 0.045, s * 0.7, 2.14, e * (H - 0.06), BRASS, shiny(1));
@@ -95,7 +95,7 @@ export const parcelWagon: Look = {
       }
       // Strohbett
       g.box(1.44, 0.05, L5 - 0.44, 0, PARCEL_FLOOR - 0.055, 0, 0xdcb765);
-      for (let i = 0; i < 46; i++) g.box(0.02, 0.012, 0.24, (hash(i) - 0.5) * 1.42, PARCEL_FLOOR - 0.008, (hash(i + 90) - 0.5) * (L5 - 0.7), i % 2 ? 0xedcf86 : 0xc79f4c, { ry: hash(i + 40) * 3.1 });
+      for (let i = 0; i < 46; i++) g.box(0.02, 0.012, 0.24, (hash(i) - 0.5) * 1.42, PARCEL_FLOOR - 0.008 + (i % 2) * 0.0015, (hash(i + 90) - 0.5) * (L5 - 0.7), i % 2 ? 0xedcf86 : 0xc79f4c, { ry: hash(i + 40) * 3.1 });
     },
   },
   far: (g) => {
@@ -316,7 +316,7 @@ export const paperWagon = cargo('papier', {
   'papier/rolle': (g) => {
     g.cyl(1, 1, 1.36, 0, -0.68, 0, GOODS.papier, { rz: Math.PI / 2 }, 18);
     for (const s of [-1, 1]) {
-      for (const k of [0.88, 0.7, 0.5]) g.cyl(k, k, 0.006, s * (0.682 + (1 - k) * 0.012), -0.003, 0, k === 0.7 ? 0x9dbbe0 : 0xe6eefa, { rz: Math.PI / 2 }, 16);
+      for (const k of [0.88, 0.7, 0.5]) g.cyl(k, k, 0.006, s * (0.682 + (1 - k) * 0.018), -0.003, 0, k === 0.7 ? 0x9dbbe0 : 0xe6eefa, { rz: Math.PI / 2 }, 16);
       g.cyl(0.24, 0.24, 0.02, s * 0.694, -0.01, 0, 0xb98a56, { rz: Math.PI / 2 }, 8);
     }
     g.box(1.2, 0.02, 0.4, 0, 0.99, 0, 0x9dbbe0);

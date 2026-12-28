@@ -63,7 +63,7 @@ export const steckdose: Model = {
     slab(g, rand, 4.4, 0, 3.6, -2.5, C.gipsBruch, { snow: 0.5 });
     slab(g, rund(10.4, 5.6, 0.7), 0.5, 0, DY, 0, PLASTE, { snow: 0.3 });
     for (const x of [-2.55, 2.55]) {
-      turn(g, [[2.1, 0], [2.1, 0.16], [1.8, 0.2], [1.72, 0.03], [0, 0.03]], x, DY, 0.22, SCHATTEN, { seg: 24, rx: Math.PI / 2, snow: 0 });
+      turn(g, [[2.1, 0], [2.1, 0.16], [1.8, 0.2], [1.72, 0.03], [0, 0.03]], x, DY, 0.224, SCHATTEN, { seg: 24, rx: Math.PI / 2, snow: 0 });
     }
     // Die linke Dose ist frei und schaut jeden an.
     for (const s of [-1, 1]) { dot(g, 0.27, -2.55 + s * 0.72, DY, 0.29, LOCH); g.box(0.4, 0.34, 0.2, -2.55, DY + (s > 0 ? 1.38 : -1.72), 0.2, C.messing, DRY); }

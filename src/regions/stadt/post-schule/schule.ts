@@ -59,7 +59,7 @@ function lineal(g: Geo, nah: boolean): void {
   });
 }
 function podest(g: Geo): void {
-  g.box(0.66, 0.08, 0.64, 1.18, F - 0.09, -0.97, C.diele, { stuff: 'bretter', snow: 0.5 });
+  g.box(0.65, 0.08, 0.63, 1.175, F - 0.09, -0.975, C.diele, { stuff: 'bretter', snow: 0.5 });
   for (const [x, z] of [[1.48, N + 0.03], [0.98, N + 0.03], [1.48, -0.68]] as const) g.box(0.06, 0.62, 0.06, x, F - 0.04, z, C.creme, HOLZ);
   for (const y of [0.26, 0.52]) g.box(0.5, 0.05, 0.04, 1.23, F + y, N + 0.03, C.creme, HOLZ), g.box(0.04, 0.05, 0.6, 1.48, F + y, -0.96, C.creme, HOLZ);
   // Leiter für alle, die noch einmal wollen
@@ -71,16 +71,16 @@ function hülle(g: Geo): void {
   g.box(X * 2, 0.1, S - N, 0, F - 0.1, (N + S) / 2, C.diele, BRETT);
   for (const x of [-0.6, 0, 0.6]) g.box(0.12, 0.14, S - N + 0.1, x, F - 0.23, (N + S) / 2, C.holzDunkel, HOLZ);
   g.box(X * 2, TOP - F + 0.2, 0.08, 0, F, N + 0.04, 0xe3cfa2, { stuff: 'bretter', snow: 0 });
-  g.box(0.05, TOP - F + 0.34, S - N, -X + 0.025, F, (N + S) / 2, 0xeadbb4, { stuff: 'putz', snow: 0 });
+  g.box(0.05, TOP - F + 0.34, S - N - 0.005, -X + 0.02, F, (N + S) / 2 + 0.0025, 0xeadbb4, { stuff: 'putz', snow: 0 });
   // Brüstung und Sturz unter und über den Scheiben
   const rot = 0xa33a2e, putz = { stuff: 'latten', snow: 0.2 } as const;
-  g.box(X * 2 + 0.06, GLAS_Y - F + 0.2, 0.08, 0, F - 0.2, S, rot, putz), g.box(0.08, GLAS_Y - F + 0.2, 1.96, X, F - 0.2, 0.32, rot, putz);
+  g.box(X * 2 + 0.06, GLAS_Y - F + 0.2, 0.08, 0, F - 0.2, S, rot, putz), g.box(0.08, GLAS_Y - F + 0.2, 1.95, X, F - 0.2, 0.325, rot, putz);
   g.box(X * 2 + 0.08, 0.05, 0.16, 0, GLAS_Y - 0.03, S, C.creme, HOLZ), g.box(0.16, 0.05, 1.96, X, GLAS_Y - 0.03, 0.32, C.creme, HOLZ);
   g.box(X * 2 + 0.06, 0.16, 0.1, 0, TOP - 0.13, S, C.creme, HOLZ), g.box(0.1, 0.16, S - N, X, TOP - 0.13, (N + S) / 2, C.creme, HOLZ);
   for (const z of [-0.64, 0.33]) g.box(0.08, GLAS_H, 0.07, X, GLAS_Y, z, C.creme, HOLZ);
   g.box(0.07, GLAS_H, 0.08, 0, GLAS_Y, S, C.creme, HOLZ), g.box(0.08, TOP - F, 0.08, X, F, N + 0.04, C.creme, HOLZ);
   // Schmale Südwestecke: Anbau steht dort über die Hausecke hinaus
-  g.box(0.1, TOP - F + 0.2, 0.1, -X + 0.03, F, S, C.creme, HOLZ);
+  g.box(0.1, TOP - F + 0.205, 0.11, -X + 0.03, F - 0.005, S, C.creme, HOLZ);
   // Pultdach, fällt nach Osten
   const rz = -0.16, L = X * 2 + 0.36, y = TOP + 0.16;
   g.box(L, 0.08, S - N + 0.26, 0.1, y - 0.04, (N + S) / 2, 0x4a535d, { stuff: 'schiefer', snow: 0, rz });
@@ -106,7 +106,7 @@ function tafel(g: Geo): void {
   g.box(1.1, 0.03, 0.09, -0.2, F + 0.63, N + 0.17, C.holz, INNEN);
   g.at(-0.2, F + 1.02, N + 0.144, 0, () => {
     // Halb weggewischt: die Aufgabe von gestern
-    fleck(g, 0.5, 0.1, 0.22, 0.24, 0.0005, 0x3f5349, { rz: 0.08 }), fleck(g, 0.34, 0.08, 0.3, 0.17, 0.0007, 0x3a4d44, { rz: -0.1 });
+    fleck(g, 0.5, 0.1, 0.22, 0.24, 0.0005, 0x3f5349, { rz: 0.08 }), fleck(g, 0.34, 0.08, 0.3, 0.17, 0.0017, 0x3a4d44, { rz: -0.1 });
     const herz = (x: number, ganz: boolean) => {
       if (ganz) {
         for (const s of [-1, 1]) punkt(g, 0.075, x + s * 0.052, 0.05, 0.001, 0xb0703a);
@@ -130,7 +130,7 @@ function tafel(g: Geo): void {
 function pulte(g: Geo): void {
   SCHUL_FIGUREN.kinder.forEach(([x, , z], i) => {
     const o = z - 0.32, ton = [C.holz, 0xad7a45, 0xb07e4c, 0xa8743f][i]!;
-    g.box(0.62, 0.03, 0.26, x, F + 0.4, o, ton, { ...INNEN, rx: 0.1 }), g.box(0.62, 0.035, 0.04, x, F + 0.425, o - 0.13, C.holzDunkel, INNEN), g.box(0.52, 0.016, 0.2, x, F + 0.29, o, C.holzDunkel, INNEN);
+    g.box(0.62, 0.03, 0.26, x, F + 0.4, o, ton, { ...INNEN, rx: 0.1 }), g.box(0.625, 0.035, 0.04, x, F + 0.425, o - 0.13, C.holzDunkel, INNEN), g.box(0.52, 0.016, 0.2, x, F + 0.29, o, C.holzDunkel, INNEN);
     for (const s of [-1, 1]) {
       g.box(0.03, 0.4, 0.2, x + s * 0.27, F, o, C.holzDunkel, INNEN), g.box(0.03, 0.2, 0.18, x + s * 0.24, F, z + 0.02, C.holzDunkel, INNEN);
     }
@@ -238,7 +238,7 @@ function unten(g: Geo): void {
   g.at(-X + 0.06, 0, -0.35, Math.PI / 2, () => {
     for (const s of [-1, 1]) g.box(0.05, 1.42, 0.3, s * 0.66, 0, 0.16, C.holzDunkel, HOLZ);
     times(3, (j) => {
-      g.box(1.32, 0.04, 0.3, 0, 0.36 + j * 0.42, 0.16, C.holz, HOLZ);
+      g.box(1.32, 0.04, 0.285, 0, 0.36 + j * 0.42, 0.1575, C.holz, HOLZ);
       const n = [4, 6, 8][j]!, r = [0.14, 0.095, 0.065][j]!;
       times(n, (i) => {
         if (j === 2 && i === 5) return;

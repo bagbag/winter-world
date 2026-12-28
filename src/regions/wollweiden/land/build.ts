@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { atem } from '../../../sim/gesten.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 import type { Model } from '../../model.ts';
@@ -6,11 +7,11 @@ import { place } from '../../place.ts';
 import { SCARF_PATH } from '../spinnerei/index.ts';
 import { frei } from '../../wegband.ts';
 import { bahnsteig, haltschild, leuchte, mehlschütte, senkung, säcke, unterstand } from './halt.ts';
-import { AUGE, GELENK, HUFE, KOPF, KÖRPER, atem, rutscht } from './huegel.ts';
+import { AUGE, GELENK, KOPF, KÖRPER, rutscht } from './huegel.ts';
 import { BALLEN, BEETE, BEUTEL, BLICKBANK, DACH, HALS, HALTSCHILD, HÜGEL, KANTE, LEUCHTEN, NACHTLICHT, STEIG, SÄCKE, TAFEL, punkt, type Fuß } from './lage.ts';
 import { läufer } from './laeufer.ts';
 import { miene } from './miene.ts';
-import { FUSS, GEFÄLLE } from './wolle.ts';
+import { FUSS, GEFÄLLE, HALS_Y, HEBT } from './wolle.ts';
 import { ballen, blickbank, blumen, nachtlicht, tafel } from './weg.ts';
 
 const NASE = punkt(HÜGEL, 0, HALS + 5), KUPPE = heightAt(...punkt(HÜGEL, 0, HALS + 4.5));
@@ -38,7 +39,7 @@ export const scene: Scene = {
     const auge = new THREE.Group(), oberlid = site.part(KOPF.oberlid), unterlid = site.part(KOPF.unterlid), pupille = site.part(KOPF.pupille);
     schaf.position.set(HÜGEL.x, FUSS, HÜGEL.z);
     schaf.rotation.set(-GEFÄLLE, HÜGEL.ry, 0, 'YXZ');
-    kopf.position.set(0, (KUPPE - HUFE - FUSS - HALS * Math.sin(GEFÄLLE)) / Math.cos(GEFÄLLE), HALS);
+    kopf.position.set(0, HALS_Y, HALS);
     beine.position.copy(kopf.position);
     beine.rotation.x = GEFÄLLE;
     auge.position.set(-AUGE.x, AUGE.y, AUGE.z);
@@ -56,9 +57,9 @@ export const scene: Scene = {
     return {
       update: (w, dt, eye) => {
         const a = atem(w.time), zug = w.ring.line.vehicles.find((v) => v.id === 'fahrzeug:samstag');
-        leib.scale.set(1 + a * 0.008, 1 + a * 0.02, 1);
+        leib.scale.set(1 + a * HEBT.breit, 1 + a * HEBT.hoch, 1);
         const m = miene(w, eye.calm), { blick } = m;
-        kopf.rotation.x = GEFÄLLE - a * 0.012 - m.hoch * (eye.calm ? 0.12 : 0.3);
+        kopf.rotation.x = GEFÄLLE - a * HEBT.nickt - m.hoch * (eye.calm ? 0.12 : 0.3);
         kiefer.rotation.x = m.maul * 0.52;
         oberlid.rotation.x = -m.auge * 1.42;
         unterlid.rotation.x = m.auge * 0.5 - m.lacht * 0.42;

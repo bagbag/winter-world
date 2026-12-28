@@ -33,8 +33,8 @@ export const thermometer: Model<ThermometerState> = {
     // Zwei Skalenbretter, dazwischen das Rohr
     for (const s of [-1, 1]) {
       g.box(HALF * 2, TOP - 0.7, DEEP * 2, s * X, 1, 0, C.creme, { snow: 0, glow: 0.07 });
-      g.box(0.16, TOP - 0.7, DEEP * 2 + 0.16, s * (X + HALF + 0.05), 1, 0, C.holz, DRY);
-      g.box(0.16, TOP - 0.7, DEEP * 2 + 0.16, s * (X - HALF - 0.05), 1, 0, C.holz, DRY);
+      g.box(0.16, TOP - 0.687, DEEP * 2 + 0.16, s * (X + HALF + 0.05), 0.995, 0, C.holz, DRY);
+      g.box(0.16, TOP - 0.687, DEEP * 2 + 0.16, s * (X - HALF - 0.05), 0.995, 0, C.holz, DRY);
       for (const z of [-1, 1]) g.beam([s * 3.6, 7.2, 0], [s * 3.9, 0.4, z * 3.2], 0.16, C.holz, { snow: 0.1 });
     }
     for (const y of [6, 27.7]) g.box(7.7, 0.4, DEEP * 2 + 0.3, 0, y, 0, C.holz, { snow: 0.6 });

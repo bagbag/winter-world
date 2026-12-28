@@ -64,9 +64,9 @@ function hülle(g: Geo): void {
   g.box(R - L + 0.08, 0.2, 0.12, (L + R) / 2, 0, 0, C.stein, STEIN);
   g.box(1.5, 0.62, 0.07, -0.93, 0.2, 0, C.blau, { stuff: 'latten', snow: 0 });
   g.box(1.02, 0.36, 0.07, 0.42, 0.2, 0, C.blau, { stuff: 'latten', snow: 0 });
-  for (const [x, w] of [[L + 0.04, 0.12], [-0.83, 0.1], [-0.14, 0.12], [R - 0.04, 0.12]] as const) g.box(w, TOP - 0.2, 0.12, x, 0.2, 0.01, C.creme, HOLZ);
+  for (const [x, w] of [[L + 0.04, 0.12], [-0.83, 0.1], [-0.14, 0.12], [R - 0.04, 0.12]] as const) g.box(w, TOP - 0.52, 0.12, x, 0.2, 0.01, C.creme, HOLZ);
   g.box(R - L + 0.1, 0.32, 0.12, (L + R) / 2, TOP - 0.32, 0.01, C.creme, HOLZ);
-  g.box(1.9, 0.07, 0.2, 0.8, 0.55, 0.05, C.creme, HOLZ);
+  g.box(1.9, 0.07, 0.215, 0.8, 0.55, 0.0475, C.creme, HOLZ);
   // Dach mit Schnee
   platte(g, [[L - 0.08, back(L) - 0.18], [R + 0.04, back(R) - 0.18], [R + 0.04, 0.28], [L - 0.08, 0.28]], TOP, 0.09, C.blau, HOLZ);
   platte(g, [[L - 0.03, back(L) - 0.18], [R, back(R) - 0.18], [R, 0.23], [L - 0.03, 0.23]], TOP + 0.09, 0.12, C.schnee, WEISS);
@@ -108,15 +108,15 @@ function rückwand(g: Geo): void {
   g.at(-0.35, 0, back(-0.35) + 0.05, WALL, () => {
     g.at(0.02, 1.82, 0.01, 0, () => {
       g.cyl(0.17, 0.17, 0.04, 0, -0.02, 0.02, C.holzDunkel, { ...INNEN, rx: Math.PI / 2 }, 16);
-      punkt(g, 0.145, 0, 0, 0.042, C.weiss);
-      times(12, (i) => { const a = (i / 12) * Math.PI * 2; fleck(g, 0.012, i % 3 ? 0.02 : 0.036, Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0.044, C.dunkel, { rz: -a }); });
+      punkt(g, 0.145, 0, 0, 0.045, C.weiss);
+      times(12, (i) => { const a = (i / 12) * Math.PI * 2; fleck(g, 0.012, i % 3 ? 0.02 : 0.036, Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0.047, C.dunkel, { rz: -a }); });
       // Fünf vor zwölf, schon seit Oktober
-      fleck(g, 0.016, 0.085, -0.004, 0.04, 0.047, C.dunkel, { rz: 0.05 }), fleck(g, 0.01, 0.12, -0.03, 0.05, 0.048, C.rot, { rz: 0.52 }), punkt(g, 0.014, 0, 0, 0.05, C.messing);
+      fleck(g, 0.016, 0.085, -0.004, 0.04, 0.0495, C.dunkel, { rz: 0.05 }), fleck(g, 0.01, 0.12, -0.03, 0.05, 0.052, C.rot, { rz: 0.52 }), punkt(g, 0.014, 0, 0, 0.055, C.messing);
     });
     // Pinnwand: Bei diesen Wünschen fragt man lieber nach
     g.box(0.86, 0.56, 0.02, 0, 0.98, 0.01, 0xb07c4a, { stuff: 'stoff' });
     for (const y of [0.97, 1.53]) g.box(0.9, 0.025, 0.035, 0, y, 0.014, C.holzDunkel, INNEN);
-    for (const s of [-1, 1]) g.box(0.025, 0.56, 0.035, s * 0.44, 0.98, 0.014, C.holzDunkel, INNEN);
+    for (const s of [-1, 1]) g.box(0.025, 0.56, 0.029, s * 0.44, 0.98, 0.014, C.holzDunkel, INNEN);
     const zettelAn: readonly (readonly [number, number])[] = [[-0.3, 1.37], [-0.05, 1.4], [0.24, 1.34], [-0.24, 1.12], [0.06, 1.13], [0.31, 1.1]];
     zettelAn.forEach(([x, y], i) => {
       g.box(0.18, 0.2, 0.004, x, y - 0.1, 0.024 + i * 0.001, [C.weiss, C.papier, 0xf0c9a0][i % 3]!, { rz: (streu(i + 60) - 0.5) * 0.3 });
@@ -146,11 +146,17 @@ function einrichtung(g: Geo): void {
   // Was herunterrutscht, liegt auf den Dielen
   haufen(g, -0.25, -0.42, 0.55, 0.3, 0.05, 26, 210, 0.115);
   // Am Glas plattgedrückt, die Bilder nach draußen; unten dicht, oben nur noch einzelne
+  // Jeder liegt eine Lage hinter allen, die er überdeckt; so weit auseinander, dass auch die Bilder frei bleiben.
+  const lagen: { x: number; y: number; lage: number }[] = [];
   times(30, (i) => {
-    const x = 0.06 + streu(i) * 1.5, y = 0.66 + streu(i + 50) ** 2 * 0.5, z = -0.05 - streu(i + 7) * 0.012 - (i % 5) * 0.004;
+    const x = 0.06 + streu(i) * 1.5, y = 0.66 + streu(i + 50) ** 2 * 0.5;
+    let lage = 0;
+    while (lagen.some((o) => o.lage === lage && Math.abs(o.x - x) < 0.23 && Math.abs(o.y - y) < 0.22)) lage++;
+    lagen.push({ x, y, lage });
+    const z = -0.047 - lage * 0.007;
     g.box(0.19, 0.145, 0.003, x, y - 0.07, z, [C.weiss, C.papier, 0xf0c9a0, C.papier, 0xcfe0e6][i % 5]!, { rz: (streu(i + 3) - 0.5) * 0.9 });
-    if (i % 5 < 3) g.at(x, y, z + 0.002, 0, () => wunsch(g, (i * 7) % 4, 0.11, 0.0006));
-    else times(3, (k) => fleck(g, 0.11 - k * 0.02, 0.006, x, y + 0.03 - k * 0.025, z + 0.0025, 0x5a6a80));
+    if (i % 5 < 3) g.at(x, y, z + 0.0015, 0, () => wunsch(g, (i * 7) % 4, 0.11, 0.002));
+    else times(3, (k) => fleck(g, 0.11 - k * 0.02, 0.006, x, y + 0.03 - k * 0.025, z + 0.0035, 0x5a6a80));
   });
   // Trichter der Rohrpost und fallende Zettel
   g.cyl(0.13, 0.21, 0.16, 0.92, 1.56, -1.0, C.messing, METALL, 14);
@@ -180,7 +186,7 @@ function fächer(g: Geo): void {
     const W = 1.55, H = 0.96, n = 4;
     g.box(W, H, 0.03, 0, 0, 0.01, C.holzDunkel, INNEN);
     for (let i = 0; i <= n; i++) g.box(0.03, H, 0.22, (i / n - 0.5) * W, 0, 0.12, C.holz, INNEN);
-    for (let j = 0; j <= 2; j++) g.box(W + 0.03, 0.03, 0.22, 0, (j / 2) * H, 0.12, C.holz, INNEN);
+    for (let j = 0; j <= 2; j++) g.box(W + 0.025, 0.03, 0.225, 0, (j / 2) * H, 0.12, C.holz, INNEN);
     times(n * 2, (i) => {
       const x = ((i % n) + 0.5 - n / 2) * (W / n), y = i < n ? H / 2 : 0;
       if (i === 5) {
@@ -221,7 +227,7 @@ function zierde(g: Geo): void {
 /** Die Paketluke passt fast. */
 function luke(g: Geo): void {
   const x = 1.3;
-  g.box(0.74, 0.36, 0.02, x, 0.19, -0.05, C.dunkel, KAHL);
+  g.box(0.74, 0.36, 0.02, x, 0.19, -0.047, C.dunkel, KAHL);
   for (const s of [-1, 1]) g.box(0.05, 0.38, 0.12, x + s * 0.36, 0.18, 0.02, C.messing, METALL);
   for (const s of [-1, 1]) g.box(0.34, 0.34, 0.025, x + s * 0.5, 0.2, 0.19, C.blau, { ...HOLZ, ry: -s * 1.2 });
 }
@@ -278,7 +284,7 @@ export const post: Model<PostState> = {
     röhre(g, true, false);
     // Sprossen
     for (const x of [0.4, 1.2]) g.box(0.035, 1.42, 0.05, x, 0.6, 0.01, C.creme, HOLZ);
-    g.box(1.76, 0.035, 0.05, 0.8, 1.62, 0.01, C.creme, HOLZ);
+    g.box(1.76, 0.035, 0.055, 0.8, 1.62, 0.01, C.creme, HOLZ);
     // Schalter: Bogen, Stempel, Zettel, Klingel
     g.box(0.72, 0.1, 0.05, -1.23, 1.86, 0.02, C.blau, HOLZ);
     g.box(0.12, 0.04, 0.09, -1.46, 0.86, 0.06, C.holzDunkel, INNEN), g.cyl(0.015, 0.03, 0.1, -1.46, 0.9, 0.06, C.holzDunkel, INNEN, 8);
@@ -288,7 +294,7 @@ export const post: Model<PostState> = {
     const { x, z, ry, w, d } = KASTEN;
     g.at(x, 0, z, ry, () => {
       times(16, (i) => zettel(g, (i / 15 - 0.5) * w * 0.66, 1.38 + streu(i) * 0.05, d / 2 + 0.05 + streu(i + 6) * 0.07, i * 5, { rx: 0.2 + streu(i + 1) * 0.9, ry: (streu(i + 2) - 0.5) * 1.6 }, true));
-      times(9, (i) => zettel(g, (streu(i + 11) - 0.5) * w * 0.5, 0.42 + i * 0.1, d / 2 + 0.06 + streu(i) * 0.04, i * 3, { rx: 1.2 + streu(i), rz: i }, i % 2 === 0));
+      times(9, (i) => zettel(g, (streu(i + 11) - 0.5) * w * 0.5, 0.42 + i * 0.1, d / 2 + 0.06 + ((i * 2) % 9) * 0.007, i * 3, { rx: 1.2 + streu(i), rz: i }, i % 2 === 0));
       haufen(g, 0, d / 2 + 0.2, 0.62, 0.3, 0.3, 90, 40);
       // Trittleiter für die Kleinen
       for (const s of [-1, 1]) g.beam([0.36 + s * 0.13, 0, d / 2 + 0.42], [0.36 + s * 0.11, 0.62, d / 2 + 0.14], 0.018, C.holz, HOLZ);

@@ -80,7 +80,7 @@ export const falzwerk: Model<FalzwerkState> = {
         const p: P2[] = [[-HALB + 0.3, 0], [HALB - 0.3, 0]];
         for (let i = 40; i >= 0; i--) p.push([-HALB + 0.3 + (i / 40) * (HALB * 2 - 0.6), i % 2 ? -0.3 : -0.24]);
         platte(g, p.reverse(), 0.025, 0, 0.02, -0.012, C.stahl);
-        for (const s of [-1, 1]) g.box(0.09, 0.44, 0.06, s * (HALB - 0.17), 0, 0, C.stahl, METALL);
+        for (const s of [-1, 1]) g.box(0.09, 0.446, 0.06, s * (HALB - 0.17), -0.006, 0, C.stahl, METALL);
       },
     },
     {

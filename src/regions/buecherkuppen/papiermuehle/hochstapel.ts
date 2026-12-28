@@ -30,7 +30,7 @@ export const hochstapel = terrasse('Hochstapel', dicke, {
   },
   detail: (g) => {
     zeichne(g, stufen, (q, b) => { for (const s of [-1, 1]) feld(q, 0.05, b.h * 0.6, s * (b.w / 2 - 0.22), b.h / 2, b.d / 2 + woelbung(b.h) + 0.012, GOLD); });
-    const f = EINBAND.weinrot, z1 = 10.55 + B + 0.3, x3 = -7.2 - B + 0.1;
+    const f = EINBAND.weinrot, z1 = 10.55 + B + 0.3, x3 = -7.2 - B + 0.11;
     gelaender(g, [[9.5 - LAUF + 0.3, 0.33, z1], [9.5 - PODEST, H1, z1], [9.4, H1, z1], [9.4, H1, 6.6]], f, 2.4);
     gelaender(g, [[-7 + LAUF - 0.3, H1 + 0.33, 6.15 + B], [-7 + PODEST, H2, 6.15 + B], [-7.1, H2, 8.2], [-11, H2, 8.2], [-11, H2, -6.8], [-7.4, H2, -6.8]], f, 2.4);
     gelaender(g, [[x3, H2 + 0.33, 5.6 - LAUF + 0.3], [x3, H, 5.6 - PODEST], [x3, H, 5.5], [-7.3, H, 5.5]], f, 2.4);
