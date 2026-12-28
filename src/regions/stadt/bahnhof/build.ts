@@ -6,7 +6,7 @@ import { matStatic } from '../../../view/material.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { place, type Placed } from '../../place.ts';
-import { gruss } from './gruss.ts';
+import { gruss, grussText } from './gruss.ts';
 import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, innenbau, kiosk, kioskHaut, kioskLicht, kioskWaren, lights, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
 
 /** Bis hierher lohnen Zeitungsbündel, Strichliste und Klapptafeln. */
@@ -34,7 +34,7 @@ export const scene: Scene = {
     const [greeting, ...names] = platform.signs;
     put({ ...platform, signs: names }, 'bahnsteig');
     const [deck] = at('bahnsteig');
-    const banner = site.sign({ ...greeting!, text: gruss.text, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
+    const banner = site.sign({ ...greeting!, text: grussText, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
     const shop = put(kiosk, 'kiosk'), [laden, ry] = at('kiosk'), imLaden = site.interior({ ...kioskLicht, at: laden, ry }), dort = (draw: Draw): Draw => imLaden((g) => g.at(...laden, ry, () => draw(g)));
     dort(kioskHaut)(site.g);
     site.near(laden[0], laden[2], dort(kioskWaren));
@@ -64,7 +64,7 @@ export const scene: Scene = {
       group: far,
       detail: { group: near, until: NEAR },
       update: (w, dt, eye) => {
-        if (gruss.text !== text) banner.write((text = gruss.text));
+        if (gruss.text !== text) (text = gruss.text), banner.write(grussText);
         open = damp(open, halted(w) ? 1 : 0, 2.5, dt);
         house.pose({ hour: w.hour, time: w.time, south: open, north: open * 0.6, wind: 0.5 + Math.sin(w.time * 0.7) * w.weather.wind * 0.4 });
         const nearby = eye.distance <= NEAR;

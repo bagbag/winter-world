@@ -8,7 +8,8 @@ import type { Puff } from '../regions/contract.ts';
 import { brush, starGeo } from './buildings.ts';
 import { Geo, type Opt } from './geo.ts';
 import type { Lamp, Lights } from './lightmap.ts';
-import { U, matStatic, paint } from './material.ts';
+import { beimWechsel } from '../sprache/index.ts';
+import { U, lesbar, matStatic, paint, type Aufschrift } from './material.ts';
 import { graded } from './tiles.ts';
 import { Props, bun, candle, cone, gingerheart, heart, mug, teddy } from './props.ts';
 
@@ -57,10 +58,10 @@ class Sheet {
     this.cv.height = 1024;
   }
   /** Liefert einen Schalter, der die Tafel zeigt oder verbirgt. */
-  add(text: string, w: number, h: number, m: THREE.Matrix4, o: { bg?: string; fg?: string; border?: string; round?: boolean; font?: string } = {}): (on: boolean) => void {
+  add(text: Aufschrift, w: number, h: number, m: THREE.Matrix4, o: { bg?: string; fg?: string; border?: string; round?: boolean; font?: string } = {}): (on: boolean) => void {
     const px = 190, W = Math.round(w * px), H = Math.round(h * px);
     if (this.x + W > 2048) (this.x = 0), (this.y += this.row + 4), (this.row = 0);
-    if (this.y + H > 1024) throw new Error(`Schilderbogen voll: ${text}`);
+    if (this.y + H > 1024) throw new Error(`Schilderbogen voll: ${String(text)}`);
     const X = this.x, Y = this.y;
     this.x += W + 4;
     this.row = Math.max(this.row, H);
@@ -73,7 +74,7 @@ class Sheet {
         g.lineWidth = Math.max(2, H * 0.04);
         g.strokeRect(X + H * 0.07, Y + H * 0.07, W - H * 0.14, H * 0.86);
       }
-      const lines = text.split('\n');
+      const lines = lesbar(text).split('\n');
       let s = (H * 0.68) / lines.length;
       const font = (k: number) => (g.font = `600 ${k}px ${o.font ?? '"Barlow Semi Condensed", sans-serif'}`);
       font(s);
@@ -107,10 +108,12 @@ class Sheet {
     const t = new THREE.CanvasTexture(this.cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    document.fonts?.ready.then(() => {
+    const again = () => {
       draw();
       t.needsUpdate = true;
-    });
+    };
+    document.fonts?.ready.then(again);
+    beimWechsel(again);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));

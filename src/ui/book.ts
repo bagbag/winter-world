@@ -3,7 +3,7 @@ import { attr, drawing, h, text } from './dom.ts';
 import { icon, picture, sign, type IconName } from './icons.ts';
 import { clockText, face, openStories, WEATHER, type Panel, type Ui } from './shell.ts';
 
-type Tab = 'zeitung' | 'geschichten' | 'bekannte' | 'funde' | 'kalender';
+export type Tab = 'zeitung' | 'geschichten' | 'bekannte' | 'funde' | 'kalender';
 const TABS: [Tab, string, IconName][] = [['zeitung', 'Zeitung', 'zeitung'], ['geschichten', 'Geschichten', 'geschichten'], ['bekannte', 'Bekannte', 'bekannte'], ['funde', 'Funde', 'funde'], ['kalender', 'Kalender', 'kalender']];
 export const paperKey = (p: Paper): string => `${p.day}:${p.lead.text}`;
 
@@ -11,14 +11,15 @@ export const paperKey = (p: Paper): string => `${p.day}:${p.lead.text}`;
 export class BookPanel implements Panel {
   readonly el: HTMLElement;
   private ui: Ui;
-  private tab: Tab = 'zeitung';
+  tab: Tab;
   private tabs: Record<string, HTMLButtonElement> = {};
   private page = h('div', { class: 'seite', role: 'tabpanel', id: 'heftseite', tabindex: '-1' });
   private issue = 0;
   private drawn = '';
 
-  constructor(ui: Ui) {
+  constructor(ui: Ui, tab: Tab = 'zeitung') {
     this.ui = ui;
+    this.tab = tab;
     const bar = h('div', { class: 'register', role: 'tablist', 'aria-label': 'Register' }, ...TABS.map(([k, name, pic]) => (this.tabs[k] = h('button', { type: 'button', role: 'tab', id: `reg-${k}`, 'aria-controls': 'heftseite', onclick: () => this.turn(k) }, drawing(icon(pic)), h('span', {}, name)))));
     bar.addEventListener('keydown', (e) => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

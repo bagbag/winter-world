@@ -3,6 +3,7 @@ import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
 import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
 import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
+import { beimWechsel, t } from '../sprache/index.ts';
 
 // Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
 const heightTex = new THREE.DataTexture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
@@ -230,8 +231,11 @@ export const matMoving = paint({ snow: false, roughness: 0.5 });
 export const matDouble = paint({ side: THREE.DoubleSide });
 
 export type SignOpts = { bg?: string; fg?: string; font?: string; border?: string; px?: number; lamp?: number };
+/** Deutscher Text, der beim Malen übersetzt wird, oder eine Funktion, die schon fertigen Text liefert (Gruß eines Besuchers) */
+export type Aufschrift = string | (() => string);
+export const lesbar = (a: Aufschrift): string => (typeof a === 'string' ? t(a) : a());
 /** Malt eine Tafel in das Rechteck (x, y, w, h) der Leinwand. */
-export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: string, o: SignOpts = {}): void {
+export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: Aufschrift, o: SignOpts = {}): void {
   g.fillStyle = o.bg ?? '#2b4a3a';
   g.fillRect(x, y, w, h);
   if (o.border !== '') {
@@ -242,7 +246,7 @@ export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: num
   g.fillStyle = o.fg ?? '#f3e6c4';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const lines = text.split('\n');
+  const lines = lesbar(text).split('\n');
   let size = (h * 0.66) / lines.length;
   const font = (s: number) => `${s}px ${o.font ?? '"Barlow Semi Condensed", sans-serif'}`;
   g.font = font(size);
@@ -251,7 +255,7 @@ export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: num
   lines.forEach((l, i) => g.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.12 + size * 0.04));
 }
 /** Beschriftete Tafel, deren Text sich mit `write` ändern lässt. */
-export function sign(text: string, w: number, h: number, o: SignOpts = {}): THREE.Mesh & { write: (t: string) => void } {
+export function sign(text: Aufschrift, w: number, h: number, o: SignOpts = {}): THREE.Mesh & { write: (t: Aufschrift) => void } {
   const px = o.px ?? 96;
   const c = document.createElement('canvas');
   c.width = Math.round(w * px);
@@ -259,16 +263,17 @@ export function sign(text: string, w: number, h: number, o: SignOpts = {}): THRE
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const write = (t: string) => {
+  const write = (t: Aufschrift) => {
     letter(c.getContext('2d')!, 0, 0, c.width, c.height, t, o);
     tex.needsUpdate = true;
   };
   write(text);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paint({ map: tex, roughness: 0.6, lamp: o.lamp ?? 1.3 }));
   document.fonts?.ready.then(() => write(current));
+  beimWechsel(() => write(current));
   let current = text;
   return Object.assign(m, {
-    write: (t: string) => {
+    write: (t: Aufschrift) => {
       current = t;
       write(t);
     },

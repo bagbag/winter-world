@@ -118,6 +118,14 @@ export class Ticket {
     this.ui.visit(to);
   }
 
+  /** Für die nächste Oberfläche nach einem Sprachwechsel */
+  get rest() {
+    return { wide: this.wide, askAwake: this.askAwake, trail: this.trail };
+  }
+  resume(rest: Ticket['rest']): void {
+    Object.assign(this, rest);
+    this.tick();
+  }
   /** Neue Auswahl. Von Karte zu Karte bleibt „Eben noch“ nur beim Wechsel über die Karte selbst. */
   show(r: Ref | null): void {
     if (r === this.ref) return;

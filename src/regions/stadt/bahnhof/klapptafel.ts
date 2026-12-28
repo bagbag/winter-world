@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../../../sprache/index.ts';
 import { paint } from '../../../view/material.ts';
 
 /** Fallblattanzeige. Jede Stelle blättert durch ihr Alphabet, bis sie stimmt. */
@@ -115,8 +116,9 @@ export function flapBoard({ rows, cols, w, h }: FlapSpec): FlapBoard {
 export type Arrival = { readonly name: string; /** Sekunden bis zur Einfahrt, 0 am Bahnsteig */ readonly eta: number; readonly stripe: string };
 /** Wie bald ein Zug kommt, so genau es die Tafel sagt */
 export const frist = (eta: number): string => (eta <= 0 ? 'jetzt!' : eta < 60 ? 'in Kürze' : 'später');
+/** Erst übersetzen, dann mit Leerzeichen auffüllen: Danach sind es keine Sätze mehr. */
 export function timetable(list: readonly Arrival[], misses: number, cols: number): { text: string; stripes: string[] } {
   const row = (a: string, b: string) => a.slice(0, cols - b.length - 1).padEnd(cols - b.length) + b;
-  const rows = [...list].sort((a, b) => a.eta - b.eta).map((t) => ({ s: row(t.name, frist(t.eta)), c: t.stripe }));
-  return { text: [...rows.map((r) => r.s), row('Herr Eilig', `${misses} × knapp`)].join('\n'), stripes: [...rows.map((r) => r.c), '#e0a13a'] };
+  const rows = [...list].sort((a, b) => a.eta - b.eta).map((z) => ({ s: row(t(z.name), t(frist(z.eta))), c: z.stripe }));
+  return { text: [...rows.map((r) => r.s), row(t('Herr Eilig'), t(`${misses} × knapp`))].join('\n'), stripes: [...rows.map((r) => r.c), '#e0a13a'] };
 }

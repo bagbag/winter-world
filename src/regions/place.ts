@@ -31,6 +31,8 @@ export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: strin
   const world = (v: readonly number[]) => p.set(v[0]!, v[1]!, v[2]!).applyMatrix4(frame);
   site.g.at(x, y, z, ry, () => model.base(site.g));
   site.near(x, z, (g) => g.at(x, y, z, ry, () => model.detail(g)), sight);
+  const { schrift } = model;
+  if (schrift) site.schrift(x, z, (g) => g.at(x, y, z, ry, () => schrift(g)), sight);
   for (const l of model.lamps) {
     world([l.x, l.y, l.z]);
     site.lamp({ x: p.x, z: p.z, r: l.r, color: l.color, power: l.power, ...(l.q !== undefined && { q: l.q }), ...(l.on && { on: l.on }) });
@@ -51,6 +53,8 @@ export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: strin
     if (!parent) throw new Error(`${model.name}: Teil „${part.name}“ hängt an „${part.parent}“, das es nicht gibt`);
     parent.add(parts.get(part.name)!);
   }
+  // Erst wenn alle Teile hängen: Die Schrift sucht von ihrem Teil aus nach oben.
+  for (const part of model.parts) if (part.schrift) site.schrift(x, z, part.schrift, { ...sight, an: parts.get(part.name)! });
   return {
     group, parts, blocks: blocksOf(model, at, ry),
     pose: (state) => {

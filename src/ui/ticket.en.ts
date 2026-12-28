@@ -1,0 +1,27 @@
+import type { Texte } from '../sprache/index.ts';
+
+export default {
+  'vorbei': 'over',
+  'jetzt': 'now',
+  'geplant': 'planned',
+  'kam anders': 'change of plan',
+  'Begleiten': 'Follow',
+  'Mit einsteigen': 'Hop aboard',
+  'Wer ist noch wach?': 'Who’s still up?',
+  'Mehr': 'More',
+  'Eben noch': 'Just now',
+  'Noch wach': 'Still up',
+  'Kennt': 'Knows',
+  'Gerade erlebt': 'Just happened',
+  'Hier': 'Here',
+  'Auch hier': 'Also here',
+  'Fahrkarte': 'Ticket',
+  'Fahrkarte weglegen': 'Put the ticket away',
+  'Loslassen': 'Let go',
+  'Warten': 'Wait',
+  'Aussteigen': 'Get off',
+  'Gemerkt. Nicht mehr merken': 'Kept. Forget again',
+  'Merken': 'Keep',
+  'Gemerkt': 'Kept',
+  'Weniger': 'Less',
+} satisfies Texte;

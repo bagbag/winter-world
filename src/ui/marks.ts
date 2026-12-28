@@ -1,4 +1,5 @@
 import type { Happening, Ref, Target } from '../contract.ts';
+import { t } from '../sprache/index.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { tuck, type Box } from './layout.ts';
@@ -18,7 +19,7 @@ export class Labels {
   private build(): void {
     const { view, world } = this.ui, a = world.atlas;
     const all = view.mode().kind === 'film' || view.mode().kind === 'foto' ? [] : this.stage === 'tisch' ? a.regions : this.stage === 'region' ? a.places.filter((p) => p.rank === 1) : [];
-    this.tapes = all.map((p) => ({ ref: p.id, w: p.name.length * 9 + 52, x: 0, y: 0, on: false, e: h('button', { type: 'button', class: 'band ort', tabindex: '-1', onclick: () => view.activate(p.id) }, drawing(sign(p.sign)), h('span', {}, p.name)) }));
+    this.tapes = all.map((p) => ({ ref: p.id, w: t(p.name).length * 9 + 52, x: 0, y: 0, on: false, e: h('button', { type: 'button', class: 'band ort', tabindex: '-1', onclick: () => view.activate(p.id) }, drawing(sign(p.sign)), h('span', {}, p.name)) }));
     this.el.replaceChildren(...this.tapes.map((t) => t.e));
   }
   private made = '';

@@ -1,23 +1,33 @@
+import { t } from '../sprache/index.ts';
+
 type Child = Node | string | null | false;
 type Props = Record<string, string | number | boolean | null | ((e: never) => void)>;
 
-/** Baut ein Element. `on…` wird Ereignis, alles andere Attribut; `false` und `null` entfallen. */
+/** Attribute, die jemand liest oder hört */
+const LESBAR = new Set(['aria-label', 'aria-valuetext', 'title', 'placeholder']);
+
+/**
+ * Baut ein Element. `on…` wird Ereignis, alles andere Attribut; `false` und `null` entfallen.
+ * Text kommt deutsch herein und erscheint in der gewählten Sprache. Fremdes (Urheber, Lizenztexte) als `document.createTextNode`.
+ */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (typeof v === 'function') e.addEventListener(k.slice(2), v as EventListener);
-    else if (v !== false && v !== null) e.setAttribute(k, v === true ? '' : String(v));
+    else if (v !== false && v !== null) e.setAttribute(k, v === true ? '' : LESBAR.has(k) ? t(String(v)) : String(v));
   }
-  for (const c of kids) if (c) e.append(c);
+  for (const c of kids) if (c) e.append(typeof c === 'string' ? t(c) : c);
   return e;
 }
 /** Nur schreiben, was sich ändert: spart Layout und lässt Vorleser in Ruhe. */
 export function text(e: HTMLElement, v: string): void {
-  if (e.textContent !== v) e.textContent = v;
+  const s = t(v);
+  if (e.textContent !== s) e.textContent = s;
 }
 export function attr(e: Element, name: string, v: string | null): void {
-  if (v === null) e.removeAttribute(name);
-  else if (e.getAttribute(name) !== v) e.setAttribute(name, v);
+  const s = v !== null && LESBAR.has(name) ? t(v) : v;
+  if (s === null) e.removeAttribute(name);
+  else if (e.getAttribute(name) !== s) e.setAttribute(name, s);
 }
 /** Zeichnungen stammen aus icons.ts; Texte der Welt laufen nie hier durch. */
 export function drawing(svg: string, cls = 'bild'): HTMLElement {

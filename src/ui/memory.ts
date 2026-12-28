@@ -2,7 +2,7 @@ import type { Book, PersonId, Prefs, Ref, Store, StoryId, Volume } from '../cont
 
 const PREFS = 'tischrand.wahl', BOOK = 'tischrand.heft';
 export const PREFS0: Prefs = {
-  v: 2, motion: 'system', quality: 'auto', captions: true, beacon: true, autoFilm: true, keys: true, sound: false, blur: 'dezent',
+  v: 2, sprache: 'auto', motion: 'system', quality: 'auto', captions: true, beacon: true, autoFilm: true, keys: true, sound: false, blur: 'dezent',
   volume: { gesamt: 0.8, musik: 0.8, umgebung: 0.8 },
 };
 export const BOOK0: Book = { v: 1, known: [], recent: [], doors: [], met: [], finds: [], hints: [], read: '' };
@@ -31,6 +31,7 @@ export class Memory {
     this.prefs = {
       v: 2,
       motion: old ? (p.calm === true ? 'ruhig' : 'system') : oneOf(p.motion, ['system', 'ruhig', 'voll'], 'system'),
+      sprache: oneOf(p.sprache, ['auto', 'de', 'en'], 'auto'),
       quality: oneOf(p.quality, ['auto', 'niedrig', 'mittel', 'hoch'], 'auto'),
       captions: flag(p.captions, true), beacon: flag(p.beacon, true), autoFilm: flag(p.autoFilm, true), keys: flag(p.keys, true), sound: flag(p.sound, false),
       blur: oneOf(p.blur, ['dezent', 'aus'], 'dezent'),

@@ -54,6 +54,7 @@ function measure(id: string, scene: Scene, q: number): { fixed: number; near: nu
   const site: Omit<Site, 'g'> = {
     q, world, rng: makeRng(seedOf(id)),
     near: (_x, _z, draw) => void later.push(draw),
+    schrift: (_x, _z, draw) => void later.push(draw),
     interior: () => (draw) => draw,
     part: (draw) => {
       moving += count(typeof draw === 'function' ? draw : draw[0]!.draw, q);

@@ -1,6 +1,6 @@
 import './pult.css';
-import type { Mode, MountUi, Ref, ThingId, UiHandle } from '../contract.ts';
-import { BookPanel, paperKey } from './book.ts';
+import type { Mode, MountUi, Ref, ThingId, UiHandle, UiHost } from '../contract.ts';
+import { BookPanel, paperKey, type Tab } from './book.ts';
 import { ClockPanel, heading } from './clock.ts';
 import { DeskPanel } from './desk.ts';
 import { attr, drawing, h } from './dom.ts';
@@ -12,7 +12,7 @@ import { Beacon, InSight, Labels, Slips } from './marks.ts';
 import { Memory } from './memory.ts';
 import { PhotoBar } from './photo.ts';
 import { isPerson, meet, type Panel, type PanelName, type Ui } from './shell.ts';
-import { Strip } from './strip.ts';
+import { languages, Strip } from './strip.ts';
 import { Ticket } from './ticket.ts';
 
 const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'] } as const;
@@ -20,13 +20,26 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['messing', 'Messing darf man anfassen.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
 
+/** Was eine Oberfläche der nächsten hinterlässt, wenn die Sprache wechselt */
+type Rest = {
+  readonly started: boolean; readonly panel: PanelName | null; readonly scroll: number; readonly sel: Ref | null; readonly also: readonly Ref[]; readonly ticket: Ticket['rest'];
+  readonly tab: Tab | undefined; readonly news: boolean; readonly hintAt: number; readonly followed: number; readonly focus: string | undefined;
+};
+
 /** Setzt die Oberfläche zusammen. Kennt die Welt nur durch den Vertrag. */
 export const mountUi: MountUi = (host): UiHandle => {
-  const { root, world, view, sound } = host, memory = new Memory(host.store), stop = new AbortController(), on = { signal: stop.signal };
+  // Bleibt über einen Sprachwechsel hinweg dasselbe: In einem privaten Fenster steht sonst nirgends, was im Heft war.
+  const memory = new Memory(host.store);
+  let now = build(host, memory, null);
+  return { frame: () => now.frame(), veil: (v) => now.veil(v), renew: () => void (now = build(host, memory, now.dispose())), dispose: () => void now.dispose() };
+};
+function build(host: UiHost, memory: Memory, rest: Rest | null) {
+  const { root, world, view, sound } = host, stop = new AbortController(), on = { signal: stop.signal };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = [];
-  let panel: PanelName | null = null, opener: HTMLElement | null = null, started = false, calm = false, news = false;
-  let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), nextTick = 0, hintAt = Infinity, followed = 0, surprised = 0, busy: boolean | null = null, disposed = false;
+  let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = rest?.also ?? [];
+  if (rest) sel = rest.sel;
+  let panel: PanelName | null = null, opener: HTMLElement | null = null, started = rest?.started ?? false, calm = false, news = rest?.news ?? false;
+  let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
 
   const ui: Ui = {
     world, view, sound, memory, credits: host.credits,
@@ -43,6 +56,11 @@ export const mountUi: MountUi = (host): UiHandle => {
       void sound.toggle(v).then(tick, () => slips.say({ text: 'Der Browser lässt gerade keinen Ton zu.' }));
       sound.volume(memory.prefs.volume);
     },
+    language: host.language && ((l) => {
+      memory.setPrefs({ sprache: l });
+      tick();
+      void host.language!(l).then((ok) => ok || slips.say({ text: 'Die Sprache lässt sich gerade nicht laden. Versuch es gleich noch einmal.' }));
+    }),
     photo: () => {
       open(null);
       if (view.mode().kind === 'foto') return view.order({ kind: 'fotoende' });
@@ -74,7 +92,7 @@ export const mountUi: MountUi = (host): UiHandle => {
   /* ------------------------------------------------------------ Aufbau */
   const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui);
   const panels: Partial<Record<PanelName, Panel>> = {};
-  const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui), pult: () => new DeskPanel(ui) };
+  const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui, rest?.tab), pult: () => new DeskPanel(ui) };
   const inner = h('div', { class: 'inhalt' }), head = h('header', {});
   const plate = h('section', { class: 'fläche', hidden: true }, head, h('button', { type: 'button', class: 'zu', 'aria-label': 'Schließen', onclick: () => open(null) }, drawing(icon('zu'))), inner);
   const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
@@ -93,10 +111,12 @@ export const mountUi: MountUi = (host): UiHandle => {
     tick();
   };
   const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
-    h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => begin(true) }, drawing(icon('ton')), h('span', {}, 'Herantreten')), h('button', { type: 'button', class: 'druck', onclick: () => begin(false) }, drawing(icon('stumm')), h('span', {}, 'Leise herantreten'))));
+    h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => begin(true) }, drawing(icon('ton')), h('span', {}, 'Herantreten')), h('button', { type: 'button', class: 'druck', onclick: () => begin(false) }, drawing(icon('stumm')), h('span', {}, 'Leise herantreten'))),
+    !!ui.language && h('div', { class: 'sprachen' }, ...languages(ui.language, ['de', 'en'], 'druck').map((q) => q.b)));
   root.classList.add('stellpult');
-  root.dataset.start = '';
-  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live, start);
+  if (!started) root.dataset.start = '';
+  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live);
+  if (!started) root.append(start);
 
   // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
   let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], sent = '';
@@ -372,18 +392,25 @@ export const mountUi: MountUi = (host): UiHandle => {
 
   apply();
   // Gruß und Weiche standen früher bei den Einstellungen: einmal an die Welt übergeben.
-  if (memory.handover?.greeting) world.ask({ kind: 'gruß', text: memory.handover.greeting });
-  const route = memory.handover?.route;
+  const old = rest ? null : memory.handover;
+  if (old?.greeting) world.ask({ kind: 'gruß', text: old.greeting });
+  const route = old?.route;
   if (route && route !== 'auto') {
     const t = world.atlas.things.find((q) => q.kind === 'weiche' && q.positions?.some((p) => p.id === route));
     if (t) world.ask({ kind: 'berühren', thing: t.id as ThingId, position: route });
   }
   if (sel) ticket.show(sel);
+  if (rest) {
+    ticket.resume(rest.ticket);
+    if (rest.panel) open(rest.panel);
+    inner.scrollTop = rest.scroll;
+    if (rest.focus) root.querySelector<HTMLElement>(`[data-sprache="${rest.focus}"]`)?.focus({ preventScroll: true });
+  }
   tick();
   measure();
 
   return {
-    frame: () => {
+    frame: (): void => {
       const now = performance.now();
       if (now > nextTick) {
         nextTick = now + 250;
@@ -394,16 +421,22 @@ export const mountUi: MountUi = (host): UiHandle => {
         beacon.frame(edge);
       }
     },
-    veil: (v) => {
+    veil: (v: number): void => {
       veil.style.opacity = v.toFixed(3);
     },
-    dispose: () => {
+    dispose: (): Rest => {
+      const left: Rest = {
+        started, panel, scroll: inner.scrollTop, sel, also, ticket: ticket.rest, tab: (panels.heft as BookPanel | undefined)?.tab ?? rest?.tab, news, hintAt, followed,
+        focus: document.activeElement instanceof HTMLElement ? document.activeElement.dataset.sprache : undefined,
+      };
       disposed = true;
       stop.abort();
       clearTimeout(drowsy);
       watch.disconnect();
       for (const f of off) f();
       root.replaceChildren();
+      for (const k of ['ruhe', 'weg', 'schlaf']) delete root.dataset[k];
+      return left;
     },
   };
-};
+}

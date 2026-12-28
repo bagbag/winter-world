@@ -12,6 +12,7 @@ import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
 import { Geo } from './geo.ts';
 import { Interiors } from './interior.ts';
+import { Lettering } from './lettering.ts';
 import type { Lights } from './lightmap.ts';
 import { U, matMoving } from './material.ts';
 import { Movers, visible } from './movers.ts';
@@ -44,6 +45,7 @@ export class Scenery {
   private mounted: Mounted[] = [];
   private movers = new Movers();
   private interiors = new Interiors();
+  private lettering = new Lettering();
   private rules = new Map<Level, number>();
   private frame = 0;
   private eye: Eye | null = null;
@@ -106,6 +108,7 @@ export class Scenery {
         window: (w, lit) => void wins.push({ m: w.m, w: w.w, h: w.h, kind: w.kind, house: slot(lit), q: supply(w.m.elements[12]!, w.m.elements[14]!), seed: glass() }),
         chimney: (x, y, z) => void smokes.push({ x, y, z }),
         sign: (s) => signs.add(s),
+        schrift: (x, z, draw, o) => this.lettering.add(site, this.group, q, x, z, draw, o),
       };
       const view = scene.build(site);
       wire(g);
@@ -150,6 +153,7 @@ export class Scenery {
       m.owed = 0;
     });
     this.movers.update(e, THREE_PIXELS);
+    this.lettering.update(e, THREE_PIXELS);
     this.interiors.update(w, dt, cam, { night: U.uNight.value, sky: SKY.copy(U.uHazeCol.value).multiplyScalar(OUTDOORS) });
   }
 }

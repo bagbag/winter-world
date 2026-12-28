@@ -1,11 +1,17 @@
 import type { Credit, CreditGroup } from '../contract.ts';
-import { h } from './dom.ts';
+import { t } from '../sprache/index.ts';
+import { h, text } from './dom.ts';
 
-const link = (href: string, word: string, label: string) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${label} (neuer Tab)` }, word);
+/** Namen von Werken und Urhebern und Lizenztexte bleiben, wie sie sind. */
+const fremd = (s: string) => document.createTextNode(s);
+/** Vorlesetext mit fremdem Titel, an `h` vorbei: Sonst würde aus dem Lied „Nachtwache“ der Beruf. */
+const benannt = <E extends HTMLElement>(e: E, label: string): E => (e.setAttribute('aria-label', label), e);
+
+const link = (href: string, word: string | Node, label: string) => benannt(h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, word), `${label} (${t('neuer Tab')})`);
 const entry = (c: Credit): HTMLElement => h('li', {},
-  h('b', {}, c.title), h('p', {}, c.author), h('small', {}, c.edit ? `Bearbeitet: ${c.edit}` : 'Unverändert übernommen'),
-  h('div', {}, link(c.source, 'Quelle', `Quelle: ${c.title}`), c.licenceUrl ? link(c.licenceUrl, c.licence, `Lizenz ${c.licence}`) : h('span', {}, c.licence)),
-  c.notice ? h('details', {}, h('summary', {}, 'Lizenztext'), h('pre', { tabindex: '0', 'aria-label': `Lizenztext ${c.title}` }, c.notice)) : null);
+  h('b', {}, fremd(c.title)), h('p', {}, fremd(c.author)), h('small', {}, c.edit ? `Bearbeitet: ${c.edit}` : 'Unverändert übernommen'),
+  h('div', {}, link(c.source, 'Quelle', `${t('Quelle')}: ${c.title}`), c.licenceUrl ? link(c.licenceUrl, fremd(c.licence), `${t('Lizenz')}: ${c.licence}`) : h('span', {}, fremd(c.licence))),
+  c.notice ? h('details', {}, h('summary', {}, 'Lizenztext'), benannt(h('pre', { tabindex: '0' }, fremd(c.notice)), `${t('Lizenztext')}: ${c.title}`)) : null);
 
 /** Aufklappblatt im Pult: wessen Töne, Schriften und Programme hier mitlaufen. Lädt erst beim Aufklappen. */
 export function creditsSheet(load: () => Promise<readonly CreditGroup[]>): HTMLElement {
@@ -14,7 +20,7 @@ export function creditsSheet(load: () => Promise<readonly CreditGroup[]>): HTMLE
   sheet.addEventListener('toggle', async () => {
     if (!sheet.open || state !== 'leer') return;
     state = 'lädt';
-    body.textContent = 'Einen Moment …';
+    text(body, 'Einen Moment …');
     try {
       const groups = await load();
       body.removeAttribute('role'); // sonst läse ein Vorleser die ganze Liste vor
@@ -22,7 +28,7 @@ export function creditsSheet(load: () => Promise<readonly CreditGroup[]>): HTMLE
         ...groups.map((g) => h('details', {}, h('summary', {}, `${g.title} (${g.items.length})`), h('ul', {}, ...g.items.map(entry)))));
       state = 'da';
     } catch {
-      body.textContent = 'Die Liste lässt sich gerade nicht laden. Klapp das Blatt später noch einmal auf.';
+      text(body, 'Die Liste lässt sich gerade nicht laden. Klapp das Blatt später noch einmal auf.');
       state = 'leer';
     }
   });

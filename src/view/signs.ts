@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import type { SignSpot } from '../regions/model.ts';
-import { letter, paint } from './material.ts';
+import { beimWechsel } from '../sprache/index.ts';
+import { letter, paint, type Aufschrift } from './material.ts';
 
 const PAGE = 2048, PAD = 6;
 
-type Entry = { readonly s: SignSpot; text: string; readonly w: number; readonly h: number; x: number; y: number; redraw: (() => void) | null };
+type Entry = { readonly s: SignSpot; text: Aufschrift; readonly w: number; readonly h: number; x: number; y: number; redraw: (() => void) | null };
 
 /** Alle Schilder auf gemeinsamen Bögen: wenige Texturen, wenige Zeichenaufrufe. */
 export class Signs {
   private list: Entry[] = [];
 
-  add(s: SignSpot): { write(text: string): void } {
+  add(s: SignSpot): { write(text: Aufschrift): void } {
     const e: Entry = { s, text: s.text, w: Math.round(s.w * (s.o?.px ?? 96)), h: Math.round(s.h * (s.o?.px ?? 96)), x: 0, y: 0, redraw: null };
     this.list.push(e);
     return { write: (text) => {
@@ -25,7 +26,7 @@ export class Signs {
       const items = this.list.filter((e) => lampOf(e) === lamp).sort((a, b) => b.h - a.h);
       let page: Entry[] = [], x = 0, y = 0, row = 0;
       for (const i of items) {
-        if (i.w > PAGE || i.h > PAGE) throw new Error(`Schild „${i.s.text}“ ist mit ${i.w} x ${i.h} Punkten zu groß, höchstens ${PAGE}`);
+        if (i.w > PAGE || i.h > PAGE) throw new Error(`Schild „${String(i.s.text)}“ ist mit ${i.w} x ${i.h} Punkten zu groß, höchstens ${PAGE}`);
         if (x + i.w > PAGE) (x = 0), (y += row + PAD), (row = 0);
         if (y + i.h > PAGE) {
           group.add(sheet(page, lamp));
@@ -57,6 +58,7 @@ function sheet(items: readonly Entry[], lamp: number): THREE.Mesh {
     i.redraw = () => draw(i);
   }
   document.fonts?.ready.then(() => items.forEach(draw));
+  beimWechsel(() => items.forEach(draw));
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
   for (const i of items) {
     m.compose(v.set(...i.s.at), q.setFromEuler(e.set(i.s.rx ?? 0, i.s.ry, 0, 'YXZ')), one);

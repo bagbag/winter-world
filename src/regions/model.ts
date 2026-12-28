@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import type { Geo } from '../view/geo.ts';
-import type { SignOpts } from '../view/material.ts';
+import type { Aufschrift, SignOpts } from '../view/material.ts';
 
 /** Gemeinsame Form aller Bauwerke der Areale. */
 export type V3 = readonly [x: number, y: number, z: number];
 /** Lage relativ zum Drehpunkt eines Teils. Fehlendes heißt: Ruhelage. */
 export type Pose = { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; sx?: number; sy?: number; sz?: number; show?: boolean };
 /** Bewegtes Teil: `draw` zeichnet um den Drehpunkt `at`. Mit `parent` hängt es an einem anderen Teil, `at` gilt dann dort. */
-export type Part = { readonly name: string; readonly parent?: string; readonly at: V3; readonly draw: (g: Geo) => void };
+export type Part = { readonly name: string; readonly parent?: string; readonly at: V3; readonly draw: (g: Geo) => void;
+  /** Gebaute Schrift auf dem Teil, siehe `Site.schrift` */
+  readonly schrift?: (g: Geo) => void };
 export type LampSpot = { readonly x: number; readonly y: number; readonly z: number; readonly r: number; readonly color: number; readonly power: number;
   /** Stromviertel und eigene Schaltung, wie in `LampPlan` */
   readonly q?: number; readonly on?: () => number };
@@ -15,7 +17,7 @@ export type LampSpot = { readonly x: number; readonly y: number; readonly z: num
 export type Area = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly top: number; readonly solid?: boolean };
 /** `m` ist die Lage im Bauwerk, ohne Skalierung. */
 export type WindowSpot = { readonly m: THREE.Matrix4; readonly w: number; readonly h: number; readonly kind: number };
-export type SignSpot = { readonly text: string; readonly w: number; readonly h: number; readonly o?: SignOpts; readonly at: V3; readonly ry: number; readonly rx?: number };
+export type SignSpot = { readonly text: Aufschrift; readonly w: number; readonly h: number; readonly o?: SignOpts; readonly at: V3; readonly ry: number; readonly rx?: number };
 
 /** Fuß bei y = 0, Schauseite nach +z, alle Orte lokal. Das Stromviertel setzt der Aufrufer über `g.q`. */
 export type Model<S = void> = {
@@ -29,6 +31,8 @@ export type Model<S = void> = {
   readonly base: (g: Geo) => void;
   /** Kommt aus der Nähe dazu und ersetzt nichts. */
   readonly detail: (g: Geo) => void;
+  /** Gebaute Schrift, siehe `Site.schrift`. Alles andere Gebaute bleibt in `base` und `detail`. */
+  readonly schrift?: (g: Geo) => void;
   readonly parts: readonly Part[];
   /** Stellung der Teile, allein aus dem Zustand abgeleitet */
   readonly pose: (state: S) => Readonly<Record<string, Pose>>;

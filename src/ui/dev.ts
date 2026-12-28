@@ -17,7 +17,7 @@ for (const [cls, src] of [['tag', day], ['nacht', dark]] as const) plate.append(
 const store: Store = { getItem: (k) => sessionStorage.getItem(`attrappe.${k}`), setItem: (k, v) => sessionStorage.setItem(`attrappe.${k}`, v) };
 const world = new FakeWorld(), view = new FakeView(world, stage, plate), sound = new FakeSound();
 if (q.has('nacht')) world.hour = 18.2;
-const ui = mountUi({ root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, credits: async () => (await import('../credits/index.ts')).credits });
+const ui = mountUi({ root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
 const flip = document.querySelector<HTMLButtonElement>('#umschalter')!;
 flip.hidden = q.has('ohne');
 flip.addEventListener('click', () => (world.hour = world.clock().night > 0.5 ? 11 : 18.2));

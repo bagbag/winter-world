@@ -1,7 +1,8 @@
 /**
  * Vertrag zwischen Welt, Kamera und Oberfläche. Nur Daten und Kennungen, kein three, keine Weltklassen.
- * Die Oberfläche (src/ui) kennt von der übrigen App ausschließlich diese Datei.
+ * Die Oberfläche (src/ui) kennt von der übrigen App nur diese Datei und src/sprache.
  */
+import type { Sprache } from './sprache/index.ts';
 
 export type RegionId = `region:${string}`;
 export type PlaceId = `ort:${string}`;
@@ -200,7 +201,10 @@ export interface ViewPort {
 /** Lautstärken, je 0…1. Musik und Umgebung liegen hinter Gesamt. */
 export type Volume = { readonly gesamt: number; readonly musik: number; readonly umgebung: number };
 export type Prefs = {
-  readonly v: 2; readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | 'niedrig' | 'mittel' | 'hoch';
+  readonly v: 2;
+  /** auto: Deutsch oder Englisch, wie der Browser es wünscht */
+  readonly sprache: 'auto' | Sprache;
+  readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | 'niedrig' | 'mittel' | 'hoch';
   readonly captions: boolean; readonly beacon: boolean; readonly autoFilm: boolean; readonly keys: boolean; readonly sound: boolean;
   /** Unschärfe der gewöhnlichen Ansicht (Film, frei, begleiten). Der Fotomodus hat seinen eigenen Regler. */
   readonly blur: 'dezent' | 'aus';
@@ -225,6 +229,8 @@ export type UiHost = {
   /** localStorage in der App, eine Attrappe in ui.html */
   readonly store: Store;
   readonly prefs: (p: Prefs) => void;
+  /** Lädt die Sprache und stellt alles darauf um. false: Laden misslang, es bleibt bei der alten. Fehlt sie, zeigt die Oberfläche keinen Umschalter. */
+  readonly language?: (l: Prefs['sprache']) => Promise<boolean>;
   /** Wer mitgewirkt hat; geladen erst, wenn es jemand lesen will */
   readonly credits: () => Promise<readonly CreditGroup[]>;
 };
@@ -233,6 +239,8 @@ export interface UiHandle {
   frame(): void;
   /** 0 frei … 1 schwarz */
   veil(amount: number): void;
+  /** Baut sich nach einem Sprachwechsel neu auf. Auswahl, offene Fläche und Fokus bleiben. */
+  renew(): void;
   dispose(): void;
 }
 export type MountUi = (host: UiHost) => UiHandle;

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { TAU, clamp, lerp, makeRng, noise2, smooth } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { type V3 } from '../../model.ts';
-import { C, DRY, FIRE, arc, bar, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, print, put, spin, star, steps, type Fired, type P2, type Raum } from './kit.ts';
+import { grid, mix, steps } from '../../flaechen.ts';
+import { C, DRY, FIRE, arc, bar, circle, flat, icicle, loop, mug, pin, pipe, plate, polar, print, put, spin, star, type Fired, type P2, type Raum } from './kit.ts';
 
 /**
  * Rußmanns Großer Ofen: ein umgedrehter Blumentopf auf seinem Untersetzer, darin ein Teelicht, so groß wie ein Haus.

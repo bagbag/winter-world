@@ -15,6 +15,7 @@ import { Session } from './session.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
+import { ENGLISCH_FERTIG, fehlt, sprache, stelle, t, type Sprache } from './sprache/index.ts';
 import { mountUi } from './ui/mount.ts';
 import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
@@ -56,10 +57,11 @@ async function main(): Promise<void> {
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const w = new World(network.lines[0]!.trains), saved = loadWorld();
   if (saved) restore(w, saved);
-  await Promise.all([document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
+  // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
+  await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
   const eng = new Engine(canvas), auto: Quality = coarse ? 'mittel' : 'hoch';
-  let quality = wished(), level: Quality = quality === 'auto' ? auto : quality;
+  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto : quality;
   eng.setQuality(level);
   const stage = new Stage(eng, w), sound = new Sound(w);
   announce(sound, w);
@@ -91,7 +93,12 @@ async function main(): Promise<void> {
     const want = quality === 'auto' ? auto : quality;
     if (want !== level) eng.setQuality((level = want));
   };
-  const ui = mountUi({ root, world: port, view, sound, store, prefs, credits: async () => (await import('./credits/index.ts')).credits });
+  const language = async (l: Prefs['sprache']): Promise<boolean> => {
+    const before = sprache(), ok = await speak(l);
+    if (sprache() !== before) ui.renew();
+    return ok;
+  };
+  const ui = mountUi({ root, world: port, view, sound, store, prefs, ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);
@@ -152,18 +159,42 @@ async function main(): Promise<void> {
       const p = w.people.list.find((q) => q.name === name) ?? w.workshop.elves.find((q) => q.name === name);
       if (p) view.order({ kind: 'begleiten', who: port.idOf(p) });
     };
-    Object.assign(window, { ww: { w, eng, stage, rig, film, ui, port, view, sound, free: () => view.order({ kind: 'frei' }), follow } });
+    Object.assign(window, { ww: { fehlt, language, w, eng, stage, rig, film, ui, port, view, sound, free: () => view.order({ kind: 'frei' }), follow } });
   }
 }
 
-/** Die Detailstufe braucht die Engine vor dem ersten Bild, also ehe die Oberfläche steht. */
-function wished(): Prefs['quality'] {
+/** Nur in der Entwicklungsfassung: `?sprache=en` (oder `de`) zeigt den Umschalter schon, bevor alles übersetzt ist. */
+const ansicht = import.meta.env.DEV ? new URLSearchParams(location.search).get('sprache') : null;
+const zweisprachig = ENGLISCH_FERTIG || ansicht !== null;
+
+/** Detailstufe und Sprache gelten vor dem ersten Bild, also ehe die Oberfläche steht. */
+function chosen(): Pick<Prefs, 'quality' | 'sprache'> {
+  let p: Partial<Prefs> | null = null;
   try {
-    const q = (JSON.parse(store.getItem('tischrand.wahl') ?? 'null') as Partial<Prefs> | null)?.quality;
-    return q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto';
+    p = JSON.parse(store.getItem('tischrand.wahl') ?? 'null') as Partial<Prefs> | null;
   } catch {
-    return 'auto';
+    // Unlesbares gilt als nichts gewählt.
   }
+  const { quality: q } = p ?? {}, s = !zweisprachig ? null : ansicht || p?.sprache;
+  return { quality: q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto', sprache: s === 'de' || s === 'en' ? s : 'auto' };
+}
+
+const SEITE = { titel: 'Der Tisch am Rand der Welt', leinwand: 'Weihnachtliche Modellbau-Anlage' };
+let asked = 0;
+/** Stellt die Anzeigesprache um. Wer zweimal schnell wählt, bekommt die letzte Wahl. false: Das Wörterbuch war nicht zu laden. */
+async function speak(l: Prefs['sprache']): Promise<boolean> {
+  const mine = ++asked, want: Sprache = l !== 'auto' ? l : !zweisprachig ? 'de' : navigator.languages.find((q) => /^(de|en)\b/i.test(q))?.toLowerCase().startsWith('de') ? 'de' : 'en';
+  try {
+    const { texte } = want === 'en' ? await import('./sprache/en.ts') : { texte: {} };
+    if (mine !== asked) return true;
+    if (want !== sprache()) stelle(want, texte);
+  } catch {
+    return false;
+  }
+  document.documentElement.lang = want;
+  document.title = t(SEITE.titel);
+  document.querySelector('canvas')!.setAttribute('aria-label', t(SEITE.leinwand));
+  return true;
 }
 
 /** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. */
@@ -187,6 +218,6 @@ main().catch((e: unknown) => {
   console.error(e);
   const d = document.createElement('div');
   d.id = 'meldung';
-  d.textContent = 'Die Anlage braucht einen Browser mit WebGL 2. Bitte aktiviere die Hardwarebeschleunigung oder öffne die Seite in einem anderen Browser.';
+  d.textContent = t('Die Anlage braucht einen Browser mit WebGL 2. Bitte aktiviere die Hardwarebeschleunigung oder öffne die Seite in einem anderen Browser.');
   document.body.append(d);
 });

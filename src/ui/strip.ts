@@ -1,3 +1,4 @@
+import type { Prefs } from '../contract.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { clockText, type Ui } from './shell.ts';
@@ -9,6 +10,10 @@ export function tile(pic: IconName | '', word: string, click: () => void, cls = 
   b.append(h('span', { class: 'wort' }, word));
   return b;
 }
+/** Knöpfe für die Sprache. Jede heißt in sich selbst, sonst fände sie nicht, wer die andere nicht liest. */
+export const languages = (choose: (l: Prefs['sprache']) => void, all: readonly Prefs['sprache'][], cls = 'blech') => all.map((v) => ({
+  v, b: h('button', { type: 'button', class: cls, 'data-sprache': v, ...(v !== 'auto' && { lang: v }), onclick: () => choose(v) }, v === 'auto' ? 'Wie der Browser' : document.createTextNode(v === 'de' ? 'Deutsch' : 'English')),
+}));
 export function setPic(b: HTMLElement, pic: IconName): void {
   if (b.dataset.pic === pic) return;
   b.dataset.pic = pic;

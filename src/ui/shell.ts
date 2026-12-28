@@ -26,6 +26,8 @@ export interface Ui {
   say(n: Notice): void;
   prefs(p: Partial<Omit<Prefs, 'v'>>): void;
   setSound(on: boolean): void;
+  /** Fehlt, solange es nur eine Sprache gibt */
+  readonly language: ((l: Prefs['sprache']) => void) | undefined;
   photo(): void;
   hide(): void;
   surprise(): void;
