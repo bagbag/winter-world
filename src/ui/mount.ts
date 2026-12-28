@@ -86,7 +86,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     language: host.language && ((l) => {
       memory.setPrefs({ sprache: l });
       tick();
-      void host.language!(l).then((ok) => ok || slips.say({ text: 'Die Sprache lässt sich gerade nicht laden. Versuch es gleich noch einmal.' }));
+      void host.language!(l).then((ok) => ok || slips.say({ text: 'Lade die Seite einmal neu, dann erscheint sie in dieser Sprache.' }));
     }),
     photo: (motiv) => {
       if (motiv && panel === 'spiel' && breit.matches) plate.dataset.schmal = '';

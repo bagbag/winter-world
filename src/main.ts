@@ -126,6 +126,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     return ok;
   };
   const ui = mountUi({ start, root, world: port, view, sound, store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  // Was erst auf einen Klick gebraucht wird, holt die Seite gleich nach dem Start: Nach einer neuen Fassung liegen die Dateien der alten nicht mehr auf dem Server.
+  setTimeout(() => void Promise.allSettled([import('./sprache/en.ts'), import('./credits/index.ts')]), 3000);
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);

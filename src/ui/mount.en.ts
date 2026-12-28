@@ -14,7 +14,7 @@ export default {
   'Der Browser lässt gerade keinen Ton zu.': 'The browser won’t allow any sound just now.',
   'Schließen': 'Close',
   'Bedienung': 'Controls',
-  'Die Sprache lässt sich gerade nicht laden. Versuch es gleich noch einmal.': 'The language won’t load just now. Try again in a moment.',
+  'Lade die Seite einmal neu, dann erscheint sie in dieser Sprache.': 'Reload the page once and it will appear in this language.',
   'Tipp irgendwohin, dann bin ich wieder da.': 'Tap anywhere and I’ll be back.',
   'H oder eine Berührung holt mich zurück.': 'Press H or tap, and I’ll be back.',
   'Ein Papierschild an einem roten Faden.': 'A paper tag on a red thread.',
