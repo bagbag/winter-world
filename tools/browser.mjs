@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Höchstens zwei Läufe zugleich, der Reihe nach, über alle Arbeitskopien hinweg.
+// Höchstens vier Läufe zugleich, davon höchstens zwei mit Browser, der Reihe nach, über alle Arbeitskopien hinweg.
 //
 //   npm run -s browser -- node mein-skript.mjs ...     ein Platz
 //   npm run -s browser -- --alone node messen.mjs ...  alle Plätze, für Zeitmessungen
@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
-const SLOTS = 2, limit = 10;
+const SLOTS = 4, PICTURES = 2, limit = 10;
 const dir = process.env.BROWSER_LOCKS ?? '/tmp/weihnachtswelt-browser', queue = join(dir, 'queue');
 const slots = Array.from({ length: SLOTS }, (_, i) => join(dir, `slot-${i + 1}`));
 mkdirSync(queue, { recursive: true });
@@ -57,7 +57,9 @@ if (!args.length) {
   process.exit(2);
 }
 
-const me = JSON.stringify({ pid: process.pid, since: Date.now(), limit, run: `${alone ? '[allein] ' : ''}${args.join(' ').slice(0, 160)}` });
+// Was kein bekannter Rechenlauf ist, zählt als Browser. Browser bekommen nur die ersten Plätze, das schont die Grafikkarte.
+const picture = !alone && !args.some((a) => a === '--test' || a === 'tsc');
+const me = JSON.stringify({ picture, alone, pid: process.pid, since: Date.now(), limit, run: `${alone ? '[allein] ' : ''}${args.join(' ').slice(0, 160)}` });
 const ticket = `${Date.now()}-${process.pid}`, mine = [];
 let child = null;
 process.on('exit', () => {
@@ -102,14 +104,17 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => void stop(1
 writeFileSync(join(queue, ticket), me);
 for (let waited = 0; ; waited++) {
   for (const t of tickets()) if (!alive(Number(t.split('-')[1]))) rmSync(join(queue, t), { force: true });
-  // Nur wer vorn steht, räumt auf und nimmt Plätze. So kommt auch ein Lauf, der alle braucht, an die Reihe.
-  if (tickets()[0] === ticket) {
-    for (const s of slots) {
+  const queued = tickets(), ahead = queued.slice(0, Math.max(0, queued.indexOf(ticket))).map((t) => read(join(queue, t)) ?? {});
+  // Browser und Rechenläufe stehen je in eigener Reihe. Hinter einem Lauf, der alle Plätze braucht, warten beide.
+  if (alone ? !ahead.length : !ahead.some((a) => a.alone || !a.picture === !picture)) {
+    const open = picture ? slots.slice(0, PICTURES) : ahead.length ? slots.slice(PICTURES) : slots.toReversed();
+    for (const s of open) {
       if (mine.includes(s)) continue;
       const h = read(s);
       let stale = h && (!alive(h.pid) || Date.now() - h.since > (h.limit + 20) * 1000);
       if (!h) try { stale = Date.now() - statSync(s).mtimeMs > 5000; } catch { /* frei */ }
-      if (stale) rmSync(s, { force: true });
+      // Aufräumen darf nur, wer ganz vorn steht, sonst löschte einer den frischen Platz des anderen.
+      if (stale && !ahead.length) rmSync(s, { force: true });
       try {
         writeFileSync(s, me, { flag: 'wx' });
         mine.push(s);

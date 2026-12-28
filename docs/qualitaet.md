@@ -39,4 +39,4 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
 - Zwei gleiche Läufe liefern dasselbe Ergebnis.
 - Wer einen Fehler behebt, zeigt ihn zuerst in einem Test, wenn er sonst unbemerkt zurückkäme.
 
-Wie Prüfungen gestartet werden und warum nur zwei zugleich laufen, steht in der [README](../README.md).
+Wie Prüfungen gestartet werden und warum nur vier zugleich laufen, steht in der [README](../README.md).

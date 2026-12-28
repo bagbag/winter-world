@@ -19,7 +19,7 @@ Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Hand
 
 ## Prüfen
 
-Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens zwei Läufe zugleich, je höchstens 10 Sekunden, Browser nur ohne Fenster (headless).**
+Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens vier Läufe zugleich, davon zwei mit Browser, je höchstens 10 Sekunden, Browser nur ohne Fenster (headless).**
 
 ```sh
 npm run -s browser -- node --test test/budget.test.ts   # eine Testdatei
@@ -27,7 +27,7 @@ npm run -s browser -- npx tsc --noEmit                  # Typen
 npm run -s browser -- --status                          # wer gerade läuft
 ```
 
-Längeres in mehrere Läufe teilen. `--alone` belegt beide Plätze und ist nur für Zeitmessungen da.
+Längeres in mehrere Läufe teilen. `--alone` belegt alle Plätze und ist nur für Zeitmessungen da.
 
 ## Ordner
 
