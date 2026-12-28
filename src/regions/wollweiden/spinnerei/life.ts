@@ -69,7 +69,7 @@ export const life: Life = {
   ],
   offers: [
     {
-      id: 'wollweiden/spinnerei:rad', kind: 'helfen', node: 'platz', room: [{ at: haus(4.7, 5.1), face: haus(4.7, 3.7) }],
+      id: 'wollweiden/spinnerei:rad', kind: 'helfen', node: 'platz', room: [{ at: haus(3.75, 5), face: haus(3.75, 3.7) }],
       stay: [900, 900], appeal: () => 0, pose: 'arbeit', notes: ['spinnt. Das Rad ist größer als das Haus, sie auch, sagt sie', 'spinnt am großen Rad und lässt nichts fallen'],
     },
     {
