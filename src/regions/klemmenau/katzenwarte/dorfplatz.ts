@@ -75,8 +75,11 @@ export const dorfplatz: Model = {
       }
     });
     // Am Rand: Widerstandsbänke, Dioden, Kübel aus Kronkorken, Klappstühle, Besen
-    widerstandsbank(g, -4.55, 1.3, Math.PI / 2, [RINGE[0]!, RINGE[1]!, RINGE[2]!, RINGE[4]!]);
-    widerstandsbank(g, 4.55, 1.3, Math.PI / 2, [RINGE[3]!, RINGE[0]!, RINGE[1]!, RINGE[4]!]);
+    // Die Beinchen der Bänke stecken in der Platine, der Sitz liegt 0,5 darüber.
+    g.at(0, H - 0.14, 0, 0, () => {
+      widerstandsbank(g, -4.55, 1.3, Math.PI / 2, [RINGE[0]!, RINGE[1]!, RINGE[2]!, RINGE[4]!]);
+      widerstandsbank(g, 4.55, 1.3, Math.PI / 2, [RINGE[3]!, RINGE[0]!, RINGE[1]!, RINGE[4]!]);
+    });
     for (const [x, z, c] of [[-4.15, -4.15, 0xffb040], [4.15, -4.15, 0xffb040], [-4.15, 4.15, 0xffb040], [4.15, 4.15, 0xffb040]] as const) g.at(0, H, 0, 0, () => leuchtdiode(g, x, z, 2.2, c));
     for (const s of [-1, 1]) {
       g.cyl(0.5, 0.42, 0.34, s * 2.95, H, 4.55, C.blau, { snow: 0.2 }, 21);

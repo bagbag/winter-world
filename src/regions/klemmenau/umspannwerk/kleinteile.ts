@@ -2,6 +2,7 @@ import { clamp } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Pose } from '../../model.ts';
 import { C, DRY, VIERTEL, bare, disc, lit, patch, paw, slab, still, turn, wire, zeichen, type P2 } from './kit.ts';
+import { STROMKREIS } from './lage.ts';
 import { zack } from './leitwarte.ts';
 
 /* ------------------------------------------------------- Sicherungskasten */
@@ -106,6 +107,12 @@ export const sicherungsbank: Model = {
     g.box(1.9, 0.07, 0.42, 0, 0.5, 0, 0xc99a4c, { snow: 0.5 });
   },
   detail: (g) => { g.beam([-0.66, 0.36, 0.19], [0.66, 0.29, 0.19], 0.02, C.kupferDunkel, DRY); for (const x of [-0.7, 0.7]) for (const z of [-0.13, 0.13]) disc(g, 0.03, x, 0.575, z, C.zinnDunkel, { rx: -Math.PI / 2 }, 6); },
+};
+/** Kupferbahn im Boden mit zwei Lötpunkten: ein geschlossener Stromkreis. Die Kinder rennen ihn ab. */
+export const leiterschleife: Model = {
+  ...bare, name: 'Leiterschleife', area: { x0: -2, x1: 2, z0: -2, z1: 2, top: 0.1 },
+  base: (g) => { turn(g, [[STROMKREIS.r + 0.14, 0], [STROMKREIS.r + 0.14, 0.04], [STROMKREIS.r - 0.14, 0.04]], 32, 0, 0, 0, C.kupfer, { snow: 0.1 }); },
+  detail: (g) => { for (const s of [-1, 1]) turn(g, [[0.3, 0], [0.3, 0.05], [0.12, 0.05]], 14, s * STROMKREIS.r, 0, 0, C.zinn, { snow: 0.1 }); },
 };
 /** Netztrafo: geschichtetes Blech, zwei Wicklungen. Klangquelle des Summens. */
 export const trafo: Model = {

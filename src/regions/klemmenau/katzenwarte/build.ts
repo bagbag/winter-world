@@ -10,9 +10,9 @@ import { standVon } from './zustand.ts';
 /** Die Katze selbst steht nicht hier: Sie sitzt im Zimmer und gehört zu view/room.ts. */
 export const scene: Scene = {
   build: (site) => {
-    const put = <S>(model: Model<S>, o: Fuß) => place(site, model, [o.x, heightAt(o.x, o.z), o.z], o.ry);
+    const put = <S>(model: Model<S>, o: Fuß, lit?: string) => place(site, model, [o.x, heightAt(o.x, o.z), o.z], o.ry, lit);
     put(dorfplatz, DORFPLATZ);
-    const turm = put(ausguck, AUSGUCK), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
+    const turm = put(ausguck, AUSGUCK, 'kork'), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
     // Kerze und Petroleumlaterne: Im Schutzraum brennt auch ohne Netz Licht.
     const raum = put({ ...schutzraum, lamps: [] }, SCHUTZRAUM);
     for (const { x, z, r, color, power } of schutzraum.lamps) {

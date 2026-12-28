@@ -1,7 +1,7 @@
 /** Bausteine für Lagen in Klemmenau. Reine Zahlen: Pläne und Aufbau lesen beide hier. */
 import type { Place, Sign } from '../../contract.ts';
 import type { XZ } from '../../core/path.ts';
-import type { Block } from '../contract.ts';
+import type { Block, HousePlan } from '../contract.ts';
 
 /** Fuß eines Bauwerks in Tischkoordinaten. Die Höhe setzt das Gelände. */
 export type Fuß = { readonly x: number; readonly z: number; readonly ry: number };
@@ -17,6 +17,12 @@ export const rechteck = (o: Fuß, x: number, z: number, w: number, d: number) =>
 };
 /** Grundfläche, durch die niemand hindurchgeht. `top` zählt ab dem Boden. */
 export const klotz = (o: Fuß, x: number, z: number, w: number, d: number, top: number): Block => ({ ...rechteck(o, x, z, w, d), top, solid: true });
+
+/** Bewohntes Bauwerk, das sein Areal selbst zeichnet. `x` ist die Mitte der Haustür auf der Schauseite. */
+export const haus = (key: string, name: string, o: Fuß, x: number, w: number, d: number): HousePlan => {
+  const [a, b] = punkt(o, x, 0);
+  return { key, name, x: a, z: b, ry: o.ry, w, d, floors: 1, style: 'putz', hue: 0, roof: 0, gable: false, role: 'wohn', shell: 'eigen' };
+};
 
 /** Ort in Klemmenau; `height` ist die Bildhöhe beim Hinreisen. */
 export const ort = (id: string, name: string, text: string, sign: Sign, [x, z]: XZ, y: number, rank: 1 | 2 | 3, height: number, yaw = 0): Place =>

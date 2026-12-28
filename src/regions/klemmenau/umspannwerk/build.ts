@@ -25,8 +25,8 @@ function spulenlauf(q: number): (w: World, dt: number) => number {
 export const scene: Scene = {
   build: (site) => {
     const fuß = ({ x, z }: Fuß): V3 => [x, heightAt(x, z), z];
-    const bewegt = lagen.flatMap(({ model, at, state }) => {
-      const p = place(site, model as unknown as Model<unknown>, fuß(at), at.ry);
+    const bewegt = lagen.flatMap(({ model, at, state, haus }) => {
+      const p = place(site, model as unknown as Model<unknown>, fuß(at), at.ry, haus);
       return state ? [(w: World) => p.pose(state(w))] : [];
     });
     draehte(site.g, heightAt);

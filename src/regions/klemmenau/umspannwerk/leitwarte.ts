@@ -3,11 +3,11 @@ import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { WARE, type Model, type Part, type Pose } from '../../model.ts';
 import { C, DRY, VIERTEL, bare, bead, disc, lit, patch, paw, still, turn, windowAt, wire, zeichen, type P2 } from './kit.ts';
+import { HOCKER, PFORTE, instrument as dialX } from './lage.ts';
 
 /** Leitwarte: ein Mikrochip auf seinen Beinchen. Die Front ist offen, dahinter hängen die Zeiger der Stromviertel. */
 const W = 14, D = 6, LOW = 0.5, TOP = 4.7, OPEN = 4.2, FLOOR = 0.72, LINTEL = 3.75, BACK = 0.3;
-/** Mitten der sechs Instrumente an der Rückwand und des großen auf dem Dach */
-const dialX = (q: number): number => (q - (VIERTEL - 1) / 2) * 1.3;
+/** Höhe der sechs Instrumente an der Rückwand, Lage des großen auf dem Dach */
 const DIAL_Y = 2.42, R = 0.47, BIG = { x: 2.9, y: TOP + 0.35, z: 0.9, w: 5, h: 3.7 } as const;
 /** Zeigerwinkel: ohne Strom links am Anschlag, mit Strom rechts */
 const swing = (v: number): number => lerp(0.95, -0.6, clamp(v));
@@ -72,7 +72,9 @@ export const leitwarte: Model<LeitwarteState> = {
     g.box(1.05, 1.85, 0.08, -5.57, FLOOR, D / 2 + 0.02, 0x9a4a2c, DRY);
     for (let i = 0; i < 3; i++) g.box(1.5, 0.24 * (3 - i), 0.4, -5.57, 0, D / 2 + 0.24 + i * 0.4, 0x8c9196);
     g.box(2 * OPEN + 0.7, 0.14, 0.75, 0, LINTEL + 0.04, D / 2 + 0.3, C.zinnDunkel);
-    g.box(2 * OPEN, 0.86, 0.14, 0, FLOOR, D / 2 - 0.07, 0x4a5a50, { snow: 0.5 });
+    // Brüstung mit offener Pforte links, davor zwei Stufen
+    g.box(OPEN - PFORTE - 0.45, 0.86, 0.14, (OPEN + PFORTE + 0.45) / 2, FLOOR, D / 2 - 0.07, 0x4a5a50, { snow: 0.5 });
+    for (let i = 0; i < 2; i++) g.box(0.9, 0.24 * (2 - i), 0.4, PFORTE, 0, D / 2 + 0.2 + i * 0.4, 0x8c9196, { snow: 0.3 });
     // Großes Zeigerinstrument auf dem Dach
     g.box(BIG.w, BIG.h, 1.1, BIG.x, BIG.y, BIG.z - 0.55, C.eisen, { snow: 0.8 });
     for (const s of [-1, 1]) g.box(0.35, 0.5, 0.7, BIG.x + s * 1.8, TOP - 0.1, BIG.z - 0.5, C.zinnDunkel);
@@ -122,9 +124,10 @@ export const leitwarte: Model<LeitwarteState> = {
     g.box(4.7, 0.78, 0.7, -0.3, FLOOR, 2.0, 0x5f7a70, DRY);
     g.box(4.9, 0.09, 0.9, -0.3, FLOOR + 0.8, 1.98, 0x47605a, { snow: 0, rx: -0.09 });
     for (let i = 0; i < 24; i++) g.box(0.13, 0.05, 0.13, -2.3 + (i % 12) * 0.29, FLOOR + 0.87 + (i > 11 ? -0.02 : 0.02), i > 11 ? 1.78 : 2.06, [C.creme, C.creme, 0x57b57c, C.rot][(i * 7) % 4]!, { snow: 0, glow: i % 5 ? 0 : 1 });
-    g.cyl(0.28, 0.28, 0.07, -1.9, FLOOR + 0.62, 0.95, C.rot, DRY, 12);
-    g.cyl(0.05, 0.05, 0.6, -1.9, FLOOR, 0.95, C.zinn, DRY, 6);
-    g.cyl(0.24, 0.27, 0.05, -1.9, FLOOR, 0.95, C.eisen, DRY, 10);
+    const [hx, hz] = HOCKER;
+    g.cyl(0.28, 0.28, 0.07, hx, FLOOR + 0.43, hz, C.rot, DRY, 12);
+    g.cyl(0.05, 0.05, 0.41, hx, FLOOR, hz, C.zinn, DRY, 6);
+    g.cyl(0.24, 0.27, 0.05, hx, FLOOR, hz, C.eisen, DRY, 10);
     // Tischchen mit Telefon, Tee für zwei. Voltas Tasse ist kalt.
     g.box(1.5, 0.08, 0.9, 3.1, FLOOR + 0.66, 2.0, 0xa8713c, DRY);
     for (const x of [2.45, 3.75]) for (const z of [1.62, 2.38]) g.box(0.08, 0.66, 0.08, x, FLOOR, z, 0x744a2a, DRY);
@@ -149,8 +152,8 @@ export const leitwarte: Model<LeitwarteState> = {
     g.box(5.6, 0.02, 0.8, -0.2, FLOOR, 1, 0x8e3a2a, DRY);
     g.box(2 * OPEN - 0.2, 0.12, 0.14, 0, 1.0, BACK + 0.07, C.zinnDunkel, DRY);
     // Kiste mit Ersatzbeinchen neben der Tür, Klimagerät auf dem Dach
-    g.box(1.1, 0.5, 0.7, -3.4, 0, D / 2 + 1.1, 0xa8713c);
-    for (let i = 0; i < 6; i++) g.box(0.1, 0.62, 0.05, -3.8 + i * 0.16, 0.32, D / 2 + 1.05 + (i % 2) * 0.12, C.zinn, { rz: 0.1 - i * 0.05, snow: 0 });
+    g.box(1.1, 0.5, 0.7, -2.2, 0, D / 2 + 1.1, 0xa8713c);
+    for (let i = 0; i < 6; i++) g.box(0.1, 0.62, 0.05, -2.6 + i * 0.16, 0.32, D / 2 + 1.05 + (i % 2) * 0.12, C.zinn, { rz: 0.1 - i * 0.05, snow: 0 });
     for (let i = 0; i < 9; i++) g.box(0.09, 1.15, 1.9, -3.7 + i * 0.27, TOP, -1.2, C.alu, { snow: 0.6 });
     g.box(2.4, 0.16, 2, -2.62, TOP, -1.2, C.alu);
   },
@@ -170,7 +173,7 @@ export const leitwarte: Model<LeitwarteState> = {
     const n = Math.min(level.length, VIERTEL), sum = level.slice(0, n).reduce((a, b) => a + b, 0) / Math.max(n, 1);
     p.last = { rz: lerp(0.85, -0.62, clamp(sum)) + zittern * 0.02 * sum };
     // Am linken Ohr, wenn Ohmke bei (1.98, 1.1) steht
-    p.hoerer = { x: -0.55 * h, y: 0.05 * h + 0.5 * h * (1 - h), z: -0.85 * h, rz: 1.45 * h };
+    p.hoerer = { x: -0.55 * h, y: -0.12 * h + 0.5 * h * (1 - h), z: -0.85 * h, rz: 1.45 * h };
     return p;
   },
   lamps: [{ x: 0, y: 2, z: 3, r: 8.5, color: C.warm, power: 1 }, { x: -5.6, y: 2, z: 4.6, r: 4, color: C.warm, power: 0.6 }],

@@ -3,12 +3,13 @@ import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
 import type { Fuß } from '../lage.ts';
+import { EIGEN, nahe } from '../dienst.ts';
 import { VIERTEL } from './kit.ts';
 import { HAUPTTURM_HAKEN, hauptturm, keramikscheibe, tantal, turmKlein, turmMittel } from './kondensatoren.ts';
 import { LED, hakenVon, leitung, leuchte, mastGross, mastKlein, spanne, type MastArt, type MastPlatz } from './leitung.ts';
-import { BÄNKE, FERNLEITUNG, HAUPTTURM, LEITWARTE, LEUCHTEN, ORTSLEITUNG, RINGELHAEUSER, SCHEIBEN, SICHERUNGSKASTEN, SPULENHAUS, TANTAL, TRAFOS, TURM_KLEIN, TURM_MITTEL, WARNTAFEL, ZÄUNE } from './lage.ts';
+import { AM_TELEFON, BÄNKE, FERNLEITUNG, HAUPTTURM, LEITWARTE, LEUCHTEN, ORTSLEITUNG, RINGELHAEUSER, SCHEIBEN, SICHERUNGSKASTEN, SPULENHAUS, STROMKREIS, TANTAL, TRAFOS, TURM_KLEIN, TURM_MITTEL, WARNTAFEL, ZÄUNE } from './lage.ts';
 import { LEITWARTE_HAKEN, leitwarte } from './leitwarte.ts';
-import { sicherungsbank, sicherungskasten, stiftzaun, trafo, warntafel } from './kleinteile.ts';
+import { leiterschleife, sicherungsbank, sicherungskasten, stiftzaun, trafo, warntafel } from './kleinteile.ts';
 import { ringelhaus } from './ringelhaus.ts';
 import { schaltpult } from './schaltpult.ts';
 import { KLEMME, spulenDrehung, spulenhaus } from './spulenhaus.ts';
@@ -18,7 +19,7 @@ export { HAKEN, LED, draht, hakenVon, leitung, leuchte, leuchteFern, mastFern, m
 export { hauptturm, keramikscheibe, leitwarte, schaltpult, sicherungsbank, sicherungskasten, spulenDrehung, spulenhaus, stiftzaun, tantal, trafo, turmKlein, turmMittel, warntafel };
 
 /** Bauwerk an seinem Platz. Mit `state` bewegt es sich, der Zustand kommt allein aus der Welt. */
-export type Lage<S = never> = { readonly key: string; readonly model: Model<S>; readonly at: Fuß; readonly state?: (w: World) => S };
+export type Lage<S = never> = { readonly key: string; readonly model: Model<S>; readonly at: Fuß; readonly state?: (w: World) => S; /** Haus, dessen Bewohner seine Fenster regeln */ readonly haus?: string };
 const lage = <S>(key: string, model: Model<S>, at: Fuß, state: (w: World) => S): Lage => ({ key, model, at, state }) as unknown as Lage;
 const fest = (key: string, model: Model, at: Fuß): Lage => ({ key, model, at });
 const mittel = (l: readonly number[]): number => l.reduce((a, b) => a + b, 0) / l.length;
@@ -43,12 +44,11 @@ export const lagen: readonly Lage[] = [
   lage('hauptturm', hauptturm, HAUPTTURM, (w) => ({ ladung: mittel(w.power.level.slice(0, 5)) })),
   fest('turm-mittel', turmMittel, TURM_MITTEL), fest('turm-klein', turmKlein, TURM_KLEIN), fest('tantal', tantal, TANTAL),
   ...SCHEIBEN.map((o, i) => fest(`scheibe${i}`, keramikscheibe, o)), ...TRAFOS.map((o, i) => fest(`trafo${i}`, trafo, o)),
-  // Den Hörer hebt erst Ohmke selbst ab, wenn sie am Tischchen steht
-  lage('leitwarte', leitwarte, LEITWARTE, (w) => ({ level: w.power.level, hoerer: 0, zittern: Math.sin(w.time * 7.3) * Math.sin(w.time * 1.9) })),
-  // Er zeigt nur die sechs Viertel mit Kennmelder. Andere Regionen öffnen ihn nicht.
-  lage('sicherungskasten', sicherungskasten, SICHERUNGSKASTEN, (w) => ({ offen: smooth(0, 0.5, 1 - Math.min(...w.power.level.slice(0, VIERTEL))), failed: w.power.failed })),
+  lage('leitwarte', leitwarte, LEITWARTE, (w) => ({ level: w.power.level, hoerer: nahe(w, 'klemmenau/umspannwerk:dienst', LEITWARTE, AM_TELEFON, (p) => p.hold === 'becher'), zittern: Math.sin(w.time * 7.3) * Math.sin(w.time * 1.9) })),
+  // Kennmelder haben nur die sechs Viertel der Stadt. Offen steht er auch, bis Ohmke das eigene Viertel wieder eingeschaltet hat.
+  lage('sicherungskasten', sicherungskasten, SICHERUNGSKASTEN, (w) => ({ offen: smooth(0, 0.5, 1 - Math.min(...w.power.level.slice(0, VIERTEL), w.power.level[EIGEN]!)), failed: w.power.failed })),
   fest('warntafel', warntafel, WARNTAFEL), ...BÄNKE.map((o, i) => fest(`bank${i}`, sicherungsbank, o)), ...ZÄUNE.map((o, i) => fest(`zaun${i}`, stiftzaun(o.n), o)),
-  ...RINGELHAEUSER.map((h) => fest(`ring-${h.nr}`, ringelhaus(h), h)),
+  ...RINGELHAEUSER.map((h) => ({ ...fest(`ring-${h.nr}`, ringelhaus(h), h), haus: `ring${h.nr}` })), fest('stromkreis', leiterschleife, STROMKREIS),
   ...FERNLEITUNG.map((o, i) => fest(`mast${i}`, mastGross, o)), ...ORTSLEITUNG.map((o, i) => fest(`stift${i}`, mastKlein, o)),
   ...LEUCHTEN.map((o, i) => fest(`leuchte${i}`, LEUCHTE[o.farbe ?? o.art], o)),
 ];

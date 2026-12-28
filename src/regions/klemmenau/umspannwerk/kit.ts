@@ -5,7 +5,7 @@ import { WARE, type Model, type V3, type WindowSpot } from '../../model.ts';
 /** Baukasten Klemmenau: Bauteile, Farben, Bildzeichen der Stromviertel. */
 
 export const TAU = Math.PI * 2;
-/** Messing steht nur an Griffen und nur auf Eisen (bedienung.md 2.2). Kupfer ist deutlich röter. */
+/** Messing steht nur an Griffen und nur auf Eisen (docs/bedienung.md, „Griffe“). Kupfer ist deutlich röter. */
 export const C = {
   kupfer: 0xb5613a, kupferHell: 0xcf8358, kupferDunkel: 0x84422a, messing: 0xd9a441, eisen: 0x1b1d1e,
   zinn: 0xb4bcc2, zinnDunkel: 0x7d868d, alu: 0xcfd5da, chip: 0x2b2e33, chipHell: 0x3d4148, ferrit: 0x3b3d44,

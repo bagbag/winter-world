@@ -9,6 +9,14 @@ export const HAUPTTURM = fuß(240, -33), TURM_MITTEL = fuß(250.5, -31), TURM_KL
 export const SCHEIBEN: readonly Fuß[] = [0, 1, 2].map((i) => fuß(256 + i * 1.6, -26 + i * 1.7, QUER - 0.25));
 export const TRAFOS: readonly Fuß[] = [fuß(232, -22.5), fuß(247, -22.5)];
 export const LEITWARTE = fuß(240, -13), SICHERUNGSKASTEN = fuß(252, -13.5, -0.12), WARNTAFEL = fuß(235, -4.6, 0.15), SPULENHAUS = fuß(215, 20);
+/** Pforte in der Brüstung der Leitwarte, Mitte. Alles hier zählt ab der Leitwarte. */
+export const PFORTE = -3.75;
+/** Hocker vor dem Pult, Platz am Telefon, Gasse vor den Instrumenten an der Rückwand */
+export const HOCKER = [-1.9, 1.33] as const, AM_TELEFON = [1.98, 1.1] as const, GASSE = 0.85;
+/** Mitte des Instruments für Viertel `q` */
+export const instrument = (q: number): number => (q - 2.5) * 1.3;
+/** Kupferbahn im Boden der Siedlung, ein geschlossener Kreis zum Rennen */
+export const STROMKREIS = { ...fuß(273, 25.3), r: 1.6 } as const;
 /** Bank am Werktor, am Spulenhaus und in der Siedlung */
 export const BÄNKE: readonly Fuß[] = [fuß(245.5, -5.5), fuß(221.5, 27.6), fuß(272.8, 36.6)];
 /** Stiftleisten um den Hof, `n` Stifte im Abstand von 0,5. Das Tor bleibt von x 233 bis 245 offen. */
@@ -25,6 +33,8 @@ export const RINGELHAEUSER: readonly (Ringel & Fuß)[] = [
 ].map((h, i) => ({ ...h, seed: 401 + i * 17 }));
 /** Fernleitung vom großen Elko nach Westen. Der letzte Mast steht in der Mulde vor dem Stadthang. */
 export const FERNLEITUNG: readonly Fuß[] = ([[212, -32], [191, -31], [170, -30], [149, -28], [132, -26]] as const).map(([x, z]) => fuß(x, z, -QUER));
+/** Die Haustür sitzt so weit rechts der Mitte. */
+export const HAUSTÜR = 0.35;
 /** Ortsleitung zum Spulenhaus und in die Siedlung */
 export const ORTSLEITUNG: readonly Fuß[] = [fuß(226, 9, 0.9), fuß(241, 16, 1.4), fuß(255, 23.5, 1.3), fuß(267.5, 24.9, 1.6), fuß(279, 24.9, 1.57)];
 type Leuchte = Fuß & { readonly art: 'steht' | 'beugt'; readonly farbe?: 'gruen' };

@@ -4,16 +4,15 @@ import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import type { Model } from '../../model.ts';
 import { C, DRY, bild, dreh, kreis, kronkorken, leuchtdiode, pfötchen, windowAt, zug, type P2 } from './kit.ts';
+import { KORB as BODEN, ROHR as OKULAR, stufe } from './lage.ts';
 
 /**
  * Schnurrs Ausguck: Ein Phasenprüfer steckt in einem Flaschenkorken, auf halber Höhe sitzt ein Kronkorken als Mastkorb.
  * Der Griff leuchtet, solange Strom da ist. Nach einem Katzenbesuch sieht man also von überall, wie es ausging.
  * Schauseite ist die Katzenseite.
  */
-const KORK = { r: 2.25, h: 3.5 }, KORB = 9, KR = 3.1, BODEN = KORB + 0.12, GRIFF = 11.6, SPITZE = 17.6;
-const ROHR = [0, BODEN + 1.12, 2.72] as const, GLOCKE = [2.95, BODEN + 2.02, -1.5] as const, FAHNE = [-2.55, BODEN + 0.35, 1.5] as const;
-/** Sitz im Mastkorb und Stand am Fernrohr, für die Bewohner */
-export const PLATZ = { rohr: [0, BODEN, 1.85], stuhl: [-1.9, BODEN, -0.5], stube: [0, 0, 3.4] } as const;
+const KORK = { r: 2.25, h: 3.5 }, KORB = BODEN - 0.12, KR = 3.1, GRIFF = 11.6, SPITZE = 17.6;
+const ROHR = [OKULAR[0], BODEN + 0.92, OKULAR[1]] as const, GLOCKE = [2.95, BODEN + 2.02, -1.5] as const, FAHNE = [-2.55, BODEN + 0.35, 1.5] as const;
 
 export type AusguckState = { /** Drehung und Neigung des Fernrohrs */ readonly blick: readonly [ry: number, rx: number]; /** Ausschlag der Glocke −1…1 */ readonly läuten: number; /** 0 eingerollt … 1 oben */ readonly fahne: number; /** Schwenk −1…1 */ readonly winken: number };
 
@@ -80,7 +79,7 @@ export const ausguck: Model<AusguckState> = {
     // Treppe: Stecknadeln, in einer Schraube in den Kork gesteckt
     const köpfe = [C.rot, C.blau, 0xf0b93a, 0x3f9a62, C.creme, 0xef9fb0];
     for (let i = 0; i < 15; i++) {
-      const a = 2.5 + i * 0.235, y = 0.22 + i * 0.225, r1 = KORK.r + 0.95;
+      const [a, y] = stufe(i), r1 = KORK.r + 0.95;
       g.beam([Math.cos(a) * (KORK.r - 0.1), y, Math.sin(a) * (KORK.r - 0.1)], [Math.cos(a) * r1, y, Math.sin(a) * r1], 0.05, C.stahl, { snow: 0.2 });
       g.ball(0.13, Math.cos(a) * r1, y, Math.sin(a) * r1, köpfe[i % 6]!, { snow: 0.2 }, 9);
     }
@@ -170,6 +169,9 @@ export const ausguck: Model<AusguckState> = {
         g.ball(0.52, 0, -0.66, 0, 0xe2b64c, { snow: 0, glow: -0.05 }, 20);
         g.torus(0.525, 0.045, 0, -0.62, 0, 0xc08a2c, { rx: Math.PI / 2, snow: 0 });
         g.box(0.07, 0.3, 0.98, 0, -1.17, 0, C.schwarz, DRY);
+        // Zugband in den Mastkorb
+        g.beam([0, -1.12, 0], [-0.3, -1.0, 0.5], 0.018, C.rot, DRY);
+        g.ball(0.05, -0.3, -1.0, 0.5, C.messing, DRY, 7);
         for (const s of [-1, 1]) g.ball(0.09, 0, -1.02, s * 0.35, C.schwarz, DRY, 8);
         for (const s of [-1, 1]) {
           g.box(0.34, 0.2, 0.05, s * 0.2, -0.22, 0.12, C.rot, { rz: s * 0.4, snow: 0 });

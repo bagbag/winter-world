@@ -6,15 +6,16 @@ import { plan as umspannwerk } from './umspannwerk/plan.ts';
 
 /**
  * Werk, Spulenhaus und Siedlung liegen westlich des Rings, die Katzenwarte östlich.
- * Ihr Wegenetz bleibt für sich, bis es am Halt einen gesicherten Übergang gibt.
+ * Ihr Wegenetz bleibt für sich, bis es am Halt einen gesicherten Übergang gibt. Deshalb wohnt drüben, wer drüben arbeitet.
+ * Über die Landstraßen geht es nur an zwei Stellen: beim Werktor (x 238) und vor der Siedlung (z 21,3).
  */
 export const plan: RegionPlan = {
   key: 'klemmenau', plots,
   walk: {
-    nodes: { halt: [292.6, 0] },
+    nodes: { halt: [292.6, 0], übergang: [238, 5.6], straßenrand: [245.4, 21.3] },
     links: [
-      { a: 'werktor', b: 'spulenweg', mid: [[238, -1.4], [238, 5.6], [224, 5.6]] },
-      { a: 'spulenweg', b: 'siedlung', mid: [[224, 5.6], [238, 5.6], [243.6, 8], [245.4, 21.3]] },
+      { a: 'werktor', b: 'übergang', mid: [[238, -1.4]] }, { a: 'übergang', b: 'spulenweg', mid: [[224, 5.6]] },
+      { a: 'übergang', b: 'straßenrand', mid: [[243.6, 8]] }, { a: 'straßenrand', b: 'siedlung' },
       { a: 'siedlungsende', b: 'halt', mid: [[291.6, 12]] },
     ],
   },

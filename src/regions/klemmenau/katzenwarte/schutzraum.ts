@@ -6,8 +6,6 @@ import { C, DRY, bild, dreh, pfötchen, windowAt, zug, type P2 } from './kit.ts'
 /** Schutzraum in einer Flachbatterie. Drinnen brennen Kerzen, die keinen Strom brauchen. Seit Jahren kommt man vor allem wegen des Tees. */
 export type SchutzraumState = { /** 0 zu … 1 offen */ readonly tür: number; /** Drehung des Ausgucks aus Trinkhalm */ readonly ausguck: number };
 const B = 7.6, T = 6.4, H = 2.9, W = 0.22, TÜR = 1.35, SCHEITEL = 2.25, V = T / 2;
-/** Plätze auf den Bänken: x, z, Blickrichtung */
-export const BÄNKE = [[-2.95, 0.9, Math.PI / 2], [-2.95, -0.3, Math.PI / 2], [-2.95, -1.5, Math.PI / 2], [2.95, 0.9, -Math.PI / 2], [2.95, -0.3, -Math.PI / 2], [-0.9, -2.5, 0], [0.4, -2.5, 0]] as const;
 const HALM = [2.6, H, -1.6] as const;
 
 export const schutzraum: Model<SchutzraumState> = {

@@ -1,20 +1,24 @@
 import type { Content } from '../../contract.ts';
-import { klotz, ort, punkt, rechteck } from '../lage.ts';
+import { haus, klotz, ort, punkt, rechteck } from '../lage.ts';
 import { ABDRUCK, ABDRUCKMASS, BODEN, SOHLENFORM } from './haltungen.ts';
 import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
 
 const [BX, BZ, BW, BT] = SOHLENFORM.ballen;
 
 export const plan: Content = {
+  // Der Korken ist zugleich Klotz, weil der Turm darüber viel höher ist als ein Haus.
+  houses: [haus('kork', 'Wachstube im Korken', AUSGUCK, 0, 4.4, 4.4), haus('schutzraum', 'Schutzraum', SCHUTZRAUM, 0, 7.6, 6.4)],
   blocks: [
     klotz(AUSGUCK, 0, 0, 4.4, 4.4, 17.6), klotz(WARNTAFEL, 0, 0, 3.6, 0.6, 6.8), klotz(FISCHKRAN, 0, -0.1, 3.2, 3.4, 7.1), klotz(FISCHKRAN, 7.6, -0.4, 6.2, 4.3, 2),
-    klotz(SCHUTZRAUM, 0, 0, 7.6, 6.4, 3.4), klotz(GABENTISCH, 0, 0, 9.4, 3.2, 4),
+    klotz(GABENTISCH, 0, 0, 9.4, 3.2, 4),
   ],
   // Dorfplatz: Ballen und Zehen liegen tiefer als die Platine. Der erste Treffer gilt.
   decks: [
     ...[[BX, BZ, BW, BT] as const, ...SOHLENFORM.zehen.map(([x, z]) => [x, z, SOHLENFORM.zeh, SOHLENFORM.zeh] as const)]
       .map(([x, z, w, d]) => ({ area: rechteck(DORFPLATZ, x * ABDRUCKMASS, z * ABDRUCKMASS, 2 * w * ABDRUCKMASS, 2 * d * ABDRUCKMASS), height: () => ABDRUCK[1] - BODEN })),
     { area: rechteck(DORFPLATZ, 0, 0, 11, 11), height: () => 0.46 },
+    // Dielen im Schutzraum
+    { area: rechteck(SCHUTZRAUM, 0, 0, 7.3, 6.1), height: () => 0.08 },
   ],
   walk: {
     nodes: {
@@ -22,9 +26,10 @@ export const plan: Content = {
       schutzraum: punkt(SCHUTZRAUM, 0, 5.6), gaben: punkt(GABENTISCH, 0, 2.7),
     },
     links: [
-      { a: 'warte', b: 'platz' }, { a: 'platz', b: 'pfote' }, { a: 'platz', b: 'turm', mid: [[361.4, 17]] }, { a: 'turm', b: 'tafel' }, { a: 'platz', b: 'kran', mid: [[366, 14.4]] },
+      { a: 'warte', b: 'platz' }, { a: 'platz', b: 'pfote', mid: [[1.95, 6.2], [1.95, 4]].map(([x, z]) => punkt(DORFPLATZ, x!, z!)) }, { a: 'platz', b: 'turm', mid: [[361.4, 17]] }, { a: 'turm', b: 'tafel' }, { a: 'platz', b: 'kran', mid: [[366, 14.4]] },
       { a: 'warte', b: 'schutzraum', mid: [[357, 24.6]] }, { a: 'platz', b: 'schutzraum', mid: [[360, 27.4]] },
       { a: 'platz', b: 'gaben', mid: [[366.4, 29], [370.4, 39.4], [376.3, 39.4]] },
+      { a: 'tür:kork', b: 'turm' }, { a: 'tür:schutzraum', b: 'schutzraum' },
     ],
   },
   places: [
