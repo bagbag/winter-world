@@ -1,22 +1,53 @@
 import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
+import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan, Level } from '../../contract.ts';
+import { girlande, kerze, polster } from '../../einrichtung.ts';
 import type { Model, V3 } from '../../model.ts';
-import { SCHRIFT, bogenBase, bogenDetail, himmel, kroneBase, kroneDetail, mond, sonne } from './himmel.ts';
+import { MONDE, SCHRIFT, bogenBase, bogenDetail, bogenKasten, himmel, kroneBase, kroneDetail, mond, sonne } from './himmel.ts';
 import { C, DRY, HOLZ, STAHL, STOFF, becher, farbtopf, haeuschen, kiste, kreis, mal, pinsel, platte, rohr } from './kit.ts';
-import { AUSSEN, BODEN, INNEN, K, KRONE, TISCH } from './masse.ts';
+import { offen } from './leute.ts';
+import { AUSSEN, BODEN, INNEN, K, KRONE, ORT, STROM, TISCH } from './masse.ts';
 
 /** Woraus sich der Klub ergibt. `katze` sind Sekunden seit ihrem Auftritt, unter 0 ist sie nicht da. */
-export type Stand = { readonly stunde: number; readonly licht: boolean; readonly katze: number };
+export type Stand = { readonly stunde: number; readonly katze: number };
 
 const X = INNEN.x, Z = INNEN.z, B = BODEN;
 /** Werkbank an der Rückwand, darüber das Bord; Oberkanten über den Dielen */
 const BANK = { x0: -1.05, x1: X - 0.04, z: -Z + 0.27, d: 0.5, y: 0.64 } as const, BORD = 1.16;
 export const UHR = { x: -X + 0.36, y: B + 1.32, z: -Z + 0.05, r: 0.23 } as const;
-export const LAMPEN = [-0.95, 0.95].map((x) => ({ x, y: TISCH.y + 0.78, z: -0.62 }));
+/** Beide hängen in der Lücke zwischen den Leuten am hinteren Tischrand, sonst verdecken sie beim Besuch Gesichter. `wand` ist ihr Halter, neben Tafel und Bord. */
+const LAMPEN = [{ x: -0.7, wand: -1.02 }, { x: 0.28, wand: 0.045 }].map((l) => ({ ...l, y: TISCH.y + 0.78, z: -0.62 }));
 const LUPE = { x: 1.62, z: BANK.z + 0.04 } as const;
 /** Steht in der Miniatur dort, wo draußen der Klub steht */
 const KLUB: V3 = [9.6 * K, TISCH.y + 0.05, TISCH.z + 20.6 * K];
+/** Kerzen für den Stromausfall, auf Werkbank und Kaffeeschrank */
+const KERZEN: readonly V3[] = [[-0.02, B + BANK.y, BANK.z + 0.13], [-X + 1.07, B + 0.655, -Z + 0.14]];
+
+/* ------------------------------------------------------------ Licht */
+const dunkel = (w: World): number => Math.min(1, Math.max(0, (0.6 - w.daylight) / 0.3));
+/** Lampen brennen, solange jemand da ist. Bei Tag fallen sie neben dem Himmel kaum auf. */
+const an: Level = (w) => (offen(w) ? 0.35 + 0.65 * dunkel(w) : 0);
+const notlicht: Level = (w) => (offen(w) ? dunkel(w) * (1 - w.power.level[STROM]!) : 0);
+export const raumplan: InteriorPlan = {
+  at: [ORT.x, ORT.y, ORT.z], ry: ORT.ry, box: { x0: -X, x1: X, y0: B, y1: KRONE, z0: -Z, z1: Z },
+  lights: [
+    // Das Haus ist oben offen. Der Himmel kommt ungeteilt herein, deshalb zählt er schwächer als hinter Glas.
+    { kind: 'fenster', at: [0, KRONE, 0], size: [X * 2, Z * 2], above: true, power: 0.16 },
+    { kind: 'fenster', at: [-X, B + 1.11, -0.35], size: [0.66, 0.74], ry: TAU / 4, power: 0.5 },
+    ...[-1.6, 0, 1.6].map((x) => ({ kind: 'fenster', at: [x, B + 1.11, Z], size: [0.66, 0.74], ry: Math.PI, power: 0.5 }) as const),
+    ...LAMPEN.map(({ x, y, z }) => ({ kind: 'lampe', at: [x, y - 0.05, z], power: 0.5, on: an }) as const),
+    { kind: 'lampe', at: [LUPE.x + 0.2, B + BANK.y + 0.33, BANK.z + 0.06], color: 0xffe2b4, power: 0.3, on: an },
+    // Glühende Platte unter der Kanne
+    { kind: 'lampe', at: [-X + 0.29, B + 0.73, -Z + 0.3], color: 0xff6a2a, power: 0.09, on: an },
+    // Was nach Feierabend bleibt: Mond und Lämpchen am Bogen, der Markt auf der Anlage
+    ...MONDE.map(({ at, nah }) => ({ kind: 'lampe', at, color: 0x9fb6e8, power: 0.4, on: (w: World) => nah(w.hour) }) as const),
+    ...[-1.2, 1.2].map((x) => ({ kind: 'lampe', at: [x, KRONE + 0.6, -1.19], power: 0.08 }) as const),
+    { kind: 'lampe', at: [-12 * K, TISCH.y + 0.22, TISCH.z + 5 * K], power: 0.05 },
+    ...KERZEN.map(([x, y, z]) => ({ kind: 'kerze', at: [x, y + 0.2, z], power: 0.5, on: notlicht }) as const),
+  ],
+};
 
 function tisch(g: Geo): void {
   const { y, z, w, d } = TISCH;
@@ -176,7 +207,7 @@ function plaetze(g: Geo): void {
   // Schulstuhl vor der Werkbank, Bücherstapel mit Kissen links
   g.at(0.38, B, -Z + 0.78, 2.7, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.03, q < 0 ? 0.78 : 0.36, 0.03, s * 0.14, 0, q * 0.14, C.holz, HOLZ); g.box(0.34, 0.03, 0.34, 0, 0.36, 0, C.holzHell, HOLZ).box(0.31, 0.16, 0.02, 0, 0.6, -0.14, C.holzHell, HOLZ); });
   mal(5, (i) => g.box(0.32 - (i % 2) * 0.03, 0.062, 0.25, -X + 0.27, B + i * 0.064, -0.95, [C.rot, C.täfelung, C.senf, C.grün, 0x7a4a5a][i]!, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }).box(0.29, 0.046, 0.235, -X + 0.285, B + 0.008 + i * 0.064, -0.945, C.papier, { snow: 0, ry: (i % 3) * 0.12 - 0.1 }));
-  g.box(0.33, 0.06, 0.3, -X + 0.28, B + 0.32, -0.95, C.rosa, STOFF);
+  polster(g, 0.34, 0.08, 0.31, -X + 0.28, B + 0.32, -0.95, C.rosa);
   // Läufer vor dem Tisch, Späne am Boden
   g.box(2.9, 0.012, 0.6, -0.1, B, v - 0.03, 0x8c3f3a, STOFF); for (const s of [-1, 1]) g.box(2.9, 0.004, 0.05, -0.1, B + 0.012, v - 0.03 + s * 0.22, C.creme, STOFF);
   const r = makeRng(77);
@@ -191,6 +222,16 @@ function plaetze(g: Geo): void {
     g.cyl(0.03, 0.035, 0.5, 0.2, 0.74, 0.07, C.senf, STOFF, 8).cyl(0.03, 0.035, 0.36, 0.26, 0.88, 0.09, C.senf, STOFF, 8).torus(0.05, 0.025, 0.23, 1.23, 0.08, C.senf, STOFF);
   });
 }
+/** Was liegen blieb: Schmuck am Bord, Kerzen für den Notfall, nasse Tritte, ein Handschuh, verworfene Pläne */
+export function spuren(g: Geo): void {
+  const r = makeRng(23), y = B + BORD + 0.005, x0 = BANK.x1 - 2.5, zug = Array.from({ length: 13 }, (_, i): V3 => [x0 + (i / 12) * 2.44, y - 0.06 * Math.sin((i % 4) / 4 * Math.PI), -Z + 0.3]);
+  girlande(g, zug, 0.055, { seed: 12, kugel: 0.3 });
+  for (const [x, h, z] of KERZEN) g.cyl(0.05, 0.036, 0.016, x, h, z, C.stahl, STAHL, 9), kerze(g, x, h + 0.012, z, 0.13, { r: 0.021 });
+  // Vom Garderobenhaken zum Platz am Tisch
+  mal(7, (i) => g.cyl(0.05, 0.05, 0.003, -X + 0.3 + (i % 2) * 0.13, B + 0.001, 1.55 - i * 0.2, 0x6b4428, { snow: 0, sx: 0.75, sz: 1.5, ry: r.range(-0.2, 0.2), stuff: 'metall' }, 8));
+  g.at(-X + 0.34, B + 0.03, 1.62, 0.8, () => { g.ball(0.055, 0, 0, 0, C.blau, { ...STOFF, sy: 0.45, sz: 1.5 }, 7).ball(0.024, 0.055, 0, -0.01, C.blau, { ...STOFF, sz: 1.6 }, 5).cyl(0.045, 0.045, 0.05, 0, 0, 0.1, C.creme, { ...STOFF, rx: TAU / 4, sz: 0.5 }, 7); });
+  mal(5, (i) => g.ball(0.035 + r() * 0.015, [-0.25, 0.75, 1.02, 0.05, 2.3][i]!, B + 0.035, -Z + [0.62, 0.7, 0.58, 0.95, 0.9][i]!, C.papier, { snow: 0, sy: 0.8, ry: r() * 6 }, 5));
+}
 /** Mantel am Haken: Schultern, hängende Ärmel, Kragen, Knopfleiste */
 function mantel(g: Geo, x: number, c: number, kragen: number): void {
   g.at(x, 0.1, 0.1, 0, () => {
@@ -201,11 +242,12 @@ function mantel(g: Geo, x: number, c: number, kragen: number): void {
   });
 }
 function lampen(g: Geo): void {
-  for (const { x, y, z } of LAMPEN) {
+  for (const { x, y, z, wand } of LAMPEN) {
     // Schwanenhals von der Mauerkrone, so bleibt der Blick auf die Platte frei
-    rohr(g, [[x, KRONE - 0.35, -Z], [x, KRONE - 0.1, -Z + 0.1], [x, KRONE + 0.1, -Z + 0.45], [x, KRONE + 0.17, -Z + 0.95], [x, KRONE + 0.14, z - 0.22], [x, KRONE + 0.05, z - 0.06], [x, y + 0.2, z]], 0.02, C.messing);
-    g.cyl(0.07, 0.07, 0.03, x, KRONE - 0.37, -Z + 0.03, C.messing, { snow: 0, rx: TAU / 4 }, 14);
+    rohr(g, [[wand, KRONE - 0.35, -Z], [wand, KRONE - 0.1, -Z + 0.1], [wand, KRONE + 0.1, -Z + 0.45], [wand + (x - wand) * 0.3, KRONE + 0.17, -Z + 0.95], [wand + (x - wand) * 0.8, KRONE + 0.14, z - 0.22], [x, KRONE + 0.05, z - 0.06], [x, y + 0.2, z]], 0.02, C.messing, STAHL);
+    g.cyl(0.055, 0.055, 0.03, wand, KRONE - 0.37, -Z + 0.03, C.messing, { snow: 0, rx: TAU / 4 }, 14);
     g.add(schirm, x, y, z, 1, 1, 1, C.email, DRY).torus(0.262, 0.009, x, y, z, C.creme, { snow: 0, rx: TAU / 4 }).cyl(0.04, 0.05, 0.08, x, y + 0.17, z, C.messing, DRY, 12);
+    g.ball(0.085, x, y + 0.055, z, 0xffe0a4, { snow: 0, glow: 3.4 }, 10);
   }
 }
 /** Emailleschirm, innen weiß durch die Birne davor */
@@ -237,28 +279,26 @@ const leer = { lamps: [], windows: [], smokes: [] } as const;
 /** Ragt über die Mauer und ist von überall zu sehen. */
 export const krone: Model<Stand> = {
   name: 'modellbauklub-krone', area: { ...area, top: TISCH.y + 2.35 }, ...leer,
-  base: (g) => { kroneBase(g); bogenBase(g); },
+  base: kroneBase,
   detail: (g) => { kroneDetail(g); bogenDetail(g); },
   parts: [{ name: 'sonne', at: [0, 0, 0], draw: sonne }, { name: 'mond', at: [0, 0, 0], draw: mond }],
   pose: ({ stunde }) => himmel(stunde),
   // Vorn zum Betrachter, hinten zum Markt
   signs: [{ z: SCHRIFT.z, ry: 0 }, { z: SCHRIFT.z - 0.09, ry: Math.PI }].map(({ z, ry }) => ({ text: 'KLEINE WELT', w: SCHRIFT.w, h: SCHRIFT.h, at: [SCHRIFT.x, SCHRIFT.y, z] as V3, ry, o: { bg: '#23415c', fg: '#ffe2a0', px: 110, lamp: 1.6 } })),
 };
-/** Mauern, Tisch, Werkbank, Lampen, Uhr, Katze */
+/** Mauern, Tisch, Werkbank, Lampen, Uhr, Katze und der Bogen, der auf den Dielen steht */
 export const werkstatt: Model<Stand> = {
   name: 'modellbauklub-werkstatt', area: { ...area, top: KRONE + 0.25 }, ...leer,
-  base: (g) => { waende(g); tisch(g); },
-  detail: (g) => { lampen(g); uhr(g); werkbank(g); },
+  base: (g) => { waende(g); tisch(g); bogenBase(g); },
+  detail: (g) => { lampen(g); uhr(g); werkbank(g); bogenKasten(g); },
   parts: [
     { name: 'stunde', at: [UHR.x, UHR.y, UHR.z + 0.045], draw: zeiger(0.115, 0.011) },
     { name: 'minute', at: [UHR.x, UHR.y, UHR.z + 0.055], draw: zeiger(0.18, 0.0075) },
-    ...LAMPEN.map((l, i) => ({ name: `birne${i}`, at: [l.x, l.y, l.z] as V3, draw: birne })),
     { name: 'katze', at: [138 * K + 0.02, B, TISCH.z + 19 * K], draw: katze },
   ],
-  pose: ({ stunde, licht, katze: t }) => ({
+  pose: ({ stunde, katze: t }) => ({
     stunde: { rz: (-stunde / 12) * TAU },
     minute: { rz: -(stunde % 1) * TAU },
-    ...Object.fromEntries(LAMPEN.map((_, i) => [`birne${i}`, { show: licht }])),
     katze: { show: t >= 0, y: 0.4 + 0.62 * Math.min(1, t / 5) * Math.min(1, Math.max(0, (33 - t) / 5)), ry: Math.sin(t * 0.5) * 0.4 },
   }),
   signs: [
@@ -279,6 +319,3 @@ export const einrichtung: Model<Stand> = {
   parts: [], pose: () => ({}),
   signs: [{ text: 'GEMALT: 1 TISCH', w: 0.6, h: 0.06, at: [X - 0.02, B + 0.8, 0.05], ry: -TAU / 4, o: { bg: '#2f5f94', fg: '#dcebf8', border: '', px: 300 } }],
 };
-function birne(g: Geo): void {
-  g.ball(0.085, 0, 0.055, 0, 0xffe0a4, { snow: 0, glow: 3.4 }, 14);
-}

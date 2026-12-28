@@ -7,6 +7,7 @@ import type { plantTrees } from '../../../view/nature.ts';
 import { BRIDGE, TOWN_X, TOWN_Z, LAKE, MARKET, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houseOf, houses, lakeDist, railMain, railTown, river, roads, skiPath, stalls, tunnels, type House } from '../../../world/layout.ts';
 import type { V3 } from '../../model.ts';
 import { C, DRY, bogen, haut, mal } from './kit.ts';
+import { STROM } from './masse.ts';
 
 /*
  * Die Stadt noch einmal, gezeichnet in den Maßen der Stadt und aus denselben Plänen. Wer sie aufstellt, gibt den Maßstab an.
@@ -24,16 +25,18 @@ function boden(x: number, z: number): THREE.Color {
   T.set(SCHNEE);
   return steil > 0.75 ? T.lerp(FELS, Math.min(1, (steil - 0.75) * 1.6)) : T;
 }
+/** Auch der Schnee ist hier gegossen und gestrichen. */
+const GIPS = { snow: 0, stuff: 'putz' } as const;
 const FELS = new THREE.Color(0x77737a);
 export function gelaende(g: Geo): void {
   const at = (u: number, v: number): V3 => {
     const x = (u * 2 - 1) * TOWN_X, z = (v * 2 - 1) * TOWN_Z;
     return [x, Math.max(-0.4, heightAt(x, z)), z];
   };
-  g.add(haut(104, 65, at, (_, __, p) => boden(p[0], p[2])), 0, 0, 0, 1, 1, 1, 0xffffff, DRY);
+  g.add(haut(104, 65, at, (_, __, p) => boden(p[0], p[2])), 0, 0, 0, 1, 1, 1, 0xffffff, GIPS);
   // Schnittkante: Gips und Drahtgitter bis hinab auf die Platte
   for (const [n, p] of [[60, (u: number) => at(u, 1)], [60, (u: number) => at(1 - u, 0)], [38, (u: number) => at(1, 1 - u)], [38, (u: number) => at(0, u)]] as const)
-    g.add(haut(n, 1, (u, v) => { const q = p(u); return [q[0], v ? -4 : q[1], q[2]]; }), 0, 0, 0, 1, 1, 1, 0xb9a88c, DRY);
+    g.add(haut(n, 1, (u, v) => { const q = p(u); return [q[0], v ? -4 : q[1], q[2]]; }), 0, 0, 0, 1, 1, 1, 0xb9a88c, GIPS);
 }
 
 /** Band entlang eines Wegs, dicht über dem Gelände */
@@ -170,7 +173,7 @@ export function klubhaus(g: Geo): void {
     g.add(karte(), 0, 3.57, 0.25, 4.1 / 240, 4.1 / 240, 4.1 / 240, 0xffffff, DRY);
     const b = bogen(2.12, 0, Math.PI, 12);
     mal(12, (i) => g.beam([b[i]![0], 3.5 + b[i]![1], -1.2], [b[i + 1]![0], 3.5 + b[i + 1]![1], -1.2], 0.1, C.messing, DRY));
-    g.ball(0.42, 0.9, 5.4, -1.2, 0xffe08a, { snow: 0, glow: 2.4 }, 8);
+    g.ball(0.42, 0.9, 5.4, -1.2, 0xffe08a, { snow: 0, glow: 2.4, q: STROM }, 8);
   });
 }
 /** Die dritte Stadt als ein Stück: Gelände, Straßen, See, Häuser, Baum */

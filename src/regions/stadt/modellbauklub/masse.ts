@@ -1,8 +1,10 @@
-import { TOWN_X, TOWN_Z, houseOf } from '../../../world/layout.ts';
+import { QUARTERS, TOWN_X, TOWN_Z, houseOf } from '../../../world/layout.ts';
 
 const h = houseOf('club');
 /** Mitte des Hauses am Boden. Der Raum schaut nach Südosten, weg von der Haustür: Von dort sieht der Betrachter hinein. */
 export const ORT = { x: h.x, y: h.y, z: h.z, ry: h.ry + Math.PI } as const;
+/** Stromviertel des Klubs. Was im Raum selbst leuchtet statt mit dessen Lampen, nennt es als `q`: die Miniatur etwa brennt auch nach Feierabend. */
+export const STROM = QUARTERS.indexOf('Ostufer');
 /** Alles lokal über dem Erdboden: Dielen, Oberkante der Mauerkrone */
 export const BODEN = 2.85, KRONE = 4.59;
 /** Halbe lichte Weite des Raums, halbe Außenmaße des Hauses */

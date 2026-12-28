@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { V3 } from '../../model.ts';
+import { STROM } from './masse.ts';
 
 /** Farben und Körper des Klubs */
 export const C = {
@@ -52,18 +53,22 @@ export const mal = (n: number, fn: (i: number) => void): void => {
   for (let i = 0; i < n; i++) fn(i);
 };
 
+/** Kleiner Ring mit wenig Dreiecken: Henkel, Topfrand */
+const reif = new THREE.TorusGeometry(1, 0.22, 4, 9).toNonIndexed();
+const ring = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt): void => void g.add(reif, x, y, z, r, r, r, color, o);
+
 export function becher(g: Geo, x: number, y: number, z: number, color: number, ry = 0): void {
   g.at(x, y, z, ry, () => {
     g.cyl(0.042, 0.036, 0.085, 0, 0, 0, color, DRY, 14);
     g.cyl(0.035, 0.035, 0.003, 0, 0.084, 0, 0x4a2c1c, DRY, 12);
-    g.torus(0.025, 0.007, 0.05, 0.045, 0, color, DRY);
+    ring(g, 0.025, 0.05, 0.045, 0, color, DRY);
   });
 }
 /** Farbtopf, offen, mit Klecks am Rand */
 export function farbtopf(g: Geo, x: number, y: number, z: number, color: number, deckel: boolean): void {
   g.cyl(0.046, 0.046, 0.07, x, y, z, 0xc9ccd0, STAHL, 14);
   g.cyl(0.0475, 0.0475, 0.034, x, y + 0.014, z, color, DRY, 14);
-  g.torus(0.045, 0.005, x, y + 0.07, z, 0xdfe2e4, { ...STAHL, rx: Math.PI / 2 });
+  ring(g, 0.043, x, y + 0.07, z, 0xdfe2e4, { ...STAHL, rx: Math.PI / 2, sz: 0.5 });
   g.cyl(0.04, 0.04, 0.004, x, y + 0.066, z, color, { snow: 0 }, 14);
   g.box(0.012, 0.04, 0.004, x + 0.012, y + 0.034, z + 0.046, color, DRY);
   if (deckel) g.cyl(0.046, 0.046, 0.008, x + 0.075, y, z + 0.055, 0xdfe2e4, STAHL, 14).cyl(0.034, 0.034, 0.004, x + 0.075, y + 0.008, z + 0.055, color, DRY, 12);
@@ -84,7 +89,7 @@ export function haeuschen(g: Geo, x: number, y: number, z: number, ry: number, k
       if (fertig === 1) g.box(t, h * 0.9, d - t * 2, (s * (w - t)) / 2, 0.008, 0, 0xd9c9a4, DRY);
       else platte(g, [[-d / 2 + t, 0], [d / 2 - t, 0], [d / 2 - t, h], [0, h + 0.1], [-d / 2 + t, h]], t, (s * w) / 2 - (s > 0 ? t : 0), 0.008, 0, wand, { ry: Math.PI / 2, stuff: 'putz' });
       for (const q of [-1, 1]) {
-        g.box(0.045, 0.06, 0.006, q * 0.075, 0.07, s * (d / 2 + 0.001), fertig > 3 ? C.warm : 0x35404a, { snow: 0, glow: fertig > 3 ? 1.6 : 0 });
+        g.box(0.045, 0.06, 0.006, q * 0.075, 0.07, s * (d / 2 + 0.001), fertig > 3 ? C.warm : 0x35404a, { snow: 0, ...(fertig > 3 ? { glow: 1.6, q: STROM } : {}) });
         g.box(0.057, 0.008, 0.012, q * 0.075, 0.062, s * (d / 2 + 0.002), C.creme, DRY).box(0.057, 0.008, 0.012, q * 0.075, 0.13, s * (d / 2 + 0.002), C.creme, DRY);
       }
     }
