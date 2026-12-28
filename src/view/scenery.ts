@@ -49,6 +49,10 @@ export class Scenery {
   private interiors = new Interiors();
   private lettering = new Lettering((parts) => this.interiors.fill(parts));
   private rules = new Map<Level, number>();
+  /** Ruhige Bewegung */
+  calm = false;
+  /** Nummer des Päckchens, in dem die Kamera gerade sitzt */
+  rider: number | null = null;
   private frame = 0;
   private eye: Eye | null = null;
   /** Die Welt des laufenden Bildes; `site.world` fragt hier. */
@@ -149,7 +153,7 @@ export class Scenery {
 
   /** `fresh`: Alles steht sofort, wie es zur Welt passt, auch Fernes. */
   update(w: World, dt: number, camera: THREE.Camera, fresh = false): void {
-    const cam = camera.position, e = { x: cam.x, y: cam.y, z: cam.z, distance: 0, camera };
+    const cam = camera.position, e = { x: cam.x, y: cam.y, z: cam.z, distance: 0, calm: this.calm, rider: this.rider, camera };
     this.frame++;
     this.eye = e;
     this.world = w;

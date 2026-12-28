@@ -5,6 +5,8 @@ import { seat, tuck } from './layout.ts';
 import { face, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
+/** So weit außerhalb des Ausschnitts zeigt die Tafel einen Ort noch am Rand: der Keks auf dem Rahmen ja, das Schaltpult hinter Klemmenau nicht */
+const EDGE = 8;
 const el = (tag: string, a: Record<string, string>): SVGElement => {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
@@ -175,18 +177,27 @@ export class MapPanel implements Panel {
       return;
     }
     // Bei großer Schrift sind auch die Tasten größer
-    const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, names = this.size.w > 560 * k, list = this.pinned(names ? 2 : 1), real = list.map((p) => this.pos(p.at.x, p.at.z));
-    const free = seat(real, (names ? 118 : 52) * k, (names ? 78 : 52) * k, this.size.w, this.size.h);
-    this.pins.replaceChildren(...list.slice(0, free.length).map((p, i) => {
-      const n = h('button', { type: 'button', class: `ort${'kind' in p ? ' weiche' : ''}`, 'data-ref': p.id, title: p.name, onclick: () => this.pick(p.id) }, h('span', { class: 'taste klein' }, drawing(sign(p.sign))), h('b', { class: names ? '' : 'nurlaut' }, p.name));
-      const at = free[i]!, r = real[i]!;
+    const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, near = (p: Pin) => p.at.x > f.x - EDGE && p.at.x < f.x + f.w + EDGE && p.at.z > f.z - EDGE && p.at.z < f.z + f.d + EDGE;
+    const list = this.pinned(this.size.w > 560 * k ? 2 : 1).filter(near), real = list.map((p) => this.pos(p.at.x, p.at.z)), both = seat(real, 118 * k, 82 * k, this.size.w, this.size.h);
+    // Ein Bild ohne Namen hilft niemandem: Wird es eng, entfällt überall das Bild. Wer dann noch keinen Platz hat, steht in der Liste.
+    const words = both.length < list.length, keys = list.map((p) => h('button', { type: 'button', class: `ort${'kind' in p ? ' weiche' : ''}${words ? ' wort' : ''}`, 'data-ref': p.id, title: p.name, onclick: () => this.pick(p.id) }, h('span', { class: 'taste klein', hidden: words }, drawing(sign(p.sign))), h('b', {}, p.name)));
+    this.pins.replaceChildren(...keys);
+    let free: readonly ({ x: number; y: number } | null)[] = both;
+    if (words) {
+      // Dicht beieinander hilft Auseinanderschieben, übereinander Hochrücken: Es gilt, was mehr Namen unterbringt.
+      const high = Math.max(...keys.map((n) => n.offsetHeight)) + 2, side = seat(real, 112 * k, high, this.size.w, this.size.h);
+      const up = tuck(keys.map((n, i) => ({ ...real[i]!, w: n.offsetWidth + 4 })), high, { left: 0, top: 0, right: this.size.w, bottom: this.size.h }, []);
+      free = side.length >= up.filter(Boolean).length ? side : up;
+    }
+    keys.forEach((n, i) => {
+      const at = free[i], r = real[i]!, p = list[i]!;
+      if (!at) return n.remove();
       n.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
       if (Math.hypot(at.x - r.x, at.y - r.y) > 12) {
         const back = { x: f.x + (at.x / this.size.w) * f.w, z: f.z + (at.y / this.size.h) * f.d };
         this.leads.append(el('line', { x1: String(p.at.x), y1: String(p.at.z), x2: String(back.x), y2: String(back.z) }));
       }
-      return n;
-    }));
+    });
   }
   /** Rückt die Schilder der Gegenden in die Tafel und auseinander. Reicht der Platz nicht für Bild und Name, bleibt überall der Name, sonst überall das Bild; vorgelesen und in der Liste stehen die Namen immer. */
   private name(): void {

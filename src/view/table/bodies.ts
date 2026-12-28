@@ -1,7 +1,6 @@
 /** Körper der fertigen Landschaft: Bücherstapel, Gleise, einfache Häuser und Wahrzeichen, die zu keinem Areal gehören. */
 import { makeRng } from '../../core/math.ts';
-import { pose } from '../../core/path.ts';
-import { landmarks, regionAt, ring, type Built, type Cottage, type RegionHeight } from '../../world/table/index.ts';
+import { landmarks, type Built, type Cottage, type RegionHeight } from '../../world/table/index.ts';
 import { chips } from '../../world/table/places.ts';
 import { HALF_HILL, books } from '../../world/table/shapes.ts';
 import type { Geo } from '../geo.ts';
@@ -18,22 +17,6 @@ export function buildBooks(g: Geo): void {
     for (const k of [-0.42, -0.36, 0.36, 0.42]) g.box(0.35, h + 0.02, 0.2, W * k, 0.03, D / 2 + 0.12, 0xd9b04e, { snow: 0 });
     g.box(W * 0.42, h * 0.34, 0.12, 0, h * 0.34, D / 2 + 0.14, 0xe7d3a0, { snow: 0 });
   });
-}
-
-/** Sagt, ob der Ring hier unter der Erde läuft */
-type Buried = (x: number, z: number) => boolean;
-/** Schlichte Portale, wo der Ring im Berg verschwindet */
-export function buildPortals(g: Geo, built: Built, buried: Buried): void {
-  const o = pose();
-  for (let s = 1, was = false; s < ring.len; s += 1) {
-    ring.at(s, o);
-    const now = buried(o.x, o.z);
-    if (now !== was && built.has(regionAt(o.x, o.z))) g.at(o.x, o.y - 0.2, o.z, Math.atan2(o.dx, o.dz), () => {
-      for (const k of [-1, 1]) g.box(1.3, 5.2, 2.6, k * 2.4, 0, 0, 0xb9b2a6);
-      g.box(7.2, 1.5, 3, 0, 4.8, 0, 0xc9c2b5).box(3.6, 4.9, 2.4, 0, 0, 0, 0x15151a, { snow: 0 });
-    });
-    was = now;
-  }
 }
 
 const WALL: Partial<Record<string, readonly number[]>> = {

@@ -1,9 +1,10 @@
 import type { Geo } from '../../../view/geo.ts';
 import { C, type Flaeche, type P2, feld, kreis, netz, rahmen, strich, vieleck } from './kit.ts';
-import { TITEL_BREITE, titel } from './schrift.ts';
+import { titel } from './schrift.ts';
 
 /* -------------------------------------------------------- Das Blatt */
 export const HOCH = 1.38;
+const RAND = 0.07;
 const zeilen = (g: Geo, f: Flaeche, x: number, y: number, w: number, h: number, n: number, layer: number, dick: number, seed: number): void => {
   const step = h / n;
   for (let i = 0; i < n; i++) {
@@ -41,7 +42,7 @@ export function motiv(g: Geo, f: Flaeche, m: Motiv, x: number, y: number, s: num
 }
 
 export type BlattOpt = {
-  /** 0 nur Flächen, 1 Zeilen, 2 mit Titelschrift */
+  /** 0 nur Flächen, 1 Zeilen, 2 mit Platz für die Titelschrift, die `blattTitel` in `schrift` setzt */
   readonly stufe: 0 | 1 | 2;
   /** Titelseite wie im Heft: Titelkopf, doppelte Linie, Aufmacher, Vorhersage im Kasten, zwei Spalten, Anzeige */
   readonly titelseite?: boolean;
@@ -56,7 +57,7 @@ export type BlattOpt = {
 export function blatt(g: Geo, f0: Flaeche, x: number, y: number, w: number, o: BlattOpt): void {
   const f: Flaeche = (a, b, h) => f0(x + a * w, y + b * w, h), seed = o.seed ?? 1, S = o.stufe;
   if (o.papier) feld(g, f, 0, 0, 1, HOCH, C.druckHell, 0);
-  const m = 0.07, B = 1 - 2 * m, n = S ? 1 : 0;
+  const m = RAND, B = 1 - 2 * m, n = S ? 1 : 0;
   if (!o.titelseite) {
     // Innenseite: Überschrift, Bild, drei Spalten
     feld(g, f, m, 0.07, B * (0.6 + (seed % 4) * 0.12), 0.06, C.tinte, 1);
@@ -68,9 +69,7 @@ export function blatt(g: Geo, f0: Flaeche, x: number, y: number, w: number, o: B
     }
     return;
   }
-  const size = B / TITEL_BREITE;
-  if (S === 2) titel(g, f, m, 0.055 + size * 0.72, size, C.tinte, 1, w > 0.9);
-  else feld(g, f, m + 0.06, 0.075, B - 0.12, 0.085, C.tinte, 1);
+  if (S !== 2) feld(g, f, m + 0.06, 0.075, B - 0.12, 0.085, C.tinte, 1);
   feld(g, f, m, 0.225, B, 0.014, C.tinte, 1);
   feld(g, f, m, 0.248, B, 0.006, C.tinte, 1);
   if (!o.frei) for (const [i, q] of [[0, 1], [1, 0.72]] as const) feld(g, f, m, 0.285 + i * 0.075, B * q, 0.05, C.tinte, 1);
@@ -89,6 +88,8 @@ export function blatt(g: Geo, f0: Flaeche, x: number, y: number, w: number, o: B
   if (S === 2) rahmen(g, f, m + 0.016, 1.186, B - 0.032, 0.108, 0.005, C.tinte, 1);
   zeilen(g, f, m + 0.14, 1.2, B - 0.28, 0.08, 1 + n, 1, 0.45, 0);
 }
+/** Der Titelkopf zu einem Blatt der Stufe 2 mit denselben Maßen. Gehört in `schrift`, damit er mit der Sprache wechselt. */
+export const blattTitel = (g: Geo, f0: Flaeche, x: number, y: number, w: number): void => titel(g, (a, b, h) => f0(x + a * w, y + b * w, h), RAND, 0.108, 1 - 2 * RAND, C.tinte, 1, w > 0.9);
 /** Papierflieger, Nase nach +z */
 export function flieger(g: Geo, x: number, y: number, z: number, ry: number, rx: number, s: number): void {
   const c = Math.cos(rx), t = Math.sin(rx), k = Math.cos(ry), l = Math.sin(ry);

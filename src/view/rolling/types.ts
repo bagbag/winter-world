@@ -36,6 +36,8 @@ export interface Ride {
   readonly steer: number;
   /** Gast steht am Platz? Wechselt je Halt. */
   readonly tour: number;
+  /** Plätze, die einer der Bewohner braucht; dort sitzt kein namenloser Gast. */
+  readonly taken: ReadonlySet<number>;
   /** Gleispunkt `z` Einheiten vor der Wagenmitte, mit eigener Richtung. Auf der Straße die Lage des Kastens. */
   track(z: number): THREE.Matrix4;
   /** Teil in der Lage `at` · (Verschiebung, Drehung, Größe) aufstellen */
@@ -46,6 +48,8 @@ export interface Ride {
   /** Wahr etwa `rate`-mal je Sekunde */
   tick(rate: number): boolean;
 }
+/** Sitzplatz im Wagen: seitlich, längs und wohin man dort schaut; y ist die Sitzhöhe */
+export type Seat = readonly [x: number, z: number, ry: number];
 export type Look = {
   readonly parts: Readonly<Record<string, Draw>>;
   /** Einteilige Fernfassung samt Rädern */
@@ -53,6 +57,8 @@ export type Look = {
   readonly show: (r: Ride) => void;
   /** Lichtflecken am Boden: z vor der Mitte, Radius, Stärke, Art */
   readonly pools: readonly { readonly z: number; readonly r: number; readonly power: number; readonly kind: 'warm' | 'vorn' | 'rot' | 'gelb' | 'blau' }[];
+  /** Plätze mitten im Fenster, auf denen man Bewohner erkennt, alle auf der Höhe y. Im Speisewagen sitzt jeder halb hinter dem Rahmen, darum nennt er keine. */
+  readonly seats?: { readonly at: readonly Seat[]; readonly y: number };
   /** Augenpunkt im Führerstand */
   readonly eye?: Place;
 };

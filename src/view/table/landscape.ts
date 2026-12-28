@@ -10,14 +10,18 @@ import { kahl } from '../../regions/streichholzwald/wald.ts';
 import { WORKSHOP, TOWN_X, TOWN_Z, heightAt, quarterOf, walk } from '../../world/layout.ts';
 import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, plantTable, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
 import { built, regionHeight, roadsAcross } from '../../world/terrain.ts';
+import { COPPER, copperLines, copperPads, offRoad, pieces, silk, thinLines } from '../../world/table/copper.ts';
+import { GOLD } from '../../world/table/ground.ts';
+import { CREEK, CREEK_HALF, RIBBON, RIBBON_HALF } from '../../world/table/shapes.ts';
 import { fichte, saeule, tanne } from '../flora/conifers.ts';
 import type { Tree, TreeShape } from '../forest.ts';
 import { Geo } from '../geo.ts';
 import type { Chart, GroundMaps } from '../maps.ts';
 import { layTrack } from '../rolling/trackwork.ts';
-import { buildBooks, buildCottages, buildHalfHill, buildLandmarks, buildPortals } from './bodies.ts';
+import { buildBooks, buildCottages, buildHalfHill, buildLandmarks } from './bodies.ts';
 import { buildEdges } from './edges.ts';
 import { buildBench } from './props.ts';
+import { buried } from './roehren.ts';
 
 /** Einfache Häuser stehen nur, bis die Areale ihrer Region da sind. */
 const homes = cottages.filter((c) => !plans[c.region]);
@@ -38,12 +42,6 @@ export const landTrees = (first: number): Tree[] =>
   plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z))
     .map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
 
-/** Tunnel nur, wo wirklich ein Berg darüber liegt. Den am Salzstollen bringt erst dessen Areal mit, bis dahin fährt der Ring dort offen. */
-const buried = (x: number, z: number): boolean => {
-  const s = inSpan(x, z), mid = s && (s.x0 + s.x1) / 2;
-  return s?.kind === 'tunnel' && heightAt(mid!, s.z) > ring.at(ring.nearest(mid!, s.z).s, pose()).y + 4;
-};
-
 /** Bodenarten, Gleisbett und Landstraßen */
 export function paintLand(c: Chart): void {
   const color = new THREE.Color();
@@ -61,6 +59,19 @@ export function paintLand(c: Chart): void {
       }
     }
   };
+  if (built.has('klemmenau')) {
+    // Für die Ferne als Farbe, für die Nähe als scharfe Form
+    const gold = new THREE.Color(GOLD);
+    for (const l of copperLines) c.band(l, COPPER.half * 2, gold).band(l, COPPER.half * 2, 'kupfer');
+    for (const l of thinLines) c.band(l, COPPER.thin * 2, gold).band(l, COPPER.thin * 2, 'kupfer');
+    for (const [x, z] of copperPads) {
+      c.dot(x, z, COPPER.pad, gold).dot(x, z, COPPER.pad, 'kupfer');
+      if (offRoad([x, z])) c.dot(x, z, COPPER.hole, 'strich');
+    }
+    for (const l of silk) c.band(l, 0.17, 'strich');
+  }
+  if (built.has('buecherkuppen')) c.band(RIBBON, RIBBON_HALF * 2, 'kupfer');
+  if (built.has('wollweiden')) for (const l of pieces(CREEK, offRoad)) c.band(l, CREEK_HALF * 2, 'strich');
   along(ring, (x, z) => ringHere(built, x, z) && inSpan(x, z)?.kind !== 'brücke' && !buried(x, z), (l) => c.band(l, 3.6, 'kies'));
   landRoads.forEach((r, i) => {
     if (!r.pencil) along(roadsAcross[i]!, (x, z) => built.has(regionAt(x, z)), (l) => c.band(l, 4.2, 'straße'));
@@ -68,7 +79,10 @@ export function paintLand(c: Chart): void {
   // Fußwege, wo ihre Region ihnen einen Belag gibt. Als Farbe im Boden folgen sie jedem Gelände.
   for (const [a, b] of legs) {
     const key = regionAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), trail = plans[key]?.trail;
-    if (trail && built.has(key)) c.band([a, b], trail.width, new THREE.Color(trail.color));
+    if (trail && built.has(key)) {
+      c.band([a, b], trail.width, new THREE.Color(trail.color));
+      for (const l of pieces([a, b], (q) => offRoad(q, 2.2))) c.band(l, trail.width, 'strich');
+    }
   }
   // Zebrastreifen, wo ein Fußweg eine Landstraße quert. An Bahnübergängen liegen schon Bohlen.
   for (const [a, b] of legs) for (const r of landRoads) if (!r.pencil) for (const { sb, x, z } of meets(new Path([a, b], false, Math.hypot(b[0] - a[0], b[1] - a[1])), r.path)) {
@@ -85,8 +99,7 @@ export function landBodies(): Geo {
   if (built.has('buecherkuppen')) buildBooks(g);
   if (built.has('vorlaeufig')) buildHalfHill(g, regionHeight);
   const o = pose();
-  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, cuts: [], skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z) || buried(o.x, o.z)) }, g, 31);
-  buildPortals(g, built, buried);
+  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, cuts: [], skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z)) }, g, 31);
   buildCottages(g, regionHeight, built, homes);
   buildLandmarks(g, regionHeight, built, new Set(plans.streichholzwald ? ['schachtel'] : []));
   for (const { key } of REGIONS) if (key !== 'stadt' && !built.has(key)) buildBench(g, key);

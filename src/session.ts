@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { FilmChapter, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
 import type { Director } from './film.ts';
 import { raw } from './regions/map.ts';
-import type { RegionId } from './world/table/regions.ts';
 import type { Shown } from './shown.ts';
 import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
 import type { CameraRig } from './view/camera/rig.ts';
 import { bodyKey, car, elf, person, ringTrain, train, type Subject } from './view/camera/subjects.ts';
+import { Erzähler, stumm } from './folge/erzaehler.ts';
+import { eiligsNacht } from './folge/eilig.ts';
+import type { FolgeTon } from './folge/typen.ts';
 import { Hints } from './view/hints.ts';
 import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
@@ -18,7 +20,7 @@ import type { Tree } from './view/forest.ts';
 import type { Eye } from './view/rolling/fleet.ts';
 import { heightAt } from './world/layout.ts';
 import { inSpan } from './world/table/network.ts';
-import type { RegionKey } from './world/table/regions.ts';
+import { REGIONS, distanceTo, regionAt, type RegionId, type RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean;
@@ -38,6 +40,11 @@ export class Session implements ViewPort {
   private readonly port: SimPort;
   private readonly rig: CameraRig;
   private readonly film: Director;
+  private readonly erzähler: Erzähler;
+  /** Hinter dem Startbild steht die eigene Welt in einem ruhigen Bild ohne Schnitte, bis jemand etwas will. */
+  private wartet = true;
+  /** Von der Oberfläche verdeckter Rand; im Film rückt das Bild entsprechend, siehe `rahme`. */
+  private rand: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly listeners = new Set<(e: ViewEvent) => void>();
   private m: Mode = { kind: 'film' };
   private before: Mode = { kind: 'frei' };
@@ -47,6 +54,7 @@ export class Session implements ViewPort {
   private calm = false;
   private held = false;
   private idle = 0;
+  private scan = 0;
   private looked = 0;
   private veil = 1;
   private tunnel = 0;
@@ -60,7 +68,7 @@ export class Session implements ViewPort {
   /** Führerstand eines Zuges, aus der Bühne */
   private readonly eye: (train: string, out: Eye) => Eye | null;
 
-  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: (train: string, out: Eye) => Eye | null) {
+  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: (train: string, out: Eye) => Eye | null, ton: FolgeTon = stumm) {
     this.el = el;
     this.shown = shown;
     this.seen = shown.world;
@@ -68,6 +76,13 @@ export class Session implements ViewPort {
     this.rig = rig;
     this.film = film;
     this.eye = eye;
+    this.erzähler = new Erzähler(eiligsNacht, shown, {
+      art: (chapter, state) => this.set({ kind: 'folge', chapter, state }),
+      kapitel: (chapter, lead) => this.emit({ kind: 'kapitel', chapter, lead }),
+      text: (text) => this.emit({ kind: 'vorlesen', text }),
+      gesehen: (chapter) => this.emit({ kind: 'kapitel-gesehen', chapter }),
+      ende: (bleibt) => this.heim(bleibt),
+    }, ton);
     this.picker = new Picker(shown, rig, port, trees);
     rig.onInput = () => this.touched();
     rig.onStage = (stage) => this.emit({ kind: 'stufe', stage });
@@ -98,10 +113,11 @@ export class Session implements ViewPort {
     for (const l of [...this.listeners]) l(e);
   }
   private set(m: Mode): void {
-    const ride = !!this.cabin();
+    const ride = this.führt();
     this.m = m;
+    this.scan = 0;
     this.idle = 0;
-    if (ride !== !!this.cabin()) {
+    if (ride !== this.führt()) {
       this.yaw = 0;
       this.gestures(ride);
     }
@@ -113,6 +129,20 @@ export class Session implements ViewPort {
   private cabin(): VehicleId | null {
     const m = this.m.kind === 'foto' ? this.before : this.m;
     return m.kind === 'mitfahren' ? m.vehicle : null;
+  }
+  /** Führt gerade jemand anders die Kamera: Lokführer oder Erzähler? Dann drehen Zeiger nur den Kopf. */
+  private führt(): boolean {
+    return this.m.kind === 'folge' || !!this.cabin();
+  }
+  /** Zurück aus der Filmwelt */
+  private heim(bleibt: boolean): void {
+    this.veil = 1;
+    this.arrived();
+    if (bleibt) {
+      const c = this.rig.cam.position;
+      this.rig.adopt(c.clone(), this.look.clone());
+    }
+    this.set({ kind: 'frei' });
   }
   private select(ref: Ref | null): void {
     if (this.sel === ref) return;
@@ -138,16 +168,19 @@ export class Session implements ViewPort {
   /** Beim Mitfahren drehen Zeiger und Pfeiltasten nur den Kopf. */
   private steer(): void {
     const turn = (by: number) => (this.yaw = Math.max(-2, Math.min(2, this.yaw + by)));
-    let x: number | null = null, from = 0;
+    let x: number | null = null, from = 0, y = 0;
     this.el.addEventListener('pointerdown', (e) => {
-      if (!this.cabin()) return;
+      if (!this.führt()) return;
       from = x = e.clientX;
+      y = e.clientY;
       this.el.setPointerCapture(e.pointerId);
     });
     this.el.addEventListener('pointermove', (e) => {
-      if (!this.cabin() || x === null || !e.buttons) return;
-      turn((x - e.clientX) * 0.004);
+      if (!this.führt() || x === null || !e.buttons) return;
+      if (this.m.kind === 'folge') this.erzähler.umsehen((e.clientX - x) * 0.002, (e.clientY - y) * 0.002);
+      else turn((x - e.clientX) * 0.004);
       x = e.clientX;
+      y = e.clientY;
     });
     this.el.addEventListener('pointerup', (e) => {
       if (this.cabin() && this.m.kind === 'foto' && x !== null && Math.abs(e.clientX - from) < 7) this.focusAt(e.clientX, e.clientY);
@@ -185,6 +218,8 @@ export class Session implements ViewPort {
     this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : this.port.spot(t) });
   }
   private act({ target: t, at }: Hit): void {
+    // Wer im Film jemanden antippt, will hinschauen: Die Kamera bleibt stehen, bevor die Fahrkarte kommt.
+    if (this.m.kind === 'film' && t !== 'boden' && t !== 'baum') this.free();
     if (t === 'boden' || t === 'baum') {
       const far = this.stage() === 'tisch' || this.stage() === 'region';
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
@@ -196,7 +231,7 @@ export class Session implements ViewPort {
       if (this.sel === t) this.order({ kind: 'reisen', to: t });
       else {
         this.select(t);
-        if (t.startsWith('ort:haus-')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'klopfen', place: t as PlaceId }) });
+        if (this.port.atlas.places.some((p) => p.id === t && p.door)) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'klopfen', place: t as PlaceId }) });
       }
     } else if (this.sel === t && !(this.m.kind === 'begleiten' && this.m.who === t)) this.order({ kind: 'begleiten', who: t as PersonId | VehicleId });
     else this.select(t);
@@ -218,12 +253,29 @@ export class Session implements ViewPort {
   films(region: `region:${string}`): boolean {
     return this.film.has(region.slice(7) as RegionKey);
   }
+  chapters(): readonly FilmChapter[] {
+    return this.erzähler.kapitel;
+  }
   order(o: Order): void {
+    this.wartet = false;
+    if (o.kind === 'folge') {
+      this.port.stopWarp();
+      if (!this.erzähler.läuft) {
+        this.adopt();
+        this.rig.release();
+        this.select(null);
+      }
+      return this.erzähler.springe(o.chapter);
+    }
+    if (o.kind === 'folge-halt') return this.erzähler.halt(o.on);
+    if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
+    // Im Film gilt sonst nichts: Erst geht es zurück in die eigene Welt.
+    if (this.erzähler.läuft) return;
     switch (o.kind) {
       case 'film':
         this.port.stopWarp();
         this.rig.release();
-        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : {});
+        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : this.nearby());
         return;
       case 'frei':
         this.rig.release();
@@ -269,6 +321,17 @@ export class Session implements ViewPort {
         if (this.rig.back(this.calm)) this.arrive();
         return;
     }
+  }
+  /** Wo der Film weitergehen soll: in der Gegend vor Augen oder, wenn sie keine Einstellungen hat, in der nächsten. Leer, wenn er dort schon war oder der ganze Tisch im Bild ist. */
+  private nearby(): { region?: RegionKey } {
+    if (this.m.kind === 'film' || this.stage() === 'tisch') return {};
+    const { x, z } = this.rig.shown, d = (k: RegionKey): number => distanceTo(REGIONS.find((r) => r.key === k)!.bounds, x, z);
+    const region = REGIONS.map((r) => r.key).filter((k) => this.film.has(k)).reduce((a, b) => (d(b) < d(a) ? b : a));
+    return region === this.film.at ? {} : { region };
+  }
+  /** Von selbst übernimmt der Film nur, wo es etwas zu filmen gibt. Sonst risse er den Blick in eine andere Gegend. */
+  private filmable(): boolean {
+    return this.stage() === 'tisch' || this.film.has(regionAt(this.rig.shown.x, this.rig.shown.z));
   }
   private roll(to: Parameters<Director['cut']>[1] = {}): void {
     this.film.cut(this.w, to);
@@ -318,6 +381,10 @@ export class Session implements ViewPort {
     this.set({ kind: 'begleiten', who });
   }
   private travel(to: Ref | 'tisch'): void {
+    const b = to.startsWith('person:') ? this.port.body(to as PersonId) : null, ride = to.startsWith('fahrzeug:') ? to : b?.kind === 'mensch' ? this.port.carrier(b.it) : null;
+    // Was fährt, wäre bei der Ankunft schon weg. Wer selbst in diesem Zug sitzt, bleibt sitzen.
+    if (ride && ride === this.cabin()) return this.select(to as Ref);
+    if (ride) return this.follow(to as PersonId | VehicleId);
     const region = this.port.atlas.regions.find((r) => r.id === (to.startsWith('ort:') ? this.port.atlas.places.find((p) => p.id === to)?.region : to)), [hx, hz] = this.rig.set.sight.terrain.half;
     // So weit das Gelände der Kamera reicht, so weit reist man; das wächst mit dem Tisch von selbst mit.
     if (region && (Math.abs(region.at.x) > hx || Math.abs(region.at.z) > hz)) {
@@ -387,6 +454,7 @@ export class Session implements ViewPort {
     if (s) this.focal = this.rig.cam.position.distanceTo(new THREE.Vector3(s.x, s.y, s.z));
   }
   insets(i: Insets): void {
+    this.rand = i;
     this.rig.insets(i);
   }
   busy(on: boolean): void {
@@ -407,15 +475,15 @@ export class Session implements ViewPort {
   /* ------------------------------------------------------------- Ablauf */
   setup(p: Pick<Prefs, 'autoFilm' | 'blur'>, calm: boolean): void {
     this.prefs = p;
-    this.calm = this.film.still = calm;
+    this.calm = this.film.still = this.erzähler.still = calm;
   }
   resize(): void {
     this.rig.cam.clearViewOffset();
     this.rig.resize(innerWidth, innerHeight);
   }
-  /** Die Welt hält nur beim Fotografieren still. */
+  /** Die gezeigte Welt hält beim Fotografieren still und wenn der Erzähler es will. */
   get frozen(): boolean {
-    return this.m.kind === 'foto' && this.m.frozen;
+    return this.erzähler.läuft ? this.erzähler.steht : this.m.kind === 'foto' && this.m.frozen;
   }
   private lens(fov: number, near?: number): void {
     const c = this.rig.cam;
@@ -424,12 +492,28 @@ export class Session implements ViewPort {
     if (near !== undefined) c.near = near;
     c.updateProjectionMatrix();
   }
+  /** Mitte des Films in die freie Fläche rücken. Der Streifen steht fest, deshalb ohne Gleiten. */
+  private rahme(): void {
+    const cam = this.rig.cam, { top, right, bottom, left } = this.rand, x = (right - left) / 2, y = (bottom - top) / 2, v = cam.view;
+    if (v?.enabled && v.offsetX === x && v.offsetY === y && v.fullWidth === innerWidth && v.fullHeight === innerHeight) return;
+    cam.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+  }
   update(dt: number): Frame {
     this.arrived();
     const { rig, look, w } = this, cam = rig.cam, base = innerWidth / innerHeight < 0.8 ? 46 : 32;
     this.lens(base);
-    let focus: number, aperture: number, tunnel = 0;
-    if (this.m.kind === 'film') {
+    let focus: number, aperture: number, tunnel = 0, cut = false;
+    if (this.wartet && this.m.kind === 'film') this.film.verweile();
+    if (this.m.kind === 'folge') {
+      const f = this.erzähler.update(dt, cam);
+      this.arrived();
+      ({ focus, cut } = f);
+      look.copy(f.look);
+      aperture = f.aperture;
+      this.veil = Math.max(this.erzähler.läuft ? 0 : this.veil, f.veil);
+      this.lens(base, Math.max(0.12, Math.min(6, focus * 0.06)));
+      this.rahme();
+    } else if (this.m.kind === 'film') {
       const f = this.film.update(dt, w, cam);
       focus = f.focus;
       look.copy(f.look);
@@ -455,7 +539,7 @@ export class Session implements ViewPort {
         aperture = 0;
       }
       if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
-      if (this.idle > IDLE && this.prefs.autoFilm && !this.calm) this.roll();
+      if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll(this.nearby());
     }
     const photo = this.m.kind === 'foto';
     if (this.m.kind === 'foto') {
@@ -464,10 +548,15 @@ export class Session implements ViewPort {
     } else if (this.prefs.blur === 'aus') aperture = 0;
     this.tunnel = damp(this.tunnel, tunnel, 7, dt);
     cam.updateMatrixWorld();
-    showPeep(rig.peep, this.m.kind !== 'film' && !this.cabin());
+    showPeep(rig.peep, this.m.kind !== 'film' && !this.führt());
     this.watch(dt);
-    this.hints.update(dt, cam, photo ? null : this.marked(), (r) => this.port.spot(r), this.calm);
-    return { focus, aperture, photo, look, veil: Math.max(this.veil, this.tunnel, this.m.kind === 'film' ? 0 : rig.veil), film: this.m.kind === 'film', cut: false };
+    // Verdeckung zu prüfen kostet, und Messing läuft nicht weg.
+    if ((this.scan -= dt) <= 0) {
+      this.scan = 0.4;
+      this.hints.lure(this.m.kind === 'frei' || this.m.kind === 'begleiten' ? this.picker.brass() : []);
+    }
+    this.hints.update(dt, cam, photo ? null : this.marked(), (r) => this.picker.mark(r), this.calm);
+    return { focus, aperture, photo, look, veil: Math.max(this.veil, this.tunnel, this.m.kind === 'film' || this.m.kind === 'folge' ? 0 : rig.veil), film: this.m.kind === 'film' || this.m.kind === 'folge', cut };
   }
   private marked(): Ref | null {
     if (this.lit && this.lit !== 'boden' && this.lit !== 'baum') return this.lit;

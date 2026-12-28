@@ -4,7 +4,8 @@ import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { starGeo } from './buildings.ts';
 import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
-import { U } from './material.ts';
+import { GLSL_COMMON, U } from './material.ts';
+import { FRAG_STUFF } from './surface.ts';
 
 /**
  * Das Bastelzimmer um den Tisch: Boden, Wände, Fenster, Möbel und ihr Licht. Es macht den Tag mit,
@@ -17,11 +18,15 @@ const SIDE = HALF_X + 300, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
 const EVERY = 190, WIDE = 92, SILL = 58, TALL = 122;
 /** Das Fenster der Rückwand links der Mitte: Glaskugeln spiegeln es. Mitte, dann halbe Breite und Höhe */
 export const PARLOR_WINDOW = { x: -EVERY / 2, y: FLOOR + SILL + TALL / 2, z: BACK, w: WIDE / 2, h: TALL / 2 };
+/** Sitzfläche des Hockers am linken Tischrand: Mitte und Oberkante, der Sitz misst 30 */
+export const HOCKER = { x: -HALF_X - 30, y: -14.6, z: -60 } as const;
 const RIM = 8;
 /** Kennwert im Leuchtkanal: Hier blickt man durch die Scheibe nach draußen. */
 const PANE = 20;
 /** Hier steht ein Zifferblatt mit der Weltzeit. */
 const DIAL = 28, CLOCK = 116;
+/** Was im Zimmer nachts brennt: Schirm der Leselampe und Glut hinter der Ofentür. Der Shader rechnet mit genau diesen Orten. */
+const READING = [-SIDE + 178, FLOOR + 92, BACK + 62] as const, STOVE = [SIDE - 74, FLOOR + 31, FRONT - 205] as const;
 
 const L = {
   uSunTo: { value: new THREE.Vector3(0, 1, 0) },
@@ -45,9 +50,10 @@ export function lightParlor(m: Mood, snowfall: number, hour: number): void {
 }
 
 const f = (x: number) => `(${x.toFixed(1)})`;
+const v3 = (p: readonly number[]) => `vec3(${p.map((x) => x.toFixed(1)).join(',')})`;
 const LIGHT = /* glsl */ `
-  uniform float uDay,uNight,uK,uTime,uTwinkle,uAurora,uFlakes,uHour; uniform vec3 uSunTo,uRoomSun,uRoomSky,uOutTop,uOutLow;
-  varying vec3 vCol,vN,vW,vA;
+  uniform float uK,uFlakes,uHour,uScale; uniform vec3 uSunTo,uRoomSun,uRoomSky,uOutTop,uOutLow;
+  varying vec3 vCol,vN,vW; varying vec4 vAux;
   float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
   float n1(vec2 p){ vec2 i=floor(p),q=fract(p); q=q*q*(3.0-2.0*q); return mix(mix(h1(i),h1(i+vec2(1,0)),q.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),q.x),q.y); }
   // weicher Kasten: 1 innen
@@ -85,9 +91,13 @@ const LIGHT = /* glsl */ `
     float ink=max(tick,max(hand(p,uHour/12.0,0.46,0.045),hand(p,fract(uHour),0.72,0.03))); return vec4(mix(vec3(0.62,0.55,0.41),vec3(0.045,0.032,0.022),ink),1.0); }
   void main(){
     // Blickt die Kamera von außen durch eine Wand, fehlt auch alles, was an ihr hängt.
-    vec3 eye=cameraPosition;
-    if((eye.z<${f(BACK)}&&vW.z<${f(BACK + 22)})||(eye.z>${f(FRONT)}&&vW.z>${f(FRONT - 22)})||(eye.x<${f(-SIDE)}&&vW.x<${f(22 - SIDE)})||(eye.x>${f(SIDE)}&&vW.x>${f(SIDE - 22)})||(eye.y>${f(FLOOR + HIGH)}&&vW.y>${f(FLOOR + HIGH - 22)})) discard;
-    vec3 vC=vCol; float glow=vA.y;
+    vec3 eye=cameraPosition; float deep=vW.y>${f(FLOOR + 2)}?150.0:22.0;
+    if((eye.z<${f(BACK)}&&vW.z<${f(BACK)}+deep)||(eye.z>${f(FRONT)}&&vW.z>${f(FRONT)}-deep)||(eye.x<${f(-SIDE)}&&vW.x<deep-${f(SIDE)})||(eye.x>${f(SIDE)}&&vW.x>${f(SIDE)}-deep)||(eye.y>${f(FLOOR + HIGH)}&&vW.y>${f(FLOOR + HIGH - 22)})) discard;
+    vec3 vC=vCol; float glow=vAux.y;
+    #ifdef MAP
+      vC*=texture2D(uMap,vUv0).rgb;
+    #endif
+    if(uRich>0.5&&vAux.w>0.5){ vec4 diffuseColor=vec4(vC,1.0); float vDist=distance(vW,cameraPosition)*uScale; ${FRAG_STUFF} vC=diffuseColor.rgb; }
     if(glow>${f(DIAL - 1)}){ vec4 q=dial(); if(q.a<0.5) discard; vC=q.rgb; glow=0.0; }
     else if(glow>${f(PANE - 1)}){ gl_FragColor=vec4(outside()*mix(0.34,0.62,uDay),1.0); return; }
     vec3 q=vec3(clamp(vW.x,-${f(HALF_X - 10)},${f(HALF_X - 10)}),4.0,clamp(vW.z,-${f(HALF_Z - 7)},${f(HALF_Z - 7)})); vec3 D=q-vW; float d=length(D); D/=d;
@@ -99,23 +109,51 @@ const LIGHT = /* glsl */ `
     float open=(0.42+0.58*smoothstep(0.0,120.0,up+max(vN.y,0.0)*300.0))*(0.45+0.55*smoothstep(0.0,90.0,ab+(1.0-abs(vN.y))*400.0));
     float under=box1(vW.x,-${f(HALF_X)},${f(HALF_X)},34.0)*box1(vW.z,-${f(HALF_Z)},${f(HALF_Z)},34.0)*step(vW.y,-8.0);
     float facing=0.62+0.26*vN.z-0.18*vN.x+0.20*max(vN.y,0.0);
-    vec3 day=uRoomSky*open*facing*(1.0-0.80*under) + uRoomSun*sunSpot(vW,vN)*0.8;
+    vec3 day=uRoomSky*open*facing*(1.0-0.80*under) + (uRoomSun.b>0.002?uRoomSun*sunSpot(vW,vN)*0.8:vec3(0.0));
     // Teilt der Sonnenfleck den Raum, hellt er ihn auch auf.
     day+=uRoomSun*0.07*(1.0-under);
-    vec3 c=vC*(spill+day+vec3(0.012,0.014,0.022))*uK;
+    // Nacht: Leselampe und Ofenglut, beide warm und schwächer als jedes Fenster der Stadt. Unter der Platte nimmt sie den Lampenschein weg.
+    vec3 night=vec3(0.034,0.040,0.062);
+    if(uNight>0.0){ vec3 a=${v3(READING)}-vW, b=${v3(STOVE)}-vW; float la=length(a), lb=length(b);
+      float down=0.45+0.55*smoothstep(-0.15,0.35,a.y/la);
+      night+=vec3(1.0,0.60,0.27)*0.62*down*(max(dot(vN,a/la),0.0)*0.8+0.2)/(1.0+la*la*0.00016)*(1.0-0.85*under)
+           +vec3(1.0,0.34,0.10)*0.62*(max(dot(vN,b/lb),0.0)*0.8+0.2)/(1.0+lb*lb*0.00010)*(0.96+0.04*sin(uTime*0.6*uTwinkle)); }
+    vec3 c=vC*(spill+day+night*uNight)*uK;
     c+=vC*vec3(0.02,0.12,0.08)*uAurora*fall;
     float tw=0.75+0.25*sin(uTime*0.7*uTwinkle+vW.x*3.1+vW.y*1.7);
-    c+=vC*glow*tw*mix(0.75,0.55,uDay);
+    // Lampenschirm und Glut (q −1) leuchten ruhig und nur nachts; der Rest funkelt wie immer.
+    c+=vC*glow*(vAux.z<0.0?uNight:tw*mix(0.75,0.55,uDay));
     // Luft im Zimmer: Fernes wird weicher und blasser, damit die Anlage vorn bleibt
     float far=1.0-exp(-max(distance(vW,cameraPosition)-250.0,0.0)*0.0011); c=mix(c, vec3(dot(c,vec3(0.3,0.59,0.11)))*0.72+uRoomSky*0.10, far*0.62*uDay);
     gl_FragColor=vec4(c,1.0); }`;
 
-export function roomMaterial(k = 1, side: THREE.Side = THREE.FrontSide): THREE.ShaderMaterial {
+/**
+ * Lichtstimmung des Zimmers als Material. `k` hellt auf. `scale` ist die Größe der Werkstoffmuster: 1 für Modelle der Anlage,
+ * kleiner für Dinge des Zimmers, deren Maserung gröber ist. `map` legt ein bedrucktes Blatt auf.
+ */
+export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = null): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    side,
-    uniforms: { ...U, ...L, uK: { value: k } },
-    vertexShader: 'attribute vec3 color; attribute vec4 aMat; varying vec3 vCol, vN, vW, vA; void main(){ vCol=color; vA=aMat.xyz; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: LIGHT,
+    defines: map ? { MAP: 1 } : {},
+    uniforms: { ...U, ...L, uK: { value: k }, uScale: { value: scale }, uMap: { value: map } },
+    vertexShader: `attribute vec3 color; attribute vec4 aMat; varying vec3 vCol,vN,vW; varying vec4 vAux;
+      #ifdef MAP
+        varying vec2 vUv0;
+      #endif
+      void main(){ vCol=color; vAux=aMat; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz;
+      #ifdef MAP
+        vUv0=uv;
+      #endif
+      gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `#include <common>
+      ${GLSL_COMMON}
+      // Im Zimmer steht alles still, das Muster darf also im Raum der Welt haften und kommt ohne eigene Werte je Ecke aus.
+      #define vViewPosition (cameraPosition-vW)
+      #define vSp (vW*uScale)
+      #define vSn vN
+      #ifdef MAP
+        varying vec2 vUv0; uniform sampler2D uMap;
+      #endif
+      ${LIGHT}`,
   });
 }
 
@@ -246,7 +284,17 @@ export function buildParlor(): THREE.Mesh {
       g.box(w * 1.01, h + 0.4, w * 0.14, 0, Y, 0, 0xd9c9a4);
     });
   }
-  // Sessel, Hocker, Leiter und Bausatzkartons entlang der Rückwand
+  // Hocker links am Tisch: Darauf steht, wer an die hintere Reihe will, und manchmal sitzt dort jemand. Sitz auf HOCKER.y.
+  {
+    const { x, y, z } = HOCKER;
+    g.cyl(15, 15, 3, x, y - 3, z, oak, {}, 24);
+    for (let i = 0; i < 4; i++) {
+      const a = (i + 0.5) * TAU / 4, foot = [x + Math.cos(a) * 14, Y, z + Math.sin(a) * 14], head = [x + Math.cos(a) * 9.5, y - 3, z + Math.sin(a) * 9.5];
+      g.beam(foot, head, 1.4, dark);
+    }
+    g.torus(11.3, 0.8, x, Y + 15, z, dark, { rx: Math.PI / 2 });
+  }
+  // Sessel und Bausatzkartons entlang der Rückwand
   g.at(-SIDE + 110, 0, BACK + 90, 0.7, () => {
     g.box(64, 20, 58, 0, Y + 14, 0, 0x4c6a5c);
     g.box(68, 60, 15, 0, Y + 14, -28, 0x456154);
@@ -263,5 +311,40 @@ export function buildParlor(): THREE.Mesh {
       y += h;
     }
   }
-  return new THREE.Mesh(g.build(), roomMaterial());
+  // Leselampe neben dem Sessel
+  {
+    const [x, y, z] = READING, brass = 0x8a6f3c;
+    g.cyl(11, 12.5, 2.4, x, Y, z, brass, {}, 20);
+    g.cyl(1, 1, y - Y + 8, x, Y, z, brass, {}, 8);
+    g.cyl(10, 19, 21, x, y - 6, z, 0xd8a05c, { glow: 0.62, q: -1 }, 24);
+    for (const [r, h] of [[19.3, -6], [10.3, 14.4]] as const) g.cyl(r, r, 0.9, x, y + h, z, 0x7a4b2a, {}, 24);
+  }
+  // Ofen: gusseiserner Kasten auf Beinen, das Rohr geht in die Wand
+  g.at(SIDE - 34, 0, STOVE[2], -Math.PI / 2, () => {
+    const iron = 0x2f3233, edge = 0x45494a;
+    g.box(92, 1.6, 72, 0, Y, 6, 0x4b4f52);
+    for (const x of [-25, 25]) for (const z of [-15, 17]) g.cyl(2.6, 1.8, 12, x, Y + 1.6, z, iron, {}, 8);
+    g.box(62, 58, 44, 0, Y + 13, 0, iron);
+    for (const [y, h] of [[12, 3.4], [70, 4]] as const) g.box(68, h, 50, 0, Y + y, 0, edge);
+    g.box(44, 27, 2.4, 0, Y + 24, 22.6, edge);
+    // Glut hinter der Scheibe, davor die Stäbe der Tür
+    g.box(36, 19, 0.6, 0, Y + 28, 24, 0xb8380f, { glow: 0.3, q: -1 });
+    for (let i = 0; i < 9; i++) g.ball(3 + rng() * 2.4, -15 + i * 3.8, Y + 30 + rng() * 2.5, 23.4, i % 2 ? 0xff7a26 : 0xe2501a, { glow: 0.5, q: -1, sz: 0.5 }, 8);
+    for (let i = -3; i <= 3; i++) g.box(1.1, 20, 1.2, i * 5.6, Y + 27.5, 25, iron);
+    g.box(44, 9, 2, 0, Y + 56, 22.8, edge);
+    g.ball(1.8, 24, Y + 37, 26, 0xb79a58, {}, 10);
+    g.cyl(6.4, 6.4, 74, 0, Y + 74, -6, iron, {}, 14);
+    g.beam([0, Y + 145, -8], [0, Y + 145, -33], 6.4, iron);
+    g.cyl(9.5, 9.5, 2, 0, Y + 144, -33, edge, { rx: Math.PI / 2 }, 16);
+    // Kessel, Holzkorb
+    g.cyl(6, 8.4, 9, 15, Y + 74, 4, 0x7d3a30, {}, 16);
+    g.ball(1.4, 15, Y + 84, 4, 0x2a2421, {}, 8);
+    g.torus(6, 0.7, 15, Y + 85, 4, 0x2a2421);
+    g.cyl(19, 16, 20, 66, Y, 6, 0x8c6a42, {}, 14);
+    for (let i = 0; i < 9; i++) g.cyl(3.4, 3.4, 30, 56 + (i % 5) * 5, Y + 12 + Math.floor(i / 5) * 6, 6 + (i % 3) * 2 - 15, i % 2 ? 0x7a5a3a : 0x927049, { rx: Math.PI / 2 }, 8);
+  });
+  const m = new THREE.Mesh(g.build(), roomMaterial());
+  // Als letztes der festen Netze: Was die Anlage verdeckt, rechnet dann niemand.
+  m.renderOrder = 1;
+  return m;
 }

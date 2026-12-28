@@ -92,7 +92,7 @@ test('Klänge der Areale: Arten bekannt, Namen eindeutig, Orte in ihrer Region, 
   const w = new World(), ids = new Set<string>();
   for (const [area, plan] of Object.entries(sounds)) {
     const known = new Set([...Object.keys(KINDS), ...Object.keys(plan.kinds ?? {})]), b = boundsOf(area.split('/')[0] as RegionKey), list = plan.sounds?.(w) ?? [];
-    assert.ok(list.length || plan.venues, area);
+    assert.ok(list.length || plan.venues || plan.cues, area);
     for (const s of list) {
       assert.ok(known.has(s.kind), `${s.id}: Art „${s.kind}“`);
       assert.ok(!ids.has(s.id), `${s.id} doppelt`);

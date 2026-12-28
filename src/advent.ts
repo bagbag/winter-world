@@ -1,6 +1,7 @@
 import type { EventName } from './sim/events.ts';
 import type { WeatherKind } from './sim/weather.ts';
 import type { Sign } from './contract.ts';
+import { VORN } from './world/fundstuecke.ts';
 
 export type Door = {
   title: string; text: string; sign: Sign; hour?: number; weather?: WeatherKind; event?: EventName; grace?: boolean;
@@ -26,7 +27,7 @@ export const DOORS: Door[] = [
   { title: 'Auf leisen Pfoten', text: 'Folge den Spuren bis zum Bratwurststand.', sign: 'wurst', hour: 22.7, person: 'Der Fuchs' },
   { title: 'Oben', text: 'Ein Dorf ohne Straße. Wer hinauf will, schwebt.', sign: 'gondel', hour: 17.4, shot: 'bergdorf' },
   { title: 'Zimmerdecke', text: 'Jemand hat dort oben Leuchtsterne geklebt. Verbinde sie.', sign: 'stern', hour: 0.4, weather: 'klar', view: [0, -30, 0, 0.02, 100] },
-  { title: 'Liegen geblieben', text: 'Pinsel, Farbe, ein angebissener Keks. Der Erbauer kommt sicher gleich wieder.', sign: 'schild', hour: 12, view: [58, 75, 0.15, 0.35, 42] },
+  { title: 'Liegen geblieben', text: 'Pinsel, Farbe, ein angebissener Keks. Der Erbauer kommt sicher gleich wieder.', sign: 'schild', hour: 12, view: [57, VORN, 0.1, 0.35, 64] },
   { title: 'Grünes Leuchten', text: 'Der Klub sagt: LEDs. Der Himmel sagt nichts.', sign: 'wetter', hour: 23, weather: 'klar', event: 'polarlicht', shot: 'polarlicht' },
   { title: 'Hoher Besuch', text: 'Bitte Ruhe bewahren und das Schaltpult im Auge behalten.', sign: 'hebel', hour: 19, weather: 'klar', event: 'katze', shot: 'katze' },
   { title: 'Unter dem Eis', text: 'Nur zwischen eins und vier. Nur, wenn man leise ist.', sign: 'eis', hour: 1.6, weather: 'klar', view: [78, 34, 0.1, 0.72, 44] },

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { heightAt } from '../src/world/layout.ts';
+import { Path, meets, pose } from '../src/core/path.ts';
+import { heightAt, houses } from '../src/world/layout.ts';
+import { relief } from '../src/world/table/height.ts';
+import { RIBBON, RIBBON_HALF, books, local } from '../src/world/table/shapes.ts';
 import { BORDERS, FIRST_RELEASE_RAW, REGIONS, TABLE, builtFrom, inside, isCliff, joinRegions, landRoads, layWays, makeBoard, plantTable, regionAt, regionId, ring, type Raw, type RegionHeight } from '../src/world/table/index.ts';
 
 const STATES: readonly (readonly [string, Raw])[] = [
@@ -66,4 +69,28 @@ test('Der Wald steht nur auf gebautem Land, fern der Wege und immer gleich', () 
 test('Der Tisch bleibt frei von three und vom Lageplan der Stadt', () => {
   const dir = new URL('../src/world/table/', import.meta.url);
   for (const f of readdirSync(dir)) for (const [, from] of readFileSync(new URL(f, dir), 'utf8').matchAll(/from '([^']+)'/g)) assert.match(from!, /^\.\/|^\.\.\/\.\.\/core\//, `${f} bindet ${from} ein`);
+});
+
+test('Das Gelände sticht nicht durch die großen Bücher', () => {
+  for (const b of books) {
+    const c = Math.cos(b.ry), s = Math.sin(b.ry), top = b.y0 + 0.5;
+    // Rundum am Schnitt entlang, einen halben Schritt hinter der Kante: Dort darf nur liegen, was unter dem Buch liegt.
+    for (let i = 0; i < 40; i++) for (const [u, v] of [[(i / 39 - 0.5) * b.w, b.d / 2 - 0.5], [(i / 39 - 0.5) * b.w, 0.5 - b.d / 2], [b.w / 2 - 0.5, (i / 39 - 0.5) * b.d], [0.5 - b.w / 2, (i / 39 - 0.5) * b.d]] as const) {
+      const x = b.x + u * c + v * s, z = b.z - u * s + v * c;
+      if (books.some((o) => o !== b && o.y1 > top && Math.max(...local(o, x, z).map(Math.abs)) <= 1)) continue;
+      const h = relief.buecherkuppen(x, z);
+      assert.ok(h <= Math.max(top, 2.6), `Buch bei ${b.x.toFixed(0)}/${b.z.toFixed(0)}, y ${b.y0.toFixed(1)}: Gelände ${h.toFixed(1)} bei ${x.toFixed(1)}/${z.toFixed(1)}`);
+    }
+  }
+});
+
+test('Das Lesebändchen berührt kein Haus und quert das Gleis genau einmal, in einer Rinne', () => {
+  const way = new Path(RIBBON);
+  for (const h of houses) if (h.key.startsWith('buecherkuppen/')) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+    const c = Math.cos(h.ry), s = Math.sin(h.ry), a = (u * h.w) / 2, b = (v * h.d) / 2, { d } = way.nearest(h.x + a * c + b * s, h.z - a * s + b * c);
+    assert.ok(d > RIBBON_HALF, `${h.name}: ${d.toFixed(2)} von der Mitte`);
+  }
+  const over = meets(ring, way);
+  assert.equal(over.length, 1);
+  assert.ok(ring.at(over[0]!.sa, pose()).y - heightAt(over[0]!.x, over[0]!.z) > 0.8);
 });

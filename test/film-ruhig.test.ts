@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { baustand } from '../src/regions/vorlaeufig/bauplaetze/baustand.ts';
 import { HAEUSER } from '../src/regions/vorlaeufig/bauplaetze/lage.ts';
-import { play, reel, studio } from './film-welt.ts';
+import { play, reel, studio, um } from './film-welt.ts';
 
 test('Film mit reduzierter Bewegung: kein Flug, Ortswechsel nur bei geschlossener Blende', () => {
   const wish = new THREE.Vector3(), was = new THREE.Vector3(), look = new THREE.Vector3();
@@ -24,7 +24,7 @@ test('Film mit reduzierter Bewegung: kein Flug, Ortswechsel nur bei geschlossene
 
 test('Wer mitten im Flug auf weniger Bewegung stellt, landet nach einer Abblende', () => {
   const { w, film, step } = studio(11);
-  while (w.hour < 9 || w.hour > 10) w.step(0.1);
+  um(w, 9);
   film.cut(w);
   for (let i = 0; i < 20 * 300 && !film.flying; i++) step();
   assert.ok(film.flying);

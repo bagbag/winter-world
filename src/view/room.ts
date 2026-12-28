@@ -4,6 +4,7 @@ import { pose } from '../core/path.ts';
 import { KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwarte/index.ts';
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
+import { FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { besuchsart } from '../sim/stories/katze.ts';
 import type { World } from '../sim/world.ts';
@@ -14,7 +15,7 @@ import { U, sign } from './material.ts';
 import { buildParlor, lightParlor, roomMaterial } from './parlor.ts';
 
 const FRAME = 8;
-const TOP = -5.6;
+const TOP = RAHMEN;
 const BACK_STARS = -(HALF_Z + 180);
 const EX = HALF_X + FRAME, EZ = HALF_Z + FRAME;
 
@@ -35,6 +36,7 @@ export class Room {
     g.snow = 0;
     // Rahmen
     const oak = 0x8a5a34, dark = 0x5e3b22;
+    g.stuff = 'holz';
     for (const s of [-1, 1]) {
       g.box(EX * 2, 2.2, FRAME - 0.4, 0, TOP - 2.2, s * (HALF_Z + FRAME / 2 + 0.1), oak);
       g.box(FRAME - 0.4, 2.2, HALF_Z * 2, s * (HALF_X + FRAME / 2 + 0.1), TOP - 2.2, 0, oak);
@@ -47,20 +49,21 @@ export class Room {
       g.box(9, 44, 9, x * (EX - 8), -56, z * (EZ - 8), dark);
       g.box(FRAME + 0.6, 0.5, FRAME + 0.6, x * (HALF_X + FRAME / 2), TOP - 0.1, z * (HALF_Z + FRAME / 2), 0x9c6a3e);
     }
+    g.stuff = 'lack';
     // Fundstücke auf dem Rahmen: Pinsel, Farbdöschen, Büroklammer, Kekskrümel
-    const F = TOP + 0.02, fz = HALF_Z + 4;
-    g.cyl(1.5, 1.5, 2, 52, F, fz, 0xd9d5cc, {}, 22);
-    g.cyl(1.35, 1.35, 0.1, 52, F + 1.92, fz, 0xb5342f, {}, 22);
-    g.cyl(1.5, 1.5, 0.5, 56.4, F, fz + 0.8, 0xc9c4ba, {}, 22);
-    g.cyl(1.5, 1.5, 2, 48.2, F, fz + 0.9, 0xd9d5cc, {}, 22);
-    g.cyl(1.35, 1.35, 0.1, 48.2, F + 1.92, fz + 0.9, 0x2f6b4a, {}, 22);
+    const F = TOP + 0.02, fz = VORN, dose = FARBEN.x, keks = KEKS.x;
+    g.cyl(1.5, 1.5, 2, dose, F, fz, 0xd9d5cc, {}, 22);
+    g.cyl(1.35, 1.35, 0.1, dose, F + 1.92, fz, 0xb5342f, {}, 22);
+    g.cyl(1.5, 1.5, 0.5, dose + 4.4, F, fz + 0.8, 0xc9c4ba, {}, 22);
+    g.cyl(1.5, 1.5, 2, dose - 3.8, F, fz + 0.9, 0xd9d5cc, {}, 22);
+    g.cyl(1.35, 1.35, 0.1, dose - 3.8, F + 1.92, fz + 0.9, 0x2f6b4a, {}, 22);
     g.beam([60, F + 0.4, fz + 1], [79, F + 0.4, fz - 1.2], 0.34, 0x2c4f7a);
     g.beam([79, F + 0.4, fz - 1.2], [82, F + 0.4, fz - 1.55], 0.38, 0xc9ced4);
     g.beam([82, F + 0.4, fz - 1.55], [85, F + 0.4, fz - 1.9], 0.3, 0xb5342f);
-    for (let i = 0; i < 30; i++) g.ball(0.1 + rng() * 0.28, -40 + rng() * 13, F + 0.08, fz - 1.6 + rng() * 3.6, 0xb98a4e, { sy: 0.6 }, 5);
-    g.cyl(3.4, 3.4, 0.7, -46, F, fz - 0.1, 0xb98a4e, {}, 18);
-    for (let i = 0; i < 5; i++) g.ball(0.32, -46 + Math.cos(i * 1.3) * 2, F + 0.72, fz + Math.sin(i * 1.3) * 2, 0x4a2a1c, {}, 7);
-    g.box(2.6, 1.6, 3, -46 + 2.7, F, fz - 2.4, oak, { ry: 0.6 });
+    for (let i = 0; i < 30; i++) g.ball(0.1 + rng() * 0.28, keks - 19 + rng() * 13, F + 0.08, fz - 1.6 + rng() * 3.6, 0xb98a4e, { sy: 0.6 }, 5);
+    g.cyl(3.4, 3.4, 0.7, keks, F, fz - 0.1, 0xb98a4e, {}, 18);
+    for (let i = 0; i < 5; i++) g.ball(0.32, keks + Math.cos(i * 1.3) * 2, F + 0.72, fz + Math.sin(i * 1.3) * 2, 0x4a2a1c, {}, 7);
+    g.box(2.6, 1.6, 3, keks + 2.7, F, fz - 2.4, oak, { ry: 0.6 });
     // Staubflusen
     for (let i = 0; i < 26; i++) g.ball(0.22 + rng() * 0.3, -EX + rng() * EX * 2, F + 0.1, -HALF_Z - 1.6 - rng() * 5, 0x8f8a86, { sy: 0.4, sx: 1.7, ry: rng() * 3 }, 5);
     this.group.add(buildParlor());
@@ -76,12 +79,12 @@ export class Room {
     desk.snow = 0;
     pult.model.base(desk);
     pult.model.detail(desk);
-    this.desk.add(new THREE.Mesh(desk.build(), roomMaterial(1.5)));
+    this.desk.add(new THREE.Mesh(desk.build(), roomMaterial(1.5, 1)));
     for (const part of pult.model.parts) {
       const d = new Geo();
       d.snow = 0;
       part.draw(d);
-      const o = new THREE.Mesh(d.build(), roomMaterial(1.5));
+      const o = new THREE.Mesh(d.build(), roomMaterial(1.5, 1));
       setPose(o, part);
       this.desk.add(o);
       this.moving.push([part, o]);
@@ -113,7 +116,7 @@ export class Room {
       sgeo,
       new THREE.ShaderMaterial({
         uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: 'attribute float aS; varying float vS; void main(){ vS=aS; vec4 m=modelViewMatrix*vec4(position,1.0); gl_PointSize=aS*520.0/-m.z; gl_Position=projectionMatrix*m; }',
+        vertexShader: 'attribute float aS; varying float vS; void main(){ vS=cameraPosition.z<position.z?0.0:aS; vec4 m=modelViewMatrix*vec4(position,1.0); gl_PointSize=vS*520.0/-m.z; gl_Position=projectionMatrix*m; }',
         fragmentShader: 'uniform float uNight; varying float vS; void main(){ vec2 p=gl_PointCoord-0.5; float d=length(p); float a=(1.0-smoothstep(0.0,0.5,d)); gl_FragColor=vec4(vec3(0.35,1.0,0.62)*a*a*uNight*(vS>3.0?0.9:0.35),1.0); }',
       }),
     );
@@ -122,7 +125,7 @@ export class Room {
     this.cat = new Katze(quality);
     const seat = new Geo();
     bank(seat);
-    const bench = new THREE.Mesh(seat.build(), roomMaterial());
+    const bench = new THREE.Mesh(seat.build(), roomMaterial(1, 1));
     for (const o of [this.cat.group, bench]) {
       o.position.set(...KATZENPLATZ.at);
       o.rotation.y = KATZENPLATZ.ry;

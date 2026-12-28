@@ -4,15 +4,17 @@ import { Path, pose } from '../../core/path.ts';
 import { boundsOf, distanceTo, regionAt, type Built, type RegionKey } from './regions.ts';
 import { BLEND, type RegionHeight } from './height.ts';
 import { Nearby, inSpan, landRoads, ring, ringCrossings } from './network.ts';
-import { CREEK, SIEVE, SIEVE_PATH, ZIPPER } from './shapes.ts';
+import { CREEK, RIBBON, RIBBON_DIP, RIBBON_HALF, SIEVE, SIEVE_PATH, ZIPPER } from './shapes.ts';
 
-const creek = new Path(CREEK);
+const creek = new Path(CREEK), ribbon = new Path(RIBBON);
 /** Ebene Bauflächen: Mitte, halbe Ausdehnung, Höhe. Dahinter läuft das Gelände auf `soft` Einheiten aus. */
 export type Pad = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly rx: number; readonly rz: number; readonly y: number; readonly soft: number };
 const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y: number, soft = 8): Pad => ({ region, x, z, rx, rz, y, soft });
 export const pads: readonly Pad[] = [
   pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
   pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
+  // Ebener Gipfel unter der Salzlampe: Ihr Holzfuß steht frei, kein Grat schneidet ihn.
+  pad('gipsgebirge', 86, -206, 7.5, 6.5, 40, 5),
   pad('gipsgebirge', 31.5, -157, 5.5, 5.5, 8, 5), pad('gipsgebirge', 1.2, -193.1, 7.8, 5.9, 38.8, 5), pad('gipsgebirge', 150, -171.5, 6.5, 7, 9, 5),
   pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 253, -152, 24, 7, 0), pad('glutwinkel', 304, -170, 30, 26, 0), pad('glutwinkel', 347, -148, 20, 16, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 293.5, -125.5, 4.5, 7.5, 0, 5), pad('glutwinkel', 345, -200, 9, 8, 0.6),
   pad('wollweiden', -218, 108, 10, 8, 0, 22), pad('wollweiden', -236, 135.5, 21, 16.5, 0), pad('wollweiden', -174, 125, 24, 9, 1), pad('wollweiden', -139, 141, 5, 6.5, 0), pad('wollweiden', -262, 174, 29, 15.5, 0.5, 16),
@@ -27,11 +29,21 @@ export const pads: readonly Pad[] = [
 type Ledge = { readonly line: readonly (readonly [x: number, y: number, z: number])[]; readonly half: number; readonly deep: number };
 const ledges: readonly Ledge[] = [{ line: SIEVE_PATH, half: 1.2, deep: 0 }, { line: ZIPPER.slice(4, 9), half: 5.4, deep: 1.3 }, { line: ZIPPER, half: 3.1, deep: 1.3 }];
 const WALL = 2.2, OPEN = 0.45, BANK = 1.3;
-function onLedge({ line, half, deep }: Ledge, x: number, z: number, h: number): number {
+/** Kasten und Höhen eines Wegs am Berg, um weit Entferntes ohne Abstandssuche zu erledigen */
+const spans = new Map(ledges.map((l) => {
+  const [xs, ys, zs] = [0, 1, 2].map((k) => l.line.map((p) => p[k]!)) as [number[], number[], number[]];
+  return [l, { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), low: Math.min(...ys) - l.deep, high: Math.max(...ys) - l.deep }] as const;
+}));
+function onLedge(ledge: Ledge, x: number, z: number, h: number): number {
+  const { line, half, deep } = ledge, s = spans.get(ledge)!, least = Math.max(s.x0 - x, x - s.x1, s.z0 - z, z - s.z1) - half;
+  // So weit weg liegt `h` sicher zwischen Böschung und Wand.
+  if (least > 0 && h > s.high - least * BANK + 1e-6 && h < s.low + least * OPEN - 1e-6) return h;
   let near = Infinity, y = 0, side = 0;
   for (let i = 1; i < line.length; i++) {
     const [ax, ay, az] = line[i - 1]!, [bx, by, bz] = line[i]!, dx = bx - ax, dz = bz - az;
-    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), pz = az + dz * t, d = Math.hypot(x - ax - dx * t, z - pz);
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), pz = az + dz * t, qx = x - ax - dx * t, qz = z - pz;
+    if (qx * qx + qz * qz > near * near * 1.000001) continue;
+    const d = Math.hypot(qx, qz);
     if (d < near) near = d, y = ay + (by - ay) * t - deep, side = z - pz;
   }
   const over = Math.max(0, near - half);
@@ -65,12 +77,14 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
       if (k === 'stadt' || !built.has(k) || distanceTo(boundsOf('stadt'), x, z) < 1) pin[i] = 1;
       if (crossingsOf(id).some((c) => Math.abs(i * p.step - c.sRoad) < 5) && k !== 'stadt') p.ys[i] = ring.at(crossingsOf(id).reduce((a, c) => (Math.abs(i * p.step - c.sRoad) < Math.abs(i * p.step - a.sRoad) ? c : a)).sRing, pose()).y, pin[i] = 1;
     }
+    const { ys } = p;
     for (let r = 0; r < 1600; r++) {
-      let prev = p.ys[0]!;
-      for (let i = 1; i < p.n - 1; i++) {
-        const cur = p.ys[i]!;
-        if (!pin[i]) p.ys[i] = (prev + cur * 2 + p.ys[i + 1]!) / 4;
+      let prev = ys[0]!, cur = ys[1]!;
+      for (let i = 1; i < pin.length - 1; i++) {
+        const next = ys[i + 1]!;
+        if (!pin[i]) ys[i] = (prev + cur * 2 + next) / 4;
         prev = cur;
+        cur = next;
       }
     }
     return p;
@@ -87,21 +101,29 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
       }
     }
   }
-  const nearRing = new Nearby([ring], 14), nearRoad = new Nearby(roads, 14), hit = { d: 0, path: 0, i: 0 };
+  const nearRing = new Nearby([ring], 14), nearRoad = new Nearby(roads, 14), road = { d: 0, path: 0, i: 0 }, hit = { d: 0, path: 0, i: 0 };
   const creekX = Math.min(...creek.xs) - 5, creekEnd = Math.max(...creek.xs) + 5, creekZ = Math.min(...creek.zs) - 5, creekLow = Math.max(...creek.zs) + 5;
   const S = boundsOf('stadt'), M = boundsOf('harzmeer');
 
   const of: RegionHeight = (key, x, z) => {
     let h = joined(key, x, z);
     if (key === 'stadt' || !built.has(key)) return h;
+    const byRoad = nearRoad.find(x, z, road) && !landRoads[road.path]!.pencil, rail = nearRing.find(x, z, hit), byRail = rail && inSpan(ring.xs[hit.i]!, ring.zs[hit.i]!)?.kind !== 'tunnel';
+    const byCreek = key === 'wollweiden' && x > creekX && x < creekEnd && z > creekZ && z < creekLow;
+    if (!byRoad && !rail && !byCreek) return h;
     // Bis an die Stadtgrenze gleicht nichts an; der Damm beginnt erst dahinter.
     const free = smooth(0.2, 2.6, distanceTo(S, x, z));
     // Ins Meer hinein trägt der Damm bis zum Brückenkopf, darunter fällt er ab.
     const land = key === 'harzmeer' ? smooth(BLEND, 6, Math.min(x - M.x0, M.x1 - x)) : 1;
     if (free * land === 0) return h;
-    if (nearRoad.find(x, z, hit) && !landRoads[hit.path]!.pencil) h = lerp(roads[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3.6, 13, hit.d)) * free * land);
-    if (nearRing.find(x, z, hit) && inSpan(ring.xs[hit.i]!, ring.zs[hit.i]!)?.kind !== 'tunnel') h = lerp(ring.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
-    if (key === 'wollweiden' && x > creekX && x < creekEnd && z > creekZ && z < creekLow) for (let i = 0; i < creek.n; i += 4) {
+    if (byRoad) h = lerp(roads[road.path]!.ys[road.i]!, h, 1 - (1 - smooth(3.6, 13, road.d)) * free * land);
+    if (byRail) h = lerp(ring.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
+    // Rinne für das Lesebändchen, nur unter dem Gleis
+    if (key === 'buecherkuppen' && nearRing.find(x, z, hit) && hit.d < 9) {
+      const under = smooth(9, 3.4, hit.d), { d } = ribbon.nearest(x, z);
+      if (d < RIBBON_HALF + 1.6) h -= RIBBON_DIP * under * smooth(RIBBON_HALF + 1.6, RIBBON_HALF + 0.3, d);
+    }
+    if (byCreek) for (let i = 0; i < creek.n; i += 4) {
       const d = Math.hypot(creek.xs[i]! - x, creek.zs[i]! - z);
       if (d < 5) return h - 1.1 * smooth(5, 1.5, d) * smooth(0, 14, M.x0 - x);
     }

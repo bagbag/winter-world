@@ -86,9 +86,9 @@ export function buildRooms(): Rooms {
   conveyor(base, [[LIFT[0], LIFT_TOP, LIFT[1] - 0.62], [LIFT[0], LIFT_TOP, 64.2]], F[1]);
 
   /* Rutschen */
-  const chute = (pts: number[][], c: number, lip: number) => {
-    base.add(sweep(pts, [[-0.62, 0.3], [-0.54, 0.3], [-0.54, -0.02], [0.54, -0.02], [0.54, 0.3], [0.62, 0.3], [0.62, -0.1], [-0.62, -0.1]]), 0, 0, 0, 1, 1, 1, c, { snow: 0.8 });
-    for (const s of [-0.58, 0.58]) base.add(sweep(pts, [[s - 0.06, 0.29], [s - 0.06, 0.37], [s + 0.06, 0.37], [s + 0.06, 0.29]].reverse() as [number, number][]), 0, 0, 0, 1, 1, 1, lip, { snow: 0.6 });
+  const chute = (pts: number[][], c: number, lip: number, w = 0.56) => {
+    base.add(sweep(pts, [[-w - 0.08, 0.3], [-w, 0.3], [-w, -0.02], [w, -0.02], [w, 0.3], [w + 0.08, 0.3], [w + 0.08, -0.1], [-w - 0.08, -0.1]]), 0, 0, 0, 1, 1, 1, c, { snow: 0.8 });
+    for (const s of [-w - 0.04, w + 0.04]) base.add(sweep(pts, [[s - 0.06, 0.29], [s - 0.06, 0.37], [s + 0.06, 0.37], [s + 0.06, 0.29]].reverse() as [number, number][]), 0, 0, 0, 1, 1, 1, lip, { snow: 0.6 });
   };
   const s1 = track(['rutsche1', 'rutsche2']);
   chute(s1.filter((p) => p[0] > -112 || p[2] < LINE_Z - 0.65), 0x2f8f8a, 0xf2c14e);
@@ -96,7 +96,8 @@ export function buildRooms(): Rooms {
     const i = s1.findIndex((p) => p[0] < x), a = s1[i - 1]!, b = s1[i]!, k = (x - a[0]) / (b[0] - a[0]), y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
     for (const s of [-1, 1]) base.beam([x, y - 0.1, z + s * 0.6], [x, 10, z + s * 0.66], 0.035, IRON);
   }
-  chute(track(['wendel']), 0xd0443c, CREAM);
+  // Etwas breiter: In der engen Kurve ragen die Ecken der Kartons weiter hinaus
+  chute(track(['wendel']), 0xd0443c, CREAM, 0.6);
   base.cyl(0.2, 0.2, F[2] + 0.9 - F[0], SPIRAL.x, F[0], SPIRAL.z, CREAM, { snow: 0.5 }, 14);
   base.ball(0.34, SPIRAL.x, F[2] + 1.05, SPIRAL.z, BRASS, { snow: 1 }, 14);
   for (let i = 0; i < 20; i++) near.box(0.42, 0.1, 0.42, SPIRAL.x, F[0] + 0.3 + i * 0.55, SPIRAL.z, RED, { ry: i * 0.5 });
@@ -133,6 +134,7 @@ export function buildRooms(): Rooms {
   bow0(base, near);
   pack0(base, near);
   test0(base, near);
+  signs(base);
   exterior(outside);
   festive(near);
   mess(near);
@@ -858,6 +860,67 @@ function pack0(g: Geo, n: Geo): void {
   for (const s of [-1, 1]) n.torus(0.06, 0.015, -80.6 + s * 0.06, y + 0.78, 73.85, RED, { rx: HALF });
   // Zeitungsstapel für den Notfall
   for (let i = 0; i < 7; i++) g.box(0.8, 0.07, 0.6, -85.3, y + i * 0.075, 73.5, i % 2 ? 0xd9d5ca : 0xc2beb2, { ry: ((i * 7) % 5) * 0.04 });
+}
+/** Emailleschild an zwei Ketten vor der Rückwand. `draw` malt um die Schildmitte, flach auf z = 0. */
+function plate(g: Geo, x: number, y: number, drop: number, c: number, draw: (g: Geo) => void, w = 1.55): void {
+  const h = w * 0.84, size = w / 1.55;
+  const z = Z0 + 0.42;
+  g.box(w, h, 0.06, x, y - h / 2, z, c, { snow: 0.6 });
+  g.box(w - 0.14, h - 0.14, 0.07, x, y - h / 2 + 0.07, z + 0.004, 0xfffaf0, { snow: 0.6 });
+  for (const s of [-1, 1]) {
+    for (let k = 0; k * 0.12 < drop; k++) g.torus(0.045, 0.012, x + s * (w / 2 - 0.16), y + h / 2 + 0.05 + k * 0.12, z, BRASS, { ry: k % 2 ? HALF : 0 });
+    g.ball(0.035, x + s * (w / 2 - 0.16), y + h / 2 - 0.07, z + 0.05, BRASS, {}, 7);
+  }
+  g.at(x, y, z + 0.045, 0, () => draw(g), size);
+}
+/** Was in diesem Raum mit dem Geschenk geschieht, als Bild. Prüfung und Aufzug haben ihre Tafel schon. */
+function signs(g: Geo): void {
+  const flat = { snow: 0.4 } as const;
+  // Wunschbrief mit Herz
+  plate(g, -75.05, FLOOR[3] + 2.95, 0.95, 0xc23a30, (o) => {
+    o.box(1, 0.66, 0.03, 0, -0.33, 0, 0xf2d9a4, flat);
+    for (const s of [-1, 1]) o.box(0.62, 0.035, 0.03, s * 0.25, 0.1, 0.018, 0xa9834c, { rz: s * 0.6, ...flat });
+    for (const s of [-1, 1]) o.ball(0.11, s * 0.075, 0, 0.03, RED, { sz: 0.25, ...flat }, 12);
+    o.cone(0.165, 0.2, 0, -0.21, 0.03, RED, { rx: Math.PI, sz: 0.2, ...flat }, 14);
+  });
+  // Sägeblatt
+  plate(g, -99.2, FLOOR[2] + 2.6, 1.1, 0x3d7a5a, (o) => {
+    o.cyl(0.4, 0.4, 0.03, 0, 0, 0, 0x8f9aa3, { rx: HALF, ...flat }, 24);
+    for (let i = 0; i < 14; i++) o.cone(0.075, 0.14, Math.sin((i / 14) * TAU) * 0.43, Math.cos((i / 14) * TAU) * 0.43 - 0.07, 0.015, 0x8f9aa3, { rz: -(i / 14) * TAU + 0.3, sz: 0.2, ...flat }, 4);
+    o.cyl(0.13, 0.13, 0.05, 0, 0, 0, RED, { rx: HALF, ...flat }, 14);
+  }, 1.7);
+  // Nadel mit Faden und Knopf
+  plate(g, -87.1, FLOOR[2] + 2.7, 0.95, 0xc75c7a, (o) => {
+    o.beam([-0.42, -0.4, 0.01], [0.36, 0.38, 0.01], 0.032, 0x77828c, flat);
+    o.torus(0.075, 0.022, 0.41, 0.43, 0.01, 0x77828c, flat);
+    let q: readonly number[] = [0.41, 0.43, 0.03];
+    for (let i = 1; i <= 14; i++) {
+      const u = i / 14, e = [0.41 - u * 0.86, 0.43 - Math.sin(u * 9) * 0.13 - u * 0.12, 0.03];
+      o.beam(q, e, 0.02, RED, flat);
+      q = e;
+    }
+    o.cyl(0.19, 0.19, 0.04, 0.3, -0.26, 0, 0x4a90d8, { rx: HALF, ...flat }, 18);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) o.ball(0.032, 0.3 + a * 0.06, -0.26 + b * 0.06, 0.04, 0x1f3f66, { sz: 0.4, ...flat }, 6);
+  }, 1.75);
+  // Farbtopf mit Pinsel
+  plate(g, -82.1, FLOOR[2] + 2.65, 0.95, 0x3f86d0, (o) => {
+    o.box(0.62, 0.46, 0.03, -0.08, -0.5, 0, 0x9fb0ba, flat);
+    o.box(0.7, 0.16, 0.035, -0.08, -0.1, 0, RED, flat);
+    for (const [x, h] of [[-0.3, 0.22], [-0.05, 0.12], [0.14, 0.28]] as const) {
+      o.box(0.1, h, 0.036, x, -0.08 - h, 0, RED, flat);
+      o.ball(0.05, x, -0.08 - h, 0.018, RED, { sz: 0.35, ...flat }, 8);
+    }
+    o.beam([0.05, 0.02, 0.02], [0.4, 0.46, 0.02], 0.035, 0xb98448, flat);
+    o.ball(0.1, 0.02, 0, 0.02, 0xf4cc3e, { sz: 0.3, sy: 1.3, rz: -0.65, ...flat }, 10);
+  }, 1.85);
+  // Schleife
+  plate(g, -96.75, FLOOR[0] + 2.75, 0.95, 0x8a62b0, (o) => {
+    for (const s of [-1, 1]) {
+      o.torus(0.19, 0.075, s * 0.26, 0.06, 0.02, WARE.band, { sx: 1.3, sz: 0.35, ...flat });
+      o.box(0.13, 0.42, 0.03, s * 0.17, -0.5, 0.01, WARE.band, { rz: s * 0.4, ...flat });
+    }
+    o.ball(0.12, 0, 0.05, 0.03, 0xb02420, { sz: 0.5, ...flat }, 12);
+  });
 }
 function test0(g: Geo, n: Geo): void {
   const y = FLOOR[0], [px, py, pz] = PODIUM;

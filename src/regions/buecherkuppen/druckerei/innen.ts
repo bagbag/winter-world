@@ -312,8 +312,8 @@ export const stuben: Model<HausState> = {
   },
   lamps: [], windows: [], smokes: [],
   signs: [
-    { text: 'stimmt', w: 0.42, h: 0.11, o: { bg: '#eceade', fg: '#23201b', border: '', px: 380 }, at: [RM - 0.37, F + 0.865, 0.985], ry: 0 },
-    { text: 'klingt gut', w: 0.42, h: 0.11, o: { bg: '#eceade', fg: '#23201b', border: '', px: 380 }, at: [RM + 1.07, F + 0.865, 0.985], ry: 0 },
+    { text: 'stimmt', w: 0.42, h: 0.11, o: { bg: '#8f8a78', fg: '#0c0a08', border: '', px: 380, lamp: 0.35 }, at: [RM - 0.37, F + 0.865, 0.985], ry: 0 },
+    { text: 'klingt gut', w: 0.42, h: 0.11, o: { bg: '#8f8a78', fg: '#0c0a08', border: '', px: 380, lamp: 0.35 }, at: [RM + 1.07, F + 0.865, 0.985], ry: 0 },
   ],
 };
 /** `stuben.detail` in Häppchen */

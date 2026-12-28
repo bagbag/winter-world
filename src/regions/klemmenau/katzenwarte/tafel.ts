@@ -18,6 +18,10 @@ export const warntafel: Model<TafelState> = {
     }
     g.box(W, 5 * REIHE + 0.36, 0.16, 0, U - 0.1, 0, C.creme, DRY);
     for (let i = 0; i < 5; i++) g.box(W - 0.2, REIHE - 0.08, 0.05, 0, U + 0.13 + i * REIHE, 0.09, FARBE[i]!, { snow: 0, glow: 0.12 });
+    // Rückseite: Rahmen und Streben aus Holz
+    for (const s of [-1, 1]) g.box(0.16, 5 * REIHE + 0.36, 0.09, s * (W / 2 - 0.08), U - 0.1, -0.12, C.holz, DRY);
+    for (const y of [U - 0.1, U + 2.5 * REIHE, U + 5 * REIHE + 0.08]) g.box(W - 0.32, 0.18, 0.09, 0, y, -0.12, C.holz, DRY);
+    for (const [a, b] of [[U + 0.08, U + 2.5 * REIHE], [U + 5 * REIHE + 0.08, U + 2.5 * REIHE + 0.18]] as const) g.beam([-W / 2 + 0.2, a, -0.12], [W / 2 - 0.2, b, -0.12], 0.05, C.holz, DRY);
     g.roof(W + 0.9, 0.55, 1, 0, U + 5 * REIHE + 0.72, 0, C.rot, { snow: 1 });
     g.box(W + 0.3, 0.52, 0.2, 0, U + 5 * REIHE + 0.24, 0, C.platine, DRY);
   },
@@ -59,7 +63,7 @@ export const warntafel: Model<TafelState> = {
   pose: (s) => ({ zeiger: { y: s.stufe * REIHE }, diode: { show: !s.blinkt }, blitz: { show: s.blinkt } }),
   lamps: [{ x: 0, y: 3, z: 1, r: 3.6, color: 0xffd09a, power: 0.45 }],
   windows: [], smokes: [],
-  signs: [{ text: 'KATZENLAGE', w: 2.5, h: 0.42, o: { bg: '#1f5a44', fg: '#f3e6c4', px: 128, border: '' }, at: [0, U + 5 * REIHE + 0.5, 0.115], ry: 0 }],
+  signs: [{ text: 'KATZENLAGE', w: 2.5, h: 0.42, o: { bg: '#1f5a44', fg: '#f3e6c4', px: 128, border: '' }, at: [0, U + 5 * REIHE + 0.5, 0.115], ry: 0 }, { text: 'Von hinten schläft sie immer', w: 2.2, h: 0.36, o: { bg: '#f5ecd8', fg: '#573622', px: 110 }, at: [0, U + 3.4 * REIHE, -0.19], ry: Math.PI }],
 };
 function diode(g: Parameters<Model['base']>[0], farbe: number, glow: number): void {
   g.cyl(0.3, 0.3, 0.09, 0, 0, 0, farbe, { snow: 0, glow }, 14);

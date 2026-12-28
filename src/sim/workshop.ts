@@ -14,8 +14,8 @@ export const FLOOR = [-5.1, 0.1, 5.1, 10.1] as const;
 /** Höhe der Rollenbahn über dem Boden */
 export const BELT_H = 0.55;
 export const LINE_Z = 71;
-/** Höhe der Trittbretter an den Arbeitsplätzen */
-export const STEP_UP = 0.3;
+/** Höhe der Tritte an den Arbeitsplätzen. So schauen auch kleine Leute über das Band. */
+export const STEP_UP = 0.72;
 /** Leiter durch alle Etagen, Rutschstange vom Schlafsaal ins Erdgeschoss */
 export const LADDER: readonly [number, number] = [-85.8, 66.2];
 export const POLE: readonly [number, number] = [-87.1, 66.5];
@@ -30,8 +30,8 @@ export const BOX: V3 = [-70.2, FLOOR[0], 73.4];
 export const bed = (i: number): V3 => [-96.4 + (i % 5) * 1.98, FLOOR[1] + 0.4 + Math.floor(i / 5) * 1.35, 66];
 export const SEATS: readonly (readonly [number, number, number])[] = [[-83.4, 71.6, Math.PI / 2], [-80.6, 71.6, -Math.PI / 2], [-82.7, 70.2, 0.35], [-81.3, 70.2, -0.35]];
 const Y = FLOOR.map((f) => f + BELT_H) as [number, number, number, number];
-/** Mindestabstand zweier Kartons auf derselben Bahn */
-export const GAP = 1.25;
+/** Mindestabstand zweier Kartons auf derselben Bahn. So weit, dass sie sich auch in den Kurven nicht berühren. */
+export const GAP = 1.65;
 
 /** Räumlicher Streckenzug mit Bogenlänge */
 export class Track {
@@ -60,7 +60,7 @@ export class Track {
 export type StationId = 'post' | 'lesen' | 'plan' | 'kran' | 'säge' | 'drehbank' | 'leim' | 'nähen' | 'stopfen' | 'dusche' | 'malen' | 'test' | 'packen' | 'schleife' | 'siegel';
 export type PostId = 'lesen' | 'planen' | 'holz' | 'nähen' | 'malen' | 'testen' | 'packen';
 export type Station = { id: StationId; x: number; z: number; floor: number; post: PostId | null; /** Standplatz des Wichtels */ at: readonly [number, number]; time: number | Partial<Record<ToyKind, number>> };
-export type Leg = { id: string; track: Track; v: number; next: (k: ToyKind) => string; station?: Station; /** nur ein Karton im ganzen Abschnitt */ lock?: string };
+export type Leg = { id: string; track: Track; v: number; next: (k: ToyKind) => string; station?: Station; /** nur ein Karton im ganzen Abschnitt */ lock?: string; /** Abstand beim Einbiegen: Um eine scharfe Ecke kommen sich Kartons näher als auf gerader Bahn. */ gap: number };
 
 const wood = (k: ToyKind): boolean => k !== 'teddy' && k !== 'drachen';
 const st = (id: StationId, x: number, floor: number, post: PostId | null, dx: number, time: Station['time'], dz = 0): Station => ({ id, x, z: LINE_Z, floor, post, at: [x + dx, 69.5 + dz], time });
@@ -72,9 +72,9 @@ const spiral: V3[] = Array.from({ length: 81 }, (_, i) => {
 /** Weg eines Geschenks, flussabwärts sortiert. Jeder Karton steht immer auf genau einem Abschnitt. */
 export const LEGS: Leg[] = (() => {
   const out: Leg[] = [];
-  const add = (id: string, next: string | ((k: ToyKind) => string), v: number, pts: V3[], o: { station?: Station; lock?: string; round?: number } = {}) =>
-    void out.push({ id, track: new Track(pts, o.round ?? 0), v, next: typeof next === 'string' ? () => next : next, station: o.station, lock: o.lock });
-  const line = (id: string, next: string, f: number, a: number, s: Station, lock?: string) => add(id, next, 1.5, [[a, Y[f]!, LINE_Z], [s.x, Y[f]!, LINE_Z]], { station: s, lock });
+  const add = (id: string, next: string | ((k: ToyKind) => string), v: number, pts: V3[], o: { station?: Station; lock?: string; round?: number; gap?: number } = {}) =>
+    void out.push({ id, track: new Track(pts, o.round ?? 0), v, next: typeof next === 'string' ? () => next : next, station: o.station, lock: o.lock, gap: o.gap ?? GAP });
+  const line = (id: string, next: string, f: number, a: number, s: Station, gap?: number) => add(id, next, 1.5, [[a, Y[f]!, LINE_Z], [s.x, Y[f]!, LINE_Z]], { station: s, gap });
   const [fx, fy, fz] = FUNNEL;
   add('himmel', 'rohr', 2.6, [[fx + 9, fy + 9, fz + 4.5], [fx + 3, fy + 5.5, fz + 2], [fx, fy + 2.4, fz], [fx, fy, fz]], { round: 3 });
   add('rohr', 'd1', 5.5, [[fx, fy, fz], [fx, FLOOR[3] + 3.4, fz], [fx, FLOOR[3] + 2.4, fz - 1], [fx, FLOOR[3] + 2.2, LINE_Z + 0.4], [fx, FLOOR[3] + 1.7, LINE_Z], [fx, Y[3], LINE_Z]], { round: 2, station: st('post', fx, 3, null, 0, 3.6) });
@@ -85,7 +85,7 @@ export const LEGS: Leg[] = (() => {
   const trap: V3 = [-97.9, 8.75, 72.7];
   add('rutsche1', (k) => (wood(k) ? 'rutsche2' : 'ballon'), 2.6, [[-93.6, Y[3], LINE_Z], [-94.3, Y[3] - 0.1, LINE_Z], [-96.2, 9.1, 72.5], [-97, 8.85, 72.7], trap], { round: 3 });
   add('rutsche2', 'c1', 2.8, [trap, [-100.2, 8.45, 72.3], [-102.4, 8.2, 67.2], [-109.6, 7.45, 67], [-112.4, 6, 67.1], [-113, Y[2], 68.8], [-113, Y[2], LINE_Z]], { round: 3 });
-  line('c1', 'c2', 2, -113, st('säge', -109.4, 2, 'holz', 1.5, { bahn: 5, haus: 5, steine: 6, pferd: 5 }));
+  line('c1', 'c2', 2, -113, st('säge', -109.4, 2, 'holz', 1.5, { bahn: 5, haus: 5, steine: 6, pferd: 5 }), GAP + 0.45);
   line('c2', 'c3', 2, -109.4, st('drehbank', -105.9, 2, 'holz', 1.5, { kreisel: 8, bahn: 4 }));
   line('c3', 'c4', 2, -105.9, st('leim', -102.6, 2, 'holz', 1.5, { bahn: 5, haus: 6, pferd: 6 }));
   add('c4', 'c5', 1.5, [[-102.6, Y[2], LINE_Z], [-96.4, Y[2], LINE_Z]], { lock: 'landeplatz' });
@@ -99,8 +99,8 @@ export const LEGS: Leg[] = (() => {
   const zb = SPIRAL.z - SPIRAL.r;
   add('a1', 'a2', 1.5, [[SPIRAL.x, Y[0], zb], [-68.4, Y[0], zb], [-69.8, Y[0], LINE_Z], [PODIUM[0], Y[0], LINE_Z]], { round: 2, station: st('test', PODIUM[0], 0, 'testen', -1.5, 12, -0.3) });
   line('a2', 'a3', 0, PODIUM[0], st('packen', -83, 0, null, 0, 6));
-  line('a3', 'a4', 0, -83, st('schleife', -89, 0, 'packen', 1.5, 6));
-  line('a4', 'a5', 0, -89, st('siegel', -93.6, 0, 'packen', 1.4, 4));
+  line('a3', 'a4', 0, -83, st('schleife', -89, 0, 'packen', 2.1, 6));
+  line('a4', 'a5', 0, -89, st('siegel', -93.6, 0, null, 0, 4));
   add('a5', 'aufzug', 1.5, [[-93.6, Y[0], LINE_Z], [-98.4, Y[0], LINE_Z], [LIFT[0], Y[0], LINE_Z - 0.6], [LIFT[0], Y[0], LIFT[1] + GAP]], { round: 1 });
   add('aufzug', '', 1.6, [[LIFT[0], Y[0], LIFT[1] + GAP], [LIFT[0], Y[0], LIFT[1]], [LIFT[0], LIFT_TOP, LIFT[1]]], { lock: 'aufzug' });
   return out;
@@ -125,7 +125,6 @@ const WERK: Partial<Record<StationId, (k: ToyKind) => string>> = {
   malen: (k) => `malt ${EIN[k]} an`,
   test: (k) => PROBE[k],
   schleife: () => 'bindet eine Schleife und verrät nicht, was drin ist',
-  siegel: () => 'drückt das Siegel auf. Jetzt wird nicht mehr geguckt',
 };
 /** Laufende Klänge und Meldungen beim Arbeitsbeginn einer Station */
 const CUE: Record<StationId, string> = {
@@ -159,6 +158,10 @@ const CREW: [string, PostId, ElfLook, number][] = [
 ];
 /** Abstand, den alle halten; der Kittel ist am Saum 0,56 breit. */
 const BODY = 0.6;
+/** So weit hinter dem Arbeitsplatz beginnt der Sprung auf den Tritt. */
+const TREAD = 0.85;
+/** So viele Stunden je Sekunde darf die Uhr laufen, ohne dass jemand den Anschluss verliert. Der Gang „eilt“ bleibt knapp darunter. */
+const RUSH = 0.24;
 /** Rechtsverkehr im Gang hinter den Bahnen: z nach links, z nach rechts. Die Zwischenwände reichen bis 67,34. */
 const LANES: readonly (readonly [number, number])[] = [[67.68, 68.3], [68.9, 69.52], [67.68, 68.3], [67.68, 68.3]];
 /** So weit darf man beim Ausweichen nach hinten und vorn */
@@ -213,6 +216,11 @@ export class Factory {
   private seats = new Set<number>();
   private idle = 90;
   private turn = 0;
+  /** Stunde beim letzten Schritt und wie viele Stunden die Uhr den Wichteln davongelaufen ist */
+  private clock = -1;
+  private ahead = 0;
+  /** Neuer Tagesablauf je Wichtel, für den Start und nach einem Sprung der Uhr */
+  private readonly routines: (() => Script)[] = [];
 
   constructor(w: World) {
     this.w = w;
@@ -226,11 +234,11 @@ export class Factory {
     };
     CREW.forEach(([name, post, look, hue], i) => {
       const e = mk(name, post, look, hue, { post, shift: (i % 2) as 0 | 1, bed: i });
-      e.script = this.life(e);
+      this.routines.push(() => this.life(e));
     });
     const res = (name: string, job: string, look: ElfLook, hue: number, fn: (e: Elf) => Script, o: Partial<Elf> = {}) => {
       const e = mk(name, job, look, hue, o);
-      e.script = fn(e);
+      this.routines.push(() => fn(e));
       return e;
     };
     res('Ruß', 'Kesselmeister', 'bart', 0.07, (e) => this.stoker(e));
@@ -240,6 +248,7 @@ export class Factory {
     this.apprentice = res('Krümel', 'Lehrling', 'jung', 0.3, (e) => this.trainee(e));
     res('Rampus', 'Verlader', 'bart', 0.12, (e) => this.loader(e, -82));
     res('Karla', 'Verladerin', 'zopf', 0.7, (e) => this.loader(e, -75));
+    this.reseat();
   }
 
   /* ---------------------------------------------------------- Schnittstelle */
@@ -300,7 +309,7 @@ export class Factory {
   }
   private free(i: number, k: ToyKind): boolean {
     const leg = LEGS[i]!;
-    if (this.tail(i) < GAP - 1e-6) return false;
+    if (this.tail(i) < leg.gap - 1e-6) return false;
     if (!leg.lock) return true;
     if (LEGS.some((l, j) => l.lock === leg.lock && this.tail(j) < Infinity)) return false;
     if (leg.id === 'aufzug') return this.cabin - Y[0] < 0.01;
@@ -314,13 +323,13 @@ export class Factory {
       let max = -1;
       for (const p of this.on(i)) {
         const next = leg.next(p.kind);
-        if (max < 0) max = leg.station || !next ? L : L + Math.min(0, this.tail(legNo(next)) - GAP);
+        if (max < 0) max = leg.station || !next ? L : L + Math.min(0, this.tail(legNo(next)) - LEGS[legNo(next)]!.gap);
         const n = Math.max(p.d, Math.min(max, p.d + leg.v * dt));
         if (n > p.d + 1e-5) moving = 1;
         p.d = n;
         max = n - GAP;
         if (n < L - 1e-6) continue;
-        const s = leg.station, need = s ? stationTime(s, p.kind) * (s.id === 'schleife' && p.oops ? 1.9 : 1) : 0;
+        const s = leg.station, need = s ? stationTime(s, p.kind) * (s.id === 'schleife' && p.oops ? 3 : 1) : 0;
         if (s && need > 0 && p.u < 1) {
           if (!manned(s)) continue;
           if (p.u === 0) this.begin(p, s);
@@ -394,9 +403,30 @@ export class Factory {
     return p && this.station(p) ? p : null;
   }
 
+  /** Alle beginnen da, wo sie zu dieser Stunde sein müssen. */
+  private reseat(): void {
+    this.ways = { leiter: { by: -1, line: [] }, stange: { by: -1, line: [] } };
+    this.seats.clear();
+    this.cocoa = this.topRun = this.surprise = -1;
+    this.elves.forEach((e, i) => {
+      Object.assign(e, { script: this.routines[i]!(), ready: false, station: null, asleep: false, solid: true, dest: null, slot: null, pose: 'steh', hold: '', note: '' } satisfies Partial<Elf>);
+    });
+  }
+  /** Springt oder rast die Uhr, kommt niemand zu Fuß hinterher. Danach stehen alle gleich richtig. */
+  private keepTime(dt: number): void {
+    const h = this.w.hour, passed = this.clock < 0 ? 0 : (h - this.clock + 24) % 24, fair = dt * RUSH;
+    this.clock = h;
+    if (passed > fair) this.ahead += passed - fair;
+    else if (this.ahead > 0.25) {
+      this.ahead = 0;
+      this.reseat();
+    }
+  }
+
   step(dt: number): void {
     const w = this.w, h = w.hour;
     if (!this.started) this.prewarm();
+    this.keepTime(dt);
     for (const k of ['whistle', 'cocoa', 'topRun', 'surprise'] as const) if (this[k] >= 0) this[k] += dt;
     if (this.whistle > 3.4) this.whistle = -1;
     if (this.cocoa > 13) this.cocoa = -1;
@@ -541,13 +571,13 @@ export class Factory {
     yield* this.to(e, e.x, LANES[floor]![0], 1.9, 0.12);
     this.ways[way].by = -1;
   }
-  private *go(e: Elf, floor: number, x: number, z: number): Script {
+  /** `claim` hält einen anderen Platz frei als den Punkt, an dem der Weg endet. */
+  private *go(e: Elf, floor: number, x: number, z: number, claim: Spot = { floor, x, z }): Script {
     e.hold = e.hold === 'laterne' ? 'laterne' : '';
     e.pose = 'steh';
-    const dest = { floor, x, z };
-    while (!this.vacant(e, dest)) yield;
-    e.dest = dest;
-    if (e.y !== FLOOR[e.floor]) yield* this.rise(e, FLOOR[e.floor]!, 1.6, 'steh');
+    while (!this.vacant(e, claim)) yield;
+    e.dest = claim;
+    if (e.y !== FLOOR[e.floor]) yield* this.hop(e, e.z - TREAD, FLOOR[e.floor]!);
     if (e.floor === 1 && floor === 0) {
       yield* this.board(e, 'stange');
       yield* this.rise(e, FLOOR[0], 3.6, 'rutscht');
@@ -562,6 +592,18 @@ export class Factory {
       yield* this.lane(e, x);
     }
     yield* this.to(e, x, z);
+  }
+  /** Auf den Tritt oder wieder hinunter, sobald dort niemand steht */
+  private *hop(e: Elf, z: number, y: number): Script {
+    while (!this.clear(e, e.x, z)) yield;
+    const z0 = e.z, y0 = e.y, t0 = this.w.time;
+    for (let k = 0; k < 1; ) {
+      yield;
+      k = Math.min(1, (this.w.time - t0) / 0.4);
+      e.z = lerp(z0, z, k);
+      e.y = lerp(y0, y, k) + Math.sin(k * Math.PI) * 0.3;
+    }
+    e.y = y;
   }
   /** Vom Boden ins eigene Bett */
   private *toBed(e: Elf): Script {
@@ -611,6 +653,11 @@ export class Factory {
       const s = this.pick(e);
       const at = { floor: s.floor, x: s.at[0], z: s.at[1] }, q = this.vacant(e, at) ? at : this.relief(s);
       this.put(e, q.floor, q.x, q.z);
+      if (q === at) {
+        e.ready = true;
+        e.station = s.id;
+        this.labour(e, s, this.at(s.id));
+      }
     } else if (tired()) {
       this.lieDown(e);
       while (tired()) yield;
@@ -638,8 +685,11 @@ export class Factory {
               yield* this.w.wait(1.2);
               continue;
             }
-            yield* this.go(e, s.floor, s.at[0], s.at[1]);
-            if (s.id !== 'test') yield* this.rise(e, FLOOR[s.floor]! + STEP_UP, 1.6, 'steh');
+            if (s.id === 'test') yield* this.go(e, s.floor, s.at[0], s.at[1]);
+            else {
+              yield* this.go(e, s.floor, s.at[0], s.at[1] - TREAD, at);
+              yield* this.hop(e, s.at[1], FLOOR[s.floor]! + STEP_UP);
+            }
           }
           e.ready = true;
           e.station = s.id;

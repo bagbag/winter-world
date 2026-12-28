@@ -258,6 +258,9 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .ort .klein { min-width: 2.875rem; min-height: 2.875rem; padding: 0; justify-content: center; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
 .stellpult .ort .klein .bild svg { width: 1.75rem; height: 1.75rem; }
 .stellpult .ort b:not(.nurlaut) { max-width: 6.75rem; padding: 1px 5px; border-radius: 2px; background: var(--pult); font-size: .875rem; font-weight: 600; line-height: 1.1; }
+.stellpult .ort.wort { min-height: 2.75rem; align-content: center; }
+.stellpult .ort.wort b { padding-block: 3px; }
+.stellpult .weiche.wort b { color: var(--lampe); }
 .stellpult .weiche .klein { background: #171e1c; color: var(--lampe); }
 .stellpult .weiche[data-stand='1'] .klein .bild { scale: -1 1; }
 .stellpult .weiche[data-stand='2'] .klein .bild { rotate: 90deg; }

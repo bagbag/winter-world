@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RegionLife } from '../src/regions/contract.ts';
 import type { Person } from '../src/sim/people.ts';
+import type { Acting, Stand } from '../src/sim/visit.ts';
 import type { World } from '../src/sim/world.ts';
 
 /** Das Gipsgebirge in der echten Welt. Es muss in den Listen stehen, bevor Lageplan und Simulation entstehen, deshalb erst dann die Importe. Geprüft werden Zusagen, keine Zufallsfolge. */
@@ -13,7 +14,7 @@ const { floorAt, heightAt, inRect, poi, walk } = await import('../src/world/layo
 const { plan } = await import('../src/regions/gipsgebirge/plan.ts');
 const { World: Welt } = await import('../src/sim/world.ts');
 const { quarterOf } = await import('../src/world/compose.ts');
-const { FAHRERSTAND, SITZE } = await import('../src/regions/gipsgebirge/reissverschlussbahn/masse.ts');
+const { FAHRERSTAND, SITZE, STEIG } = await import('../src/regions/gipsgebirge/reissverschlussbahn/masse.ts');
 const { imWagen, haelt } = await import('../src/regions/gipsgebirge/reissverschlussbahn/mitfahren.ts');
 const { laedt, kippt } = await import('../src/regions/gipsgebirge/salzstollen/schicht.ts');
 const { kurbelt } = await import('../src/regions/gipsgebirge/wetteramt/dienst.ts');
@@ -81,6 +82,23 @@ test('Kein Weg führt durch ein Bauwerk oder über eine Kante', () => {
     }
   }
   assert.deepEqual([...fehler].slice(0, 5), []);
+});
+
+test('Wer die Bahn verpasst hat, wartet oben, bis sie wieder da ist, und fährt dann mit', () => {
+  const w = new Welt(), p = wer(w, 'Josefine Grat'), offer = Object.values(life.districts).flatMap((d) => d.offers ?? []).find((o) => o.id === A('reissverschlussbahn:ausflug'))!;
+  const stand = (offer.room as readonly Stand[])[0]!;
+  Object.assign(p, { x: stand.at[0], z: stand.at[1], y: floorAt(...stand.at), alpha: 1, visible: true, lift: 0 });
+  // Der Wagen steht im Tal und fährt um 15.8 ohne sie herauf.
+  w.hour = 15.6;
+  const a = { world: w, over: () => false, *stay() { yield; }, *line() { yield; } } as unknown as Acting, ablauf = offer.script!(p, a, stand);
+  let gefahren = false;
+  while (w.hour < 19.2 && !ablauf.next().done) {
+    if (haelt(w.hour) !== 'berg' && w.hour < 17.6) assert.ok(Math.hypot(p.x - stand.at[0], p.z - stand.at[1]) < 0.1, `steht um ${w.hour.toFixed(2)} bei ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+    if (haelt(w.hour) === null && w.hour > 17.6) gefahren = weg(p, imWagen(w.hour, { abteil: 1, at: [0, STEIG, 0], ry: 0 })) < 1.6;
+    w.hour += 0.005;
+    w.time += 0.1;
+  }
+  assert.ok(gefahren, 'kam nicht mehr mit');
 });
 
 test('Um 17 Uhr ruft Siebeck die Vorhersage aus, abends ist Feierabend, nachts schlafen alle', { timeout: 7000 }, () => {

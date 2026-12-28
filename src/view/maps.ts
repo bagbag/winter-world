@@ -5,8 +5,13 @@ import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { U } from './material.ts';
 import type { View } from './view.ts';
 
-export type Ink = 'straße' | 'pflaster' | 'kies' | 'strich';
-const CHANNEL: Record<Ink, number> = { straße: 0, pflaster: 1, kies: 2, strich: 3 };
+/**
+ * Vier Kanäle für mehr als vier Zeichen: Pflaster gibt es nur in der Stadt, Kupfer nur auf der Platine und als Lesebändchen
+ * bei den Büchern. Strich ist auf Straßen die Fahrbahnmarkierung. Neben ihnen ist er auf der Platine Aufdruck oder Bohrung,
+ * in der Wolle der zugefrorene Bach und sonst der Fußweg.
+ */
+export type Ink = 'straße' | 'pflaster' | 'kies' | 'strich' | 'kupfer';
+const CHANNEL: Record<Ink, number> = { straße: 0, pflaster: 1, kies: 2, strich: 3, kupfer: 1 };
 /** Reichweite des Abstandsfelds beiderseits einer Kante, in Welteinheiten; auch im Shader (`edge`) */
 export const SPREAD = 0.6;
 /** Kennzeichen für eine Form mit eigener Farbe statt eines Kanals */
@@ -51,6 +56,12 @@ export class Chart {
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-4) continue;
       this.bands.push(a[0], a[1], b[0], b[1], width / 2, (i === 0 ? 1 : 0) + (i === n - 1 ? 2 : 0), ...tint(ink));
     }
+    return this;
+  }
+  /** Runder Punkt: ein Band ohne Länge und ohne stumpfe Enden */
+  dot(x: number, z: number, r: number, ink: Ink | THREE.Color): this {
+    this.colored ||= typeof ink !== 'string';
+    this.bands.push(x, z, x + 0.01, z, r, 0, ...tint(ink));
     return this;
   }
   /** Geschlossene Fläche mit höchstens 64 Ecken, um `round` nach außen verrundet */

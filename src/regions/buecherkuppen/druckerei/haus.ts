@@ -3,10 +3,10 @@ import { KIND } from '../../../view/windows.ts';
 import { kranz, schleife } from '../../einrichtung.ts';
 import type { Model } from '../../model.ts';
 import { blatt, motiv } from './blatt.ts';
-import { hut, hutNah, SCHILD, schriftband, TRAUFE } from './dach.ts';
+import { hut, hutNah, SCHILD, schriftband, schriftbandTitel, TRAUFE } from './dach.ts';
 import { BODEN as F, C, DRY, SEITE, type Flaeche, type P2, ebene, feld, platte, strich, wand, windowAt } from './kit.ts';
-import { buendel, papierrolle } from './kleinteile.ts';
-import { letter } from './schrift.ts';
+import { buendel, buendelTitel, papierrolle } from './kleinteile.ts';
+import { breite, initialen, letter } from './schrift.ts';
 export type { HausState } from './innen.ts';
 
 /*
@@ -100,11 +100,10 @@ const rampe = (g: Geo): void => {
 const vordach = (): Flaeche => (x, y, h) => [X + 0.1 + x, 3.72 - x * 0.12 - Math.sin((x / 4.3) * Math.PI) * 0.22 + h, -2.75 + y];
 
 const halleNah = (g: Geo): void => {
-  // Bleilettern: Kerben, Buchstabe
+  // Bleilettern: Kerben. Die Buchstaben setzt `hausSchrift`.
   for (const s of [-1, 1]) {
     for (const y of [1.2, 1.36, 1.52]) g.box(0.68, 0.05, 0.68, s * X, F + y, Z - 0.1, C.bleiDunkel, DRY);
     g.box(0.6, 1.1, 0.05, s * X, 3.55, Z + 0.22, C.bleiDunkel, DRY);
-    letter(g, s < 0 ? 'T' : 'B', s * X - (s < 0 ? 0.24 : 0.27), 3.85, Z + 0.24, 0.8, 0.05, C.stahl);
   }
   // Sterne aus alten Ausgaben unter dem Balken
   for (let i = 0; i < 6; i++) {
@@ -148,12 +147,13 @@ const redaktionNah = (g: Geo): void => {
   for (let i = 0; i < 4; i++) feld(g, u, 0.7, 4.55 + i * 0.26, i === 3 ? 0.8 : 1.5, 0.08, C.schild, 2, { snow: 0.3 });
 };
 
+const PALETTE = [[-0.42, 0.12, 0.03], [0.34, 0.12, -0.05], [-0.4, 0.49, -0.06], [0.36, 0.49, 0.04], [-0.02, 0.86, 0.3]] as const;
 const rampeNah = (g: Geo): void => {
   // Paletten: Bündel fertig verschnürt, daneben Rollen aus der Mühle
   g.at(6.1, F, -1.6, 0.04, () => {
     for (const z of [-0.5, 0, 0.5]) g.box(1.7, 0.07, 0.16, 0, 0, z, C.holz, DRY);
     for (let i = 0; i < 5; i++) g.box(0.26, 0.05, 1.25, -0.7 + i * 0.35, 0.07, 0, C.holzHell, DRY);
-    for (const [x, y, r] of [[-0.42, 0.12, 0.03], [0.34, 0.12, -0.05], [-0.4, 0.49, -0.06], [0.36, 0.49, 0.04], [-0.02, 0.86, 0.3]] as const) g.at(x, y, 0, r, () => buendel(g, y > 0.4 ? 2 : 1));
+    for (const [x, y, r] of PALETTE) g.at(x, y, 0, r, () => buendel(g, y > 0.4 ? 2 : 1));
   });
   g.at(7.75, F, -1.9, 0.4, () => papierrolle(g, 2));
   g.at(7.5, F, -0.65, 1.1, () => papierrolle(g, 2));
@@ -188,6 +188,11 @@ export const hausNah: readonly ((g: Geo) => void)[] = [halleNah, redaktionNah, (
   for (const y of [0.13, 0.2, 0.27]) g.box(0.012, 0.012, 8.6, 9.004, y, 0.1, C.satz, DRY);
   for (const y of [0.13, 0.2, 0.27]) g.box(18.01, 0.012, 0.012, 0, y, -4.302, C.satz, DRY);
 }];
+const hausSchrift = (g: Geo): void => {
+  schriftbandTitel(g);
+  initialen().forEach((c, i) => letter(g, c, (i ? X : -X) - breite(c, 0.8) / 2, 3.85, Z + 0.24, 0.8, 0.05, C.stahl));
+  g.at(6.1, F, -1.6, 0.04, () => { for (const [x, y, r] of PALETTE) if (y > 0.4) g.at(x, y, 0, r, () => buendelTitel(g)); });
+};
 export const haus: Model<void> = {
   name: 'Druckerei des Tischrand-Boten',
   area: { x0: -10.2, x1: 11, z0: -5, z1: 5.6, top: 9.8 },
@@ -199,6 +204,7 @@ export const haus: Model<void> = {
     hut(g);
     schriftband(g);
   },
+  schrift: hausSchrift,
   detail: (g) => { for (const n of hausNah) n(g); },
   parts: [], pose: () => ({}),
   // Die ersten zwei sind der Schein vor den offenen Fronten und gehören zum Arbeitslicht (`ARBEITSLICHT`), der Rest brennt jede Nacht.

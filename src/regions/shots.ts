@@ -17,9 +17,21 @@ export type Shot = {
   auftakt?: true;
   /** Wovon die Bildunterschrift spricht. null: von nichts Einzelnem. Ohne Angabe gilt der Ort in Bildmitte. */
   about?: Ref | null;
+  /** So viele Sekunden macht sie Pause, ehe sie wiederkommt. */
+  pause?: number;
+  /** Nur gleich nach dieser Einstellung: der nächste Augenblick derselben kleinen Geschichte */
+  nach?: string;
+  /** Kommt mit einem Schnitt statt aus dem Dunkel, sobald sie dran ist. */
+  schnitt?: true;
+  /** Folgt jemandem aus nächster Nähe, der rennt: Die Kamera bleibt dichter dran als sonst. */
+  flink?: true;
+  /** Eignet sich als erster Blick: nah, mit jemandem, der etwas tut */
+  erste?: true;
   /** Ist die Hauptfigur noch im Bild? Sonst endet die Einstellung früher. */
   alive?: (w: World) => boolean;
 };
+/** Nur die Kamera, für Blicke, die auch der erzählte Film benutzt (src/folge) */
+export type Blick = Pick<Shot, 'frame' | 'free' | 'ap'>;
 /** Gewicht allein oder dazu, wie lange die Hauptfigur zu sehen ist */
 type When = Shot['want'] | Pick<Shot, 'want' | 'alive'>;
 const wann = (w: When): Pick<Shot, 'want' | 'alive'> => (typeof w === 'function' ? { want: w } : w);

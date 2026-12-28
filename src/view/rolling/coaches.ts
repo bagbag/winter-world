@@ -1,6 +1,6 @@
 import type { Geo } from '../geo.ts';
 import { bogie, buffers, bulb, hash, head, lathe, lit, pearl, plan, RAIL, rim, rod, shiny, sitter, soft, stander, text, vault, WHEEL, wheelset, type Draw } from './kit.ts';
-import type { Look, Ride } from './types.ts';
+import type { Look, Ride, Seat } from './types.ts';
 
 /*
  * Personen-, Speise- und Gepäckwagen des Winterexpress und die Wagen des Tellerrand-Express.
@@ -121,12 +121,14 @@ export function running(r: Ride, frame = 'wagen/drehgestell', axle = 'wagen/achs
 const GUESTS: readonly (readonly [coat: number, hat: number, style: Parameters<typeof head>[5]])[] = [
   [0x2f6fa3, 0xe0b04a, 'mütze'], [0xb8443a, 0x3a241a, 'haar'], [0x4a7a52, 0x5a4a3c, 'hut'], [0xd99a3c, 0xb5342f, 'mütze'], [0x7a5a92, 0xb9b3ab, 'haar'], [0x3f8a8a, 0xf0e3c6, 'mütze'], [0xc7788a, 0x6a3a22, 'haar'],
 ];
+/** Sitzhöhe */
+export const SEAT = FLOOR + 0.31;
 /** Fahrgäste sitzen auf den Plätzen; wer da ist, wechselt mit jeder Reise. */
-export function guests(r: Ride, seats: readonly (readonly [x: number, z: number, ry: number])[], share = 0.66, y = FLOOR + 0.31): void {
+export function guests(r: Ride, seats: readonly Seat[], share = 0.66, y = SEAT): void {
   if (!r.folk) return;
   seats.forEach(([x, z, ry], i) => {
     const h = hash(i * 3.1 + r.seed * 17 + r.tour * 5.3);
-    if (h > share) return;
+    if (h > share || r.taken.has(i)) return;
     const k = Math.floor((h / share) * GUESTS.length), look = Math.sin(r.time * 0.23 + i * 2.4);
     // Meist nach vorn, ab und zu aus dem Fenster
     r.put(`gast/${k}`, r.body, x, y, z, 0, ry + (look > 0.3 ? Math.sign(x) * (Math.cos(ry) > 0 ? 1 : -1) * (look - 0.3) * 1.5 : 0));
@@ -177,6 +179,7 @@ const passengerCoach = (l: Livery, name: string, wall: number, tag: string): Loo
     if (l === WINTER && r.v < 1 && r.tick(0.35)) r.puff(0.1, 0.5, -L64 / 2, 0.14, 1, 1.6, 0.5);
   },
   pools: [{ z: 0, r: 4.2, power: 0.36, kind: 'warm' }],
+  seats: { at: seatPlan, y: SEAT },
 });
 const cap = (len: number, l: Livery): Draw => (g) => (l.round < 0.1 ? vault(g, W - 0.02, 0.25, len - 0.24, 0.05, 0, 0, 0xeaf1fa) : plan(g, W - 0.12, len - 0.34, 0.26, 0, 0xeaf1fa, {}, l.round, l.round, 0, 0.11));
 const snowOn = (r: Ride, part: string, l: Livery): void => {
@@ -245,7 +248,7 @@ const dining = (l: Livery, tag: string, wall: number, cloth: number, name: strin
       r.put(`${tag}/kasten`, r.body);
       r.put(`${tag}/raum`, r.body);
       running(r);
-      guests(r, diners, 0.6, FLOOR + 0.31);
+      guests(r, diners, 0.6);
       if (r.folk) {
         // Die Kellnerin pendelt, das Tablett bleibt waagerecht
         const u = Math.sin(r.time * 0.22), dir = Math.cos(r.time * 0.22);
@@ -401,6 +404,7 @@ export const plateTail: Look = {
     if (r.snow > 0.03) r.put('tellerheck/haube', r.body, 0, EAVE - 0.05 + r.snow * 0.1, 0);
   },
   pools: [{ z: 0, r: 4.4, power: 0.42, kind: 'warm' }, { z: -3.6, r: 2, power: 0.4, kind: 'rot' }],
+  seats: { at: lounge, y: SEAT },
 };
 /** Porzellanteller mit blauem Rand, Schauseite +z */
 export function plate(g: Geo, r: number): void {

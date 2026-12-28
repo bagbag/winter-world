@@ -137,6 +137,14 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     g.beam([0, 0.8, 0.24], [0, 0.915, 0.185], 0.0115, GOLD);
     for (const x of [-0.03, 0.01, 0.05]) g.cyl(0.0135, 0.0135, 0.12, x, 0.56, 0.31, 0xf0d58a, {}, 7);
   }),
+  // Hängt an der linken Hand, der Koffer dazu rechts; siehe `hang`.
+  wunschbrief: R((g) => {
+    // Aufrecht gebaut und erst im Ganzen vorn zu sehen: Lasche, Siegel und innen die Anschrift.
+    g.box(0.25, 0.17, 0.01, -0.05, 0.05, 0.01, PAPER);
+    for (const s of [-1, 1]) g.beam([-0.05 + s * 0.12, 0.13, 0.017], [-0.05, 0.045, 0.017], 0.006, 0xb8a27c);
+    g.ball(0.032, -0.05, 0.045, 0.018, 0xc8352b, { sz: 0.5 }, 7);
+    for (let k = 0; k < 3; k++) g.box(0.13 - k * 0.03, 0.01, 0.004, -0.05, 0.075 - k * 0.03, 0.004, 0x35506b);
+  }),
   koffer: R((g) => {
     g.box(0.1, 0.22, 0.32, 0, -0.27, 0, 0x7a4a26);
     for (const z of [-0.1, 0.1]) g.box(0.108, 0.226, 0.026, 0, -0.273, z, 0xd8a94a);

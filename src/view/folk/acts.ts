@@ -276,6 +276,12 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'schirm':
       hand(o, true, 0.15, 0.84, 0.2, 1, 0.35);
       return;
+    case 'wunschbrief':
+      holding(o, { ...c, hold: 'koffer' }, act);
+      // Am Kasten: Der Arm streckt sich vor und schiebt den Brief nach.
+      hand(o, false, 0.14, act === 'arbeit' ? lerp(0.66, 0.74, smooth(0.3, 1, c.since)) : 0.66, act === 'arbeit' ? lerp(0.29, 0.44, smooth(0.5, 1.3, c.since)) + wave(t, 9) * 0.012 : 0.29, 1, 0.2);
+      if (still) mix(o, 'nod', 0.2, 0.7);
+      return;
     case 'koffer': case 'eimer': case 'gießkanne':
       if (act === 'renn') {
         // Er schlenkert mit, immer einen halben Schritt hinterher.
@@ -390,6 +396,14 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       sit(o, c);
       set(o, { nod: 0.42 + wave(t, 1.1) * 0.05, turn: 0.16, tilt: 0.14, eyes: 0, open: 0.16 + 0.12 * wave(t, 1.1), bend: 0.12 });
       break;
+    case 'gähn': {
+      // Reckt beide Arme hoch, gähnt groß, dann gehen die Augen auf.
+      sit(o, c);
+      const q = smooth(0, 0.5, c.since) * (1 - smooth(1.2, 1.9, c.since)), wake = smooth(1.3, 1.8, c.since);
+      for (const r of [false, true]) hand(o, r, 0.2 + q * 0.12, lerp(0.5, 1.06, q), lerp(0.2, 0.02, q), 1, q * 0.7);
+      set(o, { nod: 0.3 * (1 - wake) - q * 0.42, turn: 0, tilt: 0.05 * q, bend: 0.1 - q * 0.16, eyes: wake * 1.12, brow: 0.015 * q + wake * 0.02, open: Math.max(q * 0.95, 0.12) * (1 - wake * 0.5) });
+      break;
+    }
     case 'strick':
       sit(o, c);
       hand(o, false, 0.06, 0.65 + wave(t, 7) * 0.014, 0.25 + wave(t, 7, 1) * 0.01, 1, 0.2);

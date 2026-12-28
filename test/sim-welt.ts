@@ -18,6 +18,9 @@ const hit = (a: Box, b: Box): boolean => {
   return true;
 };
 
+/** Ein Mensch als Kästchen. Das meiste ist weit weg, deshalb entsteht es erst in Reichweite: Die Prüfung läuft je Welttag millionenfach. */
+const hitPerson = (a: Box, p: { x: number; z: number }): boolean => Math.hypot(a.x - p.x, a.z - p.z) <= (a.l + 0.3) / 2 + 2 && hit(a, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 });
+
 /**
  * `cat` und `storm`: nach so vielen Tagen kommen Katze (mit Stromausfall) und Sturm. `least`: so viele Päckchen und verpasste Züge mindestens.
  * Mehr als einen Tag der ganzen Welt schafft ein Lauf nicht sicher in 10 Sekunden, daher mehrere Dateien. Drei Tage am Stück laufen nur mit der Stadt.
@@ -51,11 +54,11 @@ export const worldDays = (days: number, [day, hour]: [number, number], { cat, st
     for (let a = 0; a < rail.length; a++) {
       for (let b = a + 1; b < rail.length; b++) for (const x of rail[a]!) for (const y of rail[b]!) if (hit(x, y)) assert.fail(`${at}: Züge ${a}/${b} bei ${x.x.toFixed(1)},${x.z.toFixed(1)}`);
       for (const x of rail[a]!) for (const c of cars) if (hit(x, c)) assert.fail(`${at}: Zug ${a} trifft ${c.n}`);
-      for (const x of rail[a]!) for (const p of w.people.list) if (p.visible && Math.abs(p.z - 46.3) > 0.5) if (hit(x, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 })) assert.fail(`${at}: Zug ${a} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      for (const x of rail[a]!) for (const p of w.people.list) if (p.visible && Math.abs(p.z - 46.3) > 0.5) if (hitPerson(x, p)) assert.fail(`${at}: Zug ${a} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
     }
     for (const p of w.people.list) {
       if (!p.visible) continue;
-      for (const c of cars) if (!p.name.includes('Paketdienst') && p !== w.people.volta) if (hit(c, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 })) assert.fail(`${at}: ${c.n} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      for (const c of cars) if (!p.name.includes('Paketdienst') && p !== w.people.volta) if (hitPerson(c, p)) assert.fail(`${at}: ${c.n} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
       assert.ok(Number.isFinite(p.x + p.y + p.z), p.name);
     }
     w.traffic.cars.forEach((c, k) => {

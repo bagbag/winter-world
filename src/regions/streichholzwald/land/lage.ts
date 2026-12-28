@@ -33,7 +33,7 @@ export const VORRAT: Fuss = { x: KRAN.x + AUSLEGER, z: KRAN.z, ry: 0 };
 /* --------------------------------------------------------------- Wege */
 export const PUNKTE = { hobel: [-283.4, 16.6], waldstraße: [-225, 20.4] } as const satisfies Readonly<Record<string, XZ>>;
 /** Vom Hangfuß im Bogen zum Span und unten am Sägewerk vorbei zurück */
-export const SPANWEG: readonly XZ[] = [[-259, -0.6], [-266, 3], [-270.6, 9], [-271.8, 14.6], [-275, 16.8]], RUECKWEG: readonly XZ[] = [[-272, 18.6], [-258, 17.4], [-247, 16.6], [-241.3, 15.4]];
+export const SPANWEG: readonly XZ[] = [[-259, -0.6], [-266, 3], [-270.6, 9], [-271.8, 14.6], [-275, 16.8]], RUECKWEG: readonly XZ[] = [[-272, 18.6], [-258, 17.4], [-247, 16.6], [-240.65, 15.4], [-240.65, 11]];
 /** Laternen am Weg; `licht` fehlt, wo die Landschaft den Lichtfleck schon mitbringt. */
 export const LATERNEN: readonly (Fuss & { readonly licht: boolean })[] = [
   { x: -237.6, z: -25.4, ry: Math.PI, licht: true }, { x: -260.6, z: 2.6, ry: 0.4, licht: true }, { x: -272.4, z: 8.4, ry: 0, licht: true },

@@ -71,14 +71,19 @@ export class Folk {
       this.pick(w);
     }
     for (const k of this.walkers) this.step(w, k, now);
+    if (this.scape.regie) return;
     this.chat(w, now);
     this.lanterns(w, now);
+  }
+  /** In einer Folge hört man nur, wen sie meint. */
+  private gain(p: Person): number {
+    return this.scape.regie?.schritte(p) ?? 1;
   }
   private pick(w: World): void {
     const e = this.scape.ear;
     this.near.length = 0;
     for (const p of w.people.list) {
-      if (!p.visible) continue;
+      if (!p.visible || this.gain(p) <= 0) continue;
       const d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z);
       if (d < 34) this.near.push({ p, d });
     }
@@ -91,7 +96,7 @@ export class Folk {
     });
     for (const { p } of moving) {
       if (this.walkers.some((k) => k.p === p)) continue;
-      const voice = this.scape.open({ at: this.at(p), near: 6.5, reach: 32, gain: 1 });
+      const voice = this.scape.open({ at: this.at(p), near: 6.5, reach: 32, gain: this.gain(p) });
       if (voice) this.walkers.push({ p, voice, beat: Math.floor(p.phase / Math.PI) });
     }
   }

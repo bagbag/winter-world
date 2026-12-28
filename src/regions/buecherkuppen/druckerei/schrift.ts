@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../../../sprache/index.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { DRY, type Flaeche, dreiecke } from './kit.ts';
 
@@ -22,12 +23,28 @@ const BUCHSTABEN: Readonly<Record<string, { readonly w: number; readonly fein: U
   'o': { w: 422, fein: [[228,528,40,392,47,208,15,113,222,7,392,220,403,255,393,325,357,405,283,493],[170,408,240,360,278,292,297,190,265,153,212,158,170,193]], grob: [[228,528,40,392,47,208,15,113,222,7,403,255,357,405],[170,408,278,292,297,190,265,153,170,193]] },
   't': { w: 283, fein: [[192,712,23,468,23,427,65,427,63,213,47,167,10,123,152,15,260,132,188,180,183,197,183,428,272,430,272,535,185,535,215,700,215,708]], grob: [[192,712,23,468,23,427,65,427,63,213,10,123,152,15,260,132,183,197,183,428,272,430,272,535,185,535,215,700]] },
   'e': { w: 388, fein: [[188,527,18,427,33,288,20,108,255,15,355,158,228,155,180,183,377,392],[167,395,222,370,248,323,160,223,145,347]], grob: [[188,527,18,427,20,108,255,15,355,158,180,183,377,392],[167,395,248,323,160,223]] },
+  'b': { w: 428, fein: [[21,655,15,632,52,604,64,571,67,215,34,111,244,7,408,221,416,260,380,407,307,515,271,538,190,473,201,650,230,705,261,730,230,750],[250,375,295,303,317,198,285,157,229,163,190,198,190,415]], grob: [[21,655,15,632,64,571,67,215,34,111,244,7,416,260,380,407,307,515,271,538,190,473,201,650,261,730,230,750],[250,375,295,303,317,198,285,157,229,163,190,198,190,415]] },
+  'l': { w: 271, fein: [[42,662,65,567,64,211,51,164,10,117,154,7,262,126,191,172,185,190,188,628,204,750]], grob: [[42,662,65,567,64,211,10,117,154,7,262,126,185,190,204,750]] },
+  'E': { w: 593, fein: [[12,527,14,469,28,363,56,271,124,162,186,106,259,63,443,15,550,160,434,164,365,179,255,242,367,283,356,412,555,412,555,527,354,527,359,623,433,602,508,560,591,657,391,750],[240,438,253,294,217,282,170,373,160,496,181,555,241,604]], grob: [[12,527,14,469,56,271,124,162,259,63,443,15,550,160,365,179,255,242,367,283,356,412,555,412,555,527,354,527,359,623,508,560,591,657,391,750],[253,294,217,282,170,373,160,496,181,555,241,604]] },
+  'g': { w: 474, fein: [[33,371,53,321,54,166,34,99,142,32,16,-126,268,-162,461,60,389,183,391,360,428,424,223,525],[299,64,342,-7,313,-45,147,-21,281,150],[276,367,278,206,213,123,173,163,162,196,162,341,190,408]], grob: [[33,371,54,166,34,99,142,32,16,-126,268,-162,461,60,389,183,391,360,428,424,223,525],[342,-7,313,-45,147,-21,281,150],[276,367,278,206,213,123,162,196,162,341,190,408]] },
+  'C': { w: 527, fein: [[17,552,15,450,31,284,93,172,214,86,417,7,502,186,359,185,296,208,237,251,391,320,377,445,379,597,493,531,536,665,418,750],[247,368,233,317,208,287,169,383,163,475,194,554,243,592]], grob: [[17,552,15,450,31,284,93,172,214,86,417,7,502,186,359,185,237,251,391,320,379,597,493,531,536,665,418,750],[247,368,208,287,169,383,163,475,194,554,243,592]] },
+  'u': { w: 478, fein: [[254,435,289,394,287,188,225,146,197,149,178,194,185,408,204,476,95,527,21,435,57,388,53,158,25,99,128,15,255,108,361,15,459,134,422,161,411,191,418,408,437,476,328,527]], grob: [[254,435,289,394,287,188,225,146,197,149,178,194,204,476,95,527,21,435,57,388,53,158,25,99,128,15,255,108,361,15,459,134,411,191,437,476,328,527]] },
+  ' ': { w: 244, fein: [], grob: [] },
 };
-export const TITEL = 'Tischrand-Bote';
 /** Die Schrift rückt Paare etwas zusammen */
 const ENG = 0.976 / 1000;
-/** Breite des Titelkopfs bei Schriftgröße 1 */
-export const TITEL_BREITE = [...TITEL].reduce((s, c) => s + BUCHSTABEN[c]!.w, 0) * ENG;
+const zeichen = (c: string) => {
+  const b = BUCHSTABEN[c];
+  if (!b) throw new Error(`Der Titelkopf kennt kein „${c}“`);
+  return b;
+};
+/** Höhe der Großbuchstaben bei Schriftgröße 1 */
+const VERSAL = 0.72;
+/** Der Name der Zeitung in der Anzeigesprache, auf die Breite gebracht: Größe und Abstand der Grundlinie von der Mitte */
+function name(breite: number): { readonly text: string; readonly size: number; readonly tief: number } {
+  const text = t('Tischrand-Bote'), size = breite / ([...text].reduce((s, c) => s + zeichen(c).w, 0) * ENG);
+  return { text, size, tief: (size * VERSAL) / 2 };
+}
 
 const area = (p: readonly THREE.Vector2[]): number => THREE.ShapeUtils.area(p as THREE.Vector2[]);
 const formen = new Map<string, THREE.Shape[]>();
@@ -35,7 +52,7 @@ function form(c: string, fein: boolean): THREE.Shape[] {
   const key = c + fein;
   let s = formen.get(key);
   if (!s) {
-    const rings = BUCHSTABEN[c]![fein ? 'fein' : 'grob'].map((q) => Array.from({ length: q.length / 2 }, (_, i) => new THREE.Vector2(q[i * 2]! / 1000, q[i * 2 + 1]! / 1000)));
+    const rings = zeichen(c)[fein ? 'fein' : 'grob'].map((q) => Array.from({ length: q.length / 2 }, (_, i) => new THREE.Vector2(q[i * 2]! / 1000, q[i * 2 + 1]! / 1000)));
     const outer = rings.filter((r) => area(r) > 0), holes = rings.filter((r) => area(r) <= 0);
     s = outer.map((r) => {
       const xs = r.map((p) => p.x), ys = r.map((p) => p.y), shape = new THREE.Shape(r);
@@ -48,22 +65,40 @@ function form(c: string, fein: boolean): THREE.Shape[] {
 }
 
 const flach = new Map<string, THREE.BufferGeometry>();
-/** Aufgedruckter Titelkopf; (x, y) ist der linke Anfang der Grundlinie auf der Fläche. */
-export function titel(g: Geo, f: Flaeche, x: number, y: number, size: number, color: number, layer: number, fein = true): void {
-  for (const c of TITEL) {
+/** Aufgedruckter Titelkopf, gehört in `schrift`; x ist sein linker Rand, y die Mitte der Zeile auf der Fläche. */
+export function titel(g: Geo, f: Flaeche, x: number, y: number, w: number, color: number, layer: number, fein = true): void {
+  const { text, size, tief } = name(w);
+  y += tief;
+  for (const c of text) {
+    if (c === ' ') {
+      x += breite(c, size);
+      continue;
+    }
     const key = c + fein;
     let q = flach.get(key);
     if (!q) flach.set(key, (q = new THREE.ShapeGeometry(form(c, fein), 1).toNonIndexed()));
     const p = q.getAttribute('position'), xy: number[] = [];
     for (let i = 0; i < p.count; i++) xy.push(x + p.getX(i) * size, y - p.getY(i) * size);
     dreiecke(g, f, xy, color, layer);
-    x += BUCHSTABEN[c]!.w * ENG * size;
+    x += breite(c, size);
   }
 }
+/** Erhabener Titelkopf, gehört in `schrift`; (x, y, z) ist die Mitte. */
+export function titelband(g: Geo, x: number, y: number, z: number, w: number, depth: number, color: number, o: Opt): void {
+  const { text, size, tief } = name(w);
+  x -= w / 2;
+  for (const c of text) x += c === ' ' ? breite(c, size) : letter(g, c, x, y - tief, z, size, depth, color, o);
+}
+/** Die Anfangsbuchstaben beider Wörter: „T“ und „B“ */
+export const initialen = (): readonly [string, string] => {
+  const w = t('Tischrand-Bote').split(/[ -]/);
+  return [w[0]![0]!, w.at(-1)![0]!];
+};
+export const breite = (c: string, size: number): number => zeichen(c).w * ENG * size;
 /** Ein einzelner erhabener Buchstabe; der Fußpunkt links liegt bei (x, y, z), die Schauseite zeigt nach +z. */
 export function letter(g: Geo, c: string, x: number, y: number, z: number, size: number, depth: number, color: number, o: Opt = DRY): number {
   const q = new THREE.ExtrudeGeometry(form(c, true), { depth: depth / size, bevelEnabled: false, curveSegments: 1 });
   g.add(q.index ? q.toNonIndexed() : q, x, y, z, size, size, size, color, o);
   q.dispose();
-  return BUCHSTABEN[c]!.w * ENG * size;
+  return breite(c, size);
 }

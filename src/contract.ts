@@ -38,6 +38,8 @@ export type Place = {
   readonly at: Spot; readonly framing: Framing;
   /** 1 steht zuerst auf der Karte. 3 nur in der Suche, so auch jedes einzelne Haus. */
   readonly rank: 1 | 2 | 3;
+  /** Hat eine Haustür: Antippen klopft. */
+  readonly door?: true;
 };
 /**
  * Etwas zum Anfassen. Mehrere Stellungen laufen im Kreis.
@@ -49,7 +51,12 @@ export type Thing = {
   readonly id: ThingId; readonly place: PlaceId; readonly name: string; readonly sign: Sign;
   /** Knopftext in der Liste „In Sicht“: „Glocke läuten“ */
   readonly verb: string;
+  /** Vor dem Bau, nicht in ihm: Verdecktes lässt sich nicht antippen. */
   readonly at: Spot; readonly brass: boolean;
+  /** Weitere Stellen, an denen man dasselbe anfasst: oben die Glocke, unten ihr Seil */
+  readonly also?: readonly Spot[];
+  /** Größe zum Antippen in Einheiten. Ohne Angabe 1,4. */
+  readonly reach?: number;
   readonly positions?: readonly { readonly id: string; readonly name: string }[];
 };
 export type Atlas = {
@@ -140,15 +147,30 @@ export interface WorldPort {
 }
 
 /* ------------------------------------------------ Kamera, Film, Auswahl */
+/* -------------------------------------------------- Der Film in Kapiteln */
+/** Bild, an dem ein Kind sein Kapitel erkennt */
+export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster';
+export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };
+/** lädt: dunkel, gleich geht es los. einstieg: das Kapitelbild steht. hält: Welt und Kamera stehen still. schluss: die Folge ist aus, die Bilder zur Wahl. */
+export type FolgeState = 'lädt' | 'einstieg' | 'läuft' | 'hält' | 'schluss';
+
 export type Mode =
+  /** Ruhebild: läuft nebenher durch die eigene Welt */
   | { readonly kind: 'film' }
+  /** Erzählter Film in einer eigenen Filmwelt; die eigene Welt hält so lange an. */
+  | { readonly kind: 'folge'; readonly chapter: string; readonly state: FolgeState }
   | { readonly kind: 'frei' }
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
   | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
 export type Order =
-  /** region: erst dort drehen. Ohne Angabe entscheidet die Kamera nach ihrer Lage. */
+  /** region: erst dort drehen. Ohne Angabe in der Gegend vor Augen, sonst in der nächsten mit Einstellungen; vom ganzen Tisch aus geht es weiter, wo der Film zuletzt war. */
   | { readonly kind: 'film'; readonly region?: RegionId }
+  /** Dieses Kapitel von vorn, auch „Noch einmal“ und mitten aus einem anderen. Läuft danach, auch wenn vorher angehalten war. */
+  | { readonly kind: 'folge'; readonly chapter: string }
+  | { readonly kind: 'folge-halt'; readonly on: boolean }
+  /** Zurück in die eigene Welt. stay: „Hierbleiben“, am selben Ort; sonst dorthin, wo man vorher war. */
+  | { readonly kind: 'folge-ende'; readonly stay: boolean }
   /** Beendet Film, Begleiten, Mitfahren. Was ausgewählt ist, bleibt ausgewählt. */
   | { readonly kind: 'frei' }
   /** Fahrkarte weglegen; beendet auch Begleiten und Mitfahren, nicht aber Film oder Foto. */
@@ -158,7 +180,7 @@ export type Order =
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
   | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number }
-  /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). */
+  /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
   | { readonly kind: 'tür'; readonly n: number }
   | { readonly kind: 'zurück' };
@@ -171,7 +193,13 @@ export type ViewEvent =
   | { readonly kind: 'gewählt'; readonly ref: Ref | null; readonly also: readonly Ref[] }
   | { readonly kind: 'gesehen'; readonly ref: Ref }
   | { readonly kind: 'antwort'; readonly thing: Ref | null; readonly answer: Answer }
-  | { readonly kind: 'einstellung'; readonly about: Ref | null; readonly text: string | null };
+  | { readonly kind: 'einstellung'; readonly about: Ref | null; readonly text: string | null }
+  /** Vorlesetext der Folge, deutsch (`t` übersetzt). Gilt bis zum nächsten; null: ein Bild ohne Text. */
+  | { readonly kind: 'vorlesen'; readonly text: string | null }
+  /** Ein Kapitel beginnt. lead: Einstiegssatz, nur nach einem Sprung. */
+  | { readonly kind: 'kapitel'; readonly chapter: string; readonly lead: string | null }
+  /** Bis zum Ende gesehen, nicht weggesprungen */
+  | { readonly kind: 'kapitel-gesehen'; readonly chapter: string };
 
 export interface ViewPort {
   mode(): Mode;
@@ -181,6 +209,8 @@ export interface ViewPort {
   order(what: Order): void;
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;
+  /** Kapitel, die es schon gibt, in der Reihenfolge der Geschichte */
+  chapters(): readonly FilmChapter[];
   /** Dasselbe wie Antippen. Für Knöpfe, Liste und Tastatur. */
   activate(target: Target): void;
   highlight(target: Target | null): void;
@@ -217,10 +247,11 @@ export type Book = {
   readonly read: string;
 };
 export interface SoundPort { readonly on: boolean; toggle(on: boolean): Promise<void>; volume(v: Volume): void }
-/** Fremdes Werk, das mitläuft. `licenceUrl` null: gemeinfrei ohne eigenen Text; `edit` null: unverändert; `notice`: voller Lizenztext, wo er mitgegeben werden muss */
+/** Fremdes Werk, das mitläuft. `licenceUrl` null: gemeinfrei ohne eigenen Text; `edit` null: unverändert; `notice`: voller Lizenztext, wo er mitgegeben werden muss;
+ * `described`: `author` ist unsere eigene Beschreibung und wird übersetzt, sonst bleibt er im Original */
 export type Credit = {
   readonly title: string; readonly author: string; readonly licence: string; readonly licenceUrl: string | null; readonly source: string;
-  readonly edit: string | null; readonly notice?: string;
+  readonly edit: string | null; readonly notice?: string; readonly described?: boolean;
 };
 export type CreditGroup = { readonly title: string; readonly items: readonly Credit[] };
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;

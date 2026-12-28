@@ -32,8 +32,14 @@ export const books: readonly Book[] = (() => {
 })();
 /** Großes offenes Buch als Talboden. Die Zeilen sind Felder unter Schnee. */
 export const OPEN_BOOK: Turned = { x: -276, z: -97, ry: -0.05, w: 76, d: 34 };
-/** Blaues Lesebändchen: fällt am Areal Papiermühle herab, danach zugefrorener Bach bis zum Wald */
-export const RIBBON: readonly XZ[] = [[-270, -152], [-268, -140], [-272, -132], [-288, -126], [-318, -121], [-328, -104], [-326, -88], [-318, -76]];
+/** Zeilenabstand im offenen Buch */
+export const ZEILE = 3.4;
+/** Blaues Lesebändchen: fällt am Areal Papiermühle herab, läuft zwischen Bibliothek und Haus Randnotiz hindurch, unter dem Gleis durch und liegt dann quer über dem offenen Buch */
+export const RIBBON: readonly XZ[] = [[-270, -152], [-268.9, -146], [-268.4, -140], [-268.4, -132], [-268.2, -124], [-269.5, -116], [-273.5, -104], [-276.5, -92], [-276, -82], [-280, -73]];
+/** Halbe Breite. Mehr passt nicht zwischen die Häuser. */
+export const RIBBON_HALF = 2;
+/** So tief liegt das Bändchen unter dem Gleis, das dort auf einer Buchbrücke fährt. */
+export const RIBBON_DIP = 1;
 
 /* Gipsgebirge: x, z, Höhe, Halbmesser, Schärfe */
 export const PEAKS: readonly (readonly [number, number, number, number, number])[] = [
@@ -55,6 +61,10 @@ export const FURNACE = { x: 308, z: -178, r: 18, h: 23 } as const;
 export const THERMOMETER = { x: 345, z: -200, h: 31 } as const;
 /* Klemmenau: Platine mit abgerundeten Ecken */
 export const BOARD: Turned = { x: 252, z: 0, ry: 0, w: 236, d: 124 };
+/** Umriss der Platine: Kasten mit halber Breite und Tiefe, um r nach außen gerundet */
+export const BOARD_RIM = { w: 111, d: 54.6, r: 7.4 } as const;
+/** Abstand zu diesem Umriss, innen positiv. Der Bodenshader rechnet ihn ebenso. */
+export const boardInset = (x: number, z: number): number => BOARD_RIM.r - Math.hypot(Math.max(Math.abs(x - BOARD.x) - BOARD_RIM.w, 0), Math.max(Math.abs(z - BOARD.z) - BOARD_RIM.d, 0));
 /* Vorläufig */
 export const GLUE = { x: 290, z: 205, rx: 15, rz: 10 } as const;
 export const HALF_HILL = { x: 222, z: 108, r: 22, h: 12 } as const;
@@ -67,4 +77,9 @@ export const BUBBLE = { x: 6, z: 118, r: 7 } as const;
 /* Wollweiden */
 /** Halbmesser der Mulden, in denen die Knäuel liegen */
 export const YARN: readonly (readonly [x: number, z: number, r: number])[] = [[-325, 184, 13], [-305, 192, 10], [-289.5, 186, 8]];
+/** Halbe Breite des zugefrorenen Bachs */
+export const CREEK_HALF = 2.7;
 export const CREEK: readonly XZ[] = [[-262, 240], [-258, 222], [-236, 196], [-206, 178], [-170, 180], [-146, 174], [-135, 172]];
+
+/** So breit bleibt in Vorläufig zwischen zwei Papierbögen die Holzplatte frei. */
+export const FUGE = 2.5;

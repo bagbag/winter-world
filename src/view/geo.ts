@@ -135,7 +135,8 @@ export class Geo {
     return this.add(unit(`cyl${k}/${seg}`, () => new THREE.CylinderGeometry(rb ? rt / rb : 1, rb ? 1 : 0, 1, seg)), x, y + h / 2, z, rb || rt, h, rb || rt, color, o);
   }
   cone(r: number, h: number, x: number, y: number, z: number, color: number, o?: Opt, seg = 10): this {
-    return this.cyl(0, r, h, x, y, z, color, o, seg);
+    // Negative Höhe heißt: hängt von y herab. Gespiegelt lägen die Flächen innen, deshalb steht der Kegel dann wirklich auf der Spitze.
+    return h < 0 ? this.cyl(r, 0, -h, x, y + h, z, color, o, seg) : this.cyl(0, r, h, x, y, z, color, o, seg);
   }
   ball(r: number, x: number, y: number, z: number, color: number, o?: Opt, detail = 10): this {
     return this.add(unit('ball' + detail, () => new THREE.SphereGeometry(1, detail, Math.max(5, Math.round(detail * 0.7)))), x, y, z, r, r, r, color, o);

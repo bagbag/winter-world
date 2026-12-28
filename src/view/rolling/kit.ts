@@ -312,7 +312,7 @@ export function loft(g: Geo, secs: readonly Section[], color: number, o: Opt = {
 
 /** Fünf Spalten je Zeichen, unterstes Bit oben */
 const FONT: Readonly<Record<string, readonly number[]>> = Object.fromEntries(
-  `A7E1111117E B7F49494936 C3E41414122 D7F4141221C E7F49494941 F7F09090901 G3E4149497A H7F0808087F I00417F4100 K7F08142241 L7F40404040 M7F020C027F N7F0408107F O3E4141413E P7F09090906 R7F09192946 S4649494931 T01017F0101 U3F4040403F V1F2040201F W3F4038403F X6314081463 Z6151494543 Ä7D1212127D Ü3D4040403D Ö3D4242423D 03E5149453E 100427F4000 24261514946 32141454B31 41814127F10 52745454539 63C4A494930 70171090503 83649494936 9064949291E -0808080808 .0060600000`
+  `A7E1111117E B7F49494936 C3E41414122 D7F4141221C E7F49494941 F7F09090901 G3E4149497A H7F0808087F I00417F4100 K7F08142241 L7F40404040 M7F020C027F N7F0408107F O3E4141413E P7F09090906 R7F09192946 S4649494931 T01017F0101 U3F4040403F V1F2040201F W3F4038403F X6314081463 Y0304780403 Z6151494543 Ä7D1212127D Ü3D4040403D Ö3D4242423D 03E5149453E 100427F4000 24261514946 32141454B31 41814127F10 52745454539 63C4A494930 70171090503 83649494936 9064949291E -0808080808 .0060600000`
     .split(' ').map((s) => [s[0]!, [0, 1, 2, 3, 4].map((i) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16))]),
 );
 const drawn = new Map<string, readonly (readonly [col: number, row: number, cols: number, rows: number])[]>();
@@ -320,7 +320,9 @@ const drawn = new Map<string, readonly (readonly [col: number, row: number, cols
 function strokes(c: string): readonly (readonly [number, number, number, number])[] {
   let out = drawn.get(c);
   if (out) return out;
-  const f = FONT[c] ?? [], on = (k: number, a: number) => a < 7 && ((f[k] ?? 0) & (1 << a)) !== 0, done = new Set<number>(), list: [number, number, number, number][] = [];
+  const f = FONT[c];
+  if (!f && c !== ' ') throw new Error(`Der Fahrzeugschrift fehlt „${c}“`);
+  const on = (k: number, a: number) => a < 7 && ((f?.[k] ?? 0) & (1 << a)) !== 0, done = new Set<number>(), list: [number, number, number, number][] = [];
   const run = (k: number, a: number, dk: number, da: number) => {
     let n = 0;
     while (on(k + dk * n, a + da * n)) n++;

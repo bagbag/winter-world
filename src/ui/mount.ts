@@ -1,9 +1,11 @@
 import './pult.css';
+import './folge.css';
 import type { Mode, MountUi, Ref, ThingId, UiHandle, UiHost } from '../contract.ts';
 import { BookPanel, paperKey, type Tab } from './book.ts';
 import { ClockPanel, heading } from './clock.ts';
 import { DeskPanel } from './desk.ts';
 import { attr, drawing, h } from './dom.ts';
+import { Folge, type FolgeRest } from './folge.ts';
 import { icon } from './icons.ts';
 import { keyAction, type KeyFocus } from './keys.ts';
 import { insetsOf, type Box } from './layout.ts';
@@ -24,6 +26,7 @@ const STILL_AFTER = 4000, PEEK = 3000;
 type Rest = {
   readonly started: boolean; readonly panel: PanelName | null; readonly scroll: number; readonly sel: Ref | null; readonly also: readonly Ref[]; readonly ticket: Ticket['rest'];
   readonly tab: Tab | undefined; readonly news: boolean; readonly hintAt: number; readonly followed: number; readonly focus: string | undefined;
+  readonly folge: FolgeRest;
 };
 
 /** Setzt die Oberfläche zusammen. Kennt die Welt nur durch den Vertrag. */
@@ -36,6 +39,7 @@ export const mountUi: MountUi = (host): UiHandle => {
 function build(host: UiHost, memory: Memory, rest: Rest | null) {
   const { root, world, view, sound } = host, stop = new AbortController(), on = { signal: stop.signal };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  memory.sealed = () => view.mode().kind === 'folge';
   let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = rest?.also ?? [];
   if (rest) sel = rest.sel;
   let panel: PanelName | null = null, opener: HTMLElement | null = null, started = rest?.started ?? false, calm = false, news = rest?.news ?? false;
@@ -66,6 +70,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (view.mode().kind === 'foto') return view.order({ kind: 'fotoende' });
       photo.start();
     },
+    film: () => {
+      if (view.mode().kind !== 'film' && view.chapters().length) {
+        open(null);
+        folge.openWall();
+      } else view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
+    },
     readPaper: () => {
       const p = world.papers()[0];
       if (p) memory.setBook({ read: paperKey(p) });
@@ -90,7 +100,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   }
 
   /* ------------------------------------------------------------ Aufbau */
-  const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui);
+  const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui), folge = new Folge(ui, rest?.folge, stop.signal);
   const panels: Partial<Record<PanelName, Panel>> = {};
   const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui, rest?.tab), pult: () => new DeskPanel(ui) };
   const inner = h('div', { class: 'inhalt' }), head = h('header', {});
@@ -108,6 +118,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     setTimeout(() => start.remove(), 1600);
     if (loud) ui.setSound(true);
     delete root.dataset.start;
+    // Beim allerersten Mal beginnt die Geschichte von selbst, später die eigene Welt.
+    if (!memory.film.begun) folge.start();
     tick();
   };
   const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
@@ -115,14 +127,15 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     !!ui.language && h('div', { class: 'sprachen' }, ...languages(ui.language, ['de', 'en'], 'druck').map((q) => q.b)));
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
-  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live);
+  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live, folge.el);
   if (!started) root.append(start);
 
   // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
   let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], sent = '';
   const measure = () => {
     const boxes: Box[] = [];
-    if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
+    if (folge.active) boxes.push({ left: 0, right: innerWidth, top: innerHeight - folge.covered, bottom: innerHeight });
+    else if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
     const i = insetsOf(boxes, innerWidth, innerHeight), key = JSON.stringify(i);
     taken = boxes;
     edge = { left: i.left, top: i.top, right: innerWidth - i.right, bottom: innerHeight - i.bottom };
@@ -139,7 +152,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     }
     measure();
   });
-  for (const e of [root, strip.el, photo.el, ticket.el, plate]) watch.observe(e);
+  for (const e of [root, strip.el, photo.el, ticket.el, plate, folge.gauge]) watch.observe(e);
 
   /* ------------------------------------------------------------ Flächen */
   function open(p: PanelName | null, focus?: 'suche'): void {
@@ -148,6 +161,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       return;
     }
     if (p && hidden !== 'nein') show();
+    // Die Titelkarte verblasst noch, wenn jemand gleich etwas öffnet. Dann weicht sie sofort.
+    if (p && started) start.remove();
     slips.clear();
     const inside = plate.contains(document.activeElement);
     if (p) {
@@ -223,11 +238,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /* ---------------------------------------------------------- Meldungen */
   const off = [
     view.on((e) => {
+      folge.hear(e);
       if (e.kind === 'gewählt') choose(e.ref, e.also);
       else if (e.kind === 'gesehen') found(e.ref);
       else if (e.kind === 'art') {
         if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, performance.now() + 8000);
-        if (e.mode.kind === 'foto' && panel) open(null);
+        if ((e.mode.kind === 'foto' || e.mode.kind === 'folge') && panel) open(null);
         followed = performance.now();
         slips.clearCaption();
         if (e.mode.kind !== 'film') wake();
@@ -258,6 +274,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (e.kind !== 'einstellung') strip.tick();
     }),
     world.on((e) => {
+      // Zeitung und Geschichten der Filmwelt sind für das eigene Heft keine Neuigkeit.
+      if (memory.sealed()) return;
       if (e.kind === 'zeitung') news = true;
       else if (e.kind === 'geschichte') news ||= !!memory.book.met.includes(e.story);
       else if (e.kind === 'geschehen' && e.on && performance.now() < surprised) {
@@ -269,7 +287,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
 
   /* ------------------------------------------------------------ Eingabe */
   // Vor dem Herantreten gehört keine Taste der Kamera, die ebenfalls am Fenster lauscht.
-  addEventListener('keydown', (e) => !started && !start.contains(e.target as Node) && e.stopPropagation(), { capture: true, signal: stop.signal });
+  addEventListener('keydown', (e) => ((!started && !start.contains(e.target as Node)) || (folge.wall && e.key !== 'Escape' && !folge.el.contains(e.target as Node))) && e.stopPropagation(), { capture: true, signal: stop.signal });
   // Der Rahmen um die Anlage gehört zum Wandern mit Tab. Wer klickt und dann Pfeile drückt, braucht ihn nicht.
   addEventListener('keydown', (e) => { if (e.key === 'Tab') root.dataset.tab = ''; }, { capture: true, signal: stop.signal });
   addEventListener('pointerdown', () => { delete root.dataset.tab; }, { capture: true, signal: stop.signal });
@@ -292,6 +310,13 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   addEventListener('keydown', (e) => {
     wake(e);
     if (!started || e.defaultPrevented) return;
+    if (folge.active || folge.wall) {
+      // Der Film kennt nur wenige Tasten: Jede andere führte mitten in der Geschichte irgendwohin.
+      const a = e.key === 'Escape' ? () => folge.back() : e.key === ' ' && focusKind(e.target) === 'frei' ? () => folge.flip() : e.key.toLowerCase() === 'm' && memory.prefs.keys && !e.ctrlKey && !e.metaKey && !e.altKey ? () => ui.setSound(!sound.on) : null;
+      if (a) e.preventDefault();
+      if (a && !e.repeat) a();
+      return;
+    }
     const a = keyAction(e, focusKind(e.target), view.mode().kind === 'foto', memory.prefs.keys);
     if (!a) return;
     e.preventDefault();
@@ -351,10 +376,14 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     const now = performance.now(), m = view.mode(), c = world.clock();
     root.style.setProperty('--dunkel', `${Math.round(c.night * 100)}%`);
     const p = world.papers()[0];
-    if (p && paperKey(p) !== memory.book.read && !(panel === 'heft')) news = true;
+    if (p && !memory.sealed() && paperKey(p) !== memory.book.read && !(panel === 'heft')) news = true;
     if (panel === 'heft') news = false;
     const isPhoto = m.kind === 'foto';
-    strip.el.hidden = !started || isPhoto;
+    folge.tick();
+    const story = folge.active;
+    strip.el.hidden = !started || isPhoto || story;
+    // Was hinter der Kapitelwand oder dem Film liegt, ist auch für Tastatur und Vorleser weg.
+    for (const e of [strip.el, left, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
     photo.el.hidden = !isPhoto;
     left.classList.toggle('foto', isPhoto);
     strip.tick();
@@ -365,7 +394,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     sight.tick(now);
 
     const keysIn = strip.el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
-    if (m.kind === 'film' && started && !panel && !sel && !keysIn && hidden === 'nein' && now - last > STILL_AFTER) root.dataset.ruhe = '';
+    if ((m.kind === 'film' || (m.kind === 'folge' && m.state === 'läuft')) && started && !panel && !sel && !keysIn && hidden === 'nein' && now - last > STILL_AFTER) root.dataset.ruhe = '';
     if (hidden === 'gleich' && now > hideAt) {
       hidden = 'ja';
       root.dataset.weg = 'ganz';
@@ -378,9 +407,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       followed = Infinity;
       memory.add('known', m.who);
     }
-    const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto;
+    const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
-    if (now > hintAt && now - last > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto) {
+    if (now > hintAt && now - last > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
       const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
       hintAt = hint ? now + 20_000 : Infinity;
       if (hint) {
@@ -428,6 +457,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       const left: Rest = {
         started, panel, scroll: inner.scrollTop, sel, also, ticket: ticket.rest, tab: (panels.heft as BookPanel | undefined)?.tab ?? rest?.tab, news, hintAt, followed,
         focus: document.activeElement instanceof HTMLElement ? document.activeElement.dataset.sprache : undefined,
+        folge: folge.rest,
       };
       disposed = true;
       stop.abort();
@@ -435,7 +465,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       watch.disconnect();
       for (const f of off) f();
       root.replaceChildren();
-      for (const k of ['ruhe', 'weg', 'schlaf']) delete root.dataset[k];
+      for (const k of ['ruhe', 'weg', 'schlaf', 'folge']) delete root.dataset[k];
       return left;
     },
   };

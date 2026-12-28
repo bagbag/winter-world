@@ -24,6 +24,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 | `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` und `sprache` |
 | `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
 | `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |
+| `src/folge` | der erzählte Film: Drehbuch je Folge, Schnittfolge und Erzähler, siehe [bauen.md](bauen.md) | `sim`, `regions`, `src/shown.ts` |
 | `src/shown.ts`, `src/vorlauf.ts` | welche Welt zu sehen ist; Vorbereitung einer Filmwelt in kleinen Portionen | `sim` |
 | `test`, `tools` | Prüfungen ohne Browser, Platzvergabe, Bildmessung, Aufbereitung der [Tonaufnahmen](audio.md) | |
 
@@ -36,7 +37,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 3. **Zufall kommt aus festen Startwerten.** Jedes Areal bekommt über `Site.rng` eine eigene Folge aus seinem Ordnernamen, damit eine Änderung hier nichts anderes verschiebt. `Math.random` ist in Simulation, Lage und Arealen tabu.
 4. **Kleine Schritte.** `World.advance` teilt die Zeit seit dem letzten Bild in Schritte von höchstens 1/30 Sekunde, Prüfungen rechnen mit genau diesem Schritt. Eine Filmwelt läuft, solange sie zu sehen ist, in festen Schritten von 1/120 Sekunde, damit sie auf jedem Gerät gleich abläuft und trotzdem weich aussieht. Die Reihenfolge der Teilsysteme steht in `sim/world.ts` und ist Absicht: Wetter, Strom, Ereignisse, Bahn, Werkstatt, Päckchen, Verkehr, Markt, Leute, Betrachter, Geschichten. Die Geschichten kommen zuletzt, weil sie nur erzählen, was im selben Schritt geschah.
 5. **Schlüssel bleiben für immer.** An Kennungen von Häusern, Orten und Wegpunkten hängen Speicherstand (`sim/save.ts`), Heft und Simulation.
-6. **Nur `shown.ts` weiß, welche Welt zu sehen ist.** Der Film zeigt eine andere als die eigene. Die eigene steht dann still, und nur sie wird gespeichert. In der Ansicht hält darum niemand Leute, Züge oder Autos aus dem Aufbau fest: `update` sucht sie in dem `w`, das es bekommt. Wer kein `w` bekommt, fragt `Shown`. `test/wechsel-bild.test.ts` vergleicht nach einem Wechsel jedes Areal mit einem frisch gebauten.
+6. **Nur `shown.ts` weiß, welche Welt zu sehen ist.** Der Film zeigt eine andere als die eigene. Die eigene steht dann still, und nur sie wird gespeichert. In der Ansicht hält darum niemand Leute, Züge oder Autos aus dem Aufbau fest: `update` sucht sie in dem `w`, das es bekommt. Wer kein `w` bekommt, fragt `Shown`. `test/wechsel-areale.test.ts` vergleicht nach einem Wechsel jedes Areal mit einem frisch gebauten.
 
 ## Wie die Welt entsteht
 
@@ -45,6 +46,8 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 3. `world/layout.ts` ist die Adresse, aus der alle anderen lesen. `world/places.ts` sammelt die Orte ein, die Regionen und Areale nennen. Von Hand wird es nicht gepflegt.
 4. `sim/world.ts` belebt sie. Beim Start läuft die Welt ein Stück vor, damit schon alles unterwegs ist.
 5. `view/stage.ts` baut das Bild, `view/scenery.ts` darin die Areale. Nahdetails folgen erst nach dem ersten Bild, die nächsten Orte zuerst.
+
+**Tunnel:** Das Gelände ist ein Höhenraster und kann keine Höhle bilden. `view/table/roehren.ts` kennt deshalb Verlauf und Münder aller Tunnel, schneidet am Portal das Gelände auf (`tunnelCut`, wie `edgeCut` an den Kanten) und liefert das Licht im Berg. `view/table/tunnel.ts` baut Röhren und Portale. Den Tunnel am Salzstollen baut dessen Areal. `test/tunnel.test.ts` meldet jeden Fels im Lichtraum der Züge.
 
 ### Grundriss des Tisches
 
@@ -62,6 +65,7 @@ Ein Areal ist ein Ordner. Der Kern kennt es nur über diese Teile:
 | Plan (`Content`) | `plan.ts` | reine Daten ohne three: Häuser, Grundflächen, Stege, Wege, Orte. Darf `world/layout.ts` nicht laden, weil es erst aus den Plänen entsteht |
 | Bild (`Scene`) | `build.ts` | bekommt ein `Site`, stellt Modelle auf, gibt bei Bedarf ein `View` zurück |
 | Modelle (`Model`) | `index.ts` und Nachbardateien | Bauwerke mit Fuß bei y = 0 und Schauseite nach +z |
+| Griffe (`Griffe`) | `griffe.ts`, wenn nötig | was geschieht, wenn jemand ein `Thing` aus dem Plan antippt |
 | Film (`Shot`) | `film.ts`, wenn nötig | Einstellungen für die Filmkamera |
 
 Eine Region hat dieselben Teile für das, was zwischen ihren Arealen steht.
@@ -84,6 +88,7 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 - **Innenräume** gehören nie nach `Site.g`: Der Kern kennt Größe, aber keine Verdeckung. Sie bekommen eine Regel, von wo man sie sieht (`before` in `regions/place.ts`).
 - **Raumlicht** (`Site.interior`, `view/interior.ts`): Jede Fläche rechnet mit den Lichtquellen ihres Raums. Ein grobes 3D-Feld je nahem Raum liefert Ecken und Schlagschatten, ohne echte Lichter und ohne Schattendurchgang. Die Raumnummer steht im Bauteil an der Stelle des Stromviertels. Die Geschenkefabrik behält ihr eigenes Licht (`view/workshop-kit.ts`) und ein Schattenfeld über alle 16 Räume zugleich (`regions/stadt/werkstatt/schatten.ts`), weil man sie alle auf einmal sieht und sie am eigenen Aggregat hängt.
 - **Oberflächen** (Holz, Putz, Ziegel, Stein) rechnet der Shader aus Lage und Normale, ohne Bilddateien (`view/surface.ts`).
+- **Böden** der Regionen (Maschen, Platine, Leinen, Schlacke, Bauplan, Gips, Waldboden) zeichnet der Shader nah wie fern scharf (`view/floors.ts`, eingesetzt in `view/ground.ts`). `world/table/ground.ts` liefert dazu nur mittleren Ton und Deckung. Bei Belägen mit fester Kante ist die Deckung ein Abstand: 0,5 heißt genau auf der Kante. Die Kanten selbst stehen in `world/table/naehte.ts`, die Platine hat ihre in `boardInset`. Fußwege, Kupfer und Aufdruck liegen als Kantenabstand in den Karten (`view/maps.ts`). Jedes Muster blendet mit `seen` aus, bevor es flimmern kann.
 - **Figuren** haben feste Haltungen, dazu freie aus Winkeln (`strikeCustom` in `view/folk/acts.ts`). Areale können freie noch nicht anmelden.
 - **Strom:** Alles Leuchtende gehört zu einem Viertel aus `world/quarters.ts` und geht mit ihm aus. Feuer und Petroleum tragen `q: -1`.
 - **Detailstufen** stehen in `view/engine.ts`. „Automatisch“ regelt nur nach unten.

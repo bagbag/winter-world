@@ -19,7 +19,7 @@ Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Hand
 
 ## Prüfen
 
-Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens acht Läufe zugleich, davon fünf mit Browser, je höchstens 10 Sekunden, Browser nur ohne Fenster (headless).**
+Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens acht Läufe zugleich, davon vier mit Browser, je höchstens 10 Sekunden Rechenzeit, Browser nur ohne Fenster (headless).**
 
 ```sh
 npm run -s browser -- node --test test/budget.test.ts   # eine Testdatei
@@ -28,6 +28,14 @@ npm run -s browser -- --status                          # wer gerade läuft
 ```
 
 Längeres in mehrere Läufe teilen. `--alone` belegt alle Plätze und ist nur für Zeitmessungen da.
+
+Bilder der Welt macht ein warmer Browser, der die Welt geladen hält. Das erste Bild einer Adresse dauert so lange wie das Laden, jedes weitere etwa eine halbe Sekunde. Er regelt seine Plätze selbst und braucht die Vergabe oben nicht:
+
+```sh
+npm run -s bild -- /tmp/bilder 20 hoch markt:0,0,60,0.5,0   # Ordner, Stunde, Stufe, name:x,z,abstand,neigung,drehung
+```
+
+Alle Schalter (Wetter, Handyformat, Bildfolgen, eigener Server) stehen im Kopf von `tools/bild.mjs`.
 
 ## Ordner
 

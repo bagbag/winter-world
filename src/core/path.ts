@@ -2,6 +2,8 @@ import { clamp } from './math.ts';
 
 export type XZ = readonly [number, number];
 export type Pose = { x: number; y: number; z: number; dx: number; dz: number };
+/** So viele Stützpunkte darf eine Suche auslassen, die um `far` zu weit weg ist: Je Punkt kommt ein Weg höchstens einen Schritt näher. */
+const leap = (far: number, step: number): number => Math.max(0, Math.floor((far - 1e-3) / step));
 export const pose = (): Pose => ({ x: 0, y: 0, z: 0, dx: 1, dz: 0 });
 
 /** Nach Bogenlänge abgetasteter Weg in der Ebene mit eigenem Höhenprofil. */
@@ -81,13 +83,14 @@ export class Path {
   }
 
   nearest(x: number, z: number): { s: number; d: number } {
-    let best = Infinity, bi = 0;
+    let best = Infinity, near = Infinity, bi = 0;
     for (let i = 0; i < this.n; i++) {
       const d = (this.xs[i]! - x) ** 2 + (this.zs[i]! - z) ** 2;
       if (d < best) {
         best = d;
+        near = Math.sqrt(d);
         bi = i;
-      }
+      } else i += leap(Math.sqrt(d) - near, this.step);
     }
     return { s: bi * this.step, d: Math.sqrt(best) };
   }
@@ -167,7 +170,12 @@ export function meets(a: Path, b: Path): { sa: number; sb: number; x: number; z:
   for (let i = 0; i < a.n - 1; i++) {
     const ax = a.xs[i]!, az = a.zs[i]!, ux = a.xs[i + 1]! - ax, uz = a.zs[i + 1]! - az;
     for (let k = 0; k < b.n - 1; k++) {
-      const qx = b.xs[k]! - ax, qz = b.zs[k]! - az, vx = b.xs[k + 1]! - b.xs[k]!, vz = b.zs[k + 1]! - b.zs[k]!;
+      const qx = b.xs[k]! - ax, qz = b.zs[k]! - az, off = leap(Math.sqrt(qx * qx + qz * qz) - a.step - b.step, b.step);
+      if (off) {
+        k += off - 1;
+        continue;
+      }
+      const vx = b.xs[k + 1]! - b.xs[k]!, vz = b.zs[k + 1]! - b.zs[k]!;
       const det = ux * vz - uz * vx;
       if (det === 0) continue;
       const t = (qx * vz - qz * vx) / det, r = (qx * uz - qz * ux) / det;

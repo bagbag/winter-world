@@ -4,7 +4,7 @@
  */
 export type Sprache = 'de' | 'en';
 /** Erst wenn alles übersetzt ist, erscheint der Umschalter und gilt die Sprache des Browsers. Vorher sähen Besucher eine halb deutsche Seite. Folgt `OFFEN` in tools/sprache.mjs. */
-export const ENGLISCH_FERTIG: boolean = false;
+export const ENGLISCH_FERTIG: boolean = true;
 /** Muster mit {0}, {1} …; Funktion für Zahlwörter und Umbauten; null: steht im Quelltext, wird aber nie gezeigt */
 export type Eintrag = string | ((...teile: string[]) => string) | null;
 export type Texte = Readonly<Record<string, Eintrag>>;
@@ -31,8 +31,8 @@ export function sucher(texte: Texte): (deutsch: string) => string | null {
     if (!/\p{L}/u.test(s)) return s.replace(/(\d),(\d)/g, '$1.$2');
     const ganz = fest.get(s);
     if (ganz !== undefined) return setze(ganz, []);
-    // Kartenfelder wie „B4“ heißen überall gleich.
-    if (/^[A-Z]\d+$/.test(s)) return s;
+    // Kartenfelder („B4“), Kennzeichen („OT-1“) und Tasten („Q, E“) heißen überall gleich.
+    if (/^(?:[A-Z]{1,3}-?\d+|[A-Z](?:, [A-Z])*)$/.test(s)) return s;
     for (const m of muster) {
       const teile = m.re.exec(s)?.slice(1).map(suche);
       if (teile?.every((q) => q !== null)) return setze(m.wert, teile);

@@ -223,9 +223,9 @@ export const ofen: Fired<OfenState> = {
     }
   },
   schrift: (g) => {
-    // Neun Buchstaben füllen das Preisschild, ein längeres Wort wird kleiner.
+    // Längere Wörter werden kleiner, damit links und rechts ein Rand bleibt.
     const wort = t('FROSTFEST');
-    print(g, wort, 0.72 * Math.min(1, 9 / wort.length), 0.1, (x, y) => tag(x, y + 0.02, 0.06), C.tinte);
+    print(g, wort, 0.72 * Math.min(1, 8.5 / wort.length), 0.1, (x, y) => tag(x, y + 0.02, 0.06), C.tinte);
   },
   detail: (g) => {
     // Keilsteine; der Schlussstein trägt einen Stern

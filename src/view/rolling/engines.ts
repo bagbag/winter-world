@@ -210,6 +210,7 @@ export const railbus: Look = (() => {
       if (r.tick(r.v > 0.3 ? 5 : 2)) r.puff(0.55, 2.58, 2.2, 0.12, 0.62, 1.4, 0.7);
     },
     pools: [{ z: 6, r: 5.5, power: 0.9, kind: 'vorn' }, { z: 0, r: 4.6, power: 0.4, kind: 'warm' }, { z: -4, r: 1.8, power: 0.35, kind: 'rot' }],
+    seats: { at: seats, y: 1.12 },
     eye: { x: 0.26, y: 1.84, z: h - 0.52 },
   };
 })();

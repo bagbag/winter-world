@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { OnScreen, Ref, Spot, Target, ThingId } from '../contract.ts';
+import type { OnScreen, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
 import { TOWN_Z } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
@@ -32,8 +32,10 @@ export class Picker {
     return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, depth, ahead: depth > this.cam.near };
   }
   onScreen(ref: Ref): OnScreen | null {
-    const s = this.port.spot(ref);
-    if (!s) return null;
+    const s = this.mark(ref);
+    return s && this.inFrame(s);
+  }
+  private inFrame(s: Spot): OnScreen {
     const p = this.project(s), inside = p.ahead && p.x >= 0 && p.y >= 0 && p.x <= innerWidth && p.y <= innerHeight;
     if (inside) return { x: p.x, y: p.y, edge: false };
     // Was hinter der Kamera liegt, erscheint gespiegelt; der Rand zeigt in die wahre Richtung.
@@ -71,10 +73,12 @@ export class Picker {
       }
     };
     for (const q of this.living()) test(q.ref, q.at, q.size, true, q.own);
-    // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer ihn trifft, meint nicht das Pult, dessen Mitte dahinter liegt.
-    for (const t of this.port.atlas.things) test(t.id, t.at, t.kind === 'hebel' ? 2 : 1.4, true);
-    const desk = this.port.atlas.things.find((t) => t.kind === 'hebel' && t.id === hit?.ref)?.place;
-    for (const p of this.port.atlas.places) if (p.id !== desk) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
+    // Vom ganzen Tisch aus läutet niemand aus Versehen eine Glocke.
+    const near = this.near();
+    // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer etwas zum Anfassen trifft, meint nicht den Ort, dessen Mitte dahinter liegt.
+    for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test(t.id, at, t.reach ?? (t.kind === 'hebel' ? 2 : 1.4), true);
+    const home = this.port.atlas.things.find((t) => t.id === hit?.ref)?.place;
+    for (const p of this.port.atlas.places) if (p.id !== home) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
     const ground = this.rig.pick(px, py), tree = ground && this.tree(ground);
     // Ein Haus fängt viel Umgebung ein; wer wirklich auf einen Baum tippt, meint ihn.
     if (tree && (!hit || (hit as { ref: Ref }).ref.startsWith('ort:')) && best > 0.35) return { target: 'baum', at: tree };
@@ -91,18 +95,35 @@ export class Picker {
     }
     return best;
   }
-  /** Messing und Pulthebel, die man von hier aus sieht */
+  /** Nah genug, um etwas anzufassen */
+  private near(): boolean {
+    return this.rig.stage() === 'nah' || this.rig.stage() === 'straße';
+  }
+  /** Messing, das von hier aus lockt */
+  brass(): ThingId[] {
+    return this.near() ? this.port.atlas.things.filter((t) => t.kind === 'griff' && t.brass && this.seen(t.id, t.at)).map((t) => t.id) : [];
+  }
+  /** Alles zum Anfassen, das man von hier aus sieht */
   handles(): ThingId[] {
-    return this.port.atlas.things.filter((t) => (t.brass || t.kind === 'hebel') && this.seen(t.id, t.at)).map((t) => t.id);
+    return this.port.atlas.things.filter((t) => (t.brass || t.kind === 'hebel' || t.kind === 'griff') && this.shows(t)).map((t) => t.id);
+  }
+  /** Die Stelle eines Dings, die man von hier aus sieht. Eine Glocke läutet oben wie unten am Seil. */
+  private shows(t: Thing): Spot | undefined {
+    return [t.at, ...(t.also ?? [])].find((at) => !this.inFrame(at).edge && this.clear(at));
+  }
+  /** Wo ein Hinweis auf `ref` hingehört */
+  mark(ref: Ref): Spot | null {
+    const t = this.port.atlas.things.find((q) => q.id === ref);
+    return (t?.also && this.shows(t)) ?? this.port.spot(ref);
   }
   private seen(ref: Ref, at: Spot, own?: string): boolean {
     const s = this.onScreen(ref);
     return !!s && !s.edge && this.clear(at, own);
   }
   inSight(max: number): { target: Target; label: string }[] {
-    const { port } = this, off = (r: Ref) => { const s = this.onScreen(r)!; return Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2); }, close = this.rig.stage() === 'nah' || this.rig.stage() === 'straße';
+    const { port } = this, off = (r: Ref) => { const s = this.onScreen(r)!; return Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2); }, close = this.near();
     const first = <T extends { ref: Ref }>(l: T[], n: number): T[] => l.map((q) => [off(q.ref), q] as const).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
-    const out: { target: Target; label: string }[] = first(port.atlas.things.filter((t) => t.kind !== 'schild' && this.seen(t.id, t.at)).map((t) => ({ ref: t.id as Ref, verb: t.verb })), 5).map((t) => ({ target: t.ref, label: t.verb }));
+    const out: { target: Target; label: string }[] = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close) && this.shows(t)).map((t) => ({ ref: t.id as Ref, verb: t.verb })), 5).map((t) => ({ target: t.ref, label: t.verb }));
     // Aus der Ferne sind Leute Punkte; dort führt die Liste nur Orte.
     const seen = new Set<Ref>(), living = close ? [...this.living()].filter((q) => !seen.has(q.ref) && seen.add(q.ref) && this.seen(q.ref, q.at, q.own)) : [];
     for (const q of first(living, 4)) {

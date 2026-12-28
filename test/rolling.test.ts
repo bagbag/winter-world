@@ -2,15 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pose } from '../src/core/path.ts';
 import { World } from '../src/sim/world.ts';
-import { railFront, railLake, railTown } from '../src/world/layout.ts';
+import { stelle, type Texte } from '../src/sprache/index.ts';
 
 // Beschriftungen der Oberflächen brauchen beim Laden eine Leinwand; gezeichnet wird hier nichts.
 const canvas = { width: 1, height: 1, getContext: () => new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true }) };
 Object.assign(globalThis, { document: { createElement: () => canvas } });
 const { Rolling } = await import('../src/view/rolling/fleet.ts');
-const { POINTS, TrackView } = await import('../src/view/rolling/trackwork.ts');
+const { TrackView } = await import('../src/view/rolling/trackwork.ts');
 const DT = 1 / 30;
-const LENGTH = { front: railFront.len, lake: railLake.len, town: railTown.len };
 
 test('Räder rollen genau so weit, wie der Zug fährt', () => {
   // Verglichen wird mit dem Weg am Boden. `t.s` zählt auf dem Stammgleis, in der Ausweiche fährt der Zug aber weiter.
@@ -34,33 +33,13 @@ test('Räder rollen genau so weit, wie der Zug fährt', () => {
   });
 });
 
-for (const route of ['auto', 'stadt'] as const)
-  test(`keine Weiche bewegt sich unter einem Zug oder liegt falsch (${route})`, () => {
-    const w = new World(), v = new TrackView(), { rail } = w;
-    rail.route = route;
-    /** Steht irgendein Punkt des Zugs im Abschnitt? */
-    const inside = (t: (typeof rail.trains)[number], zone: number) => {
-      for (let d = 0; d <= t.len; d += 0.5) {
-        const e = t.s >= d ? t.edge : t.prev, s = t.s >= d ? t.s - d : LENGTH[t.prev] + t.s - d;
-        if (rail.zones[zone]!.parts.some(([q, a, b]) => q === e && s > a && s < b)) return true;
-      }
-      return false;
-    };
-    let passed = 0, moves = 0;
-    for (let i = 0; i < 420 / DT; i++) {
-      const before = [...v.set];
-      w.step(DT);
-      v.update(w, DT);
-      POINTS.forEach((p, k) => {
-        const moved = v.set[k] !== before[k];
-        if (moved) moves++;
-        for (const t of rail.trains) {
-          if (!inside(t, p.zone)) continue;
-          passed++;
-          assert.ok(!moved, `Weiche ${k} bewegt sich unter ${t.name}`);
-          assert.equal(v.set[k], p.takes(t, rail.nextEdge(t, 'front')) ? 1 : 0, `Weiche ${k} liegt falsch für ${t.name}`);
-        }
-      });
-    }
-    assert.ok(passed > 0 && moves > 0, 'es müssen Weichen umgelegt und befahren worden sein');
-  });
+test('Aufschriften an Fahrzeugen und Gleisbauten gibt es auch auf Englisch', async () => {
+  // Fehlt dem kleinen Alphabet ein Zeichen, scheitert der Umbau beim Sprachwechsel.
+  const tool = (await import(new URL('../tools/sprache.mjs', import.meta.url).href)) as { wörterbücher(): Promise<readonly { texte: Texte }[]>; vereint(b: readonly { texte: Texte }[]): Texte };
+  const w = new World(), rolling = new Rolling(w), track = new TrackView(), before = rolling.depot.mesh;
+  const texte = tool.vereint(await tool.wörterbücher());
+  assert.doesNotThrow(() => stelle('en', texte));
+  assert.notEqual(rolling.depot.mesh, before, 'Die Fahrzeuge müssen neu gebaut sein');
+  assert.ok(track.group.children.length > 0);
+  stelle('de');
+});

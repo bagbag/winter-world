@@ -3,6 +3,7 @@ import type { Geo, Opt } from '../geo.ts';
 import type { SignOpts } from '../material.ts';
 import type { Win } from '../windows.ts';
 import type { House } from '../../world/layout.ts';
+import type { Clockwork } from './uhrenladen.ts';
 import { bulbShape, caveShape, hoopShape, plateShape, ringShape, rodShape } from './shapes.ts';
 
 /** Alles, was ein Haus zum Zeichnen braucht. `House` passt, ebenso ein aufgelöster `HousePlan`. */
@@ -18,7 +19,7 @@ export type Board = { house: number; text: string; w: number; h: number; m: THRE
  * Ablage. `form`: Umriss, immer sichtbar. `trim`: Gliederung der Wände, ab mittlerem Abstand.
  * `near`: Kleinkram, nur aus der Nähe.
  */
-export type Sinks = { form: Geo; trim: Geo; near: Geo; wins: Win[]; smokes: Smoke[]; leaves: Leaf[]; boards: Board[] };
+export type Sinks = { form: Geo; trim: Geo; near: Geo; wins: Win[]; smokes: Smoke[]; leaves: Leaf[]; boards: Board[]; clockwork: Clockwork };
 
 /** Zeichnet in alle drei Feinheiten mit gemeinsamer Lage. */
 export class Pen {

@@ -1,5 +1,5 @@
 /**
- * Das Wenige, was gerechnet statt aufgenommen ist: das Gemurmel der Bewohner und der Hall der beiden Räume.
+ * Das Wenige, was gerechnet statt aufgenommen ist: das Gemurmel der Bewohner, Herrn Eiligs Seufzer und der Hall der beiden Räume.
  * Gemurmel, weil jeder Bewohner seine eigene Stimme behalten und niemand verständlich sein soll; das gibt keine Aufnahme her.
  */
 import { TAU, clamp, lerp, makeRng, smooth, type Rng } from '../core/math.ts';
@@ -116,6 +116,59 @@ export function mumble(sr: number, p: Persona, mood: Mood, seed: number): Wave {
   // Konsonanten nur als Hauch, sonst klänge es nach echten Wörtern
   for (const c of list)
     if (c.k > 0.55 && mood !== 'staunen') add(d, burst(sr, 0.07, rng, 'bp', lerp(1500, 3200, c.k), 1.2, 0.012, 0.018), Math.round((c.t - 0.02) * sr), 0.14);
+  return finish(d, sr, 0.8);
+}
+/* ------------------------------------------------- Laute ohne Worte */
+
+/** Stützpunkt: Zeit, Tonhöhe, Stärke von Stimme und Atem, Formanten F1 und F2 */
+type Punkt = readonly [t: number, hz: number, stimme: number, atem: number, f1: number, f2: number];
+type Lautbild = {
+  readonly bahn: readonly Punkt[];
+  /** Die Lippen flattern in dieser Spanne, wie bei einem Pferd. */
+  readonly flattern?: readonly [von: number, bis: number, hz: number];
+  /** Wackeln der Tonhöhe: Anteil und Schwingungen je Sekunde, wächst über die Spanne */
+  readonly wackeln?: readonly [von: number, bis: number, anteil: number, hz: number];
+};
+export type Laut = 'seufzer';
+const LAUTE: Record<Laut, Lautbild> = {
+  /**
+   * Lustig, nicht traurig: viel zu tief Luft geholt, wie eine Luftmatratze zusammengesunken, mit den Lippen geflattert,
+   * und dann ein kleines „hm?“ nach oben. Der nächste Zug kommt ja.
+   */
+  seufzer: {
+    bahn: [
+      [0, 240, 0, 0, 420, 1300], [0.25, 240, 0, 0.6, 480, 1500], [0.75, 240, 0, 1.3, 620, 1900], [0.9, 300, 0, 0, 640, 1300],
+      [1, 340, 0.5, 0.5, 760, 1250], [1.12, 335, 1, 0.3, 780, 1220], [1.6, 235, 0.85, 0.3, 560, 950], [2.05, 158, 0.6, 0.35, 380, 750], [2.2, 132, 0.8, 0.9, 340, 800],
+      [2.65, 112, 0.5, 0.8, 330, 900], [2.72, 112, 0, 0, 330, 900], [2.9, 178, 0, 0, 340, 900], [2.95, 180, 0.6, 0.06, 340, 900], [3.13, 262, 0.55, 0.05, 360, 950], [3.2, 268, 0, 0, 360, 950], [3.3, 268, 0, 0, 360, 950],
+    ],
+    flattern: [2.12, 2.7, 19],
+    wackeln: [1.2, 2.1, 0.07, 6.5],
+  },
+};
+/** Seufzen, Gähnen, Schnarchen: gezeichnete Bahnen von Tonhöhe, Stimme, Atem und Mundform */
+export function laut(sr: number, art: Laut): Wave {
+  const { bahn, flattern, wackeln } = LAUTE[art], sec = bahn.at(-1)![0], rng = makeRng(907), n = Math.round(sr * sec);
+  const ton = buf(sr, sec), hauch = buf(sr, sec), F1 = buf(sr, sec), F2 = buf(sr, sec);
+  let k = 0, ph = 0, jit = 0;
+  for (let i = 0; i < n; i++) {
+    const s = i / sr;
+    while (k < bahn.length - 2 && s >= bahn[k + 1]![0]) k++;
+    const a = bahn[k]!, b = bahn[k + 1]!, u = smooth(a[0], b[0], s), at = (j: 1 | 2 | 3 | 4 | 5) => lerp(a[j], b[j], u);
+    if (i % 48 === 0) jit = (rng() - 0.5) * 0.016;
+    const w = wackeln ? wackeln[2] * smooth(wackeln[0], wackeln[1], s) * Math.sin(TAU * wackeln[3] * s) : 0;
+    const lippe = flattern && s > flattern[0] && s < flattern[1] ? 0.15 + 0.85 * Math.max(0, Math.sin(TAU * flattern[2] * (s - flattern[0]))) : 1;
+    ph += (at(1) * (1 + w + jit)) / sr;
+    ph -= Math.floor(ph);
+    const g = ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) ** 2 : 0;
+    ton[i] = (g - 0.3) * at(2) * lippe;
+    hauch[i] = (rng() - 0.5) * at(3) * lippe * 0.5;
+    F1[i] = at(4);
+    F2[i] = at(5);
+  }
+  const d = buf(sr, sec), quelle = add(ton.slice(), hauch);
+  for (const [spur, q, g] of [[F1, 5, 1], [F2, 7, 0.5]] as const) add(d, filt(quelle.slice(), sr, 'bp', (s) => spur[Math.min(n - 1, Math.round(s * sr))]!, q), 0, g);
+  add(d, filt(quelle, sr, 'bp', 2600, 5), 0, 0.12);
+  add(d, filt(ton, sr, 'lp', 300, 0.7), 0, 0.35);
   return finish(d, sr, 0.8);
 }
 /** Persönlichkeit aus Name und Art */

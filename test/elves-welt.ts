@@ -16,7 +16,7 @@ export const run = (w: World, sec: number, each?: () => void): void => {
 /** Breite des Kittels am Saum; näher dürfen sich zwei Wichtel nicht kommen. */
 const BODY = 0.56;
 /** Steht oder geht der Wichtel auf dem Boden seiner Etage? Leiter, Stange, Bett und Schaukelpferd zählen nicht. */
-const afoot = (e: Elf): boolean => e.visible && !['klettert', 'rutscht', 'liegt', 'reitet'].includes(e.pose) && Math.abs(e.y - FLOOR[e.floor]!) < 0.35;
+const afoot = (e: Elf): boolean => e.visible && !['klettert', 'rutscht', 'liegt', 'reitet'].includes(e.pose) && (e.ready || Math.abs(e.y - FLOOR[e.floor]!) < 0.35);
 function apart(w: World, at: string): void {
   const E = w.workshop.elves.filter(afoot);
   for (let a = 0; a < E.length; a++) for (let b = a + 1; b < E.length; b++) {

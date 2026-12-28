@@ -29,10 +29,12 @@ function paket(): Shot {
     },
   };
 }
+/** So lange kommt keine Totale ein zweites Mal: Von weitem ist niemand zu erkennen. */
+const TOTALE = 300;
 /** Einstellungen über die ganze Stadt; alles Örtliche steht in den Ordnern der Areale und Regionen. */
 const wide: readonly Shot[] = [
-  orbit('panorama', 26, [0, 2, 2], 158, 92, 66, -0.34, 0.3, () => 1.5, { auftakt: true, about: null }),
-  orbit('panorama-tief', 24, [8, 6, -8], 128, 34, 26, 0.5, 0.06, () => 1, { auftakt: true, about: null }),
+  orbit('panorama', 8, [0, 2, 2], 158, 84, 76, -0.1, 0.1, () => 1.5, { auftakt: true, about: null, pause: TOTALE }),
+  orbit('panorama-tief', 8, [8, 6, -8], 128, 31, 28, 0.34, 0.2, () => 1, { auftakt: true, about: null, pause: TOTALE }),
   {
     id: 'zug', dur: 20, about: 'fahrzeug:zug-0', ap: 0.9, want: (w) => (w.rail.trains[0]!.edge === 'front' && w.rail.trains[0]!.s > 60 && w.rail.trains[0]!.s < 250 && w.rail.trains[0]!.v > 2 ? 2 : 0),
     frame: (u, w, p, l) => {
@@ -96,6 +98,10 @@ export class Director {
   private stop = 0;
   private recent: string[] = [];
   private served = new Set<string>();
+  /** Laufzeit des Films in Sekunden und wann eine Einstellung mit Pause zuletzt kam */
+  private clock = 0;
+  private readonly last = new Map<string, number>();
+  private begun = false;
   private readonly rng: () => number;
   private pos = new THREE.Vector3();
   private look = new THREE.Vector3();
@@ -120,29 +126,47 @@ export class Director {
     this.shot = reel.stadt![0]!;
     this.stop = this.shot.dur;
   }
+  /** Die laufende Einstellung bleibt noch stehen: in diesem Bild kein Ende und kein Schnitt */
+  verweile(): void {
+    if (this.t > this.shot.dur / 2) this.t = this.shot.dur / 2;
+    this.stop = this.shot.dur;
+  }
   has(region: RegionKey): boolean {
     return !!this.reel[region]?.length;
+  }
+  /** Gegend, in der der Film gerade oder zuletzt spielt */
+  get at(): RegionKey {
+    return this.region;
   }
   get flying(): boolean {
     return this.flight !== null;
   }
   /** Neu ansetzen: mit einer bestimmten Einstellung, mit dem Auftakt einer Gegend oder dort, wo der Film zuletzt war */
   cut(w: World, to: { readonly shot?: string; readonly region?: RegionKey } = {}): void {
+    const first = !this.begun && !to.shot && !to.region ? this.first(w) : null;
+    this.begun = true;
+    if (first) return this.take({ shot: first, region: 'stadt', left: STAY_TOWN });
     const named = this.all.find(([, s]) => s.id === to.shot), region = to.region ?? this.region;
     if (named) this.take({ shot: named[1], region: named[0], left: STAY });
     else if (to.region || this.flight || this.shot.want(w) <= 0) this.take({ ...this.open(w, region), left: to.region ? STAY_CHOSEN : STAY });
     else this.take({ shot: this.shot, region, left: this.left });
   }
-  /** Schnitt aus dem Dunkel */
-  private take(n: Next): void {
+  /** Womit der Film beginnt: jemand, der nah ist und etwas tut, keine Landkarte */
+  private first(w: World): Shot | null {
+    return this.draw(this.reel.stadt!.filter((s) => s.erste).map((s) => [s, this.weight(w, s)]));
+  }
+  /** Schnitt aus dem Dunkel, oder hart mitten in einer kleinen Geschichte */
+  private take(n: Next, hard = false): void {
     this.enter(n);
-    this.fresh = this.dark = true;
-    this.veil = 1;
+    this.fresh = true;
+    this.dark = !hard || this.still;
+    this.veil = this.dark ? 1 : 0;
   }
   private enter({ shot, region, left }: Next): void {
     if (region !== this.region || !this.toured.length) this.toured.push(region);
     if (this.toured.length > 24) this.toured.shift();
     this.shot = shot;
+    if (shot.pause) this.last.set(shot.auftakt ? 'totale' : shot.id, this.clock);
     this.region = region;
     this.left = left;
     this.recent.push(shot.id);
@@ -155,8 +179,12 @@ export class Director {
     let r = this.rng() * list.reduce((a, [, k]) => a + k, 0);
     return list.find(([, k]) => k > 0 && (r -= k) <= 0)?.[0] ?? null;
   }
+  /** Gerade nicht an der Reihe: Pause, oder die Fortsetzung von etwas, das nicht läuft */
+  private barred(s: Shot): boolean {
+    return (!!s.nach && s.nach !== this.shot.id) || (!!s.pause && this.clock - (this.last.get(s.auftakt ? 'totale' : s.id) ?? -Infinity) < s.pause);
+  }
   private weight(w: World, s: Shot): number {
-    return s.want(w) * (this.recent.includes(s.id) ? 0.02 : 1);
+    return this.barred(s) ? 0 : s.want(w) * (this.recent.includes(s.id) ? 0.02 : 1);
   }
   private open(w: World, region: RegionKey): Next {
     const list = this.reel[region]!.filter((s) => s.auftakt);
@@ -193,18 +221,20 @@ export class Director {
     // Jedes Ereignis unterbricht den Film höchstens einmal, solange es dauert.
     for (const [, s] of this.all) if (s.want(w) < 30) this.served.delete(s.id);
     if (!this.flight && this.shot.want(w) >= 30) this.served.add(this.shot.id);
-    const [region, shot] = this.all.filter(([, s]) => s.want(w) >= 30 && !this.served.has(s.id)).sort((x, y) => y[1].want(w) - x[1].want(w))[0] ?? [];
+    const [region, shot] = this.all.filter(([, s]) => s.want(w) >= 30 && !this.served.has(s.id) && !this.barred(s)).sort((x, y) => y[1].want(w) - x[1].want(w))[0] ?? [];
     return shot ? { shot, region: region!, left: 1 } : null;
   }
   update(dt: number, w: World, cam: THREE.PerspectiveCamera): { focus: number; aperture: number; look: THREE.Vector3 } {
+    this.clock += dt;
+    if (!this.begun) this.cut(w);
     const urgent = this.urgent(w);
     if (this.flight) this.fly(this.flight, dt, urgent);
     if (!this.flight) this.film(dt, w, cam, urgent);
     // Der Flug übernimmt weich aus der Fahrt und hält sich dann genau an den geprüften Bogen.
-    const f = this.flight, cut = this.fresh, k = cut || this.landed ? 1 : 1 - Math.exp(-dt * (f ? 2.6 + 9 * f.t * f.t : 2.6));
+    const f = this.flight, cut = this.fresh, k = cut || this.landed ? 1 : 1 - Math.exp(-dt * (f ? 2.6 + 9 * f.t * f.t : this.shot.flink ? 5 : 2.6));
     this.fresh = this.landed = false;
     this.sPos.lerp(this.pos, k);
-    this.sLook.lerp(this.look, k);
+    this.sLook.lerp(this.look, !f && this.shot.flink ? 1 - (1 - k) ** 2 : k);
     cam.position.copy(this.sPos);
     if (!f) this.guard.apply(cam.position, this.sLook, cam, dt, cut, frei(this.shot), this.still);
     cam.lookAt(this.sLook);
@@ -212,6 +242,10 @@ export class Director {
   }
   private film(dt: number, w: World, cam: THREE.PerspectiveCamera, urgent: Next | null): void {
     this.t += dt;
+    if (urgent?.shot.schnitt && !this.still) {
+      this.take(urgent, true);
+      return this.shot.frame(0, w, this.pos, this.look);
+    }
     // Nur das Ende rückt vor. Die Fahrt läuft unter der Abblende weiter, sonst spränge das Bild.
     if (this.t > 3 && this.t < this.stop - FADE && ((urgent && this.shot.want(w) < 30) || (this.shot.alive && !this.shot.alive(w)))) this.stop = this.t + FADE;
     if (this.t >= this.stop - FADE && !this.next) {

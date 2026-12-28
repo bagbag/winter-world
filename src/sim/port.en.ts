@@ -75,4 +75,5 @@ export default {
   'Klick. Hörst du die Glöckchen?': 'Click. Can you hear the little bells?',
   'Klick. Schnell, wünsch dir was!': 'Click. Quick, make a wish!',
   'Klick. Diesmal passiert nichts. Es ist schon genug los.': 'Click. Nothing this time. There’s plenty going on already.',
+  'Im Film lässt sich nichts anfassen.': 'You can’t touch anything in the film.',
 } satisfies Texte;

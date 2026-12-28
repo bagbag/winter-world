@@ -31,7 +31,7 @@ export const nutHouse = still({
   windows: [-1, 1].map((s) => windowAt(s * 1.06 + Math.sin(s * 0.5) * 0.07, 0.99, 0.98 + Math.cos(0.5) * 0.07, s * 0.5, 0.5, 0.52, s > 0 ? KIND.leser : KIND.pflanze)),
   lamps: [lampAt(0.5, 1.5, 2, 4.5, 0.6)],
   smokes: [[1.05, WALL + 1.7, -0.2]],
-  signs: [signAt('Zur halben Nuss\nZimmer frei, bis die Fähre geht', 0, WALL + 0.32, 1.42, 0, 2.1, 0.5, { bg: '#f0e3c6', fg: '#23415c', px: 170 })],
+  signs: [signAt('Zur halben Nuss\nZimmer frei, bis die Fähre geht', 0, WALL + 0.48, 1.5, 0, 2.1, 0.5, { bg: '#f0e3c6', fg: '#23415c', px: 170 })],
 });
 
 /** Bank für alle, die auf die Fähre warten: zwei Bauklötze, ein Lineal. Sitz 0,5 hoch. */

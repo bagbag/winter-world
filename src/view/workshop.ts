@@ -9,7 +9,7 @@ import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
 import { graded } from './tiles.ts';
-import { ELF_SHAPES, putElf } from './workshop-crew.ts';
+import { ELF_SHAPES, TALLER, putElf } from './workshop-crew.ts';
 import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, roomOwn, shadeRooms, type Shape } from './workshop-kit.ts';
 import { CHIMNEY, CLOCK, FLY, LIFTWHEEL, MARBLE, MARBLE_Z, RAIL_Y, TANKS, TRAIN, bayPos, buildRooms } from './workshop-rooms.ts';
 import { BOX_W, TALL, TOY_SHAPES, WARE, lookOf, type Look } from './workshop-toys.ts';
@@ -17,6 +17,11 @@ import { BOX_W, TALL, TOY_SHAPES, WARE, lookOf, type Look } from './workshop-toy
 const HALF = Math.PI / 2;
 const IRON = 0x59636e, BRASS = 0xd8a94a, STEEL = 0xc3ccd3, RED = 0xc23a30, CREAM = 0xf4ead2;
 const RAINBOW = [0xd8413a, 0xee8a34, 0xf4cc3e, 0x56a85a, 0x3f86d0, 0x8a5cc0, 0xe58ab0].map((c) => new THREE.Color(c));
+/** So viel größer sind Karton und Spielzeug auf den Bahnen der Fabrik. Im Stollen schrumpfen sie auf ihr Maß für die Reise. */
+const BIG = 1.12;
+/** Lauflicht an den Balken: Etage, Anfang und Ende in Laufrichtung der Bahn */
+const ARROWS = [[3, -65, -97], [2, -112.6, -67], [0, -65.4, -98.4]] as const;
+const ARROW_GAP = 1.6, ARROW_ON = new THREE.Color(0xffd86a), ARROW_OFF = new THREE.Color(0x7a5426);
 /** Ab diesem Kameraabstand fallen die Nahdetails weg. */
 const NEAR = 92;
 
@@ -159,6 +164,10 @@ const MACHINE: Record<string, Shape> = {
     g.cyl(0.075, 0.075, 0.03, 0, -0.015, 0, 0xf2c14e, { rx: HALF, snow: 0.7 }, 8);
     g.box(0.028, 0.09, 0.012, 0, 0.005, 0.02, 0x7a3a20);
   },
+  // Messingpfeil mit Lämpchenglas, zeigt nach +x
+  pfeil: (g) => {
+    for (const s of [-1, 1]) g.box(0.44, 0.12, 0.07, 0, s * 0.12 - 0.06, 0, 0xffffff, { rz: -s * 0.72, glow: -1.4 });
+  },
   latte: (g) => void g.box(0.1, 0.05, 1.1, 0, 0, 0, 0x6c727a),
   ...Object.fromEntries(TRAIN.map((w, i) => [`rad${i}`, ((g) => gear(g, w.teeth, w.color, w.hub)) as Shape])),
 };
@@ -187,6 +196,8 @@ export class Workshop {
   readonly near = new THREE.Group();
   private inner = new Puppets({ ...MACHINE, ...TOY_SHAPES, ...ELF_SHAPES }, 1500, false);
   /** Was auf Reisen geht und Schatten wirft: Päckchen in aller Welt, Förderband, Verlader */
+  /** Nummer des Päckchens, in dem jemand mitfährt: Es bleibt ohne Band und Schleife, sonst hinge beides vor der Kamera. */
+  rider: number | null = null;
   private outer = new Puppets({ latte: MACHINE.latte!, ...pick(TOY_SHAPES, ['paket', 'zeitung', 'band1', 'band2', 'schleife', 'schnur', 'zettel', ...['teddy', 'bahn', 'kreisel', 'haus', 'drachen', 'steine', 'pferd'].map((k) => `${k}:form`)]), ...ELF_SHAPES }, 1100, true);
   private shade: Shade;
   private blobs: THREE.InstancedMesh;
@@ -236,7 +247,7 @@ export class Workshop {
     s.position.set(-81, WORKSHOP.y1 + 0.82, 75.14);
     glow(s, 0.55);
     this.group.add(s);
-    this.accident = sign('Tage ohne Schleifenunfall: 3', 3.4, 0.62, { bg: '#f1e6cc', fg: '#8c2f2b', border: '#8c2f2b', px: 120, lamp: 1 });
+    this.accident = sign('Tage ohne Schleifenunfall: 3', 3.4, 0.62, { bg: '#f1e6cc', fg: '#8c2f2b', border: '#8c2f2b', px: 120, lamp: 0.3 });
     this.accident.position.set(-91.7, FLOOR[0] + 3.8, 65.2);
     glow(this.accident, 0.25);
     this.near.add(this.accident);
@@ -296,7 +307,7 @@ export class Workshop {
         ry = Math.atan2(-at.dz, at.dx) * p.t;
       } else if (p.state === 'getragen') ry = w.people.list[p.carrier]!.heading;
       else if (p.state !== 'band') ry = ((p.id * 0.7) % 0.5) - 0.25;
-      const s = p.state === 'wagen' ? 1 - p.t * 0.7 : p.state === 'getragen' ? 0.8 : 1;
+      const s = p.state === 'band' ? lerp(BIG, 1, smooth(2.6, 6, p.belt)) : p.state === 'wagen' ? 1 - p.t * 0.7 : p.state === 'getragen' ? 0.8 : 1;
       mat(B, x, y, z, 0, ry, 0, s);
       this.gift(O, p, B, FULL);
       // Das gemalte Kärtchen erkennt man nur von Nahem
@@ -312,6 +323,7 @@ export class Workshop {
     hue.setHSL(p.hue, 0.6, 0.5);
     if (p.paper) put('paket', mat(A, 0, lift, 0, 0, 0, 0, s, h, s), hue);
     else put('zeitung', mat(A, 0, lift, 0, 0, 0, 0, s, h, s));
+    if (p.id === this.rider) return;
     const red = p.hue < 0.04 || p.hue > 0.95;
     tint.copy(red ? GOLD : RIBBON);
     if (p.ribbon) {
@@ -359,7 +371,7 @@ export class Workshop {
       if (e.z < 60 || (e === f.apprentice && f.surprise > 4.15 && f.surprise < 10)) continue;
       const sink = e === f.apprentice && f.surprise >= 0 ? smooth(3.4, 4.15, f.surprise) * (1 - smooth(10, 10.35, f.surprise)) : 0;
       if (sink > 0) e.y -= sink * 0.95;
-      putElf(this.inner, e, t, far);
+      putElf(this.inner, e, t, far, TALLER);
       if (sink > 0) e.y += sink * 0.95;
       if (e.pose !== 'liegt' && e.pose !== 'klettert' && e.pose !== 'rutscht') this.blob(e.x, FLOOR[e.floor]! + (e.pose === 'reitet' ? 0.62 : 0), e.z, 0.42);
       if (e.act === 'trinkt' && !far) for (let i = 0; i < 2; i++) {
@@ -367,10 +379,24 @@ export class Workshop {
         this.puff(e.x + Math.sin(e.heading) * 0.36 - Math.cos(e.heading) * 0.2, e.y + 0.95 + u * 0.4, e.z + Math.cos(e.heading) * 0.36, 0.05 * Math.sin(u * Math.PI));
       }
     }
+    this.arrows();
     if (!far) for (const r of this.rollers) this.put('rolle', r.x, r.y, r.z, 0, 0, -this.roll * r.ry);
     this.inner.end();
     this.blobs.count = this.blobN;
     this.blobs.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Kleine Pfeile an den Balken laufen mit der Bahn, damit man den Weg eines Geschenks schon von weitem sieht. */
+  private arrows(): void {
+    const at = this.roll * 0.9;
+    for (const [f, a, b] of ARROWS) {
+      const dir = Math.sign(b - a), n = Math.floor(Math.abs(b - a) / ARROW_GAP);
+      for (let i = 0; i <= n; i++) {
+        const k = ((((i - at) % 6) + 6) % 6) / 6;
+        tint.copy(ARROW_OFF).lerp(ARROW_ON, Math.max(0, 1 - Math.min(k, 1 - k) * 6));
+        this.put('pfeil', a + dir * i * ARROW_GAP, FLOOR[f]! + (f ? -0.19 : -0.09), 75.02, 0, 0, dir > 0 ? 0 : Math.PI, 1, 1, 1, tint);
+      }
+    }
   }
 
   private item(w: World, p: Parcel, far: boolean): void {
@@ -380,11 +406,11 @@ export class Workshop {
       this.letter(p, x, y, z, t);
       return;
     }
-    // Karton folgt der Neigung der Rutsche
+    // Karton folgt der Neigung der Rutsche, an den Enden liegt er wieder flach wie auf dem Band
     const a = leg.track.at(Math.max(0, p.d - 0.4)), b = leg.track.at(Math.min(leg.track.len, p.d + 0.4)), flat = Math.hypot(b[0] - a[0], b[2] - a[2]);
     Q.setFromAxisAngle(UP, f.yaw(p));
-    if (['rutsche1', 'rutsche2', 'wendel'].includes(leg.id) && flat > 0.05) Q.premultiply(Q2.setFromAxisAngle(AXIS.set((b[2] - a[2]) / flat, 0, -(b[0] - a[0]) / flat), Math.atan2(b[1] - a[1], flat)));
-    B.compose(V.set(x, y, z), Q, V2.set(1, 1, 1));
+    if (['rutsche1', 'rutsche2', 'wendel'].includes(leg.id) && flat > 0.05) Q.premultiply(Q2.setFromAxisAngle(AXIS.set((a[2] - b[2]) / flat, 0, (b[0] - a[0]) / flat), Math.atan2(b[1] - a[1], flat) * smooth(0, 0.5, p.d) * (1 - smooth(leg.track.len - 0.5, leg.track.len, p.d))));
+    B.compose(V.set(x, y, z), Q, V2.set(BIG, BIG, BIG));
     if (!['ballon', 'aufzug', 'wendel', 'rutsche1', 'rutsche2'].includes(leg.id)) this.blob(x, y - 0.03, z, 0.8);
     const L = lookOf(p);
     hue.setHSL(p.hue, 0.6, 0.5);
@@ -395,7 +421,7 @@ export class Workshop {
     if (p.leg > legNo('a2') || (s === 'packen' && p.u > 0)) {
       const up = (1 - L.lid) * 2.05;
       this.gift(P, p, B, L, up);
-      if (s === 'packen') for (const i of [-1, 1]) this.rod(x + i * 0.4, y + TALL[p.kind] + up, z, x + i * 0.4, y + 3.3, z, 0.035, METAL);
+      if (s === 'packen') for (const i of [-1, 1]) this.rod(x + i * 0.4, y + (TALL[p.kind] + up) * BIG, z, x + i * 0.4, y + 3.3, z, 0.035, METAL);
     }
     // Wunschzettel: vorn am Karton, beim Lesen in der Hand, am Ende auf dem Päckchen
     let cx = -0.27, cy = 0.05, cz = 0.49, cs = 0.5, cr = 0;
@@ -408,7 +434,7 @@ export class Workshop {
     } else if (s === 'lesen') {
       const k = smooth(0, 0.2, p.u) * (1 - smooth(0.82, 1, p.u));
       cx = lerp(cx, 0.86, k);
-      cy = lerp(cy, 0.62, k);
+      cy = lerp(cy, 0.95, k);
       cz = lerp(cz, -0.75, k);
       cs = lerp(cs, 0.72, k);
       cr = Math.sin(t * 1.4) * 0.05 * k;
@@ -449,14 +475,14 @@ export class Workshop {
     let x = 0, y = 0.05, z = 0, ry = 0, rz = 0, sy = 1;
     if (s === 'test') {
       const q = testPose(p);
-      x = q.x;
-      y += q.y;
-      z = q.z;
+      x = q.x / BIG;
+      y += q.y / BIG;
+      z = q.z / BIG;
       ry = q.ry;
       rz = q.rz;
       if (k === 'drachen' && q.stage >= 0) {
         const e = w.workshop.elves.find((o) => o.station === 'test' && o.ready), [bx, by, bz] = [B.elements[12]!, B.elements[13]!, B.elements[14]!];
-        if (e) this.rod(e.x + 0.25, e.y + 1.15, e.z + 0.15, bx + x, by + y + 0.4, bz + z, 0.012, STRING);
+        if (e) this.rod(e.x + 0.25, e.y + 1.15, e.z + 0.15, bx + x * BIG, by + (y + 0.4) * BIG, bz + z * BIG, 0.012, STRING);
       }
       if (u > 0.72 && u < 0.93) {
         const g = smooth(0.72, 0.78, u) * (1 - smooth(0.88, 0.93, u));
@@ -494,7 +520,7 @@ export class Workshop {
     const incoming = list.find((p) => p.state === 'werk' && LEGS[p.leg]!.id === 'rohr' && p.d < LEGS[p.leg]!.track.len - 1e-3);
     if (incoming) {
       hue.setHSL(incoming.hue, 0.6, 0.5);
-      this.put('karton', LEGS[legNo('d1')]!.track.at(0)[0], D + BELT_H, lerp(69.1, LINE_Z, smooth(0.05, 0.75, incoming.d / LEGS[incoming.leg]!.track.len)), 0, 0, 0, 1, 1, 1, hue);
+      this.put('karton', LEGS[legNo('d1')]!.track.at(0)[0], D + BELT_H, lerp(69.1, LINE_Z, smooth(0.05, 0.75, incoming.d / LEGS[incoming.leg]!.track.len)), 0, 0, 0, BIG, BIG, BIG, hue);
     }
 
     /* Bildtafel im Lesezimmer: der zuletzt gelesene Wunsch */
@@ -634,9 +660,9 @@ export class Workshop {
     /* Schleife, Siegel, Windmaschine */
     const bow = gap(f, 'schleife');
     this.put('bandrad', -89, E + 1.55, 70.16, 0, 0, this.drive * 0.25 + (bow?.u ?? 0) * TAU * 3);
-    if (bow && bow.u > 0.03 && bow.u < 0.97) this.rod(-89, E + 2.5, 70.3, -89, E + BELT_H + TALL[bow.kind] + 0.05, LINE_Z, 0.03, RIBBON);
+    if (bow && bow.u > 0.03 && bow.u < 0.97) this.rod(-89, E + 2.5, 70.3, -89, E + BELT_H + TALL[bow.kind] * BIG + 0.05, LINE_Z, 0.03, RIBBON);
     const seal = gap(f, 'siegel'), hit = seal ? smooth(0.4, 0.55, seal.u) * (1 - smooth(0.62, 0.85, seal.u)) : 0;
-    this.put('stempelkopf', -93.6, E + lerp(2.35, BELT_H + (seal ? TALL[seal.kind] : 0.8) + 0.3, hit), LINE_Z - 0.05);
+    this.put('stempelkopf', -93.6, E + lerp(2.35, BELT_H + (seal ? TALL[seal.kind] * BIG : 0.8) + 0.3, hit), LINE_Z - 0.05);
     this.rod(-94.55, E + 3.25, 69.8, -93.6, E + 3.25, LINE_Z - 0.05, 0.1, GOLD);
     this.put('zeiger', -94.55, E + 2.1, 69.95, 0, 0, seal ? 1 - smooth(0, 0.2, seal.u) * (0.6 + TALL[seal.kind]) + Math.sin(seal.u * 30) * 0.1 * (1 - seal.u) : 1);
     const test = gap(f, 'test'), wind = test?.kind === 'drachen' ? smooth(0.1, 0.25, test.u) * (1 - smooth(0.8, 0.95, test.u)) : 0;

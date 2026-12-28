@@ -29,6 +29,15 @@ export const GOLD = 0xe2b75a, SEITEN = 0xefe4c8, PAPPE = 0xb9a583;
 
 /** Alle Titel der Region. Jeder kommt höchstens einmal vor, die Areale teilen sie unter sich auf. */
 export const TITEL = {
+  /** Die großen Stapel im Hintergrund, Reihenfolge wie `books` in world/table/shapes.ts */
+  landschaft: [
+    'Alles über Weniges, Band 1', 'Alles über Weniges, Band 2', 'Berge versetzen für Anfänger', 'Der lange Weg zum Kühlschrank', 'Katzen, sachlich betrachtet',
+    'Pünktlichkeit, erscheint später', 'Ganz oben ist auch nur Dach', 'Schwere Kost, leicht verstaubt', 'Das Ungeheuer unter dem Regal', 'Zugfahrten ohne Zug',
+    'Hut ab: Mützen der Welt', 'Warten, illustriert', 'Kurze Pausen, lang erklärt', 'Der Mond und andere Lampen', 'Tapeten, die Geschichte schrieben',
+    'Kuchen: ein Rückblick', 'Schafe zählen, mit Lösungen', 'Fast fertig', 'Große Taten, kleine Schuhe', 'Schlüssel, die nirgends passen',
+    'Im Schatten der Teekanne', 'Hinter dem Sofa: ein Reisebericht', 'Fenster, von innen und außen', 'Socke sucht Socke', 'Übersehenes, gut sichtbar',
+    'Bitte nicht als Treppe benutzen',
+  ],
   papiermuehle: [
     'Geduld, Band 2 von 1', 'Bäume leicht gemacht', 'Nebel, reich bebildert', 'Kurz und bündig: 900 Seiten', 'Schnee von gestern, Ausgabe von heute', 'Das Buch darüber', 'Das Buch darunter',
     'Wie man Enten siezt', 'Löffel und ihre Feinde', 'Leitern, von unten betrachtet', 'Kekse: Theorie und Krümel', 'Band 4', 'Wo ist Band 4?', 'Moos, schnell erzählt', 'Suppen, die es fast gab',

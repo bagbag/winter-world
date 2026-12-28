@@ -10,8 +10,8 @@ import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, 
 const MOUND: Hump = { w: 11.5, h: 10.6, d: 9, b: 8, seed: 3.7 };
 /** Mitte des Ringgleises hinter der Kammer */
 const TZ = -10.05;
-/** Halbe Länge des sichtbaren Tunnels und Lage der Portale. Wie in der Stadt fährt der Zug dort durch eine schwarze Fläche. */
-const INNEN = 8.8, PORTAL = 12.2;
+/** Lage der Portale. Dazwischen läuft der Tunnel durch, dunkel macht ihn `tunnelTief` (view/table/roehren.ts). */
+const PORTAL = 12.2, ROHR = 2 * PORTAL - 0.4, MAUER = { snow: 0, stuff: 'mauer' } as const;
 
 export type StollenState = {
   /** G5: 0 horcht, 1 gräbt, 2 Durchbruch, 3 Fenster */
@@ -42,21 +42,24 @@ export const stollen: Model<StollenState> = {
   name: 'Stollenmund',
   area: { x0: -12.8, x1: 12.8, z0: -18, z1: 2.4, top: 12 },
   base: (g) => {
-    hump(g, MOUND, (u) => arch(HW, HH, u * Math.PI), [0, 0], 52, 18);
+    hump(g, MOUND, (u) => arch(HW, HH, u * Math.PI), [0, 0], 52, 18, ([x, y, z]) => Math.abs(x) > 8 && y < 4.6 && Math.abs(z - TZ) < 2.3);
     // Stuckrahmen, als wäre der Berg ein Wohnzimmer
     band(g, -0.12, [[0, -0.7], [0, 0.42], [0.16, 0.5], [0.24, 0.36], [0.5, 0.36], [0.56, 0.46], [0.72, 0.42], [0.8, 0.22], [0.86, -0.5]], C.gipsBruch);
     // Boden vor dem Mund und der Bahntunnel hinter der Bruchstelle, mit gemauerter Wand
     g.box(2 * HW + 2.6, 0.12, 1.3, 0, -0.07, 0.45, 0xb58890, { snow: 0, stuff: 'stein' });
-    g.box(17.8, 4, 0.2, 0, -0.1, TZ - 1.5, 0x3d3236, DRY);
-    g.box(17.8, 0.2, 2.8, 0, 3.7, TZ - 0.2, 0x2c2428, DRY);
-    for (const s of [-1, 1]) g.box(0.1, 4, 2.6, s * INNEN, -0.1, TZ - 0.2, 0x050506, DRY);
+    g.box(ROHR, 4.3, 0.2, 0, -0.1, TZ - 1.65, 0x9a7f80, MAUER);
+    g.box(ROHR, 0.2, 3.2, 0, 4.1, TZ, 0x8a7072, MAUER);
+    g.box(ROHR, 0.05, 3.2, 0, -0.03, TZ, 0x6b5b5e, { snow: 0, stuff: 'stein' });
+    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 6; g.ball(0.13, x, 3.1, TZ - 1.42, 0xffdf9e, { snow: 0, glow: -3 }, 8); for (const k of [-1, 1]) g.box(0.32, 0.05, 0.26, x, 3.07 + k * 0.19, TZ - 1.42, 0x2f2a26, DRY); }
     // Trennwand zur Kammer: davor liegt die Rückplatte der Bruchwand, dahinter fährt der Zug.
-    for (const s of [-1, 1]) g.box(6.3, 4, 0.16, s * (GW + 3.15), -0.1, BACK - 0.34, 0x2c2428, DRY);
-    g.box(6, 0.7, 0.16, 0, GH, BACK - 0.34, 0x2c2428, DRY);
+    slab(g, [[-ROHR / 2, -0.1], [ROHR / 2, -0.1], [ROHR / 2, 4.2], [-ROHR / 2, 4.2]], 0.16, 0, 0, BACK - 0.34, 0x9a7f80, { ...MAUER, holes: [bogen(GW, GH)] });
+    // Die Trennwand steht enger als der Bogen: Eine Stirnwand schließt den Schlitz daneben.
+    for (const s of [-1, 1]) g.box(0.2, 4.3, 0.9, s * (PORTAL - 0.4), -0.1, TZ + 1.55, 0x9a7f80, MAUER);
     for (const s of [-1, 1]) g.at(s * PORTAL, 0, TZ, (s * Math.PI) / 2, () => {
       slab(g, [[-3, -0.3], [3, -0.3], [3, 4.3], [2.2, 5.1], [-2.2, 5.1], [-3, 4.3]], 0.6, 0, 0, 0, C.gipsBruch, { snow: 0.4, holes: [bogen(1.55, 3.9)] });
+      // Der Vorbau schließt die Lücke zwischen Portal und Buckel.
+      slab(g, [[-2.9, -0.3], [2.9, -0.3], [2.9, 4.2], [2.1, 5], [-2.1, 5], [-2.9, 4.2]], 2.6, 0, 0, -1.5, C.gipsBruch, { snow: 0.7, holes: [bogen(1.75, 4.15)] });
       sheet(g, 20, 1, (u, v) => { const [x, y] = arch(1.55 + 0.4 * v, 3.9 + 0.4 * v, u * Math.PI); return [x, y - 0.1, 0.36]; }, C.gips, { snow: 0.2, flip: true });
-      slab(g, bogen(1.6, 3.95), 0.1, 0, 0, -0.2, 0x050506, DRY);
     });
     // Kristalle, die oben durch den Gips gewachsen sind: Nachts zeigt der Buckel, was in ihm steckt
     for (const [x, y, z, rx, rz, k] of [[4.2, 8.9, -7.6, 0.25, -0.35, 1.5], [5.4, 8.3, -8.6, 0, -0.6, 1.0], [-6.7, 7.2, -6.4, 0.5, 0.5, 1.1]] as const) cluster(g, x, y, z, rx, rz, k, x + 2, 6);
@@ -97,8 +100,6 @@ export const stollen: Model<StollenState> = {
     g.at(8.6, 0, 1.6, -0.2, () => { stick(g, 1.9, 0.2, 0.1, 0, 0.95, -0.09, C.holz, { rz: Math.PI / 2 }); g.box(2, 0.72, 0.05, 0, 1.39, -0.035, C.holzDunkel); });
     // Halde und Spuren vor dem Mund
     for (let i = 0; i < 16; i++) g.ball(0.1 + 0.14 * jit(i, 3), (i % 2 ? 1 : -1) * (3.5 + 1.2 * jit(i, 4)), 0, 0.8 + 1.1 * jit(i, 5), i % 3 ? C.gips : C.salz, { sy: 0.7, ry: i, snow: 0.4 }, 5);
-    // Ziegel an der Tunnelwand
-    for (let r = 0; r < 7; r++) for (let i = 0; i < 9; i++) patch(g, 0.92, 0.42, -4 + i + (r % 2) * 0.5, 0.35 + r * 0.48, TZ - 1.39, (i * 3 + r) % 4 ? 0x5e4b4d : 0x6d585a);
   },
   parts: [
     { name: 'wand', at: [0, 0, BACK], draw: bruchwand },

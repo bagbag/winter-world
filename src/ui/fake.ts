@@ -4,7 +4,7 @@
  */
 import type {
   Answer, Ask, Atlas, Clock, DoorView, Framing, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
-  Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
+  FilmChapter, FolgeState, Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 
@@ -440,13 +440,37 @@ export class FakeView implements ViewPort {
     }
     this.activate(best ?? 'boden');
   }
+  /* Folge: ein Drehbuch aus drei Sätzen je Kapitel */
+  kapitel: FilmChapter[] = ([['schuh', 'Der Schuh'], ['brief', 'Der Brief'], ['schleife', 'Das rote Geschenk'], ['schlafmütze', 'Viel zu früh'], ['pfote', 'Pfoten'], ['zug', 'Der Zug wartet'], ['fenster', 'Der kleine Zug']] as const).map(([picture, title], i) => ({ id: `${i + 1}`, picture, title }));
+  chapters = () => this.kapitel;
+  private held0: FolgeState = 'läuft';
+  private rest: { t: number; run: () => void }[] = [];
+  private story(chapter: string, jump: boolean): void {
+    const at = (state: FolgeState) => this.set({ kind: 'folge', chapter, state }), i = this.kapitel.findIndex((k) => k.id === chapter), next = this.kapitel[i + 1];
+    const say = (text: string | null) => () => this.emit({ kind: 'vorlesen', text }), lead = jump && i > 0 ? 'Herr Eilig verpasst immer den Zug.' : null;
+    at('lädt');
+    this.emit({ kind: 'kapitel', chapter, lead });
+    this.rest = [
+      ...(jump ? [{ t: 0.4, run: () => at('einstieg') }] : []), { t: jump ? 3.5 : 0.4, run: () => { at('läuft'); say('Hier wohnt Herr Eilig. Siehst du die Katze?')(); } },
+      { t: 6, run: say('Weit weg zählt der Schäfer seine Schafe. Eins, zwei, drei …') }, { t: 6, run: say(null) },
+      { t: 4, run: () => { this.emit({ kind: 'kapitel-gesehen', chapter }); if (next) this.story(next.id, false); else at('schluss'); } },
+    ];
+  }
   mode = () => this.m;
   stage = () => this.st;
   previous = () => this.past.at(-1)?.name ?? null;
   order(o: Order): void {
     this.log.push(`order:${o.kind}`);
     const follow = this.m.kind === 'begleiten' || this.m.kind === 'mitfahren';
-    if (o.kind === 'film') this.set({ kind: 'film' });
+    if (o.kind === 'folge') this.story(o.chapter, true);
+    else if (o.kind === 'folge-halt') {
+      if (this.m.kind !== 'folge' || this.m.state === 'schluss') return;
+      if (o.on && this.m.state !== 'hält') this.held0 = this.m.state;
+      this.set({ ...this.m, state: o.on ? 'hält' : this.held0 });
+    } else if (o.kind === 'folge-ende') {
+      this.rest = [];
+      this.set({ kind: 'frei' });
+    } else if (o.kind === 'film') this.set({ kind: 'film' });
     else if (o.kind === 'frei') this.set({ kind: 'frei' });
     else if (o.kind === 'abwählen') {
       if (follow) this.set({ kind: 'frei' });
@@ -560,6 +584,7 @@ export class FakeView implements ViewPort {
     return () => this.listeners.delete(l);
   }
   frame(dt: number): void {
+    if (this.m.kind === 'folge' && this.m.state !== 'hält' && this.rest[0] && (this.rest[0].t -= dt) < 0) this.rest.shift()!.run();
     if (this.m.kind === 'begleiten' || this.m.kind === 'mitfahren') {
       const p = this.w.locate(this.m.kind === 'begleiten' ? this.m.who : this.m.vehicle);
       if (p) [this.to.x, this.to.z] = p;

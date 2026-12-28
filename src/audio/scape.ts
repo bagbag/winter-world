@@ -1,5 +1,6 @@
 import { clamp, damp, smooth } from '../core/math.ts';
 import type { Volume } from '../contract.ts';
+import type { Person } from '../sim/people.ts';
 import type { World } from '../sim/world.ts';
 import { CUES, type Cue } from './cues.ts';
 import { Folk } from './folk.ts';
@@ -27,7 +28,19 @@ type Place = Pick<SoundSource, 'at' | 'reach' | 'near' | 'gain'>;
 export const MAX_VOICES = 14;
 /** Dazu Schritte, Stimmen, Glocken und andere Augenblicke */
 export const MAX_EXTRAS = 13;
-const AHEAD = 0.26, CONTROL = 0.08;
+/** So weit im Voraus wird geplant */
+export const AHEAD = 0.26;
+const CONTROL = 0.08;
+
+/** In einer Folge bestimmt sie, was zu hören ist (audio/film). Ohne Regie klingt alles, was geschieht. */
+export type Regie = {
+  /** Darf dieses Ereignis klingen? */
+  darf: (ereignis: string) => boolean;
+  /** Anteil 0…1 einer Dauerquelle */
+  pegel: (id: string) => number;
+  /** Wessen Schritte man hört und wie laut */
+  schritte: (p: Person) => number;
+};
 
 /**
  * Die Klanglandschaft. Kennt nur einen BaseAudioContext und wird von außen getaktet;
@@ -35,6 +48,7 @@ const AHEAD = 0.26, CONTROL = 0.08;
  */
 export class Scape {
   readonly ctx: BaseAudioContext;
+  regie: Regie | null = null;
   /** Die Welt, die gerade zu hören ist; wechselt mit `show` */
   w: World;
   readonly kit: Kit;
@@ -170,7 +184,8 @@ export class Scape {
     return v;
   }
   close(v: Voice, tc = 0.12, later = 0): void {
-    this.extras.delete(v);
+    // Ein Weltwechsel schließt auch, was andere noch in der Hand haben.
+    if (!this.extras.delete(v)) return;
     v.strip.fade(this.now + later, tc);
     this.dying.push({ strip: v.strip, at: this.now + later + tc * 7 + 0.15 });
   }
@@ -204,7 +219,7 @@ export class Scape {
   }
 
   event(kind: string, arg: number): void {
-    this.cues.get(kind)?.(this, arg);
+    if (this.regie?.darf(kind) ?? true) this.cues.get(kind)?.(this, arg);
   }
 
   /** Stimmen vergeben: laut und nah gewinnt, wer schon klingt, bleibt etwas eher. */
@@ -213,6 +228,7 @@ export class Scape {
     for (const s of this.sources.values()) {
       const on = this.live.has(s.id);
       let level = s.level ? s.level(w) : 1;
+      level *= this.regie?.pegel(s.id) ?? 1;
       if (s.quarter !== undefined) level *= this.spin[s.quarter] ?? 1;
       if (level <= 0.001) {
         if (on) this.end(s.id);

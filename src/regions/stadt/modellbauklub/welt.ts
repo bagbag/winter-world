@@ -16,6 +16,9 @@ import { STROM } from './masse.ts';
 const SCHNEE = 0xe6edf6, WARM = 0xffc46a;
 const WAND: Record<House['style'], readonly number[]> = { fachwerk: [0xe8d8b0, 0xdfc08a, 0xe9e0cc], putz: [0xd98a5a, 0x8fa9a0, 0xe0b04a, 0xc96f58], backstein: [0x9b4a38, 0xa65a42], holz: [0x8a5a38, 0x74482c] };
 const DACH = [0x7d3a2c, 0x5a4a4a, 0x4a535d, 0x8f4632] as const;
+/** Nur was auf der Anlage Platz hat. `houses` und der Verkehr reichen über den ganzen Tisch. */
+export const aufAnlage = (x: number, z: number): boolean => Math.abs(x) <= TOWN_X && Math.abs(z) <= TOWN_Z;
+export const stadthaeuser = houses.filter((h) => aufAnlage(h.x, h.z));
 const wand = (h: House): number => h.role === 'post' ? 0xe0a92f : h.role === 'gasthof' ? 0x8f3f30 : h.role === 'schule' ? 0xa65a42 : WAND[h.style][Math.floor(h.hue * 97) % WAND[h.style].length]!;
 const imTunnel = (s: number): boolean => tunnels.some(([a, b]) => s > a + 2 && s < b - 2);
 
@@ -97,7 +100,7 @@ function satteldach(g: Geo, w: number, h: number, d: number, x: number, y: numbe
   g.roof(w + 0.76, h * 0.8, (d + 1) * 0.8, x, y + h * 0.23, z, SCHNEE, { snow: 0, ry });
 }
 export function haeuser(g: Geo): void {
-  for (const h of houses) {
+  for (const h of stadthaeuser) {
     if (h.role === 'club') continue;
     const chalet = h.role === 'chalet', w = chalet ? h.w * 0.84 : h.w, top = h.floors * (chalet ? 1.65 : 2) + 0.45, quer = h.gable ? w : h.d, lang = h.gable ? h.d : w;
     g.box(w, top + 0.4, h.d, h.x, h.y - 0.4, h.z, wand(h), { ...DRY, ry: h.ry });
@@ -181,7 +184,7 @@ function karte(): THREE.BufferGeometry {
   const k = new Geo();
   k.add(haut(30, 19, (u, v) => { const x = (u * 2 - 1) * TOWN_X, z = (v * 2 - 1) * TOWN_Z; return [x, Math.max(0, heightAt(x, z)), z]; }, (_, __, p) => (lakeDist(p[0], p[2]) < 1 ? T.set(0x5fb0d0) : boden(p[0], p[2]))), 0, 0, 0, 1, 1, 1, 0xffffff);
   for (const r of roads) if (r.loop) band(k, r.path, 6, 1, 0x4a4d56);
-  for (const h of houses) k.box(h.w, h.floors * 2 + 2, h.d, h.x, h.y, h.z, wand(h), { ry: h.ry });
+  for (const h of stadthaeuser) k.box(h.w, h.floors * 2 + 2, h.d, h.x, h.y, h.z, wand(h), { ry: h.ry });
   k.cone(4.5, 14, TREE[0], 0, TREE[1], 0x2c6640, {}, 6).box(4.5, 17, 4.5, -22, 0, -15.8, 0xf0e4c8);
   const g = bake(k.parts);
   g.deleteAttribute('aMat');

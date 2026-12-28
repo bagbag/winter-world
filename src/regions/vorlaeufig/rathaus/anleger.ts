@@ -89,7 +89,8 @@ export function anleger(drop: number): Model<AnlegerState> {
       jarLamp(g, FLOAT[0] + 0.6, F, 1.4, 1.1); jarLamp(g, 3, DECK, 2.3, 1.1); jarLamp(g, FLOAT[1] - 0.6, F, -1.8, 1.1);
       cross(g, -2.8, DECK + 0.6, 1.36, 0.36);
       for (const s of [boardTop, timetable, wait]) board(g, s, C.leisteDunkel, 0.05);
-      for (const s of [-1, 1]) lath(g, [timetable.at[0] + s * 0.62, DECK, timetable.at[2] - 0.08], [timetable.at[0] + s * 0.62, 2, timetable.at[2] - 0.08], 0.09, 0.07, C.leisteDunkel, { snow: 0.3 });
+      // Im System der Tafel, die schräg steht: So bleiben beide Pfosten hinter der Schrift.
+      g.at(timetable.at[0], 0, timetable.at[2], timetable.ry, () => { for (const s of [-1, 1]) lath(g, [s * 0.62, DECK, -0.1], [s * 0.62, 2, -0.1], 0.09, 0.07, C.leisteDunkel, { snow: 0.3 }); });
       tape(g, wait.at[0], wait.at[1] + 0.2, wait.at[2] + 0.015, 0.4, 0.12);
     },
     parts: [

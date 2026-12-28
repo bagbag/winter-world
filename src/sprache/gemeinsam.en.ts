@@ -44,7 +44,7 @@ export default {
   'Frohe Weihnachten!': 'Merry Christmas!',
   'Tag {0}': 'Day {0}',
   'voriger Blick': 'previous view',
-  'Bratwurst': 'Bratwurst',
+  'Bratwurst': 'Sausages',
   'Kerzen': 'Candles',
   'BANK': 'BENCH',
   'BAUM': 'TREE',

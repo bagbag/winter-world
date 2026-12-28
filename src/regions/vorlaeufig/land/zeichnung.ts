@@ -5,6 +5,8 @@ import { WARE } from '../../model.ts';
 import { C, DRY, measure, pencil as draw, ring, slab, stroke, write, type P2, type Sheet } from '../bauplaetze/kit.ts';
 import { cross, turn } from '../rathaus/kit.ts';
 import { BAEUME, GUMMI, TEICH } from './lage.ts';
+import { pose } from '../../../core/path.ts';
+import { ROAD_HALF, landRoads } from '../../../world/table/network.ts';
 
 /** Alles, was nur auf dem Papier steht, in Tischkoordinaten. Was in anderer Farbe über etwas liegt, liegt mindestens 0,02 höher. */
 const WASH: Sheet = { lying: true, level: 0.02 }, INK: Sheet = { lying: true, level: 0.045 };
@@ -43,6 +45,26 @@ export function nadel(g: Geo, [x, z]: XZ): void {
   g.ball(0.34, x, 3.2, z, 0xffe0a8, { snow: 0.6, glow: 1.9 }, 11);
 }
 export const zebra = (g: Geo, x: number, z: number, w: number): void => { for (let i = 0; i < 5; i++) stroke(g, [x - w / 2 + (i + 0.5) * (w / 5), z - 0.9], [x - w / 2 + (i + 0.5) * (w / 5), z + 0.9], 0.4, INK); };
+
+/** Vom Ende des Teers bis zum Bahnübergang steht die Landstraße nur auf dem Papier. Südlich des Gleises zeichnet die Bleistiftallee weiter. */
+const TEER = { bis: 128, x: 252 } as const, UEBERGANG = 147.4, ALLEE_AB = 154;
+export function zufahrt(g: Geo): void {
+  const o = pose(), road = landRoads.find((r) => r.id === 'allee')!.path;
+  const rand = (off: number, von: number, bis: number): P2[] => {
+    const p: P2[] = [];
+    for (let s = 0; s < road.len; s += 0.5) {
+      road.at(s, o, off);
+      if (o.z >= von && o.z <= bis) p.push([o.x, o.z]);
+    }
+    return p.filter((_, i) => i % 6 === 0 || i === p.length - 1);
+  };
+  for (const s of [-1, 1]) draw(g, rand(s * ROAD_HALF, TEER.bis, UEBERGANG), { w: 0.24, seed: 90 + s, over: 0.05, sheet: INK }), draw(g, rand(s * ROAD_HALF, UEBERGANG + 6, ALLEE_AB), { w: 0.24, seed: 94 + s, over: 0.05, sheet: INK });
+  draw(g, rand(0, TEER.bis + 9, UEBERGANG), { w: 0.14, seed: 97, dash: 1.3, over: 0, sheet: INK });
+}
+export function zufahrtSchrift(g: Geo): void {
+  write(g, 'TEER', TEER.x, TEER.bis + 3.4, 0.85, { w: 0.13, sheet: INK });
+  write(g, 'FOLGT', TEER.x, TEER.bis + 5, 0.85, { w: 0.13, sheet: INK });
+}
 
 /* ---------------------------------------------------------------- Bäume */
 const PINE: readonly P2[] = [[-0.22, 0], [0.22, 0], [0.22, 0.5], [1.25, 0.5], [0.62, 1.45], [0.95, 1.45], [0.42, 2.35], [0.66, 2.35], [0, 3.5], [-0.66, 2.35], [-0.42, 2.35], [-0.95, 1.45], [-0.62, 1.45], [-1.25, 0.5], [-0.22, 0.5]];

@@ -142,7 +142,7 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 
 ### Stadt
 
-1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles. Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch.
+1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles. Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch. Er wohnt über dem Uhrenladen. Ist sein Päckchen zugestellt und er daheim, fährt dort ein kleiner roter Zug durch beide Schaufenster und bleibt (`src/sim/stories/zug.ts`).
 2. **Bäcker Krume** *. 3:24 Licht, ab 6:24 Ofen und Besen, 19 Uhr Bett. Neu: Um 15 Uhr geht er zur Kaimauer und wartet auf den Mehlkahn. Legt Zettel in die leeren Säcke, für Müllerin Wanda.
 3. **Elektrikerin Volta** *. Tee am Bauhof, bis etwas ausfällt. Telefoniert täglich mit Ohmke. Beide halten die andere für leichtsinnig.
 4. **Bahnhofsvorsteher Pfeiffer** *. Ganztags am Bahnsteig, vergleicht zwei Uhren. Seit der Verlängerung drei. Misstraut dem Fernzug, der ihn nicht grüßt.

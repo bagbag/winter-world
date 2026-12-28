@@ -26,6 +26,7 @@ import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { edgeCut } from './table/edges.ts';
+import { tunnelCut } from './table/roehren.ts';
 import { landBodies, landLights, landShapes, landTrees, paintLand } from './table/landscape.ts';
 import { buildSea } from './table/sea.ts';
 import { Tiles } from './tiles.ts';
@@ -93,7 +94,7 @@ export class Stage {
     paintLand(chart);
     landLights(this.maps);
     this.maps.chart(eng.gl, chart);
-    this.ground = buildGround(edgeCut(built));
+    this.ground = buildGround(edgeCut(built) + tunnelCut());
     const shapes = townTrees(brush);
     this.forest = new Forest([...trees, ...landTrees(shapes.length)], [...shapes, ...landShapes]);
     this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, landBodies()], matTiles);
@@ -181,12 +182,13 @@ export class Stage {
     this.windows.flush();
     this.homes.view(this.eng.camera.position);
     this.homes.doors.update(soft, w.people.list.filter((p) => p.visible));
+    this.homes.laden.update(w, soft, this.eng.camera.position, (...a) => this.sky.puff(...a));
 
     this.tracks.update(w, dt, this.eng.camera);
     this.rolling.update(w, dt, this.eng.camera);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
-    this.figures.update(w, this.scenery.figures, quarterAt, this.eng, this.scenery.beasts);
+    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders], quarterAt, this.eng, this.scenery.beasts);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
     this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
@@ -199,7 +201,7 @@ export class Stage {
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.
     if (this.shown) this.tiles.work(view);
     this.shown = true;
-    this.tiles.select(view, dt);
+    this.tiles.select(view, soft);
     this.ground.terrain.select(view, this.shadow.frustum, this.shadow.texel);
     this.forest.select(view, this.shadow.frustum);
     this.maps.follow(gl, view, dt);

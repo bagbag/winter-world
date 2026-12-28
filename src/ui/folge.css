@@ -1,0 +1,94 @@
+/*
+ * Der Film in Kapiteln: Papierstreifen zum Vorlesen, Kapitel als Bilder am roten Faden.
+ * --lesen: etwa 4 % der Bildhöhe, am Handy nie unter 22 px. --streifen: je Bildschirm fest, damit das Bild beim Lesen nicht springt.
+ */
+.stellpult { --papier: #f4ecd8; --lesen: clamp(1.375rem, min(4dvh, 7.2vw), 4rem); --streifen: calc(var(--lesen) * 2.5 + 2.25rem + env(safe-area-inset-bottom)); --perle: 1.375rem; --seite: clamp(12px, 3vw, 48px); }
+.stellpult[data-folge] > :not(.folge, .blende, .startbild) { visibility: hidden; }
+/* Schilder machen sich selbst wieder sichtbar. */
+.stellpult[data-folge] > .schilder { display: none; }
+.stellpult .maß { position: absolute; bottom: 0; width: 1px; height: var(--streifen); visibility: hidden; }
+
+.stellpult .streifen {
+  position: absolute; inset: auto 0 0; height: var(--streifen); display: flex; align-items: center; gap: clamp(12px, 2vw, 32px); background: var(--papier); color: var(--tinte); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  padding: 14px max(var(--seite), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--seite), env(safe-area-inset-left));
+}
+/* Oben abgerissen wie eine Fahrkarte */
+.stellpult .streifen { --riss: radial-gradient(circle at 50% 0, #0000 .28rem, #000 .3rem) 50% 0 / var(--perle) 100% repeat-x; -webkit-mask: var(--riss); mask: var(--riss); }
+.stellpult .stempel { flex: none; height: calc(100% - 10px); max-height: 7.5rem; aspect-ratio: 1; border: 2px solid var(--tinte); border-radius: 3px; overflow: hidden; rotate: -1.5deg; }
+.stellpult .folge :is(.stempel, .motiv, .zettelknopf .bild) :is(.bild, svg) { display: block; width: 100%; height: 100%; stroke-width: initial; }
+.stellpult .vorlesen { font: 400 var(--lesen)/1.25 var(--serif); text-wrap: pretty; }
+.stellpult .streifen .vorlesen { flex: 1; min-width: 0; max-width: 30em; }
+.stellpult .anhalten { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-left: auto; padding: 0; border: 2px solid #23201b80; border-radius: 50%; background: none; }
+.stellpult .anhalten .bild svg { width: 1.75rem; height: 1.75rem; }
+.stellpult .folge :is(.anhalten, .zettelknopf):focus-visible { outline-color: #8c2620; box-shadow: none; }
+.stellpult .hält .stempel { display: none; }
+.stellpult .hält .anhalten { background: var(--lampe); border-color: var(--tinte); }
+.stellpult .mehr { flex: none; display: grid; grid-template-columns: repeat(4, 4.75rem); gap: 6px; }
+.stellpult .zettelknopf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 3.75rem; padding: 4px 2px; border: 2px solid var(--tinte); border-radius: 3px; background: transparent; font-weight: 600; font-size: .875rem; line-height: 1.05; hyphens: auto; }
+.stellpult .folge .zettelknopf .bild { width: 1.5rem; height: 1.5rem; border-radius: 2px; overflow: hidden; }
+@media (hover: hover) { .stellpult .zettelknopf:hover { background: #23201b1c; } }
+.stellpult .zettelknopf:active { translate: 0 1px; }
+
+/* Ohne Text bleibt das Kapitelbild als Zettel in der Ecke. */
+.stellpult .ohnetext { right: auto; left: max(var(--seite), env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); height: auto; gap: 10px; padding: 14px 8px 8px; }
+.stellpult .ohnetext .stempel { width: 4rem; height: 4rem; rotate: none; }
+.stellpult .ohnetext:not(.hält) .anhalten { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
+.stellpult .ohnetext:not(.hält) .anhalten .bild { display: none; }
+
+@media (orientation: portrait) and (max-width: 48em) {
+  .stellpult { --streifen: calc(var(--lesen) * 1.3 * 3 + 6.5rem + env(safe-area-inset-bottom)); }
+  .stellpult .streifen:not(.ohnetext) { display: grid; grid-template: 3.5rem 1fr / minmax(0, 1fr) auto; gap: 12px 8px; align-items: start; padding: 20px 20px calc(10px + env(safe-area-inset-bottom)); }
+  .stellpult .streifen:not(.ohnetext) .vorlesen { grid-area: 2 / 1 / 3 / 3; line-height: 1.3; }
+  .stellpult .streifen:not(.ohnetext) .stempel { width: 3.5rem; height: 3.5rem; }
+  .stellpult .streifen:not(.ohnetext) .mehr { grid-area: 1 / 1; }
+  .stellpult .mehr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.28fr); gap: 3px; }
+  .stellpult .zettelknopf { min-height: 3.5rem; padding: 2px 0; }
+  .stellpult .ohnetext.hält { right: 12px; left: 12px; }
+  .stellpult .ohnetext .mehr { flex: 1; }
+}
+/* Kleines Handy quer: Für Satz und Knöpfe zugleich ist kein Platz, und darüber verdeckten sie die Figur. Im Halt weicht der Satz. */
+@media (max-width: 47.9375em) and (orientation: landscape) {
+  .stellpult .streifen.hält:not(.ohnetext) .vorlesen { display: none; }
+  .stellpult .streifen.hält:not(.ohnetext) .mehr { flex: 1; max-width: 26rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ------------------------------------------ Kapitelwand, Einstieg, Schluss */
+.stellpult :is(.kapitelwand, .einstieg, .folgenschluss) { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: clamp(10px, 4dvh, 48px); padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); pointer-events: auto; overflow-y: auto; }
+.stellpult :is(.kapitelwand, .einstieg) { background: var(--pult); }
+.stellpult .kapitelwand h2 { font: 400 clamp(1.375rem, min(4.4dvh, 7.4vw), 3rem)/1.15 var(--serif); text-align: center; text-wrap: balance; }
+.stellpult .leine { --karte: clamp(6.25rem, min((100vw - 9rem) / 7, 46dvh), 13rem); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 4dvh, 40px) 1rem; }
+.stellpult .kapitel { position: relative; flex: none; width: var(--karte); padding: 0; border: 0; background: none; text-align: center; }
+.stellpult .kapitel::before { content: ''; position: absolute; left: -.5rem; right: -.5rem; top: .625rem; height: 3px; background: #c43a31; }
+.stellpult .blatt { position: relative; display: block; margin-top: .25rem; padding: 1.25rem 6% 6%; border: 2px solid var(--fuge); border-radius: 3px; background: var(--papier); color: var(--tinte); transform-origin: 50% .5rem; rotate: var(--schief, 0deg); }
+.stellpult .motiv { display: block; aspect-ratio: 1; border-radius: 2px; overflow: hidden; }
+.stellpult .klammer { position: absolute; z-index: 1; left: 50%; top: 0; width: .75rem; height: 1.375rem; margin-left: -.375rem; border: 2px solid var(--fuge); border-radius: 2px; background: #c99a62; }
+.stellpult .kapitel .name { display: block; margin-top: .5rem; font-size: 1.0625rem; line-height: 1.15; }
+.stellpult .kapitel:nth-child(3n + 1) { --schief: -1.6deg; }
+.stellpult .kapitel:nth-child(3n + 2) { --schief: 1.1deg; }
+.stellpult .kapitel:focus-visible { outline: none; box-shadow: none; }
+.stellpult .kapitel:focus-visible .blatt { outline: 4px solid var(--schrift); outline-offset: 3px; box-shadow: 0 0 0 10px var(--fuge); }
+@media (hover: hover) { .stellpult button.kapitel:hover .blatt { background: #fffdf4; } }
+/* gesehen: gelocht wie eine Fahrkarte */
+.stellpult .gesehen .blatt::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 28%; aspect-ratio: 1; border: solid var(--fuge); border-width: 0 2px 2px 0; border-radius: 35% 0 3px 0; background: radial-gradient(circle at 50% 50%, var(--pult) 47%, var(--fuge) 49% 56%, var(--papier) 58%); }
+/* läuft gerade: warmes Licht und dicker Rahmen */
+.stellpult .kapitel[aria-current] .blatt { background: var(--lampe); outline: 4px solid var(--lampe); box-shadow: 0 0 0 8px var(--fuge), 0 0 44px 14px #ffb84a80; }
+.stellpult .kapitel[aria-current]:focus-visible .blatt { outline-color: var(--schrift); }
+.stellpult .kapitel[aria-current] .name { font-weight: 600; color: var(--lampe); }
+.stellpult .wandfuß { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.stellpult .wandfuß .druck { min-height: 3.5rem; padding: 8px 20px 8px 14px; border-color: var(--fuge); background: var(--taste); color: var(--schrift); box-shadow: inset 0 0 0 1px var(--kante); font-size: 1.125rem; }
+
+.stellpult .einstieg .leine { --karte: clamp(8rem, min(56dvh, 70vw), 26rem); }
+.stellpult .einstieg { bottom: var(--streifen); }
+.stellpult .maß[hidden] ~ .einstieg { bottom: 0; }
+.stellpult .folgenschluss .leine { --karte: clamp(8rem, min((100vw - 7rem) / 3, 58dvh), 19rem); gap: 20px 1.5rem; }
+.stellpult .folgenschluss .kapitel::before { left: -.75rem; right: -.75rem; }
+.stellpult .folgenschluss .name { margin: .375rem 0 .125rem; font-size: clamp(1.0625rem, 3dvh, 1.5rem); font-weight: 600; }
+.stellpult .viele { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--tinte); border: 3px solid var(--tinte); }
+@media (orientation: portrait) and (max-width: 48em) {
+  .stellpult .kapitelwand .leine { --karte: calc((100vw - 28px - 2rem) / 3); }
+  .stellpult .folgenschluss .leine { --karte: min(44vw, 26dvh); max-width: 24rem; }
+}
+@media (max-height: 31.25em) { .stellpult .wandfuß .druck { min-height: 3rem; } }
+
+html:not([data-motion='ruhig']) .stellpult .kapitelwand .blatt { animation: pendeln .5s ease-out; }
+@keyframes pendeln { from { rotate: 5deg; } 45% { rotate: -3deg; } }

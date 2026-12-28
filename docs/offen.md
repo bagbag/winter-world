@@ -2,6 +2,40 @@
 
 Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehakt.
 
+## Bis zur Fertigstellung
+
+**Ziel:** Kindern macht sie Spaß, und sie ist aus jeder Entfernung schön. Fertig ist sie, wenn alles hier erledigt, unabhängig geprüft und auf der [Webseite](https://bagbag.github.io/winter-world/) ist.
+
+**Film**
+- Folge 1 „Die Nacht, in der der Zug wartete“: sieben Kapitel in der Reihenfolge 1, 2, 5, 6, 7, 3, 4 bauen, jedes unabhängig prüfen (Augen eines vierjährigen Kindes). Dazu Bedienung, Ton und die vier Ergänzungen: Maus am Schalter, Maus und Katze zur Guten Nacht, zweimal Mitfahren, Vögel auf dem Bahnhofsdach.
+- Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
+- Folgen 2 bis 5: Umrisse auswählen, volle Drehbücher, zweite Prüfung, dann bauen. Folge vor den Kapiteln wählbar.
+
+**Mitmachen**
+- Mitfahren im Zug, in der Reißverschlussbahn, im Express, danach Gondel, Auto, Karussell, Ballon.
+- Mittendrin: am Gleis im Schnee, als Päckchen durch die Fabrik, in der Kirchenbank, am Lagerfeuer.
+- Dinge zum Anfassen in jeder Gegend über einen gemeinsamen Anschluss.
+- Besondere Momente etwa alle drei Minuten, die Katze öfter zu sehen.
+- Erste zehn Minuten: Finden, Folgen, Gleisbild, Grund zum Wiederkommen.
+
+**Welt**
+- Böden: Bücherkuppen, Streichholzwald, Glutwinkel, Gips, Vorläufig, offener Schnee (Wolle und Platine sind da).
+- Wasser überall, Boote und Fähre, belebtes Harzmeer, Kante zwischen Stadt und Meer mit Maus.
+- Bäume aus mittlerer Entfernung, Morgen- und Abendlicht, Nebel, Schneehöhe, Sturm, Mond.
+- Tunnel, Gleisverbindung mit dem „Kurzen Freitag“, Übergänge zwischen den Regionen, Tischseiten und Zimmer.
+- Geschenkefabrik, fünf Bauten an den Landstraßen, Fahrzeuge draußen samt Schranken, Bücherkuppen, Besuche und Tagespläne, Schneemann und Vogelschwarm.
+- Klemmenau, Wollweiden und Vorläufig: Leben und mittlere Entfernung.
+- Hindernisse auf Wegen, Heimweg vom Gipfel durch die Luft.
+
+**Sprache**
+- Alles auf Deutsch und Englisch, Schilder im Bild ansehen, dann die Sprachwahl einschalten.
+
+**Zum Schluss**
+- Bildzeiten mit allen Regionen in Ruhe messen, auf allen Stufen.
+- Safari, Firefox und ein echtes Handy.
+- Alle Gegenden noch einmal aus drei Entfernungen bei Tag und Nacht ansehen.
+- README: Nachweis der Tonaufnahmen, Stand der Dokumente.
+
 ## Regionen
 
 Alle neun Gegenden sind eingeschaltet. Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.

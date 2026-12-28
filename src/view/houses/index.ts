@@ -17,6 +17,7 @@ import { doorstep, yard } from './props.ts';
 import { role } from './roles.ts';
 import { chimney, drawRoof, gableContour, lightChain, parapet } from './roof.ts';
 import { type P2, archShape, plateShape } from './shapes.ts';
+import { clockwork, Laden } from './uhrenladen.ts';
 
 export type { Look, Shell, Sinks, Site, Smoke };
 export { Doors, lookOf };
@@ -174,16 +175,17 @@ export class Houses {
   readonly wins: Win[] = [];
   readonly smokes: Smoke[] = [];
   readonly doors: Doors;
+  readonly laden: Laden;
   readonly fixed: Geo[] = [];
   /** Kleinkram je Haus, kommt nach dem ersten Bild */
   readonly places: { readonly x: number; readonly z: number; readonly build: () => Geo }[] = [];
   private signs: THREE.Mesh[] = [];
 
   constructor(list: readonly Shell[], site: Site, overrides: Readonly<Record<number, Partial<Look>>> = {}) {
-    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], form = new Geo(), trim = new Geo();
+    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], work = clockwork(), form = new Geo(), trim = new Geo();
     for (const h of list) {
       const near = new Geo();
-      drawHouse(h, site, { form, trim, near, wins: this.wins, smokes: this.smokes, leaves, boards }, overrides[h.id]);
+      drawHouse(h, site, { form, trim, near, wins: this.wins, smokes: this.smokes, leaves, boards, clockwork: work }, overrides[h.id]);
       this.places.push({ x: h.x, z: h.z, build: () => near });
     }
     this.fixed.push(form, trim);
@@ -194,7 +196,8 @@ export class Houses {
       this.signs.push(m);
     }
     this.doors = new Doors(leaves);
-    this.group.add(this.doors.mesh);
+    this.laden = new Laden(work);
+    this.group.add(this.doors.mesh, this.laden.group);
   }
   /** Lichtflecken vor den Häusern, in der Reihenfolge der Liste */
   static lights(light: Lights, list: readonly Shell[]): ReturnType<Lights['add']>[] {

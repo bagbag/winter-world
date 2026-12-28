@@ -98,7 +98,9 @@ export const matFactory = ((): THREE.MeshStandardMaterial => {
         // Das Feld kennt die Möbel, die Formel nur den leeren Raum: Sie trägt danach noch den großen Verlauf.
         vec4 f = shadeAt(p, n); vec3 s = mix(vec3(0.14), vec3(1.0), f.rgb);
         ao = mix(ao, sqrt(ao)*f.a*1.06, fReady);
-        return (amb + (facOne(fLa[i],fCol[i],p,n)*s.r + facOne(fLb[i],fCol[i],p,n)*s.g) * lv + facOne(fLo[i],fCo[i],p,n)*s.b) * ao * (1.0 + 0.22*uDay) * 1.16;
+        // Von draußen kommt am Tag viel Licht ins Auge; die unteren Etagen halten sonst nicht mit.
+        float day = 0.22 + 0.34*(1.0-smoothstep(0.5, 6.0, b.z));
+        return (amb + (facOne(fLa[i],fCol[i],p,n)*s.r + facOne(fLb[i],fCol[i],p,n)*s.g) * lv + facOne(fLo[i],fCo[i],p,n)*s.b) * ao * (1.0 + day*uDay) * 1.16;
       }
       vec3 facMist(vec3 c, vec3 wp, vec3 cam){ return facRoom(wp) < 0 ? applyMist(c, wp, cam) : c; }
       #define applyMist facMist

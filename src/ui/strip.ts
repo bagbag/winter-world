@@ -35,7 +35,7 @@ export class Strip {
     this.tiles = {
       uhr: h('button', { type: 'button', class: 'taste uhr', onclick: flip('uhr') }, h('i', { class: 'schlitz' }), this.time, h('span', { class: 'unten' }, this.sky, this.day)),
       karte: tile('karte', 'Karte', flip('karte')),
-      film: tile('film', 'Film', () => ui.view.order({ kind: ui.view.mode().kind === 'film' ? 'frei' : 'film' })),
+      film: tile('film', 'Film', () => ui.film()),
       heft: tile('heft', 'Heft', flip('heft')),
       foto: tile('foto', 'Foto', () => ui.photo(), 'breit'),
       ton: tile('stumm', 'Ton', () => ui.setSound(!ui.sound.on), 'breit'),

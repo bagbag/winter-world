@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DOORS } from '../src/advent.ts';
 import { Shown } from '../src/shown.ts';
 import type { Ref, VehicleId, WorldEvent } from '../src/contract.ts';
 import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
 import { ring } from '../src/world/table/network.ts';
+import { TABLE, regionAt, regionId } from '../src/world/table/regions.ts';
 
 const spot = { x: 200, y: 5, z: 30 };
 const make = (seconds = 5) => {
@@ -41,6 +43,17 @@ test('jede Kennung ist eindeutig, auffindbar und liegt irgendwo', () => {
   assert.equal(port.find('eilig', 5)[0]?.ref, 'person:herr-eilig');
   assert.ok(port.find('', 4).length <= 4);
   assert.equal(port.find('glutwinkel', 5)[0]?.ref, 'region:glutwinkel', 'Gegenden stehen vor ihren Orten');
+});
+
+test('Fundstücke und die Tür dorthin liegen auf dem Rahmen vor dem Tisch, nicht im Meer', () => {
+  const { port } = make(), door = DOORS[17]!.view!;
+  for (const id of ['ort:keks', 'ort:farben'] as const) {
+    const { at, region } = port.atlas.places.find((p) => p.id === id)!;
+    assert.ok(at.z > TABLE.z1 && at.z < TABLE.z1 + 8, `${id}: z ${at.z}`);
+    assert.equal(region, regionId(regionAt(at.x, at.z)));
+    // Bildmitte und halbe Breite bei 16:9
+    assert.ok(Math.abs(at.z - door[1]) < 2 && Math.abs(at.x - door[0]) < door[4] * 0.5, `Tür 18 zeigt ${id} nicht`);
+  }
 });
 
 test('Die Ringzüge sind zu finden, stehen auf der Karte und sagen, wohin sie fahren', () => {
@@ -140,4 +153,12 @@ test('ein Schneeball neben jemanden, der steht, trifft und bringt ihn zum Lachen
   w.on((kind, n) => void (kind === 'schneeball' && w.people.list.some((q) => q.id === n && Math.hypot(q.x - at.x, q.z - at.z) < 6) && hit.push(n)));
   run(1);
   assert.deepEqual(hit, [p.id]);
+});
+
+test('Wo hinter einem Ort ein Haus steht, klopft es', () => {
+  const { port } = make();
+  for (const id of ['ort:leuchtturm', 'ort:schaeferwagen', 'ort:dorfschule', 'ort:kalter-ofen', 'ort:dicke-schicht'] as const) {
+    assert.equal(port.atlas.places.find((p) => p.id === id)?.door, true, id);
+  }
+  for (const p of port.atlas.places) assert.equal(port.ask({ kind: 'klopfen', place: p.id }).ok, p.door === true, p.id);
 });

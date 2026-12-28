@@ -72,4 +72,7 @@ export default {
   'Mag sie Fisch?': 'Does she like fish?',
   'Kommt sie wieder?': 'Will she come back?',
   'Wann will sie wieder spielen?': 'When will she want to play again?',
+  // Der Zug im Schaufenster
+  'Sein eigener Zug': 'A Train of His Own',
+  'Herr Eilig hat jetzt einen eigenen Zug. Er fährt im Schaufenster und kommt immer wieder.': 'Mr Scurry has a train of his own now. It runs in the shop window, and it always comes back.',
 };

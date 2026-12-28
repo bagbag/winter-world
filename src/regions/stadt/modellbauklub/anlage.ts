@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { pose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { heightAt, houses, tunnels, railMain } from '../../../world/layout.ts';
+import { heightAt, tunnels, railMain } from '../../../world/layout.ts';
 import type { Draw, Sight, Site } from '../../contract.ts';
 import { cabinAt, COLORS } from '../seilbahn-piste/seil.ts';
 import { C, DRY } from './kit.ts';
 import { K, STROM, TISCH } from './masse.ts';
+import { aufAnlage, stadthaeuser } from './welt.ts';
 
 const WARM = 0xffc46a;
 /** In einem Tunnelstück der Hauptstrecke? Der Zug fährt dort auch im Modell unter dem Berg. */
@@ -49,7 +50,7 @@ export function anlage(site: Site, stube: (draw: Draw) => Draw, lage: THREE.Matr
     p.position.set(x * K, TISCH.y + y * K, TISCH.z + z * K);
     p.rotation.y = ry;
   };
-  const lichter = houses.filter((h) => h.role !== 'club').map((h) => {
+  const lichter = stadthaeuser.filter((h) => h.role !== 'club').map((h) => {
     const p = neu(fenster(h.role === 'chalet' ? h.w * 0.84 : h.w, h.d, h.floors, h.quarter));
     setz(p, h.x, h.y, h.z, h.ry);
     return { h, p };
@@ -62,11 +63,12 @@ export function anlage(site: Site, stube: (draw: Draw) => Draw, lage: THREE.Matr
     w.rail.trains.forEach((t, i) => t.cars.forEach((_, k) => {
       const p = zuege[i]![k]!;
       w.rail.carPose(t, k, o);
-      p.visible = !verdeckt(o.x, o.z);
+      p.visible = aufAnlage(o.x, o.z) && !verdeckt(o.x, o.z);
       setz(p, o.x, heightAt(o.x, o.z) + 0.5, o.z, Math.atan2(o.dx, o.dz));
     }));
     w.traffic.cars.forEach((c, i) => {
       w.traffic.pose(c, o);
+      autos[i]!.visible = aufAnlage(o.x, o.z);
       setz(autos[i]!, o.x, heightAt(o.x, o.z) + 0.4, o.z, Math.atan2(o.dx, o.dz));
     });
     gondeln.forEach((p, i) => {

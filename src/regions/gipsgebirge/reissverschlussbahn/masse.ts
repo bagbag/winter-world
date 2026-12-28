@@ -13,7 +13,7 @@ export const HALT = { tal: 10.2, vorBerg: 1.6 } as const;
 /** Fußweg von der Bahnsteigtreppe der Bergstation zum Treppenfuß des Wetteramts, 17 lang, 20° steil */
 export const AMTSWEG: readonly V3[] = [[8.6, 38.8, -189.4], [13.5, 40.6, -190.2], [18.5, 43.2, -192.8], [21.9, 45, -195.9]];
 /** Trampelpfad von der Schutzhütte zur Bergstation. Er bleibt oberhalb der Trasse und kreuzt sie nicht. */
-export const BERGWEG: readonly (readonly [x: number, z: number])[] = [[-32, -188.5], [-26, -194], [-22, -197.5], [-16, -198.5], [-10, -198.3], [-5, -198.3]];
+export const BERGWEG: readonly (readonly [x: number, z: number])[] = [[-32, -188.5], [-26, -194], [-22, -197.5], [-16, -198.5], [-10, -198.3], [-5, -198.6], [1, -199.1], [5.5, -199]];
 /** Oberkante der Bahnsteige über der Trasse, zugleich Wagenboden */
 export const STEIG = 1.36;
 /** Mitten der drei Abteile hinter dem Schieber. Vorn fährt Haken. */

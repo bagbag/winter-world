@@ -9,6 +9,7 @@ export default {
   'Zeiger folgen': 'Hands to follow',
   'FOLGT': 'SOON',
   'MORGEN': 'TOMORROW',
+  'TEER': 'TARMAC',
   'BAUM 1': 'TREE 1',
   'BAUM 2': 'TREE 2',
   'BAUM 3': 'TREE 3',

@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
-import { HOCH, blatt, motiv } from './blatt.ts';
+import { HOCH, blatt, blattTitel, motiv } from './blatt.ts';
 import { C, DRY, type P2, feld, platte, tisch, wand } from './kit.ts';
 
 /* ------------------------------------------- Bündel, Papierrolle, Kiste */
@@ -16,6 +16,8 @@ export function buendel(g: Geo, stufe: 0 | 1 | 2, h = 0.36): void {
   g.box(0.025, h + 0.014, d + 0.036, 0, 0.001, 0, C.schnur, DRY);
   if (stufe === 2) for (const s of [-1, 1]) g.torus(0.06, 0.012, s * 0.06, h + 0.03, 0.06, C.schnur, { rx: 1.2, rz: s * 0.4, snow: 0 });
 }
+/** Titelschrift zu `buendel` der Stufe 2 */
+export const buendelTitel = (g: Geo, h = 0.36): void => blattTitel(g, tisch(-0.31, h, -0.31 * HOCH), 0, 0, 0.62);
 /** Papierrolle aus der Papiermühle, stehend; blaues Packpapier zeigt die Ware. */
 export function papierrolle(g: Geo, stufe: 0 | 1 | 2): void {
   const seg = stufe ? 20 : 10;
@@ -93,6 +95,11 @@ export const botenplatz: Model<BotenplatzState> = {
     g.roof(w + 0.7, 0.3, 0.7, x, y + h + 0.18, 0.05, C.leinen, { snow: 1 });
     g.at(0.75, 0, 0.1, 0.06, () => kiste(g, 1, 0.3, 0.8));
     g.at(1.62, 0, -0.1, -0.1, () => kiste(g, 0.62, 0.72, 0.62));
+  },
+  schrift: (g) => {
+    const { x, y, w } = KASTEN;
+    blattTitel(g, wand(x - w / 2, y + w * HOCH, KASTEN.z - 0.04), 0, 0, w);
+    g.at(1.6, 0.72, -0.12, 0.2, () => buendelTitel(g, 0.28), 0.8);
   },
   detail: (g) => {
     const { x, y, w } = KASTEN, h = w * HOCH;

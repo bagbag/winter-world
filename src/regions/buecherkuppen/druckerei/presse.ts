@@ -1,7 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
-import { HOCH, blatt } from './blatt.ts';
+import { HOCH, blatt, blattTitel } from './blatt.ts';
 import { C, DRY, HOLZ, METALL, SEITE, type Flaeche, type P2, feld, kreis, mantel, platte, strich, tisch, walze } from './kit.ts';
 
 /*
@@ -42,6 +42,9 @@ function bahn(g: Geo): void {
 
 export type PresseState = { /** Gedruckte Seiten, stetig wachsend; 0,8 je Sekunde sieht ruhig aus. */ readonly run: number };
 
+/** Eine Seite länger als sichtbar: Der Überstand liegt unter dem Zylinder oder im Falzwerk. */
+const BAHN_LANG = FALZ_Z - B.z + SEITE_H;
+const papierbahn: Flaeche = (x, y, h) => tisch(-WEB / 2, 0, 0)(x, Math.min(y, BAHN_LANG), h);
 export const presse: Model<PresseState> = {
   name: 'Rotationspresse',
   area: { x0: -2.7, x1: 2.3, z0: -3, z1: 2.1, top: 3.75 },
@@ -110,6 +113,7 @@ export const presse: Model<PresseState> = {
         for (let i = 1; i < SPALTEN; i++) for (let k = 0; k < 24; k++) feld(g, f, i * SEITE_W - 0.003, (k * TAU * RA) / 24, 0.006, (TAU * RA) / 24, C.satz, 1);
         zahnrad(g, RA, 32, WANGE + 0.2, 0, C.stahl);
       },
+      schrift: (g) => { for (let i = 1; i < SPALTEN; i += 3) for (let k = 0; k < SEITEN_A; k++) blattTitel(g, mantel(-WEB / 2, RA), i * SEITE_W, k * SEITE_H, SEITE_W); },
     },
     {
       name: 'zylinder', at: [0, B.y, B.z],
@@ -155,11 +159,9 @@ export const presse: Model<PresseState> = {
     {
       name: 'bahn', at: [0, BAHN_Y, B.z - SEITE_H],
       draw: (g) => {
-        // Eine Seite länger als sichtbar: Der Überstand liegt unter dem Zylinder oder im Falzwerk.
-        const len = FALZ_Z - B.z + SEITE_H, f = tisch(-WEB / 2, 0, 0);
-        const cut: Flaeche = (x, y, h) => f(x, Math.min(y, len), h);
-        for (let i = 0; i < SPALTEN; i++) for (let k = 0; k * SEITE_H < len; k++) blatt(g, cut, i * SEITE_W, k * SEITE_H, SEITE_W, { stufe: i % 3 === 1 ? 2 : 0, titelseite: i % 3 === 1, seed: i * 3 + k });
+        for (let i = 0; i < SPALTEN; i++) for (let k = 0; k * SEITE_H < BAHN_LANG; k++) blatt(g, papierbahn, i * SEITE_W, k * SEITE_H, SEITE_W, { stufe: i % 3 === 1 ? 2 : 0, titelseite: i % 3 === 1, seed: i * 3 + k });
       },
+      schrift: (g) => { for (let i = 1; i < SPALTEN; i += 3) for (let k = 0; k * SEITE_H < BAHN_LANG; k++) blattTitel(g, papierbahn, i * SEITE_W, k * SEITE_H, SEITE_W); },
     },
   ],
   pose: ({ run }) => {

@@ -100,5 +100,6 @@ export const gabentisch: Model<GabenState> = {
   pose: (s) => ({ maus: { rz: s.maus * 0.3, rx: s.maus * 0.12, ry: s.maus * 0.8 } }),
   lamps: [-1, 1].map((s) => ({ x: s * (L / 2 + 0.3), y: 2.4, z: 1.2, r: 4.4, color: 0xffb765, power: 0.6 })),
   windows: [], smokes: [],
-  signs: [{ text: 'ABWEHRMATERIAL', w: 3.1, h: 0.42, o: { bg: '#23282c', fg: '#e9e2d0', px: 128, border: '' }, at: [0.6, TOP - 0.25, T / 2 + 0.012], ry: 0 }],
+  // Vor den Beinen, sonst verdecken sie die untere Hälfte
+  signs: [{ text: 'ABWEHRMATERIAL', w: 3.1, h: 0.42, o: { bg: '#23282c', fg: '#e9e2d0', px: 128, border: '' }, at: [0.6, TOP - 0.3, T / 2 + 0.35], ry: 0 }],
 };

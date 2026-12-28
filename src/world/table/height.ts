@@ -3,6 +3,7 @@ import { clamp, fbm, lerp, noise2, smooth } from '../../core/math.ts';
 import { REGIONS, boundsOf, distanceTo, type Built, type RegionKey } from './regions.ts';
 import { BOARD, FURNACE, HALF_HILL, LIGHT_ISLE, OPEN_BOOK, PEAKS, SALT, SANDBAR, SEA, SIEVE, YARN, books, local } from './shapes.ts';
 
+const BOOK_INSET = 1.6;
 export type Height = (x: number, z: number) => number;
 /** Breite, auf der sich eine Region an die Randhöhe einer früheren anpasst */
 export const BLEND = 12;
@@ -26,7 +27,7 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
     // Vorberge: Die Hochebene um Oberputz liegt auf Bahnhöhe.
     let h = 0.8 + (fbm(x * 0.03 + 11, z * 0.03, 3) - 0.35) * 6 + 6.5 * smooth(0.95, 0.3, Math.hypot((x - 40) / 175, (z + 160) / 72));
     let m = 0;
-    for (const [px, pz, H, R, p] of PEAKS) m = Math.max(m, H * Math.max(0, 1 - Math.hypot(x - px, z - pz) / R) ** p);
+    for (const [px, pz, H, R, p] of PEAKS) if (Math.abs(x - px) < R && Math.abs(z - pz) < R) m = Math.max(m, H * Math.max(0, 1 - Math.hypot(x - px, z - pz) / R) ** p);
     if (m > 0) {
       const rib = 1 - Math.abs(fbm(x * 0.055 + 3, z * 0.055 + 31, 3) * 2 - 1);
       m *= 0.62 + rib * 0.52;
@@ -43,7 +44,8 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
     for (const b of books) {
       if (Math.abs(x - b.x) + Math.abs(z - b.z) > b.w + b.d) continue;
       const [a, c] = local(b, x, z);
-      if (Math.abs(a) <= 1 && Math.abs(c) <= 1) h = Math.max(h, b.y1);
+      // Eingerückt: Die Böschung ist eine Masche breit und bleibt so im Buchblock. Den Rand deckt der Einband.
+      if (Math.abs(a) * b.w <= b.w - 2 * BOOK_INSET && Math.abs(c) * b.d <= b.d - 2 * BOOK_INSET) h = Math.max(h, b.y1);
     }
     return h;
   },
@@ -90,7 +92,9 @@ export function joinRegions(town: Height, built: Built): RegionHeight {
     const own = relief[key](x, z);
     let near = Infinity, sum = 0, weight = 0;
     for (const n of earlier.get(key)!) {
-      const b = n.bounds, qx = clamp(x, b.x0, b.x1), qz = clamp(z, b.z0, b.z1), d = Math.hypot(x - qx, z - qz);
+      const b = n.bounds, qx = clamp(x, b.x0, b.x1), qz = clamp(z, b.z0, b.z1);
+      if (Math.abs(x - qx) >= BLEND || Math.abs(z - qz) >= BLEND) continue;
+      const d = Math.hypot(x - qx, z - qz);
       if (d >= BLEND) continue;
       const h = joined(n.key, qx, qz);
       if (d < 1e-6) return h;

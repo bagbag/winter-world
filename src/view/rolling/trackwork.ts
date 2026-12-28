@@ -3,8 +3,9 @@ import { approach, clamp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
 import type { EdgeId, Train } from '../../sim/rail.ts';
 import type { World } from '../../sim/world.ts';
-import { RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, sMerge, sidingOffset, tunnels, type Siding } from '../../world/layout.ts';
+import { RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, sMerge, sidingOffset, type Siding } from '../../world/layout.ts';
 import { ring, ringGates } from '../../world/table/index.ts';
+import { wayDist } from '../../world/walkway.ts';
 import { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { Depot, GAUGE, RAIL, bulb, hash, lathe, lit, mat, once, pearl, rim, rod, shiny, soft, stander, text, type Draw } from './kit.ts';
@@ -238,7 +239,7 @@ function cityTracks(): Track[] {
     return s > 20 && s < railTown.len - 20 ? true : railMain.nearest(o.x, o.z).d > SHARED;
   };
   return [
-    { at: mainAt, from: 0, to: L, beside, skip: (s) => tunnels.some(([a, b]) => s > a + 3 && s < b - 3), cuts: [...n(north, 'main', sMerge, -1), ...n(south, 'main', 0, 1), ...n(wi, 'main', sMerge + SIDING_W.from, 1), ...n(wo, 'main', sMerge + SIDING_W.to, -1), ...n(si, 'main', sMerge + SIDING_S.from, 1), ...n(so, 'main', sMerge + SIDING_S.to, -1)].flatMap(wrap) },
+    { at: mainAt, from: 0, to: L, beside, cuts: [...n(north, 'main', sMerge, -1), ...n(south, 'main', 0, 1), ...n(wi, 'main', sMerge + SIDING_W.from, 1), ...n(wo, 'main', sMerge + SIDING_W.to, -1), ...n(si, 'main', sMerge + SIDING_S.from, 1), ...n(so, 'main', sMerge + SIDING_S.to, -1)].flatMap(wrap) },
     { at: townAt, from: 0, to: railTown.len, own: clear, cuts: [...n(south, 'branch', 0, 1), ...n(north, 'branch', railTown.len, -1)] },
     ...([[SIDING_W, wi, wo], [SIDING_S, si, so]] as const).map(([sd, a, b]): Track => ({ at: siding(sd), from: sd.from, to: sd.to, own: (s) => sidingOffset(sd, s) > SHARED, cuts: [...n(a, 'branch', sd.from, 1), ...n(b, 'branch', sd.to, -1)] })),
   ];
@@ -296,7 +297,7 @@ const mast = (g: Geo): void => {
 };
 
 /* --------------------------------------------------------------- Bauteile */
-/** Schrankenbaum aus `n` Feldern zu 0,62, nach −x über den Weg, Gegengewicht bei +x. Neun reichen über eine Straße, fünf über einen Fußweg. */
+/** Schrankenbaum aus `n` Feldern zu 0,62, nach −x über den Weg, Gegengewicht bei +x. Neun reichen über eine Straße, elf auch über ihren Gehweg, fünf über einen Fußweg. */
 function boom(g: Geo, n: number): void {
   for (let k = 0; k < n; k++) g.box(0.62, 0.13 - k * 0.006, 0.09 - k * 0.004, -0.35 - k * 0.62, -0.065 + k * 0.003, 0, k % 2 ? WHITE : RED);
   for (const s of [-1, 1]) g.box(0.75, 0.12, 0.04, 0.3, -0.06, s * 0.17, IRON);
@@ -336,6 +337,8 @@ const PARTS: Record<string, Draw> = {
   'signal/grün': (g) => pearl(g, 0.075, 0, 0, 0, 0x35ff7a, bulb(2.6)),
   'schranke/baum': (g) => boom(g, 9),
   'schranke/licht': (g) => bulbs(g, 9),
+  'schranke/baum/lang': (g) => boom(g, 11),
+  'schranke/licht/lang': (g) => bulbs(g, 11),
   'schranke/baum/kurz': (g) => boom(g, 5),
   'schranke/licht/kurz': (g) => bulbs(g, 5),
   'blinker': (g) => g.cyl(0.1, 0.1, 0.02, 0, -0.01, 0, 0xff2a18, bulb(4, { rx: Math.PI / 2 }), 12),
@@ -466,12 +469,14 @@ function fixtures(g: Geo): void {
     // Bohlen lassen neben jeder Schiene eine Rille für den Spurkranz frei
     for (const [k, w] of [[-1.16, 1.02], [0, 0.88], [1.16, 1.02]] as const)
       for (let u = -end; u <= end + 0.01; u += 0.6) g.box(w, 0.2, 0.55, c.x - o.dz * k + o.dx * u, c.y + 0.055, c.z + o.dx * k + o.dz * u, [0x6a5846, 0x74614d, 0x625040][Math.floor(hash(u * 3 + k) * 3)]!, { ry, snow: 0.15 });
-    for (const s of [1, -1]) g.at(...gatePost(c, s), () => {
+  }
+  for (const { x, y, z, ry, back } of GATES) {
+    g.at(x, y, z, ry, () => {
       soft(g, 0.52, 1.0, 0.5, 0, 0, 0, 0x7f868d, { snow: 0.6 }, 0.05);
       g.box(0.36, 0.5, 0.02, 0, 0.3, -0.26, 0x6a7178, { snow: 0 });
       for (const e of [1, -1]) g.box(0.1, 0.36, 0.05, 0, 0.86, e * 0.28, IRON, { snow: 0 });
       // Andreaskreuz mit Wechselblinker und Läutewerk; der Verkehr sieht es von vorn (+z).
-      g.at(CROSS_X, 0, 0, 0, () => {
+      g.at(CROSS_X, 0, back, 0, () => {
         g.cyl(0.055, 0.065, 2.7, 0, 0, 0, WHITE, { snow: 0 }, 8);
         for (const a of [0.62, -0.62]) for (const [w, c2] of [[1.24, WHITE], [0.4, RED]] as const) {
           if (w > 1) g.box(w, 0.17, 0.035, 0, 2.3, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0.2 });
@@ -527,10 +532,22 @@ function fixtures(g: Geo): void {
     g.ball(0.6, 0, 0.05, 0.75, 0xeaf1fa, { sy: 0.6, sx: 1.5 }, 10);
   });
 }
-/** Schrankenantrieb: rechts der Spur, die auf das Gleis zufährt. +z schaut dem Verkehr entgegen, der Weg liegt bei −x. */
-function gatePost(c: (typeof CROSSINGS)[number], s: number): [x: number, y: number, z: number, ry: number] {
-  return [c.x - (c.dx * 2.9 + c.dz * c.half) * s, c.y, c.z - (c.dz * 2.9 - c.dx * c.half) * s, Math.atan2(c.dx, c.dz) + (s > 0 ? Math.PI : 0)];
-}
+/** So viel Platz braucht, wer neben der Mitte des Gehwegs geht, bis zur Mitte des Schrankenkastens. */
+const PASS = 0.75;
+/** So weit bleibt das Andreaskreuz von der Gleismitte: halbe Wagenbreite, sein eigener Arm und etwas Luft. */
+const CLEAR = 1.6;
+/** Schrankenantriebe: rechts der Spur, die auf das Gleis zufährt. +z schaut dem Verkehr entgegen, der Weg liegt bei −x. */
+const GATES = CROSSINGS.flatMap((c, i) => [1, -1].map((s) => {
+  const ry = Math.atan2(c.dx, c.dz) + (s > 0 ? Math.PI : 0), at = (side: number, back = 0): readonly [number, number] => [c.x - (c.dx * (2.9 + back) + c.dz * side) * s, c.z - (c.dz * (2.9 + back) - c.dx * side) * s];
+  // Läuft ein Gehweg mit, steht der Kasten hinter ihm, und der Baum sperrt auch den Gehweg.
+  let side = c.half, back = 0;
+  while (side < c.half + 2 && wayDist(...at(side)) < PASS) side += 0.05;
+  // Quert die Straße schräg, rückt das Kreuz dem Verkehr entgegen, sonst ragt es in den Zug.
+  const track = i < crossingDefs.length ? RAILS[crossingDefs[i]!.track] : ring;
+  while (back < 3 && track.nearest(...at(side + CROSS_X, back)).d < CLEAR) back += 0.05;
+  const [x, z] = at(side);
+  return { i, x, y: c.y, z, ry, back, size: c.half < 2 ? '/kurz' : side > c.half + 0.3 ? '/lang' : '' } as const;
+}));
 
 /* ------------------------------------------------------------------ Ansicht */
 export class TrackView {
@@ -544,7 +561,7 @@ export class TrackView {
   private readonly free = POSTS.map(() => 0);
   private readonly depot: Depot;
   private readonly blades: { readonly at: THREE.Matrix4; readonly len: number; readonly name: string; readonly i: number; readonly main: boolean }[] = [];
-  private readonly gates: { readonly m: THREE.Matrix4; readonly i: number; readonly x: number; readonly z: number; readonly size: '' | '/kurz' }[];
+  private readonly gates: readonly ((typeof GATES)[number] & { readonly m: THREE.Matrix4 })[];
   private readonly posts: readonly THREE.Matrix4[];
   private readonly levers: readonly THREE.Matrix4[];
   private readonly places: Record<'wasserkran' | 'bekohlung' | 'stellwerk', THREE.Matrix4>;
@@ -572,10 +589,7 @@ export class TrackView {
     this.depot = new Depot(parts, 260);
     this.group.add(this.depot.mesh);
     const place = (x: number, y: number, z: number, yaw: number) => mat(new THREE.Matrix4(), x, y, z, 0, yaw);
-    this.gates = CROSSINGS.flatMap((c, i) => [1, -1].map((s) => {
-      const [x, y, z, ry] = gatePost(c, s);
-      return { m: place(x, y, z, ry), i, x, z, size: c.half < 2 ? '/kurz' : '' } as const;
-    }));
+    this.gates = GATES.map((p) => ({ ...p, m: place(p.x, p.y, p.z, p.ry) }));
     this.posts = POSTS.map((p) => place(p.x, 0, p.z, p.yaw));
     this.levers = POINTS.map((p) => {
       const o = pose();
@@ -623,7 +637,7 @@ export class TrackView {
       put(`schranke/baum${g.size}`, g.m, 0, 0.98, 0, 0, 0, up);
       if (!on) continue;
       const beat = Math.floor(w.time * 2.6) % 2;
-      put('blinker', g.m, CROSS_X + (beat ? 0.22 : -0.22), 1.685, 0.135);
+      put('blinker', g.m, CROSS_X + (beat ? 0.22 : -0.22), 1.685, g.back + 0.135);
       put(`schranke/licht${g.size}`, g.m, 0, 0.98, 0, 0, 0, up);
       this.lamps.push({ x: g.x, z: g.z, r: 3, color: RED_LIGHT, q: -1, power: 0.5 + 0.2 * beat });
     }

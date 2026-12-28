@@ -184,8 +184,8 @@ export const packstation: Model<PackState> = model<PackState>({
   pose: (s) => ({ ...Object.fromEntries(FACH.map((_, i) => [`fach${i}`, { show: !!s.fach[i] }])), fahne: { rz: -1.9 * (1 - s.fahne) } }),
   lamps: [lampAt(0, 1.4, 0.9, 3.4, 0.7)],
   signs: [
-    { text: 'Packstation · mit Gondelanschluss', w: 2.05, h: 0.2, at: [0, 1.84, 0.47], ry: 0, o: { bg: '#d2a23a', fg: '#2a2118', px: 200, lamp: 1.8 } },
-    { text: 'Packstation · bitte nur Eigenes', w: 2.05, h: 0.2, at: [0, 1.84, -0.47], ry: Math.PI, o: { bg: '#d2a23a', fg: '#2a2118', px: 200, lamp: 1.8 } },
+    { text: 'Packstation · mit Gondelanschluss', w: 2.05, h: 0.2, at: [0, 1.9, 0.68], ry: 0, o: { bg: '#d2a23a', fg: '#2a2118', px: 200, lamp: 1.8 } },
+    { text: 'Packstation · bitte nur Eigenes', w: 2.05, h: 0.2, at: [0, 1.9, -0.68], ry: Math.PI, o: { bg: '#d2a23a', fg: '#2a2118', px: 200, lamp: 1.8 } },
   ],
 });
 

@@ -74,9 +74,9 @@ function* ausflug(p: Person, a: Acting, steig: Stand | null): Script {
   while (dabei || !a.over(p)) {
     const ort = haelt(w.hour);
     if (dabei && ort === 'berg') return;
-    // Ohne Fahrt nach unten kommt niemand in den Wagen, der ihn verpasst hat.
-    if (ort === null ? !dabei : !bald(w, vor)) {
-      const [note, ziel] = ort === 'tal' ? ['sieht unten nach, ob alles noch da ist', T(9, -5)] as const : ['wartet auf die Bahn. Sie geht auf und zu', steig!.face] as const;
+    // Einsteigen kann nur, wer an derselben Station steht wie der Wagen. Wer ihn verpasst hat, wartet oben auf den nächsten.
+    if (ort === null ? !dabei : ort !== (dabei ? 'tal' : 'berg') || !bald(w, vor)) {
+      const [note, ziel] = dabei ? ['sieht unten nach, ob alles noch da ist', T(9, -5)] as const : ['wartet auf die Bahn. Sie geht auf und zu', steig!.face] as const;
       yield* a.stay(p, 0.4, note, 'steh', ziel);
       continue;
     }

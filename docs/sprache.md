@@ -2,7 +2,7 @@
 
 Alles erscheint auf Deutsch und Englisch. **Die Welt denkt und speichert Deutsch, übersetzt wird erst beim Anzeigen, und der deutsche Satz selbst ist der Schlüssel.** So bleiben Simulation, Chronik, Zeitung und alte Speicherstände, wie sie sind. Den Kern bildet `src/sprache/index.ts`.
 
-**Stand:** Alles ist übersetzt, Besucher sehen aber noch nur Deutsch. **Zum Freischalten** die letzte Zeile in `OFFEN` (`tools/sprache.mjs`) streichen und `ENGLISCH_FERTIG` in `src/sprache/index.ts` auf `true` setzen. **Zum Ansehen:** `npm run dev`, dann `?sprache=en` an die Adresse hängen. Fehlendes steht in der Konsole unter `ww.fehlt`.
+**Stand:** Alles ist übersetzt und freigeschaltet. Ohne eigene Wahl gilt die Sprache des Browsers, umgestellt wird in den Einstellungen. **Zum Ansehen beim Entwickeln:** `npm run dev`, dann `?sprache=en` an die Adresse hängen. Fehlendes steht in der Konsole unter `ww.fehlt`.
 
 ## Wer schreibt was
 
@@ -16,8 +16,8 @@ Alles erscheint auf Deutsch und Englisch. **Die Welt denkt und speichert Deutsch
 3. **Frag nie einen Wortlaut ab** (`note.startsWith(…)`). Dafür gibt es Zustand, Haltung oder Kennung.
 4. **Namen von Figuren und Häusern nicht mehr ändern.** Daran hängen Kennung, Aussehen und Speicherstand.
 5. **In `src/sim` (außer `port.ts`), `src/world`, `plan.ts` und `life.ts` wird nichts übersetzt.** Dort `src/sprache` nicht einbinden.
-6. **Gebaute Schrift** (`write`, `druck`) gehört in `schrift` des Modells oder Teils oder in `site.schrift`. Nur dort entsteht sie nach dem Wechsel neu. Kennt ihr Alphabet ein Zeichen nicht, wird `test/budget.test.ts` rot, dann das Zeichen ergänzen. Die Frakturschrift der Druckerei („Tischrand-Bote“) bleibt vorerst deutsch.
-7. **Oberfläche:** nur über `h`, `text` und `attr` schreiben, nie über `textContent` oder `innerHTML`. Was von Besuchern oder aus fremden Werken stammt, kommt als Textknoten hinein.
+6. **Gebaute Schrift** (`write`, `druck`) gehört in `schrift` des Modells oder Teils oder in `site.schrift`. Nur dort entsteht sie nach dem Wechsel neu. Ausnahme sind Fahrzeuge und Gleisbauten: `text` aus `view/rolling/kit.ts` übersetzt selbst, ihr `Depot` baut sich beim Wechsel neu. Kennt ihr Alphabet ein Zeichen nicht, wird `test/budget-englisch.test.ts` rot, dann das Zeichen ergänzen. Die Frakturschrift der Druckerei (`druckerei/schrift.ts`) kennt nur die Buchstaben beider Zeitungsnamen.
+7. **Oberfläche:** nur über `h`, `text` und `attr` schreiben, nie über `textContent` oder `innerHTML`. Was von Besuchern oder aus fremden Werken stammt, kommt als Textknoten hinein. Beschreiben wir einen Urheber in eigenen Worten, steht der Wortlaut in `DESCRIBED` (`src/credits/recordings.ts`) und wird übersetzt.
 8. **Meint ein Wort zweierlei, mach das Deutsche genauer.** „Morgen“ war Tageszeit und nächster Tag, deshalb steht im Heft „Für morgen“.
 9. **Ein Satz auf mehreren Schildern** bleibt ein einziger Schlüssel, jedes Schild nimmt sein Wort (`fadenschild` in `src/regions/faden.ts`).
 

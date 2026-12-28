@@ -3,6 +3,7 @@ import { katzen } from './katze.ts';
 import { leuchtturm } from './leuchtturm.ts';
 import { schal } from './schal.ts';
 import { vorlaeufig } from './vorlaeufig.ts';
+import { zug } from './zug.ts';
 
 /**
  * Geschichten: Was in der Welt wirklich geschieht, wird in Kapiteln gemerkt und in Heft und Zeitung erzählt.
@@ -48,7 +49,7 @@ export type Tale<F extends Facts = Facts> = {
 };
 
 // Jede kennt nur ihre eigenen Zahlen, der Rahmen reicht sie bloß weiter.
-const TALES = [schal, vorlaeufig, leuchtturm, katzen] as readonly unknown[] as readonly Tale[];
+const TALES = [schal, vorlaeufig, leuchtturm, katzen, zug] as readonly unknown[] as readonly Tale[];
 /** So viele Kapitel bleiben im Heft. */
 const KEEP = 8;
 

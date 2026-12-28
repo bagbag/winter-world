@@ -4,8 +4,10 @@ import {
   PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, arms, doorNode, hasWalk, nodes,
   poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, zebras,
 } from '../world/layout.ts';
+import { HEAD_LAND, boxed, floorUniforms } from './floors.ts';
 import { Chart } from './maps.ts';
 import { GLSL_COMMON, U } from './material.ts';
+import { OPEN_BOOK } from '../world/table/shapes.ts';
 import { Terrain } from './terrain.ts';
 
 /** Linie als Punktfolge; ein Punkt je Einheit genügt, Knicke rundet das Abstandsfeld */
@@ -88,16 +90,54 @@ const FRAG_GROUND = /* glsl */ `
   vec4 on = clamp((ink-0.5)/wide + 0.5, 0.0, 1.0);
   float road = on.r, stone = on.g*(1.0-road), gravel = smoothstep(0.36,0.62,ink.b)*(1.0-road)*(1.0-stone);
   float mark = on.a*road;
-  float n1 = vnoise(vWp.xz*0.35), n2 = vnoise(vWp.xz*2.3);
+  // Eigene Farbe der Region, vorab mit ihrer Deckung malgenommen
+  vec4 own = mix(texture2D(uTint, muv), texture2D(uTintNear, nearUv(vWp.xz)), nearK);
+  vec3 gx = dFdx(vWp), gy = dFdy(vWp);
+  // Böden mit eigenem Werkstoff. Ihre Deckung ist ein Abstand zur Kante, ab full liegt darunter nichts mehr zum Rechnen.
+  bool wool = ${boxed('wollweiden')}, board = ${boxed('klemmenau')}, book = ${boxed('buecherkuppen')}, plan = ${boxed('vorlaeufig')}, ember = ${boxed('glutwinkel')}, gips = ${boxed('gipsgebirge')}, wood = ${boxed('streichholzwald')};
+  // Bei diesen fünf ist die Deckung ein Abstand zur Kante, in Wald und Gips mischt sie sich in den Schnee.
+  bool hard = wool || board || book || plan || ember, site = hard || gips || wood, land = site && own.a > 0.02, full = land && own.a > 0.95;
+  if (site) stone = 0.0;
+  // Abseits der Straße heißt Strich: Weg
+  float way = book || ember || gips || wood ? ink.a*(1.0-road) : 0.0;
+  Floor deck; deck.inside = 0.0; deck.glow = vec3(0.0); Snow lies; lies.k = 0.0; lies.foot = 0.0; lies.lean = vec2(0.0);
+  // Schräg gesehen deckt ein Bildpunkt mehr Boden ab, als die Entfernung sagt.
+  float px = max(max(length(gx.xz), length(gy.xz)), foot), far = px/uPx;
+  if (land) {
+    vec2 p = vWp.xz; float less = 0.83;
+    if (wool) deck = knitted(p, gx.xz, gy.xz, far, px, own.a);
+    else if (board) { deck = circuit(p, own, ink, on, far, px, clamp(0.5+0.25*boardInset(p), 0.0, 1.0)); less = 0.81; }
+    else if (book) {
+      vec2 q = p-vec2(${OPEN_BOOK.x.toFixed(2)},${OPEN_BOOK.z.toFixed(2)}); const vec2 r = vec2(${Math.cos(OPEN_BOOK.ry).toFixed(6)},${Math.sin(OPEN_BOOK.ry).toFixed(6)});
+      vec2 at = vec2(q.x*r.x-q.y*r.y, q.x*r.y+q.y*r.x)/vec2(${(OPEN_BOOK.w / 2).toFixed(2)},${(OPEN_BOOK.d / 2).toFixed(2)});
+      // Unter der Seite braucht es kein Leinen.
+      if (max(abs(at.x), abs(at.y)) > 0.98) deck = linen(p, gx.xz, gy.xz, far, px, own.a); else { deck.inside = 1.0; deck.low = 0.5; deck.lean = vec2(0.0); deck.tone = vec3(0.888,0.776,0.539); }
+      page(deck, p, at, gx.xz, gy.xz, far, px); less = 0.86;
+    }
+    else if (plan) { deck = draft(p, far, px, own.a); less = 0.88; }
+    else if (ember) { deck = slag(p, far, px, own.a); less = 0.86; }
+    else if (gips) deck = plaster(p, own, far, px);
+    else deck = litter(p, own, far, px);
+    if (way > 0.2) footway(deck, p, way, own.rgb/max(own.a,0.01), far, px);
+    if (book) ribbon(deck, p, on.g, ink.g, far);
+    // Wo es heiß ist, bleibt nichts liegen.
+    if (hard && deck.low > -0.8) {
+      lies = settled(p, deck.low, less, dist);
+      // Dicht hinter der Kante bleibt der Belag frei, sonst verlöre sie sich im Weiß
+      lies.k *= smoothstep(0.62, 0.98, own.a);
+    }
+  }
   // Was hier nicht liegt oder schon ausgeblendet ist, wird auch nicht gerechnet. Zu sehen ist davon nichts.
-  float n3 = fine > 0.0 || road > 0.0 || stone > 0.0 || gravel > 0.0 ? vnoise(vWp.xz*9.0) : 0.5;
+  bool drifts = !full || lies.k > 0.0 || road > 0.0 || (wool && ink.a > 0.05), mixed = drifts || gravel > 0.0;
+  float n1 = mixed ? vnoise(vWp.xz*0.35) : 0.5, n2 = mixed ? vnoise(vWp.xz*2.3) : 0.5;
+  float n3 = mixed && (fine > 0.0 || road > 0.0 || stone > 0.0 || gravel > 0.0) ? vnoise(vWp.xz*9.0) : 0.5;
   // Wiese unter Schnee
   // Fels steht an, wo es steil ist. Schnee hält sich auf dem, was am Fels selbst nach oben zeigt, darum ist seine Kante scharf.
   float steep = 0.0; vec3 rock = vec3(0.4), rockN = wn;
-  if (wn.y < 0.86) {
+  if (wn.y < 0.86 && !full && !wood) {
     vec3 on3 = vec3(seen(2.6,dist), seen(0.8,dist), seen(0.24,dist));
     float e = max(0.012, foot*1.2), hollow = n1*0.45 + vnoise3(vWp*0.9+13.0)*0.35 + n2*0.20;
-    float bald = 0.53 - wn.y + (0.5-hollow)*0.95 - uCover*0.05;
+    float bald = 0.53 - wn.y + (0.5-hollow)*0.95 - uCover*0.05 - 0.16*smoothstep(0.78,0.86,wn.y);
     // Tiefer unter Schnee bringt auch der steilste Buckel keinen Fels mehr hervor.
     if (bald > -0.3) {
       float open = smoothstep(0.0,0.14,bald), h0 = rockRise(vWp, on3, open);
@@ -118,8 +158,9 @@ const FRAG_GROUND = /* glsl */ `
   }
   // Verwehungen: vom Wind quer gezogene Wellen in vier Größen. Jede verschwindet, bevor sie flimmern kann.
   vec2 wd = vec2(vWp.x*0.94+vWp.z*0.34, vWp.z*0.94-vWp.x*0.34); vec2 bend = vec2(0.0, (n1-0.5)*1.6);
-  vec3 w1 = vnoised(wd*vec2(0.026,0.060)), w2 = vec3(0.0), w3 = w2, w4 = w2;
-  float s2 = seen(9.0,dist), s3 = seen(2.4,dist), s4 = seen(0.55,dist);
+  vec3 w1 = vec3(0.6,0.0,0.0), w2 = vec3(0.0), w3 = w2, w4 = w2;
+  if (drifts) w1 = vnoised(wd*vec2(0.026,0.060));
+  float s2 = drifts ? seen(9.0,dist) : 0.0, s3 = drifts ? seen(2.4,dist) : 0.0, s4 = drifts ? seen(0.55,dist) : 0.0;
   if (s2 > 0.0) w2 = vnoised(wd*vec2(0.085,0.21)+bend*0.3);
   if (s3 > 0.0) w3 = vnoised(wd*vec2(0.30,0.85)+bend);
   if (s4 > 0.0) w4 = vnoised(wd*vec2(1.5,3.6)+bend*2.0);
@@ -132,9 +173,25 @@ const FRAG_GROUND = /* glsl */ `
   float bare = smoothstep(0.80-uCover*0.02, 0.93, n1*0.62+n2*0.38 + (0.45-uCover)*0.42)*smoothstep(0.70,0.88,wn.y);
   vec3 base = mix(snowC, grass, bare*0.8);
   base = mix(base, rock, steep);
-  // Eigene Farbe der Region, vorab mit ihrer Deckung malgenommen
-  vec4 own = mix(texture2D(uTint, muv), texture2D(uTintNear, nearUv(vWp.xz)), nearK);
-  base = mix(base, own.rgb/max(own.a,0.01)*(0.92+0.16*n2), own.a*(1.0-0.10*uCover*smoothstep(0.45,0.8,n2)));
+  // Spuren und Halme im freien Schnee
+  vec4 fresh = full || wool || board ? vec4(0.0) : meadow(vWp.xz, far, px)*(1.0-steep);
+  base = mix(base*mix(vec3(1.0), vec3(0.72,0.79,0.90), fresh.x), vec3(0.36,0.29,0.17), fresh.w*0.85);
+  if (land) {
+    // Vor der Kante liegt ihr Schatten im Schnee, auf dem Belag liegt Schnee in runden Flecken.
+    if (hard) base *= 1.0 - (ember ? 0.12 : 0.38)*smoothstep(0.28, 0.50, own.a)*(1.0-deck.inside);
+    vec3 tone = mix(deck.tone*(1.0-0.30*lies.foot), snowC, lies.k*0.96);
+    if (wool) {
+      // Zugefrorener Bach zwischen verschneiten Ufern
+      float ice = on.a*(1.0-road), bank = smoothstep(0.05,0.30,ink.a)*(1.0-ice)*(1.0-road);
+      vec3 iceC = mix(vec3(0.34,0.56,0.64), vec3(0.62,0.78,0.82), smoothstep(0.3,0.75,n1*0.6+n2*0.4));
+      iceC = mix(iceC, vec3(0.86,0.92,0.95), smoothstep(0.035,0.0,abs(vnoise(vWp.xz*0.55+n2*0.6)-0.5))*0.6*seen(0.3,dist));
+      iceC = mix(iceC, snowC, smoothstep(0.98,0.70,ink.a)*0.75);
+      tone = mix(mix(tone, snowC, bank), iceC, ice);
+      deck.lean *= 1.0-max(ice,bank); lies.k = max(lies.k*(1.0-ice), bank); lies.lean *= (1.0-ice)*(1.0-bank); deck.inside = max(deck.inside, ice);
+    }
+    base = mix(base, tone, deck.inside);
+    totalEmissiveRadiance += deck.glow*deck.inside*(1.0-lies.k)*(1.0-road)*(1.0-gravel);
+  } else base = mix(base, own.rgb/max(own.a,0.01)*(0.92+0.16*n2), own.a*(1.0-0.10*uCover*smoothstep(0.45,0.8,n2)));
   // Kies
   base = mix(base, mix(vec3(0.40,0.37,0.34), vec3(0.58,0.55,0.51), n3)*0.9, gravel*(0.82-0.55*uCover*smoothstep(0.3,0.7,n2)));
   // Pflaster
@@ -161,11 +218,16 @@ const FRAG_GROUND = /* glsl */ `
     base = mix(base, roadC, road);
   }
   // Bordstein
-  float curb = smoothstep(0.36,0.47,ink.r)*(1.0-smoothstep(0.50,0.56,ink.r))*smoothstep(0.3,0.6,ink.g)*seen(0.3,dist);
+  float curb = smoothstep(0.36,0.47,ink.r)*(1.0-smoothstep(0.50,0.56,ink.r))*smoothstep(0.3,0.6,ink.g)*seen(0.3,dist)*(site ? 0.0 : 1.0);
   base *= 1.0 - curb*0.28;
   // Glitzer: feine Kristalle nahe der Kamera, nur auf Schnee, nicht auf Asche, Platine oder Bauplan
-  base += sparkle(vWp.xz, cameraPosition, dist)*(0.35+uRich*1.05)*(1.0-road)*(1.0-stone)*(1.0-steep)*(1.0-bare)*(1.0-own.a);
+  if (own.a < 1.0 || lies.k > 0.0) base += sparkle(vWp.xz, cameraPosition, dist)*(0.35+uRich*1.05)*(1.0-road)*(1.0-stone)*(1.0-steep)*(1.0-bare)*max(1.0-(land ? deck.inside : own.a), lies.k);
   float powder = (1.0-steep)*(1.0-bare)*max((1.0-road)*(1.0-stone*0.75), road*onRoad*0.5)*(1.0-gravel*0.6)*smoothstep(0.35,0.7,wn.y);
+  if (land) {
+    powder *= mix(1.0, lies.k, deck.inside); steep *= 1.0-deck.inside;
+    wn = normalize(wn - uRich*vec3(deck.lean.x*(1.0-0.9*lies.k)-lies.lean.x, 0.0, deck.lean.y*(1.0-0.9*lies.k)-lies.lean.y)*deck.inside*(1.0-road)*(1.0-gravel)*wn.y);
+  }
+  slope += fresh.yz;
   wn = normalize(wn - uRich*vec3(slope.x, 0.0, slope.y)*powder*wn.y + vec3(dome.x,0.0,dome.y)*stone*(1.0-0.6*uCover));
   wn = normalize(mix(wn, rockN, steep*uRich));
   // Verdeckung kühl statt grau: Im Schatten bleibt der Himmel übrig.
@@ -176,7 +238,7 @@ export type Ground = { group: THREE.Group; terrain: Terrain };
 /** `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Die Kanten selbst baut `buildEdges`. */
 export function buildGround(cut: string): Ground {
   const group = new THREE.Group();
-  const terrain = new Terrain(cut + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}`, {});
+  const terrain = new Terrain(cut + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}${HEAD_LAND}`, floorUniforms());
   group.add(terrain.group, water());
   return { group, terrain };
 }

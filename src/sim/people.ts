@@ -1,7 +1,7 @@
 import { shortest, type Search } from '../core/graph.ts';
 import { angleDamp, clamp, damp, makeRng } from '../core/math.ts';
 import { pose, type XZ } from '../core/path.ts';
-import { doorNode, floorAt, houseOf, houses, inRect, liftPath, marketSolids, poi, skiPath, stalls, walk, zebras, type House } from '../world/layout.ts';
+import { doorNode, floorAt, houseOf, houses, inRect, liftPath, MARKET, marketLane, marketSolids, poi, skiPath, stalls, walk, zebras, type House } from '../world/layout.ts';
 import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
 import { Cableway, STOPS, type Stop } from './cableway.ts';
@@ -14,6 +14,7 @@ import { dayTrips, settle } from './town.ts';
 import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
+import { richtung } from './griffe.ts';
 import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
@@ -21,14 +22,14 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   // bindet kniend den Schuh, winkt etwas Verlorenem nach, seufzt
   | 'schuh' | 'nachwink' | 'seufz'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
-  // im Sitzen: schläft, strickt, isst mit dem Löffel, arbeitet am Tisch
-  | 'schlaf' | 'strick' | 'speist' | 'werkelt'
+  // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
+  | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'
   // auf dem Rücken: Die Füße sind bei `x`, `z`, der Kopf liegt hinter ihnen, `lift` ist die Höhe der Matratze.
   | 'liegt';
-const SITS: ReadonlySet<Pose> = new Set(['sitz', 'schlaf', 'strick', 'speist', 'werkelt']);
+const SITS: ReadonlySet<Pose> = new Set(['sitz', 'schlaf', 'gähn', 'strick', 'speist', 'werkelt']);
 export const seated = (pose: Pose): boolean => SITS.has(pose);
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
-export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
+export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'wunschbrief' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
   | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
@@ -58,6 +59,8 @@ export type Person = {
   scene: Scene | null;
   /** Letzter Augenblick, in dem man ihn ansprechen durfte, und ab wann er wieder Lust auf Gesellschaft hat */
   ready: number; social: number;
+  /** Dreht sich kurz danach um, siehe griffe.ts */
+  blick: { x: number; z: number; von: number; bis: number } | null;
 };
 /** `starts`: wann man für jeden Schritt aufbricht. `now`: welcher Schritt gerade gilt, und in welchen Stunden sicher. */
 export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | null; starts: number[] | null; now: { readonly step: number; readonly from: number; readonly to: number } | null };
@@ -97,6 +100,21 @@ const tight = (pts: readonly XZ[], i: number, k: number): boolean => {
   return hit;
 };
 
+/** Warum Herr Eilig den Zug verpasst: Der Schuh geht auf, er bringt erst einen Brief weg, oder er war zu früh und ist eingeschlafen. */
+export type Grund = 'schuh' | 'brief' | 'schlaf';
+const GRUENDE: readonly Grund[] = ['schuh', 'brief', 'schlaf'];
+/** So viele Sekunden vor dem Zug bricht er zu Kasten oder Bank auf. */
+const LEAD = 40;
+/** So lange nach der Einfahrt fährt der Zug ab, und so lange braucht er vom Schließen der Türen bis zum Anfahren. */
+const STAY = 20.2, DOORS = 3.2;
+/** So viel früher ist Herr Eilig da, wenn der Schuh aufgeht. */
+const SHOE = 4.6;
+/** Was Herr Eilig gerade erlebt, seit welcher `w.time`. Film und Ton lesen das statt der Notiz. */
+export type Eile = {
+  readonly lage: 'daheim' | 'raus' | 'brief' | 'einwurf' | 'früh' | 'schläft' | 'wacht' | 'rennt' | 'schuh' | 'erwischt' | 'fort' | 'zurück' | 'verpasst' | 'seufzt' | 'heim';
+  readonly seit: number;
+};
+
 export class People {
   readonly w: World;
   list: Person[] = [];
@@ -107,6 +125,12 @@ export class People {
   /** Größe des Schneemanns, 0…1 */
   snowman = 0.3;
   misses = 0;
+  eile: Eile = { lage: 'daheim', seit: 0 };
+  /** Womit Herr Eilig den nächsten Zug verpasst. null: wie es kommt. */
+  grund: Grund | null = null;
+  /** false: Herr Eilig bleibt daheim, bis `aufbruch` ihn ruft. */
+  auto = true;
+  private los: Grund | null = null;
   /** Ein Mal im Advent wartet der Zug auf Herrn Eilig. */
   grace = false;
   /** Herr Eilig ist am Kragenknopf. So lange wartet kein Zug auf ihn. */
@@ -216,7 +240,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
-      greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      blick: null, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -278,7 +302,8 @@ export class People {
   }
 
   /** Geht über das Wegenetz, wenn nötig mit der Seilbahn. `stop` beendet den Weg am nächsten Wegpunkt, nach einer Einladung wird sofort umgekehrt. */
-  *walkTo(p: Person, target: number, speed = p.pace, stop?: () => boolean): Script {
+  *walkTo(p: Person, target: number, speed: number | (() => number) = p.pace, stop?: () => boolean): Script {
+    const now = typeof speed === 'number' ? () => speed : speed;
     if (this.flow(target).dist[p.node] === Infinity) {
       const from = this.stop(p.node), to = this.stop(target), gate = poi[STOPS[from].node]!;
       if (from === to || this.flow(target).dist[poi[STOPS[to].node]!] === Infinity) return;
@@ -340,14 +365,14 @@ export class People {
             // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante oder ein Bau ist, geht er hinterher.
             const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= tight(l.pts, i, OUTER));
             const k = end ? 0 : p.mate && z < 0 ? (inner ? 0.02 : file ? own : OUTER) : own;
-            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : p.mate ? this.abreast(p, p.mate, speed, file ? (inner ? 0.9 : -0.9) : 0) : speed)) break;
+            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(now(), 1.9) : p.mate ? this.abreast(p, p.mate, now(), file ? (inner ? 0.9 : -0.9) : 0) : now())) break;
             if (p.greet > 0) yield* this.wave(p);
             else if (p.scene) {
               yield* this.meetings.play(p);
               p.pose = 'geh';
               if (talk && stop && p.aim !== aim) {
                 // kommt mit in die andere Richtung
-                yield* this.line(p, l.pts.slice(0, i).reverse().map(([x, y]): XZ => [x - nx * k, y - nz * k]), speed);
+                yield* this.line(p, l.pts.slice(0, i).reverse().map(([x, y]): XZ => [x - nx * k, y - nz * k]), now());
                 return;
               }
             } else if (talk) p.ready = this.w.time;
@@ -594,57 +619,177 @@ export class People {
     }
   }
 
+  private eilt(lage: Eile['lage'], note = this.eilig.note): void {
+    this.eile = { lage, seit: this.w.time };
+    this.eilig.note = note;
+  }
+  /** Herr Eilig geht jetzt los. false: Er ist nicht daheim, oder für den Schuh ist gerade kein Zug eingefahren. */
+  aufbruch(grund: Grund): boolean {
+    if (this.eile.lage !== 'daheim' || (grund === 'schuh' && !this.arrived())) return false;
+    this.los = grund;
+    return true;
+  }
+  private arrived(): boolean {
+    return this.w.rail.trains.some((t) => t.kind !== 'güter' && halted(t) && t.timer < 1);
+  }
+  private atPlatform(): Train | undefined {
+    return this.w.rail.trains.find((t) => t.kind !== 'güter' && (halted(t) || (t.state === 'abfahrbereit' && t.stop === 'bahnhof')));
+  }
+  private get dark(): boolean {
+    return this.w.power.level[2]! <= 0.5;
+  }
+
   /** Verpasst jeden Zug, es sei denn, der Zug muss auf Strom warten. */
   private *late(p: Person): Script {
-    const door = doorNode[p.home!.id]!;
-    const dist = this.distance(door, poi.gleis1!);
     let tried = this.misses;
     for (;;) {
-      p.note = this.misses > 1 ? `hat ${this.misses} Züge verpasst` : this.misses ? 'hat einen Zug verpasst' : 'packt in aller Ruhe';
-      const seen = this.events.ankunft ?? -1;
-      while ((this.events.ankunft ?? -1) === seen || !this.between(6, 22)) yield;
-      const train = this.w.rail.trains.find((t) => t.state === 'hält' && t.stop === 'bahnhof' && t.timer < 1);
-      if (!train) continue;
+      this.eilt('daheim', this.misses > 1 ? `hat ${this.misses} Züge verpasst` : this.misses ? 'hat einen Zug verpasst' : 'packt in aller Ruhe');
+      const grund = yield* this.reason();
+      this.eilt('raus');
       yield* this.goOut(p);
-      p.note = `rennt zum Zug „${train.name}“`;
-      p.rush = true;
-      yield* this.walkTo(p, poi.gleis1!, clamp(dist / 16.5, 2.2, 3.6));
-      p.rush = false;
-      // Kurz vor dem Ziel ist immer noch etwas
-      if (!this.grace && !rolling(train) && this.w.power.level[2]! > 0.5) {
-        p.note = 'bindet sich noch schnell den Schuh';
-        p.pose = 'schuh';
-        while (!rolling(train) && this.w.power.level[2]! > 0.5) yield;
-      }
-      if (halted(train)) {
-        p.note = 'ERWISCHT DEN ZUG!';
-        this.w.chronicle.log('eilig', this.grace ? 'Weihnachtswunder am Gleis: Der Zug wartete auf Herrn Eilig. Er fuhr eine Runde und weinte ein bisschen.' : 'Sensation: Herr Eilig erreicht den Zug, weil dieser im Dunkeln warten musste. Er wirkte ratlos.', 9);
-        yield* this.line(p, [[p.x, 46.3]], 2);
-        p.visible = false;
-        p.aboard = train.name;
-        this.grace = false;
-        while (!rolling(train)) yield;
-        while (!(halted(train) && train.timer > 3)) yield;
-        p.visible = true;
-        p.aboard = '';
-        p.note = 'war eine Runde fort und ist sehr stolz';
-        yield* this.line(p, [[p.x, 45.2]], 1.4);
-      } else {
-        this.misses++;
-        p.note = `verpasst Zug Nummer ${this.misses}`;
-        this.w.chronicle.log('eilig', `Herr Eilig verpasste ${this.misses === 1 ? 'einen Zug' : `seinen ${this.misses}. Zug`}. „Knapp“, sagte er.`, 4);
-        yield* this.stay(p, 4, [p.x + 9, 49], 'nachwink');
-        p.note = 'seufzt';
-        yield* this.stay(p, 6, [p.x + 9, 49], 'seufz');
-      }
+      const train = grund === 'schuh' ? this.atPlatform() ?? null : grund === 'brief' ? yield* this.wish(p) : yield* this.early(p);
+      if (train) yield* this.catchIt(p, train);
       if (this.misses - tried >= ELSEWHERE.every && this.between(6, 11) && !this.grace) {
         tried = this.misses;
         yield* this.elsewhere(p);
       }
-      p.note = 'schlendert heim und schaut auf die Uhr';
+      this.eilt('heim', 'schlendert heim und schaut auf die Uhr');
       yield* this.goHome(p);
       yield* this.w.wait(4);
     }
+  }
+  /** Wartet daheim, bis es losgeht. Brief und Bank brauchen Vorlauf; kommt der Zug eher, bleibt der Schuh. */
+  private *reason(): Generator<number | void, Grund, void> {
+    const seen = this.events.ankunft ?? -1;
+    for (;;) {
+      if (this.los) {
+        const g = this.los;
+        this.los = null;
+        return g;
+      }
+      if (this.auto && this.between(6, 22)) {
+        const next = this.grace ? 'schuh' : this.grund ?? GRUENDE[this.misses % GRUENDE.length]!;
+        if (next === 'schuh' || !this.grund) {
+          if ((this.events.ankunft ?? -1) !== seen && this.arrived()) return 'schuh';
+        }
+        if (next !== 'schuh' && !this.dark && this.w.rail.trains.some((t) => t.kind !== 'güter' && Math.abs(this.w.rail.eta(t) - LEAD) < 2)) return next;
+      }
+      yield;
+    }
+  }
+  /** Bringt erst einen Brief zum Wunschkasten. Zurück kommt der Zug, an dem er danach rennt. */
+  private *wish(p: Person): Generator<number | void, Train | null, void> {
+    const m = this.w.market, b = MARKET.letterbox, lane = marketLane.bot[8]!;
+    let mine = false;
+    try {
+      p.hold = 'wunschbrief';
+      this.eilt('brief', 'bringt noch schnell einen Brief zum Wunschkasten');
+      yield* this.walkTo(p, lane, 2.1);
+      yield* this.stay(p, () => !m.letterWho, [b.x, b.z], 'schau');
+      m.letterWho = p;
+      mine = true;
+      yield* this.line(p, [[b.x - 0.1, 10.4], [b.x - 0.05, b.z - 0.75]], 1.6);
+      this.eilt('einwurf', 'steckt den Brief in den Wunschkasten. Zeit ist ja genug');
+      yield* this.stay(p, 2.4, [b.x, b.z], 'arbeit');
+      p.hold = 'koffer';
+      m.dropped();
+      // Nickt dem Kasten zu, bis der Zug pfeift.
+      let train = this.atPlatform();
+      yield* this.stay(p, () => !!(train = this.atPlatform()) || !this.between(5, 23), [b.x, b.z], 'schau');
+      if (train) {
+        p.rush = true;
+        this.eilt('rennt', `rennt zum Zug „${train.name}“`);
+      }
+      yield* this.line(p, [[b.x - 0.1, 10.4], [walk[p.node]!.x, walk[p.node]!.z]], train ? 3.2 : 1.6);
+      return train ?? null;
+    } finally {
+      p.hold = 'koffer';
+      p.rush = false;
+      if (mine) m.letterWho = null;
+    }
+  }
+  /** Ist einmal viel zu früh, setzt sich auf die Bank und schläft ein. Zurück kommt der Zug nur, wenn er ihn noch kriegen kann. */
+  private *early(p: Person): Generator<number | void, Train | null, void> {
+    this.eilt('früh', 'ist heute viel zu früh. Endlich einmal');
+    yield* this.walkTo(p, poi.gleis1!, 2.1);
+    const seat = this.visits.claim(p, 'stadt/bahnhof:bank'), s = seat?.stand;
+    // Alle Bänke besetzt: Dann eben im Stehen, bis der Schuh aufgeht.
+    if (!seat || !s) {
+      let train = this.atPlatform();
+      yield* this.stay(p, () => !!(train = this.atPlatform()) || !this.between(5, 23), [p.x, 50], 'schau');
+      return train ?? null;
+    }
+    try {
+      yield* this.line(p, [...(s.via ?? []), s.at], 1.6);
+      p.note = 'sitzt auf der Bank. Der Zug kommt gleich';
+      const tired = this.w.time + 3, late = this.w.time + 45;
+      // Hält bis zuletzt durch. Kaum steht der Zug da, fallen die Augen zu.
+      yield* this.stay(p, () => (this.w.time > tired && !!this.atPlatform()) || this.w.time > late, s.face, 'sitz');
+      this.eilt('schläft', 'ist auf der Bank eingeschlafen');
+      let train: Train | undefined;
+      // Den Strom und das Wunder verschläft er nicht: Dann steht der Zug noch, wenn er aufwacht.
+      yield* this.stay(p, () => {
+        train ??= this.atPlatform();
+        return (!!train && (rolling(train) || ((this.grace || this.dark) && halted(train) && train.timer > 6))) || !this.between(5, 23);
+      }, s.face, 'schlaf');
+      this.eilt('wacht', 'wacht auf und reckt sich');
+      yield* this.stay(p, train && rolling(train) ? 2.2 : 1.2, s.face, 'gähn');
+      yield* this.line(p, [...(s.via ?? [])].reverse(), 1.8);
+      if (train && rolling(train)) {
+        yield* this.miss(p);
+        return null;
+      }
+      return train ?? null;
+    } finally {
+      seat.free();
+    }
+  }
+  private *catchIt(p: Person, train: Train): Script {
+    const late = this.eile.lage === 'rennt', left = () => this.distance(p.node, poi.gleis1!) - Math.hypot(p.x - walk[p.node]!.x, p.z - walk[p.node]!.z);
+    // Vom Haus reicht es noch für den Schuh, vom Markt gerade nicht mehr. Was ihn ein Auto am Überweg kostet, holt er auf.
+    const due = this.w.time + (train.state === 'hält' ? STAY - train.timer : DOORS - train.timer) + (late ? 0.5 : -SHOE);
+    if (p.node !== poi.gleis1!) {
+      if (!late) this.eilt('rennt', `rennt zum Zug „${train.name}“`);
+      p.rush = true;
+      try {
+        yield* this.walkTo(p, poi.gleis1!, () => clamp(left() / Math.max(0.5, due - this.w.time), 2.2, 4.2));
+      } finally {
+        p.rush = false;
+      }
+    }
+    // Kurz vor dem Ziel ist immer noch etwas
+    if (!this.grace && !rolling(train) && !this.dark && !(late && train.state === 'abfahrbereit')) {
+      this.eilt('schuh', 'bindet sich noch schnell den Schuh');
+      p.pose = 'schuh';
+      while (!rolling(train) && !this.dark) yield;
+    }
+    while (late && train.state === 'abfahrbereit') yield;
+    if (!halted(train)) return yield* this.miss(p);
+    this.eilt('erwischt', 'ERWISCHT DEN ZUG!');
+    this.w.chronicle.log('eilig', this.grace ? 'Weihnachtswunder am Gleis: Der Zug wartete auf Herrn Eilig. Er fuhr eine Runde und weinte ein bisschen.' : 'Sensation: Herr Eilig erreicht den Zug, weil dieser im Dunkeln warten musste. Er wirkte ratlos.', 9);
+    yield* this.line(p, [[p.x, 46.3]], 2);
+    p.visible = false;
+    p.aboard = train.name;
+    this.eilt('fort');
+    this.grace = false;
+    while (!rolling(train)) yield;
+    while (!(halted(train) && train.timer > 3)) yield;
+    p.visible = true;
+    p.aboard = '';
+    this.eilt('zurück', 'war eine Runde fort und ist sehr stolz');
+    p.mood = 'froh';
+    yield* this.line(p, [[p.x, 45.2]], 1.4);
+    yield* this.stay(p, 3, [p.x, 38], 'schau');
+    p.mood = 'ruhig';
+  }
+  private *miss(p: Person): Script {
+    this.misses++;
+    this.eilt('verpasst', `verpasst Zug Nummer ${this.misses}`);
+    this.w.chronicle.log('eilig', `Herr Eilig verpasste ${this.misses === 1 ? 'einen Zug' : `seinen ${this.misses}. Zug`}. „Knapp“, sagte er.`, 4);
+    const gone: XZ = [p.x + 9, 49];
+    yield* this.stay(p, 4, gone, 'nachwink');
+    this.eilt('seufzt', 'seufzt');
+    yield* this.stay(p, 6, gone, 'seufz');
   }
 
   /** Ab und zu versucht es Herr Eilig am Kragenknopf. Nur wenn es die Bank dort gibt, also die Region eingeschaltet ist. */
@@ -842,7 +987,7 @@ export class People {
         p.doze.till = till ?? 0;
       }
       if (!p.lift) p.aloft = false;
-      p.heading = angleDamp(p.heading, p.goal, 9, dt);
+      p.heading = angleDamp(p.heading, richtung(this.w, p), 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * (p.rush ? 5.8 : 3.4)) / p.size : dt;

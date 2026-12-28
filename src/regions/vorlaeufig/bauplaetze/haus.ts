@@ -18,6 +18,8 @@ export type BauState = { readonly bau: number };
 export const STREET = 9.1;
 const T = 0.14, OVER = 0.45, STOREY = 1.7;
 const HALF = Math.PI / 2, RX = 0.95, RZ = -0.3, GAP = 0.24, BASE = 0.18, BAR = 0.15, AIR = 0.3;
+/** Oberkante des verschneiten Gartens, knapp über den liegenden Rahmen */
+const BEET = 0.2;
 const REST: V3 = [0, 8.6, 5];
 
 type Hole = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly door?: boolean; readonly round?: boolean };
@@ -163,8 +165,11 @@ function furniture(g: Geo, e: Entwurf): void {
 }
 
 /* ------------------------------------------------------------------ Schmuck */
-/** Zur Wand mit der Teilenummer, siehe `trims` */
-const trimText = (g: Geo, f: Face): void => g.at(f.x, FY, f.z, f.ry, () => write(g, 'INNEN', -1.25, 1.5, 0.22, { sheet: board(T + 0.037), w: 0.035, color: C.pappeDunkel }));
+/** Schrift an der Seitenwand, siehe `trims`: Wand mit der Teilenummer oder Preisschild */
+const trimText = (g: Geo, e: Entwurf, f: Face): void => g.at(f.x, FY, f.z, f.ry, () => {
+  if (e.macke === 'teilenummer') write(g, 'INNEN', -1.36, 1.5, 0.18, { sheet: board(T + 0.037), w: 0.035, color: C.pappeDunkel });
+  else write(g, '3,99', -1.25, 1.44, 0.2, { sheet: board(T + 0.061), w: 0.035, color: WARE.band });
+});
 function trims(g: Geo, e: Entwurf, fs: readonly Face[]): void {
   const m = measures(e), z0 = T + 0.025;
   for (const f of fs) g.at(f.x, FY, f.z, f.ry, () => f.holes.forEach((h, i) => {
@@ -207,7 +212,6 @@ function trims(g: Geo, e: Entwurf, fs: readonly Face[]): void {
   });
   if (e.macke === 'preisschild') at(1, () => {
     g.cyl(0.38, 0.38, 0.03, -1.25, 1.55, z0 + 0.015, WARE.holz, { snow: 0, rx: HALF }, 18);
-    write(g, '3,99', -1.25, 1.44, 0.2, { sheet: board(z0 + 0.036), w: 0.035, color: WARE.band });
   });
   if (e.macke === 'teilenummer') at(1, () => {
     // Diese Wand ist mit der Innenseite nach außen montiert.
@@ -400,7 +404,9 @@ export function bauplatz(e: Entwurf): Bauplatz {
     const rack: V3 = p.lying ? [x, low + p.w / 2, RZ - p.h / 2] : [x, low, RZ];
     part(`gitter-${p.slot}`, (g) => g.at(0, 0, 0, HALF, () => sprue(g, p, e)), (b) => {
       const q = packed([x, BASE, RZ], b), f = lift(within(b, p.step)), fall = clamp((f - 0.4) / 0.4), k = fall * fall, bump = f > 0.8 ? Math.abs(Math.sin((f - 0.8) * 22)) * (1 - f) * 0.12 : 0;
-      return { x: q.p[0], y: q.p[1] + k * (0.11 + p.slot * 0.11), z: q.p[2], ry: q.ry, rz: -k * (HALF + (BASE + 0.02) / R) + bump, show: here(b) && !(buried(b) && p.slot > 0 && p.slot < 4) };
+      // Der Schnee drückt den Stapel flach, sonst läge er halbmeterhoch im Garten.
+      const flat = ease(0, 0.5, within(b, 'schnee'));
+      return { x: q.p[0], y: lerp(q.p[1] + k * (0.11 + p.slot * 0.11), 0.06 + p.slot * 0.004, flat), z: q.p[2], ry: q.ry, rz: -k * (HALF + ((BASE + 0.02) / R) * (1 - flat)) + bump, show: here(b) && !(buried(b) && p.slot > 0 && p.slot < 4) };
     });
     const pose = (b: number): Pose => {
       const q = packed(rack, b), t = within(b, p.step);
@@ -435,7 +441,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
   for (const s of ['geruest', 'geruest-ab'] as const) holds.set(s, (b) => { const p = stand(b); return [p.x!, p.y! + m.eave + FY + 0.5, p.z! + sgn * 0.45]; });
   const full = FY + m.peak + 0.5;
   part('masken', (g) => masks(g, fs), (b) => ({ y: -full * (1 - ease(0, 1, within(b, 'abkleben')) + ease(0.1, 1, within(b, 'licht'))), show: within(b, 'abkleben') > 0 && within(b, 'licht') < 1 }));
-  part('zier', (g) => trims(g, e, fs), (b) => ({ show: within(b, 'abkleben') >= 1 }), [0, 0, 0], e.macke === 'teilenummer' ? (g) => trimText(g, fs[1]!) : undefined);
+  part('zier', (g) => trims(g, e, fs), (b) => ({ show: within(b, 'abkleben') >= 1 }), [0, 0, 0], e.macke === 'teilenummer' || e.macke === 'preisschild' ? (g) => trimText(g, e, fs[1]!) : undefined);
   fs.forEach((f) => {
     const step = `farbe-${f.side}` as const;
     part(step, (g) => {
@@ -470,8 +476,8 @@ export function bauplatz(e: Entwurf): Bauplatz {
   part('schneegarten', (g) => {
     // Füllt die Rahmen im Garten und legt sich an die Hauswand
     const L = m.run / 2 + 0.25, fill = Array.from({ length: 26 }, (_, i): P2 => { const t = (i / 26) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = 1 / Math.max(Math.abs(c), Math.abs(s)) ** 0.8, n = 0.94 + rnd() * 0.09; return [4.05 + c * k * 2.45 * n, s * k * L * n]; });
-    g.add(slab(fill, 0.63), 0, 0, RZ, 1, 1, 1, C.schnee, { rx: -HALF });
-    for (let i = 0; i < 6; i++) g.ball(1, 2.5 + rnd() * 3.4, 0.5, RZ - 2.4 + rnd() * 4.8, C.schnee, { sy: 0.26 + rnd() * 0.12, sx: 0.7 + rnd() * 0.5 }, 8);
+    g.add(slab(fill, BEET), 0, 0, RZ, 1, 1, 1, C.schnee, { rx: -HALF });
+    for (let i = 0; i < 6; i++) g.ball(1, 2.5 + rnd() * 3.4, BEET - 0.06, RZ - 2.4 + rnd() * 4.8, C.schnee, { sy: 0.12 + rnd() * 0.12, sx: 0.7 + rnd() * 0.5 }, 8);
     for (let i = 0; i < 9; i++) {
       const s = i % 2 ? 1 : -1, x = HX - e.w / 2 + 0.3 + (i / 8) * (e.w - 0.6);
       if (s > 0 && Math.abs(x - HX - fs[0]!.holes.find((h) => h.door)!.x) < 1.1) continue;
@@ -492,7 +498,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     g.box(0.42, 0.32, 0.5, dx + 1.65, 0.8, gate, e.door, { snow: 1 });
     g.box(0.04, 0.24, 0.06, dx + 1.9, 0.98, gate + 0.1, WARE.band, DRY);
     // Blumentopf mit Tanne mitten im Beet
-    g.at(4.1, 0.68, RZ, 0, () => {
+    g.at(4.1, BEET, RZ, 0, () => {
       g.cyl(0.42, 0.32, 0.5, 0, 0, 0, 0xb4623f, DRY, 12);
       for (let i = 0; i < 3; i++) g.cone(0.72 - i * 0.19, 0.95, 0, 0.45 + i * 0.52, 0, 0x2f6a48, { snow: 0.8 }, 10);
       for (let i = 0; i < 12; i++) g.ball(0.06, Math.cos(i * 2.4) * (0.68 - i * 0.045), 0.62 + i * 0.13, Math.sin(i * 2.4) * (0.68 - i * 0.045), i % 3 ? C.warm : 0xff8a6a, { snow: 0, glow: 2.2 }, 6);
@@ -517,7 +523,10 @@ export function bauplatz(e: Entwurf): Bauplatz {
   return {
     name: `Bauplatz ${e.nr}`, entwurf: e,
     area: { x0: -7, x1: 7.3, z0: -6, z1: 6, top: FY + m.peak + 1.3 },
-    schrift: (g) => write(g, `HAUS ${e.nr}`, 3.4, openSide ? 4.4 : 5.2, 0.8, { w: 0.11, turn }),
+    schrift: (g) => {
+      write(g, `HAUS ${e.nr}`, 3.4, openSide ? 4.4 : 5.2, 0.8, { w: 0.11, turn });
+      write(g, e.w.toFixed(1).replace('.', ','), HX, z0 - (openSide ? 1.95 : 1.5), 0.34, { w: 0.055, turn });
+    },
     // Der Strich bleibt, auch wenn der Sturm das Haus mitnimmt.
     base: (g) => {
       pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7 });
@@ -529,7 +538,6 @@ export function bauplatz(e: Entwurf): Bauplatz {
       for (const x of [-5.9, 0.7]) for (const z of [-5.8, 5.8]) g.beam([x, 0, z], [x, 0.66, z], 0.03, C.holz, DRY);
       for (const x of [-6.8, 6.9]) g.beam([x, 0.6, -5.8], [x, 0.55, x < 0 ? 5.8 : 5.8], 0.012, C.faden, DRY);
       measure(g, [x0, z0 - 1.35], [x1, z0 - 1.35], 0.06);
-      write(g, e.w.toFixed(1).replace('.', ','), HX, z0 - (openSide ? 1.95 : 1.5), 0.34, { w: 0.055, turn });
       measure(g, [-6.35, z0], [-6.35, z1], 0.06);
       for (const s of [-0.5, 0.5]) pencil(g, [[dx + s, z1 + 0.3], [dx + s, 5.7]], { w: 0.07, seed: 60 + e.nr, dash: 0.35 });
       // Farbdose, der Deckel liegt daneben

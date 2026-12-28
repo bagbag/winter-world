@@ -87,7 +87,8 @@ export class Market {
   private treeBuyer: Person | null = null;
   private treeSeller = false;
   private porter: Person | null = null;
-  private letterWho: Person | null = null;
+  /** Wer gerade am Wunschkasten steht oder dorthin geht */
+  letterWho: Person | null = null;
   private rng = makeRng(2512);
   private people!: People;
   /** Wer zu welcher Stunde hier sein soll, und wie man ihn dafür umstellt */
@@ -857,12 +858,16 @@ export class Market {
     p.note = 'stopft den Wunschzettel in den Kasten';
     yield* P.stay(p, 2.4, [b.x, b.z], 'arbeit');
     p.hold = '';
-    this.letters++;
-    this.w.emit('wunschbrief', this.letters);
-    this.w.chronicle.log('brief', 'Der Wunschbriefkasten am Markt klemmt. Ein Wunschzettel hatte Anlagen.', 3);
+    this.dropped();
     yield* P.stay(p, 2, [b.x, b.z], 'wink');
     yield* P.line(p, [[b.x - 0.1, 10.4], [walk[p.node]!.x, walk[p.node]!.z]], 1.6);
     this.letterWho = null;
+  }
+
+  dropped(): void {
+    this.letters++;
+    this.w.emit('wunschbrief', this.letters);
+    this.w.chronicle.log('brief', 'Der Wunschbriefkasten am Markt klemmt. Ein Wunschzettel hatte Anlagen.', 3);
   }
 
   /** Ein Marktbesuch: ein bis drei Vorhaben, dann zurück auf die Gasse. */

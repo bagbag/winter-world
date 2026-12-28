@@ -19,3 +19,13 @@ Erst der letzte Lauf schreibt ins Projekt. Mit einem zweiten Ordner als Ziel lä
 Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, dann den Namen in `src/audio` oder in der `sound.ts` eines Areals verwenden. Erlaubt sind gemeinfreie Aufnahmen, CC0 und CC BY. Die Oberfläche liest `SOURCES` für „Mitwirkende“, damit die Namensnennung stimmt.
 
 `erste` in `quellen.json` heißt: Nur so viele Bytes vom Anfang der Datei werden gelesen. `bis` ist die Höchstdauer in Sekunden, sonst gelten 120.
+
+## Ton der Folgen
+
+`src/audio/film` begleitet erzählte Folgen. Der Erzähler ruft `sound.folge`: welche Einstellung beginnt, ob es dunkel ist, ob angehalten wurde, wann Schluss ist. Mehr erfährt der Ton nicht, alles Übrige liest er aus der gezeigten Welt.
+
+- `szenen.ts`: was zu jeder Einstellung klingt. Klänge hängen an ihrem Beginn oder an einem Ereignis danach, nie an Sekunden. Was dort nicht steht, schweigt, auch Glocken, Durchsagen und Gespräche. Ein neues Kapitel braucht dort seine Einstellungen und seinen `VORRAT`.
+- `weise.ts`: Herrn Eiligs Melodie. Sie bleibt immer vor dem Grundton hängen, nur `schliesse` führt sie bis zum Ende. Das ist die Pointe der Geschichte, darum gehört sie nicht ins Notenheft `scores.ts`.
+- `uhren.ts`: die Uhren in seinem Schaufenster, verschieden oder alle im selben Takt.
+
+Der Seufzer ist gerechnet (`laut` in `dsp.ts`), alles andere spielt mit den vorhandenen Aufnahmen.

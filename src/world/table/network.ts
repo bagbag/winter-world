@@ -24,7 +24,8 @@ export const ringHere = (built: Built, x: number, z: number): boolean => { const
 export type Span = { readonly kind: 'brücke' | 'tunnel'; readonly x0: number; readonly x1: number; readonly z: number };
 export const ringSpans: readonly Span[] = [
   { kind: 'brücke', x0: -130, x1: 190, z: 150 },
-  { kind: 'tunnel', x0: -52, x1: -14, z: -150 },
+  // Beide Enden liegen dort, wo der Fels das Portal überragt.
+  { kind: 'tunnel', x0: -52, x1: -29, z: -150 },
   // hinter der Kristallkammer des Salzstollens
   { kind: 'tunnel', x0: 76, x1: 104, z: -150 },
 ];
@@ -55,6 +56,8 @@ export const ringCrossings: readonly RingCrossing[] = landRoads.flatMap(({ id, p
     if (d < 1 && d < best) best = d, at = i;
     if (d >= 1 && was < 1 && at >= 0) out.push({ road: id, sRoad: at * path.step, sRing: ring.nearest(path.xs[at]!, path.zs[at]!).s, x: path.xs[at]!, z: path.zs[at]! }), best = Infinity, at = -1;
     was = d;
+    // Je Schritt kommt die Straße dem Ring höchstens um ihre Schrittweite näher.
+    if (d > 3) i += 2 * Math.floor((d - 2) / (2 * path.step));
   }
   return out;
 });
@@ -74,10 +77,15 @@ export const ringGates: readonly RingGate[] = [
   }),
 ];
 
+const NONE: readonly number[] = [];
 /** Nächster Stützpunkt mehrerer Wege, nur innerhalb von `reach`. */
 export class Nearby {
   /** Je Zelle vier Zahlen je Stützpunkt: Weg, Nummer, x, z */
   private readonly cells = new Map<number, number[]>();
+  /** Je Sechzehntel einer Zelle nur die Stützpunkte, die dort irgendwo die nächsten sein können. Entsteht bei der ersten Frage. */
+  private readonly blocks = new Map<number, readonly number[]>();
+  private last = NaN;
+  private lastBlock: readonly number[] = NONE;
   private readonly reach: number;
   constructor(paths: readonly Path[], reach: number) {
     this.reach = reach;
@@ -90,23 +98,47 @@ export class Nearby {
     });
   }
   private key(a: number, b: number): number {
-    return (a + 512) * 1024 + b + 512;
+    return (a + 32768) * 65536 + b + 32768;
   }
-  find(x: number, z: number, out: { d: number; path: number; i: number }): boolean {
-    const { reach } = this;
-    let best = reach * reach;
-    out.path = -1;
-    const a = Math.floor(x / reach), b = Math.floor(z / reach);
+  private block(a: number, b: number, i: number, k: number): readonly number[] {
+    const { reach } = this, side = reach / 4, x0 = a * reach + i * side, z0 = b * reach + k * side;
+    const all: number[][] = [];
+    // Quadrat des Abstands, in dem von jeder Stelle des Stücks aus sicher ein Stützpunkt liegt
+    let most = reach * reach;
     for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) {
-      // Zellen, die ganz außerhalb des bisher besten Abstands liegen, bringen nichts mehr.
-      const ox = Math.max(u * reach - x, x - (u + 1) * reach, 0), oz = Math.max(v * reach - z, z - (v + 1) * reach, 0);
-      if (ox * ox + oz * oz > best) continue;
       const l = this.cells.get(this.key(u, v));
       if (!l) continue;
-      for (let k = 0; k < l.length; k += 4) {
-        const dx = l[k + 2]! - x, dz = l[k + 3]! - z, d = dx * dx + dz * dz;
-        if (d < best) best = d, out.path = l[k]!, out.i = l[k + 1]!;
+      all.push(l);
+      for (let q = 0; q < l.length; q += 4) {
+        const dx = Math.max(l[q + 2]! - x0, x0 + side - l[q + 2]!), dz = Math.max(l[q + 3]! - z0, z0 + side - l[q + 3]!), d = dx * dx + dz * dz;
+        if (d < most) most = d;
       }
+    }
+    if (!all.length) return NONE;
+    const out: number[] = [];
+    for (const l of all) for (let q = 0; q < l.length; q += 4) {
+      const px = l[q + 2]!, pz = l[q + 3]!;
+      const dx = Math.max(x0 - px, px - x0 - side, 0), dz = Math.max(z0 - pz, pz - z0 - side, 0);
+      if (dx * dx + dz * dz <= most * 1.00001 + 1e-6) out.push(l[q]!, l[q + 1]!, px, pz);
+    }
+    return out;
+  }
+  find(x: number, z: number, out: { d: number; path: number; i: number }): boolean {
+    const { reach } = this, a = Math.floor(x / reach), b = Math.floor(z / reach);
+    const i = Math.min(3, Math.floor((x / reach - a) * 4)), k = Math.min(3, Math.floor((z / reach - b) * 4)), key = this.key(a * 4 + i, b * 4 + k);
+    // Meist fragt jemand gleich nebenan weiter.
+    if (key !== this.last) {
+      let own = this.blocks.get(key);
+      if (!own) this.blocks.set(key, (own = this.block(a, b, i, k)));
+      this.last = key;
+      this.lastBlock = own;
+    }
+    const l = this.lastBlock;
+    let best = reach * reach;
+    out.path = -1;
+    for (let q = 0; q < l.length; q += 4) {
+      const dx = l[q + 2]! - x, dz = l[q + 3]! - z, d = dx * dx + dz * dz;
+      if (d < best) best = d, out.path = l[q]!, out.i = l[q + 1]!;
     }
     out.d = Math.sqrt(best);
     return out.path >= 0;

@@ -117,19 +117,19 @@ export const sackladen: Model = {
     for (let i = 0; i < 5; i++) g.box(0.5, 0.03, 1.32, -2 + i * 1, 2.685, 2.5, C.rost, { rx: 0.32, snow: 0.25 });
     for (let i = 0; i < 10; i++) g.cyl(0.24, 0.24, 0.05, -2.22 + i * 0.49, 2.38, 3.12, i % 2 ? C.rost : WARE.mehl, { rx: Math.PI / 2, snow: 0 }, 9);
     for (let i = 0; i < 14; i++) g.box(0.24, 0.05, 0.05, -2.45 + i * 0.4, 6.62, 0.52, C.rost, { rx: -0.12, snow: 0 });
-    // Tür, Schaufensterrahmen, Auslage
-    g.box(1.25, 2.1, 0.22, 1.35, 0.14, 2, C.holzDunkel, DRY);
-    g.box(1, 1.86, 0.1, 1.35, 0.16, 2.1, C.bandHell, DRY);
-    g.box(0.66, 0.7, 0.06, 1.35, 1.1, 2.15, C.warm, { snow: 0, glow: 0.8 });
-    for (const [w, h, x, y] of [[0.05, 0.7, 1.35, 1.1], [0.66, 0.05, 1.35, 1.43]] as const) g.box(w, h, 0.08, x, y, 2.16, C.bandHell, DRY);
-    g.ball(0.05, 1.7, 0.95, 2.2, C.messing, DRY, 6);
-    g.box(2.7, 1.62, 0.2, -1.05, 0.72, 2, C.holzDunkel, DRY);
-    g.box(2.9, 0.12, 0.7, -1.05, 0.68, 2.36, C.holz, { snow: 0.1 });
+    // Tür in der Mitte wie im Plan, dort gehen die Leute hinein; links Schaufensterrahmen und Auslage
+    g.box(1.25, 2.1, 0.22, 0, 0.14, 2, C.holzDunkel, DRY);
+    g.box(1, 1.86, 0.1, 0, 0.16, 2.1, C.bandHell, DRY);
+    g.box(0.66, 0.7, 0.06, 0, 1.1, 2.15, C.warm, { snow: 0, glow: 0.8 });
+    for (const [w, h, x, y] of [[0.05, 0.7, 0, 1.1], [0.66, 0.05, 0, 1.43]] as const) g.box(w, h, 0.08, x, y, 2.16, C.bandHell, DRY);
+    g.ball(0.05, 0.35, 0.95, 2.2, C.messing, DRY, 6);
+    g.box(1.9, 1.62, 0.2, -1.75, 0.72, 2, C.holzDunkel, DRY);
+    g.box(2, 0.12, 0.7, -1.75, 0.68, 2.36, C.holz, { snow: 0.1 });
     // Eimerchen mit Farbe: sechs Sorten Weiß
     for (let i = 0; i < 6; i++) {
-      const x = -2.2 + i * 0.45, c = [0xffffff, 0xf6f0e0, 0xf0e8ee, 0xe8eef2, 0xf3ead2, 0xeeeeee][i]!;
-      g.cyl(0.15, 0.12, 0.26, x, 0.8, 2.5, C.stahl, DRY, 9);
-      g.cyl(0.13, 0.13, 0.02, x, 1.06, 2.5, c, DRY, 9);
+      const x = -2.5 + i * 0.3, c = [0xffffff, 0xf6f0e0, 0xf0e8ee, 0xe8eef2, 0xf3ead2, 0xeeeeee][i]!;
+      g.cyl(0.13, 0.1, 0.26, x, 0.8, 2.5, C.stahl, DRY, 9);
+      g.cyl(0.11, 0.11, 0.02, x, 1.06, 2.5, c, DRY, 9);
     }
     // Pinsel im Fass, Leiter, Ware auf der Stufe
     g.cyl(0.36, 0.3, 0.62, 2.75, 0.12, 2.35, C.holz, { snow: 0.2 }, 11);
@@ -145,7 +145,7 @@ export const sackladen: Model = {
   },
   parts: [], pose: () => ({}),
   lamps: [{ x: 0, y: 2, z: 3.4, r: 6, color: C.warm, power: 0.85 }],
-  windows: [windowAt(-1.05, 1.53, 2.12, 0, 2.4, 1.35, KIND.regal), windowAt(-1.3, 4.95, 1.72, 0, 0.9, 0.85, KIND.leser), windowAt(1.4, 4.95, 1.72, 0, 0.9, 0.85, KIND.pflanze)],
+  windows: [windowAt(-1.75, 1.53, 2.12, 0, 1.6, 1.35, KIND.regal), windowAt(-1.3, 4.95, 1.72, 0, 0.9, 0.85, KIND.leser), windowAt(1.4, 4.95, 1.72, 0, 0.9, 0.85, KIND.pflanze)],
   signs: [{ text: 'GIPS · 25 kg', w: 3.7, h: 0.72, o: { bg: '#d9c190', fg: '#1f4f58', border: '', px: 90 }, at: [0, 3.24, 2.04], ry: 0 }],
   smokes: [],
 };

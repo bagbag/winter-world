@@ -3,10 +3,12 @@ import type {
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
+import { griffe } from '../regions/all-griffe.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
 import { QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
+import { FARBEN, KEKS } from '../world/fundstuecke.ts';
 import { TABLE, boundsOf } from '../world/table/regions.ts';
 import { ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
@@ -14,6 +16,7 @@ import { places as planned, regions, things } from '../world/places.ts';
 import { outfitOf, portrait } from '../view/folk/outfit.ts';
 import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
+import { fassAn } from './griffe.ts';
 import type { Person } from './people.ts';
 import type { LineVehicle } from './line.ts';
 import type { Route } from './rail.ts';
@@ -53,12 +56,12 @@ const housePlace = (h: House): PlaceId => landmark.get(h) ?? `ort:haus-${h.key.r
 const TITLES = /^(Bäcker|Elektrikerin|Fremdenführerin|Bahnhofsvorsteher|Eisangler|Astronomin|Förster|Skilehrer|Senn|Sennerin|Mesner|Tourist)\b/;
 const weatherNames: Readonly<Record<string, WeatherName>> = { 'Klar und knackig kalt.': 'klar', 'Bedeckt, mit Aussicht auf Kakao.': 'wolken', 'Schnee. Danach vermutlich Schnee.': 'schnee', 'Sturm. Mützen festhalten.': 'sturm', 'Nebel. Bitte langsam staunen.': 'nebel' };
 
-/** Orte rund um die Platte, die zu keinem Areal gehören */
+/** Orte rund um die Platte, die zu keinem Areal gehören. Das Schaltpult zählt zur Stadt, weil es deren Viertel schaltet. */
 const rim = (levers: Spot): Place[] => ([
   ['schaltpult', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', levers.x, levers.y, levers.z, -Math.PI / 2, 1.15],
-  ['keks', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', -46, -5, 79, 0, 0.4],
-  ['farben', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', 50, -4, 79, 0, 0.4],
-] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: 'region:stadt', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: 24 }, rank: 2 }));
+  ['keks', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS.x, KEKS.y, KEKS.z, 0, 0.4],
+  ['farben', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', FARBEN.x, FARBEN.y, FARBEN.z, 0, 0.4],
+] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: id === 'schaltpult' ? 'region:stadt' : 'region:harzmeer', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: 24 }, rank: 2 }));
 
 const line = (p: Path, step = 3): XZ[] => {
   const o = pose(), n = Math.ceil(p.len / step);
@@ -118,9 +121,9 @@ export class SimPort implements WorldPort {
       this.homes.set(housePlace(h), h);
       if (landmark.has(h)) return [];
       const trade = h.role !== 'wohn' && h.role !== 'chalet';
-      return { id: housePlace(h), region: settled(h) ? `region:${h.key.split('/')[0]!}` : 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3 };
+      return { id: housePlace(h), region: settled(h) ? `region:${h.key.split('/')[0]!}` : 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3, door: true };
     });
-    const places = [...planned, ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
+    const places = [...planned.map((p): Place => (this.homes.has(p.id) ? { ...p, door: true } : p)), ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
     const switches: Thing[] = [
       ...LEVERS.map((name, i): Thing => ({ kind: 'hebel', id: lever(i), place: 'ort:schaltpult', name, verb: `Strom ${name} schalten`, sign: 'hebel', at: at.levers[i]!, brass: false, positions: [{ id: 'an', name: 'an' }, { id: 'aus', name: 'aus' }] })),
       { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
@@ -544,6 +547,13 @@ export class SimPort implements WorldPort {
   private handle(id: ThingId, position?: string): Answer {
     const w = this.w, t = this.atlas.things.find((q) => q.id === id), l = t?.positions;
     if (!t || (position !== undefined && !l?.some((p) => p.id === position))) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };
+    const g = griffe.get(id);
+    if (g) {
+      // Eine Filmwelt läuft immer gleich ab. Anfassen lässt sich nur die eigene.
+      if (w !== this.shown.own) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
+      const nein = g.nein?.(w);
+      return nein ? { ok: false, text: nein } : { ok: true, when: 'sofort', text: fassAn(w, id, t.at, g) };
+    }
     const now = this.position(id), next = position ?? l?.[(l.findIndex((p) => p.id === now) + 1) % l.length]!.id ?? null;
     if (id === SWITCH) {
       w.rail.route = next as Route;

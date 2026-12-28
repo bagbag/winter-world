@@ -78,7 +78,7 @@ export const zirkel: Model<ZirkelState> = {
     // Der Radiergummi hängt auf der Seite, zu der sich der Zirkel abends dreht: So radiert er vor der Mine her.
     { name: 'gummi', parent: 'zirkel', at: [R, 0, 1.15], draw: (g) => {
       g.box(0.95, 1.7, 0.85, 0, FIRM + 0.01, 0, C.gummi, DRY);
-      g.box(1, 2.2, 0.9, 0, 1.6, 0, WARE.papier, { snow: 0.3 });
+      g.box(1, 2.9, 0.9, 0, 1.6, 0, WARE.papier, { snow: 0.3 });
     } },
     ...Array.from({ length: SEG }, (_, i) => ({ name: `strich-${i}`, at: [Math.cos(winkel(i / SEG)) * R, FIRM - 0.015, -Math.sin(winkel(i / SEG)) * R] as const, draw: piece })),
   ],

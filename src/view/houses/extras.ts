@@ -5,6 +5,7 @@ import { type Frame, NICHE, drawWall, floorBase, floorTop, lantern, shade, sprig
 import type { Look, Trade } from './look.ts';
 import { DECKE, HOLZ, METALL, type Pen, STEIN, bulb, cave, hoop, plate, strut, rod } from './pen.ts';
 import { archShape, slabShape } from './shapes.ts';
+import { bigClock, clocks, track } from './uhrenladen.ts';
 import { dormer, icicles, littleRoof, roofFace } from './roof.ts';
 
 const SNOW = 0xe6edf6, IRON = 0x2b2f33;
@@ -196,17 +197,14 @@ export function shop(p: Pen, l: Look, F: Frame, list: readonly { x: number; y: n
     for (let i = 0; i < k; i++) fn(x + ((i + 0.5) / k - 0.5) * (w - 0.1), i);
   };
   const C = [0xb5342f, 0x44607a, 0xd0a23e, 0x3f6b50, 0x8a5a7a];
-  displays(p, F, list, a, (x, y, w) => {
+  displays(p, F, list, a, (x, y, w, side) => {
+    if (kind === 'uhren') return clocks(p, x, y, w, side);
     for (const [yy, zz, row] of [[y + Y, -0.2, 0], [y + 0.45, -NICHE + 0.12, 1]] as const) {
       if (kind === 'bücher') many(x, w, Math.round(w * (row ? 12 : 5)), (u, i) => (row ? plate(n, 0.06, 0.2 + ((i * 7) % 4) * 0.025, 0.13, u, yy, zz - 0.06, C[(i * 3 + 1) % 5]!, { snow: 0 }) : plate(n, 0.17, 0.24, 0.03, u, yy, zz, C[i % 5]!, { rx: -0.25, snow: 0 })));
       else if (kind === 'hüte') many(x, w, Math.round(w * 3), (u, i) => {
         n.cyl(0.025, 0.025, 0.14, u, yy, zz, 0x8a6a48, { snow: 0 }, 3);
         n.cyl(0.14, 0.14, 0.02, u, yy + 0.14, zz, C[(i + row) % 5]!, { snow: 0 }, 7);
         n.cyl(0.07, 0.08, 0.1, u, yy + 0.15, zz, C[(i + row) % 5]!, { snow: 0 }, 6);
-      });
-      else if (kind === 'uhren') many(x, w, Math.round(w * 3), (u, i) => {
-        n.box(0.18, 0.24 + (i % 2) * 0.06, 0.08, u, yy, zz, [0x6b4423, 0x8a5a34, 0x43342a][i % 3]!, { snow: 0 });
-        n.cyl(0.065, 0.065, 0.02, u, yy + 0.14, zz + 0.05, 0xf7edd4, { rx: Math.PI / 2, snow: 0, glow: 0.3 }, 8);
       });
       else if (kind === 'tee') many(x, w, Math.round(w * (row ? 5 : 3)), (u, i) => {
         if (row) n.cyl(0.07, 0.07, 0.18, u, yy, zz, C[i % 5]!, { snow: 0 }, 7);
@@ -225,20 +223,15 @@ export function shop(p: Pen, l: Look, F: Frame, list: readonly { x: number; y: n
       });
     }
   }, 0xd9b27a);
+  if (kind === 'uhren') track(p, F, list);
   // Unter dem Eckturm hängt die Markise tiefer, damit sie dessen Fuß nicht schneidet
   const turm = l.bay === 'turm';
   for (const q of list) awning(p, q.x, q.y + q.h + (turm ? 0.21 : 0.36), z, q.w + 0.36, 0.52, a, b);
   const either = r() < 0.5 ? -1 : 1, side = turm ? -l.hand : either;
   bracket(p, side * (F.w / 2 - 0.35), floorBase(F, 1) + 0.52, F.front(1), 0.8, () => {
     const t = p.trim;
-    if (kind === 'uhren') {
-      t.cyl(0.27, 0.27, 0.1, 0, -0.38, 0, 0x6b4423, { rx: Math.PI / 2 }, 12);
-      for (const s of [-1, 1]) {
-        t.cyl(0.22, 0.22, 0.02, 0, -0.34, s * 0.06, 0xf7edd4, { rx: Math.PI / 2, glow: 0.7, snow: 0 }, 12);
-        t.box(0.03, 0.15, 0.012, 0, -0.34, s * 0.075, 0x1d1510, { snow: 0 });
-        t.box(0.11, 0.03, 0.012, 0.05, -0.35, s * 0.075, 0x1d1510, { snow: 0 });
-      }
-    } else if (kind === 'schlüssel') {
+    if (kind === 'uhren') bigClock(p);
+    else if (kind === 'schlüssel') {
       t.torus(0.15, 0.045, 0, -0.24, 0, GOLD, { snow: 0.3 });
       t.box(0.07, 0.42, 0.06, 0, -0.8, 0, GOLD, METALL);
       for (const v of [0, 0.13]) t.box(0.16, 0.06, 0.05, 0.1, -0.78 + v, 0, GOLD, METALL);

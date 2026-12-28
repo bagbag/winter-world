@@ -10,6 +10,7 @@ import dark from './dev/nacht.jpg';
 import type { Store } from '../contract.ts';
 import { FakeSound, FakeView, FakeWorld } from './fake.ts';
 import { mountUi } from './mount.ts';
+import { stelle } from '../sprache/index.ts';
 
 const q = new URLSearchParams(location.search), stage = document.querySelector<HTMLElement>('#welt')!, plate = document.querySelector<HTMLElement>('#platte')!;
 for (const [cls, src] of [['tag', day], ['nacht', dark]] as const) plate.append(Object.assign(new Image(), { className: cls, src, alt: '' }));
@@ -17,6 +18,7 @@ for (const [cls, src] of [['tag', day], ['nacht', dark]] as const) plate.append(
 const store: Store = { getItem: (k) => sessionStorage.getItem(`attrappe.${k}`), setItem: (k, v) => sessionStorage.setItem(`attrappe.${k}`, v) };
 const world = new FakeWorld(), view = new FakeView(world, stage, plate), sound = new FakeSound();
 if (q.has('nacht')) world.hour = 18.2;
+if (q.get('sprache') === 'en') stelle('en', (await import('../sprache/en.ts')).texte);
 const ui = mountUi({ root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
 const flip = document.querySelector<HTMLButtonElement>('#umschalter')!;
 flip.hidden = q.has('ohne');

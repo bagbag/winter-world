@@ -1,4 +1,5 @@
 import type { DistrictId, SoundPlan } from '../contract.ts';
+import { sound as altstadt } from './altstadt/sound.ts';
 import { sound as bahnhof } from './bahnhof/sound.ts';
 import { sound as bauhof } from './bauhof/sound.ts';
 import { sound as bergdorf } from './bergdorf/sound.ts';
@@ -11,6 +12,7 @@ import { sound as sternwarte } from './sternwarte/sound.ts';
 import { sound as westwald } from './westwald/sound.ts';
 
 export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
+  'stadt/altstadt': altstadt,
   'stadt/bahnhof': bahnhof,
   'stadt/bauhof': bauhof,
   'stadt/bergdorf': bergdorf,

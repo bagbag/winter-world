@@ -39,7 +39,7 @@ export const plan: Content = {
     links: [
       { a: 'weggabel', b: 'hof', mid: [[60, -127.4]] },
       { a: 'weggabel', b: 'packtisch', mid: [[56, -131], [62, Z + 7.8], [X - 24.4, Z + 7.7]] },
-      { a: 'packtisch', b: 'treppe', mid: [[X - 24.4, Z + 7.7], [62, Z + 7.6], [61.3, -135.2], [61.3, -142.2]] },
+      { a: 'packtisch', b: 'treppe', mid: [[X - 24.4, Z + 7.7], [62, Z + 7.6], [61.6, -135.2], [61.6, -142.2]] },
       { a: 'treppe', b: 'bahnsteig' },
       // zum Turm über den Eisstiel-Übergang, zum Mund östlich um alle Gleise herum
       // am westlichen Ende um die Kehre der Loren herum

@@ -1,14 +1,21 @@
 import * as THREE from 'three';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
+import { TUNNEL_GLSL, zugLicht } from './table/roehren.ts';
 import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
-import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
+import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights, QUARTERS } from '../world/layout.ts';
 import { beimWechsel, t } from '../sprache/index.ts';
 
-// Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
-const heightTex = new THREE.DataTexture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
-heightTex.minFilter = heightTex.magFilter = THREE.LinearFilter;
-heightTex.needsUpdate = true;
+let heightTex: THREE.Texture | null = null;
+/** Entsteht erst beim Zeichnen: Das ganze Gelände zu rechnen dauert, und wer nur baut und zählt, braucht es nicht. */
+function heightMap(): THREE.Texture {
+  if (heightTex) return heightTex;
+  // Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
+  const made = new THREE.DataTexture(Uint16Array.from(allHeights(), THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
+  made.minFilter = made.magFilter = THREE.LinearFilter;
+  made.needsUpdate = true;
+  return (heightTex = made);
+}
 
 /** Gemeinsame Werte aller Oberflächen der Anlage. */
 export const U = {
@@ -23,7 +30,7 @@ export const U = {
   /** Nahausschnitt: Mitte, Deckung, Kehrwert der halben Kante */
   uWin: { value: new THREE.Vector4(0, 1e6, 1, 1) },
   uShade: { value: null as THREE.Texture | null },
-  uHeight: { value: heightTex as THREE.Texture },
+  uHeight: { get value(): THREE.Texture { return heightMap(); } },
   uRoadSnow: { value: null as THREE.Texture | null },
   /** Ferne Schatten, siehe shadows.ts */
   uFarShadow: { value: null as THREE.Texture | null },
@@ -46,6 +53,8 @@ export const U = {
   uPx: { value: 0.0005 },
   /** Werkstoffe und Verschattung am Wandfuß: 0 aus, 1 an */
   uRich: { value: 1 },
+  /** Züge in den Tunneln, siehe table/roehren.ts */
+  uZug: zugLicht,
   ...peepUniforms,
 };
 
@@ -173,7 +182,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
@@ -182,6 +191,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
         float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
         ${room ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
+        ${room ? 'float berg = tunnelTief(vWp, vAbove);' : ''}
         // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
         if (abs(vAbove) > 0.15) peep(vWp);
         ${o.frag ?? ''}
@@ -193,7 +203,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
             float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x * (1.0-roomIn);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y), a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
         }
-        ${o.foot ? 'if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }' : ''}
+        ${o.foot ? `if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
         ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-roomIn)*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
@@ -207,6 +217,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
           ${aux ? 'if (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }' : ''} }
         if (roomIn < 1.0)` : ''}
         totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
+        ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}
         totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
         ${
           aux
@@ -216,8 +227,8 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
             : ''
         }`,
       )
-      // Vom Himmel kommt drinnen nur an, was die Fenster hereinlassen; die Sonne selbst regelt ihr Schatten.
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.indirectDiffuse *= 1.0-roomIn; reflectedLight.indirectSpecular *= 1.0-roomIn;' : ''}`)
+      // Vom Himmel kommt drinnen nur an, was die Fenster hereinlassen; die Sonne selbst regelt ihr Schatten. In den Tunneln kommt von beidem nichts an.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.directDiffuse *= 1.0-berg; reflectedLight.directSpecular *= 1.0-berg; reflectedLight.indirectDiffuse *= (1.0-roomIn)*(1.0-0.96*berg); reflectedLight.indirectSpecular *= (1.0-roomIn)*(1.0-0.96*berg);' : ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn*0.85)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
   m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot, o.roam]);

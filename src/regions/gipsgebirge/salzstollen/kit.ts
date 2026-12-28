@@ -66,12 +66,13 @@ export function turn(g: Geo, profile: readonly (readonly [r: number, y: number])
 }
 
 /** Fläche über (u, v) in 0…1, Schauseite u × v. `flat` gibt jeder Facette eigene Kante und Tönung. Nicht zwischengespeichert: jede Fläche ist ein Einzelstück. */
-export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, color: number, o: Opt & { flip?: boolean; flat?: boolean; tint?: (u: number, v: number, p: V3) => number } = {}): void {
+export function sheet(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, color: number, o: Opt & { flip?: boolean; flat?: boolean; tint?: (u: number, v: number, p: V3) => number; /** Felder weglassen, deren Mitte hier liegt */ frei?: (p: V3) => boolean } = {}): void {
   const P: V3[] = [], pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(at(i / nu, j / nv));
   const row = nu + 1;
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = j * row + i, q = (i + j) % 2 && o.flat ? [a, a + 1, a + row, a + 1, a + row + 1, a + row] : [a, a + 1, a + row + 1, a, a + row + 1, a + row];
+    if (o.frei?.([0, 1, 2].map((k) => (P[a]![k]! + P[a + 1]![k]! + P[a + row]![k]! + P[a + row + 1]![k]!) / 4) as unknown as V3)) continue;
     idx.push(...(o.flip ? q.reverse() : q));
   }
   let b: THREE.BufferGeometry;
@@ -215,9 +216,9 @@ export const face = (m: Hump, x: number, y: number, inset = 0): number => m.d * 
 export const arch = (hw: number, h: number, a: number): P2 => [hw * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.62, h * Math.max(0, Math.sin(a)) ** 0.62];
 /**
  * Zeichnet die Haut: vom Lochrand über den Grat bis zum hinteren Fuß. `hole(u)` läuft gegen den Uhrzeigersinn,
- * `centre` ist die Mitte des Lochs. Der Fuß reicht 0,8 unter y = 0, damit das Gelände anschließen kann.
+ * `centre` ist die Mitte des Lochs, `frei` lässt weitere Öffnungen in der Haut. Der Fuß reicht 0,8 unter y = 0, damit das Gelände anschließen kann.
  */
-export function hump(g: Geo, m: Hump, hole: (u: number) => P2, centre: P2, nu: number, nv: number): void {
+export function hump(g: Geo, m: Hump, hole: (u: number) => P2, centre: P2, nu: number, nv: number, frei?: (p: V3) => boolean): void {
   const out = (u: number): P2 => {
     const [hx, hy] = hole(u), dx = hx - centre[0], dy = hy - centre[1], l = Math.hypot(dx, dy) || 1;
     let a = 0, b = 60;
@@ -233,7 +234,7 @@ export function hump(g: Geo, m: Hump, hole: (u: number) => P2, centre: P2, nu: n
     return [x * (1 + (q * 0.6) / m.w) + (Math.abs(x) > m.w * 0.6 ? Math.sign(x) * q * 0.5 : 0), Math.max(0, y + q * (y / m.h) * 1.1) - 0.8 * low, z + side * (q * 0.75 + low * 0.25)];
   };
   const tone = (p: V3): number => 0.86 + 0.2 * noise2(p[0] * 0.8 + p[1] * 1.7, p[2] * 0.8 + 5) - 0.1 * Math.max(0, 1 - p[1] / 1.6);
-  const o = { snow: 0.75, flip: true, tint: (_u: number, _v: number, p: V3) => tone(p) };
+  const o = { snow: 0.75, flip: true, frei, tint: (_u: number, _v: number, p: V3) => tone(p) };
   sheet(g, nu, nv, (u, v) => {
     const h = hole(u), e = out(u), s = v ** 1.25, w = Math.sin((s * Math.PI) / 2), x = h[0] + (e[0] - h[0]) * w, y = h[1] + (e[1] - h[1]) * w;
     return rough([x, y, v === 1 ? -m.d : face(m, x, y)], Math.min(1, v * 2.4));

@@ -32,7 +32,7 @@ export const scene: Scene = {
     site.near(-243, 12, (g) => {
       g.at(-246, y, 12.6, 0, () => stammlager(g));
       g.at(-238.4, y, 12.9, 0, () => holzstapel(g));
-      g.at(-241.1, y, 12.4, 0, () => schlitten(g));
+      g.at(-241.7, y, 12.4, 0, () => schlitten(g));
       g.at(-250, y, 9.6, 0.2, () => warnschild(g, 'funke'));
     });
     const bündel = site.part((g) => {

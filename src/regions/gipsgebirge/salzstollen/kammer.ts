@@ -167,10 +167,11 @@ export const bruchwand = (g: Geo): void => {
     const s = rand || v === 0 ? 0 : 0.2 * (jit(Math.round(u * 12) + 7, Math.round(v * 6)) - 0.5);
     return [x + s, 0.02 + h * v + s * 0.7, rand ? -0.12 : 0.42 * jit(Math.round(u * 12), Math.round(v * 6)) * (Math.hypot(x - 0.3, h * v - 1.05) < 0.6 ? 0.3 : 1)];
   }, [0xa4566e, 0xc5788a, 0x864b5b], { dick: 0.42 });
-  g.box(2 * GW, GH * 0.8, 0.2, 0, 0, -0.3, C.salzTief, DRY);
+  // Rückplatte: Sie schließt die Öffnung zum Bahntunnel ganz.
+  slab(g, Array.from({ length: 21 }, (_, i) => arch(GW + 0.08, GH + 0.08, (i / 20) * Math.PI)), 0.2, 0, 0, -0.3, C.salzTief, DRY);
   for (let i = 0; i < 22; i++) { const a = (0.04 + (0.92 * i) / 21) * Math.PI, q = 0.62 + 0.36 * jit(i, 4), [x, y] = arch(GW * q, GH * q, a), k = 0.4 + 0.6 * jit(i, 5); quarz(g, 0.13 * k, 0.8 * k, x, y, 0.05, ROSA[i % 5]!, { stuff: 'kristall', rx: 1.3 - 0.5 * (jit(i, 6) - 0.5), ry: x * 0.35 }); }
   // Kreidekreis: hier
-  for (let i = 0; i < 11; i++) { const a = (i / 12) * TAU; g.box(0.13, 0.025, 0.012, 0.3 + Math.cos(a) * 0.27, 1.05 + Math.sin(a) * 0.27, 0.34, C.creme, { snow: 0, rz: a + Math.PI / 2 }); }
+  for (let i = 0; i < 11; i++) { const a = (i / 12) * TAU; g.box(0.13, 0.025, 0.012, 0.3 + Math.cos(a) * 0.27, 1.05 + Math.sin(a) * 0.27, 0.145, C.creme, { snow: 0, rz: a + Math.PI / 2 }); }
 };
 export const truemmer = (g: Geo): void => { for (let i = 0; i < 26; i++) brocken(g, 0.12 + 0.3 * jit(i, 1), (jit(i, 2) - 0.5) * 5.4 * (0.5 + 0.5 * jit(i, 8)) + Math.sign(jit(i, 2) - 0.5) * 1.3, 0.02, (jit(i, 3) - 0.4) * 1.5, ROSA[i % 5]!, { ry: i, rx: i * 2, stuff: i % 2 ? 'kristall' : 'stein' }); };
 export const stablampen = (g: Geo): void => { for (const s of [-1, 1]) { g.cyl(0.03, 0.03, 0.9, s * STAB.x, 0, 0, C.eisen, DRY, 5); lampe(g, s * STAB.x, STAB.y - 0.05, 0); } };

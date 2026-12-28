@@ -20,7 +20,7 @@ import { Line } from '../src/sim/line.ts';
 import { CONSISTS } from '../src/view/rolling/fleet.ts';
 import { Geo } from '../src/view/geo.ts';
 import { addRegion, type Base } from '../src/world/compose.ts';
-import { GX, GZ, QUARTERS, heightAt, heights, houses, poi, quarterAt, quarterOf, railMain, roads, townHeightAt, walk } from '../src/world/layout.ts';
+import { GX, GZ, QUARTERS, heightAt, allHeights, houses, poi, quarterAt, quarterOf, railMain, roads, townHeightAt, walk } from '../src/world/layout.ts';
 import { places, things } from '../src/world/places.ts';
 import { boundsOf, distanceTo, landRoads, ring, type RegionKey } from '../src/world/table/index.ts';
 import { SIEVE_PATH, ZIPPER } from '../src/world/table/shapes.ts';
@@ -233,6 +233,7 @@ test('Im Buchtunnel streift kein Ringzug die Wände', () => {
 });
 
 test('Das Gelände deckt den Tisch, und in der Stadt gilt ihr eigenes Raster', () => {
+  const heights = allHeights();
   assert.equal(heights.length, GX * GZ);
   assert.ok(heights.every(Number.isFinite));
   for (let x = -119.7; x < 120; x += 7.3) for (let z = -74.7; z < 75; z += 6.1) assert.equal(heightAt(x, z), townHeightAt(x, z));

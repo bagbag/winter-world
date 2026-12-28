@@ -1,7 +1,7 @@
 /** Lageplan der Stadt. Gelesen wird er über layout.ts. Einheit: 1 ≈ eine Figurenhöhe. +x rechts, +z zum Betrachter. */
 import { clamp, fbm, lerp, makeRng, noise2, smooth } from '../core/math.ts';
 import { Path, bezier, pose, rounded, spline, type XZ } from '../core/path.ts';
-import { landRoads } from './table/network.ts';
+import { Nearby, landRoads } from './table/network.ts';
 
 export const TOWN_X = 120;
 export const TOWN_Z = 75;
@@ -175,15 +175,15 @@ export const lakeDist = (x: number, z: number): number => Math.hypot((x - LAKE.x
 function natural(x: number, z: number): number {
   // Hügel nur außerhalb der Stadt
   const out = Math.max(smooth(38, 58, Math.abs(x + 12)), smooth(-38, -58, z));
-  let h = Math.max(-0.1, (fbm(x * 0.035 + 5, z * 0.035 + 9, 3) - 0.42) * 7) * out * smooth(75, 66, Math.abs(z) * (z > 0 ? 1 : 0.8));
-  h = Math.max(h, RUIN.y * smooth(17, 5, Math.hypot(x - RUIN.x, (z - RUIN.z) * 1.1)));
+  let h = !out ? 0 : Math.max(-0.1, (fbm(x * 0.035 + 5, z * 0.035 + 9, 3) - 0.42) * 7) * out * smooth(75, 66, Math.abs(z) * (z > 0 ? 1 : 0.8));
+  h = Math.max(h, Math.abs(x - RUIN.x) < 17 && Math.abs(z - RUIN.z) < 17 ? RUIN.y * smooth(17, 5, Math.hypot(x - RUIN.x, (z - RUIN.z) * 1.1)) : 0);
   // Werkstattberg vorn links, Vorderseite aufgeschnitten
   const yard = smooth(-106, -101, x) * smooth(-58, -61, x) * smooth(49, 52, z) * smooth(59, 57.5, z);
   h = lerp(h, 0, yard);
   const wx = smooth(-119.5, -114.6, x) * smooth(-56.5, -63.2, x), wz = smooth(56.6, 64.4, z);
-  h = Math.max(h, (lerp(12.2, 17.6, smooth(-104, -98.8, x)) + (fbm(x * 0.09, z * 0.09) - 0.5) * 4) * wx * wz);
+  if (wx * wz) h = Math.max(h, (lerp(12.2, 17.6, smooth(-104, -98.8, x)) + (fbm(x * 0.09, z * 0.09) - 0.5) * 4) * wx * wz);
   // Gebirge
-  const cone = (px: number, pz: number, H: number, R: number, p: number) => H * Math.max(0, 1 - Math.hypot(x - px, z - pz) / R) ** p;
+  const cone = (px: number, pz: number, H: number, R: number, p: number) => Math.abs(x - px) >= R || Math.abs(z - pz) >= R ? 0 : H * Math.max(0, 1 - Math.hypot(x - px, z - pz) / R) ** p;
   let m = Math.max(cone(PEAK.x, PEAK.z, 43, 39, 1.25), cone(70, -53, 26, 23, 0.95), cone(103, -40, 27, 24, 0.95), cone(66, -27, 19, 19, 0.8));
   if (m > 0) {
     const ridge = 1 - Math.abs(fbm(x * 0.07 + 3, z * 0.07, 4) * 2 - 1);
@@ -191,9 +191,10 @@ function natural(x: number, z: number): number {
     m += (fbm(x * 0.25, z * 0.25, 2) - 0.5) * 1.8 * smooth(1, 8, m);
     h = Math.max(h, m);
   }
-  const pd = Math.hypot(x - PLATEAU.x, z - PLATEAU.z);
-  h = lerp(PLATEAU.y, h, smooth(PLATEAU.r, PLATEAU.r + 4.5, pd + (noise2(x * 0.4, z * 0.4) - 0.5) * 1.5));
-  h = lerp(PEAK.y, h, smooth(PEAK.r, PEAK.r + 4, Math.hypot(x - PEAK.x, z - PEAK.z)));
+  // Außerhalb ist der Anteil des Geländes genau 1, Abstand und Rauschen ändern daran nichts.
+  const far = (o: { x: number; z: number; r: number }, soft: number): boolean => Math.abs(x - o.x) > o.r + soft || Math.abs(z - o.z) > o.r + soft;
+  h = lerp(PLATEAU.y, h, far(PLATEAU, 5.5) ? 1 : smooth(PLATEAU.r, PLATEAU.r + 4.5, Math.hypot(x - PLATEAU.x, z - PLATEAU.z) + (noise2(x * 0.4, z * 0.4) - 0.5) * 1.5));
+  h = lerp(PEAK.y, h, far(PEAK, 4) ? 1 : smooth(PEAK.r, PEAK.r + 4, Math.hypot(x - PEAK.x, z - PEAK.z)));
   return h;
 }
 
@@ -209,31 +210,17 @@ export const portals: Tunnel[] = [];
 export const tunnels: [number, number][] = [];
 
 {
-  const field = (path: Path, R: number) => {
-    const dist = new Float32Array(TOWN_GX * TOWN_GZ).fill(1e9);
-    const idx = new Int32Array(TOWN_GX * TOWN_GZ).fill(-1);
-    const c = Math.ceil(R / GRID);
-    for (let i = 0; i < path.n; i++) {
-      const x = path.xs[i]!, z = path.zs[i]!;
-      const gx = Math.round((x + TOWN_X) / GRID), gz = Math.round((z + TOWN_Z) / GRID);
-      for (let b = Math.max(0, gz - c); b <= Math.min(TOWN_GZ - 1, gz + c); b++)
-        for (let a = Math.max(0, gx - c); a <= Math.min(TOWN_GX - 1, gx + c); a++) {
-          const d = Math.hypot(a * GRID - TOWN_X - x, b * GRID - TOWN_Z - z);
-          const k = b * TOWN_GX + a;
-          if (d < dist[k]!) {
-            dist[k] = d;
-            idx[k] = i;
-          }
-        }
-    }
-    return { dist, idx };
-  };
+  /** Zieht das Gelände bis `r0` neben dem Weg ganz auf `y`, danach weich auslaufend bis `r1` */
   const stamp = (path: Path, r0: number, r1: number, y: (i: number, k: number) => number | null) => {
-    const { dist, idx } = field(path, r1);
-    for (let k = 0; k < townHeights.length; k++) {
-      if (dist[k]! >= r1) continue;
-      const t = y(idx[k]!, k);
-      if (t !== null) townHeights[k] = lerp(t, townHeights[k]!, smooth(r0, r1, dist[k]!));
+    const near = new Nearby([path], r1), hit = { d: 0, path: 0, i: 0 };
+    const span = (l: Float32Array, half: number, n: number): [number, number] => [Math.max(0, Math.floor((Math.min(...l) - r1 + half) / GRID)), Math.min(n - 1, Math.ceil((Math.max(...l) + r1 + half) / GRID))];
+    const [a0, a1] = span(path.xs, TOWN_X, TOWN_GX), [b0, b1] = span(path.zs, TOWN_Z, TOWN_GZ);
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
+      if (!near.find(a * GRID - TOWN_X, b * GRID - TOWN_Z, hit)) continue;
+      const d = Math.fround(hit.d), k = b * TOWN_GX + a;
+      if (d >= r1) continue;
+      const t = y(hit.i, k);
+      if (t !== null) townHeights[k] = lerp(t, townHeights[k]!, smooth(r0, r1, d));
     }
   };
   for (let b = 0; b < TOWN_GZ; b++) for (let a = 0; a < TOWN_GX; a++) townHeights[b * TOWN_GX + a] = natural(a * GRID - TOWN_X, b * GRID - TOWN_Z);
@@ -270,6 +257,8 @@ export const tunnels: [number, number][] = [];
   stamp(river, 1.3, 3.2, () => -1);
   for (let b = 0; b < TOWN_GZ; b++)
     for (let a = 0; a < TOWN_GX; a++) {
+      // Das Rauschen verschiebt das Ufer höchstens um 0,07.
+      if (Math.abs(a * GRID - TOWN_X - LAKE.x) > LAKE.rx * 1.33 || Math.abs(b * GRID - TOWN_Z - LAKE.z) > LAKE.rz * 1.33) continue;
       const d = lakeDist(a * GRID - TOWN_X, b * GRID - TOWN_Z);
       const k = b * TOWN_GX + a;
       if (d < 1.25) townHeights[k] = lerp(-0.9, townHeights[k]!, smooth(0.93, 1.06, d));
@@ -503,11 +492,11 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   };
 
   // Anschlüsse: Haustüren und Orte, die an den nächsten Gehweg gebunden werden
-  type Att = { n: number; x: number; z: number };
+  type Att = { n: number; x: number; z: number; via: XZ[] };
   const atts: Att[] = [];
-  const attach = (name: string | null, x: number, z: number): number => {
+  const attach = (name: string | null, x: number, z: number, via: XZ[] = []): number => {
     const n = node(x, z);
-    atts.push({ n, x, z });
+    atts.push({ n, x, z, via });
     if (name) poi[name] = n;
     return n;
   };
@@ -523,8 +512,9 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   attach('waldrand', -72, -2.5);
   attach('marktW', -25.6, 5);
   attach('marktE', 1.6, 5);
-  attach('marktS', -12, 13.6);
-  attach('marktN', -12, -3.6);
+  // Durch die Mitte der Lichterbögen, nicht durch ihre Pfosten
+  attach('marktS', -12, 13.6, [[-12, 14.9]]);
+  attach('marktN', -12, -3.6, [[-12, -4.9]]);
   for (const t of trafos) attach('trafo' + t.q, t.x + Math.sin(t.ry) * 1.6, t.z + Math.cos(t.ry) * 1.6);
 
   type Side = { arm: Arm; right: number; left: number };
@@ -565,7 +555,7 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
     const p = best.path.at(bs, pose());
     const j = node(p.x, p.z);
     best.on.push({ s: bs, n: j });
-    link(j, t.n);
+    link(j, t.n, [[p.x, p.z], ...t.via, [t.x, t.z]]);
   }
   for (const w of walks) {
     w.on.sort((a, b) => a.s - b.s);
@@ -611,7 +601,8 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   const plat = [-24, -18, -12, -6, 0].map((x) => node(x, 45.2));
   for (let i = 1; i < plat.length; i++) link(plat[i - 1]!, plat[i]!);
   const side = node(-3.6, 39.6), side2 = node(-3.6, 44.4);
-  link(poi.bahnhof!, side);
+  // Mit Abstand an den Bänken und der Wand vorbei
+  link(poi.bahnhof!, side, [[-12, 39.4], [-11.4, 39], [-4.4, 39], [-3.6, 39.6]]);
   link(side, side2);
   link(side2, plat[3]!);
   plat.forEach((n, i) => (poi['gleis' + i] = n));
@@ -620,11 +611,11 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
   link(poi.seeufer!, ice);
   poi.eis = ice;
   // Bergdorf (nur per Seilbahn erreichbar)
-  const v0 = node(61.5, -20.4), v1 = node(61.6, -25.6), v2 = node(65.4, -28), v3 = node(68.4, -24.6), v4 = node(65.2, -20.8), chap = node(66.6, -22.6);
+  const v0 = node(61.5, -20.4), v1 = node(61.6, -25.6), v2 = node(65.4, -28), v3 = node(68.95, -24.6), v4 = node(65.2, -20.8), chap = node(66.6, -22.6);
   link(v0, v1);
   link(v1, v2);
   // Zwischen Kapelle und Sonnenterrasse hindurch; hinter der Kapelle ist kein Weg.
-  link(v3, v4, [[68.4, -24.6], [68.95, -24.6], [68.95, -22.2], [65.9, -22.2], [65.2, -20.8]]);
+  link(v3, v4, [[68.95, -24.6], [68.95, -22.2], [65.9, -22.2], [65.2, -20.8]]);
   link(v4, v0);
   link(v4, chap);
   poi.bergbahn = v0;

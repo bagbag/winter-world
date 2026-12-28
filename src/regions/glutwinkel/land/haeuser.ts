@@ -54,13 +54,13 @@ export const teekanne: Model = {
       if (Math.abs(Math.sin(a / 2)) < 0.3) continue;
       put(g, plate(circle(0.13, 0, 0, 9), 0.03), ...polar(rim(KANNE, y) + 0.005, y, a), C.creme, { ry: a, rx: y > 2 ? -0.62 : 0.4, snow: 0 });
     }
-    // Teebeutel: hängt heraus, damit niemand den Deckel hebt
-    g.beam([-0.9, 3.35, 0.75], [-1.32, 2.7, 1.3], 0.018, C.creme, DRY).beam([-1.32, 2.7, 1.3], [-1.45, 2.05, 1.62], 0.018, C.creme, DRY);
+    // Teebeutel: hängt über der Tür heraus, damit niemand den Deckel hebt
+    g.beam([0, 3.35, 1.17], [0, 2.85, 1.58], 0.018, C.creme, DRY).beam([0, 2.85, 1.58], [0, 2.76, 1.94], 0.018, C.creme, DRY);
     g.box(1.1, 0.08, 0.44, 1.75, 0.42, 2.05, C.holz, { ry: 0.5, snow: 0.2 }).box(0.12, 0.42, 0.34, 1.4, 0, 2.22, C.holzDunkel, { ry: 0.5, snow: 0 }).box(0.12, 0.42, 0.34, 2.1, 0, 1.86, C.holzDunkel, { ry: 0.5, snow: 0 });
   },
   lamps: [{ x: 0, y: 2, z: 3.1, r: 5, color: C.warm, power: 0.55 }],
   windows: openings(KANNE, KANNE_FENSTER),
-  signs: [{ text: 'Kamille', w: 0.62, h: 0.36, o: { bg: '#f1e6cc', fg: '#3b6b46', px: 110 }, at: [-1.46, 1.9, 1.68], ry: -0.7 }],
+  signs: [{ text: 'Kamille', w: 0.62, h: 0.36, o: { bg: '#f1e6cc', fg: '#3b6b46', px: 110 }, at: [0, 2.6, 1.96], ry: 0 }],
   smokes: [[3.7, 3.35, 0]],
 };
 

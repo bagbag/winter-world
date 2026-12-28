@@ -12,6 +12,7 @@ const still = { parts: [], pose: () => ({}), detail: () => {} } as const;
 /* Drei Fächer breit, zwei hoch. Unten in der Mitte ist die Tür, rechts unten liegt die Kugel, die beim Auspacken übrig blieb. */
 const W = 4.9, D = 3.6, H = 4, FRONT = D / 2, CELL = W / 3, ROW = 1.85;
 const FACH: readonly (readonly [col: number, row: number, kind: number])[] = [[-1, 0, 4], [-1, 1, 5], [0, 1, 0], [1, 1, 3]];
+const HINTEN = [-1.35, 1.35] as const;
 export const schachtel: Model = {
   ...still, name: 'Kugelschachtel',
   area: { x0: -SCHACHTEL.w / 2, x1: SCHACHTEL.w / 2, z0: -SCHACHTEL.d / 2, z1: SCHACHTEL.d / 2 + 0.5, top: 6.6 },
@@ -28,6 +29,10 @@ export const schachtel: Model = {
     g.ball(0.07, 0.28, 0.8, FRONT - 0.28, F.gold, DRY, 7);
     g.box(1.3, 0.12, 0.5, 0, -0.02, FRONT + 0.2, F.pappe, { snow: 0.3 });
     bauble(g, 0.55, CELL, 0.68, FRONT - 0.1, F.gold, DRY, 14);
+    // Rückseite: zwei Fenster in der Pappe und ein Goldband rundum, auf den Seiten bis unter den Deckel
+    for (const x of HINTEN) g.box(1.16, 1.36, 0.08, x, ROW + 0.3, -D / 2 - 0.02, F.holzHell, DRY);
+    g.box(0.3, H - 0.2, 0.05, 0, 0, -D / 2 - 0.01, F.gold, DRY);
+    for (const s of [-1, 1]) g.box(0.05, H - 0.2, 0.3, s * (W / 2 + 0.01), 0, -0.25, F.gold, DRY);
     // Deckel, nicht ganz gerade aufgesetzt
     g.box(W + 0.34, 0.85, D + 0.34, 0, H - 0.28, 0, 0xa8343e, { rz: 0.035, snow: 0.9 });
     g.box(W + 0.38, 0.16, D + 0.38, 0, H - 0.1, 0, F.gold, { rz: 0.035, snow: 0.2 });
@@ -35,9 +40,12 @@ export const schachtel: Model = {
     turned(g, [[0.44, 0], [0.4, 0.75], [0.16, 0.86], [0.16, 1.05], [0, 1.05]], -1.4, H + 0.5, -0.7, F.gold, { snow: 0.3 }, 12);
     g.torus(0.3, 0.05, -1.4, H + 1.75, -0.7, F.gold, { snow: 0.2 });
   },
-  windows: FACH.map(([c, r, kind]) => pane(c * CELL, r * ROW + 0.98, FRONT - 0.35, 1.08, 1.18, kind)),
+  windows: [
+    ...FACH.map(([c, r, kind]) => pane(c * CELL, r * ROW + 0.98, FRONT - 0.35, 1.08, 1.18, kind)),
+    ...HINTEN.map((x, i): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(Math.PI).setPosition(x, ROW + 0.98, -D / 2 - 0.07), w: 0.98, h: 1.18, kind: 3 + i })),
+  ],
   lamps: [{ x: 0, y: 2, z: FRONT + 1, r: 5, color: F.warm, power: 0.6 }],
-  signs: [{ text: 'Vorsicht, Glas', w: 2.4, h: 0.42, o: { bg: '#f3e6cc', fg: '#8c2a22', px: 120 }, at: [0.1, H + 0.32, FRONT + 0.2], ry: 0 }],
+  signs: [{ text: 'Vorsicht, Glas', w: 2.4, h: 0.42, o: { bg: '#f3e6cc', fg: '#8c2a22', px: 120 }, at: [0.1, H + 0.32, FRONT + 0.2], ry: 0 }, { text: 'Vorsicht, Glas', w: 2.4, h: 0.42, o: { bg: '#f3e6cc', fg: '#8c2a22', px: 120 }, at: [0, 1.1, -D / 2 - 0.05], ry: Math.PI }],
   smokes: [[-1.4, H + 1.9, -0.7]],
 };
 

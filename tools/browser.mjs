@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-// Höchstens acht Läufe zugleich, davon höchstens fünf mit Browser, der Reihe nach, über alle Arbeitskopien hinweg.
+// Höchstens acht Läufe zugleich, davon höchstens vier mit Browser, der Reihe nach, über alle Arbeitskopien hinweg.
 //
 //   npm run -s browser -- node mein-skript.mjs ...     ein Platz
 //   npm run -s browser -- --alone node messen.mjs ...  alle Plätze, für Zeitmessungen
 //   npm run -s browser -- --status
 //
-// Gilt für Browser und für rechenintensive Tests. Nach 10 Sekunden wird der Lauf samt Browser beendet, damit alle schnell
-// drankommen. Längeres in mehrere Läufe teilen. Browser nur ohne Fenster (headless), ein sichtbarer beendet den Lauf.
+// Gilt für Browser und für rechenintensive Tests. Nach 10 Sekunden eigener Rechenzeit wird der Lauf samt Browser beendet,
+// damit alle schnell drankommen. Warten auf einen ausgelasteten Rechner zählt nicht mit, nach 60 Sekunden ist aber Schluss.
+// Längeres in mehrere Läufe teilen. Browser nur ohne Fenster (headless), ein sichtbarer beendet den Lauf.
 // Vorbild: marchin-sqaures/tooling/browser-run.sh. macOS hat kein flock, deshalb Sperrdateien mit Prozessnummer.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
-const SLOTS = 8, PICTURES = 5, limit = 10;
+const SLOTS = 8, PICTURES = 4, limit = 10, wall = 60;
 const dir = process.env.BROWSER_LOCKS ?? '/tmp/weihnachtswelt-browser', queue = join(dir, 'queue');
 const slots = Array.from({ length: SLOTS }, (_, i) => join(dir, `slot-${i + 1}`));
 mkdirSync(queue, { recursive: true });
@@ -59,7 +60,7 @@ if (!args.length) {
 
 // Was kein bekannter Rechenlauf ist, zählt als Browser. Browser bekommen nur die ersten Plätze, das schont die Grafikkarte.
 const picture = !alone && !args.some((a) => a === '--test' || a === 'tsc');
-const me = JSON.stringify({ picture, alone, pid: process.pid, since: Date.now(), limit, run: `${alone ? '[allein] ' : ''}${args.join(' ').slice(0, 160)}` });
+const me = JSON.stringify({ picture, alone, pid: process.pid, since: Date.now(), limit: wall, run: `${alone ? '[allein] ' : ''}${args.join(' ').slice(0, 160)}` });
 const ticket = `${Date.now()}-${process.pid}`, mine = [];
 let child = null;
 process.on('exit', () => {
@@ -78,6 +79,9 @@ const family = (root) => {
   for (let i = 0; i < out.length; i++) out.push(...(kids.get(out[i]) ?? []));
   return out;
 };
+/** Bisherige Rechenzeit in Sekunden, über alle lebenden Nachfahren */
+const worked = (root) => execFileSync('ps', ['-o', 'time=', '-p', family(root).join(',')], { encoding: 'utf8' })
+  .trim().split('\n').reduce((sum, t) => sum + t.trim().split(/[:-]/).reduce((a, n) => a * 60 + Number(n), 0), 0);
 const visible = (root) => execFileSync('ps', ['-ww', '-o', 'command=', '-p', family(root).join(',')], { encoding: 'utf8' })
   .split('\n').some((c) => /\/MacOS\/[^/]*Chrom/.test(c) && !/--type=|headless/.test(c));
 const signal = (pids, sig) => pids.forEach((p) => {
@@ -133,8 +137,9 @@ rmSync(join(queue, ticket), { force: true });
 for (const s of mine) writeFileSync(s, JSON.stringify({ ...JSON.parse(me), since: Date.now() }));
 
 const begun = Date.now();
-// Nachrangig, damit der Rechner nebenher benutzbar bleibt.
-child = spawn('nice', ['-n', '15', ...args], { cwd: process.env.INIT_CWD ?? process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] });
+// Nachrangig, damit der Rechner nebenher benutzbar bleibt. Node merkt sich übersetzte Module, das spart jedem Lauf Rechenzeit.
+const env = { NODE_COMPILE_CACHE: '/tmp/weihnachtswelt-node', ...process.env };
+child = spawn('nice', ['-n', '15', ...args], { cwd: process.env.INIT_CWD ?? process.cwd(), env, stdio: ['ignore', 'pipe', 'pipe'] });
 child.stdout.pipe(process.stdout);
 child.stderr.pipe(process.stderr);
 child.on('error', (e) => {
@@ -142,16 +147,17 @@ child.on('error', (e) => {
   process.exit(127);
 });
 child.on('close', (code, sig) => stopping || process.exit(code ?? 128 + (constants.signals[sig] ?? 0)));
-setInterval(() => {
-  if (Date.now() - begun > limit * 1000 && !stopping) {
-    console.error(`[browser] beendet: Frist von ${limit} s erreicht, bitte in kürzere Läufe teilen`);
-    void stop(124);
-  }
-}, 250);
+const late = (why) => {
+  console.error(`[browser] beendet: ${why}, bitte in kürzere Läufe teilen`);
+  void stop(124);
+};
 setInterval(() => {
   if (stopping) return;
+  const time = (Date.now() - begun) / 1000;
   let seen = false;
   try {
+    if (time > wall) return late(`Frist von ${wall} s erreicht`);
+    if (time > limit && worked(child.pid) > limit) return late(`${limit} s Rechenzeit verbraucht`);
     seen = visible(child.pid);
   } catch {
     // Lauf ist gerade zu Ende gegangen

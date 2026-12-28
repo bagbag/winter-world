@@ -241,14 +241,27 @@ export function hahn(g: Geo): void {
   g.box(0.22, 0.1, 0.12, 0.31, 0.34, 0, C.rot, { rz: -0.35 });
   g.box(0.36, 0.09, 0.05, 0.05, 0.3, 0.05, C.rot, { rz: 0.25 });
 }
-/** Tauben auf der Brüstung. Sie wohnen neben der Glocke und haben vorgesorgt. */
-export function tauben(g: Geo): void {
-  for (const [x, ry, c] of [[-0.7, 0.3, 0x8d95a3], [-0.38, -0.5, 0x747c8c], [0.3, 0.2, 0xd9d6cf], [0.72, -0.2, 0x8d95a3]] as const) g.at(x, 0, 0, ry, () => {
+/** Sekunden von einem Schlag der großen Glocke zum nächsten */
+export const SCHLAG = 2.2;
+/** Glockenzug neben dem Portal: Eisenplatte an der Strebe, Seil und Griff aus Messing. Ursprung ist die Öse oben. */
+export const zugFest = (g: Geo): void => {
+  g.box(0.34, 1.5, 0.05, 0, -1.42, -0.03, C.eisen, DRY);
+  g.torus(0.06, 0.02, 0, 0.02, 0.05, C.eisen, DRY);
+};
+export const zugSeil = (g: Geo): void => {
+  g.cyl(0.02, 0.02, 0.86, 0, -0.86, 0.06, 0xb02a2e, DRY, 6);
+  gedreht(g, [[0, -1.27], [0.08, -1.24], [0.13, -1.14], [0.12, -1.06], [0.05, -0.95], [0.07, -0.88], [0.03, -0.84]], 0, 0, 0.06, 0xe0a83c, { snow: 0, glow: 0.3 }, 12);
+};
+
+/** Eine Taube auf der Brüstung. Sie wohnen neben der Glocke und haben vorgesorgt. */
+export const TAUBEN = [[-0.7, 0.3, 0x8d95a3], [-0.38, -0.5, 0x747c8c], [0.3, 0.2, 0xd9d6cf], [0.72, -0.2, 0x8d95a3]] as const;
+export const taube = (c: number) => (g: Geo): void => {
     g.ball(0.11, 0, 0.12, -0.02, c, { sz: 1.5, rx: -0.3 }, 8);
     g.ball(0.068, 0, 0.26, 0.09, c, {}, 8);
     g.cone(0.02, 0.06, 0, 0.23, 0.16, 0xe8a03a, { rx: Math.PI / 2 }, 5);
     g.box(0.09, 0.02, 0.16, 0, 0.1, -0.2, 0x5d6472, { rx: 0.2 });
     for (const s of [-1, 1]) { g.ball(0.036, s * 0.068, 0.265, 0.085, C.rot, {}, 6); g.box(0.012, 0.07, 0.03, s * 0.03, 0, 0, 0xd06a4a); }
     g.torus(0.072, 0.012, 0, 0.27, 0.085, C.rot);
-  });
-}
+};
+/** Flügel im Flug, Gelenk am Rücken */
+export const schwinge = (s: 1 | -1, c: number) => (g: Geo): void => void g.box(0.34, 0.02, 0.17, s * 0.19, 0, 0, c, { snow: 0 });

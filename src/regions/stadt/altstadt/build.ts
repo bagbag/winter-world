@@ -4,13 +4,14 @@ import { DAY_SECONDS, type World } from '../../../sim/world.ts';
 import { Geo } from '../../../view/geo.ts';
 import { matStatic } from '../../../view/material.ts';
 import { QUARTERS, quarterAt } from '../../../world/layout.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { Draw, Eye, Scene } from '../../contract.ts';
 import { WARM } from '../farben.ts';
 import { atlas, glasMaterial, schein } from './fenster.ts';
 import { PLÄTZE, einrichtung, gemeinde, gestühl, hülle, raumplan, schmuck } from './innen.ts';
 import { FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
 import { BITTE, BRUNNEN, BÄLLE, HOF, LATERNEN, TAFEL, hofGrund, hofNah, laterne, platzGrund, platzNah, schneeball } from './platz.ts';
-import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, flügel, glocke, hahn, klöppel, tauben, zeiger } from './turm.ts';
+import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, SCHLAG, TAUBEN, flügel, glocke, hahn, klöppel, schwinge, taube, zeiger, zugFest, zugSeil } from './turm.ts';
 
 /** Die Kirche hängt am Netz der Nordstadt. */
 const Q = QUARTERS.indexOf('Nordstadt');
@@ -105,7 +106,13 @@ export const scene: Scene = {
       return [teil(zeiger(r, false), 0, 0, z, blatt), teil(zeiger(r, true), 0, 0, z + 0.035, blatt)] as const;
     });
     const große = teil(glocke(0.62), 0, JOCH, 0.36), großer = teil(klöppel(0.62), 0, JOCH, 0.36), kleine = teil(glocke(0.4), 0, JOCH + 0.1, -0.62), kleiner = teil(klöppel(0.4), 0, JOCH + 0.1, -0.62);
-    const links = teil(flügel(1, true), -TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(1, false)), rechts = teil(flügel(-1, true), TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(-1, false)), gockel = teil(hahn, 0, HELM + 1.2, 0), schar = teil(tauben, 0, 12.05, 1.7);
+    const links = teil(flügel(1, true), -TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(1, false)), rechts = teil(flügel(-1, true), TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(-1, false)), gockel = teil(hahn, 0, HELM + 1.2, 0),
+      seil = teil(zugSeil, 1.76, 2.35, 2.56);
+    teil(zugFest, 1.76, 2.35, 2.56);
+    const schar = TAUBEN.map(([x, ry, c]) => {
+      const o = teil(taube(c), x, 12.05, 1.7);
+      return { x, ry, o, flügel: ([1, -1] as const).map((s) => teil(schwinge(s, c), 0, 0.18, 0, o)) };
+    });
     const bälle = BÄLLE.map(([x, y, z]) => {
       const o = site.part(schneeball);
       o.position.set(x, y, z);
@@ -139,7 +146,10 @@ export const scene: Scene = {
           stunde.rotation.z = (-h / 12) * Math.PI * 2;
           minute.rotation.z = -(h % 1) * Math.PI * 2;
         }
-        const a = läuten(h, w.dayRate), b = läuten(h - 0.018 * w.dayRate, w.dayRate);
+        // Von Hand gezogen schwingt sie im selben Takt, nur in echten Sekunden. Beides zugleich bleibt ein Ausschlag.
+        const zug = griff(w, 'ding:kirchenglocke'), kraft = zug.schwung * (eye.calm ? 0.35 : 1), hand = (t: number) => 0.62 * kraft * Math.sin((Math.max(0, t) * Math.PI) / SCHLAG);
+        const a = läuten(h, w.dayRate) * (1 - zug.schwung) + hand(zug.seit === Infinity ? 0 : zug.seit), b = läuten(h - 0.018 * w.dayRate, w.dayRate) * (1 - zug.schwung) + hand(zug.seit === Infinity ? 0 : zug.seit - 0.33);
+        seil.position.y = 2.35 - Math.abs(a) * 0.45;
         große.rotation.z = a;
         großer.rotation.z = a * 0.45;
         kleine.rotation.z = b * 1.1;
@@ -147,8 +157,18 @@ export const scene: Scene = {
         links.rotation.y = offen * 1.75;
         rechts.rotation.y = -offen * 1.75;
         gockel.rotation.y = 0.5 + Math.sin(w.time * 0.21) * 0.5 + Math.sin(w.time * 1.7) * w.weather.wind * 0.35;
-        // Beim Läuten ziehen die Tauben die Köpfe ein.
-        schar.scale.y = 1 - Math.min(0.32, Math.abs(a) * 3);
+        // Beim gewohnten Läuten ziehen die Tauben die Köpfe ein. Zieht jemand außer der Reihe am Seil, fliegen sie eine Runde um den Turm.
+        const auf = eye.calm || zug.seit === Infinity ? 0 : smooth(0.02, 0.45, zug.schwung);
+        schar.forEach(({ x, ry, o, flügel: paar }, i) => {
+          const w0 = Math.PI / 2 - x * 0.5 - zug.seit * 1.15 + i * 0.32, r = 4.6 + i * 0.5, fliegt = auf > 0.01;
+          o.position.set(fliegt ? x + (Math.cos(w0) * r - x) * auf : x, 12.05 + (fliegt ? auf * (1.1 + i * 0.45 + 0.3 * Math.sin(zug.seit * 2 + i)) : 0), fliegt ? 1.7 + (Math.sin(w0) * r - 1.7) * auf : 1.7);
+          o.rotation.y = fliegt ? Math.atan2(Math.sin(w0), -Math.cos(w0)) : ry;
+          o.scale.set(1 + auf * 0.5, (1 + auf * 0.5) * (1 - (fliegt ? 0 : Math.min(0.32, Math.abs(a) * 3))), 1 + auf * 0.5);
+          paar.forEach((f, k) => {
+            f.visible = fliegt;
+            f.rotation.z = (k ? -1 : 1) * 0.9 * Math.sin(w.time * 17 + i);
+          });
+        });
         // Je Besucher ein Schneeball, zwei hat niemand abgeholt.
         bälle.forEach((o, i) => void (o.visible = i < 2 + leute));
       },

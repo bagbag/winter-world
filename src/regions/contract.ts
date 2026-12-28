@@ -1,10 +1,11 @@
 /** Vertrag zwischen Kern, Regionen und Arealen. Nur Typen. */
 import type * as THREE from 'three';
 import type { Cue, Kind, SoundSource, Venue } from '../audio.ts';
-import type { Place, PlaceId, Thing, VehicleId } from '../contract.ts';
+import type { Place, PlaceId, Thing, ThingId, VehicleId } from '../contract.ts';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { LineTrain } from '../sim/line.ts';
+import type { Person } from '../sim/people.ts';
 import type { VehicleKind } from '../sim/traffic.ts';
 import type { Offer, PlanStep, Stand } from '../sim/visit.ts';
 import type { World } from '../sim/world.ts';
@@ -105,6 +106,26 @@ export type Repair = {
 };
 export type RegionLife = { readonly key: Exclude<RegionKey, 'stadt'>; readonly repair?: Repair; readonly districts: Readonly<Record<DistrictId, Life>> };
 
+/* ---------------------------------------------------------- griffe.ts */
+/**
+ * Was geschieht, wenn jemand ein `Thing` der Art „griff“ anfasst. Die Welt führt es aus, das Bild liest `griff(w, id)` aus sim/griffe.ts,
+ * den Klang meldet `cues` in sound.ts unter derselben Kennung an. Danach stellt sich alles von selbst zurück.
+ * Kein Zufall und kein Eingriff in Abläufe: Ohne Tipp bleibt die Welt genau dieselbe.
+ */
+export type Griff = {
+  /** So lange klingt ein Tipp aus */
+  readonly sekunden: number;
+  /** Umkreis, in dem sich umdreht, wer gerade steht */
+  readonly weit?: number;
+  /** Warum es gerade nicht geht, sonst null */
+  readonly nein?: (w: World) => string | null;
+  /** Einmalige Wirkung, bis der Griff wieder ruht */
+  readonly tut?: (w: World) => void;
+  /** `mal`: Tipps seit der Ruhe; `wer`: wer sich umdreht, die Nächsten zuerst */
+  readonly sagt: (w: World, tipp: { readonly mal: number; readonly wer: readonly Person[] }) => string;
+};
+export type Griffe = Readonly<Record<ThingId, Griff>>;
+
 /* ---------------------------------------------------------- Fahrzeuge */
 export type FleetPlan =
   | { readonly kind: 'auto'; readonly id: VehicleId; readonly name: string; readonly type: VehicleKind; readonly length: number; /** Wegpunkt, an dem es parkt und startet */ readonly home: NodeName }
@@ -204,6 +225,10 @@ export type Eye = {
   readonly x: number; readonly y: number; readonly z: number;
   /** bis zur Mitte des Grundstücks */
   readonly distance: number;
+  /** Ruhige Bewegung gewünscht: kleiner ausschlagen, nichts fliegen lassen */
+  readonly calm: boolean;
+  /** Nummer des Päckchens, in dem die Kamera gerade sitzt */
+  readonly rider?: number | null;
   readonly camera: THREE.Camera;
 };
 export type View = {

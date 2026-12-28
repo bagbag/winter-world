@@ -11,7 +11,7 @@ export default {
   'PFÜTZE': 'PUDDLE',
   'BERG': 'MOUNTAIN',
   'KOMMT NOCH': 'TO FOLLOW',
-  'INNEN': 'INSIDE',
+  'INNEN': 'IN',
   'SOFA': 'SOFA',
   'BAD': 'BATH',
   'KEKSE': 'CAKES',

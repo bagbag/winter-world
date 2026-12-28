@@ -26,7 +26,7 @@ export const plan: Content = {
   ],
   walk: {
     nodes: {
-      brunnen: at(Q, 2.4, 2.9), laden: at(L, 1.35, 3.6), rutsche: at(K, 0, 5.4), turm: at(S, 0, 3.4), werkstatt: at(W, 0, 4.2),
+      brunnen: at(Q, 2.4, 2.9), laden: at(L, 0, 3.6), rutsche: at(K, 0, 5.4), turm: at(S, 0, 3.4), werkstatt: at(W, 0, 4.2),
       'tal-treppe': at(T, 4.4, 2.3), 'tal-steig': at(T, 4.4, -3.5), 'berg-treppe': [AMTSWEG[0]![0], AMTSWEG[0]![2]], 'berg-steig': at(B, 4.6, 1.5), huette: at(H, -1.2, 9.7), terrasse: at(H, -0.3, 7.85),
     },
     links: [

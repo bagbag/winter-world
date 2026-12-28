@@ -1,0 +1,42 @@
+import type { FolgeBild } from '../contract.ts';
+
+/** Kapitelbilder der Folge: farbig und groß, damit ein Kind sie ohne Lesen findet. Raster 96 x 96, deckend, Umriss in Tinte. */
+const O = 'stroke="#23201b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const N = 'fill="none"';
+const feld = (farbe: string, inhalt: string) => `<svg viewBox="0 0 96 96" focusable="false"><rect width="96" height="96" fill="${farbe}"/>${inhalt}</svg>`;
+export const KAPITELBILDER: Record<FolgeBild, string> = {
+  schuh: feld('#cfdde2', `<path d="M0 74h96v22H0z" fill="#f6f4ea"/>
+    <path d="M22 18h28v28c4 7 14 9 24 12 8 2.500 10 7 10 15H20c-2-14 3-22 2-55z" fill="#7a4a2b" ${O}/><path d="M17 73h69v8H17z" fill="#23201b" ${O}/><path d="M22 18h28v8H22z" fill="#c99a62" ${O}/>
+    <path d="M40 34l14 2M41 43l14 1M46 52l13-2" ${N} stroke="#a5302b" stroke-width="4.500" stroke-linecap="round"/>
+    <path d="M57 41c8-15 24-13 21-3-2 7-13 6-21 3zM57 41c13 0 21 7 15 12-5 4-12-4-15-12zM57 41c-2 12 4 18-1 27-3 6-10 5-13 11" ${N} stroke="#a5302b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`),
+  brief: feld('#e3b04f', `<g transform="rotate(-7 48 52)"><path d="M20 12h56v52H20z" fill="#fffdf4" ${O}/>
+    <path d="M28 40V25h13v7h15a6 6 0 0 1 6 6v2z" fill="#c43a31" ${O}/><circle cx="36" cy="42" r="5" fill="#23201b"/><circle cx="53" cy="42" r="5" fill="#23201b"/><path d="M53 31v-8" ${N} ${O}/>
+    <path d="M10 40l38 26 38-26v44H10z" fill="#eadfc4" ${O}/><path d="M10 84l28-25M86 84L58 59" ${N} ${O}/></g>`),
+  schleife: feld('#2f5d46', `<path d="M27 52h42v34H27z" fill="#eadfc4" ${O}/><path d="M43 52h10v34H43z" fill="#c43a31" ${O}/>
+    <path d="M48 44C34 14 8 8 7 28c-1 19 22 23 41 16zM48 44C62 14 88 8 89 28c1 19-22 23-41 16z" fill="#c43a31" ${O}/><path d="M22 27c7 2 13 7 19 13M74 27c-7 2-13 7-19 13" ${N} ${O}/>
+    <path d="M44 48L22 72l13-1 5 9 11-30zM52 48l22 24-13-1-5 9-11-30z" fill="#c43a31" ${O}/><rect x="39" y="34" width="18" height="18" rx="5" fill="#dd5a4e" ${O}/>`),
+  // Eilig, nicht der Weihnachtsmann: Brille, Schnurrbart, roter Schal, und die Mütze ist blau.
+  schlafmütze: feld('#5b8790', `<path d="M74 14h10L74 25h10M85 33h6.500l-6.500 7h6.500" ${N} stroke="#ffd98a" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="46" cy="58" r="24" fill="#f0c39c" ${O}/><circle cx="29" cy="67" r="4.500" fill="#e58a72"/><circle cx="63" cy="67" r="4.500" fill="#e58a72"/>
+    <path d="M22 78c8 5 40 5 48 0l3 9c-12 7-42 7-54 0z" fill="#c43a31" ${O}/><path d="M56 82l13-1 4 15H57z" fill="#c43a31" ${O}/>
+    <path d="M31 59c3 3.500 7 3.500 10 0M51 59c3 3.500 7 3.500 10 0" ${N} ${O}/><g ${N} stroke="#23201b" stroke-width="4.600"><circle cx="36" cy="58" r="8.500"/><circle cx="56" cy="58" r="8.500"/><path d="M44.500 57h3"/></g><g ${N} stroke="#ffc34f" stroke-width="2.800"><circle cx="36" cy="58" r="8.500"/><circle cx="56" cy="58" r="8.500"/><path d="M44.500 57h3"/></g>
+    <path d="M32 73c5-5 11-4 14-1 3-3 9-4 14 1-5 4-11 3-14 1-3 2-9 3-14-1z" fill="#6b4025" ${O}/>
+    <path d="M22 44C20 17 44 5 62 13c10 5 14 14 15 25-7-10-13-12-18-11 6 4 10 9 11 17z" fill="#24487f" ${O}/><path d="M29 24c12 0 26 5 34 12M44 11c8 2 14 6 18 12" ${N} stroke="#dfe7ea" stroke-width="5"/>
+    <rect x="18" y="38" width="56" height="11" rx="5.500" fill="#dfe7ea" ${O}/><circle cx="78" cy="42" r="7.500" fill="#ffb84a" ${O}/>`),
+  pfote: feld('#e9eef0', `<path d="M48 45c13 0 25 13 25 25 0 9-7 12-13 11-5-1-8-2-12-2s-7 1-12 2c-6 1-13-2-13-11 0-12 12-25 25-25z" fill="#23201b"/>
+    <ellipse cx="18" cy="43" rx="9" ry="12.500" transform="rotate(-24 18 43)" fill="#23201b"/><ellipse cx="37" cy="25" rx="9.500" ry="13.500" transform="rotate(-7 37 25)" fill="#23201b"/><ellipse cx="60" cy="25" rx="9.500" ry="13.500" transform="rotate(7 60 25)" fill="#23201b"/><ellipse cx="79" cy="43" rx="9" ry="12.500" transform="rotate(24 79 43)" fill="#23201b"/>`),
+  zug: feld('#17233f', `<path d="M0 78h96v18H0z" fill="#cfdde2"/><path d="M0 80h96" ${N} stroke="#23201b" stroke-width="4"/>
+    <path d="M66 34L96 20v44L70 54z" fill="#ffb84a" opacity=".55"/><path d="M5 25h54c10 0 17 12 17 26v18H5z" fill="#c43a31" ${O}/><path d="M3 18h58v8H3z" fill="#eadfc4" ${O}/><path d="M5 54h71v7H5z" fill="#eadfc4"/>
+    <path d="M12 33h12v14H12zM30 33h12v14H30zM48 33h10c5 2 8 8 9 14H48z" fill="#ffd98a" ${O}/><circle cx="71" cy="64" r="4.500" fill="#ffd98a" ${O}/>
+    <circle cx="22" cy="73" r="8.500" fill="#4a4a48" ${O}/><circle cx="56" cy="73" r="8.500" fill="#4a4a48" ${O}/>`),
+  fenster: feld('#17233f', `<path d="M14 14h68v66H14z" fill="#ffc765" ${O}/><path d="M48 14v36M14 40h68" ${N} stroke="#2f5d46" stroke-width="5"/>
+    <path d="M26 66V51h13v6h17a7 7 0 0 1 7 7v2z" fill="#c43a31" ${O}/><path d="M53 57v-8" ${N} ${O}/><circle cx="34" cy="68" r="5" fill="#23201b"/><circle cx="53" cy="68" r="5" fill="#23201b"/><path d="M18 74h60" ${N} stroke="#23201b" stroke-width="3"/>
+    <path d="M14 14h68v66H14z" ${N} stroke="#2f5d46" stroke-width="7"/><path d="M8 80h80v8H8z" fill="#fffdf4" ${O}/><path d="M6 6h84v9H6z" fill="#fffdf4" ${O}/>`),
+};
+/** Die Bilder am Schluss, dieselbe Machart */
+export const SCHLUSSBILDER = {
+  nochmal: feld('#ffb84a', `<path d="M73 30A32 32 0 1 0 80 52" ${N} stroke="#23201b" stroke-width="15" stroke-linecap="round"/><path d="M73 30A32 32 0 1 0 80 52" ${N} stroke="#fffdf4" stroke-width="9" stroke-linecap="round"/><path d="M84 12v28H56z" fill="#fffdf4" ${O}/>`),
+  welt: feld('#24487f', `<circle cx="76" cy="19" r="8" fill="#ffd98a"/><path d="M12 72h9v24h-9zM75 72h9v24h-9z" fill="#7a4a2b" ${O}/><path d="M4 60h88v13H4z" fill="#b8794a" ${O}/><path d="M8 60c6-9 74-9 80 0z" fill="#fffdf4" ${O}/>
+    <path d="M44 54V36l13-12 13 12v18z" fill="#c43a31" ${O}/><path d="M40 38l17-16 17 16" ${N} stroke="#23201b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 38l17-16 17 16" ${N} stroke="#fffdf4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M53 41h9v13h-9z" fill="#ffd98a" ${O}/>
+    <path d="M25 14L15 31h5l-8 13h6l-7 11h28l-7-11h6l-8-13h5z" fill="#2f5d46" ${O}/>`),
+};

@@ -125,7 +125,9 @@ const GLYPH: Record<string, readonly (readonly P2[])[]> = {
 export function print(g: Geo, text: string, height: number, weight: number, at: (x: number, y: number) => V3, color: number, o: Opt = {}): void {
   const k = height / 1.6, pitch = 1.3;
   [...text].forEach((c, i) => {
-    for (const line of GLYPH[c] ?? []) for (let j = 1; j < line.length; j++) {
+    const lines = GLYPH[c];
+    if (!lines) throw new Error(`Der Strichschrift fehlt „${c}“`);
+    for (const line of lines) for (let j = 1; j < line.length; j++) {
       const p = ([x, y]: P2): P2 => [(x - 0.5 + (i - (text.length - 1) / 2) * pitch) * k, (y - 0.8) * k], [ax, ay] = p(line[j - 1]!), [bx, by] = p(line[j]!);
       const l = Math.hypot(bx - ax, by - ay), dx = ((bx - ax) / l) * weight * 0.5, dy = ((by - ay) / l) * weight * 0.5, e = 0.25;
       const q = [[ax - dx * e + dy, ay - dy * e - dx], [bx + dx * e + dy, by + dy * e - dx], [bx + dx * e - dy, by + dy * e + dx], [ax - dx * e - dy, ay - dy * e + dx]] as const;

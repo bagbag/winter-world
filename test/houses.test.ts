@@ -5,13 +5,14 @@ import { Geo } from '../src/view/geo.ts';
 import { drawHouse, shellOf, type Shell, type Sinks } from '../src/view/houses/index.ts';
 import { townSite } from '../src/view/houses/site.ts';
 import { TOWN } from '../src/view/houses/town.ts';
+import { clockwork } from '../src/view/houses/uhrenladen.ts';
 import { plantTrees } from '../src/view/nature.ts';
 
 const site = townSite(plantTrees());
 // Häuser mit eigener Hülle zeichnet ihr Areal, nicht dieser Baukasten.
 const houses = homes.filter((h) => !h.shell);
 const draw = (h: Shell, where = site) => {
-  const o: Sinks = { form: new Geo(), trim: new Geo(), near: new Geo(), wins: [], smokes: [], leaves: [], boards: [] };
+  const o: Sinks = { form: new Geo(), trim: new Geo(), near: new Geo(), wins: [], smokes: [], leaves: [], boards: [], clockwork: clockwork() };
   drawHouse(h, where, o, TOWN[h.id]);
   return { ...o, pts: (['form', 'trim', 'near'] as const).flatMap((k) => { const a = o[k].build().getAttribute('position').array; return Array.from({ length: a.length / 3 }, (_, i) => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!] as const); }) };
 };

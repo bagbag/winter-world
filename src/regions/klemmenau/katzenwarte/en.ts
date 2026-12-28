@@ -14,6 +14,7 @@ export default {
   'ABWEHRMATERIAL': 'CAT DEFENCES',
   'SCHUTZRAUM\nTee ab fünf': 'SHELTER\nTea from five',
   'KATZENLAGE': 'CAT LEVEL',
+  'Von hinten schläft sie immer': 'From the back she is always asleep',
   'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.': 'A telescope, a flag and a tin of fish. As long as the tower is lit, nothing has happened.',
   'Bitte freihalten. Sie kommt gern vorbei.': 'Please keep clear. She likes to drop by.',
 } satisfies Texte;

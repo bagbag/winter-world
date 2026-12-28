@@ -24,7 +24,7 @@ export const plan: RegionPlan = {
   walk: {
     nodes: {
       // Übergabe an die Nachbarn, siehe network.ts: Kopf des Mehlstegs, Ende des Fähranlegers
-      mehlsteg: [-119.5, 140], faehranleger: [178.7, 160],
+      mehlsteg: [-119.5, 141], faehranleger: [178.7, 160],
       winde: [wx + 1.4, wz + 5.4], kurbel: [wx + 3.9, wz + 2.2], haufen: [wx - 7.4, wz + 3.2],
       // Beide Enden des Stegs, noch auf dem Sand. Am östlichen schließt der Leuchtturm an.
       sandbank: [fx - 1, fz], sandsteg: [fx + FOOTBRIDGE.length + 0.9, fz],

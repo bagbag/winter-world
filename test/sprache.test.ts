@@ -61,6 +61,12 @@ test('Der rote Faden: fünfzehn Schilder ergeben in beiden Sprachen den ganzen S
   assert.deepEqual([...fehlt], []);
 });
 
+test('t: Kartenfelder, Kennzeichen und Tasten bleiben und fehlen nicht', () => {
+  stelle('en', EN);
+  for (const s of ['B4', 'OT-1', 'W-24', 'Q, E', 'G']) assert.equal(t(s), s);
+  assert.deepEqual([...fehlt], []);
+});
+
 test('beimWechsel ruft nach dem Wechsel und lässt sich abmelden', () => {
   const da: string[] = [], ab = beimWechsel(() => da.push(t('Schnee')));
   stelle('en', EN);

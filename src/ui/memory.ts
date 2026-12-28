@@ -1,6 +1,6 @@
 import type { Book, PersonId, Prefs, Ref, Store, StoryId, Volume } from '../contract.ts';
 
-const PREFS = 'tischrand.wahl', BOOK = 'tischrand.heft';
+const PREFS = 'tischrand.wahl', BOOK = 'tischrand.heft', FILM = 'tischrand.film';
 export const PREFS0: Prefs = {
   v: 2, sprache: 'auto', motion: 'system', quality: 'auto', captions: true, beacon: true, autoFilm: true, keys: true, sound: false, blur: 'dezent',
   volume: { gesamt: 0.8, musik: 0.8, umgebung: 0.8 },
@@ -15,6 +15,9 @@ const part = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinit
 const texts = <T extends string>(v: unknown): T[] => (Array.isArray(v) ? [...new Set(v.filter((q): q is T => typeof q === 'string'))] : []);
 const days = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 24))] : []);
 
+/** Film in Kapiteln: Vorlesetext an oder aus, was gesehen ist, und ob er beim ersten Herantreten schon einmal begann */
+export type FilmMemory = { readonly v: 1; readonly words: boolean; readonly begun: boolean; readonly seen: readonly string[] };
+
 /** Gruß und Weiche standen früher bei den Einstellungen und gehören heute der Welt. */
 export type Handover = { greeting: string; route: string };
 
@@ -22,7 +25,10 @@ export type Handover = { greeting: string; route: string };
 export class Memory {
   prefs: Prefs;
   book: Book;
+  film: FilmMemory;
   readonly handover: Handover | null;
+  /** Solange das gilt, nimmt das Heft nichts auf: Was in der Filmwelt geschieht, hat in der eigenen niemand entdeckt. */
+  sealed: () => boolean = () => false;
   private store: Store;
 
   constructor(store: Store) {
@@ -43,6 +49,8 @@ export class Memory {
       read: typeof b.read === 'string' ? b.read : '',
       finds: (Array.isArray(b.finds) ? b.finds : []).map(rec).filter((f) => typeof f.ref === 'string' && typeof f.day === 'number').map((f) => ({ ref: f.ref as Ref, day: f.day as number })),
     };
+    const f = this.read(FILM);
+    this.film = { v: 1, words: flag(f.words, true), begun: flag(f.begun, false), seen: texts(f.seen) };
     this.handover = old ? { greeting: typeof p.greeting === 'string' ? p.greeting : '', route: typeof p.route === 'string' ? p.route : '' } : null;
     if (old) {
       this.write(PREFS, this.prefs);
@@ -56,12 +64,19 @@ export class Memory {
     this.setPrefs({ volume: { ...this.prefs.volume, ...v } });
   }
   setBook(b: Partial<Omit<Book, 'v'>>): void {
+    if (this.sealed()) return;
     this.write(BOOK, (this.book = { ...this.book, ...b }));
+  }
+  setFilm(f: Partial<Omit<FilmMemory, 'v'>>): void {
+    this.write(FILM, (this.film = { ...this.film, ...f }));
+  }
+  sawChapter(id: string): void {
+    if (!this.film.seen.includes(id)) this.setFilm({ seen: [...this.film.seen, id] });
   }
   /** Trägt ein und meldet, ob es neu war. */
   add<K extends 'known' | 'met' | 'hints' | 'doors'>(key: K, value: Book[K][number]): boolean {
     const l = this.book[key] as readonly unknown[];
-    if (l.includes(value)) return false;
+    if (this.sealed() || l.includes(value)) return false;
     this.setBook({ [key]: [...l, value] });
     return true;
   }
@@ -69,7 +84,7 @@ export class Memory {
     if (this.book.recent[0] !== ref) this.setBook({ recent: [ref, ...this.book.recent.filter((r) => r !== ref)].slice(0, 5) });
   }
   find(ref: Ref, day: number): boolean {
-    if (this.book.finds.some((f) => f.ref === ref)) return false;
+    if (this.sealed() || this.book.finds.some((f) => f.ref === ref)) return false;
     this.setBook({ finds: [...this.book.finds, { ref, day }] });
     return true;
   }

@@ -33,7 +33,7 @@ path('garten:zwerge', [[21, 66.3], [26.2, 66.4]], 'gärten2');
 path('garten:grill', [[32.6, 66.5], [32.6, 67.8]], 'garten:zwerge');
 path('garten:igel', [[38.8, 66.4], [40.1, 67.2], [40.2, 68]], 'garten:zwerge');
 path('kante:west', [[-28.2, 66.4], [-28.2, 73]]);
-path('kante:mitte', [[-2.75, 66.4], [-2.75, 72.8]]);
+path('kante:mitte', [[-2.3, 66.4], [-2.3, 72.8]]);
 // See: am Westufer entlang zum Steg und zu Ansgar
 path('steg', [[62.4, 12.4], [62.4, 19.4], [60.8, 20.4], [55.8, 21.6], [54.5, 24], [54.3, 33], [54.5, 38], [57.2, 43.2], [60.3, 45.6]]);
 
@@ -49,7 +49,7 @@ path('dorfplatz', [[64.6, -20.7], [64.6, -21.8]]);
 path('sonnenterrasse', [[65.2, -20.8], [65.7, -18.9], [67, -18.7]]);
 path('alm', [[70.2, -18.5]], 'sonnenterrasse');
 path('übungshang', [[84, 4.9], [88.4, 2.2]]);
-path('skihütte', [[91, 1.3], [96, 0.3], [100.5, 1], [102.6, 1.4]], 'übungshang');
+path('skihütte', [[91, 1.5], [93.4, 1.5], [96, 0.7], [100.5, 1.8], [103.4, 1.9]], 'übungshang');
 const LINDEN: XZ = [9.6, -16.2];
 /** Rutsche im Schulhof (regions/stadt/post-schule/hof.ts): Fuß der Leiter, Podest, Auslauf */
 const SLIDE = { x: -39.05, foot: -5.75, top: -5.2, edge: -4.86, end: -2.25, high: 2.12, low: 0.2 } as const;
@@ -63,7 +63,7 @@ const ring: Stand[] = [0, -70, -103, -136, 191, 160].map((deg) => {
 });
 /** Bänke am Bahnsteig (regions/stadt/bahnhof/bahnsteig.ts) */
 const BENCHES = [-24.6, -22.9, -19.1, -17.1, -13.8, -5.2];
-const GRILL: readonly XZ[] = [[32.5, 69.5], [32.4, 71.8]];
+const GRILL: readonly XZ[] = [[32.6, 69.5], [33, 71.4], [33, 72.6]];
 /** Musikpavillon (regions/stadt/see/masse.ts) */
 const MUSIC: XZ = [96.4, 19.5];
 /** Bohlen des Stegs */
@@ -108,7 +108,7 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/bahnhof:fundbüro', kind: 'helfen', node: 'bahnhof', stay: [8, 20], hours: [7, 20.5], notes: ['holt einen Handschuh ab. Es ist wieder ein linker', 'gibt einen Schirm ab, der ihm nachgelaufen ist'], pose: 'steh', room: [{ at: [-3.95, 41.5], face: [-8, 41.5], via: [[-3.6, 39.6]] }] },
     { id: 'stadt/bahnhof:gepäck', kind: 'helfen', node: 'gleis0', stay: [7, 12], hours: [7, 20.5], notes: ['gibt einen Koffer ab, der tickt. Es ist ein Wecker'], pose: 'arbeit', room: at([[-25.55, 43.6]], [-25.55, 40], [[-25.65, 44.7]]) },
     // Kirchplatz und Lindenhof. Auf der linken Hälfte jeder Kirchbank liegt Schnee.
-    { id: 'stadt/altstadt:brunnenbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['sitzt am Brunnen und zählt die Eiszapfen', 'ruht die Füße aus'], room: [{ at: [-26.95, -18.2], face: [-26.95, -10], via: [[-24.95, -12.2], [-24.95, -16.2], [-26.2, -17], [-26.95, -17.6]], lift: 0.17 }] },
+    { id: 'stadt/altstadt:brunnenbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['sitzt am Brunnen und zählt die Eiszapfen', 'ruht die Füße aus'], room: [{ at: [-26.95, -18.2], face: [-26.95, -10], via: [[-24.4, -12.2], [-24.4, -16.2], [-26.2, -17], [-26.95, -17.6]], lift: 0.17 }] },
     { id: 'stadt/altstadt:turmbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['wartet, bis die Turmuhr schlägt', 'hört den Tauben zu'], room: [{ at: [-18.35, -16.05], face: [-10, -16.05], via: [[-19.2, -12.4], [-17.6, -14], [-17.6, -16.05]], lift: 0.17 }] },
     { id: 'stadt/altstadt:aushang', kind: 'schauen', node: 'kirche', stay: [6, 11], hours: [7, 20.5], notes: ['liest, wann Andacht ist', 'liest den Aushang bis zum Kleingedruckten'], room: at([[-26.3, -12.1], [-25.6, -12.1]], [-25.95, -13], [[-24, -11.6]]) },
     { id: 'stadt/altstadt:linde', kind: 'sitzen', node: 'linde', stay: [20, 45], hours: [8, 20.5], notes: ['sitzt unter der Linde. Die Katze war zuerst da', 'schaut den Lichtern in der Linde zu'], room: [-90, -45, 0].map((deg): Stand => {
@@ -123,7 +123,7 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/post-schule:rutsche', kind: 'spielen', node: 'schulhof', room: 1, stay: [22, 45], hours: [12.6, 17.8], notes: ['rutscht das Lineal hinunter. Noch einmal'], appeal: (p) => (child(p) ? 2 : 0), script: acts.rutsche },
     // Übungshang und Skihütte
     { id: 'stadt/seilbahn-piste:zaun', kind: 'schauen', node: 'übungshang', stay: [20, 40], hours: [8.6, 16.2], notes: ['schaut zu, wer stürzt', 'feuert die Skischule an'], room: at([[87.3, 1.5], [88.1, 1.4], [88.9, 1.3]], [90.5, -4]) },
-    { id: 'stadt/seilbahn-piste:hütte', kind: 'essen', node: 'skihütte', stay: [30, 60], hours: [10.5, 21.8], notes: ['trinkt etwas Warmes und fühlt sich sportlich', 'erzählt von einer Abfahrt, die immer steiler wird'], hold: 'becher', pose: 'steh', appeal: () => 1.6, room: at([[103.8, 0.1], [104.5, -0.1], [105.3, -0.05]], [106.3, 0.6]).map((s) => ({ ...s, lift: 0.22 })) },
+    { id: 'stadt/seilbahn-piste:hütte', kind: 'essen', node: 'skihütte', stay: [30, 60], hours: [10.5, 21.8], notes: ['trinkt etwas Warmes und fühlt sich sportlich', 'erzählt von einer Abfahrt, die immer steiler wird'], hold: 'becher', pose: 'steh', appeal: () => 1.6, room: at([[103.8, 0.1], [104.5, -0.1], [105.3, -0.05]], [106.3, 0.6], [[103.7, 0.6]]).map((s) => ({ ...s, lift: 0.22 })) },
     // Tischrand und Gärten
     { id: 'stadt/tischrand:führung', kind: 'schauen', node: 'pinzette', stay: [900, 900], hours: [9.5, 15.5], notes: ['erklärt: „Herkunft unbekannt, Zweck umstritten“'], hold: 'schirm', pose: 'wink', appeal: never, room: [tour(-0.05, 3.4, [TWEEZERS[0] + 3, TWEEZERS[1] - 5])] },
     { id: 'stadt/tischrand:gruppe', kind: 'schauen', node: 'pinzette', stay: [900, 900], hours: [9.5, 15.5], notes: ['fotografiert das Große Ding', 'fragt, ob man es anfassen darf', 'tippt auf Außerirdische', 'findet es kleiner als im Prospekt'], appeal: never, room: [1, 2, 3, 4, 5].map((i) => tour(0.55 + i * 0.42, 4.3, TWEEZERS)) },

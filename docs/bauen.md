@@ -37,9 +37,28 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **5. Leben.** Angebote und Tagespläne der Stadt stehen in `sim/town.ts`, ihre Figuren in `sim/people.ts`. Eine Bank ohne Angebot bleibt leer.
 
+**Griffe** (was man antippen darf), Vorbild `src/regions/stadt/altstadt`:
+
+- `things` in `plan.ts` sagt, wo er sitzt. `at` liegt vor dem Bau, nicht in ihm, sonst gilt er als verdeckt. `also` nennt weitere Stellen, `reach` die Größe. Messing gehört auf dunkles Eisen, Lebendiges und Großes bekommt `brass: false`.
+- `griffe.ts` sagt unter derselben Kennung, was geschieht (`Griff` in `regions/contract.ts`), und steht in `regions/all-griffe.ts`. Ohne Tipp muss die Welt genau dieselbe bleiben: kein Zufall, kein Eingriff in Abläufe.
+- `build.ts` liest `griff(w, id)` aus `sim/griffe.ts` und leitet die Stellung daraus ab. `eye.calm` heißt: kleiner ausschlagen, nichts fliegen lassen.
+- `cues` in `sound.ts` gibt ihm unter derselben Kennung seinen Klang. `test/griffe.test.ts` prüft, dass keiner wirkungslos oder stumm ist.
+
 **6. Eintragen** in `plan.ts` und `build.ts` der Region, Filmeinstellungen in deren `film.ts`. Bis die Handlisten entfallen (siehe [offen.md](offen.md)), Neues auch in `view/flora/keep.ts` nachtragen, in der Stadt zusätzlich in `view/camera/solids.ts`. Sonst fährt die Kamera hinein oder es wächst ein Baum hindurch.
 
-**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/abstand.test.ts` (nichts steht auf Wegen, Plätzen, Straßen und Gleisen; was dort stehen soll, kommt mit Grund in die Liste der Ausnahmen), `test/budget.test.ts` (Aufwand), dann Bilder nach [qualitaet.md](qualitaet.md).
+**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/abstand.test.ts` (nichts steht auf Wegen, Plätzen, Straßen und Gleisen; was dort stehen soll, kommt mit Grund in die Liste der Ausnahmen), `test/freiraum.test.ts` (dasselbe an den gebauten Körpern: Pfosten, Schilder, Bäume; ein Test je Region, also mit `--test-name-pattern=<region>`), `test/budget.test.ts` (Aufwand), dann Bilder nach [qualitaet.md](qualitaet.md).
+
+## Ein Kapitel für den Film
+
+Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, die Einstellungen stehen in den `film.ts` der Areale. Die **Folge** (`src/folge`) erzählt eine Geschichte in Kapiteln, jedes in einer frischen Welt. Vorbild ist `folge/eilig.ts`.
+
+1. **Lage und Vorlauf:** `lage` setzt Uhr und Wetter vor dem ersten Schritt, `vorlauf` rechnet bis zum ersten Bild voraus. Figuren werden nicht verschoben: Stunde und Vorlauf so wählen, dass sie von selbst dort sind. Höchstens etwa 90 s, sonst wartet man vor dem Kapitelbild.
+2. **Auslöser** (`wenn`) beschreiben einen Zustand, der eine Weile gilt, nie einen Augenblick und nie den Wortlaut einer Notiz. Jeder braucht `frist` und `ersatz`, denn die Welt läuft, wie sie will.
+3. **Blick:** auf Kinderhöhe, nah, das Gesicht zu sehen. `figur` sagt der Prüfung, wer mindestens ein Viertel der Bildhöhe füllen soll. Hochkant rückt sie von selbst in die Mitte, was am Rand geschieht, fällt dort weg. Gegen Wände schützt niemand, jeder Blick wird im Bild geprüft.
+4. **Text:** ein kurzer Satz, Englisch gleich daneben in `<folge>.en.ts`.
+5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet), beide aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit und hochkant.
+
+Mit `pause`, `nach` und `schnitt` kann auch das Ruhebild jemanden über mehrere Einstellungen verfolgen, siehe `regions/stadt/bahnhof/film.ts`. Mit `erste` markierte Einstellungen eröffnen es.
 
 ## Eine Region einschalten
 
@@ -50,9 +69,9 @@ Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei 
 1. **Areale vollständig**, jedes nach der Anleitung oben. Hilfslichter und Probeböden sind entfernt.
 2. **`plan.ts` der Region**: `key`, `plots`, `districts`, dazu Orte, Grundflächen und Wege zwischen den Arealen. `budget` begrenzt, was dort gebaut wird, `trail` gibt den Fußwegen Farbe und Breite.
 3. **`build.ts` der Region**: dieselben Schlüssel in `districts`, dazu die Bauten der Region.
-4. **Boden**: Ebene Bauflächen stehen in `world/table/ways.ts`, das Relief in `world/table/height.ts`. Sockel und Boden müssen zusammenpassen.
+4. **Boden**: Ebene Bauflächen stehen in `world/table/ways.ts`, das Relief in `world/table/height.ts`. Sockel und Boden müssen zusammenpassen. Ton und Deckung stehen in `world/table/ground.ts`, das Muster des Belags in `view/floors.ts`.
 5. **Anschlüsse**: Wege enden an den `gates` und an den Fußwegen in `regions/network.ts`. Einen Fußweg über den Ring trägt zusätzlich `ringGates` in `world/table/network.ts` ein, sonst fehlt die Schranke.
 6. **Einschalten**: je eine Zeile in `all-plans.ts`, `all-views.ts`, `all-lives.ts` und `all-sounds.ts` unter `regions/`, Filmeinstellungen in `all-shots.ts`. Dort braucht die Region mindestens einen Auftakt (`Shot.auftakt`): ein Fernbild, das zu jeder Zeit geht und in freier Luft liegt, denn dorthin fliegt die Kamera. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
-7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/abstand.test.ts`, `test/budget.test.ts` und alle `test/sim*.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
+7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/abstand.test.ts`, `test/freiraum.test.ts`, `test/budget.test.ts` und alle `test/sim*.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
 
 Eine Region erscheint erst, wenn sie Landschaft, Fernbild, Ortskern, Bewohner, Ablauf, Klang und Nachtlicht hat. Bis dahin ist die rohe Platte das bessere Bild: Der Erbauer ist eben noch nicht so weit.

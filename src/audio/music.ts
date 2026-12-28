@@ -169,6 +169,8 @@ export class Conductor {
   tick(w: World, now: number, until: number, dt: number): void {
     this.clock = now;
     if (this.free < 0) this.free = now + 4;
+    // In einer Folge kommt die Musik von der Regie.
+    if (this.scape.regie) return this.stop(0.2);
     if (!this.voice) {
       if (now < this.free) return;
       if (this.next) this.begin(w);

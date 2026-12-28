@@ -2,14 +2,14 @@ import type { Credit, CreditGroup } from '../contract.ts';
 import { t } from '../sprache/index.ts';
 import { h, text } from './dom.ts';
 
-/** Namen von Werken und Urhebern und Lizenztexte bleiben, wie sie sind. */
+/** Namen von Werken und Urhebern und Lizenztexte bleiben, wie sie sind. Nur was wir selbst beschreiben (`described`), wird übersetzt. */
 const fremd = (s: string) => document.createTextNode(s);
 /** Vorlesetext mit fremdem Titel, an `h` vorbei: Sonst würde aus dem Lied „Nachtwache“ der Beruf. */
 const benannt = <E extends HTMLElement>(e: E, label: string): E => (e.setAttribute('aria-label', label), e);
 
 const link = (href: string, word: string | Node, label: string) => benannt(h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, word), `${label} (${t('neuer Tab')})`);
 const entry = (c: Credit): HTMLElement => h('li', {},
-  h('b', {}, fremd(c.title)), h('p', {}, fremd(c.author)), h('small', {}, c.edit ? `Bearbeitet: ${c.edit}` : 'Unverändert übernommen'),
+  h('b', {}, fremd(c.title)), h('p', {}, c.described ? c.author : fremd(c.author)), h('small', {}, c.edit ? `Bearbeitet: ${c.edit}` : 'Unverändert übernommen'),
   h('div', {}, link(c.source, 'Quelle', `${t('Quelle')}: ${c.title}`), c.licenceUrl ? link(c.licenceUrl, fremd(c.licence), `${t('Lizenz')}: ${c.licence}`) : h('span', {}, fremd(c.licence))),
   c.notice ? h('details', {}, h('summary', {}, 'Lizenztext'), benannt(h('pre', { tabindex: '0' }, fremd(c.notice)), `${t('Lizenztext')}: ${c.title}`)) : null);
 

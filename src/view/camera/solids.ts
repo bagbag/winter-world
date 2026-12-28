@@ -20,6 +20,7 @@ import { TOWN } from '../houses/town.ts';
 import { PLACES, POSTS } from '../rolling/trackwork.ts';
 import type { Hollow, Solid, Terrain } from './sight.ts';
 import { carAt, trainAt } from './subjects.ts';
+import { roehren } from '../table/roehren.ts';
 import type { ViewWall } from './walls.ts';
 
 export type TreeSpot = { readonly x: number; readonly z: number; readonly s: number; readonly kind: number };
@@ -123,6 +124,11 @@ function landmarks(): Solid[] {
     const ry = Math.atan2(p.dx, p.dz), L = from(p.x + p.dx * 0.6, p.z + p.dz * 0.6, ry);
     for (const s of [-1, 1]) out.push(box(...L(s * 3.4, 0), 3.4, 1.2, -0.3, 7.5, ry));
     out.push(box(...L(0, 0), 9.6, 1.2, 3.7, 7.6, ry));
+  }
+  for (const p of roehren.filter((r) => r.art === 'gips').flatMap((r) => r.mund)) {
+    const ry = Math.atan2(p.dx, p.dz), L = from(p.x + p.dx * 0.7, p.z + p.dz * 0.7, ry);
+    for (const s of [-1, 1]) out.push(box(...L(s * 2.45, 0), 1.9, 1.5, p.y - 0.3, p.y + 4.5, ry));
+    out.push(box(...L(0, 0), 7.2, 1.5, p.y + 3.7, p.y + 7.3, ry));
   }
   // Seilbahn: Talstation mit Maschinenturm, Bahnsteig und Wärterhäuschen im Bergdorf, Schindelpilz auf dem Gipfel, Skihütte
   const tilt = Math.atan2(TAL.x - MITTE.x, TAL.z - MITTE.z), V = from(TAL.x, TAL.z, tilt), Q = from(MITTE.x, MITTE.z, tilt), my = MITTE.y, gy = GIPFEL.y;

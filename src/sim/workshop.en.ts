@@ -23,7 +23,6 @@ export default {
   'ein Schaukelpferd': 'a rocking horse',
   'gibt dem Drachen seine Schnur': 'giving the kite its string',
   'bindet eine Schleife und verrät nicht, was drin ist': 'tying a bow, and not telling what’s inside',
-  'drückt das Siegel auf. Jetzt wird nicht mehr geguckt': 'pressing on the seal. No more peeking',
   'lässt den Teddy hüpfen. Er lacht nicht, das ist normal': 'making the teddy hop. He isn’t laughing. That’s normal',
   'lässt die Eisenbahn Kurven fahren. Sie ist pünktlich': 'taking the toy train round the bends. It’s on time',
   'zählt mit, wie oft sich der Kreisel dreht': 'counting how often the top goes round',

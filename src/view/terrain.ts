@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GRID, GX, GZ, HALF_X, HALF_Z, heights } from '../world/layout.ts';
+import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { paint } from './material.ts';
 import type { View } from './view.ts';
 
@@ -16,6 +16,7 @@ const SOFT = 3;
 
 /** Höhen und Normalen als Texturen; die Normale steht fest und springt deshalb bei keinem Stufenwechsel. */
 function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
+  const heights = allHeights();
   const height = new THREE.DataTexture(heights, GX, GZ, THREE.RedFormat, THREE.FloatType);
   const n = new Uint16Array(GX * GZ * 2), h = THREE.DataUtils.toHalfFloat;
   for (let b = 0; b < GZ; b++)
@@ -35,7 +36,7 @@ function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
 
 /** Größte Abweichung der gröberen Stufe von der Höhenkarte, je Kachel */
 function errors(step: number): Float32Array {
-  const out = new Float32Array(NX * NZ);
+  const out = new Float32Array(NX * NZ), heights = allHeights();
   if (step === 1) return out;
   for (let tz = 0; tz < NZ; tz++)
     for (let tx = 0; tx < NX; tx++) {
@@ -61,6 +62,7 @@ function errors(step: number): Float32Array {
 
 /** Größte Abweichung der gröberen Stufe auf den Kachelgrenzen: `x` auf denen längs z, `z` auf denen längs x. Nur dort können Spalten klaffen. */
 function seams(step: number): { x: Float32Array; z: Float32Array } {
+  const heights = allHeights();
   const line = (from: number, by: number, n: number): number => {
     let worst = 0;
     for (let a = 0; a < n; a += step) {
@@ -169,6 +171,7 @@ export class Terrain {
       this.group.add(mesh, caster);
       this.levels.push({ mesh, geometry: seen.geometry, at: seen.at, shadow: cast.geometry, shadowAt: cast.at });
     }
+    const heights = allHeights();
     for (let z = 0; z < NZ; z++)
       for (let x = 0; x < NX; x++) {
         let lo = Infinity, hi = -Infinity;

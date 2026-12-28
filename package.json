@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.ts",
-    "browser": "node tools/browser.mjs"
+    "browser": "node tools/browser.mjs",
+    "bild": "node tools/bild.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^6.0.0",

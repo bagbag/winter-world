@@ -19,9 +19,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
  * Hier fehlt das Englische noch, oder das Freischalten steht aus: Solange eine Zeile bleibt, ist der Umschalter verborgen. Fehlendes und Verwaistes wird nur gezählt, es macht nichts rot. Ist ein Ordner übersetzt, streicht
  * der Koordinator seine Zeile. `src/*.ts` meint nur die Dateien direkt in `src`. Neue Ordner daneben sind von Anfang an streng.
  */
-export const OFFEN = [
-  'src/ui',
-];
+export const OFFEN = [];
 const ordner = (datei) => datei.slice(0, datei.lastIndexOf('/'));
 const unter = (datei, stelle) => (stelle.endsWith('/*.ts') ? ordner(datei) === stelle.slice(0, -5) : datei === stelle || datei.startsWith(`${stelle}/`));
 
@@ -41,7 +39,7 @@ function istTechnik(s, klar, feld, vorlage) {
     // Pfade und Kennungen, aber nicht „Häkel-Hanne“
     || (/^[a-z0-9äöüß]+([/:_.#-][\wäöüß{}-]*)+$/i.test(s) && !/^\p{Lu}\p{Ll}+-\p{Lu}\p{Ll}+$/u.test(s))
     // Stile, Zeichnungen, Shader
-    || (!vorlage && /[{};]\s*$/.test(s)) || /^\s*(#|\.|<|M\d)|gl_|vec[234]|sans-serif|serif|translate|\brgb|\d+px|http/.test(klar) || /\n\s*(\/\/|float|if|uniform)/.test(s);
+    || (!vorlage && /[{};]\s*$/.test(s)) || /^\s*(#|\.|<|M\d)|gl_|vec[234]|sans-serif|serif|translate|\brgb|\d+px|http/.test(klar) || /\n\s*(\/\/|float|if|uniform)|^\s*(uniform|varying) \w+ |&&|\bsmoothstep\(/.test(s);
 }
 
 /** Alle Texte einer Datei. `sicher: false` heißt: kann Text sein, zählt aber nicht als fehlend. */

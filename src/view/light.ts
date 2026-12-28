@@ -19,7 +19,7 @@ export class Mood {
   readonly mist = new THREE.Color();
   readonly haze = new THREE.Color();
   exposure = 1;
-  /** Sonnenflecken und Tageshelle im Zimmer */
+  /** Flecken von Sonne oder Mond und Tageshelle im Zimmer */
   readonly roomSun = new THREE.Color();
   readonly roomSky = new THREE.Color();
   /** Himmel vor den Fenstern des Zimmers: oben, am Horizont */
@@ -53,7 +53,9 @@ export class Mood {
     this.haze.setRGB(lerp(0.03, 0.42, day), lerp(0.042, 0.5, day), lerp(0.08, 0.64, day)).lerp(new THREE.Color(0.72, 0.44, 0.34), glow * 0.5);
     this.exposure = lerp(1.32, 1 + veil * 0.12, smooth(0, 0.5, day));
     const d = smooth(0.02, 0.7, day);
-    this.roomSun.copy(this.sun).multiplyScalar(1.5 * d * clear);
+    // Nachts zeichnet der Mond die Fenster auf die Dielen; er kommt und geht mit seinem Licht auf dem Tisch.
+    if (day > 0.01) this.roomSun.copy(this.sun).multiplyScalar(1.5 * d * clear);
+    else this.roomSun.setRGB(0.3, 0.435, 0.78).multiplyScalar(this.sunPower);
     this.roomSky.copy(this.sky).lerp(new THREE.Color(1, 0.86, 0.68), 0.42 + 0.25 * clear).multiplyScalar(d * lerp(0.95, 0.8, veil));
     this.outTop.setRGB(0.008, 0.016, 0.05).lerp(new THREE.Color().setRGB(lerp(0.2, 0.55, veil), lerp(0.4, 0.61, veil), lerp(0.78, 0.7, veil)), d);
     this.outLow.setRGB(0.02, 0.035, 0.09).lerp(new THREE.Color().setRGB(lerp(0.62, 0.66, veil), lerp(0.76, 0.7, veil), lerp(0.92, 0.76, veil)), d).lerp(new THREE.Color(1.0, 0.45, 0.2), smooth(0.02, 0.3, day) * low * clear * 0.75);

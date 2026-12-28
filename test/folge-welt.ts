@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+import { Ablauf, type Bild } from '../src/folge/ablauf.ts';
+import { eiligsNacht } from '../src/folge/eilig.ts';
+import { richte } from '../src/folge/erzaehler.ts';
+import type { Kapitel } from '../src/folge/typen.ts';
+import { Shown } from '../src/shown.ts';
+import { World } from '../src/sim/world.ts';
+import { Vorlauf } from '../src/vorlauf.ts';
+
+/** Öffnungswinkel wie in session.ts: am Rechner, hochkant. Unten liegt der Textstreifen. */
+const SCHIRME = [{ fov: 32, seite: 1280 / 720, frei: 0.85 }, { fov: 46, seite: 390 / 844, frei: 0.75 }];
+type Schnitt = { id: string; t: number; ersatz: boolean; text: string | null };
+
+/** Spielt ein Kapitel ohne Bild und misst in jedem Schritt, was die Kamera sähe. */
+function spiele(k: Kapitel, je?: (b: Bild, w: World, a: Ablauf) => void, schritt = (w: World, a: Ablauf): void => { a.schritt(w); w.step(1 / 30); }): { schnitte: Schnitt[]; ende: number } {
+  const w = new Vorlauf(k.lage, k.vorlauf, k.ablauf).finish(), schnitte: Schnitt[] = [];
+  const a = new Ablauf(k, false, true, { bild: (b) => schnitte.push({ id: b.e.id, t: w.time - k.vorlauf, ersatz: b.ersatz, text: null }), text: (text) => (schnitte.at(-1)!.text = text) });
+  for (let i = 0; i < 400 * 30 && !a.fertig; i++) {
+    schritt(w, a);
+    if (a.bild) je?.(a.bild, w, a);
+  }
+  assert.ok(a.fertig, `Kapitel ${k.id} kommt nicht zum Schluss`);
+  return { schnitte, ende: w.time - k.vorlauf };
+}
+
+/** Prüft ein Kapitel: Jedes hat seine eigene Datei, damit jede für sich kurz bleibt. */
+export function prüfe(id: string): void {
+  const k = eiligsNacht.kapitel.find((q) => q.id === id)!;
+  test(`Kapitel ${k.id} „${k.titel}“: jeder Moment kommt vor seiner Frist, die Hauptfigur ist groß im Bild`, () => {
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), da = new Map<string, number>();
+    const cams = SCHIRME.map((s) => new THREE.PerspectiveCamera(s.fov, s.seite, 0.1, 500));
+    const { schnitte, ende } = spiele(k, (b, w, a) => {
+      const f = b.e.figur?.(w);
+      if (!f) return;
+      da.set(b.e.id, (da.get(b.e.id) ?? 0) + 1);
+      cams.forEach((cam, i) => {
+        richte(b, a.anteil(w), w, cam.aspect < 1, pos, look);
+        cam.position.copy(pos);
+        cam.lookAt(look);
+        cam.updateMatrixWorld();
+        const fuß = new THREE.Vector3(f.x, f.y, f.z).project(cam), hut = new THREE.Vector3(f.x, f.y + f.hoch, f.z).project(cam);
+        const groß = (hut.y - fuß.y) / 2 / SCHIRME[i]!.frei, drin = Math.abs(hut.x) < 0.95 && fuß.z < 1;
+        if (groß < 0.25 || !drin) klein.set(`${b.e.id}/${i}`, (klein.get(`${b.e.id}/${i}`) ?? 0) + 1);
+      });
+    });
+    assert.deepEqual(schnitte.map((s) => s.id), k.einstellungen.map((e) => e.id));
+    assert.deepEqual(schnitte.filter((s) => s.ersatz), []);
+    for (const [i, s] of schnitte.entries()) assert.equal(s.text, k.einstellungen[i]!.text, s.id);
+    assert.ok(ende > 24 && ende < 75, `${ende.toFixed(0)} s`);
+    // Wer hineinläuft, darf kurz am Rand sein.
+    for (const [was, n] of klein) assert.ok(n / da.get(was.split('/')[0]!)! < 0.25, `${was}: ${n} von ${da.get(was.split('/')[0]!)} Schritten zu klein oder nicht im Bild`);
+  });
+
+  test(`Kapitel ${k.id}: jeder Ersatz greift, wenn sein Augenblick ausbleibt`, () => {
+    // Alle bleiben im selben Durchgang aus: Jeder muss für sich weiterführen.
+    const { schnitte } = spiele({ ...k, einstellungen: k.einstellungen.map((e) => (e.wenn ? { ...e, wenn: () => false } : e)) });
+    for (const e of k.einstellungen.filter((q) => q.wenn)) {
+      const s = schnitte.find((q) => q.id === e.id), { ersatz = 'auslassen' } = e;
+      if (typeof ersatz === 'object' && 'text' in ersatz) assert.deepEqual([s?.ersatz, s?.text], [true, ersatz.text], e.id);
+      else assert.equal(s, undefined, e.id);
+    }
+  });
+}
+
+/** Der Film rechnet beim Zeigen feiner als beim Vorrechnen. Jede Szene muss trotzdem gleich eintreten; tut sie es nicht, hängt eine Bedingung an einem zu kurzen Augenblick. */
+export function prüfeSchritt(id: string): void {
+  const k = eiligsNacht.kapitel.find((q) => q.id === id)!;
+  test(`Kapitel ${id}: gezeigt wie vorgerechnet, jede Szene tritt gleich ein`, () => {
+    const shown = new Shown(new World());
+    let läuft: Ablauf | null = null;
+    const grob = spiele(k), fein = spiele(k, undefined, (w, a) => {
+      if (läuft !== a) shown.show(w, () => a.schritt(w));
+      läuft = a;
+      shown.advance(1 / 30);
+    });
+    const was = (l: typeof grob) => l.schnitte.map(({ id, ersatz, text }) => ({ id, ersatz, text }));
+    assert.deepEqual(was(fein), was(grob));
+    const weit = Math.max(Math.abs(fein.ende - grob.ende), ...fein.schnitte.map((s, i) => Math.abs(s.t - grob.schnitte[i]!.t)));
+    assert.ok(weit < 0.25, `${weit.toFixed(2)} s auseinander`);
+  });
+}

@@ -404,7 +404,10 @@ export class FolkView {
     const it = this.known[hold];
     if (!it || (t.level === 2 && !it.far)) return;
     const g = t.grip;
-    if (hold === 'koffer' && t.act === 'schuh') W.makeTranslation(-0.34, KOFFER, -0.02);
+    if (hold === 'wunschbrief') {
+      this.hang(t, base, 'koffer');
+      W.compose(P.set(g.l[0]!, g.l[1]!, g.l[2]!), Q4.setFromEuler(E.set(0, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
+    } else if (hold === 'koffer' && t.act === 'schuh') W.makeTranslation(-0.34, KOFFER, -0.02);
     else if (it.on === 'brust') lay(g.chest);
     else if (it.on === 'kopf') lay(g.head);
     else if (it.on === 'boden') W.identity();

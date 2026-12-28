@@ -5,6 +5,8 @@ import type { Folk, Look } from './look.ts';
 import { DECKE, HOLZ, METALL, type Pen, STEIN, bulb, hoop, plate, rod } from './pen.ts';
 import type { Site } from './pen.ts';
 import { roofFace } from './roof.ts';
+import type { Geo } from '../geo.ts';
+import { shopCat } from './uhrenladen.ts';
 
 const SNOW = 0xe6edf6, WOOD = 0x8a6242, IRON = 0x2b2f33;
 type Thing = (p: Pen, r: Rng) => void;
@@ -57,13 +59,14 @@ const pots: Thing = (p, r) => {
     if (r() < 0.6) p.near.cone(0.1, 0.3, i * 0.24, 0.15, 0.15, 0x2c5b38, {}, 6);
   }
 };
-export const cat: Thing = (p, r) => {
-  const g = p.near, c = [0x26232a, 0xb8692f, 0xd9d2c6, 0x6b6468][Math.floor(r() * 4)]!;
+export const cat: Thing = (p, r) => catShape(p.near, [0x26232a, 0xb8692f, 0xd9d2c6, 0x6b6468][Math.floor(r() * 4)]!);
+/** Sitzende Katze, schaut nach +z */
+export function catShape(g: Geo, c: number): void {
   g.ball(0.1, 0, 0.1, 0.15, c, { sy: 1.3, snow: 0 }, 7);
   g.ball(0.072, 0, 0.29, 0.18, c, { snow: 0 }, 7);
   for (const s of [-1, 1]) g.cone(0.03, 0.06, s * 0.042, 0.33, 0.17, c, { snow: 0 }, 4), bulb(g, 0.012, s * 0.028, 0.3, 0.245, 0xd9b23a, 0.4);
   rod(g, [0.08, 0.03, 0.12], [0.2, 0.03, 0.22], 0.022, c, { snow: 0 });
-};
+}
 const milk: Thing = (p) => {
   p.near.box(0.3, 0.12, 0.2, 0, 0, 0.15, 0x7a7f86, METALL);
   for (const x of [-0.08, 0.08]) p.near.cyl(0.03, 0.045, 0.22, x, 0.03, 0.15, 0xf2f0ea, { snow: 0 }, 7);
@@ -122,7 +125,7 @@ export function doorstep(p: Pen, l: Look, F: Frame, r: Rng): void {
     else if (role !== 'bäckerei') number(p, no, -0.72, 1.36);
     if (role !== 'post') letterbox(p, -0.72, 0.84, shade(l.doorC, 1.15));
     if (role === 'gasthof' || role === 'post' || role === 'bäckerei' || role === 'schule' || role === 'club') return;
-    if (l.shop) return void p.at(-0.95, 0, 0.12, 0, () => (l.folk === 'katze' || l.folk === 'ordnung' ? cat : l.folk === 'garten' ? pots : broom)(p, r));
+    if (l.shop) return void p.at(-0.95, 0, 0.12, 0, () => (l.shop === 'uhren' ? shopCat : l.folk === 'katze' || l.folk === 'ordnung' ? cat : l.folk === 'garten' ? pots : broom)(p, r));
     const things = DOORSTEP[l.folk], xs = [-1.32, Math.min(S / 2 - 0.45, 1.45), -Math.min(S / 2 - 0.4, 2.2)];
     things.forEach((t, i) => {
       p.at(xs[i]!, 0.0, 0.09, 0, () => t(p, r));

@@ -29,6 +29,8 @@ export interface Ui {
   /** Fehlt, solange es nur eine Sprache gibt */
   readonly language: ((l: Prefs['sprache']) => void) | undefined;
   photo(): void;
+  /** Kachel „Film“: zeigt die Kapitel, wo es welche gibt, sonst das Ruhebild */
+  film(): void;
   hide(): void;
   surprise(): void;
   readPaper(): void;

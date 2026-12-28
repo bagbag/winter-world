@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOURCES, TAKES } from '../src/audio/takes.ts';
 import type { Store } from '../src/contract.ts';
-import { recordings } from '../src/credits/recordings.ts';
+import { DESCRIBED, recordings } from '../src/credits/recordings.ts';
 import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
 import { insetsOf, seat, spread, tuck } from '../src/ui/layout.ts';
 import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
@@ -52,6 +52,28 @@ test('das Heft merkt sich Neues einmal und verliert beim Leeren nur den Inhalt',
   assert.deepEqual(m.book.recent, ['ort:f', 'ort:e', 'ort:d', 'ort:c', 'ort:a']);
   m.clearBook();
   assert.deepEqual(m.book, { ...BOOK0, hints: ['ziehen'] });
+});
+
+test('im Film bleibt das Heft, wie es war, nur gesehene Kapitel kommen dazu', () => {
+  const s = store(), m = new Memory(s);
+  m.add('known', 'person:eilig');
+  m.find('ort:see', 4);
+  const before = { ...s.data }, book = m.book;
+  let film = true;
+  m.sealed = () => film;
+  assert.equal(m.add('known', 'person:wanda'), false);
+  assert.equal(m.add('met', 'geschichte:zug'), false);
+  assert.equal(m.add('hints', 'tippen'), false);
+  assert.equal(m.find('ort:bahnhof', 9), false);
+  m.visit('ort:bahnhof');
+  m.setBook({ read: 'Tag 9' });
+  assert.deepEqual(m.book, book);
+  assert.deepEqual(s.data, before);
+  m.sawChapter('1');
+  assert.deepEqual(Object.keys(s.data).filter((k) => s.data[k] !== before[k]), ['tischrand.film']);
+  assert.deepEqual(new Memory(s).film.seen, ['1']);
+  film = false;
+  assert.equal(m.find('ort:bahnhof', 9), true);
 });
 
 test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
@@ -106,6 +128,11 @@ test('Mitwirkende: jede verwendete Aufnahme steht genau einmal da, mit allem, wa
     assert.match(c.source, /^https:/);
     if (c.licence.startsWith('CC ')) assert.match(c.licenceUrl ?? '', /^https:\/\/creativecommons\.org\//, c.title);
   }
+});
+
+test('Mitwirkende: übersetzt werden nur unsere eigenen Beschreibungen, und jede kommt noch vor', () => {
+  const all = recordings().flatMap((g) => g.items);
+  assert.deepEqual([...new Set(all.filter((c) => c.described).map((c) => c.author))].sort(), [...DESCRIBED].sort());
 });
 
 test('Regionsschilder: alle neun bleiben im Bild, überdecken weder einander noch die Leiste', () => {

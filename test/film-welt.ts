@@ -10,11 +10,17 @@ import type { RegionKey } from '../src/world/table/regions.ts';
 export const reel = makeShots(), DT = 1 / 20;
 const region = (id: string): RegionKey => (Object.keys(reel) as RegionKey[]).find((k) => reel[k]!.some((s) => s.id === id))!;
 
+/** Stellt die Uhr und lässt die Welt sich eine halbe Minute lang einfinden, statt den halben Tag durchzurechnen. */
+export function um(w: World, hour: number): void {
+  w.hour = hour;
+  for (let i = 0; i < 300; i++) w.step(0.1);
+}
+
 /** Lässt den Film laufen und nennt die Gegenden in ihrer Reihenfolge. */
 export function play(minutes: number, still: boolean, each: (o: { film: Director; w: World; cam: THREE.PerspectiveCamera; from: THREE.Vector3; crowded: () => boolean; t: number }) => void): RegionKey[] {
   const w = new World(), set = citySetting(new Shown(w)), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), film = new Director(reel, new FilmGuard(set), makeRng(11)), from = new THREE.Vector3(), seen: RegionKey[] = [];
   film.still = still;
-  while (w.hour < 8 || w.hour > 9) w.step(0.1);
+  um(w, 8);
   film.cut(w);
   for (let t = 0; t < minutes * 60; t += DT) {
     w.step(DT);

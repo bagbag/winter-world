@@ -142,9 +142,12 @@ const coat = new THREE.Color(), hat = new THREE.Color(), hair = new THREE.Color(
 const HAIR = [0xc9803a, 0x6b3f22, 0xe2b45a, 0x8a3a20];
 const HOLD = new Set<ElfHold>(['becher', 'besen', 'laterne', 'buch', 'ölkanne', 'klemmbrett', 'schaufel', 'löffel', 'pinsel', 'hammer']);
 
-/** Einen Wichtel aus Einzelteilen aufstellen. `paint` färbt den Pinsel. */
-export function putElf(out: Puppets, e: Elf, time: number, still: boolean): void {
-  const pose: ElfPose = e.act ?? e.pose, t = e.phase, s = e.size;
+/** In der Fabrik sind Wichtel größer als draußen, damit man sie von weitem sieht. Der Kittel wächst nur nach oben, sonst streiften sie einander im Gang. */
+export const TALLER = 1.28;
+const SLIM = 0.8;
+/** Einen Wichtel aus Einzelteilen aufstellen. `grow` macht ihn größer, ohne ihn breiter zu machen. */
+export function putElf(out: Puppets, e: Elf, time: number, still: boolean, grow = 1): void {
+  const pose: ElfPose = e.act ?? e.pose, t = e.phase, s = e.size * grow, slim = grow > 1 ? SLIM : 1;
   const walk = pose === 'geh', sit = pose === 'sitz' || pose === 'reitet', lie = pose === 'liegt';
   const hold: ElfHold = e.act === 'trinkt' ? 'becher' : e.act ? '' : e.hold;
   coat.setHSL(e.hue, 0.52, 0.4 + ((e.id * 7) % 5) * 0.025);
@@ -267,7 +270,7 @@ B.makeBasis(LX, LY, LZ).scale(L.setScalar(s)).setPosition(e.x + 0.6 * s, e.y + 0
   } else mat(B, e.x, y, e.z, lean, e.heading, roll, s);
   const add = (name: string, m: THREE.Matrix4, c?: THREE.Color) => out.put(name, T.multiplyMatrices(B, m), c);
   if (!lie) {
-    add('rumpf', mat(A, 0, 0, 0), coat);
+    add('rumpf', mat(A, 0, 0, 0, 0, 0, 0, slim, 1, slim), coat);
     if (e.post || e.job.includes('köchin') || e.job.includes('meister')) add('schürze', A);
     add('bein', mat(A, 0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, ll, 0, pose === 'reitet' ? 0.5 : 0));
     add('bein', mat(A, -0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, rl, 0, pose === 'reitet' ? -0.5 : 0));

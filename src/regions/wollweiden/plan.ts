@@ -18,11 +18,11 @@ export const plan: RegionPlan = {
   ],
   decks: [...decks, { area: { x: BRÜCKE.x, z: BRÜCKE.z, ry: BRÜCKE.ry, w: 2 * BRÜCKE.foot, d: 2.1 }, height: (x, z) => BRÜCKE.y + stepY((x - BRÜCKE.x) * Math.cos(BRÜCKE.ry) - (z - BRÜCKE.z) * Math.sin(BRÜCKE.ry)) }],
   walk: {
-    nodes: { 'brücke-nord': [-200.5, 169.2], 'brücke-süd': [-199.5, 187.6], weideweg: [-230.8, 176], ...walk.nodes },
+    nodes: { 'brücke-nord': [-200, 169.2], 'brücke-süd': [-200, 187.6], weideweg: [-230.8, 176], ...walk.nodes },
     links: [
       // Der einzige Fußweg über den Ring: bei (-232, 156)
       { a: 'dorf-süd', b: 'weideweg', mid: [[-232, 152.5], [-231.6, 160]] }, { a: 'weideweg', b: 'weidetor' },
-      { a: 'weidetor', b: 'brücke-nord', mid: [[-221, 177], [-206, 170]] },
+      { a: 'weidetor', b: 'brücke-nord', mid: [[-221, 177], [-206, 169], [-202, 167.4], [-200, 167.6]] },
       { a: 'brücke-nord', b: 'brücke-süd' },
       ...walk.links,
     ],

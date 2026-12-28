@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { pose, type Path } from '../src/core/path.ts';
+import { ausgespart, roehren } from '../src/view/table/roehren.ts';
+import { GRID, SIDING_S, SIDING_W, heightAt, railFront, railMain, railTown, sidingOffset } from '../src/world/layout.ts';
+import { regionAt, ring } from '../src/world/table/index.ts';
+
+/** Höhe des gezeichneten Geländes: zwei Dreiecke je Masche, geteilt wie im Netz (`patch` in view/terrain.ts). `heightAt` rundet dazwischen anders. */
+function gezeichnet(x: number, z: number): number {
+  const fx = x / GRID, fz = z / GRID, a = Math.floor(fx), b = Math.floor(fz), u = fx - a, v = fz - b, ecke = (i: number, k: number): number => heightAt((a + i) * GRID, (b + k) * GRID);
+  const [h00, h10, h01, h11] = [ecke(0, 0), ecke(1, 0), ecke(0, 1), ecke(1, 1)];
+  return u + v <= 1 ? h00 + (h10 - h00) * u + (h01 - h00) * v : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+}
+/** Lichtraum: halbe Breite des Wagens mit etwas Luft, vom Schotter bis über den Schornstein */
+const BREIT = 1.2, UNTEN = 0.35, OBEN = 3.5;
+type Schnitt = (x: number, y: number, z: number) => boolean;
+function stoesse(p: Path, von: number, bis: number, offen: Schnitt, quer: (s: number) => number = () => 0): string[] {
+  const o = pose(), out: string[] = [];
+  for (let s = von; s <= bis; s += 0.1) {
+    p.at(s, o, quer(s));
+    for (let q = -BREIT; q <= BREIT + 1e-6; q += 0.2) {
+      const x = o.x - o.dz * q, z = o.z + o.dx * q, h = gezeichnet(x, z);
+      if (h > o.y + UNTEN && h < o.y + OBEN && !offen(x, h, z)) { out.push(`${x.toFixed(1)}/${z.toFixed(1)} Fels ${(h - o.y).toFixed(1)} über dem Gleis`); break; }
+    }
+  }
+  return out;
+}
+
+test('Kein Fels steht im Lichtraum der Züge', () => {
+  const gleise: [string, Path, number, number, ((s: number) => number)?][] = [['Stadtgleis', railMain, 0, railMain.len], ['Lokalgleis', railTown, 0, railTown.len], ['Ring', ring, 0, ring.len], ...[SIDING_W, SIDING_S].map((d): [string, Path, number, number, (s: number) => number] => ['Ausweichgleis', railFront, d.from, d.to, (s) => sidingOffset(d, s)])];
+  for (const [name, p, von, bis, quer] of gleise) assert.deepEqual(stoesse(p, von, bis, ausgespart, quer).slice(0, 4), [], name);
+});
+
+test('Ohne den Schnitt schlägt die Prüfung an jedem Tunnelmund an', () => {
+  for (const r of roehren.filter((q) => q.unten)) for (const s of [r.von, r.bis]) assert.ok(stoesse(r.path, s - 2, s + 2, () => false).length > 0, `${r.art} bei ${s.toFixed(0)}`);
+});
+
+test('Wo ein Gleis unter dem Berg liegt, steht eine Röhre, und nirgends ragt sie heraus', () => {
+  const o = pose();
+  for (const p of [railMain, ring]) for (let s = 0; s < p.len; s += 0.5) {
+    p.at(s, o);
+    const drin = roehren.some((r) => r.path === p && s > r.von - 1 && s < r.bis + 1);
+    if (heightAt(o.x, o.z) > o.y + 0.5) assert.ok(drin, `${regionAt(o.x, o.z)}: ${o.x.toFixed(1)}/${o.z.toFixed(1)} ohne Röhre`);
+  }
+  for (const r of roehren.filter((q) => q.unten)) for (let s = r.von + 1; s < r.bis - 1; s += 0.25) for (const q of [-2, -1, 0, 1, 2]) {
+    r.path.at(s, o);
+    const h = gezeichnet(o.x - o.dz * q, o.z + o.dx * q) - o.y;
+    assert.ok(h > 4.2, `${r.art}: nur ${h.toFixed(1)} Fels bei ${o.x.toFixed(1)}/${o.z.toFixed(1)}`);
+  }
+});

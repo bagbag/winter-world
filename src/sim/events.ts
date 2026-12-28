@@ -13,6 +13,8 @@ export class Events {
   /** Laufzeit in Sekunden oder -1 */
   t: Record<string, number> = { katze: -1, polarlicht: -1, sternschnuppe: -1, feuerwerk: -1, schlitten: -1 };
   procession = false;
+  /** false: Von selbst geschieht nichts, nur was `trigger` auslöst. */
+  auto = true;
   private due: Record<string, number>;
   private rng = makeRng(99);
   private last = -1;
@@ -78,7 +80,7 @@ export class Events {
       if (this.t[n]! > (n === 'katze' ? cat.dauer : DUR[n]!)) this.t[n] = -1;
     }
     const night = w.daylight < 0.08;
-    for (const n of Object.keys(this.due)) {
+    if (this.auto) for (const n of Object.keys(this.due)) {
       this.due[n]! -= dt;
       const ok = n === 'katze' ? w.hour > 17 && w.hour < 22 : n === 'schlitten' ? w.hour > 22.5 || w.hour < 1 : night && w.weather.cloud < 0.4;
       if (this.due[n]! <= 0 && ok) {
@@ -90,10 +92,10 @@ export class Events {
     if (h !== this.last) {
       if (this.last >= 0) {
         w.emit('stunde', h);
-        if (h === 17 && w.day % 2 === 0) this.trigger('laternen');
+        if (h === 17 && w.day % 2 === 0 && this.auto) this.trigger('laternen');
         if (h === 21 && w.parcels.complete) {
           w.chronicle.log('bescherung', 'Alle Päckchen sind da! In jedem Fenster steht ein leuchtender Baum.', 10);
-          this.trigger('feuerwerk');
+          if (this.auto) this.trigger('feuerwerk');
         }
         if (h === 5 && w.parcels.complete) w.parcels.newRound();
       }

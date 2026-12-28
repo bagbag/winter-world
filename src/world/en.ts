@@ -8,4 +8,6 @@ export default {
   'Lebkuchen': 'Gingerbread',
   'Mützen': 'Hats',
   'Sterne': 'Stars',
+  // Aufdruck der Platine, heißt in jeder Sprache gleich
+  'REV 24.12': null,
 } satisfies Texte;

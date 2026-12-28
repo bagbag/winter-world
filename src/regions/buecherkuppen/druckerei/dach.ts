@@ -1,7 +1,7 @@
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { flieger, motiv } from './blatt.ts';
 import { C, DRY, type Flaeche, feld } from './kit.ts';
-import { TITEL, TITEL_BREITE, letter } from './schrift.ts';
+import { titelband } from './schrift.ts';
 
 /*
  * Das Dach ist der Papierhut der Drucker, gefaltet aus einem alten Tischrand-Boten und in den Nacken geschoben.
@@ -78,7 +78,7 @@ export function hutNah(g: Geo): void {
   flieger(g, ...at(-1, 1.2, 3.2), 0.4, 0.8, 0.75);
 }
 
-/** Schriftband vor der Krempe. Die Buchstaben leuchten bei Nacht, solange Strom da ist. */
+/** Schriftband vor der Krempe, den Titel setzt `schriftbandTitel`. Die Buchstaben leuchten bei Nacht, solange Strom da ist. */
 export function schriftband(g: Geo): void {
   const { w, h, y, z } = SCHILD;
   g.box(w, h, 0.14, 0, y, z - 0.14, C.schild, { snow: 0.6 });
@@ -87,10 +87,8 @@ export function schriftband(g: Geo): void {
     g.box(0.1, h - 0.01, 0.2, s * (w / 2 + 0.03), y, z - 0.13, C.messing, { snow: 0.3 });
     for (const x of [1.6, 4.2]) g.beam([s * x, y + 0.5, z - 0.12], [s * x, y + 0.55, z - 0.55], 0.05, C.eisen, DRY);
   }
-  const size = (w - 1.3) / TITEL_BREITE;
-  let x = -(w - 1.3) / 2;
-  for (const c of TITEL) x += letter(g, c, x, y + 0.45, z - 0.005, size, 0.07, 0xffcf86, { snow: 0, glow: 1.35 });
   // Doppelte Linie wie unter dem Titelkopf im Heft
   g.box(w - 0.9, 0.06, 0.05, 0, y + 0.2, z, 0xffcf86, { snow: 0, glow: 1.1 });
   g.box(w - 0.9, 0.022, 0.05, 0, y + 0.13, z, 0xffcf86, { snow: 0, glow: 1.1 });
 }
+export const schriftbandTitel = (g: Geo): void => titelband(g, 0, SCHILD.y + 0.94, SCHILD.z - 0.005, SCHILD.w - 1.3, 0.07, 0xffcf86, { snow: 0, glow: 1.35 });

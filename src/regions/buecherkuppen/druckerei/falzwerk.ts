@@ -1,7 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
-import { HOCH, blatt } from './blatt.ts';
+import { HOCH, blatt, blattTitel } from './blatt.ts';
 import { C, DRY, HOLZ, METALL, SEITE, type P2, feld, platte, tisch, walze } from './kit.ts';
 import { BAHN_BREITE, FALZ_TIEFE } from './presse.ts';
 
@@ -21,6 +21,8 @@ export const zeitung = (g: Geo, x: number, y: number, z: number, stufe: 0 | 1 | 
   g.box(LANG, DICK, BREIT, 0, 0, 0, C.druckHell, DRY);
   blatt(g, tisch(-LANG / 2, DICK, BREIT / 2, SEITE), 0, 0, BREIT, { stufe, titelseite: true, aufmacher: 'auge' });
 });
+/** Titelschrift zu `zeitung` der Stufe 2 */
+const zeitungTitel = (g: Geo, x: number): void => g.at(x, 0, 0, 0, () => blattTitel(g, tisch(-LANG / 2, DICK, BREIT / 2, SEITE), 0, 0, BREIT));
 
 export type FalzwerkState = { readonly run: number; /** Füllung des Stapelsenkers 0…1; bei 1 ist ein Bündel fertig, dann auf 0 setzen. */ readonly stapel: number };
 
@@ -92,7 +94,7 @@ export const falzwerk: Model<FalzwerkState> = {
         walze(g, 0.035, HALB * 2 + 0.3, 0, 0, 0, C.stahl, METALL, 8);
       },
     },
-    { name: 'zeitungen', at: [0, BAND - 0.008, 0], draw: (g) => { for (let i = 0; i < STUECK; i++) zeitung(g, START + i * TAKT, 0, 0, i > 0 ? 2 : 1); } },
+    { name: 'zeitungen', at: [0, BAND - 0.008, 0], draw: (g) => { for (let i = 0; i < STUECK; i++) zeitung(g, START + i * TAKT, 0, 0, i > 0 ? 2 : 1); }, schrift: (g) => { for (let i = 1; i < STUECK; i++) zeitungTitel(g, START + i * TAKT); } },
     {
       // Hängt an seiner Oberkante; `sy` ist die Füllung.
       name: 'stapel', at: [STAPEL_X, BAND - 0.01, 0],

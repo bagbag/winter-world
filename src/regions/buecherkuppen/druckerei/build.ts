@@ -31,7 +31,7 @@ export const scene: Scene = {
     setzen(site, { ...ganz, lamps: ganz.lamps.slice(ARBEITSLICHT) }, steht(m.haus), { nah: hausNah, lit: licht });
     lampen(site, STAND, ganz.lamps.slice(0, ARBEITSLICHT), { on: () => licht(site.world) });
     // Halle und Redaktion, samt Presse und Falzwerk. Was durch den Auslass zur Rampe reicht, bekommt dort das Licht der Straße.
-    const raum = site.interior(raumplan(STAND, licht)), drin = <S>(o: Model<S>): Model<S> => ({ ...o, base: raum(o.base), detail: raum(o.detail), parts: o.parts.map((p) => ({ ...p, draw: raum(p.draw) })) });
+    const raum = site.interior(raumplan(STAND, licht)), drin = <S>(o: Model<S>): Model<S> => ({ ...o, base: raum(o.base), detail: raum(o.detail), ...(o.schrift && { schrift: raum(o.schrift) }), parts: o.parts.map((p) => ({ ...p, draw: raum(p.draw), ...(p.schrift && { schrift: raum(p.schrift) }) })) });
     const stuben = setzen(site, drin(m.stuben.model), steht(m.stuben), { nah: stubenNah.map(raum), sight: innen });
     const presse = setzen(site, drin(m.presse.model), steht(m.presse), { sight: innen }), falzwerk = setzen(site, drin(m.falzwerk.model), steht(m.falzwerk), { sight: innen });
     const kasten = setzen(site, m.briefkasten.model, steht(m.briefkasten)), boten = setzen(site, m.botenplatz.model, steht(m.botenplatz)), { door } = site.house('redaktion');

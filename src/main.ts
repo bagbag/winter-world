@@ -81,13 +81,14 @@ async function main(): Promise<void> {
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, shown, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out));
+  const view = new Session(canvas, shown, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out), sound.folge);
   eng.scene.add(view.hints.group);
 
   const prefs = (p: Prefs): void => {
     const calm = p.motion === 'ruhig' || (p.motion === 'system' && reduce.matches);
     stage.sky.calm = calm;
     stage.room.calm = calm;
+    stage.scenery.calm = calm;
     view.setup(p, calm);
     // Nur eine neue Wahl zählt, sonst nähme jede andere Einstellung die automatisch gesenkte Stufe zurück.
     if (p.quality === quality) return;

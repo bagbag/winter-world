@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
-import { QUARTERS, portals, trafos } from '../world/layout.ts';
+import { QUARTERS, trafos } from '../world/layout.ts';
 import { Geo } from './geo.ts';
 import { sign } from './material.ts';
+import { buildTunnels } from './table/tunnel.ts';
 
 const SNOW = 0xe6edf6;
 
 export type Smoke = { x: number; y: number; z: number };
 
-/** Trafohäuschen und Tunnelportale. Alles Feste landet in `g`, die Schilder in der Gruppe. */
+/** Trafohäuschen und Tunnel. Alles Feste landet in `g`, die Schilder in der Gruppe. */
 export function buildBuildings(g: Geo): THREE.Group {
   const group = new THREE.Group();
 
@@ -28,26 +29,7 @@ export function buildBuildings(g: Geo): THREE.Group {
     group.add(s);
   }
 
-  /* ------------------------------------------------------- Tunnelportale */
-  g.stuff = 'bruchstein';
-  for (const p of portals) {
-    const ry = Math.atan2(p.dx, p.dz), y = 0;
-    g.at(p.x + p.dx * 0.6, y, p.z + p.dz * 0.6, ry, () => {
-      const st = 0x8a8178;
-      for (const s of [-1, 1]) {
-        g.box(3.2, 7.6, 1, s * 3.1, -0.3, 0, st);
-        g.box(0.9, 7.9, 1.3, s * 4.7, -0.3, 0.1, 0x776f67);
-      }
-      g.box(9.6, 3.6, 1, 0, 3.7, 0, st);
-      g.box(10.4, 0.4, 1.5, 0, 7.3, 0, 0x776f67);
-      for (let i = 0; i <= 8; i++) {
-        const a = (i / 8) * Math.PI;
-        g.box(0.62, 0.6, 1.2, Math.cos(a) * 1.72, 2.2 + Math.sin(a) * 1.5, 0.08, 0xa59c90, { rz: a - Math.PI / 2, snow: 0.3 });
-      }
-      g.box(3.2, 4, 0.1, 0, 0.02, -0.42, 0x050506, { snow: 0, stuff: 'lack' });
-    });
-  }
-
+  buildTunnels(g, group);
   return group;
 }
 

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Cue } from './audio/cues.ts';
 import { TOUCHES, ring, strike } from './audio/cues.ts';
+import { FilmTon } from './audio/film/filmton.ts';
 import type { Ear } from './audio/hearing.ts';
 import { checkKinds, type Kind, type SoundSource } from './audio/kinds.ts';
 import type { Venue } from './audio/music.ts';
@@ -21,6 +22,12 @@ export class Sound implements SoundPort {
   private readonly heard = new WeakSet<World>();
   private ctx: AudioContext | null = null;
   private scape: Scape | null = null;
+  private film: FilmTon | null = null;
+  /** Welt der laufenden Folge, auch bei ausgeschaltetem Ton. Solange sie gezeigt wird, führt die Folge Regie. */
+  private filmed: World | null = null;
+  /** Einstellung, die mit dem nächsten hörbaren Bild beginnt. `late`: Sie ging auf, während der Ton aus war. */
+  private scene: { readonly id: string; readonly late: boolean } | null = null;
+  private held = false;
   private vol: Volume = { gesamt: 0.8, musik: 0.8, umgebung: 0.8 };
   /** Was angemeldet wird, bevor der Ton zum ersten Mal läuft */
   private sources = new Map<string, SoundSource>();
@@ -32,7 +39,10 @@ export class Sound implements SoundPort {
     this.shown = shown;
   }
   private get live(): boolean {
-    return this.on && this.ctx?.state === 'running' && !document.hidden;
+    return this.wanted && this.ctx?.state === 'running';
+  }
+  private get wanted(): boolean {
+    return this.on && !this.held && !document.hidden;
   }
 
   /* ------------------------------------------------------------ Bedienung */
@@ -76,6 +86,38 @@ export class Sound implements SoundPort {
     this.scape?.cues.set(event, c);
   }
 
+  /* ----------------------------------------------------------------- Folge */
+
+  /** Was der Erzähler dem Ton mitteilt. Alles Übrige liest `audio/film` aus der gezeigten Welt. */
+  readonly folge = {
+    /** Einmal je Einstellung, im Augenblick, in dem das Bild aufgeht */
+    einstellung: (id: string, w: World, _ersatz: boolean): void => {
+      this.filmed = w;
+      this.scene = { id, late: !this.on || document.hidden };
+    },
+    /** Es ist dunkel, und die gezeigte Welt eilt voraus. */
+    blende: (an: boolean): void => this.film?.verdunkle(an),
+    /** Alles bleibt stehen und geht an derselben Stelle weiter, auch mitten in einem Ton. */
+    halt: (an: boolean): void => {
+      this.held = an;
+      void this.settle();
+    },
+    /** Danach ist es still, bis wieder eine andere Welt gezeigt wird oder eine Einstellung beginnt. */
+    ende: (): void => {
+      this.scene = null;
+      this.film?.ende();
+      this.folge.halt(false);
+    },
+  };
+  /** Vergibt die Regie nach der gezeigten Welt und beginnt, was ansteht. */
+  private direct(w: World): void {
+    const s = this.scape!, f = this.film!, regie = w === this.filmed ? f : null;
+    if (s.w !== w || s.regie !== regie) f.ende();
+    s.regie = regie;
+    s.show(w);
+    if (!regie) this.filmed = this.scene = null;
+  }
+
   /* ----------------------------------------------------------- Augenblicke */
 
   /** Handgriff an einem Ort: `hebel`, `weiche`, `schneeball`, `tanne`, `haustür` … */
@@ -110,11 +152,17 @@ export class Sound implements SoundPort {
       });
     }
     if (!this.live) return;
-    this.scape!.show(w);
+    this.direct(w);
+    // Erst hinhören, dann beginnen: Sonst käme der erste Klang noch vom Ort der vorigen Einstellung.
     this.scape!.update(listen(cam, look, this.ear));
+    if (!this.scape!.regie) return;
+    if (this.scene) this.film!.einstellung(this.scene.id, this.scene.late);
+    this.scene = null;
+    this.film!.tick();
   }
   private build(): void {
     const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })), s = (this.scape = new Scape(c, this.shown.world, this.vol));
+    this.film = new FilmTon(s);
     s.add([...this.sources.values()]);
     for (const v of this.venues) s.venue(v);
     for (const [k, q] of this.cues) s.cues.set(k, q);
@@ -124,18 +172,20 @@ export class Sound implements SoundPort {
   private async settle(): Promise<void> {
     const c = this.ctx, g = this.scape?.out.gain;
     if (!c || !g) return;
-    if (this.on && !document.hidden) {
+    if (this.wanted) {
       try {
         await c.resume();
       } catch {
         return;
       }
-      if (this.on && !document.hidden) g.setTargetAtTime(1, c.currentTime, 0.3);
+      if (this.wanted) g.setTargetAtTime(1, c.currentTime, this.filmed ? 0.05 : 0.3);
     } else {
-      g.setTargetAtTime(0, c.currentTime, 0.12);
+      // Eine angehaltene Folge steht sofort, sonst liefe ihr die Musik davon.
+      const quick = this.held;
+      g.setTargetAtTime(0, c.currentTime, quick ? 0.02 : 0.12);
       setTimeout(() => {
-        if (!this.on || document.hidden) void c.suspend();
-      }, 800);
+        if (!this.wanted) void c.suspend();
+      }, quick ? 120 : 800);
     }
   }
 }
