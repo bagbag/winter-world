@@ -59,5 +59,8 @@ export const plan: Content = {
     place('fähranleger', 'Fähranleger', 'Abfahrt: wenn sie da ist. Ankunft: ebenso.', 'boot', [PIER.x, 1, PIER.z], 2),
   ],
   // Oben der Griff mit seinem Messingring, unten das Schild, das es verbietet
-  things: [{ kind: 'griff', id: 'ding:schraubzwinge', place: 'ort:schraubzwinge', name: 'Schraubzwinge', verb: 'An der Zwinge drehen', sign: 'zwinge', at: { x: VISE.x + 3.2, y: 13.4, z: VISE.z + 1.2 }, also: [{ x: VISE.x + 4.7, y: 3, z: VISE.z + 5.3 }], reach: 2.2, brass: true }],
+  things: [{
+    kind: 'griff', id: 'ding:papprathaus', place: 'ort:rathaus', name: 'Kuckuck im Rathaus', verb: 'Ans Rathaus klopfen', sign: 'uhr', brass: false, reach: 3.2,
+    at: { x: HALL.x, y: 7, z: HALL.z + 2.4 }, also: [[-5, 3], [-5, 7], [5, 3], [0, 3.4], [-5.4, 11], [0, 10]].map(([x, y]) => ({ x: HALL.x + x!, y: y!, z: HALL.z + 2.4 })),
+  }, { kind: 'griff', id: 'ding:schraubzwinge', place: 'ort:schraubzwinge', name: 'Schraubzwinge', verb: 'An der Zwinge drehen', sign: 'zwinge', at: { x: VISE.x + 3.2, y: 13.4, z: VISE.z + 1.2 }, also: [{ x: VISE.x + 4.7, y: 3, z: VISE.z + 5.3 }], reach: 2.2, brass: true }],
 };

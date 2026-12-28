@@ -17,6 +17,7 @@ export const sound: SoundPlan = {
     rotstift: seldom('papier', 0.2, [0.5, 1.6], [0.7, 1.1]),
   },
   cues: {
+    'ding:papprathaus': (s, mal) => strike(s, [HALL.x, 8, HALL.z + 1], 14, 90, [['papier', 0, 0.4, 0.8], ['becher', 0.15, 0.4, 0.6], ['eule', 0.3, 0.5, 1.7], ['eule', 0.75, 0.5, 1.35], ...(mal % 3 ? [] : [['schelle', 0.5, 0.35, 0.7], ['schelle', 0.8, 0.3, 0.9], ['schneeball', 1.2, 0.4, 0.8]] as const)]),
     'ding:schraubzwinge': (s, mal) => strike(s, [VISE.x + 3.2, 12, VISE.z], 14, 90, [['knarren', 0, 0.5, 0.62], ['knarren', 0.45, 0.4, 0.72], ...(mal % 3 ? [] : [['schelle', 0.5, 0.3, 0.8], ['schneeball', 0.9, 0.5, 1.3], ['wumms', 1.15, 0.2, 1.3]] as const)]),
   },
   sounds: () => [

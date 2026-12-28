@@ -1,7 +1,9 @@
+import { smooth } from '../../../core/math.ts';
+import type { Lage } from '../../../sim/griffe.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { Part, Pose } from '../../model.ts';
 import { platte, type P2 } from '../bibliothek/kit.ts';
-import { BILDER, seite } from './masse.ts';
+import { BILDER, BILD_WACH, seite } from './masse.ts';
 import { aufrecht, type Bild } from './zustand.ts';
 
 /**
@@ -128,25 +130,89 @@ const LEBT: readonly Part[] = [
     for (const [x, y, r] of [[0, 0, 0.62], [-0.6, 0.12, 0.48], [0.55, 0.1, 0.42], [-0.05, 0.45, 0.5]] as const) karte(g, kreis(x, y, r, 10), i % 2 ? P.creme : P.stein);
   } })),
 ];
-function lebt({ auf, seit }: Bild, zeit: number): Record<string, Pose> {
-  const t = auf && zeit - seit > 1.4 ? (zeit - seit - 1.4) % PAUSE : -1;
+function lebt({ auf, seit }: Bild, zeit: number, tipp: number, mal: number, ruhig: boolean): Record<string, Pose> {
+  // Ein Tipp lässt ihn sofort pusten, beim dritten niest er: Alle Wolken kommen auf einmal, größer und weiter.
+  const niest = mal > 0 && mal % 3 === 0, stark = niest && !ruhig, los = tipp - (niest ? 1.1 : 0.5), an = tipp < 4.4;
+  const t = an ? (los > 0 ? los + 1.2 : -1) : auf && zeit - seit > 1.4 ? (zeit - seit - 1.4) % PAUSE : -1;
   return {
-    lid: { show: (t > 0 && t < 0.4) || (t > 0.75 && t < 0.95) },
+    lid: { show: an ? niest && tipp > 0.35 && tipp < 1.6 : (t > 0 && t < 0.4) || (t > 0.75 && t < 0.95) },
     ...Object.fromEntries(WOLKEN.map((ab, i) => {
-      const q = (t - 1.2 - ab) / 2.6, k = q > 0 && q < 1 ? (0.35 + 1.25 * q) * Math.min(1, (1 - q) * 5) : 0;
-      return [`wolke${i}`, { show: k > 0, x: -q * 1.6, y: q * q * 3.4, rz: Math.sin(q * 5 + i) * 0.25, sx: k, sy: k }];
+      const n = an && stark, q = (t - 1.2 - ab * (n ? 0.12 : 1)) / 2.6, k = q > 0 && q < 1 ? (n ? 1.5 : 1) * (0.35 + 1.25 * q) * Math.min(1, (1 - q) * 5) : 0;
+      return [`wolke${i}`, { show: k > 0, x: -q * (n ? 5 - i : 1.6), y: n ? (i - 1) * 1.6 * q : q * q * 3.4, rz: Math.sin(q * 5 + i) * 0.25, sx: k, sy: k }];
     })),
   };
 }
 
-export const bildTeile: readonly Part[] = [...kartenTeile, ...LEBT];
+/** Was erst ein Tipp zeigt: die Zugbrücke mit dem hellen Hof dahinter und der Ritter, der über die Mauer schaut */
+const TOR: readonly P2[] = [[-1.15, 0], [1.15, 0], [1.15, 1.4], [0.8, 2.1], [0, 2.45], [-0.8, 2.1], [-1.15, 1.4]];
+const VERSTECKT: readonly Part[] = [
+  { name: 'hof', parent: 'burg0', at: [0, 0, DICK + 0.08], draw: (g) => {
+    platte(g, TOR, 0, 0.02, 0xffd27a, { snow: 0, glow: 0.9 });
+    platte(g, [[-0.4, 0], [0.4, 0], [0.32, 0.95], [-0.32, 0.95]], 0.025, 0.02, P.rot, DRY);
+    platte(g, kreis(0, 1.25, 0.32, 10), 0.025, 0.02, P.creme, DRY);
+    platte(g, [[-0.4, 1.4], [0.4, 1.4], [0.4, 1.65], [0.16, 1.55], [0, 1.85], [-0.16, 1.55], [-0.4, 1.65]], 0.05, 0.02, P.gold, DRY);
+  } },
+  { name: 'tor', parent: 'burg0', at: [0, 0.02, DICK + 0.15], draw: (g) => {
+    platte(g, TOR, 0, 0.09, P.holzTief, DRY);
+    for (const x of [-0.7, 0, 0.7]) druck(g, eck(x - 0.06, 0, x + 0.06, 2), P.gold, 1.2);
+    for (const y of [0.5, 1.4]) druck(g, eck(-1.05, y, 1.05, y + 0.12), P.dunkel, 1.4);
+  } },
+  { name: 'ritter', parent: 'burg0', at: [2.4, 0, -0.5], draw: (g) => {
+    karte(g, [[-0.8, 0], [0.8, 0], [0.75, 1], [-0.75, 1]], P.blau);
+    karte(g, kreis(0, 1.75, 0.85, 14), P.stein);
+    druck(g, eck(-0.62, 1.55, 0.62, 2.05), P.creme, 1.5);
+    for (const x of [-0.27, 0.27]) druck(g, kreis(x, 1.8, 0.12, 8), P.dunkel, 2.5);
+    druck(g, [[-0.25, 1.35], [0, 1.24], [0.25, 1.35], [0, 1.32]], P.dunkel, 2);
+    karte(g, [[-0.1, 2.5], [0.12, 2.5], [0.9, 3.1], [0.5, 3.5], [-0.05, 3.3]], P.rot);
+  } },
+];
+
+export const bildTeile: readonly Part[] = [...kartenTeile, ...LEBT, ...VERSTECKT];
+const RUHT: Lage = { seit: Infinity, schwung: 0, mal: 0, tipps: [] };
+const KLAPPT = 0.35;
+/** Liegt das Bild, richtet der erste Tipp es auf und hält es eine Weile. Steht es schon, klappt er es einmal zu und wieder auf. */
+function gestellt(steht: number, auf: boolean, { seit, tipps }: Lage, zeit: number, spät: number): number {
+  const letzter = tipps.at(-1), erster = tipps.find((q) => q.nr === 1);
+  if (!letzter) return steht;
+  const hält = aufrecht(true, seit - spät) * (1 - smooth(BILD_WACH - 1.5, BILD_WACH - 0.1, zeit - letzter.zeit));
+  const t = erster ? zeit - erster.zeit - spät : Infinity;
+  const klapp = auf && steht > 0.9 && t < 3 ? (t < KLAPPT ? 1 - 0.8 * smooth(0, KLAPPT, t) : 0.2 + 0.8 * aufrecht(true, t - KLAPPT)) : 1;
+  return Math.max(steht, hält) * klapp;
+}
+/** Klingt nach dem Tipp aus. `ab`: So viel später fängt es an. */
+const nach = (t: number, ab: number, dauer: number): number => (t < ab ? 0 : smooth(ab, ab + 0.3, t) * (1 - smooth(dauer * 0.4, dauer, t)));
+/** Was die stehenden Karten auf den Tipp hin tun */
+function spielt(name: (typeof BILDER)[number]['name'], i: number, t: number, mal: number, ruhig: boolean): Pose {
+  const k = (ruhig ? 0.25 : 1) * nach(t, 0.35, 5), drittes = mal % 3 === 0;
+  if (name === 'schiff') {
+    if (i !== 1) return { x: (i ? -0.7 : 0.7) * k * Math.sin(t * 2.6), y: 0.25 * k * Math.sin(t * 2.6 + 1) };
+    // Beim dritten Mal legt es sich auf die Seite, bleibt kurz liegen und richtet sich wieder auf.
+    const um = drittes ? (smooth(0.5, 1.2, t) - smooth(2.6, 3.4, t)) * (ruhig ? 0.3 : 1.3) : 0;
+    return { x: 1.1 * k * Math.sin(t * 1.5) * (1 - um * 0.6), rz: 0.24 * k * Math.sin(t * 2.6) * (1 - Math.min(1, um)) + um, y: 0.2 * k * Math.sin(t * 2.6 + 2) + um * 0.7 };
+  }
+  if (name === 'drache' && i === 1) {
+    if (!drittes) return { rx: 0.1 * k * Math.sin(t * 3), rz: 0.05 * k * Math.sin(t * 2.2) };
+    // Holt weit aus und niest nach vorn
+    return { rx: (ruhig ? 0.3 : 1) * (-0.4 * (smooth(0, 1, t) - smooth(1.05, 1.15, t)) + 0.4 * (smooth(1.05, 1.15, t) - smooth(1.3, 2, t))) };
+  }
+  return name === 'drache' && i === 2 ? { rz: 0.09 * k * Math.sin(t * 9) } : {};
+}
 /** Die hinteren Karten kommen einen Wimpernschlag später und gehen als Erste. */
-export function bildPosen(bilder: readonly Bild[], zeit: number, hell: boolean): Record<string, Pose> {
+export function bildPosen(bilder: readonly Bild[], zeit: number, hell: boolean, tipps: readonly Lage[] = [], ruhig = false): Record<string, Pose> {
   const out: Record<string, Pose> = {};
-  BILDER.forEach(({ name }, k) => KARTEN[name].forEach(({ licht }, i) => {
-    const { auf, seit } = bilder[k]!, steht = aufrecht(auf, zeit - seit - (auf ? i : 2 - i) * 0.12);
-    out[`${name}${i}`] = { rx: -(1 - steht) * (Math.PI / 2 - 0.02), rz: NEIGUNG[k]! };
-    if (licht) out[`${name}${i}licht`] = { show: hell };
-  }));
-  return { ...out, ...lebt(bilder[2]!, zeit) };
+  BILDER.forEach(({ name }, k) => {
+    const l = tipps[k] ?? RUHT, q = l.tipps.at(-1), t = q ? zeit - q.zeit : Infinity;
+    KARTEN[name].forEach(({ licht }, i) => {
+      const { auf, seit } = bilder[k]!, steht = gestellt(aufrecht(auf, zeit - seit - (auf ? i : 2 - i) * 0.12), auf, l, zeit, i * 0.1), p = q ? spielt(name, i, t, q.nr, ruhig) : {};
+      out[`${name}${i}`] = { ...p, rx: -(1 - steht) * (Math.PI / 2 - 0.02) + (p.rx ?? 0) * steht, rz: NEIGUNG[k]! + (p.rz ?? 0) * steht };
+      if (licht) out[`${name}${i}licht`] = { show: hell };
+    });
+  });
+  const b = tipps[1]?.tipps.at(-1), t = b ? zeit - b.zeit : Infinity, offen = smooth(0.55, 1.1, t) - smooth(4.2, 5.4, t), raus = b && b.nr % 3 === 0 ? smooth(0.9, 1.3, t) - smooth(3.6, 4.1, t) : 0;
+  out.hof = { show: offen > 0.01 };
+  // Fällt nach vorn und wippt einmal nach
+  out.tor = { show: offen > 0.01, rx: offen * (Math.PI / 2 - 0.12) - (ruhig ? 0 : 0.16 * Math.abs(Math.sin((t - 1.1) * 7)) * Math.exp(-(t - 1.1) * 3) * (t > 1.1 ? 1 : 0)) };
+  out.ritter = { show: raus > 0.01, y: raus * 1.9, rz: raus * 0.12 * Math.sin(t * 6) * (ruhig ? 0.3 : 1) };
+  const d = tipps[2]?.tipps.at(-1);
+  return { ...out, ...lebt(bilder[2]!, zeit, d ? zeit - d.zeit : Infinity, d?.nr ?? 0, ruhig) };
 }

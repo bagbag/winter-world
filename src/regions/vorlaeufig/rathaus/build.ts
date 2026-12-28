@@ -11,6 +11,7 @@ import { before, dusk, place, type Placed } from '../../place.ts';
 import { LIEGT, stand } from '../../harzmeer/fahrplan.ts';
 import { BAND, ZWINGE, bandtag } from '../kalender.ts';
 import { C } from './kit.ts';
+import type { Kuckuck } from './fassade.ts';
 import { LAGE, LEIM, amtsstube, hinten, stubeFest, stubeLicht, type Placed as Lage } from './index.ts';
 import { BETT, FINGERHUT, VISE, aufzug } from './lage.ts';
 
@@ -44,6 +45,21 @@ function leimblase({ tipps }: Tipps, jetzt: number, calm: boolean): number {
 }
 /** Beim dritten Mal hüpft der Fingerhut am Seil. */
 const hüpfer = ({ tipps }: Tipps, jetzt: number): number => Math.max(0, ...tipps.filter((q) => q.nr % 3 === 0).map((q) => { const t = (jetzt - q.zeit - 0.15) / 1.1; return 4 * t * (1 - t); }));
+
+/** Bei jedem Tipp saust der Vogel heraus, beim dritten ist die Feder zu lang, und er baumelt vor dem Portal. */
+function kuckuck({ tipps }: Tipps, jetzt: number, calm: boolean): Kuckuck {
+  const q = tipps.at(-1);
+  if (!q) return { dreh: 0, raus: 0, hängt: 0, läutet: 0 };
+  const t = jetzt - q.zeit, lang = q.nr % 3 === 0, zu = lang ? 4.4 : 2.6, k = calm ? 0.3 : 1;
+  // Er schießt über das Ziel hinaus und federt zurück. Wer weitertippt, stößt ihn an, statt ihn neu herauszuholen.
+  const vorher = q.nr > 1 && jetzt - (tipps.at(-2)?.zeit ?? -Infinity) < zu - 0.5 ? 0.75 : 0;
+  const feder = 1 - Math.exp(-5 * t) * Math.cos(13 * t * (calm ? 0.4 : 1)), raus = (vorher + (1 - vorher) * feder) * (1 - smooth(zu, zu + 0.35, t)) * (lang ? 1.35 : 1);
+  return {
+    dreh: tipps.reduce((s, p) => s + smooth(0, 1.6, jetzt - p.zeit), 0) * (calm ? 0 : 1), raus: Math.max(0, raus),
+    hängt: lang ? smooth(0.6, 1, t) * (1 - smooth(zu - 0.5, zu, t)) + k * 0.12 * Math.sin(t * 5) * smooth(0.9, 1.1, t) * (1 - smooth(zu - 0.6, zu, t)) : 0,
+    läutet: k * Math.sin(t * 6) * Math.exp(-t * 0.8) * (1 - smooth(4, 5.5, t)),
+  };
+}
 
 export const scene: Scene = {
   build: (site) => {
@@ -83,7 +99,7 @@ export const scene: Scene = {
       group,
       update: (w, dt, eye) => {
         const dreh = griff(w, 'ding:schraubzwinge'), time = w.time, h = w.hour;
-        hall.pose({ hour: h, time, door: door(w) });
+        hall.pose({ hour: h, time, door: door(w), kuckuck: kuckuck(griff(w, 'ding:papprathaus'), time, eye.calm) });
         ribbon.pose({ cut: cut(w), time });
         const mayor = w.people.list.find((p) => p.name === 'Bürgermeisterin Skizze');
         sleeper.visible = !!mayor?.inside && !mayor.awake;

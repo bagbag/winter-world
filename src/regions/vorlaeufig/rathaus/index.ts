@@ -1,6 +1,6 @@
 import type { Model } from '../../model.ts';
 import { faehranleger, sandhaufen } from './anleger.ts';
-import { rathaus } from './fassade.ts';
+import { rathaus, type RathausState } from './fassade.ts';
 import { ehrentribuene, einweihungsband, festbuehne, festplatz, wegweiser, zettel } from './fest.ts';
 import { HALL, LAKE, PIER, SAND, STAGE, STAND, VISE } from './lage.ts';
 import { STIEFEL, leimflasche, leimsee, stiefel } from './leimsee.ts';
@@ -14,7 +14,7 @@ export type Placed<S> = {
 const put = <S>(model: Model<S>, x: number, z: number, ry: number, rest: S): Placed<S> => ({ model, x, z, ry, rest });
 
 export const LAGE = {
-  rathaus: put(rathaus, HALL.x, HALL.z, 0, { hour: 10.2, time: 0, door: 0.8 }),
+  rathaus: put<RathausState>(rathaus, HALL.x, HALL.z, 0, { hour: 10.2, time: 0, door: 0.8 }),
   festplatz: put(festplatz, HALL.x, HALL.z + 9.6, 0, undefined),
   band: put(einweihungsband, HALL.x, HALL.z + 5, 0, { cut: 0, time: 0 }),
   buehne: put(festbuehne, STAGE.x, STAGE.z, STAGE.ry, undefined),

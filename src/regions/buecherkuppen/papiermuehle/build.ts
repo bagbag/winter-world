@@ -1,9 +1,12 @@
 import * as THREE from 'three';
+import { smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { Scene } from '../../contract.ts';
 import { setPose } from '../../model.ts';
 import { setzen } from '../setzen.ts';
 import { bandMaterial, lage, raumplan, werkNah } from './index.ts';
+import { blatt, flieger, fliegt, segelt, SÄTZE, JE_TIPP } from './spritzer.ts';
 import { muehle as zustand } from './zustand.ts';
 
 /** Papiermühle, Lesebändchen-Fall, Lager, Hochstapel und Buchtunnel am Tisch. Die Rampe obenauf baut die Bibliothek. */
@@ -27,12 +30,20 @@ export const scene: Scene = {
       setPose(o, p, ruhe[p.name]);
       tuch.add(o);
     }
+    const blätter = Array.from({ length: SÄTZE * JE_TIPP }, (_, i) => site.part(blatt(i))), segler = [0, 1, 2].map((i) => site.part(flieger(i)));
+    for (const o of [...blätter, ...segler]) o.visible = false;
     return {
       group: tuch,
-      update: (w) => {
+      update: (w, _, eye) => {
+        const { tipps } = griff(w, 'ding:papierrad'), t = w.time;
+        // „Weniger Bewegung“: ein Blatt statt drei, ein Flieger statt drei.
+        // Jeder Tipp bringt zwei ganze Umdrehungen. Sind sie herum, sieht man ihnen nichts mehr an.
+        const dreh = tipps.reduce((s, q) => s + (eye.calm ? 1 : 2) * (1 - (1 - smooth(0, 1, Math.min(1, (t - q.zeit) / 5))) ** 2), 0);
+        blätter.forEach((o, i) => { const q = tipps.findLast((p) => p.nr % SÄTZE === Math.floor(i / JE_TIPP)); fliegt(o, i, q && !(eye.calm && i % JE_TIPP) ? t - q.zeit : Infinity, eye.calm); });
+        segler.forEach((o, i) => { const q = tipps.findLast((p) => p.nr % 3 === 0); segelt(o, i, q && !(eye.calm && i) ? t - q.zeit : Infinity); });
         // `w.time` ist auch die Zeit des Bandes (`U.uTime`), so läuft das Rad mit ihm.
         const { bogen, druck, last } = zustand(w);
-        muehle.pose({ t: w.time, wind: w.weather.wind });
+        muehle.pose({ t: w.time, wind: w.weather.wind, dreh });
         drin.pose({ t: w.time, bogen, druck });
         // Einen Papiervorrat führt die Welt noch nicht: Die Fächer bleiben voll.
         lager.pose({ vorrat: 1, ...(last !== null && { last }) });

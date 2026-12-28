@@ -1,6 +1,8 @@
 import type { ThingId } from '../contract.ts';
 import type { Griff, Griffe } from './contract.ts';
 import { griffe as stempelstelle } from './buecherkuppen/stempelstelle/griffe.ts';
+import { griffe as aufklappbuch } from './buecherkuppen/aufklappbuch/griffe.ts';
+import { griffe as papiermuehle } from './buecherkuppen/papiermuehle/griffe.ts';
 import { griffe as baumschule } from './streichholzwald/baumschule/griffe.ts';
 import { griffe as ladestation } from './klemmenau/ladestation/griffe.ts';
 import { griffe as mantelkoffer } from './glutwinkel/mantelkoffer/griffe.ts';
@@ -23,5 +25,5 @@ import { griffe as fruehling } from './glutwinkel/land/griffe.ts';
 import { griffe as werkstatt } from './stadt/werkstatt/griffe.ts';
 
 /** Was die Griffe der Areale bewirken. Wo sie sitzen, steht als `things` in deren `plan.ts`. */
-const alle: readonly Griffe[] = [stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, leuchtturm, raeumhof, ofen, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau];
+const alle: readonly Griffe[] = [aufklappbuch, papiermuehle, stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, leuchtturm, raeumhof, ofen, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau];
 export const griffe: ReadonlyMap<ThingId, Griff> = new Map(alle.flatMap((g) => Object.entries(g) as [ThingId, Griff][]));

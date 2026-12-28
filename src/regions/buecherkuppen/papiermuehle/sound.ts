@@ -1,3 +1,4 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, counted, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
@@ -13,6 +14,9 @@ export const sound: SoundPlan = {
     radachse: counted(['knarren', 0, 0.14, 0.62], ['knarren', 0.5, 0.08, 0.7]),
     stampfer: counted(['wumms', 0, 0.2, 0.8], ['wumms', 0.06, 0.12, 0.86]),
     umblättern: seldom('papier', 0.2, [2.5, 9], [0.6, 0.8]),
+  },
+  cues: {
+    'ding:papierrad': (s, mal) => strike(s, spot(M, RAD.x, RAD.y, RAD.z), 10, 60, [['mühle', 0, 0.5, 1.5], ['papier', 0.15, 0.5, 1.1], ['papier', 0.5, 0.4, 1.4], ['papier', 0.9, 0.3, 0.9], ...(mal % 3 ? [] : [['schelle', 0.3, 0.25, 1.3]] as const)]),
   },
   sounds: () => [
     { id: 'papiermühle/fall', kind: 'stoffrauschen', at: spot(STAND.fall, 0, 8, 0), near: 8, reach: 55 },

@@ -25,6 +25,11 @@ export const ZEILENENDE = SPRUNG.von + SPRUNG.weit * SPRUNG.zahl;
 /** Aufklappbilder und ihre Mitte. Reihenfolge wie die Zeilen: Wer Zeile i schafft, klappt Bild i auf. */
 export const BILDER = [{ name: 'schiff', u: 11.6 }, { name: 'burg', u: 20.4 }, { name: 'drache', u: 30 }] as const;
 
+/** Kennung zum Antippen, dieselbe Reihenfolge */
+export const BILD_DING = ['ding:papierschiff', 'ding:papierburg', 'ding:papierdrache'] as const;
+/** So lange hält ein Tipp ein Bild wach. */
+export const BILD_WACH = 8;
+
 /** Die Treppe endet am rechten Rand auf Höhe der ersten Zeile. */
 export const TREPPE = { v: 1.5, b: 2.2, auf: 0.55, fuss: 0.5, stufen: 7 } as const;
 export const TREPPENLAUF = TREPPE.stufen * TREPPE.auf;

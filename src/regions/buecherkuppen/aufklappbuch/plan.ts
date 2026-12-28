@@ -1,8 +1,13 @@
+import type { Spot } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, schraege } from '../ort.ts';
-import { BUCH, HALB, RAND, TREPPE, TREPPENLAUF, VORLESER, seite, stelle } from './masse.ts';
+import { BILDER, BILD_DING, BUCH, HALB, RAND, TREPPE, TREPPENLAUF, VORLESER, seite, stelle } from './masse.ts';
 
 const { w, d } = HALB, { v, b, fuss } = TREPPE;
+/** Vor dem stehenden Bild und auf der Seite, wo es flach liegt */
+const vorn = (u: number, hoch: number, v: number): Spot => { const [x, z] = stelle(u, v); return { x, y: seite(u) + hoch, z }; };
+const DINGE = [['Schiff aus Papier', 'Schiff anstupsen'], ['Burg aus Papier', 'Ans Burgtor klopfen'], ['Drache aus Papier', 'Drachen kitzeln']] as const;
+
 export const plan: Content = {
   blocks: [
     block(BUCH, [-25, w + 0.6, -d - 0.2, d + 0.6], 3.3, false), block(BUCH, [-w - 0.6, -25, -7.5, d + 0.6], 3.3, false),
@@ -19,5 +24,8 @@ export const plan: Content = {
     nodes: { fuss: stelle(w + TREPPENLAUF + 0.7, v), seite: stelle(RAND, v) },
     links: [{ a: 'buchweg', b: 'fuss' }, { a: 'fuss', b: 'seite' }],
   },
+  things: BILDER.map(({ u }, i) => ({
+    kind: 'griff', id: BILD_DING[i]!, place: 'ort:aufklappbuch', name: DINGE[i]![0], verb: DINGE[i]![1], sign: 'buch', at: vorn(u, 2.4, -2.9), also: [vorn(u, 5.8, -4), vorn(u, 0.5, -6), vorn(u, 0.5, -9)], reach: 3.6, brass: false,
+  })),
   places: [place('aufklappbuch', 'Aufgeschlagenes Buch', 'Wer eine Zeile schafft, dem springt das Bild entgegen. Bitte Füße abtreten, aber nicht an den Seiten.', 'buch', BUCH, 4, 1, 40)],
 };

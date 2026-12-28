@@ -1,7 +1,8 @@
+import { griff } from '../../../sim/griffe.ts';
 import type { Scene } from '../../contract.ts';
 import { setzen } from '../setzen.ts';
 import { aufklappbuch } from './index.ts';
-import { BUCH, stelle } from './masse.ts';
+import { BILD_DING, BUCH, stelle } from './masse.ts';
 import { buch, lampenlicht } from './zustand.ts';
 
 export const scene: Scene = {
@@ -14,9 +15,9 @@ export const scene: Scene = {
       site.lamp({ x, z, r, color: 0xffc27a, power, on: () => hell });
     }
     return {
-      update: (w) => {
+      update: (w, _, eye) => {
         hell = lampenlicht(w);
-        bau.pose({ ...buch(w), zeit: w.time, hell: hell > 0 && w.power.level[site.q]! > 0.5 });
+        bau.pose({ ...buch(w), zeit: w.time, hell: hell > 0 && w.power.level[site.q]! > 0.5, tipps: BILD_DING.map((id) => griff(w, id)), ruhig: eye.calm });
       },
     };
   },

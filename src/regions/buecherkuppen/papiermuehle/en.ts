@@ -37,4 +37,9 @@ export default {
 
   /* ------------------------------------------------------- Nie gezeigt: Bauteile */
   'Hochstapel': null, 'Werkstatt der Papiermühle': null, 'Papierlager': null,
+  'Mühlrad aus Papier': 'Paper mill wheel',
+  'Mühlrad anstupsen': 'Nudge the wheel',
+  'Platsch! Das Mühlrad spritzt mit Papier.': 'Splash! The mill wheel is splashing paper.',
+  'Noch schneller! Die Blätter fliegen nur so.': 'Even faster! Sheets are flying everywhere.',
+  'Huiii! Meister Bütten hat Flieger gefaltet.': 'Wheee! Master Bütten has folded some planes.',
 } satisfies Texte;

@@ -20,7 +20,7 @@ export const BUETTE = [-1.7, 1.6, 1.25] as const, PRESSE = [3.5, 0.2] as const, 
 const GANG = 1 / PINION;
 export const BLAU = [WARE.papier, 0x4a83c2, 0x3a6da8, C.nass, 0x5b8fca];
 
-export type MuehleState = { /** Weltzeit: Rad und Band laufen gemeinsam */ readonly t: number; /** 0 still … 1 böig */ readonly wind?: number };
+export type MuehleState = { /** Weltzeit: Rad und Band laufen gemeinsam */ readonly t: number; /** 0 still … 1 böig */ readonly wind?: number; /** Umdrehungen von fremder Hand */ readonly dreh?: number };
 /** Winkel des Rads in rad und halbe Umdrehungen der Welle, an der die Stampfer hängen */
 export const gang = (t: number): { a: number; w: number } => {
   const a = (-t * BAND_V) / RAD.r;
@@ -151,7 +151,7 @@ export const papiermuehle: Model<MuehleState> = {
       },
     },
   ],
-  pose: ({ t, wind = 0.3 }) => ({ rad: { rz: gang(t).a }, leine: { ry: LEINE_RY, rz: wind * (0.22 + 0.2 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 2.9)) } }),
+  pose: ({ t, wind = 0.3, dreh = 0 }) => ({ rad: { rz: gang(t).a - dreh * TAU }, leine: { ry: LEINE_RY, rz: wind * (0.22 + 0.2 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 2.9)) } }),
   lamps: [
     // Drinnen leuchtet der Raumplan in innen.ts, hier nur sein Schein vor der offenen Front.
     { x: -0.4, y: 3.4, z: 4.2, r: 5.6, color: C.warm, power: 0.75 },

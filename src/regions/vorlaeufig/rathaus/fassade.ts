@@ -11,6 +11,7 @@ import { PORTAL } from './lage.ts';
  * Der linke Turm steht, der rechte ist erst gezeichnet. Dahinter wohnt die Bürgermeisterin im Freien.
  */
 export type RathausState = {
+  readonly kuckuck?: Kuckuck;
   /** Uhrzeit 0…24 */ readonly hour: number;
   readonly time: number;
   /** Portal 0 zu … 1 offen */ readonly door: number;
@@ -413,8 +414,13 @@ const knock = plate('Privat. Bitte vorn klopfen.', 4.55, 2.95, ROOM.z1 - 0.25, M
 
 /** Pappbeamter auf einem Stock: Von vorn sieht man seinen Schatten am Fenster. */
 const clerk: readonly P2[] = [[-0.36, 0], [0.36, 0], [0.34, 0.62], [0.2, 0.78], [0.1, 0.84], [0.2, 0.98], [0.19, 1.16], [0.3, 1.2], [0.16, 1.24], [0.15, 1.44], [-0.15, 1.44], [-0.16, 1.24], [-0.3, 1.2], [-0.19, 1.16], [-0.2, 0.98], [-0.1, 0.84], [-0.2, 0.78], [-0.34, 0.62]];
+const oval = (x: number, y: number, rx: number, ry: number): P2[] => Array.from({ length: 14 }, (_, i): P2 => [x + Math.cos((i / 14) * TAU) * rx, y + Math.sin((i / 14) * TAU) * ry]);
 /** Türblatt vom Scharnier zur Mitte */
 const leaf: readonly P2[] = [[0, 0], [1.12, 0], [1.12, 3.17], ...Array.from({ length: 7 }, (_, i): P2 => { const a = ((i + 1) / 7) * Math.PI * 0.5; return [1.12 - Math.sin(a) * 1.12, 2.05 + Math.cos(a) * 1.12]; })];
+
+/** Der Kuckuck in der Rathausuhr. `dreh`: Umdrehungen der Zeiger; `raus` 0…1; `hängt` 0…1: Die Feder ist zu lang; `läutet` -1…1 */
+export type Kuckuck = { readonly dreh: number; readonly raus: number; readonly hängt: number; readonly läutet: number };
+const STILL: Kuckuck = { dreh: 0, raus: 0, hängt: 0, läutet: 0 }, FEDER = 3.2;
 
 export const rathaus: Model<RathausState> = {
   name: 'Rathaus (vorläufig)',
@@ -429,6 +435,21 @@ export const rathaus: Model<RathausState> = {
     tape(g, here.at[0], 4.2, FRONT + 0.08, 0.3, 0.11, { rz: -0.15 });
   },
   parts: [
+    { name: 'feder', at: [0, CLOCK, FRONT + 0.2], draw: (g) => {
+      for (let i = 0; i < 24; i++) { const p = (k: number): V3 => [Math.cos(k * 1.3) * 0.34, Math.sin(k * 1.3) * 0.34, (k / 24) * FEDER]; g.beam(p(i), p(i + 1), 0.055, C.kupfer, DRY); }
+    } },
+    { name: 'vogel', at: [0, CLOCK, FRONT + 0.2], draw: (g) => {
+      // Ausgeschnittene Pappe, von vorn: Bauch, Flügel, Kopf mit Tolle, Schnabel nach vorn
+      slab(g, oval(0, -0.1, 0.95, 1.05), 0.12, 0, 0, 0, WARE.papier, DRY);
+      slab(g, oval(0, -0.3, 0.6, 0.7), 0.04, 0, 0, 0.12, C.papier, DRY);
+      for (const s of [-1, 1]) {
+        slab(g, oval(s * 1.05, -0.1, 0.42, 0.75), 0.08, 0, 0, 0.02, 0x2d5a92, DRY);
+        slab(g, oval(s * 0.36, 0.5, 0.26, 0.28), 0.04, 0, 0, 0.13, C.papier, DRY);
+        slab(g, oval(s * 0.32, 0.48, 0.12, 0.14), 0.03, 0, 0, 0.18, C.dunkel, DRY);
+        slab(g, [[s * 0.1, 0.9], [s * 0.42, 1.45], [s * 0.02, 1.2]]as P2[], 0.06, 0, 0, 0.02, WARE.band, DRY);
+      }
+      g.cone(0.24, 0.7, 0, 0.14, 0.14, C.gold, { rx: Math.PI / 2, snow: 0 }, 4);
+    } },
     ...[-1, 1].map((s) => ({
       name: s < 0 ? 'türLinks' : 'türRechts', at: [s * 1.13, SILL, 0.05] as V3,
       draw: (g: Geo): void => {
@@ -467,14 +488,19 @@ export const rathaus: Model<RathausState> = {
       },
     },
   ],
-  pose: ({ hour, time, door }) => ({
+  pose: ({ hour, time, door: tür, kuckuck: { dreh, raus, hängt, läutet } = STILL }) => {
+    const door = Math.max(tür, 0.9 * Math.abs(läutet));
+    return {
     türLinks: { ry: door * 1.45 }, türRechts: { ry: -door * 1.45 },
-    stunde: { rz: (-hour / 12) * TAU }, minute: { rz: -(hour % 1) * TAU },
-    glocke: { rz: glockenschwung(hour, time) },
+    stunde: { rz: (-hour / 12 - dreh) * TAU }, minute: { rz: -((hour % 1) + dreh * 3) * TAU },
+    glocke: { rz: glockenschwung(hour, time) + läutet * 0.7 },
+    // Hängt die Feder durch, kippt sie an der Uhr nach unten.
+    feder: { show: raus > 0.01, rx: hängt * 1.15, sz: Math.max(0.02, raus) }, vogel: { show: raus > 0.01, y: -Math.sin(hängt * 1.15) * raus * FEDER, z: Math.cos(hängt * 1.15) * raus * FEDER, rx: raus > 0.2 ? 0.22 * Math.sin(time * 11) * (1 - hängt * 0.6) : 0 },
     // Dienst von acht bis achtzehn Uhr, danach lehnt er still am Rahmen
     beamter: hour > 8 && hour < 18 ? { x: Math.sin(time * 0.35) * 0.18, y: Math.abs(Math.sin(time * 1.4)) * 0.03, rz: Math.sin(time * 0.7) * 0.05 } : { x: -0.2, rz: 0.1 },
     fahne: { ry: 0.35 * Math.sin(time * 0.6) + 0.15 * Math.sin(time * 1.7) },
-  }),
+    };
+  },
   lamps: [
     lamp(-1.7, 3.3, 1.2, 4.6, 0.7), lamp(1.7, 3.3, 1.2, 4.6, 0.7), lamp(-5.4, 0.6, 2.2, 4.4, 0.6), lamp(5.2, 0.6, 2.4, 4, 0.5),
     lamp(4.4, 1.6, -3.4, 4.2, 0.95), lamp(-4.6, 3.3, -1.4, 4.2, 0.55),

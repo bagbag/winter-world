@@ -60,4 +60,9 @@ export default {
   'Knarz! Nicht drehen, steht da. Jetzt kommt noch mehr Leim.': 'Creak! Do not turn, it says. Now there’s even more glue.',
   'Knarz! Alle schauen, ob noch alles hält. Es quillt nur ein wenig Leim.': 'Creak! Everyone checks that it’s all still holding. Just a little glue oozing out.',
   'Knarz! Es hält noch alles. Nur ein wenig Leim quillt heraus.': 'Creak! It’s all still holding. Just a little glue oozing out.',
+  'Kuckuck im Rathaus': 'Town hall cuckoo',
+  'Ans Rathaus klopfen': 'Knock on the town hall',
+  'Kuckuck! Das ganze Rathaus ist aus Pappe, der Vogel auch.': 'Cuckoo! The whole town hall is cardboard, and so is the bird.',
+  'Kuckuck! Es ist halb elf. Oder drei. Ungefähr.': 'Cuckoo! It’s half past ten. Or three. Roughly.',
+  'Boing! Die Feder ist zu lang. Kuckuck, hier unten!': 'Boing! The spring is too long. Cuckoo, down here!',
 } satisfies Texte;

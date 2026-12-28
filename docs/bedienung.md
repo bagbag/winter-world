@@ -156,6 +156,9 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Krümels Ausguck** in den Wollweiden: Dreimal am Tag schlüpft Krümel unter dem Gatter durch und hopst auf dem Zählrahmen, sein gelbes Garn zeigt den Weg. Ein Tipp ruft ihn heim, sonst kommt er nach einer Weile von selbst.
 - **Hoher Hügel** in den Wollweiden: Er macht ein Auge auf und mäht, die Schlafmütze rutscht. Die Herde antwortet reihum, und die drei Mühlen drehen kurz schneller. Dann schläft er wieder ein.
 - **Schraubzwinge** in Vorläufig: Die Spindel dreht sich, der Leim quillt. Beim dritten Mal platzt die Blase, und der Fingerhut-Aufzug hüpft.
+- **Aufklappbuch:** Schiff, Burg und Drache klappen auf und bleiben acht Sekunden wach. Beim dritten Mal kentert das Schiff, schaut ein Ritter über die Mauer, niest der Drache. Stehen sie schon, klappen sie einmal zu und wieder auf.
+- **Papiermühle:** Das Rad dreht zwei Runden zusätzlich und schleudert Blätter heraus, beim dritten Mal Papierflieger.
+- **Papp-Rathaus:** Ein Kuckuck schießt aus der Uhr, Zeiger und Glocke geraten in Schwung. Beim dritten Mal ist die Feder zu lang, und er baumelt vor dem Portal.
 - **Fernrohr** der Sternwarte: Es zwinkert zurück. Beim dritten Mal dreht sich die Kuppel.
 - **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Danach stellt sich der Schalter zurück.
 - **Feuerglocke** im Streichholzwald: Man zieht an der Quaste oder stupst den Eimer. Beim dritten Mal schlägt der Eimer Purzelbäume.

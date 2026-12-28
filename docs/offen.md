@@ -21,12 +21,14 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
   1. Zug, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Gondel und Postbus brauchen ein schönes Ende statt einer Textkarte.
   2. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
   3. Zug, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alle Plätze einmal mit Ton.
+- Sternwarte: Neues Spiel „Durchs Fernrohr schauen“ (in Arbeit): Sterne zu Bildern verbinden, die lebendig werden und danach die Nacht über am Himmel stehen. Am Ende sieht man das Große Auge.
+- Antippen, Runde C (in Arbeit): Burgbrunnen, Turmladen, Ansgars Angel, Ziegen; Mützenhäuser, Kronkorken-Töne, Glasbläserei, Langer Span; Quirlbrunnen, Kran mit Würfel, Buchstabenweide, Keks mit Kantenmaus.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
 - `wegZu` (`sim/loeschke.ts`) und `weg` (`sim/katzenpublikum.ts`) suchen beide Wege auf einem Raster, jede in ihrer Gegend. Braucht noch jemand eine, gehören sie zusammen.
 - Streichhölzer stehen (siehe [bedienung.md](bedienung.md)). Offen: Bildzeit mit allen Flammen am echten iPhone messen.
 - Antippen, Runde A steht (siehe [bedienung.md](bedienung.md)). Offen: am echten iPhone prüfen, ob der Tipp stockt (er liest einen, selten zwei Bildpunkte aus dem Tiefenbild und wartet dabei auf die Grafik; ruckt es, `Engine.distance` auf asynchrones Lesen umbauen); Türen der 42 Häuser mit eigener Hülle; manche Sachen am Rand eines Areals haben noch keinen Namen und bekommen nur den Schneeball.
-- Antippen, Runde B (erst nach einem Test von A): Aufklappbuch, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Spulenhaus, Schublade, Wetterhäuschen, Glaskugel.
+- Antippen, Runde B: Aufklappbuch, Papiermühle und Papp-Rathaus stehen. Offen: Salzturm und Güterschuppen am Bauhof, Spulenhaus, Wetterhäuschen, Schublade, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Glaskugel.
 - Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
 - Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Das eigene Geschenk vom Wunschrad bringt weiter die Post: Zurückgelegt läge es stundenlang neben der Rampe, während das Kind ihm folgt, und wer als Päckchen reist, dürfte nicht umgeladen werden. Den Ton zur Bahn und beim Mitfliegen hat noch niemand gehört. Wer beim Mitfliegen aussteigt, lässt ihn an den übrigen Schornsteinen noch je sieben Sekunden warten.
 - „Kleine Welt“, der Zoom in die Miniatur im Modellbauklub mit der neuen Welle: am echten Handy ansehen und einmal anhören.

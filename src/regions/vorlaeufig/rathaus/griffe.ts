@@ -1,6 +1,10 @@
 import type { Griffe } from '../../contract.ts';
 
 export const griffe: Griffe = {
+  'ding:papprathaus': {
+    sekunden: 6, weit: 22,
+    sagt: (_, { mal }) => (mal % 3 === 0 ? 'Boing! Die Feder ist zu lang. Kuckuck, hier unten!' : mal > 1 ? 'Kuckuck! Es ist halb elf. Oder drei. Ungefähr.' : 'Kuckuck! Das ganze Rathaus ist aus Pappe, der Vogel auch.'),
+  },
   'ding:schraubzwinge': {
     sekunden: 8, weit: 26,
     tut: (w) => w.chronicle.log('griff', 'Jemand hat an der Schraubzwinge gedreht. Vorläufig hält trotzdem, vorläufig.', 3),

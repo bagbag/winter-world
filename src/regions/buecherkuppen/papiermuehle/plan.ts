@@ -1,11 +1,13 @@
+import type { Spot } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt, schraege } from '../ort.ts';
 import { STAND as BIBLIOTHEK } from '../bibliothek/masse.ts';
-import { AUFSTIEG, BANKTREPPE as T1, HOCHSTAPEL, LAUF, STAND } from './masse.ts';
+import { AUFSTIEG, RAD, BANKTREPPE as T1, HOCHSTAPEL, LAUF, STAND } from './masse.ts';
 
 const { papiermuehle: M, fall: F, papierlager: L, hochstapel: H, buchtunnel: T } = STAND, { h, h1, h2, podest, b } = HOCHSTAPEL;
 const RAMPE = BIBLIOTHEK.fliegerrampe;
 
+const am = (u: number, y: number, v: number): Spot => { const [x, z] = punkt(M, u, v); return { x, y: M.y + y, z }; };
 /** Mühle, Fall, Lager, Hochstapel und Buchtunnel. Die Fliegerrampe baut die Bibliothek; ihr Platz oben auf dem Stapel gehört hierher. */
 export const plan: Content = {
   blocks: [
@@ -49,6 +51,10 @@ export const plan: Content = {
       { a: 'stapelfuß', b: 'fliegerrampe', mid: AUFSTIEG.slice(1).map(([u, , v]) => punkt(H, u, v)) },
     ],
   },
+  things: [{
+    kind: 'griff', id: 'ding:papierrad', place: 'ort:papiermühle', name: 'Mühlrad aus Papier', verb: 'Mühlrad anstupsen', sign: 'buch', brass: false, reach: 3.4,
+    at: am(RAD.x, RAD.y, 3.4), also: [am(RAD.x, RAD.y + 2.4, 3.4), am(-13, RAD.y, RAD.z)],
+  }],
   places: [
     place('papiermühle', 'Büttens Papiermühle', 'Jedes Blatt wird einzeln geschöpft und persönlich verabschiedet.', 'buch', M, 5, 1, 30),
     place('lesebändchenfall', 'Lesebändchen-Fall', 'Fällt seit dem ersten Kapitel. Wer die Stelle sucht: Sie ist weiter oben.', 'buch', F, 11, 2, 40),
