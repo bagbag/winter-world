@@ -1,13 +1,13 @@
 import { clamp, damp, smooth } from '../../../core/math.ts';
-import { DAY_SECONDS, type World } from '../../../sim/world.ts';
+import type { World } from '../../../sim/world.ts';
 import type { Scene } from '../../contract.ts';
-import type { V3 } from '../../model.ts';
+import type { Model, V3 } from '../../model.ts';
 import { before } from '../../place.ts';
 import { punkt, type Stand } from '../ort.ts';
 import { lampen, setzen } from '../setzen.ts';
-import { ARBEITSLICHT, hausNah, modelle } from './index.ts';
-import { ANRUF, LAEUTEN, STAND } from './masse.ts';
-import { druckerei } from './zustand.ts';
+import { ARBEITSLICHT, hausNah, modelle, raumplan, stubenNah } from './index.ts';
+import { STAND } from './masse.ts';
+import { druckerei, klingeln } from './zustand.ts';
 
 /** Bis hierher erkennt man Walzen und Zeitungen in der offenen Halle. */
 const NEAR = 120;
@@ -15,10 +15,6 @@ const NEAR = 120;
 const TEMPO = 0.8, BUENDEL = 12;
 /** Dauer eines Rufs mit der Botenglocke in Sekunden, dabei drei Ausschläge */
 const RUF = 2.2;
-const klingeln = (w: World): number => {
-  const n = ((w.hour - ANRUF) * DAY_SECONDS) / 24 / 2;
-  return n > 0 && n < LAEUTEN ? n : 0;
-};
 const steht = ({ at: [x, y, z], ry }: { readonly at: V3; readonly ry: number }): Stand => {
   const [wx, wz] = punkt(STAND, x, z);
   return { x: wx, y: STAND.y + y, z: wz, ry: STAND.ry + ry };
@@ -30,9 +26,12 @@ export const scene: Scene = {
     const { world, q } = site, strom = (w: World): number => w.power.level[q]!;
     const licht = (w: World): number => (druckerei(w).arbeiten ? 1 - w.daylight : 0);
     const m = modelle, ganz = m.haus.model, innen = { until: NEAR, seen: before([STAND.x, STAND.y, STAND.z], STAND.ry) };
-    const haus = setzen(site, { ...ganz, lamps: ganz.lamps.slice(ARBEITSLICHT) }, steht(m.haus), { nah: hausNah, lit: licht });
+    setzen(site, { ...ganz, lamps: ganz.lamps.slice(ARBEITSLICHT) }, steht(m.haus), { nah: hausNah, lit: licht });
     lampen(site, STAND, ganz.lamps.slice(0, ARBEITSLICHT), { on: () => licht(world) });
-    const presse = setzen(site, m.presse.model, steht(m.presse), { sight: innen }), falzwerk = setzen(site, m.falzwerk.model, steht(m.falzwerk), { sight: innen });
+    // Halle und Redaktion, samt Presse und Falzwerk. Was durch den Auslass zur Rampe reicht, bekommt dort das Licht der Straße.
+    const raum = site.interior(raumplan(STAND, licht)), drin = <S>(o: Model<S>): Model<S> => ({ ...o, base: raum(o.base), detail: raum(o.detail), parts: o.parts.map((p) => ({ ...p, draw: raum(p.draw) })) });
+    const stuben = setzen(site, drin(m.stuben.model), steht(m.stuben), { nah: stubenNah.map(raum), sight: innen });
+    const presse = setzen(site, drin(m.presse.model), steht(m.presse), { sight: innen }), falzwerk = setzen(site, drin(m.falzwerk.model), steht(m.falzwerk), { sight: innen });
     const kasten = setzen(site, m.briefkasten.model, steht(m.briefkasten)), boten = setzen(site, m.botenplatz.model, steht(m.botenplatz)), { door } = site.house('redaktion');
     let tempo = 0, run = 0;
     return {
@@ -45,7 +44,7 @@ export const scene: Scene = {
         kasten.pose({ klappe: smooth(0, 0.4, auf) * (1 - smooth(1.1, 1.6, auf)) });
         boten.pose({ glocke: clamp((w.time - d.ruf) / RUF) * 3 });
         const muede = w.people.list.some((p) => p.home?.door === door && p.inside && !p.awake);
-        haus.pose({ licht: licht(w) > 0.3 && strom(w) > 0.5, klingeln: klingeln(w), schlaf: muede ? 0.5 + 0.5 * Math.sin(w.time * 1.4) : null });
+        stuben.pose({ licht: licht(w) > 0.3 && strom(w) > 0.5, klingeln: klingeln(w), schlaf: muede ? 0.5 + 0.5 * Math.sin(w.time * 1.4) : null });
       },
     };
   },

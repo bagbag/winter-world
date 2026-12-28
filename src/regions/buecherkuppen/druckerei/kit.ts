@@ -13,6 +13,8 @@ export const C = {
 /** Fußboden über dem Gelände: So dick ist das Buch, auf dem alles steht. */
 export const BODEN = 0.45;
 export const DRY: Opt = { snow: 0 };
+/** Werkstoffe für drinnen */
+export const HOLZ: Opt = { snow: 0, stuff: 'holz' }, METALL: Opt = { snow: 0, stuff: 'metall' }, STOFF: Opt = { snow: 0, stuff: 'stoff' };
 /** Aus der Halle nach +z sehend dreht `SEITE` ein Teil auf die x-Achse. */
 export const SEITE = Math.PI / 2;
 
@@ -33,7 +35,6 @@ export const tisch = (x: number, y: number, z: number, ry = 0): Flaeche => ebene
 /** Mantel einer Walze um die x-Achse, y läuft von oben nach vorn herunter. */
 export const mantel = (x: number, r: number): Flaeche => (u, v, h) => [x + u, Math.cos(v / r) * (r + h), Math.sin(v / r) * (r + h)];
 
-const roh = new THREE.BufferGeometry();
 /** Dreiecke aus Ecken (je 9 Zahlen), Normalen aus der Fläche */
 export function netz(g: Geo, p: number[], color: number, o: Opt): void {
   const n: number[] = [];
@@ -42,6 +43,8 @@ export function netz(g: Geo, p: number[], color: number, o: Opt): void {
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
     for (let k = 0; k < 3; k++) n.push(x / l, y / l, z / l);
   }
+  // Je Aufruf eine eigene Form: Der Sammler liest sie erst, wenn alles gezeichnet ist.
+  const roh = new THREE.BufferGeometry();
   roh.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   roh.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   g.add(roh, 0, 0, 0, 1, 1, 1, color, o);

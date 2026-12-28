@@ -50,6 +50,10 @@ export function hut(g: Geo): void {
     feld(g, f, BILD.x, -BILD.y - BILD.h, BILD.w, BILD.h, C.bild, 5, { snow: 0.2, nx: 6, ny: 2 });
   }
 }
+/** Papier des Huts von unten, so breit wie die Halle */
+export function hutInnen(g: Geo, halb: number): void {
+  for (const s of [1, -1]) feld(g, (x, v) => punkt(s, s * x, (1 - v) * first(x), -0.07), -halb, 0, 2 * halb, 1, HUT_HELL, 0, { snow: 0, nx: 10, ny: 4, back: true, stuff: 'putz' });
+}
 export function hutNah(g: Geo): void {
   for (const s of [1, -1]) {
     const f = seiteVon(s, 0);

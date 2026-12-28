@@ -11,6 +11,8 @@ export const C = {
   papier: 0xf5ecd8, warm: 0xffbf73, rot: 0xa6342c, stift: 0x3a6b50,
 } as const;
 export const DRY: Opt = { snow: 0 };
+/** Werkstoffe für drinnen */
+export const HOLZ: Opt = { snow: 0, stuff: 'holz' }, METALL: Opt = { snow: 0, stuff: 'metall' }, STOFF: Opt = { snow: 0, stuff: 'stoff' };
 export const fensterAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
 
 /** Handgeschöpfter Bogen: hängt an der Oberkante (y = 0) nach unten, leicht gewellt, mit unruhigem Büttenrand. */

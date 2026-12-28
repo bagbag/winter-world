@@ -6,7 +6,7 @@ import { TITEL } from '../buecher.ts';
 import { druck, umbruch } from '../schrift.ts';
 import { flieger } from './flieger.ts';
 import { C, DRY, EINBAND, blockY, bogen, buch, buchdach, dachY, deckelFlaeche, falten, platte, schneekante, stapel, sternchen, strich, windowAt, type Buchdach, type P2 } from './kit.ts';
-import { F, FEUER, FLAMME, KAMIN, SAAL, UHR, galerie, leiter, regalwand, SAALNAH } from './lesesaal.ts';
+import { F, FEUER, FLAMME, KAMIN, SAAL, SAALNAH, UHR, leiter, saalFest } from './lesesaal.ts';
 
 /** Bibliothek Stille Auflage: Ein Buch liegt aufgeschlagen auf dem Bauch, darunter wird gelesen. */
 const DACH: Buchdach = { halb: 8.4, first: 10.8, fall: 6.2, z0: -4.9, z1: 4.75, dick: 0.85, deckel: C.deckel, ruecken: C.deckelTief, schnee: 0.22 };
@@ -56,9 +56,6 @@ export const bibliothek: Model<BibliothekState> = {
     g.box(12.2, 0.2, 0.24, 0, 3.12, V, C.holzTief, DRY);
     g.box(9.2, 0.13, 0.17, 0, 5.85, V, C.holzTief, DRY);
     g.box(0.14, blockY(DACH, 0) - 3.1, 0.17, 0, 3.2, V, C.holzTief, DRY);
-    regalwand(g, DACH);
-    galerie(g);
-    g.box(12, 0.02, 7.7, 0, F - 0.005, 0, 0x9a6638, { snow: 0, glow: -0.1 });
     // Schornstein: ein Stapel, der warm bleibt
     for (let i = 0, y = 0; i < 21; i++) { const h = 0.5 + ((i * 7) % 4) * 0.045; buch(g, 1.35 - ((i * 3) % 4) * 0.05, h, 1.05, SCHLOT.x + ((i * 5) % 3 - 1) * 0.04, y, SCHLOT.z, EINBAND[(i * 7 + 2) % EINBAND.length]!, { ry: Math.PI + (((i * 3) % 5) - 2) * 0.03, snow: 0.3 }); y += h; if (y > 11.6) break; }
   },
@@ -153,10 +150,10 @@ export const bibliothek: Model<BibliothekState> = {
 export const saal: Model<BibliothekState> = {
   name: 'Lesesaal',
   area: { x0: -SAAL.x, x1: SAAL.x, z0: SAAL.hinten, z1: SAAL.vorn, top: DACH.first },
-  base: () => {},
+  base: (g) => saalFest(g, DACH),
   detail: (g) => { for (const n of saalNah) n(g); },
   parts: [
-    { name: 'leiter', at: [0, SAAL.galerie + 0.14, -3.28], draw: (g) => { g.glow = -0.1; leiter(g, 3.5, 0.62); for (const s of [-0.19, 0.19]) g.cyl(0.05, 0.05, 0.04, s, 0.02, 0.62, C.messing, { rz: Math.PI / 2, snow: 0 }, 8); g.glow = 0; } },
+    { name: 'leiter', at: [0, SAAL.galerie + 0.14, -3.28], draw: (g) => { leiter(g, 3.5, 0.62); for (const s of [-0.19, 0.19]) g.cyl(0.05, 0.05, 0.04, s, 0.02, 0.62, C.messing, { rz: Math.PI / 2, snow: 0 }, 8); } },
     { name: 'flamme', at: FEUER, draw: FLAMME },
     { name: 'stunde', at: UHR, draw: (g) => void g.box(0.035, 0.17, 0.012, 0, -0.02, 0, C.tinte, DRY) },
     { name: 'minute', at: [UHR[0], UHR[1], UHR[2] + 0.014], draw: (g) => void g.box(0.022, 0.25, 0.012, 0, -0.02, 0, C.rotstift, DRY) },
@@ -167,12 +164,8 @@ export const saal: Model<BibliothekState> = {
     stunde: { rz: (-(stunde % 12) / 12) * TAU },
     minute: { rz: -(stunde % 1) * TAU },
   }),
-  // Das Feuer steht vorn: Es brennt auch bei Stromausfall.
-  lamps: [
-    { x: KAMIN.x, y: 1, z: -2.2, r: 4.5, color: 0xff8a3c, power: 1 },
-    { x: 0.5, y: 1.4, z: 0, r: 7.5, color: C.warm, power: 1.1 },
-    { x: 3.5, y: 1.6, z: 1.9, r: 4, color: C.warm, power: 0.7 },
-  ],
+  // Drinnen leuchtet der Raumplan. Vor der Front fällt nur der Feuerschein auf den Schnee, auch bei Stromausfall.
+  lamps: [{ x: KAMIN.x + 1.6, y: 1, z: 5.4, r: 3.6, color: 0xff8a3c, power: 0.4 }],
   windows: [], signs: [], smokes: [],
 };
 /** `saal.detail` in Häppchen */

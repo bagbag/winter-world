@@ -12,6 +12,8 @@ export const C = {
 } as const;
 export const EINBAND = [0x8c3a38, 0x35557a, 0xb98a3a, 0x3c6b52, 0x6d5580, 0x9a5a34, 0x4a6f78, 0x7a2f44, 0xc7b48c, 0x4c4f63] as const;
 export const DRY: Opt = { snow: 0 };
+/** Werkstoffe für drinnen */
+export const HOLZ: Opt = { snow: 0, stuff: 'holz' }, METALL: Opt = { snow: 0, stuff: 'metall' }, STOFF: Opt = { snow: 0, stuff: 'stoff' }, STEIN: Opt = { snow: 0, stuff: 'stein' };
 
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
 
@@ -112,30 +114,42 @@ export function buch(g: Geo, w: number, h: number, d: number, x: number, y: numb
     if (o.gold) for (const s of [-1, 1]) g.box(w * 0.035, h * 0.98, 0.02, s * w * 0.36, h * 0.01, d / 2 + 0.004, C.gold, { ...q, snow: 0 });
   });
 }
-let ruecken: THREE.BufferGeometry | undefined;
+let vornOffen: THREE.BufferGeometry | undefined;
 /** Quader ohne Boden und Rückseite: Im Regal stehen über tausend Bücher. */
 const imRegal = (): THREE.BufferGeometry => {
-  if (!ruecken) {
+  if (!vornOffen) {
     const b = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), k = [0, 1, 2, 4].flatMap((f) => Array.from({ length: 6 }, (_, i) => f * 6 + i));
-    ruecken = new THREE.BufferGeometry();
-    for (const n of ['position', 'normal'] as const) { const a = b.getAttribute(n); ruecken.setAttribute(n, new THREE.Float32BufferAttribute(k.flatMap((i) => [a.getX(i), a.getY(i), a.getZ(i)]), 3)); }
+    vornOffen = new THREE.BufferGeometry();
+    for (const n of ['position', 'normal'] as const) { const a = b.getAttribute(n); vornOffen.setAttribute(n, new THREE.Float32BufferAttribute(k.flatMap((i) => [a.getX(i), a.getY(i), a.getZ(i)]), 3)); }
   }
-  return ruecken;
+  return vornOffen;
 };
-/** Reihe winziger Bücher von x0 bis x1, Rücken nach +z. Lässt Lücken und lehnt manches an. */
-export function reihe(g: Geo, r: Rng, x0: number, x1: number, y: number, z: number, hoch: number, tief = 0.26, voll = 0.93, zier = 0.25): void {
+/** Ein Buch oder ein ganzer Block Bücher im Regal, ohne die Seiten, die niemand sieht; y ist die Unterkante. */
+export const ruecken = (g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number): void => void g.add(imRegal(), x, y + h / 2, z, w, h, d, color, DRY);
+let streifen: THREE.BufferGeometry | undefined;
+/** Goldstreifen auf Buchrücken, nur von vorn zu sehen */
+const goldband = (g: Geo, x: number, y: number, z: number, w: number): void => void g.add((streifen ??= new THREE.PlaneGeometry(1, 1).toNonIndexed()), x, y, z, w, 0.02, 1, C.gold, DRY);
+/**
+ * Reihe winziger Bücher von x0 bis x1, Rücken nach +z: Einzelbände, mehrbändige Werke in einem Einband, Lücken, liegende Stapel
+ * und Bände, die sich anlehnen. `breit` streckt die Rücken, wo man ohnehin keinen Titel mehr läse.
+ */
+export function reihe(g: Geo, r: Rng, x0: number, x1: number, y: number, z: number, hoch: number, tief = 0.26, voll = 0.93, zier = 0.25, breit = 1): void {
   for (let x = x0; x < x1 - 0.05;) {
-    const w = r.range(0.055, 0.13), h = hoch * r.range(0.68, 0.96), c = r.pick(EINBAND);
-    if (x + w > x1) break;
     if (r() > voll) {
       const n = 2 + r.int(3), b = Math.min(0.34, x1 - x);
       if (b > 0.25) for (let i = 0; i < n; i++) g.box(b * r.range(0.8, 0.96), 0.055, tief * 0.9, x + b / 2, y + i * 0.056, z, r.pick(EINBAND), { snow: 0, ry: r.range(-0.12, 0.12) });
       x += Math.max(b, 0.1) + 0.03;
       continue;
     }
-    g.add(imRegal(), x + w / 2, y + h / 2, z + r.range(-0.02, 0.02), w * 0.93, h, tief, c, DRY);
-    if (r() < zier) g.box(w * 0.94, 0.02, 0.012, x + w / 2, y + h * 0.74, z + tief / 2 + 0.018, C.gold, DRY);
-    x += w;
+    const w = r.range(0.055, 0.13) * breit, h = hoch * r.range(0.68, 0.96), c = r.pick(EINBAND), n = Math.min(r() < 0.2 ? 3 + r.int(5) : 1, Math.floor((x1 - x) / w));
+    if (n < 1) break;
+    const von = x, vorn = z + tief / 2 + 0.024;
+    for (let i = 0; i < n; i++, x += w) ruecken(g, w * 0.93, h, tief, x + w / 2, y, n > 1 ? z + 0.01 : z + r.range(-0.02, 0.02), c);
+    // Mehrbändiges trägt ein durchgehendes Band, das hält auch im Bild zusammen.
+    if (n > 1) for (const q of [0.2, 0.78]) goldband(g, (von + x) / 2, y + h * q, vorn - 0.01, x - von - w * 0.1);
+    else if (r() < zier) goldband(g, x - w / 2, y + h * 0.75, vorn, w * 0.9);
+    // Der Letzte einer Gruppe lehnt sich an.
+    if (r() < 0.06 && x + 0.24 < x1) { g.box(w * 0.9, h * 0.94, tief * 0.95, x + 0.1, y + 0.012, z, r.pick(EINBAND), { snow: 0, rz: 0.24 }); x += 0.24; }
   }
 }
 /** Offenes Buch, Falz entlang z, liegt bei y */

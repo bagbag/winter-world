@@ -1,8 +1,8 @@
 import { bed, counted, seldom } from '../../../audio/kinds.ts';
-import { hours } from '../../../audio/sources.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
 import { RAD, STAND } from './masse.ts';
+import { gang } from './muehle.ts';
 
 const M = STAND.papiermuehle;
 /** Papiermühle: Das Wasser ist ein Tuch, darum rauscht es wie Stoff. */
@@ -16,11 +16,11 @@ export const sound: SoundPlan = {
   },
   sounds: () => [
     { id: 'papiermühle/fall', kind: 'stoffrauschen', at: spot(STAND.fall, 0, 8, 0), near: 8, reach: 55 },
-    // eine Umdrehung in 11,8 s, alle 1,1 s fällt eine Gruppe Stampfer
+    // Die Achse knarrt je halbe Umdrehung, die beiden Stampfergruppen fallen abwechselnd, bei 0,82 ihres Hubs.
     { id: 'papiermühle/rad', kind: 'papierrad', at: spot(M, RAD.x, RAD.y, RAD.z), near: 9, reach: 54 },
-    { id: 'papiermühle/achse', kind: 'radachse', at: spot(M, RAD.x, RAD.y, RAD.z), near: 9, reach: 54, drive: (w) => w.time / 5.9 },
-    { id: 'papiermühle/stampfer', kind: 'stampfer', at: spot(M, -3.6, 1.8, -2.6), near: 8, reach: 51, drive: (w) => w.time / 1.1 },
+    { id: 'papiermühle/achse', kind: 'radachse', at: spot(M, RAD.x, RAD.y, RAD.z), near: 9, reach: 54, drive: (w) => -gang(w.time).a / Math.PI },
+    { id: 'papiermühle/stampfer', kind: 'stampfer', at: spot(M, -3.6, 1.8, -2.6), near: 8, reach: 51, drive: (w) => (gang(w.time).w + 0.18) * 2 },
     { id: 'papiermühle/leine', kind: 'flattern', at: spot(M, 7, 3.5, 4), near: 8, reach: 46 },
-    { id: 'papiermühle/buchtunnel', kind: 'umblättern', at: spot(STAND.buchtunnel, 0, 3, 0), near: 9, reach: 51, level: hours(7, 21) },
+    { id: 'papiermühle/buchtunnel', kind: 'umblättern', at: spot(STAND.buchtunnel, 0, 3, 0), near: 9, reach: 51 },
   ],
 };

@@ -2,13 +2,14 @@ import type { Model, V3 } from '../../model.ts';
 import type { Stand } from '../ort.ts';
 import { bibliothek, saal, saalNah, type BibliothekState } from './bibliothek.ts';
 import { insWelt, type FlugPlan } from './flieger.ts';
+import { raumplan } from './lesesaal.ts';
 import { STAND } from './masse.ts';
 import { ABWURF, fliegerrampe, type RampenState } from './rampe.ts';
 import { schule, type SchulState } from './schule.ts';
 
 /** Areal bibliothek (Bücherkuppen): Modelle mit ihrem Platz am Tisch */
 export { FALTUNGEN, TEMPO, flieger, planeFlug, wunschbild, type Faltung, type Flug, type FlugPlan, type Wunsch } from './flieger.ts';
-export { ABWURF, bibliothek, fliegerrampe, saal, saalNah, schule };
+export { ABWURF, bibliothek, fliegerrampe, raumplan, saal, saalNah, schule };
 export type { BibliothekState, RampenState, SchulState };
 
 export const lagen = {
