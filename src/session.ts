@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { FilmChapter, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
 import type { Director } from './film.ts';
 import { raw } from './regions/map.ts';
@@ -10,26 +10,34 @@ import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
 import type { CameraRig } from './view/camera/rig.ts';
 import { bodyKey, car, elf, person, ringTrain, train, type Subject } from './view/camera/subjects.ts';
-import { Erzähler, stumm } from './folge/erzaehler.ts';
-import { eiligsNacht } from './folge/eilig.ts';
+import { Erzähler, stumm, winkel } from './folge/erzaehler.ts';
+import { FOLGEN } from './folge/alle.ts';
 import type { FolgeTon } from './folge/typen.ts';
 import { Hints } from './view/hints.ts';
 import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
-import type { Eye } from './view/rolling/fleet.ts';
-import { heightAt } from './world/layout.ts';
-import { inSpan } from './world/table/network.ts';
-import { REGIONS, distanceTo, regionAt, type RegionId, type RegionKey } from './world/table/regions.ts';
+import { places } from './view/cabin/places.ts';
+import type { Eye, Sight, Source } from './view/cabin/types.ts';
+import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean;
   /** Nach einem Sprung in Ort oder Zeit: Alles Weiche steht sofort, wo es hingehört. */
   readonly cut: boolean };
 const IDLE = 75;
-const RIDE = 62;
+/** So lange bleibt der Kopf, wohin man ihn gedreht hat, ehe er wieder von selbst über den Gang schaut, in s */
+const HEAD = 8;
+/** Bildwinkel: Führerstand, Fensterplatz quer und hochkant */
+const RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
 /** Betriebsart, Auswahl und Reisen. Setzt Bitten der Oberfläche und Gesten in Kamera und Film um. */
+/** Augenpunkte im Zug: am Fenster (ersatzweise vorn), im Führerstand, und ob es beides gibt */
+export type Seats = {
+  readonly seat: (train: string, out: Eye, view: Sight) => Eye | null;
+  readonly front: (train: string, out: Eye) => Eye | null;
+  readonly both: (train: string) => boolean;
+};
 export class Session implements ViewPort {
   readonly hints = new Hints();
   readonly picker: Picker;
@@ -60,23 +68,33 @@ export class Session implements ViewPort {
   private tunnel = 0;
   private focal = 0;
   private yaw = 0;
+  private nod = 0;
+  /** Sekunden, seit man den Kopf zuletzt selbst gedreht hat */
+  private still = Infinity;
+  /** Der Platz an einem Ort, auf dem man gerade sitzt */
+  private source: Source | null = null;
+  /** Halt, dessen Ansage gerade gilt */
+  private called: string | null = null;
   private told = '';
   private shot: { ok: (b: Blob) => void; no: (e: Error) => void } | null = null;
   private off: (() => void) | null = null;
   private readonly look = new THREE.Vector3();
   private readonly cab: Eye = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
   /** Führerstand eines Zuges, aus der Bühne */
-  private readonly eye: (train: string, out: Eye) => Eye | null;
+  /** Zeigt im nächsten Bild den Wagen, in dem Herr Eilig sitzt, von innen. */
+  private readonly drinnen: () => void;
+  private readonly eye: Seats;
 
-  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: (train: string, out: Eye) => Eye | null, ton: FolgeTon = stumm) {
+  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: Seats, ton: FolgeTon = stumm, drinnen = (): void => {}) {
     this.el = el;
+    this.drinnen = drinnen;
     this.shown = shown;
     this.seen = shown.world;
     this.port = port;
     this.rig = rig;
     this.film = film;
     this.eye = eye;
-    this.erzähler = new Erzähler(eiligsNacht, shown, {
+    this.erzähler = new Erzähler(FOLGEN, shown, {
       art: (chapter, state) => this.set({ kind: 'folge', chapter, state }),
       kapitel: (chapter, lead) => this.emit({ kind: 'kapitel', chapter, lead }),
       text: (text) => this.emit({ kind: 'vorlesen', text }),
@@ -118,17 +136,18 @@ export class Session implements ViewPort {
     this.scan = 0;
     this.idle = 0;
     if (ride !== this.führt()) {
-      this.yaw = 0;
+      this.yaw = this.nod = 0;
+      this.still = Infinity;
       this.gestures(ride);
     }
     // Film und Mitfahrblick kennen keine verdeckten Ränder.
     if (m.kind === 'film' || this.cabin()) this.rig.cam.clearViewOffset();
     this.emit({ kind: 'art', mode: m });
   }
-  /** Zug, aus dessen Führerstand man gerade schaut; auch beim Fotografieren während der Fahrt */
-  private cabin(): VehicleId | null {
+  /** Wo man gerade sitzt; auch beim Fotografieren während der Fahrt */
+  private cabin(): VehicleId | PlaceId | null {
     const m = this.m.kind === 'foto' ? this.before : this.m;
-    return m.kind === 'mitfahren' ? m.vehicle : null;
+    return m.kind === 'mitfahren' ? m.on : null;
   }
   /** Führt gerade jemand anders die Kamera: Lokführer oder Erzähler? Dann drehen Zeiger nur den Kopf. */
   private führt(): boolean {
@@ -167,7 +186,12 @@ export class Session implements ViewPort {
   }
   /** Beim Mitfahren drehen Zeiger und Pfeiltasten nur den Kopf. */
   private steer(): void {
-    const turn = (by: number) => (this.yaw = Math.max(-2, Math.min(2, this.yaw + by)));
+    const turn = (by: number, tilt = 0) => {
+      const { side, up, down } = this.cab.look ?? { side: 2, up: 0, down: 0 };
+      this.still = 0;
+      this.yaw = Math.max(-side, Math.min(side, this.yaw + by));
+      this.nod = Math.max(-down, Math.min(up, this.nod + tilt));
+    };
     let x: number | null = null, from = 0, y = 0;
     this.el.addEventListener('pointerdown', (e) => {
       if (!this.führt()) return;
@@ -178,7 +202,7 @@ export class Session implements ViewPort {
     this.el.addEventListener('pointermove', (e) => {
       if (!this.führt() || x === null || !e.buttons) return;
       if (this.m.kind === 'folge') this.erzähler.umsehen((e.clientX - x) * 0.002, (e.clientY - y) * 0.002);
-      else turn((x - e.clientX) * 0.004);
+      else turn((x - e.clientX) * 0.004, (y - e.clientY) * 0.003);
       x = e.clientX;
       y = e.clientY;
     });
@@ -187,10 +211,10 @@ export class Session implements ViewPort {
       x = null;
     });
     addEventListener('keydown', (e) => {
-      const k = { ArrowLeft: 0.12, ArrowRight: -0.12 }[e.key];
+      const k = ({ ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] } as Record<string, [number, number]>)[e.key];
       if (k === undefined || this.m.kind !== 'mitfahren' || (e.target !== document.body && e.target !== this.el)) return;
       e.preventDefault();
-      turn(k);
+      turn(...k);
     });
   }
   private touched(): void {
@@ -215,7 +239,7 @@ export class Session implements ViewPort {
   activate(t: Target): void {
     this.idle = 0;
     const mid = (): Spot | null => this.rig.pick(innerWidth / 2, innerHeight / 2);
-    this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : this.port.spot(t) });
+    this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : this.picker.mark(t) });
   }
   private act({ target: t, at }: Hit): void {
     // Wer im Film jemanden antippt, will hinschauen: Die Kamera bleibt stehen, bevor die Fahrkarte kommt.
@@ -225,7 +249,7 @@ export class Session implements ViewPort {
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (far || !at) this.follows() || this.select(null);
       else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
-    } else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'berühren', thing: t as ThingId }) });
+    } else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) }) });
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
     else if (t.startsWith('ort:')) {
       if (this.sel === t) this.order({ kind: 'reisen', to: t });
@@ -250,11 +274,15 @@ export class Session implements ViewPort {
   previous(): string | null {
     return this.rig.previous();
   }
+  where(): ReturnType<ViewPort['where']> {
+    const film = this.m.kind === 'film', { x, z } = film ? this.look : this.rig.shown, c = this.rig.cam.position;
+    return { at: [x, z], from: [c.x, c.z], region: !film && this.stage() === 'tisch' ? null : regionId(regionAt(x, z)) };
+  }
   films(region: `region:${string}`): boolean {
     return this.film.has(region.slice(7) as RegionKey);
   }
-  chapters(): readonly FilmChapter[] {
-    return this.erzähler.kapitel;
+  episodes(): readonly FilmEpisode[] {
+    return this.erzähler.auswahl;
   }
   order(o: Order): void {
     this.wartet = false;
@@ -279,12 +307,14 @@ export class Session implements ViewPort {
         return;
       case 'frei':
         this.rig.release();
+        if (this.cabin()) return this.leave();
         this.free();
         return;
       case 'abwählen':
         if (this.follows()) {
           this.rig.release();
-          this.set({ kind: 'frei' });
+          if (this.cabin()) this.leave();
+          else this.set({ kind: 'frei' });
         }
         this.select(null);
         return;
@@ -303,15 +333,35 @@ export class Session implements ViewPort {
         this.set({ kind: 'foto', frozen: o.frozen, aperture: o.aperture });
         return;
       case 'begleiten':
+        // „Aussteigen“ am Halt: Man steht auf dem Bahnsteig, der Zug darf ohne einen weiterfahren.
+        if (this.m.kind === 'mitfahren' && this.cab.after && (o.who === this.m.who || o.who === this.m.on)) {
+          this.rig.release();
+          return this.leave();
+        }
         return this.follow(o.who);
-      case 'mitfahren':
-        if (!this.port.vehicle(o.vehicle)?.rideable) return;
-        this.adopt();
-        this.select(o.who ?? o.vehicle);
-        // Die Kamera bleibt derweil am Zug, dann steht man beim Aussteigen daneben.
-        if (this.rig.following?.key !== this.subject(o.vehicle)!.key) this.rig.follow(this.subject(o.vehicle)!, 30, this.name(o.vehicle), this.calm);
-        this.set({ kind: 'mitfahren', vehicle: o.vehicle, who: o.who });
+      case 'mitfahren': {
+        if (o.on.startsWith('ort:')) {
+          const open = places[o.on as PlaceId];
+          if (!open) return;
+          this.adopt();
+          this.rig.release();
+          this.source = open();
+        } else {
+          const id = o.on as VehicleId;
+          if (!this.port.vehicle(id)?.rideable) return;
+          this.adopt();
+          // Die Kamera bleibt derweil am Zug, dann steht man beim Aussteigen daneben.
+          if (this.rig.following?.key !== this.subject(id)!.key) this.rig.follow(this.subject(id)!, 30, this.name(id), this.calm);
+        }
+        this.select(o.who ?? o.train ?? o.on);
+        delete this.cab.after;
+        if (this.m.kind === 'mitfahren' && this.m.on === o.on) {
+          this.veil = 1;
+          this.yaw = this.nod = 0;
+        }
+        this.set({ ...o });
         return;
+      }
       case 'reisen':
         return this.travel(o.to);
       case 'tür':
@@ -350,7 +400,7 @@ export class Session implements ViewPort {
   private owner(key: string): PersonId | VehicleId | null {
     const [kind, n] = key.split(':') as [string, string];
     if (kind === 'zug' || kind === 'auto') return `fahrzeug:${kind}-${n}`;
-    if (kind === 'ring') return this.w.ring.line.vehicles[Number(n)]!.id as VehicleId;
+    if (kind === 'ring') return this.w.ring.trains[Number(n)]!.v.id as VehicleId;
     return this.port.people().find((id) => { const b = this.port.body(id)!; return (b.kind === 'mensch' ? 'figur' : 'wichtel') === kind && b.it.id === Number(n); }) ?? null;
   }
   private subject(who: PersonId | VehicleId): Subject | null {
@@ -395,10 +445,26 @@ export class Session implements ViewPort {
     const place = this.port.atlas.places.find((p) => p.id === to), at = to === 'tisch' ? { x: 0, y: 2, z: 4 } : this.port.spot(to);
     if (!at) return;
     this.adopt();
-    const f = place?.framing ?? (to.startsWith('region:') ? region?.framing : undefined), dist = to === 'tisch' ? Infinity : this.rig.distFor(f?.height ?? 14);
+    const own = place?.framing ?? (to.startsWith('region:') ? region?.framing : undefined), f = own && place?.door && place.rank === 3 ? { ...own, yaw: this.facade(at, own) } : own, dist = to === 'tisch' ? Infinity : this.rig.distFor(f?.height ?? 14);
     this.rig.travel({ x: at.x, z: at.z, ...(to.startsWith('region:') || to === 'tisch' ? {} : { y: at.y }), ...(f ? { yaw: f.yaw, pitch: f.pitch } : to === 'tisch' ? { yaw: 0, pitch: 0.6 } : {}), dist }, to === 'tisch' ? 'Der ganze Tisch' : this.name(to), this.calm);
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
+  }
+  /** Für gewöhnliche Häuser; besondere Orte haben ihren Blick von Hand. Steht ein anderes Haus vor der Tür, kommt die Kamera schräg von der Seite: der kleinste Winkel, unter dem man wenigstens die halbe Front sieht, sonst der beste. */
+  private facade({ x, y, z }: Spot, f: Framing): number {
+    const { sight } = this.rig.set, dist = this.rig.distFor(f.height), px = Math.cos(f.yaw), pz = -Math.sin(f.yaw);
+    const free = (yaw: number): number => {
+      const cx = x + Math.sin(yaw) * Math.cos(f.pitch) * dist, cy = y + Math.sin(f.pitch) * dist, cz = z + Math.cos(yaw) * Math.cos(f.pitch) * dist;
+      let n = 0;
+      for (const u of [-1.4, 0, 1.4]) for (const v of [-1.4, 0, 1.4]) {
+        const tx = x + px * u, tz = z + pz * u, hit = sight.first(cx, cy, cz, tx, y + v, tz);
+        // Was so nah am Ziel getroffen wird, ist das Haus selbst.
+        if (hit === Infinity || Math.hypot(tx - cx, y + v - cy, tz - cz) * (1 - hit) < 4.5) n++;
+      }
+      return n;
+    };
+    const all = [0, 0.4, -0.4, 0.8, -0.8].map((d) => ({ yaw: f.yaw + d, n: free(f.yaw + d) }));
+    return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   private door(n: number): void {
     const d = DOORS[n - 1];
@@ -500,8 +566,8 @@ export class Session implements ViewPort {
   }
   update(dt: number): Frame {
     this.arrived();
-    const { rig, look, w } = this, cam = rig.cam, base = innerWidth / innerHeight < 0.8 ? 46 : 32;
-    this.lens(base);
+    const { rig, look, w } = this, cam = rig.cam, base = winkel(innerWidth / innerHeight);
+    if (this.m.kind !== 'folge') this.lens(base);
     let focus: number, aperture: number, tunnel = 0, cut = false;
     if (this.wartet && this.m.kind === 'film') this.film.verweile();
     if (this.m.kind === 'folge') {
@@ -511,7 +577,8 @@ export class Session implements ViewPort {
       look.copy(f.look);
       aperture = f.aperture;
       this.veil = Math.max(this.erzähler.läuft ? 0 : this.veil, f.veil);
-      this.lens(base, Math.max(0.12, Math.min(6, focus * 0.06)));
+      if (f.innen) this.drinnen();
+      this.lens(f.fov, Math.max(0.12, Math.min(6, focus * 0.06)));
       this.rahme();
     } else if (this.m.kind === 'film') {
       const f = this.film.update(dt, w, cam);
@@ -528,16 +595,19 @@ export class Session implements ViewPort {
       this.veil = damp(this.veil, 0, 5, dt);
       rig.update(dt, this.calm);
       // Wer mitten im Hinflug eingreift, löst die Begleitung; die Betriebsart zieht nach.
-      if (this.follows() && !rig.following) this.set({ kind: 'frei' });
+      if (this.follows() && !rig.following && !this.cabin()?.startsWith('ort:')) this.set({ kind: 'frei' });
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
       focus = cam.position.distanceTo(look);
       aperture = 0.5 * smooth(70, 20, focus);
       const cabin = this.cabin();
       if (cabin) {
-        tunnel = this.ride(cabin);
+        const veil = this.ride(cabin);
+        if (veil === null) this.leave();
+        else tunnel = veil;
         focus = 16;
         aperture = 0;
       }
+      this.still += dt;
       if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
       if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll(this.nearby());
     }
@@ -562,17 +632,52 @@ export class Session implements ViewPort {
     if (this.lit && this.lit !== 'boden' && this.lit !== 'baum') return this.lit;
     return this.m.kind === 'frei' && this.sel?.startsWith('person:') ? this.sel : null;
   }
-  /** Blick aus dem Führerstand. Rückgabe: wie dunkel es im Tunnel ist */
-  private ride(v: VehicleId): number {
-    const e = this.eye(v.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(v.slice(13))]!.name : v, this.cab), cam = this.rig.cam;
-    if (!e) return 0;
-    const a = e.heading + this.yaw;
+  /** Name, unter dem das Bild den Zug kennt */
+  private train(on: VehicleId | PlaceId): string {
+    return on.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(on.slice(13))]!.name : on;
+  }
+  change(): Order | null {
+    const { m } = this;
+    if (m.kind !== 'mitfahren' || m.on.startsWith('ort:') || !this.eye.both(this.train(m.on))) return null;
+    const { seat, ...rest } = m;
+    // Reihum: gutes Fenster, Fenster gegenüber, vorn
+    return seat === 'vorn' ? rest : { ...rest, seat: seat ? 'vorn' : 'drüben' };
+  }
+  /** Für alle Plätze der eine Ausgang, von Hand wie von selbst: Die Fahrt ist vorbei, die Kamera steht, wo der Platz es zuletzt sagte. */
+  private leave(): void {
+    const { after } = this.cab;
+    if (after) {
+      this.veil = 1;
+      this.rig.jump(after, true);
+    }
+    this.set({ kind: 'frei' });
+  }
+  /** Blick vom Platz. Rückgabe: wie dunkel der Schleier davor ist, null: Der Platz ist zu Ende. */
+  private ride(on: VehicleId | PlaceId): number | null {
+    const { cab } = this, cam = this.rig.cam, tall = innerWidth / innerHeight < 0.8;
+    cab.seated = false;
+    delete cab.look;
+    delete cab.veil;
+    delete cab.way;
+    delete cab.stop;
+    const m = this.m.kind === 'foto' ? this.before : this.m, seat = m.kind === 'mitfahren' ? m.seat : undefined, train = this.train(on);
+    const e = on.startsWith('ort:') ? this.source?.(this.w, cab) ?? null : seat === 'vorn' ? this.eye.front(train, cab) : this.eye.seat(train, cab, { tall, calm: this.calm, turned: this.still < HEAD || Math.abs(this.yaw) > 0.3, across: seat === 'drüben' });
+    if (!e) return null;
+    const call = e.stop?.near ? e.stop.name : null;
+    if (call && call !== this.called) this.emit({ kind: 'ansage', stop: call });
+    this.called = call;
+    const a = e.heading + this.yaw, far = e.seated ? 10 : 12, dx = Math.sin(a) * far, dz = Math.cos(a) * far;
+    // Der Wagen wiegt sich mit dem gefahrenen Weg, im Stand hält er still.
+    const s = this.calm ? 0 : e.way ?? 0;
     cam.clearViewOffset();
-    cam.position.set(e.x, e.y, e.z);
-    cam.lookAt(e.x + Math.sin(a) * 12, e.y - 0.7 + Math.tan(e.pitch) * 12 * Math.cos(this.yaw), e.z + Math.cos(a) * 12);
-    this.lens(RIDE, 0.08);
-    this.look.set(e.x, e.y - 1, e.z);
-    return heightAt(e.x, e.z) > e.y + 3 || inSpan(e.x, e.z)?.kind === 'tunnel' ? 0.97 : 0;
+    cam.position.set(e.x, e.y + Math.sin(s * 1.9) * 0.0035 + Math.sin(s * 0.83) * 0.003, e.z);
+    cam.lookAt(e.x + dx, cam.position.y + (e.seated ? -0.35 : -0.7) + Math.tan(e.pitch) * far * Math.cos(this.yaw) + Math.tan(this.nod) * far, e.z + dz);
+    cam.rotateZ(Math.sin(s * 0.61) * 0.005 + Math.sin(s * 1.37) * 0.0025);
+    this.lens(e.seated ? (tall ? SEATED.tall : SEATED.wide) : RIDE, e.seated ? 0.05 : 0.08);
+    // Vom Fensterplatz liegt der Blick draußen in der Landschaft: Danach richten sich Dunst, Schatten und Feinheit.
+    if (e.seated) this.look.set(e.x + dx * 1.5, e.y - 1.5, e.z + dz * 1.5);
+    else this.look.set(e.x, e.y - 1, e.z);
+    return e.veil ?? 0;
   }
   /** „gesehen“ nach anderthalb Sekunden ruhigem Hinschauen */
   private watch(dt: number): void {

@@ -59,6 +59,9 @@ export function instrumente(f: Fassung): TakeName[] {
   return [...new Set<TakeName>([...s.melodie, s.bass, s.nachschlag, s.zweite].flatMap((t) => (t ? [t[0]] : [])).concat('uhr'))];
 }
 
+/** Was das Erkennungszeichen braucht */
+export const ZEICHEN_KLÄNGE: readonly TakeName[] = ['klangstab', 'harfe'];
+
 type Note = { readonly at: number; readonly dur: number; readonly midi: number; readonly ton: Ton; readonly vel: number };
 const tief = (pc: number) => 41 + ((pc - 41 + 120) % 12), mitte = (pc: number) => 53 + ((pc - 53 + 120) % 12);
 /** Setzt einen Teil für eine Fassung aus. `ziel` ist die Länge des Schlusstons, sonst 0. */

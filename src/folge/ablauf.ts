@@ -28,6 +28,7 @@ export class Ablauf {
   /** Das letzte Kapitel bleibt am Ende stehen, statt abzublenden. */
   private readonly bleibt: boolean;
   private readonly hörer: Hörer;
+  private readonly beginn: number;
   private nächste = 0;
   /** Seit wann auf die nächste gewartet wird; -1: noch nicht */
   private wartet = -1;
@@ -36,11 +37,14 @@ export class Ablauf {
   private aufAb = -1;
   private offenerText = false;
 
-  constructor(kapitel: Kapitel, sanft: boolean, bleibt: boolean, hörer: Hörer = {}) {
+  /** Stellt in `w`, der fertig vorgerechneten Welt, gleich die Figuren auf. */
+  constructor(kapitel: Kapitel, w: World, sanft: boolean, bleibt: boolean, hörer: Hörer = {}) {
     this.kapitel = kapitel;
     this.sanft = sanft;
     this.bleibt = bleibt;
     this.hörer = hörer;
+    this.beginn = w.time;
+    kapitel.aufstellung(w);
   }
   /** Dunkel und wartend: Die Welt darf unsichtbar vorauseilen. */
   get dunkel(): boolean {
@@ -52,7 +56,7 @@ export class Ablauf {
   }
   schritt(w: World): void {
     if (this.fertig) return;
-    this.kapitel.ablauf?.(w);
+    this.kapitel.ablauf?.(w, w.time - this.beginn);
     const b = this.bild;
     if (b && this.offenerText && b.e.textWenn!(w)) {
       this.offenerText = false;
@@ -97,7 +101,7 @@ export class Ablauf {
     return w.time - this.abAb >= AB;
   }
   private zeige(w: World, e: Einstellung, ersatz: boolean): void {
-    if (this.sanft && !this.ab(w)) return;
+    if ((this.sanft || this.kapitel.blendet) && !this.ab(w)) return;
     const { ersatz: statt } = e, anders = ersatz && typeof statt === 'object' && 'text' in statt ? statt : null, dunkel = !this.bild || this.abAb >= 0;
     this.bild = { e, blick: anders?.blick ?? e.blick, ersatz, seit: w.time };
     this.gezeigt.push(e.id);

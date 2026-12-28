@@ -13,7 +13,7 @@ export const sound: SoundPlan = {
     { id: 'bauhof/schlosser', kind: 'schlosser', at: [10.2, 1.2, 57.3], near: 8, reach: 46, level: (w) => (w.events.t.schlitten! < 0 && w.hour > 7 && w.hour < 19.5 ? 1 : 0) },
     {
       id: 'bauhof/salz', kind: 'salz', at: [-19.2, 2.8, 57], near: 8, reach: 42,
-      level: (w) => (w.weather.snowfall > 0.02 && w.traffic.cars.some((c) => c.kind === 'räumer' && c.parked && c.lane === c.home.lane && c.s === c.home.s) ? 1 : 0),
+      level: (w) => (w.weather.snowfall > 0.02 && w.traffic.cars.some((c) => c.name.includes('Flocke') && c.parked && c.lane === c.home.lane && c.s === c.home.s) ? 1 : 0),
     },
   ],
 };

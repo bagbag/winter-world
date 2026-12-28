@@ -21,6 +21,10 @@ export const FRAG_STUFF = /* glsl */ `
     int st = int(vAux.w + 0.5); vec3 c = diffuseColor.rgb, sn = normalize(vSn);
     // Auf Rundungen dreht sich die Normale je Bildpunkt. Dort zählt die nächste Achse, sonst zerrisse das Muster zu Rauschen.
     vec3 bend = fwidth(vSn); bool level = abs(sn.y) > 0.86, curved = bend.x+bend.y+bend.z > 1e-4;
+    #ifdef IM_BERG
+    // Die Röhre biegt sich so schwach, dass die Schwelle mitten durch eine Wand liefe.
+    if (IM_BERG) curved = true;
+    #endif
     vec2 turn = vec2(abs(sn.y)-0.86, abs(sn.z)-abs(sn.x)), away = abs(turn)/max(fwidth(turn), vec2(1e-6));
     if (curved) rim = level ? away.x : min(away.x, away.y);
     vec2 along = level ? vec2(1.0,0.0) : curved ? (turn.y > 0.0 ? vec2(1.0,0.0) : vec2(0.0,1.0)) : normalize(vec2(sn.z,-sn.x)+1e-5);
@@ -46,11 +50,17 @@ export const FRAG_STUFF = /* glsl */ `
       c *= 1.0 + (fine-0.5)*0.13*near;
       relief = mid*0.010*seen(0.5, vDist) + fine*0.007*near;
     } else if (st == 4) {
+      // Im Tunnel zieht die Wand einen guten Meter neben dem Fahrgast vorbei, dort sind die Ziegel kleiner.
+      float klein = 1.0;
+      #ifdef IM_BERG
+      if (IM_BERG) klein = 1.9;
+      #endif
+      u *= klein; v *= klein;
       float r = floor(v/0.165); vec2 q = vec2(u/0.44 + 0.5*mod(r,2.0), v/0.165), f = abs(fract(q)-0.5);
-      float s = seen(0.15, vDist), id = h21(floor(q)), joint = max(smoothstep(0.445,0.475,f.x), smoothstep(0.36,0.43,f.y));
-      c *= 1.0 + (id-0.5)*0.34*seen(0.32, vDist) + (vnoise(vec2(u,v)*0.6)-0.5)*0.12;
+      float s = seen(0.15/klein, vDist), id = h21(floor(q)), joint = max(smoothstep(0.445,0.475,f.x), smoothstep(0.36,0.43,f.y));
+      c *= 1.0 + (id-0.5)*0.34*seen(0.32/klein, vDist) + (vnoise(vec2(u,v)*0.6)-0.5)*0.12;
       c = mix(c, vec3(0.42,0.375,0.33), joint*0.5*s);
-      relief = (-joint*0.020 + id*0.006)*s;
+      relief = (-joint*0.020 + id*0.006)*s/klein;
     } else if (st == 5 || st == 6) {
       // Biberschwanz mit rundem, Schiefer mit geradem Ende; jede Reihe liegt auf der unteren auf
       float rh = st == 5 ? 0.27 : 0.22, w = st == 5 ? 0.24 : 0.32, r = floor(v/rh); vec2 q = vec2(u/w + 0.5*mod(r,2.0), v/rh);

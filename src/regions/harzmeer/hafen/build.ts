@@ -2,17 +2,17 @@ import { TAU, damp, lerp } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Draw, Eye, Scene } from '../../contract.ts';
 import { before, dusk, place } from '../../place.ts';
-import { nutshell } from '../boats.ts';
 import { lantern } from '../clutter.ts';
 import { WARM } from '../kit.ts';
 import { indoors } from '../raum.ts';
 import { pencilMark } from '../secrets.ts';
 import { SWING, craneAt, craneRuns, craneTime, onDuty } from './dienst.ts';
 import { crane, gangway, quay, quayGoods, shed, stairs } from './harbour.ts';
-import { BERTH, BREAK_BOARD, CRANE, EDGE, FUSE_BOX, GANGWAY, LANTERNS, MARK, NUT_HOUSE, QUAY, SHED, STAIR, TABLES, TIN, WAITING, onQuay, onRaft } from './masse.ts';
+import { BREAK_BOARD, CRANE, EDGE, FUSE_BOX, GANGWAY, LANTERNS, MARK, NUT_HOUSE, QUAY, SHED, STAIR, TABLES, TIN, WAITING, onQuay, onRaft } from './masse.ts';
 import { bistro, corkRaft, raftGoods, snackbar, tinGoods, tinPlan, tinShell } from './snackbar.ts';
 import { SEATS, officeLoose, officeShell, roomPlans, storeLoose, storeShell } from './stuben.ts';
-import { SUITCASE, breakBoard, fuseBox, mooring, nutHouse, suitcase, waitingBench } from './wohnen.ts';
+import { SUITCASE, breakBoard, fuseBox, planke, nutHouse, suitcase, waitingBench } from './wohnen.ts';
+import { liegt } from '../fahrplan.ts';
 
 /** Das Tor steht im Dienst offen und wartet auf jeden, der noch davorsteht. */
 const gateOpen = (w: World): boolean => onDuty(w) || w.people.list.some((p) => p.visible && Math.hypot(p.x - SHED[0], p.z - SHED[2] - 2.7) < 2.2);
@@ -57,9 +57,8 @@ export const scene: Scene = {
     place(site, waitingBench, WAITING);
     place(site, breakBoard, BREAK_BOARD);
     place(site, fuseBox, FUSE_BOX);
-    // Solange die Boote nicht fahren, liegt sie fest. Danach gehört dieser Platz ihrer Linie.
-    place(site, nutshell, BERTH, Math.PI / 2).pose({ rudder: 0, load: 0 });
-    place(site, mooring, EDGE);
+    const brett = place(site, planke, EDGE);
+    let aus = 0;
     const bag = site.part(suitcase);
     bag.position.set(...SUITCASE);
 
@@ -73,6 +72,8 @@ export const scene: Scene = {
           figure.alpha = p.inside && p.awake ? 1 : 0;
         }
         // Zieht Sturm auf, schwenkt der Kran von dort, wo er gerade ist, sanft in die Ruhelage.
+        aus = damp(aus, liegt(w.hour) === 'hafen' ? 1 : 0, 2.5, dt);
+        brett.pose({ aus });
         run = damp(run, craneRuns(w) ? 1 : 0, SWING, dt);
         if (craneRuns(w)) last = craneAt(craneTime(w));
         lift.pose({ slew: lerp(rest.slew, last.slew, run), reach: lerp(rest.reach, last.reach, run), hook: lerp(rest.hook, last.hook, run), load: true });

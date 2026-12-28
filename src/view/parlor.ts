@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { TAU, makeRng } from '../core/math.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { starGeo } from './buildings.ts';
+import { blueprint, crates, floorThings, tinkering } from './furnishing.ts';
 import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
 import { GLSL_COMMON, U } from './material.ts';
 import { FRAG_STUFF } from './surface.ts';
+import type { Prints } from './table/prints.ts';
 
 /**
  * Das Bastelzimmer um den Tisch: Boden, Wände, Fenster, Möbel und ihr Licht. Es macht den Tag mit,
@@ -157,8 +159,8 @@ export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = nu
   });
 }
 
-/** Der Raum selbst als ein Netz */
-export function buildParlor(): THREE.Mesh {
+/** Der Raum selbst als ein Netz. Aufschriften kommen auf das gemeinsame Blatt. */
+export function buildParlor(prints: Prints): THREE.Mesh {
   const g = new Geo(), rng = makeRng(41), flat = new THREE.PlaneGeometry(1, 1).toNonIndexed();
   g.snow = 0;
   const oak = 0x7a5233, dark = 0x4a3222, wall = 0x66756f, panel = 0x6d5440, white = 0xb9ad98;
@@ -195,7 +197,8 @@ export function buildParlor(): THREE.Mesh {
           g.box(7, TALL + 14, 4, x + s * (WIDE / 2 + 3), y - 6, 2, white);
           g.box(2.2, TALL, 3, x + (s * WIDE) / 4, y, 1.4, white);
           // Vorhänge in Falten
-          if (seen) for (let i = 0; i < 6; i++) g.box(4.6, TALL + 34, 3 + (i % 2) * 2.4, x + s * (WIDE / 2 + 8 + i * 4.2), y - 20, 4, i % 2 ? 0x7d3d36 : 0x66332d);
+          // Neben dem Bauplan in der Mitte der Vorderwand bleibt der Vorhang weg.
+          if (seen && !(ry === Math.PI && Math.abs(x) < EVERY && s * x < 0)) for (let i = 0; i < 6; i++) g.box(4.6, TALL + 34, 3 + (i % 2) * 2.4, x + s * (WIDE / 2 + 8 + i * 4.2), y - 20, 4, i % 2 ? 0x7d3d36 : 0x66332d);
         }
         g.box(3.4, TALL, 3.4, x, y, 1.6, white);
         g.box(WIDE, 3, 3.4, x, y + TALL * 0.62 - 1.5, 1.6, white);
@@ -225,7 +228,8 @@ export function buildParlor(): THREE.Mesh {
         const x = (k * EVERY - off) * sign;
         if (Math.abs(x) > len / 2 - 45) continue;
         const what = ((k % 3) + 3) % 3;
-        if (what === 0) {
+        if (ry === Math.PI && k === 0) blueprint(g, x, Y + 116, 1);
+        else if (what === 0) {
           for (const y of [52, 86, 120]) {
             g.box(66, 2.4, 15, x, Y + y, 8.5, oak);
             for (let u = -29; u < 27; ) {
@@ -250,7 +254,8 @@ export function buildParlor(): THREE.Mesh {
   };
   side(0, SIDE * 2, 0, true, true);
   side(Math.PI / 2, depth, mid, true, true);
-  side(Math.PI, SIDE * 2, 0, true, false);
+  side(Math.PI, SIDE * 2, 0, true, true);
+  prints.put('plan', 34, 5.3, [0, Y + 94, FRONT - 1.4], Math.PI);
   side(-Math.PI / 2, depth, mid, false, true);
 
   // Tür und Werkbank an der rechten Wand
@@ -284,6 +289,9 @@ export function buildParlor(): THREE.Mesh {
       g.box(w * 1.01, h + 0.4, w * 0.14, 0, Y, 0, 0xd9c9a4);
     });
   }
+  crates(g, prints, Y);
+  tinkering(g, prints, Y);
+  floorThings(g, Y, STOVE[0], STOVE[2], [HALF_X + 62 - 21, HALF_Z + 52 - 21]);
   // Hocker links am Tisch: Darauf steht, wer an die hintere Reihe will, und manchmal sitzt dort jemand. Sitz auf HOCKER.y.
   {
     const { x, y, z } = HOCKER;

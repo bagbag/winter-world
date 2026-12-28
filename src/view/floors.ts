@@ -1,11 +1,10 @@
 /** Böden der Regionen als GLSL: was dort liegt, nah, mittel und fern. Eingesetzt werden sie von ground.ts. */
 import * as THREE from 'three';
-import { beimWechsel, t } from '../sprache/index.ts';
 import { BOARD_TONES, GOLD } from '../world/table/ground.ts';
 import { BOW, CABLE, COLS, LEAN, ROWS, STITCH, YARNS, stitch } from '../world/table/knit.ts';
 import { BOGEN } from '../world/table/naehte.ts';
 import { boundsOf, type RegionKey } from '../world/table/regions.ts';
-import { BOARD, BOARD_RIM, FUGE, FURNACE, GLUE, HALF_HILL, OPEN_BOOK, WIRE_WINDOW, ZEILE } from '../world/table/shapes.ts';
+import { BOARD, BOARD_RIM, FUGE, FURNACE, GLUE, HALF_HILL, HEFTRAND, OPEN_BOOK, WIRE_WINDOW } from '../world/table/shapes.ts';
 
 const f = (v: number): string => v.toFixed(4);
 const vec = (h: number): string => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -14,48 +13,7 @@ export const boxed = (k: Exclude<RegionKey, 'stadt'>): string => { const b = bou
 
 /** Papierbögen in Vorläufig: gleich große Bögen, die Fugen aus `BOGEN` und eine weitere rechts davon */
 const SHEET = { w: BOGEN.x[1] - BOGEN.x[0], d: BOGEN.z[1] - BOGEN.z[0] };
-/** Die beiden Seiten des offenen Buchs */
-const LINKS = 'Es war einmal ein Tisch, der war so groß, dass niemand seinen Rand kannte. Eines Winters fiel Schnee darauf, und als er liegen blieb, gingen in den kleinen Häusern die Lichter an.';
-const RECHTS = 'Wer ganz still saß, hörte die Bahn. Sie fuhr am Meer entlang und an den Büchern vorbei. Und wer einstieg, kam mit einer Geschichte zurück, die er vorher noch nicht kannte.';
-/** Druckbild beider Seiten. Acht Zeilen je Seite im Abstand, den auch die Kinder zum Hüpfen brauchen. */
-function printed(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'), k = 2048 / OPEN_BOOK.w, g = c.getContext('2d')!;
-  c.width = 2048;
-  c.height = Math.round(OPEN_BOOK.d * k);
-  const tex = new THREE.CanvasTexture(c);
-  tex.format = THREE.RedFormat;
-  tex.flipY = false;
-  tex.anisotropy = 8;
-  const write = () => {
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#fff';
-    g.textBaseline = 'alphabetic';
-    [LINKS, RECHTS].forEach((text, side) => {
-      const x = (side ? 4.6 : -33.6) * k + c.width / 2, wide = 29 * k, words = t(text).split(' ');
-      let rows: string[][] = [], size = 3.1 * k;
-      // So groß wie möglich, aber höchstens acht Zeilen
-      for (; ; size *= 0.97) {
-        g.font = `${size}px "Old Standard TT", Georgia, serif`;
-        rows = [[]];
-        for (const w of words) if (g.measureText([...rows.at(-1)!, w].join(' ')).width > wide) rows.push([w]);
-        else rows.at(-1)!.push(w);
-        if (rows.length <= 8 || size < k) break;
-      }
-      rows.forEach((r, i) => {
-        const y = c.height / 2 + ((i - 3.5) * ZEILE + 0.75) * k, gap = i < rows.length - 1 ? (wide - g.measureText(r.join('')).width) / Math.max(1, r.length - 1) : g.measureText(' ').width;
-        let at = x;
-        for (const w of r) g.fillText(w, at, y), (at += g.measureText(w).width + gap);
-      });
-    });
-    tex.needsUpdate = true;
-  };
-  write();
-  document.fonts?.ready.then(write);
-  beimWechsel(write);
-  return tex;
-}
-export const floorUniforms = (): Record<string, THREE.IUniform> => ({ uKnit: { value: knitting() }, uPage: { value: printed() } });
+export const floorUniforms = (): Record<string, THREE.IUniform> => ({ uKnit: { value: knitting() } });
 /** Strickschrift als Bild, eine Zelle je Masche. Deckung 0 heißt Zopf. */
 function knitting(): THREE.DataTexture {
   const data = new Uint8Array(COLS * ROWS * 4);
@@ -79,7 +37,7 @@ function knitting(): THREE.DataTexture {
  * `far` ist die Entfernung samt schrägem Blick, `foot3` die Kante eines Bildpunkts am Boden.
  */
 export const HEAD_LAND = /* glsl */ `
-  uniform sampler2D uKnit, uPage;
+  uniform sampler2D uKnit;
   struct Floor { vec3 tone; vec2 lean; float low; float inside; vec3 glow; };
   /** Schnee auf einem Belag: Deckung, Schatten an seinem Fuß, Steigung seiner Kante */
   struct Snow { float k; float foot; vec2 lean; };
@@ -197,6 +155,9 @@ export const HEAD_LAND = /* glsl */ `
     vec3 c = ${vec(0xd8c6a2)}*(1.0 + (r.x+r.y)*0.17*seen(1.1, far));
     float in0 = min(${f(boundsOf('buecherkuppen').x1)}-p.x, ${f(boundsOf('buecherkuppen').z1)}-p.y);
     c = mix(c, ${vec(0x4a6f9e)}, (line(in0-11.0, 0.42, px) + line(in0-12.3, 0.12, px) + line(in0-9.7, 0.12, px))*0.85);
+    // Eingewebtes Karo aus breiten, blassen Streifen: Daran erkennt man das Tuch auch vom anderen Ende des Tischs.
+    vec2 wide = vec2(every(p.x+233.0, 19.0), every(p.y+142.5, 15.5));
+    c *= mix(vec3(1.0), vec3(0.74,0.83,0.93), (line(wide.x, 2.1, px)+line(wide.y, 2.1, px))*0.55);
     float s = seen(0.11, far), lift = 0.5;
     // Ausgefranst: Einzelne Fäden stehen über den Rand hinaus.
     if (cover > 0.2 && cover < 0.7) { float t = in0 == ${f(boundsOf('buecherkuppen').z1)}-p.y ? p.x : p.y, k = t*7.5; o.inside = max(o.inside, crisp(cover+0.24*h21(vec2(floor(k),2.0)), px)*(1.0-smoothstep(0.22, 0.30, abs(fract(k)-0.5)))*seen(0.13, far)); }
@@ -213,22 +174,38 @@ export const HEAD_LAND = /* glsl */ `
     }
     o.tone = c; return o;
   }
-  /** Offenes Buch: Büttenpapier mit gedruckter Schrift. at läuft über beide Seiten von -1 bis 1. */
-  void page(inout Floor o, vec2 p, vec2 at, vec2 gx, vec2 gy, float far, float px){
+  /** Offenes Buch: Büttenpapier. Die Seiten selbst baut buecherkuppen/aufklappbuch, dies hier sieht man an der Ecke, die dort umgeknickt ist. at läuft über beide Seiten von -1 bis 1. */
+  void page(inout Floor o, vec2 p, vec2 at, float far, float px){
     const vec2 HALF_PAGE = vec2(${f(OPEN_BOOK.w / 2)}, ${f(OPEN_BOOK.d / 2)});
     float d = min((1.0-abs(at.x))*HALF_PAGE.x, (1.0-abs(at.y))*HALF_PAGE.y), in1 = clamp(d/max(px,0.02)+0.5, 0.0, 1.0); if (in1 <= 0.0) return;
     vec3 c = ${vec(0xf2e4c2)}*(0.95 + 0.06*vnoise(p*0.35)); float fibre = seen(0.12, far);
     if (fibre > 0.0) { float n = vnoise(vec2(p.x*3.0+p.y*2.0, p.y*17.0)), m = vnoise(vec2(p.x*19.0, p.y*4.0-p.x*3.0)); c *= 1.0 + (n+m-1.0)*0.10*fibre; }
-    float ink = textureGrad(uPage, at*0.5+0.5, gx/HALF_PAGE*0.5, gy/HALF_PAGE*0.5).r;
-    // Aus der Nähe zieht die halbe Deckung die Kante der Buchstaben nach.
-    float w = clamp(px*6.0, 0.10, 0.5); ink = smoothstep(0.5-w, 0.5+w, ink);
-    c = mix(c, vec3(0.055,0.045,0.04), ink*(0.86 + (fibre > 0.0 ? 0.12*(vnoise(p*9.0)-0.5) : 0.0)));
     float seam = abs(at.x)*HALF_PAGE.x; c *= 1.0 - 0.42*exp(-seam*0.9) - 0.35*line(seam, 0.07, px);
     c *= 1.0 - 0.10*(1.0-smoothstep(0.0,1.2,d));
     o.tone = mix(o.tone, c, in1); o.lean *= 1.0-in1; o.low = mix(o.low, -0.7, in1);
   }
+  /** Weide: ein Blatt aus dem Schulheft, liniert, mit rotem Rand. Das Gras ist mit Buntstift hineingemalt. */
+  void pasture(inout Floor o, vec2 p, float far, float px){
+    float d = ${HEFTRAND.map(([a, b, c]) => `(dot(p, vec2(${f(a)},${f(b)}))+(${f(c)}))`).reduce((a, b) => `min(${a}, ${b})`)}, k = clamp(d/max(px,0.02)+0.5, 0.0, 1.0);
+    o.tone *= 1.0 - 0.30*smoothstep(-0.7, 0.0, d)*(1.0-k); if (k <= 0.0) return;
+    vec3 c = ${vec(0xe9efd2)}*(0.95+0.07*vnoise(p*0.4)); float fibre = seen(0.12, far), row = every(p.y+0.3, 1.5);
+    if (fibre > 0.0) c *= 1.0 + (vnoise(vec2(p.x*7.0, p.y*15.0-p.x*3.0))-0.5)*0.12*fibre;
+    c = mix(c, ${vec(0x6f9fc4)}, line(row, 0.035, px)*0.75);
+    c = mix(c, ${vec(0xc8493c)}, line(p.x+203.6, 0.05, px)*0.8);
+    // Schraffur: grüne Flächen aus schrägen Strichen, darin einzelne Büschel auf den Zeilen
+    float green = smoothstep(0.38, 0.62, vnoise(p*0.22+4.0)*0.7+vnoise(p*0.8)*0.3), hatch = line(every(p.x*0.85+p.y*0.5+(vnoise(p*0.7)-0.5)*0.5, 0.30), 0.055, px);
+    c = mix(c, ${vec(0x5f9a46)}, green*mix(0.30, 0.25+hatch*0.6, seen(0.30, far)));
+    float s = seen(0.25, far); if (s > 0.0) {
+      vec2 q = vec2(p.x*1.6, (p.y+0.3)/1.5+0.5); float id = h21(floor(q)+3.0); vec2 u = vec2((fract(q.x)-0.5)/1.6, 0.75-fract(q.y)*1.5);
+      if (id > 0.45 && u.y > 0.0 && u.y < 0.5) { float g = 0.0; for (int i=-1;i<=1;i++) g = max(g, line(u.x-float(i)*(0.03+u.y*u.y*0.9), 0.022*(1.0-u.y*1.6), px)*step(u.y, 0.42-0.1*abs(float(i)))); c = mix(c, ${vec(0x35702f)}, g*0.9*s); }
+    }
+    c *= 1.0 - 0.08*(1.0-smoothstep(0.0, 0.6, d));
+    o.tone = mix(o.tone, c, k); o.lean *= 1.0-k; o.low = mix(o.low, 0.1, k);
+  }
   /** Lesebändchen: Satin mit feinen Rippen und gewebter Kante */
   void ribbon(inout Floor o, vec2 p, float mask, float inkv, float far){
+    // Der Stoff liegt lose auf: neben ihm ein weicher Schatten.
+    o.tone *= 1.0 - 0.42*smoothstep(0.02, 0.50, inkv)*(1.0-mask);
     if (mask <= 0.0) return; float s = seen(0.16, far);
     vec3 c = ${vec(0x2458a6)}*(0.85 + 0.45*vnoise(vec2(p.x*0.5, p.y*0.35)));
     c *= 1.0 + 0.16*sin(p.y*36.0)*s; c = mix(c, c*1.7+0.02, 1.0-smoothstep(0.60, 0.72, inkv));

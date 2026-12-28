@@ -172,15 +172,15 @@ const wagen = (x: number, z: number): XZ => auf(WAGEN, x, z);
 export const life: Life = {
   people: [
     { name: ZIRKEL, home: 'bauwagen', coat: 0.13, day: [
-      { hour: 4.6, text: 'schreibt die gestrige Zahl an: 90', visit: ['helfen'] }, { hour: 12.9, text: 'geht zum Zeichentisch', visit: 'vorlaeufig/bauplaetze:zeichentisch' },
-      { hour: 16.35, text: 'geht zur Schraubzwinge', visit: 'vorlaeufig/rathaus:zwinge' }, { hour: 19.4, text: 'träumt in Zentimetern', at: 'heim', asleep: true },
+      { hour: 4.6, text: 'schreibt die gestrige Zahl an: 90', visit: ['helfen'] }, { hour: 12.9, text: 'geht zum Zeichentisch', unterwegs: true, visit: 'vorlaeufig/bauplaetze:zeichentisch' },
+      { hour: 16.35, text: 'geht zur Schraubzwinge', unterwegs: true, visit: 'vorlaeufig/rathaus:zwinge' }, { hour: 19.4, text: 'träumt in Zentimetern', at: 'heim', asleep: true },
     ] },
-    { name: POLIER, home: 'bauwagen', coat: 0.08, day: [{ hour: 4.5, text: 'geht auf den Bau', visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', visit: ['sitzen', 'schauen'] }, { hour: 18.8, text: 'schläft im Dreivierteltakt', at: 'heim', asleep: true }] },
-    { name: VORN, home: 'bauwagen', coat: 0.55, day: [{ hour: 4.5, text: 'geht auf den Bau', visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', visit: ['sitzen', 'schauen'] }, { hour: 19, text: 'schläft fest, angedübelt', at: 'heim', asleep: true }] },
-    { name: OFFEN, home: 'bauwagen', coat: 0.92, day: [{ hour: 4.5, text: 'geht auf den Bau', visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', visit: ['schauen', 'sitzen'] }, { hour: 19.1, text: 'schläft in zwei Schichten', at: 'heim', asleep: true }] },
-    { name: LEIMERIN, home: 'bauwagen', coat: 0.3, day: [{ hour: 6.95, text: 'geht zum Leimtopf', visit: 'vorlaeufig/bauplaetze:leimtopf' }, { hour: WORK.to, text: 'hat Feierabend', visit: ['sitzen', 'schauen'] }, { hour: 20, text: 'schläft und klebt ein wenig', at: 'heim', asleep: true }] },
-    { name: VORAB, home: 'bauwagen', coat: 0.72, day: [{ hour: 8, text: 'sieht nach den Häusern', visit: ['helfen'] }, { hour: WORK.to, text: 'sucht sich ein Wohnzimmer', visit: ['sitzen'] }, { hour: 21.4, text: 'schläft zur Probe', at: 'heim', asleep: true }] },
-    { name: KIND, home: 'bauwagen', kind: 'kind', coat: 0.17, day: [{ hour: 7.2, text: 'sucht jemanden zum Helfen', visit: ['spielen'] }, { hour: 12, text: 'geht herum', visit: ['feiern', 'schauen'] }, { hour: 18, text: 'schläft mit Helm', at: 'heim', asleep: true }] },
+    { name: POLIER, home: 'bauwagen', coat: 0.08, day: [{ hour: 4.5, text: 'geht auf den Bau', unterwegs: true, visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', unterwegs: true, visit: ['sitzen', 'schauen'] }, { hour: 18.8, text: 'schläft im Dreivierteltakt', at: 'heim', asleep: true }] },
+    { name: VORN, home: 'bauwagen', coat: 0.55, day: [{ hour: 4.5, text: 'geht auf den Bau', unterwegs: true, visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', unterwegs: true, visit: ['sitzen', 'schauen'] }, { hour: 19, text: 'schläft fest, angedübelt', at: 'heim', asleep: true }] },
+    { name: OFFEN, home: 'bauwagen', coat: 0.92, day: [{ hour: 4.5, text: 'geht auf den Bau', unterwegs: true, visit: ['helfen'] }, { hour: WORK.to, text: 'hat Feierabend', unterwegs: true, visit: ['schauen', 'sitzen'] }, { hour: 19.1, text: 'schläft in zwei Schichten', at: 'heim', asleep: true }] },
+    { name: LEIMERIN, home: 'bauwagen', coat: 0.3, day: [{ hour: 6.95, text: 'geht zum Leimtopf', unterwegs: true, visit: 'vorlaeufig/bauplaetze:leimtopf' }, { hour: WORK.to, text: 'hat Feierabend', unterwegs: true, visit: ['sitzen', 'schauen'] }, { hour: 20, text: 'schläft und klebt ein wenig', at: 'heim', asleep: true }] },
+    { name: VORAB, home: 'bauwagen', coat: 0.72, day: [{ hour: 8, text: 'sieht nach den Häusern', unterwegs: true, visit: ['helfen'] }, { hour: WORK.to, text: 'sucht sich ein Wohnzimmer', unterwegs: true, visit: ['sitzen'] }, { hour: 21.4, text: 'schläft zur Probe', at: 'heim', asleep: true }] },
+    { name: KIND, home: 'bauwagen', kind: 'kind', coat: 0.17, day: [{ hour: 7.2, text: 'sucht jemanden zum Helfen', unterwegs: true, visit: ['spielen'] }, { hour: 12, text: 'geht herum', unterwegs: true, visit: ['feiern', 'schauen'] }, { hour: 18, text: 'schläft mit Helm', at: 'heim', asleep: true }] },
   ],
   offers: [
     ...jeHaus,

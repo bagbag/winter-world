@@ -29,7 +29,8 @@ export default {
   'beschriftet Tüten: grob, fein, beleidigt': 'labelling bags: coarse, fine, huffy',
   'wiegt eine Prise nach. Es war eine Prise': 'weighing a pinch again, to be sure. It was a pinch',
   'wartet auf den Güterzug': 'waiting for the goods train',
-  'wartet auf den Langen Samstag. Heute ist ein anderer Tag': 'waiting for the Long Saturday. Today is some other day',
+  'wartet auf den Langen Samstag. Gleich, hat er gesagt': 'waiting for the Long Saturday. Any minute now, it said',
+  'löffelt dem Langen Samstag Salz auf. Zwei Löffel, nicht drei': 'spooning salt onto the Long Saturday. Two spoonfuls, not three',
   'hält den Löffel bereit, falls ein Zug kommt': 'keeping the spoon ready, in case a train comes',
 
   /* ----------------------------------------------------------------- Pause, mit Kuchen */

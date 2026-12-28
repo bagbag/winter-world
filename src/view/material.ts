@@ -48,6 +48,13 @@ export const U = {
   uHaze: { value: new THREE.Vector3(1e6, 0, 0) },
   uHazeCol: { value: new THREE.Color(0.5, 0.55, 0.65) },
   uAurora: { value: 0 },
+  /** Zur Sonne oder zum Mond, Farbe mal Stärke; Wind 0 bis 1; 0 auf der niedrigen Detailstufe. Für das Wasser. */
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uSunCol: { value: new THREE.Color(1, 1, 1) },
+  uWind: { value: 0 },
+  uFein: { value: 1 },
+  /** Zeit des Wassers, läuft bei wenig Bewegung langsamer */
+  uWelle: { value: 0 },
   uTwinkle: { value: 1 },
   /** Größe eines Bildpunkts in Entfernung 1; Muster unterhalb davon blenden aus */
   uPx: { value: 0.0005 },
@@ -98,11 +105,19 @@ vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
   float d = distance(wp, cam);
   // Dunst staffelt die Tiefe hinter dem Blickpunkt, der Blickpunkt selbst bleibt klar.
   c = mix(c, uHazeCol, uHaze.z*(1.0-exp(-max(d-uHaze.x,0.0)*uHaze.y))*exp(-max(wp.y,0.0)*0.012));
-  if (uMist < 0.004) return c;
-  float low = exp(-max(wp.y-0.4,0.0)*0.17);
-  float n = 0.65 + 0.7*vnoise(wp.xz*0.05 + vec2(uTime*0.05, uTime*0.02));
-  float f = clamp(uMist * low * n * (0.32 + 0.45*(1.0-exp(-d*0.012))), 0.0, 0.86);
-  return mix(c, uMistCol + lightAt(wp.xz)*0.35, f);
+  // Nebel gibt es nur über dem Tisch: Zur Kante hin läuft er aus, Schnittflächen, Rahmen und Zimmer bleiben klar.
+  vec2 rand = HALF - abs(wp.xz); float innen = smoothstep(0.1, 7.0, min(rand.x, rand.y));
+  if (uMist*innen < 0.004) return c;
+  // Nebel liegt als Schicht im Tal, nach oben wird er schnell dünner. Es zählt der Weg des Blicks durch die Schicht: Von oben sieht man hindurch, flach hinein nicht.
+  float y = max(wp.y, 0.0), top = max(cam.y, 0.0), up = top - y, a = exp(-y*0.24);
+  float way = abs(up) > 0.05 ? (a - exp(-top*0.24))/(0.24*up) : a;
+  // Bänke in zwei Größen, die zweite gedreht: So zeigt sich kein Raster. Über dem Wasser liegen sie dichter.
+  vec2 q = wp.xz*0.016 + vec2(uTime*0.012, uTime*0.005);
+  float n = vnoise(q)*0.62 + vnoise(mat2(0.8,0.6,-0.6,0.8)*q*2.7 + 7.0)*0.38;
+  float bank = 0.1 + 1.5*smoothstep(0.34, 0.72, n) + 0.12*smoothstep(-0.3, -1.0, wp.y);
+  // Flach über den ganzen Tisch gesehen wächst der Weg nicht endlos, sonst wäre schon leichter Dunst eine Wand.
+  float f = innen*0.9*(1.0 - exp(-uMist*bank*2.6*(1.0 - exp(-way*d*0.05))));
+  return mix(c, uMistCol + lightAt(wp.xz)*0.5, f);
 }
 /** 1, solange ein Muster dieser Größe mehrere Bildpunkte bedeckt, sonst weich 0 */
 float seen(float size, float dist){ return 1.0 - smoothstep(0.22*size, 0.55*size, dist*uPx); }
@@ -203,7 +218,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
             float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x * (1.0-roomIn);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y), a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
         }
-        ${o.foot ? `if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
+        ${o.foot ? `if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))*min(vAux.x*4.0,1.0)${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
         ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-roomIn)*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
@@ -222,7 +237,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${
           aux
             ? `{ float g = vAux.y; int qi = int(vAux.z+0.5);
-          float on = g < 0.0 ? 1.0 : roomIn > 0.5 ? (vAux.w > ${STUFF.birne}.0 - 0.5 ? roomBulb : roomLamp) : uPower[qi < ${QUARTERS.length} ? qi : 0] * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
+          float on = g < 0.0 ? 1.0 : roomIn > 0.5 ? (vAux.w > ${STUFF.birne}.0 - 0.5 ? roomBulb : roomLamp) : (vAux.z < -0.5 ? 1.0 : uPower[qi < ${QUARTERS.length} ? qi : 0]) * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
           totalEmissiveRadiance += diffuseColor.rgb * abs(g) * on; }`
             : ''
         }`,

@@ -33,4 +33,17 @@ export const BAEUME: readonly (readonly [x: number, z: number, stufe: number])[]
 ];
 /** Radiergummi am Ende der wegradierten Straße */
 export const GUMMI = { x: 236.5, z: 217.5, ry: 0.42, w: 6.4, d: 3.4, h: 2.7 } as const;
+/** Riesenrad aus einer Klebebandrolle: Achse in (x, z), die Kabinen hängen im Abstand r. Es dreht sich auch nachts, den Schalter hat noch keiner gefunden. */
+export const RAD = { x: 308.5, z: 136, y: 10.3, r: 7.7, kabinen: 10, umlauf: 64 } as const;
+/** Aufhängung der Kabine `i`: Anteil des Umlaufs ab dem tiefsten Punkt, Lage in Tischkoordinaten */
+export function kabine(time: number, i: number): { a: number; x: number; y: number } {
+  const a = (((time / RAD.umlauf + i / RAD.kabinen) % 1) + 1) % 1, w = a * TAU;
+  return { a, x: RAD.x + Math.sin(w) * RAD.r, y: RAD.y - Math.cos(w) * RAD.r };
+}
+/** So tief unter der Aufhängung sitzt man, als Höhe der Füße im Sinn der Figuren */
+export const KABINENSITZ = 1.6;
+/** Mitte der Kabinen: Sie hängen vor der Rolle. */
+export const KABINENZ = RAD.z + 0.35;
+/** Hier steigt man ein und aus */
+export const EINSTIEG: XZ = [RAD.x, RAD.z + 3.6];
 export const TEICH = { x: 358, z: 222, r: 5.4 } as const;

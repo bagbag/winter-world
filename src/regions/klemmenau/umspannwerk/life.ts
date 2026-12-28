@@ -17,7 +17,7 @@ export const ANRUF = { von: 16, bis: 17 } as const;
 /* --------------------------------------------------------- Leitwarte */
 const L = ([x, z]: XZ): XZ => punkt(LEITWARTE, x, z);
 /** Herein durch die Pforte, dann in die Gasse zwischen Pult und Instrumenten */
-const HEREIN: readonly XZ[] = [[PFORTE, 3.9], [PFORTE, 1.4]], ANFANG: XZ = [instrument(0), GASSE];
+const HEREIN: readonly XZ[] = [[PFORTE, 3.9], [PFORTE + 0.4, 1.8]], ANFANG: XZ = [instrument(0), GASSE];
 const SITZ = 0.2;
 
 /** Was Ohmke zum Besuch einträgt. Es kommt darauf an, was die Katze vorhat. */

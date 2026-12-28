@@ -28,6 +28,41 @@ function leaf(g: Geo, x: number, s: 1 | -1): void {
     g.box(0.07, 0.035, 0.78, -s * 0.02, HEAD - 0.01, 0.42, C.dunkel, { snow: 0.5 });
   });
 }
+/**
+ * Rückseite zum Gleis hin, gezeichnet wie eine Schauseite nach +z. Der Zug fährt nah vorbei, deshalb grüßt hier die ganze Wand:
+ * ein Schneemann aus Farbe, dem die Karotte wirklich aus der Mauer steht, daneben Fenster und was sonst keinen Platz fand.
+ */
+const rueckseite: Draw = dry((g) => {
+  const x0 = -W1, x1 = -WM, paus = -W0, o = { snow: 0 };
+  bricks(g, x0, x1, 0.5, EAVE, 0, 30, 700);
+  g.box(HALF * 2, 0.34, 0.06, -MID, 0, 0.02, C.sockel, { snow: 0.3 });
+  // Bild auf der Hallenwand
+  g.box(3.5, 3, 0.04, -MID, 0.9, 0.02, 0x2f5f8f, o);
+  for (const y of [0.86, 3.86]) g.box(3.66, 0.08, 0.07, -MID, y, 0.03, C.creme, o);
+  for (const s of [-1, 1]) g.box(0.08, 3, 0.07, -MID + s * 1.79, 0.9, 0.03, C.creme, o);
+  times(16, (i) => dot(g, 0.045 + scatter(i) * 0.05, -MID + (scatter(i + 40) - 0.5) * 3.2, 1.2 + scatter(i + 80) * 2.5, 0.043, C.weiss, o));
+  for (const [r, y] of [[0.72, 1.55], [0.52, 2.5]] as const) dot(g, r, -MID - 0.35, y, 0.05, C.weiss, o);
+  for (const s of [-1, 1]) dot(g, 0.06, -MID - 0.35 + s * 0.18, 2.65, 0.06, C.dunkel, o);
+  times(5, (i) => dot(g, 0.04, -MID - 0.35 + (i - 2) * 0.12, 2.3 + (i - 2) ** 2 * 0.022, 0.06, C.dunkel, o));
+  times(3, (i) => dot(g, 0.06, -MID - 0.35, 1.95 - i * 0.28, 0.06, WARE.band, o));
+  g.cone(0.09, 0.5, -MID - 0.35, 2.23, 0.3, C.warn, { rx: Math.PI / 2, snow: 0 }, 8);
+  g.box(0.9, 0.09, 0.05, -MID - 0.35, 2.92, 0.05, C.dunkel, o);
+  g.box(0.56, 0.42, 0.05, -MID - 0.35, 3, 0.05, C.dunkel, o);
+  // Ein Arm winkt, der andere hält einen echten Besen
+  g.beam([-MID + 0.2, 1.9, 0.06], [-MID + 1.2, 2.75, 0.06], 0.05, C.holzDunkel);
+  for (const [a, b] of [[1.5, 2.8], [1.42, 3.02], [1.18, 3.05]] as const) g.beam([-MID + 1.2, 2.75, 0.06], [-MID + a, b, 0.06], 0.035, C.holzDunkel);
+  g.beam([-MID - 1.35, 0.95, 0.16], [-MID - 1.2, 3, 0.1], 0.04, C.holz);
+  g.box(0.5, 0.34, 0.12, -MID - 1.36, 0.8, 0.14, C.senf, o);
+  // Fenster des Pausenraums, Bank und die Reifen vom vorletzten Winter
+  const fm = (paus + x1) / 2;
+  g.box(1.5, 1.05, 0.05, fm, 1.1, 0.02, C.creme, o);
+  for (const s of [-1, 1]) g.box(0.62, 0.85, 0.05, fm + s * 0.34, 1.2, 0.035, 0xffd694, lit(1.1));
+  g.box(1.7, 0.07, 0.2, fm, 1.04, 0.09, C.stein, { snow: 0.6 });
+  g.box(1.6, 0.08, 0.26, fm + 0.2, 0.42, 0.16, C.holz, { snow: 0.5 });
+  for (const s of [-1, 1]) g.box(0.08, 0.42, 0.22, fm + 0.2 + s * 0.65, 0, 0.16, C.eisen, o);
+  tyre(g, 0.3, 0.11, x0 + 0.5, 0.41, 0.14, { rx: -0.14 });
+  tyre(g, 0.3, 0.11, x0 + 1, 0.41, 0.16, { rx: -0.14 });
+});
 export const hall: Model = {
   ...still,
   name: 'Fahrzeughalle',
@@ -89,6 +124,7 @@ export const hall: Model = {
       f.cyl(0.17, 0.17, 0.07, 0, -0.035, 0.03, C.senf, { rx: Math.PI / 2 }, 16);
       f.cyl(0.12, 0.12, 0.05, 0, -0.025, 0.08, C.leucht, { rx: Math.PI / 2, glow: 2.8 }, 14);
     })(g));
+    g.at(0, 0, -Z, Math.PI, () => rueckseite(g));
     // Lichterkette an den Giebelkanten, Girlande am Pausenraum
     for (const s of [-1, 1]) chain(g, [MID + s * (HALF + 0.12), EAVE - 0.08, Z + 0.27], [MID, RIDGE - 0.04, Z + 0.27], 13, 0);
     fir(g, [W0 - 0.1, LOW - 0.12, Z + 0.27], [WM - 0.1, LOW - 0.12, Z + 0.27], 18, 0.12);
@@ -140,9 +176,9 @@ export const hall: Model = {
   },
   lamps: [
     // Nur was vor dem Haus leuchtet. Drinnen gilt `rooms`.
-    { x: -3.9, y: 2.2, z: 2.9, r: 3.8, color: C.warm, power: 0.7 }, { x: 0.2, y: 2.4, z: 3.1, r: 4.6, color: C.warm, power: 0.6 }, { x: 4, y: 2.4, z: 3.1, r: 4.6, color: C.warm, power: 0.6 },
+    { x: -3.9, y: 2.2, z: 2.9, r: 3.8, color: C.warm, power: 0.7 }, { x: 0.2, y: 2.4, z: 3.1, r: 4.6, color: C.warm, power: 0.6 }, { x: 4, y: 2.4, z: 3.1, r: 4.6, color: C.warm, power: 0.6 }, { x: MID, y: 2, z: -Z - 1.2, r: 4.6, color: C.warm, power: 0.6 },
   ],
-  signs: [{ text: 'Bauhof & Winterdienst', w: 4.6, h: 0.42, o: { bg: '#d08a2c', fg: '#1f1a14' }, at: [MID, 2.97, Z + 0.066], ry: 0 }],
+  signs: [{ text: 'Bauhof & Winterdienst', w: 4.6, h: 0.42, o: { bg: '#d08a2c', fg: '#1f1a14' }, at: [MID, 2.97, Z + 0.066], ry: 0 }, { text: 'Gute Fahrt! Hier winkt der Winterdienst', w: 3.4, h: 0.4, o: { bg: '#f5ecd8', fg: '#1f1a14' }, at: [MID, 0.62, -Z - 0.08], ry: Math.PI }],
   smokes: [[-4.9, 4.85, -0.75]],
 };
 

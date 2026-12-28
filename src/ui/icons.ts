@@ -5,6 +5,7 @@ const F = 'fill="currentColor" stroke="none"';
 const PATHS = {
   /* Leiste */
   karte: `<path d="M2.500 16.500h19M6.500 16.500l8.500-9h6.500"/><circle cx="6.500" cy="16.500" r="2" ${F}/><circle cx="15" cy="7.500" r="2" ${F}/>`,
+  filme: `<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z" fill="currentColor"/>`,
   film: `<path d="M3.500 7h11.500v10.500H3.500zM15 11l5.500-3v9L15 14"/><circle cx="7.200" cy="4.500" r="1.700"/><circle cx="12" cy="4.500" r="1.700"/>`,
   heft: `<path d="M12 6.500C9.500 4.700 6.500 4.500 3.500 5v13.500c3-.5 6-.3 8.500 1.500 2.500-1.800 5.500-2 8.500-1.500V5c-3-.5-6-.3-8.500 1.500zM12 6.500V20"/>`,
   foto: `<path d="M3.500 8h4L9 5.500h6L16.500 8h4v11h-17z"/><circle cx="12" cy="13.200" r="3.500"/>`,
@@ -59,6 +60,7 @@ const PATHS = {
   bekannte: `<circle cx="8.500" cy="8.500" r="3.500" fill="currentColor"/><path d="M2.500 19.500c0-4 2.500-6 6-6s6 2 6 6"/><path d="M15 5.200a3.500 3.500 0 0 1 0 6.600M17 14c2.700.8 4.500 2.600 4.500 5.500"/>`,
   funde: `<path d="M3 4.500h18M7 4.500V9M17 4.500V9"/><circle cx="7" cy="13" r="4"/><path d="M13.500 9h7v8h-7z"/>`,
   kalender: `<path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4"/><path d="M12 12.500l1 2 2 .3-1.500 1.400.4 2.100-1.900-1-1.900 1 .4-2.100-1.500-1.400 2-.3z" ${F}/>`,
+  platz: `<path d="M7.500 4.500v9h8.500v7M7.500 13.500v7M7.500 17h8.500"/><path d="M11.500 6.500h8M17 4l2.500 2.500L17 9"/>`,
   mitfahrt: `<path d="M4 17V8.500h8v-3h5V17zM2.500 17h19"/><circle cx="7.500" cy="19" r="2" ${F}/><circle cx="14.500" cy="19" r="2" ${F}/>`,
 } as const;
 

@@ -1,7 +1,6 @@
 import { type Texte } from '../../../sprache/index.ts';
 
 export default {
-  'YXZ': null,
   'Bahnwärter': null,
   'Hüttengast': null,
   'Skihase': null,

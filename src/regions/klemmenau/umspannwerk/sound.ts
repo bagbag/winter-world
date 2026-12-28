@@ -1,9 +1,10 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, counted, mixed, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { net, spot } from '../../hear.ts';
-import { LEITWARTE, SPULENHAUS, TRAFOS } from './lage.ts';
+import { QUARZ, TAKTGEBER } from '../land/lage.ts';
+import { HAUPTSCHALTER, LEITWARTE, SPULENHAUS, TRAFOS, spulenDrehung } from './lage.ts';
 import { ANRUF } from './life.ts';
-import { spulenDrehung } from './spulenhaus.ts';
 
 const Q = net('Klemmenau');
 /** Umspannwerk: Fällt der Strom aus, ist die Stille das Lauteste. */
@@ -14,6 +15,11 @@ export const sound: SoundPlan = {
     schütze: counted(['schütz', 0, 0.3], ['relais', 0.07, 0.2]),
     telefon: counted(['gong', 0, 0.2, 2.1], ['gong', 0.11, 0.16, 2.1], ['gong', 0.45, 0.2, 2.1], ['gong', 0.56, 0.16, 2.1]),
     perlen: seldom('knistern', 0.2, [0.15, 1.4], [1.1, 1.6]),
+  },
+  cues: {
+    'ding:hauptschalter': (s, mal) => strike(s, spot(LEITWARTE, HAUPTSCHALTER[0], 2, HAUPTSCHALTER[1]), 12, 90, [['schütz', 0, 0.55, 0.7], ['wumms', 0.03, 0.25, 1.3], ...(mal % 3 ? [] : [['knistern', 0.1, 0.4, 1.4], ['knistern', 0.5, 0.35, 1.7]] as const)]),
+    // Der Taktgeber draußen auf der Platine
+    [TAKTGEBER]: (s, mal) => void strike(s, [QUARZ.x, 8, QUARZ.z], 12, 90, [['miau', 0, 0.4, 1.15 + (Number(mal) % 3) * 0.12]]),
   },
   sounds: () => {
     let switched = 0, was = '';

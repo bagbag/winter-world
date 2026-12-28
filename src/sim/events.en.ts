@@ -9,4 +9,6 @@ export default {
   'Unbekanntes Gefährt mit Glöckchen überfliegt die Stadt ohne Genehmigung. Die Behörden winken.': 'Unknown vehicle with little bells flies over the town without permission. The authorities are waving.',
   'Stromausfall! Am Schaltpult wurden Abdrücke gefunden. Vier Zehen, sehr weich.': 'Power cut! Prints were found on the control desk. Four toes, very soft.',
   'Alle Päckchen sind da! In jedem Fenster steht ein leuchtender Baum.': 'All the parcels are here! There is a tree glowing in every window.',
+  'Es regnete Sternschnuppen. Den Kindern gingen die Wünsche aus, dem Pfarrer nicht.': 'It rained shooting stars. The children ran out of wishes. The vicar didn’t.',
+  'Ein ganzes Viertel hat seine Päckchen. Es gab ein kleines Feuerwerk und großes Gejohle.': 'A whole neighbourhood has its parcels. There were small fireworks and big cheers.',
 } satisfies Texte;

@@ -7,7 +7,7 @@ import type { Model } from '../../model.ts';
 import { dusk, place, type Placed } from '../../place.ts';
 import { TISCHZEIT, WORK } from '../kalender.ts';
 import { baustand } from './baustand.ts';
-import { BAUPLAETZE, GLASS, LIGHTS, NEAR_PARTS, STANDORTE, within } from './index.ts';
+import { BAUPLAETZE, GLASS, LIGHTS, NEAR_PARTS, STANDORTE, mondAt, within } from './index.ts';
 import { crane } from './koerper.ts';
 import type { KranState } from './kran.ts';
 
@@ -74,6 +74,8 @@ export const scene: Scene = {
     put(site, { ...letzterPlatz, model: { ...letzterPlatz.model, lamps: [] } }).pose({ gefunden: false });
     const tower = put(site, { ...kran, model: rolling(kran.model) }), [glow] = kran.model.lamps, beacon = site.lamp({ x: kran.lage.x, z: kran.lage.z, r: glow!.r, color: glow!.color, power: glow!.power });
 
+    const moon = put(site, { ...STANDORTE.mond, model: { ...STANDORTE.mond.model, lamps: [] } }), schein = STANDORTE.mond.model.lamps[0]!, moonlight = site.lamp({ x: kran.lage.x, z: kran.lage.z, r: schein.r, color: schein.color, power: 0 });
+
     // Scheiben aus dem gemeinsamen Fensterbau in einem eigenen Netz: `site.window` hinge schon über leeren Plätzen.
     const homes = BAUPLAETZE.map((_, i) => house(site, i));
     const wins = BAUPLAETZE.flatMap(({ platz }, i) => platz.windows.map((w): Win => ({ ...w, house: i, q: site.q, seed: site.rng() })));
@@ -99,8 +101,11 @@ export const scene: Scene = {
         panes.flush();
 
         const c = crane(b);
-        tower.group.position.x = beacon.x = c.x;
+        tower.group.position.x = moon.group.position.x = beacon.x = moonlight.x = c.x;
         tower.pose(c);
+        const mond = mondAt(w);
+        moon.pose(mond);
+        moonlight.power = mond.auf * schein.power;
         // Bis Zirkel zur Schraubzwinge aufbricht, vergleicht er am Tisch die Allee mit dem Plan. Gerührt wird den ganzen Arbeitstag.
         table.pose({ arm: 0.5 + 0.5 * Math.sin(span(w, ...TISCHZEIT) * Math.PI * 16) });
         pot.pose({ ruehren: 0.1 + span(w, WORK.from, WORK.to) * 40 });

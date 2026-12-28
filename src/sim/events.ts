@@ -1,18 +1,40 @@
 import { clamp, makeRng, smooth } from '../core/math.ts';
 import { BESUCH } from '../regions/klemmenau/katzenwarte/haltungen.ts';
+import { AUFTRITTE, type AuftrittName } from '../regions/klemmenau/katzenwarte/auftritte.ts';
+import type { XZ } from '../core/path.ts';
 import { TREE } from '../world/layout.ts';
 import { besuchsart } from './stories/katze.ts';
+import { schauHin } from './griffe.ts';
+import type { Takt } from './takt.ts';
 import type { World } from './world.ts';
 
 export type EventName = 'katze' | 'polarlicht' | 'sternschnuppe' | 'feuerwerk' | 'schlitten' | 'laternen' | 'stromausfall' | 'schneesturm' | 'nebel';
 const DUR: Record<string, number> = { polarlicht: 75, sternschnuppe: 2.6, feuerwerk: 32, schlitten: 26 };
+
+/** Sekunden, die es Sternschnuppen regnet */
+const REGEN = 42;
+/** Sekunden, die ein Viertel feiert */
+const FEST = 16;
+
+/** So weit weg dreht sich noch jemand nach der Katze um. */
+const SEHWEITE = 110;
 
 /** Seltene Momente. Jeder hat eine Laufzeit in Sekunden; die Ansicht liest nur `t`. */
 export class Events {
   readonly w: World;
   /** Laufzeit in Sekunden oder -1 */
   t: Record<string, number> = { katze: -1, polarlicht: -1, sternschnuppe: -1, feuerwerk: -1, schlitten: -1 };
+  /** Kurzer Auftritt der Katze an einer anderen Tischseite. Nie zugleich mit ihrem Besuch, und ohne Folgen für G9. */
+  auftritt: { readonly was: AuftrittName; t: number } | null = null;
   procession = false;
+  /** Kleines Feuerwerk über einem Viertel, in dem alle Päckchen da sind */
+  fest: { readonly at: XZ; t: number } | null = null;
+  /** Sternschnuppenregen: Laufzeit in Sekunden und die wievielte gerade fällt */
+  regen: { t: number; n: number } | null = null;
+  /** Viertel, die in dieser Runde schon gefeiert haben */
+  readonly gefeiert = new Set<number>();
+  /** Nur in der eigenen Welt: Er bestimmt, wann Katze, Polarlicht und Laternen kommen. */
+  takt: Takt | null = null;
   /** false: Von selbst geschieht nichts, nur was `trigger` auslöst. */
   auto = true;
   private due: Record<string, number>;
@@ -37,6 +59,27 @@ export class Events {
     return smooth(0.6, 1.4, h) * (1 - smooth(4, 4.8, h));
   }
 
+  /** false: Sie ist gerade woanders. */
+  zeigt(was: AuftrittName): boolean {
+    if (this.auftritt || this.t.katze! >= 0) return false;
+    this.auftritt = { was, t: 0 };
+    this.w.emit('auftritt', 0);
+    return true;
+  }
+  regnet(): boolean {
+    if (this.regen) return false;
+    this.regen = { t: 0, n: 0 };
+    this.w.chronicle.log('sternregen', 'Es regnete Sternschnuppen. Den Kindern gingen die Wünsche aus, dem Pfarrer nicht.', 6);
+    return true;
+  }
+  feiert(q: number, at: XZ): boolean {
+    if (this.fest || this.t.feuerwerk! >= 0) return false;
+    this.fest = { at, t: 0 };
+    this.gefeiert.add(q);
+    this.w.chronicle.log('viertelfest', 'Ein ganzes Viertel hat seine Päckchen. Es gab ein kleines Feuerwerk und großes Gejohle.', 5);
+    this.w.emit('fest', 0);
+    return true;
+  }
   trigger(n: EventName): boolean {
     const w = this.w;
     if (n === 'stromausfall') return w.power.blackout();
@@ -55,6 +98,8 @@ export class Events {
       return true;
     }
     if (this.t[n]! >= 0) return false;
+    // Der große Besuch geht vor. Eine Katze kann nur an einem Ort sein.
+    if (n === 'katze') this.auftritt = null;
     this.t[n] = 0;
     const say: Partial<Record<EventName, [string, number]>> = {
       katze: ['Eine Katze von der Größe eines Rathauses schaute über den Tellerrand. Sie blinzelte. Wir auch.', 9],
@@ -69,8 +114,23 @@ export class Events {
     return true;
   }
 
+  private auftreten(dt: number): void {
+    const a = this.auftritt;
+    if (!a) return;
+    const { dauer, kopf, meldung } = AUFTRITTE[a.was], vorher = a.t;
+    a.t += dt;
+    // Wer in der Gegend herumsteht, dreht sich nach ihr um.
+    if (Math.floor(a.t / 2) !== Math.floor(vorher / 2)) {
+      const [x, y, z] = kopf(a.t);
+      schauHin(this.w, { x, y, z }, SEHWEITE);
+    }
+    if (a.t < dauer) return;
+    this.auftritt = null;
+    this.w.chronicle.log('katzengang', meldung, 6);
+  }
   step(dt: number): void {
     const w = this.w, cat = BESUCH[besuchsart(w)];
+    this.auftreten(dt);
     for (const n of Object.keys(this.t)) {
       if (this.t[n]! < 0) continue;
       const before = this.t[n]!;
@@ -79,8 +139,21 @@ export class Events {
         w.chronicle.log('strom', 'Stromausfall! Am Schaltpult wurden Abdrücke gefunden. Vier Zehen, sehr weich.', 8);
       if (this.t[n]! > (n === 'katze' ? cat.dauer : DUR[n]!)) this.t[n] = -1;
     }
+    if (this.fest && (this.fest.t += dt) > FEST) this.fest = null;
+    // Die Wolken brauchen einen Augenblick, dann fällt eine nach der anderen.
+    if (this.regen) {
+      this.regen.t += dt;
+      if (this.regen.t > REGEN) this.regen = null;
+      else if (this.regen.t > 7 + this.regen.n * 3.2 && this.t.sternschnuppe! < 0) {
+        this.regen.n++;
+        this.t.sternschnuppe = 0;
+        w.emit('sternschnuppe', 0);
+      }
+    }
+    if (this.auto) this.takt?.step(dt);
     const night = w.daylight < 0.08;
     if (this.auto) for (const n of Object.keys(this.due)) {
+      if (this.takt && (n === 'katze' || n === 'polarlicht')) continue;
       this.due[n]! -= dt;
       const ok = n === 'katze' ? w.hour > 17 && w.hour < 22 : n === 'schlitten' ? w.hour > 22.5 || w.hour < 1 : night && w.weather.cloud < 0.4;
       if (this.due[n]! <= 0 && ok) {
@@ -92,12 +165,15 @@ export class Events {
     if (h !== this.last) {
       if (this.last >= 0) {
         w.emit('stunde', h);
-        if (h === 17 && w.day % 2 === 0 && this.auto) this.trigger('laternen');
+        if (h === 17 && w.day % 2 === 0 && this.auto && !this.takt) this.trigger('laternen');
         if (h === 21 && w.parcels.complete) {
           w.chronicle.log('bescherung', 'Alle Päckchen sind da! In jedem Fenster steht ein leuchtender Baum.', 10);
           if (this.auto) this.trigger('feuerwerk');
         }
-        if (h === 5 && w.parcels.complete) w.parcels.newRound();
+        if (h === 5 && w.parcels.complete) {
+          w.parcels.newRound();
+          this.gefeiert.clear();
+        }
       }
       this.last = h;
     }

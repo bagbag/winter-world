@@ -11,3 +11,4 @@ export { bank, BANKMASS } from './bank.ts';
 export { besuch, halten, BESUCH, type Besuchsart, type Katzenstand, type Ziel } from './haltungen.ts';
 export { ausguck, dorfplatz, fischkran, gabentisch, schutzFest, schutzLicht, schutzNah, schutzraum, warntafel };
 export type { AusguckState, GabenState, KranState, SchutzraumState, TafelState };
+export { AUFTRITTE } from './auftritte.ts';

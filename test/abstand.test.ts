@@ -4,7 +4,7 @@ import type { Path, XZ } from '../src/core/path.ts';
 import { plans } from '../src/regions/all-plans.ts';
 import type { Block, Content } from '../src/regions/contract.ts';
 import { World } from '../src/sim/world.ts';
-import { floorAt, heightAt, houses, poi, railMain, railTown, roads, walk } from '../src/world/layout.ts';
+import { LINK_IN, LINK_OUT, floorAt, heightAt, houses, poi, railMain, railTown, roads, walk } from '../src/world/layout.ts';
 import { inSpan, landRoads, ring } from '../src/world/table/index.ts';
 
 /**
@@ -35,7 +35,7 @@ const AUSNAHMEN: readonly (readonly [x: number, z: number, grund: Grund, was: st
   [-244.6, -31.2, 'sitz', 'Bank im Streichholzbriefchen'], [-232.5, -32.1, 'sitz', 'Ladekran, an dessen Fuß man kurbelt'],
   [-190, 122, 'raum', 'Mühle Ritsch'], [-175, 126.4, 'raum', 'Mühle Ratsch'], [-157.2, 124.4, 'raum', 'Mühle Rutsch'], [-253.1, 187.6, 'rand', 'Zählrahmen für die Schafe'],
   [-238, 124, 'raum', 'Spinnerei'], [-231, 125.5, 'rand', 'Wand am Spinnrad und an der Rampe'], [-226.7, 124.7, 'raum', 'Laderampe'], [-244.7, 124.3, 'raum', 'Färbeküche'], [-230, 138.5, 'rund', 'Dorfbrunnen'],
-  [65, -137, 'raum', 'Packraum'], [103.7, -133.8, 'raum', 'Kaue'], [31, -158, 'raum', 'Werkstatt der Bahn'], [-40, -180, 'raum', 'Berghütte'], [30, -130, 'rund', 'Brunnen'],
+  [65, -137, 'raum', 'Packraum'], [103.7, -133.8, 'raum', 'Kaue'], [31, -158, 'raum', 'Werkstatt der Bahn'], [-11.2, -117.7, 'raum', 'Rasthaus in der Kanne'], [-40, -180, 'raum', 'Berghütte'], [30, -130, 'rund', 'Brunnen'],
   [54.7, 205, 'rund', 'Haufen am Leuchtturm'],
   [-261.8, -158.7, 'raum', 'Papiermühle'], [-245.6, -187.5, 'raum', 'Papierflieger als Dach auf Bleistiften'], [-165, -154.7, 'ring', 'Buchtunnel'],
   [-224, -165, 'raum', 'Druckerei'], [-230.5, -165, 'raum', 'Redaktion'], [-281.1, -141.5, 'raum', 'Lesesaal'],
@@ -49,9 +49,11 @@ const abstand = ({ x, z, ry, w, d }: Block, px: number, pz: number): number => {
 const nah = (a: XZ, x: number, z: number, r: number): boolean => Math.hypot(a[0] - x, a[1] - z) < r;
 
 const ding = (wo: string, b: Block): Ding => ({ wo, b, türen: houses.filter((h) => abstand(b, h.x, h.z) === 0).map((h) => h.door) });
+/** Hoch über dem Boden: Leute und Züge kommen darunter durch, etwa unter dem Kragenknopf. Was wirklich hineinragt, misst freiraum.test.ts. */
+const dach = (b: Block): boolean => b.base !== undefined && b.base - floorAt(b.x, b.z) >= 4;
 const dinge: readonly Ding[] = [
   ...houses.map((h) => ding(h.key, { x: h.x, z: h.z, ry: h.ry, w: h.w, d: h.d, top: 4, solid: true })),
-  ...Object.values(plans).flatMap((p) => [[p.key, p] as const, ...(Object.entries(p.districts) as [string, Content][])]).flatMap(([wo, c]) => (c.blocks ?? []).map((b) => ding(wo, b))),
+  ...Object.values(plans).flatMap((p) => [[p.key, p] as const, ...(Object.entries(p.districts) as [string, Content][])]).flatMap(([wo, c]) => (c.blocks ?? []).filter((b) => !dach(b)).map((b) => ding(wo, b))),
 ];
 
 /** Punkte alle 0,2 entlang einer Linie */
@@ -73,6 +75,8 @@ function sammeln(): Punkt[] {
   bahn('Gleis', 'Ring', ring);
   bahn('Gleis', 'Stadtgleis', railMain);
   bahn('Gleis', 'Lokalgleis', railTown);
+  bahn('Gleis', 'Nordbogen', LINK_IN.path);
+  bahn('Gleis', 'Südbogen', LINK_OUT.path);
   return out;
 }
 /** Punkte in Feldern, damit jedes Ding nur seine Umgebung ansieht */

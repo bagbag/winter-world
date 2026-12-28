@@ -1,4 +1,5 @@
-import { TAU } from '../../../core/math.ts';
+import { TAU, smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import { SNOWMAN, TWEEZERS, heightAt } from '../../../world/layout.ts';
 import { trägtSchal } from '../../../sim/stories/schal.ts';
 import { Geo } from '../../../view/geo.ts';
@@ -13,17 +14,21 @@ export const scene: Scene = {
     /* Pinzette als Denkmal */
     const [px, pz] = TWEEZERS;
     const steel = 0xb9c2cb;
-    g.snow = 0.5;
-    g.at(px, 0, pz, -0.35, () => {
-      for (const s of [-1, 1]) {
-        g.beam([s * 0.12, -0.3, 0], [s * 0.72, 4.6, 0], 0.16, steel);
-        g.beam([s * 0.72, 4.6, 0], [s * 0.2, 9.4, 0], 0.19, steel);
-        for (let i = 0; i < 6; i++) g.box(0.1, 0.09, 0.5, s * (0.74 + i * 0.01) + s * 0.1, 3 + i * 0.26, 0, 0x8c969f, { rz: -s * 0.1 });
-        g.box(0.14, 9.6, 0.5, s * 0.5, 0, 0, steel, { rz: s * 0.012, sy: 0.02 });
-      }
-      g.box(0.75, 0.6, 0.5, 0, 9.1, 0, steel);
-      g.ball(0.8, 0, 0.05, 0, 0xe6edf6, { sy: 0.4 });
-    });
+    g.ball(0.8, px, 0.05, pz, 0xe6edf6, { sy: 0.4, snow: 0.5 });
+    // Die Schenkel hängen oben am Bügel: So kann es schnappen.
+    const OBEN = 9.4, bein = [-1, 1].map((s) => site.part((q) => {
+      q.snow = 0.5;
+      q.at(0, -OBEN, 0, 0, () => {
+        q.beam([s * 0.12, -0.3, 0], [s * 0.72, 4.6, 0], 0.16, steel);
+        q.beam([s * 0.72, 4.6, 0], [s * 0.2, 9.4, 0], 0.19, steel);
+        for (let i = 0; i < 6; i++) q.box(0.1, 0.09, 0.5, s * (0.74 + i * 0.01) + s * 0.1, 3 + i * 0.26, 0, 0x8c969f, { rz: -s * 0.1 });
+        q.box(0.14, 9.6, 0.5, s * 0.5, 0, 0, steel, { rz: s * 0.012, sy: 0.02 });
+      });
+      q.snow = 1;
+    })), großes = site.part((q) => { q.box(0.75, 0.6, 0.5, 0, 9.1, 0, steel, { snow: 0.5 }); });
+    for (const o of bein) { o.position.y = OBEN; großes.add(o); }
+    großes.position.set(px, 0, pz);
+    großes.rotation.order = 'YXZ';
     g.snow = 1;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU, b = ((i + 1) / 12) * TAU, R = 2.3;
@@ -44,11 +49,25 @@ export const scene: Scene = {
     amSchneemann(wool);
     const schal = wool.mesh(matMoving);
     man.add(schal);
-    ding.position.set(px, 0, pz);
-    ding.rotation.y = -0.35;
+    großes.add(ding);
     return {
       group: man,
-      update: (w) => {
+      update: (w, _dt, eye) => {
+        const { tipps } = griff(w, 'ding:großesding'), ruhe = eye.calm ? 0.3 : 1;
+        let zittern = 0, auf = 0, hoch = 0, dreh = 0;
+        for (const q of tipps) {
+          const t = w.time - q.zeit;
+          zittern += Math.sin(t * 26) * (1 - smooth(0.2, 2, t));
+          if (q.nr > 1) auf += smooth(0, 0.22, t) * (1 - smooth(0.28, 0.36, t)) + smooth(0.45, 0.6, t) * (1 - smooth(0.66, 0.74, t));
+          if (q.nr % 3 || eye.calm) continue;
+          const u = Math.min(1, t / 0.95);
+          hoch += 4 * u * (1 - u);
+          dreh += Math.PI * 2 * smooth(0, 1, u);
+        }
+        großes.position.y = 1.7 * Math.min(1, hoch);
+        großes.rotation.set(0.018 * zittern * ruhe, -0.35 + dreh, 0.05 * zittern * ruhe);
+        // Mit Schal um die Beine schnappt es nur ein bisschen.
+        bein.forEach((o, i) => void (o.rotation.z = (i ? 1 : -1) * Math.min(1, auf) * ruhe * (trägtSchal(w, 'pinzette') ? 0.03 : 0.15)));
         schal.visible = trägtSchal(w, 'schneemann');
         ding.visible = trägtSchal(w, 'pinzette');
         const k = 0.35 + w.people.snowman * 2.3;

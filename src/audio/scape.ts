@@ -38,6 +38,8 @@ export type Regie = {
   darf: (ereignis: string) => boolean;
   /** Anteil 0…1 einer Dauerquelle */
   pegel: (id: string) => number;
+  /** Wie hell sie klingt: 1 wie sonst, kleiner ist dumpfer, etwa durch eine Wand */
+  hell: (id: string) => number;
   /** Wessen Schritte man hört und wie laut */
   schritte: (p: Person) => number;
 };
@@ -249,6 +251,7 @@ export class Scape {
         return;
       }
       const h = this.measure(s);
+      h.cut *= this.regie?.hell(s.id) ?? 1;
       if (!l) {
         const strip = new Strip(this.kit, this.buses.welt);
         l = { voice: { strip, at: s.at, near: 0, reach: 0, gain: 1, once: false, fixed: null }, tick: KINDS[s.kind]!(strip, s), src: s };

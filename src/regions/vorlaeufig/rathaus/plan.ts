@@ -58,4 +58,6 @@ export const plan: Content = {
     place('leimsee', 'Leimsee', 'Betreten verboten. Ein Stiefel hat es nicht gelesen.', 'schild', [LAKE.x, 2, LAKE.z], 2),
     place('fähranleger', 'Fähranleger', 'Abfahrt: wenn sie da ist. Ankunft: ebenso.', 'boot', [PIER.x, 1, PIER.z], 2),
   ],
+  // Oben der Griff mit seinem Messingring, unten das Schild, das es verbietet
+  things: [{ kind: 'griff', id: 'ding:schraubzwinge', place: 'ort:schraubzwinge', name: 'Schraubzwinge', verb: 'An der Zwinge drehen', sign: 'zwinge', at: { x: VISE.x + 3.2, y: 13.4, z: VISE.z + 1.2 }, also: [{ x: VISE.x + 4.7, y: 3, z: VISE.z + 5.3 }], reach: 2.2, brass: true }],
 };

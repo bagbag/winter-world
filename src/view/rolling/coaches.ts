@@ -1,5 +1,6 @@
 import type { Geo } from '../geo.ts';
 import { bogie, buffers, bulb, hash, head, lathe, lit, pearl, plan, RAIL, rim, rod, shiny, sitter, soft, stander, text, vault, WHEEL, wheelset, type Draw } from './kit.ts';
+import { coachCabin, tellerStil, winterStil } from '../cabin/coach.ts';
 import type { Look, Ride, Seat } from './types.ts';
 
 /*
@@ -118,7 +119,7 @@ export function running(r: Ride, frame = 'wagen/drehgestell', axle = 'wagen/achs
     for (const z of [base, -base]) r.put(axle, t, 0, RAIL + WHEEL, z, r.way / WHEEL);
   }
 }
-const GUESTS: readonly (readonly [coat: number, hat: number, style: Parameters<typeof head>[5]])[] = [
+export const GUESTS: readonly (readonly [coat: number, hat: number, style: Parameters<typeof head>[5]])[] = [
   [0x2f6fa3, 0xe0b04a, 'mütze'], [0xb8443a, 0x3a241a, 'haar'], [0x4a7a52, 0x5a4a3c, 'hut'], [0xd99a3c, 0xb5342f, 'mütze'], [0x7a5a92, 0xb9b3ab, 'haar'], [0x3f8a8a, 0xf0e3c6, 'mütze'], [0xc7788a, 0x6a3a22, 'haar'],
 ];
 /** Sitzhöhe */
@@ -158,7 +159,7 @@ const benches: Draw = (g) => {
     soft(g, 0.2, 0.12, 0.34, s * 0.6, 1.98, z + 0.3 * s, [0x7a4a26, 0x3f74b5, 0xb8443a][(i / 2 + (s > 0 ? 1 : 0)) % 3]!, lit(0.45), 0.03);
   }
 };
-const passengerCoach = (l: Livery, name: string, wall: number, tag: string): Look => ({
+const passengerCoach = (l: Livery, name: string, wall: number, tag: string, stil: Parameters<typeof coachCabin>[1]): Look => ({
   parts: {
     [`${tag}/kasten`]: (g) => body(g, L64, l, SEATS, name),
     [`${tag}/raum`]: (g) => {
@@ -180,6 +181,7 @@ const passengerCoach = (l: Livery, name: string, wall: number, tag: string): Loo
   },
   pools: [{ z: 0, r: 4.2, power: 0.36, kind: 'warm' }],
   seats: { at: seatPlan, y: SEAT },
+  cabin: coachCabin({ half: L64 / 2 - 0.1, round: l.round, windows: SEATS, seats: seatPlan, door: L64 / 2 - 0.48 }, stil),
 });
 const cap = (len: number, l: Livery): Draw => (g) => (l.round < 0.1 ? vault(g, W - 0.02, 0.25, len - 0.24, 0.05, 0, 0, 0xeaf1fa) : plan(g, W - 0.12, len - 0.34, 0.26, 0, 0xeaf1fa, {}, l.round, l.round, 0, 0.11));
 const snowOn = (r: Ride, part: string, l: Livery): void => {
@@ -196,7 +198,7 @@ const farCoach = (g: Geo, len: number, l: Livery, dark = false): void => {
   g.box(W + 0.02, 0.05, L - 0.02, 0, SILL - 0.06, 0, l.line);
   trucks(g, len);
 };
-export const coach = passengerCoach(WINTER, 'WINTEREXPRESS', 0xd8a468, 'wagen');
+export const coach = passengerCoach(WINTER, 'WINTEREXPRESS', 0xd8a468, 'wagen', winterStil);
 
 /* ------------------------------------------------------------ Speisewagen */
 const DINE = bays(L64, 4, -0.36, 1);
@@ -318,7 +320,7 @@ export const luggage: Look = {
 };
 
 /* --------------------------------------------------- Tellerrand-Express: Wagen */
-export const plateCoach = passengerCoach(PLATE, 'TELLERRAND', 0xe2b27a, 'teller');
+export const plateCoach = passengerCoach(PLATE, 'TELLERRAND', 0xe2b27a, 'teller', tellerStil);
 export const plateDiner = dining(PLATE, 'tellerspeise', 0xc58a52, 0xffffff, 'TIEFER TELLER');
 /** Zwiebelmuster unter der Fensterkante: Tupfen und Bögen in Kobaltblau */
 export function onion(g: Geo, len: number, y = 0.94): void {

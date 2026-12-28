@@ -1,14 +1,7 @@
 import { type Texte } from '../sprache/index.ts';
 
 export default {
-  'groundNormal(vWp.xz)': null,
-  'lampLight(vWp, wn)': null,
   'facLight(vWp, inverseTransformDirection(normal, viewMatrix))': null,
-  // Das offene Buch: höchstens acht Zeilen je Seite
-  'Es war einmal ein Tisch, der war so groß, dass niemand seinen Rand kannte. Eines Winters fiel Schnee darauf, und als er liegen blieb, gingen in den kleinen Häusern die Lichter an.':
-    'Once upon a time there was a table so big that nobody knew where it ended. One winter snow fell on it, and when the snow stayed, the lights came on in the little houses.',
-  'Wer ganz still saß, hörte die Bahn. Sie fuhr am Meer entlang und an den Büchern vorbei. Und wer einstieg, kam mit einer Geschichte zurück, die er vorher noch nicht kannte.':
-    'If you sat very still, you could hear the train. It ran along the sea and past the books. And whoever climbed aboard came back with a story they had never heard before.',
   // Weihnachtsmarkt: Preise vorn, Namen hinten
   '3 Taler\n+ Pfand': '3 crowns\n+ mug',
   'Tüte 2': 'Bag 2',

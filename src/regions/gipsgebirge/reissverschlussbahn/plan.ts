@@ -1,3 +1,4 @@
+import { KLAPPE } from '../../../world/fundstuecke.ts';
 import type { Content, HousePlan } from '../../contract.ts';
 import { at, deck, place, type Lage } from '../ort.ts';
 import { AMTSWEG, BERGWEG, LAGE, STEIG } from './masse.ts';
@@ -41,6 +42,9 @@ export const plan: Content = {
       { a: 'werkstatt', b: 'tür:werkstatt' }, { a: 'laden', b: 'tür:sackladen' },
     ],
   },
+  // Hinten am Tisch, wo der Berg offen ist. Das Bild dazu steht in view/table/carcass.ts, denn dort ist schon das Zimmer.
+  // Aus der Nähe rutscht die Klappe aus dem Bild, dann zählen auch Zeitung und Kruste darüber.
+  things: [{ kind: 'griff', id: 'ding:bergklappe', place: 'ort:reissverschlussbahn', name: 'Klappe im Berg', verb: 'An den Berg klopfen', sign: 'berg', at: { x: KLAPPE.x, y: KLAPPE.y, z: KLAPPE.z - 0.5 }, also: [9, 16, 20].map((y) => ({ x: KLAPPE.x, y, z: KLAPPE.z - 1.4 })), reach: 5, brass: false }],
   places: [
     place('reissverschlussbahn', 'Reißverschlussbahn', 'Hinauf geht es auf. Hinter Haken geht es wieder zu.', 'berg', [T[0] + 1.4, T[1] + 4, T[2] - 5], 1),
     place('oberputz', 'Oberputz', 'Sechs Sorten Weiß im Laden, alle vorrätig.', 'stadt', [Q[0], Q[1] + 2, Q[2]], 1, 38),

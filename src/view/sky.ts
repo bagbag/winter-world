@@ -7,12 +7,13 @@ import { Geo } from './geo.ts';
 import type { Lamp } from './lightmap.ts';
 import { GLSL_COMMON, U, matMoving } from './material.ts';
 import type { Smoke } from './buildings.ts';
+import { COACH_GLSL, INTERIOR_U } from './interior.ts';
 
 const PUFFS = 420;
 const SPARKS = 2600;
 
-/** Halbe Maße des Schneefelds um die Blickstelle; ab der Kamerahöhe WIDE reicht es über den ganzen Tisch */
-const BOX_X = 120, BOX_Z = 75, WIDE = '230.0';
+/** Halbe Maße des Schneefelds um die Blickstelle. Zwischen den Kamerahöhen in WIDE wechselt Flocke für Flocke auf den ganzen Tisch, so springt beim Zoomen nichts. */
+const BOX_X = 120, BOX_Z = 75, WIDE = '150.0, 330.0';
 
 /** Alles, was in der Luft ist: Schnee, Rauch, Polarlicht, Ballon, Schlitten, Feuerwerk. */
 export class Sky {
@@ -56,17 +57,19 @@ export class Sky {
     sg.setAttribute('position', new THREE.BufferAttribute(p, 3));
     sg.setAttribute('aR', new THREE.BufferAttribute(a, 1));
     this.snowMat = new THREE.ShaderMaterial({
-      uniforms: { ...U, uFall: { value: 0 }, uWind: { value: new THREE.Vector2() }, uDrop: { value: 0 }, uScale: { value: 1 } },
+      uniforms: { ...U, ...INTERIOR_U, uFall: { value: 0 }, uWind: { value: new THREE.Vector2() }, uDrop: { value: 0 }, uScale: { value: 1 } },
       transparent: true, depthWrite: false,
-      vertexShader: `attribute float aR; uniform float uTime,uFall,uDrop,uScale; uniform vec2 uWind; uniform sampler2D uHeight; varying float vA;
+      vertexShader: `${COACH_GLSL}attribute float aR; uniform float uTime,uFall,uDrop,uScale; uniform vec2 uWind; uniform sampler2D uHeight; varying float vA;
       void main(){ vec3 p=position; float v=0.75+aR*0.6; p.y=mod(p.y-uDrop*v,60.0)-1.0;
         p.x+=sin(uTime*0.7+aR*40.0)*0.8+uWind.x*(1.0+aR*0.3); p.z+=cos(uTime*0.55+aR*31.0)*0.8+uWind.y;
         // Das Schneefeld liegt um die Stelle, auf die die Kamera schaut; von ganz oben reicht es über den Tisch.
-        vec3 f=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]), c=cameraPosition; float all=step(${WIDE},c.y);
+        vec3 f=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]), c=cameraPosition; float all=step(mix(${WIDE},fract(aR*97.0)),c.y);
         vec2 at=(c.xz+f.xz*min(c.y/max(-f.y,0.05),40.0+c.y*2.0))*(1.0-all), box=mix(vec2(${BOX_X}.0,${BOX_Z}.0),vec2(${HALF_X}.0,${HALF_Z}.0),all);
         p.xz=at+mod(p.xz*box/vec2(${BOX_X}.0,${BOX_Z}.0)-at+box,2.0*box)-box;
         vec4 m=modelViewMatrix*vec4(p,1.0); float d=-m.z;
-        vA=step(aR,uFall)*step(abs(p.x),${HALF_X}.0)*step(abs(p.z),${HALF_Z}.0)*smoothstep(60.0,48.0,p.y)*smoothstep(1.5,5.0,d);
+        vA=step(aR,uFall)*step(abs(p.x),${HALF_X}.0)*step(abs(p.z),${HALF_Z}.0)*smoothstep(60.0,48.0,p.y)*(uCoachRoom>0.5 ? smoothstep(0.7,1.6,d) : smoothstep(1.5,5.0,d));
+        // Wer im Zug sitzt, sitzt im Trockenen.
+        if (inCoach(p.xz,0.12) && p.y<uCoachBox.w+0.2) vA=0.0;
         gl_PointSize=clamp((0.16+aR*0.12)*uScale/d,1.4,16.0); gl_Position=projectionMatrix*m; if(vA<0.01) gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
       fragmentShader: `uniform float uDay; varying float vA; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.12,d)*vA*0.85; gl_FragColor=vec4(mix(vec3(0.34,0.40,0.54),vec3(0.98),uDay),a); }`,
     });
@@ -81,8 +84,8 @@ export class Sky {
     this.puffs = new THREE.InstancedMesh(
       pg,
       new THREE.ShaderMaterial({
-        uniforms: U, transparent: true, depthWrite: false,
-        vertexShader: 'attribute vec3 aI; varying vec3 vI; varying vec2 vQ; varying vec3 vW; void main(){ vI=aI; vQ=uv-0.5; vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0); vW=c.xyz; float s=length(instanceMatrix[0].xyz); vec4 m=viewMatrix*c; m.xy+=position.xy*s; gl_Position=projectionMatrix*m; }',
+        uniforms: { ...U, ...INTERIOR_U }, transparent: true, depthWrite: false,
+        vertexShader: COACH_GLSL + 'attribute vec3 aI; varying vec3 vI; varying vec2 vQ; varying vec3 vW; void main(){ vI=aI; vQ=uv-0.5; vec4 c=instanceMatrix*vec4(0.0,0.0,0.0,1.0); vW=c.xyz; float s=length(instanceMatrix[0].xyz); vec4 m=viewMatrix*c; m.xy+=position.xy*s; gl_Position=projectionMatrix*m; if(inCoach(vW.xz,s*0.5) && vW.y<uCoachBox.w+s*0.5) gl_Position=vec4(2.0,2.0,2.0,1.0); }',
         fragmentShader: `${GLSL_COMMON} varying vec3 vI; varying vec2 vQ; varying vec3 vW; void main(){ float d=length(vQ); float a=smoothstep(0.5,0.05,d); a*=mix(a,1.0,vI.z*0.75)*vI.x; vec3 c=mix(mix(vec3(0.10,0.12,0.17),vec3(0.30,0.33,0.41),vI.z),mix(vec3(0.86,0.87,0.90),vec3(0.27,0.29,0.34),vI.z),uDay)*vI.y*(0.86+mix(0.3,0.7,vI.z)*vQ.y)+lightAt(vW.xz)*mix(0.09,0.2,vI.z); gl_FragColor=vec4(c,a); }`,
       }),
       PUFFS,
@@ -276,21 +279,25 @@ export class Sky {
     this.meteor.visible = mt >= 0;
     if (mt >= 0) {
       const k = mt / Events.duration('sternschnuppe');
-      this.meteor.position.set(-110 + k * 230, 128 - k * 34, -235);
+      // Im Regen fällt jede woanders und knapp über den Bergen, damit man sie auch vom ganzen Tisch aus sieht.
+      const n = w.events.regen?.n ?? 0, von = n ? -330 + ((n * 0.618) % 1) * 400 : -110;
+      this.meteor.position.set(von + k * 230, (n ? 84 + Math.sin(n * 2.4) * 8 : 128) - k * 34, -235);
       this.meteor.scale.set(52, 2.2, 1);
       this.meteor.rotation.z = -0.145;
       (this.meteor.material as THREE.ShaderMaterial).uniforms.uA!.value = Math.sin(k * Math.PI);
     }
 
     // Feuerwerk: weiche Kugeln, langsam verglühend
-    const fw = w.events.t.feuerwerk!;
-    if (fw >= 0 && fw < Events.duration('feuerwerk') - 3) {
+    const fw = w.events.t.feuerwerk!, { fest } = w.events, groß = fw >= 0 && fw < Events.duration('feuerwerk') - 3;
+    if (groß || (fest && fest.t < 13)) {
       this.burst -= dt;
       if (this.burst <= 0) {
         this.burst = this.rng.range(1.1, 2) * (this.calm ? 2 : 1);
-        const x = -12 + this.rng.range(-26, 26), y = this.rng.range(30, 44), z = this.rng.range(-26, 4);
+        // Ein Viertel feiert kleiner und tiefer als die ganze Stadt.
+        const [mx, mz] = groß ? [-12, -11] : fest!.at, weit = groß ? 1 : 0.42;
+        const x = mx + this.rng.range(-26, 26) * weit, y = groß ? this.rng.range(30, 44) : this.rng.range(19, 26), z = mz + this.rng.range(-15, 15) * weit;
         const c = this.rng.pick([[1, 0.62, 0.25], [1, 0.32, 0.28], [0.4, 0.75, 1], [0.5, 1, 0.55], [1, 0.85, 0.6]] as const);
-        const speed = this.rng.range(13, 19), N = 240;
+        const speed = this.rng.range(13, 19) * (groß ? 1 : 0.6), N = groß ? 240 : 130;
         for (let i = 0; i < N; i++) {
           const a = Math.acos(1 - (2 * (i + 0.5)) / N), f = i * 2.39996;
           this.spark(x, y, z, Math.sin(a) * Math.cos(f) * speed, Math.cos(a) * speed, Math.sin(a) * Math.sin(f) * speed, c, 3 + this.rng() * 0.7);

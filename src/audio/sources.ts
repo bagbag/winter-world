@@ -1,5 +1,6 @@
 import { clamp, smooth } from '../core/math.ts';
 import { pose } from '../core/path.ts';
+import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import { Events } from '../sim/events.ts';
 import type { RailCar } from '../sim/rail.ts';
 import type { World } from '../sim/world.ts';
@@ -47,15 +48,17 @@ export function townSources(w: World): SoundSource[] {
     add({ id: `zug${i}/räder`, kind: 'fahrwerk', at: at(t.cars.length >> 1, 0.4), near: 10, reach: 82, drive, train: i, level: (q) => (drive(q) > 0.05 ? 1 : 0.02) });
   });
   const q = { ...pose(), dy: 0 };
-  w.ring.line.vehicles.forEach((v, i) => {
-    const at = (car: number, y: number): SoundSource['at'] => ({ ring: { line } }, out) => {
-      line.carPose(line.vehicles[i]!, car, q);
+  w.ring.trains.forEach(({ v }, i) => {
+    const at = (car: number, y: number): SoundSource['at'] => ({ ring }, out) => {
+      const t = ring.trains[i];
+      if (!t) return;
+      t.line.carPose(t.v, car, q);
       out.x = q.x;
       out.y = q.y + y;
       out.z = q.z;
       out.muffle = inSpan(q.x, q.z)?.kind === 'tunnel' ? 1 : smooth(3, 7, heightAt(q.x, q.z) - q.y);
     };
-    const drive = ({ ring }: World) => ring.line.vehicles[i]!.v;
+    const drive = ({ ring }: World) => ring.trains[i]?.v.v ?? 0;
     add({ id: `ring${i}/lok`, kind: 'elok', at: at(0, 1.6), near: 11, reach: 105, drive, gain: 1 });
     add({ id: `ring${i}/räder`, kind: 'fahrwerk', at: at(v.cars.length >> 1, 0.4), near: 10, reach: 82, drive, cars: v.cars, level: (s) => (drive(s) > 0.05 ? 1 : 0.02) });
   });
@@ -67,7 +70,7 @@ export function townSources(w: World): SoundSource[] {
         if (!v) return;
         q.traffic.pose(v, o);
         out.x = o.x;
-        out.y = 0.7;
+        out.y = o.y + 0.7;
         out.z = o.z;
       },
       level: (q) => (q.traffic.cars[i]?.parked === false ? 1 : 0), drive: (q) => q.traffic.cars[i]?.v ?? 0,
@@ -99,6 +102,10 @@ export function townSources(w: World): SoundSource[] {
     { id: 'ballon', kind: 'ballon', near: 9, reach: 74, at: (q, out) => void Object.assign(out, Events.balloon(q.hour)), level: (q) => Events.balloon(q.hour).on },
     { id: 'schlitten', kind: 'schlitten', near: 22, reach: 190, level: (q) => (q.events.t.schlitten! >= 0 ? 1 : 0), at: (q, out) => void Object.assign(out, Events.sleigh(Math.max(0, q.events.t.schlitten!) / Events.duration('schlitten'))) },
     { id: 'katze', kind: 'katze', at: [HALF_X + 13, 10, 19], near: 42, reach: 360, level: (q) => (q.events.t.katze! >= 0 ? 1 : 0) },
+    { id: 'katze/auftritt', kind: 'katzengang', near: 42, reach: 420, level: (q) => (q.events.auftritt ? 1 : 0), at: (q, out) => {
+      const a = q.events.auftritt;
+      if (a) [out.x, out.y, out.z] = AUFTRITTE[a.was].kopf(a.t);
+    } },
   );
   // Der Fluss ist lang: Er klingt an drei Stellen
   [0.12, 0.5, 0.88].forEach((u, i) => {

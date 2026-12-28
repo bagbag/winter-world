@@ -31,17 +31,30 @@ fieldTex.unpackAlignment = 1;
 const MAP = 1024, map = new Uint8Array(MAP * MAP);
 const mapTex = new THREE.DataTexture(map, MAP, MAP, THREE.RedFormat, THREE.UnsignedByteType);
 tableTex.needsUpdate = fieldTex.needsUpdate = mapTex.needsUpdate = true;
-export const INTERIOR_U = { uRoomMap: { value: mapTex as THREE.Texture }, uRoom: { value: tableTex as THREE.Texture }, uField: { value: fieldTex as THREE.Texture } };
+export const INTERIOR_U = { uRoomMap: { value: mapTex as THREE.Texture }, uRoom: { value: tableTex as THREE.Texture }, uField: { value: fieldTex as THREE.Texture },
+  /** Der eine Raum, der fährt: x, z, sin, cos · halbe Breite, halbe Länge, Boden, Decke · Raumnummer oder 0 */
+  uCoach: { value: new THREE.Vector4(0, 0, 0, 1) }, uCoachBox: { value: new THREE.Vector4() }, uCoachRoom: { value: 0 },
+  /** Wie tief der fahrende Raum im Berg steckt, 0 bis 1 */
+  uCoachDark: { value: 0 },
+  /** Helligkeit seiner Lampen, 0 bis 1 */
+  uCoachLamp: { value: 0 } };
+/** Die Lampen der Stadtzüge hängen am Netz: Ist in einem Viertel Stromausfall, sind sie aus. Dann hilft die Laterne. */
+export const coachPower = (w: World): number => Math.min(...w.power.level.slice(0, 6));
+/** Liegt die Stelle im fahrenden Raum? Auch für Schnee und Rauch, die dort nichts verloren haben. */
+export const COACH_GLSL = /* glsl */ `
+uniform vec4 uCoach, uCoachBox; uniform float uCoachRoom, uCoachDark;
+bool inCoach(vec2 p, float more){ p -= uCoach.xy; return uCoachRoom > 0.5 && abs(p.x*uCoach.w - p.y*uCoach.z) < uCoachBox.x + more && abs(p.x*uCoach.z + p.y*uCoach.w) < uCoachBox.y + more; }
+`;
 
 /**
  * Zeile eines Raums: 0 Ursprung, Zahl der Lichter · 1 sin, cos, weiterer Raum folgt, Stärke des Felds · 2 kleinste Ecke, Abschnitt im Feld ·
  * 3 größte Ecke, Zellweite · 4 Streulicht, Lampen nach Uhr und Netz. Danach je Licht drei Werte:
  * Fenster: Mitte, halbe Höhe · Farbe, halbe Breite · Richtung, Fläche. Sonst: Mitte, Art · Farbe, Größe² · Helligkeit, Flackern, Takt, 0.
  */
-export const INTERIOR_GLSL = /* glsl */ `
+export const INTERIOR_GLSL = /* glsl */ `${COACH_GLSL}
 uniform highp sampler2D uRoom; uniform highp sampler3D uField; uniform sampler2D uRoomMap;
 /** Raumnummer für Bewegliches, das selbst keine trägt */
-float roomCode(vec2 p){ return floor(texelFetch(uRoomMap, ivec2(clamp(floor(p) + ${MAP / 2}.0, 0.0, ${MAP - 1}.0)), 0).r*255.0 + 0.5); }
+float roomCode(vec2 p){ if (inCoach(p, 0.0)) return uCoachRoom; return floor(texelFetch(uRoomMap, ivec2(clamp(floor(p) + ${MAP / 2}.0, 0.0, ${MAP - 1}.0)), 0).r*255.0 + 0.5); }
 vec4 roomAt(int r, int i){ return texelFetch(uRoom, ivec2(i, r), 0); }
 /** Anteil Innenraum an dieser Stelle; außerhalb des Kastens 0, dort gilt das Licht der Straße */
 float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0; int roomRow = 0; vec3 roomP = vec3(0.0), roomEye = vec3(0.0), roomGleam = vec3(0.0);
@@ -125,6 +138,8 @@ export type Outside = { readonly night: number; readonly sky: THREE.Color };
 
 export class Interiors {
   private rooms: Room[] = [];
+  private moving: Room | null = null;
+  private power: ((w: World) => number) | undefined;
   private slots: (Room | null)[] = Array.from({ length: SLOTS }, () => null);
   private job: { room: Room; run: Generator<void> } | null = null;
 
@@ -170,6 +185,23 @@ export class Interiors {
     });
     return CODE + first;
   }
+  /** Dieser Raum fährt mit dem Wagen `frame`, solange man darin sitzt; null: keiner. Sein Kasten liegt mittig im Wagen. */
+  carry(it: { readonly q: number; readonly frame: THREE.Matrix4; readonly dark: number; readonly power: ((w: World) => number) | undefined } | null): void {
+    const { uCoach, uCoachBox, uCoachRoom, uCoachDark } = INTERIOR_U, r = it && this.rooms[it.q - CODE]!;
+    // Wer aussteigt, gibt den Abschnitt des Felds wieder frei.
+    if (this.moving && this.moving !== r) this.moving.mid.set(0, 1e6, 0);
+    this.moving = r;
+    this.power = it?.power;
+    uCoachRoom.value = it?.q ?? 0;
+    uCoachDark.value = it?.dark ?? 0;
+    if (!it || !r) return;
+    const e = it.frame.elements, ry = Math.atan2(e[8]!, e[10]!), sin = Math.sin(ry), cos = Math.cos(ry), { box: b } = r.plan;
+    table.set([e[12]!, e[13]!, e[14]!], r.row * COLS * 4);
+    table.set([sin, cos], (r.row * COLS + 1) * 4);
+    r.mid.set(e[12]!, e[13]! + (b.y0 + b.y1) / 2, e[14]!);
+    uCoach.value.set(e[12]!, e[14]!, sin, cos);
+    uCoachBox.value.set(b.x1, b.z1, b.y0 + e[13]!, b.y1 + e[13]!);
+  }
   /** Feststehende Bauteile dieser Räume. Nur sie werfen Schatten und bestimmen den Ton des Streulichts. */
   fill(parts: readonly Part[]): void {
     for (const p of parts) if (p.q >= CODE) for (let i = p.q - CODE; ; i++) {
@@ -197,10 +229,12 @@ export class Interiors {
     } while (performance.now() < end);
   }
   private shine(r: Room, w: World, out: Outside): void {
-    const grid = w.power.level[r.q] ?? 1, amb = [0, 0, 0];
+    // Im Tunnel fällt nichts durchs Fenster, dafür brennen die Lampen.
+    const mine = r === this.moving, grid = mine ? this.power?.(w) ?? 1 : w.power.level[r.q] ?? 1, amb = [0, 0, 0], dark = mine ? INTERIOR_U.uCoachDark.value : 0;
+    if (mine) INTERIOR_U.uCoachLamp.value = Math.max(out.night, dark) * grid;
     r.lights.forEach(({ plan: l, kind, color, power }, k) => {
       const c = (r.row * COLS + HEAD + k * 3) * 4, own = l.on?.(w);
-      const level = kind === 0 ? own ?? 1 : kind === 1 ? (own ?? out.night) * grid : own ?? (l.kind === 'ofen' ? 1 : Math.max(out.night, 1 - grid));
+      const level = kind === 0 ? (own ?? 1) * (1 - dark) : kind === 1 ? Math.max(own ?? out.night, dark) * grid : own ?? (l.kind === 'ofen' ? 1 : Math.max(out.night, 1 - grid));
       for (const [i, v] of (kind ? [color.r, color.g, color.b] : [color.r * out.sky.r, color.g * out.sky.g, color.b * out.sky.b]).entries()) {
         const f = (table[c + 4 + i] = v * level * power);
         // Lichtstrom durch Raumfläche: was die Wände im Mittel abbekommen

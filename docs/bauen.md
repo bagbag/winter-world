@@ -41,7 +41,7 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 - `things` in `plan.ts` sagt, wo er sitzt. `at` liegt vor dem Bau, nicht in ihm, sonst gilt er als verdeckt. `also` nennt weitere Stellen, `reach` die Größe. Messing gehört auf dunkles Eisen, Lebendiges und Großes bekommt `brass: false`.
 - `griffe.ts` sagt unter derselben Kennung, was geschieht (`Griff` in `regions/contract.ts`), und steht in `regions/all-griffe.ts`. Ohne Tipp muss die Welt genau dieselbe bleiben: kein Zufall, kein Eingriff in Abläufe.
-- `build.ts` liest `griff(w, id)` aus `sim/griffe.ts` und leitet die Stellung daraus ab. `eye.calm` heißt: kleiner ausschlagen, nichts fliegen lassen.
+- `build.ts` liest `griff(w, id)` aus `sim/griffe.ts` und leitet die Stellung daraus ab. `tipps` sagt, wann und wo getippt wurde, etwa für das angetippte Tier oder die Überraschung beim dritten Mal. Die Antwort beginnt sofort, nicht erst nach einer Sekunde. `eye.calm` heißt: kleiner ausschlagen, nichts fliegen lassen.
 - `cues` in `sound.ts` gibt ihm unter derselben Kennung seinen Klang. `test/griffe.test.ts` prüft, dass keiner wirkungslos oder stumm ist.
 
 **6. Eintragen** in `plan.ts` und `build.ts` der Region, Filmeinstellungen in deren `film.ts`. Bis die Handlisten entfallen (siehe [offen.md](offen.md)), Neues auch in `view/flora/keep.ts` nachtragen, in der Stadt zusätzlich in `view/camera/solids.ts`. Sonst fährt die Kamera hinein oder es wächst ein Baum hindurch.
@@ -50,13 +50,17 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 ## Ein Kapitel für den Film
 
-Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, die Einstellungen stehen in den `film.ts` der Areale. Die **Folge** (`src/folge`) erzählt eine Geschichte in Kapiteln, jedes in einer frischen Welt. Vorbild ist `folge/eilig.ts`.
+Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, die Einstellungen stehen in den `film.ts` der Areale. Die **Folge** (`src/folge`) erzählt eine Geschichte in Kapiteln, jedes in einer frischen Welt. Vorbild ist `folge/eilig.ts`, die Drehbücher stehen in [film/uebersicht.md](film/uebersicht.md).
 
-1. **Lage und Vorlauf:** `lage` setzt Uhr und Wetter vor dem ersten Schritt, `vorlauf` rechnet bis zum ersten Bild voraus. Figuren werden nicht verschoben: Stunde und Vorlauf so wählen, dass sie von selbst dort sind. Höchstens etwa 90 s, sonst wartet man vor dem Kapitelbild.
+1. **Aufstellung:** `lage` setzt vor dem Vorlauf Uhr und Wetter und hält Herrn Eilig und die seltenen Ereignisse zurück. Der `vorlauf` (60 s) sorgt nur für Leben ringsum. `aufstellung` stellt danach bereit, wer die Geschichte trägt, mit den Bausteinen aus `folge/aufstellung.ts`: der Zug kurz vor dem Bahnhof, der Zebrastreifen frei. Von da an geschieht alles wirklich, `ablauf` löst höchstens zu festen Sekunden etwas aus. So bringt keine Änderung an der übrigen Welt ein Kapitel aus dem Takt.
 2. **Auslöser** (`wenn`) beschreiben einen Zustand, der eine Weile gilt, nie einen Augenblick und nie den Wortlaut einer Notiz. Jeder braucht `frist` und `ersatz`, denn die Welt läuft, wie sie will.
 3. **Blick:** auf Kinderhöhe, nah, das Gesicht zu sehen. `figur` sagt der Prüfung, wer mindestens ein Viertel der Bildhöhe füllen soll. Hochkant rückt sie von selbst in die Mitte, was am Rand geschieht, fällt dort weg. Gegen Wände schützt niemand, jeder Blick wird im Bild geprüft.
 4. **Text:** ein kurzer Satz, Englisch gleich daneben in `<folge>.en.ts`.
-5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet), beide aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit und hochkant.
+5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet) und `test/folge-stoerung-{mehr,weniger}-<n>.test.ts` (die Welt ringsum ist anders, die Geschichte bleibt gleich), alle aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit und hochkant.
+
+**Eine neue Folge** ist eine Datei in `src/folge` mit eigener `id`, `titel` und `bild` (`FolgeBild` in `contract.ts`, gezeichnet in `ui/folge-bilder.ts`). Ihre Kapitel zählen wieder ab 1, nach außen steht die Folge davor: `eilig/1.1`. Daran hängen „gesehen“ und der Ton ([audio.md](audio.md)). Die Prüfungen bekommen die Folge als letzte Angabe. **Erst wenn sie fertig ist, kommt sie in `folge/alle.ts`**, ab da steht sie in der Auswahl.
+
+Zwei Angaben für besondere Bilder: `fov: [quer, hochkant]` am Blick ist sein Öffnungswinkel in Grad, etwa `[5, 7]` durch ein Fernrohr. `blendet: true` am Kapitel macht aus jedem Schnitt eine kurze Blende.
 
 Mit `pause`, `nach` und `schnitt` kann auch das Ruhebild jemanden über mehrere Einstellungen verfolgen, siehe `regions/stadt/bahnhof/film.ts`. Mit `erste` markierte Einstellungen eröffnen es.
 

@@ -23,7 +23,7 @@ for (let i = 0; i < 150; i++) w.step(1 / 30);
 const port = new SimPort(shown, { touch: () => {}, puff: () => {} }, { panel: spot, levers: Array(5).fill(spot), view: set.view });
 const start = () => {
   const rig = new CameraRig(new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), set), film = new Director(makeShots(), new FilmGuard(set), makeRng(7));
-  const view = new Session(canvas(), shown, port, rig, film, [], () => null);
+  const view = new Session(canvas(), shown, port, rig, film, [], { seat: () => null, front: () => null, both: () => true });
   view.setup({ autoFilm: true, blur: 'dezent' }, false);
   const run = (sec: number) => {
     for (let t = 0; t < sec; t += 1 / 30) {
@@ -63,7 +63,7 @@ test('Wer einen Zug sucht, hat ihn sechs Sekunden später noch vor sich', () => 
 
 test('Wer mitfährt und denselben Zug aufruft, bleibt sitzen', () => {
   const { view } = start(), id: VehicleId = 'fahrzeug:zug-0';
-  view.order({ kind: 'mitfahren', vehicle: id, who: null });
+  view.order({ kind: 'mitfahren', on: id, who: null });
   view.order({ kind: 'reisen', to: id });
   assert.equal(view.mode().kind, 'mitfahren');
 });

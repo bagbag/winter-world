@@ -69,6 +69,14 @@ const nearLane = (x: number, z: number): number => {
 /** Der Weihnachtsmarkt: Buden, Kundschaft, Karussell, Kapelle, Nachschub und Spatzen. */
 const onMarket = (p: Person): boolean => p.x > -27 && p.x < 3 && p.z > -4.5 && p.z < 14.5;
 
+/** Je Bude: was zu tun ist, wenn niemand kauft */
+const TIDY = [
+  ['rührt im Kessel', 'schnuppert am Kessel und nickt'], ['röstet Mandeln', 'schüttelt die Pfanne, dass es klappert'], ['stellt Kerzen nach Größe auf', 'riecht an jeder Kerze. Alle riechen nach Kerze'], ['wendet Würste', 'dreht die Würste auf die Sonnenseite'],
+  ['zieht jedes Spielzeug einmal auf', 'spielt. Nur zur Prüfung'], ['schreibt Namen auf Herzen', 'sucht einen Namen, der auf das kleine Herz passt'], ['probiert die eigenen Mützen', 'trägt gerade drei Mützen'], ['faltet einen Stern', 'zählt die Zacken noch einmal'],
+] as const;
+/** Fiete neben dem Schlitten, solange alle Buden voll sind */
+const IDLE = ['steht am Schlitten und wartet, dass jemand etwas braucht', 'zählt die Kisten auf dem Schlitten. Es sind noch alle da', 'schaut, bei wem die Auslage leer wird'] as const;
+
 export class Market {
   readonly w: World;
   booths: Booth[] = stalls.map(() => ({ open: 0, goal: 0, staffed: false, stock: 0, line: [], busy: false, sold: 0, back: false }));
@@ -382,7 +390,7 @@ export class Market {
     const [open, close] = this.hours(i);
     const work = { x: s.x, z: s.z - f * 0.3 };
     const door: XZ[] = [[s.x + 1.9, s.z - f * 0.55], [work.x, work.z]];
-    const tidy = ['rührt im Kessel', 'röstet Mandeln', 'stellt Kerzen nach Größe auf', 'wendet Würste', 'zieht jedes Spielzeug einmal auf', 'schreibt Namen auf Herzen', 'probiert die eigenen Mützen', 'faltet einen Stern'][i]!;
+    const tidy = TIDY[i]!;
     let shovel = 0;
     // Zur Öffnungszeit steht er an der Bude, nicht erst vor der eigenen Haustür.
     const early = P.distance(doorNode[p.home!.id]!, poi['hinter' + i]!) / p.pace / HOUR;
@@ -421,7 +429,7 @@ export class Market {
         b.goal = this.storm ? 0.22 : 1;
         p.goal = Math.atan2(b.line[0] ? b.line[0].x - p.x : 0, f * 1.9);
         p.pose = b.busy || this.storm ? 'arbeit' : 'steh';
-        p.note = this.storm ? 'hält den Laden fest' : b.stock === 0 ? 'ist ausverkauft und ein bisschen stolz' : b.busy ? `verkauft ${s.kind}` : this.dark ? 'verkauft bei Kerzenlicht weiter' : tidy;
+        p.note = this.storm ? 'hält den Laden fest' : b.stock === 0 ? 'ist ausverkauft und ein bisschen stolz' : b.busy ? `verkauft ${s.kind}` : this.dark ? 'verkauft bei Kerzenlicht weiter' : P.inTurn(p, tidy);
         if (!this.storm && !b.busy && !b.line.length) p.pose = Math.sin(this.w.time * 0.3 + i * 2) > 0.2 ? 'arbeit' : 'steh';
         if (this.w.weather.snowfall < 0.2) shovel = Math.max(shovel, this.w.time + 8 + i * 6);
         if (this.w.time > shovel && !b.line.length && !this.storm) {
@@ -502,7 +510,7 @@ export class Market {
       }
       this.treeSeller = true;
       while (P.between(8.5, 19.5) && !this.storm) {
-        p.note = this.treeBuyer ? 'sagt: „Der wirkt im Wohnzimmer kleiner“' : this.trees ? 'dreht jeden Baum auf die gute Seite' : 'verkauft jetzt nur noch Luft und Nadeln';
+        p.note = this.treeBuyer ? 'sagt: „Der wirkt im Wohnzimmer kleiner“' : this.trees ? P.inTurn(p, ['dreht jeden Baum auf die gute Seite', 'misst einen Baum in Armlängen', 'zupft die Nadeln vom Mantel']) : 'verkauft jetzt nur noch Luft und Nadeln';
         yield* P.stay(p, 1.5, this.treeBuyer ? [this.treeBuyer.x, this.treeBuyer.z] : [MARKET.treeSale.x, MARKET.treeSale.z], this.treeBuyer ? 'arbeit' : 'steh');
       }
       this.treeSeller = false;
@@ -542,10 +550,13 @@ export class Market {
         }
         const need = this.booths.map((b, i) => ({ i, k: b.stock })).filter((q) => q.k <= 7 && this.booths[q.i]!.staffed).sort((a, b) => a.k - b.k)[0];
         if (!need) {
-          p.note = 'sitzt auf dem Schlitten und wartet, dass jemand etwas braucht';
+          p.note = 'zieht den Schlitten zum Lager';
           if (p.node !== marketLane.bot[6]) yield* P.walkTo(p, marketLane.bot[6]!, 1.6);
           yield* P.line(p, [[MARKET.store.x, 11.6]], 1.4);
-          while (day() && !this.booths.some((b) => b.stock <= 7 && b.staffed)) yield* P.stay(p, 2, [MARKET.store.x, 5]);
+          while (day() && !this.booths.some((b) => b.stock <= 7 && b.staffed)) {
+            p.note = P.inTurn(p, IDLE);
+            yield* P.stay(p, 2, [MARKET.store.x, 5], 'schau');
+          }
           yield* P.line(p, [[walk[p.node]!.x, walk[p.node]!.z]], 1.4);
           continue;
         }
@@ -1045,9 +1056,16 @@ export class Market {
         yield* P.walkTo(p, marketLane.bot[3]!, 1.9);
       }
       here = false;
-      for (let k = 0; k < 3 && !(yield* this.ride(p)) && !this.storm; k++) yield* P.stay(p, 3);
+      const own: XZ = [MARKET.carousel.x + 1 + (p.id % 3) * 0.55, 8.65];
+      for (let k = 0; k < 3 && !(yield* this.ride(p)) && !this.storm; k++) {
+        // Bis zum nächsten Versuch auf dem eigenen Warteplatz, nicht auf der Gasse
+        p.note = 'wartet auf die nächste Fahrt';
+        yield* P.line(p, [own], 1.4);
+        yield* P.stay(p, 3);
+        yield* this.back(p);
+      }
       // aus dem Weg gehen und auf die Großen warten
-      yield* P.line(p, [[MARKET.carousel.x + 1 + (p.id % 3) * 0.55, 8.65]], 1.4);
+      yield* P.line(p, [own], 1.4);
       f.stage = 2.5;
       while (f.stage === 2.5) yield;
       p.note = 'wartet auf etwas Süßes';

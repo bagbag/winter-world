@@ -1,0 +1,130 @@
+import type { XZ } from '../../core/path.ts';
+import type { People, Person, Pose } from '../../sim/people.ts';
+import { HOUR, type Acting, type Script, type Stand } from '../../sim/visit.ts';
+import type { World } from '../../sim/world.ts';
+import { floorAt } from '../../world/layout.ts';
+import { gleite, setze, type Lage } from '../gleiten.ts';
+import { ABFAHRTEN, LIEGT, fahrt, imBoot, liegt, stand, type Halt, type Platz } from './fahrplan.ts';
+
+/** Bänke der Nussschale, Sitzhöhe schon abgezogen. Swantje steht hinten links am Ruder, neben dem Segel. */
+export const RUDER: Platz = { at: [-0.62, 0.16, -1.45], ry: 0 }, BUG: Platz = { at: [0.35, 0.16, 1.7], ry: 0 };
+export const BANK = { links: { at: [-0.72, 0.36, -0.75], ry: 0 }, rechts: { at: [0.82, 0.36, -0.75], ry: 0 }, vorn: { at: [0.7, 0.3, 1.05], ry: 0 } } as const satisfies Record<string, Platz>;
+
+/** Wo der Steg liegt: am Kai und in Vorläufig links vom Boot, an der Insel rechts. Dort betritt man es in der Mitte. */
+const landseite = (h: Halt): 1 | -1 => (h === 'insel' ? -1 : 1);
+const AN_LAND: Readonly<Record<Halt, number>> = { hafen: 2.9, insel: 2.6, vorlaeufig: 2.85 };
+export const amSteg = (h: Halt, neben = 0): Lage => {
+  const s = landseite(h), x = LIEGT[h][0] + 0.1 + neben, z = LIEGT[h][1] - s * AN_LAND[h];
+  return { x, y: floorAt(x, z), z, ry: s > 0 ? 0 : Math.PI };
+};
+type V = readonly [x: number, y: number, z: number];
+const punkt = (w: World, at: V): V => { const l = imBoot(w, { at, ry: 0 }); return [l.x, l.y, l.z]; };
+/** Über den Rand, zwischen die Bänke, auf den Platz. Hinaus derselbe Weg zurück. */
+const weg = (w: World, h: Halt, { at }: Platz): V[] => { const s = landseite(h); return [punkt(w, [s * 1.62, 0.86, 0.1]), punkt(w, [s * 0.75, 0.2, 0.1]), punkt(w, at)]; };
+
+export const eingesetzt = (p: Person): boolean => p.alpha < 0.1;
+/** Bleibt an seinem Platz im Boot, bis `raus` gilt. */
+export function* anBord(P: People, p: Person, platz: Platz, pose: Pose, raus: () => boolean): Script {
+  try {
+    while (!raus()) {
+      setze(P, p, imBoot(P.w, platz), pose);
+      p.heading = p.goal;
+      yield;
+    }
+  } finally {
+    p.pose = 'steh';
+    p.lift = 0;
+  }
+}
+export const einsteigen = (P: People, p: Person, h: Halt, platz: Platz): Script => gleite(P, p, weg(P.w, h, platz), 1.5);
+export function* aussteigen(P: People, p: Person, h: Halt, platz: Platz): Script {
+  const s = amSteg(h);
+  yield* gleite(P, p, [...weg(P.w, h, platz).slice(0, -1).reverse(), [s.x, s.y, s.z]], 1.5);
+}
+
+/** Nach der Heimkehr, reihum alle 25 Sekunden */
+const ERZAEHLT = ['erzählt von einer Welle. Sie wird jedes Mal größer', 'erzählt vom Leuchtturm. Von unten ist er noch höher', 'erzählt vom Westen. Da war nichts, und zwar sehr viel'] as const;
+export type Strecke = { readonly umlauf: 0 | 1; readonly von: Halt; readonly nach: Halt; readonly note: string };
+/** So lange vor dem Ablegen steigt man ein, in Weltstunden */
+const EINSTIEG = 0.2;
+/** Von wann bis wann eine Strecke dauert. Dazwischen liegende Halte bleibt man sitzen. */
+const zeit = ({ umlauf, von, nach }: Strecke): { ab: number; an: number } => ({ ab: fahrt(umlauf, von === 'hafen' ? 'insel' : von === 'insel' ? 'vorlaeufig' : 'hafen').ab, an: fahrt(umlauf, nach).an });
+/** Ein Fahrgast fährt seine Strecken nacheinander. Wo er sein muss, sagt die Uhr, auch nach einem Zeitsprung. `zugang` führt vom eigenen Platz auf den Steg. */
+export const fahrgast = (platz: Platz, strecken: readonly Strecke[], warten: readonly [erst: string, dann: string], neben: number, zugang: readonly XZ[] = []) => function* (p: Person, a: Acting, eigen: Stand | null): Script {
+  const w = a.world, P = w.people, mitten = eingesetzt(p);
+  let da = !mitten;
+  for (const [i, s] of strecken.entries()) {
+    const { ab, an } = zeit(s), steg = amSteg(s.von, neben), blick: [number, number] = [steg.x, LIEGT[s.von][1]];
+    if (w.hour >= an) continue;
+    if (w.hour < ab) {
+      if (!da && i) setze(P, p, steg, 'steh');
+      da = true;
+      p.note = warten[i ? 1 : 0];
+      // Wer weiter weg wartet, steht eher auf. Vor der ersten Fahrt darf ihn der Tagesplan noch heimrufen.
+      const wege = i ? [] : [...zugang, [steg.x, steg.z] as XZ], gang = wege.reduce((n, q, k) => { const v = k ? wege[k - 1]! : [p.x, p.z]; return n + Math.hypot(q[0] - v[0]!, q[1] - v[1]!); }, 0) / HOUR;
+      while (w.hour < ab - EINSTIEG - gang) {
+        if (!i && a.over(p)) return;
+        yield* a.stay(p, 0.4, p.note, !i && eigen?.lift ? 'sitz' : 'steh', !i && eigen ? eigen.face : blick);
+      }
+      p.lift = 0;
+      for (const q of wege) yield* a.line(p, q);
+      while (w.hour < ab - EINSTIEG) yield* a.stay(p, 0.4, p.note, 'steh', blick);
+      if (liegt(w.hour) !== s.von) break;
+      yield* einsteigen(P, p, s.von, platz);
+    } else if (!da) p.alpha = 0;
+    else break;
+    da = true;
+    p.note = s.note;
+    p.mood = 'froh';
+    yield* anBord(P, p, platz, 'sitz', () => w.hour >= an);
+    p.mood = 'ruhig';
+    yield* aussteigen(P, p, s.nach, platz);
+  }
+  if (eigen) for (const q of [...[...zugang].reverse(), eigen.at]) yield* a.line(p, q);
+  if (eigen?.lift) p.lift = eigen.lift;
+  for (const seit = w.time; !a.over(p); ) yield* a.stay(p, 1, ERZAEHLT[Math.floor((w.time - seit) / 25) % ERZAEHLT.length]!, eigen?.lift ? 'sitz' : 'steh', eigen?.face);
+};
+
+/** Wohin es gerade geht, in Worten der Fährfrau */
+const UNTERWEGS: Readonly<Record<Halt, string>> = { insel: 'fährt hinüber zum Leuchtturm. Die Suppe fährt mit', vorlaeufig: 'fährt nach Vorläufig. Dort winkt immer einer', hafen: 'fährt heim, den langen Weg. Im Westen ist es so schön leer' };
+/** Swantjes Weg durchs Boot, vom Heck zum Bug: Ruder, über die Bank, zwischen den Bänken, über die Bank, Bug */
+const GANG: readonly V[] = [RUDER.at, [-0.72, 0.62, -0.75], [-0.6, 0.2, 0.15], [-0.6, 0.62, 1.05], BUG.at];
+/** So lange vor dem Ablegen steht sie am Ruder, in Weltstunden */
+const KLAR = 0.12;
+/** Fährt nach dem Fahrplan. Liegt das Boot im Hafen, wird geputzt, gesessen und bei Nebel gesungen. Feierabend ist nur im Hafen. */
+export function* faehrdienst(p: Person, a: Acting): Script {
+  const w = a.world, P = w.people, nebel = (): boolean => w.weather.kind === 'nebel', imHafen = (): boolean => liegt(w.hour) === 'hafen';
+  const klar = (): boolean => ABFAHRTEN.some((h) => w.hour >= h - KLAR && w.hour < h);
+  let wo = imHafen() && !klar() ? 4 : 0;
+  const geh = function* (hin: number): Script {
+    for (const s = Math.sign(hin - wo); wo !== hin; ) yield* gleite(P, p, [punkt(w, GANG[(wo += s)]!)], 1.1);
+  };
+  if (!imHafen()) p.alpha = 0;
+  else if (!eingesetzt(p)) {
+    yield* einsteigen(P, p, 'hafen', { at: GANG[2]!, ry: 0 });
+    const hin = wo;
+    wo = 2;
+    yield* geh(hin);
+  }
+  while (!imHafen() || klar() || !a.over(p)) {
+    const nass = nebel();
+    if (!imHafen()) {
+      const { nach, halt } = stand(w.hour);
+      p.note = nass ? 'singt gegen den Nebel an. Der Nebel bleibt, aber er hört zu' : halt === 'insel' ? 'reicht den Suppentopf hinüber' : halt ? 'hält das Boot fest, bis alle sitzen' : UNTERWEGS[nach];
+      yield* anBord(P, p, RUDER, nass ? 'singt' : halt ? 'wink' : 'arbeit', () => stand(w.hour).nach !== nach || liegt(w.hour) !== halt || nebel() !== nass);
+      continue;
+    }
+    if (klar()) {
+      p.note = 'läutet und ruft: Alles an Bord';
+      yield* geh(0);
+      yield* anBord(P, p, RUDER, 'wink', () => !imHafen() || !klar());
+      continue;
+    }
+    const sitzt = !nass && p.circle.visit() < 0.45, bis = w.time + p.circle.visit.range(14, 26);
+    p.note = nass ? 'singt gegen den Nebel an. Der Nebel bleibt, aber er hört zu' : sitzt ? 'macht Pause vom Ablegen' : p.circle.visit() < 0.5 ? 'putzt die Bootslaterne. Quast soll sie sehen' : 'macht das Boot klar. Gleich geht es wirklich los';
+    yield* geh(sitzt ? 1 : 4);
+    yield* anBord(P, p, sitzt ? BANK.links : BUG, nass ? 'singt' : sitzt ? 'sitz' : 'arbeit', () => !imHafen() || klar() || a.over(p) || nebel() !== nass || w.time >= bis);
+  }
+  yield* geh(2);
+  yield* aussteigen(P, p, 'hafen', { at: GANG[2]!, ry: 0 });
+}

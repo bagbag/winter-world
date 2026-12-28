@@ -19,8 +19,8 @@ import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
-  // bindet kniend den Schuh, winkt etwas Verlorenem nach, seufzt
-  | 'schuh' | 'nachwink' | 'seufz'
+  // bindet kniend den Schuh, schaut erschrocken auf und springt hoch, winkt etwas Verlorenem nach, seufzt
+  | 'schuh' | 'schreck' | 'nachwink' | 'seufz'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'
@@ -49,6 +49,10 @@ export type Person = {
   /** Höhe über dem Boden: Karussellpferd, Podium */
   lift: number;
   mood: Mood;
+  /** Rote Schnürsenkel: der linke offen oder beide gebunden. null: keine */
+  senkel: 'offen' | 'zu' | null;
+  /** Trägt links ein Windlicht, das ihm ins Gesicht leuchtet. Rechts bleibt `hold`. */
+  licht: boolean;
   /** Zu Besuch hinter dieser Tür (Visits.doors) oder in diesem Fahrzeug, sonst leer. Daheim ist `inside`. */
   within: string; aboard: string;
   /** Wohin er gerade unterwegs ist oder wo er zu Besuch ist, und wo er zuletzt war */
@@ -59,6 +63,8 @@ export type Person = {
   scene: Scene | null;
   /** Letzter Augenblick, in dem man ihn ansprechen durfte, und ab wann er wieder Lust auf Gesellschaft hat */
   ready: number; social: number;
+  /** So viele Sekunden winkt er noch nebenbei (`winkt`). Nur die Ansicht liest das. */
+  gruss: number;
   /** Dreht sich kurz danach um, siehe griffe.ts */
   blick: { x: number; z: number; von: number; bis: number } | null;
 };
@@ -109,9 +115,11 @@ const LEAD = 40;
 const STAY = 20.2, DOORS = 3.2;
 /** So viel früher ist Herr Eilig da, wenn der Schuh aufgeht. */
 const SHOE = 4.6;
+/** So lange bindet er weiter, während der Zug schon rollt, und so lange sieht man davon die fertige Schleife */
+const UNAWARE = 1.8, BOW = 0.7;
 /** Was Herr Eilig gerade erlebt, seit welcher `w.time`. Film und Ton lesen das statt der Notiz. */
 export type Eile = {
-  readonly lage: 'daheim' | 'raus' | 'brief' | 'einwurf' | 'früh' | 'schläft' | 'wacht' | 'rennt' | 'schuh' | 'erwischt' | 'fort' | 'zurück' | 'verpasst' | 'seufzt' | 'heim';
+  readonly lage: 'daheim' | 'raus' | 'brief' | 'einwurf' | 'früh' | 'schläft' | 'wacht' | 'rennt' | 'schuh' | 'schreck' | 'erwischt' | 'fort' | 'zurück' | 'verpasst' | 'seufzt' | 'heim';
   readonly seit: number;
 };
 
@@ -130,7 +138,7 @@ export class People {
   grund: Grund | null = null;
   /** false: Herr Eilig bleibt daheim, bis `aufbruch` ihn ruft. */
   auto = true;
-  private los: Grund | null = null;
+  private los: Grund | 'runde' | null = null;
   /** Ein Mal im Advent wartet der Zug auf Herrn Eilig. */
   grace = false;
   /** Herr Eilig ist am Kragenknopf. So lange wartet kein Zug auf ihn. */
@@ -166,8 +174,8 @@ export class People {
 
     const baker = this.add('Bäcker Krume', 0.99, { home: houseOf('bäckerei'), note: 'backt' });
     baker.script = this.baker(baker);
-    this.eilig = this.add('Herr Eilig', 0.62, { hold: 'koffer', note: '' });
-    const near = townHouses.filter((h) => h.role === 'wohn' && h.x > -32 && h.x < 26 && h.z > -30).sort((a, b) => Math.abs(this.distance(doorNode[a.id]!, poi.gleis1!) - 52) - Math.abs(this.distance(doorNode[b.id]!, poi.gleis1!) - 52));
+    this.eilig = this.add('Herr Eilig', 0.62, { hold: 'koffer', note: '', senkel: 'zu' });
+    const near = townHouses.filter((h) => h.role === 'wohn' && h.x > -32 && h.x < 26 && h.z > -30).sort((a, b) => Math.abs(this.distance(doorNode[a.id]!, poi.gleis1!) - 41) - Math.abs(this.distance(doorNode[b.id]!, poi.gleis1!) - 41));
     this.eilig.home = near[0]!;
     // beginnt daheim, nicht am Nullpunkt mitten auf dem Markt
     Object.assign(this.eilig, { x: near[0]!.door[0], z: near[0]!.door[1], node: doorNode[near[0]!.id]!, inside: true, visible: false });
@@ -194,6 +202,7 @@ export class People {
     }
     const fisher = this.add('Eisangler Ansgar', 0.3, { pose: 'sitz', note: 'angelt. Beißt es, wäre er überrascht', x: 60.6, z: 38.6, heading: 0.7 });
     fisher.greetable = false;
+    fisher.script = this.fish(fisher);
     for (let i = 0; i < 6; i++) {
       const p = this.add(['Skilehrer Toni', 'Bruchpilot Benno', 'Slalom-Sina', 'Schuss-Schorsch', 'Pulver-Paula', 'Opa Kante'][i]!, (i * 0.37) % 1, { x: 103, z: -3 + i * 0.1, visible: false });
       p.greetable = false;
@@ -240,7 +249,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
-      blick: null, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      senkel: null, licht: false, blick: null, gruss: 0, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -465,6 +474,10 @@ export class People {
   private near(p: Person): boolean {
     return p.z > 44 && p.z < 47 && p.x > -31 && p.x < 7;
   }
+  /** Wer lange dasselbe tut, sagt es abwechselnd: alle halbe Minute den nächsten Satz. */
+  inTurn(p: Person, list: readonly string[]): string {
+    return list[Math.floor(this.w.time / 31 + p.id * 0.37) % list.length]!;
+  }
   /** Geht heim und verschwindet hinter der Tür, außer `stop` hält ihn unterwegs auf. */
   *goHome(p: Person, stop?: () => boolean): Script {
     const door = doorNode[p.home!.id]!;
@@ -473,6 +486,8 @@ export class People {
     yield* this.w.wait(0.4);
     p.visible = false;
     p.inside = true;
+    // Was unterwegs galt, gilt hinter der Tür nicht mehr. Ohne Notiz sagt die Karte „ist daheim“ oder „schläft“.
+    p.note = '';
   }
   *goOut(p: Person): Script {
     if (!p.inside) return;
@@ -623,8 +638,8 @@ export class People {
     this.eile = { lage, seit: this.w.time };
     this.eilig.note = note;
   }
-  /** Herr Eilig geht jetzt los. false: Er ist nicht daheim, oder für den Schuh ist gerade kein Zug eingefahren. */
-  aufbruch(grund: Grund): boolean {
+  /** Herr Eilig geht jetzt los. false: Er ist nicht daheim, oder für den Schuh ist gerade kein Zug eingefahren. 'runde': Er sitzt sofort im Schienenbus, als hätte er ihn erwischt. Nur für den Film. */
+  aufbruch(grund: Grund | 'runde'): boolean {
     if (this.eile.lage !== 'daheim' || (grund === 'schuh' && !this.arrived())) return false;
     this.los = grund;
     return true;
@@ -645,8 +660,26 @@ export class People {
     for (;;) {
       this.eilt('daheim', this.misses > 1 ? `hat ${this.misses} Züge verpasst` : this.misses ? 'hat einen Zug verpasst' : 'packt in aller Ruhe');
       const grund = yield* this.reason();
+      if (grund === 'runde') {
+        const at = poi.gleis1!;
+        Object.assign(p, { inside: false, awake: true, node: at, x: walk[at]!.x, z: 46.3 });
+        yield* this.round(p, this.w.rail.trains.find((t) => t.kind === 'schienenbus')!);
+        this.eilt('heim', 'schlendert heim und schaut auf die Uhr');
+        yield* this.goHome(p);
+        continue;
+      }
       this.eilt('raus');
+      if (grund === 'schuh' && !this.grace) p.senkel = 'offen';
+      p.licht = this.dark && this.w.daylight < 0.3;
       yield* this.goOut(p);
+      if (p.senkel === 'offen') {
+        // Erst schaut er uns an, dann hört er den Zug.
+        p.pose = 'steh';
+        yield* this.w.wait(0.7);
+        p.mood = 'staunt';
+        yield* this.w.wait(0.3);
+        p.mood = 'ruhig';
+      }
       const train = grund === 'schuh' ? this.atPlatform() ?? null : grund === 'brief' ? yield* this.wish(p) : yield* this.early(p);
       if (train) yield* this.catchIt(p, train);
       if (this.misses - tried >= ELSEWHERE.every && this.between(6, 11) && !this.grace) {
@@ -655,11 +688,12 @@ export class People {
       }
       this.eilt('heim', 'schlendert heim und schaut auf die Uhr');
       yield* this.goHome(p);
+      p.licht = false;
       yield* this.w.wait(4);
     }
   }
   /** Wartet daheim, bis es losgeht. Brief und Bank brauchen Vorlauf; kommt der Zug eher, bleibt der Schuh. */
-  private *reason(): Generator<number | void, Grund, void> {
+  private *reason(): Generator<number | void, Grund | 'runde', void> {
     const seen = this.events.ankunft ?? -1;
     for (;;) {
       if (this.los) {
@@ -762,16 +796,32 @@ export class People {
       this.eilt('schuh', 'bindet sich noch schnell den Schuh');
       p.pose = 'schuh';
       while (!rolling(train) && !this.dark) yield;
+      // Der Zug fährt schon, und er bindet noch. Wer zuschaut, merkt es vor ihm.
+      if (rolling(train)) yield* this.w.wait(UNAWARE - BOW);
+      p.senkel = 'zu';
+      if (rolling(train)) {
+        yield* this.w.wait(BOW);
+        this.eilt('schreck', 'merkt, dass der Zug fährt');
+        p.pose = 'schreck';
+        yield* this.w.wait(0.35);
+        p.goal = Math.atan2(9, 49 - p.z);
+        yield* this.w.wait(0.65);
+      }
     }
+    p.senkel = 'zu';
     while (late && train.state === 'abfahrbereit') yield;
     if (!halted(train)) return yield* this.miss(p);
     this.eilt('erwischt', 'ERWISCHT DEN ZUG!');
     this.w.chronicle.log('eilig', this.grace ? 'Weihnachtswunder am Gleis: Der Zug wartete auf Herrn Eilig. Er fuhr eine Runde und weinte ein bisschen.' : 'Sensation: Herr Eilig erreicht den Zug, weil dieser im Dunkeln warten musste. Er wirkte ratlos.', 9);
     yield* this.line(p, [[p.x, 46.3]], 2);
-    p.visible = false;
-    p.aboard = train.name;
-    this.eilt('fort');
     this.grace = false;
+    yield* this.round(p, train);
+  }
+  /** Fährt mit bis zum nächsten Halt am Bahnhof und steigt stolz wieder aus. */
+  private *round(p: Person, train: Train): Script {
+    p.visible = p.licht = false;
+    p.aboard = train.name;
+    this.eilt('fort', 'ERWISCHT DEN ZUG!');
     while (!rolling(train)) yield;
     while (!(halted(train) && train.timer > 3)) yield;
     p.visible = true;
@@ -809,6 +859,13 @@ export class People {
     } finally {
       p.hold = 'koffer';
       this.away = false;
+    }
+  }
+
+  private *fish(p: Person): Script {
+    for (;;) {
+      p.note = this.inTurn(p, ['angelt. Beißt es, wäre er überrascht', 'schweigt. Der Fisch auch', 'hat eben gezuckt. Es war die Kälte']);
+      yield* this.w.wait(2);
     }
   }
 
@@ -923,6 +980,15 @@ export class People {
 
   /* --------------------------------------------------------------- Rahmen */
 
+  /**
+   * Winkt nebenbei und macht dabei weiter, was er gerade tut. Kein Ablauf fragt danach: Weg, Haltung und Zufall bleiben gleich, auch im Film.
+   * Ohne freie Hand nickt er nur. false: Er kann gerade nicht einmal das.
+   */
+  winkt(p: Person): boolean {
+    if (!p.visible || p.kind === 'fuchs' || p.pose === 'liegt' || p.pose === 'hinfall') return false;
+    p.gruss = 1.8;
+    return true;
+  }
   /** Wer lange beobachtet wird, merkt es irgendwann. */
   notice(x: number, z: number): void {
     if (this.w.time < this.nextNotice) return;
@@ -942,7 +1008,8 @@ export class People {
   lit(h: House): number {
     const hour = this.w.hour;
     if (h.role === 'bäckerei') return hour > 3.4 && hour < 20 && (hour < 8 || hour > 15.6) ? 1 : 0;
-    const dark = hour > 15.4 + h.seed * 1.7 || hour < 8;
+    // Bei Sturm und dichtem Nebel macht auch mittags Licht, wer zu Hause ist.
+    const dark = hour > 15.4 + h.seed * 1.7 || hour < 8 || this.w.weather.clarity < 0.55 - h.seed * 0.08;
     if (!dark) return 0;
     if (this.occupied === null) {
       this.occupied = new Map();
@@ -979,6 +1046,7 @@ export class People {
     this.snowman = Math.max(0.1, this.snowman - this.w.daylight * (1 - this.w.weather.cloud) * 0.0001 * dt);
     for (const p of this.list) {
       p.greet = Math.max(0, p.greet - dt);
+      p.gruss = Math.max(0, p.gruss - dt);
       p.calm -= dt;
       p.left = 1;
       if (p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {

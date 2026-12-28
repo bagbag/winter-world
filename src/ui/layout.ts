@@ -20,18 +20,38 @@ export function insetsOf(boxes: readonly Box[], width: number, height: number): 
   return i;
 }
 
+export type Point = { readonly x: number; readonly y: number };
+/** Mitte einer Taste; ohne eigene Breite gilt `gapX`. */
+type Key = Point & { readonly w?: number };
+/**
+ * Verschiebt eine Fläche der Größe w × h um ihre Mitte so, dass sie möglichst wenige Punkte der Linien verdeckt, und nicht weiter als nötig.
+ * Mit `inside` bleibt sie in diesem Rahmen und darf dafür bis an dessen Rand.
+ */
+export function clear(p: Point, w: number, h: number, lines: readonly Point[], inside?: Box): { x: number; y: number } {
+  const fit = (v: number, a: number, b: number, half: number) => Math.min(Math.max(v, a + half), Math.max(a + half, b - half));
+  const xs = inside ? [p.x, inside.left + w / 2, inside.right - w / 2] : [p.x, p.x - w / 2, p.x + w / 2, p.x - w, p.x + w], ys = inside ? [p.y, inside.top + h / 2, inside.bottom - h / 2] : [p.y, p.y - h, p.y + h];
+  let best = { x: p.x, y: p.y }, least = Infinity;
+  for (const x0 of xs) for (const y0 of ys) {
+    const x = inside ? fit(x0, inside.left, inside.right, w / 2) : x0, y = inside ? fit(y0, inside.top, inside.bottom, h / 2) : y0;
+    const cost = lines.filter((q) => Math.abs(q.x - x) < w / 2 && Math.abs(q.y - y) < h / 2).length + Math.hypot(x - p.x, y - p.y) * 0.01;
+    if (cost < least) [best, least] = [{ x, y }, cost];
+  }
+  return best;
+}
+const wide = (a: Key, b: Key, gapX: number): number => ((a.w ?? gapX) + (b.w ?? gapX)) / 2;
+
 /** Schiebt Tasten auseinander, bis keine die andere bedeckt. Punkte in Pixeln, Ergebnis im Rahmen. */
-export function spread(points: readonly { x: number; y: number }[], gapX: number, gapY: number, width: number, height: number): { x: number; y: number }[] {
+export function spread(points: readonly Key[], gapX: number, gapY: number, width: number, height: number): { x: number; y: number }[] {
   const p = points.map((q) => ({ x: q.x, y: q.y }));
   const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), Math.max(a, b));
   for (let round = 0; round < 120; round++) {
     let moved = false;
     for (let a = 0; a < p.length; a++)
       for (let b = a + 1; b < p.length; b++) {
-        const A = p[a]!, B = p[b]!, dx = B.x - A.x, dy = B.y - A.y, ox = gapX - Math.abs(dx), oy = gapY - Math.abs(dy);
+        const A = p[a]!, B = p[b]!, dx = B.x - A.x, dy = B.y - A.y, gap = wide(points[a]!, points[b]!, gapX), ox = gap - Math.abs(dx), oy = gapY - Math.abs(dy);
         if (ox <= 0.5 || oy <= 0.5) continue;
         moved = true;
-        if (ox / gapX < oy / gapY) {
+        if (ox / gap < oy / gapY) {
           const m = (dx < 0 ? -ox : ox) / 2;
           A.x -= m;
           B.x += m;
@@ -41,8 +61,9 @@ export function spread(points: readonly { x: number; y: number }[], gapX: number
           B.y += m;
         }
       }
-    for (const q of p) {
-      q.x = clamp(q.x, gapX / 2, width - gapX / 2);
+    for (const [i, q] of p.entries()) {
+      const half = (points[i]!.w ?? gapX) / 2;
+      q.x = clamp(q.x, half, width - half);
       q.y = clamp(q.y, gapY / 2, height - gapY / 2);
     }
     if (!moved) break;
@@ -51,10 +72,10 @@ export function spread(points: readonly { x: number; y: number }[], gapX: number
 }
 
 /** Wie `spread`, aber wenn der Platz nicht für alle reicht, fallen Punkte vom Ende der Liste weg, bis keiner einen anderen bedeckt. */
-export function seat(points: readonly { x: number; y: number }[], gapX: number, gapY: number, width: number, height: number): { x: number; y: number }[] {
+export function seat(points: readonly Key[], gapX: number, gapY: number, width: number, height: number): { x: number; y: number }[] {
   for (let n = points.length; n > 1; n--) {
     const p = spread(points.slice(0, n), gapX, gapY, width, height);
-    if (!p.some((a, i) => p.slice(i + 1).some((b) => gapX - Math.abs(a.x - b.x) > 2 && gapY - Math.abs(a.y - b.y) > 2))) return p;
+    if (!p.some((a, i) => p.slice(i + 1).some((b, k) => wide(points[i]!, points[i + 1 + k]!, gapX) - Math.abs(a.x - b.x) > 2 && gapY - Math.abs(a.y - b.y) > 2))) return p;
   }
   return spread(points.slice(0, 1), gapX, gapY, width, height);
 }

@@ -1,7 +1,8 @@
 import type { RegionPlan } from '../contract.ts';
 import { plan as hafen } from './hafen/plan.ts';
+import { plan as kante } from './kante/plan.ts';
 import { plan as leuchtturm } from './leuchtturm/plan.ts';
-import { BRIDGE, FOOTBRIDGE, WINCH } from './masse.ts';
+import { ANLEGER, BRIDGE, FOOTBRIDGE, WINCH } from './masse.ts';
 import { place } from './ort.ts';
 import { plots } from './plots.ts';
 
@@ -9,7 +10,7 @@ const [wx, wy, wz] = WINCH, [fx, fy, fz] = FOOTBRIDGE.at;
 /** Zur Region gehört, was zwischen den Arealen im Meer steht: Brücke, Sandbank samt Steg zur Leuchtturminsel, Luftblase. */
 export const plan: RegionPlan = {
   key: 'harzmeer', plots,
-  decks: [{ area: { x: fx + FOOTBRIDGE.length / 2, z: fz, ry: 0, w: FOOTBRIDGE.length, d: FOOTBRIDGE.width }, height: () => fy }],
+  decks: [{ area: { x: fx + FOOTBRIDGE.length / 2, z: fz, ry: 0, w: FOOTBRIDGE.length, d: FOOTBRIDGE.width }, height: () => fy }, { area: { x: ANLEGER.at[0], z: ANLEGER.at[2] + ANLEGER.length / 2, ry: 0, w: ANLEGER.width, d: ANLEGER.length }, height: () => ANLEGER.at[1] }],
   blocks: [
     // Dreibein mit Schacht, Windenbock, Sandhaufen
     { x: wx, z: wz, ry: 0, w: 5.6, d: 5, top: 8.9, solid: true },
@@ -31,5 +32,5 @@ export const plan: RegionPlan = {
     },
     links: [{ a: 'winde', b: 'kurbel', mid: [[wx + 3.6, wz + 4]] }, { a: 'winde', b: 'haufen', mid: [[wx - 3.4, wz + 5]] }, { a: 'winde', b: 'sandbank' }, { a: 'sandbank', b: 'sandsteg' }],
   },
-  districts: { 'harzmeer/hafen': hafen, 'harzmeer/leuchtturm': leuchtturm },
+  districts: { 'harzmeer/hafen': hafen, 'harzmeer/kante': kante, 'harzmeer/leuchtturm': leuchtturm },
 };

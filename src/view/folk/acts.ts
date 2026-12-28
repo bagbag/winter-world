@@ -350,6 +350,17 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       grab(o, true, -0.05 + pull * 0.07, 0.1 + pull * 0.09, 0.27);
       break;
     }
+    case 'schreck': {
+      // Kniet noch, reißt den Kopf hoch und springt auf. Die Hände wissen nicht, wohin.
+      const down = 1 - smooth(0.36, 0.78, c.since), look = smooth(0, 0.14, c.since), hop = bump(clamp((c.since - 0.42) / 0.5), 0, 1, 0.4);
+      stand(o, c, false);
+      for (const [k, v] of Object.entries({ lift: -0.21, hipZ: -0.05, lean: 0.4 - look * 0.16, bend: 0.3 - look * 0.2, footLX: 0.1, footLZ: 0.2, footRX: -0.1, footRZ: -0.24, pitchR: 1.15 })) mix(o, k as Joint, v, down);
+      add(o, 'rise', hop * 0.05);
+      set(o, { nod: lerp(-0.2, -0.62, down) * look, turn: 0.5 * down * look, brow: 0.03, eyes: 1.25, frown: -0.3, smile: -0.5, open: 0.75 * look });
+      hand(o, false, lerp(0.3, 0.2, down), lerp(0.86, 0.62, down), 0.22, 1, 0.4);
+      hand(o, true, lerp(0.245, 0.2, down), lerp(0.415, 0.62, down), lerp(0.03, 0.22, down), 1, 0.4 * down);
+      break;
+    }
     case 'nachwink': {
       // Winkt etwas nach, das nicht wiederkommt: erst auf Zehenspitzen, dann sinkt der Arm. Links, denn rechts hängt oft etwas Schweres.
       stand(o, c, false);
@@ -629,8 +640,32 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
     default:
       stand(o, c, free);
   }
-  if (act !== 'trag' && act !== 'schieb' && act !== 'zieh' && act !== 'wink' && act !== 'hinfall' && act !== 'schuh') holding(o, c, act);
+  if (act !== 'trag' && act !== 'schieb' && act !== 'zieh' && act !== 'wink' && act !== 'hinfall' && act !== 'schuh' && act !== 'schreck') holding(o, c, act);
   else if (act === 'zieh' && c.hold) holding(o, c, act);
+}
+
+/** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
+const BUSY: ReadonlySet<string> = new Set(['trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
+const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
+/** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */
+function spare(act: string, hold: string, carry: boolean, leash: boolean): 'l' | 'r' | null {
+  if (carry || BUSY.has(act) || BOTH.has(hold) || (act === 'arbeit' && (hold === 'besen' || hold === 'schaufel' || hold === 'heugabel'))) return null;
+  // Wer rennt, nimmt die Hand vom Hut.
+  if (act !== 'renn' && act !== 'zieh' && LOOSE.has(hold)) return 'r';
+  return leash ? null : 'l';
+}
+/** Winken nebenbei: legt sich mit Gewicht `k` über die fertige Haltung. `turn`: wo die Kamera steht, gegen den Körper gedreht. */
+export function greetOver(o: Float32Array, c: Ctx, act: string, k: number, since: number, turn: number, leash = false): void {
+  const side = spare(act, c.hold, c.carry, leash), asleep = act === 'schlaf';
+  if (!asleep && act !== 'schuh') mix(o, 'turn', clamp(turn, -1.05, 1.05), k * (1 - smooth(2.1, 2.7, Math.abs(turn))));
+  if (!side) return add(o, 'nod', k * (asleep ? 0.09 : 0.24) * Math.sin(since * 7.5) ** 2);
+  const w = wave(since, 9.5);
+  hand(o, side === 'r', 0.31 + w * 0.09, 1.05 - Math.abs(w) * 0.015, 0.1, k, 0.5);
+  mix(o, 'smile', 1, k);
+  mix(o, 'open', 0.4, k * 0.8);
+  mix(o, 'brow', 0.014, k);
+  add(o, 'nod', -0.08 * k);
 }
 
 /** Lidschlag: kurz, unregelmäßig, je Person anders */

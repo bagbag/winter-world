@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert und filmt lange
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RegionKey } from '../src/world/table/regions.ts';

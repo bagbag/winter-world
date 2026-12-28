@@ -1,13 +1,13 @@
 /** Vertrag zwischen Kern, Regionen und Arealen. Nur Typen. */
 import type * as THREE from 'three';
 import type { Cue, Kind, SoundSource, Venue } from '../audio.ts';
-import type { Place, PlaceId, Thing, ThingId, VehicleId } from '../contract.ts';
+import type { Place, PlaceId, Ref, Thing, ThingId, VehicleId } from '../contract.ts';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { LineTrain } from '../sim/line.ts';
 import type { Person } from '../sim/people.ts';
 import type { VehicleKind } from '../sim/traffic.ts';
-import type { Offer, PlanStep, Stand } from '../sim/visit.ts';
+import type { Acting, Offer, PlanStep, Script, Stand } from '../sim/visit.ts';
 import type { World } from '../sim/world.ts';
 import type { Beast } from '../view/folk/beasts.ts';
 import type { Figure, Folk } from '../view/folk/folk.ts';
@@ -89,7 +89,10 @@ export type PersonPlan = {
   readonly coat: number; readonly hat?: number;
   /** Arten („essen“) sucht man sich nur in der eigenen Region. Ein Angebot anderswo, auch in der Stadt, nennt der Plan beim vollen Namen. */
   readonly day: readonly PlanStep[];
+  readonly ruf?: Ruf;
 };
+/** Einsatz, der allem vorgeht, auch dem Schlaf. Wer gerufen wird, gibt seinen Platz frei und geht zu `node`; `tut` beginnt und endet dort. Es läuft, bis `wann` nicht mehr gilt. */
+export type Ruf = { readonly wann: (w: World) => boolean; readonly node: NodeName; readonly tut: (p: Person, a: Acting) => Script };
 export type Life = {
   readonly people?: readonly PersonPlan[];
   /** Kennung „region/areal:name“. `inside` ist der Schlüssel eines Hauses der Region. */
@@ -126,6 +129,20 @@ export type Griff = {
 };
 export type Griffe = Readonly<Record<ThingId, Griff>>;
 
+/* ----------------------------------------------------------- jetzt.ts */
+/**
+ * Was gerade geschieht und wohin sich eine Reise lohnt. Das Gleisbild zeigt es unter „Gerade jetzt“ und beim Namen der Gegend.
+ * Nur aus der Welt abgelesen, nichts gemerkt: Der Satz muss stimmen, solange `when` gilt.
+ */
+export type Jetzt = {
+  /** Einmalig in der ganzen Welt */
+  readonly id: string;
+  readonly text: string; readonly at: Ref;
+  /** Alltag 2, sehenswert 3, dann steht es auf der ganzen Tafel; ab 4 brennt eine Lampe am Schild der Gegend, ab 5 auch im Pult */
+  readonly weight: number;
+  readonly when: (w: World) => boolean;
+};
+
 /* ---------------------------------------------------------- Fahrzeuge */
 export type FleetPlan =
   | { readonly kind: 'auto'; readonly id: VehicleId; readonly name: string; readonly type: VehicleKind; readonly length: number; /** Wegpunkt, an dem es parkt und startet */ readonly home: NodeName }
@@ -144,8 +161,8 @@ export type SoundPlan = {
 /* ----------------------------------------------------------- build.ts */
 /** 0…1, allein aus dem Zustand der Welt */
 export type Level = (w: World) => number;
-/** Dampf oder Rauch: Lage, Größe, Helligkeit, Dauer in Sekunden, Geschwindigkeit */
-export type Puff = (x: number, y: number, z: number, size: number, tone: number, life: number, vy?: number, vx?: number, vz?: number) => void;
+/** Dampf oder Rauch: Lage, Größe, Helligkeit, Dauer in Sekunden, Geschwindigkeit, Dichte (0 Dunst … 1 Lokdampf) */
+export type Puff = (x: number, y: number, z: number, size: number, tone: number, life: number, vy?: number, vx?: number, vz?: number, dense?: number) => void;
 export type Draw = (g: Geo) => void;
 /** Eine Feinheit eines Teils bis zu dieser Entfernung der Kamera; die feinste zuerst */
 export type Step = { readonly draw: Draw; readonly until: number };

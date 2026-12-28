@@ -6,35 +6,36 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Ziel:** Kindern macht sie Spaß, und sie ist aus jeder Entfernung schön. Fertig ist sie, wenn alles hier erledigt, unabhängig geprüft und auf der [Webseite](https://bagbag.github.io/winter-world/) ist.
 
-**Film**
-- Folge 1 „Die Nacht, in der der Zug wartete“: sieben Kapitel in der Reihenfolge 1, 2, 5, 6, 7, 3, 4 bauen, jedes unabhängig prüfen (Augen eines vierjährigen Kindes). Dazu Bedienung, Ton und die vier Ergänzungen: Maus am Schalter, Maus und Katze zur Guten Nacht, zweimal Mitfahren, Vögel auf dem Bahnhofsdach.
+**Film** ([Drehbücher](film/uebersicht.md))
+- Folge 1 „Die Nacht, in der der Zug wartete“: Kapitel 1, 2 und 5 sind gebaut (2 und 5 in der unabhängigen Prüfung), es fehlen 6, 7, 3, 4 in dieser Reihenfolge, jedes unabhängig prüfen (Augen eines vierjährigen Kindes). Dazu Bedienung, Ton und die vier Ergänzungen: Maus am Schalter, Maus und Katze zur Guten Nacht, zweimal Mitfahren, Vögel auf dem Bahnhofsdach.
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
-- Folgen 2 bis 5: Umrisse auswählen, volle Drehbücher, zweite Prüfung, dann bauen. Folge vor den Kapiteln wählbar.
+- Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
+- Folgen 2 „Hatschi!“, 3 „Der Hügel macht Mäh“, 4 „Der Papierflieger“, 5 „Stopp!“: Drehbücher stehen und sind zweimal geprüft. Je Folge zuerst das schwerste Bild als Probe (Tuch an der Katzennase am Südrand; Auge und Maul des Riesenschafs; Flug auf Herrn Eiligs Hut; Teddy auf Mandels Schoß und Funzels Gesicht), dann bauen in der Reihenfolge 3, 4, 5, 2.
+- Fundament für mehrere Folgen: eigener Ton und eigene Merker je Folge, Auswahl vor den Kapiteln, Blickwinkel je Einstellung.
 
 **Mitmachen**
-- Mitfahren im Zug, in der Reißverschlussbahn, im Express, danach Gondel, Auto, Karussell, Ballon.
+- Mitfahren in der Reißverschlussbahn und im Express (Roter Brummer geht schon), danach Gondel, Auto, Karussell, Ballon.
 - Mittendrin: am Gleis im Schnee, als Päckchen durch die Fabrik, in der Kirchenbank, am Lagerfeuer.
-- Dinge zum Anfassen in jeder Gegend über einen gemeinsamen Anschluss.
-- Besondere Momente etwa alle drei Minuten, die Katze öfter zu sehen.
-- Erste zehn Minuten: Finden, Folgen, Gleisbild, Grund zum Wiederkommen.
+- Dinge zum Anfassen in jeder Gegend (die Kirchenglocke läutet schon): Schaf, Schraubzwinge, Sternwarte, Riesenschalter, Feuerglocke, Nebelhorn, Blasebalg, Hauptschalter, „Das Große Ding“, Kapellenglocke, Frühling.
+- Besondere Momente kommen von selbst, im Mittel alle dreieinhalb Minuten. Es fehlen neue für Nacht und Vormittag und weitere Auftritte der Katze.
+- „Mittendrin“ in die Listen des Gleisbilds, sobald man Plätze von dort ansteuern kann.
 
 **Welt**
-- Böden: Bücherkuppen, Streichholzwald, Glutwinkel, Gips, Vorläufig, offener Schnee (Wolle und Platine sind da).
-- Wasser überall, Boote und Fähre, belebtes Harzmeer, Kante zwischen Stadt und Meer mit Maus.
-- Bäume aus mittlerer Entfernung, Morgen- und Abendlicht, Nebel, Schneehöhe, Sturm, Mond.
-- Tunnel, Gleisverbindung mit dem „Kurzen Freitag“, Übergänge zwischen den Regionen, Tischseiten und Zimmer.
-- Geschenkefabrik, fünf Bauten an den Landstraßen, Fahrzeuge draußen samt Schranken, Bücherkuppen, Besuche und Tagespläne, Schneemann und Vogelschwarm.
-- Klemmenau, Wollweiden und Vorläufig: Leben und mittlere Entfernung.
-- Hindernisse auf Wegen, Heimweg vom Gipfel durch die Luft.
+- Mehlkahn, Arbeitsboote, Möwen, Wal (Wasser, Fähre und Kante zur Stadt sind da).
+- Tunnel: Schmuck der Salzportale, dreieckiges Schattenmuster, zwei Straßenbuckel.
+- Milchiger Schleier auf Ost- und Westseite des Tisches am Tag.
+- Geschenkefabrik, fünf Bauten an den Landstraßen, Besuche und Tagespläne, Schneemann und Vogelschwarm.
+- Klemmenau und Wollweiden: Leben und mittlere Entfernung.
+- Hindernisse auf den Wegen zu Bänken und Arbeitsplätzen.
 
 **Sprache**
-- Alles auf Deutsch und Englisch, Schilder im Bild ansehen, dann die Sprachwahl einschalten.
+- Neue Texte jeder Gegend auf Deutsch und Englisch, neue Schilder im Bild ansehen.
 
 **Zum Schluss**
 - Bildzeiten mit allen Regionen in Ruhe messen, auf allen Stufen.
 - Safari, Firefox und ein echtes Handy.
 - Alle Gegenden noch einmal aus drei Entfernungen bei Tag und Nacht ansehen.
-- README: Nachweis der Tonaufnahmen, Stand der Dokumente.
+- Stand der Dokumente.
 
 ## Regionen
 
@@ -43,8 +44,8 @@ Alle neun Gegenden sind eingeschaltet. Es gilt [qualitaet.md](qualitaet.md): lie
 Was noch fehlt:
 
 - **Alle:** Empfänger für Päckchen (die Stadt beliefert nur sich selbst), Bewuchs und Zäune zwischen den Arealen, wo es noch kein `land` gibt.
-- **Harzmeer und Bücherkuppen:** Filmeinstellungen (`film.ts` der Region).
-- **Harzmeer:** Der Brückenhalt hat keinen eigenen Wegpunkt. Sandbank und Leuchtturminsel verbindet ein Steg, zur Stadt kommt man von dort erst mit den Booten.
+- **Bücherkuppen:** Filmeinstellungen (`film.ts` der Region).
+- **Harzmeer:** Der Brückenhalt hat keinen eigenen Wegpunkt. Sandbank und Leuchtturminsel verbindet ein Steg. Zur Stadt fährt nur die Fähre; auf ihr reisen vier feste Fahrgäste, das übrige Reisen (`sim/travel.ts`) kennt sie noch nicht.
 
 ## Reihenfolge der Geschichten
 
@@ -57,7 +58,7 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 ## Welt und Simulation
 
 - **Der Große Ring** fährt und merkt sich seinen Stand. Mit ihm reisen bisher nur wenige Leute, zwischen Klemmenau, Glutwinkel und den Wollweiden (`regions/reisen.ts`).
-- **Fracht:** Der Lange Samstag lädt fünf Waren und setzt sie am Kragenknopf ab, der Päckchenzug nimmt sie mit (`sim/freight.ts`). Das ist nur zu sehen: Vorräte an den Orten ändern sich nicht, und in der Stadt kommt nichts davon an. Der Kran am Kragenknopf steht still, Band bringt kein Wagen.
+- **Fracht:** Der Lange Samstag lädt fünf Waren und setzt sie am Kragenknopf ab, der Päckchenzug nimmt sie mit (`sim/freight.ts`). Das ist nur zu sehen: Vorräte an den Orten ändern sich nicht, und in der Stadt kommt nichts davon an. Der Kran am Kragenknopf steht still, Band bringt kein Wagen. Auch die Päckchen und Wunschzettel des Kurzen Freitags sind nur zu sehen (`sim/gaben.ts`): Wer ein Päckchen bekommt, trägt es heim, und damit ist es fort.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
 - **Startzeit.** Bis zum ersten Bild vergehen im Produktionsbau rund 3,5 s (M5 Pro, Stufe hoch, sechs Regionen, neben anderer Arbeit gemessen). Davon entfallen 1,0 s auf Laden, Lageplan und Welt, 1,6 s auf den Aufbau der Bühne, 0,4 s auf den Vorlauf und 0,3 s auf das erste Bild. Bis zu 2 s am Stück antwortet die Seite nicht. Abhilfe wären Pausen zwischen den Abschnitten in `main.ts` und im Konstruktor von `Stage`. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.

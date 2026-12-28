@@ -38,4 +38,5 @@ export default {
   'sucht die Stelle, an der das Lesebändchen steckt': 'looking for the page the ribbon is keeping',
   'liest das Buch, das hier liegt. Schon wieder von vorn': 'reading the book that lives here. From the beginning, again',
   'sieht dem Band beim Fallen zu': 'watching the ribbon fall',
+  'will nur kurz zuhören': 'only stopping to listen for a minute',
 } satisfies Texte;

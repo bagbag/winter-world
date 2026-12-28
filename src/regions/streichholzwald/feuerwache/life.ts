@@ -1,6 +1,7 @@
 import { smooth } from '../../../core/math.ts';
 import { perWorld } from '../../../core/per-world.ts';
 import type { XZ } from '../../../core/path.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
@@ -14,7 +15,9 @@ export const glocke = perWorld('streichholzwald/feuerwache', (): { von: number; 
 /** Ausschlag der Glocke in rad. Sie kommt langsam in Schwung und pendelt danach aus. Bild und Ton lesen dieselbe Zahl. */
 export const glockenschwung = (w: World): number => {
   const { von, bis } = glocke(w);
-  return Math.sin(w.time * 5.2) * 0.5 * smooth(0, 0.8, w.time - von) * (1 - smooth(0, 2.5, w.time - bis));
+  // Von fremder Hand schlägt sie sofort aus, sonst passte die Antwort nicht zum Tipp.
+  const { seit, schwung } = griff(w, 'ding:feuerglocke'), hand = schwung ? Math.sin(seit * 5.2) * 0.62 * Math.min(1, schwung * 3) : 0;
+  return hand + Math.sin(w.time * 5.2) * 0.5 * (1 - schwung) * smooth(0, 0.8, w.time - von) * (1 - smooth(0, 2.5, w.time - bis));
 };
 const NAME = 'Brandwart Löschke';
 /** Der Eimer hängt genau dann am Haken, wenn ihn niemand trägt. */
@@ -94,7 +97,7 @@ function* großeRunde(p: Person, a: Acting): Script {
 export const life: Life = {
   people: [
     { name: NAME, home: 'wachhaus', coat: 0.99, day: [
-      { hour: 5.7, text: 'tritt den Dienst an', visit: 'streichholzwald/feuerwache:dienst' },
+      { hour: 5.7, text: 'tritt den Dienst an', unterwegs: true, visit: 'streichholzwald/feuerwache:dienst' },
       { hour: 22.3, text: 'schläft bei eingeschaltetem Licht. Kerzen kommen nicht ins Haus', at: 'heim', asleep: true },
     ] },
   ],

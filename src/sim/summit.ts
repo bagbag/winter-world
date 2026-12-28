@@ -153,7 +153,7 @@ export function* astronomer(P: People, p: Person): Script {
         P.float(p, EYEPIECE);
         p.goal = az;
         p.pose = 'schau';
-        p.note = v.dist < 40 && v.active ? 'sieht dich an. Durch das große Rohr' : 'vermisst das Große Auge. Also dich';
+        p.note = v.dist < 40 && v.active ? 'sieht dich an. Durch das große Rohr' : P.inTurn(p, ['vermisst das Große Auge. Also dich', 'putzt die Linse. Du bist jetzt schärfer', 'zählt Sterne und fängt bei jeder Wolke von vorn an']);
         yield;
       }
     } else if (now === 'bett') {

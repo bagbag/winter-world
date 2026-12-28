@@ -19,5 +19,5 @@ export default {
 
   /* ------------------------------------------------------- Nie gezeigt: Bauteile und Kennungen */
   'Kai': null, 'Kran': null, 'Kaischuppen': null, 'Dominotreppe': null, 'Kaigut': null, 'Laufbrücke': null, 'Gästetisch': null, 'Korkfloß': null, 'Floßgut': null,
-  'Wartebank': null, 'Pausenbrett': null, 'Sicherungskasten': null, 'Festmacher': null, 'wohn': null,
+  'Wartebank': null, 'Pausenbrett': null, 'Sicherungskasten': null, 'Planke': null, 'wohn': null,
 } satisfies Texte;

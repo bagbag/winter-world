@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert ganze Tage
 import './nur-stadt.ts';
 import { worldDays } from './sim-welt.ts';
 

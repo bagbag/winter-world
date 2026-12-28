@@ -18,6 +18,11 @@ for (const [cls, src] of [['tag', day], ['nacht', dark]] as const) plate.append(
 const store: Store = { getItem: (k) => sessionStorage.getItem(`attrappe.${k}`), setItem: (k, v) => sessionStorage.setItem(`attrappe.${k}`, v) };
 const world = new FakeWorld(), view = new FakeView(world, stage, plate), sound = new FakeSound();
 if (q.has('nacht')) world.hour = 18.2;
+// ?folgen=5: wie die Wahl aussieht, wenn es mehrere gibt
+for (let i = 2; i <= Number(q.get('folgen')); i++) {
+  const [first] = view.folgen, { picture } = first!.chapters[(i - 2) % 7]!;
+  view.folgen.push({ id: `probe${i}`, picture, title: `Probefolge ${i}`, chapters: first!.chapters.slice(0, 4).map((c, n) => ({ ...c, id: `probe${i}/${n + 1}` })) });
+}
 if (q.get('sprache') === 'en') stelle('en', (await import('../sprache/en.ts')).texte);
 const ui = mountUi({ root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
 const flip = document.querySelector<HTMLButtonElement>('#umschalter')!;

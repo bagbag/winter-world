@@ -24,6 +24,7 @@ export { groundAt, type Bodenart, type Belag, type Tritt } from './ground.ts';
 export { joinRegions, rawLevel, type Height, type RegionHeight } from './height.ts';
 export { layWays, type Ways } from './ways.ts';
 export { forestAt, plantTable, type TableTree, type TreeKind } from './forest.ts';
+export * from './naehte.ts';
 export * from './network.ts';
 export * from './places.ts';
 export * from './regions.ts';

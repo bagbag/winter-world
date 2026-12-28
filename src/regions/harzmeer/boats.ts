@@ -81,6 +81,9 @@ export const nutshell = moving<BoatState>({
   lamps: [lampAt(0, 1.68, 2.8, 4.5, 0.6)],
 });
 
+/** Der Rumpf als Teil, wenn sie fährt */
+export const nutshellHull = part({ name: 'rumpf', at: [0, 0, 0], base: nutshellBase, detail: nutshellDetail });
+
 /* ------------------------------------------------------------ Mehlkahn */
 /** Mehlschaufel als Lastkahn: hinten rund und hoch, vorn flach ausgezogen. t: 0 Heck … 1 Bug */
 const W = 1.95, L = 9.4;

@@ -24,8 +24,11 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 
 `src/audio/film` begleitet erzählte Folgen. Der Erzähler ruft `sound.folge`: welche Einstellung beginnt, ob es dunkel ist, ob angehalten wurde, wann Schluss ist. Mehr erfährt der Ton nicht, alles Übrige liest er aus der gezeigten Welt.
 
-- `szenen.ts`: was zu jeder Einstellung klingt. Klänge hängen an ihrem Beginn oder an einem Ereignis danach, nie an Sekunden. Was dort nicht steht, schweigt, auch Glocken, Durchsagen und Gespräche. Ein neues Kapitel braucht dort seine Einstellungen und seinen `VORRAT`.
+- `szenen.ts`: welche Folge welchen Ton hat; eine Einstellung heißt `eilig/1.2`. Jede Folge hat ihre eigene Datei.
+- `eilig.ts`: was zu jeder Einstellung klingt. Klänge hängen an ihrem Beginn oder an einem Ereignis danach, nie an Sekunden. Was dort nicht steht, schweigt, auch Glocken, Durchsagen und Gespräche. Ein neues Kapitel braucht dort seine Einstellungen und seinen `vorrat`.
 - `weise.ts`: Herrn Eiligs Melodie. Sie bleibt immer vor dem Grundton hängen, nur `schliesse` führt sie bis zum Ende. Das ist die Pointe der Geschichte, darum gehört sie nicht ins Notenheft `scores.ts`.
 - `uhren.ts`: die Uhren in seinem Schaufenster, verschieden oder alle im selben Takt.
+- `platte.ts`: Karussellplatte, Chor, das Schnurren und das Schlaflied. Platte und Chor laufen über Schnitte weiter, nie zusammen. Geht der Strom aus, leiert die Platte aus. Das Schlaflied singt seine Strophe unter dem Schlussbild zu Ende; erst eine andere Welt beendet es.
+- `filmton.ts`: führt Regie und hält die Bausteine der Szenen bereit, etwa `einmal`, `einmalImKapitel` und `stufen`. Damit klingt ein Augenblick genau einmal, auch wenn er mal vor und mal nach dem Schnitt liegt.
 
-Der Seufzer ist gerechnet (`laut` in `dsp.ts`), alles andere spielt mit den vorhandenen Aufnahmen.
+Seufzen, Gähnen, Schnarchen, Fiepen, Summen, das Geschenkband und der Pinsel sind gerechnet (`laut` und `summen` in `dsp.ts`), alles andere spielt mit den vorhandenen Aufnahmen. In 4.3 schweigt das Schnarchen gut drei Sekunden nach dem Text: Dann rufen die Kinder.

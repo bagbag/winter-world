@@ -46,7 +46,7 @@ export class World {
 
   /** `ringTrains`: Züge des Großen Rings, siehe regions/network.ts. Ohne Angabe ist der Ring leer. */
   constructor(ringTrains: readonly LineTrain[] = []) {
-    this.ring = new RingRail(ringTrains);
+    this.ring = new RingRail(ringTrains, this.rail);
     this.gates = [...this.rail.crossings, ...this.ring.gates];
   }
 
@@ -94,12 +94,13 @@ export class World {
     this.power.step(dt);
     this.events.step(dt);
     this.rail.step(dt);
-    this.ring.step(dt, this.rail.collecting);
+    this.ring.step(dt, this.rail.collecting, (i) => this.traffic.onCrossing(this.rail.crossings.length + i));
     this.workshop.step(dt);
     this.parcels.step(dt);
     this.traffic.step(dt);
     this.market.step(dt);
     this.people.step(dt);
+    this.ring.gaben?.step(dt, this);
     this.viewer.step(dt);
     this.cable += dt * 1.9 * this.power.level[4]!;
     // Zuletzt: Geschichten erzählen, was in diesem Schritt geschah.

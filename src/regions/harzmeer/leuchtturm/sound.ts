@@ -1,9 +1,10 @@
+import { strike } from '../../../audio/cues.ts';
 import { seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { manned } from '../../hear.ts';
 import { WINCH } from '../masse.ts';
 import { DOWN, UP, sandwinde } from '../zustand.ts';
-import { HUT, TOWER } from './masse.ts';
+import { HORN, HUT, TOWER } from './masse.ts';
 
 /** Dreht sich die Trommel gerade? */
 const turning = (t: number): boolean => (t > UP[0] && t < UP[1]) || (t > DOWN[0] && t < DOWN[1]);
@@ -11,6 +12,9 @@ const cranked = manned('harzmeer/leuchtturm:winde');
 /** Leuchtturm und Sandbank. Das Horn meldet sich nur bei Nebel und Sturm. */
 export const sound: SoundPlan = {
   kinds: { sandkurbel: seldom('knarren', 0.14, [0.7, 1.6], [0.7, 0.95]) },
+  cues: {
+    'ding:nebelhorn': (s, mal) => strike(s, [TOWER[0] + HORN[0], TOWER[1] + 1.8, TOWER[2] + HORN[1]], 16, 160, [['nebelhorn', 0, 0.5], ['möwe', 0.5, 0.3], ['möwe', 1.1, 0.25, 1.1], ...(mal % 3 ? [] : [['möwe', 1.5, 0.35, 1.3], ['möwe', 1.9, 0.3, 0.9]] as const)]),
+  },
   sounds: () => [
     { id: 'leuchtturm/brandung', kind: 'meer', at: [TOWER[0] + 4, TOWER[1], TOWER[2] + 8], near: 14, reach: 70, gain: 0.7 },
     { id: 'sandbank/kurbel', kind: 'sandkurbel', at: [WINCH[0] + 3.7, WINCH[1] + 1.2, WINCH[2]], near: 7, reach: 34, level: (w) => (turning(sandwinde(w).t) ? cranked(w) : 0) },

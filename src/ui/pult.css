@@ -233,11 +233,16 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .tafel > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stellpult .tafel :is(.fuge) { fill: #222b28; }
 .stellpult .tafel .kachel { fill: #3b4943; }
-.stellpult .tafel .gegend { fill: #56675e; fill-opacity: .4; stroke: #aeb5a4; stroke-opacity: .75; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.stellpult .tafel .g1 { fill: #73816f; }
-.stellpult .tafel .g2 { fill: #2b3833; }
+[data-land='stadt'] { --land: #7a5a45; } [data-land='streichholzwald'] { --land: #37523f; } [data-land='klemmenau'] { --land: #2c6350; } [data-land='gipsgebirge'] { --land: #7d858a; }
+[data-land='buecherkuppen'] { --land: #86714c; } [data-land='glutwinkel'] { --land: #7a3a30; } [data-land='wollweiden'] { --land: #67784f; } [data-land='vorlaeufig'] { --land: #47617e; } [data-land='harzmeer'] { --land: #5d6a5c; }
+.stellpult .tafel .gegend { fill: var(--land); fill-opacity: .82; stroke: var(--fuge); stroke-opacity: .7; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .stellpult .tafel .wasser { fill: #35608c; fill-opacity: .75; }
 .stellpult .tafel polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stellpult .tafel .straße { stroke: #d9c9a0; stroke-opacity: .6; stroke-width: 2; }
+.stellpult .tafel .stift { stroke-dasharray: 5 5; }
+.stellpult .tafel :is(.zahn, .seil) { stroke: var(--fuge); stroke-width: 5; }
+.stellpult .tafel .zahn.oben { stroke: var(--schrift); stroke-width: 3.5; stroke-dasharray: 2 3; stroke-linecap: butt; }
+.stellpult .tafel .seil.oben { stroke: var(--schrift); stroke-width: 1.5; }
 .stellpult .tafel .bett { stroke: var(--fuge); stroke-width: 7; }
 .stellpult .tafel .gleis { stroke: var(--schrift); stroke-width: 3; }
 .stellpult .tafel .züge polyline { stroke: var(--lampe); stroke-width: 7; filter: drop-shadow(0 0 4px var(--lampe)); }
@@ -245,22 +250,36 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .tafel .zeiger line { stroke: var(--schrift); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .stellpult .köpfe .bild { position: absolute; left: -.8125rem; top: -.8125rem; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--pult); border: 2px solid var(--schrift); overflow: hidden; pointer-events: none; }
 .stellpult .köpfe .bild svg.kopf { width: 1.5rem; height: 1.5rem; }
+.stellpult .halte .halt { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--pult); border: 2.5px solid var(--schrift); }
+.stellpult .halte .oben { position: absolute; left: .375rem; top: -.75rem; width: 1.5rem; height: 1.5rem; border-radius: 3px; background: var(--schrift); color: var(--fuge); box-shadow: 0 0 0 1px var(--fuge); }
+.stellpult .halte svg { display: block; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stellpult .hier { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--fuge); box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.stellpult .hier::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 40px; translate: 0 -50%; background: #ffffff80; clip-path: polygon(0 50%, 100% 0, 100% 100%); z-index: -1; }
 .stellpult .stellen { position: absolute; inset: 0; }
 .stellpult .region { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; }
 .stellpult .region > span { display: grid; justify-items: center; padding: 3px 7px 4px; border-radius: 2px; background: var(--pult); box-shadow: 0 0 0 1px var(--fuge); }
 .stellpult .region b { text-align: center; font-weight: 600; font-size: .9375rem; line-height: 1.05; }
 .stellpult .region .bild svg { width: 1.75rem; height: 1.75rem; }
-.stellpult .region .bild[hidden] + b { margin: 0 -4px; }
+.stellpult .region > span { position: relative; }
+.stellpult .region > .eng { display: flex; align-items: center; gap: 3px; padding: 2px 5px 3px 3px; }
+.stellpult .region > .eng b { font-size: .875rem; }
+.stellpult .region > .eng .bild svg { width: 1.125rem; height: 1.125rem; }
+.stellpult .region[aria-current] > span { box-shadow: 0 0 0 1px var(--fuge), 0 0 0 3px #fff; }
+.stellpult .region.los > span::after { content: ''; position: absolute; right: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--lampe); border: 2px solid var(--fuge); box-shadow: 0 0 7px var(--lampe); }
 @media (hover: hover) { .stellpult .region:hover { background: #ffb84a2e; } }
 .stellpult .region:active { background: #ffb84a55; }
 .stellpult .region:focus-visible { outline-offset: -4px !important; box-shadow: none !important; }
 .stellpult .ort:not(.band) { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; }
 .stellpult .ort .klein { min-width: 2.875rem; min-height: 2.875rem; padding: 0; justify-content: center; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
 .stellpult .ort .klein .bild svg { width: 1.75rem; height: 1.75rem; }
-.stellpult .ort b:not(.nurlaut) { max-width: 6.75rem; padding: 1px 5px; border-radius: 2px; background: var(--pult); font-size: .875rem; font-weight: 600; line-height: 1.1; }
-.stellpult .ort.wort { min-height: 2.75rem; align-content: center; }
-.stellpult .ort.wort b { padding-block: 3px; }
-.stellpult .weiche.wort b { color: var(--lampe); }
+.stellpult .ort b:not(.nurlaut) { min-width: min-content; max-width: 6.75rem; padding: 1px 5px; border-radius: 2px; background: var(--pult); font-size: .875rem; font-weight: 600; line-height: 1.1; }
+.stellpult .ort.eng { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+.stellpult .ort.eng .klein { min-width: 1.875rem; min-height: 1.875rem; border-width: 1px; }
+.stellpult .ort.eng .klein .bild svg { width: 1.5rem; height: 1.5rem; }
+.stellpult .ort.eng b { max-width: 5rem; padding-inline: 4px; text-align: left; }
+.stellpult .ort.stumm { justify-content: center; }
+.stellpult .ort.stumm .klein { min-width: 2.5rem; min-height: 2.5rem; }
+.stellpult .ort.stumm b { position: absolute; min-width: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .stellpult .weiche .klein { background: #171e1c; color: var(--lampe); }
 .stellpult .weiche[data-stand='1'] .klein .bild { scale: -1 1; }
 .stellpult .weiche[data-stand='2'] .klein .bild { rotate: 90deg; }
@@ -271,6 +290,9 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .liste section:first-of-type h3, .stellpult .liste [hidden] + section h3 { margin-top: 0; }
 .stellpult .liste .verdeckt { display: none; }
 .stellpult .liste .zeile { position: relative; }
+.stellpult .liste li { display: flex; align-items: center; }
+.stellpult .liste li .zeile { flex: 1; min-width: 0; }
+.stellpult .liste .mit { flex: none; }
 .stellpult .liste .schlitz { display: none; }
 .stellpult .liste .neu .schlitz { display: block; position: static; order: 3; flex: none; width: 1.375rem; height: 8px; margin-left: auto; background: none; }
 .stellpult .liste .neu .schlitz::after { position: static; display: block; margin: 0; }
@@ -456,6 +478,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }
   .stellpult .breit { display: none; }
+  .stellpult .startbild .derweil { display: none; }
   .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr)); padding: 4px; }
   .stellpult .leiste:not(.fotoleiste) .taste { min-height: 44px; min-width: 4.75rem; padding: 0 4px 2px 14px; justify-content: center; }
   .stellpult .leiste:not(.fotoleiste) .bild svg { width: 1.375rem; height: 1.375rem; }

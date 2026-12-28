@@ -24,6 +24,10 @@ export const world = (): W => {
   return w;
 };
 
+const { stand } = await import('../src/regions/harzmeer/fahrplan.ts');
+/** Im Boot, das dort ist, wo es der Uhr nach sein muss */
+export const unterwegs = (w: W, p: { x: number; z: number }): boolean => { const f = stand(w.hour); return Math.hypot(p.x - f.x, p.z - f.z) < 3.2; };
+
 export const until = (w: W, day: number, hour: number, each?: () => void): void => {
   for (let i = 0; w.day * 24 + w.hour < day * 24 + hour; i++) {
     w.step(1 / 30);
@@ -42,11 +46,11 @@ const atDoor = (x: number, z: number): boolean => Math.abs(x - TOWER[0]) < 0.6 &
 const offers = Object.values(life.districts).flatMap((l) => l?.offers ?? []);
 const SEATED = /:(stammtisch|wartebank|pause|kran)$/;
 /** Wirklich am Platz, nicht nur unterwegs dorthin oder beim Plaudern am Wegrand. Mit dem Banknachbarn plaudert man am Platz. */
-const present = (p: ReturnType<typeof own>[number]): boolean => {
+const present = (w: W, p: ReturnType<typeof own>[number]): boolean => {
   const aim = p.aim;
   if (!aim || (p.scene && p.scene.kind !== 'nachbarn') || p.pose === 'geh' || (SEATED.test(aim) && p.pose !== 'sitz')) return false;
   const room = offers.find((o) => o.id === aim)?.room;
-  return !Array.isArray(room) || aim.endsWith(':kran') || room.some((s) => Math.hypot(s.at[0] - p.x, s.at[1] - p.z) < 1.2);
+  return !Array.isArray(room) || aim.endsWith(':kran') || room.some((s) => Math.hypot(s.at[0] - p.x, s.at[1] - p.z) < 1.2) || unterwegs(w, p);
 };
 
 /** Von Mitternacht bis Mitternacht: Wer war wo, und stand jemand, wo keiner stehen kann? */
@@ -68,8 +72,8 @@ function day(w: W, d: number): Map<string, number> {
       if (!p.visible || p.alpha < 0.9) continue;
       const at = `${p.name} bei ${p.x.toFixed(1)}, ${p.z.toFixed(1)} um ${w.hour.toFixed(0)} Uhr`;
       if (!INSIDE.test(p.name) && !atDoor(p.x, p.z) && solid.some((b) => inRect(b, p.x, p.z, 0.05))) wrong.add(`${at}: steckt in einem Bau`);
-      if (p.y < -5.95) wrong.add(`${at}: steht unter Wasser`);
-      if (present(p)) tick(`${p.name} ${p.aim}`);
+      if (p.y < -5.95 && !unterwegs(w, p)) wrong.add(`${at}: steht unter Wasser`);
+      if (present(w, p)) tick(`${p.name} ${p.aim}`);
       if (p.aim === 'harzmeer/hafen:wartebank' && p.pose === 'sitz') bench.push(p.name);
       if (p.aim === 'harzmeer/hafen:kran' && p.pose === 'sitz') {
         const c = Math.cos(p.goal), s = Math.sin(p.goal);
@@ -78,7 +82,7 @@ function day(w: W, d: number): Map<string, number> {
       if (p.name.endsWith('Quast') && p.y > TOWER[1] + GALLERY_Y - 0.2) tick('Galerie');
       if (p.name.endsWith('Quast') && p.pose === 'wink' && w.people.visits.at('harzmeer/hafen:turmgruß').length) tick('Gruß');
     }
-    const table = own(w).filter((p) => p.aim === 'harzmeer/hafen:stammtisch' && present(p));
+    const table = own(w).filter((p) => p.aim === 'harzmeer/hafen:stammtisch' && present(w, p));
     if (table.length === 2) tick('Mittag zu zweit');
     if (craneRuns(w)) {
       tick('Kran läuft');
@@ -97,13 +101,13 @@ export const harbourDay = (start: number): Promise<void> => test(`Harzmeer ab ${
   w.hour = start;
   until(w, w.day, start + 0.5);
   const seen = day(w, w.day), spent = (name: string, offer: string): number => [...seen].find(([k]) => k.includes(name) && k.endsWith(`:${offer}`))?.[1] ?? 0;
-  for (const [name, offer] of [['Poller', 'aufsicht'], ['Poller', 'stammtisch'], ['Swantje', 'nussschale'], ['Swantje', 'stammtisch'], ['Swantje', 'turmgruß'], ['Kranich', 'kran'], ['Hinnerk', 'stapel-links'], ['Jannes', 'stapel-rechts'], ['Jannes', 'pause'], ['Fiete', 'hüpfen'], ['Sprotte', 'ausschank'], ['Ebbe', 'wartebank'], ['Flut', 'wartebank'], ['Quast', 'wache'], ['Prise', 'winde'], ['Prise', 'haufen'], ['Prise', 'steg']] as const)
-    if (!(start && name === 'Ebbe')) assert.ok(spent(name, offer) > 20, `${name} war kaum bei „${offer}“ (${spent(name, offer)}), Start ${start} Uhr`);
+  for (const [name, offer] of [['Poller', 'aufsicht'], ['Poller', 'stammtisch'], ['Swantje', 'nussschale'], ['Swantje', 'stammtisch'], ['Swantje', 'turmgruß'], ['Ebbe', 'morgenfahrt'], ['Flut', 'abendfahrt'], ['Fiete', 'schiffsjunge'], ['Kranich', 'kran'], ['Hinnerk', 'stapel-links'], ['Jannes', 'stapel-rechts'], ['Jannes', 'pause'], ['Fiete', 'hüpfen'], ['Sprotte', 'ausschank'], ['Ebbe', 'wartebank'], ['Flut', 'wartebank'], ['Quast', 'wache'], ['Prise', 'winde'], ['Prise', 'haufen'], ['Prise', 'steg']] as const)
+    if (!(start && offer === 'morgenfahrt')) assert.ok(spent(name, offer) > 20, `${name} war kaum bei „${offer}“ (${spent(name, offer)}), Start ${start} Uhr`);
   assert.ok((seen.get('Mittag zu zweit') ?? 0) > 30, `Poller und Swantje essen kaum zusammen (${seen.get('Mittag zu zweit')})`);
   // Ein Schlag alle halbe Sekunde, eine Stunde hat 27,5 Sekunden.
   assert.ok(seen.get('Kran läuft')! > SHIFTS.reduce((n, [a, b]) => n + b - Math.max(a, start + 0.5), 0) * 55 * 0.9, `Der Kran steht zu oft (${seen.get('Kran läuft')})`);
   assert.ok(seen.get('Winde läuft')! > 200, `Die Winde steht zu oft (${seen.get('Winde läuft')})`);
   assert.ok(seen.get('Galerie')! > 200, 'Quast wacht auf der Galerie');
   assert.ok(seen.get('Gruß')! > 5, 'Abends winken Quast und Swantje zur selben Zeit');
-  assert.ok(own(w).filter((p) => !/Quast|Prise/.test(p.name)).every((p) => p.x < 40 && p.z > 75 && p.z < 94), 'niemand geht ans falsche Ufer');
+  assert.ok(own(w).filter((p) => !/Quast|Prise/.test(p.name)).every((p) => unterwegs(w, p) || (p.x < 101 && p.z > 75 && p.z < 94)), 'niemand geht ans falsche Ufer, das Maßband endet bei 100');
 });

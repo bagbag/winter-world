@@ -50,4 +50,14 @@ export default {
   'Wegweiser': null,
   'Der Stiefel': null,
   'Leimflasche': null,
+  // Zwei Zeilen auf dem Holzschild im Leimsee
+  'BETRETEN': 'NO',
+  'VERBOTEN': 'ENTRY',
+  'An der Zwinge drehen': 'Turn the clamp',
+  'Jemand hat an der Schraubzwinge gedreht. Vorläufig hält trotzdem, vorläufig.': 'Somebody turned the big clamp. Fornow is still holding, for now.',
+  'Fester geht es nicht. Bürgermeisterin Skizze hat das Knarren bis ins Rathaus gehört.': 'It won’t go any tighter. Mayor Sketch heard the creaking all the way from the town hall.',
+  'Knarz! Plopp! Da hüpft sogar der Aufzug.': 'Creak! Pop! Even the lift jumps.',
+  'Knarz! Nicht drehen, steht da. Jetzt kommt noch mehr Leim.': 'Creak! Do not turn, it says. Now there’s even more glue.',
+  'Knarz! Alle schauen, ob noch alles hält. Es quillt nur ein wenig Leim.': 'Creak! Everyone checks that it’s all still holding. Just a little glue oozing out.',
+  'Knarz! Es hält noch alles. Nur ein wenig Leim quillt heraus.': 'Creak! It’s all still holding. Just a little glue oozing out.',
 } satisfies Texte;

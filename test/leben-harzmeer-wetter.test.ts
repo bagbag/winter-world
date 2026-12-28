@@ -1,12 +1,13 @@
+// Rechenzeit: 25 s, simuliert ganze Tage
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { own, until, who, world } from './leben-harzmeer-welt.ts';
+import { own, until, unterwegs, who, world } from './leben-harzmeer-welt.ts';
 
 // Erst die Region eintragen, dann entsteht die Welt.
 const { quarterOf } = await import('../src/world/layout.ts');
 const { craneRuns } = await import('../src/regions/harzmeer/hafen/dienst.ts');
 
-test('Harzmeer: Bei Nebel singt Swantje, bei Sturm ist der Kai leer, und Poller bringt nachts den Strom zurück', () => {
+test('Harzmeer: Bei Nebel singt Swantje, bei Sturm ist der Kai leer, nur das Boot fährt seinen Umlauf zu Ende, und Poller bringt nachts den Strom zurück', () => {
   const w = world(), q = quarterOf('harzmeer');
   w.weather.auto = false;
   w.hour = 8;
@@ -16,7 +17,7 @@ test('Harzmeer: Bei Nebel singt Swantje, bei Sturm ist der Kai leer, und Poller 
   assert.ok(sung);
   w.weather.set('sturm', 999);
   until(w, w.day, 11.7);
-  assert.deepEqual(own(w).filter((p) => p.visible && !p.name.endsWith('Sprotte')).map((p) => p.name), []);
+  assert.deepEqual(own(w).filter((p) => p.visible && !p.name.endsWith('Sprotte') && !unterwegs(w, p)).map((p) => p.name), []);
   assert.ok(!craneRuns(w));
   w.weather.set('klar', 9999);
   assert.ok(!craneRuns(w), 'Nach dem Sturm wartet der Kran auf seine Führerin');

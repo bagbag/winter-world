@@ -21,4 +21,10 @@ export default {
   'Stuckbogen Oberputz': null,
   'Klecksrutsche': null,
   'Hakens Wagen': null,
+  'Klappe im Berg': 'Hatch in the mountain',
+  'An den Berg klopfen': 'Knock on the mountain',
+  'Klopf, klopf, klopf. Es klopft von innen zurück!': 'Knock, knock, knock. Something knocks back from inside!',
+  'Klopf, klopf, klopf, ganz leise. Im Berg ist noch jemand wach.': 'Knock, knock, knock, very softly. Somebody in there is still awake.',
+  'Es klopft zurück. Drinnen lacht jemand.': 'It knocks back. Somebody inside is giggling.',
+  'Drinnen seufzt jemand: „Ja doch, wir schieben ja schon!“': 'Somebody inside sighs: “All right, all right, we are pushing!”',
 } satisfies Texte;

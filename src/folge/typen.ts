@@ -7,7 +7,13 @@ import type { World } from '../sim/world.ts';
  * die für jedes Kapitel frisch beginnt. Texte stehen hier deutsch, das Englische daneben in `<datei>.en.ts` (docs/sprache.md).
  * Alle Zeiten sind Sekunden der Filmwelt. Wird angehalten, steht auch diese Uhr.
  */
-export type Folge = { readonly id: string; readonly titel: string; readonly kapitel: readonly Kapitel[] };
+export type Folge = {
+  /** Steht nach außen vor jeder Kennung: Kapitel „eilig/1“, Einstellung „eilig/1.1“. Ändert sich nie: Gemerktes und Ton hängen daran. */
+  readonly id: string;
+  readonly titel: string;
+  readonly bild: FolgeBild;
+  readonly kapitel: readonly Kapitel[];
+};
 
 export type Kapitel = {
   /** Zugleich die Nummer im Drehbuch: „1“ */
@@ -18,10 +24,14 @@ export type Kapitel = {
   readonly einstieg: string | null;
   /** Anfangslage der frischen Welt: Uhrzeit, Wetter, Wünsche */
   readonly lage: (w: World) => void;
-  /** So viel wird vor dem ersten Bild unsichtbar vorgerechnet. */
+  /** So viel wird vor dem ersten Bild unsichtbar vorgerechnet, damit ringsum Leben ist. Die Geschichte darf nicht davon abhängen. */
   readonly vorlauf: number;
-  /** Vor jedem Schritt, auch im Vorlauf: Auslöser zu festen Zeiten von `w.time` */
-  readonly ablauf?: (w: World) => void;
+  /** Stellt nach dem Vorlauf die Hauptfiguren bereit (aufstellung.ts). */
+  readonly aufstellung: (w: World) => void;
+  /** Vor jedem Schritt ab dem ersten Bild, `t` Sekunden danach: Auslöser zu festen Zeiten */
+  readonly ablauf?: (w: World, t: number) => void;
+  /** Jeder Schnitt wird eine kurze Blende. */
+  readonly blendet?: true;
   readonly einstellungen: readonly Einstellung[];
 };
 
@@ -68,7 +78,7 @@ export type Ersatz =
  * Eine Welt, die im Hintergrund vorgerechnet wird, hört er nie. Was dort schon begonnen hat, liest er bei `einstellung` aus ihrem Zustand.
  */
 export interface FolgeTon {
-  /** Genau einmal je Einstellung, im Augenblick, in dem das Bild aufgeht; auch bei „Noch einmal“ und beim Springen */
+  /** `id` samt Folge: „eilig/1.1“. Genau einmal je Einstellung, im Augenblick, in dem das Bild aufgeht; auch bei „Noch einmal“ und beim Springen */
   einstellung(id: string, w: World, ersatz: boolean): void;
   /** true: Es ist dunkel, und die gezeigte Welt eilt voraus. Ihre Ereignisse kommen weiter an, sollen aber nicht klingen. */
   blende(an: boolean): void;

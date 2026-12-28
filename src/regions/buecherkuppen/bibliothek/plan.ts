@@ -1,8 +1,8 @@
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt } from '../ort.ts';
-import { STAND } from './masse.ts';
+import { STAND, STARTHEBEL } from './masse.ts';
 
-const { bibliothek: B, schule: S } = STAND;
+const { bibliothek: B, schule: S, fliegerrampe: R } = STAND, [hx, hz] = punkt(R, STARTHEBEL.x, STARTHEBEL.z + 0.5);
 /** Bibliothek und Schule. Ort, Weg und Grundfläche der Fliegerrampe stehen im Plan der Papiermühle, auf deren Grund sie steht. */
 export const plan: Content = {
   // Das Schulhaus selbst; die Tür liegt vor dem Vorbau.
@@ -20,6 +20,7 @@ export const plan: Content = {
       { a: 'eingang', b: 'schultor', mid: [[-287, -130.3], [-292, -128.6]] }, { a: 'schultor', b: 'schulhof' }, { a: 'schulhof', b: 'tür:dorfschule' },
     ],
   },
+  things: [{ kind: 'griff', id: 'ding:flieger', place: 'ort:fliegerrampe', name: 'Starthebel', verb: 'Papierflieger starten', sign: 'buch', at: { x: hx, y: R.y + STARTHEBEL.y + 1.1, z: hz }, reach: 1.6, brass: true }],
   places: [
     place('bibliothek', 'Bibliothek Stille Auflage', 'Bitte leise. Berichtigt: sehr leise.', 'buch', B, 4, 1, 28),
     place('dorfschule', 'Dorfschule Eselsohr', 'Eins und eins ist zwei. Ungefähr. Geprüft von Bruder Fußnote.', 'glocke', S, 3, 2),

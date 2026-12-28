@@ -111,6 +111,7 @@ export default {
   'Lieferplatz': null,
   'Rahmen Kleinteile': null,
   'Bleistiftkran': null,
+  'Vorläufiger Mond': null,
   'Letzter Bauplatz': null,
   'Drahtgeflecht am Rand': null,
 } satisfies Texte;

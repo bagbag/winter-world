@@ -106,6 +106,8 @@ export type Katzenstand = {
   readonly blick: Readonly<Partial<Record<Ziel, number>>>;
   /** Schreck 0…1: Ohren, Pupillen */
   readonly schreck: number;
+  /** Geht auf dem schmalen Rahmen: Unter dem Leib liegt keine Fläche für einen Schatten. */
+  readonly schmal?: boolean;
 };
 
 const mix = (a: readonly number[], b: readonly number[], t: number): number[] => a.map((v, i) => lerp(v, b[i]!, t));
@@ -227,9 +229,12 @@ export function besuch(t: number, art: Besuchsart): Katzenstand | null {
   return { haltung: h, ort: [x, y], weg: -x, blick, schreck };
 }
 
+const LANG = 8, BODENZEIT = 0.68;
+/** Weg von einem Tritt zum nächsten */
+export const SCHRITT = LANG / BODENZEIT / 2;
 /** Sohle beim Gehen: Versatz nach vorn und Hub. Am Boden bleibt sie stehen, wo sie steht. */
 export function tritt(weg: number, phase: number): readonly [vor: number, hoch: number] {
-  const LANG = 8, BODENZEIT = 0.68, runde = LANG / BODENZEIT;
+  const runde = LANG / BODENZEIT;
   const f = ((((weg / runde + phase) % 1) + 1) % 1);
   if (f < BODENZEIT) return [LANG / 2 - f * runde, 0];
   const s = (f - BODENZEIT) / (1 - BODENZEIT);

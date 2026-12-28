@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert ganze Tage
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RegionLife } from '../src/regions/contract.ts';
@@ -15,7 +16,7 @@ const life: RegionLife = (lives.streichholzwald = (await import('../src/regions/
 const { floorAt } = await import('../src/world/layout.ts');
 const { World: Welt } = await import('../src/sim/world.ts');
 const { network } = await import('../src/regions/network.ts');
-const { haltZeit } = await import('../src/regions/streichholzwald/land/haltzeit.ts');
+const { haltZeit } = await import('../src/regions/haltzeit.ts');
 const { kran, werk } = await import('../src/regions/streichholzwald/saegewerk/life.ts');
 const { eimerFort, glocke } = await import('../src/regions/streichholzwald/feuerwache/life.ts');
 const { kofferDa, last } = await import('../src/regions/streichholzwald/kragenknopf/life.ts');
@@ -90,7 +91,7 @@ test('Haspel kurbelt am Kran, solange der Lange Samstag in Span hält, und sonst
   w.weather.set('klar', 1e9);
   let halte = 0, vorher = -1;
   run(w, 8, 18, () => {
-    const t = haltZeit(w), amKran = w.people.visits.at('streichholzwald/saegewerk:kran').includes(haspel), kurbelt = amKran && haspel.pose === 'arbeit';
+    const t = haltZeit(w, 'ort:span'), amKran = w.people.visits.at('streichholzwald/saegewerk:kran').includes(haspel), kurbelt = amKran && haspel.pose === 'arbeit';
     if (t >= 0 && vorher < 0) halte++;
     vorher = t;
     // Ab Sekunde 0,8 bewegt sich der Kran, wenn sie arbeitet (land/build.ts).

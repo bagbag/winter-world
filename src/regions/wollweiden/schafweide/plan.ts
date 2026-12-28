@@ -1,10 +1,13 @@
 import type { Content } from '../../contract.ts';
 import { place, von, wohnung } from '../ort.ts';
+import { MITTE, TAGSÜBER } from './masse.ts';
 
 const WAGEN = [-238.5, 173.5, -0.3] as const, amWagen = von(...WAGEN);
 /** Drei Stufen vom Wagen auf die Wiese, 0,4 tief */
 const stufen = (x: number, z: number): number => { const lx = (x - WAGEN[0]) * Math.cos(WAGEN[2]) - (z - WAGEN[1]) * Math.sin(WAGEN[2]); return 1.41 - 0.3 * Math.min(2, Math.max(0, Math.floor((lx - 2.68) / 0.4))); };
 
+/** Bommelhöhe über der Weide. Dort stehen sie bei Tag wie bei Nacht. */
+const schafe = TAGSÜBER.map((p) => ({ x: MITTE[0] + p.at[0], y: 1.1, z: MITTE[1] + p.at[1] }));
 /** Grundflächen zu den Bauwerken in index.ts. Unter der Mütze gehen die Schafe ein und aus. */
 export const plan: Content = {
   blocks: [
@@ -33,4 +36,5 @@ export const plan: Content = {
     place('schafweide', 'Zwirns Schafweide', 'Vierzehn Bommeln, sagt Zwirn. Weiter als neun kommt er beim Zählen selten.', 'garn', [-262, 1.5, 171], 1),
     place('schaeferwagen', 'Zwirns Wagen', 'Das Abendessen steht noch da. Es ist von gestern.', 'haus', [-238.5, 2.5, 173.5], 2),
   ],
+  things: [{ kind: 'griff', id: 'ding:schafherde', place: 'ort:schafweide', name: 'Zwirns Schafe', verb: 'Ein Schaf anstupsen', sign: 'garn', at: schafe[0]!, also: schafe.slice(1), reach: 1, brass: false }],
 };

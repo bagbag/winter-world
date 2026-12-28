@@ -1,10 +1,12 @@
-import type { FilmChapter, FolgeState, ViewEvent } from '../contract.ts';
+import type { FilmChapter, FilmEpisode, FolgeBild, FolgeState, ViewEvent } from '../contract.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { KAPITELBILDER, SCHLUSSBILDER } from './folge-bilder.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Ui } from './shell.ts';
 
-type Rest = { readonly words: string | null; readonly lead: string | null; readonly stage: FolgeState; readonly wall: boolean; readonly entry: boolean };
+/** Was an der Wand hängt. `episode`: die Kapitel dieser Folge, null: alle Folgen. `from`: Zurück führt wieder zu allen Folgen. */
+type Wall = { readonly episode: string | null; readonly from: boolean };
+type Rest = { readonly words: string | null; readonly lead: string | null; readonly stage: FolgeState; readonly wall: Wall | null; readonly entry: boolean };
 
 /** Alles, was man vom Film in Kapiteln bedient: Papierstreifen, Kapitelwand, Einstieg und Schluss. */
 export class Folge {
@@ -31,7 +33,7 @@ export class Folge {
   /** Ein Eintrag im Verlauf des Browsers, damit die Zurück-Taste des Handys anhält statt die Seite zu verlassen */
   private entry = false;
   private leaving = false;
-  wall = false;
+  private open: Wall | null = null;
 
   constructor(ui: Ui, rest: Rest | undefined, signal: AbortSignal) {
     this.ui = ui;
@@ -61,11 +63,11 @@ export class Folge {
       this.lead = rest.lead;
       this.stage = rest.stage;
       this.entry = rest.entry;
-      if (rest.wall) this.openWall();
+      if (rest.wall) this.hang(rest.wall);
     }
   }
   get rest(): Rest {
-    return { words: this.said, lead: this.lead, stage: this.stage, wall: this.wall, entry: this.entry };
+    return { words: this.said, lead: this.lead, stage: this.stage, wall: this.open, entry: this.entry };
   }
   private get state(): FolgeState | null {
     const m = this.ui.view.mode();
@@ -74,6 +76,13 @@ export class Folge {
   private get chapter(): string {
     const m = this.ui.view.mode();
     return m.kind === 'folge' ? m.chapter : '';
+  }
+  get wall(): boolean {
+    return this.open !== null;
+  }
+  /** Die laufende Folge */
+  private get episode(): FilmEpisode | undefined {
+    return this.ui.view.episodes().find((f) => f.chapters.some((c) => c.id === this.chapter));
   }
   get active(): boolean {
     return this.state !== null;
@@ -91,8 +100,9 @@ export class Folge {
     else return;
     this.tick();
   }
+  /** Die laufende Geschichte von vorn, sonst die erste */
   start(): void {
-    const first = this.ui.view.chapters()[0];
+    const first = (this.episode ?? this.ui.view.episodes()[0])?.chapters[0];
     if (first) this.jump(first.id);
   }
   private jump(id: string): void {
@@ -119,9 +129,10 @@ export class Folge {
     this.mark();
     this.hold(this.state !== 'hält');
   }
-  /** Escape und Zurück-Taste: Wand zu, sonst anhalten, sonst hinaus. */
+  /** Escape und Zurück-Taste: von den Kapiteln zu den Folgen, Wand zu, sonst anhalten, sonst hinaus. */
   back(): void {
-    if (this.wall) this.closeWall();
+    if (this.open?.from) this.hang({ episode: null, from: false });
+    else if (this.wall) this.closeWall();
     else if (this.state === 'schluss') this.leave(false);
     else if (this.state === 'hält') this.leave(true);
     else if (this.active) this.hold(true);
@@ -137,16 +148,21 @@ export class Folge {
     this.leaving = true;
     history.back();
   }
+  /** Mitten im Film dessen Kapitel, sonst erst die Wahl der Folge, wenn es mehrere gibt */
   openWall(): void {
-    const { view } = this.ui;
+    const all = this.ui.view.episodes(), now = this.state === 'schluss' ? undefined : this.episode;
+    this.hang({ episode: (now ?? (all.length > 1 ? undefined : all[0]))?.id ?? null, from: false });
+  }
+  private hang(open: Wall): void {
+    const { view } = this.ui, all = view.episodes(), f = all.find((q) => q.id === open.episode);
     if (this.active && this.state !== 'hält' && this.state !== 'schluss') this.hold(true);
     this.mark();
-    this.wall = true;
+    this.open = open;
     const foot = (pic: IconName, word: string, run: () => void) => h('button', { type: 'button', class: 'druck', onclick: run }, drawing(icon(pic)), h('span', {}, word));
     this.wallEl.replaceChildren(
-      h('h2', {}, 'Die Nacht, in der der Zug wartete'),
-      h('div', { class: 'leine' }, ...view.chapters().map((c) => this.card(c))),
-      h('div', { class: 'wandfuß' }, ...(!this.active
+      h('h2', {}, f?.title ?? 'Welche Geschichte?'),
+      h('div', { class: `leine${f ? '' : ' folgen'}` }, ...(f ? f.chapters.map((c) => this.card(c)) : all.map((q) => this.cover(q)))),
+      h('div', { class: 'wandfuß' }, !!f && all.length > 1 && foot('filme', 'Alle Filme', () => this.hang({ episode: null, from: false })), ...(!this.active
         ? [foot('film', 'Nur zusehen', () => { this.leave(false); view.order({ kind: 'film' }); }), foot('zu', 'Schließen', () => this.leave(false))]
         : [this.state !== 'schluss' && foot('läuft', 'Weiter', () => { this.closeWall(); this.flip(); }), foot('tisch', 'In meine Welt', () => this.leave(false))].filter((b) => b !== false))),
     );
@@ -155,8 +171,8 @@ export class Folge {
     (this.wallEl.querySelector<HTMLElement>('[aria-current]') ?? this.wallEl.querySelector<HTMLElement>('.kapitel'))?.focus({ preventScroll: true });
   }
   private closeWall(stays = false): void {
-    if (!this.wall) return;
-    this.wall = false;
+    if (!this.open) return;
+    this.open = null;
     this.wallEl.hidden = true;
     this.shown = '';
     if (!this.active && !stays) this.unmark();
@@ -164,18 +180,29 @@ export class Folge {
     (this.state === 'schluss' ? this.endEl.querySelector('button') : this.active ? this.play : null)?.focus({ preventScroll: true });
   }
   private card(c: FilmChapter): HTMLElement {
-    const now = c.id === this.chapter && this.state !== 'schluss', seen = this.ui.memory.film.seen.includes(c.id);
-    return h('button', { type: 'button', class: `kapitel${seen ? ' gesehen' : ''}`, 'aria-current': now && 'true', 'aria-label': now ? `${c.title}, läuft gerade` : seen ? `${c.title}, schon gesehen` : c.title, onclick: () => this.jump(c.id) },
-      h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, drawing(KAPITELBILDER[c.picture], 'motiv')), h('span', { class: 'name' }, c.title));
+    return this.sheet(c, c.id === this.chapter, this.saw(c), () => this.jump(c.id));
+  }
+  private cover(f: FilmEpisode): HTMLElement {
+    return this.sheet(f, f === this.episode, f.chapters.every((c) => this.saw(c)), () => this.hang({ episode: f.id, from: true }));
+  }
+  private saw(c: FilmChapter): boolean {
+    return this.ui.memory.film.seen.includes(c.id);
+  }
+  private sheet({ title, picture }: FilmChapter | FilmEpisode, runs: boolean, seen: boolean, run: () => void): HTMLElement {
+    const now = runs && this.state !== 'schluss';
+    return h('button', { type: 'button', class: `kapitel${seen ? ' gesehen' : ''}`, 'aria-current': now && 'true', 'aria-label': now ? `${title}, läuft gerade` : seen ? `${title}, schon gesehen` : title, onclick: run },
+      h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, drawing(KAPITELBILDER[picture], 'motiv')), h('span', { class: 'name' }, title));
   }
   private end(): void {
-    const all = this.ui.view.chapters();
+    const all = this.ui.view.episodes(), many = all.length > 1, { chapters } = this.episode ?? all[0]!;
+    // Immer vier Felder, auch wenn es erst zwei oder drei Bilder gibt.
+    const four = (l: readonly { readonly picture: FolgeBild }[]) => [0, 1, 2, 3].map((i) => KAPITELBILDER[l[i < l.length ? i : 3 - i]!.picture]);
     const big = (pics: readonly string[], word: string, run: () => void) => h('button', { type: 'button', class: 'kapitel', onclick: run },
       h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, h('span', { class: `motiv${pics.length > 1 ? ' viele' : ''}`, 'aria-hidden': 'true' }, ...pics.map((p) => drawing(p))), h('span', { class: 'name' }, word)));
     this.endEl.replaceChildren(h('div', { class: 'leine' },
       // „Noch einmal“ heißt hier: die ganze Geschichte. Das letzte Kapitel allein findet man bei den Kapiteln.
       big([SCHLUSSBILDER.nochmal], 'Noch einmal', () => this.start()),
-      all.length > 1 && big(all.slice(0, 4).map((c) => KAPITELBILDER[c.picture]), 'Kapitel', () => this.openWall()),
+      many ? big(four(all), 'Filme', () => this.openWall()) : chapters.length > 1 && big(four(chapters), 'Kapitel', () => this.openWall()),
       big([SCHLUSSBILDER.welt], 'In meine Welt', () => this.leave(false))));
   }
   tick(): void {
@@ -210,7 +237,7 @@ export class Folge {
     text(this.toggle.lastElementChild as HTMLElement, words ? 'Text aus' : 'Text an');
     this.words.hidden = !words;
     text(this.words, (this.stage === 'läuft' ? this.said : this.stage === 'einstieg' ? this.lead : null) ?? '');
-    const c = this.ui.view.chapters().find((q) => q.id === this.chapter);
+    const c = this.episode?.chapters.find((q) => q.id === this.chapter);
     if (c && this.shown !== c.id) {
       this.shown = c.id;
       for (const e of [this.stamp, this.thumb, this.leadPic]) e.replaceChildren(drawing(KAPITELBILDER[c.picture]));

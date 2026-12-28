@@ -5,9 +5,12 @@ import { Path, meets, pose, type XZ } from '../../core/path.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { plots } from '../../regions/all-plots.ts';
 import { bridgeLink, bridgePier } from '../../regions/harzmeer/bridge.ts';
+import { KANTE } from '../../regions/harzmeer/kante/masse.ts';
 import { flaschenbuerste, streichholz } from '../../regions/streichholzwald/trees.ts';
+import { aufNaht } from '../../regions/naehte/wald.ts';
 import { kahl } from '../../regions/streichholzwald/wald.ts';
-import { WORKSHOP, TOWN_X, TOWN_Z, heightAt, quarterOf, walk } from '../../world/layout.ts';
+import { FEST, SCHAF } from '../../sim/traffic.ts';
+import { LINK_IN, LINK_OUT, WORKSHOP, TOWN_X, TOWN_Z, heightAt, lanes, quarterOf, walk } from '../../world/layout.ts';
 import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, plantTable, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
 import { built, regionHeight, roadsAcross } from '../../world/terrain.ts';
 import { COPPER, copperLines, copperPads, offRoad, pieces, silk, thinLines } from '../../world/table/copper.ts';
@@ -17,11 +20,12 @@ import { fichte, saeule, tanne } from '../flora/conifers.ts';
 import type { Tree, TreeShape } from '../forest.ts';
 import { Geo } from '../geo.ts';
 import type { Chart, GroundMaps } from '../maps.ts';
-import { layTrack } from '../rolling/trackwork.ts';
+import { layTrack, ringTrack } from '../rolling/trackwork.ts';
 import { buildBooks, buildCottages, buildHalfHill, buildLandmarks } from './bodies.ts';
 import { buildEdges } from './edges.ts';
 import { buildBench } from './props.ts';
 import { buried } from './roehren.ts';
+import { buildStops } from './stops.ts';
 
 /** Einfache Häuser stehen nur, bis die Areale ihrer Region da sind. */
 const homes = cottages.filter((c) => !plans[c.region]);
@@ -39,7 +43,7 @@ const onPath = (x: number, z: number): boolean => legs.some(([[ax, az], [bx, bz]
 });
 /** Wald außerhalb der Stadt; `first` ist die Nummer der ersten Form aus `landShapes`. Grundstücke und Fußwege bleiben frei. */
 export const landTrees = (first: number): Tree[] =>
-  plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z))
+  plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z) || aufNaht(x, z))
     .map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
 
 /** Bodenarten, Gleisbett und Landstraßen */
@@ -73,9 +77,16 @@ export function paintLand(c: Chart): void {
   if (built.has('buecherkuppen')) c.band(RIBBON, RIBBON_HALF * 2, 'kupfer');
   if (built.has('wollweiden')) for (const l of pieces(CREEK, offRoad)) c.band(l, CREEK_HALF * 2, 'strich');
   along(ring, (x, z) => ringHere(built, x, z) && inSpan(x, z)?.kind !== 'brücke' && !buried(x, z), (l) => c.band(l, 3.6, 'kies'));
+  for (const l of [LINK_IN, LINK_OUT]) c.band(Array.from(l.path.xs, (x, i): XZ => [x, l.path.zs[i]!]), 3.4, 'kies');
   landRoads.forEach((r, i) => {
     if (!r.pencil) along(roadsAcross[i]!, (x, z) => built.has(regionAt(x, z)), (l) => c.band(l, 4.2, 'straße'));
   });
+  // Wo Wagen abbiegen, ist die Ecke mit befestigt.
+  for (const { conn, land, path } of lanes) if (conn && land) along(path, (x, z) => built.has(regionAt(x, z)), (l) => c.band(l, 2.6, 'straße'));
+  for (const { lane, s, lat } of [...FEST, ...SCHAF]) {
+    const from = lane.path.at(s - 2.4, pose(), lat), to = lane.path.at(s + 2.4, pose(), lat);
+    if (built.has(regionAt(from.x, from.z))) c.band([[from.x, from.z], [to.x, to.z]], 3, 'straße');
+  }
   // Fußwege, wo ihre Region ihnen einen Belag gibt. Als Farbe im Boden folgen sie jedem Gelände.
   for (const [a, b] of legs) {
     const key = regionAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), trail = plans[key]?.trail;
@@ -95,15 +106,16 @@ export function paintLand(c: Chart): void {
 /** Alles Feste, samt den Schnittkanten zum Ausschnitt aus `edgeCut` */
 export function landBodies(): Geo {
   const g = new Geo();
-  buildEdges(g, regionHeight, built, [{ z: TOWN_Z, x0: WORKSHOP.x0, x1: WORKSHOP.wingX, y0: WORKSHOP.y0, y1: WORKSHOP.wingY }, { z: TOWN_Z, x0: WORKSHOP.wingX, x1: WORKSHOP.x1, y0: WORKSHOP.y0, y1: WORKSHOP.y1 }]);
+  buildEdges(g, regionHeight, built, [...(plans.harzmeer ? KANTE.map(([x0, x1]) => ({ z: TOWN_Z, x0, x1, y0: -99, y1: 99 })) : []), { z: TOWN_Z, x0: WORKSHOP.x0, x1: WORKSHOP.wingX, y0: WORKSHOP.y0, y1: WORKSHOP.wingY }, { z: TOWN_Z, x0: WORKSHOP.wingX, x1: WORKSHOP.x1, y0: WORKSHOP.y0, y1: WORKSHOP.y1 }]);
   if (built.has('buecherkuppen')) buildBooks(g);
   if (built.has('vorlaeufig')) buildHalfHill(g, regionHeight);
   const o = pose();
-  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, cuts: [], skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z)) }, g, 31);
+  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, ...ringTrack, skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z)) }, g, 31);
   buildCottages(g, regionHeight, built, homes);
   buildLandmarks(g, regionHeight, built, new Set(plans.streichholzwald ? ['schachtel'] : []));
   for (const { key } of REGIONS) if (key !== 'stadt' && !built.has(key)) buildBench(g, key);
   if (built.has('harzmeer') && !plans.harzmeer) bridge(g);
+  buildStops(g);
   return g;
 }
 /** Bis das Areal sie baut, steht die Zollstockbrücke hier in ihrer groben Form: Sonst schwebte der Ring über dem Meer. */

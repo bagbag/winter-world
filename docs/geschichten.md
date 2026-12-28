@@ -43,12 +43,13 @@ Hohes steht im Norden und in den Ecken, der Süden bleibt flach, damit man die S
 | Klemmenau | Ost | Türme, Drähte, Lämpchen | Strom |
 | Vorläufig | Südost | leere Platte, Schraubzwinge | Zukunft |
 
-**Rückgrat ist der Große Ring**, ein eigener Kreis ohne Weichen. Seine Halte: Kragenknopf, Masche, Brückenhalt, Vorläufig, Klemmenau, Glutwinkel, Oberputz, Eselsohr, Span. Es fahren der **Tellerrand-Express** (Personen) und der **Lange Samstag** (Güter). In Kragenknopf liegen Ring und Stadtgleis nebeneinander, Waren werden dort sichtbar umgeladen und Reisende steigen um. Boote gibt es nur auf dem Harzmeer, Papierflieger starten nur in Eselsohr.
+**Rückgrat ist der Große Ring**, ein eigener Kreis, den zwei Bögen mit der Stadt verbinden. Seine Halte: Kragenknopf, Masche, Brückenhalt, Vorläufig, Klemmenau, Glutwinkel, Oberputz, Eselsohr, Span. Es fahren der **Tellerrand-Express** (Personen) und der **Lange Samstag** (Güter). Der **Kurze Freitag** pendelt einmal am Tag zwischen Fabrik und Ring: Päckchen raus, Wunschzettel rein. In Kragenknopf liegen Ring und Stadtgleis nebeneinander, Waren werden dort sichtbar umgeladen und Reisende steigen um. Boote gibt es nur auf dem Harzmeer, Papierflieger starten nur in Eselsohr.
 
 ### Harzmeer (Süd)
 
 Die Alte Kante, an der früher die Welt aufhörte, ist jetzt Kaimauer. Man sieht ihre Schichten wie an einer Schnittkante. So bleibt die aufgeschnittene Werkstatt offen und schaut aufs Hafenbecken, Pinzette, Gärten und Schneemann stehen oben an der Kante. 
 
+- **Die Alte Kante** (`harzmeer/kante`): der Schnitt durch den Tisch am ganzen Nordufer, Fächer aus Rahmenholz unter Schnee, Gips und Zeitung. Jemand hat sie einmal ausgemessen und das **Maßband** nie eingerollt, seither ist es der Uferweg, eine Einheit ist ein Zentimeter. In einem Fach schläft die **Nachbarin**, eine echte Maus unter einem Taschentuch, wach von 22:30 bis 4:30. Der Stadtsee läuft durch einen Hahn auf ein **Wasserrad**, sein Strom hält die Lichter der Kante auch bei Stromausfall hell. Westlich des Kais liegen der **Stecker**, an dem der Winter hängt, und das **Ersatzlager der Welt** mit Ersatzmond. Ganz im Osten hat die Maus einen Hintereingang, sonst ist dort Ruhe.
 - **Hafen Unterkante**: Kai, Kran, Treppe zur Stadt.
 - **Zollstockbrücke**: Der Ring überquert das Meer auf einem ausgeklappten Zollstock. Boote passen darunter hindurch.
 - **Leuchtturm Docht**, rund 20 hoch: drei gestapelte Garnrollen, oben eine Kerze.
@@ -87,8 +88,10 @@ Terrassen aus liegenden Büchern, bis 30 hoch, die Buchrücken sind die Felswän
 - **Lesebändchen-Fall**: ein blaues Lesebändchen als Wasserfall.
 - **Papiermühle** am Fuß des Falls.
 - **Druckerei des Tischrand-Boten**: Licht ab 3 Uhr.
-- **Fliegerrampe**: Startplatz der Papierflieger auf dem höchsten Stapel.
+- **Fliegerrampe**: Startplatz der Papierflieger auf dem höchsten Stapel. Den Messinghebel darf jeder ziehen.
 - **Bibliothek Stille Auflage**: aufgeschlagenes Buch als Dach.
+- **Aufgeschlagenes Buch**: Kinder hüpfen nachmittags die Zeilen entlang, am Ende klappt ein Schiff, eine Burg oder ein Drache auf. Abends wird unter der Leselampe vorgelesen.
+- **Buchstabenweide**: Setzer Blocksatz hütet eine Herde Holzbuchstaben, der Setzkasten ist ihr Stall. Nachts liegt das Z und ist ein N.
 - **Buchtunnel**: Der Zug fährt durch ein ausgehöhltes Buch.
 - **Pointe:** Auf den Buchrücken stehen Titel wie „Bäume leicht gemacht“ und „Geduld, Band 2 von 1“.
 
@@ -99,6 +102,7 @@ Gips über Drahtgitter, höher und breiter als der alte Gipfel, der als südlich
 - **Salzstollen**: Der Förderturm ist ein Salzstreuer.
 - **Reißverschlussbahn**: Zahnradbahn, deren Trasse ein Reißverschluss ist.
 - **Wetteramt**: Messstation auf einem umgedrehten Mehlsieb.
+- **Räumhof**: Rasthaus „Zum zweiten Aufguss“ in einer Thermoskanne an der Landstraße, im Becher daneben das rosa Streusalz. Wirtin Nachschlag verlängert seit Jahren dieselbe Suppe mit Wasser, Pflugfahrer Schipper wartet auf Schnee.
 - **Schutzhütte Zur Dicken Schicht**.
 - **Drahtfenster**: Hier ist der Gips abgeplatzt, man sieht das Gitter.
 - **Pointe:** Der Berg ist hohl. Die Bewohner halten das für eine Theorie.
@@ -120,7 +124,10 @@ Kraftwerksstadt aus Elektronikteilen. Kupferdrähte laufen von hier in alle Regi
 
 - **Umspannwerk**: Kondensatoren als Türme, bis 24 hoch.
 - **Spulenhaus**: summt und dreht sich nachts langsam.
-- **Ringelsiedlung**: Häuser aus Widerständen, die Farbringe sind Hausnummern.
+- **Ringelsiedlung**: Häuser aus Widerständen, die Farbringe sind Hausnummern. Abends leuchten sie, solange jemand daheim ist.
+- **Strom zum Zusehen**: Funken rennen über die Kupferbahnen und tauchen unter Straßen und Bauten durch, Perlen laufen auf den Drähten zur Stadt. Bei Stromausfall sind sie weg.
+- **Taktgeber**: ein Schwingquarz als Katzenuhr, im leeren Westen der Platine. Er wedelt den Takt, schläft ohne Strom ein und hält still, wenn die echte Katze kommt.
+- **Riesen-Leuchtdiode**: Sie leuchtet, wenn die Kinder im Stromkreis rennen, jede Viertelrunde in einer anderen Farbe.
 - **Schaltpult** auf dem Rahmen: Es steht dann am rechten Tischrand.
 - **Katzenwarte**: Ausguck mit Fernrohr und einer Dose Fisch.
 - **Pointe:** Das Städtchen liegt genau dort, wo die Katze ihre Pfote hinlegt. Man hat sich arrangiert.
@@ -131,6 +138,9 @@ Die unfertige Ecke: rohe Platte, Bleistiftlinien, Drahtgeflecht. Sie wächst im 
 
 - **Rathaus-Fassade**: vorn Prunk, hinten Pappe und eine Leiste.
 - **Bleistiftallee**: Straße, die nur aufgezeichnet ist. Alle halten sich an die Linien. Entlang der Allee liegen acht Bauplätze.
+- **Klebebandrad**: Riesenrad aus einer Rolle Klebeband, die Kabinen sind Joghurtbecher. Es dreht sich Tag und Nacht, den Schalter hat noch keiner gefunden. Bewohner fahren mit. Es bleibt hier stehen, der Rummel (G7) bringt sein eigenes.
+- **Zeichenstift**: fahrender Rotstift am Südrand. Er malt zweimal am Tag ein großes Bild (Katze, Lok, Wal, Rakete, Drache, Schneemann) und radiert es wieder aus. Das zweite leuchtet die ganze Nacht.
+- **Vorläufiger Mond**: Lampion auf der Spitze des Bleistiftkrans, tags zusammengefaltet, geflickt mit Klebeband.
 - **Schraubzwinge**, rund 18 hoch: gilt als Wahrzeichen.
 - **Leimsee**: glänzt, betreten verboten, ein Stiefel steckt darin.
 - **Fähranleger**.
@@ -142,7 +152,7 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 
 ### Stadt
 
-1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles. Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch. Er wohnt über dem Uhrenladen. Ist sein Päckchen zugestellt und er daheim, fährt dort ein kleiner roter Zug durch beide Schaufenster und bleibt (`src/sim/stories/zug.ts`).
+1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles, abwechselnd aus drei Gründen: Der Schuh ist offen (er bindet noch, während der Zug hinter ihm losfährt), ein Brief muss noch zum Wunschkasten, oder er ist zu früh und schläft auf der Bank ein (`people.aufbruch`). Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch. Er wohnt über dem Uhrenladen. Ist sein Päckchen zugestellt und er daheim, fährt dort ein kleiner roter Zug durch beide Schaufenster und bleibt (`src/sim/stories/zug.ts`).
 2. **Bäcker Krume** *. 3:24 Licht, ab 6:24 Ofen und Besen, 19 Uhr Bett. Neu: Um 15 Uhr geht er zur Kaimauer und wartet auf den Mehlkahn. Legt Zettel in die leeren Säcke, für Müllerin Wanda.
 3. **Elektrikerin Volta** *. Tee am Bauhof, bis etwas ausfällt. Telefoniert täglich mit Ohmke. Beide halten die andere für leichtsinnig.
 4. **Bahnhofsvorsteher Pfeiffer** *. Ganztags am Bahnsteig, vergleicht zwei Uhren. Seit der Verlängerung drei. Misstraut dem Fernzug, der ihn nicht grüßt.
@@ -156,8 +166,10 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 ### Harzmeer
 
 11. **Leuchtturmwärter Quast**. 15 Uhr wach, 16 Uhr steigt er hinauf und zündet an, bis 7 Uhr Wache auf der Galerie, dann Schlaf. Grüßt jedes Schiff einzeln, es gibt zwei. Liest die Zeitung mit einem Tag Verspätung und antwortet darauf.
-12. **Fährfrau Swantje**. 6 Uhr Unterkante, dann im Wechsel Mehlsteg, Hafen, Leuchtturm, Vorläufig. 21 Uhr Feierabend, bei leuchtendem Turm erst 24 Uhr. Fährt eine Nussschale, zieht den Mehlkahn und singt nur bei Nebel, dann aber laut. Bringt Quast Essen und Klatsch.
+12. **Fährfrau Swantje**. Zweimal am Tag, um 6.12 und 15 Uhr, fährt sie vom Hafen über Leuchtturm und Vorläufig und durch den leeren Westen zurück (`harzmeer/fahrplan.ts`). 21 Uhr Feierabend. Fährt eine Nussschale und singt nur bei Nebel, dann aber laut. Mehlsteg und Mehlkahn sind vorgesehen. Bringt Quast Essen und Klatsch.
 13. **Hafenmeister Poller**. 6–20 Uhr am Kai, Mittag im Imbiss. Weist jedes Boot ein, auch wenn es das einzige ist. Grüßt die Pinzette, er hält sie für einen Kran, der Urlaub hat.
+
+An der Alten Kante wohnen ohne eigene Nummer: **Frau Elle** (in der Maßbandkapsel, misst zweimal täglich nach), **Kantenwart Dübel** mit Tochter **Dorle** (Haus zwischen zwei Pfosten; er pflegt die Kante, sie angelt mit einem Faden) und **Lagerist Übrig** (Ersatzlager, stellt jeden Morgen eine zweite Tasse hin). Mit Zimmerin Dübel in Vorläufig sind die Dübels verwandt.
 
 ### Wollweiden
 
@@ -176,8 +188,8 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 
 21. **Redakteurin Agathe Letter**. 3–6 Uhr Druckerei, Schlaf bis 11, dann Interviews an der Rampe. Druckt nur, was stimmt, oder was gut klingt. Ist auf Lupe angewiesen und bestreitet es.
 22. **Papiermüller Bütten**. 7–17 Uhr Papiermühle. Schöpft jedes Blatt einzeln und verabschiedet sich davon. Leidet, wenn aus gutem Papier ein Flieger wird.
-23. **Bruder Fußnote**. 8–20 Uhr Bibliothek. Berichtigt jeden Satz, auch eigene. Schickt Agathe täglich eine Korrektur, sie druckt die schönsten.
-24. **Fliegerkind Falz** (Kind). 8–13 Uhr Schule in der Bibliothek, 14–18 Uhr Fliegerrampe. Faltet Nachrichten und Wunschzettel zu Fliegern. Trifft fast immer das falsche Dach, so entstehen Bekanntschaften.
+23. **Bruder Fußnote**. 8–17 Uhr Bibliothek, abends liest er am Aufgeschlagenen Buch vor. Den Drachen hinter sich bemerkt er als Letzter. Berichtigt jeden Satz, auch eigene. Schickt Agathe täglich eine Korrektur, sie druckt die schönsten.
+24. **Fliegerkind Falz** (Kind). 8–13 Uhr Schule in der Bibliothek, 14–18 Uhr Fliegerrampe. Faltet Nachrichten und Wunschzettel zu Fliegern. Trifft fast immer das falsche Dach, so entstehen Bekanntschaften. Faltet bis kurz vor halb zwölf heimlich unter der Decke, alle anderen Kinder schlafen ab 22 Uhr.
 
 ### Gipsgebirge
 
@@ -265,6 +277,18 @@ Klemmenau → Kupferdraht → alle Regionen.
 - **Wunschpost.** Kinder in allen Regionen malen Wünsche. Der Zettel fliegt oder fährt zur Post und weiter zur Werkstatt. Tage später kommt genau dieses Spielzeug an. Der Wunsch ist ein *Bild* (Ball, Bär, Auto, Kreisel), man versteht ihn ohne Lesen.
 - **Gerüchte.** Ein Gerücht hat eine Stufe von 1 bis 3. Jeder Papierflieger und jede Zugankunft trägt es in die nächste Region und kann es um eine Stufe übertreiben. Angetippte Figuren sagen die Fassung ihrer Region. Beispiel: „Eine Wurst fehlt.“ / „Zwei Männer und eine Wurst fehlen.“ / „Es war ein Drache.“
 - **Wetter.** Fronten ziehen von West nach Ost, der Westen bekommt Schnee etwa zwei Weltstunden vor dem Osten. Der Wald weiß es also immer zuerst und sagt es niemandem.
+
+## Besondere Momente
+
+Etwa alle drei Minuten Echtzeit geschieht etwas, zu dem man „Schau mal!“ sagt. Das bestimmt `sim/takt.ts`, nur in der eigenen Welt: Eine Filmwelt hat keinen Takt, dort kommt nichts ungebeten.
+
+- **Zuerst** kommt nach 60 bis 90 s die Katze hintenherum, wenn die Kamera die Berge zeigt. Schaut sie bis 150 s woanders hin, kommt etwas anderes.
+- **Danach** alle 150 bis 200 s etwas, das zur Stunde passt, am liebsten nah am Blick. Dasselbe erst nach einer halben Stunde wieder, notfalls nach einer Viertelstunde.
+- **Die Katze** soll man jede Viertelstunde sehen. Darum darf sie auf demselben Weg früher wiederkommen, solange es nur zwei Wege gibt.
+- **Große Dinge** (Sturm, Stromausfall, Schlitten, Feuerwerk, auch vom roten Knopf) schieben den nächsten Moment hinaus.
+- Gespeichert wird nur, wie lange jeder Moment her ist.
+
+Bisher: Polarlicht, Sternschnuppenregen, Laternenumzug, Nebel, Viertelfest (alle Päckchen eines Viertels sind da), Kurzschluss in einer Gegend (die eigenen Leute reparieren), Kreisel, Fuchs, Marktmusik, Katze hintenherum, Katzenbesuch und einmal in vielen Stunden das Wunder am Gleis. Ein neuer Moment ist ein Eintrag in `MOMENTE`, dazu ein Satz in der `jetzt.ts` seiner Gegend. Nachts nach zwölf und vormittags ist die Auswahl noch klein, dort kann eine Pause bis neun Minuten dauern.
 
 ## Zwölf fortlaufende Geschichten
 
@@ -408,6 +432,7 @@ Ort: Klemmenau. Beteiligte: Schnurr, Ohmke, Volta. Zahlen: Vertrauen 0–5, brav
 
 - **Eingriff:** Den Blick 5 s auf der Katze halten, ohne die Kamera zu bewegen: Der Besuch zählt doppelt.
 - **Wichtig:** Die Freundschaft bleibt, auch nach langer Abwesenheit. In einer neuen Welt tippt die Katze immer bei 15 s aufs Pult, darauf verlässt sich der Film.
+- **Zwischendurch:** Kurze Auftritte (`AUFTRITTE` in `katzenwarte/auftritte.ts`) zählen nicht als Besuch: Strom, Vertrauen und Dose bleiben, wie sie sind. Ein Besuch geht immer vor. „Hintenherum“: Sie geht gut eine Minute lang hinter Bücherbergen und Gipsgebirge über den Rahmen, bleibt zweimal stehen, zuletzt zwischen zwei Gipsbergen, und blinzelt herüber. Danach meldet Siebeck „ein Hoch über den Bergen. Es hatte Ohren.“ (`katzengang`, 6). Wann einer kommt, bestimmt der Takt (unten).
 - **Fehlt noch:** Schnee, der bei ihrem Schnurren von den Dächern rieselt.
 
 ### G10 ● Brief an das Große Auge

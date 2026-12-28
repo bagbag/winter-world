@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert ganze Tage
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { busy } from '../src/regions/glutwinkel/dienst.ts';

@@ -244,10 +244,31 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   } },
 };
 
-/** Zugsachen und Leine; Lage setzt die Ansicht. */
+const LACE = 0xd8241c;
+/** Zugsachen, Leine und Schnürsenkel; Lage setzt die Ansicht. */
 export const GEAR: Readonly<Record<string, (g: Geo) => void>> = {
   /** Einheitsseil von z = 0 bis 1 */
   leine: (g) => g.beam([0, 0, 0], [0, 0, 1], 1, 0x8a3a2a),
+  senkel: (g) => g.beam([0, 0, 0], [0, 0, 1], 1, LACE),
+  /** Kleine Laterne, hängt am Bügel unter der Hand */
+  windlicht: (g) => {
+    g.torus(0.034, 0.006, 0, -0.02, 0.03, DARK, {});
+    g.cone(0.062, 0.05, 0, -0.075, 0.03, 0x4a3a2c, {}, 8);
+    g.cyl(0.044, 0.044, 0.1, 0, -0.15, 0.03, 0xffb14a, { glow: -3 }, 8);
+    for (let i = 0; i < 4; i++) g.beam([Math.sin(i * HALF + 0.8) * 0.048, -0.2, 0.03 + Math.cos(i * HALF + 0.8) * 0.048], [Math.sin(i * HALF + 0.8) * 0.048, -0.1, 0.03 + Math.cos(i * HALF + 0.8) * 0.048], 0.006, 0x4a3a2c);
+    g.cyl(0.06, 0.056, 0.02, 0, -0.21, 0.03, 0x4a3a2c, {}, 8);
+  },
+  /** Schnürung auf dem Spann, am linken Fuß gebaut. Der Ursprung liegt zwischen den beiden Reihen. */
+  schnürung: (g) => {
+    for (const s of [-1, 1]) g.beam([-0.03, 0.004 - s * 0.006, s * 0.013], [0.03, 0.004 - s * 0.006, s * 0.013], 0.0085, LACE);
+  },
+  schleife: (g) => {
+    for (const s of [-1, 1]) {
+      g.torus(0.03, 0.0095, s * 0.036, 0.026, 0.012, LACE, { sy: 0.72, rx: -0.75, rz: s * 0.35 });
+      g.beam([s * 0.006, 0.012, 0.012], [s * 0.05, -0.012, 0.05], 0.0085, LACE);
+    }
+    g.ball(0.015, 0, 0.016, 0.014, LACE, {}, 7);
+  },
   schlitten: (g) => {
     for (const s of [-1, 1]) {
       g.beam([s * 0.17, 0.03, -0.42], [s * 0.17, 0.03, 0.34], 0.017, IRON);

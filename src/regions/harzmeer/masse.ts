@@ -9,7 +9,9 @@ export const WINCH: V3 = [60, -4.6, 205];
 export const POUR = { x: WINCH[0] - 0.75, y: WINCH[1] + 2.75, z: WINCH[2] } as const;
 /** Steg von der Sandbank zur Leuchtturminsel: Anfang im Westen, Oberkante der Bretter, Mitte; Länge und Breite */
 export const FOOTBRIDGE = { at: [83.5, -4.92, 202] as V3, length: 31, width: 1.7 } as const;
+/** Anleger der Leuchtturminsel: Kopf am Wasser, Oberkante der Bretter; läuft von dort zum Strand */
+export const ANLEGER = { at: [126, -4.92, 178] as V3, length: 8.3, width: 2 } as const;
 /** Die Luftblase sitzt im Harz, ihr Rand liegt auf dem Meeresspiegel. */
 export const DESK: V3 = [BUBBLE.x, SEA.level, BUBBLE.z];
 /** Jeden Abend winken Hafen und Leuchtturm einander zu: wohin man schaut und wann. */
-export const GREETING = { tower: [124, 196], harbour: [20, 87], from: 20.1, to: 20.9 } as const;
+export const GREETING = { tower: [124, 196], harbour: [20, 87], from: 21.15, to: 21.9 } as const;

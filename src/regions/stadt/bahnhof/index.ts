@@ -21,7 +21,7 @@ export const placement: readonly Placed[] = [
   { key: 'bahnsteig', model: platform, x: -12, y: 0, z: 45, ry: 0 },
   { key: 'kiosk', model: kiosk, x: -0.9, y: 0, z: 41.85, ry: 0 },
   { key: 'gepäckdach', model: luggageRoof, x: -24.2, y: 0, z: 41.75, ry: 0 },
-  { key: 'wagen', model: trolley, x: -20.75, y: DECK, z: 44.42, ry: 0.06 },
+  { key: 'wagen', model: trolley, x: -21.1, y: DECK, z: 44.42, ry: 0.06 },
   { key: 'stapel/1', model: piles[0]!, x: -10.35, y: DECK, z: 43.92, ry: 0.1 },
   { key: 'stapel/2', model: piles[1]!, x: 1.15, y: DECK, z: 43.95, ry: -0.1 },
   { key: 'stapel/3', model: piles[2]!, x: -26.25, y: DECK, z: 43.88, ry: 0.15 },

@@ -6,7 +6,7 @@ import { network } from '../regions/network.ts';
 import { QUARTERS } from './quarters.ts';
 import { REGIONS, inSpan, regionAt, ring, ringGates, type RegionKey } from './table/index.ts';
 import { heightAt } from './terrain.ts';
-import { TOWN_X, TOWN_Z, crossingDefs, doorNode, houses, inRect, poi, railMain, railTown, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
+import { LINK_IN, LINK_OUT, TOWN_X, TOWN_Z, crossingDefs, doorNode, houses, inRect, poi, railMain, railTown, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
 
 /** Was beim Ansetzen wächst. Für die Welt sind das die Listen aus town.ts, für Prüfungen eigene. */
 export type Base = { readonly houses: House[]; readonly walk: WalkNode[]; readonly poi: Record<NodeName, number>; readonly doorNode: number[]; readonly decks: Deck[] };
@@ -31,7 +31,7 @@ function crossed(pts: readonly XZ[]): WalkLink['crossings'] {
   let s = 0;
   pts.slice(1).forEach((b, k) => {
     const a = pts[k]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len) for (const track of [railMain, railTown, ring]) for (const { sa, x, z } of meets(new Path([a, b], false, len), track)) {
+    if (len) for (const track of [railMain, railTown, LINK_IN.path, LINK_OUT.path, ring]) for (const { sa, x, z } of meets(new Path([a, b], false, len), track)) {
       if (track === ring && inSpan(x, z)) continue;
       const i = gates.findIndex((g, n) => n >= crossingDefs.length === (track === ring) && Math.hypot(g.x - x, g.z - z) < BESIDE);
       if (i < 0) throw new Error(`Fußweg kreuzt bei ${x.toFixed(0)}, ${z.toFixed(0)} das Gleis ohne Übergang (ringGates in table/network.ts)`);

@@ -24,6 +24,9 @@ path('schulhof', [[-36.1, -0.7]]);
 // Durch die Bahnhofshalle, der kurze Weg zum Bahnsteig
 path('halle', [[-12, 41.7]], 'bahnhof');
 join('halle', 'gleis2');
+// Der Gehweg führt an der Tür vorbei. Wer von Osten kommt, biegt gleich ab.
+path('vorplatz', [[-12, 39.1], [-12, 39.2]]);
+join('vorplatz', 'bahnhof');
 // Schrebergärten: von der Straße bis hinter die Pforte
 path('garten:kohl', [[-23.3, 66.4], [-23.2, 67.6]]);
 path('garten:bahn', [[-16.6, 66.8], [-16.7, 67.8]]);
@@ -98,7 +101,8 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/bahnhof:bahnsteig', kind: 'schauen', node: TRACKS, stay: [14, 30], hours: [7, 21], notes: ['schaut auf die Uhr, dann in die falsche Richtung', 'winkt jedem Zug'], pose: 'steh', appeal: (p) => (child(p) ? 1 : 0.4),
       room: row(16, -27.4, 45.95, 1.85, (x) => [x, 52], (x) => [[x, 45.3]]) },
     { id: 'stadt/bahnhof:wartesaal', kind: 'sitzen', node: 'halle', stay: [20, 60], hours: [6, 21.5], notes: ['wärmt sich im Wartesaal auf', 'wartet, obwohl kein Zug angesagt ist', 'liest den Fahrplan vom letzten Winter'],
-      room: [...[-18.1, -17.4, -16.3].map((x): Stand => ({ at: [x, 40.52], face: [x, 44], via: [...WAITING, [x, 41.15]] })), ...[-19.4, -18.7, -16.9, -16.25].map((x): Stand => ({ at: [x, 42.88], face: [x, 38], via: [...WAITING, [x, 42.4]] })), { at: [-18.72, 40.92], face: [-14, 40.92], via: [...WAITING, [-18.2, 41.15]] }] },
+      room: [...[-18.1, -17.4, -16.3].map((x): Stand => ({ at: [x, 40.52], face: [x, 44], via: [...WAITING, [x, 41.15]] })), { at: [-19.4, 42.88], face: [-19.4, 38], via: [...WAITING, [-17.5, 41], [-18.4, 41.5]] }, { at: [-18.7, 42.88], face: [-18.7, 38], via: [...WAITING, [-17.5, 42.5], [-18.7, 42.7]] },
+        ...[-16.9, -16.25].map((x): Stand => ({ at: [x, 42.88], face: [x, 38], via: [...WAITING, [x, 42.4]] })), { at: [-18.72, 40.92], face: [-14, 40.92], via: [...WAITING, [-18.2, 41.15]] }] },
     { id: 'stadt/bahnhof:partie', kind: 'spielen', node: 'halle', stay: [45, 90], hours: [9, 21], notes: ['zieht nach langem Nachdenken denselben Stein', 'spielt weiß. Oder schwarz, je nach Lage'], pose: 'sitz', appeal: (p) => (child(p) ? 0.3 : 1),
       room: [{ at: [-18.46, 41.87], face: [-17.04, 41.78], via: [...WAITING, [-17.8, 41.3]] }, { at: [-17.04, 41.78], face: [-18.46, 41.87], via: WAITING }] },
     { id: 'stadt/bahnhof:schalter', kind: 'kaufen', node: 'halle', stay: [6, 12], hours: [6.2, 20.8], notes: ['kauft eine Fahrkarte. Hin und zurück, zur Sicherheit', 'fragt nach dem Fernzug'], pose: 'steh', room: [{ at: [-14.02, 41.55], face: [-14.02, 38], via: [[-13.4, 41.9]], swap: true }] },
@@ -108,7 +112,7 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/bahnhof:fundbüro', kind: 'helfen', node: 'bahnhof', stay: [8, 20], hours: [7, 20.5], notes: ['holt einen Handschuh ab. Es ist wieder ein linker', 'gibt einen Schirm ab, der ihm nachgelaufen ist'], pose: 'steh', room: [{ at: [-3.95, 41.5], face: [-8, 41.5], via: [[-3.6, 39.6]] }] },
     { id: 'stadt/bahnhof:gepäck', kind: 'helfen', node: 'gleis0', stay: [7, 12], hours: [7, 20.5], notes: ['gibt einen Koffer ab, der tickt. Es ist ein Wecker'], pose: 'arbeit', room: at([[-25.55, 43.6]], [-25.55, 40], [[-25.65, 44.7]]) },
     // Kirchplatz und Lindenhof. Auf der linken Hälfte jeder Kirchbank liegt Schnee.
-    { id: 'stadt/altstadt:brunnenbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['sitzt am Brunnen und zählt die Eiszapfen', 'ruht die Füße aus'], room: [{ at: [-26.95, -18.2], face: [-26.95, -10], via: [[-24.4, -12.2], [-24.4, -16.2], [-26.2, -17], [-26.95, -17.6]], lift: 0.17 }] },
+    { id: 'stadt/altstadt:brunnenbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['sitzt am Brunnen und zählt die Eiszapfen', 'ruht die Füße aus'], room: [{ at: [-26.95, -18.2], face: [-26.95, -10], via: [[-27.4, -12.3], [-28.7, -14.3], [-28.2, -16.6]], lift: 0.17 }] },
     { id: 'stadt/altstadt:turmbank', kind: 'sitzen', node: 'kirche', stay: [20, 40], hours: [8, 20.5], notes: ['wartet, bis die Turmuhr schlägt', 'hört den Tauben zu'], room: [{ at: [-18.35, -16.05], face: [-10, -16.05], via: [[-19.2, -12.4], [-17.6, -14], [-17.6, -16.05]], lift: 0.17 }] },
     { id: 'stadt/altstadt:aushang', kind: 'schauen', node: 'kirche', stay: [6, 11], hours: [7, 20.5], notes: ['liest, wann Andacht ist', 'liest den Aushang bis zum Kleingedruckten'], room: at([[-26.3, -12.1], [-25.6, -12.1]], [-25.95, -13], [[-24, -11.6]]) },
     { id: 'stadt/altstadt:linde', kind: 'sitzen', node: 'linde', stay: [20, 45], hours: [8, 20.5], notes: ['sitzt unter der Linde. Die Katze war zuerst da', 'schaut den Lichtern in der Linde zu'], room: [-90, -45, 0].map((deg): Stand => {
@@ -136,13 +140,13 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/schrebergaerten:bank', kind: 'sitzen', node: 'gärten', stay: [18, 42], hours: [7, 21], notes: ['sitzt vor den Gärten und grüßt jeden zweimal', 'hält das Gesicht in die Sonne'], room: [-14.18, -13.42].map((x): Stand => ({ at: [x, 66.6], face: [x, 60], via: [[x, 66.05]], lift: 0.2 })) },
     { id: 'stadt/schrebergaerten:kante', kind: 'schauen', node: 'kante:west', stay: [15, 40], hours: [7, 20], notes: ['schaut über die Tischkante. Unten ist es dunkel', 'fragt sich, was da unten wohnt'], room: at([[-28.4, 73.9], [-27.5, 73.9]], [-28, 80]) },
     { id: 'stadt/schrebergaerten:aussicht', kind: 'schauen', node: 'kante:mitte', stay: [15, 40], hours: [7, 20], notes: ['schaut aufs Meer. Es ist ein Teppich', 'lauscht. Unten knarzt eine Diele'], room: at([[-4.5, 73.9], [-3.4, 73.9]], [-4, 80]) },
-    { id: 'stadt/schrebergaerten:messen', kind: 'helfen', node: 'garten:kohl', stay: [12, 25], hours: [8, 17], notes: ['misst den Kohl. Er ist gewachsen', 'schreibt die Größe auf und rundet auf'], pose: 'arbeit', room: at([[-24.75, 71.6]], [-22.8, 71.9], [[-22.7, 68.7], [-24.2, 69.8]]) },
+    { id: 'stadt/schrebergaerten:messen', kind: 'helfen', node: 'garten:kohl', stay: [12, 25], hours: [8, 17], notes: ['misst den Kohl. Er ist gewachsen', 'schreibt die Größe auf und rundet auf'], pose: 'arbeit', room: at([[-24.75, 71.6]], [-22.8, 71.9], [[-22.8, 69.7]]) },
     { id: 'stadt/schrebergaerten:bahn', kind: 'schauen', node: 'garten:bahn', stay: [20, 45], hours: [8, 19], notes: ['schaut dem kleinsten Zug der Platte zu', 'sucht sich selbst in der Modellstadt'], room: [-18.9, -17.6].map((x): Stand => ({ at: [x, 69.9], face: [x, 73], via: [[-16.8, 69.3]] })) },
     { id: 'stadt/schrebergaerten:füttern', kind: 'helfen', node: 'garten:vögel', stay: [10, 20], hours: [8.5, 16.2], notes: ['streut Körner', 'zählt die Meisen, sie halten nicht still'], pose: 'arbeit', room: [{ at: [-9.9, 73.3], face: [-8.9, 72.6], via: [[-8.9, 71.4], [-9.8, 72.2]] }, { at: [-8, 73.3], face: [-8.9, 72.6], via: [[-8.9, 71.4], [-8, 72.1]] }] },
     { id: 'stadt/schrebergaerten:ordnung', kind: 'schauen', node: 'gärten', stay: [8, 15], hours: [8, 19], notes: ['liest die Gartenordnung und hält sich daran', 'zählt die Zwerge und schaut noch einmal auf den Aushang'], room: at([[-4.8, 68.2], [-3.9, 68.2]], [-4.3, 70], [[-4.8, 66.6]]) },
-    { id: 'stadt/schrebergaerten:thron', kind: 'sitzen', node: 'garten:eis', stay: [6, 9], hours: [8, 19], notes: ['sitzt auf dem Eisthron. Nicht lange'], room: [{ at: [16.7, 69.75], face: [17.3, 73], via: [[18.5, 69.3], [17.4, 70.5]] }] },
+    { id: 'stadt/schrebergaerten:thron', kind: 'sitzen', node: 'garten:eis', stay: [6, 9], hours: [8, 19], notes: ['sitzt auf dem Eisthron. Nicht lange'], room: [{ at: [16.7, 69.75], face: [17.3, 73] }] },
     { id: 'stadt/schrebergaerten:grill', kind: 'essen', node: 'garten:grill', stay: [30, 60], hours: [11.5, 20.8], notes: ['wendet, was schon dreimal gewendet wurde', 'wartet auf die Wurst'], hold: 'becher', pose: 'steh', room: [{ at: [31.75, 73], face: [31.6, 71.5], via: GRILL }, { at: [32.65, 72.75], face: [31.6, 71.8], via: GRILL }] },
-    { id: 'stadt/schrebergaerten:igel', kind: 'schauen', node: 'garten:igel', stay: [8, 15], hours: [8, 19], notes: ['ist ganz leise. Der Igel schläft', 'flüstert dem Igel Gute Nacht zu'], room: [41, 41.8].map((x): Stand => ({ at: [x, 73.5], face: [41.4, 71.5], via: [[40.3, 71], [39.7, 72.2], [39.95, 73.4]] })) },
+    { id: 'stadt/schrebergaerten:igel', kind: 'schauen', node: 'garten:igel', stay: [8, 15], hours: [8, 19], notes: ['ist ganz leise. Der Igel schläft', 'flüstert dem Igel Gute Nacht zu'], room: [41, 41.8].map((x): Stand => ({ at: [x, 73.5], face: [41.4, 71.5], via: [[40.9, 69.6], [39.5, 72.1], [39.9, 73.1]] })) },
     // See
     { id: 'stadt/see:eislauf', kind: 'spielen', node: 'eis', room: 6, stay: [900, 900], hours: [9.8, 20.3], notes: ['zieht Kreise auf dem See'], appeal: never, script: acts.eis },
     { id: 'stadt/see:ufer', kind: 'schauen', node: 'seeufer', stay: [16, 34], hours: [9, 20], notes: ['schaut den Läufern zu und friert für sie mit', 'vergibt Noten für die Pirouetten'], room: at([[80.2, 17.2], [81.2, 17.5], [84.2, 17.5], [85.1, 17.2]], [LAKE.x, LAKE.z]) },
@@ -150,13 +154,13 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/see:kakao', kind: 'essen', node: 'eis', stay: [12, 26], hours: [9.5, 20.4], notes: ['trinkt Kakao mit mehr Sahne als Kakao', 'verbrennt sich die Zunge und lächelt'], hold: 'becher', pose: 'steh', appeal: () => 1.5, room: at([[87, 19.1], [87.7, 19.1], [88.4, 19.1]], [87.7, 16], [[85.8, 20.1], [87.7, 19.9]]) },
     { id: 'stadt/see:verleih', kind: 'kaufen', node: 'eis', stay: [8, 15], hours: [9.5, 20], notes: ['leiht Kufen in zwei verschiedenen Größen', 'gibt die Kufen zurück, beide'], pose: 'steh', room: at([[89.4, 19.1], [90.3, 19.1]], [89.8, 16], [[85.8, 20.1], [89.8, 19.9]]) },
     { id: 'stadt/see:musik', kind: 'feiern', node: 'eis', stay: [30, 80], hours: [10, 20], notes: ['hört dem Grammophon zu', 'wippt mit, fast im Takt'], pose: 'schau', room: at([[93.6, 22.7], [94.4, 23.3], [95.3, 23.7]], MUSIC, [[85.8, 20.1], [91.4, 20.4], [93, 22]]) },
-    { id: 'stadt/see:tor', kind: 'spielen', node: 'eis', stay: [60, 120], hours: [13, 18], notes: ['schießt auf das Tor. Der Schneemann hält', 'zählt die Tore anders als die anderen'], appeal: (p) => (child(p) ? 2 : 0), script: acts.tor, room: at([[95.6, 33], [97.4, 33], [95.6, 35.4], [97.4, 35.4]], [96.6, 30.4], [[85.8, 20.8], [91.6, 26], [92.2, 31], [93.4, 33.8], [94.6, 34.1]]) },
+    { id: 'stadt/see:tor', kind: 'spielen', node: 'eis', stay: [60, 120], hours: [13, 18], notes: ['schießt auf das Tor. Der Schneemann hält', 'zählt die Tore anders als die anderen'], appeal: (p) => (child(p) ? 2 : 0), script: acts.tor, room: at([[95.6, 33], [97.4, 33], [95.6, 35.4], [97.4, 35.4]], [96.6, 30.4], [[86.1, 23.1], [92.2, 31], [93.4, 33.8], [94.6, 34.1]]) },
     { id: 'stadt/see:steg', kind: 'schauen', node: 'steg', stay: [18, 40], hours: [8, 20], notes: ['steht am Ende des Stegs, weiter geht es nicht', 'hört das Eis singen'], script: acts.steg, room: [{ at: [64.6, 42.4], face: [78, 34] }, { at: [63.8, 43], face: [78, 34] }] },
     { id: 'stadt/see:besuch', kind: 'sitzen', node: 'steg', stay: [40, 90], hours: [8, 20], notes: ['sitzt bei Ansgar. Beide schweigen', 'fragt nicht, ob etwas beißt'], room: [{ at: [62.35, 38.2], face: [61.6, 39.5], via: [[61.8, 43.5], [62.7, 41.6], [63.3, 39.6]] }] },
     // Bergdorf, erreichbar mit der Seilbahn
     { id: 'stadt/bergdorf:aussicht', kind: 'schauen', node: 'bergbahn', stay: [16, 34], hours: [8.5, 20], notes: ['sieht von hier oben das eigene Dach', 'winkt der Stadt. Sie winkt nicht zurück'], room: row(4, 64.4, -17.7, 0.9, () => [40, 20]), appeal: () => 1.6 },
     { id: 'stadt/bergdorf:terrasse', kind: 'essen', node: 'sonnenterrasse', stay: [40, 90], hours: [9, 20], notes: ['trinkt Almdudler in der Sonne', 'isst Käse, wo er herkommt'], hold: 'becher', pose: 'sitz', appeal: () => 1.4,
-      room: [{ at: [66.7, -20.65], face: [70, -20.65], via: [[67, -19.4], [66.75, -20]], lift: 0.25 }, { at: [67.8, -20.65], face: [64, -20.65], via: [[67, -19.4], [67.7, -20]], lift: 0.25 }] },
+      room: [{ at: [66.7, -20.65], face: [70, -20.65], via: [[65.9, -18.9], [66, -20.6]], lift: 0.25 }, { at: [67.8, -20.65], face: [64, -20.65], via: [[67.7, -18.9], [67.7, -20.3]], lift: 0.25 }] },
     { id: 'stadt/bergdorf:brunnen', kind: 'schauen', node: 'dorfplatz', stay: [10, 20], hours: [7, 21], notes: ['bewundert den Eisbart am Brunnen', 'probiert das Wasser. Es ist kalt'], room: at([[63.95, -22.3], [64.65, -22.3]], [63.8, -23.7]) },
     { id: 'stadt/bergdorf:käserei', kind: 'schauen', node: 'alm', stay: [15, 26], hours: [7, 19], notes: ['schaut in den Kessel', 'fragt, warum eine Ziege auf dem Dach steht'], room: at([[70.6, -18.6], [71.4, -18.6], [72.2, -18.6]], [71.4, -21]) },
     { id: 'stadt/bergdorf:kapelle', kind: 'feiern', node: 'kapelle', inside: 'kapelle', room: 6, stay: [12, 26], hours: [7, 20.5], notes: ['läutet die kleinste Glocke der Platte'], appeal: () => 0.7 },
@@ -174,9 +178,11 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
 
 /* ---------------------------------------------------------- Tagespläne */
 
+/** `visit`: Der Satz gilt erst am Ziel. `go`: Er stimmt schon unterwegs. */
 const visit = (hour: number, text: string, what: OfferId | readonly OfferKind[]): PlanStep => ({ hour, text, visit: what });
+const go = (hour: number, text: string, what: OfferId | readonly OfferKind[]): PlanStep => ({ hour, text, unterwegs: true, visit: what });
 /** Spaziergang. Wohin er führt, legt `routine` fest. */
-const out = (hour: number, text: string): PlanStep => visit(hour, text, OUTING);
+const out = (hour: number, text: string): PlanStep => go(hour, text, OUTING);
 const home = (hour: number, text: string): PlanStep => ({ hour, text, at: HOME });
 const bed = (hour: number): PlanStep => ({ hour, text: 'schläft', at: HOME, asleep: true });
 const OUTING: readonly OfferKind[] = ['schauen', 'sitzen', 'spielen', 'essen', 'kaufen', 'helfen'];
@@ -190,42 +196,42 @@ const INN = 'stadt/altstadt:gasthof', POST = 'stadt/post-schule:post', TRAIN = '
 
 /** Lebensarten der Bewohner der Altstadt. Quer durch die Stadt geht man zwei Stunden, deshalb hat ein Tag nur wenige Ziele. Jede Figur verschiebt ihren Plan um ein paar Minuten. */
 const TOWNSFOLK: readonly (readonly PlanStep[])[] = [
-  [home(6.2, 'setzt Kaffee auf'), visit(7.2, 'holt Brötchen', 'stadt/altstadt:bäckerei'), out(8.6, 'vertritt sich die Beine'), visit(13.6, 'bummelt zum Markt', FEAST), visit(18, 'geht zur Andacht', CHURCH), bed(20.6)],
-  [home(6.8, 'sucht den zweiten Handschuh'), visit(8.6, 'bringt einen Brief zum Schalter', 'stadt/post-schule:schalter'), visit(11, 'fährt eine Runde mit dem Zug', TRAIN), visit(14, 'hat Hunger', FEAST), visit(17.8, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.2)],
-  [home(7, 'liest die Zeitung von hinten'), visit(9.4, 'will hoch hinaus', 'stadt/bergdorf:aussicht'), visit(12.4, 'schlendert zum Markt', FEAST), out(16, 'geht spazieren'), visit(20.4, 'kehrt noch ein', INN), bed(22.6)],
-  [home(6.4, 'schippt in Gedanken schon Schnee'), visit(8.2, 'vermisst einen linken Handschuh', 'stadt/bahnhof:fundbüro'), out(9, 'dreht eine Runde'), visit(12.6, 'bummelt zum Markt', FEAST), visit(16.6, 'fährt Zug, weil gerade einer kommt', TRAIN), bed(21)],
-  [home(8, 'frühstückt bis zehn'), visit(11, 'geht unter Leute', FEAST), out(13.4, 'macht den großen Spaziergang'), visit(18, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.8)],
-  [home(6.6, 'gießt die Eisblumen'), visit(9.6, 'sieht nach Ansgar am Eisloch', 'stadt/see:besuch'), out(12.6, 'geht noch ein Stück'), visit(18, 'geht zur Andacht', CHURCH), visit(19.2, 'kehrt noch ein', INN), bed(22)],
-  [home(7.2, 'sortiert Wunschzettel'), visit(8.4, 'bringt Wunschzettel zur Post', POST), out(9.4, 'schaut, was es Neues gibt'), visit(14.6, 'geht etwas essen', INN), visit(16.6, 'bummelt zum Markt', FEAST), bed(21.4)],
+  [home(6.2, 'setzt Kaffee auf'), go(7.2, 'holt Brötchen', 'stadt/altstadt:bäckerei'), out(8.6, 'vertritt sich die Beine'), go(13.6, 'bummelt zum Markt', FEAST), go(18, 'geht zur Andacht', CHURCH), bed(20.6)],
+  [home(6.8, 'sucht den zweiten Handschuh'), go(8.6, 'bringt einen Brief zum Schalter', 'stadt/post-schule:schalter'), visit(11, 'fährt eine Runde mit dem Zug', TRAIN), go(14, 'hat Hunger', FEAST), go(17.8, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.2)],
+  [home(7, 'liest die Zeitung von hinten'), go(9.4, 'will hoch hinaus', 'stadt/bergdorf:aussicht'), go(12.4, 'schlendert zum Markt', FEAST), out(16, 'geht spazieren'), go(20.4, 'kehrt noch ein', INN), bed(22.6)],
+  [home(6.4, 'schippt in Gedanken schon Schnee'), go(8.2, 'vermisst einen linken Handschuh', 'stadt/bahnhof:fundbüro'), out(9, 'dreht eine Runde'), go(12.6, 'bummelt zum Markt', FEAST), visit(16.6, 'fährt Zug, weil gerade einer kommt', TRAIN), bed(21)],
+  [home(8, 'frühstückt bis zehn'), go(11, 'geht unter Leute', FEAST), out(13.4, 'macht den großen Spaziergang'), go(18, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.8)],
+  [home(6.6, 'gießt die Eisblumen'), go(9.6, 'sieht nach Ansgar am Eisloch', 'stadt/see:besuch'), out(12.6, 'geht noch ein Stück'), go(18, 'geht zur Andacht', CHURCH), go(19.2, 'kehrt noch ein', INN), bed(22)],
+  [home(7.2, 'sortiert Wunschzettel'), go(8.4, 'bringt Wunschzettel zur Post', POST), out(9.4, 'schaut, was es Neues gibt'), go(14.6, 'geht etwas essen', INN), go(16.6, 'bummelt zum Markt', FEAST), bed(21.4)],
 ];
-const PUPIL: readonly PlanStep[] = [home(6.8, 'findet die Mütze nicht'), visit(8, 'trödelt zur Schule', SCHOOL), visit(13.6, 'hat endlich Schulschluss', SNOW), visit(14.2, 'streunt durch die Stadt', ['essen', 'spielen', 'schauen']), home(18.4, 'erzählt alles, nur nichts von der Schule'), bed(20)];
+const PUPIL: readonly PlanStep[] = [home(6.8, 'findet die Mütze nicht'), go(8, 'trödelt zur Schule', SCHOOL), go(13.6, 'hat endlich Schulschluss', SNOW), go(14.2, 'streunt durch die Stadt', ['essen', 'spielen', 'schauen']), home(18.4, 'erzählt alles, nur nichts von der Schule'), bed(20)];
 /** Wer nach der Schule zum Eistor zieht */
-const HOCKEY: readonly PlanStep[] = [...PUPIL.slice(0, 2), visit(15.2, 'leiht sich Kufen', 'stadt/see:verleih'), visit(15.8, 'will endlich ein Tor schießen', 'stadt/see:tor'), ...PUPIL.slice(4)];
+const HOCKEY: readonly PlanStep[] = [...PUPIL.slice(0, 2), visit(15.2, 'leiht sich Kufen', 'stadt/see:verleih'), go(15.8, 'will endlich ein Tor schießen', 'stadt/see:tor'), ...PUPIL.slice(4)];
 /** Schultag mit eigenem Nachmittag */
 const pupil = (from: number, ...rest: PlanStep[]): PlanStep[] => [...PUPIL.slice(0, 3), home(from, 'isst zu Mittag, mit Nachtisch'), ...rest, bed(20)];
 
 /** Bergleute: mal oben, mal mit der Seilbahn hinunter */
 const VILLAGE: readonly (readonly PlanStep[])[] = [
-  [home(6, 'melkt'), visit(8.4, 'schaut in die Käserei', 'stadt/bergdorf:käserei'), home(12, 'isst Käsebrot'), visit(14, 'fährt hinunter zum Markt', MARKET), visit(18.5, 'schaut noch einmal hinaus', STROLL), bed(20.5)],
-  [home(6.4, 'heizt ein'), visit(9, 'fährt zur Bäckerei hinunter', 'stadt/altstadt:bäckerei'), visit(12, 'macht Mittag auf der Terrasse', 'stadt/bergdorf:terrasse'), home(16, 'schneidet Käse'), bed(21)],
-  [home(6, 'poliert die Glocke'), visit(7.6, 'läutet den Tag ein', 'stadt/bergdorf:kapelle'), visit(10, 'bringt die Bergpost ins Tal', POST), visit(13.4, 'holt die Päckchen von der Talstation', 'stadt/bergdorf:bergpost'), visit(18, 'läutet den Abend ein', 'stadt/bergdorf:kapelle'), bed(20.8)],
-  [home(7, 'strickt'), visit(10.5, 'fährt hinunter in die Stadt', FEAST), home(16, 'strickt weiter'), visit(17.5, 'schaut den Lichtern zu', 'stadt/bergdorf:aussicht'), bed(21)],
-  [home(7.4, 'wachst die Ski'), visit(9, 'wartet auf Besuch', 'stadt/bergdorf:seilbahn'), home(12, 'wartet auf die Suppe'), visit(15, 'geht zur Seilbahn', ['schauen', 'feiern']), bed(21.5)],
-  [home(6.8, 'zählt die Ziegen'), visit(8.4, 'holt Wasser', 'stadt/bergdorf:brunnen'), visit(10, 'geht an die Luft', ['schauen', 'feiern']), home(13, 'macht Butter'), visit(17.8, 'fährt zur Andacht hinunter', CHURCH), bed(21)],
+  [home(6, 'melkt'), go(8.4, 'schaut in die Käserei', 'stadt/bergdorf:käserei'), home(12, 'isst Käsebrot'), go(14, 'fährt hinunter zum Markt', MARKET), go(18.5, 'schaut noch einmal hinaus', STROLL), bed(20.5)],
+  [home(6.4, 'heizt ein'), go(9, 'fährt zur Bäckerei hinunter', 'stadt/altstadt:bäckerei'), visit(12, 'macht Mittag auf der Terrasse', 'stadt/bergdorf:terrasse'), home(16, 'schneidet Käse'), bed(21)],
+  [home(6, 'poliert die Glocke'), visit(7.6, 'läutet den Tag ein', 'stadt/bergdorf:kapelle'), go(10, 'bringt die Bergpost ins Tal', POST), go(13.4, 'holt die Päckchen von der Talstation', 'stadt/bergdorf:bergpost'), visit(18, 'läutet den Abend ein', 'stadt/bergdorf:kapelle'), bed(20.8)],
+  [home(7, 'strickt'), go(10.5, 'fährt hinunter in die Stadt', FEAST), home(16, 'strickt weiter'), visit(17.5, 'schaut den Lichtern zu', 'stadt/bergdorf:aussicht'), bed(21)],
+  [home(7.4, 'wachst die Ski'), visit(9, 'wartet auf Besuch', 'stadt/bergdorf:seilbahn'), home(12, 'wartet auf die Suppe'), go(15, 'geht zur Seilbahn', ['schauen', 'feiern']), bed(21.5)],
+  [home(6.8, 'zählt die Ziegen'), go(8.4, 'holt Wasser', 'stadt/bergdorf:brunnen'), go(10, 'geht an die Luft', ['schauen', 'feiern']), home(13, 'macht Butter'), go(17.8, 'fährt zur Andacht hinunter', CHURCH), bed(21)],
 ];
 const FORESTER: readonly PlanStep[] = [
-  home(6, 'kocht Kaffee im Forsthaus'), visit(7.8, 'trägt Heu zur Krippe', 'stadt/westwald:krippe'), visit(10.6, 'geht Bäume zählen', 'stadt/westwald:zählen'), home(12, 'isst Eintopf'),
-  visit(13.6, 'geht zum Wagen', 'stadt/westwald:ausfahrt'), visit(17.6, 'sieht nach dem Feuer in der Ruine', FIREPLACE), bed(22),
+  home(6, 'kocht Kaffee im Forsthaus'), go(7.8, 'trägt Heu zur Krippe', 'stadt/westwald:krippe'), go(10.6, 'geht Bäume zählen', 'stadt/westwald:zählen'), home(12, 'isst Eintopf'),
+  go(13.6, 'geht zum Wagen', 'stadt/westwald:ausfahrt'), go(17.6, 'sieht nach dem Feuer in der Ruine', FIREPLACE), bed(22),
 ];
 const PASTOR: readonly PlanStep[] = [
-  home(6.5, 'feilt an der Predigt'), visit(8.8, 'schließt die Kirche auf', 'stadt/altstadt:kirchendienst'), visit(17.5, 'stellt sich an die Kirchentür', 'stadt/altstadt:kirchentür'),
+  home(6.5, 'feilt an der Predigt'), visit(8.8, 'schließt die Kirche auf', 'stadt/altstadt:kirchendienst'), go(17.5, 'stellt sich an die Kirchentür', 'stadt/altstadt:kirchentür'),
   visit(18.2, 'hält die Andacht', 'stadt/altstadt:kirchendienst'), visit(19.1, 'verabschiedet alle', 'stadt/altstadt:kirchentür'), bed(20.4),
 ];
 /** Jeder hat seine Lieblingswege: Gibt jedem Spaziergang ein Areal. */
 const routine = (steps: readonly PlanStep[], i: number): PlanStep[] => steps.map((s, k) => ('visit' in s && s.visit === OUTING ? { ...s, around: AREAS[(i * 5 + k) % AREAS.length]! } : s));
 /** Ausflug zur Sternwarte: vier Kinder und eine Begleitung */
 const stargazer = (kid: boolean): PlanStep[] => [
-  ...(kid ? PUPIL.slice(0, 2) : [home(6.8, 'packt Decken ein'), visit(9, 'macht Besorgungen', ['kaufen', 'schauen'])]), home(13.6, 'isst zu Mittag, mit Nachtisch'),
+  ...(kid ? PUPIL.slice(0, 2) : [home(6.8, 'packt Decken ein'), go(9, 'macht Besorgungen', ['kaufen', 'schauen'])]), home(13.6, 'isst zu Mittag, mit Nachtisch'),
   visit(15.4, kid ? 'darf zum Großen Fernrohr' : 'begleitet die Kinder zur Sternwarte', kid ? 'stadt/sternwarte:kinderrohr' : 'stadt/sternwarte:begleitung'), bed(19.3),
 ];
 /** Schule und Andacht haben ihre feste Zeit, alles andere darf wandern. */
@@ -234,7 +240,7 @@ const shift = (steps: readonly PlanStep[], by: number): PlanStep[] =>
 
 /** Tagesausflug in den Hafen: Ein Weg dauert vier bis sechs Stunden, mittags ist man dort. */
 const HARBOUR: readonly PlanStep[] = [
-  home(6.4, 'schmiert ein Brot für unterwegs'), { hour: 7.4, text: 'macht einen Ausflug zum Hafen', visit: ['essen'], around: 'harzmeer/hafen' },
+  home(6.4, 'schmiert ein Brot für unterwegs'), { hour: 7.4, text: 'macht einen Ausflug zum Hafen', unterwegs: true, visit: ['essen'], around: 'harzmeer/hafen' },
   home(13.8, 'hat Seeluft in der Mütze'), bed(21.8),
 ];
 /** So viele gehen, und zwar die mit dem kürzesten Weg. */
@@ -348,24 +354,48 @@ export function settle(P: People, cast: Cast): void {
     yield* P.line(p, [[sx + (i - 1) * 2, 66.6], back(p)], 1.8);
   }
 
+  /** Pause am Rand, wenn am Kakaostand Platz ist. Sein Platz auf dem Eis ist solange frei; nehmen kann ihn niemand sonst. */
+  function* warm(p: Person, a: Acting, home: XZ): Script {
+    const place = a.over(p) ? null : V.claim(p, 'stadt/see:kakao'), s = place?.stand;
+    if (!place || !s) return;
+    const ice = V.rooms.get('stadt/see:eislauf')!.seats, mine = ice.indexOf(p);
+    ice[mine] = null;
+    try {
+      yield* P.line(p, [home, ...(s.via ?? []), s.at], 1.6);
+      p.hold = 'becher';
+      yield* a.stay(p, 14 + (p.id % 5) * 2, 'wärmt sich am Kakao auf. Die Füße warten draußen', 'steh', s.face);
+      p.hold = '';
+      yield* P.line(p, [...[...(s.via ?? [])].reverse(), home], 1.6);
+    } finally {
+      place.free();
+      ice[mine] = p;
+    }
+  }
   function* skate(p: Person, a: Acting): Script {
     const i = Math.max(0, cast.skaters.indexOf(p)), m = 0.3 + i * 0.078, speed = [2.7, 2.4, 2.1, 2.5, 2.8, 0.9][i]!;
-    p.note = i === 5 ? 'hält sich an einem Stuhl fest. Der Stuhl kann es besser' : 'zieht Kreise auf dem See';
-    p.hold = i === 5 ? 'stuhl' : '';
-    let ang = -1.34, blend = 0;
-    const from: XZ = [p.x, p.z];
-    while (!a.over(p) || blend < 1 || Math.abs(((ang + 1.34) % TAU) - TAU) > 0.06) {
-      p.pose = 'eis';
-      blend = Math.min(1, blend + P.dt * 0.3);
-      ang += ((speed * (0.85 + 0.15 * Math.sin(w.time * 0.7 + i))) / Math.hypot(Math.sin(ang) * LAKE.rx * m, Math.cos(ang) * LAKE.rz * m)) * P.dt;
-      const e = blend * blend * (3 - 2 * blend), x = from[0] + (LAKE.x + Math.cos(ang) * LAKE.rx * m - from[0]) * e, z = from[1] + (LAKE.z + Math.sin(ang) * LAKE.rz * m - from[1]) * e;
-      p.goal = Math.atan2(x - p.x, z - p.z) + (i === 0 && Math.sin(w.time * 0.21) > 0.93 ? w.time * 7 : 0);
-      p.speed = speed;
-      p.x = x;
-      p.z = z;
-      yield;
+    const lines = i === 5 ? ['hält sich an einem Stuhl fest. Der Stuhl kann es besser', 'bedankt sich bei jeder Kurve beim Stuhl'] : ['zieht Kreise auf dem See', 'übt die Acht. Es wird eine Sechs', 'bremst, indem niemand im Weg steht'];
+    while (!a.over(p)) {
+      const till = w.time + 55 + ((i * 17) % 40);
+      p.hold = i === 5 ? 'stuhl' : '';
+      const from: XZ = [p.x, p.z];
+      let ang = -1.34, blend = 0;
+      while ((!a.over(p) && w.time < till) || blend < 1 || Math.abs(((ang + 1.34) % TAU) - TAU) > 0.06) {
+        p.note = P.inTurn(p, lines);
+        p.pose = 'eis';
+        blend = Math.min(1, blend + P.dt * 0.3);
+        ang += ((speed * (0.85 + 0.15 * Math.sin(w.time * 0.7 + i))) / Math.hypot(Math.sin(ang) * LAKE.rx * m, Math.cos(ang) * LAKE.rz * m)) * P.dt;
+        const e = blend * blend * (3 - 2 * blend), x = from[0] + (LAKE.x + Math.cos(ang) * LAKE.rx * m - from[0]) * e, z = from[1] + (LAKE.z + Math.sin(ang) * LAKE.rz * m - from[1]) * e;
+        p.goal = Math.atan2(x - p.x, z - p.z) + (i === 0 && Math.sin(w.time * 0.21) > 0.93 ? w.time * 7 : 0);
+        p.speed = speed;
+        p.x = x;
+        p.z = z;
+        yield;
+      }
+      p.pose = 'steh';
+      p.speed = 0;
+      p.hold = '';
+      yield* warm(p, a, back(p));
     }
-    p.hold = '';
     yield* P.line(p, [back(p)], 1.6);
   }
 
@@ -573,21 +603,21 @@ export function settle(P: People, cast: Cast): void {
   }
 
   /** Steht hinter dem Tresen, solange offen ist, und wendet sich dem Kunden zu. */
-  function* clerk(p: Person, shop: OfferId, front: XZ, idle: string, busy: string): Script {
+  function* clerk(p: Person, shop: OfferId, front: XZ, idle: readonly string[], busy: string): Script {
     for (;;) {
       p.visible = P.between(6, 21);
       const guest = V.at(shop).find((q) => q.pose !== 'geh' && Math.hypot(q.x - p.x, q.z - p.z) < 3);
       p.goal = guest ? Math.atan2(guest.x - p.x, guest.z - p.z) : Math.atan2(front[0] - p.x, front[1] - p.z);
       p.pose = guest && w.time % 7 > 3 ? 'arbeit' : 'steh';
-      p.note = guest ? busy : idle;
+      p.note = guest ? busy : P.inTurn(p, idle);
       if (p.greet > 0) yield* P.wave(p);
       yield;
     }
   }
   const ticket = P.add('Am Fahrkartenschalter', 0.58, { x: -14.02, z: 40.5, lift: 0.22, hat: 0.9 });
-  ticket.script = clerk(ticket, 'stadt/bahnhof:schalter', [-14, 44], 'stempelt auf Vorrat', 'verkauft eine Fahrkarte und wünscht Geduld');
+  ticket.script = clerk(ticket, 'stadt/bahnhof:schalter', [-14, 44], ['stempelt auf Vorrat', 'sortiert die Fahrkarten nach Heimweh und Fernweh'], 'verkauft eine Fahrkarte und wünscht Geduld');
   const news = P.add('Im Zeitungskiosk', 0.12, { x: -0.9, z: 41.85, lift: 0.3, hat: 0.4 });
-  news.script = clerk(news, 'stadt/bahnhof:kiosk', [-0.9, 46], 'liest, was sonst keiner kauft', 'empfiehlt die Zeitung von gestern');
+  news.script = clerk(news, 'stadt/bahnhof:kiosk', [-0.9, 46], ['liest, was sonst keiner kauft', 'löst das Kreuzworträtsel, bevor es jemand kauft'], 'empfiehlt die Zeitung von gestern');
 
   /* Wer wie lebt */
   // Wer am nächsten an der Talstation wohnt, fährt mit zum Kinderfernrohr.
@@ -596,15 +626,15 @@ export function settle(P: People, cast: Cast): void {
   const gazers = new Set([...nearest(true, 4), ...nearest(false, 1)]);
   cast.townsfolk.forEach((p, i) => P.settle(p, gazers.has(p) ? stargazer(child(p)) : child(p) ? shift(i % 3 ? PUPIL : HOCKEY, rng.range(-0.2, 0.3)) : shift(routine(TOWNSFOLK[i % TOWNSFOLK.length]!, i), rng.range(-0.5, 0.5))));
   cast.tour.forEach((p, i) => P.settle(p, [
-    home(7.5, 'liest den Reiseführer'), visit(9.6, i ? 'folgt dem Schirm' : 'führt die Gruppe zum Großen Ding', i ? 'stadt/tischrand:gruppe' : 'stadt/tischrand:führung'), visit(15.6, i ? 'will noch etwas erleben' : 'hat Feierabend', i === 2 || i === 3 ? 'stadt/seilbahn-piste:kanzel' : i % 2 ? ['essen', 'schauen'] : FEAST),
-    ...(i % 3 === 1 ? [visit(18.4, 'sucht das Lagerfeuer', FIREPLACE)] : []), bed(21.6 + i * 0.1),
+    home(7.5, 'liest den Reiseführer'), go(9.6, i ? 'folgt dem Schirm' : 'führt die Gruppe zum Großen Ding', i ? 'stadt/tischrand:gruppe' : 'stadt/tischrand:führung'), go(15.6, i ? 'will noch etwas erleben' : 'hat Feierabend', i === 2 || i === 3 ? 'stadt/seilbahn-piste:kanzel' : i % 2 ? ['essen', 'schauen'] : FEAST),
+    ...(i % 3 === 1 ? [go(18.4, 'sucht das Lagerfeuer', FIREPLACE)] : []), bed(21.6 + i * 0.1),
   ]));
-  cast.builders.forEach((p) => P.settle(p, [...PUPIL.slice(0, 2), visit(15.6, 'rennt zum Schneemann', 'stadt/tischrand:schneemann'), home(17.4, 'taut auf'), bed(20)]));
+  cast.builders.forEach((p) => P.settle(p, [...PUPIL.slice(0, 2), go(15.6, 'rennt zum Schneemann', 'stadt/tischrand:schneemann'), home(17.4, 'taut auf'), bed(20)]));
   cast.lanterns.forEach((p, i) => P.settle(p, i
-    ? pupil(14, ...(i % 3 ? [visit(15 + (i % 4) * 0.2, 'geht noch einmal hinaus', ['schauen', 'spielen', 'essen'])] : []))
-    : [home(7, 'putzt die Laternen'), visit(10, 'macht Besorgungen', ['kaufen', 'schauen']), home(12.6, 'näht Laternen'), visit(14.2, 'gönnt sich etwas', ['essen']), home(16, 'zündet die Laternen an'), bed(22)],
+    ? pupil(14, ...(i % 3 ? [go(15 + (i % 4) * 0.2, 'geht noch einmal hinaus', ['schauen', 'spielen', 'essen'])] : []))
+    : [home(7, 'putzt die Laternen'), go(10, 'macht Besorgungen', ['kaufen', 'schauen']), home(12.6, 'näht Laternen'), go(14.2, 'gönnt sich etwas', ['essen']), home(16, 'zündet die Laternen an'), bed(22)],
   { due: () => w.events.procession, run: () => lantern(p, i) }));
-  cast.skaters.forEach((p, i) => P.settle(p, [home(7.6, 'schleift die Kufen'), visit(9.9 + i * 0.2, 'geht aufs Eis', 'stadt/see:eislauf'), home(20.3 - i * 0.1, 'taut auf'), bed(22)]));
+  cast.skaters.forEach((p, i) => P.settle(p, [home(7.6, 'schleift die Kufen'), go(9.9 + i * 0.2, 'geht aufs Eis', 'stadt/see:eislauf'), home(20.3 - i * 0.1, 'taut auf'), bed(22)]));
   cast.village.forEach((p, i) => P.settle(p, shift(VILLAGE[i]!, rng.range(-0.3, 0.3))));
 
   P.settle(P.add('Förster Tann', 0.33, { home: houseOf('hütte'), hat: 0.3 }), FORESTER);

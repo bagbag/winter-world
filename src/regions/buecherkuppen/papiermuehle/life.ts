@@ -103,7 +103,7 @@ export const life: Life = {
       name: 'Verladerin Palette', home: 'satzspiegel', coat: 0.55, day: [
         { hour: 6.5, text: 'frühstückt im Stehen', at: 'heim' }, { hour: 8.5, text: 'bedient den Kran', visit: 'buecherkuppen/papiermuehle:kran' }, { hour: 11.5, text: 'macht Mittag', at: 'heim' },
         { hour: 14, text: 'bedient den Kran', visit: 'buecherkuppen/papiermuehle:kran' }, { hour: 16.5, text: 'hat frei', visit: ['sitzen', 'schauen'] },
-        { hour: 20, text: 'faltet Servietten auf Stoß', at: 'heim' }, { hour: 21.5, text: 'schläft', at: 'heim', asleep: true },
+        { hour: 19.3, text: 'will nur kurz zuhören', visit: 'buecherkuppen/aufklappbuch:zuhören' }, { hour: 21, text: 'faltet Servietten auf Stoß', at: 'heim' }, { hour: 23, text: 'schläft', at: 'heim', asleep: true },
       ],
     },
   ],

@@ -13,6 +13,9 @@ export default {
   'FISCH': 'FISH',
   'ABWEHRMATERIAL': 'CAT DEFENCES',
   'SCHUTZRAUM\nTee ab fünf': 'SHELTER\nTea from five',
+  // Kurze Auftritte
+  'Hinter den Bergen geht etwas sehr Großes spazieren': 'Something very big is out for a walk behind the mountains',
+  'Wetterwartin Siebeck meldet ein Hoch über den Bergen. Es hatte Ohren.': 'Weatherkeeper Sieve reports a high over the mountains. It had ears.',
   'KATZENLAGE': 'CAT LEVEL',
   'Von hinten schläft sie immer': 'From the back she is always asleep',
   'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.': 'A telescope, a flag and a tin of fish. As long as the tower is lit, nothing has happened.',

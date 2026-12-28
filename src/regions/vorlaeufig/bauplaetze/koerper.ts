@@ -4,7 +4,7 @@ import type { Solid } from '../../../view/camera/sight.ts';
 import { landkoerper } from '../land/koerper.ts';
 import { begins, ease } from './ablauf.ts';
 import { baustand, type Baustand } from './baustand.ts';
-import { ACHSE, BAUPLAETZE, kranFuer } from './index.ts';
+import { ACHSE, BAUPLAETZE, kranFuer, mondAt } from './index.ts';
 import { JIB, REACH, type KranState } from './kran.ts';
 import { HX, HZ, MASSE, auf } from './masse.ts';
 
@@ -33,5 +33,6 @@ export function koerper(w: World): Solid[] {
   });
   const long = REACH.max + 0.5 + 5.6, mid = (REACH.max + 0.5 - 5.6) / 2;
   out.push({ kind: 'kegel', x: c.x, z: ACHSE, r0: 1.7, r1: 0.6, y0: 0, y1: 17.5 }, { kind: 'quader', x: c.x + Math.cos(c.dreh) * mid, z: ACHSE - Math.sin(c.dreh) * mid, ry: c.dreh, w: long, d: 1.9, y0: JIB - 1.2, y1: JIB + 0.4 });
+  out.push({ kind: 'kegel', x: c.x, z: ACHSE, r0: 3, r1: 2, y0: 16.9, y1: 16.9 + 0.6 + 5.4 * mondAt(w).auf });
   return out;
 }

@@ -2,6 +2,8 @@ import { type Texte } from '../../../sprache/index.ts';
 
 export default {
   // Brandwart Löschke
+  'dreht die Sicherung ein. Im Dunkeln, ohne Streichholz': 'screwing in the fuse. In the dark, without a match',
+  'Im Streichholzwald ging das Licht wieder an. Brandwart Löschke hat im Dunkeln kein einziges Streichholz angezündet.': 'The lights are back on in Matchwood. Fire Warden Douse did not strike a single match in the dark.',
   'steht am Seil und wartet auf die volle Stunde': 'standing by the rope, waiting for the clock to reach the hour',
   'läutet die volle Stunde': 'ringing the hour',
   'holt den Eimer': 'fetching the bucket',

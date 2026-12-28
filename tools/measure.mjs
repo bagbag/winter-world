@@ -35,6 +35,13 @@ const VIEWS = {
   streichholzwald: [-245, 0, 0, 0.55, 130],
   wollweiden: [-240, 150, 0, 0.55, 150],
   gipsgebirge: [40, -155, 0, 0.55, 170],
+  harzmeer: [0, 170, 0, 0.55, 170],
+  buecherkuppen: [-250, -140, 0, 0.55, 150],
+  hafen: [0, 84, 0, 0.5, 45],
+  papiermühle: [-262, -170, 0, 0.5, 45],
+  salzstollen: [81, -143, 0, 0.5, 45],
+  sägewerk: [-242, 2, 0, 0.5, 45],
+  spinnerei: [-237, 133, 0, 0.5, 45],
 };
 const LEVELS = ['niedrig', 'mittel', 'hoch'], FRAMES = 60, LEAD = 2700, STEPS = 3000;
 const usage = () => {

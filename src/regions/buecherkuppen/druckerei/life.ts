@@ -110,12 +110,12 @@ export const life: Life = {
     {
       name: 'Setzer Blocksatz', home: 'satzspiegel', coat: 0.62, day: [
         { hour: 3.1, text: 'setzt die Titelseite', visit: 'buecherkuppen/druckerei:setztisch' }, { hour: 4.9, text: 'prüft die Bündel', visit: 'buecherkuppen/druckerei:bündel' },
-        { hour: 6, text: 'schläft bündig', at: 'heim', asleep: true }, { hour: 12.5, text: 'geht an die Luft', visit: ['sitzen', 'schauen'] }, { hour: 18, text: 'ordnet seine Löffel nach Größe', at: 'heim' }, { hour: 19.5, text: 'schläft bündig', at: 'heim', asleep: true },
+        { hour: 6.4, text: 'sieht nach den Buchstaben', unterwegs: true, visit: 'buecherkuppen/buchstabenweide:hüten' }, { hour: 7.4, text: 'schläft bündig', at: 'heim', asleep: true }, { hour: 12.5, text: 'sieht nach den Buchstaben', unterwegs: true, visit: 'buecherkuppen/buchstabenweide:hüten' }, { hour: 19.3, text: 'ordnet seine Löffel nach Größe', at: 'heim' }, { hour: 21, text: 'schläft bündig', at: 'heim', asleep: true },
       ],
     },
     {
       name: 'Zeitungsbote Zwiebelfisch', home: 'satzspiegel', coat: 0.12, day: [
-        { hour: 6, text: 'ruft den Tischrand-Boten aus', visit: 'buecherkuppen/druckerei:ausrufen' }, { hour: 9.5, text: 'ruht die Stimme aus', at: 'heim' }, { hour: 12, text: 'spaziert schweigend', visit: ['sitzen', 'schauen'] }, { hour: 16.4, text: 'gibt ein Interview. Laut', visit: 'buecherkuppen/bibliothek:befragt' },
+        { hour: 6, text: 'ruft den Tischrand-Boten aus', visit: 'buecherkuppen/druckerei:ausrufen' }, { hour: 9.5, text: 'ruht die Stimme aus', at: 'heim' }, { hour: 12, text: 'spaziert schweigend', unterwegs: true, visit: ['sitzen', 'schauen'] }, { hour: 16.4, text: 'gibt ein Interview. Laut', visit: 'buecherkuppen/bibliothek:befragt' },
         { hour: 18.5, text: 'liest endlich selbst die Zeitung', at: 'heim' }, { hour: 20, text: 'schläft. Leise', at: 'heim', asleep: true },
       ],
     },

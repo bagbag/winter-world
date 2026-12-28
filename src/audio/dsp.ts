@@ -129,7 +129,7 @@ type Lautbild = {
   /** Wackeln der Tonhöhe: Anteil und Schwingungen je Sekunde, wächst über die Spanne */
   readonly wackeln?: readonly [von: number, bis: number, anteil: number, hz: number];
 };
-export type Laut = 'seufzer';
+export type Laut = 'seufzer' | 'gähnen' | 'schnarchen' | 'fiepen' | 'quietschen' | 'plopp' | 'pinsel';
 const LAUTE: Record<Laut, Lautbild> = {
   /**
    * Lustig, nicht traurig: viel zu tief Luft geholt, wie eine Luftmatratze zusammengesunken, mit den Lippen geflattert,
@@ -144,10 +144,52 @@ const LAUTE: Record<Laut, Lautbild> = {
     flattern: [2.12, 2.7, 19],
     wackeln: [1.2, 2.1, 0.07, 6.5],
   },
+  /** Weit aufgerissen, dann langsam wieder zu */
+  gähnen: {
+    bahn: [
+      [0, 220, 0, 0, 420, 1300], [0.2, 230, 0, 0.5, 480, 1400], [0.75, 250, 0.1, 1.1, 640, 1500], [0.95, 285, 0.6, 0.5, 780, 1250],
+      [1.25, 305, 0.9, 0.35, 820, 1200], [1.8, 215, 0.7, 0.4, 640, 1000], [2.2, 150, 0.4, 0.6, 420, 800], [2.45, 130, 0, 0.3, 360, 800], [2.6, 130, 0, 0, 360, 800],
+    ],
+  },
+  /** Ein Atemzug: herein mit Gaumensegel, hinaus als kleines „pfüüh“ */
+  schnarchen: {
+    bahn: [
+      [0, 78, 0, 0, 480, 1150], [0.25, 80, 0.35, 0.7, 520, 1150], [0.95, 92, 0.6, 1, 600, 1250], [1.15, 90, 0, 0, 560, 1200], [1.4, 90, 0, 0, 380, 900],
+      [1.55, 90, 0, 0.3, 380, 900], [2.2, 90, 0, 0.22, 420, 1000], [2.5, 90, 0, 0, 420, 1000], [2.6, 90, 0, 0, 420, 1000],
+    ],
+    flattern: [0.05, 1.12, 23],
+  },
+  /** Die Maus sagt etwas Kurzes und Freundliches, am Ende geht es nach oben. */
+  fiepen: { bahn: [[0, 1250, 0, 0, 1500, 2700], [0.03, 1300, 0.8, 0.02, 1500, 2700], [0.1, 1500, 0.7, 0.02, 1600, 2800], [0.13, 1500, 0, 0, 1600, 2800], [0.2, 1350, 0, 0, 1500, 2700], [0.23, 1400, 0.9, 0.02, 1500, 2700], [0.38, 1950, 0.8, 0.02, 1900, 3000], [0.44, 2000, 0, 0, 1900, 3000], [0.5, 2000, 0, 0, 1900, 3000]] },
+  /** Geschenkband, straff gezogen */
+  quietschen: {
+    bahn: [
+      [0, 430, 0, 0, 800, 1900], [0.1, 460, 0.6, 0.1, 800, 1900], [0.5, 640, 0.8, 0.12, 950, 2100], [0.62, 640, 0, 0, 950, 2100], [0.72, 560, 0, 0, 900, 2000],
+      [0.82, 580, 0.7, 0.1, 900, 2000], [1.25, 860, 0.9, 0.12, 1100, 2300], [1.33, 860, 0, 0, 1100, 2300], [1.45, 860, 0, 0, 1100, 2300],
+    ],
+    wackeln: [0, 0.3, 0.05, 31],
+  },
+  plopp: { bahn: [[0, 240, 0, 0, 420, 900], [0.012, 260, 1, 0.1, 420, 900], [0.075, 780, 0.8, 0, 850, 1500], [0.11, 900, 0, 0, 900, 1600], [0.2, 900, 0, 0, 900, 1600]] },
+  /** Hin und her auf Holz */
+  pinsel: { bahn: [[0, 100, 0, 0, 1300, 3000], [0.09, 100, 0, 0.9, 1500, 3400], [0.33, 100, 0, 0.5, 2000, 4200], [0.42, 100, 0, 0, 1900, 4000], [0.5, 100, 0, 0, 1900, 4000], [0.58, 100, 0, 0.75, 1900, 4000], [0.8, 100, 0, 0.4, 1300, 3000], [0.88, 100, 0, 0, 1300, 3000], [0.95, 100, 0, 0, 1300, 3000]] },
 };
-/** Seufzen, Gähnen, Schnarchen: gezeichnete Bahnen von Tonhöhe, Stimme, Atem und Mundform */
-export function laut(sr: number, art: Laut): Wave {
-  const { bahn, flattern, wackeln } = LAUTE[art], sec = bahn.at(-1)![0], rng = makeRng(907), n = Math.round(sr * sec);
+export const laut = (sr: number, art: Laut): Wave => stimme(sr, LAUTE[art]);
+/** Ton mit Einsatz und Länge in Sekunden */
+export type Gesummt = readonly [at: number, dur: number, hz: number];
+/** Mit geschlossenem Mund vor sich hin, jeder Ton rutscht ein wenig in den nächsten. */
+export function summen(sr: number, töne: readonly Gesummt[]): Wave {
+  const bahn: Punkt[] = [[0, töne[0]![2], 0, 0, 330, 900]];
+  for (const [at, dur, hz] of töne) {
+    const t = at + 0.05;
+    bahn.push([t + 0.05, hz, 0.8, 0.05, 330, 900], [t + dur * 0.7, hz * 0.998, 0.6, 0.05, 330, 900], [t + dur - 0.02, hz * 0.99, 0.12, 0.03, 330, 900]);
+  }
+  const [t, hz] = bahn.at(-1)!;
+  bahn.push([t + 0.1, hz, 0, 0, 330, 900], [t + 0.15, hz, 0, 0, 330, 900]);
+  return stimme(sr, { bahn, wackeln: [0, 0.4, 0.012, 5.2] });
+}
+/** Gezeichnete Bahnen von Tonhöhe, Stimme, Atem und Mundform */
+function stimme(sr: number, { bahn, flattern, wackeln }: Lautbild): Wave {
+  const sec = bahn.at(-1)![0], rng = makeRng(907), n = Math.round(sr * sec);
   const ton = buf(sr, sec), hauch = buf(sr, sec), F1 = buf(sr, sec), F2 = buf(sr, sec);
   let k = 0, ph = 0, jit = 0;
   for (let i = 0; i < n; i++) {

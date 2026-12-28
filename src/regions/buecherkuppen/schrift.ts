@@ -66,7 +66,8 @@ const glyphs = (t: string): Glyph[] => [...t.replaceAll('ß', 'ss').toUpperCase(
   if (!q) throw new Error(`Prägeschrift kennt kein „${c}“ in „${t}“`);
   return q;
 });
-const widthOf = (t: string): number => glyphs(t).reduce((a, q) => a + q.w + GAP, -GAP);
+/** Breite einer Zeile, wenn die Versalien 1 hoch sind */
+export const widthOf = (t: string): number => glyphs(t).reduce((a, q) => a + q.w + GAP, -GAP);
 
 /** Breitfeder mit schräger Haltung: Senkrechte kräftig, Waagerechte fein, dazu Serifen an geraden Enden. */
 function stroke(out: number[], line: readonly P[], ox: number, oy: number, ends: readonly [boolean, boolean] = [true, true]): void {
@@ -107,6 +108,8 @@ export type Druck = Opt & {
   readonly groesse: number; readonly breite?: number;
   /** steht: lesbar von +z. liegt: lesbar von oben, Kopf nach −z */
   readonly lage?: 'steht' | 'liegt';
+  /** Höhe über y an der Stelle x: So folgt liegende Schrift einer gewölbten Seite. */
+  readonly grund?: (x: number) => number;
 };
 /**
  * Prägt einen Text, übersetzt. Gehört in `schrift` eines Modells oder in `Site.schrift`, sonst bleibt er beim Sprachwechsel stehen.
@@ -129,6 +132,8 @@ export function praege(g: Geo, text: string, x: number, y: number, z: number, co
       px += q.w + GAP;
     }
   });
+  const { grund } = o;
+  if (grund) for (let i = 0; i < pos.length; i += 3) pos[i + 2] = grund(x + pos[i]! * size);
   const b = new THREE.BufferGeometry();
   b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   b.computeVertexNormals();

@@ -22,7 +22,7 @@ export const BACH: readonly XZ[] = [[-86.3, -22.75], [-86.25, -20.9], [-86.9, -1
 
 /**
  * Wo die wandernde Tanne steht, jeden Tag woanders, und ihr Weg von dort zum nächsten Platz.
- * Bei -93,2/-13,2 und -86,1/-14 parken nachts Wagen (`PARKING` in sim/traffic.ts), daran geht sie am Ufer entlang vorbei.
+ * Bei -93,6/-12,9 und -86,9/-14,2 parken nachts Wagen (`PARKING` in sim/traffic.ts), daran geht sie am Ufer entlang vorbei.
  */
 export const WEGE: readonly (readonly XZ[])[] = [
   [[-82.4, -18.5], [-84.8, -18.3], [-85.7, -17.4], [-86.3, -16.2]],

@@ -51,9 +51,11 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 
 ### Grundriss des Tisches
 
-`world/table/regions.ts` hält die neun Flächen **und ihre Reihenfolge**: Stadt, Streichholzwald, Klemmenau, Gipsgebirge, Bücherkuppen, Glutwinkel, Wollweiden, Vorläufig, Harzmeer. *Wer später kommt, passt sich an* und übernimmt die Randhöhe jeder früheren Region. Das Harzmeer kommt zuletzt, damit kein Nachbar unter den Wasserspiegel sinkt. Zwischen ihm und der Reihe darüber liegt eine Kante mit sichtbarer Wand, sonst sind die Übergänge weich.
+`world/table/regions.ts` hält die neun Flächen **und ihre Reihenfolge**: Stadt, Streichholzwald, Klemmenau, Gipsgebirge, Bücherkuppen, Glutwinkel, Wollweiden, Vorläufig, Harzmeer. *Wer später kommt, passt sich an* und übernimmt die Randhöhe jeder früheren Region. Das Harzmeer kommt zuletzt, damit kein Nachbar unter den Wasserspiegel sinkt. Zwischen ihm und der Reihe darüber liegt eine Kante mit sichtbarer Wand. An den übrigen Grenzen liegt ein Werkstoff auf dem anderen, siehe *Nähte*.
 
-`world/table/network.ts` hält Ring, Halte, Landstraßen und ihre Kreuzungen, `world/table/ways.ts` die ebenen Bauflächen, `regions/network.ts` die Züge des Rings und die Fußwege zwischen Regionen und über den Ring. Regionen behandeln das als fertig und bauen nie hinein.
+`world/table/network.ts` hält Ring, Halte, Landstraßen und ihre Kreuzungen, `world/lanes.ts` die Fahrspuren in der Stadt und über Land, `world/table/ways.ts` die ebenen Bauflächen, `regions/network.ts` die Züge des Rings und die Fußwege zwischen Regionen und über den Ring. Regionen behandeln das als fertig und bauen nie hinein.
+
+**Stadt und Ring** verbinden zwei Bögen (`LINK_IN`, `LINK_OUT` in `world/town.ts`), beide Netze sind Einbahnstrecken. Nur der Kurze Freitag fährt darauf. Er hat einen eigenen geschlossenen Weg über beide Netze (`world/freitag.ts`) und wird nie von einer Fahrlogik an die andere übergeben. Ob ein Stück frei ist, sagt der, dem es gehört: in der Stadt `sim/rail.ts`, wo er als `guest` auftritt, auf dem Ring `sim/blocks.ts`. Er wartet nur auf den Bögen, dort steht er niemandem im Weg.
 
 ## Vertrag der Areale
 
@@ -67,8 +69,11 @@ Ein Areal ist ein Ordner. Der Kern kennt es nur über diese Teile:
 | Modelle (`Model`) | `index.ts` und Nachbardateien | Bauwerke mit Fuß bei y = 0 und Schauseite nach +z |
 | Griffe (`Griffe`) | `griffe.ts`, wenn nötig | was geschieht, wenn jemand ein `Thing` aus dem Plan antippt |
 | Film (`Shot`) | `film.ts`, wenn nötig | Einstellungen für die Filmkamera |
+| Geschehen (`Jetzt`) | `jetzt.ts` der Region | was gerade geschieht, für Karte und Lampen. Nur aus der Welt abgelesen, ohne three; `regions/all-jetzt.ts` sammelt |
 
 Eine Region hat dieselben Teile für das, was zwischen ihren Arealen steht.
+
+**Nähte** sind Szenen auf einer Grenze: Deckensaum, Leinenrand, Platinenkante, Papierbogen, abgetauter Schnee. `regions/naehte/alle.ts` zählt sie mit eigenem Budget auf, `view/scenery.ts` baut sie, sobald beide Nachbarn stehen. Die Linien gehören `world/table/naehte.ts`, damit Bodenmuster und Körper dieselbe Kante haben. Den Querschnitt zieht `kante.ts` und lässt Straße und Gleis frei. `wald.ts` hält Bäume fern. Was fest steht, trägt die Region, auf deren Boden es steht, in ihren Plan ein.
 
 - **Areale sprechen nie direkt miteinander.** Leute kommen über Angebote (`sim/visit.ts`), alles Übrige über Ereignisse der Welt oder ihren Zustand.
 - **Der Tagesplan gehört dahin, wo jemand wohnt oder arbeitet. Was am Ziel geschieht, gehört dem Ziel:** wo Platz ist, wie man dort sitzt und wie lange.
@@ -87,6 +92,7 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 - **Bewegtes** (`Site.part`) kostet zusammen einen einzigen Zeichenaufruf (`view/movers.ts`). Eigene Netze sind nur für Glas, Eis, Schnüre und Ähnliches da.
 - **Innenräume** gehören nie nach `Site.g`: Der Kern kennt Größe, aber keine Verdeckung. Sie bekommen eine Regel, von wo man sie sieht (`before` in `regions/place.ts`).
 - **Raumlicht** (`Site.interior`, `view/interior.ts`): Jede Fläche rechnet mit den Lichtquellen ihres Raums. Ein grobes 3D-Feld je nahem Raum liefert Ecken und Schlagschatten, ohne echte Lichter und ohne Schattendurchgang. Die Raumnummer steht im Bauteil an der Stelle des Stromviertels. Die Geschenkefabrik behält ihr eigenes Licht (`view/workshop-kit.ts`) und ein Schattenfeld über alle 16 Räume zugleich (`regions/stadt/werkstatt/schatten.ts`), weil man sie alle auf einmal sieht und sie am eigenen Aggregat hängt.
+- **Mitfahren** (`view/cabin/`): `Mode` und `Order` `mitfahren` nennen mit `on` ein Fahrzeug oder einen Ort. Ein Fahrzeug bekommt Fensterplätze, sobald sein `Look` `seats` und `cabin` hat (Muster `cabin/coach.ts`): Raumplan, Zeichnung, Scheiben, Türen, beste Plätze. Einen Ort trägt man in `cabin/places.ts` als `Source` ein. Sie liefert je Bild den Blick (`Eye`) und mit `null` das Ende; ausgestiegen wird für alle in `Session.leave`, die Kamera steht dann bei `after`. Der eigene Wagen hält unter 40 000 Dreiecke und kostet zwei Zeichenaufrufe, nur solange man mitfährt.
 - **Oberflächen** (Holz, Putz, Ziegel, Stein) rechnet der Shader aus Lage und Normale, ohne Bilddateien (`view/surface.ts`).
 - **Böden** der Regionen (Maschen, Platine, Leinen, Schlacke, Bauplan, Gips, Waldboden) zeichnet der Shader nah wie fern scharf (`view/floors.ts`, eingesetzt in `view/ground.ts`). `world/table/ground.ts` liefert dazu nur mittleren Ton und Deckung. Bei Belägen mit fester Kante ist die Deckung ein Abstand: 0,5 heißt genau auf der Kante. Die Kanten selbst stehen in `world/table/naehte.ts`, die Platine hat ihre in `boardInset`. Fußwege, Kupfer und Aufdruck liegen als Kantenabstand in den Karten (`view/maps.ts`). Jedes Muster blendet mit `seen` aus, bevor es flimmern kann.
 - **Figuren** haben feste Haltungen, dazu freie aus Winkeln (`strikeCustom` in `view/folk/acts.ts`). Areale können freie noch nicht anmelden.
@@ -99,7 +105,7 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 |---|---|
 | Ferne einfacher simulieren | spart kaum Zeit und schafft zwei Wahrheiten: Der Zug, der drüben lädt, soll derselbe sein, der ankommt |
 | Regionen nachladen oder getrennte Szenen | Bahn, Licht, Schatten und Schnee gehen über Grenzen, der Film springt überallhin |
-| Weichennetz für alle Bahnen | Umladen ist sichtbar und schöner. Der Ring bleibt ein eigener Kreis |
+| Weichennetz für alle Bahnen | Umladen ist sichtbar und schöner. Die Züge beider Netze bleiben auf ihrem, nur der Kurze Freitag wechselt |
 | Gleise und Straßen je Region bis zur Grenze | Alle müssten sich an jeder Grenze genau treffen |
 | Gemeinsame Zufallsfolge | Jede Änderung an einem Ort veränderte alle anderen |
 | Platz schon beim Losgehen belegen | Bänke stünden leer |

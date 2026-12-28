@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Block } from '../src/regions/contract.ts';
-import { BEETE, DACH, HALTSCHILD, KANTE, LEUCHTEN, STEIG, STUTZEN, type Fuß } from '../src/regions/wollweiden/land/lage.ts';
+import { BEETE, DACH, HALS, HALTSCHILD, HÜGEL, KANTE, LEUCHTEN, STEIG, STUTZEN, type Fuß } from '../src/regions/wollweiden/land/lage.ts';
 import { blocks } from '../src/regions/wollweiden/land/plan.ts';
 import { plan } from '../src/regions/wollweiden/plan.ts';
 import { SCARF_PATH } from '../src/regions/wollweiden/spinnerei/index.ts';
@@ -57,11 +57,13 @@ test('Nichts steckt in Bauten, Bäumen oder auf Plätzen von Bewohnern', () => {
   const berührt = (a: Ding['b'], b: Parameters<typeof ecken>[0]) => ecken(a).some(([x, z]) => weg(b, x, z) < 0.04) || ecken(b).some(([x, z]) => weg(a, x, z) < 0.04);
   const w = new World(), plätze = [...w.people.visits.rooms.values()].flatMap((r) => (typeof r.offer.room === 'number' ? [] : r.offer.room).flatMap((s) => [s.at, ...(s.via ?? [])])).filter(([x, z]) => hier(x, z));
   assert.ok(plätze.length > 20 && wald.length > 20);
+  // Leib und Kopf des großen Schafs gehen ineinander über.
+  const rumpf = (b: Block): boolean => Math.hypot(b.x - HÜGEL.x, b.z - HÜGEL.z) < HALS + 2.1;
   dinge.forEach(({ name, b }, i) => {
     if (fremd.some((f) => berührt(b, f))) zuNah.push(`${name}: Bau`);
     if (wald.some((t) => weg(b, t.x, t.z) < t.s * 0.8)) zuNah.push(`${name}: Wald`);
     if (i >= blocks.length && plätze.some(([x, z]) => weg(b, x, z) < 0.35)) zuNah.push(`${name}: Platz`);
-    for (const q of dinge.slice(i + 1)) if (berührt(b, q.b) && !(name === 'Bau 0' && q.name === 'Bau 1')) zuNah.push(`${name} und ${q.name}`);
+    for (const q of dinge.slice(i + 1)) if (berührt(b, q.b) && !(rumpf(b) && rumpf(q.b))) zuNah.push(`${name} und ${q.name}`);
   });
   assert.deepEqual(zuNah, []);
 });

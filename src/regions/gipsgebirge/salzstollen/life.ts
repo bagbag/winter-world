@@ -2,6 +2,7 @@ import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, PlanStep, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
+import { haltZeit } from '../../haltzeit.ts';
 import { DIENST, at } from '../ort.ts';
 import { HOF, LAGE } from './masse.ts';
 import { kippt, laedt, seitKlopfen } from './schicht.ts';
@@ -38,7 +39,17 @@ function* kippen(p: Person, a: Acting, stand: Stand | null): Script {
   }
 }
 
-const feierabend = (von: number, schlaf: number): PlanStep[] => [{ hour: von, text: 'hat Feierabend', visit: ['sitzen', 'schauen', 'kaufen'] }, { hour: schlaf, text: 'schläft', at: 'heim', asleep: true }];
+const WARTET = ['wartet auf den Langen Samstag. Gleich, hat er gesagt', 'hält den Löffel bereit, falls ein Zug kommt'] as const;
+/** Steht der Lange Samstag darunter, löffelt er. Der Löffel selbst bewegt sich in build.ts. */
+function* loeffeln(p: Person, a: Acting, stand: Stand | null): Script {
+  const w = a.world, da = (): boolean => haltZeit(w, 'ort:oberputz') >= 0;
+  for (let i = 0; !a.over(p); i++) {
+    for (const end = w.time + 40; w.time < end && !da() && !a.over(p); ) yield* a.stay(p, 0.4, WARTET[i % WARTET.length]!, 'sitz', stand?.face);
+    while (da() && !a.over(p)) yield* a.stay(p, 0.4, 'löffelt dem Langen Samstag Salz auf. Zwei Löffel, nicht drei', 'sitz', stand?.face);
+  }
+}
+
+const feierabend = (von: number, schlaf: number): PlanStep[] => [{ hour: von, text: 'hat Feierabend', unterwegs: true, visit: ['sitzen', 'schauen', 'kaufen'] }, { hour: schlaf, text: 'schläft', at: 'heim', asleep: true }];
 const PAUSE: PlanStep = { hour: 14.1, text: 'macht Pause in der Kaue', visit: 'gipsgebirge/salzstollen:pause' };
 const EIN: readonly XZ[] = [H(2.4, 1.2), H(2.3, -2.5)];
 export const life: Life = {
@@ -69,7 +80,7 @@ export const life: Life = {
     { ...DIENST, id: 'gipsgebirge/salzstollen:trichter', kind: 'helfen', node: 'trichter', room: [{ at: H(-18.35, 6.25), face: H(-19.8, 6.4) }], roofed: true, notes: ['winkt die nächste Lore heran'], script: kippen },
     { ...DIENST, id: 'gipsgebirge/salzstollen:kammer', kind: 'helfen', node: 'mund', room: [{ at: H(2, -4.9), face: H(0.2, -5.3), via: EIN }, { at: H(-2, -4.9), face: H(-0.2, -5.3), via: [...EIN, H(2.7, -5.8), H(1.3, -7), H(-1.3, -7)] }], roofed: true, notes: ['wartet auf die nächste Lore'], script: laden },
     { ...DIENST, id: 'gipsgebirge/salzstollen:packtisch', kind: 'helfen', node: 'packtisch', room: [{ at: P(0.35, 0.62), face: P(0.3, 3), via: [P(1.72, 2.9), P(1.68, 0.8)] }], roofed: true, pose: 'arbeit', notes: ['beschriftet Tüten: grob, fein, beleidigt', 'wiegt eine Prise nach. Es war eine Prise'] },
-    { ...DIENST, id: 'gipsgebirge/salzstollen:kran', kind: 'helfen', node: 'bahnsteig', room: [{ at: V(-0.95, 0.75), face: V(-0.3, -1.5), via: [V(2.6, 1.05), V(-0.4, 1.2)], lift: 0.52 }], pose: 'sitz', notes: ['wartet auf den Langen Samstag. Heute ist ein anderer Tag', 'hält den Löffel bereit, falls ein Zug kommt'] },
-    { id: 'gipsgebirge/salzstollen:pause', kind: 'essen', node: 'kaue', roofed: true, room: [{ at: K(-2.9, 0.75), face: K(-1.7, 0.75), via: [K(-2.9, 3.2)], lift: 0.1 }, { at: K(-1.5, 1.6), face: K(-1.6, 0.4), via: [K(-1.5, 3.2)], lift: 0.1 }, { at: K(-0.4, 0.75), face: K(-1.7, 0.75), via: [K(-0.4, 3.2)], lift: 0.1 }], pose: 'sitz', hold: 'brot', stay: [16, 24], appeal: () => 0, notes: ['isst Stollen im Stollen', 'sucht im Christstollen eine Rosine. Der Aushang behält recht'] },
+    { ...DIENST, id: 'gipsgebirge/salzstollen:kran', kind: 'helfen', node: 'bahnsteig', room: [{ at: V(-0.95, 0.75), face: V(-0.3, -1.5), via: [V(2.6, 1.05), V(-0.4, 1.2)], lift: 0.52 }], pose: 'sitz', notes: [WARTET[0]], script: loeffeln },
+    { id: 'gipsgebirge/salzstollen:pause', kind: 'essen', node: 'kaue', roofed: true, room: [{ at: K(-2.9, 0.75), face: K(-1.7, 0.75), via: [K(-2.9, 1)], lift: 0.1 }, { at: K(-1.5, 1.6), face: K(-1.6, 0.4), via: [K(-1.5, 3.2)], lift: 0.1 }, { at: K(-0.4, 0.75), face: K(-1.7, 0.75), via: [K(-0.4, 3.2)], lift: 0.1 }], pose: 'sitz', hold: 'brot', stay: [16, 24], appeal: () => 0, notes: ['isst Stollen im Stollen', 'sucht im Christstollen eine Rosine. Der Aushang behält recht'] },
   ],
 };

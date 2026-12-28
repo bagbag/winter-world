@@ -69,16 +69,6 @@ const needle = (() => {
 
 /** `drehung` in ganzen Runden; ganze Zahlen heißen: Tür steht über der Treppe */
 export type SpulenState = { readonly drehung: number };
-const VON = 20, BIS = 6, RUNDEN = 12;
-/** Nachtdrehung allein aus der Uhr: 20 bis 6 Uhr zwölf Runden, weich an und aus, am Tag steht die Tür vorn. */
-export function spulenDrehung(hour: number): number {
-  const t = (((hour - VON) % 24) + 24) % 24 / (24 - VON + BIS);
-  if (t >= 1) return 0;
-  // Gleichmäßig, mit Anlauf und Auslauf über je ein Zwölftel der Nacht
-  const e = 1 / 12, way = t < e ? (t * t) / (2 * e) : t > 1 - e ? 1 - e - (1 - t) ** 2 / (2 * e) : t - e / 2;
-  return (RUNDEN * way) / (1 - e);
-}
-
 export const spulenhaus: Model<SpulenState> = {
   ...bare, name: 'Spulenhaus',
   area: { x0: -6.4, x1: 6.4, z0: -6.4, z1: 7.2, top: 13.2 },

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import type { Path } from '../src/core/path.ts';
 import type { RegionScene } from '../src/regions/contract.ts';
-import { areal, entlang, teile, treffer, type Probe, type Teil } from './freiraum-welt.ts';
+import { areal, entlang, teile, treffer, world, type Probe, type Teil } from './freiraum-welt.ts';
 
 const { pose } = await import('../src/core/path.ts');
 const { plots } = await import('../src/regions/all-plots.ts');
@@ -12,7 +12,7 @@ const { Geo } = await import('../src/view/geo.ts');
 const { brush } = await import('../src/view/buildings.ts');
 const { townTrees } = await import('../src/view/forest.ts');
 const { plantTrees } = await import('../src/view/nature.ts');
-const { floorAt, heightAt, lanes, poi, railMain, railTown, walk } = await import('../src/world/layout.ts');
+const { LINK_IN, LINK_OUT, floorAt, heightAt, lanes, poi, railMain, railTown, walk } = await import('../src/world/layout.ts');
 const { inSpan, landRoads, ring } = await import('../src/world/table/index.ts');
 
 /**
@@ -21,6 +21,7 @@ const { inSpan, landRoads, ring } = await import('../src/world/table/index.ts');
  */
 const AUSNAHMEN: readonly (readonly [region: string, x: number, z: number, was: string])[] = [
   ['gipsgebirge', 77.3, -193.7, 'Kabel der Salzlampe, man steigt darüber'],
+  ['stadt', 63, 43.6, 'Steg im See, das Skript hebt die Leute auf seine Bohlen'],
   ['vorlaeufig', 336.5, 170.8, 'Büroklammern, sie sperren das Ende der Bleistiftallee'],
 ];
 /** Hier sucht eine Ausnahme ihren Fund. */
@@ -37,6 +38,16 @@ for (const n of walk) for (const l of n.links) if (l.to > n.id) for (const { x, 
   const y = Math.max(...[-0.45, 0, 0.45].map((u) => floorAt(x + dx * u, z + dz * u)));
   proben.push({ was: `Weg ${name.get(n.id) ?? n.id} nach ${name.get(l.to) ?? l.to}`, x, z, dx, dz, y0: y + KNIE, y1: y + KOPF, l: MITTE, w: MITTE });
 }
+/** Um seinen Platz herum darf jemand die Bank, den Tisch oder das Werkzeug berühren. */
+const SITZ = 0.9;
+for (const { offer, nodes } of world.people.visits.rooms.values()) for (const s of typeof offer.room === 'number' ? [] : offer.room) {
+  const [ex, ez] = s.via?.[0] ?? s.at, ab = nodes.map((i) => walk[i]!).reduce((a, b) => (Math.hypot(a.x - ex, a.z - ez) <= Math.hypot(b.x - ex, b.z - ez) ? a : b));
+  for (const { x, z, dx, dz } of entlang([[ab.x, ab.z], ...(s.via ?? []), s.at], 0.25)) {
+    if (Math.hypot(x - s.at[0], z - s.at[1]) < SITZ) continue;
+    const y = Math.max(...[-0.45, 0, 0.45].map((u) => floorAt(x + dx * u, z + dz * u)));
+    proben.push({ was: `Platz ${offer.id}`, x, z, dx, dz, y0: y + KNIE, y1: y + KOPF, l: MITTE, w: MITTE });
+  }
+}
 const bahn = (was: string, path: Path, { w, y0, y1 }: typeof ZUG): void => {
   for (let s = 0; s < path.len; s += 0.5) {
     const o = path.at(s, pose());
@@ -48,6 +59,8 @@ const bahn = (was: string, path: Path, { w, y0, y1 }: typeof ZUG): void => {
 bahn('Gleis Ring', ring, ZUG);
 bahn('Gleis Stadt', railMain, ZUG);
 bahn('Gleis Lokalbahn', railTown, ZUG);
+bahn('Gleis Nordbogen', LINK_IN.path, ZUG);
+bahn('Gleis Südbogen', LINK_OUT.path, ZUG);
 for (const l of lanes) bahn(`Straße ${l.edge.id}`, l.path, AUTO);
 for (const { id, path } of landRoads) for (const s of [1.2, -1.2]) bahn(`Straße ${id}`, path.offset(s, 0, path.len), AUTO);
 
@@ -80,6 +93,17 @@ for (const region of new Set(plots.map((p) => p.id.split('/')[0]!))) test(`${reg
 
 test('Schranken, Signale und Kreuze stehen frei', () => {
   assert.deepEqual(funde(teile('Gleisbau', new TrackView().fixed)).map((f) => f.text), []);
+});
+
+test('In der Fabrik liegt alles in der Fabrik', async () => {
+  // Wer Nahdetails im Rahmen der groben Teile zeichnet, legt sie in den Nullpunkt der Welt, mitten auf den Markt.
+  const { buildRooms } = await import('../src/view/workshop-rooms.ts');
+  const { base, near, outside } = buildRooms();
+const fremd = [base, near, outside].flatMap((g) => g.parts).map((p) => {
+    p.shape.computeBoundingBox();
+    return p.shape.boundingBox!.clone().applyMatrix4(p.at).getCenter(new THREE.Vector3());
+  }).filter((c) => c.x < -130 || c.x > -45 || c.z < 45 || c.z > 90);
+  assert.deepEqual(fremd.map((c) => `${c.x.toFixed(1)}/${c.y.toFixed(1)}/${c.z.toFixed(1)}`), []);
 });
 
 test('Die Prüfung schlägt an', () => {

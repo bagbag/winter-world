@@ -5,10 +5,12 @@ import type { Model } from '../../model.ts';
 import { C, DRY, TAU, bare, disc, lit, patch, paw, polar, solder, still, turn, windowAt, wire, type P2 } from './kit.ts';
 
 /** Kondensatoren als Türme: Elkos mit gekerbtem Aludeckel und Minusstreifen, dazu Tantalperle und Keramikscheibe. */
-type Elko = { readonly h: number; readonly r: number; readonly sleeve: number; readonly dark: number; readonly text: string; readonly kerben: 2 | 3; readonly fenster: readonly (readonly [a: number, y: number, kind: number])[] };
+type Elko = { readonly h: number; readonly r: number; readonly sleeve: number; readonly dark: number; readonly text: string; readonly kerben: 2 | 3; /** Höhe, in der hinten das Pluszeichen sitzt, und seine Größe */ readonly plus: readonly [y: number, k: number]; readonly fenster: readonly (readonly [a: number, y: number, kind: number])[] };
 const FOOT = 0.55, SEG = 32;
 /** Mitte und halbe Breite des Minusstreifens, Winkel um den Turm */
 const STRIPE = { at: -0.62, half: 0.23 } as const;
+
+const PLUS = Math.PI + 0.5, SCHILD = Math.PI - 0.62;
 
 const body = (e: Elko): P2[] => {
   const { r, h } = e, top = h - 0.1;
@@ -25,6 +27,9 @@ const base = (e: Elko) => (g: Geo): void => {
   // Streifen: matte Skala, davor die Minuszeichen
   const s = { from: STRIPE.at - STRIPE.half, arc: STRIPE.half * 2 };
   turn(g, [[r + 0.02, FOOT + 1.95], [r + 0.02, h - 0.62]], 6, 0, 0, 0, C.creme, { ...DRY, ...s });
+  // Vorn ist Minus, hinten ist Plus. Nachts leuchtet es nach Norden.
+  const [py, k] = e.plus, breit = k / r;
+  for (const [a, y] of [[breit, k * 0.34], [breit * 0.34, k]] as const) turn(g, [[r + 0.07, py - y], [r + 0.07, py + y]], 5, 0, 0, 0, 0xf4c44e, { snow: 0, glow: 1.1, from: PLUS - a, arc: a * 2 });
   // Eingang
   g.at(0, 0, 0, 0.35, () => {
     g.box(1.5, 2.1, 0.7, 0, 0.2, r - 0.12, C.alu, { snow: 0.6 });
@@ -94,10 +99,10 @@ const elko = (name: string, e: Elko): Model => ({
   base: base(e), detail: detail(e),
   lamps: [{ x: Math.sin(0.35) * (e.r + 1), y: 2, z: Math.cos(0.35) * (e.r + 1), r: 5, color: C.warm, power: 0.65 }],
   windows: e.fenster.map(([a, y, kind]) => windowAt(Math.sin(a) * (e.r + 0.16), y, Math.cos(a) * (e.r + 0.16), a, 0.76, 0.96, kind)),
-  signs: [{ text: e.text, w: 2, h: 1.5, o: { bg: '#' + e.sleeve.toString(16).padStart(6, '0'), fg: '#f0e6cc', px: 75, lamp: 1 }, at: [Math.sin(0.35) * (e.r + 0.22), e.h * 0.56, Math.cos(0.35) * (e.r + 0.22)], ry: 0.35 }],
+  signs: [{ text: e.text, w: 2, h: 1.5, o: { bg: '#' + e.sleeve.toString(16).padStart(6, '0'), fg: '#f0e6cc', px: 75, lamp: 1 }, at: [Math.sin(0.35) * (e.r + 0.22), e.h * 0.56, Math.cos(0.35) * (e.r + 0.22)] as const, ry: 0.35 }].flatMap((q) => [q, { ...q, w: 2.6, h: 1.95, at: [Math.sin(SCHILD) * (e.r + 0.3), e.plus[0], Math.cos(SCHILD) * (e.r + 0.3)] as const, ry: SCHILD }]),
 });
 
-const BIG: Elko = { h: 24, r: 4.1, sleeve: 0x1d4650, dark: 0x0f2a31, text: '2400 µF\n24 V', kerben: 2, fenster: [[0.9, 5.2, KIND.pflanze], [0.12, 8.6, KIND.leser], [1.05, 11.2, KIND.zufall], [0.95, 17, KIND.regal], [0.1, 20.2, KIND.katze], [2.2, 14.5, KIND.zufall], [-1.6, 10.5, KIND.zufall]] };
+const BIG: Elko = { h: 24, r: 4.1, sleeve: 0x1d4650, dark: 0x0f2a31, text: '2400 µF\n24 V', kerben: 2, plus: [18, 1.9], fenster: [[2.55, 5, KIND.familie], [3.65, 8.2, KIND.zufall], [2.5, 11, KIND.zufall], [3.75, 13.4, KIND.leser], [0.9, 5.2, KIND.pflanze], [0.12, 8.6, KIND.leser], [1.05, 11.2, KIND.zufall], [0.95, 17, KIND.regal], [0.1, 20.2, KIND.katze], [2.2, 14.5, KIND.zufall], [-1.6, 10.5, KIND.zufall]] };
 /** Ladestand 0…1: mittlerer Strom aller Viertel */
 export type LadungState = { readonly ladung: number };
 const FROM = FOOT + 1.95, FULL = BIG.h - 0.62 - FROM;
@@ -122,8 +127,8 @@ export const hauptturm: Model<LadungState> = {
 };
 /** Drei Anschlüsse auf dem Dachrand für die Freileitung nach Westen */
 export const HAUPTTURM_HAKEN = [[-3.55, 25.2, -1.4], [-3.8, 25.2, 0], [-3.55, 25.2, 1.4]] as const;
-export const turmMittel = elko('Mittlerer Elko', { h: 16.5, r: 3.1, sleeve: 0x4b2a44, dark: 0x2a1527, text: '470 µF\n63 V', kerben: 3, fenster: [[0.95, 5, KIND.zufall], [0.1, 5.6, KIND.familie], [0.9, 12.6, KIND.zufall], [2.4, 8, KIND.zufall]] });
-export const turmKlein = elko('Kleiner Elko', { h: 11, r: 2.5, sleeve: 0x31383f, dark: 0x171b1f, text: '100 µF\n16 V', kerben: 3, fenster: [[0.95, 7.8, KIND.zufall], [1.3, 4.4, KIND.baum]] });
+export const turmMittel = elko('Mittlerer Elko', { h: 16.5, r: 3.1, sleeve: 0x4b2a44, dark: 0x2a1527, text: '470 µF\n63 V', kerben: 3, plus: [12.4, 1.4], fenster: [[3.8, 5, KIND.zufall], [3.6, 8.6, KIND.regal], [0.95, 5, KIND.zufall], [0.1, 5.6, KIND.familie], [0.9, 12.6, KIND.zufall], [2.4, 8, KIND.zufall]] });
+export const turmKlein = elko('Kleiner Elko', { h: 11, r: 2.5, sleeve: 0x31383f, dark: 0x171b1f, text: '100 µF\n16 V', kerben: 3, plus: [7.6, 1.1], fenster: [[3.8, 4, KIND.zufall], [0.95, 7.8, KIND.zufall], [1.3, 4.4, KIND.baum]] });
 
 /** Tantalperle auf zwei Beinen: der Wasserturm. */
 export const tantal: Model = {

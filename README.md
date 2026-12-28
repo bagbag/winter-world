@@ -19,7 +19,7 @@ Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Hand
 
 ## Prüfen
 
-Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens acht Läufe zugleich, davon vier mit Browser, je höchstens 10 Sekunden Rechenzeit, Browser nur ohne Fenster (headless).**
+Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens acht Läufe zugleich, davon vier mit Browser, je höchstens 10 Sekunden Rechenzeit (Tests, die ganze Tage simulieren, 25), Browser nur ohne Fenster (headless).**
 
 ```sh
 npm run -s browser -- node --test test/budget.test.ts   # eine Testdatei
@@ -46,9 +46,9 @@ Alle Schalter (Wetter, Handyformat, Bildfolgen, eigener Server) stehen im Kopf v
 - `src/sprache`: Deutsch und Englisch, übersetzt wird erst beim Anzeigen
 - `test`, `tools`: Prüfungen und Werkzeuge
 
-**Mehr:** [Aufbau](docs/aufbau.md) · [Bauen](docs/bauen.md) · [Geschichten](docs/geschichten.md) · [Bedienung](docs/bedienung.md) · [Deutsch und Englisch](docs/sprache.md) · [Qualität](docs/qualitaet.md) · [Offene Punkte](docs/offen.md)
+**Mehr:** [Aufbau](docs/aufbau.md) · [Bauen](docs/bauen.md) · [Geschichten](docs/geschichten.md) · [Der erzählte Film](docs/film/uebersicht.md) · [Bedienung](docs/bedienung.md) · [Deutsch und Englisch](docs/sprache.md) · [Qualität](docs/qualitaet.md) · [Offene Punkte](docs/offen.md)
 
 ## Fremdes
 
 Schriften Barlow Semi Condensed, Old Standard TT und UnifrakturCook: SIL Open Font License 1.1. three.js: MIT.
-Tonaufnahmen: *wird mit dem neuen Ton ergänzt (Titel, Urheber, Lizenz, Quelle).*
+Tonaufnahmen: gemeinfrei, CC0 oder CC BY. Titel, Urheber, Lizenz und Quelle jeder Aufnahme stehen in der App unter „Mitwirkende und Lizenzen“ und in [`tools/audio/quellen.json`](tools/audio/quellen.json).

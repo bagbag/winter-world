@@ -140,13 +140,13 @@ const offers: readonly Offer[] = [
 ];
 
 const nacht = (hour: number): PlanStep => ({ hour, text: 'schläft', at: 'heim', asleep: true });
-const gast = (los: number): PlanStep[] => [{ hour: los, text: 'geht über den Berg', visit: ['schauen', 'essen', 'sitzen', 'spielen'] }];
+const gast = (los: number): PlanStep[] => [{ hour: los, text: 'geht über den Berg', unterwegs: true, visit: ['schauen', 'essen', 'sitzen', 'spielen'] }];
 /** Vom Wetteramt zur Hütte sind es gut drei Stunden, deshalb brechen sie früh auf. */
-const ABENDBROT: PlanStep = { hour: 18.4, text: 'kehrt zum Abendbrot ein', visit: 'gipsgebirge/reissverschlussbahn:gaststube' };
+const ABENDBROT: PlanStep = { hour: 18.4, text: 'kehrt zum Abendbrot ein', unterwegs: true, visit: 'gipsgebirge/reissverschlussbahn:gaststube' };
 const laden: PlanStep = { hour: 7.8, text: 'öffnet den Sack', visit: AUSLAGE };
 const kindertag = (schlaf: number): PlanStep[] => [
   { hour: 8, text: 'ist am Klecks', visit: ['spielen'] }, { hour: 12.5, text: 'isst zu Mittag', at: 'heim' }, { hour: 13.4, text: 'ist am Klecks', visit: ['spielen', 'schauen'] },
-  { hour: 16.4, text: 'geht den Berg einschalten', visit: 'gipsgebirge/reissverschlussbahn:schalter' }, { hour: 17.5, text: 'ist auf dem Dorfplatz', visit: ['sitzen', 'schauen', 'spielen'] }, nacht(schlaf),
+  { hour: 16.4, text: 'geht den Berg einschalten', unterwegs: true, visit: 'gipsgebirge/reissverschlussbahn:schalter' }, { hour: 17.5, text: 'ist auf dem Dorfplatz', visit: ['sitzen', 'schauen', 'spielen'] }, nacht(schlaf),
 ];
 export const life: Life = {
   people: [
@@ -159,9 +159,9 @@ export const life: Life = {
       { hour: 6, text: 'schneidet Torte', visit: 'gipsgebirge/reissverschlussbahn:theke' }, { hour: 10, text: 'fegt die Terrasse', visit: 'gipsgebirge/reissverschlussbahn:terrassendienst' },
       { hour: 12, text: 'steht an der Theke', visit: 'gipsgebirge/reissverschlussbahn:theke' }, nacht(22),
     ] },
-    { name: 'Anton Grat', home: 'huette', coat: 0.62, day: [{ hour: 7, text: 'frühstückt', visit: 'gipsgebirge/reissverschlussbahn:gaststube' }, { hour: 8.5, text: 'will hinunter', visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(12.6), ABENDBROT, nacht(21.5)] },
-    { name: 'Josefine Grat', home: 'huette', coat: 0.88, day: [...gast(8), { hour: 13.6, text: 'will hinunter', visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(17.4), ABENDBROT, nacht(21.5)] },
-    { name: 'Lotte Firn', kind: 'kind', home: 'huette', coat: 0.13, day: [{ hour: 8.55, text: 'will Zähne zählen', visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(12.6), nacht(19.5)] },
+    { name: 'Anton Grat', home: 'huette', coat: 0.62, day: [{ hour: 7, text: 'frühstückt', visit: 'gipsgebirge/reissverschlussbahn:gaststube' }, { hour: 8.5, text: 'will hinunter', unterwegs: true, visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(12.6), ABENDBROT, nacht(21.5)] },
+    { name: 'Josefine Grat', home: 'huette', coat: 0.88, day: [...gast(8), { hour: 13.6, text: 'will hinunter', unterwegs: true, visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(17.4), ABENDBROT, nacht(21.5)] },
+    { name: 'Lotte Firn', kind: 'kind', home: 'huette', coat: 0.13, day: [{ hour: 8.55, text: 'will Zähne zählen', unterwegs: true, visit: 'gipsgebirge/reissverschlussbahn:ausflug' }, ...gast(12.6), nacht(19.5)] },
     { name: 'Krämerin Weiß', home: 'sackladen', coat: 0.1, hat: 0.02, day: [laden, { hour: 12.5, text: 'macht Mittag', at: 'heim' }, { ...laden, hour: 13.4 }, { hour: 18, text: 'schließt den Sack', visit: ['sitzen', 'schauen'] }, nacht(21.5)] },
     { name: 'Mila Weiß', kind: 'kind', home: 'sackladen', coat: 0.95, day: kindertag(19.6) },
     { name: 'Fips Weiß', kind: 'kind', home: 'sackladen', coat: 0.4, day: kindertag(20) },

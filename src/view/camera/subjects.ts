@@ -27,7 +27,7 @@ export function trainAt(w: World, id: number, back: number, ahead: number, out: 
 export function carAt(w: World, id: number, ahead: number, out: Pose): Pose {
   const c = w.traffic.cars[id]!;
   if (c.parked || c.v * ahead < 0.05) return w.traffic.pose(c, out);
-  let s = c.s - c.len / 2 + c.v * ahead, lane = c.lane;
+  let s = c.s - c.body / 2 + c.v * ahead, lane = c.lane;
   if (s < 0) return w.traffic.pose(c, out);
   for (const n of c.route) {
     if (s <= lane.path.len) break;
@@ -57,15 +57,15 @@ export function person(p: Person): Subject {
   return { ...f, at: (t, out) => f.at(t, out) || p.aboard === 'seilbahn' };
 }
 export const elf = (e: Elf): Subject => figure(`wichtel:${e.id}`, e, () => (e.pose === 'liegt' ? 'liegt' : 'aufrecht'));
-export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, known: true, wide: 1.3, tall: 0.75, at: (t, out) => (carAt(w, id, t, o), put(out, o.x, 0.9, o.z)) });
+export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, known: true, wide: 1.3, tall: 0.75, at: (t, out) => (carAt(w, id, t, o), put(out, o.x, o.y + 0.9, o.z)) });
 /** Zug des Großen Rings, `n` ist seine Stelle im Fahrplan */
 export function ringTrain(w: World, n: number): Subject {
-  const { line } = w.ring, v = line.vehicles[n]!, k = Math.min(1, v.cars.length - 1);
-  return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)) };
+  const { v } = w.ring.trains[n]!, k = Math.min(1, v.cars.length - 1);
+  return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => { const { line, v } = w.ring.trains[n]!; return (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)); } };
 }
 /** Schlüssel eines Fahrzeugs bei Kamera und Hindernissen: `zug:0`, `ring:1`, `auto:12` */
 export function bodyKey(w: World, id: string): string {
-  const n = w.ring.line.vehicles.findIndex((v) => v.id === id);
+  const n = w.ring.trains.findIndex(({ v }) => v.id === id);
   return n < 0 ? id.slice('fahrzeug:'.length).replace('-', ':') : `ring:${n}`;
 }
 /** Bei Zügen steht der zweite Wagen in der Mitte, so sind Lok und Anfang des Zugs im Bild. */

@@ -2,6 +2,7 @@ import { TAU, clamp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { PaintOpts, SignOpts } from '../../../view/material.ts';
 import { fadenschild } from '../../faden.ts';
+import { write, type Sheet } from '../bauplaetze/kit.ts';
 import { C, DRY, WARE, board, circle, flat, lamp, lath, leaning, line, pin, plate, sag, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
 
 /** Leimsee, darin der Stiefel, daneben die Flasche, aus der alles kam. */
@@ -53,6 +54,8 @@ const TABLES = [
   plate('Angeln zwecklos', 8.2, 1.35, 7.4, -0.3, 1.7, 0.4), plate('Bitte nicht füttern', -11.4, 1.3, 6.1, 0.55, 1.6, 0.4),
 ] as const;
 
+/** Vorderseite des Holzschilds */
+const SCHILD: Sheet = { lying: false, level: 0.116 };
 export const leimsee: Model<LeimState> = {
   name: 'Leimsee',
   area: { x0: -15.3, x1: 15.2, z0: -9.4, z1: 9.8, top: 3 },
@@ -94,7 +97,8 @@ export const leimsee: Model<LeimState> = {
     {
       // Das Schild wurde aufgestellt. Von wem, weiß man nicht mehr.
       name: 'schild', at: [-1.6, 0.25, 4.2],
-      draw: (g) => { lath(g, [0, -0.2, 0], [0, 1.2, 0], 0.12, 0.09, C.leiste, DRY); g.box(1.4, 0.62, 0.06, 0, 0.8, 0.08, C.papier, DRY); for (let i = 0; i < 2; i++) g.box(0.9 - i * 0.44, 0.07, 0.012, -0.12 - i * 0.22, 1.18 - i * 0.2, 0.116, C.blei, DRY); g.torus(0.36, 0.07, 0, 0.1, 0, C.leim, { rx: Math.PI / 2, snow: 0 }); },
+      draw: (g) => { lath(g, [0, -0.2, 0], [0, 1.2, 0], 0.12, 0.09, C.leiste, DRY); g.box(1.4, 0.62, 0.06, 0, 0.8, 0.08, C.papier, DRY); g.torus(0.36, 0.07, 0, 0.1, 0, C.leim, { rx: Math.PI / 2, snow: 0 }); },
+      schrift: (g) => { write(g, 'BETRETEN', 0, 1.16, 0.16, { sheet: SCHILD, w: 0.03 }); write(g, 'VERBOTEN', 0, 0.9, 0.16, { sheet: SCHILD, w: 0.03 }); },
     },
     { name: 'blase', at: [-5.2, 0.27, 1.4], draw: (g) => void g.ball(0.55, 0, 0, 0, 0xfffaea, DRY, 14) },
   ],

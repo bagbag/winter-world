@@ -1,6 +1,8 @@
 import { type Texte } from '../sprache/index.ts';
 
 export default {
+  'putzt die Linse. Du bist jetzt schärfer': 'polishing the lens. You are sharper now',
+  'zählt Sterne und fängt bei jeder Wolke von vorn an': 'counting stars, and starting again at every cloud',
   'geht in die Sternwarte, bis wieder Gondeln fahren': 'sheltering in the observatory until the gondolas run again',
   'trinkt Tee in der Sternwarte und wartet auf den Strom': 'drinking tea in the observatory until the power comes back',
   'bedankt sich für den Tee': 'saying thank you for the tea',

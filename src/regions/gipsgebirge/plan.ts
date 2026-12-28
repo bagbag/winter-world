@@ -1,6 +1,7 @@
 import type { HousePlan, RegionPlan } from '../contract.ts';
 import { plan as land } from './land/plan.ts';
 import { land as budget, plots } from './plots.ts';
+import { plan as raeumhof } from './raeumhof/plan.ts';
 import { plan as reissverschlussbahn } from './reissverschlussbahn/plan.ts';
 import { plan as salzstollen } from './salzstollen/plan.ts';
 import { plan as wetteramt } from './wetteramt/plan.ts';
@@ -9,7 +10,7 @@ import { plan as wetteramt } from './wetteramt/plan.ts';
 const haus = (key: string, name: string, x: number, hue: number, roof: number): HousePlan => ({ key, name, x, z: -142.2, ry: 0, w: 4.4, d: 4, floors: 2, style: 'putz', hue, roof, gable: true, role: 'wohn' });
 
 export const plan: RegionPlan = {
-  key: 'gipsgebirge', plots, budget, places: land.places, blocks: land.blocks, decks: land.decks,
+  key: 'gipsgebirge', plots, budget, places: land.places, things: land.things, blocks: land.blocks, decks: land.decks,
   // Gestreut wird mit dem, was der Stollen hergibt.
   trail: { color: 0xe9a3ae, width: 1.5 },
   houses: [haus('gesims', 'Haus Gesims', 22.2, 0.1, 0.3), haus('stuckrose', 'Haus Stuckrose', 28, 0.72, 0.8), haus('hohlkehle', 'Haus Hohlkehle', 43.2, 0.9, 0.5), haus('rauputz', 'Haus Rauputz', 48.7, 0.35, 0.15)],
@@ -28,6 +29,7 @@ export const plan: RegionPlan = {
     ],
   },
   districts: {
+    'gipsgebirge/raeumhof': raeumhof,
     'gipsgebirge/salzstollen': salzstollen,
     'gipsgebirge/wetteramt': wetteramt,
     'gipsgebirge/reissverschlussbahn': reissverschlussbahn,

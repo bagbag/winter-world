@@ -1,6 +1,6 @@
 /** Setzt die Bewohner einer Region in die Welt: Türen, Angebote, Figuren, Reparatur. Unbekannte Namen brechen mit Meldung ab. */
 import { makeRng } from '../core/math.ts';
-import type { DistrictId, Life, NodeName, RegionLife, RegionPlan, Repair } from '../regions/contract.ts';
+import type { DistrictId, Life, NodeName, RegionLife, RegionPlan, Repair, Ruf } from '../regions/contract.ts';
 import { full, quarterOf } from '../world/compose.ts';
 import { doorNode, houses, poi, walk, type House } from '../world/layout.ts';
 import type { People, Person } from './people.ts';
@@ -60,6 +60,12 @@ export function addLife(P: People, plan: RegionPlan | undefined, life: RegionLif
       });
       const p = P.add(q.name, q.coat, { circle, home, kind: q.kind ?? 'mensch', ...(q.hat !== undefined && { hat: q.hat }) });
       let call: Call | null = null;
+      if (q.ruf) {
+        if (life.repair?.who === q.name) throw new Error(`${q.name} kann nicht zugleich reparieren und gerufen werden`);
+        const at = node(owner, q.ruf.node);
+        reach(poi[at]!, at);
+        call = einsatz(P, p, poi[at]!, q.ruf);
+      }
       if (life.repair?.who === q.name) {
         const at = node(owner, life.repair.node);
         reach(poi[at]!, at);
@@ -72,6 +78,17 @@ export function addLife(P: People, plan: RegionPlan | undefined, life: RegionLif
   if (fixer) P.w.power.crew(quarterOf(key));
 }
 
+function einsatz(P: People, p: Person, node: number, r: Ruf): Call {
+  return {
+    due: () => r.wann(P.w),
+    run: function* () {
+      yield* P.goOut(p);
+      p.hold = '';
+      yield* P.walkTo(p, node);
+      yield* r.tut(p, P.visits);
+    },
+  };
+}
 /** Lässt alles stehen, sobald das Viertel dunkel ist, und lebt erst weiter, wenn es wieder leuchtet. */
 function repair(P: People, p: Person, q: number, node: number, r: Repair): Call {
   const { w } = P, way = [...(r.stand.via ?? []), r.stand.at], back = [...(r.stand.via ?? [])].reverse();

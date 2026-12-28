@@ -1,0 +1,23 @@
+import { strike } from '../../../audio/cues.ts';
+import { bed, seldom } from '../../../audio/kinds.ts';
+import { griff } from '../../../sim/griffe.ts';
+import type { SoundPlan } from '../../contract.ts';
+import { BRETTER, FLOOR, NEST, STECKER, WHEEL } from './masse.ts';
+import { HAHN, MAUS, munter } from './zustand.ts';
+
+/** Die Kante klingt nach Wasser und Holz. Die Nachbarin schnurrt nicht, sie schläft nur gründlich. */
+export const sound: SoundPlan = {
+  kinds: { ablauf: bed('bach', 0.3, 1.1), wasserrad: seldom('knarren', 0.09, [2.6, 3.4], [0.9, 1.05]), mausschlaf: bed('schnurren', 0.12, 1.7), stecker: bed('trafo', 0.1, 1.2), bretter: seldom('knarren', 0.1, [5, 14], [0.6, 0.85]) },
+  cues: {
+    // Ein Rascheln im Papier, dann ein Schnaufer
+    [MAUS]: (s) => strike(s, [NEST[0] - 1.5, NEST[1] + 1, NEST[2]], 5, 40, [['papier', 0.05, 0.3, 1.2], ['schnurren', 0.5, 0.16, 1.9]]),
+    [HAHN]: (s) => strike(s, [WHEEL[0] - 1.5, -1.8, 76.6], 7, 60, [['knarren', 0, 0.35, 1.5], ['bach', 0.5, 0.4, 1.25]]),
+  },
+  sounds: () => [
+    { id: 'kante/ablauf', kind: 'ablauf', at: [WHEEL[0] - 0.6, FLOOR, 76.6], near: 6, reach: 38, drive: (w) => 1 + 0.5 * griff(w, HAHN).schwung },
+    { id: 'kante/rad', kind: 'wasserrad', at: [WHEEL[0], WHEEL[1], WHEEL[2]], near: 4, reach: 22 },
+    { id: 'kante/maus', kind: 'mausschlaf', at: [NEST[0] - 1.5, NEST[1] + 1, NEST[2]], near: 3, reach: 15, level: (w) => (munter(w.hour) ? 0 : 0.6 + 0.4 * Math.sin((w.time * Math.PI * 2) / 5)) },
+    { id: 'kante/stecker', kind: 'stecker', at: [STECKER[0], STECKER[1], STECKER[2]], near: 3, reach: 16 },
+    { id: 'kante/steg', kind: 'bretter', at: [(BRETTER.x0 + BRETTER.x1) / 2, FLOOR, 78], near: 8, reach: 34 },
+  ],
+};

@@ -1,4 +1,6 @@
+import { strike } from '../../../audio/cues.ts';
 import { mixed, seldom } from '../../../audio/kinds.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
@@ -11,6 +13,15 @@ export const sound: SoundPlan = {
     herde: mixed(seldom('mäh', 0.17, [4, 13], [0.8, 0.95]), seldom('mäh', 0.13, [7, 22], [1.2, 1.4]), seldom('schelle', 0.09, [0.8, 3.5], [0.62, 0.72])),
     fussel: seldom('wuff', 0.14, [25, 70], [1.15, 1.3]),
     tränke: seldom('eisriss', 0.06, [3, 11], [1.5, 2]),
+  },
+  cues: {
+    // Große rufen tief, kleine hoch. Beim dritten Mal rufen alle, und Fussel fragt nach.
+    'ding:schafherde': (s) => {
+      const tipp = griff(s.w, 'ding:schafherde').tipps.at(-1);
+      if (!tipp) return;
+      const { x, y, z } = tipp.wo, hoch = 0.85 + (Math.abs(x * 7.3 + z * 3.1) % 1) * 0.5;
+      strike(s, [x, y, z], 9, 60, awake(s.w) < 0.5 ? [['mäh', 0.15, 0.1, hoch * 0.8]] : tipp.nr % 3 ? [['mäh', 0, 0.4, hoch]] : [['mäh', 0, 0.4, hoch], ['mäh', 0.22, 0.3, 1.35], ['mäh', 0.4, 0.3, 0.75], ['mäh', 0.62, 0.26, 1.15], ['wuff', 1.3, 0.24, 1.2]]);
+    },
   },
   sounds: () => [
     { id: 'schafweide/herde', kind: 'herde', at: spot({ x: MITTE[0], z: MITTE[1], ry: 0 }, 0, 1, 2), near: 13, reach: 62, level: awake },

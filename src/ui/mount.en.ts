@@ -1,11 +1,13 @@
 import type { Texte } from '../sprache/index.ts';
 
 export default {
+  'Nächster Halt: {0}': 'Next stop: {0}',
   'Uhr und Wetter': 'Clock and Weather',
   'Gleisbild': 'Track Plan',
   'Bastelheft': 'Notebook',
   'Zieh am Tisch.': 'Drag the table.',
   'Tippe jemanden an.': 'Tap someone.',
+  'Auf der Karte findest du neun Gegenden.': 'The map shows nine regions to visit.',
   'Messing darf man anfassen.': 'Brass is for touching.',
   'Der Browser lässt gerade keinen Ton zu.': 'The browser won’t allow any sound just now.',
   'Schließen': 'Close',

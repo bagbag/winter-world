@@ -224,13 +224,13 @@ export function movers(w: World, ahead = 0): Solid[] {
       else w.rail.carPose(t, k, o);
       out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.7, d: c.len, y0: 0.1, y1: 2.8, of: `zug:${t.id}` });
     });
-  w.ring.line.vehicles.forEach((v, n) => v.cars.forEach((c, k) => {
-    w.ring.line.carPose(v, k, q, v.v * ahead);
+  w.ring.trains.forEach(({ line, v }, n) => v.cars.forEach((c, k) => {
+    line.carPose(v, k, q, v.v * ahead);
     out.push({ kind: 'quader', x: q.x, z: q.z, ry: Math.atan2(q.dx, q.dz), w: 1.7, d: c.len, y0: q.y + 0.1, y1: q.y + 2.8, of: `ring:${n}` });
   }));
   for (const c of w.traffic.cars) {
     carAt(w, c.id, ahead, o);
-    out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.len, y0: 0.1, y1: 2.1, of: `auto:${c.id}` });
+    out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.body, y0: o.y + 0.1, y1: o.y + 2.1, of: `auto:${c.id}` });
   }
   // Buden: Klappe (offen ein Vordach), Ware auf oder über der Theke, offene Tür. Maße wie in view/market.ts.
   w.market.booths.forEach((b, i) => {

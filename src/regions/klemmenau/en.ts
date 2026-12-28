@@ -7,4 +7,10 @@ export default {
   'hat die Kerze seit dem letzten Mal in der Tasche': 'candle at the ready, ever since last time',
   'winkt den Ohren nach': 'waving goodbye to the ears',
   'Der Bahnsteig ist ein Steckbrett. An Anschlüssen fehlt es nicht.': 'The platform is a circuit board. You’ll never be short of connections.',
+  'Hauptschalter': 'Main switch',
+  'Am Hauptschalter ziehen': 'Pull the main switch',
+  'Psst. Erst wenn die Katze wieder weg ist.': 'Shh. Not until the cat has gone.',
+  'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.': 'Clack, clack! It’s fizzing. Ohmsby is already on her way.',
+  'Klack! Dunkler wird es nicht. Ohmke kommt gleich.': 'Clack! It won’t get any darker. Ohmsby will be here soon.',
+  'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.': 'Clack! Everything’s off. Ohmsby will be along to switch it back on.',
 } satisfies Texte;

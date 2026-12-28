@@ -44,6 +44,17 @@ export class Skin {
       this.col.push(color.r, color.g, color.b);
     }
   }
+  /** Dreieck mit eigener Normale und Farbe je Ecke: Licht und Schnee laufen weich über die Kanten. */
+  blend(v: readonly (readonly [P3, P3, THREE.Color])[]): void {
+    const [a, b, c] = v as [(typeof v)[0], (typeof v)[0], (typeof v)[0]];
+    const n = cross3([b[0][0] - a[0][0], b[0][1] - a[0][1], b[0][2] - a[0][2]], [c[0][0] - a[0][0], c[0][1] - a[0][1], c[0][2] - a[0][2]]);
+    const back = dot3(n, add3(add3(a[1], b[1]), c[1])) < 0;
+    for (const [q, m, k] of back ? [a, c, b] : [a, b, c]) {
+      this.pos.push(...q);
+      this.nor.push(...unit3(m));
+      this.col.push(k.r, k.g, k.b);
+    }
+  }
   quad(a: P3, b: P3, c: P3, d: P3, out: P3, color: THREE.Color, soft = 0): void {
     this.tri(a, b, c, out, color, soft);
     this.tri(a, c, d, out, color, soft);

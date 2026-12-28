@@ -1,7 +1,7 @@
 /** Lageplan der Stadt. Gelesen wird er über layout.ts. Einheit: 1 ≈ eine Figurenhöhe. +x rechts, +z zum Betrachter. */
 import { clamp, fbm, lerp, makeRng, noise2, smooth } from '../core/math.ts';
 import { Path, bezier, pose, rounded, spline, type XZ } from '../core/path.ts';
-import { Nearby, landRoads } from './table/network.ts';
+import { Nearby, landRoads, ring } from './table/network.ts';
 
 export const TOWN_X = 120;
 export const TOWN_Z = 75;
@@ -29,6 +29,23 @@ export const railLake = railMain.offset(0, 0, sMerge);
 export const railFront = railMain.offset(0, sMerge, railMain.len);
 
 export const RAILS = { front: railFront, lake: railLake, town: railTown } as const;
+
+/** Verbindungsgleis: Bogenlänge, wo es auf dem ersten Gleis abzweigt (`from`) und auf dem zweiten einmündet (`to`). Zwischen `free` und `meet`, gemessen auf dem Bogen, ist man beiden Gleisen aus dem Weg. */
+export type Link = { readonly path: Path; readonly from: number; readonly to: number; readonly free: number; readonly meet: number };
+/** So weit liegen zwei Gleise auseinander, wenn sich Wagen darauf nicht mehr berühren können. */
+const CLEAR = 2.6;
+function link(a: Path, from: number, b: Path, to: number, ka: number, kb: number): Link {
+  const p = a.at(from, pose()), q = b.at(to, pose());
+  const path = new Path(Array.from({ length: 241 }, (_, i): XZ => bezier([p.x, p.z], [p.x + p.dx * ka, p.z + p.dz * ka], [q.x - q.dx * kb, q.z - q.dz * kb], [q.x, q.z], i / 240)));
+  const near = (i: number, t: Path) => t.nearest(path.xs[i]!, path.zs[i]!).d < CLEAR;
+  let i = 0, k = path.n - 1;
+  while (near(i, a)) i++;
+  while (near(k, b)) k--;
+  return { path, from, to, free: i * path.step, meet: k * path.step };
+}
+/** Die beiden Bögen zwischen Stadt und Großem Ring. Beide Netze sind Einbahnstrecken, deshalb braucht jede Richtung ihren eigenen; Zug und Weg dazu in freitag.ts. */
+export const LINK_IN = link(ring, ring.nearest(-160, -40).s, railFront, railFront.nearest(-110, -12).s, 38, 26);
+export const LINK_OUT = link(railFront, railFront.nearest(-110, 21).s, ring, ring.nearest(-131, 73.5).s, 19, 19);
 
 export type Siding = { from: number; to: number; off: number; ramp: number };
 const frontS = (x: number, z = 48) => railFront.nearest(x, z).s;
@@ -74,7 +91,7 @@ export const roads: RoadEdge[] = [
 export const hasWalk = (e: RoadEdge, side: 1 | -1): boolean => e.walks && !(e.id === 'front' && side < 0);
 export const roadById = (id: string): RoadEdge => roads.find((r) => r.id === id)!;
 /** Bahnübergänge: Straße, Gleis und Bogenlängen auf beiden. */
-/** Bahnübergang der Stadt. `dx`, `dz` zeigt entlang der Straße. Landstraßen heißen `land/…`, auf ihnen fahren noch keine Autos. */
+/** Bahnübergang der Stadt. `dx`, `dz` zeigt entlang der Straße. Landstraßen heißen `land/…`. */
 export type CrossingDef = { road: string; track: 'front' | 'lake' | 'town'; x: number; z: number; sRoad: number; sTrack: number; dx: number; dz: number };
 export const crossingDefs: CrossingDef[] = (
   [
@@ -89,19 +106,13 @@ export const crossingDefs: CrossingDef[] = (
   return { road, track, x, z, sRoad: s, sTrack: RAILS[track].nearest(x, z).s, dx: o.dx, dz: o.dz };
 });
 
-/* ----------------------------------------------------------------- Fahrspuren */
+/* ----------------------------------------------------------------- Kreuzungen */
 
 export const TRIM = 5.4;
-const trimOf = (n: string) => (n === 'tE' || n === 'tW' ? 4 : TRIM);
-export type Lane = {
-  id: number; path: Path; edge: RoadEdge; dir: 1 | -1; from: string; to: string; conn: boolean; next: Lane[];
-  /** Zebrastreifen am Ende bzw. am Anfang der Spur */
-  zebraEnd: number; zebraStart: number;
-  crossings: { i: number; s: number }[];
-};
+/** So weit vor der Mitte der Kreuzung endet die Straße */
+export const trimOf = (n: string): number => (n === 'tE' || n === 'tW' ? 4 : TRIM);
 export type Zebra = { id: number; node: string; a: XZ; b: XZ; x: number; z: number; dx: number; dz: number };
 export const zebras: Zebra[] = [];
-export const lanes: Lane[] = [];
 
 type Arm = { edge: RoadEdge; atStart: boolean; s: number; x: number; z: number; dx: number; dz: number; ang: number; zebra: number };
 export const arms: Record<string, Arm[]> = {};
@@ -123,34 +134,6 @@ export const arms: Record<string, Arm[]> = {};
       (arms[n] ??= []).push(arm);
     }
   for (const l of Object.values(arms)) l.sort((a, b) => a.ang - b.ang);
-
-  const zebraAt = (e: RoadEdge, start: boolean) => Object.values(arms).flat().find((a) => a.edge === e && a.atStart === start)!.zebra;
-  for (const e of roads)
-    for (const dir of e.loop ? ([1] as const) : ([1, -1] as const)) {
-      const sA = trimOf(e.a), sB = e.path.len - trimOf(e.b);
-      let path = e.path.offset(e.loop ? 0 : LANE_OFF * dir, sA, sB);
-      if (dir < 0) path = path.reversed();
-      const crossings = crossingDefs.flatMap((c, i) => (c.road === e.id ? [{ i, s: path.nearest(c.x, c.z).s }] : []));
-      lanes.push({
-        id: lanes.length, path, edge: e, dir, from: dir > 0 ? e.a : e.b, to: dir > 0 ? e.b : e.a, conn: false, next: [],
-        zebraEnd: zebraAt(e, dir < 0), zebraStart: zebraAt(e, dir > 0), crossings,
-      });
-    }
-  const base = lanes.slice();
-  const q = pose();
-  for (const a of base)
-    for (const b of base) {
-      if (a.to !== b.from || (a.edge === b.edge && !a.edge.loop)) continue;
-      if (a.edge.loop && b.edge.loop) continue;
-      a.path.at(a.path.len, p);
-      b.path.at(0, q);
-      const d = Math.hypot(q.x - p.x, q.z - p.z) * 0.45;
-      const pts: XZ[] = [];
-      for (let i = 0; i <= 16; i++) pts.push(bezier([p.x, p.z], [p.x + p.dx * d, p.z + p.dz * d], [q.x - q.dx * d, q.z - q.dz * d], [q.x, q.z], i / 16));
-      const c: Lane = { id: lanes.length, path: new Path(pts), edge: a.edge, dir: 1, from: a.to, to: a.to, conn: true, next: [b], zebraEnd: -1, zebraStart: -1, crossings: [] };
-      lanes.push(c);
-      a.next.push(c);
-    }
 }
 
 /* ---------------------------------------------------------------- Gelände */
@@ -245,6 +228,7 @@ export const tunnels: [number, number][] = [];
   }
   stamp(railMain, 2.6, 6.5, (i) => (inside[i] ? null : 0));
   stamp(railTown, 2.6, 6.5, () => 0);
+  for (const l of [LINK_IN, LINK_OUT]) stamp(l.path, 2.4, 7, () => 0);
   for (const sd of [SIDING_W, SIDING_S]) stamp(railFront.offset(sd.off, sd.from + sd.ramp, sd.to - sd.ramp), 2.4, 4.6, () => 0);
 
   // Piste: weich fallend

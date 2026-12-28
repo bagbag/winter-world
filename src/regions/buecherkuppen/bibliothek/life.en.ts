@@ -10,6 +10,7 @@ export default {
   'findet ihn. Bütten bekommt sein Papier zurück': 'found it. Deckle is getting his paper back',
   'zielt sehr weit weg von der Schule': 'aiming a very long way away from the school',
   'findet ihn. Es ist die Schule': 'found it. It’s the school',
+  'wartet auf den Schlitten. Da war jemand schneller': 'waiting for the launcher. Somebody got there first',
   'lässt los': 'letting go',
   'kurbelt den Schlitten zurück': 'winding the launcher back',
   'faltet einen Flieger. Die Kante ist wichtig': 'folding a plane. The crease is important',
@@ -34,7 +35,6 @@ export default {
   'hat Unterricht': 'having lessons',
   'hat Pause': 'out at playtime',
   'hat Rechnen. Ungefähr': 'doing sums. Roughly',
-  'hat schulfrei': 'finished with school for today',
   'hört vor dem Kamin zu': 'listening by the fire',
   'erzählt das Ende anders': 'telling it with a different ending',
   'ist im Unterricht': 'in class',
@@ -74,4 +74,11 @@ export default {
   'blättert zurück. Wer war das noch gleich': 'turning back a page. Who was that again?',
   'liest das Nachwort zuerst': 'reading the afterword first',
   'sieht ins Feuer. Es hat keine Seitenzahlen': 'watching the fire. It has no page numbers',
+
+  /* ------------------------------------------------------- Am Aufgeschlagenen Buch */
+  'will noch eine Geschichte hören': 'wants one more story',
+  'liest draußen vor': 'reading aloud outdoors',
+  'hat Lesen. Draußen, mit den Füßen': 'has reading. Outdoors, with both feet',
+  'möchte wissen, wie es ausgeht': 'dying to know how it ends',
+  'hört zu, um etwas anzumerken': 'listening, in case a remark is needed',
 } satisfies Texte;

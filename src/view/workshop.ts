@@ -232,6 +232,8 @@ export class Workshop {
     const blob = new THREE.CircleGeometry(1, 14).rotateX(-HALF);
     this.blobs = new THREE.InstancedMesh(blob, matBlob, 90);
     this.blobs.frustumCulled = false;
+    // Bis jemand die Fabrik ansieht, lägen sonst alle Schatten im Nullpunkt der Welt, mitten auf dem Markt.
+    this.blobs.count = 0;
     this.blobs.renderOrder = 1;
     this.near.add(this.blobs);
 

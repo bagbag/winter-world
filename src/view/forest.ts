@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
 import { heightAt } from '../world/layout.ts';
 import { Geo } from './geo.ts';
-import { matStatic, paint } from './material.ts';
+import { paint } from './material.ts';
 import type { View } from './view.ts';
 
 export type Tree = { x: number; z: number; s: number; kind: number; ry: number };
@@ -11,14 +11,41 @@ export type TreeShape = (g: Geo, level: 0 | 1 | 2) => void;
 
 /** Höhe eines Baums in Bildpunkten, ab der die nächstfeinere Form gilt */
 const FINE = 110, MIDDLE = 40;
-/** Breite des Übergangs als Anteil des Abstands */
-const BAND = 0.1;
+/** Spielraum um die Grenze als Anteil des Abstands: Ein Baum genau auf der Grenze bleibt bei seiner Form. */
+const SLACK = 0.06;
+/** Dauer des Übergangs in Sekunden. Er läuft immer zu Ende, auch wenn die Kamera steht. */
+const FADE = 0.35;
 const TALL = 4.4;
 const CELL = 40;
 
-/** Punktmuster für den Übergang: Beide Formen zusammen decken jeden Bildpunkt genau einmal. */
+/** Wie weit die Wipfel im Wind ausschlagen. Gerechnet wird im Eckenshader; Schatten bleiben stehen. */
+const sway = { value: 0 };
+const SWAY = `float bend = uSway*max(position.y-0.4, 0.0); bend *= bend*0.045;
+  if (bend > 0.0) {
+    // Böen laufen über den Tisch: Nachbarn neigen sich nacheinander.
+    vec2 at = instanceMatrix[3].xz; float gust = sin(uTime*1.1 - at.x*0.09 - at.y*0.03), own = fract(at.x*0.37 + at.y*0.73)*6.28;
+    vec3 push = vec3(0.45+0.4*gust+0.22*sin(uTime*3.4+own), 0.0, 0.16*sin(uTime*2.6+own))*bend;
+    transformed += push*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+  }`;
+const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+  const base = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r);
+    s.uniforms.uSway = sway;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
+  };
+  m.customProgramCacheKey = () => 'wind' + key;
+  return m;
+};
+/** Nach langem Schneefall liegt auch auf dem Grün Schnee, erst auf dem, was nach oben zeigt. */
+const LADEN = `if (diffuseColor.g > diffuseColor.r*1.12) {
+  float a = smoothstep(0.5, 1.0, uCover)*smoothstep(0.22, 0.62, wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.5)*0.55;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a); }`;
+const matTree = windy(paint({ frag: LADEN }));
+
+/** Feines Korn für den Übergang: Beide Formen zusammen decken jeden Bildpunkt genau einmal. */
 const matBand = ((): THREE.Material => {
-  const m = paint();
+  const m = windy(paint({ frag: LADEN }));
   const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);
@@ -26,8 +53,7 @@ const matBand = ((): THREE.Material => {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nflat varying float vFade;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      { ivec2 p = ivec2(gl_FragCoord.xy) & 3; int k = ((p.x ^ p.y) & 1)*8 + (p.y & 1)*4 + (((p.x ^ p.y) >> 1) & 1)*2 + ((p.y >> 1) & 1);
-        float t = (float(k)+0.5)/16.0; if (vFade > 0.0 ? t > vFade : t <= 1.0+vFade) discard; }`);
+      { float t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade > 0.0 ? t > vFade : t <= 1.0+vFade) discard; }`);
   };
   m.customProgramCacheKey = () => 'übergang' + key;
   return m;
@@ -43,10 +69,10 @@ class Bin {
     const g = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
     if (band) g.setAttribute('aFade', (this.fade = new THREE.InstancedBufferAttribute(new Float32Array(room), 1)));
-    this.mesh = new THREE.InstancedMesh(g, band ? matBand : matStatic, room);
+    this.mesh = new THREE.InstancedMesh(g, band ? matBand : matTree, room);
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
-    this.caster = band ? null : new THREE.InstancedMesh(shape, matStatic, room);
+    this.caster = band ? null : new THREE.InstancedMesh(shape, matTree, room);
     if (!this.caster) return;
     const q = this.caster;
     q.castShadow = true;
@@ -89,19 +115,28 @@ export class Forest {
   private band: Bin[][] = [];
   private m: Float32Array;
   private list: Tree[];
-  private cells: { from: number; to: number; ball: THREE.Sphere }[] = [];
+  /** Je Baum: gezeigte Form, Form davor und Fortschritt des Wechsels, 1 fertig */
+  private level: Uint8Array;
+  private before: Uint8Array;
+  private turned: Float32Array;
+  private frame = 0;
+  /** `seen` ist das letzte Bild, in dem die Zelle zu sehen war */
+  private cells: { from: number; to: number; ball: THREE.Sphere; seen: number }[] = [];
 
   constructor(trees: readonly Tree[], shapes: readonly TreeShape[]) {
     const key = (t: Tree) => Math.floor(t.x / CELL) * 1000 + Math.floor(t.z / CELL);
     this.list = [...trees].sort((a, b) => key(a) - key(b));
     this.m = new Float32Array(this.list.length * 16);
+    this.level = new Uint8Array(this.list.length);
+    this.before = new Uint8Array(this.list.length);
+    this.turned = new Float32Array(this.list.length).fill(1);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
     this.list.forEach((t, i) => {
       const h = heightAt(t.x, t.z) - 0.05;
       m.compose(p.set(t.x, h, t.z), q.setFromAxisAngle(up, t.ry), s.set(t.s, t.s * (0.9 + ((i * 7) % 5) * 0.06), t.s)).toArray(this.m, i * 16);
       const last = this.cells[this.cells.length - 1];
       if (last && key(this.list[last.from]!) === key(t)) last.to = i + 1;
-      else this.cells.push({ from: i, to: i + 1, ball: new THREE.Sphere() });
+      else this.cells.push({ from: i, to: i + 1, ball: new THREE.Sphere(), seen: -1 });
     });
     const box = new THREE.Box3();
     for (const c of this.cells) {
@@ -132,28 +167,48 @@ export class Forest {
     });
   }
 
-  select(v: View, light: THREE.Frustum): void {
+  /** Wind 0 bis 1. Bei ruhiger Bewegung bleibt nur ein Hauch. */
+  wind(force: number, calm: boolean): void {
+    sway.value = Math.max(0, (force - 0.1) / 0.9) * (calm ? 0.12 : 1);
+  }
+  select(v: View, light: THREE.Frustum, dt: number): void {
     for (const k of this.solid) for (const b of k) b.begin();
     for (const k of this.band) for (const b of k) b.begin();
+    // Bei angehaltener Welt ist dt 0. Ein begonnener Wechsel läuft trotzdem weiter.
+    const step = (dt || 1 / 60) / FADE, now = ++this.frame;
     // Abstand, in dem ein Baum der Größe 1 die Grenzhöhe erreicht
-    const d0 = TALL / (FINE * v.px), d1 = TALL / (MIDDLE * v.px), { x, y, z } = v.pos;
+    const d0 = TALL / (FINE * v.px), d1 = TALL / (MIDDLE * v.px), { x, y, z } = v.pos, { level, before, turned } = this;
     for (const c of this.cells) {
       const seen = v.frustum.intersectsSphere(c.ball), casts = light.intersectsSphere(c.ball);
       if (!seen && !casts) continue;
+      // Was neu ins Bild kommt, hat gleich die richtige Form.
+      const fresh = v.cut || c.seen !== now - 1;
+      if (seen) c.seen = now;
       for (let i = c.from; i < c.to; i++) {
-        const t = this.list[i]!, o = i * 16;
-        const d = (Math.hypot(this.m[o + 12]! - x, this.m[o + 13]! + 2 - y, this.m[o + 14]! - z) / t.s) * this.coarse;
-        const near = d < d0 * (1 + BAND);
-        const edge = near ? d0 : d1, level = d < d0 ? 0 : d < d1 ? 1 : 2, f = (d - edge) / (edge * BAND) + 0.5;
-        const solid = this.solid[t.kind]!, band = this.band[t.kind]!;
+        const t = this.list[i]!, o = i * 16, solid = this.solid[t.kind]!;
         // Immer dieselbe Form im Schatten: Ein Wechsel dort spränge, während das Bild noch weich überblendet.
         if (casts) solid[2]!.cast(this.m, i);
         if (!seen) continue;
-        if (f > 0 && f < 1) {
-          const fine = near ? 0 : 1;
-          band[fine]!.see(this.m, i, 1 - f);
-          band[fine + 1]!.see(this.m, i, -f);
-        } else solid[level]!.see(this.m, i);
+        const d = (Math.hypot(this.m[o + 12]! - x, this.m[o + 13]! + 2 - y, this.m[o + 14]! - z) / t.s) * this.coarse;
+        const was = level[i]!, slack = fresh ? 0 : SLACK;
+        if (fresh) turned[i] = 1;
+        else if (turned[i]! < 1) turned[i] = Math.min(1, turned[i]! + step);
+        if (turned[i] === 1) {
+          const goal = d < d0 * (was > 0 ? 1 - slack : 1 + slack) ? 0 : d < d1 * (was > 1 ? 1 - slack : 1 + slack) ? 1 : 2;
+          if (goal !== was) {
+            before[i] = was;
+            level[i] = goal;
+            if (!fresh) turned[i] = 0;
+          }
+        }
+        const k = turned[i]!, shown = level[i]!;
+        if (k === 1) solid[shown]!.see(this.m, i);
+        else {
+          const band = this.band[t.kind]!;
+          // Beide Anteile ergänzen sich genau: `shown` füllt, was `before` freigibt.
+          if (k > 0) band[shown]!.see(this.m, i, k);
+          band[before[i]!]!.see(this.m, i, k - 1);
+        }
       }
     }
     for (const k of this.solid) for (const b of k) b.end();

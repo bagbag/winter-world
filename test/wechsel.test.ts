@@ -36,8 +36,9 @@ test('Während eine andere Welt läuft, steht die eigene still; danach geht sie 
   assert.equal(pa.body(pa.idOf(film.people.eilig))!.it, film.people.eilig);
   assert.ok(gehört.some((e) => e.kind === 'griff' && e.position === 'aus'), 'der Stromausfall der gezeigten Welt kommt an');
   // Was jemand jetzt speichert, ist die eigene Welt.
-  pa.ask({ kind: 'berühren', thing: 'ding:weiche-bahnhof', position: 'see' });
-  assert.equal(film.rail.route, 'see');
+  assert.equal(pa.ask({ kind: 'berühren', thing: 'ding:weiche-bahnhof', position: 'see' }).ok, false, 'im Film lässt sich nichts verstellen');
+  assert.equal(film.rail.route, 'auto');
+  film.rail.route = 'see';
   assert.equal(JSON.stringify(pa.kept()), gemerkt);
   assert.deepEqual({ ...snapshot(a.own), at: 0 }, stand);
   assert.deepEqual(lage(a.own), vorher);

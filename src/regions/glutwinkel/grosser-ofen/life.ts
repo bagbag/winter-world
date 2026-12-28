@@ -103,7 +103,7 @@ export const life: Life = {
         { hour: 6.2, text: 'trinkt heißen Kakao', visit: `${ID}:feierabend` },
         { hour: 7.6, text: 'schläft. Bitte leise', at: 'heim', asleep: true },
         { hour: 17, text: 'frühstückt im Dunkeln', at: 'heim' },
-        { hour: 22, text: 'geht zum Ofen', visit: `${ID}:tür` },
+        { hour: 22, text: 'geht zum Ofen', unterwegs: true, visit: `${ID}:tür` },
       ],
     },
     {
@@ -111,7 +111,7 @@ export const life: Life = {
         { hour: 2.2, text: 'macht Pause am Ofen', visit: `${ID}:wärmebank` },
         { hour: 2.7, text: 'fährt Sand und Glas', visit: WAGEN },
         { hour: 6, text: 'schläft', at: 'heim', asleep: true },
-        { hour: 14.5, text: 'ist schon wieder wach', visit: ['sitzen', 'schauen'] },
+        { hour: 14.5, text: 'ist schon wieder wach', unterwegs: true, visit: ['sitzen', 'schauen'] },
         { hour: 18.5, text: 'isst zu Abend, also Frühstück', at: 'heim' },
         { hour: 22, text: 'fährt Sand und Glas', visit: WAGEN },
       ],
@@ -119,7 +119,7 @@ export const life: Life = {
     {
       name: 'Balgzieher Schnauf', home: 'schachtel', coat: 0.55, hat: 0.95, day: [
         { hour: 5.6, text: 'schläft und atmet dabei sehr gleichmäßig', at: 'heim', asleep: true },
-        { hour: 15, text: 'schnappt Luft', visit: ['kaufen', 'schauen', 'sitzen'] },
+        { hour: 15, text: 'schnappt Luft', unterwegs: true, visit: ['kaufen', 'schauen', 'sitzen'] },
         { hour: 19, text: 'ruht noch ein wenig', at: 'heim' },
         { hour: 22.2, text: 'zieht am Blasebalg', visit: SEIL },
       ],
@@ -130,7 +130,7 @@ export const life: Life = {
         { hour: 7, text: 'schmiedet Aufhänger', visit: AMBOSS },
         { hour: 12, text: 'macht Mittag im Warmen', visit: `${ID}:wärmebank` },
         { hour: 13.6, text: 'schmiedet Aufhänger', visit: AMBOSS },
-        { hour: 17.2, text: 'schaut, was die anderen machen', visit: ['schauen', 'sitzen'] },
+        { hour: 17.2, text: 'schaut, was die anderen machen', unterwegs: true, visit: ['schauen', 'sitzen'] },
         { hour: 21.5, text: 'schläft', at: 'heim', asleep: true },
       ],
     },
@@ -138,7 +138,7 @@ export const life: Life = {
       name: 'Ableserin Quecksilber', home: 'kachelhaus', coat: 0.48, hat: 0.99, day: [
         { hour: 5.8, text: 'spitzt den Bleistift', at: 'heim' },
         { hour: 8, text: 'liest das Thermometer ab', visit: `${ID}:nullpunkt` },
-        { hour: 10.5, text: 'erzählt allen, wie kalt es ist', visit: ['sitzen', 'schauen'] },
+        { hour: 10.5, text: 'erzählt allen, wie kalt es ist', unterwegs: true, visit: ['sitzen', 'schauen'] },
         { hour: 16, text: 'liest das Thermometer noch einmal ab', visit: `${ID}:nullpunkt` },
         { hour: 18, text: 'wärmt sich auf', visit: ['sitzen'] },
         { hour: 21, text: 'schläft', at: 'heim', asleep: true },
@@ -160,7 +160,7 @@ export const life: Life = {
         { hour: 9.5, text: 'hängt Wäsche auf', visit: `${ID}:wäsche` },
         { hour: 14, text: 'wartet, bis alles trocken ist', visit: ['sitzen', 'schauen'] },
         { hour: 18, text: 'sortiert Socken', at: 'heim' },
-        { hour: 20, text: 'kann nicht schlafen und geht zum Ofen', visit: ['sitzen', 'schauen'] },
+        { hour: 20, text: 'kann nicht schlafen und geht zum Ofen', unterwegs: true, visit: ['sitzen', 'schauen'] },
       ],
     },
   ],

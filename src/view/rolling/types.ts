@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Cabin, Seat } from '../cabin/types.ts';
 import type { Draw } from './kit.ts';
 
 /** Quellpunkt für Dampf und Rauch in Weltkoordinaten; Reihenfolge wie `Sky.puff` */
@@ -38,6 +39,8 @@ export interface Ride {
   readonly tour: number;
   /** Plätze, die einer der Bewohner braucht; dort sitzt kein namenloser Gast. */
   readonly taken: ReadonlySet<number>;
+  /** Der Betrachter sitzt in diesem Wagen. Dann zittert nichts, woran sein Blick hängt. */
+  readonly ridden: boolean;
   /** Gleispunkt `z` Einheiten vor der Wagenmitte, mit eigener Richtung. Auf der Straße die Lage des Kastens. */
   track(z: number): THREE.Matrix4;
   /** Teil in der Lage `at` · (Verschiebung, Drehung, Größe) aufstellen */
@@ -48,8 +51,7 @@ export interface Ride {
   /** Wahr etwa `rate`-mal je Sekunde */
   tick(rate: number): boolean;
 }
-/** Sitzplatz im Wagen: seitlich, längs und wohin man dort schaut; y ist die Sitzhöhe */
-export type Seat = readonly [x: number, z: number, ry: number];
+export type { Seat };
 export type Look = {
   readonly parts: Readonly<Record<string, Draw>>;
   /** Einteilige Fernfassung samt Rädern */
@@ -59,6 +61,10 @@ export type Look = {
   readonly pools: readonly { readonly z: number; readonly r: number; readonly power: number; readonly kind: 'warm' | 'vorn' | 'rot' | 'gelb' | 'blau' }[];
   /** Plätze mitten im Fenster, auf denen man Bewohner erkennt, alle auf der Höhe y. Im Speisewagen sitzt jeder halb hinter dem Rahmen, darum nennt er keine. */
   readonly seats?: { readonly at: readonly Seat[]; readonly y: number };
+  /** Anhänger einer Fernfassung: Mitte bei `z` auf der gefahrenen Bahn, dazu seine Ladung */
+  readonly tow?: { readonly z: number; readonly far: Draw; readonly load: Draw };
+  /** Innenraum für den, der mitfährt */
+  readonly cabin?: Cabin;
   /** Augenpunkt im Führerstand */
   readonly eye?: Place;
 };

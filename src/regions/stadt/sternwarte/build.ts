@@ -1,6 +1,8 @@
+import { TAU, lerp, smooth } from '../../../core/math.ts';
+import { griff, type Lage } from '../../../sim/griffe.ts';
 import { place } from '../../place.ts';
 import type { Draw, Scene } from '../../contract.ts';
-import { ORT, blick, fassungAmTag, folge, geweckt, lider, modelle } from './index.ts';
+import { ORT, blick, dreimal, fassungAmTag, folge, geweckt, lider, modelle } from './index.ts';
 import { kuppelDetail, kuppelRaum, kuppellicht } from './kuppel.ts';
 import { stubeDetail, stubeRaum, stubenlicht } from './stube.ts';
 
@@ -8,6 +10,14 @@ import { stubeDetail, stubeRaum, stubenlicht } from './stube.ts';
 const NAH = /^(modell|fassung)/;
 /** Bewegtes, das ganz unter der Kuppel bleibt. Auszug und Lider ragen hinaus und nehmen das Licht der Nacht. */
 const DRUNTER = /^(kuppelInnen|rohr)$/;
+
+/** Ein Lidschlag, 0 offen … 1 zu */
+const lidschlag = (t: number): number => smooth(0, 0.14, t) * (1 - smooth(0.2, 0.46, t));
+/** Zwinkern auf Tipp: Lidschlag, Funkeln, jedes dritte Mal eine Runde vor Freude */
+function zwinkern({ tipps }: Lage, jetzt: number): { lid: number; blitz: number; runde: number } {
+  const lider = tipps.slice(-3).map((q) => Math.max(lidschlag(jetzt - q.zeit), q.nr === 2 ? lidschlag(jetzt - q.zeit - 0.48) : 0));
+  return { lid: Math.max(0, ...lider), blitz: tipps.length ? dreimal(jetzt - tipps.at(-1)!.zeit - 0.5) : 0, runde: tipps.reduce((s, q) => s + (q.nr % 3 ? 0 : smooth(0, 2.4, jetzt - q.zeit)), 0) };
+}
 
 export const scene: Scene = {
   build: (site) => {
@@ -23,9 +33,11 @@ export const scene: Scene = {
     return {
       group,
       detail: { group: innen, until: 110 },
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         const v = w.viewer, s = (jetzt.stand = folge(jetzt.stand, [v.x - ORT[0], v.y - ORT[1], v.z - ORT[2]], { spalt: lider(w.hour, w.weather.cloud, geweckt(w, ORT)), stunde: w.hour, fassung: fassungAmTag(w.day, w.hour), blitz: 0 }, dt));
-        haus!.pose(s);
+        const { lid, blitz, runde } = zwinkern(griff(w, 'ding:fernrohr'), w.time);
+        // Schläft Lupe, sind die Lider zu. Dann blinzelt es durch einen Spalt.
+        haus!.pose({ ...s, az: s.az + (eye.calm ? 0 : runde * TAU), spalt: lerp(s.spalt, s.spalt < 0.3 ? 0.3 : eye.calm ? 0.6 : 0, lid), blitz });
         terrasse!.pose(s);
       },
     };

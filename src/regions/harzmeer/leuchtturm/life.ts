@@ -166,6 +166,7 @@ export const life: Life = {
       name: 'Sandheberin Prise', home: 'turm', coat: 0.52, hat: 0.95,
       day: [
         { hour: 5.8, text: 'schüttelt den Sand aus den Schuhen. Es ist der von gestern', at: 'heim' },
+        { hour: 7, text: 'geht der Fähre entgegen', visit: 'harzmeer/leuchtturm:anleger' },
         { hour: 8.5, text: 'geht über den Steg zur Winde', visit: 'harzmeer/leuchtturm:winde' },
         { hour: 12.2, text: 'macht Mittag. Es knirscht', visit: 'harzmeer/leuchtturm:haufen' },
         { hour: 13.4, text: 'geht wieder an die Kurbel', visit: 'harzmeer/leuchtturm:winde' },
@@ -188,6 +189,7 @@ export const life: Life = {
     { id: 'harzmeer/leuchtturm:winde', kind: 'helfen', node: 'kurbel', room: [{ at: sand(3.8, 2.3), face: sand(3.7, 0) }], stay: [900, 900], appeal: () => 0, notes: ['kurbelt'], script: crank },
     { id: 'harzmeer/leuchtturm:haufen', kind: 'helfen', node: 'haufen', room: [{ at: sand(-7.3, 1.5), face: sand(-5.3, 0) }], stay: [900, 900], appeal: () => 0, notes: ['zählt Sandkörner und isst ihr Brot. Bei tausend verrutscht der Haufen'] },
     { id: 'harzmeer/leuchtturm:steg', kind: 'schauen', node: 'sandbank', room: [{ at: [PIER[0], PIER[1] - 0.4], face: [PIER[0], 150], via: [[FOOTBRIDGE.at[0] + 0.5, PIER[1]]] }], stay: [900, 900], appeal: () => 0, notes: ['wartet auf den Zug. Er hält hier nicht, aber er sieht gut aus'] },
+    { id: 'harzmeer/leuchtturm:anleger', kind: 'helfen', node: 'anleger', room: [{ at: [125.6, 179.2], face: [126, 170] }], stay: [900, 900], appeal: () => 0, pose: 'wink', take: 'eimer', notes: ['holt den Suppentopf für Quast. Unterwegs riecht sie nur daran'] },
     { id: 'harzmeer/leuchtturm:korb', kind: 'helfen', node: 'korb', room: [{ at: table([5.5, 0.25]), face: table([4.55, 0]) }], pose: 'arbeit', stay: [900, 900], roofed: true, appeal: () => 0, notes: ['legt sein Abendbrot in den Korb und verabschiedet sich davon'] },
     { id: 'harzmeer/leuchtturm:wache', kind: 'helfen', node: 'tür:turm', inside: 'turm', room: 1, stay: [900, 900], appeal: () => 0, notes: ['geht auf Wache'], script: watch },
   ],

@@ -1,10 +1,12 @@
 import { TAU, fbm } from '../../../core/math.ts';
 import { heightAt } from '../../../world/layout.ts';
+import { smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { Scene } from '../../contract.ts';
 import { place } from '../../place.ts';
 import { OFEN } from '../lage.ts';
 import { frei } from './frei.ts';
-import { fruehling } from './glocke.ts';
+import { fruehling, krokus } from './glocke.ts';
 import { blumentopf, henkeltasse, teekanne } from './haeuser.ts';
 import { bank, steig, wartetopf } from './halt.ts';
 import { BANK, GLOCKE, LATERNEN, LEITUNG, STEIGE, STEIG_Y, STREUKISTE, TASSE, TEEKANNE, TOPF, WARTETOPF, WEGWEISER } from './lage.ts';
@@ -44,6 +46,30 @@ export const scene: Scene = {
       if (fbm(x * 0.24 + 9, z * 0.24, 2) > 0.47 && frei(x, z, 0.5, true)) nests.push([x, z, i]);
     }
     site.near(OFEN.x, OFEN.z, (q) => { for (const [x, z, kind] of nests) bueschel(q, x, heightAt(x, z), z, Math.floor(kind / 25), rng); });
-    return null;
+    // Klopft jemand ans Glas, schieben sich draußen Blumen aus dem Schnee: je Klopfen ein Ring. Schläft er wieder, ziehen sie sich zurück.
+    const ringe = [6.6, 7.7, 8.9].map((r, k) => site.part((q) => {
+      for (let i = 0, n = 26 + k * 6; i < n; i++) {
+        const a = ((i + k * 0.4) / n) * TAU, R = r + 0.3 * Math.sin(i * 2.4), x = GLOCKE.x + Math.sin(a) * R, z = GLOCKE.z + Math.cos(a) * R;
+        krokus(q, x, heightAt(x, z), z, [0x7b56b0, 0xf2c53d, 0xf4effa, 0xdf7499][(i + k) % 4]!, 2.4 + (i % 3) * 0.5);
+      }
+    })), blätter = Array.from({ length: 16 }, (_, i) => site.part((q) => { q.cyl(0.2, 0.2, 0.03, 0, 0, 0, i % 2 ? 0xffc2d3 : 0xf096b4, { snow: 0 }, 5); })), oben = heightAt(GLOCKE.x, GLOCKE.z);
+    return {
+      update: (w, _dt, eye) => {
+        const { tipps, schwung } = griff(w, 'ding:frühling'), wach = tipps.findLast((q) => q.nr % 3 === 0), t = wach && !eye.calm ? w.time - wach.zeit : -1;
+        ringe.forEach((o, k) => {
+          const erster = tipps.find((q) => q.nr > k), da = erster ? smooth(0, eye.calm ? 1.2 : 0.4, w.time - erster.zeit) * smooth(0, 0.3, schwung) : 0;
+          o.visible = da > 0.01;
+          o.position.y = -1.5 * (1 - da);
+        });
+        // Beim dritten Mal wirbeln Kirschblüten aus der Haube.
+        blätter.forEach((o, i) => {
+          const u = (t - i * 0.06) / 3.4, a = i * 2.4 + u * 4, r = 2 + 6.5 * Math.min(1, u * 1.4);
+          o.visible = u > 0 && u < 1;
+          if (!o.visible) return;
+          o.position.set(GLOCKE.x + Math.sin(a) * r, oben + 7 + 3 * Math.sin(u * 3) - 8.5 * u * u, GLOCKE.z + Math.cos(a) * r);
+          o.rotation.set(u * 9 + i, u * 7, i);
+        });
+      },
+    };
   },
 };

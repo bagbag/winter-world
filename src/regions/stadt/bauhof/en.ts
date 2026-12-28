@@ -8,6 +8,7 @@ export default {
   'Kegeltanne': null,
   'Gebrauchter Schnee': null,
   'Güterschuppen': 'Goods Shed',
+  'Gute Fahrt! Hier winkt der Winterdienst': 'Safe journey! The snow crew are waving',
   'Bauhof & Winterdienst': 'Council Yard & Snow',
   'Kran bis Dreikönig\nim Adventsdienst': 'This crane is off\nbeing Christmassy',
   'Hier steht alles, was gestern noch fehlte.': 'Everything that was missing yesterday is parked here.',

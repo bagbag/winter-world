@@ -23,13 +23,15 @@ export const buried = (x: number, z: number): boolean => {
   return s?.kind === 'tunnel' && heightAt(mid!, s.z) > ring.at(ring.nearest(mid!, s.z).s, pose()).y + 4;
 };
 const mund = (path: Path, s: number, aus: 1 | -1): Mund => { const o = path.at(s, pose()); return { x: o.x, y: o.y, z: o.z, dx: o.dx * aus, dz: o.dz * aus }; };
-const ABSTAND = 9;
+/** Dicht genug, dass am Fenster immer eine Lampe vorbeizieht; in Augenhöhe der Fahrgäste */
+const ABSTAND = 5, LAMPE_Y = 1.85;
 const lampen = (path: Path, von: number, bis: number): Lampe[] => {
   const n = Math.max(1, Math.round((bis - von) / ABSTAND) - 1);
-  return Array.from({ length: n }, (_, i) => { const quer = (i % 2 ? 1 : -1) * (WEIT - 0.12), o = path.at(von + ((bis - von) * (i + 1)) / (n + 1), pose()); return { x: o.x - o.dz * quer, y: o.y + 2.5, z: o.z + o.dx * quer, ry: Math.atan2(o.dx, o.dz) }; });
+  return Array.from({ length: n }, (_, i) => { const quer = (i % 2 ? 1 : -1) * (WEIT - 0.12), o = path.at(von + ((bis - von) * (i + 1)) / (n + 1), pose()); return { x: o.x - o.dz * quer, y: o.y + LAMPE_Y, z: o.z + o.dx * quer, ry: Math.atan2(o.dx, o.dz) }; });
 };
-/** Die vier Lampen, die der Salzstollen in seinem Tunnel aufhängt; alle an der Rückwand. */
-const stollenLampen = (x: number, z: number, y: number): Lampe[] => [-9, -3, 3, 9].map((d) => ({ x: x + d, y: y + 3.1, z: z - 1.4, ry: Math.PI / 2 }));
+/** Die Lampen im Salzstollen, alle an der Rückwand. Maße ab der Mitte des Tunnels, nach ihnen baut auch das Modell. */
+export const STOLLENLAMPEN = { x: [-10, -6, -2, 2, 6, 10], y: LAMPE_Y, z: -1.4 } as const;
+const stollenLampen = (x: number, z: number, y: number): Lampe[] => STOLLENLAMPEN.x.map((d) => ({ x: x + d, y: y + STOLLENLAMPEN.y, z: z + STOLLENLAMPEN.z, ry: Math.PI / 2 }));
 const ringRoehren = ringSpans.filter((s) => s.kind === 'tunnel' && built.has(regionAt((s.x0 + s.x1) / 2, s.z))).map((s): Roehre => {
   const [von, bis] = [ring.nearest(s.x0, s.z).s, ring.nearest(s.x1, s.z).s].sort((a, b) => a - b) as [number, number], unten = buried((s.x0 + s.x1) / 2, s.z);
   return { art: unten ? 'gips' : 'stollen', path: ring, von, bis, unten, lampen: unten ? lampen(ring, von, bis) : stollenLampen((s.x0 + s.x1) / 2, s.z, ring.at((von + bis) / 2, pose()).y), mund: [mund(ring, von, -1), mund(ring, bis, 1)] };
@@ -53,8 +55,8 @@ export const tunnelCut = (): string => schnitte.map((m) => `{ vec2 q = vWp.xz-ve
 
 /* --------------------------------------------------------------- Licht im Berg */
 const ZUEGE = 3;
-/** Je Zug zwei Punkte zu vier Zahlen: Spitze (x, y, z, Stärke) und Schluss (x, y, z, 0) */
-export const zugLicht = { value: new Float32Array(ZUEGE * 8) };
+/** Je Zug drei Punkte zu vier Zahlen: Spitze (x, y, z, Stärke), Mitte und Schluss (x, y, z, 0). Mit der Mitte folgt das Licht der Kurve. */
+export const zugLicht = { value: new Float32Array(ZUEGE * 12) };
 const kasten = roehren.map((r) => {
   const b = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, y0: Infinity, y1: -Infinity }, o = pose();
   for (let s = r.von; s <= r.bis; s += 1) {
@@ -63,10 +65,14 @@ const kasten = roehren.map((r) => {
   }
   return { r, b };
 });
-const alleLampen = roehren.flatMap((r) => r.lampen);
+/** Schein des Nachtlichts am Wandbrett in der Mitte des Stadttunnels (siehe `murmeltier` in tunnel.ts), vor dem Gesicht des Schläfers */
+const nachtlichter = roehren.filter((r) => r.art === 'stadt').map((r) => { const o = r.path.at((r.von + r.bis) / 2 - 1.3, pose()); return { x: o.x - o.dz * 1.1, y: o.y + 2.1, z: o.z + o.dx * 1.1 }; });
+const alleLampen = [...roehren.flatMap((r) => r.lampen), ...nachtlichter];
 /** `tunnelTief`: 0 im Freien, 1 tief im Berg. `tunnelLicht`: was Lampen und Züge dort auf Wand, Gleis und Wagen werfen. Am Salzstollen endet der Berg an der Trennwand zur Kammer. */
 export const TUNNEL_GLSL = /* glsl */ `
-uniform vec4 uZug[${ZUEGE * 2}];
+#define IM_BERG (berg > 0.0)
+uniform vec4 uZug[${ZUEGE * 3}];
+vec3 zumZug(vec3 p, vec3 a, vec3 b){ vec3 e = b-a; return a+e*clamp(dot(p-a,e)/dot(e,e),0.0,1.0)-p; }
 const vec3 LAMPE[${alleLampen.length}] = vec3[${alleLampen.length}](${alleLampen.map((l) => `vec3(${f(l.x)},${f(l.y)},${f(l.z)})`).join(',')});
 float tunnelTief(vec3 p, float above){
   ${kasten.map(({ r, b }) => `if (p.x>${f(b.x0 - 2)}&&p.x<${f(b.x1 + 2)}&&p.z>${f(b.z0 - 2)}&&p.z<${f(b.z1 + (r.unten ? 2 : 1.25))}&&p.y>${f(b.y0 - 0.3)}&&p.y<${f(b.y1 + SCHEITEL + 0.3)}${r.unten ? '&&above<-1.5' : ''})
@@ -75,30 +81,32 @@ float tunnelTief(vec3 p, float above){
 }
 vec3 tunnelLicht(vec3 p, vec3 n){
   vec3 sum = vec3(0.0);
-  for (int i=0;i<${alleLampen.length};i++) { vec3 d = LAMPE[i]-p; float r2 = dot(d,d); if (r2 < 49.0) sum += vec3(1.0,0.70,0.40)*1.1*exp(-r2*0.10)*(0.45+0.55*max(dot(n,d)/sqrt(r2+0.05),0.0)); }
+  for (int i=0;i<${alleLampen.length};i++) { vec3 d = LAMPE[i]-p; float r2 = dot(d,d); if (r2 < 36.0) sum += vec3(1.0,0.70,0.40)*1.05*exp(-r2*0.17)*(0.45+0.55*max(dot(n,d)/sqrt(r2+0.05),0.0)); }
   for (int i=0;i<${ZUEGE};i++) {
-    vec4 a = uZug[i*2]; if (a.w <= 0.0) continue;
-    vec3 b = uZug[i*2+1].xyz, e = b-a.xyz, q = p-a.xyz; float l = length(e), t = dot(q,e)/(l*l);
+    vec4 a = uZug[i*3]; if (a.w <= 0.0) continue;
+    vec3 m = uZug[i*3+1].xyz, e = m-a.xyz, q = p-a.xyz; float l = length(e), t = dot(q,e)/(l*l);
     // Fensterreihe entlang der Wagen; der Zug selbst bekommt davon nichts ab
-    vec3 d = a.xyz+e*clamp(t,0.0,1.0)-p; float r = length(d);
+    vec3 d = zumZug(p,a.xyz,m), d2 = zumZug(p,m,uZug[i*3+2].xyz); if (dot(d2,d2) < dot(d,d)) d = d2; float r = length(d);
     sum += vec3(1.0,0.72,0.42)*0.75*smoothstep(0.9,1.5,r)*exp(-max(r-0.9,0.0)*0.85)*(0.35+0.65*max(dot(n,d/max(r,0.01)),0.0))*a.w;
     // Scheinwerfer vor der Spitze
     float vor = -t*l; if (vor > 0.0) { float quer = length(q+e/l*vor); sum += vec3(1.0,0.90,0.70)*1.5*smoothstep(0.0,1.5,vor)*exp(-vor*0.11)*smoothstep(1.4+vor*0.32, 0.3, quer)*(0.55+0.45*max(dot(n,e/l),0.0))*a.w; }
   }
   return sum;
 }`;
-const spitze = { ...pose(), dy: 0 }, schluss = { ...pose(), dy: 0 };
+const punkte = [0, 1, 2].map(() => ({ ...pose(), dy: 0 }));
+/** So weit vor dem Berg beginnt das Licht, und über diese Strecke wird es hell. Sonst spränge es an die Wand. */
+const WEITE = 16, BLENDE = 10;
 let belegt = 0;
 export function zuegeLeer(): void {
   belegt = 0;
   zugLicht.value.fill(0);
 }
 /** Meldet einen Zug an, der in einer Röhre steckt. `at` gibt die Lage auf dem Gleis, gemessen von der Spitze nach hinten. */
-export function zugImBerg(len: number, at: (d: number, out: typeof spitze) => void): void {
+export function zugImBerg(len: number, at: (d: number, out: (typeof punkte)[number]) => void): void {
   if (belegt === ZUEGE) return;
-  at(0, spitze), at(len, schluss);
-  const nah = kasten.some(({ b }) => [spitze, schluss].some((o) => o.x > b.x0 - 8 && o.x < b.x1 + 8 && o.z > b.z0 - 8 && o.z < b.z1 + 8));
-  if (!nah) return;
-  zugLicht.value.set([spitze.x, spitze.y + 1.5, spitze.z, 1, schluss.x, schluss.y + 1.5, schluss.z, 0], belegt * 8);
+  punkte.forEach((p, i) => at((len * i) / 2, p));
+  const weg = Math.min(...kasten.flatMap(({ b }) => punkte.map((o) => Math.hypot(Math.max(b.x0 - o.x, o.x - b.x1, 0), Math.max(b.z0 - o.z, o.z - b.z1, 0)))));
+  if (weg >= WEITE) return;
+  zugLicht.value.set(punkte.flatMap((o, i) => [o.x, o.y + 1.5, o.z, i ? 0 : Math.min(1, (WEITE - weg) / BLENDE)]), belegt * 12);
   belegt++;
 }

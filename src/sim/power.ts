@@ -23,6 +23,16 @@ export class Power {
   crew(q: number): void {
     this.crews.push(q);
   }
+  /** Eine Gegend außerhalb der Stadt, in der noch Licht brennt und jemand die Sicherung wechseln kann */
+  mayShort(q: number): boolean {
+    return this.crews.includes(q) && !this.failed[q] && !this.out;
+  }
+  /** Kurzschluss: Nur diese Gegend wird dunkel, bis ihre eigenen Leute sie reparieren. */
+  short(q: number): boolean {
+    if (!this.mayShort(q)) return false;
+    this.failed[q] = true;
+    return true;
+  }
   repair(q: number): void {
     this.failed[q] = false;
     this.w.emit('strom', q);

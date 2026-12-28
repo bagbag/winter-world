@@ -14,16 +14,11 @@ export default {
   'Weiche stellen': 'Set the points',
   'an': 'on',
   'aus': 'off',
-  // Was gerade geschieht
-  'Eine sehr große Katze schaut herein': 'A very big cat is looking in',
+  // Was gerade geschieht. Das meiste steht bei den Gegenden in jetzt.en.ts
   'Stromausfall. Elektrikerin Volta ist unterwegs': 'Power cut. Electrician Volta is on her way',
-  'Etwas mit Glöckchen fliegt vorbei': 'Something with little bells is flying past',
-  'Polarlicht über den Bergen': 'Northern lights over the mountains',
-  'Feuerwerk über dem Markt': 'Fireworks over the market',
-  'Schneesturm. Mützen festhalten': 'Snowstorm. Hold on to your hats',
-  'Der Nebel hat die Stadt verschluckt': 'The fog has swallowed the town',
-  'Laternenumzug um den Markt': 'Lantern parade round the market',
-  'Eine Sternschnuppe. Schnell, wünsch dir was': 'A shooting star. Quick, make a wish',
+  'Gerade ist es ruhig.': 'All quiet just now.',
+  'Alle sind drinnen. Ganz still ist es nicht.': 'Everyone is indoors. It’s not entirely quiet.',
+  'Alle schlafen. Bitte leise.': 'Everyone is asleep. Shh.',
   // Personen
   'sitzt am Steuer': 'at the wheel',
   'sitzt im Zug': 'on the train',
@@ -75,5 +70,7 @@ export default {
   'Klick. Hörst du die Glöckchen?': 'Click. Can you hear the little bells?',
   'Klick. Schnell, wünsch dir was!': 'Click. Quick, make a wish!',
   'Klick. Diesmal passiert nichts. Es ist schon genug los.': 'Click. Nothing this time. There’s plenty going on already.',
-  'Im Film lässt sich nichts anfassen.': 'You can’t touch anything in the film.',
+  'Im Film lässt sich nichts anfassen.': 'No touching during the film.',
+  'bringt Wunschzettel in die Fabrik und lädt Päckchen': 'bringing wish lists to the factory and loading parcels',
+  'bringt Wunschzettel in die Fabrik': 'bringing wish lists to the factory',
 } satisfies Texte;

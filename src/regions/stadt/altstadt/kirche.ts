@@ -73,7 +73,8 @@ export function grund(g: Geo): void {
   }
   // Giebel vorn neben dem Turm und hinten über dem Chor
   for (const [z, ry] of [[SCHIFF.z1, 0], [SCHIFF.z0, Math.PI]] as const) g.at(0, 0, z, ry, () => {
-    const giebel: P2[] = [[-SCHIFF.w, 0], [SCHIFF.w, 0], [SCHIFF.w, SCHIFF.traufe], [0, SCHIFF.first - 0.12], [-SCHIFF.w, SCHIFF.traufe]];
+    // Die Schräge folgt dem Dach. Es ragt über die Wand hinaus und liegt über ihr höher als an der Traufe.
+    const oben = onFace(dach(0), 0, 1 - SCHIFF.w / 4.02)[1] - 0.06, giebel: P2[] = [[-SCHIFF.w, 0], [SCHIFF.w, 0], [SCHIFF.w, oben], [0, SCHIFF.first - 0.12], [-SCHIFF.w, oben]];
     wand(g, mitTor(giebel, ry ? spitz(4.2, 4.7) : TURMBOGEN), [], 0, C.stein, { glow: 0.05 });
     leiste(g, [[-4.02, SCHIFF.traufe - 0.06], [0, SCHIFF.first + 0.08], [4.02, SCHIFF.traufe - 0.06]], 0.24, 0.2, 0, C.werk, { snow: 0.5 });
     for (const s of [-1, 1]) g.box(1.3, 0.62, 0.1, s * 2.9, -0.1, 0, C.sockel, { snow: 0.6 });

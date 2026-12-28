@@ -1,6 +1,6 @@
 import { approach, clamp } from '../core/math.ts';
 import { pose, type Path, type Pose } from '../core/path.ts';
-import { SIDING_S, SIDING_W, S_STATION, S_WORKSHOP, crossingDefs, poi, quarterOf, railFront, railLake, railTown, sidingOffset } from '../world/layout.ts';
+import { LINK_IN, LINK_OUT, SIDING_S, SIDING_W, S_STATION, S_WORKSHOP, crossingDefs, poi, quarterOf, railFront, railLake, railTown, sidingOffset } from '../world/layout.ts';
 import { ringStops } from '../world/table/network.ts';
 import type { World } from './world.ts';
 
@@ -14,6 +14,19 @@ export type Train = {
   state: 'fährt' | 'hält' | 'abfahrbereit' | 'wartet'; timer: number;
   /** Bogenlänge des nächsten Halts auf 'front' oder null, wenn schon erledigt */
   done: Set<string>; stop: string | null; note: string;
+};
+/** Ein Zug, der auf eigenem Weg durch die Stadt kommt (freitag.ts). `Rail` fährt ihn nicht, sichert ihn aber wie die eigenen. */
+export type Guest = Train & {
+  /** Weg bis zu seinem nächsten Halt */
+  left: number;
+  /** Wohin er am Abzweig Süd fährt */
+  via: EdgeId;
+  /** Er kommt gerade vom Ring: Vor dieser Stelle auf 'front' geht ihn niemand etwas an. */
+  joins: number;
+  /** Er biegt zum Ring ab: Hinter dieser Stelle auf 'front' geht ihn niemand etwas an. */
+  leaves: number;
+  /** Steht den anderen im Weg. Beim Einfädeln erst, wenn sein Heck ein Stück im Abschnitt ist: Bis dahin hält ihn der Abschnitt frei. */
+  solid: boolean;
 };
 type Zone = { name: string; parts: [EdgeId, number, number][]; holder: number };
 export type Crossing = { closed: boolean; bar: number; warn: number; peds: number; busy: boolean };
@@ -30,10 +43,17 @@ const STOPS: Record<string, { s: number; dwell: number; power: number }> = {
   kragenknopf: { s: railFront.nearest(KNOPF.x, KNOPF.z).s, dwell: 8, power: quarterOf('streichholzwald') },
   bahnhof: { s: S_STATION, dwell: 17, power: 2 }, werkstatt: { s: S_WORKSHOP, dwell: 9, power: 5 }, güterhalle: { s: S_STATION, dwell: 9, power: 2 },
 };
+/** Wie ein Schild den Halt nennt */
+const NAMES: Readonly<Record<string, string>> = { kragenknopf: 'Kragenknopf', bahnhof: 'Bahnhof', werkstatt: 'Werkstatt', güterhalle: 'Güterhalle' };
 /** Halte in Fahrtrichtung. Der Kragenknopf zählt erst, wenn es ihn gibt. */
 const HALL = poi['streichholzwald/kragenknopf:bahnsteig'] === undefined ? [] : ['kragenknopf'];
 const PEOPLE = [...HALL, 'bahnhof'], PARCELS = [...HALL, 'werkstatt', 'güterhalle'];
 const plan = (t: Train): readonly string[] => (t.kind === 'güter' ? PARCELS : PEOPLE);
+
+/** Ab hier berühren sich Wagen auf Bogen und Stadtgleis, und bis hier. */
+export const JOIN = LINK_IN.to - (LINK_IN.path.len - LINK_IN.meet), LEAVE = LINK_OUT.from + LINK_OUT.free;
+/** So nah vor dem Übergang schließt ein Zug die Schranke. */
+const NEAR = 36;
 
 export class Rail {
   readonly w: World;
@@ -48,7 +68,11 @@ export class Rail {
       { name: 'Weiche Einfahrt', parts: [['front', sd.from - 1, sd.from + sd.ramp]], holder: -1 },
       { name: 'Weiche Ausfahrt', parts: [['front', sd.to - sd.ramp, sd.to + 1]], holder: -1 },
     ]),
+    { name: 'Weiche vom Ring', parts: [['front', JOIN, LINK_IN.to + 1]], holder: -1 },
+    { name: 'Weiche zum Ring', parts: [['front', LINK_OUT.from - 1, LEAVE]], holder: -1 },
   ];
+  /** Der Kurze Freitag, solange er in der Stadt ist oder auf einem der Bögen */
+  guest: Guest | null = null;
 
   constructor(w: World) {
     this.w = w;
@@ -64,6 +88,7 @@ export class Rail {
     mk('personen', 'Winterexpress', [['dampflok', 5.6], ['tender', 2.6], ['wagen', 6.4], ['wagen', 6.4], ['gepäck', 5.6]], 'front', 230, 7);
     mk('güter', 'Päckchenzug', [['elok', 5.6], ['güter', 5], ['güter', 5], ['güter', 5], ['schlusslicht', 3.4]], 'front', 150, 5.6);
     mk('schienenbus', 'Roter Brummer', [['triebwagen', 7.2]], 'lake', 60, 7.6);
+    for (const t of this.trains) for (const z of this.zones) if (this.overlaps(t, z.parts)) z.holder = t.id;
   }
 
   private uses(t: Train, s: number): number {
@@ -96,6 +121,7 @@ export class Rail {
 
   nextEdge(t: Train, from: EdgeId): EdgeId {
     if (from !== 'front') return 'front';
+    if (t === this.guest) return this.guest.via;
     if (this.route === 'see') return 'lake';
     if (this.route === 'stadt') return 'town';
     return t.kind === 'schienenbus' ? 'town' : 'lake';
@@ -103,6 +129,7 @@ export class Rail {
 
   /** Abstand von der Zugspitze zu einer Stelle voraus auf dem Fahrweg, sonst Infinity. */
   private ahead(t: Train, e: EdgeId, s: number): number {
+    if (t === this.guest && e === 'front' && (s < this.guest.joins || s > this.guest.leaves)) return Infinity;
     if (t.edge === e && s >= t.s) return s - t.s;
     const n = this.nextEdge(t, t.edge);
     return n === e ? TRACK[t.edge].len - t.s + s : Infinity;
@@ -117,6 +144,7 @@ export class Rail {
   }
 
   private pending(t: Train): { name: string; dist: number } | null {
+    if (t === this.guest) return { name: '', dist: this.guest.left };
     for (const n of plan(t)) {
       if (t.done.has(n)) continue;
       const d = this.ahead(t, 'front', STOPS[n]!.s + t.len / 2);
@@ -125,21 +153,48 @@ export class Rail {
     return null;
   }
 
+  /** Halt, an dem der Zug steht oder den er als Nächstes anfährt, und der Weg bis dorthin; Infinity, solange er noch vor einer anderen Kurve liegt */
+  next(t: Train): { readonly name: string; readonly dist: number } {
+    if (t.state === 'hält' && t.stop) return { name: NAMES[t.stop]!, dist: 0 };
+    const p = this.pending(t);
+    return { name: NAMES[p?.name || (plan(t).find((n) => !t.done.has(n)) ?? plan(t)[0]!)]!, dist: p?.dist ?? Infinity };
+  }
   /** Der Päckchenzug steht an der Umladehalle und nimmt Waren mit. */
   get collecting(): boolean {
     return this.trains.some((t) => t.kind === 'güter' && t.stop === 'kragenknopf' && t.state === 'hält');
   }
 
+  /** Züge, die gerade in der Stadt fahren, samt Gast */
+  private get all(): readonly Train[] {
+    return this.guest ? [...this.trains, this.guest] : this.trains;
+  }
+  /** Wem ein Abschnitt gerade gehört */
+  holder(zone: number): Train | undefined {
+    const id = this.zones[zone]?.holder ?? -1;
+    return id === this.guest?.id ? this.guest : this.trains[id];
+  }
+  /** Sekunden, bis Schranke `i` für den nächsten Zug schließt, der auf dem Weg dahin nicht mehr hält; Infinity, wenn keiner kommt. */
+  closesIn(i: number): number {
+    const { track, sTrack } = crossingDefs[i]!;
+    let best = Infinity;
+    for (const t of this.all) {
+      const near = this.ahead(t, track, sTrack), stop = this.pending(t);
+      if (t.state !== 'hält' && !(stop && stop.dist < near)) best = Math.min(best, Math.max(0, near - NEAR) / t.vmax);
+    }
+    return best;
+  }
+
   step(dt: number): void {
+    const all = this.all;
     for (const t of this.trains) this.drive(t, dt);
     this.crossings.forEach((c, i) => {
       const def = crossingDefs[i]!;
       c.busy = c.peds > 0 || this.w.traffic.onCrossing(i);
       let want = false;
-      for (const t of this.trains) {
+      for (const t of all) {
         const near = this.ahead(t, def.track, def.sTrack);
         const stop = this.pending(t);
-        if (near < 36 && !(stop && stop.dist < near && t.state !== 'abfahrbereit') && t.state !== 'hält') want = true;
+        if (near < NEAR && !(stop && stop.dist < near && t.state !== 'abfahrbereit') && t.state !== 'hält') want = true;
         if (this.overlaps(t, [[def.track, def.sTrack - 2.6, def.sTrack + 2.6]])) want = true;
       }
       c.closed = want;
@@ -147,6 +202,47 @@ export class Rail {
       // Die Schranke senkt sich erst, wenn niemand mehr darunter steht.
       c.bar = want ? (c.warn > 1.6 && !c.busy ? approach(c.bar, 1, dt / 1.6) : c.bar) : approach(c.bar, 0, dt / 1.8);
     });
+  }
+
+  /** Wie weit die Zugspitze darf: Abschnitte, Vordermann, Schranken. Belegt dabei die Abschnitte in Bremsweite und gibt durchfahrene frei. */
+  room(t: Train): number {
+    const p = this.pending(t), all = this.all;
+    let limit = Infinity;
+    const reach = (t.v * t.v) / (2 * ACC) + 9;
+    for (const z of this.zones) {
+      if (z.holder === t.id) continue;
+      let d = Infinity;
+      for (const [e, a] of z.parts) d = Math.min(d, this.ahead(t, e, a));
+      if (d > reach + 2) continue;
+      if (z.holder < 0 && d < reach && !(p && p.dist < d)) z.holder = t.id;
+      else limit = Math.min(limit, d - 1.2);
+    }
+    for (const z of this.zones) {
+      if (z.holder !== t.id || this.overlaps(t, z.parts)) continue;
+      if (!z.parts.some(([e, a]) => this.ahead(t, e, a) < reach + 30)) z.holder = -1;
+    }
+    for (const o of all) {
+      if (o === t || (o === this.guest && !this.guest.solid)) continue;
+      for (const back of [0, o.len]) {
+        // Ist die Spitze schon auf dem Bogen, zählt nur noch das Heck.
+        if (!back && o === this.guest && o.edge === 'front' && o.s > this.guest.leaves) continue;
+        let e = o.edge, s = o.s - back;
+        if (s < 0) {
+          e = o.prev;
+          s += TRACK[e].len;
+        }
+        const d = this.ahead(t, e, s);
+        if (d > 60) continue;
+        const beside = e === 'front' && (o.kind === 'güter') !== (t.kind === 'güter') && [SIDING_W, SIDING_S].some((sd) => s > sd.from && s < sd.to);
+        if (!beside) limit = Math.min(limit, d - 4);
+      }
+    }
+    crossingDefs.forEach((def, i) => {
+      const d = this.ahead(t, def.track, def.sTrack - 2.8);
+      const c = this.crossings[i]!;
+      if (d < 40 && !(c.closed && c.bar > 0.95 && !c.busy)) limit = Math.min(limit, d - 0.5);
+    });
+    return limit;
   }
 
   private drive(t: Train, dt: number): void {
@@ -183,39 +279,7 @@ export class Rail {
     const p = this.pending(t);
     if (p) limit = Math.min(limit, p.dist);
 
-    const reach = (t.v * t.v) / (2 * ACC) + 9;
-    for (const z of this.zones) {
-      if (z.holder === t.id) continue;
-      let d = Infinity;
-      for (const [e, a] of z.parts) d = Math.min(d, this.ahead(t, e, a));
-      if (d > reach + 2) continue;
-      if (z.holder < 0 && d < reach && !(p && p.dist < d)) z.holder = t.id;
-      else limit = Math.min(limit, d - 1.2);
-    }
-    for (const z of this.zones) {
-      if (z.holder !== t.id || this.overlaps(t, z.parts)) continue;
-      if (!z.parts.some(([e, a]) => this.ahead(t, e, a) < reach + 30)) z.holder = -1;
-    }
-    for (const o of this.trains) {
-      if (o === t) continue;
-      for (const back of [0, o.len]) {
-        let e = o.edge, s = o.s - back;
-        if (s < 0) {
-          e = o.prev;
-          s += TRACK[e].len;
-        }
-        const d = this.ahead(t, e, s);
-        if (d > 60) continue;
-        const beside = e === 'front' && (o.kind === 'güter') !== (t.kind === 'güter') && [SIDING_W, SIDING_S].some((sd) => s > sd.from && s < sd.to);
-        if (!beside) limit = Math.min(limit, d - 4);
-      }
-    }
-    crossingDefs.forEach((def, i) => {
-      const d = this.ahead(t, def.track, def.sTrack - 2.8);
-      const c = this.crossings[i]!;
-      if (d < 40 && !(c.closed && c.bar > 0.95 && !c.busy)) limit = Math.min(limit, d - 0.5);
-    });
-
+    limit = Math.min(limit, this.room(t));
     const target = Math.min(t.vmax, Math.sqrt(2 * ACC * 0.85 * Math.max(0, limit)));
     t.v = target < t.v ? Math.max(target, t.v - ACC * 1.6 * dt) : Math.min(target, t.v + ACC * 0.75 * dt);
     if (limit <= 0.02) t.v = 0;

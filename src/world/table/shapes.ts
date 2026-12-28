@@ -30,10 +30,8 @@ export const books: readonly Book[] = (() => {
   stack(-150, -97, 40, 22, 2, 2.8, 6);
   return out;
 })();
-/** Großes offenes Buch als Talboden. Die Zeilen sind Felder unter Schnee. */
+/** Großes offenes Buch als Talboden. Seiten und Zeilen baut buecherkuppen/aufklappbuch darüber. */
 export const OPEN_BOOK: Turned = { x: -276, z: -97, ry: -0.05, w: 76, d: 34 };
-/** Zeilenabstand im offenen Buch */
-export const ZEILE = 3.4;
 /** Blaues Lesebändchen: fällt am Areal Papiermühle herab, läuft zwischen Bibliothek und Haus Randnotiz hindurch, unter dem Gleis durch und liegt dann quer über dem offenen Buch */
 export const RIBBON: readonly XZ[] = [[-270, -152], [-268.9, -146], [-268.4, -140], [-268.4, -132], [-268.2, -124], [-269.5, -116], [-273.5, -104], [-276.5, -92], [-276, -82], [-280, -73]];
 /** Halbe Breite. Mehr passt nicht zwischen die Häuser. */
@@ -83,3 +81,13 @@ export const CREEK: readonly XZ[] = [[-262, 240], [-258, 222], [-236, 196], [-20
 
 /** So breit bleibt in Vorläufig zwischen zwei Papierbögen die Holzplatte frei. */
 export const FUGE = 2.5;
+
+/** Weide in den Bücherkuppen: ein Blatt aus dem Schulheft, die Ecken im Uhrzeigersinn von oben gesehen. Der Zaun steht darauf. */
+const HEFT: readonly XZ[] = [[-206, -171], [-183, -171], [-183, -154], [-206, -146]];
+/** Kanten des Blatts als Normale nach innen und Versatz, das Blatt reicht 0,9 über den Zaun hinaus. */
+export const HEFTRAND = HEFT.map(([ax, az], i) => {
+  const [bx, bz] = HEFT[(i + 1) % HEFT.length]!, l = Math.hypot(bx - ax, bz - az), nx = (az - bz) / l, nz = (bx - ax) / l;
+  return [nx, nz, 0.9 - nx * ax - nz * az] as const;
+});
+/** Abstand zum Rand des Blatts, innen positiv */
+export const heftrand = (x: number, z: number): number => Math.min(...HEFTRAND.map(([a, b, c]) => a * x + b * z + c));

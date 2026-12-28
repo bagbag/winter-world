@@ -24,4 +24,12 @@ export default {
   'Steckdose': null,
   'Schnurschalter': null,
   'Salzleuchte': null,
+  'Den Berg anknipsen': 'Switch on the mountain',
+  'Klack. Immer noch nichts. Aber geklackt hat es schön.': 'Click. Still nothing. But it was a lovely click.',
+  'Klack. Nichts. Der Berg hat gerade keinen Strom.': 'Click. Nothing. The mountain has no power right now.',
+  'Klack! Der Berg weiß selbst nicht mehr, ob er an ist.': 'Click! Even the mountain no longer knows whether it’s on.',
+  'Klack, klack, klack! Der Berg hat einen Wackelkontakt.': 'Click, click, click! The mountain has a loose connection.',
+  'Klack! Und wieder zurück.': 'Click! And back again.',
+  'Klack! Der Berg ist aus. Gleich knipst ihn jemand wieder an.': 'Click! The mountain is off. Somebody will switch it back on in a moment.',
+  'Klack! Der Berg ist an, mitten am Tag.': 'Click! The mountain is on, in the middle of the day.',
 } satisfies Texte;

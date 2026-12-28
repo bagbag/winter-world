@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { FilmChapter, FolgeState } from '../contract.ts';
+import type { FilmEpisode, FolgeState } from '../contract.ts';
 import { clamp, damp } from '../core/math.ts';
+import type { Blick } from '../regions/shots.ts';
 import type { Shown } from '../shown.ts';
 import type { World } from '../sim/world.ts';
 import { Vorlauf } from '../vorlauf.ts';
@@ -13,15 +14,21 @@ const EINSTIEG = 3.5, BILD = 1.4, WEITER = 0.3;
 const WEG = 0.35;
 /** Rechenzeit je Bild in ms: solange nichts zu sehen ist, und nebenher für das nächste Kapitel */
 const EILE = 22, NEBENHER = 2.5;
+/** Öffnungswinkel in Grad: der des Blicks, sonst der übliche. `seite`: Breite durch Höhe des Bildes */
+export function winkel(seite: number, blick?: Blick): number {
+  return (blick?.fov ?? [32, 46])[seite < 0.8 ? 1 : 0]!;
+}
 /** So lange bleibt der Blick nach dem Umsehen liegen, bevor er zurückkehrt */
 const UMSEHEN = 3;
 
 /** Standort und Blickziel. Hochkant ist das Bild schmal: Dann rückt die Hauptfigur in die Mitte. */
 export function richte(b: Bild, u: number, w: World, hochkant: boolean, pos: THREE.Vector3, look: THREE.Vector3): void {
+  if (hochkant && b.blick.hochkant) return b.blick.hochkant(u, w, pos, look);
   b.blick.frame(u, w, pos, look);
   const f = hochkant ? b.e.figur?.(w) : null;
   if (f) look.lerp(new THREE.Vector3(f.x, f.y + f.hoch * 0.6, f.z), 0.8);
 }
+/** Alle Kennungen samt Folge: „eilig/1“ */
 export type FolgeHörer = {
   readonly art: (kapitel: string, state: FolgeState) => void;
   readonly kapitel: (id: string, einstieg: string | null) => void;
@@ -30,7 +37,10 @@ export type FolgeHörer = {
   /** Die eigene Welt ist wieder da. `bleibt`: Der Zuschauer will stehen bleiben, wo die Kamera steht. */
   readonly ende: (bleibt: boolean) => void;
 };
+/** Kennung nach außen */
+const name = (f: Folge, id: string): string => `${f.id}/${id}`;
 type Lauf = {
+  readonly f: Folge;
   readonly k: Kapitel;
   /** vor: das Kapitel wird vorbereitet. film: Es läuft. schluss: Die Folge ist aus. */
   phase: 'vor' | 'film' | 'schluss';
@@ -39,11 +49,11 @@ type Lauf = {
   readonly mindestens: number;
 };
 
-/** Spielt eine Folge ab: hält die Filmwelt, rechnet Kapitel vor, führt die Kamera und meldet Oberfläche und Ton, was gerade gilt. */
+/** Spielt Folgen ab: hält die Filmwelt, rechnet Kapitel vor, führt die Kamera und meldet Oberfläche und Ton, was gerade gilt. */
 export class Erzähler {
   /** Weniger Bewegung: Die Kamera fährt nicht, Schnitte werden kurze Blenden. */
   still = false;
-  private readonly folge: Folge;
+  private readonly folgen: readonly Folge[];
   private readonly shown: Shown;
   private readonly hörer: FolgeHörer;
   private readonly ton: FolgeTon;
@@ -63,27 +73,26 @@ export class Erzähler {
   private readonly sLook = new THREE.Vector3();
   private readonly dreh = { yaw: 0, pitch: 0, seit: 0 };
 
-  constructor(folge: Folge, shown: Shown, hörer: FolgeHörer, ton: FolgeTon) {
-    this.folge = folge;
+  constructor(folgen: readonly Folge[], shown: Shown, hörer: FolgeHörer, ton: FolgeTon) {
+    this.folgen = folgen;
     this.shown = shown;
     this.hörer = hörer;
     this.ton = ton;
   }
-  get kapitel(): readonly FilmChapter[] {
-    return this.folge.kapitel.map((k) => ({ id: k.id, picture: k.bild, title: k.titel }));
+  get auswahl(): readonly FilmEpisode[] {
+    return this.folgen.map((f) => ({ id: f.id, picture: f.bild, title: f.titel, chapters: f.kapitel.map((k) => ({ id: name(f, k.id), picture: k.bild, title: k.titel })) }));
   }
   get läuft(): boolean {
     return this.lauf !== null;
   }
-  /** Bleibt die gezeigte Welt gerade stehen? Unter der Blende rechnet der Erzähler sie selbst weiter. */
+  /** Bleibt die gezeigte Welt gerade stehen? Unter der Blende rechnet der Erzähler sie selbst weiter, und das Schlussbild bleibt, wie es ist. */
   get steht(): boolean {
-    return this.hält || this.eilt || this.geht !== null || this.lauf?.phase === 'vor';
+    return this.hält || this.eilt || this.geht !== null || this.lauf?.phase === 'vor' || this.lauf?.phase === 'schluss';
   }
 
   /* -------------------------------------------------------------- Bitten */
   springe(id: string): void {
-    const k = this.folge.kapitel.find((q) => q.id === id);
-    if (k) this.beginne(k, true);
+    for (const f of this.folgen) for (const k of f.kapitel) if (name(f, k.id) === id) return this.beginne(f, k, true);
   }
   halt(an: boolean): void {
     if (!this.lauf || this.hält === an || this.lauf.phase === 'schluss') return;
@@ -109,32 +118,33 @@ export class Erzähler {
     if (this.hält) this.ton.halt(false);
     this.hält = false;
   }
-  private beginne(k: Kapitel, sprung: boolean): void {
+  private beginne(f: Folge, k: Kapitel, sprung: boolean): void {
     this.weiter();
     this.eile(false);
     if (sprung && this.lauf) this.ton.ende();
     // Was schon dunkel ist, bleibt dunkel: Zwischen zwei Kapiteln blitzt nichts auf.
     if (this.lauf?.phase === 'film') this.weg = Math.max(this.weg, this.ablauf!.schleier);
     this.geht = null;
-    this.lauf = { k, phase: 'vor', sprung, t: 0, mindestens: sprung ? (k.einstieg ? EINSTIEG : BILD) : WEITER };
+    this.lauf = { f, k, phase: 'vor', sprung, t: 0, mindestens: sprung ? (k.einstieg ? EINSTIEG : BILD) : WEITER };
     this.bereite(k);
     this.melde();
-    this.hörer.kapitel(k.id, sprung ? k.einstieg : null);
+    this.hörer.kapitel(name(f, k.id), sprung ? k.einstieg : null);
     this.hörer.text(null);
   }
   private bereite(k: Kapitel): void {
-    if (this.vorlauf?.k !== k) this.vorlauf = { k, v: new Vorlauf(k.lage, k.vorlauf, k.ablauf) };
+    if (this.vorlauf?.k !== k) this.vorlauf = { k, v: new Vorlauf(k.lage, k.vorlauf) };
   }
   private melde(): void {
     const l = this.lauf;
     if (!l) return;
     const state: FolgeState = this.hält ? 'hält' : l.phase === 'vor' ? (l.sprung ? 'einstieg' : 'lädt') : l.phase === 'film' ? 'läuft' : 'schluss';
-    if (this.gemeldet === l.k.id + state) return;
-    this.gemeldet = l.k.id + state;
-    this.hörer.art(l.k.id, state);
+    const id = name(l.f, l.k.id);
+    if (this.gemeldet === id + state) return;
+    this.gemeldet = id + state;
+    this.hörer.art(id, state);
   }
-  private nach(k: Kapitel): Kapitel | undefined {
-    return this.folge.kapitel[this.folge.kapitel.indexOf(k) + 1];
+  private nach({ f, k }: Lauf): Kapitel | undefined {
+    return f.kapitel[f.kapitel.indexOf(k) + 1];
   }
   private eile(an: boolean): void {
     if (this.eilt === an) return;
@@ -143,11 +153,11 @@ export class Erzähler {
   }
   /** Der vorbereitete Film geht auf. */
   private öffne(l: Lauf): void {
-    const w = this.vorlauf!.v.finish(), a: Ablauf = new Ablauf(l.k, this.still, !this.nach(l.k), {
+    const w = this.vorlauf!.v.finish(), a: Ablauf = new Ablauf(l.k, w, this.still, !this.nach(l), {
       bild: (b) => {
         this.schnitt = true;
         this.eile(false);
-        this.ton.einstellung(b.e.id, this.shown.world, b.ersatz);
+        this.ton.einstellung(name(l.f, b.e.id), this.shown.world, b.ersatz);
       },
       text: this.hörer.text,
     });
@@ -170,7 +180,7 @@ export class Erzähler {
       }
       if (!a.dunkel) this.eile(false);
     }
-    const next = this.nach(l.k);
+    const next = this.nach(l);
     if (!a.fertig) {
       if (next && !a.dunkel) {
         this.bereite(next);
@@ -179,15 +189,15 @@ export class Erzähler {
       return;
     }
     this.eile(false);
-    this.hörer.gesehen(l.k.id);
-    if (next) return this.beginne(next, false);
+    this.hörer.gesehen(name(l.f, l.k.id));
+    if (next) return this.beginne(l.f, next, false);
     l.phase = 'schluss';
     this.ton.ende();
     this.melde();
   }
 
   /** Je Bild nach dem Fortschritt der Welt. Setzt die Kamera, solange die Folge läuft. */
-  update(dt: number, cam: THREE.PerspectiveCamera): { focus: number; aperture: number; look: THREE.Vector3; veil: number; cut: boolean } {
+  update(dt: number, cam: THREE.PerspectiveCamera): { focus: number; aperture: number; look: THREE.Vector3; veil: number; cut: boolean; fov: number; /** Den Wagen von innen zeigen */ innen: boolean } {
     const l = this.lauf!;
     if (!this.hält && (l.phase === 'vor' || this.geht)) this.weg = Math.min(1, this.weg + dt / WEG);
     if (this.geht && this.weg >= 1) return this.schließe(cam);
@@ -199,9 +209,14 @@ export class Erzähler {
     this.führe(cut, this.steht ? 0 : dt, dt, cam);
     return this.blick(cam, cut);
   }
+  /** Der Blick, an dem die Kamera steht: im Dunkeln schon der erste des neuen Kapitels */
+  private get jetzt(): Blick | undefined {
+    const l = this.lauf;
+    return l?.phase === 'vor' && this.weg >= 1 && !this.geht ? l.k.einstellungen[0]!.blick : this.ablauf?.bild?.blick;
+  }
   private blick(cam: THREE.PerspectiveCamera, cut: boolean) {
-    const a = this.ablauf;
-    return { focus: cam.position.distanceTo(this.sLook), aperture: a?.bild?.blick.ap ?? 0, look: this.sLook, veil: Math.max(this.weg, a && this.lauf?.phase !== 'vor' ? a.schleier : 0), cut };
+    const a = this.ablauf, b = this.jetzt;
+    return { focus: cam.position.distanceTo(this.sLook), aperture: a?.bild?.blick.ap ?? 0, look: this.sLook, veil: Math.max(this.weg, a && this.lauf?.phase !== 'vor' ? a.schleier : 0), cut, fov: winkel(cam.aspect, b), innen: !!b?.innen };
   }
   private schließe(cam: THREE.PerspectiveCamera) {
     const bleibt = this.geht === 'bleibt' && this.ablauf !== null, out = { ...this.blick(cam, true), veil: 1 };
@@ -216,7 +231,8 @@ export class Erzähler {
     const b = this.ablauf?.bild;
     // Im Dunkeln steht die Kamera schon am ersten Ort: Seine Nahdetails sollen fertig sein, wenn das Bild aufgeht.
     if (this.lauf!.phase === 'vor' && this.weg >= 1 && !this.geht) {
-      this.lauf!.k.einstellungen[0]!.blick.frame(0, this.shown.world, cam.position, this.sLook);
+      const { blick } = this.lauf!.k.einstellungen[0]!;
+      (cam.aspect < 1 && blick.hochkant ? blick.hochkant : blick.frame)(0, this.shown.world, cam.position, this.sLook);
       return cam.lookAt(this.sLook);
     }
     // Vor dem ersten Kapitel bleibt das Bild, wo es war, und wird dunkel.
@@ -239,8 +255,10 @@ export class Erzähler {
     cam.position.copy(this.sPos);
     cam.lookAt(this.sLook);
     if (Math.abs(d.yaw) + Math.abs(d.pitch) > 1e-4) {
-      cam.rotateOnWorldAxis(cam.up, d.yaw);
-      cam.rotateX(d.pitch);
+      // Durchs Fernrohr dreht sich der Kopf entsprechend weniger.
+      const eng = Math.min(1, winkel(cam.aspect, this.jetzt) / winkel(cam.aspect));
+      cam.rotateOnWorldAxis(cam.up, d.yaw * eng);
+      cam.rotateX(d.pitch * eng);
     }
   }
 }

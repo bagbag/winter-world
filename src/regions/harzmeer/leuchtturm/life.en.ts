@@ -1,6 +1,8 @@
 import type { Texte } from '../../../sprache/index.ts';
 
 export default {
+  'geht der Fähre entgegen': 'off to meet the ferry',
+  'holt den Suppentopf für Quast. Unterwegs riecht sie nur daran': 'fetching the soup pot for Tassel. On the way she only smells it',
   /* ------------------------------------------------------- Leuchtturmwärter Quast */
   'schläft. Tagsüber bitte leise': 'asleep. Quiet by day, please',
   'steht auf und wünscht guten Morgen': 'getting up and saying good morning',

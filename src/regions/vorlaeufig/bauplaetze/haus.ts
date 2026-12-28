@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { schneemann } from './schneemann.ts';
 import { clamp, lerp, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose, V3, WindowSpot } from '../../model.ts';
@@ -477,6 +478,8 @@ export function bauplatz(e: Entwurf): Bauplatz {
     // Füllt die Rahmen im Garten und legt sich an die Hauswand
     const L = m.run / 2 + 0.25, fill = Array.from({ length: 26 }, (_, i): P2 => { const t = (i / 26) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = 1 / Math.max(Math.abs(c), Math.abs(s)) ** 0.8, n = 0.94 + rnd() * 0.09; return [4.05 + c * k * 2.45 * n, s * k * L * n]; });
     g.add(slab(fill, BEET), 0, 0, RZ, 1, 1, 1, C.schnee, { rx: -HALF });
+    // Mit Gesicht zum Betrachter wie die Schrift
+    g.at(2.3, BEET, RZ, turn, () => schneemann(g, e.nr), 0.9);
     for (let i = 0; i < 6; i++) g.ball(1, 2.5 + rnd() * 3.4, BEET - 0.06, RZ - 2.4 + rnd() * 4.8, C.schnee, { sy: 0.12 + rnd() * 0.12, sx: 0.7 + rnd() * 0.5 }, 8);
     for (let i = 0; i < 9; i++) {
       const s = i % 2 ? 1 : -1, x = HX - e.w / 2 + 0.3 + (i / 8) * (e.w - 0.6);

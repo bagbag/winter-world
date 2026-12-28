@@ -54,16 +54,16 @@ const bank = [-0.4, 0.4].map((x): Stand => ({ at: am(x, 6.6), face: am(x, 12), v
 export const life: Life = {
   people: [
     { name: 'Umlademeister Stapel', home: 'bude', coat: 0.12, day: [
-      { hour: 5, text: 'fängt an', visit: 'streichholzwald/kragenknopf:stapeln' },
+      { hour: 5, text: 'fängt an', unterwegs: true, visit: 'streichholzwald/kragenknopf:stapeln' },
       { hour: 12, text: 'macht Mittag', visit: 'streichholzwald/kragenknopf:bank' },
       { hour: 13, text: 'macht weiter', visit: 'streichholzwald/kragenknopf:stapeln' },
       { hour: 21, text: 'schläft, die Socken nach Farben sortiert', at: 'heim', asleep: true },
     ] },
     { name: 'Lehrling Fädchen', home: 'bude', coat: 0.97, day: [
-      { hour: 6.6, text: 'holt den Besen', visit: 'streichholzwald/kragenknopf:fegen' },
-      { hour: 9, text: 'hat gerade nichts zu tun', visit: ['spielen', 'schauen', 'sitzen'] },
-      { hour: 14, text: 'holt den Besen', visit: 'streichholzwald/kragenknopf:fegen' },
-      { hour: 16.5, text: 'hat gerade nichts zu tun', visit: ['spielen', 'schauen', 'sitzen'] },
+      { hour: 6.6, text: 'holt den Besen', unterwegs: true, visit: 'streichholzwald/kragenknopf:fegen' },
+      { hour: 9, text: 'hat gerade nichts zu tun', unterwegs: true, visit: ['spielen', 'schauen', 'sitzen'] },
+      { hour: 14, text: 'holt den Besen', unterwegs: true, visit: 'streichholzwald/kragenknopf:fegen' },
+      { hour: 16.5, text: 'hat gerade nichts zu tun', unterwegs: true, visit: ['spielen', 'schauen', 'sitzen'] },
       { hour: 20, text: 'schläft', at: 'heim', asleep: true },
     ] },
   ],

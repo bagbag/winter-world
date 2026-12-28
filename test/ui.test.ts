@@ -4,7 +4,7 @@ import { SOURCES, TAKES } from '../src/audio/takes.ts';
 import type { Store } from '../src/contract.ts';
 import { DESCRIBED, recordings } from '../src/credits/recordings.ts';
 import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
-import { insetsOf, seat, spread, tuck } from '../src/ui/layout.ts';
+import { clear, insetsOf, seat, spread, tuck } from '../src/ui/layout.ts';
 import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
 
 const store = (init: Record<string, string> = {}): Store & { data: Record<string, string> } => {
@@ -69,9 +69,11 @@ test('im Film bleibt das Heft, wie es war, nur gesehene Kapitel kommen dazu', ()
   m.setBook({ read: 'Tag 9' });
   assert.deepEqual(m.book, book);
   assert.deepEqual(s.data, before);
-  m.sawChapter('1');
+  m.sawChapter('eilig/1');
   assert.deepEqual(Object.keys(s.data).filter((k) => s.data[k] !== before[k]), ['tischrand.film']);
-  assert.deepEqual(new Memory(s).film.seen, ['1']);
+  assert.deepEqual(new Memory(s).film.seen, ['eilig/1']);
+  // Was vor der zweiten Folge gesehen war, bleibt gesehen, und keine andere Folge erbt es.
+  assert.deepEqual(new Memory(store({ 'tischrand.film': '{"v":1,"words":true,"begun":true,"seen":["1","eilig/1","2"]}' })).film.seen, ['eilig/1', 'eilig/2']);
   film = false;
   assert.equal(m.find('ort:bahnhof', 9), true);
 });
@@ -118,6 +120,17 @@ test('reicht der Platz nicht, fallen die unwichtigsten Tasten weg statt zu über
   assert.ok(p.length >= 8 && p.length < 30);
   for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= 50 || Math.abs(a.y - b.y) >= 50);
   assert.equal(seat(dense.slice(0, 5), 52, 52, 337, 210).length, 5);
+});
+
+test('verschieden breite Tasten rücken nur so weit wie nötig auseinander', () => {
+  const p = spread([{ x: 50, y: 50, w: 100 }, { x: 60, y: 50, w: 40 }], 0, 44, 300, 44);
+  assert.ok(p[1]!.x - p[0]!.x >= 69 && p[1]!.x - p[0]!.x < 75, `${p[1]!.x - p[0]!.x}`);
+});
+
+test('ein Schild weicht der Bahn aus und bleibt sonst, wo es ist', () => {
+  const line = Array.from({ length: 11 }, (_, i) => ({ x: 40 + i * 2, y: 50 })), land = { left: 0, top: 0, right: 100, bottom: 100 };
+  assert.deepEqual(clear({ x: 50, y: 50 }, 60, 20, []), { x: 50, y: 50 });
+  assert.ok(Math.abs(clear({ x: 50, y: 50 }, 60, 20, line, land).y - 50) > 10);
 });
 
 test('Mitwirkende: jede verwendete Aufnahme steht genau einmal da, mit allem, was CC BY verlangt', () => {

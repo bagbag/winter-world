@@ -1,3 +1,4 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, counted } from '../../../audio/kinds.ts';
 import { hours } from '../../../audio/sources.ts';
 import type { SoundPlan } from '../../contract.ts';
@@ -12,6 +13,10 @@ export const sound: SoundPlan = {
   kinds: {
     schnarchen: bed('schnurren', 0.9, 0.75, { type: 'bandpass', frequency: 260, Q: 0.6 }),
     zahnkranz: counted(['zahn', 0, 0.35, 1.25]),
+  },
+  cues: {
+    // Klack, klack machen die Lider. Dann funkelt die Linse.
+    'ding:fernrohr': (s, mal) => strike(s, spot(FOOT, ...KUPPEL), 10, 60, [['holz', 0, 0.3, 1.5], ['holz', 0.24, 0.26, 1.7], ...(mal === 2 ? [['holz', 0.48, 0.28, 1.5], ['holz', 0.7, 0.24, 1.7]] as const : []), ['schelle', 0.55, 0.2, 1.7], ['schelle', 0.85, 0.16, 2], ...(mal % 3 ? [] : [['zahn', 0.1, 0.35], ['zahn', 0.4, 0.35, 1.1], ['zahn', 0.7, 0.35, 1.2], ['zahn', 1.1, 0.35, 1.1], ['zahn', 1.6, 0.3]] as const)]),
   },
   sounds: () => {
     let was = 0, at = 0, passed = 0;

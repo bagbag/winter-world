@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Geo } from '../src/view/geo.ts';
+import { Geo, bake } from '../src/view/geo.ts';
 import { Tiles } from '../src/view/tiles.ts';
 import { View } from '../src/view/view.ts';
 const box = (x: number, n = 5) => { const g = new Geo(); for (let i = 0; i < n; i++) g.box(1, 1, 1, x + i * 0.1, 0, 10, 0xffffff); return g; };
@@ -23,4 +23,22 @@ test('Orte einer Kachel teilen ein Netz, Orte mit eigener Regel nicht', () => {
   t.select(v, 2); assert.equal(own.mesh.visible, false);
   open = true; t.select(v, 2); assert.equal(own.mesh.visible, true);
   assert.deepEqual(t.list.map((q) => q.mesh.castShadow).filter(Boolean).length, 1);
+});
+test('Gemeinsame Ecken ergeben dieselben Dreiecke wie einzelne', () => {
+  const g = new Geo(), two = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), color = new Float32Array(36 * 3).fill(1);
+  // Eine Fläche halb rot: Gleiche Lage und Richtung, aber andere Farbe darf nicht zusammenfallen.
+  color.set([1, 0, 0, 1, 0, 0, 1, 0, 0]);
+  two.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  g.box(1, 2, 3, 4, 0, 0, 0x336699, { ry: 0.4 }).ball(1, 0, 3, 0, 0xffffff, { glow: 1 }).cyl(0.5, 1, 2, -3, 0, 1, 0xaa3300).roof(2, 1, 3, 0, 5, 0, 0x884422).add(two, 9, 0, 0, 1, 1, 1, 0xffffff);
+  for (const packed of [false, true]) {
+    const single = bake(g.parts, packed, false), shared = bake(g.parts, packed, true), index = shared.index!;
+    assert.equal(index.count, single.getAttribute('position').count);
+    assert.ok(shared.getAttribute('position').count < 0.6 * index.count);
+    for (const [name, a] of Object.entries(single.attributes)) {
+      const b = shared.getAttribute(name), k = a.itemSize;
+      const spread = Array.from(index.array).flatMap((i) => Array.from(b.array.slice(i * k, i * k + k)));
+      // −0 und 0 sind dieselbe Lage.
+      assert.deepEqual(spread.map((v) => v + 0), Array.from(a.array, (v) => v + 0), name);
+    }
+  }
 });

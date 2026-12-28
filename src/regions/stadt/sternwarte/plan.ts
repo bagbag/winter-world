@@ -1,6 +1,9 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 
+/** Rund um die Kuppel, die ihren eigenen Mittelpunkt verdeckt */
+const rundum = Array.from({ length: 8 }, (_, i) => ({ x: 86.4 + 5 * Math.sin((i * Math.PI) / 4), y: 39.6, z: -45.4 + 5 * Math.cos((i * Math.PI) / 4) }));
 export const plan: Content = {
   places: [place('sternwarte', 'Sternwarte Tellerrand', 'Beobachtet das Große Auge. Das Fernrohr zeigt gerade auf dich.', 'stern', [86.4, 39, -45.4], 1)],
+  things: [{ kind: 'griff', id: 'ding:fernrohr', place: 'ort:sternwarte', name: 'Fernrohr', verb: 'Dem Fernrohr zuzwinkern', sign: 'stern', at: rundum[0]!, also: rundum.slice(1), reach: 2.6, brass: false }],
 };

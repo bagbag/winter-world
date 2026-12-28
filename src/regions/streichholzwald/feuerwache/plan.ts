@@ -20,5 +20,7 @@ export const plan: Content = {
     // Hinter der Hakenwand vorbei nach vorn, dann an den Schneebällen entlang
     links: [{ a: 'wache', b: 'eimer', mid: [[X + 3.65, Z - 0.6], [X + 3.65, Z + 3.4]] }, { a: 'eimer', b: 'tor', mid: [[X + 3.8, Z + 3.9], [X - 1.6, Z + 5]] }, { a: 'tor', b: 'tür:wachhaus' }],
   },
+  // Die Quaste am Seil über der Hakenwand, der Eimer darunter und oben die Glocke
+  things: [{ kind: 'griff', id: 'ding:feuerglocke', place: 'ort:feuerwache', name: 'Glocke der Feuerwache', verb: 'Die Feuerglocke läuten', sign: 'glocke', at: { x: X + 4.35, y: WACHE[1] + 3.8, z: Z + 0.5 }, also: [{ x: X + 6.55, y: WACHE[1] + 1.5, z: Z + 2.3 }, { x: X + 4.35, y: WACHE[1] + 14.8, z: Z + 0.9 }], reach: 1.8, brass: true }],
   places: [ort('feuerwache', 'Feuerwache Schwefelhöhe', 'Acht Haken, ein Eimer. Gebraucht wurde er noch nie.', 'glocke', [X, 14, Z], 1, 38)],
 };

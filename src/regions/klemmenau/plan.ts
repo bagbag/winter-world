@@ -1,8 +1,10 @@
 import type { RegionPlan } from '../contract.ts';
 import { plan as katzenwarte } from './katzenwarte/plan.ts';
 import { blocks, decks } from './land/plan.ts';
-import { ort } from './lage.ts';
+import { BEIN, HOCH, QUARZ, TAKTGEBER } from './land/lage.ts';
+import { PLATINE, ort } from './lage.ts';
 import { land, plots } from './plots.ts';
+import { HAUPTSCHALTER, LEITWARTE } from './umspannwerk/lage.ts';
 import { plan as umspannwerk } from './umspannwerk/plan.ts';
 
 /**
@@ -20,6 +22,13 @@ export const plan: RegionPlan = {
       { a: 'siedlungsende', b: 'halt', mid: [[291.6, 12]] },
     ],
   },
-  places: [ort('klemmenau', 'Halt Klemmenau', 'Der Bahnsteig ist ein Steckbrett. An Anschlüssen fehlt es nicht.', 'zug', [299, 0], 1, 2, 30)],
+  places: [ort('klemmenau', 'Halt Klemmenau', 'Der Bahnsteig ist ein Steckbrett. An Anschlüssen fehlt es nicht.', 'zug', [299, 0], 1, 2, 30), ort('taktgeber', 'Der Taktgeber', 'Eine Uhr mit Schwanz. Ohne sie wüsste hier keiner, wann jetzt ist.', 'uhr', [QUARZ.x, QUARZ.z], 7, 2, 24)],
+  things: [{
+    kind: 'griff', id: 'ding:hauptschalter', place: 'ort:umspannwerk', name: 'Hauptschalter', verb: 'Am Hauptschalter ziehen', sign: 'blitz', brass: true, reach: 1.8,
+    at: { x: LEITWARTE.x + HAUPTSCHALTER[0], y: PLATINE + 2, z: LEITWARTE.z + HAUPTSCHALTER[1] + 1.1 },
+  }, {
+    kind: 'griff', id: TAKTGEBER, place: 'ort:taktgeber', name: 'Taktgeber', verb: 'Schwanz anstupsen', sign: 'uhr', brass: true, reach: 2.4,
+    at: { x: QUARZ.x, y: PLATINE + 1.4, z: QUARZ.z + 1.6 }, also: [{ x: QUARZ.x, y: PLATINE + BEIN + HOCH / 2, z: QUARZ.z + 1.6 }],
+  }],
   districts: { 'klemmenau/umspannwerk': umspannwerk, 'klemmenau/katzenwarte': katzenwarte },
 };

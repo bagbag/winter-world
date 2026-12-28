@@ -102,7 +102,7 @@ export class Sound implements SoundPort {
       this.held = an;
       void this.settle();
     },
-    /** Danach ist es still, bis wieder eine andere Welt gezeigt wird oder eine Einstellung beginnt. */
+    /** Danach ist es still, nur das Schlaflied singt aus, bis wieder eine andere Welt gezeigt wird oder eine Einstellung beginnt. */
     ende: (): void => {
       this.scene = null;
       this.film?.ende();
@@ -112,7 +112,7 @@ export class Sound implements SoundPort {
   /** Vergibt die Regie nach der gezeigten Welt und beginnt, was ansteht. */
   private direct(w: World): void {
     const s = this.scape!, f = this.film!, regie = w === this.filmed ? f : null;
-    if (s.w !== w || s.regie !== regie) f.ende();
+    if (s.w !== w || s.regie !== regie) f.verlasse();
     s.regie = regie;
     s.show(w);
     if (!regie) this.filmed = this.scene = null;
@@ -132,6 +132,12 @@ export class Sound implements SoundPort {
   /** Nächstes Stück, etwa beim Aufziehen des Karussells */
   nextTune(): void {
     if (this.live) this.scape!.music.skip();
+  }
+  /** Zwei Töne vor einer Ansage, genau dort, wo man sitzt */
+  gong(): void {
+    if (!this.live) return;
+    const { x, y, z } = this.scape!.ear;
+    strike(this.scape!, [x, y, z], 4, 20, [['gong', 0, 0.12, 1.5], ['gong', 0.45, 0.12, 1.2]]);
   }
   burst(x: number, y: number, z: number): void {
     if (!this.live) return;

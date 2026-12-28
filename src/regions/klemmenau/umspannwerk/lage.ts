@@ -9,6 +9,8 @@ export const HAUPTTURM = fuß(240, -33), TURM_MITTEL = fuß(250.5, -31), TURM_KL
 export const SCHEIBEN: readonly Fuß[] = [0, 1, 2].map((i) => fuß(256 + i * 1.6, -26 + i * 1.7, QUER - 0.25));
 export const TRAFOS: readonly Fuß[] = [fuß(232, -22.5), fuß(247, -22.5)];
 export const LEITWARTE = fuß(240, -13), SICHERUNGSKASTEN = fuß(252, -13.5, -0.12), WARNTAFEL = fuß(235, -4.6, 0.15), SPULENHAUS = fuß(215, 20);
+/** Hauptschalter an der Vorderwand der Leitwarte, ab ihrem Fuß */
+export const HAUPTSCHALTER = [5.6, 3.05] as const;
 /** Pforte in der Brüstung der Leitwarte, Mitte. Alles hier zählt ab der Leitwarte. */
 export const PFORTE = -3.75;
 /** Hocker vor dem Pult, Platz am Telefon, Gasse vor den Instrumenten an der Rückwand */
@@ -44,3 +46,14 @@ export const LEUCHTEN: readonly Leuchte[] = [
   beugt(208, 28), beugt(224.5, 27), beugt(241, 27), beugt(256, 36),
   beugt(267.4, 22.6), beugt(278.2, 22.6), beugt(267.4, 35.6), beugt(278.2, 35.6), steht(289, 36),
 ];
+
+/** Das Spulenhaus dreht sich nur nachts. */
+const VON = 20, BIS = 6, RUNDEN = 12;
+/** Nachtdrehung allein aus der Uhr: 20 bis 6 Uhr zwölf Runden, weich an und aus, am Tag steht die Tür vorn. */
+export function spulenDrehung(hour: number): number {
+  const t = (((hour - VON) % 24) + 24) % 24 / (24 - VON + BIS);
+  if (t >= 1) return 0;
+  // Gleichmäßig, mit Anlauf und Auslauf über je ein Zwölftel der Nacht
+  const e = 1 / 12, way = t < e ? (t * t) / (2 * e) : t > 1 - e ? 1 - e - (1 - t) ** 2 / (2 * e) : t - e / 2;
+  return (RUNDEN * way) / (1 - e);
+}

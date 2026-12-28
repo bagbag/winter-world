@@ -1,6 +1,7 @@
 import type { Geo } from '../geo.ts';
 import { bogie, bulb, lathe, lit, loft, pearl, plan, profile, RAIL, rim, rod, shiny, sitter, soft, text, vault, type Draw } from './kit.ts';
 import { BASE, PIVOT, PLATE, guests, onion, plate, running, under } from './coaches.ts';
+import { brummerStil, coachCabin } from '../cabin/coach.ts';
 import type { Look } from './types.ts';
 
 /* Lokomotiven ohne Dampf und der Schienenbus. Kein Fahrdraht auf dem Tisch: Die eine hat einen Akku, die andere einen Aufziehschlüssel. */
@@ -31,12 +32,13 @@ const cabRoom = (g: Geo, w: number, l: number, y0: number, y1: number, z: number
   pearl(g, 0.05, 0, y1 - 0.1, z, 0xffe2b0, bulb(2.4));
 };
 
-/* ----------------------------------------------- Päckchenzug: die Aufziehlok */
-const G = 0x2f7550, GD = 0x245a3f, CREAM = 0xf0e3c6;
+/* ----------------------------------------------- Päckchenzug und Kurzer Freitag: die Aufziehlok */
+const CREAM = 0xf0e3c6;
 const KEY_Z = -1.95;
-export const parcelLoco: Look = {
+/** Dieselbe Lok in zwei Anstrichen: `G` Farbe, `GD` dunkler für die Schlitze */
+const windup = (kasten: string, G: number, GD: number, name: string, size: number, number: string): Look => ({
   parts: {
-    'elok/kasten': (g) => {
+    [kasten]: (g) => {
       const L = 5.6, h = L / 2 - 0.1, C = 1.02;
       plan(g, 1.56, L - 0.2, 0.16, 0.72, 0xb3322a, shiny(0.35), 0.1, 0.1, 0);
       // Vorbauten mit Lüftungsschlitzen, Handlauf und Scheinwerfern
@@ -67,8 +69,8 @@ export const parcelLoco: Look = {
         g.box(0.055, 0.1, C * 2, s * 0.755, 2.18, 0, G, shiny(0.4));
         g.box(0.06, 0.03, C * 2, s * 0.76, 1.73, 0, BRASS, shiny(1));
         g.box(0.012, 0.022, C * 2 - 0.1, s * 0.783, 1.0, 0, CREAM);
-        text(g, 'PÄCKCHENZUG', s * 0.785, 1.36, 0, 0.14, (s * Math.PI) / 2, CREAM);
-        text(g, 'E-24', s * 0.785, 1.14, 0, 0.1, (s * Math.PI) / 2, BRASS, shiny(0.6));
+        text(g, name, s * 0.785, 1.36, 0, size, (s * Math.PI) / 2, CREAM);
+        text(g, number, s * 0.785, 1.14, 0, 0.1, (s * Math.PI) / 2, BRASS, shiny(0.6));
       }
       for (const e of [1, -1]) {
         for (const x of [-0.7, 0, 0.7]) g.box(x ? 0.12 : 0.08, 0.5, 0.05, x, 1.7, e * (C - 0.02), G, shiny(0.4));
@@ -110,7 +112,7 @@ export const parcelLoco: Look = {
     g.box(0.06, 0.34, 0.5, 0, 1.75, KEY_Z, BRASS);
   },
   show: (r) => {
-    r.put('elok/kasten', r.body);
+    r.put(kasten, r.body);
     r.put('elok/innen', r.body);
     r.put('elok/schlüssel', r.body, 0, 1.66, KEY_Z, 0, r.way * 0.35);
     running(r, 'elok/drehgestell');
@@ -119,7 +121,9 @@ export const parcelLoco: Look = {
   },
   pools: [{ z: 5.2, r: 5.2, power: 0.85, kind: 'vorn' }, { z: 0, r: 3.2, power: 0.3, kind: 'warm' }],
   eye: { x: 0.36, y: 2.03, z: 0.42 },
-};
+});
+export const parcelLoco = windup('elok/kasten', 0x2f7550, 0x245a3f, 'PÄCKCHENZUG', 0.14, 'E-24');
+export const fridayLoco = windup('freitag/kasten', 0x33638f, 0x264b6d, 'KURZER FREITAG', 0.12, 'F-5');
 
 /* ---------------------------------------------------------- Roter Brummer */
 const RL = 7.2, RR = 0.42;
@@ -200,7 +204,7 @@ export const railbus: Look = (() => {
     },
     show: (r) => {
       // Der Brummer brummt: Im Stand zittert der ganze Kasten ein wenig.
-      const y = r.v < 0.1 ? Math.sin(r.time * 38) * 0.0025 : Math.sin(r.way * 2.4) * 0.006;
+      const y = r.ridden ? 0 : r.v < 0.1 ? Math.sin(r.time * 38) * 0.0025 : Math.sin(r.way * 2.4) * 0.006;
       r.put('brummer/kasten', r.body, 0, y);
       r.put('brummer/raum', r.body, 0, y);
       running(r, 'brummer/drehgestell');
@@ -211,6 +215,7 @@ export const railbus: Look = (() => {
     },
     pools: [{ z: 6, r: 5.5, power: 0.9, kind: 'vorn' }, { z: 0, r: 4.6, power: 0.4, kind: 'warm' }, { z: -4, r: 1.8, power: 0.35, kind: 'rot' }],
     seats: { at: seats, y: 1.12 },
+    cabin: coachCabin({ half: h, round: RR, windows: wins, seats, door: h - 0.72 }, brummerStil((g) => desk(g, 1.3, h - 0.24, 1.0))),
     eye: { x: 0.26, y: 1.84, z: h - 0.52 },
   };
 })();

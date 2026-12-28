@@ -1,8 +1,10 @@
 import type { World } from '../../sim/world.ts';
 import type { TakeName } from '../takes.ts';
+import { eilig } from './eilig.ts';
 import type { FilmTon } from './filmton.ts';
-import { UHREN_KLÄNGE, type Gang } from './uhren.ts';
-import { instrumente, type Fassung } from './weise.ts';
+import type { Lauf } from './platte.ts';
+import type { Gang } from './uhren.ts';
+import type { Fassung } from './weise.ts';
 
 /**
  * Was zu jeder Einstellung klingt. Alles hängt an ihrem Beginn oder an dem, was danach in der Filmwelt geschieht,
@@ -14,31 +16,32 @@ export type Szene = {
   readonly welt?: (id: string) => number;
   /** Der Zug, um den es geht. Wartend brummt er, rollend rattert er. */
   readonly zug?: (rollt: boolean, f: FilmTon) => number;
+  /** Die Kamera sitzt im Wagen: Draußen klingt dumpf. */
+  readonly drinnen?: true;
   readonly uhren?: Gang;
   /** Läuft diese Fassung schon, spielt sie ungestört weiter. `warte` lässt dem ersten Klang der Einstellung Platz. */
   readonly weise?: { readonly fassung: Fassung; readonly laut?: number; readonly warte?: number };
   /** Die Weise bricht mitten im Ton ab, statt auszuklingen. */
   readonly schnitt?: true;
+  /** Musik des Karussells und der Chor. Beide laufen über Schnitte weiter. */
+  readonly karussell?: Lauf;
+  readonly chor?: Lauf;
+  readonly schnurren?: number;
   /** Einmal, wenn das Bild aufgeht */
   readonly beginn?: (f: FilmTon) => void;
   /** Jedes Bild, für Klänge zu Augenblicken mittendrin */
   readonly weiter?: (f: FilmTon, w: World) => void;
 };
-
-const umgebung = (k: number) => (id: string): number => k * (/^(fluss|wald)/.test(id) ? 0.5 : /^(zug|ring)/.test(id) ? 0.15 : 0.3);
-const seufzt = (f: FilmTon, w: World): void => {
-  if (w.people.eilig.pose === 'seufz') f.einmal('seufzer', () => f.seufze());
+/** Ton einer Folge. Die Schlüssel sind die Nummern aus ihrem Drehbuch. */
+export type Folgenton = {
+  readonly szenen: Readonly<Record<string, Szene>>;
+  /** Was ein Kapitel von der ersten Sekunde an braucht */
+  readonly vorrat: Readonly<Record<string, readonly TakeName[]>>;
 };
 
-export const SZENEN: Readonly<Record<string, Szene>> = {
-  '1.1': { welt: umgebung(1), uhren: 'verschieden' },
-  '1.2': { welt: umgebung(0.7), zug: () => 0.5, weise: { fassung: 'eilig', warte: 1.3 }, beginn: (f) => f.pfiff() },
-  '1.3': { welt: umgebung(0.4), zug: () => 1, weise: { fassung: 'eilig', laut: 0.55 } },
-  // Stille. Auch der Zug hält den Atem an, bis er rollt.
-  '1.4': { zug: (rollt) => (rollt ? 0.9 : 0.12), schnitt: true },
-  '1.5': { zug: (_, f) => (f.war('seufzer') ? 0.4 : 0.9), weiter: seufzt },
-};
-/** Was ein Kapitel von der ersten Sekunde an braucht */
-export const VORRAT: Readonly<Record<string, readonly TakeName[]>> = {
-  '1': [...UHREN_KLÄNGE, ...instrumente('eilig'), 'horn', 'knirsch', 'pflaster', 'schiene', 'rollen', 'diesel'],
-};
+export const FOLGEN: Readonly<Record<string, Folgenton>> = { eilig };
+/** Zerlegt „eilig/1.2“ in Folge und Nummer. Unbekanntes bleibt still. */
+export function finde(id: string): { readonly kapitel: string; readonly nummer: string; readonly szene: Szene; readonly vorrat: readonly TakeName[] } {
+  const [folge, nummer] = id.split('/') as [string, string], k = nummer.split('.')[0]!, f = FOLGEN[folge];
+  return { kapitel: `${folge}/${k}`, nummer, szene: f?.szenen[nummer] ?? {}, vorrat: f?.vorrat[k] ?? [] };
+}

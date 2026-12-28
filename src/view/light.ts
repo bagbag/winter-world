@@ -6,7 +6,7 @@ export type Sky = { hour: number; daylight: number; cloud: number; snowfall: num
 
 /**
  * Lichtstimmung zu Stunde und Wetter. Einzige Stelle, an der Sonne, Himmel, Dunst, Belichtung und Zimmerlicht
- * entstehen. Die Werte der Nacht sind die bisherigen.
+ * entstehen. Die Werte der tiefen Nacht sind die bisherigen.
  */
 export class Mood {
   /** Vom Tisch zur Sonne, Länge 1 */
@@ -34,22 +34,22 @@ export class Mood {
       // Wintersonne: steigt nie über 36 Grad und wandert von hinten links nach vorn rechts. Das Streiflicht formt den Schnee.
       const a = lerp(-1.45, 1.05, t), e = lerp(0.2, 0.63, high);
       this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-      this.sun.setRGB(1, lerp(0.9, 0.56, low), lerp(0.74, 0.27, low));
+      // Abends golden, morgens etwas rosiger
+      this.sun.setRGB(1, lerp(0.9, hour < 12 ? 0.43 : 0.45, low), lerp(0.74, hour < 12 ? 0.22 : 0.08, low));
       // Tiefe Sonne trifft den Boden flach; etwas mehr Kraft hält Morgen und Abend golden statt grau.
-      this.sunPower = (4.8 + 1.9 * low) * smooth(0.01, 0.45, day) * lerp(1, 0.13, veil);
-      this.sky.setRGB(lerp(0.5, 0.8, veil), lerp(0.66, 0.86, veil), lerp(1, 0.97, veil)).lerp(new THREE.Color(0.66, 0.62, 1), low * clear * 0.6);
-      this.ground.setRGB(0.5, 0.45, 0.44);
-      this.skyPower = lerp(0.3, lerp(1.08, 2.05, veil), smooth(0, 0.8, day));
+      this.sunPower = (4.8 + 4.2 * low) * smooth(0.01, 0.3, day) * lerp(1, 0.13, veil);
     } else {
       this.sunDir.set(-90, 150, -40).normalize();
       this.sun.setRGB(0.55, 0.68, 1);
-      this.sky.setRGB(0.36, 0.47, 0.78);
-      this.ground.setRGB(0.2, 0.2, 0.32);
       this.sunPower = 0.62 * smooth(0.01, 0, day) * (1 - cloud * 0.6) * smooth(0, 1.2, Math.min(Math.abs(hour - 6.4), Math.abs(hour - 17.6) + 0.2));
-      this.skyPower = 0.3;
     }
+    // Himmelslicht läuft ohne Sprung von der Nacht in den Tag. Wenn der Mond geht und die Sonne noch fehlt, trägt die blaue Stunde, nie dunkler als um Mitternacht.
+    const k = smooth(0, 0.15, day), blue = Math.max(smooth(5, 6.3, hour) * (1 - smooth(6.6, 7.4, hour)), smooth(16.8, 17.5, hour) * (1 - smooth(17.7, 19, hour)));
+    this.sky.setRGB(0.36, 0.47, 0.78).lerp(new THREE.Color(lerp(0.5, 0.8, veil), lerp(0.66, 0.86, veil), lerp(1, 0.97, veil)).lerp(new THREE.Color(0.66, 0.62, 1), low * clear * 0.6), k).lerp(new THREE.Color(0.55, 0.52, 1), blue * lerp(0.7, 0.2, veil));
+    this.ground.setRGB(0.2, 0.2, 0.32).lerp(new THREE.Color(0.5, 0.45, 0.44), k).lerp(new THREE.Color(0.52, 0.34, 0.36), blue * lerp(0.6, 0.2, veil));
+    this.skyPower = lerp(0.3, lerp(1.08, 2.05, veil), smooth(0, 0.8, day)) + blue * lerp(0.44, 0.28, veil);
     const glow = low * clear * day;
-    this.mist.setRGB(lerp(0.05, 0.62, day), lerp(0.065, 0.67, day), lerp(0.11, 0.76, day)).lerp(new THREE.Color(0.85, 0.56, 0.42), glow * 0.45);
+    this.mist.setRGB(lerp(0.05, 0.7, day), lerp(0.065, 0.75, day), lerp(0.11, 0.84, day)).lerp(new THREE.Color(0.85, 0.56, 0.42), glow * 0.45);
     this.haze.setRGB(lerp(0.03, 0.42, day), lerp(0.042, 0.5, day), lerp(0.08, 0.64, day)).lerp(new THREE.Color(0.72, 0.44, 0.34), glow * 0.5);
     this.exposure = lerp(1.32, 1 + veil * 0.12, smooth(0, 0.5, day));
     const d = smooth(0.02, 0.7, day);

@@ -4,7 +4,7 @@ import type { Model, Pose, V3 } from '../../model.ts';
 import { FALTUNGEN, TEMPO, flieger, type Faltung } from './flieger.ts';
 import { C, DRY, EINBAND, blick, bleistift, buch, falten, stiftBalken, strich, sternchen, type P2 } from './kit.ts';
 import { leiter } from './lesesaal.ts';
-import { SPANNEN } from './masse.ts';
+import { SPANNEN, STARTHEBEL } from './masse.ts';
 
 /** Fliegerrampe von Falz: ein gebogenes Lineal mit Gummiband-Katapult, daneben die Falterei unter einem haushohen Flieger. */
 const B = 0.3, BZ = 2.4, START = -4.7, STOPP = 2.2, LIPPE = 8.1, KNICK = 2, K = 0.037;
@@ -68,6 +68,9 @@ export const fliegerrampe: Model<RampenState> = {
     for (const x of [-4.8, -2.4, 0, 2.4, 4.4, 6.2]) for (const s of [-1, 1]) stiftBalken(g, [x + 0.35, B, BZ + s * 0.75], [x, bahnY(x) - 0.03, BZ + s * 0.42], 0.075, EINBAND[Math.abs(Math.round(x * 3)) % 10]!, { snow: 0.2 });
     for (const s of [-1, 1]) stiftBalken(g, [6.25, B, BZ + s * 0.5], [7.6, bahnY(7.6) - 0.08, BZ + s * 0.4], 0.07, C.rotstift, { snow: 0.2 });
     for (const p of PFOSTEN) { g.beam([p[0], B, p[2]], [p[0], p[1] - 0.1, p[2]], 0.11, C.heft, { snow: 0.2 }); g.ball(0.15, p[0], p[1], p[2], 0xe08a86, { snow: 0.5, sy: 0.8 }, 9); }
+    // Starthebel: Sockel aus Eisen, der Griff aus Messing ist ein eigenes Teil.
+    g.box(1, 0.22, 0.7, STARTHEBEL.x, STARTHEBEL.y, STARTHEBEL.z, C.eisen, DRY);
+    for (const s of [-1, 1]) g.box(0.55, 0.4, 0.08, STARTHEBEL.x, STARTHEBEL.y + 0.2, STARTHEBEL.z + s * 0.2, C.eisen, DRY);
     // Falterei: vier Bleistifte tragen den Flieger
     g.at(DACH[0], DACH[1], DACH[2], Math.PI / 2, () => flieger(g, 'gleiter', DK, 0xf6f1e4, C.heft, { rx: -NEIG, snow: 0.3 }));
     for (const [lx, lz, i] of [[0.29, -0.27, 0], [-0.29, -0.27, 1], [0.15, 0.2, 2], [-0.15, 0.2, 3]] as const) { const p = auflage(lx, lz); bleistift(g, 0.13, p[1] - B + 0.02, p[0], B, p[2], [C.lineal, C.rotstift, C.leseglas, 0x8a5aa8][i]!, { snow: 0.2 }); }
@@ -162,6 +165,7 @@ export const fliegerrampe: Model<RampenState> = {
     for (const [lx, lz, c] of [[0.44, -0.3, 0x5fd98a], [-0.44, -0.3, 0xff5a48], [0, 0.4, 0xfff0c8]] as const) { const p = auflage(lx, lz); g.ball(0.1, p[0], p[1] + 0.1, p[2], c, { glow: 2.8, snow: 0 }, 8); }
   },
   parts: [
+    { name: 'starthebel', at: [STARTHEBEL.x, STARTHEBEL.y + 0.42, STARTHEBEL.z], draw: (g) => void g.cyl(0.09, 0.09, 0.4, 0, 0, -0.2, C.eisen, { ...DRY, rx: Math.PI / 2 }, 10).beam([0, 0, 0], [0, 1.15, 0], 0.075, C.messing, DRY).ball(0.2, 0, 1.25, 0, C.messing, DRY, 12) },
     {
       name: 'schlitten', at: [0, 0, BZ],
       draw: (g) => {
@@ -189,6 +193,8 @@ export const fliegerrampe: Model<RampenState> = {
     const px = los && seit >= T2 ? START : fx, art = da ? geladen : null;
     const auf: Pose = { x: px, y: bahnY(px) + 0.2, rz: Math.atan(steigung(px)) };
     return {
+      // Beim Auslösen kippt er nach vorn, mit dem Schlitten kommt er zurück.
+      starthebel: { rz: los ? lerp(0.55, -0.6, smooth(0, 0.25, seit)) + 1.15 * smooth(SPANNEN[0], SPANNEN[1], seit) : 0.55 },
       schlitten: { x, y, rz: Math.atan(steigung(x)) },
       'gummi-l': spanne(PFOSTEN[0], haken(-1)), 'gummi-r': spanne(PFOSTEN[1], haken(1)),
       seil: { ...spanne([WINDE[0], WINDE[1] + 0.17, BZ], [x - 0.32, y + 0.08, BZ]), show: !los || seit > SPANNEN[0] - 0.4 },

@@ -3,6 +3,8 @@ import { HOCHSTAPEL, STAND as MUEHLE } from '../papiermuehle/masse.ts';
 
 /** Rampe, Sekunden nach dem Auslösen: von wann bis wann die Winde den Schlitten zurückholt. */
 export const SPANNEN = [3, 10] as const;
+/** Starthebel neben dem Lineal, im System der Rampe */
+export const STARTHEBEL = { x: -3.3, y: 0.3, z: 3.3 } as const;
 /** Schulhof, im System der Schule: Drehpunkte von Wippe und Schaukel, halbe Brettlänge bis zum Sitz, Ausschlag bei `wippe` 1, Seillänge bis zur Sitzfläche */
 export const WIPPE = [4.6, 0.5, 8.9] as const, SCHAUKEL = [-4.7, 2.5, 8.4] as const;
 export const WIPPSITZ = 1.5, WIPPWINKEL = 0.24, SCHAUKELSEIL = 1.955;

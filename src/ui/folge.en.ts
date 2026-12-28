@@ -3,6 +3,9 @@ import type { Texte } from '../sprache/index.ts';
 export default {
   'Die Nacht, in der der Zug wartete': 'The Night the Train Waited',
   'Film': 'Film',
+  'Filme': 'Films',
+  'Alle Filme': 'All films',
+  'Welche Geschichte?': 'Which story?',
   'Anhalten': 'Pause',
   'Weiter': 'Carry on',
   'Noch einmal': 'Once more',

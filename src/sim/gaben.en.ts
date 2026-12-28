@@ -1,0 +1,7 @@
+import { type Texte } from '../sprache/index.ts';
+
+export default {
+  'hat ein Päckchen vom Kurzen Freitag bekommen und schüttelt es vorsichtig': 'got a parcel from the Short Friday and is giving it a careful shake',
+  'Der Kurze Freitag brachte einen Wunschzettel in die Fabrik. Er war sehr lang.': 'The Short Friday brought one wish list to the factory. It was a very long one.',
+  'Der Kurze Freitag brachte {0} Wunschzettel in die Fabrik. Auf einem stand nur: „Wie immer, bitte.“': (n) => `The Short Friday brought ${n} wish lists to the factory. One of them just said: “The usual, please.”`,
+} satisfies Texte;

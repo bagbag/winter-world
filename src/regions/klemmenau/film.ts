@@ -1,5 +1,5 @@
 import type { World } from '../../sim/world.ts';
-import { an, between, dabei, dolly, nurMit, orbit, type Shot } from '../shots.ts';
+import { an, between, dabei, dolly, nurMit, type Shot } from '../shots.ts';
 import { AUSGUCK, KORB, SCHUTZRAUM } from './katzenwarte/lage.ts';
 import { PLATINE, punkt } from './lage.ts';
 import { AM_TELEFON, LEITWARTE, SPULENHAUS, STROMKREIS } from './umspannwerk/lage.ts';
@@ -13,8 +13,8 @@ export const shots: readonly Shot[] = [
   dolly('strom-fern', 17, [197, 30, 52], [212, 26, 56], [240, 8, -18], [242, 8, -16], (w) => (between(w, 16.5, 22) ? 1.6 : 1), { auftakt: true, about: 'region:klemmenau', ap: 0.3 }),
   dolly('strom-telefon', 16, warte(4.6, 3, 11), warte(3, 2.6, 8), warte(1.6, 1.9, 1), warte(1.9, 1.9, 1.1), nurMit(DIENST, 8, telefoniert), { free: true, about: 'person:ingenieurin-ohmke' }),
   dolly('strom-leitwarte', 17, warte(-5, 3.4, 13), warte(-1, 2.8, 10.5), warte(0, 2, 0.8), warte(0.3, 2, 0.8), nurMit(DIENST, 1.6, (w) => !telefoniert(w)), { free: true, about: 'person:ingenieurin-ohmke' }),
-  // Zwei Kinder fassen sich an den Händen, und das Lämpchen geht an.
-  orbit('strom-kinder', 17, [STROMKREIS.x, PLATINE + 1, STROMKREIS.z], 8, 5, 4.4, 2.9, 2.35, nurMit('klemmenau/umspannwerk:stromkreis', 2.2), { about: 'ort:ringelsiedlung' }),
+  // Zwei Kinder rennen im Kreis, und hoch über ihnen geht das Lämpchen an.
+  dolly('strom-kinder', 17, [STROMKREIS.x + 5.7, PLATINE + 4.4, STROMKREIS.z - 5.6], [STROMKREIS.x + 6.6, PLATINE + 3, STROMKREIS.z - 6.4], [STROMKREIS.x, PLATINE + 0.6, STROMKREIS.z], [STROMKREIS.x, PLATINE + 6.2, STROMKREIS.z], nurMit('klemmenau/umspannwerk:stromkreis', 2.2), { about: 'ort:ringelsiedlung' }),
   // Nachts dreht sich das Spulenhaus. Umlauf wartet, bis seine Tür vorbeikommt.
   dolly('strom-spulenhaus', 18, spulen(12, 8, 26), spulen(5, 5.5, 25), spulen(0, 5, 0), spulen(-1, 4.5, 1), nurMit('klemmenau/umspannwerk:wartebank', 2.4), { about: 'person:herr-umlauf' }),
   dolly('strom-ausguck', 17, [371, 17, 29], [367, 15, 28], [AUSGUCK.x, KORB, AUSGUCK.z], [AUSGUCK.x, KORB + 1, AUSGUCK.z], nurMit('klemmenau/katzenwarte:ausguck', 1.8, (w) => dabei(w, 'klemmenau/katzenwarte:ausguck').some((p) => p.y > KORB - 1)), { about: 'person:katzenwart-schnurr' }),

@@ -176,6 +176,9 @@ const zug = (g: Geo): void => g.at(0, 0, 0, 0, () => {
   }
   TOY_SHAPES['bahn:zier']!(g);
   TOY_SHAPES['bahn:räder']!(g);
+  // Er hat ein Federwerk und eigene Lichter: Fällt der Strom aus, leuchtet er allein durchs dunkle Fenster.
+  g.ball(0.075, 0.36, 0.37, 0, 0xfff2c0, { snow: 0, glow: -3 }, 10);
+  for (const s of [-1, 1]) g.box(0.14, 0.14, 0.012, -0.22, 0.335, s * 0.168, 0xffe09a, { snow: 0, glow: -1.6 });
 }, KLEIN);
 /** Gleis eines Fensters, `w` breit. An beiden Enden ein Tunnelmund, denn der Zug kommt aus der Wand. */
 const gleis = (w: number) => (g: Geo): void => {

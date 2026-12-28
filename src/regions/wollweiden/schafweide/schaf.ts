@@ -115,7 +115,7 @@ export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln'
  * t in Sekunden, treibt Kauen, Atmen, Sprünge und Schritte; jedes Schaf bekommt seinen eigenen Versatz.
  * `von` und `anteil` (0…1) blenden aus einer anderen Haltung herüber. `seite` 1 lehnt sich nach +x, −1 nach −x.
  */
-export type SchafState = { readonly haltung: Haltung; readonly t: number; readonly seite?: 1 | -1; readonly von?: Haltung; readonly anteil?: number };
+export type SchafState = { readonly haltung: Haltung; readonly t: number; readonly seite?: 1 | -1; readonly von?: Haltung; readonly anteil?: number; /** Zeit der Haltung `von`, wenn sie eine eigene hat */ readonly vonT?: number };
 /** Sprungdauer und Schrittlänge je voller Beinschwingung bei Größe 1; das Verhalten liest sie, damit nichts rutscht. */
 export const HÜPFER = 0.95;
 export const SCHRITT = { länge: 0.62, dauer: 0.7 } as const;
@@ -149,7 +149,7 @@ const M = new THREE.Matrix4(), R = new THREE.Matrix4(), HM = new THREE.Matrix4()
 export function schafPose(i: number, st: SchafState): Record<string, Pose> {
   const s = HERDE[i]!, { k, leg, cy } = frame(s), side = st.seite ?? 1, r = raw(i, st.haltung, st.t, side);
   if (st.von && st.von !== st.haltung && (st.anteil ?? 1) < 1) {
-    const o = raw(i, st.von, st.t, side), a = smooth(0, 1, st.anteil ?? 1);
+    const o = raw(i, st.von, st.vonT ?? st.t, side), a = smooth(0, 1, st.anteil ?? 1);
     for (const n of Object.keys(r) as (keyof Raw)[]) r[n] = lerp(o[n], r[n], a);
   }
   R.compose(P.set(0, cy + r.y, r.z), Q.setFromEuler(E.set(r.rx, r.ry, r.rz)), ONE);

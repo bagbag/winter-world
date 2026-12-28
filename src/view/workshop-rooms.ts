@@ -510,6 +510,9 @@ function paint2(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
     g.beam([0, 0, -0.5], [0, 1.8, -0.08], 0.035, 0xc79a5a);
     g.box(1.1, 0.85, 0.05, 0, 0.9, 0.05, 0xfffaf0, { rx: -0.1 });
     g.box(1.1, 0.06, 0.16, 0, 0.84, 0.1, 0xc79a5a);
+  });
+  // Das Bild darauf. Nahdetails haben ihren eigenen Rahmen.
+  n.at(mx - 1.7, y, 69.2, 0.35, () => {
     n.ball(0.16, -0.2, 1.42, 0.1, 0xf4cc3e, { sz: 0.1 }, 12);
     n.box(0.9, 0.2, 0.02, 0, 0.98, 0.09, 0x7fb060, { rx: -0.1 });
     n.box(0.3, 0.26, 0.02, 0.2, 1.12, 0.1, RED, { rx: -0.1 });

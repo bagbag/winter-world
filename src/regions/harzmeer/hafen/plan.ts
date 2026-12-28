@@ -1,7 +1,6 @@
-import { lerp } from '../../../core/math.ts';
 import type { Block, Content, Deck, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
-import { BERTH, BILGE, BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, onQuay, stairHeight } from './masse.ts';
+import { BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, onQuay, stairHeight } from './masse.ts';
 
 const FLOOR = EDGE[1];
 /** Bau auf dem Kai oder Floß */
@@ -40,9 +39,6 @@ export const plan: Content = {
     // Hinter der Theke auf dem Podest, davor auf der Trittstufe
     flat(TIN[0], TIN[2] + PODIUM.z, PODIUM.w, PODIUM.d, FLOOR + PODIUM.top),
     flat(TIN[0], TIN[2] + STEP.z, STEP.w, STEP.d, FLOOR + STEP.top),
-    // Über die Planke auf den Boden der Nussschale
-    { area: { x: PLANK.x, z: (PLANK.z0 + PLANK.z1) / 2, ry: 0, w: 1.2, d: PLANK.z1 - PLANK.z0 }, height: (_x, z) => FLOOR + 0.07 + lerp(0, 0.32, (z - PLANK.z0) / (PLANK.z1 - PLANK.z0)) },
-    flat(PLANK.x - 0.2, BERTH[2], 1.8, 3, BERTH[1] + BILGE),
     flat(GANGWAY[0], GANGWAY[2], 1.5, GANGWAY_WIDTH, FLOOR + 0.06),
     flat(EDGE[0], EDGE[2] - QUAY.depth / 2, QUAY.length, QUAY.depth),
     flat(RAFT[0], RAFT[2], 13, 8.9),

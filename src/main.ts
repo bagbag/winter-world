@@ -15,6 +15,7 @@ import { Session } from './session.ts';
 import { Shown } from './shown.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
+import { Takt } from './sim/takt.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
 import { ENGLISCH_FERTIG, fehlt, sprache, stelle, t, type Sprache } from './sprache/index.ts';
 import { mountUi } from './ui/mount.ts';
@@ -71,7 +72,9 @@ async function main(): Promise<void> {
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.
   for (let i = 0; i < 2700; i++) own.step(1 / 30);
-  if (saved) away(own, saved);
+  const gone = saved ? away(own, saved) : undefined;
+  own.events.takt = new Takt(own);
+  if (saved) own.events.takt.load(saved.takt, (Date.now() - saved.at) / 1000);
 
   const setting = citySetting(shown), rig = new CameraRig(eng.camera, setting), film = new Director(makeShots(), new FilmGuard(setting));
   const { panel } = stage.room, port = new SimPort(shown, {
@@ -81,8 +84,9 @@ async function main(): Promise<void> {
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, shown, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out), sound.folge);
+  const view = new Session(canvas, shown, port, rig, film, plantTrees(), { seat: (train, out, sight) => stage.rolling.passenger(train, out, sight) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
   eng.scene.add(view.hints.group);
+  view.on((e) => e.kind === 'ansage' && sound.gong());
 
   const prefs = (p: Prefs): void => {
     const calm = p.motion === 'ruhig' || (p.motion === 'system' && reduce.matches);
@@ -101,7 +105,7 @@ async function main(): Promise<void> {
     if (sprache() !== before) ui.renew();
     return ok;
   };
-  const ui = mountUi({ root, world: port, view, sound, store, prefs, ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  const ui = mountUi({ root, world: port, view, sound, store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);
@@ -201,10 +205,10 @@ async function speak(l: Prefs['sprache']): Promise<boolean> {
   return true;
 }
 
-/** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. */
-function away(w: World, s: Saved): void {
-  const sec = Math.min((Date.now() - s.at) / 1000, 7 * 86400);
-  if (sec < 90) return;
+/** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. Liefert den Satz für die Startkarte. */
+function away(w: World, s: Saved): string | undefined {
+  const real = (Date.now() - s.at) / 1000, sec = Math.min(real, 7 * 86400);
+  if (sec < 90) return undefined;
   const hours = (sec / DAY_SECONDS) * 24, missed = Math.floor(sec / 150);
   w.day += Math.floor((w.hour + hours) / 24);
   w.hour = (w.hour + hours) % 24;
@@ -216,6 +220,7 @@ function away(w: World, s: Saved): void {
   // Was inzwischen weiterging, soll noch in diese Zeitung.
   w.stories.away(hours / 24);
   w.chronicle.print();
+  return `Du warst ${real > 172800 ? `${Math.round(real / 86400)} Tage` : span} fort.${late}`;
 }
 
 main().catch((e: unknown) => {

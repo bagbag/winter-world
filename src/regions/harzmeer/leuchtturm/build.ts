@@ -1,10 +1,14 @@
-import { TAU } from '../../../core/math.ts';
+import { TAU, smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
+import { heightAt } from '../../../world/layout.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import { before, place } from '../../place.ts';
+import { gull } from '../clutter.ts';
+import { HUE, turn } from '../kit.ts';
 import { indoors } from '../raum.ts';
 import { basket, burning } from './dienst.ts';
 import { keepersHut, lighthouse, stairwellSkin } from './lighthouse.ts';
-import { HUT, TOWER, atHut } from './masse.ts';
+import { HORN, HUT, MÖWEN, TOWER, atHut } from './masse.ts';
 import { ARMCHAIR, hutLoose, hutPlan, hutShell, stairwell, stairwellLoose, stairwellPlan } from './stuben.ts';
 
 /** Sekunden je Umdrehung des Spiegels */
@@ -23,6 +27,24 @@ export const scene: Scene = {
     inTower(stairwellSkin)(site.g);
     inTower(stairwell)(site.g);
     site.near(TOWER[0], TOWER[2], inTower(stairwellLoose));
+    const boden = heightAt(TOWER[0] + HORN[0], TOWER[2] + HORN[1]);
+    site.g.at(TOWER[0] + HORN[0], boden, TOWER[2] + HORN[1], 0, () => {
+      for (const s of [-1, 1]) site.g.beam([s * 0.55, 0, 0.15], [0, 1.5, 0], 0.11, HUE.wood);
+      site.g.beam([0, 0, -0.7], [0, 1.5, -0.1], 0.11, HUE.wood);
+    });
+    // Der Trichter bläht sich beim Tuten.
+    const horn = site.part((g) => {
+      turn(g, [[0.12, -0.95], [0.14, -0.3], [0.26, 0.25], [0.52, 0.65], [0.95, 0.9], [0.86, 0.9], [0.42, 0.6], [0, 0.35]], 0, 0, 0, HUE.brass, { seg: 26, soft: true, snow: 0, rx: Math.PI / 2 });
+      g.ball(0.3, 0, 0, -0.95, HUE.band, { snow: 0 }, 12);
+    });
+    horn.position.set(TOWER[0] + HORN[0], boden + 1.75, TOWER[2] + HORN[1]);
+    horn.rotation.x = -0.12;
+    const schar = MÖWEN.map(([mx, mz], i) => {
+      const o = site.part(gull.base), flügel = gull.parts.map((p) => { const f = site.part(p.draw); f.position.set(...p.at); o.add(f); return f; });
+      o.scale.setScalar(1.9);
+      o.rotation.order = 'YXZ';
+      return { o, flügel, r: Math.hypot(mx, mz), a: Math.atan2(mx, mz), y: heightAt(TOWER[0] + mx, TOWER[2] + mz) - TOWER[1], i };
+    });
     // Tagsüber schläft er im Sessel. Das Bett gehört den Zeitungen.
     const quast = site.world.people.list.find((p) => p.home === home), [cx, cy, cz] = ARMCHAIR.at, [sx, sz] = atHut(cx, cz);
     const asleep = quast && indoors(quast, [sx, HUT.at[1] + cy, sz], HUT.ry + ARMCHAIR.ry, 'schlaf');
@@ -33,7 +55,18 @@ export const scene: Scene = {
     site.lamp({ x: TOWER[0], z: TOWER[2], r: 48, color: 0xffd08a, power: 0.55, q: -1, on: () => (on ? 1 : 0) });
     return {
       figures: asleep ? [asleep] : [],
-      update: (w) => {
+      update: (w, _dt, eye) => {
+        const { seit, schwung, tipps } = griff(w, 'ding:nebelhorn'), letzter = tipps.at(-1), t = letzter ? w.time - letzter.zeit : Infinity;
+        const tutet = t < 2 ? Math.sin(Math.min(1, t / 0.15) * Math.PI / 2) * (1 - smooth(1.2, 2, t)) : 0;
+        horn.scale.setScalar(1 + tutet * (eye.calm ? 0.1 : 0.22 + 0.05 * Math.sin(t * 40)));
+        // Sie fliegen im Kreis um den Turm auf und landen genau dort, wo sie saßen.
+        const auf = eye.calm ? 0 : smooth(0, 0.35, schwung), salto = letzter ? TAU * smooth(0.3, 1.3, w.time - (tipps.findLast((q) => q.nr % 3 === 0)?.zeit ?? Infinity)) : 0;
+        for (const { o, flügel, r, a, y, i } of schar) {
+          const fliegt = auf > 0.001, weg = fliegt ? smooth(0, 1, Math.min(1, seit / 0.8)) : 0, k = fliegt ? Math.min(auf, weg) : 0, b = a + (fliegt ? seit * 1.2 : 0), R = r + (12 + i * 0.5 - r) * k;
+          o.position.set(TOWER[0] + Math.sin(b) * R, TOWER[1] + y + k * (2.8 + i * 0.6 - y + 0.4 * Math.sin(seit * 2 + i)), TOWER[2] + Math.cos(b) * R);
+          o.rotation.set(fliegt ? -salto : 0, fliegt ? b + Math.PI / 2 : a + i * 1.3 - 2, fliegt ? -0.25 * k : 0);
+          flügel.forEach((f, s) => { f.rotation.z = (s ? -1 : 1) * (fliegt ? 0.75 * Math.sin(w.time * 14 + i) : -1.25); });
+        }
         const er = quast && w.people.list[quast.id]!;
         if (er && asleep) asleep.alpha = er.inside && !er.awake ? 1 : 0;
         on = burning(w);

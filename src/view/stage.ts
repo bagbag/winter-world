@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { damp, smooth } from '../core/math.ts';
+import { clamp, damp, smooth } from '../core/math.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
 import { blocks } from '../world/places.ts';
 import { built } from '../world/terrain.ts';
+import { PLACES } from '../sim/gaben.ts';
 import type { World } from '../sim/world.ts';
 import { PAVILION } from '../regions/stadt/see/masse.ts';
+import { CabinView } from './cabin/view.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine, Quality } from './engine.ts';
 import { FolkView } from './folk/folk.ts';
@@ -35,7 +37,7 @@ import { Windows, type Win } from './windows.ts';
 
 const PRINTS = 700;
 /** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
-export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]) };
+export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
 
 /** Setzt den Zustand der Welt in Bilder um. */
 export class Stage {
@@ -52,6 +54,8 @@ export class Stage {
   corners = 0.8;
   readonly scenery: Scenery;
   readonly rolling: Rolling;
+  /** Innenraum des Wagens, in dem man mitfährt */
+  readonly cabin: CabinView;
   readonly tracks = new TrackView();
   readonly figures: FolkView;
   readonly sky: Sky;
@@ -104,10 +108,11 @@ export class Stage {
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : 1) });
+    this.rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : id === 'fahrzeug:freitag' ? (q.ring.freitag?.aboard ?? 0) / PLACES : 1) });
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
-    s.add(this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
+    this.cabin = new CabinView(this.scenery.interiors);
+    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
 
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
@@ -143,8 +148,9 @@ export class Stage {
     const soft = cut ? SETTLED : dt;
     const view = this.view.set(this.eng.camera, look, this.eng.height, cut);
     const h = w.hour, day = w.daylight, cloud = w.weather.cloud;
-    const night = 1 - smooth(0.12, 0.62, day * (1 - cloud * 0.35));
+    const night = 1 - smooth(0.12, 0.62, day * w.weather.clarity);
     this.dark = night;
+    U.uWelle.value += clamp(w.time - U.uTime.value, 0, 0.2) * (this.sky.calm ? 0.35 : 1);
     U.uTime.value = w.time;
     U.uPx.value = view.px;
     U.uNight.value = night;
@@ -160,6 +166,11 @@ export class Stage {
     hemi.color.copy(m.sky);
     hemi.groundColor.copy(m.ground);
     hemi.intensity = m.skyPower;
+    U.uSunDir.value.copy(m.sunDir);
+    U.uSunCol.value.copy(m.sun).multiplyScalar(m.sunPower);
+    U.uWind.value = w.weather.wind;
+    this.forest.wind(w.weather.wind, this.sky.calm);
+    U.uFein.value = this.eng.quality === 'niedrig' ? 0 : 1;
     U.uMistCol.value.copy(m.mist);
     U.uHazeCol.value.copy(m.haze);
     U.uHaze.value.set(view.dist * 1.25, 1.1 / Math.max(60, view.dist), this.haze);
@@ -186,6 +197,7 @@ export class Stage {
 
     this.tracks.update(w, dt, this.eng.camera);
     this.rolling.update(w, dt, this.eng.camera);
+    this.cabin.update(this.rolling.ridden, dt);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
     this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders], quarterAt, this.eng, this.scenery.beasts);
@@ -203,7 +215,7 @@ export class Stage {
     this.shown = true;
     this.tiles.select(view, soft);
     this.ground.terrain.select(view, this.shadow.frustum, this.shadow.texel);
-    this.forest.select(view, this.shadow.frustum);
+    this.forest.select(view, this.shadow.frustum, dt);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.rolling.tracks);
     this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps]);

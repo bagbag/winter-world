@@ -6,6 +6,7 @@ export default {
   'Stiftleiste {0}': null,
   'Sicherungsbank': null,
   'Leiterschleife': null,
+  'Riesen-Leuchtdiode': null,
   'Netztrafo': null,
   'Großer Elko': null,
   'Mittlerer Elko': null,

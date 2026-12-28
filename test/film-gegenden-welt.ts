@@ -12,8 +12,8 @@ import { boundsOf, type RegionKey } from '../src/world/table/regions.ts';
 export const reel = makeShots();
 const DT = 1 / 10;
 export const list = (Object.keys(reel) as RegionKey[]).flatMap((k) => reel[k]!.map((s) => ({ k, s })));
-const far = (Object.keys(reel) as RegionKey[]).filter((k) => k !== 'stadt');
-/** Die Gegenden in zwei Hälften, damit jede Testdatei kurz bleibt. */
+const far = (Object.keys(reel) as RegionKey[]).filter((k) => k !== 'stadt' && k !== 'harzmeer');
+/** Die Gegenden in zwei Hälften, damit jede Testdatei kurz bleibt. Das Harzmeer hat aus demselben Grund film-meer.test.ts. */
 export const halves = [far.filter((_, i) => i % 2 === 0), far.filter((_, i) => i % 2 === 1)] as const;
 
 /** Jede Einstellung kommt vor, endet, bleibt in ihrer Gegend und steckt nirgends drin. */

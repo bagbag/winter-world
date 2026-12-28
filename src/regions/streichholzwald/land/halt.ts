@@ -103,7 +103,11 @@ export function fuhre(u: number): KranState {
 export const kran: Model<KranState> = {
   windows: [], smokes: [], lamps: [], signs: [], name: 'Holzkran Span', area: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.2, top: 7 },
   base: (g) => {
-    g.box(3, 0.75, 2.6, 0, -0.4, -0.1, C.balken, { snow: 0.4 });
+    // Bretterboden auf kreuzweise gestapelten Streichhölzern: Am Hang bleibt darunter Holz zu sehen, keine Platte.
+    for (let i = 0; i < 5; i++) g.box(3, 0.13, 0.5, 0, 0.22, -1.14 + i * 0.52, i % 2 ? C.balken : C.brett, { snow: 0.35 });
+    for (const x of [-1.3, 0, 1.3]) matchstick(g, [x, 0.1, 1.2], [x, 0.1, -1.55], 0.24, { snow: 0.1 });
+    for (const z of [-1.15, 0.95]) matchstick(g, [-1.4, -0.12, z], [1.65, -0.12, z], 0.24, { snow: 0.1 });
+    for (const x of [-1.3, 1.3]) matchstick(g, [x, -0.34, 1.2], [x, -0.34, -1.55], 0.24, { snow: 0.1 });
     matchstick(g, [0, 0.2, 0], [0, 6.4, 0], 0.5, { snow: 0.1, fine: 8 });
     // Zwei Streben, die dritte Seite gehört der Winde
     for (const [x, z] of [[0, -1], [-1, 0]] as const) matchstick(g, [x * 1.25, 0.3, z * 1.25], [x * 0.15, 3.6, z * 0.15], 0.2, { snow: 0.1, head: null });

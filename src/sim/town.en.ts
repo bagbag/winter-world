@@ -1,6 +1,12 @@
 import type { Texte } from '../sprache/index.ts';
 
 export default {
+  'sortiert die Fahrkarten nach Heimweh und Fernweh': 'sorting the tickets into homesick and wanderlust',
+  'löst das Kreuzworträtsel, bevor es jemand kauft': 'solving the crossword before anyone buys it',
+  'bedankt sich bei jeder Kurve beim Stuhl': 'thanking the chair at every bend',
+  'übt die Acht. Es wird eine Sechs': 'practising a figure of eight. It is turning into a six',
+  'bremst, indem niemand im Weg steht': 'braking by hoping nobody is in the way',
+  'wärmt sich am Kakao auf. Die Füße warten draußen': 'warming up with some cocoa. The feet have to wait',
   /* ---------------------------------------------------- Was es zu tun gibt */
   'bummelt über den Markt': 'wandering round the market',
   'nimmt das vorletzte Brötchen': 'taking the last roll but one',

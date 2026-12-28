@@ -1,5 +1,7 @@
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
+import { plans } from '../regions/all-plans.ts';
+import type { DistrictId } from '../regions/contract.ts';
 import { doorNode, poi, walk, type House } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
 import type { Hold, People, Person, Pose } from './people.ts';
@@ -50,6 +52,8 @@ export type PlanStep = { readonly hour: number; readonly text: string } & (
   | { readonly at: NodeName; readonly pose?: Pose; readonly hold?: Hold; readonly asleep?: boolean }
   | {
       readonly visit: OfferId | readonly OfferKind[];
+      /** `text` stimmt schon auf dem Hinweg („geht zur Andacht“). Sonst erscheint er erst am Ort („hat Unterricht“), unterwegs steht das Ziel. */
+      readonly unterwegs?: true;
       /** Nur in diesem Areal suchen: „stadt/see“ */
       readonly around?: string;
     }
@@ -84,6 +88,13 @@ type Room = { readonly offer: Offer; readonly nodes: readonly number[]; readonly
 export const within = (h: number, [a, b]: readonly [number, number]): boolean => (a < b ? h >= a && h < b : h >= a || h < b);
 /** Weltstunde in Sekunden; world.ts rechnet mit 660 Sekunden je Tag */
 export const HOUR = 660 / 24;
+/** So lange bleibt am selben Ort ein Satz stehen, in Sekunden: von, bis */
+const SAYS = [22, 38] as const;
+/** Das Ziel für unterwegs: der erste Ort des Areals */
+const bound = (id: OfferId): string => {
+  const area = id.slice(0, id.indexOf(':')), name = plans[area.split('/')[0] as RegionKey]?.districts[area as DistrictId]?.places[0]?.name;
+  return name ? `geht los. Ziel: ${name}` : 'ist unterwegs';
+};
 /** So viel mehr zieht ein Platz an, der seit einem Tag leer ist */
 const QUIET = 5;
 
@@ -219,7 +230,7 @@ export class Visits implements Acting {
   /* -------------------------------------------------------------- Besuch */
 
   /** `here`: Nach einem Zeitsprung steht er schon dort. false: zu, voll, unerreichbar oder `end` kam dazwischen. */
-  *visit(p: Person, what: OfferId | readonly OfferKind[], end: () => boolean = () => false, here = false, around = ''): Attempt {
+  *visit(p: Person, what: OfferId | readonly OfferKind[], end: () => boolean = () => false, here = false, around = '', step?: PlanStep): Attempt {
     const tried = new Set<Room>();
     for (let miss = 0; miss < 2 && !end(); ) {
       const guest = p.aim && !tried.has(this.room(p.aim)) && this.soon(this.room(p.aim).offer) ? this.room(p.aim) : null;
@@ -230,8 +241,9 @@ export class Visits implements Acting {
       if (!here) yield* this.people.goOut(p);
       // Auf dem Hinweg darf eine Bekanntschaft das Ziel ändern (meet.ts).
       p.aim = r.offer.id;
+      if (!here) p.note = step && 'unterwegs' in step ? step.text : bound(p.aim);
       try {
-        if (yield* this.go(p, r, end, here)) {
+        if (yield* this.go(p, r, end, here, step && typeof what === 'string' && !('unterwegs' in step) ? step.text : '')) {
           p.last = r.offer.id;
           return true;
         }
@@ -247,7 +259,7 @@ export class Visits implements Acting {
     return false;
   }
 
-  private *go(p: Person, r: Room, end: () => boolean, here: boolean): Attempt {
+  private *go(p: Person, r: Room, end: () => boolean, here: boolean, text: string): Attempt {
     const P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r), ahead = this.ahead(p, r);
     const stop = () => end() || !this.soon(o, ahead) || p.aim !== o.id;
     if (o.bring) p.hold = o.bring;
@@ -275,21 +287,22 @@ export class Visits implements Acting {
     try {
       const till = w.time + p.circle.visit.range(...o.stay) * (here ? p.circle.visit.range(0.3, 1) : 1), over = () => w.time >= till || end() || !this.isOpen(o);
       this.ends.set(p, over);
-      p.note = p.circle.visit.pick(o.notes);
+      const first = p.circle.visit.pick(o.notes), says = this.sayings(p, [first, ...o.notes.filter((n) => n !== first), text].filter((n) => n));
+      says();
       if (here) yield* P.appear(p, node, s?.at ?? this.spot(node), s?.face ?? this.spot(node));
       if (o.inside !== undefined) {
         yield* this.enter(p, o.inside, here);
         p.hold = '';
-        if (o.script) yield* o.script(p, this, null);
-        else while (!over()) yield;
+        if (o.script) yield* this.telling(p, o.script(p, this, null), says);
+        else for (; !over(); says()) yield;
         yield* this.leave(p);
       } else {
         if (p.pet) p.pet.side = s?.swap ? -1 : 1;
         if (s && !here) yield* P.line(p, [...(s.via ?? []), s.at], p.pace);
         p.lift = s?.lift ?? 0;
         if (o.hold !== undefined || !o.script) p.hold = o.hold ?? '';
-        if (o.script) yield* o.script(p, this, s);
-        else yield* P.stay(p, over, s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau'));
+        if (o.script) yield* this.telling(p, o.script(p, this, s), says);
+        else yield* P.stay(p, () => (says(), over()), s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau'));
         p.lift = 0;
         p.mood = 'ruhig';
         if (o.hold !== undefined || !o.script) p.hold = '';
@@ -304,6 +317,27 @@ export class Visits implements Acting {
       p.within = '';
       p.mood = 'ruhig';
     }
+  }
+  /** Ein eigener Ablauf behält die Sätze des Ortes, solange er selbst nichts sagt. */
+  private *telling(p: Person, script: Script, says: () => void): Script {
+    let said = p.note;
+    for (const step of script) {
+      if (p.note === said) {
+        says();
+        said = p.note;
+      }
+      yield step;
+    }
+  }
+  /** Sagt der Reihe nach, was es hier zu sagen gibt. Wer gerade mit jemandem beschäftigt ist, behält seinen Satz. */
+  private sayings(p: Person, list: readonly string[]): () => void {
+    let k = -1, next = -1;
+    return () => {
+      if (this.world.time < next || p.scene) return;
+      k = (k + 1) % list.length;
+      next = this.world.time + SAYS[0] + ((p.id * 7) % (SAYS[1] - SAYS[0]));
+      p.note = list[k] ?? '';
+    };
   }
   private empty(p: Person, o: Offer): boolean {
     if (o.bring && p.hold === o.bring) p.hold = '';
@@ -383,15 +417,16 @@ export class Visits implements Acting {
       p.awake = true;
       let home = 'at' in s && s.at === HOME;
       if (!home) {
-        p.note = s.text;
         if (!here) yield* P.goOut(p);
         if ('visit' in s) {
-          const ok = yield* this.visit(p, s.visit, end, here, s.around && `${s.around}:`);
+          const ok = yield* this.visit(p, s.visit, end, here, s.around && `${s.around}:`, s);
           // Zwischendurch heim: wer etwas trägt, wer seinen Termin hatte und wem gerade nichts einfällt.
-          home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || p.circle.visit() < 0.3);
+          home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || p.carry || p.circle.visit() < 0.3);
         } else {
+          p.note = 'ist unterwegs';
           yield* P.walkTo(p, poi[s.at]!, p.pace, end);
           if (!end()) {
+            p.note = s.text;
             yield* P.beside(p, 1);
             p.hold = s.hold ?? '';
             yield* P.stay(p, end, undefined, s.pose);

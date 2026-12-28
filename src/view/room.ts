@@ -1,23 +1,39 @@
 import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
 import { pose } from '../core/path.ts';
-import { KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwarte/index.ts';
+import { AUFTRITTE, KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwarte/index.ts';
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
-import { FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
+import { ANTWORT, ANTWORT_JE, FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
+import { griff } from '../sim/griffe.ts';
 import { besuchsart } from '../sim/stories/katze.ts';
 import type { World } from '../sim/world.ts';
 import type { Quality } from './engine.ts';
 import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
-import { U, sign } from './material.ts';
+import { U, matStatic, sign } from './material.ts';
 import { buildParlor, lightParlor, roomMaterial } from './parlor.ts';
+import { hatch, plainSides, plasterBack } from './table/carcass.ts';
+import { Prints, printed } from './table/prints.ts';
+import { graded } from './tiles.ts';
 
 const FRAME = 8;
 const TOP = RAHMEN;
 const BACK_STARS = -(HALF_Z + 180);
 const EX = HALF_X + FRAME, EZ = HALF_Z + FRAME;
+
+/** Runder Keks mit einer Bissstelle vorn rechts: drei Zähne nebeneinander. Liegt auf y = 0. */
+function gebissen(r: number, dick: number): THREE.BufferGeometry {
+  const biss = [0.2, 0.62, 1.04].map((a) => ({ a, weit: r * 0.98, r: r * 0.3 })), rand = Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * Math.PI * 2;
+    return new THREE.Vector2(Math.cos(a), -Math.sin(a)).multiplyScalar(biss.reduce((k, b) => {
+      const quer = b.weit * Math.sin(a - b.a), längs = b.weit * Math.cos(a - b.a);
+      return Math.abs(quer) < b.r && längs > 0 ? Math.min(k, längs - Math.sqrt(b.r * b.r - quer * quer)) : k;
+    }, r));
+  });
+  return new THREE.ExtrudeGeometry(new THREE.Shape(rand), { depth: dick, bevelEnabled: false }).rotateX(-Math.PI / 2);
+}
 
 export class Room {
   readonly group = new THREE.Group();
@@ -27,6 +43,8 @@ export class Room {
   calm = false;
   private stars: THREE.Points;
   private desk = new THREE.Group();
+  /** Klappe in der Rückseite des Gipsgebirges */
+  private door = new THREE.Group();
   private moving: (readonly [Part, THREE.Object3D])[] = [];
   readonly panel = new THREE.Vector3(EX - 3.4, TOP + 1.8, 33);
 
@@ -61,12 +79,21 @@ export class Room {
     g.beam([79, F + 0.4, fz - 1.2], [82, F + 0.4, fz - 1.55], 0.38, 0xc9ced4);
     g.beam([82, F + 0.4, fz - 1.55], [85, F + 0.4, fz - 1.9], 0.3, 0xb5342f);
     for (let i = 0; i < 30; i++) g.ball(0.1 + rng() * 0.28, keks - 19 + rng() * 13, F + 0.08, fz - 1.6 + rng() * 3.6, 0xb98a4e, { sy: 0.6 }, 5);
-    g.cyl(3.4, 3.4, 0.7, keks, F, fz - 0.1, 0xb98a4e, {}, 18);
+    g.add(gebissen(3.4, 0.7), keks, F, fz - 0.1, 1, 1, 1, 0xb98a4e);
     for (let i = 0; i < 5; i++) g.ball(0.32, keks + Math.cos(i * 1.3) * 2, F + 0.72, fz + Math.sin(i * 1.3) * 2, 0x4a2a1c, {}, 7);
-    g.box(2.6, 1.6, 3, keks + 2.7, F, fz - 2.4, oak, { ry: 0.6 });
+    for (const [x, z, r] of [[3.3, 1.9, 0.3], [4, 2.7, 0.2], [2.9, 3, 0.16], [4.4, 1.6, 0.14]] as const) g.ball(r, keks + x, F + 0.08, fz + z, 0xb98a4e, { sy: 0.6 }, 5);
     // Staubflusen
-    for (let i = 0; i < 26; i++) g.ball(0.22 + rng() * 0.3, -EX + rng() * EX * 2, F + 0.1, -HALF_Z - 1.6 - rng() * 5, 0x8f8a86, { sy: 0.4, sx: 1.7, ry: rng() * 3 }, 5);
-    this.group.add(buildParlor());
+    for (let i = 0; i < 26; i++) g.ball(0.22 + rng() * 0.3, -EX + rng() * EX * 2, F + 0.1, -HALF_Z - 4 - rng() * 3.4, 0x8f8a86, { sy: 0.4, sx: 1.7, ry: rng() * 3 }, 5);
+    const prints = new Prints(), frame = new Geo(), skin = new Geo(), sheet = roomMaterial(1, 0.25, printed());
+    frame.snow = 0;
+    plasterBack(frame, skin, prints);
+    plainSides(frame, skin);
+    const limit = quality === 'niedrig' ? 1.6 : 0.6;
+    this.group.add(buildParlor(prints), graded(frame, roomMaterial(), false, limit), graded(skin, matStatic, true, limit), new THREE.Mesh(prints.geometry(), sheet));
+    const door = hatch();
+    this.door.position.set(...door.at);
+    this.door.add(new THREE.Mesh(door.geo.build(), roomMaterial()), new THREE.Mesh(door.prints.geometry(), sheet));
+    this.group.add(this.door);
     const m = new THREE.Mesh(g.build(), roomMaterial());
     this.group.add(m);
 
@@ -142,10 +169,15 @@ export class Room {
   update(w: World, dt: number, camera: THREE.Vector3): void {
     const stand = pult.pose(w);
     for (const [part, o] of this.moving) setPose(o, part, stand[part.name]);
+    // Wer klopft, dem wird geantwortet: Die Klappe ruckt im Takt aus `ANTWORT` nach außen.
+    const { seit, schwung } = griff(w, 'ding:bergklappe'), klopf = seit % ANTWORT_JE;
+    this.door.rotation.y = schwung && !this.calm ? -0.035 * ANTWORT.reduce((s, a) => s + (klopf > a ? Math.exp(-(klopf - a) * 16) : 0), 0) : 0;
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);
-    const da = besuch(t, besuchsart(w));
+    const { auftritt } = w.events, kurz = auftritt && AUFTRITTE[auftritt.was], platz = auftritt && kurz ? kurz.platz(auftritt.t) : { ...KATZENPLATZ, licht: [-1, 0] as const };
+    this.cat.stelle(platz.at, platz.ry, platz.licht, !!kurz);
+    const da = auftritt && kurz ? kurz.stand(auftritt.t) : besuch(t, besuchsart(w));
     this.cat.update(da && this.calm ? { ...da, schreck: da.schreck * 0.3 } : da, w.time, { zug: [this.o.x, 1, this.o.z], pult: this.panel.toArray(), baum: [-12, 6, 5], zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
   }
 }

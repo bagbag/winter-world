@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { pose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { heightAt, tunnels, railMain } from '../../../world/layout.ts';
+import { TOWN_X, heightAt, tunnels, railMain } from '../../../world/layout.ts';
 import type { Draw, Sight, Site } from '../../contract.ts';
 import { cabinAt, COLORS } from '../seilbahn-piste/seil.ts';
 import { C, DRY } from './kit.ts';
@@ -69,6 +69,8 @@ export function anlage(site: Site, stube: (draw: Draw) => Draw, lage: THREE.Matr
     w.traffic.cars.forEach((c, i) => {
       w.traffic.pose(c, o);
       autos[i]!.visible = aufAnlage(o.x, o.z);
+      // Übers Land fahren sie im Modell nicht mit, dort endet die Platte.
+      autos[i]!.visible = Math.abs(o.x) < TOWN_X;
       setz(autos[i]!, o.x, heightAt(o.x, o.z) + 0.4, o.z, Math.atan2(o.dx, o.dz));
     });
     gondeln.forEach((p, i) => {

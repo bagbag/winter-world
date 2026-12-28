@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { angleDamp, clamp, damp, smooth } from '../../core/math.ts';
+import { TAU, angleDamp, clamp, damp, lerp, smooth } from '../../core/math.ts';
 import type { Hold, Mood, Person, Pose } from '../../sim/people.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
@@ -7,7 +7,7 @@ import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { blink, cycle, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { blink, cycle, greetOver, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
@@ -23,7 +23,8 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
 export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?: Readonly<Record<string, (g: Geo) => void>>; /** Plätze für nahe und mittlere Fassungen */ near?: number; mid?: number };
@@ -52,7 +53,7 @@ mat4 pose(){
 }
 `;
 type Bones = { value: THREE.DataTexture };
-function skinned<T extends THREE.Material>(m: T, bones: Bones): T {
+function skinned<T extends THREE.Material>(m: T, bones: Bones, hand?: { value: THREE.Vector4 }): T {
   const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);
@@ -61,6 +62,12 @@ function skinned<T extends THREE.Material>(m: T, bones: Bones): T {
       .replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${SKIN}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(pose()) * objectNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose() * vec4(transformed, 1.0)).xyz;');
+    if (!hand) return;
+    // Die Lichtkarte leuchtet den Boden aus. Ein Gesicht über einer Laterne braucht den Schein von unten vorn.
+    s.uniforms.uHand = hand;
+    s.fragmentShader = `uniform vec4 uHand;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uHand.w > 0.0) { vec3 to = uHand.xyz - vWp; float d = length(to);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,0.72,0.42) * uHand.w * 0.85 * (0.3 + 0.7*max(dot(wn, to/max(d,0.001)),0.0)) * smoothstep(1.5, 0.15, d); }`);
   };
   m.customProgramCacheKey = () => `figur${key}`;
   return m;
@@ -105,7 +112,7 @@ class Pool {
 type Track = {
   inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number;
   px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
-  key: string; act: string; since: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
+  key: string; act: string; since: number; /** Winkt seit */ greet: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
 const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
 const ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
@@ -123,6 +130,8 @@ export class FolkView {
   private known: Record<string, Item>;
   private poses: Readonly<Record<string, CustomPose>>;
   private bones: Bones;
+  /** Windlicht in der Hand: Ort und Stärke. Es gibt höchstens eines. */
+  private hand = { value: new THREE.Vector4() };
   private data: Float32Array;
   private cap = 384;
   private tracks = new Map<object, Track>();
@@ -149,7 +158,7 @@ export class FolkView {
     for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
     this.data = new Float32Array(this.cap * STRIDE);
     this.bones = { value: this.texture() };
-    this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46, roam: true }), this.bones));
+    this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46, roam: true }), this.bones, this.hand));
     this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
     this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
@@ -186,7 +195,7 @@ export class FolkView {
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
     const t: Track = {
       inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
-      key: '', act: '', since: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
+      key: '', act: '', since: 0, greet: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
     };
     this.tracks.set(f, t);
     if (outfit) for (const d of [1, 0] as const) for (const l of layersOf(outfit, d)) this.todo.push(() => void chunk(l, d));
@@ -299,6 +308,7 @@ export class FolkView {
     eye.camera.updateMatrixWorld();
     cone.setFromProjectionMatrix(pv.multiplyMatrices(eye.camera.projectionMatrix, eye.camera.matrixWorldInverse));
     this.items.begin();
+    this.hand.value.w = 0;
     let lamps = 0;
     const light = (x: number, z: number, r: number, power: number) => {
       const q = this.lamps[lamps];
@@ -376,6 +386,17 @@ export class FolkView {
       else strike(this.tmp, act, c);
       if (f.pet && f.hold !== 'becher') leash(this.tmp);
       if (f.push) pushing(this.tmp);
+      if (f.licht && LIFTS.has(act)) aloft(this.tmp);
+      if (f.gaze) {
+        const sip = f.hold === 'becher' ? clamp(-this.tmp[J.item]! / 0.75) : 0;
+        this.tmp[J.turn] = f.gaze.turn * (1 - sip) + this.tmp[J.turn]! * sip;
+        this.tmp[J.nod]! += f.gaze.nod * (1 - sip);
+      }
+      t.greet = f.gruss ? t.greet + dt : 0;
+      if (f.gruss) {
+        const { x, z } = eye.camera.position, turn = Math.atan2(x - f.x, z - f.z) - f.heading;
+        greetOver(this.tmp, c, act, smooth(0, 0.3, t.greet) * smooth(0, 0.4, f.gruss), t.greet, Math.atan2(Math.sin(turn), Math.cos(turn)), !!f.pet || !!f.licht);
+      }
       this.settle(t, this.tmp, key, dt, act === 'stolper' || act === 'hinfall' ? 0.12 : 0.38);
       const lid = t.level === 0 ? blink(time, t.seed) : 1, eyes = t.now[J.eyes]!;
       t.now[J.eyes] = eyes * lid;
@@ -389,6 +410,13 @@ export class FolkView {
         const x = k === B.footL ? 0.075 : -0.075;
         this.items.put('kufe', lay(this.data, t.inst * STRIDE + k * 12).multiply(M.makeTranslation(x, 0, 0)).premultiply(base));
       }
+    if (f.licht && f.alpha > 0.5) {
+      const l = t.grip.l;
+      this.items.put('windlicht', W.makeTranslation(l[0]!, l[1]!, l[2]!).premultiply(base));
+      V.set(l[0]!, l[1]! - 0.13, l[2]! + 0.05).applyMatrix4(base);
+      this.hand.value.set(V.x, V.y, V.z, 1 - day);
+    }
+    if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
     if (f.pet) this.dog(f, t, base, dt, time, eye);
     if (f.tow) this.pull(f, t, base, dt);
     if (f.push) {
@@ -396,7 +424,7 @@ export class FolkView {
       this.items.put(f.push, spot(V.x, floorAt(V.x, V.z) + (f.y - floorAt(f.x, f.z)), V.z, f.heading, s));
     }
     const lit = !!f.elf || !!f.hold, night = dark(f, lit);
-    if (f.hold === 'laterne' || f.hold === 'kerze' || night)
+    if (f.hold === 'laterne' || f.hold === 'kerze' || f.licht || night)
       light(f.x + Math.sin(f.heading) * 0.6 * f.size, f.z + Math.cos(f.heading) * 0.6 * f.size, night || f.hold === 'kerze' ? 2 : 2.9, (night ? 0.4 : f.hold === 'kerze' ? 0.45 * (1 - day) : 0.85) * f.alpha);
   }
 
@@ -407,7 +435,11 @@ export class FolkView {
     if (hold === 'wunschbrief') {
       this.hang(t, base, 'koffer');
       W.compose(P.set(g.l[0]!, g.l[1]!, g.l[2]!), Q4.setFromEuler(E.set(0, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
-    } else if (hold === 'koffer' && t.act === 'schuh') W.makeTranslation(-0.34, KOFFER, -0.02);
+    } else if (hold === 'koffer' && (t.act === 'schuh' || t.act === 'schreck')) {
+      // Steht neben ihm am Boden. Beim Aufspringen greift er ihn.
+      const k = t.act === 'schreck' ? smooth(0.42, 0.75, t.since) : 0;
+      W.compose(P.set(lerp(-0.34, g.r[0]!, k), lerp(KOFFER, g.r[1]!, k), lerp(-0.02, g.r[2]!, k)), Q4.setFromEuler(E.set(0, g.yaw * k, 0, 'YXZ')), S.set(1, 1, 1));
+    }
     else if (it.on === 'brust') lay(g.chest);
     else if (it.on === 'kopf') lay(g.head);
     else if (it.on === 'boden') W.identity();
@@ -432,13 +464,33 @@ export class FolkView {
     U.set(q.x + Math.sin(q.heading) * front, y + 0.2, q.z + Math.cos(q.heading) * front);
     this.rope(V, U, 0.05, 0.008);
   }
+  /** Rote Schnürsenkel. Offen liegen die Enden am Boden, schlackern beim Laufen und sind beim Binden in den Händen. */
+  private laces(t: Track, base: THREE.Matrix4, open: boolean, time: number): void {
+    for (const k of [B.footR, B.footL]) {
+      const at = lay(this.data, t.inst * STRIDE + k * 12).multiply(M.makeTranslation(k === B.footL ? 0.075 : -0.075, 0.09, 0.061));
+      U.setFromMatrixPosition(at);
+      const { x, y, z } = U;
+      this.items.put('schnürung', at.premultiply(base));
+      if (!open || k === B.footR) {
+        this.items.put('schleife', at);
+        continue;
+      }
+      const run = clamp(t.speed / 1.5), p = t.step * TAU * 2;
+      for (const s of [-1, 1] as const) {
+        const whip = Math.sin(p + s * 1.1), high = Math.abs(Math.cos(p * 0.5 + s * 0.7));
+        if (t.act === 'schuh' && t.since > 0.35) V.fromArray(s > 0 ? t.grip.l : t.grip.r);
+        else V.set(x + s * (0.125 + 0.05 * whip * run), Math.max(0.013, y - 0.09 + run * (0.04 + 0.15 * high)), z + lerp(0.085, -0.14 - 0.06 * whip, run) + s * 0.012);
+        this.rope(U.set(x + s * 0.012, y + 0.008, z).applyMatrix4(base), V.applyMatrix4(base), t.act === 'schuh' ? 0 : -0.03, 0.0115, 'senkel');
+      }
+    }
+  }
   /** Seil mit leichtem Durchhang aus drei Stücken */
-  private rope(a: THREE.Vector3, b: THREE.Vector3, sag: number, r: number): void {
+  private rope(a: THREE.Vector3, b: THREE.Vector3, sag: number, r: number, item = 'leine'): void {
     let x = a.x, y = a.y, z = a.z;
     for (let i = 1; i <= 3; i++) {
       const u = i / 3, nx = a.x + (b.x - a.x) * u, ny = a.y + (b.y - a.y) * u - Math.sin(u * Math.PI) * sag, nz = a.z + (b.z - a.z) * u;
       const dx = nx - x, dy = ny - y, dz = nz - z, l = Math.hypot(dx, dy, dz);
-      this.items.put('leine', M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(-Math.asin(dy / (l || 1)), Math.atan2(dx, dz), 0, 'YXZ')), S.set(r, r, l)));
+      this.items.put(item, M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(-Math.asin(dy / (l || 1)), Math.atan2(dx, dz), 0, 'YXZ')), S.set(r, r, l)));
       x = nx;
       y = ny;
       z = nz;
@@ -502,6 +554,13 @@ function leash(o: Float32Array): void {
   o[J.handLX] = 0.24;
   o[J.handLY] = 0.52;
   o[J.handLZ] = 0.1;
+}
+/** Haltungen, in denen er das Windlicht hochhält. Beim Winken geht es mit der Hand mit. */
+const LIFTS: ReadonlySet<string> = new Set(['steh', 'geh', 'renn', 'schau', 'seufz']);
+function aloft(o: Float32Array): void {
+  o[J.handLX] = 0.24;
+  o[J.handLY] = 0.93;
+  o[J.handLZ] = 0.27;
 }
 function pushing(o: Float32Array): void {
   for (const k of [J.handLX, J.handRX]) o[k] = k === J.handLX ? 0.15 : -0.15;

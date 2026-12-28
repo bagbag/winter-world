@@ -38,6 +38,9 @@ function istTechnik(s, klar, feld, vorlage) {
     || /^(setAttribute|getAttribute|addEventListener|createElement|createElementNS|replace|set|matchMedia|setProperty|matches|closest|querySelector|querySelectorAll)\(\)$/.test(feld)
     // Pfade und Kennungen, aber nicht „Häkel-Hanne“
     || (/^[a-z0-9äöüß]+([/:_.#-][\wäöüß{}-]*)+$/i.test(s) && !/^\p{Lu}\p{Ll}+-\p{Lu}\p{Ll}+$/u.test(s))
+    // Aufrufe in Shadern: „grundfarbe(p, tiefe)“. Im Deutschen steht vor der Klammer ein Leerzeichen.
+    || /^[a-z]\w*\([^()]*\)$/.test(s)
+    || /^(?=.*X)(?=.*Y)(?=.*Z)[XYZ]{3}$/.test(s) // Drehreihenfolge von three.js
     // Stile, Zeichnungen, Shader
     || (!vorlage && /[{};]\s*$/.test(s)) || /^\s*(#|\.|<|M\d)|gl_|vec[234]|sans-serif|serif|translate|\brgb|\d+px|http/.test(klar) || /\n\s*(\/\/|float|if|uniform)|^\s*(uniform|varying) \w+ |&&|\bsmoothstep\(/.test(s);
 }
@@ -45,7 +48,14 @@ function istTechnik(s, klar, feld, vorlage) {
 /** Alle Texte einer Datei. `sicher: false` heißt: kann Text sein, zählt aber nicht als fehlend. */
 export function auszug(quelle, datei) {
   const out = [], ton = datei.startsWith('src/audio/');
-  const zeile = (n) => quelle.slice(0, n).split('\n').length;
+  let bis = 0, nr = 1;
+  /** Fundstellen kommen fast immer der Reihe nach, also ab der letzten weiterzählen. */
+  const zeile = (n) => {
+    if (n < bis) (bis = 0), (nr = 1);
+    for (let i = quelle.indexOf('\n', bis); i >= 0 && i < n; i = quelle.indexOf('\n', i + 1)) nr++;
+    bis = n;
+    return nr;
+  };
   const text = (n, feld, schild) => {
     if (feld === null) return;
     const vorlage = n.type === 'TemplateLiteral';
@@ -61,8 +71,12 @@ export function auszug(quelle, datei) {
   };
   /** `feld` null: hier steht nichts zu lesen */
   const besuche = (n, feld, schild) => {
-    if (Array.isArray(n)) return n.forEach((q) => besuche(q, feld, schild));
-    if (!n || typeof n.type !== 'string') return;
+    if (!n) return;
+    if (Array.isArray(n)) {
+      for (const q of n) besuche(q, feld, schild);
+      return;
+    }
+    if (typeof n.type !== 'string' || n.type === 'Identifier' || typeof n.value === 'number') return;
     if (TYP.test(n.type) || n.type.startsWith('Import') || n.type === 'ExportAllDeclaration' || n.type === 'ThrowStatement') return;
     if (n.type === 'BinaryExpression' && /^[!=]==?$/.test(n.operator)) return; // Vergleich
     if (n.type === 'SwitchCase') return besuche(n.consequent, feld, schild);
@@ -72,10 +86,11 @@ export function auszug(quelle, datei) {
     if (n.type === 'Property') f = feld === null || (feld === 'h()' && ATTRIBUT.has(n.key.name ?? n.key.value)) ? null : (n.key.name ?? n.key.value);
     else if (n.type === 'VariableDeclarator' && n.id.name) f = n.id.name;
     else if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression') f = n.left.property.name;
-    else if (n.type === 'CallExpression') f = `${n.callee.property?.name ?? n.callee.name ?? ''}()`;
+    // Auch in `done: new Set(['kragenknopf'])` gehört der Inhalt zum Aufruf, nicht mehr zum Feld.
+    else if (n.type === 'CallExpression' || n.type === 'NewExpression') f = `${n.callee.property?.name ?? n.callee.name ?? ''}()`;
     else if (n.type === 'ObjectExpression') brett = ['text', 'w', 'h'].every((k) => n.properties.some((p) => p.key?.name === k));
     text(n, f, brett && f === 'text');
-    for (const k of Object.keys(n)) if (!['type', 'key', 'typeAnnotation', 'callee'].includes(k)) besuche(n[k], f, brett);
+    for (const k in n) if (k !== 'type' && k !== 'key' && k !== 'typeAnnotation' && k !== 'callee' && typeof n[k] === 'object') besuche(n[k], f, brett);
     if (n.type === 'CallExpression') besuche(n.callee, feld, schild);
   };
   besuche(parseAst(quelle, { lang: 'ts' }).body, '', false);
@@ -162,7 +177,7 @@ export async function prüfe({ root = ROOT, offen = OFFEN } = {}) {
   // Namen aus der Liste
   const namen = Object.entries(bücher.find((b) => b.datei === NAMEN)?.texte ?? {}).filter(([k, v]) => typeof v === 'string' && erkennbar(k)).map(([k, v]) => ({ k, v, re: new RegExp(`(?<!\\p{L})${wörtlich(k)}(?!\\p{L})`, 'u') }));
   for (const { datei, texte: t } of bücher) for (const [k, v] of Object.entries(t)) for (const n of v === null ? [] : namen) {
-    if (n.re.test(k) && !probe(k, v).toLowerCase().includes(n.v.toLowerCase())) melde(!istOffen(datei), 'Name', datei, `„${k}“ → „${probe(k, v)}“ nennt „${n.v}“ nicht`);
+    if (k.includes(n.k) && n.re.test(k) && !probe(k, v).toLowerCase().includes(n.v.toLowerCase())) melde(!istOffen(datei), 'Name', datei, `„${k}“ → „${probe(k, v)}“ nennt „${n.v}“ nicht`);
   }
 
   // Zu breite Schilder: Die Schrift schrumpft, bis sie passt.

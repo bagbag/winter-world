@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Geo } from '../geo.ts';
 import { bulb, hash, head, lathe, lit, loft, once, pearl, plan, profile, rim, rod, shiny, sitter, soft, stander, text, type Draw, type Section } from './kit.ts';
+import { guests } from './coaches.ts';
 import type { Look, Ride } from './types.ts';
 
 /*
@@ -355,12 +356,12 @@ const van: Look = {
   pools: [],
 };
 
-/* ------------------------------------------------------- Winterdienst „Flocke“ */
+/* ------------------------------------------------------- Winterdienste „Flocke“ und „Lawine“ */
 const PF = 1.8;
-const plough: Look = {
+const plough = (id: string, name: string, O: number, fahrer: string): Look => ({
   parts: {
-    'räumer/kasten': (g) => {
-      const O = 0xe8892a, o = shiny(0.45);
+    [`${id}/kasten`]: (g) => {
+      const o = shiny(0.45);
       g.box(0.9, 0.18, 3.3, 0, 0.36, -0.05, 0x3a3d42);
       loft(g, [{ z: PF - 0.16, w: 1.0, y0: 0.42, y1: 0.98, r: 0.4 }, { z: PF - 0.3, w: 1.2, y0: 0.4, y1: 1.06, r: 0.35 }, { z: 0.96, w: 1.3, y0: 0.4, y1: 1.12, r: 0.25 }, { z: 0.02, w: 1.32, y0: 0.4, y1: 1.12, r: 0.06 }], O, o);
       for (const s of [-1, 1]) {
@@ -370,7 +371,7 @@ const plough: Look = {
         for (const z of [AXLE * 3.6, -AXLE * 3.6]) g.add(once('wulst', () => new THREE.TorusGeometry(1, 0.13, 5, 12, Math.PI).rotateY(Math.PI / 2)), s * 0.6, 0.38, z, 1, 0.44, 0.44, 0x3a3d42, { sx: 1.1 });
         g.box(0.16, 0.04, 0.4, s * 0.66, 0.42, 0.45, 0x3a3d42);
         lampGlass(g, s * 0.36, 0.78, PF - 0.15, 0.1);
-        text(g, 'FLOCKE', s * 0.668, 0.8, 0.48, 0.13, (s * Math.PI) / 2, 0xf4f1ea);
+        text(g, name, s * 0.668, 0.8, 0.48, 0.13, (s * Math.PI) / 2, 0xf4f1ea);
         // Warnstreifen
         for (let i = 0; i < 6; i++) g.box(0.012, 0.13, 0.1, s * 0.665, 0.5, -0.32 - i * 0.24, i % 2 ? 0xf4f1ea : 0xc23a35, { rx: 0.4 });
         for (const y of [0.88]) rod(g, [s * 0.55, y, PF - 0.5], [s * 0.6, 1.5, PF - 0.62], 0.014, CHROME, shiny(1));
@@ -423,16 +424,16 @@ const plough: Look = {
     'räumer/haube': (g) => plan(g, 1.26, 0.94, 0.11, 0, SNOW, {}, 0.14, 0.1, 0, 0.045, 0.42),
   },
   far: (g) => {
-    g.box(1.3, 0.7, 1.7, 0, 0.42, 0.8, 0xe8892a);
+    g.box(1.3, 0.7, 1.7, 0, 0.42, 0.8, O);
     g.box(1.2, 0.66, 0.86, 0, 1.12, 0.42, 0x2b2622);
-    g.box(1.36, 0.14, 1.02, 0, 1.76, 0.42, 0xe8892a);
+    g.box(1.36, 0.14, 1.02, 0, 1.76, 0.42, O);
     g.box(1.2, 0.6, 1.7, 0, 0.72, -0.92, 0x9aa1a8);
     g.box(1.0, 0.16, 1.5, 0, 1.3, -0.92, 0xe79aa6);
     g.box(2.1, 0.7, 0.08, 0, 0.08, PF + 0.4, 0xe6b0aa);
     for (const e of [1, -1]) for (const s of [-1, 1]) g.cyl(0.38, 0.38, 0.2, s * 0.6, 0.28, e * AXLE * 3.6, 0x1d1e22, { rz: Math.PI / 2 }, 8);
   },
   show: (r) => {
-    r.put('räumer/kasten', r.body);
+    r.put(`${id}/kasten`, r.body);
     r.put('räumer/salz', r.body, 0, 0.94 + r.fill * 0.32, 0);
     roll(r, 'lkw/rad', 0.6, 0.38, true, true, AXLE * r.len, -AXLE * r.len, 1.055);
     // Gehoben neigt sich das Schild nach hinten, gesenkt liegt die Leiste auf der Straße.
@@ -441,7 +442,7 @@ const plough: Look = {
     r.put('räumer/teller', r.body, 0, 0.3, -PF - 0.1, 0, r.work > 0.5 && r.v > 0.1 ? r.time * 14 : 0);
     shine(r, 'räumer/licht');
     r.put('räumer/rundum', r.body, 0, 1.9, 0.42, 0, r.time * 5, 0, 1, 1, 1, col.setScalar(0.12 + 0.88 * r.light));
-    if (r.folk) r.put('räumfahrer', r.body, 0.3, 0.92, 0.32, 0, Math.sin(r.time * 0.5) * 0.2);
+    if (r.folk && r.light > 0.3) r.put(fahrer, r.body, 0.3, 0.92, 0.32, 0, Math.sin(r.time * 0.5) * 0.2);
     if (r.snow > 0.03) r.put('räumer/haube', r.body, 0, 1.8 + r.snow * 0.09);
     if (r.work > 0.6 && r.v > 0.3) {
       if (r.tick(14)) r.puff(-1.05, 0.25, PF + 0.4, 0.2, 1, 0.9, 1, 0.3);
@@ -449,7 +450,7 @@ const plough: Look = {
     }
   },
   pools: [{ z: 0, r: 4.4, power: 0.7, kind: 'gelb' }],
-};
+});
 
 /* ---------------------------------------------------------- Elektrikerin Volta */
 const EF = 1.6;
@@ -530,13 +531,14 @@ function ladder(g: Geo, len: number, w: number, c: number): void {
 
 /* ------------------------------------------------------------------------ Bus */
 const BF = 2.6;
-const bus: Look = (() => {
-  const G = 0x3f7f86, W = 1.44, S = 1.02, T = 1.72, L = BF * 2 - 0.04;
+/** Postbus: `ziel` steht auf dem Schild, `fahrer` sitzt am Steuer. Beide Busse teilen sich Innenraum, Lampen und Haube. */
+const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string): Look => {
+  const W = 1.44, S = 1.02, T = 1.72, L = BF * 2 - 0.04;
   const wins = [-1.94, -1.22, -0.5, 0.22, 0.94];
-  const seats = wins.flatMap((z) => [[0.42, z, 0], [-0.42, z, 0]] as const).filter(([x, z]) => !(x < 0 && z > 0.8));
+  const seats = wins.flatMap((z) => [[0.42, z, 0], [-0.42, z, 0]] as const).filter(([x, z]) => !(x < 0 && z > 0.8)), SITZ = 0.68;
   return {
     parts: {
-      'bus/kasten': (g) => {
+      [`${id}/kasten`]: (g) => {
         const o = shiny(0.45);
         plan(g, W, L, S - 0.26, 0.26, G, o, 0.3, 0.2, 0.05);
         plan(g, W + 0.01, L + 0.01, 0.14, S - 0.14, CREAM, o, 0.3, 0.2, 0.05);
@@ -546,7 +548,10 @@ const bus: Look = (() => {
           g.box(0.06, T - S + 0.04, 0.05, s * (W / 2 - 0.1), S - 0.01, BF - 0.1, CREAM, { ...o, ry: s * 0.8 });
           g.box(0.05, T - S + 0.04, 0.24, s * (W / 2 - 0.05), S - 0.01, -BF + 0.16, CREAM, o);
           for (const e of [1, -1]) g.cyl(0.38, 0.38, 0.06, s * (W / 2 - 0.02), 0.3, e * AXLE * 5.2, 0x15161a, { rz: Math.PI / 2 }, 14);
-          text(g, 'RUNDFAHRT', s * (W / 2 + 0.006), 0.62, -0.4, 0.19, (s * Math.PI) / 2, CREAM);
+          text(g, 'POSTBUS', s * (W / 2 + 0.006), 0.62, -0.2, 0.21, (s * Math.PI) / 2, CREAM);
+          // Posthorn
+          rim(g, 0.12, 0.024, s * (W / 2 + 0.012), 0.62, -1.12, CREAM, { ry: Math.PI / 2 });
+          g.cone(0.07, 0.17, s * (W / 2 + 0.012), 0.66, -1.3, CREAM, { rx: 1.9 }, 8);
           lampGlass(g, s * 0.46, 0.56, BF, 0.11);
           // Girlande unter den Fenstern
           for (let i = 0; i < 16; i++) pearl(g, 0.05, s * (W / 2 + 0.02), 1.0 - Math.abs(Math.sin((i / 16) * Math.PI * 4)) * 0.07, -2.2 + i * 0.22, i % 4 === 3 ? 0xd63a2e : 0x2f6a3b);
@@ -555,10 +560,10 @@ const bus: Look = (() => {
         g.box(0.7, 0.4, 0.02, 0, 1.2, -BF + 0.03, 0x2b3640, shiny(0.7));
         g.box(0.05, T - S, 0.05, 0, S, BF - 0.05, CREAM, o);
         // Zielschild
-        soft(g, 0.86, 0.2, 0.06, 0, T + 0.04, BF - 0.02, DARK, {}, 0.02);
-        text(g, 'MARKT', 0, T + 0.14, BF + 0.015, 0.12, 0, 0xffd27a, bulb(1.2));
+        soft(g, 1.16, 0.2, 0.06, 0, T + 0.04, BF - 0.02, DARK, {}, 0.02);
+        text(g, ziel, 0, T + 0.14, BF + 0.015, 0.105, 0, 0xffd27a, bulb(1.2));
         for (const e of [1, -1]) bumper(g, W, 0.24, e * (BF + 0.01), e);
-        number(g, 'BUS-1', 0.32, BF + 0.02);
+        number(g, nummer, 0.32, BF + 0.02);
         for (let i = -4; i <= 4; i++) g.box(0.07, 0.035, 0.02, i * 0.07, 0.5 + i * i * 0.003, BF + 0.002, CHROME, shiny(1, { rz: i * 0.09 }));
         for (const s of [-1, 1]) g.box(0.15, 0.11, 0.03, s * 0.52, 0.56, -BF + 0.01, 0x8a1f18, shiny(0.6));
         mirrors(g, W / 2 - 0.04, 1.3, BF - 0.16);
@@ -576,8 +581,8 @@ const bus: Look = (() => {
         for (let i = 0; i < 4; i++) pearl(g, 0.045, 0, T - 0.06, -1.9 + i * 1.1, 0xffe2b0, bulb(2.2));
         rim(g, 0.17, 0.02, 0.36, 1.1, BF - 0.4, DARK, { rx: -0.9 });
       },
-      ...Object.fromEntries([-1, 1].map((k) => [`bus/tür${k}`, ((g) => {
-        g.box(0.035, 1.34, 0.32, 0, 0, -k * 0.16, 0x356c72, shiny(0.45));
+      ...Object.fromEntries([-1, 1].map((k) => [`${id}/tür${k}`, ((g) => {
+        g.box(0.035, 1.34, 0.32, 0, 0, -k * 0.16, G, shiny(0.45));
         g.box(0.04, 0.6, 0.22, 0, 0.62, -k * 0.16, 0x2b3640, shiny(0.7));
         g.box(0.05, 0.4, 0.02, -0.02, 0.5, -k * 0.29, BRASS, shiny(1));
       }) as Draw])),
@@ -592,22 +597,24 @@ const bus: Look = (() => {
       for (const e of [1, -1]) for (const s of [-1, 1]) g.cyl(0.34, 0.34, 0.18, s * 0.64, 0.25, e * AXLE * 5.2, 0x1d1e22, { rz: Math.PI / 2 }, 8);
     },
     show: (r) => {
-      r.put('bus/kasten', r.body);
+      r.put(`${id}/kasten`, r.body);
       r.put('bus/raum', r.body);
       roll(r, 'rad', 0.63, 0.34, true, true, AXLE * r.len, -AXLE * r.len, 1.26);
       shine(r, 'bus/licht');
       // Falttür rechts (−x), zwei Flügel
-      for (const [z, k] of [[1.98, 1], [1.34, -1]] as const) r.put(`bus/tür${k}`, r.body, -W / 2 - 0.012, 0.32, z, 0, k * r.open * 1.35);
+      for (const [z, k] of [[1.98, 1], [1.34, -1]] as const) r.put(`${id}/tür${k}`, r.body, -W / 2 - 0.012, 0.32, z, 0, k * r.open * 1.35);
       if (r.folk) {
-        r.put('insasse/1', r.body, 0.36, 0.66, BF - 0.72, 0, 0);
-        seats.forEach(([x, z], i) => { if (hash(i * 2.7 + r.seed * 9 + r.tour) < 0.6) r.put(`insasse/${i % 5}`, r.body, x, 0.68, z, 0, Math.sin(r.time * 0.3 + i) * 0.4); });
+        r.put(fahrer, r.body, 0.36, 0.66, BF - 0.72, 0, Math.sin(r.time * 0.35) * 0.15);
+        // Nachts fahren nur wenige mit.
+        guests(r, seats, 0.62 - 0.35 * r.night, SITZ);
       }
       if (r.snow > 0.03) r.put('bus/haube', r.body, 0, T + 0.17 + r.snow * 0.1);
       exhaust(r, -0.4, 0.24, -BF - 0.05);
     },
     pools: [{ z: 0, r: 3.4, power: 0.3, kind: 'warm' }],
+    seats: { at: seats, y: SITZ },
   };
-})();
+};
 
 /* ------------------------------------------------------------------- Feuerwehr */
 const FF = 2.3;
@@ -772,6 +779,8 @@ const garbage: Look = {
 };
 
 /* --------------------------------------------------------------------- Traktor */
+/** Mitte des Anhängers hinter der des Traktors; die Länge dazu steht in sim/traffic.ts */
+const TOW = -3.4;
 const tractor: Look = {
   parts: {
     'traktor/kasten': (g) => {
@@ -811,6 +820,23 @@ const tractor: Look = {
         g.box(0.09, 0.07, 0.012, s * 0.62, 0.86, -1.42, 0xff3a24, bulb(1.6));
       }
     },
+    // Anhänger: Ursprung in seiner Mitte, vorn die Deichsel zum Traktor
+    'anhänger/kasten': (g) => {
+      g.box(1.3, 0.1, 2.5, 0, 0.6, 0, 0x8a5f3c).box(0.5, 0.12, 2.3, 0, 0.48, 0, 0x3a3d42);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 3; i++) g.box(0.05, 0.13, 2.5, s * 0.63, 0.72 + i * 0.16, 0, i % 2 ? 0xb5342f : 0xc84a3f);
+        for (const z of [-1.18, 0, 1.18]) g.box(0.07, 0.52, 0.08, s * 0.665, 0.66, z, 0x6a4630);
+        rod(g, [s * 0.4, 0.5, 1.2], [0, 0.46, 2.02], 0.035, 0x3a3d42);
+        g.box(0.12, 0.09, 0.02, s * 0.52, 0.58, -1.26, 0x8a1f18, shiny(0.6));
+      }
+      for (const z of [-1.24, 1.24]) for (let i = 0; i < 3; i++) g.box(1.24, 0.13, 0.05, 0, 0.72 + i * 0.16, z, i % 2 ? 0xb5342f : 0xc84a3f);
+      text(g, 'WOLLE', 0, 0.95, -1.275, 0.14, Math.PI, CREAM);
+    },
+    ...Object.fromEntries(([0xf3efe6, 0xe39aa8, 0x7fb2c4] as const).map((c, k): [string, Draw] => [`anhänger/ballen${k}`, (g) => {
+      // Ein Ballen Wolle, mit Band verschnürt
+      g.ball(0.33, 0, 0.28, 0, c, { sy: 0.86, sz: 1.15 }, 9);
+      for (const a of [0, 0.7, -0.7]) rim(g, 0.32, 0.022, 0, 0.28, 0, k ? CREAM : 0xc84a3f, { ry: a, sy: 0.88 });
+    }])),
     'traktor/klappe': (g) => g.box(0.1, 0.012, 0.1, 0, 0, 0.04, 0x55595f),
     'traktor/haube': (g) => plan(g, 0.9, 1.02, 0.11, 0, SNOW, {}, 0.12, 0.12, 0, 0.045, -0.58),
   },
@@ -826,13 +852,27 @@ const tractor: Look = {
     g.cyl(0.18, 0.24, 0.7, 0, 0.9, -0.62, 0x4a6a8a, {}, 7);
     g.box(1.05, 0.5, 0.48, 0, 0.55, -1.46, 0xdcb765);
   },
+  tow: {
+    z: TOW,
+    far: (g) => {
+      g.box(1.32, 0.5, 2.5, 0, 0.62, 0, 0xb5342f);
+      for (const s of [-1, 1]) g.cyl(0.27, 0.27, 0.18, s * 0.6, 0.18, -0.15, 0x1d1e22, { rz: Math.PI / 2 }, 8);
+    },
+    load: (g) => {
+      for (const [z, c] of [[0.75, 0xf3efe6], [0, 0xe39aa8], [-0.75, 0x7fb2c4]] as const) g.box(1.1, 0.42, 0.66, 0, 1.08, z, c);
+    },
+  },
   show: (r) => {
     r.put('traktor/kasten', r.body);
+    const t = r.track(TOW);
+    r.put('anhänger/kasten', t);
+    for (const s of [-1, 1]) r.put('rad', t, s * 0.6, 0.27, -0.15, r.way / 0.27);
+    for (let i = 0; i < 8; i++) if (i < Math.round(r.fill * 8)) r.put(`anhänger/ballen${(i * 2 + (i >> 1)) % 3}`, t, i < 6 ? (i % 2 ? 0.3 : -0.3) : 0, i < 6 ? 0.68 : 1.12, i < 6 ? 0.78 - (i >> 1) * 0.78 : 0.4 - (i - 6) * 0.8, 0, i * 1.3);
     roll(r, 'traktor/rad', 0.52, 0.3, true, false, AXLE * r.len, 0, 0.834);
     roll(r, 'traktor/rad', 0.56, 0.5, false, true, 0, -AXLE * r.len, 1.39);
     shine(r, 'traktor/licht');
     r.put('traktor/klappe', r.body, 0.17, 1.71, 0.68, r.light > 0.3 ? -0.5 - Math.abs(Math.sin(r.time * 9)) * 0.5 : 0);
-    if (r.folk) r.put('bauer', r.body, 0, 0.94, -0.64, 0, Math.sin(r.time * 0.4) * 0.2);
+    if (r.folk) r.put('bäuerin', r.body, 0, 0.94, -0.64, 0, Math.sin(r.time * 0.4) * 0.2);
     if (r.snow > 0.03) r.put('traktor/haube', r.body, 0, 1.86 + r.snow * 0.08);
     if (r.light > 0.3 && r.tick(r.v > 0.3 ? 6 : 3)) r.puff(0.17, 1.8, 0.72, 0.09, 0.5, 1.2, 1);
   },
@@ -1064,7 +1104,23 @@ const CREW: Record<string, Draw> = {
   },
   müllmann: (g) => sitter(g, 0, 0, 0, 0xe8752a, 0x4a7a52),
   'müllmann/steher': (g) => stander(g, 0, 0, 0, 0xe8752a, 0x3f74b5, 'mütze', 0, 0.3),
-  bauer: (g) => sitter(g, 0, 0, 0, 0x4a6a8a, 0x6a4a30, 'hut'),
+  bäuerin: (g) => {
+    sitter(g, 0, 0, 0, 0x4a7a52, 0xc23a35);
+    g.box(0.36, 0.1, 0.36, 0, 0.4, 0, 0xf0c437);
+  },
+  // Rosa fährt rechtsherum, ihr Bruder Linus linksherum.
+  busfahrerin: (g) => {
+    sitter(g, 0, 0, 0, 0x2a4a7a, 0x2a4a7a, 'schirm');
+    g.box(0.36, 0.09, 0.36, 0, 0.4, 0, 0xc23a35);
+  },
+  busfahrer: (g) => {
+    sitter(g, 0, 0, 0, 0x2a4a7a, 0x2a4a7a, 'schirm');
+    g.box(0.36, 0.09, 0.36, 0, 0.4, 0, 0xf0c437);
+  },
+  schipper: (g) => {
+    sitter(g, 0, 0, 0, 0x2f6fa3, 0xf0c437);
+    g.box(0.41, 0.05, 0.41, 0, 0.14, 0, 0xf0ede0);
+  },
   kutscher: (g) => {
     sitter(g, 0, 0, 0, 0x3a4a6a, 0x22242a, 'hut');
     g.cyl(0.13, 0.15, 0.2, 0, 0.7, 0, 0x22242a, {}, 10);
@@ -1073,6 +1129,13 @@ const CREW: Record<string, Draw> = {
   ...Object.fromEntries(([[0x2f6fa3, 0xe0b04a, 'mütze'], [0x7a4a3a, 0x5a4a3c, 'schirm'], [0xc7788a, 0xf0e3c6, 'mütze'], [0x4a8a5a, 0xb5342f, 'mütze'], [0x8a6aa2, 0x9a9188, 'haar']] as const).map(([c, h, s], i) => [`insasse/${i}`, ((g) => sitter(g, 0, 0, 0, c, h, s)) as Draw])),
 };
 export const ROAD_COMMON: Readonly<Record<string, Draw>> = { ...CAR_PARTS, ...CREW };
-export const ROAD: Readonly<Record<Exclude<RoadKind, 'pkw' | 'kombi'>, Look>> = {
-  lieferwagen: van, räumer: plough, elektro: electric, bus, feuerwehr: fireTruck, müllwagen: garbage, traktor: tractor, fahrrad: bike, pferdeschlitten: sleigh,
+/** Fahrzeuge, die trotz gleicher Art ihr eigenes Gesicht haben */
+const OWN = {
+  'räumer/lawine': plough('räumer/lawine', 'LAWINE', 0x2f74a8, 'schipper'), 'bus/links': bus('bus/links', 0xb5402f, 'LINKSHERUM', 'PB-2', 'busfahrer'),
+} as const satisfies Readonly<Record<string, Look>>;
+const OWNER: Readonly<Record<string, keyof typeof OWN>> = { 'Winterdienst „Lawine“': 'räumer/lawine', 'Postbus „Linksherum“': 'bus/links' };
+export const ROAD: Readonly<Record<Exclude<RoadKind, 'pkw' | 'kombi'> | keyof typeof OWN, Look>> = {
+  lieferwagen: van, räumer: plough('räumer', 'FLOCKE', 0xe8892a, 'räumfahrer'), elektro: electric, bus: bus('bus', 0xd9a21f, 'RECHTSHERUM', 'PB-1', 'busfahrerin'), feuerwehr: fireTruck, müllwagen: garbage, traktor: tractor, fahrrad: bike, pferdeschlitten: sleigh, ...OWN,
 };
+/** Aussehen eines Straßenfahrzeugs, das kein Privatauto ist */
+export const roadLook = (name: string, kind: RoadKind): keyof typeof ROAD => OWNER[name] ?? (kind as Exclude<RoadKind, 'pkw' | 'kombi'>);

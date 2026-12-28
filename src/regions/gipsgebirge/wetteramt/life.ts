@@ -14,7 +14,7 @@ const I = (u: number, v: number): XZ => at(STUBE, u, v);
 const WORT = { klar: 'Sonne', wolken: 'Wolken', schnee: 'Schnee', sturm: 'Sturm', nebel: 'Nebel' } as const;
 type Gang = { readonly weg: readonly XZ[]; readonly face: XZ; readonly note: string; readonly pose: Pose; readonly hold?: Hold };
 /** Hinter der Stube ist es eng: links die Tafel, rechts die Wand, davor das Barometer. */
-const NORD: readonly XZ[] = [S(0.9, 1.3), S(0.85, -0.3), S(0, -1.6), S(-0.25, -2.5), S(-0.3, -4.2)];
+const NORD: readonly XZ[] = [S(0.9, 1.3), S(0, 0.3), S(-0.2, -1.6), S(-0.25, -2.5), S(-0.3, -4.2)];
 const RUNDE: readonly Gang[] = [
   { weg: NORD, face: S(-0.4, -6.2), note: 'zählt die Umdrehungen des Windmessers. Bei hundert verzählt sie sich nie', pose: 'schau', hold: 'fähnchen' },
   { weg: [...NORD].reverse().concat([S(-0.4, 1.2)]), face: S(-0.35, -0.2), note: 'klopft ans Barometer. Es klopft nicht zurück', pose: 'arbeit' },
@@ -67,7 +67,7 @@ export const life: Life = {
     name: 'Wetterwartin Siebeck', home: 'stube', coat: 0.52, hat: 0.15,
     day: [
       { hour: 5, text: 'liest die Messhütte ab', visit: 'gipsgebirge/wetteramt:messhuette' },
-      { hour: 6, text: 'geht die Messrunde', visit: 'gipsgebirge/wetteramt:runde' },
+      { hour: 6, text: 'geht die Messrunde', unterwegs: true, visit: 'gipsgebirge/wetteramt:runde' },
       { hour: 7.7, text: 'räumt das Sieb', visit: KURBEL },
       { hour: 9.1, text: 'misst alles noch einmal', visit: 'gipsgebirge/wetteramt:runde' },
       { hour: 11, text: 'schreibt die Werte ab', visit: SCHREIBTISCH },

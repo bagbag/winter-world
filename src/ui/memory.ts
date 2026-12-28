@@ -49,8 +49,9 @@ export class Memory {
       read: typeof b.read === 'string' ? b.read : '',
       finds: (Array.isArray(b.finds) ? b.finds : []).map(rec).filter((f) => typeof f.ref === 'string' && typeof f.day === 'number').map((f) => ({ ref: f.ref as Ref, day: f.day as number })),
     };
+    // Als es nur eine Folge gab, hieß ihr erstes Kapitel einfach „1“.
     const f = this.read(FILM);
-    this.film = { v: 1, words: flag(f.words, true), begun: flag(f.begun, false), seen: texts(f.seen) };
+    this.film = { v: 1, words: flag(f.words, true), begun: flag(f.begun, false), seen: [...new Set(texts(f.seen).map((c) => (c.includes('/') ? c : `eilig/${c}`)))] };
     this.handover = old ? { greeting: typeof p.greeting === 'string' ? p.greeting : '', route: typeof p.route === 'string' ? p.route : '' } : null;
     if (old) {
       this.write(PREFS, this.prefs);
@@ -70,6 +71,7 @@ export class Memory {
   setFilm(f: Partial<Omit<FilmMemory, 'v'>>): void {
     this.write(FILM, (this.film = { ...this.film, ...f }));
   }
+  /** `id` samt Folge: „eilig/1“ */
   sawChapter(id: string): void {
     if (!this.film.seen.includes(id)) this.setFilm({ seen: [...this.film.seen, id] });
   }

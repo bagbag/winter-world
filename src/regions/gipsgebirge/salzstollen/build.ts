@@ -5,6 +5,7 @@ import type { Geo } from '../../../view/geo.ts';
 import type { Draw, InteriorPlan, Level, Scene, Site } from '../../contract.ts';
 import type { Model, Part } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
+import { haltZeit } from '../../haltzeit.ts';
 import type { Lage } from '../ort.ts';
 import type { LoeffelState } from './verladung.ts';
 import { KIPPE, LADEN, gleis, lore, lorenweg, schwellen, spots } from './index.ts';
@@ -29,9 +30,8 @@ function round(u: number): { s: number; fill: number; tip: number } {
 /** Klopfzeichen, klingt je Schlag ab */
 const knock = (w: World): number => Math.max(0, ...KLOPFEN.schlaege.map((b) => { const d = seitKlopfen(w.time) - b; return d < 0 ? 0 : 1 - d / 0.4; }));
 /** Zwei Löffel Salz, solange der Lange Samstag hält und Löffler im Kran sitzt. Sonst wartet der Löffel über dem Haufen. */
-function schaufeln({ ring: { line }, people: { visits } }: World): LoeffelState {
-  const zug = line.vehicles.find((v) => v.id === 'fahrzeug:samstag'), hier = zug?.state === 'hält' && line.stopOf(zug)?.place === 'ort:oberputz';
-  const t = hier && visits.at('gipsgebirge/salzstollen:kran').length ? (zug.timer - 1) / 6 : -1, u = t % 1;
+function schaufeln(w: World): LoeffelState {
+  const halt = haltZeit(w, 'ort:oberputz'), t = halt >= 0 && w.people.visits.at('gipsgebirge/salzstollen:kran').length ? (halt - 1) / 6 : -1, u = t % 1;
   if (t < 0 || t >= 2) return { slew: 0, dip: 0, roll: 0, loaded: false };
   return { dip: smooth(0, 0.12, u) - smooth(0.13, 0.26, u), slew: smooth(0.26, 0.52, u) - smooth(0.76, 1, u), roll: smooth(0.56, 0.66, u) - smooth(0.69, 0.76, u), loaded: u > 0.12 && u < 0.63 };
 }

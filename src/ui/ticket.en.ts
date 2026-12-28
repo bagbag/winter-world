@@ -20,6 +20,7 @@ export default {
   'Loslassen': 'Let go',
   'Warten': 'Wait',
   'Aussteigen': 'Get off',
+  'Platz wechseln': 'Change seats',
   'Gemerkt. Nicht mehr merken': 'Kept. Forget again',
   'Merken': 'Keep',
   'Gemerkt': 'Kept',

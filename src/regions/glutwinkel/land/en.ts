@@ -13,4 +13,10 @@ export default {
   'Halt und Ofen': 'Halt, Furnace',
   'Asche gegen Glätte': 'Ash for icy paths',
   'wohn': null,
+  'Der Frühling': 'Spring itself',
+  'Ans Glas klopfen': 'Tap on the glass',
+  'Uaaah! Der Frühling möchte bitte noch bis März schlafen.': 'Yaaawn! Spring would like to sleep until March, please.',
+  'Uaaah! Jetzt ist er wach. Rundherum blüht es.': 'Yaaawn! Now it’s awake. Flowers all around.',
+  'Uaaah! Er blinzelt schon. Noch mehr Blumen!': 'Yaaawn! It’s blinking already. More flowers!',
+  'Uaaah! Der Frühling gähnt. Ein paar Blumen schauen nach, wer da klopft.': 'Yaaawn, says Spring. A few flowers pop up to see who’s knocking.',
 } satisfies Texte;

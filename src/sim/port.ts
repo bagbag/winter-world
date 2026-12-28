@@ -1,24 +1,28 @@
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
+  Answer, Ask, Atlas, Clock, DoorView, Glimpse, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, RegionId, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
 import { griffe } from '../regions/all-griffe.ts';
+import { jetzt } from '../regions/all-jetzt.ts';
+import { PUNKTE } from '../regions/gipsgebirge/reissverschlussbahn/masse.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
-import { QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
+import { LINK_IN, LINK_OUT, QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
 import { FARBEN, KEKS } from '../world/fundstuecke.ts';
-import { TABLE, boundsOf } from '../world/table/regions.ts';
-import { ring, ringStops } from '../world/table/network.ts';
+import { TABLE, boundsOf, regionAt, regionId } from '../world/table/regions.ts';
+import { landRoads, ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
 import { places as planned, regions, things } from '../world/places.ts';
 import { outfitOf, portrait } from '../view/folk/outfit.ts';
+import { CABLE_LEN, ropeAt } from './cableway.ts';
 import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
 import { fassAn } from './griffe.ts';
 import type { Person } from './people.ts';
-import type { LineVehicle } from './line.ts';
+import type { Line, LineVehicle } from './line.ts';
+import { FABRIK } from './freitag.ts';
 import type { Route } from './rail.ts';
 import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
@@ -39,7 +43,8 @@ const lever = (i: number): ThingId => `ding:hebel-${i}`;
 /** Vom Schaltpult aus geschaltete Viertel, in der Reihenfolge der Hebel */
 const LEVERS = QUARTERS.slice(0, 5);
 /** Was als Fund ins Heft kommt; der Satz ist der des Ortes. */
-const FINDS: readonly PlaceId[] = ['ort:pinzette', 'ort:schneemann', 'ort:eisloch', 'ort:fuchsbau', 'ort:keks', 'ort:burgruine'];
+const FINDS: readonly PlaceId[] = ['ort:pinzette', 'ort:schneemann', 'ort:eisloch', 'ort:fuchsbau', 'ort:keks', 'ort:burgruine',
+  'ort:schublade', 'ort:pfotenplatz', 'ort:drahtfenster', 'ort:lesebändchenfall', 'ort:eierkarton', 'ort:nadelbruecke', 'ort:letzter-bauplatz', 'ort:sandwinde'];
 const slug = (s: string): string => s.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 const settled = (h: House): boolean => h.key.includes('/');
 /** Hat eine Region dem Haus schon einen eigenen Ort gegeben, steht dieser auch für das Haus. Sonst stünde der Gasthof zweimal in der Liste. */
@@ -129,7 +134,10 @@ export class SimPort implements WorldPort {
       { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
     ];
     this.atlas = {
-      half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown), line(ring)], water: [shore(), stream(), sea()],
+      half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown), line(ring), line(LINK_IN.path), line(LINK_OUT.path)],
+      roads: landRoads.map((r) => ({ line: line(r.path, 5), pencil: !!r.pencil })), stops: ringStops.map((s) => ({ name: s.name, at: [s.x, s.z] as const })),
+      lifts: [{ kind: 'zahn', line: PUNKTE.map((p): XZ => [p[0], p[2]]) }, { kind: 'seil', line: Array.from({ length: 41 }, (_, i): XZ => { const p = ropeAt((i / 40) * CABLE_LEN); return [p.x, p.z]; }) }],
+      water: [shore(), stream(), sea()],
       finds: FINDS.flatMap((f) => places.filter((p) => p.id === f).map(({ id: ref, name, text, sign }) => ({ ref, name, text, sign }))), thread: [],
     };
   }
@@ -252,17 +260,13 @@ export class SimPort implements WorldPort {
     this.now.warp = null;
   }
   private current(): Happening[] {
-    const w = this.w, on = (n: string) => w.events.t[n]! >= 0, out: Happening[] = [];
-    if (on('katze')) out.push({ id: 'katze', text: 'Eine sehr große Katze schaut herein', at: 'ort:schaltpult', weight: 9 });
-    if (w.power.out) out.push({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 });
-    if (on('schlitten')) out.push({ id: 'schlitten', text: 'Etwas mit Glöckchen fliegt vorbei', at: 'ort:kirche', weight: 9 });
-    if (w.events.aurora > 0.05) out.push({ id: 'polarlicht', text: 'Polarlicht über den Bergen', at: 'ort:sternwarte', weight: 8 });
-    if (on('feuerwerk')) out.push({ id: 'feuerwerk', text: 'Feuerwerk über dem Markt', at: 'ort:markt', weight: 8 });
-    if (w.weather.kind === 'sturm') out.push({ id: 'sturm', text: 'Schneesturm. Mützen festhalten', at: 'ort:bauhof', weight: 5 });
-    if (w.weather.kind === 'nebel') out.push({ id: 'nebel', text: 'Der Nebel hat die Stadt verschluckt', at: 'ort:sternwarte', weight: 4 });
-    if (w.events.procession) out.push({ id: 'laternen', text: 'Laternenumzug um den Markt', at: 'ort:kirche', weight: 6 });
-    if (on('sternschnuppe')) out.push({ id: 'sternschnuppe', text: 'Eine Sternschnuppe. Schnell, wünsch dir was', at: 'ort:sternwarte', weight: 3 });
-    return out;
+    const w = this.w, happening = ({ id, text, at, weight }: Omit<Happening, 'region'>): Happening => {
+      const place = this.atlas.places.find((p) => p.id === at), [x, z] = this.locate(at)!;
+      return { id, text, at, weight, region: place?.region ?? regionId(regionAt(x, z)) };
+    };
+    // Den Ort des Stromausfalls gibt es nur als Person. Alles andere melden die Gegenden selbst.
+    const strom = w.power.out ? [happening({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 })] : [];
+    return [...strom, ...jetzt.filter((q) => q.when(w)).map(happening)];
   }
   private emit(e: WorldEvent): void {
     for (const l of [...this.listeners]) l(e);
@@ -380,9 +384,9 @@ export class SimPort implements WorldPort {
     if (p.home) for (const q of this.w.people.list) if (q !== p && q !== p.mate && q.home === p.home && out.length < 4) out.push({ who: this.idOf(q), text: 'wohnt im selben Haus' });
     return out;
   }
-  /** Zug des Großen Rings; seine Kennung steht im Fahrplan (regions/network.ts) */
-  private ringTrain(id: string): LineVehicle | undefined {
-    return this.w.ring.line.vehicles.find((v) => v.id === id);
+  /** Zug des Großen Rings samt Freitag, der auch in die Stadt kommt; die Kennungen stehen in regions/network.ts und sim/freitag.ts */
+  private ringTrain(id: string): { readonly line: Line; readonly v: LineVehicle } | undefined {
+    return this.w.ring.trains.find(({ v }) => v.id === id);
   }
   private car(id: VehicleId): Vehicle | null {
     return id.startsWith('fahrzeug:auto-') ? (this.w.traffic.cars[Number(id.slice(14))] ?? null) : null;
@@ -391,8 +395,9 @@ export class SimPort implements WorldPort {
     const t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined, c = this.car(id);
     const r = this.ringTrain(id), aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
     if (r) {
-      const stop = this.w.ring.line.stopOf(r)!.place, name = ringStops.find((s) => `ort:${s.name.toLowerCase()}` === stop)?.name ?? '';
-      return { id, name: r.name, sign: 'zug', now: r.state === 'hält' || r.state === 'abfahrbereit' ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard };
+      const { line, v } = r, stop = line.stopOf(v)!.place, name = ringStops.find((s) => `ort:${s.name.toLowerCase()}` === stop)?.name ?? '', halt = v.state === 'hält' || v.state === 'abfahrbereit';
+      if (stop === FABRIK) return { id, name: v.name, sign: 'zug', now: halt ? 'bringt Wunschzettel in die Fabrik und lädt Päckchen' : 'bringt Wunschzettel in die Fabrik', rideable: true, aboard };
+      return { id, name: v.name, sign: 'zug', now: halt ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard };
     }
     if (!t && !c) return null;
     return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: false, aboard };
@@ -435,13 +440,13 @@ export class SimPort implements WorldPort {
     }
     const r = this.ringTrain(ref);
     if (r) {
-      const q = this.w.ring.line.carPose(r, Math.min(1, r.cars.length - 1), this.ringAt);
+      const q = r.line.carPose(r.v, Math.min(1, r.v.cars.length - 1), this.ringAt);
       return { x: q.x, y: q.y + 1.2, z: q.z };
     }
     const c = this.car(ref as VehicleId);
     if (c) {
       this.w.traffic.pose(c, o);
-      return { x: o.x, y: 0.9, z: o.z };
+      return { x: o.x, y: o.y + 0.9, z: o.z };
     }
     return (this.atlas.places.find((p) => p.id === ref) ?? this.atlas.things.find((t) => t.id === ref) ?? this.atlas.regions.find((r) => r.id === ref))?.at ?? null;
   }
@@ -453,19 +458,38 @@ export class SimPort implements WorldPort {
     const { rail, ring } = this.w, q = this.ringAt;
     return [
       ...rail.trains.map((t): TrainDot => ({ id: `fahrzeug:zug-${t.id}`, name: t.name, line: t.cars.map((_, k): XZ => (rail.carPose(t, k, this.o), [this.o.x, this.o.z])) })),
-      ...ring.line.vehicles.map((v): TrainDot => ({ id: v.id as VehicleId, name: v.name, line: v.cars.map((_, k): XZ => (ring.line.carPose(v, k, q), [q.x, q.z])) })),
+      ...ring.trains.map(({ line, v }): TrainDot => ({ id: v.id as VehicleId, name: v.name, line: v.cars.map((_, k): XZ => (line.carPose(v, k, q), [q.x, q.z])) })),
     ];
   }
   private readonly ringAt = { ...pose(), dy: 0 };
   /** Mitte jedes Wagens; Autos haben keine */
   cars(id: VehicleId): Spot[] {
     const r = this.ringTrain(id), t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined;
-    if (r) return r.cars.map((_, k) => { const q = this.w.ring.line.carPose(r, k, this.ringAt); return { x: q.x, y: q.y + 1.2, z: q.z }; });
+    if (r) return r.v.cars.map((_, k) => { const q = r.line.carPose(r.v, k, this.ringAt); return { x: q.x, y: q.y + 1.2, z: q.z }; });
     if (!t) return [];
     return t.cars.map((_, k) => (this.w.rail.carPose(t, k, this.o), { x: this.o.x, y: 1.2, z: this.o.z }));
   }
   vehicles(): VehicleId[] {
-    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.line.vehicles.map((v) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
+    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.trains.map(({ v }) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
+  }
+  busy(region: RegionId): Glimpse {
+    const { people } = this.w, rank = { helfen: 3, feiern: 3, spielen: 2, schauen: 1, kaufen: 1, essen: 1, sitzen: 0 }, key = region.slice(7);
+    let best: Person | null = null, top = -1;
+    const look = (p: Person, r: number): void => {
+      // Halbstündlich kommt jemand anderes mit derselben Art von Beschäftigung dran.
+      const k = r + ((p.id * 7 + Math.floor(this.w.hour * 2)) % 5) / 5;
+      if (k > top) [best, top] = [p, k];
+    };
+    // Die Umladehalle steht auf Stadtgrund und gehört zum Streichholzwald: Es zählt, wem das Angebot gehört.
+    for (const { offer, seats } of people.visits.rooms.values()) if (offer.id.startsWith(`${key}/`)) for (const p of seats) if (p?.visible && p.note && p.pose !== 'geh') look(p, rank[offer.kind]);
+    if (!best) for (const p of people.list) if (p.visible && p.note && p.circle.region === key && regionAt(p.x, p.z) === key) look(p, 0);
+    const who = best as Person | null;
+    if (who) return { who: this.idOf(who), text: who.note };
+    const news = this.happenings().find((q) => q.region === region);
+    if (news) return { who: null, text: news.text };
+    const home = people.list.filter((p) => p.circle.region === key);
+    if (!home.length || home.some((p) => !p.inside)) return { who: null, text: 'Gerade ist es ruhig.' };
+    return { who: null, text: home.some((p) => p.awake) ? 'Alle sind drinnen. Ganz still ist es nicht.' : 'Alle schlafen. Bitte leise.' };
   }
   find(text: string, limit: number): readonly Hit[] {
     const q = text.trim().toLocaleLowerCase('de'), low = (s: string): string => s.toLocaleLowerCase('de');
@@ -483,6 +507,8 @@ export class SimPort implements WorldPort {
   /* -------------------------------------------------------------- Bitten */
   ask(a: Ask): Answer {
     const w = this.w, done: Answer = { ok: true, when: 'sofort' };
+    // Eine Filmwelt läuft immer gleich ab. Anfassen lässt sich nur die eigene.
+    if (w !== this.shown.own && (a.kind === 'berühren' || a.kind === 'werfen' || a.kind === 'baum' || a.kind === 'klopfen')) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
     switch (a.kind) {
       case 'stunde':
         this.now.warp = null;
@@ -508,7 +534,7 @@ export class SimPort implements WorldPort {
       case 'klopfen':
         return this.knock(a.place);
       case 'berühren':
-        return this.handle(a.thing, a.position);
+        return this.handle(a.thing, a.position, a.at);
       case 'überraschung':
         return this.surprise();
     }
@@ -544,15 +570,13 @@ export class SimPort implements WorldPort {
     const home = this.w.people.list.filter((p) => p.home === h && p.inside), up = home.find((p) => p.awake);
     return { ok: true, when: 'sofort', text: up ? `${up.name} ruft: Moment!` : home.length ? 'Drinnen dreht sich jemand auf die andere Seite.' : 'Niemand macht auf.' };
   }
-  private handle(id: ThingId, position?: string): Answer {
+  private handle(id: ThingId, position?: string, at?: Spot): Answer {
     const w = this.w, t = this.atlas.things.find((q) => q.id === id), l = t?.positions;
     if (!t || (position !== undefined && !l?.some((p) => p.id === position))) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };
     const g = griffe.get(id);
     if (g) {
-      // Eine Filmwelt läuft immer gleich ab. Anfassen lässt sich nur die eigene.
-      if (w !== this.shown.own) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
       const nein = g.nein?.(w);
-      return nein ? { ok: false, text: nein } : { ok: true, when: 'sofort', text: fassAn(w, id, t.at, g) };
+      return nein ? { ok: false, text: nein } : { ok: true, when: 'sofort', text: fassAn(w, id, at ?? t.at, g) };
     }
     const now = this.position(id), next = position ?? l?.[(l.findIndex((p) => p.id === now) + 1) % l.length]!.id ?? null;
     if (id === SWITCH) {

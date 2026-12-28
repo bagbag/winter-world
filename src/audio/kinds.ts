@@ -4,7 +4,8 @@ import { persona, type Mood } from './dsp.ts';
 import type { Spot } from './hearing.ts';
 import { Loop, type Strip } from './kit.ts';
 import type { TakeName } from './takes.ts';
-import { BESUCH } from '../regions/klemmenau/katzenwarte/haltungen.ts';
+import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
+import { BESUCH, SCHRITT } from '../regions/klemmenau/katzenwarte/haltungen.ts';
 import { besuchsart } from '../sim/stories/katze.ts';
 
 /**
@@ -293,6 +294,18 @@ const cat: Kind = (s) => {
     breath.set(f.now, 0.3 * (0.5 + 0.5 * Math.sin(t * 1.75)) * smooth(1, 4, t), 0.9, 0.3);
   };
 };
+/** Unterwegs auf dem Rahmen: weiche, schwere Tritte und ein tiefes Schnurren, das beim Stehenbleiben wächst */
+const stroll: Kind = (s) => {
+  const purr = new Loop(s, 'schnurren');
+  let step = -1;
+  return (f) => {
+    const a = f.w.events.auftritt, { haltung, weg } = a ? AUFTRITTE[a.was].stand(a.t) : { haltung: null, weg: 0 };
+    const now = Math.floor(weg / SCHRITT);
+    if (step >= 0 && now > step) s.hit('wumms', f.now + 0.03, 0.16 + (now % 2) * 0.04, 0.5 + (now % 3) * 0.03, { type: 'lowpass', frequency: 420 });
+    step = a ? now : -1;
+    purr.set(f.now, haltung ? 0.75 + 0.5 * (1 - haltung.sonst[2]) : 0, 0.8, 0.8);
+  };
+};
 /** Tief unter dem Eis; die Pausen sind Teil des Klangs. */
 const whale: Kind = (s) => {
   const deep = new Loop(s, 'meer', { type: 'lowpass', frequency: 160 });
@@ -431,7 +444,7 @@ export const KINDS: Record<string, Kind> = {
   öfchen: stove, schreibmaschine: typing, windspiel: chimes, flattern: flutter, uhr: counted(['uhr', 0, 0.3]),
   dampflok: steam, diesellok: diesel, elok: electric, fahrwerk: rolling, auto: car, schneepflug: plow, bahnübergang: crossing,
   menge: crowd, halle: hall, stimmen: voices, bratfett: sizzle, wasser: water, feuer: fire, ballon: balloon, werkstatt: workshop, seilbahn: cable, trafo: transformer,
-  wald: forest, schlitten: sleigh, katze: cat, wal: whale,
+  wald: forest, schlitten: sleigh, katze: cat, katzengang: stroll, wal: whale,
   meer: sea, möwen: gulls, schafe: sheep, hund: dog, windmühle: mill, baustelle: building, boot: boat, nebelhorn: foghorn,
   spinnrad: spinning, webstuhl: bed('webstuhl', 0.4), sägewerk: bed('gattersäge', 0.36), druckerei: bed('tiegel', 0.45), schmiede: seldom('schmieden', 0.3, [6, 14]), glashütte: bed('glasofen', 0.4), wassermühle: bed('mahlwerk', 0.42),
 };

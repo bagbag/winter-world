@@ -48,3 +48,30 @@ test('Wo ein Gleis unter dem Berg liegt, steht eine Röhre, und nirgends ragt si
     assert.ok(h > 4.2, `${r.art}: nur ${h.toFixed(1)} Fels bei ${o.x.toFixed(1)}/${o.z.toFixed(1)}`);
   }
 });
+
+test('Auch nichts Gebautes ragt in den Lichtraum der Züge', async () => {
+  // Schilder brauchen beim Laden eine Leinwand; gezeichnet wird hier nichts.
+  const canvas = { width: 1, height: 1, getContext: () => new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true }) };
+  Object.assign(globalThis, { document: { createElement: () => canvas } });
+  const [{ Group }, { Geo }, { buildTunnels }, { stollen }, { HOF }] = await Promise.all([import('three'), import('../src/view/geo.ts'), import('../src/view/table/tunnel.ts'), import('../src/regions/gipsgebirge/salzstollen/stollen.ts'), import('../src/regions/gipsgebirge/salzstollen/masse.ts')]);
+  const g = new Geo(), o = pose();
+  buildTunnels(g, new Group());
+  g.at(...HOF, 0, () => { stollen.base(g); for (const p of stollen.parts ?? []) if (p.name === 'wand') g.at(...p.at, 0, () => p.draw(g)); });
+  const p = g.build().toNonIndexed().getAttribute('position');
+  // Züge reichen gemessen höchstens 0,96 zur Seite, in Kurven eingerechnet, und 2,9 hoch.
+  const SEITE = 0.96, HOCH = 3;
+  let geprueft = 0;
+  for (let i = 0; i < p.count; i += 3) for (let a = 0; a <= 4; a++) for (let b = 0; a + b <= 4; b++) {
+    const at = (k: 'getX' | 'getY' | 'getZ'): number => (p[k](i) * (4 - a - b) + p[k](i + 1) * a + p[k](i + 2) * b) / 4, [x, y, z] = [at('getX'), at('getY'), at('getZ')];
+    for (const r of roehren) {
+      if (r.mund.every((m) => Math.hypot(x - m.x, z - m.z) > r.bis - r.von + 2)) continue;
+      const n = r.path.nearest(x, z);
+      if (n.s < r.von || n.s > r.bis) continue;
+      r.path.at(n.s, o);
+      geprueft++;
+      const q = Math.hypot(x - o.x, z - o.z);
+      assert.ok(q > SEITE || y < o.y + UNTEN || y > o.y + HOCH, `${r.art}: Gebautes bei ${x.toFixed(1)}/${y.toFixed(1)}/${z.toFixed(1)}, ${q.toFixed(2)} neben dem Gleis`);
+    }
+  }
+  assert.ok(geprueft > 1000);
+});

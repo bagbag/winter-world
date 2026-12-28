@@ -133,6 +133,14 @@ export class Katze {
   get dreiecke(): number {
     return this.fest + (this.haarGeo.instanceCount * this.haarGeo.index!.count) / 3;
   }
+  /** Platz am Tisch. `licht` zeigt waagerecht zur Anlage. `fern` von der Stadt ist sie nachts dunkler, dafür leuchten die Augen. */
+  stelle(at: V3, ry: number, [x, z]: readonly [number, number], fern: boolean): void {
+    this.fell.fern.value = +fern;
+    for (const { mat } of this.augen) mat.uniforms.uFern!.value = +fern;
+    this.group.position.set(...at);
+    this.group.rotation.y = ry;
+    this.fell.vorn.value.set(x, z);
+  }
   private b(k: Knochen): THREE.Bone {
     return this.bones[nummer(k)]!;
   }
@@ -285,8 +293,9 @@ export class Katze {
       legt(i, q.x, y + 0.06, q.z + ARM.vor, 8, 9, 0.62 * smooth(4, 0, Math.abs(über)));
     });
     legt(2, K.position.x, 0.05, 3.4, 15, 11, 0.6 * smooth(11, 6.5, K.position.y) * (1 - gang) * smooth(-4, -1, K.position.z));
-    legt(3, P[0]!.x, BANK + 0.07, P[0]!.z + 1, 27, 27, 0.66 * smooth(13, -2, P[0]!.y));
-    legt(4, P[2]!.x, BANK + 0.05, P[2]!.z - 2, 24, 22, 0.5 * smooth(14, 0, P[2]!.y));
+    const fläche = stand.schmal ? 0 : 1;
+    legt(3, P[0]!.x, BANK + 0.07, P[0]!.z + 1, 27, 27, fläche * 0.66 * smooth(13, -2, P[0]!.y));
+    legt(4, P[2]!.x, BANK + 0.05, P[2]!.z - 2, 24, 22, fläche * 0.5 * smooth(14, 0, P[2]!.y));
 
     const a = kamera ? kamera.distanceTo(this.wurzel.getWorldPosition(X)) : 0;
     this.haarGeo.instanceCount = this.fell.lagen.value = Math.min(this.höchstens, STUFEN.find(([bis]) => a < bis)![1]);

@@ -7,14 +7,15 @@
 //
 // Gilt für Browser und für rechenintensive Tests. Nach 10 Sekunden eigener Rechenzeit wird der Lauf samt Browser beendet,
 // damit alle schnell drankommen. Warten auf einen ausgelasteten Rechner zählt nicht mit, nach 60 Sekunden ist aber Schluss.
-// Längeres in mehrere Läufe teilen. Browser nur ohne Fenster (headless), ein sichtbarer beendet den Lauf.
+// Längeres in mehrere Läufe teilen. Ein Test, der ganze Tage simuliert, nennt mehr in seiner ersten Zeile: `// Rechenzeit: 25 s`.
+// Browser nur ohne Fenster (headless), ein sichtbarer beendet den Lauf.
 // Vorbild: marchin-sqaures/tooling/browser-run.sh. macOS hat kein flock, deshalb Sperrdateien mit Prozessnummer.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const SLOTS = 8, PICTURES = 4, limit = 10, wall = 60;
+const SLOTS = 8, PICTURES = 4, longest = 30;
 const dir = process.env.BROWSER_LOCKS ?? '/tmp/weihnachtswelt-browser', queue = join(dir, 'queue');
 const slots = Array.from({ length: SLOTS }, (_, i) => join(dir, `slot-${i + 1}`));
 mkdirSync(queue, { recursive: true });
@@ -57,6 +58,16 @@ if (!args.length) {
   console.error('Aufruf: npm run -s browser -- [--alone] <Befehl> [Argumente] | --status');
   process.exit(2);
 }
+
+const cwd = process.env.INIT_CWD ?? process.cwd();
+const asked = args.includes('--test') ? args.filter((a) => a.endsWith('.test.ts')).map((f) => {
+  try {
+    return Number(/^\/\/ Rechenzeit: (\d+) s/.exec(readFileSync(resolve(cwd, f), 'utf8'))?.[1] ?? 0);
+  } catch {
+    return 0; // node --test meldet die fehlende Datei selbst
+  }
+}) : [];
+const limit = Math.min(longest, Math.max(10, ...asked)), wall = limit * 6;
 
 // Was kein bekannter Rechenlauf ist, zählt als Browser. Browser bekommen nur die ersten Plätze, das schont die Grafikkarte.
 const picture = !alone && !args.some((a) => a === '--test' || a === 'tsc');
@@ -139,7 +150,7 @@ for (const s of mine) writeFileSync(s, JSON.stringify({ ...JSON.parse(me), since
 const begun = Date.now();
 // Nachrangig, damit der Rechner nebenher benutzbar bleibt. Node merkt sich übersetzte Module, das spart jedem Lauf Rechenzeit.
 const env = { NODE_COMPILE_CACHE: '/tmp/weihnachtswelt-node', ...process.env };
-child = spawn('nice', ['-n', '15', ...args], { cwd: process.env.INIT_CWD ?? process.cwd(), env, stdio: ['ignore', 'pipe', 'pipe'] });
+child = spawn('nice', ['-n', '15', ...args], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
 child.stdout.pipe(process.stdout);
 child.stderr.pipe(process.stderr);
 child.on('error', (e) => {

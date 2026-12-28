@@ -1,8 +1,8 @@
 import { nut, SHELL } from '../boats.ts';
-import { HUE, WARM, area, lampAt, line, pin, sheet, signAt, still, turn, windowAt } from '../kit.ts';
+import { moving, nothing, part, HUE, WARM, area, lampAt, line, pin, sheet, signAt, still, turn, windowAt } from '../kit.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
-import { BERTH, EDGE, PLANK, WAITING } from './masse.ts';
+import { EDGE, PLANK, WAITING } from './masse.ts';
 
 /* Was die Leute am Hafen zum Leben brauchen. Fuß bei y = 0, Schauseite nach +z. */
 
@@ -74,13 +74,10 @@ export const fuseBox = still({
   },
 });
 
-/** Planke zur Nussschale und ihre zwei Festmacher. Bezug ist die Mitte der Kaikante. */
-export const mooring = still({
-  name: 'Festmacher', area: area(4.8, 12.4, -1.2, 3, 0.9),
-  base: (g) => {
-    const x = PLANK.x - EDGE[0], z0 = PLANK.z0 - EDGE[2], z1 = PLANK.z1 - EDGE[2], b = BERTH[0] - EDGE[0];
-    for (const s of [-1, 1]) g.beam([x + s * 0.17, 0.03, z0], [x + s * 0.17, 0.35, z1], 0.16, s > 0 ? HUE.wood : 0xd2a870, { snow: 0.3 });
-    line(g, [[5.2, 0.42, -0.95], [b - 2.2, 0.3, 0.8], [b - 2.3, 0.35, 1.6]], 0.035, HUE.rope, { snow: 0 });
-    line(g, [[12, 0.42, -0.95], [b + 3, 0.3, 0.9], [b + 2.3, 0.4, 1.7]], 0.035, HUE.rope, { snow: 0 });
-  },
+/** Planke zur Nussschale. `aus` 1: liegt auf dem Rand des Boots, 0: hochgeklappt. Bezug ist die Mitte der Kaikante. */
+export const planke = moving<{ readonly aus: number }>({
+  name: 'Planke', area: area(PLANK.x - EDGE[0] - 0.7, PLANK.x - EDGE[0] + 0.7, -0.6, 1.4, 1.6),
+  base: (g) => { for (const s of [-1, 1]) g.box(0.12, 0.2, 0.2, PLANK.x - EDGE[0] + s * 0.42, 0, PLANK.z0 - EDGE[2], HUE.woodDark, { snow: 0.3 }); },
+  parts: [part({ name: 'brett', at: [PLANK.x - EDGE[0], 0.1, PLANK.z0 - EDGE[2]], base: (g) => { for (const s of [-1, 1]) g.beam([s * 0.17, 0, 0], [s * 0.17, 0.3, PLANK.z1 - PLANK.z0], 0.16, s > 0 ? HUE.wood : 0xd2a870, { snow: 0.3 }); }, detail: nothing })],
+  pose: ({ aus }) => ({ brett: { rx: (aus - 1) * 1.25 } }),
 });

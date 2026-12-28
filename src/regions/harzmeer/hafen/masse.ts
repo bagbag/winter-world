@@ -1,5 +1,6 @@
 import type { XZ } from '../../../core/path.ts';
 import type { V3 } from '../../model.ts';
+import { LIEGT } from '../fahrplan.ts';
 
 /** Kai: Breite entlang x, Tiefe nach −z, Oberkante bei y = 0 im Modell */
 export const QUAY = { length: 40, field: 8, depth: 11 } as const;
@@ -32,7 +33,7 @@ export const onRaft = (x: number, z: number): V3 => [RAFT[0] + x, RAFT[1], RAFT[
 export const GANGWAY: V3 = [20.25, EDGE[1], 85.1];
 export const GANGWAY_WIDTH = 2.1;
 /** „Bis hier“ an der Alten Kante, der Wand hinter dem Kai */
-export const MARK: V3 = [-4.4, EDGE[1] + 2.5, 75.01];
+export const MARK: V3 = [-4.4, EDGE[1] + 2.5, 74.7];
 
 /* ---------------------------------------------------------------- Leben */
 /** Höhe des Drehkranzes, davon zählt der Haken. `GROUNDED`: Die Last setzt gerade auf. */
@@ -46,11 +47,9 @@ export const LADDER = { foot: [CRANE[0], CRANE[2] - 2.4] as XZ, top: [CRANE[0], 
 export const HOPS: readonly XZ[] = [0, 1, 2, 3, 4].map((i) => [-13.2, EDGE[2] - 3.4 - i * 0.7]);
 /** „Zur halben Nuss“: Haus der Fährfrau an der Alten Kante */
 export const NUT_HOUSE = onQuay(-1.3, -9.4);
-/** Swantjes Nussschale liegt fest, Bug nach +x. Das Harz hält sie ruhig. */
-export const BERTH: V3 = [8, -6, 88.35];
-export const PLANK = { x: BERTH[0] + 1.5, z0: 85.75, z1: 87.05 } as const;
-/** Boden im Boot über dem Wasser */
-export const BILGE = 0.16;
+/** Liegeplatz der Nussschale am Kai, Bug nach +x */
+export const BERTH: V3 = [LIEGT.hafen[0], -6, LIEGT.hafen[1]];
+export const PLANK = { x: BERTH[0] + 0.1, z0: 85.75, z1: 87.05 } as const;
 /** Bank der Wartenden und Brett für die Mittagspause, Sitzhöhe 0,5 */
 export const WAITING = onQuay(-16.4, -3.8);
 export const BREAK_BOARD = onQuay(-6.6, -7.7);

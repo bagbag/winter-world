@@ -12,7 +12,8 @@ export type Pad = { readonly region: RegionKey; readonly x: number; readonly z: 
 const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y: number, soft = 8): Pad => ({ region, x, z, rx, rz, y, soft });
 export const pads: readonly Pad[] = [
   pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
-  pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
+  pad('buecherkuppen', -194, -164.5, 13, 7, 1.5, 5),
+  pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', -8, -117.2, 11.5, 5.2, 2.9, 5), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
   // Ebener Gipfel unter der Salzlampe: Ihr Holzfuß steht frei, kein Grat schneidet ihn.
   pad('gipsgebirge', 86, -206, 7.5, 6.5, 40, 5),
   pad('gipsgebirge', 31.5, -157, 5.5, 5.5, 8, 5), pad('gipsgebirge', 1.2, -193.1, 7.8, 5.9, 38.8, 5), pad('gipsgebirge', 150, -171.5, 6.5, 7, 9, 5),
@@ -50,7 +51,8 @@ function onLedge(ledge: Ledge, x: number, z: number, h: number): number {
   return clamp(h, y - over * BANK, y + over * lerp(WALL, OPEN, smooth(-0.3, 0.6, side / Math.max(near, 0.01))));
 }
 export type Ways = { readonly of: RegionHeight; /** Straßen mit Höhenprofil, Reihenfolge wie `landRoads` */ readonly roads: readonly Path[] };
-export function layWays(natural: RegionHeight, built: Built): Ways {
+/** `links`: Gleise auf Höhe 0, die vom Ring in die Stadt führen */
+export function layWays(natural: RegionHeight, built: Built, links: readonly Path[] = []): Ways {
   const flat = new Map([...built].map((key) => [key, pads.filter((p) => p.region === key)] as const));
   const joined: RegionHeight = (key, x, z) => {
     const bare = natural(key, x, z);
@@ -101,14 +103,14 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
       }
     }
   }
-  const nearRing = new Nearby([ring], 14), nearRoad = new Nearby(roads, 14), road = { d: 0, path: 0, i: 0 }, hit = { d: 0, path: 0, i: 0 };
+  const rails = [ring, ...links], nearRing = new Nearby(rails, 14), nearRoad = new Nearby(roads, 14), road = { d: 0, path: 0, i: 0 }, hit = { d: 0, path: 0, i: 0 };
   const creekX = Math.min(...creek.xs) - 5, creekEnd = Math.max(...creek.xs) + 5, creekZ = Math.min(...creek.zs) - 5, creekLow = Math.max(...creek.zs) + 5;
   const S = boundsOf('stadt'), M = boundsOf('harzmeer');
 
   const of: RegionHeight = (key, x, z) => {
     let h = joined(key, x, z);
     if (key === 'stadt' || !built.has(key)) return h;
-    const byRoad = nearRoad.find(x, z, road) && !landRoads[road.path]!.pencil, rail = nearRing.find(x, z, hit), byRail = rail && inSpan(ring.xs[hit.i]!, ring.zs[hit.i]!)?.kind !== 'tunnel';
+    const byRoad = nearRoad.find(x, z, road) && !landRoads[road.path]!.pencil, rail = nearRing.find(x, z, hit), byRail = rail && inSpan(rails[hit.path]!.xs[hit.i]!, rails[hit.path]!.zs[hit.i]!)?.kind !== 'tunnel';
     const byCreek = key === 'wollweiden' && x > creekX && x < creekEnd && z > creekZ && z < creekLow;
     if (!byRoad && !rail && !byCreek) return h;
     // Bis an die Stadtgrenze gleicht nichts an; der Damm beginnt erst dahinter.
@@ -117,9 +119,9 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
     const land = key === 'harzmeer' ? smooth(BLEND, 6, Math.min(x - M.x0, M.x1 - x)) : 1;
     if (free * land === 0) return h;
     if (byRoad) h = lerp(roads[road.path]!.ys[road.i]!, h, 1 - (1 - smooth(3.6, 13, road.d)) * free * land);
-    if (byRail) h = lerp(ring.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
+    if (byRail) h = lerp(rails[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);
     // Rinne für das Lesebändchen, nur unter dem Gleis
-    if (key === 'buecherkuppen' && nearRing.find(x, z, hit) && hit.d < 9) {
+    if (key === 'buecherkuppen' && nearRing.find(x, z, hit) && hit.path === 0 && hit.d < 9) {
       const under = smooth(9, 3.4, hit.d), { d } = ribbon.nearest(x, z);
       if (d < RIBBON_HALF + 1.6) h -= RIBBON_DIP * under * smooth(RIBBON_HALF + 1.6, RIBBON_HALF + 0.3, d);
     }

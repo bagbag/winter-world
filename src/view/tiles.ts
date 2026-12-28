@@ -83,7 +83,7 @@ export class Tiles {
     geometry.computeBoundingBox();
     // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
     geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
-    for (const a of Object.values(geometry.attributes)) {
+    for (const a of [...Object.values(geometry.attributes), geometry.index!]) {
       this.bytes += a.array.byteLength;
       // Die Kopie im Hauptspeicher wird nach dem Hochladen nicht mehr gebraucht.
       (a as THREE.BufferAttribute).onUpload(free);
@@ -164,6 +164,7 @@ export class Tiles {
     return this.list.map((t) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', t.mesh.geometry.getAttribute('position'));
+      g.setIndex(t.mesh.geometry.index);
       g.setDrawRange(0, Tiles.count(t, size));
       // Die Lagen werden nach dem Hochladen freigegeben; ohne eigene Hülle rechnet three sie neu aus leeren Daten.
       g.boundingSphere = t.mesh.geometry.boundingSphere;
@@ -198,7 +199,7 @@ export class Tiles {
  */
 export function graded(g: Geo, material: THREE.Material, receive = true, limit = 0.6): THREE.Mesh {
   const sorted = g.parts.map((p, i) => ({ p, key: weight(p) * (0.75 + 0.5 * scatter(i + 1)) })).sort((a, b) => b.key - a.key);
-  const geometry = bake(sorted.map((q) => q.p)), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
+  const geometry = bake(sorted.map((q) => q.p), false, true), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
   let n = 0;
   sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
   geometry.computeBoundingBox();

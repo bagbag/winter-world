@@ -5,7 +5,7 @@ import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
 import { gleite } from '../../gleiten.ts';
 import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
-import { haltZeit } from '../land/haltzeit.ts';
+import { haltZeit } from '../../haltzeit.ts';
 import { SPAN, bahn } from '../land/lage.ts';
 import { WERK, plan } from './plan.ts';
 
@@ -119,11 +119,11 @@ export const kran = perWorld('streichholzwald/saegewerk:kran', () => ({ halt: -I
 const RECHTZEITIG = 1;
 /** Steht der Lange Samstag in Span, dreht sie die Kurbel. */
 function* laden(p: Person, a: Acting, s: Stand | null): Script {
-  const w = a.world, lädt = () => haltZeit(w) >= 0;
+  const w = a.world, lädt = () => haltZeit(w, 'ort:span') >= 0;
   for (let i = 0; !a.over(p); i++) {
     // Kurz nachsehen: Der Zug wartet nicht, bis sie es merkt.
     for (const end = w.time + 40; w.time < end && !lädt() && !a.over(p); ) yield* a.stay(p, 0.2, WARTET[i % WARTET.length]!, 'steh', s!.face);
-    const seit = haltZeit(w);
+    const seit = haltZeit(w, 'ort:span');
     if (seit >= 0 && seit < RECHTZEITIG) kran(w).halt = w.time - seit;
     while (lädt() && !a.over(p)) yield* a.stay(p, 0.2, 'kurbelt Holz auf den Langen Samstag. Ein Streichholz nach dem anderen', 'arbeit', s!.face);
   }

@@ -2,7 +2,7 @@
 import { clamp, lerp, smooth } from '../core/math.ts';
 import { raw } from '../regions/map.ts';
 import { Nearby, TABLE, builtFrom, joinRegions, landRoads, layWays, regionAt, ring } from './table/index.ts';
-import { GRID, TOWN_GX, TOWN_GZ, TOWN_X, TOWN_Z, townHeightAt, townHeights } from './town.ts';
+import { GRID, LINK_IN, LINK_OUT, TOWN_GX, TOWN_GZ, TOWN_X, TOWN_Z, townHeightAt, townHeights } from './town.ts';
 
 /** Halbe Tischmaße */
 export const HALF_X = TABLE.x1, HALF_Z = TABLE.z1;
@@ -20,7 +20,7 @@ if (built.has('streichholzwald')) {
     if (d < 9) townHeights[k] = lerp(0, townHeights[k]!, smooth(0, 9, d));
   }
 }
-const ways = layWays(joinRegions(townHeightAt, built), built);
+const ways = layWays(joinRegions(townHeightAt, built), built, [LINK_IN.path, LINK_OUT.path]);
 /** Landstraßen mit Höhenprofil, Reihenfolge wie `landRoads` */
 export const roadsAcross = ways.roads;
 /** Höhe je Region, trennt an einer Kante die beiden Seiten */

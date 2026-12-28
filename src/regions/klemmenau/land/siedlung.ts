@@ -1,8 +1,7 @@
-import { makeRng } from '../../../core/math.ts';
 import { fichte, jungfichte } from '../../../view/flora/conifers.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
-import { C, DRY, bare, lit, slab, solder, turn, wire, type P2 } from '../umspannwerk/kit.ts';
+import { C, DRY, bare, lit, solder, turn, wire } from '../umspannwerk/kit.ts';
 import { FARBCODE } from '../umspannwerk/ringelhaus.ts';
 import { BEET, FESTBAUM_MASS, GÄRTEN, LINKS, PLATZ, RECHTS, TORWEITE, type Bauteil, type Fundstück, type Garten } from './lage.ts';
 
@@ -101,12 +100,4 @@ export function bauteil(g: Geo, { art, wert }: Bauteil): void {
   for (const s of [-1, 1]) g.box(1.3, 0.12, d + 0.4, s * (w / 2), -0.06, 0, 0xd2b45e, { snow: 0.2 }).box(0.62, h + 0.02, d + 0.03, s * (w / 2 - 0.3), 0.04, 0, C.zinn, { snow: 0.5 });
   g.box(w - 1.1, h, d, 0, 0.04, 0, r ? 0x1f2226 : 0xc9a06a, { snow: r ? 0.15 : 0.4 });
   if (r) [...String(wert)].forEach((n, i) => { for (const [x, z, a, b] of ZIFFER[Number(n)]!) g.box(a, 0.02, b, (i - 1) * 0.72 + x, h + 0.04, z, C.creme, DRY); });
-}
-/** Liegender Schwingquarz: ein silberner Becher mit rundem Rand */
-export function quarz(g: Geo): void {
-  const oval = (w: number, r: number): P2[] => Array.from({ length: 18 }, (_, i): P2 => { const a = (i / 18) * Math.PI * 2; return [Math.cos(a) * r + (Math.cos(a) > 0 ? 1 : -1) * (w / 2 - r), Math.sin(a) * r]; });
-  slab(g, 'quarzfuß', oval(6.4, 1.2), 0.22, 0, 0, 0, C.zinnDunkel, { rx: -Math.PI / 2, snow: 0.6 });
-  slab(g, 'quarz', oval(5.8, 0.95), 1.7, 0, 0.2, 0, C.alu, { rx: -Math.PI / 2, snow: 0.45 });
-  const rng = makeRng(77);
-  for (let i = 0; i < 9; i++) g.box(0.2 + rng() * 0.12, 0.02, 0.5, -1.6 + i * 0.4, 1.9, 0.1, 0x6f777e, DRY);
 }

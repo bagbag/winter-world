@@ -19,7 +19,7 @@ import { Ticket } from './ticket.ts';
 
 const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'] } as const;
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
-const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['messing', 'Messing darf man anfassen.']] as const;
+const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Messing darf man anfassen.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
 
 /** Was eine Oberfläche der nächsten hinterlässt, wenn die Sprache wechselt */
@@ -43,7 +43,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = rest?.also ?? [];
   if (rest) sel = rest.sel;
   let panel: PanelName | null = null, opener: HTMLElement | null = null, started = rest?.started ?? false, calm = false, news = rest?.news ?? false;
-  let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
+  let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), acted = last, nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
 
   const ui: Ui = {
     world, view, sound, memory, credits: host.credits,
@@ -71,7 +71,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       photo.start();
     },
     film: () => {
-      if (view.mode().kind !== 'film' && view.chapters().length) {
+      if (view.mode().kind !== 'film' && view.episodes().length) {
         open(null);
         folge.openWall();
       } else view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
@@ -110,7 +110,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   const left = h('div', { class: 'links' }, slips.el, ticket.el);
   const begin = (loud: boolean) => {
     started = true;
-    last = performance.now();
+    last = acted = performance.now();
     hintAt = last + 8000;
     start.inert = true;
     // Die Fahrkarte wird gelocht, dann geht es los.
@@ -122,7 +122,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (!memory.film.begun) folge.start();
     tick();
   };
-  const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
+  const told = host.away && world.papers()[0]?.items.find((i) => i.story && i.text.length < 120)?.text;
+  const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), host.away ? h('p', {}, h('span', {}, host.away), ...(told ? [h('span', { class: 'derweil' }, ' ', told)] : [])) : h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
     h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => begin(true) }, drawing(icon('ton')), h('span', {}, 'Herantreten')), h('button', { type: 'button', class: 'druck', onclick: () => begin(false) }, drawing(icon('stumm')), h('span', {}, 'Leise herantreten'))),
     !!ui.language && h('div', { class: 'sprachen' }, ...languages(ui.language, ['de', 'en'], 'druck').map((q) => q.b)));
   root.classList.add('stellpult');
@@ -173,6 +174,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       attr(plate, 'aria-label', TITLES[p][0]);
       inner.replaceChildren(q.el);
       inner.scrollTop = 0;
+      if (p === 'karte') learn('karte');
       panel = p;
       plate.dataset.art = p;
       plate.hidden = false;
@@ -242,7 +244,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (e.kind === 'gewählt') choose(e.ref, e.also);
       else if (e.kind === 'gesehen') found(e.ref);
       else if (e.kind === 'art') {
-        if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, performance.now() + 8000);
+        if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, (acted = performance.now()) + 8000);
         if ((e.mode.kind === 'foto' || e.mode.kind === 'folge') && panel) open(null);
         followed = performance.now();
         slips.clearCaption();
@@ -251,7 +253,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
         measure();
       } else if (e.kind === 'einstellung') {
         if (memory.prefs.captions && started && hidden === 'nein' && !sel && !panel) slips.film(e.about, e.text);
-      } else if (e.kind === 'antwort') {
+      } else if (e.kind === 'ansage') slips.say({ text: `Nächster Halt: ${e.stop}` });
+      else if (e.kind === 'antwort') {
         const t = e.thing && world.atlas.things.find((q) => q.id === e.thing), words = e.answer.text ?? '';
         if (!t) {
           if (words) slips.say({ text: words });
@@ -278,7 +281,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (memory.sealed()) return;
       if (e.kind === 'zeitung') news = true;
       else if (e.kind === 'geschichte') news ||= !!memory.book.met.includes(e.story);
-      else if (e.kind === 'geschehen' && e.on && performance.now() < surprised) {
+      // Der rote Knopf löst nur Seltenes aus. Was in den Gegenden ohnehin beginnt, soll ihm den Zettel nicht wegnehmen.
+      else if (e.kind === 'geschehen' && e.on && performance.now() < surprised && (e.what.region === 'region:stadt' || e.what.weight >= 8)) {
         surprised = 0;
         slips.say({ text: `${e.what.text}.`, sec: 9, go: e.what.at });
       }
@@ -346,6 +350,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   };
   function wake(e?: Event): void {
     last = performance.now();
+    // Wer nur die Maus bewegt, sucht vielleicht gerade und soll den Hinweis bekommen.
+    if (e && (e.type !== 'pointermove' || (e as PointerEvent).buttons)) acted = last;
     if (e?.type === 'pointerdown' && (root.dataset.ruhe !== undefined || root.dataset.weg === 'ganz')) {
       root.dataset.schlaf = '';
       clearTimeout(drowsy);
@@ -376,6 +382,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     const now = performance.now(), m = view.mode(), c = world.clock();
     root.style.setProperty('--dunkel', `${Math.round(c.night * 100)}%`);
     const p = world.papers()[0];
+    // Beim allerersten Besuch ist noch nichts neu: Die Zeitung von heute gilt als bekannt.
+    if (p && !memory.sealed() && !memory.book.read) memory.setBook({ read: paperKey(p) });
     if (p && !memory.sealed() && paperKey(p) !== memory.book.read && !(panel === 'heft')) news = true;
     if (panel === 'heft') news = false;
     const isPhoto = m.kind === 'foto';
@@ -409,7 +417,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     }
     const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
-    if (now > hintAt && now - last > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
+    if (now > hintAt && now - acted > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
       const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
       hintAt = hint ? now + 20_000 : Infinity;
       if (hint) {

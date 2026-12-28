@@ -14,17 +14,23 @@ export type MastPlatz = { readonly art: MastArt; readonly x: number; readonly y:
 /** Aufhängepunkte eines aufgestellten Mastes */
 export const hakenVon = (m: MastPlatz): V3[] => HAKEN[m.art].map(([x, y, z]) => [m.x + x * Math.cos(m.ry) + z * Math.sin(m.ry), m.y + y, m.z - x * Math.sin(m.ry) + z * Math.cos(m.ry)]);
 
-/** Durchhängender Kupferdraht. Ohne Angabe hängt er ein Achtzehntel der Spannweite durch. Unter 0,07 Stärke flimmert er aus der Ferne. */
+/** Punkt bei `t` 0…1 auf einem durchhängenden Draht. Ohne Angabe hängt er ein Achtzehntel der Spannweite durch. */
+export const amDraht = (a: V3, b: V3, t: number, sag = Math.hypot(b[0] - a[0], b[2] - a[2]) / 18): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+/** Durchhängender Kupferdraht. Unter 0,07 Stärke flimmert er aus der Ferne. */
 export function draht(g: Geo, a: V3, b: V3, o: { readonly sag?: number; readonly r?: number; readonly n?: number } = {}): void {
-  const l = Math.hypot(b[0] - a[0], b[2] - a[2]), sag = o.sag ?? l / 18, n = o.n ?? Math.max(4, Math.min(10, Math.round(l / 3)));
-  const p = Array.from({ length: n + 1 }, (_, i): V3 => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
+  const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = o.n ?? Math.max(4, Math.min(10, Math.round(l / 3)));
+  const p = Array.from({ length: n + 1 }, (_, i) => amDraht(a, b, i / n, o.sag));
   wire(g, p, o.r ?? 0.07, C.kupferHell, n, 4, { snow: 0, glow: 0.05 });
 }
-/** Spannt zwischen zwei Reihen von Haken. Paart so, dass sich die Drähte nicht kreuzen; überzählige bleiben frei. */
-export function spanne(g: Geo, a: readonly V3[], b: readonly V3[], o?: Parameters<typeof draht>[3]): void {
+/** Welche Haken zweier Reihen ein Draht verbindet: so, dass sich keine kreuzen. Überzählige bleiben frei. */
+export function paare(a: readonly V3[], b: readonly V3[]): (readonly [V3, V3])[] {
   const n = Math.min(a.length, b.length), A = a.slice(0, n), B = b.slice(0, n), len = (q: readonly V3[]) => A.reduce((s, p, i) => s + Math.hypot(p[0] - q[i]![0], p[2] - q[i]![2]), 0);
   const R = [...B].reverse(), to = len(R) < len(B) ? R : B;
-  A.forEach((p, i) => draht(g, p, to[i]!, o));
+  return A.map((p, i) => [p, to[i]!]);
+}
+/** Spannt zwischen zwei Reihen von Haken. */
+export function spanne(g: Geo, a: readonly V3[], b: readonly V3[], o?: Parameters<typeof draht>[3]): void {
+  for (const [p, q] of paare(a, b)) draht(g, p, q, o);
 }
 /** Drähte über eine ganze Mastreihe */
 export function leitung(g: Geo, m: readonly MastPlatz[]): void {

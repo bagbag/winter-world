@@ -1,5 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import { clamp } from '../../../core/math.ts';
+import { STOLLENLAMPEN } from '../../../view/table/roehren.ts';
 import { BACK, GH, GW, HH, HORCHT, HW, bruchwand, stablampen, truemmer } from './kammer.ts';
 import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2 } from './kit.ts';
 
@@ -50,7 +51,7 @@ export const stollen: Model<StollenState> = {
     g.box(ROHR, 4.3, 0.2, 0, -0.1, TZ - 1.65, 0x9a7f80, MAUER);
     g.box(ROHR, 0.2, 3.2, 0, 4.1, TZ, 0x8a7072, MAUER);
     g.box(ROHR, 0.05, 3.2, 0, -0.03, TZ, 0x6b5b5e, { snow: 0, stuff: 'stein' });
-    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 6; g.ball(0.13, x, 3.1, TZ - 1.42, 0xffdf9e, { snow: 0, glow: -3 }, 8); for (const k of [-1, 1]) g.box(0.32, 0.05, 0.26, x, 3.07 + k * 0.19, TZ - 1.42, 0x2f2a26, DRY); }
+    for (const x of STOLLENLAMPEN.x) { const { y, z } = STOLLENLAMPEN; g.ball(0.13, x, y, TZ + z, 0xffdf9e, { snow: 0, glow: -3 }, 8); for (const k of [-1, 1]) g.box(0.32, 0.05, 0.26, x, y - 0.03 + k * 0.19, TZ + z, 0x2f2a26, DRY); }
     // Trennwand zur Kammer: davor liegt die Rückplatte der Bruchwand, dahinter fährt der Zug.
     slab(g, [[-ROHR / 2, -0.1], [ROHR / 2, -0.1], [ROHR / 2, 4.2], [-ROHR / 2, 4.2]], 0.16, 0, 0, BACK - 0.34, 0x9a7f80, { ...MAUER, holes: [bogen(GW, GH)] });
     // Die Trennwand steht enger als der Bogen: Eine Stirnwand schließt den Schlitz daneben.

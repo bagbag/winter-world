@@ -4,12 +4,16 @@ import { AMTSWEG, BANK, BODEN, DOSE, GRATWEG, LAMPE, LAMPENWEG, LEUCHTEN, SCHALT
 
 const mitte = (a: number, b: number): number => (a + b) / 2, inner = <T>(p: readonly T[]): readonly T[] => p.slice(1, -1);
 
+/** Am Schalter von allen Seiten, oben an der Lampe rundum */
+const knipsen = [...[-1, 1].map((s) => ({ x: SCHALTER.x, y: SCHALTER.y + 1.9, z: SCHALTER.z + s * 2.1 })), ...[0, 1, 2, 3].map((i) => ({ x: LAMPE.x + 7.6 * Math.sin((i * Math.PI) / 2), y: LAMPE.y + 7, z: LAMPE.z + 7.6 * Math.cos((i * Math.PI) / 2) }))];
+
 /** Das Land zwischen den Orten: Was der Stollen fördert, liegt auf den Wegen und leuchtet auf dem Gipfel. */
 export const plan = {
   places: [
     place('salzlampe', 'Die Salzlampe', 'Der Gipfel ist aus Salz und hat ein Kabel. Abends geht er an.', 'berg', [LAMPE.x, LAMPE.y + 9, LAMPE.z], 1, 40),
     place('schnurschalter', 'Schalter für den Berg', 'Zum Einschalten bitte zu zweit springen.', 'schild', [SCHALTER.x, SCHALTER.y + 1, SCHALTER.z], 2, 20),
   ],
+  things: [{ kind: 'griff', id: 'ding:bergschalter', place: 'ort:schnurschalter', name: 'Schalter für den Berg', verb: 'Den Berg anknipsen', sign: 'schild', at: knipsen[1]!, also: [knipsen[0]!, ...knipsen.slice(2)], reach: 3, brass: false }],
   blocks: [
     { x: LAMPE.x, z: LAMPE.z, ry: 0, w: LAMPE.fuss * 1.8, d: LAMPE.fuss * 1.8, base: LAMPE.y - 3, top: 23.5, solid: true },
     { x: DOSE.x, z: DOSE.z - 1.6, ry: 0, w: DOSE.w, d: 4, top: 7, solid: true },

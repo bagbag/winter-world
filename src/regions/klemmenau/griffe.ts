@@ -1,0 +1,18 @@
+import type { Griffe } from '../contract.ts';
+import { EIGEN, katze } from './dienst.ts';
+import { TAKTGEBER } from './land/lage.ts';
+
+export const griffe: Griffe = {
+  // Aus geht es von Hand. Wieder an macht es Ohmke, wie nach jedem Ausfall.
+  'ding:hauptschalter': {
+    sekunden: 3, weit: 30,
+    nein: (w) => (katze(w) >= 0 ? 'Psst. Erst wenn die Katze wieder weg ist.' : null),
+    tut: (w) => { w.power.failed[EIGEN] = true; },
+    sagt: (_, { mal }) => (mal > 2 ? 'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.' : mal > 1 ? 'Klack! Dunkler wird es nicht. Ohmke kommt gleich.' : 'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.'),
+  },
+  [TAKTGEBER]: {
+    sekunden: 5, weit: 30,
+    nein: (w) => (katze(w) >= 0 ? 'Psst. Er schaut gerade der echten Katze zu.' : w.power.level[EIGEN]! < 0.5 ? 'Er schläft. Ohne Strom hat er keinen Takt.' : null),
+    sagt: (_, { mal }) => (mal > 5 ? 'Miau, miau, miau! Jetzt ist es bestimmt schon viel später.' : mal > 2 ? 'Er hüpft. Im Takt, versteht sich.' : 'Miau! Das heißt: genau jetzt.'),
+  },
+};

@@ -35,6 +35,16 @@ const line = (...p: XZ[]): XZ[] => spline(p, false, 16);
 /** Halbe Fahrbahnbreite wie in der Stadt */
 export const ROAD_HALF = 2.4;
 export type Road = { readonly id: string; readonly path: Path; /** nur aufgezeichnet, auch wenn die Region gebaut ist */ readonly pencil?: boolean };
+/** Kehre am Ende eines Straßenstücks: eine Schleife rechts neben der Fahrbahn, vorn steht man zurück, wo man herkam. */
+function turn(way: Path): Path {
+  const o = way.at(way.len, pose());
+  return new Path(line(...([[0, 0], [4.5, 0.2], [9, 1.2], [11.5, 5], [9.5, 9], [5, 9.5], [1.5, 6], [0, 0]] as const).map(([f, r]): XZ => [o.x + o.dx * f - o.dz * r, o.z + o.dz * f + o.dx * r])));
+}
+/** Landstraße, die bei `s` eine Kehre hat. Dahinter geht sie als stille Stichstraße weiter. */
+function turning(id: string, name: string, path: Path, s: number): readonly Road[] {
+  const way = path.offset(0, 0, s);
+  return [{ id, path: way }, { id: `kehre-${id}`, path: turn(way) }, { id: name, path: path.offset(0, s) }];
+}
 /** Von den beiden Wendeschleifen der Stadt in jede Landregion. Die ersten Meter liegen auf unverändertem Stadtboden. */
 export const landRoads: readonly Road[] = [
   { id: 'wald', path: new Path(line([-94, -5], [-107, -5], [-120, -5], [-134, -5], [-158, -2], [-178, 1], [-204, 8], [-226, 13])) },
@@ -42,9 +52,9 @@ export const landRoads: readonly Road[] = [
   { id: 'nord', path: new Path(line([-214, -111], [-190, -118], [-155, -122], [-116, -119], [-70, -110], [-20, -106], [24, -112], [60, -114], [104, -112], [150, -108], [204, -109], [250, -113])) },
   { id: 'nordost', path: new Path(line([250, -113], [264, -98], [267, -75], [267.5, -44], [267.5, -14], [266, -3.5], [260, 1.6], [254, 2])) },
   { id: 'ost', path: new Path(line([100, 8], [111, 8], [120, 8], [136, 8], [170, 6], [214, 2], [254, 2])) },
-  { id: 'südost', path: new Path(line([254, 2], [250.2, 14], [250, 30], [252, 75], [250, 104], [252, 128])) },
+  ...turning('südost', 'rathausweg', new Path(line([254, 2], [250.2, 14], [250, 30], [252, 75], [250, 104], [252, 128])), 118),
   { id: 'allee', path: new Path(line([252, 128], [252, 152], [262, 172], [300, 172], [340, 172])), pencil: true },
-  { id: 'südwest', path: new Path(line([-226, 13], [-240, 38], [-236, 75], [-222, 100], [-214, 118], [-214, 138])) },
+  ...turning('südwest', 'spinnweg', new Path(line([-226, 13], [-240, 38], [-236, 75], [-222, 100], [-214, 118], [-214, 138])), 84),
 ];
 /** Straße kreuzt Ring; in der Ortskarte fehlt hier niemals die Schranke. */
 export type RingCrossing = { readonly road: string; readonly sRoad: number; readonly sRing: number; readonly x: number; readonly z: number };

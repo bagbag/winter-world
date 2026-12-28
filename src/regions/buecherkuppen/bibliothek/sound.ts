@@ -1,12 +1,17 @@
+import { strike } from '../../../audio/cues.ts';
 import { bell, mixed, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { manned, spot } from '../../hear.ts';
-import { STAND } from './masse.ts';
+import { STAND, STARTHEBEL } from './masse.ts';
 import { laeutet, schulglocke } from './zustand.ts';
 
 /** Bibliothek: Wer hier lauter ist als Papier, wird angesehen. */
 export const sound: SoundPlan = {
   kinds: { hofglocke: bell('gong', 0.55, 1.35), lesepult: mixed(seldom('papier', 0.13, [3, 10], [1, 1.2]), seldom('knarren', 0.05, [12, 30], [0.9, 1.1])) },
+  cues: {
+    // Der Hebel knarrt, das Gummi schnalzt, das Papier rauscht davon.
+    'ding:flieger': (s) => void strike(s, spot(STAND.fliegerrampe, STARTHEBEL.x, 1, STARTHEBEL.z), 10, 160, [['knarren', 0, 0.3, 1.6], ['papier', 0.7, 0.5, 1.3], ['papier', 1.1, 0.3, 1.7]]),
+  },
   sounds: () => [
     { id: 'bibliothek/kamin', kind: 'öfchen', at: spot(STAND.bibliothek, -2.9, 1, -3.4), near: 6, reach: 34 },
     { id: 'bibliothek/pult', kind: 'lesepult', at: spot(STAND.bibliothek, 3.35, 1.4, 1.75), near: 6, reach: 34, level: manned('buecherkuppen/bibliothek:pult') },

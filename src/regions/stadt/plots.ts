@@ -8,7 +8,8 @@ export const plots: readonly Plot[] = [
   plot('stadt/werkstatt', 'Geschenkefabrik', 'Werkstatt', { triangles: 450_000, near: 300_000, moving: 0, calls: 40, lamps: 40, people: 25, ms: 0.8 }, [[-118, -60, 56, 75]]),
   // Vier eingerichtete Räume hinter Glas, dazu Bahnsteig und Gepäck aus der Nähe.
   plot('stadt/bahnhof', 'Bahnhof', 'Marktviertel', { ...mittel, near: 85_000, triangles: 100_000 }, [[-31.5, 4, 38.4, 47]], { bahnhof: [-12, 39.4] }),
-  plot('stadt/bauhof', 'Bauhof', 'Marktviertel', mittel, [[-42, 18, 51.5, 61]]),
+  // Die Halle hat zwei Schauseiten: vorn die Straße, hinten das Gleis.
+  plot('stadt/bauhof', 'Bauhof', 'Marktviertel', { ...mittel, near: 47_000 }, [[-42, 18, 51.5, 61]]),
   // Die Kirche ist innen voll eingerichtet. Gezeichnet wird das nur, wenn man durch die offene Tür hineinsieht.
   plot('stadt/altstadt', 'Altstadt', 'Marktviertel', { ...mittel, near: 72_000, triangles: 105_000, people: 40 }, [
     [-29, -15, -31, -10.6], [-63, -30.8, -46, -9.2], [-30.8, -28.7, -31, -9.2], [-49, -31.6, 9, 33.5], [-31.5, 5.4, 16.6, 34], [5.4, 24, 25.1, 34], [3.5, 33, -31, -12.7], [16.5, 24, -12.6, 3],

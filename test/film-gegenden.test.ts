@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert und filmt lange
 import { test } from 'node:test';
 import { halves, play } from './film-gegenden-welt.ts';
 

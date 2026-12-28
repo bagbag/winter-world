@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert ganze Tage
 import { test } from 'node:test';
 import { abstand } from './elves-welt.ts';
 

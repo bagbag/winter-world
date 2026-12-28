@@ -1,3 +1,4 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, mixed, seldom } from '../../../audio/kinds.ts';
 import { hours } from '../../../audio/sources.ts';
 import type { SoundPlan } from '../../contract.ts';
@@ -32,6 +33,10 @@ export const sound: SoundPlan = {
         was = f.drive;
       };
     },
+  },
+  // Das Schnaufen folgt dem Hub von selbst. Dazu kommen der Stoß, das Knistern und beim dritten Mal die Funken.
+  cues: {
+    'ding:blasebalg': (s, mal) => strike(s, spot(foot('blasebalg'), 0, 2, 0), 12, 80, [['zisch', 0, 0.3, 0.55], ['knarren', 0.02, 0.25, 0.7], ['knistern', 0.3, 0.3, 0.8], ...(mal % 3 ? [] : [['knistern', 0.25, 0.4, 1.2], ['wumms', 0.2, 0.25, 1.2]] as const)]),
   },
   sounds: () => [
     { id: 'ofen/feuer', kind: 'großfeuer', at: spot(foot('ofen'), 0, 5, 0), near: 12, reach: 80, level: (w) => werk(w).glut },

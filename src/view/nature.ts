@@ -4,7 +4,7 @@ import {
 } from '../world/layout.ts';
 import { plans } from '../regions/all-plans.ts';
 import { plots } from '../regions/all-plots.ts';
-import { imWeg } from '../regions/streichholzwald/wald.ts';
+import { amBogen, imWeg } from '../regions/streichholzwald/wald.ts';
 import { distanceTo, landRoads, ring } from '../world/table/index.ts';
 import { built } from '../world/terrain.ts';
 import { wayDist } from '../world/walkway.ts';
@@ -53,8 +53,8 @@ export function plantTrees(): Tree[] {
     const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
-  // Diese acht stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor, die am Westrand auf Ring, Waldstraße und Umladehalle. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
+  // Diese acht stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor, die am Westrand auf Ring, Bögen, Waldstraße und Umladehalle. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
   // Ebenso fällt weg, was mit den unteren Ästen über einem Fußweg hängt.
   const wood = built.has('streichholzwald'), hall = plots.find((p) => p.id === 'streichholzwald/kragenknopf')!;
-  return out.filter((t) => wayDist(t.x, t.z) > 1.3 * t.s && !(wood && (ring.nearest(t.x, t.z).d < 3.6 || landRoads[0]!.path.nearest(t.x, t.z).d < 4.9 || hall.ground.some((b) => distanceTo(b, t.x, t.z) < 1.2))) && !(plans.streichholzwald && imWeg(t.x, t.z)) && ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
+  return out.filter((t) => !amBogen(t.x, t.z) && wayDist(t.x, t.z) > 1.3 * t.s && !(wood && (ring.nearest(t.x, t.z).d < 3.6 || landRoads[0]!.path.nearest(t.x, t.z).d < 4.9 || hall.ground.some((b) => distanceTo(b, t.x, t.z) < 1.2))) && !(plans.streichholzwald && imWeg(t.x, t.z)) && ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
 }

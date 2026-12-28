@@ -79,7 +79,7 @@ export const life: Life = {
     {
       name: 'Glasbläserin Perle', home: 'schachtel', coat: 0.6, hat: 0.4, day: [
         { hour: 11, text: 'frühstückt. Andere essen gerade zu Mittag', at: 'heim' },
-        { hour: 13.4, text: 'geht durch die Allee und haucht eine Kugel an', visit: `${ID}:hauch` },
+        { hour: 13.4, text: 'geht durch die Allee und haucht eine Kugel an', unterwegs: true, visit: `${ID}:hauch` },
         { hour: 14.1, text: 'bläst Kugeln', visit: PFEIFE },
         { hour: 22, text: 'schaut zum Leuchtturm', visit: `${ID}:fernrohr` },
         { hour: 23.7, text: 'schläft und träumt rund', at: 'heim', asleep: true },
@@ -88,7 +88,7 @@ export const life: Life = {
     {
       name: 'Malgehilfe Tupfer', home: 'schachtel', coat: 0.93, hat: 0.13, day: [
         { hour: 9, text: 'rührt Farbe an', at: 'heim' },
-        { hour: 12, text: 'vertritt sich die Beine', visit: ['schauen', 'sitzen'] },
+        { hour: 12, text: 'vertritt sich die Beine', unterwegs: true, visit: ['schauen', 'sitzen'] },
         { hour: 15, text: 'bemalt Kugeln', visit: TELLER },
         { hour: 22.6, text: 'schläft', at: 'heim', asleep: true },
       ],
@@ -97,17 +97,17 @@ export const life: Life = {
       name: 'Laternenputzerin Blank', home: 'schachtel', coat: 0.14, hat: 0.6, day: [
         { hour: 6.8, text: 'putzt die Laternen', visit: `${ID}:laternen` },
         { hour: 10, text: 'spült die Lappen aus', at: 'heim' },
-        { hour: 13, text: 'hat frei und schaut trotzdem nach oben', visit: ['schauen', 'sitzen'] },
-        { hour: 16.2, text: 'macht die Abendrunde', visit: `${ID}:laternen` },
+        { hour: 13, text: 'hat frei und schaut trotzdem nach oben', unterwegs: true, visit: ['schauen', 'sitzen'] },
+        { hour: 16.2, text: 'macht die Abendrunde', unterwegs: true, visit: `${ID}:laternen` },
         { hour: 20.5, text: 'schläft', at: 'heim', asleep: true },
       ],
     },
     {
       name: 'Murmel', kind: 'kind', home: 'schachtel', coat: 0.33, hat: 0.02, day: [
         { hour: 8, text: 'sucht den zweiten Handschuh', at: 'heim' },
-        { hour: 9, text: 'ist draußen', visit: ['spielen', 'schauen'] },
+        { hour: 9, text: 'ist draußen', unterwegs: true, visit: ['spielen', 'schauen'] },
         { hour: 12.5, text: 'isst Suppe', at: 'heim' },
-        { hour: 14, text: 'ist draußen', visit: ['spielen', 'schauen'] },
+        { hour: 14, text: 'ist draußen', unterwegs: true, visit: ['spielen', 'schauen'] },
         { hour: 19.5, text: 'schläft', at: 'heim', asleep: true },
       ],
     },
@@ -115,7 +115,7 @@ export const life: Life = {
       name: 'Packer Watte', home: 'sechserpack', coat: 0.1, hat: 0.35, day: [
         { hour: 7, text: 'zieht die Filzhandschuhe an', at: 'heim' },
         { hour: 9, text: 'packt', visit: `${ID}:packen` },
-        { hour: 17, text: 'sieht nach der zwölften Mulde', visit: `${ID}:ei` },
+        { hour: 17, text: 'sieht nach der zwölften Mulde', unterwegs: true, visit: `${ID}:ei` },
         { hour: 18, text: 'sitzt vor der Tür', visit: `${ID}:hausbank` },
         { hour: 21.5, text: 'schläft wie in Watte', at: 'heim', asleep: true },
       ],
@@ -124,10 +124,10 @@ export const life: Life = {
     {
       name: 'Opa Henkel', home: 'henkeltasse', coat: 0.62, hat: 0.62, day: [
         { hour: 6.8, text: 'bürstet die alte Schaffnermütze', at: 'heim' },
-        { hour: 8.6, text: 'geht zum Halt. Dienst hat er keinen mehr, pünktlich ist er trotzdem', visit: `${ID}:haltebank` },
+        { hour: 8.6, text: 'geht zum Halt. Dienst hat er keinen mehr, pünktlich ist er trotzdem', unterwegs: true, visit: `${ID}:haltebank` },
         { hour: 12, text: 'isst zu Mittag. Abfahrt war zwölf Uhr null', at: 'heim' },
-        { hour: 14.3, text: 'geht mit Krümel zum Frühling', visit: `${ID}:frühling` },
-        { hour: 16.2, text: 'sieht nach, ob der Nachmittagszug kommt', visit: `${ID}:haltebank` },
+        { hour: 14.3, text: 'geht mit Krümel zum Frühling', unterwegs: true, visit: `${ID}:frühling` },
+        { hour: 16.2, text: 'sieht nach, ob der Nachmittagszug kommt', unterwegs: true, visit: `${ID}:haltebank` },
         { hour: 19, text: 'liest Krümel den Fahrplan vor. Er kann ihn auswendig', at: 'heim' },
         { hour: 21.4, text: 'schläft im Takt der Schienen', at: 'heim', asleep: true },
       ],
@@ -135,11 +135,11 @@ export const life: Life = {
     {
       name: 'Krümel', kind: 'kind', home: 'henkeltasse', coat: 0.12, hat: 0.5, day: [
         { hour: 7.4, text: 'rutscht am Tassenrand hinunter zum Frühstück', at: 'heim' },
-        { hour: 9.2, text: 'geht Schaffner spielen', visit: `${ID}:schaffner` },
-        { hour: 10.4, text: 'sucht Murmel', visit: ['spielen', 'schauen'] },
+        { hour: 9.2, text: 'geht Schaffner spielen', unterwegs: true, visit: `${ID}:schaffner` },
+        { hour: 10.4, text: 'sucht Murmel', unterwegs: true, visit: ['spielen', 'schauen'] },
         { hour: 12, text: 'isst Suppe aus einer Tasse in einer Tasse', at: 'heim' },
-        { hour: 14.3, text: 'zieht Opa Henkel zum Frühling', visit: `${ID}:frühling` },
-        { hour: 15.6, text: 'ist draußen', visit: ['spielen', 'schauen'] },
+        { hour: 14.3, text: 'zieht Opa Henkel zum Frühling', unterwegs: true, visit: `${ID}:frühling` },
+        { hour: 15.6, text: 'ist draußen', unterwegs: true, visit: ['spielen', 'schauen'] },
         { hour: 19, text: 'hört den Fahrplan bis zum letzten Halt', at: 'heim' },
         { hour: 20, text: 'schläft', at: 'heim', asleep: true },
       ],
@@ -147,10 +147,10 @@ export const life: Life = {
     {
       name: 'Gärtnerin Kirsch', home: 'blumentopf', coat: 0.3, hat: 0.95, day: [
         { hour: 6.4, text: 'streckt sich. Im Topf wächst man, sagt sie', at: 'heim' },
-        { hour: 8.2, text: 'geht den Frühling gießen', visit: `${ID}:gießen` },
+        { hour: 8.2, text: 'geht den Frühling gießen', unterwegs: true, visit: `${ID}:gießen` },
         { hour: 11.6, text: 'isst Radieschen aus dem Vorgarten', at: 'heim' },
-        { hour: 14, text: 'geht noch einmal gießen', visit: `${ID}:gießen` },
-        { hour: 17, text: 'schaut, wie es dem Winter geht', visit: ['schauen', 'sitzen'] },
+        { hour: 14, text: 'geht noch einmal gießen', unterwegs: true, visit: `${ID}:gießen` },
+        { hour: 17, text: 'schaut, wie es dem Winter geht', unterwegs: true, visit: ['schauen', 'sitzen'] },
         { hour: 20.6, text: 'schläft und keimt', at: 'heim', asleep: true },
       ],
     },

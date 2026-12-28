@@ -55,8 +55,8 @@ const cliffs = (built: Built) => BORDERS.filter((b) => isCliff(b.first, b.second
 /** Alle Kanten als Teile von je höchstens 20 Einheiten Länge. `of` liefert die Höhe beider Seiten. */
 export function buildEdges(g: Geo, of: RegionHeight, built: Built, openings: readonly Opening[] = []): void {
   const rng = makeRng(77), step = 1;
-  /** Kante von a nach b (achsenparallel), oben `high`, unten `low`; Normale zeigt zur tiefen Seite */
-  const wall = (axis: 'x' | 'z', at: number, from: number, to: number, n: readonly [number, number, number], own: (t: number) => RegionKey, high: (t: number) => number, low: (t: number) => number, foot: (t: number) => RegionKey | null) => {
+  /** Kante von a nach b (achsenparallel), oben `high`, unten `low`; Normale zeigt zur tiefen Seite. `calm` tönt weich statt je Streifen: Rund um den Tisch gäbe das ein Gitter. */
+  const wall = (axis: 'x' | 'z', at: number, from: number, to: number, n: readonly [number, number, number], own: (t: number) => RegionKey, high: (t: number) => number, low: (t: number) => number, foot: (t: number) => RegionKey | null, calm = false) => {
     for (let s = from; s < to - 1e-6; s += 20) {
       const e = Math.min(to, s + 20), strip = new Strip();
       for (let t = s; t < e - 1e-6; t += step) {
@@ -71,7 +71,7 @@ export function buildEdges(g: Geo, of: RegionHeight, built: Built, openings: rea
         if (ha - la < 0.45 && hb - lb < 0.45) continue;
         const key = own(mid), layers = built.has(key) ? LAYERS[key] : PLY, hole = axis === 'z' ? openings.find((o) => o.z === at && mid > o.x0 && mid < o.x1) : undefined;
         const put = (a0: number, a1: number, b0: number, b1: number, color: number) => {
-          if (a1 - a0 > 0.001 || b1 - b0 > 0.001) strip.quad(a, b, [a0, a1, b0, b1], n, color, 0.9 + rng() * 0.18);
+          if (a1 - a0 > 0.001 || b1 - b0 > 0.001) strip.quad(a, b, [a0, a1, b0, b1], n, color, calm ? 0.98 + 0.05 * Math.sin(mid * 0.23) + 0.03 * Math.sin(mid * 0.71) : 0.9 + rng() * 0.18);
         };
         let da = 0, db = 0;
         layers.forEach(([thick, color], i) => {
@@ -99,8 +99,8 @@ export function buildEdges(g: Geo, of: RegionHeight, built: Built, openings: rea
   // Rund um den Tisch, unten vom Rahmen verdeckt
   const T = TABLE, rim = () => FOOT;
   for (const { bounds: q, key } of REGIONS) {
-    for (const [z, s] of [[T.z0, -1], [T.z1, 1]] as const) if (q.z0 === z || q.z1 === z) wall('z', z, q.x0, q.x1, [0, 0, s], () => key, (t) => of(key, t, z), rim, () => null);
-    for (const [x, s] of [[T.x0, -1], [T.x1, 1]] as const) if (q.x0 === x || q.x1 === x) wall('x', x, q.z0, q.z1, [s, 0, 0], () => key, (t) => of(key, x, t), rim, () => null);
+    for (const [z, s] of [[T.z0, -1], [T.z1, 1]] as const) if (q.z0 === z || q.z1 === z) wall('z', z, q.x0, q.x1, [0, 0, s], () => key, (t) => of(key, t, z), rim, () => null, true);
+    for (const [x, s] of [[T.x0, -1], [T.x1, 1]] as const) if (q.x0 === x || q.x1 === x) wall('x', x, q.z0, q.z1, [s, 0, 0], () => key, (t) => of(key, x, t), rim, () => null, true);
   }
 }
 /** Bedingung im Bodenshader: verwirft die halbe Rasterzelle, in der das Gelände eine Kante als Schräge zeichnen würde. */

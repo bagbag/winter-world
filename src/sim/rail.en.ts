@@ -18,4 +18,6 @@ export default {
   'rollt durch die Stadt': 'rolling through the town',
   'umrundet See und Berg': 'going round the lake and the mountain',
   'nimmt die Stadtkurve': 'taking the bend through town',
+  'Weiche vom Ring': null,
+  'Weiche zum Ring': null,
 } satisfies Texte;

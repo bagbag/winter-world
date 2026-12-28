@@ -33,9 +33,9 @@ export class Crossings {
     this.gates = pairs.map(({ track, s }) => ({ track, s, closed: false, bar: 0, warn: 0, peds: 0, busy: false }));
   }
 
-  /** Vor den Zügen und Autos desselben Schritts aufrufen. `cars`: je Auto seine Länge und seine Übergänge, auch die eben überquerten (siehe OnRoute). */
-  step(dt: number, cars: Iterable<{ readonly len: number; readonly route: readonly OnRoute[] }>): void {
-    for (const g of this.gates) g.busy = g.peds > 0;
+  /** Vor den Zügen und Autos desselben Schritts aufrufen. `cars`: je Auto seine Länge und seine Übergänge, auch die eben überquerten (siehe OnRoute). `taken`: Der Verkehr sagt selbst, welchen Übergang er gerade braucht. */
+  step(dt: number, cars: Iterable<{ readonly len: number; readonly route: readonly OnRoute[] }>, taken: (gate: number) => boolean = () => false): void {
+    this.gates.forEach((g, i) => { g.busy = g.peds > 0 || taken(i); });
     for (const c of cars)
       for (const group of groups(c.route))
         // Wer in der Gruppe steckt, braucht auch die Übergänge, die noch vor ihm liegen.

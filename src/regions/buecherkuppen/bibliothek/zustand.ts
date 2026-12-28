@@ -2,16 +2,28 @@ import { smooth } from '../../../core/math.ts';
 import { perWorld } from '../../../core/per-world.ts';
 import { DAY_SECONDS, type World } from '../../../sim/world.ts';
 import type { Faltung } from './flieger.ts';
+import { SPANNEN } from './masse.ts';
 
 export type Dach = 'druckerei' | 'bibliothek' | 'schule' | 'mühle';
 /** Was die Kinder an Rampe, Wippe und Schaukel bewegen. Die Tagesläufe in life.ts schreiben es, build.ts zeigt es. */
 export const bibliothek = perWorld('buecherkuppen/bibliothek', () => ({
-  /** Was auf dem Schlitten liegt */ geladen: null as Faltung | null,
   /** Letzter Start: laufende Nummer (0: noch keiner), Zeitpunkt des Auslösens, Faltung und wo er landet */
   nummer: 0, start: -Infinity, art: 'pfeil' as Faltung, dach: 'druckerei' as Dach,
   /** −1 links unten … 1 rechts unten */ wippe: 1,
   /** Ausschlag in rad, `null`: Niemand sitzt darauf. */ schaukel: null as number | null,
 }));
+
+/** Reihenfolge der Starts: Faltung und das Dach, auf dem sie landet */
+export const FLUEGE = [{ art: 'pfeil', dach: 'druckerei' }, { art: 'segler', dach: 'bibliothek' }, { art: 'gleiter', dach: 'mühle' }, { art: 'brief', dach: 'schule' }] as const satisfies readonly { readonly art: Faltung; readonly dach: Dach }[];
+/** Nummer des Flugs, der als Nächstes startet, in `FLUEGE` */
+export const naechster = (w: World): number => bibliothek(w).nummer % FLUEGE.length;
+/** Ist der Schlitten nach dem letzten Start wieder oben? */
+export const bereit = (w: World): boolean => w.time - bibliothek(w).start > SPANNEN[1] + 0.5;
+/** Löst das Katapult aus. Nur wenn es `bereit` ist, sonst springt der Schlitten. */
+export function starte(w: World): void {
+  const z = bibliothek(w);
+  Object.assign(z, { ...FLUEGE[naechster(w)], nummer: z.nummer + 1, start: w.time });
+}
 
 /** Unterricht beginnt um 8 und endet um 13 Uhr. Sekunden seit dem Läuten, acht lang; danach und davor −1 */
 const seit = (w: World): number => {

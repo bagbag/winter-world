@@ -343,7 +343,11 @@ function strokes(c: string): readonly (readonly [number, number, number, number]
 }
 /** Erhabene Buchstaben, `h` hoch, mittig um (x, y); ry = ±90° für die Wagenseiten. */
 export function text(g: Geo, deutsch: string, x: number, y: number, z: number, h: number, ry: number, color: number, o: Opt = {}, space = 1): void {
-  const s = t(deutsch), u = h / 7, adv = u * (5 + space), w = s.length * adv - u * space, face = once('blatt', () => new THREE.PlaneGeometry(1, 1));
+  letters(g, t(deutsch), x, y, z, h, ry, color, o, space);
+}
+/** Wie `text`, für schon übersetzte Wörter; `width` staucht, was breiter würde. */
+export function letters(g: Geo, s: string, x: number, y: number, z: number, high: number, ry: number, color: number, o: Opt = {}, space = 1, width = Infinity): void {
+  const h = Math.min(high, (width * 7) / Math.max(1, s.length * (5 + space) - space)), u = h / 7, adv = u * (5 + space), w = s.length * adv - u * space, face = once('blatt', () => new THREE.PlaneGeometry(1, 1));
   g.at(x, y, z, ry, () => {
     [...s].forEach((c, i) => {
       for (const [k, a, n, m] of strokes(c)) g.add(face, -w / 2 + i * adv + (k + n / 2) * u, h / 2 - (a + m / 2) * u, 0, n * u, m * u, 1, color, o);

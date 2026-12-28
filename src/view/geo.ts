@@ -31,22 +31,56 @@ function sizeOf(shape: THREE.BufferGeometry, m: THREE.Matrix4): number {
   return x + y + z - Math.max(x, y, z) - Math.min(x, y, z);
 }
 
+/** Welche Ecken einer Form wirklich verschieden sind (`pick`), und je Dreiecksecke, welche davon gilt (`index`) */
+type Corners = { readonly pick: Uint32Array; readonly index: Uint32Array };
+const corners = new WeakMap<THREE.BufferGeometry, Corners>();
+function cornersOf(shape: THREE.BufferGeometry): Corners {
+  const old = corners.get(shape);
+  if (old) return old;
+  const lists = ['position', 'normal', 'color'].flatMap((k) => shape.getAttribute(k)?.array ?? []), n = lists[0]!.length / 3;
+  const size = 2 ** Math.ceil(Math.log2(n * 2 + 1)), slots = new Int32Array(size).fill(-1), pick = new Uint32Array(n), index = new Uint32Array(n);
+  let found = 0;
+  const same = (a: number, b: number): boolean => lists.every((l) => l[a * 3] === l[b * 3] && l[a * 3 + 1] === l[b * 3 + 1] && l[a * 3 + 2] === l[b * 3 + 2]);
+  for (let i = 0; i < n; i++) {
+    let h = 7;
+    for (const l of lists) for (let k = 0; k < 3; k++) h = Math.imul(h ^ (l[i * 3 + k]! * 65521), 0x9e3779b1);
+    let s = (h ^ (h >>> 15)) & (size - 1);
+    while (slots[s]! >= 0 && !same(pick[slots[s]!]!, i)) s = (s + 1) & (size - 1);
+    if (slots[s]! < 0) {
+      pick[found] = i;
+      slots[s] = found++;
+    }
+    index[i] = slots[s]!;
+  }
+  const made = { pick: pick.slice(0, found), index };
+  corners.set(shape, made);
+  return made;
+}
+
 /**
- * Verschmilzt Teile zu einem Netz, auf Wunsch in Häppchen. `aMat` = (Schnee bleibt liegen, Leuchten, Stromviertel, Werkstoff).
+ * Verschmilzt Teile zu einem Netz, auf Wunsch in Häppchen. `indexed`: Gleiche Ecken einer Form stehen nur einmal im Netz,
+ * ein Index setzt daraus dieselben Dreiecke in derselben Reihenfolge zusammen. Die Grafikkarte rechnet jede Ecke seltener. `aMat` = (Schnee bleibt liegen, Leuchten, Stromviertel, Werkstoff).
  * `packed` braucht 24 statt 52 Byte je Ecke und verlangt ein Material mit `packed: true`.
  */
 export class Baker {
   private parts: readonly Part[];
   private packed: boolean;
+  private index: Uint32Array<ArrayBuffer> | null;
   private pos: Float32Array<ArrayBuffer>;
   private nor: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
   private col: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>;
   private mat: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
   private next = 0;
+  private i = 0;
   private o = 0;
-  constructor(parts: readonly Part[], packed = false) {
-    let n = 0;
-    for (const p of parts) n += p.shape.getAttribute('position').count;
+  constructor(parts: readonly Part[], packed = false, indexed = packed) {
+    let n = 0, m = 0;
+    for (const p of parts) {
+      const all = p.shape.getAttribute('position').count;
+      n += indexed ? cornersOf(p.shape).pick.length : all;
+      m += all;
+    }
+    this.index = indexed ? new Uint32Array(m) : null;
     this.parts = parts;
     this.packed = packed;
     this.pos = new Float32Array(n * 3);
@@ -62,10 +96,11 @@ export class Baker {
     while (this.next < this.parts.length && o < end) {
       const part = this.parts[this.next++]!;
       const a = part.shape.getAttribute('position').array, b = part.shape.getAttribute('normal').array, c = part.shape.getAttribute('color')?.array;
-      const e = part.at.elements, t = N3.getNormalMatrix(part.at).elements, count = a.length / 3;
+      const e = part.at.elements, t = N3.getNormalMatrix(part.at).elements, only = this.index && cornersOf(part.shape), count = only ? only.pick.length : a.length / 3;
+      if (only) for (const k of only.index) this.index![this.i++] = o + k;
       const cr = tone(part.r), cg = tone(part.g), cb = tone(part.b), snow = packed ? part.snow * 100 : part.snow, glow = packed ? Math.max(-127, Math.min(127, Math.round(part.glow * 32))) : part.glow;
-      for (let i = 0; i < count; i++, o++) {
-        const x = a[i * 3]!, y = a[i * 3 + 1]!, z = a[i * 3 + 2]!, u = b[i * 3]!, v = b[i * 3 + 1]!, w = b[i * 3 + 2]!;
+      for (let j = 0; j < count; j++, o++) {
+        const i = only ? only.pick[j]! : j, x = a[i * 3]!, y = a[i * 3 + 1]!, z = a[i * 3 + 2]!, u = b[i * 3]!, v = b[i * 3 + 1]!, w = b[i * 3 + 2]!;
         pos[o * 3] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
         pos[o * 3 + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
         pos[o * 3 + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
@@ -91,11 +126,12 @@ export class Baker {
     g.setAttribute('normal', new THREE.BufferAttribute(this.nor, s, this.packed));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, s, this.packed));
     g.setAttribute('aMat', new THREE.BufferAttribute(this.mat, 4));
+    if (this.index) g.setIndex(new THREE.BufferAttribute(this.index, 1));
     return g;
   }
 }
-export function bake(parts: readonly Part[], packed = false): THREE.BufferGeometry {
-  const b = new Baker(parts, packed);
+export function bake(parts: readonly Part[], packed = false, indexed = packed): THREE.BufferGeometry {
+  const b = new Baker(parts, packed, indexed);
   b.step();
   return b.geometry();
 }

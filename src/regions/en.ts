@@ -9,4 +9,5 @@ export default {
   'prüft mit Lumen, ob der Lappen einmal eine Socke war': 'looking into it with Lumen: was this cloth ever a sock?',
   'fährt zu Opa Henkel. Er wartet angeblich nur auf den Zug': 'off to see Grandpa Handle. He says he’s only waiting for the train',
   'strickt bei Opa Henkel einen Schal für die Teekanne': 'at Grandpa Handle’s, knitting a scarf for the teapot',
+  'Hier ist das Licht ausgegangen. Gleich kommt jemand': 'The lights have gone out here. Someone is on the way',
 } satisfies Texte;

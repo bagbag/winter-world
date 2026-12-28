@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { pose, type Path, type XZ } from '../core/path.ts';
+import { Path, pose, type XZ } from '../core/path.ts';
 import {
   PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, arms, doorNode, hasWalk, nodes,
   poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, zebras,
 } from '../world/layout.ts';
 import { HEAD_LAND, boxed, floorUniforms } from './floors.ts';
 import { Chart } from './maps.ts';
-import { GLSL_COMMON, U } from './material.ts';
+import { BUCHSAUM, GLUTSAUM, WOLLSAUM } from '../world/table/naehte.ts';
 import { OPEN_BOOK } from '../world/table/shapes.ts';
 import { Terrain } from './terrain.ts';
+import { wasserMaterial, wasserband } from './wasser.ts';
 
 /** Linie als Punktfolge; ein Punkt je Einheit genügt, Knicke rundet das Abstandsfeld */
 function trace(p: Path, from = 0, to = p.len, off = 0): XZ[] {
@@ -78,6 +79,15 @@ const HEAD_ROCK = /* glsl */ `
   }
 `;
 
+/** Ungefähre Lage der Kanten aus world/table/naehte.ts, ohne ihre Wellen: Hier zählt nur, was nah am Rand liegt. */
+const EDGE = (() => {
+  const line = (l: readonly XZ[], axis: 0 | 1, on: (p: XZ) => boolean) => { const v = l.filter(on).map((p) => p[axis]); return v.reduce((a, b) => a + b, 0) / v.length; };
+  return {
+    wool: { z0: line(WOLLSAUM, 1, ([x]) => x < -170), x1: line(WOLLSAUM, 0, ([, z]) => z > 130), corner: line(WOLLSAUM.map(([x, z]): XZ => [x - z, z]), 0, ([, z]) => z > 90 && z < 100) },
+    ember: { x0: line(GLUTSAUM, 0, ([, z]) => z < -90), z1: line(GLUTSAUM, 1, ([x]) => x > 215) },
+    book: { x1: line(BUCHSAUM, 0, ([, z]) => z < -90), z1: line(BUCHSAUM, 1, ([x]) => x < -130) },
+  };
+})();
 const FRAG_GROUND = /* glsl */ `
   vec2 muv = mapUv(vWp.xz);
   // Beide Karten tragen Abstände zur Kante, keine Deckung. Darum liegt die Kante in beiden an derselben Stelle.
@@ -112,7 +122,8 @@ const FRAG_GROUND = /* glsl */ `
       vec2 at = vec2(q.x*r.x-q.y*r.y, q.x*r.y+q.y*r.x)/vec2(${(OPEN_BOOK.w / 2).toFixed(2)},${(OPEN_BOOK.d / 2).toFixed(2)});
       // Unter der Seite braucht es kein Leinen.
       if (max(abs(at.x), abs(at.y)) > 0.98) deck = linen(p, gx.xz, gy.xz, far, px, own.a); else { deck.inside = 1.0; deck.low = 0.5; deck.lean = vec2(0.0); deck.tone = vec3(0.888,0.776,0.539); }
-      page(deck, p, at, gx.xz, gy.xz, far, px); less = 0.86;
+      page(deck, p, at, far, px); less = 0.86;
+      if (p.x > -209.0 && p.x < -180.0 && p.y < -143.0 && p.y > -174.0) pasture(deck, p, far, px);
     }
     else if (plan) { deck = draft(p, far, px, own.a); less = 0.88; }
     else if (ember) { deck = slag(p, far, px, own.a); less = 0.86; }
@@ -122,6 +133,8 @@ const FRAG_GROUND = /* glsl */ `
     if (book) ribbon(deck, p, on.g, ink.g, far);
     // Wo es heiß ist, bleibt nichts liegen.
     if (hard && deck.low > -0.8) {
+      // Bei Wolle, Leinen und Asche taut es zum Rand hin weiter weg: Dort soll die Kante zu sehen sein.
+      if (wool || book || ember) { float in0 = wool ? min(min(p.y-${EDGE.wool.z0.toFixed(1)}, ${EDGE.wool.x1.toFixed(1)}-p.x), (p.y-p.x+${EDGE.wool.corner.toFixed(1)})*0.707) : ember ? min(p.x-(${EDGE.ember.x0.toFixed(1)}), ${EDGE.ember.z1.toFixed(1)}-p.y) : min(${EDGE.book.x1.toFixed(1)}-p.x, ${EDGE.book.z1.toFixed(1)}-p.y); less += 0.45*smoothstep(12.0, 2.0, in0); }
       lies = settled(p, deck.low, less, dist);
       // Dicht hinter der Kante bleibt der Belag frei, sonst verlöre sie sich im Weiß
       lies.k *= smoothstep(0.62, 0.98, own.a);
@@ -174,12 +187,12 @@ const FRAG_GROUND = /* glsl */ `
   vec3 base = mix(snowC, grass, bare*0.8);
   base = mix(base, rock, steep);
   // Spuren und Halme im freien Schnee
-  vec4 fresh = full || wool || board ? vec4(0.0) : meadow(vWp.xz, far, px)*(1.0-steep);
+  vec4 fresh = full || wool || board || road+stone+gravel > 0.99 || ${boxed('harzmeer')} ? vec4(0.0) : meadow(vWp.xz, far, px)*(1.0-steep)*(1.0-road)*(1.0-stone)*(1.0-gravel);
   base = mix(base*mix(vec3(1.0), vec3(0.72,0.79,0.90), fresh.x), vec3(0.36,0.29,0.17), fresh.w*0.85);
   if (land) {
     // Vor der Kante liegt ihr Schatten im Schnee, auf dem Belag liegt Schnee in runden Flecken.
     if (hard) base *= 1.0 - (ember ? 0.12 : 0.38)*smoothstep(0.28, 0.50, own.a)*(1.0-deck.inside);
-    vec3 tone = mix(deck.tone*(1.0-0.30*lies.foot), snowC, lies.k*0.96);
+    vec3 tone = mix(deck.tone*(1.0-0.15*lies.foot), snowC, lies.k*0.96);
     if (wool) {
       // Zugefrorener Bach zwischen verschneiten Ufern
       float ice = on.a*(1.0-road), bank = smoothstep(0.05,0.30,ink.a)*(1.0-ice)*(1.0-road);
@@ -246,38 +259,23 @@ export function buildGround(cut: string): Ground {
 /** Etwas Großes unter dem Eis: Ort x/z und Richtung, dazu `deep`, sein Leuchten. Setzt `regions/stadt/see`. */
 export const whale = { value: new THREE.Vector4(0, 0, 0, 0) };
 
-/** Offenes Wasser im Bach. Das Eis baut `regions/stadt/see`. */
-function water(): THREE.Group {
-  const group = new THREE.Group();
-  const common = {
-    vertexShader: 'varying vec3 vWp; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-  };
-  const rp: number[] = [], ri: number[] = [];
-  const o = pose();
-  for (let i = 0; i <= 40; i++) {
-    river.at((i / 40) * river.len, o);
-    for (const s of [-1, 1]) rp.push(o.x - o.dz * 2.1 * s, -0.46, o.z + o.dx * 2.1 * s);
-    if (i) ri.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
-  }
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  rg.setIndex(ri);
-  group.add(
-    new THREE.Mesh(
-      rg,
-      new THREE.ShaderMaterial({
-        uniforms: U, side: THREE.DoubleSide, ...common,
-        fragmentShader: `${GLSL_COMMON} varying vec3 vWp;
-        void main(){ vec2 p=vWp.xz; vec3 V=normalize(cameraPosition-vWp);
-          float n = vnoise(vec2(p.x*2.2, p.y*0.9-uTime*1.5)) , m=vnoise(vec2(p.x*4.0,p.y*2.0-uTime*2.2));
-          vec3 c = mix(vec3(0.05,0.14,0.18), vec3(0.15,0.30,0.36), n);
-          c += smoothstep(0.72,0.9,n*0.6+m*0.4)*0.35;
-          vec3 light = vec3(0.95,0.92,0.86)*uDay + vec3(0.06,0.08,0.13);
-          c = c*light + lightAt(p)*(0.10+0.25*step(0.62,m)) + pow(1.0-clamp(V.y,0.0,1.0),3.0)*vec3(0.2,0.25,0.3)*uDay;
-          gl_FragColor = vec4(applyMist(c,vWp,cameraPosition),1.0); }`,
-      }),
-    ),
-  );
-  return group;
+/** Offenes Wasser im Bach: klar, flach und eilig. Das Eis baut `regions/stadt/see`. */
+function water(): THREE.Mesh {
+  // Oben und an den Seiten reicht die Fläche unter das Gelände, dort schneidet das Ufer sie ab.
+  const a = river.at(0, pose());
+  const bis = new Path([[a.x - a.dx * 4, a.z - a.dz * 4], ...trace(river)]);
+  return new THREE.Mesh(wasserband(bis, 6, () => -0.46), wasserMaterial({
+    flach: [0.05, 0.22, 0.25], tief: [0.012, 0.085, 0.12], sicht: 0.6, welle: 3.4, seegang: 0.10, strom: 1.3,
+    grund: 'kiesgrund(p, tiefe)',
+    // Sandiger Grund, darauf verstreut runde Kiesel in drei Größen, jeder mit Licht von oben links und Schatten
+    eigenes: `vec3 kiesgrund(vec2 p, float tiefe){
+        vec3 c = mix(vec3(0.42,0.36,0.27), vec3(0.17,0.17,0.14)*(0.8+0.4*vnoise(p*3.0)), smoothstep(0.0, 0.2, tiefe));
+        for (int i=0;i<3;i++) { float s = i == 0 ? 0.42 : i == 1 ? 0.75 : 1.25; vec2 q = p/s + float(i)*5.3, z = floor(q); float h = h21(z+float(i)*3.1);
+          if (h > (i == 2 ? 0.28 : 0.40)) continue;
+          float R = 0.16+0.20*h21(z+7.7); vec2 d = (fract(q)-0.5-(vec2(h21(z+1.9),h21(z+4.4))-0.5)*(0.9-2.0*R))*vec2(1.0,0.8+0.4*h); float l = length(d)/R;
+          c *= 1.0 - 0.45*(1.0-smoothstep(0.7,1.35,length(d-R*vec2(0.25,0.3))/R));
+          if (l < 1.0) c = mix(c, mix(vec3(0.13,0.14,0.15), vec3(0.34,0.28,0.22), h21(z+2.2))*(0.55+0.6*(1.0-l*l)+0.35*dot(d,vec2(-0.6,-0.8))/R), (1.0-smoothstep(0.86,1.0,l))*(i == 0 ? 0.8 : 1.0)); }
+        return c; }`,
+  }));
 }
 export const deep = { value: 0 };

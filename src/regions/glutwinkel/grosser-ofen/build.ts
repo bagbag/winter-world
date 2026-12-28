@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { griff } from '../../../sim/griffe.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { Lamp } from '../../../view/lightmap.ts';
 import { paint } from '../../../view/material.ts';
 import type { Draw, Scene, Site } from '../../contract.ts';
 import { setPose, type Part } from '../../model.ts';
 import { before, place } from '../../place.ts';
-import { toTable } from '../lage.ts';
+import { BALG, toTable } from '../lage.ts';
 import { placements, werk, type Placed, type Werk } from './index.ts';
 
 
@@ -56,9 +57,17 @@ export const scene: Scene = {
   build: (site) => {
     const group = new THREE.Group(), first = werk(site.world), all = placements.map((p) => put(site, p, first));
     for (const p of all) if (p.group) group.add(p.group);
+    // Funken, die beim dritten Stoß aus der Düse herausfliegen
+    const funken = Array.from({ length: 12 }, (_, i) => site.part((g) => { g.ball(0.16 + (i % 3) * 0.06, 0, 0, 0, i % 2 ? 0xffb040 : 0xff7a2a, { glow: -3.2, snow: 0 }, 6); })), [qx, qz] = toTable(BALG, 4.6, 0);
     return {
       group,
-      update: (w) => {
+      update: (w, _dt, eye) => {
+        const wurf = griff(w, 'ding:blasebalg').tipps.findLast((q) => q.nr % 3 === 0), t = wurf && !eye.calm ? w.time - wurf.zeit - 0.12 : -1;
+        funken.forEach((o, i) => {
+          const u = t - i * 0.03, a = i * 2.4;
+          o.visible = u > 0 && u < 1.5;
+          if (o.visible) o.position.set(qx + Math.sin(a) * u * 2.6, BALG.y + 3.6 + (5.5 + (i % 4)) * u - 5.4 * u * u, qz + Math.cos(a) * u * 2.6);
+        });
         const now = werk(w);
         for (const p of all) p.update(now);
       },

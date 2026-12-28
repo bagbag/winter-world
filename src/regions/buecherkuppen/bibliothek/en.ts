@@ -15,6 +15,16 @@ export default {
   'Bitte leise. Berichtigt: sehr leise.': 'Quiet, please. Correction: very quiet.',
   'Eins und eins ist zwei. Ungefähr. Geprüft von Bruder Fußnote.': 'One and one is two. Roughly. Checked by Brother Footnote.',
 
+  /* ------------------------------------------------------- Starthebel der Fliegerrampe */
+  'Starthebel': 'Launch lever',
+  'Papierflieger starten': 'Launch a paper plane',
+  'Er soll zur Bibliothek. Er fliegt zur Druckerei.': 'Aimed at the library. Heading for the printing works.',
+  'Er soll zur Mühle. Er landet auf dem stillsten Dach.': 'Aimed at the mill. It lands on the quietest roof of all.',
+  'Er soll zur Druckerei. Bütten bekommt sein Papier zurück.': 'Aimed at the printing works. Deckle gets his paper back.',
+  'Er soll überallhin, nur nicht zur Schule. Er fliegt zur Schule.': 'Aimed anywhere but the school. Straight to the school.',
+  'Bei Sturm bleibt jeder Flieger am Boden.': 'Storm. All planes are grounded.',
+  'Der Schlitten fährt noch zurück. Gleich geht es wieder.': 'The launcher is still on its way back. Ready again in a moment.',
+
   /* ------------------------------------------------------- Nie gezeigt: Bauteile und Kennungen */
   'Lesesaal': null, 'XYZ': null, 'schule': null,
 } satisfies Texte;

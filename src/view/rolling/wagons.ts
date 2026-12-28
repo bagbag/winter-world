@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { PLACES, place } from '../../sim/gaben.ts';
+import { HUES } from '../../sim/workshop.ts';
 import type { Geo } from '../geo.ts';
 import { smooth } from '../../core/math.ts';
 import { buffers, bulb, hash, lathe, lit, once, pearl, plan, profile, RAIL, rim, rod, shiny, sitter, soft, stander, text, vault, WHEEL, type Draw } from './kit.ts';
@@ -109,6 +111,42 @@ export const parcelWagon: Look = {
     axles(r);
   },
   pools: [{ z: 0, r: 3.2, power: 0.16, kind: 'warm' }],
+};
+
+/** Papier in Weiß, damit die Farbe erst beim Aufstellen dazukommt; Band und Schleife behalten ihre. Beide 1 breit, Boden auf 0. */
+const giftHue = Array.from({ length: PLACES }, (_, n) => new THREE.Color().setHSL(HUES[(n * 3) % HUES.length]!, 0.6, 0.5));
+/** Ein Päckchen des Kurzen Freitags. Wagen, Rampe und Bahnsteig zeigen dasselbe. */
+export const showGift = (put: (name: string, at: THREE.Matrix4, color?: THREE.Color) => void, n: number, at: THREE.Matrix4): void => {
+  put('freitag/papier', at, giftHue[n % PLACES]);
+  put('freitag/band', at);
+};
+/** Der Päckchenwagen ohne die Päckchen der Simulation: Seine eigenen stehen fest auf acht Plätzen. */
+export const fridayWagon: Look = {
+  ...parcelWagon,
+  parts: {
+    'freitag/papier': (g) => soft(g, 0.62, 0.6, 0.62, 0, 0, 0, 0xffffff, {}, 0.02),
+    'freitag/band': (g) => {
+      g.box(0.13, 0.61, 0.635, 0, 0, 0, 0xf6e7bd);
+      g.box(0.635, 0.61, 0.13, 0, 0, 0, 0xf6e7bd);
+      for (const s of [-1, 1]) g.ball(0.11, s * 0.1, 0.66, 0, 0xf6e7bd, { sy: 0.6 }, 7);
+    },
+    'freitag/brief': (g) => {
+      g.box(0.42, 0.28, 0.03, 0, 0, 0, 0xfbf6e8);
+      for (const s of [-1, 1]) g.cyl(0.05, 0.05, 0.012, 0, 0.14, s * 0.02, 0xc23a35, { rx: Math.PI / 2 }, 9);
+    },
+    'freitag/sack': (g) => {
+      lathe(g, [[0.3, 0], [0.36, 0.12], [0.33, 0.42], [0.14, 0.6], [0.2, 0.72], [0, 0.7]], 0, 0, 0, 0xb99a6b, {}, 12);
+      g.box(0.26, 0.17, 0.02, 0.06, 0.5, 0.2, 0xfbf6e8, { rx: -0.5, rz: 0.3 });
+    },
+  },
+  show: (r) => {
+    parcelWagon.show(r);
+    for (let n = 0; n < Math.round(r.fill * PLACES); n++) {
+      const [x, y, z] = place(n), ry = (hash(n) - 0.5) * 0.3;
+      r.put('freitag/papier', r.body, x, y, z, 0, ry, 0, 1, 1, 1, giftHue[n]);
+      r.put('freitag/band', r.body, x, y, z, 0, ry);
+    }
+  },
 };
 
 /* -------------------------------------------------- Begleitwagen am Zugende */
@@ -438,5 +476,6 @@ export const FAR_LOADS: Readonly<Record<string, Draw>> = {
   'glas/fern': (g) => {
     for (const y of [0.1, 0.66]) for (let i = 0; i < 6; i++) for (const s of [-1, 1]) pearl(g, 0.25, s * 0.35, y + 0.14, (i - 2.5) * 0.72, GOODS.glas);
   },
+  'freitags/fern': (g) => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.box(0.62, 0.6, 0.62, s * 0.36, 0, i - 1.5, [0xc23a35, 0x3f8f5a, 0x3f74b5, 0xd9a441][(i + (s > 0 ? 2 : 0)) % 4]!); },
   'salz/fern': (g) => g.cyl(0.35, 0.72, 0.5, 0, 0, 0, GOODS.salz, { sz: 2.8 }, 8),
 };

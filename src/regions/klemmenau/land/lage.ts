@@ -1,4 +1,5 @@
 /** Was in Klemmenau zwischen Werk, Siedlung und Katzenwarte steht. Reine Zahlen in Tischkoordinaten. */
+import type { ThingId } from '../../../contract.ts';
 import type { XZ } from '../../../core/path.ts';
 import { punkt, type Fuß } from '../lage.ts';
 import { RINGELHAEUSER } from '../umspannwerk/lage.ts';
@@ -85,5 +86,7 @@ export const BAUTEILE: readonly Bauteil[] = [
   ...[258, 264.5].map((x, i) => quer('widerstand', 472 + i, x, 54.5, Math.PI / 2)),
   ...[-13, -8.5].map((z, i) => quer('kondensator', i + 3, 336, z)),
 ];
-/** Schwingquarz auf der leeren Fläche südlich der Landstraße */
-export const QUARZ = fuß(186, 14.5, 0.35);
+/** Taktgeber auf der leeren Fläche südlich der Landstraße, das Gesicht nach Süden und ein wenig zur Siedlung */
+export const QUARZ = fuß(186, 14.5, 0.2);
+/** Unterkante des Bechers auf seinen zwei Drähten, Breite und Höhe */
+export const BEIN = 3.7, BREIT = 6.2, HOCH = 6, TAKTGEBER: ThingId = 'ding:taktgeber';

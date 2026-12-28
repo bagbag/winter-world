@@ -3,8 +3,8 @@
  * Sie spielt jede Antwortart, jeden Aufenthalt und jede Betriebsart des Vertrags einmal durch.
  */
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Framing, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
-  FilmChapter, FolgeState, Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
+  Answer, Ask, Atlas, Clock, DoorView, Framing, Glimpse, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
+  FilmEpisode, FolgeState, Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 
@@ -177,7 +177,7 @@ function along(line: XZ[], s: number): XZ {
 }
 
 const ATLAS: Atlas = {
-  half: [380, 240], view: { min: 6, max: 480 }, regions: REGIONS, places: PLACES, things: THINGS, tracks: [RING, CITY, BOW], water: [SEA, oval(78, 34, 22, 14)],
+  half: [380, 240], view: { min: 6, max: 480 }, regions: REGIONS, places: PLACES, things: THINGS, tracks: [RING, CITY, BOW], roads: [], lifts: [{ kind: 'seil', line: [[52, 4], [66, -25]] }], stops: [], water: [SEA, oval(78, 34, 22, 14)],
   finds: [
     { ref: 'ort:pinzette', name: 'Große Pinzette', sign: 'pinzette', text: 'Bitte abholen. Bitte mit Kran.' }, { ref: 'ort:schneemann', name: 'Schneemann', sign: 'schneemann', text: 'Trägt jetzt einen richtigen Schal und wirkt gefasster.' },
     { ref: 'ort:leuchtturm', name: 'Leuchtturm', sign: 'leuchtturm', text: 'War vermutlich schon länger da.' }, { ref: 'person:fuchs', name: 'Fuchsspur', sign: 'wurst', text: 'Führt vom Bau zum Bratwurststand. Zurück führt sie langsamer.' },
@@ -201,8 +201,8 @@ const PAPERS: Paper[] = [7, 6, 5].map((day, i) => ({
   ad: ['Wer hat die große Pinzette verloren? Bitte abholen. Bitte mit Kran.', 'Zu verschenken: ein Handschuh, links. Suche: ein Handschuh, links.', 'Eisangler gibt Kurse in Geduld. Dauer: unbestimmt.'][i]!,
 }));
 const HAPPENINGS: Happening[] = [
-  { id: 'umzug', text: 'Laternenumzug', at: 'ort:kirche', weight: 6 }, { id: 'katze', text: 'Die Katze sitzt am Schaltpult', at: 'person:prinzessin', weight: 9 },
-  { id: 'polarlicht', text: 'Polarlicht über dem Gipsgebirge', at: 'ort:wetteramt', weight: 8 }, { id: 'schlitten', text: 'Etwas mit Glöckchen fliegt vorbei', at: 'ort:rampe', weight: 9 },
+  { id: 'umzug', text: 'Laternenumzug', at: 'ort:kirche', region: 'region:stadt', weight: 6 }, { id: 'katze', text: 'Die Katze sitzt am Schaltpult', at: 'person:prinzessin', region: 'region:klemmenau', weight: 9 },
+  { id: 'polarlicht', text: 'Polarlicht über dem Gipsgebirge', at: 'ort:wetteramt', region: 'region:gipsgebirge', weight: 8 }, { id: 'schlitten', text: 'Etwas mit Glöckchen fliegt vorbei', at: 'ort:rampe', region: 'region:stadt', weight: 9 },
 ];
 
 export class FakeWorld implements WorldPort {
@@ -298,6 +298,10 @@ export class FakeWorld implements WorldPort {
   greeting(): string {
     return this.hello;
   }
+  busy(region: string): Glimpse {
+    const p = PEOPLE.find((q) => !q.inside && PLACES.find((o) => o.id === q.place)?.region === region);
+    return p ? { who: p.id, text: this.person(p.id)!.now } : { who: null, text: 'Gerade ist es ruhig.' };
+  }
   find(text: string, limit: number): readonly Hit[] {
     const all: Hit[] = [
       ...PEOPLE.map((p) => ({ ref: p.id, name: p.name, now: this.person(p.id)!.now, picture: p.look })), ...VEHICLES.map((v) => ({ ref: v.id, name: v.name, now: v.now, picture: v.sign })), ...PLACES.map((p) => ({ ref: p.id, name: p.name, now: p.text, picture: p.sign })),
@@ -349,6 +353,10 @@ export class FakeWorld implements WorldPort {
 
 /** Kamera aus Pappe: verschiebt und vergrößert ein Standbild. */
 export class FakeView implements ViewPort {
+  where(): ReturnType<ViewPort['where']> {
+    const { x, z } = this.at, home = [...PLACES].sort((a, b) => Math.hypot(a.at.x - x, a.at.z - z) - Math.hypot(b.at.x - x, b.at.z - z))[0]!.region;
+    return { at: [x, z], from: [x, z + 40], region: this.st === 'tisch' ? null : home };
+  }
   films(region: string): boolean {
     return region === 'region:stadt';
   }
@@ -441,12 +449,12 @@ export class FakeView implements ViewPort {
     this.activate(best ?? 'boden');
   }
   /* Folge: ein Drehbuch aus drei Sätzen je Kapitel */
-  kapitel: FilmChapter[] = ([['schuh', 'Der Schuh'], ['brief', 'Der Brief'], ['schleife', 'Das rote Geschenk'], ['schlafmütze', 'Viel zu früh'], ['pfote', 'Pfoten'], ['zug', 'Der Zug wartet'], ['fenster', 'Der kleine Zug']] as const).map(([picture, title], i) => ({ id: `${i + 1}`, picture, title }));
-  chapters = () => this.kapitel;
+  folgen: FilmEpisode[] = [{ id: 'eilig', picture: 'zug', title: 'Die Nacht, in der der Zug wartete', chapters: ([['schuh', 'Der Schuh'], ['brief', 'Der Brief'], ['schleife', 'Das rote Geschenk'], ['schlafmütze', 'Viel zu früh'], ['pfote', 'Pfoten'], ['zug', 'Der Zug wartet'], ['fenster', 'Der kleine Zug']] as const).map(([picture, title], i) => ({ id: `eilig/${i + 1}`, picture, title })) }];
+  episodes = () => this.folgen;
   private held0: FolgeState = 'läuft';
   private rest: { t: number; run: () => void }[] = [];
   private story(chapter: string, jump: boolean): void {
-    const at = (state: FolgeState) => this.set({ kind: 'folge', chapter, state }), i = this.kapitel.findIndex((k) => k.id === chapter), next = this.kapitel[i + 1];
+    const at = (state: FolgeState) => this.set({ kind: 'folge', chapter, state }), { chapters } = this.folgen.find((f) => f.chapters.some((k) => k.id === chapter))!, i = chapters.findIndex((k) => k.id === chapter), next = chapters[i + 1];
     const say = (text: string | null) => () => this.emit({ kind: 'vorlesen', text }), lead = jump && i > 0 ? 'Herr Eilig verpasst immer den Zug.' : null;
     at('lädt');
     this.emit({ kind: 'kapitel', chapter, lead });
@@ -457,6 +465,9 @@ export class FakeView implements ViewPort {
     ];
   }
   mode = () => this.m;
+  change(): Order | null {
+    return this.m.kind === 'mitfahren' && this.m.on.startsWith('fahrzeug:') ? { ...this.m, seat: this.m.seat ? 'vorn' : 'drüben' } : null;
+  }
   stage = () => this.st;
   previous = () => this.past.at(-1)?.name ?? null;
   order(o: Order): void {
@@ -480,8 +491,8 @@ export class FakeView implements ViewPort {
       this.set({ kind: 'begleiten', who: o.who });
       this.to.h = 40;
     } else if (o.kind === 'mitfahren') {
-      this.select(o.who ?? o.vehicle);
-      this.set({ kind: 'mitfahren', vehicle: o.vehicle, who: o.who });
+      this.select(o.who ?? o.train ?? o.on);
+      this.set({ ...o });
       this.to.h = 14;
     } else if (o.kind === 'foto') {
       if (this.m.kind !== 'foto') this.before = this.m.kind === 'film' ? { kind: 'frei' } : this.m;
@@ -586,7 +597,7 @@ export class FakeView implements ViewPort {
   frame(dt: number): void {
     if (this.m.kind === 'folge' && this.m.state !== 'hält' && this.rest[0] && (this.rest[0].t -= dt) < 0) this.rest.shift()!.run();
     if (this.m.kind === 'begleiten' || this.m.kind === 'mitfahren') {
-      const p = this.w.locate(this.m.kind === 'begleiten' ? this.m.who : this.m.vehicle);
+      const p = this.w.locate(this.m.kind === 'begleiten' ? this.m.who : this.m.on);
       if (p) [this.to.x, this.to.z] = p;
     }
     if (this.m.kind === 'film' && (this.filmT -= dt) < 0) {

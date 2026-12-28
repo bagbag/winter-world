@@ -31,7 +31,7 @@ export type Shot = {
   alive?: (w: World) => boolean;
 };
 /** Nur die Kamera, für Blicke, die auch der erzählte Film benutzt (src/folge) */
-export type Blick = Pick<Shot, 'frame' | 'free' | 'ap'>;
+export type Blick = Pick<Shot, 'frame' | 'free' | 'ap'> & { /** Öffnungswinkel in Grad, quer und hochkant. Ohne Angabe wie die freie Kamera, 5 und 7 wie durch ein Fernrohr. */ readonly fov?: readonly [quer: number, hochkant: number]; /** Im Wagen, in dem Herr Eilig sitzt (besideWindow): Er ist dann von innen eingerichtet. */ readonly innen?: true; /** Eigener Standort, wenn hochkant sonst Wichtiges aus dem Bild fiele. Ohne Angabe rückt die Hauptfigur in die Mitte. */ readonly hochkant?: Shot['frame'] };
 /** Gewicht allein oder dazu, wie lange die Hauptfigur zu sehen ist */
 type When = Shot['want'] | Pick<Shot, 'want' | 'alive'>;
 const wann = (w: When): Pick<Shot, 'want' | 'alive'> => (typeof w === 'function' ? { want: w } : w);

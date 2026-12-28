@@ -16,7 +16,7 @@ export const plan: Content = {
     nodes: { vorplatz: punkt(S, -0.4, 7.6), presse: punkt(S, 0, 4.4), aushang: punkt(S, 4.6, 7.6), leserbriefe: punkt(S, -6.45, 7) },
     links: [{ a: 'kreuzung', b: 'vorplatz', mid: [[-236, -148.6], [-231, -154.5]] }, { a: 'vorplatz', b: 'presse' }, { a: 'presse', b: 'tür:redaktion', mid: [punkt(S, -3, 4.3), punkt(S, -5.9, 4.3)] },
       // Westlich um die Redaktion und hinter dem Papierlager entlang zum Hochstapel
-      { a: 'vorplatz', b: 'hinterweg', mid: [[-232.2, -156.2], [-236.3, -157.6], [-236.5, -163], [-247, -165]] }, { a: 'vorplatz', b: 'aushang' }, { a: 'vorplatz', b: 'leserbriefe' }],
+      { a: 'vorplatz', b: 'hinterweg', mid: [[-232.2, -156.2], [-236.3, -157.6], [-236.5, -163], [-247, -165]] }, { a: 'vorplatz', b: 'aushang' }, { a: 'aushang', b: 'weidenweg' }, { a: 'vorplatz', b: 'leserbriefe' }],
   },
   places: [place('druckerei', 'Druckerei des Tischrand-Boten', 'Gedruckt wird, was stimmt. Oder was gut klingt.', 'brief', S, 4, 1, 28)],
 };

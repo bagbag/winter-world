@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
@@ -108,6 +109,15 @@ export const ringelhaus = (h: Ringel): Model => ({
   signs: h.besonders === 'ohmke' ? [{ text: 'Bitte nichts verändern', w: 1.3, h: 0.34, o: { bg: '#f0e6cc', fg: '#2a2320', px: 150 }, at: [-1.15, 0.78, 2.44], ry: 0 }] : [],
   smokes: [[-L - 0.95, 4.5, 0]],
 });
+/** Die Ziffernringe als Licht, knapp über dem Lack. Wer daheim ist, hat die Ringe an. Der dritte Ring ist immer schwarz und bleibt es. */
+export const ringlicht = (nr: number) => (g: Geo): void => {
+  colors(nr).slice(0, 2).forEach((k, i) => {
+    const [x, w, r] = BANDS[i]!, c = new THREE.Color(k), { h, s, l } = c.getHSL({ h: 0, s: 0, l: 0 });
+    // Braun, Schwarz und Grau leuchten sonst nicht: heller, aber im selben Ton
+    c.setHSL(h, Math.min(1, s * 1.15), Math.max(l, 0.5));
+    turn(g, [[r - 0.02, x - w - 0.03], [r + 0.05, x - w], [r + 0.05, x + w], [r - 0.02, x + w + 0.03]], 20, 0, CY, 0, c.getHex(), { ...lying, ...lit(1.05) });
+  });
+};
 /** Fernfassung für viele Häuser: rund 150 Dreiecke statt der Grundform */
 export const ringelhausFern = (h: Ringel) => (g: Geo): void => {
   turn(g, [[0, -L], [R + 0.2, -L + 0.5], [R, -L + 1.65], [R, L - 1.65], [R + 0.2, L - 0.5], [0, L]], 8, 0, CY, 0, skin[h.art], { ...lying, snow: 0.75 });

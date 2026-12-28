@@ -1083,7 +1083,7 @@ export class Factory {
 type XYZ = [number, number];
 
 /** Papierfarben der Päckchen; Rot bleibt der Schleife vorbehalten. */
-const HUES = [0.075, 0.13, 0.3, 0.42, 0.52, 0.6, 0.74, 0.9] as const;
+export const HUES = [0.075, 0.13, 0.3, 0.42, 0.52, 0.6, 0.74, 0.9] as const;
 
 /* ------------------------------------------------------- Kleine Aufführungen */
 

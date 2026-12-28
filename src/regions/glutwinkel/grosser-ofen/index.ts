@@ -1,4 +1,5 @@
 import { clamp, smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
 import { busy } from '../dienst.ts';
@@ -9,7 +10,7 @@ import { ofen, type OfenState } from './ofen.ts';
 import { schmiede, type SchmiedeState } from './schmiede.ts';
 import { kamine, rohrbogen, verteiler, waescheWind, warmleitung, type VerteilerState, type WaescheState } from './siedlung.ts';
 import { celsius, thermometer, type ThermometerState } from './thermometer.ts';
-import { FAHRT, SCHLAG, ZUG, BUNKER, fahrt, schlag, zug } from './takt.ts';
+import { FAHRT, SCHLAG, ZUG, BUNKER, fahrt, schlag, stoß, zug } from './takt.ts';
 import { aschelager, blasebalg, sandbunker, sicherung, werkzeugwand, type BalgState, type BunkerState } from './werkshof.ts';
 
 /** Areal Großer Ofen im Glutwinkel: Ofen mit Werkshof, Thermometerturm, Einzelstücke der Werkssiedlung. */
@@ -82,8 +83,13 @@ function betrieb(hour: number, zeit: number, seit: Seit, wind: number): Omit<Wer
   };
 }
 const AREAL = 'glutwinkel/grosser-ofen';
+/** Wer selbst pumpt, drückt den Balg ganz zusammen, und das Feuer glüht auf. */
+function gepumpt<T extends { readonly hub: number; readonly glut: number }>(w: World, b: T): T {
+  const { schwung, tipps } = griff(w, 'ding:blasebalg');
+  return schwung ? { ...b, hub: b.hub * (1 - Math.max(...tipps.map((q) => stoß(w.time - q.zeit)))), glut: b.glut + 0.6 * schwung } : b;
+}
 /** Alles aus dem Zustand der Welt. Sand und Asche stehen fest, bis die Waren K3 und K4 fahren. */
 export const werk = (w: World): Werk => ({
-  ...betrieb(w.hour, w.time, { seil: busy(w, `${AREAL}:zugseil`), wagen: busy(w, `${AREAL}:wagen`), amboss: busy(w, `${AREAL}:amboss`) }, w.weather.wind),
+  ...gepumpt(w, betrieb(w.hour, w.time, { seil: busy(w, `${AREAL}:zugseil`), wagen: busy(w, `${AREAL}:wagen`), amboss: busy(w, `${AREAL}:amboss`) }, w.weather.wind)),
   celsius: celsius(w), gestern: -5 + 4 * Math.sin(w.day * 2.4), sand: 0.7, asche: 0.55, haengt: w.weather.snowfall < 0.05,
 });

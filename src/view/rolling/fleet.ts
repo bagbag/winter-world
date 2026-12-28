@@ -3,31 +3,37 @@ import { zugImBerg, zuegeLeer } from '../table/roehren.ts';
 import { clamp, damp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
 import type { Person } from '../../sim/people.ts';
+import { SACK, stock } from '../../sim/gaben.ts';
 import type { CarKind } from '../../sim/rail.ts';
-import type { Vehicle } from '../../sim/traffic.ts';
+import { BUS_DWELL, type Vehicle } from '../../sim/traffic.ts';
 import type { World } from '../../sim/world.ts';
-import { S_STATION, railFront } from '../../world/layout.ts';
+import { S_STATION, floorAt, heightAt, houses, railFront } from '../../world/layout.ts';
+import { ringStops } from '../../world/table/network.ts';
 import type { Folk } from '../folk/folk.ts';
 import type { Lamp } from '../lightmap.ts';
+import { commute, face, livelier, type Commuter } from '../cabin/company.ts';
+import type { Eye, Mirrored, Seat, Sight, Stop } from '../cabin/types.ts';
+import type { Ridden } from '../cabin/view.ts';
 import { COMMON, coach, diner, luggage, plateCoach, plateDiner, plateTail } from './coaches.ts';
-import { parcelLoco, plateLoco, railbus, saturdayLoco } from './engines.ts';
+import { fridayLoco, parcelLoco, plateLoco, railbus, saturdayLoco } from './engines.ts';
 import { Depot, type Draw, hash, mat } from './kit.ts';
-import { CARGO, ROAD, ROAD_COMMON, carLook, castOf, paintOf, type RoadKind } from './road.ts';
+import { CARGO, ROAD, ROAD_COMMON, carLook, castOf, paintOf, roadLook, type RoadKind } from './road.ts';
 import { steamLoco, tender } from './steam.ts';
-import type { Look, Place, Puff, Ride } from './types.ts';
-import { FAR_FLOOR, FAR_LOADS, caboose, flourWagon, glassWagon, paperWagon, parcelWagon, saltWagon, woodWagon } from './wagons.ts';
+import type { Look, Puff, Ride } from './types.ts';
+import { FAR_FLOOR, FAR_LOADS, caboose, flourWagon, fridayWagon, glassWagon, paperWagon, parcelWagon, saltWagon, showGift, woodWagon } from './wagons.ts';
 
 export const STOCK = {
   dampflok: steamLoco, tender, personenwagen: coach, speisewagen: diner, gepäckwagen: luggage,
-  päckchenlok: parcelLoco, päckchenwagen: parcelWagon, begleitwagen: caboose, brummer: railbus,
+  päckchenlok: parcelLoco, freitagslok: fridayLoco, päckchenwagen: parcelWagon, freitagswagen: fridayWagon, begleitwagen: caboose, brummer: railbus,
   tellerlok: plateLoco, tellerwagen: plateCoach, tellerspeisewagen: plateDiner, tellerheck: plateTail,
   samstagslok: saturdayLoco, holzwagen: woodWagon, papierwagen: paperWagon, mehlwagen: flourWagon, glaswagen: glassWagon, salzwagen: saltWagon,
 } as const satisfies Readonly<Record<string, Look>>;
 export type StockId = keyof typeof STOCK;
-/** Die beiden Züge des Großen Rings: Art für die Simulation, Länge und Aussehen je Wagen. Der Salzwagen steht vorn, damit er in Oberputz unter dem Löffelkran hält; GOODS in sim/freight.ts folgt dieser Reihe. */
+/** Die Züge des Großen Rings: Art für die Simulation, Länge und Aussehen je Wagen. Der Salzwagen steht vorn, damit er in Oberputz unter dem Löffelkran hält; GOODS in sim/freight.ts folgt dieser Reihe. */
 export const CONSISTS = {
   'tellerrand-express': [['elok', 6.4, 'tellerlok'], ['wagen', 6.4, 'tellerwagen'], ['wagen', 6.4, 'tellerspeisewagen'], ['wagen', 6.4, 'tellerheck']],
   'langer-samstag': [['elok', 6.8, 'samstagslok'], ['güter', 5, 'holzwagen'], ['güter', 5, 'salzwagen'], ['güter', 5, 'papierwagen'], ['güter', 5, 'mehlwagen'], ['güter', 5, 'glaswagen']],
+  'kurzer-freitag': [['elok', 5.6, 'freitagslok'], ['güter', 5, 'freitagswagen'], ['gepäck', 5.6, 'gepäckwagen']],
 } as const satisfies Readonly<Record<string, readonly (readonly [CarKind, number, StockId])[]>>;
 /** Der zweite Personenwagen des Winterexpress ist der Speisewagen; die Simulation unterscheidet sie nicht. */
 const plain: Readonly<Record<CarKind, StockId>> = { dampflok: 'dampflok', tender: 'tender', wagen: 'personenwagen', gepäck: 'gepäckwagen', elok: 'päckchenlok', güter: 'päckchenwagen', schlusslicht: 'begleitwagen', triebwagen: 'brummer' };
@@ -54,6 +60,8 @@ type RailUnit = {
   readonly id: string; readonly name: string; readonly looks: readonly StockId[]; readonly cars: readonly { readonly len: number; readonly back: number }[];
   readonly at: (i: number, out: Spot) => void; readonly rails: Rails; readonly v: () => number;
   readonly stand: () => number; readonly fill: (car: number) => number;
+  /** Wo er steht oder als Nächstes hält, und wie weit es bis dorthin ist */
+  readonly next: () => { readonly name: string; readonly dist: number };
 };
 /** Sekunden, die ein Zug schon hält; −1, wenn er fährt */
 const stood = (t: { readonly state: string; readonly timer: number }): number => (t.state === 'hält' ? t.timer : -1);
@@ -86,6 +94,11 @@ class Rider implements Ride {
   readonly body = new THREE.Matrix4();
   len = 1; seed = 0; time = 0; v = 0; way = 0; before = 0; level: 0 | 1 = 0; folk = true; night = 0; snow = 0; open = 0; work = 0; fill = 1; light = 1; brake = 0; hue = 0; steer = 0; tour = 0;
   readonly taken = new Set<number>();
+  ridden = false;
+  /** Teile, an deren Stelle der Innenraum tritt */
+  hides: readonly string[] = [];
+  /** Setzt statt der einfachen Puppe eine richtige Figur auf den Platz. */
+  host: ((name: string, x: number, y: number, z: number, ry: number) => void) | null = null;
   /** Fernfassung: Teile bleiben weg, große Dampfwolken nicht */
   silent = false;
   dist = 0;
@@ -119,7 +132,8 @@ class Rider implements Ride {
     return mat(m, p.x, p.y, p.z, -Math.atan2(f.y - r.y, 0.4), Math.atan2(f.x - r.x, f.z - r.z));
   }
   put(name: string, at: THREE.Matrix4, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, color?: THREE.Color): void {
-    if (this.silent) return;
+    if (this.silent || this.hides.includes(name)) return;
+    if (this.host && name.startsWith('gast/')) return this.host(name, x, y, z, ry);
     this.depot.put(name, this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, sx, sy, sz)), this.dist > FACE && CROWD.test(name) ? 1 : this.level, color);
   }
   puff(x: number, y: number, z: number, size: number, tone: number, life: number, vy: number, back = 0, dense = 0): void {
@@ -135,7 +149,23 @@ class Rider implements Ride {
   }
 }
 
+/** Wie viel es auf einer Seite zu sehen gibt, 0 bis 2: freier Blick über die Schneewehen, Häuser und Leute */
+function outlook(w: World, o: { x: number; y: number; z: number }, course: number, side: number, eye: number): number {
+  const c = Math.cos(course), s = Math.sin(course), at = (u: number, v: number): readonly [number, number] => [o.x + u * side * c + v * s, o.z - u * side * s + v * c];
+  let open = 0, life = 0;
+  for (const v of [-2, 3, 8]) for (const u of [3, 5, 8, 13]) if (heightAt(...at(u, v)) < o.y + eye - 0.25) open += 1 / 12;
+  const [x, z] = at(15, 3), near = (q: { x: number; z: number }, d: number) => Math.hypot(q.x - x, q.z - z) < d;
+  for (const h of houses) if (near(h, 16)) life += 0.15;
+  for (const p of w.people.list) if (p.visible && near(p, 14)) life += 0.1;
+  return open * open + Math.min(1, life) * open;
+}
+/** Der Platz gegenüber am selben Fenster, -1: keiner */
+const across = (at: readonly Seat[], s: number): number => {
+  const [mx, mz, turn] = at[s]!;
+  return at.findIndex(([x, z, ry]) => x === mx && Math.cos(ry) * Math.cos(turn) < 0 && Math.abs(z - mz) < 1 && (z - mz) * Math.cos(turn) > 0);
+};
 type Berth = { readonly car: number; readonly seat: number };
+type Sitter = Berth & { readonly unit: RailUnit; readonly figure: Folk };
 /** Wer am Fenster sitzt, dreht sich ein Stück zu ihm hin. */
 const TURN = 0.9;
 /** So hoch sitzt eine Figur über ihren Füßen. */
@@ -157,12 +187,14 @@ function berth({ cars, looks }: Pick<RailUnit, 'cars' | 'looks'>, w: World, p: P
     side = Math.sign((p.x - AT.x) * AT.dz - (p.z - AT.z) * AT.dx) || 1;
   }
   let best: Berth | null = null, cost = Infinity;
-  cars.forEach((c, car) => (STOCK[looks[car]!] as Look).seats?.at.forEach(([x, z], seat) => {
+  cars.forEach((c, car) => { const { seats, cabin } = STOCK[looks[car]!] as Look; seats?.at.forEach(([x, z], seat) => {
+    // Herr Eilig sitzt so, dass ihm jemand gegenübersitzen kann: der Betrachter oder die Filmkamera.
+    if (p === w.people.eilig && cabin && !cabin.best.includes(seat)) return;
     const k = Math.abs(c.back + c.len / 2 - z - along) + (Math.sign(x) === side ? 0 : 4);
     if (k >= cost || full({ car, seat })) return;
     best = { car, seat };
     cost = k;
-  }));
+  }); });
   return best;
 }
 /** Setzt `out` auf den Kopf Herrn Eiligs an seinem Zugfenster, `heading` zeigt durch das Fenster hinaus. false, wenn er in keinem Zug der Stadt sitzt. */
@@ -176,6 +208,22 @@ export function atWindow(w: World, out: { x: number; y: number; z: number; headi
   Object.assign(out, { x: AT.x + AT.dz * x + AT.dx * z, y: y + 0.6, z: AT.z - AT.dx * x + AT.dz * z, heading: Math.atan2(AT.dx, AT.dz) + (Math.sign(x) * Math.PI) / 2 });
   return true;
 }
+/**
+ * Filmkamera auf dem Platz gegenüber Herrn Eilig: `pos` in Kinderhöhe, `look` zwischen seinem Gesicht und dem Fenster. Sie wiegt sich nicht. Gesicht und Fenster passen zusammen ins Bild ab einem Bildwinkel von etwa 50 quer und 80 hochkant (`tall`).
+ * false, wenn er nicht in einem eingerichteten Wagen sitzt. Den Innenraum zeigt `Rolling.beside`, je Bild gerufen.
+ */
+export function besideWindow(w: World, pos: THREE.Vector3, look: THREE.Vector3, tall = false): boolean {
+  const { eilig: p } = w.people, t = w.rail.trains.find((q) => q.name === p.aboard);
+  if (!t) return false;
+  const looks = dress(t.cars.map((c) => c.kind)), b = berth({ cars: t.cars, looks }, w, p), { seats, cabin } = b ? STOCK[looks[b.car]!] as Look : {};
+  if (!b || !seats || !cabin) return false;
+  const turn = tall ? GAZE.tall : FILM, [x, z, ry] = seats.at[across(seats.at, b.seat)]!, s = Math.sign(x), f = Math.cos(ry), fx = x - s * GAZE.aisle, fz = z - f * GAZE.back;
+  w.rail.carPose(t, b.car, AT);
+  const put = (v: THREE.Vector3, u: number, h: number, l: number): void => void v.set(AT.x + AT.dz * u + AT.dx * l, seats.y + h, AT.z - AT.dx * u + AT.dz * l);
+  put(pos, fx, GAZE.up, fz);
+  put(look, fx + s * Math.sin(turn), GAZE.up - 0.04, fz + f * Math.cos(turn));
+  return true;
+}
 
 export type Ring = {
   /** Aussehen je Fahrzeugkennung; ohne Angabe nach der Art des Wagens */
@@ -183,7 +231,14 @@ export type Ring = {
   /** Füllstand 0…1 eines Wagens */
   readonly fill?: (w: World, train: string, car: number) => number;
 };
-export type Eye = Place & { heading: number; pitch: number };
+/** So weit zum Fenster schaut die Filmkamera; er sitzt damit rechts oder links im Drittel. */
+const FILM = 0.62;
+/** So weit abseits vom Betrachter geht man durch den Gang, und so schnell erscheint oder verschwindet ein Bewohner an seinem Platz, in s. */
+const LANE = 0.1, BLEND = 0.6;
+/** Der Platz des Betrachters. Er gilt für das nächste Bild; wer nicht wieder fragt, ist ausgestiegen. */
+type Mine = Berth & { readonly unit: RailUnit; /** Platz gegenüber, -1: keiner */ readonly facing: number; readonly changed: boolean; asked: boolean; /** Weltzeit des letzten Bildes und wie weit der Kopf von selbst über den Gang schaut */ at: number; over: number; across: boolean; next: number; /** Noch kein Bild gezeigt: Beim Einsteigen sitzen alle schon. */ fresh: boolean };
+/** Auge in Kinderhöhe über der Sitzfläche, etwas zum Gang gelehnt: So stehen Fensterrahmen, Tischchen und Gegenüber im Bild. Hochkant schaut man weiter nach vorn, sonst fehlt das Gesicht. */
+const GAZE = { up: 0.65, aisle: 0.22, back: 0.05, wide: 0.86, tall: 0.5, look: { side: 2, up: 0.4, down: 0.45 } } as const;
 
 /**
  * Alles, was auf Schienen und Straßen fährt. `lamps`, `tracks` (Reifenspuren) und `puffs` (Dampf und Rauch) gelten für das laufende Bild.
@@ -197,13 +252,22 @@ export class Rolling {
   /** Bewohner, die gerade mitfahren, an ihrem Fensterplatz; gezeichnet wie draußen */
   readonly riders: Folk[] = [];
   readonly depot: Depot;
-  /** Woran man sieht, was ein Straßenfahrzeug tut. Neue Arten (Bus, Müllwagen …) hängen sich hier ein. */
+  /** Woran man sieht, was ein Straßenfahrzeug tut. Neue Arten (Müllwagen …) hängen sich hier ein. */
   deed: (w: World, c: Vehicle) => Deed = deedOf;
   private readonly units: RailUnit[];
   /** Die Welt des laufenden Bildes */
   private w: World;
   private readonly meters = new Map<string, Meter>();
-  private readonly seated = new Map<number, Berth & { readonly unit: RailUnit; readonly figure: Folk }>();
+  private readonly seated = new Map<number, Sitter>();
+  /** Ausgestiegen, im eigenen Wagen aber noch nicht ganz fort */
+  private parting: Sitter[] = [];
+  /** Der Wagen, in dem der Betrachter sitzt */
+  ridden: Ridden | null = null;
+  private mine: Mine | null = null;
+  private readonly coach = new THREE.Matrix4();
+  private readonly crowd: Mirrored[] = [];
+  /** Namenlose im eigenen Wagen, je Platz und Aussehen eine Figur */
+  private readonly hosts = new Map<string, Commuter>();
   private readonly rider: Rider;
   private readonly spare: Lamp[] = [];
   private readonly o = spot();
@@ -213,7 +277,7 @@ export class Rolling {
     this.w = w;
     const parts: Record<string, Draw> = { ...COMMON, ...ROAD_COMMON, ...FAR_LOADS };
     for (const [id, l] of Object.entries<Look>(STOCK)) Object.assign(parts, l.parts, { [`fern/${id}`]: l.far });
-    for (const [id, l] of Object.entries<Look>(ROAD)) Object.assign(parts, l.parts, { [`fern/${id}`]: l.far });
+    for (const [id, l] of Object.entries<Look>(ROAD)) Object.assign(parts, l.parts, { [`fern/${id}`]: l.far }, l.tow && { [`fern/${id}/anhänger`]: l.tow.far, [`fern/${id}/ladung`]: l.tow.load });
     for (const s of ['limousine', 'flitzer', 'kombi', 'forst']) parts[`fern/auto/${s}`] = carLook(`auto/${s}/ski/1`).far;
     this.depot = new Depot(parts, 2400);
     this.group.add(this.depot.mesh);
@@ -234,16 +298,17 @@ export class Rolling {
           out.z -= out.dz * d;
         }
       },
-      v: () => this.w.rail.trains[n]!.v, stand: () => stood(this.w.rail.trains[n]!), fill: () => 1,
+      v: () => this.w.rail.trains[n]!.v, stand: () => stood(this.w.rail.trains[n]!), fill: () => 1, next: () => this.w.rail.next(this.w.rail.trains[n]!),
     }));
-    w.ring.line.vehicles.forEach((v, n) => {
-      const kinds = v.cars.map((c) => c.kind), now = () => this.w.ring.line.vehicles[n]!;
+    w.ring.trains.forEach(({ v }, n) => {
+      const kinds = v.cars.map((c) => c.kind), on = () => this.w.ring.trains[n]!, now = () => on().v;
       if (kinds.includes('boot')) return;
       this.units.push({
         id: v.id, name: v.name, cars: v.cars, looks: ring.looks?.[v.id] ?? dress(kinds as CarKind[]),
-        at: (i, out) => void this.w.ring.line.carPose(now(), i, out),
-        rails: (d, out) => void this.w.ring.line.path.at(now().s + v.len / 2 - d, out),
+        at: (i, out) => void on().line.carPose(now(), i, out),
+        rails: (d, out) => void on().line.path.at(now().s + v.len / 2 - d, out),
         v: () => now().v, stand: () => stood(now()), fill: (car) => ring.fill?.(this.w, v.id, car) ?? 1,
+        next: () => ({ name: haltName(on().line.stopOf(now())?.place), dist: now().left }),
       });
     });
   }
@@ -282,15 +347,21 @@ export class Rolling {
     if (w !== this.w) {
       this.meters.clear();
       this.seated.clear();
+      this.parting = [];
     }
     this.w = w;
+    this.ridden = null;
+    if (this.mine && !this.mine.asked) {
+      this.mine = null;
+      this.hosts.clear();
+    }
     this.board(w);
     if (camera) camera.getWorldPosition(this.cam);
     this.depot.begin();
     this.lamps.length = this.tracks.length = this.puffs.length = 0;
     r.time = w.time;
     r.dt = dt;
-    r.night = 1 - smooth(0.12, 0.62, w.daylight);
+    r.night = 1 - smooth(0.12, 0.62, w.daylight * w.weather.clarity);
     const cover = clamp((w.weather.cover - 0.15) / 0.7);
 
     zuegeLeer();
@@ -317,7 +388,14 @@ export class Rolling {
         r.dist = q.dist;
         r.folk = q.dist < FOLK;
         this.settle(u, i, look);
+        const mine = this.mine?.unit === u && this.mine.car === i ? this.mine : null;
+        if (mine) this.host(mine, look);
         this.show(id, look, g);
+        if (mine) {
+          Object.assign(r, { ridden: false, hides: [], host: null });
+          this.company(mine, look, dt);
+          if (r.folk) mine.fresh = false;
+        }
         if (g === 2) {
           const load = `${id.replace('wagen', '')}/fern`;
           if (load in FAR_LOADS && r.fill > 0.03) r.put(load, r.body, 0, FAR_FLOOR, 0, 0, 0, 0, 1, 0.25 + 0.75 * r.fill, 1);
@@ -327,6 +405,7 @@ export class Rolling {
     }
 
     r.rails = null;
+    this.gifts(w);
     r.taken.clear();
     for (const c of w.traffic.cars) this.road(w, c, dt, camera, cover);
     this.depot.end();
@@ -338,25 +417,147 @@ export class Rolling {
     for (const p of [eilig, ...list]) {
       const old = this.seated.get(p.id), unit = p.aboard && !p.visible ? this.units.find((u) => u.name === p.aboard) : undefined;
       if (old?.unit === unit) continue;
-      this.seated.delete(p.id);
-      const others = [...this.seated].filter(([, s]) => s.unit === unit), b = unit && berth(unit, w, p, p === eilig ? undefined : (q) => others.some(([, s]) => s.car === q.car && s.seat === q.seat));
+      this.rise(p.id);
+      const others = [...this.seated].filter(([, s]) => s.unit === unit), b = unit && berth(unit, w, p, (q) => (this.mine?.unit === unit && this.mine.car === q.car && this.mine.seat === q.seat) || p !== eilig && others.some(([, s]) => s.car === q.car && s.seat === q.seat));
       if (!b) continue;
-      for (const [id, s] of others) if (s.car === b.car && s.seat === b.seat) this.seated.delete(id);
+      // Wer zusteigt, setzt sich dem Betrachter gegenüber, wenn dort kein Bewohner sitzt.
+      const { mine } = this;
+      if (mine?.unit === unit && mine.facing >= 0 && p !== eilig && !others.some(([, s]) => s.car === mine.car && s.seat === mine.facing)) Object.assign(b, { car: mine.car, seat: mine.facing });
+      for (const [id, s] of others) if (s.car === b.car && s.seat === b.seat) this.rise(id);
       this.seated.set(p.id, { ...b, unit, figure: { x: 0, y: 0, z: 0, heading: 0, phase: p.phase, size: p.size, coat: p.coat, hat: p.hat, name: p.name, kind: p.kind, pose: 'sitz', hold: '', carry: false, alpha: 0 } });
     }
     this.riders.length = 0;
-    for (const s of this.seated.values()) this.riders.push(s.figure);
+    this.parting = this.parting.filter((s) => s.figure.alpha > 0);
+    for (const s of [...this.seated.values(), ...this.parting]) this.riders.push(s.figure);
+  }
+  /** Der eigene Wagen: Innenraum statt Attrappe, Figuren statt Puppen, und niemand auf dem eigenen Platz */
+  private rise(id: number): void {
+    const s = this.seated.get(id), { mine } = this;
+    this.seated.delete(id);
+    if (s && mine?.unit === s.unit && mine.car === s.car) this.parting.push(s);
+  }
+  private host(mine: Mine, { cabin, seats }: Look): void {
+    const r = this.rider;
+    mine.asked = false;
+    this.coach.copy(r.body);
+    r.ridden = true;
+    r.taken.add(mine.seat);
+    r.hides = cabin?.hides ?? [];
+    for (const c of this.hosts.values()) c.here = false;
+    r.host = (name, x, _, z, ry) => {
+      const key = `${name}/${x}/${z}`;
+      let c = this.hosts.get(key);
+      // Wer später kommt, kommt durch die Tür.
+      if (!c) this.hosts.set(key, (c = commute(Number(name.slice(5)), key, [x, z, ry], mine.fresh)));
+      Object.assign(c, { here: true, turn: ry });
+    };
+    this.ridden = { frame: this.coach, cabin, folk: this.crowd, stop: stopOf(mine.unit) };
+  }
+  /** Wer im eigenen Wagen sitzt, kommt und geht; alle zusammen stehen auch im Spiegelbild. */
+  private company(mine: Mine, { seats, cabin }: Look, dt: number): void {
+    const { body } = this.rider, e = body.elements, course = Math.atan2(e[8]!, e[10]!), y = seats!.y - LAP, [mx, mz, turn] = seats!.at[mine.seat]!, eye = { x: mx - Math.sign(mx) * GAZE.aisle, z: mz - Math.cos(turn) * GAZE.back }, { time } = this.w;
+    const put = (f: Folk, x: number, z: number, ry: number): void => {
+      P.set(x, y, z).applyMatrix4(body);
+      Object.assign(f, { x: P.x, y: P.y, z: P.z, heading: course + ry });
+      this.crowd.push(face(f, x, y, z));
+    };
+    // Man selbst spiegelt sich auch: ein Kind mit roter Mütze.
+    this.crowd.splice(0, Infinity, { ...eye, y, size: 0.92, coat: 0x2f6fa3, hat: 0xb5342f });
+    for (const s of this.seated.values()) if (s.unit === mine.unit && s.car === mine.car) {
+      const [x, z, ry] = seats!.at[s.seat]!;
+      if (s.seat === mine.facing) put(s.figure, x, z, livelier(s.figure, [x, z, ry], eye, time));
+      else this.crowd.push(face(s.figure, x, y, z));
+    }
+    for (const [key, c] of this.hosts) {
+      const at = c.walk(dt, cabin!.doors, -Math.sign(mx) * LANE);
+      if (!at) {
+        this.hosts.delete(key);
+        continue;
+      }
+      const [x, z] = c.seat, [fx, fz] = seats!.at[mine.facing] ?? [NaN, NaN];
+      if (at.ry === null) put(c.figure, x, z, x === fx && z === fz ? livelier(c.figure, c.seat, eye, time) : c.turn);
+      else put(c.figure, at.x, at.z, at.ry);
+      this.riders.push(c.figure);
+    }
+  }
+  /** Zeigt im nächsten Bild den Wagen, in dem Herr Eilig sitzt, von innen. Zu `besideWindow`, je Bild rufen. */
+  beside(): void {
+    const s = this.seated.get(this.w.people.eilig.id), at = s && (STOCK[s.unit.looks[s.car]!] as Look);
+    if (!s || !at?.cabin) return;
+    if (this.mine?.unit !== s.unit || this.mine.facing !== s.seat) this.mine = { unit: s.unit, car: s.car, seat: across(at.seats!.at, s.seat), facing: s.seat, changed: false, asked: true, at: -1, over: 0, across: false, next: Infinity, fresh: true };
+    else this.mine.at = this.w.time;
+    this.mine!.asked = true;
+  }
+  /** Gibt es in diesem Zug Fensterplätze? Sonst fährt man im Führerstand mit. */
+  seats(id: string): boolean {
+    return !!this.units.find((q) => q.id === id)?.looks.some((l) => (STOCK[l] as Look).cabin);
+  }
+  /**
+   * Augenpunkt eines Fahrgasts, oder null, wenn dieser Zug keinen eingerichteten Wagen hat. Je Bild fragen, solange man mitfährt.
+   * Wer einsteigt, setzt sich auf die Seite, auf der mehr zu sehen ist, möglichst einem Bewohner gegenüber.
+   */
+  passenger(id: string, out: Eye, sight: Sight): Eye | null {
+    const u = this.units.find((q) => q.id === id), car = u ? u.looks.findIndex((l) => (STOCK[l] as Look).cabin) : -1;
+    if (!u || car < 0) return null;
+    const { cabin, seats } = STOCK[u.looks[car]!] as Look, at = seats!.at, o = this.o, { time } = this.w;
+    u.at(car, o);
+    this.seat(o, u.cars[car]!.len);
+    const course = Math.atan2(o.dx, o.dz), view = (side: number): number => outlook(this.w, o, course, side, seats!.y + GAZE.up);
+    if (this.mine?.unit !== u || this.mine.changed !== sight.across) {
+      const last = this.mine?.unit === u ? this.mine : null;
+      this.hosts.clear();
+      const there = [...this.seated].filter(([, s]) => s.unit === u && s.car === car), taken = new Set(there.map(([, s]) => s.seat)), free = cabin!.best.filter((s) => !taken.has(s) && (!last || Math.sign(at[s]![0]) !== Math.sign(at[last.seat]![0]))), rank = new Map([-1, 1].map((s) => [s, view(s)]));
+      const worth = (s: number) => rank.get(Math.sign(at[s]![0]))! + (taken.has(across(at, s)) ? 0.5 : 0);
+      const seat = free.reduce((a, b) => (worth(b) > worth(a) + 0.01 ? b : a), free[0] ?? cabin!.best[0]!), facing = across(at, seat);
+      this.mine = { unit: u, car, seat, facing, changed: sight.across, asked: true, at: -1, over: 0, across: false, next: time + 6, fresh: true };
+      // Beim Einsteigen wechselt ohnehin das Bild, da rückt ein Bewohner unbemerkt herüber.
+      const guest = taken.has(facing) ? undefined : there.find(([id]) => id !== this.w.people.eilig.id);
+      if (guest) this.seated.set(guest[0], { ...guest[1], seat: facing });
+    }
+    const m = this.mine, [x, z, ry] = at[m.seat]!, s = Math.sign(x), f = Math.cos(ry);
+    m.asked = true;
+    // Verdeckt draußen eine Schneewehe alles, schaut man von selbst eine Weile über den Gang.
+    if (time > m.next && !sight.turned) {
+      const here = view(s), there = view(-s);
+      m.across = !sight.calm && here < 0.35 && there > here + 0.4;
+      m.next = time + (m.across ? 5 : 2);
+    }
+    m.over = damp(m.over, m.across ? 1 : 0, 1.1, m.at < 0 || sight.turned ? 0 : clamp(time - m.at, 0, 0.1));
+    m.at = time;
+    P.set(x - s * GAZE.aisle, seats!.y + GAZE.up, z - f * GAZE.back).applyMatrix4(this.rider.body);
+    const turn = sight.tall ? GAZE.tall : GAZE.wide;
+    this.halt(u, car, out);
+    return Object.assign(out, { x: P.x, y: P.y, z: P.z, heading: course + ry + s * f * (turn - m.over * turn * 2), pitch: 0, seated: true, way: this.meter(u.id).way, look: GAZE.look });
   }
   /** Setzt die Bewohner dieses Wagens auf ihre Plätze. */
   private settle(u: RailUnit, car: number, look: Look): void {
-    const { taken, body, folk } = this.rider;
+    const { taken, body, folk, dt } = this.rider, { mine } = this, slow = mine?.unit === u && mine.car === car && !mine.fresh;
     taken.clear();
-    for (const s of this.seated.values()) {
+    for (const s of this.seated.values()) if (s.unit === u && s.car === car) taken.add(s.seat);
+    for (const s of [...this.seated.values(), ...this.parting]) {
       if (s.unit !== u || s.car !== car) continue;
-      taken.add(s.seat);
-      const { at, y } = look.seats!, [x, z, ry] = at[s.seat]!, e = body.elements, aside = (Math.sign(x) * Math.PI) / 2 - ry;
+      const { at, y } = look.seats!, [x, z, ry] = at[s.seat]!, going = this.parting.includes(s), sits = (seat: Seat): boolean => seat[0] === x && seat[1] === z;
+      // Im eigenen Wagen wartet man, bis der Platz wirklich frei ist.
+      const busy = !going && ([...this.hosts.values()].some((c) => c.sits && sits(c.seat)) || this.parting.some((q) => q.unit === u && q.car === car && q.seat === s.seat)), alpha = going || busy ? 0 : 1, e = body.elements, aside = (Math.sign(x) * Math.PI) / 2 - ry;
       P.set(x, y - LAP, z).applyMatrix4(body);
-      Object.assign(s.figure, { x: P.x, y: P.y, z: P.z, alpha: folk ? 1 : 0, heading: Math.atan2(e[8]!, e[10]!) + ry + clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -TURN, TURN) });
+      Object.assign(s.figure, { x: P.x, y: P.y, z: P.z, alpha: !folk ? 0 : slow ? s.figure.alpha + clamp(alpha - s.figure.alpha, -dt / BLEND, dt / BLEND) : alpha, heading: Math.atan2(e[8]!, e[10]!) + ry + clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -TURN, TURN) });
+    }
+  }
+  /** Päckchen und Wunschzettel des Kurzen Freitags außerhalb seines Wagens */
+  private gifts(w: World): void {
+    const { gaben } = w.ring;
+    if (!gaben) return;
+    const put = (name: string, at: THREE.Matrix4, color?: THREE.Color) => this.depot.put(name, at, 1, color), near = (x: number, z: number) => Math.hypot(this.cam.x - x, this.cam.z - z) < MID;
+    for (const g of gaben.list) {
+      const [x, y, z] = gaben.at(g);
+      if (!near(x, z)) continue;
+      const m = mat(GIFT, x, y, z, 0, g.who ? g.who.heading : g.n + Math.min(1, g.t) * 2, 0, g.who ? 1 - 0.35 * Math.min(1, g.t) : g.kind === 'sack' ? smooth(SACK, SACK - 1, g.t) : 1);
+      if (g.kind === 'päckchen') showGift(put, g.n, m);
+      else put(`freitag/${g.kind}`, m);
+    }
+    if (near(stock(0)[0], stock(0)[2])) for (let n = 0; n < gaben.stock; n++) {
+      const [x, y, z] = stock(n);
+      showGift(put, n, mat(GIFT, x, y, z, 0, (hash(n) - 0.5) * 0.3, 0, smooth(0, 0.02, gaben.stock - n)));
     }
   }
   /** Feine Fassung oder die einteilige; Letztere lässt den Dampf stehen, damit der Zug auch von fern raucht. */
@@ -366,6 +567,11 @@ export class Rolling {
     if (grade === 2) {
       r.silent = false;
       r.put(`fern/${far}`, r.body, 0, 0, 0, 0, 0, 0, 1, 1, 1, color);
+      if (look.tow) {
+        const at = r.track(look.tow.z);
+        r.put(`fern/${far}/anhänger`, at);
+        if (r.fill > 0.3) r.put(`fern/${far}/ladung`, at);
+      }
       r.silent = true;
     }
     look.show(r);
@@ -375,29 +581,36 @@ export class Rolling {
   private road(w: World, c: Vehicle, dt: number, camera: THREE.Camera | undefined, cover: number): void {
     const r = this.rider, o = this.o, m = this.meter(`auto${c.id}`), kind = c.kind as RoadKind;
     w.traffic.pose(c, o);
-    o.dy = 0;
     const step = m.move(o), yaw = Math.atan2(o.dx, o.dz);
     // Einschlag aus der Krümmung der gefahrenen Bahn (Einspurmodell)
     if (step > 0.004 && !Number.isNaN(m.yaw)) {
       const turn = Math.atan2(Math.sin(yaw - m.yaw), Math.cos(yaw - m.yaw));
-      m.steer = damp(m.steer, clamp(Math.atan((turn / step) * 0.64 * c.len), -0.6, 0.6), 9, dt);
+      m.steer = damp(m.steer, clamp(Math.atan((turn / step) * 0.64 * c.body), -0.6, 0.6), 9, dt);
     }
     m.yaw = yaw;
-    const a = this.deed(w, c);
+    const a = this.deed(w, c), stand = c.tour?.timer ?? -1;
+    // Vier Sekunden nach dem Halt sitzen andere Leute da, wie im Zug.
+    if (stand < 0) m.counted = false;
+    else if (stand > 4 && !m.counted) {
+      m.counted = true;
+      m.tour++;
+    }
     m.open = damp(m.open, a.open, 3, dt);
     m.work = damp(m.work, a.work, 1.4, dt);
     // Wer steht, schneit ein; wer fährt, behält eine dünne Mütze.
     m.snow = damp(m.snow, cover * (c.parked ? 1 : 0.55), c.parked ? 0.05 : 0.6, dt);
-    Object.assign(r, { v: c.v, way: m.way, before: m.last, light: c.light, brake: c.braking ? 1 : 0, open: m.open, work: m.work, steer: m.steer, tour: 0, hue: c.hue, snow: m.snow, seed: hash(c.id * 3.3), fill: a.fill });
-    this.seat(o, c.len);
-    const cast = kind === 'pkw' || kind === 'kombi' ? castOf(c.name, kind, c.id) : null, look = cast ? carLook(cast) : ROAD[kind as keyof typeof ROAD];
+    Object.assign(r, { v: c.v, way: m.way, before: m.last, light: c.light, brake: c.braking ? 1 : 0, open: m.open, work: m.work, steer: m.steer, tour: m.tour, hue: c.hue, snow: m.snow, seed: hash(c.id * 3.3), fill: a.fill, rails: (d: number, out: Spot) => void w.traffic.point(c, Math.max(0, d), out), head: c.body / 2 });
+    this.seat(o, c.body);
+    const cast = kind === 'pkw' || kind === 'kombi' ? castOf(c.name, kind, c.id) : null, own = roadLook(c.name, kind), look: Look = cast ? carLook(cast) : ROAD[own];
     const g = this.grade(m, o, camera);
     r.dist = m.dist;
     r.folk = m.dist < FOLK;
-    this.show(cast ? `auto/${cast.split('/')[1]}` : kind, look, g, paintOf(kind, c.hue));
+    this.show(cast ? `auto/${cast.split('/')[1]}` : own, look, g, paintOf(kind, c.hue));
 
-    const F = c.len / 2;
+    const F = c.body / 2;
     if (c.light > 0.02) {
+      // Draußen steht keine Laterne: Fernlicht, weit über den Schnee
+      if (c.lane.land) this.light(o.x + o.dx * (F + 7), o.z + o.dz * (F + 7), 5.4, 0.7 * c.light, 'vorn');
       this.light(o.x + o.dx * (F + 2.3), o.z + o.dz * (F + 2.3), 3.4, c.light, 'vorn');
       this.light(o.x - o.dx * (F + 0.5), o.z - o.dz * (F + 0.5), 1.4, (c.braking ? 0.8 : 0.35) * c.light, 'rot');
       for (const p of look.pools) this.light(o.x + o.dx * p.z, o.z + o.dz * p.z, p.r, p.power * c.light * (p.kind === 'warm' ? 1 : 0.65 + 0.35 * Math.sin(w.time * 5)), p.kind);
@@ -419,15 +632,34 @@ export class Rolling {
     u.at(0, o);
     this.seat(o, u.cars[0]!.len);
     P.set(e.x, e.y, e.z).applyMatrix4(this.rider.body);
-    return Object.assign(out, { x: P.x, y: P.y, z: P.z, heading: Math.atan2(o.dx, o.dz), pitch: Math.atan(o.dy) });
+    Object.assign(out, { x: P.x, y: P.y, z: P.z, heading: Math.atan2(o.dx, o.dz), pitch: Math.atan(o.dy), seated: false });
+    this.halt(u, 0, out);
+    return out;
+  }
+  /** Nächster Halt und, solange der Zug steht, der Platz auf dem Bahnsteig vor der Tür: in Kinderhöhe, mit Blick auf den Wagen */
+  private halt(u: RailUnit, car: number, out: Eye): void {
+    out.stop = stopOf(u);
+    delete out.after;
+    if (!out.stop.here) return;
+    const o = this.o;
+    u.at(car, o);
+    const at = (side: number, k: number): readonly [number, number] => [o.x + o.dz * side * k, o.z - o.dx * side * k], high = (side: number) => floorAt(...at(side, 2.1));
+    // Am Bahnsteig ist der Boden höher als auf der freien Seite.
+    const side = high(1) >= high(-1) ? 1 : -1, [x, z] = at(side, 1.15);
+    out.after = { x, y: high(side) + 0.75, z, yaw: Math.atan2(o.dz * side, -o.dx * side) + 0.5, pitch: 0.06, dist: 4 };
   }
   /** Räder und Stöße für den Klang: gefahrener Weg des Zugs */
   way(id: string): number {
     return this.meters.get(id)?.way ?? 0;
   }
 }
-const P = new THREE.Vector3();
+const P = new THREE.Vector3(), GIFT = new THREE.Matrix4();
 
+/** Halte des Rings heißen wie ihr Ort; der Kurze Freitag fährt außerdem in die Fabrik. */
+const haltName = (place: string | undefined): string => ringStops.find((s) => `ort:${s.name.toLowerCase()}` === place)?.name ?? 'Geschenkefabrik';
+/** So weit vor dem Halt kommt die Ansage. */
+const CALL = 38;
+const stopOf = (u: RailUnit): Stop => { const { name, dist } = u.next(), here = u.stand() >= 0; return { name, here, near: !here && dist < CALL }; };
 export type Deed = { readonly open: number; readonly work: number; readonly fill: number };
 /** Was ein Fahrzeug gerade tut, abgelesen an der Simulation */
 export function deedOf(w: World, c: Vehicle): Deed {
@@ -436,7 +668,7 @@ export function deedOf(w: World, c: Vehicle): Deed {
     const stowed = w.parcels.list.filter((p) => p.state === 'wagen' && p.carrier === c.id && p.t >= 1).length;
     return { open: c.note.startsWith('lädt') || loads || out ? 1 : 0, work: 0, fill: Math.min(1, stowed / CARGO.length) };
   }
-  if (c.kind === 'räumer') return { open: 0, work: c.note.startsWith('räumt') ? 1 : 0, fill: c.note.startsWith('räumt') || c.note.startsWith('fährt zurück') ? 0.55 : 1 };
+  if (c.tour) return { open: c.tour.timer > 0.8 && c.tour.timer < BUS_DWELL - 1.8 ? 1 : 0, work: 0, fill: 1 };
   if (c.kind === 'elektro') return { open: 0, work: w.power.working >= 0 ? 1 : 0, fill: 1 };
-  return { open: 0, work: 0, fill: 1 };
+  return { open: 0, work: c.work ? 1 : 0, fill: c.fill };
 }

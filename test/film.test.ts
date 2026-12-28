@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, simuliert und filmt lange
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { halves, list, play, reel } from './film-gegenden-welt.ts';

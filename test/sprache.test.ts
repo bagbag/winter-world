@@ -119,6 +119,14 @@ test('Prüfung: Bindestrichnamen und aus Namen gelöste Berufe sind nicht verwai
   assert.deepEqual(r.fehler, []);
 });
 
+test('Prüfung: Aufrufe in Shadern und Kennungen in Mengen sind kein Text, ähnliche Sätze schon', async () => {
+  const r = await probe({
+    'src/view/a.ts': `const g = { grund: 'kiesgrund(p, tiefe)' }, t = { done: new Set(['kragenknopf']) };
+      const s = { text: 'grundlos (oder?)' }, d = { done: 'gestrichen' }, m = { menge: new Set(['Bitte nicht wecken']) };`,
+  });
+  assert.deepEqual(r.fehler.map((m) => m.was), ['Zeile 2: „grundlos (oder?)“', 'Zeile 2: „gestrichen“', 'Zeile 2: „Bitte nicht wecken“']);
+});
+
 test('Prüfung: null gilt nur im eigenen Ordner', async () => {
   const r = await probe({ [SEE]: 'export const s = "Ein Bauteil";', 'src/view/a.ts': 'export const s = "Ein Bauteil";', [SEE_EN]: 'export default { "Ein Bauteil": null };' });
   assert.deepEqual(r.fehler.map((m) => [m.art, m.datei]), [['fehlt', 'src/view/a.ts']]);

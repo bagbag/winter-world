@@ -1,7 +1,7 @@
-import type { Place, PlaceId, Ref, Region, Thing, XZ } from '../contract.ts';
+import type { Order, PersonId, Place, PlaceId, Ref, Region, Thing, VehicleId, XZ } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
-import { seat, tuck } from './layout.ts';
+import { clear, seat, spread, tuck, type Point } from './layout.ts';
 import { face, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
@@ -19,7 +19,13 @@ const box = (p: readonly XZ[]): Frame => {
   return { x, z, w: Math.max(...xs) - x, d: Math.max(...zs) - z };
 };
 type Pin = Place | Thing;
-type Row = Face & { lamp?: boolean };
+/** `news`: Kennung eines Geschehens; ein Tipp führt gleich hin */
+type Row = Face & { lamp?: boolean; news?: string };
+/** Punkte alle `step` Einheiten, damit eine Linie aus wenigen Stützpunkten so viel zählt wie eine dichte */
+const dense = (l: readonly XZ[], step = 3): XZ[] => l.slice(1).flatMap((b, i) => {
+  const a = l[i]!, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+  return Array.from({ length: n }, (_, k): XZ => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+});
 
 /** Gleisbild: finden, nicht schauen. Zeichnet sich vollständig aus dem Atlas. */
 export class MapPanel implements Panel {
@@ -34,6 +40,8 @@ export class MapPanel implements Panel {
   private leads = el('g', { class: 'zeiger' });
   private heads = h('div', { class: 'köpfe', 'aria-hidden': 'true' });
   private pins = h('div', { class: 'stellen' });
+  private stops = h('div', { class: 'halte', 'aria-hidden': 'true' });
+  private me = h('i', { class: 'hier', 'aria-hidden': 'true' });
   private bar: HTMLElement;
   private filmB: HTMLButtonElement;
   private barName = h('b', { tabindex: '-1' });
@@ -73,33 +81,38 @@ export class MapPanel implements Panel {
     pat.append(el('rect', { width: String(TILE), height: String(TILE), class: 'fuge' }), el('rect', { x: '.8', y: '.8', width: String(TILE - 1.6), height: String(TILE - 1.6), rx: '1.5', class: 'kachel' }));
     defs.append(pat);
     this.svg.append(defs, el('rect', { x: String(f.x), y: String(f.z), width: String(f.w), height: String(f.d), fill: `url(#${id})` }));
-    a.regions.forEach((r, i) => this.svg.append(el('polygon', { points: line(r.outline), class: `gegend g${i % 3}` })));
+    a.regions.forEach((r) => this.svg.append(el('polygon', { points: line(r.outline), class: 'gegend', 'data-land': r.id.slice(7) })));
     for (const w of a.water) this.svg.append(el('polygon', { points: line(w), class: 'wasser' }));
     this.svg.append(this.lit);
+    for (const r of a.roads) this.svg.append(el('polyline', { points: line(r.line), class: r.pencil ? 'straße stift' : 'straße' }));
+    for (const l of a.lifts) for (const c of [l.kind, `${l.kind} oben`]) this.svg.append(el('polyline', { points: line(l.line), class: c }));
     for (const c of ['bett', 'gleis']) for (const t of a.tracks) this.svg.append(el('polyline', { points: line(t), class: c }));
     this.svg.append(this.trains, this.leads);
-    this.board.append(this.svg, this.heads, this.pins);
+    this.board.append(this.svg, this.stops, this.me, this.heads, this.pins);
 
-    const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => this.pick(r.ref) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))));
+    const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => (r.news ? this.go(r.ref) : this.pick(r.ref)) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))),
+      h('button', { type: 'button', class: 'blech nurbild mit', hidden: true, 'aria-label': `Mit einsteigen: ${r.name}`, title: 'Mit einsteigen', onclick: () => { const o = this.ride(r); if (o) this.send(o); } }, drawing(icon('einsteigen'))));
     const patch = (e: HTMLElement, r: Row) => {
       const s = e.querySelector('small')!;
       text(s, r.now);
       s.hidden = !r.now;
       e.classList.toggle('neu', !!r.lamp);
+      (e.lastElementChild as HTMLElement).hidden = !this.ride(r);
     };
     const list = (title: string, get: () => Row[]) => {
       const ul = h('ul', {}), b = h('section', {}, h('h3', {}, title), ul);
-      return { box: b, rows: new Rows<Row>(ul, (r) => r.ref + (r.lamp ? r.name : ''), row, patch), get };
+      return { box: b, rows: new Rows<Row>(ul, (r) => r.news ?? r.ref, row, patch), get };
     };
     const faces = (l: readonly Ref[]): Row[] => l.map((r) => face(world, r)).filter((q) => q !== null);
     const b = () => ui.memory.book;
     this.lists = [
-      list('Gerade jetzt', () => (this.zoom ? [] : world.happenings().map((q) => ({ ref: q.at, name: q.text, now: '', picture: face(world, q.at)?.picture ?? ('stern' as const), lamp: q.weight >= 5 })))),
+      list('Gerade jetzt', () => world.happenings().filter((q) => (this.zoom ? q.region === this.zoom.id : q.weight >= 3)).slice(0, 5).map((q) => ({ ref: q.at, news: q.id, name: q.text, now: '', picture: face(world, q.at)?.picture ?? ('stern' as const), lamp: q.weight >= 5 }))),
+      list('Hier geschieht', () => (this.zoom ? faces([world.busy(this.zoom.id).who].filter((q) => q !== null)) : [])),
+      list('Auf den Gleisen', () => (this.zoom ? [] : faces(world.trains().map((t) => t.id)))),
       list('Hier', () => (this.zoom ? faces(this.pinned(2).sort((p, q) => Number('kind' in p) - Number('kind' in q)).map((p) => p.id)).map((r) => ({ ...r, now: this.switchText(r.ref) ?? r.now })) : [])),
       list('Bekannte', () => (this.zoom ? [] : faces(b().known))),
       list('Zuletzt besucht', () => (this.zoom ? [] : faces(b().recent.filter((r) => !b().known.includes(r as never))))),
-      list('Gerade unterwegs', () => (this.zoom ? [] : world.find('', 5).filter((q) => !b().known.includes(q.ref as never) && !b().recent.includes(q.ref)).map((q) => ({ ...q })))),
-      list('Gegenden', () => (this.zoom ? [] : a.regions.map((r, i) => ({ ref: r.id, name: r.name, now: matchMedia('(hover: hover)').matches ? `Taste ${i + 1}` : '', picture: r.sign })))),
+      list('Gegenden', () => (this.zoom ? [] : a.regions.map((r) => ({ ref: r.id, name: r.name, now: this.glimpse(r.id), picture: r.sign })))),
     ];
     const hits = h('ul', {});
     this.hits = new Rows<Row>(hits, (r) => r.ref, row, patch);
@@ -120,15 +133,29 @@ export class MapPanel implements Panel {
     const p = this.ui.world.position(t.id);
     return t.positions.find((q) => q.id === p)?.name ?? '';
   }
-  /** Weichen und Orte der vergrößerten Gegend, Wichtiges zuerst. Auf schmaler Tafel nur Rang 1, der Rest steht in der Liste. */
+  /** Orte und Weichen der vergrößerten Gegend, Wichtiges und was in der Mitte liegt zuerst. Auf schmaler Tafel nur Rang 1, der Rest steht in der Liste. */
   private pinned(rank: 1 | 2): Pin[] {
     const a = this.ui.world.atlas, z = this.zoom;
     if (!z) return [];
     const mine = new Set<PlaceId>(a.places.filter((p) => p.region === z.id).map((p) => p.id));
-    return [...a.things.filter((t) => t.kind === 'weiche' && mine.has(t.place)), ...a.places.filter((p) => mine.has(p.id) && p.rank <= rank).sort((p, q) => p.rank - q.rank)];
+    const far = (p: Pin) => Math.hypot(p.at.x - z.at.x, p.at.z - z.at.z), order = (p: Pin) => ('kind' in p ? 1.5 : p.rank);
+    return [...a.places.filter((p) => mine.has(p.id) && p.rank <= rank), ...a.things.filter((t) => t.kind === 'weiche' && mine.has(t.place))].sort((p, q) => order(p) - order(q) || far(p) - far(q));
+  }
+  private glimpse(r: Region['id']): string {
+    const { who, text: words } = this.ui.world.busy(r), p = who && this.ui.world.person(who);
+    return p ? `${p.name}: ${words}` : words;
+  }
+  /** Platz im Zug oder bei jemandem, der gerade darin sitzt. Zeilen für ein Geschehen führen zum Ort, nicht in den Zug. */
+  private ride({ ref, news }: Row): Order | null {
+    const { world } = this.ui, where = ref.startsWith('person:') && !news ? world.person(ref as PersonId)?.where : null;
+    const vehicle = ref.startsWith('fahrzeug:') ? (ref as VehicleId) : where?.kind === 'fahrzeug' ? where.vehicle : null;
+    return vehicle && world.vehicle(vehicle)?.rideable ? { kind: 'mitfahren', on: vehicle, who: where ? (ref as PersonId) : null } : null;
   }
   private go(to: Ref | 'tisch'): void {
-    this.ui.view.order({ kind: 'reisen', to });
+    this.send({ kind: 'reisen', to });
+  }
+  private send(o: Order): void {
+    this.ui.view.order(o);
     // Wo die Tafel das Bild verdeckt, macht sie Platz.
     if (matchMedia('(max-width: 899px), (max-height: 31.25em) and (orientation: landscape)').matches) this.ui.open(null);
   }
@@ -166,32 +193,46 @@ export class MapPanel implements Panel {
     const f = this.frame;
     this.svg.setAttribute('viewBox', `${f.x} ${f.z} ${f.w} ${f.d}`);
     this.leads.replaceChildren();
+    const rails = a.tracks.flat().map((p) => this.pos(...p)), lifts = a.lifts.flatMap((l) => dense(l.line).map((p) => this.pos(...p)));
+    const mark = (cls: string, at: XZ, svg = '') => {
+      const p = this.pos(...at), n = h('i', { class: cls });
+      n.innerHTML = svg;
+      n.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      return n;
+    };
+    // Seil- und Zahnradbahn sind auf der ganzen Tafel nur kurze Striche. Ein Zeichen neben dem oberen Ende sagt, was dort fährt.
+    this.stops.replaceChildren(...a.stops.map((s) => mark('halt', s.at)), ...(this.zoom ? [] : a.lifts.map((l) => mark('oben', l.kind === 'seil' ? l.line[l.line.length >> 1]! : l.line.at(-1)!, sign(l.kind === 'seil' ? 'gondel' : 'zug')))));
     if (!this.zoom) {
-      this.pins.replaceChildren(...a.regions.map((r) => {
+      this.pins.replaceChildren(...a.regions.map((r, i) => {
         const b = box(r.outline), p = this.pos(b.x, b.z), q = this.pos(b.x + b.w, b.z + b.d);
-        const n = h('button', { type: 'button', class: 'region', 'data-ref': r.id, onclick: () => this.pick(r.id) }, h('span', {}, drawing(sign(r.sign)), h('b', {}, r.name)));
+        const n = h('button', { type: 'button', class: 'region', 'data-ref': r.id, title: matchMedia('(hover: hover)').matches && `Taste ${i + 1}`, onclick: () => this.pick(r.id) }, h('span', {}, drawing(sign(r.sign)), h('b', {}, r.name)));
         Object.assign(n.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${q.x - p.x}px`, height: `${q.y - p.y}px` });
         return n;
       }));
-      this.name();
+      this.name(rails, lifts);
       return;
     }
     // Bei großer Schrift sind auch die Tasten größer
     const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, near = (p: Pin) => p.at.x > f.x - EDGE && p.at.x < f.x + f.w + EDGE && p.at.z > f.z - EDGE && p.at.z < f.z + f.d + EDGE;
-    const list = this.pinned(this.size.w > 560 * k ? 2 : 1).filter(near), real = list.map((p) => this.pos(p.at.x, p.at.z)), both = seat(real, 118 * k, 82 * k, this.size.w, this.size.h);
-    // Ein Bild ohne Namen hilft niemandem: Wird es eng, entfällt überall das Bild. Wer dann noch keinen Platz hat, steht in der Liste.
-    const words = both.length < list.length, keys = list.map((p) => h('button', { type: 'button', class: `ort${'kind' in p ? ' weiche' : ''}${words ? ' wort' : ''}`, 'data-ref': p.id, title: p.name, onclick: () => this.pick(p.id) }, h('span', { class: 'taste klein', hidden: words }, drawing(sign(p.sign))), h('b', {}, p.name)));
+    const list = this.pinned(this.size.w > 560 * k ? 2 : 1).filter(near), { w, h: high } = this.size;
+    const keys = list.map((p) => h('button', { type: 'button', class: `ort${'kind' in p ? ' weiche' : ''}`, 'data-ref': p.id, title: p.name, onclick: () => this.pick(p.id) }, h('span', { class: 'taste klein' }, drawing(sign(p.sign))), h('b', {}, p.name)));
     this.pins.replaceChildren(...keys);
-    let free: readonly ({ x: number; y: number } | null)[] = both;
-    if (words) {
-      // Dicht beieinander hilft Auseinanderschieben, übereinander Hochrücken: Es gilt, was mehr Namen unterbringt.
-      const high = Math.max(...keys.map((n) => n.offsetHeight)) + 2, side = seat(real, 112 * k, high, this.size.w, this.size.h);
-      const up = tuck(keys.map((n, i) => ({ ...real[i]!, w: n.offsetWidth + 4 })), high, { left: 0, top: 0, right: this.size.w, bottom: this.size.h }, []);
-      free = side.length >= up.filter(Boolean).length ? side : up;
+    const real = list.map((p) => this.pos(p.at.x, p.at.z)), beside = (p: Point, i: number) => clear(p, keys[i]!.offsetWidth + 4, keys[i]!.offsetHeight + 4, lifts);
+    let free: readonly Point[] = seat(real.map(beside), 118 * k, 82 * k, w, high);
+    if (free.length < list.length) {
+      // Wird es eng, rückt das Bild neben den Namen, und die hinteren Tasten behalten nur ihr Bild. Weg fällt keine, und in der Liste steht jeder Name.
+      for (const n of keys) n.classList.add('eng');
+      const tall = Math.max(...keys.map((n) => n.offsetHeight)) + 2;
+      for (let named = list.length; named >= 0; named--) {
+        keys.forEach((n, i) => n.classList.toggle('stumm', i >= named));
+        const start = real.map((p, i) => ({ ...beside(p, i), w: keys[i]!.offsetWidth + 4 }));
+        free = seat(start, 0, tall, w, high);
+        if (free.length === list.length) break;
+        if (!named) free = spread(start, 0, tall, w, high);
+      }
     }
     keys.forEach((n, i) => {
-      const at = free[i], r = real[i]!, p = list[i]!;
-      if (!at) return n.remove();
+      const at = free[i]!, r = real[i]!, p = list[i]!;
       n.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
       if (Math.hypot(at.x - r.x, at.y - r.y) > 12) {
         const back = { x: f.x + (at.x / this.size.w) * f.w, z: f.z + (at.y / this.size.h) * f.d };
@@ -199,17 +240,20 @@ export class MapPanel implements Panel {
       }
     });
   }
-  /** Rückt die Schilder der Gegenden in die Tafel und auseinander. Reicht der Platz nicht für Bild und Name, bleibt überall der Name, sonst überall das Bild; vorgelesen und in der Liste stehen die Namen immer. */
-  private name(): void {
-    const all = [...this.pins.children] as HTMLElement[], tags = all.map((n) => n.firstElementChild as HTMLElement);
-    for (const show of ['beides', 'wort', 'bild']) {
+  /** Setzt die Schilder der Gegenden neben Gleise und Bahnen und auseinander. Wird es eng, rückt das Bild neben den Namen, danach bleibt überall nur das Bild; vorgelesen und in der Liste stehen die Namen immer. */
+  private name(rails: readonly Point[], lifts: readonly Point[]): void {
+    const all = [...this.pins.children] as HTMLElement[], tags = all.map((n) => n.firstElementChild as HTMLElement), { w, h: tall } = this.size;
+    // Eine Bahn ist kurz: Verdeckt das Schild sie, ist sie fort. Vom Ring bleibt immer genug zu sehen.
+    const lines = [...rails, ...lifts, ...lifts, ...lifts, ...lifts];
+    for (const show of w < 480 ? ['eng', 'bild'] : ['beides', 'eng', 'bild']) {
       for (const t of tags) {
-        (t.firstElementChild as HTMLElement).hidden = show === 'wort';
+        t.classList.toggle('eng', show === 'eng');
         t.lastElementChild!.classList.toggle('nurlaut', show === 'bild');
       }
-      const mid = all.map((n) => ({ x: n.offsetLeft + n.offsetWidth / 2, y: n.offsetTop + n.offsetHeight / 2 })), high = Math.max(...tags.map((t) => t.offsetHeight)) + 2;
-      const free = tuck(tags.map((t, i) => ({ ...mid[i]!, w: t.offsetWidth + 2 })), high, { left: 0, top: 0, right: this.size.w, bottom: this.size.h }, []);
-      const fits = free.every((p, i) => p && Math.abs(p.y - mid[i]!.y) <= all[i]!.offsetHeight / 2 && tags[i]!.offsetWidth + 2 <= this.size.w);
+      const high = Math.max(...tags.map((t) => t.offsetHeight)) + 2, land = all.map((n) => ({ left: n.offsetLeft, top: n.offsetTop, right: n.offsetLeft + n.offsetWidth, bottom: n.offsetTop + n.offsetHeight }));
+      const best = land.map((b, i) => clear({ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }, tags[i]!.offsetWidth + 6, high + 6, lines, b));
+      const free = tuck(tags.map((t, i) => ({ ...best[i]!, w: t.offsetWidth + 2 })), high, { left: 0, top: 0, right: w, bottom: tall }, []);
+      const fits = free.every((p, i) => p && p.y >= land[i]!.top && p.y <= land[i]!.bottom && tags[i]!.offsetWidth + 2 <= w);
       if (show !== 'bild' && !fits) continue;
       // Ein Schild, das breiter ist als seine Gegend, sitzt von sich aus nicht in deren Mitte.
       free.forEach((p, i) => {
@@ -252,7 +296,8 @@ export class MapPanel implements Panel {
     };
     const t = world.trains();
     set(this.trains, t.length, () => el('polyline', {})).forEach((e, i) => attr(e, 'points', line(t[i]!.line)));
-    const hot = world.happenings().filter((q) => q.weight >= 5).map((q) => world.locate(q.at)).filter((p) => p !== null);
+    // Auf der ganzen Tafel genügt die Lampe am Schild der Gegend.
+    const hot = !this.zoom ? [] : world.happenings().filter((q) => q.weight >= 4).map((q) => world.locate(q.at)).filter((p) => p !== null);
     const snap = (v: number, h0: number) => Math.floor((v + h0) / TILE) * TILE - h0;
     set(this.lit, hot.length, () => el('rect', { width: String(TILE), height: String(TILE), rx: '2' })).forEach((e, i) => {
       attr(e, 'x', String(snap(hot[i]![0], world.atlas.half[0])));
@@ -268,6 +313,14 @@ export class MapPanel implements Panel {
       e.hidden = !s || s.x < 0 || s.y < 0 || s.x > this.size.w || s.y > this.size.h;
       if (s) e.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
     });
+    const me = view.where(), mp = this.pos(...me.at), turn = Math.atan2(me.at[1] - me.from[1], me.at[0] - me.from[0]);
+    this.me.hidden = !me.region || mp.x < 0 || mp.y < 0 || mp.x > this.size.w || mp.y > this.size.h;
+    this.me.style.transform = `translate(${mp.x.toFixed(1)}px, ${mp.y.toFixed(1)}px) rotate(${turn.toFixed(2)}rad)`;
+    const lively = new Set<string>(world.happenings().filter((q) => q.weight >= 4).map((q) => q.region));
+    for (const n of this.pins.querySelectorAll<HTMLElement>('.region')) {
+      attr(n, 'aria-current', n.dataset.ref === me.region ? 'location' : null);
+      n.classList.toggle('los', lively.has(n.dataset.ref!));
+    }
     for (const n of this.pins.querySelectorAll<HTMLElement>('.weiche')) {
       const r = n.dataset.ref as Thing['id'], s = this.switchText(r), th = world.atlas.things.find((q) => q.id === r)!;
       attr(n, 'aria-label', `${th.name}, steht auf ${s}. Umstellen`);

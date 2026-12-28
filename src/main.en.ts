@@ -2,6 +2,7 @@ import type { Texte } from './sprache/index.ts';
 
 export default {
   'Weihnachtliche Modellbau-Anlage': 'Christmas model railway',
+  'Du warst {0} fort.{1}': 'You were away for {0}.{1}',
   '{0} Tage': '{0} days',
   '{0} Stunden': '{0} hours',
   '{0} Minuten': '{0} minutes',

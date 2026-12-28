@@ -7,7 +7,7 @@ import { relief } from './height.ts';
 import { STITCH, YARNS, rowOf, stitch } from './knit.ts';
 import { BOGEN, buchrand, glutrand, planrand, wollrand } from './naehte.ts';
 import { Nearby, landRoads, ring } from './network.ts';
-import { BUBBLE, CREEK, CREEK_HALF, FUGE, GLUE, HALF_HILL, LIGHT_ISLE, OPEN_BOOK, SALT, SANDBAR, SEA, THUMBPRINT, WIRE_WINDOW, boardInset, local } from './shapes.ts';
+import { CREEK, CREEK_HALF, FUGE, GLUE, HALF_HILL, LIGHT_ISLE, OPEN_BOOK, SALT, SANDBAR, SEA, THUMBPRINT, WIRE_WINDOW, boardInset, heftrand, local } from './shapes.ts';
 import { drawings } from './raw.ts';
 
 /** Werkstoff an der Oberfläche; danach wählt der Shader sein Nahmuster. */
@@ -37,7 +37,7 @@ const stroke = (d: number, w: number): number => smooth(w + 0.35, Math.max(0, w 
 export const GOLD = 0xdcae52, BOARD_TONES = [0x12583f, 0x2a7d59] as const;
 const C = {
   needle: hex(0x2f3f35), moss: hex(0x46543d), dust: hex(0xd3a869), board: hex(BOARD_TONES[0]), boardLight: hex(BOARD_TONES[1]), gold: hex(GOLD),
-  plaster: hex(0xf5f1e9), plasterDeep: hex(0x9fadc4), wire: hex(0x3e3f44), wireLight: hex(0xa7a9a8), salt: hex(0xec93a9), paper: hex(0xcfb27e), page: hex(0xf2e4c2), linen: hex(0xd8c6a2), ink: hex(0x6f6558), ribbon: hex(0x2458a6),
+  plaster: hex(0xf5f1e9), plasterDeep: hex(0x9fadc4), wire: hex(0x3e3f44), wireLight: hex(0xa7a9a8), salt: hex(0xec93a9), paper: hex(0xcfb27e), page: hex(0xf2e4c2), linen: hex(0xd8c6a2), heft: hex(0xdde6c4), ink: hex(0x6f6558), ribbon: hex(0x2458a6),
   ash: hex(0x2b2526), soil: hex(0x43352a), lawn: hex(0x5d6b38), slag: hex(0x52403d), clay: hex(0xa04c2b), ember: hex(0xf0641e), rose: hex(0xb4585f), cream: hex(0xeed6b6), wine: hex(0x7d2c39), sage: hex(0x71896f),
   ply: hex(0xbf9458), plyLight: hex(0xd6b076), graph: hex(0xc9dfe8), graphLine: hex(0x5d97b5), pencil: hex(0x45413e), glue: hex(0xf7efc6), news: hex(0xb9b6ab),
   deep: hex(0x0a3947), sea: hex(0x115e6c), shoal: hex(0x4fa9a4), ice: hex(0xc4e4e6), sand: hex(0xdfbc7e), white: hex(0xeef2f8),
@@ -67,6 +67,7 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
   // Leinen, Buchseiten, Schlacke und Bauplan zeichnet der Shader. Hier steht ihr mittlerer Ton.
   buecherkuppen: (x, z) => {
     const [u, v] = local(OPEN_BOOK, x, z), open = Math.max(Math.abs(u), Math.abs(v)) < 1;
+    if (heftrand(x, z) > 0) return { tone: C.heft, cover: 1, belag: 'papier' };
     return { tone: open ? C.page : C.linen, cover: open ? 1 : within(buchrand(x, z)), belag: 'papier' };
   },
   glutwinkel: (x, z, _h, _e, n) => ({ tone: mix(C.ash, C.slag, n), cover: within(glutrand(x, z)), belag: 'schlacke' }),
@@ -93,16 +94,12 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
       const isle = Math.min(Math.hypot((x - SANDBAR.x) / SANDBAR.rx, (z - SANDBAR.z) / SANDBAR.rz), Math.hypot(x - LIGHT_ISLE.x, z - LIGHT_ISLE.z) / LIGHT_ISLE.r);
       return { tone: C.sand, cover: isle < 1.6 ? 0.85 : 0.6 * smooth(1.8, 0.6, h - SEA.level), belag: 'sand' };
     }
-    // Von oben zählt die Tiefe: dunkel in der Mitte, hell und vereist am Ufer.
+    // Von oben zählt die Tiefe: dunkel in der Mitte, hell über dem Sand am Ufer.
     const far = smooth(1.1, 0.15, SEA.level - h);
-    let t = mix(mix(mix(C.deep, C.sea, smooth(0.3, 0.7, n)), C.shoal, far), C.ice, smooth(0.6, 1, far) * 0.9);
+    let t = mix(mix(mix(C.deep, C.sea, smooth(0.3, 0.7, n)), C.shoal, far), C.sand, smooth(0.6, 1, far) * 0.8);
     const p = Math.hypot(x - THUMBPRINT.x, (z - THUMBPRINT.z) * 1.35);
     t = mix(t, C.shoal, smooth(0.25, 0.7, Math.sin(p * 1.5 + noise2(x * 0.06, z * 0.06) * 7)) * 0.6 * smooth(THUMBPRINT.r, THUMBPRINT.r * 0.7, p));
-    const b = Math.hypot(x - BUBBLE.x, z - BUBBLE.z);
-    t = mix(t, C.ice, stroke(b - BUBBLE.r, 0.7) * 0.8 + 0.25 * smooth(BUBBLE.r, 0, b));
-    // Eisschollen vor dem Tischrand
-    const floe = smooth(0.6, 0.64, noise2(x * 0.09, z * 0.12 + 40) - 0.75 + 0.95 * smooth(30, 3, 240 - z) + 0.5 * smooth(0.95, 0.5, SEA.level - h));
-    return { tone: mix(t, C.ice, floe), cover: 1, belag: floe > 0.5 ? 'eis' : 'harz' };
+    return { tone: t, cover: 1, belag: 'harz' };
   },
 };
 

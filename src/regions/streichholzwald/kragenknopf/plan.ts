@@ -13,6 +13,7 @@ export const plan: Content = {
     { x: X, z: Z - 6.2, ry: 0, w: 2.7, d: 2.2, top: 2.8, solid: true }, // Stapels Bude
     { x: X, z: Z - 0.5, ry: 0, w: 1.4, d: 5.7, top: 2.65, solid: true }, // Waren nach Farben
     ...[-1.5, 1.5].flatMap((u) => [-1.5, 1.5].map((v) => ({ x: X + u, z: Z + v, ry: 0, w: 1.1, d: 1.1, top: 5, solid: true }))), // Fadenbündel
+    { x: X, z: Z, ry: 0, w: 11.6, d: 11.6, base: 4.3, top: 1, solid: false }, // Der Knopf selbst: Die Kamera muss darunter schauen.
   ],
   decks: [{ area: { x: X, z: Z, ry: 0, w: 7, d: 16.4 }, height: () => 0.3 }],
   // Nur so breit wie die Tür links in der Front: Der Kern setzt sie in die Mitte, die ganze Bude steht oben als Grundfläche.

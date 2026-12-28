@@ -65,6 +65,12 @@ export type Atlas = {
   readonly view: { readonly min: number; readonly max: number };
   readonly regions: readonly Region[]; readonly places: readonly Place[]; readonly things: readonly Thing[];
   readonly tracks: readonly (readonly XZ[])[]; readonly water: readonly (readonly XZ[])[];
+  /** Landstraßen; `pencil`: nur aufgezeichnet */
+  readonly roads: readonly { readonly line: readonly XZ[]; readonly pencil: boolean }[];
+  /** Zahnrad- und Seilbahn */
+  readonly lifts: readonly { readonly line: readonly XZ[]; readonly kind: 'zahn' | 'seil' }[];
+  /** Halte des Großen Rings */
+  readonly stops: readonly { readonly name: string; readonly at: XZ }[];
   /** Was als Fund ins Heft darf, mit seinem Satz */
   readonly finds: readonly { readonly ref: Ref; readonly name: string; readonly text: string; readonly sign: Sign }[];
   /** Der rote Faden in Satzreihenfolge */
@@ -93,7 +99,9 @@ export type PersonView = {
 export type VehicleView = { readonly id: VehicleId; readonly name: string; readonly sign: Sign; readonly now: string; readonly rideable: boolean; readonly aboard: readonly PersonId[] };
 export type PlaceView = { readonly id: PlaceId; readonly now: string; readonly here: readonly PersonId[] };
 export type TrainDot = { readonly id: VehicleId; readonly name: string; readonly line: readonly XZ[] };
-export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly weight: number };
+export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly region: RegionId; readonly weight: number };
+/** Ein Satz dazu, was in einer Gegend gerade zu sehen ist; `who`: um wen es geht */
+export type Glimpse = { readonly who: PersonId | null; readonly text: string };
 export type StoryView = {
   readonly id: StoryId; readonly title: string; readonly who: readonly Ref[]; readonly open: string | null;
   readonly beats: readonly { readonly day: number; readonly hour: number; readonly text: string; readonly at: Ref | null }[];
@@ -105,7 +113,7 @@ export type Hit = { readonly ref: Ref; readonly name: string; readonly now: stri
 
 /* --------------------------------------------------------- Bitten */
 export type Ask =
-  | { readonly kind: 'berühren'; readonly thing: ThingId; readonly position?: string }
+  | { readonly kind: 'berühren'; readonly thing: ThingId; readonly position?: string; /** Welche Stelle getroffen ist, wenn das Ding mehrere hat */ readonly at?: Spot }
   | { readonly kind: 'klopfen'; readonly place: PlaceId }
   | { readonly kind: 'werfen'; readonly at: Spot; readonly on: Ref | null }
   | { readonly kind: 'baum'; readonly at: Spot }
@@ -140,6 +148,8 @@ export interface WorldPort {
   papers(): readonly Paper[];
   doors(): readonly DoorView[];
   greeting(): string;
+  /** Wen man in einer Gegend gerade am ehesten antrifft. Ist niemand draußen, sagt der Satz, wie es dort sonst steht. */
+  busy(region: RegionId): Glimpse;
   /** Leerer Text: wer draußen gerade etwas Sehenswertes tut. */
   find(text: string, limit: number): readonly Hit[];
   ask(what: Ask): Answer;
@@ -150,10 +160,14 @@ export interface WorldPort {
 /* -------------------------------------------------- Der Film in Kapiteln */
 /** Bild, an dem ein Kind sein Kapitel erkennt */
 export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster';
+/** `id` gilt über alle Folgen hinweg: „eilig/1“ */
 export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };
+export type FilmEpisode = { readonly id: string; readonly picture: FolgeBild; readonly title: string; readonly chapters: readonly FilmChapter[] };
 /** lädt: dunkel, gleich geht es los. einstieg: das Kapitelbild steht. hält: Welt und Kamera stehen still. schluss: die Folge ist aus, die Bilder zur Wahl. */
 export type FolgeState = 'lädt' | 'einstieg' | 'läuft' | 'hält' | 'schluss';
 
+/** Plätze in einem Zug: das gegenüberliegende Fenster oder vorn beim Lokführer */
+export type Sitz = 'drüben' | 'vorn';
 export type Mode =
   /** Ruhebild: läuft nebenher durch die eigene Welt */
   | { readonly kind: 'film' }
@@ -161,7 +175,8 @@ export type Mode =
   | { readonly kind: 'folge'; readonly chapter: string; readonly state: FolgeState }
   | { readonly kind: 'frei' }
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
-  | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
+  /** Auf einem Platz sitzen, in einem Fahrzeug oder an einem Ort. seat: ohne Angabe am Fenster mit der besseren Aussicht. who: wessen Fahrkarte offen liegt; train: der Zug, auf den man dort wartet. Endet der Platz von selbst, folgt „frei“. */
+  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId; readonly seat?: Sitz }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
 export type Order =
   /** region: erst dort drehen. Ohne Angabe in der Gegend vor Augen, sonst in der nächsten mit Einstellungen; vom ganzen Tisch aus geht es weiter, wo der Film zuletzt war. */
@@ -178,7 +193,7 @@ export type Order =
   /** Foto verlassen: zurück in die Art, aus der es begann. */
   | { readonly kind: 'fotoende' }
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
-  | { readonly kind: 'mitfahren'; readonly vehicle: VehicleId; readonly who: PersonId | null }
+  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId; readonly seat?: Sitz }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number }
   /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
@@ -193,6 +208,8 @@ export type ViewEvent =
   | { readonly kind: 'gewählt'; readonly ref: Ref | null; readonly also: readonly Ref[] }
   | { readonly kind: 'gesehen'; readonly ref: Ref }
   | { readonly kind: 'antwort'; readonly thing: Ref | null; readonly answer: Answer }
+  /** Ansage auf dem Platz, kurz vor dem Halt; stop: sein Name, deutsch */
+  | { readonly kind: 'ansage'; readonly stop: string }
   | { readonly kind: 'einstellung'; readonly about: Ref | null; readonly text: string | null }
   /** Vorlesetext der Folge, deutsch (`t` übersetzt). Gilt bis zum nächsten; null: ein Bild ohne Text. */
   | { readonly kind: 'vorlesen'; readonly text: string | null }
@@ -202,6 +219,8 @@ export type ViewEvent =
   | { readonly kind: 'kapitel-gesehen'; readonly chapter: string };
 
 export interface ViewPort {
+  /** Wohin „Platz wechseln“ führt; null, wenn es hier nur einen Platz gibt */
+  change(): Order | null;
   mode(): Mode;
   stage(): ZoomStage;
   /** Beschreibung des vorigen Blicks oder null */
@@ -209,14 +228,16 @@ export interface ViewPort {
   order(what: Order): void;
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;
-  /** Kapitel, die es schon gibt, in der Reihenfolge der Geschichte */
-  chapters(): readonly FilmChapter[];
+  /** Folgen, die fertig sind, mit den Kapiteln, die es schon gibt, in der Reihenfolge der Geschichte */
+  episodes(): readonly FilmEpisode[];
   /** Dasselbe wie Antippen. Für Knöpfe, Liste und Tastatur. */
   activate(target: Target): void;
   highlight(target: Target | null): void;
   revealThings(seconds: number): void;
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[];
   onScreen(ref: Ref): OnScreen | null;
+  /** Wohin man gerade schaut: Punkt auf dem Tisch, Standort der Kamera und Gegend; null: der ganze Tisch */
+  where(): { readonly at: XZ; readonly from: XZ; readonly region: RegionId | null };
   /** Im Fotomodus: Schärfe auf einen Bildpunkt legen. Die Oberfläche ruft es für die Pfeiltasten; Tippen ins Bild erledigt die Kamera selbst. */
   focusAt(x: number, y: number): void;
   /** Von der Oberfläche verdeckter Rand */
@@ -257,6 +278,8 @@ export type CreditGroup = { readonly title: string; readonly items: readonly Cre
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 export type UiHost = {
   readonly root: HTMLElement; readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort;
+  /** Wie lange die Welt allein war und was derweil geschah; steht auf der Startkarte. Fehlt nach kurzer Pause und beim ersten Besuch. */
+  readonly away?: string;
   /** localStorage in der App, eine Attrappe in ui.html */
   readonly store: Store;
   readonly prefs: (p: Prefs) => void;

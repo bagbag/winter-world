@@ -42,11 +42,16 @@ export const worldDays = (days: number, [day, hour]: [number, number], { cat, st
     delivered = Math.max(delivered, w.parcels.total);
     if (i % 3) continue;
     const at = `t=${w.time.toFixed(1)} h=${w.hour.toFixed(2)}`;
-    const cars: (Box & { n: string })[] = w.traffic.cars.map((c) => {
-      const p = w.traffic.pose(c, pose());
-      return { n: c.name, x: p.x, z: p.z, dx: p.dx, dz: p.dz, l: c.len * 0.94, w: 1.5 };
+    const cars: (Box & { n: string })[] = w.traffic.cars.flatMap((c) => {
+      const p = w.traffic.pose(c, pose()), all = [{ n: c.name, x: p.x, z: p.z, dx: p.dx, dz: p.dz, l: c.body * 0.94, w: 1.5 }];
+      // Der Anhänger folgt der Spur, er ist hinten 2,5 lang.
+      if (c.len > c.body) {
+        w.traffic.point(c, c.len - 1.25, p);
+        all.push({ n: c.name, x: p.x, z: p.z, dx: p.dx, dz: p.dz, l: 2.4, w: 1.5 });
+      }
+      return all;
     });
-    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) if (hit(cars[a]!, cars[b]!)) assert.fail(`${at}: ${cars[a]!.n} trifft ${cars[b]!.n} bei ${cars[a]!.x.toFixed(1)},${cars[a]!.z.toFixed(1)}`);
+    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) if (cars[a]!.n !== cars[b]!.n && hit(cars[a]!, cars[b]!)) assert.fail(`${at}: ${cars[a]!.n} trifft ${cars[b]!.n} bei ${cars[a]!.x.toFixed(1)},${cars[a]!.z.toFixed(1)}`);
     const rail = w.rail.trains.map((t) => t.cars.map((c, k) => {
       w.rail.carPose(t, k, o);
       return { x: o.x, z: o.z, dx: o.dx, dz: o.dz, l: c.len, w: 2 } as Box;

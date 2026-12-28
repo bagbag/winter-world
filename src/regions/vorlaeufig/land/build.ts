@@ -5,6 +5,8 @@ import { C } from '../bauplaetze/kit.ts';
 import { STEIGMITTE, bahnsteig } from './bahnsteig.ts';
 import { BAUMWEG, GUMMI, TEICH, ZIRKEL, kreis, radiert as wechsel } from './lage.ts';
 import { baeume, baeumeNah, baeumeSchrift, masse, masseSchrift, nadel, radiert, radiertNah, radiertSchrift, schritte, teich, teichNah, teichSchrift, weg, zebra, zufahrt, zufahrtSchrift, zwecken } from './zeichnung.ts';
+import { klebebandrad } from './rad.ts';
+import { zeichenstift } from './stift.ts';
 import { lichtAt, zirkel } from './zirkel.ts';
 
 /** Aufgezeichnete Fußwege, Verlauf wie in den Plänen der Region. Über Gleis und gezeichneter Straße setzen sie aus. */
@@ -35,8 +37,12 @@ export const scene: Scene = {
 
     const tool = place(site, { ...zirkel, lamps: [] }, [ZIRKEL.x, 0, ZIRKEL.z]);
     const lights = zirkel.lamps.map((l) => ({ off: l.x, lamp: site.lamp({ x: ZIRKEL.x, z: ZIRKEL.z, r: l.r, color: l.color, power: l.power }) }));
+    const rad = klebebandrad(site), stift = zeichenstift(site);
     return {
+      figures: rad.figures,
       update: (w) => {
+        rad.update(w);
+        stift(w);
         const teil = kreis(w.hour);
         tool.pose({ teil, radiert: wechsel(w.hour) });
         for (const { off, lamp } of lights) [lamp.x, lamp.z] = lichtAt(off, teil);

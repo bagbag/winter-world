@@ -5,7 +5,7 @@ import { place } from '../../place.ts';
 import { schlitten } from '../kleinteile.ts';
 import { kran as bedient } from '../saegewerk/life.ts';
 import { briefchen, fuhre, kran, steig, vorrat } from './halt.ts';
-import { haltZeit } from './haltzeit.ts';
+import { haltZeit } from '../../haltzeit.ts';
 import { BRIEFCHEN, KRAN, LATERNEN, LOCKEN, SCHLITTEN, SPAN, STEIG, TAFELN, VORRAT, type Fuss } from './lage.ts';
 import { locke, span } from './span.ts';
 import { laterne, straßenlaterne, tafel } from './weg.ts';
@@ -29,7 +29,7 @@ export const land: Scene = {
     for (const l of LOCKEN) site.g.at(...foot(l, -0.05), l.ry, () => locke(site.g, l.r, l.w));
     return {
       update: (w) => {
-        const t = haltZeit(w);
+        const t = haltZeit(w, 'ort:span');
         const läuft = t >= VON && t < BIS && Math.abs(w.time - t - bedient(w).halt) < 0.5;
         ladekran.pose(fuhre(läuft ? (t - VON) / (BIS - VON) : 0));
       },

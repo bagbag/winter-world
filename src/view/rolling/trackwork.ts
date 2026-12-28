@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { approach, clamp, makeRng, smooth } from '../../core/math.ts';
-import { pose, type Pose } from '../../core/path.ts';
-import type { EdgeId, Train } from '../../sim/rail.ts';
+import { pose, type Path, type Pose } from '../../core/path.ts';
+import { FREITAG, RING_POINTS } from '../../sim/freitag.ts';
+import { JOIN, type EdgeId, type Guest, type Train } from '../../sim/rail.ts';
 import type { World } from '../../sim/world.ts';
-import { RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, sMerge, sidingOffset, type Siding } from '../../world/layout.ts';
+import { LINK_IN, LINK_OUT, RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, sMerge, sidingOffset, type Link, type Siding } from '../../world/layout.ts';
 import { ring, ringGates } from '../../world/table/index.ts';
 import { wayDist } from '../../world/walkway.ts';
 import { Geo } from '../geo.ts';
@@ -72,6 +73,12 @@ const townAt: At = (s, out) => void railTown.at(s, out);
 const toTown = (t: Train, next: EdgeId): boolean => (t.edge === 'front' ? next : t.edge) === 'town';
 const fromTown = (t: Train): boolean => (t.edge === 'front' ? t.prev : t.edge) === 'town';
 const freight = (t: Train): boolean => t.kind === 'güter';
+const ringAt: At = (s, out) => void ring.at(s, out);
+const inAt: At = (s, out) => void LINK_IN.path.at(s, out);
+const outAt: At = (s, out) => void LINK_OUT.path.at(s, out);
+/** Kommt er gerade über den Nordbogen, will er zum Südbogen? Beides kann nur der Kurze Freitag. */
+const fromRing = (t: Train): boolean => (t as Partial<Guest>).joins === JOIN;
+const toRing = (t: Train): boolean => ((t as Partial<Guest>).leaves ?? Infinity) < Infinity;
 export const POINTS: readonly Points[] = [
   points(0, away(mainAt, sMerge, -1), away(townAt, railTown.len, -1), fromTown),
   points(1, away(mainAt, 0, 1), away(townAt, 0, 1), toTown),
@@ -79,7 +86,25 @@ export const POINTS: readonly Points[] = [
     points(2 + i * 2, away(frontAt, sd.from, 1), away(siding(sd), sd.from, 1), freight),
     points(3 + i * 2, away(frontAt, sd.to, -1), away(siding(sd), sd.to, -1), freight),
   ]),
+  points(6, away(frontAt, LINK_IN.to, -1), away(inAt, LINK_IN.path.len, -1), fromRing),
+  points(7, away(frontAt, LINK_OUT.from, 1), away(outAt, 0, 1), toRing),
 ];
+/** Die beiden im Großen Ring, in der Reihenfolge von `RingRail.blocks` */
+const ON_RING: readonly Points[] = [
+  points(0, away(ringAt, LINK_IN.from, 1), away(inAt, 0, 1), () => false),
+  points(1, away(ringAt, LINK_OUT.to, -1), away(outAt, LINK_OUT.path.len, -1), () => false),
+];
+const ALL_POINTS = [...POINTS, ...ON_RING];
+/** Wie der Zug sie braucht, dem sie gerade gehört; null: Sie gehört niemandem und bleibt liegen. */
+function wanted(w: World, i: number): boolean | null {
+  const p = ALL_POINTS[i]!;
+  if (i >= POINTS.length) {
+    const { holder } = w.ring.blocks.list[p.zone]!;
+    return holder === null ? null : holder === FREITAG;
+  }
+  const t = w.rail.holder(p.zone);
+  return t ? p.takes(t, w.rail.nextEdge(t, 'front')) : null;
+}
 
 /* ------------------------------------------------------------------ Oberbau */
 /** Querschnitt entlang eines Wegs ziehen; `ring` liefert je Stelle Punkte (rechts, hoch) in gleicher Zahl. */
@@ -212,13 +237,28 @@ const crossingAt = (at: At, s: number): boolean => {
   return CROSSINGS.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.half + 0.95);
 };
 
+/** Schienenlücken einer Weiche: `own` ist das Gleis, das sie bekommt, `origin` ihr Anfang darauf, `dir` die Richtung, in der sie sich öffnet. */
+function gaps(p: Points, own: 'main' | 'branch', origin: number, dir: 1 | -1): { side: 1 | -1; a: number; b: number }[] {
+  const side = (own === 'main' ? p.side : -p.side) * dir as 1 | -1, span = (a: number, b: number, q: 1 | -1) => ({ side: q, a: Math.min(origin + a * dir, origin + b * dir), b: Math.max(origin + a * dir, origin + b * dir) });
+  // Im Stamm fehlt die Schiene auf der Zweigseite, im Zweig die andere: Dort liegen die Zungen.
+  return own === 'main' ? [span(p.toe, p.heel, side)] : [span(-1, p.heel, side), span(-1, p.toe, (-side) as 1 | -1)];
+}
+/** Abstand des Zweigs vom Stamm bei `s`, rechts der Fahrtrichtung positiv; NaN, wo keiner liegt */
+function twin(s: number, list: readonly (readonly [p: Points, origin: number, dir: 1 | -1])[]): number {
+  for (const [p, origin, dir] of list) {
+    const u = (s - origin) * dir;
+    if (u > 0 && u < 30) return apart(p.main, p.branch, u) * dir;
+  }
+  return Number.NaN;
+}
+/** Was der Große Ring an seinen beiden Weichen anders macht, für `layTrack` */
+export const ringTrack: Pick<Track, 'cuts' | 'beside'> = {
+  cuts: [...gaps(ON_RING[0]!, 'main', LINK_IN.from, 1), ...gaps(ON_RING[1]!, 'main', LINK_OUT.to, -1)],
+  beside: (s) => twin(s, [[ON_RING[0]!, LINK_IN.from, 1], [ON_RING[1]!, LINK_OUT.to, -1]]),
+};
+
 function cityTracks(): Track[] {
-  const n = (p: Points, own: 'main' | 'branch', origin: number, dir: 1 | -1) => {
-    const side = (own === 'main' ? p.side : -p.side) * dir as 1 | -1, span = (a: number, b: number, q: 1 | -1) => ({ side: q, a: Math.min(origin + a * dir, origin + b * dir), b: Math.max(origin + a * dir, origin + b * dir) });
-    // Im Stamm fehlt die Schiene auf der Zweigseite, im Zweig die andere: Dort liegen die Zungen.
-    return own === 'main' ? [span(p.toe, p.heel, side)] : [span(-1, p.heel, side), span(-1, p.toe, (-side) as 1 | -1)];
-  };
-  const [north, south, wi, wo, si, so] = POINTS as [Points, Points, Points, Points, Points, Points];
+  const [north, south, wi, wo, si, so, herein, hinaus] = POINTS as [Points, Points, Points, Points, Points, Points, Points, Points];
   const L = railMain.len, wrap = (c: { side: 1 | -1; a: number; b: number }) => (c.a < 0 ? [{ ...c, a: c.a + L, b: L }, { ...c, a: 0 }] : [c]);
   const o = pose();
   const beside = (s: number): number => {
@@ -226,6 +266,8 @@ function cityTracks(): Track[] {
       const f = s - sMerge, d = sidingOffset(sd, f);
       if (f > sd.from && f < sd.to && d > 0.01) return d;
     }
+    const link = twin(s - sMerge, [[herein, LINK_IN.to, -1], [hinaus, LINK_OUT.from, 1]]);
+    if (!Number.isNaN(link)) return link;
     railMain.at(s, o);
     for (const u of s < 14 ? [s] : s > sMerge - 14 && s < sMerge ? [railTown.len - (sMerge - s)] : []) {
       const q = pose(), x = o.x, z = o.z, dx = o.dx, dz = o.dz;
@@ -239,11 +281,19 @@ function cityTracks(): Track[] {
     return s > 20 && s < railTown.len - 20 ? true : railMain.nearest(o.x, o.z).d > SHARED;
   };
   return [
-    { at: mainAt, from: 0, to: L, beside, cuts: [...n(north, 'main', sMerge, -1), ...n(south, 'main', 0, 1), ...n(wi, 'main', sMerge + SIDING_W.from, 1), ...n(wo, 'main', sMerge + SIDING_W.to, -1), ...n(si, 'main', sMerge + SIDING_S.from, 1), ...n(so, 'main', sMerge + SIDING_S.to, -1)].flatMap(wrap) },
-    { at: townAt, from: 0, to: railTown.len, own: clear, cuts: [...n(south, 'branch', 0, 1), ...n(north, 'branch', railTown.len, -1)] },
-    ...([[SIDING_W, wi, wo], [SIDING_S, si, so]] as const).map(([sd, a, b]): Track => ({ at: siding(sd), from: sd.from, to: sd.to, own: (s) => sidingOffset(sd, s) > SHARED, cuts: [...n(a, 'branch', sd.from, 1), ...n(b, 'branch', sd.to, -1)] })),
+    { at: mainAt, from: 0, to: L, beside, cuts: [...gaps(north, 'main', sMerge, -1), ...gaps(south, 'main', 0, 1), ...gaps(wi, 'main', sMerge + SIDING_W.from, 1), ...gaps(wo, 'main', sMerge + SIDING_W.to, -1), ...gaps(si, 'main', sMerge + SIDING_S.from, 1), ...gaps(so, 'main', sMerge + SIDING_S.to, -1), ...gaps(herein, 'main', sMerge + LINK_IN.to, -1), ...gaps(hinaus, 'main', sMerge + LINK_OUT.from, 1)].flatMap(wrap) },
+    { at: townAt, from: 0, to: railTown.len, own: clear, cuts: [...gaps(south, 'branch', 0, 1), ...gaps(north, 'branch', railTown.len, -1)] },
+    ...([[SIDING_W, wi, wo], [SIDING_S, si, so]] as const).map(([sd, a, b]): Track => ({ at: siding(sd), from: sd.from, to: sd.to, own: (s) => sidingOffset(sd, s) > SHARED, cuts: [...gaps(a, 'branch', sd.from, 1), ...gaps(b, 'branch', sd.to, -1)] })),
+    { at: inAt, from: 0, to: LINK_IN.path.len, own: lone(LINK_IN, ring, railFront), cuts: [...gaps(ON_RING[0]!, 'branch', 0, 1), ...gaps(herein, 'branch', LINK_IN.path.len, -1)] },
+    { at: outAt, from: 0, to: LINK_OUT.path.len, own: lone(LINK_OUT, railFront, ring), cuts: [...gaps(hinaus, 'branch', 0, 1), ...gaps(ON_RING[1]!, 'branch', LINK_OUT.path.len, -1)] },
   ];
 }
+
+/** Hier hat ein Bogen eigene Schwellen. */
+const lone = (l: Link, a: Path, b: Path) => (s: number): boolean => {
+  const o = l.path.at(s, pose());
+  return s < l.free ? a.nearest(o.x, o.z).d > SHARED : s < l.meet || b.nearest(o.x, o.z).d > SHARED;
+};
 
 /* ---------------------------------------------------------- Weichenzungen */
 /** Zunge als starres Teil; Ursprung an der Wurzel, dort dreht sie. */
@@ -270,19 +320,34 @@ function blade(p: Points, which: 'main' | 'branch'): { draw: Draw; at: THREE.Mat
 }
 
 /* ------------------------------------------------------------------ Signale */
-type Post = { readonly x: number; readonly z: number; readonly yaw: number; readonly zone: number; readonly edge: EdgeId; readonly s: number; readonly freight?: boolean };
-const post = (zone: number, edge: EdgeId, s: number, right = 1.72, only?: boolean): Post => {
-  const o = pose();
-  ({ front: railFront, lake: railLake, town: railTown })[edge].at(s, o, right);
-  const base = { x: o.x, z: o.z, yaw: Math.atan2(-o.dx, -o.dz), zone, edge, s };
-  return only === undefined ? base : { ...base, freight: only };
+type Post = { readonly x: number; readonly z: number; readonly yaw: number; readonly go: (w: World) => boolean };
+/** Freie Fahrt nur für den Zug, dem der Abschnitt gehört, und nur bis seine Spitze vorbei ist: `d` ist ihr Weg bis zum Signal. */
+const near = (d: number): boolean => d > -0.4 && d < 70;
+const mark = (at: Path, s: number, right: number, go: Post['go']): Post => {
+  const o = at.at(s, pose(), right);
+  return { x: o.x, z: o.z, yaw: Math.atan2(-o.dx, -o.dz), go };
 };
+/** Signal am Stadtgleis; `only` entscheidet, welche Züge es angeht. */
+const post = (zone: number, edge: EdgeId, s: number, right = 1.72, only: (t: Train) => boolean = () => true): Post => mark(RAILS[edge], s, right, (w) => {
+  const t = w.rail.holder(zone);
+  return !!t && t.edge === edge && near(s - t.s) && only(t);
+});
+/** Signal am Ring für alle, die auf ihm selbst zur Weiche `block` kommen */
+const ringPost = (block: number, s: number): Post => mark(ring, s, 1.72, (w) => {
+  const { line, freitag, blocks } = w.ring, { holder } = blocks.list[block]!, v = line.vehicles.find((q) => q.id === holder);
+  return v ? near(line.ahead(v, s)) : holder === FREITAG && !!freitag && near(freitag.ahead('ring', s));
+});
 /** Vor jedem geschützten Abschnitt eines, näher daran als die 1,2 Einheiten, die `Rail` beim Warten Abstand hält; an den Ausweichen stehen beide zwischen den Gleisen, das rechte gilt dem Güterzug. */
 export const POSTS: readonly Post[] = [
   post(1, 'front', railFront.len - 4.3), post(0, 'lake', railLake.len - 14.9), post(0, 'town', railTown.len - 14.9),
   ...[SIDING_W, SIDING_S].flatMap((sd, i) => [
-    post(2 + i * 2, 'front', sd.from - 1.8), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, 1.4, false), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, sd.off - 1.4, true),
+    post(2 + i * 2, 'front', sd.from - 1.8), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, 1.4, (t) => !freight(t)), post(3 + i * 2, 'front', sd.to - sd.ramp - 0.9, sd.off - 1.4, freight),
   ]),
+  // Am Stadtgleis stehen sie auf der Seite, auf der kein Bogen liegt, vor dem Südbogen ist dort auch kein Bahnsteig.
+  post(6, 'front', JOIN - 0.9, -1.72, (t) => !fromRing(t)), post(7, 'front', LINK_OUT.from - 1.8, -1.72),
+  mark(LINK_IN.path, LINK_IN.meet - 0.9, 1.72, (w) => w.rail.holder(6) === w.rail.guest && !!w.ring.freitag && near(w.ring.freitag.ahead('herein', LINK_IN.meet - 0.9))),
+  mark(LINK_OUT.path, LINK_OUT.meet - 0.9, -1.72, (w) => w.ring.blocks.list[1]!.holder === FREITAG && !!w.ring.freitag && near(w.ring.freitag.ahead('hinaus', LINK_OUT.meet - 0.9))),
+  ringPost(0, RING_POINTS.herein[0] - 0.9), ringPost(1, RING_POINTS.hinaus[0] - 0.9),
 ];
 const ARM_Y = 3.5;
 const mast = (g: Geo): void => {
@@ -454,7 +519,7 @@ export const PLACES = {
 const CROSS_X = 1.05;
 function fixtures(g: Geo): void {
   g.snow = 0.4;
-  for (const p of POINTS) {
+  for (const p of ALL_POINTS) {
     const o = pose();
     p.main(p.toe, o);
     // Stellgestänge unter den Schienen bis zum Hebel auf der Gegenseite
@@ -557,7 +622,7 @@ export class TrackView {
   readonly group = new THREE.Group();
   readonly lamps: Lamp[] = [];
   /** Stellung je Weiche, 0 Stamm, 1 Zweig; auch für den Klang beim Umlegen */
-  readonly set = POINTS.map(() => 0);
+  readonly set = ALL_POINTS.map(() => 0);
   private readonly free = POSTS.map(() => 0);
   private readonly depot: Depot;
   private readonly blades: { readonly at: THREE.Matrix4; readonly len: number; readonly name: string; readonly i: number; readonly main: boolean }[] = [];
@@ -579,7 +644,7 @@ export class TrackView {
     fixtures(this.fixed);
 
     const parts: Record<string, Draw> = { ...PARTS };
-    POINTS.forEach((p, i) => {
+    ALL_POINTS.forEach((p, i) => {
       for (const w of ['main', 'branch'] as const) {
         const b = blade(p, w), name = `zunge/${i}/${w}`;
         parts[name] = b.draw;
@@ -591,7 +656,7 @@ export class TrackView {
     const place = (x: number, y: number, z: number, yaw: number) => mat(new THREE.Matrix4(), x, y, z, 0, yaw);
     this.gates = GATES.map((p) => ({ ...p, m: place(p.x, p.y, p.z, p.ry) }));
     this.posts = POSTS.map((p) => place(p.x, 0, p.z, p.yaw));
-    this.levers = POINTS.map((p) => {
+    this.levers = ALL_POINTS.map((p) => {
       const o = pose();
       p.main(p.toe, o);
       return place(o.x + o.dz * p.side * 1.45, 0.13, o.z - o.dx * p.side * 1.45, Math.atan2(o.dx, o.dz));
@@ -601,7 +666,7 @@ export class TrackView {
   }
 
   update(w: World, dt: number, camera?: THREE.Camera): void {
-    const d = this.depot, night = 1 - smooth(0.12, 0.62, w.daylight), { zones, trains } = w.rail;
+    const d = this.depot, night = 1 - smooth(0.12, 0.62, w.daylight * w.weather.clarity), { trains } = w.rail;
     const eye = camera?.getWorldPosition(E);
     d.begin();
     this.lamps.length = 0;
@@ -611,22 +676,20 @@ export class TrackView {
       if (far < 170) d.put(name, m, far > 30 ? 1 : 0, color);
     };
     // Weichen: umgelegt wird nur für den Zug, dem der Abschnitt gehört; ohne Zug bleibt die letzte Stellung.
-    POINTS.forEach((p, i) => {
-      const t = trains[zones[p.zone]?.holder ?? -1];
-      if (t) this.set[i] = approach(this.set[i]!, p.takes(t, w.rail.nextEdge(t, 'front')) ? 1 : 0, dt / 0.9);
+    ALL_POINTS.forEach((_, i) => {
+      const branch = wanted(w, i);
+      if (branch !== null) this.set[i] = approach(this.set[i]!, branch ? 1 : 0, dt / 0.9);
       const k = smooth(0, 1, this.set[i]!);
       put('weiche/laterne', this.levers[i]!, 0, 0, -0.16, 0, (k * Math.PI) / 2);
       put('weiche/hebel', this.levers[i]!, 0, 0, 0.16, 0, 0, (0.5 - k) * 1.5);
     });
     for (const b of this.blades) {
-      const p = POINTS[b.i]!, k = smooth(0, 1, this.set[b.i]!), shift = p.side * THROW * (b.main ? -k : 1 - k);
+      const p = ALL_POINTS[b.i]!, k = smooth(0, 1, this.set[b.i]!), shift = p.side * THROW * (b.main ? -k : 1 - k);
       put(b.name, b.at, 0, 0, 0, 0, shift / b.len);
     }
-    // Signale: frei nur für den Zug, dem der Abschnitt gehört, und nur bis seine Spitze vorbei ist.
+    // Signale
     POSTS.forEach((p, i) => {
-      const t = trains[zones[p.zone]?.holder ?? -1];
-      const go = !!t && t.edge === p.edge && t.s < p.s + 0.4 && t.s > p.s - 70 && (p.freight === undefined || p.freight === (t.kind === 'güter'));
-      this.free[i] = approach(this.free[i]!, go ? 1 : 0, dt / 0.7);
+      this.free[i] = approach(this.free[i]!, p.go(w) ? 1 : 0, dt / 0.7);
       const k = smooth(0, 1, this.free[i]!), m = this.posts[i]!;
       put('signal/flügel', m, 0, ARM_Y, 0, 0, 0, k * 0.785);
       put(k > 0.5 ? 'signal/grün' : 'signal/rot', m, -0.24, ARM_Y, 0.07, 0, 0, 0, 1, this.tone.setScalar(0.35 + 0.65 * night));
@@ -665,8 +728,8 @@ export class TrackView {
       put('stellwerk', m);
       // Jeder Hebel gehört zu einer Weiche; der Wärter steht beim zuletzt bewegten.
       const moving = this.set.findIndex((k) => k > 0.02 && k < 0.98);
-      this.set.forEach((k, i) => put('stellwerk/hebel', m, -1.05 + i * 0.3, y + 0.3, -0.62, (0.5 - smooth(0, 1, k)) * 0.8));
-      if (moving >= 0) this.desk = -1.05 + moving * 0.3;
+      this.set.forEach((k, i) => put('stellwerk/hebel', m, lever(i), y + 0.3, -0.62, (0.5 - smooth(0, 1, k)) * 0.8));
+      if (moving >= 0) this.desk = lever(moving);
       this.stand = this.stand + clamp(this.desk - this.stand, -dt * 0.8, dt * 0.8);
       put('stellwerk/wärter', m, this.stand, y, -0.12, 0, moving >= 0 ? Math.PI : Math.PI + Math.sin(w.time * 0.23) * 1.2);
       this.lamps.push({ x: PLACES.stellwerk.x, z: PLACES.stellwerk.z, r: 4.2, color: WARM, q: -1, power: 0.55 });
@@ -676,6 +739,8 @@ export class TrackView {
   private desk = 0;
   private stand = 0;
 }
+/** Platz auf der Hebelbank des Stellwerks */
+const lever = (i: number): number => -1.05 + (i * 1.5) / (ALL_POINTS.length - 1);
 /** Richtung vom Kran zum vorderen Teil des Tenders, gemessen von der Fahrtrichtung aus */
 const AIM = Math.atan2(2.15, -1.6);
 const RED_LIGHT = new THREE.Color(0xff3010), WARM = new THREE.Color(0xffd29a), E = new THREE.Vector3();

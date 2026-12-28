@@ -102,8 +102,10 @@ function mountain(site: Site): void {
     const x = rng.range(52, 118), z = rng.range(-72, 2), h = heightAt(x, z);
     if (h < 2.5 || wayDist(x, z) < 1.8 || skiPath.nearest(x, z).d < 4.6 || liftPath.nearest(x, z).d < 2.4 || Math.hypot(x - PLATEAU.x, z - PLATEAU.z) < 11 || Math.hypot(x - PEAK.x, z - PEAK.z) < 8) continue;
     const s = rng.range(0.4, 1.3);
-    // Tief im Hang, damit am steilen Stück keine Unterseite frei liegt
-    g.at(x, 0, z, rng() * 3, () => rock(g, 0, h - s * 0.35, 0, s, i + 1));
+    const turn = rng() * 3;
+    // Steiler als 45 Grad bliebe kein Stein liegen, und man sähe seine runde Unterseite.
+    if (Math.hypot(heightAt(x + s, z) - heightAt(x - s, z), heightAt(x, z + s) - heightAt(x, z - s)) > 2 * s) continue;
+    g.at(x, 0, z, turn, () => rock(g, 0, h - s * 0.35, 0, s, i + 1));
   }
 }
 

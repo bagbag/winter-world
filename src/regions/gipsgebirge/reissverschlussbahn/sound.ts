@@ -1,5 +1,9 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, bell, counted } from '../../../audio/kinds.ts';
 import { hours } from '../../../audio/sources.ts';
+import { griff } from '../../../sim/griffe.ts';
+import type { World } from '../../../sim/world.ts';
+import { ANTWORT, ANTWORT_JE, KLAPPE } from '../../../world/fundstuecke.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
 import { HUETTE, glockenschwung, stand } from './fahrplan.ts';
@@ -7,8 +11,25 @@ import { LAGE } from './masse.ts';
 import { schieber } from './mitfahren.ts';
 import { strecke } from './strecke.ts';
 
+/** Bis wann (Sekunden seit dem ersten Klopfen an die Klappe) schon geantwortet ist */
+const beantwortet = new WeakMap<World, { beginn: number; bis: number }>();
+
 /** Reißverschlussbahn: Je schneller der Schieber, desto höher das Ratschen. */
 export const sound: SoundPlan = {
+  cues: {
+    // Erst das eigene Klopfen, dann die Antwort von innen, dumpfer und im Takt der Klappe. Wer weiterklopft, bekommt weitere Runden.
+    'ding:bergklappe': (s) => {
+      const { seit } = griff(s.w, 'ding:bergklappe'), beginn = s.w.time - seit, alt = beantwortet.get(s.w);
+      let bis = alt && Math.abs(alt.beginn - beginn) < 0.01 ? alt.bis : 0;
+      const hits: ['klopfen', number, number, number][] = [['klopfen', 0, 0.3, 1.1], ['klopfen', 0.17, 0.26, 1.12]];
+      for (let runde = 0; runde * ANTWORT_JE < seit + 2.4; runde++) for (const a of ANTWORT) {
+        const t = runde * ANTWORT_JE + a;
+        if (t > bis && t > seit && t < seit + 2.4) hits.push(['klopfen', t - seit, 0.42, 0.62]), (bis = t);
+      }
+      beantwortet.set(s.w, { beginn, bis });
+      strike(s, [KLAPPE.x, KLAPPE.y, KLAPPE.z], 14, 90, hits);
+    },
+  },
   kinds: {
     reißverschluss: counted(['zahn', 0, 0.16, 1.7], ['zahn', 0.05, 0.12, 1.9], ['zahn', 0.1, 0.14, 1.8]),
     fahrgeräusch: bed('rollen', 0.2, 1.7, { type: 'bandpass', frequency: 1800, Q: 0.6 }),

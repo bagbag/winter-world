@@ -29,10 +29,35 @@ test('Der Schuh dauert lange genug, um ihn zu sehen, und ohne Zug ruft ihn niema
   assert.ok(!w.people.aufbruch('schuh'), 'es steht kein Zug da');
   w.people.auto = true;
   w.people.grund = 'schuh';
-  const list = live(w, 'heim'), shoe = list.find((l) => l[0] === 'schuh')![1];
-  assert.deepEqual(names(list), ['rennt', 'schuh', 'verpasst', 'seufzt']);
-  // Ohne Halt am Überweg sind es gut vier Sekunden; ein Auto darf ihn zwei kosten.
-  assert.ok(shoe > 1.5 && shoe < 6, `${shoe} s`);
+  let blind = 0, open = false;
+  const gone = w.rail.departures;
+  const p = w.people.eilig, list = live(w, 'heim', () => {
+    if (p.pose === 'geh' && p.rush) open ||= p.senkel === 'offen';
+    if (p.pose === 'schuh' && w.rail.departures > gone) blind += STEP;
+  }), shoe = list.find((l) => l[0] === 'schuh')![1];
+  assert.ok(open && p.senkel === 'zu', 'rennt mit offenem Schuh und geht mit einer Schleife heim');
+  assert.deepEqual(names(list), ['rennt', 'schuh', 'schreck', 'verpasst', 'seufzt']);
+  assert.ok(Math.abs(blind - 1.8) < 0.1, `der Zug rollt schon ${blind} s, und er bindet noch`);
+  // Ohne Halt am Überweg sind es gut vier Sekunden; ein Auto darf ihn zwei kosten. Dazu knapp zwei, in denen er nichts merkt.
+  assert.ok(shoe > 3.3 && shoe < 7.8, `${shoe} s`);
+});
+
+test('Im Dunkeln trägt er ein Licht, und auf seiner Runde sitzt er sofort im Zug', () => {
+  const w = ready(), p = w.people.eilig, { misses } = w.people;
+  assert.ok(w.people.aufbruch('runde'));
+  w.step(STEP);
+  assert.deepEqual([w.people.eile.lage, p.visible, p.inside, !!p.aboard], ['fort', false, false, true]);
+  assert.deepEqual(names(live(w, 'heim')), ['fort', 'zurück']);
+  assert.ok(p.visible && !p.aboard && w.people.misses === misses);
+  live(w, 'daheim');
+  assert.ok(!p.licht);
+  w.hour = 20;
+  w.events.trigger('stromausfall');
+  for (let i = 0; i < 300 && w.power.level[2]! > 0.5; i++) w.step(STEP);
+  assert.ok(w.power.level[2]! <= 0.5, 'der Strom ist fort');
+  w.people.aufbruch('schlaf');
+  w.step(STEP);
+  assert.ok(p.licht && p.hold === 'koffer');
 });
 
 test('Ohne auto kommt kein Fest von selbst', () => {

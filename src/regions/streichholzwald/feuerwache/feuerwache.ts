@@ -12,7 +12,7 @@ const KLÖPPEL = 1.6, SEIL = 13.6;
 export const EIMER: V3 = [6.55, 1.62, 1.86];
 const leg = (y: number): number => FOOT + ((HEAD - FOOT) * y) / DECK;
 
-export type FeuerwacheState = { /** Ausschlag der Glocke in rad */ readonly bell?: number; /** false: Löschke hat ihn dabei */ readonly bucket?: boolean; readonly sway?: number };
+export type FeuerwacheState = { /** Ausschlag der Glocke in rad */ readonly bell?: number; /** false: Löschke hat ihn dabei */ readonly bucket?: boolean; readonly sway?: number; /** Um so viel ist das Seil gerade heruntergezogen */ readonly zug?: number };
 
 export const feuerwache: Model<FeuerwacheState> = {
   name: 'Feuerwache Schwefelhöhe',
@@ -96,6 +96,14 @@ export const feuerwache: Model<FeuerwacheState> = {
     g.cyl(0.2, 0.2, 0.34, 1.95, DECK + 0.24, 1.95, C.eisen, DRY, 8);
     g.ball(0.17, 1.95, DECK + 0.72, 1.95, C.warm, { glow: 2.4, snow: 0 }, 9);
     for (let i = 0; i < 6; i++) g.box(0.02, 0.42, 0.02, 1.95 + Math.cos((i / 6) * TAU) * 0.2, DECK + 0.55, 1.95 + Math.sin((i / 6) * TAU) * 0.2, C.eisen, DRY);
+    // Sicherungskasten am anderen Turmbein, dort steht Löschke bei Stromausfall (life.ts der Region)
+    g.at(-FOOT, 0, FOOT + 0.27, 0, () => {
+      g.box(0.44, 0.6, 0.16, 0, 0.95, 0, C.eisen, { snow: 0.5 });
+      g.box(0.36, 0.5, 0.03, 0, 1, 0.09, WARE.papier, DRY);
+      g.box(0.09, 0.2, 0.02, 0.03, 1.22, 0.11, C.kopf, { rz: -0.5, snow: 0 });
+      g.box(0.09, 0.2, 0.02, -0.03, 1.08, 0.11, C.kopf, { rz: -0.5, snow: 0 });
+      g.box(0.04, 1, 0.04, 0, 1.5, -0.03, C.eisen, DRY);
+    });
     // Thermometer am Turmbein: vier Striche sind schon Alarm
     g.at(FOOT - 0.32, 0, FOOT + 0.32, 0, () => {
       g.box(0.5, 2.2, 0.06, 0, 1.2, 0, C.papier, { snow: 0.3 });
@@ -173,7 +181,10 @@ export const feuerwache: Model<FeuerwacheState> = {
       draw: (g) => {
         g.beam([0, 0, 0], [0, -SEIL, 0], 0.022, C.papier, DRY);
         g.cyl(0.05, 0.05, 0.5, 0, 0.55 - SEIL, 0, WARE.band, DRY, 8);
-        g.ball(0.07, 0, -SEIL, 0, C.papier, DRY, 7);
+        // Die Quaste schaut über die Hakenwand. Messing heißt: Zieh mich.
+        g.ball(0.3, 0, 3.8 - SEIL, 0, WARE.band, DRY, 12).cone(0.3, 0.75, 0, 2.9 - SEIL, 0, WARE.mehl, DRY, 12).torus(0.27, 0.06, 0, 3.61 - SEIL, 0, C.messing, { rx: Math.PI / 2, snow: 0 });
+        g.cyl(0.085, 0.085, 0.07, 0, 0.5 - SEIL, 0, C.eisen, DRY, 10);
+        g.ball(0.12, 0, -SEIL, 0, C.messing, DRY, 9);
       },
     },
     {
@@ -189,9 +200,9 @@ export const feuerwache: Model<FeuerwacheState> = {
       },
     },
   ],
-  pose: ({ bell = 0, bucket = true, sway = 0 }) => ({ glocke: { rz: bell },
+  pose: ({ bell = 0, bucket = true, sway = 0, zug = 0 }) => ({ glocke: { rz: bell },
     // Oben folgt es dem Klöppel, unten bleibt es über seinem Platz und geht auf und ab.
-    seil: { x: KLÖPPEL * Math.sin(bell), y: KLÖPPEL * (1 - Math.cos(bell)), rz: -Math.asin((KLÖPPEL * Math.sin(bell)) / SEIL) },
+    seil: { x: KLÖPPEL * Math.sin(bell), y: KLÖPPEL * (1 - Math.cos(bell)) - zug, rz: -Math.asin((KLÖPPEL * Math.sin(bell)) / SEIL) },
     eimer: { rz: sway, show: bucket } }),
   lamps: [{ x: 6.4, y: 2.3, z: 2.8, r: 4.5, color: C.warm, power: 0.9 }, { x: -6, y: 1.6, z: 4, r: 5, color: C.warm, power: 0.8 }, { x: 0, y: 10.7, z: 0, r: 5, color: C.warm, power: 0.5 }],
   windows: [

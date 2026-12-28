@@ -1,7 +1,7 @@
 import { clamp } from '../../core/math.ts';
 import { pose, type Path, type XZ } from '../../core/path.ts';
 import {
-  GRID, TOWN_GX, TOWN_GZ, TOWN_X, TOWN_Z, LAKE, PEAK, PLATEAU, RUIN, WALK_EDGE, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath,
+  GRID, LINK_IN, LINK_OUT, TOWN_GX, TOWN_GZ, TOWN_X, TOWN_Z, LAKE, PEAK, PLATEAU, RUIN, WALK_EDGE, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath,
   trafos, tunnels, walk, type Rect,
 } from '../../world/layout.ts';
 
@@ -83,7 +83,7 @@ export function keepClear(sights: readonly Sight[] = []): Keep {
   const all = new Field(), ways = new Field();
   for (const f of [all, ways]) {
     for (const r of roads) f.path(r.path, r.walks ? WALK_EDGE : r.loop ? 2.6 : 3);
-    f.path(railMain, 1.9, (s) => tunnels.some(([a, b]) => s > a + 2 && s < b - 2)).path(railTown, 1.9);
+    f.path(railMain, 1.9, (s) => tunnels.some(([a, b]) => s > a + 2 && s < b - 2)).path(railTown, 1.9).path(LINK_IN.path, 1.9).path(LINK_OUT.path, 1.9);
     for (const n of walk) for (const l of n.links) if (l.to > n.id) f.line(l.pts, 0.5);
     f.line(FOX, 0.5);
     f.mark(-27.5, -5.5, 3.5, 15.5, () => true).mark(-41, 53, 24, 60.5, () => true).mark(-104, 53, -61, 57.5, () => true);

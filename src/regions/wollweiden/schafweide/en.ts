@@ -26,4 +26,12 @@ export default {
   // Zwirn zählt (zaehlen.ts), die übrigen Zahlen stehen bei den Geschichten
   'zählt Schafe: {0}': 'counting sheep: {0}',
   'eins': 'one',
+  'Zwirns Schafe': 'Twine’s sheep',
+  'Ein Schaf anstupsen': 'Nudge a sheep',
+  'Mäh, sagt es. Das heißt: Morgen wieder.': 'Baa, it says. That means: try again tomorrow.',
+  'Ein Auge geht auf. Dann geht es wieder zu.': 'One eye opens. Then it closes again.',
+  'Zwirn fängt noch einmal von vorn an zu zählen.': 'Twine starts counting all over again.',
+  'Mäh! Wenn einer hüpft, hüpfen alle.': 'Baa! When one hops, they all hop.',
+  'Mäh! Und jetzt mit Drehung.': 'Baa! And now with a twirl.',
+  'Mäh! Einmal hoch und wieder herunter.': 'Baa! Up it goes, and down again.',
 } satisfies Texte;

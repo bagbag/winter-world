@@ -13,7 +13,8 @@
   padding: 14px max(var(--seite), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--seite), env(safe-area-inset-left));
 }
 /* Oben abgerissen wie eine Fahrkarte */
-.stellpult .streifen { --riss: radial-gradient(circle at 50% 0, #0000 .28rem, #000 .3rem) 50% 0 / var(--perle) 100% repeat-x; -webkit-mask: var(--riss); mask: var(--riss); }
+.stellpult .folge { --riss: radial-gradient(circle at 50% 0, #0000 .28rem, #000 .3rem) 50% 0 / var(--perle) 100% repeat-x; }
+.stellpult .streifen { -webkit-mask: var(--riss); mask: var(--riss); }
 .stellpult .stempel { flex: none; height: calc(100% - 10px); max-height: 7.5rem; aspect-ratio: 1; border: 2px solid var(--tinte); border-radius: 3px; overflow: hidden; rotate: -1.5deg; }
 .stellpult .folge :is(.stempel, .motiv, .zettelknopf .bild) :is(.bild, svg) { display: block; width: 100%; height: 100%; stroke-width: initial; }
 .stellpult .vorlesen { font: 400 var(--lesen)/1.25 var(--serif); text-wrap: pretty; }
@@ -57,6 +58,7 @@
 .stellpult :is(.kapitelwand, .einstieg) { background: var(--pult); }
 .stellpult .kapitelwand h2 { font: 400 clamp(1.375rem, min(4.4dvh, 7.4vw), 3rem)/1.15 var(--serif); text-align: center; text-wrap: balance; }
 .stellpult .leine { --karte: clamp(6.25rem, min((100vw - 9rem) / 7, 46dvh), 13rem); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 4dvh, 40px) 1rem; }
+.stellpult .leine.folgen { --karte: clamp(5.5rem, min((100vw - 9rem) / 5, 46dvh), 18rem); }
 .stellpult .kapitel { position: relative; flex: none; width: var(--karte); padding: 0; border: 0; background: none; text-align: center; }
 .stellpult .kapitel::before { content: ''; position: absolute; left: -.5rem; right: -.5rem; top: .625rem; height: 3px; background: #c43a31; }
 .stellpult .blatt { position: relative; display: block; margin-top: .25rem; padding: 1.25rem 6% 6%; border: 2px solid var(--fuge); border-radius: 3px; background: var(--papier); color: var(--tinte); transform-origin: 50% .5rem; rotate: var(--schief, 0deg); }
@@ -80,13 +82,17 @@
 .stellpult .einstieg .leine { --karte: clamp(8rem, min(56dvh, 70vw), 26rem); }
 .stellpult .einstieg { bottom: var(--streifen); }
 .stellpult .maß[hidden] ~ .einstieg { bottom: 0; }
-.stellpult .folgenschluss .leine { --karte: clamp(8rem, min((100vw - 7rem) / 3, 58dvh), 19rem); gap: 20px 1.5rem; }
+/* Im letzten Bild steht die Figur in der Mitte. Die Karten lassen sie frei: quer rechts am Rand, hochkant auf dem Papierstreifen. */
+.stellpult .folgenschluss { align-items: flex-end; padding-right: max(var(--seite), env(safe-area-inset-right)); }
+.stellpult .folgenschluss .leine { --karte: clamp(6rem, (42vw - 3rem - var(--seite)) / 3, 14rem); max-width: 43vw; align-items: flex-start; gap: 16px 1.25rem; }
 .stellpult .folgenschluss .kapitel::before { left: -.75rem; right: -.75rem; }
-.stellpult .folgenschluss .name { margin: .375rem 0 .125rem; font-size: clamp(1.0625rem, 3dvh, 1.5rem); font-weight: 600; }
+.stellpult .folgenschluss .name { margin: .375rem 0 .125rem; font-size: clamp(.875rem, var(--karte) * .11, 1.375rem); font-weight: 600; }
 .stellpult .viele { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--tinte); border: 3px solid var(--tinte); }
 @media (orientation: portrait) and (max-width: 48em) {
   .stellpult .kapitelwand .leine { --karte: calc((100vw - 28px - 2rem) / 3); }
-  .stellpult .folgenschluss .leine { --karte: min(44vw, 26dvh); max-width: 24rem; }
+  .stellpult .folgenschluss { top: auto; height: var(--streifen); align-items: center; padding: 18px 14px calc(8px + env(safe-area-inset-bottom)); background: var(--papier); color: var(--tinte); -webkit-mask: var(--riss); mask: var(--riss); }
+  .stellpult .folgenschluss .kapitel:focus-visible .blatt { outline-color: #8c2620; outline-offset: 2px; box-shadow: none; }
+  .stellpult .folgenschluss .leine { --karte: min((100vw - 28px - 2rem) / 3, 11rem); max-width: none; gap: 1rem; }
 }
 @media (max-height: 31.25em) { .stellpult .wandfuß .druck { min-height: 3rem; } }
 

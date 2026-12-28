@@ -41,6 +41,10 @@ export class Weather {
     this.kind = kind;
     this.left = hold;
   }
+  /** Anteil des Tageslichts, den Wolken, Schneefall und Nebel durchlassen. Danach gehen Laternen und Fenster auch am Mittag an. */
+  get clarity(): number {
+    return 1 - 0.35 * this.cloud - 0.15 * this.snowfall - 0.4 * this.mist;
+  }
   step(dt: number): void {
     this.left -= dt;
     if (this.auto && this.left <= 0) {

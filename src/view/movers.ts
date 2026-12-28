@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Draw, Eye, Sight, Step } from '../regions/contract.ts';
-import { Geo } from './geo.ts';
+import { Geo, bake } from './geo.ts';
 
 /** Ist etwas der Größe `size` an dieser Stelle groß genug im Bild und nach seiner eigenen Regel zu sehen? */
 export const visible = (eye: Eye, x: number, y: number, z: number, size: number, pixels: number, s: Sight): boolean => {
@@ -38,7 +38,7 @@ export class Movers {
     draw(g);
     let s = NOTHING;
     if (!g.empty) {
-      const form = g.build();
+      const form = bake(g.parts, false, true);
       form.computeBoundingSphere();
       s = { id: this.forms.push(form) - 1, size: form.boundingSphere!.radius * 2 };
     }
@@ -48,7 +48,7 @@ export class Movers {
   /** Nach dem Aufbau aller Areale einmal rufen */
   finish(material: THREE.Material): THREE.BatchedMesh | null {
     if (!this.items.length) return null;
-    const b = (this.batch = new THREE.BatchedMesh(this.items.length, this.forms.reduce((n, s) => n + s.getAttribute('position').count, 0), 0, material));
+    const b = (this.batch = new THREE.BatchedMesh(this.items.length, this.forms.reduce((n, s) => n + s.getAttribute('position').count, 0), this.forms.reduce((n, s) => n + s.index!.count, 0), material));
     // Kennungen vergibt BatchedMesh fortlaufend ab 0, also gleich unseren.
     for (const f of this.forms) b.addGeometry(f);
     const roots = new Set<THREE.Object3D>();

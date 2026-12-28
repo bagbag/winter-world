@@ -21,7 +21,7 @@ export class Ticket {
   private role = h('p', { class: 'rolle' });
   private now = h('p', { class: 'jetzt' });
   private says = h('p', { class: 'sagt' });
-  private b: Record<'folgen' | 'mit' | 'wach' | 'hin' | 'merken' | 'mehr', HTMLButtonElement>;
+  private b: Record<'folgen' | 'mit' | 'platz' | 'wach' | 'hin' | 'merken' | 'mehr', HTMLButtonElement>;
   private more = h('div', { class: 'abschnitt' });
   private parts: Record<'zurück' | 'heute' | 'kennt' | 'erlebt' | 'wach' | 'hier' | 'auch', { box: HTMLElement; list: HTMLElement }>;
   private plan: Rows<PlanStop>;
@@ -40,6 +40,7 @@ export class Ticket {
     this.b = {
       folgen: btn('begleiten', 'Begleiten', () => this.follow(), 'haupt'),
       mit: btn('einsteigen', 'Mit einsteigen', () => this.ride()),
+      platz: btn('platz', 'Platz wechseln', () => { const o = view.change(); if (o) view.order(o); }),
       wach: btn('wach', 'Wer ist noch wach?', () => { this.askAwake = this.wide = true; this.tick(); }),
       hin: btn('hin', 'Hinreisen', () => this.ref && view.order({ kind: 'reisen', to: this.ref }), 'haupt'),
       merken: h('button', { type: 'button', class: 'druck nurbild', onclick: () => this.pin() }, drawing(icon('merken'))),
@@ -68,7 +69,7 @@ export class Ticket {
       h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), this.no,
       h('div', { class: 'kopfteil' }, this.pic, h('div', { class: 'wer' }, this.name, this.role, this.now, this.says),
         h('button', { type: 'button', class: 'zu', 'aria-label': 'Fahrkarte weglegen', onclick: () => view.order({ kind: 'abwählen' }) }, drawing(icon('zu')))),
-      h('div', { class: 'knöpfe' }, this.b.folgen, this.b.hin, this.b.mit, this.b.wach, this.b.merken, this.b.mehr),
+      h('div', { class: 'knöpfe' }, this.b.folgen, this.b.hin, this.b.mit, this.b.platz, this.b.wach, this.b.merken, this.b.mehr),
       this.more);
   }
 
@@ -90,7 +91,7 @@ export class Ticket {
   private with(): 'begleiten' | 'mitfahren' | null {
     const m = this.ui.view.mode();
     if (m.kind === 'begleiten') return m.who === this.ref ? 'begleiten' : null;
-    if (m.kind === 'mitfahren') return (m.who ?? m.vehicle) === this.ref ? 'mitfahren' : null;
+    if (m.kind === 'mitfahren') return (m.who ?? m.train ?? m.on) === this.ref ? 'mitfahren' : null;
     return null;
   }
   private follow(): void {
@@ -103,8 +104,8 @@ export class Ticket {
     const s = this.shown(), { view } = this.ui;
     if (!s || s.kind === 'ort') return;
     if (this.with() === 'mitfahren') view.order({ kind: 'begleiten', who: s.kind === 'person' ? s.p.id : s.v.id });
-    else if (s.kind === 'fahrzeug') view.order({ kind: 'mitfahren', vehicle: s.v.id, who: null });
-    else if (s.p.where.kind === 'fahrzeug') view.order({ kind: 'mitfahren', vehicle: s.p.where.vehicle, who: s.p.id });
+    else if (s.kind === 'fahrzeug') view.order({ kind: 'mitfahren', on: s.v.id, who: null });
+    else if (s.p.where.kind === 'fahrzeug') view.order({ kind: 'mitfahren', on: s.p.where.vehicle, who: s.p.id });
   }
   private pin(): void {
     const { memory } = this.ui, r = this.ref;
@@ -174,6 +175,7 @@ export class Ticket {
     b.hin.hidden = s.kind !== 'ort';
     const seat = s.kind === 'fahrzeug' ? s.v.rideable : s.kind === 'person' && s.p.where.kind === 'fahrzeug' && !!world.vehicle(s.p.where.vehicle)?.rideable;
     b.mit.hidden = !seat && on !== 'mitfahren';
+    b.platz.hidden = on !== 'mitfahren' || !this.ui.view.change();
     this.label(b.mit, on === 'mitfahren' ? 'aussteigen' : 'einsteigen', on === 'mitfahren' ? 'Aussteigen' : 'Mit einsteigen');
     b.wach.hidden = !home || this.askAwake;
     const known = isPerson(r) && memory.book.known.includes(r);

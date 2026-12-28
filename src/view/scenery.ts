@@ -4,9 +4,11 @@ import { makeRng } from '../core/math.ts';
 import { scenes } from '../regions/all-views.ts';
 import type { Bounds, DistrictId, Draw, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
 import { plots } from '../regions/all-plots.ts';
+import { naehte } from '../regions/naehte/alle.ts';
 import type { World } from '../sim/world.ts';
 import { QUARTERS, houses, quarterAt, quarterOf } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
+import { built } from '../world/terrain.ts';
 import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
@@ -46,7 +48,7 @@ export class Scenery {
   readonly places: Place[] = [];
   private mounted: Mounted[] = [];
   private movers = new Movers();
-  private interiors = new Interiors();
+  readonly interiors = new Interiors();
   private lettering = new Lettering((parts) => this.interiors.fill(parts));
   private rules = new Map<Level, number>();
   /** Ruhige Bewegung */
@@ -141,6 +143,7 @@ export class Scenery {
         mount(id, scene, QUARTERS.indexOf(p.power), middle(p.ground));
       }
     }
+    for (const n of naehte) if (n.zwischen.every((k) => built.has(k))) mount(n.id, n.scene, quarterOf(n.zwischen[0]), new THREE.Vector3(n.mitte[0], 0, n.mitte[1]));
     this.group.add(signs.finish());
     const parts = this.movers.finish(matMoving);
     if (parts) this.group.add(parts);

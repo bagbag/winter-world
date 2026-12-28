@@ -45,7 +45,7 @@ const feelsAt = (h: number): readonly Feel[] => (h >= 21.5 || h < 5.5 ? ['nacht'
 
 const TAPES: Record<Instrument, readonly TakeName[]> = { orgel: ['orgel', 'pedal'], bläser: ['trompete', 'waldhorn', 'tuba'], saiten: ['psalter', 'harfe'], stabspiel: ['klangstab', 'harfe'] };
 /** Welches Instrument eine Stimme übernimmt und wie es angefasst wird. `dur` in Sekunden. */
-function sound(s: Strip, i: Instrument, part: Part, midi: number, t: number, dur: number, vel: number): void {
+export function sound(s: Strip, i: Instrument, part: Part, midi: number, t: number, dur: number, vel: number): void {
   const low = part === 'bass';
   if (i === 'saiten') s.tone(midi < 61 ? 'harfe' : 'psalter', midi, t, vel * (low ? 0.6 : midi < 61 ? 0.42 : 0.4));
   else if (i === 'stabspiel') {

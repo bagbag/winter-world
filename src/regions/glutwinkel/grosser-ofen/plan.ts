@@ -1,10 +1,12 @@
 import { clamp } from '../../../core/math.ts';
 import type { Content } from '../../contract.ts';
-import { KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
+import { BALG, KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
 
 /** Zwei Quadrate um ±22,5° gedreht: Keine Ecke zeigt zur Tür. */
 const CROSS = [Math.PI / 8, -Math.PI / 8] as const;
 
+/** Vorn, hinten und oben am Balg */
+const balg = ([[-0.5, 2.8, 2.9], [-0.5, 2.8, -2.9], [-1, 5, 0]] as const).map(([lx, y, lz]) => { const [x, z] = toTable(BALG, lx, lz); return { x, y: BALG.y + y, z }; });
 /** Grundflächen zu den Bauwerken in index.ts. */
 export const plan: Content = {
   houses: [{ ...KACHELHAUS, key: 'kachelhaus', name: 'Kachelhaus', floors: 2, style: 'putz', hue: 0.45, roof: 0, gable: false, role: 'wohn', shell: 'eigen' }],
@@ -46,6 +48,7 @@ export const plan: Content = {
       { a: 'bogen', b: 'siedlung' }, { a: 'siedlung', b: 'turm', mid: [[336, -160], [338, -186]] },
     ],
   },
+  things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true }],
   places: [
     ort('ofen', 'Der Große Ofen', 'Ein Teelicht, so groß wie ein Haus. Wie lange es noch brennt, fragt niemand laut.', 'flamme', toTable(OFEN, 0, 0), 9, 1, 44),
     ort('thermometerturm', 'Thermometerturm', 'Zeigt, wie kalt es ist. Alle schauen hin, niemand ändert etwas.', 'wetter', [TURM.x, TURM.z], 15, 2, 42),

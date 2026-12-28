@@ -1,0 +1,44 @@
+import type { Texte } from '../../../sprache/index.ts';
+
+export default {
+  /* ------------------------------------------------------- Orte */
+  'Hier sieht man, woraus die Welt gemacht ist. Sie nimmt es einem nicht übel.': 'Here you can see what the world is made of. It doesn’t mind.',
+  'Hier wohnt jemand Größeres. Sie war zuerst da.': 'Somebody bigger lives here. She was here first.',
+  'Ausgezogen wurde es einmal. Eingerollt nie wieder.': 'Pulled out once. Never rolled up again.',
+  'Von allem noch eins. Der Mond ist nur für Notfälle.': 'One more of everything. The moon is for emergencies only.',
+  'Wer ihn zieht, hat Sommer. Bisher traut sich keiner.': 'Pull it and it’s summer. So far nobody has dared.',
+  'Klein, warm und ohne Klingel.': 'Small, warm and no doorbell.',
+
+  /* ------------------------------------------------------- Griffe */
+  'Maus kitzeln': 'Tickle the mouse',
+  'Hahn aufdrehen': 'Turn on the tap',
+  'Sie zieht das Taschentuch höher. Das heißt: genug.': 'She pulls the handkerchief up. That means: enough.',
+  'Sie schaut dich an und spitzt die Ohren. Ihr seid jetzt bekannt.': 'She looks at you and pricks up her ears. You have now been introduced.',
+  'Ein Auge geht auf. Dann geht es wieder zu.': 'One eye opens. Then it closes again.',
+  'Ein Ohr zuckt. Sie träumt von Käse und möchte dabei bleiben.': 'An ear twitches. She’s dreaming of cheese and would like to carry on.',
+  'Weiter geht er nicht auf. Der See hat schon gefragt, was los ist.': 'That’s as far as it goes. The lake is already asking what’s going on.',
+  'Mehr See, mehr Schwung. Das Rad freut sich, der See sagt nichts.': 'More lake, more whirl. The wheel is delighted, the lake says nothing.',
+
+  /* ------------------------------------------------------- Schilder */
+  'Bitte leise.\nHier wohnt jemand Größeres.': 'Quiet, please.\nSomebody bigger lives here.',
+  'Nicht vergessen:\nMeer bestellen': 'Don’t forget:\norder sea',
+  'Kantenstrom.\nSolange der See reicht.': 'Edge power.\nWhile lake lasts.',
+  'Stadt ruht auf\nPapier und Zuversicht': 'Town rests on\npaper and hope',
+  'Meer noch nicht\ngeliefert': 'Sea not yet\ndelivered',
+  'Winter.\nBitte stecken lassen!': 'Winter.\nDo not unplug!',
+  'Rest vom Mittelgebirge.\nVielleicht später.': 'Leftover hills.\nMaybe later.',
+  'Lieferanten bitte vorn,\nKäse auch hier.': 'Deliveries at the front,\ncheese here too.',
+  'Ab hier hatte er\nkeinen Leim mehr': 'This is where\nthe glue ran out',
+  'Dübel. Bitte klopfen.': 'Dowel. Please knock.',
+  'Frau Elle\nmisst nach': 'Mrs Inch\nchecks twice',
+  'Nicht einrollen!\nHier wohnen Leute.': 'Do not rewind!\nPeople live here.',
+  'Ersatzmond.\nNicht zugleich benutzen!': 'Spare moon.\nUse one at a time!',
+  'Bäume, übrig': 'Trees, spare',
+  'Schnee, grob': 'Snow, coarse',
+  'Schnee, fein': 'Snow, fine',
+  'Sterne. Glas bitte zu lassen': 'Stars. Keep the lid on',
+  'Übrig, Ersatzlager': 'Spare, Stores',
+
+  /* ------------------------------------------------------- Nie gezeigt: Bauteile */
+  'Haus Dübel': null, 'wohn': null,
+} satisfies Texte;
