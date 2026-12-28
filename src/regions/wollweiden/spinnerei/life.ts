@@ -55,6 +55,18 @@ export const life: Life = {
         { hour: 21.8, text: 'schläft', at: 'heim', asleep: true },
       ],
     },
+    {
+      // Hat keinen Dienst und darf deshalb verreisen (../../reisen.ts).
+      name: 'Oma Flausch', home: 'zwei-links', coat: 0.9, hat: 0.55,
+      day: [
+        { hour: 6.8, text: 'ribbelt auf, was sie gestern gestrickt hat', at: 'heim' },
+        { hour: 9.4, text: 'geht an die Luft. Die ist hier kratzig', visit: ['sitzen', 'schauen'] },
+        { hour: 11.6, text: 'kocht Nudeln und zieht keine Fäden', at: 'heim' },
+        { hour: 14.6, text: 'sieht nach, was die Enkel verknoten', visit: ['schauen', 'sitzen'] },
+        { hour: 16.8, text: 'liest Litze und Troddel vor. Alle Schafe kommen vor', at: 'heim' },
+        { hour: 20.8, text: 'schläft unter elf Decken, alle selbst gestrickt', at: 'heim', asleep: true },
+      ],
+    },
     ...([['Litze', 0.08], ['Troddel', 0.52]] as const).map(([name, coat], i) => ({
       name, kind: 'kind', home: 'zwei-links', coat,
       day: [
@@ -70,7 +82,7 @@ export const life: Life = {
   offers: [
     {
       id: 'wollweiden/spinnerei:rad', kind: 'helfen', node: 'platz', room: [{ at: haus(3.75, 5), face: haus(3.75, 3.7) }],
-      stay: [900, 900], appeal: () => 0, pose: 'arbeit', notes: ['spinnt. Das Rad ist größer als das Haus, sie auch, sagt sie', 'spinnt am großen Rad und lässt nichts fallen'],
+      stay: [900, 900], appeal: () => 0, pose: 'arbeit', notes: ['spinnt. Das Rad ist größer als das Haus. Dem Haus hat das noch keiner gesagt', 'spinnt am großen Rad und lässt nichts fallen'],
     },
     {
       // Hängt mit dem großen Rad an einer Welle

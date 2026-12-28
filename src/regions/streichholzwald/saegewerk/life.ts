@@ -5,6 +5,7 @@ import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
 import { gleite } from '../../gleiten.ts';
 import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
+import { haltZeit } from '../land/haltzeit.ts';
 import { SPAN, bahn } from '../land/lage.ts';
 import { WERK, plan } from './plan.ts';
 
@@ -110,6 +111,24 @@ function* rutschen(p: Person, a: Acting, s: Stand | null): Script {
   yield* a.stay(p, 3, 'zupft sich Holzlocken aus dem Schal und will gleich noch einmal', 'steh', [SPAN.x, SPAN.z]);
 }
 
+/* ---------------------------------------------------- Ladekran am Halt */
+const WARTET = ['wartet am Kran auf den Langen Samstag', 'schaut das Gleis hinunter. Der Lange Samstag kommt nie zu spät, er sagt nur nicht, wann', 'prüft das Seil. Es ist ein Faden, aber ein guter'] as const;
+/** `halt`: Ankunft des Zugs in Weltzeit, zu dem jemand rechtzeitig an der Kurbel stand. land/build.ts bringt diese Fuhre dann zu Ende. */
+export const kran = perWorld('streichholzwald/saegewerk:kran', () => ({ halt: -Infinity }));
+/** Wer später kommt, schafft die Fuhre nicht mehr bis zur Abfahrt. */
+const RECHTZEITIG = 1;
+/** Steht der Lange Samstag in Span, dreht sie die Kurbel. */
+function* laden(p: Person, a: Acting, s: Stand | null): Script {
+  const w = a.world, lädt = () => haltZeit(w) >= 0;
+  for (let i = 0; !a.over(p); i++) {
+    // Kurz nachsehen: Der Zug wartet nicht, bis sie es merkt.
+    for (const end = w.time + 40; w.time < end && !lädt() && !a.over(p); ) yield* a.stay(p, 0.2, WARTET[i % WARTET.length]!, 'steh', s!.face);
+    const seit = haltZeit(w);
+    if (seit >= 0 && seit < RECHTZEITIG) kran(w).halt = w.time - seit;
+    while (lädt() && !a.over(p)) yield* a.stay(p, 0.2, 'kurbelt Holz auf den Langen Samstag. Ein Streichholz nach dem anderen', 'arbeit', s!.face);
+  }
+}
+
 export const life: Life = {
   people: [
     { name: 'Sägemeisterin Erna Span', home: 'gasthof', coat: 0.02, day: [
@@ -133,6 +152,11 @@ export const life: Life = {
       { hour: 18.3, text: 'hat Feierabend', visit: ['essen'] },
       { hour: 20.5, text: 'schläft mit dem Zollstock unterm Kissen', at: 'heim', asleep: true },
     ] },
+    { name: 'Kranführerin Haspel', home: 'gasthof', coat: 0.5, hat: 0.02, day: [
+      { hour: 6.6, text: 'geht zum Kran', visit: 'streichholzwald/saegewerk:kran' },
+      { hour: 18.5, text: 'hat Feierabend', visit: ['essen'] },
+      { hour: 21, text: 'schläft. Im Traum hebt sie Wolken', at: 'heim', asleep: true },
+    ] },
   ],
   offers: [
     { id: 'streichholzwald/saegewerk:pult', kind: 'helfen', node: 'halle', room: [PULT], ...ARBEIT, roofed: true, notes: ['tritt ans Pult'], script: pult },
@@ -142,6 +166,7 @@ export const life: Life = {
     { id: 'streichholzwald/saegewerk:rutsche', kind: 'spielen', node: 'hobel', room: [{ at: [-283.4, 16.9], face: [SPAN.x, SPAN.z] }], stay: [1, 2], hours: [8, 19.5], notes: ['nimmt Anlauf'], script: rutschen },
     { id: 'streichholzwald/saegewerk:span', kind: 'schauen', node: 'hobel', room: [[-288.5, 17.6], [-287, 18], [-280.6, 18]].map(([x, z]): Stand => ({ at: [x!, z!], face: [SPAN.x, SPAN.z] })), stay: [16, 34], hours: [8, 20], notes: ['sieht am Span hinauf und zählt die Windungen', 'hält die Mütze fest, schon beim Zusehen'] },
     { id: 'streichholzwald/saegewerk:haltebank', kind: 'sitzen', node: 'halt', room: [-245.6, -243.6].map((x): Stand => ({ at: [x, -31.2], face: [x, -40], via: [[-242.8, -33.2], [x, -32.3]], lift: 0.24 })), stay: [25, 60], hours: [7, 21], notes: ['wartet auf den Zug und riecht am Holz', 'sitzt im Briefchen und zählt die Streichhölzer nach'] },
+    { id: 'streichholzwald/saegewerk:kran', kind: 'helfen', node: 'halt', room: [{ at: [-233.7, -32.2], face: [-231.5, -32.1], via: [[-236.2, -32.6]], lift: 0.4 }], ...ARBEIT, notes: [WARTET[0]], script: laden },
     { id: 'streichholzwald/saegewerk:lade', kind: 'schauen', node: 'rampe', room: [[-223.3, -1.2], [-223.3, -0.2]].map(([x, z]): Stand => ({ at: [x!, z!], face: [-229, z!] })), stay: [10, 20], hours: [7, 20], notes: ['schaut in die Lade', 'schätzt, wie viele Hölzer hineinpassen'] },
   ],
 };

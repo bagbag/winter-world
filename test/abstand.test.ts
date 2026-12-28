@@ -32,7 +32,7 @@ const AUSNAHMEN: readonly (readonly [x: number, z: number, grund: Grund, was: st
   [279.6, 138.8, 'sitz', 'Tribüne am Rathaus'],
   [215, 20, 'sitz', 'Bank am Fuß der großen Spule'], [352, 32, 'raum', 'Schutzraum der Katzenwarte'], [373.6, 33.4, 'rand', 'Gabentisch, davor die Bank'],
   [292.6, -142.4, 'sitz', 'überdachte Haltebank Glutwinkel'], [308, -178, 'rand', 'Großer Ofen, davor die Wärmebank'], [313.3, -152.9, 'raum', 'Trichter, unter dem der Sandwagen steht'], [282, -169.4, 'raum', 'Schmiede'],
-  [-244.6, -31.2, 'sitz', 'Bank im Streichholzbriefchen'],
+  [-244.6, -31.2, 'sitz', 'Bank im Streichholzbriefchen'], [-232.5, -32.1, 'sitz', 'Ladekran, an dessen Fuß man kurbelt'],
   [-190, 122, 'raum', 'Mühle Ritsch'], [-175, 126.4, 'raum', 'Mühle Ratsch'], [-157.2, 124.4, 'raum', 'Mühle Rutsch'], [-253.1, 187.6, 'rand', 'Zählrahmen für die Schafe'],
   [-238, 124, 'raum', 'Spinnerei'], [-231, 125.5, 'rand', 'Wand am Spinnrad und an der Rampe'], [-226.7, 124.7, 'raum', 'Laderampe'], [-244.7, 124.3, 'raum', 'Färbeküche'], [-230, 138.5, 'rund', 'Dorfbrunnen'],
   [65, -137, 'raum', 'Packraum'], [103.7, -133.8, 'raum', 'Kaue'], [31, -158, 'raum', 'Werkstatt der Bahn'], [-40, -180, 'raum', 'Berghütte'], [30, -130, 'rund', 'Brunnen'],

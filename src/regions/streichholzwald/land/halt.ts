@@ -1,7 +1,10 @@
-/** Halt Span: ein Steig aus gelegten Streichhölzern, ein Briefchen als Dach, gegenüber der Ladekran. */
+/** Halt Span: ein Steig aus gelegten Streichhölzern, ein Briefchen als Dach, daneben der Ladekran. */
+import { smooth } from '../../../core/math.ts';
+import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
 import { C, DRY, WARE, lathe, matchstick, pen, slab, type P2 } from '../kit.ts';
-import { STEIG } from './lage.ts';
+import { GOODS } from '../../../view/rolling/wagons.ts';
+import { AUSLEGER, STEIG } from './lage.ts';
 
 const still = { parts: [], pose: () => ({}), windows: [], smokes: [] } as const;
 const { x0, x1, z0, z1, y: Y, rampe } = STEIG, TIEFE = z1 - z0;
@@ -66,24 +69,73 @@ export const briefchen: Model = {
   ],
 };
 
-/** Ladekran aus Streichhölzern, Fuß im Ursprung, Haken 4,7 davor über dem Gleis. Er steht still. */
-export const kran: Model = {
-  ...still, name: 'Holzkran Span', area: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.2, top: 7 },
+/** Rundholz wie auf dem Holzwagen, 4,1 lang entlang x; `kopf` zeigt, an welchem Ende er sitzt */
+const stamm = (g: Geo, y: number, z: number, kopf: number, snow = 0): void => {
+  g.cyl(0.135, 0.135, 4.1, 0, y - 2.05, z, GOODS.holz, { rz: Math.PI / 2, snow }, 8);
+  g.ball(0.165, kopf * 2.1, y, z, C.kopf, { snow, sx: 1.35 }, 7);
+};
+/** Reihen aus Stämmen, Mitte des obersten bei `y`; `n` Stämme liegen ganz unten */
+const reihen = (g: Geo, y: number, von: number, bis: number, snow = 0): void => {
+  for (let n = von; n >= bis; n--) for (let i = 0; i < n; i++) stamm(g, y - (n - 1) * 0.25, (i - (n - 1) / 2) * 0.29, (i + n) % 2 ? 1 : -1, n === 1 ? snow : 0);
+};
+/** Mitte des obersten Stamms: auf dem Vorrat und auf dem vollen Wagen (LOGS in view/rolling/wagons.ts) */
+const OBEN = { vorrat: 1.2, wagen: 2.01 } as const;
+export const vorrat = (g: Geo): void => {
+  for (const x of [-1.3, 1.3]) g.box(0.22, 0.6, 1.3, x, -0.29, 0, C.balken, { snow: 0.2 });
+  reihen(g, OBEN.vorrat, 4, 1, 0.3);
+};
+
+/** `dreh` 0 über dem Wagen … 1 über dem Vorrat, `seil` Länge bis zum Haken, `last` hängt daran */
+export type KranState = { readonly dreh: number; readonly seil: number; readonly last: boolean };
+/** Höhe der Spitze, Seil in Ruhe: Der Haken hängt höher als jeder Wagen. Von ihm bis zur Mitte des obersten Stamms ist es 1. */
+const SPITZE = 5.9, RUHE = 1.2;
+const seilBis = (oben: number): number => SPITZE - oben - 1;
+/** Eine Fuhre: `u` 0 … 1. Unterwegs lässt er sich Zeit. */
+export function fuhre(u: number): KranState {
+  const ab = (a: number, b: number, c: number, d: number): number => smooth(a, b, u) - smooth(c, d, u);
+  return {
+    dreh: ab(0.02, 0.23, 0.47, 0.69),
+    seil: RUHE + (seilBis(OBEN.vorrat) - RUHE) * ab(0.24, 0.34, 0.37, 0.46) + (seilBis(OBEN.wagen) - RUHE) * ab(0.71, 0.83, 0.89, 0.98),
+    last: u > 0.355 && u < 0.88,
+  };
+}
+/** Ladekran aus Streichhölzern, Fuß im Ursprung, Haken `AUSLEGER` davor über dem Gleis, Vorrat bei −x. An der Winde bei +x steht, wer ihn bedient. */
+export const kran: Model<KranState> = {
+  windows: [], smokes: [], lamps: [], signs: [], name: 'Holzkran Span', area: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.2, top: 7 },
   base: (g) => {
     g.box(3, 0.75, 2.6, 0, -0.4, -0.1, C.balken, { snow: 0.4 });
     matchstick(g, [0, 0.2, 0], [0, 6.4, 0], 0.5, { snow: 0.1, fine: 8 });
-    for (const s of [-1, 1]) matchstick(g, [s * 1.2, 0.3, -1], [s * 0.12, 3.6, -0.1], 0.2, { snow: 0.1, head: null });
-    // Ausleger mit Strebe und Gegengewicht aus einer vollen Schachtel
-    matchstick(g, [0, 5.55, -1.9], [0, 6, 5], 0.34, { snow: 0.3, fine: 8 });
-    matchstick(g, [0, 3.4, 0.2], [0, 5.72, 2.7], 0.22, { snow: 0.1, head: null });
-    g.box(1.3, 1, 0.8, 0, 4.4, -1.6, 0x2f5a86, { snow: 0.5 }).box(1.32, 0.5, 0.6, 0, 4.65, -1.6, C.papier, DRY);
-    g.beam([0, 5.9, 4.7], [0, 4.7, 4.7], 0.04, C.eisen, DRY);
+    // Zwei Streben, die dritte Seite gehört der Winde
+    for (const [x, z] of [[0, -1], [-1, 0]] as const) matchstick(g, [x * 1.25, 0.3, z * 1.25], [x * 0.15, 3.6, z * 0.15], 0.2, { snow: 0.1, head: null });
   },
   detail: (g) => {
-    // Haken: eine Büroklammer. Die Winde dreht niemand, solange gebremst ist.
-    for (const [a, b] of [[[0, 4.72, 4.7], [0.16, 4.5, 4.7]], [[0.16, 4.5, 4.7], [0.16, 4.2, 4.7]], [[0.16, 4.2, 4.7], [0, 4.06, 4.7]], [[0, 4.06, 4.7], [-0.16, 4.2, 4.7]], [[-0.16, 4.2, 4.7], [-0.16, 4.38, 4.7]]] as const) g.beam(a, b, 0.04, C.stahl, DRY);
-    g.cyl(0.3, 0.3, 0.9, 0, 1.05, 0.5, C.brett, { rz: Math.PI / 2, snow: 0 }, 9);
-    g.beam([0, 1.75, 0.6], [0, 5.6, 2.2], 0.025, C.eisen, DRY);
+    // Winde mit Kurbel, das Seil läuft am Mast hinauf
+    g.cyl(0.17, 0.17, 0.8, 0.6, 0.42, 0.05, C.brett, { rx: Math.PI / 2, snow: 0 }, 9);
+    for (const z of [-0.41, 0.51]) g.box(0.12, 0.6, 0.08, 0.6, 0.3, z, C.balken, DRY);
+    g.beam([0.6, 0.82, -0.48], [0.82, 0.94, -0.48], 0.035, C.eisen, DRY).beam([0.82, 0.94, -0.64], [0.82, 0.94, -0.42], 0.035, C.stahl, DRY);
+    g.beam([0.44, 0.88, 0.1], [0.32, 5.6, 0], 0.025, C.eisen, DRY);
   },
-  lamps: [], signs: [],
+  parts: [
+    {
+      name: 'arm', at: [0, 0, 0], draw: (g) => {
+        // Ausleger mit Strebe und Gegengewicht aus einer vollen Schachtel
+        matchstick(g, [0, 5.55, -1.9], [0, 6, 5], 0.34, { snow: 0.3, fine: 8 });
+        matchstick(g, [0, 3.9, 0.2], [0, 5.72, 2.7], 0.22, { snow: 0.1, head: null });
+        g.box(1.3, 1, 0.8, 0, 4.55, -1.6, 0x2f5a86, { snow: 0.5 }).box(1.32, 0.5, 0.6, 0, 4.8, -1.6, C.papier, DRY);
+      },
+    },
+    { name: 'seil', parent: 'arm', at: [0, SPITZE, AUSLEGER], draw: (g) => { g.box(0.05, 1, 0.05, 0, -1, 0, C.eisen, DRY); } },
+    {
+      // Haken: eine Büroklammer
+      name: 'haken', parent: 'arm', at: [0, SPITZE, AUSLEGER], draw: (g) => {
+        for (const [a, b] of [[[0, 0.02, 0], [0.16, -0.2, 0]], [[0.16, -0.2, 0], [0.16, -0.5, 0]], [[0.16, -0.5, 0], [0, -0.64, 0]], [[0, -0.64, 0], [-0.16, -0.5, 0]], [[-0.16, -0.5, 0], [-0.16, -0.32, 0]]] as const) g.beam(a, b, 0.04, C.stahl, DRY);
+      },
+    },
+    { name: 'last', parent: 'haken', at: [0, 0, 0], draw: (g) => { reihen(g, -1, 2, 1); for (const s of [-1, 1]) for (const z of [-0.3, 0.3]) g.beam([0, -0.62, 0], [s * 1.1, -1.2, z], 0.02, C.eisen, DRY); } },
+  ],
+  pose: ({ dreh, seil, last }) => {
+    const ry = -dreh * Math.PI / 2;
+    // Die Stämme bleiben längs zum Gleis, während der Arm sich dreht.
+    return { arm: { ry }, seil: { sy: seil }, haken: { y: -seil, ry: -ry }, last: { show: last } };
+  },
 };

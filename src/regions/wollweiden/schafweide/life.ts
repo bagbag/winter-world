@@ -87,7 +87,7 @@ export const life: Life = {
     },
     {
       id: 'wollweiden/schafweide:mützen', kind: 'schauen', node: 'mützen', room: [{ at: weide(13.4, 17.1), face: weide(13.3, 15.4) }, { at: weide(16, 16.9), face: weide(16, 15.3) }],
-      stay: [15, 40], hours: [8, 18], notes: ['findet vierzehn Bommel und keinen, der passt', 'fragt sich, wer das alles aufhat'],
+      stay: [15, 40], hours: [8, 18], notes: ['findet vierzehn Bommeln und keinen, der passt', 'fragt sich, wer das alles aufhat'],
     },
   ],
 };

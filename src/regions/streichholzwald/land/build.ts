@@ -2,11 +2,16 @@ import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { place } from '../../place.ts';
-import { holzstapel, schlitten } from '../kleinteile.ts';
-import { briefchen, kran, steig } from './halt.ts';
+import { schlitten } from '../kleinteile.ts';
+import { kran as bedient } from '../saegewerk/life.ts';
+import { briefchen, fuhre, kran, steig, vorrat } from './halt.ts';
+import { haltZeit } from './haltzeit.ts';
 import { BRIEFCHEN, KRAN, LATERNEN, LOCKEN, SCHLITTEN, SPAN, STEIG, TAFELN, VORRAT, type Fuss } from './lage.ts';
 import { locke, span } from './span.ts';
 import { laterne, straßenlaterne, tafel } from './weg.ts';
+
+/** Sekunden des Halts, in denen der Kran eine Fuhre lädt. Der Holzwagen ist nach zwölf voll (sim/freight.ts), dann liegt auch die Fuhre darauf. */
+const VON = 0.8, BIS = 13.6;
 
 /** Alles zwischen den Arealen, außer dem Kleinen aus ../plan.ts */
 export const land: Scene = {
@@ -15,12 +20,19 @@ export const land: Scene = {
     place(site, span, foot(SPAN), SPAN.ry);
     place(site, steig, foot({ x: (STEIG.x0 + STEIG.x1) / 2, z: (STEIG.z0 + STEIG.z1) / 2 }), 0);
     place(site, briefchen, foot({ x: BRIEFCHEN.x, z: STEIG.z1 }).map((v, i) => (i === 2 ? BRIEFCHEN.z : v)) as unknown as V3, BRIEFCHEN.ry);
-    place(site, kran, foot(KRAN), KRAN.ry);
-    for (const [i, dz] of [-0.85, 0.85].entries()) site.near(VORRAT.x, VORRAT.z, (g) => g.at(VORRAT.x + i * 0.2, heightAt(VORRAT.x, VORRAT.z), VORRAT.z + dz, 0, () => holzstapel(g)));
+    const ladekran = place(site, kran, foot(KRAN), KRAN.ry);
+    // Auf der Höhe des Krans, damit sein Haken den obersten Stamm trifft
+    site.g.at(VORRAT.x, foot(KRAN)[1], VORRAT.z, VORRAT.ry, () => vorrat(site.g));
     for (const l of LATERNEN) place(site, l.licht ? laterne : straßenlaterne, foot(l), l.ry);
     for (const [x, z, ry, text] of TAFELN) place(site, tafel(text), foot({ x, z }), ry);
     site.near(SCHLITTEN.x, SCHLITTEN.z, (g) => g.at(...foot(SCHLITTEN), SCHLITTEN.ry, () => schlitten(g)));
     for (const l of LOCKEN) site.g.at(...foot(l, -0.05), l.ry, () => locke(site.g, l.r, l.w));
-    return null;
+    return {
+      update: (w) => {
+        const t = haltZeit(w);
+        const läuft = t >= VON && t < BIS && Math.abs(w.time - t - bedient(w).halt) < 0.5;
+        ladekran.pose(fuhre(läuft ? (t - VON) / (BIS - VON) : 0));
+      },
+    };
   },
 };

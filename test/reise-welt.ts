@@ -4,7 +4,7 @@ import type { Person } from '../src/sim/people.ts';
 
 // Nur die Regionen, zwischen denen gereist wird
 const { lives } = await import('../src/regions/all-lives.ts');
-for (const k of Object.keys(lives)) if (k !== 'klemmenau' && k !== 'glutwinkel') delete (lives as Record<string, unknown>)[k];
+for (const k of Object.keys(lives)) if (!['klemmenau', 'glutwinkel', 'wollweiden'].includes(k)) delete (lives as Record<string, unknown>)[k];
 export const { network } = await import('../src/regions/network.ts');
 const { trips } = await import('../src/regions/reisen.ts');
 export const { World } = await import('../src/sim/world.ts');

@@ -8,6 +8,7 @@ import { SCARF_PATH } from '../src/regions/wollweiden/spinnerei/index.ts';
 import { FADEN_WEG } from '../src/regions/wollweiden/build.ts';
 import { Path, spline } from '../src/core/path.ts';
 import { network } from '../src/regions/network.ts';
+import { trips } from '../src/regions/reisen.ts';
 import { Line } from '../src/sim/line.ts';
 import { built } from '../src/sim/meet.ts';
 import { World } from '../src/sim/world.ts';
@@ -77,7 +78,7 @@ test('Am Halt steht der Mehlwagen unter der Schütte und der letzte Wagen am Bah
   assert.ok(Math.hypot(mehl.x - STUTZEN[0], mehl.z - STUTZEN[1]) < 0.1, `Mehlwagen bei ${mehl.x}/${mehl.z}`);
   // Wie in sim/travel.ts: 2,7 neben der Gleismitte warten, bei 1,7 einsteigen
   const n = walk[poi['wollweiden:steig']!]!, stützen = [DACH, HALTSCHILD, ...LEUCHTEN];
-  for (const platz of [-0.8, 0, 0.8]) {
+  for (const platz of trips.map((_, i) => (i - (trips.length - 1) / 2) * 0.8)) {
     const x = letzter.x + platz, bei = [x, letzter.z + 2.7] as const;
     assert.ok(Math.abs(floorAt(...bei) - KANTE) < 0.01, `Boden am Warteplatz ${bei}`);
     for (const [a, b] of [[n.x, n.z] as const, bei, [x, letzter.z + 1.7] as const].slice(1).flatMap((q, i, alle) => strecke(i ? alle[i - 1]! : [n.x, n.z], q))) assert.ok(!built(a, b, 0.15) && stützen.every((q) => Math.hypot(q.x - a, q.z - b) > 0.5), `Im Weg bei ${a}/${b}`);

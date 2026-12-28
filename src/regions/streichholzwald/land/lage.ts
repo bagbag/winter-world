@@ -24,15 +24,16 @@ export function bahn(k: number): readonly [x: number, y: number, z: number] {
 export const STEIG = { x0: -254.4, x1: -241.2, z0: -34.5, z1: -32.2, y: 0.3, rampe: 1.1 } as const;
 /** Streichholzbriefchen als Unterstand hinter dem Steig */
 export const BRIEFCHEN = { x: -244.6, z: -31.3, ry: 0, w: 4.6, d: 1.9 } as const;
-/** Ladekran nördlich des Gleises, sein Haken hängt über dem Holzwagen bei x −232,5. Er steht still. */
-export const KRAN = { x: -232.5, z: -41.6, ry: 0 } as const;
-export const VORRAT: Fuss = { x: -237.6, z: -41.4, ry: 0 };
+/** Ladekran neben dem Steig, sein Haken hängt über dem Holzwagen bei x −232,5. Zum Vorrat dreht er eine Vierteldrehung. */
+export const KRAN = { x: -232.5, z: -32.2, ry: Math.PI } as const;
+/** Vom Mast bis zum Haken */
+export const AUSLEGER = 4.7;
+export const VORRAT: Fuss = { x: KRAN.x + AUSLEGER, z: KRAN.z, ry: 0 };
 
 /* --------------------------------------------------------------- Wege */
 export const PUNKTE = { hobel: [-283.4, 16.6], waldstraße: [-225, 20.4] } as const satisfies Readonly<Record<string, XZ>>;
 /** Vom Hangfuß im Bogen zum Span und unten am Sägewerk vorbei zurück */
 export const SPANWEG: readonly XZ[] = [[-259, -0.6], [-266, 3], [-270.6, 9], [-271.8, 14.6], [-275, 16.8]], RUECKWEG: readonly XZ[] = [[-272, 18.6], [-258, 17.4], [-247, 16.6], [-241.3, 15.4]];
-/** Hoch genug, dass kein Zweig hineinhängt: Diese Kreise hält der Wald frei. */
 /** Laternen am Weg; `licht` fehlt, wo die Landschaft den Lichtfleck schon mitbringt. */
 export const LATERNEN: readonly (Fuss & { readonly licht: boolean })[] = [
   { x: -237.6, z: -25.4, ry: Math.PI, licht: true }, { x: -260.6, z: 2.6, ry: 0.4, licht: true }, { x: -272.4, z: 8.4, ry: 0, licht: true },
@@ -48,6 +49,7 @@ export const SCHLITTEN: Fuss = { x: -267, z: 22.4, ry: 1.9 };
 export const LOCKEN: readonly (Fuss & { readonly r: number; readonly w: number })[] = [
   { x: -296.6, z: 17.4, ry: 0.5, r: 1.15, w: 2.4 }, { x: -291.8, z: 18.4, ry: -0.5, r: 0.7, w: 1.6 }, { x: -266.6, z: 10.6, ry: 0.9, r: 0.95, w: 2.2 },
 ];
+/** Diese Kreise hält der Wald frei, damit kein Zweig in Kran, Dach oder Blick hängt. */
 export const FREI: readonly (readonly [x: number, z: number, r: number])[] = [[KRAN.x, KRAN.z, 4], [VORRAT.x, VORRAT.z, 3.4], [BRIEFCHEN.x, BRIEFCHEN.z, 3.6],
   // Blick von vorn auf den Hobel
   [-292, 23, 5], [-283, 25, 6], [-275, 24, 5], [-251, -28.4, 2.6], [-245.6, -26.6, 3], ...TAFELN.map(([x, z]) => [x, z + 1, 2.4] as const), ...LATERNEN.map((l) => [l.x, l.z, 0.8] as const), [SCHLITTEN.x, SCHLITTEN.z, 2]];

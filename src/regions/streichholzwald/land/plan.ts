@@ -12,7 +12,7 @@ const MITTE: V3 = [SPAN.x, 8, SPAN.z];
 export const land: Content = {
   blocks: [
     am(SPAN, 0, -1.2, 11.6, 9.8, SPAN.top), am(SPAN, (BRETT.x0 + BRETT.x1) / 2, BRETT.z, BRETT.x1 - BRETT.x0, BRETT.w, 5),
-    { ...STEIGFLÄCHE, top: STEIG.y, solid: false }, am(BRIEFCHEN, 0, 0.15, BRIEFCHEN.w, 1.7, 3.6), am(KRAN, 0, -0.1, 3, 2.6, 6.6), am(VORRAT, 0, 0, 3.6, 3.2, 1.6), am(SCHLITTEN, 0, 0, 2.8, 1.6, 1.2),
+    { ...STEIGFLÄCHE, top: STEIG.y, solid: false }, am(BRIEFCHEN, 0, 0.15, BRIEFCHEN.w, 1.7, 3.6), am(KRAN, 0, 0.1, 3, 2.6, 6.6), am(VORRAT, 0, 0, 4.4, 1.3, 1.3), am(SCHLITTEN, 0, 0, 2.8, 1.6, 1.2),
     ...LATERNEN.map((l) => am(l, 0, 0, 0.5, 0.5, 3)), ...TAFELN.map(([x, z]) => am({ x, z }, 0, 0, 3.6, 0.5, 2.2)),
   ],
   decks: [{ area: STEIGFLÄCHE, height: (x) => STEIG.y * clamp((STEIG.x1 - x) / STEIG.rampe) }],

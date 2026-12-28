@@ -82,7 +82,7 @@ test('Reisende kommen frei auf den Bahnsteig und warten dort', () => {
     const q = { x: tor.x - (tor.dx * 2.9 + tor.dz * tor.half) * s, z: tor.z - (tor.dz * 2.9 - tor.dx * tor.half) * s, ry: Math.atan2(tor.dx, tor.dz) + (s > 0 ? Math.PI : 0) };
     pfosten.push(punkt(q, 0, 0), punkt(q, 1.05, 0));
   }
-  for (const platz of [-0.8, 0, 0.8]) {
+  for (const platz of trips.map((_, i) => (i - (trips.length - 1) / 2) * 0.8)) {
     const bei = (k: number) => [o.x - o.dz * seite * k + o.dx * platz, o.z + o.dx * seite * k + o.dz * platz] as const;
     const weg = [[n.x, n.z] as const, ...(halt.via ?? []), bei(2.7), bei(1.7)];
     assert.ok(Math.abs(floorAt(...bei(2.7)) - KANTE) < 0.01, `Boden am Warteplatz ${bei(2.7)}`);

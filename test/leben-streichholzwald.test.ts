@@ -14,7 +14,9 @@ plans.streichholzwald = (await import('../src/regions/streichholzwald/plan.ts'))
 const life: RegionLife = (lives.streichholzwald = (await import('../src/regions/streichholzwald/life.ts')).life);
 const { floorAt } = await import('../src/world/layout.ts');
 const { World: Welt } = await import('../src/sim/world.ts');
-const { werk } = await import('../src/regions/streichholzwald/saegewerk/life.ts');
+const { network } = await import('../src/regions/network.ts');
+const { haltZeit } = await import('../src/regions/streichholzwald/land/haltzeit.ts');
+const { kran, werk } = await import('../src/regions/streichholzwald/saegewerk/life.ts');
 const { eimerFort, glocke } = await import('../src/regions/streichholzwald/feuerwache/life.ts');
 const { kofferDa, last } = await import('../src/regions/streichholzwald/kragenknopf/life.ts');
 
@@ -81,4 +83,19 @@ test('Bei Sturm schweigt die Glocke, unter Dach geht es weiter, und Erna lässt 
   assert.ok(who(w, 'Löschke').inside);
   assert.ok(werk(w).läuft && who(w, 'Span').x < -243);
   assert.ok(!who(w, 'Umlademeister Stapel').inside || w.hour > 12);
+});
+
+test('Haspel kurbelt am Kran, solange der Lange Samstag in Span hält, und sonst nicht', { timeout: 9000 }, () => {
+  const w = new Welt(network.lines[0]!.trains), haspel = who(w, 'Haspel');
+  w.weather.set('klar', 1e9);
+  let halte = 0, vorher = -1;
+  run(w, 8, 18, () => {
+    const t = haltZeit(w), amKran = w.people.visits.at('streichholzwald/saegewerk:kran').includes(haspel), kurbelt = amKran && haspel.pose === 'arbeit';
+    if (t >= 0 && vorher < 0) halte++;
+    vorher = t;
+    // Ab Sekunde 0,8 bewegt sich der Kran, wenn sie arbeitet (land/build.ts).
+    if (t > 0.8) assert.ok(kurbelt && Math.abs(w.time - t - kran(w).halt) < 0.5, `Sekunde ${t.toFixed(1)}: ${haspel.note}`);
+    if (t < 0 && kurbelt) assert.fail(`kurbelt ohne Zug: ${haspel.note}`);
+  });
+  assert.ok(halte > 0, 'der Zug kam');
 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SPOT, World, placed, start, travellers, until } from './reise-welt.ts';
+import { Shown } from '../src/shown.ts';
 import type { Person } from '../src/sim/people.ts';
 import { SimPort } from '../src/sim/port.ts';
 
@@ -11,7 +12,7 @@ test('Ohne Züge verreist niemand', () => {
 });
 
 test('Eine Reise: sichtbar warten, mitfahren, übernachten, heimkommen, und nie verschwindet jemand', () => {
-  const w = start(), port = new SimPort(w, { touch: () => {}, puff: () => {} }, { panel: SPOT, levers: Array.from({ length: 5 }, () => SPOT), view: { min: 3, max: 166 } }), [p] = travellers(w) as [Person], seen = new Set<string>(), id = port.idOf(p);
+  const w = start(), port = new SimPort(new Shown(w), { touch: () => {}, puff: () => {} }, { panel: SPOT, levers: Array.from({ length: 5 }, () => SPOT), view: { min: 3, max: 166 } }), [p] = travellers(w) as [Person], seen = new Set<string>(), id = port.idOf(p);
   let x = p.x, z = p.z, out = false;
   until(w, () => out && !w.people.travel.away.has(p), 90, () => {
     const away = w.people.travel.away;

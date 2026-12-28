@@ -84,7 +84,7 @@ test('Der Tag hält, was er verspricht', () => {
   for (const start of [5.05, 22]) {
     const w = world(start), seen = new Map<string, Set<string>>(), done = { sack: 0, perlen: 0, oben: 0 };
     const day = start < 6 ? 1 : 2, own = w.people.list.filter((p) => p.circle.region === 'wollweiden');
-    assert.equal(own.length, 8);
+    assert.equal(own.length, 9);
     const masche = who(w, 'Mutter Masche'), zwirn = who(w, 'Schäfer Zwirn'), wanda = who(w, 'Müllerin Wanda');
     // Unterwegs wird geplaudert, deshalb erst eine gute halbe Stunde nach der geplanten Ankunft.
     const promise: Record<number, readonly (readonly [Person, string, number])[]> = {
