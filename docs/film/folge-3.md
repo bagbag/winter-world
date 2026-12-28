@@ -20,8 +20,8 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 |---|---|---|
 | 1 | nennt das Schaf einen Hügel | Das ist ein Schaf! |
 | 2 | sucht im Löffel und im Pantoffel | Hinter dir! |
-| 3 | lehnt sich an den Hügel | Der atmet doch! |
-| 4 | bewundert die Mütze | Da sitzt Krümel! |
+| 3 | schaut dem Hügel ins Gesicht und lehnt sich an ihn | Der atmet doch! |
+| 4 | hebt den Kopf und bewundert die Mütze | Da sitzt Krümel! |
 | 5 | bedankt sich beim Hügel | Das war der Hügel! |
 
 **Länge:** 5 Kapitel, rund 2:40 Minuten ohne Blenden.
@@ -46,7 +46,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Kamera:** Von vorn, nah auf Zwirn, die Wolle füllt den Hintergrund. Kein Gesicht im Bild. **Ton:** Tuba, sehr sicher.
 - **Auslöser:** Davor Blende. Zwirn steht am Hügel. **Ersatz:** Keiner nötig.
 - **DE:** Schäfer Zwirn sagt: „Das da ist ein Hügel.“
-- **EN:** Twine the shepherd says: “That’s a hill.”
+- **EN:** Shepherd Twine says: “That’s a hill.”
 
 **1.3 Was sagst du?** · 8 s
 - **Bild:** Jetzt der ganze Hügel von vorn: ein riesiges, schlafendes Schafsgesicht, Ohren, zwei dicke Hufe und eine bunte Mütze.
@@ -126,11 +126,11 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Boing, boing! What a soft hill!
 
 **3.2 Nichts** · 10 s
-- **Bild:** Unten steht Zwirn mit dem Rücken zum Hügel, genau über ihm hüpft Krümel. Zwirn dreht sich um, und in dem Augenblick versinkt Krümel in der Wolle.
-- **Freude:** Um ein Haar! Er hört auf uns und sieht es trotzdem nicht.
-- **Kamera:** Von vorn, Zwirn dicht am Hügel, Krümel senkrecht darüber. Das passt auch ins Hochformat. **Ton:** Boing, boing, plumps. Die Tuba zögert. Nach „Hinter dir!“ zwei Sekunden Platz.
-- **Auslöser:** Station „oben“, Zwirn am Fuß des Hügels. **Ersatz:** Ist Krümel nicht zu sehen, auslassen.
-- **Achtung:** Auch hier müssen beide zugleich zu sehen sein, darum stehen sie übereinander.
+- **Bild:** Zwirn steht mit dem Rücken zum riesigen Schafsgesicht, genau über ihm hüpft Krümel auf der Stirn. Zwirn dreht sich um, und in dem Augenblick duckt sich Krümel hinter die Mütze. Zwirn starrt geradeaus auf Nase und Hufe und sieht nichts.
+- **Freude:** Um ein Haar! Er hört auf uns, hat das ganze Gesicht vor der Nase und sieht es trotzdem nicht.
+- **Kamera:** Von vorn, Zwirn ganz im Bild dicht vor den Hufen, Krümel senkrecht darüber, gelb auf dunkler Stirn. Das passt auch ins Hochformat. **Ton:** Boing, boing, plumps. Die Tuba zögert. Nach „Hinter dir!“ zwei Sekunden Platz.
+- **Auslöser:** Station „oben“, Zwirn vor den Hufen. **Ersatz:** Ist Krümel nicht zu sehen, auslassen.
+- **Achtung:** Auch hier müssen beide zugleich zu sehen sein, darum stehen sie übereinander. Zwirn hebt den Kopf hier nicht: Zur Mütze schaut er erst in 4.1.
 - **DE:** Hinter dir! Zwirn dreht sich um. Hm. Nichts.
 - **EN:** Behind you! Twine turns round. Hm. Nothing.
 
@@ -149,7 +149,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **Einstieg:** Krümel sitzt auf dem Hügel. / Smidgen is on top of the hill.
 
 **4.1 Eine Mütze** · 8 s
-- **Bild:** Zwirn steht vor dem riesigen Schafsgesicht und schaut hinauf zur Mütze.
+- **Bild:** Zwirn steht noch immer vor dem riesigen Schafsgesicht. Jetzt hebt er langsam den Kopf, immer höher, bis zur Mütze.
 - **Freude:** Jetzt muss er es doch merken!
 - **Kamera:** Nah hinter Zwirn, tief. Er ist klein, das Gesicht riesig. Der Unterschied ist der Witz. **Ton:** Tuba, nachdenklich.
 - **Auslöser:** Zwirn am Kopf. **Ersatz:** Keiner nötig.
@@ -233,4 +233,5 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Das Auge geht zügig und vergnügt auf,** nicht schläfrig und ohne Brummen. Ein ganzes erwachendes Riesengesicht wäre unheimlich.
 - **Das Mäh ist wollig,** denn den Ton wie ein Schiffshorn hat schon die Katze in Folge 2.
 - **Zwirn zählt nicht und schläft nicht ein.** Beides gehört Folge 1.
+- **3.2 zeigt schon das ganze Gesicht.** Dass Zwirn ihm in die Augen starrt und nichts sieht, versteht jedes Kind sofort. Damit 4.1 noch steigert, schaut er in 3.2 nur geradeaus und hebt erst dort den Kopf.
 - **Krümel ist winzig und gelb.** Auf heller Wolle sieht man ihn kaum, darum steht er vor Dunklem oder ganz nah.

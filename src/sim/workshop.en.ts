@@ -34,4 +34,7 @@ export default {
   'schaut der Murmelbahn zu': 'watching the marble run',
   'liest ein Buch über sehr große Leute': 'reading a book about very big people',
   'macht die Nachtrunde': 'doing the night rounds',
+  'hat nichts gesehen. Gar nichts': 'saw nothing. Nothing at all',
+  'macht selbst Stopp. Pst': 'is freezing too. Shh',
+  'bringt einen Ausreißer zurück ins Regal': 'is taking a runaway back to the shelf',
 } satisfies Texte;

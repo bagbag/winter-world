@@ -1,3 +1,4 @@
+import { clamp } from '../../../core/math.ts';
 import { before, place } from '../../place.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import { ORTE, RUHE, TURM, flackern, folge, kammerfront, kammerhaut, kammerlicht, kammerzeug, modelle, type Stand } from './index.ts';
@@ -5,13 +6,15 @@ import { ORTE, RUHE, TURM, flackern, folge, kammerfront, kammerhaut, kammerlicht
 const { feuer, herd, becher, kammer, rohr } = ORTE;
 /** So nah muss man sein, um den Becher dampfen zu sehen. */
 const DAMPF = 22;
+/** Von weitem glüht das Feuer orange. Wer daran sitzt, soll Gesichter und Kleider in ihren Farben sehen. */
+const GLUT = 0xff8a3c, NAH = 0xffd2ae;
 
 export const scene: Scene = {
   build: (site) => {
     let s: Stand = RUHE, rauch = 0;
     const orte = modelle.map((m) => place(site, m.model, m.at, m.ry));
     // Das Feuer hängt an keinem Netz, ebenso wenig die Glut im Kamin.
-    const licht = site.lamp({ x: feuer[0], z: feuer[2], r: 6, color: 0xff8a3c, power: 0.9, q: -1 });
+    const licht = site.lamp({ x: feuer[0], z: feuer[2], r: 6, color: GLUT, power: 0.9, q: -1 }), glut = licht.color.clone(), hell = licht.color.clone().set(NAH);
     site.lamp({ x: herd[0], z: herd[2], r: 2.4, color: 0xff7a34, power: 0.35, q: -1 });
     // Kammer im Turm: ein heller Raum hinter dem Fenster, von weitem wie von nahem
     const stube = site.interior(kammerlicht(TURM, () => s)), hier = (d: Draw): Draw => stube((g) => g.at(...TURM, 0, () => d(g)));
@@ -23,6 +26,7 @@ export const scene: Scene = {
         s = folge(s, { zeit: w.time, stunde: w.hour, tag: w.day, tageslicht: w.daylight }, abstand, dt);
         for (const o of orte) o.pose(s);
         licht.power = 0.88 * flackern(w.time, 1);
+        licht.color.lerpColors(hell, glut, clamp((Math.hypot(eye.x - feuer[0], eye.y - feuer[1], eye.z - feuer[2]) - 4) / 8));
         rauch += dt;
         if (rauch < 0.7) return;
         rauch = 0;

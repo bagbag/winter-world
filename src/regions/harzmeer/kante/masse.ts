@@ -39,6 +39,8 @@ export const LANDING = { x0: 92.2, x1: 99.6, z0: 76.2, z1: 79.8 } as const;
 export const HOUSE = { x: 44, w: 7.3 } as const;
 /** Mitte des Nests, sein Boden liegt auf zerknülltem Papier */
 export const NEST: V3 = [59.2, -4.75, 74.3];
+/** Das Taschentuch der Maus: weiß, an jeder Kante ein breiter und ein schmaler blauer Streifen (Abstand, Breite als Anteil) */
+export const TUCH = { blau: 0x2f62a8, streifen: [[0.1, 0.08], [0.21, 0.03]] } as const;
 /** Drehpunkt des Wasserrads und die Stelle, an der der Strahl fällt */
 export const WHEEL: V3 = [78.9, -4.05, 75.1], WHEEL_R = 1.3, POUR_X = WHEEL[0] - 1.05;
 /** Garnrolle als Sitz am Rand des Maßbands */

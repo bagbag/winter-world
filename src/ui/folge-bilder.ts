@@ -29,6 +29,31 @@ export const KAPITELBILDER: Record<FolgeBild, string> = {
     <path d="M66 34L96 20v44L70 54z" fill="#ffb84a" opacity=".55"/><path d="M5 25h54c10 0 17 12 17 26v18H5z" fill="#c43a31" ${O}/><path d="M3 18h58v8H3z" fill="#eadfc4" ${O}/><path d="M5 54h71v7H5z" fill="#eadfc4"/>
     <path d="M12 33h12v14H12zM30 33h12v14H30zM48 33h10c5 2 8 8 9 14H48z" fill="#ffd98a" ${O}/><circle cx="71" cy="64" r="4.500" fill="#ffd98a" ${O}/>
     <circle cx="22" cy="73" r="8.500" fill="#4a4a48" ${O}/><circle cx="56" cy="73" r="8.500" fill="#4a4a48" ${O}/>`),
+  // Ein Schaf mit Mütze: schläft auf einer Seite, schaut auf der anderen
+  hügel: feld('#2f5d46', `<path d="M4 96C-2 60 14 26 34 24c8-12 26-12 34 1 20 3 34 34 26 71z" fill="#f6efdd" ${O}/>
+    <path d="M27 50C14 44 4 50 5 60c8 6 18 4 25-2zM69 50c13-6 23 0 22 10-8 6-18 4-25-2z" fill="#54433f" ${O}/><path d="M25 52c0-18 10-26 23-26s23 8 23 26c0 22-8 38-23 38S25 74 25 52z" fill="#54433f" ${O}/>
+    <ellipse cx="48" cy="72" rx="19" ry="14" fill="#7a635b" ${O}/><circle cx="42" cy="67" r="2.500" fill="#23201b"/><circle cx="54" cy="67" r="2.500" fill="#23201b"/><path d="M38 75c5 6 15 6 20 0" ${N} ${O}/>
+    <circle cx="38" cy="49" r="6.500" fill="#fffdf4" ${O}/><circle cx="39" cy="48" r="3" fill="#23201b"/><path d="M53 49c3 4 8 4 11 0" ${N} stroke="#fffdf4" stroke-width="3.500" stroke-linecap="round"/>
+    <path d="M22 40C22 18 38 8 54 12c16 3 26 14 30 27-8-6-12-8-14-3l2 6c-16-7-34-8-50-2z" fill="#2c5a63" ${O}/><path d="M26 27c14-5 30-4 44 4" ${N} stroke="#dda236" stroke-width="6"/><circle cx="83" cy="43" r="8.500" fill="#c43a31" ${O}/>`),
+  // Der Teddy im Fach, hellwach
+  teddy: feld('#5a3a1f', `<path d="M8 8h80v74H8z" fill="#3b2412" ${O}/><circle cx="31" cy="24" r="9" fill="#a5622c" ${O}/><circle cx="65" cy="24" r="9" fill="#a5622c" ${O}/><circle cx="31" cy="24" r="4" fill="#e0ab66"/><circle cx="65" cy="24" r="4" fill="#e0ab66"/>
+    <path d="M27 82c-6-26 6-34 21-34s27 8 21 34z" fill="#a5622c" ${O}/><ellipse cx="48" cy="38" rx="24" ry="21" fill="#a5622c" ${O}/><ellipse cx="48" cy="46" rx="11" ry="9" fill="#e0ab66" ${O}/><path d="M43 42h10l-5 6z" fill="#23201b"/><path d="M48 48v3" ${N} ${O}/>
+    <circle cx="37" cy="34" r="5" fill="#23201b"/><circle cx="59" cy="34" r="5" fill="#23201b"/><circle cx="38.500" cy="32.500" r="1.700" fill="#fffdf4"/><circle cx="60.500" cy="32.500" r="1.700" fill="#fffdf4"/>
+    <path d="M48 63L32 55v16zM48 63l16-8v16z" fill="#c43a31" ${O}/><circle cx="48" cy="63" r="4.500" fill="#dd5a4e" ${O}/><path d="M2 82h92v12H2z" fill="#b8794a" ${O}/>`),
+  // Steht schief auf der Spitze und fällt nicht
+  kreisel: feld('#2f5d46', `<path d="M0 82h96v14H0z" fill="#5f9a62" ${O}/><g transform="rotate(27 44 84)"><path d="M41 14h7v20h-7z" fill="#a5302b" ${O}/><circle cx="44.500" cy="12" r="6.500" fill="#c43a31" ${O}/>
+    <path d="M12 46c0-9 14-15 32-15s32 6 32 15c0 10-20 20-32 38C32 66 12 56 12 46z" fill="#e3b04f" ${O}/><path d="M12 46c4 9 60 9 64 0-1 6-8 11-15 17H27C20 57 13 52 12 46z" fill="#c43a31" ${O}/><circle cx="29" cy="40" r="3.500" fill="#fffdf4"/><circle cx="44" cy="42" r="3.500" fill="#fffdf4"/><circle cx="59" cy="40" r="3.500" fill="#fffdf4"/></g>
+    <path d="M18 20l-7-6M14 31H5M24 11l-3-8" ${N} stroke="#fffdf4" stroke-width="4" stroke-linecap="round"/>`),
+  lehnstuhl: feld('#e0823c', `<path d="M0 78h96v18H0z" fill="#7a4a2b"/><path d="M22 84v8M74 84v8" ${N} stroke="#23201b" stroke-width="7" stroke-linecap="round"/><path d="M20 58V26c0-12 10-18 28-18s28 6 28 18v32z" fill="#c43a31" ${O}/>
+    <circle cx="38" cy="26" r="2.500" fill="#23201b"/><circle cx="58" cy="26" r="2.500" fill="#23201b"/><circle cx="48" cy="40" r="2.500" fill="#23201b"/><path d="M24 58c0-7 48-7 48 0v14H24z" fill="#f0c39c" ${O}/>
+    <path d="M8 50c0-10 18-10 18 0v34H12c-3 0-4-2-4-5zM88 50c0-10-18-10-18 0v34h14c3 0 4-2 4-5z" fill="#a5302b" ${O}/><path d="M26 70h44v14H26z" fill="#c43a31" ${O}/>`),
+  laterne: feld('#17233f', `<circle cx="48" cy="56" r="38" fill="#ffb84a" opacity=".22"/><circle cx="48" cy="56" r="28" fill="#ffb84a" opacity=".3"/><path d="M34 24c0-22 28-22 28 0" ${N} stroke="#23201b" stroke-width="5"/><path d="M34 34h28l4 42H30z" fill="#ffd98a" ${O}/>
+    <path d="M48 46c9 10 9 22 0 22s-9-12 0-22z" fill="#e0823c" ${O}/><path d="M26 35c4-10 12-14 22-14s18 4 22 14z" fill="#4a4a48" ${O}/><path d="M26 76h44v9H26z" fill="#4a4a48" ${O}/>`),
+  // Die Katze von ganz nah: eine rosa Nase, darauf die Flocke
+  nase: feld('#d9772f', `<path d="M48 8c14 26 40 34 48 62v26H0V70C8 42 34 34 48 8z" fill="#f6efdd"/>
+    <path d="M24 38c5-8 43-8 48 0 3 10-14 24-24 24S21 48 24 38z" fill="#e58a86" ${O}/><path d="M48 62v12M48 74c-5 10-20 10-25 2M48 74c5 10 20 10 25 2" ${N} ${O}/>
+    <path d="M18 66L-2 60M18 74l-20 3M78 66l20-6M78 74l20 3" ${N} stroke="#23201b" stroke-width="2.500" stroke-linecap="round"/>
+    <path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#24487f" stroke-width="7" stroke-linecap="round"/><path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#fffdf4" stroke-width="3.500" stroke-linecap="round"/>`),
   fenster: feld('#17233f', `<path d="M14 14h68v66H14z" fill="#ffc765" ${O}/><path d="M48 14v36M14 40h68" ${N} stroke="#2f5d46" stroke-width="5"/>
     <path d="M26 66V51h13v6h17a7 7 0 0 1 7 7v2z" fill="#c43a31" ${O}/><path d="M53 57v-8" ${N} ${O}/><circle cx="34" cy="68" r="5" fill="#23201b"/><circle cx="53" cy="68" r="5" fill="#23201b"/><path d="M18 74h60" ${N} stroke="#23201b" stroke-width="3"/>
     <path d="M14 14h68v66H14z" ${N} stroke="#2f5d46" stroke-width="7"/><path d="M8 80h80v8H8z" fill="#fffdf4" ${O}/><path d="M6 6h84v9H6z" fill="#fffdf4" ${O}/>`),

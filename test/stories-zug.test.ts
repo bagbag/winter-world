@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { schal, schalbild } from '../src/sim/stories/schal.ts';

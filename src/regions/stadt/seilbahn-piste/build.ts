@@ -8,6 +8,7 @@ import { GAESTE, HUETTE, bergstation, huette, mittelstation, talstation } from '
 import { Schlepplift, liftBase, liftDetail } from './lift.ts';
 import { BANDLAUF, PISTENSCHILDER, hasen, pisteBase, pisteDetail, skihasen, striche } from './piste.ts';
 import { TALWAERTS } from './gipfel.ts';
+import { besetzt } from './platz.ts';
 import { raupe, raupeAt } from './raupe.ts';
 import { COLORS, GIPFEL, MITTE, TAL, cabinAt, fluegel, seil } from './seil.ts';
 import { STUETZEN } from './stuetze.ts';
@@ -53,10 +54,10 @@ export const scene: Scene = {
         let winkt = false;
         gaeste.reset();
         gondeln.forEach((o, i) => {
-          const ry = cabinAt(w, i, p);
+          const ry = cabinAt(w, i, p), gast = besetzt(w, i);
           o.position.copy(p);
-          o.rotation.set(0, ry, Math.sin(w.time * 0.9 + i) * 0.02 * strom);
-          gaeste.seat(w.people.cableway.cabins[i]!.riders, p, ry, strom < 0.5);
+          o.rotation.set(0, ry, gast ? 0 : Math.sin(w.time * 0.9 + i) * 0.02 * strom);
+          gaeste.seat(w.people.cableway.cabins[i]!.riders, p, ry, strom < 0.5, gast);
           winkt ||= Math.hypot(p.x - TAL.x, p.z - TAL.z - 1.5) < 2;
         });
         tal.pose(lauf);

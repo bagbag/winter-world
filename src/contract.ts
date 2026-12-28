@@ -27,7 +27,7 @@ export type ZoomStage = 'tisch' | 'region' | 'straße' | 'nah';
 export type Sign =
   | 'stadt' | 'schiff' | 'windmühle' | 'streichholz' | 'buch' | 'berg' | 'flamme' | 'blitz' | 'zwinge'
   | 'haus' | 'kirche' | 'tanne' | 'stand' | 'bahnhof' | 'geschenk' | 'leuchtturm' | 'brücke' | 'garn' | 'säge' | 'stern' | 'kugel' | 'brot' | 'eis' | 'wetter'
-  | 'zug' | 'auto' | 'gondel' | 'boot' | 'glocke' | 'hebel' | 'weiche' | 'laterne' | 'brief' | 'kurbel' | 'pinzette' | 'schneemann' | 'schal' | 'knopf' | 'zwerg' | 'uhr' | 'wurst' | 'schild';
+  | 'zug' | 'auto' | 'gondel' | 'ballon' | 'boot' | 'glocke' | 'hebel' | 'weiche' | 'laterne' | 'brief' | 'kurbel' | 'pinzette' | 'schneemann' | 'schal' | 'knopf' | 'zwerg' | 'uhr' | 'wurst' | 'schild';
 /** Aussehen einer Figur, damit ihr Bild zur Figur in der Welt passt. Farben als #rrggbb. */
 export type Look = { readonly form: 'mensch' | 'kind' | 'wichtel' | 'fuchs' | 'katze' | 'schaf'; readonly coat: string; readonly hat: string };
 
@@ -99,7 +99,9 @@ export type PersonView = {
 export type VehicleView = { readonly id: VehicleId; readonly name: string; readonly sign: Sign; readonly now: string; readonly rideable: boolean; readonly aboard: readonly PersonId[] };
 export type PlaceView = { readonly id: PlaceId; readonly now: string; readonly here: readonly PersonId[] };
 export type TrainDot = { readonly id: VehicleId; readonly name: string; readonly line: readonly XZ[] };
-export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly region: RegionId; readonly weight: number };
+export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly region: RegionId; readonly weight: number; readonly mein?: Mein };
+/** Gehört dem Zuschauer: Er findet jederzeit mit einem Tipp dorthin. `ruft`: Wenn es beginnt, gibt es Zettel und Ton. */
+export type Mein = 'still' | 'ruft';
 /** Ein Satz dazu, was in einer Gegend gerade zu sehen ist; `who`: um wen es geht */
 export type Glimpse = { readonly who: PersonId | null; readonly text: string };
 export type StoryView = {
@@ -159,7 +161,7 @@ export interface WorldPort {
 /* ------------------------------------------------ Kamera, Film, Auswahl */
 /* -------------------------------------------------- Der Film in Kapiteln */
 /** Bild, an dem ein Kind sein Kapitel erkennt */
-export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster';
+export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase';
 /** `id` gilt über alle Folgen hinweg: „eilig/1“ */
 export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };
 export type FilmEpisode = { readonly id: string; readonly picture: FolgeBild; readonly title: string; readonly chapters: readonly FilmChapter[] };
@@ -226,6 +228,8 @@ export interface ViewPort {
   /** Beschreibung des vorigen Blicks oder null */
   previous(): string | null;
   order(what: Order): void;
+  /** Platz, der hier außer dem Mitfahren gerade frei ist („Auf den Zug warten“), oder null */
+  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null;
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;
   /** Folgen, die fertig sind, mit den Kapiteln, die es schon gibt, in der Reihenfolge der Geschichte */

@@ -17,13 +17,13 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **Warum er es am Ende schafft:** Die Katze hält den Zug auf, aber ankommen muss er selbst. Am Schuh läuft er diesmal vorbei. Das tut die Simulation von selbst: Ist der Strom weg, bindet er ihn nicht.
 **Warum das Ende trägt:** Er wünscht sich in Kapitel 2 einen Zug, die Wichtel bauen ihn in Kapitel 3, und in Kapitel 7 fährt er in seinem Fenster. Es ist ein Zug, der immer wiederkommt.
 
-**Länge:** 7 Kapitel, rund 4½ Minuten.
+**Länge:** 7 Kapitel, gut 5 Minuten.
 
 **Zeiten:** *t* zählt Weltsekunden ab dem Ende des Vorlaufs. Gleiche Momente haben immer das gleiche Bild und denselben Ruf. Daran erkennt ein Kind, dass es jetzt mitrufen darf.
 
 ## Kapitel 1: Der Schuh / The Shoe (Bild: Schuh)
 
-*Filmwelt: 7,6 Uhr, Vorlauf 60 s nur für das Leben ringsum. Danach die Aufstellung: Herr Eilig ist daheim, der Zug hält 6,5 s nach dem ersten Bild.* **Dauer 33 s.**
+*Filmwelt: 7,6 Uhr, Vorlauf 60 s nur für das Leben ringsum. Danach die Aufstellung: Herr Eilig ist daheim, der Zug hält 6,5 s nach dem ersten Bild. Am Bahnhof zieht eine Wolke vor die Sonne.* **Dauer 37 s.**
 
 **1.1 Das Haus mit den Uhren** · 7 s
 - **Bild:** Fachwerkhaus, das Schaufenster voller Uhren, vor der roten Tür die schwarze Katze.
@@ -41,17 +41,17 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Tuuut, der Zug kommt! Lauf, Herr Eilig, lauf!
 - **EN:** Toot toot, the train! Run, Mr Scurry, run!
 
-**1.3 Schafft er es?** · 5 s
-- **Bild:** Vor ihm steht der rote Zug am Bahnsteig.
+**1.3 Schafft er es?** · 7 s
+- **Bild:** Durch die Halle sieht man den roten Zug. Dann ein Schnitt (1.3a): Er rennt auf dem Bahnsteig auf uns zu, die roten Senkel sind offen.
 - **Freude:** Das Kind sieht das Ziel und fiebert mit.
-- **Kamera:** Hinter ihm her, der Zug groß im Bild. **Ton:** Der Zug brummt.
+- **Kamera:** Erst hinter ihm her durch die Tür, dann tief am Bahnsteig vor ihm, da, wo er gleich kniet. **Ton:** Der Zug brummt.
 - **Auslöser:** Halber Weg. **Ersatz:** Auf 1.2 bleiben.
 - **DE:** Der Zug steht noch da. Schafft er es?
 - **EN:** The train is still there. Will he make it?
 
-**1.4 Der Schuh** · 6 s
-- **Bild:** Er bückt sich zum Schuh. Hinter ihm rollt der Zug los.
-- **Freude:** Das Kind merkt es vor ihm und ruft.
+**1.4 Der Schuh** · 7 s
+- **Bild:** Er kniet und bindet die roten Senkel. Hinter ihm rollt der Zug los, er bindet zufrieden weiter. Erst dann schreckt er auf.
+- **Freude:** Das Kind merkt es knapp zwei Sekunden vor ihm und ruft.
 - **Kamera:** Tief und fest: Schuh vorn, Zug hinten. **Ton:** Stille, dann rollt es.
 - **Auslöser:** „bindet sich noch schnell den Schuh“. Der Zug fährt ab, während er noch bindet. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
@@ -67,7 +67,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 2: Der Brief / The Letter (Bild: Brief)
 
-*Filmwelt: 5,2 Uhr, Vorlauf 60 s, bis er daheim ist. t zählt ab da. Der Brief ist der zweite Grund, einen Zug zu verpassen. Geht er bei t = 37 los, rollt der Zug in derselben Sekunde an, in der er ankommt. Bei 39 und 41 kommt er 7 s zu spät.* **Dauer 30 s.**
+*Filmwelt: 5,8 Uhr, Vorlauf 60 s nur für das Leben ringsum. Danach die Aufstellung: Herr Eilig geht sofort mit dem Brief los. Während er unter der Blende am Kasten ankommt, wird der Zug so gestellt, dass er 7,3 s später hält. Der Brief ist der zweite Grund, einen Zug zu verpassen.* **Dauer 30 s.**
 
 **Einstieg:** Herr Eilig verpasst immer den Zug. / Mr Scurry always misses the train.
 
@@ -75,38 +75,53 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Herr Eilig geht mit einem Brief in der Hand los.
 - **Freude:** Was wünscht der sich wohl?
 - **Kamera:** Nah von vorn, der Brief gut sichtbar. **Ton:** Seine Melodie, gemütlich.
-- **Auslöser:** Er verlässt das Haus mit Brief (t = 38). **Ersatz:** Keiner nötig, die Folge gibt den Gang vor.
+- **Auslöser:** Er verlässt das Haus mit Brief. **Ersatz:** Keiner nötig, die Folge gibt den Gang vor.
 - **DE:** Herr Eilig hat einen Brief. Er wünscht sich etwas.
 - **EN:** Mr Scurry has a letter. He is making a wish.
 
-**2.2 Plumps** · 6 s
-- **Bild:** Er steckt den Brief in den Wunschkasten am Markt.
+**2.2 Plumps** · 4,6 s
+- **Bild:** Er hebt den Brief an den Schlitz des Wunschkastens und schiebt ihn langsam hinein, bis er weg ist.
 - **Freude:** Einwerfen ist wunderbar.
-- **Kamera:** Kasten und Hand groß. **Ton:** Klappe, Papier, Plumps.
-- **Auslöser:** „stopft den Wunschzettel in den Kasten“ (t = 71). **Ersatz:** Auslassen.
+- **Kamera:** Schräg hinter ihm und etwas von oben, sonst ist der flache Brief nur ein Strich. Hochkant steht sie weiter weg, damit der Kasten ganz im Bild ist. **Ton:** Klappe, Papier, Plumps.
+- **Auslöser:** Er steht am Kasten, davor Blende. Der Text erscheint erst, wenn der Brief drin ist. **Ersatz:** Auslassen.
 - **DE:** Plumps, drin ist er.
 - **EN:** Plop, in it goes.
 
-**2.3 Oh, der Zug!** · 8 s
-- **Bild:** Er fährt herum und rennt quer über den Markt.
+**2.2a Der Zug kommt** · 2,5 s
+- **Bild:** Der rote Zug fährt in den leeren Bahnsteig ein.
+- **Freude:** Das Kind sieht ihn, Herr Eilig noch nicht.
+- **Kamera:** Am Bahnsteig, dem Zug entgegen. **Ton:** Einfahrt und Pfiff.
+- **Auslöser:** Der Brief ist drin. **Ersatz:** Auslassen.
+- **Der Text aus 2.2 bleibt stehen.**
+
+**2.3 Oh, der Zug!** · 5,8 s
+- **Bild:** Er hört den Pfiff, erschrickt mit einem Hüpfer und rennt dann quer über den Markt.
 - **Freude:** Das kennen wir schon!
-- **Kamera:** Seitlich, genau wie 1.2. **Ton:** Pfiff, dieselbe Eilmelodie, etwas schneller.
-- **Auslöser:** Zug hält (t = 77), er rennt. **Ersatz:** Nach 6 s ohne Zug auslassen.
+- **Kamera:** Seitlich, genau wie 1.2. **Ton:** Dieselbe Eilmelodie, etwas schneller.
+- **Auslöser:** Der Zug hält, er erschrickt. **Ersatz:** Nach 6 s ohne Zug auslassen.
 - **DE:** Tuuut, der Zug! Lauf, Herr Eilig, lauf!
 - **EN:** Toot toot, the train! Run, Mr Scurry, run!
 
-**2.4 Zu spät!** · 9 s
-- **Bild:** Er erreicht den Bahnsteig, da rollt der Zug an. Er winkt.
-- **Freude:** Um ein Haar! Wieder rufen alle.
-- **Kamera:** Genau wie 1.5. **Ton:** Rattern, Seufzer.
-- **Auslöser:** Abfahrt und Ankunft (beide t = 97), davor rund 8 s unter der Blende. **Ersatz:** Text weglassen.
+**2.3a Um ein Haar** · 3,4 s
+- **Bild:** Er rennt auf dem Bahnsteig auf uns zu. Neben ihm rollt der Zug an, da bleibt er stehen.
+- **Freude:** Schafft er es? Fast!
+- **Kamera:** Fest, tief am Bahnsteig, Herr Eilig und der Zug nebeneinander. **Ton:** Eilmelodie, die Kupplungen rucken.
+- **Auslöser:** Er ist auf dem Bahnsteig, davor Blende. **Ersatz:** Auslassen.
+- **DE:** Er rennt und rennt und …
+- **EN:** He runs and runs and …
+
+**2.4 Zu spät!** · 6,5 s
+- **Bild:** Er winkt dem Zug mit dem Hut nach. Darunter kommt eine Glatze zum Vorschein. Dann hält er ihn vor den Bauch und seufzt.
+- **Freude:** Wieder rufen alle. Und die Glatze!
+- **Kamera:** Wie 1.5, mit Platz für den geschwenkten Hut. **Ton:** Rattern, Seufzer.
+- **Auslöser:** Er winkt nach. **Ersatz:** Text weglassen.
 - **Vögel:** wie 1.5.
-- **DE:** Er rennt und rennt und … Zu spät!
-- **EN:** He runs and he runs and … Too late!
+- **DE:** Zu spät!
+- **EN:** Too late!
 
 ## Kapitel 3: Das rote Geschenk / The Red Present (Bild: Schleife)
 
-*Filmwelt: 9,3 Uhr, ohne Vorlauf. Das Päckchen an der Lesestation wird zur roten Bahn für Haus Eilig, die Schleife misslingt.* **Dauer 38 s.**
+*Filmwelt: 9,3 Uhr, Vorlauf 5 s. Zu jeder Station wird unter der Blende dieselbe rote Bahn für Haus Eilig gestellt, die erste Schleife misslingt.* **Dauer 41 s.**
 
 **Einstieg:** Herr Eilig hat sich etwas gewünscht. / Mr Scurry has made a wish.
 
@@ -114,31 +129,31 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Ein Wichtel hält den Wunschzettel hoch. Darauf ist ein roter Zug gemalt.
 - **Freude:** Selbst sagen, was da ist: ein Zug!
 - **Kamera:** Nah auf den Zettel. **Ton:** Papier raschelt, zwei Töne seiner Melodie.
-- **Auslöser:** Station „lesen“ (t = 0–6). **Ersatz:** Keiner nötig.
+- **Auslöser:** Kapitelbeginn, Station „lesen“. **Ersatz:** Keiner nötig.
 - **DE:** Das ist sein Brief. Was ist da drauf?
 - **EN:** This is his letter. What’s in the picture?
 
-**3.2 Rot** · 8 s
+**3.2 Rot** · 6 s
 - **Bild:** Der kleine Zug bekommt Farbe.
 - **Freude:** Aus dem Bild wird ein Ding.
 - **Kamera:** Nah auf das Spielzeug. **Ton:** Pinsel, Summen.
-- **Auslöser:** Station „malen“ (t = 120–126), davor Blende. **Ersatz:** Auslassen.
+- **Auslöser:** Station „malen“, davor Blende. **Ersatz:** Keiner nötig.
 - **DE:** Ein kleiner Zug, ganz rot. So rot wie sein Schal.
 - **EN:** A little train, all red. As red as his scarf.
 
-**3.3 Die Rutsche** · 8 s
-- **Bild:** Der Zug saust die Wendelrutsche hinunter.
+**3.3 Die Rutsche** · 10,8 s in drei Bildern
+- **Bild:** Der Zug saust die Wendelrutsche hinunter: 3.3 durch den lila Raum, 3.3a durch den gelben. In 3.3b sitzen wir selbst im Karton und fahren auf die Wichtel zu.
 - **Freude:** Mitrutschen.
-- **Kamera:** Neben der Rutsche mit hinab, der Zug ganz im Bild. Dazwischen etwa 3 s aus Sicht des Päckchens mit ruhigem Blick und geradem Horizont (der Zug davor hieße 100 Grad Drehung je Sekunde, davon wird einem übel). **Ton:** Fallende Tonleiter.
-- **Auslöser:** Abschnitt „wendel“ (t = 131–140). **Ersatz:** Ohne Mitfahrsicht bleibt die Kamera die ganze Zeit neben der Rutsche; bleibt die Rutsche aus, auslassen.
+- **Kamera:** Neben der Rutsche mit hinab, der Zug ganz im Bild. Sie bleibt im Raum und wartet auf ihn, sonst führe die Zimmerdecke durchs Bild. Mitgefahren wird erst auf dem geraden Band dahinter, mit geradem Horizont: Auf der Rutsche wären es 100 Grad Drehung je Sekunde, davon wird einem übel. **Ton:** Fallende Tonleiter über alle drei Bilder.
+- **Auslöser:** Die Bahn liegt oben auf der Rutsche, davor Blende. **Ersatz:** 3.3b auslassen.
 - **DE:** Und jetzt die Rutsche … huiii!
 - **EN:** And now the slide … wheee!
 
 **3.4 Die Schleife** · 10 s
-- **Bild:** Die Schleife wird größer als das Päckchen. Der Wichtel staunt. Beim zweiten Mal passt sie.
+- **Bild:** Die Schleife wird größer als das Päckchen. Der Wichtel staunt. In 3.5 sieht man, dass die zweite passt.
 - **Freude:** Es geht schief, und es ist nicht schlimm.
 - **Kamera:** Nah und fest. **Ton:** Band quietscht, Plopp, Pause.
-- **Auslöser:** Die Arbeit an der Schleife beginnt (t = 199, mit Missgeschick bis 224), davor Blende. **Ersatz:** Gelingt sie sofort: „Noch eine Schleife. Schön!“ / “Now a bow. Lovely!”
+- **Auslöser:** Die Arbeit an der Schleife beginnt, davor Blende. Der Text kommt, wenn sie zu groß ist. **Ersatz:** Keiner nötig, das Missgeschick ist gestellt.
 - **DE:** Noch eine Schleife … Oh, viel zu groß!
 - **EN:** Now for a bow … Oh, much too big!
 
@@ -146,58 +161,72 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Das Päckchen fährt auf dem Band davon.
 - **Freude:** Winken.
 - **Kamera:** Bleibt zurück und schaut nach. **Ton:** Band rattert.
-- **Auslöser:** Zustand „band“ (t = 245), davor Blende. **Ersatz:** Auslassen.
+- **Auslöser:** Es liegt auf dem Band zum Zug, davor Blende. **Ersatz:** Keiner nötig.
 - **Ohne Text.** Das Bild erzählt es allein.
 
 ## Kapitel 4: Viel zu früh / Much Too Early (Bild: Schlafmütze)
 
-*Filmwelt: 7,3 Uhr, Vorlauf 60 s, bis er daheim ist. t zählt ab da. Zu früh kommen und einschlafen ist der dritte Grund, einen Zug zu verpassen.* **Dauer 46 s.**
+*Filmwelt: 7 Uhr, Vorlauf 60 s. Danach die Aufstellung: Er geht sofort los, auf den Bänken ist nur ein Platz frei. Zu früh kommen und einschlafen ist der dritte Grund, einen Zug zu verpassen.* **Dauer 57 s.**
 
 **Einstieg:** Herr Eilig will endlich einen Zug erwischen. / Mr Scurry wants to catch a train at last.
 
 **4.1 Ganz früh** · 7 s
 - **Bild:** Herr Eilig spaziert zum Bahnhof, der Koffer schwingt.
 - **Freude:** Diesmal klappt es bestimmt!
-- **Kamera:** Seitlich, ruhig. **Ton:** Seine Melodie, sehr zufrieden.
-- **Auslöser:** Er geht los (t = 37). **Ersatz:** Keiner nötig, die Folge gibt den Gang vor.
+- **Kamera:** Vor ihm her, ruhig. **Ton:** Seine Melodie, sehr zufrieden.
+- **Auslöser:** Er geht los. **Ersatz:** Keiner nötig, die Folge gibt den Gang vor.
 - **DE:** Heute ist Herr Eilig schlau. Er geht ganz, ganz früh los.
 - **EN:** Mr Scurry is clever today. He sets off very, very early.
 
-**4.2 Schafe zählen** · 12 s
-- **Bild:** Schäfer Zwirn auf der Wollweide zählt seine Schafe.
+**4.2 Schafe zählen** · 12 s in zwei Bildern
+- **Bild:** 4.2: Zwei Schafe schauen uns groß an. 4.2a: Schäfer Zwirn sitzt am Zählrahmen, bei jeder Zahl rutscht eine Perle herüber.
 - **Freude:** Mitzählen. Der Ausflug ist kurz und hat einen Grund.
-- **Kamera:** Von den Schafen zu seinem Gesicht, viel näher als heute. **Ton:** Mäh zu jeder Zahl, immer langsamer.
-- **Auslöser:** „zählt Schafe: eins“ (t = 66, bei 75 ist er bei fünf), davor Blende. **Ersatz:** Auslassen, dann auch 4.5.
+- **Kamera:** Gleich hinter dem Zaun, dann von vorn auf sein Gesicht. **Ton:** Mäh zu jeder Zahl, immer langsamer.
+- **Auslöser:** Unter der Blende setzt er sich hin und fängt bei eins an. **Ersatz:** 4.2a auslassen.
 - **DE:** Weit weg zählt der Schäfer seine Schafe. Eins, zwei, drei …
 - **EN:** Far away, the shepherd is counting his sheep. One, two, three …
 
-**4.3 Aufwachen!** · 12 s
-- **Bild:** Herr Eilig sitzt auf der Bank und schläft. Direkt vor ihm steht der Zug.
+**4.3 Der Zug kommt** · 4,6 s
+- **Bild:** Herr Eilig sitzt auf der Bank und wartet. Der rote Zug fährt ein.
+- **Freude:** Endlich!
+- **Kamera:** Am Bahnsteig entlang: links sein Gesicht, rechts der Zug. Hochkant passt beides nicht nebeneinander, dort sieht man hier den Zug und in 4.3a sein Gesicht. **Ton:** Der Zug bremst.
+- **Auslöser:** Er sitzt, davor Blende. **Ersatz:** Auslassen.
+- **Ohne Text.** Das Bild erzählt es allein.
+
+**4.3a Aufwachen!** · 9,5 s
+- **Bild:** Kaum steht der Zug da, fallen ihm die Augen zu.
 - **Freude:** Das Kind weiß es und darf laut rufen.
-- **Kamera:** Am Bahnsteig entlang: vorn sein Gesicht, daneben der Zug. **Ton:** Leises Schnarchen, geduldiges Brummen. Nach dem Text drei Sekunden Platz zum Rufen.
-- **Auslöser:** Zug hält (t = 77), er schläft (t = 78). **Ersatz:** Kommt kein Zug, nur zeigen, ohne Text.
+- **Kamera:** Quer dasselbe Bild wie 4.3, hochkant von vorn auf ihn. **Ton:** Leises Schnarchen, geduldiges Brummen. Nach dem Text drei Sekunden Platz zum Rufen.
+- **Auslöser:** Er schläft. **Ersatz:** Zeigen, ohne Text.
 - **DE:** Da ist der Zug, aber Herr Eilig schläft. Ruf mal: Aufwachen!
 - **EN:** The train is here, but Mr Scurry is asleep. Shout: Wake up!
 
-**4.4 Zu spät!** · 9 s
-- **Bild:** Der Zug rollt weg. Herr Eilig wacht auf, schaut, winkt.
+**4.4 Er wacht auf** · 6,5 s
+- **Bild:** Der Zug rollt an. Herr Eilig gähnt, reckt sich und springt auf.
+- **Freude:** Zu langsam!
+- **Kamera:** Wie 4.3a. **Ton:** Pfiff, Gähnen, Rattern.
+- **Auslöser:** Der Zug ist abfahrbereit, davor Blende. **Ersatz:** Zeigen.
+- **Ohne Text.** Das Bild erzählt es allein.
+
+**4.4a Zu spät!** · 7 s
+- **Bild:** Er winkt dem Zug nach und seufzt.
 - **Freude:** Zum dritten Mal, diesmal am lautesten.
-- **Kamera:** Genau wie 1.5. **Ton:** Rattern, Gähnen, Seufzer.
-- **Auslöser:** Zug abfahrbereit (t = 94), davor kurze Blende. Abfahrt bei 97, dann wacht er auf. **Ersatz:** Text weglassen.
+- **Kamera:** Wie 1.5, vor seiner Bank. **Ton:** Rattern verklingt, Seufzer.
+- **Auslöser:** Er winkt nach. **Ersatz:** Text weglassen.
 - **Vögel:** wie 1.5.
 - **DE:** Er wacht auf, und der Zug ist weg. Zu spät!
 - **EN:** He wakes up, and the train has gone. Too late!
 
 **4.5 Pst** · 6 s
-- **Bild:** Auch der Schäfer ist eingeschlafen. Die Schafe schauen ihn an.
+- **Bild:** Auch der Schäfer ist eingeschlafen, die Perlen hängen still.
 - **Freude:** Ein leiser Lacher zum Schluss.
-- **Kamera:** Wie 4.2, ganz ruhig. **Ton:** Ein Schnarcher, ein Mäh.
-- **Auslöser:** „ist bei neun eingenickt“ (t = 94–110). Die Einstellung endet spätestens bei 109, danach steht er auf. **Ersatz:** Auslassen.
+- **Kamera:** Tief vor dem Zählrahmen, damit man unter den Hut sieht. **Ton:** Ein Schnarcher, ein Mäh.
+- **Auslöser:** Er ist bei neun eingenickt, davor Blende. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
 
 ## Kapitel 5: Pfoten / Paws (Bild: Pfote)
 
-*Filmwelt: 16,6 Uhr, Wunsch „rote Bahn“ für Haus Eilig, Vorlauf 60 s, unter der Blende bis t = 28. Katze bei t = 36. Kapitel 6 und 7 haben dieselbe Anfangslage, jedes in einer frischen Welt.* **Dauer 33 s, ohne Maus 29 s.**
+*Filmwelt: 17,1 Uhr, Vorlauf 60 s. Danach die Aufstellung: Das Karussell fährt schon, mit Kindern darauf. Die Katze kommt unter der Blende nach 5.1.* **Dauer 34 s.**
 
 **Einstieg:** Heute Abend fährt noch ein Zug. / There is one more train tonight.
 
@@ -205,53 +234,63 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Baum, Buden, das Karussell dreht sich.
 - **Freude:** Alles leuchtet.
 - **Kamera:** Zwischen den Buden, das Karussell groß. **Ton:** Karussellmusik.
-- **Auslöser:** Kapitelbeginn. Das Karussell fährt von t = 24 bis 49. **Ersatz:** Steht es, nur der erste Satz.
+- **Auslöser:** Kapitelbeginn. **Ersatz:** Keiner nötig, das Karussell fährt von der Aufstellung an.
 - **DE:** Abends leuchten alle Lichter. Das Karussell dreht sich.
 - **EN:** At night all the lights glow. The carousel goes round.
 
-**5.2 Wer ist das?** · 9 s
-- **Bild:** Hinter den Häusern taucht riesig die rote Katze auf und blinzelt.
+**5.2 Wer ist das?** · 5,2 s
+- **Bild:** Hinter der Tischkante taucht riesig die rote Katze auf und blinzelt langsam.
 - **Freude:** Die größte Überraschung. Sie ist lieb, nicht unheimlich.
-- **Kamera:** Von den Dächern langsam hoch zu den Augen. **Ton:** Musik stockt, tiefes Schnurren.
-- **Auslöser:** Ereignis „katze“ (t = 36). **Ersatz:** Markt zeigen, ohne Text.
+- **Kamera:** Fest, beide Ohren und beide Augen frei, sie kommt von unten ins Bild. **Ton:** Musik stockt, tiefes Schnurren.
+- **Auslöser:** Ereignis „katze“, 5 s später schaut sie über den Rand. **Ersatz:** Markt zeigen, ohne Text.
 - **DE:** Da sind zwei Ohren. Und zwei Augen … Hallo, Katze!
 - **EN:** I can see two ears. And two eyes … Hello, cat!
 
 **5.2a Die Maus** · 4 s
-- **Bild:** Am Pult lugt neben dem Lichtschalter die Maus von der Tischkante hervor, groß und freundlich, mit gestreiftem Taschentuch. Die Katze schaut zu ihr hin.
+- **Bild:** An der Tischkante hockt die Maus, groß und freundlich, mit gestreiftem Taschentuch. Die Katze schaut zu ihr hin.
 - **Freude:** Das Kind sieht die Maus zuerst. Und es ahnt, was die Katze will.
-- **Kamera:** Nah auf Maus und Schalter, die Katze dahinter. **Ton:** Zwei winzige Tapser, ein Fiepen.
+- **Kamera:** Nah auf die Maus, die Katze dahinter. **Ton:** Zwei winzige Tapser, ein Fiepen.
 - **Auslöser:** Die Maus ist am Schalter (nach 5.2, vor der Pfote). **Ersatz:** Auslassen, dann läuft das Kapitel wie ohne Maus.
 - **DE:** Oh, eine Maus! Die Katze will sie nur antippen.
 - **EN:** Oh, a mouse! The cat only wants to tap her.
 
 **5.3 Nicht anfassen!** · 6 s
-- **Bild:** Eine weiße Pfote hebt sich zur Maus. Die huscht davon, ihr geschieht nichts. Die Pfote trifft den Schalter.
+- **Bild:** Vorn das Schaltpult mit seinen Hebeln, dahinter huscht die Maus davon. Die weiße Pfote kommt herunter, ein Hebel kippt unter ihr um, sein Lämpchen geht aus.
 - **Freude:** „Nein, Katze!“
-- **Kamera:** Auf die Pfote. **Ton:** Fast still.
-- **Auslöser:** Katze seit 9 s da (t = 45). **Ersatz:** Auslassen.
+- **Kamera:** Von der Zimmerseite über das Schaltpult, der Hebel groß über dem Vorlesestreifen. **Ton:** Fast still, dann Klick.
+- **Auslöser:** Die Pfote hebt sich (Katze bei 13,8 s). Der Hebel kippt bei 18,9 s, dunkel wird es erst in 5.4. **Ersatz:** Auslassen.
 - **DE:** Nein, Katze, nicht anfassen!
 - **EN:** No, cat, don’t touch!
 
 **5.4 Klick** · 6 s
-- **Bild:** Die Lichter gehen aus. Das Karussell wird langsam und steht.
-- **Freude:** Dunkel, aber gemütlich: Einzelne Kerzen brennen, der Chor singt weiter.
-- **Kamera:** Derselbe Blick wie 5.1. **Ton:** Klick. Die Karussellmusik leiert aus. Nur noch der Chor.
-- **Auslöser:** Stromausfall (t = 51). Das Karussell hält in diesem Ablauf ohnehin bei t = 49–53 und bleibt im Dunkeln stehen. Im Bild passt es zusammen. **Ersatz:** Strom über `trigger('stromausfall')` ausschalten.
-- **DE:** Klick, alles ist dunkel. Das Karussell steht still.
-- **EN:** Click, everything is dark. The carousel stands still.
+- **Bild:** Das helle Karussell dreht sich. Nach gut einer Sekunde gehen vor unseren Augen die Lichter aus, und es wird langsamer.
+- **Freude:** Das Kind weiß schon, warum.
+- **Kamera:** Derselbe Blick wie 5.1. **Ton:** Der Strom sackt ab, die Karussellmusik leiert aus.
+- **Auslöser:** Der Hebel liegt um. Der Text kommt erst, wenn es dunkel ist. **Ersatz:** Den Strom selbst ausschalten.
+- **DE:** Klick, alles ist dunkel.
+- **EN:** Click, it’s all dark.
+
+**5.5 Es steht still** · 4 s
+- **Bild:** Das Karussell steht. Einzelne Kerzen brennen, die Kinder sitzen noch auf den Pferden.
+- **Freude:** Dunkel, aber gemütlich.
+- **Kamera:** Wie 5.4. **Ton:** Nur noch der Chor.
+- **Auslöser:** Das Karussell ist stehen geblieben. **Ersatz:** Zeigen, ohne Text.
+- **DE:** Das Karussell steht still.
+- **EN:** The carousel stands still.
 
 ## Kapitel 6: Der Zug wartet / The Train Waits (Bild: Zug)
 
-*Anfangslage wie Kapitel 5, vorgerechnet bis t = 51.* **Dauer 28 s.**
+*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung um 18,6 Uhr, damit der Mond auf den Schnee scheint: Der Strom ist fort, das Karussell steht mitten in der Fahrt, der Zug hält gleich, Volta wartet mit ihrem Wagen nahe am Trafohäuschen.* **Dauer 42 s.**
+
+*Dunkel heißt nie schwarz: Mond auf dem Schnee, das Windlicht in Herrn Eiligs Hand, die Lampen des Zugs.*
 
 **Einstieg:** Die Katze hat das Licht ausgemacht. / The cat has put out the lights.
 
 **6.1 Trotzdem** · 7 s
-- **Bild:** Die Straße ist dunkel. Herr Eilig rennt, der Koffer schlenkert.
+- **Bild:** Die Straße ist dunkel. Herr Eilig rennt mit seinem Windlicht, der Koffer schlenkert.
 - **Freude:** Er gibt nicht auf. Das ist der Grund, warum es gleich klappt.
 - **Kamera:** Vor ihm her, sein Gesicht im Bild. **Ton:** Nur Schritte, dann leise seine Melodie.
-- **Auslöser:** Strom aus und er rennt (t = 51). **Ersatz:** Gleich 6.2.
+- **Auslöser:** Strom aus und er rennt. **Ersatz:** Gleich 6.2.
 - **DE:** Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.
 - **EN:** It is dark, and it is a long way. Mr Scurry runs all the same.
 
@@ -259,7 +298,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Nur die Lampen des roten Zugs leuchten.
 - **Freude:** Das Kind sieht ihn zuerst.
 - **Kamera:** Über den dunklen Bahnhof, nah. **Ton:** Geduldiges Brummen.
-- **Auslöser:** Zug hält, Strom aus (t = 58). **Ersatz:** Auslassen.
+- **Auslöser:** Gleich nach 6.1.
 - **DE:** Er wartet noch!
 - **EN:** It’s still here!
 
@@ -267,22 +306,38 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** An der Stelle, wo er sich sonst bückt, läuft er weiter und steigt ein. Dann erscheint sein Gesicht am Zugfenster.
 - **Freude:** Diesmal macht er es anders. Alle jubeln.
 - **Kamera:** Derselbe Bildausschnitt wie 1.4, dann mit ihm zur Tür. Kein Schnitt. **Ton:** Seine Melodie zum ersten Mal bis zum Schluss.
-- **Auslöser:** Er erreicht den Bahnsteig (t = 61). „ERWISCHT DEN ZUG!“ bei 63, im Zug ist er bei 64,4. Der Schlusston der Melodie kommt rund 4 s nach dem Erwischen und klingt bis etwa 5,3 s: Die Einstellung hält deshalb bis mindestens t = 68,5, auch im Ersatzfall. **Ersatz:** Verpasst er ihn doch: Text weglassen, weiter mit 7.1, ohne 7.2. `people.grace` verhindert es: Der Zug wartet, solange Herr Eilig unterwegs ist.
+- **Auslöser:** Er läuft auf dem Bahnsteig auf uns zu. Nach „ERWISCHT DEN ZUG!“ bleibt das Bild noch gut 5 s, so lange klingt der Schlusston. **Ersatz:** Text weglassen. `people.grace` verhindert es: Der Zug wartet, solange Herr Eilig unterwegs ist.
 - **DE:** Und der Schuh? Keine Zeit … Geschafft!
 - **EN:** And his shoe? No time for that … He did it!
 
-**6.4 Tuuut!** · 10 s
-- **Bild:** Erst neben Herrn Eilig im Wagen: sein Gesicht, dahinter zieht die Nacht am Fenster vorbei. Dann von außen: Der Zug fährt mit seinem Lichtkegel davon, am Fenster Herr Eilig mit Hut.
+**6.3a Danke, Volta** · 3 s
+- **Bild:** Volta greift am Trafohäuschen den großen roten Hebel und zieht ihn herunter. Dann stemmt sie stolz die Hände in die Hüften.
+- **Freude:** Das Kind weiß, warum der Zug gleich fährt. Herr Eilig weiß es nicht.
+- **Kamera:** Nah von der Seite. **Ton:** Ein sattes Klack.
+- **Regel:** Nur der große Hebel. Keine Kabel, kein offener Trafo, nichts, was ein Kind nachmachen könnte.
+- **Auslöser:** Volta steigt aus. Sie fährt los, sobald er den Zug erwischt hat. **Ersatz:** Auslassen.
+- **DE:** Volta macht das Licht wieder an. Danke, Volta!
+- **EN:** Volta turns the lights back on. Thank you, Volta!
+
+**6.3b Alles geht wieder** · 4 s
+- **Bild:** Lampen und Fenster leuchten, das Karussell fährt mit den Kindern wieder an.
+- **Freude:** Alles ist wieder gut.
+- **Kamera:** Derselbe Blick wie 5.1. **Ton:** Die Karussellmusik fängt leise wieder an.
+- **Auslöser:** Der Strom im Marktviertel ist da. **Ersatz:** Kommt Volta nicht, geht er von selbst an. Ohne Strom für die Signale führe der Zug nie ab.
+- **Text:** wie 6.3a, er bleibt stehen.
+
+**6.4 Tuuut!** · 11 s
+- **Bild:** Erst neben Herrn Eilig im Wagen: sein Gesicht, dahinter zieht die Nacht am Fenster vorbei. Dann von außen: Der Zug fährt davon, das Signal steht auf Grün, am Fenster Herr Eilig mit Hut.
 - **Freude:** Mitfahren.
-- **Kamera:** 5 s im Wagen auf dem Platz neben ihm, ruhig, der Horizont bleibt gerade. Ein Schnitt, dann 5 s von außen ein Stück mit und stehen bleiben. **Ton:** Pfiff, Rattern von innen, dann von außen.
-- **Auslöser:** Abfahrt (t = 75), davor kurze Blende. **Ersatz:** Ohne Fahrgastsicht nur von außen, 8 s. Fährt der Zug später ab, bis zu 5 s auf 6.3 bleiben.
+- **Kamera:** 5 s im Wagen auf dem Platz ihm gegenüber (6.4a), ruhig, der Horizont bleibt gerade. Ein Schnitt, dann 5 s von außen ein Stück mit und stehen bleiben. **Ton:** Pfiff, Rattern von innen, dann von außen.
+- **Auslöser:** Der Zug rollt mit ihm. **Ersatz:** Auslassen.
 - **Vögel:** Diesmal bleiben sie auf dem Dach sitzen und schauen dem Zug nach, der eine verkehrt herum. **Ersatz:** Ohne Schwarm unverändert.
 - **DE:** Herr Eilig fährt Zug! Tuuut!
 - **EN:** Mr Scurry is on the train! Toot!
 
 ## Kapitel 7: Der kleine Zug / The Little Train (Bild: Fenster)
 
-*Anfangslage wie Kapitel 5, vorgerechnet bis t = 86.* **Dauer 64 s.**
+*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung: Es ist 19 Uhr, der Bahnsteig ist leer, Herr Eilig fährt gerade seine Runde, und der Lieferwagen biegt mit der roten Bahn zu ihm ein.* **Dauer 54 s.**
 
 **Einstieg:** Herr Eilig fährt gerade Zug. / Mr Scurry is riding the train.
 
@@ -290,30 +345,22 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Der Lieferwagen hält am Uhrenladen, das Päckchen kommt zur roten Tür.
 - **Freude:** Das Kind weiß, was drin ist.
 - **Kamera:** Gegenüber der Tür, hoch genug, sonst verdeckt der Wagen alles. **Ton:** Zwei Töne seiner Melodie.
-- **Auslöser:** Zustand „getragen“ (t = 89–91). **Ersatz:** Das Päckchen liegt schon da, derselbe Text.
+- **Auslöser:** Der Bote trägt es zur Tür, davor Blende. Das Bild endet, wenn es liegt. **Ersatz:** Das Päckchen liegt schon da, derselbe Text.
 - **DE:** Ein Päckchen für Herrn Eilig! Weißt du, was drin ist?
 - **EN:** A parcel for Mr Scurry! Do you know what’s inside?
 
-**7.2 Einmal rundherum** · 7 s
+**7.2 Einmal rundherum** · 5 s
 - **Bild:** Er steht wieder auf dem Bahnsteig, sehr aufrecht.
 - **Freude:** Er hat es wirklich gemacht.
 - **Kamera:** Wie 1.5, jetzt ohne Seufzer. **Ton:** Seine Melodie, ganz und satt.
-- **Auslöser:** „war eine Runde fort“ (t = 180), davor Blende. **Ersatz:** Auslassen.
+- **Auslöser:** Er ist zurück, davor Blende. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
 
-**7.3 Danke, Volta** · 8 s
-- **Bild:** Drei Sekunden Volta bei der Arbeit, dann gehen die letzten Lichter an.
-- **Freude:** Alles ist wieder gut.
-- **Kamera:** Nah bei ihr, dann der Blick aus 5.1. **Ton:** Klick. Die Karussellmusik fängt leise wieder an.
-- **Auslöser:** Volta sichtbar (t = 194), Strom da (t = 197–200). **Ersatz:** Nur die Lichter, derselbe Text.
-- **DE:** Volta macht das Licht wieder an. Danke, Volta!
-- **EN:** Volta turns the lights back on. Thank you, Volta!
-
-**7.4 Nach Hause** · 9 s
+**7.4 Nach Hause** · 8 s
 - **Bild:** Herr Eilig geht auf seine Tür zu und hinein.
 - **Freude:** Gleich, gleich!
 - **Kamera:** Genau wie 1.1. **Ton:** Die Uhren ticken, jetzt alle gleich.
-- **Auslöser:** Er ist nahe der Tür (t = 205–216). **Ersatz:** Nur die Tür, ohne Text.
+- **Auslöser:** Er ist nahe der Tür, davor Blende. Das Bild endet, wenn er drin ist. **Ersatz:** Nur die Tür, ohne Text.
 - **DE:** Jetzt geht er nach Hause. Da wartet das Päckchen.
 - **EN:** Now he is going home. His parcel is waiting.
 
@@ -321,7 +368,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Im Schaufenster zwischen den Uhren fährt der kleine rote Zug: links hinein, hinter der Tür entlang, rechts wieder heraus. Und noch einmal.
 - **Freude:** Der Wunsch ist erfüllt. Diesen Zug kann man nicht verpassen.
 - **Kamera:** Steht still vor den Fenstern, dann ganz langsam näher. **Ton:** Winziges Tuuut, winziges Rattern. Fünf Sekunden ganz ohne Text.
-- **Auslöser:** Das Päckchen ist zugestellt und er ist daheim (t = 216). **Ersatz:** Keiner. Ohne den Zug im Fenster darf dieses Kapitel nicht erscheinen.
+- **Auslöser:** Der Zug fährt im Schaufenster, sobald er mit dem Päckchen daheim ist. **Ersatz:** Keiner. Ohne den Zug im Fenster darf dieses Kapitel nicht erscheinen.
 - **DE:** Sein eigener Zug! Der kommt immer, immer wieder.
 - **EN:** A train of his own! It always, always comes back.
 
@@ -347,7 +394,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Herr Eilig ist ohne Worte verständlich,** und seine Wendung geschieht in der Simulation wirklich.
 - **Dreimal scheitern, jedes Mal aus einem anderen Grund.** Beim zweiten Mal ruft das Kind mit, beim dritten kommt es dem Vorleser zuvor.
 - **Bei jedem Witz sieht das Kind mehr als die Figur.** Darum fährt der Zug in 1.4 hinter Herrn Eiligs Rücken weg, während er noch bindet.
-- **Die Maus erklärt die Pfote.** Die Katze will sie nur antippen und trifft den Schalter. Sie hat nichts Böses vor, und der Maus geschieht nichts.
+- **Die Maus erklärt die Pfote.** Die Katze will sie nur antippen und trifft den Hebel. Sie hat nichts Böses vor, und der Maus geschieht nichts.
 - **In 7.6a schlafen Maus und Katze friedlich.** Die Frage, ob sie sich vertragen, bleibt so nicht offen.
 - **Einer der Vögel hängt immer verkehrt herum.** Er ist für Kinder, die die Folge schon kennen.
 - **Mitfahren nur kurz und mit geradem Horizont** (3.3 und 6.4), sonst wird einem übel.

@@ -1,4 +1,4 @@
-import type { Prefs } from '../contract.ts';
+import type { Happening, Prefs } from '../contract.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { clockText, type Ui } from './shell.ts';
@@ -23,7 +23,7 @@ export function setPic(b: HTMLElement, pic: IconName): void {
 /** Die Leiste am Bildrand */
 export class Strip {
   readonly el: HTMLElement;
-  readonly tiles: Record<'uhr' | 'karte' | 'film' | 'heft' | 'foto' | 'ton' | 'pult' | 'rot', HTMLButtonElement>;
+  readonly tiles: Record<'uhr' | 'karte' | 'film' | 'heft' | 'foto' | 'ton' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
   private ui: Ui;
   private time = h('b', { class: 'ziffern' });
   private day = h('span', { class: 'wort' });
@@ -40,13 +40,22 @@ export class Strip {
       foto: tile('foto', 'Foto', () => ui.photo(), 'breit'),
       ton: tile('stumm', 'Ton', () => ui.setSound(!ui.sound.on), 'breit'),
       pult: tile('pult', 'Pult', flip('pult')),
+      mein: tile('geschenk', 'Meins', () => {
+        const q = this.mein;
+        if (q) ui.view.order({ kind: 'reisen', to: q.at });
+      }),
       rot: h('button', { type: 'button', class: 'taste rot', 'aria-label': 'Überraschung auslösen', title: 'Irgendetwas passiert', onclick: () => ui.surprise() }, h('i', { class: 'schlitz' }), h('span', { class: 'knauf' })),
     };
+    this.tiles.mein.hidden = true;
     this.el = h('nav', { class: 'leiste', 'aria-label': 'Stellpult' }, ...Object.values(this.tiles));
     // Nach einem Klick mit Zeiger soll die Leertaste wieder den Film schalten und nicht dieselbe Kachel.
     this.el.addEventListener('click', (e) => {
       if (e.detail > 0 && this.el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     });
+  }
+  /** Was dem Zuschauer gehört. Ein Tipp führt immer dorthin zurück. */
+  private get mein(): Happening | undefined {
+    return this.ui.world.happenings().find((q) => q.mein);
   }
   tick(): void {
     const { world, view, panel, sound, news } = this.ui, c = world.clock(), t = this.tiles;
@@ -62,6 +71,9 @@ export class Strip {
     attr(t.film, 'aria-pressed', String(view.mode().kind === 'film'));
     attr(t.ton, 'aria-pressed', String(sound.on));
     setPic(t.ton, sound.on ? 'ton' : 'stumm');
+    const { mein } = this;
+    t.mein.hidden = !mein;
+    if (mein) attr(t.mein, 'aria-label', mein.text), t.mein.classList.toggle('neu', mein.mein === 'ruft');
     const special = world.happenings().some((q) => q.weight >= 5);
     this.lamp(t.karte, special, 'Karte', 'irgendwo geschieht etwas');
     this.lamp(t.heft, news, 'Heft', 'Neues');

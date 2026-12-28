@@ -94,12 +94,13 @@ export class Beacon {
     if (w) attr(this.el, 'aria-label', `Dort geschieht etwas: ${w.text}. Hinreisen`);
   }
   tick(now: number, allowed: boolean): void {
-    const list = this.ui.world.happenings().filter((q) => q.weight >= 5);
+    const list = this.ui.world.happenings().filter((q) => q.weight >= 5).sort((a, b) => b.weight - a.weight);
     for (const id of this.seen) if (!list.some((q) => q.id === id)) this.seen.delete(id);
     if (this.what && (!allowed || !list.some((q) => q.id === this.what!.id) || !this.ui.view.onScreen(this.what.at)?.edge)) this.set(null);
     if (this.what) this.reach = this.el.offsetWidth / 2 + 18;
-    if (this.what || !allowed || now < this.next) return;
-    const w = list.find((q) => !this.seen.has(q.id) && this.ui.view.onScreen(q.at)?.edge);
+    if (this.what || !allowed) return;
+    // Kleineres wartet anderthalb Minuten, Besonderes ist bis dahin vorbei.
+    const w = list.find((q) => (q.weight >= 6 || now >= this.next) && !this.seen.has(q.id) && this.ui.view.onScreen(q.at)?.edge);
     if (!w) return;
     this.seen.add(w.id);
     this.next = now + 90_000;

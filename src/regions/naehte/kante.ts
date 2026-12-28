@@ -31,8 +31,8 @@ export function züge(line: readonly XZ[], schritt: number, stück = 16, offen: 
   ab();
   return out;
 }
-/** 0 an Fahrbahn und Gleis, 1 ab drei Einheiten daneben: So läuft eine weiche Kante dort flach aus. */
-export const auslauf = (x: number, z: number): number => clamp(Math.min(ring.nearest(x, z).d - 1.9, ...landRoads.map((r) => r.path.nearest(x, z).d - 2.75)) / 3);
+/** 0 an Fahrbahn und Gleis, 1 ab `weit` Einheiten daneben: So läuft eine weiche Kante dort flach aus. */
+export const auslauf = (x: number, z: number, weit = 3): number => clamp(Math.min(ring.nearest(x, z).d - 1.9, ...landRoads.map((r) => r.path.nearest(x, z).d - 2.75)) / weit);
 /** Zieht den Querschnitt, von innen nach außen aufgezählt. `hart` lässt jede Fläche für sich stehen, sonst ist er rund. `höhe` staucht ihn je Punkt. */
 export function profil(g: Geo, l: readonly Punkt[], q: readonly Rand[], o: Opt & { readonly hart?: boolean; readonly höhe?: (x: number, z: number) => number } = {}): void {
   const auf = l.map(({ p }) => o.höhe?.(p[0], p[2]) ?? 1);

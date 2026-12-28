@@ -36,8 +36,8 @@ export const scene: Scene = {
       figures: gaeste.figures,
       update: (w, dt, eye) => {
         licht = offen(w) && w.daylight < 0.6;
-        // Die Modellkatze bleibt so lange wie die echte. Ihr Ablauf rechnet mit dem kürzesten Besuch.
-        const t = w.events.t.katze!, länger = BESUCH[besuchsart(w)].dauer - BESUCH.abwehr.dauer, stand = { stunde: w.hour, katze: t < 28 ? t : Math.max(28, t - länger) };
+        // Die Modellkatze bleibt so lange wie die echte. Ihr eigener Ablauf dauert 34 s.
+        const t = w.events.t.katze!, länger = BESUCH[besuchsart(w)].dauer - 34, stand = { stunde: w.hour, katze: t < 28 ? t : Math.max(28, t - länger) };
         for (const h of haus) h.pose(stand);
         if (eye.distance < NAH) fahr(w);
         gaeste.update(w, dt);

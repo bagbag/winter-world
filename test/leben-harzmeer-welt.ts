@@ -24,9 +24,9 @@ export const world = (): W => {
   return w;
 };
 
-const { stand } = await import('../src/regions/harzmeer/fahrplan.ts');
+const { FLOTTE } = await import('../src/regions/harzmeer/flotte.ts');
 /** Im Boot, das dort ist, wo es der Uhr nach sein muss */
-export const unterwegs = (w: W, p: { x: number; z: number }): boolean => { const f = stand(w.hour); return Math.hypot(p.x - f.x, p.z - f.z) < 3.2; };
+export const unterwegs = (w: W, p: { x: number; z: number }): boolean => FLOTTE.some(({ linie, lang }) => { const f = linie.stand(w.hour); return Math.hypot(p.x - f.x, p.z - f.z) < lang / 2 + 0.3; });
 
 export const until = (w: W, day: number, hour: number, each?: () => void): void => {
   for (let i = 0; w.day * 24 + w.hour < day * 24 + hour; i++) {

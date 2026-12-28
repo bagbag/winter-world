@@ -282,6 +282,10 @@ function post3(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   g.box(0.14, 1.6, 0.14, bx, y, 67.3, DARK);
   g.box(1, 0.1, 0.5, bx, y, 67.3, DARK);
   for (let i = 0; i < 12; i++) n.ball(0.07, bx + Math.sin((i / 12) * TAU) * 1.23, y + 2.4 + Math.cos((i / 12) * TAU) * 1.23, 67.5, 0xffdf9a, { glow: -2 }, 7);
+  // Farbtopf am Arm der Tafel: Damit färbt man seinen Wunsch
+  g.box(1.25, 0.09, 0.1, bx - 0.62, POT[1] - 0.09, POT[2] - 0.06, DARK);
+  g.cyl(0.31, 0.26, 0.46, POT[0], POT[1], POT[2], BRASS, { snow: 1 }, 18);
+  g.beam([POT[0] + 0.05, POT[1] + 0.3, POT[2]], [POT[0] - 0.24, POT[1] + 0.98, POT[2] - 0.05], 0.035, 0xb98448);
   // Vorn: Lesesessel und Lampe
   armchair(g, -74.3, y, 73.3, 0.7, 0x2f6b5a);
   g.cyl(0.03, 0.03, 1.6, -75.2, y, 72.9, BRASS, { snow: 1 }, 7);
@@ -290,6 +294,8 @@ function post3(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   for (let i = 0; i < 5; i++) n.box(0.3, 0.06, 0.22, -73.1, y + i * 0.06, 73.7, RAINBOW[i]!, { ry: i * 0.3 });
   clock(g, -65.6, y + 3.1);
 }
+/** Farbtopf neben dem Wunschrad und Glocke der Kakaoküche */
+export const POT: readonly [number, number, number] = [-74.02, FLOOR[3] + 1, 67.42], COCOA_BELL: readonly [number, number, number] = [-80, FLOOR[1] + 4.3, 73.9];
 export const CLOCK: readonly [number, number, number] = [-65.6, FLOOR[3] + 3.1, Z0 + 0.12];
 function clock(g: Geo, x: number, y: number): void {
   g.cyl(0.55, 0.55, 0.1, x, y - 0.05, Z0 + 0.06, DARK, { rx: HALF }, 24);
@@ -684,6 +690,8 @@ function cocoa1(g: Geo, n: Geo): void {
   g.cyl(0.16, 0.16, 2.2, kx - 0.95, y + 1.17, 65.6, IRON, {}, 10);
   g.cone(1.1, 0.6, kx, y + 3.7, 66.3, 0x3f8078, { snow: 0.6 }, 18);
   g.beam([kx + 0.5, y + 1.55, 67], [kx + 0.62, y + 1.5, 67.35], 0.07, BRASS, { snow: 1 });
+  g.box(0.5, 0.1, 0.12, COCOA_BELL[0], COCOA_BELL[1] + 0.3, COCOA_BELL[2], DARK);
+  g.cyl(0.02, 0.02, 0.34, COCOA_BELL[0], COCOA_BELL[1], COCOA_BELL[2], IRON);
   // Tisch mit Keksen
   g.cyl(0.95, 0.95, 0.08, -82, y + 0.66, 71.6, 0xd9ae72, {}, 26);
   g.cyl(0.1, 0.3, 0.66, -82, y, 71.6, OAK, {}, 12);
@@ -934,7 +942,8 @@ function test0(g: Geo, n: Geo): void {
   for (let i = 0; i < 16; i++) n.ball(0.06, px + Math.sin((i / 16) * TAU) * 1.13, py - 0.2, pz + Math.cos((i / 16) * TAU) * 1.13, 0xffefb0, { glow: -1.6 }, 6);
   // Wand der Geprüften: ein Regal, je Fach ein Lieblingsstück
   shelf(g, -76.4, y + 1.2, 65.45, 4.6, 3, 0.95, 0.75, 0xb5702c);
-  for (let i = 0; i < 15; i++) toy(n, TOYS[(i * 3) % 7]!, -78.2 + (i % 5) * 0.9, y + 1.4 + Math.floor(i / 5) * 0.95, 65.55, 0.85, ((i * 7) % 5 - 2) * 0.18, (i * 0.37) % 1);
+  // Fünf davon sind nachts unterwegs, die zeichnet view/workshop.ts
+  for (const i of [1, 6, 7, 8, 9, 10, 11, 12, 13, 14]) toy(n, TOYS[(i * 3) % 7]!, -78.2 + (i % 5) * 0.9, y + 1.4 + Math.floor(i / 5) * 0.95, 65.55, 0.85, ((i * 7) % 5 - 2) * 0.18, (i * 0.37) % 1);
   // Große Messlatte und Urkunde mit Häkchen
   g.box(0.3, 3, 0.08, -73.4, y + 0.95, Z0 + 0.08, CREAM);
   for (let i = 0; i < 14; i++) n.box(i % 2 ? 0.12 : 0.22, 0.03, 0.02, -73.46 + (i % 2 ? 0 : 0.03), y + 1.1 + i * 0.2, Z0 + 0.13, 0xd8413a);

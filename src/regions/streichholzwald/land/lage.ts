@@ -51,5 +51,7 @@ export const LOCKEN: readonly (Fuss & { readonly r: number; readonly w: number }
 ];
 /** Diese Kreise hält der Wald frei, damit kein Zweig in Kran, Dach oder Blick hängt. */
 export const FREI: readonly (readonly [x: number, z: number, r: number])[] = [[KRAN.x, KRAN.z, 4], [VORRAT.x, VORRAT.z, 3.4], [BRIEFCHEN.x, BRIEFCHEN.z, 3.6],
+  // Blick über die Landstraße auf die Baumschule
+  [-155, 8, 6], [-155, 15, 4],
   // Blick von vorn auf den Hobel
   [-292, 23, 5], [-283, 25, 6], [-275, 24, 5], [-251, -28.4, 2.6], [-245.6, -26.6, 3], ...TAFELN.map(([x, z]) => [x, z + 1, 2.4] as const), ...LATERNEN.map((l) => [l.x, l.z, 0.8] as const), [SCHLITTEN.x, SCHLITTEN.z, 2]];

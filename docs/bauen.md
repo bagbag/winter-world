@@ -58,9 +58,19 @@ Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, d
 4. **Text:** ein kurzer Satz, Englisch gleich daneben in `<folge>.en.ts`.
 5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet) und `test/folge-stoerung-{mehr,weniger}-<n>.test.ts` (die Welt ringsum ist anders, die Geschichte bleibt gleich), alle aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit und hochkant.
 
+**Wer im Film etwas anderes tun soll als im Alltag**, wird von der Regie geführt (`w.regie`, `sim/regie.ts`), nie von außen verstellt. `aufstellung` übergibt sie mit einer Liste benannter Stationen und sagt, an welcher es losgeht:
+
+- `führe` ist für Leute: Platz, Blick, Haltung und was sie in der Hand halten. `bewege` ist für Dinge und Tiere ohne Tagesplan: Ihr Ort ist eine Funktion der Welt, darf sich also bewegen. `am(p, 1.1)` ist so ein Ort am Körper, etwa der Hut.
+- Katze und Maus kennen ihre Filmhaltungen schon: Ding `katze` mit einem `TUN` aus `katzenwarte/schnupfen.ts`, Ding `nachbarin` mit einem `MAUSTUN` aus `kante/mausfilm.ts`. Dazu gehören `tuch` (`view/taschentuch.ts`) und `socke`. Unbekannte Haltungen brechen ab. Ohne Regie läuft der Alltag.
+- Weiter geht es von selbst nach `bleibt`, oder wenn das Drehbuch ruft: `los` macht sich von hier auf den Weg, `stelle` ist sofort dort. `stelle` gehört ins Dunkle oder in einen Ersatz (`tu`).
+- Einstellungen fragen `w.regie.ist('zwirn', 'fängt')`. Zeichnen muss ein Ding, wer `w.regie.lage('krümel')` liest.
+- **Frist:** Jeder Weg und jedes Warten endet nach 10 Sekunden oder der eigenen `frist`. Wer nicht ankommt, wird am Ziel eingeblendet. So steht der Film nie.
+- **Aufräumen:** Belegt ein eigener `weg` einen Platz, gibt er ihn in `finally` frei. Was an einem Menschen hängt, nennt ihn in `an` und verschwindet, wenn er versetzt wird.
+- Wer an einem Fahrzeug hängt wie Elektrikerin Volta, wird von dort gerufen und lässt sich nicht führen. Herr Eilig hat `aufbruch`.
+
 **Eine neue Folge** ist eine Datei in `src/folge` mit eigener `id`, `titel` und `bild` (`FolgeBild` in `contract.ts`, gezeichnet in `ui/folge-bilder.ts`). Ihre Kapitel zählen wieder ab 1, nach außen steht die Folge davor: `eilig/1.1`. Daran hängen „gesehen“ und der Ton ([audio.md](audio.md)). Die Prüfungen bekommen die Folge als letzte Angabe. **Erst wenn sie fertig ist, kommt sie in `folge/alle.ts`**, ab da steht sie in der Auswahl.
 
-Zwei Angaben für besondere Bilder: `fov: [quer, hochkant]` am Blick ist sein Öffnungswinkel in Grad, etwa `[5, 7]` durch ein Fernrohr. `blendet: true` am Kapitel macht aus jedem Schnitt eine kurze Blende.
+Angaben für besondere Bilder: `fov: [quer, hochkant]` am Blick ist sein Öffnungswinkel in Grad, etwa `[5, 7]` durch ein Fernrohr. `hochkant` gibt ihm im Hochformat einen eigenen Standort, wenn nebeneinander nicht alles hineinpasst. `innen: true` heißt: Die Kamera fährt in Herrn Eiligs Wagen mit, er ist dann von innen eingerichtet. `blendet: true` am Kapitel macht aus jedem Schnitt eine kurze Blende.
 
 Mit `pause`, `nach` und `schnitt` kann auch das Ruhebild jemanden über mehrere Einstellungen verfolgen, siehe `regions/stadt/bahnhof/film.ts`. Mit `erste` markierte Einstellungen eröffnen es.
 

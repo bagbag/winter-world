@@ -1,6 +1,7 @@
 import type { XZ } from '../../core/path.ts';
 import type { RegionPlan } from '../contract.ts';
 import { klein } from '../plot.ts';
+import { plan as baumschule } from './baumschule/plan.ts';
 import { plan as feuerwache } from './feuerwache/plan.ts';
 import { plan as kalterOfen } from './kalter-ofen/plan.ts';
 import { plan as kragenknopf } from './kragenknopf/plan.ts';
@@ -27,7 +28,7 @@ export const plan: RegionPlan = {
   /** Späne aus dem Sägewerk: Man sieht jedem Weg an, woher er kommt. */
   trail: { color: 0xc39a5e, width: 1.5 },
   walk: {
-    nodes: { halt: [-240, -33.2], 'hangfuß': [-251.8, -2.2], waldweg: [-240, -18], ...land.walk?.nodes },
+    nodes: { halt: [-240, -33.2], 'hangfuß': [-251.8, -2.2], waldweg: [-240, -18], /** Hier quert der Schulweg die Landstraße zur Baumschule. */ schulweg: [-155.2, 5.4], ...land.walk?.nodes },
     links: [
       { a: 'wache', b: 'hangfuß', mid: HANG },
       { a: 'hangfuß', b: 'waldweg', mid: [[-248, -3.4], [-242, -6]] },
@@ -41,7 +42,7 @@ export const plan: RegionPlan = {
   },
   districts: {
     'streichholzwald/saegewerk': saegewerk,
-    'streichholzwald/feuerwache': feuerwache,
+    'streichholzwald/baumschule': baumschule, 'streichholzwald/feuerwache': feuerwache,
     'streichholzwald/kalter-ofen': kalterOfen,
     'streichholzwald/kragenknopf': kragenknopf,
   },

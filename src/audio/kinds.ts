@@ -286,10 +286,10 @@ const cat: Kind = (s) => {
     if (once(t, 3.35)) s.hit('wumms', f.now + 0.05, 0.8, 0.37);
     if (tippt && once(t, schreck - 0.1)) s.hit('wumms', f.now, 1.1, 0.46);
     // Nach dem Spielen klingt sie kleinlaut.
-    if (once(t, tippt ? 18.5 : blinzeln[0]!)) s.hit('miau', f.now + 0.05, art === 'verspielt' ? 0.32 : 0.5, 0.8);
+    if (once(t, tippt ? schreck + 3.5 : blinzeln[0]!)) s.hit('miau', f.now + 0.05, art === 'verspielt' ? 0.32 : 0.5, 0.8);
     if (once(t, fort)) s.hit('wumms', f.now, 0.6, 0.36);
     last = t;
-    const scared = !tippt ? 0 : smooth(14.8, 15.1, t) * (1 - smooth(20.5, 22, t));
+    const scared = !tippt ? 0 : smooth(schreck - 0.2, schreck + 0.1, t) * (1 - smooth(schreck + 5.5, schreck + 7, t));
     purr.set(f.now, 1.4 * smooth(3.5, 7, t) * (1 - smooth(fort - 1, fort + 3, t)) * (1 - scared), 0.85, 0.4);
     breath.set(f.now, 0.3 * (0.5 + 0.5 * Math.sin(t * 1.75)) * smooth(1, 4, t), 0.9, 0.3);
   };

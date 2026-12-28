@@ -129,7 +129,7 @@ type Lautbild = {
   /** Wackeln der Tonhöhe: Anteil und Schwingungen je Sekunde, wächst über die Spanne */
   readonly wackeln?: readonly [von: number, bis: number, anteil: number, hz: number];
 };
-export type Laut = 'seufzer' | 'gähnen' | 'schnarchen' | 'fiepen' | 'quietschen' | 'plopp' | 'pinsel';
+export type Laut = 'seufzer' | 'gähnen' | 'schnarchen' | 'fiepen' | 'quietschen' | 'plopp' | 'pinsel' | 'flügel';
 const LAUTE: Record<Laut, Lautbild> = {
   /**
    * Lustig, nicht traurig: viel zu tief Luft geholt, wie eine Luftmatratze zusammengesunken, mit den Lippen geflattert,
@@ -170,6 +170,11 @@ const LAUTE: Record<Laut, Lautbild> = {
     wackeln: [0, 0.3, 0.05, 31],
   },
   plopp: { bahn: [[0, 240, 0, 0, 420, 900], [0.012, 260, 1, 0.1, 420, 900], [0.075, 780, 0.8, 0, 850, 1500], [0.11, 900, 0, 0, 900, 1600], [0.2, 900, 0, 0, 900, 1600]] },
+  /** Ein kleiner Vogel fliegt auf: erst hastig, dann ruhiger und leiser */
+  flügel: { bahn: [[0, 100, 0, 0, 900, 2600], ...Array.from({ length: 9 }, (_, i): Punkt[] => {
+    const t = 0.01 + i * 0.062 + i * i * 0.0022, a = 0.9 * (1 - i / 9.5);
+    return [[t + 0.012, 100, 0, a, 1000, 2900], [t + 0.045, 100, 0, a * 0.12, 700, 2200]];
+  }).flat(), [0.8, 100, 0, 0, 700, 2200]] },
   /** Hin und her auf Holz */
   pinsel: { bahn: [[0, 100, 0, 0, 1300, 3000], [0.09, 100, 0, 0.9, 1500, 3400], [0.33, 100, 0, 0.5, 2000, 4200], [0.42, 100, 0, 0, 1900, 4000], [0.5, 100, 0, 0, 1900, 4000], [0.58, 100, 0, 0.75, 1900, 4000], [0.8, 100, 0, 0.4, 1300, 3000], [0.88, 100, 0, 0, 1300, 3000], [0.95, 100, 0, 0, 1300, 3000]] },
 };

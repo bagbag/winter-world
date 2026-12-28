@@ -1,3 +1,4 @@
+import { Flock } from './flock.ts';
 import { smooth } from '../core/math.ts';
 import { Chronicle } from './chronicle.ts';
 import { Events } from './events.ts';
@@ -7,6 +8,7 @@ import { People } from './people.ts';
 import { Power } from './power.ts';
 import type { LineTrain } from './line.ts';
 import { Rail, type Crossing } from './rail.ts';
+import { Regie } from './regie.ts';
 import { RingRail } from './ring.ts';
 import { Stories } from './stories/index.ts';
 import { Traffic } from './traffic.ts';
@@ -38,7 +40,9 @@ export class World {
   readonly traffic = new Traffic(this);
   readonly market = new Market(this);
   readonly people = new People(this);
+  readonly regie = new Regie(this);
   readonly events = new Events(this);
+  readonly flock = new Flock(this);
   readonly viewer = new Viewer(this);
   readonly stories = new Stories(this);
   /** Weg der Seilbahn; steht bei Stromausfall */
@@ -100,6 +104,8 @@ export class World {
     this.traffic.step(dt);
     this.market.step(dt);
     this.people.step(dt);
+    this.flock.step(dt);
+    this.regie.step();
     this.ring.gaben?.step(dt, this);
     this.viewer.step(dt);
     this.cable += dt * 1.9 * this.power.level[4]!;

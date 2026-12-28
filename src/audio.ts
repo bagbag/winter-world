@@ -6,7 +6,7 @@ import type { Ear } from './audio/hearing.ts';
 import { checkKinds, type Kind, type SoundSource } from './audio/kinds.ts';
 import type { Venue } from './audio/music.ts';
 import { Scape } from './audio/scape.ts';
-import type { SoundPort, Volume } from './contract.ts';
+import type { PlaceId, SoundPort, Volume } from './contract.ts';
 import { clamp } from './core/math.ts';
 import type { Shown } from './shown.ts';
 import type { World } from './sim/world.ts';
@@ -120,7 +120,7 @@ export class Sound implements SoundPort {
 
   /* ----------------------------------------------------------- Augenblicke */
 
-  /** Handgriff an einem Ort: `hebel`, `weiche`, `schneeball`, `tanne`, `haustür` … */
+  /** Handgriff an einem Ort: `hebel`, `weiche`, `schneeball`, `platsch`, `tanne`, `haustür` … */
   touch(name: string, x: number, y: number, z: number): void {
     const hits = TOUCHES[name];
     if (!hits) throw new Error(`Unbekannter Handgriff „${name}“`);
@@ -148,8 +148,8 @@ export class Sound implements SoundPort {
 
   /* ------------------------------------------------------------- Laufzeit */
 
-  /** `look` ist der Punkt, auf den die Kamera schaut. */
-  update(cam: THREE.PerspectiveCamera, look: Point): void {
+  /** `look` ist der Punkt, auf den die Kamera schaut. `platz`: Ort, an dem der Zuschauer gerade selbst sitzt. */
+  update(cam: THREE.PerspectiveCamera, look: Point, platz: PlaceId | null = null): void {
     const { world: w } = this.shown;
     if (!this.heard.has(w)) {
       this.heard.add(w);
@@ -160,7 +160,8 @@ export class Sound implements SoundPort {
     if (!this.live) return;
     this.direct(w);
     // Erst hinhören, dann beginnen: Sonst käme der erste Klang noch vom Ort der vorigen Einstellung.
-    this.scape!.update(listen(cam, look, this.ear));
+    this.scape!.platz = platz;
+    this.scape!.update(listen(cam, look, this.ear, platz ? 0 : 0.5));
     if (!this.scape!.regie) return;
     if (this.scene) this.film!.einstellung(this.scene.id, this.scene.late);
     this.scene = null;
@@ -196,8 +197,8 @@ export class Sound implements SoundPort {
   }
 }
 
-/** Das Ohr sitzt auf halbem Weg zwischen Kamera und Blickziel: Was man ansieht, hört man, nicht was unter der Kamera liegt. */
-export function listen(cam: THREE.PerspectiveCamera, look: Point, out: Ear): Ear {
+/** Das Ohr sitzt auf halbem Weg zwischen Kamera und Blickziel: Was man ansieht, hört man, nicht was unter der Kamera liegt. Wer selbst dort sitzt, hört von seinem Platz aus (`vor` 0). */
+export function listen(cam: THREE.PerspectiveCamera, look: Point, out: Ear, vor = 0.5): Ear {
   const m = cam.matrixWorld.elements, p = cam.position;
   out.rx = m[0]!;
   out.ry = m[1]!;
@@ -206,8 +207,8 @@ export function listen(cam: THREE.PerspectiveCamera, look: Point, out: Ear): Ear
   out.fy = -m[9]!;
   out.fz = -m[10]!;
   out.dist = Math.hypot(p.x - look.x, p.y, p.z - look.z);
-  out.x = p.x + (look.x - p.x) * 0.5;
-  out.y = p.y + (1 - p.y) * 0.5;
-  out.z = p.z + (look.z - p.z) * 0.5;
+  out.x = p.x + (look.x - p.x) * vor;
+  out.y = p.y + (1 - p.y) * vor;
+  out.z = p.z + (look.z - p.z) * vor;
   return out;
 }

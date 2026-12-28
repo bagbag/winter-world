@@ -11,7 +11,7 @@ import type { Block, Cabin, Pane, Seat } from './types.ts';
 
 /** Maße des Kastens, wie ihn `engines.ts` von außen baut */
 type Hull = { readonly half: number; readonly round: number; readonly windows: readonly { readonly z: number; readonly w: number }[]; readonly seats: readonly Seat[]; /** Tür: Mitte vor dem Wagenende */ readonly door: number };
-const HOLZ = 0x9a6238, NAHT = 0xf0dfba, CHROM = 0xc4c9ce, MESSING = 0xc9983f, ROT = 0x8c2a25;
+export const HOLZ = 0x9a6238, NAHT = 0xf0dfba, CHROM = 0xc4c9ce, MESSING = 0xc9983f, ROT = 0x8c2a25;
 /** Womit ein Zug eingerichtet ist. Maße, Bänke und Licht sind in allen gleich. */
 type Stil = {
   /** Teile, die der Innenraum ersetzt */
@@ -30,18 +30,18 @@ type Stil = {
 const X = 0.72, Y0 = 0.81, SILL = 1.37, LO = 1.41, HI = 2.0, EDGE = 2.02, TOP = 2.115;
 /** Flamme der Laterne: Abstand von der Wand und Höhe */
 const LATERNE = [-0.055, 1.412] as const;
-const glow = (w: World): number => 1 - smooth(0.12, 0.62, w.daylight);
+export const glow = (w: World): number => 1 - smooth(0.12, 0.62, w.daylight);
 
 /** Polster mit festen Rundungen, gleich in jeder Größe; y ist die Unterkante. fine: groß im Bild, Kanten in der Rundung sähe man. */
-const cushion = (g: Geo, w: number, h: number, d: number, r: number, x: number, y: number, z: number, color: number, o: Opt = {}, fine = false): void =>
+export const cushion = (g: Geo, w: number, h: number, d: number, r: number, x: number, y: number, z: number, color: number, o: Opt = {}, fine = false): void =>
   void g.add(once(`polster${w}/${h}/${d}/${r}/${fine}`, () => new RoundedBoxGeometry(w, h, d, fine ? 2 : 1, r)), x, y + h / 2, z, 1, 1, 1, color, o);
 /** Rechteck mit runden Ecken um (z, y) */
-function ring(p: THREE.Path, z: number, y: number, w: number, h: number, r: number): void {
+export function ring(p: THREE.Path, z: number, y: number, w: number, h: number, r: number): void {
   const [a, b, c, d] = [z - w / 2, z + w / 2, y - h / 2, y + h / 2];
   p.moveTo(a + r, c).lineTo(b - r, c).absarc(b - r, c + r, r, -Math.PI / 2, 0, false).lineTo(b, d - r).absarc(b - r, d - r, r, 0, Math.PI / 2, false).lineTo(a + r, d).absarc(a + r, d - r, r, Math.PI / 2, Math.PI, false).lineTo(a, c + r).absarc(a + r, c + r, r, Math.PI, Math.PI * 1.5, false);
 }
 /** Fensterrahmen um ein Loch w × h: Ansicht zum Wagen (−x) und Laibung bis x = t. Was dahinter liegt, sieht niemand. */
-const rim = (w: number, h: number, out: number, t: number): THREE.BufferGeometry => once(`rahmen${w}/${out}/${t}`, () => {
+export const rim = (w: number, h: number, out: number, t: number): THREE.BufferGeometry => once(`rahmen${w}/${out}/${t}`, () => {
   const edge = (o: number) => { const p = new THREE.Path(); ring(p, 0, 0, w + o, h + o, 0.076 + o / 2); return p.getPoints(3); };
   const a = edge(out), b = edge(-0.024), v: number[] = [], n: number[] = [];
   for (let i = 1; i < b.length; i++) {
@@ -126,7 +126,7 @@ const lantern = (g: Geo): void => {
   g.torus(0.02, 0.0025, x, y + 0.1, 0, CHROM, { stuff: 'metall' });
 };
 /** Koffer mit Riemen und Aufklebern; y ist der Boden. */
-function suitcase(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, ry: number): void {
+export function suitcase(g: Geo, w: number, h: number, d: number, x: number, y: number, z: number, color: number, ry: number): void {
   g.at(x, y, z, ry, () => {
     cushion(g, w, h, d, 0.025, 0, 0, 0, color, { stuff: 'stoff' });
     for (const s of [-0.28, 0.28]) g.box(0.03, h + 0.008, d + 0.008, s * w, -0.004, 0, 0x4a2c1a);
@@ -139,8 +139,8 @@ function suitcase(g: Geo, w: number, h: number, d: number, x: number, y: number,
 
 /** Teller mit Zwiebelmuster an der Wand; Ursprung Wand, zum Raum zeigt +z. */
 function plate(g: Geo, r: number): void {
-  g.cyl(r, r * 0.7, 0.012, 0, -0.006, 0.006, 0xf6f3ea, { rx: Math.PI / 2 }, 18);
-  g.add(once(`tellerrand${r}`, () => new THREE.TorusGeometry(r * 0.9, r * 0.05, 3, 20)), 0, 0, 0.012, 1, 1, 1, KOBALT);
+  g.cyl(r, r * 0.7, 0.012, 0, -0.006, 0.006, 0xf6f3ea, { rx: Math.PI / 2 }, 14);
+  g.add(once(`tellerrand${r}`, () => new THREE.TorusGeometry(r * 0.9, r * 0.05, 3, 14)), 0, 0, 0.012, 1, 1, 1, KOBALT);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.box(r * 0.17, r * 0.17, 0.003, Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62 - r * 0.085, 0.0125, KOBALT, { rz: a + Math.PI / 4 }); }
   g.box(r * 0.34, r * 0.34, 0.003, 0, -r * 0.17, 0.0125, KOBALT, { rz: Math.PI / 4 });
 }

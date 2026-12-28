@@ -9,6 +9,7 @@ import { ARM, AUGE, BEIN, GELENK, KNOCHEN, LEIB, OFFEN, OHR, SCHWANZ, netz, numm
 
 const v = (a: readonly number[]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), E = new THREE.Euler();
+const NASENWÄRTS = new THREE.Vector2();
 /** Drehung mit −y entlang `ab`, Vorderseite möglichst nach `vorn` */
 function richte(q: THREE.Quaternion, ab: THREE.Vector3, vorn: THREE.Vector3): void {
   Y.copy(ab).normalize().negate();
@@ -40,6 +41,8 @@ const STUFEN = [[34, 20], [60, 14], [110, 9], [190, 6], [1e9, 4]] as const;
  */
 export class Katze {
   readonly group = new THREE.Group();
+  /** Sitzt am Kopf, leer: Hier hängt, was ihr an der Nase klebt. */
+  readonly nase = new THREE.Group();
   private wurzel = new THREE.Group();
   private bones: THREE.Bone[] = [];
   private haarGeo!: THREE.InstancedBufferGeometry;
@@ -52,6 +55,7 @@ export class Katze {
   private höchstens = 0;
   private augen: { ball: THREE.Mesh; höhle: THREE.Group; seite: number; mat: THREE.ShaderMaterial }[] = [];
   private tupfen: THREE.Mesh[] = [];
+  private kniff: THREE.Mesh;
 
   constructor(güte: Quality = 'hoch') {
     this.group.add(this.wurzel);
@@ -101,7 +105,8 @@ export class Katze {
       o.position.set(s * OHR.x, OHR.y, OHR.z);
       o.rotation.order = 'YZX';
     }
-    this.b('kopf').add(this.schnauze());
+    this.kniff = this.kniffe();
+    this.b('kopf').add(this.schnauze(), this.kniff, this.nase);
 
     // Weicher Kontaktschatten unter Pfoten, Kinn und Leib
     const fleck = new THREE.CanvasTexture(kreis());
@@ -133,16 +138,37 @@ export class Katze {
   get dreiecke(): number {
     return this.fest + (this.haarGeo.instanceCount * this.haarGeo.index!.count) / 3;
   }
-  /** Platz am Tisch. `licht` zeigt waagerecht zur Anlage. `fern` von der Stadt ist sie nachts dunkler, dafür leuchten die Augen. */
-  stelle(at: V3, ry: number, [x, z]: readonly [number, number], fern: boolean): void {
+  /** Großaufnahme: feinere, dichtere Haare. Umschalten nur an einem Schnitt. */
+  set nah(an: boolean) {
+    this.fell.fein.value = an ? 2.3 : 1;
+  }
+  /** Platz am Tisch. `licht` zeigt waagerecht zur Anlage. `fern` von der Stadt ist sie nachts dunkler, dafür leuchten die Augen. `dunkel`: Außer den Augen ist fast nichts zu sehen. */
+  stelle(at: V3, ry: number, [x, z]: readonly [number, number], fern: boolean, dunkel = 0): void {
     this.fell.fern.value = +fern;
-    for (const { mat } of this.augen) mat.uniforms.uFern!.value = +fern;
+    this.fell.dunkel.value = dunkel;
+    this.gesichtMat.color.setScalar(1 - 0.93 * dunkel);
+    for (const { mat } of this.augen) {
+      mat.uniforms.uFern!.value = +fern;
+      mat.uniforms.uDunkel!.value = dunkel;
+    }
     this.group.position.set(...at);
     this.group.rotation.y = ry;
     this.fell.vorn.value.set(x, z);
   }
   private b(k: Knochen): THREE.Bone {
     return this.bones[nummer(k)]!;
+  }
+  private readonly gesichtMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 });
+  /** Zugekniffene Augen: je zwei dicke, runde Striche, die sich zur Nase hin treffen */
+  private kniffe(): THREE.Mesh {
+    const g = new Geo(), farbe = 0x4a2415;
+    for (const s of [-1, 1]) for (const k of [-1, 1]) {
+      const p: V3[] = [0, 0.33, 0.67, 1].map((u) => [s * (1.7 + u * 1.75), 0.05 + k * (0.08 + u * 0.62 + 0.12 * Math.sin(u * Math.PI)), 5.72 - 0.62 * u * u]);
+      p.forEach((q, i) => { g.ball(0.25 - i * 0.025, ...q, farbe, {}, 8); if (i) g.beam(p[i - 1]!, q, 0.235 - i * 0.025, farbe); });
+    }
+    const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+    m.visible = false;
+    return m;
   }
   private schnauze(): THREE.Mesh {
     const g = new Geo();
@@ -164,7 +190,7 @@ export class Katze {
       // Eckzähne, rund und klein
       g.cone(0.17, -0.62, s * 0.92, -2.55, 5.05, 0xfff8ea, {}, 8);
     }
-    const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }));
+    const m = new THREE.Mesh(g.build(), this.gesichtMat);
     m.name = 'schnauze';
     return m;
   }
@@ -254,9 +280,9 @@ export class Katze {
     };
     const hoch = boden + BODEN; // Oberkante der Anlage, vom Rahmen aus
     const auf = (p: V3): V3 => (p[2] > 8.5 && p[1] > 3 && p[1] < 8 ? [p[0], p[1] + hoch - BODEN, p[2]] : p);
-    const pl = auf(h.pl), pr = auf(h.pr);
-    setz('armL', 'unterarmL', 'pfoteL', sch[0]!, pl, h.pd[0], h.pd[1], ARM, [0.35, -0.25, -1], wi);
-    setz('armR', 'unterarmR', 'pfoteR', sch[1]!, pr, h.pd[2], h.pd[3], ARM, [-0.35, -0.25, -1], wj);
+    const pl = auf(h.pl), pr = auf(h.pr), hängt = stand.ellbogen ?? 0;
+    setz('armL', 'unterarmL', 'pfoteL', sch[0]!, pl, h.pd[0], h.pd[1], ARM, [0.35 - 0.1 * hängt, -0.25 - 1.6 * hängt, -1], wi);
+    setz('armR', 'unterarmR', 'pfoteR', sch[1]!, pr, h.pd[2], h.pd[3], ARM, [-0.35 + 0.1 * hängt, -0.25 - 1.6 * hängt, -1], wj);
     setz('schenkelL', 'wadeL', 'fußL', hü[0]!, h.hl, 0, 0.12, BEIN, [0.12, 0.25, 1], tritt(stand.weg, 0.62));
     setz('schenkelR', 'wadeR', 'fußR', hü[1]!, h.hr, 0, -0.12, BEIN, [-0.12, 0.25, 1], tritt(stand.weg, 0.12));
 
@@ -274,11 +300,11 @@ export class Katze {
       const dick = 1 + schreck * 0.55;
       b.scale.set(dick, dick, 1);
       spitze.add(Z.set(0, 0, SCHWANZ.schritt).applyQuaternion(b.quaternion));
-      // nie durch Bank oder Rahmen
-      if (spitze.y < BANK + 1.5) spitze.y = BANK + 1.5;
+      // nie durch Bank oder Rahmen; auf dem schmalen Rahmen hängt er daneben herunter
+      if (!stand.schmal && spitze.y < BANK + 1.5) spitze.y = BANK + 1.5;
     }
 
-    this.gesicht(h.miene, zeit, schreck, gier * f, nick * f + h.dreh[0] * (1 - f) * (1 - h.miene[1]));
+    this.gesicht(h.miene, zeit, schreck, gier * f, nick * f + h.dreh[0] * (1 - f) * (1 - h.miene[1]), stand.schiel ?? 0, stand.kneif ?? 0);
 
     const legt = (i: number, x: number, y: number, z: number, breit: number, lang: number, dunkel: number) => {
       const q = this.tupfen[i]!;
@@ -301,7 +327,7 @@ export class Katze {
     this.haarGeo.instanceCount = this.fell.lagen.value = Math.min(this.höchstens, STUFEN.find(([bis]) => a < bis)![1]);
   }
 
-  private gesicht([lid, maul, zunge, ohren]: readonly number[], zeit: number, schreck: number, gier: number, senk: number): void {
+  private gesicht([lid, maul, zunge, ohren]: readonly number[], zeit: number, schreck: number, gier: number, senk: number, schiel: number, kneif: number): void {
     const ki = this.b('kiefer'), zu = this.b('zunge');
     // Gebaut ist das Maul mit OFFEN; beim Gähnen geht es noch weiter auf.
     ki.rotation.x = -OFFEN - 0.1 + maul! * (OFFEN + 0.12);
@@ -318,15 +344,17 @@ export class Katze {
       const seite = i ? 'R' : 'L', zuck = Math.sin(zeit * 0.37 + 2) > 0.93 ? 0.03 : 0;
       höhle.position.set(s * AUGE.x, AUGE.y, lerp(AUGE.z, 4.22, schluss));
       höhle.rotation.set(0, s * lerp(0.2, 0.36, schluss), s * lerp(0.03, 0.15, schluss));
-      höhle.scale.set(lerp(1, 1.24, schluss), lerp(1, 1.12, schluss), lerp(1, 0.4, schluss));
+      höhle.scale.set(lerp(1, 1.24, schluss), lerp(1, 1.12, schluss), lerp(1, lerp(0.4, 0.22, kneif), schluss));
       ball.rotation.y = -höhle.rotation.y;
       this.b(`oben${seite}`).rotation.x = lerp(-0.8 - schreck * 0.3, 0.5, lid! ** 2);
       this.b(`unten${seite}`).rotation.x = lerp(0.86 + schreck * 0.28, 0.48, smooth(0, 0.75, lid!));
       mat.uniforms.uLid!.value = lid;
       mat.uniforms.uWeite!.value = clamp(0.7 + 0.12 * blase + schreck * 0.4 - lid! * 0.2);
       // Augen schauen etwas weiter als der Kopf und nach innen auf den Punkt
-      (mat.uniforms.uBlick!.value as THREE.Vector2).set(clamp(gier * 0.12, -0.12, 0.12) + (i ? -0.13 : 0.13) + zuck, clamp(-senk * 0.3, -0.14, 0.08) - 0.02);
+      (mat.uniforms.uBlick!.value as THREE.Vector2).set(clamp(gier * 0.12, -0.12, 0.12) + (i ? -0.13 : 0.13) + zuck, clamp(-senk * 0.3, -0.14, 0.08) - 0.02).lerp(NASENWÄRTS.set(-s * 0.5, -0.3), schiel);
     });
+    this.kniff.visible = kneif > 0.3;
+    this.kniff.scale.y = 0.4 + 0.6 * kneif;
     for (const [i, s] of [[0, 1], [1, -1]] as const) {
       const o = this.b(s > 0 ? 'ohrL' : 'ohrR');
       const zuck = Math.max(0, Math.sin(zeit * 1.7 + i * 2.6) - 0.965) * 6 * Math.sin(zeit * 31);

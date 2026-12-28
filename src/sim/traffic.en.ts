@@ -25,6 +25,7 @@ export default {
   'bringt Wolle nach Vorläufig. Dort zieht es noch durch die Wände': 'taking wool to Fornow. The walls are still draughty there',
   'lädt die Wolle ab und bleibt auf einen Tee': 'unloading the wool and staying for tea',
   'fährt leer heim und singt laut': 'driving home empty and singing loudly',
+  'wartet vor der Kehre, bis dort Platz für zwei ist': 'waiting at the turning loop until there’s room for two',
   'steht bei den Schafen und kühlt ab': 'parked by the sheep and cooling down',
   'lädt Wolle auf': 'loading wool',
 } satisfies Texte;

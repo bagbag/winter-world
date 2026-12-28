@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // Geprüft werden Orte der Stadt. Über die Leute aller Regionen wachen life-alle-*.test.ts.

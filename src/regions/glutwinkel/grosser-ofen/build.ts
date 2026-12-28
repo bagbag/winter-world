@@ -19,7 +19,7 @@ function fire(site: Site, part: Part): Glow {
   return { part, material, mesh: g.mesh(material, false) };
 }
 
-function put(site: Site, p: Placed, first: Werk): { group: THREE.Group | null; update(w: Werk): void } {
+function put(site: Site, p: Placed, first: Werk): { group: THREE.Group | null; update(w: Werk, schein: number): void } {
   const { raum } = p, hot = p.bright?.(first) ?? {}, level = p.lampLevel?.(first) ?? [];
   let { model } = p, now = first;
   if (raum) {
@@ -39,16 +39,16 @@ function put(site: Site, p: Placed, first: Werk): { group: THREE.Group | null; u
   });
   return {
     group: glows.length ? placed.group : null,
-    update: (w) => {
+    update: (w, schein) => {
       now = w;
       placed.pose(w);
       if (!glows.length) return;
       const poses = p.pose(w), bright = p.bright!(w), power = p.lampLevel!(w);
       for (const f of glows) {
         setPose(f.mesh, f.part, poses[f.part.name]);
-        f.material.color.setScalar(bright[f.part.name]!);
+        f.material.color.setScalar(bright[f.part.name]! * schein);
       }
-      for (const [i, lamp, full] of lamps) lamp.power = full * power[i]!;
+      for (const [i, lamp, full] of lamps) lamp.power = full * power[i]! * schein;
     },
   };
 }
@@ -69,7 +69,9 @@ export const scene: Scene = {
           if (o.visible) o.position.set(qx + Math.sin(a) * u * 2.6, BALG.y + 3.6 + (5.5 + (i % 4)) * u - 5.4 * u * u, qz + Math.cos(a) * u * 2.6);
         });
         const now = werk(w);
-        for (const p of all) p.update(now);
+        // Nachts brennt er ohnehin voll. Wer pumpt, soll es trotzdem sehen.
+        const schein = 1 + 0.8 * griff(w, 'ding:blasebalg').schwung;
+        for (const p of all) p.update(now, schein);
       },
     };
   },

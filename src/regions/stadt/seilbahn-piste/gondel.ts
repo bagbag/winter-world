@@ -66,16 +66,16 @@ export class Fahrgaeste {
     for (const f of this.aboard) f.alpha = 0;
     this.aboard = [];
   }
-  /** Plätze der Gondel an `p` mit Fahrtrichtung `ry` besetzen */
-  seat(riders: readonly Person[], p: THREE.Vector3, ry: number, dark: boolean): void {
+  /** Plätze der Gondel an `p` mit Fahrtrichtung `ry` besetzen; mit `gast` bleibt die vordere Bank für den Betrachter frei. */
+  seat(riders: readonly Person[], p: THREE.Vector3, ry: number, dark: boolean, gast: boolean): void {
     riders.forEach((r, k) => {
       const f = this.by.get(r.id);
       if (!f) return;
-      const s = k ? 1 : -1;
-      f.x = p.x + Math.sin(ry) * SITZ * s;
+      const s = k && !gast ? 1 : -1, quer = gast ? (k ? 0.24 : -0.24) : 0;
+      f.x = p.x + Math.sin(ry) * SITZ * s + Math.cos(ry) * quer;
       f.y = p.y + BODEN;
-      f.z = p.z + Math.cos(ry) * SITZ * s;
-      f.heading = ry + (k ? Math.PI : 0);
+      f.z = p.z + Math.cos(ry) * SITZ * s - Math.sin(ry) * quer;
+      f.heading = ry + (s > 0 ? Math.PI : 0);
       f.alpha = 1;
       // Steht die Bahn, werden die Brote ausgepackt.
       f.hold = dark ? 'lebkuchen' : r.hold;

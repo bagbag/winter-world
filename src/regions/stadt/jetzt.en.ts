@@ -12,5 +12,6 @@ export default {
   'Es regnet Sternschnuppen': 'It’s raining shooting stars',
   'Ein ganzes Viertel feiert seine Päckchen': 'A whole neighbourhood is celebrating its parcels',
   'Der Fuchs schleicht durch den Schnee': 'The fox is creeping through the snow',
+  'Der Heißluftballon ist unterwegs. Flieg mit': 'The hot-air balloon is out. Fly along',
   'Auf dem Markt wird musiziert': 'There’s music at the market',
 } satisfies Texte;

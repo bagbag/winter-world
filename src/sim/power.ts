@@ -72,17 +72,23 @@ export class Power {
         p.x = out[0];
         p.z = out[1];
         p.visible = true;
-        const at: [number, number] = [t.x + Math.sin(t.ry) * 1.5, t.z + Math.cos(t.ry) * 1.5];
-        yield* this.w.people.line(p, [at], 2.6);
-        p.heading = t.ry + Math.PI;
-        p.pose = 'arbeit';
+        const s = Math.sin(t.ry), co = Math.cos(t.ry), before = (x: number, z: number): [number, number] => [t.x + x * co + z * s, t.z - x * s + z * co];
+        // Vor dem Hebel neben der Tür, eine Armlänge entfernt
+        yield* this.w.people.line(p, [before(0.4, 1.7), before(0.86, 1.24)], 2.6);
+        p.heading = p.goal = t.ry + Math.PI;
+        p.pose = 'hebel';
         this.working = q;
         c.note = `repariert das Netz: ${QUARTERS[q]}`;
-        yield* this.w.wait(2.6);
-        this.working = -1;
+        // Greift hoch, hält kurz, zieht. Erst dann kommt das Licht, und sie freut sich.
+        yield* this.w.wait(1.02);
         this.repair(q);
+        yield* this.w.wait(0.5);
+        // Stolz zur Stadt gewandt, in der es gerade hell wird
+        p.goal = t.ry;
+        yield* this.w.wait(1.7);
+        this.working = -1;
         p.pose = 'steh';
-        yield* this.w.wait(0.6);
+        yield* this.w.wait(0.2);
         yield* this.w.people.line(p, [out], 2.4);
         p.visible = false;
       }

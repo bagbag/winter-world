@@ -1,11 +1,13 @@
+import { Gastmaus } from './gastmaus.ts';
 import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
 import { pose } from '../core/path.ts';
-import { AUFTRITTE, KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwarte/index.ts';
+import { AUFTRITTE, type Auftritt, KATZENPLATZ, Katze, bank, besuch, katzeImFilm } from '../regions/klemmenau/katzenwarte/index.ts';
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
 import { ANTWORT, ANTWORT_JE, FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
+import { Events } from '../sim/events.ts';
 import { griff } from '../sim/griffe.ts';
 import { besuchsart } from '../sim/stories/katze.ts';
 import type { World } from '../sim/world.ts';
@@ -14,6 +16,7 @@ import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
 import { U, matStatic, sign } from './material.ts';
 import { buildParlor, lightParlor, roomMaterial } from './parlor.ts';
+import { Taschentuch } from './taschentuch.ts';
 import { hatch, plainSides, plasterBack } from './table/carcass.ts';
 import { Prints, printed } from './table/prints.ts';
 import { graded } from './tiles.ts';
@@ -42,6 +45,8 @@ export class Room {
   /** Weniger Bewegung: Die Katze erschrickt nur ein wenig. */
   calm = false;
   private stars: THREE.Points;
+  private bench: THREE.Mesh;
+  private tuch: Taschentuch;
   private desk = new THREE.Group();
   /** Klappe in der Rückseite des Gipsgebirges */
   private door = new THREE.Group();
@@ -93,7 +98,7 @@ export class Room {
     const door = hatch();
     this.door.position.set(...door.at);
     this.door.add(new THREE.Mesh(door.geo.build(), roomMaterial()), new THREE.Mesh(door.prints.geometry(), sheet));
-    this.group.add(this.door);
+    this.group.add(this.door, this.maus.mesh);
     const m = new THREE.Mesh(g.build(), roomMaterial());
     this.group.add(m);
 
@@ -152,13 +157,15 @@ export class Room {
     this.cat = new Katze(quality);
     const seat = new Geo();
     bank(seat);
-    const bench = new THREE.Mesh(seat.build(), roomMaterial(1, 1));
-    for (const o of [this.cat.group, bench]) {
+    this.bench = new THREE.Mesh(seat.build(), roomMaterial(1, 1));
+    for (const o of [this.cat.group, this.bench]) {
       o.position.set(...KATZENPLATZ.at);
       o.rotation.y = KATZENPLATZ.ry;
       this.group.add(o);
     }
     this.cat.group.visible = false;
+    this.tuch = new Taschentuch(this.cat);
+    this.group.add(this.tuch.group);
   }
 
   /** Zimmer an Tageszeit und Wetter anpassen */
@@ -166,6 +173,7 @@ export class Room {
     lightParlor(m, snowfall, hour);
   }
   private o = pose();
+  private readonly maus = new Gastmaus(roomMaterial());
   update(w: World, dt: number, camera: THREE.Vector3): void {
     const stand = pult.pose(w);
     for (const [part, o] of this.moving) setPose(o, part, stand[part.name]);
@@ -175,9 +183,24 @@ export class Room {
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);
-    const { auftritt } = w.events, kurz = auftritt && AUFTRITTE[auftritt.was], platz = auftritt && kurz ? kurz.platz(auftritt.t) : { ...KATZENPLATZ, licht: [-1, 0] as const };
-    this.cat.stelle(platz.at, platz.ry, platz.licht, !!kurz);
+    const ballon = Events.balloon(w.hour);
+    this.maus.update(w, this.calm);
+    // Im Film führt die Regie die Katze. Ihre Bank kommt mit.
+    const film = katzeImFilm(w, this.calm), sitz = film ?? KATZENPLATZ;
+    this.bench.position.set(...sitz.at);
+    this.bench.rotation.y = sitz.ry;
+    if (film) {
+      this.cat.nah = Math.hypot(camera.x - film.at[0], camera.y - film.at[1] - 19, camera.z - film.at[2]) < 15;
+      this.cat.stelle(film.at, film.ry, film.licht, true);
+      this.cat.update(film.stand, w.time, {}, camera);
+      this.tuch.update(w, this.calm);
+      return;
+    }
+    this.cat.nah = false;
+    this.tuch.update(w, this.calm);
+    const { auftritt } = w.events, kurz: Auftritt | null = auftritt && AUFTRITTE[auftritt.was], platz: ReturnType<Auftritt['platz']> = auftritt && kurz ? kurz.platz(auftritt.t) : { ...KATZENPLATZ, licht: [-1, 0] };
+    this.cat.stelle(platz.at, platz.ry, platz.licht, !!kurz, platz.dunkel);
     const da = auftritt && kurz ? kurz.stand(auftritt.t) : besuch(t, besuchsart(w));
-    this.cat.update(da && this.calm ? { ...da, schreck: da.schreck * 0.3 } : da, w.time, { zug: [this.o.x, 1, this.o.z], pult: this.panel.toArray(), baum: [-12, 6, 5], zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
+    this.cat.update(da && this.calm ? { ...da, schreck: da.schreck * 0.3 } : da, w.time, { zug: [this.o.x, 1, this.o.z], pult: this.panel.toArray(), maus: this.maus.mesh.position.toArray(), baum: [-12, 6, 5], ballon: [ballon.x, ballon.y, ballon.z], zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
   }
 }

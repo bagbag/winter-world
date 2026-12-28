@@ -60,6 +60,8 @@ const tippen: Haltung = {
   ...schauen,
   brust: [2.4, 11.8, -9.6], kopf: [3.4, 20.4, -2.6], dreh: [0.26, 0.55, 0.1], pl: HEBEL, pd: [-0.1, 0.35, 0, -0.08], sonst: [0, 0.4, 0],
 };
+/** Die Pfote hängt in der Luft über dem Pult. */
+const zögern: Haltung = { ...tippen, brust: [1.6, 12, -10.2], kopf: [2.4, 20.8, -3.4], dreh: [0.2, 0.62, 0.16], pl: [HEBEL[0] - 1.6, HEBEL[1] + 5.4, HEBEL[2] - 1.4], pd: [0.35, 0.3, 0, -0.08] };
 const schlafen: Haltung = {
   hüfte: [1.4, -2.3, -22.5], rücken: [2, 0.4, -15.5], brust: [0.7, 1.7, -8.6], kopf: [0.6, 8.5, -0.2], dreh: [0.14, 0.2, 0.17],
   pl: [3.9, 0, 4.1], pr: [-2.7, 0, 4], pd: [0, -0.42, 0, 0.36], hl: [8, BANK, -15.5], hr: [-7, BANK, -16],
@@ -91,11 +93,15 @@ const schleichen: Haltung = {
   pl: [3, BANK, -8.4], pr: [-3, BANK, -8.4], pd: [0, 0, 0, 0], hl: [3.8, BANK, -28.5], hr: [-3.8, BANK, -28.5],
   schwanz: [3.14, 0.75, 3.14, 1.35, 3.14, 1.2, 0, 1.1], miene: [0.05, 0, 0, 0.08], sonst: [-Math.PI / 2, 0.5, 1],
 };
-export const HALTUNG = { schauen, ducken, pfote, tippen, schlafen, strecken, gähnen, lecken, wischen, fressen, schleichen } as const;
+/** Eine Pfote in der Luft, nach oben gestreckt */
+const pfoteHoch: Haltung = { ...schauen, brust: [0.6, 12.4, -10.8], pl: [3.4, 15, 6], pd: [-0.7, 0, 0, -0.08], sonst: [0, 0.9, 0] };
+/** Vom Boden aus: Nur eine Pfote reicht über die Kante und tastet. */
+const angeln: Haltung = { ...ducken, brust: [0.6, 1.6, -5.4], schwanz: [3.1, -0.9, 2.9, -1, 2.7, -0.8, 2.5, -0.6], kopf: [-3, 1.6, -1.4], pl: [4.6, 9.6, 5.4], pd: [0.1, 0.1, 0, 0], sonst: [0, 0.3, 0] };
+export const HALTUNG = { angeln, pfoteHoch, schauen, ducken, pfote, zögern, tippen, schlafen, strecken, gähnen, lecken, wischen, fressen, schleichen } as const;
 export type HaltungName = keyof typeof HALTUNG;
 
 /* ---------------------------------------------------------------- Stand */
-export type Ziel = 'zug' | 'pult' | 'baum' | 'zuschauer';
+export type Ziel = 'zug' | 'pult' | 'maus' | 'ballon' | 'baum' | 'zuschauer';
 /** Alles, was die Katze zum Zeichnen braucht. Allein aus der Zeit berechnet, jeder Augenblick ist direkt anspringbar. */
 export type Katzenstand = {
   readonly haltung: Haltung;
@@ -108,6 +114,12 @@ export type Katzenstand = {
   readonly schreck: number;
   /** Geht auf dem schmalen Rahmen: Unter dem Leib liegt keine Fläche für einen Schatten. */
   readonly schmal?: boolean;
+  /** 0…1: beide Pupillen zur Nase */
+  readonly schiel?: number;
+  /** 0…1: Augen fest zugekniffen */
+  readonly kneif?: number;
+  /** 0…1: Ellbogen hängen, statt zur Seite zu stehen */
+  readonly ellbogen?: number;
 };
 
 const mix = (a: readonly number[], b: readonly number[], t: number): number[] => a.map((v, i) => lerp(v, b[i]!, t));
@@ -172,14 +184,15 @@ type Schritt = readonly [ab: number, was: Tun, blende: number];
 type Blick = readonly [ab: number, ziel: Ziel | null, blende: number];
 /** Von hier kommt sie auf die Bank, dorthin geht sie. */
 const WEIT = 34, HOCH = -46;
-type Ablauf = { readonly dauer: number; readonly da: number; readonly fort: number; readonly schritte: readonly Schritt[]; readonly blicke: readonly Blick[]; readonly blinzeln: readonly number[]; readonly schreck: number };
+export type Ablauf = { readonly dauer: number; readonly da: number; readonly fort: number; readonly schritte: readonly Schritt[]; readonly blicke: readonly Blick[]; readonly blinzeln: readonly number[]; readonly schreck: number };
 /** Abläufe aus G9. In der Abwehr und beim Spielen tippt sie bei 15 s auf das Pult, `schreck` ist dieser Augenblick. Nach dem Spielen duckt sie sich und schaut schuldbewusst. */
 export const BESUCH: Readonly<Record<'abwehr' | 'annäherung' | 'verspielt' | 'freundschaft', Ablauf>> = {
   abwehr: {
-    dauer: 34, da: 4.6, fort: 28,
-    schritte: [[0, 'schleichen', 0], [4.2, 'ducken', 1.5], [7.2, 'schauen', 1.8], [12, 'tippen', 2], [16.8, 'schauen', 1.6], [26.4, 'schleichen', 2]],
-    blicke: [[5, 'zug', 1], [11.4, 'pult', 1], [17.4, 'baum', 0.8], [19.6, 'zuschauer', 1.2], [26, null, 0.8]],
-    blinzeln: [21.6], schreck: 15,
+    // Neben dem Pult lugt die Maus hervor (sim/maus.ts). Die Pfote zögert, bis sie fort ist, und trifft dann nur den Hebel.
+    dauer: 38, da: 4.6, fort: 32,
+    schritte: [[0, 'schleichen', 0], [4.2, 'ducken', 1.5], [7.2, 'schauen', 1.8], [13, 'zögern', 2.2], [16, 'tippen', 2], [20.8, 'schauen', 1.6], [30.4, 'schleichen', 2]],
+    blicke: [[5, 'zug', 1], [9.6, 'maus', 0.7], [15.9, 'pult', 0.8], [21.4, 'baum', 0.8], [23.6, 'zuschauer', 1.2], [30, null, 0.8]],
+    blinzeln: [8, 25.6], schreck: 19,
   },
   annäherung: {
     dauer: 62, da: 4.6, fort: 56,
@@ -203,8 +216,9 @@ export const BESUCH: Readonly<Record<'abwehr' | 'annäherung' | 'verspielt' | 'f
 export type Besuchsart = keyof typeof BESUCH;
 
 /** Stand der Katze `t` Sekunden nach Beginn. `null`, solange niemand da ist. */
-export function besuch(t: number, art: Besuchsart): Katzenstand | null {
-  const b = BESUCH[art];
+export const besuch = (t: number, art: Besuchsart): Katzenstand | null => nachAblauf(BESUCH[art], t);
+/** Dasselbe für jeden anderen Ablauf, auch für die kurzen Auftritte */
+export function nachAblauf(b: Ablauf, t: number): Katzenstand | null {
   if (t < 0 || t >= b.dauer) return null;
   const i = b.schritte.findLastIndex(([ab]) => t >= ab), [ab, was, blende] = b.schritte[i]!, vor = b.schritte[i - 1];
   let h = halten(was, t - ab - blende);

@@ -11,13 +11,13 @@ const creek = new Path(CREEK), ribbon = new Path(RIBBON);
 export type Pad = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly rx: number; readonly rz: number; readonly y: number; readonly soft: number };
 const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y: number, soft = 8): Pad => ({ region, x, z, rx, rz, y, soft });
 export const pads: readonly Pad[] = [
-  pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
+  pad('streichholzwald', -155.2, -12, 4.6, 5.6, 3.2, 4), pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
   pad('buecherkuppen', -194, -164.5, 13, 7, 1.5, 5),
   pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', -8, -117.2, 11.5, 5.2, 2.9, 5), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
   // Ebener Gipfel unter der Salzlampe: Ihr Holzfuß steht frei, kein Grat schneidet ihn.
   pad('gipsgebirge', 86, -206, 7.5, 6.5, 40, 5),
   pad('gipsgebirge', 31.5, -157, 5.5, 5.5, 8, 5), pad('gipsgebirge', 1.2, -193.1, 7.8, 5.9, 38.8, 5), pad('gipsgebirge', 150, -171.5, 6.5, 7, 9, 5),
-  pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 253, -152, 24, 7, 0), pad('glutwinkel', 304, -170, 30, 26, 0), pad('glutwinkel', 347, -148, 20, 16, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 293.5, -125.5, 4.5, 7.5, 0, 5), pad('glutwinkel', 345, -200, 9, 8, 0.6),
+  pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 219.5, -118.5, 7, 5.2, 0.7, 4), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 253, -152, 24, 7, 0), pad('glutwinkel', 304, -170, 30, 26, 0), pad('glutwinkel', 347, -148, 20, 16, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 293.5, -125.5, 4.5, 7.5, 0, 5), pad('glutwinkel', 345, -200, 9, 8, 0.6),
   pad('wollweiden', -218, 108, 10, 8, 0, 22), pad('wollweiden', -236, 135.5, 21, 16.5, 0), pad('wollweiden', -174, 125, 24, 9, 1), pad('wollweiden', -139, 141, 5, 6.5, 0), pad('wollweiden', -262, 174, 29, 15.5, 0.5, 16),
   pad('wollweiden', -325, 184, 7, 7, 3.5, 6), pad('wollweiden', -305, 192, 5.5, 5.5, 2, 6), pad('wollweiden', -290, 186, 5, 5, 0.5, 6), pad('wollweiden', -200, 178.4, 3, 9.5, 2),
   // Die Baufläche am Mühlenufer reicht über die Grenze, sonst klafft dort eine Stufe. Dahinter die Böschung unter dem Mehlsteg.

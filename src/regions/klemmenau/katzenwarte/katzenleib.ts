@@ -57,7 +57,7 @@ const rumpf: Teil = {
     d = smin(d, ellipsoid(ax - 3.9, y + 1, z - 20, 2.7, 4.6, 4), 2.5);
     return smin(d, ellipsoid(x, y - 0.2, z - 24, 4.9, 5, 4.6), 4);
   },
-  von: [-8.6, -9.2, -4.6], bis: [8.6, 8, 32.8], raster: 1,
+  von: [-9.8, -9.2, -4.6], bis: [9.8, 8.8, 32.8], raster: 1,
   farbe: (x, y, z) => {
     const s = Math.sin(z * 0.98 + Math.abs(x) * 0.42 + noise2(z * 0.3 + 5, y * 0.3 + 9) * 3.2);
     const flanke = smooth(-6, -1, y), aal = smooth(1.5, 0.5, Math.abs(x)) * smooth(3, 5, y);
@@ -151,9 +151,9 @@ const ohr = (s: 1 | -1): Teil => ({
     return Math.max(kegel, -Math.max((Math.hypot(x, (z - 0.95) * 1.25) - r * 0.76) * 0.8, y - 4.5));
   },
   von: [-3.3, -1.6, -2.7], bis: [3.3, 5.8, 2.7], raster: 0.36,
-  farbe: (x, y, z) => (innen(x, y, z) ? c.copy(ROSA).lerp(CREME, smooth(0.9, 1.9, Math.abs(x)) * 0.8 + smooth(1.4, 0, y) * 0.6) : tiger(smooth(2.6, 4.8, y) * 0.75)),
+  farbe: (x, y, z) => (innen(x, y, z) ? c.copy(ROSA).lerp(CREME, smooth(0.9, 1.9, Math.abs(x)) * smooth(0, 1.4, y) * 0.8) : tiger(smooth(2.6, 4.8, y) * 0.75)),
   strich: (x) => [x * 0.35, 1, 0.25],
-  länge: (x, y, z) => (innen(x, y, z) ? 0.12 + smooth(0.8, 1.7, Math.abs(x)) * smooth(4.4, 2, y) * 0.8 + smooth(1.6, 0, y) * 0.7 : 0.34),
+  länge: (x, y, z) => (innen(x, y, z) ? 0.12 + smooth(0.8, 1.7, Math.abs(x)) * smooth(4.4, 2, y) * smooth(-0.2, 1.4, y) * 0.8 : 0.34),
   hält: () => [[s > 0 ? 'ohrL' : 'ohrR', 1]],
 });
 const innen = (x: number, y: number, z: number): boolean => z > -0.35 && Math.hypot(x, (z - 0.95) * 1.25) < 2.55 * (1 - clamp(y / 5.1)) ** 0.86 * 0.76 + 0.24 && y < 4.7;
@@ -178,7 +178,7 @@ const arm = (s: 1 | -1): Teil => {
       const ballen = y < sohle + 0.3 && (Math.hypot(x / 1.15, (z - ARM.vor + 0.7) / 0.95) < 1 || [-1.5, -0.52, 0.52, 1.5].some((t) => Math.hypot(x - t, z - ARM.vor - 1.6 + Math.abs(t) * 0.42) < 0.46));
       if (ballen) return c.copy(ROSA);
       const rille = Math.min(Math.abs(x), Math.abs(Math.abs(x) - 1.02));
-      if (y < H - 0.6 && z > ARM.vor + 0.9 - Math.abs(x) * 0.42 && rille < 0.24) return c.copy(CREME).lerp(STREIF, 0.42);
+      if (y < H - 0.6 && z > ARM.vor + 0.9 - Math.abs(x) * 0.42 && rille < 0.26) return c.copy(CREME).lerp(STREIF, 0.62);
       return tiger(smooth(0.25, 0.8, Math.sin(y * 1.75 + noise2(x * 0.6 + 3, y * 0.4) * 2.4)) * smooth(-16.5, -14, y) * 0.8).lerp(CREME, smooth(-14.2, -16, y + Math.sin(x * 1.3 + z) * 0.4));
     },
     strich: (_x, _y, z) => [0, -1, z > 1.6 ? 0.8 : 0],

@@ -79,6 +79,12 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     for (let k = 0; k < 5; k++) g.box(0.15 - (k === 4 ? 0.06 : 0), 0.01, 0.006, k === 4 ? -0.03 : 0, 0.755 - k * 0.034, 0.336 - k * 0.029, 0x35506b, { rx: 0.7 });
     g.ball(0.02, 0, 0.665, 0.292, 0xc8352b, { sz: 0.4, rx: 0.7 }, 6);
   }),
+  // Weiß mit rotem Rand, hängt an einem Zipfel über Eck herunter
+  taschentuch: R((g) => g.at(0, 0.01, 0.03, Math.PI / 2, () => {
+    const l = 0.24, o = { rz: Math.PI / 4 }, m = -l * Math.SQRT1_2;
+    g.box(l, l, 0.006, 0, m - l / 2, 0, PAPER, o);
+    for (const s of [-1, 1]) for (const [x, y] of [[s * 0.43, 0], [0, s * 0.43]] as const) g.box(x ? 0.012 : l * 0.86, x ? l * 0.86 : 0.012, 0.009, ((x - y) * l) * Math.SQRT1_2, m + (x + y) * l * Math.SQRT1_2 - (x ? l * 0.43 : 0.006), 0, 0xc8352b, o);
+  })),
   buch: C((g) => book(g, 0.665, 0.275, 0x7a2b2b)),
   noten: C((g) => {
     book(g, 0.665, 0.275, 0x2f5f4a);

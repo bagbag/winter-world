@@ -7,9 +7,12 @@ import { Sound } from '../src/audio.ts';
 import { impulse, mumble, persona } from '../src/audio/dsp.ts';
 import { hear, type Ear, type Heard } from '../src/audio/hearing.ts';
 import { KINDS } from '../src/audio/kinds.ts';
-import { townVenues } from '../src/audio/music.ts';
+import { Conductor, townVenues } from '../src/audio/music.ts';
+import type { Scape } from '../src/audio/scape.ts';
 import { PIECES, arrange, parseChords, parseNotes } from '../src/audio/scores.ts';
 import { SOURCES, TAKES, type Take } from '../src/audio/takes.ts';
+import type { PlaceId } from '../src/contract.ts';
+import { makeRng } from '../src/core/math.ts';
 import { plans } from '../src/regions/all-plans.ts';
 import { sounds as heard } from '../src/regions/all-sounds.ts';
 import type { SoundPlan } from '../src/regions/contract.ts';
@@ -68,6 +71,43 @@ test('jeder Musikort hat etwas zu spielen', () => {
     for (const r of v.records ?? []) assert.ok((TAKES[r] as Take).piece && (TAKES[r] as Take).title, `${v.id}: ${r}`);
     assert.ok(v.records?.length || PIECES.some((p) => v.play && v.feels?.includes(p.feel)), v.id);
   }
+});
+
+test('wer in der Kirche sitzt, hört gleich die Orgel, auch wenn sonst Pause ist, und danach wieder nicht', () => {
+  const w = new World(), strip = new Proxy({}, { get: () => () => {} }), offen = new Set<object>();
+  w.hour = 14;
+  const scape = {
+    regie: null, platz: null as PlaceId | null, far: 0, loud: () => 0.3, offGaze: () => 0,
+    kit: { rng: makeRng(3), bank: { take: () => [{}] } },
+    open: () => { const v = { strip, gain: 1 }; offen.add(v); return v; },
+    roomVoice: () => { const v = { strip, gain: 1 }; offen.add(v); return v; },
+    close: (v: object) => void offen.delete(v),
+  };
+  const c = new Conductor(scape as unknown as Scape, townVenues().filter((v) => v.id === 'kirche'));
+  let t = 0, orgel = 0;
+  const lauf = (sec: number): void => {
+    for (const bis = t + sec; t < bis; t += 0.05) {
+      c.tick(w, t, t + 0.26, 0.05);
+      if (c.now?.venue === 'kirche') orgel += 0.05;
+    }
+  };
+  lauf(3);
+  assert.equal(orgel, 0);
+  scape.platz = 'ort:kirche';
+  lauf(3);
+  assert.equal(c.now?.venue, 'kirche');
+  lauf(300);
+  assert.ok(orgel > 0.7 * 303, `${orgel} s Orgel`);
+  scape.platz = null;
+  lauf(4);
+  assert.notEqual(c.now?.venue, 'kirche');
+  // Glocken gehen vor.
+  c.hush(t + 10);
+  scape.platz = 'ort:kirche';
+  lauf(9);
+  assert.equal(c.now, null);
+  lauf(3);
+  assert.equal((c.now as { venue: string } | null)?.venue, 'kirche');
 });
 
 test('Gehör: stetig, an der Reichweite genau still, Seite stimmt', () => {

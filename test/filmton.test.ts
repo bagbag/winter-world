@@ -57,7 +57,7 @@ test('auf der Rutsche geht es abwärts, bis zum Grundton', () => {
 });
 
 test('jeder gerechnete Laut ist endlich, ausgesteuert und endet bei null', () => {
-  const arten: Record<Laut, true> = { seufzer: true, gähnen: true, schnarchen: true, fiepen: true, quietschen: true, plopp: true, pinsel: true };
+  const arten: Record<Laut, true> = { seufzer: true, gähnen: true, schnarchen: true, fiepen: true, quietschen: true, plopp: true, pinsel: true, flügel: true };
   for (const [art, d] of [...(Object.keys(arten) as Laut[]).map((a) => [a, laut(24000, a)] as const), ['summen', summen(24000, [[0, 0.5, 262], [0.5, 1, 349]])] as const]) {
     const p = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     assert.ok(d.every(Number.isFinite) && p > 0.3 && p <= 1 && Math.abs(d.at(-1)!) < 0.002, art);

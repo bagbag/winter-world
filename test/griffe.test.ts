@@ -82,6 +82,10 @@ test('was der Hauptschalter ausknipst, schaltet Ohmke auch nachts wieder ein', (
   assert.ok(port.ask({ kind: 'berühren', thing: 'ding:hauptschalter' }).ok);
   lauf(w, 2);
   assert.ok(w.power.level[EIGEN]! < 0.1, 'es ist nicht dunkel');
+  // Der Griff ruht längst wieder, das Licht fehlt noch: Dann behauptet er nicht, er hätte es gerade gelöscht.
+  lauf(w, 4);
+  assert.equal(griff(w, 'ding:hauptschalter').seit, Infinity);
+  assert.match(port.ask({ kind: 'berühren', thing: 'ding:hauptschalter' }).text ?? '', /schon dunkel/);
   let t = 0;
   while (w.power.failed[EIGEN] && t++ < 240) lauf(w, 1);
   assert.ok(t < 240, 'niemand repariert');

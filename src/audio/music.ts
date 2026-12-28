@@ -1,4 +1,5 @@
 import { clamp } from '../core/math.ts';
+import type { PlaceId } from '../contract.ts';
 import type { World } from '../sim/world.ts';
 import { MARKET, houses } from '../world/layout.ts';
 import type { SoundSource } from './kinds.ts';
@@ -18,6 +19,8 @@ export type Venue = Pick<SoundSource, 'id' | 'at' | 'reach' | 'near' | 'gain'> &
   feels?: readonly Feel[];
   /** Wird hier gerade musiziert? */
   when: (w: World) => boolean;
+  /** Sitzt der Zuschauer an diesem Ort, wird für ihn gespielt: gleich, zu jeder Stunde und mit kurzen Pausen. */
+  platz?: PlaceId;
   /** Mechanischer Antrieb 0…1 für `records`: Tempo und Tonhöhe hängen daran. Ohne Angabe spielen Menschen. */
   spin?: (w: World) => number;
   /** Pause zwischen zwei Stücken in Sekunden */
@@ -35,12 +38,14 @@ export function townVenues(): Venue[] {
     { id: 'karussell', at: [MARKET.carousel.x, 2, MARKET.carousel.z], near: 9, reach: 62, gain: 0.62, records: DISCS, rest: [22, 50], when: (w) => w.market.carousel.phase === 'fahrt' && w.power.level[2]! > 0.5, spin: (w) => (w.power.level[2]! > 0.3 ? clamp(w.market.carousel.v / 0.55) : 0) },
     { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], when: (w) => w.market.music === 'bläser' },
     { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: (w) => w.market.music === 'chor' },
-    { id: 'kirche', at: (_, out) => void Object.assign(out, { x: -22, y: 4, z: -18, muffle: 0.3 }), near: 13, reach: 62, gain: 0.62, play: 'orgel', feels: ['choral'], rest: [40, 90], when: (w) => (w.hour > 9 && w.hour < 10.6) || (w.hour > 17 && w.hour < 18.4) || w.hour > 22.6 },
+    { id: 'kirche', at: (_, out) => void Object.assign(out, { x: -22, y: 4, z: -18, muffle: 0.3 }), near: 13, reach: 62, gain: 0.62, play: 'orgel', feels: ['choral'], rest: [40, 90], platz: 'ort:kirche', when: (w) => (w.hour > 9 && w.hour < 10.6) || (w.hour > 17 && w.hour < 18.4) || w.hour > 22.6 },
     ...(alm ? [{ id: 'alm', at: [64, 12.5, -26] as const, near: 9, reach: 48, gain: 0.66, play: 'saiten' as const, feels: ['lied', 'tanz', 'nacht'] as const, rest: [45, 100] as const, when: (w: World) => w.hour > 11 && w.hour < 22 }] : []),
   ];
 }
 /** Das Radio im Bastelzimmer spielt, wenn sonst niemand spielt. */
 const STUBE: Venue = { id: 'stube', at: [0, 0, 0], reach: 1, gain: 0.09, play: 'stabspiel', records: PIANO, rest: [45, 110], when: () => true };
+/** Solange jemand eigens zum Zuhören dasitzt: Pausen, und wie viel voller es drinnen klingt */
+const PAUSE = [4, 9] as const, VOLL = 2.4;
 const feelsAt = (h: number): readonly Feel[] => (h >= 21.5 || h < 5.5 ? ['nacht'] : h < 9 ? ['lied', 'nacht'] : h < 16.5 ? ['lied', 'tanz'] : ['lied', 'choral', 'tanz']);
 
 const TAPES: Record<Instrument, readonly TakeName[]> = { orgel: ['orgel', 'pedal'], bläser: ['trompete', 'waldhorn', 'tuba'], saiten: ['psalter', 'harfe'], stabspiel: ['klangstab', 'harfe'] };
@@ -83,6 +88,9 @@ export class Conductor {
   private bpm = 80;
   private key = 0;
   private free = -1;
+  /** So lange haben Glocken und andere Hauptsachen Vorrang. */
+  private still = -1;
+  private platz: PlaceId | null = null;
   private clock = 0;
   private recent: string[] = [];
 
@@ -92,6 +100,7 @@ export class Conductor {
   }
   /** Glocken und andere Hauptsachen haben Vorrang. */
   hush(until: number): void {
+    this.still = Math.max(this.still, until);
     this.free = Math.max(this.free, until);
   }
   /** Sofort das nächste Stück, etwa wenn jemand das Karussell aufzieht. */
@@ -103,7 +112,25 @@ export class Conductor {
     if (this.voice) this.scape.close(this.voice, tc, later);
     this.voice = this.now = this.reel = this.piece = this.next = null;
   }
+  private hier(v: Venue): boolean {
+    return v.platz !== undefined && v.platz === this.scape.platz;
+  }
+  private spielt(v: Venue, w: World): boolean {
+    return this.hier(v) || v.when(w);
+  }
+  /** Wer sich eben irgendwo hingesetzt hat, wo Musik gemacht wird, wartet nicht lange darauf. */
+  private setze(now: number): void {
+    const { platz } = this.scape;
+    if (platz === this.platz) return;
+    this.platz = platz;
+    const v = this.venues.find((q) => this.hier(q));
+    if (!v || (this.voice && this.venue === v)) return;
+    this.stop(0.6);
+    this.free = Math.max(this.still, now + 1.2);
+  }
   private choose(w: World): Venue {
+    const eigens = this.venues.find((v) => this.hier(v));
+    if (eigens) return eigens;
     let best = STUBE, loud = 0.03;
     for (const v of this.venues) {
       if (!v.when(w)) continue;
@@ -138,7 +165,7 @@ export class Conductor {
       return;
     }
     this.next = null;
-    if (v !== STUBE && !v.when(w)) return;
+    if (v !== STUBE && !this.spielt(v, w)) return;
     const voice = v === STUBE ? this.scape.roomVoice(0.05, -0.25, 5200, 0.4, 'stube') : this.scape.open({ at: v.at, near: v.near ?? 10, reach: v.reach, gain: v.gain ?? 1 }, 'musik');
     if (!voice) return;
     this.voice = voice;
@@ -171,6 +198,7 @@ export class Conductor {
     if (this.free < 0) this.free = now + 4;
     // In einer Folge kommt die Musik von der Regie.
     if (this.scape.regie) return this.stop(0.2);
+    this.setze(now);
     if (!this.voice) {
       if (now < this.free) return;
       if (this.next) this.begin(w);
@@ -178,10 +206,11 @@ export class Conductor {
       return;
     }
     const v = this.venue, rng = this.scape.kit.rng;
+    if (v.platz) this.voice.gain = (v.gain ?? 1) * (this.hier(v) ? VOLL : 1);
     // Schwungrad: läuft in Sekunden aus und wieder an, der Strom ist viel schneller weg
     const want = v.spin ? v.spin(w) : 1;
     this.spin += (want - this.spin) * Math.min(1, dt * (want < this.spin ? 0.75 : 1.6));
-    const heard = v === STUBE || this.scape.loud(v) > 0.012, on = v.spin ? this.spin > 0.03 : v.when(w);
+    const heard = v === STUBE || this.scape.loud(v) > 0.012, on = v.spin ? this.spin > 0.03 : this.spielt(v, w);
     this.idle = heard && on ? 0 : this.idle + dt;
     if (this.idle > (v.spin && heard ? 30 : 2.5)) {
       this.stop(0.9);
@@ -218,6 +247,6 @@ export class Conductor {
   private end(w: World): void {
     const v = this.venue;
     this.stop(0.6, this.reel ? 0 : 3);
-    this.free = this.clock + this.scape.kit.rng.range(...v.rest) * (w.daylight < 0.05 && v === STUBE ? 1.7 : 1);
+    this.free = this.clock + this.scape.kit.rng.range(...(this.hier(v) ? PAUSE : v.rest)) * (w.daylight < 0.05 && v === STUBE ? 1.7 : 1);
   }
 }

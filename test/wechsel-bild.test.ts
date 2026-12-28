@@ -5,6 +5,7 @@ import { eigene, fremde } from './wechsel-welt.ts';
 
 const { Rolling } = await import('../src/view/rolling/fleet.ts');
 const { FolkView } = await import('../src/view/folk/folk.ts');
+const { outfitOf } = await import('../src/view/folk/outfit.ts');
 const own = eigene().finish(), film = fremde().finish();
 
 test('Züge und Autos stehen nach einem Wechsel, wo sie in der neuen Welt sind', () => {
@@ -25,7 +26,7 @@ test('Figuren gehen mit in die andere Welt, statt neu dazuzukommen', () => {
   const zahl = (): number => (v as unknown as { tracks: Map<object, unknown> }).tracks.size;
   own.people.list.forEach((p, i) => {
     const q = film.people.list[i]!;
-    assert.deepEqual([q.name, q.coat, q.hat, q.kind, q.size, q.id, !!q.pet], [p.name, p.coat, p.hat, p.kind, p.size, i, !!p.pet]);
+    assert.deepEqual([q.name, q.coat, q.kind, q.size, q.id, !!q.pet], [p.name, p.coat, p.kind, p.size, i, !!p.pet]);
   });
   // Alle zeigen, damit jeder eine Figur hat.
   for (const w of [own, film]) for (const p of w.people.list) p.alpha = 1;
@@ -34,4 +35,22 @@ test('Figuren gehen mit in die andere Welt, statt neu dazuzukommen', () => {
   assert.ok(n >= own.people.list.length);
   for (const w of [film, own, film]) v.update(w, [], () => 0, blick);
   assert.equal(zahl(), n);
+});
+
+test('Wer in einer der Welten eine neue Mütze gekauft hat, trägt sie nur dort', () => {
+  const v = new FolkView(), blick = { camera: eye, height: 800 };
+  const i = own.people.list.findIndex((p) => p.name === 'Trödel-Trudi'), a = own.people.list[i]!, b = film.people.list[i]!;
+  a.alpha = b.alpha = 1;
+  a.hat = 0.1;
+  b.hat = 0.6;
+  const farbe = (w: typeof own): number | undefined => {
+    v.update(w, [], () => 0, blick);
+    return (v as unknown as { tracks: Map<object, { outfit: { hatColor?: number } }> }).tracks.get(w.people.list[i]!)!.outfit.hatColor;
+  };
+  const hier = farbe(own), dort = farbe(film);
+  assert.equal(hier, outfitOf(a.name, { kid: a.kind === 'kind', coat: a.coat, hat: a.hat }).hatColor);
+  assert.notEqual(hier, dort);
+  assert.equal(farbe(own), hier);
+  b.hat = 0.1;
+  assert.equal(farbe(film), hier);
 });

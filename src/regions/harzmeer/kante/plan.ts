@@ -23,7 +23,7 @@ export const plan: Content = {
     },
     links: [
       { a: 'anfang', b: 'feld' }, { a: 'feld', b: 'tür:duebel' }, { a: 'feld', b: 'papier' }, { a: 'papier', b: 'nest' }, { a: 'nest', b: 'rolle' },
-      { a: 'rolle', b: 'rad' }, { a: 'rad', b: 'ende' }, { a: 'ende', b: 'absatz' }, { a: 'absatz', b: 'tür:kapsel' },
+      { a: 'rolle', b: 'rad' }, { a: 'rad', b: 'ende' }, { a: 'ende', b: 'absatz', mid: [[92.6, Z]] }, { a: 'absatz', b: 'tür:kapsel' },
       { a: 'west', b: 'stecker' }, { a: 'stecker', b: 'stube' }, { a: 'stube', b: 'tür:lager' }, { a: 'stube', b: 'lager' },
     ],
   },

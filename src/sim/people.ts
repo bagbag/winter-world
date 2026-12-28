@@ -21,6 +21,12 @@ import { townHouses } from './homes.ts';
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
   // bindet kniend den Schuh, schaut erschrocken auf und springt hoch, winkt etwas Verlorenem nach, seufzt
   | 'schuh' | 'schreck' | 'nachwink' | 'seufz'
+  // hört im Stehen etwas, das ihm eilt: fährt hoch und dreht sich hin
+  | 'horcht'
+  // zieht am Trafohäuschen den großen Hebel herunter und stemmt dann die Hände in die Hüften
+  | 'hebel'
+  // zeigt mit dem Daumen hinter sich; steckt mit Kopf und Schultern in etwas und sucht
+  | 'daumen' | 'steckt'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'
@@ -30,7 +36,7 @@ const SITS: ReadonlySet<Pose> = new Set(['sitz', 'schlaf', 'gähn', 'strick', 's
 export const seated = (pose: Pose): boolean => SITS.has(pose);
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'wunschbrief' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug' | 'taschentuch';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
@@ -53,6 +59,8 @@ export type Person = {
   senkel: 'offen' | 'zu' | null;
   /** Trägt links ein Windlicht, das ihm ins Gesicht leuchtet. Rechts bleibt `hold`. */
   licht: boolean;
+  /** Winkt mit dem Hut nach und hält ihn, bis er geseufzt hat ('nachwink', 'seufz'). Sonst sitzt er auf dem Kopf. */
+  hutab: boolean;
   /** Zu Besuch hinter dieser Tür (Visits.doors) oder in diesem Fahrzeug, sonst leer. Daheim ist `inside`. */
   within: string; aboard: string;
   /** Wohin er gerade unterwegs ist oder wo er zu Besuch ist, und wo er zuletzt war */
@@ -70,6 +78,10 @@ export type Person = {
 };
 /** `starts`: wann man für jeden Schritt aufbricht. `now`: welcher Schritt gerade gilt, und in welchen Stunden sicher. */
 export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | null; starts: number[] | null; now: { readonly step: number; readonly from: number; readonly to: number } | null };
+/** Ein Hut auf dem Schneemann. `day`: geliehen an diesem Tag. `up`, `down`: Weltzeit, zu der er hinauf- oder hinunterfliegt, sonst null. */
+export type Loan = { readonly p: Person; readonly day: number; readonly up: number | null; down: number | null };
+/** So lange fliegt der Hut, in Sekunden */
+export const FLIGHT = 0.8;
 export type Snowball = { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: Person | null };
 type Script = Generator<number | void, void, void>;
 
@@ -97,7 +109,7 @@ const blocked = ([ax, az]: XZ, [bx, bz]: XZ, k: number): boolean => {
 };
 /** Dasselbe für das Stück bis zum Punkt `i`. Wege ändern sich nicht, deshalb wird jedes nur einmal geprüft. */
 const checked = new WeakMap<readonly XZ[], Map<number, boolean>>();
-const tight = (pts: readonly XZ[], i: number, k: number): boolean => {
+export const tight = (pts: readonly XZ[], i: number, k: number): boolean => {
   let known = checked.get(pts);
   if (!known) checked.set(pts, (known = new Map()));
   // `k` ist kleiner als 1, die Summe also je Stück und Abstand eindeutig.
@@ -132,6 +144,8 @@ export class People {
   fox: Person;
   /** Größe des Schneemanns, 0…1 */
   snowman = 0.3;
+  /** Was der Schneemann gerade geliehen hat. Der Besitzer geht so lange ohne. */
+  hat: Loan | null = null;
   misses = 0;
   eile: Eile = { lage: 'daheim', seit: 0 };
   /** Womit Herr Eilig den nächsten Zug verpasst. null: wie es kommt. */
@@ -249,7 +263,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
-      senkel: null, licht: false, blick: null, gruss: 0, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      senkel: null, licht: false, hutab: false, blick: null, gruss: 0, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -373,6 +387,12 @@ export class People {
           for (;;) {
             // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante oder ein Bau ist, geht er hinterher.
             const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= tight(l.pts, i, OUTER));
+            if (this.w.traffic.amRand(p, l, (b[0] - a[0]) / seg, (b[1] - a[1]) / seg)) {
+              this.queue(p, Math.atan2(b[0] - a[0], b[1] - a[1]));
+              yield;
+              continue;
+            }
+            if (this.waiting.delete(p)) p.pose = 'geh';
             const k = end ? 0 : p.mate && z < 0 ? (inner ? 0.02 : file ? own : OUTER) : own;
             if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(now(), 1.9) : p.mate ? this.abreast(p, p.mate, now(), file ? (inner ? 0.9 : -0.9) : 0) : now())) break;
             if (p.greet > 0) yield* this.wave(p);
@@ -384,7 +404,7 @@ export class People {
                 yield* this.line(p, l.pts.slice(0, i).reverse().map(([x, y]): XZ => [x - nx * k, y - nz * k]), now());
                 return;
               }
-            } else if (talk) p.ready = this.w.time;
+            } else if (talk && !this.w.traffic.quert(p, l)) p.ready = this.w.time;
             yield;
           }
           along += seg;
@@ -545,13 +565,27 @@ export class People {
   }
   private hits: { p: Person; till: number }[] = [];
 
+  /** Nimmt jemanden aus allem heraus, woran er mit anderen hängt. Sein Ablauf muss schon beendet sein. */
+  löse(p: Person): void {
+    this.part(p);
+    this.waiting.delete(p);
+    Object.assign(p, { aim: null, scene: null, within: '', aboard: '', mood: 'ruhig', carry: false });
+  }
+  /** Bricht ab, was jemand gerade tut, und fährt an Ort und Stelle mit `next` fort. Nur für die Regie: Wer an einem Fahrzeug hängt wie Volta, wird von dort weiter gerufen. */
+  übernimm(p: Person, next: Script): void {
+    p.script?.return();
+    this.löse(p);
+    Object.assign(p, { visible: true, inside: false, awake: true, alpha: 1, speed: 0, follow: null, greet: 0, rush: false, licht: false, script: next });
+  }
+  /** Setzt ihn ohne Übergang auf seinen Boden. */
+  erde(p: Person): void {
+    p.y = floorAt(p.x, p.z) + p.lift;
+  }
   /** Bricht ab, was jemand gerade tut, blendet ihn aus und beginnt daheim mit `next`. */
   restart(p: Person, next: Script): void {
     // `return` läuft durch alle finally-Blöcke und gibt Zebrastreifen, Plätze und Schlangen frei.
     p.script?.return();
-    this.part(p);
-    this.waiting.delete(p);
-    Object.assign(p, { aim: null, scene: null, within: '', aboard: '', mood: 'ruhig', carry: false });
+    this.löse(p);
     p.visible = false;
     p.inside = true;
     p.awake = this.between(6.5, 22);
@@ -588,7 +622,8 @@ export class People {
     for (let i = p.id; i < p.id + 9; i++) {
       const a = i * 2.39996, k = r * (0.55 + (i % 3) * 0.25);
       to = [n.x + Math.cos(a) * k, n.z + Math.sin(a) * k * 0.45];
-      if (!this.list.some((q) => q !== p && q.visible && (q.pose !== 'geh' ? Math.hypot(q.x - to[0], q.z - to[1]) : this.heading(q, to)) < 0.4)) break;
+      // Auch der Platz eines anderen, der noch unterwegs ist, bleibt frei.
+      if (!this.visits.standsNear(to[0], to[1], 0.4) && !this.list.some((q) => q !== p && q.visible && (q.pose !== 'geh' ? Math.hypot(q.x - to[0], q.z - to[1]) : this.heading(q, to)) < 0.4)) break;
     }
     // Wer zugleich ankommt, sucht sich einen anderen Platz.
     this.aside.set(p, to);
@@ -722,15 +757,21 @@ export class People {
       yield* this.stay(p, () => !m.letterWho, [b.x, b.z], 'schau');
       m.letterWho = p;
       mine = true;
-      yield* this.line(p, [[b.x - 0.1, 10.4], [b.x - 0.05, b.z - 0.75]], 1.6);
+      yield* this.line(p, [[b.x - 0.1, 10.4], [b.x - 0.05, b.z - 0.66]], 1.6);
       this.eilt('einwurf', 'steckt den Brief in den Wunschkasten. Zeit ist ja genug');
-      yield* this.stay(p, 2.4, [b.x, b.z], 'arbeit');
+      // Hebt ihn an den Schlitz und schiebt ihn langsam hinein. Wer den Ablauf ändert, ändert auch 'wunschbrief' in view/folk.
+      p.goal = 0;
+      p.pose = 'arbeit';
+      yield* this.w.wait(1.9);
       p.hold = 'koffer';
       m.dropped();
       // Nickt dem Kasten zu, bis der Zug pfeift.
       let train = this.atPlatform();
       yield* this.stay(p, () => !!(train = this.atPlatform()) || !this.between(5, 23), [b.x, b.z], 'schau');
       if (train) {
+        this.eilt('schreck', 'hört den Zug');
+        const at = walk[poi.gleis1!]!;
+        yield* this.stay(p, 0.8, [at.x, at.z], 'horcht');
         p.rush = true;
         this.eilt('rennt', `rennt zum Zug „${train.name}“`);
       }
@@ -810,7 +851,7 @@ export class People {
     }
     p.senkel = 'zu';
     while (late && train.state === 'abfahrbereit') yield;
-    if (!halted(train)) return yield* this.miss(p);
+    if (!halted(train)) return yield* this.miss(p, late);
     this.eilt('erwischt', 'ERWISCHT DEN ZUG!');
     this.w.chronicle.log('eilig', this.grace ? 'Weihnachtswunder am Gleis: Der Zug wartete auf Herrn Eilig. Er fuhr eine Runde und weinte ein bisschen.' : 'Sensation: Herr Eilig erreicht den Zug, weil dieser im Dunkeln warten musste. Er wirkte ratlos.', 9);
     yield* this.line(p, [[p.x, 46.3]], 2);
@@ -832,14 +873,17 @@ export class People {
     yield* this.stay(p, 3, [p.x, 38], 'schau');
     p.mood = 'ruhig';
   }
-  private *miss(p: Person): Script {
+  /** `hutab`: winkt mit dem Hut statt mit der Hand */
+  private *miss(p: Person, hutab = false): Script {
     this.misses++;
+    p.hutab = hutab;
     this.eilt('verpasst', `verpasst Zug Nummer ${this.misses}`);
     this.w.chronicle.log('eilig', `Herr Eilig verpasste ${this.misses === 1 ? 'einen Zug' : `seinen ${this.misses}. Zug`}. „Knapp“, sagte er.`, 4);
     const gone: XZ = [p.x + 9, 49];
     yield* this.stay(p, 4, gone, 'nachwink');
     this.eilt('seufzt', 'seufzt');
     yield* this.stay(p, 6, gone, 'seufz');
+    p.hutab = false;
   }
 
   /** Ab und zu versucht es Herr Eilig am Kragenknopf. Nur wenn es die Bank dort gibt, also die Region eingeschaltet ist. */
@@ -993,7 +1037,7 @@ export class People {
   notice(x: number, z: number): void {
     if (this.w.time < this.nextNotice) return;
     const p = this.list
-      .filter((q) => q.visible && q.greetable && q.kind !== 'fuchs' && q.calm <= 0 && q !== this.eilig && (q.pose === 'geh' || q.pose === 'steh' || q.pose === 'schau') && Math.hypot(q.x - x, q.z - z) < 9)
+      .filter((q) => q.visible && q.greetable && q.kind !== 'fuchs' && q.calm <= 0 && q !== this.eilig && (q.pose === 'geh' || q.pose === 'steh' || q.pose === 'schau' || (q.pose === 'sitz' && this.visits.at('stadt/burgruine:stockbrot').includes(q))) && Math.hypot(q.x - x, q.z - z) < 9)
       .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
     if (!p) return;
     p.greet = 3.6;

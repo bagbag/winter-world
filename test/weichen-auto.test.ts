@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s
 import { test } from 'node:test';
 import { weichen } from './weichen-lauf.ts';
 

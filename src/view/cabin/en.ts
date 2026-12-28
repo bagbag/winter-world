@@ -7,4 +7,5 @@ export default {
   'Fahrgast {0}': null,
   // Gemalte Buchstaben haben feste Breite, das Schild hat Platz für 18.
   'NICHT HINAUSLEHNEN': 'DO NOT LEAN OUT',
+  'NICHT MIT DEM FAHRER SPRECHEN': 'DO NOT TALK TO THE DRIVER',
 } satisfies Texte;

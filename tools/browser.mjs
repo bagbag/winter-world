@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Höchstens acht Läufe zugleich, davon höchstens vier mit Browser, der Reihe nach, über alle Arbeitskopien hinweg.
+// Höchstens zwölf Läufe zugleich, davon höchstens vier mit Browser, der Reihe nach, über alle Arbeitskopien hinweg.
 //
 //   npm run -s browser -- node mein-skript.mjs ...     ein Platz
 //   npm run -s browser -- --alone node messen.mjs ...  alle Plätze, für Zeitmessungen
@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { constants } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const SLOTS = 8, PICTURES = 4, longest = 30;
+const SLOTS = 12, PICTURES = 4, longest = 30;
 const dir = process.env.BROWSER_LOCKS ?? '/tmp/weihnachtswelt-browser', queue = join(dir, 'queue');
 const slots = Array.from({ length: SLOTS }, (_, i) => join(dir, `slot-${i + 1}`));
 mkdirSync(queue, { recursive: true });

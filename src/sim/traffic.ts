@@ -1,6 +1,6 @@
 import { damp, makeRng } from '../core/math.ts';
 import { Path, meets, pose, type Pose, type XZ } from '../core/path.ts';
-import { heightAt, lanes, trafos, walk, zebras, type Lane } from '../world/layout.ts';
+import { heightAt, lanes, trafos, walk, zebras, type Lane, type WalkLink } from '../world/layout.ts';
 import { LANE_OFF } from '../world/town.ts';
 import type { World } from './world.ts';
 
@@ -91,19 +91,34 @@ const LAND_LANES = lanes.filter((l) => l.land && !l.conn), TOWN_LANES = lanes.fi
 
 /** Fußwege über eine Landstraße: Hier lassen Autos jeden hinüber. */
 export const landPaths: Map<Lane, { s: number; x: number; z: number }[]> = new Map();
+/** Dieselben Stellen, vom Fußweg aus gesehen: Mitte der Fahrbahn und alle Spuren, die er quert */
+export type Querung = { x: number; z: number; readonly spuren: { readonly l: Lane; readonly s: number; readonly x: number; readonly z: number }[] };
+export const querungen: Map<WalkLink, Querung[]> = new Map();
 {
-  const seen = LAND_LANES.map((l) => ({ l, x0: Math.min(...l.path.xs), x1: Math.max(...l.path.xs), z0: Math.min(...l.path.zs), z1: Math.max(...l.path.zs) }));
-  for (const n of walk) for (const k of n.links) if (k.to > n.id) for (let i = 1; i < k.pts.length; i++) {
+  // Auch die Bögen, mit denen Wagen aus einer Kreuzung auf die Landstraße einbiegen
+  const seen = lanes.filter((l) => l.land).map((l) => ({ l, x0: Math.min(...l.path.xs), x1: Math.max(...l.path.xs), z0: Math.min(...l.path.zs), z1: Math.max(...l.path.zs) }));
+  for (const n of walk) for (const k of n.links) for (let i = 1; i < k.pts.length; i++) {
     const a = k.pts[i - 1]!, b = k.pts[i]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (len < 0.01) continue;
     for (const { l, x0, x1, z0, z1 } of seen) {
       if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < z0 || Math.min(a[1], b[1]) > z1) continue;
-      for (const { sb, x, z } of meets(new Path([a, b], false, len), l.path)) landPaths.set(l, [...(landPaths.get(l) ?? []), { s: sb, x, z }]);
+      for (const { sb, x, z } of meets(new Path([a, b], false, len), l.path)) {
+        if (k.to > n.id) landPaths.set(l, [...(landPaths.get(l) ?? []), { s: sb, x, z }]);
+        const list = querungen.get(k) ?? [], q = list.find((o) => o.spuren[0]!.l.edge === l.edge && Math.hypot(o.x - x, o.z - z) < 5);
+        if (q) {
+          q.spuren.push({ l, s: sb, x, z });
+          q.x = q.spuren.reduce((m, o) => m + o.x, 0) / q.spuren.length;
+          q.z = q.spuren.reduce((m, o) => m + o.z, 0) / q.spuren.length;
+        } else list.push({ x, z, spuren: [{ l, s: sb, x, z }] });
+        querungen.set(k, list);
+      }
     }
   }
 }
 /** So weit vor dem Fußweg hält man. */
 const COURTESY = 2.4;
+/** Ist die Schnauze dem Fußweg näher als `COURTESY` minus das, hält der Wagen nicht mehr, sondern fährt durch. */
+const DRIN = 0.6;
 
 export class Traffic {
   readonly w: World;
@@ -376,7 +391,26 @@ export class Traffic {
     }
     return false;
   }
+  /**
+   * Steht oder kommt jemand in eine Bucht hinter `b`? Ein Anhänger schert beim Einbiegen über sie hinweg.
+   * Wer auf der Zufahrt noch hinter dem Gespann fährt, zählt nicht: Er kommt erst an, wenn es steht.
+   */
+  private narrow(c: Vehicle, b: Bay): boolean {
+    return this.cars.some((o) => o !== c && ((o.lane === b.lane && o.s < b.s) || (o.lane.conn && o.lane.next[0] === b.lane)));
+  }
   *park(c: Vehicle, b: Bay): Generator<number | void, void, void> {
+    // Ein Gespann wartet vor der Kehre. Es hat bis dorthin noch keinen Weg hinein, deshalb kann der andere ausparken.
+    const before = c.len > c.body ? lanes.find((l) => !l.conn && l !== b.lane && l.next.some((n) => n.next[0] === b.lane)) : undefined;
+    if (before) {
+      const s = before.path.len - LINE - 0.3, { note } = c;
+      yield* this.driveTo(c, before, s, null, false);
+      if (this.narrow(c, b)) {
+        c.note = 'wartet vor der Kehre, bis dort Platz für zwei ist';
+        yield* this.driveTo(c, before, s);
+        while (this.narrow(c, b)) yield;
+        c.note = note;
+      }
+    }
     yield* this.driveTo(c, b.lane, b.s, b.lat);
   }
 
@@ -404,11 +438,24 @@ export class Traffic {
   private committed(c: Vehicle, l: Lane, x: Gate): boolean {
     return joinsStart(c, x) && this.locks[l.from]!.car === c.id;
   }
+  /** `p` steht am Rand einer Landstraße, die er in Richtung `dx`, `dz` queren will, und auf dem Übergang rollt schon ein Wagen, der nicht mehr hält. */
+  amRand(p: { readonly x: number; readonly z: number }, link: WalkLink, dx: number, dz: number): boolean {
+    return (querungen.get(link) ?? []).some((q) => {
+      const vor = (q.x - p.x) * dx + (q.z - p.z) * dz;
+      if (vor < LANE_OFF + 1.1 || vor > LANE_OFF + 2) return false;
+      return this.cars.some((c) => !c.parked && this.spans(c).some(([l, s]) => q.spuren.some((o) => o.l === l && s >= o.s - COURTESY + DRIN && s - c.len < o.s + 0.8)));
+    });
+  }
+  /** Auf der Fahrbahn und kurz davor bleibt niemand für einen Plausch stehen. */
+  quert(p: { readonly x: number; readonly z: number }, link: WalkLink): boolean {
+    return (querungen.get(link) ?? []).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4);
+  }
   /** Jemand geht hinüber oder gleich los. */
   private crossed(p: { readonly x: number; readonly z: number }): boolean {
     return this.w.people.list.some((q) => {
-      if (!q.visible || q.pose !== 'geh') return false;
+      if (!q.visible) return false;
       const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
+      if (q.pose !== 'geh') return d < 1;
       return d < 2 || (d < 6.5 && Math.sin(q.heading) * dx + Math.cos(q.heading) * dz > 0.5 * d);
     });
   }
@@ -491,7 +538,7 @@ export class Traffic {
       }
       for (const p of landPaths.get(l) ?? []) {
         const d = base + p.s - COURTESY;
-        if (d > -0.6 && d < 16 && this.crossed(p)) limit = Math.min(limit, Math.max(0, d));
+        if (d > -DRIN && d < 16 && this.crossed(p)) limit = Math.min(limit, Math.max(0, d));
       }
       base += l.path.len;
     }

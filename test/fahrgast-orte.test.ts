@@ -1,0 +1,67 @@
+// Plätze, die mit einem Ort oder in der Luft reisen: Nichts springt ohne Schleier, jede Fahrt endet an einem guten Platz.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DAY_SECONDS, World } from '../src/sim/world.ts';
+import { heightAt } from '../src/world/layout.ts';
+import type { Eye, Source } from '../src/view/cabin/types.ts';
+import { zipfahrt } from '../src/regions/gipsgebirge/reissverschlussbahn/platz.ts';
+import { gondelfahrt } from '../src/regions/stadt/seilbahn-piste/platz.ts';
+import { ballonDa, imBallon } from '../src/view/mittendrin/ballon.ts';
+
+const DT = 1 / 20;
+/** Diese Plätze lesen nur Uhr und Seil, die ganze Welt muss dafür nicht laufen. */
+const tick = (w: World): void => {
+  w.hour += (DT * 24) / DAY_SECONDS;
+  w.time += DT;
+  w.cable += DT * 1.9;
+};
+/** Fährt mit und prüft jeden Schritt: höchstens `v` je Sekunde und `turn` rad je Sekunde, außer im Dunkeln */
+function fahrt(w: World, source: Source, seconds: number, v: number, turn: number, each: (e: Eye) => void): number {
+  const e: Eye = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
+  let old: Eye | null = null, t = 0;
+  for (; t < seconds; t += DT) {
+    tick(w);
+    if (!source(w, e)) break;
+    if (old && !((old.veil ?? 0) > 0.8)) {
+      assert.ok(Math.hypot(e.x - old.x, e.y - old.y, e.z - old.z) < v * DT, `Sprung um ${w.hour.toFixed(2)} Uhr`);
+      assert.ok(Math.abs(Math.atan2(Math.sin(e.heading - old.heading), Math.cos(e.heading - old.heading))) < turn * DT, `Ruck um ${w.hour.toFixed(2)} Uhr`);
+    }
+    each(e);
+    old = { ...e };
+  }
+  return t;
+}
+test('Reißverschlussbahn: hinauf und wieder hinunter, der Platzwechsel liegt im Dunkeln', () => {
+  const w = new World();
+  w.hour = 10.8;
+  const halts: string[] = [];
+  let dunkel = 0;
+  fahrt(w, zipfahrt(() => false), 130, 5.5, 0.75, (e) => {
+    if (e.veil! > 0.8) dunkel++;
+    const name = e.stop!.here ? e.stop!.name : 'unterwegs';
+    if (halts.at(-1) !== name) halts.push(name);
+    assert.equal(!!e.after, e.stop!.here);
+  });
+  assert.deepEqual(halts, ['Talstation', 'unterwegs', 'Bergstation', 'unterwegs', 'Talstation']);
+  assert.ok(dunkel > 0);
+});
+test('Gondel: vom Tal ohne Sprung bis auf den Gipfel, dort steigt man aus', () => {
+  const w = new World();
+  w.hour = 11;
+  tick(w);
+  let last: Eye | null = null;
+  const t = fahrt(w, gondelfahrt(), 200, 3.2, 1.6, (e) => { last = { ...e }; });
+  assert.ok(t > 15 && t < 120, `${t.toFixed(0)} s`);
+  assert.ok(last!.after!.y > 36);
+});
+test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schluss', () => {
+  const w = new World(), none = () => {};
+  w.hour = 8.1;
+  let top = 0;
+  const t = fahrt(w, imBallon({ calm: () => true, hoch: () => false, puff: none, rider: none, ballon: none, leute: none, winkt: none }), 300, 2.5, 0.12, (e) => {
+    top = Math.max(top, e.y);
+    assert.ok(e.y > heightAt(e.x, e.z) + 1);
+  });
+  assert.ok(top > 22 && t < 299);
+  assert.ok(!ballonDa(w));
+});

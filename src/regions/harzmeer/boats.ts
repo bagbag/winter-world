@@ -81,6 +81,12 @@ export const nutshell = moving<BoatState>({
   lamps: [lampAt(0, 1.68, 2.8, 4.5, 0.6)],
 });
 
+/** Kiste am Ruder für den Film, 0,35 hoch: Von dort sieht man Swantje über den Bordrand. */
+export const nutshellCrate = part({
+  name: 'kiste', at: [-0.62, 0.16, -1.45],
+  base: (g) => g.box(0.62, 0.35, 0.56, 0, 0, 0, HUE.wood, { snow: 0 }),
+  detail: (g) => { for (const y of [0.04, 0.24]) g.box(0.66, 0.07, 0.6, 0, y, 0, HUE.woodDark, { snow: 0 }); },
+});
 /** Der Rumpf als Teil, wenn sie fährt */
 export const nutshellHull = part({ name: 'rumpf', at: [0, 0, 0], base: nutshellBase, detail: nutshellDetail });
 
@@ -154,16 +160,20 @@ export const bargeLoad: readonly Seat[] = [
 ];
 /** Ein Säckchen für alle Plätze, dann teilen sie sich die Form. */
 const flour = whole(sack());
+const stapel = Array.from({ length: Math.ceil(bargeLoad.length / 3) }, (_, i) => bargeLoad.slice(i * 3, i * 3 + 3));
 /** Mehlkahn: 10,6 lang mit Stiel, 4,1 breit. Die Ladung besteht aus einzelnen Säcken. */
 export const flourBarge = moving<BoatState>({
   name: 'Mehlkahn', area: area(-2.1, 2.1, -6, 4.9, 2.4),
   base: bargeBase, detail: bargeDetail,
   parts: [
     tiller(-5.62, 1.32, 1.5),
-    ...bargeLoad.map(([x, y, z], i) => ({ name: `sack${i}`, at: [x, y, z] as const, draw: flour })),
+    // Drei Säcke je Teil: einer nach dem anderen wäre zu viel Bewegtes.
+    ...stapel.map((s, i) => ({ name: `stapel${i}`, at: [0, 0, 0] as const, draw: (g: Geo) => { for (const [x, y, z, ry] of s) g.at(x, y, z, ry ?? 0, () => flour(g)); } })),
   ],
-  pose: (s) => ({ ruder: { ry: s.rudder }, ...Object.fromEntries(bargeLoad.map((q, i) => [`sack${i}`, { ry: q[3] ?? 0, show: i < Math.round(s.load * bargeLoad.length) }])) }),
+  pose: (s) => ({ ruder: { ry: s.rudder }, ...Object.fromEntries(stapel.map((_, i) => [`stapel${i}`, { show: i < Math.round(s.load * stapel.length) }])) }),
   lamps: [lampAt(1.35, 1.86, -2.52, 4.5, 0.55)],
 });
+/** Der Rumpf als Teil, wenn er fährt */
+export const bargeHull = part({ name: 'rumpf', at: [0, 0, 0], base: bargeBase, detail: bargeDetail });
 /** Schleppleine an der Nussschale, 1 lang nach −z: zeigt auf die Schleppöse des Kahns, sz ist die Entfernung */
 export const towRope = part({ name: 'schleppleine', at: [0.45, 0.94, -2.12], base: (g) => { for (let i = 0; i < 6; i++) { const y = (k: number) => -0.5 * 4 * (k / 6) * (1 - k / 6) * 0.5; g.beam([0, y(i), -i / 6], [0, y(i + 1), -(i + 1) / 6], 0.03, HUE.rope, { snow: 0 }); } }, detail: nothing });

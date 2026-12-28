@@ -2,6 +2,7 @@ import { bed, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { manned } from '../../hear.ts';
 import { craneRuns } from './dienst.ts';
+import { wal } from '../wal.ts';
 import { CRANE, EDGE, RAFT, onRaft } from './masse.ts';
 
 /** Hafen: Harz schwappt träger als Wasser. */
@@ -13,6 +14,7 @@ export const sound: SoundPlan = {
     { id: 'hafen/kran', kind: 'kran', at: [CRANE[0], CRANE[1] + 3, CRANE[2]], near: 8, reach: 48, level: (w) => (craneRuns(w) ? 1 : 0) },
     { id: 'hafen/tauwerk', kind: 'tauwerk', at: [EDGE[0] - 12, EDGE[1], EDGE[2] + 1], near: 8, reach: 42 },
     { id: 'hafen/bude', kind: 'bratfett', at: [...onRaft(-0.4, -1.7)], near: 8, reach: 42, level: manned('harzmeer/hafen:ausschank') },
+    { id: 'hafen/wal', kind: 'wal', at: (w, out) => { const q = wal(w.hour); return Object.assign(out, { x: q?.x ?? -96, y: -7, z: q?.z ?? 184, muffle: 0.3 }); }, near: 20, reach: 105, level: (w) => wal(w.hour)?.kraft ?? 0 },
     { id: 'hafen/floß', kind: 'wasser', at: [RAFT[0], RAFT[1], RAFT[2] + 3], near: 8, reach: 42, gain: 0.6, seed: 5 },
   ],
 };

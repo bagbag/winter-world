@@ -241,8 +241,10 @@ export class Erzähler {
     if (this.lauf!.phase !== 'vor') {
       richte(b, this.still ? 0.5 : this.ablauf!.anteil(w), w, cam.aspect < 1, this.pos, this.look);
       // Der Blick bleibt dichter dran als der Standort, sonst rutscht ein Rennender hochkant aus dem Bild.
-      this.sPos.lerp(this.pos, cut ? 1 : 1 - Math.exp(-dt * 5));
-      this.sLook.lerp(this.look, cut ? 1 : 1 - Math.exp(-dt * 11));
+      // Im Wagen sitzt die Kamera fest, sonst bliebe sie beim Anfahren hinter dem Zug zurück.
+      const fest = cut || !!b.blick.innen;
+      this.sPos.lerp(this.pos, fest ? 1 : 1 - Math.exp(-dt * 5));
+      this.sLook.lerp(this.look, fest ? 1 : 1 - Math.exp(-dt * 11));
       this.schnitt = false;
     }
     const d = this.dreh;

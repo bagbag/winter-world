@@ -6,7 +6,7 @@ import { STEP } from '../src/sim/world.ts';
 
 const names = (list: [Eile['lage'], number][]) => list.map((l) => l[0]).filter((l) => l !== 'daheim' && l !== 'raus');
 
-const WAYS: [Exclude<Grund, 'schuh'>, Eile['lage'][]][] = [['brief', ['brief', 'einwurf', 'rennt', 'verpasst', 'seufzt']], ['schlaf', ['früh', 'schläft', 'wacht', 'verpasst', 'seufzt']]];
+const WAYS: [Exclude<Grund, 'schuh'>, Eile['lage'][]][] = [['brief', ['brief', 'einwurf', 'schreck', 'rennt', 'verpasst', 'seufzt']], ['schlaf', ['früh', 'schläft', 'wacht', 'verpasst', 'seufzt']]];
 for (const [grund, way] of WAYS)
   test(`Herr Eilig verpasst den Zug: ${grund}`, () => {
     const w = ready(), p = w.people.eilig, letters = w.market.letters, gone = w.rail.departures;

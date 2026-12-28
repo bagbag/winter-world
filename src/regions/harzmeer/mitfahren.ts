@@ -4,7 +4,8 @@ import { HOUR, type Acting, type Script, type Stand } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
 import { gleite, setze, type Lage } from '../gleiten.ts';
-import { ABFAHRTEN, LIEGT, fahrt, imBoot, liegt, stand, type Halt, type Platz } from './fahrplan.ts';
+import type { Linie } from './linie.ts';
+import { ABFAHRTEN, LIEGT, fahrt, imBoot, imFilm, liegt, stand, type Halt, type Platz } from './fahrplan.ts';
 
 /** Bänke der Nussschale, Sitzhöhe schon abgezogen. Swantje steht hinten links am Ruder, neben dem Segel. */
 export const RUDER: Platz = { at: [-0.62, 0.16, -1.45], ry: 0 }, BUG: Platz = { at: [0.35, 0.16, 1.7], ry: 0 };
@@ -22,12 +23,24 @@ const punkt = (w: World, at: V): V => { const l = imBoot(w, { at, ry: 0 }); retu
 /** Über den Rand, zwischen die Bänke, auf den Platz. Hinaus derselbe Weg zurück. */
 const weg = (w: World, h: Halt, { at }: Platz): V[] => { const s = landseite(h); return [punkt(w, [s * 1.62, 0.86, 0.1]), punkt(w, [s * 0.75, 0.2, 0.1]), punkt(w, at)]; };
 
+/** Höhe der Kiste am Ruder */
+export const KISTE = 0.35;
+/** Im Film steht Swantje auf der Kiste. Wer links oder vorn säße und sie verdeckte, wartet am Kai. */
+const imFilmBoot: typeof imBoot = (w, platz) => {
+  if (imFilm(w)) {
+    if (platz === RUDER) return imBoot(w, { at: [platz.at[0], platz.at[1] + KISTE, platz.at[2]], ry: platz.ry });
+    if (platz === BANK.links || platz === BANK.vorn) return { ...amSteg('hafen', platz === BANK.links ? -1.3 : 1.5), ry: 0 };
+  }
+  return imBoot(w, platz);
+};
+
 export const eingesetzt = (p: Person): boolean => p.alpha < 0.1;
 /** Bleibt an seinem Platz im Boot, bis `raus` gilt. */
-export function* anBord(P: People, p: Person, platz: Platz, pose: Pose, raus: () => boolean): Script {
+export function* anBord(P: People, p: Person, platz: Platz, pose: Pose, raus: () => boolean, boot: typeof imBoot = imFilmBoot): Script {
   try {
     while (!raus()) {
-      setze(P, p, imBoot(P.w, platz), pose);
+      // Am Kai sitzt niemand.
+      setze(P, p, boot(P.w, platz), pose === 'sitz' && boot === imFilmBoot && imFilm(P.w) && platz !== BANK.rechts ? 'steh' : pose);
       p.heading = p.goal;
       yield;
     }
@@ -83,6 +96,30 @@ export const fahrgast = (platz: Platz, strecken: readonly Strecke[], warten: rea
   if (eigen) for (const q of [...[...zugang].reverse(), eigen.at]) yield* a.line(p, q);
   if (eigen?.lift) p.lift = eigen.lift;
   for (const seit = w.time; !a.over(p); ) yield* a.stay(p, 1, ERZAEHLT[Math.floor((w.time - seit) / 25) % ERZAEHLT.length]!, eigen?.lift ? 'sitz' : 'steh', eigen?.face);
+};
+
+type Tun = { readonly pose: Pose; readonly sagt: readonly [string, ...string[]] };
+/** Wer allein fährt: geht zur Abfahrt an Bord, bleibt es bis zur Rückkehr und steigt daheim wieder aus. `weg` führt im Boot von der Bordwand zum Platz. */
+export const bootsdienst = <H extends string>(boot: Linie<H>, platz: Platz, weg: readonly V[], tut: { readonly wartet: string; readonly faehrt: Readonly<Record<H, Tun>>; readonly liegt: Readonly<Partial<Record<H, Tun>>>; readonly danach: readonly [string, ...string[]] }) => function* (p: Person, a: Acting, eigen: Stand | null): Script {
+  const w = a.world, P = w.people, los = boot.abfahrten[0]!, zurueck = los + boot.umlauf, daheim = (): boolean => boot.stand(w.hour).halt === boot.daheim, land: V = [p.x, p.y, p.z];
+  const hinein = (): V[] => weg.map((at): V => { const l = boot.imBoot(w, { at, ry: 0 }); return [l.x, l.y, l.z]; });
+  if (w.hour < zurueck) {
+    const wartet = daheim() && !eingesetzt(p);
+    while (daheim() && w.hour < los - EINSTIEG) {
+      if (a.over(p)) return;
+      yield* a.stay(p, 0.4, tut.wartet, 'arbeit', eigen?.face);
+    }
+    if (daheim() && wartet) yield* gleite(P, p, hinein(), 1.4);
+    else p.alpha = 0;
+    while (w.hour < zurueck) {
+      const { halt, nach } = boot.stand(w.hour), { pose, sagt } = (halt && halt !== boot.daheim && tut.liegt[halt]) || tut.faehrt[nach], bis = w.time + 26;
+      p.note = sagt[Math.floor(w.time / 26) % sagt.length]!;
+      yield* anBord(P, p, platz, pose, () => w.hour >= zurueck || w.time >= bis || boot.stand(w.hour).halt !== halt || boot.stand(w.hour).nach !== nach, boot.imBoot);
+      if (daheim() && w.hour < los - EINSTIEG && a.over(p)) break;
+    }
+    yield* gleite(P, p, [...hinein().reverse(), eigen ? [eigen.at[0], floorAt(...eigen.at), eigen.at[1]] : land], 1.4);
+  }
+  for (const seit = w.time; !a.over(p); ) yield* a.stay(p, 1, tut.danach[Math.floor((w.time - seit) / 25) % tut.danach.length]!, 'steh', eigen?.face);
 };
 
 /** Wohin es gerade geht, in Worten der Fährfrau */

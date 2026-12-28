@@ -16,7 +16,7 @@ export type Ctx = {
   time: number;
   /** Fester Zufall 0…1 je Person */
   seed: number;
-  gait: Gait; mood: Mood; hold: string; carry: boolean;
+  gait: Gait; mood: Mood; hold: string; carry: boolean; /** Der Hut ist in der linken Hand */ hatOff?: boolean;
   /** Schrittzähler in Doppelschritten und Tempo in Körpergrößen je Sekunde */
   step: number; speed: number;
   /** Sekunden seit Beginn der Haltung */
@@ -34,6 +34,10 @@ const reach = (v: number, g: Gait, rush: boolean): number => lerp(clamp(0.2 + v 
 export const cycle = (v: number, g: Gait, rush = false): number => reach(v, g, rush) / duty(v, rush);
 
 const wave = (t: number, k: number, p = 0): number => Math.sin(t * k + p);
+/** Takt beim Nachwinken */
+export const WAVES = 6.2;
+/** Einwurf in den Wunschkasten: erst an den Schlitz heben, kurz warten, dann in einer Dreiviertelsekunde hineinschieben */
+export const posting = (since: number): { lift: number; push: number } => ({ lift: smooth(0, 0.6, since), push: smooth(0.85, 1.6, since) });
 /** 0…1…0 in einem Zeitfenster */
 const bump = (u: number, a: number, b: number, soft = 0.25): number => smooth(a, lerp(a, b, soft), u) * (1 - smooth(lerp(b, a, soft), b, u));
 const hash = (n: number): number => {
@@ -273,13 +277,26 @@ function holding(o: Out, c: Ctx, act: string): void {
       if (act === 'arbeit') return;
       hand(o, true, 0.2, 0.63, 0.15, 1, 0.2);
       return;
+    case 'taschentuch':
+      // An einem Zipfel, so weit vor es geht: Das Gesicht bleibt frei.
+      hand(o, true, 0.06, 0.9 + wave(t, 1.7) * 0.012, 0.42, 1, 0.1);
+      hand(o, false, 0.16, 0.6, 0.12, 1, 0.4);
+      o[J.item] = wave(t, 2.3) * 0.12;
+      add(o, 'nod', -0.22);
+      return;
     case 'schirm':
       hand(o, true, 0.15, 0.84, 0.2, 1, 0.35);
       return;
     case 'wunschbrief':
       holding(o, { ...c, hold: 'koffer' }, act);
-      // Am Kasten: Der Arm streckt sich vor und schiebt den Brief nach.
-      hand(o, false, 0.14, act === 'arbeit' ? lerp(0.66, 0.74, smooth(0.3, 1, c.since)) : 0.66, act === 'arbeit' ? lerp(0.29, 0.44, smooth(0.5, 1.3, c.since)) + wave(t, 9) * 0.012 : 0.29, 1, 0.2);
+      if (act === 'arbeit') {
+        // Am Kasten: Der Brief liegt vor dem Schlitz (`posting`), die Hand schiebt ihn hinten an, bis er weg ist.
+        const { lift, push } = posting(c.since);
+        hand(o, false, lerp(0.14, 0.09, lift), lerp(0.66, 1.03, lift), lerp(0.29, 0.24 + push * 0.13, lift), 1, 0.35);
+        set(o, { lean: 0.05 * lift + 0.12 * push, bend: 0.06 * push, nod: -0.12 * lift, turn: 0, pitchL: push * 0.3, pitchR: push * 0.3, smile: 0.8 });
+        return;
+      }
+      hand(o, false, 0.14, 0.66, 0.29, 1, 0.2);
       if (still) mix(o, 'nod', 0.2, 0.7);
       return;
     case 'koffer': case 'eimer': case 'gießkanne':
@@ -350,6 +367,18 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       grab(o, true, -0.05 + pull * 0.07, 0.1 + pull * 0.09, 0.27);
       break;
     }
+    case 'hebel': {
+      // Der Hebel sitzt rechts neben der Tür (regions/stadt/hebel.ts): hochgreifen, halten, ab Sekunde 1 mit dem ganzen Gewicht herunterziehen.
+      const pull = smooth(1, 1.3, c.since), done = smooth(1.55, 1.95, c.since), k = pull * (1 - done), a = pull * 2.35, up = smooth(0.1, 0.5, c.since) * (1 - pull);
+      stand(o, c, false);
+      set(o, { lift: -0.17 * k + 0.02 * up, hipZ: -0.07 * k, lean: 0.34 * k + 0.05 * up, bend: 0.2 * k, nod: lerp(-0.3 * up, -0.3, k), turn: 0, pitchL: up * 0.4, pitchR: up * 0.4, footLX: 0.13, footRX: -0.13, footLZ: 0.07 * k, footRZ: -0.09 * k });
+      const x = 0.2 - 0.46 * Math.sin(a), y = 0.78 + 0.46 * Math.cos(a);
+      grab(o, false, x + 0.05, y, 0.33);
+      grab(o, true, x - 0.05, y, 0.33);
+      for (const r of [false, true]) hand(o, r, 0.21, 0.52, 0.07, done, 0.75);
+      set(o, done > 0.4 ? { smile: 1, open: 0.3, brow: 0.014, nod: -0.12 + 0.2 * bump(clamp((c.since - 2.2) / 0.6), 0, 1, 0.4), chestRoll: 0.03 } : { frown: -0.15, smile: 0.1, open: 0.35 * k, eyes: 1 - 0.55 * k });
+      break;
+    }
     case 'schreck': {
       // Kniet noch, reißt den Kopf hoch und springt auf. Die Hände wissen nicht, wohin.
       const down = 1 - smooth(0.36, 0.78, c.since), look = smooth(0, 0.14, c.since), hop = bump(clamp((c.since - 0.42) / 0.5), 0, 1, 0.4);
@@ -361,11 +390,22 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, lerp(0.245, 0.2, down), lerp(0.415, 0.62, down), lerp(0.03, 0.22, down), 1, 0.4 * down);
       break;
     }
+    case 'horcht': {
+      // Fährt hoch, der Kopf ist zuerst da. Dann weiß er es: Der Zug!
+      const start = smooth(0, 0.12, c.since), hop = bump(clamp((c.since - 0.05) / 0.45), 0, 1, 0.35), cower = 1 - smooth(0.2, 0.5, c.since);
+      stand(o, c, false);
+      add(o, 'rise', hop * 0.06);
+      set(o, { nod: -0.3 * start, bend: -0.06 * start, brow: 0.032, eyes: 1.3, frown: -0.3, smile: -0.2, open: 0.85 * start, footLX: 0.11, footRX: -0.11, pitchL: hop * 0.4, pitchR: hop * 0.4 });
+      hand(o, false, 0.31, 0.7 + cower * 0.14, 0.16, start, 0.6);
+      break;
+    }
     case 'nachwink': {
       // Winkt etwas nach, das nicht wiederkommt: erst auf Zehenspitzen, dann sinkt der Arm. Links, denn rechts hängt oft etwas Schweres.
       stand(o, c, false);
-      const fade = smooth(2.2, 3.8, c.since), w = wave(c.since, 6.2) * (1 - fade * 0.7), up = smooth(0, 0.3, c.since) * (1 - smooth(1.6, 2.2, c.since));
-      hand(o, false, 0.37 + w * 0.1, lerp(1.08, 0.76, fade) - Math.abs(w) * 0.02, lerp(0.08, 0.2, fade), 1, 0.45);
+      const fade = smooth(2.2, 3.8, c.since), w = wave(c.since, WAVES) * (1 - fade * 0.7), up = smooth(0, 0.3, c.since) * (1 - smooth(1.6, 2.2, c.since));
+      // Den Hut fasst er an der Krempe, schwenkt ihn über dem Kopf und hält ihn dann vor den Bauch (`doff` in folk.ts).
+      const grip = c.hatOff ? 1 - smooth(0.12, 0.45, c.since) : 0;
+      hand(o, false, lerp(lerp(0.37, c.hatOff ? 0.12 : 0.37, fade), 0.19, grip) + w * 0.1 * (1 - grip), lerp(lerp(1.08, c.hatOff ? 0.66 : 0.76, fade), 1.1, grip) - Math.abs(w) * 0.02, lerp(lerp(0.08, c.hatOff ? 0.27 : 0.2, fade), 0.02, grip), 1, 0.45);
       set(o, { turn: 0, nod: -0.14 + fade * 0.1, tilt: -0.06 + w * 0.03, chestRoll: -0.06, bend: -0.03, pitchL: up * 0.5, pitchR: up * 0.5, brow: 0.02, frown: -0.42, smile: -0.7, open: (1 - fade) * 0.5 });
       add(o, 'lift', up * 0.035);
       break;
@@ -377,6 +417,10 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       set(o, { bend: -0.13 * inn + 0.3 * out, lean: 0.06 * out, nod: -0.24 * inn + 0.36 * out, turn: no * wave(c.since, 5) * 0.32, tilt: 0.05 * out, frown: -0.42, brow: 0.018 * inn, smile: -0.8, eyes: 1 - inn * 0.75 - out * 0.4, open: bump(clamp((c.since - 1) / 1.1), 0, 1, 0.3) * 0.5 });
       add(o, 'lift', inn * 0.02 - out * 0.035);
       for (const r of [false, true]) hand(o, r, 0.25 - out * 0.05, 0.415 + inn * 0.09, 0.03 + out * 0.1);
+      if (c.hatOff) {
+        const back = smooth(4.2, 4.75, c.since), done = 1 - smooth(5.2, 5.7, c.since);
+        hand(o, false, lerp(0.12, 0.19, back), lerp(0.66 + inn * 0.05 + out * 0.03, 1.1, back), lerp(0.27, 0.02, back), done, 0.45);
+      }
       break;
     }
     case 'trag':
@@ -452,6 +496,24 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       const w = wave(c.time, 8.2, c.seed * 3);
       hand(o, true, 0.29 + w * 0.085, 1.045 - Math.abs(w) * 0.015, 0.09, smooth(0, 0.25, c.since), 0.5);
       set(o, { turn: 0, nod: -0.16, tilt: 0.09 + w * 0.02, chestRoll: 0.05, bend: -0.04, smile: 1, open: 0.45, brow: 0.014, eyes: 1 });
+      break;
+    }
+    case 'daumen': {
+      // Sehr sicher: Brust heraus, und die Faust zeigt zweimal über die Schulter.
+      stand(o, c, false);
+      const u = c.since % 3.4, ruck = bump(clamp((u - 0.5) / 0.45), 0, 1, 0.4) + bump(clamp((u - 1) / 0.45), 0, 1, 0.4), da = smooth(0, 0.35, c.since);
+      hand(o, true, 0.27 + ruck * 0.13, 0.84 + ruck * 0.14, 0.12 - ruck * 0.32, da, 0.8);
+      hand(o, false, 0.17, 0.6, 0.06, da, 0.9);
+      set(o, { bend: -0.07, chestRoll: 0.05 * da, twist: -0.14 * da, turn: 0.1, nod: -0.06 + ruck * 0.05, tilt: 0.06, smile: 1, open: 0.12 + 0.3 * Math.max(0, wave(t, 9)) * smooth(0, 0.4, wave(t, 1.6)), brow: 0.014, eyes: 1 });
+      break;
+    }
+    case 'steckt': {
+      // Vornübergebeugt bis zum Bauch in einer Öffnung. Nur der Po bleibt draußen, und der sucht mit.
+      const such = wave(c.time, 5.2) * (0.55 + 0.45 * wave(c.time, 1.3));
+      stand(o, c, false);
+      set(o, { lift: -0.02, lean: 1.3, bend: 0.22, nod: 0.1, turn: such * 0.3, hipX: such * 0.035, hipRoll: such * 0.16, hipYaw: such * 0.14, footLX: 0.13, footRX: -0.13, footLZ: 0.03, footRZ: -0.05, pitchL: Math.max(0, such) * 0.5, pitchR: Math.max(0, -such) * 0.5 });
+      hand(o, false, 0.24, 0.98, 0.2, 1, 0.4);
+      hand(o, true, 0.24, 0.98, 0.2, 1, 0.4);
       break;
     }
     case 'schau':
@@ -640,12 +702,12 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
     default:
       stand(o, c, free);
   }
-  if (act !== 'trag' && act !== 'schieb' && act !== 'zieh' && act !== 'wink' && act !== 'hinfall' && act !== 'schuh' && act !== 'schreck') holding(o, c, act);
+  if (act !== 'trag' && act !== 'schieb' && act !== 'zieh' && act !== 'wink' && act !== 'hinfall' && act !== 'schuh' && act !== 'schreck' && act !== 'hebel') holding(o, c, act);
   else if (act === 'zieh' && c.hold) holding(o, c, act);
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

@@ -9,9 +9,13 @@ import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
 import { graded } from './tiles.ts';
+import { FIGUREN, KLEIN } from '../sim/spielnacht.ts';
+import { griff } from '../sim/griffe.ts';
+import { FARBTOPF, RAD } from '../sim/wunsch.ts';
+import { houses } from '../world/layout.ts';
 import { ELF_SHAPES, TALLER, putElf } from './workshop-crew.ts';
 import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, roomOwn, shadeRooms, type Shape } from './workshop-kit.ts';
-import { CHIMNEY, CLOCK, FLY, LIFTWHEEL, MARBLE, MARBLE_Z, RAIL_Y, TANKS, TRAIN, bayPos, buildRooms } from './workshop-rooms.ts';
+import { CHIMNEY, CLOCK, COCOA_BELL, FLY, LIFTWHEEL, MARBLE, MARBLE_Z, POT, RAIL_Y, TANKS, TRAIN, bayPos, buildRooms } from './workshop-rooms.ts';
 import { BOX_W, TALL, TOY_SHAPES, WARE, lookOf, type Look } from './workshop-toys.ts';
 
 const HALF = Math.PI / 2;
@@ -36,6 +40,26 @@ const MACHINE: Record<string, Shape> = {
   stab: (g) => void g.beam([0, 0, -0.5], [0, 0, 0.5], 1, 0xffffff, { snow: 0.7 }),
   stern: (g) => {
     for (let i = 0; i < 5; i++) g.cone(0.13, 0.34, Math.sin((i / 5) * TAU) * 0.16, Math.cos((i / 5) * TAU) * 0.16 - 0.17, 0, 0xffd84a, { rz: -(i / 5) * TAU, sz: 0.4, glow: -1.1 }, 5);
+  },
+  // Goldener Stern am Stab: steckt hinten im Karton, damit man das eigene Geschenk überall wiederfindet
+  sternstab: (g) => {
+    g.cyl(0.022, 0.022, 1.2, 0, 0, 0, BRASS, { snow: 1 }, 6);
+    g.at(0, 1.34, 0, 0, () => MACHINE.stern!(g), 1.25);
+  },
+  // Volle Farbe schwappt über den Rand des Topfs
+  farbe: (g) => {
+    g.cyl(0.325, 0.325, 0.12, 0, 0, 0, 0xffffff, { snow: 1 }, 18);
+    for (const [a, l] of [[-0.9, 0.2], [-0.2, 0.32], [0.35, 0.16], [0.9, 0.26]] as const) {
+      g.box(0.09, l, 0.05, Math.sin(a) * 0.31, -l + 0.02, Math.cos(a) * 0.31, 0xffffff, { ry: a, snow: 1 });
+      g.ball(0.05, Math.sin(a) * 0.31, -l + 0.02, Math.cos(a) * 0.31, 0xffffff, { snow: 1 }, 8);
+    }
+  },
+  glocke: (g) => {
+    g.torus(0.06, 0.018, 0, -0.03, 0, BRASS, { snow: 1 });
+    g.ball(0.17, 0, -0.24, 0, BRASS, { snow: 1 }, 14);
+    g.cyl(0.17, 0.27, 0.26, 0, -0.5, 0, BRASS, { snow: 1 }, 18);
+    g.torus(0.27, 0.03, 0, -0.5, 0, BRASS, { rx: HALF, snow: 1 });
+    g.ball(0.07, 0, -0.55, 0, IRON, {}, 8);
   },
   katze: (g) => {
     g.box(0.9, 0.26, 0.7, 0, 0, 0, 0xf2b93a, { snow: 0.8 });
@@ -184,9 +208,11 @@ const matGlass = new THREE.ShaderMaterial({
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f=1.0-abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(mix(vec3(0.55,0.78,0.86),vec3(0.95,1.0,1.0),f), 0.07+0.42*pow(f,2.2)); }',
 });
 
-const A = new THREE.Matrix4(), B = new THREE.Matrix4(), T = new THREE.Matrix4(), K = new THREE.Matrix4(), I = new THREE.Matrix4();
+const A = new THREE.Matrix4(), B = new THREE.Matrix4(), T = new THREE.Matrix4(), K = new THREE.Matrix4(), I = new THREE.Matrix4(), LID = new THREE.Matrix4();
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), AXIS = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 const tint = new THREE.Color(), hue = new THREE.Color(), WOOD = new THREE.Color(WARE.holz), PAPER = new THREE.Color(0xa9c9ee), RIBBON = new THREE.Color(WARE.band), GOLD = new THREE.Color(0xf2c14e), WHITE = new THREE.Color(1, 1, 1), DUST = new THREE.Color(0xf2d080), STRING = new THREE.Color(0xe9dcc0), COCOA = new THREE.Color(0x6b3f26), METAL = new THREE.Color(STEEL), ROPE = new THREE.Color(0x4a4038);
+/** Farbe zu einem Farbton 0…1. Reines Rot würde im Lampenlicht rosa, deshalb ist es satter und dunkler. */
+const farbton = (c: THREE.Color, h: number, s: number, l: number): THREE.Color => (h < 0.02 || h > 0.98 ? c.setHex(0xc42226) : c.setHSL(h, s, l));
 const gap = (r: Factory, id: StationId) => r.at(id);
 
 /** Die Geschenkefabrik im aufgeschnittenen Berg. Zeigt ausschließlich den Zustand von `w.workshop` und `w.parcels`. */
@@ -198,7 +224,7 @@ export class Workshop {
   /** Was auf Reisen geht und Schatten wirft: Päckchen in aller Welt, Förderband, Verlader */
   /** Nummer des Päckchens, in dem jemand mitfährt: Es bleibt ohne Band und Schleife, sonst hinge beides vor der Kamera. */
   rider: number | null = null;
-  private outer = new Puppets({ latte: MACHINE.latte!, ...pick(TOY_SHAPES, ['paket', 'zeitung', 'band1', 'band2', 'schleife', 'schnur', 'zettel', ...['teddy', 'bahn', 'kreisel', 'haus', 'drachen', 'steine', 'pferd'].map((k) => `${k}:form`)]), ...ELF_SHAPES }, 1100, true);
+  private outer = new Puppets({ latte: MACHINE.latte!, sternstab: MACHINE.sternstab!, ...pick(TOY_SHAPES, ['paket', 'zeitung', 'band1', 'band2', 'schleife', 'schnur', 'zettel', ...['teddy', 'bahn', 'kreisel', 'haus', 'drachen', 'steine', 'pferd'].flatMap((k) => [`${k}:form`, `${k}:zier`]), 'bahn:räder', 'drachen:schweif']), ...ELF_SHAPES }, 1100, true);
   private shade: Shade;
   private blobs: THREE.InstancedMesh;
   private blobN = 0;
@@ -283,8 +309,10 @@ export class Workshop {
     const watch = w.workshop.elves.find((e) => e.hold === 'laterne');
     const napping = w.workshop.elves.some((e) => e.asleep && e.bed >= 0);
     ROOMS.forEach((r, i) => {
-      let k = { schlaf: lerp(napping ? 0.6 : 1, 0.13, n), kessel: lerp(1, 0.62, n), getriebe: lerp(1, 0.4, n), kakao: lerp(1, 0.38, n), schacht0: lerp(1, 0.4, n), schacht1: lerp(1, 0.4, n) }[r.id] ?? lerp(1, 0.2, n);
-      if (watch && watch.floor === r.floor && watch.x > r.x0 && watch.x < r.x1) k = Math.max(k, r.id === 'schlaf' ? 0.22 : 0.5);
+      let k = { schlaf: lerp(napping ? 0.6 : 1, 0.13, n), kessel: lerp(1, 0.62, n), getriebe: lerp(1, 0.22, n), kakao: lerp(1, 0.38, n) }[r.id] ?? lerp(1, 0.09, n);
+      // Wo gespielt wird, glimmt es
+      if (r.id === 'test' && w.workshop.spiel.wach) k = Math.max(k, 0.48);
+      if (watch && watch.floor === r.floor && watch.x > r.x0 && watch.x < r.x1) k = w.workshop.laterne !== null ? lerp(0.08, 0.75, w.workshop.laterne) : watch.pose === 'pst' ? 0.24 : Math.max(k, r.id === 'schlaf' ? 0.22 : 0.5);
       roomLevel.value[i] = damp(roomLevel.value[i]!, k, 1.4, dt);
     });
     roomOwn(w.time);
@@ -312,9 +340,11 @@ export class Workshop {
       const s = p.state === 'band' ? lerp(BIG, 1, smooth(2.6, 6, p.belt)) : p.state === 'wagen' ? 1 - p.t * 0.7 : p.state === 'getragen' ? 0.8 : 1;
       mat(B, x, y, z, 0, ry, 0, s);
       this.gift(O, p, B, FULL);
+      this.star(O, p, w);
       // Das gemalte Kärtchen erkennt man nur von Nahem
       if (!cam || V.setFromMatrixPosition(cam.matrixWorld).distanceToSquared(V2.set(x, y, z)) < 45 * 45) this.card(O, p, mat(K, -0.25, 0.3, 0.485, 0, 0, 0.12, 0.5));
     }
+    this.arrived(w);
     for (const e of w.workshop.elves) if (e.z < 60) putElf(O, e, w.time, false);
     O.end();
   }
@@ -322,7 +352,7 @@ export class Workshop {
   private gift(O: Puppets, p: Parcel, base: THREE.Matrix4, L: Look, lift = 0): void {
     const h = TALL[p.kind], s = BOX_W + 0.02;
     const put = (n: string, m: THREE.Matrix4, c?: THREE.Color) => O.put(n, T.multiplyMatrices(base, m), c);
-    hue.setHSL(p.hue, 0.6, 0.5);
+    farbton(hue, p.hue, 0.6, 0.5);
     if (p.paper) put('paket', mat(A, 0, lift, 0, 0, 0, 0, s, h, s), hue);
     else put('zeitung', mat(A, 0, lift, 0, 0, 0, 0, s, h, s));
     if (p.id === this.rider) return;
@@ -335,11 +365,36 @@ export class Workshop {
     } else if (L.band1 > 0) put('schnur', mat(A, 0, 0, 0, 0, 0, 0, s * 1.02, h * smooth(0, 1, (L.band1 + L.band2 + L.bow) / 3), s * 1.02));
     if (L.oops > 0) put('schleife', mat(A, 0, h * 0.75, 0.1, 0, Math.sin(p.u * 40) * 0.12, 0, 3.1 * L.oops), tint);
   }
+  /** Der goldene Stern steckt hinten im Karton. Wer selbst darin sitzt, sieht ihn nicht. */
+  private star(O: Puppets, p: Parcel, w: World): void {
+    if (p === w.workshop.wunsch.gift && p.id !== this.rider) O.put('sternstab', T.multiplyMatrices(B, mat(A, 0.34, 0.04, -0.36, 0, Math.sin(w.time * 1.3) * 0.5, 0)));
+  }
+  /** Das angekommene Geschenk springt aus dem Papier und sitzt dann neben der Haustür. Im Lieferwagen steckt der Stern oben auf dem Dach. */
+  private arrived(w: World): void {
+    const O = this.outer, { daheim: d, gift } = w.workshop.wunsch;
+    if (gift?.state === 'wagen' && gift.t >= 1) {
+      w.traffic.pose(w.traffic.cars[gift.carrier]!, this.o);
+      O.put('sternstab', mat(A, this.o.x - this.o.dx * 0.9, 1.5, this.o.z - this.o.dz * 0.9, 0, Math.atan2(this.o.dx, this.o.dz), 0));
+    }
+    if (!d) return;
+    // So groß, wie es ins Päckchen passt. Geht das Kind hinein, nimmt es sein Geschenk mit.
+    const { draußen } = w.workshop.wunsch, h = houses[d.house]!, t = w.time - d.at, da = t < 9 ? 1 : draußen, k = smooth(0, 1.1, t);
+    if (da < 0.12) return;
+    const hop = Math.sin(k * Math.PI) * 1.3 + Math.abs(Math.sin(t * 5)) * 0.25 * (1 - smooth(1, 4, t)) * k;
+    const side = lerp(0.62, -0.42, k) * da, out = lerp(0.1, 0.75, k) * da, s = 0.72 * smooth(0.12, 0.5, da), c = Math.cos(h.ry), n = Math.sin(h.ry);
+    mat(B, h.door[0] + c * side + n * out, h.y + 0.02 + hop, h.door[1] - n * side + c * out, 0, h.ry + (1 - k) * TAU, 0, s);
+    farbton(tint, d.hue, 0.7, 0.52);
+    O.put(`${d.kind}:form`, B, d.kind === 'teddy' ? undefined : tint);
+    O.put(`${d.kind}:zier`, B);
+    if (d.kind === 'bahn') O.put('bahn:räder', B);
+    if (d.kind === 'drachen') O.put('drachen:schweif', B);
+    O.put('sternstab', T.multiplyMatrices(B, mat(A, -0.5, 0, -0.3, 0, Math.sin(w.time * 1.3) * 0.5, 0, 1.35)));
+  }
   /** Gemalter Wunschzettel: Papier plus flachgedrücktes Spielzeug. `at` liegt relativ zu B. */
   private card(O: Puppets, p: Parcel, at: THREE.Matrix4): void {
     I.multiplyMatrices(B, at);
     O.put('zettel', I);
-    hue.setHSL(p.hue, 0.72, 0.5);
+    farbton(hue, p.hue, 0.72, 0.5);
     O.put(`${p.kind}:form`, T.multiplyMatrices(I, mat(A, 0, 0.12, 0.014, 0, 0, 0, 0.62, 0.62, 0.05)), p.kind === 'teddy' ? undefined : hue);
   }
 
@@ -381,6 +436,7 @@ export class Workshop {
         this.puff(e.x + Math.sin(e.heading) * 0.36 - Math.cos(e.heading) * 0.2, e.y + 0.95 + u * 0.4, e.z + Math.cos(e.heading) * 0.36, 0.05 * Math.sin(u * Math.PI));
       }
     }
+    if (!far) this.spielzeug(w);
     this.arrows();
     if (!far) for (const r of this.rollers) this.put('rolle', r.x, r.y, r.z, 0, 0, -this.roll * r.ry);
     this.inner.end();
@@ -388,14 +444,28 @@ export class Workshop {
     this.blobs.instanceMatrix.needsUpdate = true;
   }
 
+  /** Fünf Spielzeuge aus dem Prüfregal. Tags stehen sie still, nachts tanzen sie. */
+  private spielzeug(w: World): void {
+    FIGUREN.forEach(({ kind, hue: farbe }, i) => {
+      const p = w.workshop.spiel.haltung(i);
+      mat(B, p.x, p.y, p.z, p.rx, p.ry, p.rz, KLEIN);
+      this.inner.put(`${kind}:form`, B, kind === 'teddy' ? undefined : tint.setHSL(farbe, 0.62, 0.52));
+      this.inner.put(`${kind}:zier`, B);
+      if (kind === 'bahn') this.inner.put('bahn:räder', B);
+      if (p.zu > 0.02) this.inner.put('teddy:lider', p.zu < 1 ? B.multiply(LID.makeScale(1, p.zu, 1).setPosition(0, 0.684 * (1 - p.zu), 0)) : B);
+      if (p.z > 67) this.blob(p.x, p.y < FLOOR[1] - 0.2 ? FLOOR[0] : FLOOR[1], p.z, 0.32);
+    });
+  }
+
   /** Kleine Pfeile an den Balken laufen mit der Bahn, damit man den Weg eines Geschenks schon von weitem sieht. */
   private arrows(): void {
-    const at = this.roll * 0.9;
+    const at = this.roll * 0.6;
     for (const [f, a, b] of ARROWS) {
       const dir = Math.sign(b - a), n = Math.floor(Math.abs(b - a) / ARROW_GAP);
       for (let i = 0; i <= n; i++) {
-        const k = ((((i - at) % 6) + 6) % 6) / 6;
-        tint.copy(ARROW_OFF).lerp(ARROW_ON, Math.max(0, 1 - Math.min(k, 1 - k) * 6));
+        // Ein weiches Licht wandert, dazwischen ruhen elf Pfeile
+        const k = ((((i - at) % 12) + 12) % 12) / 12;
+        tint.copy(ARROW_OFF).lerp(ARROW_ON, 1 - smooth(0, 0.13, Math.min(k, 1 - k)));
         this.put('pfeil', a + dir * i * ARROW_GAP, FLOOR[f]! + (f ? -0.19 : -0.09), 75.02, 0, 0, dir > 0 ? 0 : Math.PI, 1, 1, 1, tint);
       }
     }
@@ -405,7 +475,7 @@ export class Workshop {
     const f = w.workshop, leg = LEGS[p.leg]!, [x, y, z] = f.position(p), P = this.inner, s = f.station(p)?.id;
     const t = w.time;
     if (leg.id === 'himmel' || (leg.id === 'rohr' && p.d < leg.track.len - 1e-3)) {
-      this.letter(p, x, y, z, t);
+      this.letter(p, x, y, z, t, p === f.wunsch.gift);
       return;
     }
     // Karton folgt der Neigung der Rutsche, an den Enden liegt er wieder flach wie auf dem Band
@@ -415,7 +485,7 @@ export class Workshop {
     B.compose(V.set(x, y, z), Q, V2.set(BIG, BIG, BIG));
     if (!['ballon', 'aufzug', 'wendel', 'rutsche1', 'rutsche2'].includes(leg.id)) this.blob(x, y - 0.03, z, 0.8);
     const L = lookOf(p);
-    hue.setHSL(p.hue, 0.6, 0.5);
+    farbton(hue, p.hue, 0.6, 0.5);
     if (L.lid < 0.995) {
       P.put('karton', B, hue);
       this.toy(w, p, L, s);
@@ -448,6 +518,7 @@ export class Workshop {
       cr = 0.12 * k;
     }
     this.card(P, p, mat(K, cx, cy, cz, 0, 0, cr, cs));
+    this.star(P, p, w);
     if (leg.id === 'ballon') this.balloon.set(x, y + 1.15, z);
     if (far) return;
     // Kleine Wölkchen, wenn aus Teilen ein Ganzes wird
@@ -458,7 +529,14 @@ export class Workshop {
     }
   }
 
-  private letter(p: Parcel, x: number, y: number, z: number, t: number): void {
+  private letter(p: Parcel, x: number, y: number, z: number, t: number, mine: boolean): void {
+    if (mine) {
+      // Der eigene Brief fliegt vom Wunschrad geradewegs in den Karton
+      const [bx, by, bz] = LEGS[legNo('d1')]!.track.at(0), k = smooth(0, 1, p.d / LEGS[p.leg]!.track.len);
+      mat(B, lerp(-72.9, bx, k), lerp(FLOOR[3] + 2.1, by + 0.12, k) + Math.sin(k * Math.PI) * 1.1, lerp(67.9, bz, k), 0, Math.sin(k * TAU) * 0.7, Math.sin(k * TAU * 1.5) * 0.35, lerp(1.7, 0.8, k));
+      this.card(this.inner, p, K.identity());
+      return;
+    }
     const inTube = LEGS[p.leg]!.id === 'rohr' && y > FLOOR[3] + 1.7;
     if (inTube) {
       const tr = LEGS[p.leg]!.track, a = tr.at(Math.max(0, p.d - 0.2)), b = tr.at(p.d + 0.2);
@@ -501,7 +579,7 @@ export class Workshop {
     if (L.form > 0.01) {
       const q = 0.55 + 0.45 * L.form;
       K.copy(mat(A, x, y, z, 0, ry, rz, q, q * sy * g(L.form), q));
-      tint.setHSL(p.hue, 0.7, 0.52);
+      farbton(tint, p.hue, 0.7, 0.52);
       hue.copy(k === 'drachen' ? PAPER : WOOD).lerp(tint, L.paint);
       put(`${k}:form`, K, k === 'teddy' ? undefined : hue);
       if (L.trim > 0.01) put(`${k}:zier`, K2.copy(K).scale(V.set(1, g(L.trim), 1)));
@@ -521,14 +599,20 @@ export class Workshop {
     /* Karton schiebt sich unter das Rohr, sobald die Post im Anflug ist */
     const incoming = list.find((p) => p.state === 'werk' && LEGS[p.leg]!.id === 'rohr' && p.d < LEGS[p.leg]!.track.len - 1e-3);
     if (incoming) {
-      hue.setHSL(incoming.hue, 0.6, 0.5);
+      farbton(hue, incoming.hue, 0.6, 0.5);
       this.put('karton', LEGS[legNo('d1')]!.track.at(0)[0], D + BELT_H, lerp(69.1, LINE_Z, smooth(0.05, 0.75, incoming.d / LEGS[incoming.leg]!.track.len)), 0, 0, 0, BIG, BIG, BIG, hue);
     }
 
     /* Bildtafel im Lesezimmer: der zuletzt gelesene Wunsch */
     const read = gap(f, 'lesen');
     const shown = read && read.u > 0.2 ? read : list.filter((p) => p.state === 'werk' && p.leg > legNo('d1')).sort((a, b) => a.leg - b.leg || a.d - b.d)[0];
-    if (shown) {
+    const { wunsch } = f, dreh = griff(w, RAD);
+    if (wunsch.offen || dreh.mal) {
+      // Jemand dreht: Das Rad schnellt weiter und zeigt den eigenen Wunsch
+      const k = smooth(0, 0.3, t - (dreh.tipps.at(-1)?.zeit ?? -1));
+      this.icon(wunsch.kind, wunsch.hue, -72.9, D + 1.74, 67.6, 0.6 + 1.15 * k, 'fertig');
+      this.put('stern', -72.9, D + 3.78, 67.62, 0, 0, Math.sin(t * 3) * 0.2, 1.5);
+    } else if (shown) {
       const k = shown === read ? smooth(0.2, 0.36, read.u) : 1;
       this.icon(shown.kind, shown.hue, -72.9, D + 2.4 - 0.66 * k, 67.6, 1.75 * k, 'fertig');
     }
@@ -540,6 +624,8 @@ export class Workshop {
       this.icon(planned.kind, planned.hue, -80.8, D + 2.35, 67.22, 1.15 * smooth(0.35, 0.5, u), 'teile');
       this.icon(planned.kind, planned.hue, -78.95, D + 2.35, 67.22, 1.15 * smooth(0.65, 0.8, u), 'fertig');
     }
+    farbton(hue, wunsch.hue, 0.75, 0.52);
+    this.put('farbe', POT[0], POT[1] + 0.42, POT[2], 0, griff(w, FARBTOPF).schwung * Math.sin(t * 6) * 0.3, 0, 1, 1, 1, hue);
     // Uhr geht richtig
     this.put('uhrzeiger', CLOCK[0], CLOCK[1], CLOCK[2] + 0.03, 0, 0, -(w.hour / 12) * TAU, 1.3, 0.26, 1);
     this.put('uhrzeiger', CLOCK[0], CLOCK[1], CLOCK[2] + 0.05, 0, 0, -(w.hour % 1) * TAU, 0.9, 0.38, 1);
@@ -592,6 +678,11 @@ export class Workshop {
     const ny = C + BELT_H + lerp(1.5, 0.92, near);
     this.put('düse', -88.6, ny, LINE_Z - 0.05, 0, 0, Math.sin(t * 9) * 0.05 * near);
     this.rod(-88.05, C + 2.75, 70.6, -88.6, ny + 0.78, LINE_Z - 0.05, 0.1, CREAM_C);
+    // Bei jedem dritten Stück platzt der Wollsack: Es schneit in der Nähstube
+    if (fill && fill.id % 3 === 0 && fu > 0.55 && !far) for (let i = 0; i < 26; i++) {
+      const u = (fu - 0.55) / 0.45, los = clamp(u * 1.25 - (i % 5) * 0.05), q = i * 2.4, weit = 0.35 + (i % 7) * 0.17;
+      this.puff(-88.6 + Math.cos(q) * weit * smooth(0, 0.5, los), C + BELT_H + 0.75 + Math.sin(Math.min(1, los * 1.7) * Math.PI * 0.62) * (0.8 + (i % 4) * 0.2) - los * los * 1.1, LINE_Z + 0.1 + Math.sin(q) * weit * 0.75 * smooth(0, 0.5, los), 0.12 * smooth(0, 0.08, los) * (1 - smooth(0.8, 1, los)), i % 4 ? WHITE : CREAM_C);
+    }
     if (!far) for (let i = 0; i < 12; i++) {
       // Wolle tanzt im Glas, beim Stopfen schneller
       const a = i * 2.4 + t * (0.5 + near * 2.4), r = 0.25 + 0.25 * Math.sin(i * 1.7);
@@ -606,7 +697,7 @@ export class Workshop {
     const wash = gap(f, 'dusche'), wu = wash?.u ?? 0, spray = smooth(0.1, 0.2, wu) * (1 - smooth(0.85, 0.95, wu));
     const ry = C + BELT_H + 1.85 - Math.sin(smooth(0.05, 0.95, wu) * Math.PI) * 0.85;
     this.put('duschring', -79.4, ry, LINE_Z, 0, 0, 0);
-    if (wash) hue.setHSL(wash.hue, 0.75, 0.52);
+    if (wash) farbton(hue, wash.hue, 0.75, 0.52);
     if (spray > 0) for (let i = 0; i < (far ? 12 : 40); i++) {
       const u = (t * 1.7 + i * 0.618) % 1, a = i * 2.4, r = lerp(0.66, 0.4, u);
       this.put('kugel', -79.4 + Math.sin(a) * r, ry - 0.12 - u * (ry - C - 0.2), LINE_Z + Math.cos(a) * r, 0, 0, 0, 0.032 * spray, 0.075 * spray, 0.032 * spray, hue);
@@ -636,6 +727,7 @@ export class Workshop {
       if (q[0] === LIFTWHEEL.x) this.put('schale', q[0], q[1] - 0.02, MARBLE_Z);
     }
 
+    this.put('glocke', COCOA_BELL[0], COCOA_BELL[1], COCOA_BELL[2], 0, 0, Math.sin(t * 7) * 0.55 * griff(w, 'ding:kakaoglocke').schwung);
     /* Kakao dampft, bei der Pause kräftig */
     for (let i = 0; i < (far ? 4 : 9); i++) {
       const u = (t * 0.22 + i / 9) % 1, k = f.cocoa >= 0 ? 2 : 1;
@@ -709,7 +801,7 @@ export class Workshop {
       this.put(`${k}:teile`, x, y + 0.12, z, 0.5, 0, 0, s, s, 0.16);
       return;
     }
-    hue.setHSL(h, 0.72, 0.5);
+    farbton(hue, h, 0.72, 0.5);
     if (what === 'teile') hue.copy(k === 'drachen' ? PAPER : WOOD);
     const sy = what === 'teile' && k === 'teddy' ? 0.45 : 1;
     this.put(`${k}:form`, x, y, z, 0, 0, 0, s, s * sy, 0.14, k === 'teddy' ? undefined : hue);

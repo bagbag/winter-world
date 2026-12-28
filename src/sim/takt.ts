@@ -78,7 +78,18 @@ export const MOMENTE = {
   kreisel: { ort: (w) => (w.viewer.dist < 150 && abstand(w, FABRIK) < 60 && zwischen(w, 7, 19) ? FABRIK : null), los: (w) => w.workshop.kreiselAnstossen(), läuft: (w) => w.workshop.topRun >= 0 },
   fuchs: { ort: (w) => (w.people.fox.visible && w.people.fox.hold !== 'wurst' ? [w.people.fox.x, w.people.fox.z] : null), los: () => true, läuft: (w) => w.people.fox.visible && w.people.fox.hold === 'wurst' },
   konzert: { ort: (w) => (w.market.music ? [-12, 5] : null), los: () => true, läuft: () => false },
+  // Der Ballon muss unterwegs sein und noch eine Weile oben bleiben.
+  mütze: { ort: (w) => (zwischen(w, 9.6, 13.4) ? [-12, 5] : null), los: (w) => w.events.spielt('mütze'), läuft: (w) => w.events.szene?.was === 'mütze' },
+  schneeball: { ort: (w) => (zwischen(w, 7.5, 16) ? [-60, -140] : null), los: (w) => w.events.spielt('schneeball'), läuft: (w) => w.events.szene?.was === 'schneeball' },
+  blase: { ort: (w) => (zwischen(w, 8.5, 15.8) ? [20, 5] : null), los: (w) => w.events.spielt('blase'), läuft: (w) => w.events.szene?.was === 'blase' },
+  flieger: { ort: (w) => (zwischen(w, 7.8, 16) ? [-60, -40] : null), los: (w) => w.events.spielt('flieger'), läuft: (w) => w.events.szene?.was === 'flieger' },
   hintenherum: { katze: true, ort: () => [-120, -240], los: (w) => w.events.zeigt('hintenherum'), läuft: (w) => w.events.auftritt?.was === 'hintenherum' },
+  augen: { katze: true, ort: (w) => (nacht(w) ? [60, -200] : null), los: (w) => w.events.zeigt('augen'), läuft: (w) => w.events.auftritt?.was === 'augen' },
+  keks: { katze: true, ort: () => [36, 200], los: (w) => w.events.zeigt('keks'), läuft: (w) => w.events.auftritt?.was === 'keks' },
+  pfote: { katze: true, ort: (w) => (nacht(w) ? null : [74, 200]), los: (w) => w.events.zeigt('pfote'), läuft: (w) => w.events.auftritt?.was === 'pfote' },
+  ohren: { katze: true, ort: (w) => (nacht(w) ? null : [-330, -60]), los: (w) => w.events.zeigt('ohren'), läuft: (w) => w.events.auftritt?.was === 'ohren' },
+  // Sie braucht einen Ballon in der Luft.
+  ballon: { katze: true, ort: (w) => (zwischen(w, 9.5, 15.5) ? [-330, -60] : null), los: (w) => w.events.zeigt('ballon'), läuft: (w) => w.events.auftritt?.was === 'ballon' },
   besuch: { katze: true, pause: 1200, ort: (w) => (zwischen(w, 17, 22) ? [186, 0] : null), los: (w) => w.events.trigger('katze'), läuft: (w) => w.events.t.katze! >= 0 },
   // Einmal in vielen Stunden wartet der Zug auf Herrn Eilig.
   wunder: {
@@ -102,6 +113,8 @@ const RUHE = 45;
 const PAUSE = 1800, KURZ = 900;
 /** So lange ohne Katze, dann ist sie die Nächste, notfalls noch einmal auf demselben Weg: Man soll sie jede Viertelstunde sehen. */
 const KATZENLOS = 540;
+/** So lange nach einer Katze kommt zuerst etwas anderes, damit sie etwas Besonderes bleibt. */
+const KATZENPAUSE = 420;
 
 /** Liegt der Punkt im Blick? Grob, ohne Verdeckung: Die Simulation kennt nur Ort und Ziel der Kamera. */
 function imBlick({ x, y, z, fx, fz }: World['viewer'], [px, py, pz]: readonly [number, number, number]): boolean {
@@ -164,8 +177,9 @@ export class Takt {
       return at && her >= Math.min(pause, m.katze ? KATZENLOS : KURZ) ? [{ n, m, her, reif: her >= pause, wert: 1 / (1 + abstand(w, at) / weite) + clamp(her / (4 * PAUSE)) * 0.5 + rng() * 0.45 }] : [];
     });
     const beste = (l: typeof geht): MomentName | null => l.reduce<(typeof geht)[number] | null>((a, b) => (a && a.wert >= b.wert ? a : b), null)?.n ?? null;
+    const frisch = this.katzenlos < KATZENPAUSE, andere = (l: typeof geht) => (frisch ? beste(l.filter((g) => !g.m.katze)) : null);
     const reif = geht.filter((g) => g.reif), wieder = geht.filter((g) => !g.m.pause && g.her >= KURZ), katzen = (l: typeof geht) => (this.katzenlos >= KATZENLOS ? beste(l.filter((g) => g.m.katze)) : null);
-    return katzen(reif) ?? katzen(geht) ?? beste(reif) ?? beste(wieder);
+    return katzen(reif) ?? katzen(geht) ?? andere(reif) ?? beste(reif) ?? beste(wieder);
   }
   /** Sekunden seit der letzten Katze, höchstens seit dem Ankommen */
   private get katzenlos(): number {

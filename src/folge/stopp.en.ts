@@ -1,0 +1,27 @@
+import type { Texte } from '../sprache/index.ts';
+
+export default {
+  'Stopp!': 'Freeze!',
+  'Noch wach': 'Still awake',
+  'Es ist Nacht. Alle Wichtel schlafen. Alle?': 'It is night. All the elves are asleep. All of them?',
+  'Der Teddy ist noch wach. Sein Regal ist so hart!': 'Teddy is still awake. His shelf is so hard!',
+  'Plopp! Da sind auch die anderen. Jetzt wird getanzt!': 'Plop! Here come the others. Time to dance!',
+  'Licht! Nachtwache Funzel kommt! Er darf nichts merken. Und alle: Stopp!': 'A light! Here comes Glimmer the nightwatchman! He mustn’t notice. Everyone, freeze!',
+  'Keiner wackelt': 'Nobody Wobble',
+  'Nachts tanzen die Spielzeuge.': 'At night the toys dance.',
+  'Funzel ist weg. Weiter geht’s! Hopp, hopp, hopp!': 'Glimmer’s gone. On with the dance! Hop, hop, hop!',
+  'Stopp! Und keiner wackelt. Auch du nicht!': 'Freeze! Nobody wobble. Not even you!',
+  'Er ist weg. Und alle: Plumps!': 'He’s gone. And they all fall down. Flump!',
+  'Ein weicher Platz': 'A Soft Place',
+  'Die Spielzeuge haben getanzt.': 'The toys have been dancing.',
+  'Die anderen sind müde. Der Teddy sucht einen weichen Platz.': 'The others are tired. Teddy is looking for a soft place.',
+  'Hier ist es warm. Und es riecht nach Kakao.': 'It is warm in here. And it smells of cocoa.',
+  'Das ist Mandel, die Köchin. Sie sieht sehr weich aus.': 'This is Nutmeg, the cook. She looks very soft.',
+  'Hier ist es weich. Hier bleibt er.': 'It’s soft here. He’s staying.',
+  'Pst': 'Shh',
+  'Der Teddy hat einen weichen Platz gefunden.': 'Teddy has found a soft place.',
+  'Oh, da ist wieder Licht. Funzel kommt!': 'Oh, there’s the light again. Glimmer is coming!',
+  'Und wer macht jetzt Stopp? Funzel! Pst …': 'And who freezes now? Glimmer! Shh …',
+  'Er macht das Licht ganz klein. Ganz leise.': 'He turns the light down low. Very, very softly.',
+  'Jetzt hat der Teddy einen weichen Platz. Du auch.': 'Now Teddy has a soft place. And so do you.',
+} satisfies Texte;

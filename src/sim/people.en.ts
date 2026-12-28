@@ -17,6 +17,7 @@ export default {
   'hat einen Zug verpasst': 'one train missed so far',
   'packt in aller Ruhe': 'packing, in no hurry at all',
   'rennt zum Zug „{0}“': 'running for the {0}',
+  'hört den Zug': 'hearing the train',
   'merkt, dass der Zug fährt': 'noticing that the train is leaving',
   'bindet sich noch schnell den Schuh': 'just quickly tying a shoelace',
   'ERWISCHT DEN ZUG!': 'CAUGHT THE TRAIN!',

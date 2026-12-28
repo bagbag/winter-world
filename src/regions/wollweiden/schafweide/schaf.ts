@@ -110,7 +110,7 @@ function parts(i: number, stufe: Stufe): Part[] {
 }
 
 /* ------------------------------------------------------------ Haltung */
-export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln' | 'gehen';
+export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln' | 'gehen' | 'schleicht';
 /**
  * t in Sekunden, treibt Kauen, Atmen, Sprünge und Schritte; jedes Schaf bekommt seinen eigenen Versatz.
  * `von` und `anteil` (0…1) blenden aus einer anderen Haltung herüber. `seite` 1 lehnt sich nach +x, −1 nach −x.
@@ -136,6 +136,11 @@ function raw(i: number, h: Haltung, time: number, side: number): Raw {
     case 'hüpfen': {
       const p = (t / HÜPFER) % 1, q = clamp((p - 0.2) / 0.62), air = 4 * q * (1 - q), crouch = Math.max(smooth(0, 0.12, p) * (1 - smooth(0.12, 0.24, p)), smooth(0.8, 0.86, p) * (1 - smooth(0.86, 1, p)));
       return { ...REST, y: air * 0.62 * Math.sqrt(k) - crouch * leg * 0.4, sy: 1 - 0.14 * crouch + 0.05 * air, rx: 0.32 * Math.sin((q - 0.5) * Math.PI) * (air > 0 ? 1 : 0), hrx: -0.2 * air, auge: 1, vl: -0.75 * air, vr: -0.6 * air, hl: 0.75 * air, hr: 0.6 * air, fuß: -crouch * 0.4 };
+    }
+    case 'schleicht': {
+      // Geduckt und mit schnellen kleinen Schritten, damit der Rücken unter das Gatter passt
+      const a = (time / (SCHRITT.dauer * 0.6)) * TAU, w = 0.4;
+      return { ...REST, y: -leg * 0.42, sy: 0.84, rz: 0.05 * Math.sin(a), hy: -s.r * 0.35, hz: s.r * 0.15, hrx: 0.12, auge: 1, vl: w * Math.sin(a), hr: w * Math.sin(a), vr: -w * Math.sin(a), hl: -w * Math.sin(a), fuß: -0.4 };
     }
     case 'gehen': {
       const a = (time / SCHRITT.dauer) * TAU, w = 0.5;

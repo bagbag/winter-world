@@ -417,12 +417,13 @@ export class Visits implements Acting {
       p.awake = true;
       let home = 'at' in s && s.at === HOME;
       if (!home) {
-        if (!here) yield* P.goOut(p);
+        // Zu einem Besuch tritt erst vor die Tür, wer ein Ziel hat: `visit`.
         if ('visit' in s) {
           const ok = yield* this.visit(p, s.visit, end, here, s.around && `${s.around}:`, s);
           // Zwischendurch heim: wer etwas trägt, wer seinen Termin hatte und wem gerade nichts einfällt.
           home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || p.carry || p.circle.visit() < 0.3);
         } else {
+          if (!here) yield* P.goOut(p);
           p.note = 'ist unterwegs';
           yield* P.walkTo(p, poi[s.at]!, p.pace, end);
           if (!end()) {

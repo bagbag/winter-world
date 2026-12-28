@@ -9,7 +9,7 @@ import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
 import type { CameraRig } from './view/camera/rig.ts';
-import { bodyKey, car, elf, person, ringTrain, train, type Subject } from './view/camera/subjects.ts';
+import { bodyKey, car, elf, balloon, gift, person, ringTrain, train, type Subject } from './view/camera/subjects.ts';
 import { Erzähler, stumm, winkel } from './folge/erzaehler.ts';
 import { FOLGEN } from './folge/alle.ts';
 import type { FolgeTon } from './folge/typen.ts';
@@ -18,6 +18,7 @@ import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
+import { angebot } from './view/mittendrin/index.ts';
 import type { Eye, Sight, Source } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
@@ -400,13 +401,14 @@ export class Session implements ViewPort {
   private owner(key: string): PersonId | VehicleId | null {
     const [kind, n] = key.split(':') as [string, string];
     if (kind === 'zug' || kind === 'auto') return `fahrzeug:${kind}-${n}`;
+    if (kind === 'geschenk' || kind === 'ballon') return `fahrzeug:${kind}`;
     if (kind === 'ring') return this.w.ring.trains[Number(n)]!.v.id as VehicleId;
     return this.port.people().find((id) => { const b = this.port.body(id)!; return (b.kind === 'mensch' ? 'figur' : 'wichtel') === kind && b.it.id === Number(n); }) ?? null;
   }
   private subject(who: PersonId | VehicleId): Subject | null {
     if (who.startsWith('fahrzeug:')) {
-      const [kind, n] = bodyKey(this.w, who).split(':') as ['zug' | 'ring' | 'auto', string];
-      return this.port.vehicle(who as VehicleId) ? { zug: train, ring: ringTrain, auto: car }[kind](this.w, Number(n)) : null;
+      const [kind, n] = bodyKey(this.w, who).split(':') as ['zug' | 'ring' | 'auto' | 'geschenk' | 'ballon', string];
+      return this.port.vehicle(who as VehicleId) ? { zug: train, ring: ringTrain, auto: car, geschenk: gift, ballon: balloon }[kind](this.w, Number(n)) : null;
     }
     const b = this.port.body(who as PersonId);
     if (!b) return null;
@@ -445,10 +447,19 @@ export class Session implements ViewPort {
     const place = this.port.atlas.places.find((p) => p.id === to), at = to === 'tisch' ? { x: 0, y: 2, z: 4 } : this.port.spot(to);
     if (!at) return;
     this.adopt();
+    const heim = this.port.geschenkDaheim();
+    if (heim?.place === to) return this.vorDieTür(heim);
     const own = place?.framing ?? (to.startsWith('region:') ? region?.framing : undefined), f = own && place?.door && place.rank === 3 ? { ...own, yaw: this.facade(at, own) } : own, dist = to === 'tisch' ? Infinity : this.rig.distFor(f?.height ?? 14);
     this.rig.travel({ x: at.x, z: at.z, ...(to.startsWith('region:') || to === 'tisch' ? {} : { y: at.y }), ...(f ? { yaw: f.yaw, pitch: f.pitch } : to === 'tisch' ? { yaw: 0, pitch: 0.6 } : {}), dist }, to === 'tisch' ? 'Der ganze Tisch' : this.name(to), this.calm);
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
+  }
+  /** Nah an die Haustür, vor der das eigene Geschenk steht */
+  private vorDieTür({ place, at, framing }: NonNullable<ReturnType<SimPort['geschenkDaheim']>>): void {
+    const { rig } = this;
+    rig.travel({ ...at, yaw: this.facade(at, framing), pitch: framing.pitch, dist: rig.distFor(framing.height) }, this.name(place), this.calm);
+    this.set({ kind: 'frei' });
+    this.select(place);
   }
   /** Für gewöhnliche Häuser; besondere Orte haben ihren Blick von Hand. Steht ein anderes Haus vor der Tür, kommt die Kamera schräg von der Seite: der kleinste Winkel, unter dem man wenigstens die halbe Front sieht, sonst der beste. */
   private facade({ x, y, z }: Spot, f: Framing): number {
@@ -506,6 +517,11 @@ export class Session implements ViewPort {
     const found = this.picker.handles();
     this.hints.reveal(found, sec);
     if (!found.length) this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Hier ist gerade kein Griff im Bild.' } });
+  }
+  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null {
+    const a = angebot(this.w, ref);
+    // Ohne Eintrag überginge `order` den Befehl, und der Knopf täte nichts.
+    return a?.order.kind === 'mitfahren' && places[a.order.on as PlaceId] ? a : null;
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);
@@ -594,6 +610,11 @@ export class Session implements ViewPort {
     } else {
       this.veil = damp(this.veil, 0, 5, dt);
       rig.update(dt, this.calm);
+      // Ist das eigene Geschenk angekommen, geht es weiter vor die Haustür.
+      const heim = this.m.kind === 'begleiten' && this.m.who === 'fahrzeug:geschenk' ? this.port.geschenkDaheim() : null;
+      if (heim) {
+        this.vorDieTür(heim);
+      }
       // Wer mitten im Hinflug eingreift, löst die Begleitung; die Betriebsart zieht nach.
       if (this.follows() && !rig.following && !this.cabin()?.startsWith('ort:')) this.set({ kind: 'frei' });
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
@@ -669,7 +690,9 @@ export class Session implements ViewPort {
     const a = e.heading + this.yaw, far = e.seated ? 10 : 12, dx = Math.sin(a) * far, dz = Math.cos(a) * far;
     // Der Wagen wiegt sich mit dem gefahrenen Weg, im Stand hält er still.
     const s = this.calm ? 0 : e.way ?? 0;
-    cam.clearViewOffset();
+    // Was es an einem Ort zu sehen gibt, soll nicht hinter der Fahrkarte liegen, hochkant deckt sie das halbe Bild.
+    if (on.startsWith('ort:')) this.rahme();
+    else cam.clearViewOffset();
     cam.position.set(e.x, e.y + Math.sin(s * 1.9) * 0.0035 + Math.sin(s * 0.83) * 0.003, e.z);
     cam.lookAt(e.x + dx, cam.position.y + (e.seated ? -0.35 : -0.7) + Math.tan(e.pitch) * far * Math.cos(this.yaw) + Math.tan(this.nod) * far, e.z + dz);
     cam.rotateZ(Math.sin(s * 0.61) * 0.005 + Math.sin(s * 1.37) * 0.0025);

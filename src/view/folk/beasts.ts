@@ -8,7 +8,7 @@ import { limb, move, mul, put, turn } from './skeleton.ts';
 export type Species = 'hund' | 'dackel' | 'spitz' | 'katze' | 'reh' | 'hirsch' | 'fuchs' | 'pferd' | 'schaf' | 'bommelschaf' | 'ziege' | 'vogel';
 export type BeastPose = 'steh' | 'geh' | 'sitz' | 'liegt' | 'frisst' | 'schau' | 'flieg' | 'bettelt' | 'putzt';
 /** Ein Tier, wie es die Ansicht braucht. Den Weg macht der Aufrufer, den Gang errechnet die Ansicht aus der Bewegung. */
-export type Beast = { kind: Species; x: number; y: number; z: number; heading: number; pose: BeastPose; alpha: number; size?: number; /** Fellfarbe statt der üblichen */ coat?: number; /** 0…1, unterscheidet Zwillinge */ seed?: number; wurst?: boolean; /** Was hinten angespannt ist. Deichseln sind steif: gleiche Richtung, `HITCH` dahinter */ pulls?: 'pferdeschlitten' };
+export type Beast = { kind: Species; x: number; y: number; z: number; heading: number; pose: BeastPose; alpha: number; /** Hängt kopfüber */ over?: boolean; size?: number; /** Fellfarbe statt der üblichen */ coat?: number; /** 0…1, unterscheidet Zwillinge */ seed?: number; wurst?: boolean; /** Was hinten angespannt ist. Deichseln sind steif: gleiche Richtung, `HITCH` dahinter */ pulls?: 'pferdeschlitten' };
 /** Abstand der Schlittenmitte hinter dem Pferd und Plätze darauf (vor, hoch, seitlich). Fahrgäste sitzen mit der Haltung `sitz`. */
 export const HITCH = 1.72, SEATS = [[0.12, 0.33, 0.2], [0.12, 0.33, -0.2], [-0.55, 0.33, 0.2], [-0.55, 0.33, -0.2]] as const;
 

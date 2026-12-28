@@ -62,8 +62,12 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
       }
       /** Wo eine Schar gerade Wellen hat; sonst reißen ihre Kämme ab. */
       float lose(vec2 q, float lang, float n){ return smoothstep(0.44, 0.80, vnoise(q*vec2(0.62,0.85)/lang + n + uWelle*0.02)); }
+      /** Kürzer: für kleine Wellen, die man aus der Nähe einzeln sieht. */
+      float kurz(vec2 q, float lang, float n){ return smoothstep(0.40, 0.98, vnoise(q*vec2(1.05,0.9)/lang + n + uWelle*0.02)); }
       /** Lichtkante auf dem Kamm: in der Mitte am dicksten, zu den Enden läuft sie aus. */
       float grat(float s, float m, float dick){ return smoothstep(1.0 - dick*m*m - 0.004, 1.0 - 0.003*m, s)*smoothstep(0.08, 0.45, m); }
+      /** Aus der Nähe ein breiter, sanfter Schimmer, von weitem eine schmale Kante. */
+      float weich(float s, float m, float fern){ float nah = 1.0 - smoothstep(18.0, 60.0, fern); return mix(grat(s, m, 0.12), smoothstep(1.0 - 0.26*m*m - 0.003, 1.0, s)*smoothstep(0.04, 0.6, m)*0.62, nah); }
       void main(){
         vec2 p = vWp.xz; float fern = distance(cameraPosition, vWp); vec3 V = (cameraPosition - vWp)/fern;
         float tiefe = vWp.y - groundAt(p), rau = 1.0 + 1.2*smoothstep(0.3, 1.0, uWind);
@@ -86,12 +90,12 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
         float an = seen(W*0.10, fern), m = lose(q, W, 0.0), k = W*0.19; vec3 a1 = schar(q, vec2(0.26,0.97), W, 0.62, breit*8.0), a2 = schar(q, vec2(-0.48,0.88), W*0.57, 0.85, breit*11.0);
         g += a1.xy*m + a2.xy*(1.0-m)*0.8; kamm = grat(a1.z, m, 0.05)*mix(0.22, 0.8, smoothstep(50.0, 150.0, fern))*an;
         float nahe = seen(k*0.16, fern);
-        if (nahe > 0.0) { float w2 = k1.x*13.0, m1 = lose(q, k, 3.0), m2 = lose(q, k*1.7, 9.0)*(1.0-m1)*(1.0-m1)*uFein; vec3 b1 = schar(q, vec2(0.14,0.99), k, 1.5, w2), b2 = uFein > 0.5 ? schar(q, vec2(-0.26,0.965), k*0.72, 1.8, w2*1.2) : vec3(0.0);
-          g += (b1.xy*m1 + b2.xy*m2*0.7)*nahe; kamm = max(kamm, max(grat(b1.z, m1, 0.11), grat(b2.z, m2, 0.11)*0.6)*nahe*mix(0.45, 1.0, seen(k*0.05, fern)));
+        if (nahe > 0.0) { float w2 = k1.x*13.0 + vnoise(q*0.62/k + 7.0)*5.0, m1 = kurz(q, k, 3.0), m2 = kurz(q, k*1.7, 9.0)*(1.0-m1)*(1.0-m1)*uFein; vec3 b1 = schar(q, vec2(0.14,0.99), k, 1.5, w2), b2 = uFein > 0.5 ? schar(q, vec2(-0.26,0.965), k*0.72, 1.8, w2*1.2) : vec3(0.0);
+          g += (b1.xy*m1 + b2.xy*m2*0.7)*nahe; kamm = max(kamm, max(weich(b1.z, m1, fern), weich(b2.z, m2, fern)*0.6)*nahe*mix(0.45, 1.0, seen(k*0.05, fern)));
           // Kleine Rücken, erst aus der Nähe
           float fein = uFein*seen(k*0.035, fern);
-          if (fein > 0.0) { float r = k*0.34; vec3 e1 = schar(q, vec2(0.34,0.94), r, 2.3, w2*2.3 + breit*20.0), e2 = schar(q, vec2(-0.30,0.95), r*0.72, 2.9, w2*3.1); float n1 = lose(q, r*1.5, 5.0)*(1.0-m1)*(1.0-m2), n2 = lose(q, r*1.4, 13.0)*(1.0-n1)*(1.0-m1)*(1.0-m2);
-            g += (e1.xy*n1 + e2.xy*n2)*0.8*fein; kamm = max(kamm, max(grat(e1.z, n1, 0.13), grat(e2.z, n2, 0.13)*0.8)*0.8*fein); } }`}
+          if (fein > 0.0) { float r = k*0.34; vec3 e1 = schar(q, vec2(0.34,0.94), r, 2.3, w2*2.3 + breit*20.0), e2 = schar(q, vec2(-0.30,0.95), r*0.72, 2.9, w2*3.1); float n1 = kurz(q, r*1.5, 5.0)*(1.0-m1)*(1.0-m2), n2 = kurz(q, r*1.4, 13.0)*(1.0-n1)*(1.0-m1)*(1.0-m2);
+            g += (e1.xy*n1 + e2.xy*n2)*0.8*fein; kamm = max(kamm, max(weich(e1.z, n1, fern), weich(e2.z, n2, fern)*0.8)*0.8*fein); } }`}
         float s2 = uFein*seen(W*0.05, fern);
         if (s2 > 0.0) { k2 = vnoised(q*vec2(1.0,0.7)*${f(fluss ? 9 : 22)}/W + g*0.25 + vec2(-uWelle*0.12, uWelle*0.09 - strom*6.3/W)); g += k2.yz*0.3*s2; }
         g *= ${f(w.seegang)}*rau;
@@ -161,6 +165,42 @@ export function wasserband(weg: Path, breite: number, y: (s: number) => number):
   g.setIndex(index);
   return g;
 }
+
+/** Kreise, wo etwas ins Wasser fiel: x, z, Alter 0…1, Stärke. Stärke 0 heißt: Platz ist frei. */
+export const ringe = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) };
+export const RINGE = /* glsl */ `
+  uniform vec4 uRinge[8];
+  void kreise(vec2 p, inout vec2 hang, inout float schaum){
+    for (int i=0;i<8;i++) {
+      vec4 r = uRinge[i]; if (r.w <= 0.0) continue;
+      vec2 d = p - r.xy; float l = length(d), R = 0.25 + 5.2*(1.0-(1.0-r.z)*(1.0-r.z)); if (l > R + 0.4) continue;
+      float zug = smoothstep(R+0.3, R-0.15, l)*smoothstep(R-2.6, R-0.5, l), aus = r.w*(1.0-r.z)*(1.0-r.z), a = (l-R)*5.6;
+      hang += d/max(l,1e-3)*sin(a)*zug*aus*0.30;
+      schaum = max(schaum, max(smoothstep(0.35, 1.0, cos(a))*zug*min(1.0, aus*1.5)*0.75, (1.0-smoothstep(0.15, 0.75, l))*(1.0-smoothstep(0.05, 0.22, r.z))*r.w));
+    }
+  }
+`;
+
+/** Der Wal: x, z, Blick (0 nach +x), Stärke des Leuchtens */
+export const leuchten = { wo: { value: new THREE.Vector4() }, /** 0…1: Jemand hat geklopft, er antwortet */ antwort: { value: 0 } };
+/** Umriss wie beim Wal unter dem Eis in regions/stadt/see/ice.ts */
+export const LEUCHTEN = /* glsl */ `
+  uniform vec4 uWal; uniform float uWalAntwort;
+  float oval(vec2 q, vec2 r){ float k = length(q/r); return (k-1.0)*min(r.x,r.y); }
+  void walLicht(vec2 p, inout vec3 c, inout vec2 hang){
+    if (uWal.w <= 0.0) return;
+    vec2 q = p - uWal.xy; if (dot(q,q) > 260.0) return;
+    float ca = cos(uWal.z), sa = sin(uWal.z); q = vec2(q.x*ca+q.y*sa, -q.x*sa+q.y*ca);
+    q.y += sin(uWelle*1.1 + q.x*0.35)*0.05*(3.0-q.x);
+    float d = oval(q, vec2(6.2, 2.0*mix(1.0, 0.2, smoothstep(0.5,-6.0,q.x))));
+    d = min(d, oval(vec2(q.x+6.3, abs(q.y)-0.95)*mat2(0.86,0.5,-0.5,0.86), vec2(0.55,1.15)));
+    d = min(d, oval(vec2(q.x-1.6, abs(q.y)-2.0)*mat2(0.8,0.6,-0.6,0.8), vec2(0.5,1.35)));
+    float leib = 1.0-smoothstep(-0.5,0.35,d), hof = exp(-max(d,0.0)*0.7)*(1.0-smoothstep(7.0,14.0,length(q))), punkte = smoothstep(0.78,0.93,vnoise(q*2.6))*leib, auge = 1.0-smoothstep(0.12,0.24,length(vec2(q.x-4.3, abs(q.y)-0.95)));
+    vec3 l = vec3(0.03,0.26,0.32)*hof*0.45 + vec3(0.06,0.50,0.55)*leib*(0.26+0.34*smoothstep(-2.0,0.0,d)) + vec3(0.55,1.0,0.88)*punkte*(0.9+1.6*uWalAntwort) + vec3(1.0,0.95,0.7)*auge*1.3;
+    // Nachts nimmt das Wasser kaum Licht an; geteilt durch dieses Licht leuchtet es von selbst.
+    c += l*(1.0+0.7*uWalAntwort)*uWal.w*uNight*vec3(5.6,4.3,3.0); hang *= 1.0-0.4*leib;
+  }
+`;
 
 /** Was gerade durchs Wasser fährt. `orte`: x, z der Mitte, frei, Tempo. `kurse`: Richtung, Krümmung, halbe Breite. Halbe Breite 0 heißt: Platz ist frei. */
 export const kielwasser = { orte: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, kurse: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } };

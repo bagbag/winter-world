@@ -204,7 +204,7 @@ function hat(o: Outfit): Layer[] {
   };
   const add = (hang: Hang, key: string, make: Layer['make']) => void out.push({ hang, key: `${k}-${key}`, make });
   const dome: Row[] = [[0, 0.181], [0.04, 0.18], [0.085, 0.158], [0.125, 0.108], [0.145, 0.05], [0.15, 0]];
-  add('head', 'hut', (g, d) => {
+  add(o.loose ? 'tip' : 'head', 'hut', (g, d) => {
     g.q = TINT.hat;
     switch (k) {
       case 'bommel':
@@ -228,7 +228,8 @@ function hat(o: Outfit): Layer[] {
         cap(g, d, [[0.022, 0.176], [0.068, 0.172]]);
         break;
       case 'melone':
-        cap(g, d, [[-0.014, 0.17], [0.012, 0.236], [0.022, 0.232], [0.014, 0.172], [0.075, 0.166], [0.125, 0.128], [0.15, 0.06], [0.156, 0]]);
+        // Wer ihn abnimmt, zeigt auch das Futter.
+        cap(g, d, [...(o.loose ? [[0.06, 0], [-0.012, 0.16]] as const : []), [-0.014, 0.17], [0.012, 0.236], [0.022, 0.232], [0.014, 0.172], [0.075, 0.166], [0.125, 0.128], [0.15, 0.06], [0.156, 0]]);
         g.q = TINT.hatTrim;
         cap(g, d, [[0.018, 0.177], [0.05, 0.175]]);
         break;
@@ -747,3 +748,5 @@ export const shapeOf = (o: Outfit): Shape => ({ girth: o.girth, head: o.age === 
  */
 export const ROOM = [{ v: 5900, i: 25000 }, { v: 2100, i: 8250 }] as const;
 export const dress = (o: Outfit, d: Detail): THREE.BufferGeometry => bake(layersOf(o, d), colorsOf(o), d, shapeOf(o));
+/** Der Hut allein, sein Rand auf Höhe null. Ohne Hut leer. */
+export const hatOf = (o: Outfit): THREE.BufferGeometry => bake(hat(o), colorsOf(o), 0, shapeOf(o)).translate(0, -1.076, 0.012);

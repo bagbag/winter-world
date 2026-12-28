@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { boundsOf } from '../../world/table/index.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { BUBBLE, SEA } from '../../world/table/shapes.ts';
-import { KIELWASSER, kielwasser, wasserMaterial } from '../wasser.ts';
+import { KIELWASSER, LEUCHTEN, RINGE, kielwasser, leuchten, ringe, wasserMaterial } from '../wasser.ts';
 
 /** Zollstockbrücke, Kai und Imbissfloß in groben Kästen. Die Maße stehen in regions/harzmeer/{masse,bridge}.ts und hafen/masse.ts. */
 const UFER = /* glsl */ `
@@ -52,8 +52,8 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
   const m = new THREE.Mesh(g, wasserMaterial({
     flach: [0.11, 0.50, 0.47], tief: [0.006, 0.075, 0.115], sicht: 0.55, welle: 15, seegang: 0.085,
     grund: 'grundfarbe(p, tiefe)',
-    uniforms: { uSea: tint, uKielOrte: kielwasser.orte, uKielKurse: kielwasser.kurse },
-    eigenes: `uniform sampler2D uSea; ${KIELWASSER} ${plans.harzmeer ? UFER : ''} ${SCHOLLEN}
+    uniforms: { uSea: tint, uKielOrte: kielwasser.orte, uKielKurse: kielwasser.kurse, uRinge: ringe, uWal: leuchten.wo, uWalAntwort: leuchten.antwort },
+    eigenes: `uniform sampler2D uSea; ${KIELWASSER} ${RINGE} ${LEUCHTEN} ${plans.harzmeer ? UFER : ''} ${SCHOLLEN}
       vec3 grundfarbe(vec2 p, float tiefe){ vec4 t = texture2D(uSea, mapUv(p)); return mix(vec3(0.62,0.45,0.23), t.rgb/max(t.a,0.01), smoothstep(0.02,0.5,tiefe)); }
       void eigen(vec2 p, vec3 V, float fern, inout vec3 c, inout vec2 hang, inout float schaum, inout float fest){
         vec2 hinein = -V.xz/max(V.y,0.3);
@@ -70,7 +70,8 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
         // Wo der Bach der Stadt ins Meer fällt, quirlt es, und Ringe laufen hinaus.
         { vec2 d = (p - vec2(78.4, 79.6))*vec2(0.6, 1.0); float r = length(d); if (r < 7.0) { float nah = 1.0-smoothstep(1.0, 6.8, r);
             hang += normalize(d+1e-4)*sin(r*3.4 - uWelle*3.0)*0.12*nah*seen(0.5, fern); float blasen = vnoise(p*4.5 - vec2(0.0, uWelle*1.4))*0.6 + vnoise(p*11.0 + uWelle*0.9)*0.4; schaum = max(schaum, (1.0-smoothstep(0.5, 3.4, r))*smoothstep(0.30, 0.75, blasen + 0.35*(1.0-smoothstep(0.4, 1.8, r)))*0.9); } }
-        furchen(p, c, hang, schaum);
+        walLicht(p + hinein*0.9 + hang*2.0, c, hang);
+        furchen(p, c, hang, schaum); kreise(p, hang, schaum);
         if (p.y > 206.0 && groundAt(p) < ${(SEA.level - 0.9).toFixed(1)}) { float dicke, m = scholle(p, dicke);
           if (m > 0.0) { fest = smoothstep(0.0,0.10,dicke); c = mix(c, mix(vec3(0.42,0.66,0.70), vec3(0.76,0.85,0.88), smoothstep(0.05,0.7,dicke)), fest*0.94); schaum *= 1.0-fest; } }
       }`,

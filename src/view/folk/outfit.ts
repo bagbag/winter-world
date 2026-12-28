@@ -24,6 +24,8 @@ export type Outfit = {
   readonly legs: number; readonly shoes: number; readonly gloves: number;
   readonly glasses: Glasses; readonly extras: readonly Extra[]; readonly extraColor: number;
   readonly freckles: boolean;
+  /** Den Hut kann er abnehmen, siehe `doff` in folk.ts. */
+  readonly loose?: boolean;
   readonly gait: Gait; readonly mood: Mood;
 };
 
@@ -111,7 +113,7 @@ type Person = Partial<Outfit> & { readonly job?: keyof typeof JOBS };
  */
 export const CAST: Readonly<Record<string, Person>> = {
   // Stadt
-  Eilig: { age: 'erwachsen', girth: 0.87, skin: SKIN[0], hair: 'kranz', hairColor: 0x5e3b2a, beard: 'schnauzer', nose: 'spitz', hat: 'melone', hatColor: 0x3a3436, hatTrim: 0xb5382f, coat: 'mantel', coatColor: 0xa9805a, trim: DARK, neck: 'schal', neckColor: 0xc8352b, legs: 0x3b3a44, shoes: DARK, glasses: 'rund', extras: [], gait: 'eilig', mood: 'staunt' },
+  Eilig: { loose: true, age: 'erwachsen', girth: 0.87, skin: SKIN[0], hair: 'kranz', hairColor: 0x5e3b2a, beard: 'schnauzer', nose: 'spitz', hat: 'melone', hatColor: 0x3a3436, hatTrim: 0xb5382f, coat: 'mantel', coatColor: 0xa9805a, trim: DARK, neck: 'schal', neckColor: 0xc8352b, legs: 0x3b3a44, shoes: DARK, glasses: 'rund', extras: [], gait: 'eilig', mood: 'staunt' },
   Krume: { job: 'bäcker', age: 'erwachsen', girth: 1.24, skin: SKIN[2], hair: 'kranz', hairColor: 0x7a4a28, beard: 'schnauzer', nose: 'knolle', gloves: SKIN[2], shoes: 0x7a4a28, gait: 'gemütlich', mood: 'froh' },
   Volta: { job: 'elektrikerin', girth: 0.98, skin: SKIN[4], hair: 'schwanz', hairColor: 0x231a17, nose: 'knopf', glasses: 'schutz', freckles: false, gait: 'munter', mood: 'froh' },
   Pfeiffer: { job: 'schaffner', age: 'alt', girth: 1.14, skin: SKIN[1], hair: 'kranz', hairColor: GREY[0], beard: 'backenbart', nose: 'knolle', gait: 'würdig', mood: 'ruhig' },
@@ -135,6 +137,13 @@ export const CAST: Readonly<Record<string, Person>> = {
   Kühl: { age: 'erwachsen', girth: 1.18, skin: SKIN[6], hair: 'locken', hairColor: 0x231a17, beard: '', nose: 'knopf', hat: 'turban', hatColor: 0x4f93b0, hatTrim: 0xe9f2f6, coat: 'kleid', coatColor: 0x5fa3b8, trim: 0xe9f2f6, neck: 'pelz', neckColor: 0xe9f2f6, legs: 0x3f5a70, glasses: '', extras: ['schürze'], extraColor: 0xe6eef2, gait: 'gemütlich', mood: 'froh' },
   Nachschlag: { age: 'erwachsen', girth: 1.24, skin: SKIN[3], hair: 'dutt', hairColor: 0xa8482a, beard: '', nose: 'knolle', hat: 'kopftuch', hatColor: 0xc8352b, hatTrim: CREAM, coat: 'kleid', coatColor: 0x3f8a92, trim: CREAM, neck: '', neckColor: CREAM, legs: 0x5a4a44, gloves: SKIN[3], glasses: '', extras: ['schürze'], extraColor: 0xfbf7ee, gait: 'watschelt', mood: 'froh' },
   Schipper: { age: 'erwachsen', girth: 1.1, skin: SKIN[1], hair: 'kurz', hairColor: 0x7a4a28, beard: 'schnauzer', nose: 'knolle', hat: 'bommel', hatColor: 0xf0c437, hatTrim: CREAM, coat: 'jacke', coatColor: 0x2f6fa3, trim: 0xf0c437, neck: 'schal', neckColor: 0xe8742a, legs: 0x3a4252, glasses: '', extras: ['streifen'], gait: 'stapft', mood: 'ruhig' },
+  Ärmel: { age: 'alt', girth: 1.05, skin: SKIN[0], hair: 'kranz', hairColor: GREY[0], beard: 'schnauzer', nose: 'spitz', hat: 'melone', hatColor: 0x4a3a2c, hatTrim: 0x2a2320, coat: 'mantel', coatColor: 0x8a5a34, trim: 0x5a3a22, neck: 'schal', neckColor: 0x5d8a4a, legs: 0x39404c, gloves: 0x5a3a22, glasses: 'monokel', extras: [], extraColor: 0x5a3a22, gait: 'würdig', mood: 'ruhig' },
+  Knopfloch: { age: 'alt', girth: 0.92, skin: SKIN[2], hair: 'dutt', hairColor: GREY[0], beard: '', nose: 'spitz', hat: 'topfhut', hatColor: 0x8a4a78, hatTrim: 0xe0a22e, coat: 'kleid', coatColor: 0x8a4a78, trim: CREAM, neck: 'kragen', neckColor: CREAM, legs: 0x3a3340, gloves: CREAM, glasses: 'rund', extras: ['maßband'], extraColor: 0xe0a22e, gait: 'würdig', mood: 'ruhig' },
+  Gähn: { age: 'alt', girth: 1.22, skin: SKIN[0], hair: 'kranz', hairColor: GREY[1], beard: 'schnauzer', nose: 'knolle', hat: 'schieber', hatColor: 0x5a6b78, hatTrim: 0x5a6b78, coat: 'stepp', coatColor: 0x3f79a8, trim: CREAM, neck: 'schal', neckColor: 0xc8352b, legs: 0x4a3a2c, gloves: 0x4a3a2c, glasses: '', extras: [], extraColor: 0xc8352b, gait: 'schlurft', mood: 'müde' },
+  Flitz: { age: 'kind', girth: 0.92, skin: SKIN[1], hair: 'wuschel', hairColor: 0x8a4a24, beard: '', nose: 'knopf', hat: 'stirnband', hatColor: 0xf2c230, hatTrim: 0xc8352b, coat: 'jacke', coatColor: 0xf2c230, trim: 0x2b2f36, neck: '', neckColor: 0xf2c230, legs: 0x3fa0a8, gloves: 0xc8352b, glasses: '', extras: ['streifen'], extraColor: 0x2b2f36, gait: 'hüpft', mood: 'froh' },
+  Ampere: { age: 'erwachsen', girth: 1, skin: SKIN[1], hair: 'schwanz', hairColor: 0x8a4a24, beard: '', nose: 'knopf', hat: 'schaffner', hatColor: 0xf2c230, hatTrim: 0x2b2f36, coat: 'latz', coatColor: 0x2b2f36, trim: 0xf2c230, neck: 'schal', neckColor: 0x3fa0a8, legs: 0x2b2f36, gloves: 0xf2c230, glasses: '', extras: ['werkzeug'], extraColor: 0xf2c230, gait: 'eilig', mood: 'froh' },
+  Setzling: { age: 'alt', girth: 0.88, skin: SKIN[1], hair: 'kranz', hairColor: GREY[1], beard: 'kinnbart', nose: 'spitz', hat: 'barett', hatColor: 0x4f8f5a, hatTrim: 0x4f8f5a, coat: 'jacke', coatColor: 0x7a5a38, trim: 0x4f8f5a, neck: 'fliege', neckColor: 0xc8352b, legs: 0x39404c, gloves: CREAM, glasses: 'rund', extras: ['stifte'], extraColor: 0xf0b93a, gait: 'würdig', mood: 'ruhig' },
+  Finn: { age: 'kind', girth: 1, skin: SKIN[1], hair: 'wuschel', hairColor: 0xb06a34, beard: '', nose: 'knopf', hat: 'zipfel', hatColor: 0x3f7a4c, hatTrim: CREAM, coat: 'mantel', coatColor: 0x3f7a4c, trim: 0x3f7a4c, neck: 'schal', neckColor: 0xc8352b, legs: 0x6e4527, gloves: 0xc8352b, glasses: '', extras: ['rucksack'], extraColor: 0x6e4527, gait: 'hüpft', mood: 'froh' },
   Stapel: { age: 'erwachsen', girth: 1.24, skin: SKIN[4], hair: 'glatze', hairColor: 0x231a17, beard: 'kinnbart', nose: 'knolle', hat: 'schieber', hatColor: 0x6a5a48, hatTrim: 0x6a5a48, coat: 'pulli', coatColor: 0xd99a2b, trim: 0xb5382f, neck: 'halstuch', neckColor: 0x2f5f8f, legs: 0x4a5a72, gloves: LEATHER, glasses: '', extras: ['streifen'], gait: 'watschelt', mood: 'froh' },
   // Bücherkuppen
   Agathe: { age: 'erwachsen', girth: 0.93, skin: SKIN[0], hair: 'bob', hairColor: 0x231a17, beard: '', nose: 'spitz', hat: 'topfhut', hatColor: 0x4a3f3c, hatTrim: 0xc8352b, coat: 'mantel', coatColor: 0xb0483c, trim: DARK, neck: 'kragen', neckColor: 0xf4ead6, legs: 0x3a3436, glasses: 'eckig', extras: ['tasche', 'stifte'], extraColor: 0x5a3a28, gait: 'eilig', mood: 'grantig' },
@@ -186,7 +195,7 @@ export function outfitOf(name: string, o: { kid?: boolean; elf?: boolean; coat?:
   return { ...born, extras: [], ...(job ? JOBS[job] : {}), ...own, ...(own.age === 'kind' ? {} : { freckles: own.freckles ?? false }) };
 }
 /** Für Bilder in der Oberfläche: `Look` aus src/contract.ts */
-export const portrait = (o: Outfit): { form: 'mensch' | 'kind'; coat: string; hat: string } => {
+export const portrait = (o: Outfit, bare = false): { form: 'mensch' | 'kind'; coat: string; hat: string } => {
   const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
-  return { form: o.age === 'kind' ? 'kind' : 'mensch', coat: hex(o.coatColor), hat: hex(o.hat ? o.hatColor : o.hairColor) };
+  return { form: o.age === 'kind' ? 'kind' : 'mensch', coat: hex(o.coatColor), hat: hex(o.hat && !bare ? o.hatColor : o.hairColor) };
 };

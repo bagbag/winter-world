@@ -1,9 +1,10 @@
 import type { Scene } from '../../contract.ts';
 import { heightAt } from '../../../world/layout.ts';
+import { tanne } from '../../../view/flora/conifers.ts';
 import { before, place } from '../../place.ts';
 import { griff } from '../../../sim/griffe.ts';
 import { smooth } from '../../../core/math.ts';
-import { SCHOLLE_R, haut, kanne, knopf, mast, scholle, spuren, stube, watte } from './kanne.ts';
+import { SCHOLLE_R, haut, kanne, knopf, mast, rodelspur, scholle, spuren, stube, watte } from './kanne.ts';
 import { BODEN, DECKEL, LAGE, MAST, P, R, TOR } from './masse.ts';
 
 export const scene: Scene = {
@@ -18,6 +19,9 @@ export const scene: Scene = {
       g.at(...boden(MAST[0], MAST[1]), ry, () => mast(g));
       spuren(g, boden);
     });
+    // Der Hang dahinter wäre von weitem sonst leer.
+    for (const [u, v, s, dreh] of [[13.4, -9.4, 1.15, 0.4], [15.6, -7.6, 0.8, 2.1], [6.2, -17.4, 1.3, 1.2]] as const) { const p = boden(u, v); site.g.at(...p, dreh, () => tanne(site.g, 1), s); }
+    { const [a, , b] = boden(10, -12); site.near(a, b, (g) => rodelspur(g, boden)); }
     const taste = site.part(knopf);
     taste.position.set(x, y + DECKEL, z);
     // Drei Schollen rutschen nach rechts, hinten und links herunter, nicht auf die Markise.

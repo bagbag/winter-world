@@ -67,4 +67,6 @@ export type Look = {
   readonly cabin?: Cabin;
   /** Augenpunkt im Führerstand */
   readonly eye?: Place;
+  /** Hier streckt der Lokführer beim Winken den Arm aus dem rechten Fenster */
+  readonly winke?: Place;
 };

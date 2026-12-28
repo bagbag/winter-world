@@ -3,8 +3,8 @@ import type { XZ } from '../core/path.ts';
 import { LAKE, SNOWMAN, TWEEZERS, doorNode, floorAt, houseOf, houses, poi, walk } from '../world/layout.ts';
 import { join, path } from './paths.ts';
 import { summit } from './summit.ts';
-import { halted, rolling, type People, type Person } from './people.ts';
-import { HOME, type Acting, type Offer, type OfferId, type OfferKind, type PlanStep, type Script, type Stand } from './visit.ts';
+import { FLIGHT, halted, rolling, type People, type Person } from './people.ts';
+import { HOME, type Acting, type Call, type Offer, type OfferId, type OfferKind, type PlanStep, type Script, type Stand } from './visit.ts';
 import { CRIB } from './wild.ts';
 import { townHouses } from './homes.ts';
 
@@ -59,11 +59,15 @@ const SLIDE = { x: -39.05, foot: -5.75, top: -5.2, edge: -4.86, end: -2.25, high
 
 /** Stämme am Feuer (regions/stadt/burgruine/hof.ts), Oberkante LOG. Der Weg führt durch das Tor und auf kurzem Weg außen um die Sitzenden herum. */
 const LOG = 0.21;
-const ring: Stand[] = [0, -70, -103, -136, 191, 160].map((deg) => {
+const sitz = (deg: number): Stand => {
   const q = (a: number, r: number): XZ => [FIRE[0] + Math.cos((a / 180) * Math.PI) * r, FIRE[1] + Math.sin((a / 180) * Math.PI) * r];
   const gate = 113, n = Math.ceil(Math.abs(gate - deg) / 32);
   return { at: q(deg, 1.42), face: FIRE, via: [[-76.99, -29.98], [-77.36, -30.86], [-77.71, -31.69], ...Array.from({ length: n + 1 }, (_, k) => q(gate + ((deg - gate) * k) / n, 2))], lift: LOG - 0.3 };
-});
+};
+const ring: readonly Stand[] = [-103, -136, 191, 160].map(sitz);
+/** Zwei Kinder sitzen je auf einem eigenen Stamm. Zwischen ihnen bleibt ein Platz für den Zuschauer (view/mittendrin/feuer.ts). */
+const kids: readonly Stand[] = [0, -70].map(sitz);
+export const FEUERPLATZ = { mitte: FIRE, /** Winkel ab +x nach +z */ frei: (-35 / 180) * Math.PI } as const;
 /** Bänke am Bahnsteig (regions/stadt/bahnhof/bahnsteig.ts) */
 const BENCHES = [-24.6, -22.9, -19.1, -17.1, -13.8, -5.2];
 const GRILL: readonly XZ[] = [[32.6, 69.5], [33, 71.4], [33, 72.6]];
@@ -75,11 +79,11 @@ const DOCK_Y = 0.27;
 const WAITING: readonly XZ[] = [[-14.6, 41.6], [-16.1, 41.4]];
 const TRACKS = ['gleis0', 'gleis1', 'gleis2', 'gleis3', 'gleis4'];
 
-const MARKET = 'stadt/weihnachtsmarkt:bummel', SCHOOL = 'stadt/post-schule:schule', SNOW = 'stadt/post-schule:schneeball', FIREPLACE = 'stadt/burgruine:feuer', CHURCH = 'stadt/altstadt:kirche';
+const MARKET = 'stadt/weihnachtsmarkt:bummel', SCHOOL = 'stadt/post-schule:schule', SNOW = 'stadt/post-schule:schneeball', FIREPLACE = 'stadt/burgruine:feuer', KINDERFEUER = 'stadt/burgruine:stockbrot', CHURCH = 'stadt/altstadt:kirche';
 const child = (p: Person) => p.kind === 'kind';
 const never = () => 0;
 
-function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | 'schneemann' | 'eis' | 'feuer' | 'schneeball' | 'heu' | 'ausfahrt' | 'bergpost', NonNullable<Offer['script']>>): Offer[] {
+function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | 'schneemann' | 'staunen' | 'eis' | 'feuer' | 'stockbrot' | 'schneeball' | 'heu' | 'ausfahrt' | 'bergpost', NonNullable<Offer['script']>>): Offer[] {
   const w = P.w;
   return [
     // Altstadt und Markt
@@ -133,8 +137,9 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: 'stadt/tischrand:gruppe', kind: 'schauen', node: 'pinzette', stay: [900, 900], hours: [9.5, 15.5], notes: ['fotografiert das Große Ding', 'fragt, ob man es anfassen darf', 'tippt auf Außerirdische', 'findet es kleiner als im Prospekt'], appeal: never, room: [1, 2, 3, 4, 5].map((i) => tour(0.55 + i * 0.42, 4.3, TWEEZERS)) },
     { id: 'stadt/tischrand:pinzette', kind: 'schauen', node: 'pinzette', stay: [12, 26], notes: ['bestaunt das Große Ding', 'glaubt nicht, was auf der Tafel steht', 'sucht den Griff'], hours: [7, 21], room: at([[-40.7, 67.9], [-41.4, 69.1], [-41.6, 70.4], [-41.1, 71.6]], TWEEZERS, [[-39.6, 66.5]]) },
     { id: 'stadt/tischrand:schneemann', kind: 'spielen', node: 'schneemann', room: 3, stay: [900, 900], hours: [13.4, 17.4], notes: ['baut am Schneemann'], appeal: never, script: acts.schneemann },
-    { id: 'stadt/tischrand:staunen', kind: 'schauen', node: 'schneemann', stay: [12, 24], hours: [7, 21], notes: ['begutachtet den Schneemann', 'grüßt den Schneemann. Sicher ist sicher'], room: [...at([[1.4, 67.6], [0.7, 68.8]], SNOWMAN, [[2.6, 66.6]]), ...at([[11.2, 68.2], [11.7, 69.5]], SNOWMAN, [[10.2, 67.3]])] },
-    { id: 'stadt/tischrand:bank', kind: 'sitzen', node: 'schneemann', stay: [18, 40], hours: [7, 21], notes: ['sitzt und schaut dem Schneemann beim Wachsen zu', 'macht Pause vom Spazieren'], room: [7.82, 8.58].map((x): Stand => ({ at: [x, 66.52], face: [x - 1, 71], via: [[7, 67.2], [x, 67.1]], lift: 0.2 })) },
+    { id: 'stadt/tischrand:staunen', kind: 'schauen', node: 'schneemann', stay: [12, 24], hours: [7, 21], notes: ['begutachtet den Schneemann', 'grüßt den Schneemann. Sicher ist sicher', 'fragt den Schneemann nach dem Wetter', 'schaut den Zügen nach'], appeal: (_, w) => (w.people.hat ? 2.6 : 1.6), script: acts.staunen,
+      room: [...at([[1.4, 67.6], [0.7, 68.8], [0.3, 70.1]], SNOWMAN, [[2.6, 66.6]]), ...at([[11.2, 68.2], [11.7, 69.5], [12, 70.8]], SNOWMAN, [[10.2, 67.3]])] },
+    { id: 'stadt/tischrand:bank', kind: 'sitzen', node: 'schneemann', stay: [18, 40], hours: [7, 21], notes: ['sitzt und schaut dem Schneemann beim Wachsen zu', 'macht Pause vom Spazieren'], appeal: () => 1.8, room: [7.82, 8.58].map((x): Stand => ({ at: [x, 66.52], face: [x - 1, 71], via: [[7, 67.2], [x, 67.1]], lift: 0.2 })) },
     { id: 'stadt/schrebergaerten:zaun', kind: 'schauen', node: 'gärten', stay: [10, 24], hours: [7, 20], notes: ['sieht nach den Gärten', 'zählt die Zwerge. Einer fehlt', 'lobt fremden Kohl'], room: row(4, -20.4, 66.3, 0.95, (x) => [x, 71]) },
     { id: 'stadt/schrebergaerten:tor', kind: 'schauen', node: 'gärten2', stay: [10, 24], hours: [7, 20], notes: ['schaut über den Zaun', 'vergleicht Zwerge'], room: row(4, 20.6, 66.3, 0.95, (x) => [x, 71]) },
     { id: 'stadt/schrebergaerten:bank', kind: 'sitzen', node: 'gärten', stay: [18, 42], hours: [7, 21], notes: ['sitzt vor den Gärten und grüßt jeden zweimal', 'hält das Gesicht in die Sonne'], room: [-14.18, -13.42].map((x): Stand => ({ at: [x, 66.6], face: [x, 60], via: [[x, 66.05]], lift: 0.2 })) },
@@ -170,6 +175,7 @@ function places(P: People, acts: Record<'reise' | 'steg' | 'tor' | 'rutsche' | '
     { id: FIREPLACE, kind: 'feiern', node: 'ruine', room: ring, stay: [70, 130], hours: [16.6, 22.4], notes: ['hält Stockbrot ins Feuer', 'kennt die Geschichte schon und lacht trotzdem', 'wärmt sich die Hände'], appeal: (p) => (child(p) ? 0 : 6), script: acts.feuer },
     // Westwald
     { id: 'stadt/westwald:waldrand', kind: 'schauen', node: 'waldrand', stay: [10, 22], hours: [8, 18], notes: ['lauscht dem Wald', 'hat ein Reh gesehen. Oder einen Ast'], room: at([[-75.6, -4.8], [-75, -5.7]], [-82, -20], [[-73, -4.8]]) },
+    { id: KINDERFEUER, kind: 'feiern', node: 'ruine', room: kids, stay: [90, 150], hours: [16.6, 21], notes: ['dreht das Stockbrot. Schwarz ist es schon', 'rückt ein Stück, damit noch jemand hinpasst'], appeal: never, script: acts.stockbrot },
     { id: 'stadt/westwald:krippe', kind: 'helfen', node: 'krippe', room: at([[-70.15, 31.75]], CRIB, [[-68.9, 31.2]]), bring: 'heu', stay: [40, 60], notes: ['legt Heu in die Krippe'], appeal: never, script: acts.heu },
     { id: 'stadt/westwald:zählen', kind: 'helfen', node: 'waldrand', room: at([[-73.8, -6.2]], [-80, -9], [[-73, -4.6]]), stay: [30, 40], hours: [8, 16.5], notes: ['zählt Bäume und kommt wieder auf eine andere Zahl'], appeal: never },
     { id: 'stadt/westwald:ausfahrt', kind: 'helfen', node: 'forstwagen', room: 1, stay: [900, 900], hours: [9, 17], notes: ['steigt in den Wagen'], appeal: never, script: acts.ausfahrt },
@@ -197,7 +203,7 @@ const INN = 'stadt/altstadt:gasthof', POST = 'stadt/post-schule:post', TRAIN = '
 /** Lebensarten der Bewohner der Altstadt. Quer durch die Stadt geht man zwei Stunden, deshalb hat ein Tag nur wenige Ziele. Jede Figur verschiebt ihren Plan um ein paar Minuten. */
 const TOWNSFOLK: readonly (readonly PlanStep[])[] = [
   [home(6.2, 'setzt Kaffee auf'), go(7.2, 'holt Brötchen', 'stadt/altstadt:bäckerei'), out(8.6, 'vertritt sich die Beine'), go(13.6, 'bummelt zum Markt', FEAST), go(18, 'geht zur Andacht', CHURCH), bed(20.6)],
-  [home(6.8, 'sucht den zweiten Handschuh'), go(8.6, 'bringt einen Brief zum Schalter', 'stadt/post-schule:schalter'), visit(11, 'fährt eine Runde mit dem Zug', TRAIN), go(14, 'hat Hunger', FEAST), go(17.8, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.2)],
+  [home(6.8, 'sucht den zweiten Handschuh'), visit(7.6, 'fährt eine Runde mit dem Zug', TRAIN), go(14, 'bringt einen Brief zum Schalter', 'stadt/post-schule:schalter'), go(16, 'hat Hunger', FEAST), go(17.8, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.2)],
   [home(7, 'liest die Zeitung von hinten'), go(9.4, 'will hoch hinaus', 'stadt/bergdorf:aussicht'), go(12.4, 'schlendert zum Markt', FEAST), out(16, 'geht spazieren'), go(20.4, 'kehrt noch ein', INN), bed(22.6)],
   [home(6.4, 'schippt in Gedanken schon Schnee'), go(8.2, 'vermisst einen linken Handschuh', 'stadt/bahnhof:fundbüro'), out(9, 'dreht eine Runde'), go(12.6, 'bummelt zum Markt', FEAST), visit(16.6, 'fährt Zug, weil gerade einer kommt', TRAIN), bed(21)],
   [home(8, 'frühstückt bis zehn'), go(11, 'geht unter Leute', FEAST), out(13.4, 'macht den großen Spaziergang'), go(18, 'geht zum Feuer in der Ruine', FIREPLACE), bed(22.8)],
@@ -322,6 +328,7 @@ export function settle(P: People, cast: Cast): void {
           p.visible = true;
           p.z = 46.2;
           p.note = 'ist wieder da und hat viel erlebt';
+          arrived.set(p, w.stamp);
         }
         yield* P.line(p, [[s.at[0], 45.3]], 1.4);
       } finally {
@@ -331,6 +338,83 @@ export function settle(P: People, cast: Cast): void {
     }
     if (rng() < 0.5) yield* aside(p, 'stadt/bahnhof:kiosk', [-0.95, 45.3], during(9), 'steh', 'kauft eine Zeitung, um sie im Gehen nicht zu lesen');
     yield* P.line(p, [deck, back(p)], 1.4);
+  }
+
+  /** Wer eben mit dem Zug kam, geht beim Schneemann vorbei. Einer leiht ihm seinen Hut und holt ihn ab, wenn am nächsten Tag wieder ein Zug da war. */
+  const arrived = new Map<Person, number>(), GREET = 'stadt/tischrand:staunen' as const, UNDER: XZ = [6.4, 67.1];
+  let turn = { day: -1, who: null as Person | null };
+  const fresh = (p: Person): boolean => w.stamp - (arrived.get(p) ?? -Infinity) < 2.5 && w.stamp >= arrived.get(p)!;
+  const fine = (): boolean => P.between(7, 20) && w.weather.kind !== 'sturm';
+  const owed = (p: Person): boolean => P.hat?.p === p && P.hat.day !== w.day;
+  const greets = (p: Person): boolean => fine() && (fresh(p) || (owed(p) && P.between(17.6, 19.6)));
+  function* greet(p: Person): Script {
+    const home: XZ = [walk[poi.schneemann!]!.x, walk[poi.schneemann!]!.z], mine = owed(p);
+    try {
+      yield* P.goOut(p);
+      p.note = mine ? 'will den Hut vom Schneemann zurück' : 'sieht nach dem Schneemann';
+      yield* P.walkTo(p, poi.schneemann!, p.pace, () => !fine());
+      if (p.node !== poi.schneemann) return;
+      if (mine) {
+        yield* P.line(p, [UNDER], p.pace);
+        yield* P.stay(p, 1.6, SNOWMAN, 'wink');
+        if (P.hat?.p === p) P.hat.down = w.time;
+        yield* P.stay(p, FLIGHT, SNOWMAN, 'wink');
+        // Heute ist jemand anders dran.
+        arrived.delete(p);
+        P.hat = null;
+        p.note = 'hat den Hut wieder. Er ist innen verschneit';
+        yield* P.stay(p, 2.4, SNOWMAN, 'lach');
+        yield* P.line(p, [home], p.pace);
+        return;
+      }
+      const seat = V.claim(p, GREET);
+      if (!seat) return;
+      const s = seat.stand!, via = s.via ?? [], till = w.time + 45;
+      try {
+        yield* P.line(p, [...via, s.at], p.pace);
+        // Solange ein anderer Hut oben ist, kommt dessen Besitzer vielleicht noch.
+        yield* P.stay(p, () => w.time > till || !P.hat || !fine(), s.face, 'schau');
+        if (!P.hat && turn.day !== w.day) {
+          const all = [...arrived.keys()].filter(fresh).sort((a, b) => a.id - b.id);
+          turn = { day: w.day, who: all[w.day % all.length] ?? p };
+        }
+        yield* P.stay(p, () => w.time > till || turn.who === p || !!P.hat || !fine(), s.face, 'schau');
+        if (turn.day === w.day && turn.who === p && !P.hat && fine()) {
+          p.note = 'findet, der Schneemann friert am Kopf';
+          yield* P.line(p, [...[...via].reverse(), UNDER], p.pace);
+          yield* P.stay(p, 1, SNOWMAN);
+          p.pose = 'wirf';
+          yield* w.wait(0.62);
+          P.hat = { p, day: w.day, up: w.time, down: null };
+          w.chronicle.log('schneemann', 'Der Schneemann trägt zwei Hüte. Einer davon war eben noch in der Bahn.', 5);
+          yield* w.wait(FLIGHT);
+          p.note = 'geht ohne Hut und ist stolz darauf';
+          yield* P.stay(p, 5, SNOWMAN, 'lach');
+          yield* P.line(p, [home], p.pace);
+        } else {
+          yield* P.stay(p, 8, s.face, 'schau');
+          yield* P.line(p, [...[...via].reverse(), home], p.pace);
+        }
+      } finally {
+        seat.free();
+      }
+    } finally {
+      arrived.delete(p);
+      // Aufgehalten, während der Hut schon flog: Er kommt trotzdem an.
+      if (P.hat?.p === p && P.hat.down !== null) P.hat = null;
+    }
+  }
+  /** Schaut den Schneemann an und jedem Zug nach, der vorbeifährt. */
+  function* gaze(p: Person, a: Acting, s: Stand | null): Script {
+    const o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }, passing = (): XZ | null => {
+      for (const t of w.rail.trains) if (t.v > 0.8 && Math.hypot(w.rail.carPose(t, 0, o).x - p.x, o.z - p.z) < 30) return [o.x, o.z];
+      return null;
+    };
+    while (!a.over(p)) {
+      const at = passing();
+      if (at) yield* P.stay(p, 0.4, at, p.id % 3 ? 'schau' : 'wink');
+      else yield* P.stay(p, () => a.over(p) || !!passing(), s!.face, 'schau');
+    }
   }
 
   const digging: (XZ | null)[] = [];
@@ -417,6 +501,19 @@ export function settle(P: People, cast: Cast): void {
       yield;
     }
     p.hold = '';
+  }
+
+  /** Die Kinder am Feuer. Schaut das Große Auge herüber, winken sie, bleiben dabei aber sitzen. */
+  function* campfire(p: Person, a: Acting, s: Stand | null): Script {
+    while (!a.over(p)) {
+      const hi = p.greet > 0, t = w.time % 21;
+      p.pose = 'sitz';
+      p.lift = s!.lift!;
+      p.goal = Math.atan2(FIRE[0] - p.x, FIRE[1] - p.z);
+      if (hi) p.gruss = Math.max(p.gruss, 0.5);
+      p.mood = hi || (t > 13 && t < 16.4) ? 'lacht' : 'froh';
+      yield;
+    }
   }
 
   /** Zwei Reihen, fünf Schritte Abstand. Wer getroffen wird, lacht. */
@@ -568,7 +665,7 @@ export function settle(P: People, cast: Cast): void {
   }
 
   V.add(...summit(P));
-  V.add(...places(P, { reise: travel, steg: dock, tor: rink, rutsche: slide, schneemann: build, eis: skate, feuer: fireside, schneeball: snowballs, heu: feed, ausfahrt: drive, bergpost: haul }));
+  V.add(...places(P, { reise: travel, steg: dock, tor: rink, rutsche: slide, schneemann: build, staunen: gaze, eis: skate, feuer: fireside, stockbrot: campfire, schneeball: snowballs, heu: feed, ausfahrt: drive, bergpost: haul }));
 
   /** Laternenumzug: geht jedem Tagesplan vor. */
   let gathered = 0;
@@ -623,15 +720,17 @@ export function settle(P: People, cast: Cast): void {
   // Wer am nächsten an der Talstation wohnt, fährt mit zum Kinderfernrohr.
   const nearest = (kids: boolean, n: number): Person[] =>
     cast.townsfolk.filter((p) => child(p) === kids).sort((a, b) => P.distance(doorNode[a.home!.id]!, poi.seilbahn!) - P.distance(doorNode[b.home!.id]!, poi.seilbahn!)).slice(0, n);
+  // Wer Zug fährt, grüßt danach den Schneemann.
+  const rider = (p: Person): Call | null => (child(p) ? null : { due: () => greets(p), run: () => greet(p) });
   const gazers = new Set([...nearest(true, 4), ...nearest(false, 1)]);
-  cast.townsfolk.forEach((p, i) => P.settle(p, gazers.has(p) ? stargazer(child(p)) : child(p) ? shift(i % 3 ? PUPIL : HOCKEY, rng.range(-0.2, 0.3)) : shift(routine(TOWNSFOLK[i % TOWNSFOLK.length]!, i), rng.range(-0.5, 0.5))));
+  cast.townsfolk.forEach((p, i) => P.settle(p, gazers.has(p) ? stargazer(child(p)) : child(p) ? shift(i % 3 ? PUPIL : HOCKEY, rng.range(-0.2, 0.3)) : shift(routine(TOWNSFOLK[i % TOWNSFOLK.length]!, i), rng.range(-0.5, 0.5)), rider(p)));
   cast.tour.forEach((p, i) => P.settle(p, [
     home(7.5, 'liest den Reiseführer'), go(9.6, i ? 'folgt dem Schirm' : 'führt die Gruppe zum Großen Ding', i ? 'stadt/tischrand:gruppe' : 'stadt/tischrand:führung'), go(15.6, i ? 'will noch etwas erleben' : 'hat Feierabend', i === 2 || i === 3 ? 'stadt/seilbahn-piste:kanzel' : i % 2 ? ['essen', 'schauen'] : FEAST),
     ...(i % 3 === 1 ? [go(18.4, 'sucht das Lagerfeuer', FIREPLACE)] : []), bed(21.6 + i * 0.1),
   ]));
   cast.builders.forEach((p) => P.settle(p, [...PUPIL.slice(0, 2), go(15.6, 'rennt zum Schneemann', 'stadt/tischrand:schneemann'), home(17.4, 'taut auf'), bed(20)]));
   cast.lanterns.forEach((p, i) => P.settle(p, i
-    ? pupil(14, ...(i % 3 ? [go(15 + (i % 4) * 0.2, 'geht noch einmal hinaus', ['schauen', 'spielen', 'essen'])] : []))
+    ? pupil(14, ...(i === 3 || i === 9 ? [visit(15.4, 'geht mit dem Stockbrot zum Feuer in der Ruine', KINDERFEUER)] : i % 3 ? [go(15 + (i % 4) * 0.2, 'geht noch einmal hinaus', ['schauen', 'spielen', 'essen'])] : []))
     : [home(7, 'putzt die Laternen'), go(10, 'macht Besorgungen', ['kaufen', 'schauen']), home(12.6, 'näht Laternen'), go(14.2, 'gönnt sich etwas', ['essen']), home(16, 'zündet die Laternen an'), bed(22)],
   { due: () => w.events.procession, run: () => lantern(p, i) }));
   cast.skaters.forEach((p, i) => P.settle(p, [home(7.6, 'schleift die Kufen'), go(9.9 + i * 0.2, 'geht aufs Eis', 'stadt/see:eislauf'), home(20.3 - i * 0.1, 'taut auf'), bed(22)]));

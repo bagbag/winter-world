@@ -1,7 +1,8 @@
 import { bed, counted, mixed, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
-import { muehlen, pace } from './index.ts';
+import type { World } from '../../../sim/world.ts';
+import { muehlen, tempo } from './index.ts';
 import { STEG } from './masse.ts';
 
 const NAMES = ['ritsch', 'ratsch', 'rutsch'] as const, HUB = [11.3, 10.6, 10] as const, RATE = [0.95, 0.8, 0.62] as const;
@@ -15,18 +16,18 @@ export const sound: SoundPlan = {
   },
   sounds: () => [
     ...NAMES.flatMap((name, i) => {
-      const o = muehlen[i]!, turning = (wind: number) => (pace(wind)[i]! > 0.01 ? 1 : 0);
+      const o = muehlen[i]!, dreht = (w: World) => (tempo(w)[i]! > 0.01 ? 1 : 0);
       let turn = 0, at = 0;
       return [
         {
-          id: `mühlen/${name}`, kind: name, at: spot(o, 0, HUB[i]!, 2.2), near: 8, reach: 53, level: (w: { weather: { wind: number } }) => turning(w.weather.wind),
-          drive: (w: { time: number; weather: { wind: number } }) => {
-            turn += pace(w.weather.wind)[i]! * Math.max(0, Math.min(0.5, w.time - at));
+          id: `mühlen/${name}`, kind: name, at: spot(o, 0, HUB[i]!, 2.2), near: 8, reach: 53, level: dreht,
+          drive: (w: World) => {
+            turn += tempo(w)[i]! * Math.max(0, Math.min(0.5, w.time - at));
             at = w.time;
             return (turn / Math.PI) * 2;
           },
         },
-        { id: `mühlen/${name}/stein`, kind: 'mahlgang', at: spot(o, 0, 1.4, 0), near: 8, reach: 46, level: (w: { weather: { wind: number } }) => turning(w.weather.wind), drive: (w: { weather: { wind: number } }) => 0.6 + pace(w.weather.wind)[i]! * 0.4 },
+        { id: `mühlen/${name}/stein`, kind: 'mahlgang', at: spot(o, 0, 1.4, 0), near: 8, reach: 46, level: dreht, drive: (w: World) => 0.6 + tempo(w)[i]! * 0.4 },
       ];
     }),
     { id: 'mühlen/steg', kind: 'mehlsteg', at: spot(STEG, -2, 0.4, 8), near: 8, reach: 45 },

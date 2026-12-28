@@ -162,3 +162,18 @@ export function scholle(g: Geo): void {
 export function watte(g: Geo): void {
   for (const [x, y, z, r] of [[0, 0, 0, 0.62], [0.5, -0.12, 0.12, 0.42], [-0.48, -0.08, -0.1, 0.45], [0.1, 0.34, 0.2, 0.42], [-0.12, -0.05, 0.45, 0.38], [0.15, 0.05, -0.42, 0.4]] as const) g.ball(r, x, y, z, 0xffffff, DRY, 9);
 }
+/** Rodelspur vom Hang hinter der Kanne, unten steht noch der Schlitten. Rechts daneben ging jemand wieder hinauf. */
+export function rodelspur(g: Geo, boden: (u: number, v: number) => V3): void {
+  const bahn = (t: number): readonly [number, number] => [20.5 - 17.5 * t, -16.5 + 8 * t + 2.4 * Math.sin(t * 5.2)];
+  const auf = (t: number, quer: number, h: number): V3 => {
+    const [a, b] = bahn(t), [c, d] = bahn(t + 0.01), l = Math.hypot(c - a, d - b), p = boden(a - ((d - b) / l) * quer, b + ((c - a) / l) * quer);
+    return [p[0], p[1] + h, p[2]];
+  };
+  for (const s of [-0.24, 0.24]) sheet(g, 60, 1, (u, v) => auf(u, s + (v - 0.5) * 0.16, 0.04), 0xb4bfcc, DRY);
+  for (let i = 0; i < 34; i++) { const [x, y, z] = auf(0.04 + i / 37, 1.1 + (i % 2) * 0.24, 0.015); g.ball(1, x, y, z, 0xaab6c4, { snow: 0, sx: 0.13, sy: 0.03, sz: 0.09 }, 6); }
+  const [x, y, z] = auf(1, 0, 0), [a, , c] = auf(1.03, 0, 0);
+  g.at(x, y, z, Math.atan2(a - x, c - z), () => {
+    for (const s of [-0.24, 0.24]) { g.beam([s, 0.05, -0.55], [s, 0.05, 0.5], 0.03, ROT, DRY); g.beam([s, 0.05, 0.5], [s, 0.3, 0.72], 0.03, ROT, DRY); for (const k of [-0.35, 0.3]) g.beam([s, 0.05, k], [s, 0.26, k], 0.025, ROT, DRY); }
+    for (let i = -2; i <= 2; i++) g.box(0.1, 0.04, 1.15, i * 0.12, 0.26, 0, C.holz, { snow: 0.3, stuff: 'holz' });
+  });
+}

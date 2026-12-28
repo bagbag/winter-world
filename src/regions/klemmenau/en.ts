@@ -13,4 +13,5 @@ export default {
   'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.': 'Clack, clack! It’s fizzing. Ohmsby is already on her way.',
   'Klack! Dunkler wird es nicht. Ohmke kommt gleich.': 'Clack! It won’t get any darker. Ohmsby will be here soon.',
   'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.': 'Clack! Everything’s off. Ohmsby will be along to switch it back on.',
+  'Klack. Es ist schon dunkel. Ohmke ist unterwegs.': 'Clack. It’s already dark. Ohmsby is on her way.',
 } satisfies Texte;

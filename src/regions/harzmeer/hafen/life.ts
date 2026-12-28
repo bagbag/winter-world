@@ -4,7 +4,9 @@ import type { Hold, Person, Pose } from '../../../sim/people.ts';
 import type { Acting, Offer, PlanStep, Script, Stand } from '../../../sim/visit.ts';
 import type { Life, Repair } from '../../contract.ts';
 import { GREETING } from '../masse.ts';
-import { BANK, faehrdienst, fahrgast } from '../mitfahren.ts';
+import { DOSENBODEN } from '../arbeitsboote.ts';
+import { ANGLERIN, EISSCHIEBER, KAHN } from '../flotte.ts';
+import { BANK, bootsdienst, faehrdienst, fahrgast } from '../mitfahren.ts';
 import { CRANE_JOB, SHIFTS, SWING, craneAt, craneRuns, craneTime, drop, loadAt } from './dienst.ts';
 import { BERTH, BREAK_BOARD, CAB, CRANE, FUSE_BOX, HOPS, LADDER, PIVOT_Y, PLANK, PODIUM, SHED, STEP, STOOL, TABLES, TIN, WAITING, onQuay, stools } from './masse.ts';
 import { plan } from './plan.ts';
@@ -206,6 +208,25 @@ const offers: readonly Offer[] = [
   { id: 'harzmeer/hafen:hüpfen', kind: 'spielen', node: 'warte', room: [{ at: [HOPS[0]![0], HOPS[0]![1] + 0.75], face: HOPS[4]!, via: [[-14.6, 81.3], [-14.4, 83]] }], stay: [900, 900], appeal: (p) => (p.kind === 'kind' ? 1 : 0), notes: ['hüpft bis fünf und zurück'], script: hop },
   { id: 'harzmeer/hafen:podest', kind: 'schauen', node: 'podest', room: [{ at: [NODES.podest![0] - 0.25, NODES.podest![1] + 0.28], face: [NODES.podest![0], SEA] }], stay: [40, 70], notes: ['zählt Möwen. Bei acht fliegt immer eine weg', 'bewacht den Becher, den hier jemand vergessen hat'] },
   { ...WORK, id: 'harzmeer/hafen:turmgruß', kind: 'schauen', node: 'planke', room: [{ at: [PLANK.x + 2.6, 85.3], face: GREETING.tower }], pose: 'wink', hold: 'laterne', notes: ['winkt Quast mit der Laterne gute Nacht. Er fängt gerade erst an'] },
+  // Boote mit Nummer: Kahn am Kai, die beiden Dosen am Floß
+  { ...WORK, id: 'harzmeer/hafen:mehlkahn', kind: 'helfen', node: 'warte', roofed: true, room: [{ at: [-14.7, 85.2], face: [-14.7, SEA], via: [[-14.6, 81.3], [-14.6, 83]] }], notes: ['fährt den Mehlkahn'], script: bootsdienst(KAHN, { at: [-0.75, 0.62, -3.25], ry: 0 }, [[-1.7, 1.0, -2.75], [-0.75, 0.62, -2.9], [-0.75, 0.62, -3.25]], {
+    wartet: 'klopft den Kahn aus. Es ist noch Mehl von gestern drin',
+    faehrt: { mehlsteg: { pose: 'arbeit', sagt: ['fährt leer zu den Mühlen und pfeift, damit es nicht so leer klingt', 'lässt jede Welle vor'] }, hafen: { pose: 'arbeit', sagt: ['bringt das Mehl heim und niest nicht', 'zählt die Säcke. Alle noch da, einer schläft'] } },
+    liegt: { mehlsteg: { pose: 'wink', sagt: ['nimmt die Säcke an und begrüßt jeden'] } },
+    danach: ['klopft sich ab. Die Wolke bleibt noch etwas', 'schaut zu, wie das Mehl weniger wird', 'ist fertig und ganz weiß'],
+  }) },
+  { ...WORK, id: 'harzmeer/hafen:angelboot', kind: 'helfen', node: 'theke', roofed: true, room: [{ at: [24.9, 92.6], face: [24.9, SEA], via: [[26.3, 91.4], [25.6, 92.4]] }], notes: ['fährt zum Angeln'], script: bootsdienst(ANGLERIN, { at: [0.05, 0.36, -0.35], ry: 0 }, [[-0.8, 0.62, 0.35], [-0.1, DOSENBODEN, 0.3], [0.05, 0.36, -0.35]], {
+    wartet: 'flüstert, damit die Fische nichts ahnen',
+    faehrt: { westen: { pose: 'sitz', sagt: ['fährt dorthin, wo keiner ist'] }, 'floß': { pose: 'sitz', sagt: ['fährt heim. Der Fang passt in einen Eimer', 'hat einen Knopf geangelt. Zwei Löcher, gute Ware'] } },
+    liegt: { westen: { pose: 'sitz', sagt: ['wartet, dass etwas anbeißt. Es darf sich Zeit lassen', 'hat einen Stiefel. Sie wirft ihn zurück, der andere sucht ihn sicher', 'hält die Rute und den Mund', 'nickt einem Fisch zu. Er nickt zurück'] } },
+    danach: ['zeigt mit den Händen, wie groß der Knopf war', 'spült den Eimer aus', 'sagt, morgen beißen sie. Das sagt sie immer'],
+  }) },
+  { ...WORK, id: 'harzmeer/hafen:eisboot', kind: 'helfen', node: 'theke', roofed: true, room: [{ at: [30.4, 92.6], face: [30.4, SEA], via: [[27.6, 91], [28.4, 92.5]] }], notes: ['fährt zu den Schollen'], script: bootsdienst(EISSCHIEBER, { at: [0, DOSENBODEN, 0.35], ry: 0 }, [[-0.8, 0.62, 0.3], [0, DOSENBODEN, 0.35]], {
+    wartet: 'wischt das Lineal ab. Eis mag es sauber',
+    faehrt: { kante: { pose: 'arbeit', sagt: ['fährt zur Kante, Ordnung machen'] }, ecke: { pose: 'arbeit', sagt: ['schiebt eine Scholle dahin, wo sie schon war'] }, 'floß': { pose: 'arbeit', sagt: ['fährt heim. Das Eis liegt jetzt gerade', 'schaut sich um, ob es liegen bleibt'] } },
+    liegt: { kante: { pose: 'arbeit', sagt: ['misst eine Scholle und schreibt es ihr auf'] }, ecke: { pose: 'schau', sagt: ['lässt eine Scholle vorbei. Sie hatte es eilig'] } },
+    danach: ['wärmt die Hände am Becher von jemand anderem', 'erklärt, warum Eis immer nachkommt', 'poliert die Vier'],
+  }) },
   // Imbiss
   { ...WORK, id: 'harzmeer/hafen:ausschank', kind: 'helfen', node: 'tür:luftblase', inside: 'luftblase', room: 1, notes: ['erzählt, was alles nicht im Fischbrötchen ist'], script: counter },
   { id: 'harzmeer/hafen:theke', kind: 'essen', node: 'theke', room: [-1.25, 0.75, 1.5].map((x): Stand => ({ at: [TIN[0] + x, TIN[2] + STEP.z], face: [TIN[0] + x * 0.6, TIN[2]] })), stay: [22, 45], open: (w) => served(w.hour), pose: 'steh', hold: 'bratwurst', notes: ['isst ein Fischbrötchen ohne Fisch. Man schmeckt es kaum', 'nimmt das Tagesgericht. Es ist von heute'] },
@@ -220,7 +241,7 @@ const home = (hour: number, text: string): PlanStep => ({ hour, text, at: 'heim'
 const bed = (hour: number): PlanStep => ({ hour, text: 'schläft', at: 'heim', asleep: true });
 /** Eine Kiste, ein Kran, drei Leute. Alle drei richten sich nach den Schichten des Krans. */
 const shifts = (at: Offer['id'], morning: string, lunch: string, evening: readonly PlanStep[]): PlanStep[] =>
-  [home(6, morning), visit(SHIFTS[0][0] - 0.25, 'geht zur Kiste', at), visit(SHIFTS[0][1] + 0.35, lunch, 'harzmeer/hafen:pause'), visit(SHIFTS[1][0] - 0.2, 'geht wieder zur Kiste', at), ...evening];
+  [home(6, morning), visit(SHIFTS[0][0] - 0.25, 'geht zur Kiste', at), visit(SHIFTS[0][1] + 0.05, lunch, 'harzmeer/hafen:pause'), visit(SHIFTS[1][0] - 0.2, 'geht wieder zur Kiste', at), ...evening];
 
 export const life: Life = {
   offers,
@@ -244,6 +265,15 @@ export const life: Life = {
     { name: 'Kranführerin Kranich', home: 'schuppen', coat: 0.1, hat: 0.1, day: shifts('harzmeer/hafen:kran', 'dehnt den Hals', 'steigt herunter zu den anderen', [visit(19.9, 'geht noch etwas trinken', 'harzmeer/hafen:tisch'), bed(20.8)]) },
     { name: 'Stauer Hinnerk', home: 'schuppen', coat: 0.33, hat: 0.55, day: shifts('harzmeer/hafen:stapel-links', 'sucht den linken Handschuh', 'packt sein Brot aus', [home(SHIFTS[1][1], 'spielt Karten und verliert freiwillig'), bed(21.4)]) },
     { name: 'Stauer Jannes', home: 'schuppen', coat: 0.8, hat: 0.55, day: shifts('harzmeer/hafen:stapel-rechts', 'sucht den rechten Handschuh', 'packt sein Brot aus', [home(SHIFTS[1][1], 'spielt Karten und gewinnt'), bed(21.4)]) },
+    { name: 'Kahnfahrer Staub', home: 'schuppen', coat: 0.12, hat: 0.95, day: [
+      home(7.2, 'schüttelt die Jacke aus'), visit(8.7, 'geht zum Kahn', 'harzmeer/hafen:mehlkahn'), visit(18.4, 'isst etwas ohne Mehl', 'harzmeer/hafen:tisch'), bed(20.6),
+    ] },
+    { name: 'Fischerin Grete', home: 'schuppen', coat: 0.4, hat: 0.3, day: [
+      home(3.6, 'sucht im Dunkeln den Eimer'), visit(4.3, 'geht zum Boot', 'harzmeer/hafen:angelboot'), home(14, 'sortiert Knöpfe nach Geschmack'), visit(17.2, 'geht auf ein Fischbrötchen', 'harzmeer/hafen:tisch'), bed(18.6),
+    ] },
+    { name: 'Eisschieber Knut', home: 'schuppen', coat: 0.02, hat: 0.13, day: [
+      home(7.4, 'isst Eis zum Frühstück'), visit(8.5, 'geht zum Boot', 'harzmeer/hafen:eisboot'), home(17, 'hört, ob das Eis ruhig ist'), bed(21.2),
+    ] },
     // Ebbe und Flut: Sie wohnen im selben Haus und sitzen auf derselben Bank, aber nie zugleich.
     { name: 'Herr Ebbe', home: 'nuss', coat: 0.68, hat: 0.7, day: [
       home(4.9, 'packt den Koffer'), visit(5.4, 'geht zur Fähre', 'harzmeer/hafen:morgenfahrt'), home(12.6, 'isst im Mantel, für alle Fälle'), visit(14.9, 'geht zur Fähre', 'harzmeer/hafen:wartebank'), visit(18.2, 'geht auf ein Fischbrötchen', 'harzmeer/hafen:tisch'), bed(19.8),

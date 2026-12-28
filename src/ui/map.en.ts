@@ -14,7 +14,6 @@ export default {
   'Hier geschieht': 'Happening here',
   'Auf den Gleisen': 'On the rails',
   '{0}: {1}': '{0}: {1}',
-  'Mit einsteigen: {0}': 'Hop aboard: {0}',
   'Gegenden': 'Regions',
   'Taste {0}': 'Press {0}',
   'Gefunden': 'Found',

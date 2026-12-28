@@ -4,6 +4,8 @@ import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
+import { bestellt } from '../land/miene.ts';
+import { NASE } from '../land/lage.ts';
 import { LAGE, MITTE, nachts } from './index.ts';
 
 const awake = (w: World): number => 1 - nachts(w.hour);
@@ -20,7 +22,15 @@ export const sound: SoundPlan = {
       const tipp = griff(s.w, 'ding:schafherde').tipps.at(-1);
       if (!tipp) return;
       const { x, y, z } = tipp.wo, hoch = 0.85 + (Math.abs(x * 7.3 + z * 3.1) % 1) * 0.5;
-      strike(s, [x, y, z], 9, 60, awake(s.w) < 0.5 ? [['mäh', 0.15, 0.1, hoch * 0.8]] : tipp.nr % 3 ? [['mäh', 0, 0.4, hoch]] : [['mäh', 0, 0.4, hoch], ['mäh', 0.22, 0.3, 1.35], ['mäh', 0.4, 0.3, 0.75], ['mäh', 0.62, 0.26, 1.15], ['wuff', 1.3, 0.24, 1.2]]);
+      strike(s, [x, y, z], 9, 60, awake(s.w) < 0.5 ? [['mäh', 0.02, 0.22, hoch * 0.8]] : tipp.nr % 3 ? [['mäh', 0, 0.4, hoch]] : [['mäh', 0, 0.4, hoch], ['mäh', 0.22, 0.3, 1.35], ['mäh', 0.4, 0.3, 0.75], ['mäh', 0.62, 0.26, 1.15], ['wuff', 1.3, 0.24, 1.2]]);
+    },
+    // Das tiefste Mäh der Welt, und die Kleinen antworten hoch.
+    'ding:hoher-huegel': (s) => {
+      const um = bestellt(s.w);
+      if (um === null) return;
+      const bis = Math.max(0, um - s.w.time), leise = awake(s.w) < 0.5 ? 0.6 : 1;
+      strike(s, [NASE.x, NASE.y, NASE.z], 18, 170, [['mäh', bis + 0.3, 0.75 * leise, 0.52]]);
+      strike(s, [MITTE[0], 1, MITTE[1]], 13, 80, [['mäh', bis + 1.7, 0.3, 1.25], ['mäh', bis + 2.05, 0.26, 1.45], ['mäh', bis + 2.5, 0.3, 0.95], ['mäh', bis + 2.95, 0.22, 1.35]].map(([n, d, g, r]) => [n, d, (g as number) * leise, r] as ['mäh', number, number, number]));
     },
   },
   sounds: () => [

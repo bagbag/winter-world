@@ -112,6 +112,7 @@ export const TOUCHES: Record<string, readonly (readonly [TakeName, number, numbe
   hebel: [['relais', 0, 0.5, 0.8], ['holz', 0.03, 0.25, 0.8]],
   weiche: [['weiche', 0, 0.5]],
   schneeball: [['schneeball', 0, 0.55]],
+  platsch: [['schneeball', 0, 0.35, 0.6], ['wumms', 0.02, 0.12, 2]],
   tanne: [['knirsch', 0, 0.25, 1.4], ['schneeball', 0.25, 0.5, 0.7]],
   haustür: [['türglocke', 0, 0.35]],
   signal: [['weiche', 0, 0.4, 1.2]],

@@ -1,4 +1,5 @@
 import type { RegionLife } from '../contract.ts';
+import { life as baumschule } from './baumschule/life.ts';
 import { life as feuerwache } from './feuerwache/life.ts';
 import { life as kalterOfen } from './kalter-ofen/life.ts';
 import { life as kragenknopf } from './kragenknopf/life.ts';
@@ -13,7 +14,7 @@ export const life: RegionLife = {
   },
   districts: {
     'streichholzwald/saegewerk': saegewerk,
-    'streichholzwald/feuerwache': feuerwache,
+    'streichholzwald/baumschule': baumschule, 'streichholzwald/feuerwache': feuerwache,
     'streichholzwald/kalter-ofen': kalterOfen,
     'streichholzwald/kragenknopf': kragenknopf,
   },

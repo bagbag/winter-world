@@ -1,4 +1,4 @@
-import { TAU, smooth } from '../../../core/math.ts';
+import { TAU, lerp, smooth } from '../../../core/math.ts';
 import { griff } from '../../../sim/griffe.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Draw, Scene } from '../../contract.ts';
@@ -58,14 +58,15 @@ export const scene: Scene = {
       update: (w, _dt, eye) => {
         const { seit, schwung, tipps } = griff(w, 'ding:nebelhorn'), letzter = tipps.at(-1), t = letzter ? w.time - letzter.zeit : Infinity;
         const tutet = t < 2 ? Math.sin(Math.min(1, t / 0.15) * Math.PI / 2) * (1 - smooth(1.2, 2, t)) : 0;
-        horn.scale.setScalar(1 + tutet * (eye.calm ? 0.1 : 0.22 + 0.05 * Math.sin(t * 40)));
-        // Sie fliegen im Kreis um den Turm auf und landen genau dort, wo sie saßen.
+        horn.scale.setScalar(1 + tutet * (eye.calm ? 0.1 : 0.22 + 0.05 * Math.sin(w.time * 40)));
+        // Jede kreist vor ihrem Platz, nach außen versetzt, damit keine dem Turm zu nahe kommt. Alles mischt sich über `k`, deshalb landet sie weich.
         const auf = eye.calm ? 0 : smooth(0, 0.35, schwung), salto = letzter ? TAU * smooth(0.3, 1.3, w.time - (tipps.findLast((q) => q.nr % 3 === 0)?.zeit ?? Infinity)) : 0;
         for (const { o, flügel, r, a, y, i } of schar) {
-          const fliegt = auf > 0.001, weg = fliegt ? smooth(0, 1, Math.min(1, seit / 0.8)) : 0, k = fliegt ? Math.min(auf, weg) : 0, b = a + (fliegt ? seit * 1.2 : 0), R = r + (12 + i * 0.5 - r) * k;
-          o.position.set(TOWER[0] + Math.sin(b) * R, TOWER[1] + y + k * (2.8 + i * 0.6 - y + 0.4 * Math.sin(seit * 2 + i)), TOWER[2] + Math.cos(b) * R);
-          o.rotation.set(fliegt ? -salto : 0, fliegt ? b + Math.PI / 2 : a + i * 1.3 - 2, fliegt ? -0.25 * k : 0);
-          flügel.forEach((f, s) => { f.rotation.z = (s ? -1 : 1) * (fliegt ? 0.75 * Math.sin(w.time * 14 + i) : -1.25); });
+          const k = seit === Infinity ? 0 : Math.min(auf, smooth(0, 0.8, seit)), b = a + Math.PI + (seit === Infinity ? 0 : seit * 1.7), sx = Math.sin(a), sz = Math.cos(a);
+          const kx = sx * (r + 2.8) + Math.sin(b) * 3, kz = sz * (r + 2.8) + Math.cos(b) * 3, ruhe = a + i * 1.3 - 2, kurs = b + Math.PI / 2;
+          o.position.set(TOWER[0] + lerp(sx * r, kx, k), TOWER[1] + lerp(y, 2.8 + i * 0.6 + 0.4 * Math.sin(w.time * 2 + i), k), TOWER[2] + lerp(sz * r, kz, k));
+          o.rotation.set(-salto, ruhe + Math.atan2(Math.sin(kurs - ruhe), Math.cos(kurs - ruhe)) * smooth(0, 0.35, k), -0.25 * k);
+          flügel.forEach((f, s) => { f.rotation.z = (s ? -1 : 1) * lerp(-1.25, 0.75 * Math.sin(w.time * 14 + i), smooth(0, 0.15, k)); });
         }
         const er = quast && w.people.list[quast.id]!;
         if (er && asleep) asleep.alpha = er.inside && !er.awake ? 1 : 0;

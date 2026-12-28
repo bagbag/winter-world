@@ -9,7 +9,7 @@ import { PAVILION } from '../regions/stadt/see/masse.ts';
 import { CabinView } from './cabin/view.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine, Quality } from './engine.ts';
-import { FolkView } from './folk/folk.ts';
+import { FolkView, type Folk } from './folk/folk.ts';
 import { Forest, townTrees } from './forest.ts';
 import { Geo } from './geo.ts';
 import { buildGround, groundChart, type Ground } from './ground.ts';
@@ -23,7 +23,9 @@ import { U, matTiles } from './material.ts';
 import { plantTrees } from './nature.ts';
 import { CONSISTS, Rolling } from './rolling/fleet.ts';
 import { TrackView } from './rolling/trackwork.ts';
+import { zäune } from './mittendrin/zaun.ts';
 import { Room } from './room.ts';
+import { Szenen } from './szenen.ts';
 import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Sky } from './sky.ts';
@@ -57,9 +59,12 @@ export class Stage {
   /** Innenraum des Wagens, in dem man mitfährt */
   readonly cabin: CabinView;
   readonly tracks = new TrackView();
+  /** Wer nur in diesem Bild da ist, etwa am Zaun neben dem Betrachter */
+  readonly guests: Folk[] = [];
   readonly figures: FolkView;
   readonly sky: Sky;
   readonly room: Room;
+  private readonly szenen = new Szenen();
   private eng: Engine;
   /** Stufe, in der die Katze gerade steht */
   private fine: Quality;
@@ -101,7 +106,7 @@ export class Stage {
     this.ground = buildGround(edgeCut(built) + tunnelCut());
     const shapes = townTrees(brush);
     this.forest = new Forest([...trees, ...landTrees(shapes.length)], [...shapes, ...landShapes]);
-    this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, landBodies()], matTiles);
+    this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()], matTiles);
     for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
     const far = new FarShadow(eng.farShadow || 1024);
@@ -112,7 +117,7 @@ export class Stage {
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
     this.cabin = new CabinView(this.scenery.interiors);
-    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
+    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group, this.szenen.group);
 
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
@@ -180,7 +185,7 @@ export class Stage {
 
     // Häuser
     for (const q of houses) {
-      const goal = w.people.lit(q);
+      const goal = w.workshop.wunsch.freut(q.id) ? 1 : w.people.lit(q);
       this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, soft);
       this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, soft);
       this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!);
@@ -192,7 +197,8 @@ export class Stage {
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
     this.homes.view(this.eng.camera.position);
-    this.homes.doors.update(soft, w.people.list.filter((p) => p.visible));
+    const { tür } = w.workshop.wunsch;
+    this.homes.doors.update(soft, [...w.people.list.filter((p) => p.visible), ...(tür ? [tür] : [])]);
     this.homes.laden.update(w, soft, this.eng.camera.position, (...a) => this.sky.puff(...a));
 
     this.tracks.update(w, dt, this.eng.camera);
@@ -200,8 +206,9 @@ export class Stage {
     this.cabin.update(this.rolling.ridden, dt);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
-    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders], quarterAt, this.eng, this.scenery.beasts);
+    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests], quarterAt, this.eng, this.scenery.beasts);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
+    this.szenen.update(w, this.room.calm);
     this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');

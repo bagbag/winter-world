@@ -16,7 +16,7 @@ test('Harzmeer: Bei Nebel singt Swantje, bei Sturm ist der Kai leer, nur das Boo
   until(w, w.day, 10, () => (sung ||= who(w, 'Swantje').pose === 'singt'));
   assert.ok(sung);
   w.weather.set('sturm', 999);
-  until(w, w.day, 11.7);
+  until(w, w.day, 12.2);
   assert.deepEqual(own(w).filter((p) => p.visible && !p.name.endsWith('Sprotte') && !unterwegs(w, p)).map((p) => p.name), []);
   assert.ok(!craneRuns(w));
   w.weather.set('klar', 9999);

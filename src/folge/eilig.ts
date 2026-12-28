@@ -1,10 +1,18 @@
-import type { XZ } from '../core/path.ts';
+import { Vector3 } from 'three';
+import { pose, type XZ } from '../core/path.ts';
 import { amBahnhof, amSchuh, hinterher, nebenher, zuSpät } from '../regions/stadt/bahnhof/film.ts';
-import { clamp, smooth } from '../core/math.ts';
+import { clamp, lerp, smooth } from '../core/math.ts';
 import type { Blick } from '../regions/shots.ts';
 import type { Pose } from '../sim/people.ts';
+import { BELT_H, FLOOR, LEGS, LINE_Z, SPIRAL, legNo, type V3 } from '../sim/workshop.ts';
 import type { World } from '../sim/world.ts';
-import { karussellFährt, zebraFrei, zugHält } from './aufstellung.ts';
+import { atWindow, besideWindow } from '../view/rolling/fleet.ts';
+import { paketblick } from '../regions/stadt/werkstatt/paketblick.ts';
+import { zählung } from '../regions/wollweiden/schafweide/zaehlen.ts';
+import { mausAmPult } from '../sim/maus.ts';
+import { zugImFenster } from '../sim/stories/zug.ts';
+import { QUARTERS } from '../world/quarters.ts';
+import { FAHRT, bahnAn, bahnAufsBand, bahnhofLeer, bankFrei, gehtAus, hebelKippt, karussellFährt, päckchenKommt, roteBahn, schäferZählt, stromFort, voltaBereit, zebraFrei, zugHält } from './aufstellung.ts';
 import type { Figur, Folge, Kapitel } from './typen.ts';
 
 /** Herr Eilig vom Fuß bis zum Hut */
@@ -28,6 +36,8 @@ const klar = (w: World, stunde: number): void => {
 /** Eine Wolke zieht vor die Sonne. Ihr weiches Licht macht ein Gesicht im Schatten lesbar, sie braucht etwa 5 s zum Kommen und Gehen. */
 const wolke = (w: World, da: boolean): void => w.weather.set(da ? 'wolken' : 'klar', 1e9);
 
+/** Dieses Viertel versorgt auch die Signale am Bahnhof. */
+const AM_BAHNHOF = QUARTERS.indexOf('Marktviertel');
 /** Die Zebrastreifen auf seinen Wegen: zum Bahnhof, und zum Markt und von dort zum Bahnhof */
 const ZUM_BAHNHOF: readonly XZ[] = [[-6.6, 36]], ÜBER_DEN_MARKT: readonly XZ[] = [[-12, 30.6], [-12, 23.4], [-17.4, 18], [-17.4, 36]];
 
@@ -75,8 +85,40 @@ const mitBrief: Blick = {
 const amKasten: Blick = {
   free: true, ap: 0.5,
   frame: (u, _, p, l) => {
-    p.set(4.5 - u * 0.3, 1.1, 11.3);
-    l.set(1.1, 0.85, 11.75);
+    p.set(3 - u * 0.2, 1.4, 10.6);
+    l.set(1.05, 0.88, 11.75);
+  },
+  hochkant: (u, _, p, l) => {
+    p.set(3.3 - u * 0.2, 1.4, 10.1);
+    l.set(1.05, 0.82, 11.75);
+  },
+};
+/** 2.2a: Der leere Bahnsteig, und der Zug rollt herein. */
+const zugKommt: Blick = {
+  free: true, ap: 0.4, fov: [40, 62],
+  frame: (_, __, p, l) => {
+    p.set(-3, 1.2, 46);
+    l.set(-16, 1.3, 48.7);
+  },
+};
+/** 2.3a: Er rennt am Zug entlang auf uns zu, der Zug rollt hinter ihm davon. */
+const umEinHaar: Blick = {
+  free: true, ap: 0.4, fov: [34, 54],
+  frame: (_, __, p, l) => {
+    p.set(-21.4, 0.9, 45.2);
+    l.set(-14, 0.95, 45.9);
+  },
+  hochkant: (_, __, p, l) => {
+    p.set(-22.1, 1, 45.1);
+    l.set(-14, 0.75, 45.7);
+  },
+};
+/** 2.4: wie 1.5, mit Platz für den geschwenkten Hut */
+const hutab: Blick = {
+  ...zuSpät,
+  frame: (_, __, p, l) => {
+    p.set(-15.2, 1.05, 45.95);
+    l.set(-18, 1.08, 44.7);
   },
 };
 /** 2.3: auf seinem Weg vor ihm her, durch die Gasse und den Lichterbogen, über den Köpfen der anderen */
@@ -101,9 +143,178 @@ const brief: Kapitel = {
   einstellungen: [
     { id: '2.1', dauer: 7, wenn: draußen, frist: 5, beginn: ganz, blick: mitBrief, figur: eilig, text: 'Herr Eilig hat einen Brief. Er wünscht sich etwas.' },
     // Unter der Blende rückt der Zug heran: Wie lange der Weg zum Kasten dauert, weiß niemand vorher.
-    { id: '2.2', dauer: 6, davor: 'blende', wenn: tut('arbeit'), frist: 45, beginn: (w) => zugHält(w, 6.2), blick: amKasten, figur: eilig, text: 'Plumps, drin ist er.', textWenn: (w) => w.people.eilig.hold !== 'wunschbrief' },
-    { id: '2.3', dauer: 5.8, wenn: rennt, frist: 6, beginn: (w) => wolke(w, false), blick: überDenMarkt, figur: eilig, text: 'Tuuut, der Zug! Lauf, Herr Eilig, lauf!' },
-    { id: '2.4', dauer: 8, davor: 'blende', wenn: tut('nachwink', 'seufz'), frist: 25, ersatz: { text: null }, beginn: (w) => zebraFrei(w, ÜBER_DEN_MARKT, true), blick: zuSpät, figur: eilig, text: 'Er rennt und rennt und … Zu spät!' },
+    { id: '2.2', dauer: 4.6, davor: 'blende', wenn: tut('arbeit'), frist: 45, beginn: (w) => {
+      bahnhofLeer(w);
+      zugHält(w, 7.3);
+    }, blick: amKasten, figur: eilig, text: 'Plumps, drin ist er.', textWenn: (w) => w.people.eilig.hold !== 'wunschbrief' },
+    // Das Kind sieht den Zug kommen, er noch nicht. Der Satz bleibt stehen.
+    { id: '2.2a', dauer: 2.5, wenn: (w) => w.people.eilig.hold !== 'wunschbrief', frist: 3, blick: zugKommt, text: 'Plumps, drin ist er.' },
+    { id: '2.3', dauer: 5.8, wenn: (w) => rennt(w) || w.people.eile.lage === 'schreck', frist: 6, beginn: (w) => wolke(w, false), blick: überDenMarkt, figur: eilig, text: 'Tuuut, der Zug! Lauf, Herr Eilig, lauf!' },
+    // Er kommt, und genau da rollt der Zug an.
+    { id: '2.3a', dauer: 3.4, davor: 'blende', wenn: (w) => rennt(w) && w.people.eilig.z > 44.3 && w.people.eilig.x < -13.6, frist: 25, ersatz: 'auslassen', beginn: (w) => zebraFrei(w, ÜBER_DEN_MARKT, true), blick: umEinHaar, figur: eilig, text: 'Er rennt und rennt und …' },
+    { id: '2.4', dauer: 6.5, wenn: tut('nachwink', 'seufz'), frist: 25, ersatz: { text: null }, blick: hutab, figur: eilig, text: 'Zu spät!' },
+  ],
+};
+
+/** Fortschritt der roten Bahn an der Station am Ende des Abschnitts, 0…1; -1, solange sie nicht dort liegt */
+const arbeit = (w: World, abschnitt: string): number => {
+  const p = roteBahn(w);
+  return p?.state === 'werk' && p.leg === legNo(abschnitt) && p.d >= LEGS[p.leg]!.track.len - 0.01 ? p.u : -1;
+};
+/** Von vorn auf eine Station der Fabrik, das Haus ist dort offen. `nah`: Abstand vom Band */
+const station = (id: string, x: number, nah: number, hoch: number, schmal: readonly [x: number, zurück: number]): Blick => {
+  const s = LEGS[legNo(id)]!.station!;
+  return {
+    free: true, ap: 0.4, fov: [36, 52],
+    frame: (u, _, p, l) => {
+      const y = FLOOR[s.floor]! + BELT_H;
+      p.set(s.x + x * 0.4 + u * 0.2, y + hoch + 0.5, LINE_Z + nah);
+      l.set(s.x + x, y + hoch, LINE_Z - 0.8);
+    },
+    hochkant: (u, _, p, l) => {
+      const y = FLOOR[s.floor]! + BELT_H;
+      p.set(s.x + schmal[0] + u * 0.15, y + hoch + 0.3, LINE_Z + nah + schmal[1]);
+      l.set(s.x + schmal[0] + 0.1, y + hoch, LINE_Z - 0.8);
+    },
+  };
+};
+/** 3.3: neben der Rutsche mit hinab, ohne den Raum im Stockwerk `boden` zu verlassen: Sonst fährt die Decke durchs Bild. */
+const rutsche = (boden: number): Blick => ({
+  free: true, ap: 0.3, fov: [32, 50],
+  frame: (_, w, p, l) => {
+    const b = roteBahn(w), y = clamp((b ? w.workshop.position(b)[1] : boden) - boden, 1, 3.2);
+    p.set(SPIRAL.x + 0.8, boden + y + 0.7, SPIRAL.z + 8.2);
+    l.set(SPIRAL.x, boden + y, SPIRAL.z);
+  },
+});
+/** 3.3b: Mitfahren. Aus dem Karton geht es auf die Wichtel zu. */
+const ausDemKarton: Blick = {
+  free: true, ap: 0, fov: [48, 50],
+  frame: (_, w, p, l) => {
+    const b = roteBahn(w);
+    if (!b || !paketblick(w, b, SICHT)) return;
+    p.set(...SICHT.at);
+    l.set(...SICHT.to);
+  },
+};
+const SICHT: { at: V3; to: V3 } = { at: [0, 0, 0], to: [0, 0, 1] };
+/** Weg der roten Bahn auf der Rutsche; dahinter zählt er weiter */
+const gerutscht = (w: World): number => {
+  const p = roteBahn(w), wendel = legNo('wendel');
+  if (p?.state !== 'werk' || p.leg < wendel) return -1;
+  return p.leg === wendel ? p.d : LEGS[wendel]!.track.len + p.d;
+};
+/** 3.5: Das Band trägt das Päckchen davon, wir bleiben zurück. */
+const aufDemBand: Blick = {
+  free: true, ap: 0.3, fov: [34, 50],
+  frame: (_, w, p, l) => {
+    const b = roteBahn(w), [x, y, z] = b ? w.parcels.position(b) : [-88, 1, 56];
+    p.set(-93.5, 2.7, 54.4);
+    l.set(x + 1, y + 0.4, z);
+  },
+};
+const geschenk: Kapitel = {
+  id: '3', titel: 'Das rote Geschenk', bild: 'schleife', einstieg: 'Herr Eilig hat sich etwas gewünscht.', lage: (w) => klar(w, 9.3), vorlauf: 5,
+  aufstellung: (w) => bahnAn(w, 'd1'),
+  einstellungen: [
+    { id: '3.1', dauer: 6, blick: station('d1', 0.6, 3, 0.9, [0.65, 0.4]), text: 'Das ist sein Brief. Was ist da drauf?' },
+    { id: '3.2', dauer: 6, davor: 'blende', beginn: (w) => bahnAn(w, 'c8'), blick: station('c8', 0.5, 3, 0.5, [0.3, 1.3]), text: 'Ein kleiner Zug, ganz rot. So rot wie sein Schal.' },
+    { id: '3.3', dauer: 3.8, davor: 'blende', beginn: (w) => bahnAn(w, 'wendel'), blick: rutsche(FLOOR[1]!), text: 'Und jetzt die Rutsche … huiii!' },
+    { id: '3.3a', dauer: 3.8, wenn: (w) => gerutscht(w) > 12.4, frist: 6, blick: rutsche(FLOOR[0]!), text: 'Und jetzt die Rutsche … huiii!' },
+    { id: '3.3b', dauer: 3.2, wenn: (w) => gerutscht(w) > LEGS[legNo('wendel')]!.track.len + 1.5, frist: 5, ersatz: 'auslassen', blick: ausDemKarton, text: 'Und jetzt die Rutsche … huiii!' },
+    { id: '3.4', dauer: 10, davor: 'blende', beginn: (w) => bahnAn(w, 'a3'), blick: station('a3', 0.5, 4.2, 0.75, [0.4, 2.6]), text: 'Noch eine Schleife … Oh, viel zu groß!', textWenn: (w) => arbeit(w, 'a3') > 0.17 },
+    { id: '3.5', dauer: 6, davor: 'blende', beginn: (w) => bahnAufsBand(w, 19), blick: aufDemBand, text: null },
+  ],
+};
+
+/** 4.1: Er kommt uns entgegen, der Koffer schwingt. */
+const frühLos: Blick = {
+  free: true, ap: 0.4, fov: [34, 46],
+  frame: (_, w, p, l) => {
+    const e = w.people.eilig;
+    p.set(e.x - 2.6, 0.9, e.z + 1.9);
+    l.set(e.x, 0.75, e.z);
+  },
+};
+/** 4.2: gleich hinter dem Zaun, die Schafe schauen her */
+const zuDenSchafen: Blick = {
+  free: true, ap: 0.3, fov: [30, 46],
+  frame: (u, _, p, l) => {
+    p.set(-253.2 - u * 0.3, 1.45, 182.8);
+    l.set(-256.4, 0.95, 180.3);
+  },
+};
+/** 4.2a: der Schäfer von vorn, neben den Perlen. Mit jeder Zahl rutscht eine herüber. */
+const schäfer: Blick = {
+  free: true, ap: 0.4, fov: [30, 40],
+  frame: (u, _, p, l) => {
+    p.set(-251.3 - u * 0.2, 1.75, 185.7);
+    l.set(-252.75, 1.35, 188.1);
+  },
+};
+/** 4.5: von unten, sonst verdeckt ihn sein Hut */
+const schäferSchläft: Blick = {
+  free: true, ap: 0.4, fov: [32, 44],
+  frame: (u, _, p, l) => {
+    p.set(-251.5 - u * 0.15, 1.12, 185.7);
+    l.set(-252.8, 1.35, 188.1);
+  },
+};
+/** 4.3a, 4.4: am Bahnsteig entlang, links sein Gesicht, rechts der Zug. Hochkant passt nur sein Gesicht. */
+const aufDerBank: Blick = {
+  free: true, ap: 0.3, fov: [36, 44],
+  frame: (_, __, p, l) => {
+    p.set(-16.3, 1, 45.7);
+    l.set(-13, 0.85, 45.2);
+  },
+  hochkant: (u, _, p, l) => {
+    p.set(-12.3 - u * 0.1, 1, 46.2);
+    l.set(-13.35, 0.85, 44);
+  },
+};
+/** 4.3: Quer sieht man ihn schon sitzen, hochkant erst den Zug kommen. */
+const zugVorDerBank: Blick = {
+  ...aufDerBank,
+  hochkant: (_, __, p, l) => {
+    p.set(-11.4, 1.2, 45.2);
+    l.set(-19, 1.25, 47.6);
+  },
+};
+/** 4.4a: wie 1.5, vor seiner Bank */
+const zuSpätVorDerBank: Blick = {
+  ...zuSpät,
+  frame: (_, __, p, l) => {
+    p.set(-10.75, 1.05, 46.1);
+    l.set(-13.5, 1.05, 44.9);
+  },
+};
+/** Er sitzt und wartet noch. */
+const wartet = (w: World): boolean => w.people.eile.lage === 'früh' && w.people.eilig.pose === 'sitz';
+const zählt = (w: World): boolean => zählung(w).perlen > 0;
+const abfahrbereit = (w: World): boolean => w.rail.trains.some((t) => t.kind === 'schienenbus' && t.state === 'abfahrbereit');
+const früh: Kapitel = {
+  id: '4', titel: 'Viel zu früh', bild: 'schlafmütze', einstieg: 'Herr Eilig will endlich einen Zug erwischen.', lage: (w) => klar(w, 7), vorlauf: 60,
+  aufstellung: (w) => {
+    bahnhofLeer(w);
+    bankFrei(w, -13.45);
+    zebraFrei(w, ZUM_BAHNHOF);
+    w.people.aufbruch('schlaf');
+  },
+  // Auf der Weide liegt sein Gesicht im Schatten.
+  ablauf: (w, t) => wolke(w, (t > 3 && t < 18) || t > 46),
+  einstellungen: [
+    { id: '4.1', dauer: 7, wenn: draußen, frist: 5, blick: frühLos, figur: eilig, text: 'Heute ist Herr Eilig schlau. Er geht ganz, ganz früh los.' },
+    { id: '4.2', dauer: 5, davor: 'blende', beginn: schäferZählt, blick: zuDenSchafen, text: 'Weit weg zählt der Schäfer seine Schafe. Eins, zwei, drei …' },
+    { id: '4.2a', dauer: 7, wenn: zählt, frist: 2, ersatz: 'auslassen', blick: schäfer, text: 'Weit weg zählt der Schäfer seine Schafe. Eins, zwei, drei …' },
+    // Er hält bis zuletzt durch. Kaum steht der Zug da, fallen ihm die Augen zu.
+    { id: '4.3', dauer: 4.6, davor: 'blende', wenn: wartet, frist: 30, beginn: (w) => {
+      bahnhofLeer(w);
+      zugHält(w, 4.8);
+    }, blick: zugVorDerBank, text: null },
+    { id: '4.3a', dauer: 9.5, wenn: (w) => w.people.eile.lage === 'schläft', frist: 4, ersatz: { text: null }, blick: aufDerBank, figur: eilig, text: 'Da ist der Zug, aber Herr Eilig schläft. Ruf mal: Aufwachen!' },
+    { id: '4.4', dauer: 6.5, davor: 'blende', wenn: abfahrbereit, frist: 25, ersatz: { text: null }, beginn: bahnhofLeer, blick: aufDerBank, figur: eilig, text: null },
+    { id: '4.4a', dauer: 7, wenn: tut('nachwink', 'seufz'), frist: 8, ersatz: { text: null }, blick: zuSpätVorDerBank, figur: eilig, text: 'Er wacht auf, und der Zug ist weg. Zu spät!' },
+    { id: '4.5', dauer: 6, davor: 'blende', wenn: (w) => w.people.list.some((p) => p.name === 'Schäfer Zwirn' && p.pose === 'schlaf'), frist: 3, ersatz: 'auslassen', blick: schäferSchläft, text: null },
   ],
 };
 
@@ -118,36 +329,232 @@ const karussell: Blick = {
     l.set(-19, 1.15, 3.5);
   },
 };
+/** 5.5: Hier ist die Fahrt aus 5.4 zu Ende. */
+const karussellSteht: Blick = { ...karussell, frame: (_, w, p, l) => karussell.frame(1, w, p, l) };
 /** 5.2: vom Dorfplatz am Tischrand langsam hoch zu ihren Augen */
 const katzeKommt: Blick = {
   free: true, ap: 0.2,
   frame: (_, w, p, l) => {
     // Mit ihr zusammen: Sie richtet sich auf, und das Gesicht bleibt im Bild.
     const hoch = smooth(6.8, 9, katze(w));
-    p.set(352, 4.8, 24);
-    l.set(390, 2 + hoch * 9, 19);
+    p.set(350, 8.5 - hoch * 2.9, 27.5);
+    l.set(390, 1 + hoch * 10.6, 19);
   },
 };
-/** 5.3: die Pfote über den Hebeln */
-const pfote: Blick = {
+/** 5.2a: auf Höhe der Maus, die Katze hinter ihr */
+const maus: Blick = {
   free: true, ap: 0.2,
-  frame: (_, __, p, l) => {
-    p.set(357, 6.5, 40);
-    l.set(387, 6.6, 24.5);
+  frame: (u, _, p, l) => {
+    p.set(361 + u * 0.5, 5.5, 53);
+    l.set(379, 4.4, 38.5);
+  },
+  hochkant: (u, _, p, l) => {
+    p.set(352 + u, 5, 46);
+    l.set(377, 5, 40);
   },
 };
+/** 5.3: von der Zimmerseite über das Schaltpult: links noch die Maus, rechts die Pfote, dahinter die Lichter, die gleich ausgehen */
+const pfote: Blick = {
+  free: true, ap: 0,
+  frame: (_, w, p, l) => {
+    const nah = smooth(15.2, 17.4, katze(w));
+    p.set(lerp(402, 398, nah), lerp(6.5, 5, nah), lerp(46, 42, nah));
+    l.set(382, lerp(0.4, -0.4, nah), lerp(34.5, 31, nah));
+  },
+  hochkant: (_, w, p, l) => {
+    const nah = smooth(15.2, 17.4, katze(w));
+    p.set(lerp(407, 402, nah), lerp(8, 7, nah), lerp(47, 43, nah));
+    l.set(382, lerp(2, 1, nah), lerp(36, 29.5, nah));
+  },
+};
+/** Sekunden nach dem Ruf: Die Pfote trifft den ersten Hebel, er liegt sichtbar um, und erst dann wird es in der Stadt dunkel. */
+const TIPPT = 18.9, GEKIPPT = 20.1, DUNKEL = 21.3, UNTER_DER_PFOTE = QUARTERS.indexOf('Weststadt');
 const strom = (w: World): boolean => w.power.level[2]! > 0.5;
 const pfoten: Kapitel = {
   id: '5', titel: 'Pfoten', bild: 'pfote', einstieg: 'Heute Abend fährt noch ein Zug.', lage: (w) => klar(w, 17.1), vorlauf: 60,
   aufstellung: (w) => karussellFährt(w, 40),
   // Die Katze braucht 5 s, bis sie hinter dem Rand hervorschaut. Sie kommt nur einmal.
-  ablauf: (w, t) => { if (t > 3.7 && t < 4.2 && katze(w) < 0) w.events.trigger('katze'); },
+  ablauf: (w, t) => {
+    if (t > 3.7 && t < 4.2 && katze(w) < 0) w.events.trigger('katze');
+    const k = katze(w);
+    if (k > TIPPT && k < TIPPT + 0.1) hebelKippt(w, UNTER_DER_PFOTE);
+    if (k > DUNKEL && k < DUNKEL + 0.5) gehtAus(w);
+  },
   einstellungen: [
     { id: '5.1', dauer: 8, blick: karussell, text: 'Abends leuchten alle Lichter. Das Karussell dreht sich.' },
-    { id: '5.2', dauer: 6.3, davor: 'blende', wenn: (w) => katze(w) > 5.4 && katze(w) < 9, frist: 6, ersatz: { text: null, blick: karussell }, blick: katzeKommt, text: 'Da sind zwei Ohren. Und zwei Augen … Hallo, Katze!' },
-    { id: '5.3', dauer: 4, wenn: (w) => katze(w) > 11.5 && strom(w), frist: 3, bis: (w) => !strom(w), blick: pfote, text: 'Nein, Katze, nicht anfassen!' },
-    { id: '5.4', dauer: 7, wenn: (w) => !strom(w), frist: 5, ersatz: { tu: (w) => void w.events.trigger('stromausfall') }, blick: karussell, text: 'Klick, alles ist dunkel. Das Karussell steht still.' },
+    { id: '5.2', dauer: 5.2, davor: 'blende', wenn: (w) => katze(w) > 5.4 && katze(w) < 9, frist: 6, ersatz: { text: null, blick: karussell }, blick: katzeKommt, text: 'Da sind zwei Ohren. Und zwei Augen … Hallo, Katze!' },
+    { id: '5.2a', dauer: 3.8, wenn: (w) => mausAmPult(w).lage === 'da' && katze(w) > 10.2, frist: 2, ersatz: 'auslassen', blick: maus, text: 'Oh, eine Maus! Die Katze will sie nur antippen.' },
+    { id: '5.3', dauer: 5, wenn: (w) => katze(w) > 13.8 && strom(w), frist: 4, ersatz: 'auslassen', bis: (w) => katze(w) > GEKIPPT, blick: pfote, text: 'Nein, Katze, nicht anfassen!' },
+    // Noch dreht es sich hell, dann geht es vor unseren Augen aus.
+    { id: '5.4', dauer: 6, wenn: (w) => katze(w) > GEKIPPT || !strom(w), frist: 3, ersatz: { tu: gehtAus }, blick: karussell, text: 'Klick, alles ist dunkel.', textWenn: (w) => !strom(w) },
+    { id: '5.5', dauer: 4, wenn: (w) => !strom(w) && w.market.carousel.v === 0, frist: 8, ersatz: { text: null }, blick: karussellSteht, text: 'Das Karussell steht still.' },
   ],
 };
 
-export const eiligsNacht: Folge = { id: 'eilig', titel: 'Die Nacht, in der der Zug wartete', bild: 'zug', kapitel: [schuh, brief, pfoten] };
+/** Sekunden, seit er im Zug sitzt; davor negativ */
+const imZug = (w: World): number => (w.people.eile.lage === 'fort' ? w.time - w.people.eile.seit : -1);
+const FENSTER = { x: 0, y: 0, z: 0, heading: 0 };
+/** 6.2: den dunklen Bahnsteig entlang, nur der Zug leuchtet */
+const daStehtEr: Blick = {
+  free: true, ap: 0.3,
+  frame: (u, _, p, l) => {
+    p.set(-24.4 + u * 0.8, 1.25, 45.7);
+    l.set(-17, 1.5, 47.2);
+  },
+};
+/** Geht mit ihm zur Wagentür und dann ans Fenster, hinter dem er sitzt. */
+function ansFenster(w: World, p: Vector3, l: Vector3): void {
+  const e = w.people.eilig, f = FENSTER, seit = imZug(w);
+  l.lerp(new Vector3(-17.6, 1.1, 46.6), smooth(44.9, 46, e.z));
+  if (!atWindow(w, f)) return;
+  p.lerp(new Vector3(f.x - 0.5, f.y - 0.1, f.z - 1.75), smooth(0.2, 2.6, seit));
+  l.lerp(new Vector3(f.x, f.y, f.z), smooth(0, 1.8, seit));
+}
+/** 6.3: Es beginnt wie 1.4, aber er läuft an der Stelle vorbei. */
+const einsteigen: Blick = {
+  free: true, ap: 0.3, fov: amSchuh.fov,
+  frame: (u, w, p, l) => {
+    amSchuh.frame(u, w, p, l);
+    ansFenster(w, p, l);
+  },
+  hochkant: (u, w, p, l) => {
+    amSchuh.hochkant!(u, w, p, l);
+    ansFenster(w, p, l);
+  },
+};
+/** 6.3a: Volta legt am Trafohäuschen den großen Hebel um und dreht sich dann stolz zu uns. */
+const amHebel: Blick = {
+  free: true, ap: 0.3,
+  frame: (u, _, p, l) => {
+    // Zwischen ihrem Wagen auf der Straße und dem Trafohäuschen
+    p.set(-33.3 + u * 0.2, 1.05, 37.7);
+    l.set(-30.75, 0.82, 39.45);
+  },
+};
+/** 6.4a: auf dem Platz gegenüber, sein Gesicht und die Nacht vor dem Fenster */
+const mitfahren: Blick = {
+  free: true, innen: true, fov: [50, 80],
+  frame: (_, w, p, l) => void besideWindow(w, p, l),
+  hochkant: (_, w, p, l) => void besideWindow(w, p, l, true),
+};
+/** 6.4: ein Stück neben seinem Fenster her, dann fährt er davon */
+const davon: Blick = {
+  free: true, ap: 0.4,
+  frame: (u, w, p, l) => {
+    const f = FENSTER, hinten = u * u;
+    if (!atWindow(w, f)) return;
+    p.set(f.x + 0.9 - hinten * 7, f.y - 0.15 + hinten * 0.5, f.z - 2.3 - hinten * 1.5);
+    l.set(f.x + hinten * 2, f.y - 0.1, f.z);
+  },
+  hochkant: (u, w, p, l) => {
+    const f = FENSTER, hinten = u * u;
+    if (!atWindow(w, f)) return;
+    p.set(f.x + 0.3 - hinten * 6.4, f.y - 0.1 + hinten * 0.5, f.z - 2.6 - hinten * 1.4);
+    l.set(f.x - 0.25 + hinten * 2.2, f.y - 0.1, f.z);
+  },
+};
+/** Der Schienenbus fährt mit ihm, schneller als `v`. */
+const rollt = (w: World, v: number): boolean => imZug(w) > 0 && w.rail.trains.some((t) => t.name === w.people.eilig.aboard && t.v > v);
+const zug: Kapitel = {
+  id: '6', titel: 'Der Zug wartet', bild: 'zug', einstieg: 'Die Katze hat das Licht ausgemacht.', lage: (w) => klar(w, 17.3), vorlauf: 50,
+  aufstellung: (w) => {
+    // Erst jetzt steht der Mond hoch genug, dass der Schnee leuchtet.
+    w.hour = 18.6;
+    stromFort(w);
+    w.people.grace = true;
+    // Der Senkel ist offen, und diesmal lässt er ihn offen.
+    w.people.eilig.senkel = 'offen';
+    zugHält(w, 1.5);
+    zebraFrei(w, ZUM_BAHNHOF);
+    karussellFährt(w, FAHRT);
+    voltaBereit(w, AM_BAHNHOF, () => w.people.eile.lage === 'erwischt' || imZug(w) > 0);
+  },
+  ablauf: (w) => { if (w.people.eile.lage === 'daheim') w.people.aufbruch('schuh'); },
+  einstellungen: [
+    { id: '6.1', dauer: 7, davor: 'blende', wenn: rennt, frist: 12, blick: nebenher, figur: eilig, text: 'Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.' },
+    { id: '6.2', dauer: 3, blick: daStehtEr, text: 'Er wartet noch!' },
+    { id: '6.3', dauer: 8, wenn: (w) => rennt(w) && w.people.eilig.z > 44.3 && w.people.eilig.x < -12.6, frist: 6, ersatz: { text: null }, blick: einsteigen, text: 'Und der Schuh? Keine Zeit … Geschafft!' },
+    { id: '6.3a', dauer: 3.4, wenn: (w) => w.people.volta.visible && !strom(w), frist: 5, blick: amHebel, text: 'Volta macht das Licht wieder an. Danke, Volta!' },
+    // Ohne Strom für die Signale führe der Zug nie ab. Kommt Volta nicht, geht das Licht von selbst an.
+    { id: '6.3b', dauer: 4, wenn: (w) => !w.power.failed[AM_BAHNHOF], frist: 5, ersatz: { tu: (w) => w.power.repair(AM_BAHNHOF) }, blick: karussell, text: 'Volta macht das Licht wieder an. Danke, Volta!' },
+    { id: '6.4a', dauer: 5, wenn: (w) => rollt(w, 0.4), frist: 8, blick: mitfahren, text: 'Herr Eilig fährt Zug! Tuuut!' },
+    { id: '6.4', dauer: 6, wenn: (w) => rollt(w, 1.5), frist: 8, blick: davon, text: 'Herr Eilig fährt Zug! Tuuut!' },
+  ],
+};
+
+/** 7.1: vom Gehweg vor den Uhren auf die rote Tür, der Lieferwagen hält daneben */
+const vorDerTür: Blick = {
+  free: true, ap: 0.4,
+  frame: (u, _, p, l) => {
+    p.set(1.7 + u * 0.3, 1.25, 34.9);
+    l.set(5.6, 0.9, 33.2);
+  },
+  hochkant: (u, _, p, l) => {
+    p.set(1.1 + u * 0.3, 1.3, 35.1);
+    l.set(5.3, 0.85, 32.8);
+  },
+};
+/** 7.2: sein stolzes Gesicht, hinter ihm der Zug */
+const zurück: Blick = {
+  free: true, ap: 0.4, fov: [50, 62],
+  frame: (_, w, p, l) => {
+    const e = w.people.eilig;
+    // Über der Bank, vor der Hauswand ist sonst kein Platz
+    p.set(-16.6, 1.05, 43.95);
+    l.set(e.x, 0.9, 45.2);
+  },
+};
+/** 7.4: wie 1.1, hochkant steht die Tür in der Mitte */
+const zurTür: Blick = {
+  ...uhrenladen,
+  hochkant: (u, _, p, l) => {
+    p.set(4.8, 1.15, 38.9 - u * 0.8);
+    l.set(4.9, 1.05, 32);
+  },
+};
+/** 7.5: still vor den Fenstern, dann ganz langsam näher. Hochkant passt nur ein Fenster ins Bild: Dort warten wir, bis der Zug wiederkommt. */
+const amFenster: Blick = {
+  free: true, ap: 0.4,
+  frame: (u, _, p, l) => {
+    p.set(5.4, 1.15, 38.4 - u * 1.2);
+    l.set(5.4, 1.1, 32);
+  },
+  hochkant: (u, _, p, l) => {
+    p.set(3.5, 1.1, 37 - u * 0.5);
+    l.set(3.5, 1, 32);
+  },
+};
+/** 7.6: die ganze Welt auf ihrem Tisch, die einzige Totale der Folge */
+const gutNacht: Blick = {
+  ap: 0,
+  frame: (u, _, p, l) => {
+    p.set(20 + u * 14, 46 + u * 12, 120 + u * 34);
+    l.set(0, 14 + u * 16, 0);
+  },
+};
+const daheim = (w: World): boolean => w.people.eilig.inside;
+/** Der Lieferwagen ist gleich da. */
+const liefert = (w: World): boolean => w.traffic.cars.some((c) => c.kind === 'lieferwagen' && Math.hypot(w.traffic.pose(c, HIER).x - 5.4, HIER.z - 32.1) < 9) || w.people.couriers.some((p) => p.visible);
+const HIER = pose();
+const nachhause: Kapitel = {
+  id: '7', titel: 'Der kleine Zug', bild: 'fenster', einstieg: 'Herr Eilig fährt gerade Zug.', lage: (w) => klar(w, 17.3), vorlauf: 50,
+  aufstellung: (w) => {
+    // Vor 20.8 Uhr daheim, sonst geht ihm vor der Nase das Licht aus.
+    w.hour = 19;
+    bahnhofLeer(w);
+    w.people.aufbruch('runde');
+    päckchenKommt(w);
+  },
+  einstellungen: [
+    { id: '7.1', dauer: 8, davor: 'blende', wenn: liefert, frist: 15, ersatz: { text: null }, beginn: (w) => zugHält(w, 6.4), bis: (w) => w.parcels.list.some((p) => p.state === 'haustür' && p.age > 2.1), blick: vorDerTür, text: 'Ein Päckchen für Herrn Eilig! Weißt du, was drin ist?' },
+    { id: '7.2', dauer: 5, davor: 'blende', wenn: (w) => w.people.eile.lage === 'zurück' && w.people.eilig.z < 45.5, frist: 20, blick: zurück, figur: eilig, text: null },
+    { id: '7.4', dauer: 8, davor: 'blende', wenn: (w) => !daheim(w) && Math.hypot(w.people.eilig.x - 5.4, w.people.eilig.z - 32.1) < 6, frist: 60, bis: daheim, ersatz: { text: null }, blick: zurTür, text: 'Jetzt geht er nach Hause. Da wartet das Päckchen.' },
+    { id: '7.5', dauer: 14, wenn: zugImFenster, frist: 6, blick: amFenster, text: 'Sein eigener Zug! Der kommt immer, immer wieder.', textWenn: (w) => w.time - w.people.eile.seit > 5 },
+    { id: '7.6', dauer: 12, davor: 'blende', beginn: (w) => {
+      w.hour = 2.7;
+      w.events.trigger('polarlicht');
+    }, blick: gutNacht, text: 'Gute Nacht, Zug. Gute Nacht, Herr Eilig, und gute Nacht, du.' },
+  ],
+};
+
+export const eiligsNacht: Folge = { id: 'eilig', titel: 'Die Nacht, in der der Zug wartete', bild: 'zug', kapitel: [schuh, brief, geschenk, früh, pfoten, zug, nachhause] };

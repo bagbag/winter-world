@@ -266,6 +266,7 @@ export const steamLoco: Look = {
   pools: [{ z: 5.4, r: 5.5, power: 0.9, kind: 'vorn' }, { z: 9.5, r: 6.5, power: 0.4, kind: 'vorn' }, { z: -1.9, r: 3.4, power: 0.4, kind: 'warm' }],
   // Dicht hinter dem Stirnfenster, sonst füllen die Pfosten das Bild
   eye: { x: 0.56, y: 2.0, z: CZ + 0.54 },
+  winke: { x: -CW / 2, y: 1.8, z: CZ + 0.36 },
 };
 
 /* ------------------------------------------------------------------ Tender */

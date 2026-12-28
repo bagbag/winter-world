@@ -1,4 +1,5 @@
 /** Ziele, denen die Kamera folgen kann: wo sie sind, wie groß sie sind und, wo die Strecke feststeht, wo sie bald sein werden. */
+import { Events } from '../../sim/events.ts';
 import { pose, type Pose } from '../../core/path.ts';
 import type { Elf } from '../../sim/workshop.ts';
 import type { Person } from '../../sim/people.ts';
@@ -63,6 +64,15 @@ export function ringTrain(w: World, n: number): Subject {
   const { v } = w.ring.trains[n]!, k = Math.min(1, v.cars.length - 1);
   return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => { const { line, v } = w.ring.trains[n]!; return (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)); } };
 }
+/** Das Geschenk mit dem goldenen Stern. Nach der Ankunft bleibt der Blick noch an der Haustür. */
+export const gift = (w: World): Subject => ({ key: 'geschenk', known: false, wide: 0.8, tall: 0.8, at: (_, out) => {
+  const p = w.workshop.wunsch.ort;
+  return !!p && put(out, p.x, p.y, p.z);
+} });
+export const balloon = (w: World): Subject => ({ key: 'ballon', known: true, wide: 3, tall: 5, at: (_, out) => {
+  const { x, y, z, on } = Events.balloon(w.hour);
+  return on > 0 && put(out, x, y + 4, z);
+} });
 /** Schlüssel eines Fahrzeugs bei Kamera und Hindernissen: `zug:0`, `ring:1`, `auto:12` */
 export function bodyKey(w: World, id: string): string {
   const n = w.ring.trains.findIndex(({ v }) => v.id === id);

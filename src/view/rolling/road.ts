@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Geo } from '../geo.ts';
 import { bulb, hash, head, lathe, lit, loft, once, pearl, plan, profile, rim, rod, shiny, sitter, soft, stander, text, type Draw, type Section } from './kit.ts';
+import { busCabin } from '../cabin/bus.ts';
 import { guests } from './coaches.ts';
 import type { Look, Ride } from './types.ts';
 
@@ -531,11 +532,12 @@ function ladder(g: Geo, len: number, w: number, c: number): void {
 
 /* ------------------------------------------------------------------------ Bus */
 const BF = 2.6;
+const busWins = [-1.94, -1.22, -0.5, 0.22, 0.94], busSeats = busWins.flatMap((z) => [[0.42, z, 0], [-0.42, z, 0]] as const).filter(([x, z]) => !(x < 0 && z > 0.8));
+const cabin = busCabin({ half: BF - 0.02, axle: AXLE * 5.2, windows: busWins, seats: busSeats });
 /** Postbus: `ziel` steht auf dem Schild, `fahrer` sitzt am Steuer. Beide Busse teilen sich Innenraum, Lampen und Haube. */
 const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string): Look => {
   const W = 1.44, S = 1.02, T = 1.72, L = BF * 2 - 0.04;
-  const wins = [-1.94, -1.22, -0.5, 0.22, 0.94];
-  const seats = wins.flatMap((z) => [[0.42, z, 0], [-0.42, z, 0]] as const).filter(([x, z]) => !(x < 0 && z > 0.8)), SITZ = 0.68;
+  const seats = busSeats, SITZ = 0.68;
   return {
     parts: {
       [`${id}/kasten`]: (g) => {
@@ -613,6 +615,9 @@ const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string
     },
     pools: [{ z: 0, r: 3.4, power: 0.3, kind: 'warm' }],
     seats: { at: seats, y: SITZ },
+    cabin,
+    // Vorn in der Mitte, neben dem Fahrer
+    eye: { x: -0.16, y: 1.34, z: BF - 1.0 },
   };
 };
 

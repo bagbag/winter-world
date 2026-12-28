@@ -19,7 +19,8 @@ export function rigOf(solids: Solid[], over: Partial<Setting> = {}): CameraRig {
 export const followed = (hour: number, seed: number): Promise<void> => test(`Echte Welt ab ${hour} Uhr: Figuren, Wichtel, Autos und Züge sind beim Begleiten fast immer frei zu sehen`, () => {
   const w = new World(), rng = makeRng(seed), sight = new Sight(cityTerrain, citySolids(plantTrees()));
   w.hour = hour;
-  let seen = 0, all = 0, fastest = 0;
+  let seen = 0, all = 0, fastest = 0, worst = { seen: 0, all: 0 };
+  const hidden: string[] = [];
   for (let n = 0; n < 12; n++) {
     for (let i = 0; i < DAY_SECONDS / 40 / STEP; i++) w.step(STEP);
     const people = w.people.list.filter((p) => p.visible), elves = w.workshop.elves.filter((e) => e.visible), pick = <T>(l: readonly T[]): T => l[Math.floor(rng() * l.length)]!;
@@ -27,6 +28,7 @@ export const followed = (hour: number, seed: number): Promise<void> => test(`Ech
     const r = rigOf([], { sight, walls: cityWalls, movers: (t) => movers(w, t) }), q = new THREE.Quaternion(), o = { x: 0, y: 0, z: 0 };
     r.jump({ x: 0, z: 0, yaw: rng() * 6, dist: 60 }, true);
     r.follow(s, 16, 'Ziel', false);
+    const seen0 = seen, all0 = all;
     for (let i = 0; i < 9 * 30; i++) {
       w.step(STEP);
       r.update(STEP, false);
@@ -42,8 +44,10 @@ export const followed = (hour: number, seed: number): Promise<void> => test(`Ech
         if (sight.clear(c.x, c.y, c.z, o.x, o.y, o.z, s.key, 1 - 0.25 / c.distanceTo(new THREE.Vector3(o.x, o.y, o.z)))) seen++;
       }
     }
+    if (all - all0 - (seen - seen0) > worst.all - worst.seen) worst = { seen: seen - seen0, all: all - all0 };
+    if (seen - seen0 < all - all0) hidden.push(`${s.key} ${seen - seen0}/${all - all0} um ${w.hour.toFixed(2)} Uhr`);
   }
-  // Einer von zwölf darf ganz verdeckt sein, das sind gut 8 %. Über sechs Starts gemessen: 97 % frei.
-  assert.ok(all > 150 && seen / all > 0.9, `${seen} von ${all} frei`);
+  // Einer von zwölf darf ganz verdeckt sein, etwa die Astronomin in ihrer Kuppel. Die übrigen waren über neun Starts zu mehr als 96 % frei.
+  assert.ok(all > 150 && (seen - worst.seen) / (all - worst.all) > 0.94, `${seen} von ${all} frei, verdeckt: ${hidden.join(', ')}`);
   assert.ok(fastest < 1.2, `Drehtempo ${fastest}`);
 });

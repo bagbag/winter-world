@@ -1,8 +1,8 @@
 import type { Budget, Plot } from '../contract.ts';
 import { klein, mittel, plot } from '../plot.ts';
 
-/** Was die Region selbst baut: Knäuelberge, Nadelbrücke und roter Faden (39 000 jederzeit sichtbar, 17 600 nah), dazu das Land zwischen den Arealen mit 40 000, davon höchstens 15 000 fern. */
-export const land: Budget = { ...klein, triangles: 39_000 + 17_600 + klein.triangles, near: 17_600 + klein.near, lamps: 12 };
+/** Was die Region selbst baut: Knäuelberge, Nadelbrücke und roter Faden (39 000 jederzeit sichtbar, 17 600 nah), dazu das Land zwischen den Arealen mit 40 000, davon höchstens 15 000 fern. Bewegt sind vor allem der hohe Hügel und sein Gesicht. */
+export const land: Budget = { ...klein, triangles: 39_000 + 17_600 + klein.triangles, near: 17_600 + klein.near, lamps: 12, moving: 20_000 };
 /** Grundstücke der Region: um die gebauten Modelle gelegt, geprüft gegen Nachbarn, Ring und Landstraßen. */
 export const plots: readonly Plot[] = [
   // Die drei Knäuel und die Nadelbrücke stehen auf Grund der Mühlen, gebaut und gezählt werden sie bei der Region.

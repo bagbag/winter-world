@@ -12,5 +12,5 @@ import { STRICKPLATZ } from './strickrand/lage.ts';
 export const aufNaht = (x: number, z: number): boolean => {
   const k = regionAt(x, z);
   const d = k === 'glutwinkel' ? glutrand(x, z) : k === 'buecherkuppen' ? buchrand(x, z) : k === 'vorlaeufig' ? planrand(x, z) : k === 'klemmenau' ? boardInset(x, z) : Infinity;
-  return (k === 'wollweiden' && wollrand(x, z) > -3.4) || Math.abs(d) < 2.6 || distanceTo(STRICKPLATZ, x, z) < 2 || Math.hypot(x - MANN.x + 2, z - MANN.z - 3) < 11 || Math.hypot(x - SITZ.x, z - SITZ.z) < 9 || [...BAND, QUASTE].some(([a, b]) => Math.hypot(x - a, z - b) < 4.2);
+  return (k === 'wollweiden' && wollrand(x, z) > -3.4) || Math.abs(d) < 2.6 || distanceTo(STRICKPLATZ, x, z) < 2 || Math.hypot(x - MANN.x + 2, z - MANN.z - 3) < 11 || Math.hypot(x - SITZ.x, z - SITZ.z) < 9 || [...BAND, QUASTE].some(([a, b]) => Math.hypot(x - a, z - b) < 5.5);
 };

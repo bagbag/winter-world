@@ -112,6 +112,26 @@ export class Parcels {
     this.produced++;
     return true;
   }
+  /**
+   * Der Wunsch eines Kindes: kommt sofort und geht unterwegs vor. Er bekommt ein Haus nah am Markt, damit man ihn findet.
+   * null, solange der Weg in die Fabrik gerade besetzt ist oder zu jedem Haus schon etwas unterwegs ist.
+   */
+  wish(kind: ToyKind, hue: number, leg: number): Parcel | null {
+    if (this.list.some((p) => p.state === 'werk' && p.leg === leg)) return null;
+    const free = receivers.filter((h) => !this.list.some((p) => p.house === h.id)), open = free.filter((h) => this.wishes.includes(h.id));
+    const near = (open.length ? open : free).slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 6), h = near[this.nextId % near.length];
+    if (!h) return null;
+    this.wishes = this.wishes.filter((id) => id !== h.id);
+    this.early = this.early.filter((id) => id !== h.id);
+    const p: Parcel = { id: this.nextId++, house: h.id, state: 'werk', slot: 0, belt: 0, carrier: -1, from: null, t: 1, hue, size: 0.9, age: 0, kind, leg, d: 0, u: 0, round: this.round, paper: true, ribbon: true, oops: false };
+    this.list.push(p);
+    this.produced++;
+    return p;
+  }
+  /** Das Geschenk eines Kindes geht vor. */
+  private mine(l: readonly Parcel[]): Parcel | undefined {
+    return l.find((p) => p === this.w.workshop.wunsch.gift);
+  }
   /** Übergabe vom Aufzug aufs Förderband; false, solange dort kein Platz ist. */
   toBelt(p: Parcel): boolean {
     if (this.list.some((q) => q.state === 'band' && q.belt < 1.15)) return false;
@@ -171,6 +191,7 @@ export class Parcels {
     }
     this.list = this.list.filter((p) => {
       if (p.state !== 'haustür' || p.age < 5) return true;
+      this.w.workshop.wunsch.ankunft(p);
       if (place(p) !== STATION && !this.delivered.has(p.house)) {
         this.delivered.add(p.house);
         this.total++;
@@ -200,13 +221,13 @@ export class Parcels {
     const ready = this.list.filter((p) => p.state === 'band' && p.belt > RAMP_START + 1.5).sort((a, b) => b.belt - a.belt);
     if (slot >= 0 && ready.length && this.hop <= 0) {
       this.hop = 0.85;
-      this.move(ready[0]!, 'waggon', slot, t.id);
+      this.move(this.mine(ready) ?? ready[0]!, 'waggon', slot, t.id);
     }
     return this.count('waggon') < CAPACITY && ready.length > 0;
   }
   unloading(_t: Train, dt: number): boolean {
     this.hop -= dt;
-    const p = this.list.find((q) => q.state === 'waggon' && q.t >= 1);
+    const full = this.list.filter((q) => q.state === 'waggon' && q.t >= 1), p = this.mine(full) ?? full[0];
     const slot = this.slotFree('halle', HALL_SLOTS);
     if (p && slot >= 0 && this.hop <= 0) {
       this.hop = 0.85;
@@ -220,10 +241,11 @@ export class Parcels {
     yield* this.w.wait(3 + c.id * 7);
     for (;;) {
       c.note = 'wartet am Bauhof auf Päckchen';
-      while (this.list.filter((p) => p.state === 'halle' && p.t >= 1 && p.round <= this.round).length < (this.wishes.length ? 3 : 1) || this.w.hour < 5.5) yield* this.w.wait(1);
+      const there = () => this.list.filter((q) => q.state === 'halle' && q.t >= 1 && q.round <= this.round);
+      while (there().length < (this.wishes.length && !this.mine(there()) ? 3 : 1) || this.w.hour < 5.5) yield* this.w.wait(1);
       c.note = 'lädt Päckchen ein';
       for (let i = 0; i < 6; i++) {
-        const ready = this.list.filter((q) => q.state === 'halle' && q.t >= 1 && q.round <= this.round), p = ready.find((q) => place(q) === STATION) ?? ready[0];
+        const ready = there(), p = this.mine(ready) ?? ready.find((q) => place(q) === STATION) ?? ready[0];
         if (!p) break;
         this.move(p, 'wagen', i, c.id);
         yield* this.w.wait(1.1);
@@ -232,7 +254,8 @@ export class Parcels {
       let at = { x: YARD[0]!.lane.path.xs[0]!, z: YARD[0]!.lane.path.zs[0]! };
       while (load.length) {
         load.sort((a, b) => Math.hypot(place(a).x - at.x, place(a).z - at.z) - Math.hypot(place(b).x - at.x, place(b).z - at.z));
-        const p = load.shift()!;
+        const p = this.mine(load) ?? load[0]!;
+        load = load.filter((q) => q !== p);
         const h = place(p);
         const stop = nearestStop(h.door[0], h.door[1]);
         c.note = `bringt ein Päckchen zu ${h.name}`;

@@ -7,12 +7,12 @@ import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { blink, cycle, greetOver, isWalking, newJoints, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { WAVES, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
-import { B, BONES, J, STRIDE, newGrip, solve } from './skeleton.ts';
+import { B, BONES, J, NECK, STRIDE, newGrip, solve } from './skeleton.ts';
 import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
 /** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
@@ -23,7 +23,7 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
@@ -32,6 +32,8 @@ export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?
 /** Ab dieser Bildhöhe in Punkten die nahe und die mittlere Fassung. Zurück geht es erst 12 % darunter. */
 const NEAR = 84, MID = 26, GONE = 1.5;
 const WIDTH = BONES * 3;
+/** Schlitz des Wunschkastens (view/market.ts), von Herrn Eilig aus gesehen */
+const SLOT = { y: 1.04, z: 0.42 } as const;
 /** Vorrat für ferne Fassungen je Figur im Mittel; Tiere brauchen mehr, Leute weniger */
 const FAR_V = 130, FAR_I = 420;
 
@@ -110,11 +112,11 @@ class Pool {
 
 /** Was sich die Ansicht je Figur merkt: nur Übergänge und Schritte, nichts, wovon die Welt abhängt. */
 type Track = {
-  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number;
+  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number; /** Ohne Hut angezogen */ bare: boolean; /** Mütze, mit der `outfit` entstand */ hat?: number;
   px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
   key: string; act: string; since: number; /** Winkt seit */ greet: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
-const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
+const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), Q5 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
 const ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
 const spot = (x: number, y: number, z: number, ry: number, s = 1, rx = 0): THREE.Matrix4 => M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(rx, ry, 0, 'YXZ')), S.set(s, s, s));
 /** 3x4-Lage aus dem Gerippe als Matrix */
@@ -130,7 +132,7 @@ export class FolkView {
   private known: Record<string, Item>;
   private poses: Readonly<Record<string, CustomPose>>;
   private bones: Bones;
-  /** Windlicht in der Hand: Ort und Stärke. Es gibt höchstens eines. */
+  /** Licht dicht vor einem Gesicht, Windlicht oder Lämpchen: Ort und Stärke. Es gibt höchstens eines, das Windlicht geht vor. */
   private hand = { value: new THREE.Vector4() };
   private data: Float32Array;
   private cap = 384;
@@ -139,6 +141,8 @@ export class FolkView {
   private frame = 0;
   private time = -1;
   private world: World | null = null;
+  /** Wessen Hut gerade der Schneemann trägt */
+  private bare: object | null = null;
   private budget = 0;
   /** Bei Gedränge steigt die Schwelle, damit die Plätze an die Größten im Bild gehen */
   private bar: [number, number] = [NEAR, MID];
@@ -194,7 +198,7 @@ export class FolkView {
     let h = 7;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
     const t: Track = {
-      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
+      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), bare: false, px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
       key: '', act: '', since: 0, greet: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
     };
     this.tracks.set(f, t);
@@ -278,6 +282,7 @@ export class FolkView {
    */
   update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
     if (this.world !== w) this.move(w);
+    this.bare = w.people.hat?.p ?? null;
     this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight, w.people.snowballs);
   }
   /** In jeder Welt wohnen dieselben Leute. Wer seine Figur mitnimmt, muss beim Wechsel nicht neu genäht werden. */
@@ -360,12 +365,22 @@ export class FolkView {
 
   private person(f: Folk, dt: number, time: number, eye: Eye, dark: (f: Folk, lit: boolean) => boolean, day: number, light: (x: number, z: number, r: number, power: number) => void): void {
     let t = this.tracks.get(f);
-    if (!t) {
+    const bare = f === this.bare, change = t && (bare !== t.bare || f.hat !== t.hat);
+    if (!t || f.hat !== t.hat) {
       const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
       const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
-      t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
+      if (t) t.outfit = o;
+      else t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
+      t.hat = f.hat;
     }
-    const o = t.outfit!, s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.rush && f.pose === 'geh' ? 'renn' : f.pose;
+    const o = bare ? { ...t.outfit!, hat: '' as const } : t.outfit!;
+    if (change || bare !== t.bare) {
+      // Einmal umziehen: Hut verliehen, neue Mütze vom Markt oder eine andere Welt. Der Platz der fernen Fassung reicht, weil sie mit Hut angelegt wurde und eine Mütze nur die Farbe wechselt.
+      t.bare = bare;
+      t.slot = [-1, -1];
+      this.mesh.setGeometryAt(t.far, dress(o, 2));
+    }
+    const s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.rush && f.pose === 'geh' ? 'renn' : f.pose;
     const v = t.speed / f.size;
     if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait, act === 'renn');
     else if (act === 'eis') t.step += Math.min(d, 1) * 0.42;
@@ -380,7 +395,7 @@ export class FolkView {
     const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
     if (!live && t.seen !== this.frame) return;
     if (live) {
-      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood && f.mood !== 'ruhig' ? f.mood : o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin };
+      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood && f.mood !== 'ruhig' ? f.mood : o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin, hatOff: f.hutab };
       const own = this.poses[act];
       if (own) strikeCustom(this.tmp, own, c);
       else strike(this.tmp, act, c);
@@ -402,6 +417,7 @@ export class FolkView {
       t.now[J.eyes] = eyes * lid;
       solve(t.now, t.build, this.data, t.inst * STRIDE, t.grip);
       t.now[J.eyes] = eyes;
+      if (o.loose) this.doff(t, !!f.hutab);
     }
     const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
     this.hang(t, base, f.hold || (OWN[act] ?? ''));
@@ -416,6 +432,8 @@ export class FolkView {
       V.set(l[0]!, l[1]! - 0.13, l[2]! + 0.05).applyMatrix4(base);
       this.hand.value.set(V.x, V.y, V.z, 1 - day);
     }
+    // Das Lämpchen über dem Hebel scheint ihr ins Gesicht.
+    if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * (1 - smooth(2.6, 3.2, t.since)));
     if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
     if (f.pet) this.dog(f, t, base, dt, time, eye);
     if (f.tow) this.pull(f, t, base, dt);
@@ -435,6 +453,14 @@ export class FolkView {
     if (hold === 'wunschbrief') {
       this.hang(t, base, 'koffer');
       W.compose(P.set(g.l[0]!, g.l[1]!, g.l[2]!), Q4.setFromEuler(E.set(0, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
+      if (t.act === 'arbeit') {
+        // Kippt mit dem Siegel nach oben in die Waagerechte und verschwindet im Schlitz.
+        // Die Hand kommt einen Augenblick später an, als `posting` es sagt.
+        const { push } = posting(t.since), { lift } = posting(t.since - 0.12);
+        Q4.setFromEuler(E.set(-1.9 * lift, g.yaw * (1 - lift), 0, 'YXZ'));
+        V.set(0.05, -0.05, 0).applyQuaternion(Q4).add(U.set(0.05, SLOT.y, SLOT.z - 0.1 + push * 0.2));
+        W.compose(P.set(g.l[0]!, g.l[1]!, g.l[2]!).lerp(V, lift), Q4, S);
+      }
     } else if (hold === 'koffer' && (t.act === 'schuh' || t.act === 'schreck')) {
       // Steht neben ihm am Boden. Beim Aufspringen greift er ihn.
       const k = t.act === 'schreck' ? smooth(0.42, 0.75, t.since) : 0;
@@ -448,6 +474,21 @@ export class FolkView {
       W.compose(P.set(g.r[0]!, g.r[1]!, g.r[2]!), Q4.setFromEuler(E.set(swing, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
     }
     this.items.put(hold, W.premultiply(base));
+  }
+  /** Ein loser Hut hängt am Knochen `tip`: auf dem Kopf, oder an der Krempe in der linken Hand. */
+  private doff(t: Track, off: boolean): void {
+    const head = t.inst * STRIDE + B.head * 12, to = t.inst * STRIDE + B.tip * 12, s = t.since;
+    this.data.copyWithin(to, head, head + 12);
+    const k = !off ? 0 : t.act === 'nachwink' ? smooth(0.12, 0.45, s) : t.act === 'seufz' ? 1 - smooth(4.6, 5.1, s) : 0;
+    if (!k) return;
+    const sad = t.act === 'seufz' ? 1 - smooth(4.2, 4.7, s) : smooth(2.2, 3.8, s), f = t.build.head, m = lay(this.data, head);
+    // Mitte und Krempe des Huts, wie er gebaut ist
+    const mid = U.set(0, NECK + (1.1 - NECK) * f, -0.012), brim = 0.215 * f;
+    Q4.setFromRotationMatrix(m).slerp(Q5.setFromEuler(E.set(Math.PI / 2, 0, sad * Math.PI - Math.sin(s * WAVES) * 0.35 * (1 - sad), 'ZXY')), k);
+    V.set(0, 0, -brim).applyQuaternion(Q5).add(P.set(t.grip.l[0]!, t.grip.l[1]!, t.grip.l[2]!));
+    P.copy(mid).applyMatrix4(m).lerp(V, k).sub(V.copy(mid).applyQuaternion(Q4));
+    const e = W.compose(P, Q4, S.set(1, 1, 1)).elements;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.data[to + r * 4 + c] = e[c * 4 + r]!;
   }
   /** Schlitten oder Wagen läuft am Seil hinterher und schneidet Kurven wie in echt. */
   private pull(f: Folk, t: Track, base: THREE.Matrix4, dt: number): void {
@@ -521,7 +562,7 @@ export class FolkView {
     }
     const size = b.size ?? 1, s = size * b.alpha, d = this.follow(t, b.x, b.z, b.heading, dt), v = t.speed / size / legOf(b.kind);
     t.step += d / size / beastCycle(b.kind, v);
-    this.mesh.setMatrixAt(t.inst, spot(b.x, b.y, b.z, b.heading, s));
+    this.mesh.setMatrixAt(t.inst, spot(b.x, b.y, b.z, b.over ? b.heading + Math.PI : b.heading, s, b.over ? Math.PI : 0));
     const live = this.show(t, b.x, b.y, b.z, tallness(b.kind) * s, eye, (q) => furnish(b.kind, b.coat, q));
     if (live) {
       const o = this.tmp.subarray(0, TUNES);

@@ -1,4 +1,4 @@
-import type { Order, PersonId, Place, PlaceId, Ref, Region, Thing, VehicleId, XZ } from '../contract.ts';
+import type { Order, PersonId, Place, PlaceId, Ref, Region, Thing, VehicleId, ViewPort, XZ } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { clear, seat, spread, tuck, type Point } from './layout.ts';
@@ -91,13 +91,17 @@ export class MapPanel implements Panel {
     this.board.append(this.svg, this.stops, this.me, this.heads, this.pins);
 
     const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => (r.news ? this.go(r.ref) : this.pick(r.ref)) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))),
-      h('button', { type: 'button', class: 'blech nurbild mit', hidden: true, 'aria-label': `Mit einsteigen: ${r.name}`, title: 'Mit einsteigen', onclick: () => { const o = this.ride(r); if (o) this.send(o); } }, drawing(icon('einsteigen'))));
+      h('button', { type: 'button', class: 'blech nurbild mit', hidden: true, onclick: () => { const o = this.ride(r); if (o) this.send(o.order); } }, drawing(icon('einsteigen'))));
     const patch = (e: HTMLElement, r: Row) => {
       const s = e.querySelector('small')!;
       text(s, r.now);
       s.hidden = !r.now;
       e.classList.toggle('neu', !!r.lamp);
-      (e.lastElementChild as HTMLElement).hidden = !this.ride(r);
+      const mit = e.lastElementChild as HTMLElement, platz = this.ride(r);
+      mit.hidden = !platz;
+      if (!platz) return;
+      attr(mit, 'title', platz.verb);
+      attr(mit, 'aria-label', `${platz.verb}: ${r.name}`);
     };
     const list = (title: string, get: () => Row[]) => {
       const ul = h('ul', {}), b = h('section', {}, h('h3', {}, title), ul);
@@ -145,11 +149,12 @@ export class MapPanel implements Panel {
     const { who, text: words } = this.ui.world.busy(r), p = who && this.ui.world.person(who);
     return p ? `${p.name}: ${words}` : words;
   }
-  /** Platz im Zug oder bei jemandem, der gerade darin sitzt. Zeilen für ein Geschehen führen zum Ort, nicht in den Zug. */
-  private ride({ ref, news }: Row): Order | null {
-    const { world } = this.ui, where = ref.startsWith('person:') && !news ? world.person(ref as PersonId)?.where : null;
+  /** Platz im Zug, bei jemandem, der gerade darin sitzt, oder an einem Ort, der einen anbietet. Fährt der Zug, geht Einsteigen vor; das Warten am Gleis steht auf seiner Fahrkarte. */
+  private ride({ ref, news }: Row): ReturnType<ViewPort['seat']> {
+    const { world, view } = this.ui, where = ref.startsWith('person:') && !news ? world.person(ref as PersonId)?.where : null;
     const vehicle = ref.startsWith('fahrzeug:') ? (ref as VehicleId) : where?.kind === 'fahrzeug' ? where.vehicle : null;
-    return vehicle && world.vehicle(vehicle)?.rideable ? { kind: 'mitfahren', on: vehicle, who: where ? (ref as PersonId) : null } : null;
+    if (vehicle && world.vehicle(vehicle)?.rideable) return { verb: 'Mit einsteigen', order: { kind: 'mitfahren', on: vehicle, who: where ? (ref as PersonId) : null } };
+    return ref.startsWith('ort:') || ref.startsWith('fahrzeug:') ? view.seat(ref) : null;
   }
   private go(to: Ref | 'tisch'): void {
     this.send({ kind: 'reisen', to });

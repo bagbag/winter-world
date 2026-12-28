@@ -79,6 +79,7 @@ Tannen aus Flaschenbürsten, dazwischen hohe Stämme mit roten Köpfen. Offenes 
 - **Holzlager Schublade**: eine riesige Streichholzschachtel, deren Lade sich mit dem Vorrat füllt.
 - **Gasthof Zum Kalten Ofen**: Eistee, kalte Suppe, warme Decken.
 - **Umladehalle Kragenknopf**: Dach aus einem Hemdknopf.
+- **Baumschule**: Klassenzimmer unter einem aufgeschlagenen Heft an der Waldstraße. Lehrer Setzling bringt kleinen Tannen das Stillstehen bei, sein Sohn Finn macht mit und ist der Schlechteste. Läutet die Schulglocke, stehen alle stramm.
 - **Pointe:** Jeder Baum wäre ein Streichholz. Das erklärt die Nervosität.
 
 ### Bücherkuppen (Nordwest)
@@ -116,6 +117,7 @@ Werkssiedlung, die nachts von innen rot leuchtet.
 - **Glasbläserei** mit offener Front.
 - **Kugelallee**: Christbaumkugeln als Laternen, in denen sich alles spiegelt.
 - **Eierkarton**: Lager für Zerbrechliches, eine Kugel pro Mulde.
+- **Mantelkoffer**: Garderobe in einem aufgeklappten Schrankkoffer an der Landstraße. Garderobiere Knopfloch gibt grundsätzlich den falschen Mantel heraus, die Glocke lässt alle im Kreis fahren. Herr Ärmel sucht seit dem vorletzten Winter den Mantel, den er anhat.
 - **Pointe:** Das Teelicht brennt seit der Verlängerung. Niemand fragt laut, wie lange so etwas hält.
 
 ### Klemmenau (Ost)
@@ -127,6 +129,7 @@ Kraftwerksstadt aus Elektronikteilen. Kupferdrähte laufen von hier in alle Regi
 - **Ringelsiedlung**: Häuser aus Widerständen, die Farbringe sind Hausnummern. Abends leuchten sie, solange jemand daheim ist.
 - **Strom zum Zusehen**: Funken rennen über die Kupferbahnen und tauchen unter Straßen und Bauten durch, Perlen laufen auf den Drähten zur Stadt. Bei Stromausfall sind sie weg.
 - **Taktgeber**: ein Schwingquarz als Katzenuhr, im leeren Westen der Platine. Er wedelt den Takt, schläft ohne Strom ein und hält still, wenn die echte Katze kommt.
+- **Ladestation**: Blockbatterie an der Landstraße für müde Autos und müde Leute, die im Liegestuhl am Kabel hängen. Tankwartin Ampere kocht Kakao und bringt kleine Batterien ins Bett. Fernfahrer Gähn steht seit gestern auf zwölf Prozent.
 - **Riesen-Leuchtdiode**: Sie leuchtet, wenn die Kinder im Stromkreis rennen, jede Viertelrunde in einer anderen Farbe.
 - **Schaltpult** auf dem Rahmen: Es steht dann am rechten Tischrand.
 - **Katzenwarte**: Ausguck mit Fernrohr und einer Dose Fisch.
@@ -154,7 +157,7 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 
 1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles, abwechselnd aus drei Gründen: Der Schuh ist offen (er bindet noch, während der Zug hinter ihm losfährt), ein Brief muss noch zum Wunschkasten, oder er ist zu früh und schläft auf der Bank ein (`people.aufbruch`). Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch. Er wohnt über dem Uhrenladen. Ist sein Päckchen zugestellt und er daheim, fährt dort ein kleiner roter Zug durch beide Schaufenster und bleibt (`src/sim/stories/zug.ts`).
 2. **Bäcker Krume** *. 3:24 Licht, ab 6:24 Ofen und Besen, 19 Uhr Bett. Neu: Um 15 Uhr geht er zur Kaimauer und wartet auf den Mehlkahn. Legt Zettel in die leeren Säcke, für Müllerin Wanda.
-3. **Elektrikerin Volta** *. Tee am Bauhof, bis etwas ausfällt. Telefoniert täglich mit Ohmke. Beide halten die andere für leichtsinnig.
+3. **Elektrikerin Volta** *. Tee am Bauhof, bis etwas ausfällt. Dann fährt sie zum Trafohäuschen, zieht den großen roten Hebel herunter und dreht sich stolz zur Stadt um. Telefoniert täglich mit Ohmke. Beide halten die andere für leichtsinnig.
 4. **Bahnhofsvorsteher Pfeiffer** *. Ganztags am Bahnsteig, vergleicht zwei Uhren. Seit der Verlängerung drei. Misstraut dem Fernzug, der ihn nicht grüßt.
 5. **Fremdenführerin Oda** *. 9:30–15:30 an der Pinzette. Neu: um 16 Uhr zweite Führung zur Alten Kante („Hier endete die Welt. Bitte nicht anlehnen.“).
 6. **Paketbotin Ilse** *. Ab 5:30 auf Tour. Erkennt am Papier, was in den Bücherkuppen los ist. Holt sich abends bei Krume das letzte Brötchen.
@@ -166,7 +169,11 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 ### Harzmeer
 
 11. **Leuchtturmwärter Quast**. 15 Uhr wach, 16 Uhr steigt er hinauf und zündet an, bis 7 Uhr Wache auf der Galerie, dann Schlaf. Grüßt jedes Schiff einzeln, es gibt zwei. Liest die Zeitung mit einem Tag Verspätung und antwortet darauf.
-12. **Fährfrau Swantje**. Zweimal am Tag, um 6.12 und 15 Uhr, fährt sie vom Hafen über Leuchtturm und Vorläufig und durch den leeren Westen zurück (`harzmeer/fahrplan.ts`). 21 Uhr Feierabend. Fährt eine Nussschale und singt nur bei Nebel, dann aber laut. Mehlsteg und Mehlkahn sind vorgesehen. Bringt Quast Essen und Klatsch.
+12. **Fährfrau Swantje**. Zweimal am Tag, um 6.12 und 15 Uhr, fährt sie vom Hafen über Leuchtturm und Vorläufig und durch den leeren Westen zurück (`harzmeer/fahrplan.ts`). 21 Uhr Feierabend. Fährt eine Nussschale und singt nur bei Nebel, dann aber laut. Bringt Quast Essen und Klatsch.
+    - **Kahnfahrer Staub**: 9.6 Uhr leer zum Mehlsteg, gegen 15.6 Uhr voll zurück. Danach wird das Mehl langsam weniger.
+    - **Fischerin Grete**: 5 Uhr mit Nummer 3 in den Westen, gegen 12.7 Uhr zurück. Fängt Knöpfe.
+    - **Eisschieber Knut**: 9.2 Uhr mit Nummer 4 an die Schollenkante, gegen 15.6 Uhr zurück. Das Eis liegt danach wie vorher.
+    - Alle drei wohnen im Kaischuppen, ihre Wege stehen in `harzmeer/flotte.ts`.
 13. **Hafenmeister Poller**. 6–20 Uhr am Kai, Mittag im Imbiss. Weist jedes Boot ein, auch wenn es das einzige ist. Grüßt die Pinzette, er hält sie für einen Kran, der Urlaub hat.
 
 An der Alten Kante wohnen ohne eigene Nummer: **Frau Elle** (in der Maßbandkapsel, misst zweimal täglich nach), **Kantenwart Dübel** mit Tochter **Dorle** (Haus zwischen zwei Pfosten; er pflegt die Kante, sie angelt mit einem Faden) und **Lagerist Übrig** (Ersatzlager, stellt jeden Morgen eine zweite Tasse hin). Mit Zimmerin Dübel in Vorläufig sind die Dübels verwandt.
@@ -218,6 +225,10 @@ An der Alten Kante wohnen ohne eigene Nummer: **Frau Elle** (in der Maßbandkaps
 35. **Rummeldirektor Kringel**. 15–23 Uhr am Riesenrad, wo immer es gerade steht. Verspricht jedem Ort, er sei sein liebster. Lieblingsort ist wirklich Vorläufig, dort passt alles hin.
 
 **Dazu in der Stadt, schon da:** 26 Bewohner mit fünf Lebensarten, die Kinder Mats, Leni und Pim am Schneemann, Laternenliese mit ihrem Umzug, sechs Eisläufer um Wackel-Willi, sechs Skifahrer um Skilehrer Toni, die Bergleute Alois, Vroni, Xaver (Mesner und Bergpost), Zenzi, Hias und Burgl, der Pfarrer (bewusst ohne Namen), Paketbote Kuno, die Verlader Sepp und Bruno, das Marktvolk und die Belegschaft der Geschenkefabrik. Neue Namen braucht die Stadt keine.
+
+**Der geliehene Hut, schon da:** Am frühen Nachmittag bringt der Rote Brummer Ausflügler zurück. Gegen 16 Uhr wirft einer von ihnen dem Schneemann seinen eigenen Hut auf den Zylinder und geht bis zum nächsten Nachmittag ohne. Dann holt er ihn ab, und ein anderer ist dran. Oben sitzt genau der Hut, den die Figur sonst trägt (`People.hat`, `hatOf` in `view/folk/wardrobe.ts`). Bei Sturm wartet der Besitzer. Herr Eilig leiht nichts her, weil der Film seine Termine braucht.
+
+**Der Vogelschwarm, schon da:** Zwanzig Vögel sitzen auf dem Bahnhof und fliegen in Wellen auf, wenn ein Zug abfährt: zur Futterzeit zu Oma Trude, sonst eine Runde über das Meer. Nachts schlafen sie auf dem Draht vor Klemmenau. Bei Sturm und Stromausfall bleiben sie sitzen und schauen dem Zug nach. Einer hängt immer verkehrt herum, stets am selben Platz (`src/sim/flock.ts`).
 
 ## Warenkreisläufe
 
@@ -284,11 +295,12 @@ Etwa alle drei Minuten Echtzeit geschieht etwas, zu dem man „Schau mal!“ sag
 
 - **Zuerst** kommt nach 60 bis 90 s die Katze hintenherum, wenn die Kamera die Berge zeigt. Schaut sie bis 150 s woanders hin, kommt etwas anderes.
 - **Danach** alle 150 bis 200 s etwas, das zur Stunde passt, am liebsten nah am Blick. Dasselbe erst nach einer halben Stunde wieder, notfalls nach einer Viertelstunde.
-- **Die Katze** soll man jede Viertelstunde sehen. Darum darf sie auf demselben Weg früher wiederkommen, solange es nur zwei Wege gibt.
+- **Die Katze** soll man jede Viertelstunde sehen. Nach neun Minuten ohne Katze ist sie darum die Nächste, in den ersten sieben Minuten nach ihr hat anderes Vorrang.
 - **Große Dinge** (Sturm, Stromausfall, Schlitten, Feuerwerk, auch vom roten Knopf) schieben den nächsten Moment hinaus.
+- **Der Hinweis:** Liegt etwas ab Gewicht 5 außerhalb des Bildes, zeigt die Hinweislampe am Rand dorthin, auch wenn der Film von selbst läuft. Ein Tippen fährt hin. Darum braucht jeder Moment einen Ort, dessen Blick ihn wirklich zeigt, für die Katze etwa „Hocker“ und „Pinsel“ (`rim` in `sim/port.ts`).
 - Gespeichert wird nur, wie lange jeder Moment her ist.
 
-Bisher: Polarlicht, Sternschnuppenregen, Laternenumzug, Nebel, Viertelfest (alle Päckchen eines Viertels sind da), Kurzschluss in einer Gegend (die eigenen Leute reparieren), Kreisel, Fuchs, Marktmusik, Katze hintenherum, Katzenbesuch und einmal in vielen Stunden das Wunder am Gleis. Ein neuer Moment ist ein Eintrag in `MOMENTE`, dazu ein Satz in der `jetzt.ts` seiner Gegend. Nachts nach zwölf und vormittags ist die Auswahl noch klein, dort kann eine Pause bis neun Minuten dauern.
+Bisher: Polarlicht, Sternschnuppenregen, Laternenumzug, Nebel, Viertelfest (alle Päckchen eines Viertels sind da), Kurzschluss in einer Gegend (die eigenen Leute reparieren), Kreisel, Fuchs, Marktmusik, die sechs kurzen Auftritte der Katze, Katzenbesuch und einmal in vielen Stunden das Wunder am Gleis. Ein neuer Moment ist ein Eintrag in `MOMENTE`, dazu ein Satz in der `jetzt.ts` seiner Gegend. Am hellen Tag kommen vier Schauspiele dazu (`sim/szenen.ts`, `view/szenen.ts`): Der Ballon bringt dem Weihnachtsbaum eine Mütze und holt sie wieder ab, vom Gipfel rollt ein Schneeball und sammelt Schal, Skier und Tännchen ein, eine Riesenseifenblase schwebt über die Stadt, und achtzehn bunte Papierflieger drehen eine Runde. Selten dauert eine Pause bis sieben Minuten, dann tobt meist ein Schneesturm.
 
 ## Zwölf fortlaufende Geschichten
 
@@ -431,8 +443,9 @@ Ort: Klemmenau. Beteiligte: Schnurr, Ohmke, Volta. Zahlen: Vertrauen 0–5, brav
 | verspielt | nach vier braven Besuchen, in 2 und 3 | Vorher steht die Warntafel auf drei Pfoten, und die Stoffmaus am Gabentisch schaukelt ohne Wind. Dann tippt sie wieder aufs Pult, duckt sich und schaut schuldbewusst | „Die Katze wollte spielen und erwischte das Licht. Es tut ihr leid. Man sah es an den Ohren.“ (`diplomatie`, 8) |
 
 - **Eingriff:** Den Blick 5 s auf der Katze halten, ohne die Kamera zu bewegen: Der Besuch zählt doppelt.
-- **Wichtig:** Die Freundschaft bleibt, auch nach langer Abwesenheit. In einer neuen Welt tippt die Katze immer bei 15 s aufs Pult, darauf verlässt sich der Film.
-- **Zwischendurch:** Kurze Auftritte (`AUFTRITTE` in `katzenwarte/auftritte.ts`) zählen nicht als Besuch: Strom, Vertrauen und Dose bleiben, wie sie sind. Ein Besuch geht immer vor. „Hintenherum“: Sie geht gut eine Minute lang hinter Bücherbergen und Gipsgebirge über den Rahmen, bleibt zweimal stehen, zuletzt zwischen zwei Gipsbergen, und blinzelt herüber. Danach meldet Siebeck „ein Hoch über den Bergen. Es hatte Ohren.“ (`katzengang`, 6). Wann einer kommt, bestimmt der Takt (unten).
+- **Wichtig:** Die Freundschaft bleibt, auch nach langer Abwesenheit. In einer neuen Welt tippt die Katze immer bei 19 s aufs Pult, darauf verlässt sich der Film.
+- **Die Maus:** Beim ersten Besuch lugt die Kantenmaus ab 9 s neben dem Gabentisch über den Tischrand, und die Katze sieht nur noch sie. Ab 13 s hebt sie die Pfote, bei 15 s huscht die Maus davon, unversehrt. Erst danach trifft die Pfote den Schalter. Solange ist das Nest an der Alten Kante leer. Gerechnet wird alles aus dem Besuch, siehe `sim/maus.ts`.
+- **Zwischendurch:** Kurze Auftritte (`AUFTRITTE` in `katzenwarte/auftritte.ts`) zählen nicht als Besuch: Strom, Vertrauen und Dose bleiben, wie sie sind. Ein Besuch geht immer vor. „Hintenherum“: Sie geht gut eine Minute lang hinter Bücherbergen und Gipsgebirge über den Rahmen, bleibt zweimal stehen, zuletzt zwischen zwei Gipsbergen, und blinzelt herüber. Danach meldet Siebeck „ein Hoch über den Bergen. Es hatte Ohren.“ (`katzengang`, 6). „Augen im Dunkeln“: Nachts leuchten zwischen zwei Gipsbergen nur zwei Augen, erst nach einem langen Blinzeln erkennt man sie. „Am Keks“: Sie schläft auf dem vorderen Rahmen, und die Kantenmaus knabbert derweil am Keks. Blinzelt die Katze, hält die Maus still. „Pfote“: Sie angelt von unten nach dem Pinsel und schaut am Ende nach, was da ist. „Ohren“ und „Ballon“: Auf dem Hocker an der linken Kante spielt sie Kuckuck oder schaut dem Heißluftballon nach. Wann einer kommt, bestimmt der Takt (unten).
 - **Fehlt noch:** Schnee, der bei ihrem Schnurren von den Dächern rieselt.
 
 ### G10 ● Brief an das Große Auge
@@ -449,6 +462,8 @@ Orte: Stadt, dann alle Regionen. Beteiligte: Lupe, Quast, Agathe, Falz.
 - **Zeitlimit:** Ohne Antwort fragt Lupe alle drei Nächte erneut. Sie nimmt es nicht persönlich.
 
 ### G11 ○ Der Wal zieht um
+
+Bis dahin kommt er jede Nacht zu Besuch: Von 21.9 bis 0.4 Uhr zieht das Leuchten unter der Brücke durch und um die Luftblase (`harzmeer/wal.ts`), ab eins ist er im See.
 
 Orte: See, Harzmeer. Beteiligte: Ansgar, Swantje, Quast.
 
@@ -482,9 +497,9 @@ Orte: Wollweiden, Harzmeer, Stadt. Beteiligte: Krume, Wanda, Swantje. Zusatzzahl
 Die Orte der Stadt sind gebaut und werden benutzt: Bäckerei, Gasthof, Post, Schule, Kirche mit Andacht, Bänke, Eis, Feuer in der Ruine, Futterkrippe, Bergdorf und Bergpost. Diese Ideen sind noch offen:
 
 - **Bahnhof:** Reisende aus den Regionen, erkennbar an ihren Farben (Wollmütze, Rußgesicht, Gipsstaub). Abschied und Wiedersehen. Dritte Uhr für den Fernzug.
-- **Post:** Die Wunschpost der Kinder. Der Wunsch ist ein *Bild* (Ball, Bär, Auto, Kreisel), wandert als Zettel zur Werkstatt, und Tage später kommt genau dieses Spielzeug an.
+- **Post:** Die Wunschpost der Kinder. Der Zettel mit dem Bild fährt aus jeder Gegend zur Werkstatt. Den Wunsch als Bild gibt es schon am Wunschrad in der Geschenkefabrik (`sim/wunsch.ts`): antippen, das Spielzeug mit dem goldenen Stern bis vor eine Haustür begleiten.
 - **Weihnachtsmarkt:** Waren aus den Regionen, ein leerer Kreislauf ist an einer leeren Auslage zu sehen. Mehrtagesgäste mit dem Express. Zwirn findet einen entlaufenen Bommel auf einer Mütze.
-- **Geschenkefabrik:** Holz, Papier und Band kommen sichtbar an und behalten ihre Farbe. Päckchen gehen auch in die Regionen. Swantje winkt im Vorbeifahren hinein.
+- **Geschenkefabrik:** Schon da: das eigene Geschenk und die Spielzeugnacht (`sim/spielnacht.ts`), in der die Spielzeuge tanzen, bis Funzel kommt. Offen: Holz, Papier und Band kommen sichtbar an und behalten ihre Farbe. Päckchen gehen auch in die Regionen. Swantje winkt im Vorbeifahren hinein.
 - **See:** Kinder lernen laufen, plumpsen, jemand hilft. Pärchen laufen Hand in Hand. Um 20 Uhr fegt jemand das Eis.
 - **Bergdorf und Piste:** Skischule als Entenschar hinter Toni. Bei Stromausfall bleibt die Gondel stehen, und die Fahrgäste packen Brote aus. Wanderweg nach Oberputz.
 - **Sternwarte:** Abends kommt eine Kindergruppe und winkt herauf.

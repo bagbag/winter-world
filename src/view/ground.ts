@@ -69,11 +69,15 @@ const HEAD_ROCK = /* glsl */ `
   float rockBed(vec3 p){ return p.y*0.62 + dot(p.xz, vec2(0.10,0.06)) + (vnoise(p.xz*0.16)-0.5)*3.0 + (vnoise(p.xz*0.55+7.0)-0.5)*0.6; }
   /** Bank: springt vor und bricht mit scharfer Unterkante ab */
   float bench(float t){ float f = fract(t); return smoothstep(0.0,0.12,f)*(1.0-f); }
+  /** Kluft: tiefste Stelle bei 0, mit rundem Grund. Ein scharfer Knick risse den Schnee, der am Fels hängt, an seiner Linie ab. */
+  float cleave(float n){ n -= 0.5; return sqrt(n*n + 0.004); }
   float rockRise(vec3 p, vec3 on, float bare){
     // Bänke laufen nur stückweise: Durchgehende Linien sähen aus wie Höhenlinien auf einer Karte. Unter Schnee ist bare 0, dort liegt keine.
     float h = on.x*bare > 0.0 ? bench(rockBed(p))*0.45*on.x*bare*smoothstep(0.50,0.80, vnoise3(p*vec3(0.30,0.55,0.30)+31.0)) : 0.0;
-    if (on.x > 0.0) h -= abs(vnoise3(p*vec3(0.75,0.5,0.75)+4.0)-0.5)*1.5*on.x;
-    if (on.y > 0.0) h -= abs(vnoise3(p*vec3(2.1,1.5,2.1))-0.5)*0.50*on.y;
+    // Schräg und verbogen abgefragt: Das Rauschen hat ein Gitter, und seine Klüfte liefen sonst schnurgerade nach Osten und Süden.
+    vec3 k = vec3(p.x*0.80-p.z*0.52+p.y*0.30, p.y, p.x*0.52+p.z*0.80-p.y*0.22) + 0.55*sin(p.yzx*vec3(0.83,0.71,0.77)+vec3(0.0,2.0,4.0));
+    if (on.x > 0.0) h -= cleave(vnoise3(k*vec3(0.75,0.5,0.75)+4.0))*1.5*on.x;
+    if (on.y > 0.0) h -= cleave(vnoise3(k*vec3(2.1,1.5,2.1)))*0.50*on.y;
     if (on.z > 0.0) h -= (abs(vnoise3(p*7.0)-0.5)*0.15 + vnoise3(p*19.0)*0.03)*on.z;
     return h;
   }

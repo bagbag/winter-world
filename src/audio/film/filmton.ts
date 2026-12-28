@@ -14,6 +14,7 @@ import { FASSUNGEN, SCHRITT, TEILE, Weise } from './weise.ts';
 const ERLAUBT: ReadonlySet<string> = new Set(['wink']);
 /** Tiefer als am Bahnhof, dadurch rund und freundlich. So trifft das Horn (aufgenommen: 835 Hz) das c'', mit dem Herrn Eiligs Melodie gleich danach beginnt. */
 const HORN = 523.25 / 835;
+const BAHNSTEIG = { x: -12, z: 47 } as const;
 type Ort = readonly [x: number, y: number, z: number];
 /** Schlag: Aufnahme, Verzögerung, Stärke, Tempo, Tiefpass in Hz */
 export type Schlag = readonly [take: TakeName, nach: number, laut: number, tempo?: number, tief?: number];
@@ -54,7 +55,7 @@ export class FilmTon implements Regie {
     this.schnurren = new Schnurren(scape);
   }
   darf(ereignis: string): boolean {
-    return !this.blende && ERLAUBT.has(ereignis);
+    return !this.blende && (ERLAUBT.has(ereignis) || (ereignis === 'schwarm' && !!this.szene.vögel));
   }
   private istZug(id: string): boolean {
     return id.startsWith(`zug${this.zug}/`);
@@ -88,6 +89,7 @@ export class FilmTon implements Regie {
     this.welt = scape.w;
     const da = scape.w.rail.trains.findIndex((t) => t.stop === 'bahnhof');
     if (da >= 0) this.zug = da;
+    else if (s.einfahrt || this.zug < 0) this.zug = this.nächster();
     for (const n of vorrat) scape.kit.bank.take(n);
     uhren.stelle(s.uhren ?? null);
     this.karussell.stelle(s.karussell ?? null);
@@ -137,6 +139,15 @@ export class FilmTon implements Regie {
 
   /* ------------------------------------------------ Bausteine der Szenen */
 
+  /** Der Zug, der dem Bahnsteig gerade am nächsten ist */
+  private nächster(): number {
+    const { sources, w } = this.scape, weit = w.rail.trains.map((_, i) => {
+      const at = sources.get(`zug${i}/lok`)?.at, o = { x: Infinity, y: 0, z: 0, muffle: 0 };
+      if (typeof at === 'function') at(w, o);
+      return Math.hypot(o.x - BAHNSTEIG.x, o.z - BAHNSTEIG.z);
+    });
+    return weit.indexOf(Math.min(...weit));
+  }
   /** Fährt der Zug, um den es geht? */
   get rollt(): boolean {
     return (this.scape.w.rail.trains[this.zug]?.v ?? 0) > 0.05;
@@ -190,7 +201,7 @@ export class FilmTon implements Regie {
   /** Einzelner heller Ton, etwa für eine Bewegung, die man mitzählen kann */
   ton(midi: number): void {
     const v = this.scape.roomVoice(1, 0, 9000, 0.4, 'stube');
-    v.strip.tone(midi < 72 ? 'harfe' : 'klangstab', midi, this.scape.now + 0.02, midi < 72 ? 0.3 : 0.2);
+    v.strip.tone(midi < 72 ? 'harfe' : 'klangstab', midi, this.scape.now + 0.02, midi < 72 ? 0.21 : 0.14);
     v.once = true;
   }
   /** Ganz nah vor der Kamera, wo immer sie steht */

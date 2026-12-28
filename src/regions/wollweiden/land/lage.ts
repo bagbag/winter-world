@@ -22,6 +22,8 @@ export const SÄCKE = fuß(-203.2, 120.6, -0.3);
 export const HÜGEL = { ...fuß(-272, 203, 0.75), rx: 7.4, ry_: 6.4, rz: 10.4, mitte: 3.4 } as const;
 /** Hals vor der Mitte, längs */
 export const HALS = 9.4;
+/** Vor der Nase und rund um die Wolle: Dort fasst man ihn an. */
+export const NASE = { x: -261.2, y: 12.4, z: 214.6 } as const, WOLLE = [{ x: -272, y: 19.4, z: 203 }, { x: -279, y: 13, z: 212 }, { x: -263.4, y: 9, z: 194.6 }, { x: -281.8, y: 11, z: 194.6 }] as const;
 /** Nachtlicht: Wer so groß ist, darf trotzdem eins haben. */
 export const NACHTLICHT = fuß(-257.6, 211.4);
 export const BLICKBANK = fuß(-252.4, 206.6, -1.3), TAFEL = fuß(-255.2, 202.6, 0.35);

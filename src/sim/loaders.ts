@@ -109,7 +109,7 @@ export class Loaders {
         const i = this.waiting;
         if (i < 0) {
           // Zug oder Wagen kommt gleich: schon einmal bereitstehen
-          yield* P.line(p, [[4.4, 59.3], [2.6, lane]], 1.4);
+          yield* P.line(p, [...(p.z > 58 ? [[4.4, 59.3] as const] : []), [2.6, lane]], 1.4);
           p.note = 'macht schon einmal Platz im Wagen';
           while (this.busy && this.waiting < 0 && this.shift) yield* P.stay(p, 0.5, [-6, 58]);
         } else {

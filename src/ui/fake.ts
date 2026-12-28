@@ -560,6 +560,9 @@ export class FakeView implements ViewPort {
       setTimeout(() => e.remove(), sec * 1000);
     }
   }
+  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null {
+    return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null } } : null;
+  }
   inSight(max: number): readonly { target: Target; label: string }[] {
     const vis = <T extends { id: Ref }>(l: T[]) => l.filter((q) => { const s = this.onScreen(q.id); return s && !s.edge; });
     return [

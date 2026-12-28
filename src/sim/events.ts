@@ -6,6 +6,7 @@ import { TREE } from '../world/layout.ts';
 import { besuchsart } from './stories/katze.ts';
 import { schauHin } from './griffe.ts';
 import type { Takt } from './takt.ts';
+import { SZENEN, type Szene, type SzenenName } from './szenen.ts';
 import type { World } from './world.ts';
 
 export type EventName = 'katze' | 'polarlicht' | 'sternschnuppe' | 'feuerwerk' | 'schlitten' | 'laternen' | 'stromausfall' | 'schneesturm' | 'nebel';
@@ -26,6 +27,8 @@ export class Events {
   t: Record<string, number> = { katze: -1, polarlicht: -1, sternschnuppe: -1, feuerwerk: -1, schlitten: -1 };
   /** Kurzer Auftritt der Katze an einer anderen Tischseite. Nie zugleich mit ihrem Besuch, und ohne Folgen für G9. */
   auftritt: { readonly was: AuftrittName; t: number } | null = null;
+  /** Kleines Schauspiel am Tag, siehe szenen.ts */
+  szene: { readonly was: SzenenName; t: number } | null = null;
   procession = false;
   /** Kleines Feuerwerk über einem Viertel, in dem alle Päckchen da sind */
   fest: { readonly at: XZ; t: number } | null = null;
@@ -64,6 +67,11 @@ export class Events {
     if (this.auftritt || this.t.katze! >= 0) return false;
     this.auftritt = { was, t: 0 };
     this.w.emit('auftritt', 0);
+    return true;
+  }
+  spielt(was: SzenenName): boolean {
+    if (this.szene) return false;
+    this.szene = { was, t: 0 };
     return true;
   }
   regnet(): boolean {
@@ -114,6 +122,16 @@ export class Events {
     return true;
   }
 
+  private spielen(dt: number): void {
+    const s = this.szene;
+    if (!s) return;
+    const { dauer, wo, meldung } = SZENEN[s.was] as Szene, vorher = s.t;
+    s.t += dt;
+    if (Math.floor(s.t / 2) !== Math.floor(vorher / 2)) schauHin(this.w, wo(s.t, Events.balloon(this.w.hour)), SEHWEITE);
+    if (s.t < dauer) return;
+    this.szene = null;
+    this.w.chronicle.log('schauspiel', meldung, 5);
+  }
   private auftreten(dt: number): void {
     const a = this.auftritt;
     if (!a) return;
@@ -131,6 +149,7 @@ export class Events {
   step(dt: number): void {
     const w = this.w, cat = BESUCH[besuchsart(w)];
     this.auftreten(dt);
+    this.spielen(dt);
     for (const n of Object.keys(this.t)) {
       if (this.t[n]! < 0) continue;
       const before = this.t[n]!;
@@ -190,5 +209,10 @@ export class Events {
     const lift = smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u));
     const a = 2.5 + u * Math.PI * 2;
     return { x: -52 + Math.cos(a) * 46, y: 1.2 + lift * (23 + Math.sin(u * 14) * 2.5), z: 8 + Math.sin(a) * 40, on: hour > 8 && hour < 17 ? 1 : 0 };
+  }
+  /** Fahrtrichtung des Ballons; am Boden die, in die er abhebt */
+  static kurs(hour: number): number {
+    const h = clamp(hour, 8.25, 16.7), a = Events.balloon(h), b = Events.balloon(h + 0.02);
+    return Math.atan2(b.x - a.x, b.z - a.z);
   }
 }

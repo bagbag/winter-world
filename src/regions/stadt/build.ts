@@ -1,5 +1,5 @@
 import { pose } from '../../core/path.ts';
-import { BRIDGE, PEAK, PLATEAU, crossingDefs, hasWalk, heightAt, liftPath, poi, quarterAt, roads, skiPath, walk } from '../../world/layout.ts';
+import { BRIDGE, PEAK, PLATEAU, heightAt, liftPath, poi, quarterAt, roads, skiPath, walk } from '../../world/layout.ts';
 import type { RegionScene, Site } from '../contract.ts';
 import { scene as altstadt } from './altstadt/build.ts';
 import { scene as bahnhof } from './bahnhof/build.ts';
@@ -8,6 +8,7 @@ import { scene as bergdorf } from './bergdorf/build.ts';
 import { scene as burgruine } from './burgruine/build.ts';
 import { scene as modellbauklub } from './modellbauklub/build.ts';
 import { rock } from '../../view/flora/undergrowth.ts';
+import { lamps } from '../../world/lamps.ts';
 import { wayDist } from '../../world/walkway.ts';
 import { haut } from './modellbauklub/kit.ts';
 import { scene as postSchule } from './post-schule/build.ts';
@@ -20,12 +21,13 @@ import { scene as weihnachtsmarkt } from './weihnachtsmarkt/build.ts';
 import { scene as werkstatt } from './werkstatt/build.ts';
 import { scene as westwald } from './westwald/build.ts';
 import { IRON, WARM, WOOD } from './farben.ts';
+import { hebel } from './hebel.ts';
 
 /** Straßenlaternen, Brücke, Wegweiser und Bänke am Weg */
 function streets(site: Site): void {
   const g = site.g;
   const o = pose();
-  const lamp = (x: number, z: number, ry: number, y = 0) => {
+  for (const { x, y, z, ry } of lamps) {
     const q = quarterAt(x, z);
     g.at(x, y, z, ry, () => {
       g.cyl(0.13, 0.18, 0.3, 0, 0, 0, 0x26332e, {}, 7);
@@ -34,21 +36,7 @@ function streets(site: Site): void {
       g.cone(0.29, 0.24, 0, 3.22, 0, 0x26332e, {}, 6);
     });
     site.lamp({ x: x + Math.sin(ry) * 0.7, z: z + Math.cos(ry) * 0.7, r: 7.2, color: WARM, power: 0.95, q });
-  };
-  for (const r of roads) {
-    if (r.loop && !r.walks) continue;
-    let k = 0;
-    const far = ['see', 'wald', 'front', 'nord'].includes(r.id) ? 12 : 9.5;
-    for (let s = 8.4; s < r.path.len - 7.5; s += far, k++) {
-      const side = (k % 2 ? 1 : -1) as 1 | -1;
-      r.path.at(s, o, side * (hasWalk(r, side) ? 2.62 : 2.9));
-      if (r.id === 'front' && side < 0) continue;
-      if (crossingDefs.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < 5) || (o.x > BRIDGE.x0 - 1 && o.x < BRIDGE.x1 + 1 && Math.abs(o.z - 8) < 5)) continue;
-      lamp(o.x, o.z, Math.atan2(o.dz * side, -o.dx * side) + Math.PI);
-    }
   }
-  for (const [x, z] of [[61, -21.8], [68.6, -27.2], [59.9, -26]] as const) lamp(x, z, 1, heightAt(x, z));
-  for (const [x, z] of [[80.4, 18.7], [85.6, 18.9]] as const) lamp(x, z, 0, heightAt(x, z));
   g.box(BRIDGE.x1 - BRIDGE.x0, 0.36, 7.8, (BRIDGE.x0 + BRIDGE.x1) / 2, -0.34, BRIDGE.z, 0x9a9187, { snow: 0.15 });
   g.box(BRIDGE.x1 - BRIDGE.x0, 0.05, 4.8, (BRIDGE.x0 + BRIDGE.x1) / 2, 0.0, BRIDGE.z, 0x3a3b41, { snow: 0.06 });
   // Mittellinie im selben Takt wie auf der gemalten Fahrbahn (`groundChart`), sonst reißt sie an der Brücke ab
@@ -58,7 +46,7 @@ function streets(site: Site): void {
   }
   for (const s of [-1, 1]) {
     g.box(BRIDGE.x1 - BRIDGE.x0 + 0.4, 0.75, 0.32, (BRIDGE.x0 + BRIDGE.x1) / 2, 0, BRIDGE.z + s * 3.95, 0xa39a8e);
-    for (const x of [BRIDGE.x0, (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.x1]) g.box(0.6, 1.15, 0.6, x, 0, BRIDGE.z + s * 3.95, 0x8d8478);
+    for (const x of [BRIDGE.x0, (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.x1]) g.box(0.6, 1.15, 0.4, x, 0, BRIDGE.z + s * 3.95, 0x8d8478);
   }
   /* --------------------------------------------- Wegweiser und Bänke */
   for (const [x, z, text] of [[-15.6, -4.1, 'Markt ◀  ▶ Kirche'], [54.4, 12.6, 'See ▶'], [-64, 9.2, '◀ Winterwald']] as const) {
@@ -113,7 +101,7 @@ export const scene: RegionScene = {
   build: (site) => {
     streets(site);
     mountain(site);
-    return null;
+    return { update: hebel(site) };
   },
   districts: {
     'stadt/altstadt': altstadt, 'stadt/bahnhof': bahnhof, 'stadt/bauhof': bauhof, 'stadt/bergdorf': bergdorf, 'stadt/burgruine': burgruine,

@@ -1,16 +1,17 @@
 import { TAU, angleDamp, approach, clamp, lerp, makeRng, smooth } from '../core/math.ts';
 import { heightAt } from '../world/layout.ts';
+import { FLOOR, Track, within, type V3 } from './fabrikmass.ts';
 import type { Parcel } from './parcels.ts';
+import { Spielnacht } from './spielnacht.ts';
+import { Wunsch } from './wunsch.ts';
 import type { World } from './world.ts';
 
-export type V3 = [number, number, number];
+export { FLOOR, Track, type V3 };
 export type ToyKind = 'teddy' | 'bahn' | 'kreisel' | 'haus' | 'drachen' | 'steine' | 'pferd';
 export const TOYS: readonly ToyKind[] = ['bahn', 'teddy', 'kreisel', 'haus', 'drachen', 'pferd', 'steine'];
 
 /* -------------------------------------------------------------- Fabrikplan */
 
-/** Fußböden der vier Etagen, von unten nach oben */
-export const FLOOR = [-5.1, 0.1, 5.1, 10.1] as const;
 /** Höhe der Rollenbahn über dem Boden */
 export const BELT_H = 0.55;
 export const LINE_Z = 71;
@@ -33,30 +34,6 @@ const Y = FLOOR.map((f) => f + BELT_H) as [number, number, number, number];
 /** Mindestabstand zweier Kartons auf derselben Bahn. So weit, dass sie sich auch in den Kurven nicht berühren. */
 export const GAP = 1.65;
 
-/** Räumlicher Streckenzug mit Bogenlänge */
-export class Track {
-  readonly pts: V3[];
-  readonly len: number;
-  private cum = [0];
-  constructor(pts: V3[], round = 0) {
-    for (let k = 0; k < round; k++) {
-      const q: V3[] = [pts[0]!];
-      for (let i = 0; i < pts.length - 1; i++) for (const t of [0.25, 0.75]) if ((i || t > 0.5) && (i < pts.length - 2 || t < 0.5)) q.push(pts[i]!.map((v, a) => lerp(v, pts[i + 1]![a]!, t)) as V3);
-      q.push(pts[pts.length - 1]!);
-      pts = q;
-    }
-    this.pts = pts;
-    for (let i = 1; i < pts.length; i++) this.cum.push(this.cum[i - 1]! + Math.hypot(...pts[i]!.map((v, a) => v - pts[i - 1]![a]!)));
-    this.len = this.cum[this.cum.length - 1]!;
-  }
-  at(d: number): V3 {
-    let i = 1;
-    while (i < this.pts.length - 1 && this.cum[i]! < d) i++;
-    const t = clamp((d - this.cum[i - 1]!) / (this.cum[i]! - this.cum[i - 1]! || 1));
-    return this.pts[i]!.map((v, a) => lerp(this.pts[i - 1]![a]!, v, t)) as V3;
-  }
-}
-
 export type StationId = 'post' | 'lesen' | 'plan' | 'kran' | 'säge' | 'drehbank' | 'leim' | 'nähen' | 'stopfen' | 'dusche' | 'malen' | 'test' | 'packen' | 'schleife' | 'siegel';
 export type PostId = 'lesen' | 'planen' | 'holz' | 'nähen' | 'malen' | 'testen' | 'packen';
 export type Station = { id: StationId; x: number; z: number; floor: number; post: PostId | null; /** Standplatz des Wichtels */ at: readonly [number, number]; time: number | Partial<Record<ToyKind, number>> };
@@ -78,7 +55,7 @@ export const LEGS: Leg[] = (() => {
   const [fx, fy, fz] = FUNNEL;
   add('himmel', 'rohr', 2.6, [[fx + 9, fy + 9, fz + 4.5], [fx + 3, fy + 5.5, fz + 2], [fx, fy + 2.4, fz], [fx, fy, fz]], { round: 3 });
   add('rohr', 'd1', 5.5, [[fx, fy, fz], [fx, FLOOR[3] + 3.4, fz], [fx, FLOOR[3] + 2.4, fz - 1], [fx, FLOOR[3] + 2.2, LINE_Z + 0.4], [fx, FLOOR[3] + 1.7, LINE_Z], [fx, Y[3], LINE_Z]], { round: 2, station: st('post', fx, 3, null, 0, 3.6) });
-  line('d1', 'd2', 3, fx, st('lesen', -71.6, 3, 'lesen', 1.35, 6.5));
+  line('d1', 'd2', 3, fx, st('lesen', -71.6, 3, 'lesen', 1.35, 6.5), GAP + 0.2);
   line('d2', 'd3', 3, -71.6, st('plan', -81, 3, 'planen', 1.5, 5));
   line('d3', 'd4', 3, -81, st('kran', -90.4, 3, null, 0, 9));
   add('d4', 'rutsche1', 1.5, [[-90.4, Y[3], LINE_Z], [-93.6, Y[3], LINE_Z]]);
@@ -108,7 +85,7 @@ export const LEGS: Leg[] = (() => {
 const legIndex = new Map(LEGS.map((l, i) => [l.id, i]));
 export const legNo = (id: string): number => legIndex.get(id)!;
 export const stationTime = (s: Station, k: ToyKind): number => (typeof s.time === 'number' ? s.time : (s.time[k] ?? 0));
-const EIN: Record<ToyKind, string> = { teddy: 'einen Teddy', bahn: 'eine Eisenbahn', kreisel: 'einen Kreisel', haus: 'ein Puppenhaus', drachen: 'einen Drachen', steine: 'Bauklötze', pferd: 'ein Schaukelpferd' };
+export const EIN: Record<ToyKind, string> = { teddy: 'einen Teddy', bahn: 'eine Eisenbahn', kreisel: 'einen Kreisel', haus: 'ein Puppenhaus', drachen: 'einen Drachen', steine: 'Bauklötze', pferd: 'ein Schaukelpferd' };
 const PROBE: Record<ToyKind, string> = {
   teddy: 'lässt den Teddy hüpfen. Er lacht nicht, das ist normal', bahn: 'lässt die Eisenbahn Kurven fahren. Sie ist pünktlich', kreisel: 'zählt mit, wie oft sich der Kreisel dreht', haus: 'dreht das Puppenhaus einmal herum. Niemand fällt heraus',
   drachen: 'lässt den Drachen steigen. Bis zur Decke', steine: 'rüttelt an den Bauklötzen. Sie halten', pferd: 'reitet das Schaukelpferd zur Probe. Gründlich',
@@ -134,13 +111,13 @@ const CUE: Record<StationId, string> = {
 
 /* ------------------------------------------------------------- Belegschaft */
 
-export type ElfPose = 'steh' | 'geh' | 'arbeit' | 'sitz' | 'liegt' | 'klettert' | 'rutscht' | 'reitet' | 'wink' | 'jubel' | 'schippt' | 'fegt' | 'trägt' | 'staunt' | 'näht' | 'malt' | 'trinkt';
-export type ElfHold = '' | 'becher' | 'besen' | 'laterne' | 'buch' | 'ölkanne' | 'klemmbrett' | 'schaufel' | 'löffel' | 'pinsel' | 'hammer';
+export type ElfPose = 'steh' | 'geh' | 'arbeit' | 'sitz' | 'liegt' | 'klettert' | 'rutscht' | 'reitet' | 'wink' | 'jubel' | 'schippt' | 'fegt' | 'trägt' | 'staunt' | 'näht' | 'malt' | 'trinkt' | 'pst' | 'leuchtet' | 'kratzt' | 'rückt' | 'nickt';
+export type ElfHold = '' | 'becher' | 'besen' | 'laterne' | 'buch' | 'ölkanne' | 'klemmbrett' | 'schaufel' | 'löffel' | 'pinsel' | 'hammer' | 'teddy';
 export type ElfLook = 'bart' | 'zopf' | 'brille' | 'rund' | 'jung';
 export type Elf = {
   id: number; name: string; job: string; x: number; y: number; z: number; floor: number; heading: number; goal: number; phase: number; pose: ElfPose; hold: ElfHold;
   /** kurzzeitige Reaktion, überdeckt die Haltung */
-  act: ElfPose | null; hue: number; look: ElfLook; size: number; asleep: boolean; ready: boolean; note: string;
+  act: ElfPose | null; hue: number; look: ElfLook; size: number; asleep: boolean; ready: boolean; /** lächelt in den Bart */ lacht: boolean; /** hält die Laterne ganz klein */ funzelt: boolean; /** Wie fest im Schlaf der Arm um den Teddy liegt, 0…1 */ umarmt: number; /** Farbspritzer des Tages (Farbton 0…1), nach dem Schlafen ist der Kittel wieder sauber */ kleckse: number[]; note: string;
   post: PostId | null; /** bedient gerade diese Station */ station: StationId | null; shift: 0 | 1; bed: number; script: Script | null; visible: boolean;
   /** steht auf dem Boden und ist damit im Weg; nicht im Bett, auf Leiter oder Stange */
   solid: boolean; /** reserviertes Ziel oder Standplatz */ dest: Spot | null; /** Warteplatz vor Leiter oder Stange */ slot: Spot | null;
@@ -156,12 +133,25 @@ const CREW: [string, PostId, ElfLook, number][] = [
   ['Hüpf', 'testen', 'rund', 0.14], ['Probine', 'testen', 'zopf', 0.38],
   ['Masche', 'packen', 'rund', 0.96], ['Falz', 'packen', 'brille', 0.52],
 ];
+/** Mützenfarbe je Beruf: Farbton, Sättigung, Helligkeit. Wer Pakete packt oder verlädt, trägt Weihnachtsrot. */
+const MUETZE: Readonly<Record<string, readonly [number, number, number]>> = {
+  lesen: [0.6, 0.5, 0.42], planen: [0.5, 0.5, 0.36], holz: [0.34, 0.46, 0.34], nähen: [0.92, 0.55, 0.55], malen: [0.13, 0.85, 0.52], testen: [0.07, 0.85, 0.5], packen: [0.99, 0.72, 0.42],
+  Kesselmeister: [0.06, 0.12, 0.24], Getriebemeisterin: [0.55, 0.22, 0.45], Kakaoköchin: [0.1, 0.35, 0.86], Nachtwache: [0.66, 0.5, 0.3], Lehrling: [0.27, 0.62, 0.45],
+};
+const ROT = [0.99, 0.72, 0.42] as const;
+export const muetze = (e: Elf): readonly [number, number, number] => MUETZE[e.post ?? e.job] ?? ROT;
 /** Abstand, den alle halten; der Kittel ist am Saum 0,56 breit. */
 const BODY = 0.6;
 /** So weit hinter dem Arbeitsplatz beginnt der Sprung auf den Tritt. */
 const TREAD = 0.85;
 /** So viele Stunden je Sekunde darf die Uhr laufen, ohne dass jemand den Anschluss verliert. Der Gang „eilt“ bleibt knapp darunter. */
 const RUSH = 0.24;
+/** Solange das Geschenk eines Kindes auf der Bahn ist, beeilen sich alle. Sonst dauerte es bis zur Rampe fünf Minuten. */
+const HURRY = 1.8;
+/** So viele Farbspritzer passen auf einen Kittel */
+export const KLECKSE = 9;
+/** Stunde der gemeinsamen Kakaopause */
+const COCOA = 16.5;
 /** Rechtsverkehr im Gang hinter den Bahnen: z nach links, z nach rechts. Die Zwischenwände reichen bis 67,34. */
 const LANES: readonly (readonly [number, number])[] = [[67.68, 68.3], [68.9, 69.52], [67.68, 68.3], [67.68, 68.3]];
 /** So weit darf man beim Ausweichen nach hinten und vorn */
@@ -180,8 +170,12 @@ const TURNS = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4], BACK = [2, -2, 2.6, -2.6];
 type Way = 'leiter' | 'stange';
 const SHIFT: readonly (readonly [number, number])[] = [[5, 13.7], [13.3, 22]];
 const SLEEP: readonly (readonly [number, number])[] = [[20.6, 4.6], [22.6, 10.5]];
-const within = (h: number, a: number, b: number): boolean => (a < b ? h >= a && h < b : h >= a || h < b);
 export const NIGHT: readonly [number, number] = [22, 5];
+const RUNDGANG = 'macht die Nachtrunde';
+/** Station der Nachtwache, wenn eine Folge sie führt. `schaut` wie `heading`; ohne `bleibt` wartet sie, bis `losWache` ruft. */
+export type Posten = { readonly name: string; readonly floor: number; readonly x: number; readonly z: number; readonly schaut: number; readonly pose?: ElfPose; readonly bleibt?: number; readonly tempo?: number };
+/** Nachtrunde: Etage, Ort und was die Nachtwache dort außer Schauen tut. Zweimal kommt sie an den Spielzeugen vorbei. */
+const RUNDE: readonly (readonly [number, number, ('küche' | 'holen')?])[] = [[1, -72], [2, -88], [2, -76], [0, -88], [0, -76.4], [1, -80], [0, -76.4], [2, -88], [3, -88], [3, -76], [1, -80, 'küche'], [1, -72], [1, -78.6, 'holen']];
 
 /* -------------------------------------------------------------- Rohstoffe */
 
@@ -195,6 +189,12 @@ export class Factory {
   };
   elves: Elf[] = [];
   readonly apprentice: Elf;
+  readonly nachtwache: Elf;
+  /** Wo die Nachtwache steht oder hingeht, solange eine Folge sie führt */
+  wache: { readonly station: string; readonly da: boolean } | null = null;
+  private posten: readonly Posten[] = [];
+  /** Helligkeit der Laterne, wenn die Nachtwache stehen bleibt: 1 hell, 0 ganz klein. Ohne Folge regelt sie das selbst. */
+  laterne: number | null = null;
   /** Höhe der Aufzugkabine */
   cabin = Y[0];
   /** Laufzeit in Sekunden, −1 = ruht */
@@ -206,6 +206,10 @@ export class Factory {
   bowDay = -2;
   running = 0;
   made = 0;
+  /** Was sich ein Kind am Wunschrad ausgesucht hat */
+  readonly wunsch: Wunsch;
+  /** Was die Spielzeuge treiben, wenn alle schlafen */
+  readonly spiel: Spielnacht;
   private wish: { hue: number; kind: ToyKind | null } | null = null;
   private spawn = 0;
   private started = false;
@@ -224,10 +228,12 @@ export class Factory {
 
   constructor(w: World) {
     this.w = w;
+    this.wunsch = new Wunsch(w);
+    this.spiel = new Spielnacht(w);
     const mk = (name: string, job: string, look: ElfLook, hue: number, o: Partial<Elf> = {}): Elf => {
       const e: Elf = {
         id: this.elves.length, name, job, x: 0, y: 0, z: 68.2, floor: 0, heading: 0, goal: 0, phase: this.elves.length * 2.3, pose: 'steh', hold: '', act: null, hue, look,
-        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, solid: true, dest: null, slot: null, ...o,
+        size: look === 'jung' ? 0.86 : look === 'rund' ? 1 : 0.96 + (this.elves.length % 3) * 0.04, asleep: false, ready: false, lacht: false, funzelt: false, umarmt: 0, kleckse: [], note: '', post: null, station: null, shift: 0, bed: -1, script: null, visible: true, solid: true, dest: null, slot: null, ...o,
       };
       this.elves.push(e);
       return e;
@@ -244,7 +250,7 @@ export class Factory {
     res('Ruß', 'Kesselmeister', 'bart', 0.07, (e) => this.stoker(e));
     res('Olga', 'Getriebemeisterin', 'zopf', 0.58, (e) => this.oiler(e));
     res('Mandel', 'Kakaoköchin', 'rund', 0.93, (e) => this.cook(e));
-    res('Funzel', 'Nachtwache', 'bart', 0.64, (e) => this.watch(e), { bed: 14 });
+    this.nachtwache = res('Funzel', 'Nachtwache', 'bart', 0.64, (e) => this.watch(e), { bed: 14 });
     this.apprentice = res('Krümel', 'Lehrling', 'jung', 0.3, (e) => this.trainee(e));
     res('Rampus', 'Verlader', 'bart', 0.12, (e) => this.loader(e, -82));
     res('Karla', 'Verladerin', 'zopf', 0.7, (e) => this.loader(e, -75));
@@ -323,7 +329,7 @@ export class Factory {
       let max = -1;
       for (const p of this.on(i)) {
         const next = leg.next(p.kind);
-        if (max < 0) max = leg.station || !next ? L : L + Math.min(0, this.tail(legNo(next)) - LEGS[legNo(next)]!.gap);
+        if (max < 0) max = !next ? L : L + Math.min(0, this.tail(legNo(next)) - LEGS[legNo(next)]!.gap);
         const n = Math.max(p.d, Math.min(max, p.d + leg.v * dt));
         if (n > p.d + 1e-5) moving = 1;
         p.d = n;
@@ -334,6 +340,7 @@ export class Factory {
           if (!manned(s)) continue;
           if (p.u === 0) this.begin(p, s);
           p.u = Math.min(1, p.u + dt / need);
+          if (p.u === 1 && s.id === 'malen') this.klecker(p);
           moving = 1;
           continue;
         }
@@ -352,6 +359,11 @@ export class Factory {
     const leaving = this.w.parcels.list.some((p) => p.state === 'band' && p.belt < 1.2);
     this.cabin = up ? this.position(up)[1] : leaving ? this.cabin : approach(this.cabin, Y[0], dt * 2);
     this.running = approach(this.running, moving, dt * 1.5);
+  }
+  /** Wer malt, wird mit jedem Geschenk ein bisschen bunter. */
+  private klecker(p: Parcel): void {
+    const e = this.elves.find((o) => o.station === 'malen' && o.ready);
+    if (e && e.kleckse.length < KLECKSE) e.kleckse.push(p.hue);
   }
   /** Eine Station beginnt; hier wird Material wirklich verbraucht. */
   private begin(p: Parcel, s: Station): void {
@@ -415,11 +427,14 @@ export class Factory {
   /** Springt oder rast die Uhr, kommt niemand zu Fuß hinterher. Danach stehen alle gleich richtig. */
   private keepTime(dt: number): void {
     const h = this.w.hour, passed = this.clock < 0 ? 0 : (h - this.clock + 24) % 24, fair = dt * RUSH;
+    if (this.clock < COCOA && h >= COCOA && passed <= fair) this.kakaopause();
+    if (this.clock < 0) this.spiel.stelle(h);
     this.clock = h;
     if (passed > fair) this.ahead += passed - fair;
     else if (this.ahead > 0.25) {
       this.ahead = 0;
       this.reseat();
+      this.spiel.stelle(h);
     }
   }
 
@@ -441,12 +456,17 @@ export class Factory {
       if (this.turn++ % 2) this.ueberraschungspaket();
       else this.kreiselAnstossen();
     }
-    this.flow(dt, (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
+    this.wunsch.step(dt);
+    this.spiel.step(dt);
+    this.nachtwache.lacht = this.spiel.starr > 0.6 || this.nachtwache.hold === 'teddy' || this.nachtwache.pose === 'pst';
+    this.nachtwache.funzelt = this.nachtwache.pose === 'pst' && (this.laterne ?? 0) < 0.5;
+    this.flow(dt * (this.wunsch.gift?.state === 'werk' ? HURRY : 1), (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
     for (const e of this.elves) {
       if (e.script?.next().done) e.script = null;
       e.phase += dt * (e.pose === 'geh' || e.pose === 'klettert' ? 7.2 : 1);
       e.heading = angleDamp(e.heading, e.goal, 7, dt);
       e.act = null;
+      if (e.asleep && e.kleckse.length) e.kleckse = [];
       if (e.asleep || ['geh', 'klettert', 'rutscht', 'liegt'].includes(e.pose) || e === this.apprentice) continue;
       if (this.whistle > 0.15 * (e.id % 5)) e.act = 'jubel';
       else if (this.cocoa > 0.6 && this.cocoa < 12.4) e.act = 'trinkt';
@@ -573,7 +593,7 @@ export class Factory {
   }
   /** `claim` hält einen anderen Platz frei als den Punkt, an dem der Weg endet. */
   private *go(e: Elf, floor: number, x: number, z: number, claim: Spot = { floor, x, z }): Script {
-    e.hold = e.hold === 'laterne' ? 'laterne' : '';
+    e.hold = e.hold === 'laterne' || e.hold === 'teddy' ? e.hold : '';
     e.pose = 'steh';
     while (!this.vacant(e, claim)) yield;
     e.dest = claim;
@@ -935,8 +955,13 @@ export class Factory {
         e.goal = -0.6;
         yield* this.w.wait(3);
         e.asleep = true;
-        while (within(this.w.hour, 21.8, 5)) yield;
+        while (within(this.w.hour, 21.8, 5) || this.spiel.station === 'schoß') {
+          e.hold = this.spiel.station === 'schoß' ? 'teddy' : '';
+          e.umarmt = e.hold ? smooth(2, 4.2, this.spiel.t) : 0;
+          yield;
+        }
         e.asleep = false;
+        e.hold = '';
       }
       e.pose = 'steh';
       yield* this.to(e, -78.6, 68.3);
@@ -950,6 +975,67 @@ export class Factory {
       e.goal = -Math.PI / 2;
       yield* this.w.wait(4);
     }
+  }
+  private *schau(e: Elf, f: number, x: number): Script {
+    if (!this.vacant(e, { floor: f, x, z: 68.9 })) {
+      yield;
+      return;
+    }
+    yield* this.go(e, f, x, 68.9);
+    e.goal = 0;
+    if (this.spiel.starr >= 0) e.note = 'hat nichts gesehen. Gar nichts';
+    yield* this.w.wait(3.5);
+    e.note = RUNDGANG;
+  }
+  /** Was nachts unterwegs war, steht morgens wieder im Regal. Die Nachtwache verrät nichts. */
+  private *holTeddy(e: Elf): Script {
+    if (this.spiel.station !== 'schoß') return;
+    yield* this.go(e, 1, -78.6, 69.4);
+    e.goal = Math.PI * 0.2;
+    yield* this.w.wait(0.8);
+    if (this.spiel.station !== 'schoß') return;
+    this.spiel.hol(e);
+    e.hold = 'teddy';
+    e.note = 'bringt einen Ausreißer zurück ins Regal';
+    yield* this.w.wait(1.4);
+    yield* this.go(e, 0, -78.2, 67.9);
+    e.goal = Math.PI;
+    yield* this.w.wait(0.8);
+    this.spiel.stell();
+    yield* this.w.wait(1.3);
+    e.hold = 'laterne';
+    e.note = RUNDGANG;
+  }
+  /** Für eine Folge: Die Nachtwache lässt ihre Runde und steht sofort an der Station `ab`. */
+  führeWache(plan: readonly Posten[], ab = plan[0]!.name): void {
+    this.posten = plan;
+    this.losWache(ab, true);
+  }
+  /** Geht zur Station, oder steht `sofort` dort. */
+  losWache(name: string, sofort = false): void {
+    const i = this.posten.findIndex((p) => p.name === name);
+    if (i < 0) throw new RangeError(`Station „${name}“ gibt es nicht`);
+    this.wache = { station: name, da: sofort };
+    this.nachtwache.script = this.geführt(this.nachtwache, i, sofort);
+  }
+  private *geführt(e: Elf, i: number, sofort: boolean): Script {
+    Object.assign(e, { hold: 'laterne', note: RUNDGANG, asleep: false, solid: true, slot: null, ready: false, station: null } satisfies Partial<Elf>);
+    for (; i < this.posten.length; i++) {
+      const p = this.posten[i]!;
+      if (sofort) this.put(e, p.floor, p.x, p.z, p.schaut);
+      else {
+        this.wache = { station: p.name, da: false };
+        e.pose = 'steh';
+        yield* this.to(e, p.x, p.z, p.tempo ?? 1.9);
+      }
+      sofort = false;
+      this.wache = { station: p.name, da: true };
+      e.goal = p.schaut;
+      e.pose = p.pose ?? 'steh';
+      if (p.bleibt === undefined) for (;;) yield;
+      yield* this.w.wait(p.bleibt);
+    }
+    for (;;) yield;
   }
   private *watch(e: Elf): Script {
     const on = () => within(this.w.hour, 21.4, 5.6);
@@ -966,18 +1052,23 @@ export class Factory {
         inBed = false;
       }
       e.hold = 'laterne';
-      e.note = 'macht die Nachtrunde';
-      for (const [f, x] of [[1, -72], [2, -76], [2, -104], [3, -72], [3, -92], [2, -88], [1, -80], [0, -88], [0, -76.4]] as const) {
+      e.note = RUNDGANG;
+      for (const [f, x, was] of RUNDE) {
         if (!on()) break;
-        if (!this.vacant(e, { floor: f, x, z: 68.9 })) {
-          yield;
-          continue;
+        if (was === 'holen') yield* this.holTeddy(e);
+        else yield* this.schau(e, f, x);
+        if (was === 'küche' && this.spiel.station === 'schoß') {
+          // Diesmal macht der Große „Stopp!“: auf einem Bein, die Laterne ganz klein
+          e.goal = Math.PI * 0.14;
+          e.pose = 'pst';
+          e.note = 'macht selbst Stopp. Pst';
+          yield* this.w.wait(7);
+          e.pose = 'steh';
+          e.note = RUNDGANG;
         }
-        yield* this.go(e, f, x, 68.9);
-        e.goal = 0;
-        yield* this.w.wait(3.5);
       }
       if (!on()) {
+        yield* this.holTeddy(e);
         e.hold = '';
         yield* this.toBed(e);
         inBed = true;

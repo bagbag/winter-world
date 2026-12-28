@@ -6,7 +6,7 @@ import '@fontsource/old-standard-tt/latin-700.css';
 import '@fontsource/unifrakturcook/latin-700.css';
 import './grund.css';
 import { Sound } from './audio.ts';
-import type { Prefs, Store } from './contract.ts';
+import type { PlaceId, Prefs, Store } from './contract.ts';
 import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
@@ -24,6 +24,8 @@ import { FilmGuard } from './view/camera/film-guard.ts';
 import { CameraRig } from './view/camera/rig.ts';
 import { Engine, type Quality } from './view/engine.ts';
 import { plantTrees } from './view/nature.ts';
+import { places } from './view/cabin/places.ts';
+import { plätze } from './view/mittendrin/index.ts';
 import { Stage } from './view/stage.ts';
 import { Vorlauf } from './vorlauf.ts';
 
@@ -86,7 +88,9 @@ async function main(): Promise<void> {
   port.open();
   const view = new Session(canvas, shown, port, rig, film, plantTrees(), { seat: (train, out, sight) => stage.rolling.passenger(train, out, sight) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
   eng.scene.add(view.hints.group);
+  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true) }));
   view.on((e) => e.kind === 'ansage' && sound.gong());
+  port.on((e) => e.kind === 'geschehen' && e.on && e.what.mein === 'ruft' && sound.gong());
 
   const prefs = (p: Prefs): void => {
     const calm = p.motion === 'ruhig' || (p.motion === 'system' && reduce.matches);
@@ -133,6 +137,10 @@ async function main(): Promise<void> {
       port.tick();
       shown.advance(world);
     }
+    // Wer noch im Päckchen sitzt oder am Zaun steht, meldet sich in jedem Bild neu.
+    stage.scenery.rider = stage.rolling.winkt = null;
+    stage.sky.mitflug = false;
+    stage.guests.length = 0;
     const f = view.update(dt), w = shown.world;
     aperture = damp(aperture, f.aperture, 4, dt);
     eng.focus = damp(eng.focus, f.focus, f.film ? 30 : 8, dt);
@@ -147,7 +155,8 @@ async function main(): Promise<void> {
     stage.update(w, world, f.look, f.cut);
     eng.render();
     view.drawn();
-    sound.update(eng.camera, f.look);
+    const m = view.mode();
+    sound.update(eng.camera, f.look, m.kind === 'mitfahren' && m.on.startsWith('ort:') ? (m.on as PlaceId) : null);
     ui.frame();
     ui.veil(f.veil);
 

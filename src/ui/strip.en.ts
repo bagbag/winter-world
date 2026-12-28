@@ -7,6 +7,7 @@ export default {
   'Foto': 'Photo',
   'Ton': 'Sound',
   'Pult': 'Desk',
+  'Meins': 'Mine',
   'Überraschung auslösen': 'Set off a surprise',
   'Irgendetwas passiert': 'Something will happen',
   'Stellpult': 'Controls',

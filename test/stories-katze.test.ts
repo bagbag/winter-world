@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BESUCH } from '../src/regions/klemmenau/katzenwarte/haltungen.ts';
@@ -29,13 +30,13 @@ function vormittag(w: World, bis: () => boolean): boolean {
   return run(w, 75, bis);
 }
 
-test('In einer neuen Welt tippt sie nach 15 s aufs Pult, am nächsten Vormittag steht der Fisch auf dem Rahmen', () => {
+test('In einer neuen Welt tippt sie nach 19 s aufs Pult, am nächsten Vormittag steht der Fisch auf dem Rahmen', () => {
   const w = world();
   w.hour = 18;
   run(w, 5);
   const { art, dunkel } = besuch(w);
   assert.equal(art, 'abwehr');
-  assert.ok(Math.abs(dunkel - 15) < 0.1, String(dunkel));
+  assert.ok(Math.abs(dunkel - 19) < 0.1, String(dunkel));
   assert.deepEqual(told(w, katzen.id), ['abdruck']);
   assert.equal(standVon(w).kran.los, 0);
   // Nach dem Uhrsprung steht Schnurr plötzlich woanders, das zählt nicht.

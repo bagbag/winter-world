@@ -5,7 +5,7 @@ import { heightAt } from '../../../world/layout.ts';
 import { BOARD, BOARD_RIM } from '../../../world/table/shapes.ts';
 import type { Scene } from '../../contract.ts';
 import { grid, steps } from '../../flaechen.ts';
-import { neben, profil, züge, type Rand } from '../kante.ts';
+import { auslauf, neben, profil, züge, type Rand } from '../kante.ts';
 import { SCHRAUBEN } from './lage.ts';
 
 /** Umriss der Platine, von Südwest nach Nord und weiter im Uhrzeigersinn: Die Platine liegt rechts. */
@@ -37,7 +37,7 @@ export const platine: Scene = {
       const m = l[l.length >> 1]!.p;
       near(m[0], m[2], (d) => { for (const r of LAGEN) profil(d, l, r, { hart: true, snow: 0 }); }, { until: 90 });
       profil(g, l, SCHNITT, { hart: true, snow: 0 });
-      const n = l.length - 1, k = l.map(({ p }) => wehe(p[0], p[2]));
+      const n = l.length - 1, k = l.map(({ p }) => wehe(p[0], p[2]) * smooth(0, 1, auslauf(p[0], p[2], 14)));
       if (Math.max(...k) < 0.05) continue;
       grid(g, steps(n), steps(5), (i, j) => {
         const v = j / 5, w = k[i]!, raus = (v * 4.4 - 1.5) * w, oben = neben(l[i]!, raus, 0, 0.05, -1.2), unten = neben(l[i]!, raus, 0, 0, 3.7), t = smooth(0.12, 1, v);

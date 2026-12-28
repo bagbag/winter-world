@@ -5,7 +5,7 @@ import { U } from '../../../view/material.ts';
  * Fell aus Schalen: Dieselbe Haut wird mehrmals übereinander gezeichnet, jede Lage weiter außen und lückenhafter.
  * `uLagen` = 0 zeichnet die Haut selbst.
  */
-export type Fell = { readonly haut: THREE.MeshStandardMaterial; readonly haar: THREE.MeshStandardMaterial; /** Ohne Kantenglättung wären einzelne Haare körnig: hier verlaufen die Schalen weich. */ readonly weich: THREE.MeshStandardMaterial; readonly lagen: { value: number }; /** Waagerechte Richtung zur Anlage, von dort kommt der Widerschein */ readonly vorn: { value: THREE.Vector2 }; /** Fern von der Stadt: nachts dunkler, 0…1 */ readonly fern: { value: number } };
+export type Fell = { readonly haut: THREE.MeshStandardMaterial; readonly haar: THREE.MeshStandardMaterial; /** Ohne Kantenglättung wären einzelne Haare körnig: hier verlaufen die Schalen weich. */ readonly weich: THREE.MeshStandardMaterial; readonly lagen: { value: number }; /** Waagerechte Richtung zur Anlage, von dort kommt der Widerschein */ readonly vorn: { value: THREE.Vector2 }; /** Fern von der Stadt: nachts dunkler, 0…1 */ readonly fern: { value: number }; /** Sie sitzt im Dunkeln, nur die Augen sind zu sehen, 0…1 */ readonly dunkel: { value: number }; /** Haare je Länge gegenüber sonst: Ganz nah wirken sie sonst wie Schuppen. */ readonly fein: { value: number } };
 
 const WARM = /* glsl */ `
   vec3 wn = normalize(vWn);
@@ -13,12 +13,12 @@ const WARM = /* glsl */ `
   // Widerschein der Anlage von vorn unten, kühler Saum vom Zimmer
   float schein = clamp(dot(wn.xz, uVorn)*0.55 - wn.y*0.35 + 0.42, 0.0, 1.0);
   float matt = 1.0 - 0.62*uFern*uNight;
-  totalEmissiveRadiance += matt * diffuseColor.rgb * (schein * vec3(1.0,0.70,0.42) * (0.17 + 0.19*uNight) + rand * vec3(0.42,0.46,0.60) * 0.34 + vec3(0.035,0.036,0.042));`;
+  totalEmissiveRadiance += matt * diffuseColor.rgb * (schein * vec3(1.0,0.70,0.42) * (0.17 + 0.16*uFern*uDay + 0.19*uNight) + rand * mix(vec3(0.42,0.46,0.60), vec3(0.34,0.27,0.20), uFern*uDay) * 0.34 * (1.0 + 1.5*uDunkel) + vec3(0.035,0.036,0.042));`;
 
-function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern: Fell['fern'], weich = false): THREE.MeshStandardMaterial {
+function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern: Fell['fern'], dunkel: Fell['dunkel'], fein: Fell['fein'], weich = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: haar ? 1 : 0.82, alphaToCoverage: haar && !weich, transparent: weich, depthWrite: !weich });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uDay: U.uDay, uNight: U.uNight, uLagen: lagen, uVorn: vorn, uFern: fern });
+    Object.assign(s.uniforms, { uDay: U.uDay, uNight: U.uNight, uLagen: lagen, uVorn: vorn, uFern: fern, uDunkel: dunkel, uFein: fein });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aFell; uniform float uLagen; varying vec3 vWn, vHaut; varying float vLage, vLang;')
       .replace(
@@ -38,7 +38,7 @@ function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern:
       .replace(
         '#include <common>',
         `#include <common>
-      uniform float uDay, uNight; uniform vec2 uVorn; uniform float uFern; varying vec3 vWn, vHaut; varying float vLage, vLang;
+      uniform float uDay, uNight; uniform vec2 uVorn; uniform float uFern, uDunkel, uFein; varying vec3 vWn, vHaut; varying float vLage, vLang;
       vec3 h33(vec3 p){ p = fract(p*vec3(0.1031,0.1030,0.0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
       float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
         return mix(mix(mix(h33(i).x,h33(i+vec3(1,0,0)).x,f.x),mix(h33(i+vec3(0,1,0)).x,h33(i+vec3(1,1,0)).x,f.x),f.y),
@@ -47,7 +47,7 @@ function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern:
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-      vec3 q = mat3(0.36,0.48,-0.80, -0.80,0.60,0.0, 0.48,0.64,0.60) * vHaut * 8.4;
+      vec3 q = mat3(0.36,0.48,-0.80, -0.80,0.60,0.0, 0.48,0.64,0.60) * vHaut * 8.4 * uFein;
       q += 0.55*vec3(n3(vHaut*2.3), n3(vHaut*2.3+17.0), n3(vHaut*2.3+31.0));
       float klein = clamp(length(fwidth(q)) * 0.55, 0.0, 1.0);
       float busch = n3(vHaut*1.15)*0.65 + n3(vHaut*2.7)*0.35;
@@ -70,23 +70,23 @@ function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern:
       float tief = mix(${haar ? '0.62 + 0.55*vLage' : '0.60'}, 1.0, haut);
       diffuseColor.rgb *= tief * mix(1.0 + (r.y-0.5)*${haar ? '0.34' : '0.0'}*(1.0-klein) + (busch-0.5)*0.30, 1.0, haut);`,
       )
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${WARM}`);
+      .replace('#include <emissivemap_fragment>', `diffuseColor.rgb *= 1.0 - 0.93*uDunkel;\n#include <emissivemap_fragment>\n${WARM}`);
   };
   m.customProgramCacheKey = () => `katzenfell/${haar}/${weich}`;
   return m;
 }
 export function fell(): Fell {
-  const lagen = { value: 12 }, vorn = { value: new THREE.Vector2(-1, 0) }, fern = { value: 0 };
-  return { haut: material(false, lagen, vorn, fern), haar: material(true, lagen, vorn, fern), weich: material(true, lagen, vorn, fern, true), lagen, vorn, fern };
+  const lagen = { value: 12 }, vorn = { value: new THREE.Vector2(-1, 0) }, fern = { value: 0 }, dunkel = { value: 0 }, fein = { value: 1 };
+  return { haut: material(false, lagen, vorn, fern, dunkel, fein), haar: material(true, lagen, vorn, fern, dunkel, fein), weich: material(true, lagen, vorn, fern, dunkel, fein, true), lagen, vorn, fern, dunkel, fein };
 }
 
 /** Auge: Iris hinter einer Hornhaut, Schlitzpupille, zwei Glanzlichter, Schatten vom Oberlid. */
 export function augenlicht(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uDay: U.uDay, uNight: U.uNight, uWeite: { value: 0.3 }, uLid: { value: 0 }, uBlick: { value: new THREE.Vector2() }, uFern: { value: 0 } },
+    uniforms: { uDay: U.uDay, uNight: U.uNight, uWeite: { value: 0.3 }, uLid: { value: 0 }, uBlick: { value: new THREE.Vector2() }, uFern: { value: 0 }, uDunkel: { value: 0 } },
     vertexShader: 'varying vec3 vP, vN, vV, vW; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=normalize(mat3(modelMatrix)*normal); vec4 m=viewMatrix*w; vV=-m.xyz; gl_Position=projectionMatrix*m; }',
     fragmentShader: /* glsl */ `
-      uniform float uDay, uNight, uWeite, uLid, uFern; uniform vec2 uBlick; varying vec3 vP, vN, vV, vW;
+      uniform float uDay, uNight, uWeite, uLid, uFern, uDunkel; uniform vec2 uBlick; varying vec3 vP, vN, vV, vW;
       float h1(float x){ return fract(sin(x*91.7)*4375.5); }
       void main(){
         vec3 n = normalize(vN), v = normalize(vV);
@@ -105,7 +105,7 @@ export function augenlicht(): THREE.ShaderMaterial {
         if (vP.z < 0.0) c = vec3(0.03,0.015,0.01);
         // Schatten des Oberlids
         c *= 1.0 - 0.6*smoothstep(0.05,0.75,vP.y + uLid*0.6);
-        float hell = 0.40 + 0.5*uDay + (0.12 + 1.1*uFern*smoothstep(0.86,0.5,r))*uNight;
+        float hell = 0.40 + 0.5*uDay + (0.12 + 1.1*uFern*smoothstep(0.86,0.5,r))*uNight + 0.9*uDunkel*smoothstep(0.86,0.5,r);
         vec3 R = reflect(-v, n);
         float g1 = smoothstep(0.955,0.985,dot(R, normalize(vec3(-0.38,0.62,0.70))));
         float g2 = smoothstep(0.985,0.997,dot(R, normalize(vec3(0.45,-0.30,0.85))));

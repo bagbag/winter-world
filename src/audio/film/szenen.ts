@@ -25,6 +25,10 @@ export type Szene = {
   readonly schnitt?: true;
   /** Musik des Karussells und der Chor. Beide laufen über Schnitte weiter. */
   readonly karussell?: Lauf;
+  /** Der Vogelschwarm fliegt hörbar auf. */
+  readonly vögel?: boolean;
+  /** Der Zug kommt gerade erst an den Bahnsteig. */
+  readonly einfahrt?: boolean;
   readonly chor?: Lauf;
   readonly schnurren?: number;
   /** Einmal, wenn das Bild aufgeht */

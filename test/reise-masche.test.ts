@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { placed, start, until } from './reise-welt.ts';

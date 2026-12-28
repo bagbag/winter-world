@@ -10,6 +10,7 @@ import { sound as see } from './see/sound.ts';
 import { sound as seilbahnPiste } from './seilbahn-piste/sound.ts';
 import { sound as sternwarte } from './sternwarte/sound.ts';
 import { sound as tischrand } from './tischrand/sound.ts';
+import { sound as werkstatt } from './werkstatt/sound.ts';
 import { sound as westwald } from './westwald/sound.ts';
 
 export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
@@ -24,5 +25,6 @@ export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
   'stadt/seilbahn-piste': seilbahnPiste,
   'stadt/sternwarte': sternwarte,
   'stadt/tischrand': tischrand,
+  'stadt/werkstatt': werkstatt,
   'stadt/westwald': westwald,
 };

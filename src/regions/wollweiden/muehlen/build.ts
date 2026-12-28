@@ -3,7 +3,7 @@ import type { Scene } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { place } from '../../place.ts';
 import { placeRaum } from '../raum.ts';
-import { RUHE, advance, muehlen, type MuehlenState } from './index.ts';
+import { RUHE, advance, muehlen, tempo, type MuehlenState } from './index.ts';
 import { rutsche } from './mahlen.ts';
 
 /** Die Mühlen am Tisch. Den Sack auf Rutschs Rutsche schickt Wanda; Mehlvorrat und Post stehen still, bis die Simulation sie führt. */
@@ -17,7 +17,7 @@ export const scene: Scene = {
     return {
       update: (w, dt) => {
         const { wind } = w.weather;
-        turn = advance(turn, wind, dt);
+        turn = advance(turn, tempo(w), dt);
         const slide = rutsche(w).sack;
         for (const p of placed) p.pose({ ...RUHE, turn, wind, slide });
       },

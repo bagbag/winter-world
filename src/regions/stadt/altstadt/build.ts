@@ -9,7 +9,7 @@ import type { Draw, Eye, Scene } from '../../contract.ts';
 import { WARM } from '../farben.ts';
 import { atlas, glasMaterial, schein } from './fenster.ts';
 import { PLÄTZE, einrichtung, gemeinde, gestühl, hülle, raumplan, schmuck } from './innen.ts';
-import { FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
+import { CHOR, FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
 import { BITTE, BRUNNEN, BÄLLE, HOF, LATERNEN, TAFEL, hofGrund, hofNah, laterne, platzGrund, platzNah, schneeball } from './platz.ts';
 import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, SCHLAG, TAUBEN, flügel, glocke, hahn, klöppel, schwinge, taube, zeiger, zugFest, zugSeil } from './turm.ts';
 
@@ -78,7 +78,9 @@ export const scene: Scene = {
     innen.add(scheiben(drinnen, -1));
     let glanz = 0, dunkel = 0, offen = 0, leute = 0, zettel = '';
     /* Raum. Er steht nur im Bild, solange man durch die Tür hineinsieht. */
-    const einsehbar = (e: Eye): boolean => offen > 0.01 && e.z > ORT.z + SCHIFF.z1 && Math.hypot(e.x - ORT.x, e.y - 3, e.z - ORT.z) < EINBLICK;
+    /** Die Kamera sitzt selbst in der Kirche. */
+    const drinnenSitzt = (e: Eye): boolean => Math.abs(e.x - ORT.x) < SCHIFF.w && e.z > ORT.z + CHOR.z - CHOR.r && e.z < ORT.z + SCHIFF.z1 && e.y < SCHIFF.traufe;
+    const einsehbar = (e: Eye): boolean => drinnenSitzt(e) || (offen > 0.01 && e.z > ORT.z + SCHIFF.z1 && Math.hypot(e.x - ORT.x, e.y - 3, e.z - ORT.z) < EINBLICK);
     const drin = site.interior(raumplan([ORT.x, 0, ORT.z], Q, { kerzen: () => glanz, strom: () => (leute || glanz > 0.3 ? 1 : 0) * glanz, tür: () => offen }));
     for (const draw of [hülle, einrichtung, schmuck, gestühl]) site.near(ORT.x, ORT.z, drin((h) => h.at(ORT.x, 0, ORT.z, 0, () => draw(h))), { seen: einsehbar });
     const sitz = new Geo();

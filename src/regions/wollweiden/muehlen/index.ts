@@ -15,7 +15,7 @@ export { FADEN, faden } from './knaeuel.ts';
 export { BERTH, loadPath } from './mehlsteg.ts';
 export { KURBEL } from './ratsch.ts';
 export { slidePath } from './rutsch.ts';
-export { RUHE, advance, pace, type MuehlenState } from './zustand.ts';
+export { RUHE, advance, tempo, type MuehlenState } from './zustand.ts';
 export { sackkarren };
 
 /** Lage in Tischkoordinaten: x, z, Drehung. `y` fehlt, wo das Modell auf dem Gelände steht. */

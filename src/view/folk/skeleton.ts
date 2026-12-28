@@ -197,7 +197,8 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
   }
   // Der Saum hängt beim Gehen fast ruhig, liegt im Sitzen auf und wird nur so weit, wie das vordere Knie es verlangt.
   const slope = mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, cs = Math.cos(slope), sn = Math.sin(slope);
-  turn(L, -slope, 0, 0);
+  // Wer sich tief bückt, dem steht der Saum hinten hoch.
+  turn(L, Math.max(0, g(J.lean) - 0.6) * 1.25 - slope, 0, 0);
   move(p, Rh, 0, 0, 0, ph);
   T.set(L);
   // Je höher das Knie und je schmaler die Figur, desto enger ist dort der Mantel. Es sitzt außen, also wird er auch breiter. Im Sitzen liegt er auf und braucht beides nicht.

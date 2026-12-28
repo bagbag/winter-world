@@ -121,6 +121,7 @@ const windup = (kasten: string, G: number, GD: number, name: string, size: numbe
   },
   pools: [{ z: 5.2, r: 5.2, power: 0.85, kind: 'vorn' }, { z: 0, r: 3.2, power: 0.3, kind: 'warm' }],
   eye: { x: 0.36, y: 2.03, z: 0.42 },
+  winke: { x: -0.78, y: 1.8, z: 0.5 },
 });
 export const parcelLoco = windup('elok/kasten', 0x2f7550, 0x245a3f, 'PÄCKCHENZUG', 0.14, 'E-24');
 export const fridayLoco = windup('freitag/kasten', 0x33638f, 0x264b6d, 'KURZER FREITAG', 0.12, 'F-5');
@@ -217,6 +218,7 @@ export const railbus: Look = (() => {
     seats: { at: seats, y: 1.12 },
     cabin: coachCabin({ half: h, round: RR, windows: wins, seats, door: h - 0.72 }, brummerStil((g) => desk(g, 1.3, h - 0.24, 1.0))),
     eye: { x: 0.26, y: 1.84, z: h - 0.52 },
+    winke: { x: -W / 2, y: SILL + 0.08, z: h - 0.72 },
   };
 })();
 

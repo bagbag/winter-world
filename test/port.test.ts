@@ -1,4 +1,6 @@
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
+import { platscher } from '../src/regions/harzmeer/platsch.ts';
 import { test } from 'node:test';
 import { DOORS } from '../src/advent.ts';
 import { Shown } from '../src/shown.ts';
@@ -153,6 +155,17 @@ test('ein Schneeball neben jemanden, der steht, trifft und bringt ihn zum Lachen
   w.on((kind, n) => void (kind === 'schneeball' && w.people.list.some((q) => q.id === n && Math.hypot(q.x - at.x, q.z - at.z) < 6) && hit.push(n)));
   run(1);
   assert.deepEqual(hit, [p.id]);
+});
+
+test('Ein Schneeball ins Harzmeer platscht an der Oberfläche, nicht am Grund', () => {
+  const { w, port, run, touched } = make();
+  w.viewer.look({ x: 60, y: 8, z: 124 }, { x: 60, z: 112 }, true);
+  touched.length = 0;
+  assert.ok(port.ask({ kind: 'werfen', at: { x: 60, y: -7.2, z: 112 }, on: null }).text);
+  run(1);
+  assert.deepEqual(touched, ['platsch']);
+  const [x, z] = platscher(w).at(-1)!.at;
+  assert.ok(x === 60 && z > 112.5 && z < 114, `${x}/${z}`);
 });
 
 test('Wo hinter einem Ort ein Haus steht, klopft es', () => {

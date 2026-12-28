@@ -1,16 +1,18 @@
+import { Events } from './events.ts';
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Glimpse, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, RegionId, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
+  Answer, Ask, Atlas, Clock, DoorView, Glimpse, Framing, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, RegionId, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
 import { griffe } from '../regions/all-griffe.ts';
 import { jetzt } from '../regions/all-jetzt.ts';
+import { imMeer, platschen } from '../regions/harzmeer/platsch.ts';
 import { PUNKTE } from '../regions/gipsgebirge/reissverschlussbahn/masse.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
 import { LINK_IN, LINK_OUT, QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
-import { FARBEN, KEKS } from '../world/fundstuecke.ts';
+import { FARBEN, HOCKERBLICK, KEKS, PINSEL } from '../world/fundstuecke.ts';
 import { TABLE, boundsOf, regionAt, regionId } from '../world/table/regions.ts';
 import { landRoads, ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
@@ -28,7 +30,7 @@ import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
 import { HOME } from './visit.ts';
 import { DAY_SECONDS, type World } from './world.ts';
-import type { Elf } from './workshop.ts';
+import { muetze, type Elf } from './workshop.ts';
 
 /** Was ein Eingriff zeigt und hören lässt. Die Welt selbst bleibt ohne Browser lauffähig. */
 export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void };
@@ -66,7 +68,10 @@ const rim = (levers: Spot): Place[] => ([
   ['schaltpult', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', levers.x, levers.y, levers.z, -Math.PI / 2, 1.15],
   ['keks', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS.x, KEKS.y, KEKS.z, 0, 0.4],
   ['farben', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', FARBEN.x, FARBEN.y, FARBEN.z, 0, 0.4],
-] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: id === 'schaltpult' ? 'region:stadt' : 'region:harzmeer', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: 24 }, rank: 2 }));
+  // Vom Meer aus gesehen: Wer nach dem Pinsel angelt, sitzt davor.
+  ['pinsel', 'Pinsel', 'Für Dachziegel zu grob, für den Himmel zu fein.', 'schild', PINSEL.x, PINSEL.y, PINSEL.z, Math.PI, 0.35],
+  ['hocker', 'Hocker', 'Steht immer an der linken Kante. Warm ist er oft auch.', 'schild', HOCKERBLICK.x, HOCKERBLICK.y, HOCKERBLICK.z, Math.PI / 2, 0.24],
+] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: id === 'schaltpult' ? 'region:stadt' : id === 'hocker' ? 'region:streichholzwald' : 'region:harzmeer', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: id === 'hocker' ? 44 : id === 'keks' || id === 'pinsel' ? 36 : 24 }, rank: 2 }));
 
 const line = (p: Path, step = 3): XZ[] => {
   const o = pose(), n = Math.ceil(p.len / step);
@@ -260,9 +265,9 @@ export class SimPort implements WorldPort {
     this.now.warp = null;
   }
   private current(): Happening[] {
-    const w = this.w, happening = ({ id, text, at, weight }: Omit<Happening, 'region'>): Happening => {
+    const w = this.w, happening = ({ id, text, at, weight, mein }: Omit<Happening, 'region'>): Happening => {
       const place = this.atlas.places.find((p) => p.id === at), [x, z] = this.locate(at)!;
-      return { id, text, at, weight, region: place?.region ?? regionId(regionAt(x, z)) };
+      return { id, text, at, weight, ...(mein && { mein }), region: place?.region ?? regionId(regionAt(x, z)) };
     };
     // Den Ort des Stromausfalls gibt es nur als Person. Alles andere melden die Gegenden selbst.
     const strom = w.power.out ? [happening({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 })] : [];
@@ -339,8 +344,8 @@ export class SimPort implements WorldPort {
     const b = this.now.bodies.get(id);
     if (!b) return null;
     if (b.kind === 'wichtel') {
-      const e = b.it, hue = `#${portrait(outfitOf(e.name, { elf: true })).hat.slice(1)}`;
-      return { id, number: 501 + e.id, name: e.name, look: { form: 'wichtel', coat: hsl(e.hue, 0.52, 0.42), hat: hue }, role: e.job, now: e.note || e.job, says: null, where: { kind: 'draußen', place: 'ort:werkstatt' }, plan: [], ties: [], story: null };
+      const e = b.it;
+      return { id, number: 501 + e.id, name: e.name, look: { form: 'wichtel', coat: hsl(e.hue, 0.52, 0.42), hat: hsl(...muetze(e)) }, role: e.job, now: e.note || e.job, says: null, where: { kind: 'draußen', place: 'ort:werkstatt' }, plan: [], ties: [], story: null };
     }
     const p = b.it, where = this.where(p);
     return {
@@ -349,7 +354,7 @@ export class SimPort implements WorldPort {
     };
   }
   private look(p: Person): Look {
-    const l = portrait(outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }));
+    const l = portrait(outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }), p === this.w.people.hat?.p);
     return p.kind === 'fuchs' ? { ...l, form: 'fuchs', coat: '#c4622d' } : l;
   }
   private role(p: Person): string {
@@ -392,6 +397,15 @@ export class SimPort implements WorldPort {
     return id.startsWith('fahrzeug:auto-') ? (this.w.traffic.cars[Number(id.slice(14))] ?? null) : null;
   }
   vehicle(id: VehicleId): VehicleView | null {
+    if (id === 'fahrzeug:geschenk') {
+      const now = this.w.workshop.wunsch.unterwegs;
+      return now ? { id, name: 'Dein Geschenk', sign: 'geschenk', now, rideable: false, aboard: [] } : null;
+    }
+    if (id === 'fahrzeug:ballon') {
+      const { hour } = this.w;
+      if (!Events.balloon(hour).on) return null;
+      return { id, name: 'Heißluftballon', sign: 'ballon', now: hour < 8.2 ? 'heizt ein, gleich geht es hinauf' : hour < 9.3 ? 'steigt auf' : hour < 15.7 ? 'schwebt über der Stadt' : 'sinkt langsam zur Landung', rideable: false, aboard: [] };
+    }
     const t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined, c = this.car(id);
     const r = this.ringTrain(id), aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
     if (r) {
@@ -400,7 +414,12 @@ export class SimPort implements WorldPort {
       return { id, name: v.name, sign: 'zug', now: halt ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard };
     }
     if (!t && !c) return null;
-    return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: false, aboard };
+    return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: !!c!.tour, aboard };
+  }
+  /** Haus, vor dem das Geschenk eines Kindes angekommen ist, mit Blick auf die Tür; null, solange es reist */
+  geschenkDaheim(): { readonly place: PlaceId; readonly at: Spot; readonly framing: Framing } | null {
+    const { gift, daheim } = this.w.workshop.wunsch, h = daheim && houses[daheim.house]!;
+    return gift || !h ? null : { place: housePlace(h), at: { x: h.door[0], y: h.y + 1.3, z: h.door[1] }, framing: { yaw: h.ry, pitch: 0.2, height: 3.4 } };
   }
   place(id: PlaceId): PlaceView | null {
     const p = this.atlas.places.find((q) => q.id === id), h = this.homes.get(id), l = this.w.people.list;
@@ -408,7 +427,8 @@ export class SimPort implements WorldPort {
     if (h && !landmark.has(h)) return { id, now: this.house(h), here: l.filter((q) => this.behind(q) === id).map((q) => this.idOf(q)) };
     const r = Math.max(7, p.framing.height * 0.35);
     const here = (id === 'ort:werkstatt' ? this.w.workshop.elves.filter((e) => e.visible) : l.filter((q) => (this.behind(q) === id || (q.visible && Math.hypot(q.x - p.at.x, q.z - p.at.z) < r)))).slice(0, 12).map((q) => this.idOf(q));
-    const now = id === 'ort:schneemann' ? `Zurzeit ${(1 + this.w.people.snowman * 5.2).toFixed(1).replace('.', ',')} Einheiten hoch.` : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : 'Gerade niemand da.';
+    const { snowman, hat } = this.w.people, tall = (1 + snowman * 5.2).toFixed(1).replace('.', ',');
+    const now = id === 'ort:schneemann' ? (hat ? `Zurzeit ${tall} Einheiten hoch. Der obere Hut ist geliehen und gehört ${hat.p.name}.` : `Zurzeit ${tall} Einheiten hoch.`) : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : 'Gerade niemand da.';
     return { id, now, here };
   }
   private house(h: House): string {
@@ -432,6 +452,11 @@ export class SimPort implements WorldPort {
       const w = b.it.visible ? null : this.where(b.it);
       return w?.kind === 'haus' ? this.spot(w.place) : w?.kind === 'fahrzeug' ? this.spot(w.vehicle) : { x: b.it.x, y: b.it.y + 0.6, z: b.it.z };
     }
+    if (ref === 'fahrzeug:geschenk') return this.w.workshop.wunsch.ort;
+    if (ref === 'fahrzeug:ballon') {
+      const { x, y, z } = Events.balloon(this.w.hour);
+      return { x, y: y + 3.5, z };
+    }
     if (ref.startsWith('fahrzeug:zug-')) {
       const t = this.w.rail.trains[Number(ref.slice(13))];
       if (!t) return null;
@@ -451,7 +476,8 @@ export class SimPort implements WorldPort {
     return (this.atlas.places.find((p) => p.id === ref) ?? this.atlas.things.find((t) => t.id === ref) ?? this.atlas.regions.find((r) => r.id === ref))?.at ?? null;
   }
   locate(ref: Ref): XZ | null {
-    const s = this.spot(ref);
+    // Reist gerade kein eigenes Geschenk, gilt der Ort, an dem es beginnt.
+    const s = this.spot(ref) ?? (ref === 'fahrzeug:geschenk' ? this.spot('ding:wunschrad') : null);
     return s && [s.x, s.z];
   }
   trains(): readonly TrainDot[] {
@@ -470,7 +496,7 @@ export class SimPort implements WorldPort {
     return t.cars.map((_, k) => (this.w.rail.carPose(t, k, this.o), { x: this.o.x, y: 1.2, z: this.o.z }));
   }
   vehicles(): VehicleId[] {
-    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.trains.map(({ v }) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
+    return [...(this.w.workshop.wunsch.gift ? ['fahrzeug:geschenk' as const] : []), ...(Events.balloon(this.w.hour).on ? ['fahrzeug:ballon' as const] : []), ...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.trains.map(({ v }) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
   }
   busy(region: RegionId): Glimpse {
     const { people } = this.w, rank = { helfen: 3, feiern: 3, spielen: 2, schauen: 1, kaufen: 1, essen: 1, sitzen: 0 }, key = region.slice(7);
@@ -554,14 +580,18 @@ export class SimPort implements WorldPort {
   }
   private throwAt(ground: Spot, on: Ref | null): Answer {
     const b = on ? this.now.bodies.get(on as PersonId) : undefined, foe = b?.kind === 'mensch' && b.it.visible ? b.it : null;
-    const at = foe ? { x: foe.x, y: foe.y + 0.5, z: foe.z } : ground;
-    const v = this.w.viewer, dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
+    const v = this.w.viewer, nass = !foe && imMeer(ground);
+    // Der Blick geht bis auf den Meeresgrund. Der Ball bleibt an der Oberfläche.
+    const tiefer = nass && v.y > SEA.level ? (SEA.level - ground.y) / (v.y - ground.y) : 0;
+    const at = foe ? { x: foe.x, y: foe.y + 0.5, z: foe.z } : { x: ground.x + (v.x - ground.x) * tiefer, y: ground.y + (v.y - ground.y) * tiefer, z: ground.z + (v.z - ground.z) * tiefer };
+    const dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
     this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: foe });
     this.after(t, () => {
-      this.fx.touch('schneeball', at);
+      this.fx.touch(nass ? 'platsch' : 'schneeball', at);
       this.fx.puff({ x: at.x, y: at.y + 0.1, z: at.z });
     });
-    return { ok: true, when: 'sofort' };
+    const text = nass ? platschen(this.w, at, this.w.time + t) : undefined;
+    return { ok: true, when: 'sofort', ...(text !== undefined && { text }) };
   }
   private knock(id: PlaceId): Answer {
     const h = this.homes.get(id);

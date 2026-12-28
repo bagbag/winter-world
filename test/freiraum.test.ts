@@ -6,6 +6,7 @@ import type { RegionScene } from '../src/regions/contract.ts';
 import { areal, entlang, teile, treffer, world, type Probe, type Teil } from './freiraum-welt.ts';
 
 const { pose } = await import('../src/core/path.ts');
+const { tight } = await import('../src/sim/people.ts');
 const { plots } = await import('../src/regions/all-plots.ts');
 const { TrackView } = await import('../src/view/rolling/trackwork.ts');
 const { Geo } = await import('../src/view/geo.ts');
@@ -64,6 +65,16 @@ bahn('Gleis Südbogen', LINK_OUT.path, ZUG);
 for (const l of lanes) bahn(`Straße ${l.edge.id}`, l.path, AUTO);
 for (const { id, path } of landRoads) for (const s of [1.2, -1.2]) bahn(`Straße ${id}`, path.offset(s, 0, path.len), AUTO);
 
+/** Wo die Leute rechts neben der Mitte gehen. Geprüft wird es an Laternen, Brücke und allem anderen an den Straßen der Stadt; Buden und Zäune darf man streifen. */
+const daneben: Probe[] = [];
+for (const n of walk) for (const l of n.links) for (let i = 1; i < l.pts.length; i++) for (const k of [0.18, 0.32, 0.46]) {
+  if (tight(l.pts, i, k)) continue;
+  for (const { x, z, dx, dz } of entlang([l.pts[i - 1]!, l.pts[i]!], 0.25)) {
+    const px = x - dz * k, pz = z + dx * k, y = Math.max(...[-0.45, 0, 0.45].map((u) => floorAt(px + dx * u, pz + dz * u)));
+    daneben.push({ was: `Rand von Weg ${name.get(n.id) ?? n.id} nach ${name.get(l.to) ?? l.to}`, x: px, z: pz, dx, dz, y0: y + KNIE, y1: y + KOPF, l: MITTE, w: MITTE });
+  }
+}
+
 /** Ein Fund je Stelle, Verursacher und Weg */
 function funde(liste: readonly Teil[], wo = proben): { readonly x: number; readonly z: number; readonly text: string }[] {
   const out: { x: number; z: number; key: string; text: string }[] = [];
@@ -89,6 +100,11 @@ for (const region of new Set(plots.map((p) => p.id.split('/')[0]!))) test(`${reg
   const alle = funde(liste), erlaubt = AUSNAHMEN.filter(([r]) => r === region), trifft = (a: (typeof AUSNAHMEN)[number], f: { x: number; z: number }): boolean => Math.hypot(a[1] - f.x, a[2] - f.z) < UM;
   assert.deepEqual(alle.filter((f) => !erlaubt.some((a) => trifft(a, f))).map((f) => f.text), []);
   assert.deepEqual(erlaubt.filter((a) => !alle.some((f) => trifft(a, f))).map(([, x, z, was]) => `${was} bei ${x}/${z}`), [], 'Diese Ausnahmen braucht niemand mehr');
+});
+
+test('An den Straßen der Stadt läuft auch neben der Wegmitte niemand durch etwas hindurch', async () => {
+  const { scene } = await import('../src/regions/stadt/build.ts');
+  assert.deepEqual(funde(areal('stadt', scene), daneben).map((f) => f.text), []);
 });
 
 test('Schranken, Signale und Kreuze stehen frei', () => {

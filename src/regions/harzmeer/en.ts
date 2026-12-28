@@ -12,5 +12,5 @@ export default {
   'bis hier': 'up to here',
 
   /* ------------------------------------------------------- Nie gezeigt: Bauteile */
-  'Nussschale': null, 'Mehlkahn': null, 'Zollstockglied {0}': null, 'Brückenbein': null, 'Brückenkopf': null, 'Kailaterne': null, 'Papiermöwe': null, 'Eisstielsteg': null, 'Inselanleger': null, 'YXZ': null, 'Bis hier': null, 'Luftblase': null,
+  'Nussschale': null, 'Mehlkahn': null, 'Zollstockglied {0}': null, 'Brückenbein': null, 'Brückenkopf': null, 'Kailaterne': null, 'Papiermöwe': null, 'Holzfisch': null, 'Anglerboot': null, 'Eisschieber': null, 'Eisstielsteg': null, 'Inselanleger': null, 'YXZ': null, 'Bis hier': null, 'Luftblase': null,
 } satisfies Texte;

@@ -8,7 +8,7 @@ export const griffe: Griffe = {
     sekunden: 3, weit: 30,
     nein: (w) => (katze(w) >= 0 ? 'Psst. Erst wenn die Katze wieder weg ist.' : null),
     tut: (w) => { w.power.failed[EIGEN] = true; },
-    sagt: (_, { mal }) => (mal > 2 ? 'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.' : mal > 1 ? 'Klack! Dunkler wird es nicht. Ohmke kommt gleich.' : 'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.'),
+    sagt: (w, { mal }) => (mal > 2 ? 'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.' : mal > 1 ? 'Klack! Dunkler wird es nicht. Ohmke kommt gleich.' : w.power.level[EIGEN]! < 0.5 ? 'Klack. Es ist schon dunkel. Ohmke ist unterwegs.' : 'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.'),
   },
   [TAKTGEBER]: {
     sekunden: 5, weit: 30,

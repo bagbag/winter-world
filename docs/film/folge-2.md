@@ -30,7 +30,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 1: Haaa … / Aaah … (Bild: Katzennase)
 
-*Filmwelt: 14,4 Uhr, klar und kalt. Die Katze sitzt am Südrand des Tisches (etwa x = 59), dem Nest der Maus genau gegenüber, eine Flocke auf der Nase. Swantjes Boot fährt.* **Dauer 36 s.**
+*Filmwelt: 9,8 Uhr, klar und kalt: Vormittags scheint Swantje die Sonne ins Gesicht. Die Katze sitzt am Südrand des Tisches (x = 98), dem Nest der Maus genau gegenüber, eine Flocke auf der Nase. Swantjes Boot fährt.* **Dauer 36 s.**
 
 **1.1 Eine Nase** · 8 s
 - **Bild:** Riesengroß eine rosa Nase. Darauf eine einzige Schneeflocke.

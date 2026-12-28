@@ -86,6 +86,8 @@ const mark: Record<Stop, { up: number; down: number }> = { tal: { up: 0, down: 0
 const cum = [0];
 for (let i = 1; i < rope.length; i++) cum.push(cum[i - 1]! + Math.hypot(...rope[i]!.map((v, k) => v - rope[i - 1]![k]!)));
 export const CABLE_LEN = cum.at(-1)!;
+/** Weg am Seil bis zu den Halten der Bergfahrt; im Tal beginnt er bei 0. */
+export const HALTE = { mitte: cum[mark.mitte.up]!, gipfel: cum[mark.gipfel.up]! } as const;
 /** Aufhängepunkt am Seil nach Bogenlänge */
 export function ropeAt(s: number): { x: number; y: number; z: number; heading: number } {
   s = ((s % CABLE_LEN) + CABLE_LEN) % CABLE_LEN;

@@ -280,6 +280,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       // Zeitung und Geschichten der Filmwelt sind für das eigene Heft keine Neuigkeit.
       if (memory.sealed()) return;
       if (e.kind === 'zeitung') news = true;
+      else if (e.kind === 'geschehen' && e.on && e.what.mein === 'ruft') slips.say({ icon: 'geschenk', text: `${e.what.text}.`, sec: 12, ...(sel !== e.what.at && { go: e.what.at }) });
       else if (e.kind === 'geschichte') news ||= !!memory.book.met.includes(e.story);
       // Der rote Knopf löst nur Seltenes aus. Was in den Gegenden ohnehin beginnt, soll ihm den Zettel nicht wegnehmen.
       else if (e.kind === 'geschehen' && e.on && performance.now() < surprised && (e.what.region === 'region:stadt' || e.what.weight >= 8)) {
@@ -410,7 +411,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       back.hidden = false; // bleibt für Tastatur und Vorleser erreichbar, nur unsichtbar
       root.dataset.weg = 'ganz';
     }
-    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && m.kind === 'frei');
+    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && (m.kind === 'frei' || m.kind === 'film'));
     if (m.kind === 'begleiten' && isPerson(m.who) && now - followed > 45_000) {
       followed = Infinity;
       memory.add('known', m.who);

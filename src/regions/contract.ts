@@ -1,7 +1,7 @@
 /** Vertrag zwischen Kern, Regionen und Arealen. Nur Typen. */
 import type * as THREE from 'three';
 import type { Cue, Kind, SoundSource, Venue } from '../audio.ts';
-import type { Place, PlaceId, Ref, Thing, ThingId, VehicleId } from '../contract.ts';
+import type { Mein, Place, PlaceId, Ref, Thing, ThingId, VehicleId } from '../contract.ts';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { LineTrain } from '../sim/line.ts';
@@ -140,6 +140,7 @@ export type Jetzt = {
   readonly text: string; readonly at: Ref;
   /** Alltag 2, sehenswert 3, dann steht es auf der ganzen Tafel; ab 4 brennt eine Lampe am Schild der Gegend, ab 5 auch im Pult */
   readonly weight: number;
+  readonly mein?: Mein;
   readonly when: (w: World) => boolean;
 };
 

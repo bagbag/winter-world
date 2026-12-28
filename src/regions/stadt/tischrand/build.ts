@@ -1,9 +1,13 @@
+import * as THREE from 'three';
 import { TAU, smooth } from '../../../core/math.ts';
 import { griff } from '../../../sim/griffe.ts';
 import { SNOWMAN, TWEEZERS, heightAt } from '../../../world/layout.ts';
 import { trägtSchal } from '../../../sim/stories/schal.ts';
 import { Geo } from '../../../view/geo.ts';
 import { matMoving } from '../../../view/material.ts';
+import { outfitOf } from '../../../view/folk/outfit.ts';
+import { hatOf } from '../../../view/folk/wardrobe.ts';
+import { FLIGHT, type Person } from '../../../sim/people.ts';
 import type { Scene } from '../../contract.ts';
 import { amDing, amSchneemann } from './schal.ts';
 import { snowman } from './schneemann.ts';
@@ -50,8 +54,13 @@ export const scene: Scene = {
     const schal = wool.mesh(matMoving);
     man.add(schal);
     großes.add(ding);
+    // Der geliehene Hut wächst nicht mit: Er bleibt so groß, wie er seinem Besitzer passt.
+    const group = new THREE.Group(), lent = new THREE.Mesh(hatOf(outfitOf(site.world.people.eilig.name)), matMoving);
+    lent.castShadow = lent.receiveShadow = true;
+    group.add(man, lent);
+    let owner: Person | null = null;
     return {
-      group: man,
+      group,
       update: (w, _dt, eye) => {
         const { tipps } = griff(w, 'ding:großesding'), ruhe = eye.calm ? 0.3 : 1;
         let zittern = 0, auf = 0, hoch = 0, dreh = 0;
@@ -73,6 +82,21 @@ export const scene: Scene = {
         const k = 0.35 + w.people.snowman * 2.3;
         man.position.set(SNOWMAN[0], heightAt(...SNOWMAN) - 0.08 * k, SNOWMAN[1]);
         man.scale.setScalar(k);
+        const hat = w.people.hat;
+        lent.visible = !!hat;
+        if (!hat) return;
+        const p = hat.p;
+        if (owner !== p) {
+          owner = p;
+          lent.geometry.dispose();
+          lent.geometry = hatOf(outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }));
+        }
+        // 0 auf dem Kopf des Besitzers, 1 auf dem Zylinder; dazwischen im Bogen
+        const t = hat.down !== null ? 1 - (w.time - hat.down) / FLIGHT : hat.up !== null ? (w.time - hat.up) / FLIGHT : 1, u = Math.min(1, Math.max(0, t));
+        const top = man.position.y + 2.56 * k + 0.06 * p.size, head = p.y + 1.076 * p.size;
+        lent.position.set(p.x + (SNOWMAN[0] - p.x) * u, head + (top - head) * u + Math.sin(u * Math.PI) * 0.7, p.z + (SNOWMAN[1] - p.z) * u);
+        lent.rotation.set(0, (1 - u) * 9 - 0.15, 0.2 * u);
+        lent.scale.setScalar(p.size);
       },
     };
   },

@@ -53,9 +53,9 @@ for (const [name, blick] of Object.entries({ TISCH, MARKT, MEER }))
       const l = lauf(welt(hour, 20), 3, blick), was = `${name} ab ${hour} Uhr`;
       assert.ok(l[0]!.t >= 60 && l[0]!.t <= 180, `${was}: das erste nach ${l[0]!.t.toFixed(0)} s`);
       const lücken = l.slice(1).map((m, i) => m.t - l[i]!.t);
-      // Nachts und vormittags gibt es noch wenig zu wählen. Mit jedem neuen Moment gehören beide Grenzen gesenkt, Ziel sind 330 s ohne Ausnahme.
-      assert.ok(Math.max(...lücken) <= 540, `${was}: ${Math.max(...lücken).toFixed(0)} s ohne etwas`);
-      assert.ok(lücken.filter((s) => s > 330).length <= lücken.length * 0.1, `${was}: zu oft länger als 330 s`);
+      // Ein Schneesturm hält den Takt gut 80 s an, ist aber selbst sehenswert.
+      assert.ok(Math.max(...lücken) <= 430, `${was}: ${Math.max(...lücken).toFixed(0)} s ohne etwas`);
+      assert.ok(lücken.filter((s) => s > 330).length <= lücken.length * 0.05, `${was}: zu oft länger als 330 s`);
       assert.ok(Math.min(...lücken) >= 140, `${was}: nach ${Math.min(...lücken).toFixed(0)} s schon das Nächste`);
       const mittel = lücken.reduce((a, b) => a + b) / lücken.length;
       assert.ok(mittel >= 150 && mittel <= 230, `${was}: im Mittel ${mittel.toFixed(0)} s`);

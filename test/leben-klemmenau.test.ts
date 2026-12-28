@@ -38,7 +38,7 @@ const wer = (w: World, name: string): Person => w.people.list.find((p) => p.name
 test('Am Vormittag sind Werk und Warte besetzt, in der Siedlung fließt Strom', () => {
   for (const start of [6, 8.5]) {
     const w = welt(start), gesehen = new Set<string>(), eigene = w.people.list.filter((p) => p.circle.region === 'klemmenau');
-    assert.equal(eigene.length, 14);
+    assert.equal(eigene.length, 17);
     lauf(w, 12 - w.hour, () => eigene.forEach((p) => {
       if (p.aim && w.people.visits.at(p.aim).includes(p)) gesehen.add(p.aim);
       // Drüben bleibt drüben: Den Ring überquert niemand.

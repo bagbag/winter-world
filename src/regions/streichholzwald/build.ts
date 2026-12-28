@@ -1,5 +1,6 @@
 import { heightAt } from '../../world/layout.ts';
 import type { Draw, RegionScene } from '../contract.ts';
+import { scene as baumschule } from './baumschule/build.ts';
 import { scene as feuerwache } from './feuerwache/build.ts';
 import { scene as kalterOfen } from './kalter-ofen/build.ts';
 import { abgebrannt, muetzenleine, warnschild } from './kleinteile.ts';
@@ -19,6 +20,6 @@ export const scene: RegionScene = {
     return land.build(site);
   },
   districts: {
-    'streichholzwald/saegewerk': saegewerk, 'streichholzwald/feuerwache': feuerwache, 'streichholzwald/kalter-ofen': kalterOfen, 'streichholzwald/kragenknopf': kragenknopf,
+    'streichholzwald/saegewerk': saegewerk, 'streichholzwald/baumschule': baumschule, 'streichholzwald/feuerwache': feuerwache, 'streichholzwald/kalter-ofen': kalterOfen, 'streichholzwald/kragenknopf': kragenknopf,
   },
 };

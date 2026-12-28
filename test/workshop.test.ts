@@ -6,6 +6,8 @@ import { run } from './workshop-welt.ts';
 
 test('Eingriffe wirken sichtbar und vertragen Dauerklicken', () => {
   const w = new World();
+  // Vormittags, damit die tägliche Kakaopause nicht dazwischenkommt
+  w.hour = 9;
   const heard = new Set<string>();
   w.on((k) => heard.add(k));
   w.step(STEP);

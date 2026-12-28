@@ -19,7 +19,7 @@ Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Hand
 
 ## Prüfen
 
-Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens acht Läufe zugleich, davon vier mit Browser, je höchstens 10 Sekunden Rechenzeit (Tests, die ganze Tage simulieren, 25), Browser nur ohne Fenster (headless).**
+Alles Rechenintensive läuft über eine Platzvergabe, damit der Rechner benutzbar bleibt: **höchstens zwölf Läufe zugleich, davon vier mit Browser, je höchstens 10 Sekunden Rechenzeit (Tests, die ganze Tage simulieren, 25), Browser nur ohne Fenster (headless).**
 
 ```sh
 npm run -s browser -- node --test test/budget.test.ts   # eine Testdatei

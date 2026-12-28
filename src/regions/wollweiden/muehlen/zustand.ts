@@ -1,4 +1,6 @@
 import { clamp, smooth } from '../../../core/math.ts';
+import type { World } from '../../../sim/world.ts';
+import { NACHHALL, seitMäh } from '../land/miene.ts';
 
 /** Was die Ansicht der Mühlen wissen muss. Alles kommt aus der Simulation. */
 export type MuehlenState = {
@@ -26,19 +28,22 @@ export const RUHE: MuehlenState = { turn: [0, 0, 0], wind: 0.15, stock: 0.6, pie
 
 /** Eigenes Tempo je Mühle in rad je Sekunde bei klarem Wetter: hastig, gleichmäßig, träge. */
 const PACE = [1.15, 0.62, 0.34] as const, STORM = [6.2, 3.6, 2] as const;
-/** Bei Flaute schiebt Wanda Ratsch von Hand: eine Runde in 24 Sekunden. */
-const BY_HAND = Math.PI / 12;
 /** Drehtempo aus dem Wind. Unter 0,12 steht alles, ab 0,15 (klar) läuft es gemächlich. */
-export function pace(wind: number, byHand = false): [number, number, number] {
+export function pace(wind: number): [number, number, number] {
   const go = smooth(0.12, 0.15, wind), k = clamp((wind - 0.15) / 0.85);
-  const v = PACE.map((p, i) => go * (p + (STORM[i]! - p) * k)) as [number, number, number];
-  if (byHand) v[1] = Math.max(v[1], BY_HAND);
-  return v;
+  return PACE.map((p, i) => go * (p + (STORM[i]! - p) * k)) as [number, number, number];
+}
+/** Mäht der hohe Hügel, macht das Wind: Er erreicht erst Ritsch, dann Ratsch, dann Rutsch. Ein Mäh lang gibt es Sturm. */
+const BÖE = [1.1, 1.8, 2.5] as const;
+/** Drehtempo aller drei gerade jetzt, für Bild und Ton */
+export function tempo(w: World): [number, number, number] {
+  const mähs = seitMäh(w), v = pace(w.weather.wind);
+  return v.map((p, i) => {
+    const böe = Math.max(...mähs.map((t) => (t > NACHHALL ? 0 : smooth(0, 0.9, t - BÖE[i]!) * (1 - smooth(1.6, NACHHALL - BÖE[2], t - BÖE[i]!)))));
+    return p + Math.max(0, STORM[i]! - p) * böe;
+  }) as [number, number, number];
 }
 /** Ein Simulationsschritt. Die Winkel wachsen nur, so bleiben auch die Übersetzungen der Mahlsteine stetig. */
-export const advance = (turn: readonly [number, number, number], wind: number, dt: number, byHand = false): [number, number, number] => {
-  const v = pace(wind, byHand);
-  return [turn[0] + v[0] * dt, turn[1] + v[1] * dt, turn[2] + v[2] * dt];
-};
+export const advance = (turn: readonly [number, number, number], v: readonly [number, number, number], dt: number): [number, number, number] => [turn[0] + v[0] * dt, turn[1] + v[1] * dt, turn[2] + v[2] * dt];
 /** Welche der `n` Füllstufen zu sehen ist: 0 leer … n voll */
 export const level = (v: number, n: number): number => (v <= 0.02 ? 0 : Math.max(1, Math.round(clamp(v) * n)));

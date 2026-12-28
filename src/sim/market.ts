@@ -32,8 +32,8 @@ export type Booth = {
   line: Person[];
   busy: boolean;
   sold: number;
-  /** Rückgabeplatz für Becher belegt */
-  back: boolean;
+  /** Wer seinen Becher zurückbringt; der Erste steht an der Theke */
+  cups: Person[];
 };
 type Kind = 'tisch' | 'tonne' | 'bank' | 'musik' | 'krippe';
 type Spot = { kind: Kind; x: number; z: number; face: XZ; via: XZ[]; node: number; who: Person | null; table: number; sit: boolean };
@@ -56,6 +56,8 @@ const dir = (i: number): 1 | -1 => (stalls[i]!.z < 5 ? 1 : -1);
 const laneZ = (i: number): number => (stalls[i]!.z < 5 ? 0.6 : 9.4);
 /** Schlange an Bude i, Platz k: an der Theke entlang nach Westen. */
 export const queueAt = (i: number, k: number): XZ => [stalls[i]!.x + 0.6 - k * 0.64, stalls[i]!.z + dir(i) * 1.58];
+/** Schlange zur Becherrückgabe, Platz k: der Erste rechts an der Glühweintheke, die anderen dahinter nach Osten. */
+const cupsAt = (k: number): XZ => (k ? [stalls[G]!.x + 1.32 + (k - 1) * 0.55, 0] : [stalls[G]!.x + 1.32, stalls[G]!.z + 1.5]);
 /** Wo Pferd i gerade ist; y ist die Mitte des Rückens. */
 export function horseAt(i: number, ang: number): { x: number; y: number; z: number; heading: number } {
   const a = ang + (i / HORSES) * TAU;
@@ -79,7 +81,7 @@ const IDLE = ['steht am Schlitten und wartet, dass jemand etwas braucht', 'zähl
 
 export class Market {
   readonly w: World;
-  booths: Booth[] = stalls.map(() => ({ open: 0, goal: 0, staffed: false, stock: 0, line: [], busy: false, sold: 0, back: false }));
+  booths: Booth[] = stalls.map(() => ({ open: 0, goal: 0, staffed: false, stock: 0, line: [], busy: false, sold: 0, cups: [] }));
   carousel = { ang: 0, v: 0, phase: 'zu' as Ride, t: 0, seats: Array.from({ length: HORSES }, () => null as Person | null), mounted: new Set<Person>(), line: [] as Person[], staffed: false, rides: 0 };
   /** Was gerade gespielt wird */
   music: '' | 'bläser' | 'chor' = '';
@@ -704,24 +706,30 @@ export class Market {
     s.who = null;
   }
 
-  /** Pfand ist Pfand. */
-  private *returnCup(p: Person): Script {
-    const P = this.people, b = this.booths[G]!, s = stalls[G]!, x = s.x + 1.32;
-    yield* P.walkTo(p, poi['stand' + G]!);
-    while (b.back) yield* P.stay(p, 0.4);
-    b.back = true;
-    yield* guard(this.handOver(p, x), () => (b.back = false));
-    yield* this.back(p);
+  /** Pfand ist Pfand. Wer noch nicht dran ist, stellt sich an: Jeder hat seinen eigenen Platz. */
+  private returnCup(p: Person): Script {
+    const { cups } = this.booths[G]!;
+    return guard(this.returning(p, cups), () => drop(cups, p));
   }
-  private *handOver(p: Person, x: number): Script {
+  private *returning(p: Person, cups: Person[]): Script {
     const P = this.people, b = this.booths[G]!, s = stalls[G]!;
-    yield* P.line(p, [[x, 0.45], [x, s.z + 1.5]], p.pace);
+    yield* P.walkTo(p, poi['stand' + G]!);
+    cups.push(p);
+    for (;;) {
+      const k = cups.indexOf(p), [x, z] = cupsAt(k);
+      if (Math.hypot(x - p.x, z - p.z) > 0.08) yield* P.line(p, p.z > 0.2 ? [[x, 0.45], [x, z]] : [[x, z]], p.pace);
+      else if (k > 0) yield* P.stay(p, 0.4, [s.x + 0.9, s.z]);
+      else break;
+    }
     if (b.staffed) {
       p.note = 'bringt den Becher zurück. Pfand ist Pfand';
       yield* P.stay(p, 1.2, [s.x + 0.9, s.z], 'arbeit');
     }
     p.hold = '';
-    yield* P.line(p, [[x, 0.45]], p.pace);
+    // Links hinaus, rechts dahinter wartet vielleicht der Nächste.
+    yield* P.line(p, [[p.x - 0.42, p.z + 0.5], [p.x - 0.42, 0.45]], p.pace);
+    drop(cups, p);
+    yield* this.back(p);
   }
 
   private *consume(p: Person, i: number): Script {

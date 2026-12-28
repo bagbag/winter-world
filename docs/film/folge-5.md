@@ -27,7 +27,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 **Ablauf in der Simulation:** „Spielzeugnacht“ mit den Stationen wach, unten, Tanz, allein, Küche, Schoß, erstarrt. Jedes Kapitel beginnt an einer davon.
 
-## Kapitel 1: Noch wach / Still Awake (Bild: Teddy im Regal)
+## Kapitel 1: Noch wach / Still awake (Bild: Teddy im Regal)
 
 *Filmwelt: 22,6 Uhr, drinnen, Betriebsruhe. Die Wichtel liegen in den Betten, die Spielzeuge stehen im Regal, Funzel ist eine Etage höher.* **Dauer 36 s.**
 
@@ -44,7 +44,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Freude:** Entdecken: Der bewegt sich!
 - **Kamera:** Nah und fest, der Teddy in der Mitte. **Ton:** Holz knarrt, ein kleiner Seufzer.
 - **Auslöser:** Davor Blende. Station „wach“. **Ersatz:** Der Teddy sitzt schon am Rand.
-- **Achtung:** Die Spielzeuge im Regal sind fest eingebaut. Im Film stehen dort bewegliche.
+- **Spielzeuge:** Sie sind beweglich und haben eigene Stationen vom Regal bis zurück nach Hause (`src/sim/spielnacht.ts`). Der Film beginnt an einer Station und hält ihre Uhr bei „Stopp!“ an.
 - **DE:** Der Teddy ist noch wach. Sein Regal ist so hart!
 - **EN:** Teddy is still awake. His shelf is so hard!
 

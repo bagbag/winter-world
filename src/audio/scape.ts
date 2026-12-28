@@ -1,5 +1,5 @@
 import { clamp, damp, smooth } from '../core/math.ts';
-import type { Volume } from '../contract.ts';
+import type { PlaceId, Volume } from '../contract.ts';
 import type { Person } from '../sim/people.ts';
 import type { World } from '../sim/world.ts';
 import { CUES, type Cue } from './cues.ts';
@@ -11,6 +11,7 @@ import { Bank } from './bank.ts';
 import { Kit, Strip, type Bus } from './kit.ts';
 import { Conductor, townVenues, type Venue } from './music.ts';
 import { Room } from './room.ts';
+import { Schwarm } from './schwarm.ts';
 import { townSources } from './sources.ts';
 import { TAKES, type Take, type TakeName } from './takes.ts';
 
@@ -58,6 +59,8 @@ export class Scape {
   /** Letzte Ausgangsstufe; der Besitzer blendet daran ein und aus. */
   readonly out: GainNode;
   readonly ear: Ear = { x: 0, y: 90, z: 160, rx: 1, ry: 0, rz: 0, fx: 0, fy: -0.5, fz: -0.8, dist: 200 };
+  /** Ort, an dem der Zuschauer gerade selbst sitzt */
+  platz: PlaceId | null = null;
   /** 0 mitten drin … 1 die ganze Anlage im Blick */
   far = 1;
   now = 0;
@@ -71,6 +74,7 @@ export class Scape {
   private control = -1;
   private last = -1;
   readonly folk: Folk;
+  private readonly schwarm: Schwarm;
   private interior: Room;
   private buses: Record<'welt' | 'musik' | 'raum' | 'stube', Bus>;
   private vol: { master: GainNode; musik: GainNode[]; umgebung: GainNode[] };
@@ -116,6 +120,7 @@ export class Scape {
 
     this.folk = new Folk(this);
     this.interior = new Room(this);
+    this.schwarm = new Schwarm(this);
     this.music = new Conductor(this, townVenues());
     for (const s of townSources(w)) this.sources.set(s.id, s);
 // Schläge dürfen beim ersten Mal nicht fehlen und liegen darum bereit. Schleifen und Instrumente kommen, wenn sie dran sind.
@@ -224,13 +229,18 @@ export class Scape {
     if (this.regie?.darf(kind) ?? true) this.cues.get(kind)?.(this, arg);
   }
 
+  /** Hinter dicken Mauern bleibt von draußen nur ein fernes Rauschen. */
+  private get mauern(): boolean {
+    return this.platz === 'ort:kirche';
+  }
+
   /** Stimmen vergeben: laut und nah gewinnt, wer schon klingt, bleibt etwas eher. */
   private cast(): void {
     const w = this.w, list: { s: SoundSource; score: number; level: number }[] = [];
     for (const s of this.sources.values()) {
       const on = this.live.has(s.id);
       let level = s.level ? s.level(w) : 1;
-      level *= this.regie?.pegel(s.id) ?? 1;
+      level *= this.regie?.pegel(s.id) ?? (this.mauern ? 0.25 : 1);
       if (s.quarter !== undefined) level *= this.spin[s.quarter] ?? 1;
       if (level <= 0.001) {
         if (on) this.end(s.id);
@@ -251,7 +261,7 @@ export class Scape {
         return;
       }
       const h = this.measure(s);
-      h.cut *= this.regie?.hell(s.id) ?? 1;
+      h.cut *= this.regie?.hell(s.id) ?? (this.mauern ? 0.15 : 1);
       if (!l) {
         const strip = new Strip(this.kit, this.buses.welt);
         l = { voice: { strip, at: s.at, near: 0, reach: 0, gain: 1, once: false, fixed: null }, tick: KINDS[s.kind]!(strip, s), src: s };
@@ -310,6 +320,7 @@ export class Scape {
       l.tick(f);
     }
     this.folk.tick(w, now);
+    this.schwarm.tick(w, now);
     this.interior.tick(f);
     this.music.tick(w, now, now + AHEAD, dt);
   }

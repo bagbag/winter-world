@@ -1,0 +1,42 @@
+import type { Texte } from '../../../sprache/index.ts';
+
+export default {
+  'weckt die kleinen Batterien': 'waking the little batteries',
+  'schenkt Kakao aus': 'pouring cocoa',
+  'liest die Säulen ab': 'reading the charging posts',
+  'sieht nach dem Auto': 'checking on the car',
+  'bringt die kleinen Batterien ins Bett': 'putting the little batteries to bed',
+  'legt selbst die Füße hoch': 'putting her own feet up',
+  'lädt auf': 'recharging',
+
+  'frühstückt mit einem offenen Auge': 'having breakfast with one eye open',
+  'geht aufladen': 'off to recharge',
+  'isst Suppe und nickt der Suppe zu': 'eating soup and nodding at the soup',
+  'geht noch einmal aufladen': 'off to recharge again',
+  'ruht sich vom Ausruhen aus': 'resting from all the rest',
+  'ist schon wieder voll': 'fully charged again',
+  'geht den Hebel anschauen': 'off to look at the lever',
+  'soll stillsitzen': 'supposed to sit still',
+  'isst im Laufen': 'eating on the run',
+  'soll noch einmal stillsitzen': 'supposed to sit still again',
+  'rennt im Kreis, um leer zu werden': 'running in circles to run down',
+  'lädt seit gestern und steht auf zwölf Prozent': 'on charge since yesterday. Twelve per cent so far',
+  'wartet auf sein Auto. Das Auto wartet auf ihn': 'waiting for the car. The car is waiting too',
+  'soll stillsitzen, bis die Säule grün ist. Sie ist seit einer Stunde grün': 'has to sit still until the post turns green. It turned green an hour ago',
+  'zählt bis hundert. Bei elf geht es von vorn los': 'counting to a hundred. At eleven it starts all over again',
+
+  'kocht Kakao mit genau neun Volt': 'making cocoa on exactly nine volts',
+  'füllt Becher und Leute wieder auf': 'topping up mugs and people',
+  'fragt jeden Gast: Normal, Super oder mit Sahne?': 'asking every guest: unleaded, super or with cream?',
+  'deckt die kleinen Batterien zu. Eine will noch leuchten': 'tucking in the little batteries. One still wants to glow',
+  'liest eine Gutenachtgeschichte vor. Sie handelt von einer Steckdose': 'reading a bedtime story. It’s about a socket',
+  'liest die Säulen ab. Der mittlere Gast ist fast voll': 'reading the posts. The guest in the middle is nearly full',
+  'putzt dem Auto den Schlaf aus den Scheinwerfern': 'wiping the sleep from the car’s headlights',
+
+  'steht auf 40 Prozent. Der Kakao zieht schon': 'at 40 per cent. The cocoa is kicking in',
+  'war ganz leer und blinkt wieder': 'was completely flat, now blinking again',
+  'ist längst voll und verrät es keinem': 'has been full for ages and isn’t telling anyone',
+  'tankt Kakao und wischt sich die Quittung vom Mund': 'filling up on cocoa. The moustache is the receipt',
+  'nimmt Super. Der hat zwei Marshmallows': 'going for super. It comes with two marshmallows',
+  'darf den Hebel nicht ziehen. Nur schauen. Nur ganz kurz': 'not allowed to pull the lever. Just looking. Just for a second',
+} satisfies Texte;

@@ -1,4 +1,5 @@
 import type { Content } from '../../contract.ts';
+import { NASE, WOLLE } from '../land/lage.ts';
 import { place, von, wohnung } from '../ort.ts';
 import { MITTE, TAGSÜBER } from './masse.ts';
 
@@ -36,5 +37,5 @@ export const plan: Content = {
     place('schafweide', 'Zwirns Schafweide', 'Vierzehn Bommeln, sagt Zwirn. Weiter als neun kommt er beim Zählen selten.', 'garn', [-262, 1.5, 171], 1),
     place('schaeferwagen', 'Zwirns Wagen', 'Das Abendessen steht noch da. Es ist von gestern.', 'haus', [-238.5, 2.5, 173.5], 2),
   ],
-  things: [{ kind: 'griff', id: 'ding:schafherde', place: 'ort:schafweide', name: 'Zwirns Schafe', verb: 'Ein Schaf anstupsen', sign: 'garn', at: schafe[0]!, also: schafe.slice(1), reach: 1, brass: false }],
+  things: [{ kind: 'griff', id: 'ding:schafherde', place: 'ort:schafweide', name: 'Zwirns Schafe', verb: 'Ein Schaf anstupsen', sign: 'garn', at: schafe[0]!, also: schafe.slice(1), reach: 1, brass: false }, { kind: 'griff', id: 'ding:hoher-huegel', place: 'ort:hoher-huegel', name: 'Der hohe Hügel', verb: 'Den Hügel kitzeln', sign: 'garn', at: NASE, also: WOLLE, reach: 4, brass: false }],
 };

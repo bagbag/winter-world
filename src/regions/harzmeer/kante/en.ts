@@ -1,6 +1,7 @@
 import type { Texte } from '../../../sprache/index.ts';
 
 export default {
+  'Niemand da. Das Nest ist noch warm.': 'Nobody home. The nest is still warm.',
   /* ------------------------------------------------------- Orte */
   'Hier sieht man, woraus die Welt gemacht ist. Sie nimmt es einem nicht übel.': 'Here you can see what the world is made of. It doesn’t mind.',
   'Hier wohnt jemand Größeres. Sie war zuerst da.': 'Somebody bigger lives here. She was here first.',
@@ -41,4 +42,6 @@ export default {
 
   /* ------------------------------------------------------- Nie gezeigt: Bauteile */
   'Haus Dübel': null, 'wohn': null,
+  // Was die Maus im Film tut: nur Kennungen
+  'hält das Tuch': null, 'holt Luft': null,
 } satisfies Texte;

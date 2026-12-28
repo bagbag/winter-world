@@ -4,6 +4,7 @@ import { plan as glasblaeserei } from './glasblaeserei/plan.ts';
 import { plan as grosserOfen } from './grosser-ofen/plan.ts';
 import { ort } from './lage.ts';
 import { land } from './land/plan.ts';
+import { plan as mantelkoffer } from './mantelkoffer/plan.ts';
 import { plots } from './plots.ts';
 
 /** Der Ring trennt die Region: Ofen, Siedlung und Glasbläserei liegen nördlich, Geschirrhausen, Eierkarton und Landstraße südlich. Hinüber geht es am Halt. */
@@ -17,5 +18,5 @@ export const plan: RegionPlan = {
     links: [{ a: 'halt', b: 'ofenhof' }, { a: 'halt', b: 'glashof' }, { a: 'landstraße', b: 'lager', mid: [[277, -111.2], [296, -112.6]] }, ...(land.walk?.links ?? [])],
   },
   places: [ort('glutwinkel', 'Halt Glutwinkel', 'Hier steigen alle aus, die kalte Füße haben.', 'zug', [285, -139], 1, 2, 30), ...land.places],
-  districts: { 'glutwinkel/grosser-ofen': grosserOfen, 'glutwinkel/glasblaeserei': glasblaeserei },
+  districts: { 'glutwinkel/grosser-ofen': grosserOfen, 'glutwinkel/mantelkoffer': mantelkoffer, 'glutwinkel/glasblaeserei': glasblaeserei },
 };

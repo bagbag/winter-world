@@ -1,5 +1,6 @@
 import type { XZ } from '../core/path.ts';
 import { floorAt, houses, inRect, railMain, railTown, roads } from '../world/layout.ts';
+import { lamps } from '../world/lamps.ts';
 import { blocks } from '../world/places.ts';
 import { seated, type People, type Person, type Pose } from './people.ts';
 import type { Script } from './visit.ts';
@@ -12,7 +13,7 @@ export type Scene = { readonly kind: Kind; readonly who: Person[]; readonly at: 
 const MOST = 7;
 /** Auf dem Markt ist Betrieb genug. */
 const market = (p: Person): boolean => p.x > -27.8 && p.x < 3.8 && p.z > -5.8 && p.z < 15.8;
-const solid = blocks.filter((b) => b.solid);
+const solid = [...blocks.filter((b) => b.solid), ...lamps.map(({ x, z }) => ({ x, z, ry: 0, w: 0.3, d: 0.3 }))];
 /** Feste Bauten nach Feldern. Jeder steht in allen Feldern, die er mit `REACH` Abstand berühren kann. */
 const CELL = 8, REACH = 1, fields = new Map<number, typeof solid>(), fieldOf = (a: number, b: number): number => a * 4096 + b;
 for (const s of solid) {
