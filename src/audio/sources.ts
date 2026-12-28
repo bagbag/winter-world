@@ -4,7 +4,6 @@ import { Events } from '../sim/events.ts';
 import type { RailCar } from '../sim/rail.ts';
 import type { World } from '../sim/world.ts';
 import { HALF_X, LAKE, RUIN, TREE, crossingDefs, heightAt, houses, river, stalls, trafos } from '../world/layout.ts';
-import { läutet } from '../regions/stadt/post-schule/schule.ts';
 import type { SoundSource } from './kinds.ts';
 
 const o = pose();
@@ -69,11 +68,7 @@ export function townSources(w: World): SoundSource[] {
   add({ id: 'bahnsteig/menge', kind: 'halle', at: [-12, 1.4, 44], near: 9, reach: 45, gain: 0.6, level: crowdLevel(-12, 44, 14, 12) });
   for (const h of houses) {
     if (h.role === 'gasthof') add({ id: 'gasthof', kind: 'menge', at: (_, out) => Object.assign(out, { x: h.x, y: h.y + 1.5, z: h.z, muffle: 0.55 }), near: 6, reach: 30, gain: 0.7, level: hours(17, 0.6) });
-    if (h.role === 'schule') {
-      add({ id: 'schule', kind: 'stimmen', at: (_, out) => Object.assign(out, { x: h.x, y: h.y + 1.5, z: h.z, muffle: 0.4 }), near: 5, reach: 26, level: hours(8.2, 12.8), drive: () => 1, seed: 5 });
-      // Der volle Ausschlag zu dieser Zeit sagt, ob gerade geläutet wird. Im Zeitraffer bleibt sie still.
-      add({ id: 'schulglocke', kind: 'glocke', at: [h.door[0], h.y + 3.5, h.door[1]], near: 8, reach: 60, level: (q) => (q.dayRate < 1.5 && läutet(q.hour, Math.PI / 16) > 0 ? 1 : 0), drive: (q) => läutet(q.hour, q.time) });
-    }
+    if (h.role === 'schule') add({ id: 'schule', kind: 'stimmen', at: (_, out) => Object.assign(out, { x: h.x, y: h.y + 1.5, z: h.z, muffle: 0.4 }), near: 5, reach: 26, level: hours(8.2, 12.8), drive: () => 1, seed: 5 });
   }
 
   add(

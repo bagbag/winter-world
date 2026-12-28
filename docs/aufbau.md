@@ -18,7 +18,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 | `src/sim` | alles, was geschieht. Läuft ohne Browser und ohne three | `core`, `world`. Nur `sim/port.ts` auch `src/contract.ts` und, was es für die Bedienung übersetzt |
 | `src/regions` | Vertrag, Bausteine und je Region ein Ordner mit ihren Arealen | siehe unten |
 | `src/view` | Bild: Kern, Kamera, Häuser, Figuren, Pflanzen, Fahrzeuge, Winter, Tisch | alles darunter |
-| `src/audio.ts`, `src/audio` | Klang, vollständig im Browser erzeugt | `world`, `sim` |
+| `src/audio.ts`, `src/audio` | Klang: Aufnahmen aus `public/audio`, im Browser gemischt; Areale melden ihren Klang in `sound.ts` an | `world`, `sim`, `regions` |
 | `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` |
 | `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
 | `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |

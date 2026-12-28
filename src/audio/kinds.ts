@@ -332,18 +332,8 @@ const mill: Kind = (s, src) => {
     creak(f);
   };
 };
-/** Eine Maschine, deren Aufnahme schon alles enthält; `drive` ist ihr Tempo. */
-const machine = (name: TakeName, gain: number): Kind => (s, src) => {
-  const run = new Loop(s, name);
-  return (f) => {
-    const v = src.drive ? f.drive : 1;
-    run.set(f.now, gain * clamp(v * 3), clamp(v, 0.4, 1.6), 0.3);
-  };
-};
-/** Handwerk von Hand: kurze Folgen, dann Pause */
-const craft = (name: TakeName, gain: number, rest: readonly [number, number]): Kind => (s) => pulse(() => s.kit.rng.range(...rest), (t) => s.hit(name, t, gain, s.kit.rng.range(0.94, 1.06)));
-const building: Kind = (s) => {
-  const saw = craft('handsäge', 0.3, [7, 16])(s, { id: '', kind: '', at: [0, 0, 0], reach: 1 });
+const building: Kind = (s, src) => {
+  const saw = seldom('handsäge', 0.3, [7, 16])(s, src);
   const nail = pulse(() => s.kit.rng.range(3, 8), (t) => {
     for (let i = 0, n = 3 + s.kit.rng.int(3); i < n; i++) s.hit('klopfen', t + i * 0.38, 0.34 * (1 - i * 0.06), 0.9);
   });
@@ -370,24 +360,75 @@ const boat: Kind = (s) => {
 };
 const foghorn: Kind = (s) => pulse(() => 21, (t) => s.hit('nebelhorn', t, 0.2));
 
-/** Geläutete Handglocke: `drive` ist ihr sichtbarer Ausschlag, der Klöppel schlägt an jeder Umkehr an. */
-const handbell: Kind = (s) => {
+/* Bausteine für Areale: Jede liefert eine fertige Art, `mixed` legt mehrere übereinander. */
+/** Ein Klang, der einfach da ist; mit `drive` folgt seine Höhe dem Tempo (1 = wie aufgenommen). */
+export const bed = (name: TakeName, gain: number, rate = 1, filter?: BiquadFilterOptions): Kind => (s, src) => {
+  const l = new Loop(s, name, filter);
+  return (f) => {
+    const v = src.drive ? f.drive : 1;
+    l.set(f.now, gain * clamp(v * 3), rate * clamp(v, 0.4, 1.8), 0.3);
+  };
+};
+/** Ab und zu, mit unregelmäßigen Pausen in Sekunden */
+export const seldom = (name: TakeName, gain: number, rest: readonly [number, number], rate: readonly [number, number] = [0.94, 1.06], filter?: BiquadFilterOptions): Kind =>
+  (s) => pulse(() => s.kit.rng.range(...rest), (t) => s.hit(name, t, gain * s.kit.rng.range(0.7, 1), s.kit.rng.range(...rate), filter));
+/** Schlag, sooft `drive` eine ganze Zahl überschreitet: Umdrehungen, Takte, Ankünfte. Große Sprünge der Uhr bleiben stumm. */
+export const counted = (...hits: readonly (readonly [name: TakeName, delay: number, gain: number, rate?: number])[]): Kind => (s) => {
+  let last = NaN;
+  return (f) => {
+    const n = Math.floor(f.drive), d = n - last;
+    if (d > 0 && d < 3) for (const [name, delay, gain, rate] of hits) s.hit(name, f.now + 0.02 + delay, gain, rate);
+    last = n;
+  };
+};
+/** Glocke, die man schwingen sieht: `drive` ist ihr Ausschlag in rad, der Klöppel schlägt an jeder Umkehr an. */
+export const bell = (name: TakeName, gain: number, rate = 1, filter?: BiquadFilterOptions): Kind => (s) => {
   let was = 0, way = 0;
   return (f) => {
     const step = f.drive - was;
-    if (step * way < 0 && Math.abs(was) > 0.06) s.hit('gong', f.now + 0.02, 0.6 * Math.abs(was), was > 0 ? 1.5 : 1.47);
+    if (step * way < 0 && Math.abs(was) > 0.06) s.hit(name, f.now + 0.02, gain * Math.min(0.6, Math.abs(was)), was > 0 ? rate : rate * 0.98, filter);
     if (step) way = Math.sign(step);
     was = f.drive;
   };
 };
+export const mixed = (...kinds: readonly Kind[]): Kind => (s, src) => {
+  const all = kinds.map((k) => k(s, src));
+  return (f) => all.forEach((k) => k(f));
+};
+/** Glas oder Metall im Wind; bei Stille hängt es nur da. */
+const chimes: Kind = (s) => {
+  let wind = 0;
+  const ring = pulse(() => s.kit.rng.range(1.2, 5) / (0.3 + wind), (t) => wind > 0.08 && s.tone('klangstab', s.kit.rng.pick([84, 86, 88, 91, 93, 96]), t, 0.05 + 0.12 * wind * s.kit.rng(), Infinity, 0.01));
+  return (f) => {
+    wind = f.w.weather.wind;
+    ring(f);
+  };
+};
+/** Papier, Leinen, Fahnen: flattern erst, wenn Wind geht */
+const flutter: Kind = (s) => {
+  let wind = 0;
+  const flap = pulse(() => s.kit.rng.range(0.3, 1.8) / (0.2 + wind), (t) => wind > 0.12 && s.hit('papier', t, 0.22 * wind, s.kit.rng.range(0.6, 0.95)));
+  return (f) => {
+    wind = f.w.weather.wind;
+    flap(f);
+  };
+};
+/** Schreibmaschine: Wörter aus Anschlägen, am Ende der Zeile das Glöckchen */
+const typing: Kind = (s) => pulse(() => s.kit.rng.range(1.2, 3.4), (t, i) => {
+  const n = 3 + s.kit.rng.int(7);
+  for (let k = 0, at = t; k < n; k++, at += s.kit.rng.range(0.09, 0.19)) s.hit('relais', at, 0.13, s.kit.rng.range(1.5, 1.8));
+  if (i % 5 === 4) s.hit('gong', t + 1.5, 0.06, 2.4);
+});
+/** Teekessel und Ofen einer geheizten Stube */
+const stove: Kind = mixed(bed('feuer', 0.2), seldom('knistern', 0.2, [0.4, 3.5], [0.7, 1.2]), bed('kessel', 0.05, 1.3));
 
 export const KINDS: Record<string, Kind> = {
-  glocke: handbell,
+  öfchen: stove, schreibmaschine: typing, windspiel: chimes, flattern: flutter, uhr: counted(['uhr', 0, 0.3]),
   dampflok: steam, diesellok: diesel, elok: electric, fahrwerk: rolling, auto: car, schneepflug: plow, bahnübergang: crossing,
   menge: crowd, halle: hall, stimmen: voices, bratfett: sizzle, wasser: water, feuer: fire, ballon: balloon, werkstatt: workshop, seilbahn: cable, trafo: transformer,
   wald: forest, schlitten: sleigh, katze: cat, wal: whale,
   meer: sea, möwen: gulls, schafe: sheep, hund: dog, windmühle: mill, baustelle: building, boot: boat, nebelhorn: foghorn,
-  spinnrad: spinning, webstuhl: machine('webstuhl', 0.4), sägewerk: machine('gattersäge', 0.36), druckerei: machine('tiegel', 0.45), schmiede: craft('schmieden', 0.3, [6, 14]), glashütte: machine('glasofen', 0.4), wassermühle: machine('mahlwerk', 0.42),
+  spinnrad: spinning, webstuhl: bed('webstuhl', 0.4), sägewerk: bed('gattersäge', 0.36), druckerei: bed('tiegel', 0.45), schmiede: seldom('schmieden', 0.3, [6, 14]), glashütte: bed('glasofen', 0.4), wassermühle: bed('mahlwerk', 0.42),
 };
 export function checkKinds(list: readonly SoundSource[]): void {
   for (const s of list) if (!KINDS[s.kind]) throw new Error(`Klangquelle „${s.id}“: unbekannte Art „${s.kind}“`);

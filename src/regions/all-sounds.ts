@@ -1,9 +1,13 @@
 import type { Sound } from '../audio.ts';
 import type { World } from '../sim/world.ts';
 import type { DistrictId, SoundPlan } from './contract.ts';
+import { sounds as stadt } from './stadt/sound.ts';
 
-/** Klang der Areale. Die Stadt klingt noch aus src/audio, neue Areale tragen sich hier mit ihrer sound.ts ein. */
-export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {};
+/**
+ * Klang der Areale. Eine Region kommt hier zugleich mit `all-plans.ts` dazu: `...harzmeer` aus `./harzmeer/sound.ts`.
+ * Was die Stadt schon immer hören lässt, Züge, Markt und Musik, steht in src/audio.
+ */
+export const sounds: Readonly<Record<DistrictId, SoundPlan>> = { ...stadt };
 
 /** Meldet alle Klänge der Areale an. Einmal nach dem Anlegen von Welt und Ton rufen. */
 export function announce(to: Sound, w: World): void {
