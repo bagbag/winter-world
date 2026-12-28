@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import type { RegionPlan } from '../src/regions/contract.ts';
 import { World } from '../src/sim/world.ts';
 import { regionBlocks } from '../src/view/camera/city.ts';
@@ -229,4 +230,27 @@ test('Freie Ansicht: Nach Schieben oder Zoomen steht die Kamera still, auch wenn
     });
     assert.ok(far < 0.02 && turn < 0.002, `von selbst bewegt: ${far.toFixed(2)} weit, ${((turn * 180) / Math.PI).toFixed(1)} Grad`);
   }
+});
+
+test('Drehen: Die Stelle unter dem Finger bleibt liegen, auch auf einem Haus vor der Bildmitte', () => {
+  const r = rigOf([house]), box = { w: 1440, h: 810 };
+  r.jump({ x: 0, z: -6, yaw: 0, pitch: 0.5, dist: 60 }, true);
+  run(r, 1);
+  const seen = (p: { x: number; z: number }, y: number): THREE.Vector3 => {
+    r.cam.updateMatrixWorld();
+    return new THREE.Vector3(p.x, y, p.z).project(r.cam);
+  };
+  for (const [px, py] of [[300, 640], [1000, 500]] as const) {
+    r.cam.updateMatrixWorld();
+    const at = r.achse(px, py)!, was = seen(at, 0);
+    assert.ok(Math.abs(((was.x + 1) / 2) * box.w - px) < 3, 'getroffen wird die Stelle unter dem Zeiger');
+    for (let i = 0; i < 20; i++) r.turn(0.03, 0, at);
+    run(r, 2);
+    // Um eine senkrechte Achse durch die Stelle gedreht: Abstand und Richtung zur Kamera bleiben, sie steht im Bild fest.
+    assert.ok(seen(at, 0).distanceTo(was) < 0.02, `${px},${py} wandert`);
+  }
+  r.jump({ x: 0, z: -6, yaw: 0, pitch: 0.3, dist: 60 }, true);
+  run(r, 1);
+  const mid = r.achse()!, c = r.cam.position;
+  assert.ok(Math.hypot(mid.x - c.x, mid.z - c.z) < Math.hypot(r.shown.x - c.x, r.shown.z - c.z) - 1, 'ein Haus davor ist der Drehpunkt, nicht die Stelle dahinter');
 });

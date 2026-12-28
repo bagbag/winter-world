@@ -26,6 +26,8 @@ Die Oberfläche steht in `src/ui` und kennt nur den Vertrag `src/contract.ts` un
 | alles ausblenden, um die ganze Welt zu sehen | Pult; zurück: Maus bewegen, „Bedienung“ | Pult; zurück: ein Tipp irgendwo | H |
 | eine Ebene zurück | schließen | schließen | Escape |
 
+Gedreht wird um die Stelle unter dem Zeiger oder zwischen den Fingern, Haus oder Boden. Mit Tasten ist es das, was in der Bildmitte zu sehen ist, ebenso, wenn der Zeiger weit hinten am Horizont liegt.
+
 Die Tabulatortaste führt durch eine Liste „In Sicht“ mit allem, was sich im Bild antippen lässt. Buchstaben und Ziffern lassen sich am Pult abschalten.
 
 ### Antippen

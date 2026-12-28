@@ -37,6 +37,9 @@ const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Mat
 
 type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean };
 
+/** Eine Stelle auf dem Tisch, von oben gesehen */
+export type Fleck = { x: number; z: number };
+
 /**
  * Die Kamera ohne Bedienung: Lage, Reisen, Begleiten, Grenzen. Zeigergesten und Tasten übersetzt gestures.ts.
  *
@@ -89,6 +92,8 @@ export class CameraRig {
   private lift = 0;
   private rise = 0;
   private last = { x: 0, z: 0 };
+  /** Drehpunkt der gehaltenen Taste */
+  private nabe: Fleck | null | undefined;
 
   constructor(cam: THREE.PerspectiveCamera, set: Setting) {
     this.cam = cam;
@@ -147,16 +152,42 @@ export class CameraRig {
     this.hoch = false;
     this.onInput();
   }
-  turn(yaw: number, pitch: number): void {
+  /** Drehen und kippen. Mit `um` dreht sich die Anlage um diese Stelle statt um die Bildmitte. */
+  turn(yaw: number, pitch: number, um: Fleck | null = null): void {
     this.touch();
     this.keep();
     const g = this.goal;
     g.yaw += yaw;
+    if (um && !this.subject && !this.wall) {
+      const x = g.x - um.x, z = g.z - um.z, s = Math.sin(yaw), c = Math.cos(yaw);
+      g.x = um.x + x * c + z * s;
+      g.z = um.z + z * c - x * s;
+    }
     g.pitch = this.tilt(g.pitch + pitch);
     // Vor einer Schauseite endet das Drehen kurz bevor man an ihr entlang schaut.
     if (this.wall && g.dist < this.distFor(WIDE[1])) g.yaw = this.wall.ry + clamp(short(g.yaw - this.wall.ry), -1.2, 1.2);
     this.turned = 0;
     this.own = true;
+  }
+  /** Was dort zu sehen ist, Haus oder Boden: die Stelle, um die sich beim Drehen alles dreht. Ohne Zeiger die Bildmitte.
+   *  Das Blickziel taugt dafür nicht, es kann hinter einem Berg liegen. */
+  achse(px?: number, py?: number): Fleck | null {
+    if (this.subject || this.wall) return null;
+    const c = this.cam.position, v = this.shown;
+    if (px === undefined || py === undefined) {
+      const m = new THREE.Vector3(v.x, v.y, v.z).project(this.cam);
+      return this.fleck(((m.x + 1) / 2) * this.size.w, ((1 - m.y) / 2) * this.size.h);
+    }
+    const at = this.fleck(px, py);
+    // Weit hinten am Horizont wäre der Schwung riesig, dort gilt die Bildmitte.
+    return at && Math.hypot(at.x - c.x, at.z - c.z) < v.dist * 2 ? at : this.achse();
+  }
+  private fleck(px: number, py: number): Fleck | null {
+    const hit = this.pick(px, py), c = this.cam.position;
+    if (!hit) return null;
+    this.prepare(0);
+    const t = Math.min(1, this.set.sight.first(c.x, c.y, c.z, hit.x, hit.y, hit.z));
+    return { x: c.x + (hit.x - c.x) * t, z: c.z + (hit.z - c.z) * t };
   }
   /** Was zu sehen ist, wird zum Wunsch. Danach weicht die Kamera von genau diesem Bild aus ab. */
   private tilt(p: number): number {
@@ -509,7 +540,10 @@ export class CameraRig {
       if (this.flight) this.land();
       this.move(p.x * dt * 520, p.y * dt * 520);
     }
-    if (p.yaw || p.pitch) this.turn(p.yaw * dt * 1.1, p.pitch * dt * 0.7);
+    // Solange die Taste liegt, bleibt es dieselbe Stelle.
+    if (!p.yaw || p.x || p.y || p.zoom) this.nabe = undefined;
+    else if (this.nabe === undefined) this.nabe = this.achse();
+    if (p.yaw || p.pitch) this.turn(p.yaw * dt * 1.1, p.pitch * dt * 0.7, this.nabe);
     if (p.zoom) this.zoom(Math.exp(p.zoom * dt * 1.2));
     if (!this.dragging && (this.slide.x || this.slide.y)) {
       this.move(-this.slide.x * dt, -this.slide.y * dt);

@@ -1,7 +1,7 @@
 import { clamp } from '../../core/math.ts';
-import type { CameraRig } from './rig.ts';
+import type { CameraRig, Fleck } from './rig.ts';
 
-type Finger = { x: number; y: number; bx: number; by: number; turn: boolean; moved: boolean; slack: number };
+type Finger = { x: number; y: number; bx: number; by: number; turn: boolean; moved: boolean; slack: number; um?: Fleck | null };
 type Trail = { x: number; y: number; t: number };
 type Drive = 'x' | 'y' | 'yaw' | 'pitch' | 'zoom';
 
@@ -29,7 +29,7 @@ export function driveOf(e: { key: string; code: string; shiftKey: boolean }): re
 export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: number) => void): () => void {
   const off = new AbortController(), opt = { signal: off.signal };
   const fingers = new Map<number, Finger>(), keys = new Map<string, readonly [Drive, number]>();
-  let trail: Trail[] = [], pair: { d: number; a: number; y: number; twist: number; mode: '' | 'griff' | 'kippen' } | null = null;
+  let trail: Trail[] = [], pair: { d: number; a: number; y: number; twist: number; mode: '' | 'griff' | 'kippen'; um: Fleck | null } | null = null;
   const local = (e: MouseEvent): [number, number] => {
     const r = el.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -45,7 +45,7 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
     trail = [];
     if (fingers.size === 2) {
       const m = measure();
-      pair = { d: m.d, a: m.a, y: m.y, twist: 0, mode: '' };
+      pair = { d: m.d, a: m.a, y: m.y, twist: 0, mode: '', um: null };
       for (const f of fingers.values()) f.moved = true;
     }
   };
@@ -73,8 +73,11 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
       f.x = x;
       f.y = y;
       // Gezogen wird erst ab hier. Der Weg bis hierher würde die Anlage sonst mit einem Ruck versetzen.
-      if (begins) return;
-      if (f.turn || rig.locked) rig.turn(-dx * 0.0055, dy * 0.0045);
+      if (begins) {
+        if (f.turn) f.um = rig.achse(x, y);
+        return;
+      }
+      if (f.turn || rig.locked) rig.turn(-dx * 0.0055, dy * 0.0045, f.um);
       else {
         rig.pan(dx, dy);
         trail.push({ x, y, t: e.timeStamp });
@@ -89,14 +92,17 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
     const m = measure(), twist = Math.atan2(Math.sin(m.a - was.a), Math.cos(m.a - was.a));
     pair.twist += twist;
     if (!pair.mode) {
-      if (Math.abs(m.d - pair.d) > PINCH || Math.abs(pair.twist) > TWIST) pair.mode = 'griff';
+      if (Math.abs(m.d - pair.d) > PINCH || Math.abs(pair.twist) > TWIST) {
+        pair.mode = 'griff';
+        pair.um = rig.achse(m.x, m.y);
+      }
       else if (Math.abs(m.y - pair.y) > TILT) pair.mode = 'kippen';
       else return;
     }
     if (pair.mode === 'kippen') return rig.turn(0, (m.y - was.y) * 0.005);
     if (m.d > 12 && was.d > 12) rig.zoom(was.d / m.d, m.x, m.y);
     // Beim Spreizen zittert der Winkel; gedreht wird erst nach einem deutlichen Zug.
-    if (Math.abs(pair.twist) > TWIST) rig.turn(twist, 0);
+    if (Math.abs(pair.twist) > TWIST) rig.turn(twist, 0, pair.um);
     if (!rig.locked) rig.pan(m.x - was.x, m.y - was.y);
   }, opt);
   const end = (e: PointerEvent) => {
