@@ -10,7 +10,7 @@ import { HALTUNG, übergang, type Haltung, type Katzenstand } from './haltungen.
  * Die Katze hat Schnupfen (Folge „Hatschi!“). Im Film führt sie die Regie als Ding `katze`: Der Halt sagt, wo sie sitzt, `haltung`, was sie dort tut.
  * Alles Weitere folgt aus der Zeit seit Beginn der Station. Im Alltag kommt nichts davon vor.
  */
-export const TUN = ['schaut', 'kitzelt', 'holt Luft mit Flocke', 'holt Luft', 'niest', 'lauscht', 'schnäuzt', 'frei', 'schiebt', 'erschrickt'] as const;
+export const TUN = ['schaut', 'kitzelt', 'holt Luft mit Flocke', 'holt Luft', 'verkneift', 'niest', 'lauscht', 'schnäuzt', 'frei', 'schiebt', 'erschrickt'] as const;
 export type Katzentun = (typeof TUN)[number];
 /** Ihr Platz am vorderen Tischrand hinter dem Harzmeer, dem Nest der Maus gegenüber und neben dem Pinsel */
 export const SÜDRAND: Lage = { x: 98, y: RAHMEN, z: TABLE.z1 + 8, ry: Math.PI };
@@ -26,6 +26,12 @@ const kitzelt: Haltung = { ...schauen, dreh: [0.1, 0, 0.04], miene: [0.08, 0, 0,
 const haaa: Haltung = { ...gähnen, dreh: [-0.36, 0, 0.03] };
 const nies: Haltung = { ...schauen, rücken: [0, 5, -17.5], brust: [0, 11, -9], kopf: [0, 18, 2], dreh: [0.3, 0, 0.05], miene: [1, 0.62, 0, 1], sonst: still };
 const zurück: Haltung = { ...schauen, brust: [0, 12.6, -13], kopf: [0, 22.6, -8.6], dreh: [-0.1, 0, 0.05], miene: [0, 0.42, 0, 0.5], sonst: still };
+
+/** Eine Pfote fest auf der Nase, das Maul zu: Es soll noch nicht heraus. */
+const nichtJetzt = (): Haltung => {
+  const h = { kopf: [0, 20, -5], dreh: [0.1, 0, 0.06] } as const;
+  return { ...schauen, ...h, brust: [0, 11.8, -11], pl: amKopf(h, [0.7, -3, 8]), pd: [-1.35, -1.2, 0, -0.08], miene: [0, 0, 0, 0.75], sonst: still };
+};
 
 /** Punkt am Kopf von ihr aus, wie ihn `Katze` setzt: gedreht um Y, X, Z */
 const amKopf = ({ kopf, dreh: [nick, gier, neig] }: Pick<Haltung, 'kopf' | 'dreh'>, [x, y, z]: V3): V3 => {
@@ -54,6 +60,12 @@ export function schnupfen(tun: Katzentun, t: number, ruhig = false): Schnupfen {
     case 'holt Luft mit Flocke': case 'holt Luft': {
       const h = übergang(kitzelt, haaa, t / 1.6), mit = +(tun !== 'holt Luft'), zittert = smooth(1, 2.6, t) * Math.sin(t * 26) * 0.02 * wackeln;
       return bild({ ...h, dreh: [h.dreh[0] - smooth(1.6, 3, t) * 0.1, h.dreh[1], h.dreh[2] + zittert] }, { schiel: mit * (1 - smooth(0, 0.4, t)) }, { flocke: !!mit });
+    }
+    // Hmpf! Die Augen quellen fast heraus, zweimal wäre es beinahe passiert.
+    case 'verkneift': {
+      const hmpf = (ab: number): number => smooth(ab, ab + 0.12, t) * (1 - smooth(ab + 0.45, ab + 0.7, t)), stoß = hmpf(1.5) + hmpf(2.5), h = übergang({ ...haaa, dreh: [haaa.dreh[0] - 0.1, haaa.dreh[1], haaa.dreh[2]] }, nichtJetzt(), t / 1.4), bebt = smooth(1.2, 2.6, t) * Math.sin(t * 30) * 0.022 * wackeln;
+      const [x, y, z] = h.kopf, hoch = stoß * 0.9 * wackeln;
+      return bild({ ...h, kopf: [x, y + hoch, z], pl: [h.pl[0], h.pl[1] + hoch, h.pl[2]], dreh: [h.dreh[0], h.dreh[1], h.dreh[2] + bebt] }, { schiel: smooth(0.5, 0.9, t), kneif: Math.min(1, stoß), ellbogen: 0.7 * smooth(0, 1.4, t) });
     }
     case 'niest': {
       const vorbei = smooth(0.9, 1.9, t), nach = Math.exp(-t * 4) * Math.sin(t * 22) * 0.08 * wackeln, h = vorbei > 0 ? übergang(nies, schauen, vorbei) : übergang({ ...haaa, dreh: [haaa.dreh[0] - 0.1, haaa.dreh[1], haaa.dreh[2]] }, nies, t / 0.16);

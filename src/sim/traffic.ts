@@ -10,7 +10,7 @@ export type Bay = { lane: Lane; s: number; lat: number; behind?: Lane[] };
 /** Haltestelle des Postbusses. `wait`: Hier steht, wer einsteigen will oder ausgestiegen ist. */
 export type BusStop = { readonly name: string; readonly lane: Lane; readonly s: number; readonly wait: XZ };
 /** Linienfahrt: nächste oder gerade bediente Haltestelle, `timer` Sekunden seit dem Halt, −1 unterwegs */
-export type Tour = { stop: BusStop; timer: number };
+export type Tour = { stop: BusStop; timer: number; /** Drinnen hat jemand den Halteknopf gedrückt. Mit der nächsten Haltestelle ist es vergessen. */ ruf?: boolean };
 export type Vehicle = {
   id: number; kind: VehicleKind; name: string;
   /** Ganze Länge samt Anhänger, und die des vorderen Wagens */

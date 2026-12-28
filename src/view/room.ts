@@ -2,7 +2,7 @@ import { Gastmaus } from './gastmaus.ts';
 import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
 import { pose } from '../core/path.ts';
-import { AUFTRITTE, type Auftritt, KATZENPLATZ, Katze, bank, besuch, katzeImFilm } from '../regions/klemmenau/katzenwarte/index.ts';
+import { AUFTRITTE, type Auftritt, KATZENPLATZ, Katze, bank, besuch, katzeImFilm, verstecken } from '../regions/klemmenau/katzenwarte/index.ts';
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
 import { ANTWORT, ANTWORT_JE, FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
@@ -15,7 +15,8 @@ import type { Quality } from './engine.ts';
 import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
 import { U, matStatic, sign } from './material.ts';
-import { buildParlor, lightParlor, roomMaterial } from './parlor.ts';
+import { Nachtlicht } from './nachtlicht.ts';
+import { PARLOR_SIDE, buildParlor, lightParlor, roomMaterial } from './parlor.ts';
 import { Taschentuch } from './taschentuch.ts';
 import { hatch, plainSides, plasterBack } from './table/carcass.ts';
 import { Prints, printed } from './table/prints.ts';
@@ -165,6 +166,7 @@ export class Room {
     }
     this.cat.group.visible = false;
     this.tuch = new Taschentuch(this.cat);
+    this.group.add(this.nachtlicht.group);
     this.group.add(this.tuch.group);
   }
 
@@ -172,6 +174,7 @@ export class Room {
   light(m: Mood, snowfall: number, hour: number): void {
     lightParlor(m, snowfall, hour);
   }
+  private readonly nachtlicht = new Nachtlicht(PARLOR_SIDE - 3, 78, -112);
   private o = pose();
   private readonly maus = new Gastmaus(roomMaterial());
   update(w: World, dt: number, camera: THREE.Vector3): void {
@@ -190,6 +193,7 @@ export class Room {
     this.bench.position.set(...sitz.at);
     this.bench.rotation.y = sitz.ry;
     if (film) {
+      this.nachtlicht.set(0);
       const weg = Math.hypot(camera.x - film.at[0], camera.y - film.at[1] - 19, camera.z - film.at[2]);
       this.cat.nah = weg < 15;
       // Ist die Kamera nachts bei ihr, soll man ihr Gesicht sehen.
@@ -199,6 +203,16 @@ export class Room {
       return;
     }
     this.cat.nah = false;
+    // Spielt jemand Verstecken mit ihr, ist sie dort und nirgends sonst.
+    const spiel = verstecken(w);
+    this.nachtlicht.set(spiel ? 1 - w.daylight : 0);
+    if (spiel) {
+      const { at, ry, licht, dunkel } = spiel.platz;
+      this.cat.stelle(at, ry, licht, false, dunkel);
+      this.cat.update(spiel.stand, w.time, { zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
+      this.tuch.update(w, this.calm);
+      return;
+    }
     this.tuch.update(w, this.calm);
     const { auftritt } = w.events, kurz: Auftritt | null = auftritt && AUFTRITTE[auftritt.was], platz: ReturnType<Auftritt['platz']> = auftritt && kurz ? kurz.platz(auftritt.t) : { ...KATZENPLATZ, licht: [-1, 0] };
     this.cat.stelle(platz.at, platz.ry, platz.licht, !!kurz, platz.dunkel);

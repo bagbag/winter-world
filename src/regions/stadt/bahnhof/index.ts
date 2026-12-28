@@ -1,9 +1,8 @@
 import type { Model } from '../../model.ts';
 import { platform, PLATFORM_BOARD } from './bahnsteig.ts';
 import { STROKE, TALLY_MAX, tally } from './dienststube.ts';
-import { innenbau, lights, rooms, station } from './gebaeude.ts';
+import { HALL_BOARD, innenbau, lights, rooms, station } from './gebaeude.ts';
 import { luggageRoof, piles, trolley } from './gepaeck.ts';
-import { HALL_BOARD } from './halle.ts';
 import { kiosk, kioskHaut, kioskLicht, kioskWaren } from './kiosk.ts';
 import type { GlassModel } from './kit.ts';
 

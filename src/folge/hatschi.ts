@@ -129,7 +129,7 @@ const werWohntDa: Kapitel = {
     swantjeTut(w, 'arbeit');
   },
   einstellungen: [
-    { id: '2.1', dauer: 8, blick: blick([[X + 15, 13.5, 219], [X, 12.5, 243]], [[X + 11, 9, 212], [74, -1, 110]], [[X + 13, 14.5, 209], [X, 12, 243]], [[X + 10, 10, 206], [76, -1, 110]], (u) => smooth(0.44, 0.72, u)), text: 'Haaa … hatschi! Der Nieser saust davon.' },
+    { id: '2.1', dauer: 8, blick: blick([[X + 15, 13.5, 219], [X, 12.5, 243]], [[X + 11, 9, 212], [74, -1, 110]], [[X + 13, 14.5, 209], [X, 12, 243]], [[X + 10, 10, 206], [76, -1, 110]], (u) => smooth(0.44, 0.72, u)), ruhig: 0, text: 'Haaa … hatschi! Der Nieser saust davon.' },
     { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => { böe(w); swantjeTut(w, 'festhalten'); }, blick: mitBoot([-1.5, 1.9, 3.4], [-0.3, 1.35, -1.6], [[-1.4, 2.1, 4.6], [-0.55, 1.35, -1.5]]), figur: swantjeGanz, text: 'Über das Meer! Halt dich fest, Swantje!' },
     { id: '2.3', dauer: 7, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'träumt'), blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[56.4, -2.8, 87.5], [58.5, -3.7, 75]]), figur: () => MAUS, text: 'Oh, da wohnt jemand. Es ist die Maus!', textWenn: mausWach },
     { id: '2.3a', dauer: 3.2, beginn: (w) => w.regie.stelle('katze', 'dann'), blick: blick(VOR_IHR, undefined, VOR_IHR_HOCH), figur: () => KOPF, text: null },
@@ -169,20 +169,26 @@ const hinterher = (ab: number, seit: number, über: number, zurKatze: number, vo
 };
 
 /* -------------------------------------------------------- Kapitel 3 */
+const MIT_TUCH = blick([[X - 2.5, 14, 203], [X - 3, 13.5, 246]], undefined, [[X - 4, 14, 181], [X - 4.2, 13.5, 246]]), ALLE = 'Helft ihr! Alle holen ganz tief Luft: Haaa …';
 const schnell: Kapitel = {
   id: '3', titel: 'Schnell!', bild: 'segel', einstieg: 'Das Taschentuch ist unterwegs zur Katze.', lage: klar(15.1, VORLAUF), vorlauf: VORLAUF,
   aufstellung: (w) => {
-    w.regie.bewege('katze', katzenplan(['schaut'], ['holt Luft']));
-    w.regie.bewege('nachbarin', [maus('schaut nach', 'schaut')]);
+    // Ein Nieser, der nicht darf: Sie hält sich die Nase zu, saugt das Tuch heran, schaut uns an und holt mit uns noch einmal Luft.
+    const sitzt = (name: string, haltung: Katzentun, bleibt?: number): Halt => ({ name, ort: () => SÜDRAND, haltung, bleibt });
+    w.regie.bewege('katze', [sitzt('schaut', 'schaut'), sitzt('haaa', 'holt Luft', 2.6), sitzt('kneift', 'verkneift'), sitzt('saugt', 'holt Luft'), sitzt('bittet', 'schaut', 1.9), sitzt('zusammen', 'holt Luft')]);
+    stegFrei(w);
+    w.regie.bewege('nachbarin', [maus('schaut nach', 'schaut'), maus('hilft', 'holt Luft')]);
     w.regie.bewege('tuch', [{ name: 'segel', ort: boot, haltung: 'segel' }, ZUR_NASE]);
     filmfahrt(w, 'hin');
     swantjeTut(w, 'arbeit');
   },
   einstellungen: [
-    { id: '3.1', dauer: 8, blick: { ...amBootEntlang([[-1.7, 1.5, 2.6], [-0.4, 1.6, -1.4]], [[-3.4, 1.7, 9.8], [0, 3.1, 0]], [[-1.5, 1.6, 3.4], [-0.5, 1.6, -1.4]], [[-2.6, 1.8, 12.5], [0, 3, 0]], (u) => smooth(0.44, 0.8, u)), fov: [40, 46] }, text: 'Das Taschentuch wird ein Segel. Schnell, Swantje!' },
-    { id: '3.2', dauer: 6, davor: 'blende', beginn: katze('holt Luft'), blick: blick(VOR_IHR, VOR_IHR, VOR_IHR_HOCH), figur: () => KOPF, text: 'Haaa …' },
-    { id: '3.3', dauer: 9, davor: 'blende', beginn: (w) => w.regie.los('tuch', 'nase'), blick: { free: true, ap: 0.4, frame: hinterher(15, -5.5, 1, 0.55, [-4, 1, -40]), hochkant: hinterher(21, -4.2, 0.5, 0.55, [-5.8, 1, -57]), fov: [40, 52] }, text: 'Noch nicht niesen, Katze! Oh, sie pustet rückwärts!' },
-    { id: '3.4', dauer: 9, davor: 'blende', blick: blick([[X - 2.5, 14, 203], [X - 3, 13.5, 246]], undefined, [[X - 4, 14, 181], [X - 4.2, 13.5, 246]]), figur: () => KOPF, text: 'Helft ihr! Alle holen ganz tief Luft: Haaa …' },
+    { id: '3.1', dauer: 8, blick: { ...amBootEntlang([[-1.7, 1.5, 2.6], [-0.4, 1.6, -1.4]], [[-3.4, 1.7, 9.8], [0, 3.1, 0]], [[-1.5, 1.6, 3.4], [-0.5, 1.6, -1.4]], [[-2.6, 1.8, 12.5], [0, 3, 0]], (u) => smooth(0.44, 0.8, u)), fov: [40, 46] }, ruhig: 1, text: 'Das Taschentuch wird ein Segel. Schnell, Swantje!' },
+    { id: '3.2', dauer: 6, davor: 'blende', beginn: (w) => w.regie.stelle('katze', 'haaa'), blick: blick(VOR_IHR, VOR_IHR, VOR_IHR_HOCH), figur: () => KOPF, text: 'Haaa …' },
+    { id: '3.3', dauer: 9, davor: 'blende', beginn: (w) => { w.regie.stelle('katze', 'saugt'); w.regie.los('tuch', 'nase'); }, ruhig: 1, blick: { free: true, ap: 0.4, frame: hinterher(15, -5.5, 1, 0.55, [-4, 1, -40]), hochkant: hinterher(21, -4.2, 0.5, 0.55, [-5.8, 1, -57]), fov: [40, 52] }, text: 'Noch nicht niesen, Katze! Oh, sie pustet rückwärts!' },
+    { id: '3.4', dauer: 4.2, davor: 'blende', beginn: (w) => w.regie.stelle('katze', 'bittet'), blick: MIT_TUCH, figur: () => KOPF, text: ALLE },
+    { id: '3.4a', dauer: 2.4, beginn: (w) => w.regie.stelle('nachbarin', 'hilft'), blick: NEST_NAH, figur: () => MAUS, text: ALLE },
+    { id: '3.4b', dauer: 3, blick: MIT_TUCH, figur: () => KOPF, text: ALLE },
   ],
 };
 

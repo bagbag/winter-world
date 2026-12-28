@@ -152,6 +152,8 @@ export class GroundMaps implements Lights {
   private stampK = new THREE.InstancedBufferAttribute(new Float32Array(STAMPS * 2), 2);
   private stampGeo = quad();
   private edge = 0;
+  /** Die Tischkarte ist gemalt */
+  private painted = false;
   private started = false;
   private drift = 0;
   private c = new THREE.Color();
@@ -203,8 +205,8 @@ export class GroundMaps implements Lights {
     U.uRoadSnow.value = this.snowMap.texture;
   }
 
-  /** Bemalung übernehmen und die Tischkarte einmal zeichnen */
-  chart(gl: THREE.WebGLRenderer, chart: Chart): void {
+  /** Bemalung übernehmen. Gemalt wird mit dem ersten Bild, vorher sind die Shader noch nicht übersetzt. */
+  chart(chart: Chart): void {
     this.hasTint = chart.colored;
     if (!chart.colored) {
       this.tintTable.setSize(1, 1);
@@ -270,9 +272,10 @@ export class GroundMaps implements Lights {
           gl_FragColor=vec4(vec3(1.0-a),1.0); }`,
       })));
     }
-    this.whole();
-    this.paint(gl, this.table, this.tintTable);
-    this.draw(gl, this.shades, this.shade, 0xffffff);
+  }
+  /** Alles, was hier gemalt wird, für `Engine.warm` */
+  get scenes(): readonly (readonly [THREE.Scene, THREE.Camera])[] {
+    return [this.ink, this.shades, this.glow, this.flat, this.land, this.stampScene].map((s) => [s, this.cam]);
   }
 
   add(x: number, z: number, r: number, color: number, q: number, power = 1, on?: () => number): Lamp {
@@ -327,6 +330,12 @@ export class GroundMaps implements Lights {
 
   /** Nahausschnitt dem Blick nachführen. Gezeichnet wird nur, wenn der Blick den Innenbereich verlässt. */
   follow(gl: THREE.WebGLRenderer, v: View, dt: number): void {
+    if (!this.painted) {
+      this.painted = true;
+      this.whole();
+      this.paint(gl, this.table, this.tintTable);
+      this.draw(gl, this.shades, this.shade, 0xffffff);
+    }
     const w = U.uWin.value;
     if (!this.near) {
       w.set(0, 1e6, 1, 1);

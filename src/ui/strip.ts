@@ -24,6 +24,8 @@ export function setPic(b: HTMLElement, pic: IconName): void {
 export class Strip {
   readonly el: HTMLElement;
   readonly tiles: Record<'uhr' | 'karte' | 'spiel' | 'film' | 'heft' | 'ton' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
+  /** Derselbe Schalter für den Ton, wo die Leiste keinen Platz für ihn hat: am Handy, auf einem Platz und in einer Folge. Steht allein in der Ecke. */
+  readonly corner: HTMLButtonElement;
   private ui: Ui;
   private time = h('b', { class: 'ziffern' });
   private day = h('span', { class: 'wort' });
@@ -37,7 +39,7 @@ export class Strip {
       karte: tile('karte', 'Karte', flip('karte')),
       spiel: tile('spielen', 'Spielen', flip('spiel')),
       film: tile('film', 'Film', () => ui.film()),
-      heft: tile('heft', 'Heft', flip('heft')),
+      heft: tile('heft', 'Heft', flip('heft'), 'selten'),
       ton: tile('stumm', 'Ton', () => ui.setSound(!ui.sound.on), 'breit'),
       pult: tile('pult', 'Pult', flip('pult')),
       mein: tile('geschenk', 'Meins', () => {
@@ -46,6 +48,7 @@ export class Strip {
       }, 'meins'),
       rot: h('button', { type: 'button', class: 'taste rot', 'aria-label': 'Überraschung auslösen', title: 'Irgendetwas passiert', onclick: () => ui.surprise() }, h('i', { class: 'schlitz' }), h('span', { class: 'knauf' })),
     };
+    this.corner = h('button', { type: 'button', class: 'taste ohne tonecke', 'aria-label': 'Ton', onclick: () => ui.setSound(!ui.sound.on) }, drawing(icon('stumm')));
     this.tiles.mein.hidden = true;
     this.el = h('nav', { class: 'leiste', 'aria-label': 'Stellpult' }, ...Object.values(this.tiles));
     // Nach einem Klick mit Zeiger soll die Leertaste wieder den Film schalten und nicht dieselbe Kachel.
@@ -69,14 +72,18 @@ export class Strip {
     attr(t.uhr, 'aria-label', `Uhr und Wetter. ${clockText(c.hour)}, Tag ${c.day}`);
     for (const p of ['uhr', 'karte', 'spiel', 'heft', 'pult'] as const) attr(t[p], 'aria-expanded', String(panel === p));
     attr(t.film, 'aria-pressed', String(view.mode().kind === 'film'));
-    attr(t.ton, 'aria-pressed', String(sound.on));
-    setPic(t.ton, sound.on ? 'ton' : 'stumm');
+    for (const b of [t.ton, this.corner]) {
+      attr(b, 'aria-pressed', String(sound.on));
+      setPic(b, sound.on ? 'ton' : 'stumm');
+    }
     const { mein } = this;
     t.mein.hidden = !mein;
     if (mein) attr(t.mein, 'aria-label', mein.text), t.mein.classList.toggle('neu', mein.mein === 'ruft');
     const special = world.happenings().some((q) => q.weight >= 5);
     this.lamp(t.karte, special, 'Karte', 'irgendwo geschieht etwas');
     this.lamp(t.heft, news, 'Heft', 'Neues');
+    // Auf schmalen Handys liegt das Heft im Pult.
+    this.lamp(t.pult, news && !t.heft.offsetWidth && !this.el.hidden, 'Pult', 'Neues im Heft');
   }
   private lamp(b: HTMLElement, on: boolean, name: string, why: string): void {
     b.classList.toggle('neu', on);

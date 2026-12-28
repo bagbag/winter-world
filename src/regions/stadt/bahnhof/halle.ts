@@ -9,15 +9,11 @@ const F = FLOOR, DESK = -0.62, TOP = F + 0.93, THEKE = 0x7d4a30, STEMPEL = 0xc83
 const DIAMOND = new THREE.OctahedronGeometry(1);
 /** Höhe des Gewölbes über x */
 const AT = (x: number): number => 2.9 + Math.sqrt(3.2 ** 2 - x * x);
-/** Tafel über den Schaltern, von der Bahnsteigseite durch Fächer und Glasdach zu lesen */
-export const HALL_BOARD = { at: [0, 3.36, DESK - 0.06] as const, w: 4.3, h: 1.08, rows: 3, cols: 22 };
 /** Laterne auf dem offenen, Kerze auf dem geschlossenen Schalter: Sie übernehmen bei Stromausfall. */
 export const HALL_FLAMES = [[-1.14, TOP, -0.52], [2.82, TOP, -0.52]] as const;
 
-/** Schalterwand und Tafelkasten: groß genug, um schon von weitem zu zählen */
-export function board(g: Geo): void {
-  const { at: [x, y, z], w, h } = HALL_BOARD;
-  g.box(w + 0.26, h + 0.26, 0.2, x, y - h / 2 - 0.13, z - 0.115, C.holzDunkel, { stuff: 'holz' });
+/** Schalterwand: groß genug, um schon von weitem zu zählen */
+export function counters(g: Geo): void {
   for (const s of [-1, 1]) {
     // Schalterhäuschen: Tresen, Rahmen, Bogen
     const cx = s * 2.02;
@@ -140,21 +136,6 @@ export function hall(g: Geo): void {
   schleife(g, 0.2, -1.04, oben, vor + 0.08, 0xa8231d);
   const r = makeRng(72);
   for (let i = 0; i < 9; i++) zweig(g, [1.05 + (i < 5 ? i * 0.1 : 0.45 + (i - 5) * 0.015), oben - (i < 5 ? Math.sin((i / 5) * Math.PI) * 0.05 : (i - 5) * 0.1), vor], i < 5 ? [1, -0.1, r.range(-0.2, 0.3)] : [r.range(-0.2, 0.2), -1, 0.2], 0.19, r);
-  // Tafelkasten: Messingkante, Ketten zum Gewölbe, Lampenreihe
-  const { at: [bx, by, bz], w, h } = HALL_BOARD;
-  g.stuff = 'metall';
-  for (const q of [-1, 1]) {
-    g.box(w + 0.16, 0.05, 0.05, bx, by + q * (h / 2 + 0.06) - 0.025, bz, C.messing);
-    g.box(0.05, h + 0.12, 0.05, bx + q * (w / 2 + 0.06), by - h / 2 - 0.06, bz, C.messing);
-    stab(g, [q * 1.5, by + h / 2 + 0.1, bz - 0.1], [q * 1.5, 5.75, bz - 0.1], 0.02, C.eisenDunkel);
-  }
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2) * 0.95, y = by + h / 2;
-    stab(g, [x, y + 0.12, bz - 0.05], [x, y + 0.24, bz + 0.2], 0.014, C.messing);
-    dreh(g, [[0.09, 0], [0.075, 0.045], [0.03, 0.085], [0, 0.095]], x, y + 0.17, bz + 0.22, C.tanne, 8, { stuff: 'lack' });
-    g.ball(0.04, x, y + 0.17, bz + 0.22, C.birne, { glow: 4 }, 6);
-  }
-  g.stuff = 'lack';
   // Große Leuchten
   for (const [x, y] of [[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const) globe(g, x, y, 0.55, AT(x), 0.19, 1.9);
   karte(g);

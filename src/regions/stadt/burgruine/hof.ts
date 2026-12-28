@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose, V3 } from '../../model.ts';
 import { boden, rahmen } from './boden.ts';
 import { DRY, F, LAGE, Netz, bogen, brocken, efeu, gerade, kette, mauer, relief, scheit, schnur, wurf, type Mauer } from './kit.ts';
-import { flackern, vorrat, waesche, type Stand } from './zustand.ts';
+import { vorrat, waesche, züngeln, type Stand } from './zustand.ts';
 
 /** Hof im Rahmen der Ruine: Torbogen, Ringmauer, Zisterne und das Feuer, das nie ausgeht. Um das Feuer bleibt ein Umkreis von 2,2 frei: Dort gehen abends die Gäste. */
 export const FEUER: V3 = [3.6, 0, 0.2];
@@ -139,10 +140,36 @@ function spur(g: Geo): void {
   n.in(g, DRY);
 }
 
-const flamme = (k: number) => (g: Geo): void => {
-  for (let i = 0; i < 4; i++) { const a = i * 1.571 + k * 0.8, r = k ? 0.1 : 0.17, h = (k ? 0.95 : 0.66) * (0.8 + wurf(i, k + 5) * 0.4); g.cone(0.13 - k * 0.02, h, Math.sin(a) * r, 0, Math.cos(a) * r, i % 2 ? F.flamme : 0xff6a1e, { glow: -3, snow: 0, rx: -Math.cos(a) * 0.14, rz: Math.sin(a) * 0.14 }, 6); }
-  if (k) g.cone(0.12, 0.6, 0, 0, 0, F.kern, { glow: -3.4, snow: 0 }, 6);
+/** Umriss einer Flammenzunge über ihre Höhe: Anteil der Höhe, der Breite */
+const ZUNGE = [[0, 0.5], [0.09, 0.84], [0.2, 1], [0.33, 0.96], [0.47, 0.78], [0.61, 0.56], [0.74, 0.36], [0.86, 0.19], [0.95, 0.07], [1, 0]] as const;
+/** Farbe von der Glut bis zur Spitze, linear. Jede Ecke trägt ihre eigene, so bleibt der Verlauf auch von ganz nah weich. */
+const GLUT_BIS_SPITZE = [[0, 1, 0.34, 0.05], [0.16, 1, 0.42, 0.075], [0.4, 0.98, 0.21, 0.02], [0.68, 0.82, 0.085, 0.006], [1, 0.5, 0.022, 0.002]] as const;
+const farbeBei = (v: number): V3 => {
+  const i = Math.max(1, GLUT_BIS_SPITZE.findIndex((q) => q[0] >= v)), a = GLUT_BIS_SPITZE[i - 1]!, b = GLUT_BIS_SPITZE[i]!, t = (v - a[0]) / (b[0] - a[0]);
+  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
 };
+/** Drei geschwungene Zungen, jede etwas röter als die vorige, damit sie sich voneinander abheben. Sie stehen in Höhe 1 und werden je Stelle gestreckt. */
+const zunge = (k: number) => (g: Geo): void => {
+  const SEG = 9, pos: number[] = [], col: number[] = [], index: number[] = [];
+  for (const [v, w] of ZUNGE) {
+    const s = v * v, mx = 0.11 * s * Math.sin(v * 4.2 + k * 2.1), mz = 0.11 * s * Math.cos(v * 3.6 + k * 1.3), c = farbeBei(Math.min(1, v + k * 0.13));
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * TAU + v * 1.1, r = 0.17 * w * (1 + 0.16 * Math.sin(a * 2 + k));
+      pos.push(mx + Math.sin(a) * r, v, mz + Math.cos(a) * r);
+      col.push(...c);
+    }
+  }
+  for (let j = 0; j < ZUNGE.length - 1; j++) for (let i = 0; i < SEG; i++) { const a = j * SEG + i, b = j * SEG + ((i + 1) % SEG); index.push(a, b, b + SEG, a, b + SEG, a + SEG); }
+  const f = new THREE.BufferGeometry();
+  f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  f.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  f.setIndex(index);
+  f.computeVertexNormals();
+  g.add(f.toNonIndexed(), 0, 0, 0, 1, 1, 1, 0xffffff, { glow: -1.5, snow: 0 });
+};
+const FORMEN = [0, 1, 2].map(zunge);
+/** Stelle um die Mitte des Feuers: Winkel, Abstand, Höhe, Breite */
+const ZUNGEN = [[0, 0, 1.12, 1.05], [0.5, 0.15, 0.82, 0.9], [1.75, 0.17, 0.62, 0.95], [2.9, 0.15, 0.9, 0.85], [4.1, 0.18, 0.56, 1], [5.3, 0.16, 0.74, 0.9]] as const;
 const FARBE = [[F.rot, F.creme], [F.blau, F.senf], [0x4f7a56, F.rot]] as const;
 /** Socken und ein Hemd; `t` ist die Wäsche des Tages */
 const leine = (t: number) => (g: Geo): void => {
@@ -162,16 +189,20 @@ const leine = (t: number) => (g: Geo): void => {
   });
 };
 const teile: Part[] = [
-  { name: 'glut', at: [FEUER[0], 0.1, FEUER[2]], draw: flamme(0) },
-  { name: 'flamme', at: [FEUER[0], 0.14, FEUER[2]], draw: flamme(1) },
+  ...ZUNGEN.map(([w, r], i): Part => ({ name: `flamme${i}`, at: [FEUER[0] + Math.sin(w) * r, 0.05, FEUER[2] + Math.cos(w) * r], draw: FORMEN[i % 3]! })),
   { name: 'stoß1', at: [0, 0, 0], draw: (g) => lagen(g, 3, 5) },
   { name: 'stoß2', at: [0, 0, 0], draw: (g) => lagen(g, 5, 7) },
   ...[0, 1, 2].map((t): Part => ({ name: `wäsche${t}`, at: LEINE[4]!, draw: leine(t) })),
 ];
 const stellung = (s: Stand): Record<string, Pose> => {
-  const v = vorrat(s.stunde), w = waesche(s.tag, s.stunde), a = flackern(s.zeit, 0), b = flackern(s.zeit, 3);
+  const v = vorrat(s.stunde), w = waesche(s.tag, s.stunde);
   return {
-    glut: { ry: s.zeit * 0.5, sy: a, sx: 2 - a, sz: 2 - a }, flamme: { ry: -s.zeit * 0.8, sy: b * b, rx: 0.05 * Math.sin(s.zeit * 3.3), rz: 0.05 * Math.cos(s.zeit * 2.7) },
+    // Außen neigen sich die Zungen zur Mitte. Jede wiegt und streckt sich für sich, unten bleiben sie stehen.
+    ...Object.fromEntries(ZUNGEN.map(([w, r, h, b], i) => {
+      const z = züngeln(s.zeit, i * 1.7, s.ruhig), wiegt = s.ruhig ? 0.02 : 0.07, neigt = r * 1.1;
+      return [`flamme${i}`, { ry: i * 2.2, sx: b * (1.5 - 0.5 * z), sz: b * (1.5 - 0.5 * z), sy: h * z,
+        rx: -Math.cos(w) * neigt + wiegt * Math.sin(s.zeit * (s.ruhig ? 0.7 : 2.1) + i * 1.9), rz: Math.sin(w) * neigt + wiegt * Math.cos(s.zeit * (s.ruhig ? 0.6 : 1.7) + i * 2.7) }];
+    })),
     'stoß1': { show: v > 0 }, 'stoß2': { show: v > 1 },
     ...Object.fromEntries([0, 1, 2].map((t) => [`wäsche${t}`, { show: w === t, rx: 0.02 * Math.sin(s.zeit * 1.3) }])),
   };

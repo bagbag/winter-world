@@ -1,7 +1,7 @@
 import { clamp } from '../../../core/math.ts';
 import { before, place } from '../../place.ts';
 import type { Draw, Scene } from '../../contract.ts';
-import { ORTE, RUHE, TURM, flackern, folge, kammerfront, kammerhaut, kammerlicht, kammerzeug, modelle, type Stand } from './index.ts';
+import { ORTE, RUHE, TURM, folge, kammerfront, kammerhaut, kammerlicht, kammerzeug, modelle, schein, type Stand } from './index.ts';
 
 const { feuer, herd, becher, kammer, rohr } = ORTE;
 /** So nah muss man sein, um den Becher dampfen zu sehen. */
@@ -23,9 +23,9 @@ export const scene: Scene = {
     return {
       update: (w, dt, eye) => {
         const v = w.viewer, abstand = v.present ? Math.hypot(v.x - kammer[0], v.y - kammer[1], v.z - kammer[2]) : Infinity;
-        s = folge(s, { zeit: w.time, stunde: w.hour, tag: w.day, tageslicht: w.daylight }, abstand, dt);
+        s = folge(s, { zeit: w.time, stunde: w.hour, tag: w.day, tageslicht: w.daylight, ruhig: eye.calm }, abstand, dt);
         for (const o of orte) o.pose(s);
-        licht.power = 0.88 * flackern(w.time, 1);
+        licht.power = 0.88 * schein(w.time, eye.calm);
         licht.color.lerpColors(hell, glut, clamp((Math.hypot(eye.x - feuer[0], eye.y - feuer[1], eye.z - feuer[2]) - 4) / 8));
         rauch += dt;
         if (rauch < 0.7) return;

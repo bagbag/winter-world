@@ -3,7 +3,7 @@ import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan } from '../../contract.ts';
 import type { Pose } from '../../model.ts';
 import { C, FLOOR, arc, dial, dry, flat, hand, hands, mark, pane, plate, rect, sash, scatter, type Draw, type GlassModel, type P2 } from './kit.ts';
-import { HALL_FLAMES, board, hall } from './halle.ts';
+import { HALL_FLAMES, counters, hall } from './halle.ts';
 import { waiting, waitingGreen, waitingLoose, wartesaal } from './wartesaal.ts';
 import { OFFICE_FLAME, office } from './dienststube.ts';
 import { LOST_FLAME, lost } from './fundbuero.ts';
@@ -37,6 +37,26 @@ const outer: P2[] = [
   ...arc(AR, 0, AY, Math.PI - Math.atan2(cut, cx), Math.PI, 12),
 ];
 const fan = arc(FR, 0, FY, 0, Math.PI, 20);
+/** Klapptafel zum Bahnsteig, im Fächer vor den Sprossen: Hinter ihnen in der Halle war sie nicht zu lesen. */
+export const HALL_BOARD = { at: [0, FY + 0.6, SOUTH + 0.13] as const, w: 3.5, h: 0.88, rows: 3, cols: 22 };
+const kasten: Draw = (g) => {
+  const { at: [x, y, z], w, h } = HALL_BOARD;
+  g.box(w + 0.08, h + 0.08, 0.2, x, y - h / 2 - 0.04, z - 0.105, C.holzDunkel, { stuff: 'holz', snow: 0.6 });
+};
+/** Messingkante und Lampenreihe */
+const kastenFein: Draw = (g) => {
+  const { at: [x, y, z], w, h } = HALL_BOARD, o = { stuff: 'metall', snow: 0.2 } as const;
+  for (const q of [-1, 1]) {
+    g.box(w + 0.12, 0.05, 0.05, x, y + q * (h / 2 + 0.035) - 0.025, z, C.messing, o);
+    g.box(0.05, h + 0.1, 0.05, x + q * (w / 2 + 0.035), y - h / 2 - 0.05, z, C.messing, o);
+  }
+  for (let i = 0; i < 4; i++) {
+    const lx = x + (i - 1.5) * 0.86, ly = y + h / 2;
+    g.beam([lx, ly + 0.05, z - 0.05], [lx, ly + 0.2, z + 0.2], 0.014, C.messing, { stuff: 'metall', snow: 0 });
+    g.cone(0.09, 0.1, lx, ly + 0.14, z + 0.22, C.tanne, { snow: 0.4 }, 8);
+    g.ball(0.04, lx, ly + 0.14, z + 0.22, C.birne, { glow: 4, snow: 0 }, 6);
+  }
+};
 const DOOR = 0.84, HEAD = 2.62;
 const low: readonly P2[][] = [rect(-DOOR, FLOOR, DOOR, HEAD), ...[-1, 1].map((s) => (s < 0 ? rect(-2.78, 0.85, -1.22, HEAD) : rect(1.22, 0.85, 2.78, HEAD)))];
 
@@ -258,7 +278,7 @@ export const innenbau: Draw = (g) => {
     for (const [x0, x1, r0, r1] of [[WEST + T, -HALL - 0.06, WEST + 0.75, -HALL - 0.55], [HALL + 0.06, EAST - T, HALL + 0.5, EAST - 0.45]] as const)
       for (const [a, b, s, d0, d1] of [[x0, x1, -1, 0, 1.72], [x0, x1, 1, 0, GLASS0 - 0.03], [x0, x1, 1, GLASS1 + 0.03, 1.72], [x0, r0 - 0.04, 1, GLASS0 - 0.03, GLASS1 + 0.03], [r1 + 0.04, x1, 1, GLASS0 - 0.03, GLASS1 + 0.03]] as const) slope(g, a, b, s, d0, d1, 0.03, 0xb08454, -0.05);
     for (let i = 0; i < VN; i++) if (solid(i)) { const { a, x, y, w } = strip(i); g.box(w + 0.03, 0.02, VL, x - Math.cos(a) * 0.055, y - Math.sin(a) * 0.055 - 0.01, VZ, i % 2 ? 0xd9c79c : 0xcdb888, { rz: a - Math.PI / 2, stuff: 'holz' }); }
-    board(g);
+    counters(g);
 };
 
 function doorLeaf(w: number, h: number, dir: 1 | -1, color: number): Draw {
@@ -284,6 +304,7 @@ const AHEAD = 4 / 60;
 
 function outside(g: Geo): void {
   g.at(0, 0, SOUTH, 0, () => frontFine(g));
+  kastenFein(g);
   g.at(0, 0, NORTH, Math.PI, () => frontFine(g));
   walls(g, (x0, x1, holes, i) => wallFine(g, x0, x1, holes, 100 + i * 100));
   // Eiszapfen an der Nordtraufe
@@ -373,6 +394,7 @@ export const station: GlassModel<StationState> = {
     g.box(2.2, 0.15, 0.3, 0, 0, NORTH - 0.15, C.sockel);
     for (const [x, w, z] of [[0, 1.66, NORTH + T / 2], [0, 1.66, SOUTH - T / 2], [3.95, 0.68, SOUTH - T / 2]] as const) g.box(w, 0.03, T + 0.04, x, FLOOR - 0.005, z, C.holzDunkel, { snow: 0 });
     g.at(0, 0, SOUTH, 0, () => front(g));
+    kasten(g);
     g.at(0, 0, NORTH, Math.PI, () => front(g));
     walls(g, (x0, x1, holes, i) => {
       wall(g, x0, x1, holes, i > 3);

@@ -64,7 +64,10 @@ export class MapPanel implements Panel {
     this.input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       const first = world.find(this.input.value, 1)[0];
-      if (first && this.input.value.trim()) this.pick(first.ref);
+      if (!first || !this.input.value.trim()) return;
+      // Der Fokus springt zurück auf den Kartenknopf, und dieselbe Taste öffnete die Karte gleich wieder.
+      e.preventDefault();
+      this.pick(first.ref);
     });
     this.backB = h('button', { type: 'button', class: 'blech knapp', onclick: () => this.send({ kind: 'zurück' }) }, drawing(icon('zurück')), h('span', {}));
     const whole = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Ganzer Tisch', title: 'Ganzer Tisch', onclick: () => this.go('tisch') }, drawing(icon('tisch')), h('span', {}, 'Ganzer Tisch'));

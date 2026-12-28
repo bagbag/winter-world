@@ -2,9 +2,10 @@ import { clamp, makeRng, smooth } from '../core/math.ts';
 import { BESUCH } from '../regions/klemmenau/katzenwarte/haltungen.ts';
 import { AUFTRITTE, type AuftrittName } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import type { XZ } from '../core/path.ts';
-import { TREE } from '../world/layout.ts';
+import { TREE, heightAt } from '../world/layout.ts';
 import { besuchsart } from './stories/katze.ts';
 import { schauHin } from './griffe.ts';
+import { versteckspiel } from './versteck.ts';
 import type { Takt } from './takt.ts';
 import { SZENEN, type Szene, type SzenenName } from './szenen.ts';
 import type { World } from './world.ts';
@@ -64,7 +65,7 @@ export class Events {
 
   /** false: Sie ist gerade woanders. */
   zeigt(was: AuftrittName): boolean {
-    if (this.auftritt || this.t.katze! >= 0) return false;
+    if (this.auftritt || this.t.katze! >= 0 || versteckspiel(this.w)) return false;
     this.auftritt = { was, t: 0 };
     this.w.emit('auftritt', 0);
     return true;
@@ -107,7 +108,10 @@ export class Events {
     }
     if (this.t[n]! >= 0) return false;
     // Der große Besuch geht vor. Eine Katze kann nur an einem Ort sein.
-    if (n === 'katze') this.auftritt = null;
+    if (n === 'katze') {
+      if (versteckspiel(w)) return false;
+      this.auftritt = null;
+    }
     this.t[n] = 0;
     const say: Partial<Record<EventName, [string, number]>> = {
       katze: ['Eine Katze von der Größe eines Rathauses schaute über den Tellerrand. Sie blinzelte. Wir auch.', 9],
@@ -203,12 +207,13 @@ export class Events {
     const a = -2.7 + u * 4.6;
     return { x: TREE[0] + 6 + Math.cos(a) * 105 * (1 - 0.25 * Math.sin(u * Math.PI)), y: 34 + Math.sin(u * Math.PI) * 14 + Math.sin(u * 19) * 0.8, z: -8 + Math.sin(a) * 58 };
   }
-  /** Heißluftballon: tagsüber eine große, ruhige Runde. */
-  static balloon(hour: number): { x: number; y: number; z: number; on: number } {
+  /** Heißluftballon: tagsüber eine große, ruhige Runde. `y` ist der Korbboden, `prall`: wie voll die Hülle ist. Nachts steht nur der Korb auf der Wiese. */
+  static balloon(hour: number): { x: number; y: number; z: number; on: number; prall: number } {
     const u = clamp((hour - 8.2) / 8.6);
     const lift = smooth(0, 0.12, u) * (1 - smooth(0.88, 1, u));
     const a = 2.5 + u * Math.PI * 2;
-    return { x: -52 + Math.cos(a) * 46, y: 1.2 + lift * (23 + Math.sin(u * 14) * 2.5), z: 8 + Math.sin(a) * 40, on: hour > 8 && hour < 17 ? 1 : 0 };
+    const x = -52 + Math.cos(a) * 46, z = 8 + Math.sin(a) * 40, boden = heightAt(x, z) + 0.05;
+    return { x, y: Math.max(boden, boden * (1 - lift) + lift * (24.2 + Math.sin(u * 14) * 2.5)), z, on: hour > 8 && hour < 17 ? 1 : 0, prall: smooth(7.5, 8.1, hour) * (1 - smooth(16.9, 17.5, hour)) };
   }
   /** Fahrtrichtung des Ballons; am Boden die, in die er abhebt */
   static kurs(hour: number): number {

@@ -6,7 +6,7 @@ import { BECHER, HERD, palas } from './palas.ts';
 import { KAMMER, ROHR, bergfried } from './turm.ts';
 import type { Stand } from './zustand.ts';
 
-export { RUHE, flackern, folge, type Stand } from './zustand.ts';
+export { RUHE, folge, schein, type Stand } from './zustand.ts';
 
 /** Fuß des Bergfrieds. Er steht ungedreht, damit der Bruch zum Betrachter zeigt. */
 const [TX, TZ] = tisch(-3.4, -1.6), MITTE: V3 = [RUIN.x, HOEHE, RUIN.z];

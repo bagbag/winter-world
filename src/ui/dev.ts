@@ -10,6 +10,7 @@ import dark from './dev/nacht.jpg';
 import type { Store } from '../contract.ts';
 import { FakeSound, FakeView, FakeWorld } from './fake.ts';
 import { mountUi } from './mount.ts';
+import { Startbild } from './startbild.ts';
 import { stelle } from '../sprache/index.ts';
 
 const q = new URLSearchParams(location.search), stage = document.querySelector<HTMLElement>('#welt')!, plate = document.querySelector<HTMLElement>('#platte')!;
@@ -24,7 +25,7 @@ for (let i = 2; i <= Number(q.get('folgen')); i++) {
   view.folgen.push({ id: `probe${i}`, picture, title: `Probefolge ${i}`, chapters: first!.chapters.slice(0, 4).map((c, n) => ({ ...c, id: `probe${i}/${n + 1}` })) });
 }
 if (q.get('sprache') === 'en') stelle('en', (await import('../sprache/en.ts')).texte);
-const ui = mountUi({ root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
+const ui = mountUi({ start: new Startbild('start', () => {}), root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
 const flip = document.querySelector<HTMLButtonElement>('#umschalter')!;
 flip.hidden = q.has('ohne');
 flip.addEventListener('click', () => (world.hour = world.clock().night > 0.5 ? 11 : 18.2));

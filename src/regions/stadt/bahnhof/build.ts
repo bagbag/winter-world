@@ -8,6 +8,7 @@ import type { Beast } from '../../../view/folk/beasts.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { place, type Placed } from '../../place.ts';
+import { stellhebel } from './stellhebel.ts';
 import { gruss, grussText } from './gruss.ts';
 import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, innenbau, kiosk, kioskHaut, kioskLicht, kioskWaren, lights, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
 
@@ -65,11 +66,13 @@ export const scene: Scene = {
     // Der Schwarm wohnt am Bahnhof und zieht von hier über das ganze Land.
     const birds = Array.from({ length: BIRDS }, (_, i): Beast => ({ kind: 'vogel', x: 0, y: 0, z: 0, heading: 0, pose: 'steh', alpha: 1, size: 1.8, seed: i / BIRDS, coat: [0xc8452f, 0xd9a13a, 0x4d7f9c][i % 3]! }));
     const b: Bird = { x: 0, y: 0, z: 0, heading: 0, flying: false, over: false, way: 0 };
+    const stell = stellhebel(site);
     return {
       group: far,
-      beasts: birds,
+      beasts: [...birds, ...stell.vögel],
       detail: { group: near, until: NEAR },
       update: (w, dt, eye) => {
+        stell.update(w, eye.calm);
         birds.forEach((o, i) => {
           w.flock.at(i, b);
           Object.assign(o, { x: b.x, y: b.y, z: b.z, heading: b.heading, over: b.over, pose: b.flying ? 'flieg' : 'steh' });

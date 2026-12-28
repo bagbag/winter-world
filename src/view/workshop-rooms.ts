@@ -714,15 +714,17 @@ function cocoa1(g: Geo, n: Geo): void {
       n.torus(0.055, 0.017, -83.66 + i * 0.4, y + 1.93 + r * 0.62, 65.3, RAINBOW[(i + r * 3) % 7]!);
     }
   }
-  g.box(3.4, 0.9, 0.8, -82.2, y, 65.6, 0xb8623c, { stuff: 'latten' });
+  g.box(3.4, 0.9, 0.8, -82.2, y, 65.6, 0x4f8078, { stuff: 'latten' });
   g.box(3.6, 0.09, 0.95, -82.2, y + 0.9, 65.65, 0xf2e0c0);
-  for (let i = 0; i < 4; i++) n.box(0.72, 0.62, 0.03, -83.4 + i * 0.82, y + 0.14, 66.01, 0xc97a50);
+  for (let i = 0; i < 4; i++) n.box(0.72, 0.62, 0.03, -83.4 + i * 0.82, y + 0.14, 66.01, 0xe0cfa2);
   // Kuchen, Kakaodose, Lebkuchenherz
   g.cyl(0.3, 0.3, 0.26, -83.3, y + 0.99, 65.7, 0x8a4a2c, {}, 16);
   g.cyl(0.31, 0.31, 0.06, -83.3, y + 1.24, 65.7, 0xffffff, {}, 16);
   n.ball(0.05, -83.3, y + 1.34, 65.7, 0xd42f2a, {}, 7);
   for (let i = 0; i < 3; i++) g.cyl(0.14, 0.14, 0.34, -82.4 + i * 0.36, y + 0.99, 65.6, [0x6b3f26, 0xf4cc3e, 0x3f8078][i]!, { snow: 0.7 }, 12);
   armchair(g, -77.2, y, 70.9, -0.6, 0xb5463c);
+  // Helle Decke über der Lehne: Davor heben sich die Köchin und der Teddy ab, sonst säßen beide Rot auf Rot.
+  g.at(-77.2, y, 70.9, -0.6, () => polster(g, 0.98, 0.66, 0.3, 0, 0.44, -0.42, 0xf3e6c8, { rx: -0.12, ...SOFT }));
   n.ball(0.22, -76.2, y + 0.12, 72, 0xe58ab0, {}, 12);
   for (let i = 0; i < 3; i++) n.torus(0.21, 0.012, -76.2, y + 0.12, 72, 0xf2b8d0, { rx: i, ry: i * 1.3 });
 }

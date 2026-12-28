@@ -14,6 +14,7 @@ export default {
   'Uhr und Wetter. {0}, Tag {1}': 'Clock and weather. {0}, day {1}',
   'irgendwo geschieht etwas': 'something is happening somewhere',
   'Neues': 'something new',
+  'Neues im Heft': 'something new in the notebook',
   'Wie der Browser': 'As in browser',
   // Jede Sprache heißt in sich selbst.
   'Deutsch': null,

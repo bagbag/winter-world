@@ -7,6 +7,7 @@ import { SCHAUSPIELE } from './schauspiele.ts';
 import type { TakeName } from './takes.ts';
 import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import { BESUCH, SCHRITT } from '../regions/klemmenau/katzenwarte/haltungen.ts';
+import { versteckspiel } from '../sim/versteck.ts';
 import { besuchsart } from '../sim/stories/katze.ts';
 
 /**
@@ -312,7 +313,8 @@ const stroll: Kind = (s) => {
       höhe = y;
     }
     // Solange sie tastet, schnurrt sie leiser: Sonst ginge der Tapser darin unter.
-    purr.set(f.now, haltung ? (a?.was === 'pfote' ? 0.4 : 0.75) + 0.5 * (1 - haltung.sonst[2]) : 0, 0.8, 0.8);
+    const spiel = versteckspiel(f.w), schmust = spiel && spiel.fund !== null ? 1.1 * smooth(spiel.fund + 0.8, spiel.fund + 2, f.w.time) * (1 - smooth(spiel.bis - 0.5, spiel.bis + 0.5, f.w.time)) : 0;
+    purr.set(f.now, schmust || (haltung ? (a?.was === 'pfote' ? 0.4 : 0.75) + 0.5 * (1 - haltung.sonst[2]) : 0), 0.8, 0.8);
   };
 };
 /** Tief unter dem Eis; die Pausen sind Teil des Klangs. */

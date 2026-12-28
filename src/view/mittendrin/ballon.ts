@@ -18,7 +18,7 @@ export function imBallon(b: Bühne): Source {
   return (w, out) => {
     const o = Events.balloon(w.hour);
     if (!o.on) return null;
-    const boden = heightAt(o.x, o.z), y = Math.max(o.y, boden + 0.2), kurs = Events.kurs(w.hour), c = Math.cos(kurs), s = Math.sin(kurs), hoch = smooth(2, 16, y - boden);
+    const boden = heightAt(o.x, o.z), { y } = o, kurs = Events.kurs(w.hour), c = Math.cos(kurs), s = Math.sin(kurs), hoch = smooth(2, 16, y - boden);
     b.ballon();
     Object.assign(figur, { x: o.x + LENKT.x * c + LENKT.z * s, y: y + 0.08, z: o.z - LENKT.x * s + LENKT.z * c, heading: kurs - 1.7 });
     b.leute([figur]);

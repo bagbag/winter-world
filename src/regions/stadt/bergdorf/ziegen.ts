@@ -114,6 +114,8 @@ export class Herde {
       const mesh = new THREE.InstancedMesh(g.build(), matStatic, max * names.length);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
+      // Farben von Anfang an: Erst im ersten Bild vergeben, verlangten sie einen neuen Shader.
+      mesh.setColorAt(0, this.tint);
       this.group.add(mesh);
       return { mesh, names: [...names] };
     });

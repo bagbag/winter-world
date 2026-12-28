@@ -8,6 +8,8 @@ export default {
   'Begleiten': 'Follow',
   'Mit einsteigen': 'Hop aboard',
   'Zurück': 'Back',
+  'Nächstes': 'Next',
+  'Alle Spiele': 'All games',
   'Wer ist noch wach?': 'Who’s still up?',
   'Mehr': 'More',
   '{0}: {1}': '{0}: {1}',

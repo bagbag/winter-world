@@ -1,25 +1,21 @@
-import '@fontsource/barlow-semi-condensed/latin-400.css';
-import '@fontsource/barlow-semi-condensed/latin-600.css';
-import '@fontsource/old-standard-tt/latin-400.css';
-import '@fontsource/old-standard-tt/latin-400-italic.css';
-import '@fontsource/old-standard-tt/latin-700.css';
-import '@fontsource/unifrakturcook/latin-700.css';
-import './grund.css';
 import { Quaternion, Vector3 } from 'three';
 import { Sound } from './audio.ts';
-import type { PlaceId, Prefs, Store } from './contract.ts';
+import type { Order, PlaceId, Prefs } from './contract.ts';
 import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
 import { network } from './regions/network.ts';
+import { mitKnopf } from './view/cabin/halteknopf.ts';
 import { Session } from './session.ts';
 import { Shown } from './shown.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { Takt } from './sim/takt.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
-import { ENGLISCH_FERTIG, fehlt, sprache, stelle, t, type Sprache } from './sprache/index.ts';
+import { fehlt, sprache } from './sprache/index.ts';
 import { mountUi } from './ui/mount.ts';
+import { Startbild } from './ui/startbild.ts';
+import { sparsam, wache, type Ort, type Rückkehr } from './verlust.ts';
 import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
 import { CameraRig } from './view/camera/rig.ts';
@@ -30,25 +26,9 @@ import { plätze } from './view/mittendrin/index.ts';
 import { Stage } from './view/stage.ts';
 import { Stufe } from './view/stufe.ts';
 import { Vorlauf } from './vorlauf.ts';
+import { chosen, speak, store, zweisprachig } from './wahl.ts';
 
 const WORLD = 'tischrand.welt';
-/** Ohne Speicher (privates Fenster) läuft die Welt trotzdem, sie erinnert sich nur nicht. */
-const store: Store = {
-  getItem: (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (k, v) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      // siehe oben
-    }
-  },
-};
 function loadWorld(): (Saved & Kept) | null {
   try {
     // Die Oberfläche legt Gruß, Weiche und Zeitungen daneben ab und prüft sie selbst.
@@ -59,23 +39,51 @@ function loadWorld(): (Saved & Kept) | null {
   }
 }
 
-async function main(): Promise<void> {
+/** Lässt den Browser malen und Berührungen annehmen, bevor die nächste lange Rechnung beginnt. */
+const pause = (ms = 0): Promise<void> => new Promise((r) => setTimeout(r, ms));
+/** Dasselbe für viele kleine Schritte: hält nur an, wenn der letzte Halt schon einen Augenblick her ist. */
+let halt = 0;
+const atem = async (): Promise<void> => {
+  if (performance.now() - halt < 30) return;
+  await pause();
+  halt = performance.now();
+};
+
+/** Baut alles auf und treibt es an. Die Startkarte steht schon und wartet darauf. */
+export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let aus = false, wo = (): Ort | null => null, save = (): void => {};
+  // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
+  wache(canvas, () => wo(), () => {
+    aus = true;
+    save();
+    const bescheid = new Startbild('wieder', () => {});
+    bescheid.renew();
+    root.append(bescheid.el);
+    // Verdeckt die übrige Bedienung, sie führt jetzt nirgends hin.
+    root.dataset.start = '';
+  });
+  start.progress(0.12, 0.4, 5);
+  await pause();
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
   if (saved) restore(own, saved);
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
-  const eng = new Engine(canvas), auto = new Stufe(coarse ? 'mittel' : 'hoch');
-  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : quality;
+  const eng = new Engine(canvas), auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
+  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : sparsam(quality, sparsamer);
   eng.setQuality(level);
-  const stage = new Stage(eng, own), sound = new Sound(shown);
+  const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
   announce(sound, own);
   stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.
-  for (let i = 0; i < 2700; i++) own.step(1 / 30);
+  start.progress(0.4, 0.45, 1);
+  for (let i = 0; i < 2700; i++) {
+    await atem();
+    own.step(1 / 30);
+  }
   const gone = saved ? away(own, saved) : undefined;
   own.events.takt = new Takt(own);
   if (saved) own.events.takt.load(saved.takt, (Date.now() - saved.at) / 1000);
@@ -84,14 +92,19 @@ async function main(): Promise<void> {
   const { panel } = stage.room, port = new SimPort(shown, {
     touch: (name, p) => sound.touch(name, p.x, p.y, p.z),
     puff: (p) => stage.sky.puff(p.x, p.y, p.z, 0.4, 1, 1.1, 0.5),
+    rüttelt: (p) => stage.rüttelt(p),
     // Kugelgriffe am Schaltpult, wie view/room.ts sie setzt
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, shown, port, rig, film, plantTrees(), { seat: (train, out, sight) => stage.rolling.passenger(train, out, sight) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
+  const view = new Session(canvas, shown, port, rig, film, plantTrees(), { seat: (train, out, sight) => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => sound.touch('halteknopf', p.x, p.y, p.z)) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
   eng.scene.add(view.hints.group);
-  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true) }));
-  view.on((e) => e.kind === 'ansage' && sound.gong());
+  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true), bitte: (a) => port.ask(a), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) }));
+  view.on((e) => {
+    if (e.kind === 'ansage') sound.gong();
+    const c = eng.camera.position;
+    if (e.kind === 'scharf' || e.kind === 'ausgelöst') sound.touch(e.kind, c.x, c.y, c.z);
+  });
   port.on((e) => e.kind === 'geschehen' && e.on && e.what.mein === 'ruft' && sound.gong());
 
   const prefs = (p: Prefs): void => {
@@ -111,7 +124,7 @@ async function main(): Promise<void> {
     if (sprache() !== before) ui.renew();
     return ok;
   };
-  const ui = mountUi({ root, world: port, view, sound, store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  const ui = mountUi({ start, root, world: port, view, sound, store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);
@@ -120,19 +133,24 @@ async function main(): Promise<void> {
     eng.resize();
     view.resize();
   });
-  const save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
+  save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
   setInterval(save, 15000);
   addEventListener('pagehide', save);
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    save();
-    setTimeout(() => location.reload(), 600);
-  });
 
   /* ---------------------------------------------------------------- Bild */
+  // Hier vergeht beim ersten Besuch die meiste Zeit. Gezeichnet wird erst danach, siehe `Engine.warm`.
+  for (let r = 0; !aus && (r = eng.ready) < 1; await pause(80)) start.progress(0.45 + 0.5 * r);
+  start.progress(0.95, 1, 2);
+  if (aus) return;
+  // Karten und Fernschatten zuerst: Ohne sie lehnt die Grafikkarte die Probedreiecke ab.
+  stage.update(own, 0, view.update(0).look, true);
+  await eng.prime(atem);
+  if (aus) return;
   let last = performance.now(), aperture = 0, rest = 0;
   const stood = new Vector3(), turned = new Quaternion();
+  let shader = eng.gl.info.programs!.length;
   const loop = (now: number) => {
+    if (aus) return;
     requestAnimationFrame(loop);
     const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.1, raw), world = view.frozen ? 0 : dt;
     last = now;
@@ -162,6 +180,12 @@ async function main(): Promise<void> {
     sound.update(eng.camera, f.look, m.kind === 'mitfahren' && m.on.startsWith('ort:') ? (m.on as PlaceId) : null);
     ui.frame();
     ui.veil(f.veil);
+    // Entstand ein Shader erst im Bild, fehlt er in `Engine.warm`.
+    if (import.meta.env.DEV && eng.gl.info.programs!.length > shader) {
+      const neu = eng.gl.info.programs!.slice(shader).map((p) => (p as unknown as { type: string }).type);
+      shader += neu.length;
+      console.warn('Engine.warm:', ...neu);
+    }
 
     // Der Wechsel der Detailstufe kostet ein langes Bild. Hinauf geht es deshalb nur im Schnitt oder wenn die Kamera ruht.
     const c = eng.camera;
@@ -171,6 +195,25 @@ async function main(): Promise<void> {
     if (quality === 'auto' && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setQuality((level = auto.level));
   };
   requestAnimationFrame(loop);
+  let begonnen = false;
+  start.begun = () => {
+    begonnen = true;
+    if (ort) zurück(ort);
+  };
+  const zurück = (o: Ort): void => {
+    if (o.order) view.order(o.order);
+    else {
+      view.order({ kind: 'frei' });
+      rig.jump(o.view, true);
+    }
+    // Hörbar wird er mit der nächsten Berührung, vorher erlaubt es kein Browser.
+    if (o.loud) void sound.toggle(true);
+  };
+  wo = () => {
+    if (!begonnen) return null;
+    const m = view.mode(), order: Order | null = m.kind === 'folge' ? { kind: 'folge', chapter: m.chapter } : m.kind === 'begleiten' || m.kind === 'mitfahren' || m.kind === 'film' ? m : null;
+    return { order, view: { ...rig.now }, loud: sound.on };
+  };
   if (import.meta.env.DEV) {
     const follow = (name: string) => {
       const w = shown.world, p = w.people.list.find((q) => q.name === name) ?? w.workshop.elves.find((q) => q.name === name);
@@ -178,40 +221,6 @@ async function main(): Promise<void> {
     };
     Object.assign(window, { ww: { fehlt, language, get w() { return shown.world; }, shown, Vorlauf, eng, stage, rig, film, ui, port, view, sound, free: () => view.order({ kind: 'frei' }), follow } });
   }
-}
-
-/** Nur in der Entwicklungsfassung: `?sprache=en` (oder `de`) zeigt den Umschalter schon, bevor alles übersetzt ist. */
-const ansicht = import.meta.env.DEV ? new URLSearchParams(location.search).get('sprache') : null;
-const zweisprachig = ENGLISCH_FERTIG || ansicht !== null;
-
-/** Detailstufe und Sprache gelten vor dem ersten Bild, also ehe die Oberfläche steht. */
-function chosen(): Pick<Prefs, 'quality' | 'sprache'> {
-  let p: Partial<Prefs> | null = null;
-  try {
-    p = JSON.parse(store.getItem('tischrand.wahl') ?? 'null') as Partial<Prefs> | null;
-  } catch {
-    // Unlesbares gilt als nichts gewählt.
-  }
-  const { quality: q } = p ?? {}, s = !zweisprachig ? null : ansicht || p?.sprache;
-  return { quality: q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto', sprache: s === 'de' || s === 'en' ? s : 'auto' };
-}
-
-const SEITE = { titel: 'Der Tisch am Rand der Welt', leinwand: 'Weihnachtliche Modellbau-Anlage' };
-let asked = 0;
-/** Stellt die Anzeigesprache um. Wer zweimal schnell wählt, bekommt die letzte Wahl. false: Das Wörterbuch war nicht zu laden. */
-async function speak(l: Prefs['sprache']): Promise<boolean> {
-  const mine = ++asked, want: Sprache = l !== 'auto' ? l : !zweisprachig ? 'de' : navigator.languages.find((q) => /^(de|en)\b/i.test(q))?.toLowerCase().startsWith('de') ? 'de' : 'en';
-  try {
-    const { texte } = want === 'en' ? await import('./sprache/en.ts') : { texte: {} };
-    if (mine !== asked) return true;
-    if (want !== sprache()) stelle(want, texte);
-  } catch {
-    return false;
-  }
-  document.documentElement.lang = want;
-  document.title = t(SEITE.titel);
-  document.querySelector('canvas')!.setAttribute('aria-label', t(SEITE.leinwand));
-  return true;
 }
 
 /** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. Liefert den Satz für die Startkarte. */
@@ -231,11 +240,3 @@ function away(w: World, s: Saved): string | undefined {
   w.chronicle.print();
   return `Du warst ${real > 172800 ? `${Math.round(real / 86400)} Tage` : span} fort.${late}`;
 }
-
-main().catch((e: unknown) => {
-  console.error(e);
-  const d = document.createElement('div');
-  d.id = 'meldung';
-  d.textContent = t('Die Anlage braucht einen Browser mit WebGL 2. Bitte aktiviere die Hardwarebeschleunigung oder öffne die Seite in einem anderen Browser.');
-  document.body.append(d);
-});

@@ -36,7 +36,7 @@
   border: 0; border-radius: 3px; background: var(--taste); box-shadow: inset 0 1px 0 #55665f, inset 0 -2px 0 #222b28; color: var(--schrift); transition: background .12s, translate .12s;
 }
 .stellpult .taste .wort { font-size: .875rem; line-height: 1.1; white-space: nowrap; }
-.stellpult .taste.ohne { padding-top: 6px; justify-content: center; }
+.stellpult .taste:is(.ohne, .nurschmal) { padding-top: 6px; justify-content: center; }
 @media (hover: hover) { .stellpult .taste:hover, .stellpult .blech:hover, .stellpult .hebel:hover { background: #414f49; } }
 .stellpult .taste:active { translate: 0 1px; box-shadow: inset 0 2px 0 #1a211f; }
 .stellpult .taste:is([aria-pressed='true'], [aria-expanded='true']) { background: #1d2523; box-shadow: inset 0 2px 0 #0f1413, inset 0 0 0 1px #0f1413; }
@@ -44,7 +44,7 @@
 .stellpult .schlitz { position: absolute; top: .5rem; left: -4px; right: -4px; height: 2px; background: #7f8a7c; pointer-events: none; }
 .stellpult .schlitz::after { content: ''; position: absolute; left: 50%; top: -3px; width: 1.375rem; height: 8px; margin-left: -.6875rem; border: 1px solid #0f1413; border-radius: 2px; background: #171e1c; transition: background .12s, box-shadow .12s; }
 .stellpult :is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true'], .neu) > .schlitz::after, .stellpult .neu > .zeile > .schlitz::after { background: var(--lampe); box-shadow: 0 0 9px 1px #ffb84a99; }
-.stellpult .ohne > .schlitz { display: none; }
+.stellpult .ohne > .schlitz, .stellpult .nurschmal:not(.neu) > .schlitz { display: none; }
 
 .stellpult .leiste {
   position: absolute; right: var(--r); bottom: var(--u); display: flex; gap: 4px; padding: 6px; border-radius: 5px; background: var(--pult); border: 2px solid var(--fuge); box-shadow: inset 0 0 0 var(--rand) var(--kante);
@@ -315,7 +315,38 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .spielbild .wann { position: absolute; right: 5px; bottom: 5px; width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 50%; background: #fffdf4; color: #23201b; }
 .stellpult .spielbild .wann svg { display: block; width: 100%; height: 100%; }
 .stellpult .spielbild:active { translate: 0 1px; }
+/* Es geht nach unten weiter. */
+.stellpult .fläche[data-mehr]::after { content: ''; position: absolute; inset: auto 3px 3px; height: 4.5rem; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc95c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") 50% calc(100% - 2px) / 2.25rem no-repeat, linear-gradient(#0000, var(--pult) 72%); }
+.stellpult .taste.lockt { outline: 3px solid var(--lampe); outline-offset: -3px; animation: lockt 1.4s ease-in-out infinite; }
 @media (hover: hover) { .stellpult .spielbild:hover { background: #7f8a7c33; } .stellpult .spielbild:hover .motiv { border-color: var(--lampe); } }
+.stellpult .spielbild.bekannt .motiv { border-color: #c9b98f; }
+.stellpult .spielbild[aria-current] .motiv { border-color: var(--lampe); box-shadow: 0 0 0 3px var(--lampe); }
+.stellpult .spielbild[aria-current] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* Beim Spielen bleibt sie auf breiten Bildschirmen als schmale Spalte offen. */
+.stellpult .fläche[data-art='spiel'][data-schmal] { width: 13.5rem; top: var(--o); bottom: var(--u); max-height: none; animation: none; }
+.stellpult [data-schmal] h2 { font-size: 1rem; }
+.stellpult [data-schmal] h2 .bild { display: none; }
+.stellpult [data-schmal] .spielreihe { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 4px; }
+.stellpult [data-schmal] .spielbild b { font-size: .875rem; }
+.stellpult [data-schmal] .spielbild .wann { width: 1.75rem; height: 1.75rem; }
+.stellpult [data-schmal] .spielbild small { font-size: .8125rem; }
+
+/* Was man auf einem Platz tun kann: Satz oben in der Mitte, Finger auf der Sache */
+.stellpult .rat { position: absolute; left: 50%; top: max(12px, var(--o)); translate: -50% 0; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(30rem, calc(100vw - var(--l) - var(--r))); min-height: 3rem; padding: 6px 18px 6px 12px; border: 2px solid var(--fuge); border-radius: 1.5rem; background: var(--bogen); color: var(--tinte); font-size: 1.125rem; font-weight: 600; line-height: 1.2; text-align: left; pointer-events: auto; transition: opacity .3s; z-index: 2; }
+.stellpult .rat[hidden], .stellpult .fingerzeig[hidden] { display: none; }
+.stellpult .rat .bild svg { display: block; width: 1.75rem; height: 1.75rem; color: var(--linie); }
+.stellpult .rat[data-art='ergebnis'] { font-weight: 500; }
+.stellpult .rat[data-art='ergebnis'] .bild { display: none; }
+.stellpult .rat[data-art='ergebnis'] { padding-left: 18px; pointer-events: none; }
+.stellpult .rat[data-art='still']:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.stellpult:has([data-schmal]:not([hidden])) .rat { left: calc((100vw - 13.5rem) / 2); }
+.stellpult .fingerzeig { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.stellpult .fingerzeig i { position: absolute; left: -2.5rem; top: -2.5rem; width: 5rem; height: 5rem; border: 4px solid #fffdf4; border-radius: 50%; box-shadow: 0 0 0 2px #23201b99, inset 0 0 0 2px #23201b99; animation: ruft 1.8s ease-out infinite; }
+.stellpult .fingerzeig .bild { position: absolute; left: -.9rem; top: -.4rem; animation: tippt 1.8s ease-in-out infinite; }
+.stellpult .fingerzeig svg { display: block; width: 3.5rem; height: 3.5rem; overflow: visible; fill: #fffdf4; stroke: #23201b; stroke-width: 1.4; }
+.stellpult .fingerzeig svg path:last-child { fill: none; stroke: none; }
+@keyframes ruft { 0%, 35% { scale: .55; opacity: 0; } 45% { opacity: 1; } 100% { scale: 1.15; opacity: 0; } }
+@keyframes tippt { 0%, 100% { translate: .5rem .7rem; } 38% { translate: 0 0; } 60% { translate: .5rem .7rem; } }
 .stellpult .fläche[data-art='heft'] { width: 43rem; height: 46rem; background: var(--bogen); color: var(--tinte); }
 .stellpult .fläche[data-art='heft'] h2 { color: var(--linie); }
 .stellpult .fläche[data-art='heft'] .inhalt { display: flex; flex: 1; padding: 0; overflow: hidden; }
@@ -398,16 +429,29 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .auslöser .bild svg { width: 2rem; height: 2rem; }
 .stellpult .auslöser { min-width: 5rem; }
 .stellpult .blitz { animation: blitz .4s ease-out; }
+.stellpult .auslöser.ruft { outline: 3px solid var(--lampe); outline-offset: 2px; animation: lockt 1.4s ease-in-out infinite; }
+.stellpult .fotoleiste [hidden] { display: none; }
 .stellpult .schärfepunkt { position: absolute; left: -1.5rem; top: -1.5rem; width: 3rem; height: 3rem; border: 3px solid var(--lampe); outline: 2px solid var(--fuge); border-radius: 3px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 35%, 0 35%, 0 65%, 100% 65%, 100% 100%, 0 100%); }
 
 /* ------------------------------------------------- Startbild, Ausblenden */
-.stellpult .startbild { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; padding: clamp(20px, 5vw, 64px); padding-bottom: max(clamp(20px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: auto; overflow-y: auto; transition: opacity .7s .75s; }
+.stellpult .startbild { isolation: isolate; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; padding: clamp(20px, 5vw, 64px); padding-bottom: max(clamp(20px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: auto; overflow-y: auto; transition: opacity .7s .75s; }
 html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
+/* Bis die Anlage dahinter steht: Winternacht am Tischrand */
+.stellpult .startbild::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(90% 60% at 70% 105%, #6b4a24 0, #2a2a33 45%, transparent 75%), linear-gradient(#070b16, #16223a 70%, #26334a); transition: opacity 1.2s; }
+.stellpult .startbild.bereit::before { opacity: 0; }
+/* Das Gleis unter der Karte: Die Lok ist so weit wie der Aufbau. */
+.stellpult .aufbau { width: 30rem; max-width: 100%; padding: 8px 14px 6px; background: var(--pult); border: 2px solid var(--fuge); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--kante); }
+.stellpult .strecke { position: relative; height: 1.75rem; background: linear-gradient(var(--kante), var(--kante)) 0 calc(100% - 4px) / 100% 2px no-repeat, repeating-linear-gradient(90deg, #6b5334 0 6px, transparent 6px 14px) 0 100% / 100% 5px no-repeat; }
+.stellpult .lok { position: absolute; left: 0; right: 2.6rem; bottom: 5px; height: 1.5rem; transform: translateX(calc(var(--weit, 0) * 100%)); transition: transform var(--dauer, .4s) linear; }
+.stellpult .lok svg { display: block; width: 2.6rem; height: 1.5rem; }
+html[data-motion='ruhig'] .stellpult .lok { transition: none; }
+.stellpult .startbild .stand { max-width: none; padding: 2px 0 0; background: none; border: 0; color: var(--schrift); font-size: 1rem; }
+.stellpult .startbild .druck[aria-pressed='true'] { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 0 0 3px var(--fuge), 0 0 14px 2px var(--lampe); }
 .stellpult .titelkarte { position: relative; margin-top: auto; flex: none; max-width: 100%; }
 .stellpult .startbild h1 { position: relative; width: calc(7.1em + 2.5rem); max-width: 100%; padding: .3em .4em .38em calc(2.5rem + .4em); color: var(--tinte); font: 400 clamp(2.25rem, 6vw, 4.5rem)/1.02 var(--serif); letter-spacing: -.012em; }
 .stellpult .titelkarte .nummer { top: auto; bottom: .75rem; text-align: left; }
 .stellpult .startbild p { max-width: 30rem; padding: 10px 14px; background: var(--bogen); color: var(--tinte); border: 2px solid var(--fuge); border-radius: 2px; font-size: 1.1875rem; text-wrap: pretty; }
-.stellpult .startbild > div:not(.titelkarte) { display: flex; flex-wrap: wrap; gap: 10px; }
+.stellpult .startbild > div:not(.titelkarte, .aufbau) { display: flex; flex-wrap: wrap; gap: 10px; }
 .stellpult .startbild .druck { min-height: 3.75rem; padding: 8px 22px 8px 16px; background: var(--taste); color: var(--schrift); border-color: var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); font-size: 1.1875rem; }
 .stellpult .startbild .sprachen .druck { min-height: 2.75rem; padding: 4px 16px; font-size: 1rem; }
 .stellpult .startbild .haupt { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 0 0 1px #ffe2ad; }
@@ -439,6 +483,9 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 .stellpult .sitzt .druck.nurplatz span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .stellpult:has(.sitzt:not([hidden])) .leiste { display: none; }
 .stellpult:has(.sitzt:not([hidden])) .links { bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3; }
+
+/* Mit „Nächstes“ und „Alle Spiele“ wird es auf dem Handy eng: Wo man ist, sieht man. Vorleser hören es weiter. */
+@media (max-width: 30em), (max-height: 31.25em) { .stellpult .sitzt:has(.weiter:not([hidden])) .kopfteil { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .stellpult .sitzt:has(.weiter:not([hidden])) .knöpfe { flex: 1; } .stellpult .sitzt .knöpfe :is(.weiter, .zurück) { flex: 1 1 0; } }
 
 /* In Sicht: erscheint nur, wer mit der Tastatur kommt */
 .stellpult .insicht { position: absolute; left: var(--l); top: var(--o); max-height: calc(100dvh - var(--o) - var(--u)); overflow-y: auto; padding: 10px; width: 21rem; max-width: calc(100vw - var(--l) - var(--r)); background: var(--pult); border: 2px solid var(--fuge); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--kante); opacity: 0; z-index: 4; }
@@ -498,7 +545,13 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 }
 @media (max-width: 21em) { .stellpult .leiste { gap: 2px; } }
 /* Passen nicht alle Tasten in eine Reihe, stehen je vier untereinander. Sonst bliebe die letzte allein. */
-@media (max-width: 21.9375em) { .stellpult .leiste:not(.fotoleiste) .taste { flex: 1 1 22%; } }
+/* Schmale Handys: Das Heft liegt im Pult, damit alles in eine Reihe passt. */
+.stellpult .nurschmal { display: none; }
+@media (max-width: 24.3em) {
+  .stellpult .leiste:not(.fotoleiste) { gap: 2px; }
+  .stellpult .leiste .selten { display: none; }
+  .stellpult .nurschmal { display: flex; }
+}
 @media (max-width: 25.9375em) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) .taste { flex: 1 1 22%; } }
 /* Sehr große Schrift auf dem Handy: der Name geht vor Abriss und Bild */
 @media (max-width: 16em) {
@@ -508,6 +561,20 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .kopfteil, .stellpult .knöpfe { padding-left: 12px; }
   .stellpult .abschnitt { margin-left: 7px; }
 }
+/* Ton am Handy: immer dieselbe Ecke, mit und ohne Leiste. Was man auf einem Platz tun kann, rückt daneben. */
+.stellpult .tonecke { position: absolute; display: none; right: var(--r); top: var(--o); width: 3rem; min-width: 44px; min-height: 44px; height: 3rem; padding: 0; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); pointer-events: auto; transition: opacity .5s; }
+.stellpult .tonecke[aria-pressed='true'] { color: var(--lampe); }
+@media (max-width: 44.9375em), (max-height: 31.25em) and (orientation: landscape) {
+  .stellpult .tonecke { display: flex; }
+  .stellpult:has(.fotoleiste:not([hidden])) .tonecke { display: none; }
+}
+.stellpult:is([data-folge], :has(.sitzt:not([hidden]))) .tonecke { display: flex; }
+/* Eine Folge blendet alles andere aus. Der Ton bleibt, solange jemand den Zeiger bewegt oder tippt. */
+.stellpult[data-folge] > .tonecke.taste { visibility: visible; }
+.stellpult[data-ruhe] > .tonecke.taste { opacity: 0; pointer-events: none; }
+@media (max-width: 44.9375em) { .stellpult .rat { left: var(--l); translate: none; max-width: calc(100vw - var(--l) - var(--r) - 3rem - 8px); } }
+/* Quer steht rechts die Leiste. */
+@media (max-height: 31.25em) and (orientation: landscape) { .stellpult .tonecke { right: auto; left: var(--l); } }
 /* Handy quer: Tasten am Daumen, Flächen links */
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }
@@ -525,7 +592,11 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .knauf { width: 2.375rem; height: 2.375rem; }
   .stellpult .links:not(.foto) { bottom: var(--u); max-height: calc(100dvh - var(--o) - var(--u)); }
   .stellpult .links { width: 21.5rem; right: auto; max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 12px); }
+  /* Vier Tasten nebeneinander sind breiter als eine Fahrkarte. */
+  .stellpult .links:has(.sitzt:not([hidden])) { width: auto; min-width: 21.5rem; }
   .stellpult .fläche, .stellpult .fläche[data-art] { left: var(--l); right: auto; top: var(--o); bottom: var(--u); width: 56%; height: auto; max-height: none; max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 12px); }
+  /* Quer passen so fast alle Bilder auf einmal hin. */
+  .stellpult .fläche[data-art='spiel'] { width: auto; right: calc(var(--r) + var(--spalte) + 12px); }
   .stellpult:has(.fläche:not([hidden])) .zettelplatz { width: calc(56% - 4rem); }
   .stellpult .fläche > header { padding: 7px 60px 3px 14px; }
   .stellpult .fläche h2 { font-size: 1.1875rem; }
@@ -569,6 +640,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 @keyframes herauf { from { opacity: 0; transform: translateY(14px); } }
 @keyframes schlitz { from { transform: translateY(40px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes punkt { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(3.5rem) rotate(80deg) scaleY(.4); } }
+@keyframes lockt { 50% { scale: 1.08; } }
 @keyframes atmen { 50% { opacity: .62; } }
 @keyframes blitz { from { box-shadow: 0 0 0 200vmax #fffc; } to { box-shadow: 0 0 0 200vmax #fff0; } }
 html[data-motion='ruhig'] .stellpult *, html[data-motion='ruhig'] .stellpult *::before, html[data-motion='ruhig'] .stellpult *::after { animation: none !important; transition: none !important; }

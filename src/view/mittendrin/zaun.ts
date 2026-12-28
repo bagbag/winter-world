@@ -12,6 +12,11 @@ export const STELLEN: readonly Stelle[] = [['front', 41], ['lake', 35], ['lake',
 export const ZAUN = 2.95;
 /** Oberkante der obersten Latte */
 const OBEN = 0.56;
+/** Laternen hinter dem Zaun, neben den Wartenden */
+export const LATERNEN = STELLEN.map(([e, s]) => {
+  const o = RAILS[e].at(s - 4.1, pose(), ZAUN + 0.25);
+  return { x: o.x, z: o.z, y: heightAt(o.x, o.z) };
+});
 const VON = -7, BIS = 3, FELD = 1.25;
 
 export function zäune(): Geo {
@@ -26,6 +31,12 @@ export function zäune(): Geo {
       pfosten(a.x, ya, a.z);
       if (d + FELD > BIS - 0.01) pfosten(b.x, yb, b.z);
     }
+  }
+  // Eine Laterne am Zaun, damit man abends sieht, wer da wartet und was vorbeifährt
+  for (const { x, z, y } of LATERNEN) {
+    g.cyl(0.05, 0.065, 1.75, x, y, z, 0x34373d, {}, 8);
+    g.box(0.2, 0.26, 0.2, x, y + 1.75, z, 0xffd08a, { glow: 1.3, snow: 0 });
+    g.cone(0.2, 0.16, x, y + 2.01, z, 0x34373d, {}, 4);
   }
   return g;
   function pfosten(x: number, y: number, z: number): void {

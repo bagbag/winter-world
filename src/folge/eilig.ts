@@ -1,3 +1,4 @@
+import { perWorld } from '../core/per-world.ts';
 import { Vector3 } from 'three';
 import { pose, type XZ } from '../core/path.ts';
 import { amBahnhof, amSchuh, hinterher, nebenher, zuSpät } from '../regions/stadt/bahnhof/film.ts';
@@ -247,12 +248,16 @@ const zuDenSchafen: Blick = {
     l.set(-256.4, 0.95, 180.3);
   },
 };
-/** 4.2: der Schäfer von vorn, neben den Perlen. Mit jeder Zahl rutscht eine herüber. */
+/** 4.2: dem Schäfer über die Schulter: vor ihm die Perlen, dahinter in der Sonne die Schafe. Mit jeder Zahl rutscht eine Perle herüber. */
 const schäfer: Blick = {
-  free: true, ap: 0.4, fov: [30, 62],
+  free: true, ap: 0.2, fov: [34, 46],
+  hochkant: (u, _, p, l) => {
+    p.set(-251.9 - u * 0.2, 2.2, 191.6);
+    l.set(-254, 1.5, 185.8);
+  },
   frame: (u, _, p, l) => {
-    p.set(-252.6 - u * 0.15, 2.25, 185.8);
-    l.set(-252.85, 1.42, 188.6);
+    p.set(-250.6 - u * 0.2, 2, 190.6);
+    l.set(-254, 1.4, 185.8);
   },
 };
 /** 4.5: von unten, sonst verdeckt ihn sein Hut */
@@ -289,6 +294,8 @@ const wartet = (w: World): boolean => w.people.eile.lage === 'früh' && w.people
 const abfahrbereit = (w: World): boolean => w.rail.trains.some((t) => t.kind === 'schienenbus' && t.state === 'abfahrbereit');
 /** So lange nach dem Einschlafen regt er sich: Bis dahin ist der Satz vorgelesen, und das Kind hat gerufen. */
 const GERUFEN = 6.4;
+/** 4.3: Von da an gähnt er einmal herzhaft. */
+const gähntAb = perWorld('folge/gähnt', () => ({ zeit: Infinity }));
 const früh: Kapitel = {
   id: '4', titel: 'Viel zu früh', bild: 'schlafmütze', einstieg: 'Herr Eilig will endlich einen Zug erwischen.', lage: (w) => klar(w, 7), vorlauf: 60,
   aufstellung: (w) => {
@@ -297,12 +304,11 @@ const früh: Kapitel = {
     zebraFrei(w, ZUM_BAHNHOF);
     w.people.aufbruch('schlaf');
   },
-  ablauf: (w, t) => {
-    // Auf der Weide liegt sein Gesicht im Schatten.
-    wolke(w, (t > 3 && t < 18) || t > 46);
+  ablauf: (w) => {
     schafeHüpfen(w);
     // Das Kind hat gerufen: Kurz gehen die Augen auf, dann schläft er weiter.
-    const { eile, eilig: e } = w.people, seit = w.time - eile.seit;
+    const { eile, eilig: e } = w.people, seit = w.time - eile.seit, gähnt = w.time - gähntAb(w).zeit;
+    if (eile.lage === 'früh' && gähnt > 0) e.pose = gähnt < 2.4 ? 'gähn' : 'sitz';
     if (eile.lage === 'schläft') e.pose = seit > GERUFEN && seit < GERUFEN + 1.5 ? 'sitz' : 'schlaf';
   },
   einstellungen: [
@@ -314,7 +320,8 @@ const früh: Kapitel = {
     { id: '4.3', dauer: 4.6, davor: 'blende', wenn: wartet, frist: 30, beginn: (w) => {
       bahnhofLeer(w);
       zugHält(w, 4.8);
-    }, blick: aufDerBank, text: null },
+      gähntAb(w).zeit = w.time + 0.9;
+    }, blick: aufDerBank, text: 'Uaah! Schafe zählen macht müde.' },
     { id: '4.3a', dauer: 9.5, wenn: (w) => w.people.eile.lage === 'schläft', frist: 4, ersatz: { text: null }, beginn: (w) => zugRolltAn(w, 10.6), blick: aufDerBank, figur: eilig, text: 'Da ist der Zug, aber Herr Eilig schläft. Ruf mal: Aufwachen!' },
     { id: '4.4', dauer: 5.5, wenn: abfahrbereit, frist: 25, ersatz: { text: null }, blick: aufDerBank, figur: eilig, text: null },
     { id: '4.4a', dauer: 7, wenn: tut('nachwink', 'seufz'), frist: 8, ersatz: { text: null }, blick: zuSpätVorDerBank, figur: eilig, text: 'Er wacht auf, und der Zug ist weg. Zu spät!' },
@@ -360,19 +367,19 @@ const maus: Blick = {
 /** 5.3: von der Zimmerseite über das Schaltpult: links noch die Maus, rechts die Pfote, dahinter die Lichter, die gleich ausgehen */
 const pfote: Blick = {
   free: true, ap: 0,
-  frame: (_, w, p, l) => {
-    const nah = smooth(15.2, 17.4, katze(w));
-    p.set(lerp(402, 398, nah), lerp(6.5, 5, nah), lerp(46, 42, nah));
-    l.set(382, lerp(0.4, -0.4, nah), lerp(34.5, 31, nah));
+  frame: (u, _, p, l) => {
+    const nah = smooth(0.2, 0.6, u), dran = smooth(0.62, 0.86, u);
+    p.set(lerp(lerp(402, 398, nah), 393, dran), lerp(lerp(6.5, 5, nah), 4.2, dran), lerp(lerp(46, 42, nah), 37, dran));
+    l.set(382, lerp(lerp(0.4, -0.4, nah), -1.4, dran), lerp(lerp(34.5, 31, nah), 30, dran));
   },
-  hochkant: (_, w, p, l) => {
-    const nah = smooth(15.2, 17.4, katze(w));
-    p.set(lerp(407, 402, nah), lerp(8, 7, nah), lerp(47, 43, nah));
-    l.set(382, lerp(2, 1, nah), lerp(36, 29.5, nah));
+  hochkant: (u, _, p, l) => {
+    const nah = smooth(0.2, 0.6, u), dran = smooth(0.62, 0.86, u);
+    p.set(lerp(lerp(407, 402, nah), 395, dran), lerp(lerp(8, 7, nah), 5.6, dran), lerp(lerp(47, 43, nah), 37, dran));
+    l.set(382, lerp(lerp(2, 1, nah), -1.6, dran), lerp(lerp(36, 29.5, nah), 29, dran));
   },
 };
 /** Sekunden nach dem Ruf: Die Pfote trifft den ersten Hebel, er liegt sichtbar um, und erst dann wird es in der Stadt dunkel. */
-const TIPPT = 18.9, GEKIPPT = 20.1, DUNKEL = 21.3, UNTER_DER_PFOTE = QUARTERS.indexOf('Weststadt');
+const TIPPT = 18.9, GEKIPPT = 20.7, DUNKEL = 21.9, UNTER_DER_PFOTE = QUARTERS.indexOf('Weststadt');
 const strom = (w: World): boolean => w.power.level[2]! > 0.5;
 const pfoten: Kapitel = {
   id: '5', titel: 'Pfoten', bild: 'pfote', einstieg: 'Heute Abend fährt noch ein Zug.', lage: (w) => klar(w, 17.1), vorlauf: 60,
@@ -388,7 +395,7 @@ const pfoten: Kapitel = {
     { id: '5.1', dauer: 8, blick: karussell, text: 'Abends leuchten alle Lichter. Das Karussell dreht sich.' },
     { id: '5.2', dauer: 5.2, davor: 'blende', wenn: (w) => katze(w) > 5.4 && katze(w) < 9, frist: 6, ersatz: { text: null, blick: karussell }, blick: katzeKommt, text: 'Da sind zwei Ohren. Und zwei Augen … Hallo, Katze!' },
     { id: '5.2a', dauer: 3.8, wenn: (w) => mausAmPult(w).lage === 'da' && katze(w) > 10.2, frist: 2, ersatz: 'auslassen', blick: maus, text: 'Oh, eine Maus! Die Katze will sie nur antippen.' },
-    { id: '5.3', dauer: 5, wenn: (w) => katze(w) > 13.8 && strom(w), frist: 4, ersatz: 'auslassen', bis: (w) => katze(w) > GEKIPPT, blick: pfote, text: 'Nein, Katze, nicht anfassen!' },
+    { id: '5.3', dauer: 5.6, wenn: (w) => katze(w) > 13.8 && strom(w), frist: 4, ersatz: 'auslassen', bis: (w) => katze(w) > GEKIPPT, blick: pfote, ruhig: 1, text: 'Nein, Katze, nicht anfassen!' },
     // Noch dreht es sich hell, dann geht es vor unseren Augen aus.
     { id: '5.4', dauer: 6, wenn: (w) => katze(w) > GEKIPPT || !strom(w), frist: 3, ersatz: { tu: gehtAus }, blick: karussell, text: 'Klick, alles ist dunkel.', textWenn: (w) => !strom(w) },
     { id: '5.5', dauer: 4, wenn: (w) => !strom(w) && w.market.carousel.v === 0, frist: 8, ersatz: { text: null }, blick: karussellSteht, text: 'Das Karussell steht still.' },

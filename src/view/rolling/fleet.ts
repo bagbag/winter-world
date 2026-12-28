@@ -64,7 +64,7 @@ type Carrier = {
   readonly at: (i: number, out: Spot) => void; readonly rails: Rails; readonly v: () => number;
   readonly stand: () => number; readonly fill: (car: number) => number;
   /** Wo er steht oder als Nächstes hält, und wie weit es bis dorthin ist */
-  readonly next: () => { readonly name: string; readonly dist: number } | null;
+  readonly next: () => { readonly name: string; readonly dist: number; readonly ruf?: boolean } | null;
   /** Wo man an diesem Halt wartet; ohne Angabe am nächsten Fußweg */
   readonly wait?: () => readonly [x: number, z: number] | undefined;
 };
@@ -571,6 +571,12 @@ export class Rolling {
     P.set(x - s * GAZE.aisle, seats!.y + GAZE.up, z - f * GAZE.back).applyMatrix4(this.rider.body);
     const turn = m.facing < 0 ? GAZE.ahead : sight.tall ? GAZE.tall : GAZE.wide;
     this.halt(u, car, out);
+    if (cabin!.knöpfe) {
+      out.knöpfe = cabin!.knöpfe.map((k) => new THREE.Vector3(...k).applyMatrix4(this.rider.body));
+      // Schräg vor einem an der eigenen Wand; hochkant liegt der nächste schon am Bildrand.
+      const vorn = cabin!.knöpfe.map(([kx, , kz], i) => ({ i, weit: Math.sign(kx) === s ? (kz - z) * f : -1 })).filter((k) => k.weit > 0.1).sort((a, b) => a.weit - b.weit), k = (sight.tall && vorn[1]) || vorn[0];
+      if (k) out.ziel = out.knöpfe[k.i]!;
+    }
     return Object.assign(out, { x: P.x, y: P.y, z: P.z, heading: course + ry + s * f * (turn - m.over * turn * 2), pitch: 0, seated: true, way: this.meter(u.id).way, look: GAZE.look });
   }
   /** Setzt die Bewohner dieses Wagens auf ihre Plätze. */
@@ -724,9 +730,9 @@ const haltName = (place: string | undefined): string => ringStops.find((s) => `o
 const BUSHALT = { yaw: 0.5, on: 0.8 }, FREI: Readonly<Record<string, typeof BUSHALT>> = { Kragenknopf: { yaw: -0.5, on: 0 }, Masche: { yaw: -0.5, on: 0 }, Oberputz: { yaw: -0.5, on: 0.9 } };
 /** So weit vor dem Halt kommt die Ansage. */
 const CALL = 38;
-const stopOf = (u: Carrier): Stop | undefined => { const n = u.next(), here = u.stand() >= 0; return n ? { name: n.name, here, near: !here && n.dist < CALL } : undefined; };
-function busNext({ tour, lane, s, route }: Vehicle): { readonly name: string; readonly dist: number } | null {
-  return tour && { name: tour.stop.name, dist: [lane, ...route.slice(0, -1)].reduce((d, l) => d + (route.length ? l.path.len : 0), -s) + tour.stop.s };
+const stopOf = (u: Carrier): Stop | undefined => { const n = u.next(), here = u.stand() >= 0; return n ? { name: n.name, here, near: !here && n.dist < CALL, ruf: n.ruf ?? false } : undefined; };
+function busNext({ tour, lane, s, route }: Vehicle): ReturnType<Carrier['next']> {
+  return tour && { name: tour.stop.name, ruf: !!tour.ruf, dist: [lane, ...route.slice(0, -1)].reduce((d, l) => d + (route.length ? l.path.len : 0), -s) + tour.stop.s };
 }
 export type Deed = { readonly open: number; readonly work: number; readonly fill: number };
 /** Was ein Fahrzeug gerade tut, abgelesen an der Simulation */

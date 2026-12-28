@@ -9,8 +9,14 @@ import { imBallon } from './ballon.ts';
 import { amFeuer } from './feuer.ts';
 import { amGleis, bisAusguck } from './gleis.ts';
 import { inDerBank } from './kirche.ts';
+import { amBaum } from './baum.ts';
+import { beiJemandem, jemandDa } from './begleiten.ts';
+import { amWunschrad } from './geschenk.ts';
+import { anDerWeiche } from './weiche.ts';
 import { imPaket } from './paket.ts';
 import type { Bühne } from './quelle.ts';
+import { anDerKatzenwarte } from './verstecken.ts';
+import { amSchneemann } from './schneeball.ts';
 
 type Mittendrin = {
   /** Beschriftung des Knopfs */
@@ -26,8 +32,17 @@ type Mittendrin = {
 const auto = (w: World, kind: 'elektro' | 'bus', tour = false): VehicleId => `fahrzeug:auto-${(w.traffic.cars.find((c) => c.kind === kind && (!tour || c.tour)) ?? w.traffic.cars.find((c) => c.kind === kind)!).id}`;
 /** Erlebnisse an einem Ort, nach Ortskennung */
 const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
-  'ort:werkstatt': { verb: 'Als Päckchen mitfahren', zeit: { von: [7, 21], ab: 9 }, braucht: { da: (w) => w.parcels.count('werk') > 3, why: 'Noch zu wenige Päckchen. Gleich sind es genug.', hin: () => 'ort:werkstatt' }, los: imPaket },
+  // Die Reise dauert gut drei Stunden der Uhr. Um zehn schlafen die Wichtel.
+  'ort:werkstatt': { verb: 'Als Päckchen mitfahren', zeit: { von: [6, 17.5], ab: 9 }, los: imPaket },
   'ort:kirche': { verb: 'Hineinsetzen', zeit: { von: [8.8, 20], ab: 9 }, los: inDerBank },
+  'ort:schneemann': { verb: 'Schneemann bauen', los: amSchneemann },
+  // Es gibt nur eine Katze. Sitzt sie gerade am Pult, ist sie schon gefunden.
+  'ort:katzenwarte': { verb: 'Katze suchen', braucht: { da: (w) => w.events.t.katze! < 0, why: 'Die Katze ist gerade zu Besuch. Da ist sie!', hin: () => 'ort:schaltpult' }, los: anDerKatzenwarte },
+  'ort:waldlichtung': { verb: 'Baum schütteln', los: amBaum },
+  'ort:bahnhof': { verb: 'Wohin fährt der Zug?', los: anDerWeiche },
+  'ort:wunschrad': { verb: 'Geschenk aussuchen', los: amWunschrad },
+  // Tief in der Nacht schläft fast jeder.
+  'ort:nebenan': { verb: 'Hallo sagen', zeit: { von: [6.5, 22.5], ab: 9 }, braucht: { da: jemandDa, why: 'Gerade ist kaum jemand draußen.', hin: () => 'ort:markt' }, los: beiJemandem },
   'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 22.4], ab: 17 }, los: amFeuer },
   // Vor sieben steht der Wagen nur im Tal.
   'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b.calm) },
@@ -37,7 +52,7 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
 /** Klein im Schnee stehen, bis dieser Zug vorbeikommt. `id` ist seine Nummer in `w.rail.trains`. */
 const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', braucht: { da: (w) => bisAusguck(w, id) < Infinity, why: 'Der Zug kommt gleich.', hin: () => `${ZUG}${id}` }, los: (b) => amGleis(id, b) });
 const ZUG = 'fahrzeug:zug-', BALLON = 'fahrzeug:ballon';
-const mitflug: Mittendrin = { verb: 'Mitfliegen', zeit: { von: [8.1, 16.8], ab: 8.2 }, los: imBallon };
+const mitflug: Mittendrin = { verb: 'Mitfliegen', zeit: { von: [8.6, 16.3], ab: 8.7 }, los: imBallon };
 
 /** Alle Plätze für `places` (view/cabin/places.ts). Das Warten am Gleis hat je Zug einen eigenen. */
 export const plätze = (b: Bühne): Partial<Record<PlaceId, () => Source>> => Object.fromEntries(
@@ -58,6 +73,19 @@ export function angebot(w: World, ref: Ref): Seat | null {
   if (!ref.startsWith(ZUG)) return ORTE[ref as PlaceId] ? amOrt(w, ref as PlaceId) : null;
   const a = amZug(w, Number(ref.slice(ZUG.length)));
   return a.later ? null : a;
+}
+/** Was man selbst ausprobieren kann, in fester Reihenfolge */
+export function zumTun(w: World): readonly BoardEntry[] {
+  const tun = (picture: BoardEntry['picture'], name: string, id: PlaceId, train?: PlaceId): BoardEntry => ({ picture, name, group: 'tun', ...platz(w, ORTE[id]!, { kind: 'mitfahren', on: id, who: null, ...(train && { train }) }) });
+  return [
+    // Auf der Karte steht die Fabrik, in der das Rad hängt.
+    tun('geschenk', w.workshop.wunsch.gift ? 'Mein Geschenk' : 'Geschenk aussuchen', 'ort:wunschrad', 'ort:werkstatt'),
+    tun('schneeball', 'Schneemann bauen', 'ort:schneemann'),
+    tun('baum', 'Baum schütteln', 'ort:waldlichtung'),
+    tun('weiche', 'Wohin fährt der Zug?', 'ort:bahnhof'),
+    tun('begleiten', 'Hallo sagen', 'ort:nebenan'),
+    tun('katze', 'Katze suchen', 'ort:katzenwarte'),
+  ];
 }
 /** Alle Plätze zum Zeigen, immer dieselben in derselben Reihenfolge */
 export function tafel(w: World): readonly BoardEntry[] {

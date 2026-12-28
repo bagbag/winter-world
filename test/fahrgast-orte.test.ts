@@ -77,7 +77,7 @@ test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schl
   const w = new World(), none = () => {};
   w.hour = 8.1;
   let top = 0;
-  const t = fahrt(w, imBallon({ calm: () => true, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute: none, winkt: none }), 300, 2.5, 0.12, (e) => {
+  const t = fahrt(w, imBallon({ calm: () => true, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute: none, winkt: none, bitte: () => ({ ok: true, when: 'sofort' }), klang: none, stimme: none, wer: () => 'person:0', sieht: () => true, eile: none }), 300, 2.5, 0.12, (e) => {
     top = Math.max(top, e.y);
     assert.ok(e.y > heightAt(e.x, e.z) + 1);
   });

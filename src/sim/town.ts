@@ -2,6 +2,7 @@ import { TAU, makeRng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import { LAKE, SNOWMAN, TWEEZERS, doorNode, floorAt, houseOf, houses, poi, walk } from '../world/layout.ts';
 import { join, path } from './paths.ts';
+import { HAUFEN } from './schneebau.ts';
 import { summit } from './summit.ts';
 import { FLIGHT, halted, rolling, type People, type Person } from './people.ts';
 import { HOME, type Acting, type Call, type Offer, type OfferId, type OfferKind, type PlanStep, type Script, type Stand } from './visit.ts';
@@ -422,6 +423,8 @@ export function settle(P: People, cast: Cast): void {
     const i = Math.max(0, cast.builders.indexOf(p)), [sx, sz] = SNOWMAN;
     let ang = i * 2.1;
     while (!a.over(p)) {
+      // Wo der Haufen zum Selberbauen liegt, wird nicht gegraben.
+      if (Math.cos(ang - Math.atan2(HAUFEN.z - sz, HAUFEN.x - sx)) > 0.85) ang += 1.15;
       const r = 1.5 + P.snowman * 1.6, spot = (q: number): XZ => [sx + Math.cos(ang) * q, sz + Math.sin(ang) * q];
       for (let k = 0; k < 17 && digging.some((q, j) => q && j !== i && Math.hypot(q[0] - spot(r)[0], q[1] - spot(r)[1]) < 1.1); k++) ang += 0.35;
       digging[i] = spot(r);

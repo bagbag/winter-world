@@ -63,6 +63,7 @@ function flocke(): THREE.BufferGeometry {
   }
   return mergeGeometries(teile);
 }
+const hell = (emissive: number, stark: number) => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive, emissiveIntensity: stark, roughness: 0.6 });
 /** Sekunden, die der Nieser bis ans andere Ufer braucht, 180 weit */
 export const WIND = 8;
 const WEHT = 1100, FLECKEN = 320, streu = (i: number, k: number): number => {
@@ -79,6 +80,8 @@ export class Taschentuch {
   /** Für das Tuch, solange es an nichts hängt */
   readonly group = new THREE.Group();
   private readonly cat: Katze;
+  /** Schon vor dem Film da, aber unsichtbar: So ist ihr Shader mit den anderen übersetzt. Alles Übrige hier teilt sich Shader mit der Welt. */
+  private readonly flocke = new THREE.Mesh(flocke(), hell(0xbfd8ff, 0.35));
   /** Erst im Film gebaut */
   private netze: Netze | null = null;
   private readonly ziel = new THREE.Quaternion();
@@ -86,22 +89,25 @@ export class Taschentuch {
   private readonly auf = new THREE.Vector3();
   constructor(cat: Katze) {
     this.cat = cat;
-  }
-  private baue(): Netze {
-    const map = stoff(), hell = (emissive: number, stark: number) => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive, emissiveIntensity: stark, roughness: 0.6 });
-    const tuch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, NU, NV), new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffffff, emissiveMap: map }));
-    tuch.castShadow = tuch.receiveShadow = true;
-    const f = new THREE.Mesh(flocke(), hell(0xbfd8ff, 0.35)), staub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), hell(0xdfeaff, 0.45), FLECKEN);
-    const leinen = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 5), new THREE.MeshStandardMaterial({ color: 0xd8c49a, roughness: 1 }), LEINEN.length);
-    leinen.frustumCulled = false;
-    this.group.add(leinen);
+    const f = this.flocke;
+    f.visible = false;
     f.position.set(0.14, -0.74, 7.08);
     f.rotation.set(-0.3, 0.1, 0.2);
     f.scale.setScalar(0.8);
+    cat.nase.add(f);
+  }
+  private baue(): Netze {
+    const map = stoff();
+    const tuch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, NU, NV), new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffffff, emissiveMap: map }));
+    tuch.castShadow = tuch.receiveShadow = true;
+    const f = this.flocke, staub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), hell(0xdfeaff, 0.45), FLECKEN);
+    const leinen = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 5), new THREE.MeshStandardMaterial({ color: 0xd8c49a, roughness: 1 }), LEINEN.length);
+    leinen.frustumCulled = false;
+    this.group.add(leinen);
     const wind = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), hell(0xdfeaff, 0.45), WEHT);
     this.group.add(wind);
     tuch.frustumCulled = staub.frustumCulled = wind.frustumCulled = false;
-    this.cat.nase.add(f, staub);
+    this.cat.nase.add(staub);
     return { tuch, leinen, flocke: f, staub, wind };
   }
   /** Nach der Katze: Was an ihr hängt, braucht ihren Kopf. */

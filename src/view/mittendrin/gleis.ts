@@ -14,8 +14,10 @@ import { STELLEN, ZAUN, type Stelle } from './zaun.ts';
  */
 /** Abstand zur Gleismitte und Augenhöhe: über die oberste Latte hinweg, die Latte bleibt im Bild. */
 const NEBEN = ZAUN + 1.25, HOCH = 0.8;
-/** So weit weg muss die Zugspitze beim Hinstellen sein, bei stehendem Zug weniger: Man sieht ihn dann anfahren. Höchstens so weit, dass niemand sich langweilt. */
-const VORLAUF = 32, VORLAUF_STEHT = 12, WEIT = 150;
+/** So weit weg muss die Zugspitze beim Hinstellen sein, bei stehendem Zug weniger: Man sieht ihn dann anfahren. */
+const VORLAUF = 32, VORLAUF_STEHT = 12, WEIT = 250;
+/** Ist er noch weiter weg oder hält er noch, läuft die Welt hinter dem Schleier vor: Nach ein paar Sekunden ist er da. */
+const BALD = 58;
 /** Sekunden, die man dem Zug nachhört */
 const NACHKLANG = 1.3;
 /** Blick gegen das Gleis gedreht: erst dem Zug entgegen, dann zu ihm hin, nie schneller als `DREH` je Sekunde. Hochkant weniger weit, sonst rückt das Kind aus dem Bild. */
@@ -42,7 +44,7 @@ const gäste = (): { readonly s: number; readonly q: number; readonly figur: Fol
 
 export function amGleis(id: number, b: Bühne): Source {
   const o = pose(), a = pose(), leute = gäste();
-  let stelle: Stelle | null = null, vorbei = false, fort = 0, weg = 0, dreh = FERN, zuletzt = -1;
+  let stelle: Stelle | null = null, vorbei = false, fort = 0, weg = 0, dreh = FERN, zuletzt = -1, offen = false;
   return (w: World, out: Eye) => {
     const t = w.rail.trains[id];
     if (!t) return null;
@@ -72,7 +74,9 @@ export function amGleis(id: number, b: Bühne): Source {
     const vor = Math.atan2(-o.dx, -o.dz) - dreh;
     schau(out, x, y + beben, z, x + Math.sin(vor) * 9, y + (hoch ? 0.3 : 0.45), z + Math.cos(vor) * 9);
     out.look = { side: 1.5, up: 0.5, down: 0.35 };
-    out.veil = 0;
+    offen ||= voraus < BALD && t.state !== 'hält';
+    if (!offen) b.eile(() => bis(w, t, stelle!) < BALD && t.state !== 'hält');
+    out.veil = offen ? 0 : 1;
 
     const da = voraus < 20 && voraus > -t.len;
     for (const g of leute) {

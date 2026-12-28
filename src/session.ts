@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { BoardEntry, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { BoardEntry, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
 import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
@@ -18,8 +18,9 @@ import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
-import { zumTun } from './view/mittendrin/tun.ts';
-import { angebot, tafel } from './view/mittendrin/index.ts';
+import type { View as RigView } from './view/camera/arc.ts';
+import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
+import { MOTIVE } from './view/mittendrin/motive.ts';
 import type { Eye, Sight, Source } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
@@ -30,6 +31,8 @@ export type Frame = { readonly focus: number; readonly aperture: number; readonl
 const IDLE = 75;
 /** So lange bleibt der Kopf, wohin man ihn gedreht hat, ehe er wieder von selbst über den Gang schaut, in s */
 const HEAD = 8;
+/** So viele Sekunden ohne Tipp, dann steht wieder da, was man hier tun kann. */
+const WIEDER = 25;
 /** Bildwinkel: Führerstand, Fensterplatz quer und hochkant */
 const RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
@@ -132,6 +135,9 @@ export class Session implements ViewPort {
   private emit(e: ViewEvent): void {
     for (const l of [...this.listeners]) l(e);
   }
+  /** Welches Motiv als Nächstes dran ist, und der Blick, bevor eines gezeigt wurde */
+  private motiv = 0;
+  private vorher: RigView | null = null;
   private set(m: Mode): void {
     const ride = this.führt();
     this.m = m;
@@ -155,14 +161,16 @@ export class Session implements ViewPort {
   private führt(): boolean {
     return this.m.kind === 'folge' || !!this.cabin();
   }
-  /** Zurück aus der Filmwelt */
+  /**
+   * Zurück aus der Filmwelt. In der Fabrik und hoch über dem Tisch bleibt der Blick, wie er war.
+   * Sonst steht man vor dem Ort, an dem der Film gerade war, so wie man ihn auch auf Reisen sieht. Figuren und Licht des Films gibt es hier nicht: So dicht am Boden oder an einer Hauswand sähe man oft nur eine leere Fläche.
+   */
   private heim(bleibt: boolean): void {
     this.veil = 1;
     this.arrived();
-    if (bleibt) {
-      const c = this.rig.cam.position;
-      this.rig.adopt(c.clone(), this.look.clone());
-    }
+    const c = this.rig.cam.position.clone(), l = this.look.clone(), überblick = c.y > 20 && c.distanceTo(l) > 60, ort = this.amNächsten(l);
+    if (bleibt && ort && !überblick && !this.rig.drinnen(l)) this.rig.stelle(this.ansicht(ort), ort.name);
+    else if (bleibt) this.rig.adopt(c, l);
     this.set({ kind: 'frei' });
   }
   private select(ref: Ref | null): void {
@@ -194,15 +202,20 @@ export class Session implements ViewPort {
       this.yaw = Math.max(-side, Math.min(side, this.yaw + by));
       this.nod = Math.max(-down, Math.min(up, this.nod + tilt));
     };
-    let x: number | null = null, from = 0, y = 0, fromY = 0;
+    // Ein kurzes, verwackeltes Tippen eines Kindes ist kein Ziehen. Bis dahin steht der Kopf still.
+    let x: number | null = null, from = 0, y = 0, fromY = 0, weit = 0, seit = 0;
     this.el.addEventListener('pointerdown', (e) => {
       if (!this.führt()) return;
       from = x = e.clientX;
       fromY = y = e.clientY;
+      weit = 0;
+      seit = e.timeStamp;
       this.el.setPointerCapture(e.pointerId);
     });
     this.el.addEventListener('pointermove', (e) => {
       if (!this.führt() || x === null || !e.buttons) return;
+      weit = Math.max(weit, Math.hypot(e.clientX - from, e.clientY - fromY));
+      if (this.cab.tipp && this.m.kind === 'mitfahren' && weit < (e.pointerType === 'mouse' ? 6 : 18)) return void ([x, y] = [e.clientX, e.clientY]);
       if (this.m.kind === 'folge') this.erzähler.umsehen((e.clientX - x) * 0.002, (e.clientY - y) * 0.002);
       else turn((x - e.clientX) * 0.004, (y - e.clientY) * 0.003);
       x = e.clientX;
@@ -210,15 +223,45 @@ export class Session implements ViewPort {
     });
     this.el.addEventListener('pointerup', (e) => {
       if (this.cabin() && this.m.kind === 'foto' && x !== null && Math.abs(e.clientX - from) < 7) this.focusAt(e.clientX, e.clientY);
+      if (this.m.kind === 'mitfahren' && x !== null && (weit < (e.pointerType === 'mouse' ? 6 : 18) || (weit < 40 && e.timeStamp - seit < 300))) this.tippe(from, fromY);
       if (this.m.kind === 'folge' && x !== null && Math.hypot(e.clientX - from, e.clientY - fromY) < 9) this.grüße(e.clientX, e.clientY);
       x = null;
     });
     addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.repeat && this.m.kind === 'mitfahren' && this.cab.tipp && (e.target === document.body || e.target === this.el)) return this.touch();
       const k = ({ ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] } as Record<string, [number, number]>)[e.key];
-      if (k === undefined || this.m.kind !== 'mitfahren' || (e.target !== document.body && e.target !== this.el)) return;
+      if (k === undefined || this.m.kind !== 'mitfahren' || (e.target as Element).matches?.('input, textarea, select')) return;
       e.preventDefault();
       turn(...k);
     });
+  }
+  /** Auf einem Platz entscheidet der Platz, was ein Tipp bewirkt. */
+  private tippe(x: number, y: number): void {
+    const { cam } = this.rig, von = cam.position, hin = new THREE.Vector3((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(cam).sub(von).normalize();
+    const answer = this.cab.tipp?.({ von: von.toArray(), hin: hin.toArray() });
+    if (!answer) return;
+    if (answer.ok) [this.getan, this.pause] = [this.cab.rat ?? null, 0];
+    this.emit({ kind: 'antwort', thing: null, answer });
+  }
+  /** Zuletzt befolgter Rat dieses Platzes, und wie lange das her ist */
+  private getan: string | null = null;
+  private pause = 0;
+  private zeigt(): { x: number; y: number } | null {
+    const { ziel } = this.cab;
+    if (!ziel) return null;
+    const v = new THREE.Vector3(ziel.x, ziel.y, ziel.z).project(this.rig.cam);
+    return v.z < 1 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.96 ? { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight } : null;
+  }
+  hint(): ReturnType<ViewPort['hint']> {
+    const { tipp, rat } = this.cab;
+    if (this.m.kind !== 'mitfahren' || !tipp || !rat || this.tunnel > 0.4) return null;
+    return { text: rat, due: this.getan !== rat || this.pause > WIEDER, at: this.zeigt() };
+  }
+  touch(): void {
+    if (this.m.kind !== 'mitfahren') return;
+    // Wer den Kopf dreht, meint die Mitte seines Blicks.
+    const p = (Math.abs(this.yaw) + Math.abs(this.nod) < 0.12 && this.zeigt()) || { x: innerWidth / 2, y: innerHeight / 2 };
+    this.tippe(p.x, p.y);
   }
   /** In der Folge heißt ein Tipp auf jemanden nur: Er winkt zurück. Auswahl, Kamera und Ablauf bleiben. Im Halt steht auch er. */
   private grüße(x: number, y: number): void {
@@ -318,13 +361,13 @@ export class Session implements ViewPort {
         return;
       case 'frei':
         this.rig.release();
-        if (this.cabin()) return this.leave();
+        if (this.cabin()) return this.leave(true);
         this.free();
         return;
       case 'abwählen':
         if (this.follows()) {
           this.rig.release();
-          if (this.cabin()) this.leave();
+          if (this.cabin()) this.leave(true);
           else this.set({ kind: 'frei' });
         }
         this.select(null);
@@ -332,6 +375,12 @@ export class Session implements ViewPort {
       case 'fotoende':
         if (this.m.kind !== 'foto') return;
         this.focal = 0;
+        // Wer sich das Motiv zeigen ließ, steht danach wieder da, wo er vorher war.
+        if (this.vorher) {
+          this.veil = 1;
+          this.rig.jump(this.vorher, true);
+          this.vorher = null;
+        }
         // Wer beim Begleiten fotografierte und dabei die Kamera losriss, bleibt frei.
         this.set(this.before.kind === 'begleiten' && !this.rig.following ? { kind: 'frei' } : this.before);
         return;
@@ -340,6 +389,12 @@ export class Session implements ViewPort {
           this.before = this.m.kind === 'film' ? { kind: 'frei' } : this.m;
           this.adopt();
           this.focal = 0;
+          this.vorher = null;
+          if (o.motiv && this.before.kind === 'frei') {
+            this.vorher = { ...this.rig.shown };
+            this.veil = 1;
+            this.rig.jump(MOTIVE[this.motiv++ % MOTIVE.length]!, true);
+          }
         }
         this.set({ kind: 'foto', frozen: o.frozen, aperture: o.aperture });
         return;
@@ -347,7 +402,7 @@ export class Session implements ViewPort {
         // „Aussteigen“ am Halt: Man steht auf dem Bahnsteig, der Zug darf ohne einen weiterfahren.
         if (this.m.kind === 'mitfahren' && this.cab.after && (o.who === this.m.who || o.who === this.m.on)) {
           this.rig.release();
-          return this.leave();
+          return this.leave(true);
         }
         return this.follow(o.who);
       case 'mitfahren': {
@@ -368,7 +423,8 @@ export class Session implements ViewPort {
         delete this.cab.after;
         // Von der Tafel aus springt man quer über den Tisch: Der Sprung liegt hinter dem Schleier.
         this.veil = 1;
-        this.yaw = this.nod = 0;
+        this.yaw = this.nod = this.pause = 0;
+        this.getan = null;
         this.set({ ...o });
         return;
       }
@@ -377,6 +433,7 @@ export class Session implements ViewPort {
       case 'tür':
         return this.door(o.n);
       case 'zurück':
+        if (this.cabin()?.startsWith('ort:')) return this.leave(true);
         this.adopt();
         if (this.rig.back(this.calm)) this.arrive();
         return;
@@ -463,6 +520,20 @@ export class Session implements ViewPort {
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
   }
+  /** Der nächste Ort auf dem Tisch; was daneben liegt, zeigt nachts nur den Zimmerboden. Ein gewöhnliches Haus zählt nur, wenn man davorsteht, eine Nahaufnahme wie der Modellbauklub unterm Dach gar nicht. */
+  private amNächsten(l: THREE.Vector3): Place | null {
+    const [hx, hz] = this.rig.set.sight.terrain.half;
+    let ort: Place | null = null, nah = Infinity;
+    for (const p of this.port.atlas.places) {
+      const d = Math.hypot(p.at.x - l.x, p.at.z - l.z);
+      if (d < nah && (p.rank < 3 || d < 9) && p.framing.height > 10 && Math.abs(p.at.x) < hx && Math.abs(p.at.z) < hz) [ort, nah] = [p, d];
+    }
+    return ort;
+  }
+  /** Der Blick auf einen Ort: von Hand gewählt, bei gewöhnlichen Häusern so, dass die Schauseite frei ist. Hochkant aus mehr Abstand, sonst bliebe vom hohen Hügel nur Wolle. */
+  private ansicht({ at, framing: f, door, rank }: Place) {
+    return { ...at, yaw: door && rank === 3 ? this.facade(at, f) : f.yaw, pitch: f.pitch, dist: this.rig.distFor(f.height * Math.max(1, 0.8 / this.rig.cam.aspect)) };
+  }
   /** Nah an die Haustür, vor der das eigene Geschenk steht */
   private vorDieTür({ place, at, framing }: NonNullable<ReturnType<SimPort['geschenkDaheim']>>): void {
     const { rig } = this;
@@ -531,7 +602,7 @@ export class Session implements ViewPort {
     return angebot(this.w, ref);
   }
   board(): readonly BoardEntry[] {
-    return [...tafel(this.w), ...zumTun(this.port, this.m.kind === 'begleiten' ? this.m.who : null)];
+    return [...tafel(this.w), ...zumTun(this.w)];
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);
@@ -544,6 +615,7 @@ export class Session implements ViewPort {
     // Figuren stehen vor dem Boden, auf den der Zeiger trifft; Orte sind dafür zu ungenau.
     const s = target.startsWith('person:') || target.startsWith('fahrzeug:') ? at : this.rig.pick(x, y);
     if (s) this.focal = this.rig.cam.position.distanceTo(new THREE.Vector3(s.x, s.y, s.z));
+    this.emit({ kind: 'scharf', x, y });
   }
   insets(i: Insets): void {
     this.rand = i;
@@ -561,6 +633,7 @@ export class Session implements ViewPort {
     const s = this.shot;
     if (!s) return;
     this.shot = null;
+    this.emit({ kind: 'ausgelöst' });
     this.el.toBlob((b) => (b ? s.ok(b) : s.no(new Error('kein Bild'))), 'image/png');
   }
 
@@ -633,12 +706,15 @@ export class Session implements ViewPort {
       const cabin = this.cabin();
       if (cabin) {
         const veil = this.ride(cabin);
-        if (veil === null) this.leave();
-        else tunnel = veil;
+        if (veil === null) {
+          this.emit({ kind: 'angekommen' });
+          this.leave();
+        } else tunnel = veil;
         focus = 16;
         aperture = 0;
       }
       this.still += dt;
+      this.pause += dt;
       if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
       if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll(this.nearby());
     }
@@ -674,10 +750,14 @@ export class Session implements ViewPort {
     // Reihum: gutes Fenster, Fenster gegenüber, vorn
     return seat === 'vorn' ? rest : { ...rest, seat: seat ? 'vorn' : 'drüben' };
   }
-  /** Für alle Plätze der eine Ausgang, von Hand wie von selbst: Die Fahrt ist vorbei, die Kamera steht, wo der Platz es zuletzt sagte. */
-  private leave(): void {
-    const { after } = this.cab;
-    if (after) {
+  /**
+   * Für alle Plätze der eine Ausgang. Wer von einem Ort selbst zurückgeht, steht wieder da, wo er vorher war: Dort blieb die freie Kamera.
+   * Endet ein Platz von selbst oder steigt man aus einem Fahrzeug, steht sie, wo er es zuletzt sagte.
+   */
+  private leave(selbst = false): void {
+    const zurück = selbst && !!this.cabin()?.startsWith('ort:'), { after } = this.cab;
+    if (zurück) this.veil = 1;
+    else if (after) {
       this.veil = 1;
       this.rig.jump(after, true);
     }
@@ -688,12 +768,21 @@ export class Session implements ViewPort {
     const { cab } = this, cam = this.rig.cam, tall = innerWidth / innerHeight < 0.8;
     cab.seated = false;
     delete cab.look;
+    delete cab.tipp;
+    delete cab.rat;
+    delete cab.ziel;
+    delete cab.knöpfe;
+    delete cab.wer;
     delete cab.veil;
     delete cab.way;
     delete cab.stop;
     const m = this.m.kind === 'foto' ? this.before : this.m, seat = m.kind === 'mitfahren' ? m.seat : undefined, train = this.train(on);
     const e = on.startsWith('ort:') ? this.source?.(this.w, cab) ?? null : seat === 'vorn' ? this.eye.front(train, cab) : this.eye.seat(train, cab, { tall, calm: this.calm, turned: this.still < HEAD || Math.abs(this.yaw) > 0.3, across: seat === 'drüben' });
     if (!e) return null;
+    if (e.wer && this.m.kind === 'mitfahren' && this.m.who !== e.wer) {
+      this.emit({ kind: 'art', mode: (this.m = { ...this.m, who: e.wer }) });
+      this.select(e.wer);
+    }
     const call = e.stop?.near ? e.stop.name : null;
     if (call && call !== this.called) this.emit({ kind: 'ansage', stop: call });
     this.called = call;

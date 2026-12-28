@@ -12,4 +12,5 @@ export { besuch, halten, BESUCH, type Besuchsart, type Katzenstand, type Ziel } 
 export { ausguck, dorfplatz, fischkran, gabentisch, schutzFest, schutzLicht, schutzNah, schutzraum, warntafel };
 export type { AusguckState, GabenState, KranState, SchutzraumState, TafelState };
 export { katzeImFilm } from './schnupfen.ts';
+export { verstecken } from './versteck.ts';
 export { AUFTRITTE, type Auftritt } from './auftritte.ts';

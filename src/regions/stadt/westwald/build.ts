@@ -7,6 +7,7 @@ import type { Model } from '../../model.ts';
 import { place } from '../../place.ts';
 import { bach, bachNah, durchlass, flasche, steg } from './bach.ts';
 import { KEHLE, bau, rute } from './bau.ts';
+import { schüttelbaum } from './schuettelbaum.ts';
 import { hochsitz } from './hochsitz.ts';
 import { klotz, stoss } from './holz.ts';
 import { keimlinge } from './keimlinge.ts';
@@ -44,6 +45,7 @@ export const scene: Scene = {
     keimlinge(site.g);
     for (const [[x, z], trails] of SPUREN) site.near(x, z, (g) => drawPrints(g, prints(trails)));
 
+    const schüttelt = schüttelbaum(site);
     // Wandernde Tanne
     const baum = site.part(tanne), schuhe = [-1, 1].map(() => site.part(stiefel)), h: Haltung = { x: 0, z: 0, ry: 0, hub: 0, wank: 0, links: 0, rechts: 0 };
     const spuren = faehrte.map((s) => {
@@ -65,7 +67,8 @@ export const scene: Scene = {
     const beasts = [0, 1, 2, 3].map((i): Beast => ({ kind: i % 2 ? 'reh' : 'hirsch', x: 0, y: 0, z: 0, heading: 0, pose: 'steh', alpha: 0, seed: i / 4 }));
     return {
       beasts,
-      update: (w) => {
+      update: (w, _dt, eye) => {
+        schüttelt(w, eye.calm);
         beasts.forEach((b, i) => {
           const d = w.people.wild.deer[i];
           if (!d) return;

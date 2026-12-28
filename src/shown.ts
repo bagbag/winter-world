@@ -28,12 +28,29 @@ export class Shown {
     this.rest = 0;
     this.turn++;
   }
+  /** Die eigene Welt läuft gerade vor, niemand sieht oder hört dabei zu. */
+  get eilt(): boolean {
+    return this.vor;
+  }
+  private vor = false;
+  /** Lässt die eigene Welt etwa `ms` lang so viel weiterlaufen, wie sich rechnen lässt, höchstens bis `bis` zutrifft. */
+  eile(ms: number, bis?: () => boolean): void {
+    if (this.now !== this.own) return;
+    this.vor = true;
+    // Die Uhr bleibt dabei stehen: Wer mittags kommt, soll mittags ankommen.
+    const { own } = this, { dayRate } = own;
+    own.dayRate = 0;
+    for (const end = performance.now() + ms; performance.now() < end && !bis?.(); ) own.step(1 / 30);
+    own.dayRate = dayRate;
+    this.vor = false;
+  }
   /** Lässt die vergangene Zeit in der gezeigten Welt vergehen. */
   advance(dt: number): void {
     const w = this.now, { turn } = this;
     if (w === this.own) return w.advance(dt);
     this.rest = Math.min(this.rest + dt, 0.25);
-    while (this.rest >= STEP) {
+    // Auf den nächsten Schritt gerundet: Bei 60 und 120 Hz liegt die Bildzeit genau auf der Grenze, und jede Ungenauigkeit der Uhr ergäbe sonst mal keinen, mal zwei Schritte.
+    while (this.rest >= STEP / 2) {
       this.rest -= STEP;
       this.each?.(w);
       if (turn !== this.turn) return;

@@ -31,5 +31,5 @@ export default {
   'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.': 'A telescope, a flag and a tin of fish. As long as the tower is lit, nothing has happened.',
   'Bitte freihalten. Sie kommt gern vorbei.': 'Please keep clear. She likes to drop by.',
   // Was die Katze im Film tut: nur Kennungen
-  'holt Luft mit Flocke': null, 'holt Luft': null,
+  'holt Luft mit Flocke': null, 'holt Luft': null, 'verkneift': null,
 } satisfies Texte;

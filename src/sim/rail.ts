@@ -121,11 +121,11 @@ export class Rail {
     return out;
   }
 
-  nextEdge(t: Train, from: EdgeId): EdgeId {
+  nextEdge(t: Train, from: EdgeId, route = this.route): EdgeId {
     if (from !== 'front') return 'front';
     if (t === this.guest) return this.guest.via;
-    if (this.route === 'see') return 'lake';
-    if (this.route === 'stadt') return 'town';
+    if (route === 'see') return 'lake';
+    if (route === 'stadt') return 'town';
     return t.kind === 'schienenbus' ? 'town' : 'lake';
   }
 

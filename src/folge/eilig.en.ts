@@ -25,6 +25,7 @@ export default {
   'Heute ist Herr Eilig schlau. Er geht ganz, ganz früh los.': 'Mr Scurry is clever today. He sets off very, very early.',
   'Weit weg zählt der Schäfer seine Schafe.': 'Far away, the shepherd is counting his sheep.',
   'Eins, zwei, drei …': 'One, two, three …',
+  'Uaah! Schafe zählen macht müde.': 'Yaaawn! Counting sheep makes you sleepy.',
   'Da ist der Zug, aber Herr Eilig schläft. Ruf mal: Aufwachen!': 'The train is here, but Mr Scurry is asleep. Shout: Wake up!',
   'Er wacht auf, und der Zug ist weg. Zu spät!': 'He wakes up, and the train has gone. Too late!',
   Pfoten: 'Paws',

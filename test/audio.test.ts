@@ -8,7 +8,7 @@ import { impulse, mumble, persona } from '../src/audio/dsp.ts';
 import { hear, type Ear, type Heard } from '../src/audio/hearing.ts';
 import { KINDS } from '../src/audio/kinds.ts';
 import { Conductor, townVenues } from '../src/audio/music.ts';
-import type { Scape } from '../src/audio/scape.ts';
+import { Scape } from '../src/audio/scape.ts';
 import { PIECES, arrange, parseChords, parseNotes } from '../src/audio/scores.ts';
 import { SOURCES, TAKES, type Take } from '../src/audio/takes.ts';
 import type { PlaceId } from '../src/contract.ts';
@@ -108,6 +108,49 @@ test('wer in der Kirche sitzt, hört gleich die Orgel, auch wenn sonst Pause ist
   assert.equal(c.now, null);
   lauf(3);
   assert.equal((c.now as { venue: string } | null)?.venue, 'kirche');
+});
+
+test('eine Dauerquelle, die niemand mehr hören soll, wird ausgeblendet und angehalten', () => {
+  // Node hat kein Web Audio. Der Klanggraph nimmt hier nur entgegen, was er tun soll.
+  class Knoten {
+    constructor() {
+      return new Proxy(this, { get: (_, k) => (k === 'connect' ? (n: unknown) => n : k === 'buffer' ? null : new Proxy(() => {}, { get: () => () => {} })), set: () => true });
+    }
+  }
+  for (const k of ['GainNode', 'ConvolverNode', 'BiquadFilterNode', 'DynamicsCompressorNode', 'WaveShaperNode', 'StereoPannerNode']) Object.assign(globalThis, { [k]: Knoten });
+  const nah: Ear = { x: 0, y: 1, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, dist: 10 };
+  const wege: Record<string, (s: Scape, q: { laut: number; ab: () => void }) => Ear | void> = {
+    'andere Welt': (s) => s.show(new World()),
+    'Kamera zieht weiter': () => ({ ...nah, x: 500 }),
+    'Quelle schweigt': (_, q) => void (q.laut = 0),
+    'Region meldet ab': (_, q) => q.ab(),
+    'Folge übernimmt': (s) => void (s.regie = { darf: () => false, pegel: () => 0, hell: () => 1, schritte: () => 0 }),
+  };
+  for (const [weg, geh] of Object.entries(wege)) {
+    const ctx = { currentTime: 0, sampleRate: 8000, createBuffer: () => ({ copyToChannel() {} }) }, s = new Scape(ctx as unknown as BaseAudioContext, new World(), { gesamt: 1, musik: 1, umgebung: 1 }, true);
+    const blenden: number[] = [];
+    let läuft = 0;
+    Scape.kind('probe', (strip) => {
+      läuft++;
+      strip.sources.push({ stop: () => läuft-- } as unknown as AudioScheduledSourceNode);
+      const fade = strip.fade.bind(strip);
+      strip.fade = (t, tc) => (blenden.push(t), fade(t, tc));
+      return () => {};
+    });
+    const q = { laut: 1, ab: () => {} };
+    q.ab = s.add([{ id: 'probe', kind: 'probe', at: [0, 1, 0], reach: 40, level: () => q.laut }]);
+    const lauf = (sec: number, ohr: Ear): void => {
+      for (const bis = ctx.currentTime + sec; ctx.currentTime < bis; ctx.currentTime += 0.05) s.update(ohr);
+    };
+    lauf(1, nah);
+    assert.ok(s.sounding.includes('probe') && läuft === 1, weg);
+    const ohr = geh(s, q) ?? nah;
+    if (weg === 'andere Welt') q.laut = 0;
+    lauf(3, ohr);
+    assert.ok(!s.sounding.includes('probe'), weg);
+    assert.equal(blenden.length, 1, `${weg}: nicht ausgeblendet`);
+    assert.equal(läuft, 0, `${weg}: läuft weiter`);
+  }
 });
 
 test('Gehör: stetig, an der Reichweite genau still, Seite stimmt', () => {

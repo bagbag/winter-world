@@ -107,3 +107,18 @@ test('Jemand, der im Zug sitzt, wird mit dem Zug begleitet', () => {
   run(4);
   assert.equal(view.onScreen(id)?.edge, false);
 });
+
+test('Wer im Film hierbleibt, steht danach vor einem Ort und nicht vor einer leeren Fläche', () => {
+  // Die Katze sitzt neben dem Tisch, die Maus im Regal, beide gibt es in der eigenen Welt dort nicht.
+  for (const chapter of ['hatschi/1', 'hatschi/4', 'hügel/3']) {
+    const { view, rig, wait } = start();
+    view.order({ kind: 'folge', chapter });
+    for (let i = 0; i < 4000 && !view['erzähler']['ablauf']?.bild; i++) view.update(1 / 30);
+    for (let i = 0; i < 60; i++) view.update(1 / 30);
+    view.order({ kind: 'folge-ende', stay: true });
+    wait(3);
+    assert.equal(view.mode().kind, 'frei');
+    const im = port.atlas.places.filter((p) => p.rank < 3 && rig.cam.position.distanceTo(new THREE.Vector3(p.at.x, p.at.y, p.at.z)) < 110 && view.onScreen(p.id)?.edge === false);
+    assert.ok(im.length > 0, chapter);
+  }
+});

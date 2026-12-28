@@ -22,7 +22,7 @@ const { Rolling } = await import('../src/view/rolling/fleet.ts');
 const auge = (): Eye => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0 });
 const weg = (e: Eye, x: number, z: number, wer: string): void => assert.ok(Math.hypot(x - e.x, z - e.z) >= ARMLÄNGE, `${wer} ist ${Math.hypot(x - e.x, z - e.z).toFixed(2)} vor der Kamera`);
 const none = (): void => {};
-const bühne = (leute: Bühne['leute'] = none): Bühne => ({ calm: () => false, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute, winkt: none });
+const bühne = (leute: Bühne['leute'] = none): Bühne => ({ calm: () => false, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute, winkt: none, bitte: () => ({ ok: true, when: 'sofort' }), klang: none, stimme: none, wer: () => 'person:0', sieht: () => true, eile: none });
 
 test('Züge und Bus: Niemand sitzt, steht oder geht dicht vor der Kamera', () => {
   const w = new World(), bus = w.traffic.cars.find((c) => c.kind === 'bus')!, ids = [w.rail.trains[0]!.name, w.rail.trains[2]!.name, `fahrzeug:auto-${bus.id}`], cam = new THREE.PerspectiveCamera();

@@ -20,7 +20,7 @@ const inTunnel = (x: number, z: number): boolean => roehren.some(({ path, von, b
 });
 type Built = { readonly group: THREE.Group; readonly glass: Glass; readonly room: number; readonly board: THREE.Mesh; /** Was darauf steht */ says: string };
 /** Holztafel an zwei Ketten: oben klein, ob man fährt oder da ist, darunter groß der Halt */
-function sign(g: Geo, boards: Cabin['boards'], { name, here }: Stop): void {
+function sign(g: Geo, boards: Cabin['boards'], { name, here, ruf }: Stop): void {
   for (const [x, y, z] of boards) g.at(x, y, z, 0, () => {
     g.box(0.28, 0.084, 0.012, 0, -0.042, 0, 0x2f4d3c, { stuff: 'holz' });
     for (const s of [-1, 1]) {
@@ -28,7 +28,9 @@ function sign(g: Geo, boards: Cabin['boards'], { name, here }: Stop): void {
       g.box(0.007, 0.091, 0.017, s * 0.142, -0.0455, 0, 0xc9983f, { stuff: 'metall' });
       rod(g, [s * 0.11, 0.04, 0], [s * 0.11, 0.14, 0], 0.003, 0xc9983f, { stuff: 'metall' });
       g.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => {
-        letters(g, t(here ? 'Wir halten hier' : 'Nächster Halt').toUpperCase(), 0, 0.026, 0.008, 0.012, 0, 0xe9d9a8, {}, 1, 0.255);
+        letters(g, t(here ? 'Wir halten hier' : ruf ? 'Wir halten gleich' : 'Nächster Halt').toUpperCase(), 0, 0.026, 0.008, 0.012, 0, ruf ? 0xffb0a0 : 0xe9d9a8, ruf ? { glow: 0.8 } : {}, 1, 0.255);
+        // Zwei rote Lampen: Der Fahrer weiß Bescheid.
+        if (ruf) for (const k of [-1, 1]) g.ball(0.011, k * 0.122, 0.028, 0.008, 0xff3b28, { glow: 2 }, 8);
         letters(g, t(name).toUpperCase(), 0, -0.011, 0.008, 0.034, 0, 0xfff4d6, {}, 1, 0.255);
       });
     }
@@ -72,7 +74,7 @@ export class CabinView {
     next.glass.show(r.folk);
     next.board.visible = !!r.stop;
     if (r.stop) {
-      const says = `${t(r.stop.here ? 'Wir halten hier' : 'Nächster Halt')}/${t(r.stop.name)}`;
+      const says = `${t(r.stop.here ? 'Wir halten hier' : 'Nächster Halt')}/${t(r.stop.name)}/${!!r.stop.ruf}`;
       if (says !== next.says) {
         next.says = says;
         const g = new Geo();

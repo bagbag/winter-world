@@ -239,7 +239,7 @@ export class Erzähler {
     if (!b) return void this.sLook.copy(cam.position).add(cam.getWorldDirection(this.look).multiplyScalar(20));
     const w: World = this.shown.world;
     if (this.lauf!.phase !== 'vor') {
-      richte(b, this.still ? 0.5 : this.ablauf!.anteil(w), w, cam.aspect < 1, this.pos, this.look);
+      richte(b, this.still ? b.e.ruhig ?? 0.5 : this.ablauf!.anteil(w), w, cam.aspect < 1, this.pos, this.look);
       // Der Blick bleibt dichter dran als der Standort, sonst rutscht ein Rennender hochkant aus dem Bild.
       // Im Wagen sitzt die Kamera fest, sonst bliebe sie beim Anfahren hinter dem Zug zurück.
       const fest = cut || !!b.blick.innen;

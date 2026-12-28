@@ -24,7 +24,8 @@ import { U, matTiles } from './material.ts';
 import { plantTrees } from './nature.ts';
 import { CONSISTS, Rolling } from './rolling/fleet.ts';
 import { TrackView } from './rolling/trackwork.ts';
-import { zäune } from './mittendrin/zaun.ts';
+import { LATERNEN, zäune } from './mittendrin/zaun.ts';
+import { istBaum } from '../sim/schuettelbaum.ts';
 import { Room } from './room.ts';
 import { Szenen } from './szenen.ts';
 import { SETTLED, Scenery } from './scenery.ts';
@@ -41,6 +42,12 @@ import { Windows, type Win } from './windows.ts';
 const PRINTS = 700;
 /** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
 export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
+
+/** Was `Stage.build` in eigenen Schritten vorbereitet */
+type Bauteile = {
+  readonly room: Room; readonly maps: GroundMaps; readonly g: Geo; readonly wins: Win[]; readonly smokes: Smoke[]; readonly trees: ReturnType<typeof plantTrees>; readonly chart: ReturnType<typeof groundChart>;
+  readonly core: ReturnType<typeof buildBuildings>; readonly homes: Houses; readonly porch: Lamp[]; readonly scenery: Scenery;
+};
 
 /** Setzt den Zustand der Welt in Bilder um. */
 export class Stage {
@@ -84,30 +91,44 @@ export class Stage {
   /** 0 Nacht … 1 Tag, für Klang und Oberfläche */
   dark = 0;
 
-  constructor(eng: Engine, w: World) {
-    this.eng = eng;
-    this.room = new Room((this.fine = eng.quality));
-    const s = eng.scene;
-    this.maps = new GroundMaps(eng.gl, MAP_SIZES[eng.quality]);
-    const g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
+  /** Baut in Schritten von höchstens etwa einer Sekunde. Dazwischen darf der Browser malen und Berührungen annehmen. */
+  static async build(eng: Engine, w: World, pause: () => Promise<void>): Promise<Stage> {
+    const room = new Room(eng.quality);
+    await pause();
+    const maps = new GroundMaps(eng.gl, MAP_SIZES[eng.quality]), g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
     const trees = plantTrees(), chart = groundChart();
     const core = buildBuildings(g);
     // Häuser mit eigener Hülle zeichnet ihr Areal. Fenster und Lampen zählen trotzdem nach Hausnummer.
-    this.homes = new Houses(houses.filter((h) => !h.shell), townSite(trees), TOWN);
-    this.porch = Houses.lights(this.maps, houses);
-    wins.push(...this.homes.wins);
-    smokes.push(...this.homes.smokes);
-    this.scenery = new Scenery(w, this.maps, wins, smokes, (...a) => this.sky.puff(...a));
-    this.windows = new Windows(wins);
-    this.windows.mesh.frustumCulled = false;
+    const homes = new Houses(houses.filter((h) => !h.shell), townSite(trees), TOWN), porch = Houses.lights(maps, houses);
+    wins.push(...homes.wins);
+    smokes.push(...homes.smokes);
+    await pause();
+    const scenery = new Scenery(w, maps, wins, smokes, (...a) => stage.sky.puff(...a));
+    await pause();
     for (const q of [...trees.map((t) => ({ x: t.x, z: t.z, r: 1.7 * t.s, k: 0.5 })), { x: -12, z: 5, r: 5, k: 0.6 }, { ...MARKET.carousel, r: 3, k: 0.6 }, { ...MARKET.pyramid, r: 2, k: 0.6 }, ...MARKET.tables.map(([x, z]) => ({ x, z, r: 0.7, k: 0.45 })), { x: PAVILION.x, z: PAVILION.z, r: 3.6, k: 0.7 }]) chart.shadeSpot(q.x, q.z, q.r, q.k);
     for (const b of [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), ...blocks]) chart.shadeBox(b);
     paintLand(chart);
+    await pause();
+    const stage: Stage = new Stage(eng, w, { room, maps, g, wins, smokes, trees, chart, core, homes, porch, scenery });
+    return stage;
+  }
+  private constructor(eng: Engine, w: World, { room, maps, g, wins, smokes, trees, chart, core, homes, porch, scenery }: Bauteile) {
+    this.eng = eng;
+    this.room = room;
+    this.fine = eng.quality;
+    const s = eng.scene;
+    this.maps = maps;
+    this.homes = homes;
+    this.porch = porch;
+    this.scenery = scenery;
+    this.windows = new Windows(wins);
+    this.windows.mesh.frustumCulled = false;
     landLights(this.maps);
-    this.maps.chart(eng.gl, chart);
+    for (const { x, z } of LATERNEN) this.maps.add(x, z, 8.5, 0xffbe78, -1, 0.95);
+    this.maps.chart(chart);
     this.ground = buildGround(edgeCut(built) + tunnelCut());
     const shapes = townTrees(brush);
-    this.forest = new Forest([...trees, ...landTrees(shapes.length)], [...shapes, ...landShapes]);
+    this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...landTrees(shapes.length)], [...shapes, ...landShapes]);
     this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()], matTiles);
     for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
@@ -126,7 +147,7 @@ export class Stage {
     this.prints.frustumCulled = false;
     this.clear();
     s.add(this.prints);
-    eng.warm();
+    eng.warm([...this.maps.scenes, [far.scene, far.cam]]);
   }
 
   /** Fußspuren wegwischen */
@@ -143,6 +164,14 @@ export class Stage {
     this.prints.setMatrixAt(this.nextPrint, m);
     this.prints.instanceMatrix.needsUpdate = true;
     this.nextPrint = (this.nextPrint + 1) % PRINTS;
+  }
+  /** Ein Baum wird geschüttelt: Er wackelt, und der Schnee rutscht rundum herunter. */
+  rüttelt({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): void {
+    this.forest.rüttelt(x, z);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4, r = 0.4 + (i % 13) * 0.09;
+      this.sky.puff(x + Math.sin(a) * r, y + 4.2 - (i % 13) * 0.27, z + Math.cos(a) * r, 0.3 + (i % 3) * 0.12, 1.25, 1 + (i % 5) * 0.16, -1.9, Math.sin(a) * 0.5, Math.cos(a) * 0.5);
+    }
   }
 
   /** `look` ist der Punkt, auf den die Kamera schaut; `cut` nach einem Sprung in Ort oder Zeit. Eine andere Welt gilt immer als Sprung. */
@@ -177,6 +206,7 @@ export class Stage {
     U.uSunCol.value.copy(m.sun).multiplyScalar(m.sunPower);
     U.uWind.value = w.weather.wind;
     this.forest.wind(w.weather.wind, this.sky.calm);
+    this.forest.schwingt(dt, this.sky.calm);
     U.uFein.value = this.eng.quality === 'niedrig' ? 0 : 1;
     U.uMistCol.value.copy(m.mist);
     U.uHazeCol.value.copy(m.haze);

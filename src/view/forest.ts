@@ -20,11 +20,23 @@ const CELL = 40;
 
 /** Wie weit die Wipfel im Wind ausschlagen. Gerechnet wird im Eckenshader; Schatten bleiben stehen. */
 const sway = { value: 0 };
+/** Wer zuletzt geschüttelt wurde: Fuß x, z, Ausschlag und wie viel Schnee ihm fehlt */
+const stoß = { value: new THREE.Vector4() };
+/** Sekunden, bis ein geschüttelter Baum wieder still steht */
+const WACKELT = 1.6;
+/** So lange steht er danach grün da, und so lange schneit er wieder ein. */
+const KAHL = 25, WEISS = 15;
 const SWAY = `float bend = uSway*max(position.y-0.4, 0.0); bend *= bend*0.045;
   if (bend > 0.0) {
     // Böen laufen über den Tisch: Nachbarn neigen sich nacheinander.
     vec2 at = instanceMatrix[3].xz; float gust = sin(uTime*1.1 - at.x*0.09 - at.y*0.03), own = fract(at.x*0.37 + at.y*0.73)*6.28;
     vec3 push = vec3(0.45+0.4*gust+0.22*sin(uTime*3.4+own), 0.0, 0.16*sin(uTime*2.6+own))*bend;
+    transformed += push*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+  }
+  vKahl = 0.0;
+  if (uStoss.w > 0.0 && distance(instanceMatrix[3].xz, uStoss.xy) < 0.3) {
+    vKahl = uStoss.w;
+    vec3 push = vec3(1.0, 0.0, 0.4)*uStoss.z*max(position.y-0.3, 0.0);
     transformed += push*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
   }`;
 const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
@@ -32,7 +44,9 @@ const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);
     s.uniforms.uSway = sway;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
+    s.uniforms.uStoss = stoß;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKahl;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway; uniform vec4 uStoss; varying float vKahl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
   };
   m.customProgramCacheKey = () => 'wind' + key;
   return m;
@@ -40,7 +54,9 @@ const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
 /** Nach langem Schneefall liegt auch auf dem Grün Schnee, erst auf dem, was nach oben zeigt. */
 const LADEN = `if (diffuseColor.g > diffuseColor.r*1.12) {
   float a = smoothstep(0.5, 1.0, uCover)*smoothstep(0.22, 0.62, wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.5)*0.55;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a); }`;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a*(1.0-vKahl)); }
+  // Abgeschüttelt: Wo Schnee lag, ist wieder Grün.
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.13,0.26,0.17), vKahl*smoothstep(0.12, 0.5, diffuseColor.r));`;
 const matTree = windy(paint({ frag: LADEN }));
 
 /** Feines Korn für den Übergang: Beide Formen zusammen decken jeden Bildpunkt genau einmal. */
@@ -119,6 +135,7 @@ export class Forest {
   private level: Uint8Array;
   private before: Uint8Array;
   private turned: Float32Array;
+  private geschüttelt = KAHL + WEISS;
   private frame = 0;
   /** `seen` ist das letzte Bild, in dem die Zelle zu sehen war */
   private cells: { from: number; to: number; ball: THREE.Sphere; seen: number }[] = [];
@@ -170,6 +187,16 @@ export class Forest {
   /** Wind 0 bis 1. Bei ruhiger Bewegung bleibt nur ein Hauch. */
   wind(force: number, calm: boolean): void {
     sway.value = Math.max(0, (force - 0.1) / 0.9) * (calm ? 0.12 : 1);
+  }
+  /** Jemand hat den Baum mit diesem Fuß geschüttelt. */
+  rüttelt(x: number, z: number): void {
+    stoß.value.set(x, z, 0, 0);
+    this.geschüttelt = 0;
+  }
+  schwingt(dt: number, calm: boolean): void {
+    const t = (this.geschüttelt = Math.min(KAHL + WEISS, this.geschüttelt + dt));
+    stoß.value.z = t < WACKELT ? (calm ? 0.02 : 0.14) * Math.sin(t * 19) * (1 - t / WACKELT) ** 2 : 0;
+    stoß.value.w = Math.min(1, t / 0.6, (KAHL + WEISS - t) / WEISS);
   }
   select(v: View, light: THREE.Frustum, dt: number): void {
     for (const k of this.solid) for (const b of k) b.begin();

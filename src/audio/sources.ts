@@ -1,5 +1,6 @@
 import { clamp, smooth } from '../core/math.ts';
 import { pose } from '../core/path.ts';
+import { versteckspiel } from '../sim/versteck.ts';
 import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import { Events } from '../sim/events.ts';
 import type { RailCar } from '../sim/rail.ts';
@@ -103,8 +104,9 @@ export function townSources(w: World): SoundSource[] {
     { id: 'ballon', kind: 'ballon', near: 9, reach: 74, at: (q, out) => void Object.assign(out, Events.balloon(q.hour)), level: (q) => Events.balloon(q.hour).on },
     { id: 'schlitten', kind: 'schlitten', near: 22, reach: 190, level: (q) => (q.events.t.schlitten! >= 0 ? 1 : 0), at: (q, out) => void Object.assign(out, Events.sleigh(Math.max(0, q.events.t.schlitten!) / Events.duration('schlitten'))) },
     { id: 'katze', kind: 'katze', at: [HALF_X + 13, 10, 19], near: 42, reach: 360, level: (q) => (q.events.t.katze! >= 0 ? 1 : 0) },
-    { id: 'katze/auftritt', kind: 'katzengang', near: 42, reach: 420, level: (q) => (q.events.auftritt ? 1 : 0), at: (q, out) => {
+    { id: 'katze/auftritt', kind: 'katzengang', near: 42, reach: 420, level: (q) => (q.events.auftritt || versteckspiel(q)?.fund ? 1 : 0), at: (q, out) => {
       const a = q.events.auftritt;
+      if (versteckspiel(q)) [out.x, out.y, out.z] = [HALF_X + 4, 12, 19];
       if (a) [out.x, out.y, out.z] = AUFTRITTE[a.was].kopf(a.t);
     } },
   );

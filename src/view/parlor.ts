@@ -15,7 +15,9 @@ import type { Prints } from './table/prints.ts';
  * keine Schattenkarte, ein Zeichenaufruf.
  */
 const FLOOR = -56, HIGH = 270;
-const SIDE = HALF_X + 300, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
+/** Innenseite der Wände links und rechts */
+export const PARLOR_SIDE = HALF_X + 300;
+const SIDE = PARLOR_SIDE, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
 /** Fenster im gleichen Abstand an Rückwand, Vorderwand und linker Wand */
 const EVERY = 190, WIDE = 92, SILL = 58, TALL = 122;
 /** Das Fenster der Rückwand links der Mitte: Glaskugeln spiegeln es. Mitte, dann halbe Breite und Höhe */

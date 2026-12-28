@@ -147,7 +147,8 @@ export const wagen: Model<WagenState> = {
   ],
   pose: ({ glieder = {}, weg = 0, bremse = 0 }) => {
     const rx = glieder.schieber?.rx ?? 0;
-    return { ...glieder, zahnrad: { ...glieder.zahnrad, rx: weg / R }, griff: { y: 1.2 * (Math.cos(rx) - 1), z: 1.2 * Math.sin(rx), rx: rx + 0.75 - bremse * 1.35 } };
+    // Beim Fahren liegt der Griff nach vorn, wie wenn man daran zieht, und die Aussicht bleibt frei.
+    return { ...glieder, zahnrad: { ...glieder.zahnrad, rx: weg / R }, griff: { y: 1.2 * (Math.cos(rx) - 1), z: 1.2 * Math.sin(rx), rx: rx + 1.4 - bremse * 2 } };
   },
   lamps: [{ x: 0, y: 1, z: 1.6, r: 5, color: C.warm, power: 0.8 }, { x: 0, y: 2.5, z: -6, r: 5, color: C.warm, power: 0.55 }],
   windows: [], signs: [], smokes: [],

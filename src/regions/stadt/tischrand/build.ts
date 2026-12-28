@@ -10,7 +10,9 @@ import { hatOf } from '../../../view/folk/wardrobe.ts';
 import { FLIGHT, type Person } from '../../../sim/people.ts';
 import type { Scene } from '../../contract.ts';
 import { amDing, amSchneemann } from './schal.ts';
-import { snowman } from './schneemann.ts';
+import { fuß, größe, hut } from '../../../sim/schneemann.ts';
+import { schneebau } from './schneebau.ts';
+import { HUT, snowman, zylinder } from './schneemann.ts';
 
 export const scene: Scene = {
   build: (site) => {
@@ -46,8 +48,17 @@ export const scene: Scene = {
     for (const s of [-1, 1]) g.cyl(0.05, 0.05, 0.7, px + 3.4 + s, 0, pz + 1.6, 0x4a3a22, {}, 5);
     site.lamp({ x: px, z: pz, r: 5.4, color: 0xcfe0ff, power: 0.8 });
 
-    const man = snowman();
+    // Laterne aus Schneebällen, mit einer Kerze darin: Abends sieht man, wer vor dem Schneemann steht.
+    const [lx, lz] = [SNOWMAN[0] - 2.45, SNOWMAN[1] + 0.9], ly = heightAt(lx, lz);
+    for (const [n, r, y] of [[8, 0.3, 0.07], [7, 0.24, 0.2], [5, 0.17, 0.32], [3, 0.09, 0.43]] as const)
+      for (let i = 0; i < n; i++) g.ball(0.085, lx + Math.cos(((i + y * 5) / n) * TAU) * r, ly + y, lz + Math.sin(((i + y * 5) / n) * TAU) * r, 0xf2f6fc, {}, 8);
+    g.ball(0.13, lx, ly + 0.2, lz, 0xffa24a, { glow: 1.1, snow: 0, sy: 1.5 }, 8);
+    site.lamp({ x: SNOWMAN[0] - 0.4, z: SNOWMAN[1] + 2.4, r: 6.2, color: 0xffb060, power: 0.8, q: -1 });
+
+    const bauen = schneebau(site), man = snowman();
     man.rotation.y = -0.15;
+    const krone = zylinder();
+    man.add(krone);
     // Eigenes Netz, weil es am Schneemann mitwächst
     const wool = new Geo(), ding = site.part(amDing);
     amSchneemann(wool);
@@ -62,6 +73,7 @@ export const scene: Scene = {
     return {
       group,
       update: (w, _dt, eye) => {
+        bauen(w, eye.calm);
         const { tipps } = griff(w, 'ding:großesding'), ruhe = eye.calm ? 0.3 : 1;
         let zittern = 0, auf = 0, hoch = 0, dreh = 0;
         for (const q of tipps) {
@@ -79,9 +91,12 @@ export const scene: Scene = {
         bein.forEach((o, i) => void (o.rotation.z = (i ? 1 : -1) * Math.min(1, auf) * ruhe * (trägtSchal(w, 'pinzette') ? 0.03 : 0.15)));
         schal.visible = trägtSchal(w, 'schneemann');
         ding.visible = trägtSchal(w, 'pinzette');
-        const k = 0.35 + w.people.snowman * 2.3;
-        man.position.set(SNOWMAN[0], heightAt(...SNOWMAN) - 0.08 * k, SNOWMAN[1]);
+        const k = größe(w), steht = fuß(w), h = hut(w, eye.calm);
+        man.position.set(steht.x, steht.y, steht.z);
+        man.rotation.z = h.wackelt;
         man.scale.setScalar(k);
+        krone.position.set(h.x, HUT + h.y, h.z);
+        krone.rotation.set(h.rx, h.ry, h.rz);
         const hat = w.people.hat;
         lent.visible = !!hat;
         if (!hat) return;
@@ -93,7 +108,7 @@ export const scene: Scene = {
         }
         // 0 auf dem Kopf des Besitzers, 1 auf dem Zylinder; dazwischen im Bogen
         const t = hat.down !== null ? 1 - (w.time - hat.down) / FLIGHT : hat.up !== null ? (w.time - hat.up) / FLIGHT : 1, u = Math.min(1, Math.max(0, t));
-        const top = man.position.y + 2.56 * k + 0.06 * p.size, head = p.y + 1.076 * p.size;
+        const top = man.position.y + (2.56 + h.y) * k + 0.06 * p.size, head = p.y + 1.076 * p.size;
         lent.position.set(p.x + (SNOWMAN[0] - p.x) * u, head + (top - head) * u + Math.sin(u * Math.PI) * 0.7, p.z + (SNOWMAN[1] - p.z) * u);
         lent.rotation.set(0, (1 - u) * 9 - 0.15, 0.2 * u);
         lent.scale.setScalar(p.size);

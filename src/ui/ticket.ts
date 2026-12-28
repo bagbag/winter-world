@@ -21,7 +21,7 @@ export class Ticket {
   private role = h('p', { class: 'rolle' });
   private now = h('p', { class: 'jetzt' });
   private says = h('p', { class: 'sagt' });
-  private b: Record<'folgen' | 'mit' | 'mitten' | 'platz' | 'wach' | 'hin' | 'merken' | 'mehr', HTMLButtonElement>;
+  private b: Record<'folgen' | 'mit' | 'weiter' | 'tafel' | 'mitten' | 'platz' | 'wach' | 'hin' | 'merken' | 'mehr', HTMLButtonElement>;
   private more = h('div', { class: 'abschnitt' });
   private parts: Record<'zurück' | 'heute' | 'kennt' | 'erlebt' | 'wach' | 'hier' | 'auch', { box: HTMLElement; list: HTMLElement }>;
   private plan: Rows<PlanStop>;
@@ -39,14 +39,17 @@ export class Ticket {
     const btn = (pic: IconName, word: string, click: () => void, cls = '') => h('button', { type: 'button', class: `druck ${cls}`, onclick: click }, drawing(icon(pic)), h('span', {}, word));
     this.b = {
       folgen: btn('begleiten', 'Begleiten', () => this.follow(), 'haupt'),
-      mit: btn('einsteigen', 'Mit einsteigen', () => this.ride()),
+      mit: btn('einsteigen', 'Mit einsteigen', () => this.ride(), 'zurück'),
       platz: btn('platz', 'Platz wechseln', () => { const o = view.change(); if (o) view.order(o); }, 'nurplatz'),
+      weiter: btn('nächstes', 'Nächstes', () => ui.weiter(), 'haupt'),
+      tafel: btn('spielen', 'Alle Spiele', () => ui.open('spiel'), 'nurplatz'),
       mitten: btn('einsteigen', '', () => { const o = this.ref && view.seat(this.ref); if (o) ui.play(o); }),
       wach: btn('wach', 'Wer ist noch wach?', () => { this.askAwake = this.wide = true; this.tick(); }),
       hin: btn('hin', 'Hinreisen', () => this.ref && view.order({ kind: 'reisen', to: this.ref }), 'haupt'),
       merken: h('button', { type: 'button', class: 'druck nurbild', onclick: () => this.pin() }, drawing(icon('merken'))),
       mehr: btn('mehr', 'Mehr', () => { this.wide = !this.wide; if (!this.wide) this.askAwake = false; this.tick(); }),
     };
+    this.b.weiter!.classList.add('weiter');
     const part = (title: string) => {
       const list = h('ul', {});
       return { list, box: h('section', {}, h('h3', {}, title), list) };
@@ -70,10 +73,14 @@ export class Ticket {
       h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), this.no,
       h('div', { class: 'kopfteil' }, this.pic, h('div', { class: 'wer' }, this.name, this.role, this.now, this.says),
         h('button', { type: 'button', class: 'zu', 'aria-label': 'Fahrkarte weglegen', onclick: () => view.order({ kind: 'abwählen' }) }, drawing(icon('zu')))),
-      h('div', { class: 'knöpfe' }, this.b.folgen, this.b.hin, this.b.mit, this.b.mitten, this.b.platz, this.b.wach, this.b.merken, this.b.mehr),
+      h('div', { class: 'knöpfe' }, this.b.folgen, this.b.hin, this.b.mit, this.b.weiter, this.b.tafel, this.b.mitten, this.b.platz, this.b.wach, this.b.merken, this.b.mehr),
       this.more);
   }
 
+  /** Auf einem Platz: der Weg zurück */
+  heraus(): void {
+    this.b.mit.focus({ preventScroll: true });
+  }
   private shown(): Shown | null {
     const { world } = this.ui, r = this.ref;
     if (!r) return null;
@@ -158,10 +165,12 @@ export class Ticket {
       this.pic.dataset.ref = r;
       const f = face(world, r);
       this.pic.innerHTML = f ? picture(f.picture) : sign('schild');
-      text(this.name, s.kind === 'person' ? s.p.name : s.kind === 'fahrzeug' ? s.v.name : s.name);
       text(this.no, s.kind === 'person' ? String(s.p.number).padStart(4, '0') : '');
       text(this.role, s.kind === 'person' ? s.p.role : s.kind === 'ort' ? s.region : '');
     }
+    // Auf einem Platz von der Spieltafel steht da, was man angetippt hat, nicht der Name des Orts.
+    const spiel = on === 'mitfahren' && (s.kind === 'ort' || this.ui.spielt === 'gleis') ? this.ui.view.board().find((e) => e.picture === this.ui.spielt) : undefined;
+    text(this.name, spiel?.name ?? (s.kind === 'person' ? s.p.name : s.kind === 'fahrzeug' ? s.v.name : s.name));
     text(this.now, s.kind === 'person' ? s.p.now : s.kind === 'fahrzeug' ? s.v.now : s.text);
     const says = s.kind === 'person' && s.p.says ? `„${s.p.says}“` : s.kind === 'ort' ? s.o.now : '';
     text(this.says, says);
@@ -186,6 +195,9 @@ export class Ticket {
     b.mit.hidden = !seat && !sits;
     b.platz.hidden = !sits || !this.ui.view.change();
     attr(b.platz, 'title', 'Platz wechseln');
+    b.weiter.hidden = !sits || !this.ui.spielt;
+    b.tafel.hidden = b.weiter.hidden || this.ui.panel === 'spiel';
+    attr(b.tafel, 'title', 'Alle Spiele');
     this.label(b.mit, sits ? 'aussteigen' : 'einsteigen', sits ? 'Zurück' : 'Mit einsteigen');
     const platz = sits ? null : this.ui.view.seat(r);
     b.mitten.hidden = !platz;

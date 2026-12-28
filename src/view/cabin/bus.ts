@@ -55,8 +55,10 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
   const holes = [...windows, DOOR], w = 0.6, h = HI - LO, MID = (HI + LO) / 2, wall = half - 0.3, back = -half + 0.12, lamps = [-1.6, -0.2, 1.2];
   const panes: Pane[] = [-1, 1].flatMap((s) => holes.map((z) => ({ x: s * 0.7, y: MID, z, w: w + 0.04, h: h + 0.04 })));
   panes.push({ end: true, x: 0, y: 1.37, z: half - 0.04, w: 1.24, h: 0.68 });
+  // Zwischen den Fenstern, auf beiden Seiten
+  const knöpfe = [-1, 1].flatMap((s) => windows.slice(1).map((z, i) => [s * (X - 0.006), 1.2, (z + windows[i]!) / 2] as const));
   return {
-    hides: ['bus/raum'], panes, walls: { low: TANNE, high: CREME, sill: SILL },
+    knöpfe, hides: ['bus/raum'], panes, walls: { low: TANNE, high: CREME, sill: SILL },
     blocks: seats.map(([x, z]) => ({ from: [x - 0.22, 0.6, z - 0.23], to: [x + 0.22, 1.06, z - 0.15], color: ROT })),
     // In der Mitte: vorn Fahrer und Straße, neben sich das Fenster, hinter sich die Post
     best: [4, 5, 2, 3],
@@ -93,12 +95,6 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
         g.box(0.026, 0.022, wall * 2, s * (X - 0.006), SILL - 0.02, 0, 0xb87c48, { stuff: 'holz' });
         // Auf der Türseite hört der Rand vor der Tür auf.
         airmail(g, s, back + 0.1, s < 0 ? DOOR - 0.36 : wall);
-        // Halteknöpfe zwischen den Fenstern
-        for (let i = 0; i + 1 < windows.length; i++) {
-          const z = (windows[i]! + windows[i + 1]!) / 2;
-          g.cyl(0.022, 0.022, 0.012, s * (X - 0.006), 1.2, z, MESSING, { rz: Math.PI / 2, stuff: 'metall' }, 14);
-          g.ball(0.013, s * (X - 0.014), 1.2, z, 0xc8281e, {}, 8);
-        }
         // Radkästen
         for (const z of [-axle, axle]) g.cyl(0.4, 0.4, 0.17, s * (X - 0.07), Y0 - 0.06 - 0.085, z, 0x4a4f55, { rz: Math.PI / 2, stuff: 'metall' }, 20);
         girlande(g, [[s * (X - 0.035), EDGE + 0.015, back + 0.15], [s * (X - 0.035), EDGE + 0.015, wall]], 0.04, { seed: s > 0 ? 4 : 11, kugel: 0.26, licht: 0.22 });
@@ -108,6 +104,10 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
           g.box(0.012, 0.07, 0.004, s * 0.2, TOP - 0.12, z, 0x4a2c1a);
           g.add(once('schlaufe', () => new THREE.TorusGeometry(0.026, 0.006, 6, 14)), s * 0.2, TOP - 0.145, z, 1, 1, 1, 0xf0e3c6, { ry: Math.PI / 2 });
         }
+      }
+      for (const [x, y, z] of knöpfe) {
+        g.cyl(0.022, 0.022, 0.012, x, y, z, MESSING, { rz: Math.PI / 2, stuff: 'metall' }, 14);
+        g.ball(0.013, x - Math.sign(x) * 0.008, y, z, 0xc8281e, {}, 8);
       }
       // Falttür von innen: Pfosten, Griffstange, Stufenkante
       for (const z of [DOOR - 0.33, DOOR, DOOR + 0.33]) g.box(0.02, SILL - Y0, 0.026, -X + 0.02, Y0, z, GELB);

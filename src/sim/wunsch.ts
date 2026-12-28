@@ -10,6 +10,8 @@ export const RAD: ThingId = 'ding:wunschrad', FARBTOPF: ThingId = 'ding:farbtopf
 /** Regenbogen, damit jedes Kind seine Farbe findet */
 export const FARBEN = [0, 0.075, 0.14, 0.35, 0.57, 0.76, 0.92] as const;
 
+/** Hier kommt ein Brief in der Fabrik an. */
+const brief = (): number => LEGS.findIndex((l) => l.id === 'rohr');
 /** Sekunden nach der Ankunft: So bald geht die Tür auf, so lange bleibt das Kind auch nachts draußen. */
 const FINDEN = 1.3, FREUDE = 75;
 /** Sekunden von der Tür bis zum Geschenk */
@@ -75,9 +77,15 @@ export class Wunsch {
     this.rad.step(w);
     this.topf.step(w);
     if (this.offen && this.rad.ruht(w) && this.topf.ruht(w)) {
-      this.gift = w.parcels.wish(this.kind, this.hue, LEGS.findIndex((l) => l.id === 'rohr'));
+      this.gift = w.parcels.wish(this.kind, this.hue, brief());
       this.offen = !this.gift;
     }
+  }
+  /** „Päckchen sein“ ohne Wunschrad: ein neues Geschenk vom ersten Brief an. Ist schon eines mit Stern unterwegs, reist dieses als gewöhnliches Päckchen. null: Der Weg in die Fabrik ist gerade besetzt. */
+  schick(kind: ToyKind, hue: number): Parcel | null {
+    const p = this.w.parcels.wish(kind, hue, brief());
+    if (p) this.gift ??= p;
+    return p;
   }
   /** Das Päckchen steht vor der Tür und wird aufgemacht. */
   ankunft(p: Parcel): void {

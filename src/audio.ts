@@ -1,10 +1,12 @@
 import type * as THREE from 'three';
 import type { Cue } from './audio/cues.ts';
 import { TOUCHES, ring, strike } from './audio/cues.ts';
+import { öffne, sitzung } from './audio/tor.ts';
 import { FilmTon } from './audio/film/filmton.ts';
 import type { Ear } from './audio/hearing.ts';
 import { checkKinds, type Kind, type SoundSource } from './audio/kinds.ts';
 import type { Venue } from './audio/music.ts';
+import { persona, type Mood } from './audio/dsp.ts';
 import { Scape } from './audio/scape.ts';
 import type { PlaceId, SoundPort, Volume } from './contract.ts';
 import { clamp } from './core/math.ts';
@@ -49,6 +51,8 @@ export class Sound implements SoundPort {
 
   /** Nur aus einer Nutzeraktion heraus aufrufen. */
   async toggle(v = !this.on): Promise<void> {
+    // Jedes Mal, denn nur in der Berührung lässt sich ein unterbrochener Ton wieder wecken.
+    if (v) öffne();
     if (v && !this.ctx) this.build();
     this.on = v;
     await this.settle();
@@ -126,6 +130,17 @@ export class Sound implements SoundPort {
     if (!hits) throw new Error(`Unbekannter Handgriff „${name}“`);
     if (this.live) strike(this.scape!, [x, y, z], 26, 260, hits);
   }
+  /** Jemand, der nur zum Bild gehört, sagt etwas Unverständliches. */
+  voice(f: { readonly name?: string; readonly kind?: string; readonly size: number; readonly x: number; readonly y: number; readonly z: number }, mood: Mood): void {
+    if (!this.live) return;
+    const s = this.scape!, who = persona(f.name ?? '', f.kind ?? 'mensch', f.size), n = s.kit.rng.int(3), due = s.now + 0.05, at = [f.x, f.y + 0.8, f.z] as const;
+    s.kit.fetch(`~${who.seed}/${mood}/${n}`, { what: 'mumble', who, mood, seed: n }, due + 1.2, (b) => {
+      const v = b && s.open({ at, near: 8, reach: 36, gain: 1 }, 'welt', true);
+      if (!v) return;
+      v.once = true;
+      v.strip.play(b, Math.max(due, s.now + 0.01), 0.42);
+    });
+  }
   bell(): void {
     if (this.live) ring(this.scape!, 3, 0.4);
   }
@@ -154,7 +169,8 @@ export class Sound implements SoundPort {
     if (!this.heard.has(w)) {
       this.heard.add(w);
       w.on((k, a) => {
-        if (this.live && this.shown.world === w) this.scape!.event(k, a);
+        // Eilt die Welt hinter dem Schleier voraus, käme sonst alles auf einmal.
+        if (this.live && this.shown.world === w && !this.shown.eilt) this.scape!.event(k, a);
       });
     }
     if (!this.live) return;
@@ -168,12 +184,18 @@ export class Sound implements SoundPort {
     this.film!.tick();
   }
   private build(): void {
-    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })), s = (this.scape = new Scape(c, this.shown.world, this.vol));
+    const c = (this.ctx = öffne()), s = (this.scape = new Scape(c, this.shown.world, this.vol));
     this.film = new FilmTon(s);
     s.add([...this.sources.values()]);
     for (const v of this.venues) s.venue(v);
     for (const [k, q] of this.cues) s.cues.set(k, q);
+    const wecke = (): void => {
+      if (this.wanted && c.state !== 'running') void this.settle();
+    };
     document.addEventListener('visibilitychange', () => void this.settle());
+    // Anruf, Siri oder eine andere App halten den Ton an (`interrupted`). Danach geht er von selbst weiter, und wenn der Browser das nicht erlaubt, mit der nächsten Berührung.
+    c.addEventListener('statechange', wecke);
+    for (const n of ['touchend', 'click', 'keydown'] as const) addEventListener(n, wecke, { capture: true, passive: true });
   }
   /** Bringt den Audiokontext in den Zustand, den Schalter und Fenster gerade verlangen. */
   private async settle(): Promise<void> {
@@ -191,7 +213,9 @@ export class Sound implements SoundPort {
       const quick = this.held;
       g.setTargetAtTime(0, c.currentTime, quick ? 0.02 : 0.12);
       setTimeout(() => {
-        if (!this.wanted) void c.suspend();
+        if (this.wanted) return;
+        void c.suspend();
+        if (!this.on) sitzung('auto');
       }, quick ? 120 : 800);
     }
   }

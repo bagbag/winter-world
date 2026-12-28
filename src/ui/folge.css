@@ -29,6 +29,11 @@
 .stellpult .folge .zettelknopf .bild { width: 1.5rem; height: 1.5rem; border-radius: 2px; overflow: hidden; }
 @media (hover: hover) { .stellpult .zettelknopf:hover { background: #23201b1c; } }
 .stellpult .zettelknopf:active { translate: 0 1px; }
+/* Zu den Spielen kommt man, ohne erst anzuhalten. */
+.stellpult .zumspiel { flex: none; width: 4.25rem; min-height: 3.5rem; }
+.stellpult .ohnetext .zumspiel { z-index: 1; min-height: 4rem; }
+/* Angehalten brauchen auf schmalen Bildschirmen die vier Zettel den Platz. */
+@media (max-width: 52em) { .stellpult .hält .zumspiel { display: none; } }
 
 /* Ohne Text bleibt das Kapitelbild als Zettel in der Ecke. */
 .stellpult .ohnetext { right: auto; left: max(var(--seite), env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); height: auto; gap: 10px; padding: 14px 8px 8px; }
@@ -41,6 +46,8 @@
   .stellpult .streifen:not(.ohnetext) { display: grid; grid-template: 3.5rem 1fr / minmax(0, 1fr) auto; gap: 12px 8px; align-items: start; padding: 20px 20px calc(10px + env(safe-area-inset-bottom)); }
   .stellpult .streifen:not(.ohnetext) .vorlesen { grid-area: 2 / 1 / 3 / 3; line-height: 1.3; }
   .stellpult .streifen:not(.ohnetext) .stempel { width: 3.5rem; height: 3.5rem; }
+  .stellpult .streifen:not(.ohnetext, .hält) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .stellpult .streifen:not(.ohnetext, .hält) .vorlesen { grid-column-end: 4; }
   .stellpult .streifen:not(.ohnetext) .mehr { grid-area: 1 / 1; }
   .stellpult .mehr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.28fr); gap: 3px; }
   .stellpult .zettelknopf { min-height: 3.5rem; padding: 2px 0; }

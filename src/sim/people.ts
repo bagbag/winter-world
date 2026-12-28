@@ -15,6 +15,7 @@ import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
 import { richtung } from './griffe.ts';
+import type { Spot } from '../contract.ts';
 import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
@@ -562,7 +563,11 @@ export class People {
   /** Wirft einen Schneeball. Trifft er `at`, wird dort gelacht. */
   toss(p: Person, to: XZ, at: Person | null): void {
     const x = p.x + Math.sin(p.goal) * 0.3, z = p.z + Math.cos(p.goal) * 0.3, y = p.y + 0.85 * p.size, t = Math.hypot(to[0] - x, to[1] - z) / 6.5;
-    this.snowballs.push({ x, y, z, vx: (to[0] - x) / t, vy: ((at ? at.y + 0.5 : floorAt(...to)) - y) / t + 4.5 * t, vz: (to[1] - z) / t, at });
+    this.fliegt({ x, y, z }, { x: to[0], y: at ? at.y + 0.5 : floorAt(...to), z: to[1] }, t, at);
+  }
+  /** Schickt einen Schneeball im Bogen auf den Weg. Er ist nach `t` Sekunden da. */
+  fliegt(von: Spot, nach: Spot, t: number, at: Person | null = null): void {
+    this.snowballs.push({ ...von, vx: (nach.x - von.x) / t, vy: (nach.y - von.y) / t + 4.5 * t, vz: (nach.z - von.z) / t, at });
   }
   private throwing(dt: number): void {
     for (const b of this.snowballs) {

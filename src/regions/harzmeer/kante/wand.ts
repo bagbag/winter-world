@@ -157,6 +157,14 @@ function zapfen(g: Geo, s: Stück, top: Top, small: boolean): void {
     g.cone(small ? 0.035 : 0.085, l, x, top(x) - tief(x) - l + 0.06, LIP + s.back - 0.12 + vor(x), 0xd3ebf6, { rx: Math.PI, snow: 0 }, 4);
   }
 }
+/** Stirnseite an einem Ende, neben dem die Wand zurückspringt. Ohne sie schaut man durch die Stufe ins Zimmer. */
+function stirn(g: Geo, x: number, seite: 1 | -1, zurück: number, top: Top): void {
+  const h = top(x), schnee = h - tief(x), mitte = x - seite * 0.08;
+  const teil = (y0: number, y1: number, z: number, color: number, stuff: 'holz' | 'putz' | 'schnee') => tafel(g, 0.12, y1 - y0, z - 74.2 - zurück, mitte, y0, (z + 74.2 + zurück) / 2, color, { stuff, snow: 0.2 });
+  teil(SOCKEL, RAIL.y1, FACE + 0.2, HOLZ2, 'holz');
+  teil(RAIL.y1, schnee, SHELL - 0.1, GIPS, 'putz');
+  teil(schnee, h - 0.02, LIP + vor(x) - 0.06, 0xe8eef6, 'schnee');
+}
 const HOHL: ReadonlySet<Bay['kind']> = new Set(['nest', 'rad', 'lager']);
 
 function fern(g: Geo, s: Stück, nr: number, top: Top): void {
@@ -182,6 +190,10 @@ function fern(g: Geo, s: Stück, nr: number, top: Top): void {
     const w = 0.5 + noise2(x * 0.45, 31) * 1.5 + noise2(x * 1.9, 8) * 0.4;
     return v < 0.1 ? [x, -5.78, FACE] : v < 0.9 ? [x, -5.9, FACE + w * 0.75] : [x, -6.05, FACE + w];
   }, 0xd5e8f0, { snow: 0.7 });
+  for (const n of STÜCKE) if (n.back < back) {
+    if (n.x0 === s.x1) stirn(g, s.x1, 1, n.back, top);
+    if (n.x1 === s.x0) stirn(g, s.x0, -1, n.back, top);
+  }
   zapfen(g, s, top, false);
 }
 function nah(g: Geo, s: Stück, nr: number, top: Top): void {

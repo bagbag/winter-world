@@ -8,6 +8,7 @@ import { LINK_IN, LINK_OUT, RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, 
 import { ring, ringGates } from '../../world/table/index.ts';
 import { wayDist } from '../../world/walkway.ts';
 import { Geo } from '../geo.ts';
+import { liegt } from '../../sim/weiche.ts';
 import type { Lamp } from '../lightmap.ts';
 import { Depot, GAUGE, RAIL, bulb, hash, lathe, lit, mat, once, pearl, rim, rod, shiny, soft, stander, text, type Draw } from './kit.ts';
 
@@ -103,7 +104,8 @@ function wanted(w: World, i: number): boolean | null {
     return holder === null ? null : holder === FREITAG;
   }
   const t = w.rail.holder(p.zone);
-  return t ? p.takes(t, w.rail.nextEdge(t, 'front')) : null;
+  // Die Bahnhofsweiche folgt sofort der Hand, wenn gerade kein Zug sie braucht.
+  return t ? p.takes(t, w.rail.nextEdge(t, 'front')) : p.zone === 1 ? liegt(w) : null;
 }
 
 /* ------------------------------------------------------------------ Oberbau */

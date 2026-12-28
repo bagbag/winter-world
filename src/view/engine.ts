@@ -12,6 +12,8 @@ export const QUALITY: Record<Quality, Settings> = {
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+/** Auf welcher Seite eine Fläche Schatten wirft, wie in WebGLShadowMap von three */
+const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide } as const;
 /** Tiefenwert zu Entfernung, für beide Richtungen der Tiefe (siehe `reversedDepthBuffer`) */
 const LIN = /* glsl */ `float linear(float d, float near, float far){
 #ifdef USE_REVERSED_DEPTH_BUFFER
@@ -27,6 +29,35 @@ for (const n of ['color_pars_vertex', 'color_pars_fragment', 'normal_pars_vertex
   const inside = THREE.ShaderChunk[n].replace(/^(\s*)varying /gm, '$1centroid varying ');
   if (inside === THREE.ShaderChunk[n]) throw new Error(`${n} von three hat sich geändert, siehe engine.ts`);
   THREE.ShaderChunk[n] = inside;
+}
+
+type Drawn = THREE.Object3D & { material: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry };
+/** Netze mit gleicher Sorte zeichnet die Grafikkarte auf dieselbe Weise. */
+function sort(o: THREE.Mesh): string {
+  const m = [o.material].flat() as (THREE.Material & { map?: unknown; fragmentShader?: string; flatShading?: boolean })[], i = o instanceof THREE.InstancedMesh;
+  return JSON.stringify([
+    m.map((q) => [q.type, q.customProgramCacheKey(), q.fragmentShader, q.blending, q.transparent, q.side, q.alphaToCoverage, q.vertexColors, q.flatShading, !!q.map]),
+    Object.keys(o.geometry.attributes).sort(), !!o.geometry.index, i, i && !!o.instanceColor, o instanceof THREE.BatchedMesh, o.castShadow, o.receiveShadow, !!o.customDepthMaterial,
+  ]);
+}
+const nothing = (): void => {};
+/** Zeigt ein Netz mit einem einzigen Dreieck, auch wenn es selbst oder etwas darüber gerade verborgen ist. Die Rückgabe stellt alles wieder her. */
+function alone(o: THREE.Mesh): () => void {
+  const { frustumCulled, onBeforeRender, onBeforeShadow, geometry: g } = o, { start, count } = g.drawRange, hidden: THREE.Object3D[] = [];
+  const n = o instanceof THREE.InstancedMesh ? o.count : 0, copies = g instanceof THREE.InstancedBufferGeometry ? g.instanceCount : 0;
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) hidden.push(p), (p.visible = true);
+  o.frustumCulled = false;
+  o.onBeforeRender = o.onBeforeShadow = nothing;
+  g.setDrawRange(0, 3);
+  if (o instanceof THREE.InstancedMesh) o.count = 1;
+  if (g instanceof THREE.InstancedBufferGeometry) g.instanceCount = 1;
+  return () => {
+    for (const p of hidden) p.visible = false;
+    Object.assign(o, { frustumCulled, onBeforeRender, onBeforeShadow });
+    g.setDrawRange(start, count);
+    if (o instanceof THREE.InstancedMesh) o.count = n;
+    if (g instanceof THREE.InstancedBufferGeometry) g.instanceCount = copies;
+  };
 }
 
 /** Zeichnet Szene → Tiefenunschärfe → sanftes Glühen → Tonwerte. */
@@ -52,6 +83,8 @@ export class Engine {
   private chain: THREE.WebGLRenderTarget[] = [];
   private quad = new FullScreenQuad();
   private set: Settings = QUALITY.hoch;
+  /** Tiefenfarben aus `warm`. Sie halten die Schatten-Shader am Leben, die three danach unter demselben Schlüssel wiederfindet. */
+  private depths = new Map<THREE.Side, THREE.MeshDepthMaterial>();
   private ao!: THREE.WebGLRenderTarget;
   private aoSoft!: THREE.WebGLRenderTarget;
   /** Umgebungsverdeckung in halber Auflösung, nur aus der Tiefe: Ecken, Traufen, Dinge auf dem Boden */
@@ -120,6 +153,8 @@ export class Engine {
   );
 
   constructor(canvas: HTMLCanvasElement) {
+    this.up.blending = THREE.AdditiveBlending;
+    this.up.transparent = true;
     // Wer mitfährt, hat die nahe Ebene dicht vor den Augen. Gewöhnliche Tiefe unterscheidet dann in der Ferne halbe Einheiten nicht mehr, Zimmertür und Dächer
     // zerfallen in Zacken. Umgekehrt und als Fließkommazahl bleibt sie überall genau. Browser ohne EXT_clip_control nehmen von selbst die gewöhnliche.
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
@@ -184,13 +219,17 @@ export class Engine {
     this.quad.render(this.gl);
   }
   /**
-   * Übersetzung aller Shader anstoßen, ohne auf sie zu warten. Der Browser übersetzt sie nebeneinander, während die Seite
-   * weiterrechnet. Sonst geschähe es im ersten Bild nacheinander, und beim ersten Heranfahren ruckelte es noch einmal.
+   * Übersetzung aller Shader anstoßen, ohne auf sie zu warten: Szene, Schatten, Nachbearbeitung und die Hilfsbilder aus `extra`. Der Browser übersetzt sie
+   * nebeneinander, während die Seite weiterrechnet. Gezeichnet wird erst, wenn `ready` alle meldet: Wer vorher zeichnet, wartet in einem einzigen Aufruf auf
+   * alle, und Safari wirft die Grafik nach 15 Sekunden Warten weg. Was hier fehlt, hält später das Bild an; die Entwicklungsfassung warnt dann in der Konsole (`main.ts`).
    */
-  warm(): void {
-    const gl = this.gl, before = gl.getRenderTarget(), pass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  warm(extra: readonly (readonly [THREE.Scene, THREE.Camera])[] = []): void {
+    // Ohne Normalen wie die Fläche, mit der `pass` später zeichnet. Sonst wären es andere Shader.
+    const gl = this.gl, before = gl.getRenderTarget(), pass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).deleteAttribute('normal'));
     gl.setRenderTarget(this.main);
     gl.compile(this.scene, this.camera);
+    this.warmShadows();
+    for (const [scene, camera] of extra) gl.compile(scene, camera);
     for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.final, null]] as const) {
       pass.material = m;
       gl.setRenderTarget(to);
@@ -198,6 +237,63 @@ export class Engine {
     }
     pass.geometry.dispose();
     gl.setRenderTarget(before);
+  }
+  /** Schattenwerfer mit dem Material, das three ihnen im Schattenbild gibt */
+  private warmShadows(): void {
+    const worn: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+    this.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !o.castShadow) return;
+      const m = [o.material].flat()[0] as THREE.Material, side = m.shadowSide ?? SHADOW_SIDE[m.side];
+      let depth = o.customDepthMaterial ?? this.depths.get(side);
+      if (!depth) this.depths.set(side, (depth = new THREE.MeshDepthMaterial()));
+      depth.side = side;
+      worn.push([o, o.material]);
+      o.material = depth;
+    });
+    this.gl.compile(this.scene, this.camera);
+    for (const [o, m] of worn) o.material = m;
+  }
+  private get programs(): readonly { isReady(): boolean; getUniforms(): unknown }[] {
+    return this.gl.info.programs as never;
+  }
+  /** Anteil der fertig übersetzten Shader. Fragt nur, wartet nie. */
+  get ready(): number {
+    const all = this.programs;
+    return all.length ? all.filter((p) => p.isReady()).length / all.length : 1;
+  }
+  /**
+   * Nimmt nach dem Übersetzen alles in kleinen Schritten in Betrieb. Den letzten Teil eines Shaders baut die Grafikkarte erst, wenn das erste Dreieck damit
+   * gezeichnet wird; im ersten Bild und beim ersten Heranfahren stünde Safari dafür sekundenlang. Deshalb zeichnet hier von jeder Sorte das kleinste Netz ein Dreieck.
+   */
+  async prime(pause: () => Promise<void>): Promise<void> {
+    const gl = this.gl, c = gl.getContext(), all: Drawn[] = [], sorts = new Map<string, THREE.Mesh>(), size = (o: THREE.Mesh): number => o.geometry.getAttribute('position')?.count ?? Infinity;
+    for (const p of [...this.programs]) {
+      p.getUniforms();
+      await pause();
+    }
+    this.scene.traverse((o) => {
+      if (!('geometry' in o && 'material' in o)) return;
+      all.push(o as Drawn);
+      if (!(o instanceof THREE.Mesh) || (o instanceof THREE.InstancedMesh && !o.instanceMatrix.count)) return;
+      const k = sort(o), known = sorts.get(k);
+      if (!known || size(o) < size(known)) sorts.set(k, o);
+    });
+    const list = [...sorts.values()], before = gl.getRenderTarget(), masks = all.map((o) => o.layers.mask);
+    for (let i = 0; i < list.length && !c.isContextLost(); i += 3) {
+      const back = list.slice(i, i + 3).map((o) => alone(o));
+      // Nur die Netze dieses Schritts sind zu sehen, die Lichter immer.
+      all.forEach((o) => o.layers.disableAll());
+      for (const o of list.slice(i, i + 3)) o.layers.enable(0);
+      gl.shadowMap.needsUpdate = true;
+      gl.setRenderTarget(this.main);
+      gl.render(this.scene, this.camera);
+      gl.setRenderTarget(before);
+      all.forEach((o, n) => (o.layers.mask = masks[n]!));
+      for (const f of back.reverse()) f();
+      // Fragt nach und wartet so auf genau diesen Schritt. Sonst sammelte sich alles bis zum ersten Bild an.
+      c.getError();
+      await pause();
+    }
   }
   /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
   begin(): void {
@@ -248,8 +344,6 @@ export class Engine {
       this.pass(this.down, t);
       from = t;
     });
-    this.up.blending = THREE.AdditiveBlending;
-    this.up.transparent = true;
     const auto = gl.autoClear;
     gl.autoClear = false;
     for (let i = LEVELS - 1; i > 0; i--) {

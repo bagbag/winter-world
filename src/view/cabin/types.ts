@@ -1,4 +1,5 @@
 import type { Matrix4 } from 'three';
+import type { Answer, PersonId } from '../../contract.ts';
 import type { InteriorPlan } from '../../regions/contract.ts';
 import type { World } from '../../sim/world.ts';
 import type { Draw } from '../rolling/kit.ts';
@@ -28,6 +29,8 @@ export type Cabin = {
   readonly power?: (w: World) => number;
   /** Mitten der Anzeigen für den nächsten Halt, quer zum Wagen und von beiden Seiten zu lesen */
   readonly boards: readonly (readonly [x: number, y: number, z: number])[];
+  /** Halteknöpfe */
+  readonly knöpfe?: readonly V3[];
   /** Innen vor den Türen, dort kommen und gehen die Gäste */
   readonly doors: readonly (readonly [x: number, z: number])[];
   /** Plätze, auf die man sich setzt, die besten zuerst */
@@ -35,13 +38,25 @@ export type Cabin = {
 };
 /** Raumlicht eines offenen Platzes, der keine `Cabin` hat: Kasten und Lampen, mittig in `frame`. Es erreicht nur, was im Kasten ist, die Aussicht bleibt dunkel. */
 export type Schein = { readonly plan: InteriorPlan; readonly frame: Matrix4 };
-export type Stop = { readonly name: string; readonly here: boolean; readonly near: boolean };
+export type Stop = { readonly name: string; readonly here: boolean; readonly near: boolean; /** Jemand möchte dort aussteigen. */ readonly ruf?: boolean };
+/** Gerade Linie vom Auge durch die getippte Stelle; `hin` hat die Länge 1. */
+export type Strahl = { readonly von: V3; readonly hin: V3 };
 /** Blick von einem Platz, je Bild neu aus der Welt gelesen. Liefert er null, ist die Fahrt vorbei, das heißt aussteigen. */
 export type Eye = { x: number; y: number; z: number; heading: number; pitch: number;
   /** Fahrgast statt Führerstand: ruhiger, weiter Blick, der sich mit dem gefahrenen Weg `way` wiegt. Ohne `way` bleibt der Horizont gerade. */
   seated?: boolean; way?: number;
   /** Wie weit man den Kopf dreht, in rad; sonst 2 zur Seite und nichts auf und ab */
   look?: { readonly side: number; readonly up: number; readonly down: number };
+  /** Was ein Tipp hier bewirkt. Ohne Angabe dreht der Zeiger nur den Kopf. */
+  tipp?: (s: Strahl) => Answer | null;
+  /** Ein kurzer Satz dazu, deutsch: „Tipp auf den Baum“. Er steht da, bis man es getan hat, und kommt nach einer langen Pause wieder. */
+  rat?: string;
+  /** Worauf man am besten tippt. Dorthin zeigt ein Finger, und dorthin tippt die Tastatur. Ohne Angabe soll man selbst suchen. */
+  ziel?: { readonly x: number; readonly y: number; readonly z: number };
+  /** Halteknöpfe des Busses */
+  knöpfe?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+  /** Wer gerade neben einem ist: Seine Fahrkarte wird gezeigt. */
+  wer?: PersonId;
   /** Nächster Halt; here: Man steht dort. near: Zeit für die Ansage. */
   stop?: Stop;
   /** 0 frei … 1 dunkel. Springen darf ein Platz nur, solange er 1 meldet. */

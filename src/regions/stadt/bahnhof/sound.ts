@@ -17,7 +17,7 @@ export const sound: SoundPlan = {
     let rows = '', turns = 0, ready = 0, departures = 0, asked = false, asks = 0;
     return [
       {
-        id: 'bahnhof/klapptafel', kind: 'klapptafel', at: [-12, 3.2, 41], near: 8, reach: 49,
+        id: 'bahnhof/klapptafel', kind: 'klapptafel', at: [-12, 3.8, 43.6], near: 8, reach: 49,
         drive: (w) => {
           const now = w.rail.trains.map((t) => (t.kind === 'güter' ? '' : frist(w.rail.eta(t)))).join() + w.people.misses;
           if (now !== rows) turns++;

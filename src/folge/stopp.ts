@@ -109,9 +109,9 @@ const weicherPlatz: Kapitel = {
   einstellungen: [
     { id: '3.1', dauer: 8, blick: blick([[-76.5, E + 0.55, 72.5], [-74.2, E + 0.38, 73.25]], [[-78.6, E + 0.6, 72.1], [-76.2, E + 0.38, 72.65]], [[-76.8, E + 0.55, 72.4], [-74, E + 0.35, 73.3]], [[-78.6, E + 0.6, 72.1], [-76.2, E + 0.35, 72.65]]), figur: teddy, text: 'Die anderen sind müde. Der Teddy sucht einen weichen Platz.' },
     // Erst, was warm ist und duftet, dann, wer da staunt
-    { id: '3.2', dauer: 10, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('küche'); w.workshop.spiel.hält = 'tür'; }, blick: blick([[-80.4, G + 1.15, 72.2], [-79.1, G + 0.95, 66.8]], [[-82.2, G + 0.6, 69.6], [-84, G + 0.38, 68.6]], [[-79.6, G + 1.15, 71.8], [-78.55, G + 0.95, 66.8]], [[-82.1, G + 0.6, 69.6], [-84, G + 0.35, 68.6]], (u) => smooth(0.3, 0.62, u)), text: 'Hier ist es warm. Und es riecht nach Kakao.' },
-    { id: '3.3', dauer: 10, davor: 'blende', wenn: (w) => köchin(w).asleep, frist: 12, beginn: (w) => w.workshop.spiel.vorDenSessel(), blick: blick([[-77, G + 1, 74.7], [-77.85, G + 0.66, 71.2]], [[-76.95, G + 1, 74.3], [-77.75, G + 0.7, 71.2]], [[-77, G + 1.05, 75.2], [-77.78, G + 0.68, 71.2]], [[-77, G + 1.05, 75], [-77.75, G + 0.7, 71.2]]), figur: teddy, text: 'Das ist Mandel, die Köchin. Sie sieht sehr weich aus.' },
-    { id: '3.4', dauer: 9, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('schoß'); w.workshop.spiel.augen = 0; }, blick: blick([[-77.75, G + 1.25, 73.7], [-77.22, G + 0.78, 71.2]]), figur: beide, text: 'Hier ist es weich. Hier bleibt er.' },
+    { id: '3.2', dauer: 10, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('küche'); w.workshop.spiel.hält = 'tür'; }, blick: blick([[-80.4, G + 1.15, 72.2], [-79.1, G + 0.95, 66.8]], [[-82.2, G + 0.6, 69.6], [-84, G + 0.38, 68.6]], [[-79.6, G + 1.15, 71.8], [-78.55, G + 0.95, 66.8]], [[-82.1, G + 0.6, 69.6], [-84, G + 0.35, 68.6]], (u) => smooth(0.3, 0.62, u)), ruhig: 1, text: 'Hier ist es warm. Und es riecht nach Kakao.' },
+    { id: '3.3', dauer: 10, davor: 'blende', wenn: (w) => köchin(w).asleep, frist: 12, beginn: (w) => w.workshop.spiel.vorDenSessel(), blick: blick([[-77, G + 1.05, 75.3], [-77.85, G + 0.76, 71.2]], [[-76.95, G + 1.05, 74.9], [-77.75, G + 0.8, 71.2]], [[-77, G + 1.05, 75.2], [-77.78, G + 0.72, 71.2]], [[-77, G + 1.05, 75], [-77.75, G + 0.74, 71.2]]), figur: teddy, text: 'Das ist Mandel, die Köchin. Sie sieht sehr weich aus.' },
+    { id: '3.4', dauer: 9, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('schoß'); w.workshop.spiel.augen = 0; }, blick: blick([[-77.85, G + 1.2, 74], [-77.4, G + 0.88, 71.1]]), figur: beide, text: 'Hier ist es weich. Hier bleibt er.' },
   ],
   ablauf: (w, t) => { if (t > 5.4 && w.workshop.spiel.hält === 'platz') w.workshop.spiel.hält = 'band'; },
 };
@@ -125,7 +125,7 @@ const WACHE_4: readonly Posten[] = [
 const klein = new WeakMap<World, number>(), müde = new WeakMap<World, number>();
 const seit = (m: WeakMap<World, number>, w: World): number => w.time - (m.get(w) ?? w.time);
 /** Funzel, wie er hereinkommt und anhält, daneben Mandel mit dem Teddy. Alle drei bleiben im Bild, breit und hochkant. */
-const ZU_DRITT: Stand = [[-78, G + 1.05, 74.6], [-77.95, G + 0.66, 70.3]], ZU_DRITT_HOCH: Stand = [[-77.75, G + 1.1, 75.5], [-77.82, G + 0.62, 70.3]];
+const ZU_DRITT: Stand = [[-78, G + 1.05, 74.75], [-77.95, G + 0.8, 70.3]], ZU_DRITT_HOCH: Stand = [[-77.75, G + 1.1, 75.5], [-77.82, G + 0.62, 70.3]];
 const pst: Kapitel = {
   id: '4', titel: 'Pst', bild: 'laterne', einstieg: 'Der Teddy hat einen weichen Platz gefunden.', lage: nacht(0.2), vorlauf: 20,
   aufstellung: (w) => {
@@ -136,10 +136,10 @@ const pst: Kapitel = {
     spiel.augen = 1;
   },
   einstellungen: [
-    { id: '4.1', dauer: 6.7, blick: blick([[-77.8, G + 1.1, 73.2], [-77.24, G + 0.82, 71.3]]), figur: teddy, text: 'Oh, da ist wieder Licht. Funzel kommt!', textWenn: (w) => w.workshop.nachtwache.x > -87.5 },
+    { id: '4.1', dauer: 6.7, blick: blick([[-77.1, G + 1, 73.8], [-77.45, G + 0.98, 71.1]]), figur: teddy, text: 'Oh, da ist wieder Licht. Funzel kommt!', textWenn: (w) => w.workshop.nachtwache.x > -87.5 },
     { id: '4.2', dauer: 11, wenn: (w) => w.workshop.nachtwache.x > -81.4, frist: 6, ersatz: { text: 'Und wer macht jetzt Stopp? Funzel! Pst …' }, blick: blick(ZU_DRITT, undefined, ZU_DRITT_HOCH), figur: funzel, text: 'Und wer macht jetzt Stopp? Funzel! Pst …' },
     { id: '4.3', dauer: 9, beginn: (w) => void klein.set(w, w.time), blick: blick(ZU_DRITT, undefined, ZU_DRITT_HOCH), figur: funzel, text: 'Er macht das Licht ganz klein. Ganz leise.' },
-    { id: '4.4', dauer: 12, beginn: (w) => { müde.set(w, w.time); w.workshop.nachtwache.pose = 'steh'; }, blick: blick([[-77.7, G + 1.05, 72.9], [-77.24, G + 0.86, 71.3]]), figur: teddy, text: 'Jetzt hat der Teddy einen weichen Platz. Du auch.', textWenn: (w) => w.workshop.spiel.augen! > 0.05 },
+    { id: '4.4', dauer: 12, beginn: (w) => { müde.set(w, w.time); w.workshop.nachtwache.pose = 'steh'; }, blick: blick([[-77.85, G + 1.1, 73.8], [-77.42, G + 0.98, 71.1]]), figur: teddy, text: 'Jetzt hat der Teddy einen weichen Platz. Du auch.', textWenn: (w) => w.workshop.spiel.augen! > 0.05 },
   ],
   ablauf: (w, t) => {
     const { workshop } = w, { wache, nachtwache, spiel } = workshop;

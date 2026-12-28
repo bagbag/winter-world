@@ -8,8 +8,15 @@ import { amBogen, imWeg } from '../regions/streichholzwald/wald.ts';
 import { distanceTo, landRoads, ring } from '../world/table/index.ts';
 import { built } from '../world/terrain.ts';
 import { wayDist } from '../world/walkway.ts';
+import { Events } from '../sim/events.ts';
 import type { Tree } from './forest.ts';
 
+/** Höhe einer Tanne je Größe, und wie weit ihre Äste reichen */
+const HOCH = 4.2, BREIT = 1.2;
+/** Startwiese und Steigflug des Heißluftballons, in Schritten von einer Hundertstelstunde Fahrplan (sim/events.ts) */
+const flugweg = () => Array.from({ length: 80 }, (_, i) => Events.balloon(8.2 + i * 0.01 + (i < 40 ? 0 : 7.8)));
+/** Stünde dem Korb oder am Boden der Hülle im Weg */
+const imFlugweg = (t: Tree, weg: ReturnType<typeof flugweg>): boolean => Math.hypot(t.x - weg[0]!.x, t.z - weg[0]!.z) < 4.4 || weg.some((p) => p.y - heightAt(p.x, p.z) < HOCH * t.s && Math.hypot(t.x - p.x, t.z - p.z) < BREIT * t.s + 0.9);
 export function plantTrees(): Tree[] {
   const rng = makeRng(2024);
   const out: Tree[] = [];
@@ -54,7 +61,7 @@ export function plantTrees(): Tree[] {
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
   // Diese acht stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor, die am Westrand auf Ring, Bögen, Waldstraße und Umladehalle. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
-  // Ebenso fällt weg, was mit den unteren Ästen über einem Fußweg hängt.
-  const wood = built.has('streichholzwald'), hall = plots.find((p) => p.id === 'streichholzwald/kragenknopf')!;
-  return out.filter((t) => !amBogen(t.x, t.z) && wayDist(t.x, t.z) > 1.3 * t.s && !(wood && (ring.nearest(t.x, t.z).d < 3.6 || landRoads[0]!.path.nearest(t.x, t.z).d < 4.9 || hall.ground.some((b) => distanceTo(b, t.x, t.z) < 1.2))) && !(plans.streichholzwald && imWeg(t.x, t.z)) && ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
+  // Ebenso fällt weg, was mit den unteren Ästen über einem Fußweg hängt oder dem Ballon im Weg steht.
+  const flug = flugweg(), wood = built.has('streichholzwald'), hall = plots.find((p) => p.id === 'streichholzwald/kragenknopf')!;
+  return out.filter((t) => !amBogen(t.x, t.z) && !imFlugweg(t, flug) && wayDist(t.x, t.z) > 1.3 * t.s && !(wood && (ring.nearest(t.x, t.z).d < 3.6 || landRoads[0]!.path.nearest(t.x, t.z).d < 4.9 || hall.ground.some((b) => distanceTo(b, t.x, t.z) < 1.2))) && !(plans.streichholzwald && imWeg(t.x, t.z)) && ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
 }

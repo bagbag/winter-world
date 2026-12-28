@@ -17,7 +17,7 @@ test('Schnupfen: Die Katze bewegt sich ohne Sprung, auch von einer Station zur n
     const s = sprung(katze(tun, t), katze(tun, t + DT));
     assert.ok(s < (tun === 'niest' ? 2.5 : 0.75), `${tun} bei ${t.toFixed(2)} s: ${s.toFixed(2)}`);
   }
-  for (const [a, ab, b] of [['kitzelt', 4, 'holt Luft mit Flocke'], ['holt Luft', 4, 'niest'], ['lauscht', 3, 'schnäuzt'], ['schnäuzt', 6.5, 'frei']] as const)
+  for (const [a, ab, b] of [['kitzelt', 4, 'holt Luft mit Flocke'], ['holt Luft', 4, 'niest'], ['holt Luft', 2.6, 'verkneift'], ['lauscht', 3, 'schnäuzt'], ['schnäuzt', 6.5, 'frei']] as const)
     assert.ok(sprung(katze(a, ab), katze(b, 0)) < 0.15, `${a} → ${b}: ${sprung(katze(a, ab), katze(b, 0)).toFixed(2)}`);
 });
 

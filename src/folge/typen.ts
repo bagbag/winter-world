@@ -59,6 +59,8 @@ export type Einstellung = {
   readonly bis?: (w: World) => boolean;
   /** Sein `u` läuft über die Dauer von 0 bis 1 und bleibt dort, wenn länger gewartet wird. */
   readonly blick: Blick;
+  /** Wo auf ihrer Fahrt die Kamera bei „weniger Bewegung“ steht, 0…1, sonst in der Mitte. Von dort muss man sehen, wovon der Satz spricht. */
+  readonly ruhig?: number;
   readonly text: string | null;
   /** Der Text erscheint erst, wenn das gilt, und bleibt dann. Tritt es nie ein, bleibt das Bild ohne Text. */
   readonly textWenn?: (w: World) => boolean;

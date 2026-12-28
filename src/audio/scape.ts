@@ -192,9 +192,12 @@ export class Scape {
   }
   close(v: Voice, tc = 0.12, later = 0): void {
     // Ein Weltwechsel schließt auch, was andere noch in der Hand haben.
-    if (!this.extras.delete(v)) return;
-    v.strip.fade(this.now + later, tc);
-    this.dying.push({ strip: v.strip, at: this.now + later + tc * 7 + 0.15 });
+    if (this.extras.delete(v)) this.fadeOut(v.strip, tc, later);
+  }
+  /** Blendet aus und hält danach an, was in dem Mischpultzug noch läuft. */
+  private fadeOut(strip: Strip, tc: number, later = 0): void {
+    strip.fade(this.now + later, tc);
+    this.dying.push({ strip, at: this.now + later + tc * 7 + 0.15 });
   }
 
   add(list: readonly SoundSource[]): () => void {
@@ -216,7 +219,7 @@ export class Scape {
     const l = this.live.get(id);
     if (!l) return;
     this.live.delete(id);
-    this.close(l.voice, 0.18);
+    this.fadeOut(l.voice.strip, 0.18);
   }
   static kind(name: string, k: Kind): void {
     KINDS[name] = k;

@@ -1,4 +1,7 @@
-import type { Eye, Schein } from '../cabin/types.ts';
+import type { Person } from '../../sim/people.ts';
+import type { Answer, Ask, PersonId, Spot } from '../../contract.ts';
+import type { Mood } from '../../audio/dsp.ts';
+import type { Eye, Schein, Strahl } from '../cabin/types.ts';
 import type { Folk } from '../folk/folk.ts';
 
 /** Was ein Erlebnis vom Bild braucht */
@@ -18,7 +21,30 @@ export type Bühne = {
   readonly ballon: () => void;
   /** Nummer des Zugs, dessen Lokführer in diesem Bild winkt */
   readonly winkt: (id: number) => void;
+  /** Bittet die Welt um dasselbe wie ein Tipp von außen */
+  readonly bitte: (a: Ask) => Answer;
+  /** Handgriff, den man hört (`TOUCHES` in audio/cues.ts) */
+  readonly klang: (name: string, at: Spot) => void;
+  /** Jemand sagt etwas. */
+  readonly stimme: (wer: Folk, mood: Mood) => void;
+  /** Kennung eines Bewohners, wie sie in einer Bitte steht */
+  readonly wer: (p: Person) => PersonId;
+  /** Hat das Auge bei `von` Platz, und ist die Sicht bis `nach` frei von Häusern, Bäumen und Gelände? */
+  readonly sieht: (von: Spot, nach: Spot) => boolean;
+  /** Lässt die eigene Welt schneller vergehen, solange man es in jedem Bild ruft, und hält an, sobald `bis` zutrifft. Nur hinter geschlossenem Schleier. */
+  readonly eile: (bis?: () => boolean) => void;
 };
+
+/** Wie weit ein Tipp an einer Kugel vorbeigeht, als Winkel in rad; getroffen: null oder kleiner */
+export function daneben({ von, hin }: Strahl, x: number, y: number, z: number, r: number): number {
+  const dx = x - von[0], dy = y - von[1], dz = z - von[2], d = Math.hypot(dx, dy, dz) || 1;
+  return Math.acos(Math.max(-1, Math.min(1, (dx * hin[0] + dy * hin[1] + dz * hin[2]) / d))) - Math.asin(Math.min(1, r / d));
+}
+/** Wo ein Tipp die Höhe `y` erreicht; null: Er geht darüber hinweg oder weiter als `weit`. */
+export function aufBoden({ von, hin }: Strahl, y: number, weit: number): Spot | null {
+  const t = (y - von[1]) / hin[1];
+  return t > 0 && t * Math.hypot(hin[0], hin[2]) < weit ? { x: von[0] + hin[0] * t, y, z: von[2] + hin[2] * t } : null;
+}
 
 /** Richtet den Blick von (x, y, z) auf einen Punkt. Der Horizont bleibt gerade. */
 export function schau(out: Eye, x: number, y: number, z: number, tx: number, ty: number, tz: number): Eye {

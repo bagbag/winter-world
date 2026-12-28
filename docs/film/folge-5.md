@@ -141,11 +141,11 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** This is Nutmeg, the cook. She looks very soft.
 
 **3.4 Angekommen** · 9 s
-- **Bild:** Der Teddy sitzt auf ihrem Schoß. Im Schlaf legt sie den Arm um ihn.
+- **Bild:** Der Teddy sitzt seitlich auf ihrem Schoß, vor der hellen Decke über der Lehne. Im Schlaf legt sie den Arm um ihn.
 - **Freude:** Aaah.
-- **Kamera:** Nah und fest, von tief unten. Beide Gesichter frei, die Mitte zwischen ihnen in der Bildmitte. **Ton:** Die Spieluhr, warm und tief.
+- **Kamera:** Nah und fest. Beide Gesichter frei, die Mitte zwischen ihnen in der Bildmitte. **Ton:** Die Spieluhr, warm und tief.
 - **Auslöser:** Station „Schoß“, davor Blende. **Ersatz:** Ohne den Arm, derselbe Text.
-- **Achtung:** Beide Gesichter bleiben frei. Trägt der Schoß im Bild nicht, sitzt der Teddy neben ihr in der Sesselecke, unter ihrem Arm. Die Texte passen auch dann.
+- **Achtung:** Beide Gesichter bleiben frei. Mittig auf dem Schoß verdeckt der Teddy Mandels Mund, darum sitzt er im Bild links von ihr unter dem Arm.
 - **DE:** Hier ist es weich. Hier bleibt er.
 - **EN:** It’s soft here. He’s staying.
 
@@ -158,7 +158,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.1 Schon wieder Licht** · 6,7 s
 - **Bild:** Ein warmer Schein wandert über die Wand der Küche. Der Teddy war schon eingeschlafen. Seine Augen gehen auf und werden groß.
 - **Freude:** Schnell, was machen wir jetzt?
-- **Kamera:** Nah auf den Teddy. **Ton:** Schritte. Die Spieluhr zögert.
+- **Kamera:** Nah auf den Teddy, dichter und schräger als 3.4, damit nicht zweimal dasselbe Bild steht. **Ton:** Schritte. Die Spieluhr zögert.
 - **Auslöser:** Funzel ist vor der Küche. **Ersatz:** Nur der Schein.
 - **DE:** Oh, da ist wieder Licht. Funzel kommt!
 - **EN:** Oh, there’s the light again. Glimmer is coming!

@@ -70,6 +70,14 @@ void enterRoom(float code, vec3 wp, vec3 n){
   }
   roomIn = 1.0 - smoothstep(0.04, 0.22, sqrt(best));
 }
+/**
+ * Wie viel vom Raum der Nebel verschont: Im Zimmer steht keiner, wer drinnen ist oder dicht davor, sieht es klar. Von der Straße aus verschwindet
+ * es am Tag wie das Haus darum, sonst schwebten helle Rechtecke im Weiß. Nachts scheinen die Lampen durch.
+ */
+float roomClear(){
+  vec3 o = max(max(roomAt(roomRow,2).xyz-roomEye, roomEye-roomAt(roomRow,3).xyz), vec3(0.0));
+  return 0.85*max(1.0 - smoothstep(2.0, 9.0, length(o)), smoothstep(0.5, 1.0, uNight));
+}
 /** Licht des Raums auf eine Fläche mit Weltnormale n. Setzt roomLamp (Helligkeit der nächsten Quelle), roomBulb (der nächsten Lampe am Netz) und roomGleam (Glanzlicht). */
 vec3 roomLight(vec3 n, float gloss){
   vec4 a = roomAt(roomRow,0), b = roomAt(roomRow,1), lo = roomAt(roomRow,2), hi = roomAt(roomRow,3);

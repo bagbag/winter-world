@@ -11,6 +11,8 @@ export class PhotoBar {
   private blur: HTMLInputElement;
   private still: HTMLButtonElement;
   private release: HTMLButtonElement;
+  /** Nur wer von der Spieltafel kommt, kann von hier zum nächsten Spiel. */
+  private weiter: readonly HTMLButtonElement[];
   private busy = false;
   private at = { x: 0.5, y: 0.5 };
 
@@ -23,36 +25,47 @@ export class PhotoBar {
       if (m.kind === 'foto') ui.view.order({ ...m, frozen: !m.frozen });
     });
     this.release = h('button', { type: 'button', class: 'taste auslöser', onclick: () => void this.shoot() }, h('i', { class: 'schlitz' }), drawing(icon('auslöser')), h('span', { class: 'wort' }, 'Auslösen'));
+    this.weiter = [tile('nächstes', 'Nächstes', () => ui.weiter(), 'weiter'), tile('spielen', 'Alle Spiele', () => ui.open('spiel'))];
     this.el = h('div', { class: 'leiste fotoleiste', role: 'group', 'aria-label': 'Fotoapparat', hidden: true },
       h('label', { class: 'taste blende' }, h('i', { class: 'schlitz' }), h('span', { class: 'bilderpaar' }, drawing(icon('scharf')), this.blur, drawing(icon('weich'))), h('span', { class: 'wort' }, 'Unschärfe')),
-      this.still, this.release, tile('fertig', 'Fertig', () => ui.view.order({ kind: 'fotoende' })));
+      this.still, this.release, ...this.weiter, tile('fertig', 'Fertig', () => ui.view.order({ kind: 'fotoende' })));
   }
-  private send(): void {
+  private send(motiv = false): void {
     const m = this.ui.view.mode();
-    this.ui.view.order({ kind: 'foto', frozen: m.kind === 'foto' && m.frozen, aperture: this.blur.valueAsNumber });
+    this.ui.view.order({ kind: 'foto', frozen: m.kind === 'foto' && m.frozen, aperture: this.blur.valueAsNumber, ...(motiv && { motiv }) });
   }
-  start(): void {
+  /** `motiv`: Wer von der Spieltafel kommt, bekommt etwas Schönes vor die Linse. */
+  start(motiv = false): void {
     this.at = { x: 0.5, y: 0.5 };
-    this.send();
-    this.ui.say({ icon: 'tippen', text: 'Tippe auf das, was scharf sein soll.', sec: 5 });
+    this.send(motiv);
+    if (!motiv) return this.ui.say({ icon: 'tippen', text: 'Tippe auf das, was scharf sein soll.', sec: 5 });
+    this.release.classList.add('ruft');
+    this.release.focus({ preventScroll: true });
+    this.ui.say({ icon: 'foto', text: 'Drück auf „Auslösen“!', stays: true });
   }
   tick(): void {
     const m = this.ui.view.mode();
-    if (m.kind !== 'foto') this.cross.hidden = true;
-    else attr(this.still, 'aria-pressed', String(m.frozen));
+    for (const b of this.weiter) b.hidden = this.ui.spielt !== 'foto';
+    if (m.kind === 'foto') return attr(this.still, 'aria-pressed', String(m.frozen));
+    this.cross.hidden = true;
+    this.release.classList.remove('ruft');
   }
   /** Schärfepunkt mit den Pfeiltasten */
   move(dx: number, dy: number): void {
     const c = (v: number) => Math.min(0.95, Math.max(0.05, v));
     this.at = { x: c(this.at.x + dx * 0.04), y: c(this.at.y + dy * 0.04) };
-    const x = this.at.x * innerWidth, y = this.at.y * innerHeight;
+    this.ui.view.focusAt(this.at.x * innerWidth, this.at.y * innerHeight);
+  }
+  /** Darauf ist jetzt scharf gestellt. */
+  zeige(x: number, y: number): void {
+    this.at = { x: x / innerWidth, y: y / innerHeight };
     this.cross.hidden = false;
     this.cross.style.transform = `translate(${x}px, ${y}px)`;
-    this.ui.view.focusAt(x, y);
   }
   async shoot(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.release.classList.remove('ruft');
     try {
       const blob = await this.ui.view.shoot(), url = URL.createObjectURL(blob);
       h('a', { href: url, download: `tischrand-tag-${this.ui.world.clock().day}.png` }).click();

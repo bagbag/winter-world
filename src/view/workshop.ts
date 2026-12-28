@@ -616,8 +616,8 @@ export class Workshop {
     const read = gap(f, 'lesen');
     const shown = read && read.u > 0.2 ? read : list.filter((p) => p.state === 'werk' && p.leg > legNo('d1')).sort((a, b) => a.leg - b.leg || a.d - b.d)[0];
     const { wunsch } = f, dreh = griff(w, RAD);
-    if (wunsch.offen || dreh.mal) {
-      // Jemand dreht: Das Rad schnellt weiter und zeigt den eigenen Wunsch
+    if (wunsch.offen || dreh.mal || (wunsch.gift?.state === 'werk' && wunsch.gift.leg <= legNo('d1'))) {
+      // Jemand dreht: Das Rad schnellt weiter und zeigt den eigenen Wunsch, bis sein Brief hier gelesen wird
       const k = smooth(0, 0.3, t - (dreh.tipps.at(-1)?.zeit ?? -1));
       this.icon(wunsch.kind, wunsch.hue, -72.9, D + 1.74, 67.6, 0.6 + 1.15 * k, 'fertig');
       this.put('stern', -72.9, D + 3.78, 67.62, 0, 0, Math.sin(t * 3) * 0.2, 1.5);

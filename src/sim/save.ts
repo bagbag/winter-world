@@ -2,6 +2,7 @@ import { houses } from '../world/layout.ts';
 import type { SavedFreight } from './freight.ts';
 import type { SavedFreitag } from './freitag.ts';
 import type { SavedVehicle } from './line.ts';
+import { merke, setzeFort, type SavedBau } from './schneebau.ts';
 import type { World } from './world.ts';
 
 /** Speicherstand der Welt. Häuser stehen mit ihrem Schlüssel darin, damit neue Regionen und Bauten nichts verschieben. Andere legen eigene Felder daneben. */
@@ -14,6 +15,8 @@ export type Saved = { readonly v: 2; readonly day: number; readonly hour: number
   readonly freight?: SavedFreight;
   /** Wessen Hut der Schneemann trägt und seit welchem Tag; fehlt ohne Hut und in älteren Ständen */
   readonly hat?: { readonly who: string; readonly day: number };
+  /** Der Schneemann zum Selberbauen, geprüft in `setzeFort` (sim/schneebau.ts); fehlt, solange niemand geworfen hat, und in älteren Ständen */
+  readonly bau?: unknown;
   /** Stand der Geschichten, geprüft in `Stories.load`; fehlt in älteren Ständen */
   readonly stories?: unknown;
   /** Sekunden seit den besonderen Momenten, geprüft in `Takt.load`; fehlt in älteren Ständen */
@@ -22,7 +25,8 @@ export type Saved = { readonly v: 2; readonly day: number; readonly hour: number
 const num = (v: unknown, low: number, high: number): number | null => (typeof v === 'number' && v >= low && v <= high ? v : null);
 
 export function snapshot(w: World): Saved {
-  return { v: 2, day: w.day, hour: w.hour, snowman: w.people.snowman, ...(w.people.hat && { hat: { who: w.people.hat.p.name, day: w.people.hat.day } }), delivered: [...w.parcels.delivered].map((id) => houses[id]!.key), misses: w.people.misses, at: Date.now(), ring: w.ring.line.save(), ...(w.ring.freitag && { freitag: w.ring.freitag.save() }), freight: w.ring.freight.save(), stories: w.stories.save(), ...(w.events.takt && { takt: w.events.takt.save() }) };
+  const bau: SavedBau | null = merke(w);
+  return { v: 2, day: w.day, hour: w.hour, snowman: w.people.snowman, ...(bau && { bau }), ...(w.people.hat && { hat: { who: w.people.hat.p.name, day: w.people.hat.day } }), delivered: [...w.parcels.delivered].map((id) => houses[id]!.key), misses: w.people.misses, at: Date.now(), ring: w.ring.line.save(), ...(w.ring.freitag && { freitag: w.ring.freitag.save() }), freight: w.ring.freight.save(), stories: w.stories.save(), ...(w.events.takt && { takt: w.events.takt.save() }) };
 }
 /** Nur die bekannten Felder; ob Lage und Zustand zum Fahrplan passen, prüft Line.load. */
 function vehicle(raw: unknown): SavedVehicle | null {
@@ -48,7 +52,7 @@ export function read(raw: unknown): Saved | null {
   const day = num(s.day, 1, 1e6), hour = num(s.hour, 0, 24), snowman = num(s.snowman, 0, 1), misses = num(s.misses, 0, 1e9), at = num(s.at, 0, 1e15);
   if (day === null || hour === null || snowman === null || misses === null || at === null) return null;
   const keys = (s.delivered as unknown[]).map((k) => (typeof k === 'number' ? houses[k]?.key : k));
-  return { v: 2, day: Math.floor(day), hour: hour % 24, snowman, delivered: keys.filter((k) => typeof k === 'string'), misses, at, ...(hat(s.hat) && { hat: hat(s.hat)! }), ...(Array.isArray(s.ring) && { ring: s.ring.map(vehicle).filter((v) => v !== null) }), ...friday(s.freitag), ...(typeof s.freight === 'object' && s.freight !== null && { freight: s.freight as SavedFreight }), ...(s.stories !== undefined && { stories: s.stories }), ...(s.takt !== undefined && { takt: s.takt }) };
+  return { v: 2, day: Math.floor(day), hour: hour % 24, snowman, delivered: keys.filter((k) => typeof k === 'string'), misses, at, ...(hat(s.hat) && { hat: hat(s.hat)! }), ...(Array.isArray(s.ring) && { ring: s.ring.map(vehicle).filter((v) => v !== null) }), ...friday(s.freitag), ...(typeof s.freight === 'object' && s.freight !== null && { freight: s.freight as SavedFreight }), ...(s.bau !== undefined && { bau: s.bau }), ...(s.stories !== undefined && { stories: s.stories }), ...(s.takt !== undefined && { takt: s.takt }) };
 }
 /** Nur für eine frische Welt. Häuser, die es nicht mehr gibt, fallen weg. Passt der Stand der Ringzüge nicht mehr zum Fahrplan, beginnen sie an ihrem Startplatz. */
 export function restore(w: World, s: Saved): void {
@@ -62,5 +66,6 @@ export function restore(w: World, s: Saved): void {
   w.parcels.restore(houses.filter((h) => s.delivered.includes(h.key)).map((h) => h.id));
   if (s.ring) w.ring.load(s.ring, s.freitag);
   if (s.freight) w.ring.freight.load(s.freight);
+  setzeFort(w, s.bau);
   w.stories.load(s.stories);
 }

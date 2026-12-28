@@ -12,6 +12,8 @@ import { COACH_GLSL, INTERIOR_U } from './interior.ts';
 const PUFFS = 420;
 const SPARKS = 2600;
 
+/** Höhe der Korbkante des Heißluftballons */
+const KANTE = 0.85;
 /** Halbe Maße des Schneefelds um die Blickstelle. Zwischen den Kamerahöhen in WIDE wechselt Flocke für Flocke auf den ganzen Tisch, so springt beim Zoomen nichts. */
 const BOX_X = 120, BOX_Z = 75, WIDE = '150.0, 330.0';
 
@@ -44,6 +46,8 @@ export class Sky {
   private aurora: THREE.Mesh;
   private auroraMat: THREE.ShaderMaterial;
   private balloon = new THREE.Group();
+  private hülle: THREE.Mesh;
+  private gäste: THREE.Mesh;
   private aussen: THREE.Mesh;
   private innen: THREE.Mesh;
   /** Der Betrachter steht im Korb: Dann hält der Ballon still und schaut in Fahrtrichtung. */
@@ -147,23 +151,26 @@ export class Sky {
     }
     env.computeVertexNormals();
     env.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    bg.add(env, 0, 6.4, 0, 3, 3, 3, 0xffffff, { glow: -0.12 });
-    for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) bg.beam([x, 0.85, z], [x * 1.9, 2.7, z * 1.9], 0.018, 0x3a2a1c);
-    bg.cyl(0.14, 0.18, 0.3, 0, 1.6, 0, 0x8d8f96, { snow: 0 });
-    bg.cone(0.13, 0.55, 0, 1.9, 0, 0xffa53c, { glow: -3, snow: 0 }, 7);
+    // Die Hülle hängt an der Korbkante: Von dort aus füllt sie sich und sinkt zusammen.
+    bg.add(env, 0, 6.4 - KANTE, 0, 3, 3, 3, 0xffffff, { glow: -0.12 });
+    for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) bg.beam([x, 0, z], [x * 1.9, 2.7 - KANTE, z * 1.9], 0.018, 0x3a2a1c);
+    bg.cyl(0.14, 0.18, 0.3, 0, 1.6 - KANTE, 0, 0x8d8f96, { snow: 0 });
+    bg.cone(0.13, 0.55, 0, 1.9 - KANTE, 0, 0xffa53c, { glow: -3, snow: 0 }, 7);
     // Wer mitfliegt, steht in einem richtigen Korb; von außen genügt der einfache.
     const korb = new Geo();
     korbInnen(korb);
-    const leute = new Geo();
+    const schlicht = new Geo(), leute = new Geo();
+    schlicht.box(1.15, 0.8, 1.15, 0, 0, 0, 0x9a6a3a, { snow: 0 });
+    schlicht.box(1.25, 0.12, 1.25, 0, 0.78, 0, 0x6b4a30, { snow: 0.3 });
     leute.snow = 0;
-    leute.box(1.15, 0.8, 1.15, 0, 0, 0, 0x9a6a3a);
-    leute.box(1.25, 0.12, 1.25, 0, 0.78, 0, 0x6b4a30);
     for (const [x, c] of [[-0.2, 0x31608a], [0.25, 0x2f6b4a]] as const) {
       leute.ball(0.16, x, 1.28, 0.1, 0xe9b48e, { snow: 0 }, 8);
       leute.ball(0.18, x, 1.36, 0.08, c, { snow: 0, sy: 0.7 }, 8);
       leute.cyl(0.13, 0.17, 0.4, x, 0.75, 0.1, c, { snow: 0 }, 8);
     }
-    this.balloon.add(bg.mesh(matMoving), (this.aussen = leute.mesh(matMoving)), (this.innen = korb.mesh(matMoving)));
+    this.hülle = bg.mesh(matMoving);
+    this.hülle.position.y = KANTE;
+    this.balloon.add(this.hülle, (this.aussen = schlicht.mesh(matMoving)), (this.gäste = leute.mesh(matMoving)), (this.innen = korb.mesh(matMoving)));
     this.group.add(this.balloon);
 
     // Schlitten mit vier Hirschen aus Lebkuchen
@@ -285,13 +292,18 @@ export class Sky {
     this.aurora.visible = w.events.aurora > 0.002;
 
     const b = Events.balloon(w.hour);
-    this.balloon.visible = b.on > 0;
-    const ground = heightAt(b.x, b.z);
-    this.balloon.position.set(b.x, Math.max(b.y, ground + 0.2), b.z);
+    this.balloon.position.set(b.x, b.y, b.z);
+    this.hülle.visible = b.prall > 0.01;
+    this.hülle.scale.set(0.25 + 0.75 * b.prall, b.prall, 0.25 + 0.75 * b.prall);
     if (this.mitflug) this.balloon.rotation.set(0, Events.kurs(w.hour), 0);
-    else this.balloon.rotation.set(Math.sin(w.time * 0.4) * 0.025, w.time * 0.03, Math.cos(w.time * 0.33) * 0.025);
+    else {
+      // Am Boden steht der Korb gerade und dreht sich nicht.
+      const luft = smooth(0.1, 5, b.y - heightAt(b.x, b.z));
+      this.balloon.rotation.set(Math.sin(w.time * 0.4) * 0.025 * luft, Events.kurs(w.hour) + Math.sin(w.time * 0.03) * 0.6 * luft, Math.cos(w.time * 0.33) * 0.025 * luft);
+    }
     this.innen.visible = this.mitflug;
     this.aussen.visible = !this.mitflug;
+    this.gäste.visible = !this.mitflug && b.on > 0;
 
     const st = w.events.t.schlitten!;
     this.sleigh.visible = st >= 0;

@@ -17,6 +17,22 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
 **Mitmachen**
+- Streichholzwald (Runde B, vom Nutzer entschieden): Ein Streichholz antippen, in drei Stufen. Erster Tipp: Es raucht, Löschke schnuppert. Zweiter: Es glüht, er rennt los. Dritter: Es brennt mit kleiner, fröhlicher Flamme, er löscht, „Pffft“, und setzt ihm eine Wollmütze auf. Wer aufhört, bei dem kühlt es von selbst ab. Ein Schneeball löscht auch. Es dürfen beliebig viele brennen, er löscht eins nach dem anderen. Das Feuer springt nie über. Dazu unter „Überraschungen“ die Kachel „Alle Streichhölzer an!“: Der ganze Wald leuchtet auf, und alle helfen löschen.
+- Die Katze spielt mehr mit: Selten schaltet sie ein einzelnes Ding aus, und jemand schaltet es wieder ein. Noch seltener geht sie quer über den Tisch, Leute und Autos laufen und fahren davon. Dazu ein Bereich „Überraschungen“ unter „Spielen“, in dem man seltene Ereignisse selbst startet.
+- Antippen, Runde A (nach den Spielen): Auch verwackelte und lange Tipps gelten. Der Tipp trifft das Ding, das man sieht. Leute winken, Fahrzeuge hupen, an jedem Haus kann man klopfen. Der zweite Tipp löst keine Reise mehr aus, die Karte wird am Handy ein flacher Streifen.
+- Antippen, Runde B (erst nach einem Test von A): Aufklappbuch, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Spulenhaus, Schublade, Wetterhäuschen, Glaskugel.
+- Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
+- Figuren mit Poncho (Schäfer Zwirn, Masche, Passanten): Die Arme stechen durch den Stoff, beim Bücken ist der Poncho hohl, wird behoben. Dazu Fussels Hütte: Im Film (Folge 3, 2.3) soll Zwirn davor stehen und nur hineinschauen, der Bommelrand ist zersplittert. Neu in der freien Welt: Er krault Fussel.
+- Weihnachtsmann: holt abends fertige Geschenke an der Fabrik ab und bringt sie mit dem Schlitten zu den Häusern, möglichst auch das eigene vom Wunschrad. Danach, wenn die Spiele fertig sind: Mitfliegen als Platz.
+- Modellbauklub „Kleine Welt“: Tipp auf eine Stelle der Miniatur zoomt sauber hinein, bis man dort in der echten Stadt steht. Am kleinen Klub geht es endlos weiter. Ohne Lupe (Entscheidung des Nutzers). Danach als weiterer Eintrag auf die Tafel „Spielen“.
+- Schneebälle sollen etwas bewirken: Treffer auf einen Haufen bauen einen eigenen Schneemann, der eine Weile in der Welt bleibt. Dazu zwei oder drei Überraschungen (Glocke, Eiszapfen, Dachlawine).
+- Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
+- Die 16 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
+- iPhone, untersucht im Simulator, wird jetzt behoben (vom Nutzer freigegeben). In dieser Reihenfolge:
+  1. Schwarz beim ersten Besuch (belegt): Das erste Bild wartet auf 76 Shader, Safari bricht nach 15 s ab. Shader im Hintergrund fertigstellen, dabei sofort Titel und Fortschritt zeigen.
+  2. Kein Ton (wahrscheinlich Stummschalter): `navigator.audioSession.type = 'playback'` beim Einschalten.
+  3. Schwarz beim Umherbewegen (wahrscheinlich Speicher): Schilder-Leinwände (220 MB) und Geometrie-Kopien (54 MB) nach dem Hochladen freigeben, kleinerer Tonvorrat, zuletzt Gegenden außer Sicht.
+- Endprüfung der Welt, lohnt sich: Vorläufig ist die schwächste Gegend.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**
@@ -27,7 +43,6 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Licht**
 - Zwei Einstellungen mit dem neuen Sonnenstand noch einmal in Bewegung ansehen: Eilig 1.4 (Kante des Hutschattens auf der Stirn) und 2.4 (weniger Streiflicht an der Bahnhofswand). Eine kleine Änderung der Uhrzeit hilft dort nicht.
-- Mittlere und nahe Ansichten aller Gegenden bei Schnee und Nebel.
 
 **Sprache**
 - Neue Texte jeder Gegend auf Deutsch und Englisch, neue Schilder im Bild ansehen.
@@ -61,8 +76,8 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 - **Fracht:** Der Lange Samstag lädt fünf Waren und setzt sie am Kragenknopf ab, der Päckchenzug nimmt sie mit (`sim/freight.ts`). Das ist nur zu sehen: Vorräte an den Orten ändern sich nicht, und in der Stadt kommt nichts davon an. Der Kran am Kragenknopf steht still, Band bringt kein Wagen. Auch die Päckchen und Wunschzettel des Kurzen Freitags sind nur zu sehen (`sim/gaben.ts`): Wer ein Päckchen bekommt, trägt es heim, und damit ist es fort.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
-- **Startzeit.** Bis zum ersten Bild vergehen im Produktionsbau rund 3,5 s (M5 Pro, Stufe hoch, sechs Regionen, neben anderer Arbeit gemessen). Davon entfallen 1,0 s auf Laden, Lageplan und Welt, 1,6 s auf den Aufbau der Bühne, 0,4 s auf den Vorlauf und 0,3 s auf das erste Bild. Bis zu 2 s am Stück antwortet die Seite nicht. Abhilfe wären Pausen zwischen den Abschnitten in `main.ts` und im Konstruktor von `Stage`. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.
-- **Ruckler beim Hineinfahren.** Beim ersten Heranfahren an den Weihnachtsmarkt entstehen zwei bis drei Shader erst, wenn sie ins Bild kommen; `Engine.warm` erfasst sie nicht. Das kostet einmalig rund 20 ms. Ein großer Ort wie die Schafweide wird in einem Stück gebaut, einmalig bis 14 ms.
+- **Startzeit am iPhone.** Die Startkarte steht sofort, der Aufbau dahinter dauert beim allerersten Besuch auf einem simulierten iPhone 17e gut 20 s, weil Safari 78 Shader übersetzt. Danach liegen sie im Zwischenspeicher, dann sind es etwa 8 s. Kürzer wird es nur mit weniger Shadern. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.
+- **Ruckler beim Hineinfahren.** Ein großer Ort wie die Schafweide wird in einem Stück gebaut, einmalig bis 14 ms.
 
 ## Areale und Bild
 

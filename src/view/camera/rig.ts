@@ -323,6 +323,17 @@ export class CameraRig {
     this.place = name;
     this.depart(this.complete(to), null, calm);
   }
+  /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
+  stelle(to: Partial<View> & { x: number; z: number }, name: string): void {
+    this.travel(to, name, true);
+    this.flight!.t = this.flight!.T;
+    this.fly(0);
+    Object.assign(this.shown, this.now);
+  }
+  /** Liegt der Punkt in einem der offenen Räume? Dort findet die Kamera nach dem Film denselben Blick wieder. */
+  drinnen({ x, y, z }: THREE.Vector3): boolean {
+    return this.limits({ ...this.goal, x, y, z }).pitch[0] < 0;
+  }
   /** Begleiten: hinfliegen und dranbleiben. */
   follow(s: Subject, dist: number, name: string, calm: boolean): void {
     this.remember();

@@ -9,6 +9,8 @@ import type { Draw, Eye, Scene } from '../../contract.ts';
 import { WARM } from '../farben.ts';
 import { atlas, glasMaterial, schein } from './fenster.ts';
 import { PLÄTZE, einrichtung, gemeinde, gestühl, hülle, raumplan, schmuck } from './innen.ts';
+import { MÄUSE, stille } from '../../../sim/kirchenstille.ts';
+import { LIED, maus } from './maus.ts';
 import { CHOR, FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
 import { BITTE, BRUNNEN, BÄLLE, HOF, LATERNEN, TAFEL, hofGrund, hofNah, laterne, platzGrund, platzNah, schneeball } from './platz.ts';
 import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, SCHLAG, TAUBEN, flügel, glocke, hahn, klöppel, schwinge, taube, zeiger, zugFest, zugSeil } from './turm.ts';
@@ -76,13 +78,15 @@ export const scene: Scene = {
     };
     group.add(scheiben(außen, 1));
     innen.add(scheiben(drinnen, -1));
-    let glanz = 0, dunkel = 0, offen = 0, leute = 0, zettel = '';
+    let heller = 0, glanz = 0, dunkel = 0, offen = 0, leute = 0, zettel = '';
     /* Raum. Er steht nur im Bild, solange man durch die Tür hineinsieht. */
     /** Die Kamera sitzt selbst in der Kirche. */
     const drinnenSitzt = (e: Eye): boolean => Math.abs(e.x - ORT.x) < SCHIFF.w && e.z > ORT.z + CHOR.z - CHOR.r && e.z < ORT.z + SCHIFF.z1 && e.y < SCHIFF.traufe;
     const einsehbar = (e: Eye): boolean => drinnenSitzt(e) || (offen > 0.01 && e.z > ORT.z + SCHIFF.z1 && Math.hypot(e.x - ORT.x, e.y - 3, e.z - ORT.z) < EINBLICK);
-    const drin = site.interior(raumplan([ORT.x, 0, ORT.z], Q, { kerzen: () => glanz, strom: () => (leute || glanz > 0.3 ? 1 : 0) * glanz, tür: () => offen }));
+    const drin = site.interior(raumplan([ORT.x, 0, ORT.z], Q, { kerzen: () => glanz + heller, strom: () => (leute || glanz > 0.3 ? 1 : 0) * glanz + heller * 0.7, tür: () => offen }));
     for (const draw of [hülle, einrichtung, schmuck, gestühl]) site.near(ORT.x, ORT.z, drin((h) => h.at(ORT.x, 0, ORT.z, 0, () => draw(h))), { seen: einsehbar });
+    // Kirchenmäuse: Sie stehen auf der Rückenlehne vor der Bank, in der man sitzt.
+    const mäuse = Array.from({ length: MÄUSE }, () => site.part(drin(maus)));
     const sitz = new Geo();
     drin(gemeinde)(sitz);
     const leuteNetz = sitz.mesh(matStatic, false), je = leuteNetz.geometry.getAttribute('position').count / PLÄTZE.length;
@@ -129,6 +133,14 @@ export const scene: Scene = {
       update: (w, dt, eye) => {
         leute = w.people.visits.crowd('kirche');
         const strom = w.power.level[Q]!, flackern = 0.93 + 0.07 * Math.sin(w.time * 7.3) * Math.sin(w.time * 3.1), nahDran = Math.hypot(eye.x - ORT.x, eye.y - 3, eye.z - ORT.z) < EINBLICK;
+        const ruhe = stille(w), sitzt = drinnenSitzt(eye);
+        heller = sitzt ? ruhe.leuchtet * 2.2 : 0;
+        mäuse.forEach((o, i) => {
+          const [x, y, z] = LIED[i]!, da = i < ruhe.mäuse ? (i < ruhe.mäuse - 1 || ruhe.seit > 1.6 ? 1 : smooth(0.5, 1.3, ruhe.seit)) : 0, singt = eye.calm ? 0 : ruhe.leuchtet;
+          o.visible = sitzt && da > 0.01;
+          o.position.set(ORT.x + x, y - 0.3 * (1 - da) + 0.03 * Math.abs(Math.sin(w.time * 7 + i)) * singt, ORT.z + z);
+          o.rotation.set(0, 0.25 * (1 - i) + 0.18 * Math.sin(w.time * 1.3 + i * 2), 0.12 * Math.sin(w.time * 3.5 + i) * singt);
+        });
         glanz = damp(glanz, lichter(w, leute), 1.4, dt);
         dunkel = 1 - smooth(0.05, 0.5, w.daylight);
         // Ohne Strom bleiben die Kerzen.

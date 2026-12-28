@@ -38,7 +38,7 @@ const AUFSTEHEN = 3;
 const RUND = 0.75, SPRUNG = 1.9, STAFFEL = 0.35, UNTEN = 5;
 const SPRUNG_ALLE = SPRUNG + STAFFEL * (FIGUREN.length - 1) + 0.2;
 /** Mandels Schoß im roten Sessel */
-export const SCHOSS: V3 = [-77.24, G + 0.4, 71.36];
+export const SCHOSS: V3 = [-77.58, G + 0.4, 71.13];
 
 /* Weg des Teddys: übers Band, die Leiter hinauf, in die Kakaoküche, auf den Schoß */
 const bogen = (a: V3, b: V3, hoch: number): V3[] => Array.from({ length: 13 }, (_, i) => a.map((v, k) => lerp(v, b[k]!, i / 12) + (k === 1 ? Math.sin((i / 12) * Math.PI) * hoch : 0)) as V3);

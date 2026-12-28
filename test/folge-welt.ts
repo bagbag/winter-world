@@ -34,7 +34,7 @@ const kurz = (k: Kapitel): Kapitel => ({ ...k, vorlauf: 5 });
 export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => boolean>> = {}, folge: Folge = eiligsNacht): void {
   const k = folge.kapitel.find((q) => q.id === id)!;
   test(`Kapitel ${k.id} „${k.titel}“: jeder Moment kommt vor seiner Frist, die Hauptfigur ist groß im Bild und nicht hinter dem Textstreifen`, () => {
-    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), verdeckt = new Map<string, number>(), da = new Map<string, number>();
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), verdeckt = new Map<string, number>(), da = new Map<string, number>(), ruhig = new Map<string, number>();
     // Wie im Film (`rahme` in session.ts): Die Bildmitte liegt in der Mitte des freien Teils.
     const cams = SCHIRME.map(({ seite, frei }) => {
       const cam = new THREE.PerspectiveCamera(32, seite, 0.1, 500);
@@ -49,13 +49,20 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
       if (!f || a.dunkel) return;
       da.set(b.e.id, (da.get(b.e.id) ?? 0) + 1);
       const mehr = (l: Map<string, number>, i: number) => l.set(`${b.e.id}, ${SCHIRME[i]!.name}`, (l.get(`${b.e.id}, ${SCHIRME[i]!.name}`) ?? 0) + 1);
-      cams.forEach((cam, i) => {
-        richte(b, a.anteil(w), w, cam.aspect < 1, pos, look);
+      const steh = (cam: THREE.PerspectiveCamera, anteil: number): void => {
+        richte(b, anteil, w, cam.aspect < 1, pos, look);
         cam.fov = winkel(cam.aspect, b.blick);
         cam.updateProjectionMatrix();
         cam.position.copy(pos);
         cam.lookAt(look);
         cam.updateMatrixWorld();
+      };
+      cams.forEach((cam, i) => {
+        // Bei „weniger Bewegung“ steht die Kamera an einem festen Punkt ihrer Fahrt.
+        steh(cam, b.e.ruhig ?? 0.5);
+        const mitte = new THREE.Vector3(f.x, f.y + f.hoch * BRUST, f.z).project(cam);
+        if (Math.abs(mitte.x) > 0.95 || Math.abs(mitte.y) > 1 || mitte.z > 1) mehr(ruhig, i);
+        steh(cam, a.anteil(w));
         const fuß = new THREE.Vector3(f.x, f.y, f.z).project(cam), brust = new THREE.Vector3(f.x, f.y + f.hoch * BRUST, f.z).project(cam), hut = new THREE.Vector3(f.x, f.y + f.hoch, f.z).project(cam);
         const groß = (hut.y - fuß.y) / 2 / SCHIRME[i]!.frei, drin = Math.abs(hut.x) < 0.95 && fuß.z < 1;
         if (groß < 0.25 || !drin) mehr(klein, i);
@@ -69,8 +76,9 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
     for (const [i, s] of schnitte.entries()) assert.equal(s.text, k.einstellungen[i]!.text, s.id);
     assert.ok(ende > 24 && ende < 75, `${ende.toFixed(0)} s`);
     // Wer hineinläuft, darf kurz am Rand sein.
-    const zuOft = (l: Map<string, number>) => [...l].filter(([was, n]) => n / da.get(was.split(',')[0]!)! >= 0.25).map(([was, n]) => `${was}: ${n} von ${da.get(was.split(',')[0]!)} Schritten`);
+    const zuOft = (l: Map<string, number>, anteil = 0.25) => [...l].filter(([was, n]) => n / da.get(was.split(',')[0]!)! >= anteil).map(([was, n]) => `${was}: ${n} von ${da.get(was.split(',')[0]!)} Schritten`);
     assert.deepEqual(zuOft(klein), [], 'zu klein oder nicht im Bild');
+    assert.deepEqual(zuOft(ruhig, 0.6), [], 'bei weniger Bewegung nicht im Bild');
     assert.deepEqual(zuOft(verdeckt), [], 'Gesicht und Brust liegen nicht über dem Textstreifen');
   });
 

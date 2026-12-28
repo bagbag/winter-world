@@ -94,7 +94,7 @@ export class FarShadow {
   draws = 0;
   /** 0 schaltet die Fernkarte ab */
   strength = 1;
-  private cam = new THREE.OrthographicCamera();
+  readonly cam = new THREE.OrthographicCamera();
   private rt: THREE.WebGLRenderTarget;
   private last = new THREE.Vector3();
   private before: (() => void)[] = [];

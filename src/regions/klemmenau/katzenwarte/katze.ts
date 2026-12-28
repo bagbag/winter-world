@@ -49,6 +49,8 @@ export class Katze {
   private fell = fell();
   private haut: readonly [arme: THREE.SkinnedMesh, rest: THREE.SkinnedMesh];
   private haar: THREE.SkinnedMesh;
+  /** Trägt unsichtbar das Haar der anderen Stufe, damit auch dessen Shader beim Laden übersetzt wird und nicht erst beim Wechsel. */
+  private vorrat: THREE.SkinnedMesh;
   private netze = new Map<boolean, Netze>();
   /** Dreiecke ohne Fell */
   private fest = 0;
@@ -92,6 +94,8 @@ export class Katze {
     const leer = new THREE.BufferGeometry();
     this.haut = [hänge(leer, this.fell.haut, true), hänge(leer, this.fell.haut, false)];
     this.haar = hänge(leer, this.fell.haar, false);
+    this.vorrat = hänge(leer, this.fell.weich, false);
+    this.vorrat.visible = false;
 
     for (const s of [1, -1]) {
       const mat = augenlicht(), ball = new THREE.Mesh(new THREE.SphereGeometry(AUGE.r, 32, 24), mat);
@@ -123,12 +127,12 @@ export class Katze {
     const klein = güte === 'niedrig';
     let q = this.netze.get(klein);
     if (!q) this.netze.set(klein, (q = netze(klein)));
-    [this.haut[0].geometry, this.haut[1].geometry, this.haar.geometry] = [q.arme, q.rest, q.haar];
+    [this.haut[0].geometry, this.haut[1].geometry, this.haar.geometry, this.vorrat.geometry] = [q.arme, q.rest, q.haar, q.haar];
     this.haarGeo = q.haar;
-    this.haar.material = klein ? this.fell.weich : this.fell.haar;
+    [this.haar.material, this.vorrat.material] = klein ? [this.fell.weich, this.fell.haar] : [this.fell.haar, this.fell.weich];
     this.fest = 0;
     this.group.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || o === this.haar) return;
+      if (!(o instanceof THREE.Mesh) || o === this.haar || o === this.vorrat) return;
       const g = o.geometry as THREE.BufferGeometry, zahl = Math.min(g.drawRange.count, g.index?.count ?? g.getAttribute('position').count) / 3;
       this.fest += o.castShadow ? 2 * zahl : zahl;
     });

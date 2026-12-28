@@ -178,8 +178,8 @@ export type Mode =
   | { readonly kind: 'folge'; readonly chapter: string; readonly state: FolgeState }
   | { readonly kind: 'frei' }
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
-  /** Auf einem Platz sitzen, in einem Fahrzeug oder an einem Ort. seat: ohne Angabe am Fenster mit der besseren Aussicht. who: wessen Fahrkarte offen liegt; train: der Zug, auf den man dort wartet. Endet der Platz von selbst, folgt „frei“. */
-  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId; readonly seat?: Sitz }
+  /** Auf einem Platz sitzen, in einem Fahrzeug oder an einem Ort. seat: ohne Angabe am Fenster mit der besseren Aussicht. who: wessen Fahrkarte offen liegt; train: sonst die Karte, die gilt, etwa die des Zugs, auf den man dort wartet. Endet der Platz von selbst, folgt „frei“. */
+  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId | PlaceId; readonly seat?: Sitz }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
 export type Order =
   /** Rundgang: erst ein Blick über die ganze Welt, dann die Gegend vor Augen, sonst die nächste der Runde. region: gleich dort und länger. */
@@ -196,8 +196,8 @@ export type Order =
   /** Foto verlassen: zurück in die Art, aus der es begann. */
   | { readonly kind: 'fotoende' }
   | { readonly kind: 'begleiten'; readonly who: PersonId | VehicleId }
-  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId; readonly seat?: Sitz }
-  | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number }
+  | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId | PlaceId; readonly seat?: Sitz }
+  | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number; /** Die Kamera sucht ein schönes Motiv und kehrt mit „fotoende“ zurück. */ readonly motiv?: boolean }
   /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
   | { readonly kind: 'tür'; readonly n: number }
@@ -211,14 +211,19 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
 export type BoardPicture = 'zug' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
-/** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren. tip: was man dort tut, sobald man da ist. */
-export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun'; readonly tip?: string };
+/** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren */
+export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
 export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
 export type ViewEvent =
   | { readonly kind: 'art'; readonly mode: Mode }
   | { readonly kind: 'stufe'; readonly stage: ZoomStage }
+  /** Die Fahrt ist von selbst zu Ende. Gleich danach kommt „art“. */
+  | { readonly kind: 'angekommen' }
+  /** Fotoapparat: worauf er scharf stellt, in Bildpunkten, und dass er ausgelöst hat */
+  | { readonly kind: 'scharf'; readonly x: number; readonly y: number }
+  | { readonly kind: 'ausgelöst' }
   | { readonly kind: 'gewählt'; readonly ref: Ref | null; readonly also: readonly Ref[] }
   | { readonly kind: 'gesehen'; readonly ref: Ref }
   | { readonly kind: 'antwort'; readonly thing: Ref | null; readonly answer: Answer }
@@ -244,6 +249,13 @@ export interface ViewPort {
   seat(ref: Ref): Seat | null;
   /** Alles, wo man hinein, mitfahren oder etwas ausprobieren kann, immer in derselben Reihenfolge. Was gerade nicht geht, sagt `later`. */
   board(): readonly BoardEntry[];
+  /**
+   * Was man auf diesem Platz tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
+   * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.
+   */
+  hint(): { readonly text: string; readonly due: boolean; readonly at: { readonly x: number; readonly y: number } | null } | null;
+  /** Tut es, wie ein Tipp dorthin. Für Knopf, Tastatur und Vorleser. */
+  touch(): void;
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;
   /** Folgen, die fertig sind, mit den Kapiteln, die es schon gibt, in der Reihenfolge der Geschichte */
@@ -294,7 +306,18 @@ export type Credit = {
 };
 export type CreditGroup = { readonly title: string; readonly items: readonly Credit[] };
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
+/** Startkarte. Steht schon, bevor es die Oberfläche gibt, und bleibt über einen Sprachwechsel dieselbe. Gebaut in ui/startbild.ts. */
+export interface Opening {
+  readonly el: HTMLElement;
+  language: ((l: Prefs['sprache']) => void) | null;
+  renew(): void;
+  /** Was in der Abwesenheit geschah */
+  tell(away: string, meanwhile?: string): void;
+  /** Ab jetzt kann es losgehen. Wer schon getippt hat, ist sofort drin. */
+  ready(begin: (loud: boolean) => void): void;
+}
 export type UiHost = {
+  readonly start: Opening;
   readonly root: HTMLElement; readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort;
   /** Wie lange die Welt allein war und was derweil geschah; steht auf der Startkarte. Fehlt nach kurzer Pause und beim ersten Besuch. */
   readonly away?: string;

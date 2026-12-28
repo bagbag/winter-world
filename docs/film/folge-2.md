@@ -147,10 +147,10 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Now the handkerchief is a sail. Quick, Swantje!
 
 **3.2 Haaa …** · 6 s
-- **Bild:** Die Katze: Augen zu, Maul auf.
-- **Freude:** Nicht jetzt!
-- **Kamera:** Fest, von vorn, wie 1.3. **Ton:** Einatmen, das Fagott wartet.
-- **Auslöser:** Davor Blende. Station „Sog“ beginnt. **Ersatz:** Keiner nötig.
+- **Bild:** Die Katze: Augen zu, Maul auf. Dann hält sie sich schnell die Nase zu, die Augen werden riesig, und zweimal wäre es fast passiert.
+- **Freude:** Nicht jetzt! Sie versucht es wirklich.
+- **Kamera:** Fest, von vorn, wie 1.3. **Ton:** Einatmen, das Fagott wartet. Zwei kleine, unterdrückte Nieser.
+- **Auslöser:** Davor Blende. Station „haaa“, nach 2,6 s „kneift“. **Ersatz:** Keiner nötig.
 - **DE:** Haaa …
 - **EN:** Aaah …
 
@@ -162,11 +162,11 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Noch nicht niesen, Katze! Oh, sie pustet rückwärts!
 - **EN:** Don’t sneeze yet, cat! Oh, she’s blowing backwards!
 
-**3.4 Alle zusammen** · 9 s
-- **Bild:** Wieder die Katze, das Maul jetzt riesengroß. Ihre Schnurrhaare zittern.
+**3.4 Alle zusammen** · 4,2 s, 2,4 s und 3 s
+- **Bild:** Die Katze schaut uns bittend an, dann holt sie Luft. **3.4a:** Auch die Maus im Nest holt ganz tief Luft. **3.4b:** Wieder die Katze, das Maul riesengroß, und das Tuch kommt.
 - **Freude:** Selbst ziehen helfen, mit ganz viel Luft.
 - **Kamera:** Fest von vorn. Das ganze Tuch schwebt neben ihrem Kopf, Flocken fliegen ihr ins Maul. Sobald alle Luft holen, zieht es sie heran, bis kurz vor die Nase. **Ton:** Einatmen, immer lauter. Nach dem Text zwei Sekunden Platz.
-- **Auslöser:** Davor Blende. Station „Sog“, stärkste Stelle. **Ersatz:** Keiner nötig.
+- **Auslöser:** Davor Blende. Stationen „bittet“ und „zusammen“, bei der Maus „hilft“. Zusammen bleiben es knapp 10 s, denn der Flug des Tuchs zählt ab 3.3. **Ersatz:** Keiner nötig.
 - **DE:** Helft ihr! Alle holen ganz tief Luft: Haaa …
 - **EN:** Help her! Everyone, take a big, deep breath: Aaah …
 

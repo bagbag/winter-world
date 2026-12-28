@@ -23,9 +23,13 @@ import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
 import { fassAn } from './griffe.ts';
 import type { Person } from './people.ts';
+import { triff, trifft } from './schneemann.ts';
 import type { Line, LineVehicle } from './line.ts';
 import { FABRIK } from './freitag.ts';
 import type { Route } from './rail.ts';
+import { istBaum, schüttle } from './schuettelbaum.ts';
+import { landet } from './schneebau.ts';
+import { STELLHEBEL, frei, klemmt, nächste, stelle } from './weiche.ts';
 import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
 import { HOME } from './visit.ts';
@@ -33,7 +37,7 @@ import { DAY_SECONDS, type World } from './world.ts';
 import { muetze, type Elf } from './workshop.ts';
 
 /** Was ein Eingriff zeigt und hören lässt. Die Welt selbst bleibt ohne Browser lauffähig. */
-export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void };
+export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void; /** Der Baum mit diesem Fuß wackelt, und sein Schnee fällt herunter. */ readonly rüttelt?: (at: Spot) => void };
 /** Gehört der Welt, steht aber nicht in `World.save` */
 export type Kept = { readonly greeting?: string; readonly route?: string; readonly papers?: readonly Paper[] };
 export type Body = { readonly kind: 'mensch'; readonly it: Person } | { readonly kind: 'wichtel'; readonly it: Elf };
@@ -136,7 +140,7 @@ export class SimPort implements WorldPort {
     const places = [...planned.map((p): Place => (this.homes.has(p.id) ? { ...p, door: true } : p)), ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
     const switches: Thing[] = [
       ...LEVERS.map((name, i): Thing => ({ kind: 'hebel', id: lever(i), place: 'ort:schaltpult', name, verb: `Strom ${name} schalten`, sign: 'hebel', at: at.levers[i]!, brass: false, positions: [{ id: 'an', name: 'an' }, { id: 'aus', name: 'aus' }] })),
-      { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
+      { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: STELLHEBEL.x, y: floorAt(STELLHEBEL.x, STELLHEBEL.z) + 1, z: STELLHEBEL.z }, brass: true, positions: ROUTES },
     ];
     this.atlas = {
       half, view: at.view, regions, places, things: [...switches, ...things], tracks: [line(railMain), line(railTown), line(ring), line(LINK_IN.path), line(LINK_OUT.path)],
@@ -556,7 +560,11 @@ export class SimPort implements WorldPort {
         return this.throwAt(a.at, a.on);
       case 'baum':
         this.fx.touch('tanne', a.at);
-        for (let i = 0; i < 7; i++) this.after(i * 0.07, () => this.fx.puff({ x: a.at.x + Math.sin(i * 2.4) * 0.7, y: a.at.y + 2.4 - i * 0.3, z: a.at.z + Math.cos(i * 2.4) * 0.7 }));
+        this.fx.rüttelt?.(a.at);
+        if (istBaum(a.at)) {
+          const kommt = schüttle(w);
+          if (kommt) this.fx.touch(`baum-${kommt}`, a.at);
+        }
         return done;
       case 'klopfen':
         return this.knock(a.place);
@@ -584,12 +592,18 @@ export class SimPort implements WorldPort {
     const v = this.w.viewer, nass = !foe && imMeer(ground);
     // Der Blick geht bis auf den Meeresgrund. Der Ball bleibt an der Oberfläche.
     const tiefer = nass && v.y > SEA.level ? (SEA.level - ground.y) / (v.y - ground.y) : 0;
-    const at = foe ? { x: foe.x, y: foe.y + 0.5, z: foe.z } : { x: ground.x + (v.x - ground.x) * tiefer, y: ground.y + (v.y - ground.y) * tiefer, z: ground.z + (v.z - ground.z) * tiefer };
+    // Wer sich bewegt, etwa auf dem Eis, ist bei der Ankunft schon ein Stück weiter.
+    const vor = foe ? foe.speed * 0.75 : 0;
+    const at = foe ? { x: foe.x + Math.sin(foe.heading) * vor, y: foe.y + 0.5, z: foe.z + Math.cos(foe.heading) * vor } : { x: ground.x + (v.x - ground.x) * tiefer, y: ground.y + (v.y - ground.y) * tiefer, z: ground.z + (v.z - ground.z) * tiefer };
     const dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
-    this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: foe });
+    // Aus der Nähe beginnt er etwas unter dem Auge, wie aus der eigenen Hand. Sonst flöge er unsichtbar mitten im Blick.
+    this.w.people.fliegt({ x: at.x + dx * k, y: at.y + dy * k - (d < 9 ? 0.45 : 0), z: at.z + dz * k }, at, t, foe);
     this.after(t, () => {
+      const was = foe ? null : landet(this.w, at);
+      if (!foe && !was && trifft(this.w, at)) triff(this.w);
       this.fx.touch(nass ? 'platsch' : 'schneeball', at);
-      this.fx.puff({ x: at.x, y: at.y + 0.1, z: at.z });
+      if (was && was !== 'wächst') this.fx.touch(`bau-${was}`, at);
+      for (const [x, y] of [[0, 0.1], [-0.16, 0.02], [0.16, 0.05], [0.04, 0.24]] as const) this.fx.puff({ x: at.x + x, y: at.y + y, z: at.z });
     });
     const text = nass ? platschen(this.w, at, this.w.time + t) : undefined;
     return { ok: true, when: 'sofort', ...(text !== undefined && { text }) };
@@ -611,10 +625,16 @@ export class SimPort implements WorldPort {
     }
     const now = this.position(id), next = position ?? l?.[(l.findIndex((p) => p.id === now) + 1) % l.length]!.id ?? null;
     if (id === SWITCH) {
-      w.rail.route = next as Route;
+      if (!frei(w)) {
+        klemmt(w);
+        this.fx.touch('hebel', t.at);
+        return { ok: false, text: 'Erst fährt der Zug durch. Dann geht es wieder.' };
+      }
+      const wohin = (position ?? nächste(w)) as Route;
+      stelle(w, wohin);
       this.fx.touch('weiche', t.at);
-      this.emit({ kind: 'griff', thing: id, position: next });
-      return { ok: true, when: 'gleich', text: { auto: 'Ab jetzt wieder nach Fahrplan.', see: 'Der nächste Zug fährt um den See.', stadt: 'Der nächste Zug nimmt den Stadtbogen.' }[next as Route] };
+      this.emit({ kind: 'griff', thing: id, position: wohin });
+      return { ok: true, when: 'gleich', text: { auto: 'Ab jetzt wieder nach Fahrplan.', see: 'Der nächste Zug fährt um den See.', stadt: 'Der nächste Zug nimmt den Stadtbogen.' }[wohin] };
     }
     const i = LEVERS.findIndex((_, k) => lever(k) === id);
     if (i < 0) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };

@@ -7,7 +7,12 @@ import { RUNDGANGBILD } from './spiel-bilder.ts';
 
 /** Was an der Wand hängt. `episode`: die Kapitel dieser Folge, null: alle Folgen. `from`: Zurück führt wieder zu allen Folgen. */
 type Wall = { readonly episode: string | null; readonly from: boolean };
-type Rest = { readonly words: string | null; readonly lead: string | null; readonly stage: FolgeState; readonly wall: Wall | null; readonly entry: boolean };
+type Rest = { readonly words: string | null; readonly lead: string | null; readonly stage: FolgeState; readonly wall: Wall | null; readonly steps: number };
+/**
+ * So oft drückt man höchstens Zurück, bis man draußen ist: von den Kapiteln zu den Filmen, Wand zu, hinaus, und einmal Luft.
+ * Die Einträge dafür entstehen alle beim Tippen. Was eine Seite erst beim Zurück in den Verlauf legte, dürfte Chrome überspringen.
+ */
+const SCHRITTE = 4;
 
 /** Alles, was man vom Film in Kapiteln bedient: Papierstreifen, Kapitelwand, Einstieg und Schluss. */
 export class Folge {
@@ -31,17 +36,19 @@ export class Folge {
   /** Worin angehalten wurde: 'hält' selbst sagt es nicht. */
   private stage: FolgeState = 'lädt';
   private shown = '';
-  /** Ein Eintrag im Verlauf des Browsers, damit die Zurück-Taste des Handys anhält statt die Seite zu verlassen */
-  private entry = false;
+  /** Unsere Einträge im Verlauf des Browsers, damit die Zurück-Taste des Handys anhält statt die Seite zu verlassen */
+  private steps = 0;
   private leaving = false;
   private open: Wall | null = null;
   /** Rundgang gewünscht, während die Filmwelt noch ausblendet: Vorher nimmt die Kamera ihn nicht an. */
   private tour = false;
+  /** Wer aus der Geschichte zu den Spielen will. Die Tafel öffnet, sobald sie wieder bedienbar ist. */
+  spielen = false;
 
   constructor(ui: Ui, rest: Rest | undefined, signal: AbortSignal) {
     this.ui = ui;
     this.play = h('button', { type: 'button', class: 'anhalten', onclick: () => this.flip() }, drawing(icon('steht')));
-    const tile = (pic: string, word: string, run: () => void) => h('button', { type: 'button', class: 'zettelknopf', onclick: run }, drawing(pic), h('span', {}, word));
+    const tile = (pic: string, word: string, run: () => void, cls = '') => h('button', { type: 'button', class: `zettelknopf ${cls}`, onclick: run }, drawing(pic), h('span', {}, word));
     this.toggle = tile(icon('geschichten'), 'Text aus', () => {
       ui.memory.setFilm({ words: !ui.memory.film.words });
       this.tick();
@@ -49,28 +56,39 @@ export class Folge {
     const chapters = tile('', 'Kapitel', () => this.openWall());
     this.thumb = chapters.firstElementChild as HTMLElement;
     this.more = h('div', { class: 'mehr', hidden: true }, tile(icon('zurück'), 'Noch einmal', () => this.jump(this.chapter)), chapters, this.toggle, tile(icon('tisch'), 'Hierbleiben', () => this.leave(true)));
-    this.strip = h('div', { class: 'streifen', hidden: true }, this.stamp, this.words, this.more, this.play);
+    const zumSpiel = tile(icon('spielen'), 'Spielen', () => {
+      this.leave(false);
+      this.spielen = true;
+      this.tick();
+    }, 'zumspiel');
+    this.strip = h('div', { class: 'streifen', hidden: true }, this.stamp, this.words, this.more, zumSpiel, this.play);
     this.strip.addEventListener('click', (e) => {
       // Der Weg des Klicks, nicht sein Ziel: Das Zeichen im Knopf ist da schon ausgetauscht.
       if (!e.composedPath().some((q) => q instanceof HTMLButtonElement)) this.flip();
     });
     this.leadEl = h('section', { class: 'einstieg', hidden: true }, h('div', { class: 'leine' }, h('div', { class: 'kapitel' }, h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, this.leadPic))));
     this.el = h('div', { class: 'folge' }, this.gauge, this.leadEl, this.endEl, this.strip, this.wallEl);
-    addEventListener('popstate', () => {
-      this.entry = false;
+    addEventListener('popstate', ({ state }) => {
+      const was = this.steps;
+      this.steps = depth(state);
       if (this.leaving) this.leaving = false;
-      else this.back();
+      // Vorwärts führt nirgends hin.
+      else if (this.steps < was) this.back();
     }, { signal });
     if (rest) {
       this.said = rest.words;
       this.lead = rest.lead;
       this.stage = rest.stage;
-      this.entry = rest.entry;
+      this.steps = rest.steps;
       if (rest.wall) this.hang(rest.wall);
+    } else {
+      // Mitten im Film neu geladen: Die Einträge von vorhin führen nirgends mehr hin.
+      this.steps = depth(history.state);
+      this.unmark();
     }
   }
   get rest(): Rest {
-    return { words: this.said, lead: this.lead, stage: this.stage, wall: this.open, entry: this.entry };
+    return { words: this.said, lead: this.lead, stage: this.stage, wall: this.open, steps: this.steps };
   }
   private get state(): FolgeState | null {
     const m = this.ui.view.mode();
@@ -109,7 +127,7 @@ export class Folge {
     if (first) this.jump(first.id);
   }
   private jump(id: string): void {
-    this.tour = false;
+    this.tour = this.spielen = false;
     this.ui.memory.setFilm({ begun: true });
     this.mark();
     this.closeWall(true);
@@ -135,31 +153,29 @@ export class Folge {
   }
   /** Escape und Zurück-Taste: von den Kapiteln zu den Folgen, Wand zu, sonst anhalten, sonst hinaus. */
   back(): void {
-    if (this.open?.from) this.hang({ episode: null, from: false });
+    if (this.open?.from) this.hang({ episode: null, from: false }, false);
     else if (this.wall) this.closeWall();
     else if (this.state === 'schluss') this.leave(false);
     else if (this.state === 'hält') this.leave(true);
     else if (this.active) this.hold(true);
   }
   private mark(): void {
-    if (this.entry) return;
-    this.entry = true;
-    history.pushState({ folge: true }, '');
+    while (this.steps < SCHRITTE) history.pushState({ folge: ++this.steps }, '');
   }
   private unmark(): void {
-    if (!this.entry) return;
-    this.entry = false;
+    if (!this.steps) return;
     this.leaving = true;
-    history.back();
+    history.go(-this.steps);
+    this.steps = 0;
   }
   /** Mitten im Film dessen Kapitel, sonst die Wahl: Geschichten und Rundgang */
   openWall(): void {
     this.hang({ episode: (this.state === 'schluss' ? undefined : this.episode)?.id ?? null, from: false });
   }
-  private hang(open: Wall): void {
+  private hang(open: Wall, tapped = true): void {
     const { view } = this.ui, all = view.episodes(), f = all.find((q) => q.id === open.episode);
     if (this.active && this.state !== 'hält' && this.state !== 'schluss') this.hold(true);
-    this.mark();
+    if (tapped) this.mark();
     this.open = open;
     const foot = (pic: IconName, word: string, run: () => void) => h('button', { type: 'button', class: 'druck', onclick: run }, drawing(icon(pic)), h('span', {}, word));
     this.wallEl.replaceChildren(
@@ -259,4 +275,6 @@ export class Folge {
     }
   }
 }
+/** Der wievielte unserer Einträge das ist, 0: keiner */
+const depth = (state: unknown): number => Number((state as { folge?: number | boolean } | null)?.folge ?? 0);
 export type FolgeRest = Rest;

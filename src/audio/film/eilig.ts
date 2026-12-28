@@ -157,7 +157,7 @@ const szenen: Folgenton['szenen'] = {
   '4.1': { welt: umgebung(0.5), weise: { fassung: 'zufrieden', warte: 0.3 } },
   '4.2': zählt,
   '4.2a': hüpfen,
-  '4.3': { welt: umgebung(0.3), zug: () => 0.9, einfahrt: true },
+  '4.3': { welt: umgebung(0.3), zug: () => 0.9, einfahrt: true, weiter: (f, w) => { if (w.people.eilig.pose === 'gähn') f.einmal('gähnen', () => f.seinLaut('gähnen', 0.36)); } },
   '4.3a': {
     // Zwei Schnarcher, dann ruft das Kind. Kurz hebt er den Kopf, „Hm?“, und schläft weiter. Er holt keine Luft, und der Zug brummt leiser.
     zug: (_, f) => (f.dauert > 3.5 && f.dauert < 8.5 ? 0.25 : 0.4),

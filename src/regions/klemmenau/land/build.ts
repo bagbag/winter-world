@@ -1,9 +1,10 @@
+import { smooth } from '../../../core/math.ts';
 import { pose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import { fichte, tanne } from '../../../view/flora/conifers.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { heightAt } from '../../../world/layout.ts';
-import type { Scene } from '../../contract.ts';
+import type { Eye, Scene } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { place } from '../../place.ts';
 import { punkt, type Fuß } from '../lage.ts';
@@ -60,14 +61,16 @@ export const scene: Scene = {
     const läufer = bahnen(hindernisse()).flatMap((b, nr) => SCHWEIF.map(([r, nach]) => ({ o: site.part(funkenball), b, nr, r, nach })));
     const drähte = drahtwege(heightAt).flatMap((weg) => { const len = weglänge(weg), n = Math.round(len / ABSTAND); return Array.from({ length: n }, (_, nr) => ({ o: site.part(drahtperle), weg, len, nr, n })); });
     const ort = pose();
-    const strom = (w: World, ruhig: boolean): void => {
+    const strom = (w: World, { calm: ruhig, x: ax, z: az }: Eye): void => {
       const stärke = stromstärke(w);
       for (const { o, b, nr, r, nach } of läufer) {
         const f = funke(b.p.len, nr, w.time - nach, ruhig), k = f ? r * f.k * größe(b, f.s) * stärke : 0;
         if (!(o.visible = k > 0.02)) continue;
         b.p.at(f!.s, ort);
-        o.position.set(ort.x, heightAt(ort.x, ort.z) + k + f!.hoch, ort.z);
-        o.scale.setScalar(k);
+        // Wer selbst auf der Platine steht, hätte sie sonst groß wie Kürbisse vor der Nase.
+        const nah = k * smooth(6, 20, Math.hypot(ort.x - ax, ort.z - az));
+        o.position.set(ort.x, heightAt(ort.x, ort.z) + nah + f!.hoch, ort.z);
+        o.scale.setScalar(nah);
       }
       for (const { o, weg, len, nr, n } of drähte) {
         const { at, k } = perle(weg, len, nr, n, w.time);
@@ -80,7 +83,7 @@ export const scene: Scene = {
       update: (w, _, eye) => {
         anzeige.pose({ stunde: w.hour, strom: w.power.level[site.q]!, tag: w.daylight > 0.45 });
         takt.pose(taktStand(w, eye.calm));
-        strom(w, eye.calm);
+        strom(w, eye);
       },
     };
   },

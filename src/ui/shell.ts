@@ -1,4 +1,4 @@
-import type { Later, Look, PersonId, Prefs, Ref, Seat, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
+import type { BoardPicture, Later, Look, PersonId, Prefs, Ref, Seat, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
 import type { IconName } from './icons.ts';
 import type { Memory } from './memory.ts';
 
@@ -28,14 +28,18 @@ export interface Ui {
   setSound(on: boolean): void;
   /** Fehlt, solange es nur eine Sprache gibt */
   readonly language: ((l: Prefs['sprache']) => void) | undefined;
-  photo(): void;
+  photo(motiv?: boolean): void;
   /** Kachel „Film“: zeigt Geschichten und Rundgang zur Wahl, auch während der Rundgang läuft. Ohne Geschichten schaltet sie ihn. */
   film(): void;
   hide(): void;
   surprise(): void;
   readPaper(): void;
   /** Bringt auf diesen Platz und stellt dafür nötigenfalls die Uhr. Der einzige Weg dorthin, für Tafel, Karte und Fahrkarte. */
-  play(s: Seat & { readonly tip?: string }): void;
+  play(s: Seat & { readonly picture?: BoardPicture }): void;
+  /** Welches Bild der Spieltafel gerade gespielt wird */
+  readonly spielt: BoardPicture | 'foto' | null;
+  /** Das nächste Bild der Tafel, ohne Umweg über sie */
+  weiter(): void;
   /** Zu jemandem wechseln: wer begleitet, begleitet weiter, sonst Reise mit Fahrkarte */
   visit(r: Ref): void;
   reveal(): void;

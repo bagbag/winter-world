@@ -1,0 +1,53 @@
+import '@fontsource/barlow-semi-condensed/latin-400.css';
+import '@fontsource/barlow-semi-condensed/latin-600.css';
+import '@fontsource/old-standard-tt/latin-400.css';
+import '@fontsource/old-standard-tt/latin-400-italic.css';
+import '@fontsource/old-standard-tt/latin-700.css';
+import '@fontsource/unifrakturcook/latin-700.css';
+import './grund.css';
+import './ui/pult.css';
+import { öffne, sitzung } from './audio/tor.ts';
+import { t } from './sprache/index.ts';
+import klein from './ui/startbild.en.ts';
+import { Startbild, type Anlass } from './ui/startbild.ts';
+import { rückkehr } from './verlust.ts';
+import { chosen, speak, vorab, zweisprachig } from './wahl.ts';
+
+/** Einstieg: stellt die Startkarte hin und lädt dahinter das große Programm. Alles hier Eingebundene hält die Karte auf und bleibt deshalb klein. */
+const root = document.querySelector<HTMLElement>('#pult')!, zurück = rückkehr();
+root.classList.add('stellpult');
+root.dataset.start = '';
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'ruhig';
+
+function karte(anlass: Anlass): Startbild {
+  const start = new Startbild(anlass, (loud) => void (loud ? öffne() : sitzung('auto')));
+  if (zweisprachig)
+    start.language = (l) => {
+      const fokus = start.el.contains(document.activeElement);
+      vorab(l, klein, true);
+      start.renew();
+      if (fokus) start.el.querySelector<HTMLElement>(`[data-sprache="${l}"]`)?.focus();
+      void speak(l);
+    };
+  start.renew();
+  root.replaceChildren(start.el);
+  return start;
+}
+
+vorab(chosen().sprache, klein);
+if (zurück.aufgeben) karte('oft');
+else {
+  const start = karte(zurück.ort ? 'wieder' : 'start');
+  start.progress(0, 0.12, 3);
+  void speak(chosen().sprache);
+  // Erst malen, dann laden: Aus dem Zwischenspeicher kommt das Programm sofort und rechnet dann am Stück.
+  await new Promise((r) => setTimeout(r, 30));
+  const programm = await import('./main.ts').catch((e: unknown) => void (console.error(e), karte('fern')));
+  await programm?.main(start, zurück).catch((e: unknown) => {
+    console.error(e);
+    const d = document.createElement('div');
+    d.id = 'meldung';
+    d.textContent = t('Die Anlage braucht einen Browser mit WebGL 2. Bitte aktiviere die Hardwarebeschleunigung oder öffne die Seite in einem anderen Browser.');
+    document.body.append(d);
+  });
+}

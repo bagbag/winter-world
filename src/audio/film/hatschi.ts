@@ -52,6 +52,8 @@ const zieht = (f: FilmTon, w: World, zeiten: readonly number[], tu: (i: number) 
   const l = w.regie.lage('tuch');
   if (l?.haltung === 'zur Nase') zeiten.forEach((nach, i) => f.sobald('tuch', l.haltung, nach, () => tu(i)));
 };
+/** Erst wenn es das Tuch heranzieht (14,5 Sekunden nach dem Losreißen), wird der Sog groß. Er läuft über die Schnitte hinweg. */
+const mitLuft = (f: FilmTon, w: World): void => zieht(f, w, [14.5, 15.7, 16.7], (i) => f.laut('luftholen', 0.26 + i * 0.05, { tempo: 1 + i * 0.15 }));
 /** Das Tuch hat sich losgerissen. */
 const fliegtDavon = (w: World): boolean => w.regie.stand('tuch')?.station === 'segel';
 
@@ -93,11 +95,18 @@ const szenen: Record<string, Szene> = {
 
   // Die Melodie der Maus, eilig
   '3.1': { welt: meer(0.5), musik: { stück: SCHNUPFEN, mit: WINZIG, tempo: 1.4, warte: 0.2 }, beginn: (f) => f.nah(['knarren', 0.4, 0.18, 0.9]) },
-  '3.2': { weiter: niest },
+  // Haaa … und Nase zu: Zwei kleine Stöße bleiben stecken.
+  '3.2': { weiter: (f, w) => { niest(f, w); for (const nach of [1.5, 2.5]) f.sobald('katze', 'verkneift', nach, () => f.laut('niesen', 0.12, { tempo: 1.9 })); } },
   // Sie pustet rückwärts: ein Sog, immer höher.
   '3.3': { welt: meer(0.2), weiter: (f, w) => zieht(f, w, [0.2, 1.9, 3.5, 4.9, 6.1], (i) => f.laut('sausen', 0.2 + i * 0.025, { tempo: 0.9 + i * 0.16 })) },
-  // Ein leiser Atemzug lädt ein, dann holen die Kinder Luft. Erst wenn es das Tuch heranzieht (14,5 Sekunden nach dem Losreißen), wird der Sog groß.
-  '3.4': { beginn: (f) => f.laut('luftholen', 0.16, { nach: 0.3, tempo: 0.8 }), weiter: (f, w) => zieht(f, w, [14.5, 15.7, 16.7], (i) => f.laut('luftholen', 0.26 + i * 0.05, { tempo: 1 + i * 0.15 })) },
+  // Ihr Atemzug lädt ein, dann holen die Maus und die Kinder mit Luft.
+  '3.4': { weiter: (f, w) => {
+    const tut = w.regie.lage('katze')?.haltung;
+    if (tut === 'holt Luft') f.sobald('katze', tut, 0.1, () => f.laut('luftholen', 0.2, { tempo: 0.8 }));
+    mitLuft(f, w);
+  } },
+  '3.4a': { weiter: (f, w) => { mausNiest(f, w); mitLuft(f, w); } },
+  '3.4b': { weiter: mitLuft },
   // Der Sog bricht ab. Das Tuch sitzt, und es ist still.
   '4.1': { beginn: (f) => f.laut('luftholen', 0.26, { tempo: 0.7 }), weiter: (f) => { f.sobald('katze', 'lauscht', 0, () => f.laut('flügel', 0.16, { tempo: 0.5 })); trötet(f); } },
   '4.2': { weiter: trötet },

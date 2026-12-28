@@ -199,7 +199,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
   const aux = !o.map && !o.vertex, room = aux || !!o.roam;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, room ? INTERIOR_U : null);
+    Object.assign(s.uniforms, U, room ? INTERIOR_U : null, { uLampe: { value: o.lamp ?? 1 } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
@@ -221,7 +221,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
@@ -255,7 +255,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
           vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), ${aux ? 'gloss + 0.12' : '0.12'}); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn;
           ${aux ? 'if (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }' : ''} }
         if (roomIn < 1.0)` : ''}
-        totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
+        totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*uLampe;
         ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}
         totalEmissiveRadiance += diffuseColor.rgb * vec3(0.012,0.05,0.036) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
         ${
@@ -268,9 +268,9 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       )
       // Vom Himmel kommt drinnen nur an, was die Fenster hereinlassen; die Sonne selbst regelt ihr Schatten. In den Tunneln kommt von beidem nichts an.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.directDiffuse *= 1.0-berg; reflectedLight.directSpecular *= 1.0-berg; reflectedLight.indirectDiffuse *= (1.0-roomIn)*(1.0-0.96*berg); reflectedLight.indirectSpecular *= (1.0-roomIn)*(1.0-0.96*berg);' : ''}`)
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn*0.85)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn > 0.0 && uMist > 0.0 ? roomIn*roomClear() : 0.0)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot, o.roam]);
+  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam]);
   return m;
 }
 

@@ -61,6 +61,7 @@ export default {
   '{0} ruft: Moment!': '{0} calls: “Coming!”',
   'Drinnen dreht sich jemand auf die andere Seite.': 'Inside, somebody turns over in bed.',
   'Niemand macht auf.': 'Nobody comes to the door.',
+  'Erst fährt der Zug durch. Dann geht es wieder.': 'Let the train through first. Then it will work again.',
   'Das lässt sich gerade nicht bewegen.': 'That won’t budge just now.',
   'Ab jetzt wieder nach Fahrplan.': 'Back to the timetable from now on.',
   'Der nächste Zug fährt um den See.': 'The next train will go round the lake.',

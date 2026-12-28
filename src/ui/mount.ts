@@ -1,10 +1,10 @@
 import './pult.css';
 import './folge.css';
-import type { Mode, MountUi, Ref, ThingId, UiHandle, UiHost } from '../contract.ts';
+import type { BoardPicture, Mode, MountUi, Ref, ThingId, UiHandle, UiHost } from '../contract.ts';
 import { BookPanel, paperKey, type Tab } from './book.ts';
 import { ClockPanel, heading } from './clock.ts';
 import { DeskPanel } from './desk.ts';
-import { attr, drawing, h } from './dom.ts';
+import { attr, drawing, h, text } from './dom.ts';
 import { Folge, type FolgeRest } from './folge.ts';
 import { icon } from './icons.ts';
 import { keyAction, type KeyFocus } from './keys.ts';
@@ -13,12 +13,19 @@ import { MapPanel } from './map.ts';
 import { Beacon, InSight, Labels, Slips } from './marks.ts';
 import { Memory } from './memory.ts';
 import { PhotoBar } from './photo.ts';
+import { Rat } from './rat.ts';
 import { PlayPanel } from './spiel.ts';
 import { clockText, isPerson, meet, takeSeat, type Panel, type PanelName, type Ui } from './shell.ts';
-import { languages, Strip } from './strip.ts';
+import { Strip } from './strip.ts';
 import { Ticket } from './ticket.ts';
 
 const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'], spiel: ['Was willst du machen?', 'spielen'] } as const;
+/** Was gleich kommt, wo es erst nach ein paar Sekunden zu sehen ist */
+const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
+/** Wenn eine Fahrt von selbst aufhört */
+const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
+  gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
+};
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Messing darf man anfassen.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
@@ -44,6 +51,14 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   let sel: Ref | null = view.mode().kind === 'begleiten' ? (view.mode() as Extract<Mode, { kind: 'begleiten' }>).who : null, also: readonly Ref[] = rest?.also ?? [];
   if (rest) sel = rest.sel;
   let panel: PanelName | null = null, opener: HTMLElement | null = null, started = rest?.started ?? false, calm = false, news = rest?.news ?? false;
+  /** Das gespielte Bild der Tafel, und wie weit sie gerollt war */
+  let gespielt: BoardPicture | 'foto' | null = null, gerollt = 0;
+  /** Wohin der Fokus soll, sobald der Knopf davor verschwunden ist: auf „Zurück“ im Platz, danach auf den Eintrag oder „Spielen“. Sonst begänne die Tastatur wieder ganz vorn. */
+  let fokus: 'platz' | BoardPicture | 'foto' | null = null;
+  /** Bis dahin lockt „Spielen“: Die Fahrt ging von selbst zu Ende. */
+  let lockt = 0, angekommen = false;
+  /** Nur hier verdeckt die Tafel das Spiel nicht: Sie bleibt als schmale Spalte daneben offen. */
+  const breit = matchMedia('(min-width: 68.75em) and (min-height: 31.3em)');
   let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), acted = last, nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
 
   const ui: Ui = {
@@ -66,10 +81,17 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       tick();
       void host.language!(l).then((ok) => ok || slips.say({ text: 'Die Sprache lässt sich gerade nicht laden. Versuch es gleich noch einmal.' }));
     }),
-    photo: () => {
-      open(null);
+    photo: (motiv) => {
+      if (motiv && panel === 'spiel' && breit.matches) plate.dataset.schmal = '';
+      else open(null);
       if (view.mode().kind === 'foto') return view.order({ kind: 'fotoende' });
-      photo.start();
+      if (!motiv) return photo.start();
+      // Von einem Spiel zum nächsten: erst aufstehen, damit „Fertig“ dorthin führt, wo man vor den Spielen war.
+      const m = view.mode();
+      if (m.kind === 'mitfahren') view.order({ kind: m.on.startsWith('ort:') ? 'zurück' : 'frei' });
+      gespielt = 'foto';
+      memory.add('hints', 'spiel:foto');
+      photo.start(true);
     },
     film: () => {
       if (view.episodes().length) {
@@ -88,12 +110,28 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if ((m.kind === 'begleiten' || m.kind === 'mitfahren') && isPerson(r)) view.order({ kind: 'begleiten', who: r });
       else view.order({ kind: 'reisen', to: r });
     },
+    get spielt() { return view.mode().kind === (gespielt === 'foto' ? 'foto' : 'mitfahren') ? gespielt : null; },
+    weiter: () => {
+      // Das Foto steht auf der Tafel ganz hinten.
+      const alle = [...view.board(), null], i = alle.findIndex((e) => (e?.picture ?? 'foto') === gespielt);
+      const e = [...alle.slice(i + 1), ...alle.slice(0, i + 1)].find((q) => !(q?.later && 'why' in q.later));
+      if (e) ui.play(e);
+      else ui.photo(true);
+    },
     play: (s) => {
-      open(null);
+      if (panel === 'spiel' && breit.matches) plate.dataset.schmal = '';
+      else open(null);
+      if (view.mode().kind === 'foto') view.order({ kind: 'fotoende' });
       const hour = s.later && 'hour' in s.later ? s.later.hour : null, { later } = takeSeat(world, view, s), why = later && 'why' in later ? later.why : null;
+      gespielt = (view.mode().kind === 'mitfahren' && s.picture) || null;
+      if (gespielt) {
+        memory.add('hints', `spiel:${gespielt}`);
+        rat.ruf();
+        fokus = 'platz';
+      }
       if (why) slips.say({ icon: 'warten', text: why, stays: true });
       else if (hour !== null) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
-      else if (s.tip) slips.say({ icon: 'tippen', text: s.tip, sec: 9, stays: true });
+      else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 5 });
     },
     reveal: () => {
       view.revealThings(4);
@@ -108,7 +146,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   }
 
   /* ------------------------------------------------------------ Aufbau */
-  const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui), folge = new Folge(ui, rest?.folge, stop.signal);
+  const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui), folge = new Folge(ui, rest?.folge, stop.signal), rat = new Rat(ui);
   const panels: Partial<Record<PanelName, Panel>> = {};
   const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui, rest?.tab), pult: () => new DeskPanel(ui), spiel: () => new PlayPanel(ui) };
   const inner = h('div', { class: 'inhalt' }), head = h('header', {});
@@ -131,13 +169,16 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     tick();
   };
   const told = host.away && world.papers()[0]?.items.find((i) => i.story && i.text.length < 120)?.text;
-  const start = h('section', { class: 'startbild' }, h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')), host.away ? h('p', {}, h('span', {}, host.away), ...(told ? [h('span', { class: 'derweil' }, ' ', told)] : [])) : h('p', {}, 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.'),
-    h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => begin(true) }, drawing(icon('ton')), h('span', {}, 'Herantreten')), h('button', { type: 'button', class: 'druck', onclick: () => begin(false) }, drawing(icon('stumm')), h('span', {}, 'Leise herantreten'))),
-    !!ui.language && h('div', { class: 'sprachen' }, ...languages(ui.language, ['de', 'en'], 'druck').map((q) => q.b)));
+  const start = host.start.el;
+  host.start.language = ui.language ?? null;
+  if (!rest && host.away) host.start.tell(host.away, told || undefined);
+  else host.start.renew();
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
-  root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live, folge.el);
-  if (!started) root.append(start);
+  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, left, rat.el, strip.el, photo.el, plate, back, slips.live, folge.el];
+  // Eine Karte, die schon steht, bleibt stehen. Umgehängt verlöre sie den Fokus.
+  if (!started && start.parentNode === root) start.before(...parts);
+  else root.append(...parts, ...(started ? [] : [start]));
 
   // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
   let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], sent = '';
@@ -174,6 +215,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (p && started) start.remove();
     slips.clear();
     const inside = plate.contains(document.activeElement);
+    if (panel === 'spiel') gerollt = inner.scrollTop;
+    delete plate.dataset.schmal;
     if (p) {
       if (!panel) opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
       const q = (panels[p] ??= make[p]());
@@ -181,7 +224,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       head.replaceChildren(t);
       attr(plate, 'aria-label', TITLES[p][0]);
       inner.replaceChildren(q.el);
-      inner.scrollTop = 0;
+      inner.scrollTop = p === 'spiel' ? gerollt : 0;
       if (p === 'karte') learn('karte');
       panel = p;
       plate.dataset.art = p;
@@ -198,6 +241,11 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     tick();
     measure();
   }
+  /** Unter dem Rand der Spieltafel liegen noch Bilder. */
+  function zeigtMehr(): void {
+    plate.toggleAttribute('data-mehr', panel === 'spiel' && inner.scrollHeight - inner.scrollTop - inner.clientHeight > 16);
+  }
+  inner.addEventListener('scroll', zeigtMehr, { passive: true });
   function hide(): void {
     if (hidden !== 'nein') return;
     open(null);
@@ -251,9 +299,21 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       folge.hear(e);
       if (e.kind === 'gewählt') choose(e.ref, e.also);
       else if (e.kind === 'gesehen') found(e.ref);
+      else if (e.kind === 'angekommen') angekommen = true;
+      else if (e.kind === 'scharf') photo.zeige(e.x, e.y);
       else if (e.kind === 'art') {
         if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, (acted = performance.now()) + 8000);
-        if ((e.mode.kind === 'foto' || e.mode.kind === 'folge' || e.mode.kind === 'mitfahren') && panel) open(null);
+        if ((e.mode.kind === 'foto' || e.mode.kind === 'folge' || e.mode.kind === 'mitfahren') && panel && !(e.mode.kind !== 'folge' && plate.dataset.schmal !== undefined)) open(null);
+        // Wer beim Mitfahren fotografiert, spielt danach weiter.
+        const eben = gespielt;
+        if (e.mode.kind !== 'mitfahren' && e.mode.kind !== 'foto') [gespielt, fokus] = [null, gespielt];
+        rat.neu();
+        if (eben === 'foto' && e.mode.kind !== 'foto') slips.clear();
+        if (angekommen) {
+          angekommen = false;
+          lockt = performance.now() + 9000;
+          slips.say({ text: (eben && ENDE[eben]) || 'Hier ist Schluss.', sec: 7 });
+        }
         followed = performance.now();
         slips.clearCaption();
         if (e.mode.kind !== 'film') wake();
@@ -265,7 +325,11 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       else if (e.kind === 'antwort') {
         const t = e.thing && world.atlas.things.find((q) => q.id === e.thing), words = e.answer.text ?? '';
         if (!t) {
-          if (words) slips.say({ text: words });
+          // Auf einem Platz sieht man, was geschah: Der Satz dazu bleibt klein und steht dort, wo eben noch der Rat stand.
+          if (words && e.answer.ok && view.hint()) {
+            rat.ergebnis(words);
+            text(slips.live, words);
+          } else if (words) slips.say({ text: words });
           return;
         }
         learn('messing');
@@ -400,14 +464,27 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     const story = folge.active;
     strip.el.hidden = !started || isPhoto || story;
     // Was hinter der Kapitelwand oder dem Film liegt, ist auch für Tastatur und Vorleser weg.
-    for (const e of [strip.el, left, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
+    for (const e of [strip.el, left, rat.el, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
+    if (folge.spielen && !story) {
+      folge.spielen = false;
+      return open('spiel');
+    }
     photo.el.hidden = !isPhoto;
     left.classList.toggle('foto', isPhoto);
     strip.tick();
     photo.tick();
     ticket.tick();
     slips.tick(now);
+    rat.tick(now, !!panel && plate.dataset.schmal === undefined);
     if (panel) panels[panel]!.tick();
+    strip.tiles.spiel.classList.toggle('lockt', now < lockt && !panel);
+    zeigtMehr();
+    if (fokus) {
+      const a = document.activeElement, ort = fokus, leer = !a || a === document.body || !a.checkVisibility();
+      fokus = null;
+      if (ort === 'platz') leer && ticket.heraus();
+      else if (leer || ticket.el.contains(a) || photo.el.contains(a)) panel === 'spiel' ? (panels.spiel as PlayPanel).zeige(ort) : panel || strip.tiles.spiel.focus({ preventScroll: true });
+    }
     sight.tick(now);
 
     const keysIn = strip.el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
@@ -455,13 +532,17 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   tick();
   measure();
 
+  /** Bilder bis zum Einlass. Das erste ist beim Aufruf noch nicht auf dem Schirm, dahinter wäre es kurz schwarz. */
+  let bis = started ? 0 : 3;
   return {
     frame: (): void => {
+      if (bis && !--bis) host.start.ready(begin);
       const now = performance.now();
       if (now > nextTick) {
         nextTick = now + 250;
         tick();
       }
+      rat.frame();
       if (hidden === 'nein') {
         labels.frame(now, edge, taken);
         beacon.frame(edge);

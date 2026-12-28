@@ -179,9 +179,9 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Mr Scurry is clever today. He sets off very, very early.
 
 **4.2 Der Schäfer** · 3,2 s
-- **Bild:** Schäfer Zwirn sitzt am Zählrahmen, bei jeder Zahl rutscht eine Perle herüber.
+- **Bild:** Schäfer Zwirn sitzt am Zählrahmen, dahinter stehen in der Sonne seine Schafe. Bei jeder Zahl rutscht eine Perle herüber.
 - **Freude:** Was macht der da?
-- **Kamera:** Von vorn, sein Gesicht frei zwischen den Perlen. **Ton:** Holzperlen klacken.
+- **Kamera:** Ihm über die Schulter. Von vorn läge sein Gesicht morgens im Schatten, und die Schafe wären nicht im Bild. **Ton:** Holzperlen klacken.
 - **Auslöser:** Unter der Blende setzt er sich hin und fängt bei eins an. **Ersatz:** Keiner nötig.
 - **DE:** Weit weg zählt der Schäfer seine Schafe.
 - **EN:** Far away, the shepherd is counting his sheep.
@@ -195,11 +195,12 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** One, two, three …
 
 **4.3 Der Zug kommt** · 4,6 s
-- **Bild:** Herr Eilig sitzt auf der Bank und wartet. Der rote Zug fährt ein.
-- **Freude:** Endlich!
-- **Kamera:** Am Bahnsteig entlang: links sein Gesicht, rechts der Zug. Hochkant steht sie weiter weg, damit beide hineinpassen. **Ton:** Der Zug bremst.
+- **Bild:** Herr Eilig sitzt auf der Bank, wartet und gähnt herzhaft. Der rote Zug fährt ein.
+- **Freude:** Endlich! Und das Kind ahnt schon etwas.
+- **Kamera:** Am Bahnsteig entlang: links sein Gesicht, rechts der Zug. Hochkant steht sie weiter weg, damit beide hineinpassen. **Ton:** Der Zug bremst, er gähnt.
 - **Auslöser:** Er sitzt, davor Blende. **Ersatz:** Auslassen.
-- **Ohne Text.** Das Bild erzählt es allein.
+- **DE:** Uaah! Schafe zählen macht müde.
+- **EN:** Yaaawn! Counting sheep makes you sleepy.
 
 **4.3a Aufwachen!** · 9,5 s
 - **Bild:** Kaum steht der Zug da, fallen ihm die Augen zu. Nach dem Rufen hebt er kurz den Kopf, dann schläft er weiter.
@@ -262,10 +263,10 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Oh, eine Maus! Die Katze will sie nur antippen.
 - **EN:** Oh, a mouse! The cat only wants to tap her.
 
-**5.3 Nicht anfassen!** · 6 s
+**5.3 Nicht anfassen!** · 7 s
 - **Bild:** Vorn das Schaltpult mit seinen Hebeln, dahinter huscht die Maus davon. Die weiße Pfote kommt herunter, ein Hebel kippt unter ihr um, sein Lämpchen geht aus.
 - **Freude:** „Nein, Katze!“
-- **Kamera:** Von der Zimmerseite über das Schaltpult, der Hebel groß über dem Vorlesestreifen. **Ton:** Fast still, dann Klick.
+- **Kamera:** Von der Zimmerseite über das Schaltpult und mit der Pfote bis dicht an den Hebel. Dort bleibt sie fast zwei Sekunden, damit man ihn liegen sieht. **Ton:** Fast still, dann Klick.
 - **Auslöser:** Die Pfote hebt sich (Katze bei 13,8 s). Der Hebel kippt bei 18,9 s, dunkel wird es erst in 5.4. **Ersatz:** Auslassen.
 - **DE:** Nein, Katze, nicht anfassen!
 - **EN:** No, cat, don’t touch!

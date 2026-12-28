@@ -13,7 +13,7 @@ const W = 3.22, H = 5.3, PUTZ = 0xe6d8bc, HOLZ = 0x8a5a34, NUSS = 0x5f3b22, TÄF
 const HALLE = { w: 1.35, z0: SCHIFF.z1 - 0.15, z1: TÜR.z - 0.03, h: 4.3 } as const;
 const MITTE = (SCHIFF.z0 + SCHIFF.z1) / 2, LANG = SCHIFF.z1 - SCHIFF.z0 - 0.3, FENSTER = [3, 0, -3], PFEILER = [-1.5, 1.5];
 const REIHEN = 6;
-const reihe = (i: number) => 2.35 - i * 1.0;
+export const reihe = (i: number) => 2.35 - i * 1.0;
 /** Plätze der Gemeinde, von der dritten Reihe an; vorn sitzt erst jemand, wenn es voll wird. */
 export const PLÄTZE: readonly (readonly [x: number, z: number])[] = [3, 2, 4, 1, 5].flatMap((i) => [1.15, -1.15, 1.75, -1.75, 2.4, -2.4].map((x) => [x + ((i * 7) % 3) * 0.05, reihe(i) - 0.05] as const)).slice(0, 16);
 
