@@ -1,29 +1,41 @@
 import { KIND } from '../../../view/windows.ts';
 import type { Geo } from '../../../view/geo.ts';
-import type { Model } from '../../model.ts';
-import { C, DRY, fieldstones, gable, icicles, lampAt, lantern, model, planks, quads, shingles, snowPad, stone, turned, windowAt } from './kit.ts';
+import type { Model, V3 } from '../../model.ts';
+import { kerze, zweig } from '../../einrichtung.ts';
+import { makeRng } from '../../../core/math.ts';
+import { C, DRY, fieldstones, gable, icicles, lampAt, lantern, model, planks, quads, scheibe, shingles, snowPad, stab, stone, turned, windowAt, type Raum } from './kit.ts';
 
 export type KapelleState = { /** Ausschlag der Glocke in rad */ readonly glocke: number; /** 0 zu, 1 offen */ readonly tuer: number };
 /** Fünf Schläge wie im Klang: ausholen, ausschwingen, ruhen. `t` sind Sekunden seit dem Anläuten. */
 export const laeuten = (t: number): number => (t < 0 || t > 14 ? 0 : 0.85 * Math.min(1, t / 1.2) * (t < 6 ? 1 : Math.max(0, 1 - (t - 6) / 8) ** 1.6) * Math.sin((t * Math.PI) / 0.86));
 
+/** Tür, 0 zu, 1 offen */
+export const kapelleOffen = (hour: number): number => (hour > 7 && hour < 20.7 ? 1 : 0);
+
 /** Schiff 2,7 × 4, Turm vorn, Tür bei (0; 2,2): dieselben Maße wie bisher. */
 const NW = 2.7, TZ = 1.6, TW = 1.18, SHAFT = 4.15, BELL = 5.18;
+/** Andachtsnische hinter der Tür: halbe Breite, Boden, Ansatz des Gewölbes, Scheitel, Rückwand, Schwelle */
+const NI = { b: 0.388, y0: 0.18, y1: 1.2, top: 1.59, z0: 0.45, z1: TZ + TW / 2 - 0.03 } as const;
 const onion = [[0.76, 0], [0.78, 0.05], [0.62, 0.15], [0.45, 0.29], [0.42, 0.38], [0.6, 0.56], [0.7, 0.78], [0.66, 1], [0.46, 1.26], [0.24, 1.48], [0.11, 1.72], [0.06, 2.0]] as const;
 
 function base(g: Geo): void {
   // Schiff
-  g.box(NW + 0.22, 0.75, 4.2, 0, -0.35, -0.05, C.steinDunkel);
-  g.box(NW, 2.35, 3.96, 0, 0.1, 0, C.putz);
+  // Hinter der Tür bleibt der Bau für die Nische hohl.
+  g.box(NW + 0.22, 0.75, NI.z0 + 2.15, 0, -0.35, (NI.z0 - 2.15) / 2, C.steinDunkel);
+  g.box(NW, 2.35, NI.z0 + 1.98, 0, 0.1, (NI.z0 - 1.98) / 2, C.putz);
+  for (const s of [-1, 1]) {
+    g.box(1.06, 0.75, 2.05 - NI.z0, s * 0.93, -0.35, (2.05 + NI.z0) / 2, C.steinDunkel);
+    g.box(0.95, 2.35, 1.98 - NI.z0, s * 0.875, 0.1, (1.98 + NI.z0) / 2, C.putz);
+  }
+  g.box(0.8, 0.85, 1.98 - NI.z0, 0, 1.6, (1.98 + NI.z0) / 2, C.putz);
   for (const s of [-1, 1]) slab3(g, s * 1.98 - (s > 0 ? 0.1 : 0));
   gable(g, 3.5, 4.55, 1.75, 2.34, 0, C.schindel, { t: 0.13, snow2: 0.26, snow: 0.1 });
   snowPad(g, 0.5, 3.15, 0.17, 0, 4.2, -0.62, { n: 12 });
   // Turm: Sockelgeschoss mit Türnische, darüber geschlossen
-  g.box(TW + 0.2, 0.7, TW + 0.2, 0, -0.35, TZ, C.steinDunkel);
+  for (const s of [-1, 1]) g.box(0.29, 0.7, TW + 0.2, s * 0.545, -0.35, TZ, C.steinDunkel);
   for (const s of [-1, 1]) g.box(0.2, 1.75, TW, s * 0.49, 0.1, TZ, C.putz);
   g.box(TW, SHAFT - 1.6, TW, 0, 1.6, TZ, C.putz);
-  g.box(0.8, 1.5, 0.06, 0, 0.14, TZ - 0.28, 0xffcf8f, { snow: 0, glow: 0.7 });
-  g.box(0.8, 0.06, 0.95, 0, 0.12, TZ + 0.1, C.holz, DRY);
+  g.box(0.82, 0.5, 2.27 - NI.z0, 0, -0.35, (2.27 + NI.z0) / 2, C.stein, { snow: 0.2 });
   // Glockenstube, offen nach allen Seiten
   g.box(TW + 0.18, 0.13, TW + 0.18, 0, SHAFT, TZ, C.holzDunkel);
   for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.15, 1.24, 0.15, a * 0.51, SHAFT + 0.12, TZ + b * 0.51, C.holz, { snow: 0.2 });
@@ -66,11 +78,6 @@ function detail(g: Geo): void {
   });
   lantern(g, 0.74, 1.62, 2.36, 0.8);
   g.beam([0.74, 1.6, 2.16], [0.74, 1.62, 2.4], 0.02, C.eisen, DRY);
-  // In der Nische: Stern, zwei Kerzen, ein Strauß Tannengrün
-  g.box(0.5, 0.42, 0.18, 0, 0.17, TZ - 0.12, C.leinen, { snow: 0, glow: 0.4 });
-  for (let i = 0; i < 4; i++) g.box(0.34, 0.05, 0.02, 0, 1.06, TZ - 0.22, 0xfff0c0, { rz: (i * Math.PI) / 4, glow: 3, snow: 0 });
-  for (const s of [-1, 1]) { g.cyl(0.03, 0.03, 0.18, s * 0.16, 0.59, TZ - 0.1, 0xf7ead0, DRY, 6); g.ball(0.035, s * 0.16, 0.81, TZ - 0.1, 0xffb040, { glow: -3, snow: 0, sy: 1.6 }, 5); }
-  for (let i = 0; i < 5; i++) g.cone(0.05, 0.22, (i - 2) * 0.05, 0.58, TZ - 0.12, C.tanne, { rz: (2 - i) * 0.3, snow: 0 }, 5);
   // Fensterlaibungen mit Rundbogen und Schneebank
   for (const s of [-1, 1]) for (const z of [-1.15, 0.15]) g.at(s * (NW / 2 + 0.01), 0.72, z, (s * Math.PI) / 2, () => {
     for (const k of [-1, 1]) g.box(0.1, 1.22, 0.07, k * 0.35, 0.02, 0.02, C.steinWarm, DRY);
@@ -109,6 +116,82 @@ function detail(g: Geo): void {
     snowPad(g, 0.5, 0.26, 0.09, -0.3, 0.39, 0.1, { n: 8 });
   });
 }
+
+/* ---------------------------------------------------------------- Innen */
+const { b: NB } = NI, bogenPunkt = (i: number): readonly [number, number] => [-Math.cos((i / 8) * Math.PI) * NB, NI.y1 + Math.sin((i / 8) * Math.PI) * (NI.top - NI.y1)];
+
+/** Innenhaut: Steinboden, getünchte Wände, blaues Gewölbe */
+function haut(g: Geo): void {
+  const putz = { stuff: 'putz' } as const, { y0, y1, top, z0, z1 } = NI, weiss = 0xe9dcc2, blau = 0x2f5285, stirn: [V3, V3, V3, V3][] = [], hinten: typeof stirn = [], decke: typeof stirn = [];
+  quads(g, [[[-NB, y0 + 0.004, 2.24], [NB, y0 + 0.004, 2.24], [NB, y0 + 0.004, z0], [-NB, y0 + 0.004, z0]]], C.steinWarm, { stuff: 'stein' });
+  quads(g, [
+    [[-NB, y0, z0 + 0.01], [NB, y0, z0 + 0.01], [NB, y1, z0 + 0.01], [-NB, y1, z0 + 0.01]],
+    [[-NB, y0, z1], [-NB, y0, z0], [-NB, y1, z0], [-NB, y1, z1]], [[NB, y0, z0], [NB, y0, z1], [NB, y1, z1], [NB, y1, z0]],
+  ], weiss, putz);
+  for (let i = 0; i < 8; i++) {
+    const [ax, ay] = bogenPunkt(i), [bx, by] = bogenPunkt(i + 1);
+    decke.push([[ax, ay, z1], [ax, ay, z0], [bx, by, z0], [bx, by, z1]]);
+    hinten.push([[ax, y1, z0 + 0.01], [bx, y1, z0 + 0.01], [bx, by, z0 + 0.01], [ax, ay, z0 + 0.01]]);
+    stirn.push([[ax, ay, z1], [bx, by, z1], [bx, top + 0.02, z1], [ax, top + 0.02, z1]]);
+  }
+  quads(g, decke, blau, putz); quads(g, hinten, blau, putz); quads(g, stirn, weiss, putz);
+  // Gemalter Sockel
+  quads(g, [[[-NB + 0.003, y0, z1], [-NB + 0.003, y0, z0], [-NB + 0.003, y0 + 0.3, z0], [-NB + 0.003, y0 + 0.3, z1]], [[NB - 0.003, y0, z0], [NB - 0.003, y0, z1], [NB - 0.003, y0 + 0.3, z1], [NB - 0.003, y0 + 0.3, z0]]], 0x8c3f30, putz);
+}
+
+/** Geschnitzte Ziege, wo sonst das Schaf stünde */
+function schnitzziege(g: Geo): void {
+  const o = { stuff: 'holz' } as const, c = 0xc08a52;
+  g.box(0.13, 0.065, 0.055, 0, 0.055, 0, c, o); g.box(0.035, 0.08, 0.04, 0.065, 0.095, 0, c, { ...o, rz: -0.4 }); g.box(0.065, 0.035, 0.036, 0.1, 0.16, 0, c, { ...o, rz: -0.25 });
+  for (const x of [-0.05, 0.045]) for (const z of [-0.017, 0.017]) g.box(0.016, 0.06, 0.016, x, 0, z, 0xa87440, o);
+  for (const z of [-0.012, 0.012]) stab(g, [0.085, 0.19, z], [0.045, 0.235, z * 1.8], 0.007, 0x6a4528);
+}
+
+const AZ = NI.z0 + 0.21, TISCH = 0.62;
+function nische(g: Geo): void {
+  const { y0 } = NI, stoff = { stuff: 'stoff' } as const, holz = { stuff: 'holz' } as const, r = makeRng(8);
+  // Läufer und Altar mit Tuch
+  g.box(0.34, 0.008, 1.42, 0, y0 + 0.003, 1.5, 0x8f2f28, stoff);
+  for (const s of [-1, 1]) g.box(0.018, 0.003, 1.42, s * 0.14, y0 + 0.01, 1.5, C.messing, stoff);
+  g.box(0.6, TISCH - y0 - 0.02, 0.26, 0, y0, AZ, C.holz, holz);
+  g.box(0.68, 0.022, 0.32, 0, TISCH - 0.022, AZ, C.leinen, stoff); g.box(0.4, 0.24, 0.012, 0, TISCH - 0.245, AZ + 0.158, C.leinen, stoff);
+  for (let i = 0; i < 6; i++) g.box(0.045, 0.045, 0.01, -0.165 + i * 0.066, TISCH - 0.268, AZ + 0.158, C.leinen, { ...stoff, rz: Math.PI / 4 });
+  scheibe(g, 0.055, 0, TISCH - 0.12, AZ + 0.166, C.messing, {}, 8);
+  // Zwei ungleich weit heruntergebrannte Kerzen
+  kerze(g, -0.24, TISCH, AZ + 0.03, 0.2, { r: 0.032, glow: -3 }); kerze(g, 0.25, TISCH, AZ + 0.03, 0.12, { r: 0.032, glow: -3 });
+  for (let i = 0; i < 5; i++) zweig(g, [(i - 2) * 0.03, TISCH + 0.02, AZ - 0.06], [(i - 2) * 0.5, 0.75 - Math.abs(i - 2) * 0.22, 0.12], 0.24, r);
+  g.at(0.02, TISCH, AZ + 0.06, 0.25, () => schnitzziege(g));
+  // Strohstern, gemalte Sterne
+  for (let i = 0; i < 4; i++) g.box(0.3, 0.028, 0.012, 0, 1.17, NI.z0 + 0.05 + i * 0.004, 0xffe3a0, { rz: (i * Math.PI) / 4, glow: 1.6 });
+  for (let i = 0; i < 16; i++) {
+    const a = ((1 + (i * 5) % 7) / 8) * Math.PI, q = 0.985, d: V3 = [Math.cos(a), -Math.sin(a), 0];
+    scheibe(g, 0.017 + (i % 3) * 0.005, -Math.cos(a) * NB * q, NI.y1 + Math.sin(a) * (NI.top - NI.y1) * q, 0.62 + i * 0.095, 0xf0c860, { ry: Math.atan2(d[0], d[2]), rx: -Math.asin(d[1]), rz: i }, 5);
+  }
+  // Votivbilder: einmal Lawine, einmal Beinbruch, dreimal Ziege. Alle gut ausgegangen.
+  for (const [i, [s, z, y]] of ([[-1, 0.95, 0.86], [-1, 1.27, 0.9], [-1, 1.59, 0.85], [1, 1.1, 0.88], [1, 1.45, 0.87]] as const).entries()) g.at(s * (NB - 0.008), y, z, (-s * Math.PI) / 2, () => {
+    const [himmel, ding] = ([[0x7fa9cf, 0xf4f8ff], [0xd9b98a, 0xb5342f], [0x86b06a, 0xf2ece0], [0x86b06a, 0xd9a56c], [0x86b06a, 0xb4b0aa]] as const)[i]!;
+    g.box(0.22, 0.19, 0.016, 0, 0, 0, C.holzDunkel, { ...holz, rz: (i % 3 - 1) * 0.05 });
+    quads(g, [[[-0.085, 0.025, 0.012], [0.085, 0.025, 0.012], [0.085, 0.165, 0.012], [-0.085, 0.165, 0.012]]], himmel, { stuff: 'putz' });
+    scheibe(g, 0.042, 0, 0.085, 0.015, ding, { sx: 1.25 }, 7);
+    if (i > 1) scheibe(g, 0.022, 0.055, 0.12, 0.017, ding, {}, 5);
+  });
+  // Schemel, darauf ein einzelner Fäustling; nasse Tritte bis zur Mitte
+  g.box(0.24, 0.03, 0.15, 0.24, y0 + 0.15, 1.72, C.holzHell, holz); for (const s of [-1, 1]) g.box(0.03, 0.15, 0.12, 0.24 + s * 0.08, y0, 1.72, C.holz, holz);
+  g.ball(0.046, 0.23, y0 + 0.2, 1.73, 0x3f78b8, { ...stoff, sx: 1.4, sy: 0.55 }, 6); g.ball(0.02, 0.24, y0 + 0.2, 1.775, 0x3f78b8, { ...stoff, sy: 0.7 }, 5); g.cyl(0.036, 0.036, 0.04, 0.3, y0 + 0.175, 1.73, C.leinen, { ...stoff, rz: Math.PI / 2, sx: 0.6 }, 6);
+  for (let i = 0; i < 5; i++) scheibe(g, 0.036, (i % 2 ? 0.05 : -0.05), y0 + 0.0125, 2.05 - i * 0.17, 0x5e221e, { rx: -Math.PI / 2, sy: 1.7 }, 6);
+}
+
+export const kapelleRaum: Raum = {
+  plan: [{
+    box: { x0: -NB - 0.005, x1: NB + 0.005, y0: NI.y0, y1: NI.top + 0.02, z0: NI.z0, z1: NI.z1 + 0.02 },
+    lights: [
+      { kind: 'fenster', at: [0, 0.9, NI.z1], size: [0.76, 1.4], ry: Math.PI, on: (w) => kapelleOffen(w.hour) },
+      // Die beiden Kerzen brennen Tag und Nacht.
+      { kind: 'kerze', at: [-0.2, TISCH + 0.27, AZ + 0.08], power: 0.13, on: () => 1 }, { kind: 'kerze', at: [0.22, TISCH + 0.19, AZ + 0.08], power: 0.1, on: () => 1 },
+    ],
+  }],
+  fest: haut, nah: nische, bewegt: [],
+};
 
 const leaf = (s: number) => (g: Geo): void => {
   planks(g, 0.36, 1.45, s > 0 ? -0.36 : 0, 0, 0, [0x7a2f28, 0x6e2a24], { upright: true, size: 0.12, d: 0.05, snow: 0 });

@@ -1,7 +1,8 @@
 import type { Geo } from '../../../view/geo.ts';
 import { WARE, type Model } from '../../model.ts';
-import { C, DRY, fieldstones, icicles, lampAt, lantern, model, planks, snowPad, stone, turned } from './kit.ts';
-import { noise2 } from '../../../core/math.ts';
+import { zweig } from '../../einrichtung.ts';
+import { C, DRY, fieldstones, halme, icicles, lampAt, lantern, model, quads, reif, scheibe, slab, snowPad, stab, stone, turned, type Raum } from './kit.ts';
+import { TAU, makeRng, noise2 } from '../../../core/math.ts';
 
 export type AlmState = {
   /** Winkel des Rührstabs in rad */ readonly ruehren: number;
@@ -15,6 +16,8 @@ const W = 4.6, D = 2.7, F = 0.3, H = 2.35, BACK = -D / 2, FRONT = D / 2, MID = 0
 const RISE = 0.95, SPAN = D + 0.75;
 const WALL = [0x8a5c38, 0x7a5236, 0x946640, 0x6e4a30];
 const HEARTH = { x: -1.05, z: -0.1 };
+/** Feuer unter dem Kessel, 0 oder 1 */
+export const feuerzeit = (hour: number): number => (hour > 5.5 && hour < 20.5 ? 1 : 0);
 const top = F + H;
 /** Oberkante der Dachfläche, dort steht gern eine Ziege. */
 export const almDach = (z: number): number => top + RISE * (1 - Math.abs(z) / (SPAN / 2)) + 0.28;
@@ -32,10 +35,9 @@ function roof(g: Geo): void {
 function base(g: Geo): void {
   g.box(W + 0.12, 0.9, D + 0.12, 0, -0.6, 0, C.steinDunkel, { snow: 0.3 });
   g.box(W, 0.06, D, 0, F - 0.03, 0, C.holz, DRY);
-  // Rück- und Seitenwände; vorn ist die Alm aufgeschnitten
-  g.box(W, H, 0.12, 0, F, BACK + 0.06, WALL[0]!, DRY);
-  for (const s of [-1, 1]) g.box(0.12, H, D, s * (W / 2 - 0.06), F, 0, WALL[1]!, DRY);
-  g.box(0.1, H, D - 0.12, MID, F, 0, WALL[3]!, DRY);
+  // Rück- und Seitenwände; vorn ist die Alm aufgeschnitten. Die Innenhaut steht davor, sie gehört zum Raum.
+  g.box(W, H, 0.1, 0, F, BACK + 0.05, WALL[0]!, DRY);
+  for (const s of [-1, 1]) g.box(0.1, H, D, s * (W / 2 - 0.05), F, 0, WALL[1]!, DRY);
   // Giebel
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.12, 0.24, D * (1 - (i + 0.35) / 4), s * (W / 2 - 0.06), top + i * 0.21, 0, WALL[i % 2]!, DRY);
   // Pfosten und Schwelle vorn
@@ -45,12 +47,6 @@ function base(g: Geo): void {
   // Kamin über der Feuerstelle
   g.box(0.5, 1.9, 0.5, HEARTH.x, top - 0.1, -0.62, C.stein, { snow: 0.3 });
   g.box(0.64, 0.12, 0.64, HEARTH.x, top + 1.75, -0.62, C.steinDunkel);
-  // Rauchfang innen
-  g.cyl(0.24, 0.62, 0.85, HEARTH.x, top - 0.8, -0.42, 0xd8c7a6, { snow: 0, glow: 0.12 }, 4);
-  // Feuerstelle
-  g.cyl(0.52, 0.56, 0.2, HEARTH.x, F, HEARTH.z, C.steinDunkel, DRY, 12);
-  // Stroh und Raufe
-  g.box(W / 2 - MID - 0.12, 0.07, D - 0.2, (W / 2 + MID) / 2, F + 0.02, 0, C.stroh, { snow: 0, glow: 0.12 });
 }
 
 function detail(g: Geo): void {
@@ -62,8 +58,6 @@ function detail(g: Geo): void {
     for (const s of [-1, 1]) g.beam([s * (W / 2), y, BACK - 0.14], [s * (W / 2), y, FRONT + 0.1], 0.1, WALL[(i + (s > 0 ? 1 : 0)) % 4]!, { snow: 0.15 });
     g.beam([-W / 2 - 0.14, y - 0.09, BACK], [W / 2 + 0.14, y - 0.09, BACK], 0.1, WALL[(i + 2) % 4]!, { snow: 0.15 });
   }
-  planks(g, W - 0.3, H - 0.1, -W / 2 + 0.15, F + 0.03, BACK + 0.13, [0xa8713c, 0x9a6635, 0xb27a43], { size: 0.24, d: 0.03, snow: 0, glow: 0.16 });
-  for (let i = 0; i < 9; i++) g.box((W / 2 + MID) - 0.2, 0.02, 0.27, (-W / 2 + MID) / 2, F + 0.03, BACK + 0.28 + i * 0.29, [0xa8743f, 0x98683a][i % 2]!, DRY);
   // Legschindeln: freie Kanten, Latten und Steine gegen den Wind
   const a = Math.atan2(RISE, SPAN / 2);
   for (const s of [-1, 1]) {
@@ -79,72 +73,6 @@ function detail(g: Geo): void {
   icicles(g, [-W / 2 - 0.3, top - 0.06, SPAN / 2], [W / 2 + 0.3, top - 0.06, SPAN / 2], 17, 0.3, 2);
   icicles(g, [-W / 2 - 0.3, top - 0.06, -SPAN / 2], [W / 2 + 0.3, top - 0.06, -SPAN / 2], 14, 0.36, 3);
   g.at(HEARTH.x - 0.25, top + 0.75, -0.36, 0, () => fieldstones(g, 0.5, 1, 21, { size: 0.2, out: 0.03 }));
-
-  /* ------------------------------------------------ Käserei */
-  // Käseregal an der Rückwand; die Laibe sind bewegte Teile
-  for (let r = 0; r < 3; r++) g.box(1.86, 0.05, 0.42, -1.34, F + 0.57 + r * 0.46, BACK + 0.36, C.holzHell, { snow: 0, glow: 0.12 });
-  for (const x of [-2.2, -0.45]) g.box(0.07, 1.8, 0.42, x, F, BACK + 0.36, C.holzDunkel, DRY);
-  // Glut, Steinring
-  for (let i = 0; i < 11; i++) { const t = (i / 11) * Math.PI * 2; g.ball(0.11, HEARTH.x + Math.cos(t) * 0.48, F + 0.24, HEARTH.z + Math.sin(t) * 0.48, [C.stein, C.steinDunkel, C.steinWarm][i % 3]!, { snow: 0, sy: 0.8 }, 6); }
-  for (let i = 0; i < 5; i++) g.beam([HEARTH.x + Math.cos(i * 1.26) * 0.34, F + 0.22, HEARTH.z + Math.sin(i * 1.26) * 0.34], [HEARTH.x - Math.cos(i * 1.26) * 0.1, F + 0.34, HEARTH.z - Math.sin(i * 1.26) * 0.1], 0.05, 0x3c2a20, DRY);
-  // Kranpfosten
-  g.cyl(0.055, 0.065, H - 0.1, HEARTH.x - 0.86, F, 0.25, C.holzDunkel, DRY, 7);
-  // Presse rechts vorn: Bock, Spindel, Laib mit Tuch
-  g.at(-0.2, F, 0.55, 0, () => {
-    g.box(0.52, 0.42, 0.52, 0, 0, 0, C.holz, DRY);
-    for (const s of [-1, 1]) g.box(0.07, 1.05, 0.09, s * 0.22, 0.4, 0, C.holzDunkel, DRY);
-    g.box(0.58, 0.1, 0.13, 0, 1.36, 0, C.holzDunkel, DRY);
-    g.cyl(0.17, 0.17, 0.2, 0, 0.44, 0, C.leinen, DRY, 12);
-    g.cyl(0.2, 0.2, 0.05, 0, 0.64, 0, C.holzHell, DRY, 12);
-    g.cyl(0.03, 0.03, 0.85, 0, 0.68, 0, C.eisen, DRY, 6);
-    g.beam([-0.22, 1.54, 0], [0.22, 1.54, 0], 0.022, C.eisen, DRY);
-    g.beam([0.1, 0.44, 0.17], [0.16, 0.2, 0.28], 0.018, 0xf7f2e6, DRY);
-  });
-  // Milchkannen, Eimer, Salzsack aus dem Stollen
-  for (const [x, z, s] of [[-2.0, 0.95, 1], [-1.72, 1.08, 0.86]] as const) g.at(x, F, z, 0, () => {
-    turned(g, [[0.14, 0], [0.15, 0.03], [0.15, 0.3], [0.09, 0.4], [0.09, 0.47], [0.11, 0.49], [0, 0.52]], 0, 0, 0, 0xb9c2c8, DRY, 12);
-    g.torus(0.045, 0.012, 0, 0.55, 0, C.eisen, DRY);
-    g.torus(0.15, 0.014, 0, 0.29, 0, 0x8d969c, { rx: Math.PI / 2, snow: 0 });
-  }, s);
-  g.at(-1.36, F, 1.06, 0.3, () => {
-    turned(g, [[0.17, 0], [0.2, 0.1], [0.19, 0.26], [0.12, 0.36], [0.05, 0.4]], 0, 0, 0, 0xe9dcc4, DRY, 9);
-    turned(g, [[0.05, 0.38], [0.11, 0.46], [0, 0.44]], 0, 0, 0, 0xe9dcc4, DRY, 9);
-    g.torus(0.055, 0.016, 0, 0.39, 0, WARE.band, { rx: Math.PI / 2, snow: 0 });
-    g.box(0.2, 0.16, 0.015, 0, 0.12, 0.2, WARE.salz, { snow: 0, glow: 0.15 });
-    for (let i = 0; i < 6; i++) g.box(0.05, 0.05, 0.05, 0.16 + (i % 3) * 0.07, 0, 0.16 + Math.floor(i / 3) * 0.08, WARE.salz, { snow: 0, glow: 0.2, ry: i });
-  });
-  // Käseharfe, Kellen und Kuhglocken an der Trennwand
-  g.at(MID - 0.07, F + 1.15, -0.5, -Math.PI / 2, () => {
-    g.beam([-0.14, 0, 0], [-0.14, 0.6, 0], 0.014, C.eisen, DRY); g.beam([0.14, 0, 0], [0.14, 0.6, 0], 0.014, C.eisen, DRY);
-    for (const y of [0, 0.6]) g.beam([-0.14, y, 0], [0.14, y, 0], 0.014, C.eisen, DRY);
-    for (let i = 1; i < 6; i++) g.beam([-0.14 + i * 0.047, 0, 0], [-0.14 + i * 0.047, 0.6, 0], 0.005, 0xb9c2c8, DRY);
-    for (let i = 0; i < 3; i++) { const x = -0.55 - i * 0.24; g.beam([x, 0.55, 0], [x, 0.12, 0], 0.013, C.holzHell, DRY); g.ball(0.06, x, 0.08, 0.03, C.kupfer, { snow: 0, sz: 0.6 }, 7); }
-  });
-  lantern(g, -0.75, top - 0.16, 0.95, 0.9);
-
-  /* --------------------------------------------------- Stall */
-  const sx = (W / 2 + MID) / 2;
-  for (let i = 0; i < 44; i++) {
-    const x = MID + 0.2 + noise2(i * 3.7, 1) * (W / 2 - MID - 0.45), z = BACK + 0.25 + noise2(i * 2.9, 8) * (D - 0.4);
-    g.beam([x - 0.1, F + 0.1, z], [x + Math.cos(i) * 0.14, F + 0.12 + (i % 3) * 0.02, z + Math.sin(i) * 0.14], 0.012, i % 2 ? 0xe4c476 : 0xc9a24a, DRY);
-  }
-  g.at(sx, F, BACK + 0.32, 0, () => {
-    g.ball(0.3, 0, 0.98, 0, C.heu, { sx: 2.4, sy: 0.75, sz: 0.65, snow: 0 }, 8);
-    for (let i = 0; i < 30; i++) { const x = (noise2(i * 5.1, 3) - 0.5) * 1.4; g.beam([x, 0.85 + noise2(i, 6) * 0.3, 0.05], [x + (noise2(i, 9) - 0.5) * 0.3, 0.78 + noise2(i, 5) * 0.5, 0.26], 0.01, i % 2 ? 0xcdb765 : 0x93853c, DRY); }
-    for (let i = 0; i < 9; i++) g.beam([-0.76 + i * 0.19, 0.6, 0], [-0.76 + i * 0.19, 1.25, 0.3], 0.018, C.holzHell, DRY);
-    for (const [y, z] of [[0.6, 0], [1.25, 0.3]] as const) g.beam([-0.82, y, z], [0.82, y, z], 0.03, C.holzDunkel, DRY);
-    // Trog
-    g.box(1.6, 0.22, 0.05, 0, 0.12, 0.36, C.holzHell, DRY); g.box(1.6, 0.06, 0.34, 0, 0.1, 0.2, C.holz, DRY);
-  });
-  // Melkschemel und Eimer
-  g.at(1.95, F + 0.06, 0.55, 0.4, () => {
-    g.cyl(0.15, 0.15, 0.05, 0, 0.24, 0, C.holzHell, DRY, 10);
-    for (let i = 0; i < 3; i++) g.beam([Math.cos(i * 2.1) * 0.08, 0.25, Math.sin(i * 2.1) * 0.08], [Math.cos(i * 2.1) * 0.15, 0, Math.sin(i * 2.1) * 0.15], 0.02, C.holzDunkel, DRY);
-    turned(g, [[0.1, 0], [0.13, 0.22], [0.115, 0.22], [0.115, 0.19], [0, 0.19]], -0.32, 0, 0.1, 0xb9c2c8, DRY, 10);
-  });
-  // Glocken der Herde am Balken, größte zuerst
-  for (let i = 0; i < 4; i++) { const x = 0.72 + i * 0.36, s = 1.1 - i * 0.16; g.beam([x, top - 0.12, FRONT - 0.2], [x, top - 0.3, FRONT - 0.2], 0.03, WARE.band, DRY); turned(g, [[0.12 * s, -0.24 * s], [0.09 * s, -0.08 * s], [0, 0]], x, top - 0.28, FRONT - 0.2, C.messing, DRY, 9); }
-  lantern(g, 1.35, top - 0.16, 0.45, 0.9);
 
   /* --------------------------------------------------- außen */
   // Feste Hälfte des Gatters
@@ -164,6 +92,157 @@ function detail(g: Geo): void {
   stone(g, 0.9, 0.24, 0.26, 1.3, -0.06, FRONT + 0.06, C.stein);
 }
 
+/* ---------------------------------------------------------------- Innen */
+const LINKS = -W / 2 + 0.12, RECHTS = W / 2 - 0.12, HINTEN = BACK + 0.12, DECKE = top + 0.06;
+const LATERNE = { kaese: [-0.75, top - 0.16, 0.95], stall: [1.35, top - 0.16, 0.45] } as const;
+const HOLZ = { stuff: 'holz' } as const, METALL = { stuff: 'metall' } as const, STOFF = { stuff: 'stoff' } as const, STEIN = { stuff: 'stein' } as const;
+
+/** Innenhaut: Bretter an Wand, Boden und Heubodendecke; sie trägt den Raum schon von weitem. */
+function haut(g: Geo): void {
+  const bretter = { stuff: 'bretter' } as const, y = F + 0.032;
+  for (const [a, b, boden, wand] of [[LINKS, MID - 0.05, 0xa8743f, 0xa8713c], [MID + 0.05, RECHTS, 0x8a6238, 0x94653a]] as const) {
+    quads(g, [[[a, y, FRONT], [b, y, FRONT], [b, y, HINTEN], [a, y, HINTEN]]], boden, bretter);
+    quads(g, [[[a, y, HINTEN + 0.005], [b, y, HINTEN + 0.005], [b, DECKE, HINTEN + 0.005], [a, DECKE, HINTEN + 0.005]]], wand, bretter);
+    quads(g, [[[a, DECKE, HINTEN], [b, DECKE, HINTEN], [b, DECKE, FRONT], [a, DECKE, FRONT]]], 0x6e4a30, bretter);
+  }
+  quads(g, [[[LINKS, y, FRONT], [LINKS, y, HINTEN], [LINKS, DECKE, HINTEN], [LINKS, DECKE, FRONT]], [[RECHTS, y, HINTEN], [RECHTS, y, FRONT], [RECHTS, DECKE, FRONT], [RECHTS, DECKE, HINTEN]]], WALL[2]!, bretter);
+  g.box(0.1, DECKE - F, D - 0.28, MID, F, -0.03, WALL[0]!, bretter);
+  // Rauchfang, unten verrußt
+  const r = Math.SQRT2;
+  g.cyl(0.18 * r, 0.42 * r, 0.8, HEARTH.x, top - 0.74, -0.4, 0xd8c7a6, { stuff: 'putz', ry: Math.PI / 4 }, 4);
+  g.cyl(0.425 * r, 0.44 * r, 0.07, HEARTH.x, top - 0.79, -0.4, 0x3a2c24, { ...HOLZ, ry: Math.PI / 4 }, 4);
+  g.cyl(0.52, 0.56, 0.2, HEARTH.x, F, HEARTH.z, C.steinDunkel, STEIN, 12);
+  g.box(RECHTS - MID - 0.06, 0.06, D - 0.24, (RECHTS + MID + 0.05) / 2, F + 0.02, 0, 0xa98a45, STOFF);
+}
+
+/** Alois hat sieben Tage Käse eingetragen und die nächste Woche gleich mit. */
+function wochenplan(g: Geo): void {
+  g.at(-0.12, F + 1.02, HINTEN + 0.02, 0, () => {
+    g.box(0.46, 0.4, 0.02, 0, 0, 0, C.holzDunkel, HOLZ);
+    quads(g, [[[-0.2, 0.03, 0.014], [0.2, 0.03, 0.014], [0.2, 0.37, 0.014], [-0.2, 0.37, 0.014]]], 0x26302b, { stuff: 'putz' });
+    for (let i = 0; i < 14; i++) scheibe(g, 0.021, -0.162 + (i % 7) * 0.054, i < 7 ? 0.27 : 0.13, 0.018, C.kaese);
+    quads(g, [[[-0.18, 0.195, 0.017], [0.18, 0.195, 0.017], [0.18, 0.202, 0.017], [-0.18, 0.202, 0.017]]], 0xf3ead2);
+  });
+}
+
+function kaeserei(g: Geo): void {
+  // Käseregal an der Rückwand; die Laibe sind bewegte Teile
+  for (let r = 0; r < 3; r++) g.box(1.86, 0.05, 0.42, -1.34, F + 0.57 + r * 0.46, BACK + 0.36, C.holzHell, HOLZ);
+  for (const x of [-2.2, -0.45]) g.box(0.07, 1.8, 0.42, x + 0.03, F, BACK + 0.36, C.holzDunkel, HOLZ);
+  // Steinring, Scheite und die Glut, die nie ganz ausgeht
+  for (let i = 0; i < 11; i++) { const t = (i / 11) * TAU; g.ball(0.11, HEARTH.x + Math.cos(t) * 0.48, F + 0.24, HEARTH.z + Math.sin(t) * 0.48, [C.stein, C.steinDunkel, C.steinWarm][i % 3]!, { sy: 0.8 }, 6); }
+  for (let i = 0; i < 5; i++) stab(g, [HEARTH.x + Math.cos(i * 1.26) * 0.34, F + 0.22, HEARTH.z + Math.sin(i * 1.26) * 0.34], [HEARTH.x - Math.cos(i * 1.26) * 0.1, F + 0.34, HEARTH.z - Math.sin(i * 1.26) * 0.1], 0.05, 0x3c2a20, HOLZ);
+  for (let i = 0; i < 6; i++) g.box(0.07, 0.05, 0.06, HEARTH.x + Math.cos(i * 1.05 + 0.4) * 0.2, F + 0.19, HEARTH.z + Math.sin(i * 1.05 + 0.4) * 0.2, i % 2 ? 0xff7a24 : 0xc83c14, { glow: -1.1, ry: i });
+  // Kranpfosten
+  g.cyl(0.055, 0.065, H - 0.1, HEARTH.x - 0.86, F, 0.25, C.holzDunkel, HOLZ, 7);
+  // Presse rechts vorn: Bock, Spindel, Laib mit Tuch
+  g.at(-0.2, F + 0.03, 0.55, 0, () => {
+    g.box(0.52, 0.42, 0.52, 0, 0, 0, C.holz, HOLZ);
+    for (const s of [-1, 1]) g.box(0.07, 1.05, 0.09, s * 0.22, 0.4, 0, C.holzDunkel, HOLZ);
+    g.box(0.58, 0.1, 0.13, 0, 1.36, 0, C.holzDunkel, HOLZ);
+    g.cyl(0.17, 0.17, 0.2, 0, 0.44, 0, C.leinen, STOFF, 12);
+    g.cyl(0.2, 0.2, 0.05, 0, 0.64, 0, C.holzHell, HOLZ, 12);
+    g.cyl(0.03, 0.03, 0.85, 0, 0.68, 0, C.eisen, METALL, 6);
+    stab(g, [-0.22, 1.54, 0], [0.22, 1.54, 0], 0.022, C.eisen);
+    stab(g, [0.1, 0.44, 0.17], [0.16, 0.2, 0.28], 0.018, 0xf7f2e6);
+  });
+  // Milchkannen, daneben ist etwas übergeschwappt
+  for (const [x, z, s] of [[-1.95, 0.95, 1], [-1.68, 1.08, 0.86]] as const) g.at(x, F + 0.03, z, 0, () => {
+    turned(g, [[0.14, 0], [0.15, 0.03], [0.15, 0.3], [0.09, 0.4], [0.09, 0.47], [0.11, 0.49], [0, 0.52]], 0, 0, 0, 0xb9c2c8, METALL, 12);
+    reif(g, 0.045, 0.012, 0, 0.55, 0, C.eisen);
+    reif(g, 0.165, 0.014, 0, 0.29, 0, 0x8d969c, { rx: Math.PI / 2 });
+  }, s);
+  const milch = 0xfbf4df, boden = F + 0.036, flach = { rx: -Math.PI / 2 } as const;
+  scheibe(g, 0.15, -1.75, boden, 0.78, milch, { ...flach, sx: 1.3 }, 9); scheibe(g, 0.06, -1.56, boden, 0.86, milch, flach, 7);
+  // … und jemand mit Hufen ist hindurchgelaufen, zum Käse und zurück in den Stall.
+  for (const [i, [x, z]] of ([[-1.55, 0.66], [-1.32, 0.76], [-1.1, 0.7], [-0.86, 0.8], [-0.64, 0.98], [-0.42, 0.93], [-0.16, 1.1], [0.08, 1.05]] as const).entries())
+    for (const s of [-1, 1]) scheibe(g, 0.03 - i * 0.0018, x, boden + 0.001, z + s * 0.021, milch, { ...flach, sx: 1.6 }, 5);
+  // Der angeknabberte Laib liegt noch da.
+  const biss = Array.from({ length: 13 }, (_, i) => { const t = 0.75 + (i / 12) * (TAU - 1.5); return [Math.cos(t) * 0.16, Math.sin(t) * 0.16] as const; });
+  slab(g, [...biss, [0.075, -0.05], [0.045, 0], [0.085, 0.045]], 0.1, -0.68, F + 0.035, 1.12, 0xf0bb52, { rx: -Math.PI / 2, ry: 0.5, stuff: 'putz' });
+  for (let i = 0; i < 5; i++) g.box(0.022, 0.016, 0.02, -0.52 + noise2(i, 4) * 0.16, F + 0.034, 1.05 + noise2(i, 9) * 0.16, 0xf6cf74, { ry: i });
+  // Salzsack aus dem Stollen
+  g.at(-1.36, F + 0.03, 1.1, 0.3, () => {
+    turned(g, [[0.17, 0], [0.2, 0.1], [0.19, 0.26], [0.12, 0.36], [0.05, 0.4]], 0, 0, 0, 0xe9dcc4, STOFF, 9);
+    turned(g, [[0.05, 0.38], [0.11, 0.46], [0, 0.44]], 0, 0, 0, 0xe9dcc4, STOFF, 9);
+    reif(g, 0.055, 0.016, 0, 0.39, 0, WARE.band, { rx: Math.PI / 2 });
+    g.box(0.2, 0.16, 0.015, 0, 0.12, 0.2, WARE.salz);
+    for (let i = 0; i < 6; i++) g.box(0.05, 0.05, 0.05, 0.16 + (i % 3) * 0.07, 0, 0.16 + Math.floor(i / 3) * 0.08, WARE.salz, { ry: i });
+  });
+  // Käseharfe und Kellen an der Trennwand
+  g.at(MID - 0.07, F + 1.15, -0.5, -Math.PI / 2, () => {
+    for (const s of [-1, 1]) { stab(g, [s * 0.14, 0, 0], [s * 0.14, 0.6, 0], 0.014, C.eisen); stab(g, [-0.14, 0.3 + s * 0.3, 0], [0.14, 0.3 + s * 0.3, 0], 0.014, C.eisen); }
+    for (let i = 1; i < 6; i++) stab(g, [-0.14 + i * 0.047, 0, 0], [-0.14 + i * 0.047, 0.6, 0], 0.005, 0xb9c2c8);
+    for (let i = 0; i < 3; i++) { const x = -0.55 - i * 0.24; stab(g, [x, 0.55, 0], [x, 0.12, 0], 0.013, C.holzHell); g.ball(0.06, x, 0.08, 0.03, C.kupfer, { ...METALL, sz: 0.6 }, 7); }
+  });
+  // Schürze und Hut am Haken: Alois ist nur kurz draußen.
+  g.at(LINKS + 0.02, F + 0.95, 0.72, Math.PI / 2, () => {
+    slab(g, [[-0.17, 0], [0.17, 0], [0.15, 0.42], [0.07, 0.62], [-0.07, 0.62], [-0.15, 0.42]], 0.03, 0, 0, 0, C.leinen, STOFF);
+    g.box(0.16, 0.13, 0.012, 0.02, 0.2, 0.034, 0xdccdae, STOFF);
+    stab(g, [-0.06, 0.61, 0.02], [0, 0.76, 0.02], 0.009, C.leinen); stab(g, [0.06, 0.61, 0.02], [0, 0.76, 0.02], 0.009, C.leinen);
+    turned(g, [[0.17, 0], [0.1, 0.015], [0.085, 0.11], [0, 0.12]], 0, 0.84, 0.02, 0x4f5a3c, { ...STOFF, rx: Math.PI / 2 - 0.25 }, 9);
+  });
+  wochenplan(g);
+  // Tannengrün am Rauchfang
+  const r = makeRng(5);
+  for (let i = 0; i < 6; i++) zweig(g, [HEARTH.x, top - 0.52, -0.02], [(i - 2.5) * 0.5, -0.5 + Math.abs(i - 2.5) * 0.18, 0.12], 0.24, r);
+  g.box(0.1, 0.05, 0.05, HEARTH.x, top - 0.55, 0.02, WARE.band, STOFF);
+  lantern(g, ...LATERNE.kaese, 0.9);
+}
+
+function stall(g: Geo): void {
+  const sx = (W / 2 + MID) / 2;
+  for (let i = 0; i < 17; i++) halme(g, MID + 0.3 + noise2(i * 3.7, 1) * (W / 2 - MID - 0.75), F + 0.075, HINTEN + 0.25 + noise2(i * 2.9, 8) * (D - 0.65), 0.5, [0xe4c476, 0xd9b45c, 0xc9a24a][i % 3]!, { ry: i * 1.3 });
+  g.at(sx, F, BACK + 0.32, 0, () => {
+    // Heu in der Raufe, es quillt zwischen den Sprossen heraus
+    for (const [x, y, k] of [[-0.36, 0.93, 1], [0.3, 0.98, 1.1], [0, 0.86, 0.95]] as const) g.ball(0.3 * k, x, y, 0, C.heu, { ...STOFF, sx: 1.35, sy: 0.72, sz: 0.6 }, 7);
+    for (let i = 0; i < 9; i++) halme(g, -0.62 + i * 0.155, 0.84 + (i % 3) * 0.1, 0.14 + (i % 3) * 0.03, 0.42, i % 2 ? 0xcdb765 : 0xa8964a, { rx: 1.2, ry: (i % 3) * 0.3 - 0.3, rz: i });
+    for (let i = 0; i < 9; i++) stab(g, [-0.76 + i * 0.19, 0.6, 0.04], [-0.76 + i * 0.19, 1.25, 0.32], 0.018, C.holzHell);
+    for (const [y, z] of [[0.6, 0.04], [1.25, 0.32]] as const) g.beam([-0.82, y, z], [0.82, y, z], 0.03, C.holzDunkel, HOLZ);
+    // Trog
+    g.box(1.6, 0.22, 0.05, 0, 0.12, 0.36, C.holzHell, HOLZ); g.box(1.6, 0.06, 0.34, 0, 0.1, 0.2, C.holz, HOLZ);
+  });
+  // Melkschemel und Eimer
+  g.at(1.95, F + 0.06, 0.55, 0.4, () => {
+    g.cyl(0.15, 0.15, 0.05, 0, 0.24, 0, C.holzHell, HOLZ, 10);
+    for (let i = 0; i < 3; i++) stab(g, [Math.cos(i * 2.1) * 0.08, 0.25, Math.sin(i * 2.1) * 0.08], [Math.cos(i * 2.1) * 0.15, 0, Math.sin(i * 2.1) * 0.15], 0.02, C.holzDunkel);
+    turned(g, [[0.1, 0], [0.13, 0.22], [0.115, 0.22], [0.115, 0.19], [0, 0.19]], -0.32, 0, 0.1, 0xb9c2c8, METALL, 10);
+  });
+  // Glocken der Herde am Balken, größte zuerst
+  for (let i = 0; i < 4; i++) { const x = 0.72 + i * 0.36, s = 1.1 - i * 0.16; stab(g, [x, top - 0.12, FRONT - 0.2], [x, top - 0.3, FRONT - 0.2], 0.03, WARE.band); turned(g, [[0.12 * s, -0.24 * s], [0.09 * s, -0.08 * s], [0, 0]], x, top - 0.28, FRONT - 0.2, C.messing, METALL, 9); }
+  // Leckstein am Strick, rund geleckt; Decke für kalte Nächte
+  stab(g, [RECHTS - 0.1, F + 1.5, -0.35], [RECHTS - 0.1, F + 0.85, -0.35], 0.01, C.stroh); g.ball(0.1, RECHTS - 0.1, F + 0.78, -0.35, WARE.salz, { ...STEIN, sx: 0.7 }, 7);
+  g.box(0.03, 0.5, 0.56, RECHTS - 0.03, F + 0.95, 0.42, 0xa8362f, STOFF);
+  for (const y of [0.08, 0.4]) g.box(0.034, 0.045, 0.565, RECHTS - 0.031, F + 0.95 + y, 0.42, C.leinen, STOFF);
+  lantern(g, ...LATERNE.stall, 0.9);
+}
+
+export const almRaum: Raum = {
+  plan: [
+    {
+      box: { x0: LINKS, x1: MID - 0.05, y0: F, y1: DECKE + 0.02, z0: HINTEN, z1: FRONT },
+      lights: [
+        { kind: 'fenster', at: [-0.99, F + 1.15, FRONT], size: [2.2, 2.1], ry: Math.PI },
+        // Nachts bleibt nur die Glut.
+        { kind: 'ofen', at: [HEARTH.x, F + 0.42, HEARTH.z + 0.1], color: 0xff9c50, power: 1.15, on: (w) => 0.12 + 0.88 * feuerzeit(w.hour) },
+        { kind: 'lampe', at: [LATERNE.kaese[0], LATERNE.kaese[1] - 0.24, LATERNE.kaese[2]] },
+      ],
+    },
+    {
+      box: { x0: MID + 0.05, x1: RECHTS, y0: F, y1: DECKE + 0.02, z0: HINTEN, z1: FRONT },
+      lights: [
+        { kind: 'fenster', at: [1.24, F + 1.15, FRONT], size: [1.8, 2.1], ry: Math.PI },
+        // Im Stall hängt eine Öllaterne, die Ziegen haben also auch bei Stromausfall Licht.
+        { kind: 'kerze', at: [LATERNE.stall[0], LATERNE.stall[1] - 0.24, LATERNE.stall[2]], power: 1.1, color: 0xffb566 },
+      ],
+    },
+  ],
+  fest: haut,
+  nah: (g) => { kaeserei(g); stall(g); },
+  feuer: (w) => feuerzeit(w.hour) * (1 - w.daylight),
+  bewegt: ['kran', 'rührstab', 'feuer', ...SHELF.map((_, i) => `laib${i}`)],
+};
+
 export const alm: Model<AlmState> = model<AlmState>({
   name: 'alm',
   area: { x0: -2.7, x1: 2.75, z0: -1.8, z1: 1.88, top: 4.6 },
@@ -177,19 +256,19 @@ export const alm: Model<AlmState> = model<AlmState>({
         g.beam([0, 1.3, 0], [dx * 0.55, 1.76, dz * 0.55], 0.03, C.holzDunkel, DRY);
         g.beam([dx, 1.76, dz], [dx, 1.12, dz], 0.014, C.eisen, DRY);
         // Kupferkessel mit Milch
-        turned(g, [[0, 0.42], [0.24, 0.47], [0.38, 0.62], [0.41, 0.84], [0.44, 0.9], [0.4, 0.9], [0.385, 0.84]], dx, 0, dz, C.kupfer, { snow: 0, glow: 0.18 }, 18);
-        g.cyl(0.385, 0.385, 0.02, dx, 0.82, dz, 0xfbf4df, { snow: 0, glow: 0.25 }, 18);
+        turned(g, [[0, 0.42], [0.24, 0.47], [0.38, 0.62], [0.41, 0.84], [0.44, 0.9], [0.4, 0.9], [0.385, 0.84]], dx, 0, dz, C.kupfer, { snow: 0, stuff: 'metall' }, 18);
+        g.cyl(0.385, 0.385, 0.02, dx, 0.82, dz, 0xfbf4df, DRY, 18);
         const p = Array.from({ length: 7 }, (_, i) => { const t = (i / 6) * Math.PI; return [dx + Math.cos(t) * 0.42, 0.88 + Math.sin(t) * 0.3, dz]; });
         for (let i = 1; i < 7; i++) g.beam(p[i - 1]!, p[i]!, 0.016, C.eisen, DRY);
       },
     },
-    { name: 'rührstab', at: [HEARTH.x, F + 0.84, HEARTH.z], draw: (g) => { g.beam([0.16, -0.12, 0], [0.34, 0.72, 0.05], 0.018, C.holzHell, DRY); g.torus(0.09, 0.014, 0.17, -0.06, 0, C.holzHell, DRY); } },
+    { name: 'rührstab', at: [HEARTH.x, F + 0.84, HEARTH.z], draw: (g) => { g.beam([0.16, -0.12, 0], [0.34, 0.72, 0.05], 0.018, C.holzHell, DRY); reif(g, 0.09, 0.014, 0.17, -0.06, 0, C.holzHell); } },
     { name: 'feuer', at: [HEARTH.x, F + 0.2, HEARTH.z], draw: (g) => { for (let i = 0; i < 6; i++) { const t = i * 1.05, r = i ? 0.17 : 0; g.cone(0.1 - (i % 2) * 0.02, 0.3 - (i % 3) * 0.05, Math.cos(t) * r, 0, Math.sin(t) * r, i % 2 ? 0xffb63c : C.glut, { glow: -3, snow: 0 }, 6); } } },
     {
       name: 'gatter', at: [W / 2 - 0.18, F, FRONT - 0.08],
       draw: (g) => { for (const y of [0.18, 0.44, 0.7]) g.box(0.84, 0.09, 0.035, -0.42, y, 0, C.holzHell, { snow: 0.3 }); for (const x of [-0.06, -0.78]) g.box(0.07, 0.72, 0.05, x, 0.1, -0.03, C.holzDunkel, DRY); g.beam([-0.06, 0.2, 0.03], [-0.78, 0.74, 0.03], 0.03, C.holzDunkel, DRY); },
     },
-    ...SHELF.map(([x, y], i) => ({ name: `laib${i}`, at: [x, y, BACK + 0.38] as const, draw: (g: Geo) => { g.cyl(0.18, 0.18, 0.13, 0, 0, 0, [C.kaese, 0xd9922e, 0xf0bb52][i % 3]!, { snow: 0, glow: 0.14 }, 12); g.cyl(0.13, 0.13, 0.01, 0, 0.13, 0, 0xf6cf74, { snow: 0, glow: 0.14 }, 10); } })),
+    ...SHELF.map(([x, y], i) => ({ name: `laib${i}`, at: [x, y, BACK + 0.38] as const, draw: (g: Geo) => { g.cyl(0.18, 0.18, 0.13, 0, 0, 0, [C.kaese, 0xd9922e, 0xf0bb52][i % 3]!, { snow: 0, stuff: 'putz' }, 12); g.cyl(0.13, 0.13, 0.01, 0, 0.13, 0, 0xf6cf74, DRY, 10); } })),
   ],
   pose: (s) => ({
     kran: { ry: -0.85 * s.kessel },
@@ -198,7 +277,8 @@ export const alm: Model<AlmState> = model<AlmState>({
     gatter: { ry: -1.45 * s.gatter },
     ...Object.fromEntries(SHELF.map((_, i) => [`laib${i}`, { show: i < s.laibe }])),
   }),
-  lamps: [lampAt(HEARTH.x, 0.7, 0.3, 3.4, 0.95, C.feuer), lampAt(1.3, 2, 0.3, 3, 0.8), lampAt(0, 1.8, 2.3, 4.2, 0.6)],
+  // Nur der Schein vor der offenen Front; drinnen leuchten die Quellen des Raums.
+  lamps: [lampAt(0, 1.8, 2.3, 4.2, 0.6), lampAt(HEARTH.x, 0.7, 2, 2.6, 0.5, C.feuer)],
   signs: [
     { text: 'Alois’ Alm', w: 1.7, h: 0.36, at: [-0.9, top - 0.02, SPAN / 2 + 0.14], ry: 0, o: { bg: '#4a2f20', fg: '#f5dfa8', px: 170, lamp: 2.2 } },
     { text: 'Heute: Käse.\nMorgen: Käse.', w: 0.78, h: 0.44, at: [-W / 2 + 0.5, 0.3, FRONT + 0.36], ry: 0, o: { bg: '#26302b', fg: '#f3ead2', px: 230, lamp: 1.8 } },

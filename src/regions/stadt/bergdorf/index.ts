@@ -1,9 +1,9 @@
 import { heightAt } from '../../../world/layout.ts';
 import type { Model } from '../../model.ts';
-import { alm, almDach } from './alm.ts';
+import { alm, almDach, almRaum, feuerzeit } from './alm.ts';
 import { HANG, hang, heuschober, holzmiete } from './hang.ts';
-import { kapelle, laeuten } from './kapelle.ts';
-import type { Ground } from './kit.ts';
+import { kapelle, kapelleOffen, kapelleRaum, laeuten } from './kapelle.ts';
+import type { Ground, Raum } from './kit.ts';
 import { backofen, brunnen, hornschlitten, packstation, schlittenplatz, sonnenterrasse } from './platz.ts';
 import { FELL, type Ziege } from './ziegen.ts';
 
@@ -16,7 +16,7 @@ export { laeuten } from './kapelle.ts';
 export type Lage = { readonly hour: number; readonly time: number; /** Sekunden seit dem letzten Anläuten */ readonly glocke: number };
 export type Place = { readonly x: number; readonly y: number; readonly z: number; readonly ry: number };
 /** Ein Bauwerk an seinem Ort. `pose` ist bereits mit dem Tageslauf verbunden. */
-export type Placed = Place & { readonly model: Omit<Model<never>, 'pose'>; readonly pose: (l: Lage) => ReturnType<Model['pose']> };
+export type Placed = Place & { readonly model: Omit<Model<never>, 'pose'>; readonly pose: (l: Lage) => ReturnType<Model['pose']>; readonly raum?: Raum };
 
 const put = <S>(model: Model<S>, x: number, z: number, ry: number, state: (l: Lage) => S, y = heightAt(x, z)): Placed => ({ model, x, y, z, ry, pose: (l) => model.pose(state(l)) });
 const between = (h: number, a: number, b: number): number => (h > a && h < b ? 1 : 0);
@@ -28,8 +28,8 @@ const stadel = (x: number, y: number, z: number, ry: number): Placed => put(heus
 export const ALM = { x: 71.8, z: -20.88 } as const;
 /** Lagen in Tischkoordinaten. Alles liegt im Grundstück 53 bis 75,5 / −37 bis −19. */
 export const BERGDORF: readonly Placed[] = [
-  put(kapelle, 66.8, -25.2, 0, (l) => ({ glocke: laeuten(l.glocke), tuer: between(l.hour, 7, 20.7) })),
-  put(alm, ALM.x, ALM.z, 0, (l) => ({ ruehren: l.time * 1.9, kessel: between(l.hour, 6, 11) || between(l.hour, 16, 20) ? 0 : 1, feuer: between(l.hour, 5.5, 20.5) * (0.85 + 0.15 * Math.sin(l.time * 9)), gatter: between(l.hour, 8, 17), laibe: 7 + (Math.floor(l.time / 660) % 5) })),
+  { ...put(kapelle, 66.8, -25.2, 0, (l) => ({ glocke: laeuten(l.glocke), tuer: kapelleOffen(l.hour) })), raum: kapelleRaum },
+  { ...put(alm, ALM.x, ALM.z, 0, (l) => ({ ruehren: l.time * 1.9, kessel: between(l.hour, 6, 11) || between(l.hour, 16, 20) ? 0 : 1, feuer: feuerzeit(l.hour) * (0.85 + 0.15 * Math.sin(l.time * 9)), gatter: between(l.hour, 8, 17), laibe: 7 + (Math.floor(l.time / 660) % 5) })), raum: almRaum },
   put(brunnen, 63.5, -23.7, 0, (l) => ({ bart: 1, t: l.time })),
   put(backofen, 62.35, -29.05, 0, (l) => ({ glut: between(l.hour, 5, 19), tuer: between(l.hour, 6, 18), schieber: swing(l.time, 9), brote: Math.floor(Math.min(6, Math.max(0, (l.hour - 6) * 1.2))) })),
   put(packstation, 60.4, -24.2, -Math.PI / 2, (l) => ({ fach: [0, 1, 2, 3, 4, 5].map((i) => l.hour > 9 + i * 0.7 && l.hour < 15 + ((i * 5) % 6)), fahne: between(l.hour, 9, 20) })),

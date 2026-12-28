@@ -1,6 +1,6 @@
-import { place } from '../../place.ts';
-import type { Scene } from '../../contract.ts';
-import { ORTE, RUHE, flackern, folge, modelle, type Stand } from './index.ts';
+import { before, place } from '../../place.ts';
+import type { Draw, Scene } from '../../contract.ts';
+import { ORTE, RUHE, TURM, flackern, folge, kammerfront, kammerhaut, kammerlicht, kammerzeug, modelle, type Stand } from './index.ts';
 
 const { feuer, herd, becher, kammer, rohr } = ORTE;
 /** So nah muss man sein, um den Becher dampfen zu sehen. */
@@ -8,11 +8,15 @@ const DAMPF = 22;
 
 export const scene: Scene = {
   build: (site) => {
+    let s: Stand = RUHE, rauch = 0;
     const orte = modelle.map((m) => place(site, m.model, m.at, m.ry));
     // Das Feuer hängt an keinem Netz, ebenso wenig die Glut im Kamin.
     const licht = site.lamp({ x: feuer[0], z: feuer[2], r: 6, color: 0xff8a3c, power: 0.9, q: -1 });
     site.lamp({ x: herd[0], z: herd[2], r: 2.4, color: 0xff7a34, power: 0.35, q: -1 });
-    let s: Stand = RUHE, rauch = 0;
+    // Kammer im Turm: ein heller Raum hinter dem Fenster, von weitem wie von nahem
+    const stube = site.interior(kammerlicht(TURM, () => s)), hier = (d: Draw): Draw => stube((g) => g.at(...TURM, 0, () => d(g)));
+    hier(kammerhaut)(site.g);
+    site.near(TURM[0], TURM[2], hier(kammerzeug), { seen: before(...kammerfront(TURM)) });
     return {
       update: (w, dt, eye) => {
         const v = w.viewer, abstand = v.present ? Math.hypot(v.x - kammer[0], v.y - kammer[1], v.z - kammer[2]) : Infinity;

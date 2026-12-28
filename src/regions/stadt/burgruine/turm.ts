@@ -1,5 +1,7 @@
 import { TAU, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan } from '../../contract.ts';
+import { polster } from '../../einrichtung.ts';
 import type { Model, V3 } from '../../model.ts';
 import { DRY, F, LAGE, Netz, brocken, efeu, mauer, relief, wurf, type Loch, type Mauer, type Wand } from './kit.ts';
 import type { Stand } from './zustand.ts';
@@ -74,9 +76,17 @@ const grund = (g: Geo): void => {
   const wand = (s0: number, s1: number, y0: number, y1: number, c: number, t = 0.05): void => holz.block([K(s0, y0, t), K(s1, y0, t), K(s1, y1, t), K(s0, y1, t), K(s0, y0, 0), K(s1, y0, 0), K(s1, y1, 0), K(s0, y1, 0)], c);
   const bretter = 15;
   for (let i = 0; i < bretter; i++) {
-    const s0 = -BREIT / 2 + (BREIT * i) / bretter + 0.008, s1 = s0 + BREIT / bretter - 0.016, sm = (s0 + s1) / 2, c = [F.brett, F.brettHell, 0x80593a, 0x9b7048][Math.floor(wurf(i, 77) * 4)]!;
+    const s0 = -BREIT / 2 + (BREIT * i) / bretter + 0.005, s1 = s0 + BREIT / bretter - 0.01, sm = (s0 + s1) / 2, c = [F.brett, F.brettHell, 0x80593a, 0x9b7048][Math.floor(wurf(i, 77) * 4)]!;
     if (Math.abs(sm - KTUER.s) < KTUER.w / 2) wand(s0, s1, KTUER.h, HAUS, c);
     else if (Math.abs(sm - FENSTER.s) < FENSTER.w / 2) { wand(s0, s1, 0, FENSTER.y, c); wand(s0, s1, FENSTER.y + FENSTER.h, HAUS, c); } else wand(s0, s1, 0, HAUS, c);
+  }
+  // Hinterlegung, sonst schiene die Kammer durch jede Fuge
+  const rand = BREIT / 2 + 0.02, [f0, f1] = [FENSTER.s - FENSTER.w / 2, FENSTER.s + FENSTER.w / 2];
+  for (const [s0, s1, y0, y1] of [[-rand, f0, 0, HAUS + 0.04], [f1, rand, 0, HAUS + 0.04], [f0, f1, 0, FENSTER.y], [f0, f1, FENSTER.y + FENSTER.h, HAUS + 0.04]] as const) wand(s0, s1, y0, y1, F.brettDunkel, -0.012);
+  // Eckpfosten schließen den Spalt zur runden Mauer.
+  for (const s of [-1, 1]) {
+    const e = ([[0, 0.06], [HAUS, 0.06], [HAUS, -0.22], [0, -0.22]] as const).flatMap(([y, t]) => [K(s * (BREIT / 2 - 0.03), y, t), K(s * (BREIT / 2 + 0.12), y, t)]);
+    holz.block([0, 1, 3, 2, 6, 7, 5, 4].map((i) => e[i]!), F.brettDunkel);
   }
   wand(KTUER.s - KTUER.w / 2 - 0.06, KTUER.s + KTUER.w / 2 + 0.06, 0, KTUER.h + 0.04, 0x6f7d74, 0.03);
   for (const s of [-1, 1]) wand(FENSTER.s + s * 0.38 - 0.05, FENSTER.s + s * 0.38 + 0.05, FENSTER.y - 0.06, FENSTER.y + FENSTER.h + 0.06, F.brettHell, 0.08);
@@ -94,9 +104,9 @@ const grund = (g: Geo): void => {
   // Ofenrohr
   const rohr = K(-1.05, 0, -0.5);
   g.cyl(0.08, 0.08, 1.3, rohr[0], PODEST + 1.65, rohr[2], F.eisen, DRY, 8); g.cone(0.17, 0.13, rohr[0], PODEST + 3, rohr[2], F.eisen, {}, 8);
-  // Fensterloch, dunkel
-  const p = K(FENSTER.s, 0, 0.012);
-  g.box(FENSTER.w, FENSTER.h, 0.01, p[0], PODEST + FENSTER.y, p[2], 0x1b1a20, { ry: DREH, snow: 0 });
+  // Fensterkreuz; dahinter liegt die Kammer
+  const p = K(FENSTER.s, 0, 0.02);
+  g.box(0.03, FENSTER.h, 0.016, p[0], PODEST + FENSTER.y, p[2], F.brettDunkel, { ry: DREH, snow: 0 }); g.box(FENSTER.w, 0.03, 0.016, p[0], PODEST + FENSTER.y + FENSTER.h / 2, p[2], F.brettDunkel, { ry: DREH, snow: 0 });
   efeu(g, WAND, ranke, 330, 0.3, 21);
 };
 /** Mündung des Ofenrohrs */
@@ -138,13 +148,93 @@ const nah = (g: Geo): void => {
   for (let i = 0; i < 16; i++) { const a = 2.4 + wurf(i, 71) * 2.4, h = 0.18 + wurf(i, 72) * 0.4, p = ring(a, 2.2, KRANZ); g.cone(0.035, -h, p[0], KRANZ - 0.02, p[2], 0xcfe6f2, { snow: 0.2 }, 5); }
 };
 
+/* ---------------------------------------------------------------- Innen */
+/*
+ * Wer hier wohnt, bleibt offen. Durchs Fenster sieht man nur: Jemand ordnet gern, liest abends und deckt für zwei.
+ * Ortskoordinaten: x längs der Bretterwand, z = 0 an ihrer Innenseite, nach hinten negativ, y ab dem Podest.
+ */
+const TIEF = Math.hypot(M[0], M[1]), RUND = INNEN - 0.06, HOCH = HAUS + 0.02, WEIT = Math.acos(TIEF / RUND);
+const LAMPE: V3 = [0.12, 1.16, -0.62];
+const inKammer = (g: Geo, f: () => void): void => g.at(M[0], PODEST, M[1], DREH, f);
+/** Gebogene Rückwand, a von -1 bis 1 */
+const rueck = (a: number, y: number, vor = 0): V3 => [Math.sin(a * WEIT) * (RUND - vor), y, TIEF - Math.cos(a * WEIT) * (RUND - vor)];
+
+export const kammerlicht = (turm: V3, s: () => Stand): InteriorPlan => ({
+  at: [turm[0] + M[0], turm[1] + PODEST, turm[2] + M[1]], ry: DREH,
+  box: { x0: -1.72, x1: 1.72, y0: 0, y1: HOCH + 0.02, z0: TIEF - RUND, z1: 0 },
+  lights: [
+    { kind: 'fenster', at: [FENSTER.s, FENSTER.y + 0.33, 0], size: [FENSTER.w, FENSTER.h], ry: Math.PI, on: () => 1 - s().laden },
+    // Petroleum und Holz: Auf der Ruine gibt es kein Netz.
+    { kind: 'kerze', at: LAMPE, color: 0xffb765, power: 1, on: () => (s().licht ? 1 : 0) },
+    { kind: 'ofen', at: [-0.95, 0.4, -0.35], power: 0.5, on: () => (s().licht ? 1 : 0) },
+  ],
+});
+/** Innenhaut aus Brettern und der Vorhang, einen Spalt offen */
+export const kammerhaut = (g: Geo): void => inKammer(g, () => {
+  const n = new Netz(), boden = new Netz(), m = 10;
+  for (let i = 0; i < m; i++) {
+    const a = (i / m) * 2 - 1, b = ((i + 1) / m) * 2 - 1;
+    // `Netz` wendet Flächen vom Bezugspunkt fort, er liegt deshalb hinter der Wand.
+    n.viereck(rueck(a, 0), rueck(b, 0), rueck(b, HOCH), rueck(a, HOCH), F.brettHell, rueck((a + b) / 2, 0.8, -1));
+    const vorn = (q: number, y: number): V3 => [rueck(q, 0)[0], y, 0];
+    boden.viereck(rueck(a, 0.012), rueck(b, 0.012), vorn(b, 0.012), vorn(a, 0.012), F.brett, [0, -5, 0]);
+    boden.viereck(rueck(a, HOCH), rueck(b, HOCH), vorn(b, HOCH), vorn(a, HOCH), F.brettDunkel, [0, 9, 0]);
+  }
+  n.in(g, { stuff: 'latten' }); boden.in(g, { stuff: 'bretter' });
+  for (const s of [-1, 1]) g.box(0.16, FENSTER.h + 0.04, 0.02, FENSTER.s + s * 0.27, FENSTER.y - 0.02, -0.03, F.rot, { stuff: 'stoff', glow: 0.12, ry: s * 0.12 });
+});
+export const kammerzeug = (g: Geo): void => inKammer(g, () => {
+  const holz = { stuff: 'holz' } as const, metall = { stuff: 'metall' } as const, stoff = { stuff: 'stoff' } as const;
+  /** An die runde Wand stellen, Schauseite in den Raum */
+  const anWand = (a: number, y: number, f: () => void): void => { const [x, , z] = rueck(a, 0, 0.02); g.at(x, y, z, -a * WEIT, f); };
+  // Bett unter dem Bord, die Decke aus Streifen, das Kissen noch eingedrückt
+  anWand(0.24, 0, () => {
+    g.box(1.15, 0.3, 0.5, 0, 0, 0.3, F.brettDunkel, holz); g.box(1.1, 0.1, 0.46, 0, 0.3, 0.3, F.creme, stoff);
+    for (let i = 0; i < 6; i++) g.box(0.148, 0.03, 0.5, -0.31 + i * 0.15, 0.39, 0.31, [F.rot, F.creme, F.blau, F.senf, 0x4f7a56, F.rot][i]!, stoff);
+    polster(g, 0.24, 0.1, 0.36, -0.5, 0.39, 0.3, F.creme, { rz: -0.15 });
+  });
+  // Bord mit Gläsern, nach Größe und Farbe geordnet; eins fehlt
+  anWand(0.3, 0.6, () => {
+    g.box(1.05, 0.03, 0.17, 0, 0, 0.12, F.brettDunkel, holz);
+    for (let i = 0; i < 8; i++) if (i !== 5) { const h = 0.09 + i * 0.012; g.cyl(0.04, 0.04, h, -0.44 + i * 0.125, 0.03, 0.12, [0x7a2f28, F.rot, 0xd8703c, F.senf, 0x8aa04a, 0, 0x3f6d94, 0x5a4a86][i]!, {}, 8); g.cyl(0.043, 0.043, 0.018, -0.44 + i * 0.125, 0.03 + h, 0.12, F.eisen, metall, 8); }
+  });
+  // Karte vom Tisch, mit Nadel dort, wo die Kapelle läutet
+  anWand(0.3, 0.85, () => {
+    g.box(0.72, 0.42, 0.02, 0, 0, 0.03, F.brett, holz); g.box(0.66, 0.36, 0.012, 0, 0.03, 0.04, F.creme, { stuff: 'putz' });
+    g.box(0.34, 0.12, 0.006, -0.12, 0.08, 0.047, 0x86a06a); g.box(0.2, 0.17, 0.006, 0.2, 0.17, 0.047, 0x9fb7c9); g.box(0.6, 0.016, 0.006, 0, 0.22, 0.05, F.rot, { rz: 0.12 }); g.ball(0.022, 0.2, 0.27, 0.06, F.rot, {}, 6);
+  });
+  // Bücher am Bettende, auch sie nach der Größe
+  anWand(0.78, 0.5, () => {
+    g.box(0.5, 0.03, 0.2, 0, 0, 0.12, F.brettDunkel, holz);
+    for (let i = 0; i < 7; i++) g.box(0.05, 0.15 + i * 0.018, 0.14, -0.19 + i * 0.058, 0.03, 0.12, [F.blau, F.rot, 0x4f7a56, F.senf, 0x5a4a86, F.brett, F.rot][i]!, { rz: i === 6 ? 0.12 : 0 });
+  });
+  // Tisch am Fenster: Kanne, zwei Becher, einer unbenutzt umgedreht
+  g.box(0.86, 0.035, 0.36, FENSTER.s, 0.5, -0.27, F.brettHell, holz);
+  for (const s of [-1, 1]) g.box(0.05, 0.5, 0.3, FENSTER.s + s * 0.36, 0, -0.27, F.brettDunkel, holz);
+  g.at(FENSTER.s, 0.535, -0.27, 0, () => {
+    g.ball(0.085, -0.17, 0.075, 0.02, F.blau, { sy: 0.85 }, 9); g.ball(0.018, -0.17, 0.16, 0.02, F.senf, {}, 5); g.beam([-0.1, 0.07, 0.02], [-0.03, 0.13, 0.03], 0.014, F.blau);
+    g.cyl(0.036, 0.032, 0.075, 0.06, 0, 0.06, F.creme, {}, 8); g.cyl(0.032, 0.036, 0.075, 0.22, 0, 0.02, F.rot, {}, 8);
+    // Zapfen, die noch einzuordnen sind
+    for (let i = 0; i < 3; i++) g.cone(0.03, 0.08, 0.1 + i * 0.09, 0, -0.1, 0x6a4528, { rx: i ? 0 : 1.5 }, 6);
+  });
+  // Petroleumlampe am Haken
+  g.beam([LAMPE[0], HOCH, LAMPE[2]], [LAMPE[0], LAMPE[1] + 0.13, LAMPE[2]], 0.008, F.eisen); g.cone(0.17, 0.1, LAMPE[0], LAMPE[1] + 0.05, LAMPE[2], 0x3f5a46, metall, 12);
+  g.ball(0.055, LAMPE[0], LAMPE[1], LAMPE[2], 0xffd27a, { glow: 3, sy: 1.3 }, 8);
+  // Kanonenofen unter dem Rohr
+  g.cyl(0.17, 0.2, 0.62, -1.05, 0.05, -0.5, F.eisen, metall, 10); g.cyl(0.08, 0.08, 0.98, -1.05, 0.66, -0.5, F.eisen, metall, 8); g.box(0.16, 0.12, 0.02, -1.0, 0.24, -0.31, F.glut, { glow: 1.6, ry: 0.25 });
+  // Flickenteppich
+  for (let i = 0; i < 5; i++) g.box(0.9, 0.012, 0.09, 0.1, 0.014, -0.75 + i * 0.09, [F.blau, F.creme, F.rot, F.senf, F.blau][i]!, stoff);
+});
+/** Steht jemand so, dass er durchs Fenster schauen kann? Bezug für `before`. */
+export const kammerfront = (turm: V3): readonly [V3, number] => [[turm[0] + M[0], turm[1], turm[2] + M[1]], DREH];
+
 const laden = (g: Geo): void => {
   // Angeschlagen am rechten Rand, hängt nach links
   g.box(FENSTER.w + 0.04, FENSTER.h + 0.02, 0.035, -(FENSTER.w + 0.04) / 2, 0, 0, 0x5f7480, { snow: 0.05 });
   for (const y of [0.1, 0.5]) g.box(FENSTER.w, 0.05, 0.02, -(FENSTER.w + 0.04) / 2, y, 0.025, F.brettHell, DRY);
   g.cyl(0.05, 0.05, 0.01, -(FENSTER.w + 0.04) / 2, 0.31, 0.02, F.russ, { rx: Math.PI / 2, snow: 0 }, 10);
 };
-const scharnier = K(FENSTER.s + FENSTER.w / 2 + 0.02, FENSTER.y - 0.01, 0.115), scheibe = K(FENSTER.s, FENSTER.y, 0.03);
+const scharnier = K(FENSTER.s + FENSTER.w / 2 + 0.02, FENSTER.y - 0.01, 0.115);
 
 export const bergfried: Model<Stand> = {
   name: 'bergfried',
@@ -152,14 +242,8 @@ export const bergfried: Model<Stand> = {
   base: grund, detail: nah,
   parts: [
     { name: 'laden', at: scharnier, draw: laden },
-    { name: 'licht', at: scheibe, draw: (g) => {
-      g.box(FENSTER.w, FENSTER.h, 0.012, 0, 0, 0, F.warm, { glow: -2.6, snow: 0 });
-      g.box(0.03, FENSTER.h, 0.016, 0, 0, 0.004, F.brettDunkel, DRY); g.box(FENSTER.w, 0.03, 0.016, 0, FENSTER.h / 2, 0.004, F.brettDunkel, DRY);
-      // Vorhang, einen Spalt offen
-      for (const s of [-1, 1]) g.box(0.17, FENSTER.h, 0.016, s * 0.25, 0, 0.008, F.rot, { glow: -0.7, snow: 0 });
-    } },
   ],
   // Offen steht der Laden fast ganz an der Wand.
-  pose: (s) => ({ laden: { ry: DREH + (1 - s.laden) * 2.7 }, licht: { ry: DREH, show: s.licht } }),
+  pose: (s) => ({ laden: { ry: DREH + (1 - s.laden) * 2.7 } }),
   lamps: [], windows: [], signs: [], smokes: [],
 };

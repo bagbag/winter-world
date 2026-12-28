@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
 import { matStatic } from '../../../view/material.ts';
+import type { Draw } from '../../contract.ts';
 import { setPose, type Model, type Pose } from '../../model.ts';
 import { DRY, model, turned } from './kit.ts';
 
@@ -103,12 +104,13 @@ export class Herde {
   private at = new THREE.Object3D();
   private limb = new THREE.Object3D();
   private tint = new THREE.Color();
-  constructor(max: number, geo: () => Geo) {
+  /** `stall` legt das Licht der Alm um ein Tier. Wer draußen steht, hat trotzdem das der Straße. */
+  constructor(max: number, geo: () => Geo, stall: (d: Draw) => Draw) {
     this.at.rotation.order = 'YXZ';
     this.at.add(this.limb);
     this.nets = ([[body, ['rumpf']], [head, ['kopf']], [tail, ['schwanz']], [leg, LEGS.map((l) => l[0])]] as const).map(([draw, names]) => {
       const g = geo();
-      draw(g);
+      stall(draw)(g);
       const mesh = new THREE.InstancedMesh(g.build(), matStatic, max * names.length);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;

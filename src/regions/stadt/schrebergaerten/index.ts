@@ -2,8 +2,8 @@ import { aushang, reisender } from './aushang.ts';
 import { bahngarten } from './bahn.ts';
 import { eisgarten } from './eis.ts';
 import { grillgarten } from './grill.ts';
-import type { Model, V3, Zeit } from './kit.ts';
-import { kohlgarten } from './kohl.ts';
+import type { Model, Raum, V3, Zeit } from './kit.ts';
+import { hedwigsLaube, kohlgarten } from './kohl.ts';
 import { vogelgarten } from './vogel.ts';
 import { wildgarten } from './wild.ts';
 import { LEER, zwergengarten } from './zwerge.ts';
@@ -13,7 +13,7 @@ import { LEER, zwergengarten } from './zwerge.ts';
  * Schauseite nach +z zum Betrachter, Pforten nach −z zum Gehweg. Stromviertel 2.
  */
 export type { Zeit } from './kit.ts';
-export type Platz = { readonly model: Model<Zeit>; readonly at: V3; readonly ry: number };
+export type Platz = { readonly model: Model<Zeit>; readonly at: V3; readonly ry: number; readonly raum?: Raum };
 
 const Z = 70.6;
 const X = { kohl: -23.5, bahn: -16.5, vogel: -9, eis: 19, zwerge: 26, grill: 33, wild: 40 } as const;
@@ -45,7 +45,7 @@ export const reisezwerg: Model<Zeit> = {
 };
 
 export const lage: readonly Platz[] = [
-  { model: kohlgarten, at: [X.kohl, 0, Z], ry: 0 },
+  { model: kohlgarten, at: [X.kohl, 0, Z], ry: 0, raum: hedwigsLaube },
   { model: bahngarten, at: [X.bahn, 0, Z], ry: 0 },
   { model: vogelgarten, at: [X.vogel, 0, Z], ry: 0 },
   { model: aushang, at: [-4.25, 0, 69.4], ry: 0 },

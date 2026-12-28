@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { makeRng, type Rng } from '../../../core/math.ts';
+import type { Draw, InteriorPlan } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 
 /** Bausteine der Gärten: Bretterwände mit Löchern, Dachflächen, Zäune, Tonne, Kompost, Zwerg. */
 
 export { WARE } from '../../model.ts';
 export type { Model, Part, Pose, V3 } from '../../model.ts';
+
+/** Was unter dem Raumlicht einer Laube liegt, in Gartenkoordinaten */
+export type Raum = { readonly plan: InteriorPlan; readonly fest: Draw; readonly nah: Draw };
 
 /** Alles Bewegte hängt nur an Weltzeit und Uhr. */
 export type Zeit = { readonly time: number; readonly day: number; readonly hour: number };
@@ -167,6 +171,8 @@ export function lights(g: Geo, a: V3, b: V3, drop: number, n: number, colors: re
 }
 
 /* ------------------------------------------------------------- Laube */
+/** Wer sein Raumlicht über `Site.interior` bekommt, zeichnet Außen- und Innenseite der Wände getrennt. Ohne Angabe beides, innen mit eigenem Schein. */
+export type Schale = 'außen' | 'innen';
 /** Öffnung in einer Bretterwand: untere und obere Kante an der Stelle x, sonst null */
 export type Hole = (x: number) => readonly [number, number] | null;
 export const rect = (x0: number, x1: number, y0: number, y1: number): Hole => (x) => (x >= x0 - 1e-4 && x <= x1 + 1e-4 ? [y0, y1] : null);
@@ -178,7 +184,7 @@ export const round = (cx: number, cy: number, r: number): Hole => (x) => {
  * Senkrechte Bretter in der xy-Ebene, Schauseite +z. Außen `color`, innen eine zweite, abends angeleuchtete Lage.
  * `top` ist die Oberkante an der Stelle x. Bretter enden genau an den Löchern.
  */
-export function boards(g: Geo, x0: number, x1: number, y0: number, top: (x: number) => number, color: number, o: { seed: number; holes?: readonly Hole[]; cuts?: readonly number[]; step?: number; inner?: number; t?: number; snow?: number }): void {
+export function boards(g: Geo, x0: number, x1: number, y0: number, top: (x: number) => number, color: number, o: { seed: number; holes?: readonly Hole[]; cuts?: readonly number[]; step?: number; inner?: number; t?: number; snow?: number; teil?: Schale }): void {
   const rng = seeded(o.seed), step = o.step ?? 0.24, t = o.t ?? 0.05, n = Math.max(1, Math.round((x1 - x0) / step));
   const xs = [...new Set([...Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), ...(o.cuts ?? [])])].sort((a, b) => a - b);
   const tones = Array.from({ length: xs.length }, () => 0.86 + rng() * 0.22), deep = Array.from({ length: xs.length }, (_, i) => (i % 2) * 0.014);
@@ -192,8 +198,8 @@ export function boards(g: Geo, x0: number, x1: number, y0: number, top: (x: numb
     for (const [la, lb, ub, ua] of spans) {
       if (ua - la < 0.01 && ub - lb < 0.01) continue;
       const p = [[a, la, z], [b, lb, z], [b, ub, z], [a, ua, z], [a, la, -t / 2], [b, lb, -t / 2], [b, ub, -t / 2], [a, ua, -t / 2]] as const;
-      hexa(g, p, c, { snow: o.snow ?? 0 }, 1);
-      hexa(g, p, tone(o.inner ?? color, 0.94 + (i % 2) * 0.08), INNEN, 2);
+      if (o.teil !== 'innen') hexa(g, p, c, { snow: o.snow ?? 0 }, 1);
+      if (o.teil !== 'außen') hexa(g, p, tone(o.inner ?? color, 0.94 + (i % 2) * 0.08), o.teil ? { snow: 0, stuff: 'latten' } : INNEN, 2);
     }
   }
 }
@@ -362,20 +368,20 @@ export type Rohbau = {
   readonly floor?: number;
 };
 /** Drei Bretterwände und Boden, vorn (+z) offen. Löcher rechnen in lokalen Koordinaten der Laube. */
-export function rohbau(g: Geo, r: Rohbau): void {
+export function rohbau(g: Geo, r: Rohbau, teil?: Schale): void {
   const { w, d } = r, y = r.floor ?? 0.14, top = r.gable ?? (() => r.side(-d / 2));
-  g.box(w + 0.12, y, d + 0.12, 0, 0, 0, tone(C.dunkel, 0.9), DRY);
-  g.box(w - 0.06, 0.03, d - 0.04, 0, y, 0.02, C.holz, { snow: 0, glow: 0.16 });
-  g.at(0, 0, -d / 2, Math.PI, () => boards(g, -w / 2, w / 2, y, (x) => top(-x), r.color, { seed: r.seed, inner: r.inner, holes: r.back?.map((h) => (x: number) => h(-x)), cuts: r.backCuts?.map((x) => -x) }));
-  for (const s of [1, -1] as const) sideBoards(g, (s * w) / 2, s, (u) => boards(g, -d / 2, d / 2, y, (q) => r.side(u(q)), r.color, { seed: r.seed + 1 + s, inner: r.inner, holes: (s > 0 ? r.right : r.left)?.map((h) => (q: number) => h(u(q))), cuts: r.sideCuts?.map(u) }));
-  for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.1, r.side((q * d) / 2) - 0.02, 0.1, (s * w) / 2, 0, (q * d) / 2, tone(r.color, 0.72), DRY);
+  if (teil !== 'innen') g.box(w + 0.12, y, d + 0.12, 0, 0, 0, tone(C.dunkel, 0.9), DRY);
+  if (teil !== 'außen') g.box(w - 0.06, 0.03, d - 0.04, 0, y, 0.02, C.holz, teil ? { snow: 0, stuff: 'bretter' } : { snow: 0, glow: 0.16 });
+  g.at(0, 0, -d / 2, Math.PI, () => boards(g, -w / 2, w / 2, y, (x) => top(-x), r.color, { seed: r.seed, inner: r.inner, holes: r.back?.map((h) => (x: number) => h(-x)), cuts: r.backCuts?.map((x) => -x), teil }));
+  for (const s of [1, -1] as const) sideBoards(g, (s * w) / 2, s, (u) => boards(g, -d / 2, d / 2, y, (q) => r.side(u(q)), r.color, { seed: r.seed + 1 + s, inner: r.inner, holes: (s > 0 ? r.right : r.left)?.map((h) => (q: number) => h(u(q))), cuts: r.sideCuts?.map(u), teil }));
+  if (teil !== 'innen') for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(0.1, r.side((q * d) / 2) - 0.02, 0.1, (s * w) / 2, 0, (q * d) / 2, tone(r.color, 0.72), DRY);
 }
-export function regal(g: Geo, x: number, y: number, z: number, w: number, d = 0.2): void {
-  g.box(w, 0.035, d, x, y, z, C.hell, { snow: 0, glow: 0.2 });
+export function regal(g: Geo, x: number, y: number, z: number, w: number, d = 0.2, o: Opt = { snow: 0, glow: 0.2 }): void {
+  g.box(w, 0.035, d, x, y, z, C.hell, o);
 }
 /** Einmachglas mit Deckel */
-export function glas(g: Geo, x: number, y: number, z: number, color: number, k = 1): void {
-  saeule(g, 0.055 * k, 0.13 * k, x, y, z, color, { snow: 0, glow: 0.25 });
+export function glas(g: Geo, x: number, y: number, z: number, color: number, k = 1, o: Opt = { snow: 0, glow: 0.25 }): void {
+  saeule(g, 0.055 * k, 0.13 * k, x, y, z, color, o);
   g.cyl(0.05 * k, 0.057 * k, 0.03 * k, x, y + 0.13 * k, z, C.rot, DRY, 6);
 }
 export function haengelampe(g: Geo, x: number, y: number, z: number, h: number, color: number): void {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { noise2 } from '../../../core/math.ts';
+import { TAU, makeRng, noise2 } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
+import type { Draw, InteriorPlan, Level } from '../../contract.ts';
 import type { LampSpot, Model, V3, WindowSpot } from '../../model.ts';
 
 /** Baukasten des Bergdorfs: Farben, Schneekissen, Bretter, Trockenmauern. */
@@ -17,6 +18,9 @@ export const STEINE = [0x8a8279, 0x7a736b, 0x9a9083, 0x857a6c, 0x6f6962] as cons
 export const model = <S>(m: Pick<Model<S>, 'name' | 'area' | 'base' | 'detail'> & Partial<Model<S>>): Model<S> => ({ parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [], ...m });
 export const lampAt = (x: number, y: number, z: number, r: number, power: number, color: number = C.warm): LampSpot => ({ x, y, z, r, color, power });
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
+
+/** Was unter dem Raumlicht liegt, in Ortskoordinaten des Bauwerks: feste Innenhaut, Einrichtung für die Nähe und die Namen der bewegten Teile darin */
+export type Raum = { readonly plan: readonly InteriorPlan[]; readonly fest: Draw; readonly nah: Draw; readonly bewegt: readonly string[]; /** Wie stark sein Feuer nach draußen scheint. Ohne Angabe immer, wenn es dunkel ist. */ readonly feuer?: Level };
 
 /** Geländehöhe relativ zum Fußpunkt, in Ortskoordinaten */
 export type Ground = (x: number, z: number) => number;
@@ -73,6 +77,45 @@ export function tris(g: Geo, p: readonly [V3, V3, V3], color: number, o: Opt = D
   const b = own(p.flat());
   g.add(b, 0, 0, 0, 1, 1, 1, color, o);
   b.dispose();
+}
+
+const STAB = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).rotateX(Math.PI / 2).toNonIndexed();
+/** Dünner Stab wie `Geo.beam`, vier Seiten ohne Deckel: ein Drittel der Dreiecke */
+export function stab(g: Geo, a: V3, b: V3, r: number, color: number, o: Opt = DRY): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
+  g.add(STAB, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, r, l, color, { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) });
+}
+const RINGE = new Map<string, THREE.BufferGeometry>();
+/** Ring wie `Geo.torus` für kleine Griffe und Reifen, mit 60 statt 216 Dreiecken */
+export function reif(g: Geo, r: number, tube: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void {
+  const key = (tube / r).toFixed(2);
+  let q = RINGE.get(key);
+  if (!q) RINGE.set(key, (q = new THREE.TorusGeometry(1, tube / r, 3, 10).toNonIndexed()));
+  g.add(q, x, y, z, r, r, r, color, o);
+}
+const SCHEIBEN = new Map<number, THREE.BufferGeometry>();
+/** Runder Aufdruck, Schauseite +z vor der Drehung */
+export function scheibe(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = DRY, seg = 6): void {
+  let q = SCHEIBEN.get(seg);
+  if (!q) SCHEIBEN.set(seg, (q = new THREE.CircleGeometry(1, seg).toNonIndexed()));
+  g.add(q, x, y, z, r, r, 1, color, o);
+}
+/** Wirre Halme auf einem Fleck von rund 1 × 1, Oberseite nach +y, zwei Dreiecke je Halm */
+let halm: THREE.BufferGeometry | undefined;
+export function halme(g: Geo, x: number, y: number, z: number, s: number, color: number, o: Opt = DRY): void {
+  if (!halm) {
+    const pos: number[] = [], col: number[] = [], r = makeRng(23);
+    for (let i = 0; i < 16; i++) {
+      const a = r() * TAU, q = Math.sqrt(r()) * 0.42, w = r() * TAU, l = r.range(0.2, 0.38), c = Math.cos(w), n = Math.sin(w), cx = Math.cos(a) * q, cz = Math.sin(a) * q, h = r() * 0.1, t = r.range(-0.12, 0.12), b = 0.016;
+      const p = (u: number, v: number): V3 => [cx + c * u * l - n * v * b, h + Math.abs(t) + u * t, cz + n * u * l + c * v * b];
+      pos.push(...p(-1, -1), ...p(1, 1), ...p(1, -1), ...p(-1, -1), ...p(-1, 1), ...p(1, 1));
+      const k = r.range(0.62, 1.25);
+      for (let j = 0; j < 18; j++) col.push(k);
+    }
+    halm = own(pos);
+    halm.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  }
+  g.add(halm, x, y, z, s, s, s, color, o);
 }
 
 /* --------------------------------------------------------------- Dächer */
