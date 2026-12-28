@@ -1,5 +1,6 @@
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
+import { THEKENTRITT } from './masse.ts';
 import { C, DRY, INNEN, WARE, becher, dreh, lagen, laterne, nase, nasen, platte, put, rohr, schicht, schneeschuh, torte, windowAt, type Model, type V3 } from './kit.ts';
 
 /**
@@ -95,6 +96,8 @@ export const huette: Model<{ /** Ausschlag des Wirtshausschildes, rad */ readonl
     });
     // Theke mit Fass, Gläserbord und der Spezialität: Schichttorte, elf Lagen
     g.box(2.7, 0.92, 0.6, 3.05, y, -1.35, C.holz, I);
+    // Trittkiste: Ohne sie sähe man von der Wirtin nur den Hut.
+    g.box(0.8, THEKENTRITT, 0.6, 3.1, y, -2.15, C.holzHell, I);
     g.box(2.9, 0.09, 0.8, 3.05, y + 0.92, -1.35, C.holzHell, I);
     for (let i = 0; i < 5; i++) g.box(0.4, 0.66, 0.04, 2 + i * 0.52, y + 0.12, -1.04, C.holzHell, I);
     torte(g, 2.35, y + 1.01, -1.35, 7, 0.27);

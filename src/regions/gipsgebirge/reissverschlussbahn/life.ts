@@ -5,7 +5,7 @@ import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { DIENST, KORB, KORB_HAENGT, at } from '../ort.ts';
 import { abfahrt, stand } from './fahrplan.ts';
-import { AMTSWEG, BAHN, FAHRERSTAND, LAGE, RUTSCHE_V, SITZE, STEIG } from './masse.ts';
+import { AMTSWEG, BAHN, FAHRERSTAND, LAGE, RUTSCHE_V, SITZE, STEIG, THEKENTRITT } from './masse.ts';
 import { amSteig, eingesetzt, gleite, haelt, mitfahren, setze, type Platz } from './mitfahren.ts';
 
 const B = (u: number, v: number): XZ => at(LAGE.bergstation, u, v), T = (u: number, v: number): XZ => at(LAGE.talstation, u, v);
@@ -117,7 +117,7 @@ const offers: readonly Offer[] = [
   { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:ofen', kind: 'essen', node: 'werkstatt', roofed: true, room: [{ at: W(2.3, -0.4), face: W(2.35, -1.4), via: [W(-0.4, 3), W(-0.4, -0.2)] }], pose: 'arbeit', notes: ['setzt die Suppe für morgen an und heizt mit alten Vorhersagen'] },
   { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:ausflug', kind: 'schauen', node: 'berg-steig', roofed: true, room: PLAETZE.map((q) => q.stand), notes: ['wartet auf die Bahn'], script: ausflug },
 
-  { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:theke', kind: 'helfen', node: 'tür:huette', roofed: true, room: [{ at: H(3.1, -2.15), face: H(3, 2), via: [...HINEIN, H(1.15, -2.15)] }], pose: 'arbeit', notes: ['schneidet die Schichttorte. Waagerecht, wie es sich gehört', 'spült den Becher, aus dem gerade getrunken wird'] },
+  { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:theke', kind: 'helfen', node: 'tür:huette', roofed: true, room: [{ at: H(3.1, -2.15), face: H(3, 2), via: [...HINEIN, H(1.15, -2.15)], lift: THEKENTRITT }], pose: 'arbeit', notes: ['schneidet die Schichttorte. Waagerecht, wie es sich gehört', 'spült den Becher, aus dem gerade getrunken wird'] },
   { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:terrassendienst', kind: 'helfen', node: 'terrasse', room: [{ at: H(-2.1, 6.4), face: H(-0.6, 6.3), via: [H(-2.1, 7.6)] }], pose: 'arbeit', hold: 'besen', notes: ['fegt die Terrasse. Die dicke Schicht bleibt liegen', 'fegt den Schnee dorthin, wo er schöner aussieht'] },
   { id: 'gipsgebirge/reissverschlussbahn:gaststube', kind: 'essen', node: 'tür:huette', roofed: true, hours: [6, 21.5], room: [...[2.1, 3.3].map((u) => ({ at: H(u, 1.03), face: H(u, 4), via: [...HINEIN, H(u, 0.4)], lift: 0.11 })), ...[-0.8, 0.3].map((u) => ({ at: H(u, 1.03), face: H(u, 4), via: [...HINEIN, H(u, 0.4)], lift: 0.11 }))], pose: 'sitz', stay: [30, 60], notes: ['isst Schichttorte von oben nach unten', 'ist bei der vierten Lage und wird langsamer'], appeal: (_, w) => (w.hour > 16 || w.weather.kind === 'schnee' ? 2 : 0.6) },
   { id: 'gipsgebirge/reissverschlussbahn:terrasse', kind: 'essen', node: 'terrasse', hours: [8, 18], room: [...[-1.1, -0.1].map((u) => ({ at: H(u, 7), face: H(u, 4), lift: 0.11 })), { at: H(-3.6, 6.3), face: H(-3.6, 4), via: [H(-3.6, 7.4)], lift: 0.11 }], pose: 'sitz', stay: [25, 50], notes: ['trinkt Kakao mit dicker Schicht', 'teilt sich die Aussicht mit der Torte'] },

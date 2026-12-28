@@ -32,5 +32,7 @@ export const LAGE = {
 /** Klecksrutsche: Mitte der Bahn als (z, Höhe), oben beginnend. Die Tritte liegen rechts auf Höhe `RUTSCHE_V`. */
 export const BAHN: readonly (readonly [z: number, y: number])[] = [[-1.1, 2.32], [-0.3, 2.2], [0.5, 1.62], [1.4, 0.92], [2.3, 0.42], [3.2, 0.2], [4.2, 0.14]];
 export const RUTSCHE_V = -1.1;
+/** Höhe der Kiste hinter der Theke der Schutzhütte */
+export const THEKENTRITT = 0.36;
 /** Laternen am Platz */
 export const LEUCHTEN: readonly (readonly [x: number, z: number])[] = [[25.4, -127], [35.5, -126], [32, -138], [25.5, -139]];
