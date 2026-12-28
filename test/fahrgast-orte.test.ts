@@ -45,6 +45,24 @@ test('Reißverschlussbahn: hinauf und wieder hinunter, der Platzwechsel liegt im
   assert.deepEqual(halts, ['Talstation', 'unterwegs', 'Bergstation', 'unterwegs', 'Talstation']);
   assert.ok(dunkel > 0);
 });
+test('Reißverschlussbahn bei ruhiger Bewegung: Der Blick bleibt auf der Strecke', () => {
+  const w = new World(), a: Eye = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 }, b = { ...a };
+  const ruhig = zipfahrt(() => true), bewegt = zipfahrt(() => false);
+  let groesste = 0;
+  for (w.hour = 11; w.hour < 12.2; tick(w)) {
+    ruhig(w, a);
+    bewegt(w, b);
+    const off = Math.abs(Math.atan2(Math.sin(a.heading - b.heading), Math.cos(a.heading - b.heading)));
+    groesste = Math.max(groesste, off);
+    if (a.stop!.here) continue;
+    // In Fahrtrichtung, auch oben
+    const x = a.x, z = a.z;
+    tick(w);
+    ruhig(w, a);
+    if (Math.hypot(a.x - x, a.z - z) > 0.02) assert.ok(Math.sin(a.heading) * (a.x - x) + Math.cos(a.heading) * (a.z - z) > 0, `rückwärts um ${w.hour.toFixed(2)}`);
+  }
+  assert.ok(groesste > 1);
+});
 test('Gondel: vom Tal ohne Sprung bis auf den Gipfel, dort steigt man aus', () => {
   const w = new World();
   w.hour = 11;

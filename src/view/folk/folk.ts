@@ -358,6 +358,13 @@ export class FolkView {
     }
     this.bones.value.needsUpdate = true;
   }
+  /** Kopf einer Figur im letzten Bild, gebaut in Ruhelage wie alles, was am Kopf hängt. false: Sie ist nicht zu sehen. */
+  kopf(f: Folk, out: THREE.Matrix4): boolean {
+    const t = this.tracks.get(f);
+    if (!t?.posed || t.seen !== this.frame) return false;
+    out.copy(lay(t.grip.head)).premultiply(BASE.compose(P.set(f.x, f.y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.setScalar(f.size * f.alpha)));
+    return true;
+  }
   private hide(key: object): void {
     const t = this.tracks.get(key);
     if (t) this.mesh.setVisibleAt(t.inst, false);
@@ -471,7 +478,8 @@ export class FolkView {
     else if (it.on === 'boden') W.identity();
     else {
       const swing = hold === 'eimer' || hold === 'gießkanne' ? 0 : t.now[J.item]!;
-      W.compose(P.set(g.r[0]!, g.r[1]!, g.r[2]!), Q4.setFromEuler(E.set(swing, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
+      const h = t.act === 'handrechts' ? g.l : g.r;
+      W.compose(P.set(h[0]!, h[1]!, h[2]!), Q4.setFromEuler(E.set(swing, g.yaw, 0, 'YXZ')), S.set(1, 1, 1));
     }
     this.items.put(hold, W.premultiply(base));
   }

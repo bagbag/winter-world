@@ -217,7 +217,7 @@ function holding(o: Out, c: Ctx, act: string): void {
   switch (c.hold) {
     case '': case 'wurst': case 'ski': return;
     case 'laterne':
-      hand(o, true, 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
+      hand(o, act !== 'handrechts', 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
       return;
     case 'becher': case 'glas': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': case 'brot': {
       const drink = c.hold === 'becher' || c.hold === 'glas', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
@@ -553,6 +553,35 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
         hand(o, false, 0.05, 0.55 + q * 0.012, 0.19, 1, 0.35);
         hand(o, true, 0.08, 0.6 + q * 0.012, 0.18, 1, 0.35);
       }
+      break;
+    }
+    case 'zielt':
+      // Beide Augen fest zu, die Zunge zwischen den Lippen: sehr gründlich gezielt.
+      stand(o, c, false);
+      set(o, { eyes: 0, brow: -0.01, frown: 0.3, smile: 0.7, open: 0.12, nod: -0.06 + wave(c.time, 1.3) * 0.03, tilt: 0.14 + wave(c.time, 0.9) * 0.05, turn: 0.1, bend: -0.03 });
+      hand(o, false, 0.44, 0.98, 0.32, 1, 0.2);
+      hand(o, true, 0.26, 0.6, 0.2, 1, 0.2);
+      break;
+    case 'lehnt':
+      // Der Kopf ruht fast auf den Armen und geht ein wenig hin und her.
+      stand(o, c, false);
+      set(o, { bend: 0.14, nod: -0.16 + wave(c.time, 0.7) * 0.05, tilt: wave(c.time, 0.55) * 0.09, turn: wave(c.time, 0.42) * 0.1, brow: 0.008 });
+      for (const r of [false, true]) hand(o, r, 0.13, 0.7, 0.27, 1, 0.75);
+      break;
+    case 'einwink': {
+      // Feierlich wie ein Lotse: beide Arme hoch und nach hinten, im Gleichtakt.
+      stand(o, c, false);
+      const w = 0.5 - 0.5 * Math.cos(c.time * 3.4), k = smooth(0, 0.3, c.since);
+      for (const r of [false, true]) hand(o, r, lerp(0.36, 0.25, w), lerp(0.86, 1.13, w), lerp(0.2, -0.02, w), k, 0.6);
+      set(o, { turn: 0, nod: -0.14 - w * 0.06, bend: -0.05, smile: 0.2, brow: 0.012, frown: 0.12, toes: 0.16 });
+      break;
+    }
+    case 'handlinks': case 'handrechts': {
+      const links = act === 'handlinks';
+      stand(o, c, false);
+      // Fast still und zueinander gelehnt, damit die Hände beieinander bleiben.
+      set(o, { hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0, turn: (links ? 1 : -1) * (0.1 + 0.16 * smooth(-0.2, 0.6, wave(c.time, 0.5))), nod: -0.1, tilt: links ? -0.07 : 0.07, smile: 1 });
+      hand(o, !links, 0.285, 0.47, 0.06, 1, 0.1);
       break;
     }
     case 'jubel': {

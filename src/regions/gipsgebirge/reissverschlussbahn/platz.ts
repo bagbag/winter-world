@@ -11,8 +11,8 @@ const VORN: Platz = { abteil: 0, at: [0.34, STEIG + 1.27, 0.5], ry: 0 }, HINTEN:
 /** Auf diesen Punkt der Strecke vor sich schaut man, gemessen vom Schieber. */
 const VORAUS = 7, ZURUECK = -20;
 const LOOK = { side: 2.4, up: 0.6, down: 0.6 } as const;
-/** Oben öffnet sich der Blick: Auf diesem Stück der Fahrt wandert er von den Zähnen hinaus zur Stadt, an Haken vorbei. */
-const WEITE = [0.7, 0.93] as const, STADT = { x: -45, z: -60 } as const;
+/** Oben öffnet sich der Blick: Auf diesem Stück der Fahrt wandert er von den Zähnen hinaus zur Stadt. Dabei tritt man hinter Haken an die offene Seite, sonst stünde er davor. */
+const WEITE = [0.68, 0.88] as const, STADT = { x: -20, z: -60 } as const, OFFEN = [0.08, -0.5] as const;
 /** Ausgestiegen steht man am Fuß der Bahnsteigtreppe und sieht zur Station zurück. */
 const TREPPE = {
   tal: { x: 45.6, y: 8.9, z: -156.4, yaw: 1.05, pitch: 0.1, dist: 7 },
@@ -34,8 +34,9 @@ export const zipfahrt = (calm: () => boolean): Source => {
     if (vorn === soll) seit = w.time;
     let wartet = w.time - seit;
     if (wartet > BLEIBT + BLENDE || wartet < 0) vorn = soll, wartet = 0;
-    const p = imWagen(w.hour, vorn ? VORN : HINTEN), o = bahn.ort(at + ABTEIL[vorn ? 0 : 2], f.seite), ziel = bahn.ort(clamp(at + (vorn ? VORAUS : ZURUECK), 0, bahn.len), f.seite);
-    const bahnhin = Math.atan2(ziel.x - p.x, ziel.z - p.z), weit = vorn && !calm() ? smooth(WEITE[0], WEITE[1], f.weg) : 0;
+    const weit = vorn && !calm() ? smooth(WEITE[0], WEITE[1], f.weg) : 0, [u, hoch, v] = VORN.at;
+    const p = imWagen(w.hour, vorn ? { ...VORN, at: [lerp(u, OFFEN[0], weit), hoch, lerp(v, OFFEN[1], weit)] } : HINTEN), o = bahn.ort(at + ABTEIL[vorn ? 0 : 2], f.seite), ziel = bahn.ort(clamp(at + (vorn ? VORAUS : ZURUECK), 0, bahn.len), f.seite);
+    const bahnhin = Math.atan2(ziel.x - p.x, ziel.z - p.z);
     Object.assign(out, {
       x: p.x, y: p.y, z: p.z, heading: dreh(bahnhin, Math.atan2(STADT.x - p.x, STADT.z - p.z), weit),
       pitch: lerp(vorn ? o.steigung * 0.75 - 0.2 : -o.steigung * 0.6 - 0.14, -0.14, weit), seated: true, way: at, look: LOOK, veil: smooth(BLEIBT, BLEIBT + BLENDE, wartet),

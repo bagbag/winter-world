@@ -193,11 +193,11 @@ export class Session implements ViewPort {
       this.yaw = Math.max(-side, Math.min(side, this.yaw + by));
       this.nod = Math.max(-down, Math.min(up, this.nod + tilt));
     };
-    let x: number | null = null, from = 0, y = 0;
+    let x: number | null = null, from = 0, y = 0, fromY = 0;
     this.el.addEventListener('pointerdown', (e) => {
       if (!this.führt()) return;
       from = x = e.clientX;
-      y = e.clientY;
+      fromY = y = e.clientY;
       this.el.setPointerCapture(e.pointerId);
     });
     this.el.addEventListener('pointermove', (e) => {
@@ -209,6 +209,7 @@ export class Session implements ViewPort {
     });
     this.el.addEventListener('pointerup', (e) => {
       if (this.cabin() && this.m.kind === 'foto' && x !== null && Math.abs(e.clientX - from) < 7) this.focusAt(e.clientX, e.clientY);
+      if (this.m.kind === 'folge' && x !== null && Math.hypot(e.clientX - from, e.clientY - fromY) < 9) this.grüße(e.clientX, e.clientY);
       x = null;
     });
     addEventListener('keydown', (e) => {
@@ -217,6 +218,12 @@ export class Session implements ViewPort {
       e.preventDefault();
       turn(...k);
     });
+  }
+  /** In der Folge heißt ein Tipp auf jemanden nur: Er winkt zurück. Auswahl, Kamera und Ablauf bleiben. Im Halt steht auch er. */
+  private grüße(x: number, y: number): void {
+    if (this.erzähler.steht) return;
+    const { target } = this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches, true), b = target.startsWith('person:') ? this.port.body(target as PersonId) : null;
+    if (b?.kind === 'mensch') this.w.people.winkt(b.it);
   }
   private touched(): void {
     this.idle = 0;

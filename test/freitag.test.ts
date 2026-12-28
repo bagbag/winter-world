@@ -1,3 +1,4 @@
+// Rechenzeit: 20 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pose } from '../src/core/path.ts';

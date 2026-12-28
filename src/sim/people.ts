@@ -27,6 +27,10 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'hebel'
   // zeigt mit dem Daumen hinter sich; steckt mit Kopf und Schultern in etwas und sucht
   | 'daumen' | 'steckt'
+  // weist mit beiden Armen ein; gibt die linke oder die rechte Hand, die andere bleibt frei
+  | 'einwink' | 'handlinks' | 'handrechts'
+  // zielt mit geschlossenen Augen, die linke Hand am Hebel; lehnt mit beiden Armen auf einem Sims
+  | 'zielt' | 'lehnt'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'

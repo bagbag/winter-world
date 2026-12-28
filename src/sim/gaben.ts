@@ -31,6 +31,14 @@ const NEAR = 9, PASS = 2, REACH = 8, BESIDE = 1.2;
 /** So lange, gemessen in Sprüngen, steht der Sack mit den Wunschzetteln auf der Rampe. */
 export const SACK = 90;
 
+/** Was am Morgen darüber in der Zeitung steht, jeden Tag etwas anderes */
+const letters = (n: number, day: number): string => n === 1 ? 'Der Kurze Freitag brachte einen Wunschzettel in die Fabrik. Er war sehr lang.' : [
+  `Der Kurze Freitag brachte ${n} Wunschzettel in die Fabrik. Auf einem stand nur: „Wie immer, bitte.“`,
+  `Der Kurze Freitag brachte ${n} Wunschzettel in die Fabrik. Einer war an ihn selbst gerichtet, er pfiff verlegen.`,
+  `Der Kurze Freitag brachte ${n} Wunschzettel in die Fabrik. Auf dem kürzesten steht „Schnee“. Das war leicht.`,
+  `Der Kurze Freitag brachte ${n} Wunschzettel in die Fabrik. Einer ist noch vom letzten Jahr und stimmt noch immer.`,
+][day % 4]!;
+
 /** Päckchen und Wunschzettel des Kurzen Freitags: von der Rampe in den Wagen und an den Halten zu jemandem, der dort ohnehin wartet. Ist niemand da, steht das Päckchen am Bahnsteig, bis jemand kommt. */
 export class Gaben {
   readonly list: Gabe[] = [];
@@ -125,7 +133,7 @@ export class Gaben {
       if (this.deed === 0 && v.timer > 1.5) {
         this.deed = 1;
         if (f.letters) {
-          w.chronicle.log('freitag', f.letters === 1 ? 'Der Kurze Freitag brachte einen Wunschzettel in die Fabrik. Er war sehr lang.' : `Der Kurze Freitag brachte ${f.letters} Wunschzettel in die Fabrik. Auf einem stand nur: „Wie immer, bitte.“`, 4);
+          w.chronicle.log('freitag', letters(f.letters, w.day), 4);
           f.letters = 0;
           list.push({ kind: 'sack', n: 0, from: this.inside(2, [0, 1.3, 0.95]), t: 0, who: null, to: [-84.2, 1.05, 54.75] });
         }

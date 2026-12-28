@@ -52,7 +52,7 @@ export const scene: Scene = {
         rampe.pose({ wind, zeit, geladen: seit < ABWURF.nach ? z.art : FLUEGE[naechster(w)]!.art, ...(z.nummer && { seit }) });
         if (z.nummer !== nummer) {
           nummer = z.nummer;
-          Object.assign(luft.find((l) => l.art === z.art)!, { flug: planeFlug({ ...start, nach: DAECHER[z.dach], seed: nummer }), ab: z.start + ABWURF.nach });
+          Object.assign(luft.find((l) => l.art === z.art)!, { flug: z.film ? null : planeFlug({ ...start, nach: DAECHER[z.dach], seed: nummer }), ab: z.start + ABWURF.nach });
         }
         for (const { tag, nacht, flug, ab } of luft) {
           // In der Luft wächst er, damit man ihm auch von weitem nachsehen kann.

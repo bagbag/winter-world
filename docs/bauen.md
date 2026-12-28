@@ -67,6 +67,7 @@ Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, d
 - **Frist:** Jeder Weg und jedes Warten endet nach 10 Sekunden oder der eigenen `frist`. Wer nicht ankommt, wird am Ziel eingeblendet. So steht der Film nie.
 - **Aufräumen:** Belegt ein eigener `weg` einen Platz, gibt er ihn in `finally` frei. Was an einem Menschen hängt, nennt ihn in `an` und verschwindet, wenn er versetzt wird.
 - Wer an einem Fahrzeug hängt wie Elektrikerin Volta, wird von dort gerufen und lässt sich nicht führen. Herr Eilig hat `aufbruch`.
+- Die Wichtel der Geschenkefabrik sind keine Leute und kennen die Regie nicht. Nachtwache Funzel führt `workshop.führeWache` mit benannten Posten, die Spielzeuge spielen von selbst ab der Station, an der `workshop.spiel.start` sie beginnen lässt, solange `spiel.frei` aus ist. Vorbild: `folge/stopp.ts`.
 
 **Eine neue Folge** ist eine Datei in `src/folge` mit eigener `id`, `titel` und `bild` (`FolgeBild` in `contract.ts`, gezeichnet in `ui/folge-bilder.ts`). Ihre Kapitel zählen wieder ab 1, nach außen steht die Folge davor: `eilig/1.1`. Daran hängen „gesehen“ und der Ton ([audio.md](audio.md)). Die Prüfungen bekommen die Folge als letzte Angabe. **Erst wenn sie fertig ist, kommt sie in `folge/alle.ts`**, ab da steht sie in der Auswahl.
 

@@ -61,6 +61,8 @@ export class Rail {
   route: Route = 'auto';
   crossings: Crossing[] = crossingDefs.map(() => ({ closed: false, bar: 0, warn: 0, peds: 0, busy: false }));
   departures = 0;
+  /** Züge, die vor dem Übergang warten, bis dahinter Platz ist */
+  private readonly waits: readonly Set<number>[] = crossingDefs.map(() => new Set());
   zones: Zone[] = [
     { name: 'Einmündung Nord', parts: [['lake', railLake.len - 14, railLake.len], ['town', railTown.len - 14, railTown.len], ['front', 0, 7]], holder: -1 },
     { name: 'Abzweig Süd', parts: [['front', F - 3.5, F], ['lake', 0, 16], ['town', 0, 16]], holder: -1 },
@@ -179,7 +181,7 @@ export class Rail {
     let best = Infinity;
     for (const t of this.all) {
       const near = this.ahead(t, track, sTrack), stop = this.pending(t);
-      if (t.state !== 'hält' && !(stop && stop.dist < near)) best = Math.min(best, Math.max(0, near - NEAR) / t.vmax);
+      if (t.state !== 'hält' && !(stop && stop.dist < near) && !this.waits[i]!.has(t.id)) best = Math.min(best, Math.max(0, near - NEAR) / t.vmax);
     }
     return best;
   }
@@ -194,7 +196,7 @@ export class Rail {
       for (const t of all) {
         const near = this.ahead(t, def.track, def.sTrack);
         const stop = this.pending(t);
-        if (near < NEAR && !(stop && stop.dist < near && t.state !== 'abfahrbereit') && t.state !== 'hält') want = true;
+        if (near < NEAR && !(stop && stop.dist < near && t.state !== 'abfahrbereit') && t.state !== 'hält' && !this.waits[i]!.has(t.id)) want = true;
         if (this.overlaps(t, [[def.track, def.sTrack - 2.6, def.sTrack + 2.6]])) want = true;
       }
       c.closed = want;
@@ -204,9 +206,47 @@ export class Rail {
     });
   }
 
+  /** Jeder Zug voraus mit dem Weg bis vier Einheiten vor sein Ende, soweit man es sieht */
+  private *leaders(t: Train): Generator<readonly [o: Train, gap: number]> {
+    for (const o of this.all) {
+      if (o === t || (o === this.guest && !this.guest.solid)) continue;
+      for (const back of [0, o.len]) {
+        // Ist die Spitze schon auf dem Bogen, zählt nur noch das Heck.
+        if (!back && o === this.guest && o.edge === 'front' && o.s > this.guest.leaves) continue;
+        let e = o.edge, s = o.s - back;
+        if (s < 0) {
+          e = o.prev;
+          s += TRACK[e].len;
+        }
+        const d = this.ahead(t, e, s);
+        if (d > 60) continue;
+        const beside = e === 'front' && (o.kind === 'güter') !== (t.kind === 'güter') && [SIDING_W, SIDING_S].some((sd) => s > sd.from && s < sd.to);
+        if (!beside) yield [o, d - 4];
+      }
+    }
+  }
+  /** Weg, nach dem der Zug spätestens zum Stehen kommt, weil vor ihm einer hält oder auf seiner Weiche stehen bleibt. Der eigene Halt zählt nur für die, die ihm folgen. */
+  private queue(t: Train, depth = 0): number {
+    let best = Infinity;
+    if (depth > 4) return best;
+    const rest = (o: Train) => (o.state === 'fährt' ? Math.min(this.pending(o)?.dist ?? Infinity, this.queue(o, depth + 1)) : 0);
+    for (const [o, gap] of this.leaders(t)) if (gap < best) best = Math.min(best, gap + rest(o));
+    for (const z of this.zones) {
+      const o = z.holder < 0 || z.holder === t.id ? undefined : this.all.find((q) => q.id === z.holder);
+      if (o) for (const [e, a, b] of z.parts) {
+        const gap = this.ahead(t, e, a) - 1.2;
+        if (gap > 60 || gap > best) continue;
+        // So weit muss er noch, bis sein letzter Wagen die Weiche verlassen hat.
+        const front = this.ahead(o, e, b), out = o.len + (front < Infinity ? front : b - o.s - (o.edge === e ? 0 : TRACK[e].len));
+        if (rest(o) < out) best = gap;
+      }
+    }
+    return best;
+  }
+
   /** Wie weit die Zugspitze darf: Abschnitte, Vordermann, Schranken. Belegt dabei die Abschnitte in Bremsweite und gibt durchfahrene frei. */
   room(t: Train): number {
-    const p = this.pending(t), all = this.all;
+    const p = this.pending(t);
     let limit = Infinity;
     const reach = (t.v * t.v) / (2 * ACC) + 9;
     for (const z of this.zones) {
@@ -221,26 +261,15 @@ export class Rail {
       if (z.holder !== t.id || this.overlaps(t, z.parts)) continue;
       if (!z.parts.some(([e, a]) => this.ahead(t, e, a) < reach + 30)) z.holder = -1;
     }
-    for (const o of all) {
-      if (o === t || (o === this.guest && !this.guest.solid)) continue;
-      for (const back of [0, o.len]) {
-        // Ist die Spitze schon auf dem Bogen, zählt nur noch das Heck.
-        if (!back && o === this.guest && o.edge === 'front' && o.s > this.guest.leaves) continue;
-        let e = o.edge, s = o.s - back;
-        if (s < 0) {
-          e = o.prev;
-          s += TRACK[e].len;
-        }
-        const d = this.ahead(t, e, s);
-        if (d > 60) continue;
-        const beside = e === 'front' && (o.kind === 'güter') !== (t.kind === 'güter') && [SIDING_W, SIDING_S].some((sd) => s > sd.from && s < sd.to);
-        if (!beside) limit = Math.min(limit, d - 4);
-      }
-    }
+    for (const [, gap] of this.leaders(t)) limit = Math.min(limit, gap);
     crossingDefs.forEach((def, i) => {
       const d = this.ahead(t, def.track, def.sTrack - 2.8);
       const c = this.crossings[i]!;
-      if (d < 40 && !(c.closed && c.bar > 0.95 && !c.busy)) limit = Math.min(limit, d - 0.5);
+      // Wer dahinter nicht ganz Platz hätte, wartet davor und lässt die Schranke offen: Bei Stromausfall käme sonst Elektrikerin Volta nicht hinüber und alle stünden für immer.
+      const full = d < 40 && this.queue(t) < d + 5.6 + t.len;
+      if (full) this.waits[i]!.add(t.id);
+      else this.waits[i]!.delete(t.id);
+      if (d < 40 && (full || !(c.closed && c.bar > 0.95 && !c.busy))) limit = Math.min(limit, d - 0.5);
     });
     return limit;
   }

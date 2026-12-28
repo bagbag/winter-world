@@ -9,6 +9,7 @@ export type Dach = 'druckerei' | 'bibliothek' | 'schule' | 'mühle';
 export const bibliothek = perWorld('buecherkuppen/bibliothek', () => ({
   /** Letzter Start: laufende Nummer (0: noch keiner), Zeitpunkt des Auslösens, Faltung und wo er landet */
   nummer: 0, start: -Infinity, art: 'pfeil' as Faltung, dach: 'druckerei' as Dach,
+  /** Die Folge führt die Rampe: Niemand sonst startet, und den Flieger in der Luft zeichnet sie. */ film: false,
   /** −1 links unten … 1 rechts unten */ wippe: 1,
   /** Ausschlag in rad, `null`: Niemand sitzt darauf. */ schaukel: null as number | null,
 }));
@@ -17,8 +18,8 @@ export const bibliothek = perWorld('buecherkuppen/bibliothek', () => ({
 export const FLUEGE = [{ art: 'pfeil', dach: 'druckerei' }, { art: 'segler', dach: 'bibliothek' }, { art: 'gleiter', dach: 'mühle' }, { art: 'brief', dach: 'schule' }] as const satisfies readonly { readonly art: Faltung; readonly dach: Dach }[];
 /** Nummer des Flugs, der als Nächstes startet, in `FLUEGE` */
 export const naechster = (w: World): number => bibliothek(w).nummer % FLUEGE.length;
-/** Ist der Schlitten nach dem letzten Start wieder oben? */
-export const bereit = (w: World): boolean => w.time - bibliothek(w).start > SPANNEN[1] + 0.5;
+/** Ist der Schlitten nach dem letzten Start wieder oben, und darf man? */
+export const bereit = (w: World): boolean => !bibliothek(w).film && w.time - bibliothek(w).start > SPANNEN[1] + 0.5;
 /** Löst das Katapult aus. Nur wenn es `bereit` ist, sonst springt der Schlitten. */
 export function starte(w: World): void {
   const z = bibliothek(w);

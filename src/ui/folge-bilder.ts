@@ -57,6 +57,15 @@ export const KAPITELBILDER: Record<FolgeBild, string> = {
   fenster: feld('#17233f', `<path d="M14 14h68v66H14z" fill="#ffc765" ${O}/><path d="M48 14v36M14 40h68" ${N} stroke="#2f5d46" stroke-width="5"/>
     <path d="M26 66V51h13v6h17a7 7 0 0 1 7 7v2z" fill="#c43a31" ${O}/><path d="M53 57v-8" ${N} ${O}/><circle cx="34" cy="68" r="5" fill="#23201b"/><circle cx="53" cy="68" r="5" fill="#23201b"/><path d="M18 74h60" ${N} stroke="#23201b" stroke-width="3"/>
     <path d="M14 14h68v66H14z" ${N} stroke="#2f5d46" stroke-width="7"/><path d="M8 80h80v8H8z" fill="#fffdf4" ${O}/><path d="M6 6h84v9H6z" fill="#fffdf4" ${O}/>`),
+  zeichnung: feld('#b8794a', `<g transform="rotate(-4 48 50)"><path d="M8 12h80v74H8z" fill="#fffdf4" ${O}/>
+    <path d="M23 66l4-22h10l4 22z" fill="#e8742a" ${O}/><path d="M28 66v13M36 66v13M27 48l-11 7" ${N} ${O}/><circle cx="32" cy="34" r="9.500" fill="#f0c39c" ${O}/><path d="M22 30c1-11 19-11 20 0z" fill="#3f8a92" ${O}/><circle cx="28.5" cy="35" r="1.600" fill="#23201b"/><circle cx="35.5" cy="35" r="1.600" fill="#23201b"/><path d="M55 66l4-22h10l4 22z" fill="#c2256f" ${O}/><path d="M60 66v13M68 66v13M69 48l11 7" ${N} ${O}/><circle cx="64" cy="34" r="9.500" fill="#b97a50" ${O}/><path d="M54 30c1-11 19-11 20 0z" fill="#3f8a4a" ${O}/><circle cx="60.5" cy="35" r="1.600" fill="#23201b"/><circle cx="67.5" cy="35" r="1.600" fill="#23201b"/><path d="M37 48l11 9 11-9" ${N} ${O}/><circle cx="48" cy="57" r="3.500" fill="#f0c39c" ${O}/></g>`),
+  hut: feld('#5b8790', `<circle cx="48" cy="80" r="22" fill="#f0c39c" ${O}/><path d="M24 60c0-34 48-34 48 0z" fill="#23201b" ${O}/><path d="M14 60c14 7 54 7 68 0v7c-14 7-54 7-68 0z" fill="#23201b" ${O}/><path d="M25 55c12 4 34 4 46 0" ${N} stroke="#c43a31" stroke-width="5"/>
+    <g ${N} stroke="#23201b" stroke-width="3.500"><circle cx="39" cy="80" r="7"/><circle cx="57" cy="80" r="7"/></g>
+    <path d="M10 27L88 8 58 38 46 31z" fill="#fffdf4" ${O}/><path d="M46 31l42-23-37 34z" fill="#dfe7ea" ${O}/>`),
+  leuchtturm: feld('#17233f', `<path d="M58 26L96 12v34L58 36z" fill="#ffb84a" opacity=".6"/><path d="M0 82c16-6 32 5 48 0s32 5 48 0v14H0z" fill="#24487f"/><path d="M34 42h24l7 44H27z" fill="#fffdf4" ${O}/><path d="M32 54h28l2 11H30z" fill="#c43a31" ${O}/><path d="M28 76h36l1 10H27z" fill="#c43a31" ${O}/>
+    <path d="M36 24h20v18H36z" fill="#ffd98a" ${O}/><path d="M28 42h36" ${N} stroke="#23201b" stroke-width="5" stroke-linecap="round"/><path d="M32 24l14-14 14 14z" fill="#c43a31" ${O}/>`),
+  lampe: feld('#17233f', `<circle cx="48" cy="56" r="37" fill="#ffb84a" opacity=".35"/><path d="M34 26c0-20 28-20 28 0" ${N} ${O}/><path d="M34 26c0-20 28-20 28 0" ${N} stroke="#eadfc4" stroke-width="1.500"/><path d="M30 36l6-12h24l6 12z" fill="#c43a31" ${O}/><path d="M32 36h32v38H32z" fill="#ffd98a" ${O}/><path d="M27 74h42v10H27z" fill="#c43a31" ${O}/>
+    <path d="M48 44c10 10 7 22 0 22s-10-12 0-22z" fill="#e8742a" ${O}/>`),
 };
 /** Die Bilder am Schluss, dieselbe Machart */
 export const SCHLUSSBILDER = {

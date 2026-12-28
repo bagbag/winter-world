@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Papierflieger } from './papierflieger.ts';
 import { clamp, damp, smooth } from '../core/math.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
 import { blocks } from '../world/places.ts';
@@ -65,6 +66,7 @@ export class Stage {
   readonly sky: Sky;
   readonly room: Room;
   private readonly szenen = new Szenen();
+  private flieger = new Papierflieger();
   private eng: Engine;
   /** Stufe, in der die Katze gerade steht */
   private fine: Quality;
@@ -117,7 +119,7 @@ export class Stage {
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
     this.cabin = new CabinView(this.scenery.interiors);
-    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group, this.szenen.group);
+    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.flieger.mesh, this.sky.group, this.room.group, this.szenen.group);
 
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
@@ -207,6 +209,7 @@ export class Stage {
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
     this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests], quarterAt, this.eng, this.scenery.beasts);
+    this.flieger.update(w, this.figures);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
     this.szenen.update(w, this.room.calm);
     this.room.update(w, dt, this.eng.camera.position);
@@ -225,6 +228,6 @@ export class Stage {
     this.forest.select(view, this.shadow.frustum, dt);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.rolling.tracks);
-    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps]);
+    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.flieger.lamps]);
   }
 }

@@ -38,6 +38,8 @@ export const U = {
   /** Einheiten je Punkt der Fernkarte, Stärke */
   uFarInfo: { value: new THREE.Vector2(0.2, 0) },
   uPower: { value: QUARTERS.map(() => 1) },
+  /** Bühne hoch über dem Gelände: x, z, Halbmesser (0: keine), Höhe ihres Bodens. Dort zählt das Lampenlicht ab diesem Boden. */
+  uBuehne: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** 0 Tag … 1 Lampen an */
   uNight: { value: 0 },
   uDay: { value: 1 },
@@ -68,7 +70,7 @@ export const U = {
 export const GLSL_COMMON = /* glsl */ `
 uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle, uPx, uRich;
 uniform vec3 uMistCol, uHaze, uHazeCol;
-uniform vec4 uWin;
+uniform vec4 uWin, uBuehne;
 uniform sampler2D uLight, uLightNear, uHeight;
 uniform float uPower[${QUARTERS.length}];
 const vec2 HALF = vec2(${HALF_X.toFixed(1)}, ${HALF_Z.toFixed(1)});
@@ -92,10 +94,13 @@ vec3 lightAt(vec2 p){
 float groundAt(vec2 p){ return textureLod(uHeight, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0), 0.0).r; }
 vec3 lampLight(vec3 wp, vec3 n, float h){
   if (any(greaterThan(abs(wp.xz + n.xz*1.3), HALF))) return vec3(0.0);
+  // Die Karte kennt auch die Lampen unten am Boden, darum zählt sie oben nur gedämpft.
+  float stark = 1.0;
+  if (wp.y > uBuehne.w - 0.4 && distance(wp.xz, uBuehne.xy) < uBuehne.z) { h = wp.y - uBuehne.w; stark = 0.38; }
   // Unter der Erde liegt nur die Werkstatt; dort brennen eigene Lampen.
   if (h < -0.6) return wp.z > 61.0 && wp.z < 75.5 && wp.x < -60.0 ? vec3(1.0,0.74,0.46)*(0.55+0.35*max(n.z,0.0)+0.2*max(n.y,0.0)) : vec3(0.0);
   float k = exp(-max(h-1.6,0.0)*0.42);
-  return lightAt(wp.xz + n.xz*1.3) * k * (0.55 + 0.45*max(n.y,0.0) + 0.3*(1.0-abs(n.y)));
+  return lightAt(wp.xz + n.xz*1.3) * k * stark * (0.55 + 0.45*max(n.y,0.0) + 0.3*(1.0-abs(n.y)));
 }
 /** Höhe des Bildpunkts über dem Gelände; von paint gesetzt, damit niemand die Karte zweimal liest */
 float gAbove = -1e9;

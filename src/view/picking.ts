@@ -61,7 +61,8 @@ export class Picker {
       for (const at of cars) yield { ref: id, at, size: 3, own };
     }
   }
-  pick(px: number, py: number, coarse: boolean): Hit {
+  /** `leute`: nur wer lebt. Ein Haus oder Baum daneben fängt den Tipp dann nicht ab. */
+  pick(px: number, py: number, coarse: boolean, leute = false): Hit {
     let best = Infinity, hit: { ref: Ref; at: Spot; own?: string } | null = null;
     const test = (ref: Ref, at: Spot, size: number, check: boolean, own?: string) => {
       const p = this.project(at);
@@ -72,7 +73,8 @@ export class Picker {
         hit = { ref, at, own };
       }
     };
-    for (const q of this.living()) test(q.ref, q.at, q.size, true, q.own);
+    for (const q of this.living()) if (!leute || q.ref.startsWith('person:')) test(q.ref, q.at, q.size, true, q.own);
+    if (leute) return { target: (hit as { ref: Ref } | null)?.ref ?? 'boden', at: null };
     // Vom ganzen Tisch aus läutet niemand aus Versehen eine Glocke.
     const near = this.near();
     // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer etwas zum Anfassen trifft, meint nicht den Ort, dessen Mitte dahinter liegt.
