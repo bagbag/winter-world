@@ -3,13 +3,15 @@ import { pose as pathPose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { tunnels } from '../../../world/layout.ts';
-import type { Draw, Level, Scene, Site } from '../../contract.ts';
-import type { Model } from '../../model.ts';
+import type { Draw, InteriorPlan, Level, Scene, Site } from '../../contract.ts';
+import type { Model, Part } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
 import type { Lage } from '../ort.ts';
 import { KIPPE, LADEN, gleis, lore, lorenweg, schwellen, spots } from './index.ts';
 import { BACK, KAMMERTEILE, kammerFest, kammerLicht, kammerNah } from './kammer.ts';
+import { kaueFest, kaueNah, kauenlicht } from './kauenraum.ts';
 import { HOF } from './masse.ts';
+import { packFest, packNah, packlicht } from './packraum.ts';
 import { BELADEN, FRUEH, KIPPEN, KLOPFEN, LOREN, arbeitet, packt, runde, schicht, seitKlopfen } from './schicht.ts';
 
 const [X, Y, Z] = HOF;
@@ -44,6 +46,14 @@ function put<S>(site: Site, { model, lage: [x, y, z, ry] }: { readonly model: Mo
   return place(site, model, [x, y, z], ry, lit);
 }
 
+/** Vorn offener Raum in einem Bauwerk: `fest` ist von weitem zu sehen und trägt Leute, `nah` sieht nur, wer hineinschaut. Die Teile `innen` nehmen sein Licht an. */
+function mitRaum<S>(site: Site, { model, lage }: { readonly model: Model<S>; readonly lage: Lage }, plan: InteriorPlan, fest: Draw, nah: Draw, innen: readonly string[]): { readonly model: Model<S>; readonly lage: Lage } {
+  const [x, y, z, ry] = lage, at = [x, y, z] as const, licht = site.interior({ ...plan, at, ry }), hier = (draw: Draw): Draw => licht((g) => g.at(x, y, z, ry, () => draw(g)));
+  hier(fest)(site.g);
+  site.near(x, z, hier(nah), { seen: before(at, ry) });
+  return { lage, model: { ...model, parts: model.parts.map((p): Part => (innen.includes(p.name) ? { ...p, draw: licht(p.draw) } : p)) } };
+}
+
 /** Salzstollen mit Lorenhof und Verladung, dazu das Drahtfenster */
 export const scene: Scene = {
   build: (site) => {
@@ -53,8 +63,8 @@ export const scene: Scene = {
     hier(gleis)(site.g);
     site.near(X, Z, hier(schwellen));
     site.near(X, Z - 4, hier(kammerNah), { seen: before([X, Y, Z + BACK], 0) });
-    const mine = put(site, { lage, model: { ...model, parts: model.parts.map((p) => (KAMMERTEILE.has(p.name) ? { ...p, draw: kammer(p.draw) } : p)) } }), tower = put(site, spots.turm), house = put(site, spots.siebhaus, packhouse), heap = put(site, spots.haufen);
-    const crane = put(site, spots.verladung), hut = put(site, spots.kaue), window = put(site, spots.drahtfenster);
+    const mine = put(site, { lage, model: { ...model, parts: model.parts.map((p) => (KAMMERTEILE.has(p.name) ? { ...p, draw: kammer(p.draw) } : p)) } }), tower = put(site, spots.turm), house = put(site, mitRaum(site, spots.siebhaus, packlicht, packFest, packNah, ['siebe', 'mittelsieb']), packhouse), heap = put(site, spots.haufen);
+    const crane = put(site, spots.verladung), hut = put(site, mitRaum(site, spots.kaue, kauenlicht, kaueFest, kaueNah, ['helme', 'fäden', 'salome', 'salomes faden'])), window = put(site, spots.drahtfenster);
     put(site, spots.hof);
     // Die Loren fahren bis in die Kammer.
     const inside = { ...rolling, parts: rolling.parts.map((p) => ({ ...p, draw: kammer(p.draw) })) };
