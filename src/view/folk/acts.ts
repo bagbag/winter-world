@@ -546,7 +546,7 @@ export function blink(time: number, seed: number): number {
   return Math.abs(u / 0.085 - 1);
 }
 
-/** Haltung aus dem Regionsvertrag (architektur.md 6.2): Winkel statt Orte. Setzt `o` auf die gleichwertigen Gelenkwerte. */
+/** Haltung aus dem Regionsvertrag (docs/aufbau.md, „Bild“): Winkel statt Orte. Setzt `o` auf die gleichwertigen Gelenkwerte. */
 export type Swing = { lean: number; lift: number; look: number; armL: [number, number]; armR: [number, number]; legL: [number, number]; legR: [number, number] };
 export type CustomPose = (j: Swing, phase: number) => void;
 export function strikeCustom(o: Float32Array, fn: CustomPose, c: Ctx): void {

@@ -1,0 +1,528 @@
+# Geschichten und Figuren
+
+Was in dieser Welt geschieht und warum. **Heute lebt nur die Stadt.** Regionen, Kreisläufe, die zwölf Geschichten und der rote Faden sind vorgesehen und verbindlicher Rahmen für alles Neue. Was davon läuft, steht jeweils dabei. Lagen und Maße stehen nur im Quelltext (`plots.ts`, `world/table`).
+
+## Grundidee
+
+Eines Nachts hat der Erbauer den Tisch verlängert. Früher endete die Welt am Bahnhof, heute liegt dort ein Hafen. Alle tun so, als sei das normal. Die Bewohner deuten Dinge aus dem Bastelzimmer ernsthaft falsch, der Erzähler bleibt trocken. Jede Region ist aus *einem* Material gebaut und stellt *eine* Sache her, die man in der Stadt wiederfindet.
+
+Den Betrachter nennen sie das Große Auge. Der *Tischrand-Bote* erscheint um 6 Uhr und meldet nur, was wirklich geschah: ein Aufmacher und fünf Meldungen, je Thema eine.
+
+## Für Kinder
+
+Fünf Regeln, die überall gelten:
+
+1. **Erst zeigen, dann schreiben.** Jede Geschichte ist am Geschehen erkennbar, der Text ist die zweite Pointe. Wünsche, Vorhersage und Vorräte erscheinen als Bild.
+2. **Farben bleiben.** Eine Ware behält ihre Farbe vom Ursprung bis zum Ziel: Holz gelb, Band rot, Papier blau, Mehl weiß, Glas grün, Salz rosa. So kann ein Kind sie über den ganzen Tisch verfolgen.
+3. **Antippen tut etwas.** Alles Auffällige reagiert sofort mit Bewegung: Schaf hüpft, Tür geht auf, Mühle dreht schneller, Zwerg erstarrt.
+4. **Suchen macht Freude.** Es gibt den wandernden Gartenzwerg (jeden Tag woanders), 14 Bommelschafe mit verschiedenen Farben, das Bild des roten Fadens und die Frage „Wo ist Herr Eilig?“.
+5. **Nichts Gruseliges, nichts geht verloren.** Beim Stromausfall werden Kerzen angezündet und die Decke zeigt ihre Sterne. Der Drache ist von Anfang an sichtbar der Fuchs. Wal und Katze sind freundlich. Niemand verirrt sich, kein Tier leidet, jeder Hingefallene steht lachend auf.
+
+## Zeit und Entfernung
+
+Ein Welttag dauert elf Minuten, eine Weltstunde also 27,5 Sekunden (`DAY_SECONDS` in `sim/world.ts`). Zu Fuß schafft man darin gut 40 Einheiten, vom Tischmittelpunkt zum Rand bräuchte man neun Stunden. Boote sollen 4, Papierflieger 12 Einheiten je Sekunde schaffen. Daraus folgt:
+
+1. **Eine Figur lebt in einer Region.** Arbeitswege bleiben unter etwa 60 Einheiten.
+2. **Nur wenige reisen:** Tender, Swantje, Volta, Kringel, Herr Eilig, der Fuchs. Wer mitfährt, ist unsichtbar und steigt anderswo aus.
+3. **Auf Zug und Boot wartet man als Ereignis**, nie nach Uhrzeit. Der Ring ist lang, ein Zug kommt selten.
+4. **Der Betrachter darf die Uhr verstellen.** Geschichten schalten über Ereignisse mit Zeitlimit weiter, nicht über Uhrzeiten allein.
+
+## Die acht Regionen
+
+Hohes steht im Norden und in den Ecken, der Süden bleibt flach, damit man die Stadt sieht.
+
+| Region | Lage | Umriss | stellt her |
+|---|---|---|---|
+| Stadt | Mitte | Tanne, Kirche, Gipfel | Päckchen, Brot, Neuigkeiten |
+| Harzmeer | Süd | flach, ein Leuchtturm | Sand, Überfahrten |
+| Wollweiden | Südwest | drei Knäuelberge, Windmühlen | Mehl, Garn, Docht |
+| Streichholzwald | West | dichte rote Spitzen | Holz |
+| Bücherkuppen | Nordwest | treppige Buchstapel | Papier, Zeitung |
+| Gipsgebirge | Nord | hoher weißer Kamm | Salz, Wettervorhersagen |
+| Glutwinkel | Nordost | roter Schein, Thermometerturm | Glas |
+| Klemmenau | Ost | Türme, Drähte, Lämpchen | Strom |
+| Vorläufig | Südost | leere Platte, Schraubzwinge | Zukunft |
+
+**Rückgrat ist der Große Ring**, ein eigener Kreis ohne Weichen. Seine Halte: Kragenknopf, Masche, Brückenhalt, Vorläufig, Klemmenau, Glutwinkel, Oberputz, Eselsohr, Span. Es fahren der **Tellerrand-Express** (Personen) und der **Lange Samstag** (Güter). In Kragenknopf liegen Ring und Stadtgleis nebeneinander, Waren werden dort sichtbar umgeladen und Reisende steigen um. Boote gibt es nur auf dem Harzmeer, Papierflieger starten nur in Eselsohr.
+
+### Harzmeer (Süd)
+
+Die Alte Kante, an der früher die Welt aufhörte, ist jetzt Kaimauer. Man sieht ihre Schichten wie an einer Schnittkante. So bleibt die aufgeschnittene Werkstatt offen und schaut aufs Hafenbecken, Pinzette, Gärten und Schneemann stehen oben an der Kante. 
+
+- **Hafen Unterkante**: Kai, Kran, Treppe zur Stadt.
+- **Zollstockbrücke**: Der Ring überquert das Meer auf einem ausgeklappten Zollstock. Boote passen darunter hindurch.
+- **Leuchtturm Docht**, rund 20 hoch: drei gestapelte Garnrollen, oben eine Kerze.
+- **Sandbank mit Sandwinde**: Hier wird Glassand gehoben.
+- **Imbiss Zur Luftblase**.
+- **Pointe:** Das Meer ist Gießharz. Es hat eine eingeschlossene Luftblase, in der nachts Licht steht, und einen Daumenabdruck, den die Seekarten als „Wirbel, harmlos“ führen.
+
+### Wollweiden (Südwest)
+
+Hügel unter einer gestrickten Decke, das Maschenmuster ist aus der Nähe sichtbar. Ort: **Masche**.
+
+- **Die drei Mühlen** Ritsch, Ratsch und Rutsch: Flügel aus Papier-Windrädern, Tempo folgt dem Wind.
+- **Knäuelberge**: drei Garnknäuel, bis 22 hoch.
+- **Spinnerei** mit großem Spinnrad an der Fassade.
+- **Mehlsteg**: Anleger für den Lastkahn.
+- **Nadelbrücke**: zwei Stricknadeln über einen Bach.
+- **Pointe:** Die Schafe sind Bommeln. Fehlt einer Mütze der Bommel, weiß man, wo er weidet.
+
+### Streichholzwald (West)
+
+Tannen aus Flaschenbürsten, dazwischen hohe Stämme mit roten Köpfen. Offenes Feuer ist verboten. Ort: **Span**. Der vorhandene Westwald ist sein Ostrand.
+
+- **Sägewerk Span**: Stämme rollen hinein, Leisten kommen heraus.
+- **Feuerwache Schwefelhöhe**: Wachturm, Glocke, ein Eimer.
+- **Holzlager Schublade**: eine riesige Streichholzschachtel, deren Lade sich mit dem Vorrat füllt.
+- **Gasthof Zum Kalten Ofen**: Eistee, kalte Suppe, warme Decken.
+- **Umladehalle Kragenknopf**: Dach aus einem Hemdknopf.
+- **Pointe:** Jeder Baum wäre ein Streichholz. Das erklärt die Nervosität.
+
+### Bücherkuppen (Nordwest)
+
+Terrassen aus liegenden Büchern, bis 30 hoch, die Buchrücken sind die Felswände. Ort: **Eselsohr**.
+
+- **Lesebändchen-Fall**: ein blaues Lesebändchen als Wasserfall.
+- **Papiermühle** am Fuß des Falls.
+- **Druckerei des Tischrand-Boten**: Licht ab 3 Uhr.
+- **Fliegerrampe**: Startplatz der Papierflieger auf dem höchsten Stapel.
+- **Bibliothek Stille Auflage**: aufgeschlagenes Buch als Dach.
+- **Buchtunnel**: Der Zug fährt durch ein ausgehöhltes Buch.
+- **Pointe:** Auf den Buchrücken stehen Titel wie „Bäume leicht gemacht“ und „Geduld, Band 2 von 1“.
+
+### Gipsgebirge (Nord)
+
+Gips über Drahtgitter, höher und breiter als der alte Gipfel, der als südlicher Ausläufer bleibt. Ort: **Oberputz**.
+
+- **Salzstollen**: Der Förderturm ist ein Salzstreuer.
+- **Reißverschlussbahn**: Zahnradbahn, deren Trasse ein Reißverschluss ist.
+- **Wetteramt**: Messstation auf einem umgedrehten Mehlsieb.
+- **Schutzhütte Zur Dicken Schicht**.
+- **Drahtfenster**: Hier ist der Gips abgeplatzt, man sieht das Gitter.
+- **Pointe:** Der Berg ist hohl. Die Bewohner halten das für eine Theorie.
+
+### Glutwinkel (Nordost)
+
+Werkssiedlung, die nachts von innen rot leuchtet.
+
+- **Der Große Ofen**: umgedrehter Blumentopf, darin ein Teelicht so groß wie ein Haus.
+- **Thermometerturm**, rund 30 hoch: Die rote Säule zeigt das Wetter.
+- **Glasbläserei** mit offener Front.
+- **Kugelallee**: Christbaumkugeln als Laternen, in denen sich alles spiegelt.
+- **Eierkarton**: Lager für Zerbrechliches, eine Kugel pro Mulde.
+- **Pointe:** Das Teelicht brennt seit der Verlängerung. Niemand fragt laut, wie lange so etwas hält.
+
+### Klemmenau (Ost)
+
+Kraftwerksstadt aus Elektronikteilen. Kupferdrähte laufen von hier in alle Regionen.
+
+- **Umspannwerk**: Kondensatoren als Türme, bis 24 hoch.
+- **Spulenhaus**: summt und dreht sich nachts langsam.
+- **Ringelsiedlung**: Häuser aus Widerständen, die Farbringe sind Hausnummern.
+- **Schaltpult** auf dem Rahmen: Es steht dann am rechten Tischrand.
+- **Katzenwarte**: Ausguck mit Fernrohr und einer Dose Fisch.
+- **Pointe:** Das Städtchen liegt genau dort, wo die Katze ihre Pfote hinlegt. Man hat sich arrangiert.
+
+### Vorläufig (Südost)
+
+Die unfertige Ecke: rohe Platte, Bleistiftlinien, Drahtgeflecht. Sie wächst im Lauf der Welttage.
+
+- **Rathaus-Fassade**: vorn Prunk, hinten Pappe und eine Leiste.
+- **Bleistiftallee**: Straße, die nur aufgezeichnet ist. Alle halten sich an die Linien. Entlang der Allee liegen acht Bauplätze.
+- **Schraubzwinge**, rund 18 hoch: gilt als Wahrzeichen.
+- **Leimsee**: glänzt, betreten verboten, ein Stiefel steckt darin.
+- **Fähranleger**.
+- **Pointe:** Der Ort ist billig zu bauen, weil er aussehen *soll*, als wäre er nicht fertig.
+
+## Figuren
+
+Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie mit den Regionen verbindet, ist vorgesehen. Uhrzeiten sind Sollzeiten.
+
+### Stadt
+
+1. **Herr Eilig** *. Zwischen 6 und 22 Uhr zu jedem Zug, danach zurück. Verpasst alles. Entdeckt den Fernzug, der ebenfalls unpünktlich ist, und schöpft Hoffnung. Pfeiffer führt über ihn Buch.
+2. **Bäcker Krume** *. 3:24 Licht, ab 6:24 Ofen und Besen, 19 Uhr Bett. Neu: Um 15 Uhr geht er zur Kaimauer und wartet auf den Mehlkahn. Legt Zettel in die leeren Säcke, für Müllerin Wanda.
+3. **Elektrikerin Volta** *. Tee am Bauhof, bis etwas ausfällt. Telefoniert täglich mit Ohmke. Beide halten die andere für leichtsinnig.
+4. **Bahnhofsvorsteher Pfeiffer** *. Ganztags am Bahnsteig, vergleicht zwei Uhren. Seit der Verlängerung drei. Misstraut dem Fernzug, der ihn nicht grüßt.
+5. **Fremdenführerin Oda** *. 9:30–15:30 an der Pinzette. Neu: um 16 Uhr zweite Führung zur Alten Kante („Hier endete die Welt. Bitte nicht anlehnen.“).
+6. **Paketbotin Ilse** *. Ab 5:30 auf Tour. Erkennt am Papier, was in den Bücherkuppen los ist. Holt sich abends bei Krume das letzte Brötchen.
+7. **Eisangler Ansgar** *. Sitzt Tag und Nacht am See. Der Einzige, der den Wal bemerkt hat. Hat es nicht erwähnt, es fragte ja keiner.
+8. **Der Fuchs** *. 22:36 Bau, gegen Mitternacht Bratwurststand, bis 3:24 zurück. Neu: Der Bau grenzt an den Streichholzwald, seine Spuren führen in Löschkes Revier.
+9. **Astronomin Lupe** *. Sternwarte. Schläft vormittags, sonst am Rohr. Schickt ihre Beobachtungen an Agathe Letter und streitet mit Siebeck, ob das Große Auge Wetter ist.
+10. **Förster Tann** *. Morgens Futterkrippe, dann Bäume zählen (jeden Tag eine andere Zahl), nachmittags eine Fahrt mit dem Wagen, abends sieht er nach dem Feuer in der Ruine. Neu: Die Fahrt geht zum Kalten Ofen, dort trinkt er Eistee mit Löschke.
+
+### Harzmeer
+
+11. **Leuchtturmwärter Quast**. 15 Uhr wach, 16 Uhr steigt er hinauf und zündet an, bis 7 Uhr Wache auf der Galerie, dann Schlaf. Grüßt jedes Schiff einzeln, es gibt zwei. Liest die Zeitung mit einem Tag Verspätung und antwortet darauf.
+12. **Fährfrau Swantje**. 6 Uhr Unterkante, dann im Wechsel Mehlsteg, Hafen, Leuchtturm, Vorläufig. 21 Uhr Feierabend, bei leuchtendem Turm erst 24 Uhr. Fährt eine Nussschale, zieht den Mehlkahn und singt nur bei Nebel, dann aber laut. Bringt Quast Essen und Klatsch.
+13. **Hafenmeister Poller**. 6–20 Uhr am Kai, Mittag im Imbiss. Weist jedes Boot ein, auch wenn es das einzige ist. Grüßt die Pinzette, er hält sie für einen Kran, der Urlaub hat.
+
+### Wollweiden
+
+14. **Müllerin Wanda**. 5–11 Uhr Mühlen, 12 Uhr Säcke zum Mehlsteg, 15–19 Uhr Mühlen. Redet mit dem Wind, meist vorwurfsvoll. Findet Krumes Zettel und antwortet mit dem Finger im Mehlstaub.
+15. **Schäfer Zwirn**. 7–17 Uhr mit 14 Bommeln auf der Decke, abends in der Spinnerei. Zählt sie zum Einschlafen und verschläft dadurch jeden Abend sein Essen. Schläft im Schäferwagen, bewacht von Hund Fussel. Neffe von Mutter Masche.
+16. **Mutter Masche**. 8–12 Uhr Spinnerei, 13–20 Uhr auf der Bank am Deich, strickt. Misst Zeit in Reihen. Der Schal ist für jemanden, sie sagt nicht für wen.
+
+### Streichholzwald
+
+17. **Sägemeisterin Erna Span**. 6–16 Uhr Sägewerk, 17 Uhr Kalter Ofen. Riecht Holzsorten am Schritt. Liefert Skizze jedes Brett mit dem Hinweis, dass es zu kurz sei.
+18. **Brandwart Löschke**. 6–22 Uhr Schwefelhöhe, stündlich Runde mit Eimer. In Drachennächten (G4) nimmt Tann ihn im Wagen mit, dann schläft er im Forsthaus. Hat noch nie gelöscht und ist sehr gut darin. Hält den Glutwinkel für eine Provokation, schreibt Rußmann aber jede Woche.
+19. **Wirtin Kühl**. 10–23 Uhr Kalter Ofen. Serviert alles kalt und mit Wolldecke. Weiß jedes Gerücht eine Stufe schlimmer.
+20. **Umlademeister Stapel**. 5–21 Uhr Kragenknopf. Stapelt nach Farben, nicht nach Zielen. Kennt Herrn Eilig nur im Vorbeilaufen.
+
+### Bücherkuppen
+
+21. **Redakteurin Agathe Letter**. 3–6 Uhr Druckerei, Schlaf bis 11, dann Interviews an der Rampe. Druckt nur, was stimmt, oder was gut klingt. Ist auf Lupe angewiesen und bestreitet es.
+22. **Papiermüller Bütten**. 7–17 Uhr Papiermühle. Schöpft jedes Blatt einzeln und verabschiedet sich davon. Leidet, wenn aus gutem Papier ein Flieger wird.
+23. **Bruder Fußnote**. 8–20 Uhr Bibliothek. Berichtigt jeden Satz, auch eigene. Schickt Agathe täglich eine Korrektur, sie druckt die schönsten.
+24. **Fliegerkind Falz** (Kind). 8–13 Uhr Schule in der Bibliothek, 14–18 Uhr Fliegerrampe. Faltet Nachrichten und Wunschzettel zu Fliegern. Trifft fast immer das falsche Dach, so entstehen Bekanntschaften.
+
+### Gipsgebirge
+
+25. **Wetterwartin Siebeck**. 5–13 Uhr Messung, 17–20 Uhr Vorhersage. Sehr genau und fast immer daneben, weil oben jemand am Wetter dreht. Verdächtigt Lupes Großes Auge.
+26. **Steigerin Salome**. 6–14 Uhr im Stollen, 15 Uhr an der Bahn. Legt das Ohr an jede Wand. Hört seit Wochen Klopfen.
+27. **Bergbahner Haken**. 7–19 Uhr Reißverschlussbahn. Er fährt nie zweimal dieselbe Strecke, sagt er, sie gehe ja hinter ihm auf. Bringt Siebeck Suppe nach oben und schlechte Vorhersagen nach unten.
+
+### Glutwinkel
+
+28. **Glasbläserin Perle**. 14–23 Uhr Bläserei. Bläst in jede hundertste Kugel eine kleine Schneeflocke. Schickt Quast Linsen und sieht dafür nachts zum Turm.
+29. **Heizer Rußmann**. 22–6 Uhr am Ofen, 7 Uhr heißer Kakao, dann Schlaf. Spricht leise, um die Flamme nicht zu erschrecken. Beantwortet Löschkes Briefe gewissenhaft und mit Rußflecken.
+
+### Klemmenau
+
+30. **Ingenieurin Ohmke**. 7–19 Uhr Umspannwerk. Leistet Widerstand gegen Veränderungen, wohnt entsprechend. Trinkt Tee am Telefon mit Volta.
+31. **Katzenwart Schnurr**. 16–23 Uhr Katzenwarte, vormittags Fischeinkauf. Offiziell zuständig für Abwehr. Hat ihr heimlich einen Namen gegeben: Prinzessin.
+
+### Vorläufig
+
+32. **Bürgermeisterin Skizze**. 8–18 Uhr Rathaus-Fassade, danach dahinter. Weiht alles ein, auch Striche. Bestellt bei Erna Holz für Häuser, die es noch nicht gibt.
+33. **Landvermesser Zirkel**. 7–16 Uhr auf der Allee, 17 Uhr Schraubzwinge. Kommt immer auf dieselbe Länge, das beunruhigt ihn. Sucht den, der die Linien gezogen hat.
+
+### Unterwegs
+
+34. **Lokführerin Tender**. Fährt den Tellerrand-Express, steigt bei jedem Halt kurz aus. Kennt alle, aber nur zwölf Sekunden lang. Überbringt mündliche Grüße, meist richtig.
+35. **Rummeldirektor Kringel**. 15–23 Uhr am Riesenrad, wo immer es gerade steht. Verspricht jedem Ort, er sei sein liebster. Lieblingsort ist wirklich Vorläufig, dort passt alles hin.
+
+**Dazu in der Stadt, schon da:** 26 Bewohner mit fünf Lebensarten, die Kinder Mats, Leni und Pim am Schneemann, Laternenliese mit ihrem Umzug, sechs Eisläufer um Wackel-Willi, sechs Skifahrer um Skilehrer Toni, die Bergleute Alois, Vroni, Xaver (Mesner und Bergpost), Zenzi, Hias und Burgl, der Pfarrer (bewusst ohne Namen), Paketbote Kuno, die Verlader Sepp und Bruno, das Marktvolk und die Belegschaft der Geschenkefabrik. Neue Namen braucht die Stadt keine.
+
+## Warenkreisläufe
+
+*Vorgesehen. Heute läuft nur die Päckchenkette von der Werkstatt bis zur Haustür, samt Seilbahn ins Bergdorf.*
+
+**Gemeinsame Regel.** Jeder Vorrat ist eine Zahl von 0 bis 1 und zugleich ein sichtbarer Stapel. Unter 0,2 tritt die Folge ein, über 0,4 endet sie. **Nichts bleibt je ganz stehen:** Mangel verändert Bild und Tempo, er blockiert keine Kette. Nach spätestens zwei Welttagen gleicht eine Notlieferung aus.
+
+### K1 Das Päckchen
+
+Holz (Span), Papier (Eselsohr), Band (Masche) → Langer Samstag → Kragenknopf → Päckchenzug → Werkstatt → Haustür. Bisher hat die Päckchenkette keinen Rohstoff-Eingang.
+
+| Es fehlt | Man sieht es am Päckchen | Reaktion in der Region |
+|---|---|---|
+| Papier | in alte Zeitungen gewickelt (grau bedruckt) | Der Bote erscheint als Einzelblatt |
+| Band | Paketschnur statt Schleife | Mutter Masche spinnt bis in die Nacht |
+| Holz | es kommen weniger nach (halbes Tempo) | Erna lässt nachts sägen, Licht im Wald |
+
+### K2 Das Brot
+
+Wind → Mühlen → Mehlsteg → Lastkahn → Hafen → Bäckerei Krume → ganze Stadt.
+
+- **Mühlentempo:** Sie drehen ab Wind 0,12, also auch bei klarem Wetter (0,15), nur gemächlich. *Flaute* heißt hier: Nebel (0,05) oder ein kurzer Zustand, den G12 mit Zeitlimit setzt.
+- **Stockt bei** Nebel (Mühlen stehen, der Kahn bleibt liegen), Sturm (Swantje bleibt an Land) oder der Flaute aus G12.
+- **Folge:** Der Schornstein der Bäckerei raucht nicht mehr, davor steht eine Schlange, Krume fegt zum dritten Mal dieselbe Stufe.
+- **Reaktion:** Wanda dreht die Flügel von Hand, sehr langsam.
+- **Löst sich**, sobald es aufklart.
+
+### K3 Das Salz
+
+Salzstollen → Langer Samstag → Kragenknopf → Bauhof → Winterdienst Flocke.
+
+- **Stockt bei** langem Schneefall (hoher Verbrauch) oder verschüttetem Gleis.
+- **Folge:** Die Straßen bleiben weiß, Lieferwagen fahren langsamer (das tun sie schon), Päckchen kommen später.
+- **Reaktion:** Rußmann schickt Asche. Die Straßen werden grau statt schwarz, die Stadt ist beleidigt, aber fährt.
+- **Löst sich** mit Asche, Sonne oder der nächsten Lieferung.
+
+### K4 Sand und Licht
+
+Garn → Docht → Leuchtturm → Schiffe fahren auch nachts → Sand → Vorläufig → Ring → Glutwinkel → Lampen und Kugeln → Stadt.
+
+- **Stockt, wenn** der Docht abgebrannt ist.
+- **Folge:** Nachts bleibt das Meer dunkel und leer, der Sandhaufen in Vorläufig schrumpft. Einzelne Straßenlaternen und Kugeln am großen Baum fallen aus und werden nicht ersetzt.
+- **Reaktion:** Quast hält eine Taschenlampe hoch. Es hilft moralisch.
+- **Löst sich**, sobald ein neuer Docht übersetzt.
+
+### K5 Der Strom
+
+Klemmenau → Kupferdraht → alle Regionen.
+
+- **Stockt bei** Katze (alles aus) oder Sturm (*ein* Abschnitt aus).
+- **Folge:** Die Regionen verlöschen nacheinander nach Entfernung, aus der Ferne läuft die Dunkelheit über den Tisch. Der Glutwinkel leuchtet weiter, weil er Feuer hat.
+- **Reaktion:** Ohmke schaltet Klemmenau frei, Volta fährt die Stadt ab.
+- **Löst sich** abschnittsweise.
+
+### Drei Dinge, die ebenfalls wandern
+
+- **Wunschpost.** Kinder in allen Regionen malen Wünsche. Der Zettel fliegt oder fährt zur Post und weiter zur Werkstatt. Tage später kommt genau dieses Spielzeug an. Der Wunsch ist ein *Bild* (Ball, Bär, Auto, Kreisel), man versteht ihn ohne Lesen.
+- **Gerüchte.** Ein Gerücht hat eine Stufe von 1 bis 3. Jeder Papierflieger und jede Zugankunft trägt es in die nächste Region und kann es um eine Stufe übertreiben. Angetippte Figuren sagen die Fassung ihrer Region. Beispiel: „Eine Wurst fehlt.“ / „Zwei Männer und eine Wurst fehlen.“ / „Es war ein Drache.“
+- **Wetter.** Fronten ziehen von West nach Ost, der Westen bekommt Schnee etwa zwei Weltstunden vor dem Osten. Der Wald weiß es also immer zuerst und sagt es niemandem.
+
+## Zwölf fortlaufende Geschichten
+
+*Vorgesehen, keine läuft bisher.*
+
+**Format.** Eine Geschichte ist eine Zustandsnummer plus höchstens eine Zusatzzahl, beides wird gespeichert. Jeder Zustand hat ein Zeitlimit, nach dem er von selbst weitergeht. Hinter jeder Zeitungsmeldung stehen Thema und Gewicht.
+
+**Taktung.** Höchstens drei Geschichten laufen gleichzeitig, davon nur eine laute (●). Leise (○) laufen im Hintergrund. Zwischen zwei Zustandswechseln liegen mindestens sechs Weltstunden, damit in der Zeitung Platz für den Alltag bleibt.
+
+**Eingriffe** nutzen Vorhandenes: Wetter, Uhr, Weiche, roter Knopf, Antippen und vor allem langes Hinsehen.
+
+### G1 ○ Wir haben jetzt einen
+
+Orte: Harzmeer, Wollweiden, Glutwinkel. Beteiligte: Quast, Masche, Swantje, Perle.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 dunkel | Start | Turm ohne Licht, Quast putzt die Scheibe | Bei Nebel wie bisher: „Der Leuchtturmwärter wäre jetzt nützlich, wir haben leider keinen.“ (`wetter`, 3) |
+| 1 gekränkt | Nebel oder 1 Tag | Quast steht mit Zeitung auf der Galerie und winkt der Stadt | „Leserbrief: ‚Doch.‘ Gezeichnet Quast, Leuchtturm.“ (`leuchtturm`, 6) |
+| 2 leuchtet | 16 Uhr | Der Strahl streicht über Meer und Stadt, Boote fahren nachts | „Es gibt einen Leuchtturm. Er war vermutlich schon länger da.“ (`leuchtturm`, 8) |
+| 3 Docht zu Ende | nach 3 Nächten | Licht flackert und erlischt, Boote bleiben im Hafen | „Der Turm schweigt. Quast hält eine Taschenlampe. Es hilft moralisch.“ (`leuchtturm`, 6) |
+| 4 neuer Docht | nächstes Boot vom Mehlsteg | Swantje bringt eine Rolle Garn über das dunkle Wasser | „Docht geliefert. Gestrickt, zwei rechts, zwei links.“ (`leuchtturm`, 5), zurück zu 2 |
+
+- **Eingriff:** Nebel startet die Geschichte. Wer im dunklen Zustand 8 s auf den Turm schaut, bekommt drei Taschenlampenblitze.
+- **Danach** lautet die Nebelmeldung: „Nebel. Der Leuchtturmwärter war nützlich.“
+
+### G2 ○ Der lange Schal
+
+Orte: Wollweiden, Alte Kante. Beteiligte: Masche, Zwirn, Tender. Zusatzzahl: Länge.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 strickt | täglich 13–20 Uhr | Ein roter Schal wächst von der Bank den Deich entlang | „Der Schal misst jetzt zwölf Schafe.“ (`schal`, 3) |
+| 1 zu lang | Länge 1 (ca. 5 Tage) | Er reicht bis zum Gleis, Zwirn trägt das Ende | „Mutter Masche ist fertig. Für wen, sagt sie nicht. Er friert offenbar viel.“ (`schal`, 5) |
+| 2 verhakt | nächste Zugabfahrt, jedes dritte Mal | Der Zug zieht einen roten Faden hinter sich her, die Bank wird leer | „Schal unterwegs. Der Rest ist Garn.“ (`schal`, 7), zurück zu 0 mit Länge 0,4 |
+| 3 übergeben | nächste Zugabfahrt sonst | Der Schal liegt auf einem Güterwagen, am nächsten Morgen trägt ihn der Empfänger | „Der Schneemann hat jetzt einen richtigen Schal. Er wirkt gefasster.“ (`schal`, 8) |
+
+- **Empfänger der Reihe nach:** Schneemann, Leuchtturm, Pinzette, Schraubzwinge. Danach beginnt es von vorn.
+- **Eingriff:** Schnee lässt sie schneller stricken. Sturm wickelt den Schal über Nacht um eine Mühle, das kostet einen Tag.
+
+### G3 ● Der falsche richtige Zug
+
+Orte: Stadt, ganzer Ring. Beteiligte: Eilig, Tender, Pfeiffer, Stapel.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Alltag | – | verpasst Züge | wie bisher (`eilig`, 4) |
+| 1 Hoffnung | 7 weitere Fehlversuche | sitzt mit Koffer in Kragenknopf (Ilse nimmt ihn mit) | „Herr Eilig wechselt die Strecke. Der Fernzug gilt als unpünktlich. Er nennt das Seelenverwandtschaft.“ (`eilig`, 6) |
+| 2 erwischt | nächster Fernzug | steigt ein, zu seinem eigenen Entsetzen | „Er hat ihn erwischt. Es war der falsche.“ (`eilig`, 9) |
+| 3 auf Reisen | je Halt | steht kurz am Bahnsteig, winkt mit dem Koffer, an jedem Ort winkt jemand zurück | Postkarte je Tag, z. B. „Klemmenau: sehr schön. Wurde von einem Turm angesummt.“ (`postkarte`, 5) |
+| 4 heimgekehrt | volle Runde | kommt in Kragenknopf an, der Anschluss fährt gerade ab | „Herr Eilig ist zurück und verpasste sofort den Anschluss. Die Stadt atmet auf.“ (`eilig`, 7), zurück zu 0 |
+
+- **Eingriff:** Wer ihn beim Warten beobachtet, sieht ihn fragend auf die Uhr tippen. Steht die Weiche auf „Stadtbogen“, fährt er nach der Heimkehr noch eine Runde durch die Stadt.
+- **Zeitlimit:** Bleibt der Zug aus, geht er nach anderthalb Tagen heim.
+
+### G4 ● Das Gerücht vom Drachen
+
+Orte: Stadt, Streichholzwald, Bücherkuppen. Beteiligte: Fuchs, Löschke, Tann, Kühl, Agathe, Falz. Zusatzzahl: Gerüchtestufe.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Wurst weg | Fuchs stiehlt | Pfotenspuren zum Wald | vorhandene Meldung (`fuchs`, 6) |
+| 1 etwas Großes | Gerücht erreicht den Kalten Ofen | Gäste stecken die Köpfe zusammen | „Augenzeugen: Es war groß. Größer als groß, sagt Wirtin Kühl.“ (`drache`, 5) |
+| 2 der Drache | Gerücht erreicht Eselsohr | Tann bringt Löschke im Wagen zum Forsthaus. Ab 22:30 geht der mit Eimer und Laterne zwischen Waldrand und Burgruine Streife, der Fuchs trottet hinter ihm her | „Drache im Streichholzwald! Brandwart Löschke hat auf diesen Tag gewartet.“ (`drache`, 8) |
+| 3 Begegnung | nächste Fuchsnacht | Fuchs und Löschke sitzen nebeneinander am Lagerfeuer der Ruine und teilen eine Wurst | „Der Drache ist ein Fuchs. Löschke hat ihn trotzdem versorgt, mit Tee.“ (`drache`, 7) |
+| 4 Frieden | 1 Tag | Am Waldrand steht abends ein Teller | „Am Waldrand steht jetzt ein Teller. Der Stand meldet unveränderte Verluste.“ (`drache`, 4), Ende. Nach etwa 8 Tagen neu |
+
+- **Eingriff:** Wer dem Fuchs in Zustand 1 oder 2 zehn Sekunden folgt, liefert den Beweis: Lupe meldet, das Große Auge habe „auf etwas sehr Kleines gezeigt“. Es geht direkt zu 3.
+- **Kindgerecht:** Der Betrachter sieht immer, dass es der Fuchs ist. Komisch ist, dass nur Löschke es nicht merkt.
+
+### G5 ● Klopfen im Berg
+
+Orte: Gipsgebirge, Stadt. Beteiligte: Salome, Haken, Pfeiffer. Einmalig, verändert die Welt dauerhaft.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 horcht | Tag 3 | Salome mit dem Ohr an der Stollenwand | „Steigerin Salome hört Klopfen. Der Berg gibt an, nichts zu wissen.“ (`klopfen`, 4) |
+| 1 gräbt | 1 Tag | Lichter wandern tiefer, der Salzhaufen wächst | „Es klopft in Abständen. Bruder Fußnote vermutet Absicht.“ (`klopfen`, 5) |
+| 2 Durchbruch | 2 Tage und ein Zug im Tunnel | Eine Wand fällt, Fensterlicht des Winterexpress zieht vorbei | „Salome hat den Winterexpress entdeckt. Er war bereits bekannt.“ (`klopfen`, 9) |
+| 3 Fenster | bleibt | Galerie mit Geländer, Leute schauen dem Zug zu | „Neues Ausflugsziel: ein Loch mit Zug darin.“ (`klopfen`, 4), Ende |
+
+- **Eingriff:** Bei Weiche „See und Tunnel“ kommen mehr Züge durch den Berg, sie gräbt doppelt so schnell.
+
+### G6 ○ Vorläufig wird größer
+
+Orte: Vorläufig, Streichholzwald, Glutwinkel. Beteiligte: Skizze, Zirkel, Erna. Zusatzzahl: fertige Häuser 0–8.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Strich | freier Bauplatz | Zirkel zeichnet einen Grundriss | „Neubaugebiet: sehr flach.“ (`bau`, 3) |
+| 1 Gerippe | Holz geliefert | Leisten stehen | „Es hat bereits Kanten.“ (`bau`, 3) |
+| 2 Pappe | Papier geliefert | graues Haus | „Erste Bewohner eingezogen. Sie loben die Aussicht, es fehlt noch eine Wand.“ (`bau`, 4) |
+| 3 fertig | Glas geliefert | Farbe, Licht im Fenster, Skizze schneidet ein Band durch | „Bürgermeisterin Skizze eröffnet ein Haus. Es ist eines.“ (`bau`, 6), weiter mit dem nächsten |
+
+- **Eingriff:** Der Bauplatz, den der Betrachter am längsten ansieht, kommt als nächster dran.
+- **Schleife:** Sind alle acht fertig, nimmt der nächste Sturm ein noch leeres mit. Übrig bleibt der Strich.
+- **Zeitlimit:** Fehlt eine Lieferung, geht es nach zwei Tagen „mit Resten“ weiter.
+
+### G7 ● Der Rummel zieht um
+
+Orte: Kragenknopf, Masche, Oberputz, Vorläufig. Beteiligte: Kringel, Ohmke, Stapel.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Betrieb | 2 Tage | Riesenrad aus einer Fadenspule, Lichter bis 23 Uhr, Kinder kommen | „Der Rummel ist da. Das Riesenrad ist mittelgroß, das Rad stimmt.“ (`rummel`, 6) |
+| 1 Abbau | Morgen danach | Das Rad liegt in Vierteln am Gleis | „Kringel verabschiedet sich vom schönsten Ort der Welt.“ (`rummel`, 3) |
+| 2 Fahrt | Langer Samstag | Gondeln auf Güterwagen, noch beleuchtet | keine |
+| 3 Aufbau | Ankunft | Rad wächst, erste Lichter | „Kringel begrüßt den schönsten Ort der Welt.“ (`rummel`, 4), zurück zu 0 |
+
+- **Folge für K5:** Beim Einschalten flackern in dieser Region die Lichter, Ohmke hebt den Hörer ab.
+- **Eingriff:** Wer abends 20 s zusieht, verlängert um einen Tag („wegen eines sehr großen Zuschauers“).
+
+### G8 ● Die Wetterwartin kündigt
+
+Orte: Gipsgebirge, Stadt. Beteiligte: Siebeck, Haken, Lupe. Zusatzzahl: Fehlprognosen.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Dienst | – | Messungen, Fähnchen am Sieb | normale Vorhersage |
+| 1 gekränkt | 3 Fehlprognosen | Sie dreht das Messgerät zur Wand | „Vorhersage: egal.“ (`wetterwartin`, 5) |
+| 2 fort | 1 Tag | Siebeck fährt mit Haken hinunter und taucht mit Koffer in der Seilbahngondel wieder auf. Sie zieht zu Lupe, beide schauen herauf | „Das Wetteramt ist unbesetzt. Es schneit trotzdem.“ (`wetterwartin`, 7) |
+| 3 Beweis | eine Vorhersage trifft ein | Beide jubeln am Fernrohr | „Sie hatte recht! Siebeck ließ sich das Wetter schriftlich geben.“ (`wetterwartin`, 9), zurück zu 0 |
+
+- **Eingriff:** Der schönste der ganzen Sammlung. Der Betrachter liest die Vorhersage in der Zeitung und *stellt dieses Wetter ein*. Damit rettet er ihren Beruf. Die Vorhersage erscheint auch als Bild (Sonne, Wolke, Flocke), damit Kinder mitmachen können.
+- **Voraussetzung:** Die Vorhersage nennt ein kommendes Wetter. Bisher beschreibt sie das aktuelle.
+- **Zeitlimit:** Nach drei Tagen trifft auch ohne Zutun eine Vorhersage ein.
+
+### G9 ● Katzendiplomatie
+
+Ort: Klemmenau. Beteiligte: Schnurr, Ohmke, Volta. Zusatzzahl: Vertrauen 0–5.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Abwehr | Katze löst Stromausfall aus | Schnurr schwenkt eine Fahne, die Katze interessiert das nicht | vorhandene Meldungen (`katze`, 9 und `strom`, 8) |
+| 1 Angebot | 1 Tag | Eine offene Fischdose steht auf dem Rahmen | „Klemmenau bietet Verhandlungen an. Und Fisch.“ (`diplomatie`, 5) |
+| 2 Annäherung | jeder Katzenbesuch | Sie frisst, die Pfote bleibt neben dem Pult | „Die Katze nahm den Fisch und ließ das Licht. Schnurr spricht von einem Durchbruch.“ (`diplomatie`, 7) |
+| 3 Freundschaft | Vertrauen 5 | Sie legt den Kopf auf den Rahmen und schläft, ihr Schnurren lässt Schnee von den Dächern rieseln | „Sie schläft. Bitte fahren Sie leise.“ (`diplomatie`, 10) |
+| 4 vergesslich | 3 Tage ohne Besuch | Leere Dose | „Die Beziehungen haben sich abgekühlt. Der Fisch auch.“ (`diplomatie`, 4), zurück zu 0 |
+
+- **Eingriff:** Den Blick 5 s auf der Katze halten, ohne die Kamera zu bewegen: Sie blinzelt langsam und fasst schneller Vertrauen.
+- **Wichtig:** In den Zuständen 2 und 3 löst die Katze keinen Stromausfall aus. Der rote Knopf kann es weiterhin.
+
+### G10 ● Brief an das Große Auge
+
+Orte: Stadt, dann alle Regionen. Beteiligte: Lupe, Quast, Agathe, Falz.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Frage | Tag 4, klare Nacht | Aus der Sternwarte blitzt es dreimal | „Lupe stellte dem Großen Auge eine Frage. Welche, hat sie vor Aufregung vergessen.“ (`auge-brief`, 6) |
+| 1 Antwort | 8 s Blick auf die Sternwarte | Lupe wirft die Mütze, Flieger starten in alle Richtungen | „Es hat zurückgeschaut. Absichtlich!“ (`auge-brief`, 9) |
+| 2 Beratung | 1 Tag | In jeder Region stehen Leute beisammen und zeigen nach oben | „Was sagt man zu so etwas? Vorschläge an die Redaktion.“ (`auge-brief`, 5) |
+| 3 Gruß | nächste klare Nacht, 21 Uhr | Region für Region geht das Licht aus und in der Reihenfolge des Rings wieder an, am Ende der Leuchtturm | „Wir haben Hallo gesagt. Mit allem, was wir haben.“ (`auge-brief`, 11), Ende. Nach etwa zwölf Tagen wieder |
+
+- **Zeitlimit:** Ohne Antwort fragt Lupe alle drei Nächte erneut. Sie nimmt es nicht persönlich.
+
+### G11 ○ Der Wal zieht um
+
+Orte: See, Harzmeer. Beteiligte: Ansgar, Swantje, Quast.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 im See | nachts 1–4 Uhr | Leuchten unter dem Eis wie bisher | keine |
+| 1 fort | 4 Nächte | Der See bleibt dunkel, Ansgar schaut zum ersten Mal auf | „Eisangler Ansgar wirkt besorgt. Er sagte ein Wort.“ (`wal`, 4) |
+| 2 im Meer | folgende Nacht | Das Leuchten zieht unter der Zollstockbrücke durch und kreist um die Luftblase | „Swantje sah nachts ein Licht unter dem Boot. Quast streitet ab, es verloren zu haben.“ (`wal`, 7) |
+| 3 Besuch | 1 Tag | Ansgar sitzt mit Angel am Kai Unterkante | „Ansgar angelt am Hafen. Er habe da noch einen Bekannten.“ (`wal`, 5) |
+| 4 Heimkehr | 2 Nächte | Leuchten wieder im See, Ansgar sitzt an alter Stelle | „Es hat gebissen. Er ließ los.“ (`wal`, 8), zurück zu 0 |
+
+- **Eingriff:** Nachtstunden wählen und still halten. Bewegt sich die Kamera kaum, kommt das Leuchten näher an die Oberfläche.
+
+### G12 ○ Die Post im Mehlsack
+
+Orte: Wollweiden, Harzmeer, Stadt. Beteiligte: Krume, Wanda, Swantje. Zusatzzahl: Zettel 0–6.
+
+| Zustand | Auslöser | Zu sehen | Zeitung |
+|---|---|---|---|
+| 0 Bestellung | Kahn kommt an | Krume legt einen Zettel in den leeren Sack | „Bäcker Krume reklamiert: Das Mehl sei zu freundlich gemahlen.“ (`mehlpost`, 3) |
+| 1 Briefwechsel | jede Fahrt des Kahns | Krume wartet immer früher am Kai, Wanda winkt dem leeren Kahn nach | „Zwischen Mühle und Bäckerei herrscht reger Betrieb. Es geht wohl um Mehl.“ (`mehlpost`, 4) |
+| 2 Stille | Nebel oder Sturm nach dem 4. Zettel | Kein Kahn. Krume steht mit Laterne an der Kante, drüben steht auch eine | „Kein Kahn, kein Brot, kein Zettel. Zwei Laternen am Wasser.“ (`mehlpost`, 7) |
+| 3 Überfahrt | Nebel oder Sturm vorbei, die Flaute endet nach 1 Tag | Krume schließt zum ersten Mal die Bäckerei und fährt mit Swantje hinüber, Brot unter dem Arm | „Bäckerei heute geschlossen. Die Stadt hat Verständnis und Hunger.“ (`mehlpost`, 9) |
+| 4 Sonntage | jeder siebte Tag | Beide sitzen am Mehlsteg, die Mühlen drehen sich | „Die Bäckerei bleibt sonntags zu. Beschwerden: keine.“ (`mehlpost`, 5), bleibt |
+
+- **Eingriff:** Der Betrachter schickt Nebel oder vertreibt ihn, Schneefall bringt Wind. Er kann die beiden also trennen und zusammenbringen, ohne dass es ihm jemand sagt.
+- **Zeitlimit:** Bleibt das Wetter gut, tritt nach dem 6. Zettel Zustand 2 durch eine Flaute von selbst ein.
+
+## Die Stadt: was noch fehlt
+
+Die Orte der Stadt sind gebaut und werden benutzt: Bäckerei, Gasthof, Post, Schule, Kirche mit Andacht, Bänke, Eis, Feuer in der Ruine, Futterkrippe, Bergdorf und Bergpost. Diese Ideen sind noch offen:
+
+- **Bahnhof:** Reisende aus den Regionen, erkennbar an ihren Farben (Wollmütze, Rußgesicht, Gipsstaub). Abschied und Wiedersehen. Dritte Uhr für den Fernzug.
+- **Post:** Die Wunschpost der Kinder. Der Wunsch ist ein *Bild* (Ball, Bär, Auto, Kreisel), wandert als Zettel zur Werkstatt, und Tage später kommt genau dieses Spielzeug an.
+- **Weihnachtsmarkt:** Waren aus den Regionen, ein leerer Kreislauf ist an einer leeren Auslage zu sehen. Mehrtagesgäste mit dem Express. Zwirn findet einen entlaufenen Bommel auf einer Mütze.
+- **Geschenkefabrik:** Holz, Papier und Band kommen sichtbar an und behalten ihre Farbe. Päckchen gehen auch in die Regionen. Swantje winkt im Vorbeifahren hinein.
+- **See:** Kinder lernen laufen, plumpsen, jemand hilft. Pärchen laufen Hand in Hand. Um 20 Uhr fegt jemand das Eis.
+- **Bergdorf und Piste:** Skischule als Entenschar hinter Toni. Bei Stromausfall bleibt die Gondel stehen, und die Fahrgäste packen Brote aus. Wanderweg nach Oberputz.
+- **Sternwarte:** Abends kommt eine Kindergruppe und winkt herauf.
+- **Burgruine:** Kinder spielen tagsüber Ritter. Hier werden Gerüchte lauter.
+- **Westwald:** Ein Eichhörnchen vergisst sein Versteck. Jemand zieht einen Baum heim, später leuchtet er im Fenster.
+- **Schrebergärten:** Oma Trude füttert Vögel, Tante Hedwig misst ihren Kohl. Der wandernde Zwerg reist einmal durch alle Regionen und schickt Postkarten.
+- **Bauhof:** Der Salzhaufen zeigt den Vorrat aus K3. Volta telefoniert mit Ohmke.
+- **Modellbauklub:** Was am Tisch gesetzt wird, steht kurz darauf auch draußen, vor allem in Vorläufig.
+
+## Sechzehn kleine Alltagssituationen
+
+Jede dauert 5 bis 30 Sekunden, braucht höchstens drei Figuren und ist ohne Text verständlich. Mit * markierte gibt es schon, teils vereinfacht. Dazu helfen Leute einander auf und Nachbarn gehen ein Stück gemeinsam (`sim/meet.ts`).
+
+1. **Der Gruß.** * Zwei begegnen sich, bleiben stehen, winken, gehen weiter. Drehen sich einmal um.
+2. **Der Schwatz.** * Zwei bis drei stehen zusammen und tauschen ein Gerücht. Danach wissen es alle.
+3. **Nach Ihnen.** Zwei treffen sich an einer Tür, keiner geht zuerst.
+4. **Schneeschippen.** Nach Schneefall schaufelt jeder vor der eigenen Tür, etwas davon zum Nachbarn.
+5. **Der Schneeball.** * Ein Kind wirft, der Getroffene sucht den Täter in der falschen Richtung.
+6. **Der Schlitten.** Ein Kind zieht ihn hinauf, fährt drei Sekunden, zieht wieder hinauf.
+7. **Verlorener Handschuh.** Er liegt am Weg, der Nächste steckt ihn auf einen Zaunpfahl.
+8. **Laterne an.** Bei Dämmerung geht jemand die Straße entlang, hinter ihm wird es hell.
+9. **Warten auf den Zug.** * Alle schauen gleichzeitig auf die Uhr, dann in die falsche Richtung.
+10. **Winken zum Zug.** * Wer am Gleis steht, winkt, im Zug winkt jemand zurück.
+11. **Wäsche.** Vor Schneefall wird sie eilig hereingeholt, im Wald zwei Stunden früher.
+12. **Der Hund will nicht weiter.** Herrchen zieht, Hund sitzt. Hund gewinnt.
+13. **Etwas tragen.** Zwei tragen gemeinsam ein Brett und wollen in verschiedene Richtungen.
+14. **Heißgetränk.** Jemand stellt den Becher auf eine Mauer und vergisst ihn. Er dampft weiter.
+15. **Hochschauen.** Ein Papierflieger zieht vorbei, alle in der Nähe drehen den Kopf mit.
+16. **Mützenschnee.** Wer lange steht, bekommt eine weiße Mütze und schüttelt sie ab.
+
+## Der rote Faden: fünfzehn versteckte Details
+
+*Vorgesehen. In den Modellen mehrerer Regionen sind Fundstellen schon angelegt. Finden, Speichern und Satz fehlen.*
+
+**Prinzip.** Es ist wirklich ein roter Faden: ein Stück Nähgarn, das der Erbauer beim Arbeiten durch die Welt gezogen hat. An fünfzehn Stellen schaut ein Endchen hervor, daran hängt ein Papierschild mit **einem Wort**. Wer sie findet, setzt einen Satz zusammen. Die Bewohner kennen die Schilder und halten sie für Verkehrszeichen.
+
+**Für Kinder** trägt jedes Schild auf der Rückseite ein Stück eines Bildes. Fünfzehn Teile ergeben eine Zeichnung: ein Tisch, davor ein leerer Stuhl, darüber ein Stern.
+
+| Nr. | Ort | Was man findet | Wort |
+|---|---|---|---|
+| 1 | Alte Kante, unter der Pinzette | Bleistiftstrich „bis hier“, durchgestrichen | Für |
+| 2 | Modellbauklub | In der Miniatur ist die Ecke Vorläufig bereits fertig | dich, |
+| 3 | Harzmeer, Daumenabdruck | Nur aus einem bestimmten Winkel im Mondlicht sichtbar | weil |
+| 4 | In der Luftblase | Ein winziger Schreibtisch mit Lampe, das Licht brennt | du |
+| 5 | Wollweiden | Unter den Bommeln weidet ein echter Knopf | hinschaust, |
+| 6 | Knäuelberge | Das Ende des dritten Knäuels führt zur Bank von Mutter Masche | auch |
+| 7 | Streichholzwald | Ein Stamm ist schon abgebrannt, Löschke hat ihn eingezäunt | wenn |
+| 8 | Holzlager Schublade | Auf der Unterseite eine Einkaufsliste: „Leim, Watte, Kekse, mehr Kekse“ | hier |
+| 9 | Bücherkuppen | Ein Buch steht aufrecht, Titel „Anleitung“, die Seiten sind leer | einmal |
+| 10 | Buchtunnel | Im Vorbeifahren lesbar: Die Lok steht auf Seite 87 | gar |
+| 11 | Drahtfenster im Gips | Dahinter hängt eine Taschenuhr, sie geht richtig | nichts |
+| 12 | Eierkarton | In einer Mulde liegt ein Ei. Es wird sehr respektvoll behandelt | passiert. |
+| 13 | Ringelsiedlung | Die Farbringe eines Hauses ergeben 24 | Bin |
+| 14 | Leimsee | Der Stiefel hat die Größe der Pinzette, nicht der Bewohner | gleich |
+| 15 | Vorläufig, letzter Bauplatz | Ein Grundriss in Bleistift, darin nur ein Stuhl | zurück. |
+
+> **„Für dich, weil du hinschaust, auch wenn hier einmal gar nichts passiert. Bin gleich zurück.“**
+
+**Auflösung.** Sind alle fünfzehn gefunden, stellen Zirkel und Skizze nachts eine Laterne neben den Stuhl. Er bleibt für immer frei, das Schild sagt „Besetzt, kommt gleich“. Die Zeitung meldet (`faden`, 12): „Der letzte Bauplatz ist vergeben. An wen, wird sich zeigen. Es schaut bereits.“ Damit sind Erbauer, Keks und Pinzette, das Große Auge und die unfertige Ecke dieselbe Geschichte.
+
+**Umsetzung.** Finden heißt antippen aus der Nähe. Gespeichert wird eine Liste von Nummern, angezeigt der Satz mit Lücken und das wachsende Bild. Der letzte Bauplatz ist der neunte und gehört nicht zu den acht aus G6.
+
+## Gestrichen, mit Grund
+
+- **Lebkuchenland:** beliebig, überall schon gesehen, keine Bastelzimmer-Pointe.
+- **Schneefabrik, die das Wetter macht:** nähme dem Betrachter die Rolle, die G8 trägt.
+- **Zweite Stadt mit Rivalität:** bringt Zank statt Wärme und verdoppelt den Aufwand.
+- **Flughafen oder Luftschifflinie:** Ballon und Papierflieger füllen den Himmel, noch ein Träger macht nur Lärm.
+- **Geld und Preise:** unsichtbar und ohne Bild.
+- **Bösewicht, echter Waldbrand, Unglücke:** passen nicht zum Ton. Löschke ist komischer, wenn nie etwas brennt.
+- **Burggespenst in der Ruine:** naheliegend, aber gruselig für Kleine. Das Lagerfeuer trägt den Ort besser.

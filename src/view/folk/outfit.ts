@@ -103,7 +103,7 @@ export const JOBS = {
 
 type Person = Partial<Outfit> & { readonly job?: keyof typeof JOBS };
 /**
- * Vorschläge je benannter Figur (geschichten.md 3 und die heutige Welt). Schlüssel ist der Vorname oder Eigenname,
+ * Vorschläge je benannter Figur (docs/geschichten.md, „Figuren“, und die heutige Welt). Schlüssel ist der Vorname oder Eigenname,
  * wie ihn die Leute rufen; `outfitOf` findet ihn auch in „Bäcker Krume“ oder „Ilse, Paketdienst“.
  */
 export const CAST: Readonly<Record<string, Person>> = {

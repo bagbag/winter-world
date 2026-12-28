@@ -1,0 +1,95 @@
+# Aufbau und Zuständigkeiten
+
+Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Quelltext. Zahlen stehen hier nur, wo sie das Verständnis tragen. Was vorgesehen, aber nicht gebaut ist, steht in [offen.md](offen.md).
+
+## Begriffe
+
+- **Tisch**: die ganze Anlage, 760 × 480 Einheiten. +x ist rechts, +z zum Betrachter, Norden also −z. Ein Mensch ist etwa 1,2 Einheiten hoch.
+- **Region**: eine von neun Flächen des Tisches. Die Stadt liegt in der Mitte.
+- **Areal**: ein Ort mit eigenem Grundstück und eigenem Ordner, zum Beispiel `stadt/see`.
+- **Rohe Platte**: So liegt eine Region da, bis sie eingeschaltet wird. Eingeschaltet ist derzeit nur die Stadt.
+
+## Ordner
+
+| Ordner | Inhalt | darf nutzen |
+|---|---|---|
+| `src/core` | Mathematik, Wege, Zufall, kürzeste Wege | nichts, höchstens Typen |
+| `src/world` | Lage: Stadt, Tisch, Wegenetz, Orte. Fest, sobald geladen | `core`, Pläne der Regionen |
+| `src/sim` | alles, was geschieht. Läuft ohne Browser und ohne three | `core`, `world`. Nur `sim/port.ts` auch `src/contract.ts` und, was es für die Bedienung übersetzt |
+| `src/regions` | Vertrag, Bausteine und je Region ein Ordner mit ihren Arealen | siehe unten |
+| `src/view` | Bild: Kern, Kamera, Häuser, Figuren, Pflanzen, Fahrzeuge, Winter, Tisch | alles darunter |
+| `src/audio.ts`, `src/audio` | Klang, vollständig im Browser erzeugt | `world`, `sim` |
+| `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` |
+| `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
+| `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |
+| `test`, `tools` | Prüfungen ohne Browser, Platzvergabe, Bildmessung | |
+
+`src/contract.ts` ist der Vertrag zwischen Welt, Ansicht und Bedienung: `sim/port.ts` erfüllt die Seite der Welt (`WorldPort`), `session.ts` die der Ansicht (`ViewPort`). `src/regions/contract.ts` ist der Vertrag zwischen Kern und Arealen. Beide enthalten nur Typen.
+
+## Simulation und Ansicht
+
+1. **Die Simulation weiß nichts vom Bild.** Sie rechnet überall gleich genau, auch wo niemand hinsieht. Vereinfacht wird nur die Darstellung. Einzige Ausnahme ist `sim/viewer.ts`: Dort ist das Hinsehen selbst die Ursache.
+2. **Die Ansicht hält keinen eigenen Stand der Dinge.** Ein `update` leitet das Bild aus der Welt ab und darf Bilder auslassen. Ferne Areale bekommen nur jedes vierte Bild einen Aufruf. Reine Zierbewegung (Schwanken, Nachlaufen) darf in der Ansicht bleiben.
+3. **Zufall kommt aus festen Startwerten.** Jedes Areal bekommt über `Site.rng` eine eigene Folge aus seinem Ordnernamen, damit eine Änderung hier nichts anderes verschiebt. `Math.random` ist in Simulation, Lage und Arealen tabu.
+4. **Kleine Schritte.** `World.advance` teilt die Zeit seit dem letzten Bild in Schritte von höchstens 1/30 Sekunde, Prüfungen rechnen mit genau diesem Schritt. Die Reihenfolge der Teilsysteme steht in `sim/world.ts` und ist Absicht: Wetter, Strom, Ereignisse, Bahn, Werkstatt, Päckchen, Verkehr, Markt, Leute, Betrachter.
+5. **Schlüssel bleiben für immer.** An Kennungen von Häusern, Orten und Wegpunkten hängen Speicherstand (`sim/save.ts`), Heft und Simulation.
+
+## Wie die Welt entsteht
+
+1. `world/town.ts` baut die Stadt vollständig: Gelände, Straßen, Gleise, Häuser, Wege.
+2. `world/compose.ts` setzt die Regionen aus `regions/all-plans.ts` an. Die Stadt ändert sich dabei nicht mehr. Unbekannte und doppelte Namen brechen mit einer Meldung ab.
+3. `world/layout.ts` ist die Adresse, aus der alle anderen lesen. `world/places.ts` sammelt die Orte ein, die Regionen und Areale nennen. Von Hand wird es nicht gepflegt.
+4. `sim/world.ts` belebt sie. Beim Start läuft die Welt ein Stück vor, damit schon alles unterwegs ist.
+5. `view/stage.ts` baut das Bild, `view/scenery.ts` darin die Areale. Nahdetails folgen erst nach dem ersten Bild, die nächsten Orte zuerst.
+
+### Grundriss des Tisches
+
+`world/table/regions.ts` hält die neun Flächen **und ihre Reihenfolge**: Stadt, Streichholzwald, Klemmenau, Gipsgebirge, Bücherkuppen, Glutwinkel, Wollweiden, Vorläufig, Harzmeer. *Wer später kommt, passt sich an* und übernimmt die Randhöhe jeder früheren Region. Das Harzmeer kommt zuletzt, damit kein Nachbar unter den Wasserspiegel sinkt. Zwischen ihm und der Reihe darüber liegt eine Kante mit sichtbarer Wand, sonst sind die Übergänge weich.
+
+`world/table/network.ts` hält Ring, Halte, Landstraßen und ihre Kreuzungen, `world/table/ways.ts` die ebenen Bauflächen, `regions/network.ts` die Züge des Rings und die vier Fußwege zwischen Regionen. Regionen behandeln das als fertig und bauen nie hinein.
+
+## Vertrag der Areale
+
+Ein Areal ist ein Ordner. Der Kern kennt es nur über diese Teile:
+
+| Teil | Datei | Inhalt |
+|---|---|---|
+| Grundstück (`Plot`) | `plots.ts` der Region | Fläche, Anschlüsse (`gates`), Stromviertel, Budget. Steht fest, bevor gebaut wird |
+| Plan (`Content`) | `plan.ts` | reine Daten ohne three: Häuser, Grundflächen, Stege, Wege, Orte. Darf `world/layout.ts` nicht laden, weil es erst aus den Plänen entsteht |
+| Bild (`Scene`) | `build.ts` | bekommt ein `Site`, stellt Modelle auf, gibt bei Bedarf ein `View` zurück |
+| Modelle (`Model`) | `index.ts` und Nachbardateien | Bauwerke mit Fuß bei y = 0 und Schauseite nach +z |
+| Film (`Shot`) | `film.ts`, wenn nötig | Einstellungen für die Filmkamera |
+
+Eine Region hat dieselben Teile für das, was zwischen ihren Arealen steht.
+
+- **Areale sprechen nie direkt miteinander.** Leute kommen über Angebote (`sim/visit.ts`), alles Übrige über Ereignisse der Welt oder ihren Zustand.
+- **Der Tagesplan gehört dahin, wo jemand wohnt oder arbeitet. Was am Ziel geschieht, gehört dem Ziel:** wo Platz ist, wie man dort sitzt und wie lange.
+- **Eigenes liegt im eigenen Ordner.** Gemeinsame Bausteine (`regions/model.ts`, `regions/place.ts`, `view/geo.ts`, `view/props.ts`) werden benutzt, nicht für einen einzelnen Ort umgebaut.
+- **Namen von Wegpunkten** sind im Areal schlicht. Bekannt sind die eigenen, die `gates` der Region und Haustüren als `tür:<Schlüssel>`.
+
+### Besuche
+
+Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nennt ein bestimmtes Angebot oder nur eine Art („essen“, „schauen“). Dann zählt, was offen und erreichbar ist, und Nahes wiegt mehr als Fernes. Der Platz wird erst bei der Ankunft belegt. Sonst stünden Bänke leer, während jemand noch stundenlang unterwegs ist. Ist alles voll, wartet die Figur kurz, versucht etwas anderes und geht zuletzt heim. Freigegeben wird immer, auch wenn ein Ablauf abbricht.
+
+## Bild
+
+- **Festes** (`Site.g`) landet in Kacheln, nach Größe der Bauteile sortiert. Was im Bild zu klein wird, entfällt Teil für Teil (`view/tiles.ts`).
+- **Nahes** (`Site.near`) folgt derselben Regel, wird aber später aufgebaut und wirft keinen Schatten.
+- **Bewegtes** (`Site.part`) kostet zusammen einen einzigen Zeichenaufruf (`view/movers.ts`). Eigene Netze sind nur für Glas, Eis, Schnüre und Ähnliches da.
+- **Innenräume** gehören nie nach `Site.g`: Der Kern kennt Größe, aber keine Verdeckung. Sie bekommen eine Regel, von wo man sie sieht (`before` in `regions/place.ts`).
+- **Raumlicht** (`Site.interior`, `view/interior.ts`): Jede Fläche rechnet mit den Lichtquellen ihres Raums. Ein grobes 3D-Feld je nahem Raum liefert Ecken und Schlagschatten, ohne echte Lichter und ohne Schattendurchgang. Die Raumnummer steht im Bauteil an der Stelle des Stromviertels. Die Geschenkefabrik hat noch ihr eigenes (`view/workshop-kit.ts`).
+- **Oberflächen** (Holz, Putz, Ziegel, Stein) rechnet der Shader aus Lage und Normale, ohne Bilddateien (`view/surface.ts`).
+- **Figuren** haben feste Haltungen, dazu freie aus Winkeln (`strikeCustom` in `view/folk/acts.ts`). Areale können freie noch nicht anmelden.
+- **Strom:** Alles Leuchtende gehört zu einem Viertel aus `world/quarters.ts` und geht mit ihm aus. Feuer und Petroleum tragen `q: -1`.
+- **Detailstufen** stehen in `view/engine.ts`. „Automatisch“ regelt nur nach unten.
+
+## Verworfen, mit Grund
+
+| Möglichkeit | Grund |
+|---|---|
+| Ferne einfacher simulieren | spart kaum Zeit und schafft zwei Wahrheiten: Der Zug, der drüben lädt, soll derselbe sein, der ankommt |
+| Regionen nachladen oder getrennte Szenen | Bahn, Licht, Schatten und Schnee gehen über Grenzen, der Film springt überallhin |
+| Weichennetz für alle Bahnen | Umladen ist sichtbar und schöner. Der Ring bleibt ein eigener Kreis |
+| Gleise und Straßen je Region bis zur Grenze | Alle müssten sich an jeder Grenze genau treffen |
+| Gemeinsame Zufallsfolge | Jede Änderung an einem Ort veränderte alle anderen |
+| Platz schon beim Losgehen belegen | Bänke stünden leer |
