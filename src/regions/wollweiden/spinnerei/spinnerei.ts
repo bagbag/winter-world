@@ -117,6 +117,9 @@ const base = (g: Geo): void => {
   g.beam([T1 + 1.95, 8.9, -0.6], [T1 + 1.95, 5.6, -0.6], 0.03, C.creme, DRY);
   g.box(0.95, 0.85, 0.85, T1 + 1.95, 4.75, -0.6, C.creme, { snow: 0.5 });
   g.box(0.08, 1.9, 1.3, T1 + 0.03, 0.8, -0.6, C.ziegel, DRY);
+  // Sicherungskasten an der Ecke: Zwei Garnrollen halten den Strom.
+  g.box(0.16, 0.66, 0.46, T1 + 0.08, 0.95, 2.83, C.balken, { snow: 0.4 });
+  for (const s of [-1, 1]) g.at(T1 + 0.2, 1.18, 2.83 + s * 0.11, 0, () => spool(g, 0.075, 0.2, 0, 0, 0, s > 0 ? WARE.band : C.senf, { seg: 9, snow: 0 }));
 };
 
 /* --------------------------------------------------------------- Einrichtung */
@@ -281,7 +284,7 @@ const pose = (s: Masche): Readonly<Record<string, Pose>> => {
     tritt: { rz: -dip },
     spule: { rz: a * 5 }, garn: { rz: a * 5, sx: g, sy: g }, flügel: { rz: a * 7.6 },
     lade: { rx: Math.sin(s.rad * 1.3) * 0.13 },
-    rührholz: { rx: 0.24 * Math.cos(s.t * 1.1), rz: 0.24 * Math.sin(s.t * 1.1) },
+    rührholz: { rx: 0.24 * Math.cos(s.rühr * 1.1), rz: 0.24 * Math.sin(s.rühr * 1.1) },
     rollen1: { show: s.band > 0.2 }, rollen2: { show: s.band > 0.6 },
   };
 };

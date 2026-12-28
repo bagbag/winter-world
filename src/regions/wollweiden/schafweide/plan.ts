@@ -1,5 +1,9 @@
 import type { Content } from '../../contract.ts';
-import { place } from '../ort.ts';
+import { place, von, wohnung } from '../ort.ts';
+
+const WAGEN = [-238.5, 173.5, -0.3] as const, amWagen = von(...WAGEN);
+/** Drei Stufen vom Wagen auf die Wiese, 0,4 tief */
+const stufen = (x: number, z: number): number => { const lx = (x - WAGEN[0]) * Math.cos(WAGEN[2]) - (z - WAGEN[1]) * Math.sin(WAGEN[2]); return 1.41 - 0.3 * Math.min(2, Math.max(0, Math.floor((lx - 2.68) / 0.4))); };
 
 /** Grundflächen zu den Bauwerken in index.ts. Unter der Mütze gehen die Schafe ein und aus. */
 export const plan: Content = {
@@ -13,10 +17,14 @@ export const plan: Content = {
     { x: -285, z: 172.6, ry: 1.32, w: 5.9, d: 6.6, top: 4, solid: true },
     { x: -271.5, z: 184.6, ry: 0.4, w: 1.6, d: 1, top: 0.5, solid: true },
   ],
+  // Die Tür liegt an der Stirnseite, das Haus steht deshalb quer zum Wagen.
+  houses: [wohnung('schäferwagen', 'Zwirns Wagen', [WAGEN[0], WAGEN[1], WAGEN[2] + Math.PI / 2], [0, 2.95], 2.7, 5.2)],
+  decks: [{ area: { x: amWagen(3.28, 0)[0], z: amWagen(3.28, 0)[1], ry: WAGEN[2], w: 1.24, d: 1.4 }, height: stufen }],
   walk: {
     nodes: { tor: [-258, 184.7], zaun: [-262.6, 184.2], zählen: [-255.4, 188.7], mützen: [-247.4, 188.9], wagen: [-240, 177.2], kämmplatz: [-287, 177.4] },
     links: [
       { a: 'weidetor', b: 'tor', mid: [[-243, 183.6], [-250, 184.4]] }, { a: 'weidetor', b: 'wagen', mid: [[-235, 180]] }, { a: 'tor', b: 'zaun' },
+      { a: 'tür:schäferwagen', b: 'wagen', mid: [amWagen(4.5, 0), amWagen(4.5, 2.4)] }, { a: 'tür:schäferwagen', b: 'weideweg', mid: [amWagen(4.5, 0)] }, { a: 'wagen', b: 'tor', mid: [[-239.7, 181], [-243.4, 183.2], [-250, 184.4]] },
       { a: 'tor', b: 'zählen', mid: [[-257, 187.4]] }, { a: 'zählen', b: 'mützen' },
       { a: 'zaun', b: 'kämmplatz', mid: [[-267.6, 184], [-269.4, 186.6], [-274, 186.4], [-280.6, 181], [-283.6, 177.8]] },
     ],

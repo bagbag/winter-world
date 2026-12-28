@@ -1,19 +1,16 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Model } from '../../model.ts';
 import { C, model } from './kit.ts';
+import { MITTE, TOR, TÜRCHEN } from './masse.ts';
 import { seamLine } from './decke.ts';
 import { careLabel, ladder, patch, seam, type Height } from './strick.ts';
 import { fence, mitten } from './zaun.ts';
 import { lint } from './unterstand.ts';
 
-/** Mitte des Areals am Tisch */
-export const MITTE: XZ = [-262, 171];
 const RX = 17, RZ = 12;
 /** Umriss der Weide, lokal; Winkel 0 zeigt nach +x, wächst über −z */
 const rim = (a: number): XZ => { const c = Math.cos(a), s = Math.sin(a), p = (v: number) => Math.sign(v) * Math.abs(v) ** 0.62; return [RX * p(c), -RZ * p(s)]; };
 const arc = (a: number, b: number, n: number): XZ[] => Array.from({ length: n }, (_, i) => rim(a + ((b - a) * (i + 0.5)) / n));
-/** Großes Gatter vorn, Türchen im Westen */
-export const TOR = { x: 4, z: 12 } as const, TÜRCHEN = { x: -17, z: 1 } as const;
 export const ZAUN: readonly (readonly XZ[])[] = [
   [[TOR.x + 2.45, TOR.z], ...arc(-1.15, Math.PI - 0.08, 40), [TÜRCHEN.x, TÜRCHEN.z - 0.86]],
   [[TÜRCHEN.x, TÜRCHEN.z + 0.86], ...arc(Math.PI + 0.2, Math.PI * 1.5 - 0.02, 14), [TOR.x - 2.37, TOR.z]],

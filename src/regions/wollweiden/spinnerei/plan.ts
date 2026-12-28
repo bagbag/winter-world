@@ -1,5 +1,12 @@
-import type { Content } from '../../contract.ts';
-import { place } from '../ort.ts';
+import type { Content, Deck } from '../../contract.ts';
+import { place, von, wohnung } from '../ort.ts';
+
+/** Mützenhäuser: x, z, Drehung, dann Tür quer, Breite, Tiefe und die Höhe des Geländes */
+const MÜTZEN = [
+  ['zwei-rechts', 'Zwei rechts', [-241, 140, 1.1], 1.1, 4, 0], ['zwei-links', 'Zwei links', [-220, 141.5, -0.95], -1.06, 4.2, 0.059], ['eine-fallen', 'Eine fallen gelassen', [-245, 149.5, 0.9], 0.91, 3.8, 0.061],
+] as const;
+/** Boden der Spinnerei bei -235, 125 im Modell: Mitte, Breite, Tiefe, Höhe */
+const boden = (x: number, z: number, w: number, d: number, y: number): Deck => ({ area: { x: -235 + x, z: 125 + z, ry: 0, w, d }, height: () => y });
 
 /** Grundflächen zu den Bauwerken in index.ts. Die Leinen lassen Leute durch. */
 export const plan: Content = {
@@ -17,10 +24,20 @@ export const plan: Content = {
     { x: -223, z: 134, ry: 0, w: 0.9, d: 0.9, top: 4.1, solid: true },
     { x: -204.5, z: 129.8, ry: 0.25, w: 3.6, d: 1, top: 1.4, solid: true },
   ],
+  houses: MÜTZEN.map(([key, name, at, tx, d]) => wohnung(key, name, at, [tx, d / 2 + 0.3], 2.2, d)),
+  decks: [
+    boden(-3, -1, 8, 6.4, 0.39), boden(-2.3, 2.7, 3.6, 1, 0.17), boden(-9.55, -0.8, 5.2, 5, 0.12),
+    boden(8.3, -0.6, 2.7, 4.5, 0.8), { area: { x: -226.7, z: 127.15, ry: 0, w: 1, d: 1 }, height: (_x, z) => Math.min(0.76, 0.36 + 0.2 * Math.max(0, Math.floor((127.63 - z) / 0.35))) },
+    ...MÜTZEN.map(([, , [x, z, ry], tx, d, y]): Deck => { const [cx, cz] = von(x, z, ry)(tx, d / 2 + 0.4); return { area: { x: cx, z: cz, ry, w: 1, d: 0.8 }, height: () => y + 0.155 }; }),
+  ],
   walk: {
-    nodes: { platz: [-230, 133.6], stube: [-237, 129], rampe: [-225.4, 129], leine: [-246.2, 131], brunnen: [-234.4, 138.5], bank: [-205, 132.4] },
+    nodes: { platz: [-230, 133.6], stube: [-237, 129], rampe: [-225.4, 129], leine: [-245.4, 130.4], brunnen: [-234.4, 138.5], bank: [-205, 132.4] },
     links: [
       { a: 'platz', b: 'stube' }, { a: 'platz', b: 'rampe' }, { a: 'stube', b: 'leine' }, { a: 'platz', b: 'brunnen', mid: [[-234.2, 134.6]] }, { a: 'brunnen', b: 'dorf-süd', mid: [[-234.4, 143]] },
+      { a: 'tür:zwei-rechts', b: 'brunnen', mid: [[-236.6, 140.6]] },
+      { a: 'tür:zwei-links', b: 'platz', mid: [[-224.6, 142.2], [-225.6, 136]] }, { a: 'tür:zwei-links', b: 'dorf-süd', mid: [[-224.6, 143.6]] },
+      { a: 'tür:zwei-links', b: 'dorf-ost', mid: [[-224.6, 142.2], [-225, 135], [-224.4, 132.6], [-222, 132.4]] },
+      { a: 'tür:eine-fallen', b: 'dorf-süd' },
       { a: 'rampe', b: 'halt', mid: [[-222.6, 126], [-222, 121]] },
       { a: 'platz', b: 'dorf-ost', mid: [[-223, 132.4]] },
       // Quert das Ende der Landstraße, dann südlich am Schal vorbei zu den Mühlen.

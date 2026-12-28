@@ -50,8 +50,12 @@ export const bank = model({
     knit(g, 6, 4, (u, v) => [-0.28 + u * 0.55, 0.05 + Math.sin(v * 3) * 0.02, 0.3 - v * 0.42], () => WARE.band, 'maschen', DRY);
     needle(g, [-0.42, 0.05, -0.17], [0.42, 0.09, -0.06], 0.02, C.stahl, C.petrol, DRY);
     needle(g, [0.4, 0.05, -0.2], [-0.42, 0.1, 0.02], 0.02, C.stahl, C.petrol, DRY);
+  } }, { name: 'nadeln', at: [LAP[0], LAP[1], 0.3], draw: (g) => {
+    // In Masches Händen: zwei Nadeln, dazwischen die letzte Reihe des Schals
+    for (const s of [-1, 1]) needle(g, [s * 0.13, -0.03, -0.05], [-s * 0.09, 0.07, 0.02], 0.009, C.stahl, C.petrol, DRY);
+    knit(g, 5, 4, (u, v) => [(u - 0.5) * (0.18 + v * 0.3), 0.02 - v * 0.02, v * 0.22], () => WARE.band, 'grund', DRY);
   } }],
-  pose: (s) => ({ strickzeug: { show: !s.da } }),
+  pose: (s) => ({ strickzeug: { show: !s.da }, nadeln: { show: s.da, rx: Math.sin(s.t * 5.2) * 0.07, rz: Math.sin(s.t * 2.6) * 0.05 } }),
   lamps: [lamp(1.6, 2, 0.3, 5.5, 0.75)],
   signs: [plate('Komme gleich.\nNoch 12 Reihen.', -2.0, 0.94, -0.395, 0, 0.68, 0.36, { bg: '#33403a', fg: '#f3e8d0', px: 240 })],
 });

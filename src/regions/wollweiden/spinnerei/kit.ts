@@ -12,12 +12,14 @@ export type { Model, Part, Pose, V3 } from '../../model.ts';
 
 /** Zustand des Areals. Alle Modelle lesen daraus, keines merkt sich etwas. */
 export type Masche = {
-  /** Sekunden, treibt Leinen, Brunnen und Rührholz */
+  /** Sekunden, treibt Leinen und Brunnen */
   readonly t: number;
   /** 0 bis 1 */
   readonly wind: number;
   /** Winkel des großen Rads im Bogenmaß; steht er still, wird nicht gesponnen */
   readonly rad: number;
+  /** Sekunden, die im Kessel „Vielleicht blau“ gerührt wurde */
+  readonly rühr: number;
   /** Vorrat Band aus K1, 0 bis 1 */
   readonly band: number;
   /** Mutter Masche sitzt auf der Bank */

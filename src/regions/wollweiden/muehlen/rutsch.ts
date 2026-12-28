@@ -127,7 +127,9 @@ export const rutsch: Model<MuehlenState> = {
     dust(g, 0.75, 1.15, 0.435, 0.6, { ...INNEN, seed: 2, floor: C.stein });
     dust(g, 0.9, -0.5, 0.432, 1.3, { ...INNEN, seed: 8, floor: C.stein });
     dust(g, 0.7, 0.4, 0.43, 2.6, { ...INNEN, seed: 5, floor: C.stein });
-    // Leiter in die Wohnung
+    // Luke und Leiter in die Wohnung
+    g.box(0.8, 0.012, 0.9, -1.15, UP + 0.004, 0.85, 0x2a1d16, DRY);
+    g.box(0.8, 0.012, 0.9, -1.15, UP - 0.214, 0.85, 0x2a1d16, DRY);
     for (const s of [-1, 1]) g.beam([-1.15 + s * 0.24, 0.42, 1.55], [-1.15 + s * 0.24, UP + 0.65, 0.65], 0.045, C.holzHell, INNEN);
     for (let i = 1; i < 9; i++) g.box(0.48, 0.05, 0.05, -1.15, 0.42 + i * 0.36, 1.55 - i * 0.094, C.holzHell, INNEN);
     /* Oben */

@@ -18,11 +18,11 @@ export { RUHE, advance, pace, type MuehlenState } from './zustand.ts';
 export { sackkarren };
 
 /** Lage in Tischkoordinaten: x, z, Drehung. `y` fehlt, wo das Modell auf dem Gelände steht. */
-export type Site = { readonly model: Model<MuehlenState>; readonly x: number; readonly z: number; readonly ry: number; /** feste Höhe statt Gelände */ readonly y?: number };
+export type Site = { readonly model: Model<MuehlenState>; readonly x: number; readonly z: number; readonly ry: number; /** Haus, das seine Fenster schaltet */ readonly lit?: string; /** feste Höhe statt Gelände */ readonly y?: number };
 export const muehlen: readonly Site[] = [
   { model: ritsch, x: -190, z: 122, ry: 0.22 },
   { model: ratsch, x: -175, z: 126, ry: 0.04 },
-  { model: rutsch, x: -158, z: 124, ry: -0.16 },
+  { model: rutsch, x: -158, z: 124, ry: -0.16, lit: 'rutsch' },
   { model: windtafel, x: -182.6, z: 131, ry: 0.15 },
   { model: mehlsteg, x: STEG.x, z: STEG.z, ry: STEG.ry, y: STEG.y },
 ];

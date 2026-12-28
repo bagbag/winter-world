@@ -13,7 +13,7 @@ export { hatRoof, hatTip, wegweiser, type HatKind } from './dorfkern.ts';
 export type { Scarf } from './schal.ts';
 
 /** Tischkoordinaten; y kommt vom Gelände. */
-export type Site = { readonly model: Model<Masche>; readonly x: number; readonly z: number; readonly ry: number };
+export type Site = { readonly model: Model<Masche>; readonly x: number; readonly z: number; readonly ry: number; /** Haus, das seine Fenster schaltet */ readonly lit?: string };
 
 const toward = (x: number, z: number, tx: number, tz: number): number => Math.atan2(z - tz, tx - x);
 const POST = [-223, 134] as const, BENCH = { x: -205, z: 130, ry: 0.25 } as const;
@@ -30,9 +30,9 @@ export const sites: readonly Site[] = [
   { model: garnleine, x: -251.5, z: 128, ry: 0.35 },
   { model: waescheleine, x: -250, z: 132.5, ry: 0.35 },
   { model: knopfbrunnen, x: -230, z: 138.5, ry: 0 },
-  { model: zweiRechts, x: -241, z: 140, ry: 1.1 },
-  { model: eineFallen, x: -245, z: 149.5, ry: 0.9 },
-  { model: zweiLinks, x: -220, z: 141.5, ry: -0.95 },
+  { model: zweiRechts, x: -241, z: 140, ry: 1.1, lit: 'zwei-rechts' },
+  { model: eineFallen, x: -245, z: 149.5, ry: 0.9, lit: 'eine-fallen' },
+  { model: zweiLinks, x: -220, z: 141.5, ry: -0.95, lit: 'zwei-links' },
   { model: wegweiser([{ text: 'Mühlen', ry: toward(...POST, -175, 128) }, { text: 'Bahn', ry: toward(...POST, -215, 115) }, { text: 'Knäuelberge', ry: toward(...POST, -320, 190) }]), x: POST[0], z: POST[1], ry: 0 },
   { model: bank, ...BENCH },
 ];
