@@ -50,6 +50,8 @@ export type PlanStep = { readonly hour: number; readonly text: string } & (
   | { readonly visit: OfferId | readonly OfferKind[] }
 );
 export const HOME = 'heim';
+/** So viele Stunden vor der Öffnung lohnt sich der Aufbruch. Wer weiter weg wohnt, darf früher los. */
+const AHEAD = 3;
 /** Ordnet einen Tagesplan nach der Uhr. Wer mit der Nachtschicht anfängt (22, 3, 9), wird nur gedreht. Springt die Uhr sonst zurück, ist unklar, was gemeint war. */
 export function inOrder(name: string, steps: readonly PlanStep[]): readonly PlanStep[] {
   const k = steps.findIndex((s, i) => i > 0 && s.hour < steps[i - 1]!.hour), day = k < 0 ? steps : [...steps.slice(k), ...steps.slice(0, k)];
@@ -132,9 +134,13 @@ export class Visits implements Acting {
     return (!o.hours || within(w.hour, o.hours)) && this.dry(o) && (!o.open || o.open(w));
   }
   /** Offen, bis man ankommt: Wer einen Termin hat, geht schon vorher los. */
-  private soon(o: Offer): boolean {
+  private soon(o: Offer, ahead = AHEAD): boolean {
     const w = this.world;
-    return this.isOpen(o) || (!!o.hours && within((w.hour + 3) % 24, o.hours) && this.dry(o) && (!o.open || o.open(w)));
+    return this.isOpen(o) || (!!o.hours && (o.hours[0] - w.hour + 24) % 24 <= ahead && this.dry(o) && (!o.open || o.open(w)));
+  }
+  private ahead(p: Person, r: Room): number {
+    const d = this.nearest(p, r)[1];
+    return d < Infinity ? Math.max(AHEAD, d / p.pace / HOUR + 0.5) : AHEAD;
   }
   private nearest(p: Person, r: Room): [node: number, dist: number] {
     let best = r.nodes[0]!, bd = Infinity;
@@ -145,10 +151,11 @@ export class Visits implements Acting {
     return [best, bd];
   }
 
-  private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>): Room | null {
+  /** `here`: Er steht nach einem Zeitsprung sofort am Ziel, der Weg dorthin kostet keine Zeit. */
+  private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>, here: boolean): Room | null {
     if (typeof what === 'string') {
       const r = this.room(what);
-      return tried.has(r) || !this.soon(r.offer) ? null : r;
+      return tried.has(r) || !this.soon(r.offer, this.ahead(p, r)) ? null : r;
     }
     const list: [Room, number][] = [];
     let sum = 0;
@@ -158,7 +165,7 @@ export class Visits implements Acting {
       const a = o.appeal ? o.appeal(p, this.world) : 1;
       if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
       const d = this.nearest(p, r)[1];
-      if (d === Infinity || (o.hours && !within((this.world.hour + d / p.pace / HOUR + 0.3) % 24, o.hours))) continue;
+      if (d === Infinity || (o.hours && !within((this.world.hour + (here ? 0 : d / p.pace / HOUR + 0.3)) % 24, o.hours))) continue;
       const k = (a / (1 + d / 40)) * (p.last === o.id ? 0.2 : 1);
       list.push([r, k]);
       sum += k;
@@ -194,8 +201,11 @@ export class Visits implements Acting {
     const tried = new Set<Room>();
     for (let miss = 0; miss < 2 && !end(); ) {
       const guest = p.aim && !tried.has(this.room(p.aim)) && this.soon(this.room(p.aim).offer) ? this.room(p.aim) : null;
-      const r = guest ?? this.choose(p, what, tried);
+      const r = guest ?? this.choose(p, what, tried, here);
       if (!r) return false;
+      // Mitten in einen Ort, der erst noch öffnet, kann niemand springen: Er geht von daheim los.
+      here &&= this.isOpen(r.offer);
+      if (!here) yield* this.people.goOut(p);
       // Auf dem Hinweg darf eine Bekanntschaft das Ziel ändern (meet.ts).
       p.aim = r.offer.id;
       try {
@@ -216,8 +226,8 @@ export class Visits implements Acting {
   }
 
   private *go(p: Person, r: Room, end: () => boolean, here: boolean): Attempt {
-    const P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r);
-    const stop = () => end() || !this.soon(o) || p.aim !== o.id;
+    const P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r), ahead = this.ahead(p, r);
+    const stop = () => end() || !this.soon(o, ahead) || p.aim !== o.id;
     if (o.bring) p.hold = o.bring;
     if (!here) {
       r.going.add(p);

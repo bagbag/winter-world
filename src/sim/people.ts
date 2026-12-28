@@ -16,10 +16,10 @@ import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
-  | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb';
+  | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb' | 'schlaf';
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
@@ -56,6 +56,9 @@ export type Track = { x: number; z: number; heading: number; kind: 'fuchs' | 'me
 /** Sitzhöhe eines Erwachsenen. Kinder sitzen gleich hoch, ihre Beine sind nur kürzer. */
 const SEAT = 0.3;
 
+/** Nach so vielen verpassten Zügen, am nächsten Vormittag. Hin und zurück ist er bis zum Abend unterwegs. */
+const ELSEWHERE = { bench: 'streichholzwald/kragenknopf:bank', every: 4 } as const;
+
 export class People {
   readonly w: World;
   list: Person[] = [];
@@ -68,6 +71,8 @@ export class People {
   misses = 0;
   /** Ein Mal im Advent wartet der Zug auf Herrn Eilig. */
   grace = false;
+  /** Herr Eilig ist am Kragenknopf. So lange wartet kein Zug auf ihn. */
+  away = false;
   /** Frische Spuren für die Ansicht */
   tracks: Track[] = [];
   readonly visits: Visits;
@@ -536,6 +541,7 @@ export class People {
   private *late(p: Person): Script {
     const door = doorNode[p.home!.id]!;
     const dist = this.distance(door, poi.gleis1!);
+    let tried = this.misses;
     for (;;) {
       p.note = this.misses ? `hat ${this.misses} Züge verpasst` : 'packt in aller Ruhe';
       const seen = this.events.ankunft ?? -1;
@@ -570,9 +576,33 @@ export class People {
         p.note = 'seufzt';
         yield* this.stay(p, 6, [p.x + 9, 49], 'schau');
       }
+      if (this.misses - tried >= ELSEWHERE.every && this.between(6, 11) && !this.grace) {
+        tried = this.misses;
+        yield* this.elsewhere(p);
+      }
       p.note = 'schlendert heim und schaut auf die Uhr';
       yield* this.goHome(p);
       yield* this.w.wait(4);
+    }
+  }
+
+  /** Ab und zu versucht es Herr Eilig am Kragenknopf. Nur wenn es die Bank dort gibt, also die Region eingeschaltet ist. */
+  private *elsewhere(p: Person): Script {
+    const bench = this.visits.rooms.get(ELSEWHERE.bench);
+    if (!bench || this.distance(p.node, bench.nodes[0]!) === Infinity) return;
+    p.note = 'versucht es heute einmal am Kragenknopf';
+    this.away = true;
+    try {
+      for (const _ of this.visits.visit(p, ELSEWHERE.bench, () => this.grace)) {
+        if (p.pose === 'sitz') p.note = 'sitzt am Kragenknopf. Verpassen kann er hier nichts';
+        yield;
+      }
+      p.hold = 'koffer';
+      p.note = 'geht den weiten Weg zurück und schaut auf die Uhr';
+      yield* this.goHome(p);
+    } finally {
+      p.hold = 'koffer';
+      this.away = false;
     }
   }
 
@@ -745,7 +775,7 @@ export class People {
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * 3.4) / p.size : dt;
-      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (p.pose === 'sitz' ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
+      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (p.pose === 'sitz' || p.pose === 'schlaf' ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });

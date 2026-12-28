@@ -144,7 +144,7 @@ export class Rail {
       const power = this.w.power.level[t.stop === 'werkstatt' ? 5 : 2]! > 0.5;
       const busy = t.stop === 'werkstatt' ? this.w.parcels.loading(t, dt) : t.stop === 'güterhalle' ? this.w.parcels.unloading(t, dt) : false;
       t.note = !power ? 'wartet auf Strom für die Signale' : busy ? (t.stop === 'werkstatt' ? 'lädt Päckchen' : 'entlädt Päckchen') : 'steht am Bahnsteig';
-      const late = this.w.people.grace && t.stop === 'bahnhof' && this.w.people.eilig.visible;
+      const late = this.w.people.grace && t.stop === 'bahnhof' && this.w.people.eilig.visible && !this.w.people.away;
       if (late) t.note = 'wartet auf Herrn Eilig';
       if (t.timer > st.dwell && !busy && power && !late) {
         t.state = 'abfahrbereit';

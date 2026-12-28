@@ -207,8 +207,8 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'laterne':
       hand(o, true, 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
       return;
-    case 'becher': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': {
-      const drink = c.hold === 'becher', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
+    case 'becher': case 'glas': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': {
+      const drink = c.hold === 'becher' || c.hold === 'glas', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
       hand(o, true, lerp(0.14, 0.035, k), lerp(0.64, 0.845, k), lerp(0.235, 0.215, k), 1, 0.12 + k * 0.25);
       if (drink && still) hand(o, false, 0.05, lerp(0.6, 0.8, k), lerp(0.235, 0.225, k), 0.8, 0.15);
       o[J.item] = drink ? -k * 0.75 : -k * 0.35;
@@ -223,7 +223,7 @@ function holding(o: Out, c: Ctx, act: string): void {
       hand(o, true, 0.15, c.hold === 'stern' ? 0.74 : 0.64 + (c.hold === 'fähnchen' ? wave(t, 6) * 0.05 : 0), 0.25, 1, 0.12);
       if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
       return;
-    case 'heu':
+    case 'heu': case 'decke':
       hand(o, false, 0.17, 0.55, 0.27, 1, 0.15);
       hand(o, true, 0.17, 0.55, 0.27, 1, 0.15);
       return;
@@ -271,6 +271,9 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'koffer': case 'eimer': case 'gießkanne':
       hand(o, true, 0.27, 0.415, 0.02 + (o[J.handRZ]! - 0.03) * 0.35);
       add(o, 'chestRoll', 0.05);
+      return;
+    case 'hörer':
+      hand(o, true, 0.19, 0.9, 0.1, 1, 0.7);
       return;
     case 'fernrohr':
       hand(o, false, 0.045, 1.0, 0.34, 1, 0.4);

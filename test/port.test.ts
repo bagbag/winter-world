@@ -119,7 +119,8 @@ test('ein Schneeball neben jemanden, der steht, trifft und bringt ihn zum Lachen
   assert.equal(on, id);
   assert.ok(port.ask({ kind: 'werfen', at, on }).ok);
   const hit: unknown[] = [];
-  w.on((kind, n) => void (kind === 'schneeball' && hit.push(n)));
+  // Anderswo dürfen Kinder in derselben Sekunde ihre eigene Schlacht führen.
+  w.on((kind, n) => void (kind === 'schneeball' && w.people.list.some((q) => q.id === n && Math.hypot(q.x - at.x, q.z - at.z) < 6) && hit.push(n)));
   run(1);
   assert.deepEqual(hit, [p.id]);
 });

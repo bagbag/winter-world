@@ -32,7 +32,17 @@ const LEVERS = QUARTERS.slice(0, 5);
 /** Was als Fund ins Heft kommt; der Satz ist der des Ortes. */
 const FINDS: readonly PlaceId[] = ['ort:pinzette', 'ort:schneemann', 'ort:eisloch', 'ort:fuchsbau', 'ort:keks', 'ort:burgruine'];
 const slug = (s: string): string => s.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-const housePlace = (h: House): PlaceId => `ort:haus-${h.key.replace('/', '-')}`;
+const settled = (h: House): boolean => h.key.includes('/');
+/** Hat eine Region dem Haus schon einen eigenen Ort gegeben, steht dieser auch für das Haus. Sonst stünde der Gasthof zweimal in der Liste. */
+const landmark = new Map(houses.filter(settled).flatMap((h) => {
+  const c = Math.cos(h.ry), s = Math.sin(h.ry);
+  const p = planned.find(({ region, at }) => {
+    const dx = at.x - h.x, dz = at.z - h.z;
+    return region === `region:${h.key.split('/')[0]!}` && Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2;
+  });
+  return p ? [[h, p.id] as const] : [];
+}));
+const housePlace = (h: House): PlaceId => landmark.get(h) ?? `ort:haus-${h.key.replace('/', '-')}`;
 /** Wer keinen Beruf im Namen trägt */
 const TITLES = /^(Bäcker|Elektrikerin|Fremdenführerin|Bahnhofsvorsteher|Eisangler|Astronomin|Förster|Skilehrer|Senn|Sennerin|Mesner|Tourist)\b/;
 const weatherNames: Readonly<Record<string, WeatherName>> = { 'Klar und knackig kalt.': 'klar', 'Bedeckt, mit Aussicht auf Kakao.': 'wolken', 'Schnee. Danach vermutlich Schnee.': 'schnee', 'Sturm. Mützen festhalten.': 'sturm', 'Nebel. Bitte langsam staunen.': 'nebel' };
@@ -84,10 +94,11 @@ export class SimPort implements WorldPort {
     };
     for (const p of w.people.list) this.enter(id(p.name), { kind: 'mensch', it: p });
     for (const e of w.workshop.elves) this.enter(id(`wichtel ${e.name}`), { kind: 'wichtel', it: e });
-    const own: Place[] = houses.map((h) => {
+    const own: Place[] = houses.flatMap((h) => {
       this.homes.set(housePlace(h), h);
+      if (landmark.has(h)) return [];
       const trade = h.role !== 'wohn' && h.role !== 'chalet';
-      return { id: housePlace(h), region: 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3 };
+      return { id: housePlace(h), region: settled(h) ? `region:${h.key.split('/')[0]!}` : 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3 };
     });
     const places = [...planned, ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
     const switches: Thing[] = [
@@ -327,18 +338,19 @@ export class SimPort implements WorldPort {
   place(id: PlaceId): PlaceView | null {
     const p = this.atlas.places.find((q) => q.id === id), h = this.homes.get(id), l = this.w.people.list;
     if (!p) return null;
-    if (h) return { id, now: this.house(h), here: l.filter((q) => this.behind(q) === id).map((q) => this.idOf(q)) };
+    if (h && !landmark.has(h)) return { id, now: this.house(h), here: l.filter((q) => this.behind(q) === id).map((q) => this.idOf(q)) };
     const r = Math.max(7, p.framing.height * 0.35);
-    const here = (id === 'ort:werkstatt' ? this.w.workshop.elves.filter((e) => e.visible) : l.filter((q) => (q.visible ? Math.hypot(q.x - p.at.x, q.z - p.at.z) < r : this.behind(q) === id))).slice(0, 12).map((q) => this.idOf(q));
+    const here = (id === 'ort:werkstatt' ? this.w.workshop.elves.filter((e) => e.visible) : l.filter((q) => (this.behind(q) === id || (q.visible && Math.hypot(q.x - p.at.x, q.z - p.at.z) < r)))).slice(0, 12).map((q) => this.idOf(q));
     const now = id === 'ort:schneemann' ? `Zurzeit ${(1 + this.w.people.snowman * 5.2).toFixed(1).replace('.', ',')} Einheiten hoch.` : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : 'Gerade niemand da.';
     return { id, now, here };
   }
   private house(h: House): string {
     const w = this.w;
     if (w.power.failed[h.quarter]) return 'Alles dunkel. Jemand sucht Streichhölzer.';
-    const gift = h.role === 'chalet' ? 'Päckchen kommen hier mit der Gondel.' : w.parcels.delivered.has(h.id) ? 'Das Päckchen ist da, der Baum leuchtet.' : 'Wartet noch auf ein Päckchen.';
+    // Päckchen kommen nur zu den Häusern der Stadt.
+    const gift = settled(h) ? '' : h.role === 'chalet' ? 'Päckchen kommen hier mit der Gondel.' : w.parcels.delivered.has(h.id) ? 'Das Päckchen ist da, der Baum leuchtet.' : 'Wartet noch auf ein Päckchen.';
     const who = w.people.list.filter((p) => p.home === h), home = who.find((p) => p.inside);
-    return who.length ? `${home ? `${home.name} ist ${home.awake ? 'daheim' : 'im Bett'}.` : 'Gerade niemand da.'} ${gift}` : gift;
+    return who.length ? `${home ? `${home.name} ist ${home.awake ? 'daheim' : 'im Bett'}.` : 'Gerade niemand da.'} ${gift}`.trim() : gift || 'Gerade niemand da.';
   }
   private o = pose();
   /** Wo etwas gerade ist, mit Höhe; bei Figuren im Haus oder Zug dessen Lage */

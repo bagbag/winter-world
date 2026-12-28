@@ -129,3 +129,24 @@ test('Ein Tagesplan darf mit der Nachtschicht anfangen, sonst nicht rückwärts 
   assert.throws(() => addLife(new World().people, plan, only(night(22, 3, 1))), /Probe-Nacht.*22, 3, 1/);
   assert.throws(() => addLife(new World().people, plan, only(night(9, 12, 10))), /Probe-Nacht/);
 });
+
+test('Nach einem Zeitsprung ist man am offenen Ort sofort, zum geschlossenen geht man los', () => {
+  const jump = (hours: readonly [number, number], step: Pick<NonNullable<Life['people']>[number], 'day'>['day'][number], to: number, after: number): string | null => {
+    const w = new World();
+    addLife(w.people, plan, only({
+      offers: [{ id: 'harzmeer/probe:bude', kind: 'essen', node: 'kai', room: [{ at: [9, 98], face: [9, 90] }], stay: [900, 900], hours, notes: ['isst'] }],
+      people: [{ name: 'Probe-Sprung', home: 'kate', coat: 0.3, day: [{ hour: 6, text: 'steht auf', at: HOME }, step, { hour: 21, text: 'schläft', at: HOME, asleep: true }] }],
+    }));
+    const p = w.people.list.find((q) => q.name === 'Probe-Sprung')!;
+    until(w, 1, 8.5);
+    w.hour = to;
+    until(w, 1, after);
+    return p.visible ? p.note : null;
+  };
+  // Zu Fuß käme man erst nach Ladenschluss an.
+  assert.equal(jump([9, 12.4], { hour: 9, text: 'hat Hunger', visit: ['essen'] }, 12, 12.2), 'isst');
+  // Nur kurz offen: Wer rechtzeitig losgeht, kehrt nicht wieder um.
+  assert.equal(jump([12, 12.4], { hour: 12, text: 'hat Hunger', visit: 'harzmeer/probe:bude' }, 9, 12.35), 'isst');
+  // Auf dem Weg zu einem Termin, der erst um drei beginnt
+  assert.equal(jump([15, 20], { hour: 15, text: 'geht essen', visit: 'harzmeer/probe:bude' }, 14.95, 16), 'isst');
+});
