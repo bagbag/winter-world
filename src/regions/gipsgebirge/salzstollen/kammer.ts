@@ -48,7 +48,7 @@ const lampe = (g: Geo, x: number, y: number, z: number): void => {
 const gruppe = (g: Geo, x: number, y: number, z: number, rx: number, rz: number, k: number, seed: number, n = 7): void => {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + seed, q = i ? (0.2 + 0.05 * i) * k : 0, tilt = i ? 0.28 + 0.05 * i : 0.06;
-    quarz(g, k * (i ? 0.1 + 0.09 * jit(seed, i) : 0.27), k * (i ? 0.55 + 0.75 * jit(seed + 9, i) : 1.75), x + Math.sin(a) * q, y - 0.1 * k, z + Math.cos(a) * q, ROSA[(i + Math.floor(Math.abs(seed))) % 5]!, { rx: rx + Math.cos(a) * tilt, rz: rz - Math.sin(a) * tilt });
+    quarz(g, k * (i ? 0.1 + 0.09 * jit(seed, i) : 0.27), k * (i ? 0.55 + 0.75 * jit(seed + 9, i) : 1.75), x + Math.sin(a) * q, y - 0.1 * k, z + Math.cos(a) * q, ROSA[(i + Math.floor(Math.abs(seed))) % 5]!, { stuff: 'kristall', rx: rx + Math.cos(a) * tilt, rz: rz - Math.sin(a) * tilt });
   }
 };
 
@@ -88,19 +88,19 @@ function luester(g: Geo): void {
   }
   for (const [r, n, h, l] of [[0.78, 14, -0.03, 0.42], [0.45, 9, 0.1, 0.62], [0.2, 5, 0.28, 0.85]] as const) for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + r, q = l * (0.75 + 0.5 * jit(i, n));
-    quarz(g, 0.035 + 0.03 * jit(i, n + 1), q, x + Math.sin(a) * r, y + h, z + Math.cos(a) * r, ROSA[(i * 2) % 5]!, { rx: Math.PI, ry: a });
+    quarz(g, 0.035 + 0.03 * jit(i, n + 1), q, x + Math.sin(a) * r, y + h, z + Math.cos(a) * r, ROSA[(i * 2) % 5]!, { stuff: 'kristall', rx: Math.PI, ry: a });
   }
-  quarz(g, 0.13, 1.05, x, y + 0.5, z, 0xf7e4e6, { rx: Math.PI });
+  quarz(g, 0.13, 1.05, x, y + 0.5, z, 0xf7e4e6, { stuff: 'kristall', rx: Math.PI });
 }
 /** Weihnachtsbaum der Grube. Tannen wachsen hier nicht, das Salz gab sich Mühe. */
 function salzbaum(g: Geo, x: number, z: number): void {
   g.cyl(0.2, 0.26, 0.3, x, 0.05, z, C.holzDunkel, { snow: 0, stuff: 'holz' }, 8);
   for (let i = 0; i < 7; i++) for (let k = 0, n = 10 - i; k < n; k++) {
     const a = ((k + (i % 2) / 2) / n) * TAU, w = 0.82 * (1 - i / 7.6), y = 0.42 + i * 0.27;
-    quarz(g, 0.05 + 0.05 * (1 - i / 7), w * (0.85 + 0.3 * jit(i, k)), x, y, z, i % 2 ? 0xf6d7da : ROSA[(k + i) % 3]!, { ry: a, rx: 1.25 - i * 0.07 });
+    quarz(g, 0.05 + 0.05 * (1 - i / 7), w * (0.85 + 0.3 * jit(i, k)), x, y, z, i % 2 ? 0xf6d7da : ROSA[(k + i) % 3]!, { stuff: 'kristall', ry: a, rx: 1.25 - i * 0.07 });
     if (k % 3 === i % 3 && i < 6) g.ball(0.05, x + Math.sin(a + 0.3) * w * 0.9, y + 0.16, z + Math.cos(a + 0.3) * w * 0.9, k % 2 ? C.faden : C.messing, { snow: 0, stuff: 'metall' }, 5);
   }
-  quarz(g, 0.09, 0.6, x, 2.2, z, 0xf7e4e6);
+  quarz(g, 0.09, 0.6, x, 2.2, z, 0xf7e4e6, { stuff: 'kristall' });
   // Ausstechstern
   slab(g, Array.from({ length: 10 }, (_, i): P2 => { const r = i % 2 ? 0.09 : 0.21; return [Math.sin((i * TAU) / 10) * r, Math.cos((i * TAU) / 10) * r]; }), 0.05, x + 0.02, 2.86, z, C.messing, { snow: 0, stuff: 'metall', rz: 0.12 });
 }
@@ -118,16 +118,16 @@ export function kammerNah(g: Geo): void {
   // Kristallrasen an Wand und Decke, dicht im Schein der Lampen
   for (let i = 0; i < 118; i++) {
     const a = (0.03 + 0.94 * jit(i, 1)) * Math.PI, near = i % 3 ? 0.2 + (i % 2) * 0.42 + 0.1 * jit(i, 2) : 0.16 + 0.62 * jit(i, 2), [x, y, z] = wall(a, near), k = 0.22 + 0.5 * jit(i, 3) ** 2;
-    quarz(g, 0.2 * k, 1.35 * k, x * 0.985, y * 0.985, z, ROSA[i % 5]!, { rz: Math.atan2(x, -y) + (jit(i, 4) - 0.5) * 0.9, rx: (jit(i, 5) - 0.5) * 0.9 });
+    quarz(g, 0.2 * k, 1.35 * k, x * 0.985, y * 0.985, z, ROSA[i % 5]!, { stuff: 'kristall', rz: Math.atan2(x, -y) + (jit(i, 4) - 0.5) * 0.9, rx: (jit(i, 5) - 0.5) * 0.9 });
   }
   // Salz blüht am Holz
-  for (const z of [-1.9, -5.4]) for (let i = 0; i < 9; i++) { const x = -3.2 + 0.8 * i + 0.3 * jit(i, z); quarz(g, 0.03, 0.1 + 0.16 * jit(i, 3 + z), x, 4.1, z + 0.1, 0xf3dfe0, { rx: Math.PI + 0.2 * (jit(i, 6) - 0.5) }); }
+  for (const z of [-1.9, -5.4]) for (let i = 0; i < 9; i++) { const x = -3.2 + 0.8 * i + 0.3 * jit(i, z); quarz(g, 0.03, 0.1 + 0.16 * jit(i, 3 + z), x, 4.1, z + 0.1, 0xf3dfe0, { stuff: 'kristall', rx: Math.PI + 0.2 * (jit(i, 6) - 0.5) }); }
   // Haufen zum Schaufeln, rundum Brocken und Grus
   for (const [x, z, q, h] of [[-3.0, -4.75, 0.72, 0.55], [3.05, -4.15, 0.5, 0.38]] as const) {
     turn(g, [[q, 0], [q * 0.72, h * 0.45], [q * 0.3, h * 0.9], [0, h]], x, 0.05, z, 0xeeb4bd, { ...salz, seg: 11, soft: true });
-    for (let i = 0; i < 9; i++) { const a = i * 2.4, w = q * (0.35 + 0.75 * jit(i, 8)); brocken(g, 0.05 + 0.07 * jit(i, 9), x + Math.sin(a) * w, 0.06 + h * Math.max(0, 1 - w / q) * 0.9, z + Math.cos(a) * w, ROSA[i % 4]!, { ry: i, rx: i * 2, stuff: 'metall' }); }
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, w = q * (0.35 + 0.75 * jit(i, 8)); brocken(g, 0.05 + 0.07 * jit(i, 9), x + Math.sin(a) * w, 0.06 + h * Math.max(0, 1 - w / q) * 0.9, z + Math.cos(a) * w, ROSA[i % 4]!, { ry: i, rx: i * 2, stuff: 'kristall' }); }
   }
-  for (let i = 0; i < 44; i++) { const s = i % 2 ? 1 : -1, x = s * (1.65 + 2.5 * jit(i, 8) ** 0.7), z = -0.7 - 7.3 * jit(i, 9); if (x > 2 && x < 2.9) continue; brocken(g, 0.04 + 0.13 * jit(i, 10) ** 2, x, 0.09, z, ROSA[i % 5]!, { ry: i, rx: i * 1.7, stuff: i % 3 ? 'metall' : 'stein' }); }
+  for (let i = 0; i < 44; i++) { const s = i % 2 ? 1 : -1, x = s * (1.65 + 2.5 * jit(i, 8) ** 0.7), z = -0.7 - 7.3 * jit(i, 9); if (x > 2 && x < 2.9) continue; brocken(g, 0.04 + 0.13 * jit(i, 10) ** 2, x, 0.09, z, ROSA[i % 5]!, { ry: i, rx: i * 1.7, stuff: i % 3 ? 'kristall' : 'stein' }); }
   // Verschütteter Grus glitzert auf dem Boden, am dichtesten zwischen den Haufen und den Loren.
   for (let i = 0; i < 9; i++) sheet(g, 7, 1, (u, v) => { const a = u * TAU, q = v * (0.25 + 0.4 * jit(i, Math.round(u * 7) % 7)); return [(i % 2 ? 1 : -1) * (1.7 + 1.3 * jit(i, 1)) + Math.sin(a) * q, 0.07 + 0.09 * (1 - v), -0.9 - i * 0.6 + Math.cos(a) * q]; }, 0xb58a8f, { ...salz, flip: true });
   salzbaum(g, -3.05, -6.35);
@@ -141,7 +141,7 @@ export function kammerNah(g: Geo): void {
   // Arbeitsplatz: Eimer, Spitzhacke aus einem Zahnstocher, Salomes Pausenbrot
   g.at(-3.5, 0.05, -2.55, 0.6, () => {
     turn(g, [[0, 0], [0.26, 0], [0.34, 0.5], [0.37, 0.52], [0.3, 0.5], [0.26, 0.3], [0, 0.34]], 0, 0, 0, C.petrol, { snow: 0, seg: 12, stuff: 'metall' });
-    for (let i = 0; i < 6; i++) brocken(g, 0.11, Math.sin(i * 1.1) * 0.15, 0.44, Math.cos(i * 1.1) * 0.15, ROSA[i % 5]!, { ry: i, stuff: 'metall' });
+    for (let i = 0; i < 6; i++) brocken(g, 0.11, Math.sin(i * 1.1) * 0.15, 0.44, Math.cos(i * 1.1) * 0.15, ROSA[i % 5]!, { ry: i, stuff: 'kristall' });
     g.beam([0.8, 0.02, 0.3], [0.62, 1.2, -0.25], 0.03, C.holz, { snow: 0, stuff: 'holz' });
     g.beam([0.28, 1.0, -0.12], [0.98, 1.16, -0.32], 0.035, C.chrom, { snow: 0, stuff: 'metall' });
     // Kiste mit Brot auf Papier, einmal abgebissen; dahinter die Thermoskanne
@@ -168,9 +168,9 @@ export const bruchwand = (g: Geo): void => {
     return [x + s, 0.02 + h * v + s * 0.7, rand ? -0.12 : 0.42 * jit(Math.round(u * 12), Math.round(v * 6)) * (Math.hypot(x - 0.3, h * v - 1.05) < 0.6 ? 0.3 : 1)];
   }, [0xa4566e, 0xc5788a, 0x864b5b], { dick: 0.42 });
   g.box(2 * GW, GH * 0.8, 0.2, 0, 0, -0.3, C.salzTief, DRY);
-  for (let i = 0; i < 22; i++) { const a = (0.04 + (0.92 * i) / 21) * Math.PI, q = 0.62 + 0.36 * jit(i, 4), [x, y] = arch(GW * q, GH * q, a), k = 0.4 + 0.6 * jit(i, 5); quarz(g, 0.13 * k, 0.8 * k, x, y, 0.05, ROSA[i % 5]!, { rx: 1.3 - 0.5 * (jit(i, 6) - 0.5), ry: x * 0.35 }); }
+  for (let i = 0; i < 22; i++) { const a = (0.04 + (0.92 * i) / 21) * Math.PI, q = 0.62 + 0.36 * jit(i, 4), [x, y] = arch(GW * q, GH * q, a), k = 0.4 + 0.6 * jit(i, 5); quarz(g, 0.13 * k, 0.8 * k, x, y, 0.05, ROSA[i % 5]!, { stuff: 'kristall', rx: 1.3 - 0.5 * (jit(i, 6) - 0.5), ry: x * 0.35 }); }
   // Kreidekreis: hier
   for (let i = 0; i < 11; i++) { const a = (i / 12) * TAU; g.box(0.13, 0.025, 0.012, 0.3 + Math.cos(a) * 0.27, 1.05 + Math.sin(a) * 0.27, 0.34, C.creme, { snow: 0, rz: a + Math.PI / 2 }); }
 };
-export const truemmer = (g: Geo): void => { for (let i = 0; i < 26; i++) brocken(g, 0.12 + 0.3 * jit(i, 1), (jit(i, 2) - 0.5) * 5.4 * (0.5 + 0.5 * jit(i, 8)) + Math.sign(jit(i, 2) - 0.5) * 1.3, 0.02, (jit(i, 3) - 0.4) * 1.5, ROSA[i % 5]!, { ry: i, rx: i * 2, stuff: i % 2 ? 'metall' : 'stein' }); };
+export const truemmer = (g: Geo): void => { for (let i = 0; i < 26; i++) brocken(g, 0.12 + 0.3 * jit(i, 1), (jit(i, 2) - 0.5) * 5.4 * (0.5 + 0.5 * jit(i, 8)) + Math.sign(jit(i, 2) - 0.5) * 1.3, 0.02, (jit(i, 3) - 0.4) * 1.5, ROSA[i % 5]!, { ry: i, rx: i * 2, stuff: i % 2 ? 'kristall' : 'stein' }); };
 export const stablampen = (g: Geo): void => { for (const s of [-1, 1]) { g.cyl(0.03, 0.03, 0.9, s * STAB.x, 0, 0, C.eisen, DRY, 5); lampe(g, s * STAB.x, STAB.y - 0.05, 0); } };

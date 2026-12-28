@@ -5,16 +5,18 @@
  * Gemustert wird im Raum des Netzes. Muster haften deshalb auch an fahrenden Dingen, und benachbarte Teile
  * eines Gebäudes laufen ohne Naht durch. Jedes Muster blendet aus, bevor es kleiner als etwa zwei Bildpunkte wird.
  */
-export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'birne';
+export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'kristall' | 'birne';
 /**
  * `holz` belegt zwei Nummern: 1 liegend, 2 stehend; Geo wählt nach der längsten Kante.
+ * `kristall` ist durchscheinend und in kleine Bruchflächen geteilt, jede spiegelt für sich. Funkeln macht erst das Raumlicht.
  * `birne` ist ein elektrisches Lämpchen ohne eigene Quelle: ohne Muster, sein `glow` folgt im Raum der nächsten Lampe, nie einer Flamme.
  */
-export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, birne: 15 };
+export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, kristall: 15, birne: 16 };
 
-/** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss`, `relief` (Höhe in Einheiten) und `rim` (Bildpunkte bis zum nächsten Sprung des Musters). */
+/** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss`, `relief` (Höhe in Einheiten) `rim` (Bildpunkte bis zum nächsten Sprung des Musters)
+ * und bei Kristall `spark` (Weltnormale der Bruchfläche, Stärke des Funkelns). */
 export const FRAG_STUFF = /* glsl */ `
-  float gloss = 0.0, relief = 0.0, rim = 1e3;
+  float gloss = 0.0, relief = 0.0, rim = 1e3; vec4 spark = vec4(0.0);
   if (uRich > 0.5 && vAux.w > 0.5 && vAux.w < ${STUFF.birne}.0 - 0.5) {
     int st = int(vAux.w + 0.5); vec3 c = diffuseColor.rgb, sn = normalize(vSn);
     // Auf Rundungen dreht sich die Normale je Bildpunkt. Dort zählt die nächste Achse, sonst zerrisse das Muster zu Rauschen.
@@ -77,6 +79,14 @@ export const FRAG_STUFF = /* glsl */ `
       relief = e*0.055*s + vnoise(vec2(u,v)*8.0)*0.010*seen(0.2, vDist);
     } else if (st == 11) {
       float s = seen(0.09, vDist); vec2 q = vec2(u,v)*24.0; c *= 0.96 + 0.08*vnoise(vec2(u,v)*2.0) + 0.10*(sin(q.x*6.28)*sin(q.y*6.28))*s;
+    } else if (st == ${STUFF.kristall}) {
+      // Schiefe Spaltebenen durch den Raum schneiden jede Facette in unregelmäßige Stücke, gleich wie sie liegt.
+      vec3 cell = mod(floor(mat3(0.80,0.36,-0.48, -0.51,0.83,0.22, 0.42,-0.31,0.85)*vSp/0.12), 64.0); vec2 k = cell.xy + cell.z*vec2(7.31,3.17);
+      vec3 h = vec3(h21(k), h21(k+5.3), h21(k+11.7))-0.5, flach = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+      // Schräg gesehen werden die Stücke schmaler als nach der Entfernung allein. Unter wenigen Bildpunkten flimmerten sie.
+      float near = seen(0.12, max(vDist, max(length(dFdx(vSp)), length(dFdy(vSp)))/uPx));
+      c *= 1.0 + h.x*0.24*near; gloss = 0.35;
+      spark = vec4(normalize(inverseTransformDirection(flach, viewMatrix) + h*0.45), near);
     } else {
       float a = vnoise(vSp.xz*0.9), b = vnoise(vSp.xz*4.0);
       c *= mix(vec3(0.94,0.97,1.03), vec3(1.02,1.01,0.98), a); relief = a*0.10*seen(1.5, vDist) + b*0.018*seen(0.4, vDist);

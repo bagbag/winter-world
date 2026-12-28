@@ -86,6 +86,22 @@ vec3 roomLight(vec3 n, float gloss){
   }
   return sum;
 }
+/**
+ * Kristall im Raum: n Weltnormale der Oberfläche, m der einzelnen Bruchfläche. Der Glanz ist so eng, dass nur aufblitzt, wer eine Quelle
+ * genau ins Auge spiegelt; through ist das Licht, das von hinten durchscheint. Eigene Schleife, damit andere Stoffe nichts zahlen.
+ */
+vec3 roomSpark(vec3 n, vec3 m, out vec3 through){
+  vec4 a = roomAt(roomRow,0), b = roomAt(roomRow,1); mat3 r = mat3(b.y,0.0,b.x, 0.0,1.0,0.0, -b.x,0.0,b.y);
+  vec3 v = normalize(roomEye-roomP), sum = vec3(0.0); n = r*n; m = r*m; through = vec3(0.0);
+  for (int i=0;i<int(a.w);i++) {
+    int c = ${HEAD}+i*3; vec4 l = roomAt(roomRow,c), col = roomAt(roomRow,c+1), x = roomAt(roomRow,c+2); if (x.w > 0.0) continue;
+    vec3 d = l.xyz-roomP; float dd = dot(d,d); d /= sqrt(dd+1e-4); vec3 f = col.rgb/(dd + col.w);
+    through += f*max(-dot(n,d),0.0);
+    // Ein Blitz ist fast weiß und verliert über die Entfernung zur Lampe weniger als mattes Licht.
+    sum += mix(col.rgb, vec3(dot(col.rgb, vec3(0.3333))), 0.5) / (1.0 + 0.15*dd) * exp(-1000.0*(1.0 - dot(m, normalize(d+v))));
+  }
+  return min(sum*18.0, vec3(5.0));
+}
 `;
 
 type Source = { plan: LightPlan; kind: 0 | 1 | 2; color: THREE.Color; power: number };
