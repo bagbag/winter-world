@@ -6,6 +6,7 @@ import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { LineTrain } from '../sim/line.ts';
 import type { VehicleKind } from '../sim/traffic.ts';
+import type { Offer, PlanStep, Stand } from '../sim/visit.ts';
 import type { World } from '../sim/world.ts';
 import type { Beast } from '../view/folk/beasts.ts';
 import type { Figure, Folk } from '../view/folk/folk.ts';
@@ -65,6 +66,37 @@ export type Content = {
   readonly things?: readonly Thing[];
 };
 export type RegionPlan = Content & { readonly key: RegionKey; readonly plots: readonly Plot[]; readonly districts: Readonly<Record<DistrictId, Content>> };
+
+/* ------------------------------------------------------------ life.ts */
+/**
+ * Wer hier lebt und was es zu tun gibt. `sim` und `world/layout.ts` hier nur als `import type`: Die Simulation lädt diese Dateien selbst.
+ * Wegpunkte heißen wie in `plan.ts` und gelten erst im Areal, dann in der Region. In einem `script` nennt `a.walk` den vollen Namen („harzmeer/hafen:kai“).
+ */
+export type PersonPlan = {
+  /** Einmalig in der ganzen Welt: daraus wird die Kennung */
+  readonly name: string; readonly kind?: 'mensch' | 'kind';
+  /** Schlüssel eines Hauses der eigenen Region */
+  readonly home: string;
+  /** Farbton 0…1. Ohne `hat` gewürfelt. */
+  readonly coat: number; readonly hat?: number;
+  /** Arten („essen“) sucht man sich nur in der eigenen Region. Ein Angebot anderswo, auch in der Stadt, nennt der Plan beim vollen Namen. */
+  readonly day: readonly PlanStep[];
+};
+export type Life = {
+  readonly people?: readonly PersonPlan[];
+  /** Kennung „region/areal:name“. `inside` ist der Schlüssel eines Hauses der Region. */
+  readonly offers?: readonly Offer[];
+};
+/** Wer das Viertel der Region wieder einschaltet. Ohne diese Angabe fällt dort nie der Strom aus. */
+export type Repair = {
+  /** Name aus `people`. Geht sofort los, auch nachts. */
+  readonly who: string;
+  readonly node: NodeName; readonly stand: Stand;
+  readonly note: string;
+  /** Meldung für die Zeitung */
+  readonly done: string;
+};
+export type RegionLife = { readonly key: Exclude<RegionKey, 'stadt'>; readonly repair?: Repair; readonly districts: Readonly<Record<DistrictId, Life>> };
 
 /* ---------------------------------------------------------- Fahrzeuge */
 export type FleetPlan =

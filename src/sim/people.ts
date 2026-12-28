@@ -2,12 +2,15 @@ import { shortest, type Search } from '../core/graph.ts';
 import { angleDamp, clamp, damp, makeRng } from '../core/math.ts';
 import { pose, type XZ } from '../core/path.ts';
 import { doorNode, floorAt, houseOf, houses, inRect, liftPath, marketSolids, poi, skiPath, stalls, walk, zebras, type House } from '../world/layout.ts';
+import { lives } from '../regions/all-lives.ts';
+import { plans } from '../regions/all-plans.ts';
 import { Cableway } from './cableway.ts';
+import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
 import { Meetings, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
 import { settle } from './town.ts';
-import { HOUR, Visits, type Call, type OfferId, type PlanStep } from './visit.ts';
+import { HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
 import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
@@ -16,12 +19,12 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'plauder' | 'lach' | 'wirf' | 'hinfall';
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
   phase: number; speed: number; pace: number; visible: boolean; pose: Pose; hold: Hold; carry: boolean;
-  coat: number; hat: number; size: number; home: House | null; node: number; inside: boolean; awake: boolean;
+  coat: number; hat: number; size: number; circle: Circle; home: House | null; node: number; inside: boolean; awake: boolean;
   note: string; script: Script | null; follow: Person | null; greet: number; calm: number; greetable: boolean;
   pet: { x: number; z: number; heading: number; phase: number } | null; alpha: number;
   /** Ein- und Ausblendungen je Sekunde */
@@ -74,7 +77,8 @@ export class People {
   readonly loaders: Loaders;
   snowballs: Snowball[] = [];
   dt = 1 / 30;
-  private rng = makeRng(505);
+  private readonly town: Circle = { region: 'stadt', self: makeRng(505), visit: makeRng(1206), meet: makeRng(1612) };
+  private readonly rng = this.town.self;
   private flows = new Map<number, Search>();
   private slopes = new Map<number, number>();
   private events: Record<string, number> = {};
@@ -145,11 +149,13 @@ export class People {
     w.market.populate(this);
     settle(this, { tour, builders, lanterns, skaters, village, townsfolk: this.strollers });
     this.loaders = new Loaders(this);
+    // Zuletzt, damit die Leute der Stadt ihre Nummern behalten
+    for (const l of Object.values(lives)) addLife(this, plans[l.key], l);
   }
   /** Gibt jemandem einen Tagesplan. */
   settle(p: Person, steps: readonly PlanStep[], call: Call | null = null): void {
     p.day = { steps, call, starts: null };
-    p.script = this.visits.live(p, true, this.rng.range(0, 1.5));
+    p.script = this.visits.live(p, true, p.circle.self.range(0, 1.5));
   }
 
   house(i: number): House {
@@ -159,11 +165,11 @@ export class People {
 
   add(name: string, coat: number, o: Partial<Person> = {}): Person {
     const kind = o.kind ?? 'mensch';
-    const home = o.home ?? null;
+    const home = o.home ?? null, circle = o.circle ?? this.town, rng = circle.self;
     const p: Person = {
-      id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: this.rng() * 9, speed: 0,
-      pace: kind === 'kind' ? 1.75 : this.rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: this.rng(),
-      size: kind === 'kind' ? 0.68 : this.rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
+      id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
+      pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
+      size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
       greet: 0, calm: 0, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
@@ -702,9 +708,9 @@ export class People {
       this.occupied = new Map();
       for (const p of this.list) if (p.home) this.occupied.set(p.home.id, [...(this.occupied.get(p.home.id) ?? []), p]);
     }
-    const who = this.occupied.get(h.id);
+    const who = this.occupied.get(h.id), door = this.visits.houseDoors.get(h.id);
     const evening = hour > 15 && hour < 20.8 + h.seed * 2.6, morning = hour > 5.6 + h.seed * 1.5 && hour < 8;
-    if (who?.some((p) => p.inside && p.awake && hour > 5) || (this.visits.doors.get(h.role)?.house === h && this.visits.crowd(h.role))) return 1;
+    if (who?.some((p) => p.inside && p.awake && hour > 5) || (door && this.visits.crowd(door.key))) return 1;
     return evening || morning ? 1 : 0;
   }
   private occupied: Map<number, Person[]> | null = null;
@@ -717,7 +723,7 @@ export class People {
     else this.calm += dt;
     if (this.skew < 0.3 || this.calm < 0.25) return;
     this.skew = 0;
-    for (const p of this.list) if (p.day) this.restart(p, this.visits.live(p, true, this.rng.range(0, 1.2)));
+    for (const p of this.list) if (p.day) this.restart(p, this.visits.live(p, true, p.circle.self.range(0, 1.2)));
   }
   private lastHour = NaN;
   private skew = 0;

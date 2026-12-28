@@ -1,4 +1,3 @@
-import { makeRng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import { houses, inRect, railMain, railTown, roads } from '../world/layout.ts';
 import type { People, Person, Pose } from './people.ts';
@@ -8,7 +7,7 @@ type Kind = 'gruß' | 'schwatz' | 'hilfe' | 'nachbarn';
 /** Eine Begegnung. `at` sind die Plätze der Beteiligten, null heißt: bleibt, wo er ist. */
 export type Scene = { readonly kind: Kind; readonly who: Person[]; readonly at: (XZ | null)[]; readonly x: number; readonly z: number; readonly dur: number; t: number; here: number; done: number; over: boolean };
 
-/** So viele Begegnungen laufen höchstens zugleich, damit die Stadt ruhig bleibt. */
+/** So viele Begegnungen laufen je Kreis höchstens zugleich, damit es ruhig bleibt. */
 const MOST = 7;
 /** Auf dem Markt ist Betrieb genug. */
 const market = (p: Person): boolean => p.x > -27.8 && p.x < 3.8 && p.z > -5.8 && p.z < 15.8;
@@ -23,7 +22,6 @@ export class Meetings {
   /** Zahl je Art seit Weltbeginn */
   readonly count: Record<Kind | 'geleit', number> = { gruß: 0, schwatz: 0, hilfe: 0, nachbarn: 0, geleit: 0 };
   private readonly people: People;
-  private readonly rng = makeRng(1612);
   private next = 0;
 
   constructor(people: People) {
@@ -45,25 +43,25 @@ export class Meetings {
     for (let i = 0; i < free.length; i++)
       for (let k = i + 1; k < free.length; k++) {
         const a = free[i]!, b = free[k]!;
-        if (a.scene || b.scene || Math.abs(a.x - b.x) > 2.6 || Math.abs(a.z - b.z) > 2.6 || Math.abs(a.y - b.y) > 0.6) continue;
+        if (a.circle !== b.circle || a.scene || b.scene || Math.abs(a.x - b.x) > 2.6 || Math.abs(a.z - b.z) > 2.6 || Math.abs(a.y - b.y) > 0.6) continue;
         this.pair(a, b);
       }
   }
 
   private pair(a: Person, b: Person): void {
-    const w = this.people.w, d = gap(a, b), going = a.pose === 'geh' && b.pose === 'geh';
+    const w = this.people.w, rng = a.circle.meet, d = gap(a, b), going = a.pose === 'geh' && b.pose === 'geh';
     if (going && !a.mate && !b.mate && a.aim && a.aim === b.aim && d < 2.4 && Math.cos(a.goal - b.goal) > 0.8) return this.join(a, b);
-    if (a.social > w.time || b.social > w.time || this.scenes.length >= MOST || a.mate || b.mate) return;
+    if (a.social > w.time || b.social > w.time || this.scenes.filter((s) => s.who[0]!.circle === a.circle).length >= MOST || a.mate || b.mate) return;
     let mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
     if (this.scenes.some((s) => Math.hypot(s.x - mx, s.z - mz) < 3)) return;
     if (!going) {
       if (a.pose === 'geh' || b.pose === 'geh' || d > 1.5 || d < 0.4) return;
-      if (this.rng() < 0.4) this.start('nachbarn', [a, b], [null, null], mx, mz, this.rng.range(7, 16));
+      if (rng() < 0.4) this.start('nachbarn', [a, b], [null, null], mx, mz, rng.range(7, 16));
       else a.social = b.social = w.time + 12;
       return;
     }
     if (Math.cos(a.goal - b.goal) > -0.5 || d > 2.3) return;
-    const r = this.rng(), slip = w.weather.snowfall > 0.15 ? 0.14 : 0.04;
+    const r = rng(), slip = w.weather.snowfall > 0.15 ? 0.14 : 0.04;
     if (r > 0.8) {
       // Man muss nicht mit jedem reden.
       a.social = b.social = w.time + 9;
@@ -81,7 +79,7 @@ export class Meetings {
     // Nicht dort, wo schon jemand steht
     if (this.people.list.some((q) => q !== a && q !== b && q.visible && q.pose !== 'geh' && Math.hypot(q.x - mx, q.z - mz) < 0.95)) return;
     const kind = r < 0.42 + slip ? 'hilfe' : 'schwatz', q = 0.46;
-    this.start(kind, [a, b], [[mx - ux * q, mz - uz * q], [mx + ux * q, mz + uz * q]], mx, mz, kind === 'hilfe' ? 8 : this.rng.range(8, 19));
+    this.start(kind, [a, b], [[mx - ux * q, mz - uz * q], [mx + ux * q, mz + uz * q]], mx, mz, kind === 'hilfe' ? 8 : rng.range(8, 19));
   }
   private start(kind: Kind, who: Person[], at: (XZ | null)[], x: number, z: number, dur: number): void {
     const s: Scene = { kind, who, at, x, z, dur, t: 0, here: 0, done: 0, over: false };
@@ -163,7 +161,7 @@ export class Meetings {
       // Geht einer vorzeitig, steht der andere nicht allein da.
       if (!done || ++s.done >= s.who.length) s.over = true;
       p.scene = null;
-      p.social = w.time + this.rng.range(28, 70);
+      p.social = w.time + p.circle.meet.range(28, 70);
       p.mood = mood;
       p.pose = pose;
       p.goal = goal;
@@ -173,8 +171,9 @@ export class Meetings {
 
   /** Einer von beiden kommt mit, wenn er nichts Festes vorhat und am Ziel noch Platz ist. */
   private invite(a: Person, b: Person): boolean {
-    if (this.rng() > 0.55) return false;
-    for (const [lead, mate] of this.rng() < 0.5 ? [[a, b], [b, a]] as const : [[b, a], [a, b]] as const) {
+    const rng = a.circle.meet;
+    if (rng() > 0.55) return false;
+    for (const [lead, mate] of rng() < 0.5 ? [[a, b], [b, a]] as const : [[b, a], [a, b]] as const) {
       if (!lead.aim || !this.people.visits.wants(mate, lead.aim)) continue;
       mate.aim = lead.aim;
       this.join(lead, mate);

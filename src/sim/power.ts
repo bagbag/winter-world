@@ -6,7 +6,7 @@ import type { World } from './world.ts';
 
 /**
  * Stromnetz. Fünf Viertel der Stadt hängen am Schaltpult und fallen gemeinsam aus, die Werkstatt hat ein eigenes Aggregat.
- * Regionen schalten ihr Viertel selbst über `failed`.
+ * Danach folgen die Regionen, in denen jemand reparieren kann (`crew`). Volta fährt nur in der Stadt.
  */
 export class Power {
   readonly w: World;
@@ -14,16 +14,26 @@ export class Power {
   failed: boolean[] = QUARTERS.map(() => false);
   working = -1;
   private queue: { q: number; t: number }[] = [];
+  private readonly crews: number[] = [];
 
   constructor(w: World) {
     this.w = w;
   }
+  /** In diesem Viertel kann jemand vor Ort reparieren, also darf es mit ausfallen. */
+  crew(q: number): void {
+    this.crews.push(q);
+  }
+  repair(q: number): void {
+    this.failed[q] = false;
+    this.w.emit('strom', q);
+  }
+  /** Stromausfall in der Stadt */
   get out(): boolean {
     return trafos.some((t) => this.failed[t.q]) || this.queue.length > 0;
   }
   blackout(): boolean {
     if (this.out) return false;
-    this.queue = [2, 0, 1, 3, 4].map((q, i) => ({ q, t: 0.2 + i * 0.35 }));
+    this.queue = [2, 0, 1, 3, 4, ...this.crews].map((q, i) => ({ q, t: 0.2 + i * 0.35 }));
     this.w.emit('stromausfall', 0);
     return true;
   }
@@ -60,8 +70,7 @@ export class Power {
         c.note = `repariert das Netz: ${QUARTERS[q]}`;
         yield* this.w.wait(2.6);
         this.working = -1;
-        this.failed[q] = false;
-        this.w.emit('strom', q);
+        this.repair(q);
         p.pose = 'steh';
         yield* this.w.wait(0.6);
         yield* this.w.people.line(p, [out], 2.4);

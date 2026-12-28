@@ -1,6 +1,7 @@
-import { makeRng } from '../core/math.ts';
+import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import { doorNode, poi, walk, type House } from '../world/layout.ts';
+import type { RegionKey } from '../world/table/regions.ts';
 import type { Hold, People, Person, Pose } from './people.ts';
 import type { World } from './world.ts';
 
@@ -14,6 +15,8 @@ export type Attempt = Generator<void, boolean, void>;
 export type OfferKind = 'essen' | 'kaufen' | 'schauen' | 'spielen' | 'sitzen' | 'feiern' | 'helfen';
 /** „stadt/see:bank“: Region, Areal, Angebot */
 export type OfferId = `${string}/${string}:${string}`;
+/** Wer zusammenlebt. Jeder Kreis würfelt für sich, begegnet nur sich selbst und sucht sich nur daheim etwas aus. So ändert eine neue Region nichts an den Leuten der anderen. */
+export type Circle = { readonly region: RegionKey; /** Aussehen und Aufbruch */ readonly self: Rng; readonly visit: Rng; readonly meet: Rng };
 /** Name eines Wegpunktes in `poi` */
 export type NodeName = string;
 /** Platz für genau eine Figur. `via` sind Zwischenpunkte ab dem Wegpunkt, `lift` ist die Höhe über dem Boden (Bank, Rampe). */
@@ -36,6 +39,8 @@ export type Offer = {
   readonly appeal?: (p: Person, w: World) => number;
   /** Findet hinter dieser Tür statt (`door`): unsichtbar, `room` ist eine Höchstzahl. Auch bei Sturm offen. */
   readonly inside?: string;
+  /** Unter Dach: Bei Sturm geht es weiter. */
+  readonly roofed?: true;
   /** Statt Stehen und Bleiben. Läuft bis `a.over(p)` und endet am eigenen Stand oder am Wegpunkt. Weg, Platz und Rückgabe macht trotzdem der Kern. */
   readonly script?: (p: Person, a: Acting, stand: Stand | null) => Script;
 };
@@ -71,8 +76,9 @@ export class Visits implements Acting {
   readonly world: World;
   readonly rooms = new Map<OfferId, Room>();
   readonly doors = new Map<string, Door>();
+  /** Dieselben Türen nach Hausnummer */
+  readonly houseDoors = new Map<number, Door>();
   private readonly people: People;
-  private readonly rng = makeRng(1206);
   private readonly ends = new Map<Person, () => boolean>();
 
   constructor(people: People) {
@@ -83,7 +89,9 @@ export class Visits implements Acting {
   /* ------------------------------------------------------------ Angebote */
 
   door(key: string, node: number, at: XZ, ry: number, house: House | null = null): void {
-    this.doors.set(key, { key, at, ry, node, house, free: 0 });
+    const d: Door = { key, at, ry, node, house, free: 0 };
+    this.doors.set(key, d);
+    if (house) this.houseDoors.set(house.id, d);
   }
   add(...offers: readonly Offer[]): void {
     for (const o of offers) {
@@ -109,14 +117,18 @@ export class Visits implements Acting {
     for (const p of this.people.list) if (p.within === key) n++;
     return n;
   }
+  /** Hält das Wetter niemanden ab? */
+  private dry(o: Offer): boolean {
+    return o.inside !== undefined || !!o.roofed || this.world.weather.kind !== 'sturm';
+  }
   isOpen(o: Offer): boolean {
     const w = this.world;
-    return (!o.hours || within(w.hour, o.hours)) && (o.inside !== undefined || w.weather.kind !== 'sturm') && (!o.open || o.open(w));
+    return (!o.hours || within(w.hour, o.hours)) && this.dry(o) && (!o.open || o.open(w));
   }
   /** Offen, bis man ankommt: Wer einen Termin hat, geht schon vorher los. */
   private soon(o: Offer): boolean {
     const w = this.world;
-    return this.isOpen(o) || (!!o.hours && within((w.hour + 3) % 24, o.hours) && (o.inside !== undefined || w.weather.kind !== 'sturm') && (!o.open || o.open(w)));
+    return this.isOpen(o) || (!!o.hours && within((w.hour + 3) % 24, o.hours) && this.dry(o) && (!o.open || o.open(w)));
   }
   private nearest(p: Person, r: Room): [node: number, dist: number] {
     let best = r.nodes[0]!, bd = Infinity;
@@ -136,7 +148,7 @@ export class Visits implements Acting {
     let sum = 0;
     for (const r of this.rooms.values()) {
       const o = r.offer;
-      if (!what.includes(o.kind) || tried.has(r) || !this.isOpen(o)) continue;
+      if (!what.includes(o.kind) || !o.id.startsWith(`${p.circle.region}/`) || tried.has(r) || !this.isOpen(o)) continue;
       const a = o.appeal ? o.appeal(p, this.world) : 1;
       if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
       const d = this.nearest(p, r)[1];
@@ -145,7 +157,7 @@ export class Visits implements Acting {
       list.push([r, k]);
       sum += k;
     }
-    let q = this.rng() * sum;
+    let q = p.circle.visit() * sum;
     for (const [r, k] of list) if ((q -= k) <= 0) return r;
     return list.at(-1)?.[0] ?? null;
   }
@@ -157,7 +169,7 @@ export class Visits implements Acting {
   private seat(p: Person, r: Room): { stand: Stand | null; free: () => void } | null {
     const open = r.seats.flatMap((s, i) => (s ? [] : [i]));
     if (!open.length) return null;
-    const i = this.rng.pick(open);
+    const i = p.circle.visit.pick(open);
     r.seats[i] = p;
     return { stand: typeof r.offer.room === 'number' ? null : r.offer.room[i]!, free: () => void (r.seats[i] === p && (r.seats[i] = null)) };
   }
@@ -223,9 +235,9 @@ export class Visits implements Acting {
     if (!place) return this.empty(p, o);
     const s = place.stand, back: XZ[] = [...(s?.via ?? [])].reverse();
     try {
-      const till = w.time + this.rng.range(...o.stay) * (here ? this.rng.range(0.3, 1) : 1), over = () => w.time >= till || end() || !this.isOpen(o);
+      const till = w.time + p.circle.visit.range(...o.stay) * (here ? p.circle.visit.range(0.3, 1) : 1), over = () => w.time >= till || end() || !this.isOpen(o);
       this.ends.set(p, over);
-      p.note = this.rng.pick(o.notes);
+      p.note = p.circle.visit.pick(o.notes);
       if (here) yield* P.appear(p, node, s?.at ?? this.spot(node), s?.face ?? this.spot(node));
       if (o.inside !== undefined) {
         yield* this.enter(p, o.inside, here);
@@ -328,7 +340,7 @@ export class Visits implements Acting {
         if ('visit' in s) {
           const ok = yield* this.visit(p, s.visit, end, here);
           // Zwischendurch heim: wer etwas trägt, wer seinen Termin hatte und wem gerade nichts einfällt.
-          home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || this.rng() < 0.3);
+          home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || p.circle.visit() < 0.3);
         } else {
           yield* P.walkTo(p, poi[s.at]!, p.pace, end);
           if (!end()) {
@@ -350,7 +362,7 @@ export class Visits implements Acting {
       }
       p.hold = '';
       if (plan.call?.due()) continue;
-      const rest = 'at' in s || typeof s.visit === 'string' ? Infinity : w.time + this.rng.range(6, 22);
+      const rest = 'at' in s || typeof s.visit === 'string' ? Infinity : w.time + p.circle.visit.range(6, 22);
       p.note = 'at' in s && s.at === HOME ? s.text : w.weather.kind === 'sturm' ? 'wartet den Sturm ab' : 'macht es sich gemütlich';
       if ('at' in s && s.asleep) {
         yield* w.wait(4);
@@ -358,7 +370,7 @@ export class Visits implements Acting {
       }
       while (!end() && w.time < rest) yield* w.wait(0.7);
       // Nicht alle auf die Sekunde gleichzeitig
-      yield* w.wait(this.rng.range(0, 5));
+      yield* w.wait(p.circle.visit.range(0, 5));
     }
   }
 
