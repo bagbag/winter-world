@@ -6,6 +6,7 @@ import type { Person } from '../../sim/people.ts';
 import { SACK, stock } from '../../sim/gaben.ts';
 import type { CarKind } from '../../sim/rail.ts';
 import { BUS_DWELL, type Vehicle } from '../../sim/traffic.ts';
+import { gehupt } from '../../sim/antworten.ts';
 import type { World } from '../../sim/world.ts';
 import { S_STATION, floorAt, heightAt, houses, railFront, walk } from '../../world/layout.ts';
 import { ringStops } from '../../world/table/network.ts';
@@ -95,6 +96,8 @@ class Meter {
   }
 }
 
+/** So lange winken Lokführer und Fahrgäste, wenn ihr Zug gehupt hat, in Sekunden. */
+const WINKT = 2.6;
 class Rider implements Ride {
   readonly body = new THREE.Matrix4();
   len = 1; seed = 0; time = 0; v = 0; way = 0; before = 0; level: 0 | 1 = 0; folk = true; night = 0; snow = 0; open = 0; work = 0; fill = 1; light = 1; brake = 0; hue = 0; steer = 0; tour = 0;
@@ -282,6 +285,8 @@ export class Rolling {
   ridden: Ridden | null = null;
   /** Nummer des Zugs, dessen Lokführer gerade hinauswinkt */
   winkt: number | null = null;
+  /** Ruhige Bewegung: Niemand hüpft. */
+  ruhig = false;
   private mine: Mine | null = null;
   private readonly coach = new THREE.Matrix4();
   private readonly crowd: Mirrored[] = [];
@@ -425,7 +430,7 @@ export class Rolling {
         if (mine) this.host(mine, look);
         this.show(id, look, g);
         // Wer selbst im Führerstand sitzt, sähe nur einen losen Arm.
-        if (i === 0 && look.winke && g < 2 && !mine && this.winkt !== null && u.name === w.rail.trains[this.winkt]?.name) r.put('gruß', r.body, look.winke.x, look.winke.y, look.winke.z, 0, 0, 0.42 + 0.34 * Math.sin(r.time * 7));
+        if (i === 0 && look.winke && g < 2 && !mine && ((this.winkt !== null && u.name === w.rail.trains[this.winkt]?.name) || gehupt(w, u.id) < WINKT)) r.put('gruß', r.body, look.winke.x, look.winke.y, look.winke.z, 0, 0, 0.42 + 0.34 * Math.sin(r.time * 7));
         if (mine) {
           this.leaveHost();
           this.company(mine, look, dt);
@@ -466,6 +471,12 @@ export class Rolling {
     // Freut er sich, sieht man es am Fenster.
     const er = this.seated.get(eilig.id)?.figure;
     if (er) Object.assign(er, { mood: eilig.mood, gruss: eilig.gruss });
+    // Hat das Fahrzeug gehupt, winkt mit, wer darin sitzt.
+    for (const [id, s] of this.seated) {
+      const winkt = WINKT - gehupt(w, s.unit.id);
+      if (winkt > 0) s.figure.gruss = winkt;
+      else if (id !== eilig.id) delete s.figure.gruss;
+    }
     for (const s of [...this.seated.values(), ...this.parting]) this.riders.push(s.figure);
   }
   /** Der eigene Wagen: Innenraum statt Attrappe, Figuren statt Puppen, und niemand auf dem eigenen Platz */
@@ -650,6 +661,12 @@ export class Rolling {
     // Wer steht, schneit ein; wer fährt, behält eine dünne Mütze.
     m.snow = damp(m.snow, cover * (c.parked ? 1 : 0.55), c.parked ? 0.05 : 0.6, dt);
     Object.assign(r, { v: c.v, way: m.way, before: m.last, light: c.light, brake: c.braking ? 1 : 0, open: m.open, work: m.work, steer: m.steer, tour: m.tour, hue: c.hue, snow: m.snow, seed: hash(c.id * 3.3), fill: a.fill, rails: (d: number, out: Spot) => void w.traffic.point(c, Math.max(0, d), out), head: c.body / 2 });
+    // Wer hupt, hüpft zweimal und blinkt. Bei ruhiger Bewegung blinkt er nur.
+    const seit = gehupt(w, `fahrzeug:auto-${c.id}`);
+    if (seit < 0.9) {
+      if (!this.ruhig) o.y += Math.abs(Math.sin((seit / 0.45) * Math.PI)) * 0.22 * (1 - seit / 0.9);
+      r.light = r.brake = seit % 0.45 < 0.25 ? 1 : 0;
+    }
     this.seat(o, c.body);
     const cast = kind === 'pkw' || kind === 'kombi' ? castOf(c.name, kind, c.id) : null, own = roadLook(c.name, kind), look: Look = cast ? carLook(cast) : ROAD[own];
     const g = this.grade(m, o, camera);

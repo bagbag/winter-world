@@ -51,4 +51,8 @@ export default {
   'vergleicht drei Uhren und nimmt die mittlere': 'comparing three clocks and going with the middle one',
   'hebt gleich die Kelle': 'about to raise the signal',
   'vergleicht zwei Uhren': 'comparing two clocks',
+  // Wenn die Katze über den Tisch geht
+  'schaut nach, wer da so stampft': 'is checking who is stomping like that',
+  'macht der Katze Platz': 'is making room for the cat',
+  'erzählt es gleich allen': 'is about to tell everyone',
 } satisfies Texte;

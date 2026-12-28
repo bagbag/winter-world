@@ -2,7 +2,7 @@ import { Gastmaus } from './gastmaus.ts';
 import * as THREE from 'three';
 import { makeRng } from '../core/math.ts';
 import { pose } from '../core/path.ts';
-import { AUFTRITTE, type Auftritt, KATZENPLATZ, Katze, bank, besuch, katzeImFilm, verstecken } from '../regions/klemmenau/katzenwarte/index.ts';
+import { AUFTRITTE, type Auftritt, KATZENPLATZ, Katze, bank, RADSCHALTER, besuch, katzeImFilm, radschalter, verstecken } from '../regions/klemmenau/katzenwarte/index.ts';
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
 import { ANTWORT, ANTWORT_JE, FARBEN, KEKS, RAHMEN, VORN } from '../world/fundstuecke.ts';
@@ -132,6 +132,18 @@ export class Room {
     this.desk.rotation.y = pult.ry;
     this.group.add(this.desk);
 
+    // Der Schalter des Klebebandrads: ein großer Kipphebel. Rot umgelegt heißt aus.
+    const dreh = new Geo(), hebel = new Geo(), [sx, sy, sz] = RADSCHALTER, hoch = sy - TOP;
+    dreh.snow = hebel.snow = 0;
+    dreh.box(4.6, hoch - 0.9, 4.2, 0, 0, 0, 0x9c6a3e).box(5.2, 0.9, 4.8, 0, hoch - 0.9, 0, 0xf3ead6).box(1.1, 0.3, 3.2, 0, hoch, 0, 0x2b2622);
+    for (const [z, c] of [[-1.5, 0x3f9a62], [1.5, 0xc8302a]] as const) for (const x of [-1.7, 1.7]) dreh.ball(0.4, x, hoch, z, c, { glow: 0.5 }, 9);
+    hebel.cyl(0.26, 0.34, 2.1, 0, 0, 0, 0xb9c2c8, {}, 10).ball(0.78, 0, 2.4, 0, 0xc8302a, {}, 14);
+    const kasten = new THREE.Mesh(dreh.build(), roomMaterial(1.5, 1));
+    kasten.position.set(sx, TOP, sz);
+    this.radhebel = new THREE.Mesh(hebel.build(), roomMaterial(1.5, 1));
+    this.radhebel.position.set(sx, sy, sz);
+    this.group.add(kasten, this.radhebel);
+
     // Leuchtsterne an der Zimmerdecke bilden ein vertrautes Tier
     const dots: number[] = [], sizes: number[] = [];
     for (const [a, b] of [[-34, 0], [-37, 13], [-33, 30], [-22, 15], [0, 17], [22, 15], [33, 30], [37, 13], [34, 0], [26, -15], [9, -23], [-9, -23], [-26, -15], [-13, 2], [13, 2], [0, -8], [-4, -12], [4, -12], [-44, -8], [-46, -13], [44, -8], [46, -13]] as const) {
@@ -176,6 +188,7 @@ export class Room {
   }
   private readonly nachtlicht = new Nachtlicht(PARLOR_SIDE - 3, 78, -112);
   private o = pose();
+  private readonly radhebel: THREE.Mesh;
   private readonly maus = new Gastmaus(roomMaterial());
   update(w: World, dt: number, camera: THREE.Vector3): void {
     const stand = pult.pose(w);
@@ -183,6 +196,7 @@ export class Room {
     // Wer klopft, dem wird geantwortet: Die Klappe ruckt im Takt aus `ANTWORT` nach außen.
     const { seit, schwung } = griff(w, 'ding:bergklappe'), klopf = seit % ANTWORT_JE;
     this.door.rotation.y = schwung && !this.calm ? -0.035 * ANTWORT.reduce((s, a) => s + (klopf > a ? Math.exp(-(klopf - a) * 16) : 0), 0) : 0;
+    this.radhebel.rotation.x = -0.6 + 1.2 * radschalter(w);
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);

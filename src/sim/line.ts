@@ -39,7 +39,8 @@ const READY = 3.2;
 const TURN = 7;
 
 const speedFor = (room: number): number => (room < SOFT ? room : Math.sqrt(2 * SLOW * (room - SOFT / 2)));
-const brakeWay = (v: number): number => (v < SOFT ? v : (v * v) / (2 * SLOW) + SOFT / 2);
+/** Weg bis zum sanften Stand */
+export const brakeWay = (v: number): number => (v < SOFT ? v : (v * v) / (2 * SLOW) + SOFT / 2);
 const brakeTime = (v: number): number => Math.max(0, v - SOFT) / SLOW + Math.log(Math.max(1, Math.min(v, SOFT) / SNAP));
 /** Zeit und Weg, um von `u` auf `v` zu kommen */
 function speedUp(u: number, v: number): { t: number; way: number } {

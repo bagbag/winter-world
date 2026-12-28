@@ -114,6 +114,8 @@ export type Katzenstand = {
   readonly schreck: number;
   /** Geht auf dem schmalen Rahmen: Unter dem Leib liegt keine Fläche für einen Schatten. */
   readonly schmal?: boolean;
+  /** Pfoten vorn links, vorn rechts, hinten links, hinten rechts, wo jede auf ihrem eigenen Boden steht: Sohle, Drehung, wie hoch gehoben (0…1), Boden darunter. Ersetzt die der Haltung. */
+  readonly tritte?: readonly { readonly at: V3; readonly dreh: number; readonly hub: number; readonly boden: number }[];
   /** 0…1: beide Pupillen zur Nase */
   readonly schiel?: number;
   /** 0…1: Augen fest zugekniffen */

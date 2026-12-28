@@ -1,12 +1,12 @@
 import { clamp } from '../../core/math.ts';
 import type { CameraRig } from './rig.ts';
 
-type Finger = { x: number; y: number; bx: number; by: number; t: number; turn: boolean; moved: boolean };
+type Finger = { x: number; y: number; bx: number; by: number; turn: boolean; moved: boolean; slack: number };
 type Trail = { x: number; y: number; t: number };
 type Drive = 'x' | 'y' | 'yaw' | 'pitch' | 'zoom';
 
-/** Weniger als das gilt als Antippen */
-const TAP = { px: 7, ms: 450 };
+/** So weit darf ein Tipp verrutschen, in Bildpunkten. Kleine Finger wackeln und bleiben lange liegen, deshalb zählt die Dauer nicht. */
+const WACKELT = { maus: 6, finger: 18 };
 /** Ab hier zählt ein Zweifingerzug als Spreizen, Drehen oder Kippen */
 const PINCH = 10, TWIST = 0.13, TILT = 14;
 /** Nur so viel des Zugs bestimmt den Schwung */
@@ -57,7 +57,7 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
       // Der Zeiger ist schon wieder weg; das Ende kommt trotzdem an.
     }
     const [x, y] = local(e);
-    fingers.set(e.pointerId, { x, y, bx: x, by: y, t: e.timeStamp, turn: e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey, moved: false });
+    fingers.set(e.pointerId, { x, y, bx: x, by: y, turn: e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey, moved: false, slack: e.pointerType === 'mouse' ? WACKELT.maus : WACKELT.finger });
     rig.grab(true);
     regrip();
     cursor();
@@ -67,10 +67,13 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
     if (!f) return;
     const [x, y] = local(e), dx = x - f.x, dy = y - f.y;
     if (fingers.size === 1) {
-      if (!f.moved && Math.hypot(x - f.bx, y - f.by) < 4) return;
+      const begins = !f.moved;
+      if (begins && Math.hypot(x - f.bx, y - f.by) < f.slack) return;
       f.moved = true;
       f.x = x;
       f.y = y;
+      // Gezogen wird erst ab hier. Der Weg bis hierher würde die Anlage sonst mit einem Ruck versetzen.
+      if (begins) return;
       if (f.turn || rig.locked) rig.turn(-dx * 0.0055, dy * 0.0045);
       else {
         rig.pan(dx, dy);
@@ -104,7 +107,8 @@ export function listen(el: HTMLElement, rig: CameraRig, onTap: (x: number, y: nu
       rig.grab(false);
       const a = trail[0], b = trail.at(-1);
       if (e.type === 'pointerup') {
-        if (!f.moved && Math.hypot(f.x - f.bx, f.y - f.by) < TAP.px && e.timeStamp - f.t < TAP.ms) onTap(...local(e));
+        // Gemeint ist die Stelle, auf die der Finger kam.
+        if (!f.moved) onTap(f.bx, f.by);
         // Wer vor dem Loslassen anhält, will keinen Schwung.
         else if (a && b && b.t - a.t > 8 && e.timeStamp - b.t < 50) rig.fling(((b.x - a.x) / (b.t - a.t)) * 1000, ((b.y - a.y) / (b.t - a.t)) * 1000);
       }

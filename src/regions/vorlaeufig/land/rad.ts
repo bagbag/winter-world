@@ -9,6 +9,8 @@ import { WARE } from '../../model.ts';
 import { place } from '../../place.ts';
 import { C, DRY, button, hoop, lathe } from '../bauplaetze/kit.ts';
 import { C as PAPPE, cross, lath, pencil, plate, tape } from '../rathaus/kit.ts';
+import { gang } from '../../../sim/katzengang.ts';
+import { radlauf } from '../../klemmenau/katzenwarte/tapp.ts';
 import { KABINENSITZ, KABINENZ, RAD, kabine } from './lage.ts';
 
 /** Das Klebebandrad: eine Klebebandrolle auf vier Bleistiften, davor an Zapfen die Joghurtbecher. Ursprung ist der Boden unter der Achse. */
@@ -40,7 +42,7 @@ const becher = BECHER.map((farbe) => (g: Geo): void => {
   g.ball(0.15, 0, -0.55, 0, C.warm, { glow: 2.4, snow: 0 }, 5);
 });
 
-const rad: Model<number> = {
+const rad: Model<{ readonly weg: number; readonly zeit: number; /** 1: steht. Die Becher schaukeln aus. */ readonly halt: number }> = {
   name: 'Klebebandrad', area: { x0: -6.6, x1: 7.2, z0: -4.2, z1: 5, top: 18.8 },
   base: (g) => {
     for (const s of [-1, 1]) {
@@ -63,9 +65,9 @@ const rad: Model<number> = {
     { name: 'rad', at: [0, H, 0], draw: rolle },
     ...Array.from({ length: N }, (_, i) => ({ name: `becher-${i}`, at: [0, 0, 0] as const, draw: becher[i % becher.length]! })),
   ],
-  pose: (time) => {
-    const out: Record<string, { x?: number; y?: number; z?: number; rz?: number }> = { rad: { rz: (time / RAD.umlauf) * TAU } };
-    for (let i = 0; i < N; i++) { const k = kabine(time, i); out[`becher-${i}`] = { x: k.x - RAD.x, y: k.y, z: SITZ, rz: Math.sin(time * 1.3 + i * 2) * 0.05 }; }
+  pose: ({ weg, zeit, halt }) => {
+    const out: Record<string, { x?: number; y?: number; z?: number; rz?: number }> = { rad: { rz: (weg / RAD.umlauf) * TAU } };
+    for (let i = 0; i < N; i++) { const k = kabine(weg, i); out[`becher-${i}`] = { x: k.x - RAD.x, y: k.y, z: SITZ, rz: Math.sin(zeit * (1.3 + halt * 0.6) + i * 2) * (0.05 + halt * 0.09) }; }
     return out;
   },
   lamps: [{ x: 0, y: 6, z: 3, r: 14, color: 0xffcf8a, power: 0.8 }], windows: [], smokes: [],
@@ -79,14 +81,15 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
   return {
     figures,
     update: (w) => {
-      turm.pose(w.time);
+      turm.pose({ weg: w.rad, zeit: w.time, halt: 1 - radlauf(w) });
       figures.forEach((f, n) => {
-        const { a, x, y } = kabine(w.time, n * 2 + 1), unten = w.hour - (a * RAD.umlauf) / HOUR;
+        const { a, x, y } = kabine(w.rad, n * 2 + 1), unten = w.hour - (a * RAD.umlauf) / HOUR;
         f.x = x;
         f.y = y - KABINENSITZ;
         // Ein- und ausgestiegen wird unten, also zählt die Stunde des letzten Halts dort.
         f.alpha = unten > 8.5 && unten < 20.8 ? 1 : 0;
-        f.pose = a > 0.36 && a < 0.64 ? 'jubel' : 'sitz';
+        // Steht das Rad, schaukeln sie und jubeln erst recht. Geht die Katze vorbei, winken sie.
+        f.pose = (a > 0.36 && a < 0.64) || radlauf(w) < 0.5 || gang(w) > 12 ? 'jubel' : 'sitz';
       });
     },
   };

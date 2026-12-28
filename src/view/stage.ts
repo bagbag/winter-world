@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Papierflieger } from './papierflieger.ts';
 import { clamp, damp, smooth } from '../core/math.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
+import { Pfoten } from './pfoten.ts';
 import { blocks } from '../world/places.ts';
 import { built } from '../world/terrain.ts';
 import { PLACES } from '../sim/gaben.ts';
@@ -11,6 +12,7 @@ import { CabinView } from './cabin/view.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine, Quality } from './engine.ts';
 import { FolkView, type Folk } from './folk/folk.ts';
+import { hausantwort } from './houses/antwort.ts';
 import { Forest, townTrees, type Tree } from './forest.ts';
 import { Geo } from './geo.ts';
 import { buildGround, groundChart, type Ground } from './ground.ts';
@@ -55,6 +57,7 @@ export class Stage {
   readonly tiles: Tiles;
   readonly ground: Ground;
   readonly forest: Forest;
+  private readonly smokes: readonly Smoke[];
   /** Alle Bäume, von denen man Schnee schütteln kann */
   readonly schüttelbar: readonly Tree[];
   readonly shadow: SunShadow;
@@ -86,6 +89,7 @@ export class Stage {
   private lit = new Float32Array(houses.length);
   private tree = new Float32Array(houses.length);
   private prints: THREE.InstancedMesh;
+  private readonly pfoten = new Pfoten();
   private nextPrint = 0;
   private shown = false;
   /** Die Welt des letzten Bildes */
@@ -145,6 +149,7 @@ export class Stage {
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
     this.rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : id === 'fahrzeug:freitag' ? (q.ring.freitag?.aboard ?? 0) / PLACES : 1) });
     this.figures = new FolkView();
+    this.smokes = smokes;
     this.sky = new Sky(smokes);
     this.cabin = new CabinView(this.scenery.interiors);
     s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.flieger.mesh, this.sky.group, this.room.group, this.szenen.group);
@@ -153,7 +158,7 @@ export class Stage {
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
     this.prints.frustumCulled = false;
     this.clear();
-    s.add(this.prints);
+    s.add(this.prints, this.pfoten.group);
     eng.warm([...this.maps.scenes, [far.scene, far.cam]]);
   }
 
@@ -228,10 +233,12 @@ export class Stage {
 
     // Häuser
     for (const q of houses) {
-      const goal = w.workshop.wunsch.freut(q.id) ? 1 : w.people.lit(q);
-      this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, soft);
+      const antwort = hausantwort(w, q, dt, this.sky, this.smokes), goal = w.workshop.wunsch.freut(q.id) ? 1 : w.people.lit(q);
+      this.lit[q.id] = damp(this.lit[q.id]!, Math.max(goal, antwort?.licht ?? 0), antwort ? 7 : 1.6, soft);
+      this.homes.doors.set(q.id, antwort?.tür ?? 0);
+      if (antwort) this.guests.push(...antwort.leute);
       this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, soft);
-      this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!);
+      this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!, antwort?.katzen, antwort?.vorhang);
       // Häuser mit eigener Hülle bringen ihr Licht selbst mit.
       const l = this.porch[q.id]!;
       l.on = undefined;
@@ -245,6 +252,7 @@ export class Stage {
     this.homes.laden.update(w, soft, this.eng.camera.position, (...a) => this.sky.puff(...a));
 
     this.tracks.update(w, dt, this.eng.camera);
+    this.rolling.ruhig = this.sky.calm;
     this.rolling.update(w, dt, this.eng.camera);
     this.cabin.update(this.rolling.ridden, dt);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
@@ -255,6 +263,7 @@ export class Stage {
     this.szenen.update(w, this.room.calm);
     this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
+    this.pfoten.update(w);
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
 

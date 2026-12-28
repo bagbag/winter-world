@@ -14,7 +14,7 @@ import { KORB as BODEN, ROHR as OKULAR, stufe } from './lage.ts';
 const KORK = { r: 2.25, h: 3.5 }, KORB = BODEN - 0.12, KR = 3.1, GRIFF = 11.6, SPITZE = 17.6;
 const ROHR = [OKULAR[0], BODEN + 0.92, OKULAR[1]] as const, GLOCKE = [2.95, BODEN + 2.02, -1.5] as const, FAHNE = [-2.55, BODEN + 0.35, 1.5] as const;
 
-export type AusguckState = { /** Drehung und Neigung des Fernrohrs */ readonly blick: readonly [ry: number, rx: number]; /** Ausschlag der Glocke −1…1 */ readonly läuten: number; /** 0 eingerollt … 1 oben */ readonly fahne: number; /** Schwenk −1…1 */ readonly winken: number };
+export type AusguckState = { /** false: Die Katze hat es ausgeschaltet. */ readonly licht: boolean; /** Drehung und Neigung des Fernrohrs */ readonly blick: readonly [ry: number, rx: number]; /** Ausschlag der Glocke −1…1 */ readonly läuten: number; /** 0 eingerollt … 1 oben */ readonly fahne: number; /** Schwenk −1…1 */ readonly winken: number };
 
 const sechseck = (r: number, k = 0.13): P2[] => Array.from({ length: 12 }, (_, i) => {
   const a = (Math.floor(i / 2) / 6) * TAU + (i % 2 ? 1 : -1) * k;
@@ -179,6 +179,8 @@ export const ausguck: Model<AusguckState> = {
         }
       },
     },
+    // Ohne Licht ist der Griff nur noch dunkles Glas. Die Hülle liegt über dem leuchtenden, der zum festen Bau gehört.
+    { name: 'finster', at: [0, GRIFF, 0], draw: (g) => { griff(g, 1.3, 0, SPITZE - GRIFF - 1.1, 0x4a3a30, 0); g.cyl(1.23, 1.23, SPITZE - GRIFF - 1.15, 0, 0.02, 0, 0x2b2622, DRY, 18); } },
     {
       name: 'fahne', at: FAHNE,
       draw: (g) => {
@@ -191,6 +193,7 @@ export const ausguck: Model<AusguckState> = {
   ],
   pose: (s) => ({
     fernrohr: { ry: s.blick[0], rx: s.blick[1] },
+    finster: { show: !s.licht },
     glocke: { rz: s.läuten * 0.6 },
     fahne: { rz: (1 - s.fahne) * 1.1 + s.winken * 0.5, rx: s.winken * 0.12 },
   }),

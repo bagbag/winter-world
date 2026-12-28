@@ -115,7 +115,7 @@ export class DeskPanel implements Panel {
       kipp('captions', 'Bildunterschrift im Film'), kipp('beacon', 'Hinweislampe am Rand'), kipp('autoFilm', 'Film übernimmt nach einer Weile'), kipp('keys', 'Kurztasten'),
       h('div', { class: 'gruß' }, empty, sure),
       h('details', {}, h('summary', {}, 'Hilfe und Kurztasten'),
-        h('p', {}, 'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Einmal antippen stellt jemanden vor, noch einmal begleitet. Was aus Messing ist, darf man anfassen.'),
+        h('p', {}, 'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.'),
         h('dl', {}, ...KEYS.flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))),
       creditsSheet(ui.credits));
   }

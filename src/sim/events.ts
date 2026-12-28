@@ -6,6 +6,8 @@ import { heightAt } from '../world/layout.ts';
 import { besuchsart } from './stories/katze.ts';
 import { schauHin } from './griffe.ts';
 import { versteckspiel } from './versteck.ts';
+import { gangtempo, tritt } from './katzengang.ts';
+import { winktNach } from './katzenpublikum.ts';
 import type { Takt } from './takt.ts';
 import { SZENEN, type Szene, type SzenenName } from './szenen.ts';
 import type { World } from './world.ts';
@@ -143,7 +145,11 @@ export class Events {
     const a = this.auftritt;
     if (!a) return;
     const { dauer, kopf, meldung } = AUFTRITTE[a.was], vorher = a.t;
-    a.t += dt;
+    a.t += a.was === 'tischgang' ? dt * gangtempo(this.w, dt) : dt;
+    if (a.was === 'tischgang') {
+      tritt(this.w);
+      winktNach(this.w, vorher, a.t);
+    }
     // Wer in der Gegend herumsteht, dreht sich nach ihr um.
     if (Math.floor(a.t / 2) !== Math.floor(vorher / 2)) {
       const [x, y, z] = kopf(a.t);

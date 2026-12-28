@@ -3,6 +3,7 @@ import { RAMP, onPart, onTour, tour, type Part } from '../world/freitag.ts';
 import { ring } from '../world/table/network.ts';
 import type { Blocks } from './blocks.ts';
 import type { Crossings, Track } from './crossing.ts';
+import type { Halten } from './ring.ts';
 import { Line, type LineStop, type LineTrain, type LineVehicle, type SavedVehicle } from './line.ts';
 import { JOIN, LEAVE, type EdgeId, type Guest, type Rail } from './rail.ts';
 
@@ -127,7 +128,7 @@ export class Freitag {
 
   /* ------------------------------------------------------------------ Fahren */
 
-  step(dt: number, blocks: Blocks, crossings: Crossings, others: Line): void {
+  step(dt: number, blocks: Blocks, crossings: Crossings, others: Line, hält: Halten): void {
     this.steer();
     this.show();
     const { train: v, line, ringHead: own } = this;
@@ -139,7 +140,7 @@ export class Freitag {
         const d = mod(o.s - o.len / 2 - own, ring.len);
         if (d < SIGHT && own + d > JOIN_RING && own + d < LEAVE_RING) room = Math.min(room, d - GAP);
       }
-      room = Math.min(room, crossings.trainLimit(crossings.gates[0]!.track, (s) => (this.passes(s) ? this.ahead('ring', s) : -Infinity)));
+      room = Math.min(room, crossings.trainLimit(crossings.gates[0]!.track, (s) => (this.passes(s) ? this.ahead('ring', s) : -Infinity)), hält(v, (s) => (this.passes(s) ? this.ahead('ring', s) : -Infinity)));
     }
     line.step(dt, () => room);
     this.show();

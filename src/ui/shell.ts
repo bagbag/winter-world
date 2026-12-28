@@ -63,6 +63,7 @@ export function takeSeat(world: WorldPort, view: ViewPort, s: Seat): Seat {
   let now = s;
   if (later && 'hour' in later) {
     world.ask({ kind: 'stunde', hour: later.hour });
+    if (order.kind === 'überraschung') now = view.board().find((e) => e.picture === order.was) ?? s;
     if (order.kind === 'mitfahren') now = view.seat((order.train ?? order.on) as Ref) ?? s;
   }
   view.order(now.order);

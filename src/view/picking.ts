@@ -1,14 +1,41 @@
 import * as THREE from 'three';
-import type { OnScreen, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
+import type { OnScreen, PlaceId, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
-import { TOWN_Z } from '../world/layout.ts';
+import { HALF_X, HALF_Z, TOWN_Z, floorAt, heightAt, houses, type House } from '../world/layout.ts';
+import { SEA } from '../world/table/shapes.ts';
+import { plans } from '../regions/all-plans.ts';
 import type { Shown } from '../shown.ts';
 import type { CameraRig } from './camera/rig.ts';
 import { bodyKey } from './camera/subjects.ts';
 import { TALL, type Tree } from './forest.ts';
 
 type Seen = { x: number; y: number; depth: number; ahead: boolean };
+/** `at`: die getroffene Stelle, bei Orten und Häusern die Oberfläche und nicht ihre Mitte */
 export type Hit = { readonly target: Target; readonly at: Spot | null };
+/** Entfernung längs der Blickachse von dem, was an einem Bildpunkt zu sehen ist, siehe `Engine.distance` */
+export type Tiefe = (x: number, y: number) => number | null;
+/** Weiter schaut ein Tipp nicht. */
+const REACH = 900;
+/** So viel näher muss etwas sein, damit es eine Sache verdeckt und nicht zu ihr gehört. */
+const DAVOR = 3;
+/** Ab dieser Höhe über dem Boden gilt etwas als Sache und nicht mehr als Schnee. */
+const ÜBER_BODEN = 0.2;
+/** Anteil der Bildhöhe eines Orts, in dem etwas noch zu ihm gehört: bei Gebautem vom Rand bis zum Ort, sonst von der Stelle aus. Lieber kein Name als ein falscher, die Tribüne ist nicht das Rathaus. */
+const ORT = { gebaut: 0.2, sonst: 0.3 } as const;
+/** So weit reicht jemand zur Seite. Wer weiter daneben tippt und dort etwas mit Namen sieht, meint das. */
+const ARMLANG = 1.2;
+const bauten = Object.values(plans).flatMap((r) => [r, ...Object.values(r.districts)]).filter((c) => c.places.length).flatMap(({ blocks = [], decks = [], places }) => [...blocks, ...decks.map((d) => d.area)].map((area) => ({ area, places })));
+
+/** Höhe über dem Boden, auf dem man hier steht. An einer Turmwand ist das nicht die Plattform oben. */
+function über({ x, y, z }: Spot): number {
+  const f = floorAt(x, z);
+  return y < f - 0.4 ? y - heightAt(x, z) : y - f;
+}
+/** Abstand einer Stelle von einer gedrehten Grundfläche, innen negativ */
+function beside(r: { readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number }, x: number, z: number): number {
+  const c = Math.cos(r.ry), s = Math.sin(r.ry), dx = x - r.x, dz = z - r.z;
+  return Math.max(Math.abs(dx * c - dz * s) - r.w / 2, Math.abs(dx * s + dz * c) - r.d / 2);
+}
 
 /** Was unter einem Bildpunkt liegt, wo etwas im Bild ist und ob man es von hier aus sieht. */
 export class Picker {
@@ -17,9 +44,11 @@ export class Picker {
   private readonly port: SimPort;
   private readonly shown: Shown;
   private readonly trees: readonly Tree[];
+  private readonly tiefe: Tiefe;
   private readonly v = new THREE.Vector3();
 
-  constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[]) {
+  constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[], tiefe: Tiefe = () => null) {
+    this.tiefe = tiefe;
     this.shown = shown;
     this.cam = rig.cam;
     this.rig = rig;
@@ -85,13 +114,88 @@ export class Picker {
     const near = this.near();
     // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer etwas zum Anfassen trifft, meint nicht den Ort, dessen Mitte dahinter liegt.
     for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test(t.id, at, t.reach ?? (t.kind === 'hebel' ? 2 : 1.4), true);
-    const home = this.port.atlas.things.find((t) => t.id === hit?.ref)?.place;
-    for (const p of this.port.atlas.places) if (p.id !== home) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
-    const ground = this.rig.pick(px, py), tree = this.tree(px, py, coarse);
-    // Ein Haus fängt viel Umgebung ein; wer wirklich auf einen Baum tippt, meint ihn.
-    if (tree && (!hit || (hit as { ref: Ref }).ref.startsWith('ort:')) && best > 0.35) return { target: 'baum', at: tree };
+    // Kleines und Bewegtes geht vor, solange man es sieht. Alles andere entscheidet, was unter dem Finger wirklich zu sehen ist.
+    const depth = this.tiefe(px, py);
+    const at = this.surface(px, py, depth);
+    if (hit && !this.hidden((hit as { at: Spot }).at, depth)) {
+      const { ref, at: da } = hit as { ref: Ref; at: Spot }, neben = depth !== null && at && ref.startsWith('person:') && Math.hypot(at.x - da.x, at.z - da.z) > ARMLANG ? this.owner(at) : null;
+      return neben ?? { target: ref, at: da };
+    }
+    hit = null;
+    // Ohne Bild unter dem Finger, und wo er knapp neben einer Krone den Himmel trifft, sucht der Blick selbst nach einem Baum.
+    const tree = Number.isFinite(depth ?? Infinity) ? null : this.tree(px, py, coarse);
+    if (tree) return { target: 'baum', at: tree };
+    const owner = at && this.owner(at);
+    if (owner) return owner;
+    // Aus der Ferne sind Orte nur Punkte.
+    if (!near) for (const p of this.port.atlas.places) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
     if (hit) return { target: (hit as { ref: Ref }).ref, at: (hit as { at: Spot }).at };
-    return { target: 'boden', at: ground };
+    return { target: 'boden', at };
+  }
+  /** Steht etwas davor, unter dem Finger und auch in der Mitte der Sache? Eine Lichterkette davor verdeckt niemanden. */
+  private hidden(at: Spot, depth: number | null): boolean {
+    const e = this.cam.matrixWorld.elements, o = this.cam.position, far = (o.x - at.x) * e[8]! + (o.y - at.y) * e[9]! + (o.z - at.z) * e[10]! - DAVOR;
+    if ((depth ?? Infinity) >= far) return false;
+    const p = this.project(at);
+    return p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight || (this.tiefe(p.x, p.y) ?? Infinity) < far;
+  }
+  /** Die Stelle, die man an diesem Bildpunkt sieht. Wo nur Himmel oder Zimmer ist, der Boden darunter; null: gar keine Anlage. */
+  surface(px: number, py: number, depth = this.tiefe(px, py)): Spot | null {
+    const o = this.cam.position, d = this.v.set((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(this.cam).sub(o).normalize().clone();
+    const on = (t: number): Spot => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
+    const ground = this.rig.pick(px, py), e = this.cam.matrixWorld.elements;
+    // Himmel oder keine Antwort der Grafik: Dann gelten die groben Körper, an denen auch die Kamera nicht vorbeikommt.
+    let t = depth === null ? Infinity : depth / -(d.x * e[8]! + d.y * e[9]! + d.z * e[10]!);
+    if (!(t < REACH)) {
+      const { sight, movers } = this.rig.set;
+      sight.movers(movers(0));
+      t = Math.min(sight.first(o.x, o.y, o.z, o.x + d.x * REACH, o.y + d.y * REACH, o.z + d.z * REACH) * REACH, ground ? Math.hypot(ground.x - o.x, ground.y - o.y, ground.z - o.z) : Infinity);
+    }
+    const p = on(t);
+    if (t < REACH && Math.abs(p.x) < HALF_X && Math.abs(p.z) < HALF_Z) {
+      // Schnee und Wasser liegen dicht über dem Gelände. Dort gilt das Gelände selbst, daran hängen Ringe, Fische und Schneemann.
+      const sea = p.y < SEA.level + ÜBER_BODEN && floorAt(p.x, p.z) < SEA.level;
+      return ground && (sea || Math.abs(über(p)) < 0.12) ? { x: ground.x, y: ground.y, z: ground.z } : p;
+    }
+    if (!this.near()) return null;
+    const far = on(this.cam.position.distanceTo(this.v.set(this.rig.shown.x, this.rig.shown.y, this.rig.shown.z)) * 1.15);
+    return Math.abs(far.x) < HALF_X && Math.abs(far.z) < HALF_Z ? { x: far.x, y: heightAt(far.x, far.z), z: far.z } : null;
+  }
+  /** Wem gehört diese Stelle? null: niemandem, oder es ist Boden. */
+  private owner(at: Spot): Hit | null {
+    const { x, y, z } = at, thing = über(at) > ÜBER_BODEN;
+    for (const s of thing ? this.rig.set.movers(0) : []) {
+      if (s.of === undefined || s.kind !== 'quader' || y < s.y0 - 0.5 || y > s.y1 + 1.2) continue;
+      if (beside(s, x, z) > 0.4) continue;
+      const id = this.port.vehicles().find((v) => bodyKey(this.shown.world, v) === s.of);
+      if (id) return { target: id, at };
+    }
+    const tree = thing && this.krone(at);
+    if (tree) return { target: 'baum', at: tree };
+    let home: House | null = null, gap = thing ? 0.8 : 0.1;
+    for (const h of houses) {
+      const d = beside(h, x, z);
+      if (d < gap && y > h.y - 0.3 && y < h.y + h.floors * 2 + 6) [home, gap] = [h, d];
+    }
+    if (home) return { target: this.port.houseAt(home), at };
+    // Steht dort etwas aus dem Plan eines Areals, gehört es dessen nächstem Ort, auch wenn der ein Stück entfernt ist.
+    const built = bauten.find((q) => beside(q.area, x, z) < 0.6);
+    if (!thing && !built) return null;
+    let place: PlaceId | null = null, near = Infinity;
+    for (const p of built?.places ?? this.port.atlas.places) {
+      const d = Math.hypot(p.at.x - x, p.at.z - z);
+      if (p.rank < 3 && d < near && (built ? beside(built.area, p.at.x, p.at.z) < p.framing.height * ORT.gebaut : d < p.framing.height * ORT.sonst)) [place, near] = [p.id, d];
+    }
+    return place && { target: place, at };
+  }
+  /** Der Baum, zu dessen Krone oder Stamm diese Stelle gehört */
+  private krone({ x, y, z }: Spot): Spot | null {
+    let best: Tree | null = null, near = 1.35;
+    for (const t of this.trees) {
+      const r = Math.hypot(t.x - x, t.z - z) / t.s;
+      if (r < near && y < heightAt(t.x, t.z) + 5.8 * t.s) [near, best] = [r, t];
+    }
+    return best && { x: best.x, y: heightAt(best.x, best.z), z: best.z };
   }
   /** Der vorderste Baum unter dem Zeiger, vom Fuß bis zur Spitze. Hinter Häusern und Hügeln gilt er nicht. */
   private tree(px: number, py: number, coarse: boolean): Spot | null {
@@ -131,6 +235,11 @@ export class Picker {
   mark(ref: Ref): Spot | null {
     const t = this.port.atlas.things.find((q) => q.id === ref);
     return (t?.also && this.shows(t)) ?? this.port.spot(ref);
+  }
+  /** Die sichtbare Seite eines Orts, für Tastatur und Liste; null, wenn er nicht im Bild ist */
+  front(ref: PlaceId): Spot | null {
+    const s = this.onScreen(ref);
+    return s && !s.edge ? this.surface(s.x, s.y) : null;
   }
   private seen(ref: Ref, at: Spot, own?: string): boolean {
     const s = this.onScreen(ref);

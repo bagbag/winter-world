@@ -1,8 +1,10 @@
 import { clamp, makeRng, type Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
+import { dabei } from '../regions/dabei.ts';
 import { quarterAt, quarterOf } from '../world/layout.ts';
 import { REGIONS } from '../world/table/regions.ts';
+import { wartetWer } from './katzengang.ts';
 import { receivers } from './parcels.ts';
 import type { World } from './world.ts';
 
@@ -13,6 +15,10 @@ type Moment = {
   /** Kommt frühestens so viele Sekunden nach dem Ankommen */
   readonly ab?: number;
   readonly katze?: true;
+  /** Eine echte Seltenheit: `pause` gilt streng. Ist sie fällig, wartet sie auf ihren guten Augenblick und geht dann allem anderen vor. */
+  readonly selten?: true;
+  /** Ginge es jetzt, nur noch nicht im schönsten Augenblick? */
+  readonly bald?: (w: World) => boolean;
   /** Wo es jetzt geschehen könnte, sonst null */
   readonly ort: (w: World) => XZ | null;
   /** Löst es aus. Was ohnehin gerade beginnt, bekommt nur den Platz im Takt. */
@@ -36,6 +42,13 @@ const viertel = [...new Set(receivers.map((h) => quarterAt(h.x, h.z)))].map((q) 
   return { q, ids: l.map((h) => h.id), at: [l.reduce((s, h) => s + h.x, 0) / l.length, l.reduce((s, h) => s + h.z, 0) / l.length] as const };
 });
 const fertig = (w: World) => nächster(w, viertel.filter((v) => !w.events.gefeiert.has(v.q) && v.ids.every((id) => w.parcels.delivered.has(id))));
+
+/** Stromausfall, Sturm oder der Weihnachtsmann: Dann schaltet sie nichts aus und geht nirgends spazieren. */
+const andererTrubel = (w: World): boolean => w.power.out || w.power.failed.some(Boolean) || w.weather.kind === 'sturm' || w.events.t.schlitten! >= 0 || w.events.t.feuerwerk! >= 0;
+const spazierwetter = (w: World): boolean => zwischen(w, 7.5, 15.5) && !andererTrubel(w);
+export const tappZiel = (w: World): 'rad' | 'turm' | null => (dabei(w, 'klemmenau/katzenwarte:ausguck') && w.daylight < 0.4 ? 'turm' : zwischen(w, 8.8, 19.5) ? 'rad' : null);
+/** Fällig war es schon vor `lang` Sekunden: Dann auch ohne den schönsten Augenblick. */
+const überfällig = (w: World, n: 'tischgang', lang: number): boolean => { const k = w.events.takt; return !!k && k.wartetSeit(n) > lang; };
 
 const FABRIK: XZ = [-78, 60];
 export const MOMENTE = {
@@ -91,6 +104,10 @@ export const MOMENTE = {
   // Sie braucht einen Ballon in der Luft.
   ballon: { katze: true, ort: (w) => (zwischen(w, 9.5, 15.5) ? [-330, -60] : null), los: (w) => w.events.zeigt('ballon'), läuft: (w) => w.events.auftritt?.was === 'ballon' },
   besuch: { katze: true, pause: 1200, ort: (w) => (zwischen(w, 17, 22) ? [186, 0] : null), los: (w) => w.events.trigger('katze'), läuft: (w) => w.events.t.katze! >= 0 },
+  // Einmal quer über den Tisch. Schöner, wenn dabei ein Zug und ein Auto auf sie warten.
+  tischgang: { katze: true, selten: true, ab: 700, pause: 2900, bald: (w) => spazierwetter(w), ort: (w) => (spazierwetter(w) && (wartetWer(w) || überfällig(w, 'tischgang', 400)) ? [250, 120] : null), los: (w) => w.events.zeigt('tischgang'), läuft: (w) => w.events.auftritt?.was === 'tischgang' },
+  // Tapp, eines von beiden: das Rad bei Tag, das Turmlicht, wenn der Katzenwart oben ist und man es leuchten sieht.
+  tapp: { katze: true, selten: true, ab: 400, pause: 1400, ort: (w) => (andererTrubel(w) ? null : tappZiel(w) === 'turm' ? [355, 15] : tappZiel(w) === 'rad' ? [308, 136] : null), los: (w) => w.events.zeigt(tappZiel(w)!), läuft: (w) => w.events.auftritt?.was === 'rad' || w.events.auftritt?.was === 'turm' },
   // Einmal in vielen Stunden wartet der Zug auf Herrn Eilig.
   wunder: {
     ab: 3600, pause: 14400,
@@ -107,10 +124,14 @@ const moment = (n: MomentName): Moment => MOMENTE[n];
 const ERSTER = [60, 90] as const, ABSTAND = [150, 200] as const;
 /** Zuerst kommt die Katze hintenherum. Schaut die Kamera woanders hin, wartet der Takt bis hierhin auf sie. */
 const GEDULD = 150;
+/** So lange lässt etwas Seltenes, das auf seinen Augenblick lauert, den Takt höchstens warten. */
+const LAUERT = 60;
+/** Nach etwas Selbstgestartetem genügt ein Atemzug. */
+const HANDRUHE = 12;
 /** So lange bleibt es nach etwas Großem mindestens ruhig. */
 const RUHE = 45;
 /** Seine Runde dauert den halben Abend. Nur ihr Anfang, in s, hat die Bühne für sich. */
-const VORTRITT = 26;
+export const VORTRITT = 26;
 /** Dasselbe erst nach einer halben Stunde wieder; ist sonst nichts möglich, nach einer Viertelstunde. */
 const PAUSE = 1800, KURZ = 900;
 /** So lange ohne Katze, dann ist sie die Nächste, notfalls noch einmal auf demselben Weg: Man soll sie jede Viertelstunde sehen. */
@@ -135,6 +156,7 @@ export class Takt {
   private rest = 0;
   private da = 0;
   private erster = true;
+  private letzter = 0;
   private rng: Rng | null = null;
   private readonly w: World;
 
@@ -151,22 +173,48 @@ export class Takt {
     }
     this.da += dt;
     this.rest -= dt;
+    // Was ein Kind selbst startet, zählt nicht mit. Der Zufall wartet nur, bis es vorbei ist.
+    if (this.vonHand) {
+      if (this.vonHand(w)) return;
+      this.vonHand = null;
+      this.rest = Math.max(this.rest, HANDRUHE);
+    }
     let los = false;
     for (const n of NAMEN) if (moment(n).läuft(w)) {
       los = true;
       this.zuletzt.set(n, Math.max(w.time - 60, this.zuletzt.get(n) ?? -Infinity));
     }
     if (los || w.power.out || w.weather.kind === 'sturm' || w.events.t.feuerwerk! >= 0 || (w.events.t.schlitten! >= 0 && w.events.t.schlitten! < VORTRITT)) this.rest = Math.max(this.rest, RUHE);
+    // Seltenes darf früher als der Takt, aber nicht gleich nach dem Letzten. Fehlt nur noch sein schönster Augenblick, wartet das Übrige kurz.
+    if (!los && !this.erster && this.katzenlos > RUHE * 2 && w.time - this.letzter >= ABSTAND[0]) {
+      const fällig = NAMEN.filter((n) => moment(n).selten && this.wartetSeit(n) >= 0), rar = fällig.find((n) => moment(n).ort(w));
+      if (rar && moment(rar).los(w)) return this.begann(rar);
+      if (this.rest > -LAUERT && fällig.some((n) => moment(n).bald?.(w))) return;
+    }
     if (this.rest > 0) return;
     const gruß = this.erster && imBlick(w.viewer, AUFTRITTE.hintenherum.kopf(AUFTRITTE.hintenherum.halt));
     if (this.erster && !gruß && this.da < GEDULD) return;
     const n = gruß ? 'hintenherum' : this.wahl(this.rng);
     if (n && moment(n).los(w)) {
       this.erster = false;
-      this.zuletzt.set(n, w.time);
-      this.rest = this.rng.range(...ABSTAND);
-      w.emit('moment', NAMEN.indexOf(n));
+      this.begann(n);
     } else this.rest = 5;
+  }
+  private begann(n: MomentName): void {
+    this.zuletzt.set(n, this.w.time);
+    this.letzter = this.w.time;
+    this.rest = this.rng!.range(...ABSTAND);
+    this.w.emit('moment', NAMEN.indexOf(n));
+  }
+  /** Seit so vielen Sekunden dürfte es wieder, negativ davor. Nach dem Ankommen zählt `ab`. */
+  wartetSeit(n: MomentName): number {
+    const { ab = 0, pause = PAUSE } = moment(n);
+    return Math.min(this.da - ab, this.her(n) - pause);
+  }
+  /** Läuft das, was jemand von Hand gestartet hat, noch? */
+  private vonHand: ((w: World) => boolean) | null = null;
+  selbstGestartet(läuft: (w: World) => boolean): void {
+    this.vonHand = läuft;
   }
   private her(n: MomentName): number {
     return this.w.time - (this.zuletzt.get(n) ?? -Infinity);
@@ -174,7 +222,9 @@ export class Takt {
   private wahl(rng: Rng): MomentName | null {
     const { w } = this, weite = Math.max(120, w.viewer.dist);
     const geht = NAMEN.flatMap((n) => {
-      const m = moment(n), at = this.da >= (m.ab ?? 0) ? m.ort(w) : null, her = this.her(n), pause = m.pause ?? PAUSE;
+      const m = moment(n);
+      if (m.selten) return [];
+      const at = this.da >= (m.ab ?? 0) ? m.ort(w) : null, her = this.her(n), pause = m.pause ?? PAUSE;
       // Nah am Blick zuerst, lange nicht Gesehenes vor Bekanntem.
       return at && her >= Math.min(pause, m.katze ? KATZENLOS : KURZ) ? [{ n, m, her, reif: her >= pause, wert: 1 / (1 + abstand(w, at) / weite) + clamp(her / (4 * PAUSE)) * 0.5 + rng() * 0.45 }] : [];
     });

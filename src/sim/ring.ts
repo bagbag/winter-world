@@ -8,6 +8,7 @@ import { Gaben } from './gaben.ts';
 import { Line, type LineTrain, type LineVehicle, type SavedVehicle } from './line.ts';
 import type { Rail } from './rail.ts';
 
+export type Halten = (v: LineVehicle, ahead: (s: number) => number) => number;
 /** Der Große Ring mit seinen Schranken und Weichen. Ohne Züge bleiben sie offen. */
 export class RingRail {
   readonly line: Line;
@@ -35,14 +36,14 @@ export class RingRail {
     const { line, freitag } = this, own = line.vehicles.map((v) => ({ line, v }));
     return freitag ? [...own, { line: freitag.line, v: freitag.train }] : own;
   }
-  /** `leaving`: Der Päckchenzug steht an der Umladehalle und nimmt Ware mit. `onGate`: Auf diesem Übergang ist ein Auto. */
-  step(dt: number, leaving: boolean, onGate?: (gate: number) => boolean): void {
+  /** `hält`: Wie weit ein Zug aus einem weiteren Grund darf, `ahead` ist sein Weg bis zu einer Stelle des Rings. `leaving`: Der Päckchenzug steht an der Umladehalle und nimmt Ware mit. `onGate`: Auf diesem Übergang ist ein Auto. */
+  step(dt: number, leaving: boolean, onGate?: (gate: number) => boolean, hält: Halten = () => Infinity): void {
     this.crossings.step(dt, [], onGate);
     this.line.step(dt, (v) => {
       const head = v.s + v.len / 2;
-      return Math.min(this.crossings.trainLimit(this.gates[0]!.track, (s) => this.line.ahead(v, s)), this.blocks.room(v.id, head, v.len, v.v, v.left), this.freitag?.behind(head) ?? Infinity);
+      return Math.min(this.crossings.trainLimit(this.gates[0]!.track, (s) => this.line.ahead(v, s)), this.blocks.room(v.id, head, v.len, v.v, v.left), this.freitag?.behind(head) ?? Infinity, hält(v, (s) => this.line.ahead(v, s)));
     });
-    this.freitag?.step(dt, this.blocks, this.crossings, this.line);
+    this.freitag?.step(dt, this.blocks, this.crossings, this.line, hält);
     this.freight.step(dt, this.line, leaving);
   }
   /** Lage der Züge aus einem Speicherstand. Was nicht passt, beginnt am Startplatz. */

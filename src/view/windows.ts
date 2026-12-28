@@ -167,6 +167,7 @@ export class Windows {
           float on = st.r * uPower[int(vA.y+0.5)];
           float seed = vA.z; on *= step(0.16, fract(seed*7.31)) ;
           float tree = st.g;
+          // Bei einem Tipp aufs Haus schaut aus jedem Fenster eine Katze.
           // Rahmen und Sprossen
           vec2 e = (0.5-abs(vQ-0.5))*S; float fr = 1.0-smoothstep(0.045,0.06,min(e.x,e.y));
           vec2 m = abs(vQ-vec2(0.5,0.60))*S; fr = max(fr, 1.0-smoothstep(0.018,0.03,min(m.x,m.y)));
@@ -185,6 +186,7 @@ export class Windows {
           float zp = -0.42; vec3 q = vPos + rd*((zp)*inv.z);
           float kind = vA.w; float glowTree = 0.0;
           if (kind < 0.5) kind = tree>0.5 ? 0.0 : 5.0;
+          if (st.b > 0.5) kind = 3.0;
           float sz = min(S.y*1.0, 1.15);
           vec2 u = vec2(q.x/sz+0.5, (q.y + half3.y)/sz - 0.06);
           if (u.x>0.01&&u.x<0.99&&u.y>0.01&&u.y<0.99) {
@@ -195,6 +197,8 @@ export class Windows {
               glowTree = s.a*(1.0-smoothstep(0.12,0.26,length(f)))*step(0.55,r)*tw; }
             if (kind>0.5&&kind<1.5) { c += s.a*step(0.7,s.r)*vec3(1.2,0.8,0.35); }
           }
+          // Vorhang, von beiden Seiten zu
+          if (abs(vQ.x-0.5)*2.0 > 1.001-st.a) c = vec3(0.62,0.13,0.12)*(0.72+0.28*sin(vQ.x*S.x*46.0));
           vec3 warm = vec3(1.0,0.72,0.42)*1.12;
           vec3 lit = c*warm*on;
           vec3 tc = 0.5+0.5*cos(6.28*(h21(floor(q.xy*9.0)+seed)+vec3(0.0,0.33,0.67)));
@@ -223,9 +227,12 @@ export class Windows {
     this.mesh.computeBoundingSphere();
     this.tex.needsUpdate = true;
   }
-  set(slot: number, lit: number, tree: number): void {
+  /** `katzen` und `vorhang` nur, wenn das Haus einen Tipp beantwortet */
+  set(slot: number, lit: number, tree: number, katzen = 0, vorhang = 0): void {
     this.state[slot * 4] = lit * 255;
     this.state[slot * 4 + 1] = tree * 255;
+    this.state[slot * 4 + 2] = katzen * 255;
+    this.state[slot * 4 + 3] = vorhang * 255;
   }
   flush(): void {
     this.tex.needsUpdate = true;

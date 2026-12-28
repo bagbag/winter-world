@@ -2,6 +2,8 @@ import { Flock } from './flock.ts';
 import { smooth } from '../core/math.ts';
 import { Chronicle } from './chronicle.ts';
 import { Events } from './events.ts';
+import { radlauf } from '../regions/klemmenau/katzenwarte/tapp.ts';
+import { zugHält } from './katzengang.ts';
 import { Market } from './market.ts';
 import { Parcels, receivers } from './parcels.ts';
 import { People } from './people.ts';
@@ -49,6 +51,8 @@ export class World {
   readonly stories = new Stories(this);
   /** Weg der Seilbahn; steht bei Stromausfall */
   cable = 0;
+  /** Weg des Klebebandrads in Sekunden seines Umlaufs. Es dreht sich Tag und Nacht, bis jemand den Schalter findet. */
+  rad = 0;
 
   /** `ringTrains`: Züge des Großen Rings, siehe regions/network.ts. Ohne Angabe ist der Ring leer. */
   constructor(ringTrains: readonly LineTrain[] = []) {
@@ -101,7 +105,7 @@ export class World {
     this.events.step(dt);
     this.weihnachtsmann.step();
     this.rail.step(dt);
-    this.ring.step(dt, this.rail.collecting, (i) => this.traffic.onCrossing(this.rail.crossings.length + i));
+    this.ring.step(dt, this.rail.collecting, (i) => this.traffic.onCrossing(this.rail.crossings.length + i), (v, ahead) => zugHält(this, v, ahead));
     this.workshop.step(dt);
     this.parcels.step(dt);
     this.traffic.step(dt);
@@ -111,6 +115,7 @@ export class World {
     this.regie.step();
     this.ring.gaben?.step(dt, this);
     this.viewer.step(dt);
+    this.rad += dt * radlauf(this);
     this.cable += dt * 1.9 * this.power.level[4]!;
     // Zuletzt: Geschichten erzählen, was in diesem Schritt geschah.
     this.stories.step(dt);

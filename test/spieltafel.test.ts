@@ -72,7 +72,7 @@ test('Die Tafel zeigt zu jeder Stunde dieselben elf Plätze, und wer einen antip
 
 test('Außerhalb der Zeit nennt der Platz die Stunde, und genau dann ist er offen', () => {
   uhr(23);
-  const zu = view.board().filter((e) => e.later && 'hour' in e.later).map((e) => e.picture);
+  const zu = view.board().filter((e) => e.group !== 'staunen' && e.later && 'hour' in e.later).map((e) => e.picture);
   assert.deepEqual(zu, ['ballon', 'kirche', 'feuer', 'zipper', 'paket', 'begleiten']);
   for (const p of zu) {
     uhr(23);

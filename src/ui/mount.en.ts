@@ -10,7 +10,7 @@ export default {
   'Zieh am Tisch.': 'Drag the table.',
   'Tippe jemanden an.': 'Tap someone.',
   'Auf der Karte findest du neun Gegenden.': 'The map shows nine regions to visit.',
-  'Messing darf man anfassen.': 'Brass is for touching.',
+  'Tipp irgendwohin. Es antwortet.': 'Tap anywhere. It answers.',
   'Der Browser lässt gerade keinen Ton zu.': 'The browser won’t allow any sound just now.',
   'Schließen': 'Close',
   'Bedienung': 'Controls',

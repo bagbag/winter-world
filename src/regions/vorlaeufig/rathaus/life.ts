@@ -103,7 +103,7 @@ const zwinge = function* (p: Person, a: Acting): Script {
 
 /** Eine Runde im Klebebandrad. Eingestiegen wird, wenn eine der Kabinen `meine` unten vorbeikommt, ausgestiegen eine Runde später ebendort. */
 const rad = (meine: readonly number[]) => function* (p: Person, a: Acting): Script {
-  const w = a.world, unten = (): number | undefined => meine.find((i) => kabine(w.time, i).a < 0.02);
+  const w = a.world, unten = (): number | undefined => meine.find((i) => kabine(w.rad, i).a < 0.02);
   yield* a.line(p, EINSTIEG);
   let i = unten();
   while (i === undefined && !a.over(p)) {
@@ -114,7 +114,7 @@ const rad = (meine: readonly number[]) => function* (p: Person, a: Acting): Scri
   /** Schwung über den Becherrand und zurück */
   const hopp = function* (hinein: boolean): Script {
     for (const ab = w.time; w.time - ab < 0.9; ) {
-      const t = (w.time - ab) / 0.9, k = hinein ? t : 1 - t, { x, y } = kabine(w.time, i!);
+      const t = (w.time - ab) / 0.9, k = hinein ? t : 1 - t, { x, y } = kabine(w.rad, i!);
       p.x = EINSTIEG[0] + (x - EINSTIEG[0]) * k;
       p.z = EINSTIEG[1] + (KABINENZ - EINSTIEG[1]) * k;
       p.lift = (y - KABINENSITZ) * k + Math.sin(t * Math.PI) * 1.3;
@@ -126,8 +126,8 @@ const rad = (meine: readonly number[]) => function* (p: Person, a: Acting): Scri
   p.note = 'steigt ein. Das Rad hält dafür nicht an';
   yield* hopp(true);
   // Die Runde endet unten, auch wenn die Zeit vorher um ist oder ein Sturm aufzieht.
-  for (const ab = w.time; w.time - ab < 5 || kabine(w.time, i).a > 0.02; ) {
-    const { a: hoehe, x, y } = kabine(w.time, i), oben = hoehe > 0.3 && hoehe < 0.7;
+  for (const ab = w.time; w.time - ab < 5 || kabine(w.rad, i).a > 0.02; ) {
+    const { a: hoehe, x, y } = kabine(w.rad, i), oben = hoehe > 0.3 && hoehe < 0.7;
     p.x = x;
     p.z = KABINENZ;
     p.lift = y - KABINENSITZ;

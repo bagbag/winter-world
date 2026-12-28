@@ -27,8 +27,10 @@ const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
   schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
-const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Messing darf man anfassen.']] as const;
+const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Tipp irgendwohin. Es antwortet.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
+/** So lange bleibt die Fahrkarte am Handy liegen, in ms. */
+const STREIFEN = 12_000;
 
 /** Was eine Oberfläche der nächsten hinterlässt, wenn die Sprache wechselt */
 type Rest = {
@@ -59,6 +61,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   let lockt = 0, angekommen = false;
   /** Nur hier verdeckt die Tafel das Spiel nicht: Sie bleibt als schmale Spalte daneben offen. */
   const breit = matchMedia('(min-width: 68.75em) and (min-height: 31.3em)');
+  /** Wann zuletzt etwas ausgewählt wurde oder geantwortet hat */
+  let gewählt = 0;
+  const schmal = matchMedia('(max-width: 44.9375em), (max-height: 31.25em) and (orientation: landscape)');
   let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), acted = last, nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
   /** Zuletzt kam ein Finger, keine Maus und keine Taste. `tap`: Er liegt noch auf der blanken Welt und hat nichts verschoben. */
   let finger = false, tap: { x: number; y: number } | null = null;
@@ -115,13 +120,15 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     get spielt() { return view.mode().kind === (gespielt === 'foto' ? 'foto' : 'mitfahren') ? gespielt : null; },
     weiter: () => {
       // Das Foto steht auf der Tafel ganz hinten.
-      const alle = [...view.board(), null], i = alle.findIndex((e) => (e?.picture ?? 'foto') === gespielt);
+      const alle = [...view.board().filter((e) => e.group !== 'staunen'), null], i = alle.findIndex((e) => (e?.picture ?? 'foto') === gespielt);
       const e = [...alle.slice(i + 1), ...alle.slice(0, i + 1)].find((q) => !(q?.later && 'why' in q.later));
       if (e) ui.play(e);
       else ui.photo(true);
     },
     play: (s) => {
-      if (panel === 'spiel' && breit.matches) plate.dataset.schmal = '';
+      // Eine Überraschung will man sehen, und bis sie vorbei ist, gibt es keine zweite.
+      const staunen = s.order.kind === 'überraschung';
+      if (panel === 'spiel' && breit.matches && !staunen) plate.dataset.schmal = '';
       else open(null);
       if (view.mode().kind === 'foto') view.order({ kind: 'fotoende' });
       const hour = s.later && 'hour' in s.later ? s.later.hour : null, { later } = takeSeat(world, view, s), why = later && 'why' in later ? later.why : null;
@@ -132,7 +139,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
         fokus = 'platz';
       }
       if (why) slips.say({ icon: 'warten', text: why, stays: true });
-      else if (hour !== null) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
+      else if (hour !== null && !staunen) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
       else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 5 });
     },
     reveal: () => {
@@ -277,6 +284,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   }
   function choose(r: Ref | null, more: readonly Ref[]): void {
     sel = r;
+    gewählt = performance.now();
     also = more;
     if (r) {
       memory.visit(r);
@@ -328,6 +336,13 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       else if (e.kind === 'antwort') {
         const t = e.thing && world.atlas.things.find((q) => q.id === e.thing), words = e.answer.text ?? '';
         if (!t) {
+          // Die Karte liegt schon da. Der Satz steht auf ihr oder ist nur für Vorleser.
+          if (words && e.answer.ok && e.thing && e.thing === sel && !view.hint()) {
+            gewählt = performance.now();
+            ticket.antwort(words);
+            text(slips.live, words);
+            return;
+          }
           // Auf einem Platz sieht man, was geschah: Der Satz dazu bleibt klein und steht dort, wo eben noch der Rat stand.
           if (words && e.answer.ok && view.hint()) {
             rat.ergebnis(words);
@@ -516,14 +531,16 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       back.hidden = false; // bleibt für Tastatur und Vorleser erreichbar, nur unsichtbar
       root.dataset.weg = 'ganz';
     }
-    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && (m.kind === 'frei' || m.kind === 'film'), m.kind === 'film');
+    beacon.tick(now, memory.prefs.beacon && started && hidden === 'nein' && !panel && !view.zeigtVor && (m.kind === 'frei' || m.kind === 'film'), m.kind === 'film');
     if (m.kind === 'begleiten' && isPerson(m.who) && now - followed > 45_000) {
       followed = Infinity;
       memory.add('known', m.who);
     }
+    // Am Handy geht der Streifen von selbst. Sonst finge der Rundgang nie wieder an.
+    if (sel && m.kind === 'frei' && !panel && schmal.matches && ticket.ruht && now - gewählt > STREIFEN) view.order({ kind: 'abwählen' });
     const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
-    if (now > hintAt && now - acted > 8000 && m.kind !== 'film' && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
+    if (now > hintAt && now - acted > 8000 && m.kind !== 'film' && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall && !view.zeigtVor) {
       const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
       hintAt = hint ? now + 20_000 : Infinity;
       if (hint) {

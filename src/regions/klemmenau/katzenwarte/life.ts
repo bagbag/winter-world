@@ -6,6 +6,7 @@ import type { Life } from '../../contract.ts';
 import { bleib, katze, platzAn, verweilen, zuschauen, type Regung } from '../dienst.ts';
 import { punkt } from '../lage.ts';
 import { ABDRUCKMASS, BESUCH, SOHLENFORM } from './haltungen.ts';
+import { turmFinster, turmlicht } from './tapp.ts';
 import { AN_DER_FAHNE, AN_DER_GLOCKE, AUSGUCK, BÄNKE, DORFPLATZ, FISCHKRAN, GABENTISCH, KATZENKOPF, KORB, KURBEL, LUKE, SCHUTZRAUM, WARNTAFEL, amRohr, schwenk, stufe } from './lage.ts';
 
 export const SCHNURR = 'Katzenwart Schnurr';
@@ -62,7 +63,13 @@ function* wache(p: Person, a: Acting): Script {
   yield* steigen(p, a, AUFSTIEG, 1.25);
   while (!a.over(p)) {
     const t = katze(w);
-    if (t >= 0) {
+    if (turmFinster(w)) {
+      // Die Lampe sitzt gleich über dem Korb. Ein Klaps genügt.
+      yield* geh('glocke', 2.2);
+      while (turmFinster(w) && !turmlicht(w) && !a.over(p)) yield* a.stay(p, 0.2, 'sucht den Schalter. Er war immer schon an', 'arbeit', T([0, 0]));
+      yield* a.stay(p, 5, 'hat wieder Licht und winkt ihr nach. Amtlich winkt er ihr ab', 'wink', kopf);
+      seit = w.time;
+    } else if (t >= 0) {
       // Abgewehrt wird nur, solange noch niemand mit ihr verhandelt hat.
       const art = besuchsart(w), B = BESUCH[art], abwehr = art === 'abwehr';
       p.hold = '';

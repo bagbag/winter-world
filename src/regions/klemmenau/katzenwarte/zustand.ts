@@ -10,6 +10,7 @@ import type { GabenState } from './gaben.ts';
 import { BESUCH } from './haltungen.ts';
 import { AN_DER_FAHNE, AN_DER_GLOCKE, AUSGUCK, KORB, SCHUTZRAUM, amRohr, schwenk } from './lage.ts';
 import type { SchutzraumState } from './schutzraum.ts';
+import { turmlicht } from './tapp.ts';
 import type { TafelState } from './tafel.ts';
 
 export type Stand = { readonly ausguck: AusguckState; readonly tafel: TafelState; readonly kran: KranState; readonly schutzraum: SchutzraumState; readonly gaben: GabenState };
@@ -30,6 +31,7 @@ export function standVon(w: World): Stand {
   const ruft = t < 0 ? 0 : smooth(0, 0.6, t) * (1 - smooth(da + 3, da + 6, t));
   return {
     ausguck: {
+      licht: turmlicht(w),
       // Schauseite ist die Katzenseite. Wer am Fernrohr steht, sucht langsam die Tischkante ab.
       blick: [ry * oben(amRohr(ry)), -0.05],
       läuten: ruft * Math.sin(s * 7) * oben(AN_DER_GLOCKE), fahne: 1, winken: lerp(Math.sin(s * 1.7) * wind * 0.3, Math.sin(s * 3.2), besuch * oben(AN_DER_FAHNE)),

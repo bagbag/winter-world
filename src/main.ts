@@ -92,11 +92,12 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     touch: (name, p) => sound.touch(name, p.x, p.y, p.z),
     puff: (p) => stage.sky.puff(p.x, p.y, p.z, 0.4, 1, 1.1, 0.5),
     rüttelt: (p) => stage.rüttelt(p),
+    stimme: (p, mood) => sound.voice(p, mood),
     // Kugelgriffe am Schaltpult, wie view/room.ts sie setzt
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, { seat: (train, out, sight) => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => sound.touch('halteknopf', p.x, p.y, p.z)) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
+  const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, { seat: (train, out, sight) => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => sound.touch('halteknopf', p.x, p.y, p.z)) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), (x, y) => eng.distance(x, y));
   eng.scene.add(view.hints.group);
   eng.warmAlso(view.hints.group);
   Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true), bitte: (a) => port.ask(a), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) }));

@@ -118,7 +118,9 @@ export type Hit = { readonly ref: Ref; readonly name: string; readonly now: stri
 /* --------------------------------------------------------- Bitten */
 export type Ask =
   | { readonly kind: 'berühren'; readonly thing: ThingId; readonly position?: string; /** Welche Stelle getroffen ist, wenn das Ding mehrere hat */ readonly at?: Spot }
-  | { readonly kind: 'klopfen'; readonly place: PlaceId }
+  | { readonly kind: 'klopfen'; readonly place: PlaceId; /** Wo das Haus getroffen ist */ readonly at?: Spot }
+  /** Jemand winkt zurück, ein Fahrzeug hupt. */
+  | { readonly kind: 'grüßen'; readonly who: PersonId | VehicleId }
   | { readonly kind: 'werfen'; readonly at: Spot; readonly on: Ref | null }
   | { readonly kind: 'baum'; readonly at: Spot }
   | { readonly kind: 'stunde'; readonly hour: number }
@@ -205,6 +207,8 @@ export type Order =
   /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
   | { readonly kind: 'tür'; readonly n: number }
+  /** Startet eine Überraschung aus `board()` und zeigt sie. Die Kamera geht mit, bis jemand selbst schaut. Nur in der eigenen Welt. */
+  | { readonly kind: 'überraschung'; readonly was: BoardPicture }
   | { readonly kind: 'zurück' };
 /** Ein Platz, auf den man sich setzen kann. Ohne `later` geht es jetzt. */
 export type Seat = { readonly verb: string; readonly order: Order; readonly later?: Later };
@@ -214,9 +218,11 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
  */
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
-export type BoardPicture = 'zug' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
-/** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren */
-export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' };
+export type BoardPicture = 'zug' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten'
+  // Überraschungen
+  | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase';
+/** group: Platz zum Hineinsetzen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */
+export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' | 'staunen' };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
 export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
@@ -253,6 +259,8 @@ export interface ViewPort {
   seat(ref: Ref): Seat | null;
   /** Alles, wo man hinein, mitfahren oder etwas ausprobieren kann, immer in derselben Reihenfolge. Was gerade nicht geht, sagt `later`. */
   board(): readonly BoardEntry[];
+  /** Die Kamera zeigt gerade eine Überraschung, die jemand gestartet hat. */
+  readonly zeigtVor: boolean;
   /**
    * Was man auf diesem Platz tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
    * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.

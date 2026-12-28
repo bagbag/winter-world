@@ -102,3 +102,33 @@ test('Was schon zu sehen war, weiß er nach dem Laden noch; Unsinn schadet nicht
     assert.deepEqual(t.save(), {});
   }
 });
+
+test('Tapp kommt etwa alle halbe Stunde, der Spaziergang etwa stündlich und nie in den ersten zehn Minuten, auch über Nächte hinweg', () => {
+  const alle: Record<'tapp' | 'tischgang', number[]> = { tapp: [], tischgang: [] };
+  for (const hour of [7, 13, 20]) {
+    const l = lauf(welt(hour), 5, TISCH);
+    for (const n of ['tapp', 'tischgang'] as const) {
+      const t = l.filter((m) => m.n === n).map((m) => m.t);
+      assert.ok(t[0]! > (n === 'tapp' ? 400 : 600), `${n} schon nach ${t[0]} s`);
+      alle[n].push(...t.slice(1).map((v, i) => v - t[i]!));
+    }
+  }
+  for (const [n, min, max] of [['tapp', 1200, 1900], ['tischgang', 2700, 3700]] as const) {
+    assert.ok(Math.min(...alle[n]) >= min, `${n}: ${Math.min(...alle[n])}`);
+    const mittel = alle[n].reduce((a, b) => a + b) / alle[n].length;
+    assert.ok(mittel <= max, `${n}: im Mittel ${mittel}`);
+  }
+});
+
+test('Selbst Gestartetes verschiebt den Zufall nicht und zählt nicht mit', () => {
+  const w = welt(9), eigene: MomentName[] = [];
+  lauf(w, 0.15, TISCH);
+  const vorher = w.events.takt!.save();
+  w.events.auftritt = null;
+  assert.ok(w.events.zeigt('tischgang'));
+  w.events.takt!.selbstGestartet(MOMENTE.tischgang.läuft);
+  w.on((k, i) => { if (k === 'moment') eigene.push(NAMEN[i]!); });
+  lauf(w, 0.01, TISCH);
+  assert.deepEqual(eigene, []);
+  assert.equal(w.events.takt!.save().tischgang, vorher.tischgang);
+});

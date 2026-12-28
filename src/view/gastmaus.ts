@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { smooth } from '../core/math.ts';
 import { ohr, rumpf, wach } from '../regions/harzmeer/kante/nest.ts';
 import { mausAmKeks, mausAmPult } from '../sim/maus.ts';
+import { RADSCHALTER, mausAmRad } from '../regions/klemmenau/katzenwarte/tapp.ts';
 import type { World } from '../sim/world.ts';
 import { KEKS, RAHMEN } from '../world/fundstuecke.ts';
 import { heightAt } from '../world/layout.ts';
@@ -40,6 +41,8 @@ export class Gastmaus {
   update(w: World, ruhig: boolean): void {
     const m = this.mesh, keks = mausAmKeks(w);
     if (keks.lage !== 'fort') return this.amKeks(keks, ruhig);
+    const rad = mausAmRad(w);
+    if (rad.lage !== 'fort') return this.amRad(rad, ruhig);
     const { lage, seit } = mausAmPult(w), t = w.time - seit;
     m.visible = lage !== 'fort';
     if (!m.visible) return;
@@ -57,6 +60,14 @@ export class Gastmaus {
       m.rotation.set(0, PLATZ.ry + Math.PI * 0.8 * smooth(0, 0.25, t), 0);
       m.scale.set(1, 1, 1);
     }
+  }
+  /** Am Schalter des Klebebandrads: über die Kante herauf, mit dem ganzen Gewicht gegen den Hebel, davon. */
+  private amRad({ lage, t, drückt }: ReturnType<typeof mausAmRad>, ruhig: boolean): void {
+    const m = this.mesh, drauf = lage === 'geht' ? 1 - smooth(0.2, 1.3, t) : smooth(0, 1.3, t), [x, , z] = RADSCHALTER;
+    m.visible = true;
+    m.position.set(x + 5.2 - 1.5 * drückt, 0.1 - 7 * (1 - drauf) ** 2 + (ruhig ? 0 : 0.7 * Math.sin(Math.PI * drückt)), z - 5.6 + 1.2 * drückt + 8 * (1 - drauf));
+    m.rotation.set(0, -0.2 - 0.6 * drückt - 1.2 * (1 - drauf), 0.2 * drückt);
+    m.scale.set(1, 1 + 0.02 * Math.sin(t * 4), 1);
   }
   /** Zwischen Keks und Farbdose. Sie kommt über die vordere Kante und verschwindet dort auch wieder. */
   private amKeks({ lage, t }: ReturnType<typeof mausAmKeks>, ruhig: boolean): void {

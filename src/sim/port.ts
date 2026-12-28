@@ -21,6 +21,7 @@ import { outfitOf, portrait } from '../view/folk/outfit.ts';
 import { CABLE_LEN, ropeAt } from './cableway.ts';
 import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
+import { gehupt, hupt, klopft } from './antworten.ts';
 import { fassAn } from './griffe.ts';
 import type { Person } from './people.ts';
 import { triff, trifft } from './schneemann.ts';
@@ -37,11 +38,19 @@ import { DAY_SECONDS, type World } from './world.ts';
 import { muetze, type Elf } from './workshop.ts';
 
 /** Was ein Eingriff zeigt und hören lässt. Die Welt selbst bleibt ohne Browser lauffähig. */
-export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void; /** Der Baum mit diesem Fuß wackelt, und sein Schnee fällt herunter. */ readonly rüttelt?: (at: Spot) => void };
+export type Effects = { readonly touch: (name: string, at: Spot) => void; readonly puff: (at: Spot) => void; /** Der Baum mit diesem Fuß wackelt, und sein Schnee fällt herunter. */ readonly rüttelt?: (at: Spot) => void; readonly stimme?: (p: Person, mood: 'gruß' | 'staunen') => void };
 /** Gehört der Welt, steht aber nicht in `World.save` */
 export type Kept = { readonly greeting?: string; readonly route?: string; readonly papers?: readonly Paper[] };
 export type Body = { readonly kind: 'mensch'; readonly it: Person } | { readonly kind: 'wichtel'; readonly it: Elf };
 
+/** Was ein Haus tut, wenn niemand aufmacht */
+const HAUS = {
+  schläft: 'Drinnen dreht sich jemand auf die andere Seite.', lawine: 'Rums! Der Schnee rutscht vom Dach.', katzen: 'Niemand da. Nur die Katze. Und noch eine. Und noch eine.',
+  vorhang: 'Niemand da. Aber wer zieht dann den Vorhang zu?', rauch: 'Niemand da. Der Kamin macht Rauchringe.', niest: 'Hatschi! Das Haus hat Schnee in der Nase.',
+} as const;
+const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };
+/** So lange winkt ein Wichtel. */
+const GRUSS = 1.8;
 const GREETING = 'Frohe Weihnachten!';
 const ROUTES = [{ id: 'auto', name: 'nach Fahrplan' }, { id: 'see', name: 'See und Tunnel' }, { id: 'stadt', name: 'Stadtbogen' }] as const;
 const SWITCH: ThingId = 'ding:weiche-bahnhof';
@@ -182,6 +191,10 @@ export class SimPort implements WorldPort {
   }
   people(): PersonId[] {
     return [...this.now.bodies.keys()];
+  }
+  /** Unter welcher Kennung ein Haus bekannt ist */
+  houseAt(h: House): PlaceId {
+    return housePlace(h);
   }
   idOf(p: Person | Elf): PersonId {
     return this.now.ids.get(p)!;
@@ -538,7 +551,7 @@ export class SimPort implements WorldPort {
   ask(a: Ask): Answer {
     const w = this.w, done: Answer = { ok: true, when: 'sofort' };
     // Eine Filmwelt läuft immer gleich ab. Anfassen lässt sich nur die eigene.
-    if (w !== this.shown.own && (a.kind === 'berühren' || a.kind === 'werfen' || a.kind === 'baum' || a.kind === 'klopfen' || a.kind === 'schlitten')) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
+    if (w !== this.shown.own && (a.kind === 'berühren' || a.kind === 'werfen' || a.kind === 'baum' || a.kind === 'klopfen' || a.kind === 'grüßen' || a.kind === 'schlitten')) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
     switch (a.kind) {
       case 'stunde':
         this.now.warp = null;
@@ -567,7 +580,9 @@ export class SimPort implements WorldPort {
         }
         return done;
       case 'klopfen':
-        return this.knock(a.place);
+        return this.knock(a.place, a.at);
+      case 'grüßen':
+        return a.who.startsWith('person:') ? this.greets(a.who as PersonId) : this.honks(a.who as VehicleId);
       case 'berühren':
         return this.handle(a.thing, a.position, a.at);
       case 'schlitten':
@@ -612,12 +627,57 @@ export class SimPort implements WorldPort {
     const text = nass ? platschen(this.w, at, this.w.time + t) : undefined;
     return { ok: true, when: 'sofort', ...(text !== undefined && { text }) };
   }
-  private knock(id: PlaceId): Answer {
+  private knock(id: PlaceId, at?: Spot): Answer {
     const h = this.homes.get(id);
     if (!h) return { ok: false, text: 'Hier gibt es keine Tür zum Klopfen.' };
     this.fx.touch('haustür', { x: h.door[0], y: h.y + 1, z: h.door[1] });
-    const home = this.w.people.list.filter((p) => p.home === h && p.inside), up = home.find((p) => p.awake);
-    return { ok: true, when: 'sofort', text: up ? `${up.name} ruft: Moment!` : home.length ? 'Drinnen dreht sich jemand auf die andere Seite.' : 'Niemand macht auf.' };
+    const { art, mal, wer: [erst, zweit] } = klopft(this.w, h, at);
+    if (art !== 'auf' && art !== 'vorhang') this.after(art === 'niest' ? 0.8 : 0.4, () => this.fx.touch(`haus-${art}`, { x: h.door[0], y: h.y + 2, z: h.door[1] }));
+    const text = erst ? (mal > 2 ? `${erst.name} hüpft vor Freude.` : zweit ? `${erst.name} und ${zweit.name} winken aus der Tür.` : `${erst.name} macht auf und winkt.`) : HAUS[art as keyof typeof HAUS];
+    return { ok: true, when: 'sofort', text };
+  }
+  /** Wer kann, dreht sich um und winkt. Wer liegt oder ein Fuchs ist, bekommt einen Schneeball daneben. */
+  private greets(id: PersonId): Answer {
+    const b = this.now.bodies.get(id), { w } = this;
+    if (!b?.it.visible) return { ok: false, text: 'Gerade ist niemand zu sehen.' };
+    if (b.kind === 'wichtel') {
+      const e = b.it;
+      this.fx.touch('glöckchen', e);
+      if (e.asleep) return { ok: true, when: 'sofort', text: `${e.name} schläft und schmatzt.` };
+      e.gruss = GRUSS;
+      return { ok: true, when: 'sofort', text: `${e.name} winkt.` };
+    }
+    const p = b.it, nochmal = p.gruss > 0;
+    if (!w.people.winkt(p)) return this.throwAt({ x: p.x, y: p.y + 0.3, z: p.z }, null);
+    p.blick = { x: w.viewer.x, z: w.viewer.z, von: w.time, bis: w.time + 2.6 };
+    this.fx.stimme?.(p, nochmal ? 'staunen' : 'gruß');
+    // Ohne freie Hand nickt er nur. Beim zweiten Mal grüßt mit, wer danebensteht.
+    const mit = nochmal ? w.people.list.filter((q) => q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 5 && w.people.winkt(q)) : [];
+    return { ok: true, when: 'sofort', text: mit.length ? `${p.name} grüßt dich, und alle ringsum grüßen mit.` : `${p.name} grüßt dich.` };
+  }
+  /** Hält nie an und wird nie schneller. Beim zweiten Mal antwortet, wer in der Nähe fährt. */
+  private honks(id: VehicleId): Answer {
+    const v = this.vehicle(id), at = this.spot(id);
+    if (!v || !at) return { ok: false, text: 'Das ist gerade nicht unterwegs.' };
+    const nochmal = gehupt(this.w, id) < 5, art = this.horn(id);
+    this.hupe(id, art);
+    const nah = nochmal ? this.vehicles().map((q) => ({ q, p: this.spot(q) })).filter(({ q, p }) => q !== id && p && Math.hypot(p.x - at.x, p.z - at.z) < 40).sort((a, b) => Math.hypot(a.p!.x - at.x, a.p!.z - at.z) - Math.hypot(b.p!.x - at.x, b.p!.z - at.z))[0]?.q : undefined;
+    if (nah) this.after(1, () => this.hupe(nah, this.horn(nah)));
+    return { ok: true, when: 'sofort', text: nah ? `${v.name} und ${this.vehicle(nah)!.name} rufen sich etwas zu.` : RUF[art](v.name) };
+  }
+  private horn(id: VehicleId): keyof typeof RUF {
+    if (id === 'fahrzeug:geschenk') return 'glocke';
+    if (id === 'fahrzeug:ballon') return 'ballon';
+    if (id.startsWith('fahrzeug:auto-')) return 'auto';
+    const rail = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined;
+    return rail && rail.cars[0]!.kind !== 'dampflok' ? 'horn' : 'dampf';
+  }
+  private hupe(id: VehicleId, art: keyof typeof RUF): void {
+    const at = this.cars(id)[0] ?? this.spot(id);
+    if (!at) return;
+    hupt(this.w, id);
+    this.fx.touch(`hupe-${art}`, at);
+    if (art !== 'horn') for (let i = 0; i < 6; i++) this.fx.puff({ x: at.x + Math.sin(i * 2.4) * 0.25, y: at.y + (art === 'auto' ? -0.2 : 1.6) + i * 0.16, z: at.z + Math.cos(i * 2.4) * 0.25 });
   }
   private handle(id: ThingId, position?: string, at?: Spot): Answer {
     const w = this.w, t = this.atlas.things.find((q) => q.id === id), l = t?.positions;

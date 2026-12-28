@@ -153,6 +153,15 @@ export class Engine {
     { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.35 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 } },
   );
 
+  /** Ein einziger Bildpunkt: wie weit weg ist, was dort zu sehen ist (siehe `distance`) */
+  private depthAt = mat(
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tD; uniform vec2 uAt,uCam;
+    ${LIN} void main(){ float z=clamp(linear(texture2D(tD,uAt).r,uCam.x,uCam.y)/uCam.y,0.0,0.999999); vec3 b=fract(z*vec3(1.0,255.0,65025.0)); b.xy-=b.yz/255.0; gl_FragColor=vec4(b,1.0); }`,
+    { tD: { value: null }, uAt: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector2() } },
+  );
+  private readonly dot = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  private readonly texel = new Uint8Array(4);
+
   constructor(canvas: HTMLCanvasElement) {
     this.up.blending = THREE.AdditiveBlending;
     this.up.transparent = true;
@@ -229,7 +238,7 @@ export class Engine {
     gl.compile(this.scene, this.camera);
     this.warmShadows();
     for (const [scene, camera] of extra) gl.compile(scene, camera);
-    for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.final, null]] as const) {
+    for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.depthAt, this.dot], [this.final, null]] as const) {
       pass.material = m;
       gl.setRenderTarget(to);
       gl.compile(pass, this.camera);
@@ -300,6 +309,25 @@ export class Engine {
       c.getError();
       await pause();
     }
+  }
+  /**
+   * Entfernung längs der Blickachse von dem, was das letzte Bild an diesem Bildpunkt zeigt (CSS-Pixel). Infinity: nichts, nur Leere; null: Die Grafik antwortet nicht.
+   * Wartet, bis das Bild fertig ist, also nur für einzelne Tipps.
+   */
+  distance(x: number, y: number): number | null {
+    const u = this.depthAt.uniforms, { near, far } = this.camera, gl = this.gl;
+    if (gl.getContext().isContextLost()) return null;
+    u.tD!.value = this.main.depthTexture;
+    (u.uAt!.value as THREE.Vector2).set(x / window.innerWidth, 1 - y / window.innerHeight);
+    (u.uCam!.value as THREE.Vector2).set(near, far);
+    this.pass(this.depthAt, this.dot);
+    this.texel.fill(0);
+    gl.readRenderTargetPixels(this.dot, 0, 0, 1, 1, this.texel);
+    gl.setRenderTarget(null);
+    const [r, g, b, a] = this.texel as unknown as [number, number, number, number];
+    if (!a) return null;
+    const z = r / 255 + g / 65025 + b / 16581375;
+    return z > 0.99 ? Infinity : z * far;
   }
   /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
   begin(): void {

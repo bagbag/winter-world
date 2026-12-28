@@ -292,11 +292,13 @@ export class Katze {
     };
     const hoch = boden + BODEN; // Oberkante der Anlage, vom Rahmen aus
     const auf = (p: V3): V3 => (p[2] > 8.5 && p[1] > 3 && p[1] < 8 ? [p[0], p[1] + hoch - BODEN, p[2]] : p);
-    const pl = auf(h.pl), pr = auf(h.pr), hängt = stand.ellbogen ?? 0;
-    setz('armL', 'unterarmL', 'pfoteL', sch[0]!, pl, h.pd[0], h.pd[1], ARM, [0.35 - 0.1 * hängt, -0.25 - 1.6 * hängt, -1], wi);
-    setz('armR', 'unterarmR', 'pfoteR', sch[1]!, pr, h.pd[2], h.pd[3], ARM, [-0.35 + 0.1 * hängt, -0.25 - 1.6 * hängt, -1], wj);
-    setz('schenkelL', 'wadeL', 'fußL', hü[0]!, h.hl, 0, 0.12, BEIN, [0.12, 0.25, 1], tritt(stand.weg, 0.62));
-    setz('schenkelR', 'wadeR', 'fußR', hü[1]!, h.hr, 0, -0.12, BEIN, [-0.12, 0.25, 1], tritt(stand.weg, 0.12));
+    const eigen = stand.tritte, still = [0, 0] as const;
+    const pl = eigen?.[0]?.at ?? auf(h.pl), pr = eigen?.[1]?.at ?? auf(h.pr), hängt = stand.ellbogen ?? 0;
+    const kipp = (i: number): number => (eigen?.[i]?.hub ?? 0) * 0.42, dreh = (i: number): number => eigen?.[i]?.dreh ?? 0;
+    setz('armL', 'unterarmL', 'pfoteL', sch[0]!, pl, h.pd[0] + kipp(0), h.pd[1] + dreh(0), ARM, [0.35 - 0.1 * hängt, -0.25 - 1.6 * hängt, -1], eigen ? still : wi);
+    setz('armR', 'unterarmR', 'pfoteR', sch[1]!, pr, h.pd[2] + kipp(1), h.pd[3] + dreh(1), ARM, [-0.35 + 0.1 * hängt, -0.25 - 1.6 * hängt, -1], eigen ? still : wj);
+    setz('schenkelL', 'wadeL', 'fußL', hü[0]!, eigen?.[2]?.at ?? h.hl, kipp(2), 0.12 + dreh(2), BEIN, [0.12, 0.25, 1], eigen ? still : tritt(stand.weg, 0.62));
+    setz('schenkelR', 'wadeR', 'fußR', hü[1]!, eigen?.[3]?.at ?? h.hr, kipp(3), -0.12 + dreh(3), BEIN, [-0.12, 0.25, 1], eigen ? still : tritt(stand.weg, 0.12));
 
     // Schwanz: eigene Richtungen, darüber ein langsames Wogen zur Spitze hin
     const s = h.schwanz, spitze = new THREE.Vector3(0, 0.6, -3.4).applyMatrix4(this.b('leib0').matrix);
@@ -327,7 +329,7 @@ export class Katze {
     };
     const grund = (p: V3): number => (p[2] > 8.2 ? hoch : p[2] > 0 ? 0 : BANK);
     [pl, pr].forEach((p, i) => {
-      const q = this.b(i ? 'pfoteR' : 'pfoteL').position, y = gang > 0.5 ? BANK : grund(p), über = q.y - ARM.sohle - y;
+      const q = this.b(i ? 'pfoteR' : 'pfoteL').position, y = eigen?.[i]?.boden ?? (gang > 0.5 ? BANK : grund(p)), über = q.y - ARM.sohle - y;
       legt(i, q.x, y + 0.06, q.z + ARM.vor, 8, 9, 0.62 * smooth(4, 0, Math.abs(über)));
     });
     legt(2, K.position.x, 0.05, 3.4, 15, 11, 0.6 * smooth(11, 6.5, K.position.y) * (1 - gang) * smooth(-4, -1, K.position.z));

@@ -80,4 +80,6 @@ export default {
   'wertet drei Blinzler aus': 'studying the results: three blinks',
   'setzt sich in Position': 'getting into position',
   'sucht Schutz bei einer Tasse Tee': 'taking shelter behind a cup of tea',
+  'sucht den Schalter. Er war immer schon an': 'is looking for the switch. It has always been on',
+  'hat wieder Licht und winkt ihr nach. Amtlich winkt er ihr ab': 'has light again and waves after her. Officially he is waving her off',
 } satisfies Texte;

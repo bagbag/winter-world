@@ -66,6 +66,8 @@ export class CameraRig {
   private subject: Subject | null = null;
   /** Ankerpunkt an einer Schauebene; dann ist goal.y frei */
   private wall: ViewWall | null = null;
+  /** Der Blick hält die Höhe, die `jump` nannte, bis jemand selbst schaut oder die Reise weitergeht */
+  private hoch = false;
   /** So weit wurde schon über ihren Rand hinausgezogen */
   private over = 0;
   private flight: Flight | null = null;
@@ -142,6 +144,7 @@ export class CameraRig {
   }
   private touch(): void {
     if (this.flight) this.land();
+    this.hoch = false;
     this.onInput();
   }
   turn(yaw: number, pitch: number): void {
@@ -289,16 +292,19 @@ export class CameraRig {
 
   /* -------------------------------------------------------------- Reisen */
   /** Blick setzen. Ohne `instant` gleitet die Kamera hin; der Winkel gilt als vom Nutzer gewählt. */
-  jump(v: Partial<View>, instant = false): void {
+  /** `hoch`: `v.y` gilt wirklich. Sonst liegt der Blick am Boden, je nach Abstand. */
+  jump(v: Partial<View>, instant = false, hoch = false): void {
     this.flight = null;
     this.subject = null;
+    this.hoch = hoch;
     this.keep();
     Object.assign(this.goal, v);
     this.goal.yaw = this.now.yaw + short(this.goal.yaw - this.now.yaw);
     this.goal.dist = this.near(this.goal.dist);
     if (v.x !== undefined || v.z !== undefined || v.y !== undefined) {
       if (v.y === undefined) this.goal.y = this.eyes(this.goal.x, this.goal.z);
-      this.anchor(this.goal);
+      if (hoch) this.wall = null;
+      else this.anchor(this.goal);
     }
     this.settle(this.goal, 1);
     this.own = true;
@@ -388,6 +394,7 @@ export class CameraRig {
     const from = { ...this.shown };
     this.keep();
     this.wall = null;
+    this.hoch = false;
     this.speed = { x: 0, y: 0, z: 0 };
     this.seen = { x: to.x, y: to.y, z: to.z };
     this.subject = subject;
@@ -525,6 +532,7 @@ export class CameraRig {
     }
     v.x = clamp(v.x, -hx, hx);
     v.z = clamp(v.z, -hz, hz);
+    if (this.hoch) return;
     const wide = clamp((v.dist - this.distFor(WIDE[0])) / (this.distFor(WIDE[1]) - this.distFor(WIDE[0])));
     v.y = lerp(v.y, lerp(this.eyes(v.x, v.z), 2, wide), k);
   }

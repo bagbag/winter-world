@@ -5,6 +5,8 @@ import type { Spot } from './hearing.ts';
 import { Loop, type Strip } from './kit.ts';
 import { SCHAUSPIELE } from './schauspiele.ts';
 import type { TakeName } from './takes.ts';
+import { RADTAPP, TURMTAPP } from '../regions/klemmenau/katzenwarte/tapp.ts';
+import { RUMMS } from '../regions/klemmenau/katzenwarte/tischgang.ts';
 import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import { BESUCH, SCHRITT } from '../regions/klemmenau/katzenwarte/haltungen.ts';
 import { versteckspiel } from '../sim/versteck.ts';
@@ -299,11 +301,11 @@ const cat: Kind = (s) => {
 /** Unterwegs auf dem Rahmen: weiche, schwere Tritte und ein tiefes Schnurren, das beim Stehenbleiben wächst */
 const stroll: Kind = (s) => {
   const purr = new Loop(s, 'schnurren');
-  let step = -1, höhe = Infinity, sinkt = false;
+  let step = -1, höhe = Infinity, sinkt = false, vor = -1;
   return (f) => {
     const a = f.w.events.auftritt, { haltung, weg } = a ? AUFTRITTE[a.was].stand(a.t) : { haltung: null, weg: 0 };
     const now = Math.floor(weg / SCHRITT);
-    if (step >= 0 && now > step) s.hit('wumms', f.now + 0.03, 0.16 + (now % 2) * 0.04, 0.5 + (now % 3) * 0.03, { type: 'lowpass', frequency: 420 });
+    if (step >= 0 && now > step) s.hit('wumms', f.now + 0.03, (a?.was === 'tischgang' ? 0.42 : 0.16) + (now % 2) * 0.04, 0.5 + (now % 3) * 0.03, { type: 'lowpass', frequency: 420 });
     step = a ? now : -1;
     // Die Pfote vorn am Rahmen tastet: ein weicher Tapser, sooft sie auf dem Holz ankommt.
     if (a?.was === 'pfote' && haltung) {
@@ -312,6 +314,11 @@ const stroll: Kind = (s) => {
       sinkt = y < höhe;
       höhe = y;
     }
+    // Klick aus, Klick an. Vor dem Spaziergang rumst es immer näher.
+    const um = (wann: number): boolean => a !== null && vor >= 0 && vor < wann && a.t >= wann;
+    if (a?.was === 'rad' ? um(RADTAPP.aus) || um(RADTAPP.ein) : a?.was === 'turm' && (um(TURMTAPP.aus) || um(TURMTAPP.ein))) s.hit('relais', f.now + 0.01, 0.8, 0.8), s.hit('holz', f.now + 0.03, 0.4, 0.8);
+    if (a?.was === 'tischgang') RUMMS.forEach((wann, i) => { if (um(wann)) s.hit('wumms', f.now + 0.01, 0.14 + i * 0.08, 0.42, { type: 'lowpass', frequency: 200 + i * 60 }); });
+    vor = a ? a.t : -1;
     // Solange sie tastet, schnurrt sie leiser: Sonst ginge der Tapser darin unter.
     const spiel = versteckspiel(f.w), schmust = spiel && spiel.fund !== null ? 1.1 * smooth(spiel.fund + 0.8, spiel.fund + 2, f.w.time) * (1 - smooth(spiel.bis - 0.5, spiel.bis + 0.5, f.w.time)) : 0;
     purr.set(f.now, schmust || (haltung ? (a?.was === 'pfote' ? 0.4 : 0.75) + 0.5 * (1 - haltung.sonst[2]) : 0), 0.8, 0.8);

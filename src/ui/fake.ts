@@ -510,7 +510,7 @@ export class FakeView implements ViewPort {
       this.go('ort:markt');
       const h = DOORS[o.n - 1]!.hour;
       if (h !== undefined) this.w.hour = h;
-    } else this.go(o.to);
+    } else if (o.kind === 'reisen') this.go(o.to);
   }
   private go(to: Ref | 'tisch'): void {
     const near = [...PLACES].sort((a, b) => Math.hypot(a.at.x - this.at.x, a.at.z - this.at.z) - Math.hypot(b.at.x - this.at.x, b.at.z - this.at.z))[0]!;
@@ -535,13 +535,12 @@ export class FakeView implements ViewPort {
     else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.w.ask({ kind: 'berühren', thing: t as ThingId }) });
     else if (t.startsWith('region:')) this.go(t);
     else if (t.startsWith('ort:')) {
-      if (this.sel === t) this.go(t);
-      else {
-        this.select(t);
-        this.emit({ kind: 'antwort', thing: t, answer: this.w.ask({ kind: 'klopfen', place: t as PlaceId }) });
-      }
-    } else if (this.sel === t && !(this.m.kind === 'begleiten' && this.m.who === t)) this.order({ kind: 'begleiten', who: t as PersonId | VehicleId });
-    else this.select(t);
+      this.select(t);
+      this.emit({ kind: 'antwort', thing: t, answer: this.w.ask({ kind: 'klopfen', place: t as PlaceId }) });
+    } else {
+      this.select(t);
+      if (t.startsWith('person:') || t.startsWith('fahrzeug:')) this.emit({ kind: 'antwort', thing: t, answer: this.w.ask({ kind: 'grüßen', who: t as PersonId | VehicleId }) });
+    }
     if (typeof t === 'string' && t.includes(':')) this.emit({ kind: 'gesehen', ref: t as Ref });
   }
   highlight(t: Target | null): void {
@@ -572,6 +571,7 @@ export class FakeView implements ViewPort {
     const h = this.w.clock().hour;
     return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null }, ...((h < 8.8 || h > 20) && { later: { hour: 9 } }) } : null;
   }
+  readonly zeigtVor = false;
   board(): readonly BoardEntry[] {
     const h = this.w.clock().hour, on: PlaceId = 'ort:kirche';
     const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'platz', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });
@@ -582,6 +582,7 @@ export class FakeView implements ViewPort {
       platz('bus', 'Postbus', 'Mit einsteigen'), platz('gleis', 'Zug schauen', 'Auf den Zug warten'),
       tun('geschenk', 'Geschenk aussuchen'), tun('schneeball', 'Schneemann bauen'), tun('baum', 'Baum schütteln'), tun('weiche', 'Wohin fährt der Zug?'),
       tun('begleiten', 'Hallo sagen'), tun('katze', 'Katze suchen'),
+      { ...tun('tischgang', 'Katze geht über den Tisch'), group: 'staunen', order: { kind: 'überraschung', was: 'tischgang' } },
     ];
   }
   inSight(max: number): readonly { target: Target; label: string }[] {

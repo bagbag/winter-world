@@ -12,7 +12,8 @@ export const scene: Scene = {
   build: (site) => {
     const put = <S>(model: Model<S>, o: Fuß, lit?: string) => place(site, model, [o.x, heightAt(o.x, o.z), o.z], o.ry, lit);
     put(dorfplatz, DORFPLATZ);
-    const turm = put(ausguck, AUSGUCK, 'kork'), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
+    let licht = 1;
+    const turm = put({ ...ausguck, lamps: ausguck.lamps.map((l, i) => (i ? l : { ...l, on: () => licht })) }, AUSGUCK, 'kork'), tafel = put(warntafel, WARNTAFEL), kran = put(fischkran, FISCHKRAN), tisch = put(gabentisch, GABENTISCH);
     // Kerze und Petroleumlaterne: Im Schutzraum brennt auch ohne Netz Licht.
     const { x: sx, z: sz, ry } = SCHUTZRAUM, stube = site.interior({ at: [sx, heightAt(sx, sz), sz], ry, ...schutzLicht((w) => standVon(w).schutzraum.tür) });
     const raum = put({
@@ -26,6 +27,7 @@ export const scene: Scene = {
     return {
       update: (w) => {
         const s = standVon(w);
+        licht = +s.ausguck.licht;
         turm.pose(s.ausguck);
         tafel.pose(s.tafel);
         kran.pose(s.kran);

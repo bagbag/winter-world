@@ -654,6 +654,22 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
   .stellpult .offen .knöpfe { padding-right: 4px; }
   .stellpult .offen .abschnitt { grid-area: 1 / 2 / 3 / 3; margin: 7px 7px 7px 0; padding: 4px 6px 6px 12px; border-top: 0; border-left: 3px dotted #23201b8c; }
 }
+/* Handy: Zugeklappt ist die Fahrkarte ein flacher Streifen, damit man sieht, was der Tipp bewirkt hat. */
+@media (max-width: 44.9375em), (max-height: 31.25em) and (orientation: landscape) {
+  .stellpult .fahrkarte:not(.offen, .sitzt) { flex-direction: row; align-items: center; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) :is(.loch, .nummer, .sagt, .rolle) { display: none; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .karton { -webkit-mask: none; mask: none; background: var(--karton); }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .kopfteil { flex: 1 1 0; min-width: 0; min-height: 0; align-items: center; gap: 6px; padding: 5px 0 5px 8px; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .portrait svg { width: 2.25rem; height: 2.25rem; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) h2 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .jetzt { min-height: 0; font-size: .875rem; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .zu { order: 3; margin: 0; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .knöpfe { flex-wrap: nowrap; gap: 4px; padding: 5px 7px 5px 0; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .druck { width: 2.75rem; min-height: 2.75rem; padding: 0; }
+  .stellpult .fahrkarte:not(.offen, .sitzt) .druck span:last-child:not(:first-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* „Merken“ und „Wer ist noch wach?“ stehen auf der aufgeklappten Karte. */
+  .stellpult .fahrkarte:not(.offen, .sitzt) .knöpfe :is(.nurbild, .wach) { display: none; }
+}
 /* Bilder statt Wörter, wo die Wörter sich drängen; vorgelesen werden sie weiter, und die Liste nennt sie. */
 @media (max-width: 16em), (max-height: 16em) {
   .stellpult .register button span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

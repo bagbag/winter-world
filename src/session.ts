@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { BoardEntry, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { BoardEntry, BoardPicture, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
 import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
@@ -15,11 +15,14 @@ import { FOLGEN } from './folge/alle.ts';
 import type { FolgeTon } from './folge/typen.ts';
 import { Hints } from './view/hints.ts';
 import { showPeep } from './view/camera/peep.ts';
-import { Picker, type Hit } from './view/picking.ts';
+import { Picker, type Hit, type Tiefe } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
+import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
+import { gang } from './sim/katzengang.ts';
+import { starte, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
 import type { Eye, Sight, Source, Strahl } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
@@ -92,7 +95,7 @@ export class Session implements ViewPort {
   private readonly drinnen: () => void;
   private readonly eye: Seats;
 
-  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: Seats, ton: FolgeTon = stumm, drinnen = (): void => {}) {
+  constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: Seats, ton: FolgeTon = stumm, drinnen = (): void => {}, tiefe?: Tiefe) {
     this.el = el;
     this.drinnen = drinnen;
     this.shown = shown;
@@ -108,7 +111,7 @@ export class Session implements ViewPort {
       gesehen: (chapter) => this.emit({ kind: 'kapitel-gesehen', chapter }),
       ende: (bleibt) => this.heim(bleibt),
     }, ton);
-    this.picker = new Picker(shown, rig, port, trees);
+    this.picker = new Picker(shown, rig, port, trees, tiefe);
     rig.onInput = () => this.touched();
     rig.onStage = (stage) => this.emit({ kind: 'stufe', stage });
     this.resize();
@@ -282,6 +285,7 @@ export class Session implements ViewPort {
     if (b?.kind === 'mensch') this.w.people.winkt(b.it);
   }
   private touched(): void {
+    this.schau = null;
     this.idle = 0;
     if (this.m.kind === 'film') this.free();
   }
@@ -316,26 +320,30 @@ export class Session implements ViewPort {
   activate(t: Target): void {
     this.idle = 0;
     const mid = (): Spot | null => this.rig.pick(innerWidth / 2, innerHeight / 2);
-    this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : this.picker.mark(t) });
+    this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : t.startsWith('ort:') ? this.picker.front(t as PlaceId) : this.picker.mark(t) });
   }
   private act({ target: t, at }: Hit): void {
     // Wer im Film jemanden antippt, will hinschauen: Die Kamera bleibt stehen, bevor die Fahrkarte kommt.
     if (this.m.kind === 'film' && t !== 'boden' && t !== 'baum') this.free();
     if (t === 'boden' || t === 'baum') {
-      const far = this.stage() === 'tisch' || this.stage() === 'region';
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
-      if (far || !at) this.follows() || this.select(null);
+      if (this.far() || !at) this.follows() || this.select(null);
       else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
     } else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) }) });
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
     else if (t.startsWith('ort:')) {
-      if (this.sel === t) this.order({ kind: 'reisen', to: t });
-      else {
-        this.select(t);
-        if (this.port.atlas.places.some((p) => p.id === t && p.door)) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'klopfen', place: t as PlaceId }) });
-      }
-    } else if (this.sel === t && !(this.m.kind === 'begleiten' && this.m.who === t)) this.order({ kind: 'begleiten', who: t as PersonId | VehicleId });
-    else this.select(t);
+      this.select(t);
+      // Was keine eigene Antwort hat, bekommt wenigstens den Schneeball ab.
+      if (this.port.atlas.places.some((p) => p.id === t && p.door)) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'klopfen', place: t as PlaceId, ...(at && { at }) }) });
+      else if (at && !this.far()) this.emit({ kind: 'antwort', thing: null, answer: this.port.ask({ kind: 'werfen', at, on: this.port.target(at) }) });
+    } else {
+      this.select(t);
+      if (t.startsWith('person:') || t.startsWith('fahrzeug:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'grüßen', who: t as PersonId | VehicleId }) });
+    }
+  }
+  /** Aus der Ferne wird nichts geworfen. */
+  private far(): boolean {
+    return this.stage() === 'tisch' || this.stage() === 'region';
   }
   private follows(): boolean {
     return this.m.kind === 'begleiten' || this.m.kind === 'mitfahren';
@@ -374,6 +382,7 @@ export class Session implements ViewPort {
     }
     if (o.kind === 'folge-halt') return this.erzähler.halt(o.on);
     if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
+    this.schau = null;
     // Im Film gilt sonst nichts: Erst geht es zurück in die eigene Welt.
     if (this.erzähler.läuft) return;
     switch (o.kind) {
@@ -457,6 +466,8 @@ export class Session implements ViewPort {
         return this.travel(o.to);
       case 'tür':
         return this.door(o.n);
+      case 'überraschung':
+        return this.zeige(o.was);
       case 'zurück':
         if (this.cabin()?.startsWith('ort:')) return this.leave(true);
         this.adopt();
@@ -582,6 +593,36 @@ export class Session implements ViewPort {
     const all = [0, 0.4, -0.4, 0.8, -0.8].map((d) => ({ yaw: f.yaw + d, n: free(f.yaw + d) }));
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
+  /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
+  private schau: { readonly ü: Überraschung; t: number; v: RigView } | null = null;
+  private zeige(was: BoardPicture): void {
+    this.adopt();
+    this.rig.release();
+    if (this.cabin()) this.leave(true);
+    const ü = starte(this.w, was);
+    if (!ü) return this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Das geht gerade nicht. Probier es gleich noch einmal.' } });
+    this.select(null);
+    this.set({ kind: 'frei' });
+    this.veil = 1;
+    const v = ü.blick(this.w, 0, this.rig.cam.aspect < 0.8);
+    this.schau = { ü, t: 0, v };
+    this.rig.jump(v, true, true);
+    this.emit({ kind: 'antwort', thing: null, answer: { ok: true, when: 'sofort', text: ü.satz } });
+  }
+  /** Geht mit. In ruhiger Darstellung steht die Kamera still und wechselt nur hinter dem Schleier den Platz. */
+  private schauZu(dt: number): void {
+    const s = this.schau;
+    if (!s) return;
+    s.t += dt;
+    if (this.m.kind !== 'frei' || !s.ü.läuft(this.w)) return void (this.schau = null);
+    this.idle = 0;
+    const v = s.ü.blick(this.w, s.t, this.rig.cam.aspect < 0.8), weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist);
+    if (!this.calm) s.v = v;
+    if (weit < (this.calm ? v.dist * 0.45 : 12)) return this.calm ? undefined : this.rig.jump(v, false, true);
+    s.v = v;
+    this.veil = 1;
+    this.rig.jump(v, true, true);
+  }
   private door(n: number): void {
     const d = DOORS[n - 1];
     if (!d) return;
@@ -626,8 +667,11 @@ export class Session implements ViewPort {
   seat(ref: Ref): Seat | null {
     return angebot(this.w, ref);
   }
+  get zeigtVor(): boolean {
+    return this.schau !== null;
+  }
   board(): readonly BoardEntry[] {
-    return [...tafel(this.w), ...zumTun(this.w)];
+    return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w)];
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);
@@ -717,7 +761,11 @@ export class Session implements ViewPort {
       this.caption();
     } else {
       this.veil = damp(this.veil, 0, 5, dt);
+      this.schauZu(dt);
       rig.update(dt, this.calm);
+      // Geht die Katze über den Tisch, bebt der Boden, je näher man ist, desto mehr. In ruhiger Darstellung nicht.
+      const schritt = this.calm || this.cabin() ? -1 : gang(w);
+      if (schritt >= 0) cam.position.y += 0.32 * beben(schritt) * smooth(230, 40, cam.position.distanceTo(look.set(230, 0, 140)));
       // Ist das eigene Geschenk angekommen, geht es weiter vor die Haustür.
       const heim = this.m.kind === 'begleiten' && this.m.who === 'fahrzeug:geschenk' ? this.port.geschenkDaheim() : null;
       if (heim) {

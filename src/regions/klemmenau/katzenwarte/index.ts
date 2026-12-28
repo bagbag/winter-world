@@ -1,3 +1,4 @@
+export { RADSCHALTER, mausAmRad, radschalter } from './tapp.ts';
 import { ausguck, type AusguckState } from './ausguck.ts';
 import { dorfplatz } from './dorfplatz.ts';
 import { fischkran, type KranState } from './fischkran.ts';

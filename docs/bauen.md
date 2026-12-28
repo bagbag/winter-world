@@ -37,7 +37,9 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **5. Leben.** Angebote und Tagespläne der Stadt stehen in `sim/town.ts`, ihre Figuren in `sim/people.ts`. Eine Bank ohne Angebot bleibt leer.
 
-**Griffe** (was man antippen darf), Vorbild `src/regions/stadt/altstadt`:
+**Antippen** geht überall von selbst: Was in `blocks` oder `decks` steht oder nah an einem Ort liegt, trägt dessen Namen und bekommt einen Schneeball ab, ein Haus aus `houses` antwortet auf Klopfen (`src/sim/antworten.ts`, `src/view/houses/antwort.ts`). Welche Sache gemeint ist, entscheidet `src/view/picking.ts`.
+
+**Griffe** (was eine eigene Antwort hat), Vorbild `src/regions/stadt/altstadt`:
 
 - `things` in `plan.ts` sagt, wo er sitzt. `at` liegt vor dem Bau, nicht in ihm, sonst gilt er als verdeckt. `also` nennt weitere Stellen, `reach` die Größe. Messing gehört auf dunkles Eisen, Lebendiges und Großes bekommt `brass: false`.
 - `griffe.ts` sagt unter derselben Kennung, was geschieht (`Griff` in `regions/contract.ts`), und steht in `regions/all-griffe.ts`. Ohne Tipp muss die Welt genau dieselbe bleiben: kein Zufall, kein Eingriff in Abläufe.

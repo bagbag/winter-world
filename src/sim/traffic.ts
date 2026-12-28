@@ -2,6 +2,7 @@ import { damp, makeRng } from '../core/math.ts';
 import { Path, meets, pose, type Pose, type XZ } from '../core/path.ts';
 import { heightAt, lanes, trafos, walk, zebras, type Lane, type WalkLink } from '../world/layout.ts';
 import { LANE_OFF } from '../world/town.ts';
+import { autoHält, gang, steckt, wartetInDerBucht } from './katzengang.ts';
 import type { World } from './world.ts';
 
 export type VehicleKind = 'pkw' | 'kombi' | 'lieferwagen' | 'räumer' | 'elektro' | 'bus' | 'traktor';
@@ -359,7 +360,7 @@ export class Traffic {
   *driveTo(c: Vehicle, lane: Lane, s: number, lat: number | null = null, stop = true): Generator<number | void, void, void> {
     if (c.parked) {
       // Ausparken nur in eine freie Lücke
-      while (this.cars.some((o) => o !== c && !o.parked && this.passing(o, c))) yield;
+      while (wartetInDerBucht(this.w, c.lane) || this.cars.some((o) => o !== c && !o.parked && this.passing(o, c))) yield;
       c.parked = false;
       c.latGoal = 0;
     }
@@ -542,6 +543,8 @@ export class Traffic {
       }
       base += l.path.len;
     }
+    // Geht die Katze gleich über die Straße, hält er vor ihr.
+    if (gang(this.w) >= 0 && !steckt(this.spans(c), c.len)) for (let i = 0, way = -c.s; i < list.length && way < 26; way += list[i++]!.path.len) limit = Math.min(limit, autoHält(this.w, list[i]!, -way, c.v));
     limit = Math.min(limit, lead - 1.5);
 
     // Kreuzung reservieren

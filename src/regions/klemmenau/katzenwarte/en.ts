@@ -32,4 +32,11 @@ export default {
   'Bitte freihalten. Sie kommt gern vorbei.': 'Please keep clear. She likes to drop by.',
   // Was die Katze im Film tut: nur Kennungen
   'holt Luft mit Flocke': null, 'holt Luft': null, 'verkneift': null,
+  // Tapp und Spaziergang
+  'Klick! Jemand hat das Klebebandrad ausgeschaltet': 'Click! Someone has switched off the sticky tape wheel',
+  'Der Schalter des Klebebandrads ist gefunden. Leider zuerst von einer Katze. Die Kantenmaus fand die andere Richtung.': 'The switch of the sticky tape wheel has been found. Sadly by a cat first. The edge mouse found the other direction.',
+  'Klick! Auf der Katzenwarte ist das Licht aus': 'Click! The light at the cat lookout is off',
+  'Das Turmlicht war kurz aus. Katzenwart Schnurr notierte: „Berührung, weich.“': 'The tower light was briefly off. Cat Warden Purr noted: “Contact, soft.”',
+  'Der Boden bebt. Da kommt jemand sehr Großes': 'The ground is shaking. Someone very big is coming',
+  'Eine Katze ging mitten durch Vorläufig. Sie trat auf nichts und niemanden. Die Pfotenabdrücke stehen jetzt unter Denkmalschutz, bis es schneit.': 'A cat walked right through Fornow. She stepped on nothing and no one. The paw prints are now listed monuments, until it snows.',
 } satisfies Texte;

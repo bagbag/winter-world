@@ -1,8 +1,10 @@
-import { clamp, smooth } from '../../../core/math.ts';
+import { TAU, clamp, smooth } from '../../../core/math.ts';
 import { HOCKERBLICK, KEKS, PINSEL, RAHMEN } from '../../../world/fundstuecke.ts';
 import { TABLE } from '../../../world/table/regions.ts';
 import type { V3 } from '../../model.ts';
 import { ACHSE, BANK, HALTUNG, nachAblauf, übergang, type Ablauf, type Haltung, type Katzenstand } from './haltungen.ts';
+import { RADHOCH, RADKATZE, RADPLATZ, RADTAPP, TURMPLATZ, TURMTAPP, stehtVorn, tipptAnsLicht, zieltAufsLicht } from './tapp.ts';
+import { ANFANG, DAUER, RUHT, RUNDE, VORN, leib, sprung, stelle, tritte } from './tischgang.ts';
 
 /**
  * Kurze Auftritte der Katze an anderen Tischseiten. Sie gehören nicht zu G9: kein Strom, kein Fisch, kein Vertrauen.
@@ -45,6 +47,8 @@ const S = 1.5, anlauf = (t: number): number => (t < -S / 2 ? 0 : t < S / 2 ? (t 
 const strecke = (t: number): number => TEMPO * (anlauf(t - LOS) - anlauf(t - AN) - halte.reduce((s, h) => s + anlauf(t - h.ab) - anlauf(t - h.bis), 0));
 /** 0…1, weich herein und hinaus */
 const fenster = (t: number, ab: number, bis: number, herein: number, hinaus: number): number => smooth(ab, ab + herein, t) * (1 - smooth(bis - hinaus, bis, t));
+/** Mitten durch die Landschaft. Alles Feste dazu steht in tischgang.ts. */
+const wandern: Haltung = { ...stolzieren, brust: [0, 6.6, -10.4], hüfte: [0, 6.2, -26.8], sonst: [0, 0.6, 0] };
 /** Halb geschlossen: So schaut eine zufriedene Katze. */
 const LIDER = 0.5;
 
@@ -67,7 +71,9 @@ const BALLON: Ablauf = {
   blinzeln: [12.5, 28], schreck: -1,
 };
 /** Der Hocker ist kaum breiter als sie: Sie springt auf der Stelle herauf und wieder hinunter. */
-const aufHocker = (b: Ablauf, t: number): Katzenstand => ({ ...nachAblauf(b, Math.min(t, b.dauer - 1e-3))!, ort: [0, 4 - 50 * (1 - smooth(0, 2.4, t) * (1 - smooth(b.fort + 2, b.dauer, t)))], weg: 0, schmal: true });
+/** So viel höher sitzt sie auf dem Hocker als auf der Bank. */
+const HOCKER = 4;
+const aufHocker = (b: Ablauf, t: number): Katzenstand => ({ ...nachAblauf(b, Math.min(t, b.dauer - 1e-3))!, ort: [0, HOCKER - 50 * (1 - smooth(0, 2.4, t) * (1 - smooth(b.fort + 2, b.dauer, t)))], weg: 0, schmal: true });
 /** Zusammengerollt der Länge nach auf dem vorderen Rahmen, das Kinn auf den Pfoten vor dem Keks */
 const dösen: Haltung = {
   ...stolzieren,
@@ -78,6 +84,8 @@ const dösen: Haltung = {
 const SCHLAF = 75;
 /** Von hier bis hier blinzelt sie einmal hinaus. Die Maus am Keks hält so lange still (sim/maus.ts). */
 export const BLINZELT = [27, 31.5] as const;
+/** Vom Turm geht sie so viele Sekunden nach dem Herkommen wieder. */
+const TURMWEG = 21;
 /** Tastet vorn über den Rahmen nach dem Pinsel. Erst ganz zum Schluss schaut sie nach, was da eigentlich ist. */
 const FISCHT = 34;
 export const AUFTRITTE = {
@@ -123,6 +131,53 @@ export const AUFTRITTE = {
     kopf: () => [HOCKERBLICK.x, 14, HOCKERBLICK.z],
     platz: () => ({ at: [TABLE.x0 - 8, RAHMEN, HOCKERBLICK.z], ry: Math.PI / 2, licht: [1, 0] }),
     stand: (t) => aufHocker(OHREN, t),
+  },
+  rad: {
+    dauer: RADTAPP.dauer, text: 'Klick! Jemand hat das Klebebandrad ausgeschaltet', at: 'region:vorlaeufig',
+    meldung: 'Der Schalter des Klebebandrads ist gefunden. Leider zuerst von einer Katze. Die Kantenmaus fand die andere Richtung.',
+    halt: RADTAPP.aus + 5,
+    kopf: () => [RADPLATZ[0] - 3, 14, RADPLATZ[2] - 4],
+    platz: () => ({ at: RADPLATZ, ry: Math.PI, licht: [0, -1] }),
+    stand: (t) => {
+      const s = aufHocker(RADKATZE, t), [x, y, z] = s.haltung.pl;
+      return { ...s, haltung: { ...s.haltung, pl: [x, y + (RADHOCH - HOCKER) * fenster(t, 8.6, 18.2, 1.6, 1.6), z] } };
+    },
+  },
+  turm: {
+    dauer: TURMTAPP.dauer, text: 'Klick! Auf der Katzenwarte ist das Licht aus', at: 'ort:katzenwarte',
+    meldung: 'Das Turmlicht war kurz aus. Katzenwart Schnurr notierte: „Berührung, weich.“',
+    halt: TURMTAPP.aus + 4,
+    kopf: () => [TURMPLATZ[0] - 24, 22, TURMPLATZ[2]],
+    platz: (t) => {
+      const da = smooth(1, 1.8, t) * (1 - smooth(TURMWEG, TURMWEG + 0.8, t)), hoch = smooth(0, 1.2, t) * (1 - smooth(TURMWEG + 0.4, TURMWEG + 1.6, t));
+      return { at: [TURMPLATZ[0] + 26 * (1 - da), TURMPLATZ[1] - 46 * (1 - hoch), TURMPLATZ[2]], ry: -Math.PI / 2, licht: [-1, 0] };
+    },
+    stand: (t) => {
+      const zielt = fenster(t, 6.6, TURMTAPP.aus + 3, 1.8, 1.6), tippt = fenster(t, TURMTAPP.aus - 0.7, TURMTAPP.aus + 0.8, 0.6, 0.6), schaut = fenster(t, TURMTAPP.aus + 1.6, TURMWEG - 0.4, 1.3, 1), lang = fenster(t, TURMTAPP.aus + 4.4, TURMTAPP.aus + 7, 0.9, 1);
+      const h = übergang(übergang(stehtVorn, zieltAufsLicht, zielt), tipptAnsLicht, tippt);
+      return { haltung: { ...h, miene: [Math.max(lang, smooth(0.13, 0, Math.abs((t % 4.7) - 0.2))), 0, 0, 0] }, ort: [0, 0], weg: 0, blick: { zuschauer: schaut }, schreck: 0, schmal: true };
+    },
+  },
+  tischgang: {
+    dauer: DAUER, text: 'Der Boden bebt. Da kommt jemand sehr Großes', at: 'region:vorlaeufig',
+    meldung: 'Eine Katze ging mitten durch Vorläufig. Sie trat auf nichts und niemanden. Die Pfotenabdrücke stehen jetzt unter Denkmalschutz, bis es schneit.',
+    halt: RUHT[0] + 2,
+    kopf: (t) => {
+      const { at: [x, y, z], ry } = leib(stelle(t)), { hinter, tief } = sprung(t), v = VORN + 7;
+      return [x + Math.sin(ry) * (v + (t < RUHT[0] ? -hinter : hinter)), y + 15 - tief, z + Math.cos(ry) * (v + (t < RUHT[0] ? -hinter : hinter))];
+    },
+    platz: (t) => {
+      const { at: [x, y, z], ry } = leib(stelle(t)), { hinter, tief } = sprung(t), h = t < RUHT[0] ? -hinter : hinter;
+      return { at: [x + Math.sin(ry) * h, y - tief, z + Math.cos(ry) * h], ry, licht: [-Math.SQRT1_2, -Math.SQRT1_2] };
+    },
+    stand: (t) => {
+      const s = stelle(t), { vorn } = leib(s), hoch = (v: V3, y: number): V3 => [v[0], v[1] + y, v[2]], schaut = fenster(t, RUHT[0] - 0.5, RUHT[1], 1.4, 1.2), lang = fenster(t, RUHT[0] + 2.4, RUHT[0] + 5, 0.9, 1);
+      const wiegt = 0.25 * Math.sin((s / RUNDE) * 2 * TAU);
+      return {
+        haltung: { ...wandern, brust: hoch(wandern.brust, vorn + wiegt), hüfte: hoch(wandern.hüfte, -vorn - wiegt), kopf: hoch(wandern.kopf, vorn - wiegt * 0.6), miene: [Math.max(lang, smooth(0.13, 0, Math.abs((t % 4.7) - 0.2))), 0, 0, 0] },
+        ort: [0, 0], weg: s - ANFANG, blick: { zuschauer: schaut }, schreck: 0, schmal: true, tritte: tritte(s),
+      };
+    },
   },
   keks: {
     dauer: SCHLAF, text: 'Am Keks schläft jemand. Bitte leise', at: 'ort:keks',

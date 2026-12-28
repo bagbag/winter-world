@@ -65,6 +65,6 @@ export default {
   'Film übernimmt nach einer Weile': 'Film takes over after a while',
   'Kurztasten': 'Shortcuts',
   'Hilfe und Kurztasten': 'Help and shortcuts',
-  'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Einmal antippen stellt jemanden vor, noch einmal begleitet. Was aus Messing ist, darf man anfassen.': 'Drag to move the table. Use the wheel or two fingers to come closer, the right mouse button or two fingers to turn. Tap someone once to be introduced, and again to follow along. Anything made of brass may be touched.',
+  'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.': 'Drag to move the table. Use the wheel or two fingers to come closer, the right mouse button or two fingers to turn. Tap anywhere and it answers. “Follow” and “Go there” are buttons on the ticket.',
   'Strom {0}': 'Power, {0}',
 } satisfies Texte;

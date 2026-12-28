@@ -32,6 +32,7 @@ export class Ticket {
   private also: Rows<Face>;
   private back: Rows<Face>;
   private askAwake = false;
+  private gesagt = '';
 
   constructor(ui: Ui) {
     this.ui = ui;
@@ -44,7 +45,7 @@ export class Ticket {
       weiter: btn('nächstes', 'Nächstes', () => ui.weiter(), 'haupt'),
       tafel: btn('spielen', 'Alle Spiele', () => ui.open('spiel'), 'nurplatz'),
       mitten: btn('einsteigen', '', () => { const o = this.ref && view.seat(this.ref); if (o) ui.play(o); }),
-      wach: btn('wach', 'Wer ist noch wach?', () => { this.askAwake = this.wide = true; this.tick(); }),
+      wach: btn('wach', 'Wer ist noch wach?', () => { this.askAwake = this.wide = true; this.tick(); }, 'wach'),
       hin: btn('hin', 'Hinreisen', () => this.ref && view.order({ kind: 'reisen', to: this.ref }), 'haupt'),
       merken: h('button', { type: 'button', class: 'druck nurbild', onclick: () => this.pin() }, drawing(icon('merken'))),
       mehr: btn('mehr', 'Mehr', () => { this.wide = !this.wide; if (!this.wide) this.askAwake = false; this.tick(); }),
@@ -77,6 +78,15 @@ export class Ticket {
       this.more);
   }
 
+  /** Was die gezeigte Sache auf einen Tipp geantwortet hat. Bei Leuten und Fahrzeugen bleibt stehen, was sie gerade tun. */
+  antwort(text: string): void {
+    this.gesagt = text;
+    this.tick();
+  }
+  /** Liest hier gerade niemand? Dann darf die Karte von selbst gehen. */
+  get ruht(): boolean {
+    return !this.wide && !this.el.matches(':has(:focus-visible)');
+  }
   /** Auf einem Platz: der Weg zurück */
   heraus(): void {
     this.b.mit.focus({ preventScroll: true });
@@ -147,6 +157,7 @@ export class Ticket {
     if (!r || this.trail.at(-1) !== before) this.trail = r ? this.trail.filter((k) => k !== r).slice(-5) : [];
     this.wide = false;
     this.askAwake = false;
+    this.gesagt = '';
     this.punched = !!this.with();
     this.tick();
     if (r && !this.el.hidden) {
@@ -171,7 +182,7 @@ export class Ticket {
     // Auf einem Platz von der Spieltafel steht da, was man angetippt hat, nicht der Name des Orts.
     const spiel = on === 'mitfahren' && (s.kind === 'ort' || this.ui.spielt === 'gleis') ? this.ui.view.board().find((e) => e.picture === this.ui.spielt) : undefined;
     text(this.name, spiel?.name ?? (s.kind === 'person' ? s.p.name : s.kind === 'fahrzeug' ? s.v.name : s.name));
-    text(this.now, s.kind === 'person' ? s.p.now : s.kind === 'fahrzeug' ? s.v.now : s.text);
+    text(this.now, s.kind === 'person' ? s.p.now : s.kind === 'fahrzeug' ? s.v.now : (!this.wide && this.gesagt) || s.text);
     const says = s.kind === 'person' && s.p.says ? `„${s.p.says}“` : s.kind === 'ort' ? s.o.now : '';
     text(this.says, says);
     this.says.hidden = !says;
@@ -201,7 +212,7 @@ export class Ticket {
     this.label(b.mit, sits ? 'aussteigen' : 'einsteigen', sits ? 'Zurück' : 'Mit einsteigen');
     const platz = sits ? null : this.ui.view.seat(r);
     b.mitten.hidden = !platz;
-    if (platz) this.label(b.mitten, platz.later ? 'warten' : 'einsteigen', platz.later ? `${platz.verb}: ${openFrom(platz.later)}` : platz.verb);
+    if (platz) this.label(b.mitten, platz.later ? 'warten' : seat ? 'platz' : 'einsteigen', platz.later ? `${platz.verb}: ${openFrom(platz.later)}` : platz.verb);
     // Der gedrückte Knopf ist gerade verschwunden: Wer mit der Tastatur kam, landet auf seinem Gegenstück.
     if (held) (b.mit.hidden ? b.mitten : b.mit).focus({ preventScroll: true });
     b.wach.hidden = !home || this.askAwake || sits;
