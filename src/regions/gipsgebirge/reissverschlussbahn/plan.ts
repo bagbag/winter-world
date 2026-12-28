@@ -1,14 +1,17 @@
-import type { Content } from '../../contract.ts';
+import type { Content, HousePlan } from '../../contract.ts';
 import { at, deck, place, type Lage } from '../ort.ts';
-import { AMTSWEG, LAGE, STEIG } from './masse.ts';
+import { AMTSWEG, BERGWEG, LAGE, STEIG } from './masse.ts';
 
 const { talstation: T, bergstation: B, werkstatt: W, huette: H, stuckbogen: G, quirlbrunnen: Q, spachtelturm: S, sackladen: L, klecks: K } = LAGE;
 const block = (l: Lage, u: number, v: number, w: number, d: number, top: number, solid: boolean) => { const [x, z] = at(l, u, v); return { x, z, ry: l[3], w, d, top, solid }; };
+/** Schon gebaute Häuser, in denen jemand wohnt. `v` rückt die Haustür an die Schwelle. */
+const wohnung = (key: string, name: string, l: Lage, w: number, d: number): HousePlan => ({ key, name, x: l[0], z: l[2], ry: l[3], w, d, floors: 1, style: 'putz', hue: 0, roof: 0, gable: true, role: 'wohn', shell: 'eigen' });
 /** Fünf Stufen, je 0,4 tief */
 const stairs = (run: number): number => STEIG * (1 - Math.max(0, Math.floor(run / 0.4)) / 5);
 
 /** Grundflächen zu den Bauwerken in index.ts. Die Trasse selbst liegt zwischen den Grundstücken und gehört der Region. */
 export const plan: Content = {
+  houses: [wohnung('werkstatt', 'Hakens Werkstatt', W, 6.8, 5), wohnung('huette', 'Schutzhütte Zur Dicken Schicht', H, 10.8, 7.4), wohnung('sackladen', 'Kaufladen Zum Sack', L, 5.9, 4.1)],
   blocks: [
     block(T, 3.65, -5.3, 4.5, 10.2, STEIG, false), block(B, 3.65, 4.9, 4.5, 12.2, STEIG, false),
     block(W, 0, 0, 6.8, 5, 6, true), block(H, 0, 0, 10.8, 7.4, 8, true), block(H, 0, 6.2, 13.2, 5, 0.24, false),
@@ -18,20 +21,24 @@ export const plan: Content = {
   decks: [
     deck(T, 1.4, 5.9, -10.4, -0.2, () => STEIG), deck(T, 3.2, 5.6, -0.3, 1.8, (_, v) => stairs(v + 0.2)),
     deck(B, 1.4, 5.9, -1.2, 11, () => STEIG), deck(B, 3.5, 5.7, -3.2, -1.1, (_, v) => stairs(-1.2 - v)),
-    deck(H, -6.2, 6.2, 3.9, 8.3, () => 0.24), deck(H, -4.9, 4.9, -3.3, 3.6, () => 0.36),
+    deck(H, -6.2, 6.2, 3.7, 8.4, () => 0.24), deck(H, -4.9, 4.9, -3.3, 3.7, () => 0.36), deck(H, -2.3, -0.1, 8.4, 9.1, () => 0.12),
+    deck(W, -3.2, 3.2, -2.2, 3.4, () => 0.14),
   ],
   walk: {
     nodes: {
       brunnen: at(Q, 2.4, 2.9), laden: at(L, 1.35, 3.6), rutsche: at(K, 0, 5.4), turm: at(S, 0, 3.4), werkstatt: at(W, 0, 4.2),
-      'tal-treppe': at(T, 4.4, 2.3), 'tal-steig': at(T, 4.4, -3.5), 'berg-treppe': [AMTSWEG[0]![0], AMTSWEG[0]![2]], 'berg-steig': at(B, 4.6, 1.5), huette: at(H, 0, 8.9), terrasse: at(H, 0.9, 7.9),
+      'tal-treppe': at(T, 4.4, 2.3), 'tal-steig': at(T, 4.4, -3.5), 'berg-treppe': [AMTSWEG[0]![0], AMTSWEG[0]![2]], 'berg-steig': at(B, 4.6, 1.5), huette: at(H, -1.2, 9.7), terrasse: at(H, -0.3, 7.85),
     },
     links: [
-      { a: 'dorfplatz', b: 'brunnen' }, { a: 'dorfplatz', b: 'laden' }, { a: 'brunnen', b: 'rutsche' }, { a: 'dorfplatz', b: 'turm', mid: [[26, -125.6], [24.2, -129.4]] },
+      { a: 'dorfplatz', b: 'brunnen' }, { a: 'dorfplatz', b: 'laden' }, { a: 'brunnen', b: 'rutsche' }, { a: 'dorfplatz', b: 'turm', mid: [[26, -125.2], [24, -125.8], [23.6, -128.6]] },
       // durch den Stuckbogen zum Ring
-      { a: 'dorfplatz', b: 'ring-süd', mid: [[35.2, -134], [G[0], -139.8], [G[0], -144.2]] },
+      { a: 'torgasse', b: 'ring-süd', mid: [[G[0], -139.8], [G[0], -144.2]] },
       { a: 'ring-nord', b: 'tal-treppe' }, { a: 'tal-treppe', b: 'tal-steig', mid: [at(T, 4.4, -0.2)] }, { a: 'ring-nord', b: 'werkstatt' },
       { a: 'berg-steig', b: 'berg-treppe', mid: [at(B, 4.6, -1.2)] }, { a: 'berg-treppe', b: 'treppenfuß', mid: AMTSWEG.slice(1, -1).map(([x, , z]) => [x, z] as const) },
-      { a: 'huette', b: 'terrasse' },
+      { a: 'huette', b: 'terrasse', mid: [at(H, -1.2, 8.3)] }, { a: 'terrasse', b: 'tür:huette', mid: [at(H, 0.95, 7.6), at(H, 0.95, 4.6)] },
+      // Von der Hütte rechts um die Terrasse, dann oberhalb der Strecke hinüber, hinter dem Prellbock der Bergstation herum
+      { a: 'huette', b: 'bergweg', mid: [at(H, 7.4, 9.6), at(H, 7.8, 0), at(H, 7.4, -5), ...BERGWEG] }, { a: 'bergweg', b: 'berg-treppe', mid: [[10.3, -193.5]] },
+      { a: 'werkstatt', b: 'tür:werkstatt' }, { a: 'laden', b: 'tür:sackladen' },
     ],
   },
   places: [

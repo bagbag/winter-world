@@ -8,7 +8,7 @@ import { bergstation, talstation, werkstatt } from './stationen.ts';
 export { stuckleuchte } from './oberputz.ts';
 export { HALT, strecke } from './strecke.ts';
 export { zahnreihe, type Fahrt } from './trasse.ts';
-export { BODEN, FAHRERSTAND, fahrt, wagen } from './wagen.ts';
+export { fahrt, wagen } from './wagen.ts';
 
 type Spot<S> = { readonly model: Model<S>; readonly lage: Lage };
 const spot = <S>(model: Model<S>, lage: Lage): Spot<S> => ({ model, lage });

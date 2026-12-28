@@ -27,20 +27,24 @@ export const plan: Content = {
     deck(V, -5.3, 5.3, -2.4, 1.4, () => 0.68),
     // zwei Stufen vom Hof auf den Bahnsteig
     deck(V, 3, 4.8, 1.4, 2.2, (_, v) => (v > 1.8 ? 0.24 : 0.46)),
+    deck(LAGE.siebhaus, -2.7, 2.7, -1.9, 2.1, () => 0.32),
+    deck(K, -3.7, 3.7, -2.2, 2.3, () => 0.12),
     deck(F, -2.4, 2.4, 2.4, 3.8, () => 0.47),
   ],
   walk: {
     nodes: {
-      hof: [X - 11, Z + 11.8], mund: [X + 3.6, Z + 3.4], horchplatz: [X + 5, Z + 2.4], kaue: at(K, 0, 4.6), packtisch: [X - 25.5, Z + 6.6],
-      treppe: at(V, 3.9, 2.8), bahnsteig: at(V, 3.9, 0), drahtfenster: [F[0], F[2] + 5.6], steg: [F[0], F[2] + 3.1],
+      hof: [X - 11, Z + 11.8], mund: [X + 3.6, Z + 3.4], horchplatz: [X + 5, Z + 2.4], kaue: at(K, 0, 4.6), packtisch: [X - 23.4, Z + 7], turm: [X - 11, Z + 6.5], trichter: [X - 17.4, Z + 6.4],
+      treppe: at(V, 4.4, 2.8), bahnsteig: at(V, 3.9, 0), drahtfenster: [F[0], F[2] + 5.6], steg: [F[0], F[2] + 3.1],
     },
     links: [
       { a: 'weggabel', b: 'hof', mid: [[60, -127.4]] },
-      { a: 'weggabel', b: 'packtisch', mid: [[56, -131], [62, -132.4]] },
-      { a: 'packtisch', b: 'treppe', mid: [[61.4, -135.2], [61.6, -141]] },
+      { a: 'weggabel', b: 'packtisch', mid: [[56, -131], [62, Z + 7.8], [X - 24.4, Z + 7.7]] },
+      { a: 'packtisch', b: 'treppe', mid: [[X - 24.4, Z + 7.7], [62, Z + 7.6], [61.3, -135.2], [61.3, -142.2]] },
       { a: 'treppe', b: 'bahnsteig' },
-      // über den Eisstiel-Übergang zwischen den Lorengleisen
-      { a: 'hof', b: 'mund', mid: [[X - 7.15, Z + 11.6], [X - 7.15, Z + 6.6], [X - 1.8, Z + 6]] },
+      // zum Turm über den Eisstiel-Übergang, zum Mund östlich um alle Gleise herum
+      // am westlichen Ende um die Kehre der Loren herum
+      { a: 'hof', b: 'packtisch', mid: [[X - 13, Z + 12], [X - 24.2, Z + 12], [X - 24.6, Z + 9]] },
+      { a: 'hof', b: 'turm', mid: [[X - 7.15, Z + 11.6], [X - 7.15, Z + 6.6]] }, { a: 'turm', b: 'trichter' },
       { a: 'hof', b: 'kaue', mid: [[X + 3, Z + 11.8]] },
       { a: 'kaue', b: 'mund', mid: [[X + 7, Z + 6.4]] },
       { a: 'mund', b: 'horchplatz' },

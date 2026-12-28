@@ -12,7 +12,6 @@ export const lorenweg = new Path(rounded(corner, 3.2).slice(0, -1), true, 0.25);
 export const KIPPE = lorenweg.nearest(-19.8, 8).s;
 /** Umkehrpunkt in der Kammer, hier wird beladen */
 export const LADEN = lorenweg.nearest(0, -5.3).s;
-export const LOREN = 4;
 
 const rails = (g: Geo): void => {
   const p = pathPose(), q: PathPose = pathPose(), l = lorenweg.len;

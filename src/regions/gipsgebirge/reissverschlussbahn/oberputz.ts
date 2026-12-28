@@ -2,6 +2,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { TAU } from '../../../core/math.ts';
 import { KIND } from '../../../view/windows.ts';
 import { C, DRY, WARE, dreh, eckig, knopf, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, schicht, windowAt, type Model, type V3 } from './kit.ts';
+import { BAHN } from './masse.ts';
 import { reibebank, sack } from './stationen.ts';
 
 /** Einzelstücke für den Ortskern Oberputz. Häuser, Leute und den Halt der Ringbahn liefern andere. */
@@ -194,8 +195,7 @@ export const stuckbogen: Model = {
 };
 
 /* --------------------------------------------------------- Kleckswiese */
-/** Verschütteter Gips, von Kindern sofort als Rutsche erkannt. Oben bei (0, 2,3, −1), unten bei z = 4. */
-export const RUTSCHE = { treppe: [1.9, 0, -1.4] as V3, oben: [0, 2.3, -1.1] as V3, unten: [0, 0.18, 3.9] as V3 };
+/** Verschütteter Gips, von Kindern sofort als Rutsche erkannt */
 export const klecks: Model = {
   name: 'Klecksrutsche',
   area: { x0: -3.2, x1: 3.4, z0: -3.8, z1: 5, top: 5 },
@@ -203,8 +203,7 @@ export const klecks: Model = {
     const e = (r: number, y: number, x: number, z: number, sz = 1): V3[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * TAU, q = r * (1 + 0.13 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 5)); return [x + Math.sin(a) * q, y, z + Math.cos(a) * q * sz]; });
     put(g, loft([e(2.7, -0.3, 0, -0.8), e(2.75, 0.1, 0, -0.8), e(2.3, 0.45, 0, -0.9), e(1.65, 1.1, 0, -1), e(1.3, 1.8, 0, -1.1), e(1.15, 2.2, 0, -1.15), e(0.9, 2.3, 0, -1.15)], true), C.gips, { snow: 0.6 });
     // Rutschbahn mit Rand
-    const bahn: [number, number][] = [[-1.1, 2.32], [-0.3, 2.2], [0.5, 1.62], [1.4, 0.92], [2.3, 0.42], [3.2, 0.2], [4.2, 0.14]];
-    put(g, loft(bahn.map(([z, y]): V3[] => [[-0.75, y - 0.7, z], [-0.75, y + 0.22, z], [-0.55, y + 0.26, z], [-0.42, y, z], [0.42, y, z], [0.55, y + 0.26, z], [0.75, y + 0.22, z], [0.75, y - 0.7, z]])), C.gipsRosa, { snow: 0.15 });
+    put(g, loft(BAHN.map(([z, y]): V3[] => [[-0.75, y - 0.7, z], [-0.75, y + 0.22, z], [-0.55, y + 0.26, z], [-0.42, y, z], [0.42, y, z], [0.55, y + 0.26, z], [0.75, y + 0.22, z], [0.75, y - 0.7, z]])), C.gipsRosa, { snow: 0.15 });
     // Der Eimer, aus dem alles kam
     put(g, loft([[0, 0.75], [1.5, 0.98], [1.5, 0.86], [0.3, 0.7]].map(([q, r]): V3[] => kreis(r!, 0, 0, 16).map(([x, y]) => [x, y, q!])), true), WARE.holz, { snow: 0.4, rx: 0.55 }, [-0.9, 3.05, -2.3]);
   },

@@ -3,14 +3,15 @@ import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { matMoving } from '../../../view/material.ts';
 import type { LampSpot } from '../../model.ts';
+import { WEICHE, gleis, type Ort, type Seite } from './gleis.ts';
 import { C, DRY, klotz, knopf, loft, put, stab, stumpf, type Model, type V3 } from './kit.ts';
 
 /**
  * Die Trasse ist ein Reißverschluss entlang einer beliebigen Raumkurve. Überall geschlossen, nur um einen Wagen herum offen:
  * Die Zähne weichen vor dem Schieber aus und greifen hinter dem letzten Abteil wieder ineinander.
- * In der Ausweiche teilt sich der Verschluss in zwei. Seite 1 liegt links der Bergfahrt, −1 rechts.
+ * In der Ausweiche teilt sich der Verschluss in zwei. Wo die Gleise liegen, steht in gleis.ts.
  */
-export type Seite = 1 | -1;
+export type { Ort, Seite } from './gleis.ts';
 /** `at` ist die Bogenlänge des Schiebers ab Tal, in Einheiten der Raumkurve. */
 export type Fahrt = { readonly at: number; readonly seite: Seite };
 export type TrasseOpts = {
@@ -20,7 +21,6 @@ export type TrasseOpts = {
   /** Gelände. Bestimmt, wie tief der Damm hinabreicht. Unter der Trasse (bis 3 beiderseits) muss es mindestens 1 unter der Kurve liegen, sonst füllt es den Spalt. */
   readonly boden?: (x: number, z: number) => number;
 };
-export type Ort = { readonly x: number; readonly y: number; readonly z: number; /** Richtung bergauf */ readonly ry: number; /** Steigung in rad */ readonly steigung: number };
 export type Trasse = {
   readonly len: number;
   readonly steilste: number;
@@ -33,19 +33,14 @@ export type Trasse = {
 export const BREITE = 3, ZAHN_Y = 0.31;
 /** Wie weit der offene Bereich vor und hinter den Schieber reicht, und worüber er ausläuft */
 export const VORN = 1.5, HINTEN = 9.7, AUSLAUF = 2.4;
-const TEILUNG = 1, AUF = 0.64, WEICHE = 2.3, INNEN_KANTE = 1.2, AUSSEN_KANTE = 1.98;
+const TEILUNG = 1, AUF = 0.64, INNEN_KANTE = 1.2, AUSSEN_KANTE = 1.98;
 const Y = new THREE.Vector3(0, 1, 0);
 
 type Zahn = { readonly s: number; /** Hälfte: 1 links, −1 rechts der Zahnmitte */ readonly h: Seite; /** Zu welchem Gleis der Ausweiche er gehört */ readonly gleis: Seite; readonly k: number; readonly dy: number };
 
 export function reissverschluss(o: TrasseOpts): Trasse {
-  const curve = new THREE.CatmullRomCurve3(o.points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-  curve.arcLengthDivisions = 1200;
-  const len = curve.getLength(), [w0, w1] = o.ausweiche ?? [Infinity, Infinity];
-  // Stützstellen vorab, damit eine Abfrage je Bild nur eine Mischung kostet
-  const N = Math.ceil(len / 0.25), step = len / N;
-  const P = Array.from({ length: N + 1 }, (_, i) => curve.getPointAt(i / N));
-  const T = P.map((_, i) => P[Math.min(N, i + 1)]!.clone().sub(P[Math.max(0, i - 1)]!).normalize());
+  const { len, step, punkte, richtung, spreiz, ort } = gleis(o.points, o.ausweiche), [w0, w1] = o.ausweiche ?? [Infinity, Infinity];
+  const vec = (v: V3) => new THREE.Vector3(...v), P = punkte.map(vec), T = richtung.map(vec), N = P.length - 1;
   const steilste = Math.max(...T.map((t) => Math.atan2(Math.abs(t.y), Math.hypot(t.x, t.z))));
   const mix = (list: readonly THREE.Vector3[], s: number, out: THREE.Vector3) => {
     const f = clamp(s / step, 0, N - 1e-6), i = Math.floor(f);
@@ -58,8 +53,6 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     n.crossVectors(Y, t).normalize();
     u.crossVectors(t, n);
   };
-  /** Abstand der beiden Gleise von der Mitte */
-  const spreiz = (s: number): number => WEICHE * smooth(w0, w0 + 9, s) * (1 - smooth(w1 - 9, w1, s));
   const punkt = (s: number, quer: number, hoch: number): V3 => {
     frame(s);
     return [p.x + n.x * quer + u.x * hoch, p.y + n.y * quer + u.y * hoch, p.z + n.z * quer + u.z * hoch];
@@ -97,13 +90,6 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     bz.copy(t).addScaledVector(n, slope).multiplyScalar(z.h);
     by.copy(u);
     return out.makeBasis(bx, by, bz).setPosition(p.x + n.x * q + u.x * z.dy, p.y + n.y * q + u.y * z.dy, p.z + n.z * q + u.z * z.dy);
-  };
-
-  const ort: Trasse['ort'] = (at, seite = 1, quer = 0, hoch = 0) => {
-    const q = (s: number) => seite * spreiz(s) + quer, d = (q(at + 0.3) - q(at - 0.3)) / 0.6;
-    frame(at);
-    const dx = t.x + n.x * d, dz = t.z + n.z * d;
-    return { x: p.x + n.x * q(at) + u.x * hoch, y: p.y + u.y * hoch, z: p.z + n.z * q(at) + u.z * hoch, ry: Math.atan2(dx, dz), steigung: Math.asin(clamp(t.y, -1, 1)) };
   };
 
   /** Streifen gleichen Querschnitts von a bis b; `form` liefert je Stelle die Ecken (quer, hoch). `weg` nennt Seiten, die niemand sieht. */

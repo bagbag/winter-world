@@ -13,3 +13,8 @@ export function deck(l: Lage, u0: number, u1: number, v0: number, v1: number, he
   const [x0, y, z0, ry] = l, c = Math.cos(ry), s = Math.sin(ry), [x, z] = at(l, (u0 + u1) / 2, (v0 + v1) / 2);
   return { area: { x, z, ry, w: u1 - u0, d: v1 - v0 }, height: (a, b) => y + height((a - x0) * c - (b - z0) * s, (a - x0) * s + (b - z0) * c) };
 }
+/** Unter dem Suppenaufzug des Wetteramts: Hier stellt Haken den Topf in den Korb. Gehört beiden Arealen, deshalb steht die Stelle hier. */
+export const KORB: readonly [number, number] = [13.15, -198.65], KORB_HAENGT: readonly [number, number] = [12.6, -199.2];
+
+/** Arbeit: Nur wer sie im Tagesplan hat, kommt, und bleibt bis zum nächsten Schritt. Lang genug auch nach einem Zeitsprung, der den Aufenthalt kürzt. */
+export const DIENST = { appeal: () => 0, stay: [3000, 3000] } as const;

@@ -32,6 +32,9 @@ export const verladung: Model<LoeffelState> = {
   detail: (g) => {
     for (let i = 0; i < 9; i++) g.box(0.03, 0.03, 3.8, -4.6 + i * 1.15, 0.665, -0.5, C.gipsSchatten, { snow: 0.4 });
     for (let i = 0; i < 14; i++) g.box(0.68, 0.5, 0.06, -4.8 + i * 0.74, 0.0, 1.3, i % 2 ? C.gipsBruch : 0xd9d2c5, { snow: 0.2 });
+    // Sicherungskasten am rechten Mast. Drinnen steckt, was gerade da war.
+    g.box(0.44, 0.56, 0.16, 4.6, 1.35, 0.78, C.petrol, { snow: 0.3 });
+    patch(g, 0.2, 0.24, 4.6, 1.64, 0.695, C.messing, { ry: Math.PI });
     // Kurbel des Kranführers, Sitz aus einem Knopf
     g.cyl(0.05, 0.05, 0.75, -0.95, 0.66, 0.75, C.eisen, DRY, 6);
     turn(g, [[0, 1.4], [0.3, 1.4], [0.33, 1.45], [0.3, 1.5], [0.26, 1.46], [0, 1.46]], -0.95, 0, 0.75, C.petrol, { seg: 16, snow: 0.3 });

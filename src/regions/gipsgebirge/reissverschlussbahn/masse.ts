@@ -7,10 +7,20 @@ export const PUNKTE: readonly V3[] = [
   [-2.5, 16, -166], [-10, 18.6, -167.6], [-16.4, 21.9, -171.6], [-19.8, 25.8, -178], [-19.6, 30, -185], [-16.4, 34, -190.8], [-11, 37.2, -193.8],
   [-6, 38.6, -194], [-2, 38.8, -194], [2, 38.8, -194], [5, 38.8, -194],
 ];
+export const AUSWEICHE: readonly [number, number] = [24, 52];
+/** Halt des Schiebers an Tal- und Bergstation, von beiden Enden gemessen. Dort stehen alle Abteile am Bahnsteig. */
+export const HALT = { tal: 10.2, vorBerg: 1.6 } as const;
 /** Fußweg von der Bahnsteigtreppe der Bergstation zum Treppenfuß des Wetteramts, 17 lang, 20° steil */
 export const AMTSWEG: readonly V3[] = [[8.6, 38.8, -189.4], [13.5, 40.6, -190.2], [18.5, 43.2, -192.8], [21.9, 45, -195.9]];
+/** Trampelpfad von der Schutzhütte zur Bergstation. Er bleibt oberhalb der Trasse und kreuzt sie nicht. */
+export const BERGWEG: readonly (readonly [x: number, z: number])[] = [[-32, -188.5], [-26, -194], [-22, -197.5], [-16, -198.5], [-10, -198.3], [-5, -198.3]];
 /** Oberkante der Bahnsteige über der Trasse, zugleich Wagenboden */
 export const STEIG = 1.36;
+/** Mitten der drei Abteile hinter dem Schieber. Vorn fährt Haken. */
+export const ABTEIL = [-3.2, -5.9, -8.6] as const;
+/** Sitzflächen je Fahrgastabteil, relativ zur Abteilmitte. `ry` ist die Blickrichtung. */
+export const SITZE: readonly { readonly at: V3; readonly ry: number }[] = [-0.48, 0.48].flatMap((x) => [{ at: [x, STEIG + 0.42, 0.66] as const, ry: Math.PI }, { at: [x, STEIG + 0.42, -0.66] as const, ry: 0 }]);
+export const FAHRERSTAND: V3 = [-0.45, STEIG, 0.1];
 
 const PLATZ_Y = 8, [tx, ty, tz] = PUNKTE[0]!, [bx, by, bz] = PUNKTE[PUNKTE.length - 1]!;
 export const LAGE = {
@@ -19,5 +29,8 @@ export const LAGE = {
   // Die Rutsche läuft zum Brunnen aus, nicht zur Landstraße; dort fällt das Gelände schon ab.
   klecks: [18.4, PLATZ_Y, -125.4, 1.35],
 } as const satisfies Record<string, Lage>;
+/** Klecksrutsche: Mitte der Bahn als (z, Höhe), oben beginnend. Die Tritte liegen rechts auf Höhe `RUTSCHE_V`. */
+export const BAHN: readonly (readonly [z: number, y: number])[] = [[-1.1, 2.32], [-0.3, 2.2], [0.5, 1.62], [1.4, 0.92], [2.3, 0.42], [3.2, 0.2], [4.2, 0.14]];
+export const RUTSCHE_V = -1.1;
 /** Laternen am Platz */
 export const LEUCHTEN: readonly (readonly [x: number, z: number])[] = [[25.4, -127], [35.5, -126], [32, -138], [25.5, -139]];

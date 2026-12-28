@@ -87,16 +87,17 @@ export const siebhaus: Model<SiebState> = {
     for (const [y, r] of [[3.56, 0.07], [2.74, 0.06], [1.94, 0.05]] as const) for (let i = 0; i < 7; i++) wire(g, [(jit(i, y) - 0.5) * 0.9, y, -0.5 + (jit(i, y + 3) - 0.5) * 0.7], [(jit(i, y) - 0.5) * 0.9, y - 0.78, -0.5 + (jit(i, y + 3) - 0.5) * 0.7], r * 0.5, C.salzHell, { glow: 0.2 });
     turn(g, [[0.95, 0.3], [0.7, 0.75], [0.25, 1.15], [0, 1.22]], 0, 0, -0.5, C.salz, { seg: 14, snow: 0, soft: true, glow: 0.1 });
     // Packtisch mit Tüten, Waage, Schaufel
-    g.box(4.0, 0.1, 0.8, 0, 1.0, 1.25, C.holz, DRY);
-    for (const x of [-1.8, 1.8]) g.box(0.12, 0.75, 0.6, x, 0.3, 1.25, C.holzDunkel, DRY);
+    // Rechts bleibt ein Durchgang: Gepackt wird dahinter, mit Blick auf den Hof.
+    g.box(3.2, 0.1, 0.8, -0.4, 1.0, 1.25, C.holz, DRY);
+    for (const x of [-1.8, 1.0]) g.box(0.12, 0.75, 0.6, x, 0.3, 1.25, C.holzDunkel, DRY);
     const bag = (x: number, y: number, z: number, k = 1, ry = 0) => g.at(x, y, z, ry, () => { g.box(0.34, 0.4, 0.24, 0, 0, 0, C.gipsBruch, { snow: 0.3 }); g.box(0.345, 0.16, 0.245, 0, 0.1, 0, C.salz, DRY); g.roof(0.34, 0.1, 0.24, 0, 0.4, 0, C.gipsBruch, { snow: 0.3 }); g.box(0.2, 0.06, 0.03, 0, 0.44, 0, C.petrol, DRY); }, k);
     for (let i = 0; i < 5; i++) bag(-1.7 + i * 0.42, 1.1, 1.2, 0.9, (jit(i) - 0.5) * 0.3);
-    g.box(0.5, 0.14, 0.36, 0.95, 1.1, 1.2, C.petrol, DRY);
-    turn(g, [[0.05, 0], [0.3, 0.12], [0.33, 0.12], [0.06, -0.02]], 0.95, 1.34, 1.2, C.messing, { seg: 14, snow: 0 });
-    g.ball(0.18, 0.95, 1.42, 1.2, C.salz, { snow: 0, sy: 0.7 }, 7);
-    dot(g, 0.09, 0.95, 1.18, 1.386, C.gipsBruch);
-    g.box(0.24, 0.05, 0.3, 1.55, 1.1, 1.25, C.chrom, { ry: 0.4, snow: 0 });
-    g.beam([1.6, 1.14, 1.32], [1.82, 1.2, 1.5], 0.03, C.holzDunkel, DRY);
+    g.box(0.5, 0.14, 0.36, 0.42, 1.1, 1.2, C.petrol, DRY);
+    turn(g, [[0.05, 0], [0.3, 0.12], [0.33, 0.12], [0.06, -0.02]], 0.42, 1.34, 1.2, C.messing, { seg: 14, snow: 0 });
+    g.ball(0.18, 0.42, 1.42, 1.2, C.salz, { snow: 0, sy: 0.7 }, 7);
+    dot(g, 0.09, 0.42, 1.18, 1.386, C.gipsBruch);
+    g.box(0.24, 0.05, 0.3, 0.92, 1.1, 1.25, C.chrom, { ry: 0.4, snow: 0 });
+    g.beam([0.97, 1.14, 1.32], [1.15, 1.2, 1.5], 0.03, C.holzDunkel, DRY);
     // Hängelampen, Regalbrett mit fertigen Streuern
     for (const x of [-1.2, 1.2]) { wire(g, [x, 4.7, 0.9], [x, 3.95, 0.9], 0.018, C.eisen); g.cone(0.34, 0.24, x, 3.75, 0.9, C.petrol, DRY, 12); g.ball(0.12, x, 3.75, 0.9, LIT, { snow: 0, glow: 2.8 }, 8); }
     g.box(4.6, 0.08, 0.4, 0, 2.3, -1.75, C.holzDunkel, DRY);

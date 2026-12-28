@@ -1,8 +1,8 @@
 import { clamp } from '../../../core/math.ts';
 
-/** Abfahrten nach Hakens Tagesplan. Um elf kommt die Suppe mit, um eins ist sie oben. Abends steht der Wagen im Tal. */
+/** Abfahrten nach Hakens Tagesplan. Um elf kommt die Suppe mit, um eins ist sie oben am Wetteramt, und der Rückweg zum Wagen braucht auch seine Zeit. Abends steht der Wagen im Tal. */
 const ABFAHRT: readonly { readonly um: number; readonly bergauf: boolean }[] = [
-  { um: 7, bergauf: true }, { um: 9, bergauf: false }, { um: 11, bergauf: true }, { um: 13.6, bergauf: false }, { um: 15.2, bergauf: true }, { um: 17.2, bergauf: false },
+  { um: 7, bergauf: true }, { um: 9, bergauf: false }, { um: 11, bergauf: true }, { um: 14, bergauf: false }, { um: 15.8, bergauf: true }, { um: 17.6, bergauf: false },
 ];
 /** Weltstunden für eine Fahrt; bei üblichem Tag etwa Tempo 3 */
 export const DAUER = 1.4;
@@ -21,3 +21,5 @@ export function stand(hour: number): Stand {
   const f = weich(t), faehrt = t < 1;
   return { weg: last.bergauf ? f : 1 - f, seite: last.bergauf ? -1 : 1, faehrt, bremse: faehrt ? 1 - Math.min(1, t / 0.02, (1 - t) / 0.03) : 1 };
 }
+/** Stunde der nächsten Abfahrt am selben Tag; null heißt Feierabend */
+export const abfahrt = (hour: number): number | null => ABFAHRT.find((a) => a.um > hour)?.um ?? null;

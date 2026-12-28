@@ -1,7 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { C, DRY, dreh, kreis, laterne, platte, put, rohr, type Model, type Pose, type V3 } from './kit.ts';
-import { STEIG } from './masse.ts';
+import { C, DRY, dreh, kreis, laterne, platte, put, rohr, type Model, type Pose } from './kit.ts';
+import { ABTEIL, STEIG } from './masse.ts';
 import { ZAHN_Y, type Fahrt, type Ort, type Trasse } from './trasse.ts';
 
 /**
@@ -10,13 +10,9 @@ import { ZAHN_Y, type Fahrt, type Ort, type Trasse } from './trasse.ts';
  * Ursprung ist der Schieber auf der Trasse, bergauf zeigt nach +z.
  */
 export const BODEN = STEIG, LANG = 1.9;
-const RAD = -1.62, ABTEIL = [-3.2, -5.9, -8.6] as const, R = 0.62;
+const RAD = -1.62, R = 0.62;
 /** Letztes Stück hinter dem Schieber; so weit muss er mindestens ab Tal stehen. */
 export const ZUGLAENGE = 9.7;
-/** Sitzflächen je Fahrgastabteil, relativ zur Abteilmitte. `ry` ist die Blickrichtung. */
-export const SITZE: readonly { readonly at: V3; readonly ry: number }[] = [-0.48, 0.48].flatMap((x) => [{ at: [x, BODEN + 0.42, 0.66] as const, ry: Math.PI }, { at: [x, BODEN + 0.42, -0.66] as const, ry: 0 }]);
-export const FAHRERSTAND: V3 = [-0.45, BODEN, 0.1];
-
 export type WagenState = {
   /** Lage der Teile gegenüber dem Schieber, aus `fahrt` */
   readonly glieder?: Readonly<Record<string, Pose>>;

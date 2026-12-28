@@ -9,7 +9,7 @@ import { foerderturm } from './turm.ts';
 import { salzhaufen, verladung } from './verladung.ts';
 import type { Lage } from '../ort.ts';
 
-export { KIPPE, LADEN, LOREN, lore, lorenweg } from './hof.ts';
+export { KIPPE, LADEN, lore, lorenweg } from './hof.ts';
 
 type Spot<S> = { readonly model: Model<S>; readonly lage: Lage };
 const spot = <S>(model: Model<S>, lage: Lage): Spot<S> => ({ model, lage });
