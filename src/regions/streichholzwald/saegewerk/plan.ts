@@ -4,8 +4,8 @@ import { ort } from '../ort.ts';
 
 /** Füße der beiden Bauten. Die Lade zeigt nach vorn, die Leisten fallen links daneben aus dem Werk. */
 export const WERK: V3 = [-246.4, 0.6, 5], LAGER: V3 = [-228.9, 0.6, -11.5];
-/** Rampe neben der Lade: Mitte in x, Anfang und Ende der Treppe, Ende der Plattform, Höhe über dem Boden */
-const RAMPE = { x: LAGER[0] + 5.9, fuss: LAGER[2] + 6, oben: LAGER[2] + 9.4, ende: LAGER[2] + 12.8, hoch: 3.16 } as const;
+/** Rampe neben der Lade: Mitte in x, Anfang und Ende der Treppe auf Höhe ihrer Stufen, Ende der Plattform, Höhe über dem Boden */
+const RAMPE = { x: LAGER[0] + 5.9, fuss: LAGER[2] + 5.28, oben: LAGER[2] + 8.87, ende: LAGER[2] + 12.8, hoch: 3.16 } as const;
 
 export const plan: Content = {
   blocks: [

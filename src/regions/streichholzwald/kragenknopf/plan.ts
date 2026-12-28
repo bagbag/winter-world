@@ -15,10 +15,12 @@ export const plan: Content = {
     ...[-1.5, 1.5].flatMap((u) => [-1.5, 1.5].map((v) => ({ x: X + u, z: Z + v, ry: 0, w: 1.1, d: 1.1, top: 5, solid: true }))), // Fadenbündel
   ],
   decks: [{ area: { x: X, z: Z, ry: 0, w: 7, d: 16.4 }, height: () => 0.3 }],
+  // Nur so breit wie die Tür links in der Front: Der Kern setzt sie in die Mitte, die ganze Bude steht oben als Grundfläche.
+  houses: [{ key: 'bude', name: 'Stapels Bude', x: X - 0.6, z: Z - 6.2, ry: 0, w: 1.1, d: 1.8, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn', shell: 'eigen' }],
   walk: {
     // `bahnsteig` ist der Anschluss für regions/network.ts, am Nordende ebenerdig zur Waldstraße hin.
     nodes: { bahnsteig: [GASSE, Z - 8.8], bude: [GASSE, Z - 4.6], waren: [X + 2.5, Z], bank: [X, Z + 5.7] },
-    links: [{ a: 'bahnsteig', b: 'bude' }, { a: 'bude', b: 'waren' }, { a: 'waren', b: 'bank', mid: [[X + 2.5, Z + 3.4]] }],
+    links: [{ a: 'bahnsteig', b: 'bude' }, { a: 'bude', b: 'waren' }, { a: 'waren', b: 'bank', mid: [[X + 2.5, Z + 3.4]] }, { a: 'bude', b: 'tür:bude' }],
   },
   places: [ort('kragenknopf', 'Umladehalle Kragenknopf', 'Hier wird nach Farben gestapelt. Die Ziele ergeben sich.', 'knopf', [X, 4, Z], 1, 26)],
 };

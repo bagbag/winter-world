@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Person } from '../../sim/people.ts';
 import type { Geo, Opt } from '../../view/geo.ts';
 import { WARE, type V3, type WindowSpot } from '../model.ts';
 
@@ -25,6 +26,15 @@ export function matchstick(g: Geo, a: V3, b: V3, w: number, o: Opt & { color?: n
   const turn: Opt = { ...o, ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l) };
   g.box(w, w, l, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - w / 2, (a[2] + b[2]) / 2, o.color ?? C.span, turn);
   if (o.head !== null) g.ball(w * 0.8, b[0], b[1], b[2], o.head ?? C.kopf, { ...turn, sz: 1.4, snow: Math.min(o.snow ?? 0.2, 0.2) }, o.fine ?? 7);
+}
+
+/** Setzt ein bewegtes Teil in die Hände von jemandem, der etwas trägt (`carry`). Ohne ihn verschwindet es. */
+export function inHänden(o: THREE.Object3D, p: Person | null): void {
+  o.visible = !!p && p.carry && p.alpha > 0.5;
+  if (!o.visible) return;
+  const s = p!.size;
+  o.position.set(p!.x + Math.sin(p!.heading) * 0.4 * s, p!.y + 0.52 * s, p!.z + Math.cos(p!.heading) * 0.4 * s);
+  o.rotation.y = p!.heading;
 }
 
 /* --------------------------------------------------------------- Flächen */

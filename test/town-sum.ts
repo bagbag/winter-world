@@ -33,11 +33,11 @@ const pathWithin = (p: Path): boolean => p.xs.every((x, i) => within(x, p.zs[i]!
 /**
  * Prüfsummen der heutigen Stadt: Häuser samt Kennung und Reihenfolge, Straßen, Höhen.
  * Sie bleiben gleich, wenn ringsum Regionen dazukommen. Die Höhen der äußersten Reihe und der zwei Korridore zählen nicht mit.
- * Hausnamen fehlen, weil erst die Simulation sie vergibt.
+ * Häuser der Regionen (`key` mit „/“) zählen nicht mit, auch wenn sie im Rechteck stehen. Hausnamen fehlen, weil erst die Simulation sie vergibt.
  */
 export function townSum(): { houses: string; roads: string; heights: string } {
   const h = new Sum(), r = new Sum(), y = new Sum();
-  for (const q of houses) if (within(q.x, q.z)) h.add(q.id, q.role, q.x, q.y, q.z, q.ry, q.w, q.d, q.floors, q.style, q.hue, q.roof, q.gable, q.quarter, q.seed, ...q.door);
+  for (const q of houses) if (within(q.x, q.z) && !q.key.includes('/')) h.add(q.id, q.role, q.x, q.y, q.z, q.ry, q.w, q.d, q.floors, q.style, q.hue, q.roof, q.gable, q.quarter, q.seed, ...q.door);
   for (const e of roads) if (pathWithin(e.path)) r.add(e.id, e.a, e.b, e.walks, !!e.loop, ...e.path.xs, ...e.path.zs);
   for (let z = -Z + 0.5; z < Z; z += 0.5)
     for (let x = -X + 0.5; x < X; x += 0.5) {

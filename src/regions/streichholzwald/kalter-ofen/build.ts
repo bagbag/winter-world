@@ -5,8 +5,8 @@ import { warnschild } from '../kleinteile.ts';
 import { gasthof } from './gasthof.ts';
 import { GASTHOF } from './plan.ts';
 
-/** Kühl macht um zehn auf und bleibt bis nach dem letzten Gast. */
-const offen: Level = (w) => (between(w, 10, 23.4) ? dusk(w) : 0);
+/** Licht, solange im Haus jemand wach ist oder Kühl noch Dienst hat. */
+const offen: Level = (w) => (between(w, 10, 23.4) || w.people.list.some((p) => p.inside && p.awake && p.home?.key === 'streichholzwald/gasthof') ? dusk(w) : 0);
 
 export const scene: Scene = {
   build: (site) => {

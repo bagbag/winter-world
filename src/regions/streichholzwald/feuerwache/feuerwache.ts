@@ -7,6 +7,8 @@ import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type P2, ty
 const DECK = 10, FOOT = 2.75, HEAD = 1.95, CAB = 1.45;
 const RED = 0xb52c25;
 const BELL: V3 = [4.35, 15.55, 0];
+/** Vom Lager der Glocke bis unter den Klöppel, und von dort bis kniehoch über den Boden */
+const KLÖPPEL = 1.6, SEIL = 13.6;
 export const EIMER: V3 = [6.55, 1.62, 1.86];
 const leg = (y: number): number => FOOT + ((HEAD - FOOT) * y) / DECK;
 
@@ -166,6 +168,15 @@ export const feuerwache: Model<FeuerwacheState> = {
       },
     },
     {
+      // Hängt am Klöppel und reicht bis in Löschkes Hände. Eigenes Teil: Mit der Glocke gedreht, schlüge das Ende meterweit aus.
+      name: 'seil', at: [BELL[0], BELL[1] - KLÖPPEL, 0],
+      draw: (g) => {
+        g.beam([0, 0, 0], [0, -SEIL, 0], 0.022, C.papier, DRY);
+        g.cyl(0.05, 0.05, 0.5, 0, 0.55 - SEIL, 0, WARE.band, DRY, 8);
+        g.ball(0.07, 0, -SEIL, 0, C.papier, DRY, 7);
+      },
+    },
+    {
       name: 'eimer', at: EIMER,
       draw: (g) => {
         for (let i = 0; i < 6; i++) {
@@ -178,7 +189,10 @@ export const feuerwache: Model<FeuerwacheState> = {
       },
     },
   ],
-  pose: ({ bell = 0, bucket = true, sway = 0 }) => ({ glocke: { rz: bell }, eimer: { rz: sway, show: bucket } }),
+  pose: ({ bell = 0, bucket = true, sway = 0 }) => ({ glocke: { rz: bell },
+    // Oben folgt es dem Klöppel, unten bleibt es über seinem Platz und geht auf und ab.
+    seil: { x: KLÖPPEL * Math.sin(bell), y: KLÖPPEL * (1 - Math.cos(bell)), rz: -Math.asin((KLÖPPEL * Math.sin(bell)) / SEIL) },
+    eimer: { rz: sway, show: bucket } }),
   lamps: [{ x: 6.4, y: 2.3, z: 2.8, r: 4.5, color: C.warm, power: 0.9 }, { x: -6, y: 1.6, z: 4, r: 5, color: C.warm, power: 0.8 }, { x: 0, y: 10.7, z: 0, r: 5, color: C.warm, power: 0.5 }],
   windows: [
     ...[0, 1, 2, 3].map((k) => windowAt(Math.sin((k * Math.PI) / 2) * (CAB + 0.06), DECK + 1.77, Math.cos((k * Math.PI) / 2) * (CAB + 0.06), (k * Math.PI) / 2, 2.1, 1.1, k ? KIND.pflanze : KIND.leser)),

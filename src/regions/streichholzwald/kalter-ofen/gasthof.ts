@@ -128,7 +128,7 @@ export const gasthof: Model<GasthofState> = {
 
     // Terrasse: Tische mit Eistee, Hocker mit Decken, ein Schneemann bedient
     for (let i = 0; i < 9; i++) g.box(8.62, 0.03, 0.04, -0.4, 0.19, 3.2 + i * 0.46, C.brettDunkel, { snow: 0.2 });
-    [[-3.1, 5.6], [-0.5, 5.9], [2.2, 5.5]].forEach(([x, z], n) => g.at(x!, 0.2, z!, n * 0.5, () => {
+    [[-3.1, 5.6], [-0.5, 5.9], [2.2, 5.8]].forEach(([x, z], n) => g.at(x!, 0.2, z!, n * 0.5, () => {
       g.cyl(0.62, 0.62, 0.08, 0, 0.72, 0, C.span, { snow: 0.2 }, 16);
       matchstick(g, [0, 0.72, 0], [0, 0.06, 0], 0.17, { snow: 0, fine: 7 });
       iceTea(g, 0.2, 0.8, 0.1);

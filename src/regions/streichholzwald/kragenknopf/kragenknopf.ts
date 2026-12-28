@@ -14,7 +14,9 @@ const RAIL_Z = 3.7, RAIL_Y = 3.95;
 export type KragenknopfState = { /**
    * Umlauf der Laufkatze 0…1: links greifen, rechts absetzen, leer zurück. Nur laufen lassen, wenn auf beiden Gleisen
    * offene Wagen stehen: Die Last hängt tiefer als ein Lokdach und erscheint und verschwindet auf Ladehöhe. Ruhe: 0,85.
-   */ readonly turn: number };
+   */ readonly turn: number;
+  /** Herrn Eiligs Koffer steht neben der Bank. */ readonly koffer?: boolean;
+};
 
 const goods = [WARE.holz, WARE.band, WARE.papier, WARE.mehl, WARE.glas, WARE.salz];
 /** Stapel sortiert nach Farben, nicht nach Zielen. */
@@ -93,13 +95,16 @@ export const kragenknopf: Model<KragenknopfState> = {
       g.cone(0.4, 0.26, x, 3.55, z, 0x2f5a4a, DRY, 12);
       g.ball(0.13, x, 3.55, z, C.warm, { glow: 2.6, snow: 0 }, 8);
     }
-    // Wartebank mit freiem Platz (Herr Eilig sitzt meist nicht lange), Koffer, Handkarren
+    // Wartebank mit freiem Platz (Herr Eilig sitzt meist nicht lange), Handkarren
     g.at(0, PLAT, 6.6, 0, () => {
       g.box(2.4, 0.1, 0.5, 0, 0.42, 0, C.span, { snow: 0.3 });
       g.box(2.4, 0.4, 0.08, 0, 0.62, -0.24, C.span, { snow: 0.3 });
       for (const s of [-1, 1]) g.box(0.1, 0.45, 0.45, s * 1, 0, 0, C.eisen, DRY);
-      g.box(0.5, 0.36, 0.2, 1.5, 0, 0.2, 0x7a4a26, { snow: 0.2 });
-      g.box(0.52, 0.05, 0.21, 1.5, 0.24, 0.2, C.messing, DRY);
+    });
+    // Palette neben der Bude: was Stapel noch nach Farben verteilt
+    g.at(1.45, PLAT, -6.6, 0, () => {
+      g.box(0.5, 0.1, 1.1, 0, 0, 0, C.brett, DRY);
+      for (const [i, c] of [WARE.holz, WARE.papier, WARE.salz].entries()) for (let k = 0; k < 2; k++) g.box(0.36, 0.24, 0.3, 0.02 * k, 0.1 + k * 0.25, (i - 1) * 0.35, c, { snow: 0, ry: k ? 0.12 : 0 });
     });
     g.at(-2.4, PLAT, -3, 0.25, () => {
       g.box(0.8, 0.08, 1.4, 0, 0.3, 0, C.brett, DRY);
@@ -131,6 +136,13 @@ export const kragenknopf: Model<KragenknopfState> = {
   },
   parts: [
     {
+      name: 'koffer', at: [1.5, PLAT, 6.8],
+      draw: (g) => {
+        g.box(0.5, 0.36, 0.2, 0, 0, 0, 0x7a4a26, { snow: 0.2 });
+        g.box(0.52, 0.05, 0.21, 0, 0.24, 0, C.messing, DRY);
+      },
+    },
+    {
       name: 'katze', at: [0, RAIL_Y, RAIL_Z],
       draw: (g) => {
         g.box(0.8, 0.3, 0.56, 0, -0.32, 0, C.kopf, DRY);
@@ -155,12 +167,12 @@ export const kragenknopf: Model<KragenknopfState> = {
       },
     },
   ],
-  pose: ({ turn }) => {
+  pose: ({ turn, koffer = false }) => {
     const t = ((turn % 1) + 1) % 1, UP = 0.12, DOWN = 1.3;
     const x = lerp(-GLEIS.x, GLEIS.x, smooth(0.2, 0.45, t) - smooth(0.72, 0.97, t));
     const dip = (a: number, b: number, c: number, d: number) => smooth(a, b, t) - smooth(c, d, t);
     const y = lerp(UP, DOWN, clamp(dip(0.0, 0.08, 0.11, 0.2) + dip(0.46, 0.56, 0.6, 0.7)));
-    return { katze: { x }, seil: { x, sy: y + 0.1 }, haken: { x, y: -y }, last: { x, y: -y, show: t > 0.095 && t < 0.58 } };
+    return { koffer: { show: koffer }, katze: { x }, seil: { x, sy: y + 0.1 }, haken: { x, y: -y }, last: { x, y: -y, show: t > 0.095 && t < 0.58 } };
   },
   lamps: [{ x: -2.7, y: 3.55, z: 0, r: 5.5, color: C.warm, power: 0.8 }, { x: 2.7, y: 3.55, z: 0, r: 5.5, color: C.warm, power: 0.8 }, { x: 0, y: 3.55, z: 5.6, r: 5.5, color: C.warm, power: 0.7 }, { x: 0, y: 3.55, z: -4.4, r: 5, color: C.warm, power: 0.7 }],
   windows: [windowAt(0.5, PLAT + 1.2, -5.26, 0, 0.9, 0.85, KIND.leser), ...[-1, 1].map((s) => windowAt(s * 1.19, PLAT + 1.2, -6.2, (s * Math.PI) / 2, 1, 0.85, KIND.regal))],

@@ -1,7 +1,9 @@
 import type { Level, Scene } from '../../contract.ts';
 import { dusk, place } from '../../place.ts';
 import { between } from '../../shots.ts';
+import { DRY, WARE, inHänden } from '../kit.ts';
 import { kragenknopf } from './kragenknopf.ts';
+import { kofferDa, last, type Ware } from './life.ts';
 import { HALLE } from './plan.ts';
 
 /** Stapel hat von 5 bis 21 Uhr Dienst. */
@@ -11,7 +13,14 @@ const RUHE = 0.85;
 
 export const scene: Scene = {
   build: (site) => {
-    place(site, kragenknopf, HALLE, 0, besetzt).pose({ turn: RUHE });
-    return null;
+    const halle = place(site, kragenknopf, HALLE, 0, besetzt);
+    const stücke = (['holz', 'papier', 'salz'] as const).map((ware: Ware) => ({ ware, teil: site.part((g) => void g.box(0.36, 0.24, 0.3, 0, 0, 0, WARE[ware], DRY)) }));
+    return {
+      update: (w) => {
+        halle.pose({ turn: RUHE, koffer: kofferDa(w) });
+        const trägt = last(w);
+        for (const { ware, teil } of stücke) inHänden(teil, trägt?.ware === ware ? trägt.wer : null);
+      },
+    };
   },
 };
