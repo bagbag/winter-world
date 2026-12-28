@@ -23,14 +23,17 @@ export const FRAG_STUFF = /* glsl */ `
     if (curved) rim = level ? away.x : min(away.x, away.y);
     vec2 along = level ? vec2(1.0,0.0) : curved ? (turn.y > 0.0 ? vec2(1.0,0.0) : vec2(0.0,1.0)) : normalize(vec2(sn.z,-sn.x)+1e-5);
     // u läuft waagerecht über die Fläche, v an ihr hinauf; auf Dachschrägen also in Dachlänge gemessen
-    float u = dot(vSp.xz, along), v = level ? vSp.z : curved ? vSp.y : vSp.y / max(sqrt(1.0-sn.y*sn.y), 0.2);
+    float rise = curved ? 1.0 : 1.0/max(sqrt(1.0-sn.y*sn.y), 0.2), u = dot(vSp.xz, along), v = level ? vSp.z : vSp.y*rise;
     if (st == 1 || st == 2 || st == 13 || st == 14) {
       vec2 p = st == 1 || st == 13 ? vec2(u,v) : vec2(v,u);
       bool plank = st > 2; float bw = plank ? 0.30 : 0.62, b = floor(p.y/bw), id = h21(vec2(b, 7.0));
-      float near = seen(0.11, vDist), g = vnoise(vec2(p.x*0.9 + id*37.0, p.y*17.0 + 1.6*vnoise(vec2(p.x*0.7+id*9.0, p.y*2.0))));
-      c *= (plank ? 1.0 + (id-0.5)*0.24*seen(0.6, vDist) : 1.0) * (1.0 + (g-0.5)*0.42*near);
+      // Fasern und Fugen sind quer zum Brett schmal. Schräg gesehen deckt ein Bildpunkt dort mehr ab, als die Entfernung sagt; sonst zerfielen sie in dunkle Striche.
+      vec3 across = st == 2 || st == 14 ? vec3(along.x, 0.0, along.y) : level ? vec3(0.0,0.0,1.0) : vec3(0.0,rise,0.0);
+      float far = max(vDist, length(vec2(dot(dFdx(vSp),across), dot(dFdy(vSp),across)))/uPx);
+      float near = seen(0.11, far), g = vnoise(vec2(p.x*0.9 + id*37.0, p.y*17.0 + 1.6*vnoise(vec2(p.x*0.7+id*9.0, p.y*2.0))));
+      c *= (plank ? 1.0 + (id-0.5)*0.24*seen(0.6, far) : 1.0) * (1.0 + (g-0.5)*0.42*near);
       relief = g*0.004*near;
-      if (plank) { float e = abs(fract(p.y/bw)-0.5), s = seen(0.12, vDist), slot = smoothstep(0.42,0.49,e); c *= 1.0-0.5*slot*s; relief -= slot*0.022*s; }
+      if (plank) { float e = abs(fract(p.y/bw)-0.5), s = seen(0.12, far), slot = smoothstep(0.42,0.49,e); c *= 1.0-0.5*slot*s; relief -= slot*0.022*seen(0.055, far); }
       // Ganzes Holz hat keine Fuge, die den Wechsel der Maserung verdeckt.
       else rim = min(rim, (0.5-abs(fract(p.y/bw)-0.5))/max(fwidth(p.y/bw), 1e-6));
       gloss = 0.08;
