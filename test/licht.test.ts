@@ -21,3 +21,15 @@ test('Das Licht springt zu keiner Uhrzeit, und keine Stunde ist dunkler als Mitt
     }
   }
 });
+
+test('Die Sonne läuft gleichmäßig und nie rückwärts', () => {
+  const mood = new Mood();
+  const at = (hour: number) => {
+    mood.set({ hour, daylight: 1, cloud: 0, snowfall: 0 });
+    return Math.atan2(mood.sunDir.x, mood.sunDir.z);
+  };
+  for (let h = 6.7; h < 17.5; h += 0.01) {
+    const step = at(h + 0.01) - at(h);
+    assert.ok(step > 0 && step < 0.006, `${h.toFixed(2)} Uhr: ${step}`);
+  }
+});

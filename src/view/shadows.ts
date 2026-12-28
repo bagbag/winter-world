@@ -3,7 +3,10 @@ import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { U } from './material.ts';
 import type { View } from './view.ts';
 
-const GROW = 1.25, LEAST = 28, MOST = 480;
+/** Der kleinste Kasten liegt drei Stufen unter 28: fein genug für Nase und Hand, groß genug für alles, was in Nahaufnahmen Schatten wirft. */
+const GROW = 1.25, LEAST = 28 / GROW ** 3, MOST = 480;
+/** Abstand vom eigenen Schatten in Kartentiefe. Unter 28 schrumpft er schneller als der Schattenpunkt, sonst verschluckt er kleine Schatten. */
+const BIAS = -0.0002;
 /** Abstand des Lichts vom Schattenkasten; groß genug für Berg und Ballon */
 const BACK = 300;
 
@@ -31,7 +34,7 @@ export class SunShadow {
   constructor(light: THREE.DirectionalLight, far: FarShadow) {
     this.light = light;
     this.far = far;
-    light.shadow.bias = -0.0002;
+    light.shadow.bias = BIAS;
     light.shadow.camera.near = 1;
     light.shadow.camera.far = BACK * 2 + 200;
   }
@@ -52,7 +55,7 @@ export class SunShadow {
     // Bei flachem Blick liegt fast alles Sichtbare hinter dem Blickpunkt: Kasten dorthin schieben
     const dx = v.look.x - v.pos.x, dz = v.look.z - v.pos.z, flat = Math.hypot(dx, dz) / v.dist;
     const ahead = half * 0.45 * flat * flat;
-    this.mid.set(v.look.x + (dx / (Math.hypot(dx, dz) || 1)) * ahead, 0, v.look.z + (dz / (Math.hypot(dx, dz) || 1)) * ahead);
+    this.mid.set(v.look.x + (dx / (Math.hypot(dx, dz) || 1)) * ahead, v.look.y, v.look.z + (dz / (Math.hypot(dx, dz) || 1)) * ahead);
     // Das Raster wandert nur um ganze Punkte und dreht sich um die Bildmitte. Um den Tischmittelpunkt gedreht
     // glitte es bei laufender Sonne an fernen Stellen über den Boden, und die Schattenränder flimmerten.
     const at = l.target.position;
@@ -71,8 +74,9 @@ export class SunShadow {
       c.updateProjectionMatrix();
     }
     l.shadow.normalBias = texel * 1.6;
+    l.shadow.bias = BIAS * Math.min(1, half / 28) ** 2.5;
     // Gleiche Weichheit auf dem Bildschirm, egal welche Stufe gerade gilt
-    l.shadow.radius = Math.min(4, Math.max(1, (this.soft * v.dist * 0.00069) / texel));
+    l.shadow.radius = Math.min(4, Math.max(1.5, (this.soft * v.dist * 0.00069) / texel));
     c.position.copy(l.position);
     c.lookAt(l.target.position);
     c.updateMatrixWorld();

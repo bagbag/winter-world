@@ -40,6 +40,7 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
 ## Aufwand prüfen
 
 - **Nahe Schatten entstehen in jedem Bild neu**, auf jeder Stufe (`test/schatten.test.ts`). Eine ältere Karte lässt Bewegtes Schatten auf sich selbst werfen, und Wände blinken.
+- **Der nahe Schattenkasten sitzt um den Blickpunkt**, auch in der Höhe, und reicht in Nahaufnahmen nur 14 Einheiten weit. Wer eine Einstellung baut, sieht darum auch Schatten von Händen, Nasen und Hüten. Liegt einer im Gesicht oder auf dem Wichtigsten im Bild, zuerst die Uhrzeit der Einstellung ändern.
 - **Kein Bildpunkt darf ungültig sein.** Ein einziger unendlicher oder negativer Wert blitzt über das Glühen als heller Hof auf. Darum gibt `Baker` jeder Ecke eine Normale (`test/tiles.test.ts`), und Farben und Normalen reisen als `centroid varying` zum Bildpunkt.
 - **Die Tiefe läuft umgekehrt** (1 nah, 0 fern), wo der Browser es kann. Eigene Shader lesen sie über `linear` in `engine.ts`, Sichtkegel bekommen `reversedDepth` der Kamera, und gezeichnet wird nie mit einer nackten `THREE.Camera`.
 - **Die automatische Stufe** (`view/stufe.ts`) fällt nach anhaltend zähen Bildern und versucht es nach 20 flotten Sekunden wieder höher, nur im Schnitt oder bei ruhender Kamera. Scheitert ein Versuch, verdoppelt sich die Wartezeit.

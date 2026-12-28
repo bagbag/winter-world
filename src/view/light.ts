@@ -32,10 +32,12 @@ export class Mood {
     const veil = clamp(cloud * 0.95 + snowfall * 0.25), clear = 1 - veil;
     if (day > 0.01) {
       // Wintersonne: steigt nie über 36 Grad und wandert von hinten links nach vorn rechts. Das Streiflicht formt den Schnee.
-      const a = lerp(-1.45, 1.05, t), e = lerp(0.2, 0.63, high);
+      // Mittags bleibt sie bis zu 30 Grad zurück, sonst stünde sie hinter der Kamera und Berge und Dächer wirkten flach. Sie läuft dabei nie rückwärts.
+      const a = lerp(-1.45, 1.05, t) - 0.55 * smooth(8.5, 12.5, hour) * (1 - smooth(12.5, 15.1, hour)), e = lerp(0.2, 0.63, high);
       this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-      // Abends golden, morgens etwas rosiger
-      this.sun.setRGB(1, lerp(0.9, hour < 12 ? 0.43 : 0.45, low), lerp(0.74, hour < 12 ? 0.22 : 0.08, low));
+      // Morgens etwas rosiger. Golden wird es schon am Nachmittag, solange noch viel Sonne auf dem Tisch liegt.
+      const warm = Math.max(low, 0.86 * smooth(14.2, 16.5, hour));
+      this.sun.setRGB(1, lerp(0.9, hour < 12 ? 0.43 : 0.45, warm), lerp(0.74, hour < 12 ? 0.22 : 0.08, warm));
       // Tiefe Sonne trifft den Boden flach; etwas mehr Kraft hält Morgen und Abend golden statt grau.
       this.sunPower = (4.8 + 4.2 * low) * smooth(0.01, 0.3, day) * lerp(1, 0.13, veil);
     } else {
@@ -45,7 +47,8 @@ export class Mood {
     }
     // Himmelslicht läuft ohne Sprung von der Nacht in den Tag. Wenn der Mond geht und die Sonne noch fehlt, trägt die blaue Stunde, nie dunkler als um Mitternacht.
     const k = smooth(0, 0.15, day), blue = Math.max(smooth(5, 6.3, hour) * (1 - smooth(6.6, 7.4, hour)), smooth(16.8, 17.5, hour) * (1 - smooth(17.7, 19, hour)));
-    this.sky.setRGB(0.36, 0.47, 0.78).lerp(new THREE.Color(lerp(0.5, 0.8, veil), lerp(0.66, 0.86, veil), lerp(1, 0.97, veil)).lerp(new THREE.Color(0.66, 0.62, 1), low * clear * 0.6), k).lerp(new THREE.Color(0.55, 0.52, 1), blue * lerp(0.7, 0.2, veil));
+    // Abends blauer als morgens: Neben goldenem Schnee brauchen die Schatten kühles Licht.
+    this.sky.setRGB(0.36, 0.47, 0.78).lerp(new THREE.Color(lerp(0.5, 0.8, veil), lerp(0.66, 0.86, veil), lerp(1, 0.97, veil)).lerp(new THREE.Color(hour < 12 ? 0.66 : 0.46, hour < 12 ? 0.62 : 0.58, 1), low * clear * 0.6), k).lerp(new THREE.Color(0.55, 0.52, 1), blue * lerp(0.7, 0.2, veil));
     this.ground.setRGB(0.2, 0.2, 0.32).lerp(new THREE.Color(0.5, 0.45, 0.44), k).lerp(new THREE.Color(0.52, 0.34, 0.36), blue * lerp(0.6, 0.2, veil));
     this.skyPower = lerp(0.3, lerp(1.08, 2.05, veil), smooth(0, 0.8, day)) + blue * lerp(0.44, 0.28, veil);
     const glow = low * clear * day;

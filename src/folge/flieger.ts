@@ -175,8 +175,9 @@ const bild: Kapitel = {
     if (f && flug(w) > 5) schau(w, KOMMA, [Math.max(FENSTER.x - 2.2, Math.min(FENSTER.x + 2.2, f.x)), FENSTER.z - 2.2]);
   },
   einstellungen: [
-    { id: '1.1', dauer: 8, blick: zeichnung, text: 'Falz malt ein Bild. Zwei halten sich an der Hand.' },
-    { id: '1.2', dauer: 4.6, davor: 'blende', beginn: (w) => (fensterlicht(w), (requisiten(w).blatt = null), w.regie.stelle(FALZ, 'zeigt')), blick: drüben, figur: figur(FALZ), text: 'Das ist für Komma, im Haus da drüben.' },
+    // Etwas später als der Rest: Solange die Sonne kräftig scheint, liegt der Schatten der Hand quer über den gemalten Kindern.
+    { id: '1.1', dauer: 8, beginn: (w) => void (w.hour = 17.15), blick: zeichnung, text: 'Falz malt ein Bild. Zwei halten sich an der Hand.' },
+    { id: '1.2', dauer: 4.6, davor: 'blende', beginn: (w) => ((w.hour = 16.8), fensterlicht(w), (requisiten(w).blatt = null), w.regie.stelle(FALZ, 'zeigt')), blick: drüben, figur: figur(FALZ), text: 'Das ist für Komma, im Haus da drüben.' },
     { id: '1.2a', dauer: 3.6, blick: amFenster, figur: figur(KOMMA), text: 'Das ist für Komma, im Haus da drüben.' },
     { id: '1.3', dauer: 3.75, davor: 'blende', beginn: (w) => (rampenlicht(w), aufFalz(w), w.regie.stelle(FALZ, 'zielt'), void (uhr(w).ziel = w.time)), blick: amHebel, figur: figur(FALZ), text: 'Falten, zielen … und los!' },
     { id: '1.3a', dauer: 3.3, blick: davon, text: null },

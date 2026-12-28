@@ -46,8 +46,8 @@ export const laterne: Draw = (g) => {
 };
 /** Rumpf, atmet um seinen Fuß */
 export const leib: Draw = (g) => {
-  g.ball(1, 0.35, 0.92, 0, FELL, { sx: 2.05, sy: 1.12, sz: 1.2, stuff: 'stoff' }, 22);
-  g.ball(1, 0.1, 0.62, 0.42, BAUCH, { sx: 1.6, sy: 0.72, sz: 0.95, stuff: 'stoff' }, 16);
+  g.ball(1, 0.35, 0.92, 0, FELL, { sx: 2.05, sy: 1.12, sz: 1.2 }, 22);
+  g.ball(1, 0.1, 0.62, 0.42, BAUCH, { sx: 1.6, sy: 0.72, sz: 0.95 }, 16);
 };
 type Fläche = (u: number, v: number, off?: number) => V3;
 /** Ihr Taschentuch über eine Fläche gelegt, `off` hebt die Streifen an */
@@ -80,8 +80,8 @@ export const ausgebreitet: Draw = (g) => tuch(g, 'nest/ausgebreitet', (u, v, off
 export const arme: Draw = (g) => {
   for (const s of [-1, 1]) {
     const e: V3 = [s * 1.28, -0.42, -0.5], h: V3 = [s * 1.52, 0.06, 0.12];
-    g.beam([s * 0.62, -0.5, -1.1], e, 0.21, FELL, { stuff: 'stoff' }).beam(e, h, 0.17, FELL, { stuff: 'stoff' });
-    g.ball(0.21, ...e, FELL, { stuff: 'stoff' }, 10);
+    g.beam([s * 0.62, -0.5, -1.1], e, 0.21, FELL).beam(e, h, 0.17, FELL);
+    g.ball(0.21, ...e, FELL, {}, 10);
     g.ball(0.2, ...h, ROSA, { sx: 1.1 }, 10);
     for (let i = 0; i < 4; i++) g.ball(0.075, h[0] + (i - 1.5) * 0.11, h[1] - 0.02 - Math.abs(i - 1.5) * 0.03, h[2] + 0.16, ROSA, { sy: 1.5 }, 7);
   }
@@ -139,8 +139,8 @@ export const sockeGanz: Draw = (g) => {
 /** Kopf, Drehpunkt im Nacken: Die Nase zeigt nach vorn links. Augen, Mund und Pfoten sind eigene Teile am selben Ort. */
 const amKopf = (draw: Draw): Draw => (g) => g.at(0, 0, 0, -0.62, () => draw(g));
 export const kopf = amKopf((g) => {
-  g.ball(0.8, 0, 0, 0.35, FELL, { sx: 1, sy: 0.88, sz: 1.08, stuff: 'stoff' }, 18);
-  g.ball(0.5, 0, -0.16, 1.05, 0xb39c85, { sx: 0.95, sy: 0.8, sz: 1.15, stuff: 'stoff' }, 14);
+  g.ball(0.8, 0, 0, 0.35, FELL, { sx: 1, sy: 0.88, sz: 1.08 }, 18);
+  g.ball(0.5, 0, -0.16, 1.05, 0xb39c85, { sx: 0.95, sy: 0.8, sz: 1.15 }, 14);
   g.ball(0.13, 0, -0.03, 1.66, 0xd87f7a, {}, 10);
   for (const s of [-1, 1]) {
     g.ball(0.27, s * 0.2, -0.24, 1.36, BAUCH, { sy: 0.8 }, 10);
@@ -169,7 +169,7 @@ export const pfoten = amKopf((g) => { for (const s of [-1, 1]) g.ball(0.3, s * 0
 export const wach: Draw = (g) => { for (const draw of [kopf, augenOffen, pfoten]) draw(g); };
 /** Ohr, Drehpunkt am Ansatz, Muschel nach vorn */
 export const ohr: Draw = (g) => {
-  g.ball(0.54, 0, 0.42, 0, FELL, { sz: 0.2, stuff: 'stoff' }, 16);
+  g.ball(0.54, 0, 0.42, 0, FELL, { sz: 0.2 }, 16);
   g.ball(0.42, 0, 0.41, 0.06, ROSA, { sz: 0.18 }, 14);
 };
 /** Der Schwanz liegt über dem Rahmen und kringelt sich davor. */

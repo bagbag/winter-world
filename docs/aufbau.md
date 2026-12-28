@@ -109,3 +109,5 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 | Gleise und Straßen je Region bis zur Grenze | Alle müssten sich an jeder Grenze genau treffen |
 | Gemeinsame Zufallsfolge | Jede Änderung an einem Ort veränderte alle anderen |
 | Platz schon beim Losgehen belegen | Bänke stünden leer |
+| Spiegelglanz auf Figuren und Lack | bleicht die Farben aus, abgeschwächt ist er kaum zu sehen |
+| Eckenschatten bei Nacht, stärkere am Tag | nachts 0,2 bis 0,3 ms auf „hoch“ und kaum zu sehen, am Tag ohne Wirkung |

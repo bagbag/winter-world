@@ -26,7 +26,8 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Klemmenau: Bildzeit mit den neuen Funken messen, Katzenuhr bei ruhiger Bewegung ansehen.
 
 **Licht**
-- Beleuchtung der ganzen Welt ansehen und verbessern: Tageszeiten, Wetter, Innenräume, Film (in Arbeit). Vorschläge erst mit Vorher-Nachher-Bildern entscheiden.
+- Zwei Einstellungen mit dem neuen Sonnenstand noch einmal in Bewegung ansehen: Eilig 1.4 (Kante des Hutschattens auf der Stirn) und 2.4 (weniger Streiflicht an der Bahnhofswand). Eine kleine Änderung der Uhrzeit hilft dort nicht.
+- Mittlere und nahe Ansichten aller Gegenden bei Schnee und Nebel.
 
 **Sprache**
 - Neue Texte jeder Gegend auf Deutsch und Englisch, neue Schilder im Bild ansehen.

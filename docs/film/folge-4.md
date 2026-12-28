@@ -26,7 +26,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 1: Das Bild / The Picture (Bild: Kinderzeichnung)
 
-*Filmwelt: 16,7 Uhr, leichter Wind, es dämmert. Falz sitzt am Falttisch auf der Fliegerrampe, das Bild ist fast fertig. Komma ist daheim am Fenster (um diese Zeit sonst in der Bibliothek).* **Dauer 34 s.**
+*Filmwelt: 16,7 Uhr, leichter Wind, es dämmert. Falz sitzt am Falttisch auf der Fliegerrampe, das Bild ist fast fertig. Komma ist daheim am Fenster (um diese Zeit sonst in der Bibliothek). Nur 1.1 spielt um 17,2 Uhr: Vorher läge der Schatten der malenden Hand quer über den gemalten Kindern.* **Dauer 34 s.**
 
 **1.1 Zwei** · 8 s
 - **Bild:** Eine Kinderzeichnung: zwei Figuren, die sich an der Hand halten. Ein Stift malt den letzten Finger.
