@@ -113,8 +113,10 @@ export function flapBoard({ rows, cols, w, h }: FlapSpec): FlapBoard {
 
 /** Was die Tafeln melden. Uhrzeiten gibt es keine, denn die Züge kommen, wenn sie kommen. */
 export type Arrival = { readonly name: string; /** Sekunden bis zur Einfahrt, 0 am Bahnsteig */ readonly eta: number; readonly stripe: string };
+/** Wie bald ein Zug kommt, so genau es die Tafel sagt */
+export const frist = (eta: number): string => (eta <= 0 ? 'jetzt!' : eta < 60 ? 'in Kürze' : 'später');
 export function timetable(list: readonly Arrival[], misses: number, cols: number): { text: string; stripes: string[] } {
   const row = (a: string, b: string) => a.slice(0, cols - b.length - 1).padEnd(cols - b.length) + b;
-  const rows = [...list].sort((a, b) => a.eta - b.eta).map((t) => ({ s: row(t.name, t.eta <= 0 ? 'jetzt!' : t.eta < 60 ? 'in Kürze' : 'später'), c: t.stripe }));
+  const rows = [...list].sort((a, b) => a.eta - b.eta).map((t) => ({ s: row(t.name, frist(t.eta)), c: t.stripe }));
   return { text: [...rows.map((r) => r.s), row('Herr Eilig', `${misses} × knapp`)].join('\n'), stripes: [...rows.map((r) => r.c), '#e0a13a'] };
 }

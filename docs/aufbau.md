@@ -22,7 +22,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 | `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` |
 | `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
 | `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |
-| `test`, `tools` | Prüfungen ohne Browser, Platzvergabe, Bildmessung | |
+| `test`, `tools` | Prüfungen ohne Browser, Platzvergabe, Bildmessung, Aufbereitung der [Tonaufnahmen](audio.md) | |
 
 `src/contract.ts` ist der Vertrag zwischen Welt, Ansicht und Bedienung: `sim/port.ts` erfüllt die Seite der Welt (`WorldPort`), `session.ts` die der Ansicht (`ViewPort`). `src/regions/contract.ts` ist der Vertrag zwischen Kern und Arealen. Beide enthalten nur Typen.
 

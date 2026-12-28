@@ -5,7 +5,7 @@ import type { InteriorPlan, LightPlan } from '../../contract.ts';
 import { buch } from '../../einrichtung.ts';
 import type { Part, Pose, V3 } from '../../model.ts';
 import { DRY, F, QUER, dreh, dreht, druck, haut, kreis, kugel, laterne, leiste, platte, zacken, zahnrad, type P2 } from './kit.ts';
-import { KUPPEL, ROHR, type Stand } from './zustand.ts';
+import { KRANZ, KUPPEL, ROHR, type Stand } from './zustand.ts';
 
 /*
  * Die Kuppel ist ein Auge: Der Spalt hat überall dieselbe Breite, davor liegen zwei Lider.
@@ -18,7 +18,7 @@ const LID = { r: R + 0.1, breit: 0.7, von: 0.125, bis: ENDE + 0.05, auf: 0.46 };
 const ACHSE = new THREE.Vector3(0, Math.sin((LID.von + LID.bis) / 2 - Math.PI / 2), Math.cos((LID.von + LID.bis) / 2 - Math.PI / 2));
 const BODEN = -1.35;
 /** Zähne am Kranz und am Ritzel */
-const KRANZ = 72, RITZEL = 8;
+const RITZEL = 8;
 /** Handrad am Zylinder: Winkel um die Kuppel und Abstand */
 export const RAD = { az: 0.98, r: 3.02 } as const;
 

@@ -4,7 +4,7 @@ import { sternwarte } from './turm.ts';
 import type { Stand } from './zustand.ts';
 
 export { amOkular } from './kuppel.ts';
-export { RUHE, dreimal, fassungAmTag, folge, lider, type Stand } from './zustand.ts';
+export { KUPPEL, RUHE, blick, dreimal, fassungAmTag, folge, geweckt, lider, schlaeft, zaehne, type Stand } from './zustand.ts';
 
 /** Mitte der Kuppel auf dem Gipfel; alle drei Modelle teilen diesen Ursprung. */
 export const ORT: V3 = [86.4, 36, -45.4];

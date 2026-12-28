@@ -8,7 +8,7 @@ import { kiosk, kioskHaut, kioskLicht, kioskWaren } from './kiosk.ts';
 import type { GlassModel } from './kit.ts';
 
 export { glassMaterial } from './glas.ts';
-export { flapBoard, timetable, type Arrival, type FlapBoard, type FlapSpec } from './klapptafel.ts';
+export { flapBoard, frist, timetable, type Arrival, type FlapBoard, type FlapSpec } from './klapptafel.ts';
 export { station, rooms, innenbau, lights, tally, STROKE, TALLY_MAX, platform, kiosk, kioskHaut, kioskLicht, kioskWaren, trolley, piles, luggageRoof, HALL_BOARD, PLATFORM_BOARD };
 
 /** Ein Modell mit beliebigem Zustand; `glass` haben nur die verglasten Bauten. */

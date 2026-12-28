@@ -9,6 +9,8 @@ import { AM_TELEFON, BÄNKE, GASSE, HAUPTTURM, HOCKER, LEITWARTE, PFORTE, RINGEL
 export const OHMKE = 'Ingenieurin Ohmke';
 const W = 'klemmenau/umspannwerk', DIENST = `${W}:dienst`, HOF = `${W}:hof`, TOR = `${W}:torbank`, BANK = `${W}:siedlungsbank`, WARTEN = `${W}:wartebank`, LAMPEN = `${W}:lampen`, KREIS = `${W}:stromkreis`, SCHILD = `${W}:schild`, ZEIGER = `${W}:zeiger`, SPULE = `${W}:spulenbank`;
 const nie = () => 0;
+/** So lange telefoniert Ohmke mit Volta. Um `von` klingelt es dreimal. */
+export const ANRUF = { von: 16, bis: 17 } as const;
 
 /* --------------------------------------------------------- Leitwarte */
 const L = ([x, z]: XZ): XZ => punkt(LEITWARTE, x, z);
@@ -26,11 +28,11 @@ function* dienst(p: Person, a: Acting): Script {
   while (!a.over(p)) {
     if (katze(w) >= 0) {
       yield* zuschauen(p, a, ['hört die Glocke und stellt den Tee vom Pult', 'legt die Hand auf den Hauptschalter. Vorsorglich', 'notiert die Uhrzeit. Das Licht ist aus', 'unterschreibt schon einmal', 'trägt ein: Ursache pelzig'], false, [p.x, LEITWARTE.z + 9], () => a.over(p));
-    } else if (um(16, 17)) {
+    } else if (um(ANRUF.von, ANRUF.bis)) {
       yield* gasse([1.3, GASSE]);
       p.hold = 'becher';
       yield* gasse(AM_TELEFON);
-      yield* bleib(p, a, bis(17), 'trinkt Tee am Telefon mit Volta. Beide halten die andere für leichtsinnig', 'steh', L([AM_TELEFON[0], 9]));
+      yield* bleib(p, a, bis(ANRUF.bis), 'trinkt Tee am Telefon mit Volta. Beide halten die andere für leichtsinnig', 'steh', L([AM_TELEFON[0], 9]));
       yield* gasse([1.3, GASSE]);
       p.hold = '';
     } else if (um(12.6, 13.6) || w.hour >= 17) {

@@ -1,4 +1,6 @@
-import { clamp, damp, lerp, smooth } from '../../../core/math.ts';
+import { TAU, clamp, damp, lerp, smooth } from '../../../core/math.ts';
+import { perWorld } from '../../../core/per-world.ts';
+import type { World } from '../../../sim/world.ts';
 import type { V3 } from '../../model.ts';
 
 /** Was die Sternwarte gerade tut. Alle Stellungen folgen allein hieraus. */
@@ -31,15 +33,24 @@ const AB_TAG = [1, 2, 3, 4, 6, 8, 11] as const;
 /** Lupe wischt und zeichnet neu, im Halbschlaf: Die Tafel wechselt um halb neun hinter geschlossenen Lidern. */
 export const fassungAmTag = (tag: number, stunde: number): number => Math.max(1, AB_TAG.filter((t) => (stunde < 8.5 ? tag - 1 : tag) >= t).length);
 
-/** Lupe schläft vormittags. Bei dichten Wolken macht sie die Lider halb zu. */
-export function lider(stunde: number, wolken: number, geweckt: boolean): number {
-  const wach = stunde < 6.5 || stunde > 12.5 ? 1 : 0;
-  return geweckt ? 1 : wach * lerp(1, 0.35, smooth(0.7, 0.95, wolken));
+/** Näher als so weckt das Große Auge die Astronomin. */
+const WECKT = 15;
+export const geweckt = ({ viewer: v }: World, [x, y, z]: V3): boolean => Math.hypot(v.x - x, v.y - y, v.z - z) < WECKT;
+/** Lupe schläft vormittags. */
+export const schlaeft = (stunde: number): boolean => stunde >= 6.5 && stunde <= 12.5;
+/** Bei dichten Wolken macht sie die Lider halb zu. */
+export function lider(stunde: number, wolken: number, auf: boolean): number {
+  return auf ? 1 : (schlaeft(stunde) ? 0 : 1) * lerp(1, 0.35, smooth(0.7, 0.95, wolken));
 }
 /** Drei Blitze in 2,4 s, `t` seit Beginn */
 export const dreimal = (t: number): number => (t < 0 || t > 2.4 ? 0 : Math.max(0, Math.sin((t / 0.8) * Math.PI * 2)) ** 3);
 
 export const RUHE: Stand = { az: 0, el: 0.5, spalt: 0, kindAz: 0, kindEl: 0.4, stunde: 12, fassung: 1, blitz: 0 };
+/** Stellung, die gerade zu sehen ist. Die Ansicht führt sie nach, der Ton liest sie. */
+export const blick = perWorld('stadt/sternwarte', (): { stand: Stand } => ({ stand: RUHE }));
+/** Zähne am Kranz der Kuppel und wie viele davon seit Azimut 0 am Ritzel vorbei sind */
+export const KRANZ = 72;
+export const zaehne = (s: Stand): number => (s.az / TAU) * KRANZ;
 
 const richtung = (von: V3, auge: V3): [az: number, el: number] => {
   const x = auge[0] - von[0], y = auge[1] - von[1], z = auge[2] - von[2];

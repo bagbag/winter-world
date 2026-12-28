@@ -1,6 +1,6 @@
 /**
  * Nachweis aller Tonaufnahmen: Woher, von wem, unter welcher Lizenz, was daran verändert wurde, mit Prüfsumme der Datei in public/audio.
- * Erzeugt; bitte nicht von Hand ändern. CC BY verlangt, dass `SOURCES` in der Oberfläche nachzulesen ist.
+ * Erzeugt von tools/audio; bitte nicht von Hand ändern. CC BY verlangt, dass `SOURCES` in der Oberfläche nachzulesen ist.
  */
 export type Source = {
   title: string; author: string;

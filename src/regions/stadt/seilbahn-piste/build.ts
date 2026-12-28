@@ -9,7 +9,7 @@ import { Schlepplift, liftBase, liftDetail } from './lift.ts';
 import { BANDLAUF, PISTENSCHILDER, hasen, pisteBase, pisteDetail, skihasen, striche } from './piste.ts';
 import { TALWAERTS } from './gipfel.ts';
 import { raupe, raupeAt } from './raupe.ts';
-import { COLORS, GIPFEL, MITTE, TAL, cabinAt, seil } from './seil.ts';
+import { COLORS, GIPFEL, MITTE, TAL, cabinAt, fluegel, seil } from './seil.ts';
 import { STUETZEN } from './stuetze.ts';
 import { WAERTER } from './tal.ts';
 
@@ -50,19 +50,18 @@ export const scene: Scene = {
       figures: [...gaeste.figures, waerter, ...stamm, ...skihasen],
       update: (w) => {
         const strom = w.power.level[site.q]!, lauf = { lauf: w.cable };
-        let nahe = 99, winkt = false;
+        let winkt = false;
         gaeste.reset();
         gondeln.forEach((o, i) => {
           const ry = cabinAt(w, i, p);
           o.position.copy(p);
           o.rotation.set(0, ry, Math.sin(w.time * 0.9 + i) * 0.02 * strom);
           gaeste.seat(w.people.cableway.cabins[i]!.riders, p, ry, strom < 0.5);
-          nahe = Math.min(nahe, Math.hypot(p.x - MITTE.x, p.z - MITTE.z));
           winkt ||= Math.hypot(p.x - TAL.x, p.z - TAL.z - 1.5) < 2;
         });
         tal.pose(lauf);
         berg.pose(lauf);
-        mitte.pose({ frei: Math.max(0, Math.min(1, (5 - nahe) / 1.5)) });
+        mitte.pose({ frei: fluegel(w) });
         lift.update(w);
         const q = raupeAt(w);
         wurm.position.set(q.x, q.y, q.z);

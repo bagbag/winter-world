@@ -22,3 +22,8 @@ export const BAND = { at: 15, dauer: 0.22 } as const;
  * vom Haus dazu, auch wenn die Person gleich am Platz erscheint, und ließe sonst nachmittags alle daheim.
  */
 export const SPAET = 23.9;
+/** Die Rathausglocke läutet dreimal am Tag, so viele Stunden lang. */
+const GELAEUT = { at: [8, 12, 18], dauer: 0.3 } as const;
+export const laeutet = (hour: number): boolean => GELAEUT.at.some((h) => hour >= h && hour < h + GELAEUT.dauer);
+/** Ausschlag der Rathausglocke in rad */
+export const glockenschwung = (hour: number, time: number): number => (laeutet(hour) ? 0.5 * Math.sin(time * 4.2) : 0);

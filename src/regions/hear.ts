@@ -1,3 +1,5 @@
+import type { OfferId } from '../sim/visit.ts';
+import type { World } from '../sim/world.ts';
 import { heightAt } from '../world/layout.ts';
 import { QUARTERS, type Quarter } from '../world/quarters.ts';
 
@@ -10,3 +12,5 @@ export function spot(foot: Foot, x: number, y: number, z: number): [number, numb
 }
 /** Stromviertel einer Quelle: Fällt es aus, verstummt sie. */
 export const net = (q: Quarter): number => QUARTERS.indexOf(q);
+/** Pegel eines Geräts, das nur klingt, solange dort jemand angekommen ist. Ohne Bewohner der Region bleibt es still. */
+export const manned = (id: OfferId) => (w: World): number => (w.people.visits.rooms.get(id)?.seats.some((p) => p !== null && (p.within !== '' || p.pose !== 'geh')) ? 1 : 0);

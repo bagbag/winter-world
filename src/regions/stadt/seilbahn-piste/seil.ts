@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clamp } from '../../../core/math.ts';
 import { CABLE_LEN, ropeAt } from '../../../sim/cableway.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
@@ -29,6 +30,16 @@ export function at(s: number, out: THREE.Vector3): number {
 }
 /** Lage der Gondel i, Rückgabe ist ihre Blickrichtung */
 export const cabinAt = (w: World, i: number, out: THREE.Vector3): number => at(w.people.cableway.place(i), out);
+const cabin = new THREE.Vector3();
+/** Flügelsignal der Mittelstation: 0 liegt … 1 gehoben, weil eine Gondel da ist */
+export const fluegel = (w: World): number => {
+  let near = 99;
+  for (let i = 0; i < COLORS.length; i++) {
+    cabinAt(w, i, cabin);
+    near = Math.min(near, Math.hypot(cabin.x - MITTE.x, cabin.z - MITTE.z));
+  }
+  return clamp((5 - near) / 1.5);
+};
 
 /** Seil als Linienzug in Bogenlängen, geschlossen */
 const ring: readonly THREE.Vector3[] = Array.from({ length: Math.ceil(CABLE_LEN / 0.8) + 1 }, (_, i, l = Math.ceil(CABLE_LEN / 0.8)) => {

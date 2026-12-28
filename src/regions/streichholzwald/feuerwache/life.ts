@@ -1,3 +1,4 @@
+import { smooth } from '../../../core/math.ts';
 import { perWorld } from '../../../core/per-world.ts';
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
@@ -10,6 +11,11 @@ import { WACHE } from './plan.ts';
 
 /** Beginn und Ende des letzten Läutens in Weltsekunden. Solange jemand am Seil zieht, ist `bis` unendlich. */
 export const glocke = perWorld('streichholzwald/feuerwache', (): { von: number; bis: number } => ({ von: -99, bis: -99 }));
+/** Ausschlag der Glocke in rad. Sie kommt langsam in Schwung und pendelt danach aus. Bild und Ton lesen dieselbe Zahl. */
+export const glockenschwung = (w: World): number => {
+  const { von, bis } = glocke(w);
+  return Math.sin(w.time * 5.2) * 0.5 * smooth(0, 0.8, w.time - von) * (1 - smooth(0, 2.5, w.time - bis));
+};
 const NAME = 'Brandwart Löschke';
 /** Der Eimer hängt genau dann am Haken, wenn ihn niemand trägt. */
 export const eimerFort = (w: World): boolean => w.people.list.some((p) => p.name === NAME && p.hold === 'eimer');

@@ -2,6 +2,7 @@ import { bed, counted, mixed, seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { net, spot } from '../../hear.ts';
 import { LEITWARTE, SPULENHAUS, TRAFOS } from './lage.ts';
+import { ANRUF } from './life.ts';
 import { spulenDrehung } from './spulenhaus.ts';
 
 const Q = net('Klemmenau');
@@ -28,8 +29,8 @@ export const sound: SoundPlan = {
           return switched;
         },
       },
-      // Voltas Anruf um vier: drei Mal zwei kurze Töne
-      { id: 'umspannwerk/telefon', kind: 'telefon', at: spot(LEITWARTE, 2.75, 1.6, 1.95), near: 8, reach: 45, level: (w) => (w.dayRate < 1.5 && w.hour > 15.9 && w.hour < 16.2 ? 1 : 0), drive: (w) => (w.hour < 16 ? 0 : Math.min(3, 1 + Math.floor((w.hour - 16) / 0.07))) },
+      // Voltas Anruf: drei Mal zwei kurze Töne
+      { id: 'umspannwerk/telefon', kind: 'telefon', at: spot(LEITWARTE, 2.75, 1.6, 1.95), near: 8, reach: 45, level: (w) => (w.dayRate < 1.5 && w.hour > ANRUF.von - 0.1 && w.hour < ANRUF.von + 0.2 ? 1 : 0), drive: (w) => Math.max(0, Math.min(3, 1 + Math.floor((w.hour - ANRUF.von) / 0.07))) },
       { id: 'umspannwerk/perlen', kind: 'perlen', at: [212, 9.6, -32], near: 8, reach: 48, quarter: Q, level: (w) => (w.weather.kind === 'nebel' || w.weather.snowfall > 0.05 ? 1 : 0) },
     ];
   },
