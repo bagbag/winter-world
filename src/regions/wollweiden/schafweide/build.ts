@@ -1,19 +1,19 @@
-import { damp, smooth } from '../../../core/math.ts';
+import { damp } from '../../../core/math.ts';
 import type { Beast } from '../../../view/folk/beasts.ts';
 import { heightAt, houses } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 import { place } from '../../place.ts';
 import { dort } from '../dort.ts';
-import { HÜPFER, Herde, LAGE, MITTE, SCHRITT, TAGSÜBER, boden } from './index.ts';
+import { placeRaum } from '../raum.ts';
+import { HÜPFER, Herde, LAGE, MITTE, SCHRITT, TAGSÜBER, boden, nachts } from './index.ts';
 import type { Placed } from './index.ts';
+import { klappe, wagenRaum } from './wagen.ts';
 import { zählung } from './zaehlen.ts';
 
 /** So oft hüpft das Schaf, das nicht stillstehen kann: alle neun Sekunden. */
 const PAUSE = 9;
 /** Halbmesser der Runde von Ringel */
 const RUNDE = 1.1;
-/** 1 von abends bis morgens, dazwischen weich */
-const nachts = (h: number): number => 1 - smooth(6.6, 7, h) * smooth(20, 19.6, h);
 
 /** Zwirns Weide am Tisch. Die Herde bleibt an ihren Tagesplätzen, bis die Simulation sie treibt. */
 export const scene: Scene = {
@@ -28,7 +28,7 @@ export const scene: Scene = {
     put(stieltor);
     put(mützenständer);
     const gate = put(nadelgatter), beads = put(zählrahmen), door = houses.find((h) => h.key === 'wollweiden/schäferwagen')?.door;
-    const trough = put(tränke), home = put(wagen), comb = put(kämmplatz), button = put(knopf);
+    const trough = put(tränke), home = placeRaum(site, wagen.model, wagenRaum, [wagen.x, heightAt(wagen.x, wagen.z), wagen.z], wagen.ry), comb = put(kämmplatz), button = put(knopf);
     place(site, boden(heightAt), [MITTE[0], 0, MITTE[1]]);
 
     // Fussel liegt im Pantoffel, die Schnauze nach draußen.
@@ -52,7 +52,7 @@ export const scene: Scene = {
         perlen = damp(perlen, z, 5, dt);
         beads.pose({ gezählt: Math.abs(perlen - z) < 0.01 ? z : perlen });
         button.pose({ t });
-        home.pose({ klappe: smooth(6.4, 6.7, w.hour) * smooth(20.8, 20.5, w.hour), tür });
+        home.pose({ klappe: klappe(w.hour), tür });
         lap += (dt * (1 - night) * SCHRITT.länge) / SCHRITT.dauer / RUNDE;
         TAGSÜBER.forEach((p, i) => {
           let [sx, sz] = p.at, heading = p.ry, by = p.haltung, at = t;

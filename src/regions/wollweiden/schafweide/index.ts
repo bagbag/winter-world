@@ -7,7 +7,7 @@ import { wagen } from './wagen.ts';
 import { flickzeug, nadelgatter, stieltor } from './zaun.ts';
 
 export { boden } from './boden.ts';
-export { MITTE, TAGSÜBER, type Platz } from './masse.ts';
+export { MITTE, TAGSÜBER, nachts, type Platz } from './masse.ts';
 export { DECKE, KNIT_GLSL, KNIT_NORMAL_GLSL, knitGround, relief, seamLine } from './decke.ts';
 export { Herde } from './herde.ts';
 export { HERDE, HÜPFER, SCHRITT, schaf, schafPose, type Haltung, type SchafState } from './schaf.ts';

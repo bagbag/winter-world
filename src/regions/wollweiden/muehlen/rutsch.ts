@@ -1,8 +1,11 @@
 import type { Geo } from '../../../view/geo.ts';
 import { TAU, clamp } from '../../../core/math.ts';
 import { KIND } from '../../../view/windows.ts';
+import { kerze } from '../../einrichtung.ts';
 import { WARE, type Model, type V3 } from '../../model.ts';
-import { C, DRY, INNEN, circle, cog, disc, dust, lantern, pinwheel, sackDown, sackUp, shell, sheet, stone, tube, turn, windowAt, type P2 } from './kit.ts';
+import type { Raum } from '../raum.ts';
+import { knit } from '../spinnerei/kit.ts';
+import { C, DRY, circle, cog, disc, dust, lantern, lining, pinwheel, sackDown, sackUp, shell, sheet, stone, tube, turn, windowAt, type P2 } from './kit.ts';
 import { level, type MuehlenState } from './zustand.ts';
 
 /** Rutsch, der Fingerhut: rund, träge, mit Strickmütze. Unten rauschen die Säcke heraus, oben wohnt Wanda. Der Mütze fehlt der Bommel; er weidet. */
@@ -47,11 +50,8 @@ export const rutsch: Model<MuehlenState> = {
     // Mantelknopf als Fundament
     turn(g, [[5.4, -0.5], [5.55, 0.1], [5.45, 0.4], [5.05, 0.44], [4.85, 0.3], [0, 0.3]], 0, 0, 0, C.heide, { seg: 36, snow: 0.8 });
     // Fingerhut mit offener Front über zwei Geschosse
-    shell(g, LOW, WALL, OPEN, { out: silver, in: C.creme, cut: silverDark }, { seg: 32, snow: 0.2 });
+    shell(g, LOW, WALL, OPEN, { out: silver, cut: silverDark }, { seg: 32, snow: 0.2 });
     turn(g, HIGH, 0, 0, 0, silver, { seg: 32, snow: 0.3 });
-    disc(g, 3.7, 0, 0.42, 0, C.stein, { seg: 26, ...INNEN });
-    turn(g, [[0, UP - 0.2], [3.48, UP - 0.2], [3.44, UP], [0, UP]], 0, 0, 0, C.holz, { seg: 30, ...INNEN });
-    disc(g, 3.4, 0, CEIL - 0.02, 0, C.holzHell, { seg: 26, down: true, ...INNEN });
     // Strickmütze, leicht verrutscht
     turn(g, CAP, 0, CY, 0, C.senf, { seg: 44, rz: TILT, snow: 0.7, tint: (_i, k) => (k % 2 ? 0.78 : 1) });
     turn(g, CROWN, 0, CY, 0, C.senf, { seg: 44, soft: true, rz: TILT, tint: (i) => (i === 1 ? 0.82 : 1) });
@@ -63,22 +63,10 @@ export const rutsch: Model<MuehlenState> = {
     // Nadelkissen fängt die Säcke
     const e = slidePath(1);
     g.ball(1.05, e.x - 0.35, 0.34, e.z + 0.55, C.garnrot, { sy: 0.52, snow: 0.5 }, 16);
-    // Unten: Mahlgang und Säcke
-    turn(g, [[1.1, 0.42], [1.1, 0.86], [0, 0.86]], 0, 0, SHAFT, C.holzDunkel, { seg: 12, ...INNEN });
-    g.at(0, 0, SHAFT, 0, () => stone(g, 1.18, 0.32, 0.86, false));
-    for (const [x, y, z, r] of [[-2.35, 0.42, 1.0, 0.2], [-2.3, 0.42, 0.25, -0.1], [-2.32, 0.86, 0.62, 0.3], [-2.45, 0.42, -0.6, 0.1]] as const) sackDown(g, x, y, z, r + 0.1, false, INNEN);
-    // Oben: Bett, Ofen mit Rohr, Tisch
-    g.box(1.15, 0.34, 2.1, -2.3, UP, -0.5, C.holz, INNEN);
-    g.box(1.02, 0.2, 1.95, -2.3, UP + 0.34, -0.5, C.creme, INNEN);
-    g.box(1.08, 0.16, 1.35, -2.3, UP + 0.46, -0.15, C.heide, INNEN);
-    g.box(1.15, 0.85, 0.1, -2.3, UP, -1.58, C.holz, INNEN);
-    turn(g, [[0.4, 0], [0.46, 0.08], [0.42, 0.9], [0.5, 0.95], [0.44, 1.02], [0, 1.04]], 2.3, UP, -1.15, C.garnrot, { seg: 12, ...INNEN });
-    g.cyl(0.11, 0.11, 1.5, 2.3, UP + 1, -1.15, C.eisen, INNEN, 8);
-    g.beam([2.3, UP + 1.95, -1.15], [3.75, UP + 1.95, -1.85], 0.12, C.eisen, DRY);
+    // Ofenrohr ab der Wand und Schornstein
+    g.beam([3.24, UP + 1.95, -1.6], [3.75, UP + 1.95, -1.85], 0.12, C.eisen, DRY);
     g.cyl(0.16, 0.16, 3.2, 3.75, UP + 1.85, -1.85, C.eisen, DRY, 8);
     g.cone(0.32, 0.26, 3.75, UP + 5.15, -1.85, C.eisen, { snow: 0.9 }, 8);
-    turn(g, [[0.12, 0], [0.12, 0.6], [0.62, 0.62], [0.62, 0.7], [0, 0.7]], 1.45, UP, 1.05, C.holzHell, { seg: 14, ...INNEN });
-    lantern(g, 0.4, CEIL - 0.7, 1.5, false);
     lantern(g, -3.5, 2.55, 2.75, false);
     g.box(2.3, 0.56, 0.1, 0, UP - 0.58, 3.5, C.holzDunkel, DRY);
   },
@@ -116,47 +104,6 @@ export const rutsch: Model<MuehlenState> = {
     disc(g, 0.26, ...at(1.98, rAt(5.2) + 0.03, UP + 1.95), C.messing, { rx: Math.PI / 2, ry: 1.98, seg: 10, snow: 0 });
     // Fensterrahmen
     for (const a of [-1.75, 1.45, -2.6]) g.at(...at(a, rAt(4.6) + 0.02, 4.15), a, () => { g.box(1.02, 0.1, 0.26, 0, -0.08, 0, C.creme, { snow: 0.8 }); g.box(1.02, 0.1, 0.22, 0, 0.9, -0.02, C.creme, { snow: 0.8 }); for (const s of [-1, 1]) g.box(0.1, 0.92, 0.2, s * 0.46, 0, 0, C.creme, DRY); });
-    /* Unten */
-    g.at(0, 0, SHAFT, 0, () => stone(g, 1.18, 0.32, 0.86, true));
-    turn(g, [[0.32, 2.05], [0.82, 2.6], [0.88, 2.6], [0.88, 2.7], [0.8, 2.7], [0.3, 2.1]], 0, 0, SHAFT, C.petrolHell, { seg: 14, ...INNEN });
-    for (const s of [-1, 1]) g.beam([s * 0.85, 2.65, SHAFT], [s * 0.85, UP - 0.15, SHAFT], 0.03, C.eisen, INNEN);
-    g.beam([0.75, 1, SHAFT + 0.8], [1.15, 0.84, SHAFT + 1.5], 0.14, C.holzHell, INNEN);
-    sackUp(g, 1.25, 0.42, SHAFT + 1.75, 0.4, 0.66, true, INNEN);
-    for (const [x, z, r, k] of [[2.4, 0.35, 0.3, 0.95], [2.75, -0.45, 1.2, 0.9], [2.1, -0.75, -0.5, 0.95]] as const) sackUp(g, x, 0.42, z, r, k, true, INNEN);
-    for (const [x, y, z, r] of [[-2.35, 0.42, 1.0, 0.2], [-2.3, 0.42, 0.25, -0.1], [-2.32, 0.86, 0.62, 0.3], [-2.45, 0.42, -0.6, 0.1]] as const) g.at(x, y, z, r + 0.1, () => { g.box(0.5, 0.012, 0.1, 0, 0.436, 0, WARE.papier, INNEN); });
-    dust(g, 0.75, 1.15, 0.435, 0.6, { ...INNEN, seed: 2, floor: C.stein });
-    dust(g, 0.9, -0.5, 0.432, 1.3, { ...INNEN, seed: 8, floor: C.stein });
-    dust(g, 0.7, 0.4, 0.43, 2.6, { ...INNEN, seed: 5, floor: C.stein });
-    // Luke und Leiter in die Wohnung
-    g.box(0.8, 0.012, 0.9, -1.15, UP + 0.004, 0.85, 0x2a1d16, DRY);
-    g.box(0.8, 0.012, 0.9, -1.15, UP - 0.214, 0.85, 0x2a1d16, DRY);
-    for (const s of [-1, 1]) g.beam([-1.15 + s * 0.24, 0.42, 1.55], [-1.15 + s * 0.24, UP + 0.65, 0.65], 0.045, C.holzHell, INNEN);
-    for (let i = 1; i < 9; i++) g.box(0.48, 0.05, 0.05, -1.15, 0.42 + i * 0.36, 1.55 - i * 0.094, C.holzHell, INNEN);
-    /* Oben */
-    for (let x = -3; x <= 3; x += 0.5) { const l = Math.sqrt(3.4 ** 2 - x * x); g.box(0.025, 0.012, Math.max(0.2, 2 * l - 0.12), x, UP - 0.002, 0, C.holzDunkel, INNEN); }
-    // Häkelteppich
-    for (const [r, c] of [[0.95, C.garnrot], [0.72, C.creme], [0.5, C.petrolHell], [0.28, C.senf]] as const) disc(g, r, 0.25, UP + 0.014 + (0.95 - r) * 0.02, 1.35, c, { seg: 18, ...INNEN });
-    // Flickendecke, Kissen
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) g.box(0.32, 0.03, 0.29, -2.66 + i * 0.36, UP + 0.61, -0.66 + k * 0.33, [C.senf, C.garnrot, C.petrolHell, C.creme, C.rosa][(i * 2 + k * 3) % 5]!, INNEN);
-    g.ball(0.36, -2.3, UP + 0.66, -1.2, C.mehl, { sy: 0.42, sz: 0.7, ...INNEN }, 10);
-    // Ofentür, Topf; Holzscheite sind Streichholzstücke
-    g.box(0.34, 0.3, 0.06, 2.05, UP + 0.3, -0.76, 0xff8a3a, { ry: -0.5, snow: 0, glow: 2.2 });
-    turn(g, [[0.2, 0], [0.24, 0.04], [0.24, 0.24], [0.2, 0.26], [0, 0.22]], 2.3, UP + 1.03, -1.0, C.petrol, { seg: 10, ...INNEN });
-    for (let i = 0; i < 5; i++) g.box(0.1, 0.1, 0.5, 2.62 + (i % 3) * 0.12, UP + Math.floor(i / 3) * 0.1, -0.25, C.holzHell, { ry: 0.1 * i, ...INNEN });
-    // Gedeckter Tisch: Brot, zwei Becher. Der zweite ist nur für den Fall.
-    g.ball(0.17, 1.42, UP + 0.78, 0.92, 0xb9763a, { sx: 1.5, sy: 0.75, ...INNEN }, 9);
-    for (const k of [-1, 0, 1]) g.box(0.03, 0.02, 0.16, 1.42 + k * 0.1, UP + 0.895 - Math.abs(k) * 0.02, 0.92, 0xe6bf86, { ry: 0.5, ...INNEN });
-    for (const [x, z, c] of [[1.12, 1.25, C.garnrot], [1.72, 1.3, C.petrolHell]] as const) { turn(g, [[0.07, 0], [0.09, 0.15], [0.07, 0.15], [0.06, 0.08], [0, 0.08]], x, UP + 0.7, z, c, { seg: 8, ...INNEN }); g.torus(0.045, 0.014, x + 0.1, UP + 0.78, z, c, INNEN); }
-    for (const [x, z] of [[0.62, 1.2], [2.25, 1.35]] as const) { turn(g, [[0.23, 0.36], [0.25, 0.41], [0.2, 0.45], [0, 0.43]], x, UP, z, C.heide, { seg: 10, ...INNEN }); g.cyl(0.05, 0.12, 0.36, x, UP, z, C.holzDunkel, INNEN, 6); }
-    // Regal mit Tassen, Bild einer Bäckerei
-    { const a = 2.75; g.at(...at(a, 3.12, UP + 1.45), a + Math.PI, () => { g.box(1.3, 0.06, 0.3, 0, 0, 0, C.holz, INNEN); for (let i = 0; i < 5; i++) turn(g, [[0.08, 0], [0.1, 0.18], [0, 0.18]], -0.5 + i * 0.25, 0.06, 0, [C.garnrot, C.creme, C.petrolHell, C.senf, C.rosa][i]!, { seg: 7, ...INNEN }); }); }
-    { const a = 3.38; g.at(...at(a, 3.2, UP + 1.2), a + Math.PI, () => { g.box(0.62, 0.5, 0.05, 0, 0, 0, C.messing, INNEN); g.box(0.52, 0.4, 0.02, 0, 0.05, 0.025, 0xa9c4d6, INNEN); g.box(0.24, 0.2, 0.02, 0, 0.07, 0.035, C.garnrot, INNEN); g.roof(0.3, 0.13, 0.02, 0, 0.27, 0.035, C.holzDunkel, INNEN); }); }
-    // Leine für Krumes Zettel
-    tube(g, [at(-1.42, 3.2, UP + 1.95), [-2.5, UP + 1.83, -0.51], [-2.03, UP + 1.8, -1.27], [-1.56, UP + 1.83, -2.03], at(-2.8, 3.15, UP + 1.95)], 0.016, C.seil, { sides: 4, ...INNEN });
-    // Geländer der Wohnung
-    for (let i = 0; i <= 8; i++) { const a = -0.84 + i * 0.21; const [x, , z] = at(a, 3.36, 0); g.cyl(0.022, 0.022, 0.6, x, UP, z, C.stahl, INNEN, 5); g.ball(0.06, x, UP + 0.62, z, i % 2 ? C.senf : C.garnrot, INNEN, 6); }
-    tube(g, Array.from({ length: 9 }, (_, i) => at(-0.84 + i * 0.21, 3.36, UP + 0.5)), 0.022, C.garnrot, { sides: 4, ...INNEN });
-    lantern(g, 0.4, CEIL - 0.7, 1.5, true);
     lantern(g, -3.5, 2.55, 2.75, true);
     g.beam([-3.0, 3.2, 2.35], [-3.55, 3.18, 2.8], 0.03, C.eisen, DRY);
     // Bank neben der Tür: ein Holzstiel auf zwei Garnrollen
@@ -165,19 +112,19 @@ export const rutsch: Model<MuehlenState> = {
   parts: [
     { name: 'rutsch-rad', at: [0, AXIS, FRONT], draw: (g) => pinwheel(g, { r: 4.35, blades: 8, front: (_i, j) => (j === 4 ? C.garnrot : j === 2 ? 0xf6d58a : C.creme), back: C.senf, knopf: C.heide, kopf: C.creme }) },
     { name: 'rutsch-welle', at: [0, 1.2, SHAFT], draw: (g) => {
-      turn(g, [[1.14, 0], [1.14, 0.3], [1.08, 0.36], [0.3, 0.36], [0.16, 0.22], [0, 0.22]], 0, 0, 0, C.stein, { seg: 18, ...INNEN });
-      for (const [x, z, a] of circle(3, 0.7)) g.box(0.2, 0.03, 0.36, x, 0.35, z, C.eisen, { ry: a, ...INNEN });
-      g.cyl(0.1, 0.1, CEIL - 1.44, 0, 0.22, 0, C.holz, INNEN, 8);
+      turn(g, [[1.14, 0], [1.14, 0.3], [1.08, 0.36], [0.3, 0.36], [0.16, 0.22], [0, 0.22]], 0, 0, 0, C.stein, { seg: 18, stuff: 'stein' });
+      for (const [x, z, a] of circle(3, 0.7)) g.box(0.2, 0.03, 0.36, x, 0.35, z, C.eisen, { ry: a, stuff: 'metall' });
+      g.cyl(0.1, 0.1, CEIL - 1.44, 0, 0.22, 0, C.holz, { stuff: 'holz' }, 8);
       // Die Welle geht mitten durch die Wohnung. Wanda trocknet daran ihre Handschuhe und Socken.
       const y = UP - 1.2 + 2.05;
       cog(g, 0.4, 10, 0.12, 0, y + 0.3, 0, C.holzHell);
-      g.torus(0.62, 0.025, 0, y, 0, C.holzHell, { rx: Math.PI / 2, ...INNEN });
-      for (const [x, z] of circle(3, 0.62)) g.beam([0, y, 0], [x, y, z], 0.02, C.holzHell, INNEN);
+      g.torus(0.62, 0.025, 0, y, 0, C.holzHell, { rx: Math.PI / 2, stuff: 'holz' });
+      for (const [x, z] of circle(3, 0.62)) g.beam([0, y, 0], [x, y, z], 0.02, C.holzHell, { stuff: 'holz' });
       circle(6, 0.62, 0.3).forEach(([x, z, a], i) => g.at(x, y, z, a, () => {
         const c = [C.garnrot, C.garnrot, C.senf, C.petrolHell, C.petrolHell, C.creme][i]!;
-        g.box(0.14, 0.32, 0.07, 0, -0.36, 0, c, INNEN);
-        g.box(0.15, 0.07, 0.08, 0, -0.1, 0, C.creme, INNEN);
-        if (i % 3) g.box(0.13, 0.11, 0.2, 0, -0.42, 0.08, c, INNEN); else g.box(0.07, 0.15, 0.06, 0.1, -0.28, 0, c, { rz: -0.5, ...INNEN });
+        g.box(0.14, 0.32, 0.07, 0, -0.36, 0, c, { stuff: 'stoff' });
+        g.box(0.15, 0.07, 0.08, 0, -0.1, 0, C.creme, { stuff: 'stoff' });
+        if (i % 3) g.box(0.13, 0.11, 0.2, 0, -0.42, 0.08, c, { stuff: 'stoff' }); else g.box(0.07, 0.15, 0.06, 0.1, -0.28, 0, c, { rz: -0.5, stuff: 'stoff' });
       }));
     } },
     { name: 'rutsch-sack', at: [0, 0, 0], draw: (g) => sackDown(g, 0, 0.06, 0, 0, true, DRY) },
@@ -200,13 +147,120 @@ export const rutsch: Model<MuehlenState> = {
   smokes: [[3.75, UP + 5.45, -1.85]],
 };
 
+/* ------------------------------------------------- Unten Mahlwerk, oben Wandas Wohnung */
+const LIEGEND = [[-2.35, 0.42, 1.0, 0.2], [-2.3, 0.42, 0.25, -0.1], [-2.32, 0.86, 0.62, 0.3], [-2.45, 0.42, -0.6, 0.1]] as const;
+const UNTEN: V3 = [1.5, 2.14, 1.15], OBEN: V3 = [0.4, CEIL - 0.7, 1.5], STUMPF = at(1.3, 3.2, 1.95), TISCHKERZE: V3 = [1.62, UP + 0.7, 0.72];
+/** Flickendecke über dem Bett, vorn hängt sie herunter */
+const decke = (g: Geo, layer: 'grund' | 'maschen'): void => knit(g, 12, 12, (u, v) => {
+  const s = (u - 0.5) * 2, a = Math.abs(s);
+  return [-2.3 + Math.sign(s) * Math.min(a / 0.7, 1) * 0.57, UP + 0.63 - Math.max(0, a - 0.7) * 0.9 + 0.015 * Math.sin(v * 9) * (1 - a), 0.56 - v * 1.32];
+}, (c, r) => (c % 4 === 3 || r % 4 === 3 ? C.creme : [C.senf, C.garnrot, C.petrolHell, C.heide, C.rosa][((c >> 2) * 2 + (r >> 2) * 3) % 5]!), layer, { stuff: 'stoff', lift: 0.022 });
+/** Häkelteppich, in Runden gearbeitet. Die Farben gingen ihr aus, die Runden nicht. */
+const teppich = (g: Geo): void => g.at(0.25, UP + 0.004, 1.35, 0, () => {
+  for (let i = 0; i < 9; i++) { const r = 0.06 + i * 0.105; tube(g, circle(i ? 9 + i * 2 : 6, r).map(([x, z]) => [x, 0, z] as const), 0.062, [C.senf, C.senf, C.petrolHell, C.petrolHell, C.creme, C.garnrot, C.garnrot, C.creme, C.heide][i]!, { sides: 4, ply: 0.22, closed: true, sy: 0.28, stuff: 'stoff' }); }
+});
+
+export const rutschRaum: Raum = {
+  plan: [
+    {
+      box: { x0: -3.5, x1: 3.5, y0: 0.42, y1: UP - 0.2, z0: -3.5, z1: 3.5 },
+      lights: [
+        { kind: 'fenster', at: [0, 1.7, 3], size: [5.4, 2.5], ry: Math.PI, power: 0.8 },
+        { kind: 'lampe', at: [UNTEN[0], UNTEN[1] + 0.2, UNTEN[2]] },
+        { kind: 'kerze', at: [STUMPF[0] * 0.97, STUMPF[1] + 0.28, STUMPF[2] * 0.97] },
+      ],
+    },
+    {
+      box: { x0: -3.5, x1: 3.5, y0: UP - 0.02, y1: CEIL - 0.02, z0: -3.5, z1: 3.5 },
+      lights: [
+        { kind: 'fenster', at: [0, 4.55, 3], size: [5.4, 2.4], ry: Math.PI, power: 0.8 },
+        { kind: 'lampe', at: [OBEN[0], OBEN[1] + 0.2, OBEN[2]] },
+        { kind: 'ofen', at: [1.93, UP + 0.45, -0.52] },
+        { kind: 'kerze', at: [TISCHKERZE[0], TISCHKERZE[1] + 0.3, TISCHKERZE[2]] },
+      ],
+    },
+  ],
+  bewegt: ['rutsch-welle', ...[1, 2, 3, 4, 5, 6].map((n) => `rutsch-zettel${n}`)],
+  fest: (g) => {
+    lining(g, LOW, WALL, OPEN, C.creme, { seg: 32 });
+    disc(g, 3.7, 0, 0.42, 0, C.stein, { seg: 26, stuff: 'stein' });
+    turn(g, [[0, UP - 0.2], [3.48, UP - 0.2], [3.44, UP], [0, UP]], 0, 0, 0, C.holz, { seg: 30, stuff: 'bretter' });
+    disc(g, 3.4, 0, CEIL - 0.02, 0, C.holzHell, { seg: 26, down: true, stuff: 'bretter' });
+    // Unten: Mahlgang und Säcke
+    turn(g, [[1.1, 0.42], [1.1, 0.86], [0, 0.86]], 0, 0, SHAFT, C.holzDunkel, { seg: 12, stuff: 'holz' });
+    g.at(0, 0, SHAFT, 0, () => stone(g, 1.18, 0.32, 0.86, false));
+    for (const [x, y, z, r] of LIEGEND) sackDown(g, x, y, z, r + 0.1, false, {});
+    g.beam([UNTEN[0], UP - 0.2, UNTEN[2]], [UNTEN[0], UNTEN[1] + 0.55, UNTEN[2]], 0.02, C.eisen);
+    lantern(g, ...UNTEN, false);
+    // Oben: Bett, Ofen mit Rohr, Tisch und zwei Hocker
+    g.box(1.15, 0.34, 2.1, -2.3, UP, -0.5, C.holz, { stuff: 'holz' });
+    g.box(1.02, 0.26, 1.95, -2.3, UP + 0.34, -0.5, C.creme, { stuff: 'stoff' });
+    g.box(1.15, 0.85, 0.1, -2.3, UP, -1.58, C.holz, { stuff: 'holz' });
+    decke(g, 'grund');
+    turn(g, [[0.4, 0], [0.46, 0.08], [0.42, 0.9], [0.5, 0.95], [0.44, 1.02], [0, 1.04]], 2.3, UP, -1.15, C.garnrot, { seg: 12 });
+    g.cyl(0.11, 0.11, 1.05, 2.3, UP + 1, -1.15, C.eisen, { stuff: 'metall' }, 8);
+    g.beam([2.3, UP + 1.95, -1.15], [3.24, UP + 1.95, -1.6], 0.12, C.eisen, { stuff: 'metall' });
+    turn(g, [[0.12, 0], [0.12, 0.6], [0.62, 0.62], [0.62, 0.7], [0, 0.7]], 1.45, UP, 1.05, C.holzHell, { seg: 14, stuff: 'holz' });
+    for (const [x, z] of [[0.62, 1.2], [2.25, 1.35]] as const) { turn(g, [[0.23, 0.36], [0.25, 0.41], [0.2, 0.45], [0, 0.43]], x, UP, z, C.heide, { seg: 10, stuff: 'stoff' }); g.cyl(0.05, 0.12, 0.36, x, UP, z, C.holzDunkel, { stuff: 'holz' }, 6); }
+    lantern(g, ...OBEN, false);
+  },
+  nah: (g) => {
+    /* Unten */
+    g.at(0, 0, SHAFT, 0, () => stone(g, 1.18, 0.32, 0.86, true));
+    turn(g, [[0.32, 2.05], [0.82, 2.6], [0.88, 2.6], [0.88, 2.7], [0.8, 2.7], [0.3, 2.1]], 0, 0, SHAFT, C.petrolHell, { seg: 14 });
+    for (const s of [-1, 1]) g.beam([s * 0.85, 2.65, SHAFT], [s * 0.85, UP - 0.2, SHAFT], 0.03, C.eisen, { stuff: 'metall' });
+    g.beam([0.75, 1, SHAFT + 0.8], [1.15, 0.84, SHAFT + 1.5], 0.14, C.holzHell, { stuff: 'holz' });
+    sackUp(g, 1.25, 0.42, SHAFT + 1.75, 0.4, 0.66, true, {});
+    for (const [x, z, r, k] of [[2.4, 0.35, 0.3, 0.95], [2.75, -0.45, 1.2, 0.9], [2.1, -0.75, -0.5, 0.95]] as const) sackUp(g, x, 0.42, z, r, k, true, {});
+    for (const [x, y, z, r] of LIEGEND) g.at(x, y, z, r + 0.1, () => { g.box(0.5, 0.012, 0.1, 0, 0.436, 0, WARE.papier, { stuff: 'stoff' }); });
+    dust(g, 0.75, 1.15, 0.435, 0.6, { seed: 2, floor: C.stein });
+    dust(g, 0.9, -0.5, 0.432, 1.3, { seed: 8, floor: C.stein });
+    dust(g, 0.7, 0.4, 0.43, 2.6, { seed: 5, floor: C.stein });
+    // Luke und Leiter in die Wohnung
+    g.box(0.8, 0.012, 0.9, -1.15, UP + 0.004, 0.85, 0x2a1d16);
+    g.box(0.8, 0.012, 0.9, -1.15, UP - 0.214, 0.85, 0x2a1d16);
+    for (const s of [-1, 1]) g.beam([-1.15 + s * 0.24, 0.42, 1.55], [-1.15 + s * 0.24, UP + 0.65, 0.65], 0.045, C.holzHell, { stuff: 'holz' });
+    for (let i = 1; i < 9; i++) g.box(0.48, 0.05, 0.05, -1.15, 0.42 + i * 0.36, 1.55 - i * 0.094, C.holzHell, { stuff: 'holz' });
+    /* Oben */
+    g.ball(0.36, -2.3, UP + 0.66, -1.2, C.mehl, { sy: 0.42, sz: 0.7, stuff: 'stoff' }, 10);
+    // Ofentür, Topf; Holzscheite sind Streichholzstücke
+    g.box(0.34, 0.3, 0.06, 2.05, UP + 0.3, -0.76, 0xff8a3a, { ry: -0.5, glow: -1.9 });
+    turn(g, [[0.2, 0], [0.24, 0.04], [0.24, 0.24], [0.2, 0.26], [0, 0.22]], 2.3, UP + 1.03, -1.0, C.petrol, { seg: 10 });
+    for (let i = 0; i < 5; i++) g.box(0.1, 0.1, 0.5, 2.62 + (i % 3) * 0.12, UP + Math.floor(i / 3) * 0.1, -0.25, C.holzHell, { ry: 0.1 * i, stuff: 'holz' });
+    // Gedeckter Tisch: Brot, zwei Becher. Der zweite ist nur für den Fall.
+    g.ball(0.17, 1.42, UP + 0.78, 0.92, 0xb9763a, { sx: 1.5, sy: 0.75 }, 9);
+    for (const k of [-1, 0, 1]) g.box(0.03, 0.02, 0.16, 1.42 + k * 0.1, UP + 0.895 - Math.abs(k) * 0.02, 0.92, 0xe6bf86, { ry: 0.5 });
+    for (const [x, z, c] of [[1.12, 1.25, C.garnrot], [1.72, 1.3, C.petrolHell]] as const) { turn(g, [[0.07, 0], [0.09, 0.15], [0.07, 0.15], [0.06, 0.08], [0, 0.08]], x, UP + 0.7, z, c, { seg: 8 }); g.torus(0.045, 0.014, x + 0.1, UP + 0.78, z, c); }
+    // Regal mit Tassen, Bild einer Bäckerei
+    { const a = 2.75; g.at(...at(a, 3.12, UP + 1.45), a + Math.PI, () => { g.box(1.3, 0.06, 0.3, 0, 0, 0, C.holz, { stuff: 'holz' }); for (let i = 0; i < 5; i++) turn(g, [[0.08, 0], [0.1, 0.18], [0, 0.18]], -0.5 + i * 0.25, 0.06, 0, [C.garnrot, C.creme, C.petrolHell, C.senf, C.rosa][i]!, { seg: 7 }); }); }
+    { const a = 3.38; g.at(...at(a, 3.2, UP + 1.2), a + Math.PI, () => { g.box(0.62, 0.5, 0.05, 0, 0, 0, C.messing); g.box(0.52, 0.4, 0.02, 0, 0.05, 0.025, 0xa9c4d6); g.box(0.24, 0.2, 0.02, 0, 0.07, 0.035, C.garnrot); g.roof(0.3, 0.13, 0.02, 0, 0.27, 0.035, C.holzDunkel); }); }
+    // Leine für Krumes Zettel
+    tube(g, [at(-1.42, 3.2, UP + 1.95), [-2.5, UP + 1.83, -0.51], [-2.03, UP + 1.8, -1.27], [-1.56, UP + 1.83, -2.03], at(-2.8, 3.15, UP + 1.95)], 0.016, C.seil, { sides: 4 });
+    // Geländer der Wohnung
+    for (let i = 0; i <= 8; i++) { const a = -0.84 + i * 0.21; const [x, , z] = at(a, 3.36, 0); g.cyl(0.022, 0.022, 0.6, x, UP, z, C.stahl, { stuff: 'metall' }, 5); g.ball(0.06, x, UP + 0.62, z, i % 2 ? C.senf : C.garnrot, { stuff: 'stoff' }, 6); }
+    tube(g, Array.from({ length: 9 }, (_, i) => at(-0.84 + i * 0.21, 3.36, UP + 0.5)), 0.022, C.garnrot, { sides: 4 });
+    decke(g, 'maschen');
+    teppich(g);
+    for (const p of [UNTEN, OBEN]) lantern(g, ...p, true);
+    kerze(g, ...TISCHKERZE, 0.17, { r: 0.04 });
+    g.at(...STUMPF, 1.3 + Math.PI, () => { g.box(0.44, 0.04, 0.24, 0, -0.04, 0, C.holz, { stuff: 'holz' }); kerze(g, 0, 0, 0.02, 0.18, { r: 0.045 }); });
+    // Strickkorb neben dem Bett. Aus dem Rand wird etwas, sie sagt nur nicht, für wen.
+    g.at(-2.25, UP, 1.2, 0.4, () => {
+      turn(g, [[0.2, 0], [0.29, 0.26], [0.32, 0.28], [0.27, 0.27], [0.2, 0.12]], 0, 0, 0, C.holzHell, { seg: 10, stuff: 'stoff' });
+      for (const [x, z, c] of [[-0.1, 0.06, C.garnrot], [0.12, -0.05, C.senf], [0.02, 0.14, C.petrolHell]] as const) g.ball(0.14, x, 0.27, z, c, { stuff: 'stoff' }, 7);
+      for (const r of [-0.5, 0.35]) { g.cyl(0.012, 0.012, 0.5, r * 0.1, 0.26, 0, C.stahl, { rz: r, stuff: 'metall' }, 4); g.ball(0.03, r * 0.1 - Math.sin(r) * 0.27, 0.51 + Math.cos(r) * 0.26, 0, C.heide, {}, 5); }
+      tube(g, [[0.12, 0.3, 0.05], [0.33, 0.27, 0.1], [0.4, 0.02, 0.25], [0.7, 0.01, 0.3], [0.85, 0.01, 0.05]], 0.012, C.senf, { sides: 3 });
+    });
+  },
+};
+
 /** Krumes Zettel: mehlig, handgeschrieben, unten ein kleines Brot */
 function note(g: Geo, x: number, i: number): void {
   const y = x * x * 0.03;
   g.at(x, y, 0.03, 0, () => {
-    g.box(0.3, 0.36, 0.012, 0, -0.38, 0, 0xfbf5e6, { rz: Math.sin(i * 2.3) * 0.09, ...INNEN });
-    for (let k = 0; k < 3; k++) g.box(0.2 - ((k * 7 + i * 3) % 4) * 0.025, 0.018, 0.01, -0.01, -0.12 - k * 0.07, 0.008, C.tinte, INNEN);
-    g.ball(0.045, 0.05, -0.32, 0.008, 0xb9763a, { sx: 1.5, sz: 0.2, ...INNEN }, 6);
-    g.box(0.05, 0.1, 0.04, 0, -0.05, 0, C.holzHell, INNEN);
+    g.box(0.3, 0.36, 0.012, 0, -0.38, 0, 0xfbf5e6, { rz: Math.sin(i * 2.3) * 0.09 });
+    for (let k = 0; k < 3; k++) g.box(0.2 - ((k * 7 + i * 3) % 4) * 0.025, 0.018, 0.01, -0.01, -0.12 - k * 0.07, 0.008, C.tinte);
+    g.ball(0.045, 0.05, -0.32, 0.008, 0xb9763a, { sx: 1.5, sz: 0.2 }, 6);
+    g.box(0.05, 0.1, 0.04, 0, -0.05, 0, C.holzHell);
   });
 }

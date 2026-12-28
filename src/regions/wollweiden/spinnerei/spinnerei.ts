@@ -1,5 +1,7 @@
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
+import { kerze } from '../../einrichtung.ts';
+import type { Raum } from '../raum.ts';
 import { C, DRY, WARE, WOLLE, ball, band, button, hank, knit, lamp, model, motif, needle, pane, plate, rnd, skin, spool, strand, sag, stud, turn, type Masche, type Part, type Pattern, type Pose, type V3 } from './kit.ts';
 
 /*
@@ -42,21 +44,15 @@ const roofs = (g: Geo, layer: 'grund' | 'maschen'): void => {
 /* ----------------------------------------------------------------- Grundform */
 /** Umfang der Wollwolke über ihrer Höhe */
 const cloud = (t: number): number => Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5) * (1 - t * 0.72) * 1.05;
-const lamps3 = [-5.2, -2.6, 0] as const;
+const LAMPEN = [-5.2, -2.6, 0] as const;
 const shed = { x0: -12, x1: -7.1, z0: -3.2, z1: 1.6 };
 const VATS = [[-11, 0.3, WARE.band], [-9.45, -0.2, C.petrolHell], [-7.95, 0.3, C.senf]] as const;
 const base = (g: Geo): void => {
   // Sockel und Wände des Haupthauses
   g.box(X1 - X0 + 0.3, FLOOR, ZF - ZB + 0.3, (X0 + X1) / 2, 0, ZM, C.stein);
-  g.box(X1 - X0 - 0.3, 0.04, ZF - ZB - 0.12, (X0 + X1) / 2, FLOOR, ZM, C.holz, DRY);
   g.box(X1 - X0, EAVE - FLOOR, 0.25, (X0 + X1) / 2, FLOOR, ZB + 0.125, C.putz);
   g.box(0.25, EAVE - FLOOR, ZF - ZB - 0.02, X0 + 0.125, FLOOR, ZM, C.putz);
   g.box(X1 - X0, EAVE - 3.45, 0.25, (X0 + X1) / 2, 3.45, ZF - 0.125, C.putz);
-  g.box(X1 - X0 - 0.3, 0.2, ZF - ZB - 0.5, (X0 + X1) / 2, 3.3, ZM, C.balken, DRY);
-  // Innenhaut, warm beleuchtet
-  g.box(X1 - X0 - 0.5, 2.92, 0.04, (X0 + X1) / 2, 0.38, ZB + 0.27, C.putzInnen, { snow: 0, glow: 0.34 });
-  g.box(0.04, 2.92, ZF - ZB - 0.5, X0 + 0.27, 0.38, ZM, C.putzInnen, { snow: 0, glow: 0.24 });
-  g.box(0.04, 2.92, ZF - ZB - 0.5, X1 - 0.02, 0.38, ZM, C.putzInnen, { snow: 0, glow: 0.24 });
   // Rahmen der offenen Front
   g.box(X1 - X0 + 0.04, 0.3, 0.36, (X0 + X1) / 2 - 0.05, 3.2, ZF - 0.06, C.balken);
   for (const x of [X0 + 0.14, -3.95, X1 - 0.16]) g.box(0.3, 3.2 - FLOOR, 0.34, x, FLOOR, ZF - 0.08, C.balken);
@@ -64,7 +60,9 @@ const base = (g: Geo): void => {
   g.box(3.6, 0.17, 0.8, -2.3, 0, ZF + 0.5, C.stein);
   g.roof(X1 - X0, RIDGE - EAVE, ZF - ZB, (X0 + X1) / 2, EAVE, ZM, C.putz, DRY);
   // Turm
-  g.box(T1 - T0 + 0.3, 0.5, TF - TB + 0.3, TX, 0, (TF + TB) / 2, C.stein);
+  // Zur Stube hin endet der Sockel an der Wand, sonst stünde er drinnen über den Dielen.
+  g.box(T1 - T0 + 0.15, 0.5, TF - TB + 0.3, TX + 0.075, 0, (TF + TB) / 2, C.stein);
+  g.box(0.15, 0.5, TF + 0.15 - ZF - 0.15, T0 - 0.075, 0, (TF + ZF + 0.3) / 2, C.stein);
   g.box(T1 - T0, TW - 0.5, TF - TB, TX, 0.5, (TF + TB) / 2, C.petrol);
   g.at(TX, TW, (TF + TB) / 2, Math.PI / 2, () => g.roof(TF - TB, TP - TW, T1 - T0, 0, 0, 0, C.petrol, DRY));
   for (const x of [T0 + 0.12, T1 - 0.12]) for (const z of [TB, TF]) g.box(0.3, TW - 0.5, 0.18, x, 0.5, z, C.creme, DRY);
@@ -123,70 +121,125 @@ const base = (g: Geo): void => {
 };
 
 /* --------------------------------------------------------------- Einrichtung */
+/** Garn und Knäuel: matter Faden statt Lack */
+const WOLLIG = { stuff: 'stoff' } as const;
+/** Knopftisch im Raum, darauf die Kerze */
+const TISCH = [-5.6, FLOOR + 0.04, 0.6, 0.12] as const, KERZE = [-0.42, -0.2] as const;
 const loom = (g: Geo): void => {
   for (const x of [-1, 1]) {
-    for (const z of [-0.75, 0.75]) g.box(0.13, z > 0 ? 1.15 : 2.1, 0.13, x, 0, z, C.holz, DRY);
-    for (const y of [0.35, 1.0]) g.box(0.11, 0.12, 1.5, x, y, 0, C.holzHell, DRY);
-    g.box(0.11, 0.12, 1.1, x, 2.0, -0.25, C.holzHell, DRY);
+    for (const z of [-0.75, 0.75]) g.box(0.13, z > 0 ? 1.15 : 2.1, 0.13, x, 0, z, C.holz);
+    for (const y of [0.35, 1.0]) g.box(0.11, 0.12, 1.5, x, y, 0, C.holzHell);
+    g.box(0.11, 0.12, 1.1, x, 2.0, -0.25, C.holzHell);
   }
-  g.box(2.2, 0.13, 0.13, 0, 2.02, -0.75, C.holz, DRY);
-  g.cyl(0.13, 0.13, 1.95, 0, -0.03, 0.75, C.creme, { rz: Math.PI / 2, snow: 0 }, 12);
-  g.cyl(0.17, 0.17, 1.95, 0, 0.12, -0.8, WARE.band, { rz: Math.PI / 2, snow: 0 }, 12);
+  g.box(2.2, 0.13, 0.13, 0, 2.02, -0.75, C.holz);
+  g.cyl(0.13, 0.13, 1.95, 0, -0.03, 0.75, C.creme, { rz: Math.PI / 2 }, 12);
+  g.cyl(0.17, 0.17, 1.95, 0, 0.12, -0.8, WARE.band, { rz: Math.PI / 2 }, 12);
   // Tuch mit Schafen, die Kette läuft dahinter weiter
   const w = 1.6, cloth = motif(SHEEP.slice(4, 16), { w: C.creme, k: C.dunkel, z: C.senf }, C.petrol);
   const at = (u: number, v: number): V3 => (v < 0.4 ? [(u - 0.5) * w, 0.35 + v * 1.9, 0.9] : [(u - 0.5) * w, 1.11, 0.9 - ((v - 0.4) / 0.6) * 0.75]);
-  knit(g, 22, 15, at, (c, r) => cloth(c, r - 2), 'grund', DRY);
-  for (let i = 0; i < 20; i++) g.beam([-0.76 + i * 0.08, 1.11, 0.16], [-0.76 + i * 0.08, 1.1, -0.8], 0.009, i % 5 ? C.creme : WARE.band, DRY);
-  for (const [i, z] of [[0, -0.3], [1, -0.45]] as const) { for (const y of [0.72, 1.45]) g.box(1.7, 0.05, 0.05, 0, y + i * 0.08, z, C.holzHell, DRY); for (const x of [-0.6, 0.6]) g.beam([x, 1.5 + i * 0.08, z], [x, 2.05, z], 0.012, C.creme, DRY); }
-  g.box(1.5, 0.08, 0.34, 0, 0.55, 1.45, C.holzHell, DRY);
-  for (const x of [-0.6, 0.6]) g.box(0.08, 0.55, 0.3, x, 0, 1.45, C.holz, DRY);
+  knit(g, 22, 15, at, (c, r) => cloth(c, r - 2), 'grund', { stuff: 'stoff' });
+  for (let i = 0; i < 20; i++) g.box(0.016, 0.016, 0.96, -0.76 + i * 0.08, 1.095, -0.32, i % 5 ? C.creme : WARE.band);
+  for (const [i, z] of [[0, -0.3], [1, -0.45]] as const) { for (const y of [0.72, 1.45]) g.box(1.7, 0.05, 0.05, 0, y + i * 0.08, z, C.holzHell); for (const x of [-0.6, 0.6]) g.beam([x, 1.5 + i * 0.08, z], [x, 2.05, z], 0.012, C.creme); }
+};
+/** Bank am Webstuhl. Hier sitzt Masche. */
+const webbank = (g: Geo): void => {
+  g.box(1.5, 0.08, 0.34, 0, 0.55, 1.45, C.holzHell);
+  for (const x of [-0.6, 0.6]) g.box(0.08, 0.55, 0.3, x, 0, 1.45, C.holz);
 };
 /** Haspel: Kreuz mit aufgewickeltem Strang */
 const reel = (g: Geo): void => {
-  for (let i = 0; i < 3; i++) g.box(0.8, 0.07, 0.1, 0, 0, 0, C.holz, { ry: i * 1.05, snow: 0 });
-  g.cyl(0.045, 0.06, 1.7, 0, 0, 0, C.holz, DRY, 8);
-  for (let i = 0; i < 6; i++) { const a = i * 1.047; g.beam([0, 1.5, 0], [Math.cos(a) * 0.62, 1.2, Math.sin(a) * 0.62], 0.025, C.holzHell, DRY); g.cyl(0.025, 0.025, 0.5, Math.cos(a) * 0.62, 0.95, Math.sin(a) * 0.62, C.holzHell, DRY, 6); }
-  for (let i = 0; i < 4; i++) band(g, 0.64, 0.045, 0, 1.08 + i * 0.075, 0, i % 2 ? C.himmel : C.petrolHell, { snow: 0, seg: 6, ry: Math.PI / 6 });
+  for (let i = 0; i < 3; i++) g.box(0.8, 0.07, 0.1, 0, 0, 0, C.holz, { ry: i * 1.05 });
+  g.cyl(0.045, 0.06, 1.7, 0, 0, 0, C.holz, {}, 8);
+  for (let i = 0; i < 6; i++) { const a = i * 1.047; g.beam([0, 1.5, 0], [Math.cos(a) * 0.62, 1.2, Math.sin(a) * 0.62], 0.025, C.holzHell); g.cyl(0.025, 0.025, 0.5, Math.cos(a) * 0.62, 0.95, Math.sin(a) * 0.62, C.holzHell, {}, 6); }
+  for (let i = 0; i < 4; i++) band(g, 0.64, 0.045, 0, 1.08 + i * 0.075, 0, i % 2 ? C.himmel : C.petrolHell, { stuff: 'stoff', seg: 6, ry: Math.PI / 6 });
+};
+/** Läufer aus Resten: Zwei rechts, zwei links, und am Rand der rote Faden */
+const läufer = (g: Geo, layer: 'grund' | 'maschen'): void => knit(g, 16, 9, (u, v) => [-4.25 + u * 2.5, FLOOR + 0.05, 1.75 - v * 1.35], (c, r) => (c === 0 || c === 15 ? WARE.band : r === 0 || r === 8 ? C.creme : (c - 1) % 4 < 2 ? C.petrol : C.senf), layer, { stuff: 'stoff', lift: 0.016 });
+/** Haut und Sitze */
+const room = (g: Geo): void => {
+  const m = (X0 + X1) / 2, putz = { stuff: 'putz' } as const, latten = { stuff: 'latten' } as const, holz = { stuff: 'holz' } as const, h = 3.3 - FLOOR, d = ZF - ZB - 0.5, W0 = X0 + 0.27, W1 = X1 - 0.02;
+  g.box(X1 - X0 - 0.27, 0.04, ZF - ZB - 0.12, m + 0.115, FLOOR, ZM, C.holz, { stuff: 'bretter' });
+  g.box(X1 - X0 - 0.27, 0.2, d, m + 0.115, 3.3, ZM, C.balken, { stuff: 'bretter' });
+  g.box(X1 - X0 - 0.27, h, 0.04, m + 0.115, FLOOR, ZB + 0.27, C.putzInnen, putz);
+  for (const x of [W0, W1]) g.box(0.04, h, d, x, FLOOR, ZM, C.putzInnen, putz);
+  // Verkleidung in Maschenblau, oben mit Leiste
+  g.box(X1 - X0 - 0.3, 1, 0.03, m + 0.1, FLOOR + 0.04, ZB + 0.3, 0x6f9a9c, latten);
+  for (const [x, s] of [[W0, 1], [W1, -1]] as const) { g.box(0.03, 1, d, x + s * 0.03, FLOOR + 0.04, ZM, 0x6f9a9c, latten); g.box(0.07, 0.06, d, x + s * 0.045, FLOOR + 1.04, ZM, C.holz, holz); }
+  g.box(X1 - X0 - 0.3, 0.06, 0.07, m + 0.1, FLOOR + 1.04, ZB + 0.315, C.holz, holz);
+  // Deckenbalken
+  for (const x of [-5.2, -3.4, -1.6]) g.box(0.16, 0.14, d, x + 0.45, 3.17, ZM, 0x7d5638, holz);
+  g.stuff = 'holz';
+  g.at(-0.95, FLOOR + 0.04, -1.5, -0.3, () => webbank(g));
+  g.stuff = 'lack';
+  g.at(...TISCH, () => { for (const [x, z] of [[-0.95, 0.35], [0.7, 0.85]] as const) { g.cyl(0.24, 0.24, 0.09, x, 0.42, z, C.ziegel, { stuff: 'stoff' }, 14); g.cyl(0.06, 0.16, 0.42, x, 0, z, C.holz, holz, 8); } });
+  läufer(g, 'grund');
 };
 const interior = (g: Geo): void => {
-  for (let i = 0; i < 15; i++) g.box(0.025, 0.012, ZF - ZB - 0.7, X0 + 0.7 + i * 0.5, FLOOR + 0.035, ZM, C.balken, DRY);
   // Spulenwand
-  for (let y = 0; y < 5; y++) g.box(3.5, 0.06, 0.4, -4.75, 0.75 + y * 0.56, ZB + 0.5, C.holz, DRY);
-  for (const x of [-6.5, -4.75, -3]) g.box(0.07, 2.35, 0.4, x, 0.75, ZB + 0.5, C.holz, DRY);
+  g.stuff = 'holz';
+  for (let y = 0; y < 5; y++) g.box(3.5, 0.06, 0.4, -4.75, 0.75 + y * 0.56, ZB + 0.5, C.holz);
+  for (const x of [-6.5, -4.75, -3]) g.box(0.07, 2.35, 0.4, x, 0.75, ZB + 0.5, C.holz);
   for (let y = 0; y < 4; y++) for (let i = 0; i < 9; i++) {
     if (rnd(i, y) < 0.09) continue;
     const c = WOLLE[Math.floor(i / 1.2 + y * 3) % WOLLE.length]!, x = -6.24 + i * 0.37 + (i > 4 ? 0.05 : 0);
-    if (rnd(y, i) < 0.24) ball(g, 0.15, x, 0.96 + y * 0.56, ZB + 0.5, c, 3, DRY);
-    else spool(g, 0.15, 0.36, x, 0.81 + y * 0.56, ZB + 0.5, c, { seg: 7, snow: 0 });
+    if (rnd(y, i) < 0.24) ball(g, 0.15, x, 0.96 + y * 0.56, ZB + 0.5, c, 1, WOLLIG);
+    else spool(g, 0.15, 0.36, x, 0.81 + y * 0.56, ZB + 0.5, c, { ...WOLLIG, seg: 6 });
   }
+  g.stuff = 'holz';
   g.at(-0.95, FLOOR + 0.04, -1.5, -0.3, () => loom(g));
   g.at(-3.35, FLOOR + 0.04, -0.6, 0.2, () => reel(g));
+  g.stuff = 'lack';
   // Tisch mit Zwirns Abendessen: zugedeckt, kalt
-  g.at(-5.6, FLOOR + 0.04, 0.6, 0.12, () => {
-    button(g, 0.72, 0.1, 0, 0.72, 0, C.petrolHell, { snow: 0, thread: C.creme });
-    spool(g, 0.34, 0.72, 0, 0, 0, C.creme, { seg: 12, snow: 0 });
-    turn(g, [[0.12, 0.83], [0.3, 0.88], [0.3, 0.9], [0, 0.86]], 0.1, 0, 0.12, C.creme, { snow: 0, seg: 14 });
-    turn(g, [[0.25, 0.9], [0.24, 1.0], [0.14, 1.1], [0, 1.13]], 0.1, 0, 0.12, C.stahl, { snow: 0, seg: 14 });
-    g.ball(0.04, 0.1, 1.16, 0.12, C.ziegel, DRY, 7);
-    g.box(0.03, 0.012, 0.3, 0.5, 0.83, 0.1, C.stahl, { snow: 0, ry: 0.1 });
-    g.cyl(0.07, 0.06, 0.15, -0.36, 0.82, 0.2, C.senf, DRY, 9);
-    for (const [x, z] of [[-0.95, 0.35], [0.7, 0.85]] as const) { g.cyl(0.24, 0.24, 0.09, x, 0.42, z, C.ziegel, DRY, 14); g.cyl(0.06, 0.16, 0.42, x, 0, z, C.holz, DRY, 8); }
+  g.at(...TISCH, () => {
+    button(g, 0.72, 0.1, 0, 0.72, 0, C.petrolHell, { thread: C.creme });
+    spool(g, 0.34, 0.72, 0, 0, 0, C.creme, { seg: 12 });
+    turn(g, [[0.12, 0.83], [0.3, 0.88], [0.3, 0.9], [0, 0.86]], 0.1, 0, 0.12, C.creme, { seg: 14 });
+    turn(g, [[0.25, 0.9], [0.24, 1.0], [0.14, 1.1], [0, 1.13]], 0.1, 0, 0.12, C.stahl, { seg: 14 });
+    g.ball(0.04, 0.1, 1.16, 0.12, C.ziegel, {}, 7);
+    g.box(0.03, 0.012, 0.3, 0.5, 0.83, 0.1, C.stahl, { ry: 0.1 });
+    g.cyl(0.07, 0.06, 0.15, -0.36, 0.82, 0.2, C.senf, {}, 9);
+    kerze(g, KERZE[0], 0.82, KERZE[1], 0.17, { r: 0.04 });
   });
   // Ofen
-  g.cyl(0.42, 0.46, 1.15, 0.35, FLOOR + 0.12, -3.35, C.eisen, DRY, 14);
-  g.cyl(0.13, 0.13, 1.8, 0.35, 1.6, -3.35, C.eisen, DRY, 10);
-  g.box(0.36, 0.3, 0.05, 0.2, 0.85, -2.94, 0xff7a2a, { snow: 0, glow: -1.6, ry: -0.35 });
-  turn(g, [[0.16, 1.62], [0.2, 1.72], [0.15, 1.88], [0, 1.92]], 0.42, 0, -3.2, C.ziegel, { snow: 0, seg: 12 });
+  g.cyl(0.42, 0.46, 1.15, 0.35, FLOOR + 0.12, -3.35, C.eisen, { stuff: 'metall' }, 14);
+  g.cyl(0.13, 0.13, 1.8, 0.35, 1.6, -3.35, C.eisen, { stuff: 'metall' }, 10);
+  g.box(0.36, 0.3, 0.05, 0.2, 0.85, -2.94, 0xff7a2a, { glow: -1.6, ry: -0.35 });
+  turn(g, [[0.16, 1.62], [0.2, 1.72], [0.15, 1.88], [0, 1.92]], 0.42, 0, -3.2, C.ziegel, { seg: 12 });
   // Uhr, die Reihen zählt: zwei rechts, zwei links
-  g.cyl(0.36, 0.36, 0.08, 0.2, 2.62, ZB + 0.34, C.creme, { rx: Math.PI / 2, snow: 0 }, 20);
-  g.at(0.2, 2.66, ZB + 0.38, 0, () => { band(g, 0.37, 0.04, 0, 0, 0, C.holz, { rx: Math.PI / 2, snow: 0 }); for (let i = 0; i < 12; i++) g.box(0.03, 0.09, 0.02, Math.sin(i * 0.5236) * 0.28, Math.cos(i * 0.5236) * 0.28 - 0.045, 0.01, i % 4 < 2 ? WARE.band : C.petrol, { snow: 0, rz: -i * 0.5236 }); needle(g, [0, 0, 0.03], [0.12, 0.17, 0.03], 0.013, C.stahl, C.dunkel, DRY); needle(g, [0, 0, 0.04], [-0.05, -0.12, 0.04], 0.013, C.stahl, C.dunkel, DRY); });
+  g.cyl(0.36, 0.36, 0.08, 0.2, 2.62, ZB + 0.34, C.creme, { rx: Math.PI / 2 }, 20);
+  g.at(0.2, 2.66, ZB + 0.38, 0, () => { band(g, 0.37, 0.04, 0, 0, 0, C.holz, { rx: Math.PI / 2 }); for (let i = 0; i < 12; i++) g.box(0.03, 0.09, 0.02, Math.sin(i * 0.5236) * 0.28, Math.cos(i * 0.5236) * 0.28 - 0.045, 0.01, i % 4 < 2 ? WARE.band : C.petrol, { rz: -i * 0.5236 }); needle(g, [0, 0, 0.03], [0.12, 0.17, 0.03], 0.013, C.stahl, C.dunkel); needle(g, [0, 0, 0.04], [-0.05, -0.12, 0.04], 0.013, C.stahl, C.dunkel); });
+  läufer(g, 'maschen');
+  // Holz für den Ofen; der Faden, der unter den Tisch gerollt ist
+  for (let i = 0; i < 5; i++) g.cyl(0.07, 0.07, 0.5, -0.62 + (i % 3) * 0.15 + (i > 2 ? 0.075 : 0), FLOOR - 0.14 + (i > 2 ? 0.125 : 0), -3.45, i % 2 ? C.holzHell : C.holz, { rx: Math.PI / 2, stuff: 'holz' }, 6);
+  strand(g, [[-2.5, FLOOR + 0.44, 1.45], [-2.62, FLOOR + 0.1, 1.66], [-3.4, FLOOR + 0.075, 1.8], [-4.4, FLOOR + 0.06, 1.35], [-5.1, FLOOR + 0.05, 1.5], [-5.75, FLOOR + 0.05, 1.25]], 0.017, WARE.band, { n: 20, seg: 3 });
+  ball(g, 0.11, -5.78, FLOOR + 0.15, 1.22, WARE.band, 1, WOLLIG);
+  // Musterschal am Haken: rechts angefangen, links aufgehört
+  knit(g, 5, 16, (u, v) => [X1 - 0.085, FLOOR + 0.75 + v * 1.5, 0.93 + u * 0.42], (_c, r) => (r % 4 < 2 ? WARE.band : C.creme), 'grund', { stuff: 'stoff' });
+  for (let i = 0; i < 5; i++) g.box(0.012, 0.13, 0.02, X1 - 0.085, FLOOR + 0.63, 1.31 - i * 0.084, i % 2 ? C.creme : WARE.band);
+  g.box(0.06, 0.05, 0.5, X1 - 0.08, FLOOR + 2.24, 1.14, C.balken);
   // Körbe voller Wolle
   for (const [x, z, k] of [[-2.35, 1.15, 0], [-6.15, -1.9, 3], [0.35, 0.6, 5]] as const) {
-    turn(g, [[0.3, 0], [0.42, 0.42], [0.45, 0.47], [0.38, 0.42], [0.28, 0.1]], x, FLOOR + 0.04, z, C.holzHell, { seg: 14, snow: 0 });
-    for (let i = 0; i < 3; i++) ball(g, 0.22, x + Math.cos(i * 2.1) * 0.17, 0.86 + i * 0.05, z + Math.sin(i * 2.1) * 0.17, WOLLE[(i + k) % 8]!, 3, DRY);
+    turn(g, [[0.3, 0], [0.42, 0.42], [0.45, 0.47], [0.38, 0.42], [0.28, 0.1]], x, FLOOR + 0.04, z, C.holzHell, { seg: 12, stuff: 'bretter' });
+    for (let i = 0; i < 3; i++) ball(g, 0.22, x + Math.cos(i * 2.1) * 0.17, 0.86 + i * 0.05, z + Math.sin(i * 2.1) * 0.17, WOLLE[(i + k) % 8]!, 2, WOLLIG);
   }
-  for (const x of lamps3) { g.beam([x, 3.3, -0.4], [x, 2.92, -0.4], 0.018, C.dunkel, DRY); turn(g, [[0.3, 2.68], [0.12, 2.92], [0, 2.93]], x, 0, -0.4, C.petrol, { seg: 12, snow: 0 }); turn(g, [[0, 2.93], [0.12, 2.915], [0.29, 2.68]], x, -0.01, -0.4, C.creme, { seg: 12, snow: 0 }); g.ball(0.1, x, 2.7, -0.4, C.warm, { snow: 0, glow: 3 }, 9); }
+  for (const x of LAMPEN) { g.beam([x, 3.3, -0.4], [x, 2.92, -0.4], 0.018, C.dunkel); turn(g, [[0.3, 2.68], [0.12, 2.92], [0, 2.93]], x, 0, -0.4, C.petrol, { seg: 12 }); turn(g, [[0, 2.93], [0.12, 2.915], [0.29, 2.68]], x, -0.01, -0.4, C.creme, { seg: 12 }); g.ball(0.1, x, 2.7, -0.4, C.warm, { glow: 3, stuff: 'birne' }, 9); }
 };
+
+const KERZE_AT: V3 = [TISCH[0] + KERZE[0] * Math.cos(TISCH[3]) + KERZE[1] * Math.sin(TISCH[3]), TISCH[1] + 1.12, TISCH[2] - KERZE[0] * Math.sin(TISCH[3]) + KERZE[1] * Math.cos(TISCH[3])];
+/** Die große offene Stube. Der Webstuhl steht zwischen Ofen und Front, sein Schatten liegt abends auf den Dielen. */
+export const stube: Raum = {
+  plan: [{
+    box: { x0: X0 + 0.29, x1: X1 - 0.04, y0: FLOOR + 0.04, y1: 3.3, z0: ZB + 0.29, z1: ZF - 0.1 },
+    lights: [
+      { kind: 'fenster', at: [(X0 + X1) / 2, 1.8, ZF - 0.1], size: [7.4, 2.8], ry: Math.PI, power: 0.8 },
+      ...LAMPEN.map((x) => ({ kind: 'lampe', at: [x, 2.64, -0.4] }) as const),
+      { kind: 'ofen', at: [0.06, 1.02, -2.72] },
+      { kind: 'kerze', at: KERZE_AT },
+    ],
+  }],
+  fest: room, nah: interior, bewegt: ['lade'],
+};
+
 const trim = (g: Geo): void => {
   // Fransen an Giebel und Turm
   for (let i = 0; i < 25; i++) { const p = mainRoof(0, (i + 0.5) / 25); g.beam([p[0], p[1] - 0.12, p[2]], [p[0] - 0.05, p[1] - 0.52 - rnd(i) * 0.1, p[2]], 0.035, i % 3 ? C.creme : C.senf, { snow: 0.2 }); }
@@ -294,13 +347,13 @@ const windows = [
   pane(T1 + 0.02, 6.2, -0.6, Math.PI / 2, 1.0, 1.1, KIND.pflanze), pane(T1 + 0.02, 6.2, 1.7, Math.PI / 2, 0.9, 1.1, KIND.regal),
   ...[-5, -1].map((x) => pane(x, 4.6, ZB - 0.02, Math.PI, 0.95, 1, KIND.pflanze)), pane(-1, 1.9, ZB - 0.02, Math.PI, 1, 1.1, KIND.regal), pane(TX, 2.4, TB - 0.02, Math.PI, 1.1, 1.2, KIND.regal), pane(TX, 6.4, TB - 0.02, Math.PI, 1.1, 1.2, KIND.pflanze),
 ];
-/** Nahdetails in Portionen, die je für sich aufgebaut werden. `inside` sieht man nur durch die offene Front. */
-export const portions: readonly { readonly draw: (g: Geo) => void; readonly inside?: true }[] = [{ draw: (g) => roofs(g, 'maschen') }, { draw: interior, inside: true }, { draw: trim }];
+/** Nahdetails in Portionen, die je für sich aufgebaut werden */
+export const portions: readonly ((g: Geo) => void)[] = [(g) => roofs(g, 'maschen'), trim];
 export const spinnerei = model({
   name: 'spinnerei',
   area: { x0: -12.5, x1: 9.7, z0: -5.3, z1: 5, top: 13.9 },
-  base, detail: (g) => { for (const p of portions) p.draw(g); }, parts, pose, windows,
-  lamps: [...lamps3.map((x) => lamp(x, 2.6, -0.6, 3.6, 0.8)), lamp(-2.6, 2, 3.6, 6, 0.6), lamp(TX, 3, 5, 6, 0.65), lamp(-9.4, 2.4, 1.2, 4.2, 0.6), lamp(T1 + 1.4, 3, -0.6, 4.4, 0.6)],
+  base, parts, pose, windows,
+  lamps: [lamp(-2.6, 2, 3.6, 6, 0.6), lamp(TX, 3, 5, 6, 0.65), lamp(-9.4, 2.4, 1.2, 4.2, 0.6), lamp(T1 + 1.4, 3, -0.6, 4.4, 0.6)],
   smokes: [[-0.4, 11.4, -2.9], [-9.45, 1.3, -0.2]],
   signs: [
     plate('Spinnerei Masche', -5.4 + 0.55, 3.87, ZF + 0.12, 0, 3.4, 0.56, { bg: '#2c5a63', fg: '#f6e9c8', px: 128, lamp: 2.2 }),

@@ -1,10 +1,10 @@
 import { mixed, seldom } from '../../../audio/kinds.ts';
-import { hours } from '../../../audio/sources.ts';
+import type { World } from '../../../sim/world.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
-import { LAGE, MITTE } from './index.ts';
+import { LAGE, MITTE, nachts } from './index.ts';
 
-const awake = hours(6.8, 19.8);
+const awake = (w: World): number => 1 - nachts(w.hour);
 /** Schafweide: Die Kleinen rufen hoch, Kloß ruft tief. */
 export const sound: SoundPlan = {
   kinds: {
@@ -16,6 +16,6 @@ export const sound: SoundPlan = {
     { id: 'schafweide/herde', kind: 'herde', at: spot({ x: MITTE[0], z: MITTE[1], ry: 0 }, 0, 1, 2), near: 13, reach: 62, level: awake },
     { id: 'schafweide/hund', kind: 'fussel', at: spot(LAGE.hundehütte, 0, 0.5, 0.6), near: 8, reach: 55, level: awake },
     { id: 'schafweide/tränke', kind: 'tränke', at: spot(LAGE.tränke, 0, 0.5, 0), near: 6, reach: 34 },
-    { id: 'schafweide/wagen', kind: 'öfchen', at: spot(LAGE.wagen, 0, 1.4, 0), near: 6, reach: 34, level: hours(17, 7) },
+    { id: 'schafweide/wagen', kind: 'öfchen', at: spot(LAGE.wagen, 0, 1.4, 0), near: 6, reach: 34 },
   ],
 };

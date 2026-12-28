@@ -10,8 +10,6 @@ export const C = {
 } as const;
 /** Trocken: hier bleibt kein Schnee liegen. */
 export const DRY: Opt = { snow: 0 };
-/** Innenraum: trocken und abends von eigenen Lampen hell. */
-export const INNEN: Opt = { snow: 0, glow: 0.22 };
 export const TAU = Math.PI * 2;
 
 export type P2 = readonly [r: number, y: number];
@@ -78,17 +76,19 @@ export function turn(g: Geo, prof: readonly P2[], x: number, y: number, z: numbe
   }
   s.into(g, color, o, x, y, z);
 }
-/** Wand als Drehkörper mit offener Front: außen, innen und die beiden Schnittflächen. `open` ist der halbe Öffnungswinkel. */
-export function shell(g: Geo, prof: readonly P2[], thick: number, open: number, colors: { out: number; in: number; cut: number }, o: TurnOpt = {}, inside: Opt = INNEN): void {
+/** Innenhaut zu `shell`, gehört in den Raum. */
+export const lining = (g: Geo, prof: readonly P2[], thick: number, open: number, color: number, o: TurnOpt = {}): void =>
+  turn(g, prof.map(([r, y]) => [r - thick, y] as const).reverse(), 0, 0, 0, color, { seg: 20, soft: true, stuff: 'putz', ...o, from: open, to: TAU - open });
+/** Wand als Drehkörper mit offener Front: Außenhaut und die beiden Schnittflächen. `open` ist der halbe Öffnungswinkel. */
+export function shell(g: Geo, prof: readonly P2[], thick: number, open: number, colors: { out: number; cut: number }, o: TurnOpt = {}): void {
   const from = open, to = TAU - open, inner = prof.map(([r, y]) => [r - thick, y] as const);
   turn(g, prof, 0, 0, 0, colors.out, { ...o, from, to });
-  turn(g, [...inner].reverse(), 0, 0, 0, colors.in, { seg: o.seg ?? 20, soft: true, ...inside, from, to });
   const s = new Soup();
   for (const [a, side] of [[from, -1], [to, 1]] as const) for (let i = 0; i < prof.length - 1; i++) {
     const at = ([r, y]: P2): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
     s.flat([at(prof[i]!), at(inner[i]!), at(inner[i + 1]!), at(prof[i + 1]!)], [side * Math.cos(a), 0, -side * Math.sin(a)]);
   }
-  s.into(g, colors.cut, { snow: 0, glow: 0.12 });
+  s.into(g, colors.cut, DRY);
 }
 /** Waagrechte Scheibe; `down` zeigt sie von unten. */
 export const disc = (g: Geo, r: number, x: number, y: number, z: number, color: number, o: TurnOpt & { down?: boolean; inner?: number } = {}): void =>
@@ -194,7 +194,7 @@ export function pinwheel(g: Geo, o: Rad): void {
 /** Stehender Sack mit rotem Band, 1,05 hoch */
 export function sackUp(g: Geo, x: number, y: number, z: number, ry = 0, k = 1, near = false, o: Opt = { snow: 0.4 }): void {
   g.at(x, y, z, ry, () => {
-    turn(g, [[0.3, 0], [0.38, 0.1], [0.4, 0.34], [0.35, 0.6], [0.13, 0.78], [0.21, 0.96], [0, 0.9]], 0, 0, 0, C.mehl, { seg: 9, soft: true, sz: 0.86, ...o });
+    turn(g, [[0.3, 0], [0.38, 0.1], [0.4, 0.34], [0.35, 0.6], [0.13, 0.78], [0.21, 0.96], [0, 0.9]], 0, 0, 0, C.mehl, { seg: 9, soft: true, sz: 0.86, stuff: 'stoff', ...o });
     if (!near) return;
     turn(g, [[0.15, 0.74], [0.17, 0.78], [0.15, 0.82]], 0, 0, 0, C.rot, { seg: 9, soft: true, sz: 0.86, snow: 0 });
     g.beam([0.08, 0.78, 0.12], [0.2, 0.62, 0.3], 0.02, C.rot, DRY);
@@ -207,7 +207,7 @@ export function sackDown(g: Geo, x: number, y: number, z: number, ry = 0, near =
     sheet(g, 9, 5, (u, v) => {
       const a = u * TAU, b = (v - 0.5) * Math.PI, q = Math.max(0, Math.cos(b)) ** 0.5, c = Math.cos(a), s = Math.sin(a);
       return [Math.sign(c) * Math.abs(c) ** 0.55 * 0.5 * q, 0.22 + Math.sin(b) * 0.22, -Math.sign(s) * Math.abs(s) ** 0.55 * 0.31 * q];
-    }, C.mehl, o);
+    }, C.mehl, { stuff: 'stoff', ...o });
     for (const s of [-1, 1]) for (const e of near ? [-0.2, 0.2] : []) g.cone(0.09, 0.16, s * 0.52, 0.14, e, C.mehl, { rz: s * 1.1, ...o }, 5);
     if (near) g.box(0.5, 0.012, 0.1, 0, 0.436, 0, WARE.papier, DRY);
   });
@@ -215,7 +215,7 @@ export function sackDown(g: Geo, x: number, y: number, z: number, ry = 0, near =
 /** Laterne zum Hängen oder Stellen, 0,62 hoch. Leuchtet mit dem Stromnetz, `always` mit eigener Flamme. */
 export function lantern(g: Geo, x: number, y: number, z: number, near: boolean, always = false): void {
   if (!near) {
-    g.cyl(0.17, 0.17, 0.3, x, y + 0.08, z, 0xffcf8a, { snow: 0, glow: always ? -3.4 : 3.4 }, 6);
+    g.cyl(0.17, 0.17, 0.3, x, y + 0.08, z, 0xffcf8a, always ? { snow: 0, glow: -3.4 } : { snow: 0, glow: 3.4, stuff: 'birne' }, 6);
     g.cyl(0.05, 0.25, 0.16, x, y + 0.38, z, C.eisen, { snow: 0.6 }, 6);
     g.cyl(0.21, 0.21, 0.08, x, y, z, C.eisen, DRY, 6);
     return;
@@ -239,14 +239,14 @@ export function dust(g: Geo, r: number, x: number, y: number, z: number, o: Opt 
 /** Mühlstein mit Mahlfurchen auf der Oberseite */
 export function stone(g: Geo, r: number, h: number, y: number, near: boolean, hole = 0.2): void {
   if (!near) {
-    turn(g, [[r, 0], [r, h - 0.05], [r - 0.05, h], [hole, h], [hole, h - 0.15]], 0, y, 0, C.steinHell, { seg: 20, ...INNEN });
+    turn(g, [[r, 0], [r, h - 0.05], [r - 0.05, h], [hole, h], [hole, h - 0.15]], 0, y, 0, C.steinHell, { seg: 20, snow: 0, stuff: 'stein' });
     return;
   }
-  for (const [x, z, a] of circle(12, (r + hole) / 2)) g.box(0.05, 0.02, r - hole - 0.14, x, y + h - 0.004, z, C.stein, { ry: a + 0.35, ...INNEN });
-  turn(g, [[r + 0.02, h * 0.3], [r + 0.02, h * 0.48]], 0, y, 0, C.eisen, { seg: 20, ...INNEN });
+  for (const [x, z, a] of circle(12, (r + hole) / 2)) g.box(0.05, 0.02, r - hole - 0.14, x, y + h - 0.004, z, C.stein, { ry: a + 0.35, snow: 0 });
+  turn(g, [[r + 0.02, h * 0.3], [r + 0.02, h * 0.48]], 0, y, 0, C.eisen, { seg: 20, snow: 0, stuff: 'metall' });
 }
 /** Stirnrad mit Holzzähnen, liegt in der xz-Ebene */
-export function cog(g: Geo, r: number, n: number, h: number, x: number, y: number, z: number, color: number, o: Opt = INNEN): void {
+export function cog(g: Geo, r: number, n: number, h: number, x: number, y: number, z: number, color: number, o: Opt = { snow: 0, stuff: 'holz' }): void {
   turn(g, [[0, 0], [r, 0], [r, h], [0, h]], x, y, z, color, { seg: 16, ...o });
   for (const [dx, dz, a] of circle(n, r + 0.06)) g.box(0.1, h * 0.8, 0.16, x + dx, y + h * 0.1, z + dz, C.holzHell, { ry: a, ...o });
 }

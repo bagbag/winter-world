@@ -5,7 +5,7 @@ import { LAP, bank, garnleine, schalstapel, waescheleine } from './deich.ts';
 import { layScarf, type Scarf } from './schal.ts';
 import { spinnerei } from './spinnerei.ts';
 
-export { portions } from './spinnerei.ts';
+export { portions, stube } from './spinnerei.ts';
 export { spinnerei };
 
 export type { Masche } from './kit.ts';
