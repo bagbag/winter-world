@@ -61,6 +61,8 @@ export type Eye = { x: number; y: number; z: number; heading: number; pitch: num
   wer?: PersonId;
   /** Nächster Halt; here: Man steht dort. near: Zeit für die Ansage. */
   stop?: Stop;
+  /** Das letzte, schöne Bild vor dem Ende: Hier steht schon der Satz zum Schluss. */
+  abschied?: true;
   /** 0 frei … 1 dunkel. Springen darf ein Platz nur, solange er 1 meldet. */
   veil?: number;
   /**

@@ -73,7 +73,7 @@ test('Gondel: vom Tal ohne Sprung bis auf den Gipfel, dort steigt man aus', () =
   assert.ok(t > 15 && t < 120, `${t.toFixed(0)} s`);
   assert.ok(last!.after!.y > 36);
 });
-test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schluss', () => {
+test('Ballon: der Flug ruhig, nie im Boden, und nach einer guten Minute landet man', () => {
   const w = new World(), none = () => {};
   w.hour = 8.1;
   let top = 0;
@@ -81,6 +81,7 @@ test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schl
     top = Math.max(top, e.y);
     assert.ok(e.y > heightAt(e.x, e.z) + 1);
   });
-  assert.ok(top > 22 && t < 299);
+  assert.ok(top > 22 && t > 60 && t < 95, `${top} ${t}`);
+  w.hour = 17;
   assert.ok(angebot(w, 'fahrzeug:ballon')!.later);
 });

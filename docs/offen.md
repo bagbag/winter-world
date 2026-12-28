@@ -18,9 +18,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
-  1. Zug, Ballon, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Ballon, Gondel, Zug schauen und Postbus brauchen ein schönes Ende statt einer Textkarte.
+  1. Zug, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Gondel und Postbus brauchen ein schönes Ende statt einer Textkarte.
   2. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
-  3. Weiche: deutlicher zeigen, dass der Zug jetzt anders fährt. Danach Zug, Ballon, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alles einmal mit Ton.
+  3. Zug, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alle Plätze einmal mit Ton.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
 - Streichholzwald (Runde B, vom Nutzer entschieden): Ein Streichholz antippen, in drei Stufen. Erster Tipp: Es raucht, Löschke schnuppert. Zweiter: Es glüht, er rennt los. Dritter: Es brennt mit kleiner, fröhlicher Flamme, er löscht, „Pffft“, und setzt ihm eine Wollmütze auf. Wer aufhört, bei dem kühlt es von selbst ab. Ein Schneeball löscht auch. Es dürfen beliebig viele brennen, er löscht eins nach dem anderen. Das Feuer springt nie über. Dazu unter „Überraschungen“ die Kachel „Alle Streichhölzer an!“: Der ganze Wald leuchtet auf, und alle helfen löschen.

@@ -17,8 +17,8 @@ export type Bühne = {
   readonly leute: (figuren: readonly Folk[]) => void;
   /** Licht um den eigenen Platz in diesem Bild */
   readonly schein: (s: Schein) => void;
-  /** In diesem Bild steht man im Korb des Heißluftballons. */
-  readonly ballon: () => void;
+  /** In diesem Bild steht man im Korb des Heißluftballons. Mit `landung` sieht man ihn stattdessen von außen dort landen. */
+  readonly ballon: (landung?: Spot & { readonly kurs: number }) => void;
   /** Nummer des Zugs, dessen Lokführer in diesem Bild winkt */
   readonly winkt: (id: number) => void;
   /** Bittet die Welt um dasselbe wie ein Tipp von außen */

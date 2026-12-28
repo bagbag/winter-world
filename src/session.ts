@@ -849,6 +849,8 @@ export class Session implements ViewPort {
     this.set({ kind: 'frei' });
     if (!zurück && frei?.ort) this.select(frei.ort);
   }
+  /** Der Satz zum Ende dieser Fahrt ist gesagt. */
+  private verabschiedet = false;
   /** Blick vom Platz. Rückgabe: wie dunkel der Schleier davor ist, null: Der Platz ist zu Ende. */
   private ride(on: VehicleId | PlaceId): number | null {
     const { cab } = this, cam = this.rig.cam, tall = innerWidth / innerHeight < 0.8;
@@ -860,6 +862,7 @@ export class Session implements ViewPort {
     delete cab.frei;
     delete cab.knöpfe;
     delete cab.taste;
+    delete cab.abschied;
     delete cab.wer;
     delete cab.veil;
     delete cab.way;
@@ -874,6 +877,11 @@ export class Session implements ViewPort {
     const call = e.stop?.near ? e.stop.name : null;
     if (call && call !== this.called) this.emit({ kind: 'ansage', stop: call });
     this.called = call;
+    if (!e.abschied) this.verabschiedet = false;
+    else if (!this.verabschiedet && !e.veil) {
+      this.verabschiedet = true;
+      this.emit({ kind: 'abschied' });
+    }
     const a = e.heading + this.yaw, far = e.seated ? 10 : 12, dx = Math.sin(a) * far, dz = Math.cos(a) * far;
     // Der Wagen wiegt sich mit dem gefahrenen Weg, im Stand hält er still.
     const s = this.calm ? 0 : e.way ?? 0;

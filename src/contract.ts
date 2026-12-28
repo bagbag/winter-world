@@ -231,6 +231,8 @@ export type ViewEvent =
   | { readonly kind: 'stufe'; readonly stage: ZoomStage }
   /** Die Fahrt ist von selbst zu Ende. Gleich danach kommt „art“. */
   | { readonly kind: 'angekommen' }
+  /** Der Platz verabschiedet sich, das letzte Bild steht noch eine Weile. Der Satz zum Ende gehört hierher und nicht mehr zu „angekommen“. */
+  | { readonly kind: 'abschied' }
   /** Fotoapparat: worauf er scharf stellt, in Bildpunkten, und dass er ausgelöst hat */
   | { readonly kind: 'scharf'; readonly x: number; readonly y: number }
   | { readonly kind: 'ausgelöst' }

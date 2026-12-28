@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { TAU, makeRng, smooth } from '../core/math.ts';
+import { TAU, clamp, makeRng, smooth } from '../core/math.ts';
 import { HALF_X, HALF_Z, heightAt } from '../world/layout.ts';
 import { Events } from '../sim/events.ts';
+import { gehupt } from '../sim/antworten.ts';
 import type { World } from '../sim/world.ts';
 import { Geo } from './geo.ts';
 import type { Lamp } from './lightmap.ts';
@@ -12,6 +13,8 @@ import { COACH_GLSL, INTERIOR_U } from './interior.ts';
 const PUFFS = 420;
 const SPARKS = 2600;
 
+/** So lange faucht der Brenner nach einem Tipp, in Sekunden. */
+const FAUCHT = 1.7;
 /** Höhe der Korbkante des Heißluftballons */
 const KANTE = 0.85;
 /** Halbe Maße des Schneefelds um die Blickstelle. Zwischen den Kamerahöhen in WIDE wechselt Flocke für Flocke auf den ganzen Tisch, so springt beim Zoomen nichts. */
@@ -46,12 +49,16 @@ export class Sky {
   private aurora: THREE.Mesh;
   private auroraMat: THREE.ShaderMaterial;
   private balloon = new THREE.Group();
+  /** Schießt hoch, wenn jemand am Brenner zieht */
+  private flamme: THREE.Mesh;
   private hülle: THREE.Mesh;
   private gäste: THREE.Mesh;
   private aussen: THREE.Mesh;
   private innen: THREE.Mesh;
   /** Der Betrachter steht im Korb: Dann hält der Ballon still und schaut in Fahrtrichtung. */
   mitflug = false;
+  /** Wo er in diesem Bild landet, von außen gesehen: Wer mitgeflogen ist, kommt an, obwohl der Ballon seine Runde weiterfliegt. */
+  landung: { readonly x: number; readonly y: number; readonly z: number; readonly kurs: number } | null = null;
   private meteor: THREE.Mesh;
   private sparks: THREE.Points;
   private sparkPos = new Float32Array(SPARKS * 3);
@@ -156,6 +163,13 @@ export class Sky {
     for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) bg.beam([x, 0, z], [x * 1.9, 2.7 - KANTE, z * 1.9], 0.018, 0x3a2a1c);
     bg.cyl(0.14, 0.18, 0.3, 0, 1.6 - KANTE, 0, 0x8d8f96, { snow: 0 });
     bg.cone(0.13, 0.55, 0, 1.9 - KANTE, 0, 0xffa53c, { glow: -3, snow: 0 }, 7);
+    const fg = new Geo();
+    fg.snow = 0;
+    fg.cone(0.3, 1.5, 0, 0, 0, 0xff9a2e, { glow: -3 }, 9);
+    fg.cone(0.16, 1, 0, 0.02, 0, 0xfff0b0, { glow: -4 }, 9);
+    this.flamme = fg.mesh(matMoving);
+    this.flamme.position.y = 1.9;
+    this.balloon.add(this.flamme);
     // Wer mitfliegt, steht in einem richtigen Korb; von außen genügt der einfache.
     const korb = new Geo();
     korbInnen(korb);
@@ -249,19 +263,22 @@ export class Sky {
     this.auroraMat.uniforms.uA!.value = w.events.aurora;
     this.aurora.visible = w.events.aurora > 0.002;
 
-    const b = Events.balloon(w.hour);
+    const { landung } = this, b = landung ? { ...landung, on: 1, prall: 1 } : Events.balloon(w.hour), faucht = gehupt(w, 'fahrzeug:ballon');
     this.balloon.position.set(b.x, b.y, b.z);
     this.hülle.visible = b.prall > 0.01;
     this.hülle.scale.set(0.25 + 0.75 * b.prall, b.prall, 0.25 + 0.75 * b.prall);
-    if (this.mitflug) this.balloon.rotation.set(0, Events.kurs(w.hour), 0);
+    this.flamme.visible = !landung && faucht < FAUCHT;
+    if (this.flamme.visible) this.flamme.scale.set(1, Math.sin(clamp(faucht / FAUCHT) * Math.PI) ** 0.5 * (1 + 0.12 * Math.sin(w.time * 37)) + 0.01, 1);
+    if (this.mitflug || landung) this.balloon.rotation.set(0, landung?.kurs ?? Events.kurs(w.hour), 0);
     else {
       // Am Boden steht der Korb gerade und dreht sich nicht.
       const luft = smooth(0.1, 5, b.y - heightAt(b.x, b.z));
       this.balloon.rotation.set(Math.sin(w.time * 0.4) * 0.025 * luft, Events.kurs(w.hour) + Math.sin(w.time * 0.03) * 0.6 * luft, Math.cos(w.time * 0.33) * 0.025 * luft);
     }
-    this.innen.visible = this.mitflug;
-    this.aussen.visible = !this.mitflug;
-    this.gäste.visible = !this.mitflug && b.on > 0;
+    // Von nahem gesehen ist es immer der richtige Korb.
+    this.innen.visible = this.mitflug || !!landung;
+    this.aussen.visible = !this.innen.visible;
+    this.gäste.visible = !this.mitflug && !landung && b.on > 0;
 
     // Hinter dem Weihnachtsmann glitzert es, solange er fliegt.
     const { fahrt, lage: g } = w.weihnachtsmann, fliegt = fahrt && g.y > 3 && Math.hypot(g.x - this.spur.x, g.z - this.spur.z) > dt * 1.5;

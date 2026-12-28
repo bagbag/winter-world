@@ -65,6 +65,14 @@ const birnen = (g: Geo): void => {
   for (let i = 0; i < 12; i++) g.ball(0.04, 0.09, 1.52 + Math.cos((i / 12) * Math.PI * 2) * 0.37, Math.sin((i / 12) * Math.PI * 2) * 0.37, 0xffd58a, { glow: 1.6 }, 7);
 };
 
+/** Leuchtet hinter dem Bild auf, das man eben gewählt hat */
+const aufleuchten = (g: Geo): void => {
+  g.snow = 0;
+  g.cyl(0.5, 0.5, 0.02, 0, 1.52, 0, 0xffc85a, { rz: Math.PI / 2, glow: 2.6 }, 24);
+};
+/** So lange, in Sekunden */
+const LEUCHTET = 2.6;
+
 /** Lampen am Gleis: von wo bis wo hinter der Weiche, in welchem Abstand, wie weit neben der Mitte, wie viele nacheinander aufblitzen */
 const KETTE = { von: 3, bis: 34, je: 2.3, neben: 1.25, takte: 3 } as const;
 /** Die Lampen eines Wegs, beiderseits des Gleises; `takt` nimmt nur jede dritte. */
@@ -98,6 +106,10 @@ export function stellhebel(site: Site): { readonly vögel: readonly Beast[]; rea
     const o = site.part(birnen);
     o.position.set(X - 0.1, 0, Z + s * 0.52);
     return o;
+  }), hell = [1, -1].map((s) => {
+    const o = site.part(aufleuchten);
+    o.position.set(X - 0.13, 0, Z + s * 0.52);
+    return o;
   });
   stock.position.set(X, 0.22, Z);
   const lichter = (['lake', 'town'] as const).map((weg) => Array.from({ length: KETTE.takte }, (_, takt) => {
@@ -124,7 +136,14 @@ export function stellhebel(site: Site): { readonly vögel: readonly Beast[]; rea
       const lauf = Math.floor(t * 3.5) % KETTE.takte;
       lichter.forEach((l, i) => l.forEach(({ an, aus }, k) => { an.visible = i === zur && (calm || k !== lauf); aus.visible = !an.visible; }));
       stock.rotation.x = kipp;
-      licht.forEach((o, i) => void (o.visible = i ? lage > 0.5 : lage < -0.5));
+      const gewählt = lage > 0.5 ? 1 : lage < -0.5 ? 0 : -1, neu = nr && seit < LEUCHTET, puls = neu && !calm ? Math.abs(Math.sin(seit * 5)) * (1 - seit / LEUCHTET) : 0;
+      licht.forEach((o, i) => void (o.visible = i === gewählt));
+      hell.forEach((o, i) => {
+        o.visible = !!neu && i === gewählt;
+        // Wächst um die Bildmitte, nicht um den Fuß des Pfostens.
+        o.scale.set(1, 1 + 0.25 * puls, 1 + 0.25 * puls);
+        o.position.y = -1.52 * 0.25 * puls;
+      });
       // Der Knauf wippt einladend, solange noch niemand gestellt hat.
       if (!nr && !calm && frei(w)) stock.rotation.x += 0.07 * Math.sin(t * 5) * smooth(0.55, 0.8, Math.sin(t * 0.9));
       vögel.forEach((o, i) => {

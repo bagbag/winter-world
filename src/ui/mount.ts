@@ -24,7 +24,7 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
-  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
+  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Tipp irgendwohin. Es antwortet.']] as const;
@@ -58,7 +58,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /** Wohin der Fokus soll, sobald der Knopf davor verschwunden ist: auf „Zurück“ im Platz, danach auf den Eintrag oder „Spielen“. Sonst begänne die Tastatur wieder ganz vorn. */
   let fokus: 'platz' | BoardPicture | 'foto' | null = null;
   /** Bis dahin lockt „Spielen“: Die Fahrt ging von selbst zu Ende. */
-  let lockt = 0, angekommen = false;
+  let lockt = 0, angekommen = false, verabschiedet = false, wartet = false;
   /** Nur hier verdeckt die Tafel das Spiel nicht: Sie bleibt als schmale Spalte daneben offen. */
   const breit = matchMedia('(min-width: 68.75em) and (min-height: 31.3em)');
   /** Wann zuletzt etwas ausgewählt wurde oder geantwortet hat */
@@ -140,7 +140,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       }
       if (why) slips.say({ icon: 'warten', text: why, stays: true });
       else if (hour !== null && !staunen) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
-      else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 5 });
+      else if (gespielt && LOS[gespielt]) slips.say({ text: LOS[gespielt]!, sec: 5 }), wartet = gespielt === 'gleis';
     },
     reveal: () => {
       view.revealThings(4);
@@ -317,6 +317,10 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (e.kind === 'gewählt') choose(e.ref, e.also);
       else if (e.kind === 'gesehen') found(e.ref);
       else if (e.kind === 'angekommen') angekommen = true;
+      else if (e.kind === 'abschied') {
+        const satz = gespielt && ENDE[gespielt];
+        if (satz) verabschiedet = true, slips.say({ text: satz, sec: 7 });
+      }
       else if (e.kind === 'scharf') photo.zeige(e.x, e.y);
       else if (e.kind === 'art') {
         if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, (acted = performance.now()) + 8000);
@@ -326,10 +330,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
         if (e.mode.kind !== 'mitfahren' && e.mode.kind !== 'foto') [gespielt, fokus] = [null, gespielt];
         rat.neu();
         if (eben === 'foto' && e.mode.kind !== 'foto') slips.clear();
+        const gesagt = verabschiedet;
+        verabschiedet = false;
         if (angekommen) {
           angekommen = false;
           lockt = performance.now() + 9000;
-          slips.say({ text: (eben && ENDE[eben]) || 'Hier ist Schluss.', sec: 7 });
+          if (!gesagt) slips.say({ text: (eben && ENDE[eben]) || 'Hier ist Schluss.', sec: 7 });
         }
         followed = performance.now();
         slips.clearCaption();
@@ -516,6 +522,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     photo.tick();
     ticket.tick();
     slips.tick(now);
+    // Sobald er zu sehen ist, stimmt „Gleich kommt der Zug!“ nicht mehr.
+    if (wartet && view.hint()) wartet = false, slips.clear();
     rat.tick(now, !!panel && plate.dataset.schmal === undefined);
     if (panel) panels[panel]!.tick();
     strip.tiles.spiel.classList.toggle('lockt', now < lockt && !panel);
