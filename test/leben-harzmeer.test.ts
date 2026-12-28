@@ -30,17 +30,17 @@ const INSIDE = /Kranich|Sprotte|Quast/;
 
 const offers = Object.values(life.districts).flatMap((l) => l?.offers ?? []);
 const SEATED = /:(stammtisch|wartebank|pause|kran)$/;
-/** Wirklich am Platz, nicht nur unterwegs dorthin oder beim Plaudern am Wegrand */
+/** Wirklich am Platz, nicht nur unterwegs dorthin oder beim Plaudern am Wegrand. Mit dem Banknachbarn plaudert man am Platz. */
 const present = (p: ReturnType<typeof own>[number]): boolean => {
   const aim = p.aim;
-  if (!aim || p.scene || p.pose === 'geh' || (SEATED.test(aim) && p.pose !== 'sitz')) return false;
+  if (!aim || (p.scene && p.scene.kind !== 'nachbarn') || p.pose === 'geh' || (SEATED.test(aim) && p.pose !== 'sitz')) return false;
   const room = offers.find((o) => o.id === aim)?.room;
   return !Array.isArray(room) || aim.endsWith(':kran') || room.some((s) => Math.hypot(s.at[0] - p.x, s.at[1] - p.z) < 1.2);
 };
 
 /** Von Mitternacht bis Mitternacht: Wer war wo, und stand jemand, wo keiner stehen kann? */
 function day(w: W, d: number): Map<string, number> {
-  const seen = new Map<string, number>(), wrong = new Set<string>(), aside = new Map<unknown, number>();
+  const seen = new Map<string, number>(), wrong = new Set<string>();
   const tick = (k: string): void => void seen.set(k, (seen.get(k) ?? 0) + 1);
   w.weather.auto = false;
   until(w, d, 23.9, () => {
@@ -48,11 +48,8 @@ function day(w: W, d: number): Map<string, number> {
     for (const p of own(w)) {
       if (!p.visible || p.alpha < 0.9) continue;
       const at = `${p.name} bei ${p.x.toFixed(1)}, ${p.z.toFixed(1)} um ${w.hour.toFixed(0)} Uhr`;
-      // Wer plaudert, tritt zur Seite. Dabei kennt sim/meet.ts bisher weder Bauten noch Wasser der Regionen.
-      if (p.scene) aside.set(p, w.time);
-      const chatting = w.time - (aside.get(p) ?? -9) < 3;
-      if (!chatting && !INSIDE.test(p.name) && solid.some((b) => inRect(b, p.x, p.z, 0.05))) wrong.add(`${at}: steckt in einem Bau`);
-      if (!chatting && p.y < -5.95) wrong.add(`${at}: steht unter Wasser`);
+      if (!INSIDE.test(p.name) && solid.some((b) => inRect(b, p.x, p.z, 0.05))) wrong.add(`${at}: steckt in einem Bau`);
+      if (p.y < -5.95) wrong.add(`${at}: steht unter Wasser`);
       if (present(p)) tick(`${p.name} ${p.aim}`);
       if (p.aim === 'harzmeer/hafen:wartebank' && p.pose === 'sitz') bench.push(p.name);
       if (p.aim === 'harzmeer/hafen:kran' && p.pose === 'sitz') {

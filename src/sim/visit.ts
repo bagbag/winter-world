@@ -20,7 +20,7 @@ export type Circle = { readonly region: RegionKey; /** Aussehen und Aufbruch */ 
 /** Name eines Wegpunktes in `poi` */
 export type NodeName = string;
 /** Platz für genau eine Figur. `via` sind Zwischenpunkte ab dem Wegpunkt, `lift` ist die Höhe über dem Boden (Bank, Rampe). */
-export type Stand = { readonly at: XZ; readonly face: XZ; readonly via?: readonly XZ[]; readonly lift?: number };
+export type Stand = { readonly at: XZ; readonly face: XZ; readonly via?: readonly XZ[]; readonly lift?: number; /** Der Hund sitzt auf der anderen Seite, weil auf seiner etwas steht. */ readonly swap?: true };
 export type Offer = {
   readonly id: OfferId; readonly kind: OfferKind;
   /** Mehrere Eingänge: der nächste gilt */
@@ -77,12 +77,14 @@ export interface Acting {
   /** Zeit zu gehen: Aufenthalt vorbei, Ort zu, Sturm oder nächster Schritt im Tagesplan */
   over(p: Person): boolean;
 }
-type Room = { readonly offer: Offer; readonly nodes: readonly number[]; readonly seats: (Person | null)[]; readonly going: Set<Person> };
+type Room = { readonly offer: Offer; readonly nodes: readonly number[]; readonly seats: (Person | null)[]; readonly going: Set<Person>; /** Weltzeit des letzten Gasts */ last: number };
 
 /** Stunden, gern über Mitternacht */
 export const within = (h: number, [a, b]: readonly [number, number]): boolean => (a < b ? h >= a && h < b : h >= a || h < b);
 /** Weltstunde in Sekunden; world.ts rechnet mit 660 Sekunden je Tag */
 export const HOUR = 660 / 24;
+/** So viel mehr zieht ein Platz an, der seit einem Tag leer ist */
+const QUIET = 5;
 
 export class Visits implements Acting {
   readonly world: World;
@@ -111,13 +113,18 @@ export class Visits implements Acting {
       if (this.rooms.has(o.id)) throw new Error(`Angebot doppelt: ${o.id}`);
       if (nodes.some((n) => n < 0)) throw new Error(`Angebot ${o.id}: Wegpunkt ${o.node} fehlt`);
       if (o.inside !== undefined && (!this.doors.has(o.inside) || typeof o.room !== 'number')) throw new Error(`Angebot ${o.id}: Innenraum braucht eine Tür und eine Höchstzahl`);
-      this.rooms.set(o.id, { offer: o, nodes, seats: Array<Person | null>(typeof o.room === 'number' ? o.room : o.room.length).fill(null), going: new Set() });
+      this.rooms.set(o.id, { offer: o, nodes, seats: Array<Person | null>(typeof o.room === 'number' ? o.room : o.room.length).fill(null), going: new Set(), last: -Infinity });
     }
   }
   private room(id: OfferId): Room {
     const r = this.rooms.get(id);
     if (!r) throw new Error(`Angebot ${id} gibt es nicht`);
     return r;
+  }
+  /** Liegt im Umkreis `r` der Platz eines Angebots? */
+  standsNear(x: number, z: number, r: number): boolean {
+    for (const { offer } of this.rooms.values()) if (typeof offer.room !== 'number' && offer.room.some((s) => Math.hypot(s.at[0] - x, s.at[1] - z) < r)) return true;
+    return false;
   }
   /** Wer an diesem Angebot gerade einen Platz hat */
   at(id: OfferId): Person[] {
@@ -170,7 +177,8 @@ export class Visits implements Acting {
       if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
       const d = this.nearest(p, r)[1];
       if (d === Infinity || (o.hours && !within((this.world.hour + (here ? 0 : d / p.pace / HOUR + 0.3)) % 24, o.hours))) continue;
-      const k = (a / (1 + d / 40)) * (p.last === o.id ? 0.2 : 1);
+      // Wo lange niemand war, zieht es eher jemanden hin.
+      const k = (a / (1 + d / 40)) * (p.last === o.id ? 0.2 : 1) * (1 + QUIET * Math.min(1, (this.world.time - r.last) / (24 * HOUR)));
       list.push([r, k]);
       sum += k;
     }
@@ -188,6 +196,7 @@ export class Visits implements Acting {
     if (!open.length) return null;
     const i = p.circle.visit.pick(open);
     r.seats[i] = p;
+    r.last = this.world.time;
     return { stand: typeof r.offer.room === 'number' ? null : r.offer.room[i]!, free: () => void (r.seats[i] === p && (r.seats[i] = null)) };
   }
 
@@ -266,6 +275,7 @@ export class Visits implements Acting {
         else while (!over()) yield;
         yield* this.leave(p);
       } else {
+        if (p.pet) p.pet.side = s?.swap ? -1 : 1;
         if (s && !here) yield* P.line(p, [...(s.via ?? []), s.at], p.pace);
         p.lift = s?.lift ?? 0;
         if (o.hold !== undefined || !o.script) p.hold = o.hold ?? '';
@@ -281,6 +291,7 @@ export class Visits implements Acting {
     } finally {
       place.free();
       this.ends.delete(p);
+      if (p.pet) p.pet.side = 1;
       p.within = '';
       p.mood = 'ruhig';
     }

@@ -3,7 +3,7 @@ import type { Person } from '../../../sim/people.ts';
 import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
-import { BAND, SPAET, WORK, ZWINGE, bandtag, bautag } from '../kalender.ts';
+import { BAND, WORK, ZWINGE, bandtag, bautag } from '../kalender.ts';
 import { FINGERHUT, HALL, LAKE, PIER, SCHNUR, SITZE, STAGE, STAND, VISE, aufzug, from } from './lage.ts';
 
 const SKIZZE = 'Bürgermeisterin Skizze', DIENST = [900, 900] as const;
@@ -110,17 +110,17 @@ export const life: Life = {
     { name: 'Fahrgast Demnächst', home: 'bauwagen', coat: 0.45, day: [{ hour: 8.5, text: 'geht zur Fähre', visit: 'vorlaeufig/rathaus:faehre' }, { hour: 18.5, text: 'schläft auf dem Koffer', at: 'heim', asleep: true }] },
   ],
   offers: [
-    { id: 'vorlaeufig/rathaus:teelicht', kind: 'helfen', node: 'stube', room: [{ at: hall(2.95, -1.75), face: hall(2.72, -0.97) }], stay: DIENST, hours: [6, SPAET], roofed: true, pose: 'arbeit', open: (w) => phase(w) !== 0 && w.hour < 7.7, appeal: skizze, notes: ['kocht Tee auf einem Teelicht', 'übt die Rede vor der Unterhose'] },
-    { id: 'vorlaeufig/rathaus:portal', kind: 'helfen', node: 'portal', room: [{ at: hall(0, 0.95), face: hall(0, 12) }], stay: DIENST, hours: [7.7, SPAET], roofed: true, pose: 'wink', open: (w) => phase(w) !== 0 && w.hour < 8.7, appeal: skizze, notes: ['ist ab jetzt im Amt'] },
-    { id: 'vorlaeufig/rathaus:pult', kind: 'helfen', node: 'pult', room: [{ at: from(STAGE, 1.7, 0.4), face: from(STAGE, 1.7, 9) }], stay: DIENST, hours: [8.7, SPAET], pose: 'plauder', open: (w) => phase(w) !== 0 && w.hour < 10, appeal: skizze, notes: ['hält eine Rede über Striche. Der Platz hört zu', 'begrüßt alle, die noch kommen'] },
+    { id: 'vorlaeufig/rathaus:teelicht', kind: 'helfen', node: 'stube', room: [{ at: hall(2.95, -1.75), face: hall(2.72, -0.97) }], stay: DIENST, hours: [6, 7.7], roofed: true, pose: 'arbeit', open: (w) => phase(w) !== 0, appeal: skizze, notes: ['kocht Tee auf einem Teelicht', 'übt die Rede vor der Unterhose'] },
+    { id: 'vorlaeufig/rathaus:portal', kind: 'helfen', node: 'portal', room: [{ at: hall(0, 0.95), face: hall(0, 12) }], stay: DIENST, hours: [7.7, 8.7], roofed: true, pose: 'wink', open: (w) => phase(w) !== 0, appeal: skizze, notes: ['ist ab jetzt im Amt'] },
+    { id: 'vorlaeufig/rathaus:pult', kind: 'helfen', node: 'pult', room: [{ at: from(STAGE, 1.7, 0.4), face: from(STAGE, 1.7, 9) }], stay: DIENST, hours: [8.7, 10], pose: 'plauder', open: (w) => phase(w) !== 0, appeal: skizze, notes: ['hält eine Rede über Striche. Der Platz hört zu', 'begrüßt alle, die noch kommen'] },
     {
       id: 'vorlaeufig/rathaus:schreibtisch', kind: 'helfen', node: 'stube', room: [{ at: hall(3.5, -2.92), face: hall(3.5, -6), via: [hall(2.95, -2.6)], lift: 0.19 }], stay: DIENST, roofed: true, pose: 'sitz',
       open: (w) => w.weather.kind === 'sturm' || (phase(w) === 0 ? w.hour >= 12 : phase(w) === 1 ? w.hour >= 18 || (w.hour >= 10 && w.hour < 13.6) : w.hour >= 16.1), appeal: skizze,
       notes: ['bestellt Holz für Häuser, die es noch nicht gibt', 'schreibt „vorläufig“ und streicht es wieder', 'zählt Eröffnungen. Eine fehlt immer'],
     },
-    { id: 'vorlaeufig/rathaus:band', kind: 'feiern', node: 'band', room: 1, stay: DIENST, hours: [13.6, SPAET], notes: ['eröffnet das Band'], open: (w) => bandtag(w.day) && w.hour < 16.1, appeal: skizze, script: band },
-    { id: 'vorlaeufig/rathaus:ehrentribuene', kind: 'helfen', node: 'tribuene', room: 1, stay: DIENST, hours: [16.1, SPAET], notes: ['besetzt die Ehrentribüne'], open: (w) => phase(w) === 1 && w.hour < 18, appeal: skizze, script: tribuene },
-    { id: 'vorlaeufig/rathaus:zuschauen', kind: 'feiern', node: 'band', room: [[-1.9, 9.2], [-0.7, 9.7], [2, 9.3]].map(([x, z]) => ({ at: hall(x!, z!), face: hall(0, 5.4) })), stay: DIENST, hours: [11.5, SPAET], hold: 'fähnchen', open: (w) => bandtag(w.day) && w.hour < 15.8, appeal: gast(60), notes: ['ist das Publikum'], script: zuschauen },
+    { id: 'vorlaeufig/rathaus:band', kind: 'feiern', node: 'band', room: 1, stay: DIENST, hours: [13.6, 16.1], notes: ['eröffnet das Band'], open: (w) => bandtag(w.day), appeal: skizze, script: band },
+    { id: 'vorlaeufig/rathaus:ehrentribuene', kind: 'helfen', node: 'tribuene', room: 1, stay: DIENST, hours: [16.1, 18], notes: ['besetzt die Ehrentribüne'], open: (w) => phase(w) === 1, appeal: skizze, script: tribuene },
+    { id: 'vorlaeufig/rathaus:zuschauen', kind: 'feiern', node: 'band', room: [[-1.9, 9.2], [-0.7, 9.7], [2, 9.3]].map(([x, z]) => ({ at: hall(x!, z!), face: hall(0, 5.4) })), stay: DIENST, hours: [11.5, 15.8], hold: 'fähnchen', open: (w) => bandtag(w.day), appeal: gast(60), notes: ['ist das Publikum'], script: zuschauen },
     { id: 'vorlaeufig/rathaus:brunnen', kind: 'schauen', node: 'brunnen', room: [{ at: hall(-2.8, 10.4), face: hall(0, 11.2) }, { at: hall(-2.1, 13.4), face: hall(0, 11.2) }], stay: [10, 24], hours: [8, 21], appeal: gast(1), notes: ['sieht in den gezeichneten Brunnen. Er ist tief gemeint', 'wirft keine Münze hinein. Sie bliebe liegen'] },
     { id: 'vorlaeufig/rathaus:hocker', kind: 'sitzen', node: 'tribuene', room: [0, 1, 4, 5].map((i) => { const [x, y, z] = SITZE[i]!; return { at: from(STAND, x, z), face: from(STAND, x, 9), via: [from(STAND, x * 0.8, 2.1)], lift: hocker(y) }; }), stay: [25, 60], hours: [9, 21], appeal: gast(1), notes: ['wartet, dass etwas eröffnet wird', 'sitzt reserviert'] },
     // Offen, sobald Zirkel losgeht: Wer nach einem Zeitsprung an einem festen Besuch vor verschlossener Tür steht, bleibt bis zum nächsten Schritt daheim.

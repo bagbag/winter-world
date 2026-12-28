@@ -4,11 +4,12 @@ import { pose, type XZ } from '../core/path.ts';
 import { doorNode, floorAt, houseOf, houses, inRect, liftPath, marketSolids, poi, skiPath, stalls, walk, zebras, type House } from '../world/layout.ts';
 import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
-import { Cableway } from './cableway.ts';
+import { Cableway, STOPS, type Stop } from './cableway.ts';
 import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
-import { Meetings, type Scene } from './meet.ts';
+import { Meetings, built, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
+import { astronomer } from './summit.ts';
 import { settle } from './town.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
@@ -26,7 +27,9 @@ export type Person = {
   phase: number; speed: number; pace: number; visible: boolean; pose: Pose; hold: Hold; carry: boolean;
   coat: number; hat: number; size: number; circle: Circle; home: House | null; node: number; inside: boolean; awake: boolean;
   note: string; script: Script | null; follow: Person | null; greet: number; calm: number; greetable: boolean;
-  pet: { x: number; z: number; heading: number; phase: number } | null; alpha: number;
+  /** Anteil der Strecke dieses Bilds, der noch nicht gegangen ist */
+  left: number;
+  pet: { /** 1 oder -1: auf welcher Seite er hinter seinem Menschen geht */ side: number; x: number; z: number; heading: number; phase: number } | null; alpha: number;
   /** Ein- und Ausblendungen je Sekunde */
   fade: number;
   /** Höhe über dem Boden: Karussellpferd, Podium */
@@ -61,14 +64,24 @@ const ELSEWHERE = { bench: 'streichholzwald/kragenknopf:bank', every: 4 } as con
 
 /** Abstand von der Wegmitte, wenn zwei nebeneinander gehen und dieser außen */
 const OUTER = 0.62;
-/** Liegt der Boden `k` rechts neben der Strecke irgendwo deutlich höher oder tiefer als auf ihr? */
-const drops = ([ax, az]: XZ, [bx, bz]: XZ, k: number): boolean => {
+/** Ist `k` rechts neben der Strecke irgendwo eine Kante oder ein fester Bau, an dem sie selbst vorbeiführt? */
+const blocked = ([ax, az]: XZ, [bx, bz]: XZ, k: number): boolean => {
   const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.25), nx = (-(bz - az) / d) * k, nz = ((bx - ax) / d) * k;
   for (let i = 0; i <= n; i++) {
     const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
-    if (Math.abs(floorAt(x + nx, z + nz) - floorAt(x, z)) > 0.5) return true;
+    if (Math.abs(floorAt(x + nx, z + nz) - floorAt(x, z)) > 0.5 || (built(x + nx, z + nz, 0.1) && !built(x, z, 0))) return true;
   }
   return false;
+};
+/** Dasselbe für das Stück bis zum Punkt `i`. Wege ändern sich nicht, deshalb wird jedes nur einmal geprüft. */
+const checked = new WeakMap<readonly XZ[], Map<number, boolean>>();
+const tight = (pts: readonly XZ[], i: number, k: number): boolean => {
+  let known = checked.get(pts);
+  if (!known) checked.set(pts, (known = new Map()));
+  // `k` ist kleiner als 1, die Summe also je Stück und Abstand eindeutig.
+  let hit = known.get(i + k);
+  if (hit === undefined) known.set(i + k, (hit = blocked(pts[i - 1]!, pts[i]!, k)));
+  return hit;
 };
 
 export class People {
@@ -151,7 +164,7 @@ export class People {
     for (let i = 0; i < 26; i++) {
       const h = this.house(i * 3 + 5);
       const p = this.add(`${FIRST[(i * 11 + 4) % FIRST.length]} ${h.name.replace('Haus ', '').split(' ').pop()!.replace(/[„“]/g, '')}`, this.rng(), { home: h, kind: i % 5 === 4 ? 'kind' : 'mensch' });
-      if (i % 9 === 1) p.pet = { x: p.x, z: p.z, heading: 0, phase: 0 };
+      if (i % 9 === 1) p.pet = { side: 1, x: p.x, z: p.z, heading: 0, phase: 0 };
       this.strollers.push(p);
     }
     const alm = townHouses.filter((h) => h.role === 'chalet');
@@ -159,8 +172,8 @@ export class People {
     this.fox = this.add('Der Fuchs', 0, { kind: 'fuchs', x: -72, z: -26, visible: false, pace: 2.3 });
     this.fox.greetable = false;
     this.fox.script = this.foxNight(this.fox);
-    const astro = this.add('Astronomin Lupe', 0.7, { x: 82.2, z: -40.6, heading: 0, note: 'vermisst das Große Auge. Also dich', pose: 'schau' });
-    astro.script = this.astronomer(astro);
+    const astro = this.add('Astronomin Lupe', 0.7, { x: 87.9, z: -42.3, heading: 0, note: 'vermisst das Große Auge. Also dich', pose: 'schau' });
+    astro.script = astronomer(this, astro);
     const master = this.add('Bahnhofsvorsteher Pfeiffer', 0.62, { x: -8.6, z: 44.9, hat: 0.99, note: 'pfeift' });
     master.script = this.master(master);
     w.market.populate(this);
@@ -187,7 +200,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
-      greet: 0, calm: 0, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      greet: 0, calm: 0, left: 1, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -212,53 +225,50 @@ export class People {
     }
     return f;
   }
-  /** Fußweg von a nach b. Zwischen Stadt und Bergdorf zählt die Seilbahn mit, sie kostet samt Warten so viel wie 25 Einheiten. */
+  /** Fußweg von a nach b. Zwischen Stadt, Bergdorf und Gipfel zählt die Seilbahn mit. */
   distance(a: number, b: number): number {
     const f = this.flow(b);
     if (f.dist[a]! < Infinity) return f.dist[a]!;
-    const [from, to] = this.stations(a);
-    return this.flow(from).dist[a]! + 25 + f.dist[to]!;
+    const from = STOPS[this.stop(a)], to = STOPS[this.stop(b)];
+    return this.flow(poi[from.node]!).dist[a]! + Math.abs(to.cost - from.cost) + f.dist[poi[to.node]!]!;
   }
-  /** Einstieg und Ausstieg für jemanden, der auf die andere Seite will */
-  private stations(node: number): [from: number, to: number] {
-    const down = poi.seilbahn!, up = poi.bergbahn!;
-    return this.flow(up).dist[node]! < Infinity ? [up, down] : [down, up];
+  /** Station, die von hier aus zu Fuß erreichbar ist */
+  private stop(node: number): Stop {
+    return (Object.keys(STOPS) as Stop[]).find((s) => this.flow(poi[STOPS[s].node]!).dist[node]! < Infinity) ?? 'tal';
   }
 
   /** Geht einen Schritt auf (tx,tz) zu; true, wenn angekommen. */
   private stride(p: Person, tx: number, tz: number, speed: number): boolean {
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-    if (d < 0.06) return true;
+    if (d < 1e-4) return true;
     if (p.follow && p.follow.visible && Math.hypot(p.follow.x - p.x, p.follow.z - p.z) < 0.8) {
       p.speed = damp(p.speed, 0, 8, DT);
       return false;
     }
     p.goal = Math.atan2(dx, dz);
-    p.speed = damp(p.speed, speed, 6, DT);
-    const s = Math.min(d, p.speed * DT);
+    if (p.left === 1) p.speed = damp(p.speed, speed, 6, DT);
+    // Folgen mehrere kurze Wegstücke in einem Bild aufeinander, teilen sie sich dessen Strecke.
+    const s = Math.min(d, p.speed * DT * p.left);
+    p.left -= s / (p.speed * DT || 1);
     p.x += (dx / d) * s;
     p.z += (dz / d) * s;
-    return d - s < 0.06;
+    return d - s < 1e-4;
   }
 
   *line(p: Person, pts: readonly XZ[], speed: number): Script {
     p.pose = 'geh';
-    for (const [i, [x, z]] of pts.entries()) {
-      // Eng gesetzte Punkte überspringen, sonst geht es in einem Schritt über mehrere hinweg.
-      if (i < pts.length - 1 && Math.hypot(x - p.x, z - p.z) < 0.09) continue;
-      while (!this.stride(p, x, z, speed)) yield;
-    }
+    for (const [x, z] of pts) while (!this.stride(p, x, z, speed)) yield;
     p.pose = 'steh';
   }
 
   /** Geht über das Wegenetz, wenn nötig mit der Seilbahn. `stop` beendet den Weg am nächsten Wegpunkt, nach einer Einladung wird sofort umgekehrt. */
   *walkTo(p: Person, target: number, speed = p.pace, stop?: () => boolean): Script {
     if (this.flow(target).dist[p.node] === Infinity) {
-      const [from, to] = this.stations(p.node);
-      if (this.flow(target).dist[to] === Infinity) return;
-      yield* this.walkTo(p, from, speed, stop);
-      if (p.node !== from || stop?.()) return;
-      yield* this.cableway.ride(p, to === poi.bergbahn ? 'mitte' : 'tal');
+      const from = this.stop(p.node), to = this.stop(target), gate = poi[STOPS[from].node]!;
+      if (from === to || this.flow(target).dist[poi[STOPS[to].node]!] === Infinity) return;
+      yield* this.walkTo(p, gate, speed, stop);
+      if (p.node !== gate || stop?.()) return;
+      yield* this.cableway.ride(p, from, to);
     }
     const next = this.flow(target).prev, side = 0.18 + (p.id % 5) * 0.07, aim = p.aim;
     while (p.node !== target) {
@@ -307,12 +317,12 @@ export class People {
             }
           }
           const end = last && walk[n]!.links.length === 1;
-          // Wo der Platz rechts der Mitte auf einer Kante läge, geht man in der Mitte.
-          const own = drops(a, b, side) ? 0 : side;
+          // Wo der Platz rechts der Mitte auf einer Kante oder in einem Bau läge, geht man in der Mitte.
+          const own = tight(l.pts, i, side) ? 0 : side;
           let narrow: boolean | undefined;
           for (;;) {
-            // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante ist, geht er hinterher.
-            const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= drops(a, b, OUTER));
+            // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante oder ein Bau ist, geht er hinterher.
+            const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= tight(l.pts, i, OUTER));
             const k = end ? 0 : p.mate && z < 0 ? (inner ? 0.02 : file ? own : OUTER) : own;
             if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : p.mate ? this.abreast(p, p.mate, speed, file ? (inner ? 0.9 : -0.9) : 0) : speed)) break;
             if (p.greet > 0) yield* this.wave(p);
@@ -710,13 +720,6 @@ export class People {
     }
   }
 
-  private *astronomer(p: Person): Script {
-    for (;;) {
-      p.goal = this.w.viewer.azimuth(p.x, p.z);
-      p.pose = this.w.viewer.dist < 40 && this.w.viewer.active ? 'wink' : 'schau';
-      yield;
-    }
-  }
   private *master(p: Person): Script {
     let shift = Math.floor(this.w.hour / 2);
     for (;;) {
@@ -798,6 +801,7 @@ export class People {
     for (const p of this.list) {
       p.greet = Math.max(0, p.greet - dt);
       p.calm -= dt;
+      p.left = 1;
       p.script?.next();
       p.heading = angleDamp(p.heading, p.goal, 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
@@ -808,7 +812,7 @@ export class People {
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });
       if (p.pet) {
-        const d = p.pet, tx = p.x - Math.sin(p.heading - 0.7) * 1.05, tz = p.z - Math.cos(p.heading - 0.7) * 1.05;
+        const d = p.pet, back = p.heading - 0.7 * d.side, tx = p.x - Math.sin(back) * 1.05, tz = p.z - Math.cos(back) * 1.05;
         const dx = tx - d.x, dz = tz - d.z, l = Math.hypot(dx, dz);
         if (l > 0.12) {
           const s = Math.min(l, Math.max(0.6, l * 3) * dt);

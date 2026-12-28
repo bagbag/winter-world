@@ -3,7 +3,7 @@ import type { Person } from '../../../sim/people.ts';
 import type { Acting, Offer, Script } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
-import { SPAET, TISCHZEIT, WORK, bautag } from '../kalender.ts';
+import { TISCHZEIT, WORK, bautag } from '../kalender.ts';
 import { begins, ends, within } from './ablauf.ts';
 import { aufstieg, posten, seite, sessel, type Rolle } from './arbeit.ts';
 import { baustand, site, stunde } from './baustand.ts';
@@ -153,15 +153,15 @@ const jeHaus = HAEUSER.flatMap((l, i): Offer[] => {
   const nr = i + 1, m = MASSE[i]!, vorn = auf(l, HX, 6.6), hinten: XZ = [vorn[0], 193], amGarten = seite(m) < 0, dx = tuerX(m);
   const wagen = 24 + (l.x - 247) + (i > 5 ? 10 : 0), rathaus = 66 + (l.x - 247) + (i > 5 ? 4 : 0), ab = (h: number, weg: number): number => h - weg / STUNDE;
   const id = <N extends string>(name: N) => `vorlaeufig/bauplaetze:${name}-${nr}` as const, platz = `platz-${nr}`, dienst = { kind: 'helfen', room: 1, stay: DIENST } as const;
-  const bau = (name: string, wer: string, rolle: Rolle, garten: boolean): Offer => ({ ...dienst, id: id(name), node: garten ? `hinten-${nr}` : platz, hours: [ab(6.6, wagen), SPAET], notes: ['ist am Bau'], open: (w) => hier(w, i) && w.hour < WORK.to, appeal: nur(wer), script: bauen(i, rolle, garten ? hinten : vorn) });
+  const bau = (name: string, wer: string, rolle: Rolle, garten: boolean): Offer => ({ ...dienst, id: id(name), node: garten ? `hinten-${nr}` : platz, hours: [ab(6.6, wagen), WORK.to], notes: ['ist am Bau'], open: (w) => hier(w, i), appeal: nur(wer), script: bauen(i, rolle, garten ? hinten : vorn) });
   return [
     bau('kran', POLIER, 'polier', false), bau('richten', VORN, 'vorn', false), bau('streichen', OFFEN, 'offen', amGarten),
-    { ...dienst, id: id('zeichnen'), node: platz, hours: [ab(6.6, wagen), SPAET], notes: ['zeichnet'], open: (w) => hier(w, i) && heute(w).phase === 0 && w.hour < 12, appeal: nur(ZIRKEL), script: zeichnen(i, vorn) },
-    { ...dienst, id: id('strichweihe'), node: platz, hours: [ab(9.2, rathaus), SPAET], notes: ['kommt zur Einweihung'], open: (w) => hier(w, i) && heute(w).phase === 0 && w.hour < 12, appeal: nur(SKIZZE), script: weihen(i, vorn) },
-    { ...dienst, id: id('hausweihe'), node: platz, hours: [9.9, SPAET], notes: ['kommt zur Einweihung'], open: (w) => hier(w, i) && heute(w).phase === 2 && w.hour < 16.1, appeal: nur(SKIZZE), script: weihen(i, vorn) },
-    { id: id('probewohnen'), kind: 'sitzen', room: 1, stay: DIENST, node: amGarten ? `hinten-${nr}` : platz, hours: [WORK.to, SPAET], notes: ['wohnt zur Probe'], open: (w) => hier(w, i) && heute(w).phase === 1 && w.hour < 21.4, appeal: nur(VORAB), script: wohnen(i, amGarten ? hinten : vorn) },
+    { ...dienst, id: id('zeichnen'), node: platz, hours: [ab(6.6, wagen), 12], notes: ['zeichnet'], open: (w) => hier(w, i) && heute(w).phase === 0, appeal: nur(ZIRKEL), script: zeichnen(i, vorn) },
+    { ...dienst, id: id('strichweihe'), node: platz, hours: [ab(9.2, rathaus), 12], notes: ['kommt zur Einweihung'], open: (w) => hier(w, i) && heute(w).phase === 0, appeal: nur(SKIZZE), script: weihen(i, vorn) },
+    { ...dienst, id: id('hausweihe'), node: platz, hours: [9.9, 16.1], notes: ['kommt zur Einweihung'], open: (w) => hier(w, i) && heute(w).phase === 2, appeal: nur(SKIZZE), script: weihen(i, vorn) },
+    { id: id('probewohnen'), kind: 'sitzen', room: 1, stay: DIENST, node: amGarten ? `hinten-${nr}` : platz, hours: [WORK.to, 21.4], notes: ['wohnt zur Probe'], open: (w) => hier(w, i) && heute(w).phase === 1, appeal: nur(VORAB), script: wohnen(i, amGarten ? hinten : vorn) },
     {
-      id: id('haustür'), kind: 'helfen', node: platz, room: [{ at: auf(l, dx, HZ + m.d / 2 + 0.95), face: auf(l, dx, HZ), via: [auf(l, dx, 6.2)] }], stay: [22, 40], hours: [8, SPAET], pose: 'schau',
+      id: id('haustür'), kind: 'helfen', node: platz, room: [{ at: auf(l, dx, HZ + m.d / 2 + 0.95), face: auf(l, dx, HZ), via: [auf(l, dx, 6.2)] }], stay: [22, 40], hours: [8, 23.9], pose: 'schau',
       open: (w) => bewohnbar(w, i), appeal: nur(VORAB), notes: ['klopft an. Niemand da, sehr gut', 'prüft, ob das Haus noch steht. Es steht noch', 'liest das Klingelschild. Es ist leer und sauber', 'zählt die Wände und kommt auf vier'],
     },
   ];
@@ -184,8 +184,8 @@ export const life: Life = {
   ],
   offers: [
     ...jeHaus,
-    { id: 'vorlaeufig/bauplaetze:messen', kind: 'helfen', node: 'nord-ost', room: 1, stay: DIENST, hours: [4.6, SPAET], notes: ['misst die Allee'], open: (w) => heute(w).phase !== 0 && w.hour < 12, appeal: nur(ZIRKEL), script: messen },
-    { id: 'vorlaeufig/bauplaetze:maßbandende', kind: 'spielen', node: 'nord-ost', room: [{ at: [MASSBAND.x0 - 0.45, MASSBAND.z], face: [MASSBAND.x1, MASSBAND.z] }], stay: DIENST, hours: [7, SPAET], pose: 'arbeit', notes: ['hält das andere Ende. Es ist das wichtigere'], open: (w) => heute(w).phase !== 0 && w.hour < 12 },
+    { id: 'vorlaeufig/bauplaetze:messen', kind: 'helfen', node: 'nord-ost', room: 1, stay: DIENST, hours: [4.6, 12], notes: ['misst die Allee'], open: (w) => heute(w).phase !== 0, appeal: nur(ZIRKEL), script: messen },
+    { id: 'vorlaeufig/bauplaetze:maßbandende', kind: 'spielen', node: 'nord-ost', room: [{ at: [MASSBAND.x0 - 0.45, MASSBAND.z], face: [MASSBAND.x1, MASSBAND.z] }], stay: DIENST, hours: [7, 12], pose: 'arbeit', notes: ['hält das andere Ende. Es ist das wichtigere'], open: (w) => heute(w).phase !== 0 },
     { id: 'vorlaeufig/bauplaetze:schachtelbauten', kind: 'spielen', node: 'hof', room: [{ at: wagen(-0.4, 4.6), face: wagen(-1.4, 5.2) }], stay: [60, 120], hours: [7, 17], pose: 'arbeit', notes: ['baut ein Haus aus Schnee. Es ist schneller fertig'], appeal: (_, w) => (heute(w).phase === 0 ? 1 : 0.02) },
     { id: 'vorlaeufig/bauplaetze:zeichentisch', kind: 'helfen', node: 'tisch', room: 1, stay: DIENST, notes: ['vergleicht'], appeal: () => 0, script: tisch },
     { id: 'vorlaeufig/bauplaetze:leimtopf', kind: 'helfen', node: 'leim', room: 1, stay: DIENST, hours: [6, WORK.to], notes: ['rührt den Leim'], appeal: () => 0, script: leimen },

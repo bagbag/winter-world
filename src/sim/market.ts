@@ -709,11 +709,13 @@ export class Market {
   }
 
   private *consume(p: Person, i: number): Script {
+    // Wer als Letzter gekauft hat, isst auf dem Heimweg weiter.
+    const late = () => this.w.hour > 22.5;
     if (i === G) {
       const s = this.free(this.w.weather.snowfall > 0.2 || this.rng() < 0.25 ? ['tonne', 'tisch'] : ['tisch', 'bank']);
       if (s) {
         p.note = s.kind === 'tonne' ? 'wärmt sich von außen und innen' : 'wärmt sich die Hände am Becher';
-        yield* this.rest(p, s, this.rng.range(14, 26));
+        yield* this.rest(p, s, this.rng.range(14, 26), late);
       }
       yield* this.returnCup(p);
       return;
@@ -722,7 +724,7 @@ export class Market {
       const s = this.free(i === WURST ? ['tisch'] : ['bank', 'tisch', 'krippe']);
       if (!s) return;
       p.note = i === WURST ? 'kämpft mit dem Senf' : i === 1 ? 'wollte eigentlich welche übrig lassen' : 'isst „Schatzi“ von links nach rechts';
-      yield* this.rest(p, s, this.rng.range(12, 22));
+      yield* this.rest(p, s, this.rng.range(12, 22), late);
       p.hold = '';
     }
   }

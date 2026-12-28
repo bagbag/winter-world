@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CABLE_LEN, ropeAt } from '../src/sim/cableway.ts';
 import { heightAt, houses } from '../src/world/layout.ts';
+import { World } from '../src/sim/world.ts';
+import type { Person } from '../src/sim/people.ts';
 import { ORT } from '../src/regions/stadt/sternwarte/index.ts';
 
 /** Kasten der Gondel: halbe Breite, halbe Länge, Unterkante unter dem Seil */
@@ -45,4 +47,22 @@ test('Über die Stützen fährt die Gondel weich', () => {
     const a = ropeAt(r.s - 0.5), b = ropeAt(r.s + 0.5), bend = Math.atan2(b.y - r.y, Math.hypot(b.x - r.x, b.z - r.z)) - Math.atan2(r.y - a.y, Math.hypot(r.x - a.x, r.z - a.z));
     assert.ok(Math.abs(bend) < 0.3, `Knick ${bend.toFixed(2)} bei Bogenlänge ${r.s.toFixed(1)}`);
   }
+});
+
+test('Ausflug auf den Gipfel: Kanzel und Kinderfernrohr haben Besuch, und auf den Stufen springt niemand', () => {
+  const w = new World(), P = w.people, V = P.visits, seen = new Set<string>(), before = new Map<Person, readonly number[]>();
+  w.weather.auto = false;
+  w.weather.set('klar', 1e9);
+  w.hour = 13;
+  while (w.day < 2 && w.hour < 20) {
+    w.step(1 / 30);
+    for (const id of ['stadt/seilbahn-piste:kanzel', 'stadt/sternwarte:kinderrohr', 'stadt/sternwarte:begleitung'] as const) if (V.at(id).length) seen.add(id);
+    for (const p of P.list) {
+      const o = before.get(p), up = p.visible && p.alpha > 0.9 && /:(kanzel|kinderrohr|begleitung)$/.test(p.aim ?? '');
+      if (o && up) assert.ok(Math.hypot(p.x - o[0]!, p.y - o[1]!, p.z - o[2]!) < 0.3, `${p.name} springt um ${w.hour.toFixed(2)} bei ${p.x.toFixed(1)}, ${p.z.toFixed(1)}: ${p.note}`);
+      if (up) before.set(p, [p.x, p.y, p.z]);
+      else before.delete(p);
+    }
+  }
+  assert.equal(seen.size, 3, [...seen].join());
 });

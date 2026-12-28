@@ -1,5 +1,6 @@
 import type { XZ } from '../core/path.ts';
-import { houses, inRect, railMain, railTown, roads } from '../world/layout.ts';
+import { floorAt, houses, inRect, railMain, railTown, roads } from '../world/layout.ts';
+import { blocks } from '../world/places.ts';
 import type { People, Person, Pose } from './people.ts';
 import type { Script } from './visit.ts';
 
@@ -11,8 +12,12 @@ export type Scene = { readonly kind: Kind; readonly who: Person[]; readonly at: 
 const MOST = 7;
 /** Auf dem Markt ist Betrieb genug. */
 const market = (p: Person): boolean => p.x > -27.8 && p.x < 3.8 && p.z > -5.8 && p.z < 15.8;
-/** Darf man hier stehen, ohne im Weg, auf der Fahrbahn oder in einer Hauswand zu sein? */
-const clear = (x: number, z: number): boolean =>
+const solid = blocks.filter((b) => b.solid);
+/** Steht hier, mit `room` Abstand, ein fester Bau? */
+export const built = (x: number, z: number, room: number): boolean => solid.some((b) => inRect(b, x, z, room));
+/** Darf man hier stehen, ohne im Weg, auf der Fahrbahn oder in einem Bau zu sein? `y` ist die Höhe des Wegs: Wo der Boden anders liegt, ist eine Kante oder Wasser. */
+const clear = (x: number, z: number, y: number): boolean =>
+  Math.abs(floorAt(x, z) - y) < 0.4 && !built(x, z, 0.35) &&
   !houses.some((h) => inRect(h, x, z, 0.7)) && roads.every((r) => r.path.nearest(x, z).d > 3) && railMain.nearest(x, z).d > 2.4 && railTown.nearest(x, z).d > 2.4;
 const gap = (a: Person, b: Person): number => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -71,13 +76,13 @@ export class Meetings {
     if (r < 0.42) return this.start('gruß', [a, b], [null, null], mx, mz, 1.9);
     // Zum Reden tritt man zur Seite.
     for (const k of [0.85, -0.85])
-      if (clear(mx - uz * k, mz + ux * k)) {
+      if ([-0.46, 0, 0.46].every((q) => clear(mx - uz * k + ux * q, mz + ux * k + uz * q, floorAt(mx, mz)))) {
         mx -= uz * k;
         mz += ux * k;
         break;
       }
-    // Nicht dort, wo schon jemand steht
-    if (this.people.list.some((q) => q !== a && q !== b && q.visible && q.pose !== 'geh' && Math.hypot(q.x - mx, q.z - mz) < 0.95)) return;
+    // Nicht dort, wo schon jemand steht oder gleich jemand seinen Platz einnimmt
+    if (this.people.visits.standsNear(mx, mz, 0.95) || this.people.list.some((q) => q !== a && q !== b && q.visible && q.pose !== 'geh' && Math.hypot(q.x - mx, q.z - mz) < 0.95)) return;
     const kind = r < 0.42 + slip ? 'hilfe' : 'schwatz', q = 0.46;
     this.start(kind, [a, b], [[mx - ux * q, mz - uz * q], [mx + ux * q, mz + uz * q]], mx, mz, kind === 'hilfe' ? 8 : rng.range(8, 19));
   }

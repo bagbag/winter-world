@@ -21,6 +21,12 @@ export function join(from: string, to: string, points: readonly XZ[] = []): void
   link(a, b, [[walk[a]!.x, walk[a]!.z], ...points, [walk[b]!.x, walk[b]!.z]]);
 }
 
+/** Wegpunkt ohne Anschluss an die Gehwege. Dorthin kommt man nur mit der Seilbahn. */
+export function island(name: string, [x, z]: XZ): void {
+  if (poi[name] !== undefined) throw new Error(`Wegpunkt doppelt: ${name}`);
+  poi[name] = walk.push({ id: walk.length, x, z, links: [] }) - 1;
+}
+
 function link(a: number, b: number, pts: XZ[]): void {
   const len = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]) : 0), 0);
   walk[a]!.links.push({ to: b, len, pts, zebra: -1, crossings: [] });
