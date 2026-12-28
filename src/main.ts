@@ -10,6 +10,7 @@ import type { Prefs, Store } from './contract.ts';
 import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
+import { network } from './regions/network.ts';
 import { Session } from './session.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
@@ -53,7 +54,7 @@ function loadWorld(): (Saved & Kept) | null {
 async function main(): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const w = new World(), saved = loadWorld();
+  const w = new World(network.lines[0]!.trains), saved = loadWorld();
   if (saved) restore(w, saved);
   await Promise.all([document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 

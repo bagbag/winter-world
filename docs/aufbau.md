@@ -47,7 +47,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 
 `world/table/regions.ts` hält die neun Flächen **und ihre Reihenfolge**: Stadt, Streichholzwald, Klemmenau, Gipsgebirge, Bücherkuppen, Glutwinkel, Wollweiden, Vorläufig, Harzmeer. *Wer später kommt, passt sich an* und übernimmt die Randhöhe jeder früheren Region. Das Harzmeer kommt zuletzt, damit kein Nachbar unter den Wasserspiegel sinkt. Zwischen ihm und der Reihe darüber liegt eine Kante mit sichtbarer Wand, sonst sind die Übergänge weich.
 
-`world/table/network.ts` hält Ring, Halte, Landstraßen und ihre Kreuzungen, `world/table/ways.ts` die ebenen Bauflächen, `regions/network.ts` die Züge des Rings und die vier Fußwege zwischen Regionen. Regionen behandeln das als fertig und bauen nie hinein.
+`world/table/network.ts` hält Ring, Halte, Landstraßen und ihre Kreuzungen, `world/table/ways.ts` die ebenen Bauflächen, `regions/network.ts` die Züge des Rings und die Fußwege zwischen Regionen und über den Ring. Regionen behandeln das als fertig und bauen nie hinein.
 
 ## Vertrag der Areale
 

@@ -4,7 +4,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 ## Regionen einschalten
 
-Eingeschaltet sind Stadt, Glutwinkel, Klemmenau und Vorläufig. Es folgen Streichholzwald, Wollweiden und Gipsgebirge, zuletzt Harzmeer und Bücherkuppen. Wie es geht, steht in [bauen.md](bauen.md). Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.
+Aus sind noch Harzmeer und Bücherkuppen. Wie es geht, steht in [bauen.md](bauen.md). Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.
 
 Was noch fehlt:
 
@@ -24,8 +24,8 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 
 ## Welt und Simulation
 
-- **Der Große Ring fährt nicht.** Alles dafür liegt bereit und läuft in Prüfungen; eingeschaltet wird er in `main.ts`, wo `new World` die Züge aus `regions/network.ts` bekommt.
-- **Kragenknopf:** Personenzüge der Stadt halten dort, sobald der Streichholzwald eingeschaltet ist. Umgeladen wird noch nichts, der Päckchenzug fährt durch.
+- **Der Große Ring** fährt und merkt sich seinen Stand. Mit ihm reisen bisher nur wenige Leute zwischen Klemmenau und Glutwinkel (`regions/reisen.ts`), Fracht fehlt noch.
+- **Kragenknopf:** Umgeladen wird noch nichts, der Päckchenzug fährt durch.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
 - **Startzeit.** Der Vorlauf rechnet am Stück und hält die Seite so lange an. Mit der Welt wächst er. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.
