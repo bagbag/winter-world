@@ -11,7 +11,7 @@ import type { World } from './sim/world.ts';
 
 export type { Cue, Kind, SoundSource, Venue };
 
-/** Klang entsteht vollständig im Browser und sitzt dort, wo er herkommt. */
+/** Aufnahmen und Musik, jede dort, wo sie herkommt. Vor dem ersten Einschalten wird nichts geladen und kein Audiokontext geöffnet. */
 export class Sound implements SoundPort {
   on = false;
   private w: World;

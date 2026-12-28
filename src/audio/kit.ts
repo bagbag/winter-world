@@ -1,68 +1,13 @@
 import { makeRng } from '../core/math.ts';
-import { PITCHED, SAMPLES } from './dsp.ts';
-import { forge, type Order, type Ware } from './forge.ts';
+import type { Bank } from './bank.ts';
+import type { Order } from './forge.ts';
 import type { Heard } from './hearing.ts';
+import { TAKES, type Take, type TakeName } from './takes.ts';
 
 /** Höchstzahl gleichzeitiger Einzelschläge in der ganzen Welt */
 export const MAX_HITS = 64;
 /** Der Hallweg und der trockene Weg eines Mischpultzuges */
 export type Bus = { dry: AudioNode; wet: AudioNode };
-
-/** Klangvorrat. Rechnet im Hintergrund; was noch nicht fertig ist, bleibt still statt zu ruckeln. */
-export class Bank {
-  readonly ctx: BaseAudioContext;
-  private worker: Worker | null = null;
-  private ready = new Map<string, AudioBuffer>();
-  private asked = new Map<string, Order>();
-  private murmurs: string[] = [];
-
-  /** `now`: sofort im selben Faden rechnen, für das Rendern ohne Echtzeit. */
-  constructor(ctx: BaseAudioContext, now: boolean) {
-    this.ctx = ctx;
-    if (now) return;
-    try {
-      this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-      this.worker.onmessage = (e: MessageEvent<{ key: string; ware: Ware }>) => this.store(e.data.key, e.data.ware);
-      this.worker.onerror = () => {
-        // Ohne Worker (strenge Sicherheitsregeln) rechnet der Hauptfaden: kurze Hänger statt Stille.
-        this.worker = null;
-        this.asked.clear();
-      };
-    } catch {
-      this.worker = null;
-    }
-  }
-  private store(key: string, w: Ware): AudioBuffer {
-    const b = this.ctx.createBuffer(w.data.length, w.data[0]!.length, w.sr);
-    w.data.forEach((d, i) => b.copyToChannel(d, i));
-    this.ready.set(key, b);
-    this.asked.delete(key);
-    if (key.startsWith('~')) {
-      this.murmurs.push(key);
-      if (this.murmurs.length > 60) this.ready.delete(this.murmurs.shift()!);
-    }
-    return b;
-  }
-  get(key: string, order: Order): AudioBuffer | null {
-    const b = this.ready.get(key);
-    if (b) return b;
-    if (!this.worker) return this.store(key, forge(order, this.ctx.sampleRate));
-    if (!this.asked.has(key)) {
-      this.asked.set(key, order);
-      this.worker.postMessage({ key, order, rate: this.ctx.sampleRate });
-    }
-    return null;
-  }
-  get idle(): boolean {
-    return this.asked.size < 2;
-  }
-  sample(name: string, v = 0): AudioBuffer | null {
-    return this.get(`${name}/${v}`, { what: 'sample', name, v });
-  }
-  close(): void {
-    this.worker?.terminate();
-  }
-}
 
 export class Kit {
   readonly ctx: BaseAudioContext;
@@ -71,7 +16,6 @@ export class Kit {
   /** Endzeiten laufender Einzelschläge */
   private ends: number[] = [];
   private waiting: { key: string; order: Order; until: number; use: (b: AudioBuffer | null) => void }[] = [];
-  private waves = new Map<string, PeriodicWave>();
   constructor(ctx: BaseAudioContext, bank: Bank) {
     this.ctx = ctx;
     this.bank = bank;
@@ -107,28 +51,22 @@ export class Kit {
     this.ends.push(end);
     return true;
   }
-  wave(name: string, parts: readonly number[]): PeriodicWave {
-    let w = this.waves.get(name);
-    if (!w) {
-      const re = new Float32Array(parts.length + 1), im = new Float32Array([0, ...parts]);
-      this.waves.set(name, (w = this.ctx.createPeriodicWave(re, im)));
-    }
-    return w;
-  }
 }
 
 /** Dauerklang mit stufenloser Lautstärke und Tonhöhe. Beginnt, sobald sein Vorrat fertig ist. */
 export class Loop {
   private strip: Strip;
-  private name: string;
+  private name: TakeName;
+  private part: number;
   private out: AudioNode;
   private g: GainNode;
   private src: AudioBufferSourceNode | null = null;
   readonly filter: BiquadFilterNode | null;
-  constructor(strip: Strip, name: string, filter?: BiquadFilterOptions) {
+  constructor(strip: Strip, name: TakeName, filter?: BiquadFilterOptions, part = 0) {
     const c = strip.kit.ctx;
     this.strip = strip;
     this.name = name;
+    this.part = part;
     this.g = new GainNode(c, { gain: 0 });
     this.filter = filter ? new BiquadFilterNode(c, filter) : null;
     this.out = this.filter ?? this.g;
@@ -137,7 +75,7 @@ export class Loop {
   }
   set(now: number, gain: number, rate = 1, tc = 0.12): void {
     if (!this.src && gain > 0.0005) {
-      const b = this.strip.kit.bank.sample(this.name);
+      const b = this.strip.kit.bank.take(this.name)?.[this.part];
       if (!b) return;
       this.src = new AudioBufferSourceNode(this.strip.kit.ctx, { buffer: b, loop: true, playbackRate: rate });
       this.src.connect(this.out);
@@ -149,6 +87,29 @@ export class Loop {
   }
   tune(now: number, f: number, tc = 0.2): void {
     this.filter?.frequency.setTargetAtTime(f, now, tc);
+  }
+}
+
+/** Ein ganzes Stück von der Platte. Der Motor bestimmt Tempo und Tonhöhe; steht er, schweigt sie. */
+export class Reel {
+  /** Gespielte Sekunden der Aufnahme */
+  at = 0;
+  readonly length: number;
+  private g: GainNode;
+  private src: AudioBufferSourceNode;
+  constructor(strip: Strip, b: AudioBuffer, t: number, speed: number) {
+    const c = strip.kit.ctx;
+    this.length = b.duration;
+    this.g = new GainNode(c, { gain: speed > 0.03 ? 1 : 0 });
+    this.src = new AudioBufferSourceNode(c, { buffer: b, playbackRate: speed });
+    this.src.connect(this.g).connect(strip.input);
+    this.src.start(t);
+    strip.sources.push(this.src);
+  }
+  turn(now: number, dt: number, speed: number): void {
+    this.at += dt * speed;
+    this.src.playbackRate.setTargetAtTime(speed, now, 0.05);
+    this.g.gain.setTargetAtTime(Math.min(1, speed * 2.5), now, 0.05);
   }
 }
 
@@ -196,8 +157,9 @@ export class Strip {
       this.send.gain.setTargetAtTime(h.wet, now, 0.2);
     }
   }
-  play(b: AudioBuffer, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions): boolean {
-    const end = t + b.duration / rate;
+  /** Spielt einen Vorrat ab. Mit `dur` endet er früher, weich ausgeblendet. */
+  play(b: AudioBuffer, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions, dur = Infinity): boolean {
+    const whole = b.duration / rate, cut = dur < whole * 0.9, end = t + (cut ? dur : whole);
     if (!this.kit.admit(gain * Math.max(this.gain, 0.02), end)) return false;
     const c = this.kit.ctx, s = new AudioBufferSourceNode(c, { buffer: b, playbackRate: rate }), g = new GainNode(c, { gain });
     const f = filter ? new BiquadFilterNode(c, filter) : null;
@@ -207,38 +169,35 @@ export class Strip {
       f?.disconnect();
     };
     s.start(t);
+    if (cut) {
+      g.gain.setTargetAtTime(0, t + dur * 0.55, dur * 0.09);
+      s.stop(end);
+    }
     this.tail = Math.max(this.tail, end);
     return true;
   }
-  hit(name: string, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions): boolean {
-    const n = SAMPLES[name]?.n ?? 1, b = this.kit.bank.sample(name, n > 1 ? this.kit.rng.int(n) : 0);
-    return b !== null && this.play(b, t, gain, rate, filter);
+  /** Einzelner Schlag, jedes Mal in einer anderen Fassung */
+  hit(name: TakeName, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions, dur?: number): boolean {
+    const b = this.kit.bank.take(name);
+    return b !== null && this.play(this.kit.rng.pick(b), t, gain, rate, filter, dur);
   }
-  /** Gestimmter Klang; `bend` verstimmt, etwa wenn das Spielwerk ausläuft. */
-  string(name: string, midi: number, t: number, gain: number, bend = 1): boolean {
+  /** Ton eines aufgenommenen Instruments: der nächste gespielte Ton, auf die gewünschte Höhe gezogen. Ohne `dur` klingt er von selbst aus. */
+  tone(name: TakeName, midi: number, t: number, gain: number, dur = Infinity, attack = 0.004, release = 0.25): boolean {
+    const parts = this.kit.bank.take(name), tones = (TAKES[name] as Take).tones;
+    if (!parts || !tones) return false;
     let v = 0;
-    PITCHED.forEach((p, i) => Math.abs(p - midi) < Math.abs(PITCHED[v]! - midi) && (v = i));
-    const b = this.kit.bank.get(`${name}/${v}`, { what: 'string', name, v });
-    return b !== null && this.play(b, t, gain, 2 ** ((midi - PITCHED[v]!) / 12) * bend);
-  }
-  /** Gehaltener Ton aus zwei leicht verstimmten Teiltonwellen */
-  hold(wave: PeriodicWave, f: number, t: number, dur: number, gain: number, attack: number, release: number, cut: number): boolean {
-    const end = t + dur + release;
+    tones.forEach((p, i) => Math.abs(p - midi) < Math.abs(tones[v]! - midi) && (v = i));
+    const b = parts[v]!, rate = 2 ** ((midi - tones[v]!) / 12), hold = Math.min(dur, b.duration / rate - release), end = t + hold + release;
     if (!this.kit.admit(gain * Math.max(this.gain, 0.02), end)) return false;
-    const c = this.kit.ctx, g = new GainNode(c, { gain: 0 }), lp = new BiquadFilterNode(c, { type: 'lowpass', frequency: cut, Q: 0.4 });
+    const c = this.kit.ctx, s = new AudioBufferSourceNode(c, { buffer: b, playbackRate: rate }), g = new GainNode(c, { gain: 0 });
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + Math.min(attack, dur * 0.6));
-    g.gain.setTargetAtTime(gain * 0.8, t + Math.min(attack, dur * 0.6), 0.3);
-    g.gain.setTargetAtTime(0, t + dur, release / 6.5);
-    lp.connect(g).connect(this.input);
-    for (const d of [-3.5, 3.5]) {
-      const o = new OscillatorNode(c, { frequency: f, detune: d });
-      o.setPeriodicWave(wave);
-      o.connect(lp);
-      o.start(t);
-      o.stop(end);
-      if (d > 0) o.onended = () => g.disconnect();
-    }
+    g.gain.linearRampToValueAtTime(gain, t + Math.min(attack, hold * 0.5));
+    g.gain.setValueAtTime(gain, t + hold);
+    g.gain.setTargetAtTime(0, t + hold, release / 5);
+    s.connect(g).connect(this.input);
+    s.onended = () => g.disconnect();
+    s.start(t);
+    s.stop(end);
     this.tail = Math.max(this.tail, end);
     return true;
   }

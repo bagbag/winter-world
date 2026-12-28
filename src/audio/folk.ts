@@ -93,14 +93,14 @@ export class Folk {
     if (beat === k.beat) return;
     k.beat = beat;
     const s = k.voice.strip, t = now + 0.01, r = this.rng.range(0.92, 1.1);
-    if (slope) s.hit('schwung', t, 0.4, r);
-    else if (p.pose === 'eis') s.hit('kufe', t, 0.15, r * 0.9);
-    else if (p.kind === 'fuchs') s.hit('pfote', t, 0.16, 1.25 * r);
+    if (slope) s.hit('kufe', t, 0.3, r * 0.5);
+    else if (p.pose === 'eis') s.hit('kufe', t, 0.4, r);
+    else if (p.kind === 'fuchs') s.hit('knirsch', t, 0.1, 1.6 * r);
     else {
       const square = Math.abs(p.x - TREE[0]) < 17 && Math.abs(p.z - TREE[1]) < 11 ? 1 : 0, snow = clamp(w.weather.cover * 1.2 - square * 0.45), light = p.kind === 'kind' ? 0.7 : 1, pitch = r / p.size ** 0.7;
-      if (snow > 0.15) s.hit('knirsch', t, 0.4 * snow * light, pitch);
+      if (snow > 0.15) s.hit('knirsch', t, 0.36 * snow * light, pitch);
       if (snow < 0.8) s.hit('pflaster', t, 0.26 * (1 - snow) * light, pitch);
-      if (p.pet && beat % 2 === 0) s.hit('pfote', t + 0.13, 0.13, r);
+      if (p.pet && beat % 2 === 0) s.hit('knirsch', t + 0.13, 0.08, 1.5 * r);
     }
   }
 
@@ -139,25 +139,17 @@ export class Folk {
     this.talk = { group, turn: 0, left: group.length === 1 ? 1 : 2 + this.rng.int(4), next: now, waiting: false };
   }
 
-  /** Laternenumzug: drei Kinder, drei Meinungen über die Tonhöhe. */
+  /** Laternenumzug: drei Kinder mit Blockflöten, drei Meinungen über die Tonhöhe und den Einsatz. */
   private lanterns(w: World, now: number): void {
     // Spielt gerade jemand auf dem Platz, hören die Kinder lieber zu.
     if (!w.events.procession || now < this.nextSong || (this.scape.music.now && this.scape.music.now.venue !== 'stube')) return;
     const kids = this.near.filter(({ p }) => p.hold === 'laterne' && p.pose === 'geh').slice(0, 3);
-    if (kids.length < 3) return;
-    const beat = 60 / LANTERN_SONG.bpm, { notes } = parseNotes(LANTERN_SONG.melody);
-    let ready = true;
-    const bufs = kids.map((_, i) => {
-      const who = persona(`Laterne ${i}`, 'kind'), off = [1, 1.013, 0.985][i]!;
-      const b = this.scape.kit.bank.get(`~laterne${i}`, { what: 'mumble', who, mood: 'singen', seed: 1, melody: notes.map((n) => [440 * 2 ** ((n.midi - 69) / 12) * off, n.dur * beat]) });
-      ready &&= b !== null;
-      return b;
-    });
-    if (!ready) return;
+    if (kids.length < 3 || !this.scape.kit.bank.take('flöte')) return;
+    const beat = 60 / LANTERN_SONG.bpm, { notes } = parseNotes(LANTERN_SONG.melody), rng = this.rng;
     kids.forEach(({ p }, i) => {
       const v = this.scape.open({ at: this.at(p), near: 9, reach: 46, gain: 1 });
       if (!v) return;
-      v.strip.play(bufs[i]!, now + 0.1 + [0, 0.09, 0.16][i]!, 0.27);
+      for (const n of notes) v.strip.tone('flöte', n.midi + 12 + [0, 0.13, -0.16][i]!, now + 0.12 + [0, 0.05, 0.1][i]! + n.at * beat + rng.range(0, 0.04), [0.2, 0.13, 0.12][i]! * rng.range(0.85, 1.1), n.dur * beat * 0.86, 0.03, 0.12);
       v.once = true;
     });
     this.scape.music.hush(now + 16);

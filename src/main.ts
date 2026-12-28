@@ -9,6 +9,7 @@ import { Sound } from './audio.ts';
 import type { Prefs, Store } from './contract.ts';
 import { damp } from './core/math.ts';
 import { Director, makeShots } from './film.ts';
+import { announce } from './regions/all-sounds.ts';
 import { Session } from './session.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
@@ -60,6 +61,7 @@ async function main(): Promise<void> {
   let quality = wished(), level: Quality = quality === 'auto' ? auto : quality;
   eng.setQuality(level);
   const stage = new Stage(eng, w), sound = new Sound(w);
+  announce(sound, w);
   stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.

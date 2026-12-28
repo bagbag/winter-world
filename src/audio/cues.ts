@@ -2,13 +2,14 @@ import { MARKET, houses, stalls, trafos } from '../world/layout.ts';
 import { persona, type Mood } from './dsp.ts';
 import type { SoundSource } from './kinds.ts';
 import type { Scape } from './scape.ts';
+import type { TakeName } from './takes.ts';
 
 /** Klang zu einem Ereignis der Simulation (`w.emit`) */
 export type Cue = (s: Scape, arg: number) => void;
 type At = readonly [number, number, number];
 
 /** Schlag an einem Ort; räumt sich selbst weg. */
-export function strike(s: Scape, at: SoundSource['at'], near: number, reach: number, hits: readonly (readonly [name: string, delay: number, gain: number, rate?: number])[]): boolean {
+export function strike(s: Scape, at: SoundSource['at'], near: number, reach: number, hits: readonly (readonly [name: TakeName, delay: number, gain: number, rate?: number])[]): boolean {
   const v = s.open({ at, near, reach, gain: 1 }, 'welt', true);
   if (!v) return false;
   for (const [name, delay, gain, rate] of hits) v.strip.hit(name, s.now + 0.02 + delay, gain, rate);
@@ -36,7 +37,7 @@ export const CUES: Record<string, Cue> = {
     lastBell.set(s, s.now);
     if (h % 6 === 0) {
       ring(s, 3, h === 0 ? 0.3 : 0.42);
-      strike(s, CHAPEL, 20, 190, [0, 0.86, 1.72, 2.6, 3.44].map((t, i) => ['kapellenglocke', 1.5 + t, 0.2 - i * 0.012] as const));
+      strike(s, CHAPEL, 20, 190, [0, 0.86, 1.72, 2.6, 3.44].map((t, i) => ['kirchenglocke', 1.5 + t, 0.17 - i * 0.012, 1.68] as const));
     } else if (h > 6 && h < 22) strike(s, CHURCH, 30, 260, [['kirchenglocke', 0, 0.16]]);
   },
   abfahrt: (s, id) => {
@@ -54,8 +55,8 @@ export const CUES: Record<string, Cue> = {
       const v = b && s.open({ at: STATION, near: 9, reach: 60, gain: 1 }, 'welt', true), t = Math.max(at, s.now + 0.05);
       if (!v) return;
       v.once = true;
-      v.strip.string('celesta', 76, t, 0.16);
-      v.strip.string('celesta', 72, t + 0.4, 0.16);
+      v.strip.tone('klangstab', 76, t, 0.16);
+      v.strip.tone('klangstab', 72, t + 0.4, 0.16);
       v.strip.play(b, t + 1.2, 0.4, 1, { type: 'bandpass', frequency: 1300, Q: 1.3 });
     });
   },
@@ -79,12 +80,12 @@ export const CUES: Record<string, Cue> = {
   },
   polarlicht: (s) => {
     const v = s.roomVoice(0.12, 0.1, 5000, 0.8, 'raum');
-    for (let i = 0; i < 9; i++) v.strip.hit('glas', s.now + 0.5 + i * 3.1, 0.5, [1, 0.75, 1.5, 1.125][i % 4]);
+    for (let i = 0; i < 9; i++) v.strip.tone('klangstab', [84, 79, 91, 86][i % 4]!, s.now + 0.5 + i * 3.1, 0.4, Infinity, 0.5);
     v.once = true;
   },
   sternschnuppe: (s) => {
     const v = s.roomVoice(0.2, -0.3, 6000, 0.9, 'raum');
-    [91, 88, 86, 84, 81, 79, 76].forEach((m, i) => v.strip.string('celesta', m, s.now + 0.05 + i * 0.085, 0.24 - i * 0.02));
+    [91, 88, 86, 84, 81, 79, 76].forEach((m, i) => v.strip.tone('klangstab', m, s.now + 0.05 + i * 0.085, 0.24 - i * 0.02));
     v.once = true;
   },
   zeitung: (s) => {
@@ -97,7 +98,7 @@ export const CUES: Record<string, Cue> = {
     if (p) s.folk.greet(p);
   },
   karussell: (s, on) => {
-    if (on) strike(s, [MARKET.carousel.x, 2.4, MARKET.carousel.z], 8, 40, [['kapellenglocke', 0, 0.1, 1.7], ['kapellenglocke', 0.32, 0.1, 1.7]]);
+    if (on) strike(s, [MARKET.carousel.x, 2.4, MARKET.carousel.z], 8, 40, [['gong', 0, 0.12, 1.25], ['gong', 0.34, 0.12, 1.25]]);
   },
   verkauf: (s, i) => {
     const b = stalls[i];
@@ -107,16 +108,16 @@ export const CUES: Record<string, Cue> = {
 };
 
 /** Klang für Handgriffe der Bedienung: Name → Schläge */
-export const TOUCHES: Record<string, readonly (readonly [string, number, number, number?])[]> = {
+export const TOUCHES: Record<string, readonly (readonly [TakeName, number, number, number?])[]> = {
   hebel: [['relais', 0, 0.5, 0.8], ['holz', 0.03, 0.25, 0.8]],
   weiche: [['weiche', 0, 0.5]],
   schneeball: [['schneeball', 0, 0.55]],
-  tanne: [['schwung', 0, 0.4, 1.2], ['plumps', 0.25, 0.5]],
+  tanne: [['knirsch', 0, 0.25, 1.4], ['schneeball', 0.25, 0.5, 0.7]],
   haustür: [['türglocke', 0, 0.35]],
   signal: [['weiche', 0, 0.4, 1.2]],
   laterne: [['relais', 0, 0.35, 1.2]],
   briefkasten: [['becher', 0, 0.2, 0.6], ['papier', 0.1, 0.25]],
   angel: [['schelle', 0, 0.35], ['schelle', 0.18, 0.25]],
-  krümel: [['plumps', 0, 0.45, 0.8], ['tatze', 0.36, 0.2, 1.6]],
+  krümel: [['schneeball', 0, 0.4, 0.8], ['wumms', 0.36, 0.2, 0.7]],
   papier: [['papier', 0, 0.3]],
 };

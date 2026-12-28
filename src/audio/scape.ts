@@ -2,15 +2,16 @@ import { clamp, damp, smooth } from '../core/math.ts';
 import type { Volume } from '../contract.ts';
 import type { World } from '../sim/world.ts';
 import { CUES, type Cue } from './cues.ts';
-import { PITCHED, SAMPLES } from './dsp.ts';
 import { Folk } from './folk.ts';
 import type { Order } from './forge.ts';
 import { hear, type Ear, type Heard, type Spot } from './hearing.ts';
 import { KINDS, checkKinds, type Frame, type Kind, type SoundSource } from './kinds.ts';
-import { Bank, Kit, Strip, type Bus } from './kit.ts';
-import { Conductor, townVenues, type Instrument, type Venue } from './music.ts';
+import { Bank } from './bank.ts';
+import { Kit, Strip, type Bus } from './kit.ts';
+import { Conductor, townVenues, type Venue } from './music.ts';
 import { Room } from './room.ts';
 import { townSources } from './sources.ts';
+import { TAKES, type Take, type TakeName } from './takes.ts';
 
 export type Voice = {
   strip: Strip; at: SoundSource['at']; near: number; reach: number; gain: number;
@@ -60,11 +61,11 @@ export class Scape {
   private vol: { master: GainNode; musik: GainNode[]; umgebung: GainNode[] };
   private tint: { hp: BiquadFilterNode; lp: BiquadFilterNode; g: GainNode; send: GainNode; hall: GainNode };
   private halls: { node: ConvolverNode; order: Order; key: string }[];
-  private stock: (() => void)[];
+  private stock: TakeName[];
   private spot: Spot = { x: 0, y: 0, z: 0, muffle: 0 };
   private heard: Heard = { gain: 0, pan: 0, cut: 8000, wet: 0.2 };
 
-  /** `offline`: Vorrat sofort rechnen statt im Hintergrund */
+  /** `offline`: Gerechnetes sofort statt im Hintergrund; auf Aufnahmen wartet, wer rendert, mit `kit.bank.settled()`. */
   constructor(ctx: BaseAudioContext, w: World, vol: Volume, offline = false) {
     this.ctx = ctx;
     this.w = w;
@@ -102,7 +103,8 @@ export class Scape {
     this.interior = new Room(this);
     this.music = new Conductor(this, townVenues((n) => this.signals.get(n) === 1));
     for (const s of townSources(w)) this.sources.set(s.id, s);
-    this.stock = Object.entries(SAMPLES).flatMap(([name, s]) => Array.from({ length: s.n ?? 1 }, (_, v) => () => void this.kit.bank.sample(name, v)));
+// Schläge dürfen beim ersten Mal nicht fehlen und liegen darum bereit. Schleifen und Instrumente kommen, wenn sie dran sind.
+    this.stock = (Object.entries(TAKES) as [TakeName, Take][]).filter(([, t]) => !t.loop && !t.piece && !t.tones).map(([n]) => n);
     this.setVolumes(vol, 0);
   }
 
@@ -139,14 +141,6 @@ export class Scape {
     const e = this.ear, s = this.locate(p.at), r = e.dist / 2;
     return Math.hypot(s.x - e.x - e.fx * r, s.y - e.y - e.fy * r, s.z - e.z - e.fz * r);
   }
-  warm(i: Instrument, midi: number): void {
-    if (i !== 'spieldose' && i !== 'zither' && i !== 'celesta') return;
-    const m = midi + (i === 'zither' ? 0 : 12);
-    let v = 0;
-    PITCHED.forEach((p, k) => Math.abs(p - m) < Math.abs(PITCHED[v]! - m) && (v = k));
-    this.kit.bank.get(`${i}/${v}`, { what: 'string', name: i, v });
-  }
-
   /** Mischpultzug an einem Ort der Anlage. `instant`: der erste Laut zählt, also ohne Einblendung. */
   open(p: Place, bus: 'welt' | 'musik' = 'welt', instant = false): Voice | null {
     let n = 0;
@@ -250,7 +244,7 @@ export class Scape {
     this.far = smooth(48, 185, ear.dist);
     this.kit.deliver(now);
     // Der Grundvorrat füllt sich nebenbei, ein Stück je Bild, damit eilige Bestellungen nicht dahinter warten.
-    if (this.kit.bank.idle) this.stock.shift()?.();
+    if (this.stock.length && this.kit.bank.idle) this.kit.bank.take(this.stock.shift()!);
     for (const h of this.halls)
       if (!h.node.buffer) {
         const b = this.kit.bank.get(h.key, h.order);

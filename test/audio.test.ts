@@ -1,50 +1,48 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { Sound } from '../src/audio.ts';
-import { SAMPLES, STRINGS, PITCHED, mumble, persona } from '../src/audio/dsp.ts';
-import { forge } from '../src/audio/forge.ts';
+import { impulse, mumble, persona } from '../src/audio/dsp.ts';
 import { hear, type Ear, type Heard } from '../src/audio/hearing.ts';
+import { townVenues } from '../src/audio/music.ts';
 import { PIECES, arrange, parseChords, parseNotes } from '../src/audio/scores.ts';
+import { SOURCES, TAKES, type Take } from '../src/audio/takes.ts';
 import { World } from '../src/sim/world.ts';
 
-const peak = (d: Float32Array): number => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const DIR = new URL('../public/audio/', import.meta.url), list = Object.entries(TAKES) as [string, Take][];
 
-test('jeder Klang ist endlich, ausgesteuert und endet bei null', () => {
-  const check = (name: string, d: Float32Array, loop: boolean) => {
-    assert.ok(d.length > 0 && d.every(Number.isFinite), `${name}: ungültige Werte`);
-    const p = peak(d);
-    assert.ok(p > 0.3 && p <= 1.0001, `${name}: Spitze ${p}`);
-    if (loop) {
-      // Die Naht darf nicht größer sein als der größte Schritt im Klang selbst.
-      let step = 0;
-      for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i]! - d[i - 1]!));
-      assert.ok(Math.abs(d[0]! - d.at(-1)!) <= step * 1.05 + 1e-6, `${name}: hörbare Naht`);
-    } else assert.ok(Math.abs(d[0]!) < 0.01 && Math.abs(d.at(-1)!) < 0.002, `${name}: Rand ${d[0]} / ${d.at(-1)}`);
-  };
-  for (const [name, s] of Object.entries(SAMPLES)) for (let v = 0; v < (s.n ?? 1); v++) check(`${name}/${v}`, forge({ what: 'sample', name, v }, 48000).data[0]!, s.loop ?? false);
-  for (const name of Object.keys(STRINGS)) PITCHED.forEach((_, v) => check(`${name}/${v}`, forge({ what: 'string', name, v }, 44100).data[0]!, false));
-  for (const mood of ['plaudern', 'frage', 'gruß', 'ruf', 'staunen', 'seufzer'] as const) check(mood, mumble(24000, persona('Herr Eilig', 'mensch'), mood, 1), false);
+test('jede Tondatei hat einen Nachweis und jeder Nachweis seine Datei', () => {
+  const files = readdirSync(DIR).filter((f) => !f.startsWith('.'));
+  assert.deepEqual(files.toSorted(), list.map(([, t]) => t.file).toSorted());
+  for (const [name, t] of list) assert.equal(createHash('sha256').update(readFileSync(new URL(t.file, DIR))).digest('hex'), t.sha256, `${name}: Datei passt nicht zum Nachweis`);
+  const size = files.reduce((n, f) => n + statSync(new URL(f, DIR)).size, 0);
+  assert.ok(size < 15e6, `${(size / 1e6).toFixed(1)} MB Ton`);
 });
 
-test('gezupfte Saiten und Zungen sitzen auf ihrer Tonhöhe', () => {
-  for (const name of ['spieldose', 'zither'])
-    PITCHED.forEach((m, v) => {
-      const sr = 48000, d = forge({ what: 'string', name, v }, sr).data[0]!, f = 440 * 2 ** ((m - 69) / 12), at = Math.round(sr * 0.25), n = Math.round(sr * 0.5);
-      // Stärkste Frequenz im Umkreis eines Halbtons; Raster 3 Cent
-      let best = 0, cents = 99;
-      for (let c = -90; c <= 90; c += 3) {
-        const w = (2 * Math.PI * f * 2 ** (c / 1200)) / sr;
-        let re = 0, im = 0;
-        for (let i = 0; i < n; i++) {
-          const x = d[at + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
-          re += x * Math.cos(w * i);
-          im += x * Math.sin(w * i);
-        }
-        const e = re * re + im * im;
-        if (e > best) [best, cents] = [e, c];
-      }
-      assert.ok(Math.abs(cents) <= 12, `${name} ${m}: ${cents} Cent daneben`);
-    });
+test('nur Lizenzen, die Weitergabe und Bearbeitung erlauben, mit Urheber und Fundstelle', () => {
+  const used = new Set(list.flatMap(([, t]) => t.from));
+  for (const [id, s] of Object.entries(SOURCES)) {
+    assert.match(s.licence, /^(CC0 1\.0|CC BY [34]\.0|Public Domain( Mark 1\.0)?)$/, id);
+    assert.match(s.page, /^https:\/\//, id);
+    assert.ok(s.title && s.author, id);
+    if (s.licence.startsWith('CC BY')) assert.match(s.licenceUrl ?? '', /^https:\/\/creativecommons\.org\/licenses\/by\/[34]\.0\//, id);
+    assert.ok(used.has(id as keyof typeof SOURCES), `${id}: Quelle ohne Klang`);
+  }
+  for (const [name, t] of list) {
+    assert.ok(t.edit && t.parts.length > 0, name);
+    if (t.tones) assert.equal(t.tones.length, t.parts.length, name);
+    t.parts.forEach(([at, sec], i) => assert.ok(sec > 0 && at >= (i ? t.parts[i - 1]![0] + t.parts[i - 1]![1] : 0), `${name}: Fassungen überlappen`));
+  }
+});
+
+test('Gemurmel und Räume sind endlich, ausgesteuert und enden bei null', () => {
+  for (const mood of ['plaudern', 'frage', 'gruß', 'ruf', 'staunen', 'seufzer'] as const) {
+    const d = mumble(24000, persona('Herr Eilig', 'mensch'), mood, 1), p = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    assert.ok(d.every(Number.isFinite) && p > 0.3 && p <= 1.0001, `${mood}: Spitze ${p}`);
+    assert.ok(Math.abs(d[0]!) < 0.01 && Math.abs(d.at(-1)!) < 0.002, mood);
+  }
+  for (const d of impulse(48000, 0.6, 5000, [[0.006, 0.6]], 9)) assert.ok(d.every(Number.isFinite) && Math.abs(d.at(-1)!) < 0.002);
 });
 
 test('Noten: Melodie, Akkorde und Einzelstimmen sind gleich lang, Herkunft ist vermerkt', () => {
@@ -57,6 +55,13 @@ test('Noten: Melodie, Akkorde und Einzelstimmen sind gleich lang, Herkunft ist v
     for (const full of [0, 0.5, 1]) assert.ok(arrange(p, full, 0).events.filter((e) => e.part === 'melodie').length === notes.length, p.id);
   }
   assert.throws(() => parseNotes("h'4"));
+});
+
+test('jeder Musikort hat etwas zu spielen', () => {
+  for (const v of townVenues(() => true)) {
+    for (const r of v.records ?? []) assert.ok((TAKES[r] as Take).piece && (TAKES[r] as Take).title, `${v.id}: ${r}`);
+    assert.ok(v.records?.length || PIECES.some((p) => v.play && v.feels?.includes(p.feel)), v.id);
+  }
 });
 
 test('Gehör: stetig, an der Reichweite genau still, Seite stimmt', () => {

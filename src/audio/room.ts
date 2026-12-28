@@ -3,6 +3,7 @@ import { pose } from '../core/path.ts';
 import type { Frame } from './kinds.ts';
 import { Loop, type Strip } from './kit.ts';
 import type { Scape, Voice } from './scape.ts';
+import type { TakeName } from './takes.ts';
 
 /**
  * Was immer da ist: das Bastelzimmer, das Wetter und, von weitem, die ganze Anlage als Uhrwerk.
@@ -15,7 +16,7 @@ export class Room {
   private wall: Voice | null = null;
   private air: Voice | null = null;
   private pins: Strip[] = [];
-  private loops: Record<'ton' | 'fenster' | 'netz' | 'wind' | 'böe' | 'schnee' | 'motoren', Loop> | null = null;
+  private loops: Record<'ton' | 'fenster' | 'netz' | 'wind' | 'sturm' | 'motoren', Loop> | null = null;
   private second = 0;
   private tock = 0;
   private nextPin = 0;
@@ -32,13 +33,12 @@ export class Room {
     this.pins = [-0.75, -0.38, 0, 0.38, 0.75].map((p) => s.roomVoice(1, p, 7000, 0.6, 'raum').strip);
     const bed = this.bed.strip, air = this.air.strip;
     this.loops = {
-      ton: new Loop(bed, 'rosa', { type: 'lowpass', frequency: 190 }),
-      fenster: new Loop(bed, 'rosa', { type: 'bandpass', frequency: 430, Q: 2 }),
-      netz: new Loop(bed, 'modellmotor', { type: 'lowpass', frequency: 230 }),
-      motoren: new Loop(bed, 'modellmotor', { type: 'bandpass', frequency: 900, Q: 0.6 }),
-      wind: new Loop(air, 'rosa', { type: 'bandpass', frequency: 300, Q: 0.8 }),
-      böe: new Loop(air, 'rosa', { type: 'bandpass', frequency: 620, Q: 2.4 }),
-      schnee: new Loop(air, 'weiß', { type: 'bandpass', frequency: 4300, Q: 0.4 }),
+      ton: new Loop(bed, 'waldwind', { type: 'lowpass', frequency: 220 }),
+      fenster: new Loop(bed, 'sturm', { type: 'bandpass', frequency: 430, Q: 1.4 }),
+      netz: new Loop(bed, 'trafo', { type: 'lowpass', frequency: 420 }),
+      motoren: new Loop(bed, 'motor', { type: 'bandpass', frequency: 900, Q: 0.6 }),
+      wind: new Loop(air, 'wind', { type: 'lowpass', frequency: 900 }),
+      sturm: new Loop(air, 'sturm', { type: 'lowpass', frequency: 1500 }),
     };
   }
 
@@ -46,8 +46,8 @@ export class Room {
     if (!this.loops) this.setup();
     const l = this.loops!, s = this.scape, { w, now } = f, far = s.far, near = 1 - far, wx = w.weather, rng = s.kit.rng;
     const gust = 0.5 + 0.28 * Math.sin(now * 0.37) + 0.16 * Math.sin(now * 0.91 + 1.3) + 0.1 * Math.sin(now * 2.3 + 0.4), night = 1 - w.daylight;
-    l.ton.set(now, 0.022 + 0.022 * far, 0.7, 0.6);
-    l.fenster.set(now, far * wx.wind * 0.11 * gust, 0.8, 0.5);
+    l.ton.set(now, 0.05 + 0.05 * far, 0.7, 0.6);
+    l.fenster.set(now, far * wx.wind * 0.3 * gust, 0.9, 0.5);
     l.fenster.tune(now, 330 + 260 * gust * wx.wind);
     l.netz.set(now, 0.035 * far * s.mains, 0.42 + 0.43 * s.mains, 0.3);
     let v = 0;
@@ -55,17 +55,17 @@ export class Room {
     l.motoren.set(now, 0.03 * far * clamp(v / 9), 0.75 + 0.35 * clamp(v / 16), 0.3);
     // Draußen auf der Platte. Nachts und bei Schnee wird es stiller, nicht nur dunkler.
     const open = near * (1 - 0.3 * night * (1 - wx.wind));
-    l.wind.set(now, open * (0.024 + 0.34 * wx.wind ** 1.4 * (0.55 + 0.45 * gust)), 0.75 + 0.35 * wx.wind * gust, 0.4);
-    l.wind.tune(now, 210 + 420 * wx.wind * gust, 0.4);
-    l.böe.set(now, near * 0.26 * Math.max(0, wx.wind - 0.4) * gust ** 2, 0.8 + 0.3 * gust, 0.35);
-    l.böe.tune(now, 420 + 520 * gust * wx.wind, 0.3);
-    l.schnee.set(now, near * 0.011 * wx.snowfall, 1, 0.8);
+    l.wind.set(now, open * (0.045 + 0.27 * wx.wind ** 1.3), 0.85 + 0.2 * wx.wind, 0.4);
+    l.wind.tune(now, 400 + 1100 * wx.wind, 0.4);
+    // Die Böen sind mitaufgenommen; hier kommt nur dazu, dass sie bei Sturm heller werden.
+    l.sturm.set(now, near * 0.5 * Math.max(0, wx.wind - 0.35) * (0.6 + 0.4 * gust), 0.9 + 0.15 * gust, 0.35);
+    l.sturm.tune(now, 700 + 1900 * gust * wx.wind, 0.3);
 
     // Wanduhr: erst aus der Entfernung gehört man wieder zum Zimmer
     if (this.second < now) this.second = Math.ceil(now);
     if (this.second < f.until) {
       if (far > 0.05) {
-        const b = s.kit.bank.sample('uhr', this.tock);
+        const b = s.kit.bank.take('uhr')?.[this.tock];
         if (b) this.wall!.strip.play(b, this.second, 0.075 * far ** 1.4);
       }
       this.tock ^= 1;
@@ -85,7 +85,7 @@ export class Room {
     const busy = trains.length * 3 + cars.length + Math.min(10, walking.length * 0.25);
     this.nextPin = now + rng.range(0.5, 1.5) / Math.max(0.7, busy);
     if (busy < 0.2) return;
-    let r = rng() * busy, name = 'zahn', gain = 0.03, rate = 1.3;
+    let r = rng() * busy, name: TakeName = 'zahn', gain = 0.03, rate = 1.3;
     if ((r -= trains.length * 3) < 0) {
       w.rail.carPose(rng.pick(trains), 0, o);
       name = 'schiene';
