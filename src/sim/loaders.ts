@@ -27,7 +27,13 @@ export class Loaders {
     return this.people.between(5.4, 20.6) && this.people.w.weather.kind !== 'sturm';
   }
   private get train(): boolean {
-    return this.people.w.rail.trains.some((t) => t.state === 'hält' && t.stop === 'güterhalle');
+    const r = this.people.w.rail;
+    return r.trains.some((t) => t.kind === 'güter' && (t.stop === 'güterhalle' || (t.done.has('werkstatt') && !t.done.has('güterhalle') && r.eta(t) < 22)));
+  }
+  /** Ein leerer Lieferwagen biegt gleich ein, und es liegt etwas für ihn da */
+  private get coming(): boolean {
+    const w = this.people.w;
+    return w.parcels.count('halle') > 0 && w.traffic.cars.some((c, i) => i < 2 && c.lane === YARD[i]!.lane && c.s < YARD[i]!.s && c.s > YARD[i]!.s - 34);
   }
   /** Lieferwagen, der auf Päckchen wartet oder gerade beladen wird */
   private get waiting(): number {
@@ -36,7 +42,7 @@ export class Loaders {
     return w.parcels.count('halle') ? w.traffic.cars.findIndex((c, i) => i < 2 && c.parked && c.lane === YARD[i]!.lane && c.s === YARD[i]!.s) : -1;
   }
   private get busy(): boolean {
-    return this.train || this.waiting >= 0;
+    return this.train || this.waiting >= 0 || this.coming;
   }
 
   private *off(p: Person, i: number): Script {
@@ -102,10 +108,10 @@ export class Loaders {
       else {
         const i = this.waiting;
         if (i < 0) {
-          // Der Zug wird noch entladen: schon einmal bereitstehen
+          // Zug oder Wagen kommt gleich: schon einmal bereitstehen
           yield* P.line(p, [[4.4, 59.3], [2.6, lane]], 1.4);
           p.note = 'macht schon einmal Platz im Wagen';
-          while (this.train && this.waiting < 0 && this.shift) yield* P.stay(p, 0.5, [-6, 58]);
+          while (this.busy && this.waiting < 0 && this.shift) yield* P.stay(p, 0.5, [-6, 58]);
         } else {
           const x = YARD[i]!.lane.path.at(YARD[i]!.s, { x: 0, y: 0, z: 0, dx: 0, dz: 0 }).x + 4;
           yield* P.line(p, [...(p.z > 58 ? [[4.4, 59.3] as const, [2.6, lane] as const] : []), [x, lane]], 1.6);

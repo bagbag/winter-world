@@ -98,8 +98,9 @@ test('gleicher Start ergibt den gleichen Tag', { timeout: 60_000 }, () => {
 });
 
 test('Die Uhr springt, während jemand aus der Tür tritt: niemand geht nachts noch zum Markt', { timeout: 60_000 }, () => {
-  for (const [from, to] of [[11, 23], [11.5, 2]] as const) {
-    const w = world(1, from), P = w.people;
+  // Morgens verlassen viele das Haus, da steht immer gerade jemand in der Tür.
+  for (const [day, from, to] of [[1, 7, 23], [2, 7.5, 2], [5, 8, 23.5]] as const) {
+    const w = world(day, from), P = w.people;
     run(w, 0.3);
     const inside = new Set(P.list.filter((p) => p.day && p.inside));
     let out = null;

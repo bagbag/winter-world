@@ -47,7 +47,11 @@ export type Offer = {
 /** `at: HOME` ist die eigene Haustür. Ein genanntes Angebot gilt einmal, Arten gelten so lange, bis der nächste Schritt beginnt. */
 export type PlanStep = { readonly hour: number; readonly text: string } & (
   | { readonly at: NodeName; readonly pose?: Pose; readonly hold?: Hold; readonly asleep?: boolean }
-  | { readonly visit: OfferId | readonly OfferKind[] }
+  | {
+      readonly visit: OfferId | readonly OfferKind[];
+      /** Nur in diesem Areal suchen: „stadt/see“ */
+      readonly around?: string;
+    }
 );
 export const HOME = 'heim';
 /** So viele Stunden vor der Öffnung lohnt sich der Aufbruch. Wer weiter weg wohnt, darf früher los. */
@@ -152,7 +156,7 @@ export class Visits implements Acting {
   }
 
   /** `here`: Er steht nach einem Zeitsprung sofort am Ziel, der Weg dorthin kostet keine Zeit. */
-  private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>, here: boolean): Room | null {
+  private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>, here: boolean, around = ''): Room | null {
     if (typeof what === 'string') {
       const r = this.room(what);
       return tried.has(r) || !this.soon(r.offer, this.ahead(p, r)) ? null : r;
@@ -161,7 +165,7 @@ export class Visits implements Acting {
     let sum = 0;
     for (const r of this.rooms.values()) {
       const o = r.offer;
-      if (!what.includes(o.kind) || !o.id.startsWith(`${p.circle.region}/`) || tried.has(r) || !this.isOpen(o)) continue;
+      if (!what.includes(o.kind) || !o.id.startsWith(around || `${p.circle.region}/`) || tried.has(r) || !this.isOpen(o)) continue;
       const a = o.appeal ? o.appeal(p, this.world) : 1;
       if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
       const d = this.nearest(p, r)[1];
@@ -197,11 +201,11 @@ export class Visits implements Acting {
   /* -------------------------------------------------------------- Besuch */
 
   /** `here`: Nach einem Zeitsprung steht er schon dort. false: zu, voll, unerreichbar oder `end` kam dazwischen. */
-  *visit(p: Person, what: OfferId | readonly OfferKind[], end: () => boolean = () => false, here = false): Attempt {
+  *visit(p: Person, what: OfferId | readonly OfferKind[], end: () => boolean = () => false, here = false, around = ''): Attempt {
     const tried = new Set<Room>();
     for (let miss = 0; miss < 2 && !end(); ) {
       const guest = p.aim && !tried.has(this.room(p.aim)) && this.soon(this.room(p.aim).offer) ? this.room(p.aim) : null;
-      const r = guest ?? this.choose(p, what, tried, here);
+      const r = guest ?? this.choose(p, what, tried, here, around);
       if (!r) return false;
       // Mitten in einen Ort, der erst noch öffnet, kann niemand springen: Er geht von daheim los.
       here &&= this.isOpen(r.offer);
@@ -356,7 +360,7 @@ export class Visits implements Acting {
         p.note = s.text;
         if (!here) yield* P.goOut(p);
         if ('visit' in s) {
-          const ok = yield* this.visit(p, s.visit, end, here);
+          const ok = yield* this.visit(p, s.visit, end, here, s.around && `${s.around}:`);
           // Zwischendurch heim: wer etwas trägt, wer seinen Termin hatte und wem gerade nichts einfällt.
           home = !end() && (!ok || typeof s.visit === 'string' || p.hold !== '' || p.circle.visit() < 0.3);
         } else {

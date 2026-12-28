@@ -59,6 +59,18 @@ const SEAT = 0.3;
 /** Nach so vielen verpassten Zügen, am nächsten Vormittag. Hin und zurück ist er bis zum Abend unterwegs. */
 const ELSEWHERE = { bench: 'streichholzwald/kragenknopf:bank', every: 4 } as const;
 
+/** Abstand von der Wegmitte, wenn zwei nebeneinander gehen und dieser außen */
+const OUTER = 0.62;
+/** Liegt der Boden `k` rechts neben der Strecke irgendwo deutlich höher oder tiefer als auf ihr? */
+const drops = ([ax, az]: XZ, [bx, bz]: XZ, k: number): boolean => {
+  const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.25), nx = (-(bz - az) / d) * k, nz = ((bx - ax) / d) * k;
+  for (let i = 0; i <= n; i++) {
+    const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+    if (Math.abs(floorAt(x + nx, z + nz) - floorAt(x, z)) > 0.5) return true;
+  }
+  return false;
+};
+
 export class People {
   readonly w: World;
   list: Person[] = [];
@@ -295,10 +307,14 @@ export class People {
             }
           }
           const end = last && walk[n]!.links.length === 1;
+          // Wo der Platz rechts der Mitte auf einer Kante läge, geht man in der Mitte.
+          const own = drops(a, b, side) ? 0 : side;
+          let narrow: boolean | undefined;
           for (;;) {
-            // Zu zweit geht der eine innen, der andere außen.
-            const k = end ? 0 : p.mate && z < 0 ? (p.id < p.mate.id ? 0.02 : 0.62) : side;
-            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : p.mate ? this.abreast(p, p.mate, speed) : speed)) break;
+            // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante ist, geht er hinterher.
+            const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= drops(a, b, OUTER));
+            const k = end ? 0 : p.mate && z < 0 ? (inner ? 0.02 : file ? own : OUTER) : own;
+            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(speed, 1.9) : p.mate ? this.abreast(p, p.mate, speed, file ? (inner ? 0.9 : -0.9) : 0) : speed)) break;
             if (p.greet > 0) yield* this.wave(p);
             else if (p.scene) {
               yield* this.meetings.play(p);
@@ -343,13 +359,14 @@ export class People {
   private waiting = new Map<Person, XZ>();
 
   /** Bleibt auf gleicher Höhe mit seinem Begleiter. */
-  private abreast(p: Person, m: Person, speed: number): number {
+  /** `lead`: so weit geht `p` vor seiner Begleitung. */
+  private abreast(p: Person, m: Person, speed: number, lead: number): number {
     const dx = p.x - m.x, dz = p.z - m.z;
     if (!m.visible || m.mate !== p || Math.hypot(dx, dz) > 5) {
       this.part(p);
       return speed;
     }
-    return Math.min(p.pace, m.pace) * clamp(1 - (dx * Math.sin(p.goal) + dz * Math.cos(p.goal)) * 0.45, 0.6, 1.3);
+    return Math.min(p.pace, m.pace) * clamp(1 - (dx * Math.sin(p.goal) + dz * Math.cos(p.goal) - lead) * 0.45, 0.6, 1.3);
   }
   /** Trennt zwei, die zusammen gehen. */
   part(p: Person): void {
@@ -701,7 +718,18 @@ export class People {
     }
   }
   private *master(p: Person): Script {
+    let shift = Math.floor(this.w.hour / 2);
     for (;;) {
+      const now = Math.floor(this.w.hour / 2), calm = () => this.w.rail.trains.every((t) => t.kind === 'güter' || (t.stop !== 'bahnhof' && this.w.rail.eta(t) > 8));
+      if (now !== shift && calm()) {
+        // Alle zwei Stunden in die Dienststube, die Uhren vergleichen
+        shift = now;
+        p.note = 'vergleicht drei Uhren und nimmt die mittlere';
+        yield* this.line(p, [[-8.05, 44.6], [-8.05, 42.4]], 1.3);
+        const till = this.w.time + 20;
+        yield* this.stay(p, () => !calm() || this.w.time > till, [-7.4, 40.2], 'schau');
+        yield* this.line(p, [[-8.05, 44.6], [-8.6, 44.9]], 1.5);
+      }
       const at = this.w.rail.trains.some((t) => t.stop === 'bahnhof' && (t.state === 'hält' || t.state === 'abfahrbereit'));
       p.goal = at ? 0.4 : Math.PI * 0.5;
       p.pose = at && this.w.rail.trains.some((t) => t.stop === 'bahnhof' && t.state === 'abfahrbereit') ? 'wink' : 'steh';

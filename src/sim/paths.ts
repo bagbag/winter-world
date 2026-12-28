@@ -14,6 +14,13 @@ export function path(name: string, points: readonly XZ[], from?: string): void {
   link(start, end, [[walk[start]!.x, walk[start]!.z], ...points]);
 }
 
+/** Verbindet zwei benannte Wegpunkte. */
+export function join(from: string, to: string, points: readonly XZ[] = []): void {
+  const a = poi[from], b = poi[to];
+  if (a === undefined || b === undefined) throw new Error(`Weg ${from} bis ${to}: Wegpunkt fehlt`);
+  link(a, b, [[walk[a]!.x, walk[a]!.z], ...points, [walk[b]!.x, walk[b]!.z]]);
+}
+
 function link(a: number, b: number, pts: XZ[]): void {
   const len = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]) : 0), 0);
   walk[a]!.links.push({ to: b, len, pts, zebra: -1, crossings: [] });
