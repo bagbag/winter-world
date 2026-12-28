@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KIND } from '../../../view/windows.ts';
 import { WARE, type Model, type WindowSpot } from '../../model.ts';
 import { C, DRY, hoop, board, button, circle, lathe, peg, pencil, rect, ring, slab, stroke, tube, write, type P2 } from './kit.ts';
+import { TRITT } from './lage.ts';
 
 /** Der Bauhof am Anfang der Allee: Bauwagen, Leim, Lieferplatz, Zirkels Tisch und der Rahmen mit den Kleinteilen. */
 const HALF = Math.PI / 2;
@@ -158,7 +159,7 @@ export const zeichentisch: Model<TischState> = {
 /* ----------------------------------------------------------------- Leimtopf */
 export type LeimState = { /** 0…1 Drehung beim Umrühren */ readonly ruehren?: number };
 export const leimtopf: Model<LeimState> = {
-  name: 'Leimtopf', area: { x0: -3.4, x1: 3.6, z0: -2.2, z1: 3.4, top: 5.4 },
+  name: 'Leimtopf', area: { x0: -3.4, x1: 3.6, z0: -3.6, z1: 3.4, top: 5.4 },
   base: (g) => {
     g.add(lathe([[0, 0.7], [1.45, 0.7], [1.55, 0.8], [1.55, 2.6], [1.66, 2.68], [1.66, 2.8], [1.5, 2.8], [1.44, 2.5], [0, 2.5]], 26), 0, 0, 0, 1, 1, 1, 0x8f5a48, { snow: 0 });
     g.cyl(1.45, 1.45, 0.04, 0, 2.5, 0, C.leim, DRY, 24);
@@ -199,6 +200,8 @@ export const leimtopf: Model<LeimState> = {
       g.box(0.2, 0.09, 0.02, 3.19 + s * 0.26, 1.18, 0.64, C.graphit, DRY);
     }
     g.box(0.08, 0.72, 0.02, 3.3, 0.96, 0.656, WARE.band, { snow: 0, rz: -0.9 });
+    // Tritt aus Streichholzschachteln, damit man an den Pinsel kommt
+    TRITT.forEach(([z, y], i) => g.box(0.9, y, i ? 0.35 : 0.7, 0, 0, z, [WARE.papier, C.pappe, WARE.holz, C.pappe][i]!, { snow: 0.2 }));
     // Ein Reststück hängt schon am Rand
     g.at(-1.75, 2.4, 0.5, 0.6, () => { g.box(0.06, 0.8, 0.5, 0, -0.35, 0, C.pappe, { snow: 0, rx: 0.3 }); });
     g.at(-2.4, 0, 1.6, 0.8, () => { g.box(0.9, 0.42, 0.6, 0, 0, 0, C.holz, { snow: 0.6 }); for (let i = 0; i < 4; i++) g.beam([-0.3 + i * 0.2, 0.4, 0], [-0.38 + i * 0.26, 1.15 + (i % 2) * 0.15, 0.05], 0.035, [C.lack, WARE.papier, C.holzDunkel, WARE.glas][i]!, DRY); });

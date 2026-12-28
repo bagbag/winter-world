@@ -1,6 +1,7 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { C, DRY, WARE, cross, flat, jarLamp, lamp, lath, lights, line, pencil, pin, plate, rect, sag, sheet, slab, tape, turn, type Model, type P2, type V3 } from './kit.ts';
+import { FINGERHUT, SCHNUR } from './lage.ts';
 
 /**
  * Schraubzwinge, Wahrzeichen von Vorläufig. Sie steht auf ihrem festen Backen und hält zwei Bretter,
@@ -101,6 +102,10 @@ const detail = (g: Geo): void => {
   lights(g, sag([-1.6, 12.2, 0.75], [4.2, 11.7, 0.75], 0.45, 14));
   for (const [x, y, z] of [[-9.05, DECK + 1, 2.85], [-9.05, DECK + 1, -2.85]] as const) jarLamp(g, x, y, z);
   for (let f = 1; f < FLIGHTS; f += 1) jarLamp(g, -9.05, (f * DECK) / FLIGHTS, f % 2 ? -2.62 : 2.62, 0.8);
+  // Zugschnur: Der Griff sitzt oben, Zirkel steht unten. Sie ist einmal um den Griff gelegt und läuft über die Brettkante.
+  line(g, [[SPIN + 0.5, 13.6, 0.35], [SCHNUR.x + 0.1, WOOD + 0.1, 4.95], [SCHNUR.x, 0.95, SCHNUR.z]], 0.028, WARE.band);
+  line(g, Array.from({ length: 5 }, (_, i): V3 => [SPIN + 0.68 * Math.cos((i * TAU) / 4), 13.05, 0.68 * Math.sin((i * TAU) / 4)]), 0.035, WARE.band);
+  g.box(0.34, 0.09, 0.09, SCHNUR.x, 0.86, SCHNUR.z, C.leiste, DRY);
   // Aufzugsgalgen
   lath(g, [-2.4, DECK + 1.9, 0.4], [-2.4, DECK + 1.9, 3.7], 0.14, 0.16, C.leisteDunkel, { snow: 0.4 });
   lath(g, [-2.4, DECK, 2.3], [-2.4, DECK + 1.9, 2.3], 0.14, 0.14, C.leiste, { snow: 0.3 });
@@ -142,7 +147,7 @@ export const schraubzwinge: Model<ZwingeState> = {
       },
     },
     {
-      name: 'fingerhut', at: [-2.4, 0.06, 3.55],
+      name: 'fingerhut', at: [FINGERHUT.x, 0.06, FINGERHUT.z],
       draw: (g) => {
         turn(g, [[0.5, 0], [0.55, 0.06], [0.66, 0.95], [0.72, 1], [0.66, 1.06], [0.6, 0.98], [0.5, 0.12], [0, 0.12]], 0, 0, 0, C.stahl, { seg: 20, snow: 0 });
         for (let q = 0; q < 4; q++) for (let i = 0; i < 16; i++) { const a = ((i + (q % 2) * 0.5) / 16) * TAU, R = 0.572 + q * 0.021; flat(g, rect(0, 0, 0.06, 0.06), Math.sin(a) * (R + 0.012), 0.2 + q * 0.18, Math.cos(a) * (R + 0.012), 0x727d85, { ry: a, snow: 0 }); }
@@ -150,7 +155,7 @@ export const schraubzwinge: Model<ZwingeState> = {
         g.torus(0.09, 0.025, 0, 1.68, 0, C.eisen, DRY);
       },
     },
-    { name: 'seil', at: [-2.4, DECK + 1.76, 3.55], draw: (g) => void g.cyl(0.022, 0.022, 1, 0, -1, 0, C.papier, DRY, 5) },
+    { name: 'seil', at: [FINGERHUT.x, DECK + 1.76, FINGERHUT.z], draw: (g) => void g.cyl(0.022, 0.022, 1, 0, -1, 0, C.papier, DRY, 5) },
     {
       name: 'wimpel', at: [RAIL, 18.75, 0],
       draw: (g) => {
@@ -174,7 +179,7 @@ export const schraubzwinge: Model<ZwingeState> = {
     },
   ],
   pose: ({ time, turns, lift, scarf }) => {
-    const y = lift * (DECK - 0.1), t = Math.min(2, Math.max(0, turns));
+    const y = lift * FINGERHUT.hub, t = Math.min(2, Math.max(0, turns));
     return {
       // Rechtsgewinde: Zudrehen senkt die Spindel, sichtbar nur am Griff
       spindel: { ry: -t * TAU, y: -t * 0.012 },

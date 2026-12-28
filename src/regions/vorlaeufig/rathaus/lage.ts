@@ -1,4 +1,6 @@
+import { smooth } from '../../../core/math.ts';
 import type { XZ } from '../../../core/path.ts';
+import { ZWINGE } from '../kalender.ts';
 
 /** Lagen und Trittflächen, ohne three: Bauwerke, Plan und Aufbau lesen dieselben Zahlen. */
 type Spot = { readonly x: number; readonly z: number; readonly ry: number };
@@ -27,3 +29,16 @@ export function pierFloor(x: number): number {
   const { deck, head, foot, drop } = STEG;
   return x >= head ? deck : x <= foot ? -drop : deck + 0.12 - ((deck + drop) * (head - x)) / (head - foot);
 }
+
+/** Ehrentribüne, lokal: drei Ränge zu sechs Hockern, Blick nach +z; Höhe ist die Sitzfläche. Der letzte Hocker oben rechts bleibt Gästen von auswärts. */
+export const TRIBUENE = { step: 0.5, stool: 0.42 } as const;
+export const SITZE: readonly (readonly [x: number, y: number, z: number])[] = [0, 1, 2].flatMap((r) =>
+  [0, 1, 2, 3, 4, 5].map((c) => [-2.7 + c * 1.02 + (c > 2 ? 0.3 : 0), r * TRIBUENE.step + TRIBUENE.stool + (r ? 0.02 : 0), 0.9 - r * 1.15] as const));
+
+/** Bett der Bürgermeisterin, lokal zum Rathaus. Ihr Haus im Sinn der Simulation: Wer schläft, liegt hier. */
+export const BETT = { x: 6.05, z: -1.85, w: 1.4, d: 2.7 } as const;
+/** Fingerhut an der Zwinge, lokal, und seine Fahrt: 0 unten … 1 auf Höhe der Plattform */
+export const FINGERHUT = { x: -2.4, z: 3.55, hub: 14.8, boden: 0.18 } as const;
+export const aufzug = (hour: number): number => smooth(ZWINGE.auf[0], ZWINGE.auf[1], hour) - smooth(ZWINGE.ab[0], ZWINGE.ab[1], hour);
+/** Hier hängt die Zugschnur vom Griff der Zwinge herab, lokal. */
+export const SCHNUR = { x: 2.5, z: 5.15 } as const;

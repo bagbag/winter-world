@@ -1,5 +1,6 @@
 import { TAU, clamp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import { SITZE, TRIBUENE } from './lage.ts';
 import { C, DRY, WARE, WARES, board, bunting, carton, cross, flat, jarLamp, lamp, lath, lights, pencil, pin, plate, rod, sag, sheet, slab, tape, turn, type Model, type V3 } from './kit.ts';
 
 /** Alles, was man zum Einweihen braucht. Festplatz, Band, Bühne, Ehrentribüne, Wegweiser. */
@@ -184,9 +185,7 @@ export const festbuehne: Model = {
 };
 
 /* ---------------------------------------------------------- Ehrentribüne */
-const ROWS = [0, 1, 2] as const, SEATS = [0, 1, 2, 3, 4, 5] as const, STEP = 0.5, STOOL = 0.42;
-/** Sitzplätze, Blick nach +z; Höhe ist die Sitzfläche. Der letzte Hocker oben rechts bleibt Gästen von auswärts. */
-export const SITZE: readonly V3[] = ROWS.flatMap((r) => SEATS.map((c): V3 => [-2.7 + c * 1.02 + (c > 2 ? 0.3 : 0), r * STEP + STOOL + (r ? 0.02 : 0), 0.9 - r * 1.15]));
+const ROWS = [0, 1, 2] as const, { step: STEP, stool: STOOL } = TRIBUENE;
 /** Hocker ohne Vorzugsplatz; einer kippelt */
 const stool = (g: Geo, [x, y, z]: V3, i: number, near: boolean): void => {
   const ry = ((i * 37) % 7) * 0.05 - 0.15, tone = [C.pappe, C.pappeHell, 0xa97e4f][i % 3]!;

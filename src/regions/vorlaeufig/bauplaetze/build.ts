@@ -6,7 +6,8 @@ import type { Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { dusk, place, type Placed } from '../../place.ts';
 import { ease } from './ablauf.ts';
-import { WORK, baustand, type Baustand } from './baustand.ts';
+import { TISCHZEIT, WORK } from '../kalender.ts';
+import { baustand, type Baustand } from './baustand.ts';
 import { ACHSE, BAUPLAETZE, GLASS, LIGHTS, NEAR_PARTS, STANDORTE, kranFuer, within } from './index.ts';
 import type { KranState } from './kran.ts';
 
@@ -112,8 +113,8 @@ export const scene: Scene = {
         const c = crane(b);
         tower.group.position.x = beacon.x = c.x;
         tower.pose(c);
-        // Mittags bis vier vergleicht jemand am Tisch die Allee mit dem Plan, gerührt wird den ganzen Arbeitstag.
-        table.pose({ arm: 0.5 + 0.5 * Math.sin(span(w, 13, 16) * Math.PI * 24) });
+        // Bis Zirkel zur Schraubzwinge aufbricht, vergleicht er am Tisch die Allee mit dem Plan. Gerührt wird den ganzen Arbeitstag.
+        table.pose({ arm: 0.5 + 0.5 * Math.sin(span(w, ...TISCHZEIT) * Math.PI * 16) });
         pot.pose({ ruehren: 0.1 + span(w, WORK.from, WORK.to) * 40 });
         // Jede Lieferung reicht für ein Haus.
         yard.pose({ holz: 1 - 0.8 * within(now, 'holz'), papier: 1 - 0.8 * within(now, 'bausatz'), glas: 1 - 0.8 * within(now, 'licht') });

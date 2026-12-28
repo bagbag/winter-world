@@ -32,8 +32,8 @@ export const LAGE = {
 export const MODELLE: readonly Model<never>[] = Object.values(LAGE).map((p) => p.model);
 
 export { anleger, LIEGEPLATZ } from './anleger.ts';
-export { PORTAL } from './lage.ts';
+export { PORTAL, SITZE } from './lage.ts';
 export { amtsstube, hinten } from './fassade.ts';
-export { BUEHNE, PLATZ, SITZE } from './fest.ts';
+export { BUEHNE, PLATZ } from './fest.ts';
 export { LEIM, ufer } from './leimsee.ts';
 export { AUSSICHT } from './zwinge.ts';

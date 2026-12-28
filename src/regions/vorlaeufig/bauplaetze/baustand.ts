@@ -1,6 +1,9 @@
 import { clamp, lerp } from '../../../core/math.ts';
+import { WORK, bautag } from '../kalender.ts';
 import { HALT } from './ablauf.ts';
 import { HAEUSER } from './lage.ts';
+
+export { WORK };
 
 /**
  * Wie weit die acht Häuser sind, allein aus Tag und Stunde. Deshalb stimmt der Stand auch nach einem Zeitsprung.
@@ -19,18 +22,15 @@ export type Baustand = {
   readonly wind: number;
 };
 const DAYS = [0, HALT.gerippe, HALT.pappe, HALT.fertig] as const, N = HAEUSER.length;
-/** Am ersten Tag stehen vier Häuser, das fünfte bekommt gerade seine Wände. */
-const AHEAD = 13;
-export const WORK = { from: 7, to: 16 } as const;
 /** Der nächste Bautag zählt ab dem Feierabend davor. Dann kommt auch der Wind und braucht GUST Stunden. */
 const EVE = 16.5, GUST = 0.4;
 
 /** Der wievielte Bau an welchem Platz: erst der Reihe nach, danach quer durch die Allee */
-const site = (n: number): number => (n < N ? Math.max(0, n) : ((n - N) * 3 + 2) % N);
+export const site = (n: number): number => (n < N ? Math.max(0, n) : ((n - N) * 3 + 2) % N);
 export function baustand(day: number, hour: number): Baustand {
   // `h` läuft von EVE bis EVE + 24, der Morgen hat also die Stunden ab 24.
   const t = day * 24 + hour - EVE, today = Math.floor(t / 24), h = t - today * 24 + EVE, start = 24 + WORK.from;
-  const n = Math.floor((today + AHEAD) / 3), phase = (today + AHEAD) % 3, hier = site(n);
+  const { n, phase } = bautag(today + 1), hier = site(n);
   const wind = n >= N && phase === 0 ? clamp((h - EVE) / GUST) : 1;
   const now = wind < 1 ? 1 : lerp(DAYS[phase]!, DAYS[phase + 1]!, clamp((h - start) / (WORK.to - WORK.from)));
   return {
@@ -38,3 +38,5 @@ export function baustand(day: number, hour: number): Baustand {
     hier, vorher: site(n - 1), fahrt: phase === 0 ? clamp(h - start) : 1, wind: wind < 1 ? wind : 0,
   };
 }
+/** Uhrzeit, zu der der Bau in dieser Phase den Stand `bau` erreicht */
+export const stunde = (phase: 0 | 1 | 2, bau: number): number => lerp(WORK.from, WORK.to, clamp((bau - DAYS[phase]) / (DAYS[phase + 1]! - DAYS[phase])));

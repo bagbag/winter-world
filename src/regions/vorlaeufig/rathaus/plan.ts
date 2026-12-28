@@ -1,7 +1,7 @@
 import type { Rect } from '../../../world/layout.ts';
 import type { Block, Content } from '../../contract.ts';
 import { place } from '../ort.ts';
-import { HALL, LAKE, PIER, PORTAL, SAND, STAGE, STAND, STEG, VISE, from, pierFloor, portalFloor } from './lage.ts';
+import { BETT, HALL, LAKE, PIER, PORTAL, SAND, STAGE, STAND, STEG, VISE, from, pierFloor, portalFloor } from './lage.ts';
 
 type Spot = { readonly x: number; readonly z: number; readonly ry: number };
 /** Rechteck in einem Bauwerk, lokal angegeben */
@@ -16,6 +16,8 @@ const stairs = { x: 4.06, z: 0.3, w: 1.16, d: 1.2 } as const, inStage = (x: numb
 const west = STEG.float[0] - 0.4;
 
 export const plan: Content = {
+  // Fassade und Stube baut fassade.ts. Der Umriss ist der einzige Teil, in dem man verschwinden kann: das Bett.
+  houses: [{ key: 'amtsstube', name: 'Amtsstube', shell: 'eigen', role: 'wohn', x: HALL.x + BETT.x, z: HALL.z + BETT.z, ry: -Math.PI / 2, w: BETT.d, d: BETT.w, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true }],
   blocks: [
     solid(part(hall, -4.4, 0.1, 6, 0.6), 11.3), solid(part(hall, 4.4, 0.1, 6, 0.6), 7.8), // Fassade links und rechts vom Portal
     solid(part(STAGE, 0, 0, 7, 4.2), 0.8), solid(part(STAGE, 0, -2.2, 7, 0.4), 4.7),
@@ -23,7 +25,8 @@ export const plan: Content = {
     solid(part(vise, 3, 0, 7.6, 9.4), 3.4), solid(part(vise, -3.6, 0, 2.8, 1.4), 17.6), solid(part(vise, -7.85, 0, 2.5, 5.8), 15.9),
     solid({ x: 292.6, z: 204.6, ry: 0.75, w: 3.2, d: 7 }, 8.2), // Stiefel
     solid({ x: LAKE.x - 19.1, z: LAKE.z + 0.2, ry: 0, w: 8, d: 3.8 }, 3.8), // Leimflasche
-    solid(part(pier, 0.5, -1.5, 3.2, 1.6), 2.6), solid({ ...SAND, w: 4.5, d: 3.7 }, 1.7),
+    // Wartehäuschen: drei Wände, vorn offen
+    solid(part(pier, 0.5, -2.25, 3.2, 0.15), 2.6), solid(part(pier, -1, -1.5, 0.15, 1.5), 2.6), solid(part(pier, 2, -1.5, 0.15, 1.5), 2.6), solid({ ...SAND, w: 4.5, d: 3.7 }, 1.7),
   ],
   decks: [
     { area: part(hall, 0, (PORTAL.front + PORTAL.back) / 2, 2.2, PORTAL.front - PORTAL.back), height: (_x, z) => portalFloor(z - HALL.z) },
@@ -44,7 +47,7 @@ export const plan: Content = {
       { a: 'festplatz', b: 'brunnen', mid: [[258, 145]] }, { a: 'brunnen', b: 'band', mid: [[267.2, 139.4]] }, { a: 'band', b: 'tribuene' },
       { a: 'band', b: 'aufgang' }, { a: 'aufgang', b: 'pult' },
       // Am Band vorbei, durch das Portal und hinten herum in die Amtsstube
-      { a: 'band', b: 'portal', mid: [[266.7, 136.2], [267, 134.2]] }, { a: 'portal', b: 'stube', mid: [[270, 127.7]] },
+      { a: 'band', b: 'portal', mid: [[266.7, 136.2], [267, 134.2]] }, { a: 'portal', b: 'stube', mid: [[270, 127.7]] }, { a: 'stube', b: 'tür:amtsstube', mid: [[274.2, 128.4]] },
       { a: 'see', b: 'seeufer' }, { a: 'zwinge', b: 'antritt' }, { a: 'antritt', b: 'aufzug', mid: [[338.5, 205.2]] },
       { a: 'ufer', b: 'warten', mid: [[203, 160]] }, { a: 'warten', b: 'faehranleger', mid: [[195, 160.2], [182.6, 160.2]] },
     ],

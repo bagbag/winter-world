@@ -5,6 +5,7 @@ import type { Model, Part, Pose, V3, WindowSpot } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import { LOOSE, begins, carry, ease, ends, grip, lift, within, type Place, type Step } from './ablauf.ts';
 import type { Entwurf } from './entwurf.ts';
+import { FY, GATE, GERUEST, HX, HZ, bretter, gezogen, spitze, waende } from './masse.ts';
 import { C, DRY, hoop, PLATE, board, button, circle, measure, peg, pencil, pin, rect, ring, slab, stroke, write, type P2 } from './kit.ts';
 
 /*
@@ -15,7 +16,7 @@ import { C, DRY, hoop, PLATE, board, button, circle, measure, peg, pencil, pin, 
 export type BauState = { readonly bau: number };
 /** Fahrspur vor dem Grundstück, von dort hebt der Kran jede Lieferung. */
 export const STREET = 9.1;
-const HX = -2.9, HZ = -0.6, FY = 0.22, T = 0.14, OVER = 0.45, STOREY = 1.7;
+const T = 0.14, OVER = 0.45, STOREY = 1.7;
 const HALF = Math.PI / 2, RX = 0.95, RZ = -0.3, GAP = 0.24, BASE = 0.18, BAR = 0.15, AIR = 0.3;
 const REST: V3 = [0, 8.6, 5];
 
@@ -250,7 +251,7 @@ function masks(g: Geo, fs: readonly Face[]): void {
 }
 function scaffold(g: Geo, e: Entwurf): void {
   // Zahnstocher und Eisstiele, unten bei y = 0, Wandseite bei z = 0
-  const m = measures(e), W = e.w + 0.5, D = 0.9, top = m.eave + FY + 0.5, decks = e.floors > 1 ? [1.45, 3.05] : [1.3];
+  const m = measures(e), W = e.w + 0.5, D = 0.9, top = m.eave + FY + 0.5, decks = bretter(e);
   const spike = (x: number, z: number) => {
     g.cyl(0.055, 0.055, top - 0.5, x, 0.25, z, C.spitze, DRY, 7);
     g.cone(0.055, 0.25, x, top - 0.25, z, C.spitze, DRY, 7);
@@ -292,8 +293,6 @@ export type Bauplatz = Model<BauState> & {
   readonly entwurf: Entwurf;
   /** Wo der Kran gerade anfasst, in Koordinaten des Grundstücks. `halten`: 0 Ruheplatz, 1 am Teil */
   readonly haken: (bau: number) => { readonly p: V3; readonly halten: number };
-  /** Wo Zirkel beim Zeichnen steht, Blick auf die Stiftspitze */
-  readonly zeichner: (bau: number) => { readonly p: V3; readonly tip: V3 } | null;
 };
 /** Diese Teile sieht man erst aus der Nähe. */
 export const NEAR_PARTS: ReadonlySet<string> = new Set(['zier', 'eiszapfen', 'moebel', 'stift', 'pinsel', 'garten', 'band-l', 'band-r']);
@@ -313,11 +312,9 @@ export function bauplatz(e: Entwurf): Bauplatz {
   const hidden = (b: number) => within(b, 'farbe-3') >= 1, buried = (b: number) => within(b, 'schnee') >= 1;
 
   // 1 Zeichnung: vier Striche, dann Zimmer, Tür und Möbel
-  const x0 = HX - e.w / 2, x1 = HX + e.w / 2, z0 = HZ - e.d / 2, z1 = HZ + e.d / 2;
-  const plan: readonly (readonly [P2, P2])[] = [[[x0, z1], [x1, z1]], [[x1, z1], [x1, z0]], [[x1, z0], [x0, z0]], [[x0, z0], [x0, z1]]];
-  const cuts = [0, 0.2, 0.36, 0.56, 0.72, 1], drawn = (b: number, i: number) => clamp((within(b, 'zeichnung') - cuts[i]!) / (cuts[i + 1]! - cuts[i]!));
+  const x0 = HX - e.w / 2, x1 = HX + e.w / 2, z0 = HZ - e.d / 2, z1 = HZ + e.d / 2, drawn = gezogen;
   const under = (b: number) => within(b, 'platte') < 1;
-  plan.forEach(([p, q], i) => {
+  waende(e).forEach(([p, q], i) => {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
     part(`strich-${i}`, (g) => pencil(g, [[0, 0], [l, 0]], { w: 0.17, seed: e.nr * 9 + i, double: 0.13, over: 0.3 }), (b) => ({ ry: -Math.atan2(q[1] - p[1], q[0] - p[0]), sx: Math.max(0.001, drawn(b, i)), show: under(b) && drawn(b, i) > 0 }), [p[0], 0, p[1]]);
   });
@@ -333,12 +330,6 @@ export function bauplatz(e: Entwurf): Bauplatz {
     label('BAD', (wx + e.w) / 2, d * 0.26, 0.32);
     label(e.nr % 2 ? 'KEKSE' : 'BETT', (wx + e.w) / 2, d * 0.78, 0.3);
   }, (b) => ({ sx: Math.max(0.001, drawn(b, 4)), show: under(b) && drawn(b, 4) > 0 }), [x0, 0, z0]);
-  const tip = (b: number): V3 => {
-    const t = within(b, 'zeichnung'), i = t >= 0.72 ? 4 : cuts.findIndex((c, k) => t < cuts[k + 1]!), k = drawn(b, i);
-    if (i === 4) return [x0 + k * e.w, 0.03, HZ + Math.sin(k * 40) * e.d * 0.36];
-    const [p, q] = plan[i]!;
-    return [lerp(p[0], q[0], k), 0.03, lerp(p[1], q[1], k)];
-  };
   part('stift', (g) => {
     g.cyl(0.075, 0.075, 0.95, 0, 0.22, 0, e.wall, DRY, 6);
     g.cyl(0.075, 0.022, 0.16, 0, 0.06, 0, C.spitze, DRY, 6);
@@ -346,7 +337,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     g.cyl(0.078, 0.078, 0.08, 0, 1.17, 0, C.messing, DRY, 8);
     g.cyl(0.07, 0.07, 0.12, 0, 1.25, 0, C.gummi, DRY, 8);
   }, (b) => {
-    const p = tip(b), t = within(b, 'zeichnung');
+    const p = spitze(e, b), t = within(b, 'zeichnung');
     return { x: p[0], y: p[1], z: p[2], rx: 0.35, rz: -0.3, show: t > 0 && t < 1 };
   });
 
@@ -433,7 +424,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
   haul('moebel', 'moebel', (g) => g.at(0, 0, 0, openSide ? Math.PI : 0, () => furniture(g, e)), { p: street }, { p: [HX, FY, fz] }, [0, 1.6, 0], { out: [0, sgn * (e.d / 2 + 1.6)], until: (b) => within(b, 'abkleben') < 1 });
 
   // 5 Gerüst, abkleben, streichen
-  const gz = openSide ? HZ - e.d / 2 - 0.62 : HZ + e.d / 2 + 0.62;
+  const gz = openSide ? HZ - e.d / 2 - GERUEST : HZ + e.d / 2 + GERUEST;
   const away = (b: number) => within(b, 'geruest-ab');
   const stand = (b: number): Pose => (away(b) > 0 ? carry(away(b), { p: [HX, 0, gz] }, { p: street }, m.top) : carry(within(b, 'geruest'), { p: street }, { p: [HX, 0, gz] }, m.top));
   part('geruest', (g) => g.at(0, 0, 0, openSide ? Math.PI : 0, () => scaffold(g, e)), (b) => ({ ...stand(b), show: within(b, 'geruest') > 0 && away(b) < 1 }));
@@ -485,7 +476,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
   }, (b) => ({ sy: Math.max(0.001, ease(0, 1, within(b, 'schnee'))), show: within(b, 'schnee') > 0 }));
 
   // 7 Vorgarten und Einweihung
-  const dx = HX + fs[0]!.holes.find((h) => h.door)!.x, gate = 5.1;
+  const dx = HX + fs[0]!.holes.find((h) => h.door)!.x, gate = GATE;
   haul('garten', 'garten', (g) => {
     for (const s of [-1, 1]) {
       g.box(0.2, 1.05, 0.2, dx + s * 0.95, 0, gate, e.trim, DRY);
@@ -529,7 +520,9 @@ export function bauplatz(e: Entwurf): Bauplatz {
     },
     detail: (g) => {
       for (const x of [-6.8, 6.9]) for (const z of [-5.8, 5.8]) pin(g, x, z, 0.75, [WARE.band, WARE.papier, WARE.glas, WARE.holz][(e.nr + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)) % 4]!);
-      for (const z of [-5.8, 5.8]) g.beam([-6.8, 0.6, z], [6.9, 0.55, z], 0.012, C.faden, DRY);
+      // Vor dem Haus bleibt die Schnur offen: Hier gehen die Bauleute ein und aus.
+      for (const z of [-5.8, 5.8]) for (const [a, b] of [[-6.8, -5.9], [0.7, 6.9]] as const) g.beam([a, 0.6, z], [b, 0.6, z], 0.012, C.faden, DRY);
+      for (const x of [-5.9, 0.7]) for (const z of [-5.8, 5.8]) g.beam([x, 0, z], [x, 0.66, z], 0.03, C.holz, DRY);
       for (const x of [-6.8, 6.9]) g.beam([x, 0.6, -5.8], [x, 0.55, x < 0 ? 5.8 : 5.8], 0.012, C.faden, DRY);
       measure(g, [x0, z0 - 1.35], [x1, z0 - 1.35], 0.06);
       write(g, e.w.toFixed(1).replace('.', ','), HX, z0 - (openSide ? 1.95 : 1.5), 0.34, { w: 0.055, turn });
@@ -563,12 +556,6 @@ export function bauplatz(e: Entwurf): Bauplatz {
         return { p: [lerp(REST[0], p[0], ease(0, 0.6, h)), lerp(Math.max(REST[1], y), y, ease(0.5, 1, h)), lerp(REST[2], p[2], ease(0, 0.6, h))], halten: h };
       }
       return { p: REST, halten: 0 };
-    },
-    zeichner: (bau) => {
-      const t = within(bau, 'zeichnung');
-      if (t <= 0 || t >= 1) return null;
-      const p = tip(bau);
-      return { p: [p[0] + 0.35, 0, p[2] + 0.75], tip: p };
     },
   };
 }

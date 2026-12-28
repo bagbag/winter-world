@@ -4,19 +4,28 @@ import type { World } from '../../../sim/world.ts';
 import { Geo } from '../../../view/geo.ts';
 import { paint } from '../../../view/material.ts';
 import type { Scene, Sight, Site } from '../../contract.ts';
+import { WARE } from '../../model.ts';
 import { before, dusk, place, type Placed } from '../../place.ts';
+import { BAND, ZWINGE, bandtag } from '../kalender.ts';
 import { LAGE, LEIM, amtsstube, hinten, type Placed as Lage } from './index.ts';
+import { BETT, aufzug } from './lage.ts';
 
 const put = <S>(site: Site, l: Lage<S>, sight?: Sight): Placed<S> => place(site, l.model, [l.x, 0, l.z], l.ry, dusk, sight);
-/** Stunden: Schlägt es, dauert es ein paar Sekunden. Das Band fällt in sechs. */
-const TOLL = 0.3, CUT = 0.22;
+/** Schlägt es, dauert es ein paar Sekunden. */
+const TOLL = 0.3;
 /** Zeit seit der vollen Stunde `at`, von 0 bis 24 */
 const since = (w: World, at: number): number => (w.hour - at + 24) % 24;
 
 /** Zirkel dreht jeden Abend um fünf ein Achtel nach. Acht Achtel sehen aus wie keines. */
-const turns = (w: World): number => ((Math.floor((w.stamp - 17) / 24) % 8) + smooth(0, 0.3, since(w, 17))) / 8;
-/** Danach fährt er im Fingerhut hinauf und zum Abendessen wieder herunter. */
-const lift = (w: World): number => smooth(17.5, 17.95, w.hour) - smooth(18.8, 19.25, w.hour);
+const turns = (w: World): number => ((Math.floor((w.stamp - ZWINGE.dreh[0]) / 24) % 8) + smooth(0, ZWINGE.dreh[1] - ZWINGE.dreh[0], since(w, ZWINGE.dreh[0]))) / 8;
+/** Nur wo am Bau nichts zu eröffnen ist, fällt um drei das Band am Rathaus. Am nächsten Morgen hängt ein neues. */
+const cut = (w: World): number => (w.hour < 5 ? (bandtag(w.day - 1) ? 1 : 0) : bandtag(w.day) ? clamp((w.hour - BAND.at) / BAND.dauer) : 0);
+/** Das Portal steht im Amt offen, sonst öffnet es, wem es gerade im Weg ist. */
+const door = (w: World): number => {
+  let near = 9;
+  for (const p of w.people.list) if (p.visible) near = Math.min(near, Math.hypot(p.x - LAGE.rathaus.x, p.z - LAGE.rathaus.z));
+  return Math.max(smooth(7.95, 8.1, w.hour) - smooth(18, 18.15, w.hour), 1 - smooth(1.5, 2.6, near));
+};
 
 export const scene: Scene = {
   build: (site) => {
@@ -27,6 +36,16 @@ export const scene: Scene = {
     for (const l of [LAGE.festplatz, LAGE.buehne, LAGE.tribuene, LAGE.wegweiser, LAGE.bauschild, LAGE.parkschild, LAGE.stiefel]) put(site, l);
     // Der Sandvorrat aus dem Harzmeer (K4) hat noch keine Zahl in der Welt.
     put(site, sandhaufen).pose(sandhaufen.rest);
+
+    // Wer hier schläft, ist an der Zipfelmütze zu erkennen.
+    const sleeper = site.part((g) => {
+      const o = { snow: 0 };
+      g.ball(1, 0, 0.56, -0.35, WARE.band, { ...o, sx: 0.5, sy: 0.24, sz: 0.85 }, 10);
+      g.ball(0.17, 0, 0.78, 0.78, 0xf0c8a4, o, 10);
+      g.cone(0.18, 0.42, 0, 0.8, 0.86, WARE.papier, { ...o, rx: 1.1 }, 9);
+      g.ball(0.06, 0, 0.97, 1.26, WARE.mehl, o, 6);
+    }, { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
+    sleeper.position.set(rathaus.x + BETT.x, 0.14, rathaus.z + BETT.z);
 
     // Der Leim glänzt und braucht deshalb ein eigenes Netz.
     const glue = leimsee.model.parts.find((p) => p.name === 'leim')!, lake = put(site, { ...leimsee, model: { ...leimsee.model, parts: leimsee.model.parts.filter((p) => p !== glue) } });
@@ -40,10 +59,11 @@ export const scene: Scene = {
       update: (w) => {
         const time = w.time, h = w.hour;
         const tolls = [8, 12, 18].some((at) => since(w, at) < TOLL) ? 1 : 0;
-        hall.pose({ hour: h, time, door: smooth(7.95, 8.1, h) - smooth(18, 18.15, h), bell: tolls });
-        // Um drei wird etwas eingeweiht, notfalls ein Strich. Am nächsten Morgen hängt ein neues Band.
-        ribbon.pose({ cut: h < 5 ? 1 : clamp((h - 15) / CUT), time });
-        vise.pose({ time, turns: turns(w), lift: lift(w), scarf: false });
+        hall.pose({ hour: h, time, door: door(w), bell: tolls });
+        ribbon.pose({ cut: cut(w), time });
+        const mayor = w.people.list.find((p) => p.name === 'Bürgermeisterin Skizze');
+        sleeper.visible = !!mayor?.inside && !mayor.awake;
+        vise.pose({ time, turns: turns(w), lift: aufzug(h), scarf: false });
         lake.pose({ time });
         bottle.pose({ time });
         // Solange keine Fähre fährt, bleibt die Schranke zu.
