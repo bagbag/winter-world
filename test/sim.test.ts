@@ -6,6 +6,7 @@ import { receivers } from '../src/sim/parcels.ts';
 import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
 
 type Box = { x: number; z: number; dx: number; dz: number; l: number; w: number };
+// Treffer melden mit `if (hit(…)) assert.fail(…)`: So entsteht der Text nur im Fehlerfall, sonst kostet er mehr als die Simulation.
 const hit = (a: Box, b: Box): boolean => {
   if (Math.hypot(a.x - b.x, a.z - b.z) > (a.l + b.l) / 2 + 2) return false;
   const pts = (q: Box) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([u, v]) => [q.x + (q.dx * q.l * u!) / 2 - (q.dz * q.w * v!) / 2, q.z + (q.dz * q.l * u!) / 2 + (q.dx * q.w * v!) / 2] as const);
@@ -36,19 +37,19 @@ test('drei Welttage: nichts kollidiert, nichts blockiert, Pakete kommen an', { t
       const p = w.traffic.pose(c, pose());
       return { n: c.name, x: p.x, z: p.z, dx: p.dx, dz: p.dz, l: c.len * 0.94, w: 1.5 };
     });
-    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) assert.ok(!hit(cars[a]!, cars[b]!), `${at}: ${cars[a]!.n} trifft ${cars[b]!.n} bei ${cars[a]!.x.toFixed(1)},${cars[a]!.z.toFixed(1)}`);
+    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) if (hit(cars[a]!, cars[b]!)) assert.fail(`${at}: ${cars[a]!.n} trifft ${cars[b]!.n} bei ${cars[a]!.x.toFixed(1)},${cars[a]!.z.toFixed(1)}`);
     const rail = w.rail.trains.map((t) => t.cars.map((c, k) => {
       w.rail.carPose(t, k, o);
       return { x: o.x, z: o.z, dx: o.dx, dz: o.dz, l: c.len, w: 2 } as Box;
     }));
     for (let a = 0; a < rail.length; a++) {
-      for (let b = a + 1; b < rail.length; b++) for (const x of rail[a]!) for (const y of rail[b]!) assert.ok(!hit(x, y), `${at}: Züge ${a}/${b} bei ${x.x.toFixed(1)},${x.z.toFixed(1)}`);
-      for (const x of rail[a]!) for (const c of cars) assert.ok(!hit(x, c), `${at}: Zug ${a} trifft ${c.n}`);
-      for (const x of rail[a]!) for (const p of w.people.list) if (p.visible && Math.abs(p.z - 46.3) > 0.5) assert.ok(!hit(x, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 }), `${at}: Zug ${a} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      for (let b = a + 1; b < rail.length; b++) for (const x of rail[a]!) for (const y of rail[b]!) if (hit(x, y)) assert.fail(`${at}: Züge ${a}/${b} bei ${x.x.toFixed(1)},${x.z.toFixed(1)}`);
+      for (const x of rail[a]!) for (const c of cars) if (hit(x, c)) assert.fail(`${at}: Zug ${a} trifft ${c.n}`);
+      for (const x of rail[a]!) for (const p of w.people.list) if (p.visible && Math.abs(p.z - 46.3) > 0.5) if (hit(x, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 })) assert.fail(`${at}: Zug ${a} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
     }
     for (const p of w.people.list) {
       if (!p.visible) continue;
-      for (const c of cars) if (!p.name.includes('Paketdienst') && p !== w.people.volta) assert.ok(!hit(c, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 }), `${at}: ${c.n} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      for (const c of cars) if (!p.name.includes('Paketdienst') && p !== w.people.volta) if (hit(c, { x: p.x, z: p.z, dx: 1, dz: 0, l: 0.3, w: 0.3 })) assert.fail(`${at}: ${c.n} trifft ${p.name} (${p.note}) bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
       assert.ok(Number.isFinite(p.x + p.y + p.z), p.name);
     }
     w.traffic.cars.forEach((c, k) => {
