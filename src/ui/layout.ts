@@ -58,3 +58,20 @@ export function seat(points: readonly { x: number; y: number }[], gapX: number, 
   }
   return spread(points.slice(0, 1), gapX, gapY, width, height);
 }
+
+/**
+ * Rückt Schilder in den Rahmen und an allem Belegten vorbei, so wenig wie möglich nach oben oder unten.
+ * Wer zuerst in der Liste steht, bleibt am ehesten an seinem Platz. `null`: Es ist keiner frei.
+ */
+export function tuck(signs: readonly { x: number; y: number; w: number }[], h: number, frame: Box, taken: readonly Box[]): ({ x: number; y: number } | null)[] {
+  const full = [...taken];
+  return signs.map(({ x: x0, y: y0, w }) => {
+    const x = Math.max(frame.left + w / 2, Math.min(frame.right - w / 2, x0)), low = frame.top + h / 2, high = frame.bottom - h / 2;
+    const near = full.filter((b) => b.left < x + w / 2 && b.right > x - w / 2);
+    const y = [Math.max(low, Math.min(high, y0)), ...near.flatMap((b) => [b.top - h / 2, b.bottom + h / 2])]
+      .filter((v) => v >= low && v <= high && !near.some((b) => b.top < v + h / 2 && b.bottom > v - h / 2)).sort((a, b) => Math.abs(a - y0) - Math.abs(b - y0))[0];
+    if (y === undefined) return null;
+    full.push({ left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 });
+    return { x, y };
+  });
+}

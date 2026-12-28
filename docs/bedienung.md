@@ -29,7 +29,7 @@ Die Tabulatortaste führt durch eine Liste „In Sicht“ mit allem, was sich im
 
 - **Der erste Tipp stellt vor, der zweite begleitet.** Eine Figur oder ein Fahrzeug bekommt zuerst eine Fahrkarte, die Kamera bleibt stehen. Beim Begleiten dreht Ziehen um sie herum.
 - **Orte und Häuser** zeigen ebenfalls erst die Fahrkarte, der zweite Tipp reist hin. An der Haustür klopft es, und wer daheim ist, antwortet.
-- **Boden und Bäume:** Aus der Nähe fliegt ein Schneeball oder rieselt Schnee vom Baum. Aus der Ferne legt der Tipp die Fahrkarte weg. Das Begleiten löst er nie.
+- **Boden und Bäume:** Aus der Nähe fliegt ein Schneeball oder rieselt Schnee vom Baum. Landet der Ball dicht neben jemandem, der steht, trifft er und bringt ihn zum Lachen. Aus der Ferne legt der Tipp die Fahrkarte weg. Das Begleiten löst er nie.
 - **Verdecktes zählt nicht** bei Figuren, Fahrzeugen und Griffen. Orte sind auch zu treffen, wenn etwas davorsteht. Wer dicht danebensteht, findet sich unter „Mehr“ bei „Auch hier“.
 
 **Die Fahrkarte** sagt, wer das ist und was gerade geschieht. Unter „Mehr“ stehen Tagesplan, Bekannte oder Anwesende. Sie ist gelocht, solange man jemanden begleitet. In Zügen kann man vorn mitfahren und sich dabei umsehen. Wer einsteigt oder heimgeht, ist nicht fort: Die Kamera bleibt am Wagen oder vor der Haustür, die Fahrkarte sagt es.
@@ -41,12 +41,12 @@ Die Tabulatortaste führt durch eine Liste „In Sicht“ mit allem, was sich im
 Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den roten Überraschungsknopf. Im Film tritt sie nach vier ruhigen Sekunden zurück.
 
 - **Uhr:** Stunde, Gang der Uhr (läuft, eilt sechsfach, steht) und Wetter. Der Gang betrifft nur die Uhr. Gewähltes Wetter bleibt, bis man „Wechselhaft“ oder ein anderes wählt.
-- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Ohne Eingabe stehen dort Ereignisse, Bekannte, zuletzt Besuchte, wer unterwegs ist, und die Gegenden. In der vergrößerten Gegend lassen sich Weichen stellen.
+- **Karte:** Gleisbild mit fahrenden Zügen und eine Suche nach Figuren, Fahrzeugen und Orten. Ohne Eingabe stehen dort Ereignisse, Bekannte, zuletzt Besuchte, wer unterwegs ist, und die Gegenden. In der vergrößerten Gegend lassen sich Weichen stellen. „Film von hier“ gibt es nur in der Stadt, denn nur dort hat der Film Einstellungen.
 - **Heft:** Zeitung mit bis zu sieben Ausgaben, Geschichten, Bekannte, Funde und Adventskalender. Bekannt wird, wem man das Herz gibt oder eine Weile folgt.
-- **Pult:** fünf Stromhebel, Klang in drei Reglern, Gruß am Bahnhof mit Link zum Verschicken, Bewegung, Detailstufe, einzelne Hilfen, Heft leeren und Kurztasten.
+- **Pult:** fünf Stromhebel, Klang in drei Reglern, Gruß am Bahnhof mit Link zum Verschicken, Bewegung, Detailstufe, einzelne Hilfen, Heft leeren, Hilfe mit Kurztasten und Mitwirkende: wessen Aufnahmen, Schriften und Programme mitlaufen, mit Lizenz und Quelle.
 - **Foto:** Unschärfe regeln, die Welt stillhalten, auf das tippen, was scharf sein soll (oder Pfeiltasten), auslösen mit Knopf, Leertaste oder Eingabe. Das Bild wird als Datei gespeichert.
 
-**In der Welt beschriftet** Prägeband vom ganzen Tisch aus die Gegenden, aus Regionshöhe die wichtigsten Orte. Näher dran steht nichts im Bild. Die Zoomstufen richten sich nach der sichtbaren Bildhöhe, weil derselbe Abstand im Hochformat etwas anderes zeigt. Geschieht etwas Besonderes außerhalb des Bildes, leuchtet höchstens eine Signallampe am Rand.
+**In der Welt beschriftet** Prägeband vom ganzen Tisch aus alle neun Gegenden, aus Regionshöhe die wichtigsten Orte. Eine Gegend außerhalb des Bildes steht mit Pfeil am Rand, damit vom ganzen Tisch aus keine fehlt. Näher dran steht nichts im Bild. Die Zoomstufen richten sich nach der sichtbaren Bildhöhe, weil derselbe Abstand im Hochformat etwas anderes zeigt. Geschieht etwas Besonderes außerhalb des Bildes, leuchtet höchstens eine Signallampe am Rand.
 
 **Gespeichert** wird im Browser: Einstellungen unter `tischrand.wahl`, das Heft unter `tischrand.heft`, die Welt samt Gruß, Weiche und Zeitungen unter `tischrand.welt`. Wer wiederkommt, findet in der Zeitung, was inzwischen geschah.
 
@@ -67,11 +67,11 @@ Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den rote
 ## Vorgesehen
 
 - **Geschichten und roter Faden.** Die Seiten im Heft sind da, die Welt liefert noch keinen Inhalt. Geschichten zeigen nur, was schon geschah. Auch sagt noch niemand etwas auf seiner Fahrkarte.
-- **Film von hier.** Der Knopf in der Karte startet den gewöhnlichen Film, die gewählte Gegend wird nicht beachtet.
+- **Film von hier.** Für die anderen Gegenden fehlen noch Einstellungen. Sind sie da, müssen `films` und `order` in `src/session.ts` sie kennen.
 
 ### Griffe
 
-**Messing heißt: Fass mich an.** Jeder Griff trägt ein Teil aus Messing, nichts anderes trägt Messing, und es sitzt immer auf dunklem Eisen. Auf Tagesschnee allein wäre es unsichtbar. Boden, Bäume und Häuser brauchen keines: Sie sind groß genug, dass man sie von selbst antippt.
+**Messing heißt: Fass mich an.** Jeder Griff trägt ein Teil aus Messing, nur die Hebel am Schaltpult haben rote Kugeln. Nichts anderes trägt Messing, und es sitzt immer auf dunklem Eisen. Auf Tagesschnee allein wäre es unsichtbar. Boden, Bäume und Häuser brauchen keines: Sie sind groß genug, dass man sie von selbst antippt.
 
 | Rang | Eingriff | Was man sieht |
 |---|---|---|
@@ -89,9 +89,10 @@ Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den rote
 
 **Was davon läuft:**
 
-- **Hebel:** fertig für die fünf Viertel der Stadt. Den blauen gibt es nur als Modell. Die Griffe im Bild sind rot und aus Stahl, noch nicht aus Messing.
+- **Hebel:** fertig für die fünf Viertel der Stadt. Den blauen gibt es nur als Modell. Sie sind aus Stahl mit roten Kugeln, „Griffe zeigen“ findet sie trotzdem.
 - **Weiche:** Sie stellt den Weg der nächsten Züge und antwortet mit einem Satz. Die Laterne dreht sich erst mit dem Zug, eine besetzte Weiche blinkt nicht.
-- **Schneeball, Tanne:** Es stiebt und rieselt, aber niemand wird getroffen oder weiß.
+- **Schneeball:** Er trifft, wer steht, und der lacht. Wer geht, wird nicht getroffen, Hüte fliegen noch nicht.
+- **Tanne:** Es rieselt, aber niemand darunter wird weiß.
 - **Haustür:** Klopfen und ein Satz, ohne Licht und ohne Gesicht.
 - Alles Übrige fehlt.
 

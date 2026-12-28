@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SOURCES, TAKES } from '../src/audio/takes.ts';
 import type { Store } from '../src/contract.ts';
+import { recordings } from '../src/credits/recordings.ts';
 import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
-import { insetsOf, seat, spread } from '../src/ui/layout.ts';
+import { insetsOf, seat, spread, tuck } from '../src/ui/layout.ts';
 import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
 
 const store = (init: Record<string, string> = {}): Store & { data: Record<string, string> } => {
@@ -94,4 +96,30 @@ test('reicht der Platz nicht, fallen die unwichtigsten Tasten weg statt zu über
   assert.ok(p.length >= 8 && p.length < 30);
   for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= 50 || Math.abs(a.y - b.y) >= 50);
   assert.equal(seat(dense.slice(0, 5), 52, 52, 337, 210).length, 5);
+});
+
+test('Mitwirkende: jede verwendete Aufnahme steht genau einmal da, mit allem, was CC BY verlangt', () => {
+  const all = recordings().flatMap((g) => g.items), used = new Set(Object.values(TAKES).flatMap((t) => t.from));
+  assert.deepEqual(all.map((c) => c.source + c.title).sort(), [...used].map((id) => SOURCES[id].page + SOURCES[id].title).sort());
+  for (const c of all) {
+    assert.ok(c.title && c.author && c.licence && c.edit, c.title);
+    assert.match(c.source, /^https:/);
+    if (c.licence.startsWith('CC ')) assert.match(c.licenceUrl ?? '', /^https:\/\/creativecommons\.org\//, c.title);
+  }
+});
+
+test('Regionsschilder: alle neun bleiben im Bild, überdecken weder einander noch die Leiste', () => {
+  const w = [97, 187, 133, 160, 160, 142, 142, 133, 124];
+  // Lage der Mitten vom ganzen Tisch aus: breites Fenster, dann Telefon mit sechs Gegenden außerhalb
+  const wide = [[500, 274], [168, 273], [831, 272], [550, 164], [215, 171], [835, 172], [96, 413], [950, 413], [546, 422]];
+  const phone = [[195, 375], [257, 240], [262, 588], [0, 402], [390, 400], [0, 326], [390, 340], [0, 473], [390, 468]];
+  for (const [pts, frame, taken] of [[wide, { left: 0, top: 0, right: 1000, bottom: 550 }, { left: 0, right: 372, top: 500, bottom: 628 }], [phone, { left: 0, top: 0, right: 390, bottom: 760 }, { left: 8, right: 382, top: 760, bottom: 832 }]] as const) {
+    const at = tuck(pts.map(([x, y], i) => ({ x: x!, y: y!, w: w[i]! })), 48, frame, [taken]);
+    const boxes = at.map((p, i) => (assert.ok(p, `Schild ${i} fehlt`), { left: p.x - w[i]! / 2, right: p.x + w[i]! / 2, top: p.y - 24, bottom: p.y + 24 }));
+    for (const [i, a] of boxes.entries()) {
+      assert.ok(a.left >= frame.left && a.right <= frame.right && a.top >= frame.top && a.bottom <= frame.bottom);
+      for (const b of [taken, ...boxes.slice(i + 1)]) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `Schild ${i} überdeckt`);
+    }
+  }
+  assert.deepEqual(tuck([{ x: 50, y: 50, w: 80 }], 48, { left: 0, top: 0, right: 100, bottom: 100 }, [{ left: 0, right: 100, top: 0, bottom: 100 }]), [null]);
 });

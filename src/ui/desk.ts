@@ -1,4 +1,5 @@
 import type { Prefs, Thing, Volume } from '../contract.ts';
+import { creditsSheet } from './credits.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Panel, Ui } from './shell.ts';
@@ -106,7 +107,8 @@ export class DeskPanel implements Panel {
       h('div', { class: 'gruß' }, empty, sure),
       h('details', {}, h('summary', {}, 'Hilfe und Kurztasten'),
         h('p', {}, 'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Einmal antippen stellt jemanden vor, noch einmal begleitet. Was aus Messing ist, darf man anfassen.'),
-        h('dl', {}, ...KEYS.flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))));
+        h('dl', {}, ...KEYS.flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))),
+      creditsSheet(ui.credits));
   }
   opened(): void {
     if (document.activeElement !== this.greet) this.greet.value = this.ui.world.greeting();

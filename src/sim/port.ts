@@ -91,7 +91,7 @@ export class SimPort implements WorldPort {
     });
     const places = [...planned, ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
     const switches: Thing[] = [
-      ...LEVERS.map((name, i): Thing => ({ kind: 'hebel', id: lever(i), place: 'ort:schaltpult', name, verb: `Strom ${name} schalten`, sign: 'hebel', at: at.levers[i]!, brass: true, positions: [{ id: 'an', name: 'an' }, { id: 'aus', name: 'aus' }] })),
+      ...LEVERS.map((name, i): Thing => ({ kind: 'hebel', id: lever(i), place: 'ort:schaltpult', name, verb: `Strom ${name} schalten`, sign: 'hebel', at: at.levers[i]!, brass: false, positions: [{ id: 'an', name: 'an' }, { id: 'aus', name: 'aus' }] })),
       { kind: 'weiche', id: SWITCH, place: 'ort:bahnhof', name: 'Weiche am Bahnhof', verb: 'Weiche stellen', sign: 'weiche', at: { x: 38, y: floorAt(38, 46) + 0.5, z: 46 }, brass: true, positions: ROUTES },
     ];
     this.atlas = {
@@ -425,10 +425,21 @@ export class SimPort implements WorldPort {
   private after(sec: number, run: () => void): void {
     this.later.push({ at: this.w.time + sec, run });
   }
-  private throwAt(at: Spot, on: Ref | null): Answer {
+  /** Wen ein Schneeball auf diese Stelle träfe. Wer geht, läuft darunter weg. */
+  target(at: Spot): PersonId | null {
+    let best: PersonId | null = null, r = 1.8;
+    for (const [id, b] of this.bodies) {
+      if (b.kind !== 'mensch' || !b.it.visible || b.it.pose === 'geh') continue;
+      const d = Math.hypot(b.it.x - at.x, b.it.y - at.y, b.it.z - at.z);
+      if (d < r) [best, r] = [id, d];
+    }
+    return best;
+  }
+  private throwAt(ground: Spot, on: Ref | null): Answer {
+    const b = on ? this.bodies.get(on as PersonId) : undefined, foe = b?.kind === 'mensch' && b.it.visible ? b.it : null;
+    const at = foe ? { x: foe.x, y: foe.y + 0.5, z: foe.z } : ground;
     const v = this.w.viewer, dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
-    const b = on ? this.bodies.get(on as PersonId) : undefined;
-    this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: b?.kind === 'mensch' ? b.it : null });
+    this.w.people.snowballs.push({ x: at.x + dx * k, y: at.y + dy * k, z: at.z + dz * k, vx: (-dx * k) / t, vy: (-dy * k) / t + 4.5 * t, vz: (-dz * k) / t, at: foe });
     this.after(t, () => {
       this.fx.touch('schneeball', at);
       this.fx.puff({ x: at.x, y: at.y + 0.1, z: at.z });

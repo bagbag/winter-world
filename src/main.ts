@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     const want = quality === 'auto' ? auto : quality;
     if (want !== level) eng.setQuality((level = want));
   };
-  const ui = mountUi({ root, world: port, view, sound, store, prefs });
+  const ui = mountUi({ root, world: port, view, sound, store, prefs, credits: async () => (await import('./credits/index.ts')).credits });
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);

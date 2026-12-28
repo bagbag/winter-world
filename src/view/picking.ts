@@ -85,9 +85,9 @@ export class Picker {
     }
     return best;
   }
-  /** Messing, das man von hier aus sieht */
+  /** Messing und Pulthebel, die man von hier aus sieht */
   handles(): ThingId[] {
-    return this.port.atlas.things.filter((t) => t.brass && this.seen(t.id, t.at)).map((t) => t.id);
+    return this.port.atlas.things.filter((t) => (t.brass || t.kind === 'hebel') && this.seen(t.id, t.at)).map((t) => t.id);
   }
   private seen(ref: Ref, at: Spot, own?: string): boolean {
     const s = this.onScreen(ref);

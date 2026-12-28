@@ -20,7 +20,7 @@
 .stellpult :is(button, input) { font: inherit; color: inherit; margin: 0; }
 .stellpult input { user-select: text; -webkit-user-select: text; }
 .stellpult button { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.stellpult :is(button, input, summary, [tabindex='0']):focus-visible, .stellpult .suchfeld:focus-within { outline: 3px solid var(--lampe); outline-offset: 1px; box-shadow: 0 0 0 6px var(--fuge); z-index: 2; }
+.stellpult :is(button, input, summary, a, [tabindex='0']):focus-visible, .stellpult .suchfeld:focus-within { outline: 3px solid var(--lampe); outline-offset: 1px; box-shadow: 0 0 0 6px var(--fuge); z-index: 2; }
 .stellpult [tabindex='-1']:focus { outline: none; }
 .stellpult .bild { display: inline-grid; flex: none; place-items: center; }
 .stellpult .bild svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -81,6 +81,8 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .zettel p { flex: 1 1 10rem; }
 .stellpult .zettel > div > .bild svg { width: 2.25rem; height: 2.25rem; color: var(--linie); }
 .stellpult .schilder .band { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; white-space: nowrap; transition: opacity .18s; }
+.stellpult .schilder [data-rand='links']::before { content: '‹'; }
+.stellpult .schilder [data-rand='rechts'] > :last-child::after { content: ' ›'; }
 .stellpult .schilder .band.da { opacity: 1; visibility: visible; pointer-events: auto; }
 
 /* ----------------------------------------------------------- Randlampe */
@@ -208,6 +210,12 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult summary { min-height: 2.75rem; padding: 10px 0; cursor: pointer; font-weight: 600; }
 .stellpult .schaltpult dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; }
 .stellpult .schaltpult dt { font-weight: 600; }
+.stellpult .mitwirkende details { padding-left: 14px; border-left: 2px solid #55665f; }
+.stellpult .mitwirkende li { padding: 10px 0 4px; border-top: 1px solid #55665f; overflow-wrap: anywhere; }
+.stellpult .mitwirkende small { display: block; font-size: .875rem; color: var(--leise); }
+.stellpult .mitwirkende div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.stellpult .mitwirkende a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--lampe); }
+.stellpult .mitwirkende pre { max-height: 18rem; margin: 0 0 8px; padding: 10px; overflow: auto; background: #171e1c; font: inherit; font-size: .875rem; white-space: pre-wrap; }
 
 /* ------------------------------------------------------------ Gleisbild */
 .stellpult .fläche[data-art='karte'] { width: 57rem; }
@@ -363,7 +371,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 .stellpult[data-weg='gleich'] .fahrkarte { visibility: hidden; }
 .stellpult:is([data-weg='ganz'], [data-weg='blick']) > :not(.rückholer, .blende, .nurlaut) { visibility: hidden; }
 .stellpult:is([data-weg='ganz'], [data-weg='blick']) > .links * { visibility: hidden; }
-.stellpult[data-weg] .band.da { visibility: hidden; }
+.stellpult:is([data-start], [data-weg]) .band.da { visibility: hidden; }
 .stellpult[data-weg='ganz'] .rückholer:not(:focus-visible) { opacity: 0; pointer-events: none; }
 
 /* In Sicht: erscheint nur, wer mit der Tastatur kommt */

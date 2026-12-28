@@ -1,4 +1,4 @@
-import type { Look, PersonId, Prefs, Ref, Sign, SoundPort, StoryId, Target, ViewPort, WorldPort } from '../contract.ts';
+import type { Look, PersonId, Prefs, Ref, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
 import type { IconName } from './icons.ts';
 import type { Memory } from './memory.ts';
 
@@ -19,6 +19,7 @@ export interface Ui {
   readonly sel: Ref | null; readonly also: readonly Ref[];
   readonly panel: PanelName | null;
   readonly calm: boolean;
+  readonly credits: UiHost['credits'];
   /** Etwas Neues im Heft */
   readonly news: boolean;
   open(p: PanelName | null, focus?: 'suche'): void;

@@ -349,6 +349,9 @@ export class FakeWorld implements WorldPort {
 
 /** Kamera aus Pappe: verschiebt und vergrößert ein Standbild. */
 export class FakeView implements ViewPort {
+  films(region: string): boolean {
+    return region === 'region:stadt';
+  }
   readonly log: string[] = [];
   private w: FakeWorld;
   private el: HTMLElement;

@@ -29,7 +29,7 @@ export const mountUi: MountUi = (host): UiHandle => {
   let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), nextTick = 0, hintAt = Infinity, followed = 0, surprised = 0, busy: boolean | null = null, disposed = false;
 
   const ui: Ui = {
-    world, view, sound, memory,
+    world, view, sound, memory, credits: host.credits,
     get sel() { return sel; }, get also() { return also; }, get panel() { return panel; }, get calm() { return calm; }, get news() { return news; },
     open, say: (n) => slips.say(n), hide, surprise,
     prefs: (p) => {
@@ -99,11 +99,12 @@ export const mountUi: MountUi = (host): UiHandle => {
   root.append(veil, labels.el, beacon.el, photo.cross, sight.el, left, strip.el, photo.el, plate, back, slips.live, start);
 
   // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
-  let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, sent = '';
+  let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], sent = '';
   const measure = () => {
     const boxes: Box[] = [];
     if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
     const i = insetsOf(boxes, innerWidth, innerHeight), key = JSON.stringify(i);
+    taken = boxes;
     edge = { left: i.left, top: i.top, right: innerWidth - i.right, bottom: innerHeight - i.bottom };
     if (key !== sent) {
       sent = key;
@@ -386,7 +387,7 @@ export const mountUi: MountUi = (host): UiHandle => {
         tick();
       }
       if (hidden === 'nein') {
-        labels.frame(now, edge);
+        labels.frame(now, edge, taken);
         beacon.frame(edge);
       }
     },

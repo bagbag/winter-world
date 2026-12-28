@@ -108,3 +108,18 @@ test('Überraschung meldet ihr Ereignis erst nach der Antwort', () => {
   run(1);
   if (a.ok) assert.ok(events.some((e) => e.kind === 'geschehen' && e.on));
 });
+
+test('ein Schneeball neben jemanden, der steht, trifft und bringt ihn zum Lachen', () => {
+  const { w, port, run } = make();
+  const p = w.people.list.find((q) => q.kind !== 'fuchs' && q.visible && q.pose !== 'geh')!, id = port.idOf(p);
+  assert.equal(port.target({ x: p.x, y: p.y + 40, z: p.z }), null);
+  w.viewer.look({ x: p.x + 5, y: p.y + 9, z: p.z + 12 }, p, true);
+  p.mood = 'ruhig';
+  const at = { x: p.x + 0.1, y: p.y, z: p.z }, on = port.target(at);
+  assert.equal(on, id);
+  assert.ok(port.ask({ kind: 'werfen', at, on }).ok);
+  const hit: unknown[] = [];
+  w.on((kind, n) => void (kind === 'schneeball' && hit.push(n)));
+  run(1);
+  assert.deepEqual(hit, [p.id]);
+});

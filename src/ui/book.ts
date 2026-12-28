@@ -88,7 +88,7 @@ export class BookPanel implements Panel {
   }
   private stories(): HTMLElement[] {
     const l = openStories(this.ui), { world } = this.ui;
-    if (!l.length) return [this.empty('geschichten', 'Noch keine Geschichte. Tippe jemanden an, dann beginnt eine.')];
+    if (!l.length) return [this.empty('geschichten', world.stories().length ? 'Noch keine Geschichte. Tippe jemanden an, dann beginnt eine.' : 'Dieses Blatt ist noch leer. An den Geschichten wird noch geschrieben.')];
     return l.map((s) => h('article', { class: 'faden' }, h('h3', {}, s.title),
       h('div', { class: 'gesichter' }, ...s.who.map((r) => face(world, r)).filter((f) => f !== null).map((f) => h('button', { type: 'button', 'aria-label': `${f.name}. Hinreisen`, title: f.name, onclick: () => this.go(f.ref) }, drawing(picture(f.picture))))),
       h('ol', {}, ...s.beats.map((b) => h('li', {}, h('small', {}, `Tag ${b.day}, ${clockText(b.hour)}`), h('p', {}, b.text)))), s.open && h('p', { class: 'frage' }, s.open)));

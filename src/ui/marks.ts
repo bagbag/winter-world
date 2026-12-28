@@ -1,7 +1,7 @@
 import type { Happening, Ref, Target } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
-import type { Box } from './layout.ts';
+import { tuck, type Box } from './layout.ts';
 import { face, type Notice, type Ui } from './shell.ts';
 
 /** Prägeband an Ort und Stelle: Gegenden vom Tisch aus, Ortsnamen bei stehender Kamera. */
@@ -22,8 +22,27 @@ export class Labels {
     this.el.replaceChildren(...this.tapes.map((t) => t.e));
   }
   private made = '';
-  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. */
-  frame(now: number, edge: Box): void {
+  private put(t: (typeof this.tapes)[number], x: number, y: number): boolean {
+    if (Math.hypot(x - t.x, y - t.y) <= 0.5) return false;
+    t.x = x;
+    t.y = y;
+    t.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+    return true;
+  }
+  /** Vom ganzen Tisch aus fehlt keine Gegend: Was außerhalb liegt, steht mit Pfeil am Rand. */
+  private regions(edge: Box, taken: readonly Box[]): void {
+    const seen = this.tapes.map((t) => ({ t, s: this.ui.view.onScreen(t.ref) })).filter((q) => q.s !== null).sort((a, b) => Number(a.s!.edge) - Number(b.s!.edge));
+    const at = tuck(seen.map(({ t, s }) => ({ x: s!.x, y: s!.y, w: t.w + (s!.edge ? 18 : 0) })), 48, edge, taken);
+    for (const t of this.tapes) t.on = false;
+    seen.forEach(({ t, s }, i) => {
+      const p = at[i];
+      t.on = !!p;
+      attr(t.e, 'data-rand', s!.edge ? (s!.x < innerWidth / 2 ? 'links' : 'rechts') : null);
+      if (p) this.put(t, p.x, p.y);
+    });
+  }
+  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. `taken`: offene Flächen darin */
+  frame(now: number, edge: Box, taken: readonly Box[]): void {
     const dt = now - this.last;
     this.last = now;
     const { view } = this.ui, m = view.mode().kind, made = `${view.stage()}${m === 'film' || m === 'foto' ? 'x' : ''}`;
@@ -33,22 +52,21 @@ export class Labels {
       this.build();
     }
     if (!this.tapes.length) return;
+    if (this.stage === 'tisch') {
+      this.regions(edge, taken);
+      for (const t of this.tapes) t.e.classList.toggle('da', t.on);
+      return;
+    }
     let moved = false;
     const placed: typeof this.tapes = [];
     for (const t of this.tapes) {
       const s = view.onScreen(t.ref), vis = !!s && !s.edge;
-      if (s && Math.hypot(s.x - t.x, s.y - t.y) > 0.5) {
-        moved = true;
-        t.x = s.x;
-        t.y = s.y;
-        t.e.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
-      }
-      t.on = vis && t.x > edge.left + t.w / 2 && t.x < edge.right - t.w / 2 && t.y > edge.top + 24 && t.y < edge.bottom - 24 && placed.length < (this.stage === 'region' ? 6 : 9) && !placed.some((q) => Math.abs(q.x - t.x) < (q.w + t.w) / 2 && Math.abs(q.y - t.y) < 48);
+      if (s && this.put(t, s.x, s.y)) moved = true;
+      t.on = vis && t.x > edge.left + t.w / 2 && t.x < edge.right - t.w / 2 && t.y > edge.top + 24 && t.y < edge.bottom - 24 && placed.length < 6 && !placed.some((q) => Math.abs(q.x - t.x) < (q.w + t.w) / 2 && Math.abs(q.y - t.y) < 48);
       if (t.on) placed.push(t);
     }
     this.still = moved ? 0 : this.still + dt;
-    const show = this.stage === 'tisch' || this.still > 350;
-    for (const t of this.tapes) t.e.classList.toggle('da', show && t.on);
+    for (const t of this.tapes) t.e.classList.toggle('da', this.still > 350 && t.on);
   }
 }
 

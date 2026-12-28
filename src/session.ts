@@ -172,7 +172,7 @@ export class Session implements ViewPort {
       const far = this.stage() === 'tisch' || this.stage() === 'region';
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (far || !at) this.follows() || this.select(null);
-      else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: null }) });
+      else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
     } else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'berühren', thing: t as ThingId }) });
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
     else if (t.startsWith('ort:')) {
@@ -197,6 +197,10 @@ export class Session implements ViewPort {
   }
   previous(): string | null {
     return this.rig.previous();
+  }
+  /** Alle Einstellungen in regions/all-shots.ts spielen bisher in der Stadt. Kommt eine Gegend dazu, muss `order` sie auch ansteuern. */
+  films(region: `region:${string}`): boolean {
+    return region === 'region:stadt';
   }
   order(o: Order): void {
     switch (o.kind) {
@@ -349,7 +353,7 @@ export class Session implements ViewPort {
   revealThings(sec: number): void {
     const found = this.picker.handles();
     this.hints.reveal(found, sec);
-    if (!found.length) this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Hier ist gerade nichts aus Messing im Bild.' } });
+    if (!found.length) this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Hier ist gerade kein Griff im Bild.' } });
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);

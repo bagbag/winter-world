@@ -178,6 +178,8 @@ export interface ViewPort {
   /** Beschreibung des vorigen Blicks oder null */
   previous(): string | null;
   order(what: Order): void;
+  /** Ob der Film in dieser Gegend Einstellungen hat */
+  films(region: RegionId): boolean;
   /** Dasselbe wie Antippen. Für Knöpfe, Liste und Tastatur. */
   activate(target: Target): void;
   highlight(target: Target | null): void;
@@ -211,12 +213,20 @@ export type Book = {
   readonly read: string;
 };
 export interface SoundPort { readonly on: boolean; toggle(on: boolean): Promise<void>; volume(v: Volume): void }
+/** Fremdes Werk, das mitläuft. `licenceUrl` null: gemeinfrei ohne eigenen Text; `edit` null: unverändert; `notice`: voller Lizenztext, wo er mitgegeben werden muss */
+export type Credit = {
+  readonly title: string; readonly author: string; readonly licence: string; readonly licenceUrl: string | null; readonly source: string;
+  readonly edit: string | null; readonly notice?: string;
+};
+export type CreditGroup = { readonly title: string; readonly items: readonly Credit[] };
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 export type UiHost = {
   readonly root: HTMLElement; readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort;
   /** localStorage in der App, eine Attrappe in ui.html */
   readonly store: Store;
   readonly prefs: (p: Prefs) => void;
+  /** Wer mitgewirkt hat; geladen erst, wenn es jemand lesen will */
+  readonly credits: () => Promise<readonly CreditGroup[]>;
 };
 export interface UiHandle {
   /** Einmal je Bild nach der Kamera: nur Marken verschieben, kein Layout lesen */
