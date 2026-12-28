@@ -5,10 +5,15 @@ import { test } from 'node:test';
 import { Sound } from '../src/audio.ts';
 import { impulse, mumble, persona } from '../src/audio/dsp.ts';
 import { hear, type Ear, type Heard } from '../src/audio/hearing.ts';
+import { KINDS } from '../src/audio/kinds.ts';
 import { townVenues } from '../src/audio/music.ts';
 import { PIECES, arrange, parseChords, parseNotes } from '../src/audio/scores.ts';
 import { SOURCES, TAKES, type Take } from '../src/audio/takes.ts';
+import { plans } from '../src/regions/all-plans.ts';
+import { sounds as heard } from '../src/regions/all-sounds.ts';
+import type { SoundPlan } from '../src/regions/contract.ts';
 import { World } from '../src/sim/world.ts';
+import { REGIONS, boundsOf, type RegionKey } from '../src/world/table/regions.ts';
 
 const DIR = new URL('../public/audio/', import.meta.url), list = Object.entries(TAKES) as [string, Take][];
 
@@ -79,6 +84,35 @@ test('Gehör: stetig, an der Reichweite genau still, Seite stimmt', () => {
   assert.equal(cut(-4, 0.9), cut(-4, 0));
   assert.ok(hear(ear, { x: 12, y: 0, z: -5, muffle: 0 }, 8, 50, 0, h).pan > 0.4);
   assert.ok(hear(ear, { x: -12, y: 0, z: -5, muffle: 0 }, 8, 50, 0, h).pan < -0.4);
+});
+
+test('Klänge der Areale: Arten bekannt, Namen eindeutig, Orte in ihrer Region, Werte zu jeder Stunde brauchbar', async () => {
+  const parts = await Promise.all(REGIONS.map(async (r) => ((await import(`../src/regions/${r.key}/sound.ts`)) as { sounds: Record<string, SoundPlan> }).sounds)), sounds = Object.assign({}, ...parts) as Record<string, SoundPlan>;
+  const w = new World(), ids = new Set<string>();
+  for (const [area, plan] of Object.entries(sounds)) {
+    const known = new Set([...Object.keys(KINDS), ...Object.keys(plan.kinds ?? {})]), b = boundsOf(area.split('/')[0] as RegionKey), list = plan.sounds?.(w) ?? [];
+    assert.ok(list.length || plan.venues, area);
+    for (const s of list) {
+      assert.ok(known.has(s.kind), `${s.id}: Art „${s.kind}“`);
+      assert.ok(!ids.has(s.id), `${s.id} doppelt`);
+      ids.add(s.id);
+    }
+    for (const kind of ['klar', 'sturm', 'nebel'] as const) {
+      Object.assign(w.weather, { kind, wind: { klar: 0.15, sturm: 0.95, nebel: 0.02 }[kind] });
+      for (w.hour = 0.05; w.hour < 24; w.hour += 0.31) for (const s of list) {
+        const at = { x: 0, y: 0, z: 0, muffle: 0 };
+        if (typeof s.at === 'function') s.at(w, at);
+        else [at.x, at.y, at.z] = s.at;
+        const l = s.level?.(w) ?? 1;
+        assert.ok(l >= 0 && l <= 1.001 && Number.isFinite(s.drive?.(w) ?? 0), `${s.id} um ${w.hour}: Pegel ${l}`);
+        assert.ok(Number.isFinite(at.y) && at.x > b.x0 - 12 && at.x < b.x1 + 12 && at.z > b.z0 - 12 && at.z < b.z1 + 25, `${s.id} liegt bei ${at.x}, ${at.z}`);
+      }
+    }
+  }
+});
+
+test('Es klingen genau die Regionen, die stehen', () => {
+  assert.deepEqual([...new Set(Object.keys(heard).map((a) => a.split('/')[0]))].toSorted(), Object.keys(plans).toSorted());
 });
 
 test('Sound läuft ohne Browser mit, nimmt Anmeldungen vor dem ersten Ton an und weist Unbekanntes ab', () => {
