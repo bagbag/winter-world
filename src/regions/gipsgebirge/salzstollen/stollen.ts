@@ -1,21 +1,16 @@
 import type { Geo } from '../../../view/geo.ts';
-import { clamp, smooth } from '../../../core/math.ts';
-import { C, DRY, LIT, arch, crystal, dot, hoop, hump, jit, lamp, line, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2, type V3 } from './kit.ts';
+import { clamp } from '../../../core/math.ts';
+import { BACK, GH, GW, HH, HORCHT, HW, bruchwand, stablampen, truemmer } from './kammer.ts';
+import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2, type V3 } from './kit.ts';
 
 /*
- * Stollenmund im Gipsbuckel. Dahinter eine offene Kristallkammer, an ihrer Rückwand die Stelle, an der es klopft (G5):
+ * Stollenmund im Gipsbuckel. Dahinter die offene Kristallkammer (kammer.ts), an ihrer Rückwand die Stelle, an der es klopft (G5):
  * Erst steht dort eine Kristallwand, dann fällt sie, dahinter zieht ein Zug vorbei.
  */
 const MOUND: Hump = { w: 11.5, h: 10.6, d: 9, b: 8, seed: 3.7 };
-const HW = 3.3, HH = 4.8, BACK = -8.6, GW = 2.5, GH = 3.1, TZ = -11.2;
+const TZ = -11.2;
 // Ein Wagen ist erst weit neben dem Fenster ganz verdeckt: HIDE ist diese Lage seiner Mitte
 const CARS = 4, CAR = 4.6, GAP = 0.4, HIDE = 6.3, RUN = 2 * HIDE + (CARS - 1) * (CAR + GAP);
-const wall = (a: number, t: number): V3 => {
-  // Querschnitt der Kammer: am Mund so groß wie das Loch, in der Mitte weiter, hinten auf die Bruchstelle zu
-  const k = smooth(0, 0.3, t), e = smooth(0.74, 1, t), w = HW + 1.9 * k, h = HH + 1.5 * k;
-  const [x, y] = arch(w + (GW - w) * e, h + (GH - h) * e, a);
-  return [x, y, -0.25 + (BACK + 0.25) * Math.min(1, t * 1.16)];
-};
 const cars = (u: number): number[] => Array.from({ length: CARS }, (_, i) => -HIDE + u * RUN - i * (CAR + GAP));
 
 export type StollenState = {
@@ -29,13 +24,7 @@ export type StollenState = {
   readonly train: number | null;
 };
 
-const helper = (g: Geo, x: number, y: number, z: number): void => {
-  // Grubenlampe: Teelicht im Drahtkorb
-  g.cyl(0.13, 0.15, 0.1, x, y, z, C.chrom, DRY, 10);
-  g.ball(0.1, x, y + 0.17, z, LIT, { snow: 0, glow: -2.4 }, 7);
-  hoop(g, 0.15, 0.02, x, y + 0.2, z, C.messing, { seg: 8, snow: 0 });
-  line(g, [[x - 0.14, y + 0.1, z], [x - 0.1, y + 0.36, z], [x, y + 0.44, z], [x + 0.1, y + 0.36, z], [x + 0.14, y + 0.1, z]], 0.016, C.eisen);
-};
+/** Kristalle, die durch den Gips nach draußen wachsen. Sie glimmen, damit man nachts ahnt, was im Buckel steckt. */
 const cluster = (g: Geo, x: number, y: number, z: number, rx: number, rz: number, k: number, seed: number, n = 5): void => {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + seed, q = i ? 0.34 * k : 0, tilt = i ? 0.42 : 0.06;
@@ -55,30 +44,18 @@ export const stollen: Model<StollenState> = {
     hump(g, MOUND, (u) => arch(HW, HH, u * Math.PI), [0, 0], 52, 18);
     // Stuckrahmen, als wäre der Berg ein Wohnzimmer
     band(g, -0.12, [[0, -0.7], [0, 0.42], [0.16, 0.5], [0.24, 0.36], [0.5, 0.36], [0.56, 0.46], [0.72, 0.42], [0.8, 0.22], [0.86, -0.5]], C.gipsBruch);
-    // Kammer: gebrochene Salzwände, hinten tiefer im Ton
-    const tone = (_u: number, v: number, p: V3): number => 0.62 + 0.5 * jit(Math.round(p[0] * 17), Math.round(p[1] * 13 + p[2] * 7)) - 0.12 * v;
-    sheet(g, 20, 10, (u, v) => {
-      const p = wall(u * Math.PI, v), n = v > 0 && v < 1 ? 1 + 0.12 * (jit(Math.round(u * 20), Math.round(v * 10)) - 0.6) : 1;
-      return [p[0] * n, p[1] * n, p[2]];
-    }, C.salz, { flat: true, snow: 0, glow: -0.1, tint: tone });
-    // Abschluss um die Bruchstelle, dahinter der Bahntunnel mit gemauerter Wand
-    sheet(g, 10, 7, (u, v) => { const p = wall(u * Math.PI, 0.3 + v * 0.55); return [p[0] * 0.98, 0.05, p[2]]; }, 0xb98a92, { flat: true, snow: 0, flip: true, tint: (u, v) => 0.8 + 0.25 * jit(Math.round(u * 10), Math.round(v * 7)) });
-    g.box(2 * HW + 2.6, 0.12, -BACK + 1.2, 0, -0.06, BACK / 2 + 0.5, 0xb58890, DRY);
+    // Boden vor dem Mund und der Bahntunnel hinter der Bruchstelle, mit gemauerter Wand
+    g.box(2 * HW + 2.6, 0.12, 1.3, 0, -0.07, 0.45, 0xb58890, { snow: 0, stuff: 'stein' });
     g.box(17.8, 4, 0.2, 0, -0.1, TZ - 1.5, 0x3d3236, DRY);
     g.box(17.8, 0.2, 3.2, 0, 3.7, TZ, 0x2c2428, DRY);
     g.box(17.8, 0.2, 3.2, 0, -0.14, TZ, 0x4a4042, DRY);
     for (const s of [-1, 1]) g.box(0.2, 4, 3, s * 8.8, -0.1, TZ, 0x181316, DRY);
     for (const s of [-1, 1]) g.box(6, 4, 0.16, s * (GW + 3), -0.1, BACK - 0.5, 0x2c2428, DRY);
     g.box(6, 0.7, 0.16, 0, GH, BACK - 0.5, 0x2c2428, DRY);
-    // große Kristalle
-    for (const [x, y, z, rx, rz, k] of [[-4.2, 0, -3.4, 0.1, -0.35, 1.5], [4.3, 0, -4.4, 0, 0.4, 1.7], [-3.3, 0, -6.9, 0.2, -0.2, 1.3], [3.5, 0, -7.1, 0.2, 0.25, 1.1], [-2.6, 5.7, -4.6, Math.PI, 0.3, 1.0], [2.3, 5.8, -5.8, Math.PI, -0.3, 1.2], [0.2, 6, -3.4, Math.PI, 0.05, 0.8]] as const) cluster(g, x, y, z, rx, rz, k, x * 3 + z);
     // Kristalle, die oben durch den Gips gewachsen sind: Nachts zeigt der Buckel, was in ihm steckt
     for (const [x, y, z, rx, rz, k] of [[4.2, 8.9, -7.6, 0.25, -0.35, 1.5], [5.4, 8.3, -8.6, 0, -0.6, 1.0], [-6.7, 7.2, -6.4, 0.5, 0.5, 1.1]] as const) cluster(g, x, y, z, rx, rz, k, x + 2, 6);
-    // Ausbau aus Eisstielen
-    for (const z of [-1.9, -5.4]) {
-      for (const s of [-1, 1]) stick(g, 4.4, 0.42, 0.16, s * 3.45, 2.1, z, C.holz, { snow: 0, rz: Math.PI / 2 - s * 0.05 });
-      stick(g, 7.7, 0.46, 0.18, 0, 4.3, z + 0.05, C.holz, DRY);
-    }
+    // Korken am Horchplatz: Salome steht darauf, deshalb gehört er nicht ins Nahdetail.
+    g.at(5.55, 0, 0.1, 0.1, () => void g.cyl(0.26, 0.24, 0.42, -0.55, 0, 0.95, 0xc79a68, { snow: 0.2 }, 14));
   },
   detail: (g) => {
     // Stuck: Zahnschnitt, Rosetten, Schlussstein mit Löffel und Hammer
@@ -95,26 +72,7 @@ export const stollen: Model<StollenState> = {
       g.box(0.08, 0.9, 0.05, 0, -0.5, 0.05, C.chrom, { snow: 0, rz: -0.7 });
       g.ball(0.19, 0.4, 0.46, 0.06, C.chrom, { snow: 0, rz: -0.7, sy: 1.5, sz: 0.4 }, 9);
     });
-    // Schalterleiste mit Lampenkabel, Grubenlampen am Ausbau
-    for (const z of [-1.9, -5.4]) {
-      for (const s of [-1, 1]) { g.at(s * 2.4, 3.55, z + 0.2, 0, () => helper(g, 0, 0, 0)); wire(g, [s * 2.4, 3.98, z + 0.2], [s * 2.4, 4.3, z + 0.12], 0.02, C.eisen); for (const y of [0.5, 3.9]) g.cyl(0.07, 0.07, 0.05, s * (3.45 - (y - 2.1) * 0.05), y, z + 0.1, C.eisen, { rx: Math.PI / 2, snow: 0 }, 6); }
-      for (const x of [-3.2, 3.2]) g.ball(0.07, x, 4.3, z + 0.16, C.eisen, DRY, 6);
-    }
-    line(g, [[-3.1, 4.45, 0], [-2.6, 4.2, -1.8], [-1, 4.02, -3.4], [-2.4, 4.2, -5.3]], 0.03, C.dunkel);
-    // kleine Kristalle an Wänden und Boden
-    for (let i = 0; i < 46; i++) {
-      const a = (0.03 + 0.94 * jit(i, 1)) * Math.PI, t = 0.22 + 0.55 * jit(i, 2), [x, y, z] = wall(a, t), k = 0.35 + 0.45 * jit(i, 3), l = Math.hypot(x, y);
-      crystal(g, 0.16 * k * 1.6, 1.5 * k, x * 0.97, y * 0.97, z, i % 4 ? C.salzHell : C.salzTief, { rz: Math.atan2(x, -y) + (jit(i, 4) - 0.5) * 0.8, rx: (jit(i, 5) - 0.5) * (l ? 0.8 : 0), glow: -0.3 });
-    }
-    for (let i = 0; i < 40; i++) { const x = (jit(i, 7) < 0.5 ? -1 : 1) * (1.7 + 2.6 * jit(i, 8)), z = -1.4 - 6.4 * jit(i, 9); g.ball(0.06 + 0.12 * jit(i, 10), x, 0.09, z, i % 3 ? C.salz : C.salzHell, { snow: 0, ry: i, sy: 0.8, glow: -0.1 }, 5); }
-    // Arbeitsplatz: Eimer, Spitzhacke aus einem Zahnstocher, Salomes Pausenbrot
-    g.at(-3.4, 0.05, -2.7, 0.6, () => {
-      turn(g, [[0, 0], [0.26, 0], [0.34, 0.5], [0.37, 0.52], [0.3, 0.5], [0.26, 0.3], [0, 0.34]], 0, 0, 0, C.petrol, { snow: 0, seg: 14 });
-      for (let i = 0; i < 6; i++) g.ball(0.11, Math.sin(i * 1.1) * 0.15, 0.44, Math.cos(i * 1.1) * 0.15, C.salz, { snow: 0, glow: -0.1 }, 5);
-      g.beam([0.8, 0.02, 0.3], [0.62, 1.2, -0.25], 0.03, C.holz, DRY);
-      g.beam([0.28, 1.0, -0.12], [0.98, 1.16, -0.32], 0.035, C.chrom, DRY);
-    });
-    // Horchplatz rechts: Trinkglas an der Wand, Strichliste, Hocker aus einem Korken
+    // Horchplatz rechts: Trinkglas an der Wand, Strichliste
     g.at(5.55, 0, 0.1, 0.1, () => {
       slab(g, [[-0.95, 1.05], [0.8, 0.95], [1.0, 2.2], [0.75, 2.75], [-0.7, 2.7], [-1.05, 2.0]], 0.5, 0.1, 0, -0.2, C.gipsBruch, { snow: 0.3 });
       turn(g, [[0.2, 0], [0.24, 0.02], [0.3, 0.52], [0.27, 0.52], [0.21, 0.06], [0, 0.06]], -0.5, 1.35, 0.6, C.glas, { rx: -Math.PI / 2, snow: 0, seg: 16 });
@@ -123,7 +81,6 @@ export const stollen: Model<StollenState> = {
       const tally = (x: number, y: number, n: number) => { for (let i = 0; i < Math.min(n, 4); i++) patch(g, 0.035, 0.26, x + i * 0.085, y, 0.062, C.petrolDunkel, { rz: (jit(i, x) - 0.5) * 0.15 }); if (n > 4) patch(g, 0.4, 0.035, x + 0.13, y, 0.066, C.petrolDunkel, { rz: 0.35 }); };
       [5, 5, 5, 3].forEach((n, i) => tally(-0.15 + (i % 2) * 0.5, 2.38 - Math.floor(i / 2) * 0.38, n));
       [5, 1].forEach((n, i) => tally(-0.15 + i * 0.5, 1.55, n));
-      g.cyl(0.26, 0.24, 0.42, -0.55, 0, 0.95, 0xc79a68, { snow: 0.2 }, 14);
       for (let i = 0; i < 9; i++) dot(g, 0.025, -0.55 + (jit(i, 1) - 0.5) * 0.4, 0.06 + jit(i, 2) * 0.32, 1.206, 0x8a6238, undefined, 6);
       // Galgen für den Klopflöffel
       wire(g, [0.35, 3.0, -0.2], [0.35, 3.05, 0.42], 0.03, C.eisen);
@@ -140,13 +97,8 @@ export const stollen: Model<StollenState> = {
     for (let r = 0; r < 7; r++) for (let i = 0; i < 9; i++) patch(g, 0.92, 0.42, -4 + i + (r % 2) * 0.5, 0.35 + r * 0.48, TZ - 1.39, (i * 3 + r) % 4 ? 0x5e4b4d : 0x6d585a);
   },
   parts: [
-    {
-      name: 'wand', at: [0, 0, BACK], draw: (g) => {
-        sheet(g, 8, 4, (u, v) => { const [x, y] = arch(GW + 0.25, GH + 0.2, u * Math.PI), k = 1 - v; return [x * k, 0.02 + y * k + v * 1.1, -0.12 + (v ? 0.55 * jit(Math.round(u * 8), Math.round(v * 4)) : 0)]; }, C.salzTief, { flat: true, snow: 0, glow: -0.12, tint: (u, v) => 0.75 + 0.5 * jit(Math.round(u * 8), Math.round(v * 9)) });
-        g.box(2 * GW, GH * 0.8, 0.2, 0, 0, -0.3, C.salzTief, DRY);
-      },
-    },
-    { name: 'brocken', at: [0, 0.05, BACK + 0.6], draw: (g) => { for (let i = 0; i < 26; i++) g.ball(0.12 + 0.3 * jit(i, 1), (jit(i, 2) - 0.5) * 5.4 * (0.5 + 0.5 * jit(i, 8)) + Math.sign(jit(i, 2) - 0.5) * 1.3, 0.02, (jit(i, 3) - 0.4) * 1.5, i % 3 ? C.salz : C.salzTief, { snow: 0, ry: i, rx: i * 2, sy: 0.75, glow: -0.1 }, 5); } },
+    { name: 'wand', at: [0, 0, BACK], draw: bruchwand },
+    { name: 'brocken', at: [0, 0.05, BACK + 0.6], draw: truemmer },
     ...Array.from({ length: CARS }, (_, i) => ({ name: `wagen${i}`, at: [0, 0, TZ] as V3, draw: (g: Geo) => {
       g.box(CAR, 0.72, 1.5, 0, 0.72, 0, 0x7d2b2b, DRY);
       g.box(CAR, 0.56, 1.5, 0, 2.02, 0, 0x7d2b2b, DRY);
@@ -165,7 +117,7 @@ export const stollen: Model<StollenState> = {
         for (const x of [-1.1, 1.2]) g.cyl(0.24, 0.22, 0.38, x, 0, 1.0, 0xc79a68, DRY, 12);
       },
     },
-    { name: 'licht', at: [0, 0.05, 0], draw: (g) => { for (const s of [-1, 1]) { g.cyl(0.03, 0.03, 0.9, s * 1.75, 0, 0, C.eisen, DRY, 5); helper(g, s * 1.75, 0.88, 0); } } },
+    { name: 'licht', at: [0, 0.05, 0], draw: stablampen },
     {
       name: 'löffel', at: [5.95, 3.05, 0.42], draw: (g) => {
         wire(g, [0, 0, 0], [0, -0.55, 0], 0.012, C.faden);
@@ -183,12 +135,13 @@ export const stollen: Model<StollenState> = {
       brocken: { sy: Math.max(0.01, fall), show: fall > 0.02 && stage === 2 },
       ...Object.fromEntries(Array.from({ length: CARS }, (_, i) => [`wagen${i}`, { x: xs[i] ?? 0, show: open && xs[i] !== undefined && Math.abs(xs[i]!) < HIDE }])),
       galerie: { show: stage === 3 },
-      licht: { z: stage === 0 ? -3 : stage === 1 ? -3 - 4.2 * clamp(step) : -7.2 },
+      licht: { z: stage === 0 ? HORCHT : stage === 1 ? HORCHT - 4.2 * clamp(step) : HORCHT - 4.2 },
       löffel: { rz: knock * 0.5 * Math.sin(knock * 14) },
       steinchen: { y: Math.max(0, Math.sin(knock * 9)) * knock * 0.22 },
     };
   },
-  lamps: [lamp(0, 3, -4.6, 7, 0.75, 0xff9fb4), lamp(0, 3.4, 2.2, 6, 0.55, 0xffa9a0), lamp(5.4, 2.6, 1.6, 3, 0.4)],
+  // Schein aus dem Mund: Das ist Feuer und fällt nie aus.
+  lamps: [{ ...lamp(0, 3.4, 2.4, 6, 0.5, 0xffab86), q: -1 }, lamp(5.4, 2.6, 1.6, 3, 0.4)],
   windows: [],
   signs: [
     { text: 'Salzstollen', w: 4.6, h: 0.62, o: { bg: '#1f474f', fg: '#f9ccd4', px: 90 }, at: [0, HH + 2.05, 0.62], ry: 0 },

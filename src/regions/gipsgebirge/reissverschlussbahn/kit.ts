@@ -13,8 +13,6 @@ export const C = {
 } as const;
 /** Bleibt schneefrei */
 export const DRY: Opt = { snow: 0 };
-/** Innenraum: schneefrei und auch tags so hell, dass man hineinsehen kann */
-export const INNEN: Opt = { snow: 0, glow: -0.3 };
 
 export const windowAt = (x: number, y: number, z: number, ry: number, w: number, h: number, kind: number): WindowSpot => ({ m: new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), w, h, kind });
 
@@ -160,23 +158,47 @@ export function stab(g: Geo, a: V3, b: V3, w: number, color: number, o: Opt = DR
 }
 
 /* ------------------------------------------------------ Wiederkehrendes */
-/** Becher mit Inhalt */
-export function becher(g: Geo, x: number, y: number, z: number, color: number, o: Opt = INNEN): void {
-  g.cyl(0.07, 0.06, 0.13, x, y, z, color, o, 8);
-  g.cyl(0.055, 0.055, 0.01, x, y + 0.128, z, 0x6b3a22, o, 8);
+/** Ebene Fläche ohne Dicke, gegen den Uhrzeigersinn: für Wände, Dielen, Decken und Papier, die man nur von einer Seite sieht */
+export function flaeche(g: Geo, p: readonly V3[], color: number, o: Opt = DRY): void {
+  const b = new THREE.BufferGeometry(), v: number[] = [];
+  for (let i = 2; i < p.length; i++) v.push(...p[0]!, ...p[i - 1]!, ...p[i]!);
+  b.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  b.computeVertexNormals();
+  put(g, b, color, o);
 }
-/** Schichttorte, die Spezialität der Hütte. Höhe rund 0,16 je Lage. */
-export function torte(g: Geo, x: number, y: number, z: number, n: number, r: number, o: Opt = INNEN): void {
+/** Rechteck an der Wand nach +z, (x, y) ist die Mitte der Unterkante */
+export const blatt = (g: Geo, w: number, h: number, x: number, y: number, z: number, color: number, o?: Opt): void => flaeche(g, [[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]], color, o);
+const RUND = new Map<number, THREE.BufferGeometry>();
+/** Liegende runde Fläche */
+export function scheibe(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = DRY, seg = 8): void {
+  let q = RUND.get(seg);
+  if (!q) RUND.set(seg, (q = new THREE.CircleGeometry(1, seg).rotateX(-Math.PI / 2).toNonIndexed()));
+  g.add(q, x, y, z, r, 1, r, color, o);
+}
+const KACHEL = loft([[[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]], [[-0.4, -0.4, 1], [0.4, -0.4, 1], [0.4, 0.4, 1], [-0.4, 0.4, 1]]], false, { unten: true });
+/** Kachel oder Füllung mit schrägem Rand, Schauseite +z. (x, y) ist die Mitte, z die Rückseite. */
+export const kachel = (g: Geo, w: number, h: number, t: number, x: number, y: number, z: number, color: number, o: Opt = DRY): void => void g.add(KACHEL, x, y, z, w, h, t, color, o);
+
+/** Becher mit Inhalt */
+export function becher(g: Geo, x: number, y: number, z: number, color: number, o: Opt = DRY): void {
+  stumpf(g, 0.07, 0.056, 0.13, x, y, z, color, o, 7);
+  scheibe(g, 0.057, x, y + 0.132, z, 0x5a301c, o, 7);
+}
+const RING = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).toNonIndexed();
+/** Schichttorte, die Spezialität der Hütte. Höhe 0,15 je Lage. `kirsche` fehlt, wo schon geschnitten wurde: waagerecht. */
+export function torte(g: Geo, x: number, y: number, z: number, n: number, r: number, o: Opt & { kirsche?: boolean } = {}): void {
+  const m = { ...DRY, ...o };
   for (let i = 0; i < n; i++) {
-    g.cyl(r, r, 0.1, x, y + i * 0.15, z, i % 2 ? 0xb5733c : 0xd89a52, o, 14);
-    g.cyl(r * 1.04, r * 1.04, 0.05, x, y + 0.1 + i * 0.15, z, 0xfaf0e2, o, 14);
+    g.add(RING, x, y + i * 0.15 + 0.05, z, r, 0.1, r, i % 2 ? 0xa9693a : 0xcf9150, { ...m, stuff: 'putz' });
+    g.add(RING, x, y + i * 0.15 + 0.125, z, r * 1.04, 0.05, r * 1.04, 0xf6ead8, m);
   }
-  g.ball(0.06, x, y + n * 0.15 + 0.05, z, 0xc8302a, o, 7);
+  scheibe(g, r * 1.04, x, y + n * 0.15, z, 0xfaf0e2, m, 12);
+  if (o.kirsche ?? true) knopf(g, 0.06, x, y + n * 0.15 + 0.05, z, 0xc8302a, m);
 }
 /** Garnrolle, stehend */
-export function rolle(g: Geo, x: number, y: number, z: number, r: number, h: number, color: number, o: Opt = {}): void {
-  for (const q of [0, h * 0.86]) g.cyl(r, r, h * 0.14, x, y + q, z, C.holzHell, o, 12);
-  g.cyl(r * 0.78, r * 0.78, h * 0.72, x, y + h * 0.14, z, color, { ...o, snow: 0 }, 12);
+export function rolle(g: Geo, x: number, y: number, z: number, r: number, h: number, color: number, o: Opt = {}, seg = 12): void {
+  for (const q of [0, h * 0.86]) g.cyl(r, r, h * 0.14, x, y + q, z, C.holzHell, o, seg);
+  g.cyl(r * 0.78, r * 0.78, h * 0.72, x, y + h * 0.14, z, color, { ...o, snow: 0 }, seg);
 }
 /** Laterne an kurzem Haken */
 export function laterne(g: Geo, x: number, y: number, z: number, k = 1): void {

@@ -1,10 +1,11 @@
 import { bed, seldom } from '../../../audio/kinds.ts';
-import { hours } from '../../../audio/sources.ts';
+import type { World } from '../../../sim/world.ts';
 import type { SoundPlan } from '../../contract.ts';
-import { spot } from '../../hear.ts';
+import { manned, spot } from '../../hear.ts';
+import { SCHREIBTISCH, kurbelt } from './dienst.ts';
 import { DECK, LAGE } from './masse.ts';
 
-const typed = hours(17, 20), cranked = hours(8.05, 8.95);
+const cranked = (w: World): number => (kurbelt(w) ? 1 : 0);
 /** Wetteramt: Mehl auf Papier, und oben singt der Windmesser. */
 export const sound: SoundPlan = {
   kinds: {
@@ -17,7 +18,7 @@ export const sound: SoundPlan = {
     { id: 'wetteramt/rieseln', kind: 'rieseln', at: spot(LAGE, 0, 1, 3), near: 8, reach: 42, level: (w) => Math.min(1, 0.4 + w.weather.snowfall + cranked(w) * 0.6) },
     { id: 'wetteramt/kurbel', kind: 'löffel', at: spot(LAGE, -1.6, 5.8, 7.6), near: 8, reach: 46, level: cranked },
     { id: 'wetteramt/windmesser', kind: 'windmesser', at: spot(LAGE, -0.4, 11.8, -6.2), near: 8, reach: 51, level: (w) => (w.weather.wind > 0.12 ? Math.min(1, 0.2 + w.weather.wind) : 0), drive: (w) => 0.7 + w.weather.wind },
-    { id: 'wetteramt/schreibmaschine', kind: 'schreibmaschine', at: spot(LAGE, 3.9, DECK + 0.9, -1.6), near: 6, reach: 38, level: typed },
+    { id: 'wetteramt/schreibmaschine', kind: 'schreibmaschine', at: spot(LAGE, 3.9, DECK + 0.9, -1.6), near: 6, reach: 38, level: manned(SCHREIBTISCH) },
     { id: 'wetteramt/ballon', kind: 'ballonhaut', at: spot(LAGE, -14.9, 5.3, 0), near: 8, reach: 46, level: (w) => (w.weather.wind > 0.5 ? 1 : 0) },
   ],
 };

@@ -121,6 +121,67 @@ export const hoop = (g: Geo, r: number, t: number, x: number, y: number, z: numb
 export function crystal(g: Geo, r: number, h: number, x: number, y: number, z: number, color: number, o?: Opt): void {
   turn(g, [[1, 0], [0.86, 0.68], [0, 1]], x, y, z, color, { seg: 6, flat: true, snow: 0, glow: -0.22, sx: r, sy: h, sz: r, ...o });
 }
+/**
+ * Salzkristall für Räume mit Raumlicht: Säule mit schiefer Spitze, am Fuß dunkel und zur Spitze hin hell, als ginge das Licht hindurch.
+ * Er leuchtet nicht. Die Normalen wölben jede Fläche wie eine Linse: So liegt auf vielen ein weicher Schimmer der Lampen, eine ebene träfe ihn fast nie.
+ */
+export function quarz(g: Geo, r: number, h: number, x: number, y: number, z: number, color: number, o?: Opt): void {
+  g.add(once('quarz', () => {
+    const pos: number[] = [], col: number[] = [], nor: number[] = [], at = (k: number, q: number, y: number): V3 => [Math.sin((k * Math.PI) / 3) * q, y, Math.cos((k * Math.PI) / 3) * q], tip: V3 = [0.2, 1, -0.12];
+    for (let k = 0; k < 6; k++) {
+      const a = at(k, 1, 0), b = at(k + 1, 1, 0), c = at(k + 1, 0.9, 0.6 + 0.1 * jit(k + 1 === 6 ? 0 : k + 1)), d = at(k, 0.9, 0.6 + 0.1 * jit(k)), t = 0.84 + 0.3 * jit(k, 3);
+      for (const [p, l] of [[a, 0.42], [b, 0.42], [c, 1], [a, 0.42], [c, 1], [d, 1], [d, 1], [c, 1], [tip, 1.3]] as const) { pos.push(...p); col.push(l * t, l * t, l * t); }
+      // Seitlich gut 20 Grad je Kante. Die Höhe wirkt gestreckt, weil Kristalle um ein Mehrfaches höher als dick sind.
+      const m = ((k + 0.5) * Math.PI) / 3, flach = mesh(pos.slice(k * 27), null).getAttribute('normal');
+      for (let i = 0; i < 9; i++) {
+        const [x, y, z] = pos.slice(k * 27 + i * 3) as [number, number, number], quer = 0.9 * (x * Math.cos(m) - z * Math.sin(m)), hoch = 4 * (y - (i < 6 ? 0.35 : 0.8));
+        nor.push(...new THREE.Vector3(flach.getX(i) + quer * Math.cos(m), flach.getY(i) + hoch, flach.getZ(i) - quer * Math.sin(m)).normalize().toArray());
+      }
+    }
+    return mesh(pos, nor, col);
+  }), x, y, z, r, h, r, color, { snow: 0, stuff: 'metall', ...o });
+}
+/** Kantiger Brocken, 20 Dreiecke */
+export const brocken = (g: Geo, r: number, x: number, y: number, z: number, color: number, o?: Opt): void => void g.add(once('brocken', () => {
+  const b = new THREE.IcosahedronGeometry(1, 0);
+  b.computeVertexNormals();
+  const n = b.getAttribute('normal'), p = b.getAttribute('position');
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0.6 * n.getX(i) + 0.4 * p.getX(i), 0.6 * n.getY(i) + 0.4 * p.getY(i), 0.6 * n.getZ(i) + 0.4 * p.getZ(i));
+  b.normalizeNormals();
+  return b;
+}), x, y, z, r, r * 0.75, r, color, { snow: 0, ...o });
+/** Gestein in schrägen Bändern wie in einem echten Salzstock. Jede sechste Facette ist glatt gespalten und spiegelt. */
+export function fels(g: Geo, nu: number, nv: number, at: (u: number, v: number) => V3, baender: readonly number[], o: { flip?: boolean; dick?: number; hell?: (p: V3) => number } = {}): void {
+  const groups = new Map<string, { pos: number[]; col: number[] }>(), P: V3[] = [], row = nu + 1;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(at(i / nu, j / nv));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const a = j * row + i;
+    for (const [n, t] of ((i + j) % 2 ? [[a, a + 1, a + row], [a + 1, a + row + 1, a + row]] : [[a, a + 1, a + row + 1], [a, a + row + 1, a + row]]).entries()) {
+      const k = a * 2 + n, [x, y, z] = [0, 1, 2].map((c) => (P[t[0]!]![c]! + P[t[1]!]![c]! + P[t[2]!]![c]!) / 3) as [number, number, number];
+      const band = Math.floor((y + 0.22 * x + 0.5 * Math.sin(z * 0.8 + x * 0.35)) / (o.dick ?? 0.62) + 40) % baender.length, key = `${band}/${jit(k, 5) < 0.17}`;
+      let q = groups.get(key);
+      if (!q) groups.set(key, (q = { pos: [], col: [] }));
+      const l = (0.78 + 0.36 * jit(k, 2)) * (o.hell?.([x, y, z]) ?? 1);
+      for (const m of o.flip ? [...t].reverse() : t) { q.pos.push(...P[m]!); q.col.push(l, l, l); }
+    }
+  }
+  for (const [key, { pos, col }] of groups) {
+    const [band, glatt] = key.split('/'), b = mesh(pos, null, col);
+    if (glatt === 'true') {
+      // Gewölbt wie die Kristalle, damit Spaltflächen aufblitzen
+      const n = b.getAttribute('normal'), mitte = new THREE.Vector3(), v = [0, 1, 2].map(() => new THREE.Vector3());
+      for (let i = 0; i < n.count; i += 3) {
+        mitte.set(0, 0, 0);
+        v.forEach((q, k) => mitte.add(q.fromArray(pos, (i + k) * 3)));
+        mitte.divideScalar(3);
+        v.forEach((q, k) => { q.sub(mitte).normalize().multiplyScalar(0.4); n.setXYZ(i + k, n.getX(i + k) + q.x, n.getY(i + k) + q.y, n.getZ(i + k) + q.z); });
+      }
+      b.normalizeNormals();
+    }
+    g.add(b, 0, 0, 0, 1, 1, 1, baender[+band!]!, { snow: 0, stuff: glatt === 'true' ? 'metall' : 'stein' });
+    b.dispose();
+  }
+}
 /** Vierteiliges Brett: Eisstiel mit runden Enden, Länge entlang x */
 export function stick(g: Geo, l: number, h: number, t: number, x: number, y: number, z: number, color: number, o?: Opt): void {
   g.add(once(`stick${l.toFixed(2)}/${h}/${t}`, () => {

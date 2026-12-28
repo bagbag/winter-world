@@ -1,6 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
-import { C, DRY, INNEN, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, rolle, schicht, stumpf, windowAt, type Model, type V3 } from './kit.ts';
+import { C, DRY, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, rolle, schicht, windowAt, type Model, type V3 } from './kit.ts';
 import { BODEN } from './wagen.ts';
 
 /*
@@ -177,7 +177,8 @@ export const bergstation: Model = {
 };
 
 /* ---------------------------------------------------------- Werkstatt */
-const WW = 6.4, WD = 4.8, WH = 2.7;
+export const WW = 6.4, WD = 4.8, WH = 2.7;
+/** Außen; was darin steht, zeichnet werkstattraum.ts. */
 export const werkstatt: Model<{ /** Pendeln des Schiebers am Kran, rad */ readonly pendel?: number }> = {
   name: 'Hakens Werkstatt',
   area: { x0: -4, x1: 5.6, z0: -3.2, z1: 5, top: 8.2 },
@@ -201,49 +202,7 @@ export const werkstatt: Model<{ /** Pendeln des Schiebers am Kran, rad */ readon
     g.beam([4.3, 2.6, 1.5], [4.3, 3.7, 2.8], 0.1, C.holz, DRY);
   },
   detail: (g) => {
-    const I = INNEN;
-    g.box(WW - 0.4, 0.05, WD - 0.2, 0, 0.12, 0, C.holz, I);
-    g.box(WW - 0.4, WH, 0.05, 0, 0.14, -WD / 2 + 0.24, 0xd9b98a, I);
-    for (let i = 0; i < 7; i++) g.box(0.03, 0.02, WD - 0.3, -2.7 + i * 0.9, 0.165, 0, C.holzDunkel, I);
-    // Zahnwand: Ersatzzähne nach Größe, einer fehlt immer
-    g.box(2.8, 1.35, 0.06, -1.3, 1.25, -WD / 2 + 0.3, C.holzDunkel, I);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 9; x++) {
-      if (y === 1 && x === 5) continue;
-      const k = 0.55 + x * 0.05;
-      g.box(0.2 * k, 0.24 * k, 0.09, -2.45 + x * 0.29, 1.36 + y * 0.31, -WD / 2 + 0.37, C.messing, { snow: 0, glow: 0.3 });
-      stumpf(g, 0.07 * k, 0.07 * k, 0.1, -2.45 + x * 0.29, 1.36 + y * 0.31 + 0.22 * k, -WD / 2 + 0.37, C.messingDunkel, { ...I, rx: Math.PI / 2 }, 6);
-    }
-    // Werkbank mit Schraubstock, darin ein krummer Zahn
-    g.box(3, 0.12, 0.85, -1.35, 0.86, -1.65, C.holzHell, I);
-    for (const x of [-2.7, 0]) for (const z of [-1.95, -1.35]) g.box(0.12, 0.74, 0.12, x, 0.14, z, C.holzDunkel, I);
-    g.box(0.4, 0.2, 0.3, -2.2, 0.98, -1.5, C.eisen, I);
-    g.box(0.12, 0.34, 0.1, -2.2, 1.1, -1.5, C.messing, { ...I, rz: 0.4 });
-    g.cyl(0.14, 0.12, 0.2, -1.2, 0.98, -1.75, WARE.papier, I, 9);
-    for (let i = 0; i < 3; i++) g.beam([-1.2 + i * 0.05 - 0.05, 1.1, -1.75], [-1.3 + i * 0.12, 1.5, -1.8], 0.022, [C.stahl, WARE.holz, C.stahl][i]!, I);
-    g.box(0.5, 0.05, 0.3, -0.5, 0.98, -1.5, C.papier, { ...I, ry: 0.3 });
-    // Der Kerzenstumpf: Wachs hilft gegen klemmende Reißverschlüsse, seit es welche gibt
-    dreh(g, [[0, 0], [0.62, 0], [0.66, 0.08], [0.52, 0.16], [0.5, 1.2], [0.42, 1.27], [0, 1.16]], 1.05, 0.15, 0.95, C.creme, { snow: 0, glow: 0.38, seg: 14 });
-    for (let i = 0; i < 6; i++) nase(g, 1.05 + Math.cos(i * 1.05) * 0.5, 1.34, 0.95 + Math.sin(i * 1.05) * 0.5, 0.25 + ((i * 3) % 4) * 0.14, 0.09, C.creme, { snow: 0, glow: 0.38 });
-    g.cyl(0.025, 0.025, 0.16, 1.05, 1.3, 0.95, C.dunkel, DRY, 5);
-    g.ball(0.09, 1.05, 1.58, 0.95, 0xffd27a, { snow: 0, glow: -2.4, sy: 1.8 }, 8);
-    // Ofen mit Siebecks Suppe
-    g.cyl(0.46, 0.5, 0.9, 2.35, 0.15, -1.45, C.eisen, { ...I, glow: 0.12 }, 12);
-    g.box(0.4, 0.3, 0.06, 2.35, 0.4, -0.97, 0xff8a3a, { snow: 0, glow: -1.5 });
-    rohr(g, [[2.35, 1, -1.6], [2.35, 2.1, -1.7], [2, 2.75, -1.75]], 0.12, C.eisen, { ...I, glow: 0.1, n: 7 });
-    dreh(g, [[0, 0], [0.24, 0], [0.31, 0.06], [0.31, 0.38], [0.33, 0.4], [0.26, 0.4], [0.26, 0.34], [0, 0.34]], 2.35, 1.05, -1.35, 0x4fa382, { ...I, seg: 12 });
-    g.cyl(0.25, 0.25, 0.02, 2.35, 1.39, -1.35, 0xe08a3a, I, 12);
-    g.beam([2.3, 1.4, -1.3], [2.65, 1.85, -1.2], 0.03, C.holzHell, I);
-    // Garnrollen, Leiter in die Stube, Jacke am Nagel mit offenem Reißverschluss
-    [C.garn, C.bandHell, C.rost].forEach((c, i) => rolle(g, -2.7, 0.15, -0.5 + i * 0.75, 0.3, 0.52, c, I));
-    rolle(g, -2.7, 0.67, -0.1, 0.27, 0.46, C.papier, I);
-    for (const s of [-1, 1]) g.beam([2.95, 0.15, 0.7 + s * 0.24], [2.85, 2.8, 0.1 + s * 0.24], 0.04, C.holzHell, I);
-    for (let i = 0; i < 7; i++) g.box(0.05, 0.05, 0.5, 2.94 - i * 0.012, 0.45 + i * 0.33, 0.63 - i * 0.075, C.holzHell, I);
-    for (const s of [-1, 1]) g.box(0.26, 0.74, 0.12, 0.95 + s * 0.16, 1.25, -WD / 2 + 0.36, C.bandHell, { ...I, rz: s * 0.12 });
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) g.box(0.03, 0.05, 0.03, 0.95 + s * (0.02 + i * 0.012), 1.95 - i * 0.11, -WD / 2 + 0.44, C.messing, I);
-    // Lampe, Dachtropfen, Vorplatz
-    g.beam([0, WH + 0.1, 0.4], [0, 2.2, 0.4], 0.02, C.eisen, DRY);
-    g.cone(0.4, 0.26, 0, 2, 0.4, C.rost, DRY, 12);
-    g.ball(0.13, 0, 1.98, 0.4, C.warm, { snow: 0, glow: 2.4 }, 8);
+    // Dachtropfen, Vorplatz
     nasen(g, [-3.6, WH + 0.9, 3.4], [3.6, WH + 0.9, 3.4], 12, 0.3, 0.09, C.gips);
     for (let i = 0; i < 4; i++) g.box(0.34, 0.24, 0.86, -3 + (i % 2) * 0.45, 0.13 + Math.floor(i / 2) * 0.25, 2.55, i % 2 ? C.messing : C.messingDunkel, { snow: 0.4, ry: i * 0.2 });
     sack(g, 3.75, -0.05, -1.4, 1.2, 1.4);
@@ -262,7 +221,7 @@ export const werkstatt: Model<{ /** Pendeln des Schiebers am Kran, rad */ readon
     },
   }],
   pose: ({ pendel = 0 }) => ({ schieber: { rz: pendel } }),
-  lamps: [{ x: 0, y: 2, z: 1.4, r: 6, color: C.warm, power: 0.95 }],
+  lamps: [{ x: 0, y: 2, z: 3.2, r: 5, color: C.warm, power: 0.7 }],
   windows: [windowAt(-0.9, WH + 1.02, 0.31, 0, 1.05, 0.9, KIND.pflanze), windowAt(-WW / 2 - 0.27, 1.5, 0, -Math.PI / 2, 1, 0.95, KIND.regal)],
   signs: [{ text: 'Haken · Zähne aller Art', w: 3.6, h: 0.42, o: { bg: '#57382a', px: 110 }, at: [0, WH - 0.02, WD / 2 + 0.13], ry: 0 }],
   smokes: [[1.8, WH + 5.3, -1.7]],

@@ -32,11 +32,11 @@ export function lathe(g: Geo, p: readonly P2[], seg: number, color: number, o: O
   q.dispose();
 }
 /** Reifen mit scharfen Kanten; unten r0, oben r1 als Außenradius */
-export function hoop(g: Geo, r0: number, r1: number, thick: number, y0: number, y1: number, color: number, o: Opt & { from?: number; to?: number; seg?: number; inner?: number; innerGlow?: number } = {}): void {
+export function hoop(g: Geo, r0: number, r1: number, thick: number, y0: number, y1: number, color: number, o: Opt & { from?: number; to?: number; seg?: number; /** false lässt die Innenseite weg, wenn ein Raum mit eigenem Licht sie zeichnet */ haut?: boolean } = {}): void {
   const s = o.seg ?? 48;
   lathe(g, [[r0, y0], [r1, y1]], s, color, o);
   lathe(g, [[r1, y1], [r1 - thick, y1]], s, color, o);
-  lathe(g, [[r1 - thick, y1], [r0 - thick, y0]], s, o.inner ?? color, { ...o, glow: o.innerGlow ?? o.glow });
+  if (o.haut ?? true) lathe(g, [[r1 - thick, y1], [r0 - thick, y0]], s, color, o);
   lathe(g, [[r0 - thick, y0], [r0, y0]], s, color, o);
 }
 

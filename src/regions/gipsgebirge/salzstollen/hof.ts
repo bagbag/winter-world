@@ -13,7 +13,8 @@ export const KIPPE = lorenweg.nearest(-19.8, 8).s;
 /** Umkehrpunkt in der Kammer, hier wird beladen */
 export const LADEN = lorenweg.nearest(0, -5.3).s;
 
-const rails = (g: Geo): void => {
+/** Schienen und Schwellen laufen bis in die Kammer und nehmen dort deren Licht an. */
+export const gleis = (g: Geo): void => {
   const p = pathPose(), q: PathPose = pathPose(), l = lorenweg.len;
   // Gerade Stücke zusammenfassen: neue Schiene erst, wenn die Richtung um 6° abweicht
   let from = 0;
@@ -32,6 +33,10 @@ const rails = (g: Geo): void => {
     dz = q.dz;
   }
 };
+export const schwellen = (g: Geo): void => {
+  const p = pathPose(), n = Math.round(lorenweg.len / 0.56);
+  for (let i = 0; i < n; i++) { lorenweg.at((i / n) * lorenweg.len, p); g.box(1.0, 0.07, 0.16, p.x, 0.02, p.z, i % 7 ? C.holz : C.holzDunkel, { ry: Math.atan2(p.dx, p.dz) + (jit(i) - 0.5) * 0.12, snow: 0.5 }); }
+};
 const post = (g: Geo, x: number, z: number, i: number): void => {
   // Partyspieß mit Glasperle als Laterne
   wire(g, [x, 0, z], [x, 2.9, z], 0.055, C.holz, { snow: 0.1 });
@@ -43,10 +48,8 @@ const POSTS: readonly (readonly [number, number])[] = [[-16.4, 10.9], [-9.6, 10.
 export const hof: Model = {
   name: 'Hof mit Lorenbahn',
   area: { x0: -27, x1: 10, z0: -6.4, z1: 12, top: 3.5 },
-  base: (g) => { rails(g); POSTS.forEach(([x, z], i) => post(g, x, z, i)); },
+  base: (g) => { POSTS.forEach(([x, z], i) => post(g, x, z, i)); },
   detail: (g) => {
-    const p = pathPose(), n = Math.round(lorenweg.len / 0.56);
-    for (let i = 0; i < n; i++) { lorenweg.at((i / n) * lorenweg.len, p); g.box(1.0, 0.07, 0.16, p.x, 0.02, p.z, i % 7 ? C.holz : C.holzDunkel, { ry: Math.atan2(p.dx, p.dz) + (jit(i) - 0.5) * 0.12, snow: 0.5 }); }
     for (const [x, z] of POSTS) turn(g, [[0.24, 0], [0.24, 0.12], [0.1, 0.2], [0.06, 0.2]], x, 0, z, C.gipsBruch, { seg: 10, snow: 0.6 });
     // Verlorene Krümel entlang des beladenen Gleises
     for (let i = 0; i < 44; i++) { const x = -20.5 + 18 * jit(i, 1), k = 0.05 + 0.07 * jit(i, 3); g.box(k * 1.6, k, k * 1.6, x, 0, 8 + (jit(i, 2) - 0.5) * 1.5, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 }); }
@@ -96,9 +99,9 @@ export const lore: Model<LoreState> = {
         for (const [x, z, a] of ring(18, 0.443)) g.box(0.025, 0.34, 0.02, x + 0.3, 0.04, z, 0xdfe7eb, { ry: a, snow: 0 });
       },
     },
-    { name: 'ladung', at: PIVOT, draw: (g) => { turn(g, [[0.41, 0], [0.34, 0.12], [0.16, 0.24], [0, 0.26]], 0.3, 0.36, 0, C.salz, { seg: 10, soft: true, snow: 0, glow: 0.12 }); for (let i = 0; i < 5; i++) crystalBit(g, i); } },
+    { name: 'ladung', at: PIVOT, draw: (g) => { turn(g, [[0.41, 0], [0.34, 0.12], [0.16, 0.24], [0, 0.26]], 0.3, 0.36, 0, C.salz, { seg: 10, soft: true, snow: 0, stuff: 'schnee' }); for (let i = 0; i < 5; i++) crystalBit(g, i); } },
   ],
   pose: ({ fill, tip }) => { const rz = tip * 1.45; return { mulde: { rz }, ladung: { rz, sy: 0.35 + 0.65 * fill, show: fill > 0.04 } }; },
   lamps: [], windows: [], signs: [], smokes: [],
 };
-const crystalBit = (g: Geo, i: number): void => void g.box(0.12, 0.1, 0.1, 0.3 + Math.sin(i * 2.4) * 0.2, 0.46 + jit(i) * 0.06, Math.cos(i * 2.4) * 0.2, i % 2 ? C.salzHell : C.salzTief, { ry: i, rx: i, snow: 0, glow: 0.2 });
+const crystalBit = (g: Geo, i: number): void => void g.box(0.12, 0.1, 0.1, 0.3 + Math.sin(i * 2.4) * 0.2, 0.46 + jit(i) * 0.06, Math.cos(i * 2.4) * 0.2, i % 2 ? C.salzHell : C.salzTief, { ry: i, rx: i, snow: 0, stuff: 'metall' });

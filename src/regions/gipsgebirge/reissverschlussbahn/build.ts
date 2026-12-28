@@ -1,20 +1,29 @@
 import { Geo } from '../../../view/geo.ts';
 import { heightAt } from '../../../world/layout.ts';
-import type { Level, Scene, Site } from '../../contract.ts';
+import type { Draw, InteriorPlan, Level, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
-import { place, type Placed } from '../../place.ts';
+import { before, place, type Placed } from '../../place.ts';
 import type { Lage } from '../ort.ts';
-import { stand } from './fahrplan.ts';
+import { HUETTE, glockenschwung, stand } from './fahrplan.ts';
+import { huettenlicht, schlafFest, schlafNah, stubeFest, stubeHinten, stubeVorn } from './gaststube.ts';
 import { fahrt, spots, strecke, stuckleuchte, wagen, zahnreihe } from './index.ts';
 import { LEUCHTEN } from './masse.ts';
 import { schieber } from './mitfahren.ts';
+import { werkstattFest, werkstattNah, werkstattlicht } from './werkstattraum.ts';
 import { C } from './kit.ts';
 
 const between = (from: number, to: number): Level => (w) => (w.daylight < 0.45 && w.hour > from && w.hour < to ? 1 : 0);
-const inn = between(5.5, 22.5), parlour = between(5, 21);
+const inn = between(...HUETTE), parlour = between(5, 21);
 
 function put<S>(site: Site, { model, lage: [x, y, z, ry] }: { readonly model: Model<S>; readonly lage: Lage }, lit?: string | Level): Placed<S> {
   return place(site, model, [x, y, z], ry, lit);
+}
+
+/** Räume eines vorn offenen Hauses: `fest` ist von weitem zu sehen und trägt Leute, `nah` nur für den, der hineinschaut */
+function raum(site: Site, [x, y, z, ry]: Lage, plans: readonly InteriorPlan[], fest: readonly Draw[], nah: readonly Draw[]): void {
+  const at = [x, y, z] as const, licht = site.interior(plans.map((p) => ({ ...p, at, ry }))), hier = (draw: Draw): Draw => licht((g) => g.at(x, y, z, ry, () => draw(g)));
+  for (const d of fest) hier(d)(site.g);
+  for (const d of nah) site.near(x, z, hier(d), { seen: before(at, ry) });
 }
 
 /** Reißverschlussbahn mit beiden Stationen, Schutzhütte und Ortskern Oberputz. Die Trasse steht hier und nicht bei der Region, weil sie am Abstand zu diesem Areal hängt. */
@@ -23,6 +32,8 @@ export const scene: Scene = {
     for (const s of [spots.talstation, spots.bergstation, spots.stuckbogen, spots.klecks]) put(site, s);
     put(site, spots.sackladen, 'sackladen');
     const shop = put(site, spots.werkstatt, parlour), lodge = put(site, spots.huette, inn), fountain = put(site, spots.quirlbrunnen), tower = put(site, spots.spachtelturm);
+    raum(site, spots.huette.lage, huettenlicht(inn), [stubeFest, schlafFest], [stubeHinten, stubeVorn, schlafNah]);
+    raum(site, spots.werkstatt.lage, [werkstattlicht(parlour)], [werkstattFest], [werkstattNah]);
     for (const [x, z] of LEUCHTEN) {
       const y = heightAt(x, z);
       site.g.at(x, y, z, 0, () => stuckleuchte(site.g));
@@ -52,9 +63,7 @@ export const scene: Scene = {
         lodge.pose({ wind: Math.sin(w.time * 1.3) * (0.05 + wind * 0.3) });
         shop.pose({ pendel: Math.sin(w.time * 0.9) * (0.02 + wind * 0.12) });
         fountain.pose({ dreh: w.time * 0.35 });
-        // Zur vollen Stunde läutet es, tagsüber
-        const since = w.hour % 1, rings = w.hour >= 7 && w.hour < 21.5 && since < 0.2;
-        tower.pose({ hour: w.hour, glocke: rings ? Math.sin(w.time * 5) * 0.5 * (1 - since / 0.2) : 0 });
+        tower.pose({ hour: w.hour, glocke: glockenschwung(w.hour, w.time) });
       },
     };
   },

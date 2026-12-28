@@ -6,3 +6,4 @@ export const vorhersage = (stamp: number): Exclude<Karte, 'egal'> => KARTEN[(((M
 export const KURBEL = 'gipsgebirge/wetteramt:kurbel';
 /** Gekurbelt wird nur, wenn auch jemand an der Kurbel steht. Bei Sturm bleibt das Sieb, wie es ist. */
 export const kurbelt = (w: World): boolean => w.hour > 8.05 && w.hour < 8.95 && w.people.visits.rooms.has(KURBEL) && w.people.visits.at(KURBEL).some((p) => p.pose === 'arbeit');
+export const SCHREIBTISCH = 'gipsgebirge/wetteramt:schreibtisch';

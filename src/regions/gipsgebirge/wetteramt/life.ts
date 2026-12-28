@@ -3,7 +3,7 @@ import type { Hold, Person, Pose } from '../../../sim/people.ts';
 import type { Acting, Script } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
 import { DIENST, at, type Lage } from '../ort.ts';
-import { KURBEL, vorhersage } from './dienst.ts';
+import { KURBEL, SCHREIBTISCH, vorhersage } from './dienst.ts';
 import { LAGE } from './masse.ts';
 
 /** Punkt auf dem Sieb, von seiner Mitte aus, und Punkt in der Schreibstube */
@@ -70,11 +70,11 @@ export const life: Life = {
       { hour: 6, text: 'geht die Messrunde', visit: 'gipsgebirge/wetteramt:runde' },
       { hour: 7.7, text: 'räumt das Sieb', visit: KURBEL },
       { hour: 9.1, text: 'misst alles noch einmal', visit: 'gipsgebirge/wetteramt:runde' },
-      { hour: 11, text: 'schreibt die Werte ab', visit: 'gipsgebirge/wetteramt:schreibtisch' },
+      { hour: 11, text: 'schreibt die Werte ab', visit: SCHREIBTISCH },
       { hour: 12.9, text: 'wartet auf die Suppe', visit: 'gipsgebirge/wetteramt:suppe' },
       { hour: 14, text: 'schaut nach Süden', visit: 'gipsgebirge/wetteramt:suedblick' },
       { hour: 16.7, text: 'klappt die Vorhersage um', visit: 'gipsgebirge/wetteramt:ausruf' },
-      { hour: 17.5, text: 'schreibt die Vorhersage', visit: 'gipsgebirge/wetteramt:schreibtisch' },
+      { hour: 17.5, text: 'schreibt die Vorhersage', visit: SCHREIBTISCH },
       { hour: 20, text: 'führt die Strichliste', visit: 'gipsgebirge/wetteramt:strichliste' },
       { hour: 21, text: 'schläft. Der Hahn hat Dienst', at: 'heim', asleep: true },
     ],
@@ -83,7 +83,7 @@ export const life: Life = {
     { ...DIENST, id: 'gipsgebirge/wetteramt:messhuette', kind: 'helfen', node: 'aussicht', room: [{ at: S(4.65, 5.65), face: S(4.95, 4), via: [S(3.4, 5.7)] }], pose: 'schau', hold: 'brief', notes: ['liest die Messhütte ab und schreibt mit. Auf drei Stellen genau'] },
     { ...DIENST, id: 'gipsgebirge/wetteramt:runde', kind: 'helfen', node: 'tafel', room: 1, notes: ['geht die Messrunde'], script: runde },
     { ...DIENST, id: KURBEL, kind: 'helfen', node: 'steg', room: [{ at: S(0.25, 6.2), face: S(-1, 6.4), via: [S(0.3, 2), S(0.3, 5)] }], pose: 'arbeit', notes: ['kurbelt das Sieb frei. Unten hält man das für Wetter'] },
-    { ...DIENST, id: 'gipsgebirge/wetteramt:schreibtisch', kind: 'helfen', node: 'steg', roofed: true, room: [{ at: I(0.72, 0.12), face: I(1.22, 0.72), via: [I(0, 3), I(0.05, 1.2), I(0.1, 0.2)], lift: 0.23 }], pose: 'sitz', notes: ['tippt die Vorhersage. Sie ist sehr genau', 'verdächtigt schriftlich das Große Auge'] },
+    { ...DIENST, id: SCHREIBTISCH, kind: 'helfen', node: 'steg', roofed: true, room: [{ at: I(0.72, 0.12), face: I(1.22, 0.72), via: [I(0, 3), I(0.05, 1.2), I(0.1, 0.2)], lift: 0.23 }], pose: 'sitz', notes: ['tippt die Vorhersage. Sie ist sehr genau', 'verdächtigt schriftlich das Große Auge'] },
     { ...DIENST, id: 'gipsgebirge/wetteramt:suppe', kind: 'essen', node: 'tafel', room: [{ at: S(-5, 5.7), face: S(-6.3, 5.4), via: HAUS }], notes: ['wartet auf die Suppe'], script: suppe },
     { ...DIENST, id: 'gipsgebirge/wetteramt:suedblick', kind: 'schauen', node: 'aussicht', room: [{ at: S(0.9, 6.95), face: S(0, 30) }], notes: ['schaut nach Süden. Irgendwer dort dreht am Wetter', 'sucht am Himmel das Große Auge'] },
     { ...DIENST, id: 'gipsgebirge/wetteramt:ausruf', kind: 'helfen', node: 'tafel', room: [{ at: S(-2.3, 1.5), face: S(-2.3, -1.2) }], notes: ['wartet, bis „Nachher“ umklappt'], script: ausruf },

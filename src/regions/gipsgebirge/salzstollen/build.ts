@@ -3,16 +3,16 @@ import { pose as pathPose } from '../../../core/path.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { tunnels } from '../../../world/layout.ts';
-import type { Level, Scene, Site } from '../../contract.ts';
+import type { Draw, Level, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
-import { place, type Placed } from '../../place.ts';
+import { before, place, type Placed } from '../../place.ts';
 import type { Lage } from '../ort.ts';
-import { KIPPE, LADEN, lore, lorenweg, spots } from './index.ts';
+import { KIPPE, LADEN, gleis, lore, lorenweg, schwellen, spots } from './index.ts';
+import { BACK, KAMMERTEILE, kammerFest, kammerLicht, kammerNah } from './kammer.ts';
 import { HOF } from './masse.ts';
-import { BELADEN, FRUEH, KIPPEN, KLOPFEN, LOREN, runde, schicht, seitKlopfen } from './schicht.ts';
+import { BELADEN, FRUEH, KIPPEN, KLOPFEN, LOREN, arbeitet, packt, runde, schicht, seitKlopfen } from './schicht.ts';
 
 const [X, Y, Z] = HOF;
-const packing = (w: World): boolean => w.hour >= 7 && w.hour < 15;
 const packhouse: Level = (w) => (w.daylight < 0.45 && w.hour > 5.5 && w.hour < 22 ? 1 : 0);
 
 /** Loren stehen kurz zum Beladen und zum Kippen. Weg und Füllung allein aus dem Anteil `u` der Runde. */
@@ -47,17 +47,25 @@ function put<S>(site: Site, { model, lage: [x, y, z, ry] }: { readonly model: Mo
 /** Salzstollen mit Lorenhof und Verladung, dazu das Drahtfenster */
 export const scene: Scene = {
   build: (site) => {
-    const mine = put(site, spots.stollen), tower = put(site, spots.turm), house = put(site, spots.siebhaus, packhouse), heap = put(site, spots.haufen);
+    const { model, lage } = spots.stollen, mund = [X, Y, Z] as const;
+    const kammer = site.interior({ ...kammerLicht, at: mund }), hier = (draw: Draw): Draw => kammer((g) => g.at(X, Y, Z, 0, () => draw(g)));
+    hier(kammerFest)(site.g);
+    hier(gleis)(site.g);
+    site.near(X, Z, hier(schwellen));
+    site.near(X, Z - 4, hier(kammerNah), { seen: before([X, Y, Z + BACK], 0) });
+    const mine = put(site, { lage, model: { ...model, parts: model.parts.map((p) => (KAMMERTEILE.has(p.name) ? { ...p, draw: kammer(p.draw) } : p)) } }), tower = put(site, spots.turm), house = put(site, spots.siebhaus, packhouse), heap = put(site, spots.haufen);
     const crane = put(site, spots.verladung), hut = put(site, spots.kaue), window = put(site, spots.drahtfenster);
     put(site, spots.hof);
-    const cars = Array.from({ length: LOREN }, () => place(site, rolling, [X, Y, Z]));
+    // Die Loren fahren bis in die Kammer.
+    const inside = { ...rolling, parts: rolling.parts.map((p) => ({ ...p, draw: kammer(p.draw) })) };
+    const cars = Array.from({ length: LOREN }, () => place(site, inside, [X, Y, Z]));
     // Der Löffel wartet über dem Haufen: Güterzüge des Rings, die er beladen könnte, fahren erst mit der Linie.
     crane.pose({ slew: 0, dip: 0, roll: 0, loaded: false });
 
     const o = pathPose();
     return {
       update: (w) => {
-        const u = schicht(w.hour), digging = u > 0 && u < 1;
+        const u = schicht(w.hour);
         cars.forEach((c, i) => {
           const r = round(runde(w.hour, i));
           lorenweg.at(r.s, o);
@@ -68,10 +76,10 @@ export const scene: Scene = {
         // Bis zum Durchbruch (G5) horcht Salome; der kleine Zug zeigt sich erst, wenn die Wand gefallen ist.
         mine.pose({ stage: 0, step: 0, knock: knock(w), train: train(w) });
         tower.pose({ lift: 0.5 - 0.5 * Math.cos(u * 12 * Math.PI * 2), fill: 0.75 - 0.35 * (1 - u) * u * 4 });
-        house.pose({ run: packing(w) ? w.time * 1.1 : 0, flow: packing(w) });
+        house.pose({ run: packt(w.hour) ? w.time * 1.1 : 0, flow: packt(w.hour) });
         heap.pose(stock(w));
         // Salome nimmt ihren Helm mit heim: Wände gibt es dort auch.
-        hut.pose({ shift: digging, salome: w.hour > FRUEH && w.hour < 22, pull: 1 - smooth(5.4, 5.7, w.hour) * (1 - smooth(6.3, 6.6, w.hour)) - smooth(13.7, 14, w.hour) * (1 - smooth(14.6, 14.9, w.hour)) });
+        hut.pose({ shift: arbeitet(w.hour), salome: w.hour > FRUEH && w.hour < 22, pull: 1 - smooth(5.4, 5.7, w.hour) * (1 - smooth(6.3, 6.6, w.hour)) - smooth(13.7, 14, w.hour) * (1 - smooth(14.6, 14.9, w.hour)) });
         window.pose({ hour: w.hour });
       },
     };

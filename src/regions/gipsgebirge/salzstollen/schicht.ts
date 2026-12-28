@@ -8,6 +8,10 @@ const RUNDEN = 4;
 export const BELADEN = 0.08, KIPPEN = [0.52, 0.6] as const;
 /** Anteil der Schicht, 0…1 */
 export const schicht = (hour: number): number => clamp((hour - FRUEH) / (SPAET - FRUEH));
+/** Läuft die Schicht? Dann fahren Turm und Loren. */
+export const arbeitet = (hour: number): boolean => hour > FRUEH && hour < SPAET;
+/** Im Siebhaus rieselt und packt es eine Stunde länger. */
+export const packt = (hour: number): boolean => hour >= FRUEH + 1 && hour < SPAET + 1;
 export const runde = (hour: number, lore: number): number => (schicht(hour) * RUNDEN + lore / LOREN) % 1;
 const eine = (hour: number, a: number, b: number): boolean => hour > FRUEH && hour < SPAET && Array.from({ length: LOREN }, (_, i) => runde(hour, i)).some((u) => u >= a && u < b);
 /** Steht gerade eine Lore zum Beladen in der Kammer? Kippt gerade eine am Trichter? */
