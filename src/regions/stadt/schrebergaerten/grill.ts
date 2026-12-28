@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, WARE, around, becher, boards, dot, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, lights, line, many, nummer, plate, posts, rect, regal, reif, rohbau, roofPlate, schneehaufen, seeded, sheet, stab, tone, tonne, tonneNah, topf, tritte, times, type Model, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, WARE, around, becher, boards, dot, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, lights, line, many, nummer, plate, posts, rect, regal, reif, rohbau, roofPlate, schneehaufen, seeded, sheet, stab, tone, tonne, tonneNah, topf, tritte, times, HOLZ, BRETTER, METALL, LACK, decke, type Model, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 6, der Wintergrill. Eine alte Lok-Tonne als Räucherofen (−1,35 | 1,0), Sonnenschirm mit Schnee über dem Tisch (2,0 | 1,75).
@@ -15,6 +15,37 @@ const liege = (g: Geo, x: number, z: number, ry: number, c: number, fein: boolea
   times(3, (i) => plate(g, [[-0.285, 0.405, 0.24 - i * 0.16], [0.285, 0.405, 0.24 - i * 0.16], [0.285, 0.397, 0.17 - i * 0.16], [-0.285, 0.397, 0.17 - i * 0.16]], 0.01, C.creme, DRY));
 });
 
+/* ---------------------------------------------------------------- Innen */
+const LAUBE: Rohbau = { w: HW, d: HD, color: 0x8a4a38, inner: 0xd9a868, seed: 111, side: (z) => 1.75 + (1 - Math.abs(z) / (HD / 2)) * 0.62, back: [rect(-0.45, 0.45, 0.95, 1.45)], backCuts: [-0.45, 0.45], left: [rect(-0.3, 0.6, 0.8, 1.5)], sideCuts: [-0.3, 0, 0.6] };
+function innenhaut(g: Geo): void {
+  rohbau(g, LAUBE, 'innen');
+  for (const z of [[-HD / 2 + 0.03, 0], [0, HD / 2]] as const) decke(g, [-HW / 2 + 0.03, HW / 2 - 0.03], z, (_, q) => 2.362 - Math.abs(q) * (0.82 / 1.28), 0xa9743f);
+  g.box(HW - 0.4, 0.06, 0.42, 0.2, 0.92, HD / 2 - 0.04, C.hell, HOLZ);
+}
+function einrichtung(g: Geo): void {
+  const b = -HD / 2 + 0.03;
+  haengelampe(g, 0.2, 2.35, 0.1, 0.4, C.rot);
+  regal(g, 0.75, 1.5, b + 0.12, 0.7); regal(g, 0.75, 1.15, b + 0.12, 0.7); regal(g, -0.8, 1.5, b + 0.12, 0.55);
+  times(5, (i) => glas(g, 0.47 + i * 0.14, 1.535, b + 0.12, [C.senf, C.rot, WARE.glas, 0x8a5a34, C.senf][i]!)); times(5, (i) => g.cyl(0.05, 0.045, 0.1, 0.47 + i * 0.14, 1.185, b + 0.12, [C.blau, C.rot, C.creme, C.grün, C.senf][i]!, DRY, 7)); times(3, (i) => g.cyl(0.075, 0.07, 0.025 + i * 0.01, -0.97 + i * 0.18, 1.535, b + 0.12, C.creme, LACK, 9));
+  // Wurstkette und Schürze
+  const p = many(9, (i): V3 => [-0.95 + i * 0.12, 1.72 - Math.sin((i / 8) * Math.PI) * 0.18, 0.55]); p.slice(1).forEach((q, i) => stab(g, p[i]!, q, 0.026, 0xa8492c, DRY));
+  g.at(HW / 2 - 0.06, 0.75, -0.25, -Math.PI / 2, () => { boards(g, -0.17, 0.17, 0, (x) => 0.62 - Math.abs(x) * 0.5, C.creme, { seed: 118, step: 0.17, t: 0.02 }); g.box(0.2, 0.13, 0.012, 0, 0.12, 0.02, C.rot, DRY); wurst(g, 0, 0.4, 0.02, Math.PI / 2); });
+  // Pokal des Vereins und Fass unter der Theke
+  lathe(g, [[0.08, 0], [0.025, 0.05], [0.025, 0.1], [0.1, 0.2], [0.11, 0.26]], 0.95, 0.98, HD / 2 - 0.05, C.messing, METALL, 10); g.cyl(0.19, 0.19, 0.44, -0.85, 0.17, -0.55, C.holz, HOLZ, 12); for (const y of [0.24, 0.5]) g.cyl(0.197, 0.197, 0.03, -0.85, y, -0.55, C.eisen, METALL, 12);
+  times(3, (i) => becher(g, -0.3 + i * 0.17, 0.98, HD / 2 + 0.02, [C.rot, C.blau, C.grün][i]!)); g.box(0.3, 0.2, 0.18, 0.45, 0.98, HD / 2 - 0.08, C.latte, BRETTER); times(4, (i) => g.ball(0.055, 0.36 + (i % 2) * 0.16, 1.2, HD / 2 - 0.12 + Math.floor(i / 2) * 0.08, 0xd9a860, { snow: 0, sx: 1.3 }, 6));
+}
+export const grilllaube: Raum = {
+  at: [HX, 0, HZ],
+  plan: {
+    box: { x0: -HW / 2 + 0.02, x1: HW / 2 - 0.02, y0: 0.16, y1: 2.38, z0: -HD / 2 + 0.02, z1: HD / 2 + 0.2 },
+    lights: [
+      { kind: 'fenster', at: [0, 1.35, HD / 2 + 0.18], size: [2.2, 0.8], ry: Math.PI }, { kind: 'fenster', at: [0, 1.2, -HD / 2 + 0.03], size: [0.9, 0.5] },
+      { kind: 'fenster', at: [-HW / 2 + 0.03, 1.15, 0.15], size: [0.9, 0.7], ry: Math.PI / 2 }, { kind: 'lampe', at: [0.2, 1.85, 0.1] },
+    ],
+  },
+  fest: innenhaut, nah: einrichtung,
+};
+
 export const grillgarten: Model<Zeit> = {
   name: 'grillgarten',
   area: { ...AREA, top: 3.3 },
@@ -23,11 +54,11 @@ export const grillgarten: Model<Zeit> = {
     around(1.15, (x, z, ry, l, i) => g.at(x, 0, z, ry, () => { g.box(l - 0.06, 0.52, 0.17, 0, 0, -0.02, 0x4b3526, DRY); g.box(l, 0.06, 0.3, 0, 0.56, 0, C.schnee); times(Math.round(l / 0.24), (k) => { for (let j = 0; j < 2; j++) for (const f of [1, -1]) dot(g, 0.122, -l / 2 + 0.12 + k * (l / Math.round(l / 0.24)), 0.13 + j * 0.25, f * 0.09 - 0.02, tone([0x9a6a40, 0x86583a, 0xa87a4c][(k + j + i) % 3]!, 0.95), { snow: 0, ry: f > 0 ? 0 : Math.PI, rz: k + j }, 6); }); }));
     for (const [x, z] of posts) g.cyl(0.09, 0.1, 0.85, x, 0, z, C.dunkel, {}, 7);
     g.at(HX, 0, HZ, 0, () => {
-      rohbau(g, { w: HW, d: HD, color: 0x8a4a38, inner: 0xd9a868, seed: 111, side: (z) => 1.75 + (1 - Math.abs(z) / (HD / 2)) * 0.62, back: [rect(-0.45, 0.45, 0.95, 1.45)], backCuts: [-0.45, 0.45], left: [rect(-0.3, 0.6, 0.8, 1.5)], sideCuts: [-0.3, 0, 0.6] });
+      rohbau(g, LAUBE, 'außen');
       const x = HW / 2 + 0.2;
       roofPlate(g, [[-x, 1.62, 1.28], [x, 1.62, 1.28], [x, 2.44, 0], [-x, 2.44, 0]], 0x3f4a50); roofPlate(g, [[x, 1.62, -1.28], [-x, 1.62, -1.28], [-x, 2.44, 0], [x, 2.44, 0]], 0x3f4a50);
-      // Theke
-      g.box(HW - 0.55, 0.78, 0.12, 0.2, 0.14, HD / 2 - 0.12, 0xb98a56, DRY); g.box(HW - 0.4, 0.06, 0.42, 0.2, 0.92, HD / 2 - 0.04, C.hell, { snow: 0.1 });
+      // Theke, die Platte liegt schon im Licht der Laube
+      g.box(HW - 0.55, 0.78, 0.12, 0.2, 0.14, HD / 2 - 0.12, 0xb98a56, DRY);
       g.box(0.34, 0.9, 0.34, 0.75, 2.05, -0.5, 0x9b4f3b); g.box(0.42, 0.07, 0.42, 0.75, 2.95, -0.5, C.schnee);
     });
     // Räucherofen: liegender Kessel mit Schornstein, der Feuerkasten hängt links daran
@@ -86,17 +117,8 @@ export const grillgarten: Model<Zeit> = {
       g.box(0.14, 0.1, 0.01, 0.0, 1.0, 0.0, C.papier, DRY); reif(g, 0.05, 0.012, -0.2, 1.33, 0, C.rot, DRY); schneehaufen(g, 0, 0.32, 0.36, 0.1);
     });
     g.at(HX, 0, HZ, 0, () => {
-      const b = -HD / 2 + 0.03;
-      haengelampe(g, 0.2, 2.35, 0.1, 0.4, C.rot); icicles(g, [-1.3, 1.56, 1.29], [1.3, 1.56, 1.29], 12, 116);
+      icicles(g, [-1.3, 1.56, 1.29], [1.3, 1.56, 1.29], 12, 116);
       for (let i = 0; i < 9; i++) g.box(0.012, 0.76, 0.01, -0.62 + i * 0.205, 0.15, HD / 2 - 0.055, C.dunkel, DRY);
-      regal(g, 0.75, 1.5, b + 0.12, 0.7); regal(g, 0.75, 1.15, b + 0.12, 0.7); regal(g, -0.8, 1.5, b + 0.12, 0.55);
-      times(5, (i) => glas(g, 0.47 + i * 0.14, 1.535, b + 0.12, [C.senf, C.rot, WARE.glas, 0x8a5a34, C.senf][i]!)); times(5, (i) => g.cyl(0.05, 0.045, 0.1, 0.47 + i * 0.14, 1.185, b + 0.12, [C.blau, C.rot, C.creme, C.grün, C.senf][i]!, DRY, 7)); times(3, (i) => g.cyl(0.075, 0.07, 0.025 + i * 0.01, -0.97 + i * 0.18, 1.535, b + 0.12, C.creme, DRY, 9));
-      // Wurstkette und Schürze
-      const p = many(9, (i): V3 => [-0.95 + i * 0.12, 1.72 - Math.sin((i / 8) * Math.PI) * 0.18, 0.55]); p.slice(1).forEach((q, i) => stab(g, p[i]!, q, 0.026, 0xa8492c, DRY));
-      g.at(HW / 2 - 0.06, 0.75, -0.25, -Math.PI / 2, () => { boards(g, -0.17, 0.17, 0, (x) => 0.62 - Math.abs(x) * 0.5, C.creme, { seed: 118, step: 0.17, inner: C.creme, t: 0.02 }); g.box(0.2, 0.13, 0.012, 0, 0.12, 0.02, C.rot, DRY); wurst(g, 0, 0.4, 0.02, Math.PI / 2); });
-      // Pokal des Vereins und Fass unter der Theke
-      lathe(g, [[0.08, 0], [0.025, 0.05], [0.025, 0.1], [0.1, 0.2], [0.11, 0.26]], 0.95, 0.98, HD / 2 - 0.05, C.messing, { snow: 0, glow: 0.2 }, 10); g.cyl(0.19, 0.19, 0.44, -0.85, 0.17, -0.55, C.holz, DRY, 12); for (const y of [0.24, 0.5]) g.cyl(0.197, 0.197, 0.03, -0.85, y, -0.55, C.eisen, DRY, 12);
-      times(3, (i) => becher(g, -0.3 + i * 0.17, 0.98, HD / 2 + 0.02, [C.rot, C.blau, C.grün][i]!)); g.box(0.3, 0.2, 0.18, 0.45, 0.98, HD / 2 - 0.08, C.latte, DRY); times(4, (i) => g.ball(0.055, 0.36 + (i % 2) * 0.16, 1.2, HD / 2 - 0.12 + Math.floor(i / 2) * 0.08, 0xd9a860, { snow: 0, sx: 1.3 }, 6));
       topf(g, -1.0, 0, 1.2, 0.12); g.cone(0.13, 0.42, -1.0, 0.18, 1.2, 0x376a4b, { snow: 0.8 }, 7);
     });
     times(12, () => g.box(0.1, 0.02, 0.03, -2.3 + r() * 0.9, 0.012, 1.3 + r() * 0.7, 0xb98a56, { snow: 0, ry: r() * 3 }));
@@ -108,7 +130,7 @@ export const grillgarten: Model<Zeit> = {
   ],
   // Mittags und abends ist der Deckel offen
   pose: (t) => ({ deckel: { rx: (t.hour > 11.5 && t.hour < 14) || (t.hour > 17 && t.hour < 21) ? -1.25 : 0 }, pforte: gatePose(t, 1.2) }),
-  lamps: [{ x: HX, y: 1.8, z: HZ + 0.3, r: 3, color: 0xffb765, power: 0.8 }, { x: SX, y: 1.9, z: SZ, r: 2.4, color: 0xffc27a, power: 0.75 }, { x: OX - 0.7, y: 0.6, z: OZ + 0.6, r: 1.9, color: 0xff7a3a, power: 0.9 }],
+  lamps: [{ x: HX, y: 1.8, z: HZ + 2, r: 2.4, color: 0xffb765, power: 0.5 }, { x: SX, y: 1.9, z: SZ, r: 2.4, color: 0xffc27a, power: 0.75 }, { x: OX - 0.7, y: 0.6, z: OZ + 0.6, r: 1.9, color: 0xff7a3a, power: 0.9 }],
   windows: [],
   signs: [{ text: 'ANGRILLEN: IMMER', w: 1.5, h: 0.24, at: [HX - 0.12, 0.62, HZ + HD / 2 - 0.04], ry: 0, o: { bg: '#2a211d', fg: '#ffcf7a', px: 150 } }],
   smokes: [[OX + 0.38, 2.5, OZ - 0.2]],

@@ -1,5 +1,5 @@
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, stab, reif, WARE, around, frame, gatePose, gieskanne, dot, glas, haengelampe, hocker, icicles, kompost, kompostNah, lathe, lights, line, nummer, patch, perle, posts, rect, regal, rohbau, roofPlate, seeded, sheet, topf, tonne, tonneNah, tritte, times, type Model, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, stab, reif, WARE, around, frame, gatePose, gieskanne, dot, glas, haengelampe, hocker, icicles, kompost, kompostNah, lathe, lights, line, nummer, patch, perle, posts, rect, regal, rohbau, roofPlate, seeded, sheet, topf, tonne, tonneNah, tritte, times, HOLZ, STOFF, METALL, PAPIER, decke, innenrahmen, type Model, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
 import { buch, kerze } from '../../einrichtung.ts';
 
 /*
@@ -45,17 +45,12 @@ const zoll = (g: Geo, x: number, z: number, ry: number, l: number, i: number, fe
 });
 
 /* ---------------------------------------------------------------- Innen */
-const HOLZ = { snow: 0, stuff: 'holz' } as const, STOFF = { snow: 0, stuff: 'stoff' } as const, METALL = { snow: 0, stuff: 'metall' } as const, PAPIER = { snow: 0, stuff: 'putz' } as const;
 const THEKE = 0.94, KERZE: V3 = [0.83, THEKE + 0.02, -0.6], LAMPE: V3 = [0.1, 1.78, -0.1];
 
 function innenhaut(g: Geo): void {
   rohbau(g, LAUBE, 'innen');
-  // Bretter unter dem Dach
-  for (const s of [-1, 1]) sheet(g, 1, 1, (u, v) => { const z = s * 1.02 * v; return [s * (u - 0.5) * (HW - 0.05), 2.4 - Math.abs(z) * 0.744, z]; }, 0xa9743f, { snow: 0, stuff: 'bretter' }, undefined, false);
-  // Fensterrahmen von innen; der äußere bekommt nur das Licht der Straße.
-  const rahmen = (w: number, h: number, x: number, y: number): void => void g.box(w, h, 0.02, -0.4 + x, y, -HD / 2 + 0.055, C.creme, { snow: 0, stuff: 'lack' });
-  for (const s of [-1, 1]) { rahmen(0.062, 0.68, s * 0.35, 0.785); rahmen(0.76, 0.062, 0, s > 0 ? 1.391 : 0.797); }
-  rahmen(0.037, 0.55, 0, 0.85); rahmen(0.7, 0.037, 0, 1.1515);
+  for (const z of [[-1.02, 0], [0, 1.02]] as const) decke(g, [-HW / 2 + 0.025, HW / 2 - 0.025], z, (_, q) => 2.4 - Math.abs(q) * 0.744, 0xa9743f);
+  innenrahmen(g, -0.4, 0.85, -HD / 2, 1, 0.7, 0.55, C.creme);
   g.box(HW - 0.2, 0.08, 0.5, 0, THEKE - 0.08, -0.7, C.hell, HOLZ);
 }
 
@@ -67,8 +62,8 @@ function einrichtung(g: Geo): void {
   line(g, [[0.28, 1.16, b + 0.026], [0.42, 1.19, b + 0.026], [0.56, 1.27, b + 0.026], [0.7, 1.42, b + 0.026], [0.84, 1.62, b + 0.026], [0.94, 1.86, b + 0.026]], 0.014, C.rot, DRY);
   line(g, [[0.26, 1.66, b + 0.022], [0.26, 1.13, b + 0.022], [0.95, 1.13, b + 0.022]], 0.008, C.tinte, DRY);
   // Sauerkraut vom Vorjahr
-  times(8, (i) => glas(g, -0.98 + i * 0.13, THEKE, -0.84, i % 3 ? 0xc7cf96 : WARE.glas, 0.95, DRY));
-  times(6, (i) => glas(g, -0.93 + i * 0.13, THEKE, -0.68, 0xd4d9a8, 0.8, DRY));
+  times(8, (i) => glas(g, -0.98 + i * 0.13, THEKE, -0.84, i % 3 ? 0xc7cf96 : WARE.glas, 0.95));
+  times(6, (i) => glas(g, -0.93 + i * 0.13, THEKE, -0.68, 0xd4d9a8, 0.8));
   // Unterbau: Kisten mit kleinen Köpfen, die es nicht auf die Waage geschafft haben
   g.box(HW - 0.2, 0.05, 0.42, 0, 0.42, -0.72, C.holz, HOLZ);
   times(3, (i) => {
@@ -79,7 +74,7 @@ function einrichtung(g: Geo): void {
   for (const s of [-1, 1]) g.box(0.08, 0.7, 0.39, s * 0.95, 0.16, -0.72, C.dunkel, HOLZ);
   // Waage und Pokale
   g.box(0.26, 0.1, 0.2, 0.32, THEKE, -0.68, C.rot, DRY); dot(g, 0.04, 0.32, THEKE + 0.05, -0.578, C.creme, DRY, 8); g.cyl(0.1, 0.1, 0.02, 0.32, 1.13, -0.68, C.stahl, METALL, 10); g.cyl(0.02, 0.02, 0.1, 0.32, 1.03, -0.68, C.stahl, METALL, 5); klein(g, 0.32, 1.14, -0.68, 0.45, false);
-  regal(g, -0.42, 1.62, b + 0.12, 1.2, 0.2, HOLZ);
+  regal(g, -0.42, 1.62, b + 0.12, 1.2);
   times(4, (i) => { const k = 1 + (i % 2) * 0.35; lathe(g, [[0.05 * k, 0], [0.015 * k, 0.04 * k], [0.015 * k, 0.08 * k], [0.06 * k, 0.16 * k], [0.065 * k, 0.2 * k]], -0.85 + i * 0.28, 1.655, b + 0.12, C.messing, METALL, 9); });
   // Messbuch und eine Kerze im Einmachglas, falls der Strom ausfällt
   buch(g, 0.6, THEKE, -0.6, WARE.papier, 0.3);
@@ -102,18 +97,17 @@ function einrichtung(g: Geo): void {
   // Nasse Tritte von draußen bis zur Theke
   times(6, (i) => dot(g, 0.05, -0.62 + i * 0.07 + (i % 2) * 0.12, 0.174, 0.86 - i * 0.2, 0x5b3d26, { snow: 0, rx: -Math.PI / 2, sy: 1.8, ry: r() * 0.4 }, 6));
 }
-const inLaube = (f: (g: Geo) => void) => (g: Geo): void => g.at(HX, 0, HZ, 0, () => f(g));
-const dort = (x: number, y: number, z: number): V3 => [HX + x, y, HZ + z];
 export const hedwigsLaube: Raum = {
+  at: [HX, 0, HZ],
   plan: {
-    box: { x0: HX - HW / 2 + 0.02, x1: HX + HW / 2 - 0.02, y0: 0.16, y1: 2.42, z0: HZ - HD / 2 + 0.02, z1: HZ + HD / 2 },
+    box: { x0: -HW / 2 + 0.02, x1: HW / 2 - 0.02, y0: 0.16, y1: 2.42, z0: -HD / 2 + 0.02, z1: HD / 2 },
     lights: [
-      { kind: 'fenster', at: dort(0, 0.95, HD / 2), size: [2.1, 1.45], ry: Math.PI },
-      { kind: 'fenster', at: dort(-0.4, 1.12, -HD / 2 + 0.03), size: [0.7, 0.55] }, { kind: 'fenster', at: dort(-HW / 2 + 0.03, 1.1, 0), size: [0.75, 0.6], ry: Math.PI / 2 },
-      { kind: 'lampe', at: dort(...LAMPE) }, { kind: 'kerze', at: dort(KERZE[0], KERZE[1] + 0.17, KERZE[2]) },
+      { kind: 'fenster', at: [0, 0.95, HD / 2], size: [2.1, 1.45], ry: Math.PI },
+      { kind: 'fenster', at: [-0.4, 1.12, -HD / 2 + 0.03], size: [0.7, 0.55] }, { kind: 'fenster', at: [-HW / 2 + 0.03, 1.1, 0], size: [0.75, 0.6], ry: Math.PI / 2 },
+      { kind: 'lampe', at: LAMPE }, { kind: 'kerze', at: [KERZE[0], KERZE[1] + 0.17, KERZE[2]] },
     ],
   },
-  fest: inLaube(innenhaut), nah: inLaube(einrichtung),
+  fest: innenhaut, nah: einrichtung,
 };
 
 export const kohlgarten: Model<Zeit> = {

@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, many, nummer, perle, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, type Model, type V3, type Zeit, type Zwergform } from './kit.ts';
+import { AREA, C, D, DRY, GATE, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, many, nummer, perle, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, HOLZ, BRETTER, LATTEN, STOFF, METALL, LACK, type Model, type Raum, type Schale, type V3, type Zeit, type Zwergform } from './kit.ts';
 
 /*
  * Garten 5, die Zwergenversammlung. Drei Halbkreise vor dem Rednerpilz (0,5 | 0,35), ein Platz bleibt leer: Der Siebte ist auf Reisen.
@@ -27,26 +27,65 @@ const muetze = (u: number, v: number, k = 0): V3 => {
   return [Math.sin(a) * q + b * b * 3.1, H - 0.12 + 2.35 * v - b * b * 2.4, Math.cos(a) * q - b * 0.3];
 };
 
+/* ---------------------------------------------------------------- Innen */
+const falte = (u: number, v: number): number => 0.92 + 0.1 * Math.cos(u * TAU * 5) + v * 0.1;
+/** Runde Wand, vorn offen, mit drei Bullaugen */
+function wand(g: Geo, teil: Schale): void {
+  const n = 26, a0 = 0.78, span = TAU - 2 * a0;
+  times(n, (i) => {
+    const a = a0 + (i / n) * span, b = a0 + ((i + 1) / n) * span, hole = i === 4 || i === 5 || i === 12 || i === 13 || i === 20 || i === 21;
+    const seg = (y0: number, y1: number) => {
+      const p = (t: number, y: number, r: number): V3 => [Math.sin(t) * r, y, Math.cos(t) * r], k = R + (i % 2) * 0.012;
+      const q = [p(a, y0, k), p(b, y0, k), p(b, y1, k), p(a, y1, k), p(a, y0, R - 0.06), p(b, y0, R - 0.06), p(b, y1, R - 0.06), p(a, y1, R - 0.06)];
+      if (teil === 'außen') hexa(g, q, tone(0xeadcc0, 0.92 + ((i * 7) % 5) * 0.025), DRY, 1); else hexa(g, q, tone(0xe6c792, 0.96 + (i % 2) * 0.06), LATTEN, 2);
+    };
+    if (hole) { seg(0.14, 0.78); seg(1.18, H); } else seg(0.14, H);
+  });
+}
+function innenhaut(g: Geo): void {
+  g.cyl(R - 0.02, R - 0.02, 0.03, 0, 0.14, 0, C.holz, BRETTER, 20);
+  wand(g, 'innen');
+  // Das Futter der Mütze
+  sheet(g, 22, 12, (u, v) => muetze(1 - u, v, -0.01), C.rot, STOFF, (u, v) => falte(1 - u, v), false);
+}
+function einrichtung(g: Geo): void {
+  // Hutständer, Farbtöpfe, ein Zwerg in Reparatur
+  haengelampe(g, 0, 2.2, 0, 0.62, C.grün);
+  g.box(1.1, 0.05, 0.36, 0, 0.64, -0.68, C.hell, HOLZ); for (const s of [-1, 1]) g.box(0.06, 0.48, 0.28, s * 0.45, 0.16, -0.68, C.dunkel, HOLZ);
+  g.at(-0.12, 0.69, -0.62, 0.2, () => { for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 6); g.cyl(0.095, 0.145, 0.24, 0, 0.05, 0, C.blau, LACK, 8); g.cyl(0.04, 0.04, 0.02, 0, 0.29, 0, 0x8a8078, DRY, 7); });
+  g.at(0.16, 0.69, -0.58, -0.3, () => { g.ball(0.1, 0, 0.1, 0, C.haut, DRY, 8); g.cone(0.1, 0.18, 0, 0, 0.05, 0xf4f0e8, { snow: 0, rx: 1.6 }, 7); g.ball(0.034, 0, 0.1, 0.105, 0xd98a6a, DRY, 5); for (const s of [-1, 1]) g.ball(0.013, s * 0.042, 0.13, 0.088, C.tinte, DRY, 5); });
+  g.cyl(0.06, 0.05, 0.12, 0.4, 0.69, -0.62, C.creme, LACK, 8); stab(g, [0.4, 0.75, -0.62], [0.46, 0.96, -0.6], 0.01, C.hell, DRY);
+  times(4, (i) => { g.cyl(0.055, 0.055, 0.09, -0.48 + i * 0.125, 0.69, -0.76, C.stahl, METALL, 7); g.cyl(0.048, 0.048, 0.006, -0.48 + i * 0.125, 0.78, -0.76, STIFT[i * 2 % 7]!, DRY, 7); });
+  // Ersatzmützen am Ständer
+  stab(g, [0.72, 0.17, 0.1], [0.72, 1.32, 0.1], 0.024, C.dunkel, DRY); times(5, (i) => { const a = i * 1.3, y = 1.28 - i * 0.2; stab(g, [0.72, y, 0.1], [0.72 + Math.cos(a) * 0.16, y + 0.06, 0.1 + Math.sin(a) * 0.16], 0.012, C.dunkel, DRY); g.cone(0.09, 0.22, 0.72 + Math.cos(a) * 0.17, y + 0.02, 0.1 + Math.sin(a) * 0.17, [C.rot, C.grün, C.blau, C.rot, C.senf][i]!, STOFF, 8); });
+  // Kleine Betten übereinander: Zwerge schlafen offiziell nicht
+  times(2, (i) => { g.box(0.36, 0.05, 0.72, -0.72, 0.28 + i * 0.44, 0.02, C.holz, HOLZ); g.box(0.32, 0.07, 0.5, -0.72, 0.33 + i * 0.44, 0.1, [C.blau, C.grün][i]!, STOFF); g.box(0.28, 0.06, 0.15, -0.72, 0.33 + i * 0.44, -0.25, C.creme, STOFF); }); for (const z of [-0.32, 0.36]) g.box(0.05, 0.95, 0.05, -0.55, 0.16, z, C.dunkel, HOLZ);
+  g.cyl(0.42, 0.42, 0.012, 0.05, 0.172, 0.35, C.rot, STOFF, 14); g.cyl(0.3, 0.3, 0.014, 0.05, 0.172, 0.35, C.creme, STOFF, 14); g.cyl(0.18, 0.18, 0.016, 0.05, 0.172, 0.35, C.rot, STOFF, 12);
+}
+export const zwergenlaube: Raum = {
+  at: [HX, 0, HZ],
+  plan: {
+    box: { x0: -R + 0.04, x1: R - 0.04, y0: 0.16, y1: 3.1, z0: -R + 0.04, z1: R },
+    lights: [
+      { kind: 'fenster', at: [0, 0.9, R], size: [1.5, 1.45], ry: Math.PI }, { kind: 'fenster', at: [0, 0.98, -R + 0.07], size: [0.38, 0.4] },
+      { kind: 'fenster', at: [-R + 0.07, 0.98, 0], size: [0.38, 0.4], ry: Math.PI / 2 }, { kind: 'fenster', at: [R - 0.07, 0.98, 0], size: [0.38, 0.4], ry: -Math.PI / 2 },
+      { kind: 'lampe', at: [0, 1.48, 0] },
+    ],
+  },
+  fest: innenhaut, nah: einrichtung,
+};
+
 export const zwergengarten: Model<Zeit> = {
   name: 'zwergengarten',
   area: { ...AREA, top: 3.9 },
   base: (g) => {
     around(0.27, (x, z, ry, _, i) => g.at(x, 0, z, ry, () => { const c = STIFT[(i * 3) % 7]!, h = 0.52 + ((i * 5) % 7) * 0.025; saeule(g, 0.075, h, 0, 0, 0.02, c); g.cone(0.075, 0.16, 0, h, 0.02, 0xe6c796, { snow: 0.2 }, 6); }));
     for (const [x, z] of posts) { g.cyl(0.12, 0.12, 0.82, x, 0, z, STIFT[0], DRY, 6); g.cone(0.12, 0.26, x, 0.82, z, 0xe6c796, { snow: 0.2 }, 6); g.cone(0.045, 0.1, x, 0.985, z, STIFT[0], DRY, 6); }
-    // Runde Laube: hinten Wand, vorn offen, zwei Bullaugen
+    // Runde Laube
     g.at(HX, 0, HZ, 0, () => {
-      g.cyl(R + 0.1, R + 0.1, 0.14, 0, 0, 0, 0x7a6a5e, DRY, 20); g.cyl(R - 0.02, R - 0.02, 0.03, 0, 0.14, 0, C.holz, { snow: 0, glow: 0.16 }, 20);
-      const n = 26, a0 = 0.78, span = TAU - 2 * a0;
-      times(n, (i) => {
-        const a = a0 + (i / n) * span, b = a0 + ((i + 1) / n) * span, hole = i === 4 || i === 5 || i === 12 || i === 13 || i === 20 || i === 21;
-        const seg = (y0: number, y1: number) => {
-          const p = (t: number, y: number, r: number): V3 => [Math.sin(t) * r, y, Math.cos(t) * r], k = R + (i % 2) * 0.012;
-          const q = [p(a, y0, k), p(b, y0, k), p(b, y1, k), p(a, y1, k), p(a, y0, R - 0.06), p(b, y0, R - 0.06), p(b, y1, R - 0.06), p(a, y1, R - 0.06)];
-          hexa(g, q, tone(0xeadcc0, 0.92 + ((i * 7) % 5) * 0.025), DRY, 1); hexa(g, q, tone(0xe6c792, 0.96 + (i % 2) * 0.06), INNEN, 2);
-        };
-        if (hole) { seg(0.14, 0.78); seg(1.18, H); } else seg(0.14, H);
-      });
-      sheet(g, 22, 12, (u, v) => muetze(u, v), C.rot, { snow: 0.72 }, (u, v) => 0.92 + 0.1 * Math.cos(u * TAU * 5) + v * 0.1);
+      g.cyl(R + 0.1, R + 0.1, 0.14, 0, 0, 0, 0x7a6a5e, DRY, 20);
+      wand(g, 'außen');
+      sheet(g, 22, 12, (u, v) => muetze(u, v), C.rot, { snow: 0.72 }, falte, false);
       reif(g, 1.33, 0.12, 0, H - 0.1, 0, C.creme, { rx: Math.PI / 2, snow: 0.7 });
       const t = muetze(0, 1); g.ball(0.24, t[0] + 0.03, t[1] - 0.12, t[2], C.creme, { snow: 0.6 }, 10);
     });
@@ -86,20 +125,8 @@ export const zwergengarten: Model<Zeit> = {
     // Ein Kessel Kakao auf drei Steinen, Becher für alle
     g.at(-2.3, 0, 1.75, 0, () => { times(5, (i) => g.ball(0.09, Math.cos(i * 1.257) * 0.2, 0.05, Math.sin(i * 1.257) * 0.2, 0x7f7a74, { snow: 0.3 }, 6)); g.cone(0.09, 0.16, 0, 0.02, 0, 0xff8a2c, { snow: 0, glow: 2.6 }, 6); lathe(g, [[0, 0.17], [0.15, 0.2], [0.2, 0.3], [0.17, 0.4], [0.18, 0.42], [0.15, 0.42], [0.14, 0.38], [0, 0.37]], 0, 0, 0, C.eisen, DRY, 12); g.cyl(0.14, 0.14, 0.01, 0, 0.375, 0, 0x5a3420, DRY, 10); });
     times(6, (i) => becher(g, -2.62 + (i % 3) * 0.13, 0.12 + Math.floor(i / 3) * 0.0, 1.3 + Math.floor(i / 3) * 0.13, STIFT[i]!)); g.box(0.46, 0.12, 0.34, -2.49, 0, 1.36, C.hell, { snow: 0.1 });
-    // In der Laube: Hutständer, Farbtöpfe, ein Zwerg in Reparatur
     g.at(HX, 0, HZ, 0, () => {
-      haengelampe(g, 0, 2.2, 0, 0.62, C.grün);
       for (const s of [-1, 1]) g.at(0, 0, 0, s * 1.6 + 0.0, () => reif(g, 0.24, 0.035, 0, 0.98, R + 0.01, C.grün, DRY)); g.at(0, 0, 0, Math.PI, () => reif(g, 0.24, 0.035, 0, 0.98, R + 0.01, C.grün, DRY));
-      g.box(1.1, 0.05, 0.36, 0, 0.64, -0.68, C.hell, INNEN); for (const s of [-1, 1]) g.box(0.06, 0.48, 0.28, s * 0.45, 0.16, -0.68, C.dunkel, DRY);
-      g.at(-0.12, 0.69, -0.62, 0.2, () => { for (const s of [-1, 1]) g.ball(0.065, s * 0.07, 0.04, 0.03, 0x3a2a20, { snow: 0, sz: 1.4, sy: 0.75 }, 6); g.cyl(0.095, 0.145, 0.24, 0, 0.05, 0, C.blau, DRY, 8); g.cyl(0.04, 0.04, 0.02, 0, 0.29, 0, 0x8a8078, DRY, 7); });
-      g.at(0.16, 0.69, -0.58, -0.3, () => { g.ball(0.1, 0, 0.1, 0, C.haut, DRY, 8); g.cone(0.1, 0.18, 0, 0, 0.05, 0xf4f0e8, { snow: 0, rx: 1.6 }, 7); g.ball(0.034, 0, 0.1, 0.105, 0xd98a6a, DRY, 5); for (const s of [-1, 1]) g.ball(0.013, s * 0.042, 0.13, 0.088, C.tinte, DRY, 5); });
-      g.cyl(0.06, 0.05, 0.12, 0.4, 0.69, -0.62, C.creme, DRY, 8); stab(g, [0.4, 0.75, -0.62], [0.46, 0.96, -0.6], 0.01, C.hell, DRY);
-      times(4, (i) => { g.cyl(0.055, 0.055, 0.09, -0.48 + i * 0.125, 0.69, -0.76, C.stahl, DRY, 7); g.cyl(0.048, 0.048, 0.006, -0.48 + i * 0.125, 0.78, -0.76, STIFT[i * 2 % 7]!, DRY, 7); });
-      // Ersatzmützen am Ständer
-      stab(g, [0.72, 0.17, 0.1], [0.72, 1.32, 0.1], 0.024, C.dunkel, DRY); times(5, (i) => { const a = i * 1.3, y = 1.28 - i * 0.2; stab(g, [0.72, y, 0.1], [0.72 + Math.cos(a) * 0.16, y + 0.06, 0.1 + Math.sin(a) * 0.16], 0.012, C.dunkel, DRY); g.cone(0.09, 0.22, 0.72 + Math.cos(a) * 0.17, y + 0.02, 0.1 + Math.sin(a) * 0.17, [C.rot, C.grün, C.blau, C.rot, C.senf][i]!, DRY, 8); });
-      // Kleine Betten übereinander: Zwerge schlafen offiziell nicht
-      times(2, (i) => { g.box(0.36, 0.05, 0.72, -0.72, 0.28 + i * 0.44, 0.02, C.holz, DRY); g.box(0.32, 0.07, 0.5, -0.72, 0.33 + i * 0.44, 0.1, [C.blau, C.grün][i]!, DRY); g.box(0.28, 0.06, 0.15, -0.72, 0.33 + i * 0.44, -0.25, C.creme, DRY); }); for (const z of [-0.32, 0.36]) g.box(0.05, 0.95, 0.05, -0.55, 0.16, z, C.dunkel, DRY);
-      g.cyl(0.42, 0.42, 0.012, 0.05, 0.172, 0.35, C.rot, DRY, 14); g.cyl(0.3, 0.3, 0.014, 0.05, 0.172, 0.35, C.creme, DRY, 14); g.cyl(0.18, 0.18, 0.016, 0.05, 0.172, 0.35, C.rot, DRY, 12);
     });
     SITZE.forEach(([x, z, ry], i) => { if (i !== 8) g.at(x, 0.1 + Math.floor(i / 5) * 0.03, z, ry, () => zwerg(g, { ...form(i), ...(dafür(i) ? { arm: 'ohne' as const } : {}) }, i < 2)); });
     const s = seeded(96);
@@ -116,7 +143,7 @@ export const zwergengarten: Model<Zeit> = {
     const d = t.day + (t.hour < 4 ? -1 : 0), vote = d % 2 === 0;
     return { redner: { ry: ((d * 37) % 9 - 4) * 0.14 }, dafür: { show: vote }, ruhe: { show: !vote }, pforte: gatePose(t, 1.2) };
   },
-  lamps: [{ x: HX, y: 1.6, z: HZ, r: 2.7, color: 0xffb765, power: 0.75 }, { x: 0.6, y: 1.5, z: 1.1, r: 3.1, color: 0xffc27a, power: 0.8 }],
+  lamps: [{ x: HX, y: 1.6, z: HZ + 2, r: 2.4, color: 0xffb765, power: 0.5 }, { x: 0.6, y: 1.5, z: 1.1, r: 3.1, color: 0xffc27a, power: 0.8 }],
   windows: [],
   signs: [{ text: 'Jahreshauptversammlung', w: 2.0, h: 0.34, at: [RED[0], 1.42, RED[2] - 0.7], ry: 0, o: { bg: '#f5ecd8', fg: '#a8242c', px: 150 } }],
   smokes: [[-2.3, 0.55, 1.75]],

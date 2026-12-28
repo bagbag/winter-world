@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, boards, cut, dot, frame, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, line, many, nummer, perle, posts, rect, regal, rohbau, roofPlate, round, sag, seeded, sessel, sheet, tone, tonne, tonneNah, topf, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
+import { AREA, C, D, DRY, GATE, stab, reif, WARE, around, becher, fleck, boards, cut, dot, frame, gatePose, glas, haengelampe, icicles, kompost, kompostNah, lathe, line, many, nummer, perle, posts, rect, regal, rohbau, roofPlate, round, sag, seeded, sessel, sheet, tone, tonne, tonneNah, topf, tritte, times, HOLZ, STOFF, LACK, PAPIER, decke, innenrahmen, type Model, type Pose, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 3, Oma Trude und die Vögel. Ihre Laube ist selbst ein Vogelhaus: rundes Einflugloch, Sitzstange, steiles Dach.
@@ -69,6 +69,44 @@ function schwarm(t: Zeit): Record<string, Pose> {
   return out;
 }
 
+/* ---------------------------------------------------------------- Innen */
+const LAUBE: Rohbau = { w: HW, d: HD, color: 0x5a8ba3, inner: 0xe9d9b4, seed: 51, side: () => 1.56, gable: giebel, back: [round(0, 1.45, 0.34)], backCuts: many(7, (i) => -0.34 + i * 0.34 / 3), right: [rect(-0.6, 0.02, 0.17, 1.42)], left: [rect(-0.35, 0.35, 0.75, 1.3)], sideCuts: [-0.6, -0.35, 0.02, 0.35] };
+/** Giebelfront mit Einflugloch */
+const FRONT = { seed: 55, inner: 0xe9d9b4, step: 0.22, holes: [round(0, 1.18, 0.8)], cuts: many(17, (i) => -0.8 + i * 0.1) };
+function innenhaut(g: Geo): void {
+  rohbau(g, LAUBE, 'innen');
+  g.at(0, 0, HD / 2, 0, () => boards(g, -HW / 2, HW / 2, 0.14, giebel, 0x5a8ba3, { ...FRONT, teil: 'innen' }));
+  // Das Dach fällt nach links und rechts, die Bretter laufen von vorn nach hinten.
+  for (const s of [-1, 1]) g.at(0, 0, 0, (s * Math.PI) / 2, () => decke(g, [-HD / 2 + 0.03, HD / 2 - 0.03], [0, HW / 2 - 0.03], (_, z) => giebel(z) - 0.05, 0xb98a56));
+  g.at(-HW / 2, 0, 0, Math.PI / 2, () => innenrahmen(g, 0, 0.75, 0, 1, 0.7, 0.55, 0xf3ede0));
+}
+function einrichtung(g: Geo): void {
+  haengelampe(g, 0, 2.6, 0, 0.55, C.rot);
+  // Ohrensessel mit Decke, Fernglas, Strickkorb
+  sessel(g, -0.42, 0.17, -0.25, 0.35, 0x9a4a44);
+  g.box(0.42, 0.03, 0.4, -0.36, 0.58, -0.16, C.senf, { ...STOFF, ry: 0.35 }); g.box(0.42, 0.28, 0.03, -0.28, 0.31, 0.06, C.senf, { ...STOFF, ry: 0.35 });
+  g.cyl(0.17, 0.14, 0.2, 0.25, 0.17, 0.35, C.stroh, STOFF, 10); times(3, (i) => g.ball(0.085, 0.2 + (i % 2) * 0.12, 0.38, 0.3 + i * 0.05, [WARE.band, C.blau, C.creme][i]!, STOFF, 7)); stab(g, [0.2, 0.36, 0.3], [0.42, 0.6, 0.42], 0.01, C.stahl, DRY); stab(g, [0.3, 0.36, 0.3], [0.12, 0.6, 0.4], 0.01, C.stahl, DRY);
+  g.box(0.6, 0.04, 0.4, 0.68, 0.78, -0.72, C.hell, HOLZ); for (const s of [-1, 1]) g.box(0.05, 0.62, 0.3, 0.68 + s * 0.24, 0.17, -0.72, C.dunkel, HOLZ);
+  lathe(g, [[0.07, 0], [0.12, 0.05], [0.12, 0.12], [0.05, 0.19], [0, 0.2]], 0.58, 0.82, -0.72, 0xf3ede0, LACK, 12); stab(g, [0.68, 0.88, -0.72], [0.8, 0.98, -0.72], 0.018, 0xf3ede0, DRY); becher(g, 0.88, 0.82, -0.66, C.blau);
+  for (const s of [-1, 1]) g.cyl(0.045, 0.055, 0.16, 0.7 + s * 0.055, 0.84, -0.55, C.tinte, { snow: 0, rx: Math.PI / 2 }, 9);
+  // Futtersäcke, Körnergläser, Vogeltafel
+  times(3, (i) => g.ball(0.2, -0.85 + (i % 2) * 0.12, 0.36 + (i > 1 ? 0.3 : 0), -0.72 + (i % 2) * 0.26, [0xc9b08a, 0xb99a70, 0xd6c09a][i]!, { ...STOFF, sy: 1.1, sx: 0.8 }, 8));
+  regal(g, 0.0, 1.88, -HD / 2 + 0.13, 1.0); times(6, (i) => glas(g, -0.4 + i * 0.16, 1.915, -HD / 2 + 0.13, [0x4a3323, 0xd9b45c, 0xb4632c, 0x8a7a48][i % 4]!, 1));
+  g.at(-HW / 2 + 0.035, 1.02, -0.68, Math.PI / 2, () => { g.box(0.44, 0.5, 0.012, 0, 0, 0, C.papier, PAPIER); times(6, (i) => { const x = -0.11 + (i % 2) * 0.2, y = 0.1 + Math.floor(i / 2) * 0.15; perle(g, 0.045, x, y, 0.014, [0xe2b84c, 0xd8703c, 0x4d7186, C.rot, 0x6f6259, C.grün][i]!, { snow: 0, sz: 0.2, sx: 1.3 }); perle(g, 0.027, x + 0.055, y + 0.035, 0.014, C.tinte, { snow: 0, sz: 0.2 }); }); });
+}
+export const trudesLaube: Raum = {
+  at: [HX, 0, HZ],
+  plan: {
+    box: { x0: -HW / 2 + 0.02, x1: HW / 2 - 0.02, y0: 0.16, y1: 2.95, z0: -HD / 2 + 0.02, z1: HD / 2 - 0.02 },
+    lights: [
+      { kind: 'fenster', at: [0, 1.18, HD / 2 - 0.03], size: [1.4, 1.4], ry: Math.PI }, { kind: 'fenster', at: [0, 1.45, -HD / 2 + 0.03], size: [0.6, 0.6] },
+      { kind: 'fenster', at: [-HW / 2 + 0.03, 1.02, 0], size: [0.7, 0.55], ry: Math.PI / 2 }, { kind: 'fenster', at: [HW / 2 - 0.03, 0.8, -0.29], size: [0.62, 1.25], ry: -Math.PI / 2 },
+      { kind: 'lampe', at: [0, 1.95, 0] },
+    ],
+  },
+  fest: innenhaut, nah: einrichtung,
+};
+
 export const vogelgarten: Model<Zeit> = {
   name: 'vogelgarten',
   area: { ...AREA, top: 5.3 },
@@ -78,9 +116,9 @@ export const vogelgarten: Model<Zeit> = {
     around(1.5, (x, z, ry, l) => g.at(x, 0, z, ry, () => { for (const y of [0.16, 0.44]) g.box(l, 0.05, 0.03, 0, y, 0, 0xd8d0c0, { snow: 0.6 }); }));
     for (const [x, z] of posts) { g.box(0.11, 0.7, 0.11, x, 0, z, 0xf3ede0, DRY); g.roof(0.22, 0.14, 0.24, x, 0.7, z, C.rot); }
     g.at(HX, 0, HZ, 0, () => {
-      rohbau(g, { w: HW, d: HD, color: 0x5a8ba3, inner: 0xe9d9b4, seed: 51, side: () => 1.56, gable: giebel, back: [round(0, 1.45, 0.34)], backCuts: many(7, (i) => -0.34 + i * 0.34 / 3), right: [rect(-0.6, 0.02, 0.17, 1.42)], left: [rect(-0.35, 0.35, 0.75, 1.3)], sideCuts: [-0.6, -0.35, 0.02, 0.35] });
+      rohbau(g, LAUBE, 'außen');
       // Giebelfront mit Einflugloch
-      g.at(0, 0, HD / 2, 0, () => boards(g, -HW / 2, HW / 2, 0.14, giebel, 0x5a8ba3, { seed: 55, inner: 0xe9d9b4, step: 0.22, holes: [round(0, 1.18, 0.8)], cuts: many(17, (i) => -0.8 + i * 0.1) }));
+      g.at(0, 0, HD / 2, 0, () => boards(g, -HW / 2, HW / 2, 0.14, giebel, 0x5a8ba3, { ...FRONT, teil: 'außen' }));
       reif(g, 0.82, 0.07, 0, 1.18, HD / 2 + 0.03, 0xf3ede0, { snow: 0.3 });
       g.cyl(0.055, 0.055, 0.75, 0, 0.18 - 0.375 + 0.05, HD / 2 + 0.35, C.hell, { rx: Math.PI / 2, snow: 0.5 }, 9);
       const x = HW / 2 + 0.24, y = giebel(HW / 2 + 0.24) + 0.04, t = giebel(0) + 0.05, z = HD / 2 + 0.34;
@@ -135,20 +173,8 @@ export const vogelgarten: Model<Zeit> = {
     g.at(HX, 0, HZ, 0, () => {
       reif(g, 0.36, 0.045, 0, 1.45, -HD / 2 - 0.03, 0xf3ede0, DRY);
       g.at(-HW / 2, 0, 0, Math.PI / 2, () => frame(g, 0, 0.75, 0, 0.7, 0.55, 0xf3ede0));
-      g.at(HW / 2, 0, -0.29, -1.9, () => { boards(g, 0, 0.6, 0.18, () => 1.4, 0xf3ede0, { seed: 58, step: 0.2, inner: 0xf3ede0 }); g.ball(0.035, 0.52, 0.8, 0.05, C.messing, DRY, 6); });
+      g.at(HW / 2, 0, -0.29, -1.9, () => { boards(g, 0, 0.6, 0.18, () => 1.4, 0xf3ede0, { seed: 58, step: 0.2 }); g.ball(0.035, 0.52, 0.8, 0.05, C.messing, DRY, 6); });
       g.box(0.4, 0.07, 0.62, HW / 2 + 0.24, 0, -0.29, C.holz);
-      haengelampe(g, 0, 2.6, 0, 0.55, C.rot);
-      // Ohrensessel mit Decke, Fernglas, Strickkorb
-      sessel(g, -0.42, 0.17, -0.25, 0.35, 0x9a4a44);
-      g.box(0.42, 0.03, 0.4, -0.36, 0.58, -0.16, C.senf, { snow: 0, ry: 0.35 }); g.box(0.42, 0.28, 0.03, -0.28, 0.31, 0.06, C.senf, { snow: 0, ry: 0.35 });
-      g.cyl(0.17, 0.14, 0.2, 0.25, 0.17, 0.35, C.stroh, DRY, 10); times(3, (i) => g.ball(0.085, 0.2 + (i % 2) * 0.12, 0.38, 0.3 + i * 0.05, [WARE.band, C.blau, C.creme][i]!, DRY, 7)); stab(g, [0.2, 0.36, 0.3], [0.42, 0.6, 0.42], 0.01, C.stahl, DRY); stab(g, [0.3, 0.36, 0.3], [0.12, 0.6, 0.4], 0.01, C.stahl, DRY);
-      g.box(0.6, 0.04, 0.4, 0.68, 0.78, -0.72, C.hell, INNEN); for (const s of [-1, 1]) g.box(0.05, 0.62, 0.3, 0.68 + s * 0.24, 0.17, -0.72, C.dunkel, DRY);
-      lathe(g, [[0.07, 0], [0.12, 0.05], [0.12, 0.12], [0.05, 0.19], [0, 0.2]], 0.58, 0.82, -0.72, 0xf3ede0, DRY, 12); stab(g, [0.68, 0.88, -0.72], [0.8, 0.98, -0.72], 0.018, 0xf3ede0, DRY); becher(g, 0.88, 0.82, -0.66, C.blau);
-      for (const s of [-1, 1]) g.cyl(0.045, 0.055, 0.16, 0.7 + s * 0.055, 0.84, -0.55, C.tinte, { snow: 0, rx: Math.PI / 2 }, 9);
-      // Futtersäcke, Körnergläser, Vogeltafel
-      times(3, (i) => g.ball(0.2, -0.85 + (i % 2) * 0.12, 0.36 + (i > 1 ? 0.3 : 0), -0.72 + (i % 2) * 0.26, [0xc9b08a, 0xb99a70, 0xd6c09a][i]!, { snow: 0, sy: 1.1, sx: 0.8 }, 8));
-      regal(g, 0.0, 1.88, -HD / 2 + 0.13, 1.0); times(6, (i) => glas(g, -0.4 + i * 0.16, 1.915, -HD / 2 + 0.13, [0x4a3323, 0xd9b45c, 0xb4632c, 0x8a7a48][i % 4]!, 1));
-      g.at(-HW / 2 + 0.035, 1.02, -0.68, Math.PI / 2, () => { g.box(0.44, 0.5, 0.012, 0, 0, 0, C.papier, INNEN); times(6, (i) => { const x = -0.11 + (i % 2) * 0.2, y = 0.1 + Math.floor(i / 2) * 0.15; perle(g, 0.045, x, y, 0.014, [0xe2b84c, 0xd8703c, 0x4d7186, C.rot, 0x6f6259, C.grün][i]!, { snow: 0, sz: 0.2, sx: 1.3 }); perle(g, 0.027, x + 0.055, y + 0.035, 0.014, C.tinte, { snow: 0, sz: 0.2 }); }); });
       // Eine Meise hat den Vortritt auf der Sitzstange
       spatz(g, 0.03, 0.29, HD / 2 + 0.55, 2.6, 0xe2b84c);
       cut(g, [[0, 0.1], [0.07, 0.17], [0.15, 0.14], [0.16, 0.05], [0, -0.13], [-0.16, 0.05], [-0.15, 0.14], [-0.07, 0.17]], 0.03, 0, 2.28, HD / 2 + 0.05, WARE.band, DRY);
@@ -168,6 +194,6 @@ export const vogelgarten: Model<Zeit> = {
     } },
   ],
   pose: (t) => ({ ...schwarm(t), pforte: gatePose(t, 1.25) }),
-  lamps: [{ x: HX, y: 1.8, z: HZ + 0.4, r: 3.1, color: 0xffb765, power: 0.8 }, { x: 0.5, y: 1.4, z: 1.7, r: 2.4, color: 0xffb765, power: 0.45 }],
+  lamps: [{ x: HX, y: 1.6, z: HZ + 2, r: 2.4, color: 0xffb765, power: 0.5 }, { x: 0.5, y: 1.4, z: 1.7, r: 2.4, color: 0xffb765, power: 0.45 }],
   windows: [], signs: [], smokes: [],
 };

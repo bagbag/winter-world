@@ -233,7 +233,7 @@ export const almRaum: Raum = {
       lights: [
         { kind: 'fenster', at: [1.24, F + 1.15, FRONT], size: [1.8, 2.1], ry: Math.PI },
         // Im Stall hängt eine Öllaterne, die Ziegen haben also auch bei Stromausfall Licht.
-        { kind: 'kerze', at: [LATERNE.stall[0], LATERNE.stall[1] - 0.24, LATERNE.stall[2]], power: 1.1, color: 0xffb566 },
+        { kind: 'kerze', at: [LATERNE.stall[0], LATERNE.stall[1] - 0.24, LATERNE.stall[2]], power: 1.9, color: 0xffb566 },
       ],
     },
   ],

@@ -1,12 +1,12 @@
 import { aushang, reisender } from './aushang.ts';
-import { bahngarten } from './bahn.ts';
-import { eisgarten } from './eis.ts';
-import { grillgarten } from './grill.ts';
+import { bahngarten, stellwerk } from './bahn.ts';
+import { eisgarten, eislaube } from './eis.ts';
+import { grillgarten, grilllaube } from './grill.ts';
 import type { Model, Raum, V3, Zeit } from './kit.ts';
 import { hedwigsLaube, kohlgarten } from './kohl.ts';
-import { vogelgarten } from './vogel.ts';
-import { wildgarten } from './wild.ts';
-import { LEER, zwergengarten } from './zwerge.ts';
+import { trudesLaube, vogelgarten } from './vogel.ts';
+import { wildgarten, wildlaube } from './wild.ts';
+import { LEER, zwergengarten, zwergenlaube } from './zwerge.ts';
 
 /*
  * Schrebergärten, Areal der Region Stadt. Die sieben Grundflächen (6 × 7) liegen, wo sie immer lagen.
@@ -46,12 +46,12 @@ export const reisezwerg: Model<Zeit> = {
 
 export const lage: readonly Platz[] = [
   { model: kohlgarten, at: [X.kohl, 0, Z], ry: 0, raum: hedwigsLaube },
-  { model: bahngarten, at: [X.bahn, 0, Z], ry: 0 },
-  { model: vogelgarten, at: [X.vogel, 0, Z], ry: 0 },
+  { model: bahngarten, at: [X.bahn, 0, Z], ry: 0, raum: stellwerk },
+  { model: vogelgarten, at: [X.vogel, 0, Z], ry: 0, raum: trudesLaube },
   { model: aushang, at: [-4.25, 0, 69.4], ry: 0 },
-  { model: eisgarten, at: [X.eis, 0, Z], ry: 0 },
-  { model: zwergengarten, at: [X.zwerge, 0, Z], ry: 0 },
-  { model: grillgarten, at: [X.grill, 0, Z], ry: 0 },
-  { model: wildgarten, at: [X.wild, 0, Z], ry: 0 },
+  { model: eisgarten, at: [X.eis, 0, Z], ry: 0, raum: eislaube },
+  { model: zwergengarten, at: [X.zwerge, 0, Z], ry: 0, raum: zwergenlaube },
+  { model: grillgarten, at: [X.grill, 0, Z], ry: 0, raum: grilllaube },
+  { model: wildgarten, at: [X.wild, 0, Z], ry: 0, raum: wildlaube },
   { model: reisezwerg, at: [0, 0, 0], ry: 0 },
 ];

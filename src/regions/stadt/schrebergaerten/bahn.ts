@@ -1,7 +1,7 @@
 import { TAU } from '../../../core/math.ts';
 import { Path, pose as spot, spline, type XZ } from '../../../core/path.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, many, nummer, perle, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, type Model, type Pose, type V3, type Zeit } from './kit.ts';
+import { AREA, many, C, D, DRY, GATE, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, nummer, perle, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, HOLZ, STOFF, METALL, LACK, PAPIER, decke, innenrahmen, type Model, type Pose, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 2, die Gartenbahn: wieder eine Welt kleiner. Ein Hochbeet ist der Tisch, darauf Stadt, See, Berg und Pinzette.
@@ -43,6 +43,44 @@ const DORF: readonly (readonly [number, number, number, number, number, number])
 const tanne = (g: Geo, x: number, z: number, h: number, fein: boolean): void => { g.cone(h * 0.32, h * 0.62, x, Y + h * 0.16, z, 0x2f5d42, { snow: 0.9 }, 6); g.cone(h * 0.22, h * 0.5, x, Y + h * 0.5, z, 0x376a4b, { snow: 1 }, 6); if (fein) g.cyl(0.018, 0.022, h * 0.2, x, Y, z, C.dunkel, DRY, 5); };
 const WALD: readonly (readonly [number, number, number])[] = [[-2.45, 0.35, 0.34], [-2.38, 2.95, 0.38], [-2.0, 0.2, 0.28], [2.5, 2.95, 0.36], [2.42, 0.25, 0.3], [0.45, 2.98, 0.32], [0.12, 3.02, 0.26], [1.5, 1.35, 0.3], [1.72, 1.55, 0.36], [1.42, 1.62, 0.26], [-0.55, 2.95, 0.3], [2.58, 2.0, 0.26]];
 
+/* ---------------------------------------------------------------- Innen */
+const LAUBE: Rohbau = { w: HW, d: HD, color: 0x4f7363, inner: 0xd9d2b4, seed: 31, floor: F, side: () => 2.42, back: [rect(-0.92, 0.92, 1.35, 2.1)], backCuts: [-0.92, 0.92], left: [rect(-0.72, 0.72, 1.35, 2.1)], right: [rect(-0.72, 0.72, 1.35, 2.1)], sideCuts: [-0.72, 0.72] };
+function innenhaut(g: Geo): void {
+  rohbau(g, LAUBE, 'innen');
+  // Flache Decke unter dem Walmdach
+  decke(g, [-HW / 2 + 0.03, HW / 2 - 0.03], [-HD / 2 + 0.03, HD / 2], () => 2.41, 0xc9b88e);
+  for (const q of [-1, 1]) {
+    innenrahmen(g, q * 0.46, 1.35, -HD / 2, 1, 0.92, 0.75, C.creme);
+    for (const s of [1, -1] as const) g.at((-s * HW) / 2, 0, 0, Math.PI / 2, () => innenrahmen(g, q * 0.36, 1.35, 0, s, 0.72, 0.75, C.creme));
+  }
+}
+function einrichtung(g: Geo): void {
+  haengelampe(g, 0, 2.6, 0, 0.42, C.creme);
+  // Hebelbank: viele Hebel, alle für dieselbe Schranke
+  g.box(1.25, 0.34, 0.3, 0.25, F + 0.03, -0.62, 0x3b5a4e, LACK);
+  times(7, (i) => { const x = -0.25 + i * 0.165, a = i === 4 ? 0.5 : -0.2; stab(g, [x, F + 0.36, -0.6], [x, F + 0.8, -0.6 + a * 0.42], 0.016, C.stahl, METALL); perle(g, 0.032, x, F + 0.82, -0.6 + a * 0.44, [C.rot, C.blau, C.senf][i % 3]!, DRY); });
+  // Gleisplan mit zwei Lämpchen
+  g.box(0.9, 0.3, 0.03, 0.2, F + 1.5, -HD / 2 + 0.07, C.creme, PAPIER); reif(g, 0.1, 0.01, 0.2, F + 1.65, -HD / 2 + 0.09, C.tinte, { snow: 0, sx: 2.6 });
+  perle(g, 0.02, 0.45, F + 1.67, -HD / 2 + 0.1, 0x6fe07a, { snow: 0, glow: 2.5 }); perle(g, 0.02, -0.03, F + 1.61, -HD / 2 + 0.1, 0xff5a3a, { snow: 0, glow: 2.5 });
+  hocker(g, 0.45, 0.1, F + 0.03, C.senf, 0.4);
+  g.box(0.5, 0.04, 0.36, -0.8, F + 0.42, -0.15, C.hell, HOLZ); for (const q of [-1, 1]) g.box(0.04, 0.4, 0.3, -0.8 + q * 0.2, F + 0.03, -0.15, C.dunkel, HOLZ);
+  becher(g, -0.72, F + 0.46, -0.06, C.rot); g.box(0.2, 0.012, 0.15, -0.9, F + 0.46, -0.18, C.papier, PAPIER);
+  // Schaffnermütze am Haken
+  g.at(-HW / 2 + 0.1, F + 1.2, 0.8, Math.PI / 2, () => { g.cyl(0.11, 0.1, 0.09, 0, 0, 0, 0x27405c, STOFF, 10); g.cyl(0.13, 0.12, 0.03, 0, 0.08, 0, 0x27405c, STOFF, 10); g.cyl(0.103, 0.103, 0.022, 0, 0.005, 0, C.rot, DRY, 10); });
+}
+export const stellwerk: Raum = {
+  at: [HX, 0, HZ],
+  plan: {
+    box: { x0: -HW / 2 + 0.02, x1: HW / 2 - 0.02, y0: F + 0.02, y1: 2.43, z0: -HD / 2 + 0.02, z1: HD / 2 },
+    lights: [
+      { kind: 'fenster', at: [0, 1.55, HD / 2], size: [2, 1.6], ry: Math.PI }, { kind: 'fenster', at: [0, 1.72, -HD / 2 + 0.03], size: [1.84, 0.75] },
+      { kind: 'fenster', at: [-HW / 2 + 0.03, 1.72, 0], size: [1.44, 0.75], ry: Math.PI / 2 }, { kind: 'fenster', at: [HW / 2 - 0.03, 1.72, 0], size: [1.44, 0.75], ry: -Math.PI / 2 },
+      { kind: 'lampe', at: [0, 2.08, 0] },
+    ],
+  },
+  fest: innenhaut, nah: einrichtung,
+};
+
 export const bahngarten: Model<Zeit> = {
   name: 'bahngarten',
   area: { ...AREA, top: 3.5 },
@@ -70,7 +108,7 @@ export const bahngarten: Model<Zeit> = {
     // Stellwerk: Ziegelsockel, Glas ringsum, flaches Walmdach
     g.at(HX, 0, HZ, 0, () => {
       g.box(HW, F, HD, 0, 0, 0, 0x9b4f3b, DRY);
-      rohbau(g, { w: HW, d: HD, color: 0x4f7363, inner: 0xd9d2b4, seed: 31, floor: F, side: () => 2.42, back: [rect(-0.92, 0.92, 1.35, 2.1)], backCuts: [-0.92, 0.92], left: [rect(-0.72, 0.72, 1.35, 2.1)], right: [rect(-0.72, 0.72, 1.35, 2.1)], sideCuts: [-0.72, 0.72] });
+      rohbau(g, LAUBE, 'außen');
       const x = HW / 2 + 0.28, z = HD / 2 + 0.3, y = 2.4, t = 2.98;
       roofPlate(g, [[-x, y, z], [x, y, z], [0.35, t, 0], [-0.35, t, 0]], 0x4c5560, 0.09);
       roofPlate(g, [[x, y, -z], [-x, y, -z], [-0.35, t, 0], [0.35, t, 0]], 0x4c5560, 0.09);
@@ -148,18 +186,6 @@ export const bahngarten: Model<Zeit> = {
       times(4, (j) => times(9, (i) => { for (const f of [1, -1]) patch(g, 0.21, 0.1, -HW / 2 + 0.13 + i * 0.24 + (j % 2) * 0.05, 0.1 + j * 0.14, (f * HD) / 2 + f * 0.008, tone(0xa65a44, 0.85 + r() * 0.3), { snow: 0, ry: f > 0 ? 0 : Math.PI }); }));
       frame(g, -0.46, 1.35, -HD / 2, 0.92, 0.75, C.creme); frame(g, 0.46, 1.35, -HD / 2, 0.92, 0.75, C.creme);
       for (const s of [-1, 1]) g.at((s * HW) / 2, 0, 0, Math.PI / 2, () => { frame(g, -0.36, 1.35, 0, 0.72, 0.75, C.creme); frame(g, 0.36, 1.35, 0, 0.72, 0.75, C.creme); });
-      haengelampe(g, 0, 2.6, 0, 0.42, C.creme);
-      // Hebelbank: viele Hebel, alle für dieselbe Schranke
-      g.box(1.25, 0.34, 0.3, 0.25, F + 0.03, -0.62, 0x3b5a4e, DRY);
-      times(7, (i) => { const x = -0.25 + i * 0.165, a = i === 4 ? 0.5 : -0.2; stab(g, [x, F + 0.36, -0.6], [x, F + 0.8, -0.6 + a * 0.42], 0.016, C.stahl, DRY); perle(g, 0.032, x, F + 0.82, -0.6 + a * 0.44, [C.rot, C.blau, C.senf][i % 3]!, DRY); });
-      // Gleisplan mit zwei Lämpchen
-      g.box(0.9, 0.3, 0.03, 0.2, F + 1.5, -HD / 2 + 0.07, C.creme, INNEN); reif(g, 0.1, 0.01, 0.2, F + 1.65, -HD / 2 + 0.09, C.tinte, { snow: 0, sx: 2.6 });
-      perle(g, 0.02, 0.45, F + 1.67, -HD / 2 + 0.1, 0x6fe07a, { snow: 0, glow: 2.5 }); perle(g, 0.02, -0.03, F + 1.61, -HD / 2 + 0.1, 0xff5a3a, { snow: 0, glow: 2.5 });
-      hocker(g, 0.45, 0.1, F + 0.03, C.senf, 0.4);
-      g.box(0.5, 0.04, 0.36, -0.8, F + 0.42, -0.15, C.hell, DRY); for (const q of [-1, 1]) g.box(0.04, 0.4, 0.3, -0.8 + q * 0.2, F + 0.03, -0.15, C.dunkel, DRY);
-      becher(g, -0.72, F + 0.46, -0.06, C.rot); g.box(0.2, 0.012, 0.15, -0.9, F + 0.46, -0.18, C.papier, INNEN);
-      // Schaffnermütze am Haken
-      g.at(-HW / 2 + 0.1, F + 1.2, 0.8, Math.PI / 2, () => { g.cyl(0.11, 0.1, 0.09, 0, 0, 0, 0x27405c, DRY, 10); g.cyl(0.13, 0.12, 0.03, 0, 0.08, 0, 0x27405c, DRY, 10); g.cyl(0.103, 0.103, 0.022, 0, 0.005, 0, C.rot, DRY, 10); });
       icicles(g, [-1.35, 2.33, 1.24], [1.35, 2.33, 1.24], 12, 36);
       // Bahnhofsuhr am Giebel
       g.cyl(0.21, 0.21, 0.07, 0.72, 2.02, HD / 2 + 0.1, C.eisen, { snow: 0, rx: Math.PI / 2 }, 16); g.cyl(0.18, 0.18, 0.02, 0.72, 2.02 + 0.025, HD / 2 + 0.145, 0xfff6e0, { snow: 0, rx: Math.PI / 2, glow: 1.1 }, 16);
@@ -202,7 +228,7 @@ export const bahngarten: Model<Zeit> = {
     times(ZUG - 1, (i) => { out['wagen' + i] = wagen(s - (i + 1) * ABSTAND); });
     return out;
   },
-  lamps: [{ x: HX, y: 2.3, z: HZ, r: 3, color: 0xffc27a, power: 0.8 }, { x: -0.6, y: 1.2, z: 1.5, r: 2.8, color: 0xffb765, power: 0.75 }, { x: 1.6, y: 1.2, z: 2.2, r: 1.9, color: 0xffb765, power: 0.5 }],
+  lamps: [{ x: HX, y: 2, z: HZ + 2, r: 2.4, color: 0xffc27a, power: 0.5 }, { x: -0.6, y: 1.2, z: 1.5, r: 2.8, color: 0xffb765, power: 0.75 }, { x: 1.6, y: 1.2, z: 2.2, r: 1.9, color: 0xffb765, power: 0.5 }],
   windows: [],
   signs: [{ text: 'STELLWERK', w: 1.1, h: 0.2, at: [HX - 0.42, 2.27, HZ + HD / 2 + 0.03], ry: 0, o: { bg: '#f0e4c8', fg: '#2a211d', px: 150 } }],
   smokes: [],

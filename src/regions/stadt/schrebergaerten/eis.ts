@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, INNEN, stab, around, becher, cut, frame, gatePose, haengelampe, hexa, hocker, icicles, kompost, kompostNah, lathe, line, many, nummer, posts, rect, regal, rohbau, roofPlate, schneehaufen, seeded, sheet, tone, tonne, tonneNah, tritte, times, type Model, type V3, type Zeit } from './kit.ts';
+import { AREA, LACK, C, D, DRY, GATE, stab, around, becher, cut, frame, gatePose, haengelampe, hexa, hocker, icicles, kompost, kompostNah, lathe, line, many, nummer, posts, rect, regal, rohbau, roofPlate, schneehaufen, seeded, sheet, tone, tonne, tonneNah, tritte, times, HOLZ, STOFF, METALL, PAPIER, decke, innenrahmen, type Model, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
 
 /*
  * Garten 4, Eisskulpturen. Zaun aus Eisstielen. Schwan (−1,15 | 0,9), Elefant im Block (1,35 | 1,45), Thron links hinten.
@@ -19,6 +19,42 @@ function rohr(g: Geo, p: readonly (readonly [x: number, y: number, z: number, r:
 }
 const kerze = (g: Geo, x: number, y: number, z: number, h: number, c: number): void => { g.cyl(0.13, 0.15, h, x, y, z, KLAR, { snow: 0.1, glow: 0.5 }, 8); g.ball(0.055, x, y + h * 0.55, z + 0.115, c, { snow: 0, glow: 2.6, sy: 1.5 }, 6); };
 
+/* ---------------------------------------------------------------- Innen */
+const LAUBE: Rohbau = { w: HW, d: HD, color: 0xc9dbe0, inner: 0xb9cbd0, seed: 71, side: (z) => 2.06 + (z / HD) * 0.62, back: [rect(-0.7, 0.7, 0.95, 1.42)], backCuts: [-0.7, 0.7], left: [rect(-0.35, 0.45, 0.9, 1.6)], sideCuts: [-0.35, 0.45] };
+function innenhaut(g: Geo): void {
+  rohbau(g, LAUBE, 'innen');
+  decke(g, [-HW / 2 + 0.03, HW / 2 - 0.03], [-HD / 2 + 0.03, HD / 2], (_, z) => 1.606 + (z + HD / 2 + 0.25) * (0.84 / (HD + 0.6)), 0xa9b9bd);
+  for (const x of [-0.35, 0.35]) innenrahmen(g, x, 0.95, -HD / 2, 1, 0.7, 0.47, 0x3f6d94);
+}
+function einrichtung(g: Geo): void {
+  const b = -HD / 2 + 0.03;
+  haengelampe(g, 0, 2.05, 0.1, 0.32, 0x3f6d94);
+  // Werkbank mit Sägen und Eisen, darüber der Plan in vier Schritten
+  g.box(1.5, 0.06, 0.5, -0.25, 0.8, -0.68, C.hell, HOLZ); for (const x of [-0.92, 0.42]) g.box(0.08, 0.64, 0.4, x, 0.17, -0.68, C.dunkel, HOLZ);
+  times(5, (i) => { g.box(0.025, 0.2, 0.012, -0.85 + i * 0.13, 0.865, -0.55, C.stahl, { ...METALL, rx: -1.4 }); g.box(0.035, 0.12, 0.03, -0.85 + i * 0.13, 0.87, -0.43, [C.rot, C.senf, C.grün][i % 3]!, { ...LACK, rx: -1.45 }); });
+  g.box(0.24, 0.24, 0.24, 0.2, 0.86, -0.72, TIEF, EIS); becher(g, -0.08, 0.86, -0.55, C.rot);
+  times(4, (i) => { g.box(0.27, 0.24, 0.012, -0.86 + i * 0.31, 1.5, b + 0.01, C.papier, PAPIER); const x = -0.86 + i * 0.31, y = 1.62; if (i === 0) g.box(0.13, 0.11, 0.01, x, y - 0.055, b + 0.02, KLAR, DRY); else if (i < 3) { g.box(0.13, 0.11, 0.01, x, y - 0.055, b + 0.02, KLAR, DRY); line(g, [[x + 0.05, y + 0.02, b + 0.03], [x + 0.1, y - 0.01, b + 0.03], [x + 0.1, y - 0.06, b + 0.03]], 0.012, TIEF, DRY); if (i === 2) g.ball(0.035, x + 0.02, y + 0.01, b + 0.025, HELL, { snow: 0, sz: 0.2 }, 7); } else { g.ball(0.065, x - 0.01, y, b + 0.02, TIEF, { snow: 0, sz: 0.12, sx: 1.2 }, 8); g.ball(0.04, x + 0.07, y + 0.03, b + 0.022, TIEF, { snow: 0, sz: 0.2 }, 7); for (const s of [-1, 1]) g.box(0.025, 0.06, 0.01, x - 0.01 + s * 0.04, y - 0.1, b + 0.02, TIEF, DRY); stern(g, x + 0.09, y + 0.09, b + 0.022); } });
+  // Bogensäge und Zange an der linken Wand
+  g.at(-HW / 2 + 0.05, 1.0, -0.65, Math.PI / 2, () => { line(g, [[-0.25, 0.02, 0], [-0.2, 0.24, 0], [0.2, 0.24, 0], [0.25, 0.02, 0]], 0.018, C.rot, DRY); g.box(0.5, 0.03, 0.006, 0, 0, 0, C.stahl, METALL); });
+  regal(g, 0.78, 1.0, -0.72, 0.5, 0.34); g.box(0.3, 0.36, 0.28, 0.78, 0.17, -0.7, 0x27405c, METALL); g.box(0.2, 0.2, 0.01, 0.78, 0.25, -0.555, 0xff7a3a, { snow: 0, glow: 2.4 }); g.cyl(0.045, 0.045, 1.3, 0.92, 0.5, -0.78, C.eisen, METALL, 7);
+  times(3, (i) => g.cyl(0.05, 0.055, 0.06, 0.65 + i * 0.13, 1.035, -0.68, HELL, EIS, 6));
+  hocker(g, 0.35, 0.05, 0.17, 0x3f6d94);
+  for (const s of [-1, 1]) g.box(0.12, 0.05, 0.26, 0.72 + s * 0.09, 0.17, 0.55, C.senf, STOFF);
+}
+export const eislaube: Raum = {
+  at: [HX, 0, HZ],
+  plan: {
+    box: { x0: -HW / 2 + 0.02, x1: HW / 2 - 0.02, y0: 0.16, y1: 2.36, z0: -HD / 2 + 0.02, z1: HD / 2 },
+    lights: [
+      { kind: 'fenster', at: [0, 1.2, HD / 2], size: [2.1, 1.9], ry: Math.PI }, { kind: 'fenster', at: [0, 1.18, -HD / 2 + 0.03], size: [1.4, 0.47] },
+      { kind: 'fenster', at: [-HW / 2 + 0.03, 1.25, 0.05], size: [0.8, 0.7], ry: Math.PI / 2 },
+      // Das Öfchen brennt immer, sonst friert der Tee ein.
+      { kind: 'lampe', at: [0, 1.63, 0.1] }, { kind: 'ofen', at: [0.78, 0.36, -0.46], power: 0.4 },
+    ],
+  },
+  fest: innenhaut, nah: einrichtung,
+};
+
 export const eisgarten: Model<Zeit> = {
   name: 'eisgarten',
   area: { ...AREA, top: 3.1 },
@@ -28,7 +64,7 @@ export const eisgarten: Model<Zeit> = {
     around(1.5, (x, z, ry, l) => g.at(x, 0, z, ry, () => g.box(l, 0.05, 0.03, 0, 0.36, -0.01, 0xcfa56e, { snow: 0.6 })));
     for (const [x, z] of posts) { g.box(0.2, 0.9, 0.2, x, 0, z, KLAR, EIS); g.cone(0.15, 0.2, x, 0.9, z, HELL, EIS, 4); }
     g.at(HX, 0, HZ, 0, () => {
-      rohbau(g, { w: HW, d: HD, color: 0xc9dbe0, inner: 0xb9cbd0, seed: 71, side: (z) => 2.06 + (z / HD) * 0.62, back: [rect(-0.7, 0.7, 0.95, 1.42)], backCuts: [-0.7, 0.7], left: [rect(-0.35, 0.45, 0.9, 1.6)], sideCuts: [-0.35, 0.45] });
+      rohbau(g, LAUBE, 'außen');
       const x = HW / 2 + 0.2;
       roofPlate(g, [[-x, 2.52, HD / 2 + 0.35], [x, 2.52, HD / 2 + 0.35], [x, 1.68, -HD / 2 - 0.25], [-x, 1.68, -HD / 2 - 0.25]], 0x3f6d94, 0.14);
     });
@@ -89,21 +125,8 @@ export const eisgarten: Model<Zeit> = {
     // Kleiner Pinguin aus Eis, der erste Versuch
     g.at(-0.25, 0.15, 2.75, 0.2, () => { g.ball(0.15, 0, 0.2, 0, KLAR, { ...EIS, sy: 1.45 }, 9); g.ball(0.1, 0, 0.47, 0.01, KLAR, EIS, 8); g.cone(0.03, 0.09, 0, 0.42, 0.12, 0xf0a93a, { snow: 0, rx: Math.PI / 2 }, 5); for (const s of [-1, 1]) { g.ball(0.014, s * 0.04, 0.5, 0.09, 0x27405c, DRY, 5); g.box(0.03, 0.22, 0.09, s * 0.15, 0.12, 0, HELL, { ...EIS, rz: s * 0.4 }); } });
     g.at(HX, 0, HZ, 0, () => {
-      const b = -HD / 2 + 0.03;
       frame(g, -0.35, 0.95, -HD / 2, 0.7, 0.47, 0x3f6d94); frame(g, 0.35, 0.95, -HD / 2, 0.7, 0.47, 0x3f6d94);
-      haengelampe(g, 0, 2.05, 0.1, 0.32, 0x3f6d94);
       icicles(g, [-1.3, 2.44, HD / 2 + 0.33], [1.3, 2.44, HD / 2 + 0.33], 19, 76, 0.42);
-      // Werkbank mit Sägen und Eisen, darüber der Plan in vier Schritten
-      g.box(1.5, 0.06, 0.5, -0.25, 0.8, -0.68, C.hell, INNEN); for (const x of [-0.92, 0.42]) g.box(0.08, 0.64, 0.4, x, 0.17, -0.68, C.dunkel, DRY);
-      times(5, (i) => { g.box(0.025, 0.2, 0.012, -0.85 + i * 0.13, 0.865, -0.55, C.stahl, { snow: 0, rx: -1.4 }); g.box(0.035, 0.12, 0.03, -0.85 + i * 0.13, 0.87, -0.43, [C.rot, C.senf, C.grün][i % 3]!, { snow: 0, rx: -1.45 }); });
-      g.box(0.24, 0.24, 0.24, 0.2, 0.86, -0.72, TIEF, EIS); becher(g, -0.08, 0.86, -0.55, C.rot);
-      times(4, (i) => { g.box(0.27, 0.24, 0.012, -0.86 + i * 0.31, 1.5, b + 0.01, C.papier, INNEN); const x = -0.86 + i * 0.31, y = 1.62; if (i === 0) g.box(0.13, 0.11, 0.01, x, y - 0.055, b + 0.02, KLAR, DRY); else if (i < 3) { g.box(0.13, 0.11, 0.01, x, y - 0.055, b + 0.02, KLAR, DRY); line(g, [[x + 0.05, y + 0.02, b + 0.03], [x + 0.1, y - 0.01, b + 0.03], [x + 0.1, y - 0.06, b + 0.03]], 0.012, TIEF, DRY); if (i === 2) g.ball(0.035, x + 0.02, y + 0.01, b + 0.025, HELL, { snow: 0, sz: 0.2 }, 7); } else { g.ball(0.065, x - 0.01, y, b + 0.02, TIEF, { snow: 0, sz: 0.12, sx: 1.2 }, 8); g.ball(0.04, x + 0.07, y + 0.03, b + 0.022, TIEF, { snow: 0, sz: 0.2 }, 7); for (const s of [-1, 1]) g.box(0.025, 0.06, 0.01, x - 0.01 + s * 0.04, y - 0.1, b + 0.02, TIEF, DRY); stern(g, x + 0.09, y + 0.09, b + 0.022); } });
-      // Bogensäge und Zange an der linken Wand
-      g.at(-HW / 2 + 0.05, 1.0, -0.65, Math.PI / 2, () => { line(g, [[-0.25, 0.02, 0], [-0.2, 0.24, 0], [0.2, 0.24, 0], [0.25, 0.02, 0]], 0.018, C.rot, DRY); g.box(0.5, 0.03, 0.006, 0, 0, 0, C.stahl, DRY); });
-      regal(g, 0.78, 1.0, -0.72, 0.5, 0.34); g.box(0.3, 0.36, 0.28, 0.78, 0.17, -0.7, 0x27405c, DRY); g.box(0.2, 0.2, 0.01, 0.78, 0.25, -0.555, 0xff7a3a, { snow: 0, glow: 2.4 }); g.cyl(0.045, 0.045, 1.3, 0.92, 0.5, -0.78, C.eisen, DRY, 7);
-      times(3, (i) => g.cyl(0.05, 0.055, 0.06, 0.65 + i * 0.13, 1.035, -0.68, HELL, EIS, 6));
-      hocker(g, 0.35, 0.05, 0.17, 0x3f6d94);
-      for (const s of [-1, 1]) g.box(0.12, 0.05, 0.26, 0.72 + s * 0.09, 0.17, 0.55, C.senf, DRY);
     });
   },
   parts: [{ name: 'pforte', at: [-GATE + 0.1, 0, -D / 2], draw: (g) => {
@@ -111,7 +134,7 @@ export const eisgarten: Model<Zeit> = {
     g.box(1.0, 0.05, 0.03, 0.52, 0.18, 0.03, 0xcfa56e, DRY); g.box(1.0, 0.05, 0.03, 0.52, 0.46, 0.03, 0xcfa56e, DRY);
   } }],
   pose: (t) => ({ pforte: gatePose(t, 1.1) }),
-  lamps: [{ x: HX, y: 1.8, z: HZ + 0.2, r: 2.9, color: 0xffc27a, power: 0.75 }, { x: -1.15, y: 0.4, z: 1.0, r: 2.1, color: 0x7ac8ff, power: 0.75 }, { x: 1.3, y: 0.4, z: 1.9, r: 2, color: 0xb59aff, power: 0.7 }],
+  lamps: [{ x: HX, y: 1.8, z: HZ + 2, r: 2.4, color: 0xffc27a, power: 0.5 }, { x: -1.15, y: 0.4, z: 1.0, r: 2.1, color: 0x7ac8ff, power: 0.75 }, { x: 1.3, y: 0.4, z: 1.9, r: 2, color: 0xb59aff, power: 0.7 }],
   windows: [],
   signs: [{ text: 'ELEFANT\n(ist noch drin)', w: 1.2, h: 0.44, at: [1.45, 0.52, D / 2 + 0.08], ry: 0, o: { bg: '#f5ecd8', fg: '#27405c', px: 170 } }],
   smokes: [[HX + 0.92, 2.7, HZ - 0.78]],
