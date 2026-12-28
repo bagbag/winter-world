@@ -5,18 +5,23 @@
  * Gemustert wird im Raum des Netzes. Muster haften deshalb auch an fahrenden Dingen, und benachbarte Teile
  * eines Gebäudes laufen ohne Naht durch. Jedes Muster blendet aus, bevor es kleiner als etwa zwei Bildpunkte wird.
  */
-export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee';
-/** `holz` belegt zwei Nummern: 1 liegend, 2 stehend; Geo wählt nach der längsten Kante. */
-export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14 };
+export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'birne';
+/**
+ * `holz` belegt zwei Nummern: 1 liegend, 2 stehend; Geo wählt nach der längsten Kante.
+ * `birne` ist ein elektrisches Lämpchen ohne eigene Quelle: ohne Muster, sein `glow` folgt im Raum der nächsten Lampe, nie einer Flamme.
+ */
+export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, birne: 15 };
 
-/** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss` und `relief` (Höhe in Einheiten). */
+/** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss`, `relief` (Höhe in Einheiten) und `rim` (Bildpunkte bis zum nächsten Sprung des Musters). */
 export const FRAG_STUFF = /* glsl */ `
-  float gloss = 0.0, relief = 0.0;
-  if (uRich > 0.5 && vAux.w > 0.5) {
+  float gloss = 0.0, relief = 0.0, rim = 1e3;
+  if (uRich > 0.5 && vAux.w > 0.5 && vAux.w < ${STUFF.birne}.0 - 0.5) {
     int st = int(vAux.w + 0.5); vec3 c = diffuseColor.rgb, sn = normalize(vSn);
     // Auf Rundungen dreht sich die Normale je Bildpunkt. Dort zählt die nächste Achse, sonst zerrisse das Muster zu Rauschen.
     vec3 bend = fwidth(vSn); bool level = abs(sn.y) > 0.86, curved = bend.x+bend.y+bend.z > 1e-4;
-    vec2 along = level ? vec2(1.0,0.0) : curved ? (abs(sn.z) > abs(sn.x) ? vec2(1.0,0.0) : vec2(0.0,1.0)) : normalize(vec2(sn.z,-sn.x)+1e-5);
+    vec2 turn = vec2(abs(sn.y)-0.86, abs(sn.z)-abs(sn.x)), away = abs(turn)/max(fwidth(turn), vec2(1e-6));
+    if (curved) rim = level ? away.x : min(away.x, away.y);
+    vec2 along = level ? vec2(1.0,0.0) : curved ? (turn.y > 0.0 ? vec2(1.0,0.0) : vec2(0.0,1.0)) : normalize(vec2(sn.z,-sn.x)+1e-5);
     // u läuft waagerecht über die Fläche, v an ihr hinauf; auf Dachschrägen also in Dachlänge gemessen
     float u = dot(vSp.xz, along), v = level ? vSp.z : curved ? vSp.y : vSp.y / max(sqrt(1.0-sn.y*sn.y), 0.2);
     if (st == 1 || st == 2 || st == 13 || st == 14) {
@@ -26,6 +31,8 @@ export const FRAG_STUFF = /* glsl */ `
       c *= (plank ? 1.0 + (id-0.5)*0.24*seen(0.6, vDist) : 1.0) * (1.0 + (g-0.5)*0.42*near);
       relief = g*0.004*near;
       if (plank) { float e = abs(fract(p.y/bw)-0.5), s = seen(0.12, vDist), slot = smoothstep(0.42,0.49,e); c *= 1.0-0.5*slot*s; relief -= slot*0.022*s; }
+      // Ganzes Holz hat keine Fuge, die den Wechsel der Maserung verdeckt.
+      else rim = min(rim, (0.5-abs(fract(p.y/bw)-0.5))/max(fwidth(p.y/bw), 1e-6));
       gloss = 0.08;
     } else if (st == 3) {
       float big = vnoise(vec2(u,v)*0.55), mid = vnoise(vec2(u,v)*3.1+7.0), near = seen(0.13, vDist);
@@ -76,10 +83,12 @@ export const FRAG_STUFF = /* glsl */ `
   }
 `;
 
-/** Relief nach Mikkelsen: Höhe zu Normale über Bildpunktableitungen, ohne Tangenten. Braucht `relief` und `normal`. */
+/** Relief nach Mikkelsen: Höhe zu Normale über Bildpunktableitungen, ohne Tangenten. Braucht `relief`, `rim` und `normal`. */
 export const NORMAL_STUFF = /* glsl */ `
-  { vec2 dh = vec2(dFdx(relief), dFdy(relief));
-    if (dot(dh,dh) > 0.0) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+  { vec2 dh = vec2(dFdx(relief), dFdy(relief)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+    // Alle Ableitungen stehen vor der Abfrage: Überspringt sie der Nachbarpunkt, sind sie dahinter unbestimmt und sprenkeln schwarz.
+    // Ein Sprung des Musters ist keine Kante, sonst liefe eine gestrichelte Naht über jede Rundung. Die Ableitung greift bis in den Nachbarpunkt.
+    if (dot(dh,dh) > 0.0 && rim > 1.5) { vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
       // Kippt höchstens um rund 50 Grad: Kanten im Muster sollen Licht fangen, nicht blitzen.
       vec3 g = sign(det)*(dh.x*r1 + dh.y*r2)/max(abs(det),1e-9); g *= min(1.0, 1.2/max(length(g),1e-5)); normal = normalize(normal - g); } }
 `;

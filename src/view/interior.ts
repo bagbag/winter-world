@@ -35,7 +35,7 @@ export const INTERIOR_U = { uRoomMap: { value: mapTex as THREE.Texture }, uRoom:
 
 /**
  * Zeile eines Raums: 0 Ursprung, Zahl der Lichter · 1 sin, cos, weiterer Raum folgt, Stärke des Felds · 2 kleinste Ecke, Abschnitt im Feld ·
- * 3 größte Ecke, Zellweite · 4 Streulicht. Danach je Licht drei Werte:
+ * 3 größte Ecke, Zellweite · 4 Streulicht, Lampen nach Uhr und Netz. Danach je Licht drei Werte:
  * Fenster: Mitte, halbe Höhe · Farbe, halbe Breite · Richtung, Fläche. Sonst: Mitte, Art · Farbe, Größe² · Helligkeit, Flackern, Takt, 0.
  */
 export const INTERIOR_GLSL = /* glsl */ `
@@ -44,7 +44,7 @@ uniform highp sampler2D uRoom; uniform highp sampler3D uField; uniform sampler2D
 float roomCode(vec2 p){ return floor(texelFetch(uRoomMap, ivec2(clamp(floor(p) + ${MAP / 2}.0, 0.0, ${MAP - 1}.0)), 0).r*255.0 + 0.5); }
 vec4 roomAt(int r, int i){ return texelFetch(uRoom, ivec2(i, r), 0); }
 /** Anteil Innenraum an dieser Stelle; außerhalb des Kastens 0, dort gilt das Licht der Straße */
-float roomIn = 0.0, roomLamp = 0.0; int roomRow = 0; vec3 roomP = vec3(0.0), roomEye = vec3(0.0), roomGleam = vec3(0.0);
+float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0; int roomRow = 0; vec3 roomP = vec3(0.0), roomEye = vec3(0.0), roomGleam = vec3(0.0);
 void enterRoom(float code, vec3 wp, vec3 n){
   if (code < ${(CODE - 0.5).toFixed(1)}) return;
   int r = int(code - ${(CODE - 0.5).toFixed(1)}); float best = 1e9;
@@ -57,7 +57,7 @@ void enterRoom(float code, vec3 wp, vec3 n){
   }
   roomIn = 1.0 - smoothstep(0.04, 0.22, sqrt(best));
 }
-/** Licht des Raums auf eine Fläche mit Weltnormale n. Setzt roomLamp (Helligkeit der nächsten Quelle) und roomGleam (Glanzlicht). */
+/** Licht des Raums auf eine Fläche mit Weltnormale n. Setzt roomLamp (Helligkeit der nächsten Quelle), roomBulb (der nächsten Lampe am Netz) und roomGleam (Glanzlicht). */
 vec3 roomLight(vec3 n, float gloss){
   vec4 a = roomAt(roomRow,0), b = roomAt(roomRow,1), lo = roomAt(roomRow,2), hi = roomAt(roomRow,3);
   n = mat3(b.y,0.0,b.x, 0.0,1.0,0.0, -b.x,0.0,b.y)*n;
@@ -68,7 +68,7 @@ vec3 roomLight(vec3 n, float gloss){
     vec3 q = clamp((p + n*hi.w*1.5 - lo.xyz)/size, 0.0, 1.0); q.z = (lo.w + clamp(q.z, ${(0.5 / NZ).toFixed(5)}, ${(1 - 0.5 / NZ).toFixed(5)}))/${SLOTS}.0;
     vec4 f = textureLod(uField, q, 0.0); open = mix(open, f.a, b.w); clear = mix(clear, f.rgb, b.w);
   }
-  vec3 sum = roomAt(roomRow,4).rgb * (0.82 - 0.18*n.y) * open; float near = 1e9;
+  vec4 amb = roomAt(roomRow,4); vec3 sum = amb.rgb * (0.82 - 0.18*n.y) * open; float near = 1e9, nearBulb = 1e9; roomBulb = amb.w;
   for (int i=0;i<int(a.w);i++) {
     int c = ${HEAD}+i*3; vec4 l = roomAt(roomRow,c), col = roomAt(roomRow,c+1), x = roomAt(roomRow,c+2);
     if (x.w > 0.0) {
@@ -78,6 +78,7 @@ vec3 roomLight(vec3 n, float gloss){
     } else {
       vec3 d = l.xyz-p; float dd = dot(d,d), w = 1.0 - x.y*(0.5+0.5*sin(uTime*(6.1+x.z)+x.z*9.0)*sin(uTime*2.7+x.z*5.0));
       if (dd < near) { near = dd; roomLamp = x.x*w; }
+      if (l.w < 1.5 && dd < nearBulb) { nearBulb = dd; roomBulb = x.x; }
       d /= sqrt(dd+1e-4); vec3 f = col.rgb * w * (l.w < 1.5 ? clear.g : clear.b) / (dd + col.w);
       sum += f * max(dot(n,d)*0.82+0.18,0.0);
       roomGleam += f * gloss * pow(max(dot(n, normalize(d+v)),0.0), 34.0);
@@ -195,6 +196,8 @@ export class Interiors {
     // … und so oft zurückwerfen, wie ihre Farbe es zulässt
     if (shade) table.set([shade.r, shade.g, shade.b], a);
     else [q.r, q.g, q.b].forEach((v, i) => (table[a + i] = ((amb[i]! / r.surface) * v) / (1 - v * 0.8) + 0.012));
+    // Für Lämpchen in einem Raum ganz ohne Lampe
+    table[a + 3] = out.night * grid;
   }
 
   /** Verteilt die Abschnitte des Felds an die nächsten Räume. */

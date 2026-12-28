@@ -137,7 +137,8 @@ export type LampPlan = {
 };
 /**
  * Sichtbare Lichtquelle eines Innenraums. Ohne `on` richtet sie sich nach Stunde und Netz: Fenster geben Tageslicht, Lampen brennen
- * im Dunkeln mit Strom, Kerzen im Dunkeln und bei Stromausfall, der Ofen immer. Teile mit `glow` leuchten so hell wie die nächste Quelle.
+ * im Dunkeln mit Strom, Kerzen im Dunkeln und bei Stromausfall, der Ofen immer. Teile mit `glow` leuchten so hell wie die nächste Quelle,
+ * mit `stuff: 'birne'` wie die nächste Lampe.
  */
 export type LightPlan = { readonly at: V3; readonly color?: number; readonly power?: number; readonly on?: Level } & (
   | { readonly kind: 'lampe' | 'kerze' | 'ofen' }

@@ -72,5 +72,5 @@ function sheet(items: readonly Entry[], lamp: number): THREE.Mesh {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return new THREE.Mesh(g, paint({ map: tex, roughness: 0.6, lamp }));
+  return new THREE.Mesh(g, paint({ map: tex, roughness: 0.6, lamp, roam: true }));
 }

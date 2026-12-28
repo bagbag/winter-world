@@ -27,9 +27,9 @@ export const scene: Scene = {
     for (const draw of [wahrzeichen, klubhaus, (g: Geo) => wald(g, baeume)]) site.near(x, z, platte(draw), innen);
     const fahr = anlage(site, stube, facing(x, y, z, ry), innen);
 
-    // Schilder kennen kein Raumlicht. Diese Flecken der Lichtkarte liegen eine Handbreit vor ihnen und reichen nicht bis an die Mauer.
+    // Die Schrift steht über der Mauer und damit außerhalb des Raums. Sie nimmt ihr Licht aus der Lichtkarte.
     let licht = false;
-    for (const [lx, lz, r] of [[-0.43, -1.12, 1.1], [1.75, -0.85, 0.85], [1.35, 0.05, 1]] as const) site.lamp({ ...hinaus(lx, lz), r, color: 0xffc27a, power: 0.8, on: () => (licht ? 1 : 0) });
+    site.lamp({ ...hinaus(-0.43, -1.12), r: 1.1, color: 0xffc27a, power: 0.8, on: () => (licht ? 1 : 0) });
     return {
       figures: gaeste.figures,
       update: (w, dt, eye) => {

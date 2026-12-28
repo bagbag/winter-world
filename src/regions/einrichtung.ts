@@ -48,7 +48,7 @@ export function girlande(g: Geo, zug: readonly V3[], dicke: number, o: { seed: n
     for (let k = 0; k < n; k++) {
       const t = (k + r() * 0.6) / n, p: V3 = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t], q = 0.55 * l;
       zweig(g, p, [d[0] + r.range(-q, q), d[1] + r.range(-q, q), d[2] + r.range(-q, q)], dicke * r.range(1.5, 2), r, 1.15);
-      const s = l / n, on = (e: number, c: number, glow = 0) => { const w = r() * TAU; g.ball(e, p[0] + Math.cos(w) * dicke * 0.45, p[1] + Math.sin(w) * dicke * 0.3, p[2] + dicke * 0.5, c, { glow, snow: 0 }, glow ? 4 : 6); };
+      const s = l / n, on = (e: number, c: number, glow = 0) => { const w = r() * TAU; g.ball(e, p[0] + Math.cos(w) * dicke * 0.45, p[1] + Math.sin(w) * dicke * 0.3, p[2] + dicke * 0.5, c, glow ? { glow, snow: 0, stuff: 'birne' } : { snow: 0 }, glow ? 4 : 6); };
       if (o.kugel && (ball -= s) < 0) { ball += o.kugel; on(dicke * 0.3, r.pick([0xb3221c, 0xd9a441, 0xb3221c]), 0); }
       if (o.licht && (bulb -= s) < 0) { bulb += o.licht; on(dicke * 0.13, 0xffdf9e, o.glow ?? 3); }
     }
@@ -78,7 +78,7 @@ export function kerze(g: Geo, x: number, y: number, z: number, h: number, o: { r
   g.cyl(r * 0.96, r * 1.01, h * 0.16, x, y + h * 0.82, z, 0xffc27a, { glow: 0.5 }, 8);
   g.add(turned('flamme', FLAMME, 6), x, y + h * 0.96 + r * 0.35, z, r * 0.62, r * 2.9, r * 0.62, 0xffa63c, { glow: o.glow ?? 3.4 });
 }
-/** Geschmückter Tannenbaum aus Zweigen; y ist sein Fuß. Lämpchen folgen der nächsten Quelle im Raum. */
+/** Geschmückter Tannenbaum aus Zweigen; y ist sein Fuß. Lämpchen hängen am Netz. */
 export function baum(g: Geo, x: number, y: number, z: number, h: number, o: { seed: number; farben?: readonly number[] }): void {
   const r = makeRng(o.seed), R = h * 0.29, farben = o.farben ?? [0xb3221c, 0xd9a441, 0xf1e8d8], rows = 11;
   g.cyl(h * 0.012, h * 0.03, h * 0.98, x, y, z, 0x5a3c26, { stuff: 'holz' }, 9);
@@ -91,7 +91,7 @@ export function baum(g: Geo, x: number, y: number, z: number, h: number, o: { se
       zweig(g, [x + c * l * 0.3, yy, z + s * l * 0.3], d, l * 0.8, r, 1.25);
       const out: V3 = [x + c * l * 0.98, yy + d[1] * l * 0.62, z + s * l * 0.98];
       if (k % 3 === i % 3) g.ball(h * 0.015, out[0], out[1] - h * 0.018, out[2], r.pick(farben), {}, 6);
-      else if (k % 3 === (i + 1) % 3) g.ball(h * 0.007, out[0], out[1] + h * 0.004, out[2], 0xffdf9e, { glow: 3 }, 4);
+      else if (k % 3 === (i + 1) % 3) g.ball(h * 0.007, out[0], out[1] + h * 0.004, out[2], 0xffdf9e, { glow: 3, stuff: 'birne' }, 4);
     }
   }
 }

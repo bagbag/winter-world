@@ -468,7 +468,7 @@ export const breakRoom: Draw = (f) => {
     f.cyl(0.13, 0.1, 0.16, 0, 0, 0, C.stahl, { stuff: 'metall' }, 12);
     f.beam([0, 0.1, 0], [0, 0.6, 0], 0.02, C.holz, { stuff: 'holz' });
     f.cone(0.2, 0.5, 0, 0.5, 0, C.holz, { stuff: 'stoff' }, 11);
-    times(8, (i) => f.ball(0.03, Math.cos(i * 2.2) * (0.17 - i * 0.017), 0.55 + i * 0.05, Math.sin(i * 2.2) * (0.17 - i * 0.017), [WARE.band, C.birne, WARE.papier][i % 3]!, i % 3 === 1 ? { glow: 3 } : {}, 6));
+    times(8, (i) => f.ball(0.03, Math.cos(i * 2.2) * (0.17 - i * 0.017), 0.55 + i * 0.05, Math.sin(i * 2.2) * (0.17 - i * 0.017), [WARE.band, C.birne, WARE.papier][i % 3]!, i % 3 === 1 ? { glow: 3, stuff: 'birne' } : {}, 6));
   });
   // Obere Türhälfte, nach innen aufgeschlagen
   f.box(0.05, 0.9, 0.81, DOOR[0] + 0.1, 1.09, Z - 0.545, C.eisen, { ry: 0.1 });

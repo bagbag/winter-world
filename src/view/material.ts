@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
-import { FRAG_STUFF, NORMAL_STUFF } from './surface.ts';
+import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
 import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
 
 // Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
@@ -138,16 +138,16 @@ export type PaintOpts = {
   normal?: string;
   /** Wandfuß verschatten; nur für Dinge, die auf dem Gelände stehen */
   foot?: boolean;
-  /** Geht umher und nimmt das Raumlicht dort an, wo es gerade ist */
+  /** Trägt keine Raumnummer und nimmt das Raumlicht dort an, wo es gerade ist */
   roam?: boolean;
 };
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
-  const aux = !o.map && !o.vertex;
+  const aux = !o.map && !o.vertex, room = aux || !!o.roam;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, aux ? INTERIOR_U : null);
+    Object.assign(s.uniforms, U, room ? INTERIOR_U : null);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
@@ -169,7 +169,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? INTERIOR_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
@@ -177,7 +177,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         `#include <color_fragment>
         vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
         float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
-        ${aux ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
+        ${room ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
         // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
         if (abs(vAbove) > 0.15) peep(vWp);
         ${o.frag ?? ''}
@@ -197,23 +197,23 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        ${aux ? `if (roomIn > 0.0) {
+        ${room ? `if (roomIn > 0.0) {
           // Mit der Normale samt Relief: Erst das Streiflicht der Kerzen macht Fugen und Maserung sichtbar.
-          vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), gloss + 0.12); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn; }
+          vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), ${aux ? 'gloss + 0.12' : '0.12'}); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn; }
         if (roomIn < 1.0)` : ''}
-        totalEmissiveRadiance += ${aux ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0)${aux ? '*(1.0-roomIn)' : ''};
+        totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
         ${
           aux
             ? `{ float g = vAux.y; int qi = int(vAux.z+0.5);
-          float on = g < 0.0 ? 1.0 : roomIn > 0.5 ? roomLamp : uPower[qi < ${QUARTERS.length} ? qi : 0] * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
+          float on = g < 0.0 ? 1.0 : roomIn > 0.5 ? (vAux.w > ${STUFF.birne}.0 - 0.5 ? roomBulb : roomLamp) : uPower[qi < ${QUARTERS.length} ? qi : 0] * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
           totalEmissiveRadiance += diffuseColor.rgb * abs(g) * on; }`
             : ''
         }`,
       )
       // Vom Himmel kommt drinnen nur an, was die Fenster hereinlassen; die Sonne selbst regelt ihr Schatten.
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${aux ? 'reflectedLight.indirectDiffuse *= 1.0-roomIn; reflectedLight.indirectSpecular *= 1.0-roomIn;' : ''}`)
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${aux ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn*0.85)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.indirectDiffuse *= 1.0-roomIn; reflectedLight.indirectSpecular *= 1.0-roomIn;' : ''}`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn*0.85)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
   m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot, o.roam]);
   return m;
