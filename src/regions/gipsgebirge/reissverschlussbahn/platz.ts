@@ -12,7 +12,7 @@ const VORN: Platz = { abteil: 0, at: [0.34, STEIG + 1.27, 0.5], ry: 0 }, HINTEN:
 const VORAUS = 7, ZURUECK = -20;
 const LOOK = { side: 2.4, up: 0.6, down: 0.6 } as const;
 /** Oben öffnet sich der Blick: Auf diesem Stück der Fahrt wandert er von den Zähnen hinaus zur Stadt. Dabei tritt man hinter Haken an die offene Seite, sonst stünde er davor. */
-const WEITE = [0.68, 0.88] as const, STADT = { x: -20, z: -60 } as const, OFFEN = [0.08, -0.5] as const;
+const WEITE = [0.68, 0.88] as const, STADT = { x: -20, z: -60 } as const, OFFEN = [0.1, -0.36] as const;
 /** Ausgestiegen steht man am Fuß der Bahnsteigtreppe und sieht zur Station zurück. */
 const TREPPE = {
   tal: { x: 45.6, y: 8.9, z: -156.4, yaw: 1.05, pitch: 0.1, dist: 7 },

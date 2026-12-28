@@ -7,7 +7,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **Ziel:** Kindern macht sie Spaß, und sie ist aus jeder Entfernung schön. Fertig ist sie, wenn alles hier erledigt, unabhängig geprüft und auf der [Webseite](https://bagbag.github.io/winter-world/) ist.
 
 **Film** ([Drehbücher](film/uebersicht.md))
-- Folge 1 „Die Nacht, in der der Zug wartete“: alle sieben Kapitel sind gebaut. Unabhängig geprüft sind 1, 2 und 5; es fehlen die Nachprüfung von 2 und 5 und die Prüfung von 3, 4, 6 und 7 (Augen eines vierjährigen Kindes). Noch nicht gebaut: Figur antippen, sie winkt; Maus und Katze zur Guten Nacht (7.6a).
+- Folge 1 „Die Nacht, in der der Zug wartete“: alle sieben Kapitel sind gebaut und online. Die unabhängige Prüfung verlangt Nacharbeit, vor allem an der Auflösung: Päckchen vor der Tür (7.4), Herr Eilig strahlt am Fenster (7.5), warum der Zug wartet (6.2, 6.3a), „Geschafft!“ mit Gesicht (6.4), Schlaf und Abfahrt in einem Bild (4.3), Zug auf dem Zettel (3.1), Perlen zählen mit (4.2a), Aussteigen (7.2), Katze und Maus zur Guten Nacht (7.6a). Danach noch einmal prüfen.
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
 - Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
 - Folgen 2 „Hatschi!“, 3 „Der Hügel macht Mäh“, 4 „Der Papierflieger“, 5 „Stopp!“: Drehbücher stehen und sind zweimal geprüft. Je Folge zuerst das schwerste Bild als Probe (Tuch an der Katzennase am Südrand; Auge und Maul des Riesenschafs; Flug auf Herrn Eiligs Hut; Teddy auf Mandels Schoß und Funzels Gesicht), dann bauen in der Reihenfolge 3, 4, 5, 2.
@@ -16,14 +16,13 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **Mitmachen**
 - Mitfahren: Reißverschlussbahn, Heißluftballon und Gondel sind gebaut, Abnahme der Bildfolgen steht aus. Autos und Karussell bewusst weggelassen.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
-- Besondere Momente kommen von selbst, im Mittel alle drei Minuten. Es fehlen eigene Klänge für die vier Schauspiele am Tag (Mütze, Schneeball, Seifenblase, Papierflieger) und die Pfote.
+- Den vier Tagesmomenten (Ballonmütze, Schneeball, Seifenblase, Papierflieger) und der winkenden Pfote fehlt noch ein Klang.
 
 **Welt**
 - Harzmeer: Bäcker Krume wartet noch nicht auf den Mehlkahn. Die Sackrutsche am Mehlsteg reicht nicht bis zum Kahn, dort ist es zu flach. Daumenabdruck, Brunnen und See könnten weicheres Wasser bekommen.
 - Tunnel: Schmuck der Salzportale, dreieckiges Schattenmuster, zwei Straßenbuckel.
-- Milchiger Schleier auf Ost- und Westseite des Tisches am Tag.
 - Vorläufig: Bei Sturm steigen die Kinder aus dem Klebebandrad, es dreht sich leer weiter. Bewegte Dreiecke der Bauplätze liegen knapp unter der Grenze (113.744 von 114.000). Den Weltwechsel dort bei ruhigem Rechner messen.
-- Geschenkefabrik, fünf Bauten an den Landstraßen, Besuche und Tagespläne, Schneemann und Vogelschwarm.
+- Stempelstelle, der letzte Bau an den Landstraßen.
 - Wollweiden: mittlere Entfernung. Vom Leben am Hohen Hügel fehlen noch das Gähnen am Abend, das alle ansteckt, und Krümel, der ausreißt und auf einen Tipp zurückläuft.
 - Klemmenau: Bildzeit mit den neuen Funken messen, Katzenuhr bei ruhiger Bewegung ansehen.
 - Neben der Kirche stehen zwei Laternen dicht beieinander.

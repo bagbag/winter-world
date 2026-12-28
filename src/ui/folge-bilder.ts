@@ -54,6 +54,10 @@ export const KAPITELBILDER: Record<FolgeBild, string> = {
     <path d="M24 38c5-8 43-8 48 0 3 10-14 24-24 24S21 48 24 38z" fill="#e58a86" ${O}/><path d="M48 62v12M48 74c-5 10-20 10-25 2M48 74c5 10 20 10 25 2" ${N} ${O}/>
     <path d="M18 66L-2 60M18 74l-20 3M78 66l20-6M78 74l20 3" ${N} stroke="#23201b" stroke-width="2.500" stroke-linecap="round"/>
     <path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#24487f" stroke-width="7" stroke-linecap="round"/><path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#fffdf4" stroke-width="3.500" stroke-linecap="round"/>`),
+  // Unter dem gestreiften Tuch guckt jemand hervor.
+  zelt: feld('#7a5a3a', `<path d="M0 80h96v16H0z" fill="#d9d1bd" ${O}/><circle cx="33" cy="52" r="13" fill="#a18a74" ${O}/><circle cx="33" cy="52" r="7" fill="#dca79a"/><circle cx="63" cy="52" r="13" fill="#a18a74" ${O}/><circle cx="63" cy="52" r="7" fill="#dca79a"/>
+    <path d="M48 6C36 30 14 48 5 82h86C82 48 60 30 48 6z" fill="#f6f1e4" ${O}/><path d="M36 24h24M31 33h34M13 66h70M10 74h76" ${N} stroke="#2f62a8" stroke-width="5"/>
+    <path d="M26 84c0-17 10-26 22-26s22 9 22 26z" fill="#a18a74" ${O}/><circle cx="39" cy="71" r="3.500" fill="#23201b"/><circle cx="57" cy="71" r="3.500" fill="#23201b"/><circle cx="48" cy="77" r="4" fill="#e58a86" ${O}/><path d="M36 79l-15-3M36 82l-14 2M60 79l15-3M60 82l14 2" ${N} stroke="#23201b" stroke-width="2"/>`),
   fenster: feld('#17233f', `<path d="M14 14h68v66H14z" fill="#ffc765" ${O}/><path d="M48 14v36M14 40h68" ${N} stroke="#2f5d46" stroke-width="5"/>
     <path d="M26 66V51h13v6h17a7 7 0 0 1 7 7v2z" fill="#c43a31" ${O}/><path d="M53 57v-8" ${N} ${O}/><circle cx="34" cy="68" r="5" fill="#23201b"/><circle cx="53" cy="68" r="5" fill="#23201b"/><path d="M18 74h60" ${N} stroke="#23201b" stroke-width="3"/>
     <path d="M14 14h68v66H14z" ${N} stroke="#2f5d46" stroke-width="7"/><path d="M8 80h80v8H8z" fill="#fffdf4" ${O}/><path d="M6 6h84v9H6z" fill="#fffdf4" ${O}/>`),

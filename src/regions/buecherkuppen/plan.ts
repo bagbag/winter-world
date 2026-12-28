@@ -6,6 +6,7 @@ import { plan as druckerei } from './druckerei/plan.ts';
 import { punkt } from './ort.ts';
 import { plan as papiermuehle } from './papiermuehle/plan.ts';
 import { STAND } from './papiermuehle/masse.ts';
+import { plan as stempelstelle } from './stempelstelle/plan.ts';
 import { plots } from './plots.ts';
 
 /** Vier kleine Häuser an der Gasse zwischen Kreuzung und Gleis, die Türen nach Süden */
@@ -41,5 +42,5 @@ export const plan: RegionPlan = {
       { a: 'tür:randnotiz', b: 'gasse1' }, { a: 'tür:bogen', b: 'gasse2' }, { a: 'tür:satzspiegel', b: 'gasse3' }, { a: 'tür:zeilenend', b: 'gasse4' },
     ],
   },
-  districts: { 'buecherkuppen/aufklappbuch': aufklappbuch, 'buecherkuppen/buchstabenweide': buchstabenweide, 'buecherkuppen/papiermuehle': papiermuehle, 'buecherkuppen/druckerei': druckerei, 'buecherkuppen/bibliothek': bibliothek },
+  districts: { 'buecherkuppen/aufklappbuch': aufklappbuch, 'buecherkuppen/buchstabenweide': buchstabenweide, 'buecherkuppen/papiermuehle': papiermuehle, 'buecherkuppen/druckerei': druckerei, 'buecherkuppen/bibliothek': bibliothek, 'buecherkuppen/stempelstelle': stempelstelle },
 };

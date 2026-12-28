@@ -9,7 +9,7 @@ import { anglerboot, eisboot } from './arbeitsboote.ts';
 import { bargeHull, flourBarge, nutshell, nutshellCrate, nutshellHull, type BoatState } from './boats.ts';
 import { FLOTTE, mehlLadung } from './flotte.ts';
 import { bridgeEnd, bridgeLink, bridgePier } from './bridge.ts';
-import { imFilm, wippt } from './fahrplan.ts';
+import { imFilm, kippt, wippt } from './fahrplan.ts';
 import { fische } from './fische.ts';
 import { scene as hafen } from './hafen/build.ts';
 import { scene as kante } from './kante/build.ts';
@@ -47,13 +47,13 @@ export const scene: RegionScene = {
     const fliegen = moewen(site), springen = fische(site);
     let puff = 0, abend = 0;
     return {
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         abend = dusk(w);
         const wind = w.weather.wind;
         FLOTTE.forEach(({ linie, halb }, i) => {
           const f = linie.wo(w), { group } = boote[i]!, s = Math.sin(f.ry), c = Math.cos(f.ry), schwer = i === 1 ? 0.4 : 1;
           group.position.set(f.x, wippt(w.time, wind), f.z);
-          group.rotation.set(Math.sin(w.time * 0.7 + i) * 0.012 * schwer * (1 + 2 * wind) - 0.004 * schwer * f.tempo, f.ry, (Math.sin(w.time * 0.53 + i) * 0.02 * (1 + 2 * wind) + f.bogen * f.tempo * 0.12) * schwer);
+          group.rotation.set(Math.sin(w.time * 0.7 + i) * 0.012 * schwer * (1 + 2 * wind) - 0.004 * schwer * f.tempo, f.ry, (Math.sin(w.time * 0.53 + i) * 0.02 * (1 + 2 * wind) + f.bogen * f.tempo * 0.12) * schwer + (i ? 0 : kippt(w, eye.calm)));
           const rudder = clamp(-f.bogen * 4, -0.5, 0.5);
           if (i === 0) nussschale.pose({ rudder, load: 0, kiste: imFilm(w) });
           else if (i === 1) mehlkahn.pose({ rudder, load: mehlLadung(w.hour) });

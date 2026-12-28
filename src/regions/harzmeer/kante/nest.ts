@@ -12,7 +12,7 @@ const FELL = 0xa18a74, BAUCH = 0xd9c8b0, ROSA = 0xdca79a, WEISS = 0xcfcabf;
 
 export const raum: InteriorPlan = {
   at: NEST, q: -1, box: { x0: X0, x1: X1, y0: -1.3, y1: TOP, z0: BACK, z1: FRONT + 0.5 },
-  lights: [{ kind: 'fenster', at: [0, 1.2, FRONT + 0.4], size: [9, 3], ry: Math.PI, power: 0.3 }, { kind: 'lampe', at: [2.9, 2.42, 1.5], power: 2, color: WARM }, { kind: 'lampe', at: [-3.6, 2.5, 1.5], power: 2.2, color: WARM }],
+  lights: [{ kind: 'fenster', at: [0, 1.2, FRONT + 0.4], size: [9, 3], ry: Math.PI, power: 0.3 }, { kind: 'lampe', at: [2.9, 2.42, 1.5], power: 2, color: WARM }, { kind: 'lampe', at: [-3.6, 2.5, 1.5], power: 2.2, color: WARM }, { kind: 'lampe', at: [0.6, 2.5, -2.3], power: 1.1, color: 0xffe6c8, on: () => 1 }],
 };
 /** Höhle, Polster und Lämpchen */
 export const höhle: Draw = (g) => {

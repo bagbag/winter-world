@@ -59,6 +59,12 @@ export class Picker {
       const cars = port.cars(id), own = bodyKey(this.shown.world, id);
       yield { ref: id, at: port.spot(id)!, size: cars.length ? 3 : 2.2, own };
       for (const at of cars) yield { ref: id, at, size: 3, own };
+      // Die Hülle ist groß und hängt hoch über dem Korb; getippt wird auf beides.
+      if (id === 'fahrzeug:ballon') {
+        const { x, y, z } = port.spot(id)!;
+        yield { ref: id, at: { x, y: y + 2.9, z }, size: 5.2, own };
+        yield { ref: id, at: { x, y: y - 3, z }, size: 2.2, own };
+      }
     }
   }
   /** `leute`: nur wer lebt. Ein Haus oder Baum daneben fängt den Tipp dann nicht ab. */

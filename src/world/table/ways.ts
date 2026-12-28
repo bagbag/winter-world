@@ -13,7 +13,7 @@ const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y:
 export const pads: readonly Pad[] = [
   pad('streichholzwald', -155.2, -12, 4.6, 5.6, 3.2, 4), pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
   pad('buecherkuppen', -194, -164.5, 13, 7, 1.5, 5),
-  pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', -8, -117.2, 11.5, 5.2, 2.9, 5), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
+  pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('buecherkuppen', -207, -90.5, 7, 6.5, 0.4, 4), pad('gipsgebirge', -8, -117.2, 11.5, 5.2, 2.9, 5), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
   // Ebener Gipfel unter der Salzlampe: Ihr Holzfuß steht frei, kein Grat schneidet ihn.
   pad('gipsgebirge', 86, -206, 7.5, 6.5, 40, 5),
   pad('gipsgebirge', 31.5, -157, 5.5, 5.5, 8, 5), pad('gipsgebirge', 1.2, -193.1, 7.8, 5.9, 38.8, 5), pad('gipsgebirge', 150, -171.5, 6.5, 7, 9, 5),

@@ -93,6 +93,7 @@ Terrassen aus liegenden Büchern, bis 30 hoch, die Buchrücken sind die Felswän
 - **Bibliothek Stille Auflage**: aufgeschlagenes Buch als Dach.
 - **Aufgeschlagenes Buch**: Kinder hüpfen nachmittags die Zeilen entlang, am Ende klappt ein Schiff, eine Burg oder ein Drache auf. Abends wird unter der Leselampe vorgelesen.
 - **Buchstabenweide**: Setzer Blocksatz hütet eine Herde Holzbuchstaben, der Setzkasten ist ihr Stall. Nachts liegt das Z und ist ein N.
+- **Stempelstelle**: Amt in einem großen Datumstempel an der Landstraße. Beamter Frist stempelt alles, was nicht rechtzeitig weggeht, Frau Antrag wartet mit Nummer drei. Der große Handstempel hängt an einer Kugelschreiberfeder und druckt jedes Mal etwas anderes.
 - **Buchtunnel**: Der Zug fährt durch ein ausgehöhltes Buch.
 - **Pointe:** Auf den Buchrücken stehen Titel wie „Bäume leicht gemacht“ und „Geduld, Band 2 von 1“.
 

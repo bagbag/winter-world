@@ -161,7 +161,7 @@ export interface WorldPort {
 /* ------------------------------------------------ Kamera, Film, Auswahl */
 /* -------------------------------------------------- Der Film in Kapiteln */
 /** Bild, an dem ein Kind sein Kapitel erkennt */
-export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase'
+export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase' | 'zelt'
   | 'zeichnung' | 'hut' | 'leuchtturm' | 'lampe';
 /** `id` gilt über alle Folgen hinweg: „eilig/1“ */
 export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };

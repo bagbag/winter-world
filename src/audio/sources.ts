@@ -7,6 +7,7 @@ import type { World } from '../sim/world.ts';
 import { HALF_X, LAKE, RUIN, TREE, crossingDefs, heightAt, houses, river, stalls, trafos } from '../world/layout.ts';
 import { inSpan } from '../world/table/network.ts';
 import type { SoundSource } from './kinds.ts';
+import { schauspiele } from './schauspiele.ts';
 
 const o = pose();
 /** 0…1 aus der Zahl sichtbarer Leute im Umkreis. Teurer Blick über alle, darum höchstens zweimal je Sekunde. */
@@ -107,6 +108,7 @@ export function townSources(w: World): SoundSource[] {
       if (a) [out.x, out.y, out.z] = AUFTRITTE[a.was].kopf(a.t);
     } },
   );
+  add(...schauspiele);
   // Der Fluss ist lang: Er klingt an drei Stellen
   [0.12, 0.5, 0.88].forEach((u, i) => {
     river.at(river.len * u, o);

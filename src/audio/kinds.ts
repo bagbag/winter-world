@@ -3,6 +3,7 @@ import type { World } from '../sim/world.ts';
 import { persona, type Mood } from './dsp.ts';
 import type { Spot } from './hearing.ts';
 import { Loop, type Strip } from './kit.ts';
+import { SCHAUSPIELE } from './schauspiele.ts';
 import type { TakeName } from './takes.ts';
 import { AUFTRITTE } from '../regions/klemmenau/katzenwarte/auftritte.ts';
 import { BESUCH, SCHRITT } from '../regions/klemmenau/katzenwarte/haltungen.ts';
@@ -297,12 +298,19 @@ const cat: Kind = (s) => {
 /** Unterwegs auf dem Rahmen: weiche, schwere Tritte und ein tiefes Schnurren, das beim Stehenbleiben wächst */
 const stroll: Kind = (s) => {
   const purr = new Loop(s, 'schnurren');
-  let step = -1;
+  let step = -1, höhe = Infinity, sinkt = false;
   return (f) => {
     const a = f.w.events.auftritt, { haltung, weg } = a ? AUFTRITTE[a.was].stand(a.t) : { haltung: null, weg: 0 };
     const now = Math.floor(weg / SCHRITT);
     if (step >= 0 && now > step) s.hit('wumms', f.now + 0.03, 0.16 + (now % 2) * 0.04, 0.5 + (now % 3) * 0.03, { type: 'lowpass', frequency: 420 });
     step = a ? now : -1;
+    // Die Pfote vorn am Rahmen tastet: ein weicher Tapser, sooft sie auf dem Holz ankommt.
+    if (a?.was === 'pfote' && haltung) {
+      const y = haltung.pl[1];
+      if (sinkt && y >= höhe && a.t > 2 && a.t < 21) s.hit('wumms', f.now + 0.01, 0.32, 0.78, { type: 'lowpass', frequency: 600 });
+      sinkt = y < höhe;
+      höhe = y;
+    }
     purr.set(f.now, haltung ? 0.75 + 0.5 * (1 - haltung.sonst[2]) : 0, 0.8, 0.8);
   };
 };
@@ -447,6 +455,7 @@ export const KINDS: Record<string, Kind> = {
   wald: forest, schlitten: sleigh, katze: cat, katzengang: stroll, wal: whale,
   meer: sea, möwen: gulls, schafe: sheep, hund: dog, windmühle: mill, baustelle: building, boot: boat, nebelhorn: foghorn,
   spinnrad: spinning, webstuhl: bed('webstuhl', 0.4), sägewerk: bed('gattersäge', 0.36), druckerei: bed('tiegel', 0.45), schmiede: seldom('schmieden', 0.3, [6, 14]), glashütte: bed('glasofen', 0.4), wassermühle: bed('mahlwerk', 0.42),
+  ...SCHAUSPIELE,
 };
 export function checkKinds(list: readonly SoundSource[]): void {
   for (const s of list) if (!KINDS[s.kind]) throw new Error(`Klangquelle „${s.id}“: unbekannte Art „${s.kind}“`);

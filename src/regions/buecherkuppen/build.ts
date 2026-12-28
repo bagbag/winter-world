@@ -12,6 +12,7 @@ import { scene as buchstabenweide } from './buchstabenweide/build.ts';
 import { scene as druckerei } from './druckerei/build.ts';
 import { scene as papiermuehle } from './papiermuehle/build.ts';
 import { titel } from './schrift.ts';
+import { scene as stempelstelle } from './stempelstelle/build.ts';
 
 /** Titel auf den Schildern der großen Stapel. Die Bücher selbst zeichnet `buildBooks` in view/table/bodies.ts, das Schild ist dort 0,42 breit und 0,34 hoch. */
 const stapelTitel: Draw = (g) => books.forEach((b, i) => {
@@ -76,5 +77,5 @@ export const scene: RegionScene = {
       },
     };
   },
-  districts: { 'buecherkuppen/aufklappbuch': aufklappbuch, 'buecherkuppen/buchstabenweide': buchstabenweide, 'buecherkuppen/papiermuehle': papiermuehle, 'buecherkuppen/druckerei': druckerei, 'buecherkuppen/bibliothek': bibliothek },
+  districts: { 'buecherkuppen/aufklappbuch': aufklappbuch, 'buecherkuppen/buchstabenweide': buchstabenweide, 'buecherkuppen/papiermuehle': papiermuehle, 'buecherkuppen/druckerei': druckerei, 'buecherkuppen/bibliothek': bibliothek, 'buecherkuppen/stempelstelle': stempelstelle },
 };

@@ -1,7 +1,7 @@
 import type { Texte } from '../../../sprache/index.ts';
 
 export default {
-  'Hier lernen kleine Bäume das Stillstehen. Die meisten können es schon.': 'Little trees come here to learn standing still. Most of them can already do it.',
+  'Hier lernen kleine Bäume das Stillstehen. Die meisten können es schon.': 'Little trees come here to learn how to stand still. Most of them already can.',
   'Heute: Stillstehen\nTanne: 1, Fichte: 1\nChristbaum: entschuldigt\nHausaufgabe: leuchten': 'Today: standing still\nFir: A, Spruce: A\nChristmas tree: excused\nHomework: glow',
 
   'Schulglocke': 'School bell',

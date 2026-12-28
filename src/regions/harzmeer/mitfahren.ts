@@ -5,7 +5,7 @@ import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
 import { gleite, setze, type Lage } from '../gleiten.ts';
 import type { Linie } from './linie.ts';
-import { ABFAHRTEN, LIEGT, fahrt, imBoot, imFilm, liegt, stand, type Halt, type Platz } from './fahrplan.ts';
+import { ABFAHRTEN, LIEGT, fahrt, imBoot, imFilm, imRumpf, liegt, stand, type Halt, type Platz } from './fahrplan.ts';
 
 /** Bänke der Nussschale, Sitzhöhe schon abgezogen. Swantje steht hinten links am Ruder, neben dem Segel. */
 export const RUDER: Platz = { at: [-0.62, 0.16, -1.45], ry: 0 }, BUG: Platz = { at: [0.35, 0.16, 1.7], ry: 0 };
@@ -28,10 +28,10 @@ export const KISTE = 0.35;
 /** Im Film steht Swantje auf der Kiste. Wer links oder vorn säße und sie verdeckte, wartet am Kai. */
 const imFilmBoot: typeof imBoot = (w, platz) => {
   if (imFilm(w)) {
-    if (platz === RUDER) return imBoot(w, { at: [platz.at[0], platz.at[1] + KISTE, platz.at[2]], ry: platz.ry });
+    if (platz === RUDER) return imRumpf(w, { at: [platz.at[0], platz.at[1] + KISTE, platz.at[2]], ry: platz.ry });
     if (platz === BANK.links || platz === BANK.vorn) return { ...amSteg('hafen', platz === BANK.links ? -1.3 : 1.5), ry: 0 };
   }
-  return imBoot(w, platz);
+  return imRumpf(w, platz);
 };
 
 export const eingesetzt = (p: Person): boolean => p.alpha < 0.1;

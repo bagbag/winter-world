@@ -1,5 +1,5 @@
 import type { XZ } from '../../core/path.ts';
-import { linie, teil } from './linie.ts';
+import { linie, teil, type Platz } from './linie.ts';
 
 /** Die Fähre: ein Umlauf über Leuchtturminsel und Vorläufig, zurück durch den weiten Westen. */
 export type Halt = 'hafen' | 'insel' | 'vorlaeufig';
@@ -46,6 +46,20 @@ export const FAEHRE = linie<Halt>({
   ],
 });
 export const { stand, fahrt, imBoot, umlauf: UMLAUF } = FAEHRE;
+const böen = new WeakMap<object, number>();
+/** Eine Böe trifft ab `w.time` die Nussschale: Sie schaukelt gut fünf Sekunden wild und schwingt dann aus. */
+export function böe(w: { readonly time: number }): void { böen.set(w, w.time); }
+/** Wie weit der Rumpf durch die Böe gerade kippt, um die Achse Heck–Bug. `ruhig`: nur ein Drittel */
+export function kippt(w: { readonly time: number }, ruhig = false): number {
+  const t = w.time - (böen.get(w) ?? Infinity);
+  if (!(t > 0 && t < 11)) return 0;
+  return (ruhig ? 1 / 3 : 1) * 0.2 * (t < 5 ? 1 - 0.06 * t : 0.7 * Math.exp((5 - t) / 1.1)) * Math.sin((t * 2 * Math.PI) / 1.25);
+}
+/** Wie `imBoot`, kippt aber in der Böe mit: für alles, was am Rumpf hängt. Eine Kamera an Bord nimmt besser `imBoot`. */
+export function imRumpf(w: Parameters<typeof imBoot>[0], { at: [u, y, v], ry }: Platz, ruhig = false): ReturnType<typeof imBoot> {
+  const k = kippt(w, ruhig), c = Math.cos(k), s = Math.sin(k);
+  return imBoot(w, { at: [u * c - y * s, u * s + y * c, v], ry });
+}
 /** Nächster Halt der Uhr nach, solange sie dort noch liegt, sonst null */
 export const liegt = (hour: number): Halt | null => stand(hour).halt;
 export { wippt, type Platz } from './linie.ts';

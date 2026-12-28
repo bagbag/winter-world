@@ -4,6 +4,7 @@ import { sound as bibliothek } from './bibliothek/sound.ts';
 import { sound as buchstabenweide } from './buchstabenweide/sound.ts';
 import { sound as druckerei } from './druckerei/sound.ts';
 import { sound as papiermuehle } from './papiermuehle/sound.ts';
+import { sound as stempelstelle } from './stempelstelle/sound.ts';
 
 export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
   'buecherkuppen/aufklappbuch': aufklappbuch,
@@ -11,4 +12,5 @@ export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
   'buecherkuppen/buchstabenweide': buchstabenweide,
   'buecherkuppen/druckerei': druckerei,
   'buecherkuppen/papiermuehle': papiermuehle,
+  'buecherkuppen/stempelstelle': stempelstelle,
 };

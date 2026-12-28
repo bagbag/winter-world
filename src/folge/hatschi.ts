@@ -1,12 +1,14 @@
 import type * as THREE from 'three';
 import { lerp, smooth } from '../core/math.ts';
-import { filmfahrt, imBoot } from '../regions/harzmeer/fahrplan.ts';
+import { böe, filmfahrt, imBoot, imRumpf } from '../regions/harzmeer/fahrplan.ts';
 import { KISTE, RUDER, anBord } from '../regions/harzmeer/mitfahren.ts';
+import { NEST } from '../regions/harzmeer/kante/masse.ts';
+import { tuchAmNest, type Maustun } from '../regions/harzmeer/kante/mausfilm.ts';
 import { platschen } from '../regions/harzmeer/platsch.ts';
 import { SÜDRAND, type Katzentun } from '../regions/klemmenau/katzenwarte/schnupfen.ts';
 import type { Blick } from '../regions/shots.ts';
 import type { Hold, Pose } from '../sim/people.ts';
-import type { Halt } from '../sim/regie.ts';
+import { gerade, type Halt } from '../sim/regie.ts';
 import type { World } from '../sim/world.ts';
 import { SEA } from '../world/table/shapes.ts';
 import type { Figur, Folge, Kapitel } from './typen.ts';
@@ -51,7 +53,7 @@ const swantje = (w: World) => w.people.list.find((p) => p.name === 'Fährfrau Sw
 function swantjeTut(w: World, pose: Pose, hold: Hold = '', ry = 0): void {
   const p = swantje(w);
   p.day = null;
-  w.people.übernimm(p, anBord(w.people, p, { at: [RUDER.at[0], RUDER.at[1] + KISTE, RUDER.at[2]], ry }, pose, () => false, imBoot));
+  w.people.übernimm(p, anBord(w.people, p, { at: [RUDER.at[0], RUDER.at[1] + KISTE, RUDER.at[2]], ry }, pose, () => false, imRumpf));
   p.hold = hold;
 }
 const swantjeGanz = (w: World): Figur => { const { x, y, z, heading } = swantje(w); return { x, y, z, hoch: 1.4, heading }; };
@@ -86,4 +88,41 @@ const haaa: Kapitel = {
   ],
 };
 
-export const hatschi: Folge = { id: 'hatschi', titel: 'Hatschi!', bild: 'nase', kapitel: [haaa] };
+/* ------------------------------------------------------ Tuch und Maus */
+const boot = (w: World) => imBoot(w, { at: [0, 0, 0], ry: 0 });
+const maus = (name: string, haltung: Maustun, mehr: Partial<Halt> = {}): Halt => ({ name, ort: tuchAmNest, haltung, ...mehr });
+/** Aus dem Nest unter dem Dach hervor, hoch über das Wasser und von oben an den Mast */
+const HIN: Halt = { name: 'segel', ort: boot, haltung: 'segel', dauer: 6.5, unterwegs: 'zum Segel', bahn: (u, von, nach) => {
+  const e = sanft(u), g = gerade(e, von, nach);
+  return { ...g, x: g.x + 2.5 * Math.sin(Math.PI * e), y: g.y + 7 * Math.sin(Math.PI * Math.max(0, e - 0.06) / 0.94) };
+} };
+const TUCH_AB_NEST: readonly Halt[] = [{ name: 'decke', ort: tuchAmNest, haltung: 'Decke' }, { name: 'pfoten', ort: tuchAmNest, haltung: 'in den Pfoten' }, HIN];
+const MAUS: Figur = { x: NEST[0] - 1.6, y: NEST[1] + 0.2, z: NEST[2] + 0.6, hoch: 3 };
+
+/* -------------------------------------------------------- Kapitel 2 */
+const MAUS_2: readonly Halt[] = [
+  maus('schläft', 'schläft'),
+  // Erst nach der Blende bläht der Wind das Tuch.
+  maus('träumt', 'schläft', { bleibt: 1.5 }), maus('geweckt', 'geweckt'),
+  maus('grübelt', 'schaut', { bleibt: 3.6 }), maus('weiß es', 'horcht'),
+  maus('nickt', 'nickt', { bleibt: 1.4 }), maus('gibt', 'hält das Tuch', { bleibt: 1.5, beginn: (w) => w.regie.stelle('tuch', 'pfoten') }), maus('schaut nach', 'schaut', { beginn: (w) => w.regie.los('tuch', 'segel') }),
+];
+const werWohntDa: Kapitel = {
+  id: '2', titel: 'Wer wohnt da?', bild: 'zelt', einstieg: 'Die Katze hat Schnupfen.', lage: klar(15.1, VORLAUF), vorlauf: VORLAUF,
+  aufstellung: (w) => {
+    w.regie.bewege('katze', [{ name: 'luft', ort: () => SÜDRAND, haltung: 'holt Luft', bleibt: 2.7 }, { name: 'niest', ort: () => SÜDRAND, haltung: 'niest' }]);
+    w.regie.bewege('nachbarin', MAUS_2);
+    w.regie.bewege('tuch', TUCH_AB_NEST);
+    filmfahrt(w, 'hin');
+    swantjeTut(w, 'arbeit');
+  },
+  einstellungen: [
+    { id: '2.1', dauer: 8, blick: blick([[X + 13, 25, 270], [X - 16, 5, 150]], undefined, [[X + 7, 28, 280], [X - 10, 5, 150]]), text: 'Haaa … hatschi! Der Nieser saust davon.' },
+    { id: '2.2', dauer: 7, davor: 'blende', beginn: (w) => { böe(w); swantjeTut(w, 'festhalten'); }, blick: mitBoot([-1.5, 1.9, 3.4], [-0.3, 1.35, -1.6], [[-1.4, 2.1, 4.6], [-0.55, 1.35, -1.5]]), figur: swantjeGanz, text: 'Über das Meer! Halt dich fest, Swantje!' },
+    { id: '2.3', dauer: 8, davor: 'blende', beginn: (w) => w.regie.stelle('nachbarin', 'träumt'), blick: blick([[56.4, -3.1, 84.6], [58.7, -3.7, 75]], undefined, [[55.6, -2.8, 87.5], [57.9, -3.7, 75]]), figur: () => MAUS, text: 'Oh, da wohnt jemand. Es ist die Maus!' },
+    { id: '2.4', dauer: 9, beginn: (w) => w.regie.stelle('nachbarin', 'grübelt'), blick: blick([[56.2, -3.1, 81.4], [58.7, -3.4, 75]], undefined, [[55.8, -3, 84.6], [58.4, -3.5, 75]]), figur: () => MAUS, text: 'Die Katze braucht ein großes Taschentuch. Siehst du eins?' },
+    { id: '2.5', dauer: 8, beginn: (w) => { filmfahrt(w, 'hin'); w.regie.stelle('nachbarin', 'nickt'); }, blick: { ...blick([[59, -2.1, 71.7], [59.4, -2.9, 80]], undefined, [[59.3, -2, 71.6], [59.35, -3, 80]]), fov: [48, 66] }, text: 'Das bekommt die Katze! Huiii!' },
+  ],
+};
+
+export const hatschi: Folge = { id: 'hatschi', titel: 'Hatschi!', bild: 'nase', kapitel: [haaa, werWohntDa] };

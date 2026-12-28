@@ -399,6 +399,14 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, false, 0.31, 0.7 + cower * 0.14, 0.16, start, 0.6);
       break;
     }
+    case 'festhalten': {
+      stand(o, c, false);
+      const ruck = wave(t, 5.3) * 0.5 + wave(t, 3.1) * 0.5;
+      hand(o, true, 0.1, 1.02, 0.1, smooth(0, 0.2, c.since), 0.8);
+      hand(o, false, 0.24, 0.5, -0.04, 1, 0.4);
+      set(o, { lean: ruck * 0.1, chestRoll: ruck * 0.12, tilt: ruck * 0.1, nod: 0.1, footLX: 0.13, footRX: -0.13, eyes: 1.2, brow: 0.02, open: 0.7, smile: 0.4 });
+      break;
+    }
     case 'nachwink': {
       // Winkt etwas nach, das nicht wiederkommt: erst auf Zehenspitzen, dann sinkt der Arm. Links, denn rechts hängt oft etwas Schweres.
       stand(o, c, false);

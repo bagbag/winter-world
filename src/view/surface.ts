@@ -101,10 +101,11 @@ export const FRAG_STUFF = /* glsl */ `
     } else if (st == ${STUFF.wolle}) {
       // Zwei verschlungene Wellenflächen: Ihre Nulllinien winden sich als Fäden durch den Raum.
       vec3 p = vSp*5.2 + 1.1*sin(vSp.yzx*2.3), q = vSp.zxy*14.0 + 1.3*sin(p);
-      float s = seen(0.5, vDist), fein = seen(0.17, vDist), a = abs(dot(sin(p), cos(p.yzx)))*0.8, b = abs(dot(sin(q), cos(q.yzx)))*0.8;
+      // Schräg gesehen rücken die Fäden enger zusammen, als die Entfernung sagt.
+      float weit = max(vDist, max(length(dFdx(vSp)), length(dFdy(vSp)))/uPx), s = seen(0.5, weit), fein = seen(0.17, weit), a = abs(dot(sin(p), cos(p.yzx)))*0.8, b = abs(dot(sin(q), cos(q.yzx)))*0.8;
       float locke = 1.0-min(a,1.0), faden = 1.0-min(b,1.0);
       c *= 1.0 + (locke-0.62)*0.30*s + (faden-0.62)*0.16*fein;
-      relief = locke*0.036*seen(0.34, vDist) + faden*0.014*fein; rim = 1e3;
+      relief = locke*0.036*seen(0.34, weit) + faden*0.014*fein; rim = 1e3;
     } else {
       float a = vnoise(vSp.xz*0.9), b = vnoise(vSp.xz*4.0);
       c *= mix(vec3(0.94,0.97,1.03), vec3(1.02,1.01,0.98), a); relief = a*0.10*seen(1.5, vDist) + b*0.018*seen(0.4, vDist);

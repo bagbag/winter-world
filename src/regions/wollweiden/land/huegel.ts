@@ -167,16 +167,17 @@ const schlafmütze = (fein: boolean) => (g: Geo): void => {
   if (fein) knit(g, 22, 14, mütze, ringel, 'maschen', { snow: 0.25 });
 };
 /**
- * Die Mütze rutscht, `k` von 0 bis 1: Sie kippt um ihren hinteren Rand, der liegen bleibt, und dehnt sich dabei nach vorn.
- * Aus Größe und Winkel folgt, dass kein Schädel hindurchsticht, hinten keine Luft bleibt und nur das linke Auge verschwindet.
+ * Die Mütze rutscht, `k` von 0 bis 1: Sie kippt um einen Punkt hinter dem linken Ohr und dehnt sich dabei nach vorn.
+ * Punkt, Winkel und Dehnung sind gesucht, nicht geschätzt: Weder Schädel noch Ohr stechen durch, der Zipfel hängt vor der Wolle, die Bommel
+ * liegt nicht tiefer darin als in Ruhe, und nur das linke Auge verschwindet. Wer einen Wert ändert, sieht von vorn und von der Seite nach.
  */
-const RAND = new THREE.Vector3(0.8, 1, -0.62), DEHNT = new THREE.Vector3(1, 1, 1.29), EINS = new THREE.Vector3(1, 1, 1);
+const RAND = new THREE.Vector3(2.79, 1, -1.26), DEHNT = new THREE.Vector3(1, 1.01, 1.18), EINS = new THREE.Vector3(1, 1, 1);
 export function rutscht(mütze: THREE.Object3D, bommel: THREE.Object3D, k: number): void {
-  mütze.rotation.set(0.11 * k, 0.24 * k, -0.62 * k, 'ZXY');
+  mütze.rotation.set(0.28 * k, 0.24 * k, -0.47 * k, 'ZXY');
   mütze.scale.lerpVectors(EINS, DEHNT, Math.min(1, k * 2.2));
   mütze.position.copy(RAND).negate().multiply(mütze.scale).applyEuler(mütze.rotation).add(RAND);
-  // Die Bommel rollt am Zipfel nach vorn, gerade so weit, dass sie am Ohr anliegt und nicht in der Wolle versinkt. Rund bleibt sie auch an der gedehnten Mütze.
-  bommel.position.set(BOMMEL[0], BOMMEL[1], BOMMEL[2] + 0.45 * k);
+  // Rund bleibt die Bommel auch an der gedehnten Mütze.
+  bommel.position.set(...BOMMEL);
   bommel.scale.set(1, 1, 1).divide(mütze.scale);
 }
 const WOLLIG = { snow: 0.2, glow: SCHIMMER, rand: 0.96, neigt: 0.22 } as const;

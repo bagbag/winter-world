@@ -4,7 +4,7 @@ import { read, restore, snapshot } from '../src/sim/save.ts';
 import { anBord, still, wer } from './faehre-welt.ts';
 import { until, world } from './leben-harzmeer-welt.ts';
 
-const { FAEHRE, fahrt, filmDauer, filmfahrt } = await import('../src/regions/harzmeer/fahrplan.ts');
+const { FAEHRE, fahrt, filmDauer, filmfahrt, böe, imBoot, imRumpf, kippt } = await import('../src/regions/harzmeer/fahrplan.ts');
 
 test('Stromausfall und Laden mitten auf dem Meer: Steuerfrau und Fahrgast bleiben im Boot', () => {
   const ab = fahrt(1, 'insel').ab, w = still(ab - 0.7), an = (v: typeof w): void => { for (const n of ['Swantje', 'Flut']) assert.ok(anBord(v, n), `${n}: ${wer(v, n).note}`); };
@@ -35,4 +35,21 @@ test('Filmstrecke: Das Boot fährt vor die Brücke und zurück vors Nest, Swantj
   assert.deepEqual(FAEHRE.wo(ruhig), FAEHRE.stand(ruhig.hour));
   filmfahrt(w, null);
   assert.deepEqual(FAEHRE.wo(w), FAEHRE.stand(w.hour));
+});
+
+test('Böe: Das Boot schaukelt, schwingt aus, und was am Rumpf hängt, kippt mit', () => {
+  const w = { time: 100, hour: 15.3, weather: { wind: 0 } }, mast = { at: [0, 4, 0] as const, ry: 0 };
+  assert.equal(kippt(w), 0);
+  böe(w);
+  let vorn = 0, spät = 0;
+  for (let i = 1; i < 400; i++) {
+    w.time = 100 + i / 30;
+    const k = Math.abs(kippt(w)), a = imBoot(w, mast), b = imRumpf(w, mast);
+    assert.ok(Math.abs(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - 8 * Math.sin(k / 2)) < 1e-6);
+    assert.ok(Math.abs(Math.abs(kippt(w, true)) - k / 3) < 1e-9);
+    if (i < 150) vorn = Math.max(vorn, k);
+    if (i > 270) spät = Math.max(spät, k);
+  }
+  assert.ok(vorn > 0.17 && vorn <= 0.2 && spät < 0.006, `${vorn} ${spät}`);
+  assert.equal(kippt(w), 0);
 });

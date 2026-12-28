@@ -1,5 +1,7 @@
 import { lerp, smooth } from '../../../core/math.ts';
+import type { Anker } from '../../../sim/regie.ts';
 import type { World } from '../../../sim/world.ts';
+import { NEST } from './masse.ts';
 
 /**
  * Was die Maus im Nest tut, wenn ein Film sie braucht (Folge „Hatschi!“). Die Regie führt sie als Ding `nachbarin`, `haltung` ist eines von diesen.
@@ -7,6 +9,11 @@ import type { World } from '../../../sim/world.ts';
  */
 export const MAUSTUN = ['schläft', 'geweckt', 'horcht', 'nickt', 'hält das Tuch', 'friert', 'schaut', 'holt Luft', 'niest'] as const;
 export type Maustun = (typeof MAUSTUN)[number];
+
+/** Vom Nest aus: wo sie die Oberkante des Tuchs hält */
+export const HALT = [-1.15, 1.05, 1.85] as const;
+/** Von dort fliegt es los, gemessen an seiner Mitte. */
+export const tuchAmNest: Anker = () => ({ x: NEST[0] + HALT[0], y: NEST[1] + HALT[1] - 0.7, z: NEST[2] + HALT[2] + 0.3, ry: -0.3 });
 
 export type Maushaltung = {
   /** Kopf über der Schlafhöhe, nach vorn, Nicken, Drehen zum Zuschauer */

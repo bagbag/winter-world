@@ -9,7 +9,7 @@ import { before, place } from '../../place.ts';
 import { WARM } from '../kit.ts';
 import { feldhaus, kapsel } from './haeuser.ts';
 import { BRETTER, CASE, FACE, FLOOR, HOUSE, LAGER, LAGERTÜR, LOCH, NEST, SCHILD, SHELL, STECKER, TAPE, WHEEL } from './masse.ts';
-import { mausImFilm } from './mausfilm.ts';
+import { HALT, mausImFilm } from './mausfilm.ts';
 import { MUND, arme, augenFest, augenOffen, augenZu, ausgebreitet, decke, höhle, kopf, käse, laterne, leib, mund, ohr, pfoten, polster, raum, schwanz, socke } from './nest.ts';
 import { GUSS, KREUZ, amStrahl, guss, hahn, kammer, kammerPlan, kreuz, rad, strahl, tropfen } from './rad.ts';
 import { steg, wandkette } from './steg.ts';
@@ -19,7 +19,7 @@ import { LAGERSCHILDER, hintereingang, lager, lagerPlan, lagertür, stecker, ste
 
 const TROPFEN = 6, UMLAUF = 9;
 /** Vom Nest aus: Nacken der Maus und wo sie die Oberkante des Tuchs hält. Vom Nacken aus: wo die Ohren sitzen */
-const HALS = [-1.55, 0.98, 0.35] as const, HALT = [-1.15, 1.05, 1.85] as const, OHRANSATZ: readonly V3[] = [[-0.2, 0.47, -0.15], [0.57, 0.52, 0.27]];
+const HALS = [-1.55, 0.98, 0.35] as const, OHRANSATZ: readonly V3[] = [[-0.2, 0.47, -0.15], [0.57, 0.52, 0.27]];
 
 /** Die Alte Kante: der Schnitt durch den Tisch zwischen Stadt und Meer, mit denen, die darin wohnen */
 export const scene: Scene = {
@@ -40,7 +40,8 @@ export const scene: Scene = {
     const imNest = site.interior(raum), drin = (draw: Draw): Draw => imNest((g) => g.at(...NEST, 0, () => draw(g)));
     drin(höhle)(site.g);
     laterne(site.g);
-    const front = { seen: before([NEST[0], 0, FACE], 0) };
+    // Bis zur Rückwand: Im Film schaut man auch von drinnen an ihr vorbei aufs Meer.
+    const front = { seen: before([NEST[0], 0, NEST[2] + raum.box.z0], 0) };
     site.near(NEST[0], 75.4, drin(polster), front);
     const teil = (draw: Draw, x: number, y: number, z: number) => { const o = site.part(imNest(draw), front); o.position.set(NEST[0] + x, NEST[1] + y, NEST[2] + z); return o; };
     const rumpf = teil((g) => { leib(g); g.at(0, 0, 0.25, 0, () => schwanz(g)); }, 0, 0, -0.25), zudecke = teil(decke, 0, 0, -0.25), strumpf = teil(socke, 0, 0, -0.1);
