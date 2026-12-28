@@ -116,5 +116,5 @@ test('Halde: große zufällige Netze, geprüft gegen die Dreiecksungleichung', (
 
 test('Die Stadt bleibt stehen, wenn ringsum etwas wächst', () => {
   // Wer die Stadt absichtlich umbaut, trägt hier die neue Summe ein. Sonst ist etwas verrutscht.
-  assert.deepEqual(townSum(), { houses: '48187323', roads: 'eaab35a7', heights: 'b3964b01' });
+  assert.deepEqual(townSum(), { houses: '48187323', roads: 'eaab35a7', heights: '6701a41b' });
 });

@@ -1,0 +1,88 @@
+/** Die Landschaft rund um die Stadt. Steht auch dort, wo noch kein Areal eingeschaltet ist. */
+import * as THREE from 'three';
+import { pose, type XZ } from '../../core/path.ts';
+import { plans } from '../../regions/all-plans.ts';
+import { plots } from '../../regions/all-plots.ts';
+import { bridgeLink, bridgePier } from '../../regions/harzmeer/bridge.ts';
+import { flaschenbuerste, streichholz } from '../../regions/streichholzwald/trees.ts';
+import { WORKSHOP, TOWN_Z, heightAt, quarterOf } from '../../world/layout.ts';
+import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, plantTable, regionAt, REGIONS, ring, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
+import { built, regionHeight, roadsAcross } from '../../world/terrain.ts';
+import { fichte, saeule, tanne } from '../flora/conifers.ts';
+import type { Tree, TreeShape } from '../forest.ts';
+import { Geo } from '../geo.ts';
+import type { Chart, GroundMaps } from '../maps.ts';
+import { layTrack } from '../rolling/trackwork.ts';
+import { buildBooks, buildCottages, buildHalfHill, buildPlaceholders, buildPortals } from './bodies.ts';
+import { buildEdges } from './edges.ts';
+import { buildBench } from './props.ts';
+
+/** Einfache Häuser stehen nur, bis die Areale ihrer Region da sind. */
+const homes = cottages.filter((c) => !plans[c.region]);
+/** Grundstücke mit Areal beleuchten sich selbst. */
+const own = plots.filter((p) => plans[p.id.split('/')[0] as RegionKey]);
+const dark = (x: number, z: number): boolean => own.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 4)) || cottages.some((c) => !homes.includes(c) && Math.hypot(c.x - x, c.z - z) < 4);
+
+const KINDS = ['flaschenbuerste', 'streichholz', 'muetzenholz', 'fichte', 'saeule', 'tanne'] as const;
+export const landShapes: readonly TreeShape[] = [flaschenbuerste, (g, l) => streichholz(g, l), (g, l) => streichholz(g, l, true), fichte, saeule, tanne];
+/** Wald außerhalb der Stadt; `first` ist die Nummer der ersten Form aus `landShapes`. Grundstücke bleiben frei, auch die noch leeren. */
+export const landTrees = (first: number): Tree[] =>
+  plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)))
+    .map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
+
+/** Tunnel nur, wo wirklich ein Berg darüber liegt. Den am Salzstollen bringt erst dessen Areal mit, bis dahin fährt der Ring dort offen. */
+const buried = (x: number, z: number): boolean => {
+  const s = inSpan(x, z), mid = s && (s.x0 + s.x1) / 2;
+  return s?.kind === 'tunnel' && heightAt(mid!, s.z) > ring.at(ring.nearest(mid!, s.z).s, pose()).y + 4;
+};
+
+/** Bodenarten, Gleisbett und Landstraßen */
+export function paintLand(c: Chart): void {
+  const color = new THREE.Color();
+  c.land(0.5, (x, z) => {
+    const g = groundAt(x, z, heightAt(x, z), built);
+    return g.cover > 0 ? { color: color.setRGB(g.r, g.g, g.b, THREE.SRGBColorSpace), cover: g.cover } : null;
+  });
+  const along = (p: { readonly n: number; readonly xs: ArrayLike<number>; readonly zs: ArrayLike<number> }, on: (x: number, z: number) => boolean, draw: (line: XZ[]) => void) => {
+    let line: XZ[] = [];
+    for (let k = 0; k < p.n + 2; k += 2) {
+      if (k < p.n && on(p.xs[k]!, p.zs[k]!)) line.push([p.xs[k]!, p.zs[k]!]);
+      else {
+        if (line.length > 1) draw(line);
+        line = [];
+      }
+    }
+  };
+  along(ring, (x, z) => ringHere(built, x, z) && inSpan(x, z)?.kind !== 'brücke' && !buried(x, z), (l) => c.band(l, 3.6, 'kies'));
+  landRoads.forEach((r, i) => {
+    if (!r.pencil) along(roadsAcross[i]!, (x, z) => built.has(regionAt(x, z)), (l) => c.band(l, 4.2, 'straße'));
+  });
+}
+
+/** Alles Feste, samt den Schnittkanten zum Ausschnitt aus `edgeCut` */
+export function landBodies(): Geo {
+  const g = new Geo();
+  buildEdges(g, regionHeight, built, [{ z: TOWN_Z, x0: WORKSHOP.x0, x1: WORKSHOP.wingX, y0: WORKSHOP.y0, y1: WORKSHOP.wingY }, { z: TOWN_Z, x0: WORKSHOP.wingX, x1: WORKSHOP.x1, y0: WORKSHOP.y0, y1: WORKSHOP.y1 }]);
+  if (built.has('buecherkuppen')) buildBooks(g);
+  if (built.has('vorlaeufig')) buildHalfHill(g, regionHeight);
+  const o = pose();
+  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, cuts: [], skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z) || buried(o.x, o.z)) }, g, 31);
+  buildPortals(g, built, buried);
+  buildCottages(g, regionHeight, built, homes);
+  buildPlaceholders(g, regionHeight, built);
+  for (const { key } of REGIONS) if (key !== 'stadt' && !built.has(key)) buildBench(g, key);
+  if (built.has('harzmeer') && !plans.harzmeer) bridge(g);
+  return g;
+}
+/** Bis das Areal sie baut, steht die Zollstockbrücke hier in ihrer groben Form: Sonst schwebte der Ring über dem Meer. */
+function bridge(g: Geo): void {
+  const { x0, x1, z } = ringSpans.find((s) => s.kind === 'brücke')!;
+  for (let x = x0 + 10; x < x1; x += 20) {
+    g.at(x, 0, z, 0, () => bridgeLink(x / 20).base(g));
+    if (x + 10 < x1) g.at(x + 10, 0, z, 0, () => bridgePier.base(g));
+  }
+}
+
+export function landLights(maps: GroundMaps): void {
+  for (const l of glows) if (built.has(l.region) && !dark(l.x, l.z)) maps.add(l.x, l.z, l.r, l.color, quarterOf(l.region), l.power);
+}

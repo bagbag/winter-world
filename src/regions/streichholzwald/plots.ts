@@ -6,5 +6,5 @@ export const plots: readonly Plot[] = [
   plot('streichholzwald/saegewerk', 'Sägewerk Span', 'Streichholzwald', mittel, [[-257, -235.9, -1, 14], [-235.9, -221.8, -18.7, 4.3]], { 'sägehof': [-241, 10] }),
   plot('streichholzwald/feuerwache', 'Feuerwache Schwefelhöhe', 'Streichholzwald', klein, [[-280, -260, -19, -9]], { wache: [-260.8, -14.5] }),
   plot('streichholzwald/kalter-ofen', 'Gasthof Zum Kalten Ofen', 'Streichholzwald', klein, [[-222, -207, 22, 34]], { ofen: [-222, 33.55] }),
-  withRing(plot('streichholzwald/kragenknopf', 'Umladehalle Kragenknopf', 'Streichholzwald', mittel, [[-133, -120, 5, 25]])),
+  withRing(plot('streichholzwald/kragenknopf', 'Umladehalle Kragenknopf', 'Streichholzwald', mittel, [[-121.6, -108.4, 6, 24]])),
 ];

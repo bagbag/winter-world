@@ -1,7 +1,7 @@
 import { clamp } from '../../core/math.ts';
 import { pose, type Path, type XZ } from '../../core/path.ts';
 import {
-  GRID, GX, GZ, HALF_X, HALF_Z, LAKE, PEAK, PLATEAU, RUIN, WALK_EDGE, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath,
+  GRID, TOWN_GX, TOWN_GZ, TOWN_X, TOWN_Z, LAKE, PEAK, PLATEAU, RUIN, WALK_EDGE, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath,
   trafos, tunnels, walk, type Rect,
 } from '../../world/layout.ts';
 
@@ -10,11 +10,11 @@ export type Sight = { eye: readonly [number, number, number]; look: readonly [nu
 
 /** Abstandsfeld: Entfernung jedes Bodenpunkts zur nächsten belegten Stelle. Eine Frage kostet einen Zugriff. */
 export class Field {
-  private d = new Float32Array(GX * GZ).fill(1e4);
+  private d = new Float32Array(TOWN_GX * TOWN_GZ).fill(1e4);
   /** Belegt alle Rasterpunkte im Kasten, für die `hit` gilt */
   mark(x0: number, z0: number, x1: number, z1: number, hit: (x: number, z: number) => boolean): this {
-    const cx = (v: number) => clamp(Math.round((v + HALF_X) / GRID), 0, GX - 1), cz = (v: number) => clamp(Math.round((v + HALF_Z) / GRID), 0, GZ - 1);
-    for (let b = cz(z0); b <= cz(z1); b++) for (let a = cx(x0); a <= cx(x1); a++) if (hit(a * GRID - HALF_X, b * GRID - HALF_Z)) this.d[b * GX + a] = 0;
+    const cx = (v: number) => clamp(Math.round((v + TOWN_X) / GRID), 0, TOWN_GX - 1), cz = (v: number) => clamp(Math.round((v + TOWN_Z) / GRID), 0, TOWN_GZ - 1);
+    for (let b = cz(z0); b <= cz(z1); b++) for (let a = cx(x0); a <= cx(x1); a++) if (hit(a * GRID - TOWN_X, b * GRID - TOWN_Z)) this.d[b * TOWN_GX + a] = 0;
     return this;
   }
   disc(x: number, z: number, r: number): this {
@@ -41,28 +41,28 @@ export class Field {
     const relax = (i: number, j: number, w: number) => {
       if (D[j]! + w < D[i]!) D[i] = D[j]! + w;
     };
-    for (let b = 0; b < GZ; b++)
-      for (let a = 0; a < GX; a++) {
-        const i = b * GX + a;
+    for (let b = 0; b < TOWN_GZ; b++)
+      for (let a = 0; a < TOWN_GX; a++) {
+        const i = b * TOWN_GX + a;
         if (a) relax(i, i - 1, q);
-        if (b) relax(i, i - GX, q);
-        if (a && b) relax(i, i - GX - 1, r);
-        if (b && a < GX - 1) relax(i, i - GX + 1, r);
+        if (b) relax(i, i - TOWN_GX, q);
+        if (a && b) relax(i, i - TOWN_GX - 1, r);
+        if (b && a < TOWN_GX - 1) relax(i, i - TOWN_GX + 1, r);
       }
-    for (let b = GZ - 1; b >= 0; b--)
-      for (let a = GX - 1; a >= 0; a--) {
-        const i = b * GX + a;
-        if (a < GX - 1) relax(i, i + 1, q);
-        if (b < GZ - 1) relax(i, i + GX, q);
-        if (a < GX - 1 && b < GZ - 1) relax(i, i + GX + 1, r);
-        if (b < GZ - 1 && a) relax(i, i + GX - 1, r);
+    for (let b = TOWN_GZ - 1; b >= 0; b--)
+      for (let a = TOWN_GX - 1; a >= 0; a--) {
+        const i = b * TOWN_GX + a;
+        if (a < TOWN_GX - 1) relax(i, i + 1, q);
+        if (b < TOWN_GZ - 1) relax(i, i + TOWN_GX, q);
+        if (a < TOWN_GX - 1 && b < TOWN_GZ - 1) relax(i, i + TOWN_GX + 1, r);
+        if (b < TOWN_GZ - 1 && a) relax(i, i + TOWN_GX - 1, r);
       }
     return this;
   }
   /** Freier Umkreis; außerhalb der Platte 0 */
   at(x: number, z: number): number {
-    const a = Math.round((x + HALF_X) / GRID), b = Math.round((z + HALF_Z) / GRID);
-    return a < 0 || b < 0 || a >= GX || b >= GZ ? 0 : this.d[b * GX + a]!;
+    const a = Math.round((x + TOWN_X) / GRID), b = Math.round((z + TOWN_Z) / GRID);
+    return a < 0 || b < 0 || a >= TOWN_GX || b >= TOWN_GZ ? 0 : this.d[b * TOWN_GX + a]!;
   }
 }
 
@@ -89,7 +89,7 @@ export function keepClear(sights: readonly Sight[] = []): Keep {
     f.mark(-27.5, -5.5, 3.5, 15.5, () => true).mark(-41, 53, 24, 60.5, () => true).mark(-104, 53, -61, 57.5, () => true);
   }
   // Rampen und Nebengleise am vorderen Bahnfeld
-  all.mark(-100, 48, 24, 57.5, () => true).mark(-30, 66, 44, HALF_Z, () => true);
+  all.mark(-100, 48, 24, 57.5, () => true).mark(-30, 66, 44, TOWN_Z, () => true);
   all.mark(WORKSHOP.x0 - 1, WORKSHOP.z0 - 12, WORKSHOP.x1 + 1, 60.8, () => true);
   for (const h of houses) all.rect(h, 0.2).disc(h.door[0], h.door[1], 1.1);
   for (const r of reserved) all.rect(r);
@@ -103,10 +103,10 @@ export function keepClear(sights: readonly Sight[] = []): Keep {
   for (const { eye, look } of sights)
     for (let t = 0; t <= 0.96; t += 0.02) {
       const x = eye[0] + (look[0] - eye[0]) * t, y = eye[1] + (look[1] - eye[1]) * t, z = eye[2] + (look[2] - eye[2]) * t;
-      if (Math.abs(x) < HALF_X && Math.abs(z) < HALF_Z && y - heightAt(x, z) < 5.6) all.disc(x, z, t < 0.1 ? 1.6 : 0.8);
+      if (Math.abs(x) < TOWN_X && Math.abs(z) < TOWN_Z && y - heightAt(x, z) < 5.6) all.disc(x, z, t < 0.1 ? 1.6 : 0.8);
     }
-  const edge = (x: number, z: number) => Math.abs(x) > HALF_X - 1 || Math.abs(z) > HALF_Z - 1;
-  all.mark(-HALF_X, -HALF_Z, HALF_X, HALF_Z, edge);
+  const edge = (x: number, z: number) => Math.abs(x) > TOWN_X - 1 || Math.abs(z) > TOWN_Z - 1;
+  all.mark(-TOWN_X, -TOWN_Z, TOWN_X, TOWN_Z, edge);
   return { all: all.seal(), ways: ways.seal() };
 }
 

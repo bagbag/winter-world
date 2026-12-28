@@ -43,6 +43,13 @@ export const PEAKS: readonly (readonly [number, number, number, number, number])
 export const WIRE_WINDOW = { x: 150, z: -172, rx: 17, rz: 12 } as const;
 export const SALT = { x: 90, z: -156, r: 26 } as const;
 export const SIEVE = { x: 20, z: -205, r: 10, y: 45 } as const;
+/** Reißverschlussbahn und Fußweg zum Wetteramt: x, Höhe, z. Das Gelände trägt beide, Areal und Fußwege lesen dieselben Punkte. */
+export const ZIPPER: readonly (readonly [x: number, y: number, z: number])[] = [
+  [42, 8, -156], [42, 8, -161], [42, 8, -166.8], [40.4, 8.8, -170.4], [36.6, 10.2, -172.2], [31, 11.6, -172.6], [24, 12.8, -172], [15, 13.7, -170], [6, 14.7, -167.6],
+  [-2.5, 16, -166], [-10, 18.6, -167.6], [-16.4, 21.9, -171.6], [-19.8, 25.8, -178], [-19.6, 30, -185], [-16.4, 34, -190.8], [-11, 37.2, -193.8],
+  [-6, 38.6, -194], [-2, 38.8, -194], [2, 38.8, -194], [5, 38.8, -194],
+];
+export const SIEVE_PATH: readonly (readonly [x: number, y: number, z: number])[] = [[8.6, 38.8, -189.4], [13.5, 40.6, -190.2], [18.5, 43.2, -192.8], [21.9, 45, -195.9]];
 /* Glutwinkel */
 export const FURNACE = { x: 308, z: -178, r: 18, h: 23 } as const;
 export const THERMOMETER = { x: 345, z: -200, h: 31 } as const;

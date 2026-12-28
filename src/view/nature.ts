@@ -1,7 +1,10 @@
 import { TAU, fbm, makeRng, noise2 } from '../core/math.ts';
 import {
-  HALF_X, HALF_Z, PEAK, PLATEAU, RUIN, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath, tunnels,
+  TOWN_X, TOWN_Z, PEAK, PLATEAU, RUIN, WORKSHOP, heightAt, houses, inRect, lakeDist, liftPath, railMain, railTown, reserved, river, roads, skiPath, tunnels,
 } from '../world/layout.ts';
+import { plots } from '../regions/all-plots.ts';
+import { distanceTo, landRoads, ring } from '../world/table/index.ts';
+import { built } from '../world/terrain.ts';
 import type { Tree } from './forest.ts';
 
 export function plantTrees(): Tree[] {
@@ -14,7 +17,7 @@ export function plantTrees(): Tree[] {
     return false;
   };
   const free = (x: number, z: number) => {
-    if (Math.abs(x) > HALF_X - 1.6 || Math.abs(z) > HALF_Z - 1.6) return false;
+    if (Math.abs(x) > TOWN_X - 1.6 || Math.abs(z) > TOWN_Z - 1.6) return false;
     if (reserved.some((r) => inRect(r, x, z, 1))) return false;
     if (houses.some((h) => inRect(h, x, z, 1.5) || Math.hypot(x - h.door[0], z - h.door[1]) < 2.2)) return false;
     if (Math.abs(x + 12) < 17 && Math.abs(z - 5) < 12) return false;
@@ -32,7 +35,7 @@ export function plantTrees(): Tree[] {
     return skiPath.nearest(x, z).d > 5 && liftPath.nearest(x, z).d > 2.6;
   };
   for (let i = 0; i < 9000 && out.length < 980; i++) {
-    const x = rng.range(-HALF_X, HALF_X), z = rng.range(-HALF_Z, HALF_Z);
+    const x = rng.range(-TOWN_X, TOWN_X), z = rng.range(-TOWN_Z, TOWN_Z);
     const h = heightAt(x, z);
     const slope = Math.hypot(heightAt(x + 0.8, z) - heightAt(x - 0.8, z), heightAt(x, z + 0.8) - heightAt(x, z - 0.8)) / 1.6;
     if (slope > 1.25 || h > 27) continue;
@@ -47,6 +50,7 @@ export function plantTrees(): Tree[] {
     const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
     cell.set(k, [...(cell.get(k) ?? []), t]);
   }
-  // Diese sechs stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
-  return out.filter((t) => ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
+  // Diese acht stünden vor der Alm, im Weg der Gondeln (zwei), im Bahnwärterhäuschen, in der Skihütte und davor, die am Westrand auf Ring, Waldstraße und Umladehalle. Sie fallen erst hier weg, damit alle anderen Bäume bleiben, wo sie sind.
+  const wood = built.has('streichholzwald'), hall = plots.find((p) => p.id === 'streichholzwald/kragenknopf')!;
+  return out.filter((t) => !(wood && (ring.nearest(t.x, t.z).d < 3.6 || landRoads[0]!.path.nearest(t.x, t.z).d < 4.9 || hall.ground.some((b) => distanceTo(b, t.x, t.z) < 1.2))) && ![[71.7, -17.5], [60.7, -14.4], [63.9, -13.8], [57.5, -16.1], [106.4, -5.6], [106.0, 7.1], [-71.8, 33.6], [-87.4, -24.2]].some(([x, z]) => Math.hypot(t.x - x!, t.z - z!) < 0.5));
 }

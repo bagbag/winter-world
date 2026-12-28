@@ -1,6 +1,6 @@
 /** Umgebung der Häuser in der bestehenden Stadt. Regionen liefern ihre eigene. */
 import {
-  HALF_X, HALF_Z, WALK_EDGE, heightAt, houses, inRect, railMain, railTown, reserved, roads, walk,
+  TOWN_X, TOWN_Z, WALK_EDGE, heightAt, houses, inRect, railMain, railTown, reserved, roads, walk,
 } from '../../world/layout.ts';
 import type { Site } from './pen.ts';
 
@@ -36,7 +36,7 @@ export function townSite(trees: readonly { x: number; z: number; s: number }[]):
   return {
     ground: heightAt,
     use: (x, z) => {
-      if (Math.abs(x) > HALF_X - 0.6 || Math.abs(z) > HALF_Z - 0.6) return 'belegt';
+      if (Math.abs(x) > TOWN_X - 0.6 || Math.abs(z) > TOWN_Z - 0.6) return 'belegt';
       if (houses.some((h) => Math.abs(h.x - x) < 6 && Math.abs(h.z - z) < 6 && inRect(h, x, z))) return 'belegt';
       if (reserved.some((q) => inRect(q, x, z))) return 'belegt';
       if (onRail(x, z)) return 'belegt';

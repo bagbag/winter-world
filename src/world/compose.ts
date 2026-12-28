@@ -5,7 +5,8 @@ import type { Content, Deck, DistrictId, NodeName, RegionPlan } from '../regions
 import { network } from '../regions/network.ts';
 import { QUARTERS } from './quarters.ts';
 import { REGIONS, regionAt, type RegionKey } from './table/index.ts';
-import { doorNode, heightAt, houses, inRect, poi, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
+import { heightAt } from './terrain.ts';
+import { TOWN_X, TOWN_Z, doorNode, houses, inRect, poi, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
 
 /** Was beim Ansetzen wächst. Für die Welt sind das die Listen aus town.ts, für Prüfungen eigene. */
 export type Base = { readonly houses: House[]; readonly walk: WalkNode[]; readonly poi: Record<NodeName, number>; readonly doorNode: number[]; readonly decks: Deck[] };
@@ -19,7 +20,7 @@ export function quarterAt(x: number, z: number): number {
   return key === 'stadt' ? townQuarterAt(x, z) : quarterOf(key);
 }
 /** Voller Name in `poi`. Die Stadt behält ihre schlichten Namen. */
-const full = (owner: string, name: NodeName): NodeName => (owner === 'stadt' ? name : `${owner}:${name}`);
+export const full = (owner: string, name: NodeName): NodeName => (owner === 'stadt' ? name : `${owner}:${name}`);
 
 function connect(to: Base, a: number, b: number, mid: readonly XZ[] = []): void {
   const A = to.walk[a]!, B = to.walk[b]!, pts: XZ[] = [[A.x, A.z], ...mid, [B.x, B.z]];
@@ -79,12 +80,12 @@ export const decks: Deck[] = [];
   for (const p of Object.values(plans)) if (p.key !== 'stadt') addRegion(to, p, heightAt);
   for (const p of network.paths) {
     const a = poi[p.a], b = poi[p.b];
-    // Fehlt eine Seite, ist ihre Region noch roh.
+    // Fehlt eine Seite, steht ihre Region noch nicht in all-plans.ts.
     if (a !== undefined && b !== undefined) connect(to, a, b, p.mid);
   }
 }
 /** Begehbare Höhe: Gelände, Brücke, Eis oder Steg. */
 export function floorAt(x: number, z: number): number {
   for (const d of decks) if (inRect(d.area, x, z)) return d.height(x, z);
-  return townFloorAt(x, z);
+  return Math.abs(x) <= TOWN_X && Math.abs(z) <= TOWN_Z ? townFloorAt(x, z) : heightAt(x, z);
 }

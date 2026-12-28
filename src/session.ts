@@ -3,7 +3,8 @@ import { DOORS } from './advent.ts';
 import type { Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
 import type { Director } from './film.ts';
-import { slots } from './regions/map.ts';
+import { raw } from './regions/map.ts';
+import type { RegionId } from './world/table/regions.ts';
 import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
@@ -297,8 +298,8 @@ export class Session implements ViewPort {
     const region = this.port.atlas.regions.find((r) => r.id === (to.startsWith('ort:') ? this.port.atlas.places.find((p) => p.id === to)?.region : to)), [hx, hz] = this.rig.set.sight.terrain.half;
     // So weit das Gelände der Kamera reicht, so weit reist man; das wächst mit dem Tisch von selbst mit.
     if (region && (Math.abs(region.at.x) > hx || Math.abs(region.at.z) > hz)) {
-      const raw = slots.find((s) => s.id === region.id)?.state === 'roh';
-      this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: raw ? `${region.name}: Hier liegt noch die rohe Platte. Gebaut wird später.` : `${region.name}: Die Gleise dorthin sind noch nicht angeschlossen.` } });
+      const bare = raw.has(region.id as RegionId);
+      this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: bare ? `${region.name}: Hier liegt noch die rohe Platte. Gebaut wird später.` : `${region.name}: Die Gleise dorthin sind noch nicht angeschlossen.` } });
       return;
     }
     const place = this.port.atlas.places.find((p) => p.id === to), at = to === 'tisch' ? { x: 0, y: 2, z: 4 } : this.port.spot(to);

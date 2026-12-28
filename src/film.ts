@@ -7,6 +7,7 @@ import { Events } from './sim/events.ts';
 import type { Vehicle } from './sim/traffic.ts';
 import type { World } from './sim/world.ts';
 import type { FilmGuard } from './view/camera/film-guard.ts';
+import { HALF_X } from './world/layout.ts';
 
 const o = pose();
 
@@ -39,7 +40,7 @@ const wide: readonly Shot[] = [
     },
   },
   paket(),
-  dolly('katze', 24, [74, 26, 52], [84, 21, 44], [128, 13, 20], [131, 13, 20], (w) => (w.events.t.katze! >= 0 && w.events.t.katze! < 9 ? 1000 : 0)),
+  dolly('katze', 24, [HALF_X - 46, 26, 52], [HALF_X - 36, 21, 44], [HALF_X + 8, 13, 20], [HALF_X + 11, 13, 20], (w) => (w.events.t.katze! >= 0 && w.events.t.katze! < 9 ? 1000 : 0)),
   orbit('strom', 26, [-6, 2, 8], 96, 62, 54, -0.2, 0.25, (w) => (w.power.out ? 6 : 0)),
   dolly('polarlicht', 28, [-22, 13, 96], [16, 17, 98], [-4, 33, -40], [8, 35, -40], (w) => (w.events.aurora > 0.15 ? 30 : 0)),
   dolly('feuerwerk', 26, [-34, 13, 74], [2, 17, 77], [-12, 25, -8], [-10, 27, -8], (w) => (w.events.t.feuerwerk! >= 0 && w.events.t.feuerwerk! < 12 ? 40 : 0)),

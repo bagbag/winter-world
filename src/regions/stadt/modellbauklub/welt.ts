@@ -4,7 +4,7 @@ import { pose, type Path } from '../../../core/path.ts';
 import { CABLE_LEN, ropeAt } from '../../../sim/cableway.ts';
 import { bake, Geo } from '../../../view/geo.ts';
 import type { plantTrees } from '../../../view/nature.ts';
-import { BRIDGE, HALF_X, HALF_Z, LAKE, MARKET, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houseOf, houses, lakeDist, railMain, railTown, river, roads, skiPath, stalls, tunnels, type House } from '../../../world/layout.ts';
+import { BRIDGE, TOWN_X, TOWN_Z, LAKE, MARKET, PEAK, SNOWMAN, TREE, TWEEZERS, heightAt, houseOf, houses, lakeDist, railMain, railTown, river, roads, skiPath, stalls, tunnels, type House } from '../../../world/layout.ts';
 import type { V3 } from '../../model.ts';
 import { C, DRY, bogen, haut, mal } from './kit.ts';
 
@@ -27,7 +27,7 @@ function boden(x: number, z: number): THREE.Color {
 const FELS = new THREE.Color(0x77737a);
 export function gelaende(g: Geo): void {
   const at = (u: number, v: number): V3 => {
-    const x = (u * 2 - 1) * HALF_X, z = (v * 2 - 1) * HALF_Z;
+    const x = (u * 2 - 1) * TOWN_X, z = (v * 2 - 1) * TOWN_Z;
     return [x, Math.max(-0.4, heightAt(x, z)), z];
   };
   g.add(haut(104, 65, at, (_, __, p) => boden(p[0], p[2])), 0, 0, 0, 1, 1, 1, 0xffffff, DRY);
@@ -152,7 +152,7 @@ export function wahrzeichen(g: Geo): void {
   for (const s of [-1, 1]) g.beam([TWEEZERS[0] + s * 0.25, 0, TWEEZERS[1]], [TWEEZERS[0] + s * 1.1, 5, TWEEZERS[1]], 0.4, C.stahl, DRY).beam([TWEEZERS[0] + s * 1.1, 5, TWEEZERS[1]], [TWEEZERS[0], 10, TWEEZERS[1]], 0.42, C.stahl, DRY);
   g.ball(1.3, SNOWMAN[0], 1.1, SNOWMAN[1], 0xf4f7fb, DRY, 9).ball(0.9, SNOWMAN[0], 2.9, SNOWMAN[1], 0xf4f7fb, DRY, 9).ball(0.65, SNOWMAN[0], 4.1, SNOWMAN[1], 0xf4f7fb, DRY, 9).cyl(0.5, 0.6, 0.9, SNOWMAN[0], 4.5, SNOWMAN[1], C.tinte, DRY, 8);
   // Die Fabrik unter der Tischkante, zwei Reihen heller Fenster
-  mal(20, (i) => g.box(2.6, 2.2, 0.3, -111 + (i % 10) * 4.9, i < 10 ? 1.2 : 5.4, HALF_Z + 0.1, WARM, { snow: 0, glow: 1.8, q: 5 }));
+  mal(20, (i) => g.box(2.6, 2.2, 0.3, -111 + (i % 10) * 4.9, i < 10 ? 1.2 : 5.4, TOWN_Z + 0.1, WARM, { snow: 0, glow: 1.8, q: 5 }));
   // Laternen um den Ring
   const p = pose();
   for (const r of roads) if (r.loop || r.id === 'front') for (let s = 5; s < r.path.len; s += 13) { r.path.at(s, p, 3.4); licht(p.x, 2.9, p.z, 0.34, WARM, 2, 3); g.cyl(0.13, 0.13, 2.8, p.x, 0, p.z, C.eisen, DRY, 4); }
@@ -176,7 +176,7 @@ export function klubhaus(g: Geo): void {
 /** Die dritte Stadt als ein Stück: Gelände, Straßen, See, Häuser, Baum */
 function karte(): THREE.BufferGeometry {
   const k = new Geo();
-  k.add(haut(30, 19, (u, v) => { const x = (u * 2 - 1) * HALF_X, z = (v * 2 - 1) * HALF_Z; return [x, Math.max(0, heightAt(x, z)), z]; }, (_, __, p) => (lakeDist(p[0], p[2]) < 1 ? T.set(0x5fb0d0) : boden(p[0], p[2]))), 0, 0, 0, 1, 1, 1, 0xffffff);
+  k.add(haut(30, 19, (u, v) => { const x = (u * 2 - 1) * TOWN_X, z = (v * 2 - 1) * TOWN_Z; return [x, Math.max(0, heightAt(x, z)), z]; }, (_, __, p) => (lakeDist(p[0], p[2]) < 1 ? T.set(0x5fb0d0) : boden(p[0], p[2]))), 0, 0, 0, 1, 1, 1, 0xffffff);
   for (const r of roads) if (r.loop) band(k, r.path, 6, 1, 0x4a4d56);
   for (const h of houses) k.box(h.w, h.floors * 2 + 2, h.d, h.x, h.y, h.z, wand(h), { ry: h.ry });
   k.cone(4.5, 14, TREE[0], 0, TREE[1], 0x2c6640, {}, 6).box(4.5, 17, 4.5, -22, 0, -15.8, 0xf0e4c8);

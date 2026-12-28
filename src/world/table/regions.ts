@@ -1,4 +1,4 @@
-/** Grundriss des Tisches nach architektur.md 5: neun Flächen, ihre Reihenfolge und ihre Grenzen. */
+/** Grundriss des Tisches nach docs/aufbau.md: neun Flächen, ihre Reihenfolge und ihre Grenzen. */
 import { clamp } from '../../core/math.ts';
 
 export type RegionKey = 'stadt' | 'streichholzwald' | 'klemmenau' | 'gipsgebirge' | 'buecherkuppen' | 'glutwinkel' | 'wollweiden' | 'vorlaeufig' | 'harzmeer';
@@ -29,7 +29,7 @@ export type Raw = ReadonlySet<RegionId>;
 export type Built = ReadonlySet<RegionKey>;
 export const builtFrom = (raw: Raw): Built => new Set(REGIONS.map((r) => r.key).filter((k) => k === 'stadt' || !raw.has(regionId(k))));
 export const ALL_BUILT: Built = builtFrom(new Set());
-/** Erstausgabe nach zielzustand.md: Stadt, Harzmeer und Streichholzwald sind fertig. */
+/** Erstausgabe nach docs/offen.md: Stadt, Harzmeer und Streichholzwald sind fertig. */
 export const FIRST_RELEASE_RAW: Raw = new Set<RegionId>(['region:klemmenau', 'region:gipsgebirge', 'region:buecherkuppen', 'region:glutwinkel', 'region:wollweiden', 'region:vorlaeufig']);
 
 export const inside = (b: Bounds, x: number, z: number): boolean => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;

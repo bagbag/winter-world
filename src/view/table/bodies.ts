@@ -1,7 +1,7 @@
 /** Körper der fertigen Landschaft: Bücherstapel, Gleise, einfache Häuser und Platzhalter für Wahrzeichen, die noch kein Areal liefert. */
 import { makeRng } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
-import { cottages, inSpan, landmarks, regionAt, ring, type Built, type RegionHeight } from '../../world/table/index.ts';
+import { landmarks, regionAt, ring, type Built, type Cottage, type RegionHeight } from '../../world/table/index.ts';
 import { chips } from '../../world/table/places.ts';
 import { HALF_HILL, books } from '../../world/table/shapes.ts';
 import type { Geo } from '../geo.ts';
@@ -20,31 +20,17 @@ export function buildBooks(g: Geo): void {
   });
 }
 
-/** Schwellen und Schienen, wo das Land gebaut ist. Über dem Meer trägt die Zollstockbrücke aus dem Areal Harzmeer. */
-export function buildRails(g: Geo, built: Built, bridged = true): void {
-  const o = pose(), p = pose();
-  for (let s = 0; s < ring.len; s += 1.24) {
-    ring.at(s, o), ring.at(Math.min(ring.len, s + 1.27), p);
-    const span = inSpan(o.x, o.z);
-    if (!built.has(regionAt(o.x, o.z)) || span?.kind === 'tunnel' || (bridged && span)) continue;
-    const ry = Math.atan2(o.dx, o.dz);
-    for (const k of [0, 0.62]) g.box(1.9, 0.12, 0.26, o.x + o.dx * k, o.y + 0.02, o.z + o.dz * k, 0x4d3a2a, { ry, snow: 0.25 });
-    for (const k of [-0.55, 0.55]) {
-      const a = [o.x - o.dz * k, o.z + o.dx * k] as const, b = [p.x - p.dz * k, p.z + p.dx * k] as const;
-      g.box(0.1, 0.14, Math.hypot(b[0] - a[0], b[1] - a[1]), (a[0] + b[0]) / 2, (o.y + p.y) / 2 + 0.13, (a[1] + b[1]) / 2, 0x8d8f96, { ry: Math.atan2(b[0] - a[0], b[1] - a[1]), snow: 0 });
-    }
-  }
-}
-
+/** Sagt, ob der Ring hier unter der Erde läuft */
+type Buried = (x: number, z: number) => boolean;
 /** Platzhalter: schlichte Portale, wo der Ring im Berg verschwindet */
-export function buildPortals(g: Geo, built: Built): void {
+export function buildPortals(g: Geo, built: Built, buried: Buried): void {
   const o = pose();
   for (let s = 1, was = false; s < ring.len; s += 1) {
     ring.at(s, o);
-    const now = inSpan(o.x, o.z)?.kind === 'tunnel';
+    const now = buried(o.x, o.z);
     if (now !== was && built.has(regionAt(o.x, o.z))) g.at(o.x, o.y - 0.2, o.z, Math.atan2(o.dx, o.dz), () => {
       for (const k of [-1, 1]) g.box(1.3, 5.2, 2.6, k * 2.4, 0, 0, 0xb9b2a6);
-      g.box(7.2, 1.5, 3, 0, 4.8, 0, 0xc9c2b5).box(3.6, 4.9, 0.3, 0, 0, 0, 0x15151a, { snow: 0 });
+      g.box(7.2, 1.5, 3, 0, 4.8, 0, 0xc9c2b5).box(3.6, 4.9, 2.4, 0, 0, 0, 0x15151a, { snow: 0 });
     });
     was = now;
   }
@@ -55,8 +41,8 @@ const WALL: Partial<Record<string, readonly number[]>> = {
 };
 const TILES: Partial<Record<string, number>> = { streichholzwald: 0xa8352c, wollweiden: 0x8d3a48, buecherkuppen: 0x3c557c, gipsgebirge: 0x8a93a8, glutwinkel: 0x37302f };
 /** Einfache Wohnhäuser, Platzhalter für den Maßstab */
-export function buildCottages(g: Geo, of: RegionHeight, built: Built): void {
-  for (const c of cottages) {
+export function buildCottages(g: Geo, of: RegionHeight, built: Built, list: readonly Cottage[]): void {
+  for (const c of list) {
     if (!built.has(c.region)) continue;
     const wall = WALL[c.region]!, tone = wall[Math.floor(c.tone * wall.length)]!;
     g.at(c.x, of(c.region, c.x, c.z), c.z, c.ry, () => {

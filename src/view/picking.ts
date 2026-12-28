@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { OnScreen, Ref, Spot, Target, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
-import { HALF_Z } from '../world/layout.ts';
+import { TOWN_Z } from '../world/layout.ts';
 import type { CameraRig } from './camera/rig.ts';
 import type { Tree } from './forest.ts';
 
@@ -46,7 +46,7 @@ export class Picker {
     const { port } = this;
     for (const id of port.people()) {
       const b = port.body(id)!;
-      if (!b.it.visible || (b.kind === 'wichtel' && this.cam.position.z < HALF_Z)) continue;
+      if (!b.it.visible || (b.kind === 'wichtel' && this.cam.position.z < TOWN_Z)) continue;
       yield { ref: id, at: port.spot(id)!, size: b.kind === 'wichtel' ? 1 : 1.3 };
     }
     for (const id of port.vehicles()) {

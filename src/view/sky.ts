@@ -11,6 +11,9 @@ import type { Smoke } from './buildings.ts';
 const PUFFS = 420;
 const SPARKS = 2600;
 
+/** Halbe Maße des Schneefelds um die Blickstelle; ab der Kamerahöhe WIDE reicht es über den ganzen Tisch */
+const BOX_X = 120, BOX_Z = 75, WIDE = '230.0';
+
 /** Alles, was in der Luft ist: Schnee, Rauch, Polarlicht, Ballon, Schlitten, Feuerwerk. */
 export class Sky {
   readonly group = new THREE.Group();
@@ -44,9 +47,9 @@ export class Sky {
     const N = 9000;
     const p = new Float32Array(N * 3), a = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      p[i * 3] = (this.rng() * 2 - 1) * HALF_X;
+      p[i * 3] = (this.rng() * 2 - 1) * BOX_X;
       p[i * 3 + 1] = this.rng() * 60;
-      p[i * 3 + 2] = (this.rng() * 2 - 1) * HALF_Z;
+      p[i * 3 + 2] = (this.rng() * 2 - 1) * BOX_Z;
       a[i] = this.rng();
     }
     const sg = new THREE.BufferGeometry();
@@ -58,9 +61,12 @@ export class Sky {
       vertexShader: `attribute float aR; uniform float uTime,uFall,uDrop,uScale; uniform vec2 uWind; uniform sampler2D uHeight; varying float vA;
       void main(){ vec3 p=position; float v=0.75+aR*0.6; p.y=mod(p.y-uDrop*v,60.0)-1.0;
         p.x+=sin(uTime*0.7+aR*40.0)*0.8+uWind.x*(1.0+aR*0.3); p.z+=cos(uTime*0.55+aR*31.0)*0.8+uWind.y;
-        p.x=mod(p.x+${HALF_X}.0,${HALF_X * 2}.0)-${HALF_X}.0; p.z=mod(p.z+${HALF_Z}.0,${HALF_Z * 2}.0)-${HALF_Z}.0;
+        // Das Schneefeld liegt um die Stelle, auf die die Kamera schaut; von ganz oben reicht es über den Tisch.
+        vec3 f=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]), c=cameraPosition; float all=step(${WIDE},c.y);
+        vec2 at=(c.xz+f.xz*min(c.y/max(-f.y,0.05),40.0+c.y*2.0))*(1.0-all), box=mix(vec2(${BOX_X}.0,${BOX_Z}.0),vec2(${HALF_X}.0,${HALF_Z}.0),all);
+        p.xz=at+mod(p.xz*box/vec2(${BOX_X}.0,${BOX_Z}.0)-at+box,2.0*box)-box;
         vec4 m=modelViewMatrix*vec4(p,1.0); float d=-m.z;
-        vA=step(aR,uFall)*smoothstep(60.0,48.0,p.y)*smoothstep(1.5,5.0,d);
+        vA=step(aR,uFall)*step(abs(p.x),${HALF_X}.0)*step(abs(p.z),${HALF_Z}.0)*smoothstep(60.0,48.0,p.y)*smoothstep(1.5,5.0,d);
         gl_PointSize=clamp((0.16+aR*0.12)*uScale/d,1.4,16.0); gl_Position=projectionMatrix*m; if(vA<0.01) gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
       fragmentShader: `uniform float uDay; varying float vA; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.12,d)*vA*0.85; gl_FragColor=vec4(mix(vec3(0.34,0.40,0.54),vec3(0.98),uDay),a); }`,
     });
@@ -89,8 +95,8 @@ export class Sky {
     const ag = new THREE.PlaneGeometry(1, 1, 160, 1);
     this.auroraMat = new THREE.ShaderMaterial({
       uniforms: { ...U, uA: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float uTime; varying vec2 vQ; void main(){ vQ=uv; float x=(uv.x-0.5)*330.0; float t=uTime*0.10;
-        vec3 p=vec3(x, 40.0+uv.y*62.0+sin(uv.x*7.0+t)*7.0, -62.0+sin(uv.x*9.0+t*1.6)*17.0+sin(uv.x*21.0-t)*6.0-uv.y*10.0); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
+      vertexShader: `uniform float uTime; varying vec2 vQ; void main(){ vQ=uv; float x=(uv.x-0.5)*900.0; float t=uTime*0.10;
+        vec3 p=vec3(x, 58.0+uv.y*100.0+sin(uv.x*7.0+t)*11.0, -212.0+sin(uv.x*9.0+t*1.6)*17.0+sin(uv.x*21.0-t)*6.0-uv.y*10.0); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
       fragmentShader: `uniform float uTime,uA; varying vec2 vQ; float h(float n){return fract(sin(n)*43758.5);} float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(h(i),h(i+1.0),f);}
         void main(){ float t=uTime*0.12; float ray=0.35+0.65*n1(vQ.x*70.0+t*2.0)*n1(vQ.x*23.0-t); float env=smoothstep(0.0,0.18,vQ.x)*smoothstep(1.0,0.82,vQ.x)*(0.45+0.55*n1(vQ.x*6.0+t));
         float v=smoothstep(0.0,0.10,vQ.y)*pow(max(1.0-vQ.y,0.0),1.7); vec3 c=mix(vec3(0.12,0.95,0.50),vec3(0.45,0.25,0.85),smoothstep(0.15,0.75,vQ.y)); gl_FragColor=vec4(c*ray*env*v*uA*0.62,1.0); }`,
@@ -270,8 +276,8 @@ export class Sky {
     this.meteor.visible = mt >= 0;
     if (mt >= 0) {
       const k = mt / Events.duration('sternschnuppe');
-      this.meteor.position.set(-70 + k * 150, 84 - k * 22, -120);
-      this.meteor.scale.set(34, 1.5, 1);
+      this.meteor.position.set(-110 + k * 230, 128 - k * 34, -235);
+      this.meteor.scale.set(52, 2.2, 1);
       this.meteor.rotation.z = -0.145;
       (this.meteor.material as THREE.ShaderMaterial).uniforms.uA!.value = Math.sin(k * Math.PI);
     }

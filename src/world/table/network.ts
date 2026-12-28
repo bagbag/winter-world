@@ -1,26 +1,29 @@
 /** Verlauf von Ringbahn und Landstraßen über den ganzen Tisch. Lagen, keine Betriebsregeln. */
 import { smooth } from '../../core/math.ts';
 import { Path, spline, type XZ } from '../../core/path.ts';
+import { regionAt, type Built } from './regions.ts';
 
-/** Der Große Ring. Gerade über das Meer, damit die Glieder der Zollstockbrücke passen. */
+/** Der Große Ring. Am Kragenknopf läuft er 9,7 neben dem Stadtgleis, dazwischen steht die Umladehalle. Gerade über das Meer, damit die Glieder der Zollstockbrücke passen. */
 export const ring = new Path(spline([
-  [-124.5, 15], [-124.5, 45], [-133, 78], [-158, 103], [-195, 112], [-250, 112], [-296, 114], [-311, 117], [-320, 126], [-321.5, 138], [-314, 150], [-298, 155.5], [-265, 156.2], [-235, 156], [-200, 155], [-150, 150], [-100, 150],
+  [-119.78, 5], [-119.78, 15], [-119.78, 25], [-119.9, 34], [-122.5, 50], [-133, 78], [-158, 103], [-195, 112], [-250, 112], [-296, 114], [-311, 117], [-320, 126], [-321.5, 138], [-314, 150], [-298, 155.5], [-265, 156.2], [-235, 156], [-200, 155], [-150, 150], [-100, 150],
   [-20, 150], [60, 150], [140, 150], [205, 150], [265, 150.5], [290, 150.3], [318, 146], [346, 122], [346, 88], [326, 50], [302, 15], [298, -20], [310, -62], [338, -96], [336, -124], [308, -138],
   [262, -139], [225, -145], [170, -150], [110, -150], [60, -150], [38, -149.2], [18, -149.2], [0, -150], [-60, -150], [-115, -154], [-165, -155], [-198, -146], [-228, -131], [-264, -125], [-304, -117.5], [-338, -106], [-351, -84], [-336, -58], [-300, -42], [-250, -36], [-200, -40],
-  [-160, -40], [-134, -32], [-124.5, -8],
+  [-160, -40], [-134, -32], [-122.3, -14], [-119.9, -4],
 ], true), true);
 /** Über dem Meer und in der Ebene auf Höhe 0, zum Bahnhof Oberputz sanft auf 8 hinauf: höchstens 7 von 100. */
 export const OBERPUTZ_Y = 8;
 for (let i = 0; i < ring.n; i++) if (ring.zs[i]! < -118) ring.ys[i] = OBERPUTZ_Y * smooth(262, 92, ring.xs[i]!) * smooth(-168, -8, ring.xs[i]!);
 export type Stop = { readonly name: string; readonly x: number; readonly z: number };
 export const ringStops: readonly Stop[] = [
-  { name: 'Kragenknopf', x: -124.5, z: 15 }, { name: 'Masche', x: -215, z: 113.5 }, { name: 'Brückenhalt', x: 10, z: 150 }, { name: 'Vorläufig', x: 265, z: 150 }, { name: 'Klemmenau', x: 299, z: 0 },
+  { name: 'Kragenknopf', x: -119.78, z: 15 }, { name: 'Masche', x: -215, z: 113.5 }, { name: 'Brückenhalt', x: 10, z: 150 }, { name: 'Vorläufig', x: 265, z: 150 }, { name: 'Klemmenau', x: 299, z: 0 },
   { name: 'Glutwinkel', x: 285, z: -139 }, { name: 'Oberputz', x: 60, z: -150 }, { name: 'Eselsohr', x: -230, z: -131 }, { name: 'Span', x: -240, z: -36 },
 ];
+/** Liegt hier Gleis? Das Stück am Kragenknopf steht auf Stadtboden, gehört aber zum Streichholzwald. */
+export const ringHere = (built: Built, x: number, z: number): boolean => { const key = regionAt(x, z); return built.has(key === 'stadt' ? 'streichholzwald' : key); };
 /** Hier verformt der Ring das Gelände nicht. */
 export type Span = { readonly kind: 'brücke' | 'tunnel'; readonly x0: number; readonly x1: number; readonly z: number };
 export const ringSpans: readonly Span[] = [
-  { kind: 'brücke', x0: -122, x1: 182, z: 150 },
+  { kind: 'brücke', x0: -130, x1: 190, z: 150 },
   { kind: 'tunnel', x0: -52, x1: -14, z: -150 },
   // hinter der Kristallkammer des Salzstollens
   { kind: 'tunnel', x0: 76, x1: 104, z: -150 },

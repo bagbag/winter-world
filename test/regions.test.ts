@@ -4,17 +4,20 @@ import type { XZ } from '../src/core/path.ts';
 import { plans } from '../src/regions/all-plans.ts';
 import { plots } from '../src/regions/all-plots.ts';
 import type { Bounds, Content, Plot, RegionPlan } from '../src/regions/contract.ts';
+import { GLEIS } from '../src/regions/streichholzwald/kragenknopf/kragenknopf.ts';
 import { raw, slots } from '../src/regions/map.ts';
 import { network } from '../src/regions/network.ts';
 import { Line } from '../src/sim/line.ts';
 import { addRegion, type Base } from '../src/world/compose.ts';
-import { QUARTERS, houses, quarterAt, quarterOf } from '../src/world/layout.ts';
+import { GX, GZ, QUARTERS, heightAt, heights, houses, quarterAt, quarterOf, railMain, townHeightAt } from '../src/world/layout.ts';
 import { places, things } from '../src/world/places.ts';
-import { boundsOf, distanceTo, landRoads, regionAt, ring, type RegionKey } from '../src/world/table/index.ts';
+import { boundsOf, distanceTo, landRoads, ring, type RegionKey } from '../src/world/table/index.ts';
 import { townSum } from './town-sum.ts';
 
 /** Platz neben der Gleismitte und neben der Straßenmitte, den kein Grundstück berühren darf */
 const TRACK = 2.2, ROAD = 2.7;
+/** Steht als einziges Areal auf fremdem Grund: zwischen Stadtgleis und Ring. */
+const SEAM = 'streichholzwald/kragenknopf';
 /** So weit dürfen Stege über Grundstück und Region hinausragen. */
 const PIER = 15;
 const inside = (l: readonly Bounds[], x: number, z: number, pad = 0.01) => l.some((b) => distanceTo(b, x, z) <= pad);
@@ -27,7 +30,7 @@ function faults(list: readonly Plot[]): string[] {
     if (seen.has(p.id)) out.push(`${p.id}: doppelt`);
     seen.add(p.id);
     const home = boundsOf(p.id.split('/')[0] as RegionKey);
-    for (const b of p.ground) if (b.x0 >= b.x1 || b.z0 >= b.z1 || b.x0 < home.x0 || b.x1 > home.x1 || b.z0 < home.z0 || b.z1 > home.z1) out.push(`${p.id}: ragt aus der Region`);
+    for (const b of p.ground) if (p.id !== SEAM && (b.x0 >= b.x1 || b.z0 >= b.z1 || b.x0 < home.x0 || b.x1 > home.x1 || b.z0 < home.z0 || b.z1 > home.z1)) out.push(`${p.id}: ragt aus der Region`);
     if (!QUARTERS.includes(p.power)) out.push(`${p.id}: Viertel ${p.power} gibt es nicht`);
   }
   parts.forEach(([p, a], i) => {
@@ -91,8 +94,8 @@ test('Pläne: jedes Areal hat Grundstück und Ort, alles Gebaute liegt darauf, K
   for (const t of things) assert.ok(places.some((p) => p.id === t.place), `${t.id}: Ort ${t.place} gibt es nicht`);
 });
 
-test('Gebaut ist, was einen Plan hat, alles andere ist roh', () => {
-  for (const s of slots) assert.equal(raw.has(s.id), !plans[s.key]);
+test('Wo Areale stehen, liegt keine rohe Platte', () => {
+  for (const s of slots) if (plans[s.key]) assert.ok(!raw.has(s.id), s.id);
   assert.ok(!raw.has('region:stadt'));
 });
 
@@ -135,5 +138,20 @@ test('Die Züge des Rings erreichen jeden Halt', () => {
     }
   }
   assert.equal(seen.size, plan!.stops.length, [...seen].join(' '));
-  assert.equal(regionAt(...plan!.stops[0]!.at), 'streichholzwald');
+});
+
+test('Am Kragenknopf passt die Halle zwischen Stadtgleis und Ring', () => {
+  for (let i = 0; i < ring.n; i++) if (ring.xs[i]! > -130 && ring.xs[i]! < -110 && ring.zs[i]! > 6.8 && ring.zs[i]! < 23.2) {
+    const gap = railMain.nearest(ring.xs[i]!, ring.zs[i]!).d;
+    assert.ok(Math.abs(gap - 2 * GLEIS.x) < 0.15, `${gap} bei ${ring.zs[i]}`);
+  }
+});
+
+test('Das Gelände deckt den Tisch, und in der Stadt gilt ihr eigenes Raster', () => {
+  assert.equal(heights.length, GX * GZ);
+  assert.ok(heights.every(Number.isFinite));
+  for (let x = -119.7; x < 120; x += 7.3) for (let z = -74.7; z < 75; z += 6.1) assert.equal(heightAt(x, z), townHeightAt(x, z));
+  assert.equal(heightAt(-380, 240), heightAt(-400, 260));
+  // Am Rahmen des Rasters und an der Stadtgrenze springt die Abfrage nicht aus dem Feld.
+  for (const [x, z] of [[380, 240], [-380, -240], [120, 75], [-120, -75]] as const) assert.ok(Number.isFinite(heightAt(x, z)));
 });

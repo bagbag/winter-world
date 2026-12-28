@@ -4,7 +4,7 @@ import { Path, pose } from '../../core/path.ts';
 import { boundsOf, distanceTo, regionAt, type Built, type RegionKey } from './regions.ts';
 import { BLEND, type RegionHeight } from './height.ts';
 import { Nearby, inSpan, landRoads, ring, ringCrossings } from './network.ts';
-import { CREEK } from './shapes.ts';
+import { CREEK, SIEVE, SIEVE_PATH, ZIPPER } from './shapes.ts';
 
 const creek = new Path(CREEK);
 /** Ebene Bauflächen: Mitte, halbe Ausdehnung, Höhe. Dahinter läuft das Gelände auf `soft` Einheiten aus. */
@@ -12,10 +12,29 @@ export type Pad = { readonly region: RegionKey; readonly x: number; readonly z: 
 const pad = (region: RegionKey, x: number, z: number, rx: number, rz: number, y: number, soft = 8): Pad => ({ region, x, z, rx, rz, y, soft });
 export const pads: readonly Pad[] = [
   pad('streichholzwald', -236, 8, 32, 24, 0.6), pad('streichholzwald', -270, -13, 9, 5, 5), pad('streichholzwald', -286, 8, 9, 9, 1.4),
-  pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -40, -180, 9, 8, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
-  pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 254, -152, 23, 7, 0), pad('glutwinkel', 308, -170, 26, 24, 0), pad('glutwinkel', 344, -148, 16, 12, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 345, -200, 9, 8, 0.6),
-  pad('wollweiden', -218, 108, 10, 8, 0, 22), pad('wollweiden', -234, 135.5, 19, 16.5, 0), pad('wollweiden', -174, 125, 24, 9, 3), pad('wollweiden', -200, 170, 10, 4, 1.6),
+  pad('buecherkuppen', -291.5, -138, 20.5, 13, 0.4, 5), pad('buecherkuppen', -260, -157, 48, 20, 0.4, 5), pad('buecherkuppen', -212, -112, 24, 14, 0.4), pad('gipsgebirge', 30, -131, 19, 15, 8), pad('gipsgebirge', 84, -138, 30, 13, 8, 6), pad('gipsgebirge', -38, -177, 10, 11, 26, 7), pad('gipsgebirge', 43, -160, 8, 9, 8),
+  pad('gipsgebirge', 31.5, -157, 5.5, 5.5, 8, 5), pad('gipsgebirge', 1.2, -193.1, 7.8, 5.9, 38.8, 5), pad('gipsgebirge', 150, -171.5, 6.5, 7, 9, 5),
+  pad('klemmenau', 362, 19, 18, 22, 0), pad('glutwinkel', 262, -128, 26, 20, 0), pad('glutwinkel', 253, -152, 24, 7, 0), pad('glutwinkel', 304, -170, 30, 26, 0), pad('glutwinkel', 347, -148, 20, 16, 0), pad('glutwinkel', 320, -120, 9, 7, 0), pad('glutwinkel', 345, -200, 9, 8, 0.6),
+  pad('wollweiden', -218, 108, 10, 8, 0, 22), pad('wollweiden', -236, 135.5, 21, 16.5, 0), pad('wollweiden', -174, 125, 24, 9, 1), pad('wollweiden', -139, 141, 5, 6.5, 0), pad('wollweiden', -262, 174, 29, 15.5, 0.5, 16),
+  pad('wollweiden', -325, 184, 7, 7, 3.5, 6), pad('wollweiden', -305, 192, 5.5, 5.5, 2, 6), pad('wollweiden', -290, 186, 5, 5, 0.5, 6), pad('wollweiden', -200, 178.4, 3, 9.5, 2),
+  // Die Baufläche am Mühlenufer reicht über die Grenze, sonst klafft dort eine Stufe. Dahinter die Böschung unter dem Mehlsteg.
+  pad('harzmeer', -139, 141, 5, 6.5, 0),
+  pad('harzmeer', -125, 141, 8.3, 6.5, -7.2, 1.2),
 ];
+/** Weg am Berg: Das Gelände liegt bis `half` beiderseits auf der Höhe der Punkte weniger `deep`. Bergwärts (Norden) steht eine Wand, talwärts bleibt der Blick frei. */
+type Ledge = { readonly line: readonly (readonly [x: number, y: number, z: number])[]; readonly half: number; readonly deep: number };
+const ledges: readonly Ledge[] = [{ line: SIEVE_PATH, half: 1.2, deep: 0 }, { line: ZIPPER.slice(4, 9), half: 5.4, deep: 1.3 }, { line: ZIPPER, half: 3.1, deep: 1.3 }];
+const WALL = 2.2, OPEN = 0.45, BANK = 1.3;
+function onLedge({ line, half, deep }: Ledge, x: number, z: number, h: number): number {
+  let near = Infinity, y = 0, side = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay, az] = line[i - 1]!, [bx, by, bz] = line[i]!, dx = bx - ax, dz = bz - az;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), pz = az + dz * t, d = Math.hypot(x - ax - dx * t, z - pz);
+    if (d < near) near = d, y = ay + (by - ay) * t - deep, side = z - pz;
+  }
+  const over = Math.max(0, near - half);
+  return clamp(h, y - over * BANK, y + over * lerp(WALL, OPEN, smooth(-0.3, 0.6, side / Math.max(near, 0.01))));
+}
 export type Ways = { readonly of: RegionHeight; /** Straßen mit Höhenprofil, Reihenfolge wie `landRoads` */ readonly roads: readonly Path[] };
 export function layWays(natural: RegionHeight, built: Built): Ways {
   const joined: RegionHeight = (key, x, z) => {
@@ -23,6 +42,11 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
     if (built.has(key)) for (const p of pads) if (p.region === key) {
       const d = Math.hypot(x - clamp(x, p.x - p.rx, p.x + p.rx), z - clamp(z, p.z - p.rz, p.z + p.rz));
       if (d < p.soft) h = lerp(p.y, h, smooth(0, p.soft, d));
+    }
+    if (key === 'gipsgebirge' && built.has(key) && x > -60 && x < 70 && z < -140 && z > -225) {
+      // Der ebene Gipfel unter dem Wetteramt bleibt unberührt.
+      const free = smooth(SIEVE.r, SIEVE.r + 2, Math.hypot(x - SIEVE.x, z - SIEVE.z));
+      h = lerp(natural(key, x, z), ledges.reduce((y, l) => onLedge(l, x, z, y), h), free);
     }
     return h;
   };
@@ -66,8 +90,8 @@ export function layWays(natural: RegionHeight, built: Built): Ways {
     if (key === 'stadt' || !built.has(key)) return h;
     // Bis an die Stadtgrenze gleicht nichts an; der Damm beginnt erst dahinter.
     const free = smooth(0.2, 2.6, distanceTo(S, x, z));
-    // Ins Meer hinein läuft der Damm auf zwölf Einheiten aus, danach trägt die Brücke.
-    const land = key === 'harzmeer' ? smooth(BLEND, 0, Math.min(x - M.x0, M.x1 - x)) : 1;
+    // Ins Meer hinein trägt der Damm bis zum Brückenkopf, darunter fällt er ab.
+    const land = key === 'harzmeer' ? smooth(BLEND, 6, Math.min(x - M.x0, M.x1 - x)) : 1;
     if (free * land === 0) return h;
     if (nearRoad.find(x, z, hit) && !landRoads[hit.path]!.pencil) h = lerp(roads[hit.path]!.ys[hit.i]!, h, 1 - (1 - smooth(3.6, 13, hit.d)) * free * land);
     if (nearRing.find(x, z, hit) && inSpan(ring.xs[hit.i]!, ring.zs[hit.i]!)?.kind !== 'tunnel') h = lerp(ring.ys[hit.i]!, h, 1 - (1 - smooth(3, 13, hit.d)) * free * land);

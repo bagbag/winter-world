@@ -1,6 +1,6 @@
 import { TAU, clamp, fbm, lerp, makeRng, noise2, smooth, type Rng } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
-import { HALF_X, HALF_Z, LAKE, heightAt, houses, lakeDist, roads, tunnels, railMain, type House } from '../../world/layout.ts';
+import { TOWN_X, TOWN_Z, LAKE, heightAt, houses, lakeDist, roads, tunnels, railMain, type House } from '../../world/layout.ts';
 import type { Geo } from '../geo.ts';
 import { birke, kopfweide, linde, obstbaum } from './broadleaf.ts';
 import { fichte, jungfichte, saeule, tanne, wetterfichte } from './conifers.ts';
@@ -139,7 +139,7 @@ export function spread(keep: Keep, seed = 2024): Growth {
   // Wald: erst die Alten, dann füllt der Nachwuchs die Ränder
   for (const pass of [0, 1] as const) {
     const step = pass ? 1.9 : 1.6, spots: XZ[] = [];
-    for (let z = -HALF_Z; z < HALF_Z; z += step) for (let x = -HALF_X; x < HALF_X; x += step) spots.push([x + rng() * step, z + rng() * step]);
+    for (let z = -TOWN_Z; z < TOWN_Z; z += step) for (let x = -TOWN_X; x < TOWN_X; x += step) spots.push([x + rng() * step, z + rng() * step]);
     for (let i = spots.length - 1; i > 0; i--) {
       const j = rng.int(i + 1), t = spots[i]!;
       spots[i] = spots[j]!;
@@ -158,7 +158,7 @@ export function spread(keep: Keep, seed = 2024): Growth {
 
   // Lichtungen und Ränder: Stümpfe, Windwurf, Büsche, Findlinge
   for (let i = 0; i < 9000; i++) {
-    const x = rng.range(-HALF_X, HALF_X), z = rng.range(-HALF_Z, HALF_Z), q = siteAt(x, z), f = free.at(x, z), pick = rng(), flat = slope(x, z);
+    const x = rng.range(-TOWN_X, TOWN_X), z = rng.range(-TOWN_Z, TOWN_Z), q = siteAt(x, z), f = free.at(x, z), pick = rng(), flat = slope(x, z);
     if (f < 0.9 || flat > 0.6 || heightAt(x, z) > 12) continue;
     const wild = q.mix === DEEP, open = q.density < 0.55;
     if (wild && open && pick < 0.05 && out.stumps.length < 40 && crowd.free(x, z, 0.5)) {

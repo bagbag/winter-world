@@ -2,8 +2,8 @@
 import { clamp, fbm, lerp, makeRng, noise2, smooth } from '../core/math.ts';
 import { Path, bezier, pose, rounded, spline, type XZ } from '../core/path.ts';
 
-export const HALF_X = 120;
-export const HALF_Z = 75;
+export const TOWN_X = 120;
+export const TOWN_Z = 75;
 export const ROAD_HALF = 2.4;
 export const WALK_OFF = 3.1;
 export const WALK_EDGE = 3.8;
@@ -193,9 +193,9 @@ function natural(x: number, z: number): number {
 }
 
 export const GRID = 0.5;
-export const GX = Math.round((HALF_X * 2) / GRID) + 1;
-export const GZ = Math.round((HALF_Z * 2) / GRID) + 1;
-export const heights = new Float32Array(GX * GZ);
+export const TOWN_GX = Math.round((TOWN_X * 2) / GRID) + 1;
+export const TOWN_GZ = Math.round((TOWN_Z * 2) / GRID) + 1;
+export const townHeights = new Float32Array(TOWN_GX * TOWN_GZ);
 
 export type Tunnel = { path: Path; s: number; x: number; z: number; dx: number; dz: number };
 /** Tunnelportale; dx/dz zeigt aus dem Berg heraus. */
@@ -205,16 +205,16 @@ export const tunnels: [number, number][] = [];
 
 {
   const field = (path: Path, R: number) => {
-    const dist = new Float32Array(GX * GZ).fill(1e9);
-    const idx = new Int32Array(GX * GZ).fill(-1);
+    const dist = new Float32Array(TOWN_GX * TOWN_GZ).fill(1e9);
+    const idx = new Int32Array(TOWN_GX * TOWN_GZ).fill(-1);
     const c = Math.ceil(R / GRID);
     for (let i = 0; i < path.n; i++) {
       const x = path.xs[i]!, z = path.zs[i]!;
-      const gx = Math.round((x + HALF_X) / GRID), gz = Math.round((z + HALF_Z) / GRID);
-      for (let b = Math.max(0, gz - c); b <= Math.min(GZ - 1, gz + c); b++)
-        for (let a = Math.max(0, gx - c); a <= Math.min(GX - 1, gx + c); a++) {
-          const d = Math.hypot(a * GRID - HALF_X - x, b * GRID - HALF_Z - z);
-          const k = b * GX + a;
+      const gx = Math.round((x + TOWN_X) / GRID), gz = Math.round((z + TOWN_Z) / GRID);
+      for (let b = Math.max(0, gz - c); b <= Math.min(TOWN_GZ - 1, gz + c); b++)
+        for (let a = Math.max(0, gx - c); a <= Math.min(TOWN_GX - 1, gx + c); a++) {
+          const d = Math.hypot(a * GRID - TOWN_X - x, b * GRID - TOWN_Z - z);
+          const k = b * TOWN_GX + a;
           if (d < dist[k]!) {
             dist[k] = d;
             idx[k] = i;
@@ -225,15 +225,15 @@ export const tunnels: [number, number][] = [];
   };
   const stamp = (path: Path, r0: number, r1: number, y: (i: number, k: number) => number | null) => {
     const { dist, idx } = field(path, r1);
-    for (let k = 0; k < heights.length; k++) {
+    for (let k = 0; k < townHeights.length; k++) {
       if (dist[k]! >= r1) continue;
       const t = y(idx[k]!, k);
-      if (t !== null) heights[k] = lerp(t, heights[k]!, smooth(r0, r1, dist[k]!));
+      if (t !== null) townHeights[k] = lerp(t, townHeights[k]!, smooth(r0, r1, dist[k]!));
     }
   };
-  for (let b = 0; b < GZ; b++) for (let a = 0; a < GX; a++) heights[b * GX + a] = natural(a * GRID - HALF_X, b * GRID - HALF_Z);
+  for (let b = 0; b < TOWN_GZ; b++) for (let a = 0; a < TOWN_GX; a++) townHeights[b * TOWN_GX + a] = natural(a * GRID - TOWN_X, b * GRID - TOWN_Z);
 
-  for (const r of roads) stamp(r.path, r.walks && !['see', 'wald'].includes(r.id) ? 5 : 9.5, 16, (_, k) => (Math.floor(k / GX) * GRID - HALF_Z > 65.5 ? null : 0));
+  for (const r of roads) stamp(r.path, r.walks && !['see', 'wald'].includes(r.id) ? 5 : 9.5, 16, (_, k) => (Math.floor(k / TOWN_GX) * GRID - TOWN_Z > 65.5 ? null : 0));
 
   // Tunnel: dort, wo der Berg hoch genug über dem Gleis steht
   const inside = new Uint8Array(railMain.n);
@@ -257,24 +257,24 @@ export const tunnels: [number, number][] = [];
 
   // Piste: weich fallend
   for (const [path, r0, r1] of [[skiPath, 3.4, 7.5], [liftPath, 1, 3.5]] as const) {
-    for (let i = 0; i < path.n; i++) path.ys[i] = heightAt(path.xs[i]!, path.zs[i]!);
+    for (let i = 0; i < path.n; i++) path.ys[i] = townHeightAt(path.xs[i]!, path.zs[i]!);
     path.smoothY(700);
     const f = path;
     stamp(path, r0, r1, (i) => f.ys[i]!);
   }
   stamp(river, 1.3, 3.2, () => -1);
-  for (let b = 0; b < GZ; b++)
-    for (let a = 0; a < GX; a++) {
-      const d = lakeDist(a * GRID - HALF_X, b * GRID - HALF_Z);
-      const k = b * GX + a;
-      if (d < 1.25) heights[k] = lerp(-0.9, heights[k]!, smooth(0.93, 1.06, d));
+  for (let b = 0; b < TOWN_GZ; b++)
+    for (let a = 0; a < TOWN_GX; a++) {
+      const d = lakeDist(a * GRID - TOWN_X, b * GRID - TOWN_Z);
+      const k = b * TOWN_GX + a;
+      if (d < 1.25) townHeights[k] = lerp(-0.9, townHeights[k]!, smooth(0.93, 1.06, d));
     }
 }
 
-export function heightAt(x: number, z: number): number {
-  const fx = clamp((x + HALF_X) / GRID, 0, GX - 1.001), fz = clamp((z + HALF_Z) / GRID, 0, GZ - 1.001);
-  const a = Math.floor(fx), b = Math.floor(fz), u = fx - a, v = fz - b, k = b * GX + a;
-  return lerp(lerp(heights[k]!, heights[k + 1]!, u), lerp(heights[k + GX]!, heights[k + GX + 1]!, u), v);
+export function townHeightAt(x: number, z: number): number {
+  const fx = clamp((x + TOWN_X) / GRID, 0, TOWN_GX - 1.001), fz = clamp((z + TOWN_Z) / GRID, 0, TOWN_GZ - 1.001);
+  const a = Math.floor(fx), b = Math.floor(fz), u = fx - a, v = fz - b, k = b * TOWN_GX + a;
+  return lerp(lerp(townHeights[k]!, townHeights[k + 1]!, u), lerp(townHeights[k + TOWN_GX]!, townHeights[k + TOWN_GX + 1]!, u), v);
 }
 export const BRIDGE = { x0: 69.6, x1: 78.2, z: 8 };
 const DECK = 0.3;
@@ -289,8 +289,8 @@ export function townFloorAt(x: number, z: number): number {
   const deck = stationFloor(x, z);
   if (deck) return deck;
   if (x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < WALK_EDGE + 0.3) return 0.04;
-  if (x > 50 && z > 14 && lakeDist(x, z) < 1.02) return Math.max(LAKE.y, heightAt(x, z));
-  return heightAt(x, z);
+  if (x > 50 && z > 14 && lakeDist(x, z) < 1.02) return Math.max(LAKE.y, townHeightAt(x, z));
+  return townHeightAt(x, z);
 }
 
 /* ---------------------------------------------------------------- Viertel */
@@ -366,7 +366,7 @@ export const houses: House[] = [];
   const p = pose();
   const add = (h: Omit<House, 'id' | 'key' | 'door' | 'name' | 'role' | 'y' | 'quarter' | 'seed'>, role: Role = 'wohn') => {
     houses.push({
-      ...h, id: houses.length, key: `h${houses.length}`, role, name: '', seed: rng(), y: heightAt(h.x, h.z), quarter: townQuarterAt(h.x, h.z),
+      ...h, id: houses.length, key: `h${houses.length}`, role, name: '', seed: rng(), y: townHeightAt(h.x, h.z), quarter: townQuarterAt(h.x, h.z),
       door: [h.x + Math.sin(h.ry) * (h.d / 2 + 0.3), h.z + Math.cos(h.ry) * (h.d / 2 + 0.3)],
     });
   };
@@ -376,7 +376,7 @@ export const houses: House[] = [];
     const cs = [...corners(r), ...corners({ ...r, w: r.w * 0.5, d: r.d })];
     if (roads.some((e) => cs.some(([x, z]) => e.path.nearest(x, z).d < WALK_EDGE + 0.15))) return false;
     if ([railMain, railTown].some((e) => cs.some(([x, z]) => e.nearest(x, z).d < 3.4))) return false;
-    return !cs.some(([x, z]) => Math.abs(x) > HALF_X - 2 || z > HALF_Z - 1.2 || z < -HALF_Z + 2);
+    return !cs.some(([x, z]) => Math.abs(x) > TOWN_X - 2 || z > TOWN_Z - 1.2 || z < -TOWN_Z + 2);
   };
   // [Straße, Seite (+1 rechts), Stockwerke, dicht?]
   const runs: [string, 1 | -1, number, number][] = [

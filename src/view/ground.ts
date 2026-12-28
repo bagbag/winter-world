@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { pose, type Path, type XZ } from '../core/path.ts';
 import {
-  GRID, GX, GZ, HALF_X, HALF_Z, PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, WORKSHOP, arms, doorNode, hasWalk, heights, nodes,
-  poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, workshopTop, zebras,
+  PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, arms, doorNode, hasWalk, nodes,
+  poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, zebras,
 } from '../world/layout.ts';
 import { Chart } from './maps.ts';
-import { GLSL_COMMON, U, paint } from './material.ts';
+import { GLSL_COMMON, U } from './material.ts';
 import { Terrain } from './terrain.ts';
 
 /** Linie als Punktfolge; ein Punkt je Einheit genügt, Knicke rundet das Abstandsfeld */
@@ -160,70 +160,12 @@ const FRAG_GROUND = /* glsl */ `
 `;
 
 export type Ground = { group: THREE.Group; terrain: Terrain };
-/**
- * `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Es steht vor dem Bodenshader.
- * Wer es übergibt, baut mit `buildEdges` auch die Kanten selbst; ohne `cut` bekommt der Tisch den einfachen Rand der Stadt.
- */
-export function buildGround(cut?: string): Ground {
+/** `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Die Kanten selbst baut `buildEdges`. */
+export function buildGround(cut: string): Ground {
   const group = new THREE.Group();
-  const terrain = new Terrain((cut ?? '') + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}`, {});
+  const terrain = new Terrain(cut + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}`, {});
   group.add(terrain.group, water());
-  if (cut === undefined) group.add(skirt());
   return { group, terrain };
-}
-
-/** Schnittkanten der Platte mit Erdschichten; vorn links bleibt die Werkstatt offen. */
-function skirt(): THREE.Mesh {
-  const mat = paint({
-    snow: false, roughness: 0.95, lamp: 0.0001,
-    frag: /* glsl */ `
-      float t = vWp.x + vWp.z, y = vWp.y - groundAt(clamp(vWp.xz, -HALF+0.6, HALF-0.6));
-      float w = (vnoise(vec2(t*0.13, 1.0))-0.5)*1.6 + (vnoise(vec2(t*0.6, 4.0))-0.5)*0.3;
-      float d = -y + w*smoothstep(0.3,1.5,-y);
-      vec3 c = vec3(0.86,0.89,0.94);
-      c = mix(c, vec3(0.20,0.14,0.10), smoothstep(0.28,0.36,-y));
-      c = mix(c, vec3(0.36,0.25,0.16), smoothstep(1.3,1.5,d));
-      c = mix(c, vec3(0.52,0.40,0.27), smoothstep(2.7,2.85,d));
-      c = mix(c, vec3(0.34,0.32,0.34), smoothstep(4.0,4.25,d));
-      c = mix(c, vec3(0.42,0.40,0.44), smoothstep(8.0,8.3,d));
-      float peb = smoothstep(0.72,0.80, vnoise(vec2(t,vWp.y)*2.1));
-      c = mix(c, vec3(0.60,0.56,0.50), peb*0.55*step(0.5,-y));
-      c *= 0.86 + 0.28*vnoise(vec2(t,vWp.y)*7.0);
-      diffuseColor.rgb = c;`,
-  });
-  const BOT = -6.4;
-  const pos: number[] = [], nor: number[] = [];
-  const quad = (a: number[], b: number[], ya0: number, ya1: number, yb0: number, yb1: number, n: number[]) => {
-    const p = [[a[0]!, ya0, a[1]!], [b[0]!, yb0, b[1]!], [b[0]!, yb1, b[1]!], [a[0]!, ya0, a[1]!], [b[0]!, yb1, b[1]!], [a[0]!, ya1, a[1]!]];
-    for (const q of p) {
-      pos.push(...q);
-      nor.push(...n);
-    }
-  };
-  const W = WORKSHOP;
-  for (let i = 0; i < GX - 1; i++) {
-    const x0 = i * GRID - HALF_X, x1 = x0 + GRID;
-    const h0 = heights[(GZ - 1) * GX + i]!, h1 = heights[(GZ - 1) * GX + i + 1]!;
-    if (x0 >= W.x0 && x1 <= W.x1) {
-      quad([x0, HALF_Z], [x1, HALF_Z], BOT, W.y0, BOT, W.y0, [0, 0, 1]);
-      const top = workshopTop((x0 + x1) / 2);
-      quad([x0, HALF_Z], [x1, HALF_Z], top, h0, top, h1, [0, 0, 1]);
-    } else quad([x0, HALF_Z], [x1, HALF_Z], BOT, h0, BOT, h1, [0, 0, 1]);
-    quad([x1, -HALF_Z], [x0, -HALF_Z], BOT, heights[i + 1]!, BOT, heights[i]!, [0, 0, -1]);
-  }
-  for (let j = 0; j < GZ - 1; j++) {
-    const z0 = j * GRID - HALF_Z, z1 = z0 + GRID;
-    quad([HALF_X, z1], [HALF_X, z0], BOT, heights[(j + 1) * GX + GX - 1]!, BOT, heights[j * GX + GX - 1]!, [1, 0, 0]);
-    quad([-HALF_X, z0], [-HALF_X, z1], BOT, heights[j * GX]!, BOT, heights[(j + 1) * GX]!, [-1, 0, 0]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));
-  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
-  const m = new THREE.Mesh(g, mat);
-  m.receiveShadow = true;
-  return m;
 }
 
 /** Etwas Großes unter dem Eis: Ort x/z und Richtung, dazu `deep`, sein Leuchten. Setzt `regions/stadt/see`. */
