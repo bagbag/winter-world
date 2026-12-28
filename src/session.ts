@@ -9,7 +9,7 @@ import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
 import { listen } from './view/camera/gestures.ts';
 import type { CameraRig } from './view/camera/rig.ts';
-import { car, elf, person, train, type Subject } from './view/camera/subjects.ts';
+import { bodyKey, car, elf, person, ringTrain, train, type Subject } from './view/camera/subjects.ts';
 import { Hints } from './view/hints.ts';
 import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
@@ -64,7 +64,7 @@ export class Session implements ViewPort {
     this.rig = rig;
     this.film = film;
     this.eye = eye;
-    this.picker = new Picker(rig, port, trees);
+    this.picker = new Picker(w, rig, port, trees);
     rig.onInput = () => this.touched();
     rig.onStage = (stage) => this.emit({ kind: 'stufe', stage });
     this.resize();
@@ -271,11 +271,14 @@ export class Session implements ViewPort {
   private owner(key: string): PersonId | VehicleId | null {
     const [kind, n] = key.split(':') as [string, string];
     if (kind === 'zug' || kind === 'auto') return `fahrzeug:${kind}-${n}`;
+    if (kind === 'ring') return this.w.ring.line.vehicles[Number(n)]!.id as VehicleId;
     return this.port.people().find((id) => { const b = this.port.body(id)!; return (b.kind === 'mensch' ? 'figur' : 'wichtel') === kind && b.it.id === Number(n); }) ?? null;
   }
   private subject(who: PersonId | VehicleId): Subject | null {
-    const v = /^fahrzeug:(zug|auto)-(\d+)$/.exec(who);
-    if (v) return this.port.vehicle(who as VehicleId) ? (v[1] === 'zug' ? train : car)(this.w, Number(v[2])) : null;
+    if (who.startsWith('fahrzeug:')) {
+      const [kind, n] = bodyKey(this.w, who).split(':') as ['zug' | 'ring' | 'auto', string];
+      return this.port.vehicle(who as VehicleId) ? { zug: train, ring: ringTrain, auto: car }[kind](this.w, Number(n)) : null;
+    }
     const b = this.port.body(who as PersonId);
     if (!b) return null;
     if (b.kind === 'wichtel') return elf(b.it);
@@ -295,7 +298,7 @@ export class Session implements ViewPort {
     if (!s) return;
     this.adopt();
     this.select(who);
-    this.rig.follow(s, s.key.startsWith('wichtel') ? 9 : s.key.startsWith('zug') ? 30 : s.key.startsWith('auto') ? 20 : 15, this.name(who), this.calm);
+    this.rig.follow(s, s.key.startsWith('wichtel') ? 9 : s.key.startsWith('zug') || s.key.startsWith('ring') ? 30 : s.key.startsWith('auto') ? 20 : 15, this.name(who), this.calm);
     this.set({ kind: 'begleiten', who });
   }
   private travel(to: Ref | 'tisch'): void {
@@ -453,15 +456,15 @@ export class Session implements ViewPort {
   }
   /** Blick aus dem Führerstand. Rückgabe: wie dunkel es im Tunnel ist */
   private ride(v: VehicleId): number {
-    const e = this.eye(this.w.rail.trains[Number(v.slice(13))]!.name, this.cab), cam = this.rig.cam;
+    const e = this.eye(v.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(v.slice(13))]!.name : v, this.cab), cam = this.rig.cam;
     if (!e) return 0;
     const a = e.heading + this.yaw;
     cam.clearViewOffset();
     cam.position.set(e.x, e.y, e.z);
     cam.lookAt(e.x + Math.sin(a) * 12, e.y - 0.7 + Math.tan(e.pitch) * 12 * Math.cos(this.yaw), e.z + Math.cos(a) * 12);
     this.lens(RIDE, 0.08);
-    this.look.set(e.x, 1, e.z);
-    return heightAt(e.x, e.z) > 5 ? 0.97 : 0;
+    this.look.set(e.x, e.y - 1, e.z);
+    return heightAt(e.x, e.z) > e.y + 3 ? 0.97 : 0;
   }
   /** „gesehen“ nach anderthalb Sekunden ruhigem Hinschauen */
   private watch(dt: number): void {

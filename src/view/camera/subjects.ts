@@ -37,7 +37,7 @@ export function carAt(w: World, id: number, ahead: number, out: Pose): Pose {
   return lane.path.at(Math.min(s, lane.path.len), out, c.lat);
 }
 
-const o = pose();
+const o = pose(), q = { ...pose(), dy: 0 };
 const put = (out: Point, x: number, y: number, z: number): true => {
   out.x = x;
   out.y = y;
@@ -58,6 +58,16 @@ export function person(p: Person): Subject {
 }
 export const elf = (e: Elf): Subject => figure(`wichtel:${e.id}`, e, () => (e.pose === 'liegt' ? 'liegt' : 'aufrecht'));
 export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, known: true, wide: 1.3, tall: 0.75, at: (t, out) => (carAt(w, id, t, o), put(out, o.x, 0.9, o.z)) });
+/** Zug des Großen Rings, `n` ist seine Stelle im Fahrplan */
+export function ringTrain(w: World, n: number): Subject {
+  const { line } = w.ring, v = line.vehicles[n]!, k = Math.min(1, v.cars.length - 1);
+  return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)) };
+}
+/** Schlüssel eines Fahrzeugs bei Kamera und Hindernissen: `zug:0`, `ring:1`, `auto:12` */
+export function bodyKey(w: World, id: string): string {
+  const n = w.ring.line.vehicles.findIndex((v) => v.id === id);
+  return n < 0 ? id.slice('fahrzeug:'.length).replace('-', ':') : `ring:${n}`;
+}
 /** Bei Zügen steht der zweite Wagen in der Mitte, so sind Lok und Anfang des Zugs im Bild. */
 export function train(w: World, id: number): Subject {
   const t = w.rail.trains[id]!, c = t.cars[Math.min(1, t.cars.length - 1)]!;

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Ref, WorldEvent } from '../src/contract.ts';
+import type { Ref, VehicleId, WorldEvent } from '../src/contract.ts';
+import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
+import { ring } from '../src/world/table/network.ts';
 
 const spot = { x: 200, y: 5, z: 30 };
 const make = (seconds = 5) => {
-  const w = new World(), touched: string[] = [];
+  const w = new World(network.lines[0]!.trains), touched: string[] = [];
   const port = new SimPort(w, { touch: (n) => touched.push(n), puff: () => {} }, { panel: spot, levers: Array.from({ length: 5 }, () => spot), view: { min: 3, max: 166 } });
   const run = (sec: number) => {
     for (let i = 0; i < sec * 30; i++) {
@@ -37,6 +39,19 @@ test('jede Kennung ist eindeutig, auffindbar und liegt irgendwo', () => {
   }
   assert.equal(port.find('eilig', 5)[0]?.ref, 'person:herr-eilig');
   assert.ok(port.find('', 4).length <= 4);
+});
+
+test('Die Ringzüge sind zu finden, stehen auf der Karte und sagen, wohin sie fahren', () => {
+  const { port, run } = make(), id = port.find('tellerrand-express', 3)[0]!.ref as VehicleId, seen = new Set<string>();
+  const { line } = port.trains().find((t) => t.id === id)!;
+  assert.equal(line.length, port.cars(id).length);
+  for (const [x, z] of line) assert.ok(ring.nearest(x, z).d < 0.5, `${x}, ${z}`);
+  for (let i = 0; i < 90; i++) {
+    seen.add(port.vehicle(id)!.now);
+    run(1);
+  }
+  assert.ok([...seen].some((s) => /^hält in \S/.test(s)) && [...seen].some((s) => /^fährt nach \S/.test(s)), [...seen].join());
+  assert.notDeepEqual(port.trains().find((t) => t.id === id)!.line[0], line[0]);
 });
 
 test('Hebel schaltet ein Viertel, meldet die Stellung und auch Voltas Reparatur', () => {

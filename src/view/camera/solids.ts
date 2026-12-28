@@ -202,7 +202,7 @@ export const cityWalls: ViewWall[] = [
   { id: 'fabrik', x: (W.x0 + W.x1) / 2, z: TOWN_Z, ry: 0, w: W.x1 - W.x0, low: W.y0 + 2, high: (u) => workshopTop((W.x0 + W.x1) / 2 + u) - 2, depth: 4, room: TOWN_Z - W.z0 },
 ];
 
-const o = pose();
+const o = pose(), q = { ...pose(), dy: 0 };
 /** Der Grillstand hat weder Klappe noch Tür. */
 const GRILL = 3;
 /** Lauf des Seils je Sekunde bei vollem Strom, wie in `World.step` */
@@ -216,6 +216,10 @@ export function movers(w: World, ahead = 0): Solid[] {
       else w.rail.carPose(t, k, o);
       out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.7, d: c.len, y0: 0.1, y1: 2.8, of: `zug:${t.id}` });
     });
+  w.ring.line.vehicles.forEach((v, n) => v.cars.forEach((c, k) => {
+    w.ring.line.carPose(v, k, q, v.v * ahead);
+    out.push({ kind: 'quader', x: q.x, z: q.z, ry: Math.atan2(q.dx, q.dz), w: 1.7, d: c.len, y0: q.y + 0.1, y1: q.y + 2.8, of: `ring:${n}` });
+  }));
   for (const c of w.traffic.cars) {
     carAt(w, c.id, ahead, o);
     out.push({ kind: 'quader', x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz), w: 1.5, d: c.len, y0: 0.1, y1: 2.1, of: `auto:${c.id}` });

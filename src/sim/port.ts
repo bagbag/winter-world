@@ -6,11 +6,13 @@ import { pose, type Path } from '../core/path.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
 import { QUARTERS, LAKE, floorAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import { TABLE } from '../world/table/regions.ts';
+import { ringStops } from '../world/table/network.ts';
 import { places as planned, regions, things } from '../world/places.ts';
 import { outfitOf, portrait } from '../view/folk/outfit.ts';
 import type { Edition } from './chronicle.ts';
 import type { EventName } from './events.ts';
 import type { Person } from './people.ts';
+import type { LineVehicle } from './line.ts';
 import type { Route } from './rail.ts';
 import type { Vehicle } from './traffic.ts';
 import { HOME } from './visit.ts';
@@ -326,11 +328,20 @@ export class SimPort implements WorldPort {
     if (p.home) for (const q of this.w.people.list) if (q !== p && q !== p.mate && q.home === p.home && out.length < 4) out.push({ who: this.idOf(q), text: 'wohnt im selben Haus' });
     return out;
   }
+  /** Zug des Großen Rings; seine Kennung steht im Fahrplan (regions/network.ts) */
+  private ringTrain(id: string): LineVehicle | undefined {
+    return this.w.ring.line.vehicles.find((v) => v.id === id);
+  }
   private car(id: VehicleId): Vehicle | null {
     return id.startsWith('fahrzeug:auto-') ? (this.w.traffic.cars[Number(id.slice(14))] ?? null) : null;
   }
   vehicle(id: VehicleId): VehicleView | null {
     const t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined, c = this.car(id);
+    const r = this.ringTrain(id);
+    if (r) {
+      const stop = this.w.ring.line.stopOf(r)!.place, name = ringStops.find((s) => `ort:${s.name.toLowerCase()}` === stop)?.name ?? '';
+      return { id, name: r.name, sign: 'zug', now: r.state === 'hält' || r.state === 'abfahrbereit' ? `hält in ${name}` : `fährt nach ${name}`, rideable: true, aboard: [] };
+    }
     if (!t && !c) return null;
     const aboard = this.w.people.list.filter((p) => this.carrier(p) === id).map((p) => this.idOf(p));
     return t ? { id, name: t.name, sign: 'zug', now: t.note || 'fährt', rideable: true, aboard } : { id, name: c!.name, sign: 'auto', now: c!.note, rideable: false, aboard };
@@ -367,6 +378,11 @@ export class SimPort implements WorldPort {
       this.w.rail.carPose(t, Math.min(1, t.cars.length - 1), o);
       return { x: o.x, y: 1.2, z: o.z };
     }
+    const r = this.ringTrain(ref);
+    if (r) {
+      const q = this.w.ring.line.carPose(r, Math.min(1, r.cars.length - 1), this.ringAt);
+      return { x: q.x, y: q.y + 1.2, z: q.z };
+    }
     const c = this.car(ref as VehicleId);
     if (c) {
       this.w.traffic.pose(c, o);
@@ -379,15 +395,22 @@ export class SimPort implements WorldPort {
     return s && [s.x, s.z];
   }
   trains(): readonly TrainDot[] {
-    return this.w.rail.trains.map((t) => ({ id: `fahrzeug:zug-${t.id}`, name: t.name, line: t.cars.map((_, k): XZ => (this.w.rail.carPose(t, k, this.o), [this.o.x, this.o.z])) }));
+    const { rail, ring } = this.w, q = this.ringAt;
+    return [
+      ...rail.trains.map((t): TrainDot => ({ id: `fahrzeug:zug-${t.id}`, name: t.name, line: t.cars.map((_, k): XZ => (rail.carPose(t, k, this.o), [this.o.x, this.o.z])) })),
+      ...ring.line.vehicles.map((v): TrainDot => ({ id: v.id as VehicleId, name: v.name, line: v.cars.map((_, k): XZ => (ring.line.carPose(v, k, q), [q.x, q.z])) })),
+    ];
   }
-  /** Mitte jedes Wagens */
-  cars(train: number): Spot[] {
-    const t = this.w.rail.trains[train]!;
+  private readonly ringAt = { ...pose(), dy: 0 };
+  /** Mitte jedes Wagens; Autos haben keine */
+  cars(id: VehicleId): Spot[] {
+    const r = this.ringTrain(id), t = id.startsWith('fahrzeug:zug-') ? this.w.rail.trains[Number(id.slice(13))] : undefined;
+    if (r) return r.cars.map((_, k) => { const q = this.w.ring.line.carPose(r, k, this.ringAt); return { x: q.x, y: q.y + 1.2, z: q.z }; });
+    if (!t) return [];
     return t.cars.map((_, k) => (this.w.rail.carPose(t, k, this.o), { x: this.o.x, y: 1.2, z: this.o.z }));
   }
   vehicles(): VehicleId[] {
-    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
+    return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.line.vehicles.map((v) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
   }
   find(text: string, limit: number): readonly Hit[] {
     const q = text.trim().toLocaleLowerCase('de');

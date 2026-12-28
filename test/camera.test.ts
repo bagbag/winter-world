@@ -172,6 +172,14 @@ test('Bauten der Regionen: Oberkante zählt ab Boden, auch auf dem Berg, und die
   assert.deepEqual(regionBlocks([plan('stadt'), plan('harzmeer')]).map((b) => b.top), [3, 5]);
 });
 
+test('Freie Ansicht: über einem Steg zielt sie auf den Steg, daneben auf den Boden', () => {
+  const pier = { ...flat, height: () => -7, floor: (x: number) => (Math.abs(x) < 5 ? 0 : -7) }, r = rigOf([], { sight: new Sight(pier, []) });
+  r.jump({ x: 0, z: 0, yaw: 0, pitch: 0.5, dist: 20 }, true);
+  assert.equal(r.goal.y, 0.9);
+  r.jump({ x: 30, z: 0 }, true);
+  assert.equal(r.goal.y, -6.1);
+});
+
 test('Marktbude: das offene Vordach verdeckt die Verkäuferin von vorn oben, durch die Tür ist sie zu sehen', () => {
   const w = new World(), sight = new Sight(cityTerrain, citySolids(plantTrees()));
   Object.assign(w.market.booths[5]!, { open: 1, staffed: true, stock: 12 });

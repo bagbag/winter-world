@@ -42,7 +42,7 @@ export class World {
   /** Weg der Seilbahn; steht bei Stromausfall */
   cable = 0;
 
-  /** `ringTrains`: Züge des Großen Rings, siehe regions/network.ts. Noch fährt dort keiner, weil die Salzbahn im Tunnel zu dicht am Gleis liegt. */
+  /** `ringTrains`: Züge des Großen Rings, siehe regions/network.ts. Ohne Angabe ist der Ring leer. */
   constructor(ringTrains: readonly LineTrain[] = []) {
     this.ring = new RingRail(ringTrains);
     this.gates = [...this.rail.crossings, ...this.ring.gates];

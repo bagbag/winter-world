@@ -360,7 +360,10 @@ export function overlaps(a: Rect, b: Rect, pad = 0): boolean {
   return true;
 }
 export const inRect = (r: Rect, x: number, z: number, pad = 0): boolean => {
-  const c = Math.cos(r.ry), s = Math.sin(r.ry), dx = x - r.x, dz = z - r.z;
+  // Fast immer liegt der Punkt weit weg; das klärt sich ohne Winkel.
+  const dx = x - r.x, dz = z - r.z, reach = (r.w + r.d) / 2 + 2 * pad;
+  if (Math.abs(dx) > reach || Math.abs(dz) > reach) return false;
+  const c = Math.cos(r.ry), s = Math.sin(r.ry);
   return Math.abs(dx * c - dz * s) < r.w / 2 + pad && Math.abs(dx * s + dz * c) < r.d / 2 + pad;
 };
 

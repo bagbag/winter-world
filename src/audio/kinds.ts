@@ -28,6 +28,8 @@ export type SoundSource = {
   quarter?: number;
   /** Zug, zu dem sie gehört (nur für Arten der Bahn) */
   train?: number;
+  /** Wagen eines Zugs, der nicht auf dem Stadtgleis fährt; daraus folgen die Schienenstöße */
+  readonly cars?: readonly { readonly back: number; readonly len: number }[];
   seed?: number;
 };
 export type Frame = { w: World; now: number; until: number; dt: number; drive: number; level: number };
@@ -109,9 +111,9 @@ const rolling: Kind = (s, src) => {
   const RAIL = 9.5, accel = pull(), rumble = new Loop(s, 'rollen', { type: 'lowpass', frequency: 900 }), brake = new Loop(s, 'bremse');
   let way = 0, axles: number[] | null = null, done: number[] = [];
   return (f) => {
-    const v = f.drive, t = f.w.rail.trains[src.train ?? 0];
-    if (!t) return;
-    axles ??= t.cars.flatMap((c) => [c.back + c.len * 0.2, c.back + c.len * 0.8]);
+    const v = f.drive, cars = src.cars ?? f.w.rail.trains[src.train ?? 0]?.cars;
+    if (!cars) return;
+    axles ??= cars.flatMap((c) => [c.back + c.len * 0.2, c.back + c.len * 0.8]);
     way += v * f.dt;
     if (v > 0.25)
       axles.forEach((a, i) => {

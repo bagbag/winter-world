@@ -13,7 +13,7 @@ import { network } from '../src/regions/network.ts';
 import { Line } from '../src/sim/line.ts';
 import { CONSISTS } from '../src/view/rolling/fleet.ts';
 import { addRegion, type Base } from '../src/world/compose.ts';
-import { GX, GZ, QUARTERS, heightAt, heights, houses, quarterAt, quarterOf, railMain, townHeightAt } from '../src/world/layout.ts';
+import { GX, GZ, QUARTERS, heightAt, heights, houses, poi, quarterAt, quarterOf, railMain, roads, townHeightAt, walk } from '../src/world/layout.ts';
 import { places, things } from '../src/world/places.ts';
 import { boundsOf, distanceTo, landRoads, ring, type RegionKey } from '../src/world/table/index.ts';
 import { SIEVE_PATH, ZIPPER } from '../src/world/table/shapes.ts';
@@ -158,6 +158,16 @@ test('Die Züge des Rings erreichen jeden Halt', () => {
     }
   }
   assert.equal(seen.size, plan!.stops.length, [...seen].join(' '));
+});
+
+test('Fußwege zwischen den Regionen laufen auf keiner Straße der Stadt', () => {
+  for (const { a, b, mid = [] } of network.paths) {
+    const ends = [a, b].map((n) => walk[poi[n]!]), pts = [ends[0], ...mid.map(([x, z]) => ({ x, z })), ends[1]].filter((p) => p !== undefined);
+    for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
+      const p = pts[i - 1]!, q = pts[i]!, x = p.x + (q.x - p.x) * k / 20, z = p.z + (q.z - p.z) * k / 20;
+      for (const r of roads) assert.ok(r.path.nearest(x, z).d > ROAD, `${a} nach ${b} läuft bei ${x.toFixed(0)}, ${z.toFixed(0)} auf ${r.id}`);
+    }
+  }
 });
 
 test('Das Gelände am Berg folgt der Reißverschlussbahn und dem Fußweg zum Wetteramt', () => {

@@ -212,12 +212,12 @@ export class Line {
   }
   private readonly a = pose();
   private readonly b = pose();
-  /** Mitte und Richtung von Wagen `i` */
-  carPose(v: LineVehicle, i: number, out: CarPose): CarPose {
+  /** Mitte und Richtung von Wagen `i`; `ahead` schiebt ihn auf geschlossenem Weg um diese Strecke voraus */
+  carPose(v: LineVehicle, i: number, out: CarPose, ahead = 0): CarPose {
     const c = v.cars[i]!;
     if (this.path.closed) {
       // Der Wagen liegt auf zwei Drehgestellen
-      const head = v.s + v.len / 2 - c.back;
+      const head = v.s + ahead + v.len / 2 - c.back;
       const f = this.at(head - c.len * 0.2, this.a), r = this.at(head - c.len * 0.8, this.b), l = Math.hypot(f.x - r.x, f.z - r.z) || 1;
       out.x = (f.x + r.x) / 2;
       out.y = (f.y + r.y) / 2;
@@ -240,6 +240,11 @@ export class Line {
   }
 
   /* ----------------------------------------------------------------- Auskunft */
+
+  /** Halt, an dem das Fahrzeug steht oder den es als Nächstes anfährt; null vor einem bloßen Wendepunkt */
+  stopOf(v: LineVehicle): LineStop | null {
+    return this.marks[v.next]!.stop;
+  }
 
   /**
    * Sekunden bis zur nächsten Ankunft an `place`, 0 während des Halts dort, Infinity ohne diesen Halt.

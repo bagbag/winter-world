@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { OnScreen, Ref, Spot, Target, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
 import { TOWN_Z } from '../world/layout.ts';
+import type { World } from '../sim/world.ts';
 import type { CameraRig } from './camera/rig.ts';
+import { bodyKey } from './camera/subjects.ts';
 import type { Tree } from './forest.ts';
 
 type Seen = { x: number; y: number; depth: number; ahead: boolean };
@@ -13,10 +15,12 @@ export class Picker {
   private readonly cam: THREE.PerspectiveCamera;
   private readonly rig: CameraRig;
   private readonly port: SimPort;
+  private readonly w: World;
   private readonly trees: readonly Tree[];
   private readonly v = new THREE.Vector3();
 
-  constructor(rig: CameraRig, port: SimPort, trees: readonly Tree[]) {
+  constructor(w: World, rig: CameraRig, port: SimPort, trees: readonly Tree[]) {
+    this.w = w;
     this.cam = rig.cam;
     this.rig = rig;
     this.port = port;
@@ -50,9 +54,9 @@ export class Picker {
       yield { ref: id, at: port.spot(id)!, size: b.kind === 'wichtel' ? 1 : 1.3 };
     }
     for (const id of port.vehicles()) {
-      const [, kind, n] = /(zug|auto)-(\d+)$/.exec(id)!;
-      yield { ref: id, at: port.spot(id)!, size: kind === 'zug' ? 3 : 2.2, own: `${kind}:${n}` };
-      if (kind === 'zug') for (const at of port.cars(Number(n))) yield { ref: id, at, size: 3, own: `${kind}:${n}` };
+      const cars = port.cars(id), own = bodyKey(this.w, id);
+      yield { ref: id, at: port.spot(id)!, size: cars.length ? 3 : 2.2, own };
+      for (const at of cars) yield { ref: id, at, size: 3, own };
     }
   }
   pick(px: number, py: number, coarse: boolean): Hit {

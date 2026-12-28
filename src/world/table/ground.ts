@@ -96,8 +96,9 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
   },
   glutwinkel: (x, z, _h, e, n) => {
     const d = Math.hypot(x - FURNACE.x, z - FURNACE.z), crack = smooth(0.045, 0.012, Math.abs(noise2(x * 0.085 + 5, z * 0.085) - 0.5)) + smooth(0.03, 0.008, Math.abs(noise2(x * 0.16, z * 0.16 + 9) - 0.5)) * 0.7;
-    const shard = noise2(Math.floor(x / 9 + noise2(x * 0.1, z * 0.1)) * 1.7, Math.floor(z / 7 + n) * 2.9);
-    const t = mix(mix(C.ash, C.slag, smooth(0.35, 0.7, n)), C.clay, smooth(0.6, 0.64, shard) * 0.75);
+    // Gebrannter Ton tritt in runden Inseln zutage. Harte Kanten sähen von fern wie ein grobes Raster aus.
+    const clay = noise2(x * 0.075 + 3, z * 0.09) + (noise2(x * 0.3, z * 0.3) - 0.5) * 0.16;
+    const t = mix(mix(C.ash, C.slag, smooth(0.35, 0.7, n)), C.clay, smooth(0.6, 0.74, clay) * 0.75);
     return { tone: mix(t, C.ember, clamp(crack) * smooth(76, 24, d)), cover: smooth(5, 20, e + (n - 0.5) * 34), belag: 'schlacke' };
   },
   wollweiden: (x, z, _h, e, n) => {

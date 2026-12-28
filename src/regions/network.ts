@@ -21,7 +21,8 @@ export const network: Network = {
   }],
   paths: [
     { a: 'gärten', b: 'harzmeer/hafen:treppe', mid: [[-12.75, 66], [-12.75, 74.6], [-8.6, 74.7]] },
-    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-94, -2.1], [-108, -2.1], [-114.9, -2.1]] },
+    // Außen um die Wendeschleife der Stadt herum
+    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-77.5, -6.8], [-80.5, -12.6], [-85, -15.6], [-92.8, -15], [-98, -9.5], [-98.5, -2.1], [-108, -2.1], [-114.9, -2.1]] },
     // Innerhalb einer Region, aber über den Ring
     { a: 'gipsgebirge:ring-süd', b: 'gipsgebirge:ring-nord', mid: [[37, -153]] },
     { a: 'glutwinkel:halt', b: 'glutwinkel:landstraße', mid: [[285, -134], [281, -116], [277, -111.2]] },
