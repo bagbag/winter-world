@@ -4,7 +4,7 @@ import type { Geo } from '../../../view/geo.ts';
 import type { LampSpot, Model, SignSpot, WindowSpot } from '../../model.ts';
 import { DRY, F, dreh, druck, kreis, laterne, platte, windowAt, zacken, type P2 } from './kit.ts';
 import { RAD, kuppelPose, kuppelTeile } from './kuppel.ts';
-import { NORDFENSTER, RAUCH, STUBE, orreryPose, orreryTeile, stubeDetail, stubeGrund, stubeVorn } from './stube.ts';
+import { NORDFENSTER, RAUCH, STUBE, orreryPose, orreryTeile, stubeAussen, stubeGrund, stubeVorn } from './stube.ts';
 import { tafelPose, tafelTeile } from './tafel.ts';
 import { KUPPEL, type Stand } from './zustand.ts';
 
@@ -29,9 +29,6 @@ const base = (g: Geo): void => {
   // Lichtfuge unter dem Zahnkranz: nachts ein Ring um den Gipfel
   dreh(g, [[2.54, K - 0.22], [2.5, K - 0.22]], 0, 0, 0, F.steinHell, { seg: 40, snow: 0 });
   dreh(g, [[2.5, K - 0.22], [2.5, K - 0.1]], 0, 0, 0, F.glut, { seg: 40, snow: 0, glow: 3 });
-  // Beobachtungsraum
-  dreh(g, [[2.5, K - 0.1], [2.4, K - 0.1], [2.4, 1.35]], 0, 0, 0, F.stube, { seg: 40, snow: 0, glow: 0.5 });
-  dreh(g, [[2.4, 1.35], [0, 1.35]], 0, 0, 0, F.diele, { seg: 40, snow: 0, glow: 0.35 });
   // Vorbau
   g.box(V.w + 0.14, 0.75, V.z1 - V.z0 + 0.14, V.x, -0.6, (V.z0 + V.z1) / 2, F.stein);
   g.box(V.w, V.h, V.z1 - V.z0, V.x, 0.1, (V.z0 + V.z1) / 2, F.putz);
@@ -79,7 +76,7 @@ const detail = (g: Geo): void => {
     for (const y of [1.35, 2.3]) { g.box(0.12, 0.07, 0.56, 0, y, -0.2, F.eisen, DRY); g.cyl(0.08, 0.08, 0.1, 0, y - 0.015, 0, F.messing, DRY, 12); }
   });
   vorbau(g, rng);
-  stubeDetail(g);
+  stubeAussen(g);
   stubeVorn(g);
   // Schneewehen am Fuß
   for (const [a, r, k] of [[-0.75, 2.85, 0.5], [2.9, 2.9, 0.62], [3.5, 2.9, 0.5], [4.1, 2.85, 0.55]] as const) { const [x, z] = um(a, r); g.ball(k, x, -0.06, z, F.schnee, { sy: 0.36, sz: 0.7, ry: a }, 10); }

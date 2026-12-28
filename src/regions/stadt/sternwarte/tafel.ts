@@ -83,8 +83,8 @@ export const tafelTeile: readonly Part[] = FASSUNG.map((zeichne, i) => ({
   name: `fassung${i + 1}`, at: TAFEL.at,
   draw: (g: Geo) => {
     zeichne({
-      linie: (p, c = K, w = 0.022) => zug(g, p, w, 0, 0, 0.006, c, { glow: -0.12 }),
-      fleck: (p, c, lage = 0) => druck(g, p, 0, 0, 0.004 + lage * 0.005, c, { glow: -0.12 }),
+      linie: (p, c = K, w = 0.022) => zug(g, p, w, 0, 0, 0.006, c),
+      fleck: (p, c, lage = 0) => druck(g, p, 0, 0, 0.004 + lage * 0.005, c),
     });
     const rng = makeRng(311), [x, y, z] = STAPEL, [ax, ay, az] = TAFEL.at, h = 0.16 + i * 0.19;
     stapel(g, x - ax, y - ay, z - az, h, rng, true);
@@ -98,15 +98,15 @@ export const tafelPose = (fassung: number) => Object.fromEntries(tafelTeile.map(
 /** Rahmen, Ablage und Schwamm; früher verworfene Skizzen hängen daneben. */
 export function tafelGrund(g: Geo): void {
   const [x, y, z] = TAFEL.at, { w, h } = TAFEL;
-  g.box(w, h, 0.05, x, y - h / 2, z - 0.028, F.tafel, { snow: 0, glow: -0.06 });
+  g.box(w, h, 0.05, x, y - h / 2, z - 0.028, F.tafel);
 }
 export function tafelDetail(g: Geo): void {
   const [x, y, z] = TAFEL.at, { w, h } = TAFEL;
   for (const s of [-1, 1]) {
-    g.box(w + 0.14, 0.07, 0.08, x, y + (s * (h + 0.07)) / 2 - 0.035, z - 0.02, F.brettDunkel, DRY);
-    g.box(0.07, h, 0.08, x + (s * (w + 0.07)) / 2, y - h / 2, z - 0.02, F.brettDunkel, DRY);
+    g.box(w + 0.14, 0.07, 0.08, x, y + (s * (h + 0.07)) / 2 - 0.035, z - 0.02, F.brettDunkel, { stuff: 'holz' });
+    g.box(0.07, h, 0.08, x + (s * (w + 0.07)) / 2, y - h / 2, z - 0.02, F.brettDunkel, { stuff: 'holz' });
   }
-  g.box(w * 0.7, 0.03, 0.13, x, y - h / 2 - 0.09, z + 0.05, F.brettHell, DRY);
-  g.box(0.17, 0.07, 0.09, x - 0.42, y - h / 2 - 0.06, z + 0.05, 0xd8b04c, DRY);
-  for (const [i, c] of [F.kreide, GELB, BLAU, F.kreide].entries()) g.cyl(0.014, 0.014, 0.1, x + 0.05 + i * 0.12, y - h / 2 - 0.095, z + 0.05, c, { rz: Math.PI / 2, ry: 0.4 * i, snow: 0 }, 6);
+  g.box(w * 0.7, 0.03, 0.13, x, y - h / 2 - 0.09, z + 0.05, F.brettHell, { stuff: 'holz' });
+  g.box(0.17, 0.07, 0.09, x - 0.42, y - h / 2 - 0.06, z + 0.05, 0xd8b04c, { stuff: 'stoff' });
+  for (const [i, c] of [F.kreide, GELB, BLAU, F.kreide].entries()) g.cyl(0.014, 0.014, 0.1, x + 0.05 + i * 0.12, y - h / 2 - 0.095, z + 0.05, c, { rz: Math.PI / 2, ry: 0.4 * i }, 6);
 }

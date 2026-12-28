@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { TAU, lerp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
+import type { InteriorPlan, LightPlan } from '../../contract.ts';
+import { buch } from '../../einrichtung.ts';
 import type { Part, Pose, V3 } from '../../model.ts';
-import { DRY, F, QUER, dreh, dreht, druck, haut, kreis, kugel, leiste, platte, zacken, zahnrad, type P2 } from './kit.ts';
+import { DRY, F, QUER, dreh, dreht, druck, haut, kreis, kugel, laterne, leiste, platte, zacken, zahnrad, type P2 } from './kit.ts';
 import { KUPPEL, ROHR, type Stand } from './zustand.ts';
 
 /*
@@ -52,13 +54,13 @@ function sternbild(g: Geo, b: { p: readonly P2[]; l: readonly P2[] }, r: number,
 }
 
 /* ------------------------------------------------------------- Kuppel */
+const schale = (g: Geo, r: number, c: number, o: Opt & { innen?: boolean }): void => {
+  for (const s of [-1, 1]) haut(g, 9, 26, (u, v) => quer(r, s * r * Math.sin(lerp(Math.asin(W / r), Math.PI / 2, u)), v * Math.PI), O, c, o);
+  haut(g, 4, 11, (u, v) => quer(r, lerp(-W, W, u), lerp(ENDE, Math.PI, v)), O, c, o);
+  haut(g, 8, 1, (u, v) => quer(r, lerp(-W, W, u), v * schwelle(lerp(-W, W, u))), O, c, o);
+};
 const kuppel = (g: Geo): void => {
-  const schale = { snow: 0.5 };
-  for (const [r, innen, c, o] of [[R, false, F.nacht, schale], [R - 0.1, true, F.stube, { snow: 0, glow: 0.62 }]] as const) {
-    for (const s of [-1, 1]) haut(g, 9, 26, (u, v) => quer(r, s * r * Math.sin(lerp(Math.asin(W / r), Math.PI / 2, u)), v * Math.PI), O, c, { ...o, innen });
-    haut(g, 4, 11, (u, v) => quer(r, lerp(-W, W, u), lerp(ENDE, Math.PI, v)), O, c, { ...o, innen });
-    haut(g, 8, 1, (u, v) => quer(r, lerp(-W, W, u), v * schwelle(lerp(-W, W, u))), O, c, { ...o, innen });
-  }
+  schale(g, R, F.nacht, { snow: 0.5 });
   // Laibung und Messingschienen des Spalts
   for (const s of [-1, 1]) {
     haut(g, 1, 18, (u, v) => quer(lerp(R - 0.1, R, u), s * W, lerp(SCHWELLE, ENDE, v)), [s * 9, 1.8, 1], F.messingDunkel, DRY);
@@ -98,7 +100,78 @@ const kuppel = (g: Geo): void => {
     platte(g, zacken(5, 0.17, 0.07), 0.04, 0, 0, -0.02, F.gold, { snow: 0.1, glow: 1.6 });
     for (const [y, l] of [[0.05, 0.42], [-0.02, 0.56], [-0.09, 0.36]] as const) platte(g, [[-0.08, y - 0.025], [-0.08, y + 0.025], [-0.08 - l, y + 0.05]], 0.024, 0, 0, -0.012, F.messing, { snow: 0.1, glow: 0.5 });
   });
-  // Innen: gemalter Himmel gegenüber dem Spalt
+};
+
+/* ------------------------------------------------------ Beobachtungsraum */
+const HOLZ: Opt = { stuff: 'holz' }, METALL: Opt = { stuff: 'metall' }, STOFF: Opt = { stuff: 'stoff' };
+/** Unterkante des Himmels über dem Fuß des Bauwerks, Boden und Radius der festen Wand darunter */
+const K = KUPPEL[1], FUSS = K + BODEN, WAND = 2.4;
+/** Rotlicht an der festen Wand: Es schont die Augen, und der Himmel dreht sich darüber hinweg. */
+const ROT = [0.785, 2.356, 3.927, 5.498].map((a): V3 => [Math.sin(a) * (WAND - 0.11), K - 0.36, Math.cos(a) * (WAND - 0.11)]);
+const LATERNE: V3 = [0.62, FUSS + 0.3, -2.0];
+/** Richtungen, aus denen der Spalt Tageslicht einlassen kann */
+const SPALTE = 8;
+
+/**
+ * Raumlicht, vom Ursprung des Bauwerks aus. Quellen stehen fest, der Spalt aber wandert: Rundum liegen Fenster,
+ * und Licht geben die beiden, zwischen denen er gerade steht, im Verhältnis ihres Abstands.
+ */
+export const kuppellicht = (at: V3, stand: () => Stand): InteriorPlan => ({
+  at, box: { x0: 0.1 - R, x1: R - 0.1, y0: FUSS, y1: K + R - 0.1, z0: 0.1 - R, z1: R - 0.1 },
+  lights: [
+    ...Array.from({ length: SPALTE }, (_, i): LightPlan => {
+      const a = (i / SPALTE) * TAU;
+      return {
+        kind: 'fenster', at: [Math.sin(a) * 2.2, K + 1.2, Math.cos(a) * 2.2], size: [W * 2, 2], ry: a + Math.PI,
+        on: () => { const s = stand(), d = Math.acos(Math.min(1, Math.cos(s.az - a))); return s.spalt * Math.max(0, 1 - (d * SPALTE) / TAU); },
+      };
+    }),
+    { kind: 'fenster', at: [0, K + R - 0.15, 0], size: [W * 2, W * 2], above: true, on: () => stand().spalt },
+    ...ROT.map((p): LightPlan => ({ kind: 'lampe', at: p, color: 0xff4a24, power: 0.09 })),
+    { kind: 'kerze', at: [LATERNE[0], LATERNE[1] + 0.2, LATERNE[2] + 0.12], power: 0.12 },
+  ],
+});
+
+/** Feste Wand und Boden unter der Kuppel */
+export function kuppelRaum(g: Geo): void {
+  dreh(g, [[R - 0.1, K - 0.1], [WAND, K - 0.1], [WAND, FUSS]], 0, 0, 0, 0xa87a4c, { seg: 40, stuff: 'latten' });
+  dreh(g, [[WAND, FUSS], [0, FUSS]], 0, 0, 0, 0x8a5f3a, { seg: 40, stuff: 'bretter' });
+  // Einbauschrank: Dahinter stößt das Dach des Vorbaus durch die Wand.
+  const e = Math.acos(1.77 / WAND);
+  platte(g, Array.from({ length: 13 }, (_, i): P2 => { const a = Math.PI - e + (i / 12) * 2 * e; return [Math.cos(a) * WAND, Math.sin(a) * WAND]; }), 1.16, 0, FUSS, 0, 0x7a5232, { rx: -Math.PI / 2, stuff: 'latten' });
+  for (const [x, y, z] of ROT) {
+    g.box(0.09, 0.05, 0.09, x, y + 0.06, z, F.eisen, METALL);
+    g.ball(0.055, x, y, z, 0xff4a2a, { glow: 2.6 }, 8);
+  }
+}
+/** Was eine Nacht lang gebraucht wird, an der Wand gegenüber dem Tal */
+export function kuppelDetail(g: Geo): void {
+  dreh(g, [[WAND - 0.03, FUSS], [WAND - 0.03, FUSS + 0.12], [WAND, FUSS + 0.12]].map(([r, y]) => [r!, y!] as const).reverse(), 0, 0, 0, F.brettDunkel, { seg: 32, stuff: 'holz' });
+  // Kiste mit abgeblendeter Laterne, Thermoskanne und Becher
+  g.box(0.62, 0.3, 0.32, 0.5, FUSS, -2.02, F.brett, { stuff: 'bretter', ry: -0.24 });
+  laterne(g, ...LATERNE, 0.6);
+  g.cyl(0.05, 0.055, 0.2, 0.4, FUSS + 0.3, -2.08, F.rot, {}, 9); g.cyl(0.04, 0.04, 0.05, 0.4, FUSS + 0.5, -2.08, 0xb9c2c8, METALL, 9);
+  g.cyl(0.036, 0.03, 0.06, 0.32, FUSS + 0.3, -1.95, F.papier, {}, 8);
+  // Beobachtungsbücher, eines liegt noch auf
+  for (const [i, c] of [0x2f6b4a, F.rot, F.nacht, 0x7d6a8c].entries()) buch(g, -0.42, FUSS + 0.004 + i * 0.042, -2.02, c, 0.2 + ((i * 7) % 5) * 0.09, 1.15);
+  for (const s of [-1, 1]) g.box(0.15, 0.012, 0.21, -0.78 + s * 0.074, FUSS + 0.01, -1.72, F.papier, { rz: s * 0.1 });
+  for (const [i, c] of [F.rot, 0x2f6b4a, F.messing].entries()) buch(g, -2.02, FUSS + 1.165 + i * 0.042, -0.5, c, 0.3 + i * 0.25, 1.15);
+  for (const [i, c] of [F.papier, 0xe4d6b8, F.papier].entries()) g.cyl(0.035, 0.035, 0.6, -2.0 - i * 0.075, FUSS + 0.9, 0.35, c, { rx: Math.PI / 2 }, 8);
+  // Sternkarte: Der Himmel, darin mit Rot umkreist die Stelle, an der das Auge steht
+  g.at(0, K - 0.78, 0.07 - WAND, 0, () => {
+    g.box(0.98, 0.62, 0.02, 0, -0.31, 0, F.brettDunkel, HOLZ);
+    g.box(0.9, 0.54, 0.02, 0, -0.27, 0.006, F.nacht, { stuff: 'putz' });
+    for (const [x, y, r] of [[-0.34, 0.14, 0.03], [-0.2, 0.05, 0.024], [-0.08, 0.16, 0.034], [-0.26, -0.14, 0.024], [0.05, -0.08, 0.028], [0.34, -0.17, 0.03], [0.36, 0.17, 0.024]] as const) druck(g, zacken(4, r, r * 0.4), x, y, 0.018, F.gold);
+    for (const [r, i] of [[0.115, 0.1], [0.05, 0]] as const) druck(g, kreis(r, 0.2, 0.05, 16), 0, 0, 0.018, i ? F.rot : F.linse, i ? { loch: [kreis(i, 0.2, 0.05, 16)] } : {});
+  });
+}
+/** Was sich mit der Kuppel dreht: Innenhaut mit gemaltem Himmel, Rippen, Säule und Sitz */
+const kuppelInnen = (g: Geo): void => {
+  schale(g, R - 0.1, F.stube, { innen: true, stuff: 'putz' });
+  for (const a of [0.8, 1.571, 2.1, 2.62]) for (const s of [-1, 1]) {
+    const hoch = Math.acos(Math.min(1, (W + 0.09) / (R * Math.sin(a))));
+    leiste(g, 9, (t) => { const p = kugel(R - 0.1, s * a, t * hoch); return { p, out: [-p[0], -p[1], -p[2]] }; }, 0.07, 0.05, F.brett, HOLZ);
+  }
   for (const [a, e, r] of [[0, 0.62, 0.17], [0.13, 0.28, 0.1], [-0.15, 0.36, 0.12], [-0.07, 0.9, 0.09], [0.16, 0.8, 0.13], [0.3, 0.5, 0.09], [-0.3, 0.7, 0.1]] as const) {
     const p = kugel(R - 0.115, Math.PI + a, e);
     druck(g, zacken(5, r, r * 0.42), ...p, F.nacht, { ry: a, rx: e });
@@ -109,17 +182,17 @@ const kuppel = (g: Geo): void => {
 /** Säule, Gabel und Beobachtersitz drehen mit der Kuppel. */
 const montierung = (g: Geo): void => {
   const y = ROHR[1] - KUPPEL[1];
-  dreh(g, [[0.78, BODEN], [0.78, BODEN + 0.1], [0.5, BODEN + 0.16], [0.4, BODEN + 0.62], [0.62, BODEN + 0.68], [0.62, BODEN + 0.78], [0, BODEN + 0.78]], 0, 0, 0, F.nacht, { seg: 20, snow: 0 });
-  dreh(g, [[0.8, 0], [0.8, 0.06], [0.7, 0.06]], 0, BODEN + 0.1, 0, F.messing, { seg: 28, snow: 0 });
+  dreh(g, [[0.78, BODEN], [0.78, BODEN + 0.1], [0.5, BODEN + 0.16], [0.4, BODEN + 0.62], [0.62, BODEN + 0.68], [0.62, BODEN + 0.78], [0, BODEN + 0.78]], 0, 0, 0, F.nacht, { seg: 20 });
+  dreh(g, [[0.8, 0], [0.8, 0.06], [0.7, 0.06]], 0, BODEN + 0.1, 0, F.messing, { ...METALL, seg: 28 });
   for (const s of [-1, 1]) {
-    platte(g, [[-0.32, BODEN + 0.7], [0.32, BODEN + 0.7], [0.2, y - 0.05], [0.12, y + 0.15], [-0.12, y + 0.15], [-0.2, y - 0.05]], 0.08, s * 0.57 - 0.04, 0, 0, F.lid, { ry: Math.PI / 2, snow: 0 });
-    g.cyl(0.13, 0.13, 0.07, s * 0.63, y - 0.035, 0, F.messing, { rz: Math.PI / 2, snow: 0 }, 14);
+    platte(g, [[-0.32, BODEN + 0.7], [0.32, BODEN + 0.7], [0.2, y - 0.05], [0.12, y + 0.15], [-0.12, y + 0.15], [-0.2, y - 0.05]], 0.08, s * 0.57 - 0.04, 0, 0, F.lid, { ry: Math.PI / 2 });
+    g.cyl(0.13, 0.13, 0.07, s * 0.63, y - 0.035, 0, F.messing, { ...METALL, rz: Math.PI / 2 }, 14);
   }
   // Tritt und Drehsitz
-  for (let i = 0; i < 3; i++) g.box(0.5, 0.05, 0.2, 0.95, BODEN + 0.16 + i * 0.17, -0.55 - i * 0.2, F.brettHell, DRY);
-  for (const s of [-1, 1]) g.beam([0.95 + s * 0.24, BODEN, -0.42], [0.95 + s * 0.24, BODEN + 0.62, -1.1], 0.025, F.brettDunkel, DRY);
-  g.cyl(0.03, 0.03, 0.62, -0.3, BODEN, -1.5, F.messing, DRY, 8);
-  g.cyl(0.22, 0.2, 0.08, -0.3, BODEN + 0.6, -1.5, F.rot, DRY, 14);
+  for (let i = 0; i < 3; i++) g.box(0.5, 0.05, 0.2, 0.95, BODEN + 0.16 + i * 0.17, -0.55 - i * 0.2, F.brettHell, HOLZ);
+  for (const s of [-1, 1]) g.beam([0.95 + s * 0.24, BODEN, -0.42], [0.95 + s * 0.24, BODEN + 0.62, -1.1], 0.025, F.brettDunkel, HOLZ);
+  g.cyl(0.03, 0.03, 0.62, -0.3, BODEN, -1.5, F.messing, METALL, 8);
+  g.cyl(0.22, 0.2, 0.08, -0.3, BODEN + 0.6, -1.5, F.rot, STOFF, 14);
 };
 
 /* ---------------------------------------------------------------- Lider */
@@ -143,7 +216,7 @@ const lid = (s: 1 | -1) => (g: Geo): void => {
 
 /* ----------------------------------------------------------------- Rohr */
 /** Liegender Drehkörper entlang +z */
-const rohr = (g: Geo, p: readonly (readonly [number, number])[], color: number, o: Opt & { seg?: number } = {}) => dreh(g, p, 0, 0, 0, color, { rx: Math.PI / 2, snow: 0, seg: 24, ...o });
+const rohr = (g: Geo, p: readonly (readonly [number, number])[], color: number, o: Opt & { seg?: number } = {}) => dreh(g, p, 0, 0, 0, color, { rx: Math.PI / 2, snow: 0, seg: 24, stuff: 'metall', ...o });
 const RAND = 1.32;
 /** Vordere Kante der Linsenfassung eingefahren, Auszug */
 export const FASSUNG = { vorn: 1.9, r: 0.45, zug: 1.28 } as const;
@@ -193,6 +266,7 @@ const ritzel = (g: Geo): void => {
 
 export const kuppelTeile: readonly Part[] = [
   { name: 'kuppel', at: KUPPEL, draw: kuppel },
+  { name: 'kuppelInnen', at: KUPPEL, draw: kuppelInnen },
   { name: 'lidLinks', at: KUPPEL, draw: lid(-1) },
   { name: 'lidRechts', at: KUPPEL, draw: lid(1) },
   { name: 'rohr', at: ROHR, draw: tubus },
@@ -205,7 +279,7 @@ export const kuppelTeile: readonly Part[] = [
 export function kuppelPose(s: Stand): Record<string, Pose> {
   const auf = smooth(0, 0.6, s.spalt), aus = smooth(0.55, 1, s.spalt), el = lerp(0.16, s.el, smooth(0.35, 0.8, s.spalt));
   return {
-    kuppel: { ry: s.az },
+    kuppel: { ry: s.az }, kuppelInnen: { ry: s.az },
     lidLinks: dreht(s.az, ACHSE, auf * LID.auf),
     lidRechts: dreht(s.az, ACHSE, -auf * LID.auf),
     rohr: dreht(s.az, QUER, -el),
