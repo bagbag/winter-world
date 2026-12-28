@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { XZ } from '../core/path.ts';
+import { abgeben } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { U } from './material.ts';
@@ -218,7 +219,7 @@ export class GroundMaps implements Lights {
       return m;
     };
     if (chart.ground) {
-      const { w, h, data } = chart.ground, tex = new THREE.DataTexture(data, w, h);
+      const { w, h, data } = chart.ground, tex = abgeben(new THREE.DataTexture(data, w, h));
       tex.minFilter = tex.magFilter = THREE.LinearFilter;
       tex.needsUpdate = true;
       this.land.add(sheet(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -230,7 +231,7 @@ export class GroundMaps implements Lights {
     if (chart.areas.length) {
       const rows = Math.ceil(chart.corners.length / 2 / 1024), data = new Float32Array(rows * 1024 * 2);
       data.set(chart.corners);
-      const tex = new THREE.DataTexture(data, 1024, rows, THREE.RGFormat, THREE.FloatType);
+      const tex = abgeben(new THREE.DataTexture(data, 1024, rows, THREE.RGFormat, THREE.FloatType));
       tex.needsUpdate = true;
       const g = quad();
       split(g, chart.areas, { aBox: 4, aRing: 3, aInk: 4 });

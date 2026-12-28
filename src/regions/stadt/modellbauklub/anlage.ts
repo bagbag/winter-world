@@ -20,8 +20,8 @@ const klein = (g: Geo, fn: () => void): void => g.at(0, 0, 0, 0, fn, K);
 /** Fenster eines Hauses als ein Teil: Es leuchtet, wenn das große Haus leuchtet. */
 const fenster = (w: number, d: number, floors: number, q: number) => (g: Geo): void => klein(g, () => {
   for (let f = 0; f < floors; f++) {
-    for (const x of [-0.28, 0.28]) for (const s of [-1, 1]) g.box(1.15, 1.15, 0.12, x * w, 0.75 + f * 2, (s * d) / 2, WARM, { snow: 0, glow: 2.6, q });
-    for (const s of [-1, 1]) g.box(0.12, 1.15, 1.15, (s * w) / 2, 0.75 + f * 2, 0, WARM, { snow: 0, glow: 2.6, q });
+    for (const x of [-0.28, 0.28]) for (const s of [-1, 1]) g.box(1.15, 1.15, 0.12, x * w, 0.75 + f * 2, (s * d) / 2, WARM, { snow: 0, glow: 2, q });
+    for (const s of [-1, 1]) g.box(0.12, 1.15, 1.15, (s * w) / 2, 0.75 + f * 2, 0, WARM, { snow: 0, glow: 2, q });
   }
 });
 const wagen = (kind: string, len: number, erster: boolean) => (g: Geo): void => klein(g, () => {

@@ -16,8 +16,12 @@ import { plan } from './plan.ts';
  * Den Wechsel verbirgt blende.ts.
  */
 const KLUB = plan.places![0]!;
-/** Bildhöhe in der großen Stadt, bei der gewechselt wird, und bei der das Standbild vergangen ist. Weiter oben wäre die Tischkante im Bild, weiter unten sähe man, wie grob die kleinen Häuser sind. */
-const WECHSEL = 65, FERTIG = 32;
+/** Bildhöhe in der großen Stadt, bei der die Welle losläuft. Weiter unten sähe man, wie grob die kleinen Häuser sind. */
+const WECHSEL = 68;
+/** So lange läuft die Welle bis zum Horizont, so lange funkelt es nach dem Tipp, in Sekunden */
+const WELLE = 1.8, FUNKEN = 0.9;
+/** Bildhöhe, in der sich bei ruhiger Bewegung die Stadt mit dem Klub zeigt */
+const ÜBERBLICK = 32;
 const { yaw: YAW, pitch: PITCH, height } = KLUB.framing;
 /** Bildhöhe vor der Anlage. Hochkant steht man weiter weg, sonst lägen See, Berg und Fabrik außerhalb des Bilds. `halb` ist der Tangens des halben Öffnungswinkels, hochkant ist er größer. */
 const höhe = (halb: number): number => (halb > 0.35 ? 6.4 : height);
@@ -52,19 +56,24 @@ export function durchsDach(von: readonly number[], hin: readonly number[]): { x:
   const x = von[0]! + hin[0]! * t, z = von[2]! + hin[2]! * t, c = Math.cos(ORT.ry), s = Math.sin(ORT.ry), dx = x - ORT.x, dz = z - ORT.z;
   return Math.abs(dx * c - dz * s) < INNEN.x && Math.abs(dx * s + dz * c) < INNEN.z ? { x, y, z } : null;
 }
-/** Der Ort, den ein Tipp auf die Anlage meint; null: Er geht am Tisch vorbei. Der Klub ist klein und fängt deshalb mehr Umgebung. */
-export function gemeint(von: readonly number[], hin: readonly number[]): Place | null {
+/** Wo ein Tipp die Anlage trifft, in Koordinaten der Stadt; null: Er geht am Tisch vorbei. */
+function getroffen(von: readonly number[], hin: readonly number[]): THREE.Vector3 | null {
   const p = new THREE.Vector3(...(von as [number, number, number])).applyMatrix4(HINAUS), v = new THREE.Vector3(...(hin as [number, number, number])).transformDirection(HINAUS);
   if (v.y > -0.05) return null;
   p.addScaledVector(v, (50 - p.y) / v.y);
   while (p.y > heightAt(p.x, p.z) + 1.5) p.addScaledVector(v, 1);
-  if (Math.abs(p.x) > TOWN_X + 5 || Math.abs(p.z) > TOWN_Z + 8) return null;
+  return Math.abs(p.x) > TOWN_X + 5 || Math.abs(p.z) > TOWN_Z + 8 ? null : p;
+}
+/** Der Ort, den ein Tipp auf die Anlage meint. Der Klub ist klein und fängt deshalb mehr Umgebung. */
+export function gemeint(von: readonly number[], hin: readonly number[]): Place | null {
+  const p = getroffen(von, hin);
+  if (!p) return null;
   const weit = (o: Place): number => Math.hypot(o.at.x - p.x, o.at.z - p.z) * (o === KLUB ? 0.6 : 1);
   return ORTE.reduce((a, b) => (weit(b) < weit(a) ? b : a));
 }
 
-export function hinein(b: Pick<Bühne, 'calm' | 'bitte' | 'sieht'>): Source {
-  let seit = -1, ziel = vorDemTisch(0), war: 'klein' | 'oben' | 'groß' = 'klein';
+export function hinein(b: Pick<Bühne, 'calm' | 'bitte' | 'sieht' | 'klang'>): Source {
+  let seit = -1, los = -1, finger = new THREE.Vector3(), ziel = vorDemTisch(0), war: 'klein' | 'oben' | 'groß' = 'klein';
   return (w, out) => {
     const halb = Math.tan((winkel(innerWidth / innerHeight) * Math.PI) / 360), ruhig = b.calm(), von = höhe(halb) / K, tisch = vorDemTisch(halb);
     if (seit < 0) ziel = tisch;
@@ -77,14 +86,21 @@ export function hinein(b: Pick<Bühne, 'calm' | 'bitte' | 'sieht'>): Source {
     if (seit >= 0) {
       const t = w.time - seit, halt = ruhig && ziel.ort === KLUB ? 2.6 : 0, dauer = ruhig ? halt + 1.6 : 3 + 1.5 * Math.log(von / ziel.höhe);
       if (t < dauer) {
-        const h = von * (ziel.höhe / von) ** smooth(0, dauer, t), jetzt = t < halt ? 'oben' : ruhig || h < WECHSEL ? 'groß' : 'klein';
+        const h = von * (ziel.höhe / von) ** smooth(0, 1, (t / dauer) ** 0.8), jetzt = t < halt ? 'oben' : ruhig || h < WECHSEL ? 'groß' : 'klein';
         // Im Bild des Wechsels noch die alte Seite, sie bleibt als Standbild stehen.
         // Ruhige Bewegung: Nichts sinkt, das Ziel erscheint an Ort und Stelle. Vor der nächsten Anlage zeigt sich erst die Stadt mit dem Klub, sonst sähe man keinen Unterschied.
-        Object.assign(blende, { bereit: true, haftet: !ruhig, hoch: ziel.ort === KLUB ? 2.5 : ziel.at.y + 1.6, nimm: jetzt !== war });
-        if (jetzt === war && jetzt !== 'klein') blende.stark = ruhig ? 1 - smooth(0.05, 1.5, jetzt === 'groß' ? t - halt : t) : smooth(Math.max(FERTIG, ziel.höhe * 1.1), WECHSEL, h);
+        Object.assign(blende, { bereit: true, nimm: jetzt !== war, x: finger.x, y: ziel.ort === KLUB ? 2.5 : ziel.at.y + 1.6, z: finger.z, maß: h, fern: ruhig ? 0 : smooth(war === 'klein' ? von : 8, WECHSEL, h) });
+        if (blende.nimm && !ruhig) {
+          los = w.time;
+          b.klang('bau-eis', finger);
+        }
+        if (jetzt === war && jetzt !== 'klein') {
+          if (ruhig) blende.stark = 1 - smooth(0.05, 1.5, jetzt === 'groß' ? t - halt : t);
+          else if (w.time - los < WELLE) blende.welle = (w.time - los) / WELLE * 1.12;
+        } else if (!ruhig && t < FUNKEN) blende.funken = Math.max(0.01, t / FUNKEN);
         if (ruhig && war !== 'oben') endlich(war === 'groß' ? ziel : tisch);
         else {
-          const q = weg(ziel, ruhig ? FERTIG : h, halb), auf = war === 'klein';
+          const q = weg(ziel, ruhig ? ÜBERBLICK : h, halb), auf = war === 'klein';
           if (auf) q.at.applyMatrix4(HINEIN), q.auge.applyMatrix4(HINEIN);
           zeig(q.at, q.auge, q.yaw + (auf ? ORT.ry : 0), q.pitch);
         }
@@ -108,6 +124,8 @@ export function hinein(b: Pick<Bühne, 'calm' | 'bitte' | 'sieht'>): Source {
       if (!ort) return null;
       ziel = ende(ort, halb, b.sieht);
       seit = w.time;
+      finger = getroffen(auge, hin)!;
+      b.klang('glöckchen', finger.clone().applyMatrix4(HINEIN));
       return { ok: true, when: 'sofort', text: ort === KLUB ? 'Und darin steht noch eine Anlage.' : 'Hinein in die große Welt.' };
     };
     return out;

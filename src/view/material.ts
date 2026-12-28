@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
+import { abgeben, bogen } from './kopie.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
 import { TUNNEL_GLSL, zugLicht } from './table/roehren.ts';
 import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
@@ -11,7 +12,7 @@ let heightTex: THREE.Texture | null = null;
 function heightMap(): THREE.Texture {
   if (heightTex) return heightTex;
   // Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
-  const made = new THREE.DataTexture(Uint16Array.from(allHeights(), THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType);
+  const made = abgeben(new THREE.DataTexture(Uint16Array.from(allHeights(), THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType));
   made.minFilter = made.magFilter = THREE.LinearFilter;
   made.needsUpdate = true;
   return (heightTex = made);
@@ -307,25 +308,18 @@ export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: num
 /** Beschriftete Tafel, deren Text sich mit `write` ändern lässt. */
 export function sign(text: Aufschrift, w: number, h: number, o: SignOpts = {}): THREE.Mesh & { write: (t: Aufschrift) => void } {
   const px = o.px ?? 96;
-  const c = document.createElement('canvas');
-  c.width = Math.round(w * px);
-  c.height = Math.round(h * px);
-  const tex = new THREE.CanvasTexture(c);
+  const W = Math.round(w * px), H = Math.round(h * px);
+  let current = text;
+  const { tex, neu } = bogen(W, H, (g) => letter(g, 0, 0, W, H, current, o));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const write = (t: Aufschrift) => {
-    letter(c.getContext('2d')!, 0, 0, c.width, c.height, t, o);
-    tex.needsUpdate = true;
-  };
-  write(text);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paint({ map: tex, roughness: 0.6, lamp: o.lamp ?? 1.3 }));
-  document.fonts?.ready.then(() => write(current));
-  beimWechsel(() => write(current));
-  let current = text;
+  document.fonts?.ready.then(neu);
+  beimWechsel(neu);
   return Object.assign(m, {
     write: (t: Aufschrift) => {
       current = t;
-      write(t);
+      neu();
     },
   });
 }

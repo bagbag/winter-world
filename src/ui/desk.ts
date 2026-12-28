@@ -74,7 +74,7 @@ export class DeskPanel implements Panel {
     });
     const out = h('input', { type: 'text', readonly: true, hidden: true, 'aria-label': 'Link mit Gruß' });
 
-    const kipp = (k: 'captions' | 'beacon' | 'autoFilm' | 'keys', name: string) => {
+    const kipp = (k: 'captions' | 'beacon' | 'autoFilm' | 'keys' | 'names', name: string) => {
       const b = h('button', { type: 'button', class: 'kipp', role: 'switch', onclick: () => ui.prefs({ [k]: !memory.prefs[k] }) }, h('span', {}, name), h('i', { 'aria-hidden': 'true' }));
       this.sync.push(() => attr(b, 'aria-checked', String(memory.prefs[k])));
       return b;
@@ -107,7 +107,8 @@ export class DeskPanel implements Panel {
 
     this.el = h('div', { class: 'schaltpult' },
       ...(this.levers.length ? [h('h3', { id: 'strom' }, 'Strom'), h('div', { class: 'reihe hebelreihe', role: 'group', 'aria-labelledby': 'strom' }, ...this.levers.map((l) => l.b))] : []),
-      h('div', { class: 'reihe drei' }, tile('messing', 'Griffe zeigen', () => ui.reveal(), 'ohne'), tile('foto', 'Foto', () => ui.photo(), 'ohne'), tile('ausblenden', 'Ausblenden', () => ui.hide(), 'ohne'), tile('heft', 'Heft', () => ui.open('heft'), 'nurschmal')),
+      h('div', { class: 'reihe drei' }, tile('messing', 'Griffe zeigen', () => ui.reveal(), 'ohne'), tile('foto', 'Foto', () => ui.photo(), 'ohne'), tile('heft', 'Heft', () => ui.open('heft'), 'nurschmal')),
+      h('div', { class: 'blick' }, tile('ausblenden', 'Alles ausblenden', () => ui.hide(), 'ohne'), kipp('names', 'Namen zeigen')),
       h('h3', {}, 'Klang'), h('div', { class: 'klang' }, this.sound, h('div', {}, f.gesamt.row, f.musik.row, f.umgebung.row)),
       h('h3', {}, h('label', { for: 'gruß' }, 'Gruß am Bahnhof')), h('div', { class: 'gruß' }, this.greet, hang, link, out),
       h('h3', {}, 'Darstellung'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch']]), choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),

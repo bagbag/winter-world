@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Baker, bake, type Geo, type Part } from './geo.ts';
+import { ablegen, packen } from './kopie.ts';
 import { U } from './material.ts';
 import type { View } from './view.ts';
 
@@ -83,11 +84,8 @@ export class Tiles {
     geometry.computeBoundingBox();
     // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
     geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
-    for (const a of [...Object.values(geometry.attributes), geometry.index!]) {
-      this.bytes += a.array.byteLength;
-      // Die Kopie im Hauptspeicher wird nach dem Hochladen nicht mehr gebraucht.
-      (a as THREE.BufferAttribute).onUpload(free);
-    }
+    for (const a of [...Object.values(geometry.attributes), geometry.index!]) this.bytes += a.array.byteLength;
+    ablegen(geometry);
     const mesh = new THREE.Mesh(geometry, this.material);
     // Nahdetails werfen keinen Schatten: Sie sind klein, und jedes Netz kostete einen zweiten Aufruf.
     mesh.castShadow = here === 1;
@@ -199,7 +197,7 @@ export class Tiles {
  */
 export function graded(g: Geo, material: THREE.Material, receive = true, limit = 0.6): THREE.Mesh {
   const sorted = g.parts.map((p, i) => ({ p, key: weight(p) * (0.75 + 0.5 * scatter(i + 1)) })).sort((a, b) => b.key - a.key);
-  const geometry = bake(sorted.map((q) => q.p), false, true), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
+  const geometry = ablegen(packen(bake(sorted.map((q) => q.p), false, true))), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
   let n = 0;
   sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
   geometry.computeBoundingBox();
@@ -212,6 +210,3 @@ export function graded(g: Geo, material: THREE.Material, receive = true, limit =
   return mesh;
 }
 const AT = new THREE.Vector3(), BOX = new THREE.Box3();
-function free(this: THREE.BufferAttribute): void {
-  this.array = new (this.array.constructor as Float32ArrayConstructor)(0);
-}

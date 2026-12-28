@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ablegen, packen } from './kopie.ts';
 import { STUFF, type Stuff } from './surface.ts';
 
 export type Opt = { ry?: number; rx?: number; rz?: number; snow?: number; glow?: number; q?: number; sx?: number; sy?: number; sz?: number; stuff?: Stuff };
@@ -65,7 +66,7 @@ function cornersOf(shape: THREE.BufferGeometry): Corners {
 export class Baker {
   private parts: readonly Part[];
   private packed: boolean;
-  private index: Uint32Array<ArrayBuffer> | null;
+  private index: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer> | null;
   private pos: Float32Array<ArrayBuffer>;
   private nor: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
   private col: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>;
@@ -80,7 +81,7 @@ export class Baker {
       n += indexed ? cornersOf(p.shape).pick.length : all;
       m += all;
     }
-    this.index = indexed ? new Uint32Array(m) : null;
+    this.index = indexed ? new (n < 65536 ? Uint16Array : Uint32Array)(m) : null;
     this.parts = parts;
     this.packed = packed;
     this.pos = new Float32Array(n * 3);
@@ -201,8 +202,12 @@ export class Geo {
   build(): THREE.BufferGeometry {
     return bake(this.parts);
   }
+  /** Netz, dessen Ecken niemand mehr liest oder ändert: schmal, und nach dem Hochladen ohne Kopie. Was mit den Ecken weiterrechnet, nimmt `build`. */
+  form(): THREE.BufferGeometry {
+    return ablegen(packen(this.build()));
+  }
   mesh(material: THREE.Material, cast = true, receive = true): THREE.Mesh {
-    const m = new THREE.Mesh(this.build(), material);
+    const m = new THREE.Mesh(this.form(), material);
     m.castShadow = cast;
     m.receiveShadow = receive;
     return m;

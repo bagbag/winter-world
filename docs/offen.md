@@ -17,7 +17,13 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
 **Mitmachen**
-- Schilder am Handy verdecken zu viel: Die Namen schrumpfen nach kurzer Zeit auf kleine Zeichen. Dazu kommen im Pult „Namen zeigen“ und „Alles ausblenden“. Wird gebaut.
+- Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
+  1. „Ein Päckchen sein“ geht kaputt, wenn man abbricht und neu startet (3 von 3), und einmal beim Start um 15:02: kein Ankommen, keine Haustür.
+  2. Wunschrad: zwei Texte widersprechen sich, ein Globus verdeckt das Geschenk, nach dem Tipp lange Wartezeit.
+  3. Zug, Ballon, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Ballon, Gondel, Zug schauen und Postbus brauchen ein schönes Ende statt einer Textkarte.
+  4. Foto: Das eigene Bild danach zeigen. Startkarte am quer gehaltenen Handy: Titel abgeschnitten.
+  5. Weiche: deutlicher zeigen, dass der Zug jetzt anders fährt. Danach Zug, Ballon, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alles einmal mit Ton.
+- Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
 - iPhone, am echten Gerät geprüft: Laden ist gut, aber die Welt verschwindet beim Bewegen weiterhin, so ist sie dort nicht benutzbar. Es gibt noch genau einen sauberen Versuch (deutlich weniger Speicher, dazu eine Anzeige der Ursache). Hilft er nicht, bleibt es dabei. Eine kleine Fassung fürs Handy wird nicht gebaut (vom Nutzer entschieden).
 - Streichholzwald (Runde B, vom Nutzer entschieden): Ein Streichholz antippen, in drei Stufen. Erster Tipp: Es raucht, Löschke schnuppert. Zweiter: Es glüht, er rennt los. Dritter: Es brennt mit kleiner, fröhlicher Flamme, er löscht, „Pffft“, und setzt ihm eine Wollmütze auf. Wer aufhört, bei dem kühlt es von selbst ab. Ein Schneeball löscht auch. Es dürfen beliebig viele brennen, er löscht eins nach dem anderen. Das Feuer springt nie über. Dazu unter „Überraschungen“ die Kachel „Alle Streichhölzer an!“: Der ganze Wald leuchtet auf, und alle helfen löschen.
@@ -26,13 +32,10 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Antippen, Runde B (erst nach einem Test von A): Aufklappbuch, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Spulenhaus, Schublade, Wetterhäuschen, Glaskugel.
 - Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
 - Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Offen: das eigene Geschenk vom Wunschrad mitnehmen (`darfFliegen` in `sim/parcels.ts`, dazu die letzten Kapitel in `view/mittendrin/paket.ts`), danach Mitfliegen als Platz. Den Ton zur neuen Bahn hat noch niemand gehört.
-- „Kleine Welt“, der Zoom in die Miniatur im Modellbauklub: einmal am echten Handy ausprobieren.
+- „Kleine Welt“, der Zoom in die Miniatur im Modellbauklub mit der neuen Welle: am echten Handy ansehen und einmal anhören.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
 - Die 17 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
-- iPhone, untersucht im Simulator, wird jetzt behoben (vom Nutzer freigegeben). In dieser Reihenfolge:
-  1. Schwarz beim ersten Besuch (belegt): Das erste Bild wartet auf 76 Shader, Safari bricht nach 15 s ab. Shader im Hintergrund fertigstellen, dabei sofort Titel und Fortschritt zeigen.
-  2. Kein Ton (wahrscheinlich Stummschalter): `navigator.audioSession.type = 'playback'` beim Einschalten.
-  3. Schwarz beim Umherbewegen (wahrscheinlich Speicher): Schilder-Leinwände (220 MB) und Geometrie-Kopien (54 MB) nach dem Hochladen freigeben, kleinerer Tonvorrat, zuletzt Gegenden außer Sicht.
+- iPhone, noch am echten Gerät zu prüfen: Schwarz beim ersten Besuch und fehlender Ton sind behoben. Gegen das Verschwinden beim Bewegen belegt die Welt im Simulator nach zwei Runden durch alle Gegenden rund 775 statt 1110 MB, dazu 454 statt 567 MB Grafik. Dass es am Speicher liegt, ist wahrscheinlich, aber nicht belegt. Verschwindet sie wieder, zeigt `?diagnose` den Grund (`bedienung.md`).
 - Endprüfung der Welt, lohnt sich: Vorläufig ist die schwächste Gegend.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 

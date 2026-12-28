@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
+import { abgeben } from './kopie.ts';
 import { paint } from './material.ts';
 import type { View } from './view.ts';
 
@@ -26,7 +27,7 @@ function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
       n[i * 2] = h(dx / l);
       n[i * 2 + 1] = h(dz / l);
     }
-  const normal = new THREE.DataTexture(n, GX, GZ, THREE.RGFormat, THREE.HalfFloatType);
+  const normal = abgeben(new THREE.DataTexture(n, GX, GZ, THREE.RGFormat, THREE.HalfFloatType));
   normal.magFilter = THREE.LinearFilter;
   normal.minFilter = THREE.LinearMipmapLinearFilter;
   normal.generateMipmaps = true;

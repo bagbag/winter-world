@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beimWechsel, t } from '../../sprache/index.ts';
 import { Geo, type Opt } from '../geo.ts';
+import { ablegenAlle, packen } from '../kopie.ts';
 import { paint } from '../material.ts';
 
 /*
@@ -113,7 +114,7 @@ export class Depot {
     const cast = (fn: Draw, rough: boolean): THREE.BufferGeometry => {
       const g = new Sheet(rough);
       fn(g);
-      return mergeVertices(g.build(), 1e-4);
+      return packen(mergeVertices(g.build(), 1e-4));
     };
     const size = (b: THREE.BufferGeometry) => b.index!.count / 3;
     const geos = Object.entries(parts).map(([k, fn]) => {
@@ -124,6 +125,7 @@ export class Depot {
     const all = [...new Set(geos.flatMap(([, a, b]) => [a, b]))];
     const mesh = new THREE.BatchedMesh(max, all.reduce((n, b) => n + b.getAttribute('position').count, 0), all.reduce((n, b) => n + b.index!.count, 0), matRolling);
     const at = new Map(all.map((b) => [b, mesh.addGeometry(b)]));
+    ablegenAlle(mesh, all.length);
     for (const [k, a, b] of geos) this.ids.set(k, [at.get(a)!, at.get(b)!]);
     for (let i = 0; i < max; i++) {
       mesh.addInstance(0);

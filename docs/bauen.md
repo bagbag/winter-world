@@ -50,6 +50,8 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **Warnt die Konsole mit „Engine.warm:“,** ist ein Shader erst im Bild entstanden und hält es dort an, am iPhone bis zu Sekunden. Drei Ursachen kommen vor: Eine Detailstufe tauscht das Material (dann das andere unsichtbar mittragen, wie das Fell in `katze.ts`), das Netz entsteht erst später statt beim Laden (dann gleich bauen und verbergen), oder ein `InstancedMesh` bekommt seine Farben erst im ersten Bild (dann `setColorAt` schon beim Bauen rufen). Eine Zahl, die sich von Material zu Material unterscheidet, gehört als Uniform in den Shader und nicht in seinen Text, sonst ist jeder Wert ein eigener Shader.
 
+**Speicher.** Am iPhone beendet Safari Seiten, die zu viel belegen. Netze entstehen deshalb mit `Geo.mesh` oder `Geo.form`: schmale Zahlen, und nach dem Hochladen verschwindet die Kopie im Hauptspeicher. Wer Ecken später noch liest oder ändert, nimmt `Geo.build`, denn sonst steht dort nichts mehr. Bemalte Leinwände legt `bogen` an (`view/kopie.ts`), für Bilder ohne Text `abzug`. Beide leeren die Leinwand nach dem Hochladen, neu gemalt wird deshalb immer der ganze Bogen.
+
 ## Ein Kapitel für den Film
 
 Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, die Einstellungen stehen in den `film.ts` der Areale. Die **Folge** (`src/folge`) erzählt eine Geschichte in Kapiteln, jedes in einer frischen Welt. Vorbild ist `folge/eilig.ts`, die Drehbücher stehen in [film/uebersicht.md](film/uebersicht.md).

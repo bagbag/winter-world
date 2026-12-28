@@ -51,7 +51,7 @@ export class Lettering {
     this.finish(g.parts);
     i.size = Math.max(0, ...g.parts.map((p) => p.size));
     i.mesh.geometry.dispose();
-    i.mesh.geometry = g.build();
+    i.mesh.geometry = g.form();
     i.mesh.geometry.computeBoundingSphere();
     i.fresh = true;
   }

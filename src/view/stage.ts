@@ -133,9 +133,12 @@ export class Stage {
     const wald = landTrees(shapes.length);
     this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]);
     this.schüttelbar = [...trees, ...wald.filter((t) => !istHolz(t, shapes.length))];
-    this.tiles = new Tiles([g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()], matTiles);
+    const fixed = [g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()];
+    this.tiles = new Tiles(fixed, matTiles);
     for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
+    // Die Bauteile stecken jetzt in den Netzen oder warten bei `Tiles`. Hier hielte sie nur noch der Speicher fest.
+    for (const l of [this.homes.fixed, this.homes.places, this.scenery.fixed, this.scenery.places, ...fixed.map((q) => q.parts)]) l.length = 0;
     const far = new FarShadow(eng.farShadow || 1024);
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));

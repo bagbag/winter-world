@@ -111,7 +111,7 @@ export class Herde {
     this.nets = ([[body, ['rumpf']], [head, ['kopf']], [tail, ['schwanz']], [leg, LEGS.map((l) => l[0])]] as const).map(([draw, names]) => {
       const g = geo();
       stall(draw)(g);
-      const mesh = new THREE.InstancedMesh(g.build(), matStatic, max * names.length);
+      const mesh = new THREE.InstancedMesh(g.form(), matStatic, max * names.length);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       // Farben von Anfang an: Erst im ersten Bild vergeben, verlangten sie einen neuen Shader.

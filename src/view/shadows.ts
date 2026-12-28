@@ -29,6 +29,7 @@ export class SunShadow {
   private dir = new THREE.Vector3();
   private mid = new THREE.Vector3();
   private m = new THREE.Matrix4();
+  private reversed = false;
   readonly far: FarShadow;
 
   constructor(light: THREE.DirectionalLight, far: FarShadow) {
@@ -68,7 +69,9 @@ export class SunShadow {
     l.position.copy(l.target.position).addScaledVector(this.dir, BACK);
     l.updateMatrixWorld();
     l.target.updateMatrixWorld();
-    if (c.right !== half) {
+    // Beim ersten Zeichnen stellt three die Kamera auf umgekehrte Tiefe um, danach muss die Abbildung neu gerechnet werden.
+    if (c.right !== half || c.reversedDepth !== this.reversed) {
+      this.reversed = c.reversedDepth;
       c.left = c.bottom = -half;
       c.right = c.top = half;
       c.updateProjectionMatrix();
@@ -83,6 +86,23 @@ export class SunShadow {
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem, c.reversedDepth);
     this.far.update(gl, this.dir, v.cut);
   }
+}
+
+const compare = (gl: THREE.WebGLRenderer): THREE.TextureComparisonFunction => (gl.capabilities.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare);
+/** Bild für eine Schattenkarte. Gelesen wird nur die Tiefe, doch three hängt immer ein Farbbild daran. Mit einem Kanal kostet es ein Viertel. */
+function depthTarget(w: number, h: number): THREE.WebGLRenderTarget {
+  const rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+  rt.depthTexture!.minFilter = rt.depthTexture!.magFilter = THREE.LinearFilter;
+  return rt;
+}
+/** Neue Karte für die Sonne. Ohne sie legt three beim Zeichnen selbst eine an, viermal so groß. */
+export function sunMap(gl: THREE.WebGLRenderer, light: THREE.DirectionalLight, size: number): void {
+  const s = light.shadow;
+  s.map?.depthTexture?.dispose();
+  s.map?.dispose();
+  s.mapSize.set(size, size);
+  s.map = depthTarget(size, size);
+  s.map.depthTexture!.compareFunction = compare(gl);
 }
 
 /**
@@ -100,11 +120,9 @@ export class FarShadow {
   private before: (() => void)[] = [];
 
   constructor(size: number) {
-    this.rt = new THREE.WebGLRenderTarget(size, Math.round(size * 0.75));
-    const d = (this.rt.depthTexture = new THREE.DepthTexture(size, Math.round(size * 0.75), THREE.UnsignedIntType));
-    d.minFilter = d.magFilter = THREE.LinearFilter;
+    this.rt = depthTarget(size, Math.round(size * 0.75));
     this.scene.matrixWorldAutoUpdate = false;
-    U.uFarShadow.value = d;
+    U.uFarShadow.value = this.rt.depthTexture;
   }
   /** Schattenwerfer anmelden. Das Netz bekommt sein eigenes Tiefenmaterial. */
   add(...m: THREE.Mesh[]): void {
@@ -148,7 +166,7 @@ export class FarShadow {
     c.far = 1300;
     c.updateProjectionMatrix();
     U.uFarInfo.value.x = (2 * x) / this.rt.width;
-    this.rt.depthTexture!.compareFunction = gl.capabilities.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;
+    this.rt.depthTexture!.compareFunction = compare(gl);
     for (const f of this.before) f();
     const prev = gl.getRenderTarget(), need = gl.shadowMap.needsUpdate, auto = gl.autoClear;
     gl.shadowMap.needsUpdate = false;

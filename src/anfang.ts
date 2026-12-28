@@ -10,7 +10,7 @@ import { öffne, sitzung } from './audio/tor.ts';
 import { t } from './sprache/index.ts';
 import klein from './ui/startbild.en.ts';
 import { Startbild, type Anlass } from './ui/startbild.ts';
-import { rückkehr } from './verlust.ts';
+import { akten, rückkehr } from './verlust.ts';
 import { chosen, speak, vorab, zweisprachig } from './wahl.ts';
 
 /** Einstieg: stellt die Startkarte hin und lädt dahinter das große Programm. Alles hier Eingebundene hält die Karte auf und bleibt deshalb klein. */
@@ -34,6 +34,13 @@ function karte(anlass: Anlass): Startbild {
   return start;
 }
 
+if (new URLSearchParams(location.search).has('diagnose')) {
+  // Zum Abfotografieren: Gerät und die letzten Vorfälle, neueste zuerst. Kurze Merkwörter statt Sätze.
+  const d = document.createElement('pre');
+  d.id = 'diagnose';
+  d.textContent = [`${/OS [\d_]+|Android [\d.]+|Mac OS X [\d_.]+/.exec(navigator.userAgent)?.[0] ?? '?'} ${screen.width}x${screen.height}@${devicePixelRatio}`, ...akten().map((a) => `${a.am} ${a.was} ${a.sek}s ${a.stufe} x${a.x} z${a.z} #${a.bilder} ${a.text ?? ''}`)].join('\n');
+  document.body.append(d);
+}
 vorab(chosen().sprache, klein);
 if (zurück.aufgeben) karte('oft');
 else {

@@ -1,6 +1,7 @@
 /** Alles Gedruckte und Geschriebene am Tisch und im Zimmer: ein Blatt, ein Netz. Nach einem Sprachwechsel malt es sich neu. */
 import * as THREE from 'three';
 import { beimWechsel, t } from '../../sprache/index.ts';
+import { bogen } from '../kopie.ts';
 
 const SIZE = 1024;
 /** Ausschnitte des Blatts: x, y, Breite, Höhe */
@@ -36,18 +37,11 @@ export class Prints {
 
 /** Das gemalte Blatt für alle `Prints` */
 export function printed(): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = SIZE;
-  const map = new THREE.CanvasTexture(c);
+  const { tex: map, neu } = bogen(SIZE, SIZE, write);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const draw = () => {
-    write(c.getContext('2d')!);
-    map.needsUpdate = true;
-  };
-  draw();
-  document.fonts?.ready.then(draw);
-  beimWechsel(draw);
+  document.fonts?.ready.then(neu);
+  beimWechsel(neu);
   return map;
 }
 

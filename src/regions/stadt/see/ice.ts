@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
+import { abzug } from '../../../view/kopie.ts';
 import { paint } from '../../../view/material.ts';
 import { LAKE, lakeDist, poi, walk } from '../../../world/layout.ts';
 import { HOLE, HOLE_R, RINK } from './masse.ts';
@@ -129,7 +130,7 @@ function iceMap(size: number): THREE.CanvasTexture {
       g.stroke();
     }
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = abzug(c);
   t.flipY = false;
   t.anisotropy = 8;
   return t;

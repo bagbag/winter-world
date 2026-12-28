@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { abzug } from './kopie.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
 /** Fenster mit räumlichem Innenleben: Zimmer, Lampe und Silhouetten entstehen im Shader. */
@@ -136,7 +137,7 @@ function atlas(): THREE.CanvasTexture {
         g.fillRect(19 + x * 10.3, 27 + y * 25 + ((x * 7) % 5), 8.5, 18 - ((x * 7) % 5));
       }
   });
-  const t = new THREE.CanvasTexture(c);
+  const t = abzug(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;

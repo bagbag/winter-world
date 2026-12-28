@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeRng } from '../../../core/math.ts';
+import { abzug } from '../../../view/kopie.ts';
 import { paint } from '../../../view/material.ts';
 
 /** Bemaltes Fensterglas. Jedes Bild erzählt etwas aus der Stadt, keines aus einem Lehrbuch. */
@@ -80,7 +81,7 @@ export function atlas(): THREE.CanvasTexture {
     figur(g, bild);
     g.restore();
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = abzug(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;

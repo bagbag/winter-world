@@ -289,6 +289,8 @@ export type Prefs = {
   readonly sprache: 'auto' | Sprache;
   readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | 'niedrig' | 'mittel' | 'hoch';
   readonly captions: boolean; readonly beacon: boolean; readonly autoFilm: boolean; readonly keys: boolean; readonly sound: boolean;
+  /** Namen der Gegenden und Orte über der Welt */
+  readonly names: boolean;
   /** Unschärfe der gewöhnlichen Ansicht (Film, frei, begleiten). Der Fotomodus hat seinen eigenen Regler. */
   readonly blur: 'dezent' | 'aus';
   readonly volume: Volume;

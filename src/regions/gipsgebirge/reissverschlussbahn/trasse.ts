@@ -184,7 +184,7 @@ function zahn(g: Geo): void {
 /** Bewegliche Zähne als ein einziger Zeichenaufruf. Steht alles still, kostet `set` nichts. */
 export function zahnreihe(t: Trasse, draw: Geo): { mesh: THREE.InstancedMesh; set(wagen: readonly Fahrt[]): void } {
   t.zaehne.draw(draw);
-  const mesh = new THREE.InstancedMesh(draw.build(), matMoving, t.zaehne.count), m = new THREE.Matrix4();
+  const mesh = new THREE.InstancedMesh(draw.form(), matMoving, t.zaehne.count), m = new THREE.Matrix4();
   mesh.castShadow = mesh.receiveShadow = true;
   let last: string | null = null;
   const set = (wagen: readonly Fahrt[]) => {

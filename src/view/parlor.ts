@@ -353,7 +353,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
     g.cyl(19, 16, 20, 66, Y, 6, 0x8c6a42, {}, 14);
     for (let i = 0; i < 9; i++) g.cyl(3.4, 3.4, 30, 56 + (i % 5) * 5, Y + 12 + Math.floor(i / 5) * 6, 6 + (i % 3) * 2 - 15, i % 2 ? 0x7a5a3a : 0x927049, { rx: Math.PI / 2 }, 8);
   });
-  const m = new THREE.Mesh(g.build(), roomMaterial());
+  const m = new THREE.Mesh(g.form(), roomMaterial());
   // Als letztes der festen Netze: Was die Anlage verdeckt, rechnet dann niemand.
   m.renderOrder = 1;
   return m;

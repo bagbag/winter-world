@@ -4,6 +4,7 @@ import { smooth } from '../core/math.ts';
 import { NEST, TUCH } from '../regions/harzmeer/kante/masse.ts';
 import { katzeImFilm, type Katze } from '../regions/klemmenau/katzenwarte/index.ts';
 import type { World } from '../sim/world.ts';
+import { abzug } from './kopie.ts';
 import { SEA } from '../world/table/shapes.ts';
 
 const NU = 36, NV = 27;
@@ -48,7 +49,7 @@ function stoff(): THREE.CanvasTexture {
     for (const y of [a, H - a - b]) g.fillRect(0, y, W, b);
     for (const x of [a, W - a - b]) g.fillRect(x, 0, b, H);
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = abzug(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;

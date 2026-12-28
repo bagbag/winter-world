@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { sunMap } from './shadows.ts';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch';
 /** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
@@ -179,9 +180,7 @@ export class Engine {
   }
   apply(o: Settings): void {
     this.set = o;
-    this.sun.shadow.mapSize.set(o.shadow, o.shadow);
-    this.sun.shadow.map?.dispose();
-    this.sun.shadow.map = null;
+    sunMap(this.gl, this.sun, o.shadow);
     for (const [m, n] of [[this.dof, o.dof], [this.aoPass, o.ao]] as const)
       if (n && m.defines.TAPS !== n) {
         m.defines.TAPS = n;
@@ -237,6 +236,13 @@ export class Engine {
     }
     pass.geometry.dispose();
     gl.setRenderTarget(before);
+  }
+  /** Dasselbe für etwas, das erst nach `warm` ins Bild kommt */
+  warmAlso(o: THREE.Object3D): void {
+    const before = this.gl.getRenderTarget();
+    this.gl.setRenderTarget(this.main);
+    this.gl.compile(o, this.camera, this.scene);
+    this.gl.setRenderTarget(before);
   }
   /** Schattenwerfer mit dem Material, das three ihnen im Schattenbild gibt */
   private warmShadows(): void {
@@ -298,6 +304,17 @@ export class Engine {
   /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
   begin(): void {
     this.gl.info.reset();
+  }
+  /**
+   * Stichprobe des letzten Bildes, ohne darauf zu warten. `ungültig`: Eine unmögliche Zahl steckt darin, das Glühen trägt sie über das halbe Bild, und es wird schwarz.
+   * `leer`: In der Mitte ist nichts gezeichnet, denn dort liegt sonst immer etwas, und sei es die Zimmerwand.
+   */
+  async probe(): Promise<'ungültig' | 'leer' | null> {
+    const small = this.chain[LEVELS - 1]!, m = this.main, a = new Uint16Array(small.width * small.height * 4), b = new Uint16Array(8 * 8 * 4);
+    await Promise.all([this.gl.readRenderTargetPixelsAsync(small, 0, 0, small.width, small.height, a), this.gl.readRenderTargetPixelsAsync(m, (m.width >> 1) - 4, (m.height >> 1) - 4, 8, 8, b)]);
+    const broken = (v: number): boolean => (v & 0x7c00) === 0x7c00, clear = this.gl.getClearColor(new THREE.Color()).toArray().map(THREE.DataUtils.toHalfFloat);
+    if (a.some(broken) || b.some(broken)) return 'ungültig';
+    return b.every((v, i) => i % 4 === 3 || Math.abs(v - clear[i % 4]!) < 2) ? 'leer' : null;
   }
   render(): void {
     const o = this.set, gl = this.gl;

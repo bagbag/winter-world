@@ -7,6 +7,7 @@ import { MARKET, TREE, stalls } from '../world/layout.ts';
 import type { Puff } from '../regions/contract.ts';
 import { brush, starGeo } from './buildings.ts';
 import { Geo, type Opt } from './geo.ts';
+import { bogen } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
 import { beimWechsel } from '../sprache/index.ts';
 import { U, lesbar, matStatic, paint, type Aufschrift } from './material.ts';
@@ -43,20 +44,14 @@ function hip(r: number): THREE.BufferGeometry {
 
 /** Alle Schilder des Marktes auf einem Bogen: eine Textur, ein Zeichenaufruf. */
 class Sheet {
-  private cv = document.createElement('canvas');
-  private g = this.cv.getContext('2d')!;
   private x = 0;
   private y = 0;
   private row = 0;
   private pos: number[] = [];
   private nor: number[] = [];
   private uv: number[] = [];
-  private jobs: (() => void)[] = [];
+  private jobs: ((g: CanvasRenderingContext2D) => void)[] = [];
   private mesh: THREE.Mesh | null = null;
-  constructor() {
-    this.cv.width = 2048;
-    this.cv.height = 1024;
-  }
   /** Liefert einen Schalter, der die Tafel zeigt oder verbirgt. */
   add(text: Aufschrift, w: number, h: number, m: THREE.Matrix4, o: { bg?: string; fg?: string; border?: string; round?: boolean; font?: string } = {}): (on: boolean) => void {
     const px = 190, W = Math.round(w * px), H = Math.round(h * px);
@@ -65,8 +60,7 @@ class Sheet {
     const X = this.x, Y = this.y;
     this.x += W + 4;
     this.row = Math.max(this.row, H);
-    this.jobs.push(() => {
-      const g = this.g;
+    this.jobs.push((g) => {
       g.fillStyle = o.bg ?? '#4a2f20';
       g.fillRect(X, Y, W, H);
       if (o.border !== '') {
@@ -103,17 +97,11 @@ class Sheet {
     };
   }
   build(): THREE.Mesh {
-    const draw = () => this.jobs.forEach((j) => j());
-    draw();
-    const t = new THREE.CanvasTexture(this.cv);
+    const { tex: t, neu } = bogen(2048, 1024, (g) => this.jobs.forEach((j) => j(g)));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    const again = () => {
-      draw();
-      t.needsUpdate = true;
-    };
-    document.fonts?.ready.then(again);
-    beimWechsel(again);
+    document.fonts?.ready.then(neu);
+    beimWechsel(neu);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));

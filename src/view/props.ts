@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Geo } from './geo.ts';
+import { ablegenAlle, packen } from './kopie.ts';
 import { paint } from './material.ts';
 
 type Part = (g: Geo) => void;
@@ -25,10 +26,11 @@ export class Props {
       g.snow = snow;
       g.q = q;
       fn(g);
-      return [k, g.build()] as const;
+      return [k, packen(g.build())] as const;
     });
     this.mesh = new THREE.BatchedMesh(max, built.reduce((s, [, g]) => s + g.getAttribute('position').count, 0), 0, (shared ??= paint({ roughness: 0.6, roam: true })));
     for (const [k, g] of built) this.ids.set(k, this.mesh.addGeometry(g));
+    ablegenAlle(this.mesh, built.length);
     const first = this.ids.values().next().value!;
     for (let i = 0; i < max; i++) {
       this.mesh.addInstance(first);

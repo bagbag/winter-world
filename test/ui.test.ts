@@ -41,6 +41,14 @@ test('kaputter oder verweigerter Speicher ergibt Vorgaben', () => {
   assert.deepEqual(m.prefs.volume, { ...PREFS0.volume, musik: 0.2 });
 });
 
+test('Namen in der Welt: an, bis sie jemand ausschaltet, und das bleibt so', () => {
+  const s = store();
+  assert.equal(new Memory(s).prefs.names, true);
+  new Memory(s).setPrefs({ names: false });
+  assert.equal(new Memory(s).prefs.names, false);
+  assert.equal(new Memory(store({ 'tischrand.wahl': '{"v":2,"names":"nein"}' })).prefs.names, true);
+});
+
 test('das Heft merkt sich Neues einmal und verliert beim Leeren nur den Inhalt', () => {
   const m = new Memory(store());
   assert.equal(m.add('known', 'person:eilig'), true);

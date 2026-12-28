@@ -60,7 +60,7 @@
 .stellpult .knauf { position: relative; width: 2.625rem; height: 2.625rem; border-radius: 50%; background: var(--lack); border: 3px solid var(--fuge); box-shadow: 0 0 0 1px var(--kante), inset 0 3px 0 #cf5a50, inset 0 -4px 0 #7c211d; }
 .stellpult .rot:active .knauf { translate: 0 2px; box-shadow: 0 0 0 1px var(--kante), inset 0 2px 0 #7c211d; }
 .stellpult[data-ruhe] .leiste { opacity: 0; pointer-events: none; }
-.stellpult[data-schlaf] :is(.leiste, .rückholer) { pointer-events: none !important; }
+.stellpult[data-schlaf] :is(.leiste, .rückholer), .stellpult[data-schlaf='ganz'] * { pointer-events: none !important; }
 /* Hat die Anlage selbst den Fokus, steht der Rahmen über ihr: Außen am Bildrand sähe ihn niemand. */
 :focus-visible + .stellpult[data-tab]:not([data-ruhe])::after { content: ''; position: fixed; inset: 3px; border: 3px solid var(--lampe); outline: 3px solid var(--fuge); border-radius: 3px; }
 html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
@@ -86,6 +86,14 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .schilder [data-rand='links']::before { content: '‹'; }
 .stellpult .schilder [data-rand='rechts'] > :last-child::after { content: ' ›'; }
 .stellpult .schilder .band.da { opacity: 1; visibility: visible; pointer-events: auto; }
+/* Am Handy: Vom Namen bleibt das Bildzeichen, die Tippfläche behält gut 44 Bildpunkte. Vorgelesen wird weiter der Name. */
+.stellpult .schilder .band > span:last-child { max-width: var(--w); }
+.stellpult .schilder[data-klein] .band { gap: 0; min-height: 0; padding: 3px; }
+.stellpult .schilder[data-klein] .band > span:last-child { max-width: 0; max-height: 1.25rem; overflow: hidden; opacity: 0; }
+.stellpult .schilder[data-klein] [data-rand]::before { content: ''; position: absolute; left: 50%; top: 50%; margin: -7px 0 0 -4px; border: 7px solid transparent; border-left: 8px solid #fff; border-right: 0; transform: rotate(var(--richtung, 0deg)) translateX(calc(9px + .625rem)); filter: drop-shadow(0 0 1px var(--fuge)) drop-shadow(0 0 1px var(--fuge)); }
+.stellpult .schilder[data-schrumpft] .band { transition: opacity .18s, transform .35s ease-in-out, padding .35s ease-in-out, gap .35s ease-in-out, min-height .35s ease-in-out; }
+.stellpult .schilder[data-schrumpft] .band > span:last-child { transition: max-width .35s ease-in-out, opacity .2s; }
+.stellpult .schilder[data-weicht] .band.da { opacity: 0; pointer-events: none; }
 
 /* ----------------------------------------------------------- Randlampe */
 .stellpult .randlampe { position: absolute; left: 0; top: 0; width: 3.25rem; height: 3.25rem; border-radius: 50%; border: 2px solid var(--fuge); background: var(--pult); box-shadow: inset 0 0 0 var(--rand) var(--kante); pointer-events: auto; padding: 0; }
@@ -169,6 +177,10 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .drei { grid-template-columns: repeat(auto-fit, minmax(max(5.5rem, 30%), 1fr)); margin-top: 6px; }
 .stellpult .reihe .bild svg { width: 1.875rem; height: 1.875rem; }
 .stellpult .reihe > .taste { min-height: 4.375rem; }
+/* Was die Welt verdeckt, geht hier weg: alles auf einmal oder nur die Namen. */
+.stellpult .blick { margin-top: 4px; }
+.stellpult .blick > .taste { width: 100%; min-height: 3.25rem; flex-direction: row; gap: 10px; padding: 4px 12px; }
+.stellpult .blick .wort { font-size: 1rem; }
 
 /* Uhr */
 .stellpult .stand { display: flex; align-items: baseline; gap: 12px; }
@@ -646,6 +658,8 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
 @keyframes atmen { 50% { opacity: .62; } }
 @keyframes blitz { from { box-shadow: 0 0 0 200vmax #fffc; } to { box-shadow: 0 0 0 200vmax #fff0; } }
 html[data-motion='ruhig'] .stellpult *, html[data-motion='ruhig'] .stellpult *::before, html[data-motion='ruhig'] .stellpult *::after { animation: none !important; transition: none !important; }
+/* Überblenden bewegt nichts. Ohne diese Zeile sprängen die Schilder am Handy hin und her. */
+html[data-motion='ruhig'] .stellpult .schilder .band.ort { transition: opacity .25s !important; }
 
 /* -------------------------------------------------- Kontrast, Systemfarben */
 @media (prefers-contrast: more) { .stellpult { --rand: 3px; --leise: var(--schrift); } }

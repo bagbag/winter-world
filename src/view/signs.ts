@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { SignSpot } from '../regions/model.ts';
 import { beimWechsel } from '../sprache/index.ts';
+import { bogen } from './kopie.ts';
 import { letter, paint, type Aufschrift } from './material.ts';
 
 const PAGE = 2048, PAD = 6;
@@ -43,22 +44,13 @@ export class Signs {
 }
 
 function sheet(items: readonly Entry[], lamp: number): THREE.Mesh {
-  const c = document.createElement('canvas'), high = Math.max(...items.map((i) => i.y + i.h));
-  c.width = PAGE;
-  c.height = Math.min(PAGE, THREE.MathUtils.ceilPowerOfTwo(high));
-  const tex = new THREE.CanvasTexture(c);
+  const high = Math.min(PAGE, THREE.MathUtils.ceilPowerOfTwo(Math.max(...items.map((i) => i.y + i.h))));
+  const { tex, neu } = bogen(PAGE, high, (g) => items.forEach((i) => letter(g, i.x, i.y, i.w, i.h, i.text, i.s.o)));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const g2 = c.getContext('2d')!, draw = (i: Entry) => {
-    letter(g2, i.x, i.y, i.w, i.h, i.text, i.s.o);
-    tex.needsUpdate = true;
-  };
-  for (const i of items) {
-    draw(i);
-    i.redraw = () => draw(i);
-  }
-  document.fonts?.ready.then(() => items.forEach(draw));
-  beimWechsel(() => items.forEach(draw));
+  for (const i of items) i.redraw = neu;
+  document.fonts?.ready.then(neu);
+  beimWechsel(neu);
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
   for (const i of items) {
     m.compose(v.set(...i.s.at), q.setFromEuler(e.set(i.s.rx ?? 0, i.s.ry, 0, 'YXZ')), one);
@@ -67,7 +59,7 @@ function sheet(items: readonly Entry[], lamp: number): THREE.Mesh {
       v.set((a - 0.5) * i.s.w, (b - 0.5) * i.s.h, 0).applyMatrix4(m);
       pos.push(v.x, v.y, v.z);
       nor.push(n.x, n.y, n.z);
-      uv.push((i.x + a * i.w) / c.width, 1 - (i.y + (1 - b) * i.h) / c.height);
+      uv.push((i.x + a * i.w) / PAGE, 1 - (i.y + (1 - b) * i.h) / high);
     }
   }
   const g = new THREE.BufferGeometry();

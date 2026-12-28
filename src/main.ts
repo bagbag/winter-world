@@ -54,7 +54,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let aus = false, wo = (): Ort | null => null, save = (): void => {};
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
-  wache(canvas, () => wo(), () => {
+  const wächter = wache(canvas, () => wo(), () => {
     aus = true;
     save();
     const bescheid = new Startbild('wieder', () => {});
@@ -62,7 +62,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     root.append(bescheid.el);
     // Verdeckt die übrige Bedienung, sie führt jetzt nirgends hin.
     root.dataset.start = '';
-  });
+  }, () => level);
   start.progress(0.12, 0.4, 5);
   await pause();
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
@@ -98,6 +98,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   port.open();
   const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, { seat: (train, out, sight) => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => sound.touch('halteknopf', p.x, p.y, p.z)) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
   eng.scene.add(view.hints.group);
+  eng.warmAlso(view.hints.group);
   Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true), bitte: (a) => port.ask(a), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) }));
   view.on((e) => {
     if (e.kind === 'ansage') sound.gong();
@@ -145,7 +146,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   stage.update(own, 0, view.update(0).look, true);
   await eng.prime(atem);
   if (aus) return;
-  let last = performance.now(), aperture = 0, rest = 0;
+  let last = performance.now(), aperture = 0, rest = 0, probed = last;
   const stood = new Vector3(), turned = new Quaternion();
   let shader = eng.gl.info.programs!.length;
   const loop = (now: number) => {
@@ -179,6 +180,11 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     sound.update(eng.camera, f.look, m.kind === 'mitfahren' && m.on.startsWith('ort:') ? (m.on as PlaceId) : null);
     ui.frame();
     ui.veil(f.veil);
+    wächter.bild();
+    if (now - probed > 4000) {
+      probed = now;
+      void eng.probe().then((q) => q && !aus && wächter.auffällig(q), () => {});
+    }
     // Entstand ein Shader erst im Bild, fehlt er in `Engine.warm`.
     if (import.meta.env.DEV && eng.gl.info.programs!.length > shader) {
       const neu = eng.gl.info.programs!.slice(shader).map((p) => (p as unknown as { type: string }).type);

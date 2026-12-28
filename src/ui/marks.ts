@@ -1,4 +1,4 @@
-import type { Happening, Mode, Ref, Target } from '../contract.ts';
+import type { Happening, Mode, Ref, RegionId, Target } from '../contract.ts';
 import { t } from '../sprache/index.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
@@ -7,69 +7,119 @@ import { face, type Notice, type Ui } from './shell.ts';
 
 /** Hier hängen keine Schilder. Vom Platz aus schwebten die ferner Häuser vor Kirchenfenstern und Zugwänden. */
 const BLANK: readonly Mode['kind'][] = ['film', 'foto', 'mitfahren'];
-/** Prägeband an Ort und Stelle: Gegenden vom Tisch aus, Ortsnamen bei stehender Kamera. */
+/** So lange steht am Handy der ganze Name, bis nur noch das Bildzeichen bleibt; `FADE` davon zum Überblenden oder Schrumpfen (ms) */
+const NAMED = 3000, FADE = 350;
+/** Platz eines Zeichens samt Tippfläche; `EDGE` mehr für den Pfeil am Rand */
+const DOT = (rem: number) => Math.max(48, 18 + 20 * rem), EDGE = 8;
+type Tape = { ref: Ref; e: HTMLButtonElement; w: number; x: number; y: number; on: boolean; sx: number; sy: number };
+/**
+ * Prägeband an Ort und Stelle: Gegenden vom Tisch aus, Ortsnamen bei stehender Kamera.
+ * Am Handy schrumpft es nach kurzer Zeit auf sein Bildzeichen und tritt zurück, solange sich das Bild bewegt. Vorgelesen wird immer der Name.
+ */
 export class Labels {
   readonly el = h('div', { class: 'schilder' });
   private ui: Ui;
   private stage = '';
-  private tapes: { ref: Ref; e: HTMLButtonElement; w: number; x: number; y: number; on: boolean }[] = [];
+  private tapes: Tape[] = [];
+  /** Handy: Dort decken neun Namen ein Achtel des Bildes. Ein Computer mit großer Schrift ist ähnlich schmal, soll sie aber behalten. */
+  private phone = matchMedia('(pointer: coarse) and (max-width: 44.9375em), (pointer: coarse) and (max-height: 31.25em) and (orientation: landscape)');
+  /** Schriftgröße gegenüber der üblichen; Bänder wachsen mit */
+  private rem = 1;
   private still = 0;
   private last = 0;
+  /** So lange bleiben die Namen noch stehen; bis -FADE wird geschrumpft */
+  private named = 0;
+  /** Gegend, in der das Bild zuletzt stand, und ob es seitdem jemand mit dem Finger verschoben hat */
+  private region: RegionId | null = null;
+  private pulled = false;
   constructor(ui: Ui) {
     this.ui = ui;
   }
-  private build(): void {
+  private build(blank: boolean): void {
     const { view, world } = this.ui, a = world.atlas;
-    const all = BLANK.includes(view.mode().kind) ? [] : this.stage === 'tisch' ? a.regions : this.stage === 'region' ? a.places.filter((p) => p.rank === 1) : [];
-    this.tapes = all.map((p) => ({ ref: p.id, w: t(p.name).length * 9 + 52, x: 0, y: 0, on: false, e: h('button', { type: 'button', class: 'band ort', tabindex: '-1', onclick: () => view.activate(p.id) }, drawing(sign(p.sign)), h('span', {}, p.name)) }));
+    const all = blank ? [] : this.stage === 'tisch' ? a.regions : this.stage === 'region' ? a.places.filter((p) => p.rank === 1) : [];
+    this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+    this.named = NAMED;
+    this.tapes = all.map((p) => ({ ref: p.id, w: (t(p.name).length * 9 + 52) * this.rem, x: 0, y: 0, on: false, sx: 0, sy: 0, e: h('button', { type: 'button', class: 'band ort', tabindex: '-1', onclick: () => view.activate(p.id) }, drawing(sign(p.sign)), h('span', {}, p.name)) }));
+    for (const t of this.tapes) t.e.style.setProperty('--w', `${t.w}px`);
     this.el.replaceChildren(...this.tapes.map((t) => t.e));
   }
   private made = '';
-  private put(t: (typeof this.tapes)[number], x: number, y: number): boolean {
-    if (Math.hypot(x - t.x, y - t.y) <= 0.5) return false;
+  private put(t: Tape, x: number, y: number): void {
+    if (Math.hypot(x - t.x, y - t.y) <= 0.5) return;
     t.x = x;
     t.y = y;
     t.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+  }
+  /** Ob sich das Bild seit dem letzten Mal bewegt hat. Verglichen wird die Lage in der Welt: Ein Schild weicht auch aus, wenn sie steht. */
+  private moved(t: Tape, s: { x: number; y: number }): boolean {
+    if (Math.hypot(s.x - t.sx, s.y - t.sy) <= 0.5) return false;
+    t.sx = s.x;
+    t.sy = s.y;
     return true;
   }
   /** Vom ganzen Tisch aus fehlt keine Gegend: Was außerhalb liegt, steht mit Pfeil am Rand. */
-  private regions(edge: Box, taken: readonly Box[]): void {
+  private regions(edge: Box, taken: readonly Box[], small: boolean): boolean {
     const seen = this.tapes.map((t) => ({ t, s: this.ui.view.onScreen(t.ref) })).filter((q) => q.s !== null).sort((a, b) => Number(a.s!.edge) - Number(b.s!.edge));
-    const at = tuck(seen.map(({ t, s }) => ({ x: s!.x, y: s!.y, w: t.w + (s!.edge ? 18 : 0) })), 48, edge, taken);
+    const at = tuck(seen.map(({ t, s }) => ({ x: s!.x, y: s!.y, w: small ? DOT(this.rem) + (s!.edge ? EDGE : 0) : t.w + (s!.edge ? 18 : 0) })), small ? DOT(this.rem) : 16 + 32 * this.rem, edge, taken);
+    let moved = false;
     for (const t of this.tapes) t.on = false;
     seen.forEach(({ t, s }, i) => {
       const p = at[i];
       t.on = !!p;
+      if (this.moved(t, s!)) moved = true;
       attr(t.e, 'data-rand', s!.edge ? (s!.x < innerWidth / 2 ? 'links' : 'rechts') : null);
+      if (s!.edge) t.e.style.setProperty('--richtung', s!.x <= 1 ? '180deg' : s!.x >= innerWidth - 1 ? '0deg' : s!.y <= 1 ? '-90deg' : '90deg');
       if (p) this.put(t, p.x, p.y);
     });
+    return moved;
   }
-  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. `taken`: offene Flächen darin */
-  frame(now: number, edge: Box, taken: readonly Box[]): void {
-    const dt = now - this.last;
+  private places(edge: Box, taken: readonly Box[], small: boolean): boolean {
+    const placed: Tape[] = [], tall = small ? DOT(this.rem) : 16 + 32 * this.rem, wide = (t: Tape) => (small ? tall : t.w);
+    let moved = false;
+    for (const t of this.tapes) {
+      const s = this.ui.view.onScreen(t.ref);
+      if (s && this.moved(t, s)) moved = true;
+      if (s) this.put(t, s.x, s.y);
+      t.on = !!s && !s.edge && t.x > edge.left + wide(t) / 2 && t.x < edge.right - wide(t) / 2 && t.y > edge.top + tall / 2 && t.y < edge.bottom - tall / 2 && placed.length < 6 && !taken.some((b) => t.x + wide(t) / 2 > b.left && t.x - wide(t) / 2 < b.right && t.y + tall / 2 > b.top && t.y - tall / 2 < b.bottom) && !placed.some((q) => Math.abs(q.x - t.x) < (wide(q) + wide(t)) / 2 && Math.abs(q.y - t.y) < tall);
+      if (t.on) placed.push(t);
+    }
+    return moved;
+  }
+  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. `taken`: offene Flächen darin; `seen`: nichts liegt davor; `held`: jemand hält den Tisch fest */
+  frame(now: number, edge: Box, taken: readonly Box[], seen: boolean, held: boolean): void {
+    const dt = Math.min(100, now - this.last);
     this.last = now;
-    const { view } = this.ui, m = view.mode().kind, made = `${view.stage()}${BLANK.includes(m) ? 'x' : ''}`;
+    const { view, memory, calm } = this.ui, blank = !memory.prefs.names || BLANK.includes(view.mode().kind), made = `${view.stage()}${blank ? 'x' : ''}`;
     if (made !== this.made) {
       this.made = made;
       this.stage = view.stage();
-      this.build();
+      this.build(blank);
     }
     if (!this.tapes.length) return;
-    if (this.stage === 'tisch') {
-      this.regions(edge, taken);
-      for (const t of this.tapes) t.e.classList.toggle('da', t.on);
-      return;
-    }
-    let moved = false;
-    const placed: typeof this.tapes = [];
-    for (const t of this.tapes) {
-      const s = view.onScreen(t.ref), vis = !!s && !s.edge;
-      if (s && this.put(t, s.x, s.y)) moved = true;
-      t.on = vis && t.x > edge.left + t.w / 2 && t.x < edge.right - t.w / 2 && t.y > edge.top + 24 && t.y < edge.bottom - 24 && placed.length < 6 && !placed.some((q) => Math.abs(q.x - t.x) < (q.w + t.w) / 2 && Math.abs(q.y - t.y) < 48);
-      if (t.on) placed.push(t);
-    }
+    const phone = this.phone.matches, table = this.stage === 'tisch', small = phone && this.named <= 0;
+    const moved = table ? this.regions(edge, taken, small) : this.places(edge, phone ? taken : [], small);
+    const rested = this.still > 350;
     this.still = moved ? 0 : this.still + dt;
-    for (const t of this.tapes) t.e.classList.toggle('da', this.still > 350 && t.on);
+    const rests = this.still > 350;
+    if (moved && held) this.pulled = true;
+    if (rests && !rested) {
+      // Eine Reise in die Nachbargegend bleibt auf derselben Höhe und baut nichts neu, zeigt aber lauter neue Namen.
+      const { region } = view.where();
+      if (region !== this.region && !this.pulled) this.named = NAMED;
+      this.region = region;
+      this.pulled = false;
+    }
+    if (phone) {
+      // Wer schon gelesen hat und weiterschiebt, bekommt danach nur noch die Zeichen.
+      if (moved && held && this.named < NAMED) this.named = -FADE;
+      else if (seen && rests && this.named > -FADE) this.named -= dt;
+    }
+    this.el.toggleAttribute('data-klein', small);
+    this.el.toggleAttribute('data-schrumpft', small && this.named > -FADE);
+    // Bei „Weniger Bewegung“ verschwindet der Name erst ganz, dann erscheint das Zeichen.
+    this.el.toggleAttribute('data-weicht', phone && (!rests || (calm && !small && this.named < FADE)));
+    for (const t of this.tapes) t.e.classList.toggle('da', t.on && (rests || phone || table));
   }
 }
 

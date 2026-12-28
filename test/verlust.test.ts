@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
-import { rückkehr, sparsam, wache, type Ort } from '../src/verlust.ts';
+import { akten, rückkehr, sparsam, wache, type Ort } from '../src/verlust.ts';
 
 const speicher = new Map<string, string>(), hören = new Map<string, ((e: Event) => void)[]>(), ort: Ort = { order: { kind: 'folge', chapter: 'eilig/2' }, view: { x: 1, y: 2, z: 3, yaw: 0, pitch: 0.5, dist: 40 }, loud: true };
 let geladen = 0;
 const ziel = { hidden: false, addEventListener: (n: string, f: (e: Event) => void) => void hören.set(n, [...(hören.get(n) ?? []), f]) };
 const ruf = (n: string): void => hören.get(n)?.forEach((f) => f({ preventDefault() {} } as Event));
+const fest = new Map<string, string>();
 Object.assign(globalThis, {
+  localStorage: { getItem: (k: string) => fest.get(k) ?? null, setItem: (k: string, v: string) => void fest.set(k, v) },
   sessionStorage: { getItem: (k: string) => speicher.get(k) ?? null, setItem: (k: string, v: string) => void speicher.set(k, v), removeItem: (k: string) => void speicher.delete(k) },
   document: ziel, addEventListener: ziel.addEventListener, location: { reload: () => geladen++ },
 });
-mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1e12 });
-beforeEach(() => (speicher.clear(), hören.clear(), (geladen = 0), (ziel.hidden = false)));
+// Jeder Fall beginnt mit frischer Uhr, sonst schreibt die Wache aus dem vorigen weiter mit.
+beforeEach(() => (mock.timers.reset(), mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1e12 }), speicher.clear(), fest.clear(), hören.clear(), (geladen = 0), (ziel.hidden = false)));
 /** Ein Besuch bis zum Verlust. Beim Neuladen meldet sich erst `pagehide`, dann verschwindet die Seite. */
 function verliere(): void {
-  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {});
+  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel');
   ruf('webglcontextlost');
   mock.timers.tick(300);
   ruf('pagehide');
@@ -31,7 +33,7 @@ test('nach einem Verlust geht es am selben Ort weiter, und nur einmal', () => {
   assert.equal(rückkehr().ort, null);
 });
 test('wer die Seite selbst verlässt oder weglegt, fängt wieder auf der Startkarte an', () => {
-  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {});
+  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel');
   mock.timers.tick(2000);
   ruf('pagehide');
   assert.deepEqual(rückkehr(), { ort: null, sparsamer: 0, aufgeben: false });
@@ -41,7 +43,7 @@ test('wer die Seite selbst verlässt oder weglegt, fängt wieder auf der Startka
   assert.equal(rückkehr().ort, null);
 });
 test('beendet der Browser die Seite mitten im Bild, gilt das als Verlust', () => {
-  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {});
+  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel');
   mock.timers.tick(2000);
   hören.clear();
   assert.deepEqual(rückkehr().ort, ort);
@@ -59,4 +61,25 @@ test('nach fünf ruhigen Minuten zählt ein alter Verlust nicht mehr', () => {
   mock.timers.tick(5 * 60_000 + 1);
   verliere();
   assert.equal(rückkehr().sparsamer, 0);
+});
+test('bricht jedes Bild ab, geht es zurück wie nach einem Verlust; ein einzelner Fehler stört nicht', () => {
+  const w = wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel'), kaputt = (): void => hören.get('error')?.forEach((f) => f({ message: 'x ist weg' } as unknown as Event));
+  w.bild();
+  kaputt();
+  mock.timers.tick(2000);
+  w.bild();
+  mock.timers.tick(2000);
+  assert.equal(geladen, 0);
+  kaputt();
+  mock.timers.tick(2000);
+  mock.timers.tick(300);
+  assert.equal(geladen, 1);
+  assert.deepEqual(rückkehr().ort, ort);
+  assert.deepEqual(akten().map((a) => [a.was, a.text, a.stufe, a.x, a.z, a.bilder]), [['fehler', 'x ist weg', 'mittel', 1, 3, 2]]);
+});
+test('eine vom Gerät beendete Seite steht beim nächsten Laden in den Akten', () => {
+  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'niedrig').auffällig('leer');
+  mock.timers.tick(2000);
+  rückkehr();
+  assert.deepEqual(akten().map((a) => [a.was, a.stufe]), [['beendet', 'niedrig'], ['leer', 'niedrig']]);
 });

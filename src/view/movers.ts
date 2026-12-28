@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Draw, Eye, Sight, Step } from '../regions/contract.ts';
 import { Geo, bake } from './geo.ts';
+import { ablegenAlle, packen } from './kopie.ts';
 
 /** Ist etwas der Größe `size` an dieser Stelle groß genug im Bild und nach seiner eigenen Regel zu sehen? */
 export const visible = (eye: Eye, x: number, y: number, z: number, size: number, pixels: number, s: Sight): boolean => {
@@ -50,7 +51,8 @@ export class Movers {
     if (!this.items.length) return null;
     const b = (this.batch = new THREE.BatchedMesh(this.items.length, this.forms.reduce((n, s) => n + s.getAttribute('position').count, 0), this.forms.reduce((n, s) => n + s.index!.count, 0), material));
     // Kennungen vergibt BatchedMesh fortlaufend ab 0, also gleich unseren.
-    for (const f of this.forms) b.addGeometry(f);
+    for (const f of this.forms) b.addGeometry(packen(f));
+    ablegenAlle(b, this.forms.length);
     const roots = new Set<THREE.Object3D>();
     for (const i of this.items) {
       i.id = b.addInstance(i.shape.id);

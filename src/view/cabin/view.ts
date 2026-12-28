@@ -81,7 +81,7 @@ export class CabinView {
         sign(g, r.cabin!.boards, r.stop);
         for (const p of g.parts) Object.assign(p, { q: next.room, snow: 0 });
         next.board.geometry.dispose();
-        next.board.geometry = g.build();
+        next.board.geometry = g.form();
       }
     }
   }
@@ -102,7 +102,7 @@ export class CabinView {
     mesh.frustumCulled = false;
     beimWechsel(() => {
       mesh.geometry.dispose();
-      mesh.geometry = draw().build();
+      mesh.geometry = draw().form();
     });
     const board = new THREE.Mesh(new THREE.BufferGeometry(), matMoving);
     board.frustumCulled = false;

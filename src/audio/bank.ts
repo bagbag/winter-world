@@ -1,8 +1,8 @@
 import { forge, type Order, type Ware } from './forge.ts';
 import { TAKES, type Take, type TakeName } from './takes.ts';
 
-/** So viel entpackter Ton bleibt höchstens liegen. Ein Musikstück belegt gut 20 MB, eine Schleife zwei bis drei. */
-const KEEP = 96e6;
+/** So viel entpackter Ton bleibt höchstens liegen, am Telefon weniger. Ein Musikstück belegt gut 20 MB, eine Schleife zwei bis drei. */
+const KEEP = globalThis.matchMedia?.('(pointer: coarse)').matches ? 56e6 : 96e6;
 /** Musik entpackt mit weniger Höhen: Über 14 kHz ist da nichts, und der Speicher schrumpft um ein Drittel. */
 const PIECE_RATE = 32000;
 

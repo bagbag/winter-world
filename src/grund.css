@@ -1,3 +1,4 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; color: #f5ead4; }
 canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; outline: none; }
 #meldung { position: fixed; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; font: 18px 'Barlow Semi Condensed', sans-serif; background: #050608; }
+#diagnose { position: fixed; top: env(safe-area-inset-top); left: 0; z-index: 99; margin: 0; padding: 4px 6px; max-width: 80vw; white-space: pre-wrap; pointer-events: none; font: 11px/1.35 ui-monospace, monospace; color: #fff; background: #000b; }

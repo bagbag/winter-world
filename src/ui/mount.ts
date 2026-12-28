@@ -60,6 +60,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /** Nur hier verdeckt die Tafel das Spiel nicht: Sie bleibt als schmale Spalte daneben offen. */
   const breit = matchMedia('(min-width: 68.75em) and (min-height: 31.3em)');
   let hidden: 'nein' | 'gleich' | 'ja' = 'nein', hideAt = 0, last = performance.now(), acted = last, nextTick = 0, hintAt = rest?.hintAt ?? Infinity, followed = rest?.followed ?? 0, surprised = 0, busy: boolean | null = null, disposed = false;
+  /** Zuletzt kam ein Finger, keine Maus und keine Taste. `tap`: Er liegt noch auf der blanken Welt und hat nichts verschoben. */
+  let finger = false, tap: { x: number; y: number } | null = null;
 
   const ui: Ui = {
     world, view, sound, memory, credits: host.credits,
@@ -187,7 +189,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (folge.active) boxes.push({ left: 0, right: innerWidth, top: innerHeight - folge.covered, bottom: innerHeight });
     else if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
     const i = insetsOf(boxes, innerWidth, innerHeight), key = JSON.stringify(i);
-    taken = boxes;
+    // Die Tonecke verdeckt der Kamera nichts Nennenswertes, nur Schilder sollen nicht darunter.
+    taken = strip.corner.offsetWidth ? [...boxes, strip.corner.getBoundingClientRect()] : boxes;
     edge = { left: i.left, top: i.top, right: innerWidth - i.right, bottom: innerHeight - i.bottom };
     if (key !== sent) {
       sent = key;
@@ -251,7 +254,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     open(null);
     hidden = 'gleich';
     hideAt = performance.now() + PEEK;
-    slips.say({ icon: 'tippen', text: 'H oder eine Berührung holt mich zurück.', sec: PEEK / 1000 });
+    slips.say({ icon: 'tippen', text: finger ? 'Tipp irgendwohin, dann bin ich wieder da.' : 'H oder eine Berührung holt mich zurück.', sec: PEEK / 1000 });
     root.dataset.weg = 'gleich';
     measure();
   }
@@ -423,14 +426,17 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   };
   function wake(e?: Event): void {
     last = performance.now();
+    if (e instanceof PointerEvent) finger = e.pointerType !== 'mouse';
+    else if (e?.type === 'keydown') finger = false;
     // Wer nur die Maus bewegt, sucht vielleicht gerade und soll den Hinweis bekommen.
     if (e && (e.type !== 'pointermove' || (e as PointerEvent).buttons)) acted = last;
-    if (e?.type === 'pointerdown' && (root.dataset.ruhe !== undefined || root.dataset.weg === 'ganz')) {
-      root.dataset.schlaf = '';
+    if (e?.type === 'pointerdown' && (root.dataset.ruhe !== undefined || (finger ? hidden !== 'nein' : root.dataset.weg === 'ganz'))) {
+      root.dataset.schlaf = finger && hidden !== 'nein' ? 'ganz' : '';
       clearTimeout(drowsy);
     }
     if (root.dataset.ruhe !== undefined) delete root.dataset.ruhe;
-    if (hidden === 'ja') {
+    // Wer mit dem Finger durch die blanke Welt schiebt, will sie blank behalten. Ihm genügt ein Tipp.
+    if (hidden === 'ja' && !finger) {
       back.hidden = false;
       root.dataset.weg = 'blick';
     }
@@ -438,6 +444,20 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   // Wecken geschieht nebenbei: Die Berührung selbst wirkt trotzdem ganz normal in der Welt.
   for (const n of ['pointermove', 'pointerdown', 'wheel', 'focusin'] as const) addEventListener(n, wake, { capture: true, passive: true, signal: stop.signal });
   for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, () => { if (root.dataset.schlaf !== undefined) drowsy = window.setTimeout(awake, 60); }, { capture: true, signal: stop.signal });
+  addEventListener('pointerdown', (e) => {
+    tap = hidden !== 'nein' && finger && e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+  }, { capture: true, signal: stop.signal });
+  addEventListener('pointermove', (e) => {
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 12) tap = null;
+  }, { capture: true, signal: stop.signal });
+  addEventListener('pointercancel', () => (tap = null), { capture: true, signal: stop.signal });
+  addEventListener('pointerup', (e) => {
+    if (!tap) return;
+    tap = null;
+    // Dieser Tipp holt nur die Bedienung zurück. Die Kamera lässt ohne ihn los, wenn der Browser den Zeiger freigibt.
+    e.stopPropagation();
+    show();
+  }, { capture: true, signal: stop.signal });
   let drag: { x: number; y: number } | null = null;
   addEventListener('pointerdown', (e) => {
     drag = root.contains(e.target as Node) ? null : { x: e.clientX, y: e.clientY };
@@ -544,7 +564,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       }
       rat.frame();
       if (hidden === 'nein') {
-        labels.frame(now, edge, taken);
+        labels.frame(now, edge, taken, started && !panel && !folge.active && !folge.wall, !!drag);
         beacon.frame(edge);
       }
     },
