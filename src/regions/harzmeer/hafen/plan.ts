@@ -1,31 +1,49 @@
-import type { Block, Content, Deck } from '../../contract.ts';
+import { lerp } from '../../../core/math.ts';
+import type { Block, Content, Deck, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
-import { CRANE, EDGE, GANGWAY, QUAY, RAFT, SHED, STAIR, STAIRS, onQuay, onRaft, stairHeight } from './masse.ts';
+import { BERTH, BILGE, BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, onQuay, stairHeight } from './masse.ts';
 
 const FLOOR = EDGE[1];
 /** Bau auf dem Kai oder Floß; `top` zählt ab dessen Boden. */
 const block = ([x, , z]: readonly [number, number, number], w: number, d: number, top: number, solid = true): Block => ({ x, z, ry: 0, w, d, top, solid });
 const flat = (x: number, z: number, w: number, d: number, y = FLOOR): Deck => ({ area: { x, z, ry: 0, w, d }, height: () => y });
+/** Selbst gebaut. Der Kasten sitzt so, dass die Haustür auf die gezeichnete fällt; wie viel Platz der Bau braucht, steht in `blocks`. */
+const home = (key: string, name: string, x: number, z: number, w: number, d: number, ry = 0): HousePlan => ({ key, name, x, z, ry, w, d, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn', shell: 'eigen' });
 
 export const plan: Content = {
+  houses: [
+    home('schreibstube', 'Schreibstube Poller', SHED[0] + 4.95, SHED[2] - 0.7, 1.4, 3),
+    home('schuppen', 'Kojen im Kaischuppen', SHED[0], SHED[2], 8.4, 4.8),
+    home('nuss', 'Zur halben Nuss', NUT_HOUSE[0], NUT_HOUSE[2], 4.3, 2.6),
+    home('luftblase', 'Imbiss Zur Luftblase', TIN[0] - 1.2, TIN[2], 3, 2.7, Math.PI),
+  ],
   blocks: [
     block(CRANE, 3.1, 3.1, 7.2),
-    block(SHED, 9.5, 5.6, 4.8),
+    block(SHED, 8.6, 5, 4.8),
     block([SHED[0] + 5.4, 0, SHED[2] - 0.7], 2.4, 3.1, 3.7),
     block([STAIR[0] + STAIRS.length / 2, 0, STAIR[2]], STAIRS.length, 1.5, 6.4, false),
     // Kisten und Fässer, Netz, Kisten am rechten Ende
-    block(onQuay(-2.5, -5.2), 3, 2, 1.45),
+    block(onQuay(-2.4, -5), 2.6, 2.4, 1.45),
     block(onQuay(15.2, -7.6), 3.4, 1.1, 1.95),
     block(onQuay(16.5, -2.2), 3.4, 1.5, 1.45),
-    block(onRaft(-0.4, -1.7), 5.6, 3, 4.6),
+    block(TIN, 5.4, 3, 4.6),
     // Gästetische: nur der Tisch, zwischen den Hockern geht man hindurch
-    block(onRaft(-4, 2), 1.2, 1.2, 3.4),
-    block(onRaft(4.1, 2.2), 1.2, 1.2, 3.4),
+    block(TABLES.left.at, 1.2, 1.2, 3.4),
+    block(TABLES.right.at, 1.2, 1.2, 3.4),
+    block(NUT_HOUSE, 4.6, 2.7, 3.2),
+    block(WAITING, 2.2, 0.5, 1, false),
+    block(BREAK_BOARD, 2.7, 0.44, 0.5, false),
   ],
   decks: [
     // Der erste Treffer gilt: Die Treppe steht über dem Kai und reicht bis an die Kante der Stadt.
     { area: { x: STAIR[0] + STAIRS.length / 2, z: STAIR[2] - 0.1, ry: 0, w: STAIRS.length, d: 1.65 }, height: (x) => FLOOR + stairHeight(x - STAIR[0]) },
-    flat(GANGWAY[0], GANGWAY[2], 1.5, 1.4, FLOOR + 0.06),
+    // Hinter der Theke auf dem Podest, davor auf der Trittstufe
+    flat(TIN[0], TIN[2] + PODIUM.z, PODIUM.w, PODIUM.d, FLOOR + PODIUM.top),
+    flat(TIN[0], TIN[2] + STEP.z, STEP.w, STEP.d, FLOOR + STEP.top),
+    // Über die Planke auf den Boden der Nussschale
+    { area: { x: PLANK.x, z: (PLANK.z0 + PLANK.z1) / 2, ry: 0, w: 1.2, d: PLANK.z1 - PLANK.z0 }, height: (_x, z) => FLOOR + 0.07 + lerp(0, 0.32, (z - PLANK.z0) / (PLANK.z1 - PLANK.z0)) },
+    flat(PLANK.x - 0.2, BERTH[2], 1.8, 3, BERTH[1] + BILGE),
+    flat(GANGWAY[0], GANGWAY[2], 1.5, GANGWAY_WIDTH, FLOOR + 0.06),
     flat(EDGE[0], EDGE[2] - QUAY.depth / 2, QUAY.length, QUAY.depth),
     flat(RAFT[0], RAFT[2], 13, 8.9),
   ],
@@ -33,14 +51,20 @@ export const plan: Content = {
     nodes: {
       // Oberste Stufe, hier schließt die Stadt an
       treppe: [STAIR[0] + STAIRS.length - 0.2, STAIR[2]], fuss: [STAIR[0] - 0.6, STAIR[2]],
-      kai: [-11.2, 80.6], kante: [2.9, 84.9], tor: [6, 82.3], stube: [SHED[0] + 5.1, 80.2], ende: [19.45, 82.6], theke: [RAFT[0] - 0.4, RAFT[2] + 1],
+      kai: [-11.2, 80.6], kante: [2.9, 84.9], tor: [6, 82.3], stube: [SHED[0] + 4.95, 80.2], ende: [19.45, 82.3], theke: [TIN[0], RAFT[2] + 1],
+      // Podest auf halber Treppe, hinter der Wartebank, an der Kranleiter, vor der Planke, vorn auf dem Floß
+      podest: [STAIR[0] + STAIRS.foot + STAIRS.landing / 2, STAIR[2]], warte: [-16.4, 80.8], leiter: [-6.4, 80.2], planke: [PLANK.x, 85], floss: [21.3, 85.1],
     },
     links: [
-      { a: 'treppe', b: 'fuss' }, { a: 'fuss', b: 'kai', mid: [[-18.4, 78]] },
-      { a: 'kai', b: 'kante', mid: [[-6.2, 80.4], [-4.5, 81.2], [-4.2, 83.9], [-0.5, 84.7]] },
-      { a: 'kante', b: 'tor' }, { a: 'tor', b: 'stube', mid: [[11.1, 82.3]] },
+      { a: 'treppe', b: 'podest' }, { a: 'podest', b: 'fuss' },
+      { a: 'fuss', b: 'warte', mid: [[-18.4, 78]] }, { a: 'warte', b: 'kai', mid: [[-14.8, 78.7], [-12.2, 78.8]] },
+      { a: 'kai', b: 'leiter' }, { a: 'leiter', b: 'kante', mid: [[-4.4, 81.2], [-4.35, 83.9], [-1.6, 83.85], [0.2, 84.75]] }, { a: 'leiter', b: 'tür:nuss', mid: [[-4.7, 79.1], [-1.9, 78.75]] },
+      { a: 'kante', b: 'tor' }, { a: 'tor', b: 'tür:schuppen' }, { a: 'tor', b: 'stube', mid: [[10.9, 82.3]] }, { a: 'stube', b: 'tür:schreibstube' },
+      { a: 'tor', b: 'planke', mid: [[8.4, 83.4]] },
       { a: 'tor', b: 'ende', mid: [[10, 82.3], [13.4, 82.2]] },
-      { a: 'ende', b: 'theke', mid: [[19.45, 85.2], [21.3, 85.3], [21.3, 88], [22.5, 88.2], [23.45, 88.7], [23.7, 89.7], [24.6, 89.9]] },
+      { a: 'ende', b: 'floss', mid: [[19.6, 85]] },
+      { a: 'floss', b: 'theke', mid: [[21.3, 87.6], [22.5, 88], [23.2, 88.65], [23.9, 89.6], [24.7, 90]] },
+      { a: 'floss', b: 'tür:luftblase', mid: [[22.2, 84.75], [24.6, 84.75]] },
     ],
   },
   places: [

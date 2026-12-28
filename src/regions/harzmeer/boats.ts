@@ -5,9 +5,9 @@ import { barrel, coil, lifebuoy, sack } from './clutter.ts';
 /* Boote: Bug nach +z, Wasserlinie bei y = 0. Beide passen unter die Zollstockbrücke (lichte Höhe 4,7). */
 
 /* ---------------------------------------------------------- Nussschale */
-const SHELL = 0xa9713f;
+export const SHELL = 0xa9713f;
 /** Walnusshälfte: u rundum (0 = rechts, ¼ = Bug), v vom Kiel zum Rand */
-const nut = (u: number, v: number, inner = 0): V3 => {
+export const nut = (u: number, v: number, inner = 0): V3 => {
   const a = u * Math.PI * 2, b = v * Math.PI * 0.5, c = Math.cos(a), s = Math.sin(a);
   const tip = 1 + 0.1 * Math.max(0, s) ** 6 + 0.05 * Math.max(0, -s) ** 6;
   const wrinkle = inner ? 0 : 0.05 * Math.sin(b * 1.9) * (Math.sin(a * 11 + Math.sin(b * 7) * 1.4) + 0.6 * Math.sin(a * 17 - b * 9));

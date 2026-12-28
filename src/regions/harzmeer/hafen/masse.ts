@@ -1,3 +1,4 @@
+import type { XZ } from '../../../core/path.ts';
 import type { V3 } from '../../model.ts';
 
 /** Kai: Breite entlang x, Tiefe nach −z, Oberkante bei y = 0 im Modell */
@@ -27,7 +28,42 @@ export const LANTERNS: readonly V3[] = [onQuay(-15, -2.4), onQuay(1.2, -2.2), on
 /** Mitte des Imbissfloßes. Seine offene Ecke liegt neben dem rechten Ende des Kais. */
 export const RAFT: V3 = [26.9, EDGE[1], 88.5];
 export const onRaft = (x: number, z: number): V3 => [RAFT[0] + x, RAFT[1], RAFT[2] + z];
-/** Laufbrücke vom Kai auf das Floß, Mitte */
-export const GANGWAY: V3 = [20.25, EDGE[1], 85.25];
+/** Laufbrücke vom Kai auf das Floß, Mitte und Breite. Breit genug, dass zwei darauf plaudern können. */
+export const GANGWAY: V3 = [20.25, EDGE[1], 85.1];
+export const GANGWAY_WIDTH = 2.1;
 /** „Bis hier“ an der Alten Kante, der Wand hinter dem Kai */
 export const MARK: V3 = [-4.4, EDGE[1] + 2.5, 75.01];
+
+/* ---------------------------------------------------------------- Leben */
+/** Höhe des Drehkranzes, davon zählt der Haken. `GROUNDED`: Die Last setzt gerade auf. */
+export const PIVOT_Y = 3.3;
+export const GROUNDED = 2.83 - PIVOT_Y;
+/** Boden des Führerhauses auf dem Drehkranz, mitgedreht um die Drehachse */
+export const CAB: V3 = [-1.05, 0.56, -0.05];
+/** Leiter hinten am Kran: wo man unten und oben steht. Oben verschwindet man in der Luke. */
+export const LADDER = { foot: [CRANE[0], CRANE[2] - 2.4] as XZ, top: [CRANE[0], CRANE[2] - 1.55] as XZ, height: 2.9 } as const;
+/** Hüpfkästchen aus Kreide, Mitten der fünf Reihen vom Wasser zur Wand */
+export const HOPS: readonly XZ[] = [0, 1, 2, 3, 4].map((i) => [-13.2, EDGE[2] - 3.4 - i * 0.7]);
+/** „Zur halben Nuss“: Haus der Fährfrau an der Alten Kante */
+export const NUT_HOUSE = onQuay(-1.3, -9.4);
+/** Swantjes Nussschale liegt fest, Bug nach +x. Das Harz hält sie ruhig. */
+export const BERTH: V3 = [8, -6, 88.35];
+export const PLANK = { x: BERTH[0] + 1.5, z0: 85.75, z1: 87.05 } as const;
+/** Boden im Boot über dem Wasser */
+export const BILGE = 0.16;
+/** Bank der Wartenden und Brett für die Mittagspause, Sitzhöhe 0,5 */
+export const WAITING = onQuay(-16.4, -3.8);
+export const BREAK_BOARD = onQuay(-6.6, -7.7);
+export const FUSE_BOX = onQuay(8.2, -4.94, 0.95);
+/** Dose des Imbisses, darin das Podest hinter der Theke und davor die Stufe für Gäste */
+export const TIN = onRaft(-0.4, -1.7);
+export const PODIUM = { w: 3.6, d: 0.75, z: 0.66, top: 0.6 } as const;
+export const STEP = { w: 3.5, d: 0.6, z: 2.12, top: 0.3 } as const;
+/** Gästetische: Mitte und Drehung. Rechts sitzt Poller. */
+export const TABLES = { left: { at: onRaft(-4, 2), ry: 0.8 }, right: { at: onRaft(4.1, 2.2), ry: 1.4 } } as const;
+export const STOOL = { r: 1.32, from: 0.5, seat: 0.54 } as const;
+/** Mitten der drei Hocker eines Tisches */
+export const stools = ({ at, ry }: { readonly at: V3; readonly ry: number }): XZ[] => [0, 1, 2].map((i) => {
+  const a = STOOL.from + (i / 3) * Math.PI * 2 + ry;
+  return [at[0] + Math.sin(a) * STOOL.r, at[2] + Math.cos(a) * STOOL.r];
+});

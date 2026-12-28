@@ -1,4 +1,5 @@
 import type { Geo } from '../../../view/geo.ts';
+import { PODIUM, STEP, STOOL } from './masse.ts';
 import { HUE, WARM, dot, hoop, lampAt, line, match, patch, pin, prism, ring, seat, sheet, signAt, still, turn, type V3, area } from '../kit.ts';
 import { barrel, chain, lifebuoy, sittingGull } from '../clutter.ts';
 
@@ -43,6 +44,9 @@ const base = (g: Geo): void => {
   g.box(W - 1.1, 1.0, 0.1, 0, Y0 + 0.08, D / 2 - 0.1, HUE.cream, { snow: 0 });
   g.box(W - 0.5, 0.1, 0.72, 0, 1.18, D / 2 + 0.04, HUE.wood, { snow: 0.2 });
   for (const s of [-1, 1]) g.box(0.5, Y0 + 0.1, D * 0.8, s * 1.3, 0, 0, HUE.woodDark);
+  // Podest hinter der Theke, Trittstufe davor: Die Dose war nicht für Leute gedacht.
+  g.box(PODIUM.w, PODIUM.top - 0.18, PODIUM.d, 0, 0.18, PODIUM.z, HUE.woodDark, { snow: 0 });
+  g.box(STEP.w, STEP.top, STEP.d, 0, 0, STEP.z, HUE.wood, { snow: 0.3 });
   sheet(g, 'deckel', 8, 22, lid(0.018), TIN, { flip: true, snow: 0.7 });
   sheet(g, 'deckelunten', 8, 22, lid(-0.018), GOLD, { snow: 0 });
   // Dosenschlüssel quer durch die Rolle
@@ -122,14 +126,14 @@ export const snackbar = still({
 /** Stehtisch aus Knopf und Zwirnrolle, drei Kronkorken als Hocker, ein Cocktailschirm; Radius 1,7 */
 const cap = (g: Geo, x: number, z: number, color: number): void => {
   turn(g, [[0.12, 0], [0.12, 0.42], [0, 0.42]], x, 0, z, HUE.woodDark, { seg: 8 });
-  prism(g, 16, 0.25, 0.32, 0.12, x, 0.42, z, color, { snow: 0.6 });
+  prism(g, 16, 0.25, 0.32, STOOL.seat - 0.42, x, 0.42, z, color, { snow: 0.6 });
 };
 export const bistro = still({
   name: 'Gästetisch', area: area(-1.7, 1.7, -1.7, 1.7, 3.5),
   base: (g) => {
     turn(g, [[0.42, 0], [0.42, 0.1], [0.2, 0.16], [0.2, 0.78], [0.42, 0.84], [0.42, 0.9], [0, 0.9]], 0, 0, 0, HUE.wood, { seg: 16 });
     turn(g, [[0.78, 0.9], [0.84, 0.96], [0.84, 1.03], [0.76, 1.06], [0.68, 1.02], [0, 1.02]], 0, 0, 0, HUE.glass, { seg: 22, snow: 0.25 });
-    ring(3, 1.32, 0.5).forEach(([x, z], i) => cap(g, x, z, [HUE.band, HUE.rule, HUE.paper][i]!));
+    ring(3, STOOL.r, STOOL.from).forEach(([x, z], i) => cap(g, x, z, [HUE.band, HUE.rule, HUE.paper][i]!));
     g.beam([0, 1, 0], [0, 3.35, 0], 0.045, HUE.wood);
     // Papierschirm: zwölf Bahnen, abwechselnd getönt
     for (let i = 0; i < 12; i++) sheet(g, 'schirm' + i, 1, 1, (u, v) => { const a = ((i + u) / 12) * Math.PI * 2, r = 0.02 + v * 1.7; return [Math.sin(a) * r, 3.2 - v * 0.62, Math.cos(a) * r]; }, i % 2 ? HUE.band : HUE.flour, { both: true, snow: 0.55 });

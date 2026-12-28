@@ -1,6 +1,7 @@
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { HUE, WARM, dot, hoop, lampAt, line, match, moving, nothing, patch, pin, ring, seat, sheet, signAt, slat, still, turn, windowAt, type V3, area } from '../kit.ts';
+import { GALLERY_Y, HATCH, HOIST_POST, SCOPE, STOOL } from './masse.ts';
 import { barrel, coil, crate, lifebuoy } from '../clutter.ts';
 
 /** Drei Garnrollen: Unterkante, Höhe, Scheibenradius, Garnradius, Garnfarbe */
@@ -10,8 +11,7 @@ const REELS = [
   { y: 9.9, h: 4, disc: 2.45, yarn: 2.08, color: HUE.band },
 ] as const;
 const RIM = 0.45;
-/** Boden der Galerie und Brennpunkt der Flamme */
-export const GALLERY_Y = 14.15;
+/** Brennpunkt der Flamme */
 export const FLAME: V3 = [0, 18.4, 0];
 /** Gucklöcher: Winkel um den Turm, Höhe, Rolle */
 const PEEPHOLES = [[-0.75, 3.5, 0], [0.8, 2.7, 0], [2.6, 3.2, 0], [0.12, 7.8, 1], [-1.9, 7.4, 1], [2.3, 7.9, 1], [-0.45, 11.9, 2], [1.5, 11.6, 2], [3.1, 11.9, 2]] as const;
@@ -40,6 +40,7 @@ const base = (g: Geo): void => {
   REELS.forEach((r) => reel(g, r));
   // Tür mit Trittstufen über die untere Scheibe
   for (let i = 0; i < 3; i++) g.box(1.5, 0.16 * (i + 1), 0.4, 0, 0.38, 4.5 - i * 0.36, HUE.woodDark);
+  g.box(1.5, 0.3, 0.36, 0, 0, 5.22, HUE.woodDark, { snow: 0.6 });
   g.box(1.5, 2.25, 0.75, 0, 0.84, 2.98, HUE.wood, { snow: 0.6 });
   g.box(1.02, 1.75, 0.06, 0, 0.88, 3.36, HUE.paper, { snow: 0 });
   g.roof(1.9, 0.45, 1.1, 0, 3.05, 3.12, HUE.brass);
@@ -56,7 +57,7 @@ const base = (g: Geo): void => {
   g.cyl(0.05, 0.05, 0.5, 0, 17, 0, HUE.ink, { snow: 0 }, 6);
   // Stopfnadel als Kranbalken für den Essenskorb
   g.beam([1.75, HOIST[1], 0], [4.75, HOIST[1], 0], 0.06, HUE.steel, { snow: 0.3 });
-  g.beam([2.75, GALLERY_Y, 0], [2.75, HOIST[1] + 0.12, 0], 0.09, HUE.wood);
+  g.beam([HOIST_POST[0], GALLERY_Y, 0], [HOIST_POST[0], HOIST[1] + 0.12, 0], 0.09, HUE.wood);
   g.beam([2.75, GALLERY_Y + 0.6, 0], [3.7, HOIST[1], 0], 0.05, HUE.wood);
   hut(g);
 };
@@ -129,7 +130,7 @@ const detail = (g: Geo): void => {
     const z = i * 0.42, l = 2 * Math.sqrt(3.2 ** 2 - z * z);
     g.box(l, 0.06, 0.03, 0, GALLERY_Y - 0.022, z, 0x6e4a28, { snow: 0 });
   }
-  g.box(0.78, 0.03, 0.78, -1.95, GALLERY_Y, -1.1, HUE.ink, { snow: 0 });
+  g.box(0.78, 0.03, 0.78, HATCH[0], GALLERY_Y, HATCH[1], HUE.ink, { snow: 0 });
   g.box(0.8, 0.8, 0.06, -1.95, GALLERY_Y + 0.02, -1.54, HUE.wood, { rx: -0.2, snow: 0.3 });
   for (const s of [-1, 1]) g.beam([-1.95 + s * 0.22, GALLERY_Y, -0.86], [-1.95 + s * 0.22, GALLERY_Y + 0.75, -0.76], 0.035, HUE.wood);
   g.beam([-2.17, GALLERY_Y + 0.4, -0.81], [-1.73, GALLERY_Y + 0.4, -0.81], 0.03, HUE.wood);
@@ -141,12 +142,12 @@ const detail = (g: Geo): void => {
   }
   g.torus(0.36, 0.09, 0, GALLERY_Y + 0.62, -1.3, HUE.brass, { ry: Math.PI / 2, snow: 0 });
   // Quasts Platz: Fernrohr, Hocker, Zeitung von gestern, Becher, Taschenlampe
-  g.at(1.35, GALLERY_Y, 2.15, 0.5, () => {
+  g.at(SCOPE.at[0], GALLERY_Y, SCOPE.at[1], SCOPE.ry, () => {
     for (const [x, z] of ring(3, 0.28)) g.beam([x, 0, z], [0, 0.85, 0], 0.028, HUE.wood);
     g.beam([0, 0.82, -0.36], [0, 1.02, 0.42], 0.085, HUE.brass);
     g.beam([0, 0.99, 0.32], [0, 1.05, 0.55], 0.115, HUE.band);
   });
-  g.at(-1.25, GALLERY_Y, 2.05, -0.5, () => {
+  g.at(STOOL[0], GALLERY_Y, STOOL[1], -0.5, () => {
     turn(g, [[0.3, 0], [0.3, 0.06], [0.14, 0.1], [0.14, 0.36], [0.3, 0.4], [0.3, 0.46], [0, 0.46]], 0, 0, 0, HUE.woodDark, { seg: 14 });
     g.box(0.42, 0.03, 0.3, 0.02, 0.46, 0, HUE.flour, { ry: 0.4, snow: 0 });
     for (const z of [-0.08, 0, 0.08]) patch(g, 0.3, 0.025, 0.02 + z * 0.39, 0.51, z * 0.92, 0x5b5b5b, { rx: -Math.PI / 2, ry: 0.4 });

@@ -9,3 +9,5 @@ export const WINCH: V3 = [60, -4.6, 205];
 export const POUR = { x: WINCH[0] - 0.75, y: WINCH[1] + 2.75, z: WINCH[2] } as const;
 /** Die Luftblase sitzt im Harz, ihr Rand liegt auf dem Meeresspiegel. */
 export const DESK: V3 = [BUBBLE.x, SEA.level, BUBBLE.z];
+/** Jeden Abend winken Hafen und Leuchtturm einander zu: wohin man schaut und wann. */
+export const GREETING = { tower: [124, 196], harbour: [20, 87], from: 20.1, to: 20.9 } as const;

@@ -1,0 +1,18 @@
+import { bed, seldom } from '../../../audio/kinds.ts';
+import { hours } from '../../../audio/sources.ts';
+import type { SoundPlan } from '../../contract.ts';
+import { CRANE, EDGE, RAFT, onRaft } from './masse.ts';
+
+const duty = hours(6, 20);
+/** Hafen: Harz schwappt träger als Wasser. */
+export const sound: SoundPlan = {
+  kinds: { kran: bed('motor', 0.22, 0.8), tauwerk: seldom('knarren', 0.16, [3, 11], [0.55, 0.8]) },
+  sounds: () => [
+    { id: 'hafen/meer', kind: 'meer', at: [EDGE[0], EDGE[1], EDGE[2] + 9], near: 16, reach: 80, gain: 0.7 },
+    { id: 'hafen/möwen', kind: 'möwen', at: [EDGE[0] + 8, 4, EDGE[2] + 6], near: 14, reach: 80, level: (w) => (w.daylight > 0.25 ? 1 : 0) },
+    { id: 'hafen/kran', kind: 'kran', at: [CRANE[0], CRANE[1] + 3, CRANE[2]], near: 8, reach: 48, level: (w) => (w.weather.wind < 0.6 ? duty(w) : 0) },
+    { id: 'hafen/tauwerk', kind: 'tauwerk', at: [EDGE[0] - 12, EDGE[1], EDGE[2] + 1], near: 8, reach: 42 },
+    { id: 'hafen/bude', kind: 'bratfett', at: [...onRaft(-0.4, -1.7)], near: 8, reach: 42, level: hours(10, 21) },
+    { id: 'hafen/floß', kind: 'wasser', at: [RAFT[0], RAFT[1], RAFT[2] + 3], near: 8, reach: 42, gain: 0.6, seed: 5 },
+  ],
+};

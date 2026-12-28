@@ -2,7 +2,8 @@ import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { HUE, WARM, dot, digits, lampAt, line, match, moving, nothing, patch, pin, prism, ring, seat, sheet, signAt, still, turn, windowAt, type Seat, type Shape, type V3, area } from '../kit.ts';
 import { anchor, barrel, bollard, chain, chainLamps, coil, crate, handcart, lifebuoy, netRack, pencil, sack, sittingGull } from '../clutter.ts';
-import { QUAY, STAIRS } from './masse.ts';
+import type { CraneState } from './dienst.ts';
+import { CAB, EDGE, GANGWAY_WIDTH, HOPS, LADDER, PIVOT_Y, QUAY, STAIRS } from './masse.ts';
 
 /*
  * Hafen Unterkante. Kaifläche bei y = 0, Wasser bei −0,6, Grund bei −1,8; die Kaikante liegt bei z = 0, das Land dahinter bei −z. Lage am Tisch: masse.ts.
@@ -24,7 +25,7 @@ export const quay = still({
     [[-3, HUE.band], [-1, HUE.paper], [1, HUE.glass], [3, HUE.rule]].forEach(([x, c]) => pencil(g, x!, BED, 0.2, 2.1, c!, true, 0.17));
   },
   detail: (g) => {
-    for (let i = 0; i < 16; i++) for (const z of [-1.05, -5.6, -10.6]) g.cyl(0.045, 0.045, 0.02, -3.75 + i * 0.5, 0, z, HUE.steel, { snow: 0 }, 6);
+    for (let i = 0; i < 16; i++) for (const z of [-1.05, -5.6, -10.6]) dot(g, 0.045, -3.75 + i * 0.5, 0.018, z, HUE.steel, { rx: -Math.PI / 2 });
     // Wellen im Karton, Körner im Kork, gelbe Warnstriche auf der Kante
     for (let i = 0; i < 40; i++) patch(g, 0.035, 0.24, -3.9 + i * 0.2, -0.41, 0.0, 0x8a5f38);
     for (let i = 0; i < 22; i++) patch(g, 0.12, 0.05, -3.8 + ((i * 1.37) % 7.6), -1.3 + ((i * 0.23) % 0.38), 0.01, 0x94683f);
@@ -46,13 +47,9 @@ const slungLoad: Shape = {
   },
   detail: (g) => g.at(0.02, -1.55, 0.02, 0.2, () => { g.box(0.87, 0.72, 0.12, 0, -0.01, 0, HUE.band, { snow: 0.2 }); g.box(0.12, 0.72, 0.77, 0, -0.01, 0, HUE.band, { snow: 0.2 }); for (const s of [-1, 1]) g.torus(0.13, 0.04, s * 0.13, 0.78, 0, HUE.band, { rz: s * 0.5, sy: 0.7, snow: 0 }); }),
 };
-const PIVOT_Y = 3.3, JIB: V3 = [0, 0.55, 0.95], JIB_L = 8.6, MAST: V3 = [0, 3.7, -0.75];
+const JIB: V3 = [0, 0.55, 0.95], JIB_L = 8.6, MAST: V3 = [0, 3.7, -0.75];
 const jibTip = (tilt: number): V3 => [0, JIB[1] + Math.sin(tilt) * JIB_L, JIB[2] + Math.cos(tilt) * JIB_L];
 /** Kran aus Mutter und Schraube, Ausleger aus Streichhölzern, Spielwürfel als Gegengewicht, Büroklammer als Haken */
-/** Drehung (0 zeigt aufs Wasser), Ausladung ab Drehachse, Höhe des Hakens über dem Drehkranz */
-export type CraneState = { readonly slew: number; readonly reach: number; readonly hook: number; readonly load: boolean };
-/** Haken so hoch, dass die Last gerade aufsetzt */
-export const GROUNDED = 2.83 - PIVOT_Y;
 export const crane = moving<CraneState>({
   name: 'Kran', area: area(-1.6, 1.3, -3, 9.8, 7.2),
   base: (g) => {
@@ -67,8 +64,10 @@ export const crane = moving<CraneState>({
     for (let i = 0; i < n; i++) p.push([0.73, 0.96 + i * 0.18], [0.83, 1.05 + i * 0.18]);
     p.push([0.73, 0.96 + n * 0.18]);
     turn(g, p, 0, 0, 0, HUE.steel, { seg: 24, snow: 0.2, tint: (i) => (i % 2 ? 0.75 : 1) });
-    for (let i = 0; i < 9; i++) g.beam([-0.22, 0.98 + i * 0.26, 1.02], [0.22, 0.98 + i * 0.26, 1.02], 0.03, HUE.rule);
-    for (const s of [-1, 1]) g.beam([s * 0.22, 0.9, 1.02], [s * 0.22, PIVOT_Y - 0.2, 1.02], 0.035, HUE.rule);
+    // Leiter hinten: eine Handbreit vor dem, der sie steigt (LADDER)
+    const rung = (t: number): readonly [y: number, z: number] => [t * LADDER.height, -2.1 + t * 0.85];
+    for (let i = 1; i < 11; i++) { const [y, z] = rung(i / 10.5); g.beam([-0.22, y, z], [0.22, y, z], 0.03, HUE.rule); }
+    for (const s of [-1, 1]) g.beam([s * 0.22, ...rung(0)], [s * 0.22, ...rung(1.05)], 0.035, HUE.rule);
   },
   parts: [
     {
@@ -76,11 +75,12 @@ export const crane = moving<CraneState>({
       base: (g) => {
         g.cyl(1.25, 1.25, 0.16, 0, -0.1, 0, HUE.iron, {}, 20);
         g.box(1.1, 0.24, 3.4, 0, 0.06, -0.75, HUE.iron);
-        // Führerhaus links neben dem Ausleger
+        // Führerhaus links neben dem Ausleger, offen: Darin sitzt die Kranführerin (CAB).
         g.box(1.0, 0.5, 1.5, -1.05, 0.06, 0.1, HUE.band, { snow: 0.6 });
-        g.box(0.9, 0.9, 1.4, -1.05, 0.56, 0.1, 0xffd9a0, { glow: 0.5, snow: 0 });
-        for (const [x, z] of [[-0.6, 0.8], [-1.5, 0.8], [-0.6, -0.6], [-1.5, -0.6]] as const) g.box(0.12, 0.92, 0.12, x, 0.55, z, HUE.band, { snow: 0 });
-        g.box(1.14, 0.12, 1.66, -1.05, 1.46, 0.1, HUE.band);
+        g.box(0.5, 0.3, 0.42, CAB[0], CAB[1], CAB[2] - 0.05, HUE.woodDark, { snow: 0 });
+        g.ball(0.07, -1.05, 1.88, 0.1, 0xffd9a0, { glow: 3, snow: 0 }, 6);
+        for (const [x, z] of [[-0.6, 0.8], [-1.5, 0.8], [-0.6, -0.6], [-1.5, -0.6]] as const) g.box(0.12, 1.42, 0.12, x, 0.55, z, HUE.band, { snow: 0 });
+        g.box(1.14, 0.12, 1.66, -1.05, 1.96, 0.1, HUE.band);
         // Bock
         for (const s of [-1, 1]) {
           match(g, [s * 0.42, 0.2, 0.35], [s * 0.1, MAST[1], MAST[2]], 0.085, HUE.wood, false);
@@ -100,9 +100,9 @@ export const crane = moving<CraneState>({
         // Winde mit Garn, Hebel, Kranführerstuhl, Hupe
         g.cyl(0.26, 0.26, 0.5, 0, 0.35, -1.25, HUE.rope, { rz: Math.PI / 2, snow: 0 }, 14);
         for (const s of [-1, 1]) turn(g, [[0, -0.04], [0.4, -0.04], [0.4, 0.04], [0, 0.04]], s * 0.29, 0.6, -1.25, HUE.wood, { rz: Math.PI / 2, seg: 16 });
-        g.beam([-1.05, 1.5, 0.98], [-1.05, 1.5, 1.24], 0.05, HUE.brass);
-        turn(g, [[0.05, 0], [0.16, 0.2], [0.05, 0.05]], -1.05, 1.5, 1.2, HUE.brass, { rx: Math.PI / 2, seg: 10, snow: 0 });
-        for (const f of [-1, 1]) g.box(0.03, 0.9, 0.03, -1.05 + f * 0.46, 0.56, 0.1, HUE.band, { snow: 0 });
+        g.beam([-1.05, 2, 0.9], [-1.05, 2, 1.24], 0.05, HUE.brass);
+        turn(g, [[0.05, 0], [0.16, 0.2], [0.05, 0.05]], -1.05, 2, 1.2, HUE.brass, { rx: Math.PI / 2, seg: 10, snow: 0 });
+        for (const f of [-1, 1]) g.box(0.03, 1.4, 0.03, -1.05 + f * 0.46, 0.56, 0.1, HUE.band, { snow: 0 });
         g.box(0.94, 0.03, 0.03, -1.05, 0.85, 0.81, HUE.band, { snow: 0 });
       },
     },
@@ -306,7 +306,7 @@ export const quayGoods = still({
   base: (g) => {
     seat(g, bollard.base, HOOKS);
     for (const [c, s] of GOODS) seat(g, crate(c).base, [s]);
-    seat(g, barrel.base, [[-3.6, 0, -5.6], [-3.3, 0, -4.7], [17.9, 0, -2.6]]);
+    seat(g, barrel.base, [[-3.2, 0, -5.7], [-3.15, 0, -3.95], [17.9, 0, -2.6]]);
     seat(g, netRack.base, [[15.2, 0, -7.6, -0.25]]);
     pencil(g, -9.6, 0, -7.2, 3.3, HUE.paper);
     pencil(g, 15.2, 0, -5.2, 3.2, HUE.glass);
@@ -314,7 +314,7 @@ export const quayGoods = still({
   detail: (g) => {
     seat(g, bollard.detail, HOOKS);
     for (const [c, s] of GOODS) seat(g, crate(c).detail, [s]);
-    seat(g, barrel.detail, [[-3.6, 0, -5.6], [-3.3, 0, -4.7], [17.9, 0, -2.6]]);
+    seat(g, barrel.detail, [[-3.2, 0, -5.7], [-3.15, 0, -3.95], [17.9, 0, -2.6]]);
     seat(g, netRack.detail, [[15.2, 0, -7.6, -0.25]]);
     seat(g, both(coil), [[-15.9, 0.02, -1.6], [6.3, 0.02, -1.3, 1.2], [11, 0.02, -1.7, 0.4]]);
     seat(g, both(handcart), [[-0.2, 0, -4.9, 2.6]]);
@@ -323,7 +323,7 @@ export const quayGoods = still({
     for (const [a, b] of CHAIN) chain(g, a, b, 0.5, 12);
     // Hinkelkästchen aus Kreide zwischen Kran und Treppe
     [[0, 0], [0, 1], [-0.5, 2], [0.5, 2], [0, 3], [-0.5, 4], [0.5, 4]].forEach(([x, z], i) => {
-      const X = -13.2 + x! * 0.7, Z = -3.4 - z! * 0.7;
+      const X = HOPS[z!]![0] + x! * 0.7, Z = HOPS[z!]![1] - EDGE[2];
       for (const s of [-1, 1]) { patch(g, 0.68, 0.035, X, 0.03, Z + s * 0.33, HUE.paper, { rx: -Math.PI / 2 }); patch(g, 0.035, 0.68, X + s * 0.33, 0.03, Z, HUE.paper, { rx: -Math.PI / 2 }); }
       digits(g, i + 1, X, 0.03, Z, 0.36, HUE.paper, 'liegend');
     });
@@ -333,7 +333,7 @@ export const quayGoods = still({
 /* -------------------------------------------------------- Laufbrücke */
 /** Kurze Laufbrücke aus Eisstielen zwischen Kai und Imbissfloß, begehbar entlang x */
 export const gangway = still({
-  name: 'Laufbrücke', area: area(-0.8, 0.8, -0.7, 0.7, 0.1),
-  base: (g) => { for (let i = 0; i < 3; i++) g.box(1.5, 0.05, 0.43, 0, 0.005, (i - 1) * 0.45, [0xc79a62, 0xd2a870, 0xb98a54][i]!, { snow: 0.4 }); },
-  detail: (g) => { for (const x of [-0.45, 0, 0.45]) g.box(0.07, 0.03, 1.3, x, 0.055, 0, HUE.woodDark, { snow: 0.3 }); },
+  name: 'Laufbrücke', area: area(-0.8, 0.8, -GANGWAY_WIDTH / 2, GANGWAY_WIDTH / 2, 0.1),
+  base: (g) => { for (let i = 0; i < 5; i++) g.box(1.5, 0.05, 0.4, 0, 0.005, ((i - 2) * GANGWAY_WIDTH) / 5, [0xc79a62, 0xd2a870, 0xb98a54][i % 3]!, { snow: 0.4 }); },
+  detail: (g) => { for (const x of [-0.45, 0, 0.45]) g.box(0.07, 0.03, GANGWAY_WIDTH - 0.1, x, 0.055, 0, HUE.woodDark, { snow: 0.3 }); },
 });
