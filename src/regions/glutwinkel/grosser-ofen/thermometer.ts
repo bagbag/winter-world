@@ -1,6 +1,7 @@
 import { TAU, clamp, smooth } from '../../../core/math.ts';
 import type { Model, V3 } from '../../model.ts';
-import { C, DRY, bar, circle, flat, icicle, pin, pipe, print, put, route, spin, star, steps, type P2 } from './kit.ts';
+import { steps } from '../../flaechen.ts';
+import { C, DRY, bar, circle, flat, icicle, pin, pipe, print, put, route, spin, star, type P2 } from './kit.ts';
 
 /** Thermometerturm: 31 hoch, von beiden Seiten lesbar. Neben den Zahlen stehen Bilder. */
 export type ThermometerState = { readonly celsius: number; /** Wäscheklammer am Stand von gestern */ readonly gestern: number; /** Ausschlag der Nullpunkt-Glocke in rad */ readonly glocke?: number };

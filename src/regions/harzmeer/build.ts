@@ -1,18 +1,16 @@
 import { smooth } from '../../core/math.ts';
-import type { World } from '../../sim/world.ts';
 import type { RegionScene } from '../contract.ts';
 import { place } from '../place.ts';
 import { bridgeEnd, bridgeLink, bridgePier } from './bridge.ts';
 import { scene as hafen } from './hafen/build.ts';
 import { scene as leuchtturm } from './leuchtturm/build.ts';
-import { BRIDGE, DESK, POUR, WINCH } from './masse.ts';
+import { footbridge } from './footbridge.ts';
+import { BRIDGE, DESK, FOOTBRIDGE, POUR, WINCH } from './masse.ts';
 import { sandWinch, type WinchState } from './sandbar.ts';
 import { deskBubble } from './secrets.ts';
+import { DOWN, UP, sandwinde } from './zustand.ts';
 
-/** Eine Fahrt des Fingerhuts in Sekunden: hinauf, auskippen, zurück, füllen */
-const TRIP = 36;
-export const winchAt = (t: number): WinchState => ({ up: smooth(0.05, 0.42, t) * smooth(0.95, 0.62, t), tip: smooth(0.43, 0.48, t) * smooth(0.59, 0.54, t), full: t > 0.02 && t < 0.455 });
-const working = (w: World): boolean => w.hour >= 7 && w.hour < 18 && w.weather.wind < 0.6;
+export const winchAt = (t: number): WinchState => ({ up: smooth(...UP, t) * smooth(DOWN[1], DOWN[0], t), tip: smooth(0.43, 0.48, t) * smooth(0.59, 0.54, t), full: t > 0.02 && t < 0.455 });
 
 export const scene: RegionScene = {
   build: (site) => {
@@ -22,14 +20,12 @@ export const scene: RegionScene = {
     place(site, bridgeEnd, [x0, 0, z], Math.PI);
     place(site, bridgeEnd, [x1, 0, z]);
     place(site, deskBubble, DESK);
+    place(site, footbridge, FOOTBRIDGE.at, Math.PI / 2);
     const winch = place(site, sandWinch, WINCH);
-    let t = 0, puff = 0;
+    let puff = 0;
     return {
       update: (w, dt) => {
-        // Der Fingerhut kommt erst wieder unten an, bevor Feierabend ist.
-        if (t > 0 || working(w)) t += dt / TRIP;
-        if (t >= 1) t = 0;
-        const s = winchAt(t);
+        const s = winchAt(sandwinde(w).t);
         winch.pose(s);
         puff += dt;
         if (s.tip < 0.5 || puff < 0.25) return;

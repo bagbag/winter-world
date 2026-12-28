@@ -1,7 +1,8 @@
 import { TAU, clamp, lerp, makeRng, noise2 } from '../../../core/math.ts';
 import type { Model, V3 } from '../../model.ts';
 import { HAUL } from './takt.ts';
-import { C, DRY, arc, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, put, rounded, route, sparrow, spin, star, steps, type P2 } from './kit.ts';
+import { grid, mix, steps } from '../../flaechen.ts';
+import { C, DRY, arc, circle, flat, icicle, loop, mug, pin, pipe, plate, polar, put, rounded, route, sparrow, spin, star, type P2 } from './kit.ts';
 
 /* ------------------------------------------------------------ Blasebalg */
 /** `hub` 0 zusammengedrückt … 1 aufgezogen */

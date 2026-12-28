@@ -10,14 +10,15 @@ import { plan } from '../src/regions/buecherkuppen/plan.ts';
 import { addLife } from '../src/sim/lives.ts';
 import type { Person } from '../src/sim/people.ts';
 import { World } from '../src/sim/world.ts';
+import { network } from '../src/regions/network.ts';
 import { addRegion, quarterOf } from '../src/world/compose.ts';
 import { decks, doorNode, heightAt, houses, poi, walk } from '../src/world/layout.ts';
 
 if (!plans.buecherkuppen) addRegion({ houses, walk, poi, doorNode, decks }, plan, heightAt);
 const P = 'buecherkuppen/papiermuehle', D = 'buecherkuppen/druckerei', B = 'buecherkuppen/bibliothek';
 /** Welt mit den Bücherkuppen, ruhiges Wetter, damit im Freien niemand heimgeschickt wird */
-function welt(hour: number): World {
-  const w = new World();
+function welt(hour: number, zuege = false): World {
+  const w = new World(zuege ? network.lines[0]!.trains : []);
   if (!lives.buecherkuppen) addLife(w.people, plan, life);
   w.weather.auto = false;
   w.weather.set('klar', 1e9);
@@ -84,6 +85,23 @@ test('Am Nachmittag wirft Fußnote zweimal ein, liest den Kindern vor, und Falz 
   assert.equal(klappe.size, 2, 'Brief und Berichtigung');
   assert.ok(daecher.size >= 2, `${b.nummer} Flieger auf ${[...daecher]}`);
   waren(da, ['Bruder Fußnote', `${D}:leserbrief`], ['Bruder Fußnote', `${B}:pult`], ['Schulkind Silbe', `${B}:kissen`], ['Fliegerkind Falz', `${B}:starten`], ['Redakteurin Agathe Letter', `${B}:interview`], ['Papiermüller Bütten', `${P}:leine`], ['Herr Nachwort', `${B}:sessel`]);
+});
+
+test('Vor dem Buchtunnel winkt man, solange ein Zug hindurchfährt, und danach nicht mehr', () => {
+  const w = welt(12, true), da = `${P}:zugfenster` as const, gesehen = new Set<string>(), p = w.people.list.find((q) => q.name === 'Verladerin Palette')!, line = w.ring.line, wagen = { x: 0, y: 0, z: 0, dx: 1, dz: 0, dy: 0 };
+  // Der nächste Zug soll kommen, solange sie wartet.
+  for (let i = 0; i < 100 * 30; i++) w.ring.step(1 / 30, false);
+  w.people.settle(p, [{ hour: 0, text: 'sieht nach dem Zug', visit: da }]);
+  // Der Zeitsprung stellt sie gleich vor die Bögen.
+  w.hour = 13;
+  lauf(w, 17, () => {
+    if (!w.people.visits.at(da).includes(p) || p.pose === 'geh' || p.greet > 0 || p.scene) return;
+    const nah = line.vehicles.some((v) => v.cars.some((_, i) => (line.carPose(v, i, wagen), Math.hypot(wagen.x + 165, wagen.z + 154.7) < 12)));
+    if (nah && p.pose === 'wink') gesehen.add('winkt');
+    if (nah && p.pose === 'schau') gesehen.add('verpasst');
+    if (!nah && p.pose === 'schau') gesehen.add('wartet');
+  });
+  assert.deepEqual([...gesehen].sort(), ['wartet', 'winkt']);
 });
 
 test('Ein Zeitsprung lässt nichts in der Hand, in der Luft oder am Laufen', () => {

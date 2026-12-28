@@ -33,7 +33,7 @@ export const plan: Content = {
       { a: 'dorfplatz', b: 'brunnen' }, { a: 'dorfplatz', b: 'laden' }, { a: 'brunnen', b: 'rutsche' }, { a: 'dorfplatz', b: 'turm', mid: [[26, -125.2], [24, -125.8], [23.6, -128.6]] },
       // durch den Stuckbogen zum Ring
       { a: 'torgasse', b: 'ring-süd', mid: [[G[0], -139.8], [G[0], -144.2]] },
-      { a: 'ring-nord', b: 'tal-treppe' }, { a: 'tal-treppe', b: 'tal-steig', mid: [at(T, 4.4, -0.2)] }, { a: 'ring-nord', b: 'werkstatt' },
+      { a: 'ring-nord', b: 'tal-treppe' }, { a: 'tal-treppe', b: 'tal-steig', mid: [at(T, 4.4, -0.2)] }, { a: 'ring-nord', b: 'werkstatt' }, { a: 'tal-treppe', b: 'bergtor', mid: [[49.4, -154.6]] },
       { a: 'berg-steig', b: 'berg-treppe', mid: [at(B, 4.6, -1.2)] }, { a: 'berg-treppe', b: 'treppenfuß', mid: AMTSWEG.slice(1, -1).map(([x, , z]) => [x, z] as const) },
       { a: 'huette', b: 'terrasse', mid: [at(H, -1.2, 8.3)] }, { a: 'terrasse', b: 'tür:huette', mid: [at(H, 0.95, 7.6), at(H, 0.95, 4.6)] },
       // Von der Hütte rechts um die Terrasse, dann oberhalb der Strecke hinüber, hinter dem Prellbock der Bergstation herum

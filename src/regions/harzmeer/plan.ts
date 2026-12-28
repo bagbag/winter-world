@@ -1,14 +1,15 @@
 import type { RegionPlan } from '../contract.ts';
 import { plan as hafen } from './hafen/plan.ts';
 import { plan as leuchtturm } from './leuchtturm/plan.ts';
-import { BRIDGE, WINCH } from './masse.ts';
+import { BRIDGE, FOOTBRIDGE, WINCH } from './masse.ts';
 import { place } from './ort.ts';
 import { plots } from './plots.ts';
 
-const [wx, wy, wz] = WINCH;
-/** Zur Region gehört, was zwischen den Arealen im Meer steht: Brücke, Sandbank, Luftblase. */
+const [wx, wy, wz] = WINCH, [fx, fy, fz] = FOOTBRIDGE.at;
+/** Zur Region gehört, was zwischen den Arealen im Meer steht: Brücke, Sandbank samt Steg zur Leuchtturminsel, Luftblase. */
 export const plan: RegionPlan = {
   key: 'harzmeer', plots,
+  decks: [{ area: { x: fx + FOOTBRIDGE.length / 2, z: fz, ry: 0, w: FOOTBRIDGE.length, d: FOOTBRIDGE.width }, height: () => fy }],
   blocks: [
     // Dreibein mit Schacht, Windenbock, Sandhaufen
     { x: wx, z: wz, ry: 0, w: 5.6, d: 5, top: 8.9, solid: true },
@@ -25,8 +26,10 @@ export const plan: RegionPlan = {
       // Übergabe an die Nachbarn, siehe network.ts: Kopf des Mehlstegs, Ende des Fähranlegers
       mehlsteg: [-119.5, 140], faehranleger: [178.7, 160],
       winde: [wx + 1.4, wz + 5.4], kurbel: [wx + 3.9, wz + 2.2], haufen: [wx - 7.4, wz + 3.2],
+      // Beide Enden des Stegs, noch auf dem Sand. Am östlichen schließt der Leuchtturm an.
+      sandbank: [fx - 1, fz], sandsteg: [fx + FOOTBRIDGE.length + 0.9, fz],
     },
-    links: [{ a: 'winde', b: 'kurbel', mid: [[wx + 3.6, wz + 4]] }, { a: 'winde', b: 'haufen', mid: [[wx - 3.4, wz + 5]] }],
+    links: [{ a: 'winde', b: 'kurbel', mid: [[wx + 3.6, wz + 4]] }, { a: 'winde', b: 'haufen', mid: [[wx - 3.4, wz + 5]] }, { a: 'winde', b: 'sandbank' }, { a: 'sandbank', b: 'sandsteg' }],
   },
   districts: { 'harzmeer/hafen': hafen, 'harzmeer/leuchtturm': leuchtturm },
 };

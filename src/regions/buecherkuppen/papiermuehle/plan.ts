@@ -36,9 +36,13 @@ export const plan: Content = {
     nodes: {
       'mühlentreppe': punkt(M, 3.7, 8.4), 'mühle': punkt(M, 3.7, 4.2), lagertreppe: punkt(L, -3.3, 9), lager: punkt(L, -1.6, 3.7),
       stapelfuß: punkt(H, AUFSTIEG[0][0], AUFSTIEG[0][2]), fallblick: punkt(F, 5.3, -0.45),
+      // Vor den Bögen des Buchtunnels. Hindurch geht niemand: Neben dem Zug bleibt drinnen nur eine Schulterbreite.
+      zugfenster: punkt(T, 0, 8.6),
     },
     links: [
       { a: 'kreuzung', b: 'mühlentreppe' }, { a: 'gabel', b: 'mühlentreppe' }, { a: 'mühlentreppe', b: 'mühle' }, { a: 'kreuzung', b: 'lagertreppe' }, { a: 'lagertreppe', b: 'lager', mid: [punkt(L, -3.3, 5.4)] },
+      // Drüben auf der Südseite des Rings, zwischen Landstraße und Gleis
+      { a: 'landstraße', b: 'zugfenster', mid: [[-209, -119.5], [-196, -124], [-178, -132], [-168, -143]] },
       // Zwischen Mühle und Lager hindurch, unter der Wäscheleine
       { a: 'mühlentreppe', b: 'hinterweg', mid: [[-253.2, -149.6]] }, { a: 'hinterweg', b: 'stapelfuß' },
       { a: 'hinterweg', b: 'fallblick', mid: [punkt(F, T1.x + T1.lang + 0.8, T1.z), punkt(F, T1.x + 0.2, T1.z)] },

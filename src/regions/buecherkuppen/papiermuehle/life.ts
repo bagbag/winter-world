@@ -1,6 +1,7 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Script } from '../../../sim/visit.ts';
+import type { Acting, Script, Stand } from '../../../sim/visit.ts';
+import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { ARBEIT, dauert, entlang, platz, reihum, unterwegs } from '../ablauf.ts';
 import { punkt } from '../ort.ts';
@@ -72,6 +73,21 @@ function* kran(p: Person, a: Acting): Script {
   }
 }
 
+/** Fährt gerade ein Ringzug durch den Buchtunnel oder dicht davor? */
+const wagen = { x: 0, y: 0, z: 0, dx: 1, dz: 0, dy: 0 };
+const imTunnel = (w: World): boolean => w.ring.line.vehicles.some((v) => v.v > 0.5 && v.cars.some((_, i) => {
+  w.ring.line.carPose(v, i, wagen);
+  return Math.hypot(wagen.x - STAND.buchtunnel.x, wagen.z - STAND.buchtunnel.z) < 16;
+}));
+/** Vor den Bögen: warten, bis ein Zug von Seite zu Seite fährt, und dann winken. */
+function* zugfenster(p: Person, a: Acting, stand: Stand | null): Script {
+  while (!a.over(p)) {
+    const da = imTunnel(a.world);
+    p.note = da ? 'winkt dem Zug. Er blättert vorbei' : 'wartet darauf, dass die Geschichte weiterfährt';
+    yield* a.world.people.stay(p, () => a.over(p) || imTunnel(a.world) !== da, stand!.face, da ? 'wink' : 'schau');
+  }
+}
+
 const offen: readonly [number, number] = [7, 16];
 export const life: Life = {
   people: [
@@ -92,6 +108,7 @@ export const life: Life = {
     },
   ],
   offers: [
+    { id: 'buecherkuppen/papiermuehle:zugfenster', kind: 'schauen', node: 'zugfenster', room: [-5.9, 0, 5.9].map((x) => platz(STAND.buchtunnel, [x, 6.9], [x, 0])), hours: [8, 19], stay: [90, 150], notes: ['wartet auf den Zug'], script: zugfenster },
     { id: 'buecherkuppen/papiermuehle:bütte', kind: 'helfen', node: 'mühle', room: [BUETTE], roofed: true, notes: ['schöpft ein Blatt'], script: buette, ...ARBEIT },
     { id: 'buecherkuppen/papiermuehle:tee', kind: 'helfen', node: 'mühle', room: [platz(M, [0.6, 3.05], [1.1, 1.9], { lift: DIELE })], hold: 'becher', roofed: true, notes: ['trinkt Tee. Die nassen Bögen hören zu'], ...ARBEIT },
     { id: 'buecherkuppen/papiermuehle:leine', kind: 'helfen', node: 'mühlentreppe', room: [platz(M, [7.4, 3.2], [7, 4.2], { via: [[7.2, 8]] })], pose: 'schau', notes: ['prüft, ob die Bögen trocken sind. Und die Strümpfe'], ...ARBEIT },

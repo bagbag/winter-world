@@ -35,9 +35,10 @@ Längeres in mehrere Läufe teilen. `--alone` belegt alle Plätze und ist nur f�
 - `src/regions`: Regionen und ihre Areale, jedes in seinem Ordner
 - `src/view`, `src/audio`: Bild und Klang
 - `src/ui`, `src/session.ts`, `src/main.ts`: Bedienung und Verbindung
+- `src/sprache`: Deutsch und Englisch, übersetzt wird erst beim Anzeigen
 - `test`, `tools`: Prüfungen und Werkzeuge
 
-**Mehr:** [Aufbau](docs/aufbau.md) · [Bauen](docs/bauen.md) · [Geschichten](docs/geschichten.md) · [Bedienung](docs/bedienung.md) · [Qualität](docs/qualitaet.md) · [Offene Punkte](docs/offen.md)
+**Mehr:** [Aufbau](docs/aufbau.md) · [Bauen](docs/bauen.md) · [Geschichten](docs/geschichten.md) · [Bedienung](docs/bedienung.md) · [Deutsch und Englisch](docs/sprache.md) · [Qualität](docs/qualitaet.md) · [Offene Punkte](docs/offen.md)
 
 ## Fremdes
 

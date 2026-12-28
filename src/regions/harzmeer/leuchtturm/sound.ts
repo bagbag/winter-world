@@ -1,10 +1,19 @@
+import { seldom } from '../../../audio/kinds.ts';
 import type { SoundPlan } from '../../contract.ts';
+import { manned } from '../../hear.ts';
+import { WINCH } from '../masse.ts';
+import { DOWN, UP, sandwinde } from '../zustand.ts';
 import { HUT, TOWER } from './masse.ts';
 
-/** Leuchtturm. Das Horn meldet sich nur bei Nebel und Sturm. */
+/** Dreht sich die Trommel gerade? */
+const turning = (t: number): boolean => (t > UP[0] && t < UP[1]) || (t > DOWN[0] && t < DOWN[1]);
+const cranked = manned('harzmeer/leuchtturm:winde');
+/** Leuchtturm und Sandbank. Das Horn meldet sich nur bei Nebel und Sturm. */
 export const sound: SoundPlan = {
+  kinds: { sandkurbel: seldom('knarren', 0.14, [0.7, 1.6], [0.7, 0.95]) },
   sounds: () => [
     { id: 'leuchtturm/brandung', kind: 'meer', at: [TOWER[0] + 4, TOWER[1], TOWER[2] + 8], near: 14, reach: 70, gain: 0.7 },
+    { id: 'sandbank/kurbel', kind: 'sandkurbel', at: [WINCH[0] + 3.7, WINCH[1] + 1.2, WINCH[2]], near: 7, reach: 34, level: (w) => (turning(sandwinde(w).t) ? cranked(w) : 0) },
     { id: 'leuchtturm/horn', kind: 'nebelhorn', at: [TOWER[0], TOWER[1] + 14, TOWER[2]], near: 26, reach: 190, level: (w) => (w.weather.kind === 'nebel' || w.weather.kind === 'sturm' ? 1 : 0) },
     { id: 'leuchtturm/hütte', kind: 'öfchen', at: [HUT.at[0], HUT.at[1] + 1.2, HUT.at[2]], near: 6, reach: 28 },
   ],

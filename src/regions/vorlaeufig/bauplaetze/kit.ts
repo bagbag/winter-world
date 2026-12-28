@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeRng } from '../../../core/math.ts';
+import { t } from '../../../sprache/index.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 
 /** Werkzeugkasten der Bauplätze: Bleistiftstriche, Handschrift, Plattenware. */
@@ -104,9 +105,9 @@ const GLYPH: Record<string, string> = {
   0: '160501103041453616', 1: '142620', 2: '05163645440040', 3: '0516364544334241301001 1333', 4: '30360242', 5: '460604344341301001', 6: '4536160501103041423303', 7: '064610', 8: '160504133344453616 1302011030414233', 9: '0110304145361605041343',
   ',': '1100', '.': '1121', '-': '1333', '?': '05163645443322 2021', '!': '2622 2120', '/': '0046', '(': '362430', ')': '162410', '=': '0242 0444',
 };
-/** Handschrift. (x, y) ist die Mitte der Grundlinie, `size` die Höhe der Großbuchstaben. */
-export function write(g: Geo, text: string, x: number, y: number, size: number, o: { w?: number; sheet?: Sheet; turn?: number; color?: number } = {}): void {
-  const s = o.sheet ?? PLATE, k = size / 6, step = 5.4 * k, t = o.turn ?? 0, c = Math.cos(t), d = Math.sin(t), up = s.lying ? -1 : 1, x0 = -((text.length - 1) * step + 4 * k) / 2;
+/** Handschrift, übersetzt. Gehört in `schrift` eines Modells oder Teils, sonst bleibt sie beim Sprachwechsel stehen. (x, y) ist die Mitte der Grundlinie, `size` die Höhe der Großbuchstaben. */
+export function write(g: Geo, deutsch: string, x: number, y: number, size: number, o: { w?: number; sheet?: Sheet; turn?: number; color?: number } = {}): void {
+  const text = t(deutsch).toLocaleUpperCase('de'), s = o.sheet ?? PLATE, k = size / 6, step = 5.4 * k, turn = o.turn ?? 0, c = Math.cos(turn), d = Math.sin(turn), up = s.lying ? -1 : 1, x0 = -((text.length - 1) * step + 4 * k) / 2;
   [...text].forEach((ch, i) => {
     for (const line of (GLYPH[ch] ?? '').split(' ')) {
       const p: P2[] = [];

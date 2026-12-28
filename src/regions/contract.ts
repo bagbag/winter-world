@@ -11,6 +11,7 @@ import type { World } from '../sim/world.ts';
 import type { Beast } from '../view/folk/beasts.ts';
 import type { Figure, Folk } from '../view/folk/folk.ts';
 import type { Geo } from '../view/geo.ts';
+import type { Aufschrift } from '../view/material.ts';
 import type { Lamp } from '../view/lightmap.ts';
 import type { House, Quarter, Rect } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
@@ -44,8 +45,8 @@ export type Plot = {
 /* Reine Daten ohne three und ohne world/layout.ts, das sich erst aus den Plänen baut. */
 /** Begehbar über Gelände, Wasser oder Gleis: Steg, Treppe, Brücke, Bahnsteig. Darf bis 15 Einheiten über das Grundstück reichen. */
 export type Deck = { readonly area: Rect; readonly height: (x: number, z: number) => number };
-/** Grundfläche eines Sonderbaus, `top` ist die Oberkante über dem Boden, `solid` heißt: niemand geht hindurch. Der Kontaktschatten liest sie und, außer in der Stadt, die Kamera; Stadt und Wald führen noch eigene Listen. */
-export type Block = Rect & { readonly top: number; readonly solid: boolean };
+/** Grundfläche eines Sonderbaus, `top` ist die Oberkante über dem Boden oder über `base`, `solid` heißt: niemand geht hindurch. Der Kontaktschatten liest sie und, außer in der Stadt, die Kamera; Stadt und Wald führen noch eigene Listen. */
+export type Block = Rect & { readonly top: number; readonly solid: boolean; /** Höhe des Fußes, wenn der Bau nicht auf dem Gelände steht: auf Kai, Floß oder Bücherstapel */ readonly base?: number };
 /** Wege knüpfen an eigene Punkte, an die `gates` der Region oder an eine Haustür („tür:mühle“). */
 export type Walk = {
   readonly nodes: Readonly<Record<NodeName, XZ>>;
@@ -191,7 +192,12 @@ export interface Site {
   /** Schornstein, raucht tagsüber */
   chimney(x: number, y: number, z: number): void;
   /** Alle Schilder teilen sich wenige Bögen. `write` malt den ganzen Bogen neu in den Grafikspeicher: nur bei neuem Text rufen. */
-  sign(s: SignSpot): { write(text: string): void };
+  sign(s: SignSpot): { write(text: Aufschrift): void };
+  /**
+   * Schrift aus Körpern statt Farbe. Wie `near`, aber in einem eigenen Netz, das nach einem Sprachwechsel neu entsteht: In `draw` gehört nur,
+   * was Buchstaben zeichnet. Mit `an` hängt sie an einem bewegten Teil. Kostet je Areal und je Teil einen Zeichenaufruf aus der Nähe.
+   */
+  schrift(x: number, z: number, draw: Draw, o?: Sight & { readonly an?: THREE.Object3D }): void;
   readonly puff: Puff;
 }
 export type Eye = {

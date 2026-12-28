@@ -15,12 +15,13 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 | Ordner | Inhalt | darf nutzen |
 |---|---|---|
 | `src/core` | Mathematik, Wege, Zufall, kürzeste Wege | nichts, höchstens Typen |
+| `src/sprache` | Deutsch und Englisch, siehe [sprache.md](sprache.md). Übersetzt nur, was angezeigt wird | nichts |
 | `src/world` | Lage: Stadt, Tisch, Wegenetz, Orte. Fest, sobald geladen | `core`, Pläne der Regionen |
-| `src/sim` | alles, was geschieht. Läuft ohne Browser und ohne three | `core`, `world`. Nur `sim/port.ts` auch `src/contract.ts` und, was es für die Bedienung übersetzt |
+| `src/sim` | alles, was geschieht. Läuft ohne Browser und ohne three | `core`, `world`. Nur `sim/port.ts` auch `src/contract.ts`, `sprache` für die Suche und, was es für die Bedienung übersetzt |
 | `src/regions` | Vertrag, Bausteine und je Region ein Ordner mit ihren Arealen | siehe unten |
 | `src/view` | Bild: Kern, Kamera, Häuser, Figuren, Pflanzen, Fahrzeuge, Winter, Tisch | alles darunter |
 | `src/audio.ts`, `src/audio` | Klang: Aufnahmen aus `public/audio`, im Browser gemischt; Areale melden ihren Klang in `sound.ts` an | `world`, `sim`, `regions` |
-| `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` |
+| `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` und `sprache` |
 | `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
 | `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |
 | `test`, `tools` | Prüfungen ohne Browser, Platzvergabe, Bildmessung, Aufbereitung der [Tonaufnahmen](audio.md) | |
@@ -76,6 +77,7 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 
 - **Festes** (`Site.g`) landet in Kacheln, nach Größe der Bauteile sortiert. Was im Bild zu klein wird, entfällt Teil für Teil (`view/tiles.ts`).
 - **Nahes** (`Site.near`) folgt derselben Regel, wird aber später aufgebaut und wirft keinen Schatten.
+- **Gebaute Schrift** (`Site.schrift`, im Modell `schrift`) ist ein eigenes kleines Netz, das nach einem Sprachwechsel neu entsteht (`view/lettering.ts`). In `base` oder `detail` bliebe sie deutsch.
 - **Bewegtes** (`Site.part`) kostet zusammen einen einzigen Zeichenaufruf (`view/movers.ts`). Eigene Netze sind nur für Glas, Eis, Schnüre und Ähnliches da.
 - **Innenräume** gehören nie nach `Site.g`: Der Kern kennt Größe, aber keine Verdeckung. Sie bekommen eine Regel, von wo man sie sieht (`before` in `regions/place.ts`).
 - **Raumlicht** (`Site.interior`, `view/interior.ts`): Jede Fläche rechnet mit den Lichtquellen ihres Raums. Ein grobes 3D-Feld je nahem Raum liefert Ecken und Schlagschatten, ohne echte Lichter und ohne Schattendurchgang. Die Raumnummer steht im Bauteil an der Stelle des Stromviertels. Die Geschenkefabrik behält ihr eigenes Licht (`view/workshop-kit.ts`) und ein Schattenfeld über alle 16 Räume zugleich (`regions/stadt/werkstatt/schatten.ts`), weil man sie alle auf einmal sieht und sie am eigenen Aggregat hängt.

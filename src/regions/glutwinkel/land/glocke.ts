@@ -2,7 +2,8 @@
 import { TAU, makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
-import { C, DRY, mix, polar, sparrow, spin, type P2 } from '../grosser-ofen/kit.ts';
+import { mix } from '../../flaechen.ts';
+import { C, DRY, polar, sparrow, spin, type P2 } from '../grosser-ofen/kit.ts';
 
 const R = 5.15, FOOT = 0.5, WALL = 4.6;
 /** Hell nach dunkel */

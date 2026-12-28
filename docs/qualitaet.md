@@ -36,7 +36,7 @@ In der Entwicklungsfassung liegt alles Nötige unter `window.ww`: Welt `w`, Kame
   - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.
   - Derselbe Lauf zählt abweichende Bildpunkte. Wer beschleunigt, darf nichts Sichtbares ändern.
   - `--alone` hält alle anderen auf. Nur nehmen, wo es ohne nicht geht, etwa für die Startzeit.
-  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen.
+  - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht je nach Last in der Mitte 11 bis 18 ms (mittel) und 13 bis 17 ms (hoch). Schwächere Rechner liegen darüber.
 
 ## Verhalten prüfen
 

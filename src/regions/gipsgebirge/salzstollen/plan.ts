@@ -49,6 +49,8 @@ export const plan: Content = {
       { a: 'kaue', b: 'mund', mid: [[X + 7, Z + 6.4]] },
       { a: 'mund', b: 'horchplatz' },
       { a: 'drahtfenster', b: 'steg' },
+      // Anschlüsse an das Land dazwischen
+      { a: 'treppe', b: 'steigtreppe' }, { a: 'drahtweg', b: 'drahtfenster' },
     ],
   },
   places: [

@@ -2,7 +2,8 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model } from '../../model.ts';
-import { C, DRY, grid, loop, pipe, plate, circle, put, sparrow, steps } from '../grosser-ofen/kit.ts';
+import { grid, steps } from '../../flaechen.ts';
+import { C, DRY, loop, pipe, plate, circle, put, sparrow } from '../grosser-ofen/kit.ts';
 import { RAMPE, STEIG_Y, type Steig } from './lage.ts';
 
 const still = { parts: [], pose: () => ({}), windows: [], smokes: [] } as const;

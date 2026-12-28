@@ -7,6 +7,8 @@ export const BRIDGE = { z: 150, link: 20, first: -6, last: 9, x0: -130, x1: 190 
 export const WINCH: V3 = [60, -4.6, 205];
 /** Rutsche und Förderer: Hier rieselt es beim Auskippen. */
 export const POUR = { x: WINCH[0] - 0.75, y: WINCH[1] + 2.75, z: WINCH[2] } as const;
+/** Steg von der Sandbank zur Leuchtturminsel: Anfang im Westen, Oberkante der Bretter, Mitte; Länge und Breite */
+export const FOOTBRIDGE = { at: [83.5, -4.92, 202] as V3, length: 31, width: 1.7 } as const;
 /** Die Luftblase sitzt im Harz, ihr Rand liegt auf dem Meeresspiegel. */
 export const DESK: V3 = [BUBBLE.x, SEA.level, BUBBLE.z];
 /** Jeden Abend winken Hafen und Leuchtturm einander zu: wohin man schaut und wann. */

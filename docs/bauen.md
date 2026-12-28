@@ -29,6 +29,7 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 - Räume nur mit `seen: before(at, ry)` zeigen. `until` nur setzen, wo es einen Grund gibt: Zu Kleines blendet der Kern von selbst aus.
 - `group` eines aufgestellten Modells gehört nur dann in `View.group`, wenn eigene Netze daran hängen.
 - `sign.write` nur bei neuem Text rufen, es malt den ganzen Bogen neu.
+- Text schreibst du nur auf Deutsch, siehe [sprache.md](sprache.md). Buchstaben aus Körpern gehören in `schrift` des Modells oder Teils, nicht in `base`, `detail` oder `draw`.
 - `update` liest die Welt und schreibt Stellungen. Figuren und Tiere anlegen und verändern, nicht je Bild neu erzeugen.
 - Lampen aus `Model.lamps` hängen am Strom des Grundstücks. Eine Feuerlampe bekommt dort `q: -1`, eine eigene Schaltung `on`.
 - Ein Haus mit `shell: 'eigen'` zeichnet das Areal selbst. Die Kamera kennt von ihm nur den Rumpf, Dach und Anbauten gehören in `blocks`.
@@ -38,11 +39,11 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **6. Eintragen** in `plan.ts` und `build.ts` der Region, Filmeinstellungen in deren `film.ts`. Bis die Handlisten entfallen (siehe [offen.md](offen.md)), Neues auch in `view/flora/keep.ts` nachtragen, in der Stadt zusätzlich in `view/camera/solids.ts`. Sonst fährt die Kamera hinein oder es wächst ein Baum hindurch.
 
-**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/budget.test.ts` (Aufwand), dann Bilder nach [qualitaet.md](qualitaet.md).
+**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/abstand.test.ts` (nichts steht auf Wegen, Plätzen, Straßen und Gleisen; was dort stehen soll, kommt mit Grund in die Liste der Ausnahmen), `test/budget.test.ts` (Aufwand), dann Bilder nach [qualitaet.md](qualitaet.md).
 
 ## Eine Region einschalten
 
-Welche Regionen noch aus sind und was ihnen fehlt, steht in [offen.md](offen.md).
+Was den Regionen noch fehlt, steht in [offen.md](offen.md).
 
 Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei Arealen.
 
@@ -52,6 +53,6 @@ Vorbild ist `src/regions/wollweiden`: Region mit eigenen Bauten, Wegen und drei 
 4. **Boden**: Ebene Bauflächen stehen in `world/table/ways.ts`, das Relief in `world/table/height.ts`. Sockel und Boden müssen zusammenpassen.
 5. **Anschlüsse**: Wege enden an den `gates` und an den Fußwegen in `regions/network.ts`. Einen Fußweg über den Ring trägt zusätzlich `ringGates` in `world/table/network.ts` ein, sonst fehlt die Schranke.
 6. **Einschalten**: je eine Zeile in `all-plans.ts`, `all-views.ts`, `all-lives.ts` und `all-sounds.ts` unter `regions/`, Filmeinstellungen in `all-shots.ts`. Dort braucht die Region mindestens einen Auftakt (`Shot.auftakt`): ein Fernbild, das zu jeder Zeit geht und in freier Luft liegt, denn dorthin fliegt die Kamera. Der Schlüssel ist der Ordnername. `regions/map.ts` und das Stromviertel folgen von selbst.
-7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/budget.test.ts` und alle `test/sim*.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
+7. **Prüfen**: `test/region-<name>.test.ts` lässt die Region mit Bewohnern und Ringzügen einen Tag laufen. Dazu `test/regions.test.ts`, `test/table.test.ts`, `test/abstand.test.ts`, `test/budget.test.ts` und alle `test/sim*.test.ts`. Dazu Bilder vom ganzen Tisch, von der Grenze zu jedem Nachbarn und von jedem Areal, bei Tag und bei Nacht.
 
 Eine Region erscheint erst, wenn sie Landschaft, Fernbild, Ortskern, Bewohner, Ablauf, Klang und Nachtlicht hat. Bis dahin ist die rohe Platte das bessere Bild: Der Erbauer ist eben noch nicht so weit.

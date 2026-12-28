@@ -27,12 +27,10 @@ export const zirkel: Model<ZirkelState> = {
       const p = k * 2.25, l = k % 2 ? 0.35 : 0.8, c = Math.cos(a), s = Math.sin(a);
       stroke(g, [(p - l) * c, (p - l) * s], [(p + l) * c, (p + l) * s], 0.13, LINE, C.graphitHell);
     }
-    write(g, 'WIRD RUND', 0, 6.4, 1.9, { w: 0.24, sheet: INK });
   },
   detail: (g) => {
     measure(g, [0.9, -0.9], [R * 0.7, -R * 0.7], 0.1, INK);
     write(g, 'R = 13', 4.1, -5.6, 0.9, { w: 0.11, sheet: INK, turn: -Math.PI / 4 });
-    write(g, '(VERMUTLICH)', 0, 8.1, 0.8, { w: 0.1, sheet: INK });
     // Frühere Mittelpunkte
     for (const [x, z] of [[0.75, 0.5], [-0.6, 0.85], [-0.9, -0.3], [0.3, -0.95]] as const) g.cyl(0.09, 0.09, 0.012, x, 0.03, z, C.dunkel, DRY, 7);
     // Krümel vom gestrigen Kreis
@@ -40,6 +38,10 @@ export const zirkel: Model<ZirkelState> = {
       const a = i * 2.399, d = R + 0.9 + ((i * 37) % 11) * 0.12;
       g.box(0.16 + (i % 4) * 0.06, 0.1, 0.1, Math.cos(a) * d, 0.02, Math.sin(a) * d, i % 3 ? C.gummi : 0xb88f8a, { snow: 0, ry: i * 1.9 });
     }
+  },
+  schrift: (g) => {
+    write(g, 'WIRD RUND', 0, 6.4, 1.9, { w: 0.24, sheet: INK });
+    write(g, '(VERMUTLICH)', 0, 8.1, 0.8, { w: 0.1, sheet: INK });
   },
   parts: [
     {

@@ -163,6 +163,8 @@ function furniture(g: Geo, e: Entwurf): void {
 }
 
 /* ------------------------------------------------------------------ Schmuck */
+/** Zur Wand mit der Teilenummer, siehe `trims` */
+const trimText = (g: Geo, f: Face): void => g.at(f.x, FY, f.z, f.ry, () => write(g, 'INNEN', -1.25, 1.5, 0.22, { sheet: board(T + 0.037), w: 0.035, color: C.pappeDunkel }));
 function trims(g: Geo, e: Entwurf, fs: readonly Face[]): void {
   const m = measures(e), z0 = T + 0.025;
   for (const f of fs) g.at(f.x, FY, f.z, f.ry, () => f.holes.forEach((h, i) => {
@@ -211,7 +213,6 @@ function trims(g: Geo, e: Entwurf, fs: readonly Face[]): void {
     // Diese Wand ist mit der Innenseite nach außen montiert.
     hoop(g, 0.42, 0.03, 1.3, 1.5, z0, C.pappe, DRY);
     write(g, 'B5', 1.3, 1.32, 0.38, { sheet: board(z0 + 0.012), w: 0.05, color: C.pappeDunkel });
-    write(g, 'INNEN', -1.25, 1.5, 0.22, { sheet: board(z0 + 0.012), w: 0.035, color: C.pappeDunkel });
   });
   if (e.macke === 'geschenk') {
     // Einmal um das ganze Haus. Der Knoten hält auch die Wände.
@@ -304,8 +305,8 @@ export const LIGHTS = { wohnzimmer: ends('moebel'), haustuer: GLASS } as const;
 export function bauplatz(e: Entwurf): Bauplatz {
   const m = measures(e), fs = faces(e), rnd = makeRng(500 + e.nr), openSide = e.offen === 'vorn' ? 0 : 2, fixSide = openSide ? 0 : 2, sgn = openSide ? -1 : 1, turn = openSide ? Math.PI : 0;
   const parts: Part[] = [], poses: Record<string, (b: number) => Pose> = {}, holds = new Map<Step, (b: number) => V3>();
-  const part = (name: string, draw: (g: Geo) => void, pose: (b: number) => Pose, at: V3 = [0, 0, 0]) => {
-    parts.push({ name, at, draw });
+  const part = (name: string, draw: (g: Geo) => void, pose: (b: number) => Pose, at: V3 = [0, 0, 0], schrift?: (g: Geo) => void) => {
+    parts.push({ name, at, draw, ...(schrift && { schrift }) });
     poses[name] = pose;
   };
   const street: V3 = [0, 1, STREET];
@@ -320,17 +321,19 @@ export function bauplatz(e: Entwurf): Bauplatz {
     part(`strich-${i}`, (g) => pencil(g, [[0, 0], [l, 0]], { w: 0.17, seed: e.nr * 9 + i, double: 0.13, over: 0.3 }), (b) => ({ ry: -Math.atan2(q[1] - p[1], q[0] - p[0]), sx: Math.max(0.001, drawn(b, i)), show: under(b) && drawn(b, i) > 0 }), [p[0], 0, p[1]]);
   });
   part('zimmer', (g) => {
-    const wx = e.w * 0.52, d = e.d, label = (t: string, x: number, z: number, size: number) => write(g, t, x, z + (turn ? -0.5 : 0.5) * size, size, { w: size * 0.19, turn });
+    const wx = e.w * 0.52, d = e.d;
     pencil(g, [[wx, 0.1], [wx, d * 0.4]], { w: 0.1, seed: 3 });
     pencil(g, [[wx, d * 0.68], [wx, d - 0.1]], { w: 0.1, seed: 4 });
     pencil(g, [[wx, d * 0.5], [e.w - 0.1, d * 0.5]], { w: 0.1, seed: 5 });
     ring(g, wx, d * 0.4, d * 0.27, { from: HALF, to: Math.PI, n: 8, w: 0.07 });
     pencil(g, [[0.5, 0.5], [1.7, 0.5], [1.7, 1.5], [0.5, 1.5], [0.5, 0.5]], { w: 0.08, seed: 6 });
-    label('SOFA', 1.1, 1.01, 0.26);
     ring(g, wx * 0.45, d * 0.68, 0.45, { w: 0.08, n: 12 });
-    label('BAD', (wx + e.w) / 2, d * 0.26, 0.32);
-    label(e.nr % 2 ? 'KEKSE' : 'BETT', (wx + e.w) / 2, d * 0.78, 0.3);
-  }, (b) => ({ sx: Math.max(0.001, drawn(b, 4)), show: under(b) && drawn(b, 4) > 0 }), [x0, 0, z0]);
+  }, (b) => ({ sx: Math.max(0.001, drawn(b, 4)), show: under(b) && drawn(b, 4) > 0 }), [x0, 0, z0], (g) => {
+    const mid = e.w * 0.76, label = (word: string, x: number, z: number, size: number) => write(g, word, x, z + (turn ? -0.5 : 0.5) * size, size, { w: size * 0.19, turn });
+    label('SOFA', 1.1, 1.01, 0.26);
+    label('BAD', mid, e.d * 0.26, 0.32);
+    label(e.nr % 2 ? 'KEKSE' : 'BETT', mid, e.d * 0.78, 0.3);
+  });
   part('stift', (g) => {
     g.cyl(0.075, 0.075, 0.95, 0, 0.22, 0, e.wall, DRY, 6);
     g.cyl(0.075, 0.022, 0.16, 0, 0.06, 0, C.spitze, DRY, 6);
@@ -432,7 +435,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
   for (const s of ['geruest', 'geruest-ab'] as const) holds.set(s, (b) => { const p = stand(b); return [p.x!, p.y! + m.eave + FY + 0.5, p.z! + sgn * 0.45]; });
   const full = FY + m.peak + 0.5;
   part('masken', (g) => masks(g, fs), (b) => ({ y: -full * (1 - ease(0, 1, within(b, 'abkleben')) + ease(0.1, 1, within(b, 'licht'))), show: within(b, 'abkleben') > 0 && within(b, 'licht') < 1 }));
-  part('zier', (g) => trims(g, e, fs), (b) => ({ show: within(b, 'abkleben') >= 1 }));
+  part('zier', (g) => trims(g, e, fs), (b) => ({ show: within(b, 'abkleben') >= 1 }), [0, 0, 0], e.macke === 'teilenummer' ? (g) => trimText(g, fs[1]!) : undefined);
   fs.forEach((f) => {
     const step = `farbe-${f.side}` as const;
     part(step, (g) => {
@@ -514,10 +517,10 @@ export function bauplatz(e: Entwurf): Bauplatz {
   return {
     name: `Bauplatz ${e.nr}`, entwurf: e,
     area: { x0: -7, x1: 7.3, z0: -6, z1: 6, top: FY + m.peak + 1.3 },
+    schrift: (g) => write(g, `HAUS ${e.nr}`, 3.4, openSide ? 4.4 : 5.2, 0.8, { w: 0.11, turn }),
     // Der Strich bleibt, auch wenn der Sturm das Haus mitnimmt.
     base: (g) => {
       pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7 });
-      write(g, `HAUS ${e.nr}`, 3.4, openSide ? 4.4 : 5.2, 0.8, { w: 0.11, turn });
     },
     detail: (g) => {
       for (const x of [-6.8, 6.9]) for (const z of [-5.8, 5.8]) pin(g, x, z, 0.75, [WARE.band, WARE.papier, WARE.glas, WARE.holz][(e.nr + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)) % 4]!);

@@ -44,14 +44,12 @@ export const kran: Model<KranState> = {
       g.box(l, 0.012, 0.13, 0, 1.125, i * 0.4, WARE.band, { snow: 0.2 });
       g.box(0.13, 0.016, l, i * 0.4, 1.125, 0, WARE.band, { snow: 0.2 });
     }
-    // Lackkanten, Goldring, Prägung, Zahnspuren
+    // Lackkanten, Goldring, Zahnspuren
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0;
       g.beam([Math.sin(a) * 0.545, 1.2, Math.cos(a) * 0.545], [Math.sin(a) * 0.545, 14.6, Math.cos(a) * 0.545], 0.035, C.lackDunkel, DRY);
     }
     for (const y of [1.5, 1.72]) g.cyl(0.575, 0.575, 0.1, 0, y, 0, C.messing, DRY, 6);
-    // Prägung läuft am Schaft hinauf
-    for (const a of [Math.PI / 6, Math.PI / 6 + Math.PI]) g.at(0, 0, 0, a, () => write(g, 'HB  BLEISTIFT', 0.2, 7.2, 0.42, { sheet: board(0.49), turn: HALF, w: 0.07, color: 0xf1c869 }));
     for (const [y, a] of [[2.3, 0.6], [2.5, 0.75], [2.42, 3.7], [2.2, 3.9]] as const) g.ball(0.09, Math.sin(a) * 0.5, y, Math.cos(a) * 0.5, C.spitze, { snow: 0, sy: 1.5 }, 6);
     // Lackzacken am Anspitz
     for (let i = 0; i < 6; i++) g.cone(0.27, 0.42, Math.sin((i / 6) * Math.PI * 2 + 0.52) * 0.36, 15.02, Math.cos((i / 6) * Math.PI * 2 + 0.52) * 0.36, C.lack, DRY, 6);
@@ -64,9 +62,12 @@ export const kran: Model<KranState> = {
     // Rotes Licht an der Spitze, damit keine Hand dagegenstößt
     g.ball(0.13, 0, 17.55, 0, 0xff5a3c, { snow: 0, glow: 3 }, 9);
   },
+  // Prägung läuft am Schaft hinauf
+  schrift: (g) => { for (const a of [Math.PI / 6, Math.PI / 6 + Math.PI]) g.at(0, 0, 0, a, () => write(g, 'HB  BLEISTIFT', 0.2, 7.2, 0.42, { sheet: board(0.49), turn: HALF, w: 0.07, color: 0xf1c869 })); },
   parts: [
     {
       name: 'ausleger', at: [0, JIB, 0],
+      schrift: (g) => write(g, 'NICHT WERFEN', -3.1, 0.1, 0.3, { sheet: { lying: true, level: 0.175 }, w: 0.045, color: 0x8f3a2a }),
       draw: (g) => {
         // Lineal mit Bohrung
         const L = REACH.max + 0.5 - BACK, mx = (REACH.max + 0.5 + BACK) / 2;
@@ -78,7 +79,6 @@ export const kran: Model<KranState> = {
           stroke(g, [x, 0.8], [x, i % 10 ? (i % 5 ? 0.56 : 0.42) : 0.26], 0.05, top);
           if (i && i % 10 === 0) write(g, String(i / 10), x + 0.02, 0.1, 0.42, { sheet: top, w: 0.06 });
         }
-        write(g, 'NICHT WERFEN', -3.1, 0.1, 0.3, { sheet: top, w: 0.045, color: 0x8f3a2a });
         // Drehkranz: Unterlegscheiben
         for (const y of [-0.22, 0.2]) g.cyl(0.95, 0.95, 0.14, 0, y, 0, C.stahl, DRY, 18);
         // Abspannung aus Nähgarn

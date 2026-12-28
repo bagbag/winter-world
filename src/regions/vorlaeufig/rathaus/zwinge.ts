@@ -192,7 +192,7 @@ export const schraubzwinge: Model<ZwingeState> = {
   lamps: [lamp(-8, 1.2, 3.2, 4.5, 0.7), lamp(2.4, 1.4, 5.7, 5, 0.7), lamp(-2.4, 1.5, 3.4, 3.6, 0.5), lamp(4.5, 2, -4.5, 4, 0.35)],
   windows: [], smokes: [],
   signs: [
-    plate('SCHRAUBZWINGE\nHält alles zusammen. Nicht drehen.', 3, 3.02 - 0.06, 4.8, 0, 3.8, 0.66, { bg: '#5a4a2a', fg: '#ffe9b8', lamp: 2 }),
+    plate('SCHRAUBZWINGE\nHält alles zusammen. Nicht drehen.', 4.7, 3.02 - 0.06, 4.8, 0, 3.8, 0.66, { bg: '#5a4a2a', fg: '#ffe9b8', lamp: 2 }),
     plate('Trocknet noch', 0.6, 2.02, 4.73, 0, 1.6, 0.34), plate('Aussicht\n48 Stufen, vorerst', -8.5, 1.5, 3.62, 0, 1.6, 0.56),
     plate('Von hier sieht man alles,\nwas noch fehlt.', -5.1, DECK + 1.25, -2.42, 0, 1.9, 0.5),
   ],

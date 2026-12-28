@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RegionPlan } from '../src/regions/contract.ts';
 
-// Die Region ist noch nicht eingeschaltet. Hier steht sie in den Listen, bevor die Welt daraus entsteht, also mit allen Wegen, auch dem zur Stadt.
+// Die Region steht in den Listen, bevor die Welt daraus entsteht, also mit allen Wegen, auch dem zur Stadt.
 const { plans } = await import('../src/regions/all-plans.ts');
 const { lives } = await import('../src/regions/all-lives.ts');
 const { plan } = await import('../src/regions/harzmeer/plan.ts');
@@ -14,6 +14,7 @@ const { inRect } = await import('../src/world/layout.ts');
 const { CAB, CRANE } = await import('../src/regions/harzmeer/hafen/masse.ts');
 const { SHIFTS, craneRuns } = await import('../src/regions/harzmeer/hafen/dienst.ts');
 const { GALLERY_Y, TOWER } = await import('../src/regions/harzmeer/leuchtturm/masse.ts');
+const { sandwinde } = await import('../src/regions/harzmeer/zustand.ts');
 const { leuchtturm } = await import('../src/sim/stories/leuchtturm.ts');
 type W = InstanceType<typeof World>;
 /** Eine Welt, in der der Turm schon leuchtet. Bis dahin putzt Quast nur. */
@@ -31,9 +32,12 @@ export const until = (w: W, day: number, hour: number, each?: () => void): void 
 };
 export const own = (w: W) => w.people.list.filter((p) => p.circle.region === 'harzmeer');
 export const who = (w: W, name: string) => own(w).find((p) => p.name.endsWith(name))!;
+
 const solid = [plan, ...Object.values((plan as RegionPlan).districts)].flatMap((c) => c.blocks ?? []).filter((b) => b.solid);
 /** Diese drei arbeiten in einem Bauwerk: Führerhaus, Imbiss, Turm. */
 const INSIDE = /Kranich|Sprotte|Quast/;
+/** Durch die Tür des Turms geht auch Prise. */
+const atDoor = (x: number, z: number): boolean => Math.abs(x - TOWER[0]) < 0.6 && z > TOWER[2] + 3;
 
 const offers = Object.values(life.districts).flatMap((l) => l?.offers ?? []);
 const SEATED = /:(stammtisch|wartebank|pause|kran)$/;
@@ -50,12 +54,20 @@ function day(w: W, d: number): Map<string, number> {
   const seen = new Map<string, number>(), wrong = new Set<string>();
   const tick = (k: string): void => void seen.set(k, (seen.get(k) ?? 0) + 1);
   w.weather.auto = false;
+  let turned = sandwinde(w).t, cranked = false;
   until(w, d, 23.9, () => {
+    const t = sandwinde(w).t, now = w.people.visits.at('harzmeer/leuchtturm:winde').length > 0;
+    if (t !== turned) {
+      tick('Winde läuft');
+      if (!now && !cranked) wrong.add('Die Winde dreht sich ohne Prise');
+    }
+    turned = t;
+    cranked = now;
     const bench: string[] = [];
     for (const p of own(w)) {
       if (!p.visible || p.alpha < 0.9) continue;
       const at = `${p.name} bei ${p.x.toFixed(1)}, ${p.z.toFixed(1)} um ${w.hour.toFixed(0)} Uhr`;
-      if (!INSIDE.test(p.name) && solid.some((b) => inRect(b, p.x, p.z, 0.05))) wrong.add(`${at}: steckt in einem Bau`);
+      if (!INSIDE.test(p.name) && !atDoor(p.x, p.z) && solid.some((b) => inRect(b, p.x, p.z, 0.05))) wrong.add(`${at}: steckt in einem Bau`);
       if (p.y < -5.95) wrong.add(`${at}: steht unter Wasser`);
       if (present(p)) tick(`${p.name} ${p.aim}`);
       if (p.aim === 'harzmeer/hafen:wartebank' && p.pose === 'sitz') bench.push(p.name);
@@ -79,18 +91,19 @@ function day(w: W, d: number): Map<string, number> {
   return seen;
 }
 
-/** Ein ganzer Hafentag. Zwei verschiedene laufen in zwei Dateien, sonst reicht die Frist von 10 Sekunden nicht. */
-export const harbourDay = (start: number): Promise<void> => test(`Harzmeer, Start ${start} Uhr: Jeder kommt an seinen Platz, und niemand steckt in Wand oder Wasser`, () => {
+/** Ein ganzer Hafentag ab `start` Uhr. Zwei verschiedene laufen in zwei Dateien, sonst reicht die Frist von 10 Sekunden nicht. */
+export const harbourDay = (start: number): Promise<void> => test(`Harzmeer ab ${start} Uhr: Jeder kommt an seinen Platz, und niemand steckt in Wand oder Wasser`, () => {
   const w = world();
   w.hour = start;
   until(w, w.day, start + 0.5);
   const seen = day(w, w.day), spent = (name: string, offer: string): number => [...seen].find(([k]) => k.includes(name) && k.endsWith(`:${offer}`))?.[1] ?? 0;
-  for (const [name, offer] of [['Poller', 'aufsicht'], ['Poller', 'stammtisch'], ['Swantje', 'nussschale'], ['Swantje', 'stammtisch'], ['Swantje', 'turmgruß'], ['Kranich', 'kran'], ['Hinnerk', 'stapel-links'], ['Jannes', 'stapel-rechts'], ['Jannes', 'pause'], ['Fiete', 'hüpfen'], ['Sprotte', 'ausschank'], ['Ebbe', 'wartebank'], ['Flut', 'wartebank'], ['Quast', 'wache']] as const)
+  for (const [name, offer] of [['Poller', 'aufsicht'], ['Poller', 'stammtisch'], ['Swantje', 'nussschale'], ['Swantje', 'stammtisch'], ['Swantje', 'turmgruß'], ['Kranich', 'kran'], ['Hinnerk', 'stapel-links'], ['Jannes', 'stapel-rechts'], ['Jannes', 'pause'], ['Fiete', 'hüpfen'], ['Sprotte', 'ausschank'], ['Ebbe', 'wartebank'], ['Flut', 'wartebank'], ['Quast', 'wache'], ['Prise', 'winde'], ['Prise', 'haufen'], ['Prise', 'steg']] as const)
     if (!(start && name === 'Ebbe')) assert.ok(spent(name, offer) > 20, `${name} war kaum bei „${offer}“ (${spent(name, offer)}), Start ${start} Uhr`);
   assert.ok((seen.get('Mittag zu zweit') ?? 0) > 30, `Poller und Swantje essen kaum zusammen (${seen.get('Mittag zu zweit')})`);
   // Ein Schlag alle halbe Sekunde, eine Stunde hat 27,5 Sekunden.
   assert.ok(seen.get('Kran läuft')! > SHIFTS.reduce((n, [a, b]) => n + b - Math.max(a, start + 0.5), 0) * 55 * 0.9, `Der Kran steht zu oft (${seen.get('Kran läuft')})`);
+  assert.ok(seen.get('Winde läuft')! > 200, `Die Winde steht zu oft (${seen.get('Winde läuft')})`);
   assert.ok(seen.get('Galerie')! > 200, 'Quast wacht auf der Galerie');
   assert.ok(seen.get('Gruß')! > 5, 'Abends winken Quast und Swantje zur selben Zeit');
-  assert.ok(own(w).filter((p) => !p.name.endsWith('Quast')).every((p) => p.x < 40 && p.z > 75 && p.z < 94), 'niemand geht ans falsche Ufer');
+  assert.ok(own(w).filter((p) => !/Quast|Prise/.test(p.name)).every((p) => p.x < 40 && p.z > 75 && p.z < 94), 'niemand geht ans falsche Ufer');
 });

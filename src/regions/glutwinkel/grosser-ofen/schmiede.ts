@@ -3,7 +3,8 @@ import { TAU, clamp, lerp, makeRng, noise2, smooth } from '../../../core/math.ts
 import type { Geo } from '../../../view/geo.ts';
 import { polster } from '../../einrichtung.ts';
 import type { V3 } from '../../model.ts';
-import { C, DRY, FIRE, bar, circle, flat, grid, icicle, loop, mix, mug, pipe, plate, polar, print, put, rounded, route, spin, steps, type Fired, type P2, type Raum } from './kit.ts';
+import { grid, mix, steps } from '../../flaechen.ts';
+import { C, DRY, FIRE, bar, circle, flat, icicle, loop, mug, pipe, plate, polar, print, put, rounded, route, spin, type Fired, type P2, type Raum } from './kit.ts';
 
 /**
  * Schmiede in der Sardinenbüchse. Der Deckel ist aufgerollt, der Schlüssel steckt noch.

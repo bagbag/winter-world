@@ -41,7 +41,8 @@ export const NIGHT: Readonly<Record<Exclude<RegionKey, 'stadt'>, number>> = {
 export const glows: readonly Glow[] = (() => {
   const out: Glow[] = [], add = (region: Exclude<RegionKey, 'stadt'>, x: number, z: number, r: number, power: number, color = NIGHT[region]) => out.push({ region, x, z, r, color, power });
   for (const c of cottages) if (c.region !== 'stadt') add(c.region, c.x + Math.sin(c.ry) * 3.4, c.z + Math.cos(c.ry) * 3.4, 8, 0.75, 0xffb66a);
-  add('harzmeer', LIGHT_ISLE.x, LIGHT_ISLE.z, 48, 0.55, 0xffd08a), add('harzmeer', LIGHT_ISLE.x, LIGHT_ISLE.z, 15, 0.8, 0xffc070), add('harzmeer', BUBBLE.x, BUBBLE.z, 20, 1.5), add('harzmeer', BUBBLE.x, BUBBLE.z, 64, 0.4), add('harzmeer', -58, 196, 40, 0.3);
+  // Die Leuchtturminsel fehlt: Ob der Turm leuchtet, weiß erst das Areal.
+  add('harzmeer', BUBBLE.x, BUBBLE.z, 20, 1.5), add('harzmeer', BUBBLE.x, BUBBLE.z, 64, 0.4), add('harzmeer', -58, 196, 40, 0.3);
   for (const x of [-26, -10, 8, 24]) add('harzmeer', x, 85, 9, 0.7, 0xffb066);
   add('wollweiden', -224, 134, 40, 0.6), add('wollweiden', -174, 126, 34, 0.6), add('wollweiden', -316, 188, 50, 0.75), add('wollweiden', -270, 205, 46, 0.3), add('wollweiden', -200, 205, 40, 0.25);
   add('streichholzwald', -228, 12, 32, 0.5), add('streichholzwald', -286, 16, 20, 0.9), add('streichholzwald', -270, -8, 11, 0.8);

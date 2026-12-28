@@ -2,7 +2,8 @@ import { TAU, clamp } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
 import { TRITT } from '../lage.ts';
-import { C, DRY, arc, circle, flat, grid, mix, mug, pin, pipe, plate, pleats, polar, put, rounded, route, sparrow, spin, star, steps, straw, type P2 } from './kit.ts';
+import { grid, mix, steps } from '../../flaechen.ts';
+import { C, DRY, arc, circle, flat, mug, pin, pipe, plate, pleats, polar, put, rounded, route, sparrow, spin, star, straw, type P2 } from './kit.ts';
 
 /** Einzelstücke der Werkssiedlung: Kamine, Warmleitungen aus Trinkhalmen, Wäsche, der Verteiler. */
 

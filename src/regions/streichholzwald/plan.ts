@@ -1,8 +1,10 @@
 import type { XZ } from '../../core/path.ts';
 import type { RegionPlan } from '../contract.ts';
+import { klein } from '../plot.ts';
 import { plan as feuerwache } from './feuerwache/plan.ts';
 import { plan as kalterOfen } from './kalter-ofen/plan.ts';
 import { plan as kragenknopf } from './kragenknopf/plan.ts';
+import { land } from './land/plan.ts';
 import { plots } from './plots.ts';
 import { plan as saegewerk } from './saegewerk/plan.ts';
 
@@ -19,16 +21,22 @@ export const kleines: readonly Kleines[] = [
 const HANG: readonly XZ[] = [[-260.6, -17], [-259.4, -15.6], [-258.4, -13.5], [-257, -10], [-255.8, -6.5], [-255.7, -4.4], [-254.8, -3]];
 
 export const plan: RegionPlan = {
-  key: 'streichholzwald', plots, places: [],
+  ...land, key: 'streichholzwald', plots,
+  /** Höchstens 15.000 der Dreiecke gehören dem Fernbild, der Rest läuft über `near`. */
+  budget: { ...klein, lamps: 12 },
+  /** Späne aus dem Sägewerk: Man sieht jedem Weg an, woher er kommt. */
+  trail: { color: 0xc39a5e, width: 1.5 },
   walk: {
-    nodes: { halt: [-240, -33.2], 'hangfuß': [-251.8, -2.2], waldweg: [-240, -18] },
+    nodes: { halt: [-240, -33.2], 'hangfuß': [-251.8, -2.2], waldweg: [-240, -18], ...land.walk?.nodes },
     links: [
       { a: 'wache', b: 'hangfuß', mid: HANG },
       { a: 'hangfuß', b: 'waldweg', mid: [[-248, -3.4], [-242, -6]] },
-      { a: 'waldweg', b: 'halt' },
+      { a: 'waldweg', b: 'halt', mid: [[-239.4, -29]] },
       // Zwischen Leistenstapeln und Lager hindurch
       { a: 'waldweg', b: 'sägehof', mid: [[-236.7, -8], [-235.3, -1], [-235.3, 7.4], [-236, 10]] },
-      { a: 'sägehof', b: 'ofen', mid: [[-236, 10], [-233, 13.4], [-226, 19], [-223.4, 26], [-222.8, 31]] },
+      { a: 'sägehof', b: 'waldstraße', mid: [[-236, 10], [-233, 13.4]] },
+      { a: 'waldstraße', b: 'ofen', mid: [[-223.4, 26], [-222.8, 31]] },
+      ...(land.walk?.links ?? []),
     ],
   },
   districts: {

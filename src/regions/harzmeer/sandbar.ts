@@ -85,8 +85,8 @@ const detail = (g: Geo): void => {
   sandHeap(g, -2.6, -3.2, 1.2, 0.7, true);
   seat(g, (q) => { const s = sack(HUE.sand, HUE.glass); s.base(q); s.detail(q); }, [[2.6, 0, -2.6, 0.2], [3.6, 0, -2.7, -0.1], [3.1, 0.4, -2.65, 0.1], [4.6, 0, -2.5, 0.4]]);
   seat(g, (q) => { barrel.base(q); barrel.detail(q); }, [[5.3, 0, -1.5]]);
-  seat(g, (q) => { coil.base(q); coil.detail(q); }, [[4.2, 0.02, 2.1]]);
-  g.at(5.2, 0.05, 1.8, 0.7, () => { anchor.base(g); anchor.detail(g); });
+  seat(g, (q) => { coil.base(q); coil.detail(q); }, [[5.4, 0.02, 0]]);
+  g.at(1.9, 0.05, -3.1, 0.7, () => { anchor.base(g); anchor.detail(g); });
   // Bohlenweg aus Eisstielen
   for (let i = 0; i < 7; i++) slat(g, 1.3, 0.34, 0.07, 1.1 + (i % 2) * 0.06, 0.03, 2.6 + i * 0.42, i % 2 ? 0xc79a62 : 0xd2a870, { rx: Math.PI / 2, ry: ((i * 37) % 10) * 0.012 - 0.05, snow: 0.3 });
 };

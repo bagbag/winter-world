@@ -22,15 +22,15 @@ function put<S>(site: Site, s: { readonly model: Model<S>; readonly lage: { read
 }
 /** Alles am Kran fährt mit, auch Fahrgestell und Mast. */
 const rolling = (m: Model<KranState>): Model<KranState> => ({
-  ...m, base: nothing, detail: nothing, lamps: [],
-  parts: [{ name: 'mast', at: [0, 0, 0], draw: m.base }, { name: 'beschläge', at: [0, 0, 0], draw: m.detail }, ...m.parts],
+  ...m, base: nothing, detail: nothing, schrift: nothing, lamps: [],
+  parts: [{ name: 'mast', at: [0, 0, 0], draw: m.base, schrift: m.schrift ?? nothing }, { name: 'beschläge', at: [0, 0, 0], draw: m.detail }, ...m.parts],
 });
 /** Ein Haus: seine Teile stehen, wie es der Bau verlangt, Licht und Rauch kommen erst, wenn es sie gibt. */
 function house(site: Site, i: number) {
   const { platz, lage } = BAUPLAETZE[i]!, at = [lage.x, 0, lage.z] as const;
   const bare = { ...platz, lamps: [], windows: [], smokes: [] };
   const shell = place(site, { ...bare, parts: platz.parts.filter((p) => !NEAR_PARTS.has(p.name)) }, at, lage.ry);
-  const trim = place(site, { ...bare, base: nothing, detail: nothing, parts: platz.parts.filter((p) => NEAR_PARTS.has(p.name)) }, at, lage.ry, dusk, { until: NEAR });
+  const trim = place(site, { ...bare, base: nothing, detail: nothing, schrift: nothing, parts: platz.parts.filter((p) => NEAR_PARTS.has(p.name)) }, at, lage.ry, dusk, { until: NEAR });
   const rest = shell.group.matrix.clone(), v = new THREE.Vector3(), world = (p: { x: number; y: number; z: number }) => v.set(p.x, p.y, p.z).applyMatrix4(rest);
   const [parlour, porch] = platz.lamps.map((l) => {
     const p = world(l);

@@ -2,17 +2,15 @@
 
 Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehakt.
 
-## Regionen einschalten
+## Regionen
 
-Aus sind noch Harzmeer und Bücherkuppen. Wie es geht, steht in [bauen.md](bauen.md). Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.
+Alle neun Gegenden sind eingeschaltet. Es gilt [qualitaet.md](qualitaet.md): lieber nur Landschaft als Halbfertiges.
 
 Was noch fehlt:
 
 - **Alle:** Empfänger für Päckchen (die Stadt beliefert nur sich selbst), Bewuchs und Zäune zwischen den Arealen, wo es noch kein `land` gibt.
 - **Harzmeer und Bücherkuppen:** Filmeinstellungen (`film.ts` der Region).
-- **Harzmeer:** Der Brückenhalt hat keinen eigenen Wegpunkt.
-- **Wege ohne Anschluss:** Winde und Leuchtturm im Harzmeer.
-- **Bücherkuppen:** der Fußweg durch den Buchtunnel.
+- **Harzmeer:** Der Brückenhalt hat keinen eigenen Wegpunkt. Sandbank und Leuchtturminsel verbindet ein Steg, zur Stadt kommt man von dort erst mit den Booten.
 
 ## Reihenfolge der Geschichten
 
@@ -28,7 +26,8 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 - **Fracht:** Der Lange Samstag lädt fünf Waren und setzt sie am Kragenknopf ab, der Päckchenzug nimmt sie mit (`sim/freight.ts`). Das ist nur zu sehen: Vorräte an den Orten ändern sich nicht, und in der Stadt kommt nichts davon an. Der Kran am Kragenknopf steht still, Band bringt kein Wagen.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
-- **Startzeit.** Bis zum ersten Bild vergehen im Produktionsbau rund 3,4 s (M5 Pro, Stufe hoch, Stadt und drei Regionen). Davon entfallen 1,1 s auf Laden, Lageplan und Welt, 1,3 s auf den Aufbau der Bühne und 0,5 s auf das erste Bild. Der Vorlauf braucht nur 0,3 s. Währenddessen antwortet die Seite nicht. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.
+- **Startzeit.** Bis zum ersten Bild vergehen im Produktionsbau rund 3,5 s (M5 Pro, Stufe hoch, sechs Regionen, neben anderer Arbeit gemessen). Davon entfallen 1,0 s auf Laden, Lageplan und Welt, 1,6 s auf den Aufbau der Bühne, 0,4 s auf den Vorlauf und 0,3 s auf das erste Bild. Bis zu 2 s am Stück antwortet die Seite nicht. Abhilfe wären Pausen zwischen den Abschnitten in `main.ts` und im Konstruktor von `Stage`. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.
+- **Ruckler beim Hineinfahren.** Beim ersten Heranfahren an den Weihnachtsmarkt entstehen zwei bis drei Shader erst, wenn sie ins Bild kommen; `Engine.warm` erfasst sie nicht. Das kostet einmalig rund 20 ms. Ein großer Ort wie die Schafweide wird in einem Stück gebaut, einmalig bis 14 ms.
 
 ## Areale und Bild
 

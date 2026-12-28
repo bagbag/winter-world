@@ -2,7 +2,7 @@
 
 **Leitsatz: Die Welt ist die Bedienung.** Wer nur zuschaut, verpasst nichts. Wer anfasst, bekommt immer eine sichtbare Antwort und richtet nie bleibenden Schaden an.
 
-Die Oberfläche steht in `src/ui` und kennt nur den Vertrag `src/contract.ts`. Die Welt antwortet ihr über `src/sim/port.ts`, Kamera und Film über `src/session.ts`. `ui.html` zeigt sie in der Entwicklung über einem Standbild mit erfundenen Daten.
+Die Oberfläche steht in `src/ui` und kennt nur den Vertrag `src/contract.ts` und `src/sprache`. Die Welt antwortet ihr über `src/sim/port.ts`, Kamera und Film über `src/session.ts`. `ui.html` zeigt sie in der Entwicklung über einem Standbild mit erfundenen Daten.
 
 ## Heute
 
@@ -47,6 +47,8 @@ Die Leiste zeigt Uhr und Wetter, Karte, Film, Heft, Foto, Ton, Pult und den rote
 - **Foto:** Unschärfe regeln, die Welt stillhalten, auf das tippen, was scharf sein soll (oder Pfeiltasten), auslösen mit Knopf, Leertaste oder Eingabe. Das Bild wird als Datei gespeichert.
 
 **In der Welt beschriftet** Prägeband vom ganzen Tisch aus alle neun Gegenden, aus Regionshöhe die wichtigsten Orte. Eine Gegend außerhalb des Bildes steht mit Pfeil am Rand, damit vom ganzen Tisch aus keine fehlt. Näher dran steht nichts im Bild. Die Zoomstufen richten sich nach der sichtbaren Bildhöhe, weil derselbe Abstand im Hochformat etwas anderes zeigt. Geschieht etwas Besonderes außerhalb des Bildes, leuchtet höchstens eine Signallampe am Rand.
+
+**Sprache:** Deutsch oder Englisch, auf der Startkarte und am Pult unter „Darstellung“. Beim Wechsel läuft die Welt weiter, Kamera, Fahrkarte und offene Fläche bleiben. Der Gruß bleibt, wie er getippt wurde. *Der Umschalter erscheint erst, wenn alles übersetzt ist.* In der Entwicklung zeigt ihn `?sprache=en` oder `?sprache=de` in der Adresse.
 
 **Gespeichert** wird im Browser: Einstellungen unter `tischrand.wahl`, das Heft unter `tischrand.heft`, die Welt samt Gruß, Weiche und Zeitungen unter `tischrand.welt`. Wer wiederkommt, findet in der Zeitung, was inzwischen geschah.
 

@@ -1,9 +1,10 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Script } from '../../../sim/visit.ts';
+import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
-import { GREETING } from '../masse.ts';
+import { FOOTBRIDGE, GREETING, WINCH } from '../masse.ts';
+import { DOWN, TRIP, UP, sandwinde } from '../zustand.ts';
 import { burning, hoisting } from './dienst.ts';
 import { HATCH, HOIST_POST, SCOPE, STOOL, TOWER } from './masse.ts';
 
@@ -33,12 +34,16 @@ function duty(w: World): Job | null {
   const h = w.hour;
   if (hoisting(h)) return { key: 'korb', at: 'winde', pose: 'arbeit', note: h > 12 ? 'kurbelt sein Abendbrot herauf' : 'lässt den leeren Korb hinunter' };
   if (w.weather.kind === 'nebel') return { key: 'nebel', at: 'reling', pose: 'steh', hold: 'laterne', note: 'steht im Nebel und ist nützlich' };
-  if (!burning(w)) return { key: 'putzen', at: 'kerze', pose: 'arbeit', note: 'putzt den Löffel. Weiter als bis zum Stiel kommt er nicht' };
-  if (h >= 16 && h < 16.3) return { key: 'zünden', at: 'kerze', pose: 'arbeit', note: 'zündet an. Das Streichholz ist länger als er' };
+  if (h >= 16 && h < 16.3) return burning(w) ? { key: 'zünden', at: 'kerze', pose: 'arbeit', note: 'zündet an. Das Streichholz ist länger als er' } : { key: 'putzen', at: 'kerze', pose: 'arbeit', note: 'putzt den Löffel. Weiter als bis zum Stiel kommt er nicht' };
   if (h >= 17.85 && h < 18.6) return { key: 'essen', at: 'hocker', pose: 'speist', note: 'isst Suppe von gestern. Hier kommt alles einen Tag später an' };
-  if (h >= GREETING.from && h < GREETING.to) return { key: 'gruß', at: 'reling', pose: 'wink', note: 'winkt zum Hafen. Drüben winkt eine Laterne zurück' };
+  if (h >= GREETING.from && h < GREETING.to) return { key: 'gruß', at: 'reling', pose: 'wink', hold: 'laterne', note: 'winkt zum Hafen. Drüben winkt eine Laterne zurück' };
   return null;
 }
+/** Solange der Turm dunkel ist, wird geputzt. Man weiß ja nie. */
+const DARK: readonly Job[] = [
+  { key: 'frei', at: 'kerze', pose: 'arbeit', note: 'putzt die Kerze. Sie war schon sauber' },
+  { key: 'frei', at: 'kerze', pose: 'schau', note: 'sucht das lange Streichholz. Neulich war es noch da' },
+];
 const IDLE: readonly Job[] = [
   { key: 'frei', at: 'fernrohr', pose: 'schau', note: 'sucht ein Schiff zum Grüßen. Es gibt zwei' },
   { key: 'frei', at: 'fernrohr', pose: 'wink', note: 'grüßt ein Schiff. Es war eine Möwe. Er grüßt weiter' },
@@ -101,7 +106,7 @@ function* watch(p: Person, a: Acting): Script {
     yield* climb(0, -1.15);
     yield* vanish();
   };
-  const pick = (): Job => duty(w) ?? p.circle.visit.pick(IDLE);
+  const pick = (): Job => duty(w) ?? p.circle.visit.pick(burning(w) ? IDLE : [...DARK, ...IDLE]);
 
   let job = pick(), outside = false;
   // Nach einem Zeitsprung ist er schon oben. Sonst ist er eben erst durch die Tür und noch nicht ganz verschwunden.
@@ -137,8 +142,38 @@ function* watch(p: Person, a: Acting): Script {
   yield* w.wait(5);
 }
 
+/* ---------------------------------------------------------- Sandbank */
+const sand = (x: number, z: number): XZ => [WINCH[0] + x, WINCH[2] + z];
+const between = (t: number, [a, b]: readonly [number, number]): boolean => t >= a && t < b;
+/** Eine Fahrt des Fingerhuts nach der anderen. Er fährt nur, solange sie kurbelt; nur Füllen und Auskippen macht er allein. */
+function* crank(p: Person, a: Acting, s: Stand | null): Script {
+  const P = a.world.people, w = sandwinde(a.world), part = (): number => (between(w.t, UP) ? 1 : between(w.t, DOWN) ? 3 : w.t > 0.4 && w.t < 0.7 ? 2 : 0);
+  while (!a.over(p)) {
+    const now = part(), pose: Person['pose'] = now % 2 ? 'arbeit' : 'schau';
+    p.note = ['wartet, bis unten Sand im Fingerhut ist', 'kurbelt den Fingerhut herauf. Er ist schwerer, als er aussieht', 'sieht zu, wie es rieselt. Dafür macht sie das alles', 'lässt den Fingerhut wieder hinunter. Er kennt den Weg'][now]!;
+    for (const go = P.stay(p, () => a.over(p) || part() !== now, s!.face, pose); !go.next().done; ) {
+      if (p.pose === pose) w.t = (w.t + P.dt / TRIP) % 1;
+      yield;
+    }
+  }
+}
+const PIER: XZ = [FOOTBRIDGE.at[0] + FOOTBRIDGE.length / 2, FOOTBRIDGE.at[2]];
+
 export const life: Life = {
   people: [
+    {
+      // Untermieterin: Tagsüber hebt sie Sand, während oben niemand wacht.
+      name: 'Sandheberin Prise', home: 'turm', coat: 0.52, hat: 0.95,
+      day: [
+        { hour: 5.8, text: 'schüttelt den Sand aus den Schuhen. Es ist der von gestern', at: 'heim' },
+        { hour: 8.5, text: 'geht über den Steg zur Winde', visit: 'harzmeer/leuchtturm:winde' },
+        { hour: 12.2, text: 'macht Mittag. Es knirscht', visit: 'harzmeer/leuchtturm:haufen' },
+        { hour: 13.4, text: 'geht wieder an die Kurbel', visit: 'harzmeer/leuchtturm:winde' },
+        { hour: 17.6, text: 'geht heim und schaut unterwegs nach dem Zug', visit: 'harzmeer/leuchtturm:steg' },
+        { hour: 19.4, text: 'lässt Sand durch eine Eieruhr laufen und stoppt die Zeit', at: 'heim' },
+        { hour: 21.6, text: 'schläft. Oben geht jemand auf und ab', at: 'heim', asleep: true },
+      ],
+    },
     {
       name: 'Leuchtturmwärter Quast', home: 'wärterhaus', coat: 0.13, hat: 0.6,
       day: [
@@ -150,6 +185,9 @@ export const life: Life = {
     },
   ],
   offers: [
+    { id: 'harzmeer/leuchtturm:winde', kind: 'helfen', node: 'kurbel', room: [{ at: sand(3.8, 2.3), face: sand(3.7, 0) }], stay: [900, 900], appeal: () => 0, notes: ['kurbelt'], script: crank },
+    { id: 'harzmeer/leuchtturm:haufen', kind: 'helfen', node: 'haufen', room: [{ at: sand(-7.3, 1.5), face: sand(-5.3, 0) }], stay: [900, 900], appeal: () => 0, notes: ['zählt Sandkörner und isst ihr Brot. Bei tausend verrutscht der Haufen'] },
+    { id: 'harzmeer/leuchtturm:steg', kind: 'schauen', node: 'sandbank', room: [{ at: [PIER[0], PIER[1] - 0.4], face: [PIER[0], 150], via: [[FOOTBRIDGE.at[0] + 0.5, PIER[1]]] }], stay: [900, 900], appeal: () => 0, notes: ['wartet auf den Zug. Er hält hier nicht, aber er sieht gut aus'] },
     { id: 'harzmeer/leuchtturm:korb', kind: 'helfen', node: 'korb', room: [{ at: table([5.5, 0.25]), face: table([4.55, 0]) }], pose: 'arbeit', stay: [900, 900], roofed: true, appeal: () => 0, notes: ['legt sein Abendbrot in den Korb und verabschiedet sich davon'] },
     { id: 'harzmeer/leuchtturm:wache', kind: 'helfen', node: 'tür:turm', inside: 'turm', room: 1, stay: [900, 900], appeal: () => 0, notes: ['geht auf Wache'], script: watch },
   ],

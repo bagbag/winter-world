@@ -65,9 +65,10 @@ export function baeume(g: Geo): void {
     });
   });
 }
+export const baeumeSchrift = (g: Geo): void => BAEUME.forEach(([x, z, k]) =>
+  write(g, ['BAUM 1', 'BAUM 2', 'BAUM 3', 'BAUM 4', 'BAUM 5', 'BAUM 6', 'FAST', 'BAUM'][k]!, x, z + (k ? 2.75 : -2.15), 0.55, { w: 0.08, sheet: INK }));
 export function baeumeNah(g: Geo): void {
   BAEUME.forEach(([x, z, k], n) => {
-    write(g, ['BAUM 1', 'BAUM 2', 'BAUM 3', 'BAUM 4', 'BAUM 5', 'BAUM 6', 'FAST', 'BAUM'][k]!, x, z + (k ? 2.75 : -2.15), 0.55, { w: 0.08, sheet: INK });
     g.at(x, 0.05, z, k > 1 ? 0.16 * (n % 2 ? -1 : 1) : 0, () => {
       // Der Umriss steht noch gestrichelt auf der Pappe.
       if (k === 2 || k === 3) for (const s of [-1, 1]) for (let i = 1; i <= PINE.length; i++) {
@@ -109,9 +110,11 @@ export function radiert(g: Geo): void {
     g.box(w * 0.56 + 0.02, 0.5, d + 0.13, w * 0.17, 0.62, 0, C.papier, { snow: 0 });
   });
 }
-export function radiertNah(g: Geo): void {
+export function radiertSchrift(g: Geo): void {
   write(g, 'UMGEHUNG', 210, 234.2, 1.5, { w: 0.18, color: GHOST, sheet: INK, turn: -0.2 });
   write(g, 'DOCH NICHT', 212.2, 236, 1, { w: 0.13, sheet: INK, turn: -0.2 });
+}
+export function radiertNah(g: Geo): void {
   const r = makeRng(66);
   for (let i = 0; i < 70; i++) {
     const t = r(), x = 231 - t * 13 + r.range(-1.6, 1.6), z = 220.5 + t * 4.4 + r.range(-2.4, 2.4), k = r.range(0.14, 0.42);
@@ -127,10 +130,12 @@ export function teich(g: Geo): void {
   ring(g, x, z, r, { w: 0.62, n: 48, sheet: INK, color: BRAUN });
   for (const [dx, dz, k] of [[7.2, 1.4, 0.55], [8.3, 0.5, 0.3], [6.9, 3, 0.24]] as const) patch(g, x + dx, z + dz, k, k * 0.85, 0, INK.level, BRAUN, 7);
 }
+export function teichSchrift(g: Geo): void {
+  write(g, 'TEICH', TEICH.x, TEICH.z + 2.6, 1.3, { w: 0.17, sheet: INK });
+  write(g, '(WAR SCHON DA)', TEICH.x, TEICH.z + 3.7, 0.42, { w: 0.06, sheet: INK });
+}
 export function teichNah(g: Geo): void {
   const { x, z } = TEICH;
-  write(g, 'TEICH', x, z + 2.6, 1.3, { w: 0.17, sheet: INK });
-  write(g, '(WAR SCHON DA)', x, z + 3.7, 0.42, { w: 0.06, sheet: INK });
   // Wellen, und ein Boot aus Papier, das sie ernst nimmt
   for (const [dx, dz] of [[-2.8, -0.4], [2.4, -1.6], [-1.2, -2.9], [2.7, 0.7]] as const) draw(g, [[x + dx - 0.7, z + dz], [x + dx - 0.35, z + dz - 0.2], [x + dx, z + dz], [x + dx + 0.35, z + dz - 0.2], [x + dx + 0.7, z + dz]], { w: 0.08, over: 0, sheet: INK, color: 0x4f86a8 });
   g.at(x - 0.3, 0.05, z - 0.6, 0.35, () => {
@@ -157,10 +162,10 @@ export function zwecken(g: Geo): void {
 export function masse(g: Geo): void {
   measure(g, [366, 92], [366, 144], 0.26, INK);
   for (const z of [92, 144]) stroke(g, [363.6, z], [368.4, z], 0.2, INK);
-  write(g, '52 (GEFÜHLT)', 363.8, 118, 2, { w: 0.26, sheet: INK, turn: -HALF });
   for (const [x, z, r] of [[277, 103, 3.1], [283.2, 98.4, 3.8], [290.6, 101.4, 3], [285.6, 106, 2.6], [279.4, 109.4, 2.2]] as const) for (let i = 0; i < 18; i++) if (i % 3) stroke(g, [x + Math.cos((i / 18) * TAU) * r, z + Math.sin((i / 18) * TAU) * r], [x + Math.cos(((i + 1) / 18) * TAU) * r, z + Math.sin(((i + 1) / 18) * TAU) * r], 0.24, INK);
 }
-export function masseNah(g: Geo): void {
+export function masseSchrift(g: Geo): void {
+  write(g, '52 (GEFÜHLT)', 363.8, 118, 2, { w: 0.26, sheet: INK, turn: -HALF });
   write(g, 'WALD', 287.6, 111.4, 1.4, { w: 0.18, sheet: INK });
   write(g, '(BESTELLT)', 287.6, 113, 0.7, { w: 0.09, sheet: INK });
 }

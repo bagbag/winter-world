@@ -160,6 +160,10 @@ export const zeichentisch: Model<TischState> = {
 export type LeimState = { /** 0…1 Drehung beim Umrühren */ readonly ruehren?: number };
 export const leimtopf: Model<LeimState> = {
   name: 'Leimtopf', area: { x0: -3.4, x1: 3.6, z0: -3.6, z1: 3.4, top: 5.4 },
+  schrift: (g) => {
+    write(g, 'LEIM', 0, 1.62, 0.36, { sheet: board(1.562), w: 0.06 });
+    write(g, 'HÄLT MEISTENS', 0, 1.4, 0.1, { sheet: board(1.562), w: 0.018 });
+  },
   base: (g) => {
     g.add(lathe([[0, 0.7], [1.45, 0.7], [1.55, 0.8], [1.55, 2.6], [1.66, 2.68], [1.66, 2.8], [1.5, 2.8], [1.44, 2.5], [0, 2.5]], 26), 0, 0, 0, 1, 1, 1, 0x8f5a48, { snow: 0 });
     g.cyl(1.45, 1.45, 0.04, 0, 2.5, 0, C.leim, DRY, 24);
@@ -173,8 +177,6 @@ export const leimtopf: Model<LeimState> = {
     // Etikett
     g.at(0, 0, 0, 0, () => {
       g.box(1.5, 0.9, 0.05, 0, 1.3, 1.53, C.papier, DRY);
-      write(g, 'LEIM', 0, 1.62, 0.36, { sheet: board(1.562), w: 0.06 });
-      write(g, 'HÄLT MEISTENS', 0, 1.4, 0.1, { sheet: board(1.562), w: 0.018 });
     });
     // Nasen und Pfütze
     for (const [a, l] of [[0.75, 1.1], [1.15, 0.55], [2.5, 0.8], [2.8, 1.5], [4.2, 0.7], [5.3, 1.2]] as const) {
@@ -226,14 +228,16 @@ export type LagerState = { /** Vorrat, je 0…1 */ readonly holz: number; readon
 const stack = { holz: 1.9, papier: 1.35, glas: 1.5 };
 export const lieferplatz: Model<LagerState> = {
   name: 'Lieferplatz', area: { x0: -6.4, x1: 6.2, z0: -2.6, z1: 2.8, top: 2.6 },
+  schrift: (g) => {
+    write(g, 'HOLZ', -3.8, 2.75, 0.4, { w: 0.06 });
+    write(g, 'PAPPE', 0.7, 2.75, 0.4, { w: 0.06 });
+    write(g, 'GLAS', 4.3, 2.75, 0.4, { w: 0.06 });
+  },
   base: (g) => {
     for (const [x, w] of [[-3.8, 4.6], [0.7, 3], [4.3, 2.8]] as const) pencil(g, [[x - w / 2, 2.2], [x - w / 2, -2.2], [x + w / 2, -2.2], [x + w / 2, 2.2], [x - w / 2, 2.2]], { w: 0.12, seed: 70 + Math.round(x), double: 0.1 });
     for (const [x, w] of [[-3.8, 4], [0.7, 2.4]] as const) for (const z of [-1, 1]) g.box(w, 0.16, 0.22, x, 0, z, C.holzDunkel, { snow: 0.3 });
   },
   detail: (g) => {
-    write(g, 'HOLZ', -3.8, 2.75, 0.4, { w: 0.06 });
-    write(g, 'PAPPE', 0.7, 2.75, 0.4, { w: 0.06 });
-    write(g, 'GLAS', 4.3, 2.75, 0.4, { w: 0.06 });
     // Gestell für die Scheiben, Handkarren aus einer halben Schachtel
     for (const s of [-1, 1]) {
       g.beam([4.3 + s * 1.1, 0, -0.8], [4.3 + s * 1.1, 1.9, 0], 0.06, C.holz, DRY);

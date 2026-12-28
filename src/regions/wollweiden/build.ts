@@ -5,13 +5,14 @@ import { ring } from '../../world/table/index.ts';
 import type { RegionScene } from '../contract.ts';
 import type { V3 } from '../model.ts';
 import { place } from '../place.ts';
+import { scene as land } from './land/build.ts';
 import { scene as muehlen } from './muehlen/build.ts';
 import { RUHE, faden, landschaft } from './muehlen/index.ts';
 import { scene as schafweide } from './schafweide/build.ts';
 import { scene as spinnerei } from './spinnerei/build.ts';
 
 /** Verlauf des roten Fadens: vom Ende am Roten Knäuel um die Weide, unter dem Ring hindurch, am Dorf vorbei in Mutter Masches Korb. */
-const FADEN_WEG = [
+export const FADEN_WEG = [
   [-275.1, 183.9], [-273.5, 187], [-269, 190], [-262, 190.4], [-252, 190.7], [-243, 189.8], [-236, 186.6], [-229, 180], [-227.4, 168], [-227, 156], [-226.4, 150.4], [-222, 148], [-214.5, 146.4], [-210.6, 142], [-209.4, 135], [-208, 131.6], [-206.4, 131.1],
 ] as const;
 
@@ -23,7 +24,7 @@ export const scene: RegionScene = {
     for (const p of landschaft) place(site, p.model, [p.x, p.y ?? heightAt(p.x, p.z), p.z], p.ry).pose(RUHE);
     const way = new Path(spline(FADEN_WEG)), o = pose(), n = Math.round(way.len);
     faden(site.g, Array.from({ length: n + 1 }, (_, i): V3 => { way.at((i / n) * way.len, o); return [o.x, heightAt(o.x, o.z) - tiefe(o.x, o.z), o.z]; }));
-    return null;
+    return land.build(site);
   },
   districts: { 'wollweiden/muehlen': muehlen, 'wollweiden/schafweide': schafweide, 'wollweiden/spinnerei': spinnerei },
 };

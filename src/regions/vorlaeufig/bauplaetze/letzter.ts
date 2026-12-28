@@ -71,12 +71,14 @@ export const letzterPlatz: Model<LetzterState> = {
     },
     {
       name: 'schild', at: [-3.1, 0, 2.9],
+      schrift: (g) => g.at(0, 0, 0, -0.25, () => {
+        write(g, 'BESETZT', 0, 1.9, 0.24, { sheet: board(0.13), w: 0.04 });
+        write(g, 'KOMMT GLEICH', 0, 1.56, 0.2, { sheet: board(0.13), w: 0.032 });
+      }),
       draw: (g) => g.at(0, 0, 0, -0.25, () => {
         g.box(0.12, 1.5, 0.12, 0, 0, 0, C.holz, DRY);
         g.box(2.3, 0.86, 0.09, 0, 1.4, 0.08, C.papier, DRY);
         for (const s of [-1, 1]) g.cyl(0.05, 0.05, 0.04, s * 1.03, 2.1, 0.13, WARE.band, { snow: 0, rx: Math.PI / 2 }, 8);
-        write(g, 'BESETZT', 0, 1.9, 0.24, { sheet: board(0.13), w: 0.04 });
-        write(g, 'KOMMT GLEICH', 0, 1.56, 0.2, { sheet: board(0.13), w: 0.032 });
       }),
     },
   ],

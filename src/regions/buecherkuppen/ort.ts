@@ -17,8 +17,8 @@ const flaeche = (s: Stand, [x0, x1, z0, z1]: Kasten): Rect => {
   const [x, z] = punkt(s, (x0 + x1) / 2, (z0 + z1) / 2);
   return { x, z, ry: s.ry, w: x1 - x0, d: z1 - z0 };
 };
-/** `top` zählt wie im Vertrag ab dem Boden, auch wenn das Bauwerk selbst höher steht. */
-export const block = (s: Stand, k: Kasten, top: number, solid = true): Block => ({ ...flaeche(s, k), top: top + s.y - BODEN, solid });
+/** `top` zählt ab dem Fuß des Bauwerks. */
+export const block = (s: Stand, k: Kasten, top: number, solid = true): Block => ({ ...flaeche(s, k), top, solid, base: s.y });
 /** Begehbare Ebene, `y` über dem Fuß des Bauwerks */
 export const ebene = (s: Stand, k: Kasten, y: number): Deck => ({ area: flaeche(s, k), height: () => s.y + y });
 /** Treppe oder Bohle entlang einer Achse: `y0` am Anfang des Kastens, `y1` am Ende */

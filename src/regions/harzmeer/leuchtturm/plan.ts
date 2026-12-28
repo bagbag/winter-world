@@ -23,7 +23,7 @@ export const plan: Content = {
   ],
   walk: {
     nodes: { tuer: [x, z + 5.6], stube: [x - 6.5, z + 4.1], korb: [x + 5.6, z + 0.4], strand: [x + 1, z + 10] },
-    links: [{ a: 'tür:turm', b: 'tuer' }, { a: 'tür:wärterhaus', b: 'stube', mid: [atHut(-0.1, 2.05), atHut(-0.1, 3.4)] }, { a: 'tuer', b: 'stube', mid: [[x - 3, z + 5.4]] }, { a: 'tuer', b: 'korb', mid: [[x + 4.9, z + 4.9]] }, { a: 'tuer', b: 'strand' }],
+    links: [{ a: 'tür:turm', b: 'tuer' }, { a: 'tür:wärterhaus', b: 'stube', mid: [atHut(-0.1, 2.05), atHut(-0.1, 3.4)] }, { a: 'tuer', b: 'stube', mid: [[x - 3, z + 5.4]] }, { a: 'tuer', b: 'korb', mid: [[x + 4.9, z + 4.9]] }, { a: 'tuer', b: 'strand' }, { a: 'stube', b: 'sandsteg' }],
   },
   places: [place('leuchtturm', 'Leuchtturm Docht', 'War vermutlich schon länger da.', 'leuchtturm', [x, y + 9, z], 1, 32, -0.3)],
 };

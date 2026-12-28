@@ -33,6 +33,13 @@ const mouth = (s: 1 | -1, at: number): number => side(s * ROAD_HALF, at).at(-1)!
 
 export const allee: Model = {
   name: 'Bleistiftallee', area: { x0: -47, x1: 47, z0: -11, z1: 7, top: 3.6 },
+  schrift: (g) => {
+    write(g, 'BLEISTIFTALLEE', -31, 5.55, 0.95, { w: 0.13 });
+    write(g, 'BLEISTIFTALLEE', 27, 5.55, 0.95, { w: 0.13 });
+    TREES.forEach(([x, z], n) => write(g, n === 2 ? 'BAUM (ODER?)' : 'BAUM', x, z + 2.5, 0.5, { w: 0.075 }));
+    write(g, 'PFÜTZE', 13, -4.75, 0.36, { w: 0.055 });
+    write(g, 'BANK', -18.2, -7.15, 0.42, { w: 0.065 });
+  },
   base: (g) => {
     // Bordstein und Gehweg, nach Norden mit Lücke für die Zufahrt
     for (const [at, w, double, seed] of [[K, 0.24, 0.2, 11], [W, 0.12, 0, 21]] as const) {
@@ -67,9 +74,6 @@ export const allee: Model = {
     });
   },
   detail: (g) => {
-    write(g, 'BLEISTIFTALLEE', -31, 5.55, 0.95, { w: 0.13 });
-    write(g, 'BLEISTIFTALLEE', 27, 5.55, 0.95, { w: 0.13 });
-    TREES.forEach(([x, z], n) => write(g, n === 2 ? 'BAUM (ODER?)' : 'BAUM', x, z + 2.5, 0.5, { w: 0.075 }));
     // Fahrtrichtung
     for (const [x, z, d] of [[-24, 3.45, 1], [8, 3.45, 1], [-8, -3.4, -1], [28, -3.4, -1]] as const) {
       pencil(g, [[x - d * 1.4, z], [x + d * 1.3, z]], { w: 0.13, seed: 90 });
@@ -80,11 +84,9 @@ export const allee: Model = {
     for (let i = -2; i <= 2; i++) stroke(g, [-2.5 + i * 0.2, 3.4 - Math.sqrt(0.28 - (i * 0.2) ** 2)], [-2.5 + i * 0.2, 3.4 + Math.sqrt(0.28 - (i * 0.2) ** 2)], 0.06);
     const pf = (r: number) => Array.from({ length: 17 }, (_, i): P2 => { const a = (i / 16) * Math.PI * 2; return [13 + Math.cos(a) * r * (1.5 + 0.2 * Math.sin(a * 3)), -3.4 + Math.sin(a) * r * 0.75]; });
     for (const r of [0.85, 0.55]) pf(r).forEach((p, i, l) => i && stroke(g, l[i - 1]!, p, 0.07));
-    write(g, 'PFÜTZE', 13, -4.75, 0.36, { w: 0.055 });
     // Bank im Grundriss. Jemand hat schon ein Kissen hingelegt.
     pencil(g, [[-19.8, -8.9], [-16.6, -8.9], [-16.6, -7.9], [-19.8, -7.9], [-19.8, -8.9]], { w: 0.1, seed: 44 });
     pencil(g, [[-19.8, -8.6], [-16.6, -8.6]], { w: 0.07, seed: 45 });
-    write(g, 'BANK', -18.2, -7.15, 0.42, { w: 0.065 });
     g.box(0.62, 0.13, 0.56, -17.4, 0.02, -8.25, WARE.band, { snow: 0.2, ry: 0.2 });
     g.ball(0.05, -17.4, 0.16, -8.25, WARE.mehl, DRY, 6);
     g.box(0.36, 0.05, 0.28, -18.7, 0.02, -8.2, WARE.papier, { snow: 0.2, ry: -0.3 });

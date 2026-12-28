@@ -37,7 +37,8 @@ const hier = (x: number, z: number): boolean => x > 120 && x < 380 && z > -75 &&
 test('Nichts steht auf Wegen, Straßen oder dem Ring', () => {
   const zuNah: string[] = [];
   const wege = walk.flatMap((n) => n.links.filter((l) => l.to > n.id).flatMap((l) => l.pts.slice(1).flatMap((b, i) => strecke(l.pts[i]!, b)))).filter(([x, z]) => hier(x, z));
-  for (const { name, b } of dinge) {
+  // Die Bauten aus dem Plan prüft abstand.test.ts, hier folgt, was in keinem Plan steht.
+  for (const { name, b } of dinge.slice(blocks.length)) {
     const w = wege.find(([x, z]) => weg(b, x, z) < 0.65);
     if (w) zuNah.push(`${name}: Weg bei ${w[0].toFixed(1)}/${w[1].toFixed(1)}, Bau bei ${b.x.toFixed(1)}/${b.z.toFixed(1)}`);
     for (const { path, id } of landRoads) for (let i = 0; i < path.n; i++) if (weg(b, path.xs[i]!, path.zs[i]!) < 2.7) { zuNah.push(`${name}: Straße ${id}`); break; }
@@ -61,7 +62,7 @@ test('Nichts steckt in Bauten, Bäumen, Leitungen oder auf Plätzen von Bewohner
     if (fremd.some((f) => berührt(b, f))) zuNah.push(`${name}: Bau`);
     if (!uhr && chips.some(([x, z, cw, cd]) => [[cw, cd], [cw - 1.8, cd + 4]].some(([breit, tief]) => berührt(b, { x, z, ry: 0, w: breit!, d: tief! })))) zuNah.push(`${name}: Chip`);
     if (wald.some((t) => weg(b, t.x, t.z) < t.s * 0.8)) zuNah.push(`${name}: Wald`);
-    if (plätze.some(([x, z]) => weg(b, x, z) < 0.35)) zuNah.push(`${name}: Platz`);
+    if (i >= blocks.length && plätze.some(([x, z]) => weg(b, x, z) < 0.35)) zuNah.push(`${name}: Platz`);
     if (b.top > 3.6 && drähte.some(([x, z]) => weg(b, x, z) < 1)) zuNah.push(`${name}: Leitung`);
     for (const q of dinge.slice(i + 1)) if (berührt(b, q.b)) zuNah.push(`${name} und ${q.name}`);
   });

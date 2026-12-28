@@ -4,8 +4,8 @@ import { place } from '../ort.ts';
 import { BERTH, BILGE, BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, onQuay, stairHeight } from './masse.ts';
 
 const FLOOR = EDGE[1];
-/** Bau auf dem Kai oder Floß; `top` zählt ab dessen Boden. */
-const block = ([x, , z]: readonly [number, number, number], w: number, d: number, top: number, solid = true): Block => ({ x, z, ry: 0, w, d, top, solid });
+/** Bau auf dem Kai oder Floß */
+const block = ([x, , z]: readonly [number, number, number], w: number, d: number, top: number, solid = true): Block => ({ x, z, ry: 0, w, d, top, solid, base: FLOOR });
 const flat = (x: number, z: number, w: number, d: number, y = FLOOR): Deck => ({ area: { x, z, ry: 0, w, d }, height: () => y });
 /** Selbst gebaut. Der Kasten sitzt so, dass die Haustür auf die gezeichnete fällt; wie viel Platz der Bau braucht, steht in `blocks`. */
 const home = (key: string, name: string, x: number, z: number, w: number, d: number, ry = 0): HousePlan => ({ key, name, x, z, ry, w, d, floors: 1, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn', shell: 'eigen' });

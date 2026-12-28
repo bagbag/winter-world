@@ -5,6 +5,7 @@
 import type { XZ } from '../../core/path.ts';
 import { distanceTo, ring, type Bounds } from '../../world/table/index.ts';
 import type { NodeName } from '../contract.ts';
+import { FREI } from './land/lage.ts';
 import { kleines, plan } from './plan.ts';
 
 /** Halbmesser der größten Bürste, mit etwas Luft */
@@ -23,7 +24,8 @@ export const kahl = (x: number, z: number): boolean =>
   plan.plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < KRONE))
   || distanceTo(BLICK, x, z) < KRONE
   || wege.some((w) => w.slice(1).some((b, i) => abstand(x, z, w[i]!, b) < KRONE + 0.4))
-  || kleines.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + KRONE);
+  || kleines.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + KRONE)
+  || FREI.some(([u, v, r]) => Math.hypot(u - x, v - z) < r + KRONE);
 
 /** Bäume der Stadt, die der Umladehalle und dem Ringgleis weichen. Erst nach `plantTrees()` anwenden, damit die übrigen stehen bleiben, wo sie sind. */
 export const imWeg = (x: number, z: number): boolean => x < -100 && (kahl(x, z) || ring.nearest(x, z).d < 1.2 + KRONE);

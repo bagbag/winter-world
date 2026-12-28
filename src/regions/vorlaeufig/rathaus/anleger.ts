@@ -111,7 +111,7 @@ export function anleger(drop: number): Model<AnlegerState> {
     ],
   };
 }
-const boardTop = plate('Fähre nach Harzmeer', HUT.x, DECK + HUT.h + 0.5, HUT.z + 0.72, 0, 2.7, 0.42, { bg: '#3f9a62', fg: '#fff3d4', lamp: 2.4 });
+const boardTop = plate('Fähre zum Harzmeer', HUT.x, DECK + HUT.h + 0.5, HUT.z + 0.72, 0, 2.7, 0.42, { bg: '#3f9a62', fg: '#fff3d4', lamp: 2.4 });
 const timetable = plate('Abfahrt: wenn sie da ist\nAnkunft: ebenso\nVerspätung: vorläufig keine', 1.6, 1.55, 2.35, 0.12, 1.7, 0.78);
 const wait = plate('Hier wartet: man', HUT.x + 0.6, DECK + 1.62, HUT.z - HUT.d / 2 + 0.09, 0, 0.95, 0.24);
 export const faehranleger = anleger(STEG.drop);

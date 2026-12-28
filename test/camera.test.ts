@@ -162,6 +162,9 @@ test('Bauten der Regionen: Oberkante zählt ab Boden, auch auf dem Berg, und die
   assert.ok(y > 20, 'der Fall braucht einen Berg');
   assert.ok(!s.clear(block.x - 9, y + 2.5, block.z, block.x + 9, y + 2.5, block.z), 'knapp unter der Oberkante ist es verdeckt');
   assert.ok(s.clear(block.x - 9, y + 3.5, block.z, block.x + 9, y + 3.5, block.z), 'darüber ist es frei');
+  const deck = new Sight(cityTerrain, [blockSolid({ ...block, base: y + 5 })]);
+  assert.ok(!deck.clear(block.x - 9, y + 7.5, block.z, block.x + 9, y + 7.5, block.z), 'mit eigenem Fuß zählt die Oberkante ab dort');
+  assert.ok(deck.clear(block.x - 9, y + 4, block.z, block.x + 9, y + 4, block.z), 'und unter dem Fuß ist es frei');
   const plan = (key: 'stadt' | 'harzmeer') => ({ key, plots: [], places: [], blocks: [block], districts: { platz: { places: [], blocks: [{ ...block, top: 5 }] } } }) as unknown as RegionPlan;
   assert.deepEqual(regionBlocks([plan('stadt'), plan('harzmeer')]).map((b) => b.top), [3, 5]);
 });

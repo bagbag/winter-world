@@ -55,14 +55,16 @@ export const bahnsteig: Model = {
     g.cyl(0.52, 0.52, 0.14, UHR, 2.75, 1.3, C.eisen, { rx: Math.PI / 2, snow: 0.3 }, 18);
     for (const s of [-1, 1]) for (let i = 0; i < 12; i++) g.box(0.035, i % 3 ? 0.07 : 0.13, 0.012, UHR + Math.sin(i * 0.5236) * 0.37, 2.82 + Math.cos(i * 0.5236) * 0.37 - (i % 3 ? 0.035 : 0.065), 1.3 + s * 0.085, C.papier, { snow: 0, rz: -i * 0.5236 });
     // Fortsetzung mit Bank und Laterne im Grundriss
-    const m = (L + E) / 2;
-    write(g, 'FOLGT', m, 0.55, 1.1, { w: 0.14 });
     draw(g, [[E - 3.4, 0.7], [E - 1.4, 0.7], [E - 1.4, 1.2], [E - 3.4, 1.2], [E - 3.4, 0.7]], { w: 0.07, seed: 64 });
-    write(g, 'BANK', E - 2.4, 0.5, 0.36, { w: 0.05 });
     measure(g, [L + 0.4, D + 0.6], [E, D + 0.6], 0.08);
-    write(g, 'MORGEN', m, D + 1.5, 0.6, { w: 0.08 });
     for (const z of [-D + 0.1, D]) pin(g, E, z, 0.9, WARE.band, 0.16);
     stroke(g, [L + 0.35, -D + 0.6], [L + 0.35, D - 0.4], 0.08, PLATE);
+  },
+  schrift: (g) => {
+    const m = (L + E) / 2;
+    write(g, 'FOLGT', m, 0.55, 1.1, { w: 0.14 });
+    write(g, 'BANK', E - 2.4, 0.5, 0.36, { w: 0.05 });
+    write(g, 'MORGEN', m, D + 1.5, 0.6, { w: 0.08 });
   },
   parts: [], pose: () => ({}),
   lamps: LAMPS.map((x) => lamp(x, 3, 1.1, 7, 0.75)),

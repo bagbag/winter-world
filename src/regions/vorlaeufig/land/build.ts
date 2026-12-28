@@ -4,7 +4,7 @@ import { place } from '../../place.ts';
 import { C } from '../bauplaetze/kit.ts';
 import { STEIGMITTE, bahnsteig } from './bahnsteig.ts';
 import { BAUMWEG, GUMMI, TEICH, ZIRKEL, kreis, radiert as wechsel } from './lage.ts';
-import { baeume, baeumeNah, masse, masseNah, nadel, radiert, radiertNah, schritte, teich, teichNah, weg, zebra, zwecken } from './zeichnung.ts';
+import { baeume, baeumeNah, baeumeSchrift, masse, masseSchrift, nadel, radiert, radiertNah, radiertSchrift, schritte, teich, teichNah, teichSchrift, weg, zebra, zwecken } from './zeichnung.ts';
 import { lichtAt, zirkel } from './zirkel.ts';
 
 /** Aufgezeichnete Fußwege, Verlauf wie in den Plänen der Region. Über Gleis und gezeichneter Straße setzen sie aus. */
@@ -30,7 +30,7 @@ export const scene: Scene = {
     site.near(293, 130, baeumeNah);
     site.near(GUMMI.x, GUMMI.z, radiertNah);
     site.near(TEICH.x, TEICH.z, teichNah);
-    site.near(290, 107, masseNah);
+    for (const text of [baeumeSchrift, radiertSchrift, teichSchrift, masseSchrift]) site.schrift(293, 160, text);
     place(site, bahnsteig, [STEIGMITTE.x, 0, STEIGMITTE.z]);
 
     const tool = place(site, { ...zirkel, lamps: [] }, [ZIRKEL.x, 0, ZIRKEL.z]);
