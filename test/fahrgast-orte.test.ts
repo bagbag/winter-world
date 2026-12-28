@@ -69,7 +69,7 @@ test('Gondel: vom Tal ohne Sprung bis auf den Gipfel, dort steigt man aus', () =
   w.hour = 11;
   tick(w);
   let last: Eye | null = null;
-  const t = fahrt(w, gondelfahrt(), 200, 3.2, 1.6, (e) => { last = { ...e }; });
+  const t = fahrt(w, gondelfahrt(() => false), 200, 3.2, 1.6, (e) => { last = { ...e }; });
   assert.ok(t > 15 && t < 120, `${t.toFixed(0)} s`);
   assert.ok(last!.after!.y > 36);
 });

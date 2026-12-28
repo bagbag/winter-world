@@ -8,10 +8,10 @@ import { COLORS, cabinAt } from './seil.ts';
 /** In welcher Gondel der Betrachter sitzt und wann er es zuletzt sagte. Fahrgäste rücken ihm gegenüber zusammen. */
 const besuch = { gondel: -1, um: Number.NaN };
 export const besetzt = (w: World, i: number): boolean => besuch.gondel === i && Math.abs(w.time - besuch.um) < 0.2;
-/** Augen unter dem Seil, dicht am hinteren Seitenfenster: So bleibt die Aussicht frei von Pfosten. Man fährt rückwärts, die Stadt fällt unter einem weg. */
-const AUGE = { x: 0.28, y: -1.47, z: -0.08 } as const;
-/** Mitten durch dieses Fenster, zur Stadt hin; wer mitfährt, sitzt links, eine Kopfdrehung weiter */
-const NEBEN = -0.97;
+/** Augen unter dem Seil, in der Ecke gegenüber der Bank, auf der alle anderen sitzen: So ist niemand näher als `ARMLÄNGE`. Man fährt rückwärts, die Stadt fällt unter einem weg. */
+export const AUGE = { x: -0.33, y: -1.47, z: 0.24 } as const;
+/** Quer durch die Gondel zur Stadt hin: Wer am Fenster gegenübersitzt, steht mit ganzem Gesicht links im Bild. Hochkant ist dafür kein Platz, da bleibt die Aussicht frei, und man dreht den Kopf zu ihm. */
+const NEBEN = { quer: -1.2, hoch: -1.6 } as const;
 /** So viele Einheiten vor dem Halt kommt die Ansage. */
 const NAH = 9;
 const [ax, az] = onPulpit([2.6, 5]);
@@ -19,7 +19,7 @@ const [ax, az] = onPulpit([2.6, 5]);
 const AUSSICHT = { x: ax, y: PEAK.y + 1, z: az, yaw: 2.2, pitch: 0.42, dist: 15 } as const;
 
 /** Mit der Gondel vom Tal auf den Gipfel. Sie hält nie, oben ist Endstation. */
-export const gondelfahrt = (): Source => {
+export const gondelfahrt = (hoch: () => boolean): Source => {
   const p = new THREE.Vector3();
   let i = -1;
   return (w, out) => {
@@ -33,7 +33,7 @@ export const gondelfahrt = (): Source => {
     const s = weg(i), ry = cabinAt(w, i, p), c = Math.cos(ry), n = Math.sin(ry);
     if (s >= HALTE.gipfel) return null;
     Object.assign(besuch, { gondel: i, um: w.time });
-    Object.assign(out, { x: p.x + AUGE.x * c + AUGE.z * n, y: p.y + AUGE.y, z: p.z - AUGE.x * n + AUGE.z * c, heading: ry + Math.PI + NEBEN, pitch: -0.2, seated: true, way: s, veil: 0, look: { side: 2.6, up: 0.4, down: 0.6 } });
+    Object.assign(out, { x: p.x + AUGE.x * c + AUGE.z * n, y: p.y + AUGE.y, z: p.z - AUGE.x * n + AUGE.z * c, heading: ry + Math.PI + (hoch() ? NEBEN.hoch : NEBEN.quer), pitch: -0.2, seated: true, way: s, veil: 0, look: { side: 2.6, up: 0.4, down: 0.6 } });
     const mitte = s < HALTE.mitte;
     out.stop = { name: mitte ? 'Bergdorf' : 'Bergstation', here: false, near: (mitte ? HALTE.mitte : HALTE.gipfel) - s < NAH };
     // Unterwegs steht man danach neben der Gondel in der Luft, wie beim Begleiten.

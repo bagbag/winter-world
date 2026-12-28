@@ -6,7 +6,7 @@ import type { Folk } from '../folk/folk.ts';
 import type { Bühne } from './quelle.ts';
 
 /** Augen eines Kindes auf der Kiste über dem Korbboden, etwas nach hinten: So steht der Rand unten im Bild und fern genug, dass niemand hinunterfällt. */
-const AUGE = 1.36, HINTEN = 0.2, RECHTS = 0.14;
+const AUGE = 1.36, HINTEN = 0.2, RECHTS = 0.23;
 /** Rosa steht links daneben am Brenner. Geradeaus bleibt die Sicht frei, wer den Kopf dreht, sieht sie. */
 const LENKT = { x: 0.35, z: -0.02 } as const;
 /** Nach dem Aussteigen: Neigung und Abstand, aus dem man den Ballon weiterfliegen sieht */

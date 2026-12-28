@@ -512,7 +512,7 @@ export class Rolling {
       else this.crowd.push(face(s.figure, x, y, z));
     }
     for (const [key, c] of this.hosts) {
-      const at = c.walk(dt, cabin!.doors, -Math.sign(mx) * LANE);
+      const at = c.walk(dt, cabin!.doors, -Math.sign(mx) * LANE, eye);
       if (!at) {
         this.hosts.delete(key);
         continue;

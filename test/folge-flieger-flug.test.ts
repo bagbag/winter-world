@@ -1,3 +1,4 @@
+// Rechenzeit: 25 s, spielt drei ganze Kapitel in feinen Schritten
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ablauf } from '../src/folge/ablauf.ts';

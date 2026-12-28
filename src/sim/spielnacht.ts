@@ -292,7 +292,7 @@ export class Spielnacht {
     const da = smooth(0.4 * i, 0.4 * i + 0.8, t), k = smooth(0, 2, v), wild = lerp(0.12, 1, k) * da, hin = Math.sin(t * SCHLAG) * seite, auf = Math.abs(Math.cos(t * SCHLAG)) * wild * hüpf;
     const turm = Math.abs(mal) % 2 === 1 && mal > 0;
     if (f.kind === 'bahn') {
-      const a = lauf * 1.25 + (turm ? 3.4 : 0);
+      const a = lauf * 1.25 + (turm ? 3.4 : 0.4 * k);
       return { ...p, x: -74 + Math.cos(a) * RUND, z: 73.3 - Math.sin(a) * RUND, ry: a + Math.PI / 2, rz: k * Math.max(0, 0.62 + 0.62 * (turm ? -hin : hin)) };
     }
     if (f.kind === 'kreisel') return { ...p, ry: lauf * 7, rz: 0.02 + 0.6 * k };

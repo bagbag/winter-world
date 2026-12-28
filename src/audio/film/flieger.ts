@@ -1,6 +1,6 @@
 import { KAI, VORBEI } from '../../folge/flieger.ts';
 import { FLIEGER, unterwegs } from '../../folge/flug.ts';
-import { blinken } from '../../view/folk/acts.ts';
+import { GEBLENDET, blinken } from '../../view/folk/acts.ts';
 import type { FilmTon } from './filmton.ts';
 import { instrumente, type Stück } from './stueck.ts';
 import type { Folgenton, Szene } from './szenen.ts';
@@ -34,16 +34,18 @@ const WIND = [['wind', 0.15, 1, 1100]] as const;
 
 const szenen: Record<string, Szene> = {
   '1.1': { beginn: (f) => fragt(f, 0.5), weiter: (f) => f.stufen(Math.floor((f.dauert + 0.4) / 1.7), (n) => f.laut('pinsel', 0.13, { tempo: n % 2 ? 1.7 : 1.5 }), 0) },
-  // Wind in den Seiten, drinnen klirrt eine Tasse.
-  '1.2': { grund: WIND, beginn: (f) => f.nah(['becher', 1.1, 0.14, 1.1, 3000]) },
+  // Wind in den Seiten. Drüben bei Komma klirrt eine Tasse.
+  '1.2': { grund: WIND },
+  '1.2a': { grund: WIND, beginn: (f) => f.nah(['becher', 1.1, 0.14, 1.1, 3000]) },
   '1.3': {
     grund: [['wind', 0.09, 1, 900]], beginn: (f) => f.nah(['papier', 0.15, 0.3, 1.1], ['papier', 1.1, 0.24, 1.3]),
-    weiter: (f, w) => {
-      if (w.regie.stand(FLIEGER)) f.einmalImKapitel('klick', () => f.nah(['zahn', 0, 0.34, 0.9]));
-      if (unterwegs(w, 'fort') >= 0) f.einmalImKapitel('zisch', () => f.laut('sausen', 0.34, { tempo: 2.6 }));
-    },
+    weiter: (f, w) => { if (w.regie.stand(FLIEGER)) f.einmalImKapitel('klick', () => f.nah(['zahn', 0, 0.34, 0.9])); },
   },
+  // Die Rampe hinauf und davon
+  '1.3a': { grund: WIND, beginn: (f) => f.laut('sausen', 0.34, { tempo: 1.7 }) },
   '1.4': { grund: WIND, weiter: (f, w) => { if (unterwegs(w, 'fort') >= VORBEI - 0.55) f.einmal('wusch', () => wusch(f, 0.3)); } },
+  // Oh! Zwei Töne hinunter, und mit den Händen kommt ein ratloses Hm.
+  '1.4a': { grund: WIND, beginn: (f) => { f.töne('flöte', [78, 74], 0.3, 0.2, 0.3); f.laut('hm', 0.22, { nach: 1.5, tempo: 1.35 }); } },
   '2.1': { grund: [['wind', 0.11, 1.05, 1300]], musik: { stück: RUF, warte: 0.3 } },
   // Ein leises Tipp auf dem Hut, und Herr Eilig hat seine eigenen zwei Töne.
   '2.2': { grund: [['wind', 0.04, 1, 900]], weiter: (f, w) => { if (w.regie.ist(FLIEGER, 'hut')) f.einmalImKapitel('hut', () => { f.nah(['papier', 0, 0.2, 1.6], ['wumms', 0.02, 0.1, 1.6, 900]); f.weise.zeichen(0.35); }); } },
@@ -63,12 +65,16 @@ const szenen: Record<string, Szene> = {
   '3.3': { grund: OBEN, musik: { stück: RUF, mit: ['harfe'], tempo: 0.75, laut: 0.8, warte: 1.1 }, beginn: (f) => f.nah(['papier', 0.1, 0.3, 1], ['papier', 0.6, 0.22, 1.25]) },
   '3.3a': {
     grund: OBEN, musik: { stück: RUF, tempo: 0.75, laut: 0.6 },
-    weiter: (f, w) => { if (w.regie.stand(QUAST)?.station === 'drückt') f.einmal('drückt', () => { f.nah(['papier', 0.15, 0.2, 0.9]); f.laut('seufzer', 0.2, { nach: 0.5, tempo: 0.8 }); }); },
+    weiter: (f, w) => { if (w.regie.stand(QUAST)?.station === 'drückt') f.einmal('drückt', () => { f.nah(['papier', 0.15, 0.2, 0.9]); f.laut('seufzer', 0.2, { nach: 1, tempo: 0.8 }); }); },
   },
-  // Der Löffel ist lange nicht gedreht worden.
-  '3.4': { grund: OBEN, beginn: (f) => { f.laut('quietschen', 0.2, { nach: 0.15, tempo: 0.8 }); f.nah(['knarren', 0.2, 0.2, 1.5], ['knarren', 1.5, 0.16, 1.75]); } },
-  // Er grüßt mit der Mütze und meint sein eigenes Licht.
-  '3.4a': { grund: OBEN, beginn: (f) => f.töne('fagott', [57, 62, 50], 0.3, 0.26, 0.5) },
+  // Der Löffel ist lange nicht gedreht worden. Er leuchtet Quast ins Gesicht, und der grüßt mit der Mütze sein eigenes Licht.
+  '3.4': {
+    grund: OBEN, beginn: (f) => { f.laut('quietschen', 0.2, { nach: 0.15, tempo: 0.8 }); f.nah(['knarren', 0.2, 0.2, 1.5], ['knarren', 1.5, 0.16, 1.75]); },
+    weiter: (f) => {
+      if (f.dauert > GEBLENDET) f.einmal('geblendet', () => f.töne('klangstab', [89, 93], 0.12, 0.17));
+      if (f.dauert > GEBLENDET + 2) f.einmal('gruß', () => f.töne('fagott', [57, 62, 50], 0.3, 0.26));
+    },
+  },
   // Hell, dunkel: Jedes Mal, wenn es wieder hell wird, kommt ein Ton der Antwort.
   '3.5': {
     grund: OBEN,
@@ -112,5 +118,5 @@ const lied = instrumente(RUF), oben = [...lied, 'klangstab', 'meer', 'wind', 'pa
 export const flieger: Folgenton = {
   szenen,
   vorrat: { 1: [...lied, 'wind', 'becher', 'papier', 'zahn'], 2: [...lied, ...ZEICHEN_KLÄNGE, 'wind', 'meer', 'papier', 'wumms', 'trillerpfeife'], 3: oben, 4: [...oben, 'holz'] },
-  laute: { 1: ['pinsel', 'sausen'], 2: ['sausen'], 3: ['quietschen', 'seufzer'] },
+  laute: { 1: ['pinsel', 'sausen', 'hm'], 2: ['sausen'], 3: ['quietschen', 'seufzer'] },
 };

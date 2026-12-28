@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ARMLÄNGE } from '../src/view/cabin/company.ts';
 import { DT, SIGHT, ride } from './fahrgast.ts';
 
 test('Im Wagen springt niemand, und am Halt kommen und gehen die Gäste zu Fuß', () => {
@@ -22,7 +23,7 @@ test('Im Wagen springt niemand, und am Halt kommen und gehen die Gäste zu Fuß'
       if (t.state === 'fährt') assert.equal(p.pose, 'sitz', 'Vor dem Halt bleiben alle sitzen');
       if (p.pose === 'geh') {
         (first.has(k) ? left : came).add(k);
-        assert.ok(Math.hypot(p.x, p.z) > 0.28, `${k} läuft durch den Betrachter`);
+        assert.ok(Math.hypot(p.x, p.z) >= ARMLÄNGE, `${k} läuft dicht am Betrachter vorbei`);
       }
     }
     for (const [k, q] of last) if (!next.has(k)) assert.ok(q.alpha < 0.2, `${k} verschwindet plötzlich`);

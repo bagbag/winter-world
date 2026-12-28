@@ -345,6 +345,10 @@ const MOODS: Record<Mood, Partial<Record<Joint, number>>> = {
 /** Bewegte Haltungen, die ihren Weg selbst über die Füße abrollen */
 export const isWalking = (act: string): boolean => act === 'geh' || act === 'renn' || act === 'trag' || act === 'schieb' || act === 'zieh';
 
+/** Quast grüßt: nach so vielen Sekunden trifft ihn sein eigenes Licht, und nach so vielen zieht er die Mütze. */
+export const GEBLENDET = 2.5, ZIEHT = 4;
+/** Halbe Breite des Blatts, das Falz mit beiden Händen vor die Laterne hält */
+export const BLATTRAND = 0.2;
 /** Falz blinkt zurück, `s` Sekunden nach Beginn: wie weit das Papier vor der Laterne ist, und der Hüpfer, wenn sie wieder leuchtet */
 export const blinken = (s: number): { zu: number; hopp: number } => {
   const i = Math.floor((s - 0.8) / 1.7), u = s - 0.8 - i * 1.7;
@@ -630,9 +634,9 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       break;
     }
     case 'zielt':
-      // Beide Augen fest zu, die Zunge zwischen den Lippen: sehr gründlich gezielt.
+      // Beide Augen fest zu, der Mund verkniffen: sehr gründlich gezielt.
       stand(o, c, false);
-      set(o, { eyes: 0, brow: -0.01, frown: 0.3, smile: 0.7, open: 0.12, nod: -0.06 + wave(c.time, 1.3) * 0.03, tilt: 0.14 + wave(c.time, 0.9) * 0.05, turn: 0.1, bend: -0.03 });
+      set(o, { eyes: 0, brow: -0.02, frown: 0.55, smile: -0.35, open: 0, nod: -0.06 + wave(c.time, 1.3) * 0.03, tilt: 0.14 + wave(c.time, 0.9) * 0.05, turn: 0.1, bend: -0.03 });
       hand(o, false, 0.44, 0.98, 0.32, 1, 0.2);
       hand(o, true, 0.26, 0.6, 0.2, 1, 0.2);
       break;
@@ -640,6 +644,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Der Kopf ruht fast auf den Armen und geht ein wenig hin und her.
       stand(o, c, false);
       set(o, { bend: 0.14, nod: -0.16 + wave(c.time, 0.7) * 0.05, tilt: wave(c.time, 0.55) * 0.09, turn: wave(c.time, 0.42) * 0.1, brow: 0.008 });
+      if (c.mood === 'staunt') set(o, { nod: -0.24, smile: 0, open: 1, eyes: 1.25, brow: 0.03 });
       for (const r of [false, true]) hand(o, r, 0.13, 0.7, 0.27, 1, 0.75);
       break;
     case 'einwink': {
@@ -671,28 +676,44 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       for (const r of [false, true]) hand(o, r, 0.25, 0.66, 0.35, 1, 0.2);
       break;
     case 'drückt': {
-      // Ganz fest, mit geschlossenen Augen
+      // Lacht darüber und wiegt es, die Hände an den Kanten
       stand(o, c, false);
-      const k = smooth(0, 0.9, c.since);
-      set(o, { hipX: 0, hipRoll: 0, chestRoll: wave(c.time, 0.9) * 0.03, turn: 0, nod: 0.16, tilt: 0.13, bend: 0.05, brow: 0.012, eyes: lerp(1, 0, smooth(0.6, 1.2, c.since)), smile: 1 });
-      hand(o, false, lerp(0.25, -0.02, k), lerp(0.66, 0.58, k), lerp(0.35, 0.27, k), 1, 0.35);
-      hand(o, true, lerp(0.25, 0.02, k), lerp(0.66, 0.68, k), lerp(0.35, 0.27, k), 1, 0.35);
+      const k = smooth(0.2, 1.2, c.since), w = wave(c.time, 1.5) * k;
+      set(o, { ...MOODS.lacht, hipX: 0, hipRoll: 0, chestRoll: w * 0.04, turn: w * 0.1, nod: lerp(0.12, -0.04, k), tilt: 0.08 + w * 0.05, bend: 0.02, eyes: 0.85, open: lerp(0.3, 0.75, k), brow: 0.02 });
+      for (const r of [false, true]) hand(o, r, 0.29, lerp(0.6, 0.55, k), lerp(0.36, 0.25, k), 1, 0.4);
       break;
     }
     case 'grüßt': {
-      // Fasst die Mütze (`doff` in folk.ts), hebt sie hoch, verbeugt sich und setzt sie wieder auf.
+      // Er schaut dem Licht entgegen. Geblendet: Augen zu, Hand davor. Dann fasst er die Mütze (`doff` in folk.ts), hebt sie, verbeugt sich und setzt sie wieder auf.
       stand(o, c, false);
-      const hin = smooth(0, 0.45, c.since), hoch = smooth(0.5, 0.9, c.since) * (1 - smooth(3.3, 3.8, c.since)), tief = smooth(1.1, 1.6, c.since) * (1 - smooth(2.6, 3.1, c.since));
-      hand(o, false, lerp(0.19, 0.33, hoch), lerp(1.1, 1.12, hoch), lerp(0.02, 0.12, hoch), hin * (1 - smooth(3.9, 4.4, c.since)), 0.5);
-      set(o, { turn: 0, bend: tief * 0.24, nod: -0.1 + tief * 0.3, brow: 0.018, eyes: 0.8, smile: 1 });
+      const s = c.since - ZIEHT, d = c.since - GEBLENDET, naht = 1 - smooth(0.6, GEBLENDET, c.since), grell = smooth(0, 0.18, d) * (1 - smooth(0.1, 0.5, s)), hin = smooth(0, 0.45, s), hoch = smooth(0.5, 0.9, s) * (1 - smooth(3.3, 3.8, s)), tief = smooth(1.1, 1.6, s) * (1 - smooth(2.6, 3.1, s));
+      hand(o, true, 0.12, 1.1, 0.3, smooth(0.15, 0.5, d) * (1 - smooth(0, 0.5, s)), 0.6);
+      hand(o, false, lerp(0.19, 0.33, hoch), lerp(1.1, 1.12, hoch), lerp(0.02, 0.12, hoch), hin * (1 - smooth(3.9, 4.4, s)), 0.5);
+      set(o, { turn: 0.55 * naht - 0.22 * grell, bend: tief * 0.24 - 0.08 * grell, nod: -0.1 + tief * 0.3 + 0.1 * grell, frown: 0.4 * grell, brow: lerp(0.018, -0.014, grell), eyes: lerp(0.9, 0, grell), smile: lerp(1, -0.3, grell), open: 0.35 * smooth(0.5, 0.9, s) });
+      break;
+    }
+    case 'zeigt': {
+      stand(o, c, false);
+      const k = smooth(0.2, 0.7, c.since);
+      set(o, { turn: 0, nod: 0.12, bend: 0.06, brow: 0.01 });
+      hand(o, true, 0.17, 0.8 + wave(c.time, 2.6) * 0.012, 0.42, k, 0.05);
+      break;
+    }
+    case 'verdutzt': {
+      // Erst nur Oh, dann heben sich ratlos die Hände.
+      stand(o, c, false);
+      const k = smooth(1.5, 1.85, c.since) * (1 - smooth(2.9, 3.4, c.since));
+      set(o, { hipX: 0, turn: 0, nod: -0.06, tilt: 0.12 * k, open: 0.95, smile: 0, brow: 0.03, eyes: 1.25, rise: 0.012 * k });
+      if (free) for (const r of [false, true]) hand(o, r, 0.33, 0.74, 0.16, k, 0.7);
       break;
     }
     case 'blinkt': {
-      // Links ein Bogen Papier: vor der Laterne, weg und ein Hüpfer, dreimal.
+      // Mit beiden Händen ein Blatt vor die Laterne zu seiner Rechten, weg und ein Hüpfer, dreimal.
       stand(o, c, false);
-      const { zu, hopp } = blinken(c.since);
-      set(o, { rise: hopp * 0.11, turn: 0, nod: -0.1, tilt: 0.05 * Math.sin(c.since * 2), brow: 0.014, smile: 1, open: hopp * 0.8, pitchL: hopp * 0.5, pitchR: hopp * 0.5 });
-      hand(o, false, lerp(0.42, -0.12, zu), lerp(0.56, 0.67, zu), lerp(0.2, 0.38, zu), 1, 0.3);
+      const { zu, hopp } = blinken(c.since), x = lerp(-0.2, 0.37, zu), y = lerp(0.46, 0.66, zu), z = lerp(0.3, 0.36, zu);
+      set(o, { rise: hopp * 0.11, turn: -0.3 * zu, nod: 0, tilt: 0.05 * Math.sin(c.since * 2), brow: 0.014 + hopp * 0.012, smile: 1, pitchL: hopp * 0.5, pitchR: hopp * 0.5 });
+      hand(o, false, BLATTRAND - x, y, z, 1, 0.3);
+      hand(o, true, BLATTRAND + x, y, z, 1, 0.3);
       break;
     }
     case 'jubel': {
@@ -857,7 +878,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

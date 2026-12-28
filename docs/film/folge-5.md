@@ -180,7 +180,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** He turns the light down low. Very, very softly.
 
 **4.4 Augen zu** · 12 s
-- **Bild:** Nah der Teddy in Mandels Arm, rot vom Ofenlicht. Er kuschelt sich an und schließt die Augen, ganz langsam.
+- **Bild:** Nah der Teddy in Mandels Arm, rot vom Ofenlicht. Er kuschelt sich an und blinzelt schwer. Dann fallen ihm die Augen zu. (Nicht lange halb zu, das wirkt streng.)
 - **Freude:** Selbst die Augen zumachen.
 - **Kamera:** Ganz nah, völlig still. **Ton:** Die Spieluhr läuft aus, Ton für Ton. Ein letzter fehlt.
 - **Auslöser:** Nach 4.3. **Ersatz:** Keiner nötig.

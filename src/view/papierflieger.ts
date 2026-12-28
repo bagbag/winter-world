@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.ts';
-import { AUSGUCK, FENSTER, TRITT } from '../folge/flieger.ts';
+import { AUSGUCK, FENSTER, LATERNE, TRITT } from '../folge/flieger.ts';
 import { buehne, filmlicht, lage, requisiten } from '../folge/flug.ts';
 import { flieger } from '../regions/buecherkuppen/bibliothek/flieger.ts';
-import { C, buch } from '../regions/buecherkuppen/bibliothek/kit.ts';
+import { C, buch, falten } from '../regions/buecherkuppen/bibliothek/kit.ts';
 import { STAND } from '../regions/buecherkuppen/bibliothek/masse.ts';
+import type { V3 } from '../regions/model.ts';
 import type { World } from '../sim/world.ts';
+import { BLATTRAND } from './folk/acts.ts';
+import { lampion } from './folk/items.ts';
+import { NECK } from './folk/skeleton.ts';
+import { outfitOf } from './folk/outfit.ts';
+import { shapeOf } from './folk/wardrobe.ts';
 import type { FolkView } from './folk/folk.ts';
 import { BLATT, FINGER, STRICHE, kinderzeichnung, malhand } from './kinderzeichnung.ts';
 import type { Lamp } from './lightmap.ts';
@@ -16,6 +22,7 @@ import { Props } from './props.ts';
 const SITZ = new THREE.Matrix4().compose(new THREE.Vector3(-0.02, 1.278, -0.01), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.12, -0.08, 'YXZ')), new THREE.Vector3(1, 1, 1));
 const P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), P2 = new THREE.Vector3(), Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3();
 
+const FALZ = 'Fliegerkind Falz';
 /** Das Malbrett liegt auf zwei Büchern über dem Falttisch: Höhe der Platte über dem Fuß der Rampe */
 const { fliegerrampe: R } = STAND, BRETT = 1.3, BRETTFUSS = 0.98;
 const TISCH = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z).multiply(new THREE.Matrix4().makeTranslation(-2.7, BRETT, -1.53));
@@ -23,6 +30,9 @@ const TISCH = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z)
 const SIMS = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(FENSTER.x, FENSTER.y, FENSTER.z);
 /** Falz steht auf einem Buch, sonst verdeckt das Seil das Gesicht. */
 const STUFE = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z).multiply(new THREE.Matrix4().makeTranslation(AUSGUCK[0], 0.3, AUSGUCK[1])).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+/** Zu Falz' Rechten, in Reichweite */
+const NEBENAN = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z).multiply(new THREE.Matrix4().makeTranslation(LATERNE[0], 0.3, LATERNE[1]));
+const KIND = shapeOf(outfitOf(FALZ)).head;
 /** Je Finger: Beginn und Dauer des Strichs in Sekunden, dazwischen setzt Falz ab und schaut */
 const ZUG: readonly (readonly [von: number, sek: number])[] = [[0.9, 0.8], [2.6, 0.9], [4.6, 1.3]];
 
@@ -32,8 +42,18 @@ export class Papierflieger {
     brief: (g) => flieger(g, 'brief', 1, 0xfff0cf, 0xd2483c, { glow: 0.2, snow: 0 }),
     warm: (g) => flieger(g, 'brief', 1, 0xdfb57c, 0xc8452a, { glow: 0.2, snow: 0 }),
     bild: kinderzeichnung,
-    bogen: (g) => void g.box(0.42, 0.46, 0.012, -0.05, -0.17, 0.52, 0x2f5b8d, { snow: 0 }).box(0.36, 0.012, 0.014, -0.05, 0.17, 0.52, 0xdfe6ee, { snow: 0 }),
-    tritt: (g) => buch(g, 1.15, TRITT, 0.46, 0, 0, 0, C.deckel, { snow: 0.1 }),
+    // Einmal längs und einmal quer gefaltet gewesen: Die Knicke stehen noch ein wenig vor.
+    bogen: (g) => {
+      const w = BLATTRAND + 0.03, h = 0.24, p = (x: number, y: number): V3 => [x * w, y * h, 0.03 + 0.045 * (1 - Math.abs(x)) + 0.02 * (1 - Math.abs(y))];
+      for (const x of [-1, 1]) for (const y of [-1, 1]) falten(g, [[p(0, 0), p(x, 0), p(x, y)], [p(0, 0), p(x, y), p(0, y)]], x * y > 0 ? 0xfff6e2 : 0xe9dcc2, { glow: 0.3 });
+    },
+    laterne: (g) => {
+      for (const [i, farbe] of [C.heft, C.lineal, C.leseglas].entries()) buch(g, 0.24, 0.11, 0.2, 0, i * 0.11, 0, farbe, { snow: 0 });
+      g.at(0, 0.4, 0, 0, () => lampion(g, 0), 0.72);
+    },
+    // Dunkles Glas vor der Stirnlampe, am größeren Kopf eines Kindes
+    aus: (g) => void g.ball(0.05, 0, NECK + (1.131 - NECK) * KIND, 0.213 * KIND, 0x59636b, { sz: 0.55, snow: 0 }, 10),
+    tritt: (g) => buch(g, 1.4, TRITT, 0.46, -0.12, 0, 0, C.deckel, { snow: 0.1 }),
     brett: (g) => {
       g.box(BLATT.w + 0.2, 0.03, BLATT.h + 0.16, 0, -0.036, 0, C.holzHell, { snow: 0, stuff: 'holz' });
       for (const s of [-1, 1]) buch(g, 0.3, BRETT - BRETTFUSS - 0.036, BLATT.h * 0.9, s * 0.52, BRETTFUSS - BRETT, 0, s < 0 ? C.deckel : C.heft, { snow: 0 });
@@ -78,13 +98,17 @@ export class Papierflieger {
     if (q.tritt) this.props.put('tritt', STUFE);
     if (q.bild) this.blatt(w, figuren);
     const falz = w.people.list.find((p) => p.pose === 'blinkt');
-    if (falz && figuren.hände(falz, true, M)) this.props.put('bogen', M);
+    if (falz && figuren.hände(falz, false, M)) this.props.put('bogen', M);
+    if (q.steht) this.props.put('laterne', N.makeTranslation(0, TRITT, 0).premultiply(NEBENAN));
+    const stirn = q.aus && w.people.list.find((p) => p.name === FALZ);
+    if (stirn && figuren.kopf(stirn, M)) this.props.put('aus', M);
     this.props.end();
   }
-  /** Quast hält es sich vors Gesicht oder an die Jacke; die Zeichnung zeigt zu ihm. */
+  /** Quast schaut es an, dann zeigt die Zeichnung zu ihm. Hält er es an die Jacke, zeigt sie zu uns. */
   private blatt(w: World, figuren: FolkView): void {
     const p = w.people.list.find((q) => q.pose === 'blatt' || q.pose === 'drückt');
     if (!p || !figuren.hände(p, false, M)) return;
+    if (p.pose === 'drückt') return this.props.put('bild', M.multiply(N.makeTranslation(0, 0, 0.03)).multiply(N.makeRotationX(Math.PI / 2 - 0.12)).multiply(N.makeScale(0.5, 1, 0.5)));
     // Je näher die Hände an der Jacke sind, desto steiler steht es.
     const fern = clamp((P.setFromMatrixPosition(M).distanceTo(P2.set(p.x, P.y, p.z)) / p.size - 0.24) / 0.12);
     M.multiply(N.makeTranslation(0, 0.09 * fern, 0.02 - 0.1 * (1 - fern))).multiply(N.makeRotationX(-Math.PI / 2 + 0.7 * fern)).multiply(N.makeRotationY(Math.PI)).multiply(N.makeScale(0.5, 1, 0.5));

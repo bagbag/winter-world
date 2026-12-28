@@ -41,6 +41,8 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'zielt' | 'lehnt'
   // schaut hinunter, hoch und wieder hinunter; hält ein Blatt vor sich; drückt es an die Jacke; zieht höflich die Mütze (`hutab`); deckt eine Laterne dreimal zu
   | 'findet' | 'blatt' | 'drückt' | 'grüßt' | 'blinkt'
+  // zeigt mit ausgestrecktem Arm auf etwas vor sich; reißt Mund und Augen auf und hebt dann ratlos die Hände
+  | 'zeigt' | 'verdutzt'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'

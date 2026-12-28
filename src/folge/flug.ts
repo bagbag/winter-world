@@ -104,6 +104,6 @@ export function lage(w: World): Lage | null {
 /** Wo die Folge hoch über dem Gelände spielt: Laternen leuchten sonst nur, was knapp über dem Boden steht. */
 export const buehne = perWorld('folge/buehne', () => ({ x: 0, z: 0, r: 0, y: 0 }));
 /** Requisiten der Folge. `blatt`: die Zeichnung auf dem Malbrett, seit wann daran gemalt wird. `sims`: der Fensterkasten, auf den sich Komma lehnt */
-export const requisiten = perWorld('folge/papierflieger', () => ({ blatt: null as number | null, sims: false, /** Abendlicht auf dem Papier */ warm: false, /** Quast hat ihn aufgefaltet. */ bild: false, /** Buch als Tritt am Geländer */ tritt: false }));
+export const requisiten = perWorld('folge/papierflieger', () => ({ blatt: null as number | null, sims: false, /** Abendlicht auf dem Papier */ warm: false, /** Quast hat ihn aufgefaltet. */ bild: false, /** Buch als Tritt am Geländer */ tritt: false, /** Falz' Laterne steht daneben auf Büchern. */ steht: false, /** Falz' Stirnlampe ist aus. */ aus: false }));
 /** Eine Lampe nur für den Film, `farbe` wie 0xffa040; null: keine. Ihr Licht fällt auf Boden und Figuren wie das jeder Laterne. */
 export const filmlicht = perWorld('folge/filmlicht', () => ({ ist: null as { readonly x: number; readonly z: number; readonly r: number; readonly farbe: number; readonly power: number } | null }));

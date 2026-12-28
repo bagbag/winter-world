@@ -26,7 +26,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 1: Das Bild / The Picture (Bild: Kinderzeichnung)
 
-*Filmwelt: 16,7 Uhr, leichter Wind, es dämmert. Falz sitzt am Falttisch auf der Fliegerrampe, das Bild ist fast fertig. Komma ist daheim am Fenster (um diese Zeit sonst in der Bibliothek).* **Dauer 31 s.**
+*Filmwelt: 16,7 Uhr, leichter Wind, es dämmert. Falz sitzt am Falttisch auf der Fliegerrampe, das Bild ist fast fertig. Komma ist daheim am Fenster (um diese Zeit sonst in der Bibliothek).* **Dauer 34 s.**
 
 **1.1 Zwei** · 8 s
 - **Bild:** Eine Kinderzeichnung: zwei Figuren, die sich an der Hand halten. Ein Stift malt den letzten Finger.
@@ -37,27 +37,27 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Dart is drawing a picture. Two people, holding hands.
 
 **1.2 Für Komma** · 8 s
-- **Bild:** Im Haus gegenüber lehnt Komma im hellen Fenster und schaut hinaus.
+- **Bild:** Falz steht am Rand der Rampe und zeigt hinunter auf das Haus gegenüber. Schnitt (1.2a): Dort lehnt Komma im hellen Fenster und schaut hinaus.
 - **Freude:** Das Ziel ist ein Freund.
-- **Kamera:** Nah vor dem Fenster, Kommas Gesicht groß. **Ton:** Wind in den Seiten, drinnen klirrt eine Tasse.
+- **Kamera:** 1.2 über Falz' Schulter, Falz und Kommas Haus zusammen im Bild. 1.2a nah vor dem Fenster, Kommas Gesicht groß. **Ton:** Wind in den Seiten, drinnen klirrt eine Tasse.
 - **Auslöser:** Davor Blende. Der Ablauf hat Komma ans Fenster gestellt. **Ersatz:** Keiner nötig.
 - **Achtung:** Die Fenster sind leuchtende Flächen ohne Zimmer dahinter. Komma lehnt darum davor auf dem Sims.
 - **DE:** Das ist für Komma, im Haus da drüben.
 - **EN:** It’s for Comma, in the house over there.
 
-**1.3 Und los!** · 8 s
-- **Bild:** Falz legt den Flieger auf die Rampe, kneift beide Augen zu und zieht am Hebel. Zisch! Die Rampe zeigt deutlich in die falsche Richtung.
+**1.3 Und los!** · 7 s
+- **Bild:** Falz legt den Flieger auf die Rampe, kneift angestrengt beide Augen zu und zieht am Hebel. Zisch! Schnitt (1.3a): Der Flieger saust die Rampe hinauf und davon. Die Rampe zeigt deutlich in die falsche Richtung.
 - **Freude:** So zielt man doch nicht!
-- **Kamera:** Seitlich, nah auf Falz und Flieger. **Ton:** Papier, Klick, Zisch.
+- **Kamera:** 1.3 von vorn: Falz' Gesicht, der Hebel, daneben frei der Flieger. 1.3a hinter Falz, die Rampe entlang. **Ton:** Papier, Klick, Zisch.
 - **Auslöser:** Davor Blende. Falz löst aus. **Ersatz:** Den Start noch einmal auslösen.
 - **Achtung:** Die Rampe zeigt zur Stadt, nicht zu Kommas Haus. Das ist Absicht: Falz zielt schlecht.
 - **DE:** Falten, zielen … und los!
 - **EN:** Fold it, aim it … and off it goes!
 
-**1.4 Daneben** · 7 s
-- **Bild:** Der Flieger saust an Kommas Fenster vorbei. Kommas Kopf dreht sich mit, von links nach rechts.
+**1.4 Daneben** · 10 s
+- **Bild:** Der Flieger saust an Kommas Fenster vorbei. Kommas Kopf dreht sich mit, von links nach rechts, der Mund steht offen. Schnitt (1.4a): Falz, ganz verdutzt. Oh! Dann gehen ratlos die Hände hoch.
 - **Freude:** Haha, daneben!
-- **Kamera:** Nah vor dem Fenster, wie 1.2. Fest. **Ton:** Wusch. Eine kleine Pause.
+- **Kamera:** Nah vor dem Fenster, wie 1.2a. Fest. Der Text kommt erst mit dem Flieger. 1.4a nah auf Falz' Gesicht, ohne Text. **Ton:** Wusch. Eine kleine Pause.
 - **Auslöser:** Der Flieger macht einen Bogen am Haus vorbei, bevor ihn der Wind zur Stadt trägt. **Ersatz:** Nur der Flieger, derselbe Text.
 - **DE:** Huch! Daneben. Wo will der Flieger denn hin?
 - **EN:** Oops! Missed. Where’s that plane off to?
@@ -80,7 +80,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **2.2 Auf dem Hut** · 9 s
 - **Bild:** Herr Eilig rennt. Der Flieger landet auf seinem Hut, fährt ein Stück mit und fliegt weiter. Er merkt nichts.
 - **Freude:** Den kennen wir doch! Und jetzt rufen.
-- **Kamera:** Von vorn, nah auf Hut und Gesicht. **Ton:** Zwei Töne seiner Melodie. Nach dem Text eine Sekunde Platz.
+- **Kamera:** Von vorn, nah auf Hut und Gesicht, auch um die Ecke. Der Text kommt erst mit der Landung. **Ton:** Zwei Töne seiner Melodie. Nach dem Text eine Sekunde Platz.
 - **Auslöser:** Davor Blende. Station „Hut“. **Ersatz:** Auslassen, dann beginnt das Rufen mit 2.3.
 - **DE:** Hier? Auf dem Hut? Nein!
 - **EN:** Here? On a hat? No!
@@ -88,7 +88,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **2.3 Bitte einparken** · 9 s
 - **Bild:** Hafenmeister Poller weist den Flieger mit beiden Armen ein wie ein großes Schiff. Der fliegt vorbei.
 - **Freude:** Der meint es so ernst!
-- **Kamera:** Von vorn, Poller groß, der Flieger zieht über ihn weg. **Ton:** Eine Trillerpfeife, dann Wusch.
+- **Kamera:** Von vorn, Poller groß. Der Flieger kommt tief und langsam auf seine Arme zu und zieht knapp über die Mütze weg, erst dann kommt der Text. Sonst geht hier niemand. **Ton:** Eine Trillerpfeife, dann Wusch.
 - **Auslöser:** Davor Blende. Station „Kai“. **Ersatz:** Auslassen.
 - **DE:** Hier? Im Hafen? Nein!
 - **EN:** Here? In the harbour? No!
@@ -126,14 +126,14 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.3 Das Bild** · 9 s
 - **Bild:** Quast faltet auf und hält das Bild ins Licht. Zwei, die sich an der Hand halten. Er schaut es sehr lange an und drückt es dann an seine Jacke.
 - **Freude:** Still sein und mitfühlen.
-- **Kamera:** 3.3 über seine Schulter aufs Blatt, dann ein Schnitt (3.3a) über das Blatt hinweg auf sein Gesicht. **Ton:** Die Melodie, zum ersten Mal ganz.
+- **Kamera:** 3.3 über seine Schulter aufs Blatt, dann ein Schnitt (3.3a) nah auf ihn: Er hält sich das Bild vor die Jacke, zu uns gedreht, und lacht. **Ton:** Die Melodie, zum ersten Mal ganz.
 - **Auslöser:** Quast hält das Blatt. **Ersatz:** Quast hält den Flieger.
 - **Ohne Text.** Das Bild erzählt es allein.
 
-**3.4 Falsch herum** · 8 s
+**3.4 Falsch herum** · 9 s
 - **Bild:** Hinter der Kerze steht als Spiegel ein riesiger Teelöffel. Der dreht sich quietschend herum, und das Licht trifft Quast mitten ins Gesicht. Er hält es für ein Schiff und zieht höflich die Mütze.
-- **Freude:** Er grüßt sich selbst!
-- **Kamera:** 3.4 hinter Quast, der Löffel kommt herum und leuchtet uns entgegen. Schnitt (3.4a) nah auf Quast, wie er die Mütze zieht; hier steht der Text. Es wird hell bei ihm, nicht im ganzen Bild. **Ton:** Quietsch, dann ein feierlicher Pfeifton.
+- **Freude:** Er grüßt sein eigenes Licht!
+- **Kamera:** Ein Bild, nah auf Quast. Der Lichtfleck wandert über den Boden auf ihn zu. Er schaut ihm entgegen, kneift die Augen zu, hält die Hand davor und zieht dann die Mütze. Der Text kommt mit dem Licht. **Ton:** Quietsch, dann ein feierlicher Pfeifton.
 - **Auslöser:** Station „falsch herum“. **Ersatz:** Auslassen.
 - **DE:** Hoppla! Falsch herum, Quast!
 - **EN:** Oops! Wrong way round, Tassel!
@@ -153,24 +153,24 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **Einstieg:** Quast hat den Flieger gefunden. / Tassel has found the plane.
 
 **4.1 Weg?** · 8 s
-- **Bild:** Falz lehnt am Geländer und schaut in die Nacht. Das Gesicht im warmen Lampenlicht.
+- **Bild:** Falz lehnt am Geländer und schaut in die Nacht. Das Gesicht im warmen Lampenlicht, der Blick geht zum Turm. Die Stirnlampe ist aus.
 - **Freude:** Das Kind weiß schon mehr.
-- **Kamera:** Von vorn, nah. **Ton:** Nachtstille, die drei Töne als Frage.
+- **Kamera:** Schräg von vorn, nah. **Ton:** Nachtstille, die drei Töne als Frage.
 - **Auslöser:** Kapitelbeginn, Station „wartet“. **Ersatz:** Keiner nötig.
 - **DE:** Falz schaut in die Nacht. Ist der Flieger weg?
 - **EN:** Dart looks out into the night. Has the plane gone?
 
-**4.2 Da!** · 9 s
-- **Bild:** Durchs Fernrohr: der kleine rot-weiße Turm, ganz nah. Er blinkt dreimal.
+**4.2 Da!** · 10 s
+- **Bild:** Das Licht oben auf dem Turm, groß. Er blinkt dreimal.
 - **Freude:** Zuerst entdecken.
-- **Kamera:** Enger Blickwinkel von etwa 5 Grad, völlig ruhig. Dann ein Schnitt (4.2a) so nah, dass man Quast winken sieht. **Ton:** Drei Töne abwärts, die Antwort.
+- **Kamera:** Von der Rampe her auf die Flamme, etwas von oben und völlig ruhig: Dahinter ist nur Dunkel, kein Schwibbogen. Dann ein Schnitt (4.2a) nah auf Quast, der im hellen Licht lacht und winkt. **Ton:** Drei Töne abwärts, die Antwort.
 - **Auslöser:** Davor Blende. Der Turm blinkt. **Ersatz:** Ohne Fernrohrblick der Turm aus der Nähe.
 - **Achtung:** Er blinkt, weil der gedrehte Löffel die Flamme verdeckt.
 - **DE:** Da ist ein Licht! Blink, blink, blink.
 - **EN:** There’s a light! Blink, blink, blink.
 
 **4.3 Zurück** · 8 s
-- **Bild:** Falz hält einen Bogen Papier vor die Lampe und nimmt ihn weg, dreimal, und hüpft dabei.
+- **Bild:** Die Laterne steht auf Büchern. Falz hält mit beiden Händen ein helles, geknicktes Blatt davor und nimmt es weg, dreimal, und hüpft dabei. Die Stirnlampe geht erst jetzt an und blinkt mit.
 - **Freude:** Mitblinken.
 - **Kamera:** Wie 4.1, etwas weiter. **Ton:** Drei Töne aufwärts, jetzt fröhlich.
 - **Auslöser:** Schnitt. Falz blinkt. **Ersatz:** Keiner nötig. Stört der Schnitt, bekommt die Einstellung fest eine Blende.
@@ -180,7 +180,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.4 Komma** · 8 s
 - **Bild:** Eine zweite Lampe kommt ins Bild. Es ist Komma, ganz außer Atem.
 - **Freude:** Falz ist nicht mehr allein!
-- **Kamera:** Wie 4.3, Platz für zwei. **Ton:** Schnelle Schritte, ein zweites Pfeifen.
+- **Kamera:** Wie 4.3, Platz für zwei. Der Text kommt, wenn Komma da ist. **Ton:** Schnelle Schritte, ein zweites Pfeifen.
 - **Auslöser:** Station „Komma kommt“. **Ersatz:** Komma steht schon da.
 - **DE:** Wer kommt denn da? Komma! Mit einer Lampe.
 - **EN:** And who is this? It’s Comma! With a lamp.

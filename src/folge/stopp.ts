@@ -40,14 +40,14 @@ const LICHT = 'Licht! Nachtwache Funzel kommt! Er darf nichts merken.', STOPP = 
 /** Tanzzeiten, zu denen sie das Licht bemerken: Dann steht jeder am schiefsten und fast am Boden. */
 const STILL_1 = (TAU * 10.5 + 1.25) / SCHLAG, STILL_2 = (TAU * 15 + 1.25) / SCHLAG;
 /** Tanz, Licht und „Stopp!“ in einem einzigen Bild: Vorn die fünf, hinten die Tür. Beim „Stopp!“ steht auch die Kamera still. */
-const TANZBILD = blick([[-69.95, E + 1.95, 75.8], [-75, E + 0.5, 72.65]], undefined, [[-70.75, E + 1.7, 75.2], [-74.6, E + 0.12, 72.8]]);
+const TANZBILD = blick([[-69.95, E + 1.95, 75.8], [-75, E + 0.5, 72.65]], undefined, [[-70.75, E + 1.7, 75.2], [-74.6, E + 0.6, 72.72]]);
 const nochWach: Kapitel = {
   id: '1', titel: 'Noch wach', bild: 'teddy', einstieg: null, lage: nacht(22.8), vorlauf: 20,
   aufstellung: (w) => w.workshop.führeWache(WACHE_1),
   einstellungen: [
     { id: '1.1', dauer: 8, blick: blick([[-95.2, G + 1.9, 73.2], [-95, G + 1.8, 66]], [[-91.4, G + 2.1, 77.4], [-91.4, G + 2.2, 66]], [[-95.6, G + 1.9, 74.4], [-95.6, G + 1.8, 66]], [[-91, G + 2, 76.6], [-91, G + 2, 66]]), text: 'Es ist Nacht. Alle Wichtel schlafen. Alle?' },
     { id: '1.2', dauer: 9, davor: 'blende', beginn: (w) => w.workshop.spiel.start('wach'), blick: blick([[-77.95, E + 2.85, 68], [-78.15, E + 2.68, 65.6]]), figur: teddy, text: 'Der Teddy ist noch wach. Sein Regal ist so hart!' },
-    { id: '1.3', dauer: 7.6, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('unten'); w.workshop.spiel.stoppBei = STILL_1; }, blick: blick([[-74, E + 0.6, 75.9], [-74, E + 0.4, 73.3]], [[-74, E + 0.9, 78], [-74, E + 0.45, 73.3]], [[-71.05, E + 1.45, 75.1], [-74.6, E + 0.15, 73]], [[-70.75, E + 1.7, 75.2], [-74.6, E + 0.12, 72.8]]), figur: teddy, text: 'Plopp! Da sind auch die anderen. Jetzt wird getanzt!' },
+    { id: '1.3', dauer: 7.6, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('unten'); w.workshop.spiel.stoppBei = STILL_1; }, blick: blick([[-74, E + 0.6, 75.9], [-74, E + 0.4, 73.3]], [[-74, E + 0.9, 78], [-74, E + 0.45, 73.3]], [[-71.05, E + 1.45, 75.1], [-74.6, E + 0.15, 73]], [[-70.75, E + 1.7, 75.2], [-74.6, E + 0.6, 72.72]]), figur: teddy, text: 'Plopp! Da sind auch die anderen. Jetzt wird getanzt!' },
     // Der Schein wächst hinter ihnen, während sie noch tanzen: Das Kind weiß es eher als sie. 1.5 hat denselben Blick, es gibt keinen Schnitt.
     { id: '1.4', dauer: 9, bis: (w) => w.workshop.spiel.starr >= 0, wenn: (w) => w.workshop.wache?.station === 'tür', frist: 6, ersatz: { text: LICHT }, blick: TANZBILD, figur: teddy, text: LICHT },
     { id: '1.5', dauer: 8, wenn: (w) => w.workshop.spiel.starr >= 0, frist: 4, ersatz: { text: STOPP }, blick: TANZBILD, figur: teddy, text: STOPP },
@@ -66,10 +66,10 @@ const WACHE_2: readonly Posten[] = [
   { name: 'hm', floor: 0, x: -73.1, z: 73.5, schaut: 0.35, pose: 'kratzt', bleibt: 1.7 },
   { name: 'rückt', floor: 0, x: -73.1, z: 73.5, schaut: 0.2, pose: 'rückt', bleibt: 0.9 },
   { name: 'nickt', floor: 0, x: -73.1, z: 73.5, schaut: 0.5, pose: 'nickt', bleibt: 1.3 },
-  { name: 'weg', floor: 0, x: -83, z: 72, schaut: -Math.PI / 2, tempo: 2.5 },
+  { name: 'weg', floor: 0, x: -87, z: 72, schaut: -Math.PI / 2, tempo: 2.5 },
 ];
 /** Der Turm und die Tür, durch die Funzel kommt; nach dem „Stopp!“ steht er daneben */
-const TURMBILD = blick([[-72.7, E + 1.45, 77], [-75.1, E + 0.72, 73]], undefined, [[-73.1, E + 1.4, 76], [-75.62, E + 0.58, 72.7]]);
+const TURMBILD = blick([[-72.7, E + 1.45, 77], [-75.1, E + 0.72, 73]], undefined, [[-74, E + 1.4, 76.8], [-75.75, E + 0.75, 72.8]]);
 /** Dicht vor allen fünf. Erst der ganze Turm, dann senkt sich der Blick mit ihm auf den Boden. */
 const PLUMPS = blick([[-71.3, E + 1.6, 75.85], [-74.65, E + 0.5, 73.2]], [[-71.3, E + 1.6, 75.85], [-74.5, E + 0.2, 73.2]],
   [[-72.15, E + 1.5, 75.3], [-74.98, E + 0.38, 73.3]], [[-71.95, E + 1.55, 75.38], [-74.7, E - 0.06, 73.2]], (u) => smooth(0.2, 0.45, u));
@@ -144,8 +144,8 @@ const pst: Kapitel = {
   ablauf: (w, t) => {
     const { workshop } = w, { wache, nachtwache, spiel } = workshop;
     if (t > 2.3 && wache?.station === 'flur') workshop.losWache('küche');
-    // Eingenickt, dann reißt ihm der Schein die Augen auf. Zuletzt fallen sie ganz langsam zu.
-    spiel.augen = müde.has(w) ? smooth(3.5, 8, seit(müde, w)) : 1 - smooth(-85.5, -84.8, nachtwache.x);
+    // Eingenickt, dann reißt ihm der Schein die Augen auf. Zuletzt werden sie erst schwer, dann fallen sie zu: lange halb zu wirkt er streng.
+    spiel.augen = müde.has(w) ? 0.08 * smooth(3.5, 4.5, seit(müde, w)) + 0.92 * smooth(6.8, 8, seit(müde, w)) : 1 - smooth(-85.5, -84.8, nachtwache.x);
     workshop.laterne = 1 - smooth(1, 6.5, seit(klein, w));
   },
 };

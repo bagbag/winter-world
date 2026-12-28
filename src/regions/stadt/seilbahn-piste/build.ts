@@ -57,7 +57,7 @@ export const scene: Scene = {
           const ry = cabinAt(w, i, p), gast = besetzt(w, i);
           o.position.copy(p);
           o.rotation.set(0, ry, gast ? 0 : Math.sin(w.time * 0.9 + i) * 0.02 * strom);
-          gaeste.seat(w.people.cableway.cabins[i]!.riders, p, ry, strom < 0.5, gast);
+          gaeste.seat(w.people.cableway.cabins[i]!.riders, p, ry, strom < 0.5, gast, w.time);
           winkt ||= Math.hypot(p.x - TAL.x, p.z - TAL.z - 1.5) < 2;
         });
         tal.pose(lauf);

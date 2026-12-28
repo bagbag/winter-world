@@ -28,7 +28,15 @@ export function livelier(f: Folk, [x, z, ry]: Seat, eye: { readonly x: number; r
 
 type At = { readonly x: number; readonly z: number; /** null: sitzt */ readonly ry: number | null };
 /** Ein namenloser Fahrgast, der am Halt durch die Tür kommt und geht */
-export type Commuter = { readonly figure: Folk; readonly seat: Seat; here: boolean; turn: number; /** Ist sein Platz noch belegt? */ sits: boolean; /** lane: so weit neben der Mitte geht man durch den Gang. null, wenn er draußen ist */ walk(dt: number, doors: readonly (readonly [x: number, z: number])[], lane: number): At | null };
+export type Commuter = { readonly figure: Folk; readonly seat: Seat; here: boolean; turn: number; /** Ist sein Platz noch belegt? */ sits: boolean; /** lane: so weit neben der Mitte geht man durch den Gang. null, wenn er draußen ist. Führt der Weg zu dicht an `eye` vorbei, nimmt man die andere Tür oder ist auf einmal da. */ walk(dt: number, doors: readonly XZ[], lane: number, eye: { readonly x: number; readonly z: number }): At | null };
+type XZ = readonly [x: number, z: number];
+/** Kürzester Abstand von `eye` zur Strecke von a nach b */
+const abstand = (eye: { readonly x: number; readonly z: number }, a: XZ, b: XZ): number => {
+  const dx = b[0] - a[0], dz = b[1] - a[1], k = clamp(((eye.x - a[0]) * dx + (eye.z - a[1]) * dz) / (dx * dx + dz * dz || 1));
+  return Math.hypot(a[0] + dx * k - eye.x, a[1] + dz * k - eye.z);
+};
+/** So nah kommt dem Betrachter niemand: Sonst füllte ein Kopf das halbe Bild. Gemessen von seinen Augen zur Mitte der Figur. */
+export const ARMLÄNGE = 0.58;
 /** Schritttempo im Gang und Abstand zwischen zweien, die denselben Weg haben */
 const PACE = 0.95, GAP = 0.55, FADE = 0.45;
 export function commute(kind: number, key: string, seat: Seat, seated: boolean): Commuter {
@@ -38,11 +46,12 @@ export function commute(kind: number, key: string, seat: Seat, seated: boolean):
   let way = seated ? Infinity : NaN;
   return {
     figure, seat, here: true, turn: ry, sits: seated,
-    walk(dt, doors, aisle) {
+    walk(dt, doors, aisle, eye) {
       if (this.here && way === Infinity) return { x: sx, z: sz, ry: null };
-      const [dx, dz] = doors.reduce((a, b) => (Math.hypot(b[0] - sx, b[1] - sz) < Math.hypot(a[0] - sx, a[1] - sz) ? b : a));
-      // Aus der Bank heraus, den Gang entlang, zur Tür. Links und rechts gehen nacheinander, sonst stießen sie im Gang zusammen.
-      const points = [[dx, dz], [aisle, dz], [aisle, sz], [sx, sz]] as const, legs = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1])), all = legs.reduce((a, b) => a + b), turn = (sx > 0 ? 1 : 0) * GAP;
+      // Aus der Bank heraus, den Gang entlang, zur nächsten Tür, zu der man nicht am Betrachter vorbeimuss.
+      const ways = doors.map((d): readonly XZ[] => [d, [aisle, d[1]], [aisle, sz], [sx, sz]]).filter((q) => q.slice(1).every((b, i) => abstand(eye, q[i]!, b) >= ARMLÄNGE)), far = (q: readonly XZ[]) => Math.hypot(q[0]![0] - sx, q[0]![1] - sz);
+      // Links und rechts gehen nacheinander, sonst stießen sie im Gang zusammen. Ohne freien Weg blendet man an seinem Platz ein und aus.
+      const points = ways.length ? ways.reduce((a, b) => (far(b) < far(a) ? b : a)) : null, dz = points ? points[0]![1] : sz, legs = points ? points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1])) : [FADE], all = legs.reduce((a, b) => a + b), turn = (sx > 0 ? 1 : 0) * GAP;
       if (way === Infinity) way = all + turn + Math.abs(dz - sz) * 0.35;
       // Erst aussteigen lassen
       else if (Number.isNaN(way)) way = -3.4 - turn - Math.abs(dz - sz) * 0.2;
@@ -56,6 +65,10 @@ export function commute(kind: number, key: string, seat: Seat, seated: boolean):
       }
       if (!this.here && way <= 0) return null;
       if (way > all) return { x: sx, z: sz, ry: null };
+      if (!points) {
+        figure.alpha = clamp(way / FADE);
+        return { x: sx, z: sz, ry: null };
+      }
       figure.pose = way < 0 ? 'steh' : 'geh';
       figure.hold = '';
       delete figure.gaze;

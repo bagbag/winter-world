@@ -10,8 +10,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Folge 1 „Die Nacht, in der der Zug wartete“: gebaut und geprüft. Offen: Den Ton hat noch niemand gehört.
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
 - Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
-- Folgen 2 „Hatschi!“, 4 „Der Papierflieger“ und 5 „Stopp!“ sind samt Ton gebaut und geprüft, sie werden nachgebessert. Danach Nachprüfung der Änderungen und in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
-- Folge 3 „Der Hügel macht Mäh“: gebaut, samt Ton, in der unabhängigen Prüfung. Den Ton hat noch niemand gehört.
+- Folge 5 „Stopp!“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
+- Folgen 2 „Hatschi!“ und 4 „Der Papierflieger“: nachgebessert, die Änderungen werden nachgeprüft. Danach in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
+- Folge 3 „Der Hügel macht Mäh“: geprüft, wird nachgebessert. Den Ton hat noch niemand gehört.
 
 **Mitmachen**
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.

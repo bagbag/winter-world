@@ -22,13 +22,17 @@ const book = (g: Geo, y: number, z: number, cover: number, w = 0.17, h = 0.23) =
   }
 };
 
+/** Leib der Laterne: Papier, Deckel, Boden und Sterne, um die Höhe 0,075 herum. `z`: Abstand von der Hand */
+export const lampion = (g: Geo, z: number): void => {
+  g.add(loft([[-0.105, 0.045], [-0.07, 0.1], [0, 0.128], [0.07, 0.1], [0.105, 0.045]], 12), 0, 0.075, z, 1, 1, 1, 0xffa53c, { glow: -2.5 });
+  for (const y of [-0.045, 0.168]) g.cyl(0.05, 0.05, 0.022, 0, y, z, 0x3a2a1c, {}, 9);
+  for (let i = 0; i < 6; i++) g.add(starGeo(), Math.sin(i * 1.047) * 0.128, 0.075, z + Math.cos(i * 1.047) * 0.128, 0.026, 0.026, 0.026, 0xfff0b0, { ry: i * 1.047, glow: -3.2 });
+};
 export const ITEMS: Readonly<Record<string, Item>> = {
   laterne: R((g) => {
     g.beam([0, -0.04, -0.05], [0, 0.27, 0.36], 0.0125, DARK);
     g.beam([0, 0.27, 0.36], [0, 0.19, 0.362], 0.004, 0x3a2a1c);
-    g.add(loft([[-0.105, 0.045], [-0.07, 0.1], [0, 0.128], [0.07, 0.1], [0.105, 0.045]], 12), 0, 0.075, 0.362, 1, 1, 1, 0xffa53c, { glow: -2.5 });
-    for (const y of [-0.045, 0.168]) g.cyl(0.05, 0.05, 0.022, 0, y, 0.362, 0x3a2a1c, {}, 9);
-    for (let i = 0; i < 6; i++) g.add(starGeo(), Math.sin(i * 1.047) * 0.128, 0.075, 0.362 + Math.cos(i * 1.047) * 0.128, 0.026, 0.026, 0.026, 0xfff0b0, { ry: i * 1.047, glow: -3.2 });
+    lampion(g, 0.362);
   }, true),
   becher: R((g) => g.at(0, -0.055, 0.035, -HALF, () => mug(g))),
   glas: R((g) => {

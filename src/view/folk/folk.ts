@@ -7,7 +7,7 @@ import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { WAVES, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { WAVES, ZIEHT, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
@@ -495,7 +495,7 @@ export class FolkView {
   private doff(t: Track, off: boolean): void {
     const head = t.inst * STRIDE + B.head * 12, to = t.inst * STRIDE + B.tip * 12, s = t.since;
     this.data.copyWithin(to, head, head + 12);
-    const k = !off ? 0 : t.act === 'nachwink' ? smooth(0.12, 0.45, s) : t.act === 'seufz' ? 1 - smooth(4.6, 5.1, s) : t.act === 'grüßt' ? smooth(0.45, 0.75, s) * (1 - smooth(3.5, 3.9, s)) : 0;
+    const k = !off ? 0 : t.act === 'nachwink' ? smooth(0.12, 0.45, s) : t.act === 'seufz' ? 1 - smooth(4.6, 5.1, s) : t.act === 'grüßt' ? smooth(0.45, 0.75, s - ZIEHT) * (1 - smooth(3.5, 3.9, s - ZIEHT)) : 0;
     if (!k) return;
     const sad = t.act === 'seufz' ? 1 - smooth(4.2, 4.7, s) : t.act === 'nachwink' ? smooth(2.2, 3.8, s) : 0, f = t.build.head, m = lay(this.data, head);
     // Mitte und Krempe des Huts, wie er gebaut ist. Die Kuppel zeigt immer nach oben und etwas nach vorn: Beim Schwenken

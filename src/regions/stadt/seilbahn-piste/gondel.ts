@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
+import { livelier } from '../../../view/cabin/company.ts';
 import type { Folk } from '../../../view/folk/folk.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { WARE } from '../../model.ts';
 import { DRY } from '../bergdorf/kit.ts';
 import { B, loft, skier } from './kit.ts';
+import { AUGE } from './platz.ts';
 import { COLORS } from './seil.ts';
 
 /** Unter dem Seil: Boden (wie in sim/cableway.ts) und Dach. +z ist vorn, das Gehänge greift bei −x außen um die Rollen. */
@@ -55,6 +57,8 @@ export class Fahrgaeste {
   readonly figures: Folk[];
   private readonly by = new Map<number, Folk>();
   private aboard: Folk[] = [];
+  /** Wer neben dem Betrachter welchen Platz hat. Steigt jemand aus, rückt der andere nicht nach. */
+  private readonly platz = new Map<number, number>();
   constructor(w: World) {
     this.figures = w.people.list.filter((p) => p.kind !== 'fuchs').map((p) => {
       const f: Folk = { x: p.x, y: 0, z: p.z, heading: 0, phase: 0, size: p.size, coat: p.coat, hat: p.hat, pose: 'sitz', hold: '', carry: false, alpha: 0, name: p.name, kind: p.kind, elf: p.kind === 'elf' };
@@ -66,19 +70,24 @@ export class Fahrgaeste {
     for (const f of this.aboard) f.alpha = 0;
     this.aboard = [];
   }
-  /** Plätze der Gondel an `p` mit Fahrtrichtung `ry` besetzen; mit `gast` bleibt die vordere Bank für den Betrachter frei. */
-  seat(riders: readonly Person[], p: THREE.Vector3, ry: number, dark: boolean, gast: boolean): void {
+  /** Plätze der Gondel an `p` mit Fahrtrichtung `ry` besetzen; mit `gast` bleibt die vordere Bank für den Betrachter frei, und alle schauen auch einmal zu ihm herüber. */
+  seat(riders: readonly Person[], p: THREE.Vector3, ry: number, dark: boolean, gast: boolean, time: number): void {
+    if (gast) {
+      for (const id of this.platz.keys()) if (!riders.some((r) => r.id === id)) this.platz.delete(id);
+      for (const { id } of riders) if (!this.platz.has(id)) this.platz.set(id, [...this.platz.values()].includes(0) ? 1 : 0);
+    }
     riders.forEach((r, k) => {
       const f = this.by.get(r.id);
       if (!f) return;
-      const s = k && !gast ? 1 : -1, quer = gast ? (k ? -0.24 : 0.24) : 0;
+      const s = k && !gast ? 1 : -1, quer = gast ? (this.platz.get(r.id) ? -0.31 : 0.24) : 0;
       f.x = p.x + Math.sin(ry) * SITZ * s + Math.cos(ry) * quer;
       f.y = p.y + BODEN;
       f.z = p.z + Math.cos(ry) * SITZ * s - Math.sin(ry) * quer;
-      f.heading = ry + (s > 0 ? Math.PI : 0);
+      delete f.gaze;
+      f.heading = ry + (gast ? livelier(f, [quer, SITZ * s, 0], AUGE, time) : s > 0 ? Math.PI : 0);
       f.alpha = 1;
       // Steht die Bahn, werden die Brote ausgepackt.
-      f.hold = dark ? 'lebkuchen' : r.hold;
+      f.hold = dark ? 'lebkuchen' : r.hold || (gast ? 'becher' : '');
       this.aboard.push(f);
     });
   }

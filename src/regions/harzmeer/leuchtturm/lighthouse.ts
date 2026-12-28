@@ -234,8 +234,13 @@ const parts = [
     name: 'flamme', at: [0, 17.35, 0],
     base: (g) => {
       turn(g, [[0, 0], [0.26, 0.24], [0.36, 0.6], [0.28, 1.1], [0.12, 1.65], [0, 2.1]], 0, 0, 0, 0xffb64a, { seg: 16, soft: true, snow: 0, glow: -3.6 });
-      turn(g, [[0.79, -1.1], [0.83, -0.6], [0.86, -0.16], [0.7, 0]], 0, 0, 0, 0xffc98a, { seg: 20, soft: true, snow: 0, glow: -0.5 });
     },
+    detail: nothing,
+  },
+  {
+    // Warmes Wachs unter der Flamme. Eigenes Teil mit den Ecken der Kerze: Mit der Flamme gestreckt schnitte es bei jedem Flackern anders durch das Wachs.
+    name: 'wachsschein', at: [0, 17.35, 0],
+    base: (g) => turn(g, [[0.785, -1.1], [0.79, -0.45], [0.83, -0.17], [0.71, -0.03]], 0, 0, 0, 0xffc98a, { seg: 24, soft: true, snow: 0, glow: -0.5 }),
     detail: nothing,
   },
   {
@@ -267,7 +272,7 @@ export const lighthouse = moving<LighthouseState>({
   name: 'Leuchtturm Docht', area: area(-5.1, 5.1, -5.1, 5.1, 19.9),
   base, detail, parts,
   pose: ({ turn: ry, lit, flicker, basket }) => ({
-    spiegel: { ry }, schein: { show: lit }, bodenschein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
+    spiegel: { ry }, schein: { show: lit }, bodenschein: { show: lit }, wachsschein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
     korb: { y: BASKET.way * basket }, korbseil: { sy: HOIST[1] - BASKET.low - BASKET.way * basket - 0.86 },
   }),
   windows: [
