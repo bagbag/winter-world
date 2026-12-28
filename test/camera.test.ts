@@ -181,6 +181,20 @@ test('Marktbude: das offene Vordach verdeckt die Verkäuferin von vorn oben, dur
   assert.equal(from(1.37, 0.4, 15), true);
 });
 
+test('Durchblick: eine halb verdeckte Figur genügt, eine fast freie nicht', () => {
+  // Die Wand deckt von unten: einmal bis knapp unter die Mitte, einmal nur die Füße
+  for (const [top, open] of [[0.85, true], [0.4, false]] as const) {
+    const r = rigOf([{ kind: 'quader', x: 0, z: 1, ry: 0, w: 60, d: 0.2, y0: 0, y1: top + 0.4 }]);
+    r.follow(still(0, 0), 15, 'Ziel', false);
+    run(r, 5);
+    // Selbst zurückgedreht: Die Kamera behält den Winkel und weicht nicht aus.
+    r.turn(-r.shown.yaw, 0.42 - r.shown.pitch);
+    run(r, 4);
+    assert.equal(cover(r) >= 0.4, false, 'die Mitte ist frei');
+    assert.equal(r.peep.amount > 0.9, open, `Wand ${top}: ${r.peep.amount}`);
+  }
+});
+
 test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {
   const k = (key: string, code: string, shiftKey = false) => driveOf({ key, code, shiftKey });
   assert.deepEqual(k('+', 'BracketRight'), ['zoom', -1]);

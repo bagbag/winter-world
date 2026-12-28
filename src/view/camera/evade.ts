@@ -33,11 +33,10 @@ const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -
 const FINE = [1, 0.75, 1.3] as const;
 /** So viele aussichtsreiche Plätze werden auch für später geprüft */
 const KEEP = 300;
-/** Verdeckung eines Blicks: 0 frei … 1 ganz verdeckt, dazu bis 0,5 für Nahes, das ins Bild ragt */
-export function hidden(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
+/** Anteil des Ziels selbst, der verdeckt ist: 0 frei … 1 ganz. Die Mitte zählt 0,4, jede Ecke 0,15. */
+export function covered(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
   const px = x + sy * cp * dist, py = y + sp * dist, pz = z + cy * cp * dist;
-  if (s.crowded(px, py, pz, 0.45, 1)) return 1.5;
   // Rechts und oben im Bild
   const rx = cy, rz = -sy, ux = -sy * sp, uy = cp, uz = -cy * sp;
   // Wer an einer Wand lehnt, wird von ihr nicht verdeckt: Die letzten Handbreit zählen nicht.
@@ -47,7 +46,16 @@ export function hidden(s: Sight, x: number, y: number, z: number, yaw: number, p
     const q = a * f.wide, v = b * f.tall;
     if (!s.clear(px, py, pz, x + rx * q + ux * v, y + uy * v, z + rz * q + uz * v, f.not, end)) bad += 0.15;
   }
+  return bad;
+}
+/** Güte eines Blicks: `covered`, dazu bis 0,5 für Nahes, das ins Bild ragt; 1,5, wenn die Kamera irgendwo anstieße */
+export function hidden(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const px = x + sy * cp * dist, py = y + sp * dist, pz = z + cy * cp * dist;
+  if (s.crowded(px, py, pz, 0.45, 1)) return 1.5;
+  let bad = covered(s, x, y, z, yaw, pitch, dist, f);
   if (bad > 0.9) return bad;
+  const rx = cy, rz = -sy, ux = -sy * sp, uy = cp, uz = -cy * sp;
   const h = f.half * dist * 0.6, w = h * Math.min(f.aspect, 1.5);
   for (const [a, b] of EDGE) {
     const q = a * w, v = b * h;

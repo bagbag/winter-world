@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp } from '../../core/math.ts';
 import type { ZoomStage } from '../../contract.ts';
-import { Evader, hidden, type Aim, type Frame, type Limits } from './evade.ts';
+import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './evade.ts';
 import type { Sight, Solid } from './sight.ts';
 import type { Point, Subject } from './subjects.ts';
 import { facing, offWall, onWall, type ViewWall } from './walls.ts';
@@ -556,7 +556,9 @@ export class CameraRig {
       const v = this.shown;
       this.prepare(0);
       // Frei schaut man auch auf Dächer; nur beim Begleiten steht fest, was zu sehen sein soll.
-      const bad = this.subject && close && !this.dragging && hidden(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist)) >= 0.4;
+      const ask = (f: typeof hidden) => f(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist));
+      // Zwei verdeckte Ecken sind schon die halbe Figur, auch wenn ihre Mitte frei ist: So stehen die Verkäufer in den Buden.
+      const bad = this.subject && close && !this.dragging && (ask(covered) > 0.29 || ask(hidden) >= 0.4);
       this.blocked = bad ? this.blocked + 0.1 : 0;
     }
     if (this.blocked > 0.25) this.hold = 0.75;
