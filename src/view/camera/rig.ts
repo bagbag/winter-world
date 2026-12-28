@@ -92,6 +92,8 @@ export class CameraRig {
   private lift = 0;
   private rise = 0;
   private last = { x: 0, z: 0 };
+  /** Anteil des Wegs zum Blickziel, nach dem schon etwas im Weg steht; 1 heißt freie Sicht */
+  private davor = 1;
   /** Drehpunkt der gehaltenen Taste */
   private nabe: Fleck | null | undefined;
 
@@ -182,12 +184,24 @@ export class CameraRig {
     // Weit hinten am Horizont wäre der Schwung riesig, dort gilt die Bildmitte.
     return at && Math.hypot(at.x - c.x, at.z - c.z) < v.dist * 2 ? at : this.achse();
   }
-  private fleck(px: number, py: number): Fleck | null {
+  /** Das Vorderste unter dem Zeiger: Haus, Baum, Fahrzeug oder Boden */
+  fleck(px: number, py: number): Point | null {
     const hit = this.pick(px, py), c = this.cam.position;
     if (!hit) return null;
     this.prepare(0);
     const t = Math.min(1, this.set.sight.first(c.x, c.y, c.z, hit.x, hit.y, hit.z));
-    return { x: c.x + (hit.x - c.x) * t, z: c.z + (hit.z - c.z) * t };
+    return { x: c.x + (hit.x - c.x) * t, y: c.y + (hit.y - c.y) * t, z: c.z + (hit.z - c.z) * t };
+  }
+  /** Entfernung dessen, was die Bildmitte wirklich zeigt. Ein Turm davor zählt, ein Laternenmast oder ein vorbeifahrender Zug nicht. */
+  get schärfe(): number {
+    return this.shown.dist * (this.subject || this.flight || this.wall ? 1 : this.davor);
+  }
+  private miss(): void {
+    const S = this.set.sight, c = this.cam.position, v = this.shown, e = this.cam.matrixWorld.elements, k = v.dist * this.half * 0.24;
+    S.movers([]);
+    // Schräg verteilt trifft ein Mast oder eine Lichterkette höchstens zwei der fünf, und die mittlere zählt.
+    const t = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => Math.min(1, S.first(c.x, c.y, c.z, v.x + (e[0]! * a! + e[4]! * b!) * k, v.y + (e[1]! * a! + e[5]! * b!) * k, v.z + (e[2]! * a! + e[6]! * b!) * k)));
+    this.davor = Math.max(0.02, t.sort((a, b) => a - b)[2]!);
   }
   /** Was zu sehen ist, wird zum Wunsch. Danach weicht die Kamera von genau diesem Bild aus ab. */
   private tilt(p: number): number {
@@ -612,6 +626,7 @@ export class CameraRig {
     if (this.check <= 0) {
       this.check = 0.1;
       const v = this.shown;
+      this.miss();
       this.prepare(0);
       // Frei schaut man auch auf Dächer; nur beim Begleiten steht fest, was zu sehen sein soll.
       const ask = (f: typeof hidden) => f(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist));

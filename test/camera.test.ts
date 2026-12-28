@@ -254,3 +254,15 @@ test('Drehen: Die Stelle unter dem Finger bleibt liegen, auch auf einem Haus vor
   const mid = r.achse()!, c = r.cam.position;
   assert.ok(Math.hypot(mid.x - c.x, mid.z - c.z) < Math.hypot(r.shown.x - c.x, r.shown.z - c.z) - 1, 'ein Haus davor ist der Drehpunkt, nicht die Stelle dahinter');
 });
+
+test('Schärfe: liegt auf dem Turm in der Bildmitte, nicht auf dem Boden dahinter, und ein Mast zählt nicht', () => {
+  const at = (solid: Solid): CameraRig => {
+    const r = rigOf([solid]);
+    r.jump({ x: 0, z: -20, yaw: 0, pitch: 0.4, dist: 60 }, true);
+    run(r, 0.5);
+    return r;
+  };
+  const tower = at({ kind: 'quader', x: 0, z: 6, ry: 0, w: 9, d: 5, y0: 0, y1: 30 }), front = tower.cam.position.z - 8.5;
+  assert.ok(tower.schärfe < tower.shown.dist * 0.75 && Math.abs(tower.schärfe * Math.cos(0.4) - front) < 3, `${tower.schärfe}`);
+  assert.ok(at({ kind: 'quader', x: 0, z: 6, ry: 0, w: 0.3, d: 0.3, y0: 0, y1: 30 }).schärfe > 50, 'der Mast zieht die Schärfe nicht zu sich');
+});

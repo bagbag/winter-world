@@ -682,7 +682,7 @@ export class Session implements ViewPort {
   focusAt(x: number, y: number): void {
     const { target, at } = this.picker.pick(x, y, false);
     // Figuren stehen vor dem Boden, auf den der Zeiger trifft; Orte sind dafür zu ungenau.
-    const s = target.startsWith('person:') || target.startsWith('fahrzeug:') ? at : this.rig.pick(x, y);
+    const s = target.startsWith('person:') || target.startsWith('fahrzeug:') ? at : this.rig.fleck(x, y);
     if (s) this.focal = this.rig.cam.position.distanceTo(new THREE.Vector3(s.x, s.y, s.z));
     this.emit({ kind: 'scharf', x, y });
   }
@@ -774,7 +774,7 @@ export class Session implements ViewPort {
       // Wer mitten im Hinflug eingreift, löst die Begleitung; die Betriebsart zieht nach.
       if (this.follows() && !rig.following && !this.cabin()?.startsWith('ort:')) this.set({ kind: 'frei' });
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
-      focus = cam.position.distanceTo(look);
+      focus = rig.schärfe;
       aperture = 0.5 * smooth(70, 20, focus) * smooth(3, 7, Math.min(...this.port.atlas.places.map((p) => (p.scharf ? Math.hypot(p.at.x - look.x, p.at.z - look.z) : Infinity))));
       const cabin = this.cabin();
       if (cabin) {
