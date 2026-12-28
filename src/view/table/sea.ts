@@ -28,10 +28,9 @@ const UFER = /* glsl */ `
     return c;
   }
 `;
-/** Schollen: treiben am Tischrand nach Osten, dicht am Rand, lose davor. */
+/** Schollen: treiben am Tischrand nach Osten, dicht am Rand, lose davor. Wo sich zwei überdecken, scheint am Rand der oberen die untere durch, nicht das Wasser. */
 const SCHOLLEN = /* glsl */ `
-  float scholle(vec2 p, out float dicke){
-    float m = 0.0; dicke = 0.0;
+  void schollen(vec2 p, inout vec3 c, inout float fest){
     for (int i=0;i<2;i++) { float s = i == 0 ? 8.5 : 5.2; // Schräges Raster, je Lage anders gedreht: So stehen die Platten nie in Reihen.
       vec2 dreh = i == 0 ? vec2(0.857,0.515) : vec2(0.731,-0.682), lage = vec2(-uWelle*(i == 0 ? 0.012 : 0.022), 0.0) + float(i)*3.7, u = p/s + lage, q = vec2(dot(u,dreh), dot(u,vec2(-dreh.y,dreh.x))), z = floor(q), m0 = z+0.5; float r = h21(z+float(i)*11.0);
       vec2 mitte = (vec2(m0.x*dreh.x-m0.y*dreh.y, m0.x*dreh.y+m0.y*dreh.x) - lage)*s;
@@ -41,8 +40,7 @@ const SCHOLLEN = /* glsl */ `
       // Bruchkanten: aus drei schiefen Streifen geschnitten, die Ecken leicht rund
       float a = abs(dot(d,vec2(cos(w),sin(w)))), b = abs(dot(d,vec2(cos(w+1.1),sin(w+1.1))))*(0.85+0.3*h21(z+4.0)), k = abs(dot(d,vec2(cos(w+2.0),sin(w+2.0))))*(0.8+0.4*h21(z+6.0));
       float e = (R-pow(pow(a,8.0)+pow(b,8.0)+pow(k,8.0),0.125))*s;
-      if (e > 0.0) { m = 1.0; dicke = e; } }
-    return m;
+      if (e > 0.0) { float deckt = smoothstep(0.0,0.10,e); fest = max(fest, deckt); c = mix(c, mix(vec3(0.42,0.66,0.70), vec3(0.76,0.85,0.88), smoothstep(0.05,0.7,e)), deckt*0.94); } }
   }
 `;
 
@@ -72,8 +70,7 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
             hang += normalize(d+1e-4)*sin(r*3.4 - uWelle*3.0)*0.12*nah*seen(0.5, fern); float blasen = vnoise(p*4.5 - vec2(0.0, uWelle*1.4))*0.6 + vnoise(p*11.0 + uWelle*0.9)*0.4; schaum = max(schaum, (1.0-smoothstep(0.5, 3.4, r))*smoothstep(0.30, 0.75, blasen + 0.35*(1.0-smoothstep(0.4, 1.8, r)))*0.9); } }
         walLicht(p + hinein*0.9 + hang*2.0, c, hang);
         furchen(p, c, hang, schaum); kreise(p, hang, schaum);
-        if (p.y > 206.0 && groundAt(p) < ${(SEA.level - 0.9).toFixed(1)}) { float dicke, m = scholle(p, dicke);
-          if (m > 0.0) { fest = smoothstep(0.0,0.10,dicke); c = mix(c, mix(vec3(0.42,0.66,0.70), vec3(0.76,0.85,0.88), smoothstep(0.05,0.7,dicke)), fest*0.94); schaum *= 1.0-fest; } }
+        if (p.y > 206.0 && groundAt(p) < ${(SEA.level - 0.9).toFixed(1)}) { schollen(p, c, fest); schaum *= 1.0-fest; }
       }`,
   }));
   m.name = 'harzmeer';

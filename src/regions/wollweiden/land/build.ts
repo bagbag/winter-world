@@ -45,10 +45,11 @@ export const scene: Scene = {
     auge.position.set(-AUGE.x, AUGE.y, AUGE.z);
     auge.rotation.y = -AUGE.ry;
     auge.add(pupille, oberlid, unterlid);
-    // Das andere Auge bleibt zu. Wenn die Mütze darüberrutscht, sinkt es ein, sonst stäche das Lid durch die Maschen.
+    // Das andere Auge geht nur im Film auf. Wenn die Mütze darüberrutscht, sinkt es ein, sonst stäche das Lid durch die Maschen.
     const zu = new THREE.Group();
     zu.rotation.y = AUGE.ry;
-    zu.add(site.part(KOPF.oberlid), site.part(KOPF.unterlid));
+    const oben = site.part(KOPF.oberlid), unten = site.part(KOPF.unterlid), blank = site.part(KOPF.auge);
+    zu.add(oben, unten, blank);
     kiefer.position.set(...GELENK);
     mütze.add(bommel);
     kopf.add(auge, zu, kiefer, mütze);
@@ -64,6 +65,10 @@ export const scene: Scene = {
         oberlid.rotation.x = -m.auge * 1.42;
         unterlid.rotation.x = m.auge * 0.5 - m.lacht * 0.42;
         pupille.rotation.set(-blick.y * 0.5, blick.x * 0.45, 0);
+        oben.rotation.x = -m.zweites * 1.42;
+        unten.rotation.x = m.zweites * 0.5 - m.lacht * 0.42 * m.zweites;
+        blank.visible = m.zweites > 0;
+        blank.rotation.copy(pupille.rotation);
         rutscht(mütze, bommel, m.mütze);
         zu.position.set(AUGE.x, AUGE.y, AUGE.z - 0.62 * THREE.MathUtils.smoothstep(m.mütze, 0.08, 0.5));
         schütte.pose({ senk: zug?.state === 'hält' && w.ring.line.stopOf(zug)?.place === 'ort:masche' ? senkung(zug.timer) : 0 });

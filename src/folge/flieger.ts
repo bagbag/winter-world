@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import type { XZ } from '../core/path.ts';
 import { clamp, lerp, smooth } from '../core/math.ts';
 import { perWorld } from '../core/per-world.ts';
@@ -125,9 +126,21 @@ const zuKomma = (a: XZ, weit: number, quer: number, hoch: number, tief: number):
   l.set(p.x + ex * 10, p.y - tief * 10, p.z + ez * 10);
 };
 const VORNE: XZ = [3.2, 4.45];
-const drüben: Blick = { free: true, ap: 0.15, fov: [18, 25], frame: zuKomma(VORNE, 4.2, 0.45, 4.25, 0.65), hochkant: zuKomma(VORNE, 4.4, 0.3, 4.35, 0.65) };
-/** Hinter Falz: Der Flieger saust die Rampe hinauf und davon. */
-const davon: Blick = { free: true, ap: 0.15, fov: [42, 56], frame: vorDerRampe([-6.5, 2.05, 3.4], [0, 1.3, 2.75]) };
+const drüben: Blick = { free: true, ap: 0.15, fov: [20, 25], frame: zuKomma(VORNE, 4.2, 0.45, 4.25, 0.68), hochkant: zuKomma(VORNE, 4.4, 0.3, 4.35, 0.65) };
+/** Vor Falz und dem Hebel, über der Bahn: Der Flieger saust hinauf, und sobald er fliegt, fliegt der Blick ihm nach. */
+const davon: Blick = {
+  free: true, ap: 0.1, fov: [34, 50],
+  frame: (_, w, p, l) => {
+    const [x, z] = r(-3.4, 2.5), [a, b] = r(3.6, 2.5), f = lage(w), k = smooth(-0.1, 1.3, flug(w));
+    p.set(x, R.y + 2.1, z);
+    l.set(a, R.y + 1.2, b);
+    if (!f || !k) return;
+    const [ex, ez] = [(a - x) / 7, (b - z) / 7];
+    p.lerp(ZIEL.set(f.x - ex * 4, f.y + 0.9, f.z - ez * 4), k);
+    l.lerp(ZIEL.set(f.x, f.y, f.z), smooth(0, 0.7, flug(w)));
+  },
+};
+const ZIEL = new Vector3();
 const verdutzt: Blick = { free: true, ap: 0.5, fov: [30, 40], frame: vorDerRampe([-2.75, 1.25, 5.3], [-3.9, 0.98, 3.68]) };
 /** Seit wann 1.3 läuft */
 const uhr = perWorld('folge/flieger/uhr', () => ({ ziel: Infinity }));
@@ -166,7 +179,7 @@ const bild: Kapitel = {
     { id: '1.2', dauer: 4.6, davor: 'blende', beginn: (w) => (fensterlicht(w), (requisiten(w).blatt = null), w.regie.stelle(FALZ, 'zeigt')), blick: drüben, figur: figur(FALZ), text: 'Das ist für Komma, im Haus da drüben.' },
     { id: '1.2a', dauer: 3.6, blick: amFenster, figur: figur(KOMMA), text: 'Das ist für Komma, im Haus da drüben.' },
     { id: '1.3', dauer: 3.75, davor: 'blende', beginn: (w) => (rampenlicht(w), aufFalz(w), w.regie.stelle(FALZ, 'zielt'), void (uhr(w).ziel = w.time)), blick: amHebel, figur: figur(FALZ), text: 'Falten, zielen … und los!' },
-    { id: '1.3a', dauer: 3.3, blick: davon, figur: figur(FALZ), text: null },
+    { id: '1.3a', dauer: 3.3, blick: davon, text: null },
     {
       id: '1.4', dauer: 6, davor: 'blende', wenn: (w) => flug(w) >= VORBEI - 2.6, frist: 8, ersatz: { text: null },
       beginn: (w) => fensterlicht(w), blick: amFensterFest, textWenn: (w) => flug(w) >= VORBEI - 0.3, text: 'Huch! Daneben. Wo will der Flieger denn hin?',
@@ -226,11 +239,11 @@ const mitflug = (d: number, voraus: number): Blick['frame'] => (u, w, p, l) => {
 const überDemWald: Blick = { free: true, ap: 0.15, frame: mitflug(6.2, 2.2), hochkant: mitflug(9.5, 0.6) };
 /** Vor ihm her, Hut und Gesicht groß: erst den Gehsteig entlang, dann mit ihm um die Ecke. Zwischen beiden steht nie die Laterne (z 33,4). */
 const aufDemHut: Blick = {
-  free: true, ap: 0.5,
+  free: true, ap: 0.5, fov: [36, 46],
   frame: (_, w, p, l) => {
     const e = w.people.eilig, ecke = smooth(32.5, 35, e.z);
     p.set(e.x - lerp(3, 1.8, ecke), 1.42, Math.min(37.3, e.z + lerp(0.5, 2.5, ecke)));
-    l.set(e.x, 1.24, e.z);
+    l.set(e.x, 1.02, e.z);
   },
   // Weiter weg und dem Rennenden etwas voraus: So bleibt sein Gesicht auch um die Ecke im schmalen Bild.
   hochkant: (_, w, p, l) => {
@@ -378,7 +391,7 @@ const ganz: Kapitel = {
   einstellungen: [
     { id: '3.1', dauer: 9, blick: vomTurm([Q, 4.15, 1.32], [Q, QR, 0.92], [42, 56], [Q, 4.4, 1.35]), figur: figur(QUAST), text: 'Das ist Quast. Er winkt jeden Abend. Keiner winkt zurück.' },
     {
-      id: '3.2', dauer: 8, davor: 'blende', wenn: (w) => unterwegs(w, 'gelandet') >= 4.2, frist: 4, blick: vomTurm([Q - 1.04, 3.02, 1.35], [Q - 0.12, 2.68, 0.6], [44, 58]),
+      id: '3.2', dauer: 8, davor: 'blende', wenn: (w) => unterwegs(w, 'gelandet') >= 4.2, frist: 4, blick: vomTurm([Q - 1.25, 2.95, 1.7], [Q - 0.2, 2.68, 0.25], [52, 64], [Q - 1.04, 3.02, 1.4], [Q - 0.12, 2.68, 0.36]),
       figur: figur(QUAST), textWenn: (w) => w.regie.ist(FLIEGER, 'gelandet'), text: 'Hier? Bei Quast? Ja!',
     },
     {
@@ -386,7 +399,7 @@ const ganz: Kapitel = {
       blick: vomTurm([Q + 0.42, 2.75, 1.95], [Q + 0.02, 2.08, 0.78], [31, 60], [Q + 0.42, 2.95, 2], [Q - 0.01, 2.2, 0.8]), text: null,
     },
     {
-      id: '3.3a', dauer: 6, beginn: (w) => w.regie.stelle(QUAST, 'drückt'), blick: vomTurm([Q - 0.5, 1.5, 1.35], [Q, QR, 0.82], [44, 66]), figur: figur(QUAST), text: null,
+      id: '3.3a', dauer: 6, beginn: (w) => w.regie.stelle(QUAST, 'drückt'), blick: vomTurm([Q - 0.5, 1.4, 1.35], [Q, QR, 0.68], [52, 66], [Q - 0.5, 1.5, 1.35], [Q, QR, 0.82]), figur: figur(QUAST), text: null,
     },
     {
       id: '3.4', dauer: 8.6, davor: 'blende', beginn: (w) => {
@@ -406,7 +419,7 @@ const ganz: Kapitel = {
         w.regie.stelle(QUAST, 'blinkt');
         schiebt(w);
       },
-      blick: vomTurm([ZUM_MEER, 6.1, 2], [ZUM_MEER, 0, 2.5], [60, 66], [ZUM_MEER + 0.06, 6.9, 2.1]), figur: figur(QUAST), text: 'Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!',
+      blick: vomTurm([ZUM_MEER, 5.7, 2.6], [ZUM_MEER, 0, 2.26], [70, 66], [ZUM_MEER + 0.06, 6.9, 2.1], [ZUM_MEER, 0, 2.5]), figur: figur(QUAST), text: 'Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!',
     },
   ],
 };
@@ -427,7 +440,7 @@ const ZUR_RAMPE = Math.atan2(R.x - TOWER[0], R.z - TOWER[2]);
 /** Quasts Platz am Geländer, zur Rampe hin */
 const WINKT = ZUR_RAMPE;
 /** Von der Rampe her auf die Flamme, von etwas oben: Dahinter ist nur dunkles Wasser, kein anderes Licht. */
-const turm: Blick = { ...vomTurm([ZUR_RAMPE, 34, 13], [0, 0, 4], [14, 20]), ap: 0 };
+const turm: Blick = { ...vomTurm([ZUR_RAMPE, 34, 13], [0, 0, 1.75], [15.5, 20]), ap: 0 };
 /** Dieselbe Richtung, aber so nah, dass man Quast lachen sieht */
 const quast: Blick = vomTurm([ZUR_RAMPE + 0.08, 4.3, 1.5], [WINKT, 2.6, 0.92], [36, 50]);
 /** Falz' Ausguck am Geländer und die Höhe des Buchs, auf dem Falz steht */

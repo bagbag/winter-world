@@ -1,4 +1,4 @@
-import type { Eye } from '../cabin/types.ts';
+import type { Eye, Schein } from '../cabin/types.ts';
 import type { Folk } from '../folk/folk.ts';
 
 /** Was ein Erlebnis vom Bild braucht */
@@ -12,6 +12,8 @@ export type Bühne = {
   readonly rider: (id: number) => void;
   /** Wer in diesem Bild neben einem steht */
   readonly leute: (figuren: readonly Folk[]) => void;
+  /** Licht um den eigenen Platz in diesem Bild */
+  readonly schein: (s: Schein) => void;
   /** In diesem Bild steht man im Korb des Heißluftballons. */
   readonly ballon: () => void;
   /** Nummer des Zugs, dessen Lokführer in diesem Bild winkt */

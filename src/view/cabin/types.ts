@@ -1,3 +1,4 @@
+import type { Matrix4 } from 'three';
 import type { InteriorPlan } from '../../regions/contract.ts';
 import type { World } from '../../sim/world.ts';
 import type { Draw } from '../rolling/kit.ts';
@@ -32,6 +33,8 @@ export type Cabin = {
   /** Plätze, auf die man sich setzt, die besten zuerst */
   readonly best: readonly number[];
 };
+/** Raumlicht eines offenen Platzes, der keine `Cabin` hat: Kasten und Lampen, mittig in `frame`. Es erreicht nur, was im Kasten ist, die Aussicht bleibt dunkel. */
+export type Schein = { readonly plan: InteriorPlan; readonly frame: Matrix4 };
 export type Stop = { readonly name: string; readonly here: boolean; readonly near: boolean };
 /** Blick von einem Platz, je Bild neu aus der Welt gelesen. Liefert er null, ist die Fahrt vorbei, das heißt aussteigen. */
 export type Eye = { x: number; y: number; z: number; heading: number; pitch: number;

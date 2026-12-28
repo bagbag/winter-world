@@ -90,7 +90,7 @@ async function main(): Promise<void> {
   port.open();
   const view = new Session(canvas, shown, port, rig, film, plantTrees(), { seat: (train, out, sight) => stage.rolling.passenger(train, out, sight) ?? stage.rolling.eye(train, out), front: (train, out) => stage.rolling.eye(train, out), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside());
   eng.scene.add(view.hints.group);
-  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true) }));
+  Object.assign(places, plätze({ calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: () => void (stage.sky.mitflug = true) }));
   view.on((e) => e.kind === 'ansage' && sound.gong());
   port.on((e) => e.kind === 'geschehen' && e.on && e.what.mein === 'ruft' && sound.gong());
 

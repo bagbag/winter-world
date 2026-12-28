@@ -75,7 +75,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 2: Wer wohnt da? / Who Lives There? (Bild: Zelt aus Streifen)
 
-*Filmwelt: 15,1 Uhr, klar. Swantje ist unterwegs, die Katze hat schon halb Luft geholt, die Maus schläft in der Tischkante unter ihrem gestreiften Taschentuch.* **Dauer 46 s.**
+*Filmwelt: 15,1 Uhr, klar. Swantje ist unterwegs, die Katze hat schon halb Luft geholt, die Maus schläft in der Tischkante unter ihrem gestreiften Taschentuch.* **Dauer 45 s.**
 
 **Einstieg:** Die Katze hat Schnupfen. / The cat has the sniffles.
 
@@ -103,10 +103,10 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Oh, da wohnt jemand. Es ist die Maus!
 - **EN:** Oh, someone lives here. It’s the mouse!
 
-**2.3a Von dort kam es** · 4,4 s
+**2.3a Von dort kam es** · 3,2 s
 - **Bild:** Die Katze niest schon wieder, groß von vorn.
 - **Freude:** Man sieht, was die Maus sieht: Jemand braucht Hilfe.
-- **Kamera:** Harter Schnitt, wie 1.3. **Ton:** Einatmen, Nieser nach 1,9 s.
+- **Kamera:** Harter Schnitt, wie 1.3. **Ton:** Einatmen, Nieser nach 1,9 s. Schnitt, bevor sie wieder zufrieden schaut.
 - **Ohne Text.** Das Bild erzählt es allein.
 
 **2.4 Siehst du es?** · 8 s
@@ -157,7 +157,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.3 Noch nicht!** · 9 s
 - **Bild:** Alles zieht nach vorn: Swantjes Schal, die Wellen, das Tuch. Es reißt sich los und fliegt der Katze entgegen.
 - **Freude:** Verstehen: Die Katze saugt es an!
-- **Kamera:** Fliegt dicht hinter dem Tuch her, über die Brücke, auf die Katze zu, die immer größer wird. Ihr Maul bleibt frei, und es zieht Flocken hinein. **Ton:** Ein Sog, immer höher.
+- **Kamera:** Fliegt dicht hinter dem Tuch her, über die Brücke, auf die Katze zu, die immer größer wird. Zuletzt von vorn: Das Tuch hält neben ihrem Kopf, ihr Gesicht bleibt frei. Dort ist es auch in 3.4 noch. **Ton:** Ein Sog, immer höher.
 - **Auslöser:** Davor Blende. Der Sog erreicht das Boot, das Tuch löst sich. **Ersatz:** Keiner nötig.
 - **DE:** Noch nicht niesen, Katze! Oh, sie pustet rückwärts!
 - **EN:** Don’t sneeze yet, cat! Oh, she’s blowing backwards!

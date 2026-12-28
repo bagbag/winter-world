@@ -34,6 +34,7 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
 - **Was niemand sieht, zählt nicht**: Flächen im Inneren eines Körpers, unter dem Boden oder ohne freien Blick davor, gleiches Aussehen und Splitter. Woher der nötige Abstand kommt, steht am Anfang von `test/flaechen.ts`.
 - **Auf links gedrehte Körper**: Läuft das Profil von `sweep` verkehrt herum, sieht man durch die Vorderseite auf das Innere. Der Prüfer behandelt solche Körper als durchsichtig, wie die Grafikkarte.
 - **Unter dem Gelände** sieht die Kamera nur in die Geschenkefabrik (`hollows` in `camera/solids.ts`). Wer dort einen weiteren Raum öffnet, trägt ihn ein, sonst überspringt ihn der Prüfer.
+- **Gemalte Muster** sieht der Prüfer nicht: Eisschollen, Wellen, Böden und Schnee entstehen erst im Shader auf einer einzigen Fläche. Eine gestrichelte Linie dort ist kein Streit um die Tiefe, sondern ein Muster mit einem Rand, der schmaler als ein Bildpunkt ist. Beheben im Shader, prüfen am Bild.
 - **Nicht geprüft**: bewegte Teile in anderen als ihrer Ruhestellung, der Kater, das Taschentuch, die Haltestellentafel im Wagen, die gröbste Stufe von Figuren und Bäumen, Getragenes gegen den Körper, der es hält. Fernes flimmert während der Mitfahrt eher, weil dort die nahe Schnittebene dicht vor dem Auge liegt.
 
 ## Aufwand prüfen
@@ -50,7 +51,8 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
   - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.
   - Derselbe Lauf zählt abweichende Bildpunkte. Wer beschleunigt, darf nichts Sichtbares ändern.
   - `--alone` hält alle anderen auf. Nur nehmen, wo es ohne nicht geht, etwa für die Startzeit.
-  - Der Bodenshader ist der größte Posten: am Tisch und über der Stadt rund 45 % der GPU-Zeit (M5 Pro, `EXT_disjoint_timer_query_webgl2`). Wer Tempo sucht, fängt dort an.
+  - Der Bodenshader ist der größte Posten: am Tisch und über der Stadt grob 45 % der GPU-Zeit (M5 Pro). Die Zahl stammt aus `EXT_disjoint_timer_query_webgl2` und ist unsicher, siehe unten. Vorbereitete Muster sind verworfen (`docs/offen.md`).
+  - Die Zeitabfrage der Grafikkarte täuscht bei Dreiecken: Ohne Schattenbild meldete sie sogar mehr Zeit. Dafür zehn Bilder am Stück zeichnen, mit `readPixels` abwarten und das ruhigste Zehntel vieler verschränkter Proben vergleichen, immer mit einer unveränderten Kontrolle.
   - Ohne solche Messung wird keine Zeit behauptet. Telefone und Safari sind bisher nicht gemessen. Auf einem M5 Pro braucht die Tischansicht mit neun Gegenden, neben anderer Arbeit gemessen, in der Mitte rund 18 ms (mittel) und 20 ms (hoch, bei Tag), im ruhigsten Zehntel 14 und 16 ms. Schwächere Rechner liegen darüber.
 
 ## Verhalten prüfen

@@ -347,10 +347,10 @@ const katzeKommt: Blick = {
 };
 /** 5.2a: auf Höhe der Maus, die Katze hinter ihr */
 const maus: Blick = {
-  free: true, ap: 0.2, fov: [44, 58],
+  free: true, ap: 0.2, fov: [47, 58],
   frame: (u, _, p, l) => {
     p.set(361 + u * 0.5, 5.5, 55);
-    l.set(380, 7.3, 36);
+    l.set(381, 6.4, 36);
   },
   hochkant: (u, _, p, l) => {
     p.set(365.5 + u * 0.4, 4.5, 62);

@@ -78,7 +78,8 @@ const szenen: Record<string, Szene> = {
   },
 
   '3.1': { grund: SCHNEE, weiter: (f, w) => hüpft(f, w, true) },
-  '3.2': { grund: SCHNEE, weiter: (f, w) => { hüpft(f, w, true); if (w.regie.ist('zwirn', 'dreht')) brummt(f, 'nichts', [55, 53], 1.2, 0.5); } },
+  '3.2': { grund: SCHNEE, weiter: (f, w) => { hüpft(f, w, true); } },
+  '3.2b': { grund: SCHNEE, weiter: (f, w) => { const s = w.regie.stand('zwirn'); if (s?.station === 'dreht' && s.da && w.time - s.seit > 3.4) brummt(f, 'nichts', [55, 53], 0.1, 0.5); } },
   // Hier gehört die Bühne seinem Atem.
   '3.3': { grund: SCHNEE, weiter: (f, w) => schnauft(f, w, 2) },
 
@@ -108,7 +109,7 @@ const szenen: Record<string, Szene> = {
     grund: SCHNEE, musik: { stück: STAPFEN, tempo: 1.15, laut: 0.9, warte: 0.1 },
     weiter: (f, w) => {
       if (w.time >= miene(w).zwinkert) f.einmal('zwinkert', () => f.töne('klangstab', [89, 93], 0.13, 0.22));
-      if (f.dauert > 7.4) f.einmal('aus', () => f.musik.aus(0.8));
+      if (f.dauert > 8.6) f.einmal('aus', () => f.musik.aus(0.8));
     },
   },
 };

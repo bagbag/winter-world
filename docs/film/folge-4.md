@@ -46,9 +46,9 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** It’s for Comma, in the house over there.
 
 **1.3 Und los!** · 7 s
-- **Bild:** Falz legt den Flieger auf die Rampe, kneift angestrengt beide Augen zu und zieht am Hebel. Zisch! Schnitt (1.3a): Der Flieger saust die Rampe hinauf und davon. Die Rampe zeigt deutlich in die falsche Richtung.
+- **Bild:** Falz legt den Flieger auf die Rampe, kneift angestrengt beide Augen zu, aber nicht böse, und zieht am Hebel. Zisch! Schnitt (1.3a): Der Flieger saust die Rampe hinauf und davon. Die Rampe zeigt deutlich in die falsche Richtung.
 - **Freude:** So zielt man doch nicht!
-- **Kamera:** 1.3 von vorn: Falz' Gesicht, der Hebel, daneben frei der Flieger. 1.3a hinter Falz, die Rampe entlang. **Ton:** Papier, Klick, Zisch.
+- **Kamera:** 1.3 von vorn: Falz' Gesicht, der Hebel, daneben frei der Flieger. 1.3a die Rampe entlang, dann fliegt der Blick dem Flieger ein Stück nach. **Ton:** Papier, Klick, Zisch.
 - **Auslöser:** Davor Blende. Falz löst aus. **Ersatz:** Den Start noch einmal auslösen.
 - **Achtung:** Die Rampe zeigt zur Stadt, nicht zu Kommas Haus. Das ist Absicht: Falz zielt schlecht.
 - **DE:** Falten, zielen … und los!
@@ -163,7 +163,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.2 Da!** · 10 s
 - **Bild:** Das Licht oben auf dem Turm, groß. Er blinkt dreimal.
 - **Freude:** Zuerst entdecken.
-- **Kamera:** Von der Rampe her auf die Flamme, etwas von oben und völlig ruhig: Dahinter ist nur Dunkel, kein Schwibbogen. Dann ein Schnitt (4.2a) nah auf Quast, der im hellen Licht lacht und winkt. **Ton:** Drei Töne abwärts, die Antwort.
+- **Kamera:** Von der Rampe her auf die Flamme, etwas von oben und völlig ruhig, Quast steht klein auf der Galerie dabei: Dahinter ist nur Dunkel, kein Schwibbogen. Dann ein Schnitt (4.2a) nah auf Quast, der im hellen Licht lacht und winkt. **Ton:** Drei Töne abwärts, die Antwort.
 - **Auslöser:** Davor Blende. Der Turm blinkt. **Ersatz:** Ohne Fernrohrblick der Turm aus der Nähe.
 - **Achtung:** Er blinkt, weil der gedrehte Löffel die Flamme verdeckt.
 - **DE:** Da ist ein Licht! Blink, blink, blink.

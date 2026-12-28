@@ -77,6 +77,20 @@ test('Weniger Bewegung: Ein Schnitt wird eine Blende, aber nicht, wenn der Blick
   assert.equal(dunkelstes({ blick }, { blendet: true }), 1, 'das Kapitel blendet immer');
 });
 
+test('Ein Satz wartet auf sein Bild, auch wenn erst `beginn` die Lage dafür stellt', () => {
+  const k = kapitel('1'), [eins, zwei] = k.einstellungen as [Einstellung, Einstellung], w = new World(), folge: string[] = [];
+  // Wie „Hinter dir!“: Von vorher gilt die Bedingung noch, `beginn` setzt sie zurück, eine Sekunde später tritt sie wirklich ein.
+  let ab = -Infinity;
+  const a = new Ablauf({ ...k, einstellungen: [eins, { ...zwei, text: 'Da!', beginn: () => { ab = w.time; folge.push('beginn'); }, textWenn: () => w.time - ab >= 1 }] }, w, false, true, {
+    bild: (b) => folge.push(b.e.id), text: (t) => folge.push(t === null ? 'kein Satz' : `${t} nach ${(w.time - ab).toFixed(0)} s`),
+  });
+  for (let i = 0; i < 300 && !a.fertig; i++) {
+    a.schritt(w);
+    w.step(1 / 30);
+  }
+  assert.deepEqual(folge, ['1.1', 'kein Satz', '1.2', 'beginn', 'kein Satz', 'Da! nach 1 s']);
+});
+
 test('Anhalten, Springen, Gehen: Die eigene Welt bleibt, wie sie war', () => {
   const own = new World(), shown = new Shown(own), cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 500), arten: FolgeState[] = [], ton: string[] = [], enden: boolean[] = [];
   for (let i = 0; i < 60; i++) own.step(1 / 30);

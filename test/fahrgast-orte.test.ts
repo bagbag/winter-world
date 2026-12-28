@@ -69,7 +69,7 @@ test('Gondel: vom Tal ohne Sprung bis auf den Gipfel, dort steigt man aus', () =
   w.hour = 11;
   tick(w);
   let last: Eye | null = null;
-  const t = fahrt(w, gondelfahrt(() => false), 200, 3.2, 1.6, (e) => { last = { ...e }; });
+  const t = fahrt(w, gondelfahrt({ hoch: () => false, schein: () => {} }), 200, 3.2, 1.6, (e) => { last = { ...e }; });
   assert.ok(t > 15 && t < 120, `${t.toFixed(0)} s`);
   assert.ok(last!.after!.y > 36);
 });
@@ -77,7 +77,7 @@ test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schl
   const w = new World(), none = () => {};
   w.hour = 8.1;
   let top = 0;
-  const t = fahrt(w, imBallon({ calm: () => true, hoch: () => false, puff: none, rider: none, ballon: none, leute: none, winkt: none }), 300, 2.5, 0.12, (e) => {
+  const t = fahrt(w, imBallon({ calm: () => true, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute: none, winkt: none }), 300, 2.5, 0.12, (e) => {
     top = Math.max(top, e.y);
     assert.ok(e.y > heightAt(e.x, e.z) + 1);
   });

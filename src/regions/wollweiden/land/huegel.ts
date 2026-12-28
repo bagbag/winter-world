@@ -112,6 +112,9 @@ const pupille = (fein: boolean) => (g: Geo): void => {
   if (fein) fleck(g, APFEL + 0.018, 0.09, 0.32, -0.26, 0xffffff, 10, 0.3);
 };
 
+/** Das zweite Auge ganz, Apfel und Pupille. Es ist nur im Film offen zu sehen. */
+const auge = (fein: boolean) => (g: Geo): void => { g.ball(APFEL, 0, 0, 0, 0xfbf7ec, matt, fein ? 12 : 8); pupille(fein)(g); };
+
 /* --------------------------------------------------------- Schnauze */
 /** Mitte und Halbachsen. Das Maul teilt sie an der Lächellinie, geschlossen sieht man keine Naht. */
 const S = { y: -0.65, z: 3.55, rx: 1.53, ry: 1.2, rz: 1.35 } as const;
@@ -183,4 +186,4 @@ export function rutscht(mütze: THREE.Object3D, bommel: THREE.Object3D, k: numbe
 const WOLLIG = { snow: 0.2, glow: SCHIMMER, rand: 0.96, neigt: 0.22 } as const;
 export const KÖRPER: readonly Step[] = [{ draw: (g) => { körper(58, 32)(g); büschel(g, aufDerHaut(850, 0.6), WOLLIG); }, until: 95 }, { draw: (g) => { körper(36, 18)(g); büschel(g, aufDerHaut(150, 1.1), WOLLIG); }, until: Infinity }];
 const stufen = (d: (fein: boolean) => (g: Geo) => void): readonly Step[] => [{ draw: d(true), until: 95 }, { draw: d(false), until: Infinity }];
-export const KOPF = { schädel: stufen(kopf), beine: stufen(beine), mütze: stufen(schlafmütze), bommel: stufen(bommel), kiefer: stufen(kiefer), oberlid: stufen(oberlid), unterlid: stufen(unterlid), pupille: stufen(pupille) } as const;
+export const KOPF = { schädel: stufen(kopf), beine: stufen(beine), mütze: stufen(schlafmütze), bommel: stufen(bommel), kiefer: stufen(kiefer), oberlid: stufen(oberlid), unterlid: stufen(unterlid), pupille: stufen(pupille), auge: stufen(auge) } as const;

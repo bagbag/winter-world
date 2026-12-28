@@ -74,7 +74,9 @@ type Add = (hang: Hang, key: string, make: Layer['make']) => void;
 function hair(o: Outfit, add: Add): void {
   const h = o.hair, bald = h === 'glatze', open = !o.hat || o.hat === 'stirnband' || o.hat === 'ohrenwärmer', long = h === 'lang' || h === 'bob';
   if (bald || o.hat === 'kopftuch') return;
-  add('head', `haar-${h}-${open}`, (g, d) => {
+  // Eine breite Krempe sitzt tief: Die Büschel bleiben darunter.
+  const tief = h === 'wuschel' && (o.hat === 'krempe' || o.hat === 'förster' || o.hat === 'südwester') ? 0.07 : 0;
+  add('head', `haar-${h}-${open}-${tief}`, (g, d) => {
     g.q = TINT.hair;
     const seg = [14, 8, 6][d]!;
     if (h === 'kranz') {
@@ -95,7 +97,7 @@ function hair(o: Outfit, add: Add): void {
     if (h === 'wuschel') {
       const n = open ? 11 : 6;
       for (let i = 0; i < n; i++) {
-        const a = i * 2.4, y = open ? 1.17 - i * 0.012 : 0.985 + (i % 3) * 0.03, r = open ? 0.03 + i * 0.011 : 0.17;
+        const a = i * 2.4, y = open ? 1.17 - i * 0.012 : 0.985 - tief + (i % 3) * (tief ? 0.015 : 0.03), r = open ? 0.03 + i * 0.011 : 0.17;
         const back = open ? a : Math.PI * (0.62 + (i / (n - 1)) * 0.76);
         g.cone(0.045, 0.1, Math.sin(back) * r, y - 0.03, Math.cos(back) * r - 0.01, i % 2 ? 0xffffff : 0xe6e6e6, { rx: Math.cos(back) * 0.9, rz: -Math.sin(back) * 0.9 }, d ? 4 : 5);
       }

@@ -7,7 +7,8 @@ import { matMoving } from '../material.ts';
 import { roehren } from '../table/roehren.ts';
 import { Glass } from './glass.ts';
 import { letters, rod } from '../rolling/kit.ts';
-import type { Cabin, Mirrored, Stop } from './types.ts';
+import type { InteriorPlan } from '../../regions/contract.ts';
+import type { Cabin, Schein, Mirrored, Stop } from './types.ts';
 
 /** Der Wagen, in dem man gerade sitzt */
 export type Ridden = { readonly frame: THREE.Matrix4; readonly cabin: Cabin | undefined; readonly folk: readonly Mirrored[]; readonly stop: Stop | undefined };
@@ -41,6 +42,9 @@ export class CabinView {
   private readonly built = new Map<Cabin, Built>();
   private now: Built | null = null;
   private dark = 0;
+  /** Licht eines offenen Platzes. Es gilt für das nächste Bild, wie `Stage.guests`. */
+  schein: Schein | null = null;
+  private readonly scheine = new Map<InteriorPlan, number>();
 
   constructor(rooms: Interiors) {
     this.rooms = rooms;
@@ -53,7 +57,14 @@ export class CabinView {
       if (next) this.group.add(next.group);
       this.now = next;
     }
-    if (!next || !r) return this.rooms.carry(null);
+    const { schein } = this;
+    this.schein = null;
+    if (!next || !r) {
+      if (!schein) return this.rooms.carry(null);
+      let q = this.scheine.get(schein.plan);
+      if (q === undefined) this.scheine.set(schein.plan, (q = this.rooms.add([schein.plan], -1)));
+      return this.rooms.carry({ q, frame: schein.frame, dark: 0, power: undefined });
+    }
     const under = inTunnel(r.frame.elements[12]!, r.frame.elements[14]!);
     this.dark = clamp(this.dark + (under ? dt : -dt) / FADE);
     this.rooms.carry({ q: next.room, frame: r.frame, dark: this.dark, power: r.cabin!.power });

@@ -20,7 +20,7 @@ function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern:
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uDay: U.uDay, uNight: U.uNight, uLagen: lagen, uVorn: vorn, uFern: fern, uDunkel: dunkel, uFein: fein });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aFell; uniform float uLagen; varying vec3 vWn, vHaut; varying float vLage, vLang;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aFell; uniform float uLagen; centroid varying vec3 vWn; varying vec3 vHaut; varying float vLage, vLang;')
       .replace(
         '#include <begin_vertex>',
         haar
@@ -38,7 +38,7 @@ function material(haar: boolean, lagen: Fell['lagen'], vorn: Fell['vorn'], fern:
       .replace(
         '#include <common>',
         `#include <common>
-      uniform float uDay, uNight; uniform vec2 uVorn; uniform float uFern, uDunkel, uFein; varying vec3 vWn, vHaut; varying float vLage, vLang;
+      uniform float uDay, uNight; uniform vec2 uVorn; uniform float uFern, uDunkel, uFein; centroid varying vec3 vWn; varying vec3 vHaut; varying float vLage, vLang;
       vec3 h33(vec3 p){ p = fract(p*vec3(0.1031,0.1030,0.0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
       float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
         return mix(mix(mix(h33(i).x,h33(i+vec3(1,0,0)).x,f.x),mix(h33(i+vec3(0,1,0)).x,h33(i+vec3(1,1,0)).x,f.x),f.y),

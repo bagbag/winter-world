@@ -31,7 +31,7 @@ const [hx, hz] = punkt(HÜGEL, 0, HALS), [tx, tz] = punkt(HÜGEL, 0, -HALS);
 export const GEFÄLLE = Math.atan2(heightAt(hx, hz) - heightAt(tx, tz), 2 * HALS);
 export const FUSS = (heightAt(hx, hz) + heightAt(tx, tz)) / 2 - 0.2;
 /** So viel hebt ein Atemzug: Leib breiter und höher, der Kopf nickt um den Hals. */
-export const HEBT = { breit: 0.008, hoch: 0.02, nickt: 0.012 } as const;
+export const HEBT = { breit: 0.018, hoch: 0.02, nickt: 0.012 } as const;
 /** Punkt im Maß des Leibs (+z zum Kopf) am Tisch */
 export const amTisch = (x: number, y: number, z: number): V3 => {
   const c = Math.cos(GEFÄLLE), s = Math.sin(GEFÄLLE), [a, b] = punkt(HÜGEL, x, z * c - y * s);

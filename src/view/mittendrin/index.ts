@@ -32,7 +32,7 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   // Vor sieben steht der Wagen nur im Tal.
   'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b.calm) },
   // Ohne Strom steht das Seil. Solange kann man der Elektrikerin zusehen.
-  'ort:seilbahn': { verb: 'Mit einsteigen', braucht: { da: (w) => w.power.level[4]! > 0.5, why: 'Kein Strom. Elektrikerin Volta repariert schon.', hin: (w) => auto(w, 'elektro') }, los: (b) => gondelfahrt(b.hoch) },
+  'ort:seilbahn': { verb: 'Mit einsteigen', braucht: { da: (w) => w.power.level[4]! > 0.5, why: 'Kein Strom. Elektrikerin Volta repariert schon.', hin: (w) => auto(w, 'elektro') }, los: (b) => gondelfahrt(b) },
 };
 /** Klein im Schnee stehen, bis dieser Zug vorbeikommt. `id` ist seine Nummer in `w.rail.trains`. */
 const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', braucht: { da: (w) => bisAusguck(w, id) < Infinity, why: 'Der Zug kommt gleich.', hin: () => `${ZUG}${id}` }, los: (b) => amGleis(id, b) });

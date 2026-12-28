@@ -11,7 +11,7 @@ import { PLÄTZE } from '../src/regions/stadt/altstadt/innen.ts';
 import { ORT } from '../src/regions/stadt/altstadt/kirche.ts';
 import { World } from '../src/sim/world.ts';
 import { ARMLÄNGE } from '../src/view/cabin/company.ts';
-import type { Eye } from '../src/view/cabin/types.ts';
+import type { Eye, Schein } from '../src/view/cabin/types.ts';
 import type { Folk } from '../src/view/folk/folk.ts';
 import { imBallon } from '../src/view/mittendrin/ballon.ts';
 import { inDerBank } from '../src/view/mittendrin/kirche.ts';
@@ -22,7 +22,7 @@ const { Rolling } = await import('../src/view/rolling/fleet.ts');
 const auge = (): Eye => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0 });
 const weg = (e: Eye, x: number, z: number, wer: string): void => assert.ok(Math.hypot(x - e.x, z - e.z) >= ARMLÄNGE, `${wer} ist ${Math.hypot(x - e.x, z - e.z).toFixed(2)} vor der Kamera`);
 const none = (): void => {};
-const bühne = (leute: Bühne['leute'] = none): Bühne => ({ calm: () => false, hoch: () => false, puff: none, rider: none, ballon: none, leute, winkt: none });
+const bühne = (leute: Bühne['leute'] = none): Bühne => ({ calm: () => false, hoch: () => false, puff: none, rider: none, ballon: none, schein: none, leute, winkt: none });
 
 test('Züge und Bus: Niemand sitzt, steht oder geht dicht vor der Kamera', () => {
   const w = new World(), bus = w.traffic.cars.find((c) => c.kind === 'bus')!, ids = [w.rail.trains[0]!.name, w.rail.trains[2]!.name, `fahrzeug:auto-${bus.id}`], cam = new THREE.PerspectiveCamera();
@@ -47,7 +47,8 @@ test('Züge und Bus: Niemand sitzt, steht oder geht dicht vor der Kamera', () =>
 });
 
 test('Gondel voll besetzt: ein Gesicht ganz im Bild, keins zu nah, und wer bleibt, behält seinen Platz', () => {
-  const w = new World(), gäste = new Fahrgaeste(w), fahrt = gondelfahrt(() => false), e = auge(), p = new THREE.Vector3();
+  let licht: Schein | undefined;
+  const w = new World(), gäste = new Fahrgaeste(w), fahrt = gondelfahrt({ hoch: () => false, schein: (s) => { licht = s; } }), e = auge(), p = new THREE.Vector3();
   w.hour = 11;
   assert.ok(fahrt(w, e));
   const i = COLORS.findIndex((_, k) => besetzt(w, k)), ry = cabinAt(w, i, p), [a, b, c] = w.people.list.filter((q) => q.kind !== 'fuchs');
@@ -58,6 +59,12 @@ test('Gondel voll besetzt: ein Gesicht ganz im Bild, keins zu nah, und wer bleib
   };
   const beide = setzt(a!, b!);
   for (const f of beide) weg(e, f.x, f.z, f.name!);
+  // Das Licht der eigenen Gondel erreicht jeden Kopf.
+  const { box } = licht!.plan, hinein = licht!.frame.clone().invert();
+  for (const f of beide) {
+    const k = new THREE.Vector3(f.x, f.y + 0.9, f.z).applyMatrix4(hinein);
+    assert.ok(k.x > box.x0 && k.x < box.x1 && k.y > box.y0 && k.y < box.y1 && k.z > box.z0 && k.z < box.z1, `${f.name} sitzt im Dunkeln`);
+  }
   // Halber Bildwinkel eines breiten Fensters: 0,73. Der Kopf braucht rund 0,25.
   const seite = beide.map((f) => { const q = Math.atan2(f.x - e.x, f.z - e.z) - e.heading; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); });
   assert.ok(Math.min(...seite) < 0.48, `Das nächste Gesicht liegt ${Math.min(...seite).toFixed(2)} neben der Blickrichtung`);

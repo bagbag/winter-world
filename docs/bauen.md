@@ -54,9 +54,17 @@ Zwei Filme gibt es: Das **Ruhebild** (`film.ts`) läuft durch die eigene Welt, d
 
 1. **Aufstellung:** `lage` setzt vor dem Vorlauf Uhr und Wetter und hält Herrn Eilig und die seltenen Ereignisse zurück. Der `vorlauf` (60 s) sorgt nur für Leben ringsum. `aufstellung` stellt danach bereit, wer die Geschichte trägt, mit den Bausteinen aus `folge/aufstellung.ts`: der Zug kurz vor dem Bahnhof, der Zebrastreifen frei. Von da an geschieht alles wirklich, `ablauf` löst höchstens zu festen Sekunden etwas aus. So bringt keine Änderung an der übrigen Welt ein Kapitel aus dem Takt.
 2. **Auslöser** (`wenn`) beschreiben einen Zustand, der eine Weile gilt, nie einen Augenblick und nie den Wortlaut einer Notiz. Jeder braucht `frist` und `ersatz`, denn die Welt läuft, wie sie will.
-3. **Blick:** auf Kinderhöhe, nah, das Gesicht zu sehen. `figur` sagt der Prüfung, wer mindestens ein Viertel der Bildhöhe füllen soll. Hochkant rückt sie von selbst in die Mitte, was am Rand geschieht, fällt dort weg. Gegen Wände schützt niemand, jeder Blick wird im Bild geprüft.
-4. **Text:** ein kurzer Satz, Englisch gleich daneben in `<folge>.en.ts`.
-5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet) und `test/folge-stoerung-{mehr,weniger}-<n>.test.ts` (die Welt ringsum ist anders, die Geschichte bleibt gleich), alle aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit und hochkant.
+3. **Blick:** auf Kinderhöhe, nah, das Gesicht zu sehen. `figur` sagt der Prüfung, wer mindestens ein Viertel der Bildhöhe füllen und mit Gesicht und Brust über dem Textstreifen liegen soll (die Beine dürfen dahinter). Ohne `figur` prüft das niemand. Hochkant rückt sie von selbst in die Mitte, was am Rand geschieht, fällt dort weg. Gegen Wände schützt niemand, jeder Blick wird im Bild geprüft.
+4. **Text:** ein kurzer Satz, Englisch gleich daneben in `<folge>.en.ts`. Soll er auf sein Bild warten, nennt `textWenn` die Bedingung. Sie wird erst nach `beginn` gefragt, darf also an dem hängen, was `beginn` stellt.
+5. **Prüfen:** `test/folge-<n>.test.ts` (Momente, Größe, jeder Ersatz) und `test/folge-schritt-<n>.test.ts` (gezeigt wie vorgerechnet) und `test/folge-stoerung-{mehr,weniger}-<n>.test.ts` (die Welt ringsum ist anders, die Geschichte bleibt gleich), alle aus `test/folge-welt.ts`. Danach Bilder in Bewegung, breit, hochkant und Handy quer (844×390), **immer mit `--bedienung`**: Der Textstreifen liegt auch ohne Satz da und verdeckt unten 13 bis 25 % des Bildes. Vorher muss die Begrüßung weg, sonst liegt sie statt des Streifens im Bild:
+
+   ```sh
+   npm run -s bild -- <ordner> 10 mittel film:0,0,40,40,0 --gross 844x390 --bedienung --vorher "(async () => {
+     [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Leise')).click(); await __bilder(30, 33);
+     ww.view.order({ kind: 'folge', chapter: 'eilig/1' });
+     while (ww.view['erzähler'].ablauf?.bild?.e.id !== '1.2') await __bilder(5, 33);
+     await __bilder(40, 33); })()"
+   ```
 
 **Wer im Film etwas anderes tun soll als im Alltag**, wird von der Regie geführt (`w.regie`, `sim/regie.ts`), nie von außen verstellt. `aufstellung` übergibt sie mit einer Liste benannter Stationen und sagt, an welcher es losgeht:
 

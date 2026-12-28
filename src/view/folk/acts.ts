@@ -237,8 +237,9 @@ function holding(o: Out, c: Ctx, act: string): void {
       if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
       return;
     case 'lamm':
-      hand(o, false, 0.2, 0.5, 0.27, 1, 0.25);
-      hand(o, true, 0.2, 0.5, 0.27, 1, 0.25);
+      // Beide Arme um den Bauch, vor der Brust
+      hand(o, false, 0.22, 0.6, 0.32, 1, 0.3);
+      hand(o, true, 0.22, 0.66, 0.32, 1, 0.3);
       return;
     case 'heu': case 'decke':
       hand(o, false, 0.17, 0.55, 0.27, 1, 0.15);
@@ -552,7 +553,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Steif wie ein Brett an etwas Weichem: Hebt es sich, wird er vorgeschoben, sinkt es, sinkt er mit.
       const k = smooth(0, 0.6, c.since), a = atem(c.time);
       stand(o, c, false);
-      set(o, { fall: k * (0.085 * a - 0.13), hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0.03, nod: 0.1 - 0.05 * a, turn: wave(t, 0.5) * 0.22, tilt: 0.1, brow: 0.012, footLX: 0.1, footRX: -0.1, footLZ: 0.05, footRZ: 0.02 });
+      set(o, { fall: k * (0.18 * a - 0.13), hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0.03, nod: 0.1 - 0.05 * a, turn: wave(t, 0.5) * 0.22, tilt: 0.1, brow: 0.012, footLX: 0.1, footRX: -0.1, footLZ: 0.05, footRZ: 0.02 });
       if (free) {
         hand(o, true, 0.05, 0.8, 0.2, k, 0.3);
         hand(o, false, 0.05, 0.6, 0.17, k, 0.3);
@@ -634,9 +635,9 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       break;
     }
     case 'zielt':
-      // Beide Augen fest zu, der Mund verkniffen: sehr gründlich gezielt.
+      // Beide Augen fest zu, der Mund gerade: sehr gründlich gezielt, aber nicht böse.
       stand(o, c, false);
-      set(o, { eyes: 0, brow: -0.02, frown: 0.55, smile: -0.35, open: 0, nod: -0.06 + wave(c.time, 1.3) * 0.03, tilt: 0.14 + wave(c.time, 0.9) * 0.05, turn: 0.1, bend: -0.03 });
+      set(o, { eyes: 0, brow: 0.004, frown: 0.1, smile: 0.1, open: 0, nod: -0.06 + wave(c.time, 1.3) * 0.03, tilt: 0.14 + wave(c.time, 0.9) * 0.05, turn: 0.1, bend: -0.03 });
       hand(o, false, 0.44, 0.98, 0.32, 1, 0.2);
       hand(o, true, 0.26, 0.6, 0.2, 1, 0.2);
       break;

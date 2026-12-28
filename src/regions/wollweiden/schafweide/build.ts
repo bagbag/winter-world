@@ -56,6 +56,8 @@ export const scene: Scene = {
 
     const herd = new Herde(site), KRÜMEL = HERDE.findIndex((s) => s.name === 'Krümel');
     let lap = 0, offen = 0, eng = 0, tür = 0, perlen = 0;
+      // Krümel unterwegs: seine letzte und seine jetzige Haltung
+      let vorher: Haltung = 'schauen', jetzt: Haltung = 'schauen', gewechselt = 0;
     return {
       beasts: [fussel],
       update: (w, dt, eye) => {
@@ -73,16 +75,19 @@ export const scene: Scene = {
         button.pose({ t });
         home.pose({ klappe: klappe(w.hour), tür });
         lap += (dt * (1 - night) * SCHRITT.länge) / SCHRITT.dauer / RUNDE;
-        // Steckt jemand den Kopf herein, rückt Fussel nach hinten.
+        // Steckt jemand den Kopf herein, rückt Fussel zur Seite und schaut ihm zu.
         eng = damp(eng, w.people.list.some((p) => p.pose === 'steckt' && Math.hypot(p.x - x, p.z - z) < 2.5) ? 1 : 0, 5, dt);
         pantoffel.pose({ t, wackelt: eng * (eye.calm ? 0.3 : 1) });
-        fussel.x = x + Math.sin(ry) * (0.5 - eng * 1.5);
-        fussel.z = z + Math.cos(ry) * (0.5 - eng * 1.5);
+        fussel.x = x + Math.sin(ry) * (0.5 + eng * 0.25) - Math.cos(ry) * eng * 0.46;
+        fussel.z = z + Math.cos(ry) * (0.5 + eng * 0.25) + Math.sin(ry) * eng * 0.46;
         const ausflug = w.regie.lage('krümel');
         TAGSÜBER.forEach((p, i) => {
           if (i === KRÜMEL && ausflug) {
             // Ein Sprung beginnt und endet am Boden. Alles andere blendet aus dem Stand herüber und auf einem Weg auch wieder zurück.
             const k = ausflug.haltung as Haltung, seit = t - ausflug.seit;
+            if (k !== jetzt) [vorher, jetzt, gewechselt] = [jetzt, k, t];
+            // Im Arm steht es nie: Von Halt zu Halt bleibt es, wie es ist, nur aus dem Sitzen lässt es die Beine nach.
+            if (k === 'baumelt') return herd.set(i, ausflug.x, ausflug.y, ausflug.z, ausflug.ry, { haltung: k, t, von: vorher === 'sitzt' ? 'sitzt' : k, anteil: smooth(0, 0.2, t - gewechselt) });
             return herd.set(i, ausflug.x, ausflug.y, ausflug.z, ausflug.ry, k === 'hüpfen' ? { haltung: k, t: seit - i * 1.37 } : { haltung: k, t, von: 'schauen', anteil: smooth(0, 0.2, seit) * (ausflug.da ? 1 : 1 - smooth(0.88, 1, ausflug.u)) });
           }
           let [sx, sz] = p.at, heading = p.ry, by = p.haltung, at = t;

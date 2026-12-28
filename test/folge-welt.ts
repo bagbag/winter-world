@@ -9,8 +9,10 @@ import { Shown } from '../src/shown.ts';
 import { World } from '../src/sim/world.ts';
 import { Vorlauf } from '../src/vorlauf.ts';
 
-/** Am Rechner, hochkant. Unten liegt der Textstreifen. */
-const SCHIRME = [{ seite: 1280 / 720, frei: 0.85 }, { seite: 390 / 844, frei: 0.75 }];
+/** Unten liegt der Textstreifen, auch wenn gerade kein Satz dasteht. `frei`: welcher Teil der Höhe darüber bleibt */
+const SCHIRME = [{ name: 'Rechner', seite: 1280 / 720, frei: 0.85 }, { name: 'Handy hochkant', seite: 390 / 844, frei: 0.75 }, { name: 'Handy quer', seite: 844 / 390, frei: 0.77 }];
+/** Ab hier aufwärts muss die Hauptfigur zu sehen sein. An Bildern geeicht: Liegt dieser Punkt auf der Kante, reicht der Streifen einer nahen Figur bis an den Mund. */
+const BRUST = 0.45;
 type Schnitt = { id: string; t: number; ersatz: boolean; text: string | null };
 
 /** Spielt ein Kapitel ohne Bild und misst in jedem Schritt, was die Kamera sähe. */
@@ -31,9 +33,14 @@ const kurz = (k: Kapitel): Kapitel => ({ ...k, vorlauf: 5 });
 /** Prüft ein Kapitel: Jedes hat seine eigene Datei, damit jede für sich kurz bleibt. `gilt`: was die Welt beim Beginn einer Einstellung außerdem zeigen muss, etwa für den Ton. */
 export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => boolean>> = {}, folge: Folge = eiligsNacht): void {
   const k = folge.kapitel.find((q) => q.id === id)!;
-  test(`Kapitel ${k.id} „${k.titel}“: jeder Moment kommt vor seiner Frist, die Hauptfigur ist groß im Bild`, () => {
-    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), da = new Map<string, number>();
-    const cams = SCHIRME.map((s) => new THREE.PerspectiveCamera(32, s.seite, 0.1, 500));
+  test(`Kapitel ${k.id} „${k.titel}“: jeder Moment kommt vor seiner Frist, die Hauptfigur ist groß im Bild und nicht hinter dem Textstreifen`, () => {
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), verdeckt = new Map<string, number>(), da = new Map<string, number>();
+    // Wie im Film (`rahme` in session.ts): Die Bildmitte liegt in der Mitte des freien Teils.
+    const cams = SCHIRME.map(({ seite, frei }) => {
+      const cam = new THREE.PerspectiveCamera(32, seite, 0.1, 500);
+      cam.setViewOffset(seite, 1, 0, (1 - frei) / 2, seite, 1);
+      return cam;
+    });
     const offen = new Set(Object.keys(gilt));
     const { schnitte, ende } = spiele(k, (b, w, a) => {
       if (offen.delete(b.e.id)) assert.ok(gilt[b.e.id]!(w), `${b.e.id} beginnt in der falschen Lage`);
@@ -41,6 +48,7 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
       // Unter der Blende läuft die Welt weiter, zu sehen ist nichts.
       if (!f || a.dunkel) return;
       da.set(b.e.id, (da.get(b.e.id) ?? 0) + 1);
+      const mehr = (l: Map<string, number>, i: number) => l.set(`${b.e.id}, ${SCHIRME[i]!.name}`, (l.get(`${b.e.id}, ${SCHIRME[i]!.name}`) ?? 0) + 1);
       cams.forEach((cam, i) => {
         richte(b, a.anteil(w), w, cam.aspect < 1, pos, look);
         cam.fov = winkel(cam.aspect, b.blick);
@@ -48,9 +56,11 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
         cam.position.copy(pos);
         cam.lookAt(look);
         cam.updateMatrixWorld();
-        const fuß = new THREE.Vector3(f.x, f.y, f.z).project(cam), hut = new THREE.Vector3(f.x, f.y + f.hoch, f.z).project(cam);
+        const fuß = new THREE.Vector3(f.x, f.y, f.z).project(cam), brust = new THREE.Vector3(f.x, f.y + f.hoch * BRUST, f.z).project(cam), hut = new THREE.Vector3(f.x, f.y + f.hoch, f.z).project(cam);
         const groß = (hut.y - fuß.y) / 2 / SCHIRME[i]!.frei, drin = Math.abs(hut.x) < 0.95 && fuß.z < 1;
-        if (groß < 0.25 || !drin) klein.set(`${b.e.id}/${i}`, (klein.get(`${b.e.id}/${i}`) ?? 0) + 1);
+        if (groß < 0.25 || !drin) mehr(klein, i);
+        // Die Beine dürfen verschwinden, das Gesicht nicht.
+        if ((1 - brust.y) / 2 > SCHIRME[i]!.frei) mehr(verdeckt, i);
       });
     });
     assert.deepEqual(schnitte.map((s) => s.id), k.einstellungen.map((e) => e.id));
@@ -59,7 +69,9 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
     for (const [i, s] of schnitte.entries()) assert.equal(s.text, k.einstellungen[i]!.text, s.id);
     assert.ok(ende > 24 && ende < 75, `${ende.toFixed(0)} s`);
     // Wer hineinläuft, darf kurz am Rand sein.
-    for (const [was, n] of klein) assert.ok(n / da.get(was.split('/')[0]!)! < 0.25, `${was}: ${n} von ${da.get(was.split('/')[0]!)} Schritten zu klein oder nicht im Bild`);
+    const zuOft = (l: Map<string, number>) => [...l].filter(([was, n]) => n / da.get(was.split(',')[0]!)! >= 0.25).map(([was, n]) => `${was}: ${n} von ${da.get(was.split(',')[0]!)} Schritten`);
+    assert.deepEqual(zuOft(klein), [], 'zu klein oder nicht im Bild');
+    assert.deepEqual(zuOft(verdeckt), [], 'Gesicht und Brust liegen nicht über dem Textstreifen');
   });
 
   test(`Kapitel ${k.id}: jeder Ersatz greift, wenn sein Augenblick ausbleibt`, () => {

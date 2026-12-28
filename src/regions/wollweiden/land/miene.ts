@@ -22,12 +22,14 @@ export const GRIFF_SEKUNDEN = TAKT + NACHHALL;
 type Treiben = {
   /** Ein Auge geht auf … */ auf: number;
   /** … und wieder zu. Noch nicht: +∞ */ zu: number;
-  zwinkert: number; mäht: number; /** Das Mäh davor */ davor: number;
+  zwinkert: number; /** So lange bleibt das Auge dabei zu. Vom Film länger: Darauf hat der Zuschauer gewartet. */ hält: number; mäht: number; /** Das Mäh davor */ davor: number;
   /** Die Mütze rutscht bei diesem Mäh und bleibt schief, bis er weiterschläft. */ rutscht: number;
+  /** Er schiebt die Mütze wieder hoch und macht auch das zweite Auge auf. Nur im Film */ schiebt: number;
   /** Wohin das Auge schaut: quer nach links, nach oben, −1…1 */ blick: { x: number; y: number };
   /** 0…1: So weit war das Auge schon wieder zu, als er zuletzt gestört wurde, und wann */ halbZu: number; gestört: number;
 };
-const schläft = (): Treiben => ({ auf: -Infinity, zu: Infinity, zwinkert: -Infinity, mäht: -Infinity, davor: -Infinity, rutscht: -Infinity, blick: { x: 0, y: 0 }, halbZu: 0, gestört: -Infinity });
+const HÄLT = 0.26;
+const schläft = (): Treiben => ({ auf: -Infinity, zu: Infinity, zwinkert: -Infinity, hält: HÄLT, mäht: -Infinity, davor: -Infinity, rutscht: -Infinity, schiebt: -Infinity, blick: { x: 0, y: 0 }, halbZu: 0, gestört: -Infinity });
 /** Der Film stellt hier Zeitpunkte ein. In der eigenen Welt schläft er. */
 export const hügel = perWorld('wollweiden/land/hügel', schläft);
 
@@ -48,7 +50,7 @@ function geweckt(l: Lage, t: number): Treiben {
   // Zwinkern, wenn er gerade nicht anders antwortet
   const zwinkert = l.tipps.findLast((q, i) => q.nr > 1 && q.zeit - (l.tipps[i - 1]?.zeit ?? -Infinity) > 0.7)?.zeit ?? -Infinity;
   return {
-    auf: beginn, zu: legtSich(beginn, letzter), zwinkert, mäht: mähs[0] ?? -Infinity, davor: mähs[1] ?? -Infinity, rutscht: k >= 0 ? platz(beginn, 0) : -Infinity, blick: { x: -0.35, y: 0.1 },
+    auf: beginn, zu: legtSich(beginn, letzter), zwinkert, hält: HÄLT, schiebt: -Infinity, mäht: mähs[0] ?? -Infinity, davor: mähs[1] ?? -Infinity, rutscht: k >= 0 ? platz(beginn, 0) : -Infinity, blick: { x: -0.35, y: 0.1 },
     halbZu: vorher === undefined ? 0 : smooth(0, GEHT_ZURÜCK, letzter - legtSich(beginn, vorher)), gestört: letzter,
   };
 }
@@ -65,23 +67,25 @@ export function bestellt(w: World): number | null {
   return (k === 0 ? letzter.nr > 1 : l.tipps.some((q) => q !== letzter && q.zeit >= bis - TAKT)) ? null : bis;
 }
 
-export type Miene = { /** 0 zu, 1 offen */ readonly auge: number; /** 0…1: Das Unterlid steigt, das Auge lacht. */ readonly lacht: number; readonly maul: number; /** 0…1: Der Kopf hebt sich. */ readonly hoch: number; readonly mütze: number; readonly blick: { readonly x: number; readonly y: number } };
+export type Miene = { /** 0 zu, 1 offen */ readonly auge: number; /** Das andere, sonst unter der Mütze */ readonly zweites: number; /** 0…1: Das Unterlid steigt, das Auge lacht. */ readonly lacht: number; readonly maul: number; /** 0…1: Der Kopf hebt sich. */ readonly hoch: number; readonly mütze: number; readonly blick: { readonly x: number; readonly y: number } };
 const fenster = (t: number, a: number, b: number, c: number, d: number): number => smooth(a, b, t) * (1 - smooth(c, d, t));
 /** `ruhig`: Die Stimme zittert nicht. */
 export function miene(w: World, ruhig = false): Miene {
-  const h = treibt(w), t = w.time, m = Math.min(99, t - h.mäht), seit = Math.min(99, t - h.auf), z = Math.min(99, t - h.zwinkert);
+  const h = treibt(w), t = w.time, m = Math.min(99, t - h.mäht), seit = Math.min(99, t - h.auf), z = Math.min(99, t - h.zwinkert), s = h.schiebt === -Infinity ? 0 : Math.max(0, t - h.schiebt);
   // Wer mitten im Einschlafen gestört wird, reißt das Auge nicht schlagartig auf.
   const wieder = 1 - h.halbZu * (1 - smooth(0, 0.45, Math.min(99, t - h.gestört)));
   const an = seit >= 99 && h.auf === -Infinity ? 0 : 1, wach = an * wieder;
   // Zügig auf, mit einem kleinen Schwung darüber hinaus: wach und vergnügt, nicht schläfrig
   const offen = wach * smooth(0, 0.38, seit) * (1 + 0.1 * fenster(seit, 0.25, 0.4, 0.45, 0.75)) * (1 - smooth(0, GEHT_ZU, t - h.zu));
-  const zwinkern = fenster(z, 0, 0.16, 0.42, 0.68), zittern = ruhig ? 0 : Math.sin(m * 38) * 0.07 * fenster(m, 0.8, 1.1, 1.9, 2.3);
+  const zwinkern = fenster(z, 0, 0.16, 0.16 + h.hält, 0.42 + h.hält), zittern = ruhig ? 0 : Math.sin(m * 38) * 0.07 * fenster(m, 0.8, 1.1, 1.9, 2.3);
   return {
     auge: offen * (1 - zwinkern),
+    zweites: wach * smooth(0.5, 0.95, s),
     lacht: smooth(0.5, 0.95, seit) * offen * 0.75 + zwinkern * 0.25,
     maul: fenster(m, 0.25, 0.7, 1.7, MÄH) * (0.94 + zittern),
-    hoch: fenster(m, 0, 0.55, 1.9, MÄH + 0.3),
-    mütze: an * smooth(0.55, 1.05, Math.min(99, t - h.rutscht)) * (h.rutscht === -Infinity ? 0 : 1) * wieder * (1 - smooth(0, GEHT_ZURÜCK, t - h.zu)),
+    // Ein kleiner Ruck mit dem Kopf, und die Mütze sitzt wieder.
+    hoch: Math.max(fenster(m, 0, 0.55, 1.9, MÄH + 0.3), 0.45 * fenster(s, 0, 0.35, 0.45, 1)),
+    mütze: an * smooth(0.55, 1.05, Math.min(99, t - h.rutscht)) * (h.rutscht === -Infinity ? 0 : 1) * wieder * (1 - smooth(0, GEHT_ZURÜCK, t - h.zu)) * (1 - smooth(0.1, 0.6, s)),
     blick: h.blick,
   };
 }

@@ -11,7 +11,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
 - Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
 - Folge 5 „Stopp!“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
-- Folgen 2 „Hatschi!“ und 4 „Der Papierflieger“: nachgebessert, die Änderungen werden nachgeprüft. Danach in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
+- Folge 2 „Hatschi!“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
+- Folge 4 „Der Papierflieger“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
+- Folge 3 nach der Nachprüfung in `src/folge/alle.ts` eintragen, zwischen `hatschi` und `papierflieger`.
 - Folge 3 „Der Hügel macht Mäh“: geprüft, wird nachgebessert. Den Ton hat noch niemand gehört.
 
 **Mitmachen**
@@ -22,6 +24,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Vorläufig: Bei Sturm steigen die Kinder aus dem Klebebandrad, es dreht sich leer weiter. Bewegte Dreiecke der Bauplätze liegen knapp unter der Grenze (113.744 von 114.000). Den Weltwechsel dort bei ruhigem Rechner messen.
 - Wollweiden: mittlere Entfernung. Vom Leben am Hohen Hügel fehlen noch das Gähnen am Abend, das alle ansteckt, und Krümel, der ausreißt und auf einen Tipp zurückläuft.
 - Klemmenau: Bildzeit mit den neuen Funken messen, Katzenuhr bei ruhiger Bewegung ansehen.
+
+**Licht**
+- Beleuchtung der ganzen Welt ansehen und verbessern: Tageszeiten, Wetter, Innenräume, Film (in Arbeit). Vorschläge erst mit Vorher-Nachher-Bildern entscheiden.
 
 **Sprache**
 - Neue Texte jeder Gegend auf Deutsch und Englisch, neue Schilder im Bild ansehen.
@@ -86,10 +91,11 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 
 - Der Flächenprüfer (`test/flaechen-*.test.ts`) erfasst Bewegtes nur in der Ruhestellung, den Kater gar nicht.
 - Dünne Kanten sind treppig und wandern. FXAA verwischt Schrift und Leitungen, SMAA flimmert mehr, mehr Abtastungen halfen nicht durchgehend. Übrig ist zeitliche Glättung mit Bewegungsvektoren, ein größerer Umbau.
-- Browser ohne `EXT_clip_control` nehmen die gewöhnliche Tiefe, dort zerfällt Fernes beim Mitfahren weiter. Safari und Firefox sind nicht geprüft.
+- Browser ohne `EXT_clip_control` nehmen die gewöhnliche Tiefe, dort zerfällt Fernes beim Mitfahren weiter. Firefox 155 gehört dazu (Meldung beim Start), angesehen ist die Fahrt dort nicht. WebKit 26.6 hat die umgekehrte Tiefe, je ein Standbild aus Ballon und Gondel zeigt die Ferne heil, die Bewegung ist nicht geprüft.
 
 ## Tempo ohne Verlust
 
-- Bodenmuster einmal vorbereiten: Der Bodenshader braucht am Tisch und über der Stadt rund 45 % der GPU-Zeit, das ist der einzige große Posten.
+- Bodenmuster einmal vorbereiten ist als Probe gemessen und verworfen: Eine Karte des ganzen Tisches mit 0,11 je Punkt spart auf „mittel“ vielleicht 2 bis 4 ms (unsicher, mit der Zeitabfrage der Grafikkarte gemessen), aber Fels wird sichtbar matschig, Schneekanten auf Strick streifig, sie braucht gerechnet rund 640 MB (mit 8 Bit je Kanal 320 MB) und muss bei jeder Änderung der Schneedecke neu entstehen (70 bis 430 ms). Nur glatten Schnee vorzubereiten oder das Rauschen aus einer Tabelle zu lesen spart nichts Messbares.
+- Dreiecke sparen lohnt nicht: Ganz ohne Schattenbild und ohne alles unter zwei Bildpunkten, also sichtbar schlechter, fällt an Tisch und Stadt die Hälfte weg und spart auf „mittel“ und „niedrig“ rund 1 ms. Was man nicht sähe (Teile unter einem Bild- oder Schattenpunkt), spart nichts Messbares. Schwächere Grafikkarten sind nicht gemessen.
 - Kein messbarer Gewinn: Boden zuletzt zeichnen, Innenräume der Häuser auslassen. Stehendes und Bewegtes im Schatten zu trennen brächte höchstens 2 bis 4 ms auf „mittel“ und war nicht sicher messbar.
 - Die Übersetzung aller 163 Programme dauert ohne Zwischenspeicher rund 0,3 bis 0,4 s und läuft neben dem Aufbau.

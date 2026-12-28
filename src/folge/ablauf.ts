@@ -112,10 +112,11 @@ export class Ablauf {
     this.wartet = this.abAb = -1;
     this.aufAb = dunkel ? w.time : -1;
     this.geholfen = false;
+    this.hörer.bild?.(this.bild);
+    // Erst stellen, dann fragen: `textWenn` hängt oft an dem, was `beginn` tut.
+    e.beginn?.(w);
     const text = anders ? anders.text : e.text;
     this.offenerText = !anders && text !== null && !!e.textWenn && !e.textWenn(w);
-    this.hörer.bild?.(this.bild);
     this.hörer.text?.(this.offenerText ? null : text);
-    e.beginn?.(w);
   }
 }
