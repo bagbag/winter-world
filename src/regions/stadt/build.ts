@@ -38,7 +38,7 @@ function streets(site: Site): void {
     site.lamp({ x: x + Math.sin(ry) * 0.7, z: z + Math.cos(ry) * 0.7, r: 7.2, color: WARM, power: 0.95, q });
   }
   g.box(BRIDGE.x1 - BRIDGE.x0, 0.36, 7.8, (BRIDGE.x0 + BRIDGE.x1) / 2, -0.34, BRIDGE.z, 0x9a9187, { snow: 0.15 });
-  g.box(BRIDGE.x1 - BRIDGE.x0, 0.05, 4.8, (BRIDGE.x0 + BRIDGE.x1) / 2, 0.0, BRIDGE.z, 0x3a3b41, { snow: 0.06 });
+  g.box(BRIDGE.x1 - BRIDGE.x0 + 0.01, 0.05, 4.8, (BRIDGE.x0 + BRIDGE.x1) / 2, 0.0, BRIDGE.z, 0x3a3b41, { snow: 0.06 });
   // Mittellinie im selben Takt wie auf der gemalten Fahrbahn (`groundChart`), sonst reißt sie an der Brücke ab
   for (const r of roads) for (let s = 7.5; s < r.path.len - 7.5; s += 2.6) {
     r.path.at(s + 0.55, o);
@@ -46,7 +46,7 @@ function streets(site: Site): void {
   }
   for (const s of [-1, 1]) {
     g.box(BRIDGE.x1 - BRIDGE.x0 + 0.4, 0.75, 0.32, (BRIDGE.x0 + BRIDGE.x1) / 2, 0, BRIDGE.z + s * 3.95, 0xa39a8e);
-    for (const x of [BRIDGE.x0, (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.x1]) g.box(0.6, 1.15, 0.4, x, 0, BRIDGE.z + s * 3.95, 0x8d8478);
+    for (const x of [BRIDGE.x0, (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.x1]) g.box(0.6, 1.156, 0.4, x, -0.006, BRIDGE.z + s * 3.95, 0x8d8478);
   }
   /* --------------------------------------------- Wegweiser und Bänke */
   for (const [x, z, text] of [[-15.6, -4.1, 'Markt ◀  ▶ Kirche'], [54.4, 12.6, 'See ▶'], [-64, 9.2, '◀ Winterwald']] as const) {

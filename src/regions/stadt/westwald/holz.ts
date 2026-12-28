@@ -28,10 +28,11 @@ export const stoss = modell('Holzstoß', { x0: -1.45, x1: 1.45, z0: -1.42, z1: 1
       scheibe(g, 0.075, s.x, s.y, z + 0.009, 0x2b2b2e);
       return;
     }
-    for (const [k, c] of [[0.74, F.ring], [0.66, F.schnitt], [0.46, F.ring], [0.38, F.schnitt], [0.14, F.ring]] as const) scheibe(g, s.r * k, s.x + 0.01 * (1 - k), s.y, z + 0.006 + (1 - k) * 0.006, c);
+    // Jahresringe als Scheiben übereinander, jede eine Stufe weiter vorn
+    for (const [j, [k, c]] of ([[0.74, F.ring], [0.66, F.schnitt], [0.46, F.ring], [0.38, F.schnitt], [0.14, F.ring]] as const).entries()) scheibe(g, s.r * k, s.x + 0.01 * (1 - k), s.y, z + 0.008 + j * 0.0037, c);
     // Trockenriss
     const a = i * 2.4;
-    g.box(s.r * 0.75, 0.012, 0.004, s.x + Math.cos(a) * s.r * 0.4, s.y + Math.sin(a) * s.r * 0.4 - 0.006, z + 0.014, F.brettDunkel, { ...DRY, rz: a });
+    g.box(s.r * 0.75, 0.012, 0.004, s.x + Math.cos(a) * s.r * 0.4, s.y + Math.sin(a) * s.r * 0.4 - 0.006, z + 0.027, F.brettDunkel, { ...DRY, rz: a });
   });
 });
 

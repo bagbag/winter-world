@@ -26,8 +26,8 @@ export type Szene = {
   /** Die Kamera sitzt im Wagen: Draußen klingt dumpf. */
   readonly drinnen?: true;
   readonly uhren?: Gang;
-  /** Läuft diese Fassung schon, spielt sie ungestört weiter. `warte` lässt dem ersten Klang der Einstellung Platz. */
-  readonly weise?: { readonly fassung: Fassung; readonly laut?: number; readonly warte?: number };
+  /** Läuft diese Fassung schon, spielt sie ungestört weiter. `warte` lässt dem ersten Klang der Einstellung Platz. `ausklang`: Ihr Schluss aus dem vorigen Bild darf zu Ende klingen. */
+  readonly weise?: { readonly fassung: Fassung; readonly laut?: number; readonly warte?: number } | 'ausklang';
   /** Die Melodie der Folge. Sie läuft über Schnitte weiter, solange die nächste Einstellung sie auch nennt. */
   readonly musik?: Spielweise;
   /** Die Weise bricht mitten im Ton ab, statt auszuklingen. */

@@ -196,7 +196,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, room ? INTERIOR_U : null);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex?.place ?? ''}`)
       .replace('#include <color_vertex>', o.packed ? 'vColor = vec4(color.rgb*color.rgb, 1.0);' : '#include <color_vertex>')
@@ -216,7 +216,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(

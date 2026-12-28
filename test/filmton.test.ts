@@ -50,7 +50,7 @@ test('jede Fassung bleibt nah an aufgenommenen Tönen', () => {
 test('Szenen heißen wie im Drehbuch, und ihr Vorrat reicht für die Weise', () => {
   for (const { szenen, vorrat } of Object.values(FOLGEN)) for (const [id, s] of Object.entries(szenen)) {
     assert.match(id, /^\d+\.\d+[a-z]?$/);
-    if (s.weise) for (const n of instrumente(s.weise.fassung)) assert.ok(vorrat[id.split('.')[0]!]?.includes(n), `${id}: ${n}`);
+    if (s.weise && s.weise !== 'ausklang') for (const n of instrumente(s.weise.fassung)) assert.ok(vorrat[id.split('.')[0]!]?.includes(n), `${id}: ${n}`);
   }
   // Was erst mittendrin einsetzt, steht in keiner Szene. Fehlte ein Instrument, käme der Schluss zu spät.
   for (const [k, need] of [['6', instrumente('ganz')], ['7', instrumente('ganz')], ['3', ZEICHEN_KLÄNGE], ['7', ZEICHEN_KLÄNGE]] as const) for (const n of need) assert.ok(eilig.vorrat[k]!.includes(n), `${k}: ${n}`);

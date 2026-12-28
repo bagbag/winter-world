@@ -82,7 +82,7 @@ export const hockey = model({
     // Spielstand in Strichen an einem Brett: hier 4, dort 11
     g.at(HX + 0.02, 0.1, -2.4, -1.2, () => {
       g.box(0.06, 0.95, 0.05, 0, 0, -0.04, HUE.balken);
-      g.box(0.92, 0.5, 0.04, 0, 0.45, 0, 0x2b332e, { snow: 0.4 });
+      g.box(0.92, 0.495, 0.04, 0, 0.45, 0, 0x2b332e, { snow: 0.4 });
       const tally = (x0: number, n: number): void => { for (let i = 0; i < n; i++) { const k = Math.floor(i / 5), q = i % 5, x = x0 + (k % 2) * 0.2, y = 0.75 - Math.floor(k / 2) * 0.17; if (q < 4) g.box(0.014, 0.11, 0.006, x + q * 0.035, y, 0.022, HUE.creme, DRY); else g.beam([x - 0.02, y + 0.015, 0.026], [x + 0.125, y + 0.095, 0.026], 0.007, HUE.creme, DRY); } };
       g.box(0.012, 0.4, 0.006, -0.05, 0.5, 0.022, HUE.creme, DRY);
       tally(-0.36, 4);

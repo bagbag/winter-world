@@ -104,9 +104,10 @@ export class Baker {
         pos[o * 3] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
         pos[o * 3 + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
         pos[o * 3 + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
-        const nx = t[0]! * u + t[3]! * v + t[6]! * w, ny = t[1]! * u + t[4]! * v + t[7]! * w, nz = t[2]! * u + t[5]! * v + t[8]! * w, l = nk / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        const nx = t[0]! * u + t[3]! * v + t[6]! * w, ny = t[1]! * u + t[4]! * v + t[7]! * w, nz = t[2]! * u + t[5]! * v + t[8]! * w, len = Math.sqrt(nx * nx + ny * ny + nz * nz), l = nk / (len || 1);
+        // Flächen ohne Ausdehnung haben keine Normale. Bleibt sie null, teilt der Shader durch null, und der Punkt blitzt über das Glühen auf.
         nor[o * ns] = nx * l;
-        nor[o * ns + 1] = ny * l;
+        nor[o * ns + 1] = len ? ny * l : nk;
         nor[o * ns + 2] = nz * l;
         col[o * cs] = c ? tone(part.r * c[i * 3]!) : cr;
         col[o * cs + 1] = c ? tone(part.g * c[i * 3 + 1]!) : cg;

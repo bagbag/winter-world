@@ -63,14 +63,14 @@ export const schule: Model<SchulState> = {
     for (const x of [-2.75, -1.45, 2.65]) {
       g.box(1.1, 0.08, 0.2, x, B + 0.86, vorn + 0.06, C.holzHell, { snow: 0.6 }).box(1.02, 0.08, 0.1, x, B + 1.94, vorn + 0.04, C.holzHell, { snow: 0.3 });
     }
-    for (const s of [-1, 1]) g.box(0.2, 0.98, 0.07, 2.65 + s * 0.6, B + 0.93, vorn + 0.03, 0xe08a86, DRY).box(0.21, 0.34, 0.075, 2.65 + s * 0.6, B + 0.93, vorn + 0.03, C.heft, DRY);
+    for (const s of [-1, 1]) g.box(0.2, 0.98, 0.07, 2.65 + s * 0.6, B + 0.93, vorn + 0.03, 0xe08a86, DRY).box(0.21, 0.335, 0.078, 2.65 + s * 0.6, B + 0.935, vorn + 0.03, C.heft, DRY);
     // Papiersterne in den Fenstern
     for (const x of [-2.75, -1.45]) sternchen(g, (u, v) => [u, v, vorn + 0.05], x, B + 1.6, 0.15, 0.04, C.gold, { glow: 0.8 });
     // Tür, Stufen, Kleiderhaken
     const tz = T / 2 + 1.06;
-    g.box(1.06, 1.72, 0.06, 0.4, B, tz, C.holzTief, DRY).box(0.9, 1.6, 0.07, 0.4, B + 0.03, tz + 0.01, C.leseglas, DRY).box(0.5, 0.5, 0.03, 0.4, B + 0.95, tz + 0.045, 0xffd38a, { snow: 0, glow: 1.6 }).box(0.04, 0.5, 0.04, 0.4, B + 0.95, tz + 0.05, C.leseglas, DRY).ball(0.04, 0.72, B + 0.76, tz + 0.08, C.messing, DRY, 6);
+    g.box(1.06, 1.72, 0.06, 0.4, B, tz, C.holzTief, DRY).box(0.9, 1.6, 0.07, 0.4, B + 0.03, tz + 0.01, C.leseglas, DRY).box(0.5, 0.5, 0.03, 0.4, B + 0.95, tz + 0.045, 0xffd38a, { snow: 0, glow: 1.6 }).box(0.04, 0.49, 0.04, 0.4, B + 0.955, tz + 0.05, C.leseglas, DRY).ball(0.04, 0.72, B + 0.76, tz + 0.08, C.messing, DRY, 6);
     buch(g, 1.7, 0.12, 0.6, 0.4, 0, tz + 0.46, C.deckel, { snow: 0.5 });
-    g.ball(0.1, 0.4, B + 2.08, tz + 0.16, C.warm, { glow: 2.6, snow: 0 }, 8).cone(0.16, 0.1, 0.4, B + 2.15, tz + 0.16, C.eisen, { snow: 0.4 }, 8);
+    g.ball(0.1, 0.4, B + 2.08, tz + 0.16, C.warm, { glow: 2.6, snow: 0 }, 8).cone(0.16, 0.1, 0.4, B + 2.155, tz + 0.16, C.eisen, { snow: 0.4 }, 8);
     // Ranzen an der Wand, einer ist noch nicht angekommen
     [[2.05, 0], [2.5, 0.2], [2.95, -0.1], [3.4, 0.15]].forEach(([x, a], i) => ranzen(g, x!, B + 0.02 - B, T / 2 + 0.62, a!, STIFTE[(i * 3) % 8]!));
     ranzen(g, -0.4, 0, 7.6, 1.2, C.rotstift);
@@ -82,15 +82,15 @@ export const schule: Model<SchulState> = {
     for (const [a, b] of [[[-0.2, 5.6], [-0.2, 5.1]], [[0, 5.6], [0, 5.1]], [[-0.2, 5.35], [0, 5.35]], [[-0.2, 4.95], [-0.2, 4.45]], [[-0.2, 4.95], [0, 4.83]], [[0, 4.83], [-0.2, 4.7]], [[-0.2, 4.7], [0.02, 4.58]], [[0.02, 4.58], [-0.2, 4.45]]] as const) strich(g, (u, v) => [TURM.x + 0.1 + u, v, TURM.z + TURM.r * 0.875 + 0.02], a, b, 0.05, C.gold);
 
     // Zaun aus Buntstiften, Tor bleibt offen
-    const zaun = (x0: number, z0: number, x1: number, z1: number) => {
+    const zaun = (x0: number, z0: number, x1: number, z1: number, von = 0, ab = 0) => {
       const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 0.42);
-      for (let i = 0; i <= n; i++) { const t = i / n; bleistift(g, 0.095, 0.92 + ((i * 5) % 4) * 0.055, x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, STIFTE[(i * 3 + 1) % 8]!, { snow: 0.3 }); }
+      for (let i = von; i <= n - ab; i++) { const t = i / n; bleistift(g, 0.095, 0.92 + ((i * 5) % 4) * 0.055, x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, STIFTE[(i * 3 + 1) % 8]!, { snow: 0.3 }); }
       for (const y of [0.28, 0.66]) g.box(Math.abs(x1 - x0) + 0.05 || 0.05, 0.05, Math.abs(z1 - z0) || 0.05, (x0 + x1) / 2, y, (z0 + z1) / 2, C.holzHell, { snow: 0.4 });
     };
-    zaun(HOF.x0, HOF.z0, HOF.x0, HOF.z1); zaun(HOF.x1, HOF.z0, HOF.x1, HOF.z1); zaun(HOF.x0, HOF.z1, -1.1, HOF.z1); zaun(1.9, HOF.z1, HOF.x1, HOF.z1);
+    zaun(HOF.x0, HOF.z0, HOF.x0, HOF.z1); zaun(HOF.x1, HOF.z0, HOF.x1, HOF.z1); zaun(HOF.x0, HOF.z1, -1.1, HOF.z1, 1); zaun(1.9, HOF.z1, HOF.x1, HOF.z1, 0, 1);
     for (const x of [-1.1, 1.9]) { bleistift(g, 0.17, 2.7, x, 0, HOF.z1, C.rotstift, { snow: 0.3 }); }
     g.box(3.3, 0.3, 0.06, 0.4, 2.02, HOF.z1, C.lineal, { snow: 0.4 });
-    for (let i = 0; i <= 30; i++) g.box(0.018, i % 5 ? 0.08 : 0.15, 0.07, -1.05 + i * 0.097, 2.02, HOF.z1, C.tinte, DRY);
+    for (let i = 0; i <= 30; i++) g.box(0.018, i % 5 ? 0.08 : 0.15, 0.07, -1.046 + i * 0.097, 2.023, HOF.z1, C.tinte, DRY);
     // Hüpfkästchen, das letzte Feld ist ein Sternchen
     const hz = 5.6;
     [[0, 0], [0, 1], [-0.5, 2], [0.5, 2], [0, 3], [-0.5, 4], [0.5, 4], [0, 5]].forEach(([a, b], i) => {
@@ -121,7 +121,7 @@ export const schule: Model<SchulState> = {
       for (let i = 0; i < 4; i++) g.box(0.012, 0.16, 0.04, 1.63, -0.02, -0.22 + i * 0.15, C.rotstift, { rz: 0.5, snow: 0 });
     });
     // Radiergummi unter der Wippe
-    g.box(0.5, 0.42, 0.7, WIPPE[0], 0, WIPPE[2], 0xe08a86, { snow: 0.2 }).box(0.51, 0.42, 0.28, WIPPE[0], 0, WIPPE[2] - 0.215, C.heft, { snow: 0.2 });
+    g.box(0.5, 0.42, 0.7, WIPPE[0], 0, WIPPE[2], 0xe08a86, { snow: 0.2 }).box(0.51, 0.426, 0.28, WIPPE[0], 0, WIPPE[2] - 0.215, C.heft, { snow: 0.2 });
     // Schneeballfestung mit Vorrat
     g.at(-5.4, 0, 5.4, 0.3, () => {
       for (let i = 0; i < 13; i++) { const a = -1.5 + i * 0.25; for (let k = 0; k < (i % 3 === 1 ? 1 : 2); k++) g.box(0.36, 0.27, 0.26, Math.sin(a) * 1.25, k * 0.26, Math.cos(a) * 1.25, 0xdfe8f4, { ry: a + r.range(-0.08, 0.08) }); }
@@ -142,7 +142,7 @@ export const schule: Model<SchulState> = {
       name: 'wippe', at: WIPPE,
       draw: (g) => {
         g.box(3.6, 0.07, 0.42, 0, 0, 0, C.lineal, { snow: 0 });
-        for (let i = 0; i <= 36; i++) g.box(0.016, 0.075, i % 5 ? 0.09 : 0.17, -1.75 + i * 0.0972, 0, i % 5 ? 0.165 : 0.125, C.tinte, DRY);
+        for (let i = 0; i <= 36; i++) g.box(0.016, 0.072, i % 5 ? 0.09 : 0.17, -1.75 + i * 0.0972, 0.003, i % 5 ? 0.166 : 0.126, C.tinte, DRY);
         for (const s of [-1, 1]) { g.box(0.36, 0.05, 0.4, s * 1.5, 0.07, 0, s > 0 ? C.rotstift : C.leseglas, DRY); g.beam([s * 1.14, 0.07, 0], [s * 1.14, 0.34, 0], 0.025, C.eisen, DRY).beam([s * 1.14, 0.34, -0.17], [s * 1.14, 0.34, 0.17], 0.025, C.eisen, DRY); }
       },
     },

@@ -2,7 +2,7 @@ import type { Geo } from '../../view/geo.ts';
 import { HUE, digits, dot, line, match, nothing, lampAt, patch, slat, still, turn, type Model, area } from './kit.ts';
 
 /*
- * Zollstockbrücke. Gleis entlang x, Oberkante der Fahrbahn bei y = 0, Wasser bei −6, Grund bei −7,2.
+ * Zollstockbrücke. Gleis entlang x (Schwellen und Schienen legt der Große Ring), Oberkante der Fahrbahn bei y = 0, Wasser bei −6, Grund bei −7,2.
  * Ein Glied ist 20 lang, eine Einheit ist ein Zentimeter. Glied i steht mit der Mitte bei x = 20·i, das Bein bei jedem Gelenk x = 20·i + 10.
  * Gerade und ungerade Glieder liegen wie beim echten Zollstock versetzt nebeneinander und laufen am Gelenk aneinander vorbei.
  */
@@ -13,20 +13,9 @@ const HALF_DECK = 1.5;
 const sideZ = (i: number): number => HALF_DECK + (i % 2 ? 0.17 : 0.47);
 const SLAT = LINK + 2 * LAP;
 
-/**
- * Schwellen und Schienen von x0 bis x1: Spur ±0,55. Das Ringgleis liegt darüber, deshalb endet der Schienenkopf
- * 4 mm unter seinem (0,27) und die Schwellen sind schmaler als seine.
- */
-function track(g: Geo, x0: number, x1: number): void {
-  const n = Math.round((x1 - x0) / 0.62), step = (x1 - x0) / n;
-  for (let i = 0; i < n; i++) g.box(0.26, 0.12, 1.84, x0 + (i + 0.5) * step, 0.02, 0, 0x4d3a2a, { snow: 0.25 });
-  for (const z of [-0.55, 0.55]) g.box(x1 - x0, 0.136, 0.1, (x0 + x1) / 2, 0.13, z, 0x8d8f96, { snow: 0 });
-}
-
 const base = (i: number) => (g: Geo): void => {
   const z = sideZ(i), front = z + T / 2;
   g.box(LINK - 0.04, 0.24, HALF_DECK * 2, 0, -0.24, 0, HUE.woodDark, { snow: 0.6 });
-  track(g, -LINK / 2, LINK / 2);
   for (const s of [-1, 1] as const) {
     slat(g, SLAT, H, T, 0, CY, s * z, HUE.rule, { snow: 0.85 });
     // Zentimeterstriche und rote Zehner
@@ -108,8 +97,6 @@ export const bridgeEnd = still({
   name: 'Brückenkopf', area: area(-1.6, 1.2, -3.3, 3.3, 2.4),
   base: (g) => {
     g.box(1.7, 0.09, HALF_DECK * 2 + 0.06, -0.8, -0.05, 0, HUE.woodDark, { snow: 0.4 });
-    // Das Ringgleis setzt erst ein Stück hinter dem Brückenende wieder ein.
-    track(g, 0, 1.24);
     for (const s of [-1, 1]) {
       g.box(0.5, 1.3, 0.5, 0, 0, s * 2.7, HUE.woodDark);
       turn(g, [[0, -0.08], [0.5, -0.08], [0.55, 0], [0.5, 0.08], [0.36, 0.05], [0, 0.05]], 0, 1.85, s * 2.7, HUE.band, { rz: -Math.PI / 2, seg: 18 });

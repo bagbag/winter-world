@@ -109,10 +109,11 @@ export class FilmTon implements Regie {
     this.chor.stelle(s.chor ?? null);
     this.schnurren.stelle(s.schnurren ?? 0);
     this.grund.stelle(s.grund ?? []);
-    if (s.weise) {
+    if (!s.weise) weise.aus(s.schnitt ? 0.02 : 0.25);
+    else if (s.weise !== 'ausklang') {
       weise.spiele(s.weise.fassung, mittendrin ? 0 : s.weise.warte);
       weise.lautstärke = s.weise.laut ?? 1;
-    } else weise.aus(s.schnitt ? 0.02 : 0.25);
+    }
     if (s.musik) this.musik.spiele(mittendrin ? { ...s.musik, warte: 0 } : s.musik);
     else this.musik.aus();
     if (!mittendrin) s.beginn?.(this);

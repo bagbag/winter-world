@@ -49,7 +49,7 @@ export const verladung: Model<LoeffelState> = {
     });
     // Frachtbriefe an der Wäscheklammer, Salzspuren an der Kante, Rollwagen
     g.at(-3.4, 0.68, -0.4, -0.3, () => { g.cyl(0.04, 0.04, 1.2, 0, 0, 0, C.eisen, DRY, 6); for (const s of [-1, 1]) stick(g, 0.62, 0.1, 0.05, 0, 1.24, s * 0.05, C.holz, { rz: Math.PI / 2, rx: s * 0.06, snow: 0 }); for (let i = 0; i < 3; i++) { g.box(0.42, 0.56, 0.01, 0.05 * i - 0.05, 0.5 - i * 0.02, 0.1 + i * 0.015, C.gipsBruch, { snow: 0, rz: (i - 1) * 0.1 }); } for (let i = 0; i < 4; i++) patch(g, 0.28, 0.03, 0.05, 0.94 - i * 0.08, 0.138, C.petrolDunkel, { rz: 0.1 }); });
-    for (let i = 0; i < 34; i++) g.box(0.08, 0.06, 0.08, (jit(i, 1) - 0.5) * 3.4, i % 3 ? 0.67 : 0.6715, -2.2 + jit(i, 2) * 2, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 });
+    for (let i = 0; i < 34; i++) g.box(0.08, 0.06, 0.08, (jit(i, 1) - 0.5) * 3.4, i % 3 ? 0.67 : 0.672, -2.2 + jit(i, 2) * 2, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 });
     g.at(-2.3, 0.68, -1.4, 0.2, () => { g.box(1.2, 0.08, 0.7, 0, 0.22, 0, C.holz, DRY); for (const x of [-0.42, 0.42]) for (const z of [-0.3, 0.3]) g.cyl(0.12, 0.12, 0.06, x, 0.09, z, C.eisen, { rx: Math.PI / 2, snow: 0 }, 10); line(g, [[0.6, 0.26, 0], [1.0, 0.9, 0], [1.0, 0.9, 0.2]], 0.03, C.eisen); for (let i = 0; i < 3; i++) g.box(0.3, 0.3, 0.3, -0.38 + i * 0.36, 0.3, (i % 2) * 0.1, C.creme, { ry: i * 0.2, snow: 0.3 }); });
   },
   parts: [

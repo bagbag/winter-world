@@ -75,7 +75,7 @@ export function plasterBack(frame: Geo, skin: Geo, prints: Prints): void {
       const flush = () => {
         if (run.length > 1) {
           const y0 = run[0]!, y1 = run[run.length - 1]!, y = (q: number) => y1 + (y0 - y1) * q;
-          g.add(sheet(1, run.length - 1, (p, q) => [at(y(q)) + (p - 0.5) * wide, y(q), 0.62 + 0.16 * s * Math.sin(((y(q) - SILL) / pitch) * Math.PI * 2 + (c / pitch) * Math.PI)],
+          g.add(sheet(1, run.length - 1, (p, q) => [at(y(q)) + (p - 0.5) * wide, y(q), 0.62 + 0.16 * s * Math.cos(((y(q) - SILL) / pitch) * Math.PI * 2)],
             (_, q) => (0.62 + 0.38 * Math.min(1, rib(at(y(q))) / 3.2)) * (0.6 + 0.4 * Math.min(1, (top(at(y(q))) - y(q)) / 9))), 0, 0, 0, 1, 1, 1, tone);
         }
         run = [];
@@ -91,7 +91,7 @@ export function plasterBack(frame: Geo, skin: Geo, prints: Prints): void {
     g.stuff = 'holz';
     for (let s = a; s < b; s += 40) g.box(Math.min(40, b - s), 2.6, DEEP + 0.4, s + Math.min(40, b - s) / 2, SILL, (DEEP + 0.4) / 2, WOOD3);
     ribs.forEach((r, i) => {
-      g.box(2, low(r, 1.2) - 0.7 - SILL, DEEP, r, SILL, DEEP / 2 + 0.05, i % 2 ? WOOD : WOOD2);
+      g.box(2, low(r, 1.2) - 0.72 - SILL, DEEP, r, SILL + 0.02, DEEP / 2 + 0.05, i % 2 ? WOOD : WOOD2);
       for (const y of [SILL + 0.8, SILL + 1.9]) g.cyl(0.24, 0.24, 0.14, r, y, DEEP + 0.42, 0x8b8f90, { rx: Math.PI / 2, stuff: 'metall' }, 8);
       const next = ribs[i + 1], rail = rails[i];
       if (next === undefined || !rail) return;
@@ -224,14 +224,14 @@ export function plainSides(frame: Geo, skin: Geo): void {
     // Glutadern: eine große, die sich verzweigt, tief in der dunklen Schicht
     for (let t = s.from; t < s.to; t += 3) {
       if (key(s, t + 1.5) !== 'glutwinkel' || t + 3 > s.to || key(s, Math.min(s.to - 0.1, t + 3)) !== 'glutwinkel' || key(s, t + 0.01) !== 'glutwinkel') continue;
-      const y = (q: number) => SILL + 1.5 + 0.9 * wave(q * 0.5, 2.2), a = y(t), b = y(t + 3), vein = (p: number, q: number, len: number, w: number, mid: number, tone: number, glow: number) => put(skin, s, mid, 0.05, () => {
+      const y = (q: number) => SILL + 1.5 + 0.9 * wave(q * 0.5, 2.2), a = y(t), b = y(t + 3), vein = (p: number, q: number, len: number, w: number, mid: number, tone: number, glow: number, d: number) => put(skin, s, mid, d, () => {
         const flip = s.ry === 0 || s.ry === -Math.PI / 2 ? 1 : -1;
         skin.box(len, w, 0.08, 0, (p + q) / 2 - w / 2, 0, tone, { rz: Math.atan2(q - p, 3) * flip, glow, q: -1, snow: 0 });
       });
       const l = Math.hypot(3, b - a) + 0.08;
-      vein(a, b, l, 0.75 + 0.3 * wave(t, 5), t + 1.5, 0x9c3212, 0.2);
-      vein(a, b, l, 0.26, t + 1.5, 0xf0641e, 0.5);
-      if (rng() < 0.4) put(skin, s, t + 1.5, 0.05, () => { const up = 1 + rng() * 1.6; skin.box(0.24, up, 0.08, 0, (a + b) / 2, 0, 0xc2461a, { rz: (rng() - 0.5) * 0.9, glow: 0.28, q: -1, snow: 0 }); });
+      vein(a, b, l, 0.75 + 0.3 * wave(t, 5), t + 1.5, 0x9c3212, 0.2, 0.05);
+      vein(a, b, l + 0.03, 0.26, t + 1.5, 0xf0641e, 0.5, 0.07);
+      if (rng() < 0.4) put(skin, s, t + 1.5, 0.06, () => { const up = 1 + rng() * 1.6; skin.box(0.24, up, 0.08, 0, (a + b) / 2, 0, 0xc2461a, { rz: (rng() - 0.5) * 0.9, glow: 0.28, q: -1, snow: 0 }); });
     }
     // Leiterbahnen mit Lötaugen
     for (let k = 0; k < 4; k++) for (let t = s.from + 4 + k * 5; t < s.to - 4; ) {

@@ -105,7 +105,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **2.3a Um ein Haar** · gut 2 s
 - **Bild:** Er rennt auf dem Bahnsteig auf uns zu. Neben ihm rollt der Zug an, während er noch rennt.
 - **Freude:** Schafft er es? Fast!
-- **Kamera:** Fest, tief am Bahnsteig, Herr Eilig und der Zug nebeneinander. **Ton:** Eilmelodie, die Kupplungen rucken.
+- **Kamera:** Fest, tief am Bahnsteig, Herr Eilig und der Zug nebeneinander. Hochkant quer über den Bahnsteig, der Zug hinter ihm. **Ton:** Eilmelodie, die Kupplungen rucken.
 - **Auslöser:** Er ist auf dem Bahnsteig, davor Blende. Der Schnitt kommt, bevor er stehen bleibt. **Ersatz:** Auslassen.
 - **DE:** Er rennt und rennt und …
 - **EN:** He runs and runs and …
@@ -166,7 +166,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 4: Viel zu früh / Much Too Early (Bild: Schlafmütze)
 
-*Filmwelt: 7 Uhr, Vorlauf 60 s. Danach die Aufstellung: Er geht sofort los, auf den Bänken ist nur ein Platz frei. Zu früh kommen und einschlafen ist der dritte Grund, einen Zug zu verpassen.* **Dauer 52 s.**
+*Filmwelt: 7 Uhr, Vorlauf 60 s. Danach die Aufstellung: Er geht sofort los, auf den Bänken ist nur ein Platz frei. Zu früh kommen und einschlafen ist der dritte Grund, einen Zug zu verpassen.* **Dauer 50 s.**
 
 **Einstieg:** Herr Eilig will endlich einen Zug erwischen. / Mr Scurry wants to catch a train at last.
 
@@ -178,7 +178,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Heute ist Herr Eilig schlau. Er geht ganz, ganz früh los.
 - **EN:** Mr Scurry is clever today. He sets off very, very early.
 
-**4.2 Der Schäfer** · 4,6 s
+**4.2 Der Schäfer** · 3,2 s
 - **Bild:** Schäfer Zwirn sitzt am Zählrahmen, bei jeder Zahl rutscht eine Perle herüber.
 - **Freude:** Was macht der da?
 - **Kamera:** Von vorn, sein Gesicht frei zwischen den Perlen. **Ton:** Holzperlen klacken.
@@ -186,7 +186,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Weit weg zählt der Schäfer seine Schafe.
 - **EN:** Far away, the shepherd is counting his sheep.
 
-**4.2a Eins, zwei, drei** · 5,4 s
+**4.2a Eins, zwei, drei** · 4,8 s
 - **Bild:** Zwei Schafe schauen uns groß an. Bei eins hüpft das gelbe, bei zwei das rote, bei drei die ganze Herde.
 - **Freude:** Mitzählen, jeder Hüpfer ist eine Zahl.
 - **Kamera:** Gleich hinter dem Zaun. **Ton:** Mäh zu jedem Hüpfer.
@@ -288,7 +288,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 6: Der Zug wartet / The Train Waits (Bild: Zug)
 
-*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung um 18,6 Uhr, damit der Mond auf den Schnee scheint: Der Strom ist fort, das Karussell steht mitten in der Fahrt, der Zug hält gleich, die anderen Züge sind weit weg, Volta wartet mit ihrem Wagen nahe am Trafohäuschen.* **Dauer 43 s.**
+*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung um 18,6 Uhr, damit der Mond auf den Schnee scheint: Der Strom ist fort, das Karussell steht mitten in der Fahrt, der Zug hält gleich, die anderen Züge sind weit weg, Volta wartet mit ihrem Wagen nahe am Trafohäuschen.* **Dauer 47 s.**
 
 *Dunkel heißt nie schwarz: Mond auf dem Schnee, das Windlicht in Herrn Eiligs Hand, die Lampen des Zugs.*
 
@@ -327,7 +327,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** He did it!
 
 **6.3a Danke, Volta** · 3 s
-- **Bild:** Volta zieht am Trafohäuschen den großen roten Hebel herunter. Erst da gehen hinter ihr die Lichter an. Dann stemmt sie stolz die Hände in die Hüften.
+- **Bild:** Volta zieht am Trafohäuschen den großen roten Hebel herunter. Erst da gehen hinter ihr die Lichter an. Dann stemmt sie die Hände in die Hüften und lacht.
 - **Freude:** Das Kind weiß, warum der Zug gleich fährt. Herr Eilig weiß es nicht.
 - **Kamera:** Nah von der Seite. **Ton:** Ein sattes Klack.
 - **Regel:** Nur der große Hebel. Keine Kabel, kein offener Trafo, nichts, was ein Kind nachmachen könnte.
@@ -353,7 +353,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 7: Der kleine Zug / The Little Train (Bild: Fenster)
 
-*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung: Es ist 18,4 Uhr, damit das Fenster bis zum Schluss leuchtet, der Bahnsteig ist leer, Herr Eilig fährt gerade seine Runde, und der Lieferwagen biegt mit der roten Bahn zu ihm ein.* **Dauer 60 s.**
+*Filmwelt: 17,3 Uhr, Vorlauf 50 s. Danach die Aufstellung: Es ist 18,4 Uhr, damit das Fenster bis zum Schluss leuchtet, der Bahnsteig ist leer, Herr Eilig fährt gerade seine Runde, und der Lieferwagen biegt mit der roten Bahn zu ihm ein.* **Dauer 53 s.**
 
 **Einstieg:** Herr Eilig fährt gerade Zug. / Mr Scurry is riding the train.
 
@@ -366,9 +366,9 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** A parcel for Mr Scurry! Do you know what’s inside?
 
 **7.2 Einmal rundherum** · 4,4 s
-- **Bild:** Er steht wieder auf dem Bahnsteig, lacht und winkt.
+- **Bild:** Er kommt vom roten Zug auf uns zu, bleibt stehen, lacht und winkt. Der Zug steht groß hinter ihm.
 - **Freude:** Er hat es wirklich gemacht.
-- **Kamera:** Wie 1.5, jetzt ohne Seufzer. **Ton:** Seine Melodie, ganz und satt.
+- **Kamera:** Schräg von vorn, sein Gesicht vor dem Zug. **Ton:** Seine Melodie, ganz und satt.
 - **Auslöser:** Er ist zurück, davor Blende. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
 
@@ -380,16 +380,16 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** Jetzt geht er nach Hause. Da wartet das Päckchen.
 - **EN:** Now he is going home. His parcel is waiting.
 
-**7.4a Sein eigener Zug** · 10 s
-- **Bild:** Herr Eilig steht dicht vor seinem Schaufenster, sein Gesicht groß und frei. Neben ihm fährt hinter der Scheibe der kleine rote Zug vorbei. Er staunt, klatscht und winkt ihm.
+**7.4a Sein eigener Zug** · 3,7 s
+- **Bild:** Herr Eilig steht dicht vor seinem Schaufenster, das Gesicht zu uns. Hinter der Scheibe fährt der kleine rote Zug herein und auf ihn zu. Er staunt, dann lacht und klatscht er.
 - **Freude:** Der Wunsch ist erfüllt, und man sieht ihm an, wie sehr er sich freut.
-- **Kamera:** Fest, dicht am Fenster: links der Zug, rechts er. **Ton:** Winziges Tuuut, winziges Rattern, seine Melodie.
-- **Auslöser:** Der Zug fährt im Schaufenster, davor Blende. **Ersatz:** Zeigen, ohne Text. Ohne den Zug im Fenster darf dieses Kapitel nicht erscheinen.
+- **Kamera:** Fest, an der Hauswand entlang: links der Zug, rechts er. Das Bild dauert genau eine Durchfahrt. **Ton:** Winziges Tuuut, winziges Rattern, seine Melodie.
+- **Auslöser:** Der Zug fährt im Schaufenster, davor Blende. Der Text kommt erst, wenn der Zug zu sehen ist. **Ersatz:** Zeigen, ohne Text. Ohne den Zug im Fenster darf dieses Kapitel nicht erscheinen.
 - **DE:** Sein eigener Zug!
 - **EN:** A train of his own!
 
 **7.5 Immer wieder** · 8 s
-- **Bild:** Das ganze Haus: Der kleine Zug fährt links hinein, hinter der Tür entlang und rechts wieder heraus. Herr Eilig schaut ihm zu.
+- **Bild:** Das ganze Haus: Der kleine Zug fährt links hinein, hinter der Tür entlang und rechts wieder heraus. Herr Eilig klatscht noch immer.
 - **Freude:** Diesen Zug kann man nicht verpassen.
 - **Kamera:** Steht still vor den Fenstern, dann ganz langsam näher. **Ton:** Nur der kleine Zug.
 - **Auslöser:** Gleich nach 7.4a. **Ersatz:** Zeigen.

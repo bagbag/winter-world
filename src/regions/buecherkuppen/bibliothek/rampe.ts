@@ -63,7 +63,7 @@ export const fliegerrampe: Model<RampenState> = {
     for (let i = 0; i < n; i++) {
       const a = xs[i]!, b = xs[i + 1]!, l = Math.hypot(b - a, bahnY(b) - bahnY(a)), rz = Math.atan2(bahnY(b) - bahnY(a), b - a);
       g.box(l + 0.02, 0.07, 1.1, (a + b) / 2, (bahnY(a) + bahnY(b)) / 2 - 0.07, BZ, C.lineal, { rz, snow: 0.15 });
-      for (const s of [-1, 1]) g.box(l + 0.02, 0.12, 0.05, (a + b) / 2, (bahnY(a) + bahnY(b)) / 2 - 0.05, BZ + s * 0.55, C.holzHell, { rz, snow: 0.4 });
+      for (const s of [-1, 1]) g.box(l + 0.03, 0.12, 0.05, (a + b) / 2, (bahnY(a) + bahnY(b)) / 2 - 0.05, BZ + s * 0.55, C.holzHell, { rz, snow: 0.4 });
     }
     for (const x of [-4.8, -2.4, 0, 2.4, 4.4, 6.2]) for (const s of [-1, 1]) stiftBalken(g, [x + 0.35, B, BZ + s * 0.75], [x, bahnY(x) - 0.03, BZ + s * 0.42], 0.075, EINBAND[Math.abs(Math.round(x * 3)) % 10]!, { snow: 0.2 });
     for (const s of [-1, 1]) stiftBalken(g, [6.25, B, BZ + s * 0.5], [7.6, bahnY(7.6) - 0.08, BZ + s * 0.4], 0.07, C.rotstift, { snow: 0.2 });

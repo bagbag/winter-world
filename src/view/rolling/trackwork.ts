@@ -173,8 +173,8 @@ export type Track = {
   /** Zweiggleis: Schwellen erst, wo es eigene hat */
   readonly own?: (s: number) => boolean;
 };
-/** Schotter, Schwellen und Schienen eines Gleises. In Stücken, damit `Tiles` sie auf Kacheln verteilen kann. */
-export function layTrack(t: Track, g: Geo, seed: number): void {
+/** Schotter, Schwellen und Schienen eines Gleises. Wo Gleise zusammenlaufen, liegen ihre Schwellen übereinander: `rank` stuft sie ab, das höhere liegt tiefer. In Stücken, damit `Tiles` sie auf Kacheln verteilen kann. */
+export function layTrack(t: Track, g: Geo, seed: number, rank = t.own ? 1 : 0): void {
   const rng = makeRng(seed), o = pose(), plank = (s: number) => crossingAt(t.at, s);
   const runs = (skip: (s: number) => boolean, step: number, fn: (a: number, b: number) => void) => {
     let a = Number.NaN;
@@ -197,12 +197,13 @@ export function layTrack(t: Track, g: Geo, seed: number): void {
       i = k;
     }
   };
-  const gone = (s: number) => t.skip?.(s) ?? false, low = t.own ? 0.018 : 0;
+  const gone = (s: number) => t.skip?.(s) ?? false, low = Math.max(0, rank) * 0.018;
   runs((s) => gone(s) || plank(s), 0.5, (a, b) => chunks(stations(t.at, a, b, 2.5), (part) => {
     const ragged = (s: number, k: number) => 1.24 + (hash(s * 3.7 + k + seed) - 0.5) * 0.22;
     sweep(g, t.at, part, (s) => [[-ragged(s, 1), 0.006], [-0.98, 0.1 - low], [0.98, 0.1 - low], [ragged(s, 2), 0.006]], (f, s) => (f === 1 ? BALLAST[Math.floor(hash(s + f) * 3)]! : BALLAST[3 + Math.floor(hash(s * 1.3 + f) * 2)]!), () => 0.14);
   }));
-  for (let s = t.from + 0.2; s < t.to; s += 0.62) {
+  // Am Ende bleibt Platz für die erste Schwelle: Ein Ring schließt sich hier.
+  for (let s = t.from + 0.2; s < t.to - 0.07; s += 0.62) {
     if (gone(s) || plank(s) || (t.own && !t.own(s))) continue;
     t.at(s + 0.2, o);
     const rise = o.y;
@@ -210,7 +211,7 @@ export function layTrack(t: Track, g: Geo, seed: number): void {
     const tilt = -Math.atan((rise - o.y) / 0.4);
     t.at(s, o);
     const d = t.beside?.(s) ?? Number.NaN, w = Math.abs(d) < SHARED ? d : 0, len = 1.9 + Math.abs(w), jog = (rng() - 0.5) * 0.05;
-    g.add(SLEEPER(), o.x - o.dz * (w / 2 + jog), o.y + 0.1, o.z + o.dx * (w / 2 + jog), len, 0.1, 0.25, [0x4a3829, 0x57432f, 0x513f30, 0x5d4a38][Math.floor(rng() * 4)]!, { ry: Math.atan2(o.dx, o.dz) + (rng() - 0.5) * 0.03, rx: tilt, snow: 0.16 });
+    g.add(SLEEPER(), o.x - o.dz * (w / 2 + jog), o.y + 0.1 - rank * 0.005, o.z + o.dx * (w / 2 + jog), len, 0.1, 0.25, [0x4a3829, 0x57432f, 0x513f30, 0x5d4a38][Math.floor(rng() * 4)]!, { ry: Math.atan2(o.dx, o.dz) + (rng() - 0.5) * 0.03, rx: tilt, snow: 0.16 });
   }
   for (const side of [1, -1] as const) {
     // Genau an den Schnitten trennen, nicht am Raster
@@ -524,7 +525,7 @@ function fixtures(g: Geo): void {
     p.main(p.toe, o);
     // Stellgestänge unter den Schienen bis zum Hebel auf der Gegenseite
     const r = -p.side * 0.42;
-    g.box(1.95, 0.035, 0.06, o.x - o.dz * r, 0.115, o.z + o.dx * r, IRON, { ry: Math.atan2(o.dx, o.dz), snow: 0 });
+    g.box(1.95, 0.035, 0.06, o.x - o.dz * r, 0.125, o.z + o.dx * r, IRON, { ry: Math.atan2(o.dx, o.dz), snow: 0 });
     g.box(0.5, 0.12, 0.6, o.x + o.dz * p.side * 1.45, 0.02, o.z - o.dx * p.side * 1.45, TIMBER, { ry: Math.atan2(o.dx, o.dz) });
   }
   for (const p of POSTS) g.at(p.x, 0, p.z, p.yaw, () => mast(g));
@@ -545,12 +546,12 @@ function fixtures(g: Geo): void {
         g.cyl(0.055, 0.065, 2.7, 0, 0, 0, WHITE, { snow: 0 }, 8);
         for (const a of [0.62, -0.62]) for (const [w, c2] of [[1.24, WHITE], [0.4, RED]] as const) {
           if (w > 1) g.box(w, 0.17, 0.035, 0, 2.3, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0.2 });
-          else for (const e of [1, -1]) g.box(0.2, 0.172, 0.037, e * Math.cos(a) * 0.53, 2.3 + e * Math.sin(a) * 0.53, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0 });
+          else for (const e of [1, -1]) g.box(0.2, 0.178, 0.043, e * Math.cos(a) * 0.53, 2.296 + e * Math.sin(a) * 0.53, 0.08 + (a > 0 ? 0.02 : 0), c2, { rz: a, snow: 0 });
         }
         g.box(0.78, 0.3, 0.05, 0, 1.56, 0.06, 0x1d1e22, { snow: 0.3 });
         for (const e of [1, -1]) {
           g.cyl(0.125, 0.125, 0.05, e * 0.22, 1.685, 0.1, 0x4a1510, { rx: Math.PI / 2, snow: 0 }, 12);
-          g.box(0.27, 0.02, 0.16, e * 0.22, 1.84, 0.15, 0x1d1e22);
+          g.box(0.27, 0.02, 0.16, e * 0.22, 1.846, 0.15, 0x1d1e22);
         }
         lathe(g, [[0.15, 0], [0.12, 0.05], [0.08, 0.13], [0, 0.17]], 0, 2.72, 0, 0xc79f4c, { snow: 0.5 }, 12);
       });
@@ -569,7 +570,7 @@ function fixtures(g: Geo): void {
     g.box(1.0, 0.7, 0.9, 0, 0, 0, 0x7a7670);
     g.cyl(0.14, 0.18, 3.55, 0, 0.7, 0, 0x74302a, { snow: 0 }, 10);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.07, 0.17, 2.6, s * 0.58, 0.03 + i * 0.2, 1.9, i % 2 ? TIMBER : 0x634c36);
-    for (const z of [0.62, 3.2]) for (let i = 0; i < 4; i++) g.box(1.2, 0.17, 0.07, 0, 0.03 + i * 0.2, z, i % 2 ? 0x634c36 : TIMBER);
+    for (const z of [0.62, 3.2]) for (let i = 0; i < 4; i++) g.box(1.2, 0.17, 0.07, 0, 0.036 + i * 0.2, z, i % 2 ? 0x634c36 : TIMBER);
     for (const s of [-1, 1]) for (const z of [0.7, 1.9, 3.1]) g.box(0.1, 0.95, 0.1, s * 0.66, 0, z, 0x4a3829);
     for (let i = 0; i < 46; i++) {
       const u = hash(i * 1.7), v = hash(i * 2.9 + 4), h = 0.62 - Math.abs(v - 0.5) * 0.5 - Math.abs(u - 0.5) * 0.24;
@@ -640,7 +641,8 @@ export class TrackView {
   constructor() {
     const { stumpf } = PLACES;
     const stub: Track = { at: (s, o) => void railFront.at(s, o, SIDING_S.off), from: stumpf.from, to: stumpf.from + stumpf.len, own: (s) => SIDING_S.off - sidingOffset(SIDING_S, s) > SHARED, cuts: [] };
-    [...cityTracks(), stub].forEach((t, i) => layTrack(t, this.fixed, 11 + i));
+    cityTracks().forEach((t, i) => layTrack(t, this.fixed, 11 + i, t.own ? 1 + i * 0.1 : 0));
+    layTrack(stub, this.fixed, 11 + cityTracks().length, 2);
     fixtures(this.fixed);
 
     const parts: Record<string, Draw> = { ...PARTS };

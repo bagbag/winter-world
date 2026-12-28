@@ -74,7 +74,8 @@ function stadtportal(g: Geo, group: THREE.Group, m: Mund): void {
       // Gewände unter dem Bogen
       for (let i = 0; i < 4; i++) g.box(i % 2 ? 0.5 : 0.66, 0.52, 1.2, s * 1.72, 0.02 + i * 0.54, 0.08, 0xa59c90, { ...stein, snow: 0 });
     }
-    g.box(9.6, 3.6, 1, 0, 3.7, 0, st, stein);
+    // Der Sturz beginnt über den Bogensteinen, nicht auf ihrer Unterkante.
+    g.box(9.6, 3.59, 1, 0, 3.71, 0, st, stein);
     g.box(10.4, 0.4, 1.5, 0, 7.3, 0, rand, stein);
     for (let i = 0; i <= 8; i++) {
       const a = (i / 8) * Math.PI;
@@ -99,12 +100,12 @@ function gipsportal(g: Geo, group: THREE.Group, m: Mund): void {
       g.box(0.95, 0.24, 0.62, s * 2.6, 4.2, 0.72, G, { ...putz, snow: 0.2 });
       for (const k of [-1, 1]) g.cyl(0.17, 0.17, 0.5, s * 2.6 + k * 0.33, 3.84, 0.72, T, { ...DRY, rx: Math.PI / 2 }, 10);
     }
-    g.box(6.8, 1.5, 1, 0, 3.7, 0, H, putz);
+    g.box(6.8, 1.49, 1, 0, 3.71, 0, H, putz);
     for (let i = 0; i <= 10; i++) {
       const a = (i / 10) * Math.PI;
-      g.box(0.56, 0.42, 1.16, Math.cos(a) * 1.66, 2.15 + Math.sin(a) * 1.55, 0.06, i % 2 ? G : T, { ...putz, rz: a - Math.PI / 2, snow: 0 });
+      g.box(0.56, 0.42, i % 2 ? 1.17 : 1.16, Math.cos(a) * 1.66, 2.15 + Math.sin(a) * 1.55, 0.06, i % 2 ? G : T, { ...putz, rz: a - Math.PI / 2, snow: 0 });
     }
-    for (const s of [-1, 1]) g.box(0.4, 2.2, 1.16, s * 1.68, 0, 0.06, G, { ...putz, snow: 0 });
+    for (const s of [-1, 1]) g.box(0.4, 2.2, 1.15, s * 1.68, 0, 0.06, G, { ...putz, snow: 0 });
     // Gebälk mit Zahnschnitt, darüber ein Giebel mit Rosette
     g.box(7.2, 0.3, 1.5, 0, 4.44, 0.2, G, putz);
     for (let i = 0; i < 17; i++) g.box(0.2, 0.18, 0.2, -3.2 + i * 0.4, 4.27, 0.8, T, DRY);

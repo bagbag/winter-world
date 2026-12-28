@@ -59,7 +59,7 @@ export function tinkering(g: Geo, prints: Prints, floor: number): void {
     g.stuff = 'holz';
     g.box(58, 2.4, 84, 0, y - 2.4, 0, oak);
     g.box(52, 5, 78, 0, y - 7.4, 0, dark);
-    g.box(54, 1.6, 80, 0, floor + 10, 0, oak);
+    g.box(53, 1.6, 79, 0, floor + 10, 0, oak);
     for (const s of [-1, 1]) for (const v of [-1, 1]) g.box(4, y - floor - 2.4, 4, s * 25, floor, v * 38, dark);
     g.stuff = 'lack';
     miniature(g, 2, y + 0.4, -16);
@@ -91,13 +91,13 @@ function miniature(g: Geo, x: number, y: number, z: number): void {
   // Der Boden bekommt den Schein der beiden kleinen Lampen gleich mit.
   g.box(w, 0.12, d, x, f, z, 0x74513a, { glow: 0.11, q: -1 });
   g.box(27, 0.1, 18, x, f + 0.12, z + 1.5, 0x7b2f2c, { glow: 0.08, q: -1 });
-  g.box(w, h, 0.5, x, f, back, wall, { glow: 0.14, q: -1 });
-  g.box(0.5, h, d, right, f, z, wall, { glow: 0.14, q: -1 });
+  g.box(w - 0.05, h, 0.5, x, f, back, wall, { glow: 0.14, q: -1 });
+  g.box(0.5, h, d - 0.05, right, f, z, wall, { glow: 0.14, q: -1 });
   for (const [a, b] of [[w, 0], [0, d]] as const) g.box(a || 0.7, 0.35, b || 0.7, a ? x : right, f + h, a ? back : z, oak);
   for (let i = -2; i <= 2; i++) {
     g.box(3.2, 4, 0.2, x + i * 5.6 - 1.4, f + 2.2, back + 0.3, 0xc9bda6);
     g.box(2.7, 3.5, 0.2, x + i * 5.6 - 1.4, f + 2.45, back + 0.4, 0x5f83b5, { glow: 0.4, q: -1 });
-    g.box(0.2, 3.5, 0.2, x + i * 5.6 - 1.4, f + 2.45, back + 0.5, 0xc9bda6);
+    g.box(0.2, 3.52, 0.2, x + i * 5.6 - 1.4, f + 2.44, back + 0.5, 0xc9bda6);
   }
   // Baum, Ofen, Lampe, Sessel an ihren wirklichen Plätzen
   const X = right - 3.1, Z = back + 2.8;

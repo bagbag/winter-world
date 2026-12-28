@@ -75,7 +75,7 @@ export function heart(): THREE.BufferGeometry {
 /** Ware, wie sie in der Auslage steht und in der Hand liegt; Ursprung ist die Standfläche. */
 export const mug: Part = (g) => {
   g.cyl(0.055, 0.045, 0.12, 0, 0, 0, 0xb5342f, {}, 9);
-  g.cyl(0.058, 0.058, 0.02, 0, 0.1, 0, 0xf4efe6, {}, 9);
+  g.cyl(0.058, 0.058, 0.024, 0, 0.1, 0, 0xf4efe6, {}, 9);
   g.torus(0.035, 0.011, 0.062, 0.06, 0, 0xb5342f);
 };
 export const cone: Part = (g) => {

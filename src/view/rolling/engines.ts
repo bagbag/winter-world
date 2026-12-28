@@ -76,7 +76,8 @@ const windup = (kasten: string, G: number, GD: number, name: string, size: numbe
       for (const e of [1, -1]) {
         for (const x of [-0.7, 0, 0.7]) g.box(x ? 0.12 : 0.08, 0.5, 0.05, x, 1.7, e * (C - 0.02), G, shiny(0.4));
         g.box(1.5, 0.12, 0.05, 0, 2.16, e * (C - 0.02), G, shiny(0.4));
-        g.box(1.5, 0.3, 0.05, 0, 1.44, e * (C - 0.02), G, shiny(0.4));
+        // Bis zum Boden: Hinter der runden Haube bliebe sonst neben der Täfelung ein Spalt nach draußen.
+        g.box(1.5, 0.86, 0.05, 0, 0.88, e * (C - 0.02), G, shiny(0.4));
         for (const x of [-0.5, 0.2]) wiper(g, x, 1.76, e * (C + 0.02), e);
       }
       plan(g, 1.68, C * 2 + 0.3, 0.16, 2.26, 0x4b555c, shiny(0.3), 0.18, 0.18, 0, 0.06);

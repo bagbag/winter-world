@@ -46,7 +46,11 @@ export function buildRooms(): Rooms {
   // Außenwände, sonst sähe man durch den Berg
   base.box(0.3, W.wingY - W.y0, ZF - Z0, W.x0 - 0.15, W.y0, (ZF + Z0) / 2, 0x8f6632);
   base.box(0.3, W.y1 - W.y0, ZF - Z0, W.x1 + 0.15, W.y0, (ZF + Z0) / 2, 0x6a7fa0);
-  for (const e of ROOMS) if (e.x0 === W.x0 || e.x1 === W.x1) base.box(0.02, roomTop(e) - FLOOR[e.floor]!, ZF - Z0, e.x0 === W.x0 ? e.x0 + 0.01 : e.x1 - 0.01, FLOOR[e.floor]!, (ZF + Z0) / 2, e.wall, { stuff: e.stuff[0], snow: 0 });
+  // Oben reicht die Farbe bis unter den Boden: Im Schacht der Wendelrutsche sähe man sonst die Außenwand.
+  for (const e of ROOMS) if (e.x0 === W.x0 || e.x1 === W.x1) {
+    const unten = FLOOR[e.floor]! - (e.floor ? 0.35 : 0);
+    base.box(0.02, roomTop(e) - unten, ZF - Z0, e.x0 === W.x0 ? e.x0 + 0.01 : e.x1 - 0.01, unten, (ZF + Z0) / 2, e.wall, { stuff: e.stuff[0], snow: 0 });
+  }
   // Rahmen der Schnittkante
   const beamX = (x0: number, x1: number, y: number, h = 0.42) => base.box(x1 - x0, h, 0.42, (x0 + x1) / 2, y, ZF - 0.18, BEAM, { snow: 0.25 });
   const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.44, x, y0, ZF - 0.17, BEAM, { snow: 0.25 });

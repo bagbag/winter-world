@@ -30,12 +30,12 @@ export function regalwand(g: Geo, b: Buchdach): void {
     const w = x1 - x0, m = (x0 + x1) / 2;
     g.box(w, 0.05, TIEF, m, y - 0.05, RZ, C.holz, HOLZ);
     // Farbband als Fernfassung; aus der Nähe stehen echte Bücher davor
-    for (let i = 0, n = Math.ceil(w / 0.8); i < n; i++) ruecken(g, w / n - 0.02, HOCH * (0.62 + ((i * 7) % 3) * 0.07), 0.16, x0 + (w / n) * (i + 0.5), y, RZ - 0.12, EINBAND[(i * 3 + Math.round(y * 5)) % EINBAND.length]!);
+    for (let i = 0, n = Math.ceil(w / 0.8); i < n; i++) ruecken(g, w / n - 0.02, HOCH * (0.61 + ((i * 7) % 3) * 0.07), 0.12, x0 + (w / n) * (i + 0.5), y, RZ - 0.14, EINBAND[(i * 3 + Math.round(y * 5)) % EINBAND.length]!);
   }
   for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
     const y = i < 5 ? F + 0.1 + i * HOCH : G + 0.08 + (i - 5) * HOCH;
     g.box(0.4, 0.05, 4.7, s * 5.83, y - 0.05, -1.05, C.holz, HOLZ);
-    for (let k = 0; k < 5; k++) g.box(0.14, HOCH * (0.62 + ((k * 5) % 3) * 0.07), 0.9, s * 5.94, y, -2.95 + k * 0.94, EINBAND[(k * 3 + i * 2 + (s > 0 ? 1 : 0)) % EINBAND.length]!, DRY);
+    for (let k = 0; k < 5; k++) g.box(0.09, HOCH * (0.62 + ((k * 5) % 3) * 0.07), 0.9, s * 5.99, y, -2.95 + k * 0.94, EINBAND[(k * 3 + i * 2 + (s > 0 ? 1 : 0)) % EINBAND.length]!, DRY);
   }
 }
 export function galerie(g: Geo): void {
@@ -86,7 +86,7 @@ function kamin(g: Geo): void {
   for (const s of [-1, 1]) {
     g.box(0.5, 1.35, 0.72, x + s * (w / 2 - 0.25), F, z, C.stein, STEIN);
     // Eckquader, abwechselnd breit und schmal
-    for (let i = 0; i < 4; i++) g.box(0.5 - (i % 2) * 0.12, 0.29, 0.05, x + s * (w / 2 - 0.25 + (i % 2) * 0.05), F + 0.05 + i * 0.32, z + 0.365, [0xa39a8e, 0x857c72, 0x968a7a, 0x7c746b][i]!, STEIN);
+    for (let i = 0; i < 4; i++) g.box(0.51 - (i % 2) * 0.13, 0.29, 0.05, x + s * (w / 2 - 0.25 + (i % 2) * 0.05), F + 0.05 + i * 0.32, z + 0.365, [0xa39a8e, 0x857c72, 0x968a7a, 0x7c746b][i]!, STEIN);
   }
   g.box(w, 1.3, 0.72, x, F + 1.33, z, 0x9a8f82, { snow: 0, stuff: 'bruchstein' });
   // Feuerraum: rußige Ziegel
@@ -96,7 +96,7 @@ function kamin(g: Geo): void {
   // Böcke, Scheite, Glut
   for (const s of [-1, 1]) { const u = x + s * 0.42; g.beam([u, F + 0.18, z - 0.2], [u, F + 0.18, z + 0.4], 0.025, C.eisen, METALL); g.beam([u, F + 0.06, z + 0.4], [u, F + 0.34, z + 0.4], 0.02, C.eisen, METALL); g.ball(0.05, u, F + 0.36, z + 0.4, C.messing, METALL, 6); }
   for (const [dy, dz, t] of [[0.24, 0.08, 0.1], [0.24, -0.12, -0.08], [0.36, -0.02, 0.2]] as const) g.beam([x - 0.5, F + dy, z + dz - t], [x + 0.5, F + dy + 0.03, z + dz + t], 0.065, 0x4a2d1c, HOLZ);
-  g.box(0.85, 0.05, 0.4, x, F + 0.08, z, 0xff6a24, { glow: -1.3 });
+  g.box(0.85, 0.05, 0.39, x, F + 0.08, z, 0xff6a24, { glow: -1.3 });
   for (let i = 0; i < 9; i++) g.ball(r.range(0.04, 0.07), x + r.range(-0.42, 0.42), F + 0.13, z + r.range(-0.16, 0.2), i % 3 ? 0xff7a2a : 0x2a1a16, i % 3 ? { glow: -1.6, sy: 0.7 } : { sy: 0.7 }, 4);
   // Sims: Tannengrün, zwei Kerzen am Ende, drei kleine, davor vier Strümpfe
   girlande(g, [[x - w / 2, SIMS + 0.05, z + 0.4], [x - 0.5, SIMS + 0.03, z + 0.46], [x + 0.5, SIMS + 0.03, z + 0.46], [x + w / 2, SIMS + 0.05, z + 0.4]], 0.13, { seed: 24, kugel: 0.42, licht: 0.3 });
@@ -104,7 +104,7 @@ function kamin(g: Geo): void {
   for (const [u, h] of [[-0.82, 0.2], [0.8, 0.15]] as const) kerze(g, x + u, SIMS, z + 0.2, h, { r: 0.04 });
   for (const [u, c] of [[-1.1, C.rotstift], [-0.86, C.leseglas], [0.86, C.heft], [1.1, 0xe0a63a]] as const) {
     const y = SIMS - 0.62, v = z + 0.46;
-    g.box(0.13, 0.4, 0.07, x + u, y + 0.1, v, c, STOFF).box(0.21, 0.13, 0.075, x + u + 0.045, y, v, c, STOFF).box(0.155, 0.1, 0.09, x + u, y + 0.44, v, 0xf3ecdc, STOFF);
+    g.box(0.13, 0.4, 0.07, x + u, y + 0.1, v, c, STOFF).box(0.21, 0.13, 0.075, x + u + 0.045, y, v, c, STOFF).box(0.155, 0.1, 0.09, x + u, y + 0.445, v, 0xf3ecdc, STOFF);
   }
   // Ein Strumpf ist schon voll: Es ist ein Buch.
   g.box(0.1, 0.17, 0.035, x + 0.86, SIMS - 0.13, z + 0.46, EINBAND[7], { rz: 0.12 });
@@ -180,7 +180,7 @@ function leseecke(g: Geo): void {
   g.at(x - 0.1, y, z - 0.75, 0.12, () => {
     for (const s of [-1, 1]) { g.beam([s * 0.5, 0, 0.12], [s * 0.36, 1.25, -0.05], 0.025, C.holz, HOLZ); }
     g.beam([0, 0, -0.4], [0, 1.2, -0.06], 0.022, C.holz, HOLZ);
-    g.box(1.15, 0.72, 0.04, 0, 0.45, 0.06, C.holzHell, { ...HOLZ, rx: -0.13 }).box(1.05, 0.62, 0.05, 0, 0.5, 0.063, 0x2c4a40, { rx: -0.13, snow: 0 });
+    g.box(1.15, 0.72, 0.04, 0, 0.45, 0.06, C.holzHell, { ...HOLZ, rx: -0.13 }).box(1.05, 0.62, 0.05, 0, 0.5, 0.06, 0x2c4a40, { rx: -0.13, snow: 0 });
     // Anfängerfrage: Stern plus Stern
     const f: Flaeche = (u, v) => [u, 0.81 + v, 0.095 - v * 0.13];
     for (const u of [-0.36, -0.08]) sternchen(g, f, u, 0.05, 0.08, 0.025, 0xf5f0e4);
@@ -212,7 +212,7 @@ function lesetisch(g: Geo): void {
   // Teller mit Krümeln, Becher, Schal über der Kante, ein zugeklapptes Buch mit zu vielen Lesezeichen
   g.cyl(0.11, 0.08, 0.018, x - 0.85, y + 0.7, z - 0.22, 0xf3ecdc, DRY, 10); for (const [a, b] of [[-0.03, 0.02], [0.04, -0.02]] as const) g.cyl(0.032, 0.032, 0.014, x - 0.85 + a, y + 0.718, z - 0.22 + b, 0xb9793f, DRY, 6);
   g.cyl(0.045, 0.038, 0.09, x + 0.62, y + 0.7, z - 0.3, C.heft, DRY, 8);
-  g.box(0.2, 0.02, 0.5, x - 1.62, y + 0.705, z + 0.34, C.rotstift, STOFF).box(0.2, 0.42, 0.02, x - 1.62, y + 0.29, z + 0.57, C.rotstift, STOFF); for (let i = 0; i < 3; i++) g.box(0.205, 0.035, 0.022, x - 1.62, y + 0.34 + i * 0.09, z + 0.571, 0xf3ecdc, STOFF);
+  g.box(0.2, 0.02, 0.5, x - 1.62, y + 0.705, z + 0.34, C.rotstift, STOFF).box(0.2, 0.42, 0.02, x - 1.62, y + 0.29, z + 0.57, C.rotstift, STOFF); for (let i = 0; i < 3; i++) g.box(0.205, 0.035, 0.022, x - 1.62, y + 0.34 + i * 0.09, z + 0.573, 0xf3ecdc, STOFF);
   for (let i = 0; i < 5; i++) g.box(0.03, 0.004, 0.07, x - 0.58 + i * 0.05, y + 0.705 + 0.3 * (i / 9), z + 0.27, [C.rotstift, C.lineal, C.heft, C.leseglas, 0xef9fb0][i]!, DRY);
   for (const s of [-1, 1]) g.torus(0.045, 0.009, x + 0.5 + s * 0.055, y + 0.71, z + 0.33, C.dunkel, { rx: Math.PI / 2, snow: 0 });
 }
@@ -288,11 +288,13 @@ function buecherbaum(g: Geo): void {
     // Drei Stockwerke Äste: Jedes lädt unten weit aus und zieht sich nach oben zusammen.
     const t = i / lagen, rad = (0.82 - (i % 5) * 0.055) * (1 - t) + 0.1, n = Math.max(3, Math.round(rad * 13));
     for (let k = 0; k < n; k++) {
-      const a = ((k + (i % 2) * 0.5) / n) * TAU + r.range(-0.1, 0.1), l = Math.min(0.38, rad), w = ((TAU * rad) / n) * 0.94, d = dick * r.range(0.74, 0.96), q = rad - l * 0.45 + r.range(-0.03, 0.05), sieht = Math.cos(a) > -0.3;
+      const a = ((k + (i % 2) * 0.5) / n) * TAU + r.range(-0.1, 0.1), l = Math.min(0.38, rad), w = ((TAU * rad) / n) * 0.94, stufe = k % 3 || (k === n - 1 && k ? 1 : 0), d = dick * (0.74 + stufe * 0.08 + r.range(0, 0.04)), q = rad - l * 0.45 + r.range(-0.03, 0.05), sieht = Math.cos(a) > -0.3;
       const c = r() < 0.09 ? r.pick([C.rotstift, C.gold, C.heft]) : r.pick([0x2f6b45, 0x3b7d4e, 0x24553a, 0x4a8a58]), u = x + Math.sin(a) * q, v = z + Math.cos(a) * q, o = { ry: a + r.range(-0.16, 0.16) };
+      // Nachbarn sitzen und enden verschieden hoch, sonst flimmern ihre Deckflächen ineinander.
+      const fuss = y + i * dick + stufe * 0.004;
       // Manche zeigen den Schnitt statt des Rückens.
-      if (sieht && r() < 0.3) g.box(w * 0.95, d * 0.7, l, u, y + i * dick + d * 0.15, v, C.seite, o).box(w, d * 0.16, l + 0.02, u, y + i * dick, v, c, o).box(w, d * 0.16, l + 0.02, u, y + i * dick + d * 0.84, v, c, o);
-      else g.box(w, d, l, u, y + i * dick, v, c, o);
+      if (sieht && r() < 0.3) g.box(w * 0.95, d * 0.7, l, u, fuss + d * 0.15, v, C.seite, o).box(w, d * 0.16, l + 0.02, u, fuss, v, c, o).box(w, d * 0.16, l + 0.02, u, fuss + d * 0.84, v, c, o);
+      else g.box(w, d, l, u, fuss, v, c, o);
       if ((i * 3 + k) % 4 === 0 && sieht) g.ball(0.026, x + Math.sin(a) * (rad + 0.1), y + (i + 0.95) * dick, z + Math.cos(a) * (rad + 0.1), 0xffdf9e, { glow: 3, stuff: 'birne' }, 4);
     }
   }
@@ -347,7 +349,7 @@ const stuecke: readonly Stueck[] = [(g, b) => {
   }
 }, (g) => {
   // Wangen der Regale
-  for (const x of [-5.98, KAMIN.x - KAMIN.w / 2 - 0.02, KAMIN.x + KAMIN.w / 2 + 0.02, 1, 3.4, 5.98]) g.box(0.06, SAAL.galerie - F, TIEF + 0.03, x, F, RZ, C.holzTief, HOLZ);
+  for (const x of [-5.98, KAMIN.x - KAMIN.w / 2 - 0.02, KAMIN.x + KAMIN.w / 2 + 0.02, 1, 3.4, 5.98]) g.box(0.07, SAAL.galerie - F, TIEF + 0.03, x, F, RZ, C.holzTief, HOLZ);
   g.cyl(0.2, 0.2, 0.035, -2.95, F + 0.46, -1.35, C.holzHell, HOLZ, 12).cyl(0.03, 0.09, 0.42, -2.95, F + 0.04, -1.35, C.holzTief, HOLZ, 7);
   g.cyl(0.05, 0.04, 0.09, -2.88, F + 0.5, -1.3, 0x4a7fae, DRY, 8);
   offen(g, -3.02, F + 0.5, -1.42, 0.24, 0.16, 0.4, C.deckel);

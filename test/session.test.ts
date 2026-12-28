@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import type { PersonId, VehicleId } from '../src/contract.ts';
+import type { PersonId, Ref, VehicleId } from '../src/contract.ts';
 import { makeRng } from '../src/core/math.ts';
 import { Director, WELT, makeShots } from '../src/film.ts';
 import { network } from '../src/regions/network.ts';
@@ -85,9 +85,14 @@ test('Der Film geht dort weiter, wo man hinschaut', () => {
   assert.equal(film.at, 'streichholzwald', 'auch wenn er von selbst übernimmt');
   assert.notEqual(film.shot, WELT, 'dann ohne den Blick über die Welt');
 
+  let ref: Ref | null = null;
+  view.on((e) => { if (e.kind === 'gewählt') ref = e.ref; });
+  view.order({ kind: 'reisen', to: 'ort:kirche' });
+  assert.equal(ref, 'ort:kirche');
   view.order({ kind: 'reisen', to: 'tisch' });
   wait(4);
   view.order({ kind: 'film' });
+  assert.equal(ref, null, 'keine Fahrkarte liegt im Bild');
   assert.equal(film.shot, WELT, 'wer den Rundgang startet, sieht zuerst die ganze Welt');
   assert.notEqual(film.at, 'streichholzwald', 'dort war er gerade');
 });

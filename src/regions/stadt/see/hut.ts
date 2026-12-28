@@ -46,7 +46,7 @@ export const hut = model<HutState>({
   base: (g) => {
     g.box(W + 0.3, 0.14, D + 0.3, 0, -0.06, 0, HUE.balken);
     boards(g);
-    for (const x of [-W / 2, 0, W / 2]) for (const z of [-F, F]) if (x || z > 0) g.box(0.16, H + 0.06, 0.16, x, 0.02, z, HUE.balken, DRY);
+    for (const x of [-W / 2, 0, W / 2]) for (const z of [-F, F]) if (x || z > 0) g.box(0.17, H + 0.06, 0.17, x, 0.02, z, HUE.balken, DRY);
     g.box(W - 0.2, SILL - 0.05, 0.03, 0, 0.04, F - 0.13, HUE.dunkel, DRY);
     // Dunkle Pappe hinter den Ritzen, sonst schimmerte die Stube nach draußen
     g.box(W - 0.2, H - 0.05, 0.02, 0, 0.05, -0.4, HUE.dunkel, DRY);
@@ -177,7 +177,7 @@ export function hutShell(g: Geo): void {
   for (let i = 0, n = 17, w = (x * 2) / n; i < n; i++) g.box(w - 0.012, top - 0.06, 0.03, -x + w * (i + 0.5), 0.06, back - 0.02 - (i % 3) * 0.004, rng.pick([0xc98f52, 0xbd8449, 0xd39a5d, 0xc28a50]));
   for (const s of [-1, 1]) g.box(0.03, top - 0.06, deep, s * (x + 0.012), 0.06, mid, 0xb27a45, { stuff: 'latten' });
   g.box(x * 2, 0.04, deep, 0, top, mid, 0x8f6540, { stuff: 'bretter' });
-  for (const s of [-1.4, 0, 1.4]) g.box(0.1, 0.1, deep, s, top - 0.09, mid, HUE.balken);
+  for (const s of [-1.4, 0, 1.4]) g.box(0.1, 0.1, deep - 0.01, s, top - 0.09, mid, HUE.balken);
   g.stuff = 'lack';
 }
 /** Verleih rechts, Kakao links. Was auf der Theke steht, gehört nach draußen zu `hut`. */

@@ -110,13 +110,13 @@ export function prints(trails: readonly Trail[]): Print[] {
 }
 
 const HOLLOW = color(0x91a3c0), EDGE = color(0xb3c1d8);
-/** Abdrücke als dünne Netze für die Nähe: dunkle Mulde, hellerer Auslauf nach vorn */
-export function drawPrints(g: Geo, list: readonly Print[]): void {
+/** Abdrücke als dünne Netze für die Nähe: dunkle Mulde, hellerer Auslauf nach vorn; `lift` hebt eine Fährte an, die andere kreuzt. */
+export function drawPrints(g: Geo, list: readonly Print[], lift = 0): void {
   let s = new Skin();
   list.forEach((p, i) => {
     const dx = Math.sin(p.ry), dz = Math.cos(p.ry), at = (u: number, v: number): P3 => {
       const x = p.x + dz * u * p.w * 0.5 + dx * v * p.l * 0.5, z = p.z - dx * u * p.w * 0.5 + dz * v * p.l * 0.5;
-      return [x, floorAt(x, z) + 0.022, z];
+      return [x, floorAt(x, z) + 0.022 + lift + (i % 2) * 0.002, z];
     };
     const A = at(-0.7, -1), B = at(0.7, -1), C = at(1, 0.35), D = at(0, 1), E = at(-1, 0.35);
     s.tri(A, B, C, [0, 1, 0], HOLLOW), s.tri(A, C, E, [0, 1, 0], HOLLOW), s.tri(E, C, D, [0, 1, 0], EDGE);

@@ -231,7 +231,7 @@ export function buchdach(g: Geo, b: Buchdach, seiten = 6): void {
   bogen(g, sohle, rueck(0), b.z0 - 0.04, b.z1 + 0.04, b.ruecken, { snow: b.schnee ?? 0.25 });
   for (const f of [0.1, 0.32, 0.68, 0.9]) {
     const z = b.z0 + (b.z1 - b.z0) * f;
-    bogen(g, sohle, rueck(0.07), z - 0.13, z + 0.13, C.gold, { snow: 0.1 });
+    bogen(g, sohle.map(([x, y]): P2 => [x, y + 0.006]), rueck(0.07), z - 0.13, z + 0.13, C.gold, { snow: 0.1 });
   }
 }
 /** Außenfläche eines Deckels: u entlang des Firsts, v vom Außenrand (0) zum First. Werte in Einheiten. */

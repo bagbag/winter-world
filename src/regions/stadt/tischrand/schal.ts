@@ -10,9 +10,9 @@ function bahn(g: Geo, pts: readonly P3[], w: number, d: number): void {
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1]!, pts[i]!], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dy, dz), rx = Math.atan2(-dz, -dy);
     // Der Streifen liegt mitten auf jedem Stück und steht etwas vor.
-    for (const [from, to, color, thick] of [[-0.02, 1.02, ROT, d], [0.42, 0.7, HELL, d * 1.1], [0.34, 0.42, DUNKEL, d * 1.06]] as const) {
+    for (const [from, to, color, thick] of [[-0.02, 1.02, ROT, d], [0.42, 0.7, HELL, d * 1.1], [0.34, 0.42, DUNKEL, d * 1.14]] as const) {
       const h = (to - from) * l, m = (from + to) / 2, c: P3 = [a[0] + (b[0] - a[0]) * m, a[1] + dy * m, a[2] + dz * m];
-      g.box(w * (thick / d) ** 0.15, h, thick, c[0], c[1] - h / 2, c[2], color, { ...STOFF, rx });
+      g.box(w * (thick / d) ** 0.4, h, thick, c[0], c[1] - h / 2, c[2], color, { ...STOFF, rx });
     }
   }
   const e = pts.at(-1)!, v = pts.at(-2)!, l = Math.hypot(e[1] - v[1], e[2] - v[2]), k = (0.3 * w) / l;

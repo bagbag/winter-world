@@ -194,7 +194,8 @@ const imArm = (hoch: number, vor: number, dreht: number): Anker => (w) => {
   const p = zwirn(w), s = w.regie.stand('zwirn'), k = s?.station === 'verneigt' && s.da ? verneigung(w.time - s.seit) : 0, q = VERNEIGT * k, HÜFTE = 0.42, h = hoch - HÜFTE;
   return { ...am(p, HÜFTE + h * Math.cos(q) - vor * Math.sin(q), vor * Math.cos(q) + h * Math.sin(q) - 0.08 * k)(w), ry: p.heading + dreht };
 };
-const TRÄGT = imArm(0.42, 0.37, 0.95);
+/** Schräg im Arm: Sein Faden hängt so neben Zwirn vorbei, nicht durch ihn hindurch. */
+const TRÄGT = imArm(0.42, 0.37, 1.05);
 const KRÜMEL_4: readonly Halt[] = [
   { name: 'sitzt', ort: aufKopf(PLÄTZE.bommel, -0.3), haltung: 'schauen' },
   { name: 'bommel', ort: aufKopf(PLÄTZE.bommel, -0.3), haltung: 'schauen', bleibt: 6.5 },
@@ -220,6 +221,8 @@ const ZWIRN_4: readonly Auftritt[] = [
 const AUGE: Figur = { x: amKopf(-0.98, null, 3)[0], y: amKopf(0, 0.3, 3)[1], z: amKopf(-0.98, null, 3)[2], hoch: 1.1 };
 /** Dicht vor der Nase, etwas über Zwirns Gesicht: So sieht ihn der Hügel. */
 const NAH = fest(amKopf(-0.35, -1.35, 4.95), amKopf(0, -2, VOR), [amKopf(-0.3, -1.3, 4.95), amKopf(0, -2.05, VOR)]);
+/** Hochkant etwas zur Seite, damit auch Krümels Gesicht ganz im Bild ist */
+const ZU_ZWEIT = fest(amKopf(-0.35, -1.35, 4.95), amKopf(-0.05, -2, VOR), [amKopf(-0.45, -1.3, 4.75), amKopf(-0.16, -2.05, VOR)]);
 const dieMütze: Kapitel = {
   id: '4', titel: 'Die Mütze', bild: 'bommeln', einstieg: 'Krümel sitzt auf dem Hügel.', lage: (w) => schneit(w, 13.2), vorlauf: 30,
   aufstellung: (w) => {
@@ -232,15 +235,14 @@ const dieMütze: Kapitel = {
     { id: '4.3', dauer: 8, davor: 'blende', beginn: (w) => w.regie.stelle('krümel', 'bommel'), blick: fest(amKopf(2.2, 2.2, 4), amKopf(2.8, 2.45, 0.2), [amKopf(2.4, 2.3, 4.6), amKopf(2.75, 2.2, 0.2)]), text: 'Eine rote Bommel. Und eine gelbe … mit Beinen?' },
     { id: '4.4', dauer: 6, beginn: (w) => Object.assign(hügel(w), { auf: w.time + 0.5, blick: { x: 0, y: 1 } }), blick: fest(amKopf(-1.5, 0.9, 7), amKopf(-0.7, 1.52, 2.8)), figur: () => AUGE, text: null },
     { id: '4.5', dauer: 4.4, beginn: (w) => { w.regie.stelle('zwirn', 'fängt'); w.regie.stelle('krümel', 'rand'); }, blick: fest(amKopf(-7.4, -0.2, 7.6), amKopf(0, -0.65, 5.2), [amKopf(-9.4, -0.2, 8.6), amKopf(0, -0.7, 5.9)]), text: null },
-    { id: '4.6', dauer: 5, blick: NAH, figur: zwirnGanz, text: 'Hoppla! „Krümel, da bist du ja!“' },
+    { id: '4.6', dauer: 5, blick: ZU_ZWEIT, figur: zwirnGanz, text: 'Hoppla! „Krümel, da bist du ja!“' },
   ],
 };
-
 /* -------------------------------------------------------- Kapitel 5 */
 const KRÜMEL_5: readonly Halt[] = [
   { name: 'arm', ort: TRÄGT, an: 'zwirn', haltung: 'baumelt' },
-  // Nase an Nase
-  { name: 'hoch', ort: imArm(0.42, 0.5, Math.PI), an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
+  // Nase an Nase, zu uns gedreht: Sein Gesicht gehört zum Witz.
+  { name: 'hoch', ort: imArm(0.42, 0.5, 2.1), an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
   { name: 'zurück', ort: TRÄGT, an: 'zwirn', dauer: 0.8, unterwegs: 'baumelt', haltung: 'baumelt' },
 ];
 const ZWIRN_5: readonly Auftritt[] = [
@@ -260,7 +262,7 @@ const danke: Kapitel = {
   einstellungen: [
     { id: '5.1', dauer: 7, blick: fest(amKopf(-3, -1.6, 6.5), amKopf(0, -2, 6.7)), figur: zwirnGanz, text: '„Alle da! Danke, Hügel“, sagt Zwirn.' },
     { id: '5.2', dauer: 5.5, beginn: (w) => Object.assign(hügel(w), { mäht: w.time + 0.6, rutscht: w.time + 0.6 }), blick: fest(amKopf(-1.4, 1.6, 11.5), amKopf(0.2, 0.55, 3.5), [amKopf(-1, 2.6, 13), amKopf(0.05, 1, 3.5)]), figur: () => GESICHT, textWenn: (w) => w.time > hügel(w).mäht + 0.35, text: 'Määäh!' },
-    { id: '5.3', dauer: 10, beginn: (w) => w.regie.los('krümel', 'hoch'), blick: fest(amKopf(-2.4, -1.65, 6.55), amKopf(0, -1.95, 6.7), [amKopf(-2.9, -1.6, 6.5), amKopf(0, -2, 6.66)]), figur: zwirnGanz, textWenn: (w) => w.regie.ist('krümel', 'hoch') && w.time - w.regie.stand('krümel')!.seit > 2.4, text: '„Krümel“, sagt Zwirn, „was hast du für eine tiefe Stimme!“' },
+    { id: '5.3', dauer: 10, beginn: (w) => w.regie.los('krümel', 'hoch'), blick: fest(amKopf(-2.05, -1.55, 5.75), amKopf(0, -1.9, 6.75), [amKopf(-2.5, -1.5, 5.6), amKopf(0, -2, 6.7)]), figur: zwirnGanz, textWenn: (w) => w.regie.ist('krümel', 'hoch') && w.time - w.regie.stand('krümel')!.seit > 2.4, text: '„Krümel“, sagt Zwirn, „was hast du für eine tiefe Stimme!“' },
     { id: '5.4', dauer: 7.5, beginn: (w) => { w.regie.los('krümel', 'zurück'); w.regie.los('zwirn', 'geht'); hügel(w).zwinkert = w.time + 4.6; }, blick: fest(amKopf(-0.8, -0.8, 17.5), amKopf(0, -0.4, 4), [amKopf(-0.8, -0.9, 17), amKopf(0, -0.2, 4)]), text: null },
   ],
 };

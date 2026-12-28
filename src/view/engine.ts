@@ -12,6 +12,14 @@ export const QUALITY: Record<Quality, Settings> = {
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+// Die Kantenglättung wertet Eckenwerte in der Mitte des Bildpunkts aus, auch wenn das Dreieck sie nicht deckt. Bei schmalen Dreiecken kommen dabei negative
+// Farben und unendliche Normalen heraus, und ein einziger solcher Punkt blitzt über das Glühen als heller Hof auf. `centroid` bleibt in der Fläche.
+// Lagen (`vWp`, `vViewPosition`) bleiben ohne: Ihre Ableitungen brauchen das gleichmäßige Raster.
+for (const n of ['color_pars_vertex', 'color_pars_fragment', 'normal_pars_vertex', 'normal_pars_fragment'] as const) {
+  const inside = THREE.ShaderChunk[n].replace(/^(\s*)varying /gm, '$1centroid varying ');
+  if (inside === THREE.ShaderChunk[n]) throw new Error(`${n} von three hat sich geändert, siehe engine.ts`);
+  THREE.ShaderChunk[n] = inside;
+}
 
 /** Zeichnet Szene → Tiefenunschärfe → sanftes Glühen → Tonwerte. */
 export class Engine {

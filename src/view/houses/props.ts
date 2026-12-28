@@ -80,14 +80,14 @@ const gnome: Thing = (p) => {
 const woodpile = (w: number, rows: number): Thing => (p, r) => {
   const g = p.near, n = Math.round(w / 0.16);
   p.trim.box(w, rows * 0.14 - 0.05, 0.26, 0, 0.05, 0.14, 0x6b4a32, { snow: 0 });
-  for (let y = 0; y < rows; y++) for (let i = 0; i < n - (y % 2); i++) g.cyl(0.078, 0.078, 0.06, ((i + 0.5 + (y % 2) / 2) / n - 0.5) * w, 0.1 + y * 0.14, 0.29, [0xc9a06a, 0xb98a54, 0xd4b080][Math.floor(r() * 3)]!, { rx: Math.PI / 2, snow: 0 }, 6);
+  for (let y = 0; y < rows; y++) for (let i = 0; i < n - (y % 2); i++) g.cyl(0.078, 0.078, 0.06, ((i + 0.5 + (y % 2) / 2) / n - 0.5) * w, 0.1 + y * 0.14, 0.287, [0xc9a06a, 0xb98a54, 0xd4b080][Math.floor(r() * 3)]!, { rx: Math.PI / 2, snow: 0 }, 6);
   p.trim.box(w + 0.16, 0.05, 0.42, 0, rows * 0.14 + 0.06, 0.18, 0x5a4636, { rx: 0.1, snow: 1 });
   p.trim.box(w + 0.08, 0.09, 0.36, 0, rows * 0.14 + 0.1, 0.18, SNOW, { rx: 0.1 });
 };
 const bench: Thing = (p, r) => {
   const c = [0x4c6a54, 0x7a3f38, WOOD][Math.floor(r() * 3)]!;
   p.trim.box(1.15, 0.06, 0.3, 0, 0.36, 0.18, c, HOLZ);
-  p.trim.box(1.15, 0.22, 0.04, 0, 0.52, 0.034, c, HOLZ);
+  p.trim.box(1.15, 0.22, 0.04, 0, 0.52, 0.038, c, HOLZ);
   for (const s of [-0.48, 0.48]) p.near.box(0.07, 0.38, 0.26, s, 0, 0.17, IRON, { snow: 0 });
 };
 const DOORSTEP: Record<Folk, readonly Thing[]> = {
@@ -242,8 +242,8 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
       const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u;
       p.at(x, down(x, z), z, ry, () => {
         if (kind === 'hecke') {
-          p.trim.box(s + 0.02, H, 0.33, 0, -0.05, 0, 0x34543c, { snow: 1 });
-          p.trim.box(s + 0.03, 0.1, 0.37, 0, H - 0.07, 0, SNOW, DECKE);
+          p.trim.box(s + 0.02, H, 0.31, 0, -0.05, 0, 0x34543c, { snow: 1 });
+          p.trim.box(s + 0.03, 0.1, 0.35, 0, H - 0.07, 0, SNOW, DECKE);
           return;
         }
         if (kind === 'mauer') {
@@ -260,7 +260,7 @@ export function yard(p: Pen, l: Look, F: Frame, site: Site, r: Rng): void {
           rod(p.trim, [-s / 2, H - 0.06, 0], [s / 2, H - 0.06, 0], 0.03, col);
           return;
         }
-        for (const y of [H * 0.25, H * 0.71]) p.trim.box(s, 0.05, 0.03, 0, y, 0, col, HOLZ);
+        for (const y of [H * 0.25, H * 0.7]) p.trim.box(s, 0.05, 0.034, 0, y, 0, col, HOLZ);
         const k = Math.round(s / (kind === 'eisen' ? 0.13 : 0.19));
         for (let j = 0; j < k; j++) {
           const v = ((j + 0.5) / k - 0.5) * s;

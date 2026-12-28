@@ -28,7 +28,7 @@ const terrasseGrund = (g: Geo): void => {
     g.beam([B - 0.12, Y - 0.1, z], [B - 0.12, -2.6, z], 0.09, F.balken, { snow: 0.2 });
     g.beam([4.1, Y - 0.1, z], [4.1, -0.7, z], 0.08, F.balken, { snow: 0.2 });
   }
-  g.box(0.16, 0.16, D - C, B - 0.12, Y - 0.3, (C + D) / 2, F.balken);
+  g.box(0.16, 0.16, D - C - 0.01, B - 0.12, Y - 0.3, (C + D) / 2, F.balken);
   g.box(B - A, 0.5, 0.08, (A + B) / 2, -0.28, D - 0.05, F.brettDunkel, { snow: 0.3 });
   for (const [x, z] of POSTEN) g.box(0.085, HOCH, 0.085, x, Y, z, F.brettHell, { snow: 0.3 });
   for (let k = 1; k < LAUF.length; k++) {

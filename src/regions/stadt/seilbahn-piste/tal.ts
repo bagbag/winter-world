@@ -35,16 +35,16 @@ function base(g: Geo): void {
   turm(g, () => {
     const d = T.z1 - T.z0, m = (T.z0 + T.z1) / 2;
     // Unten offen: Ecksäulen, Rückwand, das Räderwerk dazwischen
-    g.box(T.w * 2, 0.14, d, 0, DECK, m, C.stein);
+    g.box(T.w * 2 - 0.01, 0.14, d - 0.01, 0, DECK, m, C.stein);
     for (const s of [-1, 1]) for (const z of [T.z0 + 0.07, T.z1 - 0.07]) g.box(0.14, T.floor - DECK, 0.14, s * (T.w - 0.07), DECK, z, C.holzDunkel, DRY);
     g.box(T.w * 2 - 0.1, T.floor - DECK, 0.08, 0, DECK, T.z0 + 0.5, C.holz, { snow: 0, glow: 0.12 });
     // Kanzel des Bahnwärters
-    g.box(T.w * 2 + 0.06, 0.12, d + 0.06, 0, T.floor - 0.08, m, C.holzDunkel, DRY);
+    g.box(T.w * 2 + 0.06, 0.125, d + 0.06, 0, T.floor - 0.085, m, C.holzDunkel, DRY);
     for (const s of [-1, 1]) {
       g.box(0.07, 0.62, d, s * (T.w - 0.035), T.floor, m, B.rot, DRY);
-      for (const z of [T.z0 + 0.05, m, T.z1 - 0.05]) g.box(0.09, T.eave - T.floor, 0.09, s * (T.w - 0.045), T.floor, z, B.creme, DRY);
+      for (const z of [T.z0 + 0.05, m, T.z1 - 0.05]) g.box(0.09, T.eave - T.floor, 0.09, s * (T.w - 0.04), T.floor, z, B.creme, DRY);
       g.box(T.w * 2, s < 0 ? T.eave - T.floor : 0.62, 0.07, 0, T.floor, s < 0 ? T.z0 + 0.035 : T.z1 - 0.035, B.rot, DRY);
-      g.box(0.09, 0.1, d, s * (T.w - 0.045), T.eave - 0.1, m, B.creme, DRY);
+      g.box(0.09, 0.1, d - 0.01, s * (T.w - 0.04), T.eave - 0.1, m, B.creme, DRY);
     }
     g.box(T.w * 2, 0.1, 0.09, 0, T.eave - 0.1, T.z1 - 0.045, B.creme, DRY);
     for (const [k, c] of [[0, B.rot], [1, B.rot], [2, B.rot], [3, B.rot]] as const) g.box((T.w * 2 - 0.1) * (1 - (k + 0.35) / 4), 0.23, 0.06, 0, T.eave + k * 0.23, T.z1 - 0.04, c, DRY);
@@ -83,7 +83,7 @@ function detail(g: Geo): void {
     g.box(0.025, 0.2, 0.05, s * 0.07, 0.56, Z1 + 0.08, C.messing, DRY);
     lantern(g, s * 0.82, 1.5, Z1 + 0.16, 0.9);
   }
-  g.box(1.3, 0.14, 0.34, 0, 0, Z1 + 0.2, C.stein, DRY).box(1.1, 0.03, 0.09, 0, 0.3, Z1 + 0.05, C.messing, DRY);
+  g.box(1.3, 0.14, 0.34, 0, 0, Z1 + 0.2, C.stein, DRY).box(1.09, 0.03, 0.09, 0, 0.3, Z1 + 0.05, C.messing, DRY);
   // Kassenfenster mit Brett und Klingel
   g.box(1.02, 0.05, 0.2, -1.62, 0.62, Z1 + 0.08, C.holzHell, DRY).cyl(0.07, 0.07, 0.05, -1.3, 0.67, Z1 + 0.1, C.messing, DRY, 9);
   g.box(0.12, 0.02, 0.09, -1.75, 0.67, Z1 + 0.1, 0xf4efe4, { ry: 0.3, snow: 0 });
@@ -128,7 +128,7 @@ export const talstation: Model<Lauf> = model<Lauf>({
     // Schmaler Rand: Die Gondel steigt gleich hinter der Scheibe und käme sonst mit dem Dach daran.
     { name: 'scheibe', at: [0, SEIL, 0], draw: (g) => seilscheibe(g, HALF - 0.08, B.rot) },
     { name: 'rad', at: [Math.sin(SCHRAEG) * -1.32 + 0.2, 3.35, Math.cos(SCHRAEG) * -1.32], draw: (g) => g.at(0, 0, 0, 0, () => zahnrad(g, 0.5, 18, 0.1, B.rot)) },
-    { name: 'ritzel', at: [Math.sin(SCHRAEG) * -1.32 + 0.27, 2.6, Math.cos(SCHRAEG) * -1.32], draw: (g) => zahnrad(g, 0.25, 9, 0.1, C.messing) },
+    { name: 'ritzel', at: [Math.sin(SCHRAEG) * -1.32 + 0.27, 2.6, Math.cos(SCHRAEG) * -1.32], draw: (g) => zahnrad(g, 0.25, 9, 0.09, C.messing) },
     {
       name: 'gewicht', at: [GALGEN.x + 0.2, 1.1, GALGEN.z], draw: (g) => {
         g.cyl(0.36, 0.4, 0.62, 0, 0, 0, C.messing, DRY, 18).cyl(0.2, 0.36, 0.1, 0, 0.62, 0, C.messing, DRY, 18).cyl(0.09, 0.09, 0.12, 0, 0.7, 0, C.messing, DRY, 10).ball(0.16, 0, 0.92, 0, C.messing, { sy: 0.75, snow: 0.6 }, 10);

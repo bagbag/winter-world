@@ -267,9 +267,9 @@ function stall(i: number, B: Geo, N: Geo, rng: () => number): void {
   if (i === 2) {
     // Kerzen: schmales Fachwerkgiebelhaus, der Schornstein ist eine Kerze
     const H = 1.75;
-    B.roof(2.1, H - 0.1, 3.05, 0, 2.1, -0.02, L.wall, { ry: Math.PI / 2, snow: 0 });
+    B.roof(2.1, H - 0.1, 3.05, 0, 2.095, -0.02, L.wall, { ry: Math.PI / 2, snow: 0 });
     B.roof(2.55, H, 3.6, 0, 2.1, 0, 0x46505c, { ry: Math.PI / 2, snow: 0.7 });
-    B.roof(2.02, H - 0.17, 2.86, 0, 2.1, 0.28, L.wall, { ry: Math.PI / 2, snow: 0 });
+    B.roof(2.02, H - 0.17, 2.86, 0, 2.095, 0.28, L.wall, { ry: Math.PI / 2, snow: 0 });
     B.cyl(0.19, 0.19, 1.2, 0.75, 2.9, -0.5, CREAM, { snow: 0.4 }, 12);
     for (const [y, x] of [[3.6, 0.92], [3.4, 0.6], [3.75, 0.68]] as const) B.ball(0.06, x, y, -0.36, CREAM, { sy: 2.4, snow: 0 }, 6);
     B.ball(0.12, 0.75, 4.27, -0.5, 0xffb648, { glow: -3.2, sy: 1.9, snow: 0 }, 9);
@@ -292,7 +292,7 @@ function stall(i: number, B: Geo, N: Geo, rng: () => number): void {
     // Bratwurst: offener Grillstand unter einem Pultdach
     const g = B;
     g.box(3.6, 0.1, 2.9, 0, 2.55, 0.05, 0x2f6b4a, { rx: 0.1, snow: 0.55 });
-    for (let k = -2; k <= 2; k++) g.box(0.36, 0.11, 2.92, k * 0.72, 2.552, 0.05, CREAM, { rx: 0.1, snow: 0.5 });
+    for (let k = -2; k <= 2; k++) g.box(0.36, 0.116, 2.92, k * 0.72, 2.546, 0.05, CREAM, { rx: 0.1, snow: 0.5 });
     // Rauchfang
     g.box(0.5, 0.95, 0.5, -0.95, 2.5, -0.45, 0x4a4f55);
     g.box(0.66, 0.1, 0.66, -0.95, 3.45, -0.45, 0x33373c);
@@ -370,7 +370,7 @@ function stall(i: number, B: Geo, N: Geo, rng: () => number): void {
   if (i === 5) {
     // Lebkuchenhaus mit Zuckerguss
     const H = 1.35, ice = 0xf6f1ea, drops = [0xe0485a, 0xf0c23a, 0x4fa86a, 0x4a8ad0, 0xe07ac0];
-    B.roof(3.1, H - 0.1, 2.4, 0, 2.12, 0, L.wall, { snow: 0 });
+    B.roof(3.1, H - 0.1, 2.4, 0, 2.115, 0, L.wall, { snow: 0 });
     B.roof(3.5, H, 2.95, 0, 2.12, 0, 0x74401f, { snow: 0.12 });
     // Guss an Traufe, Ortgang und First
     for (const s of [-1, 1]) {
@@ -665,7 +665,7 @@ export class MarketView {
       sheet.add(['3 Taler\n+ Pfand', 'Tüte 2', 'ab 1', 'mit Senf 3', 'Bitte\nspielen', 'Schatzi\ngratis', 'eine je\nKopf', 'leuchten\nnachts'][i]!, 0.42, 0.26, local(i, at(i === 3 ? -1.15 : 0.2, 0.62, 0.945 + (i === 5 ? 0.03 : 0))), { bg: '#1d2622', fg: '#f4efe0', border: '#8a5a34' });
       this.sold.push(sheet.add('Ausverkauft', 1.3, 0.3, local(i, at(0, 1.45, 1.0)), { bg: '#f0e2c0', fg: '#7a2b2b', border: '#7a2b2b' }));
       // Zur Straße hin steht der Name hinten noch einmal.
-      const by: [number, number, number][] = [[0.55, 1.55, -0.965], [0.55, 1.55, -0.965], [0, 1.6, -0.99], [0, 0.72, -0.965], [-0.38, 1.89, -0.97], [0.75, 1.5, -0.99], [0, 1.68, -0.965], [0, 1.66, -0.97]];
+      const by: [number, number, number][] = [[0.55, 1.55, -0.972], [0.55, 1.55, -0.972], [0, 1.6, -0.99], [0, 0.72, -0.972], [-0.38, 1.89, -0.97], [0.75, 1.5, -0.99], [0, 1.68, -0.972], [0, 1.66, -0.97]];
       sheet.add(['Heiß & rot', 'Gebrannte\nMandeln', 'Kerzen', 'Bratwurst', 'Dachbahn: bitte\nnicht füttern', 'Knusper,\nknusper', 'Strickstube', 'Sternwarte\n(Außenstelle)'][i]!, i === 0 || i === 1 || i === 5 ? 0.9 : 1.15, i === 0 || i === 2 || i === 3 || i === 6 ? 0.26 : 0.36, local(i, at(...by[i]!, Math.PI)), { bg: L.sign, fg: '#f3e6c4' });
       const f = Math.cos(s.ry), lamp = light.add(s.x, s.z + f * 1.25, 3.5, 0xffa850, Q, 0.8, () => U.uNight.value * smooth(0.3, 1, this.open[i]!));
       this.lamps.push(lamp);
@@ -738,7 +738,7 @@ export class MarketView {
         N.cyl(0.13, 0.1, 0.24, x + s * W, Y + 0.02, z, 0xffd08a, { glow: 3.4, snow: 0 }, 6);
         N.cone(0.18, 0.16, x + s * W, Y + 0.26, z, 0x26332e, {}, 6);
       }
-      B.box(W * 2 + 0.3, 0.12, 0.18, x, Y - 0.12, z, 0x7a3a2c, { snow: 0.6 });
+      B.box(W * 2 + 0.3, 0.12, 0.18, x, Y - 0.115, z, 0x7a3a2c, { snow: 0.6 });
       B.box(W * 2 - 0.3, 0.62, 0.08, x, Y - 0.82, z, 0x4a2f20, { snow: 0.3 });
       // Schwibbogen über dem Schriftzug, zwischen den Balken sitzen die Spatzen
       sheet.add('Weihnachtsmarkt', 3.3, 0.5, at(x, Y - 0.51, z + f * 0.05, ry), { bg: '#7a2b2b', fg: '#ffe6b0', font: '"UnifrakturCook", "Old Standard TT", serif' });
@@ -776,7 +776,7 @@ export class MarketView {
     }
     cg.ball(0.15, 0, 3.78, 0, GOLD, {}, 9);
     cg.beam([0, 3.8, 0], [0, 4.2, 0], 0.02, GOLD);
-    cg.box(0.36, 0.18, 0.02, 0.18, 4.02, 0, RED);
+    cg.box(0.36, 0.18, 0.02, 0.18, 4.013, 0, RED);
     this.carousel.add(cg.mesh(matStatic));
     this.carousel.position.set(C.x, 0, C.z);
     light.add(C.x, C.z, 3.7, 0xffb060, Q, 0.75);
@@ -873,7 +873,7 @@ export class MarketView {
         for (const k of [-0.1, 0.06]) B.box(1.5, 0.05, 0.14, 0, 0.25, k, 0x8a5a34, { snow: 0.35 });
         B.box(1.5, 0.12, 0.04, 0, 0.5, -0.2, 0x8a5a34, { rx: -0.15, snow: 0.5 });
         for (const s of [-0.62, 0.62]) {
-          N.box(0.06, 0.26, 0.3, s, 0, -0.02, 0x2c2c30, { snow: 0 });
+          N.box(0.06, 0.26, 0.29, s, 0, -0.02, 0x2c2c30, { snow: 0 });
           N.beam([s, 0.2, -0.16], [s, 0.62, -0.22], 0.025, 0x2c2c30, { snow: 0 });
         }
       });
@@ -902,7 +902,7 @@ export class MarketView {
     const R = MARKET.crib;
     both(R.x, R.z, 0, () => {
       B.box(1.8, 0.06, 1.3, 0, 0, 0, 0xc9a860, { snow: 0.1 });
-      B.box(1.8, 1.1, 0.08, 0, 0, -0.62, 0x6b4a30);
+      B.box(1.778, 1.1, 0.08, 0, 0, -0.62, 0x6b4a30);
       for (const s of [-1, 1]) for (const z of [-0.58, 0.55]) B.box(0.09, 1.25, 0.09, s * 0.85, 0, z, 0x55402c);
       B.roof(2.15, 0.62, 1.75, 0, 1.22, 0, 0x8a6a3c, { snow: 1 });
       for (let k = 0; k < 26; k++) N.beam([-0.8 + rng() * 1.6, 0.08, -0.5 + rng() * 1], [-0.8 + rng() * 1.6, 0.1, -0.5 + rng() * 1], 0.012, 0xe3c472, { snow: 0 });

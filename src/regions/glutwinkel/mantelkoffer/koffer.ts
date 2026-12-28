@@ -135,9 +135,9 @@ export function einrichtung(g: Geo): void {
     // Spiegel, in dem jeder Mantel passt
     g.box(1.36, 2.9, 0.1, 1.02, BODEN + 0.15, -0.86, MESSING, { snow: 0, stuff: 'metall' });
     // Angedeutetes Spiegelbild: unten Weg, oben Himmel, dazwischen die Tannen von gegenüber, darüber zwei Lichtstreifen
-    g.box(1.1, 2.62, 0.04, 1.02, BODEN + 0.29, -0.8, 0x6f8b9b, DRY).box(1.1, 0.7, 0.01, 1.02, BODEN + 0.29, -0.775, 0x57595f, DRY).box(1.09, 0.24, 0.01, 1.02, BODEN + 0.93, -0.772, 0x93a5b0, DRY);
-    for (const [x, h, b] of [[0.68, 0.95, 0.34], [1.0, 0.7, 0.28], [1.36, 1.1, 0.36]] as const) for (let k = 0; k < 3; k++) g.box(b * (1 - k * 0.3), h / 3, 0.01, x, BODEN + 1.1 + (k * h) / 3, -0.769, 0x4a6a68, DRY);
-    for (const [x, b] of [[0.88, 0.09], [1.06, 0.035]] as const) g.box(b, 1.5, 0.01, x, BODEN + 1.05, -0.765, 0xa9bec9, { snow: 0, rz: -0.32 });
+    g.box(1.1, 2.62, 0.04, 1.02, BODEN + 0.29, -0.8, 0x6f8b9b, DRY).box(1.1, 0.7, 0.01, 1.02, BODEN + 0.29, -0.775, 0x57595f, DRY).box(1.09, 0.24, 0.01, 1.02, BODEN + 0.93, -0.771, 0x93a5b0, DRY);
+    for (const [x, h, b] of [[0.68, 0.95, 0.34], [1.0, 0.7, 0.28], [1.36, 1.1, 0.36]] as const) for (let k = 0; k < 3; k++) g.box(b * (1 - k * 0.3), h / 3, 0.01, x, BODEN + 1.1 + (k * h) / 3, -0.767, 0x4a6a68, DRY);
+    for (const [x, b] of [[0.88, 0.09], [1.06, 0.035]] as const) g.box(b, 1.5, 0.01, x, BODEN + 1.05, -0.763, 0xa9bec9, { snow: 0, rz: -0.32 });
   });
   for (const s of ['links', 'rechts'] as const) an(g, s, () => g.beam([0, H - DICK, 0.5], [0, H - 0.5, 0.5], 0.02, EISEN, DRY).cyl(0.1, 0.3, 0.2, 0, H - 0.7, 0.5, CREME, DRY, 14).ball(0.11, 0, H - 0.7, 0.5, 0xffe2a8, { snow: 0, glow: 3, stuff: 'birne' }, 8));
 }

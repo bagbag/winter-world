@@ -198,7 +198,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
           g.box(2.2, TALL, 3, x + (s * WIDE) / 4, y, 1.4, white);
           // Vorhänge in Falten
           // Neben dem Bauplan in der Mitte der Vorderwand bleibt der Vorhang weg.
-          if (seen && !(ry === Math.PI && Math.abs(x) < EVERY && s * x < 0)) for (let i = 0; i < 6; i++) g.box(4.6, TALL + 34, 3 + (i % 2) * 2.4, x + s * (WIDE / 2 + 8 + i * 4.2), y - 20, 4, i % 2 ? 0x7d3d36 : 0x66332d);
+          if (seen && !(ry === Math.PI && Math.abs(x) < EVERY && s * x < 0)) for (let i = 0; i < 6; i++) g.box(4.6, TALL + 34 - (i % 2) * 0.4, 3 + (i % 2) * 2.4, x + s * (WIDE / 2 + 8 + i * 4.2), y - 20 + (i % 2) * 0.2, 4, i % 2 ? 0x7d3d36 : 0x66332d);
         }
         g.box(3.4, TALL, 3.4, x, y, 1.6, white);
         g.box(WIDE, 3, 3.4, x, y + TALL * 0.62 - 1.5, 1.6, white);
@@ -207,7 +207,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
         if (!seen) continue;
         g.box(WIDE + 78, 2.4, 2.4, x, y + TALL + 16, 8, dark);
         // Heizkörper, auf der Bank eine Kleinigkeit
-        for (let i = -7; i <= 7; i++) g.box(4.4, 38, 7, x + i * 5.4, Y + 9, 6, 0xa79d8c);
+        for (let i = -7; i <= 7; i++) g.box(4.4, 38, 6.8, x + i * 5.4, Y + 9, 6.1, 0xa79d8c);
         if (k % 2) {
           g.cyl(5, 3.8, 8, x + 22, y - 2, 8, 0x9a5638, {}, 12);
           for (let i = 0; i < 6; i++) g.beam([x + 22, y + 6, 8], [x + 22 + Math.cos(i) * 5, y + 15 + (i % 3) * 2, 8 + Math.sin(i) * 4], 0.8, 0x3b6a42);
@@ -242,7 +242,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
         } else if (what === 1) {
           g.box(56, 42, 2.4, x, Y + 88, 1.4, 0x7d5d36);
           g.box(49, 35, 1, x, Y + 91.5, 2.5, 0x8ea2ae);
-          g.box(49, 12, 1, x, Y + 91.5, 2.8, 0xc8ced2);
+          g.box(49.4, 12.2, 1, x, Y + 91.3, 2.8, 0xc8ced2);
           g.cone(13, 20, x - 9, Y + 100, 3, 0x5d6c73, { sz: 0.05 }, 4);
           g.cone(9, 14, x + 9, Y + 100, 3.1, 0x6d7b80, { sz: 0.05 }, 4);
         } else {
@@ -304,7 +304,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
   }
   // Sessel und Bausatzkartons entlang der Rückwand
   g.at(-SIDE + 110, 0, BACK + 90, 0.7, () => {
-    g.box(64, 20, 58, 0, Y + 14, 0, 0x4c6a5c);
+    g.box(64, 20, 57, 0, Y + 14, 0, 0x4c6a5c);
     g.box(68, 60, 15, 0, Y + 14, -28, 0x456154);
     for (const s of [-1, 1]) g.box(14, 40, 58, s * 34, Y + 8, 0, 0x456154);
     g.box(34, 26, 9, 4, Y + 34, -16, 0xa88445, { rx: -0.25 });
@@ -325,7 +325,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
     g.cyl(11, 12.5, 2.4, x, Y, z, brass, {}, 20);
     g.cyl(1, 1, y - Y + 8, x, Y, z, brass, {}, 8);
     g.cyl(10, 19, 21, x, y - 6, z, 0xd8a05c, { glow: 0.62, q: -1 }, 24);
-    for (const [r, h] of [[19.3, -6], [10.3, 14.4]] as const) g.cyl(r, r, 0.9, x, y + h, z, 0x7a4b2a, {}, 24);
+    for (const [r, h] of [[19.3, -6.2], [10.3, 14.4]] as const) g.cyl(r, r, 0.9, x, y + h, z, 0x7a4b2a, {}, 24);
   }
   // Ofen: gusseiserner Kasten auf Beinen, das Rohr geht in die Wand
   g.at(SIDE - 34, 0, STOVE[2], -Math.PI / 2, () => {

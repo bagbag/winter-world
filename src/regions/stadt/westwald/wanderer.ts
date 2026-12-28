@@ -53,7 +53,7 @@ export const faehrte: readonly Stueck[] = wege.flatMap((p, weg) => {
   const line = Array.from({ length: p.n }, (_, i): XZ => [p.xs[i]!, p.zs[i]!]), alle = prints([{ who: 'kind', line }]);
   return Array.from({ length: STUECKE }, (_, nr): Stueck => {
     const teil = alle.slice(Math.floor((alle.length * nr) / STUECKE), Math.floor((alle.length * (nr + 1)) / STUECKE)), m = teil[teil.length >> 1]!;
-    return { weg, nr, at: [m.x, m.z], draw: (g) => g.at(-m.x, 0, -m.z, 0, () => drawPrints(g, teil)) };
+    return { weg, nr, at: [m.x, m.z], draw: (g) => g.at(-m.x, 0, -m.z, 0, () => drawPrints(g, teil, 0.004)) };
   });
 });
 /** Die Spur von gestern verweht erst, wenn die neue fertig ist. */

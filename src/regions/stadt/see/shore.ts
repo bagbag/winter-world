@@ -149,7 +149,7 @@ export const thinIce = model({
   base: (g) => {
     const P: V3[] = [[-2.2, 0.8, 0.3], [-0.75, 0.84, 0], [0.75, 0.82, 0], [2.2, 0.8, 0.3]];
     P.forEach(([x, , z], i) => {
-      for (let k = 0; k < 4; k++) g.cyl(0.045, 0.045, 0.23, x + (i - 1.5) * 0.015 * k, k * 0.22 - 0.05, z, k % 2 ? HUE.creme : HUE.rot, { snow: 0.2 }, 7);
+      for (let k = 0; k < 4; k++) g.cyl(0.045, 0.045, 0.22, x + (i - 1.5) * 0.015 * k, k * 0.22 - 0.05, z, k % 2 ? HUE.creme : HUE.rot, { snow: 0.2 }, 7);
       g.cyl(0.17, 0.24, 0.12, x, -0.03, z, HUE.schnee, {}, 9);
     });
     for (let i = 1; i < 4; i++) line(g, sag(P[i - 1]!, P[i]!, 0.12, 8), 0.02, HUE.rot);

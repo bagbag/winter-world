@@ -90,7 +90,7 @@ export function pisteDetail(g: Geo): void {
     for (let i = 0; i < 3; i++) g.ball(0.032, 0, 0.62 - i * 0.17 + 0.2, 0.33 + i * 0.05, C.eisen, DRY, 5);
   });
   // Hütchen für den Pflug
-  for (let i = 0; i < 5; i++) { const [x, z] = BOGEN[i]!; g.cone(0.11, 0.26, x, heightAt(x, z), z, i % 2 ? 0x2f63a0 : 0xe07a2c, { snow: 0.1 }, 9).cyl(0.13, 0.13, 0.03, x, heightAt(x, z), z, C.eisen, DRY, 9); }
+  for (let i = 0; i < 5; i++) { const [x, z] = BOGEN[i]!; g.cone(0.11, 0.26, x, heightAt(x, z), z, i % 2 ? 0x2f63a0 : 0xe07a2c, { snow: 0.1 }, 9).cyl(0.13, 0.13, 0.036, x, heightAt(x, z) - 0.006, z, C.eisen, DRY, 9); }
   g.at(PODEST.x, 0, PODEST.z, 0, () => { g.cyl(0.05, 0.03, 0.12, 0, 0.6, 0, C.messing, DRY, 8).cyl(0.07, 0.05, 0.12, 0, 0.7, 0, C.messing, DRY, 8).cyl(0.06, 0.06, 0.1, 0, 0.5, 0, C.holzDunkel, DRY, 8); });
   iceLantern(g, 88.6, heightAt(88.6, -0.4), -0.4); iceLantern(g, 91.9, heightAt(91.9, 0.2), 0.2);
   for (let i = 0; i < 9; i++) { const x = 88.1 + i * 0.42; g.cyl(0.03, 0.04, 0.6, x, heightAt(x, 0.9) - 0.1, 0.9, i % 2 ? C.holzHell : C.holz, { snow: 0.4, rz: (noise2(i * 3, 1) - 0.5) * 0.2 }, 5); if (i) g.beam([x - 0.42, 0.36, 0.9], [x, 0.36, 0.9], 0.02, C.holz); }

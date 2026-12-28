@@ -21,7 +21,7 @@ function korbInnen(g: Geo): void {
   const H = 0.575, WEIDE = [0xb07d45, 0x9a6a3a] as const;
   g.box(H * 2, 0.06, H * 2, 0, 0, 0, 0x7a5430, { stuff: 'bretter' });
   for (let q = 0; q < 4; q++) g.at(0, 0, 0, (q * Math.PI) / 2, () => {
-    g.box(H * 2, 0.8, 0.03, 0, 0, H, 0x6b4a30);
+    g.box(H * 2, 0.79, 0.03, 0, 0.01, H, 0x6b4a30);
     // Ruten, abwechselnd vor und hinter den Staken
     for (let i = 0; i < 15; i++) for (let k = 0; k < 10; k++) g.box(0.112, 0.046, 0.026, -H + 0.0575 + k * 0.115, 0.06 + i * 0.049, H - ((i + k) % 2 ? 0.028 : 0.014), WEIDE[(i + k) % 2]!);
     g.cyl(0.062, 0.062, H * 2 + 0.04, 0, 0.84 - H - 0.02, H, 0x7a3a22, { rz: Math.PI / 2 }, 12);
@@ -171,14 +171,14 @@ export class Sky {
     s.snow = 0;
     s.glow = -0.5; // Schein der Laterne am Bug
     s.box(1.3, 0.6, 2.2, 0, 0.2, 0, 0xa8322b);
-    s.box(1.3, 0.8, 0.2, 0, 0.6, -1.05, 0xa8322b);
+    s.box(1.3, 0.8, 0.22, 0, 0.6, -1.06, 0xa8322b);
     s.box(1.4, 0.1, 2.3, 0, 0.78, 0, 0xd8a94a);
     for (const k of [-0.6, 0.6]) {
       s.beam([k, 0, -1.3], [k, 0, 1.2], 0.06, 0xd8a94a);
       s.beam([k, 0, 1.2], [k, 0.5, 1.7], 0.06, 0xd8a94a);
     }
     s.ball(0.75, 0, 1.1, -0.5, 0x6b5236, {}, 10);
-    for (let i = 0; i < 5; i++) s.box(0.42, 0.42, 0.42, Math.cos(i * 1.3) * 0.4, 1.4 + (i % 2) * 0.2, -0.5 + Math.sin(i * 1.3) * 0.4, [0x31608a, 0x2f6b4a, 0xd8a94a][i % 3]!, { ry: i });
+    for (let i = 0; i < 5; i++) s.box(0.42, 0.42, 0.42, Math.cos(i * 1.3) * 0.4, 1.4 + (i % 2) * 0.2 + i * 0.005, -0.5 + Math.sin(i * 1.3) * 0.4, [0x31608a, 0x2f6b4a, 0xd8a94a][i % 3]!, { ry: i });
     s.cyl(0.22, 0.34, 0.75, 0, 0.7, 0.4, 0x7d2b4a, {}, 10);
     s.ball(0.2, 0, 1.6, 0.4, 0xe9b48e, {}, 9);
     s.ball(0.17, 0, 1.48, 0.52, 0xf4efe6, {}, 8);

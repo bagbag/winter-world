@@ -147,7 +147,7 @@ export function dormer(p: Pen, l: Look, x: number, y: number, z: number, w: numb
     const ww = wide ? 0.72 : 0.56, wh = wide ? 0.95 : 0.66;
     const list = (wide ? [-0.44, 0.44] : [0]).map((u) => ({ x: u, y: y + 0.14, w: ww, h: wh, as: 'fenster' as const, kind: KIND.zufall, wing: [0, 0] as const }));
     drawWall(p, { ...l, shutters: false }, contour, list, c, r, { plain: true });
-    for (const s of [-1, 1]) p.form.box(0.045, hd + 0.2, back * 0.8, s * (w / 2 - 0.0225), y - 0.25, -back * 0.4, c, { snow: 0 });
+    for (const s of [-1, 1]) p.form.box(0.05, hd + 0.2, back * 0.8, s * (w / 2 - 0.025), y - 0.25, -back * 0.4 - 0.006, c, { snow: 0 });
     p.form.box(w - 0.12, hd, back * 0.7, 0, y - 0.25, -REVEAL - 0.08 - back * 0.35, 0x2c2622, { snow: 0 });
     for (const s of [-1, 1]) plate(p.trim, 0.1, hd + 0.2, 0.03, s * (w / 2 - 0.05), y - 0.2, 0, p.h.style === 'fachwerk' ? l.timber : l.trimC, HOLZ);
     littleRoof(p, 0, y + hd - 0.05, -back, 0.16, w + 0.26, rise + 0.06, l.roofC, r);

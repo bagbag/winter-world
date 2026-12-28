@@ -31,7 +31,7 @@ export function bank(g: Geo): void {
   g.box(2 * B, BANK - 7.3 - BODEN_ZIMMER - 3, tief - 0.6, 0, BODEN_ZIMMER + 3, mz, dunkel);
   for (const s of [-1, 1]) {
     g.box(4, 3, tief, s * (B - 3), BODEN_ZIMMER, mz, holz);
-    for (const z of [vorn - 0.4, hinten + 0.4]) g.box(2.6, BANK - 7.3 - BODEN_ZIMMER, 1.4, s * (B - 1), BODEN_ZIMMER, z, holz);
+    for (const z of [vorn - 0.4, hinten + 0.4]) g.box(2.6, BANK - 7 - BODEN_ZIMMER, 1.4, s * (B - 1), BODEN_ZIMMER, z, holz);
   }
   for (const x of [-20, 0, 20]) for (const z of [vorn - 0.35, hinten + 0.35]) g.box(16, 24, 0.7, x, BODEN_ZIMMER + 7, z, 0x6b442a);
 }

@@ -77,7 +77,7 @@ export function werkstattNah(g: Geo): void {
   rohr(g, [[2.35, 1, -1.6], [2.35, 2.1, -1.7], [2, 2.75, -1.75]], 0.12, C.eisen, { ...BLECH, n: 7 });
   dreh(g, [[0, 0], [0.24, 0], [0.31, 0.06], [0.31, 0.38], [0.33, 0.4], [0.26, 0.4], [0.26, 0.34]], 2.35, 1.05, -1.35, 0x3f8f70, { snow: 0, seg: 12 });
   scheibe(g, 0.27, 2.35, 1.405, -1.35, 0xc97a34, DRY, 12);
-  for (let i = 0; i < 5; i++) scheibe(g, 0.035, 2.35 + r.range(-0.17, 0.17), 1.41 + i * 0.001, -1.35 + r.range(-0.17, 0.17), [C.rost, 0x5f8f4a][i % 2]!, DRY, 5);
+  for (let i = 0; i < 5; i++) scheibe(g, 0.035, 2.35 + r.range(-0.17, 0.17), 1.41 + i * 0.002, -1.35 + r.range(-0.17, 0.17), [C.rost, 0x5f8f4a][i % 2]!, DRY, 5);
   stab(g, [2.3, 1.4, -1.3], [2.62, 1.85, -1.2], 0.045, C.holzHell, HOLZ);
   // Garnrollen, Leiter in die Stube, Jacke am Nagel mit offenem Reißverschluss
   [C.garn, C.bandHell, C.rost].forEach((c, i) => rolle(g, -2.56, Y, -0.5 + i * 0.75, 0.3, 0.52, c, STOFF, 9));

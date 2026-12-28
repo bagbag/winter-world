@@ -7,11 +7,11 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **Ziel:** Kindern macht sie Spaß, und sie ist aus jeder Entfernung schön. Fertig ist sie, wenn alles hier erledigt, unabhängig geprüft und auf der [Webseite](https://bagbag.github.io/winter-world/) ist.
 
 **Film** ([Drehbücher](film/uebersicht.md))
-- Folge 1 „Die Nacht, in der der Zug wartete“: alle sieben Kapitel sind gebaut, die Nacharbeit aus beiden Prüfungen ist drin. Offen: dieselben zwei prüfen noch einmal nur die Änderungen (2.3a, 2.4, 3.1, 4.2 bis 4.5, 5.2a, Kapitel 6 und 7).
+- Folge 1 „Die Nacht, in der der Zug wartete“: alle sieben Kapitel sind gebaut, die Nacharbeit aus beiden Prüfungen ist drin. Offen: dieselben zwei prüfen noch einmal nur die Änderungen (2.3a, 2.4, 3.1, 4.2 bis 4.5, 5.2a, Kapitel 6 und 7). Hochkant sind Schläfer und Zug in 4.3 und sein Gesicht in 7.4a klein. Den Ton hat noch niemand gehört.
 - Ganze Folge einmal in Echtzeit ansehen, deutsch und englisch, am Rechner und am Handy hochkant.
 - Regel aus der ersten Prüfung: Bei jedem Witz sieht das Kind mehr als die Figur. In Kapitel 1 fährt der Zug darum hinter Herrn Eiligs Rücken weg, während er noch bindet.
 - Folgen 2 „Hatschi!“, 4 „Der Papierflieger“ und 5 „Stopp!“ sind samt Ton gebaut und in der unabhängigen Prüfung. Danach nachbessern und in `src/folge/alle.ts` eintragen, in der Reihenfolge 2, 3, 4, 5.
-- Folge 3 „Der Hügel macht Mäh“: Alle fünf Kapitel stehen, noch nicht im Programm (`src/folge/alle.ts`). Es fehlen der Ton für 2 bis 5 und die unabhängige Prüfung.
+- Folge 3 „Der Hügel macht Mäh“: Alle fünf Kapitel stehen, noch nicht im Programm (`src/folge/alle.ts`). Es fehlen die unabhängige Prüfung und das Anhören des Tons.
 
 **Mitmachen**
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.

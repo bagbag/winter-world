@@ -46,7 +46,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   }),
   mandeln: R((g) => g.at(0, -0.08, 0.03, 0, () => cone(g))),
   kerze: R((g) => g.at(0, -0.05, 0.01, 0, () => {
-    g.cyl(0.075, 0.04, 0.02, 0, 0.0, 0, 0xc9a25a, {}, 10);
+    g.cyl(0.075, 0.04, 0.024, 0, -0.004, 0, 0xc9a25a, {}, 10);
     candle(0xe6d3a0, 0.17)(g);
   }), true),
   bratwurst: R((g) => g.at(0.02, -0.01, 0.035, 0, () => bun(g))),

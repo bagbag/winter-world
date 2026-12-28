@@ -44,7 +44,7 @@ export const festplatz: Model = {
     inkRing(g, b.x, b.z, b.r * 0.5, 0.05, 24, true); inkRing(g, b.x, b.z, b.r * 0.25, 0.05, 16);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; inked(g, [b.x + Math.cos(a) * 0.65, b.z + Math.sin(a) * 0.65], [b.x + Math.cos(a) * 1.0, b.z + Math.sin(a) * 1.0], 0.05); }
     // Gestrichelter Weg vom Band zum Portal, Maß am Rand
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if (-5.5 + i * 0.7 < b.z - b.r - 0.5) inked(g, [s * 1, -5.9 + i * 0.7], [s * 1, -5.5 + i * 0.7], 0.06, WARE.band, 0.0525);
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if (-5.5 + i * 0.7 < b.z - b.r - 0.5) inked(g, [s * 1, -5.9 + i * 0.7], [s * 1, -5.5 + i * 0.7], 0.06, WARE.band, 0.054);
     for (const [x, z, a] of [[-13.2, -5.9, 0.8], [13.2, -5.9, -0.8], [-13.2, 5.9, -0.8], [-4.5, 6.2, 1.5], [5, 6.2, 1.6]] as const) g.box(1.7, 0.03, 0.5, x, 0.045, z, C.band, { ry: a, snow: 0.1 });
     // Der Zeichenstift liegt noch da, Radiergummi und Krümel auch
     pencil(g, [9.2, 0.19, 5.1], [12.1, 0.19, 4.4], 0.14, WARE.holz, { snow: 0.3 });

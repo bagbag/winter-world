@@ -110,7 +110,7 @@ export function landBodies(): Geo {
   if (built.has('buecherkuppen')) buildBooks(g);
   if (built.has('vorlaeufig')) buildHalfHill(g, regionHeight);
   const o = pose();
-  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, ...ringTrack, skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z)) }, g, 31);
+  layTrack({ at: (s, out) => void ring.at(s, out), from: 0, to: ring.len, ...ringTrack, skip: (s) => (ring.at(s, o), !ringHere(built, o.x, o.z)) }, g, 31, -1);
   buildCottages(g, regionHeight, built, homes);
   buildLandmarks(g, regionHeight, built, new Set(plans.streichholzwald ? ['schachtel'] : []));
   for (const { key } of REGIONS) if (key !== 'stadt' && !built.has(key)) buildBench(g, key);

@@ -35,7 +35,7 @@ export const gleis = (g: Geo): void => {
 };
 export const schwellen = (g: Geo): void => {
   const p = pathPose(), n = Math.round(lorenweg.len / 0.56);
-  for (let i = 0; i < n; i++) { lorenweg.at((i / n) * lorenweg.len, p); g.box(1.0, 0.07, 0.16, p.x, 0.02 + (i % 3) * 0.0015, p.z, i % 7 ? C.holz : C.holzDunkel, { ry: Math.atan2(p.dx, p.dz) + (jit(i) - 0.5) * 0.12, snow: 0.5 }); }
+  for (let i = 0; i < n; i++) { lorenweg.at((i / n) * lorenweg.len, p); g.box(1.0, 0.07, 0.16, p.x, 0.02 + (i % 3) * 0.002, p.z, i % 7 ? C.holz : C.holzDunkel, { ry: Math.atan2(p.dx, p.dz) + (jit(i) - 0.5) * 0.12, snow: 0.5 }); }
 };
 const post = (g: Geo, x: number, z: number, i: number): void => {
   // Partyspieß mit Glasperle als Laterne
@@ -52,7 +52,7 @@ export const hof: Model = {
   detail: (g) => {
     for (const [x, z] of POSTS) turn(g, [[0.24, 0], [0.24, 0.12], [0.1, 0.2], [0.06, 0.2]], x, 0, z, C.gipsBruch, { seg: 10, snow: 0.6 });
     // Verlorene Krümel entlang des beladenen Gleises
-    for (let i = 0; i < 44; i++) { const x = -20.5 + 18 * jit(i, 1), k = 0.05 + 0.07 * jit(i, 3); g.box(k * 1.6, k, k * 1.6, x, -0.002, 8 + (jit(i, 2) - 0.5) * 1.5, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 }); }
+    for (let i = 0; i < 44; i++) { const x = -20.5 + 18 * jit(i, 1), r = 0.05 + 0.07 * jit(i, 3), k = r > 0.085 && r < 0.099 ? r + 0.014 : r; g.box(k * 1.6, k, k * 1.6, x, 0, 8 + (jit(i, 2) - 0.5) * 1.5, i % 3 ? C.salz : C.salzHell, { ry: i, snow: 0 }); }
     // Anschlag am Trichter und Glocke für den Kipper
     g.at(-18.3, 0, 7.05, 0, () => { g.beam([0, 0, 0], [0, 1.7, 0], 0.05, C.petrol); wire(g, [0, 1.65, 0], [-0.4, 1.65, 0], 0.03, C.petrol); turn(g, [[0.16, -0.24], [0.12, -0.16], [0.07, -0.04], [0, 0]], -0.4, 1.62, 0, C.messing, { seg: 10, soft: true, snow: 0.2 }); });
     // Übergang aus Eisstielen vor dem Mund, Prellwarnung als Bild

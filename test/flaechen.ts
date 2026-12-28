@@ -252,9 +252,11 @@ export class Flaechen {
   private readonly faces: (Face[] | undefined)[] = [];
   private readonly raster: Raster;
   private readonly ground: ((x: number, z: number) => number) | null;
-  /** `ground`: Höhe des Bodens. Was darunter liegt oder dicht darüber nach unten schaut, sieht niemand. */
-  constructor(teile: readonly Teil[], ground: ((x: number, z: number) => number) | null = null) {
+  private readonly augen: THREE.Box3 | null;
+  /** `ground`: Höhe des Bodens. Was darunter liegt oder dicht darüber nach unten schaut, sieht niemand. `augen`: Raum, in dem Kameras sein können; was ihm ganz den Rücken kehrt, sieht niemand. */
+  constructor(teile: readonly Teil[], ground: ((x: number, z: number) => number) | null = null, augen: THREE.Box3 | null = null) {
     this.teile = teile;
+    this.augen = augen;
     this.ground = ground;
     this.bilanz.teile = teile.length;
     const v = new THREE.Box3();
@@ -291,7 +293,7 @@ export class Flaechen {
           area += l / 2;
           for (const [u, v] of [[1 / 3, 1 / 3], [0.15, 0.15], [0.7, 0.15], [0.15, 0.7]] as const) {
             const p = [0, 1, 2].map((a) => t[k + a]! * (1 - u - v) + t[k + 3 + a]! * u + t[k + 6 + a]! * v) as [number, number, number], d = p[1] - ground(p[0], p[2]);
-            if (Math.abs(d) >= MOST || !this.open(p, f, Math.max(0, -d) + 0.012)) continue;
+            if (Math.abs(d) >= MOST || !this.open(p, f, Math.max(0, -d) + 0.003)) continue;
             close += l / 8;
             at ??= p;
             gap = Math.max(gap, Math.abs(d));
@@ -343,6 +345,8 @@ export class Flaechen {
   private open(p: readonly [number, number, number], { nx, ny, nz }: Face, lift: number): boolean {
     const x = p[0] + nx * lift, y = p[1] + ny * lift, z = p[2] + nz * lift, { ground } = this;
     if (ground && y < ground(x, z) - 0.01) return false;
+    const { augen: A } = this;
+    if (A && ((nx > 0 ? A.max.x : A.min.x) - x) * nx + ((ny > 0 ? A.max.y : A.min.y) - y) * ny + ((nz > 0 ? A.max.z : A.min.z) - z) * nz <= 0) return false;
     const k = Math.abs(nx) < 0.7 ? 1 : 0, dot = k ? nx : ny, ux = k - nx * dot, uy = 1 - k - ny * dot, uz = -nz * dot, l = Math.hypot(ux, uy, uz), vx = (ny * uz - nz * uy) / l, vy = (nz * ux - nx * uz) / l, vz = (nx * uy - ny * ux) / l;
     return LOOK.some(([a, b, c]) => {
       const dx = (ux / l) * a + vx * b + nx * c, dy = (uy / l) * a + vy * b + ny * c, dz = (uz / l) * a + vz * b + nz * c;

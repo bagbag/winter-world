@@ -179,12 +179,13 @@ export type SnowOpts = { from: number; to?: number; rag: number; thick: number; 
 export function snowShape(f: Face, rng: Rng, s: SnowOpts): THREE.BufferGeometry {
   const L = slopeOf(f), wide = halfAt(f, Math.max(0, s.from)) * 2, n = Math.max(2, Math.round(wide / (s.cell ?? 0.5)));
   const us = [0, Math.min(0.2, 0.1 / wide), ...Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), 1 - Math.min(0.2, 0.1 / wide), 1];
+  // Der obere Rand liegt über dem Sägezahn der Ziegel (0,045), sonst läuft er in dessen Flächen.
   const top = s.to ?? 1, pos: number[] = [], idx: number[] = [], phase = rng() * 9;
   us.forEach((u, i) => {
     const edge = i === 0 || i === us.length - 1;
     const wave = Math.sin(u * wide * 1.3 + phase) * 0.6 + (rng() - 0.5) * 1.1;
     const lo = s.from + (s.rag * wave) / L, full = s.thick * (0.86 + rng() * 0.28);
-    const rows: P2[] = [[lo, s.from < 0.02 ? -0.02 : 0.02], [lo + 0.05 / L, full * 0.72], [lo + (top - lo) * 0.42, full], [top, s.to === undefined ? full : 0.02]];
+    const rows: P2[] = [[lo, s.from < 0.02 ? -0.02 : 0.02], [lo + 0.05 / L, full * 0.72], [lo + (top - lo) * 0.42, full], [top, s.to === undefined ? full : 0.05]];
     for (const [v, h] of rows) {
       const half = Math.max(0, halfAt(f, Math.max(0, v)) - s.inset), x = (u * 2 - 1) * half;
       const p = onFace(f, x, v, edge ? Math.min(h, 0.03) : v === 1 ? 0 : h);

@@ -44,7 +44,7 @@ export const anglerSpot = model<AnglerState>({
         sheet(g, 10, 4, (u, v) => { const t = v * Math.PI, w = 0.26 + 0.05 * Math.sin(u * 9 + s); return [s * (TW + 0.25 - Math.cos(t) * w), Math.sin(t) * (0.2 + 0.05 * Math.sin(u * 7)) - 0.02, (u - 0.5) * (TD + 0.35)]; }, HUE.schnee, { flip: s < 0, snow: 1 });
       }
       // Rückwand
-      sheet(g, 4, 5, (u, v) => { const y = v * TH * 0.985, w = TW * (1 - v) * 0.97; return [(u * 2 - 1) * w, y, -TD / 2 + 0.03]; }, HUE.plane, { flip: true, snow: 0, glow: 0.42 });
+      sheet(g, 4, 5, (u, v) => { const y = v * TH * 0.985, w = TW * (1 - v) * 0.97; return [(u * 2 - 1) * w, y, -TD / 2 + 0.035]; }, HUE.plane, { flip: true, snow: 0, glow: 0.42 });
       g.beam([0, TH - 0.02, -TD / 2 - 0.12], [0, TH - 0.02, TD / 2 + 0.16], 0.035, HUE.brettAlt, { snow: 0.8 });
       g.beam([0, 0, TD / 2 - 0.04], [0, TH, TD / 2 - 0.04], 0.032, HUE.brettAlt, DRY);
     });
@@ -93,7 +93,7 @@ export const anglerSpot = model<AnglerState>({
   parts: [
     { name: 'angel', at: [0.3, 0.6, 0.27], draw: (g) => {
       g.beam([-0.1, -0.06, -0.09], [0.62, 0.52, 0.55], 0.016, HUE.brettHell, DRY);
-      g.beam([-0.1, -0.06, -0.09], [0.08, 0.085, 0.07], 0.028, HUE.leine, DRY);
+      g.beam([-0.105, -0.064, -0.0945], [0.08, 0.085, 0.07], 0.028, HUE.leine, DRY);
       g.cyl(0.045, 0.045, 0.05, 0.1, 0.03, 0.1, HUE.messing, { rx: Math.PI / 2, snow: 0 }, 10);
       line(g, [[0.62, 0.52, 0.55], [X - 0.3, -0.8, Z - 0.27]], 0.006, HUE.creme);
       g.ball(0.04, X - 0.3, -0.79, Z - 0.27, WARE.band, DRY, 8);

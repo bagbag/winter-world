@@ -176,7 +176,7 @@ function glasses(o: Outfit, add: Add): void {
       if (k === 'schutz') {
         // hochgeschoben auf Mütze oder Stirn
         g.cyl(0.043, 0.047, 0.03, x * 1.02, 1.095, 0.158, 0xb8793a, { rx: HALF - 0.45 }, d ? 6 : 12);
-        g.cyl(0.034, 0.034, 0.034, x * 1.02, 1.095, 0.16, 0x9fd0dc, { rx: HALF - 0.45 }, d ? 6 : 12);
+        g.cyl(0.034, 0.034, 0.028, x * 1.02, 1.1, 0.161, 0x9fd0dc, { rx: HALF - 0.45 }, d ? 6 : 12);
         continue;
       }
       if (k === 'eckig') for (const [w, h, px, py] of [[0.088, 0.01, 0, 0.033], [0.088, 0.01, 0, -0.043], [0.01, 0.08, -0.042, -0.04], [0.01, 0.08, 0.042, -0.04]] as const) g.box(w, h, 0.012, x + px, FACE.eyeY + py, z, wire);
@@ -575,7 +575,7 @@ function extras(o: Outfit): Layer[] {
         add('hips', e, (g, d) => {
           g.q = TINT.extra;
           g.box(0.05, 0.13, 0.17, 0.225, 0.36, 0.0, 0xffffff, { rz: 0.06 });
-          g.box(0.056, 0.06, 0.176, 0.226, 0.435, 0.0, SHADE, { rz: 0.06 });
+          g.box(0.058, 0.06, 0.178, 0.2236, 0.435, 0.0, SHADE, { rz: 0.06 });
           if (!d) g.ball(0.014, 0.257, 0.435, 0.0, 0xe8b84a, { q: 0 }, 6);
         });
         add('chest', 'gurt', (g) => {
@@ -618,8 +618,8 @@ function extras(o: Outfit): Layer[] {
       case 'werkzeug':
         add('hips', e, (g, d) => {
           girdle(g, d, 0x6a4226);
-          g.box(0.055, 0.1, 0.075, 0.19, 0.385, 0.01, 0x8a5a34);
-          g.box(0.055, 0.085, 0.07, -0.19, 0.4, 0.01, 0x8a5a34);
+          g.box(0.06, 0.1, 0.086, 0.192, 0.385, 0.012, 0x8a5a34);
+          g.box(0.06, 0.085, 0.082, -0.192, 0.4, 0.012, 0x8a5a34);
           g.box(0.05, 0.04, 0.012, 0, 0.466, 0.155, 0xd9b04a);
           if (d) return;
           g.beam([0.195, 0.4, 0.01], [0.2, 0.545, 0.02], 0.011, 0xc8352b);
@@ -686,7 +686,7 @@ function extras(o: Outfit): Layer[] {
             g.beam([s * 0.09, 0.78, 0.07], [s * 0.08, 0.63, 0.142], 0.014, 0xffffff);
             g.beam([s * 0.08, 0.63, 0.142], [s * 0.085, 0.5, 0.135], 0.014, 0xffffff);
           }
-          g.box(0.15, 0.024, 0.012, 0, 0.655, 0.146, SHADE);
+          g.box(0.15, 0.024, 0.012, 0, 0.655, 0.15, SHADE);
         });
         break;
       case 'schlüssel':

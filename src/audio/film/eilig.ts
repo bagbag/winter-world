@@ -96,6 +96,13 @@ const kleinerZug = (f: FilmTon, w: World, laut: number): void => {
   if (runde > 0) f.einmalImKapitel(`tuut${runde}`, () => f.tuut());
 };
 
+/** Er klatscht, solange man ihn klatschen sieht. */
+const klatscht = (f: FilmTon, w: World, laut: number): void => {
+  if (w.people.eilig.pose !== 'klatscht' || laut <= 0) return;
+  const n = Math.floor(f.dauert / 0.42);
+  f.einmal(`klatsch${n}`, () => f.nah(['pflaster', 0, 0.17 * laut, 1.75 + (n % 2) * 0.12]));
+};
+
 const szenen: Folgenton['szenen'] = {
   /* 1 Der Schuh */
   '1.1': { welt: umgebung(1), uhren: 'verschieden' },
@@ -229,26 +236,27 @@ const szenen: Folgenton['szenen'] = {
       if (w.people.eilig.carry) f.einmal('päckchen', () => f.nah(['papier', 0, 0.36], ['papier', 0.5, 0.22, 1.2]));
     },
   },
-  // Sein eigener Zug! Alle spielen mit, bis zum Schlusston, und er klatscht.
+  // Sein eigener Zug! Sobald er ihn sieht, spielen alle mit. Der Schlusston klingt schon über dem nächsten Bild.
   '7.4a': {
-    welt: umgebung(0.2), beginn: (f) => (f.weise.schliesse('ganz'), (f.weise.lautstärke = 1)),
+    welt: umgebung(0.2),
     weiter: (f, w) => {
       kleinerZug(f, w, 0.6);
-      if (w.people.eilig.pose === 'klatscht') {
-        const n = Math.floor(f.dauert / 0.42);
-        f.einmal(`klatsch${n}`, () => f.nah(['pflaster', 0, 0.17, 1.75 + (n % 2) * 0.12]));
-      }
+      klatscht(f, w, 1);
+      const s = w.regie.stand('eilig')?.station;
+      if (s === 'staunt' || s === 'freut') f.einmal('sieht', () => (f.weise.schliesse('ganz'), (f.weise.lautstärke = 1)));
     },
   },
   '7.5': {
-    welt: umgebung(0.3), weiter: (f, w) => kleinerZug(f, w, 1),
+    welt: umgebung(0.3), weise: 'ausklang',
+    // Das Klatschen wird leiser und hört auf. Der Zug bleibt.
+    weiter: (f, w) => (kleinerZug(f, w, 1), klatscht(f, w, 0.7 - f.dauert / 5)),
   },
   '7.6a': {
     schnurren: 0.45,
     // Knusper, knusper, Pause. Geht ein Katzenauge auf, hält sie still.
     weiter: (f, w) => {
       const biss = Math.floor(f.dauert / 0.17);
-      if (mausAmKeks(w).lage === 'knabbert' && biss % 11 < 5) f.einmal(`biss${biss}`, () => f.nah(['knirsch', 0, 0.3, 2.5 + (biss % 3) * 0.2]));
+      if (mausAmKeks(w).lage === 'knabbert' && biss % 11 < 5) f.einmal(`biss${biss}`, () => f.nah(['knirsch', 0, 0.32, 2.5 + (biss % 3) * 0.2, 4200]));
     },
   },
   '7.6': { beginn: (f) => f.lied.spiele(0.8) },

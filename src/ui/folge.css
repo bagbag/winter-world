@@ -55,7 +55,8 @@
 
 /* ------------------------------------------ Kapitelwand, Einstieg, Schluss */
 .stellpult :is(.kapitelwand, .einstieg, .folgenschluss) { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: clamp(10px, 4dvh, 48px); padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); pointer-events: auto; overflow-y: auto; }
-.stellpult :is(.kapitelwand, .einstieg) { background: var(--pult); }
+/* Über der Fahrkarte, die auf schmalen Schirmen selbst eine Ebene höher liegt */
+.stellpult :is(.kapitelwand, .einstieg) { z-index: 4; background: var(--pult); }
 .stellpult .kapitelwand h2 { font: 400 clamp(1.375rem, min(4.4dvh, 7.4vw), 3rem)/1.15 var(--serif); text-align: center; text-wrap: balance; }
 .stellpult .leine { --karte: clamp(6.25rem, min((100vw - 10rem) / 8, 40dvh), 13rem); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 4dvh, 40px) 1rem; }
 .stellpult .leine.folgen { --karte: clamp(5.5rem, min((100vw - 9rem) / 6, 46dvh), 18rem); }

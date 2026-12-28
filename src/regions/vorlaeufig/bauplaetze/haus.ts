@@ -532,7 +532,7 @@ export function bauplatz(e: Entwurf): Bauplatz {
     },
     // Der Strich bleibt, auch wenn der Sturm das Haus mitnimmt.
     base: (g) => {
-      pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7, sheet: { lying: true, level: 0.027 } });
+      pencil(g, [[-6.8, 5.8], [-6.8, -5.8], [6.9, -5.8], [6.9, 5.8], [-6.8, 5.8]], { w: 0.14, seed: 40 + e.nr, dash: 0.7, sheet: { lying: true, level: 0.026 } });
     },
     detail: (g) => {
       for (const x of [-6.8, 6.9]) for (const z of [-5.8, 5.8]) pin(g, x, z, 0.75, [WARE.band, WARE.papier, WARE.glas, WARE.holz][(e.nr + (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)) % 4]!);

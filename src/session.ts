@@ -313,6 +313,8 @@ export class Session implements ViewPort {
         this.port.stopWarp();
         this.rig.release();
         this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : { ...this.nearby(), rundgang: true });
+        // Der Rundgang führt fort von dem, was ausgewählt war.
+        this.select(null);
         return;
       case 'frei':
         this.rig.release();

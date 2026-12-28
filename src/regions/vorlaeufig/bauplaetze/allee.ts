@@ -101,7 +101,7 @@ export const allee: Model = {
     // Das Maßband: neunzig, wie gestern
     g.box(18, 0.02, 0.24, 36 - 9.4, 0.02, -5, WARE.holz, DRY);
     for (let i = 0; i <= 60; i++) g.box(0.03, 0.028, i % 5 ? 0.1 : 0.22, 18 + i * 0.29, 0.02, i % 5 ? -4.94 : -5, C.graphit, DRY);
-    write(g, '90', 34.6, -5.32, 0.6, { w: 0.09, color: WARE.band, sheet: { lying: true, level: 0.033 } });
+    write(g, '90', 34.6, -5.32, 0.6, { w: 0.09, color: WARE.band, sheet: { lying: true, level: 0.034 } });
     measure(g, [-W - 38.6, -W], [-W - 38.6, W], 0.07);
     // Büroklammern sperren den Teil, der noch schlechter gezeichnet ist
     for (let i = 0; i < 3; i++) g.at(H - 1.3, 0, (i - 1) * 2.6, HALF, () => {

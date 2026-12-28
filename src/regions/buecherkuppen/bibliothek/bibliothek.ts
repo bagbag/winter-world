@@ -24,7 +24,7 @@ function wandbuch(g: Geo, r: ReturnType<typeof makeRng>, w: number, h: number, i
   const c = EINBAND[(i * 3 + 1) % EINBAND.length]!;
   g.box(w - 0.05, h, 0.42, 0, 0, 0, c, { snow: 0.5 });
   g.box(w - 0.2, 0.06, 0.34, 0, h - 0.03, -0.02, C.seite, { snow: 0.6 });
-  for (const y of [0.35, 0.62, h - 0.5, h - 0.8]) g.box(w - 0.03, 0.09, 0.44, 0, y, 0.01, r() < 0.6 ? C.gold : C.seite, DRY);
+  for (const y of [0.35, 0.62, h - 0.5, h - 0.8]) g.box(w - 0.03, 0.09, 0.43, 0, y, 0.015, r() < 0.6 ? C.gold : C.seite, DRY);
 }
 
 export const bibliothek: Model<BibliothekState> = {
@@ -109,7 +109,7 @@ export const bibliothek: Model<BibliothekState> = {
       buch(g, 2.2, 0.16, 0.62, 0, 0.36, 0, 0x3c6b52, { snow: 0.25 });
       for (const s of [-1, 1]) stapel(g, r, 5, s * 0.8, 0, 0, 0.5, 0.48);
       g.box(2.2, 0.5, 0.12, 0, 0.6, -0.3, 0x7a2f44, { rx: -0.14, snow: 0.3 }).box(0.62, 0.05, 0.66, 0.62, 0.52, 0, 0xc8302a, { snow: 0.1 }).box(0.62, 0.3, 0.03, 0.62, 0.24, 0.33, 0xc8302a, DRY);
-      for (let i = 0; i < 3; i++) g.box(0.62, 0.035, 0.035, 0.62, 0.3 + i * 0.09, 0.335, 0xf3ecdc, DRY);
+      for (let i = 0; i < 3; i++) g.box(0.63, 0.035, 0.035, 0.62, 0.3 + i * 0.09, 0.335, 0xf3ecdc, DRY);
     });
     for (const [x, z, n, w] of [[-6.9, 5.2, 7, 0.9], [-6.1, 5.75, 4, 0.7], [7, 5.1, 9, 0.95], [6.2, 5.9, 3, 0.75]] as const) for (let i = 0, y = 0; i < n; i++) { const h = r.range(0.13, 0.24); buch(g, w * r.range(0.8, 1), h, w * 0.7, x + r.range(-0.05, 0.05), y, z, r.pick(EINBAND), { ry: r.range(-0.5, 0.5), snow: i === n - 1 ? 1 : 0.2 }); y += h; }
     // Schneewehen auf den unteren Rändern

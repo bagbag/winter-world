@@ -16,7 +16,7 @@ function base(g: Geo): void {
   g.box(W - 0.16, WAND, D - 0.16, 0, BODEN, 0, C.holz, DRY);
   quer(g, () => {
     // Von hier aus läuft der First entlang z; +z ist der Giebel zur Terrasse.
-    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) g.box((D - 0.1) * (1 - (k + 0.4) / 4), FIRST / 4 + 0.01, 0.12, 0, BODEN + WAND + (k * FIRST) / 4 - 0.02, s * (X - 0.12), k % 2 ? C.holz : 0x6e4a30, DRY);
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) g.box((D - 0.1) * (1 - (k + 0.4) / 4), FIRST / 4, 0.12, 0, BODEN + WAND + (k * FIRST) / 4 - 0.02, s * (X - 0.12), k % 2 ? C.holz : 0x6e4a30, DRY);
     gable(g, D + 1.3, W + 1.0, FIRST + 0.42, BODEN + WAND - 0.36, 0, C.schindel, { t: 0.11, snow2: 0.34, snow: 0.2 });
     // Balkon unterm Giebel
     g.box(2.2, 0.08, 0.55, 0, BODEN + WAND - 0.02, X + 0.22, C.holzDunkel);
@@ -53,7 +53,7 @@ function detail(g: Geo): void {
   });
   icicles(g, [-X, BODEN + WAND - 0.42, D / 2 + 0.6], [X, BODEN + WAND - 0.42, D / 2 + 0.6], 13, 0.34, 6);
   // Tür zur Piste
-  planks(g, 0.72, 1.38, -0.36, BODEN - 0.02, D / 2 + 0.03, [B.gruen, 0x3f7059], { upright: true, size: 0.145, d: 0.06, snow: 0 });
+  planks(g, 0.72, 1.38, -0.36, BODEN - 0.02, D / 2 + 0.03, [B.gruen, 0x3f7059], { upright: true, size: 0.145, d: 0.07, snow: 0 });
   for (const s of [-1, 1]) g.box(0.1, 1.5, 0.12, s * 0.42, BODEN - 0.04, D / 2 + 0.02, C.holzDunkel, DRY);
   g.box(0.98, 0.12, 0.16, 0, BODEN + 1.4, D / 2 + 0.03, C.holzDunkel, DRY).torus(0.17, 0.045, 0, BODEN + 0.95, D / 2 + 0.09, C.tanne, DRY).ball(0.04, 0, BODEN + 0.8, D / 2 + 0.13, 0xc8302a, DRY, 6).ball(0.03, 0.27, BODEN + 0.62, D / 2 + 0.09, C.messing, DRY, 6);
   lantern(g, 0.66, BODEN + 1.4, D / 2 + 0.16);

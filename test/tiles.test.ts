@@ -42,3 +42,11 @@ test('Gemeinsame Ecken ergeben dieselben Dreiecke wie einzelne', () => {
     }
   }
 });
+test('Jede Ecke hat eine Normale, auch an Flächen ohne Ausdehnung', () => {
+  const flat = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 0, 0], 3));
+  flat.computeVertexNormals();
+  for (const packed of [false, true]) {
+    const n = bake(new Geo().add(flat, 0, 0, 0, 1, 1, 1, 0xffffff).parts, packed).getAttribute('normal');
+    for (let i = 0; i < n.count; i++) assert.ok(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.9);
+  }
+});

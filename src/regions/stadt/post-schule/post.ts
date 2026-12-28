@@ -146,7 +146,7 @@ function einrichtung(g: Geo): void {
   // Was herunterrutscht, liegt auf den Dielen
   haufen(g, -0.25, -0.42, 0.55, 0.3, 0.05, 26, 210, 0.115);
   // Am Glas plattgedrückt, die Bilder nach draußen; unten dicht, oben nur noch einzelne
-  // Jeder liegt eine Lage hinter allen, die er überdeckt; so weit auseinander, dass auch die Bilder frei bleiben.
+  // Was sich überdeckt, liegt in verschiedenen Lagen, so weit auseinander, dass auch die Bilder frei bleiben.
   const lagen: { x: number; y: number; lage: number }[] = [];
   times(30, (i) => {
     const x = 0.06 + streu(i) * 1.5, y = 0.66 + streu(i + 50) ** 2 * 0.5;

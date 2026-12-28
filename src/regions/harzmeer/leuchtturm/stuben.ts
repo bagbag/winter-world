@@ -28,6 +28,7 @@ export const hutShell = (g: Geo): void => {
   const low = 0.92, side = (x: number, ry: number) => g.at(x, 0, (BACK + FRONT) / 2, ry, () => { const l = (FRONT - BACK) / 2; wall(g, -l, l, F, low, -0.012, 0.024, [], 0x7a3f34, { stuff: 'latten' }); wall(g, -l, l, low, TOP, -0.012, 0.024, [], 0xe6d6b4, { stuff: 'putz' }); g.box(l * 2, 0.035, 0.03, 0, low - 0.02, 0.012, HUE.wood, { stuff: 'holz' }); });
   side(-W, Math.PI / 2);
   side(W, -Math.PI / 2);
+  // Innen 5 mm weitere Öffnungen als außen, sonst lägen die Laibungen beider Häute aufeinander.
   for (const [z, holes] of [[BACK - 0.012, []], [FRONT + 0.012, HUT_FRONT]] as const) { wall(g, -W, W, F, low, z, 0.024, [], 0x7a3f34, { stuff: 'latten' }); wall(g, -W, W, low, TOP, z, 0.024, holes.map(([a, b, c, d]) => [a - 0.005, b + 0.005, c - 0.005, d + 0.005] as const), 0xe6d6b4, { stuff: 'putz' }); }
   g.box(W * 2, 0.035, 0.03, 0, low - 0.02, BACK + 0.012, HUE.wood, { stuff: 'holz' });
   g.box(W * 2, 0.03, FRONT - BACK, 0, TOP, (BACK + FRONT) / 2, 0xc9a06a, { stuff: 'bretter' });

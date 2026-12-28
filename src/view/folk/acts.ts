@@ -388,7 +388,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       grab(o, false, x + 0.05, y, 0.33);
       grab(o, true, x - 0.05, y, 0.33);
       for (const r of [false, true]) hand(o, r, 0.21, 0.52, 0.07, done, 0.75);
-      set(o, done > 0.4 ? { smile: 1, open: 0.3, brow: 0.014, nod: -0.12 + 0.2 * bump(clamp((c.since - 2.2) / 0.6), 0, 1, 0.4), chestRoll: 0.03 } : { frown: -0.15, smile: 0.1, open: 0.35 * k, eyes: 1 - 0.55 * k });
+      set(o, done > 0.4 ? { ...MOODS.lacht, nod: -0.12 + 0.2 * bump(clamp((c.since - 2.2) / 0.6), 0, 1, 0.4), chestRoll: 0.03 } : { frown: -0.15, smile: 0.1, open: 0.35 * k, eyes: 1 - 0.55 * k });
       break;
     }
     case 'schreck': {

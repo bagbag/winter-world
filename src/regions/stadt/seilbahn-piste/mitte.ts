@@ -54,7 +54,7 @@ function detail(g: Geo): void {
     planks(g, 0.5, 1.12, 0.02, 0.19, 0.54, [0x3f7059, B.gruen], { upright: true, size: 0.125, d: 0.04, snow: 0 });
     for (const s of [-1, 1]) g.ball(0.05, 0.27 + s * 0.035, 1.05, 0.57, C.warm, { glow: 1.6, snow: 0, sz: 0.3 }, 6);
     g.box(0.075, 0.075, 0.02, 0.27, 0.97, 0.575, C.warm, { glow: 1.6, snow: 0, rz: Math.PI / 4 });
-    g.box(0.44, 0.4, 0.03, -0.25, 0.8, 0.54, B.creme, DRY).box(0.36, 0.32, 0.03, -0.25, 0.84, 0.552, C.warm, { glow: 1.7, snow: 0 }).box(0.03, 0.32, 0.03, -0.25, 0.84, 0.565, B.creme, DRY);
+    g.box(0.44, 0.4, 0.03, -0.25, 0.8, 0.54, B.creme, DRY).box(0.36, 0.32, 0.03, -0.25, 0.84, 0.552, C.warm, { glow: 1.7, snow: 0 }).box(0.03, 0.33, 0.03, -0.25, 0.835, 0.565, B.creme, DRY);
     g.box(0.5, 0.1, 0.12, -0.25, 0.68, 0.6, C.holzDunkel).ball(0.07, -0.38, 0.8, 0.6, 0xc8302a, DRY, 6).ball(0.07, -0.24, 0.81, 0.6, 0xc8302a, DRY, 6).ball(0.07, -0.11, 0.8, 0.6, 0xf4efe4, DRY, 6);
     snowPad(g, 0.24, 0.24, 0.09, 0.3, 2.4, -0.35, { n: 8 });
     // Streckenglocke

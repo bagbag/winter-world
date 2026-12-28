@@ -58,7 +58,7 @@ export function stubeGrund(g: Geo): void {
   // Front
   for (const x of PFOSTEN) g.box(0.1, STUBE.vorn - Y - 0.1, 0.1, x, Y, Z1 - 0.035, F.brettHell, { snow: 0.3 });
   g.box(X1 - 2.12, 0.12, 0.17, (X1 + 2.08) / 2, STUBE.vorn - 0.12, Z1 - 0.05, F.brettHell);
-  for (const [a, b] of [[2.42, 3.4], [4.38, 5.34]] as const) g.box(b - a, 0.36, 0.07, (a + b) / 2, Y, Z1 - 0.05, F.brett);
+  for (const [a, b] of [[2.42, 3.4], [4.38, 5.34]] as const) g.box(b - a, 0.36, 0.07, (a + b) / 2, Y, Z1 - 0.045, F.brett);
   // Hinteres Viertel gedeckt, davor Sparren
   const nz = Z0 - 0.16, vz = -4.02, l = vz - nz, w = Math.atan(STEIG);
   g.box(B + 0.3, 0.09, l / Math.cos(w), MX, (dach(nz) + dach(vz)) / 2 - 0.045 + 0.05, (nz + vz) / 2, F.nacht, { rx: w, snow: 1 });
@@ -106,7 +106,7 @@ export function stubeDetail(g: Geo): void {
   g.box(B - 0.26, 0.035, 0.045, MX, Y + h, Z0 + 0.15, F.brettDunkel, HOLZ);
   for (const [x, z0, z1] of [[X0 + 0.14, Z0 + 0.13, -2.4], [X1 - 0.14, Z0 + 0.13, Z1 - 0.13]] as const) {
     g.box(0.02, h, z1 - z0, x, Y + 0.01, (z0 + z1) / 2, TÄFER, { stuff: 'latten' });
-    g.box(0.045, 0.035, z1 - z0, x, Y + h, (z0 + z1) / 2, F.brettDunkel, HOLZ);
+    g.box(0.045, 0.035, z1 - z0 + 0.01, x, Y + h, (z0 + z1) / 2, F.brettDunkel, HOLZ);
   }
   g.at(X1 - 0.13, FENSTER.y, FENSTER.z, -Math.PI / 2, () => platte(g, kreis(FENSTER.r + 0.05, 0, 0, 32), 0.035, 0, 0, 0, F.brettHell, { ...HOLZ, loch: [kreis(FENSTER.r - 0.02, 0, 0, 32)] }));
   girlande(g, Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI * (0.02 + (i / 12) * 0.96); return [X1 - 0.2, FENSTER.y + Math.sin(a) * 0.9, FENSTER.z + Math.cos(a) * 0.9]; }), 0.07, { seed: 44, kugel: 0.34, licht: 0.2 });
@@ -230,7 +230,7 @@ function ofen(g: Geo): void {
     dreh(g, [[0.1, 0.79], [0.125, 0.82], [0.12, 0.88], [0.06, 0.93], [0.02, 0.935], [0.02, 0.955], [0, 0.96]], 0.15, 0, 0.13, 0xb5562c, { ...METALL, seg: 12 });
     g.beam([0.24, 0.86, 0.18], [0.32, 0.93, 0.23], 0.016, 0xb5562c, METALL); g.torus(0.075, 0.009, 0.15, 0.95, 0.13, F.eisen);
     for (const x of [-0.07, 0, 0.07]) g.box(0.018, 0.22, 0.02, x, 0.29, 0.266, F.eisen, METALL);
-    g.cyl(0.09, 0.09, 1.4, 0, 0.78, 0, F.eisen, METALL, 10);
+    g.cyl(0.096, 0.096, 1.4, 0, 0.78, 0, F.eisen, METALL, 10);
     for (let i = 0; i < 7; i++) g.beam([0.42, 0.06 + (i % 3) * 0.1, -0.2 + Math.floor(i / 3) * 0.12], [0.86, 0.06 + (i % 3) * 0.1, -0.2 + Math.floor(i / 3) * 0.12], 0.048, i % 2 ? F.brett : F.brettHell, HOLZ);
   });
 }

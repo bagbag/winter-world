@@ -70,7 +70,7 @@ export class Room {
     }
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       g.box(9, 44, 9, x * (EX - 8), -56, z * (EZ - 8), dark);
-      g.box(FRAME + 0.6, 0.5, FRAME + 0.6, x * (HALF_X + FRAME / 2), TOP - 0.1, z * (HALF_Z + FRAME / 2), 0x9c6a3e);
+      g.box(FRAME + 0.9, 0.5, FRAME + 0.9, x * (HALF_X + FRAME / 2 + 0.05), TOP - 0.1, z * (HALF_Z + FRAME / 2), 0x9c6a3e);
     }
     g.stuff = 'lack';
     // Fundstücke auf dem Rahmen: Pinsel, Farbdöschen, Büroklammer, Kekskrümel
