@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
 import { FRAG_STUFF, NORMAL_STUFF } from './surface.ts';
 import { GRID, GX, GZ, HALF_X, HALF_Z, heights, QUARTERS } from '../world/layout.ts';
@@ -128,7 +129,7 @@ const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(NEAR_CALL, (s) =>
 if (LIGHTS === THREE.ShaderChunk.lights_fragment_begin) throw new Error('Schattenabfrage von three hat sich geändert, siehe SHADE_HEAD in material.ts');
 
 export type PaintOpts = {
-  snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; interior?: number; frag?: string; head?: string; mist?: boolean; lamp?: number;
+  snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; frag?: string; head?: string; mist?: boolean; lamp?: number;
   /** Netz aus `bake(…, true)`: Farben als Wurzel in Bytes, `aMat` in Bytes */
   packed?: boolean;
   /** GLSL im Eckenshader: Deklarationen, nach der Normale, nach der Lage, nach `vWp` */
@@ -137,6 +138,8 @@ export type PaintOpts = {
   normal?: string;
   /** Wandfuß verschatten; nur für Dinge, die auf dem Gelände stehen */
   foot?: boolean;
+  /** Geht umher und nimmt das Raumlicht dort an, wo es gerade ist */
+  roam?: boolean;
 };
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
@@ -144,7 +147,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
   const aux = !o.map && !o.vertex;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, aux ? INTERIOR_U : null);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
@@ -166,7 +169,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${aux ? INTERIOR_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
@@ -174,6 +177,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         `#include <color_fragment>
         vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
         float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
+        ${aux ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
         // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
         if (abs(vAbove) > 0.15) peep(vWp);
         ${o.frag ?? ''}
@@ -182,30 +186,36 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
           o.snow === false || !aux
             ? ''
             : `{ float up = wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.35;
-            float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x;
+            float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x * (1.0-roomIn);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y), a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
         }
-        ${o.foot ? 'if (uRich > 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }' : ''}
-        ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
+        ${o.foot ? 'if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }' : ''}
+        ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-roomIn)*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n${o.normal ? 'normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);' : ''}${aux ? NORMAL_STUFF : ''}`)
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * ${o.interior ? `vec3(1.0,0.74,0.46)*${o.interior.toFixed(2)}` : `lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)}`};
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0);
+        ${aux ? `if (roomIn > 0.0) {
+          // Mit der Normale samt Relief: Erst das Streiflicht der Kerzen macht Fugen und Maserung sichtbar.
+          vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), gloss + 0.12); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn; }
+        if (roomIn < 1.0)` : ''}
+        totalEmissiveRadiance += ${aux ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0)${aux ? '*(1.0-roomIn)' : ''};
         ${
           aux
             ? `{ float g = vAux.y; int qi = int(vAux.z+0.5);
-          float on = g < 0.0 ? 1.0 : uPower[qi] * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
+          float on = g < 0.0 ? 1.0 : roomIn > 0.5 ? roomLamp : uPower[qi < ${QUARTERS.length} ? qi : 0] * smoothstep(0.0,1.0,uNight*1.5 - h21(floor(vWp.xz*0.7))*0.5);
           totalEmissiveRadiance += diffuseColor.rgb * abs(g) * on; }`
             : ''
         }`,
       )
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : 'gl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp, cameraPosition);'}`);
+      // Vom Himmel kommt drinnen nur an, was die Fenster hereinlassen; die Sonne selbst regelt ihr Schatten.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${aux ? 'reflectedLight.indirectDiffuse *= 1.0-roomIn; reflectedLight.indirectSpecular *= 1.0-roomIn;' : ''}`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${aux ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn*0.85)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.interior, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot]);
+  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.lamp, o.packed, o.vertex, o.normal, o.foot, o.roam]);
   return m;
 }
 
@@ -214,7 +224,6 @@ export const matTiles = paint({ packed: true, foot: true });
 export const matStatic = paint();
 export const matMoving = paint({ snow: false, roughness: 0.5 });
 export const matDouble = paint({ side: THREE.DoubleSide });
-export const matInterior = paint({ snow: false, interior: 0.62, mist: false });
 
 export type SignOpts = { bg?: string; fg?: string; font?: string; border?: string; px?: number; lamp?: number };
 /** Malt eine Tafel in das Rechteck (x, y, w, h) der Leinwand. */

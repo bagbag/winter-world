@@ -92,9 +92,7 @@ export function scheibe(b: Bild, w: number, h: number): THREE.BufferGeometry {
   return p;
 }
 
-/** Leuchtet in der eigenen Farbe, so stark wie `emissive`: Innenraum und Glas hängen an Andacht und Netz, nicht an der Dämmerung. */
-const EIGEN = 'totalEmissiveRadiance *= diffuseColor.rgb;';
+/** Leuchtet in der eigenen Farbe, so stark wie `emissive`: Das Glas hängt an Andacht und Netz, nicht an der Dämmerung. */
 export function glasMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
-  return paint({ map, roughness: 0.28, frag: EIGEN, lamp: 0.5 });
+  return paint({ map, roughness: 0.28, frag: 'totalEmissiveRadiance *= diffuseColor.rgb;', lamp: 0.5 });
 }
-export const raumMaterial = (): THREE.MeshStandardMaterial => paint({ snow: false, roughness: 0.8, frag: EIGEN, lamp: 0.15 });

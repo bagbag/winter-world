@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { C, FLOOR, INSIDE, LEDER, arc, globe, patch, plate, rect, suitcase } from './kit.ts';
+import { C, FLOOR, LEDER, arc, globe, patch, plate, rect, suitcase } from './kit.ts';
 
 /** Schalterhalle, lokal zum Empfangsgebäude: x −3,2 bis 3,2, z −1,46 bis 1,61. Die Mitte bleibt für den Durchgang frei. */
 const F = FLOOR, DESK = -0.62;
@@ -18,18 +18,18 @@ export function board(g: Geo): void {
   for (const s of [-1, 1]) {
     // Schalterhäuschen: Tresen, Rahmen, Bogen
     const cx = s * 2.02;
-    g.box(2.1, 0.86, 0.1, cx, F, DESK, 0x7d4a30, { glow: INSIDE });
-    g.box(2.2, 0.07, 0.36, cx, F + 0.86, DESK + 0.03, C.holzHell, { glow: 0.08 });
+    g.box(2.1, 0.86, 0.1, cx, F, DESK, 0x7d4a30, { stuff: 'holz' });
+    g.box(2.2, 0.07, 0.36, cx, F + 0.86, DESK + 0.03, C.holzHell, { stuff: 'holz' });
   }
 }
 
 export function hall(g: Geo): void {
   // Fliesen, auf Kante gelegt
-  for (let i = -7; i <= 7; i++) for (let k = -3; k <= 3; k++) if ((i + k) % 2 === 0) patch(g, 0.4, 0.4, i * 0.425, F + 0.021, 0.08 + k * 0.425, Math.abs(i) < 2 ? 0xb5674a : 0x5f7f78, { glow: INSIDE / 2 });
+  for (let i = -7; i <= 7; i++) for (let k = -3; k <= 3; k++) if ((i + k) % 2 === 0) patch(g, 0.4, 0.4, i * 0.425, F + 0.021, 0.08 + k * 0.425, Math.abs(i) < 2 ? 0xb5674a : 0x5f7f78, { stuff: 'stein' });
   for (const s of [-1, 1]) {
     const cx = s * 2.02, open = s < 0;
     g.at(cx, F + 0.93, DESK, 0, () => {
-      plate(g, rect(-1.05, 0, 1.05, 1.3), [[[-0.62, 0.1], [0.62, 0.1], ...arc(0.62, 0, 0.45, 0, Math.PI, 12)]], -0.03, 0.06, 0x7d4a30, { glow: INSIDE });
+      plate(g, rect(-1.05, 0, 1.05, 1.3), [[[-0.62, 0.1], [0.62, 0.1], ...arc(0.62, 0, 0.45, 0, Math.PI, 12)]], -0.03, 0.06, 0x7d4a30, { stuff: 'holz' });
       const rim = [...arc(0.7, 0, 0.45, 0, Math.PI, 12), ...arc(0.62, 0, 0.45, Math.PI, 0, 12)];
       plate(g, rim, [], 0.03, 0.03, C.messing);
       for (const q of [-1, 1]) g.box(0.09, 1.3, 0.1, q * 0.98, 0, 0, C.holzDunkel);
@@ -52,7 +52,7 @@ export function hall(g: Geo): void {
     g.cyl(0.12, 0.09, 0.03, cx - 0.1, F + 0.93, DESK + 0.12, C.messing, {}, 12);
     if (open) {
       g.box(0.9, 1.0, 0.16, cx - 0.62, F + 0.95, -1.36, C.holzDunkel);
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) g.box(0.11, 0.12, 0.03, cx - 0.96 + c * 0.137, F + 0.99 + r * 0.157, -1.27, [0xf0b93a, 0x3f78b8, 0xf4efe4, 0xef9fb0, 0x3f9a62, 0xc8302a][(r + c) % 6]!, { glow: 0.12 });
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) g.box(0.11, 0.12, 0.03, cx - 0.96 + c * 0.137, F + 0.99 + r * 0.157, -1.27, [0xf0b93a, 0x3f78b8, 0xf4efe4, 0xef9fb0, 0x3f9a62, 0xc8302a][(r + c) % 6]!);
       g.box(0.3, 0.05, 0.22, cx + 0.42, F + 0.93, DESK - 0.2, 0xd8cdb8);
       g.cyl(0.035, 0.045, 0.1, cx + 0.68, F + 0.93, DESK - 0.16, C.holzDunkel, {}, 8);
       g.cyl(0.03, 0.07, 0.03, cx + 0.42, F + 0.93, -0.98, C.messing, {}, 8);
@@ -85,14 +85,14 @@ export function hall(g: Geo): void {
     g.ball(0.04, x, by + h / 2 + 0.17, bz + 0.22, C.birne, { glow: 4 }, 6);
   }
   // Große Leuchten
-  for (const [x, y] of [[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const) globe(g, x, y, 0.55, AT(x), 0.19, 3.4);
+  for (const [x, y] of [[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const) globe(g, x, y, 0.55, AT(x), 0.19, 1.9);
 
   // Streckenkarte an der Ostwand. Für die neuen Gegenden wurde Papier angeklebt.
   g.at(3.19, 0, 0.35, -Math.PI / 2, () => {
     g.box(1.5, 1.1, 0.04, 0, 1.15, 0.0, C.holzDunkel);
-    g.box(1.0, 0.8, 0.012, 0, 1.3, 0.026, 0xe9dcb4, { glow: 0.1 });
+    g.box(1.0, 0.8, 0.012, 0, 1.3, 0.026, 0xe9dcb4);
     [[-0.58, 1.34, 0.26, 0.5, 0.06, 0xf0d9c4], [0.6, 1.42, 0.3, 0.42, -0.08, 0xd6e4ea], [0.06, 1.17, 0.7, 0.2, 0.03, 0xf4efe4], [-0.05, 2.02, 0.8, 0.2, -0.03, 0xdcead6]].forEach(([x, y, pw, ph, r, c]) => {
-      g.box(pw!, ph!, 0.01, x!, y!, 0.04, c!, { rz: r, glow: 0.1 });
+      g.box(pw!, ph!, 0.01, x!, y!, 0.04, c!, { rz: r });
       for (const q of [-0.35, 0.35]) g.box(0.07, 0.035, 0.008, x! + pw! * q, y! + ph! * 0.5 - 0.02, 0.05, 0xd9c37a, { rz: 0.5 });
     });
     const line = (p: readonly (readonly [number, number])[], c: number) => {
@@ -110,7 +110,7 @@ export function hall(g: Geo): void {
     g.box(0.72, 0.1, 0.56, 0, 0, 0, C.eisen);
     g.box(0.62, 0.03, 0.46, 0, 0.1, 0, C.stahl);
     g.box(0.1, 0.95, 0.1, 0, 0.1, -0.24, C.eisen);
-    g.cyl(0.2, 0.2, 0.09, 0, 1.14, -0.24, C.papier, { rx: Math.PI / 2, glow: 0.2 }, 18);
+    g.cyl(0.2, 0.2, 0.09, 0, 1.14, -0.24, C.papier, { rx: Math.PI / 2 }, 18);
     g.torus(0.2, 0.028, 0, 1.185, -0.19, C.messing);
     for (let i = 0; i < 9; i++) {
       const a = -2.2 + i * 0.55;

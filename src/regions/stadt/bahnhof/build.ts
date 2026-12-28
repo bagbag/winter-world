@@ -3,11 +3,11 @@ import { damp } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
 import { Geo } from '../../../view/geo.ts';
 import { matStatic } from '../../../view/material.ts';
-import type { Scene } from '../../contract.ts';
+import type { Draw, Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { place, type Placed } from '../../place.ts';
 import { gruss } from './gruss.ts';
-import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, kiosk, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
+import { STROKE, TALLY_MAX, boards, flapBoard, glassMaterial, innenbau, kiosk, lights, luggageRoof, piles, placement, platform, rooms, station, tally, timetable, trolley } from './index.ts';
 
 /** Bis hierher lohnen Zeitungsbündel, Strichliste und Klapptafeln. */
 const NEAR = 120;
@@ -28,7 +28,9 @@ export const scene: Scene = {
     // Das Haus baut seine Räume einzeln auf, sonst ruckelt es beim Näherkommen.
     const [home] = at('gebäude');
     const house = put({ ...station, detail: () => {} }, 'gebäude');
-    for (const r of rooms) site.near(home[0] + r.x, home[2], (g) => g.at(...home, 0, () => r.draw(g)));
+    const stuben = site.interior(lights.map((l) => ({ ...l, at: home }))), here = (draw: Draw): Draw => (g) => g.at(...home, 0, () => draw(g));
+    stuben(here(innenbau))(site.g);
+    for (const r of rooms) site.near(home[0] + r.x, home[2], r.inside ? stuben(here(r.draw)) : here(r.draw));
     const [greeting, ...names] = platform.signs;
     put({ ...platform, signs: names }, 'bahnsteig');
     const [deck] = at('bahnsteig');
@@ -52,8 +54,7 @@ export const scene: Scene = {
       return f;
     });
     const chalk = new Geo();
-    chalk.q = site.q;
-    chalk.at(...home, 0, () => tally(chalk));
+    stuben(here(tally))(chalk);
     const strokes = chalk.mesh(matStatic, false);
     near.add(strokes);
     let text = gruss.text, open = 0;

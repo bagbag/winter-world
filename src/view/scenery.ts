@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seedOf } from '../core/per-world.ts';
 import { makeRng } from '../core/math.ts';
 import { scenes } from '../regions/all-views.ts';
-import type { Bounds, DistrictId, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
+import type { Bounds, DistrictId, Draw, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
 import { plots } from '../regions/all-plots.ts';
 import type { World } from '../sim/world.ts';
 import { QUARTERS, houses, quarterOf } from '../world/layout.ts';
@@ -11,8 +11,9 @@ import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
 import { Geo } from './geo.ts';
+import { Interiors } from './interior.ts';
 import type { Lights } from './lightmap.ts';
-import { matMoving } from './material.ts';
+import { U, matMoving } from './material.ts';
 import { Movers, visible } from './movers.ts';
 import { Signs } from './signs.ts';
 import { SLOTS, type Win } from './windows.ts';
@@ -21,6 +22,8 @@ import { SLOTS, type Win } from './windows.ts';
 const THREE_PIXELS = 470;
 /** Ab hier genügt jedes vierte Bild. */
 const FAR = 260;
+/** Der Dunst hat die Farbe des Himmels. So viel heller ist ein Fenster, durch das man ihn sieht. */
+const OUTDOORS = 4.8, SKY = new THREE.Color();
 const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   const x0 = Math.min(...l.map((b) => b.x0)), x1 = Math.max(...l.map((b) => b.x1)), z0 = Math.min(...l.map((b) => b.z0)), z1 = Math.max(...l.map((b) => b.z1));
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
@@ -40,6 +43,7 @@ export class Scenery {
   readonly places: Place[] = [];
   private mounted: Mounted[] = [];
   private movers = new Movers();
+  private interiors = new Interiors();
   private rules = new Map<Level, number>();
   private frame = 0;
   private eye: Eye | null = null;
@@ -64,11 +68,28 @@ export class Scenery {
             const d = new Geo();
             d.q = q;
             draw(d);
+            this.interiors.fill(d.parts);
             return d;
           },
           // Die Größe regelt `Tiles` je Bauteil, hier zählt nur die eigene Regel des Orts.
           seen: sight.until === undefined && !sight.seen ? undefined : (at) => !!this.eye && visible(this.eye, at.x, at.y, at.z, 1, Infinity, sight),
         }),
+        interior: (plan) => {
+          const code = this.interiors.add('box' in plan ? [plan] : plan, q), wrapped = new Map<Draw, Draw>();
+          // Gleiches bleibt gleich, damit `part` die Form weiter teilen kann.
+          return (draw) => {
+            const old = wrapped.get(draw), made: Draw = old ?? ((g) => {
+              const { q: outer, snow } = g;
+              g.q = code;
+              g.snow = 0;
+              draw(g);
+              g.q = outer;
+              g.snow = snow;
+            });
+            if (!old) wrapped.set(draw, made);
+            return made;
+          };
+        },
         part: (draw, sight) => this.movers.add(draw, q, sight),
         house: (key) => {
           const [region] = id.split('/'), h = houses.find((q) => q.key === (region === 'stadt' ? key : `${region}/${key}`));
@@ -82,6 +103,7 @@ export class Scenery {
       };
       const view = scene.build(site);
       if (!g.empty) this.fixed.push(g);
+      this.interiors.fill(g.parts);
       if (!view) return;
       if (view.group) this.group.add(view.group);
       if (view.detail) this.group.add(view.detail.group);
@@ -121,5 +143,6 @@ export class Scenery {
       m.owed = 0;
     });
     this.movers.update(e, THREE_PIXELS);
+    this.interiors.update(w, dt, cam, { night: U.uNight.value, sky: SKY.copy(U.uHazeCol.value).multiplyScalar(OUTDOORS) });
   }
 }

@@ -129,12 +129,3 @@ export function strebe(g: Geo, x: number, h: number, b: number, tief: number): v
 }
 /** Drehkörper aus (Radius, Höhe) von unten nach oben */
 export const gedreht = (g: Geo, p: readonly P2[], x: number, y: number, z: number, color: number, o?: Opt, seg = 12): void => put(g, new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg), x, y, z, color, o);
-/** Reisigkranz mit Schleife an einer Wand nach +z */
-export function kranz(g: Geo, r: number, x: number, y: number, z: number): void {
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    g.ball(r * 0.34, x + Math.cos(a) * r, y + Math.sin(a) * r, z, i % 2 ? C.tanne : 0x376b3d, DRY, 5);
-    if (i % 3 === 0) g.ball(r * 0.13, x + Math.cos(a + 0.2) * r, y + Math.sin(a + 0.2) * r, z + r * 0.32, C.rot, DRY, 5);
-  }
-  for (const s of [-1, 1]) g.box(r * 0.5, r * 0.26, 0.03, x + s * r * 0.3, y - r * 1.05, z + r * 0.3, C.rot, { rz: s * 0.4, snow: 0 });
-}

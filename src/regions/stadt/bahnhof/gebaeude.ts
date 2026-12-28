@@ -1,9 +1,10 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan } from '../../contract.ts';
 import type { Pose } from '../../model.ts';
-import { C, FLOOR, INSIDE, arc, dial, dry, flat, hand, hands, mark, pane, plate, rect, sash, scatter, type Draw, type GlassModel, type P2 } from './kit.ts';
+import { C, FLOOR, arc, dial, dry, flat, hand, hands, mark, pane, plate, rect, sash, scatter, type Draw, type GlassModel, type P2 } from './kit.ts';
 import { board, hall } from './halle.ts';
-import { waiting } from './wartesaal.ts';
+import { waiting, waitingGreen, waitingLoose, wartesaal } from './wartesaal.ts';
 import { office } from './dienststube.ts';
 import { lost } from './fundbuero.ts';
 
@@ -42,7 +43,6 @@ const low: readonly P2[][] = [rect(-DOOR, FLOOR, DOOR, HEAD), ...[-1, 1].map((s)
 /** Fassade der Halle; Außenseite nach +z, Außenfläche bei z = 0 */
 function front(g: Geo): void {
   plate(g, [[-AR, 0], [AR, 0], ...outer], [fan, ...low], -T, T, C.ziegel, { snow: 0.1 });
-  plate(g, [[-3.18, FLOOR - 0.03], [3.18, FLOOR - 0.03], [3.18, 3], ...arc(3.05, 0, AY, 0.05, Math.PI - 0.05, 16), [-3.18, 3]], [fan, ...low], -T - IN, IN, 0xe9d3a2, { snow: 0, glow: INSIDE });
   // Sockel links und rechts der Tür, Gesimse, Ecklisenen
   for (const s of [-1, 1]) {
     g.box(AR - DOOR - 0.1, 0.62, 0.07, s * (DOOR + 0.1 + (AR - DOOR - 0.1) / 2), 0, 0.035, C.sockel);
@@ -75,6 +75,8 @@ function front(g: Geo): void {
   })(g);
   g.at(0, CLOCK_Y, 0.02, 0, () => dry((f) => dial(f, CLOCK, 0x6a4a22, false))(g));
 }
+/** Innenputz derselben Wand */
+const frontLining: Draw = (g) => plate(g, [[-3.18, FLOOR - 0.03], [3.18, FLOOR - 0.03], [3.18, 3], ...arc(3.05, 0, AY, 0.05, Math.PI - 0.05, 16), [-3.18, 3]], [fan, ...low], -T - IN, IN, 0xe9d3a2, { stuff: 'putz' });
 function frontFine(g: Geo): void {
   g.at(0, CLOCK_Y, 0.02, 0, () => dry((f) => {
     dial(f, CLOCK, 0x6a4a22, true);
@@ -121,7 +123,7 @@ const frontGlass: Draw = (g) => {
 /** Dachfläche eines Flügels zwischen den Abständen d0 und d1 vom First */
 function slope(g: Geo, x0: number, x1: number, side: 1 | -1, d0: number, d1: number, thick: number, color: number, lift = 0, snow = 0): void {
   const dm = (d0 + d1) / 2, n = lift + thick / 2, y = RIDGE - Math.tan(SLOPE) * dm + Math.cos(SLOPE) * n, z = MID + side * (dm + Math.sin(SLOPE) * n);
-  g.box(x1 - x0, thick, (d1 - d0) / Math.cos(SLOPE), (x0 + x1) / 2, y - thick / 2, z, color, { rx: SLOPE * side, snow });
+  g.box(x1 - x0, thick, (d1 - d0) / Math.cos(SLOPE), (x0 + x1) / 2, y - thick / 2, z, color, { rx: SLOPE * side, snow, stuff: lift < 0 ? 'bretter' : 'lack' });
 }
 const GLASS0 = 0.42, GLASS1 = 1.42;
 function wingRoof(g: Geo, x0: number, x1: number, r0: number, r1: number): void {
@@ -149,23 +151,10 @@ const roofGlass = (g: Geo, r0: number, r1: number) => {
 };
 
 type Hole = readonly [x0: number, y0: number, x1: number, y1: number, nx: number, ny: number];
-/** Außenwand mit Innenputz; Außenseite nach +z bei z = 0 */
-function wall(g: Geo, x0: number, x1: number, holes: readonly Hole[], inner: number, dado: number, gable = false, split?: { x: number; inner: number; dado: number }): void {
+/** Außenwand; Außenseite nach +z bei z = 0 */
+function wall(g: Geo, x0: number, x1: number, holes: readonly Hole[], gable = false): void {
   const cut = holes.map(([a, b, c, d]) => rect(a, b, c, d)), mid = (x0 + x1) / 2;
   plate(g, gable ? [[x0, 0], [x1, 0], [x1, EAVE], [mid, RIDGE - 0.02], [x0, EAVE]] : rect(x0, 0, x1, EAVE), cut, -T, T, C.ziegel, { snow: 0.1 });
-  // Innenputz je Raum
-  const inset = (x: number) => (Math.abs(x) === HALL ? IN : T), l = x0 + inset(x0), r = x1 - inset(x1);
-  const rooms = split ? [{ a: l, b: split.x - 0.05, inner, dado }, { a: split.x + 0.05, b: r, inner: split.inner, dado: split.dado }] : [{ a: l, b: r, inner, dado }];
-  for (const r of rooms) {
-    const mine = holes.filter(([a, , c]) => a > r.a && c < r.b).map(([a, b, c, d]) => rect(a, b, c, d));
-    plate(g, rect(r.a, FLOOR - 0.03, r.b, EAVE), mine, -T - IN, IN, r.inner, { snow: 0, glow: INSIDE });
-    // Holzverkleidung bis Brusthöhe, von Türen unterbrochen
-    let a = r.a;
-    for (const h of [...holes.filter((h) => h[1] <= FLOOR && h[0] > r.a && h[2] < r.b), [r.b, 0, r.b, 0, 0, 0] as const]) {
-      if (h[0] - a > 0.12) g.box(h[0] - a, 0.55, 0.04, (a + h[0]) / 2, FLOOR, -T - IN - 0.02, r.dado, { snow: 0, glow: INSIDE });
-      a = h[2];
-    }
-  }
   for (const [a, b, c, d, nx, ny] of holes) {
     dry((f) => sash(f, a, c, b > FLOOR ? b : 2.24, d, nx, ny, -0.09))(g);
     if (b > FLOOR) g.box(c - a + 0.2, 0.09, 0.15, (a + c) / 2, b - 0.09, 0.076, C.stein);
@@ -177,6 +166,21 @@ function wall(g: Geo, x0: number, x1: number, holes: readonly Hole[], inner: num
     a = h[2];
   }
   g.box(x1 - x0 + 0.02, 0.14, 0.1, mid, EAVE - 0.16, 0.04, C.stein, { snow: 0.3 });
+}
+/** Innenputz und Holzverkleidung derselben Wand, je Raum */
+function lining(g: Geo, x0: number, x1: number, holes: readonly Hole[], inner: number, dado: number, split?: { x: number; inner: number; dado: number }): void {
+  const inset = (x: number) => (Math.abs(x) === HALL ? IN : T), l = x0 + inset(x0), r = x1 - inset(x1);
+  const rooms = split ? [{ a: l, b: split.x - 0.05, inner, dado }, { a: split.x + 0.05, b: r, inner: split.inner, dado: split.dado }] : [{ a: l, b: r, inner, dado }];
+  for (const r of rooms) {
+    const mine = holes.filter(([a, , c]) => a > r.a && c < r.b).map(([a, b, c, d]) => rect(a, b, c, d));
+    plate(g, rect(r.a, FLOOR - 0.03, r.b, EAVE), mine, -T - IN, IN, r.inner, { stuff: 'putz' });
+    // Holzverkleidung bis Brusthöhe, von Türen unterbrochen
+    let a = r.a;
+    for (const h of [...holes.filter((h) => h[1] <= FLOOR && h[0] > r.a && h[2] < r.b), [r.b, 0, r.b, 0, 0, 0] as const]) {
+      if (h[0] - a > 0.12) g.box(h[0] - a, 0.55, 0.04, (a + h[0]) / 2, FLOOR, -T - IN - 0.02, r.dado, { stuff: 'latten' });
+      a = h[2];
+    }
+  }
 }
 const holeGlass = (g: Geo, holes: readonly Hole[]) => {
   for (const [a, b, c, d] of holes) if (b > FLOOR) pane(g, c - a, d - b, (a + c) / 2, (b + d) / 2, -0.09);
@@ -220,6 +224,43 @@ const strip = (i: number) => {
 };
 const solid = (i: number) => i < 4 || i > VN - 5;
 
+/** Alles, was den Räumen innen Gestalt gibt: Böden, Putz, Decken, Schalterwand. Schon von weitem durch Fenster und Glasdach zu sehen. */
+export const innenbau: Draw = (g) => {
+    g.box(EAST - WEST - T * 2, FLOOR, SOUTH - NORTH - T * 2, (EAST + WEST) / 2, 0, MID, 0x5c3d26);
+    g.box(HALL * 2 - 0.2, 0.02, SOUTH - NORTH - 0.2, 0, FLOOR - 0.005, MID, 0xd4c3a0, { stuff: 'stein' });
+    g.at(0, 0, SOUTH, 0, () => frontLining(g));
+    g.at(0, 0, NORTH, Math.PI, () => frontLining(g));
+    walls(g, (x0, x1, holes, i) => {
+      if (i === 1) lining(g, x0, x1, holes, ...OFFICE, { x: MIDDLE, inner: LOST[0], dado: LOST[1] });
+      else if (i === 3) lining(g, x0, x1, holes, ...LOST, { x: -MIDDLE, inner: OFFICE[0], dado: OFFICE[1] });
+      else lining(g, x0, x1, holes, (i === 5 ? LOST : WAIT)[0], (i === 5 ? LOST : WAIT)[1]);
+    });
+    // Trennwände mit Durchgang zum Wartesaal
+    const gable: P2[] = [[NORTH + T, FLOOR], [SOUTH - T, FLOOR], [SOUTH - T, EAVE + 0.1], [MID, RIDGE - 0.02], [NORTH + T, EAVE + 0.1]];
+    const back = gable.map(([x, y]): P2 => [-x, y]).reverse();
+    const pass = rect(-0.55, FLOOR, 0.55, 2.35);
+    g.at(-HALL, 0, 0, -Math.PI / 2, () => {
+      plate(g, gable, [pass], 0, 0.06, WAIT[0], { stuff: 'putz' });
+      plate(g, gable, [pass], -0.1, 0.1, 0xe9d3a2, { stuff: 'putz' });
+      for (const s of [-1, 1]) g.box(0.1, 2.15, 0.24, s * 0.55, FLOOR, -0.02, C.holzDunkel, { stuff: 'holz' });
+      g.box(1.3, 0.13, 0.24, 0, 2.35, -0.02, C.holzDunkel, { stuff: 'holz' });
+    });
+    g.at(HALL, 0, 0, Math.PI / 2, () => {
+      plate(g, back, [], 0, 0.06, OFFICE[0], { stuff: 'putz' });
+      plate(g, back, [], -0.1, 0.1, 0xe9d3a2, { stuff: 'putz' });
+    });
+    g.at(MIDDLE, 0, 0, Math.PI / 2, () => {
+      plate(g, back.map(([x, y]): P2 => [x, Math.min(y, EAVE)]), [], 0, 0.05, LOST[0], { stuff: 'putz' });
+      plate(g, back.map(([x, y]): P2 => [x, Math.min(y, EAVE)]), [], -0.05, 0.05, OFFICE[0], { stuff: 'putz' });
+    });
+    // Giebelfelder über der Traufe und Decke aus Brettern, das Oberlicht bleibt frei
+    for (const [x, ry, c] of [[WEST + T, Math.PI / 2, WAIT[0]], [EAST - T, -Math.PI / 2, LOST[0]]] as const) g.at(x, 0, MID, ry, () => plate(g, [[-1.6, EAVE - 0.02], [1.6, EAVE - 0.02], [0, RIDGE - 0.12]], [], 0, IN, c, { stuff: 'putz' }));
+    for (const [x0, x1, r0, r1] of [[WEST + T, -HALL - 0.06, WEST + 0.75, -HALL - 0.55], [HALL + 0.06, EAST - T, HALL + 0.5, EAST - 0.45]] as const)
+      for (const [a, b, s, d0, d1] of [[x0, x1, -1, 0, 1.72], [x0, x1, 1, 0, GLASS0 - 0.03], [x0, x1, 1, GLASS1 + 0.03, 1.72], [x0, r0 - 0.04, 1, GLASS0 - 0.03, GLASS1 + 0.03], [r1 + 0.04, x1, 1, GLASS0 - 0.03, GLASS1 + 0.03]] as const) slope(g, a, b, s, d0, d1, 0.03, 0xb08454, -0.05);
+    for (let i = 0; i < VN; i++) if (solid(i)) { const { a, x, y, w } = strip(i); g.box(w + 0.03, 0.02, VL, x - Math.cos(a) * 0.055, y - Math.sin(a) * 0.055 - 0.01, VZ, i % 2 ? 0xd9c79c : 0xcdb888, { rz: a - Math.PI / 2, stuff: 'holz' }); }
+    board(g);
+};
+
 function doorLeaf(w: number, h: number, dir: 1 | -1, color: number): Draw {
   return dry((g) => {
     const x = (dir * w) / 2;
@@ -245,14 +286,6 @@ function outside(g: Geo): void {
   g.at(0, 0, SOUTH, 0, () => frontFine(g));
   g.at(0, 0, NORTH, Math.PI, () => frontFine(g));
   walls(g, (x0, x1, holes, i) => wallFine(g, x0, x1, holes, 100 + i * 100));
-  // Offener Dachstuhl
-  dry((f) => {
-    for (const x of [-7.9, -6.4, -4.9, 3.9, 5.3, 6.7]) {
-      f.box(0.1, 0.12, SOUTH - NORTH - 0.3, x, 3.02, MID, C.holzDunkel);
-      f.box(0.09, RIDGE - 3.3, 0.09, x, 3.1, MID, C.holzDunkel);
-      for (const s of [-1, 1]) f.beam([x, 3.1, MID + s * 0.8], [x, 3.72, MID + s * 0.05], 0.04, C.holzDunkel);
-    }
-  })(g);
   // Eiszapfen an der Nordtraufe
   const ey = RIDGE - Math.tan(SLOPE) * 2.02;
   for (let i = 0; i < 34; i++) {
@@ -273,6 +306,14 @@ function outside(g: Geo): void {
     f.box(1.5, 0.02, 0.5, 0, FLOOR + 0.012, NORTH + 0.55, 0x5b4030);
   })(g);
 }
+/** Offener Dachstuhl */
+function beams(g: Geo, xs: readonly number[]): void {
+  for (const x of xs) {
+    g.box(0.1, 0.12, SOUTH - NORTH - 0.3, x, 3.02, MID, C.holzDunkel, { stuff: 'holz' });
+    g.box(0.09, RIDGE - 3.3, 0.09, x, 3.1, MID, C.holzDunkel, { stuff: 'holz' });
+    for (const s of [-1, 1]) g.beam([x, 3.1, MID + s * 0.8], [x, 3.72, MID + s * 0.05], 0.04, C.holzDunkel, { stuff: 'holz' });
+  }
+}
 function officeClocks(g: Geo): void {
   // Zifferblätter der Dienststube, darunter Schilder zum Ansehen statt Lesen: Haus, Pfeife, Fragezeichen
   OFFICE_CLOCKS.forEach(([x, y], i) => g.at(x, y, OZ, 0, () => dry((f) => {
@@ -292,47 +333,46 @@ function officeClocks(g: Geo): void {
   })(g)));
 }
 /** Nahdetails in Stücken, die sich ohne Ruckeln nacheinander aufbauen lassen; `x` ist die Mitte. */
-export const rooms: readonly { readonly x: number; readonly draw: Draw }[] = [
-  { x: 0, draw: outside },
-  { x: 0, draw: dry(hall) },
-  { x: -5.9, draw: dry(waiting) },
-  { x: 4.6, draw: (g) => { dry(office)(g); officeClocks(g); } },
-  { x: 6.8, draw: dry(lost) },
+export const rooms: readonly { readonly x: number; readonly draw: Draw; /** gehört unter das Raumlicht */ readonly inside: boolean }[] = [
+  { x: 0, draw: outside, inside: false },
+  { x: 0, draw: hall, inside: true },
+  { x: -5.9, draw: (g) => { waiting(g); beams(g, [-7.9, -6.4, -4.9]); }, inside: true },
+  { x: -5.9, draw: waitingLoose, inside: true },
+  { x: -5.9, draw: waitingGreen, inside: true },
+  { x: 4.6, draw: (g) => { office(g); officeClocks(g); beams(g, [3.9, 5.3]); }, inside: true },
+  { x: 6.8, draw: (g) => { lost(g); beams(g, [6.7]); }, inside: true },
+];
+const Z0 = NORTH + T + IN - 0.01, Z1 = SOUTH - T - IN + 0.01, OBEN = { y0: FLOOR, y1: 4.5, z0: Z0, z1: Z1 } as const;
+/** Vier Räume, verbunden durch Türen und Glas. Lampen und Öfen stehen dort, wo die Zeichner sie hinstellen. */
+export const lights: readonly InteriorPlan[] = [
+  wartesaal,
+  { box: { ...OBEN, x0: -HALL + 0.06, x1: HALL - 0.06, y1: 6.2 }, lights: [
+    ...[[Z1, Math.PI], [Z0, 0]].flatMap(([z, ry]) => [{ kind: 'fenster', at: [0, 4.0, z!], size: [4, 1.7], ry: ry!, power: 0.7 }, { kind: 'fenster', at: [0, 1.7, z!], size: [5.4, 1.7], ry: ry!, power: 0.6 }] as const),
+    { kind: 'fenster', at: [0, 5.9, MID], size: [4.4, 2.8], above: true, power: 0.7 },
+    ...([[-1.7, 4.0], [0, 4.55], [1.7, 4.0]] as const).map(([x, y]) => ({ kind: 'lampe', at: [x, y, 0.55], power: 1.1 }) as const),
+    { kind: 'lampe', at: [0, 4.2, -0.4], power: 0.7 }, { kind: 'lampe', at: [-1.6, 1.5, -0.9], power: 0.25 },
+  ] },
+  { box: { ...OBEN, x0: HALL + 0.06, x1: MIDDLE - 0.05 }, lights: [
+    { kind: 'fenster', at: [4.6, 1.7, Z1], size: [1.9, 1.5], ry: Math.PI, power: 0.8 }, { kind: 'fenster', at: [4.75, 3.72, MID + 0.92], size: [1.8, 1.2], above: true, power: 0.8 },
+    { kind: 'lampe', at: [4.62, 2.42, 0.45], power: 0.8 }, { kind: 'lampe', at: [4.58, 1.2, -1.04], power: 0.16, color: 0xc8f0b0 }, { kind: 'ofen', at: [3.78, 0.65, -0.78], power: 0.3 },
+  ] },
+  { box: { ...OBEN, x0: MIDDLE + 0.05, x1: EAST - T - IN }, lights: [
+    { kind: 'fenster', at: [6.78, 1.6, Z1], size: [1.5, 1.6], ry: Math.PI, power: 0.8 }, { kind: 'fenster', at: [6.6, 3.72, MID + 0.92], size: [1.5, 1.2], above: true, power: 0.8 },
+    { kind: 'fenster', at: [EAST - T - IN, 1.75, MID], size: [1.4, 1.2], ry: -Math.PI / 2, power: 0.6 }, { kind: 'lampe', at: [6.72, 2.42, 0.5], power: 0.8 },
+  ] },
 ];
 
 export const station: GlassModel<StationState> = {
   name: 'Bahnhof Tellerrand',
   area: { x0: WEST - 0.2, x1: EAST + 0.2, z0: -2.35, z1: 2.32, top: 8.3 },
   base: (g) => {
-    // Boden und Stufe zur Stadt
-    g.box(EAST - WEST - T * 2, FLOOR, SOUTH - NORTH - T * 2, (EAST + WEST) / 2, 0, MID, 0x9c6b42, { snow: 0, glow: INSIDE / 2 });
-    g.box(HALL * 2 - 0.2, 0.02, SOUTH - NORTH - 0.2, 0, FLOOR - 0.005, MID, 0xe4d3b0, { snow: 0, glow: INSIDE / 2 });
+    // Stufe zur Stadt
     g.box(2.2, 0.15, 0.3, 0, 0, NORTH - 0.15, C.sockel);
     for (const [x, w, z] of [[0, 1.66, NORTH + T / 2], [0, 1.66, SOUTH - T / 2], [3.95, 0.68, SOUTH - T / 2]] as const) g.box(w, 0.03, T + 0.04, x, FLOOR - 0.005, z, C.holzDunkel, { snow: 0 });
     g.at(0, 0, SOUTH, 0, () => front(g));
     g.at(0, 0, NORTH, Math.PI, () => front(g));
     walls(g, (x0, x1, holes, i) => {
-      if (i === 1) wall(g, x0, x1, holes, ...OFFICE, false, { x: MIDDLE, inner: LOST[0], dado: LOST[1] });
-      else if (i === 3) wall(g, x0, x1, holes, ...LOST, false, { x: -MIDDLE, inner: OFFICE[0], dado: OFFICE[1] });
-      else wall(g, x0, x1, holes, (i === 5 ? LOST : WAIT)[0], (i === 5 ? LOST : WAIT)[1], i > 3);
-    });
-    // Trennwände mit Durchgang zum Wartesaal
-    const gable: P2[] = [[NORTH + T, FLOOR], [SOUTH - T, FLOOR], [SOUTH - T, EAVE + 0.1], [MID, RIDGE - 0.02], [NORTH + T, EAVE + 0.1]];
-    const back = gable.map(([x, y]): P2 => [-x, y]).reverse();
-    const pass = rect(-0.55, FLOOR, 0.55, 2.35);
-    g.at(-HALL, 0, 0, -Math.PI / 2, () => {
-      plate(g, gable, [pass], 0, 0.06, WAIT[0], { snow: 0, glow: INSIDE });
-      plate(g, gable, [pass], -0.1, 0.1, 0xe9d3a2, { snow: 0, glow: INSIDE });
-      for (const s of [-1, 1]) g.box(0.1, 2.15, 0.24, s * 0.55, FLOOR, -0.02, C.holzDunkel, { snow: 0 });
-      g.box(1.3, 0.13, 0.24, 0, 2.35, -0.02, C.holzDunkel, { snow: 0 });
-    });
-    g.at(HALL, 0, 0, Math.PI / 2, () => {
-      plate(g, back, [], 0, 0.06, OFFICE[0], { snow: 0, glow: INSIDE });
-      plate(g, back, [], -0.1, 0.1, 0xe9d3a2, { snow: 0, glow: INSIDE });
-    });
-    g.at(MIDDLE, 0, 0, Math.PI / 2, () => {
-      plate(g, back.map(([x, y]): P2 => [x, Math.min(y, EAVE)]), [], 0, 0.05, LOST[0], { snow: 0, glow: INSIDE });
-      plate(g, back.map(([x, y]): P2 => [x, Math.min(y, EAVE)]), [], -0.05, 0.05, OFFICE[0], { snow: 0, glow: INSIDE });
+      wall(g, x0, x1, holes, i > 3);
     });
     wingRoof(g, WEST - 0.18, -HALL - 0.02, WEST + 0.75, -HALL - 0.55);
     wingRoof(g, HALL + 0.02, EAST + 0.18, HALL + 0.5, EAST - 0.45);
@@ -359,7 +399,6 @@ export const station: GlassModel<StationState> = {
       g.box(0.7, 0.12, 0.64, x, h, z, C.stein);
       g.cyl(0.13, 0.16, 0.3, x, h + 0.12, z, 0x3a3230, {}, 9);
     }
-    dry(board)(g);
   },
   detail: (g) => rooms.forEach((r) => r.draw(g)),
   glass: (g) => {

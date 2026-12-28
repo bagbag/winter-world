@@ -1,5 +1,6 @@
 import type { Geo } from '../../../view/geo.ts';
-import { C, DRY, QUADER, bogen, gedreht, gesims, innen, kreis, kranz, leiste, mitTor, platte, quader, spitz, strebe, wand, type P2 } from './kit.ts';
+import { C, DRY, QUADER, bogen, gedreht, gesims, innen, kreis, leiste, mitTor, platte, quader, spitz, strebe, wand, type P2 } from './kit.ts';
+import { girlande, kranz } from '../../einrichtung.ts';
 
 /** Turm der Stadtkirche. Achse und Uhr liegen fest, daran hängen Kamera, Klang und Gewohnheit. */
 export const TZ = 5.2;
@@ -197,8 +198,11 @@ export const turmNah: readonly ((g: Geo) => void)[] = [
     }
     // Girlande über dem Bogen
     const b = bogen(1.5, 2.95, 0, 0, 11).filter(([, y]) => y > 1.2);
-    b.forEach(([x, y], i) => g.ball(0.1, x * 1.04, y + 0.02, z + 0.1, i % 2 ? C.tanne : 0x376b3d, { snow: 0.5 }, 6));
-    b.forEach(([x, y], i) => i % 4 === 1 && g.ball(0.045, x * 1.04, y, z + 0.2, C.licht, { glow: 2.6, snow: 0 }, 5));
+    const s = g.snow;
+    g.snow = 0.5;
+    // Vom Scheitel nach beiden Seiten, damit die Nadeln überall nach unten zeigen
+    for (const q of [-1, 1]) girlande(g, b.filter(([x]) => x * q > -0.01).sort((m, n) => n[1] - m[1]).map(([x, y]) => [x * 1.04, y + 0.02, z + 0.1]), 0.15, { seed: 8, kugel: 0.5, licht: 0.34, glow: 2.6 });
+    g.snow = s;
     // Ecksteine an den Streben
     for (const a of [-1, 1]) for (let k = 0; k < 9; k++) g.box(0.5, 0.3, 0.03, a * (A - 0.24), 0.72 + k * 0.33, TZ + A + (k < 8 ? 0.42 : 0.4), QUADER[(k * 5 + a + 1) % QUADER.length]!, { snow: 0 });
   },
@@ -218,7 +222,7 @@ export const klöppel = (r: number) => (g: Geo): void => {
   g.ball(0.11 * k, 0, -1.16 * k, 0, C.eisen, {}, 8);
 };
 /** Türblatt, Scharnier bei x = 0, reicht um `s` zur Mitte */
-export const flügel = (s: 1 | -1) => (g: Geo): void => {
+export const flügel = (s: 1 | -1, nah: boolean) => (g: Geo): void => {
   const h = (x: number) => { const r = TÜR.w, u = TÜR.w / 2 - x; return TÜR.h - r * 0.866 + Math.sqrt(Math.max(0, r * r - (r / 2 + u) ** 2)); };
   for (let i = 0; i < 5; i++) {
     const a = (i * TÜR.w) / 10 + 0.008, b = ((i + 1) * TÜR.w) / 10 - 0.008, q: P2[] = [[a, 0.04], [b, 0.04], [b, h(b) - 0.02], [a, h(a) - 0.02]];
@@ -226,7 +230,8 @@ export const flügel = (s: 1 | -1) => (g: Geo): void => {
   }
   for (const y of [0.5, 1.6]) { g.box(0.6, 0.07, 0.1, s * 0.31, y, 0, C.eisen); g.ball(0.05, s * 0.6, y + 0.035, 0.04, C.eisen, {}, 5); }
   g.torus(0.07, 0.018, s * 0.62, 1.15, 0.07, C.gold);
-  kranz(g, 0.19, s * 0.36, 1.98, 0.08);
+  if (nah) kranz(g, 0.18, s * 0.36, 1.98, 0.09, { seed: 60 + s, dicke: 0.085 });
+  else g.torus(0.18, 0.06, s * 0.36, 1.98, 0.08, C.tanne, DRY);
 };
 /** Wetterhahn, Blick nach +x. Den Schal hat jemand aus den Wollweiden geschickt. */
 export function hahn(g: Geo): void {

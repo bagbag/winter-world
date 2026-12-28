@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { damp, smooth } from '../../../core/math.ts';
 import { DAY_SECONDS, type World } from '../../../sim/world.ts';
 import { Geo } from '../../../view/geo.ts';
+import { matStatic } from '../../../view/material.ts';
 import { QUARTERS, quarterAt } from '../../../world/layout.ts';
-import type { Draw, Scene } from '../../contract.ts';
+import type { Draw, Eye, Scene } from '../../contract.ts';
 import { WARM } from '../farben.ts';
-import { atlas, glasMaterial, raumMaterial, schein } from './fenster.ts';
-import { PLÄTZE, gemeinde, raum } from './innen.ts';
+import { atlas, glasMaterial, schein } from './fenster.ts';
+import { PLÄTZE, einrichtung, gemeinde, gestühl, hülle, raumplan, schmuck } from './innen.ts';
 import { FENSTER, ORT, SCHIFF, glas, grund, nah } from './kirche.ts';
 import { BITTE, BRUNNEN, BÄLLE, HOF, LATERNEN, TAFEL, hofGrund, hofNah, laterne, platzGrund, platzNah, schneeball } from './platz.ts';
 import { HELM, JOCH, SEITEN, TZ, TÜR, UHR, flügel, glocke, hahn, klöppel, tauben, zeiger } from './turm.ts';
@@ -51,7 +52,7 @@ export const scene: Scene = {
     site.lamp({ x: HOF.x, z: HOF.z, r: 3.4, color: WARM, power: 0.4, q: hofQ });
 
     /* Glas: außen leuchtet es nachts, innen lässt es tags die Sonne herein. Beides aus einem Bild. */
-    const bild = atlas(), außen = glasMaterial(bild), drinnen = glasMaterial(bild), holz = raumMaterial();
+    const bild = atlas(), außen = glasMaterial(bild), drinnen = glasMaterial(bild);
     const scheiben = (material: THREE.Material, seite: 1 | -1): THREE.Mesh => {
       const pos: number[] = [], nor: number[] = [], uv: number[] = [], v = new THREE.Vector3(), m = new THREE.Matrix4();
       glas((b, f) => {
@@ -74,19 +75,23 @@ export const scene: Scene = {
     };
     group.add(scheiben(außen, 1));
     innen.add(scheiben(drinnen, -1));
-    const netz = (draw: Draw): THREE.Mesh => { const h = new Geo(); h.q = Q; draw(h); return h.mesh(holz, false); };
-    const bänke = netz(raum), leuteNetz = netz(gemeinde), je = leuteNetz.geometry.getAttribute('position').count / PLÄTZE.length;
-    innen.add(bänke, leuteNetz);
-
     let glanz = 0, dunkel = 0, offen = 0, leute = 0, zettel = '';
+    /* Raum. Er steht nur im Bild, solange man durch die Tür hineinsieht. */
+    const einsehbar = (e: Eye): boolean => offen > 0.01 && e.z > ORT.z + SCHIFF.z1 && Math.hypot(e.x - ORT.x, e.y - 3, e.z - ORT.z) < EINBLICK;
+    const drin = site.interior(raumplan([ORT.x, 0, ORT.z], Q, { kerzen: () => glanz, strom: () => (leute || glanz > 0.3 ? 1 : 0) * glanz, tür: () => offen }));
+    for (const draw of [hülle, einrichtung, schmuck, gestühl]) site.near(ORT.x, ORT.z, drin((h) => h.at(ORT.x, 0, ORT.z, 0, () => draw(h))), { seen: einsehbar });
+    const sitz = new Geo();
+    drin(gemeinde)(sitz);
+    const leuteNetz = sitz.mesh(matStatic, false), je = leuteNetz.geometry.getAttribute('position').count / PLÄTZE.length;
+    innen.add(leuteNetz);
     // Farbige Flecken auf dem Schnee unter den Fenstern
     for (const f of FENSTER) if (f.bild !== 'rose') site.lamp({ x: ORT.x + f.x + Math.sin(f.ry) * 1.5, z: ORT.z + f.z + Math.cos(f.ry) * 1.5, r: 2.3, color: schein(f.bild), power: 0.95, q: Q, on: () => glanz * dunkel });
     site.lamp({ x: ORT.x, z: ORT.z + TZ + 3.3, r: 4.6, color: WARM, power: 0.7, q: Q });
     site.lamp({ x: ORT.x, z: ORT.z + TZ + 2.7, r: 2.4, color: 0xffa24a, power: 0.9, q: -1, on: () => offen * (0.15 + glanz) });
 
     /* Bewegtes. Alles hängt an `turm`, dessen Ursprung die Turmachse am Boden ist. */
-    const turm = new THREE.Group(), teil = (draw: Draw, x: number, y: number, z: number, eltern: THREE.Object3D = turm): THREE.Object3D => {
-      const o = site.part(mitQ(Q, draw));
+    const turm = new THREE.Group(), teil = (draw: Draw, x: number, y: number, z: number, eltern: THREE.Object3D = turm, fern?: Draw): THREE.Object3D => {
+      const o = site.part(fern ? [{ draw: mitQ(Q, draw), until: 45 }, { draw: mitQ(Q, fern), until: Infinity }] : mitQ(Q, draw));
       o.position.set(x, y, z);
       eltern.add(o);
       return o;
@@ -100,7 +105,7 @@ export const scene: Scene = {
       return [teil(zeiger(r, false), 0, 0, z, blatt), teil(zeiger(r, true), 0, 0, z + 0.035, blatt)] as const;
     });
     const große = teil(glocke(0.62), 0, JOCH, 0.36), großer = teil(klöppel(0.62), 0, JOCH, 0.36), kleine = teil(glocke(0.4), 0, JOCH + 0.1, -0.62), kleiner = teil(klöppel(0.4), 0, JOCH + 0.1, -0.62);
-    const links = teil(flügel(1), -TÜR.w / 2, 0, TÜR.z - TZ), rechts = teil(flügel(-1), TÜR.w / 2, 0, TÜR.z - TZ), gockel = teil(hahn, 0, HELM + 1.2, 0), schar = teil(tauben, 0, 12.05, 1.7);
+    const links = teil(flügel(1, true), -TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(1, false)), rechts = teil(flügel(-1, true), TÜR.w / 2, 0, TÜR.z - TZ, turm, flügel(-1, false)), gockel = teil(hahn, 0, HELM + 1.2, 0), schar = teil(tauben, 0, 12.05, 1.7);
     const bälle = BÄLLE.map(([x, y, z]) => {
       const o = site.part(schneeball);
       o.position.set(x, y, z);
@@ -121,13 +126,11 @@ export const scene: Scene = {
         const kerzen = glanz * 0.14 * flackern;
         außen.emissive.setScalar(Math.max(glanz * strom, kerzen) * 1.3);
         drinnen.emissive.setScalar(w.daylight * 1.5);
-        const hell = 0.03 + w.daylight * 0.18 + Math.max(glanz * strom, kerzen * 1.6) * 0.85;
-        holz.emissive.setRGB(hell, hell * (0.8 + 0.2 * w.daylight), hell * (0.56 + 0.44 * w.daylight));
         // Offen steht sie zur Andacht und jedem, der gerade hineinwill; tagsüber einen Spalt.
         const vorDerTür = w.people.list.some((p) => p.visible && Math.abs(p.x - ORT.x) < 0.7 && p.z < -12.2 && p.z > -13.8), h = w.hour;
         const soll = !nahDran ? 0 : vorDerTür || (h > ANDACHT[0] && h < 18.4) || (h > 18.9 && h < ANDACHT[1]) ? 1 : h > 8.8 && h < 20 ? 0.62 : 0;
         offen = damp(offen, soll, 2.6, dt);
-        innen.visible &&= nahDran && offen > 0.01 && eye.z > ORT.z + SCHIFF.z1;
+        innen.visible &&= einsehbar(eye);
         leuteNetz.geometry.setDrawRange(0, Math.min(leute, PLÄTZE.length) * je);
         const text = aushang(h, leute);
         if (text !== zettel) tafel.write((zettel = text));

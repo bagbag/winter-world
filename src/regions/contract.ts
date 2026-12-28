@@ -14,7 +14,7 @@ import type { Geo } from '../view/geo.ts';
 import type { Lamp } from '../view/lightmap.ts';
 import type { House, Quarter, Rect } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
-import type { SignSpot, WindowSpot } from './model.ts';
+import type { SignSpot, V3, WindowSpot } from './model.ts';
 
 /** „stadt/see“, zugleich der Ordner unter src/regions */
 export type DistrictId = `${string}/${string}`;
@@ -135,12 +135,39 @@ export type LampPlan = {
   /** Ohne Angabe brennt sie bei Dunkelheit. */
   readonly on?: () => number;
 };
+/**
+ * Sichtbare Lichtquelle eines Innenraums. Ohne `on` richtet sie sich nach Stunde und Netz: Fenster geben Tageslicht, Lampen brennen
+ * im Dunkeln mit Strom, Kerzen im Dunkeln und bei Stromausfall, der Ofen immer. Teile mit `glow` leuchten so hell wie die nächste Quelle.
+ */
+export type LightPlan = { readonly at: V3; readonly color?: number; readonly power?: number; readonly on?: Level } & (
+  | { readonly kind: 'lampe' | 'kerze' | 'ofen' }
+  /** Mitte und Maße der Öffnung, auch einer offenen Front. `ry` zeigt in den Raum, `above` heißt Oberlicht. Nahe Fenster zusammenfassen. */
+  | { readonly kind: 'fenster'; readonly size: readonly [w: number, h: number]; readonly ry?: number; readonly above?: true }
+);
+/**
+ * Innenraum: Kasten bis an die Innenseite der Wände. `at` und `ry` sind Tischkoordinaten wie bei `near`, bei `place()` dessen Bezugspunkt;
+ * Kasten und Quellen gelten von dort aus.
+ */
+export type InteriorPlan = {
+  readonly at?: V3; readonly ry?: number;
+  readonly box: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number };
+  readonly lights: readonly LightPlan[];
+  /** Fester Grundton der Schatten. Ohne Angabe entsteht er aus Quellen und Farben des Raums. */
+  readonly shade?: number;
+  /** Stromviertel, wenn das Haus nicht am Netz seines Grundstücks hängt */
+  readonly q?: number;
+};
 /** Alle Lagen in Tischkoordinaten. */
 export interface Site {
   /** Unbewegtes. Der Kern macht daraus Netze und bestimmt, was aus der Ferne entfällt. */
   readonly g: Geo;
   /** Nahdetail. `draw` läuft erst nach dem ersten Bild, nächste Orte zuerst. Je Aufruf höchstens rund 15 000 Dreiecke, sonst ruckelt es. */
   near(x: number, z: number, draw: Draw, sight?: Sight): void;
+  /**
+   * Innenraum oder mehrere zusammenhängende. Liefert einen Umschlag für alles, was darin steht, auch Bewegtes: `near(x, z, stube(draw))`.
+   * Darin gilt das Raumlicht statt Straßenlicht, Schnee und Nebel. Kein `glow` zum Aufhellen, kein eigenes `q` an Teilen.
+   */
+  interior(plan: InteriorPlan | readonly InteriorPlan[]): (draw: Draw) => Draw;
   /** Bewegtes Teil. Alle zusammen kosten einen Zeichenaufruf. Dasselbe `draw` mehrfach angemeldet teilt sich die Form. Nur beim Aufbau. */
   part(draw: Draw | readonly Step[], sight?: Sight): THREE.Object3D;
   /** Eigener Zufall aus dem Ordnernamen */

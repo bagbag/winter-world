@@ -14,9 +14,11 @@ export const FRAG_STUFF = /* glsl */ `
   float gloss = 0.0, relief = 0.0;
   if (uRich > 0.5 && vAux.w > 0.5) {
     int st = int(vAux.w + 0.5); vec3 c = diffuseColor.rgb, sn = normalize(vSn);
-    bool level = abs(sn.y) > 0.86; vec2 along = level ? vec2(1.0,0.0) : normalize(vec2(sn.z,-sn.x)+1e-5);
+    // Auf Rundungen dreht sich die Normale je Bildpunkt. Dort zählt die nächste Achse, sonst zerrisse das Muster zu Rauschen.
+    vec3 bend = fwidth(vSn); bool level = abs(sn.y) > 0.86, curved = bend.x+bend.y+bend.z > 1e-4;
+    vec2 along = level ? vec2(1.0,0.0) : curved ? (abs(sn.z) > abs(sn.x) ? vec2(1.0,0.0) : vec2(0.0,1.0)) : normalize(vec2(sn.z,-sn.x)+1e-5);
     // u läuft waagerecht über die Fläche, v an ihr hinauf; auf Dachschrägen also in Dachlänge gemessen
-    float u = dot(vSp.xz, along), v = level ? vSp.z : vSp.y / max(sqrt(1.0-sn.y*sn.y), 0.2);
+    float u = dot(vSp.xz, along), v = level ? vSp.z : curved ? vSp.y : vSp.y / max(sqrt(1.0-sn.y*sn.y), 0.2);
     if (st == 1 || st == 2 || st == 13 || st == 14) {
       vec2 p = st == 1 || st == 13 ? vec2(u,v) : vec2(v,u);
       bool plank = st > 2; float bw = plank ? 0.30 : 0.62, b = floor(p.y/bw), id = h21(vec2(b, 7.0));

@@ -6,7 +6,7 @@ const F = FLOOR, WALL = -1.44;
 /** Tafel, auf der Pfeiffer über Herrn Eilig Buch führt */
 export const TALLY = { x: 5.1, y: 1.36, z: WALL + 0.05, w: 0.84, h: 0.56 } as const;
 
-const chalk = (g: Geo, ax: number, ay: number, bx: number, by: number) => mark(g, Math.hypot(bx - ax, by - ay), 0.014, TALLY.x + (ax + bx) / 2, TALLY.y + (ay + by) / 2, TALLY.z + 0.024, 0xf4f2ea, { rz: Math.atan2(by - ay, bx - ax), glow: -0.4 });
+const chalk = (g: Geo, ax: number, ay: number, bx: number, by: number) => mark(g, Math.hypot(bx - ax, by - ay), 0.014, TALLY.x + (ax + bx) / 2, TALLY.y + (ay + by) / 2, TALLY.z + 0.024, 0xf4f2ea, { rz: Math.atan2(by - ay, bx - ax) });
 /** So viele Striche passen auf die Tafel. Danach wischt Pfeiffer und fängt vorn an. */
 export const TALLY_MAX = 40;
 /** Ecken je Strich. Wer nur die ersten n Striche zeigen will, zeichnet n × STROKE Ecken. */
@@ -29,13 +29,13 @@ export function office(g: Geo): void {
   // Kreidetafel mit Strichlisten, darüber ein rennendes Männchen
   g.box(TALLY.w + 0.1, TALLY.h + 0.1, 0.04, TALLY.x, TALLY.y - TALLY.h / 2 - 0.05, TALLY.z - 0.025, C.holzHell);
   g.box(TALLY.w, TALLY.h, 0.02, TALLY.x, TALLY.y - TALLY.h / 2, TALLY.z, 0x24312d);
-  g.ball(0.028, TALLY.x + 0.02, TALLY.y + 0.2, TALLY.z + 0.014, 0xf4f2ea, { sz: 0.3, glow: 0.4 }, 7);
+  g.ball(0.028, TALLY.x + 0.02, TALLY.y + 0.2, TALLY.z + 0.014, 0xf4f2ea, { sz: 0.3 }, 7);
   chalk(g, 0.01, 0.17, -0.03, 0.1);
   chalk(g, -0.03, 0.1, 0.02, 0.05);
   chalk(g, -0.03, 0.1, -0.09, 0.08);
   chalk(g, 0.0, 0.15, 0.06, 0.12);
   chalk(g, 0.0, 0.15, -0.07, 0.14);
-  g.box(0.09, 0.07, 0.01, TALLY.x + 0.09, TALLY.y + 0.07, TALLY.z + 0.014, 0xf4f2ea, { glow: 0.4 });
+  g.box(0.09, 0.07, 0.01, TALLY.x + 0.09, TALLY.y + 0.07, TALLY.z + 0.014, 0xf4f2ea);
   // Schreibtisch: Telegraf, grüne Lampe, das Buch über Herrn Eilig, Tee
   g.at(4.98, F, -1.02, 0, () => {
     g.box(1.3, 0.06, 0.6, 0, 0.6, 0, C.holz);
@@ -119,5 +119,5 @@ export function office(g: Geo): void {
     g.cyl(0.085, 0.1, 0.1, 0.02, 0.68, 0.06, 0xb23a34, {}, 10);
     g.beam([0.1, 0.72, 0.06], [0.17, 0.77, 0.06], 0.014, 0xb23a34);
   });
-  globe(g, 4.62, 2.42, 0.45, 3.05, 0.13);
+  globe(g, 4.62, 2.42, 0.45, 3.05, 0.13, 1.9);
 }

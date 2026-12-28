@@ -1,6 +1,6 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { C, FLOOR, INSIDE, globe, lathe, patch, suitcase } from './kit.ts';
+import { C, FLOOR, globe, lathe, patch, suitcase } from './kit.ts';
 
 /**
  * Fundbüro, lokal zum Empfangsgebäude: x 5,83 bis 7,61, z −1,46 bis 1,61. Ausgabeklappe nach Osten zum Durchgang.
@@ -22,7 +22,7 @@ const umbrella = (g: Geo, x: number, y: number, z: number, c: number, lean: numb
 export function lost(g: Geo): void {
   for (let i = 0; i < 9; i++) patch(g, 1.78, 0.018, 6.72, F + 0.006, -1.2 + i * 0.34, 0x6e4526);
   // Regal an der Rückwand
-  g.box(1.72, 2.2, 0.03, 6.72, F, WALL + 0.02, 0x6e4a30, { glow: INSIDE });
+  g.box(1.72, 2.2, 0.03, 6.72, F, WALL + 0.02, 0x6e4a30, { stuff: 'latten' });
   for (const x of [5.88, 6.45, 7.02, 7.57]) g.box(0.05, 2.2, 0.38, x, F, WALL + 0.2, C.holz);
   const Y = [0.06, 0.6, 1.12, 1.66];
   for (const y of [...Y, 2.18]) g.box(1.74, 0.04, 0.4, 6.72, F + y - 0.04, WALL + 0.21, C.holzHell);
@@ -129,7 +129,7 @@ export function lost(g: Geo): void {
     g.box(0.12, 0.03, 0.17, -0.02, 0.4, 0, 0x3f78b8);
   });
   // Ausgabetresen an der Klappe, Glocke, Karteikasten
-  g.box(0.34, 0.74, 1.5, 7.4, F, 0.06, 0x7a4450, { glow: INSIDE });
+  g.box(0.34, 0.74, 1.5, 7.4, F, 0.06, 0x7a4450, { stuff: 'latten' });
   g.box(0.42, 0.05, 1.6, 7.4, F + 0.74, 0.06, C.holzHell);
   g.box(0.24, 0.1, 0.32, 7.38, F + 0.79, -0.4, C.holz);
   for (let i = 0; i < 6; i++) g.box(0.19, 0.12, 0.012, 7.38, F + 0.81, -0.52 + i * 0.045, i % 2 ? C.papier : 0xf1d9a8);
@@ -138,5 +138,5 @@ export function lost(g: Geo): void {
   // Ein einzelner Stiefel wartet auf seinen Fuß
   g.cyl(0.06, 0.065, 0.2, 7.36, F + 0.79, 0.52, 0x7a4a2a, {}, 9);
   g.ball(0.065, 7.31, F + 0.83, 0.52, 0x7a4a2a, { sx: 1.4, sy: 0.7 }, 7);
-  globe(g, 6.72, 2.42, 0.5, 3.05, 0.13);
+  globe(g, 6.72, 2.42, 0.5, 3.05, 0.13, 1.9);
 }

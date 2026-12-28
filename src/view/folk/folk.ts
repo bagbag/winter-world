@@ -148,7 +148,7 @@ export class FolkView {
     for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
     this.data = new Float32Array(this.cap * STRIDE);
     this.bones = { value: this.texture() };
-    this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46 }), this.bones));
+    this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46, roam: true }), this.bones));
     this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
     this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;

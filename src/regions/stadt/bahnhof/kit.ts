@@ -62,11 +62,6 @@ export const scatter = (n: number): number => {
   const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
   return v - Math.floor(v);
 };
-/**
- * Restlicht der Innenräume. Negativ heißt bei `aMat`: brennt immer. So bleiben die Zimmer am hellen Tag einsehbar,
- * bei Stromausfall liegt nur ein schwacher Schein von Ofen und Petroleumlampe darin.
- */
-export const INSIDE = -0.17;
 /** Glasscheibe; y ist die Mitte. */
 export const pane = (g: Geo, w: number, h: number, x: number, y: number, z: number, o?: Opt): void =>
   void g.add(new THREE.PlaneGeometry(w, h).toNonIndexed(), x, y, z, 1, 1, 1, 0xdff0ee, { snow: 0, ...o });
