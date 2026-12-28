@@ -93,7 +93,7 @@ export class World {
     this.power.step(dt);
     this.events.step(dt);
     this.rail.step(dt);
-    this.ring.step(dt);
+    this.ring.step(dt, this.rail.collecting);
     this.workshop.step(dt);
     this.parcels.step(dt);
     this.traffic.step(dt);

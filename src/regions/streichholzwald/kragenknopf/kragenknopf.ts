@@ -16,11 +16,48 @@ export type KragenknopfState = { /**
    * offene Wagen stehen: Die Last hängt tiefer als ein Lokdach und erscheint und verschwindet auf Ladehöhe. Ruhe: 0,85.
    */ readonly turn: number;
   /** Herrn Eiligs Koffer steht neben der Bank. */ readonly koffer?: boolean;
+  /** Höhe je Stapel 0…1 in der Reihenfolge Holz, Band, Papier, Mehl, Glas, Salz; ohne Angabe voll */ readonly stapel?: readonly number[];
 };
 
 const goods = [WARE.holz, WARE.band, WARE.papier, WARE.mehl, WARE.glas, WARE.salz];
 /** Stapel sortiert nach Farben, nicht nach Zielen. */
 const piles = goods.map((color, i) => ({ color, z: 1.95 - i * 0.98, h: [2.05, 1.7, 2.35, 1.45, 1.9, 1.25][i]! }));
+
+/** Ein Stapel als bewegtes Teil: Er versinkt im Bahnsteig, je weniger da ist. Kisten, Rollen, Säcke: jede Farbe hat ihre Verpackung. */
+function pile(g: Geo, i: number): void {
+  const p = { ...piles[i]!, z: 0 };
+  // Holz, Band und Papier sind volle Körper mit Fugen. Mehl, Glas und Salz liegen in Stücken, dazwischen sieht man nur Schatten.
+  if (i < 3) g.box(1.16, p.h, 0.78, 0, PLAT, p.z, p.color, DRY);
+  else g.box(i === 3 ? 0.7 : 0.98, p.h - 0.12, i === 3 ? 0.34 : 0.6, 0, PLAT, p.z, [0xb9ae9a, 0x1f5a3a, 0xa85a70][i - 3]!, DRY);
+  const y1 = PLAT + p.h;
+  if (i === 0) for (let k = 0; k < 8; k++) for (const s of [-1, 1]) g.box(0.03, 0.03, 0.8, s * 0.585, PLAT + 0.22 + k * 0.24, p.z, C.spanDunkel, DRY);
+  if (i === 0) for (let k = 0; k < 4; k++) g.box(1.3, 0.16, 0.16, 0.05 * (k % 2), y1 + 0.01, p.z - 0.29 + k * 0.19, k % 2 ? WARE.holz : 0xe3a92c, DRY);
+  if (i === 1) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
+    g.cyl(0.25, 0.25, 0.05, s * 0.585, PLAT + 0.03 + k * 0.54, p.z, WARE.mehl, { rz: Math.PI / 2, snow: 0 }, 12);
+    g.cyl(0.1, 0.1, 0.07, s * 0.59, PLAT + 0.02 + k * 0.54, p.z, C.dunkel, { rz: Math.PI / 2, snow: 0 }, 8);
+  }
+  if (i === 1) g.cyl(0.27, 0.27, 0.8, 0.1, y1 - 0.13, p.z, 0xd8443c, { rz: Math.PI / 2, snow: 0 }, 14);
+  if (i === 2) for (let k = 0; k < 11; k++) g.box(1.2, 0.03, 0.82, 0, PLAT + 0.18 + k * 0.2, p.z, k % 3 ? 0x6f9fd0 : WARE.mehl, DRY);
+  // Säcke im Verband: eine Lage längs, die nächste quer
+  if (i === 3) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
+    const long = k % 2 === 0;
+    g.ball(0.3, long ? s * 0.29 : 0, PLAT + 0.15 + k * 0.28, p.z + (long ? 0 : s * 0.2), (k + (s > 0 ? 1 : 0)) % 3 ? WARE.mehl : 0xe3d8c2, { sx: long ? 1 : 1.95, sy: 0.55, sz: long ? 1.35 : 0.72, snow: 0 }, 9);
+  }
+  if (i === 4) for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
+    const x = s * 0.29 + (k % 2 ? 0.03 : -0.03), y = PLAT + k * 0.475;
+    g.box(0.55, 0.38, 0.76, x, y + 0.02, p.z, (k + (s > 0 ? 1 : 0)) % 2 ? WARE.glas : 0x3f9c66, DRY);
+    for (const u of [0.06, 0.3]) g.box(0.575, 0.05, 0.785, x, y + u, p.z, 0xc79a5a, DRY);
+  }
+  if (i === 4) for (let k = 0; k < 6; k++) g.cyl(0.1, 0.13, 0.34, -0.42 + (k % 3) * 0.42, y1 - 0.04, p.z + (k < 3 ? 0.2 : -0.2), k % 2 ? 0x57b57c : WARE.glas, DRY, 9);
+  if (i === 5) for (let k = 0; k < 4; k++) for (let n = 0; n < 3; n++) {
+    const x = (n - 1) * 0.385 + (k % 2 ? 0.02 : -0.02), y = PLAT + k * 0.312;
+    g.box(0.36, 0.29, 0.77, x, y, p.z, (k + n) % 2 ? WARE.salz : 0xf6bccb, DRY);
+    g.box(0.24, 0.12, 0.79, x, y + 0.08, p.z, WARE.mehl, DRY);
+  }
+  if (i === 5) for (let k = 0; k < 3; k++) g.ball(0.17, -0.3 + k * 0.29, y1 + 0.04, p.z + (k % 2 ? 0.14 : -0.1), k % 2 ? 0xf6bccb : WARE.salz, { snow: 0, sy: 0.7 }, 5);
+}
+/** So hoch bleibt ein Stapel mindestens, damit seine Farbtafel nicht frei in der Luft hängt. */
+const STUMPF = 0.56;
 
 function pillar(g: Geo, x: number, z: number): void {
   for (let i = 0; i < 5; i++) {
@@ -61,28 +98,13 @@ export const kragenknopf: Model<KragenknopfState> = {
     // Kranbahn über beide Gleise
     g.box(2 * GLEIS.x + 0.9, 0.24, 0.3, 0, RAIL_Y, RAIL_Z, 0x2f5a4a, DRY);
     for (const x of [-3.6, 0, 3.6]) g.box(0.16, ROOF - RAIL_Y, 0.16, x, RAIL_Y + 0.2, RAIL_Z, 0x2f5a4a, DRY);
-    // Warenreihe
-    for (const p of piles) g.box(1.16, p.h, 0.78, 0, PLAT, p.z, p.color, DRY);
     // Stapels Bude
     g.box(2.3, 2.2, 1.8, 0, PLAT, -6.2, 0x35506b, DRY);
     g.box(2.7, 0.16, 2.2, 0, PLAT + 2.2, -6.2, C.brettDunkel, DRY);
     g.box(2.6, 0.16, 2.1, 0, PLAT + 2.34, -6.2, C.schnee);
   },
   detail: (g) => {
-    // Kisten, Rollen, Säcke: jede Farbe hat ihre Verpackung
     piles.forEach((p, i) => {
-      const y1 = PLAT + p.h;
-      if (i === 0) for (let k = 0; k < 8; k++) for (const s of [-1, 1]) g.box(0.03, 0.03, 0.8, s * 0.585, PLAT + 0.22 + k * 0.24, p.z, C.spanDunkel, DRY);
-      if (i === 0) for (let k = 0; k < 4; k++) g.box(1.3, 0.16, 0.16, 0.05 * (k % 2), y1 + 0.01, p.z - 0.29 + k * 0.19, k % 2 ? WARE.holz : 0xe3a92c, DRY);
-      if (i === 1) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
-        g.cyl(0.25, 0.25, 0.05, s * 0.585, PLAT + 0.03 + k * 0.54, p.z, WARE.mehl, { rz: Math.PI / 2, snow: 0 }, 12);
-        g.cyl(0.1, 0.1, 0.07, s * 0.59, PLAT + 0.02 + k * 0.54, p.z, C.dunkel, { rz: Math.PI / 2, snow: 0 }, 8);
-      }
-      if (i === 1) g.cyl(0.27, 0.27, 0.8, 0.1, y1 - 0.13, p.z, 0xd8443c, { rz: Math.PI / 2, snow: 0 }, 14);
-      if (i === 2) for (let k = 0; k < 11; k++) g.box(1.2, 0.03, 0.82, 0, PLAT + 0.18 + k * 0.2, p.z, k % 3 ? 0x6f9fd0 : WARE.mehl, DRY);
-      if (i === 3) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) g.ball(0.33, s * 0.32, PLAT + 0.24 + k * 0.46, p.z, k % 2 ? 0xe9e1d0 : WARE.mehl, { sy: 0.72, sx: 1.1, sz: 1.3, snow: 0 }, 9);
-      if (i === 4) for (let k = 0; k < 6; k++) g.cyl(0.1, 0.13, 0.42, -0.42 + (k % 3) * 0.42, y1 - 0.02, p.z + (k < 3 ? 0.2 : -0.2), k % 2 ? 0x57b57c : WARE.glas, DRY, 9);
-      if (i === 5) for (let k = 0; k < 5; k++) g.ball(0.24, -0.35 + (k % 3) * 0.33, y1 + (k > 2 ? 0.16 : 0), p.z + (k % 2 ? 0.14 : -0.1), k % 2 ? 0xf6bccb : WARE.salz, { snow: 0, sy: 0.7 }, 5);
       if (i !== 3) g.box(1.22, 0.1, 0.84, 0, PLAT + 0.02, p.z, C.balken, DRY);
       // Farbtafel vor jedem Stapel
       for (const s of [-1, 1]) g.box(0.04, 0.4, 0.4, s * 0.66, PLAT + 0.12, p.z, C.papier, DRY);
@@ -135,6 +157,7 @@ export const kragenknopf: Model<KragenknopfState> = {
     for (const s of [-1, 1]) g.box(0.12, 0.5, 0.4, s * (GLEIS.x + 0.42), RAIL_Y - 0.14, RAIL_Z, C.kopf, DRY);
   },
   parts: [
+    ...piles.map((p, i) => ({ name: `stapel${i}`, at: [0, 0, p.z] as V3, draw: (g: Geo) => pile(g, i) })),
     {
       name: 'koffer', at: [1.5, PLAT, 6.8],
       draw: (g) => {
@@ -167,12 +190,12 @@ export const kragenknopf: Model<KragenknopfState> = {
       },
     },
   ],
-  pose: ({ turn, koffer = false }) => {
+  pose: ({ turn, koffer = false, stapel = [] }) => {
     const t = ((turn % 1) + 1) % 1, UP = 0.12, DOWN = 1.3;
     const x = lerp(-GLEIS.x, GLEIS.x, smooth(0.2, 0.45, t) - smooth(0.72, 0.97, t));
     const dip = (a: number, b: number, c: number, d: number) => smooth(a, b, t) - smooth(c, d, t);
     const y = lerp(UP, DOWN, clamp(dip(0.0, 0.08, 0.11, 0.2) + dip(0.46, 0.56, 0.6, 0.7)));
-    return { koffer: { show: koffer }, katze: { x }, seil: { x, sy: y + 0.1 }, haken: { x, y: -y }, last: { x, y: -y, show: t > 0.095 && t < 0.58 } };
+    return { ...Object.fromEntries(piles.map((p, i) => [`stapel${i}`, { y: -(p.h - STUMPF) * (1 - clamp(stapel[i] ?? 1)) }])), koffer: { show: koffer }, katze: { x }, seil: { x, sy: y + 0.1 }, haken: { x, y: -y }, last: { x, y: -y, show: t > 0.095 && t < 0.58 } };
   },
   lamps: [{ x: -2.7, y: 3.55, z: 0, r: 5.5, color: C.warm, power: 0.8 }, { x: 2.7, y: 3.55, z: 0, r: 5.5, color: C.warm, power: 0.8 }, { x: 0, y: 3.55, z: 5.6, r: 5.5, color: C.warm, power: 0.7 }, { x: 0, y: 3.55, z: -4.4, r: 5, color: C.warm, power: 0.7 }],
   windows: [windowAt(0.5, PLAT + 1.2, -5.26, 0, 0.9, 0.85, KIND.leser), ...[-1, 1].map((s) => windowAt(s * 1.19, PLAT + 1.2, -6.2, (s * Math.PI) / 2, 1, 0.85, KIND.regal))],

@@ -71,8 +71,10 @@ export class Picker {
       }
     };
     for (const q of this.living()) test(q.ref, q.at, q.size, true, q.own);
-    for (const t of this.port.atlas.things) test(t.id, t.at, 1.4, true);
-    for (const p of this.port.atlas.places) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
+    // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer ihn trifft, meint nicht das Pult, dessen Mitte dahinter liegt.
+    for (const t of this.port.atlas.things) test(t.id, t.at, t.kind === 'hebel' ? 2 : 1.4, true);
+    const desk = this.port.atlas.things.find((t) => t.kind === 'hebel' && t.id === hit?.ref)?.place;
+    for (const p of this.port.atlas.places) if (p.id !== desk) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
     const ground = this.rig.pick(px, py), tree = ground && this.tree(ground);
     // Ein Haus fängt viel Umgebung ein; wer wirklich auf einen Baum tippt, meint ihn.
     if (tree && (!hit || (hit as { ref: Ref }).ref.startsWith('ort:')) && best > 0.35) return { target: 'baum', at: tree };

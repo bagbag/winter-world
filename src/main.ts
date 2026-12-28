@@ -74,7 +74,7 @@ async function main(): Promise<void> {
     touch: (name, p) => sound.touch(name, p.x, p.y, p.z),
     puff: (p) => stage.sky.puff(p.x, p.y, p.z, 0.4, 1, 1.1, 0.5),
     // Kugelgriffe am Schaltpult, wie view/room.ts sie setzt
-  }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.6, y: panel.y + 1.4, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
+  }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
   const view = new Session(canvas, w, port, rig, film, plantTrees(), (train, out) => stage.rolling.eye(train, out));
@@ -83,6 +83,7 @@ async function main(): Promise<void> {
   const prefs = (p: Prefs): void => {
     const calm = p.motion === 'ruhig' || (p.motion === 'system' && reduce.matches);
     stage.sky.calm = calm;
+    stage.room.calm = calm;
     view.setup(p, calm);
     // Nur eine neue Wahl zählt, sonst nähme jede andere Einstellung die automatisch gesenkte Stufe zurück.
     if (p.quality === quality) return;
@@ -175,7 +176,8 @@ function away(w: World, s: Saved): void {
   w.people.misses += missed;
   w.people.snowman = Math.min(1, w.people.snowman + (sec / DAY_SECONDS) * 0.05);
   const span = sec > 172800 ? `${Math.round(sec / 86400)} Tage` : sec > 5400 ? `${Math.round(sec / 3600)} Stunden` : `${Math.round(sec / 60)} Minuten`;
-  w.chronicle.log('rückkehr', `Das Große Auge ist zurück! ${span} war es fort. Herr Eilig verpasste derweil ${missed} Züge.`, 12);
+  const late = missed === 0 ? '' : missed === 1 ? ' Herr Eilig verpasste derweil einen Zug.' : ` Herr Eilig verpasste derweil ${missed} Züge.`;
+  w.chronicle.log('rückkehr', `Das Große Auge ist zurück! ${span} war es fort.${late}`, 12);
   // Was inzwischen weiterging, soll noch in diese Zeitung.
   w.stories.away(hours / 24);
   w.chronicle.print();

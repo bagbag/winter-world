@@ -101,7 +101,7 @@ export class Stage {
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.rolling = new Rolling(w, [{ line: w.ring.line, looks: RING_LOOKS }]);
+    this.rolling = new Rolling(w, [{ line: w.ring.line, looks: RING_LOOKS, fill: (id, car) => (id === 'fahrzeug:samstag' ? (w.ring.freight.wagon[car - 1] ?? 1) : 1) }]);
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
     s.add(this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
@@ -112,6 +112,7 @@ export class Stage {
     const z = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < PRINTS; i++) this.prints.setMatrixAt(i, z);
     s.add(this.prints);
+    eng.warm();
   }
 
   private print(x: number, z: number, h: number, fox: boolean): void {

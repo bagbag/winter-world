@@ -27,12 +27,13 @@ const READY = 3.2;
 const KNOPF = ringStops.find((s) => s.name === 'Kragenknopf')!;
 /** `s` für die Zugmitte auf 'front', `power` ist das Stromviertel seiner Signale. Am Kragenknopf liegen Stadtgleis und Ring nebeneinander. */
 const STOPS: Record<string, { s: number; dwell: number; power: number }> = {
-  kragenknopf: { s: railFront.nearest(KNOPF.x, KNOPF.z).s, dwell: 12, power: quarterOf('streichholzwald') },
+  kragenknopf: { s: railFront.nearest(KNOPF.x, KNOPF.z).s, dwell: 8, power: quarterOf('streichholzwald') },
   bahnhof: { s: S_STATION, dwell: 17, power: 2 }, werkstatt: { s: S_WORKSHOP, dwell: 9, power: 5 }, güterhalle: { s: S_STATION, dwell: 9, power: 2 },
 };
 /** Halte in Fahrtrichtung. Der Kragenknopf zählt erst, wenn es ihn gibt. */
-const PEOPLE = poi['streichholzwald/kragenknopf:bahnsteig'] === undefined ? ['bahnhof'] : ['kragenknopf', 'bahnhof'];
-const plan = (t: Train): readonly string[] => (t.kind === 'güter' ? ['werkstatt', 'güterhalle'] : PEOPLE);
+const HALL = poi['streichholzwald/kragenknopf:bahnsteig'] === undefined ? [] : ['kragenknopf'];
+const PEOPLE = [...HALL, 'bahnhof'], PARCELS = [...HALL, 'werkstatt', 'güterhalle'];
+const plan = (t: Train): readonly string[] => (t.kind === 'güter' ? PARCELS : PEOPLE);
 
 export class Rail {
   readonly w: World;
@@ -58,7 +59,7 @@ export class Rail {
         back += len + GAP;
         return c;
       });
-      this.trains.push({ id: this.trains.length, kind, name, cars: list, len: back - GAP, edge, s, prev: edge === 'front' ? 'lake' : 'front', v: 0, vmax, state: 'fährt', timer: 0, done: new Set(), stop: null, note: '' });
+      this.trains.push({ id: this.trains.length, kind, name, cars: list, len: back - GAP, edge, s, prev: edge === 'front' ? 'lake' : 'front', v: 0, vmax, state: 'fährt', timer: 0, done: new Set(kind === 'güter' ? ['kragenknopf'] : []), stop: null, note: '' });
     };
     mk('personen', 'Winterexpress', [['dampflok', 5.6], ['tender', 2.6], ['wagen', 6.4], ['wagen', 6.4], ['gepäck', 5.6]], 'front', 230, 7);
     mk('güter', 'Päckchenzug', [['elok', 5.6], ['güter', 5], ['güter', 5], ['güter', 5], ['schlusslicht', 3.4]], 'front', 150, 5.6);
@@ -124,6 +125,11 @@ export class Rail {
     return null;
   }
 
+  /** Der Päckchenzug steht an der Umladehalle und nimmt Waren mit. */
+  get collecting(): boolean {
+    return this.trains.some((t) => t.kind === 'güter' && t.stop === 'kragenknopf' && t.state === 'hält');
+  }
+
   step(dt: number): void {
     for (const t of this.trains) this.drive(t, dt);
     this.crossings.forEach((c, i) => {
@@ -152,7 +158,7 @@ export class Rail {
       const st = STOPS[t.stop!]!;
       const power = this.w.power.level[st.power]! > 0.5;
       const busy = t.stop === 'werkstatt' ? this.w.parcels.loading(t, dt) : t.stop === 'güterhalle' ? this.w.parcels.unloading(t, dt) : false;
-      t.note = !power ? 'wartet auf Strom für die Signale' : busy ? (t.stop === 'werkstatt' ? 'lädt Päckchen' : 'entlädt Päckchen') : 'steht am Bahnsteig';
+      t.note = !power ? 'wartet auf Strom für die Signale' : busy ? (t.stop === 'werkstatt' ? 'lädt Päckchen' : 'entlädt Päckchen') : t.kind === 'güter' && t.stop === 'kragenknopf' ? 'nimmt Waren mit' : 'steht am Bahnsteig';
       const late = this.w.people.grace && t.stop === 'bahnhof' && this.w.people.eilig.visible && !this.w.people.away;
       if (late) t.note = 'wartet auf Herrn Eilig';
       if (t.timer > st.dwell && !busy && power && !late) {
@@ -228,7 +234,11 @@ export class Rail {
       t.s -= L;
       t.prev = t.edge;
       t.edge = n;
-      if (n !== 'front') t.done.clear();
+      if (n !== 'front') {
+        t.done.clear();
+        // Ohne neue Ware fährt der Päckchenzug an der Umladehalle durch. Entschieden wird das hier, weit davor, damit er nie scharf bremst.
+        if (t.kind === 'güter' && !this.w.ring.freight.ready) t.done.add('kragenknopf');
+      }
     }
   }
 

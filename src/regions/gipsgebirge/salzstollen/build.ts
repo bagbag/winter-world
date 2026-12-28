@@ -6,6 +6,7 @@ import type { Draw, InteriorPlan, Level, Scene, Site } from '../../contract.ts';
 import type { Model, Part } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
 import type { Lage } from '../ort.ts';
+import type { LoeffelState } from './verladung.ts';
 import { KIPPE, LADEN, gleis, lore, lorenweg, schwellen, spots } from './index.ts';
 import { BACK, KAMMERTEILE, kammerFest, kammerLicht, kammerNah } from './kammer.ts';
 import { kaueFest, kaueNah, kauenlicht } from './kauenraum.ts';
@@ -27,6 +28,13 @@ function round(u: number): { s: number; fill: number; tip: number } {
 }
 /** Klopfzeichen, klingt je Schlag ab */
 const knock = (w: World): number => Math.max(0, ...KLOPFEN.schlaege.map((b) => { const d = seitKlopfen(w.time) - b; return d < 0 ? 0 : 1 - d / 0.4; }));
+/** Zwei Löffel Salz, solange der Lange Samstag hält und Löffler im Kran sitzt. Sonst wartet der Löffel über dem Haufen. */
+function schaufeln({ ring: { line }, people: { visits } }: World): LoeffelState {
+  const zug = line.vehicles.find((v) => v.id === 'fahrzeug:samstag'), hier = zug?.state === 'hält' && line.stopOf(zug)?.place === 'ort:oberputz';
+  const t = hier && visits.at('gipsgebirge/salzstollen:kran').length ? (zug.timer - 1) / 6 : -1, u = t % 1;
+  if (t < 0 || t >= 2) return { slew: 0, dip: 0, roll: 0, loaded: false };
+  return { dip: smooth(0, 0.12, u) - smooth(0.13, 0.26, u), slew: smooth(0.26, 0.52, u) - smooth(0.76, 1, u), roll: smooth(0.56, 0.66, u) - smooth(0.69, 0.76, u), loaded: u > 0.12 && u < 0.63 };
+}
 /** Vorrat aus K3: Der Bauhof streut, solange Schnee auf den Straßen liegt. */
 const stock = (w: World): number => 1 - 0.6 * Math.min(1, w.traffic.roadSnow());
 
@@ -63,8 +71,6 @@ export const scene: Scene = {
     // Die Loren fahren bis in die Kammer.
     const inside = { ...rolling, parts: rolling.parts.map((p) => ({ ...p, draw: kammer(p.draw) })) };
     const cars = Array.from({ length: LOREN }, () => place(site, inside, [X, Y, Z]));
-    // Der Löffel wartet über dem Haufen: Güterzüge des Rings, die er beladen könnte, fahren erst mit der Linie.
-    crane.pose({ slew: 0, dip: 0, roll: 0, loaded: false });
 
     const o = pathPose();
     return {
@@ -82,6 +88,7 @@ export const scene: Scene = {
         tower.pose({ lift: 0.5 - 0.5 * Math.cos(u * 12 * Math.PI * 2), fill: 0.75 - 0.35 * (1 - u) * u * 4 });
         house.pose({ run: packt(w.hour) ? w.time * 1.1 : 0, flow: packt(w.hour) });
         heap.pose(stock(w));
+        crane.pose(schaufeln(w));
         // Salome nimmt ihren Helm mit heim: Wände gibt es dort auch.
         hut.pose({ shift: arbeitet(w.hour), salome: w.hour > FRUEH && w.hour < 22, pull: 1 - smooth(5.4, 5.7, w.hour) * (1 - smooth(6.3, 6.6, w.hour)) - smooth(13.7, 14, w.hour) * (1 - smooth(14.6, 14.9, w.hour)) });
         window.pose({ hour: w.hour });

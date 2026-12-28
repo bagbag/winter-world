@@ -21,10 +21,10 @@ export const STOCK = {
   samstagslok: saturdayLoco, holzwagen: woodWagon, papierwagen: paperWagon, mehlwagen: flourWagon, glaswagen: glassWagon, salzwagen: saltWagon,
 } as const satisfies Readonly<Record<string, Look>>;
 export type StockId = keyof typeof STOCK;
-/** Die beiden Züge des Großen Rings: Art für die Simulation, Länge und Aussehen je Wagen */
+/** Die beiden Züge des Großen Rings: Art für die Simulation, Länge und Aussehen je Wagen. Der Salzwagen steht vorn, damit er in Oberputz unter dem Löffelkran hält; GOODS in sim/freight.ts folgt dieser Reihe. */
 export const CONSISTS = {
   'tellerrand-express': [['elok', 6.4, 'tellerlok'], ['wagen', 6.4, 'tellerwagen'], ['wagen', 6.4, 'tellerspeisewagen'], ['wagen', 6.4, 'tellerheck']],
-  'langer-samstag': [['elok', 6.8, 'samstagslok'], ['güter', 5, 'holzwagen'], ['güter', 5, 'papierwagen'], ['güter', 5, 'mehlwagen'], ['güter', 5, 'glaswagen'], ['güter', 5, 'salzwagen']],
+  'langer-samstag': [['elok', 6.8, 'samstagslok'], ['güter', 5, 'holzwagen'], ['güter', 5, 'salzwagen'], ['güter', 5, 'papierwagen'], ['güter', 5, 'mehlwagen'], ['güter', 5, 'glaswagen']],
 } as const satisfies Readonly<Record<string, readonly (readonly [CarKind, number, StockId])[]>>;
 /** Der zweite Personenwagen des Winterexpress ist der Speisewagen; die Simulation unterscheidet sie nicht. */
 const plain: Readonly<Record<CarKind, StockId>> = { dampflok: 'dampflok', tender: 'tender', wagen: 'personenwagen', gepäck: 'gepäckwagen', elok: 'päckchenlok', güter: 'päckchenwagen', schlusslicht: 'begleitwagen', triebwagen: 'brummer' };

@@ -9,13 +9,14 @@ const { crossingDefs, railFront } = await import('../src/world/layout.ts');
 const { STEP, World } = await import('../src/sim/world.ts');
 const { HALLE } = await import('../src/regions/streichholzwald/kragenknopf/plan.ts');
 
-test('Personenzüge halten an der Umladehalle und am Bahnhof, der Päckchenzug nicht; die Tafel nennt die Ankunft am Bahnhof', () => {
+test('Personenzüge halten an der Umladehalle und am Bahnhof, der Päckchenzug an der Umladehalle nur, wenn Ware bereitliegt; die Tafel nennt die Ankunft am Bahnhof', () => {
   const w = new World(), stops = new Map<Train, string[]>(w.rail.trains.map((t) => [t, []])), last = new Map<Train, string | null>(), guess: { t: Train; at: number; eta: number }[] = [];
   const gate = crossingDefs.findIndex((c) => c.track === 'front' && c.x < -100);
   let open = 0;
   for (let i = 0; i < 260 / STEP; i++) {
     w.time += STEP;
     w.rail.step(STEP);
+    w.ring.step(STEP, w.rail.collecting);
     for (const t of w.rail.trains) {
       if (t.stop && t.stop !== last.get(t)) {
         stops.get(t)!.push(t.stop);
@@ -31,7 +32,11 @@ test('Personenzüge halten an der Umladehalle und am Bahnhof, der Päckchenzug n
     }
   }
   for (const [t, l] of stops) {
-    if (t.kind === 'güter') assert.ok(!l.includes('kragenknopf'), t.name);
+    if (t.kind === 'güter') {
+      // Hier fährt kein Ringzug: Es kommt keine Ware nach, also lohnt kein Halt.
+      assert.ok(!l.includes('kragenknopf'), `${t.name}: ${l}`);
+      assert.ok(l.includes('werkstatt') && l.includes('güterhalle'), `${t.name}: ${l}`);
+    }
     else {
       assert.ok(l.filter((s) => s === 'kragenknopf').length >= 1, `${t.name}: ${l}`);
       l.forEach((s, i) => assert.ok(!i || s !== l[i - 1], `${t.name} hält abwechselnd: ${l}`));
