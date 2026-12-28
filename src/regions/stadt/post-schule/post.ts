@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
+import type { InteriorPlan } from '../../contract.ts';
+import { girlande, kerze } from '../../einrichtung.ts';
 import type { Model, V3 } from '../../model.ts';
-import { BRETT, C, HOLZ, INNEN, KAHL, METALL, STEIN, WEISS, fleck, haufen, lampe, platte, punkt, sack, still, streu, times, wunsch, zettel, type Scheibe } from './kit.ts';
+import { BRETT, C, HOLZ, INNEN, KAHL, METALL, STEIN, WEISS, fleck, gedreht, haufen, hügel, lampe, platte, punkt, sack, still, streu, times, wunsch, zettel, type Scheibe } from './kit.ts';
 
 /**
  * Wunschpost: verglaster Vorbau im Zwickel südlich des Postamts. Front auf z = 0, dahinter läuft die Hauswand schräg nach hinten.
@@ -11,8 +13,17 @@ const L = -1.7, R = 1.75, TOP = 2.3, WALL = 0.4395;
 /** Eigene Rückwand vor der Hauswand */
 const back = (x: number): number => -0.75 - 0.47 * (x - L);
 const KASTEN = { x: -2.72, z: -0.14, ry: WALL, w: 1.05, d: 0.6, h: 1.95 } as const;
-/** Raumkasten und Lichtquellen für das gemeinsame Raumlicht, Orte lokal */
-export const POST_RAUM = { x0: L, x1: R, z0: back(R), z1: 0, y0: 0.1, y1: TOP, lampen: [[-1.25, 1.88, -0.42], [0.35, 1.9, -0.5]] } as const;
+const LAMPEN: readonly V3[] = [[-1.25, 1.88, -0.42], [0.35, 1.9, -0.5]];
+/** Kerze am Schalter, Sturmlaterne an der Seitenwand: Bei Stromausfall sortiert man danach. */
+const KERZE: V3 = [-0.98, 1.02, -0.08], LATERNE: V3 = [1.5, 1.6, -0.62];
+export const POST_RAUM: InteriorPlan = {
+  box: { x0: L, x1: R, y0: 0.1, y1: TOP, z0: back(R), z1: 0 },
+  lights: [
+    { kind: 'fenster', at: [0.8, 1.31, 0], size: [1.76, 1.42], ry: Math.PI, power: 0.65 }, { kind: 'fenster', at: [-1.23, 1.34, 0], size: [0.7, 1.04], ry: Math.PI, power: 0.65 },
+    ...LAMPEN.map((at) => ({ kind: 'lampe', at, power: 0.75 }) as const),
+    { kind: 'kerze', at: KERZE, power: 0.2 }, { kind: 'kerze', at: LATERNE, power: 0.32 },
+  ],
+};
 /** Stehplätze für Figuren, lokal */
 export const POST_FIGUREN = { schalter: [-1.23, 0.4, -0.45], haufen: [1.22, 0.42, -0.72] } as const;
 export const postGlas: readonly Scheibe[] = [{ w: 1.76, h: 1.42, at: [0.8, 1.31, 0.0], ry: 0 }];
@@ -24,10 +35,12 @@ const rohr = new THREE.CatmullRomCurve3([
 ], false, 'centripetal');
 const RR = 0.115;
 /** Vier Stäbe und Ringe statt Glas: So sieht man die Post von überall fahren. */
-function röhre(g: Geo, nah: boolean): void {
+function röhre(g: Geo, nah: boolean, drin: boolean): void {
   const n = nah ? 36 : 30, frames = rohr.computeFrenetFrames(n);
+  // Das letzte Stück hängt unter dem Dach und gehört zum Raum.
+  const hier = (t: number) => { const p = rohr.getPointAt(t); return (p.x > 0 && p.y < TOP) === drin; };
   if (nah) return times(n + 1, (i) => {
-    if (i % 2) return;
+    if (i % 2 || !hier(i / n)) return;
     const p = rohr.getPointAt(i / n), t = rohr.getTangentAt(i / n);
     g.torus(RR + 0.012, 0.018, p.x, p.y, p.z, C.messing, { ...METALL, ry: Math.atan2(t.x, t.z), rx: -Math.asin(t.y) });
   });
@@ -36,7 +49,7 @@ function röhre(g: Geo, nah: boolean): void {
       const p = rohr.getPointAt(j / n), a = (k / 4) * Math.PI * 2 + 0.7, u = frames.normals[j]!, v = frames.binormals[j]!;
       return [p.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * RR, p.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * RR, p.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * RR];
     };
-    g.beam(at(i), at(i + 1), 0.021, C.blau, METALL);
+    if (hier((i + 0.5) / n)) g.beam(at(i), at(i + 1), 0.021, C.blau, METALL);
   }
 }
 
@@ -73,9 +86,97 @@ function kasten(g: Geo): void {
     g.cone(0.085, 0.16, -0.35, 0.65, d / 2 + 0.03, C.gelb, { ...KAHL, rz: -Math.PI / 2 }, 12);
   });
 }
+const HAUFEN = { mitte: [0.95, 0.1, -0.95], halb: [0.78, 0.9, 0.88] } as const;
+/** Innenhaut des Sortierraums und der Haufen, auch von fern zu sehen */
+function raum(g: Geo): void {
+  const H = TOP - 0.13, blau = 0x3c6078;
+  platte(g, [[L, back(L)], [R, back(R)], [R, 0], [L, 0]], 0.1, 0.012, C.diele, BRETT);
+  platte(g, [[L, back(L)], [R, back(R)], [R, 0], [L, 0]], TOP - 0.035, 0.03, 0xd9c08c, { stuff: 'latten' });
+  const wand = (b: number) => {
+    g.box(b, H, 0.012, 0, 0.1, 0.006, 0xe9d3a0, BRETT);
+    g.box(b, 0.72, 0.016, 0, 0.1, 0.014, blau, { stuff: 'latten' });
+    g.box(b, 0.04, 0.05, 0, 0.82, 0.02, C.holz, INNEN);
+  };
+  const m = (L + R) / 2;
+  g.at(m + Math.sin(WALL) * 0.026, 0, back(m) + Math.cos(WALL) * 0.026, WALL, () => wand(3.78));
+  g.at(R - 0.036, 0, back(R) / 2, -Math.PI / 2, () => wand(-back(R)));
+  g.at(L + 0.036, 0, back(L) / 2, Math.PI / 2, () => wand(-back(L)));
+  g.ball(1, ...HAUFEN.mitte, 0xbfae8c, { sx: HAUFEN.halb[0], sy: HAUFEN.halb[1], sz: HAUFEN.halb[2] }, 16);
+}
+/** Rückwand zwischen den Regalen: Uhr, Pinnwand, Säcke. Die Uhr geht nach dem Weihnachtsmann. */
+function rückwand(g: Geo): void {
+  g.at(-0.35, 0, back(-0.35) + 0.05, WALL, () => {
+    g.at(0.02, 1.82, 0.01, 0, () => {
+      g.cyl(0.17, 0.17, 0.04, 0, -0.02, 0.02, C.holzDunkel, { ...INNEN, rx: Math.PI / 2 }, 16);
+      punkt(g, 0.145, 0, 0, 0.042, C.weiss);
+      times(12, (i) => { const a = (i / 12) * Math.PI * 2; fleck(g, 0.012, i % 3 ? 0.02 : 0.036, Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0.044, C.dunkel, { rz: -a }); });
+      // Fünf vor zwölf, schon seit Oktober
+      fleck(g, 0.016, 0.085, -0.004, 0.04, 0.047, C.dunkel, { rz: 0.05 }), fleck(g, 0.01, 0.12, -0.03, 0.05, 0.048, C.rot, { rz: 0.52 }), punkt(g, 0.014, 0, 0, 0.05, C.messing);
+    });
+    // Pinnwand: Bei diesen Wünschen fragt man lieber nach
+    g.box(0.86, 0.56, 0.02, 0, 0.98, 0.01, 0xb07c4a, { stuff: 'stoff' });
+    for (const y of [0.97, 1.53]) g.box(0.9, 0.025, 0.035, 0, y, 0.014, C.holzDunkel, INNEN);
+    for (const s of [-1, 1]) g.box(0.025, 0.56, 0.035, s * 0.44, 0.98, 0.014, C.holzDunkel, INNEN);
+    const zettelAn: readonly (readonly [number, number])[] = [[-0.3, 1.37], [-0.05, 1.4], [0.24, 1.34], [-0.24, 1.12], [0.06, 1.13], [0.31, 1.1]];
+    zettelAn.forEach(([x, y], i) => {
+      g.box(0.18, 0.2, 0.004, x, y - 0.1, 0.024 + i * 0.001, [C.weiss, C.papier, 0xf0c9a0][i % 3]!, { rz: (streu(i + 60) - 0.5) * 0.3 });
+      g.at(x, y - 0.01, 0.029 + i * 0.001, 0, () => wunsch(g, i % 4, 0.13));
+      g.ball(0.011, x, y + 0.08, 0.034, C.rot, KAHL, 5);
+    });
+    for (const [a, b] of [[0, 4], [4, 2], [2, 5]] as const) g.beam([zettelAn[a]![0], zettelAn[a]![1] + 0.08, 0.04], [zettelAn[b]![0], zettelAn[b]![1] + 0.08, 0.04], 0.003, C.rot, KAHL);
+  });
+  sack(g, -0.62, 0.11, -0.78, 1.15, 0.5), sack(g, -0.28, 0.11, -1.1, 1.3, -0.2);
+}
+/** Seitenwand: Sturmlaterne am Haken, Umhängetasche */
+function seite(g: Geo): void {
+  const [x, y, z] = LATERNE, u = y - 0.09;
+  g.beam([R - 0.04, y + 0.24, z], [x, y + 0.24, z], 0.01, C.eisen, KAHL), g.beam([x, y + 0.24, z], [x, y + 0.13, z], 0.006, C.eisen, KAHL);
+  gedreht(g, [[0, 0], [0.075, 0], [0.08, 0.02], [0.05, 0.05], [0, 0.05]], x, u - 0.05, z, C.rot, METALL), gedreht(g, [[0.075, 0], [0.06, 0.03], [0.025, 0.06], [0, 0.065]], x, u + 0.15, z, C.rot, METALL);
+  for (const a of [0.4, 1.97, 3.54, 5.11]) g.beam([x + Math.cos(a) * 0.062, u, z + Math.sin(a) * 0.062], [x + Math.cos(a) * 0.062, u + 0.155, z + Math.sin(a) * 0.062], 0.005, C.eisen, KAHL);
+  kerze(g, x, u, z, 0.06, { r: 0.026 });
+  g.at(R - 0.05, 1.12, -1.3, -Math.PI / 2, () => {
+    g.box(0.34, 0.24, 0.09, 0, 0, 0.05, C.gelb, { stuff: 'stoff' }), g.box(0.35, 0.14, 0.02, 0, 0.11, 0.1, 0xc99a2c, { stuff: 'stoff', rx: -0.06 }), g.box(0.05, 0.05, 0.012, 0, 0.09, 0.11, C.messing, METALL);
+    for (const s of [-1, 1]) g.beam([s * 0.15, 0.22, 0.05], [0, 0.6, 0.03], 0.012, C.holzDunkel, { stuff: 'stoff' });
+  });
+}
+/** Alles im Sortierraum, was erst aus der Nähe zählt */
+function einrichtung(g: Geo): void {
+  röhre(g, true, true), röhre(g, false, true), fächer(g), rückwand(g), seite(g);
+  hügel(g, HAUFEN.mitte, HAUFEN.halb, 560, 3);
+  // Was herunterrutscht, liegt auf den Dielen
+  haufen(g, -0.25, -0.42, 0.55, 0.3, 0.05, 26, 210, 0.115);
+  // Am Glas plattgedrückt, die Bilder nach draußen; unten dicht, oben nur noch einzelne
+  times(30, (i) => {
+    const x = 0.06 + streu(i) * 1.5, y = 0.66 + streu(i + 50) ** 2 * 0.5, z = -0.05 - streu(i + 7) * 0.012 - (i % 5) * 0.004;
+    g.box(0.19, 0.145, 0.003, x, y - 0.07, z, [C.weiss, C.papier, 0xf0c9a0, C.papier, 0xcfe0e6][i % 5]!, { rz: (streu(i + 3) - 0.5) * 0.9 });
+    if (i % 5 < 3) g.at(x, y, z + 0.002, 0, () => wunsch(g, (i * 7) % 4, 0.11, 0.0006));
+    else times(3, (k) => fleck(g, 0.11 - k * 0.02, 0.006, x, y + 0.03 - k * 0.025, z + 0.0025, 0x5a6a80));
+  });
+  // Trichter der Rohrpost und fallende Zettel
+  g.cyl(0.13, 0.21, 0.16, 0.92, 1.56, -1.0, C.messing, METALL, 14);
+  times(5, (i) => zettel(g, 0.92 + (streu(i) - 0.5) * 0.24, 1.12 + i * 0.1, -1.0, i * 5 + 1, { rx: i, rz: i * 1.7 }));
+  for (const [x, y, z] of LAMPEN) lampe(g, x, y - 0.13, z, TOP, C.gruen);
+  // Lager des Sortierrads
+  for (const z of [-0.2, 0.2]) g.beam([0.24, 0.1, -0.72 + z], [0.24, 1.24, -0.72 + z], 0.025, C.holzDunkel, INNEN), g.box(0.3, 0.04, 0.07, 0.24, 0.11, -0.72 + z, C.holzDunkel, INNEN);
+  // Hinter dem Schalter
+  g.at(-1.25, 0, back(-1.25) + 0.06, WALL, () => {
+    g.box(0.7, 0.03, 0.12, 0, 1.15, 0.05, C.holz, INNEN), g.box(0.7, 0.03, 0.12, 0, 1.55, 0.05, C.holz, INNEN);
+    times(7, (i) => g.box(0.08, 0.12 + streu(i) * 0.12, 0.1, (i - 3) * 0.095, 1.18, 0.05, [C.rot, C.himmel, C.creme, C.gruen][i % 4]!, { stuff: 'stoff', rz: i === 5 ? 0.14 : 0 }));
+    times(4, (i) => { const x = (i - 1.5) * 0.17; g.box(0.13, 0.13, 0.1, x, 1.58, 0.05, [C.papier, C.himmel, C.rot, C.papier][i]!, { stuff: 'putz' }), g.box(0.02, 0.132, 0.102, x, 1.58, 0.05, C.holzDunkel); });
+  });
+  // Kerze am Schalter. Bei so viel Papier steht sie im Löscheimer.
+  const [x, y, z] = KERZE;
+  gedreht(g, [[0, 0], [0.045, 0], [0.062, 0.075], [0.056, 0.075], [0.05, 0.055], [0, 0.055]], x, y - 0.165, z, C.rot, METALL);
+  kerze(g, x, y - 0.11, z, 0.085, { r: 0.02 });
+  // Girlande unter dem Sturz
+  girlande(g, Array.from({ length: 9 }, (_, i): V3 => [-0.03 + i * 0.208, 1.96 - Math.abs(Math.sin((i / 8) * Math.PI * 2)) * 0.09, -0.08]), 0.07, { seed: 71, kugel: 0.3, licht: 0.17 });
+}
+/** Teile des Raums; sie gehören unter `Site.interior(POST_RAUM)`. */
+export const postInnen = { fest: raum, nah: [einrichtung], bewegt: ['rad'] } as const;
+
 /** Fächer nach Bildern. Der Socken bekommt nie Post. */
 function fächer(g: Geo): void {
-  g.at(0.95, 0.98, back(0.95) + 0.03, WALL, () => {
+  g.at(0.95, 0.98, back(0.95) + 0.05, WALL, () => {
     const W = 1.55, H = 0.96, n = 4;
     g.box(W, H, 0.03, 0, 0, 0.01, C.holzDunkel, INNEN);
     for (let i = 0; i <= n; i++) g.box(0.03, H, 0.22, (i / n - 0.5) * W, 0, 0.12, C.holz, INNEN);
@@ -169,36 +270,20 @@ export const post: Model<PostState> = {
   name: 'Wunschpost',
   area: { x0: -3.4, x1: 1.8, z0: -2.6, z1: 0.5, top: 4.15 },
   base: (g) => {
-    hülle(g), kasten(g), röhre(g, false), luke(g);
-    // Der Haufen selbst; einzelne Zettel kommen aus der Nähe dazu.
-    g.ball(1, 0.95, 0.1, -0.95, 0xe6dcc4, { stuff: 'stoff', snow: 0, sx: 0.78, sy: 0.9, sz: 0.88 }, 16);
+    hülle(g), kasten(g), röhre(g, false, false), luke(g);
     g.box(0.72, 0.06, 0.3, -1.23, 0.8, 0.06, C.holz, HOLZ);
     zierde(g);
   },
   detail: (g) => {
-    röhre(g, true), fächer(g);
-    haufen(g, 0.95, -0.95, 0.76, 0.84, 0.92, 330, 3, 0.1);
-    // Am Glas plattgedrückt
-    times(26, (i) => zettel(g, 0.12 + streu(i) * 1.45, 0.66 + streu(i + 50) ** 1.8 * 0.55, -0.045 - streu(i + 7) * 0.02, i * 7, { rx: Math.PI / 2, rz: (streu(i + 3) - 0.5) * 2 }));
-    // Trichter der Rohrpost und fallende Zettel
-    g.cyl(0.13, 0.21, 0.16, 0.92, 1.56, -1.0, C.messing, { ...METALL, snow: 0 }, 18);
-    times(4, (i) => zettel(g, 0.92 + (streu(i) - 0.5) * 0.24, 1.14 + i * 0.12, -1.0, i * 5 + 1, { rx: i, rz: i * 1.7 }));
-    for (const [x, y, z] of POST_RAUM.lampen) lampe(g, x, y - 0.13, z, TOP, C.gruen);
+    röhre(g, true, false);
     // Sprossen
     for (const x of [0.4, 1.2]) g.box(0.035, 1.42, 0.05, x, 0.6, 0.01, C.creme, HOLZ);
     g.box(1.76, 0.035, 0.05, 0.8, 1.62, 0.01, C.creme, HOLZ);
-    // Schalter: Bogen, Stempel, Waage mit Zettel, Klingel, Fächer dahinter
+    // Schalter: Bogen, Stempel, Zettel, Klingel
     g.box(0.72, 0.1, 0.05, -1.23, 1.86, 0.02, C.blau, HOLZ);
     g.box(0.12, 0.04, 0.09, -1.46, 0.86, 0.06, C.holzDunkel, INNEN), g.cyl(0.015, 0.03, 0.1, -1.46, 0.9, 0.06, C.holzDunkel, INNEN, 8);
     g.ball(0.04, -1.02, 0.87, 0.1, C.messing, { ...METALL, snow: 0 }, 10);
     zettel(g, -1.22, 0.865, 0.08, 2, { ry: 0.3 }, true), zettel(g, -1.2, 0.875, 0.06, 0, { ry: -0.5 }, true);
-    g.at(-1.25, 0, back(-1.25) + 0.04, WALL, () => {
-      g.box(0.7, 0.03, 0.12, 0, 1.15, 0.05, C.holz, INNEN), g.box(0.7, 0.03, 0.12, 0, 1.55, 0.05, C.holz, INNEN);
-      times(7, (i) => g.box(0.08, 0.12 + streu(i) * 0.12, 0.1, (i - 3) * 0.095, 1.18, 0.05, [C.rot, C.himmel, C.creme, C.gruen][i % 4]!, { stuff: 'stoff', snow: 0 }));
-      times(4, (i) => g.box(0.13, 0.13, 0.1, (i - 1.5) * 0.17, 1.58, 0.05, [C.papier, C.himmel, C.rot, C.papier][i]!, KAHL));
-    });
-    // Lager des Sortierrads
-    for (const z of [-0.2, 0.2]) g.beam([0.24, 0.1, -0.72 + z], [0.24, 1.24, -0.72 + z], 0.025, C.holzDunkel, INNEN);
     // Zettel quellen aus dem Kasten, laufen am Boden entlang und unter den Schaltern weiter
     const { x, z, ry, w, d } = KASTEN;
     g.at(x, 0, z, ry, () => {

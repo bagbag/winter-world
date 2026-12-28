@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import type { Person } from '../../../sim/people.ts';
 import { houseOf } from '../../../world/layout.ts';
 import type { Figure, Folk } from '../../../view/folk/folk.ts';
-import type { Scene } from '../../contract.ts';
-import type { V3 } from '../../model.ts';
-import { place } from '../../place.ts';
+import type { Eye, Scene } from '../../contract.ts';
+import type { Model, V3 } from '../../model.ts';
+import { before, place } from '../../place.ts';
 import { scheiben } from './glas.ts';
-import { POST_FIGUREN, SCHUL_FIGUREN, glas, orte, überlauf } from './index.ts';
+import { POST_FIGUREN, SCHUL_FIGUREN, glas, orte, räume, überlauf } from './index.ts';
 import { imViertel } from './kit.ts';
 
 /** Bis hierher sieht man die Scheiben. */
@@ -17,13 +17,21 @@ export const scene: Scene = {
   build: (site) => {
     // Die Schule hängt an einem anderen Netz als die Post, nach der das Grundstück benannt ist.
     const amt = houseOf('post'), q = houseOf('schule').quarter, { people } = site.world;
-    const post = place(site, orte.post.model, orte.post.at);
+    /** Stellt den Raum in sein Haus: Kasten und Quellen anmelden, Innenhaut fest, Einrichtung nur, solange man hineinsehen kann */
+    const mitRaum = <S>(o: { readonly model: Model<S>; readonly at: V3 }, r: (typeof räume)[keyof typeof räume], netz: number, seen: (e: Eye) => boolean): typeof o => {
+      const stube = site.interior({ ...r.plan, at: o.at, q: netz }), fest = stube(r.fest), bewegt: readonly string[] = r.bewegt;
+      for (const teil of r.nah) site.near(o.at[0], o.at[2], stube((g) => g.at(...o.at, 0, () => teil(g))), { seen });
+      return { ...o, model: { ...o.model, base: (g) => (o.model.base(g), fest(g)), parts: o.model.parts.map((p) => (bewegt.includes(p.name) ? { ...p, draw: stube(p.draw) } : p)) } };
+    };
+    const post = place(site, mitRaum(orte.post, räume.post, site.q, before(orte.post.at, 0)).model, orte.post.at);
     site.near(amt.x, amt.z, (g) => g.at(amt.x, 0, amt.z, amt.ry, () => überlauf(g, amt.w, amt.d / 2)));
     const amSchulnetz = <S>(o: { readonly model: Parameters<typeof imViertel<S>>[0]; readonly at: V3 }) => {
       for (const l of o.model.lamps) site.lamp({ x: o.at[0] + l.x, z: o.at[2] + l.z, r: l.r, color: l.color, power: l.power, q });
       return place(site, imViertel({ ...o.model, lamps: [] }, q), o.at);
     };
-    const klasse = amSchulnetz(orte.klasse);
+    // Scheiben nach Süden und Osten
+    const [kx, , kz] = orte.klasse.at;
+    const klasse = amSchulnetz(mitRaum(orte.klasse, räume.klasse, q, (e) => e.x > kx || e.z > kz));
     amSchulnetz(orte.figuren), amSchulnetz(orte.burg);
     const nah = new THREE.Group();
     nah.add(scheiben([{ at: orte.post.at, glas: glas.post }, { at: orte.klasse.at, glas: glas.klasse }]));

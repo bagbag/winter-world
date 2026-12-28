@@ -76,6 +76,58 @@ export function sack(g: Geo, x: number, y: number, z: number, s: number, ry: num
   }, s);
 }
 
+const formen = new Map<string, THREE.BufferGeometry>();
+const form = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+  let f = formen.get(key);
+  if (!f) formen.set(key, (f = make()).index ? (f = f.toNonIndexed()) : f);
+  return f;
+};
+/** Drehkörper aus (Halbmesser, Höhe); y ist sein Fuß. */
+export function gedreht(g: Geo, profil: readonly (readonly [r: number, h: number])[], x: number, y: number, z: number, color: number, o: Opt = KAHL, seg = 8): void {
+  g.add(form(`dreh${seg}/${profil.join(';')}`, () => new THREE.LatheGeometry(profil.map(([r, h]) => new THREE.Vector2(r, h)), seg)), x, y, z, 1, 1, 1, color, o);
+}
+/** Ein Glied einer Papierkette: Streifen, zum Ring geklebt, Achse entlang x */
+export function glied(g: Geo, r: number, x: number, y: number, z: number, color: number, o: Opt = KAHL): void {
+  // Außen und innen: Papier hat zwei Seiten.
+  g.add(form('glied', () => new THREE.LatheGeometry([[1, -0.4], [1, 0.4], [0.94, 0.4], [0.94, -0.4]].map(([a, b]) => new THREE.Vector2(a, b)), 7).rotateZ(Math.PI / 2)), x, y, z, r, r, r, color, o);
+}
+/** Sechszackiger Stern aus zwei Papierdreiecken, von beiden Seiten zu sehen, nach ±z */
+export function papierstern(g: Geo, r: number, x: number, y: number, z: number, color: number, rz: number): void {
+  const f = form('dreieck', () => new THREE.CircleGeometry(1, 3));
+  for (const k of [0, 1]) for (const s of [0, 1]) g.add(f, x, y, z + (s ? -1 : 1) * (0.002 + k * 0.003), r, r, 1, color, { snow: 0, ry: s * Math.PI, rz: (s ? -1 : 1) * rz + k * Math.PI });
+}
+const FALZ: readonly V3[] = [[0.9, 0.9, 0.9], [0.82, 0.82, 0.82], [1, 1, 1], [0.82, 0.82, 0.82]], BILD: readonly V3[] = [[0.75, 0.1, 0.08], [0.12, 0.4, 0.16], [0.1, 0.28, 0.6]];
+/** Post auf einem Haufen, von oben gesehen: Art 0 ist ein praller Umschlag, 1 bis 3 sind Zettel mit Bild. `dreh` 0…4 dreht das Blatt in seiner Ebene. */
+const post = (art: number, dreh: number): THREE.BufferGeometry => form(`post${art}/${dreh}`, () => {
+  const pos: number[] = [], col: number[] = [], w = 0.095, d = 0.068;
+  const tri = (a: V3, b: V3, c: V3, ton: V3) => { pos.push(...a, ...b, ...c); col.push(...ton, ...ton, ...ton); };
+  const e: V3[] = [[-w, 0, d], [w, 0, d], [w, 0, -d], [-w, 0, -d]];
+  if (art === 0) e.forEach((a, i) => tri(a, e[(i + 1) % 4]!, [0, 0.016, 0.012], FALZ[i]!));
+  else {
+    tri(e[0]!, e[1]!, e[2]!, [1, 1, 1]), tri(e[0]!, e[2]!, e[3]!, [1, 1, 1]);
+    // Ball, Tanne, Paket
+    const n = [7, 3, 4][art - 1]!, ton = BILD[art - 1]!, ecke = (i: number): V3 => { const a = (i / n) * Math.PI * 2 + (art === 3 ? Math.PI / 4 : 0); return [Math.sin(a) * 0.04, 0.004, -Math.cos(a) * 0.04]; };
+    for (let i = 0; i < n; i++) tri([0, 0.004, 0], ecke(i + 1), ecke(i), ton);
+  }
+  const f = new THREE.BufferGeometry();
+  f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  f.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  f.computeVertexNormals();
+  return f.rotateY(dreh * 1.26 + 0.3);
+});
+/** Hügel aus Post auf der vorderen oberen Schale eines Ellipsoids. Jedes Blatt liegt auf, statt darin zu versinken. */
+export function hügel(g: Geo, mitte: V3, halb: V3, n: number, saat: number): void {
+  times(n, (i) => {
+    const v = 1 - (i + 0.5) / n, a = i * 2.399963, s = Math.sqrt(1 - v * v), d: V3 = [Math.cos(a) * s, v, Math.sin(a) * s];
+    if (d[2] < -0.3 && v < 0.75) return;
+    const k = streu(i + saat), l = Math.hypot(d[0] / halb[0], d[1] / halb[1], d[2] / halb[2]), hoch = 1.005 + streu(i + saat + 3) * 0.035;
+    g.add(post(k < 0.6 ? 0 : 1 + (i % 3), Math.floor(streu(i + saat + 5) * 5)), mitte[0] + d[0] * halb[0] * hoch, mitte[1] + d[1] * halb[1] * hoch, mitte[2] + d[2] * halb[2] * hoch, 1, 1, 1, k < 0.6 ? POSTFARBEN[Math.floor(k * 97) % POSTFARBEN.length]! : C.weiss, {
+      snow: 0, ry: Math.atan2(d[0] / halb[0], d[2] / halb[2]), rx: Math.acos(Math.min(1, d[1] / halb[1] / l)) + (streu(i + saat + 7) - 0.5) * 0.35, rz: (streu(i + saat + 9) - 0.5) * 0.4,
+    });
+  });
+}
+const POSTFARBEN = [C.papier, 0xe6cfa2, C.weiss, 0xd9b27c, C.papier, 0x9db7c4, 0xe9c3b0, 0xe6cfa2] as const;
+
 /** Alles in diesem Bauwerk hängt am Stromviertel `q` statt an dem des Grundstücks. */
 export const amNetz = (q: number, draw: Draw): Draw => (g) => {
   const alt = g.q;
