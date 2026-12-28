@@ -2,13 +2,27 @@ import * as THREE from 'three';
 import { TAU, makeRng } from '../core/math.ts';
 import { WORKSHOP } from '../world/layout.ts';
 import { BELT_H, BOX, FLOOR, FUNNEL, LADDER, LEGS, LIFT, LIFT_TOP, LINE_Z, PODIUM, POLE, SEATS, SPIRAL, STEP_UP, STUMP, TOYS, bed, legNo } from '../sim/workshop.ts';
-import { Geo } from './geo.ts';
+import { buch, girlande, kerze, kranz, polster, schleife } from '../regions/einrichtung.ts';
+import { Geo, type Opt } from './geo.ts';
+import type { Stuff } from './surface.ts';
 import { ROOMS, pitch, roomTop, sweep, type Room } from './workshop-kit.ts';
 import { TOY_SHAPES, WARE } from './workshop-toys.ts';
 
 const HALF = Math.PI / 2, ZF = 74.95, Z0 = WORKSHOP.z0;
 const OAK = 0x8a5f3c, DARK = 0x5b3d28, BEAM = 0x9a6c44, IRON = 0x59636e, BRASS = 0xd8a94a, COPPER = 0xc07a46, CREAM = 0xf4ead2, RED = 0xb5342f;
 const RAINBOW = [0xd8413a, 0xee8a34, 0xf4cc3e, 0x56a85a, 0x3f86d0, 0x8a5cc0, 0xe58ab0];
+/** In der Fabrik sagt der Farbton, woraus etwas ist. Alles andere ist lackiert, wo nichts dabeisteht. */
+const MADE_OF = new Map<number, Stuff>([
+  ...[OAK, DARK, BEAM, WARE.holz, 0xc79a5a, 0xe2b878, 0xd9ae72, 0xb87a5a, 0x9a7038, 0xb5702c, 0x7a5232, 0xb8623c, 0xe2b45a, 0xd29a30, 0xf2c65c, 0xb58a50].map((c) => [c, 'holz'] as const),
+  ...[IRON, BRASS, COPPER, 0xb9c2c9, 0x9aa2ab, 0x3f6f78].map((c) => [c, 'metall'] as const),
+]);
+class Fittings extends Geo {
+  override add(g: THREE.BufferGeometry, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, o: Opt = {}): this {
+    return super.add(g, x, y, z, sx, sy, sz, color, { ...o, stuff: o.stuff ?? MADE_OF.get(color) });
+  }
+}
+/** Weiches glänzt nicht. */
+const SOFT = { stuff: 'stoff', snow: 0 } as const;
 type Rect = readonly [number, number, number, number];
 /** Durchbrüche im Boden der jeweiligen Etage: x0, x1, z0, z1 */
 const HOLES: Record<number, Rect[]> = {
@@ -21,9 +35,8 @@ export type Rooms = { base: Geo; near: Geo; glass: THREE.BufferGeometry[]; outsi
 
 /** Alles, was sich nicht bewegt. `base` trägt die Räume, `near` nur Kleinkram, der aus der Ferne verschwinden darf. */
 export function buildRooms(): Rooms {
-  const base = new Geo(), near = new Geo(), outside = new Geo(), glass: THREE.BufferGeometry[] = [];
+  const base = new Fittings(), near = new Fittings(), outside = new Geo(), glass: THREE.BufferGeometry[] = [];
   base.snow = near.snow = 0.12;
-  const rng = makeRng(77);
   const F = FLOOR;
 
   /* Hülle */
@@ -33,7 +46,7 @@ export function buildRooms(): Rooms {
   // Außenwände, sonst sähe man durch den Berg
   base.box(0.3, W.wingY - W.y0, ZF - Z0, W.x0 - 0.15, W.y0, (ZF + Z0) / 2, 0x8f6632);
   base.box(0.3, W.y1 - W.y0, ZF - Z0, W.x1 + 0.15, W.y0, (ZF + Z0) / 2, 0x6a7fa0);
-  for (const e of ROOMS) if (e.x0 === W.x0 || e.x1 === W.x1) base.box(0.02, roomTop(e) - FLOOR[e.floor]!, ZF - Z0, e.x0 === W.x0 ? e.x0 + 0.01 : e.x1 - 0.01, FLOOR[e.floor]!, (ZF + Z0) / 2, e.wall);
+  for (const e of ROOMS) if (e.x0 === W.x0 || e.x1 === W.x1) base.box(0.02, roomTop(e) - FLOOR[e.floor]!, ZF - Z0, e.x0 === W.x0 ? e.x0 + 0.01 : e.x1 - 0.01, FLOOR[e.floor]!, (ZF + Z0) / 2, e.wall, { stuff: e.stuff[0], snow: 0 });
   // Rahmen der Schnittkante
   const beamX = (x0: number, x1: number, y: number, h = 0.42) => base.box(x1 - x0, h, 0.42, (x0 + x1) / 2, y, ZF - 0.18, BEAM, { snow: 0.25 });
   const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.44, x, y0, ZF - 0.17, BEAM, { snow: 0.25 });
@@ -121,16 +134,14 @@ export function buildRooms(): Rooms {
   pack0(base, near);
   test0(base, near);
   exterior(outside);
-  // Kleine Dekoration, überall ein wenig anders
-  for (const r of ROOMS) if (r.x1 - r.x0 > 5) for (let i = 0; i < 2; i++) {
-    const x = r.x0 + 1 + rng() * (r.x1 - r.x0 - 2);
-    near.box(0.24 + rng() * 0.2, 0.18 + rng() * 0.2, 0.26, x, F[r.floor]!, 74.1, RAINBOW[rng.int(7)]!, { ry: rng() * 2 });
-  }
+  festive(near);
+  mess(near);
   return { base, near, glass, outside };
 }
 
 function shell(g: Geo, n: Geo, r: Room): void {
   const y0 = FLOOR[r.floor]!, y1 = roomTop(r), w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2, D = ZF - Z0;
+  const plain = { stuff: 'putz', snow: 0 } as const, wall = { stuff: r.stuff[0], snow: 0 } as const;
   // Boden mit Durchbrüchen
   const holes = (HOLES[r.floor] ?? []).filter((h) => h[1] > r.x0 && h[0] < r.x1);
   const cuts = (a: number, b: number, v: number[]) => [...new Set([a, b, ...v.filter((q) => q > a && q < b)])].sort((p, q) => p - q);
@@ -139,41 +150,38 @@ function shell(g: Geo, n: Geo, r: Room): void {
   for (let i = 0; i < xs.length - 1; i++) for (let k = 0; k < zs.length - 1; k++) {
     const mx = (xs[i]! + xs[i + 1]!) / 2, mz = (zs[k]! + zs[k + 1]!) / 2;
     if (holes.some((h) => mx > h[0] && mx < h[1] && mz > h[2] && mz < h[3])) continue;
-    g.box(xs[i + 1]! - xs[i]!, slab, zs[k + 1]! - zs[k]!, mx, y0 - slab, mz, r.ground);
-    if (r.floor) g.box(xs[i + 1]! - xs[i]!, 0.02, zs[k + 1]! - zs[k]!, mx, y0 - slab - 0.012, mz, 0xd9c8a8);
+    g.box(xs[i + 1]! - xs[i]!, slab, zs[k + 1]! - zs[k]!, mx, y0 - slab, mz, r.ground, { stuff: r.stuff[1], snow: r.stuff[1] === 'stein' ? 0.1 : 0.2 });
+    if (r.floor) g.box(xs[i + 1]! - xs[i]!, 0.02, zs[k + 1]! - zs[k]!, mx, y0 - slab - 0.012, mz, 0xd9c8a8, plain);
   }
   for (const h of holes) if (h[1] - h[0] < 2) for (const [x, z, a, b] of [[(h[0] + h[1]) / 2, h[3], h[1] - h[0] + 0.12, 0.08], [h[0], (h[2] + h[3]) / 2, 0.08, h[3] - h[2]], [h[1], (h[2] + h[3]) / 2, 0.08, h[3] - h[2]]] as const) g.box(a, 0.07, b, x, y0, z, 0xd8a94a);
-  if (r.floor === 3 || r.id === 'holz') g.box(w, 0.3, D, cx, y1, (Z0 + ZF) / 2, 0xd9c8a8);
+  if (r.floor === 3 || r.id === 'holz') g.box(w, 0.3, D, cx, y1, (Z0 + ZF) / 2, 0xd9c8a8, plain);
   // Rückwand mit Sockel und Leiste
-  g.box(w, y1 - y0, 0.3, cx, y0, Z0 - 0.15, r.wall);
-  g.box(w, 0.95, 0.07, cx, y0, Z0 + 0.03, r.trim);
+  g.box(w, y1 - y0, 0.3, cx, y0, Z0 - 0.15, r.wall, wall);
+  g.box(w, 0.95, 0.07, cx, y0, Z0 + 0.03, r.trim, { stuff: 'latten' });
   g.box(w, 0.08, 0.12, cx, y0 + 0.95, Z0 + 0.05, 0xe2cfa4);
   g.box(w, 0.12, 0.1, cx, y1 - 0.12, Z0 + 0.05, r.trim);
   // Wandmuster: jeder Raum seines
-  const light = new THREE.Color(r.wall).lerp(new THREE.Color(0xffffff), 0.16).getHex(), dark = new THREE.Color(r.wall).multiplyScalar(0.86).getHex();
-  const from = y0 + 1.03, h = y1 - 0.12 - from;
-  if (['holz', 'lager', 'getriebe'].includes(r.id)) for (let x = r.x0 + 0.5; x < r.x1; x += 0.95) g.box(0.05, h, 0.03, x, from, Z0 + 0.01, dark);
-  else if (['post', 'kakao', 'nähen'].includes(r.id)) for (let x = r.x0 + 0.45; x < r.x1 - 0.2; x += 0.9) g.box(0.36, h, 0.02, x, from, Z0 + 0.01, light);
-  else if (['kessel', 'schacht0', 'schacht1'].includes(r.id)) for (let k = 0; k * 0.42 < h - 0.1; k++) for (let x = r.x0 + (k % 2 ? 0.45 : 0.9); x < r.x1 - 0.3; x += 0.9) n.box(0.8, 0.34, 0.03, x, from + k * 0.42, Z0 + 0.01, (k * 7 + Math.round(x * 3)) % 5 ? dark : light);
-  else for (let k = 0; k * 0.75 < h - 0.4; k++) for (let x = r.x0 + (k % 2 ? 0.5 : 0.95); x < r.x1 - 0.3; x += 0.9) n.box(0.12, 0.12, 0.02, x, from + 0.3 + k * 0.75, Z0 + 0.01, light, { rz: HALF / 2 });
-  // Dielen
-  for (let z = Z0 + 0.8; z < ZF - 0.5; z += 0.82) if (!holes.length) n.box(w, 0.006, 0.03, cx, y0, z, new THREE.Color(r.ground).multiplyScalar(0.72).getHex());
+  const light = new THREE.Color(r.wall).lerp(new THREE.Color(0xffffff), 0.16).getHex(), from = y0 + 1.03, h = y1 - 0.12 - from;
+  if (['post', 'kakao', 'nähen'].includes(r.id)) for (let x = r.x0 + 0.45; x < r.x1 - 0.2; x += 0.9) g.box(0.36, h, 0.02, x, from, Z0 + 0.01, light, plain);
+  else if (r.stuff[0] === 'putz') for (let k = 0; k * 0.75 < h - 0.4; k++) for (let x = r.x0 + (k % 2 ? 0.5 : 0.95); x < r.x1 - 0.3; x += 0.9) n.box(0.12, 0.12, 0.02, x, from + 0.3 + k * 0.75, Z0 + 0.01, light, { rz: HALF / 2, ...plain });
+  // Deckenbalken; im Lager läuft dort der Kran, über Schächten bleibt frei
+  const above = r.floor < 3 && r.id !== 'holz' ? HOLES[r.floor + 1] ?? [] : [];
+  if (r.id !== 'lager' && w > 5) for (let x = r.x0 + 1.25; x < r.x1 - 0.6; x += 2.3) if (!above.some((q) => x > q[0] - 0.15 && x < q[1] + 0.15)) g.box(0.17, 0.17, D - 0.4, x, y1 - 0.17, (Z0 + ZF) / 2, BEAM);
   // Trennwand zum rechten Nachbarn mit weitem Durchgang für Bahn und Gang
   if (r.x1 !== WORKSHOP.x1) {
     const q = ROOMS.find((o) => o.floor === r.floor && o.x0 === r.x1);
     const top = r.floor === 2 && r.id === 'holz' ? 9.75 : y1;
     for (const [s, c] of [[-1, r], [1, q ?? r]] as const) {
       const x = r.x1 + s * 0.07;
-      g.box(0.14, top - y0, 2.2, x, y0, Z0 + 1.1, c.wall);
-      g.box(0.15, 0.95, 2.22, x, y0, Z0 + 1.1, c.trim);
+      g.box(0.14, top - y0, 2.2, x, y0, Z0 + 1.1, c.wall, { stuff: c.stuff[0], snow: 0 });
+      g.box(0.15, 0.95, 2.22, x, y0, Z0 + 1.1, c.trim, { stuff: 'latten' });
       if (r.id === 'holz') continue;
-      g.box(0.14, top - y0 - 3.3, 4.9, x, y0 + 3.3, Z0 + 4.65, c.wall);
+      g.box(0.14, top - y0 - 3.3, 4.9, x, y0 + 3.3, Z0 + 4.65, c.wall, { stuff: c.stuff[0], snow: 0 });
     }
     g.box(0.34, 3.3, 0.16, r.x1, y0, Z0 + 2.26, 0xe2cfa4);
     if (r.id !== 'holz') g.box(0.34, 0.16, 4.9, r.x1, y0 + 3.2, Z0 + 4.65, 0xe2cfa4);
   }
   for (const [x, y, z] of r.lamps) {
-    if (r.id === 'kessel' && x > -108) continue;
     const at = y0 + y;
     if (r.id.startsWith('schacht') && y < 2) continue;
     g.cyl(0.018, 0.018, y1 - at, x, at, z, 0x2a2a2e, {}, 5);
@@ -225,11 +233,11 @@ function stool(g: Geo, x: number, y: number, z: number, c = 0xc79a5a): void {
 }
 function armchair(g: Geo, x: number, y: number, z: number, ry: number, c: number): void {
   g.at(x, y, z, ry, () => {
-    g.box(0.9, 0.3, 0.7, 0, 0.08, 0, c);
-    g.box(0.9, 0.95, 0.22, 0, 0.1, -0.42, c, { rx: -0.12 });
+    polster(g, 0.9, 0.3, 0.7, 0, 0.08, 0, c, SOFT);
+    polster(g, 0.62, 0.16, 0.62, 0, 0.34, 0.04, new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.12).getHex(), SOFT);
+    polster(g, 0.92, 0.95, 0.24, 0, 0.1, -0.42, c, { rx: -0.12, ...SOFT });
     for (const s of [-1, 1]) {
-      g.box(0.18, 0.5, 0.72, s * 0.46, 0.08, 0, c);
-      g.cyl(0.11, 0.11, 0.72, s * 0.46, 0.22, 0, c, { rx: HALF }, 10);
+      polster(g, 0.22, 0.5, 0.76, s * 0.46, 0.08, 0, c, SOFT);
       for (const z1 of [-0.3, 0.28]) g.box(0.08, 0.1, 0.08, s * 0.42, 0, z1, DARK);
     }
   });
@@ -261,8 +269,8 @@ function post3(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   for (let i = 0; i < 6; i++) g.box(0.05, 2.6, 0.6, -71.1 + i * 0.6, y + 1.15, 65.45, OAK);
   // Postsäcke
   for (const [x, z, s] of [[-65.4, 72.9, 1], [-66.4, 73.6, 0.8], [-65.2, 74, 0.7]] as const) {
-    g.ball(0.48 * s, x, y + 0.42 * s, z, 0xc9a873, { sy: 0.95 }, 12);
-    g.cyl(0.26 * s, 0.18 * s, 0.26 * s, x, y + 0.8 * s, z, 0xb8955e, {}, 10);
+    g.ball(0.48 * s, x, y + 0.42 * s, z, 0xc9a873, { sy: 0.95, ...SOFT }, 14);
+    g.cyl(0.26 * s, 0.18 * s, 0.26 * s, x, y + 0.8 * s, z, 0xb8955e, SOFT, 10);
     for (let i = 0; i < 4; i++) n.box(0.24, 0.32, 0.02, x - 0.15 + i * 0.1, y + 0.82 * s, z + (i % 2) * 0.1 - 0.05, [CREAM, 0xf2b8c0, 0xbfe0c8, 0xf6e0a0][i]!, { rz: (i - 1.5) * 0.3, ry: i });
   }
   // Große Bildtafel: So sieht der Wunsch aus
@@ -276,6 +284,7 @@ function post3(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
   armchair(g, -74.3, y, 73.3, 0.7, 0x2f6b5a);
   g.cyl(0.03, 0.03, 1.6, -75.2, y, 72.9, BRASS, { snow: 1 }, 7);
   g.cone(0.32, 0.32, -75.2, y + 1.5, 72.9, 0xf2d6a0, { glow: -0.9 }, 14);
+  g.ball(0.11, -75.2, y + 1.53, 72.9, 0xffe2a8, { glow: -2.6 }, 8);
   for (let i = 0; i < 5; i++) n.box(0.3, 0.06, 0.22, -73.1, y + i * 0.06, 73.7, RAINBOW[i]!, { ry: i * 0.3 });
   clock(g, -65.6, y + 3.1);
 }
@@ -305,6 +314,12 @@ function plan3(g: Geo, n: Geo): void {
   n.box(0.9, 0.02, 0.06, -78.3, y + 0.98, 73.0, RED, { rx: 0.35, ry: 0.4 });
   g.cyl(0.34, 0.28, 0.7, -76.8, y, 72.6, COPPER, { snow: 0.9 }, 14);
   for (let i = 0; i < 6; i++) g.cyl(0.055, 0.055, 1.1, -76.95 + (i % 3) * 0.14, y + 0.2, 72.5 + Math.floor(i / 3) * 0.16, [WARE.papier, CREAM, 0x9ec5ea][i % 3]!, { rz: (i - 2.5) * 0.09 }, 9);
+  // Arbeitslampe am Tisch
+  g.cyl(0.13, 0.15, 0.05, -79.25, y + 1.02, 72.7, RED, {}, 10);
+  g.beam([-79.25, y + 1.05, 72.7], [-79.5, y + 1.55, 72.7], 0.02, BRASS);
+  g.beam([-79.5, y + 1.55, 72.7], [-79.15, y + 1.92, 72.95], 0.02, BRASS);
+  g.cone(0.17, 0.2, -79.1, y + 1.78, 73, RED, {}, 12);
+  g.ball(0.075, -79.1, y + 1.77, 73, 0xffdf9e, { glow: -3, q: 7 }, 8);
   // Globus und Bücherbord
   g.torus(0.42, 0.03, -84.6, y + 1.1, 72.8, BRASS, { snow: 1 });
   g.ball(0.37, -84.6, y + 1.1, 72.8, 0x4a90c0, { snow: 0.9 }, 16);
@@ -340,8 +355,8 @@ function store3(g: Geo, n: Geo): void {
   }
   for (let i = 0; i < 12; i++) {
     const [x, py, z] = bayPos('stoff', i);
-    g.cyl(0.13, 0.13, 0.72, x, py - 0.2, z, [0xa9713f, 0xc79a6a, 0x8a5a3a][i % 3]!, { rz: HALF }, 10);
-    n.cyl(0.13, 0.13, 0.72, x, py + 0.02, z - 0.14, [0xe9c9a0, 0xa9713f, 0xdcb48a][i % 3]!, { rz: HALF }, 10);
+    g.cyl(0.13, 0.13, 0.72, x, py - 0.2, z, [0xa9713f, 0xc79a6a, 0x8a5a3a][i % 3]!, { rz: HALF, ...SOFT }, 10);
+    n.cyl(0.13, 0.13, 0.72, x, py + 0.02, z - 0.14, [0xe9c9a0, 0xa9713f, 0xdcb48a][i % 3]!, { rz: HALF, ...SOFT }, 10);
     if (i % 2) n.ball(0.15, x, py + 0.17, z + 0.25, CREAM, {}, 9);
   }
   // Kranschiene
@@ -438,23 +453,25 @@ function sew2(g: Geo, n: Geo, glass: THREE.BufferGeometry[]): void {
     g.cyl(0.03, 0.03, 0.5, x - 0.9 + i * 0.55, y + 3.05, 69.5, IRON, {}, 6);
     g.cyl(0.15, 0.17, 0.3, x - 0.9 + i * 0.55, y + 3.08, 69.5, c, {}, 12);
   }
+  g.cone(0.13, 0.12, x - 0.5, y + 2.2, 70.35, BRASS, {}, 10);
+  g.ball(0.07, x - 0.5, y + 2.18, 70.35, 0xffe2b0, { glow: -3, q: 7 }, 8);
   // Stopfmaschine: Glaszylinder voller Wolle
   const sx = -88.6;
   g.cyl(0.8, 0.9, 0.5, sx, y, 69, 0xc75c7a, { snow: 0.7 }, 20);
   g.cyl(0.78, 0.78, 0.18, sx, y + 2.7, 69, 0xc75c7a, { snow: 0.7 }, 20);
   g.cone(0.5, 0.5, sx, y + 2.88, 69, BRASS, { snow: 1 }, 18);
   glass.push(new THREE.CylinderGeometry(0.74, 0.74, 2.2, 24, 1, true).translate(sx, y + 1.6, 69).toNonIndexed());
-  for (let i = 0; i < 16; i++) g.ball(0.24 + (i % 3) * 0.05, sx + Math.sin(i * 2.4) * 0.38, y + 0.7 + (i % 4) * 0.2, 69 + Math.cos(i * 2.4) * 0.38, [0xfff6ea, 0xf6dfe4, 0xf2e6c8][i % 3]!, {}, 9);
+  for (let i = 0; i < 16; i++) g.ball(0.24 + (i % 3) * 0.05, sx + Math.sin(i * 2.4) * 0.38, y + 0.7 + (i % 4) * 0.2, 69 + Math.cos(i * 2.4) * 0.38, [0xfff6ea, 0xf6dfe4, 0xf2e6c8][i % 3]!, SOFT, 9);
   g.beam([sx + 0.5, y + 2.9, 69.3], [sx + 0.55, y + 2.75, 70.6], 0.12, BRASS, { snow: 1 });
   // Stoffballen-Wand und Garnrollenregal
-  for (let i = 0; i < 12; i++) g.cyl(0.17, 0.17, 2.4, -94.6 + (i % 6) * 0.38, y + 1.2 + Math.floor(i / 6) * 0.42 - 1.2 + 0.2, 65.5, [0xd8627e, 0xf2c14e, 0x6fb0c8, 0xa9713f, 0x86b070, 0xf4ead2][(i * 5) % 6]!, { rx: 0.05 }, 10);
+  for (let i = 0; i < 12; i++) g.cyl(0.17, 0.17, 2.4, -94.6 + (i % 6) * 0.38, y + 1.2 + Math.floor(i / 6) * 0.42 - 1.2 + 0.2, 65.5, [0xd8627e, 0xf2c14e, 0x6fb0c8, 0xa9713f, 0x86b070, 0xf4ead2][(i * 5) % 6]!, { rx: 0.05, ...SOFT }, 12);
   g.box(2.6, 0.1, 0.7, -93.6, y + 2.75, 65.4, OAK);
   shelf(g, -90, y + 1.4, 65.35, 3, 3, 0.6, 0.5, 0xb87a5a);
   for (let i = 0; i < 30; i++) n.cyl(0.09, 0.1, 0.3, -91.3 + (i % 10) * 0.29, y + 1.6 + Math.floor(i / 10) * 0.6, 65.42, RAINBOW[(i * 4) % 7]!, {}, 9);
   // Schneiderpuppe in Wichtelgröße, Knopfkiste, Teddy-Probesitz
   g.cyl(0.03, 0.03, 0.8, -95.2, y, 73.5, DARK, {}, 6);
   g.cone(0.28, 0.12, -95.2, y, 73.5, DARK, {}, 12);
-  g.ball(0.28, -95.2, y + 0.98, 73.5, 0xe8c0b0, { sy: 1.35 }, 14);
+  g.ball(0.28, -95.2, y + 0.98, 73.5, 0xe8c0b0, { sy: 1.35, ...SOFT }, 14);
   g.torus(0.25, 0.03, -95.2, y + 0.86, 73.5, WARE.band, { rx: HALF });
   g.box(1.1, 0.35, 0.6, -86, y, 73.6, 0xb87a5a);
   for (let i = 0; i < 26; i++) n.cyl(0.07, 0.07, 0.03, -86.45 + (i % 9) * 0.115, y + 0.35 + (i % 2) * 0.02, 73.42 + Math.floor(i / 9) * 0.17, RAINBOW[i % 7]!, { rx: (i % 3) * 0.2 }, 9);
@@ -553,8 +570,15 @@ function gears1(g: Geo, n: Geo): void {
   // Transmissionswelle hinauf zur Holzwerkstatt und hinab zum Kessel
   g.box(1, 0.3, 1, -112.6, y, 70, IRON);
   // Schalttafel mit Lämpchen und Hebeln
-  g.box(2.6, 1.2, 0.6, -107.4, y, 73.2, 0x2f5552, { snow: 0.6 });
-  g.box(2.6, 0.7, 0.08, -107.4, y + 1.1, 73, 0x2f5552, { rx: -0.5, snow: 0.6 });
+  g.box(2.6, 1.2, 0.6, -107.4, y, 73.2, 0xa83f32, { snow: 0.4 });
+  g.box(2.6, 0.7, 0.08, -107.4, y + 1.1, 73, 0xc25a44, { rx: -0.5, snow: 0.4 });
+  g.box(2.72, 0.09, 0.7, -107.4, y + 0.06, 73.2, BRASS);
+  g.box(2.72, 0.07, 0.66, -107.4, y + 1.0, 73.2, BRASS);
+  for (const [i, x] of [-108.2, -107.4, -106.6].entries()) {
+    g.cyl(0.25, 0.25, 0.05, x, y + 0.55, 73.52, BRASS, { rx: HALF }, 16);
+    g.cyl(0.2, 0.2, 0.06, x, y + 0.55, 73.525, 0xfffaf0, { rx: HALF, snow: 0.3 }, 16);
+    n.box(0.025, 0.17, 0.02, x, y + 0.55, 73.57, RED, { rz: [0.7, -0.4, 0.1][i]! });
+  }
   for (let i = 0; i < 8; i++) n.ball(0.07, -108.4 + i * 0.29, y + 1.45, 73.05, RAINBOW[i % 7]!, { glow: -1.1 }, 8);
   for (let i = 0; i < 4; i++) {
     n.beam([-108.3 + i * 0.6, y + 1.18, 73.4], [-108.3 + i * 0.6 + (i % 2 ? 0.1 : -0.1), y + 1.5, 73.5], 0.025, IRON);
@@ -563,6 +587,16 @@ function gears1(g: Geo, n: Geo): void {
   armchair(g, -103, y, 70.4, -0.5, 0x9a5a3a);
   g.box(0.7, 0.6, 0.6, -101.8, y, 72.6, OAK);
   for (let i = 0; i < 4; i++) n.cyl(0.09, 0.1, 0.26, -102 + i * 0.16, y + 0.6, 72.5 + (i % 2) * 0.2, i % 2 ? 0xd8953a : 0x4f86a8, { snow: 1 }, 9);
+  // Grubenlampe auf der Kiste: Hier wird auch nachts geölt.
+  g.cyl(0.09, 0.09, 0.2, -101.62, y + 0.64, 72.8, 0xffc25a, { glow: -2.4 }, 9);
+  for (const h of [0.6, 0.84]) g.cyl(0.12, 0.12, 0.05, -101.62, y + h, 72.8, IRON, {}, 9);
+  n.torus(0.09, 0.012, -101.62, y + 0.97, 72.8, IRON);
+  // Ölstandsgläser und Regal an der Rückwand
+  g.box(2.2, 0.08, 0.42, -102.6, y + 2.5, 65.28, OAK);
+  for (let i = 0; i < 6; i++) {
+    g.cyl(0.12, 0.13, 0.28 + (i % 3) * 0.08, -103.5 + i * 0.36, y + 2.58, 65.3, [RED, 0xd8953a, 0x4f86a8][i % 3]!, { snow: 0.5 }, 10);
+    n.cyl(0.05, 0.05, 0.07, -103.5 + i * 0.36, y + 2.86 + (i % 3) * 0.08, 65.3, BRASS, {}, 7);
+  }
   // Ersatzräder lehnen an der Wand
   for (const [x, r, c] of [[-113.2, 0.5, COPPER], [-112.5, 0.36, BRASS]] as const) {
     g.torus(r, r * 0.16, x, y + r, 73.7, c, { rx: -0.3, snow: 0.8 });
@@ -592,10 +626,10 @@ function dorm1(g: Geo, n: Geo): void {
     for (let t = 0; t < 3; t++) {
       const b = bed(c + t * 5);
       g.box(1.84, 0.12, 1.05, x, b[1] - 0.16, b[2], OAK);
-      g.box(1.78, 0.16, 0.98, x, b[1] - 0.05, b[2], 0xf2ead8);
-      g.box(0.46, 0.14, 0.72, x - 0.62, b[1] + 0.1, b[2], 0xffffff);
+      g.box(1.78, 0.16, 0.98, x, b[1] - 0.05, b[2], 0xf2ead8, SOFT);
+      polster(g, 0.46, 0.17, 0.72, x - 0.62, b[1] + 0.1, b[2], 0xffffff, SOFT);
       g.box(1.84, 0.26, 0.06, x, b[1] - 0.2, b[2] + 0.53, Q[(c + t * 2) % 5]!);
-      n.box(0.5, 0.05, 0.98, x + 0.58, b[1] + 0.11, b[2], Q[(c + t * 2) % 5]!);
+      polster(n, 0.62, 0.09, 0.98, x + 0.54, b[1] + 0.1, b[2], Q[(c + t * 2) % 5]!, SOFT);
       n.box(0.12, 0.13, 0.02, x + 0.3, b[1] - 0.14, b[2] + 0.57, 0xffe27a, { rz: HALF / 2 });
     }
   }
@@ -610,9 +644,9 @@ function dorm1(g: Geo, n: Geo): void {
     n.box(0.14, 0.14, 0.02, x, y + 4.53 - l, z, 0xffefb0, { glow: -1.1, rz: HALF / 2 });
   }
   // Teppich, Pantoffeln, Kommode, Nachttopf mit Blume
-  g.cyl(2.3, 2.3, 0.03, -92.8, y, 71.2, 0x7a4a78, {}, 32);
-  g.cyl(1.8, 1.8, 0.035, -92.8, y, 71.2, 0xc98a9a, {}, 32);
-  g.cyl(1.1, 1.1, 0.04, -92.8, y, 71.2, 0xf2dcc0, {}, 32);
+  g.cyl(2.3, 2.3, 0.03, -92.8, y, 71.2, 0x7a4a78, SOFT, 32);
+  g.cyl(1.8, 1.8, 0.035, -92.8, y, 71.2, 0xc98a9a, SOFT, 32);
+  g.cyl(1.1, 1.1, 0.04, -92.8, y, 71.2, 0xf2dcc0, SOFT, 32);
   for (let i = 0; i < 8; i++) for (const s of [-0.09, 0.09]) n.ball(0.09, -96.6 + i * 1.15 + s, y + 0.05, 67.25 - (i % 2) * 0.08, RAINBOW[(i * 3) % 7]!, { sy: 0.6, sz: 1.5 }, 8);
   g.box(1.5, 0.95, 0.7, -96.9, y, 72.9, 0x8f9fd0);
   for (let i = 0; i < 3; i++) {
@@ -663,7 +697,7 @@ function cocoa1(g: Geo, n: Geo): void {
       n.torus(0.055, 0.017, -83.66 + i * 0.4, y + 1.93 + r * 0.62, 65.3, RAINBOW[(i + r * 3) % 7]!);
     }
   }
-  g.box(3.4, 0.9, 0.8, -82.2, y, 65.6, 0xb8623c);
+  g.box(3.4, 0.9, 0.8, -82.2, y, 65.6, 0xb8623c, { stuff: 'latten' });
   g.box(3.6, 0.09, 0.95, -82.2, y + 0.9, 65.65, 0xf2e0c0);
   for (let i = 0; i < 4; i++) n.box(0.72, 0.62, 0.03, -83.4 + i * 0.82, y + 0.14, 66.01, 0xc97a50);
   // Kuchen, Kakaodose, Lebkuchenherz
@@ -705,7 +739,7 @@ function marbles1(g: Geo, n: Geo): void {
   for (const s of [-1, 1]) g.box(0.1, 4.45, 0.1, LIFTWHEEL.x + s * 0.42, y, MARBLE_Z, 0xd8a94a, { snow: 0.8 });
   // Sitzstufen und Sitzsäcke
   g.box(4.4, 0.24, 0.9, -72.9, y, 72.6, 0x9a80c4);
-  for (const [i, x] of [-74.6, -73.2, -71.8].entries()) g.ball(0.42, x, y + 0.42, 72.6, [0xf4cc3e, 0x56a85a, 0xee8a34][i]!, { sy: 0.62 }, 14);
+  for (const [i, x] of [-74.6, -73.2, -71.8].entries()) g.ball(0.42, x, y + 0.42, 72.6, [0xf4cc3e, 0x56a85a, 0xee8a34][i]!, { sy: 0.62, ...SOFT }, 14);
   // Schale voller Murmeln
   g.cyl(0.42, 0.28, 0.3, -69.4, y, 72.4, 0x4a90d8, { snow: 0.9 }, 16);
   for (let i = 0; i < 14; i++) n.ball(0.09, -69.4 + Math.sin(i * 2.4) * 0.09 * Math.sqrt(i), y + 0.32, 72.4 + Math.cos(i * 2.4) * 0.09 * Math.sqrt(i), RAINBOW[i % 7]!, { snow: 1 }, 8);
@@ -719,7 +753,7 @@ export const STACK: readonly [number, number] = [-109, 66.2];
 function boiler0(g: Geo, n: Geo): void {
   const y = FLOOR[0], x = -108.6, z = 67.2;
   // Liegender Kessel
-  g.cyl(1.45, 1.45, 4.4, x, y + 1.95 - 2.2, z, 0xb5463c, { rz: HALF, snow: 1 }, 30);
+  g.cyl(1.45, 1.45, 4.4, x, y + 1.95 - 2.2, z, 0xb5463c, { rz: HALF, snow: 0.7, stuff: 'metall' }, 30);
   for (const d of [-2, -0.7, 0.7, 2]) g.cyl(1.49, 1.49, 0.16, x + d, y + 1.95 - 0.08, z, BRASS, { rz: HALF, snow: 1 }, 30);
   for (const s of [-1, 1]) g.cyl(1.3, 1.3, 0.2, x + s * 2.22, y + 1.85, z, 0x8a2f28, { rz: HALF, snow: 0.8 }, 26);
   for (const d of [-1.5, 1.4]) g.box(0.6, 0.8, 1.9, x + d, y, z, 0x4a4440);
@@ -861,6 +895,78 @@ function test0(g: Geo, n: Geo): void {
   // Hüpfkästchen
   for (let i = 0; i < 5; i++) n.box(0.62, 0.012, 0.62, -75.6 + i * 0.7 + 0.1, y, 72.6, RAINBOW[i]!);
   bunting(n, -79, -69, y + 4.4, 67.6);
+}
+
+/* ----------------------------------------------- Weihnachten und Unordnung */
+
+/** Tannengrün unter der Decke, in Bögen von Nagel zu Nagel */
+function festive(n: Geo): void {
+  const swag = (x0: number, x1: number, y: number, seed: number) => {
+    const k = Math.round((x1 - x0) / 1.9), at = Array.from({ length: k * 6 + 1 }, (_, i) => [x0 + ((x1 - x0) * i) / (k * 6), y - Math.sin(((i % 6) / 6) * Math.PI) * 0.34, Z0 + 0.22] as const);
+    girlande(n, at, 0.2, { seed, kugel: 0.9, licht: 0.55, glow: -2.2 });
+    for (let i = 0; i <= k; i++) n.ball(0.07, x0 + ((x1 - x0) * i) / k, y + 0.04, Z0 + 0.28, RED, {}, 7);
+  };
+  swag(-75.4, -64.6, FLOOR[3] + 4.25, 3);
+  swag(-86, -76.6, FLOOR[3] + 4.2, 4);
+  swag(-84, -80.2, FLOOR[1] + 4.2, 5);
+  swag(-97.4, -87.2, FLOOR[0] + 4.55, 6);
+  swag(-83, -64.6, FLOOR[2] + 4.2, 7);
+  for (const [r, x, y, seed] of [[0.5, -103.3, FLOOR[0] + 2.75, 8], [0.42, -107.1, FLOOR[1] + 3.95, 9], [0.62, -68.7, FLOOR[2] + 2.7, 10]] as const) {
+    kranz(n, r, x, y, Z0 + 0.24, { seed, dicke: r * 0.44 });
+    schleife(n, r * 0.9, x, y - r, Z0 + 0.42, 0xd0372f);
+  }
+  // Zwei Kerzen neben dem Kuchen, für die Nachtschicht
+  for (const [i, x] of [-81.1, -80.85].entries()) kerze(n, x, FLOOR[1] + 0.99, 65.75, 0.3 - i * 0.09, { r: 0.05, glow: -3.4 });
+}
+/** Was beim Arbeiten liegen bleibt; alles vor den Bahnen, wo niemand geht */
+function mess(n: Geo): void {
+  const [E, G, C, D] = FLOOR, rng = makeRng(77), r = (a: number, b: number) => a + rng() * (b - a);
+  const flat = (x: number, y: number, z: number, w: number, d: number, c: number, stuff: Stuff = 'lack') => n.box(w, 0.012, d, x, y + rng() * 0.012, z, c, { ry: r(0, 3), stuff, snow: 0.05 });
+  // Kessel: Kohleneimer und verlorene Stücke auf dem Weg zum Feuer
+  n.cyl(0.3, 0.22, 0.42, -104.6, E, 72.9, IRON, {}, 12);
+  for (let i = 0; i < 7; i++) n.ball(0.12, -104.6 + Math.sin(i * 2.4) * 0.13, E + 0.42, 72.9 + Math.cos(i * 2.4) * 0.13, 0x2f2c2b, { snow: 0.4 }, 6);
+  for (let i = 0; i < 6; i++) n.ball(r(0.05, 0.09), r(-105.4, -103.4), E + 0.05, r(71.8, 73.8), 0x2f2c2b, { snow: 0.4 }, 5);
+  // Schleifen: Bandreste und Schere
+  for (let i = 0; i < 22; i++) flat(r(-95, -88), E, r(72.5, 74.3), r(0.2, 0.6), 0.07, [WARE.band, 0xf2c14e, 0x56a85a, 0xf4ead2][i % 4]!, 'stoff');
+  // Packen: Papierschnitt und Klebeband
+  for (let i = 0; i < 14; i++) flat(r(-84.4, -80), E, r(72.4, 74.4), r(0.1, 0.35), r(0.08, 0.25), [WARE.papier, 0xf2b8c8, 0xf4ead2][i % 3]!);
+  n.torus(0.13, 0.05, -82.8, E + 0.05, 73.7, 0xe2b45a, { rx: HALF });
+  // Prüfung: Bauklötze, die beim Test umfielen
+  for (const [i, [x, z, h]] of ([[-75.9, 74.1, 0], [-75.55, 74.2, 0], [-75.7, 74.12, 0.26], [-74.9, 74.3, 0]] as const).entries()) n.box(0.26, 0.26, 0.26, x, E + h, z, RAINBOW[i * 2]!, { ry: i * 0.5, stuff: 'holz' });
+  // Getriebe: Ölfleck, Lappen, Schraubenschlüssel, Schrauben
+  n.ball(0.42, -105, G + 0.004, 73.3, 0x2a2420, { sy: 0.02, snow: 0.9 }, 14);
+  polster(n, 0.42, 0.07, 0.32, -104.5, G, 73.6, 0xc8463c, SOFT);
+  n.box(0.6, 0.04, 0.09, -105.5, G, 73.9, 0xb9c2c9, { ry: 0.5 });
+  n.torus(0.1, 0.035, -105.78, G + 0.03, 74.06, 0xb9c2c9, { rx: HALF });
+  for (let i = 0; i < 7; i++) n.cyl(0.035, 0.035, 0.05, r(-110.8, -109.4), G, r(73, 74.3), BRASS, {}, 6);
+  // Schlafsaal: ein Buch, ein Kissen und Federn erzählen vom Abend
+  buch(n, -91.9, G + 0.05, 72.6, 0x3f86d0, 0.5, 2);
+  polster(n, 0.6, 0.2, 0.44, -89.3, G, 73.5, 0xfff6ea, { ry: 0.4, ...SOFT });
+  for (let i = 0; i < 12; i++) n.ball(0.05, r(-90.6, -87.8), G + 0.02, r(72.9, 74.3), 0xffffff, { sx: 1.8, sy: 0.25, ry: r(0, 3) }, 5);
+  // Kakao: Krümel, ein angebissener Keks, zwei Marshmallows
+  for (let i = 0; i < 12; i++) n.ball(r(0.02, 0.04), r(-82.8, -80.9), G + 0.02, r(72.6, 73.8), 0xb87a40, {}, 4);
+  n.cyl(0.13, 0.13, 0.05, -81.4, G, 73.5, 0xc98a4a, {}, 10);
+  for (const x of [-79.6, -79.25]) n.cyl(0.07, 0.07, 0.11, x, G, 73.7, 0xfff3ee, SOFT, 9);
+  // Murmeln, die nie wieder jemand sucht
+  for (let i = 0; i < 11; i++) n.ball(0.09, r(-75.4, -68), G + 0.09, r(73.4, 74.4), RAINBOW[i % 7]!, { snow: 1 }, 8);
+  // Holz: Bleistift und Winkel auf den Brettern
+  n.beam([-103.9, C + 0.52, 73.4], [-103.3, C + 0.52, 73.55], 0.025, RED);
+  // Nähen: Knäuel mit Faden, Stoffreste
+  n.ball(0.24, -93.4, C + 0.24, 73.8, 0x4a90d8, SOFT, 12);
+  for (let i = 0; i < 9; i++) n.beam([-93.2 + i * 0.17, C + 0.015, 73.8 + Math.sin(i * 0.9) * 0.2], [-93.03 + i * 0.17, C + 0.015, 73.8 + Math.sin((i + 1) * 0.9) * 0.2], 0.014, 0x4a90d8);
+  for (let i = 0; i < 9; i++) flat(r(-90, -87.2), C, r(72.5, 74.2), r(0.2, 0.45), r(0.15, 0.35), [0xd8627e, 0xf2c14e, 0x6fb0c8, 0x86b070][i % 4]!, 'stoff');
+  // Malen: Pinsel und zwei Blätter zum Trocknen
+  for (const [i, x] of [-70.6, -69.4].entries()) {
+    flat(x, C, 73.3, 0.8, 0.6, 0xfffaf0);
+    n.ball(0.17, x - 0.1, C + 0.03, 73.3, RAINBOW[i * 3 + 1]!, { sy: 0.05 }, 10);
+    n.ball(0.1, x + 0.16, C + 0.03, 73.4, RAINBOW[i + 3]!, { sy: 0.05 }, 8);
+  }
+  // Lager: Holzwolle
+  for (let i = 0; i < 16; i++) n.torus(0.1, 0.012, r(-91.6, -88.8), D + 0.03, r(72.6, 74.2), 0xe8cf86, { rx: HALF + r(-0.4, 0.4), ry: r(0, 3) });
+  // Lesezimmer der Pläne: verworfene Ideen
+  for (let i = 0; i < 8; i++) n.ball(r(0.08, 0.13), r(-83, -80), D + 0.09, r(72.6, 74.2), i % 3 ? CREAM : 0x9ec5ea, { sy: 0.8, rx: i }, 5);
+  // Post: Briefe neben den Säcken
+  for (let i = 0; i < 12; i++) flat(r(-70.6, -66.8), D, r(72.7, 74.3), 0.36, 0.26, [CREAM, 0xf2b8c0, 0xbfe0c8, 0xf6e0a0][i % 4]!);
 }
 
 /* ------------------------------------------------------------------ Außen */

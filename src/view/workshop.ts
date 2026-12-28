@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { TAU, clamp, damp, lerp, smooth } from '../core/math.ts';
 import { pose } from '../core/path.ts';
 import { WORKSHOP } from '../world/layout.ts';
+import { Shade } from '../regions/stadt/werkstatt/schatten.ts';
 import { BELT_LEN, beltAt, type Parcel } from '../sim/parcels.ts';
 import { BELT_H, BOX, FLOOR, LEGS, LIFT, LIFT_TOP, LINE_Z, NIGHT, PODIUM, STUMP, TOP_RUN, legNo, testPose, topPose, type Factory, type StationId, type ToyKind } from '../sim/workshop.ts';
 import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
 import { ELF_SHAPES, putElf } from './workshop-crew.ts';
-import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, type Shape } from './workshop-kit.ts';
+import { Puppets, ROOMS, gear, mat, matFactory, roomLevel, roomOwn, shadeRooms, type Shape } from './workshop-kit.ts';
 import { CHIMNEY, CLOCK, FLY, LIFTWHEEL, MARBLE, MARBLE_Z, RAIL_Y, TANKS, TRAIN, bayPos, buildRooms } from './workshop-rooms.ts';
 import { BOX_W, TALL, TOY_SHAPES, WARE, lookOf, type Look } from './workshop-toys.ts';
 
@@ -186,6 +187,7 @@ export class Workshop {
   private inner = new Puppets({ ...MACHINE, ...TOY_SHAPES, ...ELF_SHAPES }, 1500, false);
   /** Was auf Reisen geht und Schatten wirft: Päckchen in aller Welt, Förderband, Verlader */
   private outer = new Puppets({ latte: MACHINE.latte!, ...pick(TOY_SHAPES, ['paket', 'zeitung', 'band1', 'band2', 'schleife', 'schnur', 'zettel', ...['teddy', 'bahn', 'kreisel', 'haus', 'drachen', 'steine', 'pferd'].map((k) => `${k}:form`)]), ...ELF_SHAPES }, 1100, true);
+  private shade: Shade;
   private blobs: THREE.InstancedMesh;
   private blobN = 0;
   private rollers: { x: number; y: number; z: number; ry: number }[] = [];
@@ -210,6 +212,7 @@ export class Workshop {
     add(r.near.mesh(matFactory, false, false), this.near);
     add(r.outside.mesh(matStatic));
     add(new THREE.Mesh(merge(r.glass), matGlass)).renderOrder = 3;
+    this.shade = new Shade([...r.base.parts, ...r.near.parts], shadeRooms());
     this.group.add(this.near, this.inner.mesh, this.outer.mesh);
     this.inner.mesh.boundingSphere = this.bounds.clone();
     this.inner.mesh.boundingBox = new THREE.Box3(new THREE.Vector3(-122, -6, 55), new THREE.Vector3(-54, 34, 84));
@@ -254,6 +257,7 @@ export class Workshop {
     this.roll += dt * 3.2 * f.running;
     this.belt = (this.belt + w.parcels.beltSpeed * 1.5 * dt) % 0.55;
     this.light(w, dt);
+    this.shade.update(dt);
     this.travel(w, cam);
     if (seen) this.scene(w, dt, far);
     const days = Math.max(0, w.day - f.bowDay), text = `Tage ohne Schleifenunfall: ${days}`;
@@ -267,9 +271,9 @@ export class Workshop {
     ROOMS.forEach((r, i) => {
       let k = { schlaf: lerp(napping ? 0.6 : 1, 0.13, n), kessel: lerp(1, 0.62, n), getriebe: lerp(1, 0.4, n), kakao: lerp(1, 0.38, n), schacht0: lerp(1, 0.4, n), schacht1: lerp(1, 0.4, n) }[r.id] ?? lerp(1, 0.2, n);
       if (watch && watch.floor === r.floor && watch.x > r.x0 && watch.x < r.x1) k = Math.max(k, r.id === 'schlaf' ? 0.22 : 0.5);
-      if (r.id === 'kessel') k *= 1 + 0.05 * Math.sin(w.time * 3.1) + 0.03 * Math.sin(w.time * 5.3);
       roomLevel.value[i] = damp(roomLevel.value[i]!, k, 1.4, dt);
     });
+    roomOwn(w.time);
   }
 
   /* ------------------------------------------------------------ Päckchen */
