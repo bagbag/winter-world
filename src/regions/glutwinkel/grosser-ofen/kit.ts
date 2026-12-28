@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
+import type { Draw, InteriorPlan } from '../../contract.ts';
 import type { Model, V3, WindowSpot } from '../../model.ts';
 
 /** Werkzeug und Farben des Großen Ofens: Drehkörper, Flächen, Rohre, Strichschrift. */
@@ -13,6 +14,18 @@ import type { Model, V3, WindowSpot } from '../../model.ts';
 export type Fired<S> = Model<S> & {
   readonly bright: (state: S) => Readonly<Record<string, number>>;
   readonly lampLevel: (state: S) => readonly (number | null)[];
+  readonly raum?: Raum<S>;
+};
+/** Innenraum eines Bauwerks, gezeichnet in dessen Maßen. Was hier steht, fehlt in `base` und `detail`. */
+export type Raum<S> = {
+  /** Lage bezogen auf das Bauwerk; der Zustand wird je Bild neu gefragt. */
+  readonly plan: (state: () => S) => Omit<InteriorPlan, 'at'>;
+  /** Hülle und Großes, auch von weitem da */
+  readonly fest: Draw;
+  /** Nur von vorn und aus der Nähe */
+  readonly nah: Draw;
+  /** Namen der Teile aus `parts`, die im Raum stehen. Glut gehört nicht dazu: Sie ist die Quelle. */
+  readonly bewegt: readonly string[];
 };
 
 export const C = {
@@ -37,7 +50,7 @@ export const steps = (n: number, a = 0, b = n): number[] => Array.from({ length:
 
 type Tone = number | THREE.Color;
 export type GridOpt = Opt & {
-  /** Farbe je Ecke, weich verlaufend */
+  /** Farbe je Ecke, weich verlaufend. `color` nennt dazu den mittleren Ton, aus dem ein Innenraum sein Streulicht mischt; 0 heißt weiß. */
   shade?: (u: number, v: number) => THREE.Color;
   /** Farbe je Feld, mit harter Kante */
   cell?: (i: number, j: number) => Tone;
@@ -81,10 +94,13 @@ export function grid(g: Geo, us: readonly number[], vs: readonly number[], at: (
     for (let i = 0; i < n.count; i++) { const k = key(i), s = sum.get(k) ?? new THREE.Vector3(); sum.set(k, s.add(new THREE.Vector3().fromBufferAttribute(n, i))); }
     for (let i = 0; i < n.count; i++) { const s = sum.get(key(i))!.clone().normalize(); n.setXYZ(i, s.x, s.y, s.z); }
   }
-  if (o.shade) b.setAttribute('color', new THREE.Float32BufferAttribute(vs.flatMap((v) => us.flatMap((u) => o.shade!(u, v).toArray())), 3));
+  const base = o.cell || (o.shade && !color) ? 0xffffff : color;
+  if (o.shade) {
+    const m = new THREE.Color(base);
+    b.setAttribute('color', new THREE.Float32BufferAttribute(vs.flatMap((v) => us.flatMap((u) => { const c = o.shade!(u, v); return [c.r / m.r, c.g / m.g, c.b / m.b]; })), 3));
+  }
   const f = b.toNonIndexed();
   if (o.cell) f.setAttribute('color', new THREE.Float32BufferAttribute(cells.flatMap((c) => { const q = A.set(c).toArray(); return [...q, ...q, ...q]; }), 3));
-  const base = o.shade || o.cell ? 0xffffff : color;
   g.add(f, 0, 0, 0, 1, 1, 1, base, o);
   if (o.both) {
     const back = f.clone();
@@ -193,7 +209,7 @@ export const loop = (g: Geo, r: number, t: number, x: number, y: number, z: numb
 /** Stecknadel als Pfosten */
 export function pin(g: Geo, x: number, y: number, z: number, h: number, color: number, r = 0.04): void {
   g.cyl(r, r, h, x, y, z, C.stahl, DRY, 5);
-  g.ball(r * 3, x, y + h, z, color, { snow: 0.4 }, 6);
+  g.ball(r * 3, x, y + h, z, color, { snow: 0.4 }, 5);
 }
 /** Eiszapfen, hängt von y herab */
 export const icicle = (g: Geo, x: number, y: number, z: number, l: number): void => void g.cyl(0.05, 0, l, x, y - l, z, 0xcfe3f2, DRY, 5);

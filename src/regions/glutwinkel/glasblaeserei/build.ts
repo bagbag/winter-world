@@ -7,9 +7,9 @@ import type { Draw, Scene, Sight, Site } from '../../contract.ts';
 import { setPose } from '../../model.ts';
 import { before, dusk, facing, place, type Placed as Put } from '../../place.ts';
 import { ALLEE, SCHACHTEL, SECHSERPACK, toTable, type Lage } from '../lage.ts';
-import { glasKlar, glasSilber } from './glas.ts';
+import { glasKlar, glasSilber, glutloch } from './glas.ts';
 import { leiter, schachtel, sechserpack } from './haeuser.ts';
-import { LATERNEN, areal, aussen, innen, kugelallee, zweiteWahl, type Placed } from './index.ts';
+import { GLUTLOCH, LATERNEN, areal, hülle, innen, kugelallee, raumplan, zweiteWahl, type Placed } from './index.ts';
 import type { GlassModel, Stack } from './kit.ts';
 import { stateOf } from './zustand.ts';
 
@@ -44,10 +44,10 @@ function stack<S>(site: Site, s: Stack<S>): { readonly mesh: THREE.Mesh; show(st
 }
 
 type Standing<S> = { readonly lamps: readonly Lamp[]; update(state: S): void };
-/** Setzt ein Bauwerk mit Glas auf den Tisch. `ohneNetz` nennt die Lampen, in denen Feuer brennt. */
-function put<S>(site: Site, far: THREE.Group, near: THREE.Group, { model, at }: Placed<S>, ohneNetz: (i: number) => boolean, sight?: Sight): Standing<S> {
+/** Setzt ein Bauwerk mit Glas auf den Tisch. `ohneNetz` nennt die Lampen, in denen Feuer brennt, `stube` umhüllt, was sich in einem Innenraum bewegt. */
+function put<S>(site: Site, far: THREE.Group, near: THREE.Group, { model, at }: Placed<S>, ohneNetz: (i: number) => boolean, sight?: Sight, stube: (d: Draw) => Draw = (d) => d): Standing<S> {
   const paints = model.stacks.filter((s) => s.skin === 'lack'), silver = model.stacks.filter((s) => s.skin === 'glas');
-  const placed: Put<S> = place(site, { ...model, parts: model.parts.filter((p) => !model.skins[p.name]), lamps: [] }, [at.x, at.y, at.z], at.ry, dusk, sight);
+  const placed: Put<S> = place(site, { ...model, parts: model.parts.filter((p) => !model.skins[p.name]).map((p) => ({ ...p, draw: stube(p.draw) })), lamps: [] }, [at.x, at.y, at.z], at.ry, dusk, sight);
   const frame = facing(at.x, at.y, at.z, at.ry), inNear = new THREE.Group(), inFar = new THREE.Group();
   inNear.applyMatrix4(frame);
   inFar.applyMatrix4(frame);
@@ -55,20 +55,20 @@ function put<S>(site: Site, far: THREE.Group, near: THREE.Group, { model, at }: 
   far.add(inFar);
   const heat = { value: 0 };
   const blown = model.parts.filter((p) => model.skins[p.name]).map((part) => {
-    const hot = model.skins[part.name] === 'heiss', mesh = glass(site, hot ? glasKlar(heat) : glasSilber, part.draw);
+    const hot = model.skins[part.name] === 'heiss', mesh = glass(site, hot ? glasKlar(heat) : glasSilber, stube(part.draw));
     // Durchsichtiges nach dem Festen, das heiße Glas zuletzt
     if (hot) mesh.renderOrder = 2;
     inNear.add(mesh);
     return { part, mesh };
   });
   const stacks = silver.map((s) => {
-    const one = stack(site, s);
+    const one = stack(site, { ...s, each: (g, i) => stube((q) => s.each(q, i))(g) });
     (s.near ? inNear : inFar).add(one.mesh);
     return one;
   });
   // Farbe auf der Kugel: ein Teil je Pinselstrich, das der Kern mitzeichnet
   const strokes = paints.flatMap((s) => Array.from({ length: s.size }, (_, i) => {
-    const o = site.part((g) => s.each(g, i), sight);
+    const o = site.part(stube((g) => s.each(g, i)), sight);
     placed.group.add(o);
     return { o, s, i };
   }));
@@ -97,16 +97,20 @@ export const scene: Scene = {
     // Zum Ring hin steigt der Boden ein wenig: Jede Laterne steht auf ihrer eigenen Höhe.
     const { at } = areal.allee, allee = { at, model: kugelallee((x, z) => heightAt(...toTable(at, x, z)) - at.y) };
     const front: Sight = { seen: before(foot, home.ry) };
-    // Werkstatt und Vorplatz einzeln: Beides zusammen wäre ein zu großes Häppchen, und die Werkstatt sieht man nur von vorn.
-    const shop = put(site, far, near, { ...blaeserei, model: { ...blaeserei.model, detail: () => {} } }, (i) => i !== 2, front);
-    site.near(home.x, home.z, (g) => within(g, home, innen), front);
-    site.near(home.x, home.z, (g) => within(g, home, aussen));
+    const stube = site.interior({ ...raumplan, at: foot, ry: home.ry }), [gx, gz] = toTable(home, GLUTLOCH[0], GLUTLOCH[2]);
+    glutloch.value.set(gx, home.y + GLUTLOCH[1], gz);
+    stube((g) => within(g, home, hülle))(site.g);
+    // Die Werkstatt sieht man nur von vorn, den Vorplatz auch von der Seite.
+    const shop = put(site, far, near, { ...blaeserei, model: { ...blaeserei.model, detail: () => {} } }, (i) => i === 0, front, stube);
+    site.near(home.x, home.z, stube((g) => within(g, home, innen)), front);
+    site.near(home.x, home.z, (g) => within(g, home, blaeserei.model.detail));
     const lanterns = put(site, far, near, allee, () => true), store = put(site, far, near, karton, () => false);
 
     const models: readonly { readonly model: Pick<GlassModel<never>, 'glass'>; readonly at: Lage }[] = [blaeserei, allee];
     far.add(glass(site, glasSilber, (g) => models.forEach((p) => within(g, p.at, p.model.glass))));
     near.add(glass(site, glasSilber, (g) => within(g, home, zweiteWahl)));
-    const clear = glass(site, glasKlar(), (g) => within(g, home, blaeserei.model.clear), false);
+    // Die Linse steht draußen: Außerhalb des Kastens gilt auch umhüllt das Licht der Straße.
+    const clear = glass(site, glasKlar(), stube((g) => within(g, home, blaeserei.model.clear)), false);
     clear.renderOrder = 1;
     near.add(clear);
 

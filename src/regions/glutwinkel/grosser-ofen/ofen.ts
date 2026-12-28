@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { TAU, clamp, lerp, noise2, smooth } from '../../../core/math.ts';
+import { TAU, clamp, lerp, makeRng, noise2, smooth } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { type V3 } from '../../model.ts';
-import { C, DRY, FIRE, arc, bar, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, print, put, spin, star, steps, type Fired, type P2 } from './kit.ts';
+import { C, DRY, FIRE, arc, bar, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, print, put, spin, star, steps, type Fired, type P2, type Raum } from './kit.ts';
 
 /**
  * Rußmanns Großer Ofen: ein umgedrehter Blumentopf auf seinem Untersetzer, darin ein Teelicht, so groß wie ein Haus.
@@ -39,14 +39,14 @@ function sill(a: number, r: (y: number) => number, reach: number): number {
   return FOOT;
 }
 /** Topfwand mit Türausschnitt */
-function shell(g: Geo, rows: readonly P2[], reach: number, r: (y: number) => number, shade: (a: number, y: number) => THREE.Color, o: Opt & { flip?: boolean }): void {
+function shell(g: Geo, rows: readonly P2[], reach: number, r: (y: number) => number, shade: (a: number, y: number) => THREE.Color, o: Opt & { flip?: boolean }, mittel = 0): void {
   const cut = Math.asin((DOOR.half + 0.4) / reach), us = [...steps(12, -cut + 1e-4, cut - 1e-4), ...steps(62, cut + 1e-4, TAU - cut - 1e-4)];
   us.push(TAU - cut + 1e-4);
   const at = (a: number, i: number): V3 => {
     const [q, h] = rows[i]!, low = sill(a > Math.PI ? a - TAU : a, r, reach), y = Math.max(h, low);
     return polar(h < low ? r(y) : q, y, a);
   };
-  grid(g, us, rows.map((_, i) => i), at, 0, { ...o, weld: 0.02, skip: (i, j) => (i === 12 || i === us.length - 2) && rows[j + 1]![1] <= LEDGE + 0.01, shade: (a, i) => shade(a, rows[i]![1]) });
+  grid(g, us, rows.map((_, i) => i), at, mittel, { ...o, weld: 0.02, skip: (i, j) => (i === 12 || i === us.length - 2) && rows[j + 1]![1] <= LEDGE + 0.01, shade: (a, i) => shade(a, rows[i]![1]) });
 }
 /** Setzt eine flache Form auf die schräge Topfwand. */
 function onWall(g: Geo, q: THREE.BufferGeometry, a: number, y: number, off: number, color: number, o: Opt = {}): void {
@@ -63,10 +63,86 @@ const clay = (a: number, y: number): THREE.Color => {
   const soot = Math.max(smooth(15.8, 19.4, y + m * 1.6) * 0.72, smooth(0.42, 0.05, Math.abs(w)) * smooth(8, 9.2, y) * smooth(13, 9.5, y) * 0.8);
   return c.lerp(mix(C.russ, C.russ, 0), soot);
 };
-/** Innenwand: am hellsten auf Höhe der Flamme, nie weiß */
-const ember = (_a: number, y: number): THREE.Color => {
-  const h = Math.exp(-(((y - 7.6) / 5.2) ** 2));
-  return mix(0x4a0e06, 0xff8a34, h * 0.95, 0.4 + 0.6 * h);
+/* ---------------------------------------------------------------- Innen */
+/** Kraft der Glut im Raum, nie ganz aus */
+const glimmen = ({ glut, zeit }: OfenState): number => lerp(0.12, 1, clamp(glut)) * (1 + 0.03 * Math.sin(zeit * 1.7) + 0.02 * Math.sin(zeit * 3.9 + 1));
+/** Schamotte, unten von Asche grau, hinter der Flamme hell gebrannt, darüber Ruß. Licht kommt nur aus den Quellen. */
+const brand = (a: number, y: number): THREE.Color => {
+  const n = noise2(a * 6 + 50, y * 0.8), m = noise2(Math.sin(a) * 7 + 60, Math.cos(a) * 7 + y * 0.35 + 60);
+  const c = mix(0xa8694a, 0xc08a66, n);
+  c.lerp(mix(0x8a7d74, 0x8a7d74, 0), smooth(3.4, FOOT, y + n) * 0.7);
+  return c.lerp(mix(C.russ, C.russ, 0), clamp(smooth(8.5, 15, y + (m - 0.5) * 6) * 0.9 + smooth(0.66, 0.9, m) * 0.35));
+};
+/** Glutnester um den Napf: Winkel zur Tür. Sie halten ihn warm, damit das Wachs nicht friert. */
+const NESTER = [0.62, 2.05, -2.05, -0.72] as const, NEST = 6.9;
+/** Sims an der Wand, auf dem es bäckt */
+const SIMS = 5.3, APFEL = [2.45, 2.66, 2.87, 3.08, 3.29, 3.71, 3.92] as const;
+/** Der Kasten steht auf der Ecke: So liegt eine Ecke in der Tür, und die Wärmebänke bleiben draußen im Abendlicht. */
+const ECK = Math.PI / 4, KANTE = 11.2, eck = (x: number, y: number, z: number): V3 => [(x - z) * Math.SQRT1_2, y, (x + z) * Math.SQRT1_2];
+
+/** Wand, Decke, Boden, Leibung und Napf */
+function fest(g: Geo): void {
+  shell(g, [18.2, 16.5, 14.5, 12.5, 10.5, 9, 7.6, LEDGE, 5, 3.4, FOOT].map((y): P2 => [inner(y), y]), 10.1, inner, brand, { stuff: 'mauer' }, 0x86604a);
+  spin(g, [[2, 18.2], [6.3, 18.2]], C.russ, { seg: 32, stuff: 'putz' });
+  // Leibung der Tür
+  grid(g, steps(14, 0, 1), [8.28, 10.5, 12.66], (u, z) => { const p = arch(DOOR.half - 0.02, FLOOR), i = Math.min(p.length - 1.001, u * (p.length - 1)), k = Math.floor(i), t = i - k; return [lerp(p[k]![0], p[k + 1]![0], t), lerp(p[k]![1], p[k + 1]![1], t), z]; }, 0x86604a, { stuff: 'mauer', flip: true, shade: (u, z) => mix(0xa8694a, C.russ, smooth(0.25, 0, Math.abs(u - 0.5)) * 0.75 + noise2(u * 9, z) * 0.25) });
+  // Boden: gestampfte Asche, zur Mitte hin schwarz gebrannt, zur Tür hin ausgetreten
+  spin(g, [[11.1, FLOOR + 0.03], [8.6, FLOOR + 0.035], [6.6, FLOOR + 0.04], [3.7, FLOOR + 0.05]], 0x5e534d, { seg: 40, soft: true, stuff: 'stein', shade: (a, _y, r) => { const w = a > Math.PI ? a - TAU : a; return mix(0x3a302d, 0x857a74, smooth(4.5, 10, r + noise2(a * 5 + 9, r) * 4 - 2)).lerp(mix(0x9a6248, 0x9a6248, 0), smooth(0.32, 0.12, Math.abs(w)) * 0.7); } });
+  // Teelicht: gewellter Blechnapf, unten angelaufen, oben ein Rand voll Wachs
+  const flute = (w: number) => 1 + Math.cos(w * 33) * 0.012;
+  spin(g, [[4, FLOOR + 0.04], [4.25, FLOOR + 0.3], [4.32, 2.1], [4.4, 3.7]], 0x96918c, { seg: 99, wave: flute, stuff: 'metall', shade: (a, y) => mix(0x5e4a40, 0xc2c4c4, smooth(0.6, 2.6, y + noise2(a * 4 + 20, 3) * 1.2)) });
+  spin(g, [[4.4, 3.7], [4.62, 3.78], [4.62, 3.95], [4.3, 3.98], [4.24, 3.2]], 0xc9cbc9, { seg: 48, soft: true, stuff: 'metall' });
+  // Sims auf der Rückseite, aus Ziegeln vorgekragt
+  arc(g, inner(SIMS) - 0.95, inner(SIMS) + 0.1, SIMS - 0.32, SIMS, 2.2, 4.1, 0x8a5a44, { stuff: 'stein', seg: 18 });
+  for (let i = 0; i < 9; i++) { const a = 2.3 + i * 0.212; g.box(0.34, 0.5, 0.6, ...polar(inner(SIMS) - 0.3, SIMS - 0.8, a) as [number, number, number], 0x7a4a38, { ry: a, stuff: 'stein' }); }
+  einrichtung(g);
+}
+/** Ein Haushalt, nur wärmer */
+function einrichtung(g: Geo): void {
+  const r = makeRng(1893), wachs = { stuff: 'lack' } as const, W = 0xf3dfb4;
+  // Wachsnasen am Napf, unten eine Pfütze, in der ein Löffel steckt. Er steckt seit Jahren.
+  for (const [a, l, b] of [[0.36, 3.1, 0.3], [0.52, 1.5, 0.2], [-0.3, 2.1, 0.24], [-0.95, 2.8, 0.28], [1.3, 1.9, 0.22]] as const) {
+    const top = polar(4.62, 3.9, a), end = polar(4.42, 3.9 - l, a);
+    g.beam(top, end, b * 0.62, W, wachs);
+    g.ball(b, end[0], end[1], end[2], W, { ...wachs, sy: 1.3 }, 8);
+    g.ball(b * 1.1, top[0], top[1] + 0.05, top[2], W, { ...wachs, sy: 0.7 }, 8);
+  }
+  g.ball(1, ...polar(4.7, FLOOR + 0.05, 0.36) as [number, number, number], W, { ...wachs, sy: 0.12, sz: 0.7, ry: 0.36 }, 12);
+  g.beam(polar(4.85, FLOOR + 0.1, 0.4), polar(5.5, FLOOR + 1.5, 0.52), 0.05, C.stahl, { stuff: 'metall' });
+  // Das Streichholz, mit dem er einmal angezündet wurde. Man hebt es auf, falls man es noch einmal braucht.
+  const kopf: V3 = [-1.9, FLOOR + 0.42, 9.0], mitte: V3 = [-1.0, FLOOR + 0.36, 8.7], fuss: V3 = [3.4, FLOOR + 0.24, 7.3];
+  g.beam(fuss, mitte, 0.24, 0xc79a62, { stuff: 'holz' });
+  g.beam(mitte, kopf, 0.2, 0x1d1715);
+  g.ball(0.36, ...kopf, 0x241a18, { sx: 1.25, ry: 0.4 }, 9);
+  // Asche in Verwehungen, Rußmanns Schaufel darin
+  for (let i = 0; i < 9; i++) { const a = [1.2, 1.55, -1.3, -1.6, 2.6, -2.6, 0.95, -1.05, 3.1][i]!; g.ball(r.range(0.8, 1.5), ...polar(r.range(8.6, 9.4), FLOOR - 0.05, a) as [number, number, number], r.pick([0x8f8782, 0x7b726d, 0x9a918b]), { sy: 0.3, sz: 0.65, ry: a, stuff: 'stein' }, 9); }
+  g.beam([5.2, FLOOR + 0.5, 7.4], [6.6, 4.2, 6.9], 0.08, C.holz, { stuff: 'holz' });
+  g.box(0.9, 1.1, 0.07, 5.05, FLOOR - 0.05, 7.45, C.eisen, { rz: -0.35, stuff: 'metall' });
+  // Tiegel mit Sand, aus dem Glas wird: zwei noch trübe, einer fertig
+  for (const [a, k] of [[-0.98, 0], [-1.16, 1], [-1.34, 2]] as const) g.at(...polar(8.3, FLOOR, a) as [number, number, number], 0, () => {
+    spin(g, [[0.4, 0], [0.62, 0.95], [0.66, 1.05], [0.54, 1.05], [0.5, 0.8]], 0xb39a86, { seg: 12, stuff: 'putz' });
+    g.cyl(0.53, 0.5, 0.05, 0, 0.84, 0, [C.sand, 0xd98a3c, 0xffa040][k]!, k ? { glow: k * 0.6 } : {}, 12);
+  });
+  // Bratäpfel auf dem Sims. Zwischen dem fünften und dem sechsten ist eine Lücke, dort liegt ein Stiel.
+  for (const [i, a] of APFEL.entries()) g.at(...polar(inner(SIMS) - 0.5, SIMS, a) as [number, number, number], a, () => {
+    g.ball(0.4, 0, 0.34, 0, i % 3 === 1 ? 0xb8702a : 0xa3341f, { sy: 0.88 }, 9);
+    g.cyl(0.09, 0.15, 0.06, 0, 0.66, 0, W, {}, 7);
+    g.beam([0, 0.66, 0], [0.06, 0.92, 0], 0.03, C.holzDunkel);
+  });
+  g.beam(polar(inner(SIMS) - 0.55, SIMS + 0.04, 3.46), polar(inner(SIMS) - 0.4, SIMS + 0.04, 3.52), 0.03, C.holzDunkel);
+}
+const raum: Raum<OfenState> = {
+  plan: (s) => ({
+    ry: ECK,
+    box: { x0: -KANTE, x1: KANTE, y0: FLOOR, y1: 18.25, z0: -KANTE, z1: KANTE },
+    lights: [
+      // Türöffnung, eine Ecke des Kastens
+      { kind: 'fenster', at: eck(0, 4.6, 12.4), size: [5.8, 7.6], ry: Math.PI - ECK, power: 0.9, on: () => lerp(0.35, 1, clamp(s().tuer)) },
+      { kind: 'ofen', at: eck(0.25, 7.6, 0.05), color: 0xffa860, power: 80, on: () => glimmen(s()) },
+      ...NESTER.map((a) => { const [x, , z] = polar(NEST, 0, a); return { kind: 'ofen', at: eck(x, FLOOR + 0.9, z), color: 0xff7a34, power: 4, on: () => glimmen(s()) } as const; }),
+    ],
+  }),
+  fest, nah: () => {}, bewegt: [],
 };
 
 /** Laufsteg rund um den Topf, Aufgang rechts hinten */
@@ -247,18 +323,12 @@ export const ofen: Fired<OfenState> = {
       name: 'glut', at: [0, 0, 0],
       draw: (g) => {
         g.snow = 0;
-        shell(g, [18.2, 16.5, 14.5, 12.5, 10.5, 9, 7.6, LEDGE, 5, 3.4, FOOT].map((y): P2 => [inner(y), y]), 10.1, inner, ember, { glow: FIRE });
-        spin(g, [[2, 18.2], [6.3, 18.2]], 0xc4501e, { seg: 32, glow: -0.9 });
         // Rand des Abzugslochs: von oben ein warmer Ring
         spin(g, [[1.99, 18.15], [1.99, 19.3]], 0, { seg: 32, flip: true, glow: -1.1, shade: (_a, y) => mix(0xff9a40, 0x9a3416, (y - 18.15) / 1.15) });
-        // Leibung der Tür von innen beschienen
-        grid(g, steps(14, 0, 1), [8.4, 12.66], (u, z) => { const p = arch(DOOR.half - 0.02, FLOOR), i = Math.min(p.length - 1.001, u * (p.length - 1)), k = Math.floor(i), t = i - k; return [lerp(p[k]![0], p[k + 1]![0], t), lerp(p[k]![1], p[k + 1]![1], t), z]; }, 0, { glow: FIRE, flip: true, shade: (_u, z) => mix(0xf07028, 0x5a1c0e, (z - 8.4) / 4.3, 0.75) });
-        // Glühender Boden, zur Mitte hin heller
-        for (const [a, b, k] of [[10.4, 8.2, 0.35], [8.2, 6.2, 0.6], [6.2, 4.1, 0.85]] as const) spin(g, [[a, FLOOR + 0.03], [b, FLOOR + 0.03]], 0xe0642a, { seg: 32, glow: -k });
-        // Teelicht: gewellter Blechnapf, Wachs, flüssiger See
-        const flute = (w: number) => 1 + Math.cos(w * 33) * 0.008;
-        spin(g, [[4, FLOOR + 0.04], [4.25, FLOOR + 0.3], [4.4, 3.7]], 0, { seg: 66, wave: flute, glow: -0.42, shade: (_a, y) => mix(0xb4704a, 0xf2c79a, y / 3.7) });
-        spin(g, [[4.4, 3.7], [4.62, 3.78], [4.62, 3.95], [4.3, 3.98], [4.24, 3.2]], 0xf0c090, { seg: 48, soft: true, glow: -0.7 });
+        // Glutnester auf dem Boden
+        const r = makeRng(77);
+        for (const w of NESTER) for (let k = 0; k < 11; k++) { const q = Math.sqrt(k / 11) * 0.95, u = k * 2.4, [x, , z] = polar(NEST, 0, w); g.ball(r.range(0.17, 0.3), x + Math.cos(u) * q * 1.2, FLOOR + 0.08 + (1 - q) * 0.3, z + Math.sin(u) * q, k % 4 === 3 ? 0x2a1a16 : [0xff7a2a, 0xd8481a, 0xff9a40][k % 3]!, { glow: k % 4 === 3 ? 0 : -0.95, sy: 0.7, ry: k }, 5); }
+        // Wachs, zur Mitte hin flüssig
         spin(g, [[4.26, 3.3], [3.4, 3.38], [3.15, 3.24]], 0xffd9a0, { seg: 40, soft: true, glow: -0.8 });
         spin(g, [[3.15, 3.24], [1.3, 3.24], [0, 3.24]], 0, { seg: 40, soft: true, glow: FIRE, shade: (_a, _y, r) => mix(0xffc268, 0xf08a34, r / 3.15) });
         pipe(g, [[0, 3.2, 0], [0, 3.8, 0], [0.12, 4.3, 0.03], [0.3, 4.6, 0.05]], 0.13, 0x3a1c12, { seg: 6, glow: -0.6, caps: true });
@@ -313,12 +383,13 @@ export const ofen: Fired<OfenState> = {
       klappe: { rx: -0.85 * smooth(0, 1, klappe) },
     };
   },
-  bright: ({ glut, zeit }) => { const b = 1 + 0.03 * Math.sin(zeit * 1.7) + 0.02 * Math.sin(zeit * 3.9 + 1); return { glut: lerp(0.12, 1, clamp(glut)) * b, flamme: lerp(0.55, 1, clamp(glut)) }; },
+  bright: (s) => ({ glut: glimmen(s), flamme: lerp(0.55, 1, clamp(s.glut)) }),
   lamps: [
-    { x: 0, y: 1.2, z: 0, r: 25, color: 0xffa060, power: 1.05 },
+    { x: 0, y: 1.2, z: 0, r: 25, color: 0xffac70, power: 0.75 },
     { x: 0, y: 2, z: 19, r: 13, color: 0xffa566, power: 0.85 },
   ],
   lampLevel: ({ glut, tuer, zeit }) => { const b = lerp(0.12, 1, clamp(glut)) * (1 + 0.03 * Math.sin(zeit * 1.7)); return [b, b * lerp(0.15, 1, clamp(tuer))]; },
+  raum,
   windows: [], signs: [],
   smokes: [[0, 20.6, 0.4]],
 };

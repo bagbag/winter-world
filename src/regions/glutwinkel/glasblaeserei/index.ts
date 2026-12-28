@@ -5,7 +5,7 @@ import type { GlassModel } from './kit.ts';
 import { ALLEE, BLAESEREI, KARTON, type Lage } from '../lage.ts';
 
 export { LATERNEN, kugelallee } from './allee.ts';
-export { REGAL, aussen, innen, zweiteWahl } from './blaeserei.ts';
+export { GLUTLOCH, REGAL, hülle, innen, raumplan, zweiteWahl } from './blaeserei.ts';
 export { MULDEN } from './eierkarton.ts';
 export type { AlleeState } from './allee.ts';
 export type { BlaesereiState } from './blaeserei.ts';

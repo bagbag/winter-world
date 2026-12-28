@@ -4,7 +4,7 @@ import type { Model, Pose, V3 } from '../../model.ts';
 import { busy } from '../dienst.ts';
 import { ASCHE, BALG, KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, toTable, type Lage } from '../lage.ts';
 import { kachelhaus } from './kachelhaus.ts';
-import type { Fired } from './kit.ts';
+import type { Fired, Raum } from './kit.ts';
 import { ofen, type OfenState } from './ofen.ts';
 import { schmiede, type SchmiedeState } from './schmiede.ts';
 import { kamine, rohrbogen, verteiler, waescheWind, warmleitung, type VerteilerState, type WaescheState } from './siedlung.ts';
@@ -31,11 +31,13 @@ export type Placed = {
   readonly bright?: (w: Werk) => Readonly<Record<string, number>>;
   /** Kraft je Eintrag in `model.lamps`. Fehlt sie oder ist sie `null`, folgt die Lampe der Nacht und dem Strom. */
   readonly lampLevel?: (w: Werk) => readonly (number | null)[];
+  readonly raum?: Raum<Werk>;
 };
 const isFired = <S>(m: Model<S>): m is Fired<S> => 'bright' in m;
 const place = <S>(id: string, m: Model<S>, at: V3, ry: number, state: (w: Werk) => S): Placed => ({
   id, model: m, at, ry, pose: (w) => m.pose(state(w)),
   ...(isFired(m) ? { bright: (w: Werk) => m.bright(state(w)), lampLevel: (w: Werk) => m.lampLevel(state(w)) } : {}),
+  ...(isFired(m) && m.raum ? { raum: { ...m.raum, plan: (w: () => Werk) => m.raum!.plan(() => state(w())) } } : {}),
 });
 
 /* ------------------------------------------------ Lage in Tischkoordinaten */

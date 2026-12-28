@@ -1,5 +1,8 @@
-import { makeRng } from '../../../core/math.ts';
+import * as THREE from 'three';
+import { clamp, makeRng, noise2, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
+import { polster } from '../../einrichtung.ts';
+import type { InteriorPlan } from '../../contract.ts';
 import type { Pose } from '../../model.ts';
 import { BLOWN, DISH, PIVOT, blasgang } from './gang.ts';
 import { DRY, F, WARE, bauble, dab, flake, flow, lathe, ring, tube, turned, zone, type GlassModel, type P2, type V3 } from './kit.ts';
@@ -46,67 +49,124 @@ const SHELF: readonly V3[] = ROWS.flatMap(([y, n]) => Array.from({ length: n }, 
 export const REGAL = SHELF.length;
 const TINT = [F.gruen, F.rot, F.gold, F.silber, F.blau, F.gruen, F.violett];
 
+/* ---------------------------------------------------------------- Innen */
+const HOLZ = { snow: 0, stuff: 'holz' } as const, BLECH = { snow: 0, stuff: 'metall' } as const;
+/** Glutloch: von hier leuchtet der Ofen in den Raum und in jedes Glas. */
+export const GLUTLOCH: V3 = [OVEN[0], PIVOT[1], OVEN[2] + 2.35];
+/** Das Feuer trägt den Raum; die Lampe am Malertisch hilft nur beim Punktezählen. */
+export const raumplan: Omit<InteriorPlan, 'at' | 'ry'> = {
+  box: { x0: -5.25, x1: 5.25, y0: FLOOR, y1: CY + 5.24, z0: BACK + 0.34, z1: FRONT },
+  lights: [
+    { kind: 'fenster', at: [0, 3.1, FRONT - 0.02], size: [9.4, 5.8], ry: Math.PI, power: 0.75 },
+    { kind: 'ofen', at: GLUTLOCH, color: 0xffa25c, power: 9 },
+    { kind: 'ofen', at: [0.25, FLOOR + 0.45, -2.75], color: 0xff7a34, power: 0.4 },
+    { kind: 'lampe', at: [DISH[0] + 0.03, FLOOR + 1.7, DISH[2] - 0.14], color: 0xffd6a0, power: 0.75 },
+  ],
+};
+/** Drehkörper mit Farbe je Ecke, bezogen auf den mittleren Ton, mit dem er gezeichnet wird. `ton` bekommt die Lage vor Drehung und Versatz. */
+const bemalt = (q: THREE.BufferGeometry, mittel: number, ton: (x: number, y: number, z: number) => THREE.Color): THREE.BufferGeometry => {
+  const p = q.getAttribute('position'), c = new Float32Array(p.count * 3), m = new THREE.Color(mittel);
+  for (let i = 0; i < p.count; i++) { const t = ton(p.getX(i), p.getY(i), p.getZ(i)); c.set([t.r / m.r, t.g / m.g, t.b / m.b], i * 3); }
+  return q.setAttribute('color', new THREE.BufferAttribute(c, 3));
+};
+const WAND = 0x8a5e44, KORB = 0x7e4a38, A = new THREE.Color(), B = new THREE.Color(), RUSS = new THREE.Color(0x241814);
+/** Gebrannter Ton, in Ringen von der Töpferscheibe; über dem Ofen und unter der Decke verrußt */
+const tonwand = (x: number, y: number, z: number): THREE.Color => {
+  const n = noise2(x * 0.9 + 40, y * 0.9 + z * 0.6 + 40), ring = noise2(z * 3.1 + 60, 2.5), nah = Math.hypot(x - OVEN[0], (z - OVEN[2]) * 0.8);
+  return A.set(0xb27c56).lerp(B.set(0x8a573c), 0.6 * n + 0.4 * ring).lerp(RUSS, clamp(smooth(3.4, 0.4, nah) * smooth(1.8, 4.6, y + n) * 0.8 + smooth(3.6, 7, y + n * 1.6) * 0.6));
+};
+/** Innenhaut, Boden, Ofenkörper und was man besetzt */
+export function hülle(g: Geo): void {
+  const rng = makeRng(6200), [ox, , oz] = OVEN;
+  const haut = (p: readonly P2[], seg = 30) => {
+    // Im Drehkörper ist y die Tiefe des Topfs und z zeigt nach unten.
+    const q = bemalt(lathe(p, seg, HALF), WAND, (x, y, z) => tonwand(x, CY - z, y));
+    g.add(q, 0, CY, 0, 1, 1, 1, WAND, { rx: Math.PI / 2, stuff: 'putz' });
+    q.dispose();
+  };
+  haut(Array.from({ length: 9 }, (_, i): P2 => { const z = FRONT + ((BACK + 0.35 - FRONT) * i) / 8; return [inner(i === 8 ? BACK : z), z]; }));
+  haut([3.97, 2.7, 1.4, 0].map((r): P2 => [r, BACK + 0.35]));
+  g.box(7.3, 1.4, 0.13, 0, 0.1, BACK + 0.28, 0x8a573c, { stuff: 'putz' });
+  // Mörtelbett: Durch die Fugen fiele sonst der Blick auf die Glut der Straße
+  for (let k = 0; k < 8; k++) { const z = -3.6 + k * 0.92; g.box(2 * inner(z) - 0.7, 0.024, 0.92, 0, FLOOR - 0.012, z, 0x3a2820, { stuff: 'stein' }); }
+  // Bodenplatten, vor dem Glutloch blank getreten und rußig
+  for (let i = 0; i < 12; i++) for (let k = 0; k < 8; k++) {
+    const x = -4.85 + i * 0.88 + (k % 2) * 0.22, z = -3.6 + k * 0.92, d = Math.hypot(x - ox, z - 1.4);
+    if (Math.abs(x) > inner(z) - 0.62) continue;
+    g.box(0.84, 0.03, 0.88, x, FLOOR - 0.005 + rng() * 0.01, z, rng.pick(d < 1.5 ? [0x5c3d30, 0x6b4636] : [0x8c5640, 0x7d4c38, 0x9a6448]), { stuff: 'stein' });
+  }
+  // Ofen: Bienenkorb aus Ziegeln, über dem Glutloch schwarz
+  const korb = bemalt(lathe([[1.72, FLOOR], [1.76, 0.7], [1.76, 1.15], [1.7, 1.6], [1.62, 1.95], [1.44, 2.32], [1.2, 2.65], [0.62, 3.05], [0.5, 3.2]], 24), KORB, (x, y, z) => {
+    const n = noise2(Math.atan2(x, z) * 3 + 20, y * 2);
+    return A.set(0x9c5a42).lerp(B.set(0x7a4432), n).lerp(RUSS, clamp(smooth(0.9, 0.2, Math.abs(x)) * smooth(1.4, 2.1, y) * smooth(3.4, 2.2, y) * (z > 0 ? 0.85 : 0) + smooth(2.4, 3.2, y) * 0.5));
+  });
+  g.add(korb, ox, 0, oz, 1, 1, 1, KORB, { stuff: 'mauer' });
+  korb.dispose();
+  g.cyl(0.36, 0.42, 2.6, ox, 3.1, oz, F.eisen, { stuff: 'metall' }, 12);
+  // Schornstein, soweit er innen zu sehen ist: links schneidet ihn die Wölbung früher ab
+  g.cyl(0.73, 0.73, 0.3, ox, 4.5, oz, F.ziegel, { stuff: 'mauer' }, 14);
+  for (const [von, bis, hoch] of [[-0.6, -0.3, 0.4], [-0.3, 2.8, 0.62]] as const) {
+    const rest = new THREE.CylinderGeometry(0.73, 0.73, hoch, 8, 1, true, von, bis - von).toNonIndexed();
+    g.add(rest, ox, 4.79 + hoch / 2, oz, 1, 1, 1, F.ziegel, { stuff: 'mauer' });
+    rest.dispose();
+  }
+  // Hocker mit Kissen: Hier sitzt, wer malt
+  g.at(DISH[0], FLOOR, DISH[2], 0, () => {
+    g.cyl(0.26, 0.22, 0.42, 0.25, 0, 1.12, F.holz, { stuff: 'holz' }, 10);
+    g.cyl(0.3, 0.3, 0.1, 0.25, 0.42, 1.12, WARE.band, { stuff: 'stoff' }, 12);
+  });
+}
 /** Werkstatt im Topf, nur durch die offene Front zu sehen */
 export function innen(g: Geo): void {
-  const rng = makeRng(6200), [ox, , oz] = OVEN;
+  const [ox, , oz] = OVEN;
   // Aufhängung der Randkugeln, Haken in der Tonwand
   [-4.35, -3.5, -2.55, -1.5, 1.5, 2.6, 3.5, 4.35].forEach((x, i) => {
     const r = [0.27, 0.2, 0.3, 0.22][(i * 3) % 4]!, l = [0.62, 0.95, 0.5, 0.8][(i * 3) % 4]!, y = vault(x, 3.35);
     g.beam([x, y + 0.05, 3.35], [x, y - l + r * 1.3, 3.35], 0.012, F.kreme, DRY);
     g.ball(0.045, x, y - 0.03, 3.35, F.messing, DRY, 6);
   });
-  // Bodenplatten
-  for (let i = 0; i < 12; i++) for (let k = 0; k < 8; k++) {
-    const x = -4.85 + i * 0.88 + (k % 2) * 0.22, z = -3.6 + k * 0.92;
-    if (Math.abs(x) > inner(z) - 0.62) continue;
-    g.box(0.82, 0.03, 0.86, x, FLOOR - 0.005 + rng() * 0.01, z, [0xa86a4a, 0x9a5c40, 0xb67854][Math.floor(rng() * 3)]!, DRY);
-  }
-  // Ofen: Fugen, Bänder, Glutloch, Aschentür
-  for (const [y, r] of [[0.62, 1.755], [1.0, 1.77], [1.42, 1.73], [1.84, 1.655], [2.28, 1.45]] as const) g.cyl(r, r + 0.008, 0.035, ox, y, oz, F.fuge, DRY, 20);
-  for (let k = 0; k < 4; k++) for (let i = 0; i < 13; i++) {
-    const a = ((i + (k % 2) / 2) / 13) * Math.PI * 2, r = [1.74, 1.755, 1.745, 1.68][k]!;
-    if (Math.cos(a) > 0.86) continue;
-    g.box(0.03, 0.37, 0.03, ox + Math.sin(a) * r, [0.24, 0.65, 1.03, 1.45][k]!, oz + Math.cos(a) * r, F.fuge, { ry: a, rx: k === 3 ? -0.18 : 0, snow: 0 });
-  }
+  // Glutloch, Aschentür
   const mz = oz + 1.72, my = PIVOT[1];
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    g.box(0.3, 0.26, 0.42, ox + Math.cos(a) * 0.68, my + Math.sin(a) * 0.68 - 0.13, mz + 0.02, i % 2 ? F.ziegel : 0xc2714a, { rz: a, snow: 0 });
+    g.box(0.3, 0.26, 0.42, ox + Math.cos(a) * 0.68, my + Math.sin(a) * 0.68 - 0.13, mz + 0.02, i % 2 ? 0x8a4c38 : 0x6e3c2e, { rz: a, stuff: 'stein' });
   }
-  g.cyl(0.57, 0.57, 0.14, ox, my - 0.07, mz + 0.1, 0xff6a1c, { rx: Math.PI / 2, snow: 0, glow: -2.1 }, 18);
-  g.cyl(0.36, 0.36, 0.14, ox - 0.03, my - 0.12, mz + 0.115, 0xffb045, { rx: Math.PI / 2, snow: 0, glow: -2.8 }, 14);
-  g.box(0.74, 0.36, 0.12, ox, 0.24, mz + 0.06, F.eisen, DRY);
+  // Hinten dunkelrot, nach unten zur Glut hin gelb; davor liegt das Glas im Hafen
+  for (const [r, y, z, c, k] of [[0.57, 0, 0.1, 0xb8300c, -0.6], [0.45, -0.07, 0.115, 0xff5a18, -0.8], [0.3, -0.16, 0.13, 0xff9a3a, -1.1]] as const) g.cyl(r, r, 0.14, ox, my + y - 0.07, mz + z, c, { rx: Math.PI / 2, glow: k }, 16);
+  turned(g, [[0.12, 0], [0.2, 0.05], [0.24, 0.2], [0.21, 0.2], [0, 0.17]], ox + 0.02, my - 0.42, mz + 0.24, 0x5a2a1c, { stuff: 'stein' }, 10);
+  for (let i = 0; i < 9; i++) g.ball(0.07, ox - 0.36 + i * 0.09, my - 0.46 + Math.abs(i - 4) * 0.035, mz + 0.22, i % 3 === 1 ? 0x2a1612 : 0xff7a2a, { glow: i % 3 === 1 ? 0 : -1.3, ry: i }, 5);
+  g.box(0.74, 0.36, 0.12, ox, 0.24, mz + 0.06, F.eisen, BLECH);
   for (let i = 0; i < 4; i++) g.box(0.1, 0.2, 0.03, ox - 0.24 + i * 0.16, 0.32, mz + 0.125, 0xff5a1a, { snow: 0, glow: -1.8 });
   // Offene Ofentür am Scharnier, Thermometer
   g.cyl(0.6, 0.6, 0.07, ox - 1.28, my - 0.035, mz + 0.36, F.eisen, { rx: Math.PI / 2, ry: -0.75, snow: 0 }, 16);
   g.beam([ox - 1.45, my - 0.1, mz + 0.3], [ox - 1.02, my - 0.1, mz + 0.72], 0.03, F.messing, DRY);
   g.box(0.16, 0.7, 0.04, ox + 1.12, 1.5, oz + 1.18, F.kreme, { ry: 0.75, snow: 0 });
-  g.box(0.05, 0.5, 0.05, ox + 1.14, 1.58, oz + 1.2, WARE.band, { ry: 0.75, snow: 0, glow: -0.4 });
+  g.box(0.05, 0.5, 0.05, ox + 1.14, 1.58, oz + 1.2, WARE.band, { ry: 0.75, snow: 0 });
   // Manschetten am Rohr und am Schornstein
   for (const y of [3.4, 4.3]) g.cyl(0.45, 0.45, 0.12, ox, y, oz, F.messing, DRY, 12);
   // Pfeifenständer mit Reservepfeifen und nassem Eimer
   g.at(-4.55, FLOOR, 1.35, 0.35, () => {
-    g.box(1.1, 0.12, 0.5, 0, 0, 0, F.holzDunkel, DRY);
-    for (const s of [-0.5, 0.5]) g.box(0.1, 1.5, 0.1, s, 0.1, 0, F.holzDunkel, DRY);
-    for (const y of [0.7, 1.4]) g.box(1.1, 0.09, 0.14, 0, y, 0, F.holz, DRY);
+    g.box(1.1, 0.12, 0.5, 0, 0, 0, F.holzDunkel, HOLZ);
+    for (const s of [-0.5, 0.5]) g.box(0.1, 1.5, 0.1, s, 0.1, 0, F.holzDunkel, HOLZ);
+    for (const y of [0.7, 1.4]) g.box(1.1, 0.09, 0.14, 0, y, 0, F.holz, HOLZ);
     for (let i = 0; i < 4; i++) {
       const x = -0.33 + i * 0.22;
-      g.beam([x, 0.12, 0.22], [x, 2.05 - (i % 2) * 0.2, 0.04], 0.026, F.stahl, DRY);
-      g.beam([x, 1.62 - (i % 2) * 0.2, 0.077], [x, 2.07 - (i % 2) * 0.2, 0.04], 0.04, F.holzHell, DRY);
+      g.beam([x, 0.12, 0.22], [x, 2.05 - (i % 2) * 0.2, 0.04], 0.026, F.stahl, BLECH);
+      g.beam([x, 1.62 - (i % 2) * 0.2, 0.077], [x, 2.07 - (i % 2) * 0.2, 0.04], 0.04, F.holzHell, HOLZ);
       g.ball(0.055, x, 0.14, 0.22, [0xff7a2a, F.gruen, F.gruen, F.silber][i]!, { snow: 0, glow: i ? 0 : -1.2 }, 7);
     }
   });
-  turned(g, [[0.24, 0], [0.32, 0.45], [0.29, 0.45], [0.28, 0.36], [0, 0.36]], -3.95, FLOOR, 3.05, F.stahl, DRY, 12);
+  turned(g, [[0.24, 0], [0.32, 0.45], [0.29, 0.45], [0.28, 0.36], [0, 0.36]], -3.95, FLOOR, 3.05, F.stahl, BLECH, 12);
   // Gabel für die Pfeife, Holzform mit Mulde, Marmorplatte zum Rollen
-  g.box(0.5, 0.1, 0.4, -1.15, FLOOR, PIVOT[2], F.eisen, DRY);
-  g.beam([-1.15, FLOOR, PIVOT[2]], [-1.15, 1.0, PIVOT[2]], 0.04, F.eisen, DRY);
+  g.box(0.5, 0.1, 0.4, -1.15, FLOOR, PIVOT[2], F.eisen, BLECH);
+  g.beam([-1.15, FLOOR, PIVOT[2]], [-1.15, 1.0, PIVOT[2]], 0.04, F.eisen, BLECH);
   for (const s of [-1, 1]) g.beam([-1.15, 0.98, PIVOT[2]], [-1.15, 1.22, PIVOT[2] + s * 0.14], 0.035, F.messing, DRY);
   turned(g, [[0.62, 0], [0.66, 0.36], [0.56, 0.4], [0.42, 0.24], [0, 0.16]], FORM[0], FORM[1], FORM[2], F.holz, DRY, 18);
   for (const y of [0.08, 0.26]) turned(g, [[0.655, y], [0.665, y + 0.05]], FORM[0], FORM[1], FORM[2], F.messing, DRY, 18);
-  g.box(1.15, 0.6, 0.6, -0.55, FLOOR, 0.35, F.eisen, DRY);
-  g.box(1.3, 0.1, 0.72, -0.55, FLOOR + 0.6, 0.35, 0xd9d4cc, DRY);
-  g.beam([-0.9, 0.93, 0.3], [-0.35, 0.93, 0.5], 0.025, F.stahl, DRY);
-  g.beam([-0.9, 0.93, 0.44], [-0.35, 0.93, 0.36], 0.025, F.stahl, DRY);
+  g.box(1.15, 0.6, 0.6, -0.55, FLOOR, 0.35, F.eisen, BLECH);
+  g.box(1.3, 0.1, 0.72, -0.55, FLOOR + 0.6, 0.35, 0xb9b2a8, { stuff: 'stein' });
+  g.beam([-0.9, 0.93, 0.3], [-0.35, 0.93, 0.5], 0.025, F.stahl, BLECH);
+  g.beam([-0.9, 0.93, 0.44], [-0.35, 0.93, 0.36], 0.025, F.stahl, BLECH);
   g.ball(0.035, -0.62, 0.94, 0.4, F.messing, DRY, 6);
 
   // Perles Kakao, neben tausend Grad der einzige lauwarme Gegenstand
@@ -116,79 +176,101 @@ export function innen(g: Geo): void {
   // Regal
   for (const [y, n] of ROWS) {
     const w = n * 0.68 + 0.12;
-    g.box(w, 0.07, 0.62, -0.69 + w / 2, y - 0.03, -3.55, F.holz, DRY);
-    g.box(w, 0.1, 0.04, -0.69 + w / 2, y - 0.02, -3.22, F.holzHell, DRY);
-    for (let i = 0; i < n; i++) ring(g, 0.15, -0.35 + i * 0.68, y + 0.07, -3.5, F.kork, { rx: Math.PI / 2, snow: 0 });
+    g.box(w, 0.07, 0.62, -0.69 + w / 2, y - 0.03, -3.55, F.holz, HOLZ);
+    g.box(w, 0.1, 0.04, -0.69 + w / 2, y - 0.02, -3.22, F.holzHell, HOLZ);
+    for (let i = 0; i < n; i++) g.cyl(0.13, 0.15, 0.05, -0.35 + i * 0.68, y + 0.04, -3.5, F.kork, DRY, 7);
   }
-  for (const x of [-0.69, 1.35, 2.62]) g.box(0.09, x > 2 ? 3.4 : 4.4, 0.5, x, FLOOR, -3.62, F.holzDunkel, DRY);
+  for (const x of [-0.69, 1.35, 2.62]) g.box(0.09, x > 2 ? 3.4 : 4.4, 0.5, x, FLOOR, -3.62, F.holzDunkel, HOLZ);
   // Kühlofen unterm Regal: Glas mag es langsam
-  g.box(1.5, 0.68, 0.62, 0.25, FLOOR, -3.42, F.eisen, DRY);
+  g.box(1.5, 0.68, 0.62, 0.25, FLOOR, -3.42, F.eisen, BLECH);
   for (let i = 0; i < 2; i++) {
     g.box(0.6, 0.44, 0.05, -0.08 + i * 0.68, FLOOR + 0.12, -3.1, 0x4a5058, DRY);
     g.box(0.36, 0.1, 0.05, -0.08 + i * 0.68, FLOOR + 0.34, -3.07, 0xff7a34, { snow: 0, glow: -0.9 });
     g.ball(0.04, 0.12 + i * 0.68, FLOOR + 0.22, -3.05, F.messing, DRY, 6);
   }
   // Leiter ans Regal
-  for (const s of [-0.2, 0.2]) g.beam([3.35 + s, FLOOR, -2.55], [3.05 + s, 3.7, -3.3], 0.035, F.holzHell, DRY);
-  for (let i = 1; i < 9; i++) g.beam([3.12 - i * 0.032, FLOOR + i * 0.4, -2.55 - i * 0.086], [3.58 - i * 0.032, FLOOR + i * 0.4, -2.55 - i * 0.086], 0.025, F.holz, DRY);
+  for (const s of [-0.2, 0.2]) g.beam([3.35 + s, FLOOR, -2.55], [3.05 + s, 3.7, -3.3], 0.035, F.holzHell, HOLZ);
+  for (let i = 1; i < 9; i++) g.beam([3.12 - i * 0.032, FLOOR + i * 0.4, -2.55 - i * 0.086], [3.58 - i * 0.032, FLOOR + i * 0.4, -2.55 - i * 0.086], 0.025, F.holz, HOLZ);
 
   // Versilbern: Wanne, Flaschen, Wiege, Trockenbrett
   g.at(BENCH[0], FLOOR, BENCH[2], 0, () => {
-    g.box(2.5, 0.1, 0.95, 0, 0.66, 0, F.holz, DRY);
-    for (const x of [-1.1, 1.1]) for (const z of [-0.36, 0.36]) g.box(0.12, 0.66, 0.12, x, 0, z, F.holzDunkel, DRY);
-    g.box(2.2, 0.06, 0.8, 0, 0.2, 0, F.holzDunkel, DRY);
+    g.box(2.5, 0.1, 0.95, 0, 0.66, 0, F.holz, HOLZ);
+    for (const x of [-1.1, 1.1]) for (const z of [-0.36, 0.36]) g.box(0.12, 0.66, 0.12, x, 0, z, F.holzDunkel, HOLZ);
+    g.box(2.2, 0.06, 0.8, 0, 0.2, 0, F.holzDunkel, HOLZ);
     for (const s of [-1, 1]) {
       g.box(0.08, 0.75, 0.1, -0.62 + s * 0.56, 0.74, 0.02, F.messing, DRY);
       g.box(0.3, 0.05, 0.3, -0.62 + s * 0.56, 0.75, 0.02, F.messing, DRY);
     }
     turned(g, [[0.4, 0], [0.47, 0.2], [0.42, 0.2], [0.38, 0.12], [0, 0.12]], 0.42, 0.76, 0.02, F.kreme, DRY, 16);
-    g.cyl(0.39, 0.39, 0.02, 0.42, 0.89, 0.02, 0xf2f6f8, { snow: 0, glow: -0.12 }, 16);
+    g.cyl(0.39, 0.39, 0.02, 0.42, 0.89, 0.02, 0xf2f6f8, { snow: 0 }, 16);
     [[1.0, 0.2, F.blau], [1.05, -0.2, 0x6b3f22], [0.85, -0.3, F.gruen]].forEach(([x, z, c]) => {
       turned(g, [[0.11, 0], [0.12, 0.26], [0.045, 0.36], [0.045, 0.46]], x!, 0.76, z!, c!, DRY, 10);
       g.cyl(0.05, 0.04, 0.07, x!, 1.21, z!, F.kork, DRY, 7);
       g.box(0.14, 0.12, 0.01, x!, 0.85, z! + 0.12, F.kreme, DRY);
     });
     // Handtuch
-    g.box(0.4, 0.42, 0.03, 0.55, 0.3, 0.49, F.kreme, DRY);
+    g.box(0.4, 0.42, 0.03, 0.55, 0.3, 0.49, F.kreme, { stuff: 'stoff' });
     g.box(0.41, 0.05, 0.05, 0.55, 0.36, 0.49, WARE.band, DRY);
-    for (let i = 0; i < 4; i++) g.cyl(0.018, 0.018, 0.22, -0.8 + i * 0.5, 0.24, -0.1, F.stahl, DRY, 5);
+    for (let i = 0; i < 4; i++) g.cyl(0.018, 0.018, 0.22, -0.8 + i * 0.5, 0.24, -0.1, F.stahl, BLECH, 5);
   });
 
   // Malertisch: Farbtöpfe, Pinselglas, Lampe, Musterkarte
   g.at(DISH[0], FLOOR, DISH[2], 0, () => {
-    g.cyl(0.95, 0.95, 0.09, 0, 0.6, 0, F.holzHell, DRY, 20);
-    g.cyl(0.12, 0.16, 0.6, 0, 0, 0, F.holzDunkel, DRY, 9);
-    g.cyl(0.5, 0.55, 0.07, 0, 0, 0, F.holzDunkel, DRY, 14);
+    g.cyl(0.95, 0.95, 0.09, 0, 0.6, 0, F.holzHell, HOLZ, 20);
+    g.cyl(0.12, 0.16, 0.6, 0, 0, 0, F.holzDunkel, HOLZ, 9);
+    g.cyl(0.5, 0.55, 0.07, 0, 0, 0, F.holzDunkel, HOLZ, 14);
     [F.rot, WARE.holz, WARE.papier, F.kreme, WARE.salz].forEach((c, i) => {
       const a = 2.5 + i * 0.52, x = Math.cos(a) * 0.72, z = Math.sin(a) * 0.72;
-      g.cyl(0.09, 0.08, 0.15, x, 0.69, z, F.stahl, DRY, 10);
+      g.cyl(0.09, 0.08, 0.15, x, 0.69, z, F.stahl, BLECH, 10);
       g.cyl(0.08, 0.08, 0.02, x, 0.835, z, c, DRY, 10);
       g.box(0.03, 0.09, 0.02, x + 0.04, 0.74, z + 0.085, c, DRY);
     });
     g.cyl(0.11, 0.09, 0.2, 0.66, 0.69, 0.25, F.kreme, DRY, 10);
     for (let i = 0; i < 5; i++) {
       const a = i * 1.3, t: V3 = [0.66 + Math.cos(a) * 0.12, 1.12 + (i % 2) * 0.07, 0.25 + Math.sin(a) * 0.12];
-      g.beam([0.66 + Math.cos(a) * 0.04, 0.72, 0.25 + Math.sin(a) * 0.04], t, 0.013, F.holz, DRY);
+      g.beam([0.66 + Math.cos(a) * 0.04, 0.72, 0.25 + Math.sin(a) * 0.04], t, 0.013, F.holz, HOLZ);
       g.ball(0.028, t[0], t[1] + 0.02, t[2], TINT[i]!, { snow: 0, sy: 1.7 }, 6);
     }
     tube(g, [[0.3, 0.69, -0.7], [0.32, 1.5, -0.75], [0.2, 1.95, -0.5], [0.05, 2.0, -0.2]], 0.025, F.messing, DRY, 12, 6);
     turned(g, [[0.24, -0.16], [0.1, 0.02], [0.04, 0.06]], 0.03, 1.98, -0.14, F.gruen, DRY, 12);
     g.ball(0.085, 0.03, 1.82, -0.14, 0xffd9a0, { snow: 0, glow: 2.4 }, 8);
-    // Hocker mit Kissen
-    g.cyl(0.26, 0.22, 0.42, 0.25, 0, 1.12, F.holz, DRY, 10);
-    g.cyl(0.3, 0.3, 0.1, 0.25, 0.42, 1.12, WARE.band, DRY, 12);
   });
   // Die Hundertste: Vitrine für das beste Stück, Kissen und Sockel
   g.at(1.75, FLOOR, 3.05, 0, () => {
-    g.box(0.5, 0.66, 0.5, 0, 0, 0, F.holzDunkel, DRY);
+    g.box(0.5, 0.66, 0.5, 0, 0, 0, F.holzDunkel, HOLZ);
     g.box(0.6, 0.07, 0.6, 0, 0.66, 0, F.messing, DRY);
     g.ball(0.26, 0, 0.77, 0, WARE.band, { snow: 0, sy: 0.35 }, 12);
-    flake(g, 0.2, 0, 1.17, 0, 0xffffff, { snow: 0, glow: -0.35 });
+    flake(g, 0.2, 0, 1.17, 0, 0xffffff, DRY);
   });
-
+  unordnung(g);
 }
+/** Spuren eines Arbeitstags bei tausend Grad */
+function unordnung(g: Geo): void {
+  const r = makeRng(99), [ox] = OVEN;
+  // Schiefertafel mit Perles Strichliste: neunundneunzig. Den nächsten Strich macht sie nie.
+  g.at(3.86, 1.72, -1.7, -0.9, () => {
+    g.box(1.0, 1.2, 0.06, 0, 0, 0, F.holzDunkel, HOLZ);
+    g.box(0.88, 1.08, 0.02, 0, 0.06, 0.03, 0x20262a, { stuff: 'stein' });
+    for (let i = 0; i < 20; i++) {
+      const x = -0.33 + (i % 4) * 0.215, y = 0.95 - Math.floor(i / 4) * 0.2;
+      for (let k = 0; k < 4; k++) g.box(0.012, 0.13, 0.006, x + k * 0.034 - 0.05, y - 0.02, 0.05, F.kreme, { rz: r.range(-0.1, 0.1) });
+      if (i < 19) g.box(0.17, 0.012, 0.006, x, y + 0.04, 0.052, F.kreme, { rz: 0.5 });
+    }
+  }, 0.82);
+  // Scheite neben dem Ofen, Asche vor der Tür, ein Hitzehandschuh, der schon bessere Tage hatte
+  for (const [x, y, z, a] of [[-4.55, 0.13, -0.2, 0.2], [-4.6, 0.13, 0.12, 0.05], [-4.56, 0.37, -0.04, 0.35]] as const) g.beam([x - 0.4, FLOOR + y, z], [x + 0.35, FLOOR + y, z + a], 0.12, y > 0.2 ? 0x7a5434 : 0x694428, HOLZ);
+  g.ball(0.5, ox + 0.12, FLOOR, 0.62, 0x7d746e, { sy: 0.14, sz: 0.6, stuff: 'stein' }, 8);
+  for (let i = 0; i < 5; i++) g.ball(0.025, ox + r.range(-0.25, 0.4), FLOOR + 0.06, 0.62 + r.range(-0.12, 0.2), 0xff6a20, { glow: 1.6 }, 4);
+  polster(g, 0.2, 0.09, 0.32, -0.95, FLOOR + 0.7, 0.18, 0x8a5a3a, { ry: 0.7 });
+  polster(g, 0.08, 0.08, 0.16, -0.83, FLOOR + 0.7, 0.04, 0x3a2620, { ry: 1.5 });
+  // Zusammengekehrte Scherben, der Besen wartet auf den, der ihn weggestellt hat
+  for (let i = 0; i < 12; i++) g.cyl(0.02, 0.06 + r() * 0.05, 0.03, 0.95 + r.range(-0.28, 0.28), FLOOR + 0.03 + r() * 0.05, -2.2 + r.range(-0.2, 0.2), TINT[i % 7]!, { rx: r.range(-0.7, 0.7), rz: r.range(-0.7, 0.7) }, 3);
+  g.beam([1.45, FLOOR + 0.2, -2.35], [1.62, FLOOR + 1.75, -3.12], 0.026, F.holzHell, HOLZ);
+  g.cone(0.2, 0.36, 1.43, FLOOR, -2.3, WARE.holz, { sz: 0.5, rx: -0.25, stuff: 'latten' }, 8);
+}
+
 /** Vorplatz, Rückseite und Lichterbogen */
-export function aussen(g: Geo): void {
+function aussen(g: Geo): void {
   const rng = makeRng(6200);
   // Scherbenpflaster: Ton mit ein paar bunten Splittern
   const laid: [number, number][] = [];
@@ -254,19 +336,15 @@ export const blaeserei: GlassModel<BlaesereiState> = {
   name: 'Glasbläserei Perle',
   area: { x0: -7.6, x1: 7.7, z0: -5.1, z1: 7.9, top: 11.3 },
   base: (g) => {
-    // Topf: Wand, Boden, Wulst, Lippe, Innenseite
+    // Topf: Wand, Boden, Wulst, Lippe. Innenseite, Platten und Ofen zeichnet `hülle`.
     shell(g, [[outer(BACK), BACK], [outer(LIP), LIP]], F.ton);
     shell(g, [[0, BACK], [outer(BACK), BACK]], F.ton);
     const R = outer(FRONT) + 0.32;
     shell(g, [[outer(LIP) - 0.05, LIP], [R - 0.08, LIP]], F.tonHell);
     shell(g, [[R - 0.08, LIP], [R, LIP + 0.1], [R, FRONT - 0.12], [R - 0.1, FRONT]], F.tonHell);
-    shell(g, [[R - 0.1, FRONT], [inner(FRONT), FRONT]], F.tonHell, { glow: -0.05 });
-    // Innen ist es nie ganz dunkel, der Ofen brennt immer.
-    shell(g, [[inner(FRONT), FRONT], [inner(BACK), BACK + 0.35]], F.tonInnen, { snow: 0, glow: -0.1 });
-    shell(g, [[inner(BACK), BACK + 0.35], [0, BACK + 0.35]], F.tonInnen, { snow: 0, glow: -0.16 });
+    shell(g, [[R - 0.1, FRONT], [inner(FRONT), FRONT]], F.tonHell);
     // Unter der Mitte schließt die Rückwand gerade ab.
     g.box(8.24, 1.6, 0.2, 0, -0.1, BACK + 0.105, F.ton);
-    g.box(7.3, 1.4, 0.13, 0, 0.1, BACK + 0.28, F.tonInnen, { snow: 0, glow: -0.16 });
     // Kremfarbene Streifen am Wulst
     for (const z of [LIP + 0.22, FRONT - 0.42]) shell(g, [[R + 0.012, z], [R + 0.012, z + 0.14]], F.kreme);
     // Boden und Keilsteine, damit der Topf nicht wegrollt
@@ -277,12 +355,10 @@ export const blaeserei: GlassModel<BlaesereiState> = {
     }
     // Vorplatz: Halbkreis aus Scherbenpflaster
     g.cyl(5.7, 5.8, 0.24, 0, -0.12, 2.1, 0x8b6a58, { snow: 0.35 }, 30);
-    // Ofen: Bienenkorb aus Ziegeln, Rauchrohr bis durchs Dach
+    // Schornstein über dem Dach
     const [ox, , oz] = OVEN;
-    turned(g, [[1.72, FLOOR], [1.76, 1.15], [1.62, 1.95], [1.2, 2.65], [0.62, 3.05], [0.5, 3.2]], ox, 0, oz, F.ziegel, { snow: 0, glow: -0.03 }, 20);
-    g.cyl(0.36, 0.42, 2.6, ox, 3.1, oz, F.eisen, DRY, 12);
     const top = CY + Math.sqrt(outer(oz) ** 2 - ox * ox);
-    g.cyl(0.62, 0.72, 2.3, ox, top - 0.75, oz, F.ziegel, { snow: 0.3 }, 12);
+    g.cyl(0.62, 0.7, 2.15, ox, top - 0.6, oz, F.ziegel, { snow: 0.3 }, 12);
     g.cyl(0.78, 0.78, 0.2, ox, top + 1.5, oz, F.fuge, {}, 12);
     turned(g, [[0.5, 0], [0.38, 0.75], [0.5, 0.75], [0.5, 0.95]], ox, top + 1.7, oz, F.ton, { snow: 0.2 }, 12);
     // Sockel der Christbaumspitze
@@ -302,10 +378,7 @@ export const blaeserei: GlassModel<BlaesereiState> = {
       bauble(g, r, x, vault(x, 3.35) - l, 3.35, [F.rot, F.gold, F.gruen, F.silber, F.blau][(i * 2) % 5]!, DRY, 14);
     });
   },
-  detail: (g) => {
-    innen(g);
-    aussen(g);
-  },
+  detail: aussen,
   clear: (g) => {
     // Hundertste Kugel, Linse, gerade geblasene Rohlinge auf dem Trockenbrett
     g.ball(0.36, 1.75, FLOOR + 1.17, 3.05, 0xd6efe2, DRY, 18);
@@ -323,7 +396,7 @@ export const blaeserei: GlassModel<BlaesereiState> = {
       },
     },
     { name: 'kugel', at: [PIVOT[0], PIVOT[1], PIVOT[2]], draw: (g) => void g.ball(1, 0, 0, 0, 0xc4ead6, DRY, 28) },
-    { name: 'flocke', at: [PIVOT[0], PIVOT[1], PIVOT[2]], draw: (g) => flake(g, 0.55, 0, 0, 0, 0xffffff, { snow: 0, glow: -0.35 }) },
+    { name: 'flocke', at: [PIVOT[0], PIVOT[1], PIVOT[2]], draw: (g) => flake(g, 0.55, 0, 0, 0, 0xffffff, DRY) },
     // Halb versilbert: unten schon Spiegel, oben noch Glasgrün
     {
       name: 'wiege', at: CRADLE,
@@ -361,7 +434,7 @@ export const blaeserei: GlassModel<BlaesereiState> = {
     };
   },
   stacks: [
-    { name: 'regal', skin: 'glas', near: true, size: REGAL, count: (s) => s.regal, each: (g, i) => bauble(g, 0.23 + ((i * 7) % 5) * 0.018, SHELF[i]![0], SHELF[i]![1] + ((i * 7) % 5) * 0.018 - 0.04, SHELF[i]![2], TINT[(i * 3 + Math.floor(i / 6)) % TINT.length]!, DRY, 14) },
+    { name: 'regal', skin: 'glas', near: true, size: REGAL, count: (s) => s.regal, each: (g, i) => bauble(g, 0.23 + ((i * 7) % 5) * 0.018, SHELF[i]![0], SHELF[i]![1] + ((i * 7) % 5) * 0.018 - 0.04, SHELF[i]![2], TINT[(i * 3 + Math.floor(i / 6)) % TINT.length]!, DRY, 11) },
     {
       // Ein Ring nach dem anderen
       name: 'bemalung', skin: 'lack', near: true, size: 6, count: (s) => Math.floor(Math.min(1, Math.max(0, s.pinsel)) * 6 + 1e-6),
@@ -375,10 +448,9 @@ export const blaeserei: GlassModel<BlaesereiState> = {
     },
   ],
   lamps: [
-    { x: OVEN[0], y: 1.2, z: OVEN[2] + 3.4, r: 5.6, color: 0xff9450, power: 0.72 },
-    { x: 1.6, y: 2, z: -1.4, r: 5.6, color: 0xffd2a0, power: 0.9 },
-    { x: DISH[0], y: 2, z: DISH[2], r: 3.4, color: 0xffdcb0, power: 0.45 },
-    { x: 0, y: 1.5, z: 5.4, r: 6, color: 0xffa868, power: 0.6 },
+    // Schein auf den Vorplatz. Den Raum beleuchtet sein eigenes Licht, durch den Ton dringt nichts.
+    { x: -1.3, y: 1.5, z: 5.7, r: 6, color: 0xff9450, power: 0.85 },
+    { x: DISH[0] - 0.4, y: 2, z: 5.6, r: 4, color: 0xffdcb0, power: 0.3 },
   ],
   windows: [],
   signs: [

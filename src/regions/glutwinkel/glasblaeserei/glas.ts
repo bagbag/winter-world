@@ -12,10 +12,15 @@ import { PARLOR_WINDOW as F } from '../../../view/parlor.ts';
 /** Mitte des Zimmerfensters und seine halbe Größe */
 export const zimmerfenster = { mitte: { value: new THREE.Vector3(F.x, F.y, F.z) }, halb: { value: new THREE.Vector2(F.w, F.h) } };
 
+/** Glutloch der Bläserei in Tischkoordinaten. Es spiegelt sich in allem Glas, das dort im Raum steht. */
+export const glutloch = { value: new THREE.Vector3() };
+
 const RAUM = /* glsl */ `
-uniform vec3 uFenster; uniform vec2 uFensterHalb;
+uniform vec3 uFenster, uGlut; uniform vec2 uFensterHalb;
 vec3 glasRaum(vec3 p, vec3 r, float aussen){
-  vec3 nah = lightAt(p.xz);
+  // Im Raum zählt nur der Ofen: Die Lichtkarte kennt bloß Lampen der Straße.
+  vec3 zurGlut = uGlut - p; float weg2 = dot(zurGlut, zurGlut);
+  vec3 schein = vec3(1.0,0.40,0.12) * 2.2 / (weg2 + 3.0), nah = mix(lightAt(p.xz), schein, roomIn);
   float weich = fwidth(r.y) + 0.015, fein = 1.0 - smoothstep(0.10, 0.35, length(fwidth(r)));
   vec3 himmel = mix(vec3(0.016,0.024,0.055), mix(vec3(0.74,0.82,0.94), vec3(0.24,0.40,0.70), smoothstep(0.0,0.85,r.y)), uDay);
   himmel += nah * 0.30 * exp(-max(r.y,0.0)*3.5) + vec3(0.05,0.40,0.26) * uAurora * max(r.y,0.0);
@@ -37,10 +42,13 @@ vec3 glasRaum(vec3 p, vec3 r, float aussen){
   // Boden: wo der Blick auftrifft, liegt das Licht der Lampen
   float h = clamp(p.y - groundAt(p.xz), 0.3, 12.0);
   vec2 hin = p.xz + r.xz * min(h / max(-r.y, 0.03), 26.0);
-  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.62*uDay*mix(0.35,1.0,aussen) + 1.15*lightAt(hin));
+  vec3 boden = mix(vec3(0.22,0.11,0.07), vec3(0.70,0.77,0.88), aussen) * (vec3(0.018,0.025,0.05) + 0.62*uDay*mix(0.35,1.0,aussen) + 1.15*mix(lightAt(hin), vec3(1.0,0.40,0.12) * 2.6 / (dot(hin-uGlut.xz, hin-uGlut.xz) + 1.6), roomIn));
   // Genau darunter liegt der eigene Schatten.
   boden *= mix(0.38, 1.0, smoothstep(0.0, 0.55, 1.0 + r.y));
   vec3 c = mix(oben, boden, smoothstep(0.0, mix(0.22, weich, aussen), -r.y));
+  // Das Glutloch selbst, ein kleiner heller Kreis mit rotem Hof
+  float naehe = dot(r, zurGlut * inversesqrt(weg2 + 1e-3)), kreis = 1.0 - 0.16/(weg2 + 0.4);
+  c += roomIn * (vec3(2.6,1.25,0.40) * smoothstep(kreis - weich*0.25, kreis + 0.012, naehe) + vec3(0.55,0.13,0.02) * pow(max(naehe, 0.0), 14.0));
   // Das Fenster, durch das der Winter ins Bastelzimmer schaut
   vec2 q = (p.xy + r.xy * ((uFenster.z - p.z) / min(r.z, -0.02)) - uFenster.xy) / uFensterHalb;
   vec2 a = abs(q);
@@ -56,7 +64,7 @@ function mitWerten(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnifo
   const vorher = m.onBeforeCompile;
   m.onBeforeCompile = (s, gl) => {
     vorher.call(m, s, gl);
-    Object.assign(s.uniforms, { uFenster: zimmerfenster.mitte, uFensterHalb: zimmerfenster.halb }, u);
+    Object.assign(s.uniforms, { uFenster: zimmerfenster.mitte, uFensterHalb: zimmerfenster.halb, uGlut: glutloch }, u);
   };
   return m;
 }
