@@ -3,8 +3,8 @@ import { C, DRY, WARE, WOLLE, ball, band, button, cut, hank, knit, lamp, model, 
 import { COLS, WIDE } from './schal.ts';
 
 /* ---------------------------------------------------------- Bank am Deich */
-/** Sitzfläche 0,5 hoch, Blick nach +z. Mutter Masche sitzt bei x = −0,35, der Schal beginnt vor ihren Knien. */
-export const LAP: V3 = [-0.35, 0.72, 0.5];
+/** Sitzfläche 0,5 hoch, Blick nach +z. Mutter Masche sitzt bei x = −0,35, der Schal beginnt auf ihren Knien und lässt die Hände frei. */
+export const LAP: V3 = [-0.35, 0.62, 0.46];
 export const bank = model({
   name: 'bank', area: { x0: -2.5, x1: 2.4, z0: -0.7, z1: 1.2, top: 2.9 },
   base: (g) => {

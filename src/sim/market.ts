@@ -1,5 +1,6 @@
 import { TAU, approach, clamp, makeRng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
+import { HOUR } from './visit.ts';
 import { MARKET, doorNode, houseOf, marketLane, poi, stalls, walk, type House } from '../world/layout.ts';
 import type { Hold, People, Person } from './people.ts';
 import { DAY_SECONDS, type World } from './world.ts';
@@ -382,8 +383,10 @@ export class Market {
     const door: XZ[] = [[s.x + 1.9, s.z - f * 0.55], [work.x, work.z]];
     const tidy = ['rührt im Kessel', 'röstet Mandeln', 'stellt Kerzen nach Größe auf', 'wendet Würste', 'zieht jedes Spielzeug einmal auf', 'schreibt Namen auf Herzen', 'probiert die eigenen Mützen', 'faltet einen Stern'][i]!;
     let shovel = 0;
+    // Zur Öffnungszeit steht er an der Bude, nicht erst vor der eigenen Haustür.
+    const early = P.distance(doorNode[p.home!.id]!, poi['hinter' + i]!) / p.pace / HOUR;
     for (;;) {
-      yield* P.until(open, close);
+      yield* P.until(open - early, close);
       if (here) {
         yield* P.appear(p, poi['hinter' + i]!, [work.x, work.z], [s.x, s.z + f * 9]);
         b.stock = Math.max(b.stock, 8);
@@ -393,6 +396,7 @@ export class Market {
         p.note = 'ist auf dem Weg zur Bude';
         yield* P.walkTo(p, poi['hinter' + i]!);
         yield* P.line(p, door, 1.2);
+        yield* P.until(open, close);
       }
       p.goal = f > 0 ? 0 : Math.PI;
       p.note = 'klappt den Laden auf';

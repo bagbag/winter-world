@@ -232,6 +232,22 @@ const stargazer = (kid: boolean): PlanStep[] => [
 const shift = (steps: readonly PlanStep[], by: number): PlanStep[] =>
   steps.map((s) => ('visit' in s && (s.visit === SCHOOL || s.visit === SNOW || s.visit === CHURCH) ? s : { ...s, hour: s.hour + by }));
 
+/** Tagesausflug in den Hafen: Ein Weg dauert vier bis sechs Stunden, mittags ist man dort. */
+const HARBOUR: readonly PlanStep[] = [
+  home(6.4, 'schmiert ein Brot für unterwegs'), { hour: 7.4, text: 'macht einen Ausflug zum Hafen', visit: ['essen'], around: 'harzmeer/hafen' },
+  home(13.8, 'hat Seeluft in der Mütze'), bed(21.8),
+];
+/** So viele gehen, und zwar die mit dem kürzesten Weg. */
+const GUESTS = 2;
+/** Erst aufrufen, wenn alle Regionen leben. Ohne den Hafen bleibt jeder Plan, wie er ist. */
+export function dayTrips(P: People, townsfolk: readonly Person[]): void {
+  const at = P.visits.rooms.get('harzmeer/hafen:theke')?.nodes[0];
+  if (at === undefined) return;
+  const hours = (p: Person): number => P.distance(doorNode[p.home!.id]!, at) / p.pace;
+  const free = townsfolk.filter((p) => !child(p) && !p.day!.steps.some((s) => 'visit' in s && s.visit === 'stadt/sternwarte:begleitung') && hours(p) < Infinity);
+  for (const p of free.sort((a, b) => hours(a) - hours(b)).slice(0, GUESTS)) p.day = { ...p.day!, steps: HARBOUR };
+}
+
 /* ------------------------------------------------------ Eigene Abläufe */
 
 export type Cast = Record<'tour' | 'builders' | 'lanterns' | 'skaters' | 'townsfolk' | 'village', Person[]>;
@@ -268,7 +284,11 @@ export function settle(P: People, cast: Cast): void {
   function* travel(p: Person, a: Acting): Script {
     const hall: XZ = [-12, 41.7], deck: XZ = [-12, 45.3], start = w.time, note = p.note;
     const trains = w.rail.trains.filter((t) => t.kind !== 'güter'), train = () => trains.find((t) => t.state === 'hält' && t.stop === 'bahnhof' && t.timer > 1 && t.timer < 12);
-    const soon = () => a.over(p) || w.time - start > 150 || trains.some((t) => t.stop !== 'bahnhof' && w.rail.eta(t) < 11);
+    const near = (sec: number) => trains.some((t) => t.stop !== 'bahnhof' && w.rail.eta(t) < sec);
+    // Aus dem Wartesaal bis ans Ende des Bahnsteigs braucht man gut zwanzig Sekunden.
+    const soon = () => a.over(p) || w.time - start > 150 || near(24);
+    // Wer den Zug schon fast hört, fährt noch mit, auch wenn eigentlich etwas anderes dran wäre.
+    const enough = () => w.time - start > 260 || ((w.time - start > 200 || a.over(p)) && !near(45));
     const during = (sec: number) => {
       const till = w.time + sec;
       return () => w.time > till || a.over(p);
@@ -282,7 +302,7 @@ export function settle(P: People, cast: Cast): void {
       const s = seat.stand!;
       try {
         yield* P.line(p, [deck, ...(s.via ?? []), s.at], p.pace);
-        yield* P.stay(p, () => !!train() || w.time - start > 200 || a.over(p), s.face, bench ? 'sitz' : 'steh');
+        yield* P.stay(p, () => !!train() || enough(), s.face, bench ? 'sitz' : 'steh');
         const t = train();
         if (t) {
           yield* P.line(p, [[s.at[0], 46.3]], 1.5);

@@ -10,7 +10,8 @@ import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
 import { astronomer } from './summit.ts';
-import { settle } from './town.ts';
+import { dayTrips, settle } from './town.ts';
+import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
 import type { World } from './world.ts';
@@ -111,6 +112,7 @@ export class People {
   readonly visits: Visits;
   readonly cableway = new Cableway(this);
   readonly meetings = new Meetings(this);
+  readonly travel = new Travel(this);
   readonly wild = new Wild(this);
   readonly loaders: Loaders;
   snowballs: Snowball[] = [];
@@ -189,6 +191,8 @@ export class People {
     this.loaders = new Loaders(this);
     // Zuletzt, damit die Leute der Stadt ihre Nummern behalten
     for (const l of Object.values(lives)) addLife(this, plans[l.key], l);
+    dayTrips(this, this.strollers);
+    this.travel.settle();
   }
   /** Gibt jemandem einen Tagesplan. */
   settle(p: Person, steps: readonly PlanStep[], call: Call | null = null): void {
@@ -540,9 +544,22 @@ export class People {
     for (let i = p.id; i < p.id + 9; i++) {
       const a = i * 2.39996, k = r * (0.55 + (i % 3) * 0.25);
       to = [n.x + Math.cos(a) * k, n.z + Math.sin(a) * k * 0.45];
-      if (!this.list.some((q) => q !== p && q.visible && q.pose !== 'geh' && Math.hypot(q.x - to[0], q.z - to[1]) < 0.4)) break;
+      if (!this.list.some((q) => q !== p && q.visible && (q.pose !== 'geh' ? Math.hypot(q.x - to[0], q.z - to[1]) : this.heading(q, to)) < 0.4)) break;
     }
-    yield* this.line(p, [to], p.pace);
+    // Wer zugleich ankommt, sucht sich einen anderen Platz.
+    this.aside.set(p, to);
+    try {
+      yield* this.line(p, [to], p.pace);
+    } finally {
+      this.aside.delete(p);
+    }
+  }
+
+  private readonly aside = new Map<Person, XZ>();
+  /** Abstand des Platzes, auf den `q` gerade zugeht, von `to` */
+  private heading(q: Person, to: XZ): number {
+    const at = this.aside.get(q);
+    return at ? Math.hypot(at[0] - to[0], at[1] - to[1]) : Infinity;
   }
 
   private *baker(p: Person): Script {
@@ -579,7 +596,7 @@ export class People {
     const dist = this.distance(door, poi.gleis1!);
     let tried = this.misses;
     for (;;) {
-      p.note = this.misses ? `hat ${this.misses} Züge verpasst` : 'packt in aller Ruhe';
+      p.note = this.misses > 1 ? `hat ${this.misses} Züge verpasst` : this.misses ? 'hat einen Zug verpasst' : 'packt in aller Ruhe';
       const seen = this.events.ankunft ?? -1;
       while ((this.events.ankunft ?? -1) === seen || !this.between(6, 22)) yield;
       const train = this.w.rail.trains.find((t) => t.state === 'hält' && t.stop === 'bahnhof' && t.timer < 1);

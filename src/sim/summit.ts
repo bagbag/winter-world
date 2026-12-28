@@ -71,6 +71,13 @@ export function summit(P: People): Offer[] {
   }
   const east = (p: XZ): Perch => perch(DOORWAY, p, [p[0] + 5, p[1]]);
   const lean = (p: Person, a: Acting, s: Stand | null): Script => terrace(P, p, (s as Perch).spot, () => P.stay(p, () => a.over(p), s!.face, 'schau'));
+  /** Oft ist die Begleitung zuerst oben. Gezählt wird erst, wenn jemand zum Zählen da ist. */
+  const chaperon = (p: Person, a: Acting, s: Stand | null): Script => terrace(P, p, (s as Perch).spot, function* () {
+    while (!a.over(p)) {
+      p.note = P.visits.at('stadt/sternwarte:kinderrohr').length ? 'zählt die Kinder. Es sind noch alle da' : 'hält den Kindern das kleine Fernrohr frei';
+      yield* P.stay(p, 2, s!.face, 'schau');
+    }
+  });
   return [
     { id: 'stadt/seilbahn-piste:kanzel', kind: 'schauen', node: 'gipfelbahn', stay: [25, 50], hours: [8, 19], notes: ['sieht die ganze Welt. Sie hat einen Rand', 'schreibt sich ins Gipfelbuch'],
       room: [perch(FOOT, [3.3, 0.12], onPulpit([3.36, 4])), perch(FOOT, [2.75, 0.45], onPulpit([2.6, 4]))],
@@ -84,7 +91,7 @@ export function summit(P: People): Offer[] {
       room: [at(3.35, 1.85), at(3.05, 1.05), at(3.8, 0.8), at(4.55, 0.75)].map((p) => perch(DOORWAY, p, at(p[0] - HILL[0], 9))) },
     { id: 'stadt/sternwarte:terrasse', kind: 'schauen', node: 'sternwarte', stay: [45, 80], hours: [9, 19.4], notes: ['lehnt an der Brüstung und schaut übers Harzmeer', 'sucht den Himmel nach dem Großen Auge ab'],
       room: [at(5.05, -0.6), at(5.05, 0.2)].map(east), script: lean },
-    { id: 'stadt/sternwarte:begleitung', kind: 'helfen', node: 'sternwarte', stay: [900, 900], hours: [12, 19.4], notes: ['zählt die Kinder. Es sind noch alle da'], appeal: () => 0, room: [east(at(5.05, 1.4))], script: lean },
+    { id: 'stadt/sternwarte:begleitung', kind: 'helfen', node: 'sternwarte', stay: [900, 900], hours: [12, 19.4], notes: ['zählt die Kinder. Es sind noch alle da'], appeal: () => 0, room: [east(at(5.05, 1.4))], script: chaperon },
   ];
 }
 

@@ -341,8 +341,8 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       break;
     case 'strick':
       sit(o, c);
-      hand(o, false, 0.05, 0.59 + wave(t, 7) * 0.012, 0.23 + wave(t, 7, 1) * 0.01, 1, 0.2);
-      hand(o, true, 0.05, 0.59 - wave(t, 7) * 0.012, 0.23 - wave(t, 7, 1) * 0.01, 1, 0.2);
+      hand(o, false, 0.06, 0.65 + wave(t, 7) * 0.014, 0.25 + wave(t, 7, 1) * 0.01, 1, 0.2);
+      hand(o, true, 0.06, 0.65 - wave(t, 7) * 0.014, 0.25 - wave(t, 7, 1) * 0.01, 1, 0.2);
       set(o, { nod: 0.26 + wave(t, 0.4) * 0.12, turn: wave(t, 0.3) * 0.15 });
       break;
     case 'speist': {

@@ -15,7 +15,7 @@ export type Attempt = Generator<void, boolean, void>;
 export type OfferKind = 'essen' | 'kaufen' | 'schauen' | 'spielen' | 'sitzen' | 'feiern' | 'helfen';
 /** „stadt/see:bank“: Region, Areal, Angebot */
 export type OfferId = `${string}/${string}:${string}`;
-/** Wer zusammenlebt. Jeder Kreis würfelt für sich, begegnet nur sich selbst und sucht sich nur daheim etwas aus. So ändert eine neue Region nichts an den Leuten der anderen. */
+/** Wer zusammenlebt. Jeder Kreis würfelt für sich, begegnet nur sich selbst und sucht sich nur daheim etwas aus, außer der Tagesplan nennt mit `around` ein fremdes Areal. So ändert eine neue Region nichts an den Leuten der anderen. */
 export type Circle = { readonly region: RegionKey; /** Aussehen und Aufbruch */ readonly self: Rng; readonly visit: Rng; readonly meet: Rng };
 /** Name eines Wegpunktes in `poi` */
 export type NodeName = string;

@@ -191,9 +191,12 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     g.ball(0.028, 0, 0.798, 0.655, 0xffd08a, { glow: -1.8 }, 8);
   }),
   strickzeug: C((g) => {
-    for (const s of [-1, 1]) g.beam([s * 0.09, 0.63, 0.22], [-s * 0.06, 0.6, 0.29], 0.0055, WOOD);
-    g.box(0.13, 0.16, 0.018, 0, 0.45, 0.27, 0xc8352b, { rx: -0.25 });
-    for (let i = 0; i < 4; i++) g.box(0.132, 0.012, 0.02, 0, 0.47 + i * 0.036, 0.275 - i * 0.008, 0xf4ead6, { rx: -0.25 });
+    for (const s of [-1, 1]) {
+      g.beam([s * 0.15, 0.74, 0.24], [-s * 0.07, 0.65, 0.31], 0.008, WOOD);
+      g.ball(0.016, s * 0.15, 0.74, 0.24, WOOD);
+    }
+    g.box(0.15, 0.17, 0.018, 0, 0.56, 0.3, 0xc8352b, { rx: -0.25 });
+    for (let i = 0; i < 4; i++) g.box(0.152, 0.012, 0.02, 0, 0.51 + i * 0.036, 0.315 - i * 0.009, 0xf4ead6, { rx: -0.25 });
   }),
   papierflieger: R((g) => {
     for (const s of [-1, 1]) g.add(new THREE.BufferGeometry().setFromPoints([[0, 0.03, 0.16], [s * 0.075, 0.045, -0.1], [0, 0.03, -0.1], [0, 0.03, -0.1], [s * 0.075, 0.045, -0.1], [0, 0.03, 0.16]].map(([x, y, z]) => new THREE.Vector3(x, y, z))).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], 3)), 0, 0, 0.02, 1, 1, 1, PAPER);

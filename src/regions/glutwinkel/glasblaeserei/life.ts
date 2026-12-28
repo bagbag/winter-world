@@ -132,6 +132,8 @@ export const life: Life = {
     { id: `${ID}:spiegeln`, kind: 'spielen', node: 'guckkugel', room: [{ at: allee(-0.62, 11.8), face: allee(-0.1, 13.2), lift: 0.24 }, { at: allee(0.62, 11.8), face: allee(0.1, 13.2), lift: 0.12 }], stay: [14, 26], pose: 'wink', notes: ['winkt in die Kugel. Es winkt jemand zurück', 'prüft, ob die Nase wirklich so groß ist'] },
     { id: `${ID}:packen`, kind: 'helfen', node: 'laufbrett', room: [{ at: karton(-2, 3.68), face: karton(-2, 0) }], stay: DIENST, appeal: niemand, notes: ['zieht die Handschuhe zurecht'], script: packen },
     { id: `${ID}:ei`, kind: 'schauen', node: 'laufbrett', room: [{ at: karton(3.9, 3.68), face: karton(4.375, 0) }], stay: [16, 24], notes: ['steht einen Augenblick still vor der zwölften Mulde', 'sagt dem Ei gute Nacht'] },
+    { id: `${ID}:frühling`, kind: 'schauen', node: 'glocke', room: ([[265.9, -114.6], [267.3, -114.2], [268.9, -114.2], [270.3, -114.6]] as const).map((at) => ({ at, face: [268, -121.5] })), stay: [30, 80], notes: ['steckt die Nase zwischen die Streben. Drinnen ist April', 'zählt Blüten und verzählt sich gern'] },
+    { id: `${ID}:haltebank`, kind: 'sitzen', node: 'halt', room: ([292.1, 293.1] as const).map((x) => ({ at: [x, -142.4], face: [x, -139], via: [[287.2, -141.7], [x, -141.7]], lift: 0.19 })), stay: [25, 60], notes: ['wartet auf den Zug, ohne mitfahren zu wollen', 'sieht nach, ob die Schienen noch da sind'] },
     { id: `${ID}:hausbank`, kind: 'sitzen', node: 'lagerhof', room: [{ at: haus(1.3, 1.75), face: haus(1.3, 9), via: [haus(1.3, 2.4)], lift: 0.2 }], stay: DIENST, hold: 'becher', notes: ['sitzt vor der Tür und lauscht, ob drüben etwas klirrt', 'trinkt Tee und sieht dem Zug nach, sobald einer kommt'] },
   ],
 };

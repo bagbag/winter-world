@@ -298,8 +298,11 @@ export const stuben: Model<HausState> = {
       // Agathes Decke ist die Zeitung von gestern.
       name: 'schlaf', at: [LIEGE[0], LIEGE[1], -1.75],
       draw: (g) => {
-        g.ball(0.3, 0, 0.02, 0.1, C.druckHell, { sx: 1.05, sy: 0.85, sz: 1.75, snow: 0 }, 12);
-        for (let i = 0; i < 5; i++) g.box(0.34 - (i % 2) * 0.08, 0.012, 0.03, 0, 0.262 - Math.abs(i - 2) * 0.012, -0.08 + i * 0.09, C.satz, DRY);
+        // Drei Bahnen: oben über den Mantel, an den Seiten hinunter. Die Stiefel schauen heraus.
+        g.box(0.36, 0.012, 0.52, 0, 0.435, 0.08, C.druckHell, DRY);
+        for (const q of [-1, 1]) g.box(0.36, 0.012, 0.52, q * 0.285, 0.289, 0.08, C.druckHell, { ...DRY, rz: -q * 0.95 });
+        g.box(0.3, 0.004, 0.05, 0, 0.443, -0.12, C.satz, DRY);
+        for (let k = 0; k < 6; k++) for (const q of [-1, 1]) g.box(0.13 - (k % 3) * 0.02, 0.004, 0.014, q * 0.08, 0.443, -0.05 + k * 0.05, C.satz, DRY);
       },
     },
   ],
