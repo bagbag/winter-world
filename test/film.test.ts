@@ -47,6 +47,8 @@ test('Film: Jede Einstellung einer Region kommt vor, endet, bleibt in ihrer Gege
         // Der Kragenknopf steht an der Grenze und ragt in die Stadt.
         assert.ok(look.x > b.x0 - 8 && look.x < b.x1 + 8 && look.z > b.z0 - 8 && look.z < b.z1 + 8, `${it.s.id} blickt aus der Gegend`);
       }
+      // Von vorn: Seltenes soll nicht verstreichen, während die übrigen der Reihe nach dran sind.
+      break;
     }
   }
   assert.deepEqual([...open].map(({ s }) => s.id), [], 'in vier Tagen nie zu sehen');
