@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { OnScreen, PlaceId, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
+import { holzBei } from '../sim/streichholz.ts';
 import { HALF_X, HALF_Z, TOWN_Z, floorAt, heightAt, houses, type House } from '../world/layout.ts';
 import { SEA } from '../world/table/shapes.ts';
 import { plans } from '../regions/all-plans.ts';
+import { KOPF, hölzer } from '../world/wald.ts';
 import type { Shown } from '../shown.ts';
 import type { CameraRig } from './camera/rig.ts';
 import { bodyKey } from './camera/subjects.ts';
@@ -125,8 +127,10 @@ export class Picker {
     // Ohne Bild unter dem Finger, und wo er knapp neben einer Krone den Himmel trifft, sucht der Blick selbst nach einem Baum.
     const tree = Number.isFinite(depth ?? Infinity) ? null : this.tree(px, py, coarse);
     if (tree) return { target: 'baum', at: tree };
-    const owner = at && this.owner(at);
+    // Ein Streichholz ist dünner als ein Finger: Wer es knapp verfehlt und dahinter nichts mit Namen trifft, meint es trotzdem.
+    const holz = near ? this.holz(px, py, depth) : null, owner = holz?.genau ? null : at && this.owner(at);
     if (owner) return owner;
+    if (holz && (holz.genau || holz.daneben < (coarse ? 20 : 8))) return { target: 'baum', at: holz.at };
     // Aus der Ferne sind Orte nur Punkte.
     if (!near) for (const p of this.port.atlas.places) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
     if (hit) return { target: (hit as { ref: Ref }).ref, at: (hit as { at: Spot }).at };
@@ -197,6 +201,21 @@ export class Picker {
     }
     return best && { x: best.x, y: heightAt(best.x, best.z), z: best.z };
   }
+  /** Das Streichholz, dessen Stamm oder Kopf dem Zeiger am nächsten ist. `daneben`: Bildpunkte bis zu seinem Rand */
+  private holz(px: number, py: number, depth: number | null): { at: Spot; genau: boolean; daneben: number } | null {
+    let best: { at: Spot; genau: boolean; daneben: number } | null = null, wert = Infinity;
+    for (const h of hölzer()) {
+      const fuß = this.project(h), oben = this.project({ x: h.x, y: h.y + (KOPF + 0.7) * h.s, z: h.z });
+      if (!fuß.ahead || !oben.ahead || oben.depth > REACH) continue;
+      const dx = oben.x - fuß.x, dy = oben.y - fuß.y, u = Math.min(1, Math.max(0, ((px - fuß.x) * dx + (py - fuß.y) * dy) / (dx * dx + dy * dy || 1)));
+      const weit = fuß.depth + (oben.depth - fuß.depth) * u, maß = Math.hypot(dx, dy) / ((KOPF + 0.7) * h.s);
+      // Steht etwas davor, ist es nicht gemeint.
+      if (depth !== null && depth < weit - 1.6) continue;
+      const daneben = Math.max(0, Math.hypot(px - fuß.x - dx * u, py - fuß.y - dy * u) - (u > 0.86 ? 0.5 : 0.28) * h.s * maß), v = daneben + weit * 0.01;
+      if (v < wert) [wert, best] = [v, { at: { x: h.x, y: h.y, z: h.z }, daneben, genau: daneben < 2 && (depth === null || depth < weit + 1.6) }];
+    }
+    return best;
+  }
   /** Der vorderste Baum unter dem Zeiger, vom Fuß bis zur Spitze. Hinter Häusern und Hügeln gilt er nicht. */
   private tree(px: number, py: number, coarse: boolean): Spot | null {
     const c = this.cam.position, d = this.v.set((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(this.cam).sub(c).normalize(), flat = d.x * d.x + d.z * d.z;
@@ -260,14 +279,15 @@ export class Picker {
       const g = this.rig.pick(innerWidth / 2, innerHeight / 2);
       out.splice(max - 2);
       if (g) out.push({ target: 'boden', label: 'Schneeball werfen' });
-      if (g && this.middleTree()) out.push({ target: 'baum', label: 'Baum schütteln' });
+      const baum = g && this.middleTree();
+      if (baum) out.push({ target: 'baum', label: holzBei(baum) < 0 ? 'Baum schütteln' : 'Streichholz antippen' });
     }
     return out.slice(0, max);
   }
   /** Baum, der der Bildmitte am nächsten steht. Für die Liste und die Tastatur. */
   middleTree(): Spot | null {
     let best: Spot | null = null, d = Math.min(innerWidth, innerHeight) * 0.3;
-    for (const t of this.trees) {
+    for (const t of [...this.trees, ...hölzer()]) {
       const at = { x: t.x, y: this.rig.set.sight.terrain.height(t.x, t.z), z: t.z }, p = this.project(at), r = Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2);
       if (p.ahead && r < d) [d, best] = [r, at];
     }

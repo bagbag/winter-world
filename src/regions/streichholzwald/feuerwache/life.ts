@@ -19,16 +19,16 @@ export const glockenschwung = (w: World): number => {
   const { seit, schwung } = griff(w, 'ding:feuerglocke'), hand = schwung ? Math.sin(seit * 5.2) * 0.62 * Math.min(1, schwung * 3) : 0;
   return hand + Math.sin(w.time * 5.2) * 0.5 * (1 - schwung) * smooth(0, 0.8, w.time - von) * (1 - smooth(0, 2.5, w.time - bis));
 };
-const NAME = 'Brandwart Löschke';
+export const NAME = 'Brandwart Löschke';
 /** Der Eimer hängt genau dann am Haken, wenn ihn niemand trägt. */
 export const eimerFort = (w: World): boolean => w.people.list.some((p) => p.name === NAME && p.hold === 'eimer');
 
 const [X, , Z] = WACHE;
 const am = (x: number, z: number): XZ => [X + x, Z + z];
 const SEIL = am(4.35, 0);
-const GLOCKE: Stand = { at: am(4.09, 0.3), face: SEIL, via: [am(3.9, -0.6)] };
+export const GLOCKE: Stand = { at: am(4.09, 0.3), face: SEIL, via: [am(3.9, -0.6)] };
 /** Vor dem Haken, hinter der roten Kordel. Hin um den Pfosten der Hakenwand */
-const HAKEN: Stand = { at: am(6.5, 2.36), face: am(6.55, 1.4), via: [am(3.85, 2), am(5.55, 2.36)] };
+export const HAKEN: Stand = { at: am(6.5, 2.36), face: am(6.55, 1.4), via: [am(3.85, 2), am(5.55, 2.36)] };
 const ECKE = am(3.8, 3.7), SCHNEE: Stand = { at: am(-1.6, 5), face: am(-1.6, 3.6) };
 const KASTEN: Stand = { at: am(-7.4, 4), face: am(-7.9, 3.2) };
 const wache = region.plots.find((p) => p.id === 'streichholzwald/feuerwache')!.gates['wache']!, hangfuß = region.walk!.nodes['hangfuß']!;

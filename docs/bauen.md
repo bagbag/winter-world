@@ -37,7 +37,7 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **5. Leben.** Angebote und Tagespläne der Stadt stehen in `sim/town.ts`, ihre Figuren in `sim/people.ts`. Eine Bank ohne Angebot bleibt leer.
 
-**Antippen** geht überall von selbst: Was in `blocks` oder `decks` steht oder nah an einem Ort liegt, trägt dessen Namen und bekommt einen Schneeball ab, ein Haus aus `houses` antwortet auf Klopfen (`src/sim/antworten.ts`, `src/view/houses/antwort.ts`). Welche Sache gemeint ist, entscheidet `src/view/picking.ts`.
+**Antippen** geht überall von selbst: Was in `blocks` oder `decks` steht oder nah an einem Ort liegt, trägt dessen Namen und bekommt einen Schneeball ab, ein Haus aus `houses` antwortet auf Klopfen (`src/sim/antworten.ts`, `src/view/houses/antwort.ts`). Welche Sache gemeint ist, entscheidet `src/view/picking.ts`. Die Bäume des Umlands und die Streichhölzer stehen in `src/world/wald.ts`; was mit einem angezündeten geschieht, steht in `src/sim/streichholz.ts`, wer es löscht, in `src/sim/loeschke.ts`.
 
 **Griffe** (was eine eigene Antwort hat), Vorbild `src/regions/stadt/altstadt`:
 

@@ -93,11 +93,25 @@ export function streichholz(g: Geo, level: 0 | 1 | 2, cap = false): void {
       g.box(0.035, 1.1 + (i % 3) * 0.5, 0.02, Math.sin(a) * (w / 2) + Math.cos(a) * u, 0.5 + ((i * 1.7) % 3.6), Math.cos(a) * (w / 2) - Math.sin(a) * u, C.spanDunkel, { snow: 0, ry: a });
     }
   }
-  if (!cap) return;
-  const seg = near ? 8 : 5;
+  if (cap) mütze(g, WARE.papier, near);
+}
+/** Wollmütze auf dem Kopf eines Streichholzes */
+export function mütze(g: Geo, farbe: number, near: boolean): void {
+  const y = STAMM.height - 0.6, seg = near ? 8 : 5;
   g.add(lathe([[0.47, -0.1], [0.51, 0.06], [0.46, 0.22]], seg), 0, y, 0, 1, 1, 1, WARE.mehl, { snow: 0.2 });
-  g.add(lathe([[0.46, 0.2], [0.38, 0.5], [0, 0.78]], seg), 0, y, 0, 1, 1, 1, WARE.papier, { snow: 0.3 });
+  g.add(lathe([[0.46, 0.2], [0.38, 0.5], [0, 0.78]], seg), 0, y, 0, 1, 1, 1, farbe, { snow: 0.3 });
   g.ball(0.17, 0, y + 0.86, 0, WARE.mehl, { snow: 0.4 }, near ? 6 : 4);
+}
+/** Der rote Kopf, eine Spur größer: Legt sich glühend über den echten. */
+export const glut = (g: Geo): void => void g.add(lathe(HEAD.map(([r, y]) => [r * 1.2, y * 1.08] as const), 9), 0, STAMM.height - 0.6, 0, 1, 1, 1, 0xff6a1c, { snow: 0, glow: -2.6 });
+/** Kleine, runde Flamme mit hellem Kern. Außen dunkler, damit sie auch vor Schnee zu sehen ist */
+export function flamme(g: Geo): void {
+  const y = STAMM.height - 0.6;
+  g.add(lathe([[0.3, 0.1], [0.62, 0.5], [0.52, 0.95], [0.26, 1.5], [0, 2.1]], 7), 0, y, 0, 1, 1, 1, 0xff6a10, { snow: 0, glow: -2.4 });
+}
+export function kern(g: Geo): void {
+  const y = STAMM.height - 0.6;
+  g.add(lathe([[0.2, 0.0], [0.42, 0.42], [0.32, 0.8], [0, 1.35]], 7), 0, y, 0, 1, 1, 1, 0xffd040, { snow: 0, glow: -4 });
 }
 
 /** Formen zu den Arten, die `plantTable` in diesem Wald setzt */

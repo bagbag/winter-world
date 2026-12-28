@@ -1,21 +1,19 @@
 /** Die Landschaft rund um die Stadt. Steht auch dort, wo noch kein Areal eingeschaltet ist. */
 import * as THREE from 'three';
-import { clamp } from '../../core/math.ts';
 import { Path, meets, pose, type XZ } from '../../core/path.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { plots } from '../../regions/all-plots.ts';
 import { bridgeLink, bridgePier } from '../../regions/harzmeer/bridge.ts';
 import { KANTE } from '../../regions/harzmeer/kante/masse.ts';
 import { flaschenbuerste, streichholz } from '../../regions/streichholzwald/trees.ts';
-import { aufNaht } from '../../regions/naehte/wald.ts';
-import { kahl } from '../../regions/streichholzwald/wald.ts';
 import { FEST, SCHAF } from '../../sim/traffic.ts';
-import { LINK_IN, LINK_OUT, WORKSHOP, TOWN_X, TOWN_Z, heightAt, lanes, quarterOf, walk } from '../../world/layout.ts';
-import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, plantTable, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
+import { LINK_IN, LINK_OUT, WORKSHOP, TOWN_Z, heightAt, lanes, quarterOf } from '../../world/layout.ts';
+import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
 import { built, regionHeight, roadsAcross } from '../../world/terrain.ts';
 import { COPPER, copperLines, copperPads, offRoad, pieces, silk, thinLines } from '../../world/table/copper.ts';
 import { GOLD } from '../../world/table/ground.ts';
 import { CREEK, CREEK_HALF, RIBBON, RIBBON_HALF } from '../../world/table/shapes.ts';
+import { landWald, legs } from '../../world/wald.ts';
 import { fichte, saeule, tanne } from '../flora/conifers.ts';
 import type { Tree, TreeShape } from '../forest.ts';
 import { Geo } from '../geo.ts';
@@ -35,16 +33,8 @@ const dark = (x: number, z: number): boolean => own.some((p) => p.ground.some((b
 
 const KINDS = ['flaschenbuerste', 'streichholz', 'muetzenholz', 'fichte', 'saeule', 'tanne'] as const;
 export const landShapes: readonly TreeShape[] = [flaschenbuerste, (g, l) => streichholz(g, l), (g, l) => streichholz(g, l, true), fichte, saeule, tanne];
-/** Fußwege außerhalb der Stadt */
-const legs = walk.flatMap((n) => n.links.filter((l) => l.to > n.id).flatMap((l) => l.pts.slice(1).map((b, i) => [l.pts[i]!, b] as const))).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.01 && [a, b].some(([x, z]) => Math.abs(x) > TOWN_X || Math.abs(z) > TOWN_Z));
-const onPath = (x: number, z: number): boolean => legs.some(([[ax, az], [bx, bz]]) => {
-  const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-  return Math.hypot(x - ax - dx * t, z - az - dz * t) < 2;
-});
-/** Wald außerhalb der Stadt; `first` ist die Nummer der ersten Form aus `landShapes`. Grundstücke und Fußwege bleiben frei. */
-export const landTrees = (first: number): Tree[] =>
-  plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z) || aufNaht(x, z))
-    .map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
+/** Wald außerhalb der Stadt; `first` ist die Nummer der ersten Form aus `landShapes`. */
+export const landTrees = (first: number): Tree[] => landWald().map((t) => ({ x: t.x, z: t.z, s: t.s, ry: t.ry, kind: first + KINDS.indexOf(t.kind) }));
 /** Ein Streichholz trägt keinen Schnee, den man abschütteln könnte. */
 export const istHolz = (t: Tree, first: number): boolean => ['streichholz', 'muetzenholz'].includes(KINDS[t.kind - first]!);
 

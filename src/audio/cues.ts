@@ -1,4 +1,5 @@
 import { MARKET, houses, stalls, trafos } from '../world/layout.ts';
+import { KOPF, hölzer } from '../world/wald.ts';
 import { persona, type Mood } from './dsp.ts';
 import type { SoundSource } from './kinds.ts';
 import type { Scape } from './scape.ts';
@@ -105,6 +106,14 @@ export const CUES: Record<string, Cue> = {
     if (b) strike(s, [b.x, 1.2, b.z], 5, 24, [['becher', 0, 0.12, 1.35], ['becher', 0.09, 0.09, 1.5]]);
   },
   feuerwerk: (s) => murmur(s, 'staunen', 6, 3),
+  'holz-aus': (s, i) => {
+    const h = hölzer()[i];
+    if (h) strike(s, [h.x, h.y + KOPF * h.s, h.z], 14, 90, [['zisch', 0, 0.32, 0.85], ['schneeball', 0, 0.3, 0.8]]);
+  },
+  'holz-mütze': (s, i) => {
+    const h = hölzer()[i];
+    if (h) strike(s, [h.x, h.y + KOPF * h.s, h.z], 12, 60, [['schelle', 0.75, 0.2, 1.4]]);
+  },
 };
 
 /** Klang für Handgriffe der Bedienung: Name → Schläge */
@@ -125,6 +134,10 @@ export const TOUCHES: Record<string, readonly (readonly [TakeName, number, numbe
   'hupe-auto': [['horn', 0, 0.22, 1.9], ['horn', 0.42, 0.22, 1.9]],
   'hupe-glocke': [['schelle', 0, 0.35, 1.1], ['schelle', 0.16, 0.3, 1.3], ['schelle', 0.32, 0.3, 1.5]],
   'hupe-ballon': [['zisch', 0, 0.4, 0.6]],
+  'holz-raucht': [['zisch', 0, 0.12, 0.7]],
+  'holz-glüht': [['zisch', 0, 0.2, 1.1], ['holz', 0.1, 0.15, 1.6]],
+  'holz-brennt': [['papier', 0, 0.3, 1.8], ['zisch', 0.05, 0.4, 1.4]],
+  'holz-mütze': [['schelle', 0, 0.2, 1.4], ['schneeball', 0.5, 0.25, 1.3]],
   signal: [['weiche', 0, 0.4, 1.2]],
   laterne: [['relais', 0, 0.35, 1.2]],
   briefkasten: [['becher', 0, 0.2, 0.6], ['papier', 0.1, 0.25]],

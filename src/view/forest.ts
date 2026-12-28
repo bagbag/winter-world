@@ -23,6 +23,8 @@ const CELL = 40;
 const sway = { value: 0 };
 /** Wer zuletzt geschüttelt wurde: Fuß x, z, Ausschlag und wie viel Schnee ihm fehlt */
 const stoß = { value: new THREE.Vector4() };
+/** Fuß x, z des Streichholzes, dessen angewachsene Mütze gerade hüpft, und wie hoch */
+const hopp = { value: new THREE.Vector3() };
 /** Sekunden, bis ein geschüttelter Baum wieder still steht */
 const WACKELT = 1.6;
 /** So lange steht er danach grün da, und so lange schneit er wieder ein. */
@@ -34,6 +36,8 @@ const SWAY = `float bend = uSway*max(position.y-0.4, 0.0); bend *= bend*0.045;
     vec3 push = vec3(0.45+0.4*gust+0.22*sin(uTime*3.4+own), 0.0, 0.16*sin(uTime*2.6+own))*bend;
     transformed += push*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
   }
+  // Nur die Mütze hüpft, nicht der rote Kopf darunter.
+  if (uHopp.z > 0.0 && position.y > 6.85 && color.b > color.r*0.4 && distance(instanceMatrix[3].xz, uHopp.xy) < 0.3) transformed.y += uHopp.z;
   vKahl = 0.0;
   if (uStoss.w > 0.0 && distance(instanceMatrix[3].xz, uStoss.xy) < 0.3) {
     vKahl = uStoss.w;
@@ -46,8 +50,9 @@ const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
     base.call(m, s, r);
     s.uniforms.uSway = sway;
     s.uniforms.uStoss = stoß;
+    s.uniforms.uHopp = hopp;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKahl;');
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway; uniform vec4 uStoss; varying float vKahl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway; uniform vec4 uStoss; uniform vec3 uHopp; varying float vKahl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
   };
   m.customProgramCacheKey = () => 'wind' + key;
   return m;
@@ -58,7 +63,8 @@ const LADEN = `if (diffuseColor.g > diffuseColor.r*1.12) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a*(1.0-vKahl)); }
   // Abgeschüttelt: Wo Schnee lag, ist wieder Grün.
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.13,0.26,0.17), vKahl*smoothstep(0.12, 0.5, diffuseColor.r));`;
-const matTree = windy(paint({ frag: LADEN }));
+/** Schwankt im Wind wie der Wald, auch für alles, was auf seinen Wipfeln sitzt */
+export const matTree = windy(paint({ frag: LADEN }));
 
 /** Feines Korn für den Übergang: Beide Formen zusammen decken jeden Bildpunkt genau einmal. */
 const matBand = ((): THREE.Material => {
@@ -193,6 +199,15 @@ export class Forest {
   rüttelt(x: number, z: number): void {
     stoß.value.set(x, z, 0, 0);
     this.geschüttelt = 0;
+  }
+  /** Die angewachsene Mütze auf dem Streichholz mit diesem Fuß hüpft gerade so hoch. */
+  hüpft(x: number, z: number, hoch: number): void {
+    hopp.value.set(x, z, hoch);
+  }
+  /** Lage und Größe des Baums mit diesem Fuß */
+  sitz(x: number, z: number): THREE.Matrix4 {
+    const i = this.list.findIndex((t) => t.x === x && t.z === z);
+    return new THREE.Matrix4().fromArray(this.m, i * 16);
   }
   /** Andere Welt: Dort hat niemand geschüttelt. */
   still(): void {

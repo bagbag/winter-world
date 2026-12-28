@@ -6,6 +6,7 @@ import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
 import { Cableway, STOPS, type Stop } from './cableway.ts';
 import { weichtAus } from './katzenpublikum.ts';
+import { löschtMit } from './loeschke.ts';
 import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
@@ -1119,7 +1120,7 @@ export class People {
       p.gruss = Math.max(0, p.gruss - dt);
       p.calm -= dt;
       p.left = 1;
-      if (!weichtAus(this.w, p, dt) && p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
+      if (!weichtAus(this.w, p, dt) && !löschtMit(this.w, p, dt) && p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
         const script = p.script, till = script.next().value;
         p.doze.script = typeof till === 'number' ? script : null;
         p.doze.till = till ?? 0;

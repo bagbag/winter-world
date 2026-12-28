@@ -5,9 +5,12 @@ import { NASE, RUHT, DAUER, leib, stelle } from '../../regions/klemmenau/katzenw
 import { smooth } from '../../core/math.ts';
 import { blase } from '../../sim/szenen.ts';
 import { MOMENTE, VORTRITT, tappZiel, type MomentName } from '../../sim/takt.ts';
+import { ALLE, alle, letztes, zündeAlle } from '../../sim/streichholz.ts';
 import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
+import { hölzer } from '../../world/wald.ts';
+import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import type { View } from '../camera/arc.ts';
 
 /**
@@ -17,6 +20,8 @@ export type Überraschung = {
   readonly bild: BoardPicture; readonly name: string;
   /** Ein Satz für Vorleser, sobald es losgeht */
   readonly satz: string;
+  /** Noch einer, wenn es geschafft ist */
+  readonly schluss?: { readonly satz: string; readonly wann: (w: World) => boolean };
   /** Tagesstunden, in denen es geht. `ab`: Dorthin stellt ein Tipp sonst die Uhr. */
   readonly zeit?: (w: World) => { readonly von: readonly [number, number]; readonly ab: number };
   /** Braucht es Strom in der Welt? */
@@ -64,6 +69,15 @@ function tapp(w: World, hoch: boolean): View {
   return hoch ? { x: 312, y: 9, z: 172, yaw: Math.PI + 0.3, pitch: 0.14, dist: 112 } : { x: 315, y: 8, z: 172, yaw: Math.PI + 0.385, pitch: 0.11, dist: 80 };
 }
 
+/** Von der Wache aus zieht der Blick mit der Welle auf, schaut Löschke beim Läuten zu, sieht alle löschen, bleibt zuletzt bei dem einen, das noch raucht, und dann bei denen, die darunter jubeln. */
+function überWald(w: World, hoch: boolean): View {
+  const t = alle(w), [x, y, z] = WACHE, weit = hoch ? 1.35 : 1;
+  if (t > ALLE.ende - 11 || t < 0) { const h = hölzer()[letztes()]!; const n = smooth(ALLE.ende - 6, ALLE.ende - 4, t < 0 ? ALLE.ende : t); return { x: h.x, y: h.y + 4.6 - 3.2 * n, z: h.z + n, yaw: 0.6 + 0.35 * n, pitch: 0.1 + 0.08 * n, dist: (24 - 9 * n) * weit }; }
+  if (t > ALLE.an + ALLE.hin && t < ALLE.zurück - 4) return { x: x + 4.5, y: y + 2.6, z, yaw: -0.1, pitch: 0.12, dist: 15 };
+  const auf = t < 20 ? smooth(1, 11, t) : 1 - 0.75 * smooth(ALLE.zurück + 14, ALLE.ende - 14, t);
+  return { x: x + 26 * auf, y: 5, z: z + 6 * auf, yaw: 0.25, pitch: 0.2 + 0.16 * auf, dist: (44 + 96 * auf) * weit };
+}
+
 export const LISTE: readonly Überraschung[] = [
   {
     bild: 'katzenbesuch', name: 'Katze kommt vorbei', satz: 'Pst! Da ist jemand am Tischrand.',
@@ -94,6 +108,7 @@ export const LISTE: readonly Überraschung[] = [
     },
     blick: (w, _, hoch) => vorIhr(w.events.auftritt?.t ?? 0, hoch),
   },
+  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', zeit: () => ({ von: [15.5, 21], ab: 15.8 }), los: zündeAlle, schluss: { satz: 'Geschafft! Alle haben wieder eine Mütze.', wann: (w) => alle(w) > ALLE.ende - 5.5 }, läuft: (w) => alle(w) >= 0, blick: (w, _, hoch) => überWald(w, hoch) },
   { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', zeit: () => nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', zeit: () => ({ von: [22, 5], ab: 22 }), ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk über dem Markt!', zeit: () => nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: fest({ x: -12, y: 20, z: 5, yaw: 0.2, pitch: 0.14, dist: 100 }) },
@@ -107,6 +122,7 @@ export const LISTE: readonly Überraschung[] = [
 /** Was gerade die Bühne hat: der Satz dazu und wohin man schaut. Es läuft immer nur ein großes Ereignis. */
 function besetzt(w: World): { readonly why: string; readonly hin: Order } | null {
   const { auftritt, t, fest: viertel } = w.events, zu = (why: string, to: Extract<Order, { kind: 'reisen' }>['to']) => ({ why, hin: { kind: 'reisen', to } as const });
+  if (alle(w) >= 0) return zu('Alle Streichhölzer brennen gerade. Löschke kommt schon!', 'ort:feuerwache');
   if (auftritt) return zu('Die Katze ist doch gerade da!', AUFTRITTE[auftritt.was].at as `ort:${string}`);
   if (t.katze! >= 0) return zu('Die Katze ist gerade zu Besuch. Da ist sie!', 'ort:schaltpult');
   if (versteckspiel(w)) return zu('Die Katze hat sich gerade versteckt. Such sie zuerst!', 'ort:katzenwarte');

@@ -30,6 +30,8 @@ import { FABRIK } from './freitag.ts';
 import type { Route } from './rail.ts';
 import { istBaum, schüttle } from './schuettelbaum.ts';
 import { landet } from './schneebau.ts';
+import { ballLöscht, holzBei, kopf, tippt } from './streichholz.ts';
+import { hölzer } from '../world/wald.ts';
 import { STELLHEBEL, frei, klemmt, nächste, stelle } from './weiche.ts';
 import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
@@ -47,6 +49,10 @@ export type Body = { readonly kind: 'mensch'; readonly it: Person } | { readonly
 const HAUS = {
   schläft: 'Drinnen dreht sich jemand auf die andere Seite.', lawine: 'Rums! Der Schnee rutscht vom Dach.', katzen: 'Niemand da. Nur die Katze. Und noch eine. Und noch eine.',
   vorhang: 'Niemand da. Aber wer zieht dann den Vorhang zu?', rauch: 'Niemand da. Der Kamin macht Rauchringe.', niest: 'Hatschi! Das Haus hat Schnee in der Nase.',
+} as const;
+/** Was ein Streichholz auf einen Tipp tut */
+const HOLZ = {
+  raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, fröhliche Flamme.', ball: 'Schneeball! Pffft, aus.', mütze: 'Hopp! Mit Mütze brennt hier nichts.',
 } as const;
 const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };
 /** So lange winkt ein Wichtel. */
@@ -571,7 +577,9 @@ export class SimPort implements WorldPort {
         return done;
       case 'werfen':
         return this.throwAt(a.at, a.on);
-      case 'baum':
+      case 'baum': {
+        const holz = holzBei(a.at);
+        if (holz >= 0) return this.zündelt(holz);
         this.fx.touch('tanne', a.at);
         this.fx.rüttelt?.(a.at);
         if (istBaum(a.at)) {
@@ -579,6 +587,7 @@ export class SimPort implements WorldPort {
           if (kommt) this.fx.touch(`baum-${kommt}`, a.at);
         }
         return done;
+      }
       case 'klopfen':
         return this.knock(a.place, a.at);
       case 'grüßen':
@@ -619,6 +628,7 @@ export class SimPort implements WorldPort {
     this.w.people.fliegt({ x: at.x + dx * k, y: at.y + dy * k - (d < 9 ? 0.45 : 0), z: at.z + dz * k }, at, t, foe);
     this.after(t, () => {
       const was = foe ? null : landet(this.w, at);
+      if (!foe && !was) ballLöscht(this.w, at);
       if (!foe && !was && trifft(this.w, at)) triff(this.w);
       this.fx.touch(nass ? 'platsch' : 'schneeball', at);
       if (was && was !== 'wächst') this.fx.touch(`bau-${was}`, at);
@@ -626,6 +636,12 @@ export class SimPort implements WorldPort {
     });
     const text = nass ? platschen(this.w, at, this.w.time + t) : undefined;
     return { ok: true, when: 'sofort', ...(text !== undefined && { text }) };
+  }
+  private zündelt(i: number): Answer {
+    const h = hölzer()[i]!, oben = kopf(h), was = tippt(this.w, i);
+    if (was === 'ball') this.throwAt(oben, null);
+    else this.fx.touch(`holz-${was}`, oben);
+    return { ok: true, when: 'sofort', text: HOLZ[was] };
   }
   private knock(id: PlaceId, at?: Spot): Answer {
     const h = this.homes.get(id);

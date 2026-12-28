@@ -594,7 +594,7 @@ export class Session implements ViewPort {
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
-  private schau: { readonly ü: Überraschung; t: number; v: RigView } | null = null;
+  private schau: { readonly ü: Überraschung; t: number; v: RigView; gesagt?: boolean } | null = null;
   private zeige(was: BoardPicture): void {
     this.adopt();
     this.rig.release();
@@ -616,6 +616,10 @@ export class Session implements ViewPort {
     s.t += dt;
     if (this.m.kind !== 'frei' || !s.ü.läuft(this.w)) return void (this.schau = null);
     this.idle = 0;
+    if (!s.gesagt && s.ü.schluss?.wann(this.w)) {
+      s.gesagt = true;
+      this.emit({ kind: 'antwort', thing: null, answer: { ok: true, when: 'sofort', text: s.ü.schluss.satz } });
+    }
     const v = s.ü.blick(this.w, s.t, this.rig.cam.aspect < 0.8), weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist);
     if (!this.calm) s.v = v;
     if (weit < (this.calm ? v.dist * 0.45 : 12)) return this.calm ? undefined : this.rig.jump(v, false, true);

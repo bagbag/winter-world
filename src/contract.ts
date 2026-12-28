@@ -218,7 +218,7 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
  */
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
-export type BoardPicture = 'zug' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten'
+export type BoardPicture = 'zug' | 'hölzer' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten'
   // Überraschungen
   | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase';
 /** group: Platz zum Hineinsetzen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */

@@ -30,6 +30,7 @@ export default {
   '◀ Bahnhof': '◀ Station',
   'Schneeball werfen': 'Throw a snowball',
   'Baum schütteln': 'Shake the tree',
+  'Streichholz antippen': 'Tap the match',
   'DER TISCH AM RAND DER WELT\nMaßstab 1:87 · Bitte nicht füttern': 'THE TABLE AT THE EDGE OF THE WORLD\nScale 1:87 · Please do not feed',
   'Tage ohne Schleifenunfall: 3': 'Days without bow trouble: 3',
   'Tage ohne Schleifenunfall: {0}': 'Days without bow trouble: {0}',
