@@ -1,5 +1,6 @@
 import { TAU, clamp, lerp, makeRng, noise2 } from '../../../core/math.ts';
 import type { Model, V3 } from '../../model.ts';
+import { HAUL } from './takt.ts';
 import { C, DRY, arc, circle, flat, grid, icicle, loop, mix, mug, pin, pipe, plate, polar, put, rounded, route, sparrow, spin, star, steps, type P2 } from './kit.ts';
 
 /* ------------------------------------------------------------ Blasebalg */
@@ -93,7 +94,7 @@ export type BunkerState = {
   /** Was der Wagen trägt */
   readonly ladung: 'leer' | 'sand' | 'glas';
 };
-const APEX = 2.48, MOUTH = 7.2, HAUL = 9.6, TRACK = 1.9;
+const APEX = 2.48, MOUTH = 7.2, TRACK = 1.9;
 
 export const sandbunker: Model<BunkerState> = {
   name: 'Sandbunker',
@@ -213,6 +214,21 @@ export const aschelager: Model<{ readonly asche: number }> = {
   parts: [{ name: 'asche', at: [0, 0.2, -0.9], draw: (g) => { g.snow = 0.25; spin(g, [[2.1, 0], [1.6, 0.4], [0.9, 0.95], [0.35, 1.35], [0, 1.42]], 0, { seg: 18, soft: true, wave: (a) => 1 + 0.07 * Math.sin(a * 3) + 0.05 * Math.sin(a * 5 + 1), shade: (a, y) => mix(C.asche, 0x5f5a59, noise2(a * 4, y * 4)) }); } }],
   pose: ({ asche }) => { const s = lerp(0.3, 1, Math.cbrt(clamp(asche))); return { asche: { sx: s, sy: s, sz: s } }; },
   lamps: [], windows: [], signs: [], smokes: [],
+};
+
+/* --------------------------------------------------- Sicherungskasten */
+/** Streichholzschachtel auf einem Pfosten, darin die Sicherungen: drei Reißzwecken. Das Feuer braucht sie nicht, die Lampen schon. */
+export const sicherung: Model = {
+  name: 'Sicherungskasten',
+  area: { x0: -0.6, x1: 0.6, z0: -0.3, z1: 0.4, top: 1.7 },
+  base: (g) => {
+    g.box(0.16, 0.75, 0.16, 0, -0.05, -0.05, C.holzDunkel, DRY);
+    g.box(1, 0.75, 0.3, 0, 0.6, 0, 0x3f78b8, DRY);
+    g.box(0.8, 0.55, 0.04, 0, 0.7, 0.16, C.creme, DRY);
+    for (const [x, c] of [[-0.24, C.rot], [0, C.petrol], [0.24, C.rot]] as const) g.cyl(0.09, 0.09, 0.06, x, 0.96, 0.2, c, { snow: 0, rx: Math.PI / 2 }, 7);
+    g.box(1.2, 0.08, 0.5, 0, 1.36, 0.03, C.ziegel, { snow: 1 });
+  },
+  detail: () => {}, parts: [], pose: () => ({}), lamps: [], windows: [], signs: [], smokes: [],
 };
 
 /* -------------------------------------------------------- Werkzeugwand */

@@ -44,7 +44,9 @@ export const thermometer: Model<ThermometerState> = {
     // Aufhängeöse: für welchen Nagel, ist nicht bekannt
     pipe(g, steps(20).map((i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.95, 30.3 - Math.cos(a) * 0.95, 0]; }), 0.17, C.messing, { seg: 7, snow: 0.5 });
     // Balkon am Nullpunkt
-    g.box(2.4, 0.2, 3, 5.65, ZERO - 0.2, 0, C.holz, { snow: 0.6 });
+    // vorn eine Luke, durch die man von der Leiter steigt
+    g.box(1.95, 0.2, 3, 5.875, ZERO - 0.2, 0, C.holz, { snow: 0.6 });
+    for (const s of [-1, 1]) g.box(0.45, 0.2, 1, 4.675, ZERO - 0.2, s, C.holz, { snow: 0.6 });
     for (const z of [-1, 1]) g.beam([3.8, ZERO - 2.4, z * 0.2], [6.5, ZERO - 0.25, z * 1.2], 0.12, C.holzDunkel, DRY);
   },
   detail: (g) => {
@@ -72,7 +74,7 @@ export const thermometer: Model<ThermometerState> = {
     const lx = 4.15;
     for (const z of [-0.36, 0.36]) g.beam([lx, 0.4, z], [lx, ZERO + 1, z], 0.055, C.holzDunkel, DRY);
     for (let i = 0; i < 37; i++) g.beam([lx, 0.85 + i * 0.44, -0.36], [lx, 0.85 + i * 0.44, 0.36], 0.036, C.holz, { snow: 0.2 });
-    for (const y of [5.7, 11.3]) { g.box(1.3, 0.12, 1.5, 5, y, 0, C.holz, { snow: 0.6 }); g.beam([4.3, y - 1, 0], [5.4, y, 0], 0.07, C.holzDunkel, DRY); for (const z of [-0.65, 0.65]) pin(g, 5.55, y + 0.12, z, 0.95, C.creme); g.beam([5.55, y + 0.85, -0.65], [5.55, y + 0.85, 0.65], 0.025, 0xd9c7a0, DRY); }
+    for (const y of [5.7, 11.3]) { g.box(0.85, 0.12, 1.5, 5.25, y, 0, C.holz, { snow: 0.6 }); g.beam([4.3, y - 1, 0.6], [5.4, y, 0.6], 0.07, C.holzDunkel, DRY); for (const z of [-0.65, 0.65]) pin(g, 5.55, y + 0.12, z, 0.95, C.creme); g.beam([5.55, y + 0.85, -0.65], [5.55, y + 0.85, 0.65], 0.025, 0xd9c7a0, DRY); }
     // Balkon: Geländer, Bank, Fähnchen, Glockengalgen
     const posts: readonly P2[] = [[4.6, 1.4], [5.7, 1.4], [6.75, 1.4], [6.75, 0.45], [6.75, -0.45], [6.75, -1.4], [5.7, -1.4], [4.6, -1.4]];
     posts.forEach(([x, z], i) => pin(g, x, ZERO, z, 0.95, i % 2 ? C.creme : 0x3f78b8));

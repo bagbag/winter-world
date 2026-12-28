@@ -1,9 +1,14 @@
 import { clamp } from '../../../core/math.ts';
 import type { Content } from '../../contract.ts';
-import { ALLEE, BLAESEREI, KARTON, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
+import { ALLEE, BLAESEREI, KARTON, SCHACHTEL, SECHSERPACK, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
 
 /** Grundflächen zu den Bauwerken in index.ts. Die Bläserei ist vorn offen, deshalb steht nur ihr hinterer Teil im Weg. */
 export const plan: Content = {
+  houses: [
+    { ...SCHACHTEL, key: 'schachtel', name: 'Kugelschachtel', floors: 2, style: 'holz', hue: 0.98, roof: 0, gable: false, role: 'wohn', shell: 'eigen' },
+    // Eigenes Haus südlich des Rings: Wer am Eierkarton arbeitet, muss nicht über das Gleis.
+    { ...SECHSERPACK, key: 'sechserpack', name: 'Sechserpack', floors: 1, style: 'holz', hue: 0.1, roof: 0, gable: false, role: 'wohn', shell: 'eigen' },
+  ],
   blocks: [
     blockAt(BLAESEREI, 0, -1.2, 10.6, 6.4, 6.3), blockAt(BLAESEREI, 0, 4.6, 9.4, 6, 0.12, 0, false),
     blockAt(BLAESEREI, 6.35, 4.75, 1.5, 1, 0.9, -0.4), blockAt(BLAESEREI, -4.2, 5.2, 1.7, 0.7, 0.8, 0.35), blockAt(BLAESEREI, -6.6, 4.7, 1.5, 0.6, 1.8, 0.5),
@@ -21,9 +26,13 @@ export const plan: Content = {
   walk: {
     nodes: {
       vorplatz: toTable(BLAESEREI, 0, 5.8), allee: [259.6, -153], guckkugel: toTable(ALLEE, 0, 11.2), laufbrett: toTable(KARTON, -2, 3.825),
+      lagerhof: [328, -114.4], ecke: [259.4, -158.2], hinten: [262.4, -161],
     },
     links: [
       { a: 'glashof', b: 'vorplatz' }, { a: 'vorplatz', b: 'allee', mid: [[263, -145.6], [259.6, -146]] }, { a: 'allee', b: 'guckkugel' }, { a: 'lager', b: 'laufbrett' },
+      { a: 'lager', b: 'lagerhof', mid: [[314.2, -114.4]] }, { a: 'tür:sechserpack', b: 'lagerhof' },
+      // Hinter der Bläserei vorbei: der kurze Weg zu Schmiede und Blasebalg
+      { a: 'tür:schachtel', b: 'ecke' }, { a: 'ecke', b: 'allee' }, { a: 'ecke', b: 'hinten' }, { a: 'hinten', b: 'hinterweg' },
     ],
   },
   places: [

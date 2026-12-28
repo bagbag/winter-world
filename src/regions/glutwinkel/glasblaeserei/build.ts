@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Folk } from '../../../view/folk/folk.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { Lamp } from '../../../view/lightmap.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Draw, Scene, Sight, Site } from '../../contract.ts';
 import { setPose } from '../../model.ts';
 import { before, dusk, facing, place, type Placed as Put } from '../../place.ts';
-import { toTable, type Lage } from '../lage.ts';
+import { ALLEE, SCHACHTEL, SECHSERPACK, toTable, type Lage } from '../lage.ts';
 import { glasKlar, glasSilber } from './glas.ts';
-import { LATERNEN, PIVOT, areal, aussen, blasgang, innen, kugelallee, zweiteWahl, type Placed } from './index.ts';
+import { leiter, schachtel, sechserpack } from './haeuser.ts';
+import { LATERNEN, areal, aussen, innen, kugelallee, zweiteWahl, type Placed } from './index.ts';
 import type { GlassModel, Stack } from './kit.ts';
 import { stateOf } from './zustand.ts';
 
@@ -110,22 +110,22 @@ export const scene: Scene = {
     clear.renderOrder = 1;
     near.add(clear);
 
-    // Die Pfeife bläst nicht von allein. Bis die Simulation Perle schickt, steht sie nur im Bild.
-    const [px, pz] = toTable(home, PIVOT[0], PIVOT[2]);
-    const perle: Folk = { x: px, y: home.y + 0.2, z: pz, heading: 0, phase: 0, size: 1, coat: 0.6, hat: 0.4, pose: 'steh', hold: '', carry: false, alpha: 0, name: 'Perle' };
+    place(site, schachtel, [SCHACHTEL.x, SCHACHTEL.y, SCHACHTEL.z], SCHACHTEL.ry, 'schachtel');
+    place(site, sechserpack, [SECHSERPACK.x, SECHSERPACK.y, SECHSERPACK.z], SECHSERPACK.ry, 'sechserpack');
+    // Die Leiter gehört, wer die Laternen putzt: unterwegs auf der Schulter, sonst am Wegweiser.
+    const ladder = site.part(leiter), [lx, lz] = toTable(ALLEE, -2.2, 11.9), rest = heightAt(lx, lz);
     const power = allee.model.lamps.map((l) => l.power);
     return {
-      group: far, detail: { group: near, until: NEAR, ...front }, figures: [perle],
+      group: far, detail: { group: near, until: NEAR, ...front },
       update: (w) => {
-        const now = stateOf(w), { gang } = now.blaeserei;
+        const now = stateOf(w), id = 'glutwinkel/glasblaeserei:laternen', { visits } = w.people, p = visits.rooms.has(id) ? visits.at(id)[0] : undefined;
         shop.update(now.blaeserei);
         lanterns.update(now.allee);
         store.update(now.karton);
         for (let i = 0; i < LATERNEN; i++) lanterns.lamps[i]!.power = i < now.allee.brennen ? power[i]! : 0;
-        perle.alpha = gang === null ? 0 : 1;
-        if (gang === null) return;
-        perle.heading = home.ry + Math.PI / 2 + blasgang(gang).turn;
-        perle.pose = gang > 0.25 && gang < 0.64 ? 'bläst' : 'arbeit';
+        if (!p) ladder.position.set(lx, rest, lz), ladder.rotation.set(-0.1, ALLEE.ry + 0.4, 0);
+        else if (p.pose === 'geh') ladder.position.set(p.x + Math.cos(p.heading) * 0.24 - Math.sin(p.heading) * 0.8, p.y - p.lift + 0.72, p.z - Math.sin(p.heading) * 0.24 - Math.cos(p.heading) * 0.8), ladder.rotation.set(Math.PI / 2, p.heading, 0, 'YXZ');
+        else ladder.position.set(p.x, p.y - p.lift, p.z), ladder.rotation.set(0, p.heading, 0);
       },
     };
   },

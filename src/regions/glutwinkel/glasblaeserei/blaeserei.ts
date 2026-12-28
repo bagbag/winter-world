@@ -1,6 +1,7 @@
 import { makeRng } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Pose } from '../../model.ts';
+import { BLOWN, DISH, PIVOT, blasgang } from './gang.ts';
 import { DRY, F, WARE, bauble, dab, flake, flow, lathe, ring, tube, turned, zone, type GlassModel, type P2, type V3 } from './kit.ts';
 
 /**
@@ -32,11 +33,9 @@ const shell = (g: Geo, p: readonly P2[], color: number, o = {}, seg = 30) => {
 /** Höhe der Innenwand über x, z */
 const vault = (x: number, z: number) => CY + Math.sqrt(Math.max(0, inner(z) ** 2 - x * x));
 
-/** Perle steht am Drehpunkt der Pfeife. Nach −z zeigt sie in den Ofen, nach +x bläst sie. */
-export const PIVOT: V3 = [-2.7, 1.2, 2.55];
-const TIP = 2.3, OVEN: V3 = [-2.7, 0, -1.55], BLOWN = 0.6;
+const TIP = 2.3, OVEN: V3 = [-2.7, 0, -1.55];
 const FORM: V3 = [PIVOT[0] + TIP + BLOWN - 0.03, FLOOR, PIVOT[2]];
-const DISH: V3 = [3.25, 1.0, 1.75], BENCH: V3 = [2.6, FLOOR, -0.95], CRADLE: V3 = [BENCH[0] - 0.62, 1.42, BENCH[2] + 0.02];
+const BENCH: V3 = [2.6, FLOOR, -0.95], CRADLE: V3 = [BENCH[0] - 0.62, 1.42, BENCH[2] + 0.02];
 
 /* Vorplatz */
 const TISCH: V3 = [-4.2, 0.12, 5.2], LINSE: V3 = [-6.6, 0, 4.7], KISTE: V3 = [6.35, 0, 4.75];
@@ -46,23 +45,6 @@ const ROWS = [[1.0, 6], [1.86, 6], [2.72, 5], [3.55, 5], [4.35, 3]] as const;
 const SHELF: readonly V3[] = ROWS.flatMap(([y, n]) => Array.from({ length: n }, (_, i): V3 => [-0.35 + i * 0.68, y + 0.36, -3.5]));
 export const REGAL = SHELF.length;
 const TINT = [F.gruen, F.rot, F.gold, F.silber, F.blau, F.gruen, F.violett];
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const step = (a: number, b: number, t: number) => {
-  const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
-  return k * k * (3 - 2 * k);
-};
-/** Eine Kugel vom Posten bis zum kalten Glas. */
-export function blasgang(p: number): { turn: number; r: number; heat: number; long: number; drop: number } {
-  const puff = step(0.26, 0.64, p), atem = p > 0.26 && p < 0.64 ? 0.018 * Math.sin((p - 0.26) * Math.PI * 2 / 0.076) : 0;
-  return {
-    turn: (1 - step(0.13, 0.25, p)) * (Math.PI / 2),
-    r: mix(0.06, 0.15, step(0, 0.1, p)) + (BLOWN - 0.15) * puff + atem,
-    heat: 1 - 0.45 * step(0.2, 0.64, p) - 0.55 * step(0.64, 0.9, p),
-    long: 0.45 * (1 - puff),
-    drop: step(0.92, 0.98, p),
-  };
-}
 
 /** Werkstatt im Topf, nur durch die offene Front zu sehen */
 export function innen(g: Geo): void {

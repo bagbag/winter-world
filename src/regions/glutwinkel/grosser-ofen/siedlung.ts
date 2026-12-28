@@ -1,6 +1,7 @@
 import { TAU, clamp } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
+import { TRITT } from '../lage.ts';
 import { C, DRY, arc, circle, flat, grid, mix, mug, pin, pipe, plate, pleats, polar, put, rounded, route, sparrow, spin, star, steps, straw, type P2 } from './kit.ts';
 
 /** Einzelstücke der Werkssiedlung: Kamine, Warmleitungen aus Trinkhalmen, Wäsche, der Verteiler. */
@@ -116,6 +117,8 @@ export function warmleitung(load: keyof typeof LOADS | 'leer'): Model<WaescheSta
         for (const s of [-1, 1]) { g.beam([x, -0.1, s * 0.85], [x, 1.5, s * 0.22], 0.17, C.holz, { snow: 0 }); g.beam([x, 1.45, s * 0.24], [x, PIPE_Y + 0.3, s * 0.44], 0.15, C.holz, { snow: 0.3 }); }
         g.cyl(0.2, 0.2, 0.62, x, 1.2, 0, C.stahl, { snow: 0, rz: 0, rx: Math.PI / 2 }, 9);
       }
+      // Tritt für alle, die kleiner sind als ihre Wäsche
+      if (load === 'decken') g.box(0.7, TRITT.y, 0.5, TRITT.x, 0, TRITT.z, C.holz, { snow: 0.2 });
     },
     detail: (g) => {
       for (const x of [-HW + 0.08, HW - 0.08]) ringX(g, x, r);

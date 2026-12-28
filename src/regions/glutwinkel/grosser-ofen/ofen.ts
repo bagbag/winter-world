@@ -76,12 +76,6 @@ const tread = (i: number): readonly [a: number, y: number] => [lerp(STAIR.low, S
 const BENCHES: readonly (readonly [number, number])[] = [[0.52, 1.28], [-1.24, -0.52], [-2.75, -2.05]];
 const SEAT = { r: 14.45, y: 0.99 };
 
-/** Plätze auf den Wärmebänken, lokal zum Ofen: Sitz und Blickrichtung zur Glut */
-export const WARM_SEATS: readonly { readonly at: readonly [x: number, z: number]; readonly y: number; readonly face: readonly [x: number, z: number] }[] = BENCHES.flatMap(([a, b]) => {
-  const n = Math.floor(((b - a) * SEAT.r) / 1.7);
-  return Array.from({ length: n }, (_, i) => { const w = lerp(a, b, (i + 0.5) / n), [x, , z] = polar(SEAT.r, 0, w); return { at: [x, z] as const, y: SEAT.y, face: [0, 0] as const }; });
-});
-
 const rail = (g: Geo, r: number, y: number, a: number, b: number, n: number, colors: readonly number[]): void => {
   for (let i = 0; i <= n; i++) {
     const w = lerp(a, b, i / n), [x, , z] = polar(r, 0, w);
