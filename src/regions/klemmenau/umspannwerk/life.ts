@@ -1,8 +1,10 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
+import type { World } from '../../../sim/world.ts';
 import type { Acting, Offer, OfferId, OfferKind, PlanStep, Script, Stand } from '../../../sim/visit.ts';
+import { besuchsart } from '../../../sim/stories/katze.ts';
 import type { Life } from '../../contract.ts';
-import { EIGEN, FERN, bleib, katze, platzAn, verweilen, zuschauen } from '../dienst.ts';
+import { EIGEN, FERN, bleib, katze, platzAn, verweilen, zuschauen, type Regung } from '../dienst.ts';
 import { punkt } from '../lage.ts';
 import { AM_TELEFON, BÄNKE, GASSE, HAUPTTURM, HOCKER, LEITWARTE, PFORTE, RINGELHAEUSER, SPULENHAUS, STROMKREIS, TRAFOS, instrument } from './lage.ts';
 
@@ -18,6 +20,12 @@ const L = ([x, z]: XZ): XZ => punkt(LEITWARTE, x, z);
 const HEREIN: readonly XZ[] = [[PFORTE, 3.9], [PFORTE, 1.4]], ANFANG: XZ = [instrument(0), GASSE];
 const SITZ = 0.2;
 
+/** Was Ohmke zum Besuch einträgt. Es kommt darauf an, was die Katze vorhat. */
+const eintrag = (w: World): Regung => {
+  const art = besuchsart(w), getippt = art === 'abwehr' || art === 'verspielt';
+  return ['hört die Glocke und stellt den Tee vom Pult', getippt ? 'legt die Hand auf den Hauptschalter. Vorsorglich' : 'nimmt die Hand vom Hauptschalter. Vorsichtig', 'notiert die Uhrzeit. Das Licht ist aus', 'unterschreibt schon einmal',
+    art === 'abwehr' ? 'trägt ein: Ursache pelzig' : getippt ? 'trägt ein: Ursache pelzig, tut ihr leid' : 'trägt ein: keine Vorkommnisse. Eines davon war sehr groß'];
+};
 /** Ohmkes Dienst: klopfen, aufschreiben, einmal in den Hof, mittags Brot, um vier telefonieren. Alles zu seiner Zeit. */
 function* dienst(p: Person, a: Acting): Script {
   const w = a.world, um = (von: number, bis: number) => w.hour >= von && w.hour < bis, bis = (h: number) => (h - w.hour) * 27.5;
@@ -27,7 +35,7 @@ function* dienst(p: Person, a: Acting): Script {
   let draußen = -1, q = 0;
   while (!a.over(p)) {
     if (katze(w) >= 0) {
-      yield* zuschauen(p, a, ['hört die Glocke und stellt den Tee vom Pult', 'legt die Hand auf den Hauptschalter. Vorsorglich', 'notiert die Uhrzeit. Das Licht ist aus', 'unterschreibt schon einmal', 'trägt ein: Ursache pelzig'], false, [p.x, LEITWARTE.z + 9], () => a.over(p));
+      yield* zuschauen(p, a, eintrag(w), false, [p.x, LEITWARTE.z + 9], () => a.over(p));
     } else if (um(ANRUF.von, ANRUF.bis)) {
       yield* gasse([1.3, GASSE]);
       p.hold = 'becher';

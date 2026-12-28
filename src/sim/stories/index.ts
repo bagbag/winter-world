@@ -1,4 +1,5 @@
 import type { World } from '../world.ts';
+import { katzen } from './katze.ts';
 import { leuchtturm } from './leuchtturm.ts';
 import { schal } from './schal.ts';
 import { vorlaeufig } from './vorlaeufig.ts';
@@ -47,7 +48,7 @@ export type Tale<F extends Facts = Facts> = {
 };
 
 // Jede kennt nur ihre eigenen Zahlen, der Rahmen reicht sie bloß weiter.
-const TALES = [schal, vorlaeufig, leuchtturm] as readonly unknown[] as readonly Tale[];
+const TALES = [schal, vorlaeufig, leuchtturm, katzen] as readonly unknown[] as readonly Tale[];
 /** So viele Kapitel bleiben im Heft. */
 const KEEP = 8;
 

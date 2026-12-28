@@ -3,6 +3,7 @@ import { smooth } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
 import type { Person, Pose } from '../../sim/people.ts';
 import type { Acting, Offer, OfferId, Script, Stand } from '../../sim/visit.ts';
+import { besuchsart } from '../../sim/stories/katze.ts';
 import type { World } from '../../sim/world.ts';
 import { QUARTERS } from '../../world/quarters.ts';
 import { BESUCH } from './katzenwarte/haltungen.ts';
@@ -34,13 +35,12 @@ export function* bleib(p: Person, a: Acting, sekunden: number, note: string, pos
   while (w.time < bis && !a.over(p) && katze(w) >= 0 === da) yield* a.stay(p, 0.3, note, pose, face);
 }
 
-/** Texte zu ihrem Besuch: Sie kommt, sie schaut, das Licht ist aus, sie blinzelt, sie geht. */
-export type Regung = readonly [kommt: string, schaut: string, dunkel: string, blinzelt: string, geht: string];
-const { da: DA, schreck: AUS, fort: FORT, blinzeln } = BESUCH.abwehr, BLINZELN = blinzeln[0]!;
+/** Texte zu ihrem Besuch: Sie kommt, sie schaut, das Licht ist aus, sie blinzelt, sie geht. Aus der Nähe auch: Sie schläft. */
+export type Regung = readonly [kommt: string, schaut: string, dunkel: string, blinzelt: string, geht: string, schläft?: string];
 /** Sieht ihr zu, solange sie da ist. Niemand läuft davon, niemand fängt ein Gespräch an. Wer sitzt, bleibt sitzen.
  * Auch der nächste Schritt im Tagesplan wartet, außer `weg` ruft: So kommt Ohmke zum Reparieren. */
-export function* zuschauen(p: Person, a: Acting, [kommt, schaut, dunkel, blinzelt, geht]: Regung, sitzt: boolean, face: XZ = KATZENKOPF, weg: () => boolean = () => false): Script {
-  const w = a.world, hold = p.hold, tu = function* (note: string, pose: Pose): Script {
+export function* zuschauen(p: Person, a: Acting, [kommt, schaut, dunkel, blinzelt, geht, schläft = schaut]: Regung, sitzt: boolean, face: XZ = KATZENKOPF, weg: () => boolean = () => false): Script {
+  const w = a.world, hold = p.hold, { da, schreck, fort, blinzeln, schritte } = BESUCH[besuchsart(w)], ruhig = schreck < 0, tu = function* (note: string, pose: Pose): Script {
     for (const _ of a.stay(p, 0.3, note, sitzt ? 'sitz' : pose, face)) {
       p.ready = -1;
       yield;
@@ -48,13 +48,13 @@ export function* zuschauen(p: Person, a: Acting, [kommt, schaut, dunkel, blinzel
   };
   while (katze(w) >= 0 && !weg()) {
     const t = katze(w), finster = w.power.level[EIGEN]! < 0.5;
-    if (t >= AUS && finster) p.hold = 'kerze';
-    p.mood = t < DA ? 'ruhig' : t < AUS + 2 ? 'staunt' : t > BLINZELN && t < BLINZELN + 2.7 ? 'müde' : 'froh';
-    if (t < DA) yield* tu(kommt, 'steh');
-    else if (t < BLINZELN) yield* tu(t >= AUS && finster ? dunkel : schaut, 'schau');
+    const dunkelt = !ruhig && t >= schreck && finster, seit = t - (blinzeln.findLast((q) => t >= q) ?? Infinity);
+    if (dunkelt) p.hold = 'kerze';
+    p.mood = t < da ? 'ruhig' : t < (ruhig ? 12 : schreck + 2) ? 'staunt' : seit > 0 && seit < 2.7 ? 'müde' : 'froh';
+    if (t < da) yield* tu(kommt, 'steh');
+    else if (t >= fort - 2) yield* tu(geht, 'wink');
     // Langsam zurückblinzeln: Die halb geschlossenen Augen kommen von „müde“.
-    else if (t < FORT - 2) yield* tu(blinzelt, 'schau');
-    else yield* tu(geht, 'wink');
+    else yield* tu(seit >= 0 && seit < 4.4 ? blinzelt : dunkelt ? dunkel : schritte.findLast(([ab]) => t >= ab)?.[1] === 'schlafen' ? schläft : schaut, 'schau');
   }
   p.mood = 'ruhig';
   p.hold = hold;

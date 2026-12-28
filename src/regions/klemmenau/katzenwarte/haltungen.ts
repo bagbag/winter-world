@@ -171,8 +171,8 @@ type Blick = readonly [ab: number, ziel: Ziel | null, blende: number];
 /** Von hier kommt sie auf die Bank, dorthin geht sie. */
 const WEIT = 34, HOCH = -46;
 type Ablauf = { readonly dauer: number; readonly da: number; readonly fort: number; readonly schritte: readonly Schritt[]; readonly blicke: readonly Blick[]; readonly blinzeln: readonly number[]; readonly schreck: number };
-/** Stufen aus G9: 0 Abwehr, 2 Annäherung, 3 Freundschaft. Stufe 0 behält die heutigen Zeitpunkte (Tippen bei 15 s). */
-export const BESUCH: Readonly<Record<'abwehr' | 'annäherung' | 'freundschaft', Ablauf>> = {
+/** Abläufe aus G9. In der Abwehr und beim Spielen tippt sie bei 15 s auf das Pult, `schreck` ist dieser Augenblick. Nach dem Spielen duckt sie sich und schaut schuldbewusst. */
+export const BESUCH: Readonly<Record<'abwehr' | 'annäherung' | 'verspielt' | 'freundschaft', Ablauf>> = {
   abwehr: {
     dauer: 34, da: 4.6, fort: 28,
     schritte: [[0, 'schleichen', 0], [4.2, 'ducken', 1.5], [7.2, 'schauen', 1.8], [12, 'tippen', 2], [16.8, 'schauen', 1.6], [26.4, 'schleichen', 2]],
@@ -184,6 +184,12 @@ export const BESUCH: Readonly<Record<'abwehr' | 'annäherung' | 'freundschaft', 
     schritte: [[0, 'schleichen', 0], [4.2, 'ducken', 1.5], [7.2, 'schauen', 1.8], [12.5, 'fressen', 2], [25, 'schauen', 1.6], [28, 'putzen', 1.7], [44.2, 'pfote', 2.2], [51, 'schauen', 1.6], [54.2, 'schleichen', 2]],
     blicke: [[5, 'zug', 1], [10, 'zuschauer', 1], [12, null, 0.6], [25.6, 'zuschauer', 1], [28, null, 0.8], [45, 'zug', 1.2], [51, 'zuschauer', 1], [54, null, 0.6]],
     blinzeln: [26.4, 52], schreck: -1,
+  },
+  verspielt: {
+    dauer: 42, da: 4.6, fort: 36,
+    schritte: [[0, 'schleichen', 0], [4.2, 'ducken', 1.5], [8.4, 'schauen', 1.6], [12, 'tippen', 2], [16.8, 'ducken', 1.8], [27, 'schauen', 2.2], [34, 'schleichen', 2]],
+    blicke: [[5, 'zug', 1], [8, 'pult', 1.2], [17.2, 'zuschauer', 1.2], [33.4, null, 0.8]],
+    blinzeln: [30], schreck: 15,
   },
   freundschaft: {
     dauer: 120, da: 4.6, fort: 114,

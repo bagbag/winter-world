@@ -4,6 +4,8 @@ import { persona, type Mood } from './dsp.ts';
 import type { Spot } from './hearing.ts';
 import { Loop, type Strip } from './kit.ts';
 import type { TakeName } from './takes.ts';
+import { BESUCH } from '../regions/klemmenau/katzenwarte/haltungen.ts';
+import { besuchsart } from '../sim/stories/katze.ts';
 
 /**
  * Eine Klangquelle der Welt. Reine Daten: Ort, Art, Reichweite, Zustand.
@@ -277,16 +279,17 @@ const cat: Kind = (s) => {
   let last = -1;
   const once = (t: number, at: number) => last >= 0 && last < at && t >= at;
   return (f) => {
-    const t = f.w.events.t.katze!;
+    const t = f.w.events.t.katze!, art = besuchsart(f.w), { schreck, fort, blinzeln } = BESUCH[art], tippt = schreck > 0;
     // Die Pfote ist ein dumpfer Schlag auf Holz, auf weniger als halbes Tempo gebremst: So groß ist hier nichts anderes.
     if (once(t, 3)) s.hit('wumms', f.now + 0.05, 0.9, 0.4);
     if (once(t, 3.35)) s.hit('wumms', f.now + 0.05, 0.8, 0.37);
-    if (once(t, 14.9)) s.hit('wumms', f.now, 1.1, 0.46);
-    if (once(t, 18.5)) s.hit('miau', f.now + 0.05, 0.5, 0.8);
-    if (once(t, 28)) s.hit('wumms', f.now, 0.6, 0.36);
+    if (tippt && once(t, schreck - 0.1)) s.hit('wumms', f.now, 1.1, 0.46);
+    // Nach dem Spielen klingt sie kleinlaut.
+    if (once(t, tippt ? 18.5 : blinzeln[0]!)) s.hit('miau', f.now + 0.05, art === 'verspielt' ? 0.32 : 0.5, 0.8);
+    if (once(t, fort)) s.hit('wumms', f.now, 0.6, 0.36);
     last = t;
-    const scared = smooth(14.8, 15.1, t) * (1 - smooth(20.5, 22, t));
-    purr.set(f.now, 1.4 * smooth(3.5, 7, t) * (1 - smooth(27, 31, t)) * (1 - scared), 0.85, 0.4);
+    const scared = !tippt ? 0 : smooth(14.8, 15.1, t) * (1 - smooth(20.5, 22, t));
+    purr.set(f.now, 1.4 * smooth(3.5, 7, t) * (1 - smooth(fort - 1, fort + 3, t)) * (1 - scared), 0.85, 0.4);
     breath.set(f.now, 0.3 * (0.5 + 0.5 * Math.sin(t * 1.75)) * smooth(1, 4, t), 0.9, 0.3);
   };
 };

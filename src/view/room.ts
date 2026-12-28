@@ -5,6 +5,7 @@ import { KATZENPLATZ, Katze, bank, besuch } from '../regions/klemmenau/katzenwar
 import { pult } from '../regions/klemmenau/umspannwerk/index.ts';
 import { setPose, type Part } from '../regions/model.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
+import { besuchsart } from '../sim/stories/katze.ts';
 import type { World } from '../sim/world.ts';
 import type { Quality } from './engine.ts';
 import { Geo } from './geo.ts';
@@ -21,6 +22,8 @@ export class Room {
   readonly group = new THREE.Group();
   /** Die Katze am Tischrand. Ihre Feinheit folgt der Qualitätsstufe (`stufe`). */
   readonly cat: Katze;
+  /** Weniger Bewegung: Die Katze erschrickt nur ein wenig. */
+  calm = false;
   private stars: THREE.Points;
   private desk = new THREE.Group();
   private moving: (readonly [Part, THREE.Object3D])[] = [];
@@ -139,6 +142,7 @@ export class Room {
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);
-    this.cat.update(besuch(t, 'abwehr'), w.time, { zug: [this.o.x, 1, this.o.z], pult: this.panel.toArray(), baum: [-12, 6, 5], zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
+    const da = besuch(t, besuchsart(w));
+    this.cat.update(da && this.calm ? { ...da, schreck: da.schreck * 0.3 } : da, w.time, { zug: [this.o.x, 1, this.o.z], pult: this.panel.toArray(), baum: [-12, 6, 5], zuschauer: [w.viewer.x, w.viewer.y, w.viewer.z] }, camera);
   }
 }

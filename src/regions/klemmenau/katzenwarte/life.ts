@@ -1,6 +1,7 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, Offer, OfferId, OfferKind, PlanStep, Script, Stand } from '../../../sim/visit.ts';
+import { besuchsart, katzen } from '../../../sim/stories/katze.ts';
 import type { Life } from '../../contract.ts';
 import { bleib, katze, platzAn, verweilen, zuschauen, type Regung } from '../dienst.ts';
 import { punkt } from '../lage.ts';
@@ -49,7 +50,7 @@ type Posten = 'luke' | 'rohr' | 'glocke' | 'fahne';
 /** Im Mastkorb steht der Schaft in der Mitte: Alle Wege führen rechts an ihm vorbei. */
 const ECKE: XZ = [1.0, 0], VORN: XZ = [0.3, 1.15], ÜBER: Readonly<Record<Posten, readonly XZ[]>> = { luke: [], glocke: [], rohr: [ECKE, VORN], fahne: [ECKE, VORN] };
 function* wache(p: Person, a: Acting): Script {
-  const w = a.world, kopf = KATZENKOPF, B = BESUCH.abwehr, T = (q: XZ) => punkt(AUSGUCK, ...q);
+  const w = a.world, kopf = KATZENKOPF, T = (q: XZ) => punkt(AUSGUCK, ...q);
   let ort: Posten = 'luke', seit = w.time;
   const geh = function* (nach: Posten, tempo = 1.5): Script {
     if (nach === ort) return;
@@ -62,17 +63,20 @@ function* wache(p: Person, a: Acting): Script {
   while (!a.over(p)) {
     const t = katze(w);
     if (t >= 0) {
+      // Abgewehrt wird nur, solange noch niemand mit ihr verhandelt hat.
+      const art = besuchsart(w), B = BESUCH[art], abwehr = art === 'abwehr';
       p.hold = '';
       if (t < B.da + 3) {
         yield* geh('glocke', 2.2);
         const [x, y, z] = [2.95, 0, -1.5];
         while (katze(w) >= 0 && katze(w) < B.da + 3 && !a.over(p)) yield* a.stay(p, 0.3, 'läutet. Einmal lang heißt Katze. Zweimal lang auch', 'arbeit', T([x + y, z]));
-      } else if (t < B.schreck - 0.5) {
+      } else if (abwehr && t < B.schreck - 0.5) {
         yield* geh('fahne', 2.2);
         while (katze(w) >= 0 && katze(w) < B.schreck - 0.5 && !a.over(p)) yield* a.stay(p, 0.3, 'schwenkt die Fahne zur Abwehr. Sie schaut daran vorbei zum Zug', 'wink', kopf);
       } else {
-        yield* zuschauen(p, a, ['sucht das Seil', 'senkt die Fahne und wartet auf die Wirkung', 'notiert: Wirkung zeigt sich', 'flüstert: „Na, Prinzessin“', 'winkt. Amtlich schwenkt er den Arm ab'], false);
-        if (katze(w) < 0) {
+        if (!abwehr) yield* geh('fahne');
+        yield* zuschauen(p, a, ['sucht das Seil', abwehr ? 'senkt die Fahne und wartet auf die Wirkung' : 'hat die Fahne eingerollt und winkt mit der Hand', abwehr ? 'notiert: Wirkung zeigt sich' : 'sagt, das könne jedem passieren', 'flüstert: „Na, Prinzessin“', abwehr ? 'winkt. Amtlich schwenkt er den Arm ab' : 'winkt. Ganz ohne Amt', 'flüstert. Sie schläft'], false);
+        if (abwehr && katze(w) < 0) {
           w.chronicle.log('abwehr', 'Katzenwart Schnurr meldet erfolgreiche Abwehr. Sie ging, sobald sie fertig war.', 4);
           p.hold = 'brief';
           yield* bleib(p, a, 9, 'trägt ins Dienstbuch ein: abgewehrt. Dahinter ein kleines Herz', 'steh', kopf);
@@ -103,7 +107,7 @@ function* wache(p: Person, a: Acting): Script {
 }
 
 /* --------------------------------------------------- Rund um den Platz */
-const PLATZ: Regung = ['räumt den Platz. Sie hat Vorfahrt', 'zählt die Ohren. Zwei, alles in Ordnung', 'zündet eine Kerze an und sagt: „Da ist sie wieder“', 'blinzelt langsam zurück. Das gehört sich so', 'winkt. Sie winkt nicht zurück, hat aber die Pfoten dafür'];
+const PLATZ: Regung = ['räumt den Platz. Sie hat Vorfahrt', 'zählt die Ohren. Zwei, alles in Ordnung', 'zündet eine Kerze an und sagt: „Da ist sie wieder“', 'blinzelt langsam zurück. Das gehört sich so', 'winkt. Sie winkt nicht zurück, hat aber die Pfoten dafür', 'flüstert. Sie schläft'];
 const DRINNEN: Regung = ['hört die Glocke und nimmt noch einen Keks', 'fragt, ob jemand noch Tee möchte', 'merkt nichts vom Stromausfall. Hier brennen Kerzen', 'gießt nach', 'hört die Entwarnung und bleibt trotzdem sitzen'];
 const D = (at: XZ, face: XZ, via: readonly XZ[] = [], lift = 0) => platzAn(DORFPLATZ, at, face, via, lift);
 /** Man sitzt auf dem Rand der Zehe, die Füße im Abdruck. Kommt sie, tritt man an den Stadtrand des Platzes. */
@@ -132,9 +136,15 @@ function* fegen(p: Person, a: Acting, s: Stand | null): Script {
   p.hold = '';
 }
 function* kurbeln(p: Person, a: Acting, s: Stand | null): Script {
+  const w = a.world;
   while (!a.over(p)) {
-    if (katze(a.world) >= 0) yield* zuschauen(p, a, ['stellt sich zwischen Katze und Fisch. Rein dienstlich', 'zeigt unauffällig auf die Dose', 'lässt vor Schreck fast die Dose herunter. Aber nur fast', 'flüstert: „Na, Prinzessin“', 'winkt. Amtlich schwenkt er den Arm ab'], false);
-    else yield* bleib(p, a, 30, 'hebt die Fischdose zur Probe an. Für den Ernstfall, den er sich wünscht', 'arbeit', s!.face);
+    // Die Haltung „arbeit“ treibt den Kran an (sim/stories/katze.ts).
+    const probe = w.stories.get(katzen).state === 'abwehr';
+    if (katze(w) < 0) yield* bleib(p, a, 30, probe ? 'hebt die Fischdose zur Probe an. Für den Ernstfall, den er sich wünscht' : 'hebt die Dose hinüber. Vorsichtig, da ist Fisch drin', 'arbeit', s!.face);
+    else {
+      const amt = besuchsart(w) === 'abwehr';
+      yield* zuschauen(p, a, [amt ? 'stellt sich zwischen Katze und Fisch. Rein dienstlich' : 'macht ihr den Weg zum Fisch frei', 'zeigt unauffällig auf die Dose', 'lässt vor Schreck fast die Dose herunter. Aber nur fast', 'flüstert: „Na, Prinzessin“', amt ? 'winkt. Amtlich schwenkt er den Arm ab' : 'winkt. Ganz ohne Amt', 'flüstert. Sie schläft'], false);
+    }
   }
 }
 function* einschenken(p: Person, a: Acting, s: Stand | null): Script {
@@ -158,8 +168,16 @@ const offers: readonly Offer[] = [
   { id: ZEHEN, kind: 'sitzen', node: 'platz', room: zehen, stay: [40, 100], hours: [8, 22], notes: ['sitzt in ihrer Zehe und wackelt mit den eigenen', 'hält ihr den Platz warm'], script: verweilen('sitz', PLATZ, (s) => RAND[zehen.indexOf(s)]!) },
   { id: BANK, kind: 'sitzen', node: 'platz', room: bänke.slice(2), stay: [40, 100], hours: [8, 22], notes: ['sitzt am Rand. In der Mitte sitzt sie', 'übt langsames Blinzeln'], script: verweilen('sitz', PLATZ) },
   { id: POSTEN, kind: 'sitzen', node: 'platz', room: bänke.slice(0, 2), stay: [900, 900], hours: [8, 22], appeal: nie, notes: ['wartet auf die Katze und übt so lange langsames Blinzeln', 'sitzt früh da. Man will ja gute Plätze'], script: verweilen('sitz', PLATZ, (s) => VORNE[bänke.indexOf(s)]!) },
-  { id: TAFEL, kind: 'schauen', node: 'tafel', room: [-0.9, 0, 0.9].map((x) => platzAn(WARNTAFEL, [x, 1.75], [x * 0.5, 0])), stay: [12, 24], hours: [7, 21], notes: ['liest die Katzenlage: null Pfoten', 'ist über null Pfoten ein wenig enttäuscht'], script: verweilen('schau', PLATZ) },
+  { id: TAFEL, kind: 'schauen', node: 'tafel', room: [-0.9, 0, 0.9].map((x) => platzAn(WARNTAFEL, [x, 1.75], [x * 0.5, 0])), stay: [12, 24], hours: [7, 21], notes: ['liest die Katzenlage'], script: lesen },
 ];
+/** Die Tafel zeigt die Lage (`PFOTEN` in sim/stories/katze.ts), also liest man auch, was gerade dort steht. */
+function* lesen(p: Person, a: Acting, s: Stand | null): Script {
+  const art = besuchsart(a.world), gern = p.circle.visit() < 0.5;
+  if (art === 'verspielt') p.note = 'liest die Katzenlage: drei Pfoten. Sie will spielen';
+  else if (art === 'freundschaft') p.note = gern ? 'liest die Katzenlage: null Pfoten' : 'ist über null Pfoten ein wenig enttäuscht';
+  else p.note = gern ? 'liest die Katzenlage: eine Pfote' : 'fragt sich, welche Pfote gemeint ist';
+  yield* verweilen('schau', PLATZ)(p, a, s);
+}
 function* verweilenDrinnen(p: Person, a: Acting, s: Stand | null): Script {
   const note = p.note;
   while (!a.over(p)) {

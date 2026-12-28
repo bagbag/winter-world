@@ -266,7 +266,7 @@ Klemmenau → Kupferdraht → alle Regionen.
 
 ## Zwölf fortlaufende Geschichten
 
-**G2 und G6 laufen.** G1 ist bis zum leuchtenden Turm gebaut und ruht, solange das Harzmeer ausgeschaltet ist. Die übrigen sind vorgesehen.
+**G2, G6 und G9 laufen.** G1 ist bis zum leuchtenden Turm gebaut und ruht, solange das Harzmeer ausgeschaltet ist. Die übrigen sind vorgesehen.
 
 **Format.** Eine Geschichte ist ein Zustand mit einigen benannten Zahlen und bis zu acht Kapiteln (`src/sim/stories`, je Geschichte eine Datei). Gespeichert werden nur Kennungen und Zahlen, die Sätze entstehen beim Lesen. Sie schaut nur zu: Weiter geht es, wenn in der Welt wirklich etwas geschah. Bild und Bewohner lesen ihren Stand. Fehlt ihre Region, ruht sie. Hinter jeder Zeitungsmeldung stehen Thema und Gewicht.
 
@@ -394,18 +394,19 @@ Orte: Gipsgebirge, Stadt. Beteiligte: Siebeck, Haken, Lupe. Zusatzzahl: Fehlprog
 
 ### G9 ● Katzendiplomatie
 
-Ort: Klemmenau. Beteiligte: Schnurr, Ohmke, Volta. Zusatzzahl: Vertrauen 0–5.
+Ort: Klemmenau. Beteiligte: Schnurr, Ohmke, Volta. Zahlen: Vertrauen 0–5, brave Besuche seit dem letzten Spiel, Dose und Fische.
 
 | Zustand | Auslöser | Zu sehen | Zeitung |
 |---|---|---|---|
 | 0 Abwehr | Katze löst Stromausfall aus | Schnurr schwenkt eine Fahne, die Katze interessiert das nicht | vorhandene Meldungen (`katze`, 9 und `strom`, 8) |
-| 1 Angebot | 1 Tag | Eine offene Fischdose steht auf dem Rahmen | „Klemmenau bietet Verhandlungen an. Und Fisch.“ (`diplomatie`, 5) |
-| 2 Annäherung | jeder Katzenbesuch | Sie frisst, die Pfote bleibt neben dem Pult | „Die Katze nahm den Fisch und ließ das Licht. Schnurr spricht von einem Durchbruch.“ (`diplomatie`, 7) |
-| 3 Freundschaft | Vertrauen 5 | Sie legt den Kopf auf den Rahmen und schläft, ihr Schnurren lässt Schnee von den Dächern rieseln | „Sie schläft. Bitte fahren Sie leise.“ (`diplomatie`, 10) |
-| 4 vergesslich | 3 Tage ohne Besuch | Leere Dose | „Die Beziehungen haben sich abgekühlt. Der Fisch auch.“ (`diplomatie`, 4), zurück zu 0 |
+| 1 Angebot | nächster Vormittag, sobald Schnurr die Dose hinübergekurbelt hat | Eine offene Fischdose steht auf dem Rahmen | „Klemmenau bietet Verhandlungen an. Und Fisch.“ (`diplomatie`, 5) |
+| 2 Annäherung | jeder Katzenbesuch | Sie frisst, die Pfote bleibt neben dem Pult. Am Vormittag füllt Schnurr nach | „Die Katze nahm den Fisch und ließ das Licht an. Katzenwart Schnurr spricht von einem Durchbruch.“ (`diplomatie`, 7) |
+| 3 Freundschaft | Vertrauen 5 | Sie legt den Kopf auf den Rahmen und schläft | „Die Katze schläft am Tischrand. Bitte fahren Sie leise.“ (`diplomatie`, 10) |
+| verspielt | nach vier braven Besuchen, in 2 und 3 | Vorher steht die Warntafel auf drei Pfoten, und die Stoffmaus am Gabentisch schaukelt ohne Wind. Dann tippt sie wieder aufs Pult, duckt sich und schaut schuldbewusst | „Die Katze wollte spielen und erwischte das Licht. Es tut ihr leid. Man sah es an den Ohren.“ (`diplomatie`, 8) |
 
-- **Eingriff:** Den Blick 5 s auf der Katze halten, ohne die Kamera zu bewegen: Sie blinzelt langsam und fasst schneller Vertrauen.
-- **Wichtig:** In den Zuständen 2 und 3 löst die Katze keinen Stromausfall aus. Der rote Knopf kann es weiterhin.
+- **Eingriff:** Den Blick 5 s auf der Katze halten, ohne die Kamera zu bewegen: Der Besuch zählt doppelt.
+- **Wichtig:** Die Freundschaft bleibt, auch nach langer Abwesenheit. In einer neuen Welt tippt die Katze immer bei 15 s aufs Pult, darauf verlässt sich der Film.
+- **Fehlt noch:** Schnee, der bei ihrem Schnurren von den Dächern rieselt.
 
 ### G10 ● Brief an das Große Auge
 

@@ -11,7 +11,7 @@ Was noch fehlt:
 - **Alle:** Empfänger für Päckchen (die Stadt beliefert nur sich selbst), Bewuchs und Zäune zwischen den Arealen, wo es noch kein `land` gibt.
 - **Harzmeer und Bücherkuppen:** Filmeinstellungen (`film.ts` der Region).
 - **Harzmeer:** Der Brückenhalt hat keinen eigenen Wegpunkt.
-- **Wege ohne Anschluss:** Treppenfuß, Bergweg und Drahtfenster im Gipsgebirge, Winde und Leuchtturm im Harzmeer. Im Streichholzwald hängen Span und Kragenknopf nicht zusammen.
+- **Wege ohne Anschluss:** Winde und Leuchtturm im Harzmeer.
 - **Bücherkuppen:** der Fußweg durch den Buchtunnel.
 
 ## Reihenfolge der Geschichten
@@ -20,12 +20,12 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 
 1. **Muss:** Ring mit Kragenknopf, Fähre und Mehlkahn, je Region ein bis zwei Hauptfiguren mit einigen Statisten, die Kreisläufe K1 und K2, der Rest von G1 (Docht zu Ende, neuer Docht, braucht Boote) und G12. Rahmen, G2 und G6 laufen.
 2. **Stark:** Strom je Region (K5), Gerüchte und G4, Wetterwartin (G8), Herr Eilig verreist (G3), Wunschpost, roter Faden, K3 und K4.
-3. **Kür:** Katze (G9), Rummel (G7), Gruß aller Regionen (G10, braucht K5), Wal (G11), Klopfen im Berg (G5), ziehende Wetterfronten.
+3. **Kür:** Rummel (G7), Gruß aller Regionen (G10, braucht K5), Wal (G11), Klopfen im Berg (G5), ziehende Wetterfronten.
 
 ## Welt und Simulation
 
-- **Der Große Ring** fährt und merkt sich seinen Stand. Mit ihm reisen bisher nur wenige Leute zwischen Klemmenau und Glutwinkel (`regions/reisen.ts`), Fracht fehlt noch.
-- **Kragenknopf:** Umgeladen wird noch nichts, der Päckchenzug fährt durch.
+- **Der Große Ring** fährt und merkt sich seinen Stand. Mit ihm reisen bisher nur wenige Leute zwischen Klemmenau und Glutwinkel (`regions/reisen.ts`).
+- **Fracht:** Der Lange Samstag lädt fünf Waren und setzt sie am Kragenknopf ab, der Päckchenzug nimmt sie mit (`sim/freight.ts`). Das ist nur zu sehen: Vorräte an den Orten ändern sich nicht, und in der Stadt kommt nichts davon an. Der Kran am Kragenknopf steht still, Band bringt kein Wagen.
 - **Meldungen seit der letzten Ausgabe** gehen beim Neuladen verloren. Gedruckte Zeitungen bleiben.
 - **Wegenetz.** `sim/town.ts` hängt beim Laden noch Wege an. Wer nur `world` lädt, sieht ein anderes Netz als die Anwendung.
 - **Startzeit.** Bis zum ersten Bild vergehen im Produktionsbau rund 3,4 s (M5 Pro, Stufe hoch, Stadt und drei Regionen). Davon entfallen 1,1 s auf Laden, Lageplan und Welt, 1,3 s auf den Aufbau der Bühne und 0,5 s auf das erste Bild. Der Vorlauf braucht nur 0,3 s. Währenddessen antwortet die Seite nicht. Die Wegtabellen in `sim/people.ts` haben keine Obergrenze.

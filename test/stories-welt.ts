@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { network } from '../src/regions/network.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { read, restore, snapshot } from '../src/sim/save.ts';
+import type { Facts } from '../src/sim/stories/index.ts';
 import { schal } from '../src/sim/stories/schal.ts';
 import { STEP, World } from '../src/sim/world.ts';
 
@@ -25,9 +26,9 @@ export const through = (w: World, change?: (s: Record<string, unknown>) => void)
   restore(fresh, s);
   return fresh;
 };
-/** Setzt den Stand des Schals, als hätte die Welt ihn erreicht. */
-export const mit = (w: World, state: string, facts: Partial<typeof schal.facts> = {}): World => through(w, (s) => {
-  const all = s.stories as Record<string, { state: string; since: number; facts: object }>, q = all[schal.id]!;
+/** Setzt den Stand einer Geschichte, als hätte die Welt ihn erreicht. */
+export const mit = <F extends Facts = typeof schal.facts>(w: World, state: string, facts: Partial<F> = {}, tale: { readonly id: string; readonly facts: F } = schal as never): World => through(w, (s) => {
+  const all = s.stories as Record<string, { state: string; since: number; facts: object }>, q = all[tale.id]!;
   q.state = state;
   q.since = 0;
   Object.assign(q.facts, facts);

@@ -1,9 +1,11 @@
 import { clamp, makeRng, smooth } from '../core/math.ts';
+import { BESUCH } from '../regions/klemmenau/katzenwarte/haltungen.ts';
 import { TREE } from '../world/layout.ts';
+import { besuchsart } from './stories/katze.ts';
 import type { World } from './world.ts';
 
 export type EventName = 'katze' | 'polarlicht' | 'sternschnuppe' | 'feuerwerk' | 'schlitten' | 'laternen' | 'stromausfall' | 'schneesturm' | 'nebel';
-const DUR: Record<string, number> = { katze: 34, polarlicht: 75, sternschnuppe: 2.6, feuerwerk: 32, schlitten: 26 };
+const DUR: Record<string, number> = { polarlicht: 75, sternschnuppe: 2.6, feuerwerk: 32, schlitten: 26 };
 
 /** Seltene Momente. Jeder hat eine Laufzeit in Sekunden; die Ansicht liest nur `t`. */
 export class Events {
@@ -19,6 +21,7 @@ export class Events {
     this.w = w;
     this.due = { katze: 250, polarlicht: 330, sternschnuppe: 40, schlitten: 700 };
   }
+  /** Ohne die Katze: Wie lange sie bleibt, steht in ihrem Ablauf. */
   static duration(n: string): number {
     return DUR[n]!;
   }
@@ -65,14 +68,14 @@ export class Events {
   }
 
   step(dt: number): void {
-    const w = this.w;
+    const w = this.w, cat = BESUCH[besuchsart(w)];
     for (const n of Object.keys(this.t)) {
       if (this.t[n]! < 0) continue;
       const before = this.t[n]!;
       this.t[n] = before + dt;
-      if (n === 'katze' && before < 15 && this.t[n]! >= 15 && w.power.blackout())
+      if (n === 'katze' && before < cat.schreck && this.t[n]! >= cat.schreck && w.power.blackout())
         w.chronicle.log('strom', 'Stromausfall! Am Schaltpult wurden Abdrücke gefunden. Vier Zehen, sehr weich.', 8);
-      if (this.t[n]! > DUR[n]!) this.t[n] = -1;
+      if (this.t[n]! > (n === 'katze' ? cat.dauer : DUR[n]!)) this.t[n] = -1;
     }
     const night = w.daylight < 0.08;
     for (const n of Object.keys(this.due)) {

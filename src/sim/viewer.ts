@@ -24,7 +24,8 @@ export class Viewer {
   present = false;
   watched = 0;
   waves = 0;
-  private dwell = 0;
+  /** So viele Sekunden liegt der Blick schon ruhig. */
+  dwell = 0;
   private lx = 0;
   private lz = 0;
   private seen = new Map<string, number>();
@@ -45,7 +46,7 @@ export class Viewer {
   place(): string {
     for (const [n, x, z, r] of PLACES) if (Math.hypot(this.fx - x, this.fz - z) < r) return n;
     const h = houses.reduce((a, b) => (Math.hypot(a.x - this.fx, a.z - this.fz) < Math.hypot(b.x - this.fx, b.z - this.fz) ? a : b));
-    return `über dem Haus ${h.name}`;
+    return !h.name ? 'über einem verschneiten Dach' : h.name.includes('„') ? `über ${h.name}` : `über „${h.name}“`;
   }
   step(dt: number): void {
     if (!this.present) return;
