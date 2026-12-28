@@ -17,13 +17,10 @@ import type { Tree } from './view/forest.ts';
 import type { Eye } from './view/rolling/fleet.ts';
 import { heightAt } from './world/layout.ts';
 import { inSpan } from './world/table/network.ts';
+import type { RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean };
-/** Einstellungen, die einen bestimmten Zug oder Moment zeigen statt eines Ortes */
-const ABOUT: Readonly<Record<string, Ref>> = { zug: 'fahrzeug:zug-0', eilig: 'person:herr-eilig', fuchs: 'person:der-fuchs', laternen: 'person:laternenliese', gondel: 'ort:seilbahn', strom: 'person:elektrikerin-volta' };
-/** Weite Einstellungen haben kein einzelnes Motiv. */
-const WIDE = new Set(['panorama', 'panorama-tief', 'polarlicht', 'feuerwerk', 'schlitten', 'katze']);
 const IDLE = 75;
 const RIDE = 62;
 
@@ -199,16 +196,15 @@ export class Session implements ViewPort {
   previous(): string | null {
     return this.rig.previous();
   }
-  /** Alle Einstellungen in regions/all-shots.ts spielen bisher in der Stadt. Kommt eine Gegend dazu, muss `order` sie auch ansteuern. */
   films(region: `region:${string}`): boolean {
-    return region === 'region:stadt';
+    return this.film.has(region.slice(7) as RegionKey);
   }
   order(o: Order): void {
     switch (o.kind) {
       case 'film':
         this.port.stopWarp();
         this.rig.release();
-        this.roll();
+        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : {});
         return;
       case 'frei':
         this.rig.release();
@@ -255,8 +251,8 @@ export class Session implements ViewPort {
         return;
     }
   }
-  private roll(shot?: string): void {
-    this.film.cut(shot);
+  private roll(to: Parameters<Director['cut']>[1] = {}): void {
+    this.film.cut(this.w, to);
     this.told = '';
     this.set({ kind: 'film' });
   }
@@ -337,7 +333,7 @@ export class Session implements ViewPort {
       }
       if (d.grace) this.w.people.grace = true;
       if (d.event) this.w.events.trigger(d.event);
-      if (d.shot) this.roll(d.shot);
+      if (d.shot) this.roll({ shot: d.shot });
       else if (d.view) view();
       else if (d.person) {
         const p = this.w.people.list.find((q) => q.name === d.person);
@@ -477,10 +473,10 @@ export class Session implements ViewPort {
     this.emit({ kind: 'gesehen', ref: this.sel });
   }
   private caption(): void {
-    const id = this.film.shot.id;
+    const { id, about: named } = this.film.shot;
     if (id === this.told) return;
     this.told = id;
-    const l = this.look, about = WIDE.has(id) ? null : (ABOUT[id] ?? this.port.near(l.x, l.z, 18));
+    const l = this.look, about = named === undefined ? this.port.near(l.x, l.z, 18) : named;
     this.emit({ kind: 'einstellung', about: about && this.port.spot(about) ? about : null, text: null });
   }
 }

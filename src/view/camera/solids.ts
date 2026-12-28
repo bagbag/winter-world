@@ -2,9 +2,11 @@
 import { lerp } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
 import { GIPFEL, MITTE, TAL } from '../../regions/stadt/seilbahn-piste/seil.ts';
+import { plans } from '../../regions/all-plans.ts';
 import type { Block } from '../../regions/contract.ts';
 import { HUT, PAVILION } from '../../regions/stadt/see/masse.ts';
 import { plan as westwald } from '../../regions/stadt/westwald/plan.ts';
+import { koerper } from '../../regions/vorlaeufig/bauplaetze/koerper.ts';
 import { CABLE_LEN, PROPS, ropeAt } from '../../sim/cableway.ts';
 import { FLOOR } from '../../sim/workshop.ts';
 import type { World } from '../../sim/world.ts';
@@ -242,5 +244,6 @@ export function movers(w: World, ahead = 0): Solid[] {
     const r = ropeAt(line.place(i) + ahead * ROPE_SPEED * w.power.level[4]!);
     for (const [y0, y1] of [[-2.5, -1.88], [-1.21, -0.75]] as const) out.push({ kind: 'quader', x: r.x, z: r.z, ry: r.heading, w: 1.2, d: 1.3, y0: r.y + y0, y1: r.y + y1 });
   }
+  if (plans.vorlaeufig) out.push(...koerper(w));
   return out;
 }

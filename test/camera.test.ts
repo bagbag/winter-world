@@ -1,28 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import * as THREE from 'three';
-import { makeRng } from '../src/core/math.ts';
 import type { RegionPlan } from '../src/regions/contract.ts';
-import { DAY_SECONDS, STEP, World } from '../src/sim/world.ts';
+import { World } from '../src/sim/world.ts';
 import { regionBlocks } from '../src/view/camera/city.ts';
 import { hidden } from '../src/view/camera/evade.ts';
 import { driveOf } from '../src/view/camera/gestures.ts';
-import { CameraRig, type Setting } from '../src/view/camera/rig.ts';
+import { CameraRig } from '../src/view/camera/rig.ts';
 import { Sight, type Solid } from '../src/view/camera/sight.ts';
 import { blockSolid, citySolids, cityTerrain, cityWalls, movers } from '../src/view/camera/solids.ts';
-import { car, elf, person, train, type Subject } from '../src/view/camera/subjects.ts';
+import { type Subject } from '../src/view/camera/subjects.ts';
 import { plantTrees } from '../src/view/nature.ts';
 import { PEAK, heightAt } from '../src/world/layout.ts';
+import { flat, rigOf } from './camera-welt.ts';
 
 const FPS = 60;
-const flat = { half: [120, 75] as const, height: () => 0, hollows: [] };
 const house: Solid = { kind: 'quader', x: 0, z: 6, ry: 0, w: 8, d: 5, y0: 0, y1: 5 };
 const still = (x: number, z: number): Subject => ({ key: 'ziel', known: false, wide: 0.3, tall: 0.3, at: (_, o) => (Object.assign(o, { x, y: 0.9, z }), true) });
 
-function rigOf(solids: Solid[], over: Partial<Setting> = {}): CameraRig {
-  const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500);
-  return new CameraRig(cam, { sight: new Sight(flat, solids), walls: [], movers: () => [], room: { x0: -300, x1: 300, z0: -210, z1: 350 }, view: { min: 3.4, max: 166 }, rim: -4.4, ...over });
-}
 const run = (r: CameraRig, sec: number, each?: () => void): void => {
   for (let i = 0; i < sec * FPS; i++) {
     r.update(1 / FPS, false);
@@ -212,34 +206,4 @@ test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {
   assert.equal(k('=', 'Digit0', true), null, 'Umschalt+0 ist auf deutscher Tastatur kein Zoom');
   assert.deepEqual(k('W', 'KeyW', true), ['y', -1]);
   assert.equal(k('Enter', 'Enter'), null);
-});
-
-test('Echte Welt: Figuren, Wichtel, Autos und Züge sind beim Begleiten fast immer frei zu sehen', () => {
-  const w = new World(), rng = makeRng(2024), sight = new Sight(cityTerrain, citySolids(plantTrees()));
-  let seen = 0, all = 0, fastest = 0;
-  for (let n = 0; n < 24; n++) {
-    for (let i = 0; i < DAY_SECONDS / 40 / STEP; i++) w.step(STEP);
-    const people = w.people.list.filter((p) => p.visible), elves = w.workshop.elves.filter((e) => e.visible), pick = <T>(l: readonly T[]): T => l[Math.floor(rng() * l.length)]!;
-    const s = n % 4 === 0 ? car(w, Math.floor(rng() * w.traffic.cars.length)) : n % 4 === 1 ? train(w, Math.floor(rng() * w.rail.trains.length)) : n % 4 === 2 && elves.length ? elf(pick(elves)) : people.length ? person(pick(people)) : train(w, 0);
-    const r = rigOf([], { sight, walls: cityWalls, movers: (t) => movers(w, t) }), q = new THREE.Quaternion(), o = { x: 0, y: 0, z: 0 };
-    r.jump({ x: 0, z: 0, yaw: rng() * 6, dist: 60 }, true);
-    r.follow(s, 16, 'Ziel', false);
-    for (let i = 0; i < 9 * 30; i++) {
-      w.step(STEP);
-      r.update(STEP, false);
-      if (r.flying || i < 130) q.copy(r.cam.quaternion);
-      else {
-        fastest = Math.max(fastest, q.angleTo(r.cam.quaternion) / STEP);
-        q.copy(r.cam.quaternion);
-        // Im Tunnel gibt es nichts zu sehen.
-        if (i % 6 || !s.at(0, o) || (cityTerrain.height(o.x, o.z) > o.y + 1.5 && !sight.inHollow(o.x, o.y, o.z))) continue;
-        sight.movers(movers(w));
-        all++;
-        const c = r.cam.position;
-        if (sight.clear(c.x, c.y, c.z, o.x, o.y, o.z, s.key, 1 - 0.25 / c.distanceTo(new THREE.Vector3(o.x, o.y, o.z)))) seen++;
-      }
-    }
-  }
-  assert.ok(all > 300 && seen / all > 0.93, `${seen} von ${all} frei`);
-  assert.ok(fastest < 1.2, `Drehtempo ${fastest}`);
 });

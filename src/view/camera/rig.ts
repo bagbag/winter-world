@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp } from '../../core/math.ts';
 import type { ZoomStage } from '../../contract.ts';
+import { Arc, type View } from './arc.ts';
 import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './evade.ts';
 import type { Sight, Solid } from './sight.ts';
 import type { Point, Subject } from './subjects.ts';
 import { facing, offWall, onWall, type ViewWall } from './walls.ts';
 
-/** Blick: worauf (x, y, z), von wo (Drehung, Neigung, Abstand) */
-export type View = { x: number; y: number; z: number; yaw: number; pitch: number; dist: number };
 export type Room = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 export type Setting = {
   readonly sight: Sight;
@@ -35,9 +34,8 @@ const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['
 /** So lange gilt nach eigenem Drehen allein der Winkel des Nutzers, wenn die Kamera etwas begleitet */
 const RESPECT = 8;
 const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
-const smoother = (u: number): number => u * u * u * (u * (6 * u - 15) + 10);
 
-type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; bump: number; way: Float32Array; calm: boolean };
+type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean };
 
 /**
  * Die Kamera ohne Bedienung: Lage, Reisen, Begleiten, Grenzen. Zeigergesten und Tasten übersetzt gestures.ts.
@@ -381,19 +379,10 @@ export class CameraRig {
     }
     this.evade.reset();
     to.yaw = from.yaw + short(to.yaw - from.yaw);
-    const h = 2 * this.half, h0 = from.dist * h, h1 = to.dist * h, mid = Math.min(0.6 * s, this.set.view.max);
-    const bump = mid > Math.max(h0, h1) ? Math.log(mid / Math.sqrt(h0 * h1)) : 0;
-    const f: Flight = { t: 0, T: calm ? 0.36 : Math.max(T, (1.9 * Math.abs(to.yaw - from.yaw)) / 1.5), from, to, subject, bump, way: new Float32Array(33), calm };
-    // Der Weg wächst mit der Bildhöhe: Draußen geht es schnell voran, in der Nähe langsam. So bleibt das Tempo im Bild gleichmäßig.
-    for (let i = 1; i <= 32; i++) f.way[i] = f.way[i - 1]! + this.span(f, smoother((i - 0.5) / 32)) * (smoother(i / 32) - smoother((i - 1) / 32));
-    for (let i = 1; i <= 32; i++) f.way[i]! /= f.way[32]!;
-    this.flight = f;
+    this.flight = { t: 0, T: calm ? 0.36 : Math.max(T, (1.9 * Math.abs(to.yaw - from.yaw)) / 1.5), from, to, subject, arc: new Arc(from, to, this.half, this.set.view.max), calm };
     this.own = false;
     this.still = 0;
     this.turned = 1e9;
-  }
-  private span(f: Flight, e: number): number {
-    return Math.exp(lerp(Math.log(f.from.dist), Math.log(f.to.dist), e) + f.bump * 4 * e * (1 - e));
   }
   /** Flug abbrechen: Die Kamera gehört am jetzigen Punkt dem Nutzer. */
   private land(): void {
@@ -409,23 +398,11 @@ export class CameraRig {
   private fly(dt: number): void {
     const f = this.flight!, n = this.now;
     f.t += dt;
-    const p: Point = { x: f.to.x, y: f.to.y, z: f.to.z };
-    if (f.subject) {
-      this.track(f.subject, dt, p);
-      Object.assign(f.to, p);
-    }
+    if (f.subject) this.track(f.subject, dt, f.to);
     if (f.calm) {
       this.veil = clamp(1 - Math.abs(f.t - f.T / 2) / (f.T / 2));
       Object.assign(n, f.t < f.T / 2 ? f.from : f.to);
-    } else {
-      const u = clamp(f.t / f.T), e = smoother(u), i = Math.min(31, Math.floor(u * 32)), w = lerp(f.way[i]!, f.way[i + 1]!, u * 32 - i);
-      n.x = lerp(f.from.x, p.x, w);
-      n.z = lerp(f.from.z, p.z, w);
-      n.y = lerp(f.from.y, p.y, w);
-      n.yaw = lerp(f.from.yaw, f.to.yaw, e);
-      n.pitch = lerp(f.from.pitch, f.to.pitch, e);
-      n.dist = this.span(f, e);
-    }
+    } else f.arc.at(f.t / f.T, n);
     Object.assign(this.goal, n);
     if (f.t < f.T) return;
     this.flight = null;
