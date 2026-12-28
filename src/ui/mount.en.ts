@@ -25,6 +25,7 @@ export default {
   'Oben angekommen! Schau, wie weit.': 'We’re at the top! Look how far you can see.',
   'Das war die Reise vom Geschenk.': 'That was the present’s journey.',
   'Endstation. Alle steigen aus.': 'Last stop. Everybody off.',
+  'Wieder da! Der Weihnachtsmann sagt danke.': 'Home again! Father Christmas says thank you.',
   'Gelandet! Alle dürfen aussteigen.': 'We’ve landed! Everybody out.',
   'Hier ist Schluss.': 'This is the end of the ride.',
 } satisfies Texte;

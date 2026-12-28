@@ -125,7 +125,9 @@ export type Ask =
   | { readonly kind: 'gang'; readonly pace: Pace }
   | { readonly kind: 'wetter'; readonly weather: WeatherName | 'auto' }
   | { readonly kind: 'gruß'; readonly text: string }
-  | { readonly kind: 'überraschung' };
+  | { readonly kind: 'überraschung' }
+  /** Beim Weihnachtsmann mitfliegen. einsteigen: Ist er nicht unterwegs, fährt er dafür los. loslassen: Das Päckchen auf dem Schornstein fällt hinein. */
+  | { readonly kind: 'schlitten'; readonly was: 'einsteigen' | 'loslassen' };
 /** Die Welt darf aufschieben und ablehnen; text erklärt es in einem Satz. */
 export type Answer =
   | { readonly ok: true; readonly when: 'sofort' | 'gleich'; readonly text?: string }
@@ -212,7 +214,7 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
  */
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
-export type BoardPicture = 'zug' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
+export type BoardPicture = 'zug' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
 /** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren */
 export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */

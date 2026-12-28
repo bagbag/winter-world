@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smooth } from '../../core/math.ts';
 import type { Site } from '../../regions/contract.ts';
 import { STAPEL, hirsch, type Mitspieler } from '../../sim/weihnachtsmann.ts';
 import type { World } from '../../sim/world.ts';
@@ -40,6 +41,9 @@ export function gespann(site: Site): { readonly figuren: readonly Folk[]; update
         const luft = !calm && l.y > 3 ? Math.sin(t * 2.1) * 0.03 : 0;
         fahrzeug.position.set(l.x, l.y, l.z);
         fahrzeug.quaternion.setFromEuler(E.set(l.neigung, l.kurs, l.rolle + luft));
+        // In der Halle steht er im Gegenlicht. Wer mitfliegt, sieht ihn dort zuerst.
+        const { x, y, z, heading } = s.mann;
+        if (s.gast && l.y < 1.2 && l.z < 58) mann.schein = [x + Math.sin(heading) * 0.8, y + 1.2, z + Math.cos(heading) * 0.8, w.daylight * 2.2];
         // Hoch über den Dächern leuchtet ihm nur die eigene Laterne.
         if (l.y > 3) {
           const c = Math.cos(l.kurs), n = Math.sin(l.kurs), zu = Math.hypot(s.wichtel.x - l.x, s.wichtel.z - l.z) < 1.25 ? -0.8 : 0;
@@ -48,7 +52,7 @@ export function gespann(site: Site): { readonly figuren: readonly Folk[]; update
         beutel.scale.setScalar(0.42 + s.sack * 0.42);
       }
       tiere.forEach(({ o, beine }, i) => {
-        const h = hirsch(fahrt, t, i), lauft = h.los * (h.y > 1.2 ? 1 : 0), a = t * 6.5 + i * 1.7;
+        const h = hirsch(fahrt, t, i), lauft = smooth(0, 0.12, h.los) * (h.y > 1.2 ? 1 : 0), a = t * 6.5 + i * 1.7;
         o.position.set(h.x, h.y + (calm ? 0 : Math.sin(a) * 0.07 * lauft), h.z);
         o.quaternion.setFromEuler(E.set(h.neigung + (calm ? 0 : Math.cos(a) * 0.06 * lauft), h.kurs, h.rolle));
         // Galopp in der Luft: vorn und hinten im Wechsel

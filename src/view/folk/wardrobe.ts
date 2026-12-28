@@ -427,8 +427,10 @@ function clothes(o: Outfit): Layer[] {
     if (c === 'talar') for (let y = 0.2; y < 0.74; y += 0.06) button(g, 0, y, 0.01);
   });
   // Ohne diese Schulterkugeln steht der Ärmel beim Winken offen
+  // Was am Ärmel anders ist, gehört in seinen Namen: Gleichnamige Teile werden nur einmal gebaut.
+  const ärmel = ['ärmel', ...(['streifen', 'flicken'] as const).filter((e) => o.extras.includes(e)), ...(c === 'kleid' && o.neck === 'pelz' ? ['pelz'] : [])].join('-');
   for (const [s, n] of L) {
-    add(`arm${n}`, 'ärmel', (g, d) => {
+    add(`arm${n}`, ärmel, (g, d) => {
       const x = s * 0.175, wide = c === 'talar' || c === 'kittel' ? 0.014 : c === 'stepp' ? 0.01 : 0;
       g.q = c === 'latz' || c === 'poncho' ? TINT.trim : TINT.coat;
       if (d === 2) return void turned(g, d, [[0.395, 0.052], [0.575, 0.05], [0.78, 0.05]], 0xffffff, { x, seg: 0.7 });

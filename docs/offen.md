@@ -21,7 +21,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
   1. „Ein Päckchen sein“ geht kaputt, wenn man abbricht und neu startet (3 von 3), und einmal beim Start um 15:02: kein Ankommen, keine Haustür.
   2. Wunschrad: zwei Texte widersprechen sich, ein Globus verdeckt das Geschenk, nach dem Tipp lange Wartezeit.
   3. Zug, Ballon, Lagerfeuer, Reißverschlussbahn: Ein Tipp soll etwas bewirken. Ballon, Gondel, Zug schauen und Postbus brauchen ein schönes Ende statt einer Textkarte.
-  4. Foto: Das eigene Bild danach zeigen. Startkarte am quer gehaltenen Handy: Titel abgeschnitten.
+  4. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
   5. Weiche: deutlicher zeigen, dass der Zug jetzt anders fährt. Danach Zug, Ballon, Kirche, Reißverschlussbahn und Gondel hochkant prüfen, alles einmal mit Ton.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
@@ -31,7 +31,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Antippen, Runde A (nach den Spielen): Auch verwackelte und lange Tipps gelten. Der Tipp trifft das Ding, das man sieht. Leute winken, Fahrzeuge hupen, an jedem Haus kann man klopfen. Der zweite Tipp löst keine Reise mehr aus, die Karte wird am Handy ein flacher Streifen.
 - Antippen, Runde B (erst nach einem Test von A): Aufklappbuch, Karussell, Markttanne, Wunschbriefkasten, Mühlen, Spulenhaus, Schublade, Wetterhäuschen, Glaskugel.
 - Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
-- Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Offen: das eigene Geschenk vom Wunschrad mitnehmen (`darfFliegen` in `sim/parcels.ts`, dazu die letzten Kapitel in `view/mittendrin/paket.ts`), danach Mitfliegen als Platz. Den Ton zur neuen Bahn hat noch niemand gehört.
+- Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Das eigene Geschenk vom Wunschrad bringt weiter die Post: Zurückgelegt läge es stundenlang neben der Rampe, während das Kind ihm folgt, und wer als Päckchen reist, dürfte nicht umgeladen werden. Den Ton zur Bahn und beim Mitfliegen hat noch niemand gehört. Wer beim Mitfliegen aussteigt, lässt ihn an den übrigen Schornsteinen noch je sieben Sekunden warten.
 - „Kleine Welt“, der Zoom in die Miniatur im Modellbauklub mit der neuen Welle: am echten Handy ansehen und einmal anhören.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
 - Die 17 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.

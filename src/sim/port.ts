@@ -538,7 +538,7 @@ export class SimPort implements WorldPort {
   ask(a: Ask): Answer {
     const w = this.w, done: Answer = { ok: true, when: 'sofort' };
     // Eine Filmwelt läuft immer gleich ab. Anfassen lässt sich nur die eigene.
-    if (w !== this.shown.own && (a.kind === 'berühren' || a.kind === 'werfen' || a.kind === 'baum' || a.kind === 'klopfen')) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
+    if (w !== this.shown.own && (a.kind === 'berühren' || a.kind === 'werfen' || a.kind === 'baum' || a.kind === 'klopfen' || a.kind === 'schlitten')) return { ok: false, text: 'Im Film lässt sich nichts anfassen.' };
     switch (a.kind) {
       case 'stunde':
         this.now.warp = null;
@@ -570,6 +570,10 @@ export class SimPort implements WorldPort {
         return this.knock(a.place);
       case 'berühren':
         return this.handle(a.thing, a.position, a.at);
+      case 'schlitten':
+        if (a.was === 'einsteigen') w.weihnachtsmann.einsteigen();
+        else return w.weihnachtsmann.loslassen();
+        return done;
       case 'überraschung':
         return this.surprise();
     }

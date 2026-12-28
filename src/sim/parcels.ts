@@ -79,7 +79,7 @@ export class Parcels {
   constructor(w: World) {
     this.w = w;
     this.newRound();
-    this.bereitlegen();
+    this.bereitlegen(VORRAT);
   }
 
   newRound(): void {
@@ -110,15 +110,19 @@ export class Parcels {
   get stock(): number {
     return this.count('band') + this.count('waggon') + this.count('halle');
   }
+  /** Wünsche der nächsten Runde */
+  private vorab(): number[] {
+    if (this.earlyRound === this.round) {
+      this.earlyRound = this.round + 1;
+      this.early = this.shuffled(receivers.map((h) => h.id));
+    }
+    return this.early;
+  }
   /** Ein Wunsch trifft in der Fabrik ein. */
   order(kind: ToyKind, hue: number, oops: boolean): boolean {
     let house = this.mail() ?? this.wishes.pop(), round = this.round;
     if (house === undefined) {
-      if (this.earlyRound === this.round) {
-        this.earlyRound = this.round + 1;
-        this.early = this.shuffled(receivers.map((h) => h.id));
-      }
-      house = this.early.pop();
+      house = this.vorab().pop();
       round = this.earlyRound;
     }
     if (house === undefined) return false;
@@ -159,17 +163,19 @@ export class Parcels {
     this.wishes = this.wishes.filter((id) => !this.delivered.has(id));
     // Was für ihn bereitlag, gilt noch, außer das Haus hat sein Päckchen schon.
     this.list = this.list.filter((p) => p.state !== 'beiseite' || !this.delivered.has(p.house));
-    this.bereitlegen();
+    this.bereitlegen(VORRAT);
   }
-  /** Zu Beginn liegt schon etwas neben der Rampe, sonst flöge er am ersten Abend mit leerem Sack. */
-  private bereitlegen(): void {
-    const da = this.count('beiseite');
-    for (let n = da; n < VORRAT; n++) {
-      const markt = !this.list.some((p) => p.state === 'beiseite' && amMarkt(p.house)), house = this.wishes.find((id) => hatKamin(id) && (!markt || amMarkt(id))) ?? this.wishes.find(hatKamin);
+  /** Füllt den Stapel neben der Rampe auf: zu Beginn, sonst flöge er am ersten Abend mit leerem Sack, und wenn nachts ein Kind mitfliegt. */
+  bereitlegen(anzahl: number): void {
+    for (let n = this.count('beiseite'); n < anzahl; n++) {
+      const markt = !this.list.some((p) => p.state === 'beiseite' && amMarkt(p.house)), wunsch = this.wishes.find((id) => hatKamin(id) && (!markt || amMarkt(id))) ?? this.wishes.find(hatKamin);
+      // Hat jeder schon etwas, ist es für die nächste Runde.
+      const vorab = wunsch === undefined, house = wunsch ?? this.vorab().find((id) => hatKamin(id) && !this.list.some((p) => p.house === id));
       if (house === undefined) return;
-      this.wishes = this.wishes.filter((id) => id !== house);
+      if (vorab) this.early = this.early.filter((id) => id !== house);
+      else this.wishes = this.wishes.filter((id) => id !== house);
       const id = this.nextId++;
-      this.list.push({ id, house, state: 'beiseite', slot: this.slotFree('beiseite', LADUNG), belt: 0, carrier: -1, from: null, t: 1, hue: FARBE[n % FARBE.length]!, size: 0.9, age: 0, kind: SORTE[n % SORTE.length]!, leg: 0, d: 0, u: 0, round: this.round, paper: true, ribbon: true, oops: false });
+      this.list.push({ id, house, state: 'beiseite', slot: this.slotFree('beiseite', LADUNG), belt: 0, carrier: -1, from: null, t: 1, hue: FARBE[n % FARBE.length]!, size: 0.9, age: 0, kind: SORTE[n % SORTE.length]!, leg: 0, d: 0, u: 0, round: vorab ? this.earlyRound : this.round, paper: true, ribbon: true, oops: false });
       this.produced++;
     }
   }

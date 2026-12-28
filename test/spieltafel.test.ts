@@ -61,8 +61,8 @@ const setzt = (p: BoardPicture): void => {
   assert.ok(danach.kind === 'mitfahren' && danach.on === o.on, `${p}: nach vier Sekunden ${danach.kind}`);
 };
 
-test('Die Tafel zeigt zu jeder Stunde dieselben zehn Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
-  assert.equal(PLÄTZE.length, 10);
+test('Die Tafel zeigt zu jeder Stunde dieselben elf Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
+  assert.equal(PLÄTZE.length, 11);
   for (const hour of [23, 12]) for (const p of PLÄTZE) {
     uhr(hour);
     assert.deepEqual(view.board().filter((e) => e.group === 'platz').map((e) => e.picture), PLÄTZE);
@@ -217,7 +217,8 @@ test('Der Halteknopf im Postbus wirkt, und an der Haltestelle ist der Wunsch erl
   const halt = bus.tour!.stop;
   view.touch();
   assert.equal(bus.tour!.ruf, true);
-  for (let i = 0; i < 400 && bus.tour?.stop === halt; i++) run(0.5);
+  // Hinter dem Traktor dauert es bis zur nächsten Haltestelle über drei Minuten.
+  for (let i = 0; i < 700 && bus.tour?.stop === halt; i++) run(0.5);
   assert.ok(!bus.tour?.ruf);
 });
 
@@ -229,6 +230,9 @@ test('Hört eine Fahrt von selbst auf, sagt die Welt es, wer selbst aussteigt, b
   view.order({ kind: 'zurück' });
   run(1);
   assert.equal(ende, 0);
+  // Ein Stromausfall wäre ein anderer Fall.
+  w.power.failed.fill(false);
+  run(3);
   hin('gondel');
   for (let i = 0; i < 200 && view.mode().kind === 'mitfahren'; i++) run(1);
   assert.equal(ende, 1);

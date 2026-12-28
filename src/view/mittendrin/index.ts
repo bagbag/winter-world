@@ -17,6 +17,7 @@ import { anDerWeiche } from './weiche.ts';
 import { imPaket } from './paket.ts';
 import type { Bühne } from './quelle.ts';
 import { anDerKatzenwarte } from './verstecken.ts';
+import { imSchlitten } from './schlitten.ts';
 import { amSchneemann } from './schneeball.ts';
 
 type Mittendrin = {
@@ -56,9 +57,12 @@ const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', braucht
 const ZUG = 'fahrzeug:zug-', BALLON = 'fahrzeug:ballon';
 const mitflug: Mittendrin = { verb: 'Mitfliegen', zeit: { von: [8.6, 16.3], ab: 8.7 }, los: imBallon };
 
+const schlitten: Mittendrin = { verb: 'Mitfliegen', los: imSchlitten };
+const imSchlittenflug = (w: World): Seat => platz(w, schlitten, { kind: 'mitfahren', on: 'ort:schlitten', who: null, train: 'ort:bauhof' });
+
 /** Alle Plätze für `places` (view/cabin/places.ts). Das Warten am Gleis hat je Zug einen eigenen. */
 export const plätze = (b: Bühne): Partial<Record<PlaceId, () => Source>> => Object.fromEntries(
-  [...Object.entries(ORTE), ['ort:ballon', mitflug] as const, ...[0, 1, 2].map((id) => [`ort:gleis-${id}`, gleis(id)] as const)].map(([id, m]) => [id, () => m!.los(b)]));
+  [...Object.entries(ORTE), ['ort:ballon', mitflug] as const, ['ort:schlitten', schlitten] as const, ...[0, 1, 2].map((id) => [`ort:gleis-${id}`, gleis(id)] as const)].map(([id, m]) => [id, () => m!.los(b)]));
 /** Jetzt oder später: die einzige Stelle, die entscheidet, ob ein Platz gerade geht */
 function platz(w: World, { verb, zeit, braucht }: Mittendrin, order: Order): Seat {
   if (zeit && !within(w.hour, zeit.von)) return { verb, order, later: { hour: zeit.ab } };
@@ -72,6 +76,7 @@ const amOrt = (w: World, id: PlaceId): Seat => platz(w, ORTE[id]!, { kind: 'mitf
 /** Was die Oberfläche bei diesem Ort oder Zug anbieten kann; null: nichts. Ein Zug, der gerade nicht vorbeikommt, hat keinen Ausguck. */
 export function angebot(w: World, ref: Ref): Seat | null {
   if (ref === BALLON) return imFlug(w);
+  if (ref === 'ort:bauhof') return imSchlittenflug(w);
   if (!ref.startsWith(ZUG)) return ORTE[ref as PlaceId] ? amOrt(w, ref as PlaceId) : null;
   const a = amZug(w, Number(ref.slice(ZUG.length)));
   return a.later ? null : a;
@@ -97,6 +102,7 @@ export function tafel(w: World): readonly BoardEntry[] {
   const mit = (on: VehicleId): Seat => ({ verb: 'Mit einsteigen', order: { kind: 'mitfahren', on, who: null } });
   return [
     ein('zug', 'Zug', mit(`${ZUG}0`)),
+    ein('schlitten', 'Mit dem Weihnachtsmann fliegen', imSchlittenflug(w)),
     ein('kleinewelt', 'Kleine Welt', amOrt(w, 'ort:klub')),
     ein('ballon', 'Ballon', imFlug(w)),
     ein('kirche', 'Kirche', amOrt(w, 'ort:kirche')),

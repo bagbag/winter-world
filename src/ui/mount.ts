@@ -24,7 +24,7 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
-  ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
+  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Alle dürfen aussteigen.', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', bus: 'Endstation. Alle steigen aus.', zug: 'Endstation. Alle steigen aus.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Messing darf man anfassen.']] as const;
@@ -177,7 +177,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   else host.start.renew();
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
-  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, left, rat.el, strip.el, photo.el, plate, back, slips.live, folge.el];
+  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
   // Eine Karte, die schon steht, bleibt stehen. Umgehängt verlöre sie den Fokus.
   if (!started && start.parentNode === root) start.before(...parts);
   else root.append(...parts, ...(started ? [] : [start]));

@@ -1,5 +1,6 @@
 import { clamp, lerp, smooth, TAU } from '../core/math.ts';
 import { TREE, houses } from '../world/layout.ts';
+import type { Answer } from '../contract.ts';
 import type { Parcel, V3 } from './parcels.ts';
 import type { World } from './world.ts';
 
@@ -51,6 +52,14 @@ const NEBEN = 1.15, UNTER = 0.45, STEIGT = 1.6;
 const HINAUS = 9, HINEIN = 9;
 /** Bis hierher wartet er in der Halle auf eine freie Straße, höchstens so lange */
 const LOS = 2.6, GEDULD = 14;
+/** So lange winkt er einem Kind, das mitfliegt, vor dem Einsteigen und nach dem Aussteigen */
+const EMPFANG = 3.5, ABSCHIED = 1;
+/** So lange liegt ein Päckchen für das Kind auf dem Schornstein, bevor es von allein fällt */
+const LIEGT = 7;
+/** So lange trinken beide danach noch Kakao, damit das Kind sie von draußen sieht, auch mitten am Tag */
+const KAKAO = 45;
+/** So viele hat er dabei, wenn ein Kind die Fahrt startet: Dort darf es mitmachen. */
+const MINDESTENS = 2;
 /** Laden: erster Wurf, Abstand der Würfe, Flug bis in die Arme und in den Sack */
 const WURF = { ab: 4.2, takt: 2.3, fliegt: 1.1, hält: 0.35, sack: 0.55 } as const;
 /** Am Schornstein: Wurf, und wann es darin verschwindet */
@@ -193,7 +202,9 @@ export function hirsch(f: Fahrt | null, t: number, i: number): Lage & { los: num
   const k = smooth(4.6 + i * 0.5, 7.6 + i * 0.5, t) * (1 - smooth(f.dauer - 8.6 + i * 0.4, f.dauer - 5 + i * 0.4, t)), l = lage(f, t), [gx, gz] = GESPANN[i]!, [zx, , zz] = ort(l, gx, 0, gz);
   // Wer vorn zieht, steigt zuerst.
   const zy = l.y - Math.sin(l.neigung) * gz;
-  return { x: lerp(x, zx, k), y: lerp(y, zy, k) + Math.sin(k * Math.PI) * 2.2, z: lerp(z, zz, k), kurs: kurs + dreh(l.kurs - kurs) * k, neigung: l.neigung * k, rolle: l.rolle * k, los: k };
+  // Im Sprung: erst die Nase hinauf, dann hinunter
+  const sprung = Math.sin(k * TAU) * (t < f.dauer / 2 ? -0.4 : 0.4);
+  return { x: lerp(x, zx, k), y: lerp(y, zy, k) + Math.sin(k * Math.PI) * 2.2, z: lerp(z, zz, k), kurs: kurs + dreh(l.kurs - kurs) * k, neigung: l.neigung * k + sprung, rolle: l.rolle * k, los: k };
 }
 
 /** Wer mitfährt oder ihm die Tür öffnet; gezeichnet wie jede Figur */
@@ -210,6 +221,13 @@ export class Weihnachtsmann {
   /** Tag seiner letzten Abendfahrt */
   geflogen = 0;
   private gewartet = 0;
+  /** Ein Kind fliegt mit: Er lässt sich Zeit. */
+  gast = false;
+  /** Wie lange er beim laufenden Halt schon auf das Kind wartet */
+  private verweilt = 0;
+  private losgelassen = false;
+  /** Weltzeit, bis zu der er nach einer Fahrt mit Kind noch dasteht */
+  private bleibt = 0;
 
   constructor(w: World) {
     this.w = w;
@@ -229,18 +247,53 @@ export class Weihnachtsmann {
   get klemmt(): number {
     return this.seit((q) => q.art === 'kamin' && q.eng);
   }
+  /** Der Abschnitt, seit wann er läuft und wie lange noch; null: Er ist nicht unterwegs. */
+  get jetzt(): { readonly art: Abschnitt['art']; readonly u: number; readonly rest: number; readonly eng: boolean } | null {
+    const q = this.fahrt && teil(this.fahrt, this.t);
+    return q && { art: q.art, u: this.t - q.von, rest: q.bis - this.t, eng: q.art === 'kamin' && q.eng };
+  }
   private seit(was: (q: Abschnitt) => boolean): number {
     const q = this.fahrt && teil(this.fahrt, this.t);
     return q && was(q) ? this.t - q.von : Infinity;
   }
   start(): void {
     this.gewartet = 0;
+    this.gast = this.losgelassen = false;
+    this.verweilt = 0;
     this.fahrt = plane(this.w.parcels.abholen());
     if (this.w.hour >= 17) this.geflogen = this.w.day;
+  }
+  /** Ein Kind steigt zu. Startet es die Fahrt, packt die Nachtschicht notfalls noch etwas ein. */
+  einsteigen(): void {
+    if (!this.fahrt) {
+      this.w.parcels.bereitlegen(MINDESTENS);
+      this.w.events.trigger('schlitten');
+    }
+    this.gast = true;
+  }
+  /** Das Päckchen, das gerade auf seinen Schornstein fliegt oder dort auf das Kind wartet */
+  get wartet(): Parcel | null {
+    const f = this.fahrt, q = f && teil(f, this.t), u = q ? this.t - q.von : 0;
+    return this.gast && q?.art === 'kamin' && !this.losgelassen && u > KAMIN.wurf + 0.4 && u < KAMIN.da ? f!.ladung[q.i]! : null;
+  }
+  loslassen(): Answer {
+    const p = this.wartet, f = this.fahrt;
+    if (!p || !f) return { ok: false, text: 'Gleich.' };
+    this.losgelassen = true;
+    return { ok: true, when: 'sofort', text: (teil(f, this.t) as Stand).eng ? 'Oh, zu eng! Der Wichtel hüpft es hinein.' : 'Plumps! Da freut sich jemand.' };
   }
   /** Er lässt vor der Halle jeden vorbei, aber nicht ewig. */
   hält(t: number, dt: number): boolean {
     const f = this.fahrt;
+    if (f && this.gast) {
+      const q = teil(f, t), [an, dauer] = q.art === 'halle' ? [LOS - 0.1, EMPFANG] : q.art === 'heim' ? [f.dauer - ABSCHIED, EMPFANG] : q.art === 'kamin' ? [q.von + KAMIN.da, this.losgelassen ? 0 : LIEGT] : [Infinity, 0];
+      if (t < an && t + dt >= an && this.verweilt < dauer) {
+        this.verweilt += dt;
+        return true;
+      }
+      if (t >= an) this.losgelassen = false;
+      this.verweilt = 0;
+    }
     if (!f || !((t < LOS && t + dt >= LOS) || (t < f.dauer - HINEIN + 0.6 && t + dt >= f.dauer - HINEIN + 0.6))) return false;
     if (this.gewartet > GEDULD || !this.w.traffic.cars.some((c) => {
       const o = this.w.traffic.pose(c, { x: 0, y: 0, z: 0, dx: 0, dz: 0 });
@@ -275,8 +328,10 @@ export class Weihnachtsmann {
   }
   step(): void {
     const { w, fahrt: f } = this, t = this.t;
-    if (f && t < 0) this.fahrt = null;
-    else if (f) f.ladung.forEach((p, i) => {
+    if (f && t < 0) {
+      this.fahrt = null;
+      if (this.gast) this.bleibt = w.time + KAKAO;
+    } else if (f) f.ladung.forEach((p, i) => {
       if (p.state === 'beiseite' && t >= wurf(f, i)) p.state = 'schlitten';
       if (p.state === 'schlitten' && t >= ausgabe(f, i) + 1.6) w.parcels.gebracht(p);
     });
@@ -290,10 +345,10 @@ export class Weihnachtsmann {
     k.alpha = 0;
     if (!f) {
       // Vorher wartet er neben dem Schlitten, danach gibt es Kakao.
-      const vorher = h > 17.2 && h < 19 && this.geflogen < w.day, nachher = this.geflogen === w.day && h < 23.7;
+      const vorher = h > 17.2 && h < 19 && this.geflogen < w.day, nachher = this.geflogen === w.day && h < 23.7, mitKind = w.time < this.bleibt;
       setz(m, platzM, 0.25, vorher ? 'wink' : 'trink', vorher ? '' : 'becher');
       setz(e, platzE, -0.35, vorher ? 'jubel' : 'trink', vorher ? '' : 'becher');
-      m.alpha = e.alpha = w.events.auto && (vorher || nachher) ? 1 : 0;
+      m.alpha = e.alpha = mitKind || (w.events.auto && (vorher || nachher)) ? 1 : 0;
       return;
     }
     const l = lage(f, t), q = teil(f, t), u = t - q.von, sitz = ort(l, 0, SITZ.y, SITZ.z), kufe = ort(l, 0, KUFEN.y, KUFEN.z);
@@ -301,11 +356,11 @@ export class Weihnachtsmann {
     setz(e, kufe, l.kurs, 'steh');
     if (q.art === 'halle') {
       // Auf den Böcken stieße er mit der Mütze ans Tor: Er winkt, bis der Schlitten unten ist, und hüpft dann auf.
-      if (u < LOS + 1.7) setz(m, bogen(platzM, sitz, smooth(LOS + 0.7, LOS + 1.7, u), 0.5), 0.1, u < LOS + 0.7 ? 'wink' : 'steh');
+      if (u < LOS + 1.7) setz(m, bogen(platzM, sitz, smooth(LOS + 0.7, LOS + 1.7, u), 0.5), this.gast && u < LOS + 0.7 ? Math.PI : 0.1, u < LOS + 0.7 ? 'wink' : 'steh');
       if (u < 1.6) setz(e, bogen(platzE, kufe, smooth(0.6, 1.6, u), 0.7), -0.3, 'jubel');
     } else if (q.art === 'heim') {
       const r = q.bis - t;
-      if (r < 3.4) setz(m, bogen(platzM, sitz, smooth(2.4, 3.4, r), 0.5), 0.25, r < 2.4 ? 'wink' : 'steh');
+      if (r < 3.4) setz(m, bogen(platzM, sitz, smooth(2.4, 3.4, r), 0.5), this.gast ? Math.PI : 0.25, r < 2.4 ? 'wink' : 'steh');
       if (r < 1) setz(e, bogen(platzE, kufe, smooth(0, 0.8, r), 0.7), -0.35, 'jubel');
     } else if (q.art === 'laden') this.laden(f, q, u, setz, sitz, kufe);
     else if (q.art === 'gruß') {
@@ -314,7 +369,7 @@ export class Weihnachtsmann {
     } else if (q.art === 'kamin') {
       const wurfzeit = u > KAMIN.wurf - 0.7 && u < KAMIN.da + 0.2, [kx, ky, kz] = kamin(f.ladung[q.i]!.house)!;
       // Zum Schornstein hin steht er auf, sonst sähe man ihn nicht werfen.
-      setz(m, ort(l, -0.05, wurfzeit ? 0.44 : SITZ.y, wurfzeit ? -0.15 : SITZ.z), l.kurs - (wurfzeit ? TAU / 4 : 0), wurfzeit ? 'wirf' : 'sitz');
+      setz(m, ort(l, -0.05, wurfzeit ? 0.44 : SITZ.y, wurfzeit ? -0.15 : SITZ.z), l.kurs - (wurfzeit ? TAU / 4 : 0), wurfzeit ? (this.verweilt > 0.4 ? 'steh' : 'wirf') : 'sitz');
       const s = u - HOPS;
       if (q.eng && s > -0.5 && s < 3.1) {
         const oben: V3 = [kx, ky + 0.5, kz];

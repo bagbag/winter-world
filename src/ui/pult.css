@@ -445,11 +445,17 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .blitz { animation: blitz .4s ease-out; }
 .stellpult .auslöser.ruft { outline: 3px solid var(--lampe); outline-offset: 2px; animation: lockt 1.4s ease-in-out infinite; }
 .stellpult .fotoleiste [hidden] { display: none; }
+/* Der Abzug liegt kurz mitten im Bild, wie ein Papierfoto mit weißem Rand. */
+.stellpult .abzug { position: absolute; left: 50%; top: calc(50% - 2.5rem); translate: -50% -50%; rotate: -3deg; padding: 8px 8px 22px; border: 2px solid var(--fuge); border-radius: 2px; background: #fbfaf4; box-shadow: 0 10px 28px #0009; pointer-events: auto; animation: abzug .5s cubic-bezier(.2, .9, .3, 1); }
+.stellpult .abzug[hidden] { display: none; }
+.stellpult .abzug img { display: block; width: auto; height: auto; max-width: min(62vw, 30rem); max-height: 44dvh; }
 .stellpult .schärfepunkt { position: absolute; left: -1.5rem; top: -1.5rem; width: 3rem; height: 3rem; border: 3px solid var(--lampe); outline: 2px solid var(--fuge); border-radius: 3px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 35%, 0 35%, 0 65%, 100% 65%, 100% 100%, 0 100%); }
 
 /* ------------------------------------------------- Startbild, Ausblenden */
-.stellpult .startbild { isolation: isolate; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; padding: clamp(20px, 5vw, 64px); padding-bottom: max(clamp(20px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: auto; overflow-y: auto; transition: opacity .7s .75s; }
+.stellpult .startbild { isolation: isolate; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: clamp(20px, 5vw, 64px); padding-bottom: max(clamp(20px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: auto; overflow-y: auto; transition: opacity .7s .75s; }
 html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
+/* Der freie Platz liegt über der Titelkarte. Reicht er nicht, lässt sich alles heranwischen; unten ausgerichtet wäre das Obere unerreichbar. */
+.stellpult .startbild > * { flex: none; }
 /* Bis die Anlage dahinter steht: Winternacht am Tischrand */
 .stellpult .startbild::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(90% 60% at 70% 105%, #6b4a24 0, #2a2a33 45%, transparent 75%), linear-gradient(#070b16, #16223a 70%, #26334a); transition: opacity 1.2s; }
 .stellpult .startbild.bereit::before { opacity: 0; }
@@ -496,7 +502,7 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
 .stellpult .sitzt .druck.nurplatz { padding: 0; }
 .stellpult .sitzt .druck.nurplatz span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .stellpult:has(.sitzt:not([hidden])) .leiste { display: none; }
-.stellpult:has(.sitzt:not([hidden])) .links { bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3; }
+.stellpult:has(.sitzt:not([hidden])) .links { width: auto; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3; }
 
 /* Mit „Nächstes“ und „Alle Spiele“ wird es auf dem Handy eng: Wo man ist, sieht man. Vorleser hören es weiter. */
 @media (max-width: 30em), (max-height: 31.25em) { .stellpult .sitzt:has(.weiter:not([hidden])) .kopfteil { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .stellpult .sitzt:has(.weiter:not([hidden])) .knöpfe { flex: 1; } .stellpult .sitzt .knöpfe :is(.weiter, .zurück) { flex: 1 1 0; } }
@@ -619,7 +625,8 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
   .stellpult .register button:not([aria-selected='true']) span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stellpult .register button[aria-selected='true'] { flex-grow: 2.4; }
   .stellpult .startbild h1 { font-size: 2.25rem; }
-  .stellpult .startbild { gap: 10px; }
+  .stellpult .startbild { gap: 8px; padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .stellpult .startbild .druck { min-height: 3rem; }
 }
 @media (max-height: 31.25em) and (min-width: 34em) and (orientation: landscape) {
   /* Karte: Die Tafel passt sich der Höhe an, die Liste steht daneben. So ist beides ohne Schieben da. */
@@ -634,6 +641,10 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
   @container (max-width: 30rem) { .stellpult .liste .zeile { gap: 6px; hyphens: auto; } .stellpult .liste .zeile .bild { width: 1.75rem; } .stellpult .liste .zeile .bild svg { width: 1.75rem; height: 1.75rem; } }
   .stellpult .sucht .brett { display: none; }
   .stellpult .sucht .liste { grid-column: 1 / -1; }
+}
+/* Startkarte: Die Sprachen stehen rechts neben der Karte, darunter fehlt die Höhe. */
+@media (max-height: 31.25em) and (min-width: 50em) and (orientation: landscape) {
+  .stellpult .startbild .sprachen { position: absolute; right: clamp(20px, 5vw, 64px); bottom: max(12px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 31.25em) and (min-width: 44em) and (orientation: landscape) {
   /* Aufgeklappt liegt der Abschnitt daneben, nicht darunter: Höhe ist hier knapp. */
@@ -655,6 +666,7 @@ html[data-motion='ruhig'] .stellpult .lok { transition: none; }
 @keyframes schlitz { from { transform: translateY(40px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes punkt { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(3.5rem) rotate(80deg) scaleY(.4); } }
 @keyframes lockt { 50% { scale: 1.08; } }
+@keyframes abzug { from { opacity: 0; transform: translateY(60vh) rotate(9deg); } }
 @keyframes atmen { 50% { opacity: .62; } }
 @keyframes blitz { from { box-shadow: 0 0 0 200vmax #fffc; } to { box-shadow: 0 0 0 200vmax #fff0; } }
 html[data-motion='ruhig'] .stellpult *, html[data-motion='ruhig'] .stellpult *::before, html[data-motion='ruhig'] .stellpult *::after { animation: none !important; transition: none !important; }

@@ -189,3 +189,17 @@ test('Ausgewürfelte Leute passen in ihren Platz, Überladene bekommen die gröb
   }
   assert.deepEqual([view.stats.near, view.stats.mid, view.stats.far], [0, 0, 1]);
 });
+
+test('Teile mit demselben Namen sehen gleich aus, sonst trüge jeder die Ärmel dessen, der zuerst gebaut wurde', () => {
+  const base = invent('Niemand'), bild = new Map<string, string>(), falsch = new Set<string>();
+  let nr = 0;
+  for (const coat of COAT) for (const neck of NECK) for (const e of [null, 'streifen', 'flicken', 'weihnachtsmann', 'wichtel', 'schürze'] as const) {
+    for (const l of layersOf({ ...base, coat, neck, extras: e ? [e] : [] }, 0)) {
+      if (!l.hang.startsWith('arm') && l.hang !== 'torso') continue;
+      const c = chunk({ ...l, key: `${l.key}#${nr++}` }, 0), name = `${l.hang}/${l.key}`, jetzt = `${c.n} ${c.index.length}`;
+      if ((bild.get(name) ?? jetzt) !== jetzt) falsch.add(name);
+      bild.set(name, jetzt);
+    }
+  }
+  assert.deepEqual([...falsch], []);
+});
