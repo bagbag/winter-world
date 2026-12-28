@@ -1,7 +1,7 @@
 import type { Place, PlaceId, Ref, Region, Thing, XZ } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
-import { seat } from './layout.ts';
+import { seat, tuck } from './layout.ts';
 import { face, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
@@ -47,9 +47,9 @@ export class MapPanel implements Panel {
     this.ui = ui;
     const { world, view } = ui, a = world.atlas;
     this.frame = { x: -a.half[0], z: -a.half[1], w: a.half[0] * 2, d: a.half[1] * 2 };
-    this.board.style.aspectRatio = `${this.frame.w} / ${this.frame.d}`;
+    this.board.style.setProperty('--form', String(this.frame.w / this.frame.d));
 
-    this.input = h('input', { type: 'search', placeholder: 'Wen oder was suchst du?', 'aria-label': 'Wen oder was suchst du?', autocomplete: 'off', enterkeyhint: 'search' });
+    this.input = h('input', { type: 'search', placeholder: 'Wen oder was?', 'aria-label': 'Wen oder was suchst du?', autocomplete: 'off', enterkeyhint: 'search' });
     this.input.addEventListener('input', () => this.search());
     this.input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -128,11 +128,14 @@ export class MapPanel implements Panel {
   private go(to: Ref | 'tisch'): void {
     this.ui.view.order({ kind: 'reisen', to });
     // Wo die Tafel das Bild verdeckt, macht sie Platz.
-    if (innerWidth < 900) this.ui.open(null);
+    if (matchMedia('(max-width: 899px), (max-height: 31.25em) and (orientation: landscape)').matches) this.ui.open(null);
   }
   private pick(r: Ref): void {
     if (r.startsWith('ding:')) this.ui.view.activate(r);
     else if (r.startsWith('region:')) {
+      // Neben Treffern ist auf dem Handy kein Platz für die Tafel: Die Suche ist hier zu Ende.
+      this.input.value = '';
+      this.search();
       this.show(this.ui.world.atlas.regions.find((q) => q.id === r) ?? null);
       this.barName.focus({ preventScroll: true });
       this.bar.scrollIntoView({ block: 'nearest' });
@@ -168,6 +171,7 @@ export class MapPanel implements Panel {
         Object.assign(n.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${q.x - p.x}px`, height: `${q.y - p.y}px` });
         return n;
       }));
+      this.name();
       return;
     }
     // Bei großer Schrift sind auch die Tasten größer
@@ -184,9 +188,30 @@ export class MapPanel implements Panel {
       return n;
     }));
   }
+  /** Rückt die Schilder der Gegenden in die Tafel und auseinander. Reicht der Platz nicht für Bild und Name, bleibt überall der Name, sonst überall das Bild; vorgelesen und in der Liste stehen die Namen immer. */
+  private name(): void {
+    const all = [...this.pins.children] as HTMLElement[], tags = all.map((n) => n.firstElementChild as HTMLElement);
+    for (const show of ['beides', 'wort', 'bild']) {
+      for (const t of tags) {
+        (t.firstElementChild as HTMLElement).hidden = show === 'wort';
+        t.lastElementChild!.classList.toggle('nurlaut', show === 'bild');
+      }
+      const mid = all.map((n) => ({ x: n.offsetLeft + n.offsetWidth / 2, y: n.offsetTop + n.offsetHeight / 2 })), high = Math.max(...tags.map((t) => t.offsetHeight)) + 2;
+      const free = tuck(tags.map((t, i) => ({ ...mid[i]!, w: t.offsetWidth + 2 })), high, { left: 0, top: 0, right: this.size.w, bottom: this.size.h }, []);
+      const fits = free.every((p, i) => p && Math.abs(p.y - mid[i]!.y) <= all[i]!.offsetHeight / 2 && tags[i]!.offsetWidth + 2 <= this.size.w);
+      if (show !== 'bild' && !fits) continue;
+      // Ein Schild, das breiter ist als seine Gegend, sitzt von sich aus nicht in deren Mitte.
+      free.forEach((p, i) => {
+        const t = tags[i]!, n = all[i]!;
+        t.style.translate = p ? `${p.x - n.offsetLeft - t.offsetLeft - t.offsetWidth / 2}px ${p.y - n.offsetTop - t.offsetTop - t.offsetHeight / 2}px` : '';
+      });
+      return;
+    }
+  }
   private search(): void {
     const q = this.input.value.trim(), on = q.length > 0;
     this.found.hidden = !on;
+    this.el.classList.toggle('sucht', on);
     if (on) {
       const l = this.ui.world.find(q, 12);
       this.hits.set(l);

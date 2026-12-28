@@ -250,6 +250,9 @@ export const mountUi: MountUi = (host): UiHandle => {
   /* ------------------------------------------------------------ Eingabe */
   // Vor dem Herantreten gehört keine Taste der Kamera, die ebenfalls am Fenster lauscht.
   addEventListener('keydown', (e) => !started && !start.contains(e.target as Node) && e.stopPropagation(), { capture: true, signal: stop.signal });
+  // Der Rahmen um die Anlage gehört zum Wandern mit Tab. Wer klickt und dann Pfeile drückt, braucht ihn nicht.
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') root.dataset.tab = ''; }, { capture: true, signal: stop.signal });
+  addEventListener('pointerdown', () => { delete root.dataset.tab; }, { capture: true, signal: stop.signal });
   const focusKind = (t: EventTarget | null): KeyFocus => {
     const e = t instanceof HTMLElement ? t : null;
     if (e?.matches('input[type=range]')) return 'regler';

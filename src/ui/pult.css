@@ -61,6 +61,8 @@
 .stellpult .rot:active .knauf { translate: 0 2px; box-shadow: 0 0 0 1px var(--kante), inset 0 2px 0 #7c211d; }
 .stellpult[data-ruhe] .leiste { opacity: 0; pointer-events: none; }
 .stellpult[data-schlaf] :is(.leiste, .rückholer) { pointer-events: none !important; }
+/* Hat die Anlage selbst den Fokus, steht der Rahmen über ihr: Außen am Bildrand sähe ihn niemand. */
+:focus-visible + .stellpult[data-tab]:not([data-ruhe])::after { content: ''; position: fixed; inset: 3px; border: 3px solid var(--lampe); outline: 3px solid var(--fuge); border-radius: 3px; }
 html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 
 /* --------------------------------------------------- Zettel, Prägeband */
@@ -198,6 +200,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult input:is([type='text'], [type='search']) { min-width: 0; min-height: 2.75rem; padding: 6px 12px; border: 2px solid var(--fuge); border-radius: 3px; background: #171e1c; color: var(--schrift); font-size: 1.0625rem; box-shadow: 0 0 0 1px #7f8a7c; }
 .stellpult .gruß input { flex: 1 1 100%; }
 .stellpult ::placeholder { color: var(--leise); opacity: 1; }
+.stellpult :placeholder-shown { text-overflow: ellipsis; }
 .stellpult .wahl { display: grid; gap: 4px; margin: 4px 0 10px; }
 .stellpult .wahl > div { display: flex; flex-wrap: wrap; gap: 4px; }
 .stellpult .wahl .blech { flex: 1 1 auto; }
@@ -221,12 +224,12 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .fläche[data-art='karte'] { width: 57rem; }
 .stellpult .gleisbild { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 8px 14px; }
 .stellpult .suche { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-.stellpult .suchfeld { position: relative; flex: 1 1 13rem; border-radius: 3px; }
+.stellpult .suchfeld { position: relative; flex: 1 1 9rem; border-radius: 3px; }
 .stellpult .suchfeld .bild { position: absolute; left: 10px; top: 50%; translate: 0 -50%; pointer-events: none; }
 .stellpult .suchfeld input { width: 100%; padding-left: 2.75rem; outline: none; box-shadow: 0 0 0 1px #7f8a7c; }
 .stellpult input::-webkit-search-cancel-button { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23efe9d6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain; }
 .stellpult .suchfeld input:focus-visible { outline: none; box-shadow: none; }
-.stellpult .tafel { position: relative; overflow: hidden; border: 2px solid var(--fuge); border-radius: 3px; box-shadow: 0 0 0 1px #7f8a7c; background: var(--fuge); }
+.stellpult .tafel { position: relative; aspect-ratio: var(--form); overflow: hidden; border: 2px solid var(--fuge); border-radius: 3px; box-shadow: 0 0 0 1px #7f8a7c; background: var(--fuge); }
 .stellpult .tafel > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stellpult .tafel :is(.fuge) { fill: #222b28; }
 .stellpult .tafel .kachel { fill: #3b4943; }
@@ -245,8 +248,9 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .stellen { position: absolute; inset: 0; }
 .stellpult .region { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; }
 .stellpult .region > span { display: grid; justify-items: center; padding: 3px 7px 4px; border-radius: 2px; background: var(--pult); box-shadow: 0 0 0 1px var(--fuge); }
-.stellpult .region b { font-weight: 600; font-size: .9375rem; line-height: 1.05; }
+.stellpult .region b { text-align: center; font-weight: 600; font-size: .9375rem; line-height: 1.05; }
 .stellpult .region .bild svg { width: 1.75rem; height: 1.75rem; }
+.stellpult .region .bild[hidden] + b { margin: 0 -4px; }
 @media (hover: hover) { .stellpult .region:hover { background: #ffb84a2e; } }
 .stellpult .region:active { background: #ffb84a55; }
 .stellpult .region:focus-visible { outline-offset: -4px !important; box-shadow: none !important; }
@@ -366,6 +370,9 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 .stellpult .startbild .haupt { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 0 0 1px #ffe2ad; }
 @media (hover: hover) { .stellpult .startbild .druck:hover { background: #414f49; } .stellpult .startbild .haupt:hover { background: #ffc76e; } }
 .stellpult .weg { opacity: 0; pointer-events: none; }
+/* Die gelochte Karte verblasst hinter dem Stellpult, das schon zu bedienen ist. */
+.stellpult .startbild.weg { z-index: -1; }
+.stellpult .startbild.weg > div:last-child { visibility: hidden; }
 .stellpult[data-start] > :not(.startbild, .blende) { visibility: hidden; }
 
 .stellpult .rückholer { position: absolute; right: var(--r); bottom: var(--u); min-width: 5rem; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); pointer-events: auto; }
@@ -403,6 +410,9 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .links:not(.foto) { bottom: calc(var(--u) + var(--leiste) + 12px); max-height: calc(100dvh - var(--o) - var(--u) - var(--leiste) - 12px); }
   .stellpult .gleisbild { grid-template-columns: minmax(0, 1fr); }
   .stellpult .liste { height: auto; min-height: 0; overflow: visible; }
+  /* Wer sucht, sieht die Treffer gleich unter dem Feld. Die Fläche bleibt dabei oben, denn unten liegt die Bildschirmtastatur. */
+  .stellpult .sucht .brett { display: none; }
+  .stellpult .fläche:has(.sucht) { top: var(--o); }
   .stellpult .knapp { width: 2.75rem; padding: 0; flex: none; }
   .stellpult .knapp span:last-child { display: none; }
   .stellpult .fläche, .stellpult .fläche[data-art] { left: var(--l); width: auto; }
@@ -422,7 +432,13 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .hebelreihe { grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr)); }
   .stellpult .türen { grid-template-columns: repeat(auto-fill, minmax(max(4.75rem, 22%), 1fr)); }
 }
-@media (max-width: 24.9375em) { .stellpult { --l: max(8px, env(safe-area-inset-left)); --r: max(8px, env(safe-area-inset-right)); } }
+@media (max-width: 24.9375em) {
+  .stellpult { --l: max(8px, env(safe-area-inset-left)); --r: max(8px, env(safe-area-inset-right)); }
+  /* Nur das gewählte Blatt zeigt sein Wort, vorgelesen werden alle. */
+  .stellpult .register button { justify-content: center; }
+  .stellpult .register button:not([aria-selected='true']) span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stellpult .register button[aria-selected='true'] { flex-grow: 2.4; }
+}
 @media (max-width: 21em) { .stellpult .leiste { gap: 2px; } }
 /* Sehr große Schrift auf dem Handy: der Name geht vor Abriss und Bild */
 @media (max-width: 16em) {
@@ -436,7 +452,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }
   .stellpult .breit { display: none; }
-  .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.9rem), 1fr)); padding: 4px; }
+  .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr)); padding: 4px; }
   .stellpult .leiste:not(.fotoleiste) .taste { min-height: 44px; min-width: 4.75rem; padding: 0 4px 2px 14px; justify-content: center; }
   .stellpult .leiste:not(.fotoleiste) .bild svg { width: 1.375rem; height: 1.375rem; }
   .stellpult .leiste:not(.fotoleiste) .himmel svg { width: .875rem; height: .875rem; }
@@ -459,6 +475,20 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .startbild h1 { font-size: 2.25rem; }
   .stellpult .startbild { gap: 10px; }
 }
+@media (max-height: 31.25em) and (min-width: 34em) and (orientation: landscape) {
+  /* Karte: Die Tafel passt sich der Höhe an, die Liste steht daneben. So ist beides ohne Schieben da. */
+  .stellpult .fläche[data-art='karte'] { width: 57rem; }
+  .stellpult .fläche[data-art='karte'] .inhalt { flex: 1; }
+  .stellpult .gleisbild { container-type: size; height: 100%; min-height: 9rem; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 6px 12px; }
+  .stellpult .brett { display: contents; }
+  .stellpult .gegend:not(polygon) { grid-column: 1 / -1; padding: 0; }
+  .stellpult .tafel { grid-area: 3 / 1; align-self: start; width: min(60cqw, max(40cqw, 100cqw - 10rem - 12px), (100cqh - 2.75rem - 12px - var(--kopf, 0px)) * var(--form)); }
+  .stellpult .gegend:not([hidden]) + .tafel { --kopf: 2.75rem; }
+  .stellpult .liste { grid-area: 3 / 2; height: auto; min-height: 0; overflow-y: auto; }
+  @container (max-width: 30rem) { .stellpult .liste .zeile { gap: 6px; hyphens: auto; } .stellpult .liste .zeile .bild { width: 1.75rem; } .stellpult .liste .zeile .bild svg { width: 1.75rem; height: 1.75rem; } }
+  .stellpult .sucht .brett { display: none; }
+  .stellpult .sucht .liste { grid-column: 1 / -1; }
+}
 @media (max-height: 31.25em) and (min-width: 44em) and (orientation: landscape) {
   /* Aufgeklappt liegt der Abschnitt daneben, nicht darunter: Höhe ist hier knapp. */
   .stellpult .links:has(.offen) { width: 44rem; }
@@ -469,7 +499,7 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
 }
 /* Bilder statt Wörter, wo die Wörter sich drängen; vorgelesen werden sie weiter, und die Liste nennt sie. */
 @media (max-width: 16em), (max-height: 16em) {
-  .stellpult .region b, .stellpult .register button span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stellpult .register button span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stellpult .suchfeld input { padding-left: 2.5rem; }
 }
 
