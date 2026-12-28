@@ -3,7 +3,9 @@ import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
+import { gleite } from '../../gleiten.ts';
 import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
+import { SPAN, bahn } from '../land/lage.ts';
 import { WERK, plan } from './plan.ts';
 
 /** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Leistenbündel hinausbringt, höchstens einer. */
@@ -88,6 +90,26 @@ const zusehen = [-245.4, -244.4, -243.4].map((x): Stand => ({ at: [x, 10.1], fac
 /** Auf dem vorderen Stamm des Lagers, Blick zum Gatter */
 const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.8], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.4 }));
 
+/* ------------------------------------------------------- Der lange Span */
+/** Höhe des Bodens am Span */
+const GRUND = 1.4;
+const SPUR = Array.from({ length: 50 }, (_, i): readonly [number, number, number] => { const [x, y, z] = bahn(0.02 + (i / 49) * 0.98); return [SPAN.x + x, GRUND + y - 0.25, SPAN.z + z]; });
+/** Hinten die Leiter hinauf, sitzend hinunter bis ans Kissen, über die Stufen am Hobel hinaus */
+function* rutschen(p: Person, a: Acting, s: Stand | null): Script {
+  const P = a.world.people;
+  yield* geht(p, a, 'geht um den Span herum zur Leiter', [[-272.6, 13.6], [-273, 4], [-286, 4.4], [-286, 5.8]]);
+  p.note = 'klettert auf den Span. Oben weht es';
+  yield* gleite(P, p, [[-286, GRUND + 15.2, 5.8], SPUR[0]!], 2);
+  p.note = 'rutscht den ganzen Span hinunter';
+  p.mood = 'lacht';
+  yield* gleite(P, p, [...SPUR, [-282.8, 4.05, 12.3]], 7.5, 'sitz');
+  p.mood = 'froh';
+  p.note = 'will gleich noch einmal';
+  yield* gleite(P, p, [[-284.1, 4.4, 13.6], [-284.1, GRUND, 16]], 1.4);
+  yield* a.line(p, s!.at);
+  yield* a.stay(p, 3, 'zupft sich Holzlocken aus dem Schal und will gleich noch einmal', 'steh', [SPAN.x, SPAN.z]);
+}
+
 export const life: Life = {
   people: [
     { name: 'Sägemeisterin Erna Span', home: 'gasthof', coat: 0.02, day: [
@@ -106,8 +128,9 @@ export const life: Life = {
       { hour: 6.5, text: 'ist unterwegs ins Werk', visit: 'streichholzwald/saegewerk:helfen' },
       { hour: 11.9, text: 'geht in die Pause', visit: 'streichholzwald/saegewerk:pause' },
       { hour: 12.5, text: 'geht wieder ans Werk', visit: 'streichholzwald/saegewerk:helfen' },
-      { hour: 15.5, text: 'schaut nach, ob die Lade voll ist', visit: 'streichholzwald/saegewerk:lade' },
-      { hour: 17, text: 'hat Feierabend', visit: ['essen'] },
+      { hour: 14.4, text: 'schaut nach, ob die Lade voll ist', visit: 'streichholzwald/saegewerk:lade' },
+      { hour: 17.2, text: 'prüft den langen Span. Beruflich', visit: 'streichholzwald/saegewerk:rutsche' },
+      { hour: 18.3, text: 'hat Feierabend', visit: ['essen'] },
       { hour: 20.5, text: 'schläft mit dem Zollstock unterm Kissen', at: 'heim', asleep: true },
     ] },
   ],
@@ -116,6 +139,9 @@ export const life: Life = {
     { id: 'streichholzwald/saegewerk:helfen', kind: 'helfen', node: 'halle', room: [FEGEN, { at: [-243.2, 6.5], face: LEISTEN }], ...ARBEIT, roofed: true, notes: ['packt mit an'], script: helfen },
     { id: 'streichholzwald/saegewerk:pause', kind: 'sitzen', node: 'sägehof', room: pause, ...ARBEIT, hold: 'becher', notes: ['macht Pause auf dem Rohstoff', 'trinkt kalten Tee und schaut dem Gatter bei der Arbeit zu'] },
     { id: 'streichholzwald/saegewerk:zusehen', kind: 'schauen', node: 'sägehof', room: zusehen, stay: [12, 26], hours: [6, 16], open: (w) => werk(w).läuft, notes: ['schaut dem Gatter zu', 'zählt Leisten mit', 'hält respektvoll Abstand zum Sägemehl'] },
+    { id: 'streichholzwald/saegewerk:rutsche', kind: 'spielen', node: 'hobel', room: [{ at: [-283.4, 16.9], face: [SPAN.x, SPAN.z] }], stay: [1, 2], hours: [8, 19.5], notes: ['nimmt Anlauf'], script: rutschen },
+    { id: 'streichholzwald/saegewerk:span', kind: 'schauen', node: 'hobel', room: [[-288.5, 17.6], [-287, 18], [-280.6, 18]].map(([x, z]): Stand => ({ at: [x!, z!], face: [SPAN.x, SPAN.z] })), stay: [16, 34], hours: [8, 20], notes: ['sieht am Span hinauf und zählt die Windungen', 'hält die Mütze fest, schon beim Zusehen'] },
+    { id: 'streichholzwald/saegewerk:haltebank', kind: 'sitzen', node: 'halt', room: [-245.6, -243.6].map((x): Stand => ({ at: [x, -31.2], face: [x, -40], via: [[-242.8, -33.2], [x, -32.3]], lift: 0.24 })), stay: [25, 60], hours: [7, 21], notes: ['wartet auf den Zug und riecht am Holz', 'sitzt im Briefchen und zählt die Streichhölzer nach'] },
     { id: 'streichholzwald/saegewerk:lade', kind: 'schauen', node: 'rampe', room: [[-223.3, -1.2], [-223.3, -0.2]].map(([x, z]): Stand => ({ at: [x!, z!], face: [-229, z!] })), stay: [10, 20], hours: [7, 20], notes: ['schaut in die Lade', 'schätzt, wie viele Hölzer hineinpassen'] },
   ],
 };

@@ -103,6 +103,12 @@ test('Namen führen zu ihrer Figur, Unbekannte bekommen immer dieselbe', () => {
   assert.notDeepEqual(invent('Jemand 7'), invent('Jemand 8'));
 });
 
+test('Das Aussehen passt zur Anrede', () => {
+  for (const n of ['Oma Ottilie', 'Frau Fröstel', 'Tante Kapitel', 'Wirtin Sprotte', 'Leimrührerin Zäh', 'Brater Käthe']) assert.ok(outfitOf(n).beard === '' && !['glatze', 'kranz'].includes(outfitOf(n).hair), n);
+  for (const n of ['Opa Henkel', 'Herr Umlauf', 'Hauer Grob', 'Kranführer Löffler']) assert.ok(outfitOf(n).coat !== 'kleid' && !['dutt', 'bob', 'lang', 'zöpfe', 'schwanz'].includes(outfitOf(n).hair), n);
+  assert.equal(outfitOf('Opa Henkel').age, 'alt');
+});
+
 test('Jeder Bewohner der Anlage bekommt ein Aussehen in seinem Alter, benannte Figuren gibt es nur einmal', () => {
   const seen = new Map<string, string>();
   for (const p of new World().people.list) {

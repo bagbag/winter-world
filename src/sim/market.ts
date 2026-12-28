@@ -6,9 +6,9 @@ import type { Hold, People, Person } from './people.ts';
 import { DAY_SECONDS, type World } from './world.ts';
 import { townHouses } from './homes.ts';
 
-type Script = Generator<void, void, void>;
+type Script = Generator<number | void, void, void>;
 /** Wie `Script`, meldet am Ende aber, ob es geklappt hat. */
-type Attempt = Generator<void, boolean, void>;
+type Attempt = Generator<number | void, boolean, void>;
 
 export const STOCK = 12;
 export const HORSES = 6;
@@ -41,7 +41,7 @@ export type Sparrow = { x: number; y: number; z: number; heading: number; fly: n
 export type Ride = 'zu' | 'einsteigen' | 'fahrt' | 'halt';
 
 /** Führt einen Ablauf aus und gibt danach frei, was er belegt hat; auch wenn er abgebrochen wird. */
-function* guard<T>(run: Generator<void, T, void>, release: () => void): Generator<void, T, void> {
+function* guard<T>(run: Generator<number | void, T, void>, release: () => void): Generator<number | void, T, void> {
   try {
     return yield* run;
   } finally {

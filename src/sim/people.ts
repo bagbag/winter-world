@@ -9,7 +9,7 @@ import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
-import { astronomer } from './summit.ts';
+import { astronomer, refuge } from './summit.ts';
 import { dayTrips, settle } from './town.ts';
 import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
@@ -33,7 +33,7 @@ export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
   phase: number; speed: number; pace: number; visible: boolean; pose: Pose; hold: Hold; carry: boolean;
   coat: number; hat: number; size: number; circle: Circle; home: House | null; node: number; inside: boolean; awake: boolean;
-  note: string; script: Script | null; follow: Person | null; greet: number; calm: number; greetable: boolean;
+  note: string; script: Script | null; /** Dieser Ablauf wartet bis `till`. Ein neuer beginnt sofort. */ doze: { script: Script | null; till: number }; /** Boden an der Stelle, an der zuletzt gefragt wurde */ ground: { x: number; z: number; y: number }; follow: Person | null; greet: number; calm: number; greetable: boolean;
   /** Anteil der Strecke dieses Bilds, der noch nicht gegangen ist */
   left: number;
   /** Steht oder schwebt über dem Gelände (`float`), bis `lift` wieder 0 ist. */
@@ -55,10 +55,10 @@ export type Person = {
   /** Letzter Augenblick, in dem man ihn ansprechen durfte, und ab wann er wieder Lust auf Gesellschaft hat */
   ready: number; social: number;
 };
-/** `starts`: wann man für jeden Schritt aufbricht */
-export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | null; starts: number[] | null };
+/** `starts`: wann man für jeden Schritt aufbricht. `now`: welcher Schritt gerade gilt, und in welchen Stunden sicher. */
+export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | null; starts: number[] | null; now: { readonly step: number; readonly from: number; readonly to: number } | null };
 export type Snowball = { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: Person | null };
-type Script = Generator<void, void, void>;
+type Script = Generator<number | void, void, void>;
 
 const FIRST = ['Alma', 'Bruno', 'Carla', 'Didi', 'Elke', 'Frieder', 'Greta', 'Hannes', 'Ida', 'Jörg', 'Käthe', 'Lutz', 'Minna', 'Norbert', 'Oda', 'Paul', 'Resi', 'Sepp', 'Tilda', 'Uwe', 'Vroni', 'Willi', 'Yara', 'Zacharias', 'Bärbel', 'Emil', 'Frida', 'Gustav', 'Hilde', 'Jonte'];
 const LAST = ['Krume', 'Tannhuber', 'Zapf', 'Mütze', 'Stolle', 'Kessel', 'Nuss', 'Wolle', 'Kerzel', 'Pfanner', 'Schlitt', 'Frost', 'Ofner', 'Kranz', 'Zimt', 'Lamm', 'Glöckner', 'Pantoffel', 'Marzahn', 'Leim'];
@@ -110,7 +110,7 @@ export class People {
   /** Frische Spuren für die Ansicht */
   tracks: Track[] = [];
   readonly visits: Visits;
-  readonly cableway = new Cableway(this);
+  readonly cableway = new Cableway(this, (p, until) => refuge(this, p, until));
   readonly meetings = new Meetings(this);
   readonly travel = new Travel(this);
   readonly wild = new Wild(this);
@@ -196,7 +196,7 @@ export class People {
   }
   /** Gibt jemandem einen Tagesplan. */
   settle(p: Person, steps: readonly PlanStep[], call: Call | null = null): void {
-    p.day = { steps: inOrder(p.name, steps), call, starts: null };
+    p.day = { steps: inOrder(p.name, steps), call, starts: null, now: null };
     p.script = this.visits.live(p, true, p.circle.self.range(0, 1.5));
   }
 
@@ -211,7 +211,7 @@ export class People {
     const p: Person = {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
-      size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
+      size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
       greet: 0, calm: 0, left: 1, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
@@ -828,13 +828,17 @@ export class People {
       p.greet = Math.max(0, p.greet - dt);
       p.calm -= dt;
       p.left = 1;
-      p.script?.next();
+      if (p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
+        const script = p.script, till = script.next().value;
+        p.doze.script = typeof till === 'number' ? script : null;
+        p.doze.till = till ?? 0;
+      }
       if (!p.lift) p.aloft = false;
       p.heading = angleDamp(p.heading, p.goal, 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * 3.4) / p.size : dt;
-      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (seated(p.pose) ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
+      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, this.ground(p) + p.lift + (seated(p.pose) ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });
@@ -852,6 +856,12 @@ export class People {
         }
       }
     }
+  }
+  /** Boden unter `p`. Die meisten stehen, sitzen oder sind daheim. */
+  private ground(p: Person): number {
+    const g = p.ground;
+    if (g.x !== p.x || g.z !== p.z) [g.x, g.z, g.y] = [p.x, p.z, floorAt(p.x, p.z)];
+    return g.y;
   }
   private onSnow(x: number, z: number): boolean {
     return (z > 66 && x > -48) || (x > 56 && z < -14) || (x < -62 && z < 45 && (z > 12 || z < -5));

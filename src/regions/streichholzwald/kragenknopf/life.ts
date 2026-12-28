@@ -61,9 +61,9 @@ export const life: Life = {
     ] },
     { name: 'Lehrling Fädchen', home: 'bude', coat: 0.97, day: [
       { hour: 6.6, text: 'holt den Besen', visit: 'streichholzwald/kragenknopf:fegen' },
-      { hour: 9, text: 'hat gerade nichts zu tun', visit: ['schauen', 'sitzen'] },
+      { hour: 9, text: 'hat gerade nichts zu tun', visit: ['spielen', 'schauen', 'sitzen'] },
       { hour: 14, text: 'holt den Besen', visit: 'streichholzwald/kragenknopf:fegen' },
-      { hour: 16.5, text: 'hat gerade nichts zu tun', visit: ['schauen', 'sitzen'] },
+      { hour: 16.5, text: 'hat gerade nichts zu tun', visit: ['spielen', 'schauen', 'sitzen'] },
       { hour: 20, text: 'schläft', at: 'heim', asleep: true },
     ] },
   ],

@@ -39,6 +39,7 @@ test('jede Kennung ist eindeutig, auffindbar und liegt irgendwo', () => {
   }
   assert.equal(port.find('eilig', 5)[0]?.ref, 'person:herr-eilig');
   assert.ok(port.find('', 4).length <= 4);
+  assert.equal(port.find('glutwinkel', 5)[0]?.ref, 'region:glutwinkel', 'Gegenden stehen vor ihren Orten');
 });
 
 test('Die Ringzüge sind zu finden, stehen auf der Karte und sagen, wohin sie fahren', () => {

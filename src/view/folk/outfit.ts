@@ -58,10 +58,13 @@ const wool = (hue: number, l: number): number => {
   return hsl(h, 0.5 - 0.27 * loud, l - 0.05 * loud);
 };
 
+/** Was die Anrede verrät: „Oma“ und „Packerin“ sind Frauen, „Opa“ und „Hauer“ Männer. Brater Käthe heißt nur nach ihrem Stand. Vornamen sagen hier nichts. */
+const ALT = /^(Oma|Opa) /, FRAU = /^(Frau|Oma|Tante|Mutter) |^\S+(er|or|eur|nom|wart|wirt)in |^(Wirt|Schmied)in | Käthe$/, MANN = /^(Herr|Opa|Onkel|Vater|Bruder) |^\S+(er|wart|meister) /;
+
 /** Ein Gesicht in der Menge: aus dem Namen gewürfelt, immer dasselbe. `coat` und `hat` sind die Farbtöne der Simulation. */
 export function invent(name: string, o: { kid?: boolean; elf?: boolean; coat?: number; hat?: number } = {}): Outfit {
-  const r = makeRng(hashName(name)), kid = o.kid ?? false, age: Age = kid ? 'kind' : r() < 0.24 ? 'alt' : 'erwachsen';
-  const lady = r() < 0.5, old = age === 'alt';
+  const r = makeRng(hashName(name)), kid = o.kid ?? false, age: Age = kid ? 'kind' : r() < 0.24 || ALT.test(name) ? 'alt' : 'erwachsen';
+  const coin = r() < 0.5, lady = FRAU.test(name) || (coin && !MANN.test(name)), old = age === 'alt';
   const coatColor = o.coat === undefined ? r.pick(COATS) : wool(o.coat, 0.4 + r() * 0.08), tone = other(r, coatColor);
   const hatColor = o.hat === undefined ? tone : wool(o.hat, 0.45), neckColor = r() < 0.5 ? hatColor : other(r, coatColor);
   const base = {

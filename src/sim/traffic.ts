@@ -9,7 +9,7 @@ export type Vehicle = {
   id: number; kind: VehicleKind; name: string; len: number; hue: number;
   lane: Lane; s: number; trail: Lane[]; route: Lane[]; v: number; vmax: number;
   lat: number; latGoal: number; parked: boolean; stopAt: { lane: Lane; s: number } | null;
-  waited: number; note: string; home: Bay; script: Generator<void, void, void>; light: number; braking: boolean;
+  waited: number; note: string; home: Bay; script: Generator<number | void, void, void>; light: number; braking: boolean;
 };
 
 const laneOf = (edge: string, dir: 1 | -1) => lanes.find((l) => !l.conn && l.edge.id === edge && l.dir === dir)!;
@@ -52,11 +52,11 @@ export class Traffic {
 
   constructor(w: World) {
     this.w = w;
-    const mk = (kind: VehicleKind, name: string, home: Bay, len: number, vmax: number, hue: number, script: (c: Vehicle) => Generator<void, void, void>) => {
+    const mk = (kind: VehicleKind, name: string, home: Bay, len: number, vmax: number, hue: number, script: (c: Vehicle) => Generator<number | void, void, void>) => {
       const c: Vehicle = {
         id: this.cars.length, kind, name, len, hue, lane: home.lane, s: home.s, trail: [], route: [], v: 0, vmax,
         lat: home.lat, latGoal: home.lat, parked: true, stopAt: null, waited: 0, note: 'parkt', home, light: 0, braking: false,
-        script: null as unknown as Generator<void, void, void>,
+        script: null as unknown as Generator<number | void, void, void>,
       };
       c.script = script(c);
       this.cars.push(c);
@@ -72,7 +72,7 @@ export class Traffic {
 
   /** Der Wagen des Försters fährt nur, wenn Tann eingestiegen ist (`called`), und bringt ihn zurück. */
   readonly forest = { car: null as unknown as Vehicle, called: false, out: false };
-  private *duty(c: Vehicle): Generator<void, void, void> {
+  private *duty(c: Vehicle): Generator<number | void, void, void> {
     const f = this.forest;
     f.car = c;
     for (;;) {
@@ -88,7 +88,7 @@ export class Traffic {
     }
   }
 
-  private *leisure(c: Vehicle): Generator<void, void, void> {
+  private *leisure(c: Vehicle): Generator<number | void, void, void> {
     yield* this.w.wait(this.rng.range(1, 40) + c.id * 5);
     for (;;) {
       while (this.w.hour > 22.2 || this.w.hour < 6.2 + (c.id % 4) * 0.5) yield* this.w.wait(3);
@@ -105,7 +105,7 @@ export class Traffic {
     }
   }
 
-  private *plow(c: Vehicle): Generator<void, void, void> {
+  private *plow(c: Vehicle): Generator<number | void, void, void> {
     for (;;) {
       c.note = 'steht bereit, falls es schneit';
       while (this.roadSnow() < 0.3) yield* this.w.wait(1);
@@ -186,7 +186,7 @@ export class Traffic {
     return s;
   }
 
-  *driveTo(c: Vehicle, lane: Lane, s: number, lat: number | null = null, stop = true): Generator<void, void, void> {
+  *driveTo(c: Vehicle, lane: Lane, s: number, lat: number | null = null, stop = true): Generator<number | void, void, void> {
     if (c.parked) {
       // Ausparken nur in eine freie Lücke
       while (this.cars.some((o) => o !== c && !o.parked && o.lane === c.lane && o.s > c.s - c.len - 11 && o.s - o.len < c.s + 5) || this.cars.some((o) => o !== c && !o.parked && o.route[0] === c.lane && c.s < 14)) yield;
@@ -209,7 +209,7 @@ export class Traffic {
       c.parked = true;
     }
   }
-  *park(c: Vehicle, b: Bay): Generator<void, void, void> {
+  *park(c: Vehicle, b: Bay): Generator<number | void, void, void> {
     yield* this.driveTo(c, b.lane, b.s, b.lat);
   }
 

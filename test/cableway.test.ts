@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CABLE_LEN, ropeAt } from '../src/sim/cableway.ts';
-import { heightAt, houses } from '../src/world/layout.ts';
+import { PEAK, heightAt, houses } from '../src/world/layout.ts';
 import { World } from '../src/sim/world.ts';
 import type { Person } from '../src/sim/people.ts';
 import { ORT } from '../src/regions/stadt/sternwarte/index.ts';
@@ -65,4 +65,27 @@ test('Ausflug auf den Gipfel: Kanzel und Kinderfernrohr haben Besuch, und auf de
     }
   }
   assert.equal(seen.size, 3, [...seen].join());
+});
+
+test('Stromausfall: Wer auf dem Gipfel festsitzt, wartet in der Sternwarte und kommt danach ins Tal', () => {
+  const w = new World(), P = w.people, inside = new Set<Person>(), waiting = (p: Person) => p.note === 'wartet auf eine Gondel ins Tal';
+  w.weather.auto = false;
+  w.weather.set('klar', 1e9);
+  w.hour = 13;
+  while (w.day < 2 && w.hour < 19) w.step(1 / 30);
+  const failed = w.time;
+  let cold = 0, power = false;
+  while (w.time < failed + 330) {
+    if (!power) w.power.failed[4] = true;
+    w.step(1 / 30);
+    for (const p of P.list) if (p.within === 'sternwarte' && p.day) inside.add(p);
+    if (!power && w.time > failed + 190) {
+      cold = P.list.filter((p) => p.visible && waiting(p) && p.y > PEAK.y - 1).length;
+      w.power.failed[4] = false;
+      power = true;
+    }
+  }
+  assert.ok(inside.size > 0, 'niemand ging hinein');
+  assert.equal(cold, 0, 'nach drei Minuten ohne Strom friert niemand mehr auf der Kanzel');
+  for (const p of inside) assert.ok(p.inside || p.y < PEAK.y - 1, `${p.name} ist noch oben: ${p.note}`);
 });

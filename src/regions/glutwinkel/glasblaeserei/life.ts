@@ -120,6 +120,40 @@ export const life: Life = {
         { hour: 21.5, text: 'schläft wie in Watte', at: 'heim', asleep: true },
       ],
     },
+    // Geschirrhausen (../land): Henkel wohnt so, dass er jeden Zug hört, Kirsch neben ihrem Frühling.
+    {
+      name: 'Opa Henkel', home: 'henkeltasse', coat: 0.62, hat: 0.62, day: [
+        { hour: 6.8, text: 'bürstet die alte Schaffnermütze', at: 'heim' },
+        { hour: 8.6, text: 'geht zum Halt. Dienst hat er keinen mehr, pünktlich ist er trotzdem', visit: `${ID}:haltebank` },
+        { hour: 12, text: 'isst zu Mittag. Abfahrt war zwölf Uhr null', at: 'heim' },
+        { hour: 14.3, text: 'geht mit Krümel zum Frühling', visit: `${ID}:frühling` },
+        { hour: 16.2, text: 'sieht nach, ob der Nachmittagszug kommt', visit: `${ID}:haltebank` },
+        { hour: 19, text: 'liest Krümel den Fahrplan vor. Er kann ihn auswendig', at: 'heim' },
+        { hour: 21.4, text: 'schläft im Takt der Schienen', at: 'heim', asleep: true },
+      ],
+    },
+    {
+      name: 'Krümel', kind: 'kind', home: 'henkeltasse', coat: 0.12, hat: 0.5, day: [
+        { hour: 7.4, text: 'rutscht am Tassenrand hinunter zum Frühstück', at: 'heim' },
+        { hour: 9.2, text: 'geht Schaffner spielen', visit: `${ID}:schaffner` },
+        { hour: 10.4, text: 'sucht Murmel', visit: ['spielen', 'schauen'] },
+        { hour: 12, text: 'isst Suppe aus einer Tasse in einer Tasse', at: 'heim' },
+        { hour: 14.3, text: 'zieht Opa Henkel zum Frühling', visit: `${ID}:frühling` },
+        { hour: 15.6, text: 'ist draußen', visit: ['spielen', 'schauen'] },
+        { hour: 19, text: 'hört den Fahrplan bis zum letzten Halt', at: 'heim' },
+        { hour: 20, text: 'schläft', at: 'heim', asleep: true },
+      ],
+    },
+    {
+      name: 'Gärtnerin Kirsch', home: 'blumentopf', coat: 0.3, hat: 0.95, day: [
+        { hour: 6.4, text: 'streckt sich. Im Topf wächst man, sagt sie', at: 'heim' },
+        { hour: 8.2, text: 'geht den Frühling gießen', visit: `${ID}:gießen` },
+        { hour: 11.6, text: 'isst Radieschen aus dem Vorgarten', at: 'heim' },
+        { hour: 14, text: 'geht noch einmal gießen', visit: `${ID}:gießen` },
+        { hour: 17, text: 'schaut, wie es dem Winter geht', visit: ['schauen', 'sitzen'] },
+        { hour: 20.6, text: 'schläft und keimt', at: 'heim', asleep: true },
+      ],
+    },
   ],
   offers: [
     { id: PFEIFE, kind: 'helfen', node: 'vorplatz', room: [{ at: glas(PIVOT[0], PIVOT[2]), face: glas(PIVOT[0], -1), via: [glas(-1.7, 4.3)] }], stay: DIENST, roofed: true, appeal: niemand, notes: ['wärmt die Pfeife an'], script: blasen },
@@ -133,6 +167,8 @@ export const life: Life = {
     { id: `${ID}:packen`, kind: 'helfen', node: 'laufbrett', room: [{ at: karton(-2, 3.68), face: karton(-2, 0) }], stay: DIENST, appeal: niemand, notes: ['zieht die Handschuhe zurecht'], script: packen },
     { id: `${ID}:ei`, kind: 'schauen', node: 'laufbrett', room: [{ at: karton(3.9, 3.68), face: karton(4.375, 0) }], stay: [16, 24], notes: ['steht einen Augenblick still vor der zwölften Mulde', 'sagt dem Ei gute Nacht'] },
     { id: `${ID}:frühling`, kind: 'schauen', node: 'glocke', room: ([[265.9, -114.6], [267.3, -114.2], [268.9, -114.2], [270.3, -114.6]] as const).map((at) => ({ at, face: [268, -121.5] })), stay: [30, 80], notes: ['steckt die Nase zwischen die Streben. Drinnen ist April', 'zählt Blüten und verzählt sich gern'] },
+    { id: `${ID}:gießen`, kind: 'helfen', node: 'glocke', room: [{ at: [264.4, -115.6], face: [268, -121.5] }], stay: DIENST, bring: 'eimer', hold: 'eimer', pose: 'arbeit', appeal: niemand, notes: ['gießt den Frühling. Er trocknet sonst aus', 'gießt zwischen den Streben hindurch und lässt den Winter draußen'] },
+    { id: `${ID}:schaffner`, kind: 'spielen', node: 'halt', room: [{ at: [289.6, -142], face: [289.6, -139], via: [[287.2, -141.7]] }], stay: [40, 70], hours: [8, 18], pose: 'wink', hold: 'fähnchen', notes: ['spielt Schaffner und fertigt Züge ab, die noch gar nicht da sind', 'ruft „Türen schließen“. Am Bahnsteig gibt es keine'] },
     { id: `${ID}:haltebank`, kind: 'sitzen', node: 'halt', room: ([292.1, 293.1] as const).map((x) => ({ at: [x, -142.4], face: [x, -139], via: [[287.2, -141.7], [x, -141.7]], lift: 0.19 })), stay: [25, 60], notes: ['wartet auf den Zug, ohne mitfahren zu wollen', 'sieht nach, ob die Schienen noch da sind'] },
     { id: `${ID}:hausbank`, kind: 'sitzen', node: 'lagerhof', room: [{ at: haus(1.3, 1.75), face: haus(1.3, 9), via: [haus(1.3, 2.4)], lift: 0.2 }], stay: DIENST, hold: 'becher', notes: ['sitzt vor der Tür und lauscht, ob drüben etwas klirrt', 'trinkt Tee und sieht dem Zug nach, sobald einer kommt'] },
   ],

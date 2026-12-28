@@ -3,10 +3,11 @@ import type { Person } from '../../../sim/people.ts';
 import type { Acting, Offer, PlanStep, Script, Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
+import { gleite, setze } from '../../gleiten.ts';
 import { DIENST, KORB, KORB_HAENGT, at } from '../ort.ts';
 import { abfahrt, stand } from './fahrplan.ts';
 import { AMTSWEG, BAHN, FAHRERSTAND, LAGE, RUTSCHE_V, SITZE, STEIG, THEKENTRITT } from './masse.ts';
-import { amSteig, eingesetzt, gleite, haelt, mitfahren, setze, type Platz } from './mitfahren.ts';
+import { amSteig, eingesetzt, haelt, mitfahren, type Platz } from './mitfahren.ts';
 
 const B = (u: number, v: number): XZ => at(LAGE.bergstation, u, v), T = (u: number, v: number): XZ => at(LAGE.talstation, u, v);
 const W = (u: number, v: number): XZ => at(LAGE.werkstatt, u, v), H = (u: number, v: number): XZ => at(LAGE.huette, u, v);
@@ -127,6 +128,11 @@ const offers: readonly Offer[] = [
   { ...DIENST, id: AUSLAGE, kind: 'helfen', node: 'laden', roofed: true, room: [{ at: L(0.75, 3.05), face: L(-1.2, 3.3) }], pose: 'arbeit', notes: ['ordnet sechs Sorten Weiß nach Farbe', 'erklärt den Unterschied zwischen Reinweiß und Schneeweiß'] },
   { id: 'gipsgebirge/reissverschlussbahn:einkauf', kind: 'kaufen', node: 'laden', roofed: true, open: (w) => w.people.visits.at(AUSLAGE).length > 0, room: [-0.8, -1.8].map((u) => ({ at: L(u, 3.3), face: L(u, 2.2), via: [L(0.6, 4.1), L(u, 4.1)] })), pose: 'schau', take: 'tüte', stay: [10, 20], notes: ['kann sich zwischen Weiß und Weiß nicht entscheiden', 'kauft Weiß, weil es zu allem passt'] },
   { id: 'gipsgebirge/reissverschlussbahn:rutsche', kind: 'spielen', node: 'rutsche', hours: [7, 19], room: [{ at: K(0.9, 5), face: K(0, 2) }], stay: [20, 45], notes: ['steigt auf den Klecks'], appeal: (p) => (p.kind === 'kind' ? 3 : 0), script: rutschen },
+  // Die Salzlampe geht mit den Lampen an. Wer in der Dämmerung am Schalter steht, war es.
+  { id: 'gipsgebirge/reissverschlussbahn:schalter', kind: 'spielen', node: 'schalter', room: [69, 70.4, 71.8].map((x): Stand => ({ at: [x, -159.4], face: [x, -162] })), stay: [14, 30], hours: [8, 20], pose: 'arbeit', appeal: (_, w) => (w.hour > 15.5 && w.hour < 18.5 ? 3 : 0.5), notes: ['drückt den Schalter. Für den ganzen Berg', 'springt auf den Schalter. Eigentlich braucht es zwei', 'will nur kurz ausprobieren, ob es noch geht'] },
+  { id: 'gipsgebirge/reissverschlussbahn:haltbank', kind: 'sitzen', node: 'haltbank', room: [69.8, 71, 72.2].map((x): Stand => ({ at: [x, -146.25], face: [x, -150], lift: 0.21 })), stay: [25, 60], hours: [7, 21], notes: ['wartet auf den Zug', 'hat nicht an der Bank geleckt', 'liest, wer alles auf dem Gips unterschrieben hat'] },
+  // Der Abstieg dauert Stunden, deshalb ist nachmittags Schluss.
+  { id: 'gipsgebirge/reissverschlussbahn:gipfel', kind: 'schauen', node: 'gipfel', room: [84.9, 86, 87.1].map((x): Stand => ({ at: [x, -195.9], face: [x, -150] })), stay: [30, 70], hours: [8, 15.5], notes: ['sieht den ganzen Tisch', 'wärmt sich die Hände am Gipfel'] },
   { id: 'gipsgebirge/reissverschlussbahn:abdruck', kind: 'spielen', node: 'rutsche', hours: [7, 19], room: [{ at: K(-2.2, 3.6), face: K(-1, 2), via: [K(-1.8, 5)] }], stay: [12, 25], pose: 'arbeit', notes: ['drückt eine Hand in den Gips. Morgen ist sie Denkmal'], appeal: (p) => (p.kind === 'kind' ? 1.5 : 0) },
   { id: 'gipsgebirge/reissverschlussbahn:brunnen', kind: 'sitzen', node: 'brunnen', room: [...bank(0.8, []), ...bank(2.36, [1.5]), ...bank(5.5, [0, -0.5])], pose: 'sitz', stay: [25, 60], notes: ['sieht dem Quirl zu. Fertig wird das nicht mehr', 'überlegt, wer hier nicht aufgepasst hat'] },
   { id: 'gipsgebirge/reissverschlussbahn:turmuhr', kind: 'schauen', node: 'turm', room: [{ at: S(-1.2, 5), face: S(0, 0) }, { at: S(1, 5.3), face: S(0, 0) }], pose: 'schau', stay: [10, 22], notes: ['stellt die Uhr nach dem Spachtel', 'fragt sich, wem der Spachtel fehlt'] },
@@ -140,7 +146,7 @@ const ABENDBROT: PlanStep = { hour: 18.4, text: 'kehrt zum Abendbrot ein', visit
 const laden: PlanStep = { hour: 7.8, text: 'öffnet den Sack', visit: AUSLAGE };
 const kindertag = (schlaf: number): PlanStep[] => [
   { hour: 8, text: 'ist am Klecks', visit: ['spielen'] }, { hour: 12.5, text: 'isst zu Mittag', at: 'heim' }, { hour: 13.4, text: 'ist am Klecks', visit: ['spielen', 'schauen'] },
-  { hour: 17.5, text: 'ist auf dem Dorfplatz', visit: ['sitzen', 'schauen', 'spielen'] }, nacht(schlaf),
+  { hour: 16.4, text: 'geht den Berg einschalten', visit: 'gipsgebirge/reissverschlussbahn:schalter' }, { hour: 17.5, text: 'ist auf dem Dorfplatz', visit: ['sitzen', 'schauen', 'spielen'] }, nacht(schlaf),
 ];
 export const life: Life = {
   people: [

@@ -13,8 +13,16 @@ const MOST = 7;
 /** Auf dem Markt ist Betrieb genug. */
 const market = (p: Person): boolean => p.x > -27.8 && p.x < 3.8 && p.z > -5.8 && p.z < 15.8;
 const solid = blocks.filter((b) => b.solid);
+/** Feste Bauten nach Feldern. Jeder steht in allen Feldern, die er mit `REACH` Abstand berühren kann. */
+const CELL = 8, REACH = 1, fields = new Map<number, typeof solid>(), fieldOf = (a: number, b: number): number => a * 4096 + b;
+for (const s of solid) {
+  const r = (s.w + s.d) / 2 + 2 * REACH;
+  for (let a = Math.floor((s.x - r) / CELL); a <= Math.floor((s.x + r) / CELL); a++)
+    for (let b = Math.floor((s.z - r) / CELL); b <= Math.floor((s.z + r) / CELL); b++) fields.set(fieldOf(a, b), [...(fields.get(fieldOf(a, b)) ?? []), s]);
+}
 /** Steht hier, mit `room` Abstand, ein fester Bau? */
-export const built = (x: number, z: number, room: number): boolean => solid.some((b) => inRect(b, x, z, room));
+export const built = (x: number, z: number, room: number): boolean =>
+  (room > REACH ? solid : (fields.get(fieldOf(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [])).some((b) => inRect(b, x, z, room));
 /** Darf man hier stehen, ohne im Weg, auf der Fahrbahn oder in einem Bau zu sein? `y` ist die Höhe des Wegs: Wo der Boden anders liegt, ist eine Kante oder Wasser. */
 const clear = (x: number, z: number, y: number): boolean =>
   Math.abs(floorAt(x, z) - y) < 0.4 && !built(x, z, 0.35) &&

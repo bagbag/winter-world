@@ -145,9 +145,9 @@ export const life: Life = {
       ],
     },
     {
-      name: 'Frau Fröstel', home: 'kachelhaus', coat: 0.86, hat: 0.75, day: [
+      name: 'Frau Fröstel', home: 'teekanne', coat: 0.86, hat: 0.75, day: [
         { hour: 1.8, text: 'schläft unter vier Decken', at: 'heim', asleep: true },
-        { hour: 9.5, text: 'zieht eine Jacke an, dann noch eine', at: 'heim' },
+        { hour: 9.5, text: 'zieht eine Jacke an, dann noch eine. Die Kanne hält warm, aber man weiß ja nie', at: 'heim' },
         { hour: 11, text: 'sitzt auf der Ofenbank', visit: `${ID}:ofenbank` },
         { hour: 14.5, text: 'wärmt sich innen auf', at: 'heim' },
         { hour: 17, text: 'sitzt auf ihrem Stammplatz', visit: `${ID}:stammplatz` },

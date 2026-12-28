@@ -66,9 +66,10 @@ export class World {
   emit(kind: string, arg: number): void {
     for (const l of this.listeners) l(kind, arg);
   }
-  *wait(sec: number): Generator<void, void, void> {
+  /** Gibt heraus, bis wann nichts geschieht. Wer das liest (`People.step`), weckt den Ablauf erst dann wieder. */
+  *wait(sec: number): Generator<number, void, void> {
     const end = this.time + sec;
-    while (this.time < end) yield;
+    while (this.time < end) yield end;
   }
 
   /** Vergangene Echtzeit einspeisen; große Sprünge (Tabwechsel) werden gekappt. */

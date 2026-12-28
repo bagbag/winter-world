@@ -128,7 +128,7 @@ export type Elf = {
   solid: boolean; /** reserviertes Ziel oder Standplatz */ dest: Spot | null; /** Warteplatz vor Leiter oder Stange */ slot: Spot | null;
 };
 type Spot = { floor: number; x: number; z: number };
-type Script = Generator<void, void, void>;
+type Script = Generator<number | void, void, void>;
 const CREW: [string, PostId, ElfLook, number][] = [
   ['Tinte', 'lesen', 'brille', 0.02], ['Schnörkel', 'lesen', 'bart', 0.6],
   ['Lineal', 'planen', 'brille', 0.55], ['Tüftel', 'planen', 'zopf', 0.1],

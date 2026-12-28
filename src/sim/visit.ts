@@ -9,9 +9,10 @@ import type { World } from './world.ts';
  * Besuche: was es an einem Ort zu tun gibt, sind Daten (`Offer`), was jemand am Tag vorhat, ebenso (`PlanStep`).
  * Wählen, Hingehen, Platz belegen, Tun und Freigeben stehen einmal hier.
  */
-export type Script = Generator<void, void, void>;
+/** Eine Zahl heißt: bis zu dieser Weltzeit geschieht nichts (`World.wait`). */
+export type Script = Generator<number | void, void, void>;
 /** Wie `Script`, meldet am Ende aber, ob es geklappt hat. */
-export type Attempt = Generator<void, boolean, void>;
+export type Attempt = Generator<number | void, boolean, void>;
 export type OfferKind = 'essen' | 'kaufen' | 'schauen' | 'spielen' | 'sitzen' | 'feiern' | 'helfen';
 /** „stadt/see:bank“: Region, Areal, Angebot */
 export type OfferId = `${string}/${string}:${string}`;
@@ -162,21 +163,29 @@ export class Visits implements Acting {
     return [best, bd];
   }
 
+  /** Stunden, bis `p` daheim im Bett sein will */
+  private bedtime(p: Person): number {
+    const { steps } = p.day ?? {}, h = this.world.hour;
+    return !steps || !p.home ? Infinity : Math.min(...steps.map((s) => ('at' in s && s.asleep ? (((s.hour - h) % 24) + 24) % 24 : Infinity)));
+  }
   /** `here`: Er steht nach einem Zeitsprung sofort am Ziel, der Weg dorthin kostet keine Zeit. */
   private choose(p: Person, what: OfferId | readonly OfferKind[], tried: ReadonlySet<Room>, here: boolean, around = ''): Room | null {
     if (typeof what === 'string') {
       const r = this.room(what);
       return tried.has(r) || !this.soon(r.offer, this.ahead(p, r)) ? null : r;
     }
-    const list: [Room, number][] = [];
+    const list: [Room, number][] = [], left = this.bedtime(p);
     let sum = 0;
     for (const r of this.rooms.values()) {
       const o = r.offer;
       if (!what.includes(o.kind) || !o.id.startsWith(around || `${p.circle.region}/`) || tried.has(r) || !this.isOpen(o)) continue;
       const a = o.appeal ? o.appeal(p, this.world) : 1;
       if (!(a > 0) || r.seats.reduce((n, s) => n + (s ? 0 : 1), 0) <= r.going.size) continue;
-      const d = this.nearest(p, r)[1];
-      if (d === Infinity || (o.hours && !within((this.world.hour + (here ? 0 : d / p.pace / HOUR + 0.3)) % 24, o.hours))) continue;
+      const [node, d] = this.nearest(p, r);
+      const way = here ? 0 : d;
+      // Wer von dort nicht rechtzeitig ins Bett käme, geht nicht hin.
+      if (left < Infinity && (way + this.people.distance(node, doorNode[p.home!.id]!)) / p.pace / HOUR > left) continue;
+      if (d === Infinity || (o.hours && !within((this.world.hour + (here ? 0 : way / p.pace / HOUR + 0.3)) % 24, o.hours))) continue;
       // Wo lange niemand war, zieht es eher jemanden hin.
       const k = (a / (1 + d / 40)) * (p.last === o.id ? 0.2 : 1) * (1 + QUIET * Math.min(1, (this.world.time - r.last) / (24 * HOUR)));
       list.push([r, k]);
@@ -341,11 +350,17 @@ export class Visits implements Acting {
       if (t.length > 1) t.push(Math.min(t.pop()!, t[0]! + 24 - 0.02));
       for (let i = t.length - 2; i >= 0; i--) t[i] = Math.min(t[i]!, t[i + 1]! - 0.02);
     }
-    let best = -1, bd = Infinity;
+    // Jeder fragt in jedem Schritt, doch die Antwort gilt bis zum nächsten Aufbruch.
+    const hour = this.world.hour;
+    if (plan.now && hour >= plan.now.from && hour < plan.now.to) return plan.now.step;
+    let best = -1, bd = Infinity, next = 24;
     plan.starts.forEach((h, i) => {
-      const d = (((this.world.hour - h) % 24) + 24) % 24;
+      const d = (((hour - h) % 24) + 24) % 24;
       if (d < bd) [best, bd] = [i, d];
+      next = Math.min(next, 24 - d);
     });
+    // Kurz vor dem Aufbruch wird wieder genau gerechnet.
+    plan.now = { step: best, from: hour, to: hour + next - 0.01 };
     return best;
   }
   /** Aufbruch von dort, wo man vorher ist: daheim oder beim letzten festen Besuch */

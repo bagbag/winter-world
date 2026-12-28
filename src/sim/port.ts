@@ -5,6 +5,7 @@ import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
 import { QUARTERS, LAKE, floorAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
+import { t } from '../sprache/index.ts';
 import { TABLE } from '../world/table/regions.ts';
 import { ringStops } from '../world/table/network.ts';
 import { places as planned, regions, things } from '../world/places.ts';
@@ -423,15 +424,16 @@ export class SimPort implements WorldPort {
     return [...this.w.rail.trains.map((t): VehicleId => `fahrzeug:zug-${t.id}`), ...this.w.ring.line.vehicles.map((v) => v.id as VehicleId), ...this.w.traffic.cars.map((c): VehicleId => `fahrzeug:auto-${c.id}`)];
   }
   find(text: string, limit: number): readonly Hit[] {
-    const q = text.trim().toLocaleLowerCase('de');
+    const q = text.trim().toLocaleLowerCase('de'), low = (s: string): string => s.toLocaleLowerCase('de');
     const people = [...this.bodies.keys()].map((id): Hit => { const p = this.person(id)!; return { ref: id, name: p.name, now: p.now, picture: p.look }; });
     if (!q) {
       const dull = new Set(['ist einfach da', 'ist daheim', 'schläft', '']), seen = new Set<string>();
       return people.filter((h) => { const b = this.bodies.get(h.ref as PersonId)!; return b.kind === 'mensch' && b.it.visible && !dull.has(h.now) && !seen.has(h.now) && seen.add(h.now); }).slice(0, limit);
     }
-    const all = [...people, ...this.vehicles().map((id): Hit => { const v = this.vehicle(id)!; return { ref: id, name: v.name, now: v.now, picture: v.sign }; }), ...this.atlas.places.map((p): Hit => ({ ref: p.id, name: p.name, now: p.text, picture: p.sign }))];
-    const rank = (h: Hit): number => { const n = h.name.toLocaleLowerCase('de'); return n.startsWith(q) || n.includes(` ${q}`) ? 0 : n.includes(q) ? 1 : 2; };
-    return all.filter((h) => `${h.name} ${h.now}`.toLocaleLowerCase('de').includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+    const all = [...people, ...this.vehicles().map((id): Hit => { const v = this.vehicle(id)!; return { ref: id, name: v.name, now: v.now, picture: v.sign }; }), ...this.atlas.regions.map((r): Hit => ({ ref: r.id, name: r.name, now: '', picture: r.sign })), ...this.atlas.places.map((p): Hit => ({ ref: p.id, name: p.name, now: p.text, picture: p.sign }))];
+    // Beide Namen gelten: „Eilig“ und „Scurry“ finden denselben.
+    const rank = (h: Hit): number => Math.min(...[h.name, t(h.name)].map((s) => { const n = low(s); return n.startsWith(q) || n.includes(` ${q}`) ? 0 : n.includes(q) ? 1 : 2; }));
+    return all.filter((h) => low(`${h.name} ${h.now} ${t(h.name)} ${t(h.now)}`).includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, limit);
   }
 
   /* -------------------------------------------------------------- Bitten */

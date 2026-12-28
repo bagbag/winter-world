@@ -215,7 +215,7 @@ export class Parcels {
     return p !== undefined && slot >= 0;
   }
 
-  *van(c: Vehicle): Generator<void, void, void> {
+  *van(c: Vehicle): Generator<number | void, void, void> {
     const courier = () => this.w.people.couriers[c.id]!;
     yield* this.w.wait(3 + c.id * 7);
     for (;;) {

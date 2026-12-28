@@ -40,6 +40,26 @@ function* terrace(P: People, p: Person, spot: XZ, act: () => Script): Script {
   yield* P.line(p, [[n.x, n.z]], p.pace);
 }
 
+/** Wer bei Stromausfall oben festsitzt, wartet bei der Astronomin im Warmen. Hinaus geht es nacheinander. */
+export function* refuge(P: People, p: Person, until: () => boolean): Script {
+  const inside: XZ[] = [at(3.7, 0.2), at(3.9, -1.2), at(3.95, -2.6)], home = p.node;
+  p.note = 'geht in die Sternwarte, bis wieder Gondeln fahren';
+  yield* P.walkTo(p, poi.sternwarte!);
+  yield* terrace(P, p, inside[0]!, function* () {
+    yield* level(P, p, FLOOR, inside);
+    p.visible = false;
+    p.within = 'sternwarte';
+    p.note = 'trinkt Tee in der Sternwarte und wartet auf den Strom';
+    while (!until()) yield;
+    yield* P.w.wait((p.id % 7) * 2);
+    p.within = '';
+    p.visible = true;
+    p.note = 'bedankt sich für den Tee';
+    yield* level(P, p, FLOOR, [...inside].reverse());
+  });
+  yield* P.walkTo(p, home);
+}
+
 /** Ein Platz über dem Hang. Der Kern führt nur bis `from`, den Aufstieg macht das Skript. */
 type Perch = Stand & { readonly spot: XZ };
 const perch = (from: XZ, spot: XZ, face: XZ): Perch => ({ at: from, spot, face });

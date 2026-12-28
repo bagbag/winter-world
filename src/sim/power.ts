@@ -46,7 +46,7 @@ export class Power {
     for (let i = 0; i < this.level.length; i++) this.level[i] = approach(this.level[i]!, this.failed[i] ? 0 : 1, this.failed[i] ? dt * 2.5 : dt * 0.55);
   }
 
-  *electrician(c: Vehicle): Generator<void, void, void> {
+  *electrician(c: Vehicle): Generator<number | void, void, void> {
     for (;;) {
       c.note = 'trinkt Tee und hofft auf eine ruhige Schicht';
       while (!trafos.some((t) => this.failed[t.q])) yield* this.w.wait(0.5);

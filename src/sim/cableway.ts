@@ -11,6 +11,8 @@ export const STOPS: Readonly<Record<Stop, { readonly node: string; readonly cost
   tal: { node: 'seilbahn', cost: 0 }, mitte: { node: 'bergbahn', cost: 25 }, gipfel: { node: 'gipfelbahn', cost: 62 },
 };
 export const SEATS = 2;
+/** So viele Sekunden steht man oben ohne Strom, dann geht man hinein. */
+const PATIENCE = 20;
 const CABINS = 6;
 /** Boden der Kabine unter dem Seil, Oberkante des Dachs ebenso */
 const FLOOR = 2.45, HALF = 1.5;
@@ -131,12 +133,15 @@ export class Cableway {
   /** Fahrgäste seit Weltbeginn */
   rides = 0;
   private readonly people: People;
+  /** Wo man oben unterkommt, bis `until` gilt. Beginnt und endet am Wegpunkt des Gipfels. */
+  private readonly refuge: (p: Person, until: () => boolean) => Script;
   private last = NaN;
   private moved = 0;
   private readonly rows = Object.fromEntries(Object.entries(ROWS).map(([k, r]) => [k, r.map(() => null)])) as unknown as Record<Row, (Person | null)[]>;
 
-  constructor(people: People) {
+  constructor(people: People, refuge: (p: Person, until: () => boolean) => Script) {
     this.people = people;
+    this.refuge = refuge;
   }
   place(i: number): number {
     return this.people.w.cable + (i * CABLE_LEN) / CABINS;
@@ -146,6 +151,9 @@ export class Cableway {
     const c = this.people.w.cable;
     this.moved = Number.isNaN(this.last) ? 0 : c - this.last;
     this.last = c;
+  }
+  private runs(): boolean {
+    return this.people.w.power.level[4]! > 0.5;
   }
   /** Kabine, die in diesem Schritt an der Marke vorbeikommt */
   private passing(at: number): number {
@@ -200,13 +208,24 @@ export class Cableway {
     let cabin = -1;
     try {
       p.note = up ? 'nimmt die Seilbahn hinauf' : 'wartet auf eine Gondel ins Tal';
-      yield* this.board(p, from, up);
-      p.speed = 0;
       while (cabin < 0) {
-        yield;
-        // Erst kommt heraus, wer oben sitzt, dann steigt ein, wer wartet.
-        const i = this.passing(at);
-        if (i >= 0 && this.cabins[i]!.riders.length < SEATS) cabin = i;
+        yield* this.board(p, from, up);
+        p.speed = 0;
+        for (let ran = w.time; cabin < 0 && (from !== 'gipfel' || w.time - ran < PATIENCE); ) {
+          yield;
+          if (this.runs()) ran = w.time;
+          // Erst kommt heraus, wer oben sitzt, dann steigt ein, wer wartet.
+          const i = this.passing(at);
+          if (i >= 0 && this.cabins[i]!.riders.length < SEATS) cabin = i;
+        }
+        if (cabin >= 0) break;
+        // Auf dem Gipfel ist es kalt. Bis der Strom wiederkommt, bleibt niemand auf der Kanzel.
+        this.leave(p);
+        yield* descend(P, p);
+        p.lift = 0;
+        yield* P.line(p, [[walk[p.node]!.x, walk[p.node]!.z]], p.pace);
+        yield* this.refuge(p, () => this.runs());
+        p.note = 'wartet auf eine Gondel ins Tal';
       }
       this.cabins[cabin]!.riders.push(p);
       this.leave(p);
@@ -220,7 +239,7 @@ export class Cableway {
         p.z = r.z;
         p.heading = p.goal = r.heading;
         P.float(p, r.y - FLOOR);
-        p.note = w.power.level[4]! > 0.5 ? 'schwebt mit der Seilbahn' : 'sitzt in der Gondel fest und packt ein Brot aus';
+        p.note = this.runs() ? 'schwebt mit der Seilbahn' : 'sitzt in der Gondel fest und packt ein Brot aus';
         yield;
       } while (this.passing(out) !== cabin);
     } finally {
