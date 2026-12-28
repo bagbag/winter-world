@@ -13,8 +13,8 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Folge 5 „Stopp!“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
 - Folge 2 „Hatschi!“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
 - Folge 4 „Der Papierflieger“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
-- Folge 3 nach der Nachprüfung in `src/folge/alle.ts` eintragen, zwischen `hatschi` und `papierflieger`.
-- Folge 3 „Der Hügel macht Mäh“: geprüft, wird nachgebessert. Den Ton hat noch niemand gehört.
+- Folge 3 „Der Hügel macht Mäh“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
+- Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
 **Mitmachen**
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.

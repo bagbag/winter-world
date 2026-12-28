@@ -191,7 +191,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.5 Rutsch** · 5,2 s
 - **Bild:** Krümel rutscht über die Stirn und die Nase, genau in Zwirns Arme.
 - **Freude:** Endlich!
-- **Kamera:** Steht nah neben den Hufen und schaut Krümel nach, von der Stirn zu Zwirn. Der Fang ist groß, ganz und über dem Textstreifen. **Ton:** Eine kurze Tonfolge abwärts, dann ein weicher Plumps.
+- **Kamera:** Steht nah neben den Hufen und schaut Krümel nach, von der Stirn zu Zwirn. Krümel bleibt die ganze Zeit im Bild, auch im Fallen. Der Fang ist groß, ganz und über dem Textstreifen. **Ton:** Eine kurze Tonfolge abwärts, dann ein weicher Plumps.
 - **Auslöser:** Station „rutscht“. **Ersatz:** Zwirn hält ihn schon im Arm.
 - **Ohne Text.** Der Satz kommt erst mit Zwirns Gesicht.
 
@@ -233,11 +233,18 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **DE:** „Krümel“, sagt Zwirn, „was hast du für eine tiefe Stimme!“
 - **EN:** “Smidgen,” says Twine, “what a deep voice you have!”
 
-**5.4 Hinter dir** · 9 s
-- **Bild:** Zwirn stapft mit Krümel davon, hinter ihm der Hügel, die Mütze schief über dem einen Auge. Als die beiden weg sind, schiebt er sie mit einem Ruck zurecht, schaut uns mit beiden Augen an und zwinkert einmal, lang und deutlich.
+**5.4 Hinter dir** · 4 s
+- **Bild:** Zwirn stapft mit Krümel davon, hinter ihm der Hügel, die Mütze schief über dem einen Auge.
 - **Freude:** Ein letztes Mal rufen: Das ist ein Schaf!
-- **Kamera:** Erst alle, dann langsam heran an das Gesicht. **Ton:** Tuba und Xylophon, zum ersten Mal im selben Takt. Beim Zwinkern: Pling.
-- **Auslöser:** Zwirn geht. **Ersatz:** Hügel allein, er zwinkert.
+- **Kamera:** Steht still und zeigt alle. **Ton:** Die Tuba, überzeugt wie am Anfang.
+- **Auslöser:** Zwirn geht. **Ersatz:** Keiner nötig.
+- **Ohne Text.** Das Bild erzählt es allein.
+
+**5.4b Er zwinkert** · 5,6 s
+- **Bild:** Als die beiden weg sind, schiebt der Hügel die Mütze mit einem Ruck zurecht, schaut uns mit beiden Augen an und zwinkert einmal, lang und deutlich.
+- **Freude:** Er weiß, dass wir es wissen.
+- **Kamera:** Beginnt genau im Blick von 5.4 und fährt langsam heran an das Gesicht. Man sieht keinen Schnitt. **Ton:** Die Tuba spielt ihr Lied zu Ende. Die Mütze quietscht leise, beim Zwinkern: Pling.
+- **Auslöser:** Schließt an 5.4 an. **Ersatz:** Keiner nötig.
 - **Ohne Text.** Das Bild erzählt es allein.
 
 ## Warum es so ist
@@ -250,4 +257,6 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Das Mäh ist wollig,** denn den Ton wie ein Schiffshorn hat schon die Katze in Folge 2.
 - **Zwirn zählt nicht und schläft nicht ein.** Beides gehört Folge 1.
 - **3.2 zeigt schon das ganze Gesicht, 3.2b nur Zwirns.** „Hm. Nichts.“ steht erst dort, sonst verriete der Satz den Witz, bevor er geschieht. Dass Zwirn dem Hügel in die Augen starrt und nichts sieht, versteht jedes Kind sofort. Damit 4.1 noch steigert, schaut er in 3.2 nur geradeaus und hebt erst dort den Kopf.
+- **5.4 und 5.4b sind ein Bild in zwei Einstellungen.** Bei „weniger Bewegung“ steht die Kamera in jeder Einstellung still. In einem Stück stünde sie von Anfang an nah am Gesicht, und niemand sähe Zwirn weggehen.
+- **In 4.5 schwenkt die Kamera auch bei „weniger Bewegung“ mit Krümel mit,** wie schon in 2.5. Ein fester Blick müsste vom Mützenrand bis zum Boden reichen, und der Fang wäre winzig. Zwei Bilder mit einer Blende dazwischen verschluckten den Sturz.
 - **Krümel ist winzig und gelb.** Auf heller Wolle sieht man ihn kaum, darum steht er vor Dunklem oder ganz nah.

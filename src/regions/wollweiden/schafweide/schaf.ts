@@ -119,8 +119,8 @@ export type SchafState = { readonly haltung: Haltung; readonly t: number; readon
 /** Sprungdauer und Schrittlänge je voller Beinschwingung bei Größe 1; das Verhalten liest sie, damit nichts rutscht. */
 export const HÜPFER = 0.95;
 export const SCHRITT = { länge: 0.62, dauer: 0.7 } as const;
-type Raw = Record<'y' | 'z' | 'rx' | 'ry' | 'rz' | 'sy' | 'hy' | 'hz' | 'hrx' | 'hry' | 'hrz' | 'auge' | 'vl' | 'vr' | 'hl' | 'hr' | 'fuß', number>;
-const REST: Raw = { y: 0, z: 0, rx: 0, ry: 0, rz: 0, sy: 1, hy: 0, hz: 0, hrx: 0, hry: 0, hrz: 0, auge: 1, vl: 0, vr: 0, hl: 0, hr: 0, fuß: 0 };
+type Raw = Record<'y' | 'z' | 'rx' | 'ry' | 'rz' | 'sy' | 'hy' | 'hz' | 'hrx' | 'hry' | 'hrz' | 'auge' | 'vl' | 'vr' | 'hl' | 'hr' | 'fuß' | 'hüfte', number>;
+const REST: Raw = { y: 0, z: 0, rx: 0, ry: 0, rz: 0, sy: 1, hy: 0, hz: 0, hrx: 0, hry: 0, hrz: 0, auge: 1, vl: 0, vr: 0, hl: 0, hr: 0, fuß: 0, hüfte: 0 };
 
 function raw(i: number, h: Haltung, time: number, side: number): Raw {
   const s = HERDE[i]!, { k, leg, cy } = frame(s), t = time + i * 1.37, sit = -(cy - s.r * 0.86);
@@ -135,8 +135,8 @@ function raw(i: number, h: Haltung, time: number, side: number): Raw {
     case 'kuscheln': return { ...REST, y: sit, sy: 0.97 * breath, rz: -0.13 * side, hy: -s.r * 0.2, hry: 0.55 * side, hrz: -0.4 * side, hrx: 0.05, auge: 0.42 * (0.4 + 0.6 * blink), vl: -1.45, vr: -1.45, hl: 1.45, hr: 1.45, fuß: 1 };
     // Auf dem Bauch, die Beine von sich gestreckt, hellwach: So rutscht es.
     case 'sitzt': return { ...REST, y: sit, sy: breath, hy: s.r * 0.08, hrx: -0.1, hry: 0.3 * Math.sin(t * 0.9), hrz: 0.1 * Math.sin(t * 0.6), auge: 1.15 * blink, vl: -1.3, vr: -1.3, hl: 1.3, hr: 1.3, fuß: 1 };
-    // Auf dem Arm: an die Brust gedrückt, die Beine angezogen, nur die Hufe wippen.
-    case 'baumelt': { const w = 0.16 * Math.sin(t * 2.3); return { ...REST, y: sit, sy: breath, hy: s.r * 0.06, hrx: -0.08, hry: 0.28 * Math.sin(t * 0.9), hrz: 0.1 * Math.sin(t * 0.6), auge: blink, vl: -1.05 + w, vr: -1.05 - w, hl: 0.95 - w, hr: 0.95 + w }; }
+    // Auf dem Arm: an die Brust gedrückt, die Beine angezogen, sie wippen. Hängende Beine sähen von vorn aus, als stünde es daneben.
+    case 'baumelt': { const w = 0.16 * Math.sin(t * 2.3); return { ...REST, y: sit, sy: breath, hy: s.r * 0.06, hrx: -0.08, hry: 0.28 * Math.sin(t * 0.9), hrz: 0.1 * Math.sin(t * 0.6), auge: blink, vl: -0.9 + w, vr: -0.9 - w, hl: 0.9 - w, hr: 0.9 + w, hüfte: leg * 0.5 }; }
     case 'hüpfen': {
       const p = (t / HÜPFER) % 1, q = clamp((p - 0.2) / 0.62), air = 4 * q * (1 - q), crouch = Math.max(smooth(0, 0.12, p) * (1 - smooth(0.12, 0.24, p)), smooth(0.8, 0.86, p) * (1 - smooth(0.86, 1, p)));
       return { ...REST, y: air * 0.62 * Math.sqrt(k) - crouch * leg * 0.4, sy: 1 - 0.14 * crouch + 0.05 * air, rx: 0.32 * Math.sin((q - 0.5) * Math.PI) * (air > 0 ? 1 : 0), hrx: -0.2 * air, auge: 1, vl: -0.75 * air, vr: -0.6 * air, hl: 0.75 * air, hr: 0.6 * air, fuß: -crouch * 0.4 };
@@ -178,7 +178,7 @@ export function schafPose(i: number, st: SchafState): Record<string, Pose> {
   for (const [name, x, z] of LEGS) {
     const at: readonly [number, number, number] = [x * s.r * 0.42, leg * 1.15, z * s.r * 0.42];
     // Hüfte wandert mit dem Körper, beim Liegen ragen nur die Hufe heraus
-    P.set(at[0], at[1] - cy, at[2]).applyMatrix4(R);
+    P.set(at[0], at[1] - cy + r.hüfte, at[2]).applyMatrix4(R);
     const lying = Math.max(0, r.fuß), y = lerp(P.y, 0.066 * k, lying ** 4), out1 = lying ** 4 * s.r * 0.25 * z;
     out[name] = { x: P.x - at[0], y: Math.max(y, 0.06 * k) - at[1], z: P.z + out1 - at[2], rx: swing[name] };
   }

@@ -86,8 +86,8 @@ export const scene: Scene = {
             // Ein Sprung beginnt und endet am Boden. Alles andere blendet aus dem Stand herüber und auf einem Weg auch wieder zurück.
             const k = ausflug.haltung as Haltung, seit = t - ausflug.seit;
             if (k !== jetzt) [vorher, jetzt, gewechselt] = [jetzt, k, t];
-            // Im Arm steht es nie: Von Halt zu Halt bleibt es, wie es ist, nur aus dem Sitzen lässt es die Beine nach.
-            if (k === 'baumelt') return herd.set(i, ausflug.x, ausflug.y, ausflug.z, ausflug.ry, { haltung: k, t, von: vorher === 'sitzt' ? 'sitzt' : k, anteil: smooth(0, 0.2, t - gewechselt) });
+            // Vom Hinsetzen bis in den Arm steht es nie dazwischen auf, auch nicht von Halt zu Halt.
+            if (k === 'sitzt' || k === 'baumelt') return herd.set(i, ausflug.x, ausflug.y, ausflug.z, ausflug.ry, { haltung: k, t, von: k === 'sitzt' ? 'schauen' : vorher === 'sitzt' ? 'sitzt' : k, anteil: smooth(0, 0.2, t - gewechselt) });
             return herd.set(i, ausflug.x, ausflug.y, ausflug.z, ausflug.ry, k === 'hüpfen' ? { haltung: k, t: seit - i * 1.37 } : { haltung: k, t, von: 'schauen', anteil: smooth(0, 0.2, seit) * (ausflug.da ? 1 : 1 - smooth(0.88, 1, ausflug.u)) });
           }
           let [sx, sz] = p.at, heading = p.ry, by = p.haltung, at = t;

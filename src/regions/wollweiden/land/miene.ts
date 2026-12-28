@@ -80,7 +80,7 @@ export function miene(w: World, ruhig = false): Miene {
   const zwinkern = fenster(z, 0, 0.16, 0.16 + h.hält, 0.42 + h.hält), zittern = ruhig ? 0 : Math.sin(m * 38) * 0.07 * fenster(m, 0.8, 1.1, 1.9, 2.3);
   return {
     auge: offen * (1 - zwinkern),
-    zweites: wach * smooth(0.5, 0.95, s),
+    zweites: wach * smooth(0.05, 0.3, s),
     lacht: smooth(0.5, 0.95, seit) * offen * 0.75 + zwinkern * 0.25,
     maul: fenster(m, 0.25, 0.7, 1.7, MÄH) * (0.94 + zittern),
     // Ein kleiner Ruck mit dem Kopf, und die Mütze sitzt wieder.
