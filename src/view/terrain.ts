@@ -55,6 +55,22 @@ function errors(step: number): Float32Array {
   return out;
 }
 
+/** Größte Abweichung der gröberen Stufe auf den Kachelgrenzen: `x` auf denen längs z, `z` auf denen längs x. Nur dort können Spalten klaffen. */
+function seams(step: number): { x: Float32Array; z: Float32Array } {
+  const line = (from: number, by: number, n: number): number => {
+    let worst = 0;
+    for (let a = 0; a < n; a += step) {
+      const w = Math.min(step, n - a), h0 = heights[from + a * by]!, h1 = heights[from + (a + w) * by]!;
+      for (let i = 1; i < w; i++) worst = Math.max(worst, Math.abs(h0 + ((h1 - h0) * i) / w - heights[from + (a + i) * by]!));
+    }
+    return worst;
+  };
+  const x = new Float32Array((NX + 1) * NZ), z = new Float32Array(NX * (NZ + 1)), col = (t: number) => Math.min(GX - 1, t * CELLS), row = (t: number) => Math.min(GZ - 1, t * CELLS);
+  for (let b = 0; b < NZ; b++) for (let a = 0; a <= NX; a++) x[b * (NX + 1) + a] = line(row(b) * GX + col(a), GX, row(b + 1) - row(b));
+  for (let b = 0; b <= NZ; b++) for (let a = 0; a < NX; a++) z[b * NX + a] = line(row(b) * GX + col(a), 1, col(a + 1) - col(a));
+  return { x, z };
+}
+
 /** Kachelnetz einer Stufe samt Schürze rundum (y = 1 heißt: hängt nach unten) */
 function patch(step: number): { position: THREE.BufferAttribute; index: THREE.BufferAttribute } {
   const n = CELLS / step, pos: number[] = [], idx: number[] = [];
@@ -94,6 +110,9 @@ export class Terrain {
   limit = 0.6;
   private levels: Level[] = [];
   private err = STEPS.map(errors);
+  private seam = STEPS.map(seams);
+  /** Stufe je Kachel in diesem Bild */
+  private level = new Uint8Array(NX * NZ);
   private boxes: THREE.Box3[] = [];
   private grid: { value: THREE.Texture };
 
@@ -178,18 +197,45 @@ export class Terrain {
     return m;
   }
 
-  select(v: View, light: THREE.Frustum): void {
+  /**
+   * So tief hängt die Schürze einer Kachel: gerade genug für die Spalte zur Nachbarin. Gleiche Stufen passen genau aneinander,
+   * am Tischrand schließt der feste Rahmen an. Tiefer darf sie nicht reichen, sonst steht sie in den Räumen unter der Schnittkante.
+   */
+  private drop(i: number): number {
+    const a = i % NX, b = Math.floor(i / NX), k = this.level[i]!;
+    const gap = (side: 'x' | 'z', at: number, other: number | null): number => {
+      const l = other === null ? 0 : this.level[other]!;
+      return l === k ? 0 : this.seam[k]![side][at]! + this.seam[l]![side][at]!;
+    };
+    return 0.15 + Math.max(
+      gap('x', b * (NX + 1) + a, a > 0 ? i - 1 : null), gap('x', b * (NX + 1) + a + 1, a < NX - 1 ? i + 1 : null),
+      gap('z', b * NX + a, b > 0 ? i - NX : null), gap('z', (b + 1) * NX + a, b < NZ - 1 ? i + NX : null),
+    );
+  }
+  /** `texel`: Kante eines Schattenpunkts. Der Schattenrand ist weich, deshalb darf das Gelände dort etwas gröber sein. */
+  select(v: View, light: THREE.Frustum, texel: number): void {
     const n = STEPS.map(() => 0), s = STEPS.map(() => 0);
+    const coarsest = (i: number, most: number, point: number): number => {
+      // Steilkanten halten ihre Kachel sonst immer auf der feinsten Stufe. Ist deren Masche kleiner als ein Punkt, sieht man sie nicht mehr.
+      let k = point > GRID / 2 ? 1 : 0;
+      while (k < STEPS.length - 1 && this.err[k + 1]![i]! < most) k++;
+      return k;
+    };
+    const allowed = this.boxes.map((box, i) => {
+      const pixel = box.distanceToPoint(v.pos) * v.px * this.limit, most = Math.min(WORLD_LIMIT, pixel);
+      this.level[i] = coarsest(i, most, pixel);
+      return most;
+    });
     this.boxes.forEach((box, i) => {
       const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && light.intersectsBox(box);
-      if (!inView && !casts) return;
-      const allowed = Math.min(WORLD_LIMIT, box.distanceToPoint(v.pos) * v.px * this.limit);
-      let k = 0;
-      while (k < STEPS.length - 1 && this.err[k + 1]![i]! < allowed) k++;
-      const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS, drop = 0.15 + this.err[k]![i]! * 2 + this.err[Math.min(STEPS.length - 1, k + 1)]![i]!;
-      const l = this.levels[k]!;
-      if (inView) l.at.setXYZ(n[k]!++, x, z, drop);
-      if (casts) l.shadowAt.setXYZ(s[k]!++, x, z, 0.2);
+      const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS;
+      if (inView) {
+        const k = this.level[i]!;
+        this.levels[k]!.at.setXYZ(n[k]!++, x, z, this.drop(i));
+      }
+      if (!casts) return;
+      const k = coarsest(i, Math.max(allowed[i]!, texel), texel * 1.5);
+      this.levels[k]!.shadowAt.setXYZ(s[k]!++, x, z, 0.2);
     });
     this.levels.forEach((l, k) => {
       l.geometry.instanceCount = n[k]!;

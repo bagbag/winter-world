@@ -6,7 +6,7 @@ import { built } from '../world/terrain.ts';
 import type { World } from '../sim/world.ts';
 import { PAVILION } from '../regions/stadt/see/masse.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
-import type { Engine } from './engine.ts';
+import type { Engine, Quality } from './engine.ts';
 import { FolkView } from './folk/folk.ts';
 import { Forest, townTrees } from './forest.ts';
 import { Geo } from './geo.ts';
@@ -19,7 +19,7 @@ import type { Lamp } from './lightmap.ts';
 import { GroundMaps, MAP_SIZES } from './maps.ts';
 import { U, matTiles } from './material.ts';
 import { plantTrees } from './nature.ts';
-import { Rolling } from './rolling/fleet.ts';
+import { CONSISTS, Rolling } from './rolling/fleet.ts';
 import { TrackView } from './rolling/trackwork.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery.ts';
@@ -33,6 +33,8 @@ import { View } from './view.ts';
 import { Windows, type Win } from './windows.ts';
 
 const PRINTS = 700;
+/** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
+export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]) };
 
 /** Setzt den Zustand der Welt in Bilder um. */
 export class Stage {
@@ -52,8 +54,10 @@ export class Stage {
   readonly tracks = new TrackView();
   readonly figures: FolkView;
   readonly sky: Sky;
-  readonly room = new Room();
+  readonly room: Room;
   private eng: Engine;
+  /** Stufe, in der die Katze gerade steht */
+  private fine: Quality;
   private homes: Houses;
   /** Licht vor der Haustür, nach Hausnummer */
   private porch: Lamp[];
@@ -68,12 +72,14 @@ export class Stage {
 
   constructor(eng: Engine, w: World) {
     this.eng = eng;
+    this.room = new Room((this.fine = eng.quality));
     const s = eng.scene;
     this.maps = new GroundMaps(eng.gl, MAP_SIZES[eng.quality]);
     const g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
     const trees = plantTrees(), chart = groundChart();
     const core = buildBuildings(g);
-    this.homes = new Houses(houses, townSite(trees), TOWN);
+    // Häuser mit eigener Hülle zeichnet ihr Areal. Fenster und Lampen zählen trotzdem nach Hausnummer.
+    this.homes = new Houses(houses.filter((h) => !h.shell), townSite(trees), TOWN);
     this.porch = Houses.lights(this.maps, houses);
     wins.push(...this.homes.wins);
     smokes.push(...this.homes.smokes);
@@ -95,7 +101,7 @@ export class Stage {
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.rolling = new Rolling(w);
+    this.rolling = new Rolling(w, [{ line: w.ring.line, looks: RING_LOOKS }]);
     this.figures = new FolkView();
     this.sky = new Sky(smokes);
     s.add(this.rolling.group, this.tracks.group, this.figures.group, this.sky.group, this.room.group);
@@ -152,9 +158,10 @@ export class Stage {
       this.lit[q.id] = damp(this.lit[q.id]!, goal, 1.6, dt);
       this.tree[q.id] = damp(this.tree[q.id]!, q.role === 'chalet' || w.parcels.delivered.has(q.id) ? 1 : 0, 1, dt);
       this.windows.set(q.id, this.lit[q.id]!, this.tree[q.id]!);
+      // Häuser mit eigener Hülle bringen ihr Licht selbst mit.
       const l = this.porch[q.id]!;
       l.on = undefined;
-      l.power = 0.6 * this.lit[q.id]!;
+      l.power = q.shell ? 0 : 0.6 * this.lit[q.id]!;
     }
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
@@ -166,7 +173,8 @@ export class Stage {
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera);
     this.figures.update(w, this.scenery.figures, quarterAt, this.eng, this.scenery.beasts);
-    this.room.update(w, dt);
+    if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
+    this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
@@ -178,7 +186,7 @@ export class Stage {
     if (this.shown) this.tiles.work(view);
     this.shown = true;
     this.tiles.select(view, dt);
-    this.ground.terrain.select(view, this.shadow.frustum);
+    this.ground.terrain.select(view, this.shadow.frustum, this.shadow.texel);
     this.forest.select(view, this.shadow.frustum);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.rolling.tracks);

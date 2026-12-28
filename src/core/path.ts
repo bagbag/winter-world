@@ -160,3 +160,19 @@ export function bezier(p0: XZ, c0: XZ, c1: XZ, p1: XZ, t: number, k = 1): XZ {
   const f = (j: 0 | 1) => u * u * u * p0[j] + 3 * u * u * t * a[j] + 3 * u * t * t * b[j] + t * t * t * p1[j];
   return [f(0), f(1)];
 }
+
+/** Schnittpunkte zweier Wege mit den Bogenlängen auf beiden, in der Reihenfolge von `a`. Brücken und Tunnel sortiert der Aufrufer aus. */
+export function meets(a: Path, b: Path): { sa: number; sb: number; x: number; z: number }[] {
+  const out: { sa: number; sb: number; x: number; z: number }[] = [];
+  for (let i = 0; i < a.n - 1; i++) {
+    const ax = a.xs[i]!, az = a.zs[i]!, ux = a.xs[i + 1]! - ax, uz = a.zs[i + 1]! - az;
+    for (let k = 0; k < b.n - 1; k++) {
+      const qx = b.xs[k]! - ax, qz = b.zs[k]! - az, vx = b.xs[k + 1]! - b.xs[k]!, vz = b.zs[k + 1]! - b.zs[k]!;
+      const det = ux * vz - uz * vx;
+      if (det === 0) continue;
+      const t = (qx * vz - qz * vx) / det, r = (qx * uz - qz * ux) / det;
+      if (t >= 0 && t < 1 && r >= 0 && r < 1) out.push({ sa: (i + t) * a.step, sb: (k + r) * b.step, x: ax + ux * t, z: az + uz * t });
+    }
+  }
+  return out;
+}

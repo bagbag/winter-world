@@ -15,13 +15,17 @@ export const network: Network = {
     id: 'großer-ring', path: ring,
     stops: ringStops.map((s) => ({ place: `ort:${s.name.toLowerCase()}`, at: [s.x, s.z], dwell: 14 })),
     trains: [
-      { id: 'fahrzeug:express', name: 'Tellerrand-Express', speed: 10, start: 0, cars: [['dampflok', 5.6], ['tender', 2.6], ['wagen', 6.4], ['wagen', 6.4], ['wagen', 6.4], ['gepäck', 5.6]] },
-      { id: 'fahrzeug:samstag', name: 'Langer Samstag', speed: 6.5, start: Math.round(ring.len / 2), cars: [['elok', 5.6], ['güter', 5], ['güter', 5], ['güter', 5], ['güter', 5], ['schlusslicht', 3.4]] },
+      { id: 'fahrzeug:express', name: 'Tellerrand-Express', speed: 10, start: 0, cars: [['elok', 6.4], ['wagen', 6.4], ['wagen', 6.4], ['wagen', 6.4]] },
+      { id: 'fahrzeug:samstag', name: 'Langer Samstag', speed: 6.5, start: Math.round(ring.len / 2), cars: [['elok', 6.8], ['güter', 5], ['güter', 5], ['güter', 5], ['güter', 5], ['güter', 5]] },
     ],
   }],
   paths: [
-    { a: 'gärten', b: 'harzmeer/hafen:treppe' },
-    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig' },
+    { a: 'gärten', b: 'harzmeer/hafen:treppe', mid: [[-12.75, 66], [-12.75, 74.6], [-8.6, 74.7]] },
+    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-94, -2.1], [-108, -2.1], [-114.9, -2.1]] },
+    // Innerhalb einer Region, aber über den Ring
+    { a: 'gipsgebirge:ring-süd', b: 'gipsgebirge:ring-nord', mid: [[37, -153]] },
+    { a: 'glutwinkel:halt', b: 'glutwinkel:landstraße', mid: [[285, -134], [281, -116], [277, -111.2]] },
+    { a: 'klemmenau:halt', b: 'klemmenau:warte', mid: [[292.6, 1], [305, 1]] },
     { a: 'wollweiden/muehlen:mehlsteg', b: 'harzmeer:mehlsteg' },
     { a: 'vorlaeufig/rathaus:faehranleger', b: 'harzmeer:faehranleger' },
   ],

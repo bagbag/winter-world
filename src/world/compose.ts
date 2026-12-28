@@ -1,12 +1,12 @@
 /** Setzt die Pläne der Regionen an die Stadt an: Häuser, Wege, Stege. Die Stadt steht dann schon und ändert sich nicht mehr. */
-import type { XZ } from '../core/path.ts';
+import { Path, meets, type XZ } from '../core/path.ts';
 import { plans } from '../regions/all-plans.ts';
 import type { Content, Deck, DistrictId, NodeName, RegionPlan } from '../regions/contract.ts';
 import { network } from '../regions/network.ts';
 import { QUARTERS } from './quarters.ts';
-import { REGIONS, regionAt, type RegionKey } from './table/index.ts';
+import { REGIONS, inSpan, regionAt, ring, ringGates, type RegionKey } from './table/index.ts';
 import { heightAt } from './terrain.ts';
-import { TOWN_X, TOWN_Z, doorNode, houses, inRect, poi, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
+import { TOWN_X, TOWN_Z, crossingDefs, doorNode, houses, inRect, poi, railMain, railTown, townFloorAt, townQuarterAt, walk, type House, type WalkLink, type WalkNode } from './town.ts';
 
 /** Was beim Ansetzen wächst. Für die Welt sind das die Listen aus town.ts, für Prüfungen eigene. */
 export type Base = { readonly houses: House[]; readonly walk: WalkNode[]; readonly poi: Record<NodeName, number>; readonly doorNode: number[]; readonly decks: Deck[] };
@@ -22,10 +22,29 @@ export function quarterAt(x: number, z: number): number {
 /** Voller Name in `poi`. Die Stadt behält ihre schlichten Namen. */
 export const full = (owner: string, name: NodeName): NodeName => (owner === 'stadt' ? name : `${owner}:${name}`);
 
+/** So weit neben der Straßenmitte darf ein Fußweg das Gleis noch auf deren Übergang kreuzen. */
+const BESIDE = 5;
+const gates = [...crossingDefs, ...ringGates];
+/** Wo ein Weg Gleise kreuzt, braucht er einen Übergang: `i` ist dessen Platz in `World.gates`. */
+function crossed(pts: readonly XZ[]): WalkLink['crossings'] {
+  const out: WalkLink['crossings'] = [];
+  let s = 0;
+  pts.slice(1).forEach((b, k) => {
+    const a = pts[k]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len) for (const track of [railMain, railTown, ring]) for (const { sa, x, z } of meets(new Path([a, b], false, len), track)) {
+      if (track === ring && inSpan(x, z)) continue;
+      const i = gates.findIndex((g, n) => n >= crossingDefs.length === (track === ring) && Math.hypot(g.x - x, g.z - z) < BESIDE);
+      if (i < 0) throw new Error(`Fußweg kreuzt bei ${x.toFixed(0)}, ${z.toFixed(0)} das Gleis ohne Übergang (ringGates in table/network.ts)`);
+      out.push({ i, s: s + sa });
+    }
+    s += len;
+  });
+  return out.sort((p, q) => p.s - q.s);
+}
 function connect(to: Base, a: number, b: number, mid: readonly XZ[] = []): void {
   const A = to.walk[a]!, B = to.walk[b]!, pts: XZ[] = [[A.x, A.z], ...mid, [B.x, B.z]];
   const len = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]), 0);
-  const link = (at: number, way: XZ[]): WalkLink => ({ to: at, len, pts: way, zebra: -1, crossings: [] });
+  const link = (at: number, way: XZ[]): WalkLink => ({ to: at, len, pts: way, zebra: -1, crossings: crossed(way) });
   A.links.push(link(b, pts));
   B.links.push(link(a, [...pts].reverse()));
 }

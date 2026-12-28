@@ -5,7 +5,9 @@ import { Market } from './market.ts';
 import { Parcels, receivers } from './parcels.ts';
 import { People } from './people.ts';
 import { Power } from './power.ts';
-import { Rail } from './rail.ts';
+import type { LineTrain } from './line.ts';
+import { Rail, type Crossing } from './rail.ts';
+import { RingRail } from './ring.ts';
 import { Traffic } from './traffic.ts';
 import { Viewer } from './viewer.ts';
 import { Weather } from './weather.ts';
@@ -27,6 +29,9 @@ export class World {
   readonly weather = new Weather(this);
   readonly power = new Power(this);
   readonly rail = new Rail(this);
+  readonly ring: RingRail;
+  /** Alle Schranken, wie `WalkLink.crossings` sie zählt: erst `crossingDefs` der Stadt, dann `ringGates`. */
+  readonly gates: readonly Crossing[];
   readonly parcels = new Parcels(this);
   readonly workshop = new Factory(this);
   readonly traffic = new Traffic(this);
@@ -36,6 +41,12 @@ export class World {
   readonly viewer = new Viewer(this);
   /** Weg der Seilbahn; steht bei Stromausfall */
   cable = 0;
+
+  /** `ringTrains`: Züge des Großen Rings, siehe regions/network.ts. Noch fährt dort keiner, weil die Salzbahn im Tunnel zu dicht am Gleis liegt. */
+  constructor(ringTrains: readonly LineTrain[] = []) {
+    this.ring = new RingRail(ringTrains);
+    this.gates = [...this.rail.crossings, ...this.ring.gates];
+  }
 
   get stamp(): number {
     return this.day * 24 + this.hour;
@@ -80,6 +91,7 @@ export class World {
     this.power.step(dt);
     this.events.step(dt);
     this.rail.step(dt);
+    this.ring.step(dt);
     this.workshop.step(dt);
     this.parcels.step(dt);
     this.traffic.step(dt);

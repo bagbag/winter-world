@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { XZ } from '../src/core/path.ts';
+import { lives } from '../src/regions/all-lives.ts';
 import { plans } from '../src/regions/all-plans.ts';
 import { plots } from '../src/regions/all-plots.ts';
 import type { Bounds, Content, Plot, RegionPlan } from '../src/regions/contract.ts';
 import { GLEIS } from '../src/regions/streichholzwald/kragenknopf/kragenknopf.ts';
+import { AMTSWEG, PUNKTE } from '../src/regions/gipsgebirge/reissverschlussbahn/masse.ts';
 import { raw, slots } from '../src/regions/map.ts';
 import { network } from '../src/regions/network.ts';
 import { Line } from '../src/sim/line.ts';
+import { CONSISTS } from '../src/view/rolling/fleet.ts';
 import { addRegion, type Base } from '../src/world/compose.ts';
 import { GX, GZ, QUARTERS, heightAt, heights, houses, quarterAt, quarterOf, railMain, townHeightAt } from '../src/world/layout.ts';
 import { places, things } from '../src/world/places.ts';
 import { boundsOf, distanceTo, landRoads, ring, type RegionKey } from '../src/world/table/index.ts';
+import { SIEVE_PATH, ZIPPER } from '../src/world/table/shapes.ts';
 import { townSum } from './town-sum.ts';
 
 /** Platz neben der Gleismitte und neben der Straßenmitte, den kein Grundstück berühren darf */
@@ -95,8 +100,18 @@ test('Pläne: jedes Areal hat Grundstück und Ort, alles Gebaute liegt darauf, K
 });
 
 test('Wo Areale stehen, liegt keine rohe Platte', () => {
-  for (const s of slots) if (plans[s.key]) assert.ok(!raw.has(s.id), s.id);
-  assert.ok(!raw.has('region:stadt'));
+  const buried = (bare: ReadonlySet<string>) => slots.filter((s) => plans[s.key] && bare.has(s.id)).map((s) => s.id);
+  assert.deepEqual(buried(raw), []);
+  assert.deepEqual(buried(new Set(['region:stadt'])), ['region:stadt'], 'die Prüfung schlägt an');
+});
+
+test('Wer einen Plan hat, wird auch gebaut, und umgekehrt', async () => {
+  // Zwei Listen, weil Pläne ohne three auskommen müssen. scenes erst hier laden: Schilder brauchen eine Zeichenfläche.
+  const source = readFileSync(new URL('../src/regions/all-views.ts', import.meta.url), 'utf8');
+  const built = [...source.slice(source.indexOf('scenes:')).match(/\{([^}]*)\}/)![1]!.matchAll(/\w+/g)].map((m) => m[0]);
+  assert.deepEqual(built.sort(), Object.keys(plans).sort());
+  // Bewohner brauchen Häuser und Wege. Umgekehrt darf eine Region noch leer stehen.
+  for (const [key, life] of Object.entries(lives)) assert.ok(plans[key as RegionKey] && life.key === key, `${key}: Bewohner ohne Plan`);
 });
 
 test('Eine Region setzt Häuser, Wege und Stege an, ohne die Stadt zu berühren', () => {
@@ -127,6 +142,11 @@ test('Jede Region hat ihr eigenes Stromviertel', () => {
   assert.equal(quarterAt(-12, 5), 2);
 });
 
+test('Aussehen und Länge der Ringzüge passen zusammen', () => {
+  const of = { 'fahrzeug:express': CONSISTS['tellerrand-express'], 'fahrzeug:samstag': CONSISTS['langer-samstag'] };
+  for (const t of network.lines[0]!.trains) assert.deepEqual(t.cars, of[t.id as keyof typeof of].map(([kind, len]) => [kind, len]), t.id);
+});
+
 test('Die Züge des Rings erreichen jeden Halt', () => {
   const [plan] = network.lines, line = new Line(plan!.path, plan!.stops, plan!.trains), seen = new Set<string>();
   for (const s of plan!.stops) assert.ok(plan!.path.nearest(...s.at).d < 1.5, s.place);
@@ -138,6 +158,10 @@ test('Die Züge des Rings erreichen jeden Halt', () => {
     }
   }
   assert.equal(seen.size, plan!.stops.length, [...seen].join(' '));
+});
+
+test('Das Gelände am Berg folgt der Reißverschlussbahn und dem Fußweg zum Wetteramt', () => {
+  assert.deepEqual([ZIPPER, SIEVE_PATH], [PUNKTE, AMTSWEG]);
 });
 
 test('Am Kragenknopf passt die Halle zwischen Stadtgleis und Ring', () => {

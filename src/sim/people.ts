@@ -272,7 +272,7 @@ export class People {
           const nx = -(b[1] - a[1]) / seg, nz = (b[0] - a[0]) / seg;
           const last = i === l.pts.length - 1;
           for (const g of gates) {
-            const c = this.w.rail.crossings[g.i]!;
+            const c = this.w.gates[g.i]!;
             if (g.state === 0 && along + seg > g.s - 3.2) {
               while (c.closed || c.bar > 0.1) {
                 this.queue(p, Math.atan2(b[0] - a[0], b[1] - a[1]));
@@ -309,7 +309,7 @@ export class People {
           along += seg;
         }
       } finally {
-        for (const g of gates) if (g.state === 1) this.w.rail.crossings[g.i]!.peds--;
+        for (const g of gates) if (g.state === 1) this.w.gates[g.i]!.peds--;
         if (z >= 0) this.w.traffic.zebraPeds[z]!--;
       }
       p.node = n;

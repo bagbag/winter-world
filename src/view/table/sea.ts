@@ -1,7 +1,8 @@
 /** Das Harzmeer: eine glatte Fläche auf Meereshöhe. Farbe und Muster kommen aus der Bodenkarte, Glanz und Lichtstraßen von hier. */
 import * as THREE from 'three';
 import { boundsOf } from '../../world/table/index.ts';
-import { SEA } from '../../world/table/shapes.ts';
+import { plans } from '../../regions/all-plans.ts';
+import { BUBBLE, SEA } from '../../world/table/shapes.ts';
 import { GLSL_COMMON, U } from '../material.ts';
 
 /** `tint` ist die Bodenfarbe des ganzen Tisches, vorab mit ihrer Deckung malgenommen */
@@ -13,6 +14,7 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
     fragmentShader: `${GLSL_COMMON}
       uniform sampler2D uSea; varying vec3 vWp;
       void main(){
+        ${plans.harzmeer ? `if (distance(vWp.xz, vec2(${BUBBLE.x}.0, ${BUBBLE.z}.0)) < 2.0) discard; // Schreibtisch in der Luftblase` : ''}
         vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp);
         vec4 t = texture2D(uSea, mapUv(p)); vec3 c = t.rgb/max(t.a,0.01);
         float ice = smoothstep(0.32, 0.55, c.r);

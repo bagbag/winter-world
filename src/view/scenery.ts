@@ -5,7 +5,7 @@ import { scenes } from '../regions/all-views.ts';
 import type { Bounds, DistrictId, Draw, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
 import { plots } from '../regions/all-plots.ts';
 import type { World } from '../sim/world.ts';
-import { QUARTERS, houses, quarterOf } from '../world/layout.ts';
+import { QUARTERS, houses, quarterAt, quarterOf } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
 import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
@@ -51,6 +51,12 @@ export class Scenery {
   constructor(world: World, light: Lights, wins: Win[], smokes: Smoke[], puff: Puff) {
     const signs = new Signs();
     const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3): void => {
+      // In der Stadt versorgt das Viertel, in dem etwas steht, wie bei Häusern und Laternen; draußen gilt das Grundstück.
+      const supply = (x: number, z: number): number => (id.startsWith('stadt') ? quarterAt(x, z) : q);
+      const wire = (d: Geo): Geo => {
+        for (const p of d.parts) if (p.glow && p.q === q) p.q = supply(p.at.elements[12]!, p.at.elements[14]!);
+        return d;
+      };
       const g = new Geo(), rng = makeRng(seedOf(id)), glass = makeRng(seedOf(`${id}/fenster`));
       g.q = q;
       const slot = (lit: string | Level): number => {
@@ -69,7 +75,7 @@ export class Scenery {
             d.q = q;
             draw(d);
             this.interiors.fill(d.parts);
-            return d;
+            return wire(d);
           },
           // Die Größe regelt `Tiles` je Bauteil, hier zählt nur die eigene Regel des Orts.
           seen: sight.until === undefined && !sight.seen ? undefined : (at) => !!this.eye && visible(this.eye, at.x, at.y, at.z, 1, Infinity, sight),
@@ -96,12 +102,13 @@ export class Scenery {
           if (!h) throw new Error(`${id}: Haus „${key}“ gibt es nicht`);
           return h;
         },
-        lamp: (l) => light.add(l.x, l.z, l.r, l.color, l.q ?? q, l.power, l.on),
-        window: (w, lit) => void wins.push({ m: w.m, w: w.w, h: w.h, kind: w.kind, house: slot(lit), q, seed: glass() }),
+        lamp: (l) => light.add(l.x, l.z, l.r, l.color, l.q ?? supply(l.x, l.z), l.power, l.on),
+        window: (w, lit) => void wins.push({ m: w.m, w: w.w, h: w.h, kind: w.kind, house: slot(lit), q: supply(w.m.elements[12]!, w.m.elements[14]!), seed: glass() }),
         chimney: (x, y, z) => void smokes.push({ x, y, z }),
         sign: (s) => signs.add(s),
       };
       const view = scene.build(site);
+      wire(g);
       if (!g.empty) this.fixed.push(g);
       this.interiors.fill(g.parts);
       if (!view) return;

@@ -16,6 +16,8 @@ export class SunShadow {
   readonly frustum = new THREE.Frustum();
   /** Halbe Kante des nahen Kastens */
   half = 0;
+  /** Kante eines Schattenpunkts im nahen Kasten */
+  texel = 0;
   /** Weichheit in Bildpunkten, gleichbleibend über alle Größenstufen */
   soft = 2.2;
   private light: THREE.DirectionalLight;
@@ -42,7 +44,7 @@ export class SunShadow {
     const now = Math.log(this.half / LEAST) / Math.log(GROW);
     // Trägheit: erst wechseln, wenn die nächste Stufe deutlich erreicht ist
     if (v.cut || !this.half || level > now + 0.15 || level < now - 1.15) this.half = LEAST * GROW ** Math.ceil(level - 0.001);
-    const half = this.half, texel = (half * 2) / map;
+    const half = this.half, texel = (this.texel = (half * 2) / map);
 
     this.dir.copy(sun).normalize();
     this.right.set(0, 1, 0).cross(this.dir).normalize();

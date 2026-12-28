@@ -20,6 +20,8 @@ export const pads: readonly Pad[] = [
   // Die Baufläche am Mühlenufer reicht über die Grenze, sonst klafft dort eine Stufe. Dahinter die Böschung unter dem Mehlsteg.
   pad('harzmeer', -139, 141, 5, 6.5, 0),
   pad('harzmeer', -125, 141, 8.3, 6.5, -7.2, 1.2),
+  // Wassertiefe unter dem Floß am Fähranleger; das Ufer dahinter bleibt
+  pad('harzmeer', 178.7, 160.5, 4.6, 6, -7.2, 4),
 ];
 /** Weg am Berg: Das Gelände liegt bis `half` beiderseits auf der Höhe der Punkte weniger `deep`. Bergwärts (Norden) steht eine Wand, talwärts bleibt der Blick frei. */
 type Ledge = { readonly line: readonly (readonly [x: number, y: number, z: number])[]; readonly half: number; readonly deep: number };

@@ -1,6 +1,6 @@
 /** Verlauf von Ringbahn und Landstraßen über den ganzen Tisch. Lagen, keine Betriebsregeln. */
 import { smooth } from '../../core/math.ts';
-import { Path, spline, type XZ } from '../../core/path.ts';
+import { Path, pose, spline, type XZ } from '../../core/path.ts';
 import { regionAt, type Built } from './regions.ts';
 
 /** Der Große Ring. Am Kragenknopf läuft er 9,7 neben dem Stadtgleis, dazwischen steht die Umladehalle. Gerade über das Meer, damit die Glieder der Zollstockbrücke passen. */
@@ -58,6 +58,21 @@ export const ringCrossings: readonly RingCrossing[] = landRoads.flatMap(({ id, p
   }
   return out;
 });
+
+/** Gesicherter Übergang über den Ring. `dx`, `dz` zeigt entlang der Straße oder des Fußwegs, `half` ist deren halbe Breite samt Rand. */
+export type RingGate = { readonly x: number; readonly z: number; readonly s: number; readonly dx: number; readonly dz: number; readonly half: number };
+/** Alle Übergänge des Rings: erst die der Straßen, dann die der Fußwege. Die Züge halten hier, solange nicht gesichert ist. */
+export const ringGates: readonly RingGate[] = [
+  ...ringCrossings.map((c) => {
+    const o = landRoads.find((r) => r.id === c.road)!.path.at(c.sRoad, pose());
+    return { x: c.x, z: c.z, s: c.sRing, dx: o.dx, dz: o.dz, half: 2.75 };
+  }),
+  // Gipsdorf, Halt Glutwinkel, Eselsohr, Weidetor, Halt Klemmenau
+  ...([[37, -150], [285, -139], [-231, -134.6], [-232, 156], [298.5, 0]] as const).map(([x, z]) => {
+    const { s } = ring.nearest(x, z), o = ring.at(s, pose());
+    return { x: o.x, z: o.z, s, dx: -o.dz, dz: o.dx, half: 1.3 };
+  }),
+];
 
 /** Nächster Stützpunkt mehrerer Wege, nur innerhalb von `reach`. */
 export class Nearby {

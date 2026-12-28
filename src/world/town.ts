@@ -1,6 +1,7 @@
 /** Lageplan der Stadt. Gelesen wird er über layout.ts. Einheit: 1 ≈ eine Figurenhöhe. +x rechts, +z zum Betrachter. */
 import { clamp, fbm, lerp, makeRng, noise2, smooth } from '../core/math.ts';
 import { Path, bezier, pose, rounded, spline, type XZ } from '../core/path.ts';
+import { landRoads } from './table/network.ts';
 
 export const TOWN_X = 120;
 export const TOWN_Z = 75;
@@ -26,6 +27,8 @@ export const railTown = new Path(spline([[36, 48], [44, 46], [49.5, 39], [50.5, 
 export const sMerge = railMain.nearest(15, -61).s;
 export const railLake = railMain.offset(0, 0, sMerge);
 export const railFront = railMain.offset(0, sMerge, railMain.len);
+
+export const RAILS = { front: railFront, lake: railLake, town: railTown } as const;
 
 export type Siding = { from: number; to: number; off: number; ramp: number };
 const frontS = (x: number, z = 48) => railFront.nearest(x, z).s;
@@ -71,18 +74,20 @@ export const roads: RoadEdge[] = [
 export const hasWalk = (e: RoadEdge, side: 1 | -1): boolean => e.walks && !(e.id === 'front' && side < 0);
 export const roadById = (id: string): RoadEdge => roads.find((r) => r.id === id)!;
 /** Bahnübergänge: Straße, Gleis und Bogenlängen auf beiden. */
-export type CrossingDef = { road: string; track: 'front' | 'town'; x: number; z: number; sRoad: number; sTrack: number };
+/** Bahnübergang der Stadt. `dx`, `dz` zeigt entlang der Straße. Landstraßen heißen `land/…`, auf ihnen fahren noch keine Autos. */
+export type CrossingDef = { road: string; track: 'front' | 'lake' | 'town'; x: number; z: number; sRoad: number; sTrack: number; dx: number; dz: number };
 export const crossingDefs: CrossingDef[] = (
   [
     ['front', 'front', -52, 48],
     ['front', 'front', 28, 48],
     ['see', 'town', 50.5, 7.4],
+    ['land/wald', 'front', -110, -5],
+    ['land/ost', 'lake', 111, 8],
   ] as const
-).map(([r, track, x, z]) => ({
-  road: r, track, x, z,
-  sRoad: roadById(r).path.nearest(x, z).s,
-  sTrack: (track === 'front' ? railFront : railTown).nearest(x, z).s,
-}));
+).map(([road, track, x, z]) => {
+  const path = road.startsWith('land/') ? landRoads.find((r) => `land/${r.id}` === road)!.path : roadById(road).path, s = path.nearest(x, z).s, o = path.at(s, pose());
+  return { road, track, x, z, sRoad: s, sTrack: RAILS[track].nearest(x, z).s, dx: o.dx, dz: o.dz };
+});
 
 /* ----------------------------------------------------------------- Fahrspuren */
 
@@ -475,7 +480,7 @@ export const marketLane: { top: number[]; bot: number[] } = { top: [], bot: [] }
       for (let i = 1; i < l.length; i++) {
         const seg = Math.hypot(l[i]![0] - l[i - 1]![0], l[i]![1] - l[i - 1]![1]);
         crossingDefs.forEach((c, ci) => {
-          const track = c.track === 'front' ? railFront : railTown;
+          const track = RAILS[c.track];
           const sd = (q: XZ) => {
             const o = pose();
             track.at(track.nearest(q[0], q[1]).s, o);

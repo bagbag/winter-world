@@ -160,9 +160,9 @@ export function doorPaths(near: Geo): void {
   }
 }
 
-/** Verwehungen an allen Häusern */
+/** Verwehungen an allen Häusern, die der Baukasten zeichnet */
 export function houseDrifts(base: Geo, keep: Keep): void {
-  for (const h of houses) houseDrift(base, h, keep.ways);
+  for (const h of houses) if (!h.shell) houseDrift(base, h, keep.ways);
 }
 /** Verwehung beiderseits eines geraden Zauns, mit Lücke bei `gate` */
 export function fenceDrift(g: Geo, a: XZ, b: XZ, ways: Field, gate?: XZ): void {

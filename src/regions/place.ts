@@ -1,13 +1,21 @@
 import * as THREE from 'three';
-import type { Eye, Level, Sight, Site } from './contract.ts';
-import { setPose, type Model, type V3 } from './model.ts';
+import type { Block, Eye, Level, Sight, Site } from './contract.ts';
+import { setPose, type Area, type Model, type V3 } from './model.ts';
 
 /** Lage eines Fensters oder Schilds, Vorderseite nach +z, um ry gedreht */
 export const facing = (x: number, y: number, z: number, ry: number): THREE.Matrix4 => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
 /** Brennt von der Dämmerung bis zum Morgen. */
 export const dusk: Level = (w) => (w.daylight < 0.45 ? 1 : 0);
 
+/** Grundflächen eines Bauwerks am Ort `at` */
+export const blocksOf = (model: Pick<Model, 'area'>, [x, , z]: V3, ry = 0): Block[] =>
+  (Array.isArray(model.area) ? (model.area as readonly Area[]) : [model.area as Area]).map((a) => {
+    const u = (a.x0 + a.x1) / 2, v = (a.z0 + a.z1) / 2;
+    return { x: x + u * Math.cos(ry) + v * Math.sin(ry), z: z - u * Math.sin(ry) + v * Math.cos(ry), ry, w: a.x1 - a.x0, d: a.z1 - a.z0, top: a.top, solid: a.solid ?? true };
+  });
+
 export type Placed<S> = {
+  readonly blocks: readonly Block[];
   /** Bewegte Teile. Muss nur dann in `View.group`, wenn eigene Netze daran hängen. */
   readonly group: THREE.Group;
   readonly parts: ReadonlyMap<string, THREE.Object3D>;
@@ -25,7 +33,7 @@ export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: strin
   site.near(x, z, (g) => g.at(x, y, z, ry, () => model.detail(g)), sight);
   for (const l of model.lamps) {
     world([l.x, l.y, l.z]);
-    site.lamp({ x: p.x, z: p.z, r: l.r, color: l.color, power: l.power });
+    site.lamp({ x: p.x, z: p.z, r: l.r, color: l.color, power: l.power, ...(l.q !== undefined && { q: l.q }), ...(l.on && { on: l.on }) });
   }
   for (const w of model.windows) site.window({ ...w, m: frame.clone().multiply(w.m) }, lit);
   for (const s of model.signs) site.sign({ ...s, at: world(s.at).toArray(), ry: s.ry + ry });
@@ -44,7 +52,7 @@ export function place<S>(site: Site, model: Model<S>, at: V3, ry = 0, lit: strin
     parent.add(parts.get(part.name)!);
   }
   return {
-    group, parts,
+    group, parts, blocks: blocksOf(model, at, ry),
     pose: (state) => {
       const poses = model.pose(state);
       for (const part of model.parts) setPose(parts.get(part.name)!, part, poses[part.name]);

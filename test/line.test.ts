@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Path, spline, type XZ } from '../src/core/path.ts';
-import { Crossings, carLimit, meets, type OnRoute, type Track } from '../src/sim/crossing.ts';
+import { meets, Path, spline, type XZ } from '../src/core/path.ts';
+import { Crossings, carLimit, type OnRoute, type Track } from '../src/sim/crossing.ts';
 import { Line, type Berths, type CarPose, type LineTrain, type LineVehicle } from '../src/sim/line.ts';
 
 const DT = 1 / 30;

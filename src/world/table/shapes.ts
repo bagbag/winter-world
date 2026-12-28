@@ -56,7 +56,7 @@ export const THERMOMETER = { x: 345, z: -200, h: 31 } as const;
 /* Klemmenau: Platine mit abgerundeten Ecken */
 export const BOARD: Turned = { x: 252, z: 0, ry: 0, w: 236, d: 124 };
 /* Vorläufig */
-export const GLUE = { x: 296, z: 206, rx: 23, rz: 14 } as const;
+export const GLUE = { x: 290, z: 205, rx: 15, rz: 10 } as const;
 export const HALF_HILL = { x: 222, z: 108, r: 22, h: 12 } as const;
 /* Harzmeer */
 export const SEA = { level: -6, bed: -7.2 } as const;

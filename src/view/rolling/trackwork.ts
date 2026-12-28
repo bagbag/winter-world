@@ -3,7 +3,8 @@ import { approach, clamp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
 import type { EdgeId, Train } from '../../sim/rail.ts';
 import type { World } from '../../sim/world.ts';
-import { SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, roads, sMerge, sidingOffset, tunnels, type Siding } from '../../world/layout.ts';
+import { RAILS, SIDING_S, SIDING_W, crossingDefs, railFront, railLake, railMain, railTown, sMerge, sidingOffset, tunnels, type Siding } from '../../world/layout.ts';
+import { ring, ringGates } from '../../world/table/index.ts';
 import { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { Depot, GAUGE, RAIL, bulb, hash, lathe, lit, mat, once, pearl, rim, rod, shiny, soft, stander, text, type Draw } from './kit.ts';
@@ -199,10 +200,15 @@ export function layTrack(t: Track, g: Geo, seed: number): void {
   }
 }
 const BALLAST = [0xa39c94, 0x979189, 0xaea8a0, 0x8d8780, 0x9c968e] as const;
+/** Alle Übergänge in der Reihenfolge von `World.gates` */
+const CROSSINGS = [
+  ...crossingDefs.map((c) => ({ ...c, y: 0, half: 2.75, at: RAILS[c.track].at(c.sTrack, pose()) })),
+  ...ringGates.map((c) => ({ ...c, y: ring.at(c.s, pose()).y, at: ring.at(c.s, pose()) })),
+];
 const crossingAt = (at: At, s: number): boolean => {
   const o = pose();
   at(s, o);
-  return crossingDefs.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < 3.7);
+  return CROSSINGS.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.half + 0.95);
 };
 
 function cityTracks(): Track[] {
@@ -446,13 +452,12 @@ function fixtures(g: Geo): void {
     g.box(0.5, 0.12, 0.6, o.x + o.dz * p.side * 1.45, 0.02, o.z - o.dx * p.side * 1.45, TIMBER, { ry: Math.atan2(o.dx, o.dz) });
   }
   for (const p of POSTS) g.at(p.x, 0, p.z, p.yaw, () => mast(g));
-  for (const c of crossingDefs) {
-    const o = pose();
-    (c.track === 'front' ? railFront : railTown).at(c.sTrack, o);
+  for (const c of CROSSINGS) {
+    const o = c.at, end = c.half + 0.55;
     const ry = Math.atan2(o.dx, o.dz);
     // Bohlen lassen neben jeder Schiene eine Rille für den Spurkranz frei
     for (const [k, w] of [[-1.16, 1.02], [0, 0.88], [1.16, 1.02]] as const)
-      for (let u = -3.3; u <= 3.31; u += 0.6) g.box(w, 0.2, 0.55, c.x - o.dz * k + o.dx * u, 0.055, c.z + o.dx * k + o.dz * u, [0x6a5846, 0x74614d, 0x625040][Math.floor(hash(u * 3 + k) * 3)]!, { ry, snow: 0.15 });
+      for (let u = -end; u <= end + 0.01; u += 0.6) g.box(w, 0.2, 0.55, c.x - o.dz * k + o.dx * u, c.y + 0.055, c.z + o.dx * k + o.dz * u, [0x6a5846, 0x74614d, 0x625040][Math.floor(hash(u * 3 + k) * 3)]!, { ry, snow: 0.15 });
     for (const s of [1, -1]) g.at(...gatePost(c, s), () => {
       soft(g, 0.52, 1.0, 0.5, 0, 0, 0, 0x7f868d, { snow: 0.6 }, 0.05);
       g.box(0.36, 0.5, 0.02, 0, 0.3, -0.26, 0x6a7178, { snow: 0 });
@@ -515,10 +520,8 @@ function fixtures(g: Geo): void {
   });
 }
 /** Schrankenantrieb: rechts der Spur, die auf das Gleis zufährt. Ausrichtung wie bisher, der Baum zeigt nach +x. */
-function gatePost(c: (typeof crossingDefs)[number], s: number): [x: number, y: number, z: number, ry: number] {
-  const o = pose();
-  roads.find((q) => q.id === c.road)!.path.at(c.sRoad, o);
-  return [c.x - (o.dx * 2.9 + o.dz * 2.75) * s, 0, c.z - (o.dz * 2.9 - o.dx * 2.75) * s, Math.atan2(o.dx, o.dz) + (s > 0 ? Math.PI : 0)];
+function gatePost(c: (typeof CROSSINGS)[number], s: number): [x: number, y: number, z: number, ry: number] {
+  return [c.x - (c.dx * 2.9 + c.dz * c.half) * s, c.y, c.z - (c.dz * 2.9 - c.dx * c.half) * s, Math.atan2(c.dx, c.dz) + (s > 0 ? Math.PI : 0)];
 }
 
 /* ------------------------------------------------------------------ Ansicht */
@@ -558,12 +561,12 @@ export class TrackView {
         this.blades.push({ at: b.at, len: b.len, name, i, main: w === 'main' });
       }
     });
-    this.depot = new Depot(parts, 200);
+    this.depot = new Depot(parts, 260);
     this.group.add(this.depot.mesh);
     const place = (x: number, y: number, z: number, yaw: number) => mat(new THREE.Matrix4(), x, y, z, 0, yaw);
-    this.gates = crossingDefs.flatMap((c, i) => [1, -1].map((s) => {
-      const [x, , z, ry] = gatePost(c, s);
-      return { m: place(x, 0, z, ry), i, x, z };
+    this.gates = CROSSINGS.flatMap((c, i) => [1, -1].map((s) => {
+      const [x, y, z, ry] = gatePost(c, s);
+      return { m: place(x, y, z, ry), i, x, z };
     }));
     this.posts = POSTS.map((p) => place(p.x, 0, p.z, p.yaw));
     this.levers = POINTS.map((p) => {
@@ -608,7 +611,7 @@ export class TrackView {
     });
     // Schranken und Wechselblinker
     for (const g of this.gates) {
-      const c = w.rail.crossings[g.i]!, up = (1 - smooth(0, 1, c.bar)) * 1.42, on = c.closed || c.bar > 0.02;
+      const c = w.gates[g.i]!, up = (1 - smooth(0, 1, c.bar)) * 1.42, on = c.closed || c.bar > 0.02;
       put('schranke/baum', g.m, 0, 0.98, 0, 0, 0, up);
       if (!on) continue;
       const beat = Math.floor(w.time * 2.6) % 2;
