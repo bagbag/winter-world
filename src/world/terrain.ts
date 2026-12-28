@@ -10,12 +10,12 @@ export const GX = (HALF_X * 2) / GRID + 1, GZ = (HALF_Z * 2) / GRID + 1;
 /** Fertige Regionen. Ringsum liegt rohe Platte. */
 export const built = builtFrom(raw);
 
-// Wo eine gebaute Region anschließt, werden die Randhügel der Stadt abgetragen: für die Landstraße und das Ringgleis am Kragenknopf.
-if (built.has('streichholzwald')) {
+// Wo eine gebaute Region anschließt, werden die Randhügel der Stadt abgetragen: für die Landstraßen nach Westen und Osten und das Ringgleis am Kragenknopf.
+for (const [region, id, a0, a1] of [['streichholzwald', 'wald', 0, 40], ['klemmenau', 'ost', TOWN_GX - 40, TOWN_GX]] as const) if (built.has(region)) {
   // Weiter als 12,6 neben der Straße und 12 neben dem Gleis bleibt alles, wie es ist.
-  const road = new Nearby([landRoads.find((r) => r.id === 'wald')!.path], 13), rail = new Nearby([ring], 13), hit = { d: 0, path: 0, i: 0 };
+  const road = new Nearby([landRoads.find((r) => r.id === id)!.path], 13), rail = new Nearby([ring], 13), hit = { d: 0, path: 0, i: 0 };
   const off = (way: Nearby, x: number, z: number): number => (way.find(x, z, hit) ? hit.d : Infinity);
-  for (let b = 0; b < TOWN_GZ; b++) for (let a = 0; a < 40; a++) {
+  for (let b = 0; b < TOWN_GZ; b++) for (let a = a0; a < a1; a++) {
     const x = a * GRID - TOWN_X, z = b * GRID - TOWN_Z, d = Math.min(off(road, x, z) - 3.6, off(rail, x, z) - 3), k = b * TOWN_GX + a;
     if (d < 9) townHeights[k] = lerp(0, townHeights[k]!, smooth(0, 9, d));
   }

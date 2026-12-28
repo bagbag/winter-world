@@ -175,3 +175,16 @@ test('Wo hinter einem Ort ein Haus steht, klopft es', () => {
   }
   for (const p of port.atlas.places) assert.equal(port.ask({ kind: 'klopfen', place: p.id }).ok, p.door === true, p.id);
 });
+
+test('Von Hand gewähltes Wetter ist in fünf Sekunden da, von selbst zieht es gemächlich auf', () => {
+  const hand = make(), selbst = make();
+  hand.w.weather.set('klar', 1e9);
+  selbst.w.weather.auto = false;
+  selbst.w.weather.set('sturm', 1e9);
+  hand.port.ask({ kind: 'wetter', weather: 'sturm' });
+  hand.run(5);
+  selbst.run(5);
+  assert.ok(hand.w.weather.snowfall > 0.9, `erst ${hand.w.weather.snowfall}`);
+  assert.ok(selbst.w.weather.snowfall < 0.8, `schon ${selbst.w.weather.snowfall}`);
+  assert.ok(hand.w.traffic.roadSnow() > 0.4, `Straßen erst ${hand.w.traffic.roadSnow()}`);
+});

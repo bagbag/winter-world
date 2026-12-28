@@ -8,7 +8,7 @@ import { languages, setPic, tile } from './strip.ts';
 
 const KEYS: [string, string][] = [
   ['Leertaste', 'Film an und aus'], ['Pfeile, W A S D', 'schieben'], ['Q, E', 'drehen'], ['Bild auf, Bild ab', 'kippen'], ['Plus, Minus', 'näher, weiter'], ['1 bis 9', 'Gegend besuchen'], ['0', 'ganzer Tisch'],
-  ['K, N, U, P', 'Karte, Notizheft, Uhr, Pult'], ['/', 'jemanden suchen'], ['F, M', 'Foto, Ton'], ['G', 'Griffe zeigen'], ['H', 'alles ausblenden'], ['Rücktaste', 'voriger Blick'], ['Esc', 'eine Ebene zurück'],
+  ['K, N, U, P', 'Karte, Notizheft, Uhr, Pult'], ['J', 'Spielen: hinein und mitfahren'], ['/', 'jemanden suchen'], ['F, M', 'Foto, Ton'], ['G', 'Griffe zeigen'], ['H', 'alles ausblenden'], ['Rücktaste', 'voriger Blick'], ['Esc', 'eine Ebene zurück'],
 ];
 
 const GRUSS = 'Frohe Weihnachten!';

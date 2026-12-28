@@ -7,6 +7,9 @@ export default {
 
   /* --------------------------------------------------------------- Schilder */
   'Dieser Stollen enthält\nkeine Rosinen': 'This mine contains\nno raisins',
+  // Über den beiden Bahnportalen; die Prise ist Salz und Dunkelheit zugleich.
+  'Gleich wird es dunkel.\nAber nur eine Prise.': 'Darkness ahead.\nJust a pinch.',
+  'Streudienst nicht nötig.\nDer Tunnel ist aus Salz.': 'No gritting needed.\nThis tunnel is made of salt.',
   'Der Berg ist hohl.\n(Theorie)': 'Mountain is hollow.\n(Theory)',
   // An der Kaue: Drinnen hängen die Helme an Fäden unter der Decke.
   'Glück auf': 'Heads Up',

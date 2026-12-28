@@ -3,11 +3,11 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch';
 /** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
-export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; shadowEvery: number; farShadow: number };
+export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, shadowEvery: 3, farShadow: 0 },
-  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, shadowEvery: 2, farShadow: 2048 },
-  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, shadowEvery: 1, farShadow: 4096 },
+  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0 },
+  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048 },
+  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096 },
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
@@ -35,7 +35,6 @@ export class Engine {
   private blurred!: THREE.WebGLRenderTarget;
   private chain: THREE.WebGLRenderTarget[] = [];
   private quad = new FullScreenQuad();
-  private frame = 0;
   private set: Settings = QUALITY.hoch;
   private ao!: THREE.WebGLRenderTarget;
   private aoSoft!: THREE.WebGLRenderTarget;
@@ -188,7 +187,8 @@ export class Engine {
   }
   render(): void {
     const o = this.set, gl = this.gl;
-    if (this.frame++ % o.shadowEvery === 0) gl.shadowMap.needsUpdate = true;
+    // In jedem Bild: Eine ältere Karte zeigt Züge und Leute, wo sie waren, und sie werfen dann Schatten auf sich selbst.
+    gl.shadowMap.needsUpdate = true;
     gl.setRenderTarget(this.main);
     gl.clear();
     gl.render(this.scene, this.camera);

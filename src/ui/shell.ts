@@ -1,8 +1,8 @@
-import type { Look, PersonId, Prefs, Ref, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
+import type { Later, Look, PersonId, Prefs, Ref, Seat, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
 import type { IconName } from './icons.ts';
 import type { Memory } from './memory.ts';
 
-export type PanelName = 'uhr' | 'karte' | 'heft' | 'pult';
+export type PanelName = 'uhr' | 'karte' | 'heft' | 'pult' | 'spiel';
 export type Notice = {
   text: string; title?: string; icon?: IconName; sec?: number;
   /** Knopf „Hinreisen“ dazu */
@@ -34,6 +34,8 @@ export interface Ui {
   hide(): void;
   surprise(): void;
   readPaper(): void;
+  /** Bringt auf diesen Platz und stellt dafür nötigenfalls die Uhr. Der einzige Weg dorthin, für Tafel, Karte und Fahrkarte. */
+  play(s: Seat & { readonly tip?: string }): void;
   /** Zu jemandem wechseln: wer begleitet, begleitet weiter, sonst Reise mit Fahrkarte */
   visit(r: Ref): void;
   reveal(): void;
@@ -49,6 +51,19 @@ export const clockText = (hour: number): string => {
   const m = Math.floor(hour * 60 + 1e-6) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
+/** Wann ein Platz geht, kurz genug für einen Knopf */
+export const openFrom = (l: Later): string => ('hour' in l ? `ab ${Math.round(l.hour)} Uhr` : 'gleich wieder');
+/** Setzt auf diesen Platz und stellt dafür nötigenfalls die Uhr. Gibt zurück, wohin es wirklich ging: Zur neuen Stunde kann noch etwas anderes fehlen. */
+export function takeSeat(world: WorldPort, view: ViewPort, s: Seat): Seat {
+  const { order, later } = s;
+  let now = s;
+  if (later && 'hour' in later) {
+    world.ask({ kind: 'stunde', hour: later.hour });
+    if (order.kind === 'mitfahren') now = view.seat((order.train ?? order.on) as Ref) ?? s;
+  }
+  view.order(now.order);
+  return now;
+}
 export const isPerson = (r: Target | null): r is PersonId => !!r?.startsWith('person:');
 export type Face = { ref: Ref; name: string; now: string; picture: Look | Sign };
 /** Name, Bild und Augenblick zu einer Kennung. `null`, wenn es sie nicht mehr gibt. */

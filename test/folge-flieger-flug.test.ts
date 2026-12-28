@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Ablauf } from '../src/folge/ablauf.ts';
 import { FENSTER, papierflieger, VORBEI } from '../src/folge/flieger.ts';
 import { lage, unterwegs, type Lage } from '../src/folge/flug.ts';
+import { GALLERY_Y, TOWER } from '../src/regions/harzmeer/leuchtturm/masse.ts';
 import type { World } from '../src/sim/world.ts';
 import { Vorlauf } from '../src/vorlauf.ts';
 
@@ -20,7 +21,7 @@ function fliege(id: string, dt: number, je: (p: Punkt) => void, ende = 60): void
 const weit = (a: Lage, b: Lage) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const dreh = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-for (const id of ['1', '2']) test(`Papierflieger, Kapitel ${id}: fliegt ohne Sprung und ohne Ruck`, () => {
+for (const id of ['1', '2', '3']) test(`Papierflieger, Kapitel ${id}: fliegt ohne Sprung und ohne Ruck`, () => {
   let alt: Punkt | null = null, n = 0;
   fliege(id, 1 / 30, (p) => {
     n++;
@@ -72,4 +73,20 @@ test('Papierflieger, Kapitel 1: feinere Schritte, derselbe Flug', () => {
   assert.equal(fein.length, grob.length);
   // Ein Schritt Versatz ist erlaubt.
   grob.forEach((f, i) => assert.ok(weit(f, fein[i]!) < 1.4, `${i + 1} s: ${weit(f, fein[i]!).toFixed(2)} auseinander`));
+});
+
+test('Papierflieger, Kapitel 3: kommt über das Geländer und bleibt vor Quast liegen', () => {
+  let alt: Lage | null = null, liegt = 0;
+  fliege('3', 1 / 30, ({ f, w, t }) => {
+    const vonMitte = Math.hypot(f.x - TOWER[0], f.z - TOWER[2]), über = f.y - TOWER[1] - GALLERY_Y;
+    if (Math.abs(vonMitte - 3.12) < 0.15) assert.ok(über > 0.95, `${t.toFixed(2)} s: im Geländer`);
+    assert.ok(über > 0.05 || vonMitte > 4, `${t.toFixed(2)} s: im Boden`);
+    if (w.regie.ist('flieger', 'gelandet')) {
+      if (liegt++ && alt) assert.ok(weit(f, alt) < 1e-6, 'rutscht noch');
+      const q = w.people.list.find((p) => p.name === 'Leuchtturmwärter Quast')!;
+      assert.ok(Math.hypot(q.x - f.x, q.z - f.z) < 1.8, 'zu weit von Quast');
+    }
+    alt = f;
+  });
+  assert.ok(liegt > 60, `liegt nur ${liegt} Schritte`);
 });

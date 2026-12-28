@@ -227,7 +227,7 @@ export class Stage {
     this.ground.terrain.select(view, this.shadow.frustum, this.shadow.texel);
     this.forest.select(view, this.shadow.frustum, dt);
     this.maps.follow(gl, view, dt);
-    this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt, this.rolling.tracks);
+    this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt * w.weather.settling, this.rolling.tracks);
     this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.flieger.lamps]);
   }
 }

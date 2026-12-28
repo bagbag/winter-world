@@ -28,8 +28,11 @@ function bis(w: World, t: Train, [e, s]: Stelle): number {
 }
 const nächste = (w: World, t: Train): Stelle | null =>
   STELLEN.map((q) => [q, bis(w, t, q)] as const).filter(([, d]) => d >= (t.v < 0.5 ? VORLAUF_STEHT : VORLAUF) && d < WEIT).sort((x, y) => x[1] - y[1])[0]?.[0] ?? null;
-/** Kommt dieser Zug bald an einem Ausguck vorbei? */
-export const kommtVorbei = (w: World, id: number): boolean => !!w.rail.trains[id] && !!nächste(w, w.rail.trains[id]);
+/** Weg dieses Zugs bis zum nächsten Ausguck; Infinity: Er kommt so bald nicht vorbei. */
+export function bisAusguck(w: World, id: number): number {
+  const t = w.rail.trains[id], q = t && nächste(w, t);
+  return q ? bis(w, t, q) : Infinity;
+}
 
 /** Wer schon am Zaun steht: Weg entlang des Gleises, Abstand zum Zaun */
 const gäste = (): { readonly s: number; readonly q: number; readonly figur: Folk }[] => [

@@ -490,7 +490,7 @@ export class Traffic {
 
   step(dt: number): void {
     const fall = this.w.weather.snowfall;
-    for (const l of lanes) this.snow[l.id] = Math.min(1, Math.max(0, this.snow[l.id]! + (fall * 0.02 - (fall < 0.05 ? 0.0012 : 0)) * dt));
+    for (const l of lanes) this.snow[l.id] = Math.min(1, Math.max(0, this.snow[l.id]! + (fall * 0.02 - (fall < 0.05 ? 0.0012 : 0)) * dt * this.w.weather.settling));
     this.zebraCarWait.fill(0);
     for (const c of this.cars) {
       c.script.next();

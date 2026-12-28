@@ -210,3 +210,23 @@ test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {
   assert.deepEqual(k('W', 'KeyW', true), ['y', -1]);
   assert.equal(k('Enter', 'Enter'), null);
 });
+
+test('Freie Ansicht: Nach Schieben oder Zoomen steht die Kamera still, auch wenn ein Zug durchs Bild fährt', () => {
+  let t = 0;
+  const zug = (): Solid[] => [{ kind: 'quader', x: -30 + t * 6, z: 7, ry: 0, w: 14, d: 2, y0: 0, y1: 3.4 }];
+  for (const tu of [(r: CameraRig) => r.zoom(0.9), (r: CameraRig) => r.pan(40, 0)]) {
+    t = 0;
+    const r = rigOf([{ ...house, x: 7 }], { movers: zug });
+    r.jump({ x: 0, z: 0, yaw: 0.2, pitch: 0.3, dist: 16 }, true);
+    tu(r);
+    run(r, 2, () => (t += 1 / FPS));
+    const at = r.cam.position.clone(), q = r.cam.quaternion.clone();
+    let far = 0, turn = 0;
+    run(r, 10, () => {
+      t += 1 / FPS;
+      far = Math.max(far, r.cam.position.distanceTo(at));
+      turn = Math.max(turn, r.cam.quaternion.angleTo(q));
+    });
+    assert.ok(far < 0.02 && turn < 0.002, `von selbst bewegt: ${far.toFixed(2)} weit, ${((turn * 180) / Math.PI).toFixed(1)} Grad`);
+  }
+});

@@ -9,7 +9,7 @@ export const shots: readonly Shot[] = [
     frame: (u, w, p, l) => {
       const q = w.people.list.find((k) => k.name === 'Laternenliese')!;
       l.set(q.x, 1, q.z);
-      p.set(q.x + 8 - u * 5, 10.5, q.z + 13);
+      p.set(q.x + 8 - u * 5, 6, q.z + 14);
     },
   },
 ];

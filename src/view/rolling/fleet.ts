@@ -463,6 +463,9 @@ export class Rolling {
     }
     this.riders.length = 0;
     this.parting = this.parting.filter((s) => s.figure.alpha > 0);
+    // Freut er sich, sieht man es am Fenster.
+    const er = this.seated.get(eilig.id)?.figure;
+    if (er) Object.assign(er, { mood: eilig.mood, gruss: eilig.gruss });
     for (const s of [...this.seated.values(), ...this.parting]) this.riders.push(s.figure);
   }
   /** Der eigene Wagen: Innenraum statt Attrappe, Figuren statt Puppen, und niemand auf dem eigenen Platz */

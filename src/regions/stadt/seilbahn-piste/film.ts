@@ -5,7 +5,7 @@ import { cabinAt } from './seil.ts';
 const g = new THREE.Vector3();
 export const shots: readonly Shot[] = [
   {
-    id: 'gondel', dur: 24, about: 'ort:seilbahn', ap: 0.8, want: () => 1.1,
+    id: 'gondel', dur: 24, about: 'ort:seilbahn', ap: 0.8, want: (w) => (w.daylight > 0.3 ? 1.1 : 0.4),
     frame: (u, w, p, l) => {
       cabinAt(w, 0, g);
       l.set(g.x, g.y - 1.5, g.z);

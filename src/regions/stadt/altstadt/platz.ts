@@ -8,7 +8,7 @@ export const BRUNNEN = { x: -26.75, z: -14.95, r: 1.05 } as const;
 export const GARDEROBE = { x: -24.02, z: -13.18 } as const;
 const TAFEL_X = -25.95;
 export const HOF = { x: 9.6, z: -16.2 } as const;
-export const LATERNEN = [[-28.75, -17.3], [-24.55, -17.0], [-17.3, -17.6], [6.7, -18.6], [12.9, -14.0]] as const;
+export const LATERNEN = [[-28.75, -17.3], [-24.55, -17.0], [6.7, -18.6], [12.9, -14.0]] as const;
 
 export function laterne(g: Geo, x: number, z: number, q: number): void {
   g.at(x, 0, z, 0, () => {

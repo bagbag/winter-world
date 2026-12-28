@@ -19,12 +19,6 @@ export type Shot = {
   about?: Ref | null;
   /** So viele Sekunden macht sie Pause, ehe sie wiederkommt. */
   pause?: number;
-  /** Nur gleich nach dieser Einstellung: der nächste Augenblick derselben kleinen Geschichte */
-  nach?: string;
-  /** Kommt mit einem Schnitt statt aus dem Dunkel, sobald sie dran ist. */
-  schnitt?: true;
-  /** Folgt jemandem aus nächster Nähe, der rennt: Die Kamera bleibt dichter dran als sonst. */
-  flink?: true;
   /** Eignet sich als erster Blick: nah, mit jemandem, der etwas tut */
   erste?: true;
   /** Ist die Hauptfigur noch im Bild? Sonst endet die Einstellung früher. */

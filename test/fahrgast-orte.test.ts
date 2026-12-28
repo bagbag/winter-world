@@ -6,7 +6,8 @@ import { heightAt } from '../src/world/layout.ts';
 import type { Eye, Source } from '../src/view/cabin/types.ts';
 import { zipfahrt } from '../src/regions/gipsgebirge/reissverschlussbahn/platz.ts';
 import { gondelfahrt } from '../src/regions/stadt/seilbahn-piste/platz.ts';
-import { ballonDa, imBallon } from '../src/view/mittendrin/ballon.ts';
+import { angebot } from '../src/view/mittendrin/index.ts';
+import { imBallon } from '../src/view/mittendrin/ballon.ts';
 
 const DT = 1 / 20;
 /** Diese Plätze lesen nur Uhr und Seil, die ganze Welt muss dafür nicht laufen. */
@@ -81,5 +82,5 @@ test('Ballon: die ganze Runde ruhig, nie im Boden, und nach der Landung ist Schl
     assert.ok(e.y > heightAt(e.x, e.z) + 1);
   });
   assert.ok(top > 22 && t < 299);
-  assert.ok(!ballonDa(w));
+  assert.ok(angebot(w, 'fahrzeug:ballon')!.later);
 });

@@ -340,6 +340,13 @@ const MOODS: Record<Mood, Partial<Record<Joint, number>>> = {
 /** Bewegte Haltungen, die ihren Weg selbst über die Füße abrollen */
 export const isWalking = (act: string): boolean => act === 'geh' || act === 'renn' || act === 'trag' || act === 'schieb' || act === 'zieh';
 
+/** Falz blinkt zurück, `s` Sekunden nach Beginn: wie weit das Papier vor der Laterne ist, und der Hüpfer, wenn sie wieder leuchtet */
+export const blinken = (s: number): { zu: number; hopp: number } => {
+  const i = Math.floor((s - 0.8) / 1.7), u = s - 0.8 - i * 1.7;
+  if (i < 0 || i > 2) return { zu: 0, hopp: 0 };
+  return { zu: smooth(0, 0.28, u) * (1 - smooth(0.75, 1, u)), hopp: bump(clamp((u - 0.95) / 0.5), 0, 1, 0.5) };
+};
+
 /** Füllt `o` mit der Haltung `act` zum Zeitpunkt aus `c`. */
 export function strike(o: Float32Array, act: string, c: Ctx): void {
   o.set(REST);
@@ -411,9 +418,9 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Winkt etwas nach, das nicht wiederkommt: erst auf Zehenspitzen, dann sinkt der Arm. Links, denn rechts hängt oft etwas Schweres.
       stand(o, c, false);
       const fade = smooth(2.2, 3.8, c.since), w = wave(c.since, WAVES) * (1 - fade * 0.7), up = smooth(0, 0.3, c.since) * (1 - smooth(1.6, 2.2, c.since));
-      // Den Hut fasst er an der Krempe, schwenkt ihn über dem Kopf und hält ihn dann vor den Bauch (`doff` in folk.ts).
+      // Den Hut fasst er an der Krempe, schwenkt ihn über dem Kopf und lässt ihn dann vor die Hüfte sinken (`doff` in folk.ts).
       const grip = c.hatOff ? 1 - smooth(0.12, 0.45, c.since) : 0;
-      hand(o, false, lerp(lerp(0.37, c.hatOff ? 0.12 : 0.37, fade), 0.19, grip) + w * 0.1 * (1 - grip), lerp(lerp(1.08, c.hatOff ? 0.66 : 0.76, fade), 1.1, grip) - Math.abs(w) * 0.02, lerp(lerp(0.08, c.hatOff ? 0.27 : 0.2, fade), 0.02, grip), 1, 0.45);
+      hand(o, false, lerp(lerp(0.37, c.hatOff ? 0.21 : 0.37, fade), 0.19, grip) + w * 0.1 * (1 - grip), lerp(lerp(1.08, c.hatOff ? 0.53 : 0.76, fade), 1.1, grip) - Math.abs(w) * 0.02, lerp(lerp(0.08, 0.2, fade), 0.02, grip), 1, 0.45);
       set(o, { turn: 0, nod: -0.14 + fade * 0.1, tilt: -0.06 + w * 0.03, chestRoll: -0.06, bend: -0.03, pitchL: up * 0.5, pitchR: up * 0.5, brow: 0.02, frown: -0.42, smile: -0.7, open: (1 - fade) * 0.5 });
       add(o, 'lift', up * 0.035);
       break;
@@ -427,7 +434,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       for (const r of [false, true]) hand(o, r, 0.25 - out * 0.05, 0.415 + inn * 0.09, 0.03 + out * 0.1);
       if (c.hatOff) {
         const back = smooth(4.2, 4.75, c.since), done = 1 - smooth(5.2, 5.7, c.since);
-        hand(o, false, lerp(0.12, 0.19, back), lerp(0.66 + inn * 0.05 + out * 0.03, 1.1, back), lerp(0.27, 0.02, back), done, 0.45);
+        hand(o, false, lerp(0.21, 0.19, back), lerp(0.53 + inn * 0.05 + out * 0.03, 1.1, back), lerp(0.2, 0.02, back), done, 0.45);
       }
       break;
     }
@@ -590,6 +597,43 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Fast still und zueinander gelehnt, damit die Hände beieinander bleiben.
       set(o, { hipX: 0, hipRoll: 0, chestRoll: 0, bend: 0, turn: (links ? 1 : -1) * (0.1 + 0.16 * smooth(-0.2, 0.6, wave(c.time, 0.5))), nod: -0.1, tilt: links ? -0.07 : 0.07, smile: 1 });
       hand(o, !links, 0.285, 0.47, 0.06, 1, 0.1);
+      break;
+    }
+    case 'findet': {
+      stand(o, c, false);
+      const tief = smooth(0.3, 0.8, c.since) * (1 - smooth(2.2, 2.6, c.since)) + smooth(3.4, 3.9, c.since);
+      set(o, { nod: -0.16 + tief * 0.66, bend: tief * 0.12, turn: 0, tilt: 0.06 * tief, brow: 0.02, eyes: 1.12, open: 0.3, smile: 0.8 });
+      for (const r of [false, true]) hand(o, r, 0.2, 0.62, 0.17, smooth(0.6, 1.1, c.since), 0.5);
+      break;
+    }
+    case 'blatt':
+      stand(o, c, false);
+      set(o, { hipX: 0, hipRoll: 0, chestRoll: 0, nod: 0.2 + wave(c.time, 0.6) * 0.03, turn: wave(c.time, 0.5) * 0.09, tilt: 0.06, bend: 0.03, brow: 0.014, eyes: 1, smile: 0.7 });
+      for (const r of [false, true]) hand(o, r, 0.25, 0.66, 0.35, 1, 0.2);
+      break;
+    case 'drückt': {
+      // Ganz fest, mit geschlossenen Augen
+      stand(o, c, false);
+      const k = smooth(0, 0.9, c.since);
+      set(o, { hipX: 0, hipRoll: 0, chestRoll: wave(c.time, 0.9) * 0.03, turn: 0, nod: 0.16, tilt: 0.13, bend: 0.05, brow: 0.012, eyes: lerp(1, 0, smooth(0.6, 1.2, c.since)), smile: 1 });
+      hand(o, false, lerp(0.25, -0.02, k), lerp(0.66, 0.58, k), lerp(0.35, 0.27, k), 1, 0.35);
+      hand(o, true, lerp(0.25, 0.02, k), lerp(0.66, 0.68, k), lerp(0.35, 0.27, k), 1, 0.35);
+      break;
+    }
+    case 'grüßt': {
+      // Fasst die Mütze (`doff` in folk.ts), hebt sie hoch, verbeugt sich und setzt sie wieder auf.
+      stand(o, c, false);
+      const hin = smooth(0, 0.45, c.since), hoch = smooth(0.5, 0.9, c.since) * (1 - smooth(3.3, 3.8, c.since)), tief = smooth(1.1, 1.6, c.since) * (1 - smooth(2.6, 3.1, c.since));
+      hand(o, false, lerp(0.19, 0.33, hoch), lerp(1.1, 1.12, hoch), lerp(0.02, 0.12, hoch), hin * (1 - smooth(3.9, 4.4, c.since)), 0.5);
+      set(o, { turn: 0, bend: tief * 0.24, nod: -0.1 + tief * 0.3, brow: 0.018, eyes: 0.8, smile: 1 });
+      break;
+    }
+    case 'blinkt': {
+      // Links ein Bogen Papier: vor der Laterne, weg und ein Hüpfer, dreimal.
+      stand(o, c, false);
+      const { zu, hopp } = blinken(c.since);
+      set(o, { rise: hopp * 0.11, turn: 0, nod: -0.1, tilt: 0.05 * Math.sin(c.since * 2), brow: 0.014, smile: 1, open: hopp * 0.8, pitchL: hopp * 0.5, pitchR: hopp * 0.5 });
+      hand(o, false, lerp(0.42, -0.12, zu), lerp(0.56, 0.67, zu), lerp(0.2, 0.38, zu), 1, 0.3);
       break;
     }
     case 'jubel': {

@@ -14,6 +14,7 @@ export default {
   'Gegend besuchen': 'visit a region',
   'ganzer Tisch': 'whole table',
   'Karte, Notizheft, Uhr, Pult': 'map, notebook, clock, desk',
+  'Spielen: hinein und mitfahren': 'Play: hop in and ride',
   'jemanden suchen': 'look for someone',
   'Foto, Ton': 'photo, sound',
   'Griffe zeigen': 'Show handles',

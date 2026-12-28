@@ -235,8 +235,13 @@ const parts = [
     base: (g) => {
       turn(g, [[0, 0], [0.26, 0.24], [0.36, 0.6], [0.28, 1.1], [0.12, 1.65], [0, 2.1]], 0, 0, 0, 0xffb64a, { seg: 16, soft: true, snow: 0, glow: -3.6 });
       turn(g, [[0.79, -1.1], [0.83, -0.6], [0.86, -0.16], [0.7, 0]], 0, 0, 0, 0xffc98a, { seg: 20, soft: true, snow: 0, glow: -0.5 });
-      turn(g, [[3.0, -3.17], [1.45, -3.17]], 0, 0, 0, 0xb07a45, { seg: 28, snow: 0, glow: -0.55 });
     },
+    detail: nothing,
+  },
+  {
+    // Schein auf den Dielen. Eigenes Teil: Mit der Flamme gestreckt höbe er sich über die Füße.
+    name: 'bodenschein', at: [0, GALLERY_Y + 0.012, 0],
+    base: (g) => turn(g, [[3.0, 0], [1.45, 0]], 0, 0, 0, 0xb07a45, { seg: 28, snow: 0, glow: -0.55 }),
     detail: nothing,
   },
   {
@@ -262,7 +267,7 @@ export const lighthouse = moving<LighthouseState>({
   name: 'Leuchtturm Docht', area: area(-5.1, 5.1, -5.1, 5.1, 19.9),
   base, detail, parts,
   pose: ({ turn: ry, lit, flicker, basket }) => ({
-    spiegel: { ry }, schein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
+    spiegel: { ry }, schein: { show: lit }, bodenschein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
     korb: { y: BASKET.way * basket }, korbseil: { sy: HOIST[1] - BASKET.low - BASKET.way * basket - 0.86 },
   }),
   windows: [

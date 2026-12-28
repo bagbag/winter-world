@@ -546,7 +546,8 @@ export class SimPort implements WorldPort {
       case 'wetter':
         w.weather.auto = a.weather === 'auto';
         // Von Hand Gewähltes bleibt, bis jemand etwas anderes wählt.
-        w.weather.set(a.weather === 'auto' ? w.weather.kind : a.weather, a.weather === 'auto' ? 20 : 1e9);
+        if (a.weather === 'auto') w.weather.set(w.weather.kind, 20);
+        else w.weather.choose(a.weather);
         return done;
       case 'gruß':
         this.greet(a.text, true);

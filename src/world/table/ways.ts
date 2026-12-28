@@ -91,17 +91,23 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
     }
     return p;
   });
+  /** Hebt ein Ende einer Straße um `off` und läuft bis zum 60. Stützpunkt aus. Die Stadt bleibt, wie sie ist. */
+  const lift = (p: Path, end: number, off: number): void => {
+    for (let k = 0; k < Math.min(p.n, 60); k++) {
+      const m = end ? p.n - 1 - k : k;
+      if (regionAt(p.xs[m]!, p.zs[m]!) !== 'stadt') p.ys[m] = p.ys[m]! + off * smooth(60, 0, k);
+    }
+  };
   // Kreuzungen: Alle Straßen, die sich an einem Ende treffen, enden auf derselben Höhe.
   const ends = roads.flatMap((p) => [[p, 0], [p, p.n - 1]] as const);
   for (const [p, i] of ends) {
     const same = ends.filter(([q, j]) => Math.hypot(q.xs[j]! - p.xs[i]!, q.zs[j]! - p.zs[i]!) < 0.5), y = same.reduce((s, [q, j]) => s + q.ys[j]!, 0) / same.length;
-    for (const [q, j] of same) {
-      const off = y - q.ys[j]!;
-      for (let k = 0; k < Math.min(q.n, 60); k++) {
-        const m = j ? q.n - 1 - k : k;
-        if (regionAt(q.xs[m]!, q.zs[m]!) !== 'stadt') q.ys[m] = q.ys[m]! + off * smooth(60, 0, k);
-      }
-    }
+    for (const [q, j] of same) lift(q, j, y - q.ys[j]!);
+  }
+  // Einmündungen: Endet eine Straße mitten auf einer anderen, liegt sie dort auf deren Höhe. Sonst steht auf der Kreuzung eine Stufe.
+  for (const [p, i] of ends) for (const q of roads) {
+    const { s, d } = q.nearest(p.xs[i]!, p.zs[i]!), m = Math.round(s / q.step);
+    if (q !== p && d < 0.5 && m > 1 && m < q.n - 2) lift(p, i, q.ys[m]! - p.ys[i]!);
   }
   const rails = [ring, ...links], nearRing = new Nearby(rails, 14), nearRoad = new Nearby(roads, 14), road = { d: 0, path: 0, i: 0 }, hit = { d: 0, path: 0, i: 0 };
   const creekX = Math.min(...creek.xs) - 5, creekEnd = Math.max(...creek.xs) + 5, creekZ = Math.min(...creek.zs) - 5, creekLow = Math.max(...creek.zs) + 5;

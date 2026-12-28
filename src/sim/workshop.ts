@@ -1015,15 +1015,17 @@ export class Factory {
   losWache(name: string, sofort = false): void {
     const i = this.posten.findIndex((p) => p.name === name);
     if (i < 0) throw new RangeError(`Station „${name}“ gibt es nicht`);
+    const e = this.nachtwache, p = this.posten[i]!;
     this.wache = { station: name, da: sofort };
-    this.nachtwache.script = this.geführt(this.nachtwache, i, sofort);
+    // Gleich umsetzen: Stünde sie noch einen Schritt lang am alten Ort, sähen die Spielzeuge sie dort.
+    if (sofort) this.put(e, p.floor, p.x, p.z, p.schaut);
+    e.script = this.geführt(e, i, sofort);
   }
   private *geführt(e: Elf, i: number, sofort: boolean): Script {
     Object.assign(e, { hold: 'laterne', note: RUNDGANG, asleep: false, solid: true, slot: null, ready: false, station: null } satisfies Partial<Elf>);
     for (; i < this.posten.length; i++) {
       const p = this.posten[i]!;
-      if (sofort) this.put(e, p.floor, p.x, p.z, p.schaut);
-      else {
+      if (!sofort) {
         this.wache = { station: p.name, da: false };
         e.pose = 'steh';
         yield* this.to(e, p.x, p.z, p.tempo ?? 1.9);

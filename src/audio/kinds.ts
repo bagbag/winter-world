@@ -311,7 +311,8 @@ const stroll: Kind = (s) => {
       sinkt = y < höhe;
       höhe = y;
     }
-    purr.set(f.now, haltung ? 0.75 + 0.5 * (1 - haltung.sonst[2]) : 0, 0.8, 0.8);
+    // Solange sie tastet, schnurrt sie leiser: Sonst ginge der Tapser darin unter.
+    purr.set(f.now, haltung ? (a?.was === 'pfote' ? 0.4 : 0.75) + 0.5 * (1 - haltung.sonst[2]) : 0, 0.8, 0.8);
   };
 };
 /** Tief unter dem Eis; die Pausen sind Teil des Klangs. */

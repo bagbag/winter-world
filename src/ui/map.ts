@@ -1,8 +1,8 @@
-import type { Order, PersonId, Place, PlaceId, Ref, Region, Thing, VehicleId, ViewPort, XZ } from '../contract.ts';
+import type { Order, PersonId, Place, PlaceId, Ref, Region, Seat, Thing, VehicleId, XZ } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { clear, seat, spread, tuck, type Point } from './layout.ts';
-import { face, type Face, type Panel, type Ui } from './shell.ts';
+import { face, openFrom, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
 /** So weit außerhalb des Ausschnitts zeigt die Tafel einen Ort noch am Rand: der Keks auf dem Rahmen ja, das Schaltpult hinter Klemmenau nicht */
@@ -66,7 +66,7 @@ export class MapPanel implements Panel {
       const first = world.find(this.input.value, 1)[0];
       if (first && this.input.value.trim()) this.pick(first.ref);
     });
-    this.backB = h('button', { type: 'button', class: 'blech knapp', onclick: () => view.order({ kind: 'zurück' }) }, drawing(icon('zurück')), h('span', {}));
+    this.backB = h('button', { type: 'button', class: 'blech knapp', onclick: () => this.send({ kind: 'zurück' }) }, drawing(icon('zurück')), h('span', {}));
     const whole = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Ganzer Tisch', title: 'Ganzer Tisch', onclick: () => this.go('tisch') }, drawing(icon('tisch')), h('span', {}, 'Ganzer Tisch'));
 
     this.filmB = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Film von hier', title: 'Film von hier', onclick: () => { if (this.zoom) view.order({ kind: 'film', region: this.zoom.id }); ui.open(null); } }, drawing(icon('film')), h('span', {}, 'Film von hier'));
@@ -91,7 +91,7 @@ export class MapPanel implements Panel {
     this.board.append(this.svg, this.stops, this.me, this.heads, this.pins);
 
     const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => (r.news ? this.go(r.ref) : this.pick(r.ref)) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))),
-      h('button', { type: 'button', class: 'blech nurbild mit', hidden: true, onclick: () => { const o = this.ride(r); if (o) this.send(o.order); } }, drawing(icon('einsteigen'))));
+      h('button', { type: 'button', class: 'blech mit', hidden: true, onclick: () => { const o = this.ride(r); if (o) ui.play(o); } }, drawing(icon('einsteigen')), h('span', {})));
     const patch = (e: HTMLElement, r: Row) => {
       const s = e.querySelector('small')!;
       text(s, r.now);
@@ -100,8 +100,9 @@ export class MapPanel implements Panel {
       const mit = e.lastElementChild as HTMLElement, platz = this.ride(r);
       mit.hidden = !platz;
       if (!platz) return;
-      attr(mit, 'title', platz.verb);
-      attr(mit, 'aria-label', `${platz.verb}: ${r.name}`);
+      const word = platz.later ? `${platz.verb}: ${openFrom(platz.later)}` : platz.verb;
+      text(mit.lastElementChild as HTMLElement, word);
+      attr(mit, 'aria-label', `${r.name}. ${word}`);
     };
     const list = (title: string, get: () => Row[]) => {
       const ul = h('ul', {}), b = h('section', {}, h('h3', {}, title), ul);
@@ -150,7 +151,7 @@ export class MapPanel implements Panel {
     return p ? `${p.name}: ${words}` : words;
   }
   /** Platz im Zug, bei jemandem, der gerade darin sitzt, oder an einem Ort, der einen anbietet. Fährt der Zug, geht Einsteigen vor; das Warten am Gleis steht auf seiner Fahrkarte. */
-  private ride({ ref, news }: Row): ReturnType<ViewPort['seat']> {
+  private ride({ ref, news }: Row): Seat | null {
     const { world, view } = this.ui, where = ref.startsWith('person:') && !news ? world.person(ref as PersonId)?.where : null;
     const vehicle = ref.startsWith('fahrzeug:') ? (ref as VehicleId) : where?.kind === 'fahrzeug' ? where.vehicle : null;
     if (vehicle && world.vehicle(vehicle)?.rideable) return { verb: 'Mit einsteigen', order: { kind: 'mitfahren', on: vehicle, who: where ? (ref as PersonId) : null } };
@@ -161,8 +162,8 @@ export class MapPanel implements Panel {
   }
   private send(o: Order): void {
     this.ui.view.order(o);
-    // Wo die Tafel das Bild verdeckt, macht sie Platz.
-    if (matchMedia('(max-width: 899px), (max-height: 31.25em) and (orientation: landscape)').matches) this.ui.open(null);
+    // Wer gewählt hat, will hinsehen: Die Tafel macht Platz.
+    this.ui.open(null);
   }
   private pick(r: Ref): void {
     if (r.startsWith('ding:')) this.ui.view.activate(r);

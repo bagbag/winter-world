@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { BoardEntry, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { damp, smooth } from './core/math.ts';
-import type { Director } from './film.ts';
+import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
 import type { Shown } from './shown.ts';
 import type { SimPort } from './sim/port.ts';
@@ -18,7 +18,8 @@ import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
-import { angebot } from './view/mittendrin/index.ts';
+import { zumTun } from './view/mittendrin/tun.ts';
+import { angebot, tafel } from './view/mittendrin/index.ts';
 import type { Eye, Sight, Source } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
@@ -311,7 +312,7 @@ export class Session implements ViewPort {
       case 'film':
         this.port.stopWarp();
         this.rig.release();
-        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : this.nearby());
+        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : { ...this.nearby(), rundgang: true });
         return;
       case 'frei':
         this.rig.release();
@@ -363,10 +364,9 @@ export class Session implements ViewPort {
         }
         this.select(o.who ?? o.train ?? o.on);
         delete this.cab.after;
-        if (this.m.kind === 'mitfahren' && this.m.on === o.on) {
-          this.veil = 1;
-          this.yaw = this.nod = 0;
-        }
+        // Von der Tafel aus springt man quer über den Tisch: Der Sprung liegt hinter dem Schleier.
+        this.veil = 1;
+        this.yaw = this.nod = 0;
         this.set({ ...o });
         return;
       }
@@ -525,10 +525,11 @@ export class Session implements ViewPort {
     this.hints.reveal(found, sec);
     if (!found.length) this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Hier ist gerade kein Griff im Bild.' } });
   }
-  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null {
-    const a = angebot(this.w, ref);
-    // Ohne Eintrag überginge `order` den Befehl, und der Knopf täte nichts.
-    return a?.order.kind === 'mitfahren' && places[a.order.on as PlaceId] ? a : null;
+  seat(ref: Ref): Seat | null {
+    return angebot(this.w, ref);
+  }
+  board(): readonly BoardEntry[] {
+    return [...tafel(this.w), ...zumTun(this.port, this.m.kind === 'begleiten' ? this.m.who : null)];
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);
@@ -719,10 +720,10 @@ export class Session implements ViewPort {
     this.emit({ kind: 'gesehen', ref: this.sel });
   }
   private caption(): void {
-    const { id, about: named } = this.film.shot;
+    const shot = this.film.schild, { id, about: named } = shot;
     if (id === this.told) return;
     this.told = id;
     const l = this.look, about = named === undefined ? this.port.near(l.x, l.z, 18) : named;
-    this.emit({ kind: 'einstellung', about: about && this.port.spot(about) ? about : null, text: null });
+    this.emit({ kind: 'einstellung', about: about && this.port.spot(about) ? about : null, text: shot === WELT ? 'Der ganze Tisch' : null });
   }
 }

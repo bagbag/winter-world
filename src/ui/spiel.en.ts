@@ -1,0 +1,10 @@
+import type { Texte } from '../sprache/index.ts';
+
+export default {
+  'Hinein und mitfahren': 'Hop in and ride',
+  'Ausprobieren': 'Try it out',
+  'Foto machen': 'Take a photo',
+  '{0}: {1}': '{0}: {1}',
+  '{0}, {1}. Ein Tipp stellt die Uhr dorthin': '{0}, {1}. Tap to set the clock to then',
+  '{0}. {1}': '{0}. {1}',
+} satisfies Texte;

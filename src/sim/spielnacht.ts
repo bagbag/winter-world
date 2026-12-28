@@ -291,7 +291,8 @@ export class Spielnacht {
     if (k === 'bahn') Object.assign(p, { ...this.schritt(i), y: E, rz: 0 });
     if (k === 'kreisel') p.rz = 0.78;
     else if (k === 'steine') p.rz = Math.PI / 2;
-    else p.rx = k === 'teddy' ? -1.45 : Math.PI / 2;
+    else if (k === 'teddy') p.rz = -1.4; // auf die Seite, das Gesicht nach vorn
+    else p.rx = Math.PI / 2;
     return p;
   }
   private läuft(): Haltung {

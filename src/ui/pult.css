@@ -291,14 +291,31 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .liste .verdeckt { display: none; }
 .stellpult .liste .zeile { position: relative; }
 .stellpult .liste li { display: flex; align-items: center; }
-.stellpult .liste li .zeile { flex: 1; min-width: 0; }
-.stellpult .liste .mit { flex: none; }
+.stellpult .liste li .zeile { flex: 1 0 100%; min-width: 0; }
+.stellpult .liste li { flex-wrap: wrap; }
+.stellpult .liste .mit { flex: none; margin: 0 8px 6px 3.625rem; background: var(--lampe); color: var(--tinte); font-weight: 600; }
 .stellpult .liste .schlitz { display: none; }
 .stellpult .liste .neu .schlitz { display: block; position: static; order: 3; flex: none; width: 1.375rem; height: 8px; margin-left: auto; background: none; }
 .stellpult .liste .neu .schlitz::after { position: static; display: block; margin: 0; }
 .stellpult .liste small { color: var(--leise); }
 
 /* ----------------------------------------------------------- Bastelheft */
+/* Spieltafel: große Bilder, ein Tipp genügt */
+.stellpult .fläche[data-art='spiel'] { width: 57rem; }
+.stellpult .spielreihe, .stellpult .spiele { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(5.25rem, 30%), 1fr)); gap: 10px 6px; align-items: start; }
+.stellpult .spiele { display: contents; list-style: none; }
+.stellpult .spieltafel section + section { margin-top: 14px; }
+.stellpult .spieltafel h3 { margin: 0 0 6px; }
+.stellpult .spielbild { position: relative; display: block; width: 100%; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--schrift); text-align: center; -webkit-tap-highlight-color: transparent; }
+.stellpult .spielbild .motiv { position: relative; display: block; aspect-ratio: 1; border: 2px solid var(--fuge); border-radius: 5px; overflow: hidden; background: var(--taste); }
+.stellpult .spielbild .motiv .bild, .stellpult .spielbild .motiv .bild svg { display: block; width: 100%; height: 100%; stroke-width: initial; }
+.stellpult .spielbild b { display: block; margin-top: 4px; font-weight: 600; line-height: 1.1; hyphens: auto; }
+.stellpult .spielbild small { display: block; font-size: .9375rem; line-height: 1.15; color: var(--lampe); }
+.stellpult .spielbild.später .bild { opacity: .5; }
+.stellpult .spielbild .wann { position: absolute; right: 5px; bottom: 5px; width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 50%; background: #fffdf4; color: #23201b; }
+.stellpult .spielbild .wann svg { display: block; width: 100%; height: 100%; }
+.stellpult .spielbild:active { translate: 0 1px; }
+@media (hover: hover) { .stellpult .spielbild:hover { background: #7f8a7c33; } .stellpult .spielbild:hover .motiv { border-color: var(--lampe); } }
 .stellpult .fläche[data-art='heft'] { width: 43rem; height: 46rem; background: var(--bogen); color: var(--tinte); }
 .stellpult .fläche[data-art='heft'] h2 { color: var(--linie); }
 .stellpult .fläche[data-art='heft'] .inhalt { display: flex; flex: 1; padding: 0; overflow: hidden; }
@@ -480,6 +497,9 @@ html[data-motion='ruhig'] .stellpult .startbild { transition: none; }
   .stellpult .register button[aria-selected='true'] { flex-grow: 2.4; }
 }
 @media (max-width: 21em) { .stellpult .leiste { gap: 2px; } }
+/* Passen nicht alle Tasten in eine Reihe, stehen je vier untereinander. Sonst bliebe die letzte allein. */
+@media (max-width: 21.9375em) { .stellpult .leiste:not(.fotoleiste) .taste { flex: 1 1 22%; } }
+@media (max-width: 25.9375em) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) .taste { flex: 1 1 22%; } }
 /* Sehr große Schrift auf dem Handy: der Name geht vor Abriss und Bild */
 @media (max-width: 16em) {
   .stellpult .nummer, .stellpult .loch, .stellpult .portrait { display: none; }

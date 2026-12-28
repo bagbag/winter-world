@@ -5,8 +5,10 @@ import type { Order } from '../forge.ts';
 import { AHEAD, type Regie, type Scape } from '../scape.ts';
 import { parseNotes } from '../scores.ts';
 import type { TakeName } from '../takes.ts';
+import { Untergrund } from './grund.ts';
 import { Nachtlied, Platte, Schnurren } from './platte.ts';
 import { finde, type Szene } from './szenen.ts';
+import { Spieler } from './stueck.ts';
 import { Uhren } from './uhren.ts';
 import { FASSUNGEN, SCHRITT, TEILE, Weise } from './weise.ts';
 
@@ -26,6 +28,9 @@ export type Schlag = readonly [take: TakeName, nach: number, laut: number, tempo
 export class FilmTon implements Regie {
   readonly scape: Scape;
   readonly weise: Weise;
+  /** Die Melodie jeder anderen Folge */
+  readonly musik: Spieler;
+  private readonly grund: Untergrund;
   readonly uhren: Uhren;
   readonly karussell: Platte;
   readonly chor: Platte;
@@ -40,6 +45,8 @@ export class FilmTon implements Regie {
   /** Dasselbe, aber über die Schnitte eines Kapitels hinweg */
   private readonly imLauf = new Set<string>();
   private readonly beginne = new Map<string, number>();
+  private readonly oft = new Map<string, number>();
+  private readonly wege = new Map<string, { x: number; z: number; weg: number; ruht: boolean }>();
   private kapitel = '';
   private welt: World | null = null;
   private seit = 0;
@@ -48,6 +55,8 @@ export class FilmTon implements Regie {
   constructor(scape: Scape) {
     this.scape = scape;
     this.weise = new Weise(scape);
+    this.musik = new Spieler(scape);
+    this.grund = new Untergrund(scape);
     this.uhren = new Uhren(scape);
     this.karussell = new Platte(scape, 'platte_volkslied', true);
     this.chor = new Platte(scape, 'chor_ros', false);
@@ -75,7 +84,7 @@ export class FilmTon implements Regie {
 
   /** `mittendrin`: Jemand schaltet den Ton erst jetzt ein. Was beim Aufgehen des Bilds klang, ist dann vorbei. */
   einstellung(id: string, mittendrin = false): void {
-    const { kapitel, nummer, szene: s, vorrat } = finde(id), { weise, uhren, scape } = this;
+    const { kapitel, nummer, szene: s, vorrat, laute } = finde(id), { weise, uhren, scape } = this;
     this.szene = s;
     this.blende = false;
     this.gewesen.clear();
@@ -84,6 +93,8 @@ export class FilmTon implements Regie {
     if (kapitel !== this.kapitel || scape.w !== this.welt) {
       this.imLauf.clear();
       this.beginne.clear();
+      this.wege.clear();
+      this.oft.clear();
     }
     this.kapitel = kapitel;
     this.welt = scape.w;
@@ -91,14 +102,19 @@ export class FilmTon implements Regie {
     if (da >= 0) this.zug = da;
     else if (s.einfahrt || this.zug < 0) this.zug = this.nächster();
     for (const n of vorrat) scape.kit.bank.take(n);
+    // Gerechnet ist ein Laut erst nach einem Augenblick. Der Nieser darf nicht zu spät kommen.
+    for (const art of laute) scape.kit.bank.get(art, { what: 'laut', art });
     uhren.stelle(s.uhren ?? null);
     this.karussell.stelle(s.karussell ?? null);
     this.chor.stelle(s.chor ?? null);
     this.schnurren.stelle(s.schnurren ?? 0);
+    this.grund.stelle(s.grund ?? []);
     if (s.weise) {
       weise.spiele(s.weise.fassung, mittendrin ? 0 : s.weise.warte);
       weise.lautstärke = s.weise.laut ?? 1;
     } else weise.aus(s.schnitt ? 0.02 : 0.25);
+    if (s.musik) this.musik.spiele(mittendrin ? { ...s.musik, warte: 0 } : s.musik);
+    else this.musik.aus();
     if (!mittendrin) s.beginn?.(this);
     this.imLauf.add(nummer);
   }
@@ -118,10 +134,12 @@ export class FilmTon implements Regie {
   }
   private schweige(): void {
     this.weise.aus(0.4);
+    this.musik.aus(0.4);
     this.uhren.stelle(null);
     this.karussell.stelle(null);
     this.chor.stelle(null);
     this.schnurren.stelle(0);
+    this.grund.stelle([]);
   }
   /** Einmal je Bild, nach der Klanglandschaft */
   tick(): void {
@@ -131,10 +149,12 @@ export class FilmTon implements Regie {
     this.szene.weiter?.(this, w);
     this.uhren.tick(now, now + AHEAD);
     this.weise.tick(now, now + AHEAD);
+    this.musik.tick();
     this.karussell.tick(w, now);
     // Zwei Musiken zugleich wären Lärm: Der Chor wartet, bis die Platte fast steht.
     if (this.karussell.schwung < 0.35) this.chor.tick(w, now);
     this.schnurren.tick(w, now);
+    this.grund.tick(now);
   }
 
   /* ------------------------------------------------ Bausteine der Szenen */
@@ -161,6 +181,12 @@ export class FilmTon implements Regie {
     this.gewesen.add(was);
     tu?.();
   }
+  /** Das wievielte Mal in diesem Kapitel, ab 0 */
+  zähle(was: string): number {
+    const n = this.oft.get(was) ?? 0;
+    this.oft.set(was, n + 1);
+    return n;
+  }
   /** War das in diesem Kapitel schon? Auch die Nummer einer gezeigten Einstellung zählt. */
   warImKapitel(was: string): boolean {
     return this.imLauf.has(was);
@@ -174,6 +200,15 @@ export class FilmTon implements Regie {
   stufen(bis: number, tu: (n: number) => void, ab = Math.max(0, bis - 1)): void {
     this.einmal('stufen', () => (this.zähler = ab));
     while (this.zähler < bis) tu(++this.zähler);
+  }
+  /** Ruft `tu` alle `schritt` Einheiten Weg auf, die jemand vor der Kamera zurücklegt, und `losgeht`, wenn er aus dem Stand kommt. Ein Sprung an einen anderen Ort zählt nicht. */
+  gang(wer: string, { x, z }: { readonly x: number; readonly z: number }, schritt: number, tu: (n: number) => void, losgeht?: () => void): void {
+    const g = this.wege.get(wer);
+    if (!g) return void this.wege.set(wer, { x, z, weg: 0, ruht: true });
+    const d = Math.hypot(x - g.x, z - g.z), n = Math.floor(g.weg / schritt);
+    if (losgeht && g.ruht && d > 0.004 && d < 1.5) losgeht();
+    Object.assign(g, { x, z, ruht: d <= 0.004, weg: g.weg + (d < 1.5 ? d : 0) });
+    if (Math.floor(g.weg / schritt) > n) tu(n);
   }
   /** Sekunden der Filmwelt, seit das Bild aufging */
   get dauert(): number {
@@ -197,6 +232,19 @@ export class FilmTon implements Regie {
     const v = this.scape.roomVoice(1, 0, 4200, 0.4, 'raum');
     v.strip.hit('horn', this.scape.now + 0.04, 0.17, HORN * 4, undefined, 0.5);
     v.once = true;
+  }
+  /** Ein paar Töne nacheinander, etwa eine gepfiffene Frage. Der letzte bleibt stehen. */
+  töne(take: TakeName, midi: readonly number[], abstand: number, stärke: number, nach = 0): void {
+    const v = this.scape.roomVoice(1, 0, 9000, 0.45, 'stube');
+    midi.forEach((m, i) => v.strip.tone(take, m, this.scape.now + 0.03 + nach + i * abstand, stärke, abstand * (i === midi.length - 1 ? 1.9 : 0.85), 0.03, 0.15));
+    v.once = true;
+  }
+  /**
+   * Ruft `tu` einmal, `nach` Sekunden nachdem die Regie ein Ding diese Haltung einnehmen ließ. Wer später dazukommt, hört es nicht mehr.
+   */
+  sobald(ding: string, haltung: string, nach: number, tu: () => void): void {
+    const l = this.scape.w.regie.lage(ding), t = l ? this.scape.w.time - l.seit : -1;
+    if (l?.haltung === haltung && t >= nach && t < nach + 0.6) this.einmalImKapitel(`${ding}/${haltung}/${l.seit}/${nach}`, tu);
   }
   /** Einzelner heller Ton, etwa für eine Bewegung, die man mitzählen kann */
   ton(midi: number): void {

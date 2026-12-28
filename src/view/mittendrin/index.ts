@@ -1,13 +1,13 @@
 import type { World } from '../../sim/world.ts';
-import { abfahrt } from '../../regions/gipsgebirge/reissverschlussbahn/fahrplan.ts';
+import { LETZTE } from '../../regions/gipsgebirge/reissverschlussbahn/fahrplan.ts';
 import { zipfahrt } from '../../regions/gipsgebirge/reissverschlussbahn/platz.ts';
 import { gondelfahrt } from '../../regions/stadt/seilbahn-piste/platz.ts';
 import { within } from '../../sim/visit.ts';
-import type { Order, PlaceId, Ref } from '../../contract.ts';
+import type { BoardEntry, Order, PlaceId, Ref, Seat, VehicleId } from '../../contract.ts';
 import type { Source } from '../cabin/types.ts';
-import { ballonDa, imBallon } from './ballon.ts';
+import { imBallon } from './ballon.ts';
 import { amFeuer } from './feuer.ts';
-import { amGleis, kommtVorbei } from './gleis.ts';
+import { amGleis, bisAusguck } from './gleis.ts';
 import { inDerBank } from './kirche.ts';
 import { imPaket } from './paket.ts';
 import type { Bühne } from './quelle.ts';
@@ -15,33 +15,65 @@ import type { Bühne } from './quelle.ts';
 type Mittendrin = {
   /** Beschriftung des Knopfs */
   readonly verb: string;
-  /** false: Der Knopf erscheint gerade nicht. */
-  readonly offen: (w: World) => boolean;
+  /** Tagesstunden, in denen es sich lohnt; `ab`: dorthin stellt man die Uhr, wenn man nicht warten will. */
+  readonly zeit?: { readonly von: readonly [number, number]; readonly ab: number };
+  /** Was außer der Stunde noch stimmen muss. Sonst steht `why` da, und der Knopf führt zu `hin`. */
+  readonly braucht?: { readonly da: (w: World) => boolean; readonly why: string; readonly hin: (w: World) => Ref };
   /** Jede Fahrt braucht eine neue Quelle, sie merkt sich, wie weit sie ist. */
   readonly los: (b: Bühne) => Source;
 };
 
+const auto = (w: World, kind: 'elektro' | 'bus', tour = false): VehicleId => `fahrzeug:auto-${(w.traffic.cars.find((c) => c.kind === kind && (!tour || c.tour)) ?? w.traffic.cars.find((c) => c.kind === kind)!).id}`;
 /** Erlebnisse an einem Ort, nach Ortskennung */
 const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
-  'ort:werkstatt': { verb: 'Als Päckchen mitfahren', offen: (w) => within(w.hour, [7, 21]) && w.parcels.count('werk') > 3, los: imPaket },
-  'ort:kirche': { verb: 'Hineinsetzen', offen: (w) => within(w.hour, [8.8, 20]), los: inDerBank },
-  'ort:burgruine': { verb: 'Dazusetzen', offen: (w) => within(w.hour, [16.6, 22.4]), los: amFeuer },
-  'ort:reissverschlussbahn': { verb: 'Mit einsteigen', offen: (w) => abfahrt(w.hour) !== null, los: (b) => zipfahrt(b.calm) },
-  // Ohne Strom steht das Seil.
-  'ort:seilbahn': { verb: 'Mit einsteigen', offen: (w) => w.power.level[4]! > 0.5, los: () => gondelfahrt() },
+  'ort:werkstatt': { verb: 'Als Päckchen mitfahren', zeit: { von: [7, 21], ab: 9 }, braucht: { da: (w) => w.parcels.count('werk') > 3, why: 'Noch zu wenige Päckchen. Gleich sind es genug.', hin: () => 'ort:werkstatt' }, los: imPaket },
+  'ort:kirche': { verb: 'Hineinsetzen', zeit: { von: [8.8, 20], ab: 9 }, los: inDerBank },
+  'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 22.4], ab: 17 }, los: amFeuer },
+  // Vor sieben steht der Wagen nur im Tal.
+  'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b.calm) },
+  // Ohne Strom steht das Seil. Solange kann man der Elektrikerin zusehen.
+  'ort:seilbahn': { verb: 'Mit einsteigen', braucht: { da: (w) => w.power.level[4]! > 0.5, why: 'Kein Strom. Elektrikerin Volta repariert schon.', hin: (w) => auto(w, 'elektro') }, los: () => gondelfahrt() },
 };
 /** Klein im Schnee stehen, bis dieser Zug vorbeikommt. `id` ist seine Nummer in `w.rail.trains`. */
-const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', offen: (w) => kommtVorbei(w, id), los: (b) => amGleis(id, b) });
+const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', braucht: { da: (w) => bisAusguck(w, id) < Infinity, why: 'Der Zug kommt gleich.', hin: () => `${ZUG}${id}` }, los: (b) => amGleis(id, b) });
 const ZUG = 'fahrzeug:zug-', BALLON = 'fahrzeug:ballon';
-const mitflug: Mittendrin = { verb: 'Mitfliegen', offen: ballonDa, los: imBallon };
+const mitflug: Mittendrin = { verb: 'Mitfliegen', zeit: { von: [8.1, 16.8], ab: 8.2 }, los: imBallon };
 
 /** Alle Plätze für `places` (view/cabin/places.ts). Das Warten am Gleis hat je Zug einen eigenen. */
 export const plätze = (b: Bühne): Partial<Record<PlaceId, () => Source>> => Object.fromEntries(
   [...Object.entries(ORTE), ['ort:ballon', mitflug] as const, ...[0, 1, 2].map((id) => [`ort:gleis-${id}`, gleis(id)] as const)].map(([id, m]) => [id, () => m!.los(b)]));
-/** Was die Oberfläche bei diesem Ort oder Zug anbieten kann; null: gerade nichts */
-export function angebot(w: World, ref: Ref): { readonly verb: string; readonly order: Order } | null {
-  if (ref === BALLON) return ballonDa(w) ? { verb: mitflug.verb, order: { kind: 'mitfahren', on: 'ort:ballon', who: null, train: BALLON } } : null;
-  const id = ref.startsWith(ZUG) ? Number(ref.slice(ZUG.length)) : -1, m = id >= 0 ? gleis(id) : ORTE[ref as PlaceId];
-  if (!m?.offen(w)) return null;
-  return { verb: m.verb, order: id >= 0 ? { kind: 'mitfahren', on: `ort:gleis-${id}`, who: null, train: ref as `fahrzeug:${string}` } : { kind: 'mitfahren', on: ref as PlaceId, who: null } };
+/** Jetzt oder später: die einzige Stelle, die entscheidet, ob ein Platz gerade geht */
+function platz(w: World, { verb, zeit, braucht }: Mittendrin, order: Order): Seat {
+  if (zeit && !within(w.hour, zeit.von)) return { verb, order, later: { hour: zeit.ab } };
+  if (braucht && !braucht.da(w)) return { verb, order: { kind: 'reisen', to: braucht.hin(w) }, later: { why: braucht.why } };
+  return { verb, order };
+}
+const amZug = (w: World, id: number): Seat => platz(w, gleis(id), { kind: 'mitfahren', on: `ort:gleis-${id}`, who: null, train: `${ZUG}${id}` });
+const imFlug = (w: World): Seat => platz(w, mitflug, { kind: 'mitfahren', on: 'ort:ballon', who: null, train: BALLON });
+const amOrt = (w: World, id: PlaceId): Seat => platz(w, ORTE[id]!, { kind: 'mitfahren', on: id, who: null });
+
+/** Was die Oberfläche bei diesem Ort oder Zug anbieten kann; null: nichts. Ein Zug, der gerade nicht vorbeikommt, hat keinen Ausguck. */
+export function angebot(w: World, ref: Ref): Seat | null {
+  if (ref === BALLON) return imFlug(w);
+  if (!ref.startsWith(ZUG)) return ORTE[ref as PlaceId] ? amOrt(w, ref as PlaceId) : null;
+  const a = amZug(w, Number(ref.slice(ZUG.length)));
+  return a.later ? null : a;
+}
+/** Alle Plätze zum Zeigen, immer dieselben in derselben Reihenfolge */
+export function tafel(w: World): readonly BoardEntry[] {
+  const bus = auto(w, 'bus', true), fährt = w.traffic.cars.some((c) => c.kind === 'bus' && c.tour);
+  const nah = w.rail.trains.map((_, id) => id).reduce((a, b) => (bisAusguck(w, b) < bisAusguck(w, a) ? b : a));
+  const ein = (picture: BoardEntry['picture'], name: string, s: Seat): BoardEntry => ({ picture, name, group: 'platz', ...s });
+  const mit = (on: VehicleId): Seat => ({ verb: 'Mit einsteigen', order: { kind: 'mitfahren', on, who: null } });
+  return [
+    ein('zug', 'Zug', mit(`${ZUG}0`)),
+    ein('ballon', 'Ballon', imFlug(w)),
+    ein('kirche', 'Kirche', amOrt(w, 'ort:kirche')),
+    ein('feuer', 'Lagerfeuer', amOrt(w, 'ort:burgruine')),
+    ein('zipper', 'Reißverschlussbahn', amOrt(w, 'ort:reissverschlussbahn')),
+    ein('gondel', 'Gondel', amOrt(w, 'ort:seilbahn')),
+    ein('paket', 'Päckchen sein', amOrt(w, 'ort:werkstatt')),
+    ein('bus', 'Postbus', fährt ? mit(bus) : { ...mit(bus), order: { kind: 'reisen', to: bus }, later: { why: 'Der Postbus macht Pause. Gleich fährt er weiter.' } }),
+    ein('gleis', 'Zug schauen', amZug(w, nah)),
+  ];
 }

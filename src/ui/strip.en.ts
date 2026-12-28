@@ -4,7 +4,7 @@ export default {
   'Karte': 'Map',
   'Film': 'Film',
   'Heft': 'Notes',
-  'Foto': 'Photo',
+  'Spielen': 'Play',
   'Ton': 'Sound',
   'Pult': 'Desk',
   'Meins': 'Mine',

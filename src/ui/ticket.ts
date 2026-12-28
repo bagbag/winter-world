@@ -1,7 +1,7 @@
 import type { PersonView, PlaceView, PlanStop, Ref, StoryView, VehicleView } from '../contract.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign, type IconName } from './icons.ts';
-import { clockText, face, isPerson, openStories, type Face, type Ui } from './shell.ts';
+import { clockText, face, isPerson, openFrom, openStories, type Face, type Ui } from './shell.ts';
 
 type Shown = { kind: 'person'; p: PersonView } | { kind: 'fahrzeug'; v: VehicleView } | { kind: 'ort'; o: PlaceView; name: string; text: string; region: string };
 const STATE: Record<PlanStop['state'], string> = { vorbei: 'vorbei', jetzt: 'jetzt', geplant: 'geplant', geplatzt: 'kam anders' };
@@ -41,7 +41,7 @@ export class Ticket {
       folgen: btn('begleiten', 'Begleiten', () => this.follow(), 'haupt'),
       mit: btn('einsteigen', 'Mit einsteigen', () => this.ride()),
       platz: btn('platz', 'Platz wechseln', () => { const o = view.change(); if (o) view.order(o); }, 'nurplatz'),
-      mitten: btn('einsteigen', '', () => { const o = this.ref && view.seat(this.ref); if (o) view.order(o.order); }),
+      mitten: btn('einsteigen', '', () => { const o = this.ref && view.seat(this.ref); if (o) ui.play(o); }),
       wach: btn('wach', 'Wer ist noch wach?', () => { this.askAwake = this.wide = true; this.tick(); }),
       hin: btn('hin', 'Hinreisen', () => this.ref && view.order({ kind: 'reisen', to: this.ref }), 'haupt'),
       merken: h('button', { type: 'button', class: 'druck nurbild', onclick: () => this.pin() }, drawing(icon('merken'))),
@@ -189,7 +189,7 @@ export class Ticket {
     this.label(b.mit, sits ? 'aussteigen' : 'einsteigen', sits ? 'Zurück' : 'Mit einsteigen');
     const platz = sits ? null : this.ui.view.seat(r);
     b.mitten.hidden = !platz;
-    if (platz) this.label(b.mitten, 'einsteigen', platz.verb);
+    if (platz) this.label(b.mitten, platz.later ? 'warten' : 'einsteigen', platz.later ? `${platz.verb}: ${openFrom(platz.later)}` : platz.verb);
     // Der gedrückte Knopf ist gerade verschwunden: Wer mit der Tastatur kam, landet auf seinem Gegenstück.
     if (held) (b.mit.hidden ? b.mitten : b.mit).focus({ preventScroll: true });
     b.wach.hidden = !home || this.askAwake || sits;

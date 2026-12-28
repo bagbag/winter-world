@@ -23,6 +23,8 @@ export function stand(hour: number): Stand {
 }
 /** Stunde der nächsten Abfahrt am selben Tag; null heißt Feierabend */
 export const abfahrt = (hour: number): number | null => ABFAHRT.find((a) => a.um > hour)?.um ?? null;
+/** Letzte Abfahrt des Tages */
+export const LETZTE = ABFAHRT[ABFAHRT.length - 1]!.um;
 /** Der Spachtelturm läutet zur vollen Stunde, tagsüber. Ausschlag seiner Glocke in rad */
 export const glockenschwung = (hour: number, time: number): number => {
   const since = (hour % 1) / 0.2;

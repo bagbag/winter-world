@@ -1,5 +1,5 @@
 import type { XZ } from '../core/path.ts';
-import { lerp, smooth } from '../core/math.ts';
+import { clamp, lerp, smooth } from '../core/math.ts';
 import { perWorld } from '../core/per-world.ts';
 import { punkt } from '../regions/buecherkuppen/ort.ts';
 import { ABWURF } from '../regions/buecherkuppen/bibliothek/rampe.ts';
@@ -7,13 +7,14 @@ import { abwurf } from '../regions/buecherkuppen/bibliothek/index.ts';
 import { STAND } from '../regions/buecherkuppen/bibliothek/masse.ts';
 import { bibliothek, starte } from '../regions/buecherkuppen/bibliothek/zustand.ts';
 import { TEMPO } from '../regions/buecherkuppen/bibliothek/flieger.ts';
+import { spiegel } from '../regions/harzmeer/leuchtturm/dienst.ts';
 import { GALLERY_Y, TOWER } from '../regions/harzmeer/leuchtturm/masse.ts';
 import { leuchtturm } from '../sim/stories/leuchtturm.ts';
 import type { Auftritt } from '../sim/regie.ts';
 import type { Blick } from '../regions/shots.ts';
 import type { World } from '../sim/world.ts';
 import { zebraFrei, zugHält } from './aufstellung.ts';
-import { FLIEGER, buehne, fest, filmlicht, fliegt, halt, lage, neben, requisiten, unterwegs, type Flugplan } from './flug.ts';
+import { FLIEGER, aufgefaltet, buehne, fest, filmlicht, fliegt, halt, lage, neben, requisiten, unterwegs, type Flugplan } from './flug.ts';
 import type { Einstellung, Figur, Folge, Kapitel } from './typen.ts';
 
 const { fliegerrampe: R } = STAND, r = (x: number, z: number): XZ => punkt(R, x, z);
@@ -37,6 +38,8 @@ const schau = (w: World, name: string, [x, z]: XZ): void => {
 };
 /** Die Rampe gehört der Folge: Falz startet nur, wenn das Drehbuch es sagt, und der nächste Flieger ist der Brief. */
 const rampe = (w: World): void => void Object.assign(bibliothek(w), { film: true, nummer: 3, start: -Infinity });
+/** Quasts Geschichte ist so weit: Abends brennt oben die Kerze. */
+const leuchtet = (w: World): void => w.stories.load({ [leuchtturm.id]: { state: 'leuchtet', since: 0, facts: {}, beats: [] } });
 const licht = (w: World, x: number, z: number, y: number, r: number): void => void Object.assign(buehne(w), { x, z, y, r });
 /** Die Lampe auf dem Sims leuchtet Komma ins Gesicht. */
 const fensterlicht = (w: World): void => {
@@ -103,7 +106,7 @@ const vorDerRampe = ([x, y, z]: readonly [number, number, number], [a, b, c]: re
   p.set(px, R.y + y, pz);
   l.set(lx, R.y + b, lz);
 };
-const amHebel: Blick = { free: true, ap: 0.5, frame: vorDerRampe([-1.3, 1.62, 3.5], [-4.1, 0.98, 3.12]), hochkant: vorDerRampe([-0.1, 2.05, 3.5], [-4.1, 1, 3.22]) };
+const amHebel: Blick = { free: true, ap: 0.5, frame: vorDerRampe([-2.2, 1.35, 4.6], [-3.85, 1.0, 3.5]), hochkant: vorDerRampe([-1.7, 1.45, 4.95], [-3.8, 0.98, 3.52]) };
 /** Seit wann 1.3 läuft */
 const uhr = perWorld('folge/flieger/uhr', () => ({ ziel: Infinity }));
 const bild: Kapitel = {
@@ -149,7 +152,7 @@ const eiligsHut = (w: World) => {
   return { x: e.x, y: e.y + 1.31 * e.size, z: e.z, ry: e.heading };
 };
 /** Sekunden ab dem Wald bis zum Hut, auf dem Hut und vom Hut bis über Poller */
-export const HIN = 20.4, SITZT = 3.4, KAI = 9.3;
+export const HIN = 20.4, SITZT = 3.4, KAI = 9.3, MEER = 26;
 /** Pollers Platz an der Kante. Die Kaikante liegt bei y −5,4. */
 const EINWEISER: XZ = [3.9, 84.6];
 const überDieStadt: Flugplan = {
@@ -168,14 +171,14 @@ const überDieStadt: Flugplan = {
       },
     },
     {
-      name: 'meer', ort: halt(34, 3, 150),
+      name: 'meer', ort: halt(114, 11, 188),
       strecke: {
-        ab: [0, 0, 0], an: [6, 1, 11], dauer: 16, gross: (t) => 1 + 0.35 * smooth(0.4, 2.6, t) + 0.75 * smooth(KAI + 1, KAI + 3, t),
+        ab: [0, 0, 0], an: [7, 0, 5], dauer: MEER, gross: (t) => 1 + 0.35 * smooth(0.4, 2.6, t) + 0.75 * smooth(KAI + 1, KAI + 3, t),
         ueber: [
           { t: 1.6, an: fest(-13, 10, 48) }, { t: 3.4, an: fest(-19, 6, 72) }, { t: 5, an: fest(-12, -1.6, 87) },
           // Vom Meer her auf Poller zu, langsam wie ein Schiff, dann über ihn hinweg
           { t: 6.4, an: fest(-1.6, -3.9, 85.7), v: [2.2, -0.2, -0.05] }, { t: 8.2, an: fest(1.9, -4, 85.5), v: [1.7, 0.1, 0] },
-          { t: KAI, an: fest(EINWEISER[0], -3.55, 85.5), v: [2.3, 0.6, 0.1] }, { t: KAI + 1.8, an: fest(11, -1.4, 91) },
+          { t: KAI, an: fest(EINWEISER[0], -3.55, 85.5), v: [2.3, 0.6, 0.1] }, { t: KAI + 1.8, an: fest(11, -1.4, 91) }, { t: KAI + 4, an: fest(24, 3, 107) }, { t: 19, an: fest(66, 11, 147) },
         ],
       },
     },
@@ -206,14 +209,29 @@ const vomWasser = (weit: number, x: number): Blick['frame'] => (_, __, p, l) => 
   l.set(x, -4.35, EINWEISER[1]);
 };
 const amKai: Blick = { free: true, ap: 0.3, frame: vomWasser(4.3, 2.9), hochkant: vomWasser(6.4, 3.35) };
+/** Hinter ihm her, auf das Licht zu */
+const zumLicht = (d: number): Blick['frame'] => (_, w, p, l) => {
+  const f = lage(w);
+  if (!f) return;
+  const dx = TOWER[0] - f.x, dz = TOWER[2] - f.z, n = Math.hypot(dx, dz), q = d + 3;
+  p.set(f.x - (dx / n) * d - (dz / n) * 1.6, f.y + 2.6, f.z - (dz / n) * d + (dx / n) * 1.6);
+  l.set(f.x + (dx / n) * q, f.y + 1.6, f.z + (dz / n) * q);
+};
+const überDemMeer: Blick = { free: true, ap: 0.1, frame: zumLicht(8), hochkant: zumLicht(10) };
 const ruf = perWorld('folge/flieger/ruf', () => ({ zug: false }));
 const nein: Kapitel = {
   id: '2', titel: 'Hier? Nein!', bild: 'hut', einstieg: 'Der Flieger von Falz hat sich verflogen.', vorlauf: 20,
-  lage: (w) => klar(w, 15.8),
+  lage: (w) => {
+    klar(w, 15.8);
+    leuchtet(w);
+  },
   aufstellung: (w) => {
     rampe(w);
     führe(w, POLLER, [{ name: 'kai', ort: EINWEISER, schaut: [-9, 90], dort: { pose: 'einwink', note: 'weist ein. Ein sehr kleines Schiff' } }]);
     zebraFrei(w, [[-6.6, 36]]);
+    requisiten(w).warm = true;
+    // Der Löffel steht hinter der Flamme: Das Licht zeigt übers Meer zu uns.
+    spiegel(w).hand = () => Math.atan2(30 - TOWER[0], 110 - TOWER[2]);
     fliegt(w, überDieStadt);
   },
   ablauf: (w) => {
@@ -227,12 +245,132 @@ const nein: Kapitel = {
   },
   einstellungen: [
     { id: '2.1', dauer: 8, blick: überDemWald, text: 'Der Wind trägt ihn fort, weit über die Bäume.' },
-    { id: '2.2', dauer: 5.8, davor: 'blende', wenn: (w) => unterwegs(w, 'hut') >= HIN - 2.2 || w.regie.ist(FLIEGER, 'hut'), frist: 14, blick: aufDemHut, figur: figur('Herr Eilig'), text: 'Hier? Auf dem Hut? Nein!' },
+    { id: '2.2', dauer: 5.8, davor: 'blende', wenn: (w) => unterwegs(w, 'hut') >= HIN - 2.2 || w.regie.ist(FLIEGER, 'hut'), frist: 14, beginn: (w) => void (requisiten(w).warm = false), blick: aufDemHut, figur: figur('Herr Eilig'), text: 'Hier? Auf dem Hut? Nein!' },
     { id: '2.3', dauer: 7.5, davor: 'blende', wenn: (w) => weiter(w) >= 5.2, frist: 9, blick: amKai, figur: figur(POLLER), text: 'Hier? Im Hafen? Nein!' },
+    { id: '2.4', dauer: 8, davor: 'blende', wenn: (w) => weiter(w) >= 13.4, frist: 9, beginn: (w) => void (requisiten(w).warm = true), blick: überDemMeer, text: 'Jetzt kommt nur noch Meer. Flieg, kleiner Flieger!' },
   ],
 };
 
-/* ------------------------------------------ 4 Blink, blink, blink (Probe) */
+/* ---------------------------------------------------- 3 Ganz falsch */
+/** Punkt auf der Galerie: Winkel um den Turm (0 = +z), Abstand von der Achse, Höhe über dem Boden */
+const T = (a: number, weit: number, hoch: number): readonly [number, number, number] => [TOWER[0] + Math.sin(a) * weit, TOWER[1] + GALLERY_Y + hoch, TOWER[2] + Math.cos(a) * weit];
+const T2 = (a: number, weit: number): XZ => [TOWER[0] + Math.sin(a) * weit, TOWER[2] + Math.cos(a) * weit];
+/** Quasts Platz am Geländer, zum Hafen hin. Links von ihm ist die Luke, rechts der freie Rundgang. */
+const Q = -2.76, QR = 2.55;
+/** Dorthin blinkt er. Zwischen zwei Geländerstäben und weit genug von der Luke */
+const ZUM_MEER = Q - 0.39;
+const vomTurm = (von: readonly [number, number, number], nach: readonly [number, number, number], fov: readonly [number, number], hochkant = von, hin = nach): Blick => {
+  const frame = (a: typeof von, b: typeof von): Blick['frame'] => (_, __, p, l) => {
+    p.set(...T(...a));
+    l.set(...T(...b));
+  };
+  return { free: true, ap: 0.3, fov, frame: frame(von, nach), hochkant: frame(hochkant, hin) };
+};
+/** Seit wann das läuft, worauf es gerade ankommt */
+const takt = perWorld('folge/flieger/takt', () => ({ seit: 0 }));
+const seit = (w: World): number => w.time - takt(w).seit;
+const kerzenlicht = (w: World, power: number, a = Q, weit = QR): void => {
+  licht(w, TOWER[0], TOWER[2], TOWER[1] + GALLERY_Y, 5);
+  const [x, z] = T2(a, weit);
+  filmlicht(w).ist = { x, z, r: 2.4, farbe: 0xffc27a, power };
+};
+const LANDUNG = 7.5, LIEGT = Q - 0.45;
+const zuQuast: Flugplan = {
+  etappen: [
+    { name: 'anflug', ort: halt(...T(Q - 1.5, 30, 6)), bleibt: 0 },
+    {
+      name: 'gelandet', liegt: true, ort: halt(...T(LIEGT, 2.5, 0.17), LIEGT + Math.PI / 2),
+      strecke: {
+        ab: [2, -0.6, 5], an: [Math.cos(LIEGT) * 0.25, -0.02, -Math.sin(LIEGT) * 0.25], dauer: LANDUNG, gross: () => 1,
+        ueber: [{ t: 4.6, an: fest(...T(Q - 1.32, 5, 2.2)) }, { t: 5.9, an: fest(...T(Q - 1.02, 3.1, 1.25)) }, { t: 6.8, an: fest(...T(Q - 0.68, 2.62, 0.5)) }],
+      },
+    },
+  ],
+};
+/** Der Löffel deckt die Flamme für den zu, vor dem er steht. `d`: 1 zu, 0 frei. So weit muss er dafür zur Seite. */
+const SCHWUNG = 0.62;
+const löffel = (richtung: number, d: number): number => richtung + Math.PI + SCHWUNG * (1 - d);
+/** 3.4: Wohin er zeigt. Er kommt quietschend herum, bis er Quast ins Gesicht leuchtet. */
+const herum = (w: World): number => Q - 2.4 + 2.4 * smooth(0.2, 2.9, seit(w));
+/** 3.5: hell, dunkel, hell, dunkel. Quast schiebt den Stiel in kleinen Schritten hin und her. */
+const HELL = 2.4;
+const zugedeckt = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clamp(dreieck(t) * 1.7 - 0.35));
+const dreieck = (t: number): number => { const u = (((t - 0.6) / HELL) % 1 + 1) % 1; return t < 0.6 ? 0 : 1 - Math.abs(2 * u - 1); };
+const schiebt = (w: World): void => {
+  const a = löffel(ZUM_MEER, zugedeckt(seit(w))) - Math.PI - 0.34, p = wer(w, QUAST);
+  [p.x, p.z] = T2(a, 2.2);
+  p.heading = p.goal = a + Math.PI / 2 + 0.25;
+};
+const ganz: Kapitel = {
+  id: '3', titel: 'Ganz falsch', bild: 'leuchtturm', einstieg: 'Der Flieger ist über dem Meer.', vorlauf: 20,
+  lage: (w) => {
+    klar(w, 18.3);
+    leuchtet(w);
+  },
+  aufstellung: (w) => {
+    rampe(w);
+    const ort = T2(Q, QR), hinaus = T2(Q, 30), hinein = T2(Q, 0);
+    führe(w, QUAST, [
+      { name: 'winkt', ort, schaut: hinaus, dort: { pose: 'wink', mood: 'froh', note: 'winkt aufs Meer hinaus' } },
+      { name: 'findet', ort, schaut: T2(LIEGT, 2.5), dort: { pose: 'findet', mood: 'staunt', note: 'findet einen Papierflieger' } },
+      { name: 'schaut', ort, schaut: hinein, dort: { pose: 'blatt', note: 'schaut sich ein Bild an' } },
+      { name: 'drückt', ort, schaut: hinein, dort: { pose: 'drückt', mood: 'froh', note: 'drückt ein Bild an seine Jacke' } },
+      { name: 'dreht', ort, schaut: hinein, dort: { mood: 'froh', note: 'dreht am Löffel' } },
+      { name: 'grüßt', ort, schaut: hinein, dort: { pose: 'grüßt', mood: 'froh', note: 'grüßt ein Schiff. Es ist sein eigenes Licht' } },
+      { name: 'blinkt', ort: T2(ZUM_MEER, 2.2), schaut: T2(ZUM_MEER + 1, 2.2), dort: { pose: 'schieb', mood: 'froh', note: 'blinkt mit einem Teelöffel' } },
+    ]);
+    wer(w, QUAST).hutab = true;
+    spiegel(w).hand = () => Q + 0.5;
+    kerzenlicht(w, 1);
+  },
+  ablauf: (w, t) => {
+    // Er ist schon in der Luft, während Quast noch winkt, und landet bald nach dem Schnitt.
+    if (t >= 5 && !w.regie.stand(FLIEGER)) fliegt(w, zuQuast);
+    if (w.regie.ist(QUAST, 'winkt') && w.regie.ist(FLIEGER, 'gelandet')) w.regie.los(QUAST, 'findet');
+    if (w.regie.ist(QUAST, 'schaut') && seit(w) > 7.2) w.regie.stelle(QUAST, 'drückt');
+    if (w.regie.ist(QUAST, 'grüßt')) kerzenlicht(w, 3.4);
+    if (w.regie.ist(QUAST, 'blinkt')) {
+      schiebt(w);
+      kerzenlicht(w, 1.5 - 1.2 * zugedeckt(seit(w)));
+    }
+  },
+  einstellungen: [
+    { id: '3.1', dauer: 9, blick: vomTurm([Q, 4.15, 1.32], [Q, QR, 0.92], [42, 56], [Q, 4.4, 1.35]), figur: figur(QUAST), text: 'Das ist Quast. Er winkt jeden Abend. Keiner winkt zurück.' },
+    {
+      id: '3.2', dauer: 8, davor: 'blende', wenn: (w) => unterwegs(w, 'gelandet') >= 4.2, frist: 4, blick: vomTurm([Q - 1.04, 3.02, 1.35], [Q - 0.12, 2.68, 0.6], [44, 58]),
+      figur: figur(QUAST), textWenn: (w) => w.regie.ist(FLIEGER, 'gelandet'), text: 'Hier? Bei Quast? Ja!',
+    },
+    {
+      id: '3.3', dauer: 4.5, davor: 'blende', beginn: (w) => (aufgefaltet(w), (requisiten(w).bild = true), (takt(w).seit = w.time), w.regie.stelle(QUAST, 'schaut'), kerzenlicht(w, 1.3, Q, 2)),
+      blick: vomTurm([Q + 0.42, 2.75, 1.95], [Q + 0.02, 2.08, 0.78], [31, 54]), text: null,
+    },
+    {
+      id: '3.3a', dauer: 6, blick: vomTurm([Q - 0.62, 1.95, 1.3], [Q, QR - 0.1, 0.9], [44, 56]), figur: figur(QUAST), text: null,
+    },
+    {
+      id: '3.4', dauer: 3.6, davor: 'blende', beginn: (w) => {
+        requisiten(w).bild = false;
+        takt(w).seit = w.time;
+        spiegel(w).hand = herum;
+        w.regie.stelle(QUAST, 'dreht');
+        kerzenlicht(w, 0.5);
+      },
+      blick: vomTurm([Q + 0.24, 6.9, 2.2], [Q, 0.4, 2.55], [46, 58]), text: null,
+    },
+    { id: '3.4a', dauer: 5.4, beginn: (w) => w.regie.stelle(QUAST, 'grüßt'), blick: vomTurm([Q - 1.18, 2.75, 1.32], [Q, QR, 0.98], [36, 48]), figur: figur(QUAST), text: 'Hoppla! Falsch herum, Quast!' },
+    {
+      id: '3.5', dauer: 10, davor: 'blende', beginn: (w) => {
+        takt(w).seit = w.time;
+        spiegel(w).hand = (q) => löffel(ZUM_MEER, zugedeckt(seit(q)));
+        w.regie.stelle(QUAST, 'blinkt');
+        schiebt(w);
+      },
+      blick: vomTurm([ZUM_MEER, 6.1, 2], [ZUM_MEER, 0, 2.5], [60, 66], [ZUM_MEER + 0.06, 6.9, 2.1]), figur: figur(QUAST), text: 'Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!',
+    },
+  ],
+};
+
+/* ------------------------------------------ 4 Blink, blink, blink */
 const GRÖSSE = 0.68, HAND = 0.285;
 /** Mit dem Rücken zum Geländer: Vor ihnen steht nichts, und hinter ihnen ist nur noch die Nacht. */
 const MITTE: XZ = [5.9, -1], VORN: XZ = [-1, 0], amGeländer = (s: number): XZ => r(MITTE[0] - VORN[1] * HAND * GRÖSSE * s, MITTE[1] + VORN[0] * HAND * GRÖSSE * s);
@@ -260,25 +398,73 @@ const quast: Blick = {
     l.set(TOWER[0], TOWER[1] + 15.1, TOWER[2]);
   },
 };
+/** Falz' Ausguck am Geländer und die Höhe des Buchs, auf dem Falz steht */
+export const AUSGUCK: XZ = [6.02, -0.98], TRITT = 0.3;
+/** Von draußen, vor dem Geländer. Hinter Falz liegt die Rampe. */
+const vonDraußen = (weit: number, hoch: number, z = AUSGUCK[1] + 0.2): Blick['frame'] => (_, __, p, l) => {
+  const [x, k] = r(AUSGUCK[0] + weit, z), [a, b] = r(AUSGUCK[0], z);
+  p.set(x, R.y + 1.55, k);
+  l.set(a, R.y + hoch, b);
+};
+/** Komma kommt über die Rampe gelaufen und steigt zu Falz auf das Buch. */
+const KOMMT: XZ = [0.4, -1.5], NEBEN: XZ = [6.02, -1.23], FALZ_DA: XZ = [6.02, -0.78];
+/** Dreimal kurz zu, nach `ab` Sekunden */
+const dreimal = (t: number, ab: number): number => {
+  const u = t - ab, i = Math.floor(u / 1.25), v = u - i * 1.25;
+  return i < 0 || i > 2 ? 0 : smooth(0, 0.25, v) * (1 - smooth(0.6, 0.85, v));
+};
+/** Vom Turm aus gesehen steht dort die Rampe. */
+const ZUR_RAMPE = Math.atan2(R.x - TOWER[0], R.z - TOWER[2]);
+const aufBuch = (w: World, name: string, k: number): void => {
+  const p = wer(w, name);
+  p.lift = TRITT * k;
+  w.people.erde(p);
+};
 const blinkt: Kapitel = {
   id: '4', titel: 'Blink, blink, blink', bild: 'lampe', einstieg: 'Quast hat den Flieger gefunden.', vorlauf: 20,
   lage: (w) => {
     klar(w, 18.3);
-    w.stories.load({ [leuchtturm.id]: { state: 'leuchtet', since: 0, facts: {}, beats: [] } });
+    leuchtet(w);
   },
   aufstellung: (w) => {
     rampe(w);
-    // Falz links im Bild, die Hände innen
-    for (const [name, s, pose] of [[FALZ, 1, 'handlinks'], [KOMMA, -1, 'handrechts']] as const) {
+    // Am Schluss steht Falz links im Bild, die Hände innen.
+    const paar = (s: number, pose: 'handlinks' | 'handrechts'): Auftritt => {
       const ort = amGeländer(s);
-      führe(w, name, [{ name: 'paar', ort, schaut: [ort[0] + (r(...VORN)[0] - r(0, 0)[0]) * 9, ort[1] + (r(...VORN)[1] - r(0, 0)[1]) * 9], dort: { pose, hold: 'laterne', mood: 'froh' } }]);
-    }
+      return { name: 'paar', ort, schaut: [ort[0] + (r(...VORN)[0] - r(0, 0)[0]) * 9, ort[1] + (r(...VORN)[1] - r(0, 0)[1]) * 9], dort: { pose, hold: 'laterne', mood: 'froh' } };
+    }, aus = { ort: r(...FALZ_DA), schaut: r(FALZ_DA[0] + 9, FALZ_DA[1]) };
+    führe(w, FALZ, [
+      { name: 'wartet', ...aus, dort: { pose: 'steh', hold: 'laterne', mood: 'traurig', lift: TRITT, note: 'schaut in die Nacht' } },
+      { name: 'blinkt', ...aus, dort: { pose: 'blinkt', hold: 'laterne', mood: 'froh', lift: TRITT, note: 'winkt zurück, mit Licht' } },
+      { name: 'freut', ...aus, schaut: r(NEBEN[0] + 0.6, NEBEN[1]), dort: { pose: 'steh', hold: 'laterne', mood: 'froh', lift: TRITT } },
+      paar(1, 'handlinks'),
+    ]);
+    führe(w, KOMMA, [
+      { name: 'daheim', ort: [FENSTER.x, FENSTER.z - 0.24], schaut: [FENSTER.x, FENSTER.z - 9] },
+      { name: 'läuft', ort: r(...KOMMT), schaut: r(...NEBEN), dort: { hold: 'laterne', mood: 'froh' } },
+      { name: 'da', ort: r(...NEBEN), schaut: r(NEBEN[0] + 1.2, NEBEN[1] + 0.35), tempo: 2.5, unterwegs: { hold: 'laterne', mood: 'froh', rush: true }, dort: { pose: 'steh', hold: 'laterne', mood: 'froh', lift: TRITT, note: 'ist ganz außer Atem' } },
+      paar(-1, 'handrechts'),
+    ]);
+    requisiten(w).tritt = true;
+    rampenlicht(w);
+    spiegel(w).hand = (q) => löffel(ZUR_RAMPE, dreimal(seit(q), 0.9));
     führe(w, QUAST, [{ name: 'winkt', ort: [TOWER[0] - 1.75, TOWER[2] - 2.05], schaut: mitte, dort: { pose: 'wink', hold: 'laterne' } }]);
   },
+  ablauf: (w) => {
+    // Mit dem letzten Schritt steigt Komma auf das Buch.
+    const { station, da } = w.regie.stand(KOMMA)!, p = wer(w, KOMMA), [x, z] = r(...NEBEN);
+    if (station === 'da' && !da) aufBuch(w, KOMMA, 1 - smooth(0.3, 0.75, Math.hypot(p.x - x, p.z - z)));
+  },
   einstellungen: [
-    { id: '4.2', dauer: 6, blick: turm, text: null },
-    { id: '4.2a', dauer: 6, beginn: (w) => licht(w, TOWER[0], TOWER[2], TOWER[1] + GALLERY_Y, 5), blick: quast, figur: figur(QUAST), text: null },
-    { id: '4.5', dauer: 13, beginn: rampenlicht, blick: zuZweit, figur: () => ({ x: mitte[0], y: R.y + 0.3, z: mitte[1], hoch: 0.9 }), text: 'Zwei halten sich an der Hand. Blink, blink. Bis morgen, Quast!' },
+    { id: '4.1', dauer: 8, blick: { free: true, ap: 0.5, fov: [30, 40], frame: vonDraußen(2, 1.12) }, figur: figur(FALZ), text: 'Falz schaut in die Nacht. Ist der Flieger weg?' },
+    { id: '4.2', dauer: 5.2, davor: 'blende', beginn: (w) => void (takt(w).seit = w.time), blick: turm, text: 'Da ist ein Licht! Blink, blink, blink.' },
+    { id: '4.2a', dauer: 4.8, beginn: (w) => (takt(w).seit = w.time - 0.2, licht(w, TOWER[0], TOWER[2], TOWER[1] + GALLERY_Y, 5)), blick: quast, figur: figur(QUAST), text: null },
+    { id: '4.3', dauer: 7, beginn: (w) => (rampenlicht(w), w.regie.stelle(FALZ, 'blinkt')), blick: { free: true, ap: 0.5, fov: [34, 44], frame: vonDraußen(2.2, 0.98) }, figur: figur(FALZ), text: 'Falz winkt zurück, mit Licht! Eins, zwei, drei!' },
+    {
+      id: '4.4', dauer: 8, beginn: (w) => (w.regie.stelle(FALZ, 'freut'), w.regie.stelle(KOMMA, 'läuft'), w.regie.los(KOMMA, 'da')),
+      blick: { free: true, ap: 0.3, fov: [34, 46], frame: vonDraußen(2.3, 0.95, -1), hochkant: vonDraußen(2.7, 0.95, -1) }, figur: figur(FALZ), text: 'Wer kommt denn da? Komma! Mit einer Lampe.',
+    },
+    { id: '4.5', dauer: 13, davor: 'blende', beginn: (w) => ((requisiten(w).tritt = false), w.regie.stelle(FALZ, 'paar'), w.regie.stelle(KOMMA, 'paar'), rampenlicht(w)), blick: zuZweit, figur: () => ({ x: mitte[0], y: R.y + 0.3, z: mitte[1], hoch: 0.9 }), text: 'Zwei halten sich an der Hand. Blink, blink. Bis morgen, Quast!' },
   ] satisfies readonly Einstellung[],
 };
-export const papierflieger: Folge = { id: 'flieger', titel: 'Der Papierflieger', bild: 'zeichnung', kapitel: [bild, nein, blinkt] };
+export const papierflieger: Folge = { id: 'flieger', titel: 'Der Papierflieger', bild: 'zeichnung', kapitel: [bild, nein, ganz, blinkt] };

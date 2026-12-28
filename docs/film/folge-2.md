@@ -60,7 +60,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Der Kopf schnellt vor. Eine breite Welle läuft los, von den Schollen stäubt der Schnee.
 - **Freude:** Endlich laut sein.
 - **Kamera:** Derselbe Blick, er wackelt nicht. **Ton:** Ein riesiger, weicher Nieser, dann rieselt es.
-- **Auslöser:** Haltung „niesen“. **Ersatz:** Den Nieser noch einmal auslösen, sonst auslassen.
+- **Auslöser:** Haltung „niesen“. **Ersatz:** Keiner nötig.
 - **DE:** Hatschi! Gesundheit, Katze!
 - **EN:** Atishoo! Bless you, cat!
 
@@ -68,7 +68,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Fährfrau Swantje steht in ihrem Boot und hält der Katze ein Taschentuch hin, so hoch sie kann. Hinter ihr am Meeresrand sitzt die riesige Katze.
 - **Freude:** So ein kleines Tuch für so eine Nase!
 - **Kamera:** Tief und nah vor Swantje, Blick nach Süden. **Ton:** Ein höflicher Ton, dann ein Schniefen.
-- **Auslöser:** Station „geniest“. Swantje fährt um 15,4 Uhr zwischen Maus und Katze hindurch. **Ersatz:** Auslassen. Die Frage versteht man auch ohne sie.
+- **Auslöser:** Station „geniest“. Swantje fährt auf ihrer Filmstrecke zwischen Maus und Katze hindurch. **Ersatz:** Keiner nötig.
 - **Achtung:** Die Katze sitzt rund 70 hinter dem Boot. So passen Swantje und der Katzenkopf zugleich ins Bild.
 - **DE:** Fährfrau Swantje hat ein Taschentuch. Es ist ein bisschen klein.
 - **EN:** Ferrywoman Swantje has a handkerchief. It’s a little bit small.
@@ -83,15 +83,15 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Die Katze niest. Diesmal schaut man dem Wind nach.
 - **Freude:** Jetzt weiß man, was kommt.
 - **Kamera:** Über ihre Schulter nach Norden, das ganze Meer vor ihr. **Ton:** Einatmen, Nieser, der Wind saust davon.
-- **Auslöser:** Station „niest“. **Ersatz:** Nur den Wind zeigen.
+- **Auslöser:** Station „niest“. **Ersatz:** Keiner nötig.
 - **DE:** Haaa … hatschi! Der Nieser saust davon.
 - **EN:** Aaah … atishoo! Off goes the sneeze.
 
 **2.2 Festhalten!** · 7 s
 - **Bild:** Swantjes Boot schaukelt wild. Sie hält ihren Hut.
 - **Freude:** Schaukeln macht Spaß.
-- **Kamera:** Schräg hinter dem Boot, das Kielwasser im Bild. **Ton:** Wasser klatscht, das Boot knarrt.
-- **Auslöser:** Davor Blende. Die Fähre fährt, der Windstoß kommt an. **Ersatz:** Ohne Fahrt liegt das Boot auf dem Wasser und schaukelt, derselbe Text.
+- **Kamera:** Vom Bug aus auf Swantje, fest am Boot, damit man es schaukeln sieht. Hinter ihr liegt schon das Mausenest. **Ton:** Wasser klatscht, das Boot knarrt.
+- **Auslöser:** Davor Blende. Die Fähre fährt, der Windstoß kommt an. **Ersatz:** Keiner nötig.
 - **DE:** Über das Meer! Halt dich fest, Swantje!
 - **EN:** Over the sea! Hold on tight, Swantje!
 
@@ -99,7 +99,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** In der Tischkante bläht sich ein gestreiftes Tuch auf wie ein Zelt. Dann guckt vorn eine verstrubbelte Maus heraus.
 - **Freude:** Raten, wer da wohnt.
 - **Kamera:** Vor dem Nest, auf Höhe der Lichterkette. **Ton:** Lämpchen klirren, ein Piepsen.
-- **Auslöser:** Davor Blende. Der Windstoß erreicht das Nest. **Ersatz:** Maus schon wach zeigen, derselbe Text.
+- **Auslöser:** Davor Blende. Der Windstoß erreicht das Nest. **Ersatz:** Keiner nötig.
 - **Achtung:** Im Hochformat gehört ihr Gesicht in die Mitte.
 - **DE:** Oh, da wohnt jemand. Es ist die Maus!
 - **EN:** Oh, someone lives here. It’s the mouse!
@@ -108,7 +108,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Die Maus horcht. Weit weg niest es. Sie schaut auf ihr Tuch. Dann stehen beide Ohren steil.
 - **Freude:** Das Kind kommt vor der Maus darauf.
 - **Kamera:** Nah auf ihr Gesicht, das Tuch groß im Bild. **Ton:** Ganz fern ein Hatschi, dann „Pling“.
-- **Auslöser:** Maus wach. **Ersatz:** Bleibt sie liegen, nur das Tuch zeigen.
+- **Auslöser:** Maus wach. **Ersatz:** Keiner nötig.
 - **DE:** Die Katze braucht ein großes Taschentuch. Siehst du eins?
 - **EN:** The cat needs a big handkerchief. Can you see one?
 
@@ -116,21 +116,21 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Die Maus nickt. Das Tuch hebt sich im Wind, löst sich und segelt hinaus über das Wasser. Sie schaut ihm nach.
 - **Freude:** Sie gibt ihr Bestes her, ohne zu zögern.
 - **Kamera:** Aus dem Nest hinaus nach Süden: Maus vorn, das Tuch fliegt fort, ganz hinten am Horizont die Katze. **Ton:** Ein Flattern, das Piccolo mutig aufwärts.
-- **Auslöser:** Station „losgelassen“. **Ersatz:** Das Nest ohne Tuch zeigen, derselbe Text.
+- **Auslöser:** Station „losgelassen“. **Ersatz:** Keiner nötig.
 - **DE:** Das bekommt die Katze! Huiii!
-- **EN:** That’s for the cat! Wheee!
+- **EN:** This one’s for the cat! Wheee!
 
 ## Kapitel 3: Schnell! / Quick! (Bild: Segel)
 
-*Filmwelt: 15,3 Uhr, klar. Das Tuch hängt schon als Segel am Boot, mitten auf dem Meer.* **Dauer 32 s.**
+*Filmwelt: 15,1 Uhr, klar. Das Tuch hängt schon als Segel am Boot, mitten auf dem Meer.* **Dauer 32 s.**
 
 **Einstieg:** Das Taschentuch ist unterwegs zur Katze. / The handkerchief is on its way to the cat.
 
 **3.1 Ein Segel** · 8 s
 - **Bild:** Über dem kleinen Papiersegel bläht sich das gestreifte Tuch, dick wie ein Ballon. Swantje steuert, sehr aufrecht.
 - **Freude:** Aus dem Taschentuch wird ein Segel!
-- **Kamera:** Neben dem Boot her, nah. Zu Beginn legt sich das Tuch gerade an den Mast. **Ton:** Die Melodie der Maus, eilig.
-- **Auslöser:** Station „an Bord“. **Ersatz:** Ohne Fähre fliegt das Tuch allein über die Wellen: „Das Taschentuch fliegt über das Meer.“ / “The handkerchief flies across the sea.”
+- **Kamera:** Erst nah bei Swantje, dann zurück, bis das ganze Segel im Bild ist. **Ton:** Die Melodie der Maus, eilig.
+- **Auslöser:** Station „an Bord“. **Ersatz:** Keiner nötig, das Boot fährt auf seiner Filmstrecke.
 - **DE:** Das Taschentuch wird ein Segel. Schnell, Swantje!
 - **EN:** Now the handkerchief is a sail. Quick, Swantje!
 
@@ -145,22 +145,22 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.3 Noch nicht!** · 9 s
 - **Bild:** Alles zieht nach vorn: Swantjes Schal, die Wellen, das Tuch. Es reißt sich los und fliegt der Katze entgegen.
 - **Freude:** Verstehen: Die Katze saugt es an!
-- **Kamera:** Hinter dem Boot, Blick nach Süden: Das Tuch fliegt von uns fort, genau auf die Katze am Horizont zu. **Ton:** Ein Sog, immer höher.
-- **Auslöser:** Davor Blende. Der Sog erreicht das Boot, das Tuch löst sich. **Ersatz:** Ohne Fähre fliegt das Tuch allein, derselbe Text.
+- **Kamera:** Fliegt dicht hinter dem Tuch her, über die Brücke, auf die Katze zu, die immer größer wird. **Ton:** Ein Sog, immer höher.
+- **Auslöser:** Davor Blende. Der Sog erreicht das Boot, das Tuch löst sich. **Ersatz:** Keiner nötig.
 - **DE:** Noch nicht niesen, Katze! Oh, sie pustet rückwärts!
 - **EN:** Don’t sneeze yet, cat! Oh, she’s blowing backwards!
 
 **3.4 Alle zusammen** · 9 s
 - **Bild:** Wieder die Katze, das Maul jetzt riesengroß. Ihre Schnurrhaare zittern.
 - **Freude:** Selbst ziehen helfen, mit ganz viel Luft.
-- **Kamera:** Näher als eben, fest. **Ton:** Einatmen, immer lauter. Nach dem Text zwei Sekunden Platz.
+- **Kamera:** Fest von vorn. Das Tuch schwebt neben ihrem Kopf. Sobald alle Luft holen, zieht es sie heran, bis kurz vor die Nase. **Ton:** Einatmen, immer lauter. Nach dem Text zwei Sekunden Platz.
 - **Auslöser:** Davor Blende. Station „Sog“, stärkste Stelle. **Ersatz:** Keiner nötig.
 - **DE:** Helft ihr! Alle holen ganz tief Luft: Haaa …
-- **EN:** Help her! Everyone take a big breath: Aaah …
+- **EN:** Help her! Everyone, take a big, deep breath: Aaah …
 
 ## Kapitel 4: Trööööt! / Hooonk! (Bild: Taschentuch)
 
-*Filmwelt: 16,2 Uhr, klar, die Sonne steht tief. Das Tuch ist eine Handbreit vor der Nase, Swantje steht in ihrem Boot.* **Dauer 28 s.**
+*Filmwelt: 15,1 Uhr, klar. So scheint Swantje beim Klatschen die Sonne ins Gesicht. Das Tuch ist eine Handbreit vor der Nase, Swantje steht in ihrem Boot.* **Dauer 27 s.**
 
 **Einstieg:** Gleich ist das Taschentuch da. / The handkerchief is nearly there.
 
@@ -168,15 +168,15 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Das Tuch schwebt heran und legt sich genau auf die Nase. Zwei Augen darüber, ganz still.
 - **Freude:** Alle halten die Luft an.
 - **Kamera:** Fest, die Nase in der Mitte. **Ton:** Der Sog bricht ab. Stille.
-- **Auslöser:** Station „gefangen“. **Ersatz:** Das Tuch liegt schon auf der Nase.
+- **Auslöser:** Station „gefangen“. **Ersatz:** Keiner nötig.
 - **Achtung:** Das Tuch misst an der Nase etwa 6 mal 4,5: 4 mal 3 wirkt wie eine Briefmarke, 9 mal 7 deckt das ganze Gesicht. Im Nest darf es kleiner sein.
 - **Ohne Text.** Das Bild erzählt es allein.
 
-**4.2 Trööööt!** · 8 s
+**4.2 Trööööt!** · 6 s
 - **Bild:** Die Katze schnäuzt sich. Das Tuch flattert, ihre Ohren wackeln.
 - **Freude:** Das lauteste und albernste Geräusch der Folge.
 - **Kamera:** Derselbe Blick. **Ton:** Ein gewaltiges, sauberes Trööööt wie ein Schiffshorn. Danach eine Sekunde nichts.
-- **Auslöser:** Haltung „schnäuzen“. **Ersatz:** Nur Augen und Ton.
+- **Auslöser:** Haltung „schnäuzen“. **Ersatz:** Keiner nötig.
 - **DE:** Trööööt!
 - **EN:** Hooonk!
 
@@ -184,11 +184,11 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Swantje klatscht begeistert in die Hände. Ihr Boot schaukelt noch vom Trööt.
 - **Freude:** Endlich Applaus fürs Naseputzen.
 - **Kamera:** Von vorn, nah auf Swantje. **Ton:** Ein einzelnes, ehrliches Klatschen.
-- **Auslöser:** Davor Blende. Station „geschnäuzt“. **Ersatz:** Auslassen.
+- **Auslöser:** Davor Blende. Station „geschnäuzt“. **Ersatz:** Keiner nötig.
 - **DE:** Swantje klatscht. Was für ein Trööt!
 - **EN:** Swantje claps. What a honk!
 
-**4.4 Frei** · 7 s
+**4.4 Frei** · 8 s
 - **Bild:** Die Katze atmet durch die Nase, ganz leicht, und blinzelt langsam.
 - **Freude:** Geschafft, alles wieder gut.
 - **Kamera:** Nah, warmes Licht. **Ton:** Schnurren, das Fagott ganz entspannt.
@@ -198,9 +198,9 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 
 ## Kapitel 5: Größe sechsundachtzig / Size Eighty-Six (Bild: Socke)
 
-*Filmwelt: 19,05 Uhr, klar und dunkel, die Lichterkette am Nest brennt. Die Maus ist wach und hat kein Tuch mehr. In Swantjes Boot liegt ein Bündel.* **Dauer 44 s.**
+*Filmwelt: 19 Uhr, klar und dunkel, die Lichterkette am Nest brennt. Die Maus ist wach und hat kein Tuch mehr. In Swantjes Boot liegt ein Bündel.* **Dauer 44 s.**
 
-**Einstieg:** Die Maus hat ihr Taschentuch verschenkt. / The mouse gave her handkerchief away.
+**Einstieg:** Die Maus hat ihr Taschentuch verschenkt. / The mouse has given her handkerchief away.
 
 **5.1 Brr** · 5 s
 - **Bild:** Die Maus ohne Tuch. Sie zittert einmal.
@@ -213,8 +213,8 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **5.2 Da kommt was** · 7 s
 - **Bild:** Swantjes Boot gleitet heran, darauf ein riesiges wollenes Bündel.
 - **Freude:** Schon kommt die Hilfe zurück.
-- **Kamera:** Vom Nest aus über das Wasser. **Ton:** Wasser plätschert, die Melodie der Katze.
-- **Auslöser:** Das Boot fährt am Nest vorbei (19,2 bis 19,3 Uhr, Abstand rund 28). **Ersatz:** Ohne Fahrt auslassen.
+- **Kamera:** Vom Bug aus: Swantje, das Bündel und weit hinten die Katze. So sieht man, von wem es kommt. **Ton:** Wasser plätschert, die Melodie der Katze.
+- **Auslöser:** Davor Blende. Das Boot fährt auf seiner Filmstrecke zurück. **Ersatz:** Keiner nötig.
 - **DE:** Aber da kommt schon etwas. Etwas Warmes!
 - **EN:** But here comes something. Something warm!
 
@@ -231,29 +231,30 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **Bild:** Die Maus kneift die Augen zu. Die Nase zuckt. Ein winziger Nieser.
 - **Freude:** Leise ist auch lustig.
 - **Kamera:** Näher heran. **Ton:** Einatmen wie bei der Katze, nur winzig. Das Piccolo hält die Luft an.
-- **Auslöser:** Station „Echo“. **Ersatz:** Auslassen, dann auch 5.5. Im letzten Bild nur: „Danke, Maus!“ / “Thank you, mouse!”
+- **Auslöser:** Station „Echo“. **Ersatz:** Keiner nötig, das Drehbuch ruft den Nieser selbst.
 - **DE:** Haaa … haaa … hatschi.
 - **EN:** Aaah … aaah … atishoo.
 
-**5.5 So ein Schreck** · 6 s
+**5.5 So ein Schreck** · 5 s
 - **Bild:** Die riesige Katze erschrickt: Ohren flach, Augen kugelrund.
 - **Freude:** Der Größte erschrickt vor dem Kleinsten.
 - **Kamera:** Fest, ihr Gesicht. **Ton:** Ein einziger Paukenschlag, dann nichts.
-- **Auslöser:** Der Schreck beginnt mit dem Bild, eine Sekunde nach 5.4. Davor kurze Blende. **Ersatz:** Auslassen.
+- **Auslöser:** Davor kurze Blende. Sie schaut gut anderthalb Sekunden ruhig, erst dann kommt der Schreck. **Ersatz:** Keiner nötig.
 - **Ohne Text.** Das Bild erzählt es allein.
 
-**5.6 Gesundheit!** · 8 s
+**5.6 Gesundheit!** · 9 s
 - **Bild:** Die Maus in der Socke, hellwach, beide Ohren hoch. Sie schaut uns an.
 - **Freude:** Alle dürfen antworten.
-- **Kamera:** Wie 5.3, die Lichter spiegeln sich im Wasser. **Ton:** Nach dem Text zwei Sekunden Platz, dann Fagott und Piccolo zusammen.
+- **Kamera:** Wie 5.3, die Lichter spiegeln sich im Wasser. **Ton:** Nach dem Text zwei Sekunden Platz, dann nickt die Maus, Fagott und Piccolo zusammen.
 - **Auslöser:** Nach 5.5. **Ersatz:** Keiner nötig.
 - **DE:** Und jetzt alle: Gesundheit, Maus!
-- **EN:** And now all together: Bless you, mouse!
+- **EN:** And now, all together: Bless you, mouse!
 
 ## Warum es so ist
 
 - **Die Kleinste hilft der Größten.** Alles in der Folge zeigt diesen Unterschied: das winzige Taschentuch, der winzige Nieser, der große Schreck.
-- **Die Katze sitzt am Südrand** und nicht an ihrem Platz in Klemmenau. Nur so liegt wirklich das Harzmeer zwischen ihr und der Maus, und Swantjes Boot fährt gegen 15,4 Uhr genau dazwischen hindurch.
+- **Die Katze sitzt am Südrand** und nicht an ihrem Platz in Klemmenau. Nur so liegt wirklich das Harzmeer zwischen ihr und der Maus, und Swantjes Boot fährt genau dazwischen hindurch.
+- **Ersatzbilder braucht es nicht.** Regie und Filmstrecke führen Katze, Maus, Tuch, Socke und Boot selbst, nichts davon kann ausbleiben.
 - **Swantje hält das kleine Taschentuch,** weil sie gleich darauf das große mitnimmt. Quast wäre auch in der Nähe, er ist aber die Überraschung in Folge 4.
 - **Die Katze holt das Tuch selbst,** indem sie Luft holt. So helfen die Kinder mit, und es braucht weder Zug noch Kran.
 - **Nur ein falsches Taschentuch.** Drei vergebliche Versuche gibt es schon in Folge 1.

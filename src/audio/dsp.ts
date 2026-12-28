@@ -129,7 +129,7 @@ type Lautbild = {
   /** Wackeln der Tonhöhe: Anteil und Schwingungen je Sekunde, wächst über die Spanne */
   readonly wackeln?: readonly [von: number, bis: number, anteil: number, hz: number];
 };
-export type Laut = 'seufzer' | 'gähnen' | 'schnarchen' | 'fiepen' | 'quietschen' | 'plopp' | 'pinsel' | 'flügel';
+export type Laut = 'seufzer' | 'gähnen' | 'schnarchen' | 'fiepen' | 'quietschen' | 'plopp' | 'pinsel' | 'flügel' | 'luftholen' | 'niesen' | 'schniefen' | 'sausen' | 'hm';
 const LAUTE: Record<Laut, Lautbild> = {
   /**
    * Lustig, nicht traurig: viel zu tief Luft geholt, wie eine Luftmatratze zusammengesunken, mit den Lippen geflattert,
@@ -175,6 +175,21 @@ const LAUTE: Record<Laut, Lautbild> = {
     const t = 0.01 + i * 0.062 + i * i * 0.0022, a = 0.9 * (1 - i / 9.5);
     return [[t + 0.012, 100, 0, a, 1000, 2900], [t + 0.045, 100, 0, a * 0.12, 700, 2200]];
   }).flat(), [0.8, 100, 0, 0, 700, 2200]] },
+  /** Haaa: nur Atem, der immer weiter aufgeht. Die Stimme dazu macht der Erzähler, und das Kind. */
+  luftholen: { bahn: [[0, 220, 0, 0, 420, 1200], [0.3, 220, 0, 0.5, 520, 1500], [1.1, 240, 0.05, 1.1, 780, 1950], [1.32, 240, 0, 0.6, 800, 2000], [1.5, 240, 0, 0, 800, 2000], [1.55, 240, 0, 0, 800, 2000]] },
+  /** Riesig, aber weich: Er schwillt an statt zu knallen, hat kaum Stimme und verweht als Wind. */
+  niesen: {
+    bahn: [
+      [0, 300, 0, 0, 700, 1500], [0.07, 330, 0.35, 0.45, 800, 1700], [0.15, 350, 0.5, 0.9, 850, 2000], [0.26, 260, 0.3, 1.2, 700, 2500], [0.42, 190, 0.08, 1.1, 520, 2300],
+      [0.7, 150, 0, 0.75, 430, 1700], [1.2, 150, 0, 0.36, 340, 1100], [1.9, 150, 0, 0, 300, 900], [1.95, 150, 0, 0, 300, 900],
+    ],
+  },
+  /** „Hm?“ mit geschlossenem Mund, verschlafen nach oben */
+  hm: { bahn: [[0, 150, 0, 0, 340, 900], [0.06, 155, 0.7, 0.05, 340, 900], [0.3, 170, 0.75, 0.05, 340, 900], [0.52, 245, 0.7, 0.04, 360, 950], [0.62, 255, 0, 0, 360, 950], [0.7, 255, 0, 0, 360, 950]] },
+  /** Zweimal kurz die Nase hoch */
+  schniefen: { bahn: [[0, 200, 0, 0, 1200, 2600], [0.05, 200, 0, 0.75, 1200, 2600], [0.2, 200, 0, 0.9, 1300, 2800], [0.27, 200, 0, 0, 1300, 2800], [0.43, 200, 0, 0, 1300, 2800], [0.49, 200, 0, 0.8, 1350, 2900], [0.74, 200, 0, 1, 1500, 3100], [0.83, 200, 0, 0, 1500, 3100], [0.9, 200, 0, 0, 1500, 3100]] },
+  /** Etwas fliegt vorbei, oder ein Windstoß zieht davon. */
+  sausen: { bahn: [[0, 100, 0, 0, 350, 900], [0.7, 100, 0, 0.6, 550, 1500], [1.1, 100, 0, 1.1, 900, 2200], [1.7, 100, 0, 0.5, 600, 1500], [2.4, 100, 0, 0, 350, 900], [2.45, 100, 0, 0, 350, 900]] },
   /** Hin und her auf Holz */
   pinsel: { bahn: [[0, 100, 0, 0, 1300, 3000], [0.09, 100, 0, 0.9, 1500, 3400], [0.33, 100, 0, 0.5, 2000, 4200], [0.42, 100, 0, 0, 1900, 4000], [0.5, 100, 0, 0, 1900, 4000], [0.58, 100, 0, 0.75, 1900, 4000], [0.8, 100, 0, 0.4, 1300, 3000], [0.88, 100, 0, 0, 1300, 3000], [0.95, 100, 0, 0, 1300, 3000]] },
 };

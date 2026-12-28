@@ -1,6 +1,5 @@
 import { clamp, smooth } from '../../core/math.ts';
 import { Events } from '../../sim/events.ts';
-import type { World } from '../../sim/world.ts';
 import { heightAt } from '../../world/layout.ts';
 import type { Source } from '../cabin/types.ts';
 import type { Folk } from '../folk/folk.ts';
@@ -13,7 +12,6 @@ const LENKT = { x: 0.35, z: -0.02 } as const;
 /** Nach dem Aussteigen: Neigung und Abstand, aus dem man den Ballon weiterfliegen sieht */
 const BLICK = 0.45, ABSTAND = 15;
 
-export const ballonDa = (w: World): boolean => Events.balloon(w.hour).on > 0;
 /** Mitfliegen: Man schwebt über alles hinweg und schaut in Fahrtrichtung hinunter. Nichts schaukelt. */
 export function imBallon(b: Bühne): Source {
   const figur: Folk = { x: 0, y: 0, z: 0, heading: 0, phase: 0.7, size: 0.8, coat: 0xb8443a, hat: 0x2f5aa8, name: 'Ballonfahrerin', kind: 'mensch', pose: 'steh', hold: '', carry: false, alpha: 1 };

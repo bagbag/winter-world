@@ -5,6 +5,8 @@ export default {
   'Uhr und Wetter': 'Clock and Weather',
   'Gleisbild': 'Track Plan',
   'Bastelheft': 'Notebook',
+  'Was willst du machen?': 'What shall we do?',
+  'Jetzt ist es {0} Uhr.': 'It’s {0} now.',
   'Zieh am Tisch.': 'Drag the table.',
   'Tippe jemanden an.': 'Tap someone.',
   'Auf der Karte findest du neun Gegenden.': 'The map shows nine regions to visit.',

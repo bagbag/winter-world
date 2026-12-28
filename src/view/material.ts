@@ -141,6 +141,19 @@ float sparkle(vec2 p, vec3 cam, float dist){
 const SHADE_HEAD = /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 uniform sampler2DShadow uFarShadow; uniform mat4 uFarMatrix; uniform vec2 uFarInfo;
+/**
+ * Auf groben Rundungen zeigt die weiche Normale noch zur Sonne, während die Facette schon abgewandt ist. Sie liegt dann genau auf ihrem eigenen
+ * Schatten und bekommt Streifen. Nur dort rückt der Punkt knapp eine Einheit zum Licht; die Karte ist 800 tief, siehe shadows.ts.
+ * Wer seine Normale im Bildpunkt rechnet (Gelände), hat dieses Auseinanderlaufen nicht.
+ */
+vec4 offFacet(vec4 sc, vec3 light){
+#ifndef NORMAL_IM_PUNKT
+  vec3 sun = inverseTransformDirection(light, viewMatrix);
+  float facet = dot(normalize(cross(dFdx(vWp), dFdy(vWp))), sun), smoothed = dot(normalize(vWn), sun);
+  sc.z -= 0.0012*(1.0 - smoothstep(0.1, 0.35, facet))*smoothstep(0.01, 0.07, smoothed - facet);
+#endif
+  return sc;
+}
 float sunShade(float near, vec4 sc){
   vec2 q = abs(sc.xy*2.0-1.0); float k = smoothstep(0.80, 0.97, max(q.x,q.y));
   if (k <= 0.0) return near;
@@ -158,7 +171,7 @@ float sunShade(float near, vec4 sc){
 #endif
 `;
 const NEAR_CALL = /getShadow\( directionalShadowMap\[ i \],[^?:]*?vDirectionalShadowCoord\[ i \] \)/;
-const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(NEAR_CALL, (s) => `sunShade( ${s}, vDirectionalShadowCoord[ i ] )`);
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(NEAR_CALL, (s) => `sunShade( ${s.replace('vDirectionalShadowCoord[ i ]', 'offFacet( vDirectionalShadowCoord[ i ], directLight.direction )')}, vDirectionalShadowCoord[ i ] )`);
 if (LIGHTS === THREE.ShaderChunk.lights_fragment_begin) throw new Error('Schattenabfrage von three hat sich geändert, siehe SHADE_HEAD in material.ts');
 
 export type PaintOpts = {
@@ -203,7 +216,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; varying vec3 vSn;' : ''}\nvarying vec3 vWp; varying vec3 vWn;\n${PEEP}\n${o.head ?? ''}`)
-      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE_HEAD}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
         '#include <color_fragment>',
@@ -238,7 +251,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         if (roomIn < 1.0)` : ''}
         totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*${(o.lamp ?? 1).toFixed(2)};
         ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.05,0.30,0.20) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.012,0.05,0.036) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
         ${
           aux
             ? `{ float g = vAux.y; int qi = int(vAux.z+0.5);

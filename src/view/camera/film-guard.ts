@@ -22,7 +22,11 @@ const CLEAR = 4.5;
 const WALL = 310;
 /** Neigungen für den Flug, von flach nach steil. Je steiler, desto höher über Bergen und Dächern. */
 const TILTS = [0, 0.15, 0.3, 0.45, 0.6] as const;
+/** So viel steiler als gewünscht darf der Blick beim Ausweichen höchstens werden, in rad. Lieber zur Seite oder näher heran: Von oben sieht man nur Dächer und Mützen. */
+const HEBT = 0.14;
 const LIMITS: Limits = { pitch: [0.06, 1.3], yaw: 0.9 };
+/** Mitte und vier Punkte auf halbem Weg zum Bildrand, in halben Bildhöhen: Was davon dicht vor der Kamera endet, ist zugestellt. */
+const PROBEN = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.45], [0, -0.45]] as const;
 
 /** Hält Filmeinstellungen frei: am Schnitt gleich vom besten Platz aus, in der Fahrt mit sanftem Ausweichen. */
 export class FilmGuard {
@@ -58,7 +62,7 @@ export class FilmGuard {
     };
     const half = Math.tan((cam.fov * Math.PI) / 360), small = Math.min(1.4, dist * half * 0.12);
     const f: Frame = { wide: small, tall: Math.min(small, 0.8), half, aspect: cam.aspect };
-    const lim: Limits = { ...LIMITS, pitch: [Math.min(LIMITS.pitch[0], now.pitch), LIMITS.pitch[1]] };
+    const lim: Limits = { ...LIMITS, pitch: [Math.min(LIMITS.pitch[0], now.pitch), Math.min(now.pitch + HEBT, LIMITS.pitch[1])] };
     const prepare = (t: number) => this.set.sight.movers(this.set.movers(Math.max(0, t)));
     if (cut) this.evade.choose(aim, f, lim, prepare);
     else this.evade.update(dt, aim, f, lim, prepare, !still);
@@ -66,19 +70,42 @@ export class FilmGuard {
     pos.set(look.x + Math.sin(yaw) * Math.cos(pitch) * d, look.y + Math.sin(pitch) * d, look.z + Math.cos(yaw) * Math.cos(pitch) * d);
     if (Math.abs(pos.x) <= hx && Math.abs(pos.z) <= hz && !this.set.sight.inHollow(pos.x, pos.y, pos.z)) pos.y = Math.max(pos.y, height(pos.x, pos.z) + 0.75);
   }
+  /** Gibt es für diese Einstellung einen freien Platz? Die laufende bleibt unberührt. */
+  sees(pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera): boolean {
+    const back = this.merke();
+    this.apply(pos, look, cam, 0, true, false);
+    back();
+    return !this.blind(pos, look, cam);
+  }
+  /** Steht gerade eine Wand vor der Kamera, oder die Kamera in etwas? Was erst nahe beim Ziel im Weg ist, gehört meist zu ihm. */
+  blind(pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera): boolean {
+    const { sight } = this.set, { yaw, pitch, dist } = viewOf(pos, look), h = Math.tan((cam.fov * Math.PI) / 360) * dist;
+    sight.movers(this.set.movers(0));
+    if (sight.crowded(pos.x, pos.y, pos.z, 0.1)) return true;
+    const zu = PROBEN.filter(([a, b]) => {
+      const u = a * h * Math.min(1.5, cam.aspect), v = b * h, up = -Math.sin(pitch) * v;
+      return !sight.clear(pos.x, pos.y, pos.z, look.x + Math.cos(yaw) * u + Math.sin(yaw) * up, look.y + Math.cos(pitch) * v, look.z - Math.sin(yaw) * u + Math.cos(yaw) * up, undefined, 0.6);
+    });
+    return zu.length >= 3;
+  }
+  /** Merkt sich das Ausweichen der laufenden Einstellung und gibt zurück, was es wiederherstellt. */
+  private merke(): () => void {
+    const { yaw, pitch, near } = this.evade, at = { ...this.at }, rate = { ...this.rate };
+    return () => {
+      this.evade.reset(yaw, pitch, near);
+      Object.assign(this.at, at);
+      Object.assign(this.rate, rate);
+    };
+  }
   /**
    * Flug über den Tisch, der überall Luft um sich hat und auf dem freien Platz vor `look` landet, den `apply` dort hält.
    * null: Hier führt keiner ruhig hinüber. Dann gilt weiter das Ausweichen der laufenden Einstellung.
    */
   fly(from: View, pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera, free: boolean): Arc | null {
-    const { yaw, pitch, near } = this.evade, at = { ...this.at }, rate = { ...this.rate };
+    const back = this.merke();
     this.apply(pos, look, cam, 0, true, free);
     const arc = this.arc(from, viewOf(pos, look), cam);
-    if (!arc) {
-      this.evade.reset(yaw, pitch, near);
-      Object.assign(this.at, at);
-      Object.assign(this.rate, rate);
-    }
+    if (!arc) back();
     return arc;
   }
   private arc(from: View, to: View, cam: THREE.PerspectiveCamera): Arc | null {

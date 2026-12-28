@@ -2,7 +2,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { clamp } from '../../../core/math.ts';
 import { STOLLENLAMPEN } from '../../../view/table/roehren.ts';
 import { BACK, GH, GW, HH, HORCHT, HW, bruchwand, stablampen, truemmer } from './kammer.ts';
-import { C, DRY, arch, crystal, dot, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2 } from './kit.ts';
+import { C, DRY, arch, crystal, dot, fels, hoop, hump, jit, lamp, patch, sheet, slab, stick, turn, wire, type Hump, type Model, type P2 } from './kit.ts';
 
 /*
  * Stollenmund im Gipsbuckel. Dahinter die offene Kristallkammer (kammer.ts), an ihrer Rückwand die Stelle, an der es klopft (G5):
@@ -12,6 +12,7 @@ const MOUND: Hump = { w: 11.5, h: 10.6, d: 9, b: 8, seed: 3.7 };
 /** Mitte des Ringgleises hinter der Kammer */
 const TZ = -10.05;
 /** Lage der Portale. Dazwischen läuft der Tunnel durch, dunkel macht ihn `tunnelTief` (view/table/roehren.ts). */
+const TAFEL = { y: 4.72, z: 0.8 } as const;
 const PORTAL = 12.2, ROHR = 2 * PORTAL - 0.4, MAUER = { snow: 0, stuff: 'mauer' } as const;
 
 export type StollenState = {
@@ -36,12 +37,41 @@ const band = (g: Geo, grow: number, prof: readonly P2[], color: number): void =>
   return [x, y - (u === 0 || u === 1 ? 0.3 : 0), z];
 }, color, { snow: 0.6, flip: true });
 
+/**
+ * Bahnportal, Blick nach +z: Der Berg wölbt sich als Kragen um die Röhre, am Bogen tritt das Salz zutage, und daraus wachsen Kristalle.
+ * `s` unterscheidet Ost und West. Über dem Scheitel bleibt Platz für die Tafel, unten am Gleis für den Zug.
+ */
+function portal(g: Geo, s: 1 | -1): void {
+  // `arch` steigt am Boden steil an: Dort liegen die Punkte dichter.
+  const winkel = (u: number): number => Math.PI * (u < 0.5 ? 0.5 * (2 * u) ** 1.6 : 1 - 0.5 * (2 - 2 * u) ** 1.6);
+  // [Wuchs nach außen, Tiefe, Unruhe]
+  const kragen = [[0.42, 0.2, 0.05], [0.62, 0.34, 0.12], [0.95, 0.22, 0.24], [1.3, -0.2, 0.34], [1.6, -0.95, 0.4], [1.8, -1.9, 0.36], [1.75, -3, 0.2]] as const, n = kragen.length - 1;
+  sheet(g, 26, n, (u, v) => {
+    const i = Math.round(v * n), [r, z, k] = kragen[i]!, a = winkel(u), j = Math.round(u * 26) + i * 40 + s * 7, q = (jit(j, 1) - 0.42) * k * 1.7, [x, y] = arch(1.55 + r + q, 3.9 + r + q, a);
+    return [x, u === 0 || u === 1 ? -0.4 : y, z + (jit(j, 2) - 0.5) * k];
+  }, C.gips, { snow: 0.75, flip: true, tint: (u, v) => 0.9 + 0.14 * jit(Math.round(u * 26), Math.round(v * n) + s) });
+  // Salzader im Bogen, vom Licht des Tunnels bis an den Gips
+  fels(g, 26, 3, (u, v) => {
+    const i = Math.round(v * 3), [r, z] = ([[0, -0.3], [0, 0.22], [0.2, 0.4], [0.5, 0.2]] as const)[i]!, m = Math.round(u * 26), q = i > 1 ? (jit(m, i + s) - 0.5) * 0.16 : 0, [x, y] = arch(1.55 + r + q, 3.9 + r + q, winkel(u));
+    return [x, u === 0 || u === 1 ? -0.3 : y, z + q];
+  }, [C.salz, C.salzHell, C.salz, C.salzTief], { flip: true, dick: 0.5 });
+  // Kristalle in Gruppen, dazwischen bleibt der Bogen frei. Winkel auf dem Bogen in Grad, 0 ist rechts am Boden; die Mitte jeder Gruppe strebt nach oben.
+  for (const [w, k, m] of [[1, 1.3, 7], [10, 0.55, 4], [44, 0.9, 6], [70, 0.4, 3], [122, 0.45, 4], [147, 1.15, 7], [172, 0.5, 4], [179, 0.8, 5]] as const) {
+    const grad = s > 0 ? w : 180 - w, [x, y] = arch(2.02, 4.36, (grad * Math.PI) / 180), quer = (x / 2.02) * (y > 3 ? 0.75 : 0.42);
+    for (let i = 0; i < m; i++) {
+      const q = (i / (m - 1) - 0.5) * 2, h = k * (1 - 0.55 * Math.abs(q)) * (0.8 + 0.4 * jit(i, w)), rz = -quer - q * 0.62;
+      crystal(g, (0.13 + 0.05 * jit(i, w + 1)) * (0.55 + 0.6 * k), h + 0.2, x * 0.97 + q * 0.2 * k, y - 0.26, 0.08 + 0.18 * (i % 2), [C.salz, C.salzHell, C.salzTief][i % 3]!, { rz, rx: 0.12 + 0.4 * (i % 2) });
+    }
+  }
+  // Loses Salz am Fuß, so fein zerfällt es von selbst
+  for (let i = 0; i < 9; i++) g.ball(0.09 + 0.12 * jit(i, 3), s * (i % 3 ? 2 : -2) + (jit(i, 5) - 0.5) * 0.9, -0.02, 0.55 + 0.5 * jit(i, 6), i % 2 ? C.salz : C.salzHell, { sy: 0.6, ry: i, snow: 0.2 }, 5);
+}
 /** Umriss eines Portals */
 const bogen = (hw: number, h: number): P2[] => Array.from({ length: 21 }, (_, i) => arch(hw, h, (i / 20) * Math.PI));
 
 export const stollen: Model<StollenState> = {
   name: 'Stollenmund',
-  area: { x0: -12.8, x1: 12.8, z0: -18, z1: 2.4, top: 12 },
+  area: { x0: -13.3, x1: 13.3, z0: -18, z1: 2.4, top: 12 },
   base: (g) => {
     hump(g, MOUND, (u) => arch(HW, HH, u * Math.PI), [0, 0], 52, 18, ([x, y, z]) => Math.abs(x) > 8 && y < 4.6 && Math.abs(z - TZ) < 2.3);
     // Stuckrahmen, als wäre der Berg ein Wohnzimmer
@@ -56,12 +86,7 @@ export const stollen: Model<StollenState> = {
     slab(g, [[-ROHR / 2, -0.1], [ROHR / 2, -0.1], [ROHR / 2, 4.2], [-ROHR / 2, 4.2]], 0.16, 0, 0, BACK - 0.34, 0x9a7f80, { ...MAUER, holes: [bogen(GW, GH)] });
     // Die Trennwand steht enger als der Bogen: Eine Stirnwand schließt den Schlitz daneben.
     for (const s of [-1, 1]) g.box(0.2, 4.3, 0.9, s * (PORTAL - 0.4), -0.1, TZ + 1.55, 0x9a7f80, MAUER);
-    for (const s of [-1, 1]) g.at(s * PORTAL, 0, TZ, (s * Math.PI) / 2, () => {
-      slab(g, [[-3, -0.3], [3, -0.3], [3, 4.3], [2.2, 5.1], [-2.2, 5.1], [-3, 4.3]], 0.6, 0, 0, 0, C.gipsBruch, { snow: 0.4, holes: [bogen(1.55, 3.9)] });
-      // Der Vorbau schließt die Lücke zwischen Portal und Buckel.
-      slab(g, [[-2.9, -0.3], [2.9, -0.3], [2.9, 4.2], [2.1, 5], [-2.1, 5], [-2.9, 4.2]], 2.6, 0, 0, -1.5, C.gipsBruch, { snow: 0.7, holes: [bogen(1.75, 4.15)] });
-      sheet(g, 20, 1, (u, v) => { const [x, y] = arch(1.55 + 0.4 * v, 3.9 + 0.4 * v, u * Math.PI); return [x, y - 0.1, 0.36]; }, C.gips, { snow: 0.2, flip: true });
-    });
+    for (const s of [-1, 1] as const) g.at(s * PORTAL, 0, TZ, (s * Math.PI) / 2, () => portal(g, s));
     // Kristalle, die oben durch den Gips gewachsen sind: Nachts zeigt der Buckel, was in ihm steckt
     for (const [x, y, z, rx, rz, k] of [[4.2, 8.9, -7.6, 0.25, -0.35, 1.5], [5.4, 8.3, -8.6, 0, -0.6, 1.0], [-6.7, 7.2, -6.4, 0.5, 0.5, 1.1]] as const) cluster(g, x, y, z, rx, rz, k, x + 2, 6);
     // Korken am Horchplatz: Salome steht darauf, deshalb gehört er nicht ins Nahdetail.
@@ -99,6 +124,11 @@ export const stollen: Model<StollenState> = {
     g.box(4.8, 0.8, 0.1, 0, HH + 1.65, 0.55, C.holzTief, { snow: 0.6 });
     for (const s of [-1, 1]) g.box(0.12, 0.7, 0.1, s * 1.7, HH + 1.05, 0.5, C.eisen, DRY);
     g.at(8.6, 0, 1.6, -0.2, () => { stick(g, 1.9, 0.2, 0.1, 0, 0.95, -0.09, C.holz, { rz: Math.PI / 2 }); g.box(2, 0.72, 0.05, 0, 1.39, -0.035, C.holzDunkel); });
+    // Tafeln über den Bahnportalen, an zwei Haken im Gips
+    for (const s of [-1, 1]) g.at(s * PORTAL, 0, TZ, (s * Math.PI) / 2, () => {
+      g.box(2.7, 0.86, 0.09, 0, TAFEL.y - 0.43, TAFEL.z - 0.07, C.holzTief, { snow: 0.6 });
+      for (const k of [-1, 1]) g.beam([k * 0.95, TAFEL.y + 0.35, TAFEL.z - 0.1], [k * 0.95, TAFEL.y + 0.62, -0.5], 0.035, C.eisen, DRY);
+    });
     // Halde und Spuren vor dem Mund
     for (let i = 0; i < 16; i++) g.ball(0.1 + 0.14 * jit(i, 3), (i % 2 ? 1 : -1) * (3.5 + 1.2 * jit(i, 4)), 0, 0.8 + 1.1 * jit(i, 5), i % 3 ? C.gips : C.salz, { sy: 0.7, ry: i, snow: 0.4 }, 5);
   },
@@ -142,6 +172,8 @@ export const stollen: Model<StollenState> = {
   signs: [
     { text: 'Salzstollen', w: 4.6, h: 0.62, o: { bg: '#1f474f', fg: '#f9ccd4', px: 90 }, at: [0, HH + 2.05, 0.62], ry: 0 },
     { text: 'Dieser Stollen enthält\nkeine Rosinen', w: 1.9, h: 0.62, o: { bg: '#f0e4cb', fg: '#4c3324', px: 150 }, at: [8.6, 1.75, 1.6], ry: -0.2 },
+    { text: 'Gleich wird es dunkel.\nAber nur eine Prise.', w: 2.54, h: 0.72, o: { bg: '#f0e4cb', fg: '#4c3324', px: 150 }, at: [-PORTAL - TAFEL.z, TAFEL.y, TZ], ry: -Math.PI / 2 },
+    { text: 'Streudienst nicht nötig.\nDer Tunnel ist aus Salz.', w: 2.54, h: 0.72, o: { bg: '#f0e4cb', fg: '#4c3324', px: 150 }, at: [PORTAL + TAFEL.z, TAFEL.y, TZ], ry: Math.PI / 2 },
   ],
   smokes: [],
 };

@@ -197,10 +197,12 @@ export const TOY_SHAPES: Record<string, Shape> = {
   ...Object.fromEntries(Object.entries(PARTS).map(([k, f]) => [`${k}:teile`, f!])),
   'bahn:räder': trainWheels,
   'drachen:schweif': kiteTail,
-  // Lider über den Augen des Teddys
+  // Lider über den Augen des Teddys; die Wimpern kommen erst, wenn sie zu sind, sonst schaut er böse
   'teddy:lider': (g) => {
+    for (const s of [-1, 1]) g.ball(0.034, s * 0.068, 0.65, 0.143, PLUSH, {}, 8);
+  },
+  'teddy:wimpern': (g) => {
     for (const s of [-1, 1]) {
-      g.ball(0.034, s * 0.068, 0.65, 0.143, PLUSH, {}, 8);
       for (let i = -2; i <= 2; i++) g.ball(0.0075, s * 0.068 + i * 0.012, 0.638 + i * i * 0.004, 0.175, INK, {}, 5);
     }
   },

@@ -48,8 +48,6 @@ const FASSUNG = {
   dunkel: { tempo: 96, gain: 0.62, melodie: [['klangstab', 12, 0.2, 0.98], ['harfe', 0, 0.24, 0.98]], bass: null, nachschlag: null, zweite: null, tick: 0.08 },
   /** Geschafft: alle, die ein Instrument haben */
   ganz: { tempo: 104, gain: 1.15, melodie: [['trompete', 0, 0.2, 0.86], ['flöte', 12, 0.2, 0.86], ['klangstab', 12, 0.14, 0.9]], bass: ['tuba', 0, 0.26, 0.7], nachschlag: ['waldhorn', 0, 0.09, 0.6], zweite: ['trompete', 0, 0.09, 0.86], tick: 0.1 },
-  /** Dasselbe hinterher, breit und zufrieden */
-  satt: { tempo: 84, gain: 1, melodie: [['trompete', 0, 0.15, 0.96], ['flöte', 12, 0.13, 0.96]], bass: ['tuba', 0, 0.22, 0.85], nachschlag: ['harfe', 0, 0.24, 1], zweite: ['psalter', 12, 0.1, 1], tick: 0.1 },
 } as const satisfies Record<string, Satz>;
 export type Fassung = keyof typeof FASSUNG;
 export const FASSUNGEN: Readonly<Record<Fassung, Satz>> = FASSUNG;

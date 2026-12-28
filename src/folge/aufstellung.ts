@@ -1,4 +1,8 @@
 import type { XZ } from '../core/path.ts';
+import { perWorld } from '../core/per-world.ts';
+import { griffe } from '../regions/all-griffe.ts';
+import { MITTE, TAGSÜBER } from '../regions/wollweiden/schafweide/masse.ts';
+import { fassAn } from '../sim/griffe.ts';
 import { S_STATION, railLake, trafos, zebras } from '../world/layout.ts';
 import { nearestStop, type Vehicle } from '../sim/traffic.ts';
 import type { Stand } from '../sim/visit.ts';
@@ -13,6 +17,8 @@ import type { Parcel } from '../sim/parcels.ts';
 
 /** Woraus rail.ts die Bremsfahrt rechnet: v² = 1,7 × Weg bis zum Halt. Der Test der Kapitel merkt, wenn sich das ändert. */
 const BREMSE = 1.7;
+/** Halt am Bahnhof und Pause bis zum Anrollen, wie in rail.ts, in s */
+const HALT = 17, ANROLLEN = 3.2;
 /** So lange dauert eine Fahrt des Karussells, wie in market.ts. */
 export const FAHRT = 25;
 /** So viel länger als sonst steht der Güterzug, in s. */
@@ -27,8 +33,8 @@ function bleibtSitzen(w: World): void {
   for (const p of w.people.list) if (p.aboard && p !== w.people.eilig) Object.assign(p, { script: null, day: null });
 }
 
-/** Der Schienenbus hält in `sek` Sekunden am Bahnhof, bis dahin sieht man ihn einfahren. Wer ihm im Weg wäre, fährt weit weg am See. */
-export function zugHält(w: World, sek: number): void {
+/** Der Schienenbus hält in `sek` Sekunden am Bahnhof, bis dahin sieht man ihn einfahren. Wer ihm im Weg wäre, fährt weit weg am See, `voraus` Meter weiter als sonst: So ist er schon vorbei, wenn der Schienenbus später abfährt. */
+export function zugHält(w: World, sek: number, voraus = 0): void {
   const { trains, zones } = w.rail, bus = trains.find((t) => t.kind === 'schienenbus')!;
   // Die Wurzel des Wegs nimmt beim Bremsen gleichmäßig ab.
   const weg = ((sek * Math.sqrt(BREMSE)) / 2 + Math.sqrt(0.12)) ** 2, v = Math.sqrt(BREMSE * weg);
@@ -36,7 +42,7 @@ export function zugHält(w: World, sek: number): void {
   bleibtSitzen(w);
   // Die Vögel sitzen auf dem Bahnhofsdach und fliegen auf, sobald er abfährt.
   Object.assign(w.flock, { from: 'bahnhof', to: 'bahnhof', since: null });
-  let see = railLake.len * 0.35;
+  let see = railLake.len * 0.35 + voraus;
   for (const t of trains) {
     // Der Güterzug steht an seinen Halten auf dem Ausweichgleis und lädt. Er lässt dem Schienenbus die Ausfahrt.
     if (t.kind === 'güter' && t.stop) {
@@ -157,4 +163,61 @@ export function bankFrei(w: World, x: number): void {
   const { offer, seats } = w.people.visits.rooms.get('stadt/bahnhof:bank')!, plätze = offer.room as readonly Stand[];
   const weit = (i: number): number => Math.abs(plätze[i]!.at[0] - x), frei = seats.reduce((a, _, i) => (weit(i) < weit(a) ? i : a), 0);
   seats.forEach((_, i) => (seats[i] = i === frei ? null : w.people.eilig));
+}
+
+/** Der Zug am Bahnsteig rollt in `sek` Sekunden an. */
+export function zugRolltAn(w: World, sek: number): void {
+  const t = w.rail.trains.find((q) => q.stop === 'bahnhof' && (q.state === 'hält' || q.state === 'abfahrbereit'));
+  if (!t) return;
+  if (sek < ANROLLEN) Object.assign(t, { state: 'abfahrbereit', timer: ANROLLEN - sek });
+  else Object.assign(t, { state: 'hält', timer: HALT + ANROLLEN - sek });
+}
+
+/** Wer beim Zählen hüpft: eins, zwei, und beim dritten Mal springt die ganze Herde. Dazu der Augenblick, in s nach dem Schnitt. */
+const HÜPFT = ([[13, 0.7], [0, 2], [12, 3.3]] as const).map(([i, wann]) => ({ x: MITTE[0] + TAGSÜBER[i]!.at[0], z: MITTE[1] + TAGSÜBER[i]!.at[1], wann }));
+const gehüpft = perWorld('folge/gehüpft', () => ({ seit: Infinity, n: 0 }));
+export function schafeZählen(w: World): void {
+  Object.assign(gehüpft(w), { seit: w.time, n: 0 });
+}
+export function schafeHüpfen(w: World): void {
+  const s = gehüpft(w), h = HÜPFT[s.n];
+  if (!h || w.time - s.seit < h.wann) return;
+  s.n++;
+  fassAn(w, 'ding:schafherde', { x: h.x, y: 1, z: h.z }, griffe.get('ding:schafherde')!);
+}
+
+/** Herrn Eiligs Päckchen bleibt vor der Tür liegen, bis er es holt. Sonst gälte es nach ein paar Sekunden als angenommen. */
+export function päckchenBleibt(w: World): void {
+  const { parcels, people: { eilig: e }, regie } = w, p = parcels.list.find((q) => q.house === e.home!.id && q.state === 'haustür');
+  if (!p) return;
+  p.age = Math.min(p.age, 3);
+  if (regie.stand('eilig')?.station !== 'trägt') return;
+  Object.assign(p, { from: parcels.position(p), t: 0, state: 'getragen', slot: 0, carrier: e.id, age: 0 });
+  e.carry = true;
+}
+/** Er ist mit dem Päckchen im Haus. */
+export function imHaus(w: World): void {
+  const { parcels, people: { eilig: e } } = w, haus = e.home!.id;
+  Object.assign(e, { carry: false, visible: false, inside: true });
+  parcels.list = parcels.list.filter((p) => p.house !== haus);
+  parcels.delivered.add(haus);
+}
+
+/** Herr Eilig hört den wartenden Zug und rennt los. `aufbruch` will einen, der eben erst hält. */
+export function laufLos(w: World): void {
+  if (w.people.eile.lage !== 'daheim') return;
+  for (const t of w.rail.trains) if (t.stop === 'bahnhof' && t.state === 'hält') t.timer = 0;
+  w.people.aufbruch('schuh');
+}
+
+/** Der Kurze Freitag kommt später in die Stadt: Er wartet weiter hinten auf dem Ring, sonst nähme er dem Schienenbus die Ausfahrt. */
+export function freitagSpäter(w: World): void {
+  const { ring, rail } = w, f = ring.freitag, gast = rail.guest?.id;
+  if (!f || gast === undefined) return;
+  const jetzt = f.save(), { round } = f.line;
+  for (let zurück = 200; zurück < 500 && rail.guest; zurück += 40) {
+    const { train } = jetzt;
+    ring.load(ring.line.save(), { ...jetzt, train: { ...train, s: (train.s - zurück + round) % round, left: train.left + zurück, state: 'fährt', timer: 0 } });
+  }
+  if (!rail.guest) for (const z of rail.zones) if (z.holder === gast) z.holder = -1;
 }

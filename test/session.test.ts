@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import type { PersonId, VehicleId } from '../src/contract.ts';
 import { makeRng } from '../src/core/math.ts';
-import { Director, makeShots } from '../src/film.ts';
+import { Director, WELT, makeShots } from '../src/film.ts';
 import { network } from '../src/regions/network.ts';
 import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
@@ -74,8 +74,8 @@ test('Der Film geht dort weiter, wo man hinschaut', () => {
   view.order({ kind: 'frei' });
   rig.jump({ x: 260, z: 0, dist: 60 }, true);
   view.order({ kind: 'film' });
-  assert.equal(film.at, 'klemmenau');
-  assert.ok(film.shot.auftakt);
+  assert.equal(film.shot, WELT);
+  assert.equal(film.at, 'klemmenau', 'danach geht es hier weiter');
 
   view.order({ kind: 'frei' });
   rig.jump({ x: -240, z: 0, dist: 60 }, true);
@@ -83,11 +83,13 @@ test('Der Film geht dort weiter, wo man hinschaut', () => {
   wait(80);
   assert.equal(view.mode().kind, 'film');
   assert.equal(film.at, 'streichholzwald', 'auch wenn er von selbst übernimmt');
+  assert.notEqual(film.shot, WELT, 'dann ohne den Blick über die Welt');
 
   view.order({ kind: 'reisen', to: 'tisch' });
   wait(4);
   view.order({ kind: 'film' });
-  assert.equal(film.at, 'streichholzwald', 'der ganze Tisch ist keine Gegend');
+  assert.equal(film.shot, WELT, 'wer den Rundgang startet, sieht zuerst die ganze Welt');
+  assert.notEqual(film.at, 'streichholzwald', 'dort war er gerade');
 });
 
 test('Wo es nichts zu filmen gibt, übernimmt der Film nicht von selbst', (c) => {

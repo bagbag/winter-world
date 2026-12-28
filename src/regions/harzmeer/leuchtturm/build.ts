@@ -6,13 +6,11 @@ import { before, place } from '../../place.ts';
 import { gull } from '../clutter.ts';
 import { HUE, turn } from '../kit.ts';
 import { indoors } from '../raum.ts';
-import { basket, burning } from './dienst.ts';
+import { basket, burning, spiegelZu } from './dienst.ts';
 import { keepersHut, lighthouse, stairwellSkin } from './lighthouse.ts';
 import { HORN, HUT, MÖWEN, TOWER, atHut } from './masse.ts';
 import { ARMCHAIR, hutLoose, hutPlan, hutShell, stairwell, stairwellLoose, stairwellPlan } from './stuben.ts';
 
-/** Sekunden je Umdrehung des Spiegels */
-const ROUND = 20;
 /** Stellung bei dunklem Turm: Der Löffel zeigt sich von hinten, sein Stiel steht vorn neben Quast, der ihn putzt. */
 const REST = 0.33 - Math.PI;
 
@@ -73,7 +71,7 @@ export const scene: Scene = {
         on = burning(w);
         flicker = 1 + 0.05 * Math.sin(w.time * 7.3) + 0.04 * Math.sin(w.time * 11.9 + 1);
         candle.power = 0.8 * flicker;
-        tower.pose({ turn: on ? ((w.time / ROUND) % 1) * TAU : REST, lit: on, flicker, basket: basket(w.hour) });
+        tower.pose({ turn: on ? spiegelZu(w) : REST, lit: on, flicker, basket: basket(w.hour) });
       },
     };
   },

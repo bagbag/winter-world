@@ -161,7 +161,7 @@ export interface WorldPort {
 /* ------------------------------------------------ Kamera, Film, Auswahl */
 /* -------------------------------------------------- Der Film in Kapiteln */
 /** Bild, an dem ein Kind sein Kapitel erkennt */
-export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase' | 'zelt'
+export type FolgeBild = 'schuh' | 'brief' | 'schleife' | 'schlafmütze' | 'pfote' | 'zug' | 'fenster' | 'hügel' | 'teddy' | 'kreisel' | 'lehnstuhl' | 'laterne' | 'nase' | 'zelt' | 'segel' | 'taschentuch' | 'socke'
   | 'zeichnung' | 'hut' | 'leuchtturm' | 'lampe';
 /** `id` gilt über alle Folgen hinweg: „eilig/1“ */
 export type FilmChapter = { readonly id: string; readonly picture: FolgeBild; readonly title: string };
@@ -202,6 +202,17 @@ export type Order =
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
   | { readonly kind: 'tür'; readonly n: number }
   | { readonly kind: 'zurück' };
+/** Ein Platz, auf den man sich setzen kann. Ohne `later` geht es jetzt. */
+export type Seat = { readonly verb: string; readonly order: Order; readonly later?: Later };
+/**
+ * hour: Zu dieser Stunde geht es. Wer nicht warten will, stellt die Uhr dorthin und fragt den Platz dann neu.
+ * why: Es liegt nicht an der Uhr und dauert nicht lange. `order` führt derweil dorthin, wo man sieht, warum.
+ */
+export type Later = { readonly hour: number } | { readonly why: string };
+/** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
+export type BoardPicture = 'zug' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten';
+/** group: Platz zum Hineinsetzen oder etwas zum Ausprobieren. tip: was man dort tut, sobald man da ist. */
+export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun'; readonly tip?: string };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
 export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
@@ -229,8 +240,10 @@ export interface ViewPort {
   /** Beschreibung des vorigen Blicks oder null */
   previous(): string | null;
   order(what: Order): void;
-  /** Platz, der hier außer dem Mitfahren gerade frei ist („Auf den Zug warten“), oder null */
-  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null;
+  /** Platz, den es hier außer dem Mitfahren gibt („Auf den Zug warten“), oder null. Hat er Öffnungszeiten, kommt er mit `later` auch außerhalb. */
+  seat(ref: Ref): Seat | null;
+  /** Alles, wo man hinein, mitfahren oder etwas ausprobieren kann, immer in derselben Reihenfolge. Was gerade nicht geht, sagt `later`. */
+  board(): readonly BoardEntry[];
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;
   /** Folgen, die fertig sind, mit den Kapiteln, die es schon gibt, in der Reihenfolge der Geschichte */

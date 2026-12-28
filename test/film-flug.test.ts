@@ -5,7 +5,7 @@ import type { RegionKey } from '../src/world/table/regions.ts';
 import { play, reel, studio, um } from './film-welt.ts';
 
 test('Film: mischt die Gegenden, fliegt durch freie Luft und springt nur im Dunkeln', () => {
-  let flights = 0, flying = false, last = 0, shot = '';
+  let flights = 0, flying = false, last = 0;
   const seen = play(8, false, ({ film, cam, from, t, crowded }) => {
     const way = cam.position.distanceTo(from);
     if (film.flying) {
@@ -13,11 +13,8 @@ test('Film: mischt die Gegenden, fliegt durch freie Luft und springt nur im Dunk
       assert.ok(!crowded(), `Flug von ${film.shot.id} streift etwas bei ${cam.position.toArray().map(Math.round)}`);
     }
     // Ohne Ruck: Das Tempo ändert sich von Bild zu Bild nur wenig, auch beim Abheben und Landen.
-    // Ein gewollter Schnitt springt genau einmal.
-    const cut = film.shot.schnitt && film.shot.id !== shot;
-    shot = film.shot.id;
-    if (film.veil < 0.95 && !cut) assert.ok(Math.abs(way - last) < 1.2, `Ruck bei ${film.shot.id} nach ${t.toFixed(1)} s: ${last.toFixed(2)} → ${way.toFixed(2)}`);
-    last = film.veil < 0.95 && !cut ? way : 0;
+    if (film.veil < 0.95) assert.ok(Math.abs(way - last) < 1.2, `Ruck bei ${film.shot.id} nach ${t.toFixed(1)} s: ${last.toFixed(2)} → ${way.toFixed(2)}`);
+    last = film.veil < 0.95 ? way : 0;
     flying = film.flying;
   });
   assert.ok(flights >= 3, `nur ${flights} Flüge`);

@@ -1,7 +1,7 @@
 // Rechenzeit: 25 s, simuliert und filmt lange
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DT, studio } from './film-welt.ts';
+import { DT, reel, studio } from './film-welt.ts';
 
 test('Das Ruhebild beginnt nah bei jemandem und zeigt die Totale höchstens alle fünf Minuten', () => {
   for (const seed of [1, 2, 3]) {
@@ -18,20 +18,20 @@ test('Das Ruhebild beginnt nah bei jemandem und zeigt die Totale höchstens alle
   }
 });
 
-test('Wer zum Zug rennt, wird bis zum Seufzer verfolgt, und der Fuchs unterbricht alles andere', () => {
+test('Herr Eilig ist einer von vielen, und der Fuchs unterbricht alles andere', () => {
   const { w, film, step } = studio(5), seen: string[] = [];
   // Er wartet daheim und läuft los, sobald ein Zug einfährt, wie im ersten Kapitel der Folge.
   w.people.auto = false;
   w.hour = 6.4;
   while (!w.people.aufbruch('schuh')) w.step(0.1);
-  for (let t = 0; t < 60 && !seen.includes('eilig-winkt'); t += DT) {
+  for (let t = 0; t < 60; t += DT) {
     step();
     if (seen.at(-1) !== film.shot.id) seen.push(film.shot.id);
   }
-  const i = seen.indexOf('eilig');
-  assert.deepEqual(seen.slice(i), ['eilig', 'eilig-halle', 'eilig-schuh', 'eilig-winkt']);
+  assert.ok(seen.filter((s) => s === 'eilig').length <= 1, seen.join(', '));
   w.hour = 22.2;
-  while (!w.people.fox.visible) w.step(0.1);
-  for (let t = 0; t < 16 && film.shot.id !== 'fuchs'; t += DT) step();
-  assert.equal(film.shot.id, 'fuchs');
+  const fuchs = Object.values(reel).flat().find((s) => s.id === 'fuchs')!;
+  while (fuchs.want(w) <= 0) w.step(0.1);
+  for (let t = 0; t < 16 && film.shot !== fuchs; t += DT) step();
+  assert.equal(film.shot, fuchs);
 });

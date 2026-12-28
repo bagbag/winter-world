@@ -54,6 +54,14 @@ export const KAPITELBILDER: Record<FolgeBild, string> = {
     <path d="M24 38c5-8 43-8 48 0 3 10-14 24-24 24S21 48 24 38z" fill="#e58a86" ${O}/><path d="M48 62v12M48 74c-5 10-20 10-25 2M48 74c5 10 20 10 25 2" ${N} ${O}/>
     <path d="M18 66L-2 60M18 74l-20 3M78 66l20-6M78 74l20 3" ${N} stroke="#23201b" stroke-width="2.500" stroke-linecap="round"/>
     <path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#24487f" stroke-width="7" stroke-linecap="round"/><path d="M48 14v38M31.500 23.500l33 19M64.500 23.500l-33 19" ${N} stroke="#fffdf4" stroke-width="3.500" stroke-linecap="round"/>`),
+  // Riesig, und oben gucken zwei Ohren heraus.
+  socke: feld('#23415c', `<circle cx="28" cy="17" r="10" fill="#a18a74" ${O}/><circle cx="28" cy="17" r="5" fill="#dca79a"/><circle cx="50" cy="17" r="10" fill="#a18a74" ${O}/><circle cx="50" cy="17" r="5" fill="#dca79a"/><path d="M24 34c0-9 6-14 15-14s15 5 15 14v6H24z" fill="#a18a74" ${O}/><circle cx="34" cy="29" r="2.500" fill="#23201b"/><circle cx="44" cy="29" r="2.500" fill="#23201b"/>
+    <path d="M20 46h38v14c10 4 28 6 30 18 1 8-6 11-14 11H36c-10 0-16-6-16-16z" fill="#c9574b" ${O}/><path d="M20 58h38M20 68h46" ${N} stroke="#f6f1e4" stroke-width="5"/><path d="M17 36h44v11H17z" fill="#f6f1e4" ${O}/>`),
+  // Weiß mit blauem Rand, an einem Zipfel gehalten.
+  taschentuch: feld('#c9574b', `<path d="M48 8c10 8 26 14 38 34-6 20-22 36-40 48C30 78 14 62 9 44 20 26 36 16 48 8z" fill="#f6f1e4" ${O}/><path d="M22 40c8 14 18 26 29 35M31 33c8 14 18 25 29 33M75 40C66 53 55 65 43 75M66 32C58 45 46 57 34 67" ${N} stroke="#2f62a8" stroke-width="4.500"/><path d="M42 3c4-2 9-2 12 1l-2 12c-3 2-6 2-8 0z" fill="#f0c39a" ${O}/>`),
+  // Das gestreifte Tuch bläht sich über der Nussschale.
+  segel: feld('#6fb4c9', `<path d="M0 74h96v22H0z" fill="#2f7f96"/><path d="M46 14v58" ${O}/><path d="M20 12c22-6 44-6 62 2 8 16 6 32-4 44-18-7-38-7-56-1C14 42 14 26 20 12z" fill="#f6f1e4" ${O}/>
+    <path d="M18 22c22-6 46-5 67 2M16 47c22-6 46-5 66 1M32 10c-5 14-5 30-1 45M70 11c5 14 5 31 0 45" ${N} stroke="#2f62a8" stroke-width="4.500"/><path d="M16 68h64c-3 14-15 21-32 21S19 82 16 68z" fill="#a5673a" ${O}/>`),
   // Unter dem gestreiften Tuch guckt jemand hervor.
   zelt: feld('#7a5a3a', `<path d="M0 80h96v16H0z" fill="#d9d1bd" ${O}/><circle cx="33" cy="52" r="13" fill="#a18a74" ${O}/><circle cx="33" cy="52" r="7" fill="#dca79a"/><circle cx="63" cy="52" r="13" fill="#a18a74" ${O}/><circle cx="63" cy="52" r="7" fill="#dca79a"/>
     <path d="M48 6C36 30 14 48 5 82h86C82 48 60 30 48 6z" fill="#f6f1e4" ${O}/><path d="M36 24h24M31 33h34M13 66h70M10 74h76" ${N} stroke="#2f62a8" stroke-width="5"/>

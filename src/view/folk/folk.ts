@@ -358,6 +358,14 @@ export class FolkView {
     }
     this.bones.value.needsUpdate = true;
   }
+  /** Zwischen den Händen einer Figur im letzten Bild oder, mit `links`, an der linken; +z zeigt nach vorn. false: Sie ist nicht zu sehen. */
+  hände(f: Folk, links: boolean, out: THREE.Matrix4): boolean {
+    const t = this.tracks.get(f);
+    if (!t?.posed || t.seen !== this.frame) return false;
+    const { l, r } = t.grip, m = (i: number): number => (links ? l[i]! : (l[i]! + r[i]!) / 2);
+    out.makeTranslation(m(0), m(1), m(2)).premultiply(BASE.compose(P.set(f.x, f.y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.setScalar(f.size * f.alpha)));
+    return true;
+  }
   /** Kopf einer Figur im letzten Bild, gebaut in Ruhelage wie alles, was am Kopf hängt. false: Sie ist nicht zu sehen. */
   kopf(f: Folk, out: THREE.Matrix4): boolean {
     const t = this.tracks.get(f);
@@ -487,12 +495,13 @@ export class FolkView {
   private doff(t: Track, off: boolean): void {
     const head = t.inst * STRIDE + B.head * 12, to = t.inst * STRIDE + B.tip * 12, s = t.since;
     this.data.copyWithin(to, head, head + 12);
-    const k = !off ? 0 : t.act === 'nachwink' ? smooth(0.12, 0.45, s) : t.act === 'seufz' ? 1 - smooth(4.6, 5.1, s) : 0;
+    const k = !off ? 0 : t.act === 'nachwink' ? smooth(0.12, 0.45, s) : t.act === 'seufz' ? 1 - smooth(4.6, 5.1, s) : t.act === 'grüßt' ? smooth(0.45, 0.75, s) * (1 - smooth(3.5, 3.9, s)) : 0;
     if (!k) return;
-    const sad = t.act === 'seufz' ? 1 - smooth(4.2, 4.7, s) : smooth(2.2, 3.8, s), f = t.build.head, m = lay(this.data, head);
-    // Mitte und Krempe des Huts, wie er gebaut ist
+    const sad = t.act === 'seufz' ? 1 - smooth(4.2, 4.7, s) : t.act === 'nachwink' ? smooth(2.2, 3.8, s) : 0, f = t.build.head, m = lay(this.data, head);
+    // Mitte und Krempe des Huts, wie er gebaut ist. Die Kuppel zeigt immer nach oben und etwas nach vorn: Beim Schwenken
+    // fasst er ihn vorn, danach hinten, dann hängt er vor der Hüfte.
     const mid = U.set(0, NECK + (1.1 - NECK) * f, -0.012), brim = 0.215 * f;
-    Q4.setFromRotationMatrix(m).slerp(Q5.setFromEuler(E.set(Math.PI / 2, 0, sad * Math.PI - Math.sin(s * WAVES) * 0.35 * (1 - sad), 'ZXY')), k);
+    Q4.setFromRotationMatrix(m).slerp(Q5.setFromEuler(E.set(lerp(0.8, 0.24, sad), -sad * Math.PI, -Math.sin(s * WAVES) * 0.35 * (1 - sad), 'ZXY')), k);
     V.set(0, 0, -brim).applyQuaternion(Q5).add(P.set(t.grip.l[0]!, t.grip.l[1]!, t.grip.l[2]!));
     P.copy(mid).applyMatrix4(m).lerp(V, k).sub(V.copy(mid).applyQuaternion(Q4));
     const e = W.compose(P, Q4, S.set(1, 1, 1)).elements;

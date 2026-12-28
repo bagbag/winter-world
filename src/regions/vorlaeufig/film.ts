@@ -34,7 +34,7 @@ export const shots: readonly Shot[] = [
   vorHaus('vorlaeufig-probewohnen', 17, 'probewohnen', 2.4, [-5, 4, -14], [-1.5, 3.2, -12], [0, 1.5, -1]),
   // Im Fingerhut geht es an der Schraubzwinge hinauf. Die Kamera fährt über das Zeichenfeld, dort darf der Stift nicht gerade malen.
   dolly('vorlaeufig-zwinge', 19, [328, 7, 224], [334, 13, 223], [VISE.x - 2, 4, VISE.z + 3], [VISE.x - 2, 10, VISE.z + 2], nurMit('vorlaeufig/rathaus:zwinge', 2, (w) => !malt(bild(w.day, w.hour))), { about: 'person:landvermesser-zirkel' }),
-  dolly('vorlaeufig-rad', 18, [289, 5, 158], [299, 10, 160], [RAD.x - 1, 8, RAD.z], [RAD.x, 11, RAD.z], (w) => (between(w, 9, 22) ? 1.6 : 0), { about: 'ort:klebebandrad' }),
+  dolly('vorlaeufig-rad', 18, [289, 5, 158], [299, 10, 160], [RAD.x - 1, 8, RAD.z], [RAD.x, 11, RAD.z], (w) => (between(w, 9, 22) ? 1.6 : 0.8), { about: 'ort:klebebandrad' }),
   // Der Zeichenstift bei der Arbeit, am Abend das leuchtende Bild
   dolly('vorlaeufig-stift', 19, [318, 22, 262], [340, 25, 260], [FELD.x - 4, 1, FELD.z], [FELD.x + 3, 1, FELD.z], (w) => (malt(bild(w.day, w.hour)) || between(w, 18, 24) ? 1.8 : 0), { about: 'ort:zeichenstift' }),
   // Einer wartet auf die Fähre, seit es den Steg gibt.

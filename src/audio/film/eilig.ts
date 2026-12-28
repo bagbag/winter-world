@@ -1,5 +1,6 @@
 import { zählung } from '../../regions/wollweiden/schafweide/zaehlen.ts';
-import { mausAmPult } from '../../sim/maus.ts';
+import { griff } from '../../sim/griffe.ts';
+import { mausAmKeks, mausAmPult } from '../../sim/maus.ts';
 import type { Parcel } from '../../sim/parcels.ts';
 import { zugImFenster } from '../../sim/stories/zug.ts';
 import { LEGS, legNo } from '../../sim/workshop.ts';
@@ -64,20 +65,36 @@ const rutsche = (weiter: boolean): Szene => ({
 });
 
 const mäh = (f: FilmTon, n: number): void => f.nah(['mäh', 0, 0.3 - n * 0.012, [1.12, 0.94, 1.22, 0.88, 1.05][n % 5]! * (1 - n * 0.012), 3800]);
-/** Ein Mäh je Perle. `weiter`: Was vor dem Schnitt gezählt wurde, klingt nicht noch einmal. */
-const zählt = (weiter: boolean): Szene => ({
+/** Zwirn schiebt Perlen über die Stange: klack. */
+const zählt: Szene = {
+  welt: umgebung(0.6),
+  weiter: (f, w) => f.stufen(zählung(w).perlen, (n) => f.nah(['holz', 0, 0.6, 1.9 + (n % 3) * 0.12, 3600])),
+};
+/** Ein Mäh je Hüpfer. Beim dritten hüpfen alle. */
+const hüpfen: Szene = {
   welt: umgebung(0.6),
   weiter: (f, w) => {
-    const { perlen } = zählung(w);
-    f.stufen(perlen, (n) => mäh(f, n), weiter ? perlen : undefined);
+    const nr = griff(w, 'ding:schafherde').tipps.at(-1)?.nr ?? 0;
+    f.stufen(nr, (n) => {
+      mäh(f, n);
+      if (n % 3 === 0) f.nah(['mäh', 0.2, 0.17, 1.3, 3800], ['mäh', 0.42, 0.18, 0.8, 3000], ['mäh', 0.62, 0.13, 1.18, 3800]);
+    });
   },
-});
+};
 const schnarcht = (f: FilmTon, n: number): void => f.seinLaut('schnarchen', n % 2 ? 0.45 : 0.52);
 
 /** Abstand zweier Räderschläge des kleinen Zugs in Sekunden */
 const RÄDCHEN = 0.14;
 /** Bis das Gleis im Schaufenster liegt und er losfährt, und eine Runde (view/houses/uhrenladen.ts), in Sekunden */
 const ANFAHRT = 1.25, RUNDE = 7.88;
+
+/** Er rattert, und jedes Mal, wenn er links hereinkommt, meldet er sich. */
+const kleinerZug = (f: FilmTon, w: World, laut: number): void => {
+  const takt = Math.floor(f.dauert / RÄDCHEN);
+  if (takt % 4 < 2) f.einmal(`rad${takt}`, () => f.nah(['schiene', 0, 0.19 * laut, 2.4, 5200]));
+  const runde = Math.floor((f.seitDem('zug', zugImFenster(w)) - ANFAHRT) / RUNDE) + 1;
+  if (runde > 0) f.einmalImKapitel(`tuut${runde}`, () => f.tuut());
+};
 
 const szenen: Folgenton['szenen'] = {
   /* 1 Der Schuh */
@@ -134,17 +151,18 @@ const szenen: Folgenton['szenen'] = {
 
   /* 4 Viel zu früh */
   '4.1': { welt: umgebung(0.5), weise: { fassung: 'zufrieden', warte: 0.3 } },
-  '4.2': zählt(false),
-  '4.2a': zählt(true),
+  '4.2': zählt,
+  '4.2a': hüpfen,
   '4.3': { welt: umgebung(0.3), zug: () => 0.9, einfahrt: true },
   '4.3a': {
-    // Zwei Schnarcher, dann ruft das Kind. Er holt keine Luft, und der Zug brummt leiser.
-    zug: (_, f) => (f.dauert > 3.5 && f.dauert < 7.5 ? 0.25 : 0.4),
+    // Zwei Schnarcher, dann ruft das Kind. Kurz hebt er den Kopf, „Hm?“, und schläft weiter. Er holt keine Luft, und der Zug brummt leiser.
+    zug: (_, f) => (f.dauert > 3.5 && f.dauert < 8.5 ? 0.25 : 0.4),
     weiter: (f, w) => {
-      if (w.people.eilig.pose !== 'schlaf') return;
-      const t = f.dauert;
+      const t = f.dauert, { pose } = w.people.eilig;
+      if (pose === 'sitz' && t > 3) f.einmal('hm', () => f.seinLaut('hm', 0.36));
+      if (pose !== 'schlaf') return;
       if (t < 3) f.stufen(t > 1.8 ? 2 : 1, (n) => schnarcht(f, n));
-      else if (t > 7.5) f.einmal('weiter', () => schnarcht(f, 1));
+      else if (f.war('hm')) f.einmal('weiter', () => schnarcht(f, 1));
     },
   },
   '4.4': {
@@ -155,7 +173,7 @@ const szenen: Folgenton['szenen'] = {
     },
   },
   '4.4a': zuSpät,
-  '4.5': { welt: umgebung(0.5), beginn: (f) => (f.laut('schnarchen', 0.26, { nach: 0.6, tempo: 0.86 }), f.nah(['mäh', 3.7, 0.2, 1.08, 3800])) },
+  '4.5': { welt: umgebung(0.5), beginn: (f) => (f.laut('schnarchen', 0.26, { nach: 0.6, tempo: 0.86 }), f.nah(['mäh', 2.2, 0.2, 1.08, 3800])) },
 
   /* 5 Pfoten */
   '5.1': { welt: umgebung(0.8), karussell: { laut: 0.62, an: marktHell } },
@@ -179,8 +197,11 @@ const szenen: Folgenton['szenen'] = {
   '5.5': stillesKarussell,
 
   /* 6 Der Zug wartet */
-  '6.1': { weise: { fassung: 'dunkel', laut: 0.75, warte: 2.2 } },
-  '6.2': { zug: () => 1, weise: { fassung: 'dunkel', laut: 0.35 } },
+  // Erst nur der Zug, der im Dunkeln brummt. Dann läuft Herr Eilig los.
+  '6.2': { zug: () => 1.7 },
+  '6.1': { weise: { fassung: 'dunkel', laut: 0.75, warte: 0.3 } },
+  '6.1a': { weise: { fassung: 'dunkel', laut: 0.55 } },
+  '6.1b': { zug: () => 0.45, weise: { fassung: 'dunkel', laut: 0.8 } },
   '6.3': {
     zug: () => 0.45, weise: { fassung: 'dunkel', laut: 0.8 },
     weiter: (f, w) => {
@@ -199,18 +220,37 @@ const szenen: Folgenton['szenen'] = {
     welt: umgebung(0.7), beginn: (f) => f.weise.zeichen(1.2),
     weiter: (f, w) => w.parcels.list.some((p) => p.state === 'haustür' && p.house === w.people.eilig.home?.id) && f.einmal('klingelt', () => f.nah(['türglocke', 0, 0.42])),
   },
-  '7.2': { welt: umgebung(0.3), beginn: (f) => f.weise.schliesse('satt') },
-  '7.4': { welt: umgebung(0.6), uhren: 'gleich', weiter: (f, w) => void f.seitDem('zug', zugImFenster(w)) },
-  '7.5': {
-    welt: umgebung(0.3),
+  // Noch hängt die Weise vor ihrem letzten Ton. Der kommt erst vor seinem Fenster.
+  '7.2': { welt: umgebung(0.3), weise: { fassung: 'zufrieden', laut: 0.55, warte: 0.2 } },
+  '7.4': {
+    welt: umgebung(0.6), uhren: 'gleich',
     weiter: (f, w) => {
-      f.stufen(Math.floor(f.dauert / RÄDCHEN) + 1, (n) => n % 4 < 2 && f.nah(['schiene', 0, 0.19, 2.4, 5200]));
-      // Jedes Mal, wenn er links hereinkommt, meldet er sich.
-      const runde = Math.floor((f.seitDem('zug', zugImFenster(w)) - ANFAHRT) / RUNDE) + 1;
-      if (runde > 0) f.einmal(`tuut${runde}`, () => f.tuut());
+      f.seitDem('zug', zugImFenster(w));
+      if (w.people.eilig.carry) f.einmal('päckchen', () => f.nah(['papier', 0, 0.36], ['papier', 0.5, 0.22, 1.2]));
     },
   },
-  '7.6a': { schnurren: 0.45, weiter: (f) => f.stufen(Math.floor(f.dauert / 2.3) + 1, () => f.laut('schnarchen', 0.09, { nach: 0.3, tempo: 1.7 })) },
+  // Sein eigener Zug! Alle spielen mit, bis zum Schlusston, und er klatscht.
+  '7.4a': {
+    welt: umgebung(0.2), beginn: (f) => (f.weise.schliesse('ganz'), (f.weise.lautstärke = 1)),
+    weiter: (f, w) => {
+      kleinerZug(f, w, 0.6);
+      if (w.people.eilig.pose === 'klatscht') {
+        const n = Math.floor(f.dauert / 0.42);
+        f.einmal(`klatsch${n}`, () => f.nah(['pflaster', 0, 0.17, 1.75 + (n % 2) * 0.12]));
+      }
+    },
+  },
+  '7.5': {
+    welt: umgebung(0.3), weiter: (f, w) => kleinerZug(f, w, 1),
+  },
+  '7.6a': {
+    schnurren: 0.45,
+    // Knusper, knusper, Pause. Geht ein Katzenauge auf, hält sie still.
+    weiter: (f, w) => {
+      const biss = Math.floor(f.dauert / 0.17);
+      if (mausAmKeks(w).lage === 'knabbert' && biss % 11 < 5) f.einmal(`biss${biss}`, () => f.nah(['knirsch', 0, 0.3, 2.5 + (biss % 3) * 0.2]));
+    },
+  },
   '7.6': { beginn: (f) => f.lied.spiele(0.8) },
 };
 const SCHRITTE = ['knirsch', 'pflaster'] as const, ZUG = ['horn', 'schiene', 'rollen', 'diesel'] as const;
@@ -218,10 +258,10 @@ const vorrat: Folgenton['vorrat'] = {
   '1': [...UHREN_KLÄNGE, ...instrumente('eilig'), ...SCHRITTE, ...ZUG],
   '2': [...instrumente('gemütlich'), ...instrumente('eiliger'), ...SCHRITTE, ...ZUG, 'papier', 'knarren', 'becher', 'wumms'],
   '3': [...ZEICHEN_KLÄNGE, 'papier', 'werkstatt', 'motor'],
-  '4': [...instrumente('zufrieden'), ...SCHRITTE, ...ZUG, 'mäh'],
+  '4': [...instrumente('zufrieden'), ...SCHRITTE, ...ZUG, 'mäh', 'holz'],
   '5': ['platte_volkslied', 'chor_ros', 'schnurren', 'holz', 'relais', 'wumms'],
   '6': ['platte_volkslied', 'relais', 'holz', 'wumms', ...instrumente('dunkel'), ...instrumente('ganz'), ...SCHRITTE, ...ZUG],
-  '7': [...ZEICHEN_KLÄNGE, ...instrumente('satt'), ...UHREN_KLÄNGE, ...LIED_KLÄNGE, ...SCHRITTE, 'türglocke', 'schnurren', 'schiene', 'horn'],
+  '7': [...ZEICHEN_KLÄNGE, ...instrumente('zufrieden'), ...instrumente('ganz'), ...UHREN_KLÄNGE, ...LIED_KLÄNGE, ...SCHRITTE, 'türglocke', 'schnurren', 'schiene', 'horn', 'papier'],
 };
 
 /** Die Nacht, in der der Zug wartete */

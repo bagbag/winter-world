@@ -23,13 +23,25 @@ export class Weather {
   cover = 0.45;
   /** true: Wetter wechselt von selbst */
   auto = true;
+  /** So viele Sekunden zieht von Hand gewähltes Wetter noch im Eiltempo auf */
+  private haste = 0;
   private left = 70;
   private rng = makeRng(31);
 
   constructor(w: World) {
     this.w = w;
   }
+  /** Von Hand gewählt: Wer tippt, soll in etwa fünf Sekunden Himmel und weiße Straßen sehen. */
+  choose(kind: WeatherKind): void {
+    this.set(kind, 1e9);
+    this.haste = 12;
+  }
+  /** Um so viel schneller als sonst bleibt gerade Schnee auf den Straßen liegen */
+  get settling(): number {
+    return this.haste > 0 ? 8 : 1;
+  }
   set(kind: WeatherKind, hold = 90): void {
+    this.haste = 0;
     if (kind !== this.kind) {
       const said: Partial<Record<WeatherKind, string>> = {
         schnee: 'Es schneit. Der Mützenstand am Markt hebt vorsichtshalber die Preise.',
@@ -53,7 +65,8 @@ export class Weather {
       const next: WeatherKind = morning && r < 0.4 ? 'nebel' : r < 0.45 ? 'klar' : r < 0.65 ? 'wolken' : r < 0.95 ? 'schnee' : 'sturm';
       this.set(next, this.rng.range(60, 130));
     }
-    const t = T[this.kind];
+    const t = T[this.kind], real = dt;
+    if (this.haste > 0) dt *= 2.5;
     this.snowfall = damp(this.snowfall, t.snowfall, 0.25, dt);
     if (t.snowfall === 0 && this.snowfall < 0.01) this.snowfall = 0;
     this.wind = damp(this.wind, t.wind, 0.2, dt);
@@ -61,5 +74,6 @@ export class Weather {
     this.mist = damp(this.mist, t.mist, 0.12, dt);
     const sun = this.w.daylight * (1 - this.cloud);
     this.cover = Math.min(1, Math.max(0.25, this.cover + (this.snowfall * 0.012 - sun * 0.0012) * dt));
+    this.haste = Math.max(0, this.haste - real);
   }
 }

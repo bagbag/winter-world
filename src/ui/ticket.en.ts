@@ -10,6 +10,7 @@ export default {
   'Zurück': 'Back',
   'Wer ist noch wach?': 'Who’s still up?',
   'Mehr': 'More',
+  '{0}: {1}': '{0}: {1}',
   'Eben noch': 'Just now',
   'Noch wach': 'Still awake',
   'Kennt': 'Knows',

@@ -46,7 +46,7 @@ function ort({ ab, an, dauer, ueber }: Strecke, von: Ort, nach: Ort, w: World, t
   return [h0 * a.x + h1 * va[0] + h2 * b.x + h3 * vb[0], h0 * a.y + h1 * va[1] + h2 * b.y + h3 * vb[1], h0 * a.z + h1 * va[2] + h2 * b.z + h3 * vb[2]];
 }
 /** Ein Halt. Die Strecke führt hierher, der erste hat keine. */
-export type Etappe = Pick<Halt, 'name' | 'ort' | 'bleibt'> & { readonly strecke?: Strecke };
+export type Etappe = Pick<Halt, 'name' | 'ort' | 'bleibt'> & { readonly strecke?: Strecke; /** Hier liegt er gelandet und ist weiter zu sehen. */ readonly liegt?: true };
 /** Der Flug eines Kapitels. `hut`: an welchem Halt er auf Herrn Eilig sitzt und wie schnell der dabei rennt */
 export type Flugplan = { readonly etappen: readonly Etappe[]; readonly hut?: { readonly halt: string; readonly tempo: (w: World) => number } };
 const alsHalt = ({ strecke: s, ...e }: Etappe): Halt => (s ? {
@@ -62,6 +62,8 @@ export function fliegt(w: World, p: Flugplan): void {
   plan(w).ist = p;
   w.regie.bewege(FLIEGER, p.etappen.map(alsHalt));
 }
+/** Er ist aufgefaltet, es gibt ihn nicht mehr. */
+export const aufgefaltet = (w: World): void => void (plan(w).ist = null);
 /** Sekunden seit dem Aufbruch zu diesem Halt, auch noch nach der Ankunft; vorher −1 */
 export function unterwegs(w: World, halt: string): number {
   const s = w.regie.stand(FLIEGER), p = plan(w).ist;
@@ -76,6 +78,7 @@ export function lage(w: World): Lage | null {
   const p = plan(w).ist, r = w.regie.lage(FLIEGER);
   if (!p || !r) return null;
   const E = p.etappen, i = E.findIndex((h) => h.name === r.station), s = E[i]!.strecke, sitzt = r.da && p.hut?.halt === r.station;
+  if (r.da && E[i]!.liegt) return { x: r.x, y: r.y, z: r.z, ry: r.ry, rx: 0, rz: 0, k: 1, hut: 0 };
   if (r.da && !sitzt) return null;
   const t = sitzt ? 0 : w.time - r.seit, nach = E[i]!.ort(w), von = i > 0 ? E[i - 1]!.ort(w) : nach;
   // Wie nah er am Hut ist: 1 im Sitzen, davor und danach weich
@@ -89,7 +92,7 @@ export function lage(w: World): Lage | null {
   };
   const k = kurs(t), k0 = kurs(t - 0.4), k1 = kurs(t + 0.4), d = Math.atan2(k1[0], k1[2]) - Math.atan2(k0[0], k0[2]), dreh = Math.atan2(Math.sin(d), Math.cos(d));
   // Papier wiegt sich in der Luft; am Start und auf dem Hut liegt es still.
-  const frei = smooth(0, 1.5, t) * (1 - nah);
+  const frei = smooth(0, 1.5, t) * (1 - nah) * (E[i]!.liegt ? 1 - smooth(D - 1.6, D - 0.3, t) : 1);
   return {
     x: r.x, y: r.y + Math.sin(t * 1.7) * 0.12 * frei, z: r.z, ry: Math.atan2(k[0], k[2]),
     rx: lerp(-Math.atan2(k[1], Math.max(1, Math.hypot(k[0], k[2]))) + Math.sin(t * 1.9 + 1) * 0.05 * frei, 0, hut),
@@ -101,6 +104,6 @@ export function lage(w: World): Lage | null {
 /** Wo die Folge hoch über dem Gelände spielt: Laternen leuchten sonst nur, was knapp über dem Boden steht. */
 export const buehne = perWorld('folge/buehne', () => ({ x: 0, z: 0, r: 0, y: 0 }));
 /** Requisiten der Folge. `blatt`: die Zeichnung auf dem Malbrett, seit wann daran gemalt wird. `sims`: der Fensterkasten, auf den sich Komma lehnt */
-export const requisiten = perWorld('folge/papierflieger', () => ({ blatt: null as number | null, sims: false }));
+export const requisiten = perWorld('folge/papierflieger', () => ({ blatt: null as number | null, sims: false, /** Abendlicht auf dem Papier */ warm: false, /** Quast hat ihn aufgefaltet. */ bild: false, /** Buch als Tritt am Geländer */ tritt: false }));
 /** Eine Lampe nur für den Film, `farbe` wie 0xffa040; null: keine. Ihr Licht fällt auf Boden und Figuren wie das jeder Laterne. */
 export const filmlicht = perWorld('folge/filmlicht', () => ({ ist: null as { readonly x: number; readonly z: number; readonly r: number; readonly farbe: number; readonly power: number } | null }));

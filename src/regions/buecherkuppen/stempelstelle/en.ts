@@ -1,13 +1,13 @@
 import type { Texte } from '../../../sprache/index.ts';
 
 export default {
-  'Hier wird alles gestempelt, was nicht rechtzeitig weggeht.': 'They stamp everything here that doesn’t get away in time.',
+  'Hier wird alles gestempelt, was nicht rechtzeitig weggeht.': 'Anything that doesn’t get away in time gets stamped here.',
   'gestern': 'yesterday',
   'HEUTE': 'TODAY',
   'morgen': 'tomorrow',
   'Geöffnet: demnächst\nEs wird bedient: Nr. 4\nSie haben: Nr. 3': 'Open: soon\nNow serving: No. 4\nYou have: No. 3',
-  'Stempelkissen.\nKein Ruhekissen!': 'Ink pad.\nNot for napping!',
-  'Antrag auf einen Antrag': 'Application for an application',
+  'Stempelkissen.\nKein Ruhekissen!': 'Ink pad.\nNot a launch pad!',
+  'Antrag auf einen Antrag': 'Form to get a form',
   'BITTE WARTEN': 'PLEASE WAIT',
   'GESEHEN': 'SEEN',
   'ERLEDIGT': 'DONE',

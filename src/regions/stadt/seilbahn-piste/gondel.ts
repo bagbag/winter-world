@@ -71,7 +71,7 @@ export class Fahrgaeste {
     riders.forEach((r, k) => {
       const f = this.by.get(r.id);
       if (!f) return;
-      const s = k && !gast ? 1 : -1, quer = gast ? (k ? 0.24 : -0.24) : 0;
+      const s = k && !gast ? 1 : -1, quer = gast ? (k ? -0.24 : 0.24) : 0;
       f.x = p.x + Math.sin(ry) * SITZ * s + Math.cos(ry) * quer;
       f.y = p.y + BODEN;
       f.z = p.z + Math.cos(ry) * SITZ * s - Math.sin(ry) * quer;

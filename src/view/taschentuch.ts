@@ -118,8 +118,8 @@ export class Taschentuch {
     tuch.visible = !!l && (!l.da || l.haltung === 'segel' || l.haltung === 'nase');
     leinen.visible = !!l?.da && l.haltung === 'segel';
     if (!l || !tuch.visible) return;
-    // Vor ihrem Gesicht ist es dunkler als auf dem Meer. Dort soll es trotzdem weiß sein.
-    tuch.material.emissiveIntensity = l.haltung === 'nase' ? 0.18 : l.haltung === 'zur Nase' ? 0.04 + 0.14 * l.u : 0.04;
+    // Vor ihrem Gesicht ist es dunkler als auf dem Meer. Dort und auf dem Flug dahin soll es trotzdem weiß sein.
+    tuch.material.emissiveIntensity = l.haltung === 'nase' ? 0.18 : l.haltung === 'zur Nase' ? 0.04 + 0.16 * smooth(0, 0.2, l.u) : 0.04;
     if (l.da && l.haltung === 'nase') {
       if (!k) throw new Error('Ohne Katze keine Nase für das Tuch');
       if (tuch.parent !== this.cat.nase) this.cat.nase.add(tuch);

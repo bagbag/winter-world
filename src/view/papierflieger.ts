@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.ts';
-import { FENSTER } from '../folge/flieger.ts';
+import { AUSGUCK, FENSTER, TRITT } from '../folge/flieger.ts';
 import { buehne, filmlicht, lage, requisiten } from '../folge/flug.ts';
 import { flieger } from '../regions/buecherkuppen/bibliothek/flieger.ts';
 import { C, buch } from '../regions/buecherkuppen/bibliothek/kit.ts';
@@ -21,6 +21,8 @@ const { fliegerrampe: R } = STAND, BRETT = 1.3, BRETTFUSS = 0.98;
 const TISCH = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z).multiply(new THREE.Matrix4().makeTranslation(-2.7, BRETT, -1.53));
 /** Kommas Fenster liegt an der Rückwand, zur Rampe hin. */
 const SIMS = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(FENSTER.x, FENSTER.y, FENSTER.z);
+/** Falz steht auf einem Buch, sonst verdeckt das Seil das Gesicht. */
+const STUFE = new THREE.Matrix4().makeRotationY(R.ry).setPosition(R.x, R.y, R.z).multiply(new THREE.Matrix4().makeTranslation(AUSGUCK[0], 0.3, AUSGUCK[1])).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
 /** Je Finger: Beginn und Dauer des Strichs in Sekunden, dazwischen setzt Falz ab und schaut */
 const ZUG: readonly (readonly [von: number, sek: number])[] = [[0.9, 0.8], [2.6, 0.9], [4.6, 1.3]];
 
@@ -28,6 +30,10 @@ const ZUG: readonly (readonly [von: number, sek: number])[] = [[0.9, 0.8], [2.6,
 export class Papierflieger {
   private props = new Props({
     brief: (g) => flieger(g, 'brief', 1, 0xfff0cf, 0xd2483c, { glow: 0.2, snow: 0 }),
+    warm: (g) => flieger(g, 'brief', 1, 0xdfb57c, 0xc8452a, { glow: 0.2, snow: 0 }),
+    bild: kinderzeichnung,
+    bogen: (g) => void g.box(0.42, 0.46, 0.012, -0.05, -0.17, 0.52, 0x2f5b8d, { snow: 0 }).box(0.36, 0.012, 0.014, -0.05, 0.17, 0.52, 0xdfe6ee, { snow: 0 }),
+    tritt: (g) => buch(g, 1.15, TRITT, 0.46, 0, 0, 0, C.deckel, { snow: 0.1 }),
     brett: (g) => {
       g.box(BLATT.w + 0.2, 0.03, BLATT.h + 0.16, 0, -0.036, 0, C.holzHell, { snow: 0, stuff: 'holz' });
       for (const s of [-1, 1]) buch(g, 0.3, BRETT - BRETTFUSS - 0.036, BLATT.h * 0.9, s * 0.52, BRETTFUSS - BRETT, 0, s < 0 ? C.deckel : C.heft, { snow: 0 });
@@ -45,7 +51,7 @@ export class Papierflieger {
       g.box(0.13, 0.17, 0.13, -0.4, 0.045, t - 0.05, 0xffbf73, { glow: 2.4, snow: 0 }).box(0.16, 0.022, 0.16, -0.4, 0.03, t - 0.05, C.eisen, { snow: 0 }).cone(0.12, 0.09, -0.4, 0.215, t - 0.05, C.eisen, { snow: 0, ry: Math.PI / 4 }, 4);
       for (const [x, y] of [[-0.3, -0.3], [0, -0.33], [0.3, -0.3]] as const) for (let i = 0; i < 3; i++) g.box(0.2, 0.026, 0.012, x, y, t + 0.004, C.seite, { snow: 0, rz: (i * Math.PI) / 3 });
     },
-  }, 8, 0, 0);
+  }, 10, 0, 0);
   readonly mesh = this.props.mesh;
   readonly lamps: readonly Lamp[] = [{ x: 0, z: 0, r: 1, color: new THREE.Color(), q: -1, power: 0 }];
   update(w: World, figuren: FolkView): void {
@@ -65,11 +71,24 @@ export class Papierflieger {
         Q.slerp(Q2, f.hut);
         S.lerp(S2, f.hut);
       }
-      this.props.put('brief', M.compose(P, Q, S));
+      this.props.put(q.warm ? 'warm' : 'brief', M.compose(P, Q, S));
     }
     if (q.blatt !== null) this.malt(w.time - q.blatt);
     if (q.sims) this.props.put('sims', SIMS);
+    if (q.tritt) this.props.put('tritt', STUFE);
+    if (q.bild) this.blatt(w, figuren);
+    const falz = w.people.list.find((p) => p.pose === 'blinkt');
+    if (falz && figuren.hände(falz, true, M)) this.props.put('bogen', M);
     this.props.end();
+  }
+  /** Quast hält es sich vors Gesicht oder an die Jacke; die Zeichnung zeigt zu ihm. */
+  private blatt(w: World, figuren: FolkView): void {
+    const p = w.people.list.find((q) => q.pose === 'blatt' || q.pose === 'drückt');
+    if (!p || !figuren.hände(p, false, M)) return;
+    // Je näher die Hände an der Jacke sind, desto steiler steht es.
+    const fern = clamp((P.setFromMatrixPosition(M).distanceTo(P2.set(p.x, P.y, p.z)) / p.size - 0.24) / 0.12);
+    M.multiply(N.makeTranslation(0, 0.09 * fern, 0.02 - 0.1 * (1 - fern))).multiply(N.makeRotationX(-Math.PI / 2 + 0.7 * fern)).multiply(N.makeRotationY(Math.PI)).multiply(N.makeScale(0.5, 1, 0.5));
+    this.props.put('bild', M);
   }
   /** Die letzten Finger entstehen Strich für Strich, der Stift führt sie. */
   private malt(t: number): void {

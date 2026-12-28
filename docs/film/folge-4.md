@@ -126,14 +126,14 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.3 Das Bild** · 9 s
 - **Bild:** Quast faltet auf und hält das Bild ins Licht. Zwei, die sich an der Hand halten. Er schaut es sehr lange an und drückt es dann an seine Jacke.
 - **Freude:** Still sein und mitfühlen.
-- **Kamera:** Über das Blatt hinweg auf sein Gesicht. **Ton:** Die Melodie, zum ersten Mal ganz.
+- **Kamera:** 3.3 über seine Schulter aufs Blatt, dann ein Schnitt (3.3a) über das Blatt hinweg auf sein Gesicht. **Ton:** Die Melodie, zum ersten Mal ganz.
 - **Auslöser:** Quast hält das Blatt. **Ersatz:** Quast hält den Flieger.
 - **Ohne Text.** Das Bild erzählt es allein.
 
 **3.4 Falsch herum** · 8 s
-- **Bild:** Hinter der Kerze steht als Spiegel ein riesiger Teelöffel. Quast dreht daran, und das Licht trifft ihn mitten ins Gesicht. Er hält es für ein Schiff und zieht höflich die Mütze.
+- **Bild:** Hinter der Kerze steht als Spiegel ein riesiger Teelöffel. Der dreht sich quietschend herum, und das Licht trifft Quast mitten ins Gesicht. Er hält es für ein Schiff und zieht höflich die Mütze.
 - **Freude:** Er grüßt sich selbst!
-- **Kamera:** Von vorn, nah auf Quast, der Löffel hinter ihm. Es wird hell auf seinem Gesicht, nicht im ganzen Bild. **Ton:** Quietsch, dann ein feierlicher Pfeifton.
+- **Kamera:** 3.4 hinter Quast, der Löffel kommt herum und leuchtet uns entgegen. Schnitt (3.4a) nah auf Quast, wie er die Mütze zieht; hier steht der Text. Es wird hell bei ihm, nicht im ganzen Bild. **Ton:** Quietsch, dann ein feierlicher Pfeifton.
 - **Auslöser:** Station „falsch herum“. **Ersatz:** Auslassen.
 - **DE:** Hoppla! Falsch herum, Quast!
 - **EN:** Oops! Wrong way round, Tassel!
@@ -163,14 +163,14 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.2 Da!** · 9 s
 - **Bild:** Durchs Fernrohr: der kleine rot-weiße Turm, ganz nah. Er blinkt dreimal.
 - **Freude:** Zuerst entdecken.
-- **Kamera:** Enger Blickwinkel von etwa 5 Grad, völlig ruhig. **Ton:** Drei Töne abwärts, die Antwort.
+- **Kamera:** Enger Blickwinkel von etwa 5 Grad, völlig ruhig. Dann ein Schnitt (4.2a) so nah, dass man Quast winken sieht. **Ton:** Drei Töne abwärts, die Antwort.
 - **Auslöser:** Davor Blende. Der Turm blinkt. **Ersatz:** Ohne Fernrohrblick der Turm aus der Nähe.
 - **Achtung:** Er blinkt, weil der gedrehte Löffel die Flamme verdeckt.
 - **DE:** Da ist ein Licht! Blink, blink, blink.
 - **EN:** There’s a light! Blink, blink, blink.
 
 **4.3 Zurück** · 8 s
-- **Bild:** Falz hält die Mütze vor die Lampe und nimmt sie weg, dreimal, und hüpft dabei.
+- **Bild:** Falz hält einen Bogen Papier vor die Lampe und nimmt ihn weg, dreimal, und hüpft dabei.
 - **Freude:** Mitblinken.
 - **Kamera:** Wie 4.1, etwas weiter. **Ton:** Drei Töne aufwärts, jetzt fröhlich.
 - **Auslöser:** Schnitt. Falz blinkt. **Ersatz:** Keiner nötig. Stört der Schnitt, bekommt die Einstellung fest eine Blende.

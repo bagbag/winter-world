@@ -24,8 +24,8 @@ export const network: Network = {
     { a: 'gärten', b: 'harzmeer/hafen:treppe', mid: [[-12.75, 66], [-12.75, 74.6], [-8.6, 74.7]] },
     { a: 'harzmeer/hafen:ende', b: 'harzmeer/kante:anfang', mid: [[19.5, 78.2]] },
     { a: 'harzmeer/hafen:fuss', b: 'harzmeer/kante:west', mid: [[-19.4, 77.35]] },
-    // Außen um die Wendeschleife der Stadt herum
-    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-77.5, -6.8], [-80.5, -12.6], [-85, -15.6], [-92.8, -15], [-98, -9.5], [-98.5, -2.1], [-108, -2.1], [-114.9, -2.1]] },
+    // Außen um die Wendeschleife der Stadt herum, mit Abstand zu den Wagen, die dort parken (`PARKING` in sim/traffic.ts)
+    { a: 'waldrand', b: 'streichholzwald/kragenknopf:bahnsteig', mid: [[-77.5, -6.8], [-80.5, -12.6], [-85, -15.6], [-88.6, -15.6], [-92.8, -15.2], [-96.6, -12.8], [-98, -9.5], [-98.5, -2.1], [-108, -2.1], [-114.9, -2.1]] },
     // Innerhalb einer Region, aber über den Ring
     // neben der Straße „wald“, quert auf deren Bohlen
     { a: 'streichholzwald:waldstraße', b: 'streichholzwald:schulweg', mid: [[-217.2, 15.8], [-208.4, 13.8], [-199.5, 11.6], [-190.7, 9.1], [-182.2, 6.7], [-173.7, 4.9], [-165.1, 4.6]] },

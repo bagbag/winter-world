@@ -77,6 +77,8 @@ export class CameraRig {
   private still = 9;
   private turned = 1e9;
   private own = false;
+  /** So lange darf die freie Kamera noch aus einem Körper heraussteigen, in den jemand sie gefahren hat */
+  private out = 0;
   private seen: Point = { x: 0, y: 0, z: 0 };
   private speed: Point = { x: 0, y: 0, z: 0 };
   private blocked = 0;
@@ -529,7 +531,16 @@ export class CameraRig {
   private dodge(dt: number, calm: boolean): void {
     if (this.flight) return;
     const g = this.goal, s = this.subject, close = g.dist < this.distFor(64);
-    const may = !calm && close && !this.dragging && (s ? this.turned > RESPECT : !this.own && this.still > 0.45);
+    // Frei gehört der Blick dem Nutzer: Nach dem Loslassen wird einmal geprüft, ob die Kamera in etwas steckt. Vorbeifahrende bewegen sie nie.
+    if (s || this.still <= 0.45) this.out = 0;
+    else if (!this.own && !this.dragging) {
+      const { x, y, z } = this.cam.position;
+      this.prepare(0);
+      this.own = true;
+      if (close && this.set.sight.crowded(x, y, z, 0.45, 1)) this.out = 2.5;
+    }
+    const may = !calm && close && !this.dragging && (s ? this.turned > RESPECT : this.out > 0);
+    this.out -= dt;
     const aim = s ? this.aimAt(s, g) : (_: number, o: Aim) => void Object.assign(o, g);
     // Wer weit wegzoomt, hat freie Sicht; das Ausweichen klingt dann aus.
     this.evade.update(dt, aim, this.frame(g.dist), this.limits(g), this.prepare, may);

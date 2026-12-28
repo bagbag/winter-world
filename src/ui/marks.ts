@@ -1,10 +1,12 @@
-import type { Happening, Ref, Target } from '../contract.ts';
+import type { Happening, Mode, Ref, Target } from '../contract.ts';
 import { t } from '../sprache/index.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { tuck, type Box } from './layout.ts';
 import { face, type Notice, type Ui } from './shell.ts';
 
+/** Hier hängen keine Schilder. Vom Platz aus schwebten die ferner Häuser vor Kirchenfenstern und Zugwänden. */
+const BLANK: readonly Mode['kind'][] = ['film', 'foto', 'mitfahren'];
 /** Prägeband an Ort und Stelle: Gegenden vom Tisch aus, Ortsnamen bei stehender Kamera. */
 export class Labels {
   readonly el = h('div', { class: 'schilder' });
@@ -18,7 +20,7 @@ export class Labels {
   }
   private build(): void {
     const { view, world } = this.ui, a = world.atlas;
-    const all = view.mode().kind === 'film' || view.mode().kind === 'foto' ? [] : this.stage === 'tisch' ? a.regions : this.stage === 'region' ? a.places.filter((p) => p.rank === 1) : [];
+    const all = BLANK.includes(view.mode().kind) ? [] : this.stage === 'tisch' ? a.regions : this.stage === 'region' ? a.places.filter((p) => p.rank === 1) : [];
     this.tapes = all.map((p) => ({ ref: p.id, w: t(p.name).length * 9 + 52, x: 0, y: 0, on: false, e: h('button', { type: 'button', class: 'band ort', tabindex: '-1', onclick: () => view.activate(p.id) }, drawing(sign(p.sign)), h('span', {}, p.name)) }));
     this.el.replaceChildren(...this.tapes.map((t) => t.e));
   }
@@ -46,7 +48,7 @@ export class Labels {
   frame(now: number, edge: Box, taken: readonly Box[]): void {
     const dt = now - this.last;
     this.last = now;
-    const { view } = this.ui, m = view.mode().kind, made = `${view.stage()}${m === 'film' || m === 'foto' ? 'x' : ''}`;
+    const { view } = this.ui, m = view.mode().kind, made = `${view.stage()}${BLANK.includes(m) ? 'x' : ''}`;
     if (made !== this.made) {
       this.made = made;
       this.stage = view.stage();
@@ -135,6 +137,8 @@ export class Slips {
   /** Unterschrift, die auf das Ende eines Zettels wartet. */
   private due = false;
   private stays = false;
+  /** Der Zeiger kam nach dem Erscheinen dorthin. Wer nur zufällig dort liegt, hält den Zettel nicht fest. */
+  private held = false;
   constructor(ui: Ui) {
     this.ui = ui;
     this.go = h('button', { type: 'button', class: 'druck haupt', onclick: () => {
@@ -144,6 +148,8 @@ export class Slips {
     this.slip = h('div', { class: 'zettel', hidden: true }, this.title, h('div', {}, this.pic, this.words, this.go));
     this.caption = h('button', { type: 'button', class: 'band unterschrift', hidden: true, onclick: () => this.about && ui.view.activate(this.about) }, h('span', {}));
     this.el = h('div', { class: 'zettelplatz' }, this.caption, this.slip);
+    this.el.addEventListener('pointermove', () => { this.held = true; });
+    this.el.addEventListener('pointerleave', () => { this.held = false; });
   }
   get busy(): boolean {
     return !this.slip.hidden;
@@ -159,7 +165,7 @@ export class Slips {
     this.stays = !!n.stays;
     this.go.hidden = !n.go;
     this.slip.classList.toggle('nurband', !n.text && !n.icon && !n.go);
-    this.slip.hidden = false;
+    this.slip.hidden = this.held = false;
     this.caption.hidden = true;
     // Lesezeit nach Länge, wenn nichts anderes verlangt ist
     this.slipEnd = performance.now() + (n.sec ?? 3 + n.text.length * 0.06) * 1000;
@@ -183,11 +189,11 @@ export class Slips {
     this.clearCaption();
   }
   tick(now: number): void {
-    const hold = this.el.contains(document.activeElement) || this.el.matches(':hover');
+    const hold = this.el.contains(document.activeElement) || (this.held && this.el.matches(':hover'));
     if (!hold && now > this.slipEnd) this.slip.hidden = true;
     if (!hold && now > this.capEnd) this.caption.hidden = true;
     if (this.due && this.slip.hidden) {
-      this.due = this.caption.hidden = false;
+      this.due = this.caption.hidden = this.held = false;
       this.capEnd = now + 4000;
     }
   }

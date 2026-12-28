@@ -5,6 +5,7 @@ import '@fontsource/old-standard-tt/latin-400-italic.css';
 import '@fontsource/old-standard-tt/latin-700.css';
 import '@fontsource/unifrakturcook/latin-700.css';
 import './grund.css';
+import { Quaternion, Vector3 } from 'three';
 import { Sound } from './audio.ts';
 import type { PlaceId, Prefs, Store } from './contract.ts';
 import { damp } from './core/math.ts';
@@ -27,6 +28,7 @@ import { plantTrees } from './view/nature.ts';
 import { places } from './view/cabin/places.ts';
 import { plätze } from './view/mittendrin/index.ts';
 import { Stage } from './view/stage.ts';
+import { Stufe } from './view/stufe.ts';
 import { Vorlauf } from './vorlauf.ts';
 
 const WORLD = 'tischrand.welt';
@@ -65,8 +67,8 @@ async function main(): Promise<void> {
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
-  const eng = new Engine(canvas), auto: Quality = coarse ? 'mittel' : 'hoch';
-  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto : quality;
+  const eng = new Engine(canvas), auto = new Stufe(coarse ? 'mittel' : 'hoch');
+  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : quality;
   eng.setQuality(level);
   const stage = new Stage(eng, own), sound = new Sound(shown);
   announce(sound, own);
@@ -101,7 +103,7 @@ async function main(): Promise<void> {
     // Nur eine neue Wahl zählt, sonst nähme jede andere Einstellung die automatisch gesenkte Stufe zurück.
     if (p.quality === quality) return;
     quality = p.quality;
-    const want = quality === 'auto' ? auto : quality;
+    const want = quality === 'auto' ? auto.reset() : quality;
     if (want !== level) eng.setQuality((level = want));
   };
   const language = async (l: Prefs['sprache']): Promise<boolean> => {
@@ -128,7 +130,8 @@ async function main(): Promise<void> {
   });
 
   /* ---------------------------------------------------------------- Bild */
-  let last = performance.now(), frames = 0, slow = 0, aperture = 0;
+  let last = performance.now(), aperture = 0, rest = 0;
+  const stood = new Vector3(), turned = new Quaternion();
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.1, raw), world = view.frozen ? 0 : dt;
@@ -160,15 +163,12 @@ async function main(): Promise<void> {
     ui.frame();
     ui.veil(f.veil);
 
-    // Automatische Detailstufe: nur nach unten, nach anhaltend zähen Bildern
-    if (quality === 'auto' && document.visibilityState === 'visible' && raw < 0.5) {
-      frames++;
-      if (raw > 1 / 38) slow++;
-      if (frames >= 150) {
-        if (slow > 75 && level !== 'niedrig') eng.setQuality((level = level === 'hoch' ? 'mittel' : 'niedrig'));
-        frames = slow = 0;
-      }
-    }
+    // Der Wechsel der Detailstufe kostet ein langes Bild. Hinauf geht es deshalb nur im Schnitt oder wenn die Kamera ruht.
+    const c = eng.camera;
+    rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
+    stood.copy(c.position);
+    turned.copy(c.quaternion);
+    if (quality === 'auto' && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setQuality((level = auto.level));
   };
   requestAnimationFrame(loop);
   if (import.meta.env.DEV) {

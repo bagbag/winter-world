@@ -311,8 +311,12 @@ export class Workshop {
     ROOMS.forEach((r, i) => {
       let k = { schlaf: lerp(napping ? 0.6 : 1, 0.13, n), kessel: lerp(1, 0.62, n), getriebe: lerp(1, 0.22, n), kakao: lerp(1, 0.38, n) }[r.id] ?? lerp(1, 0.09, n);
       // Wo gespielt wird, glimmt es
-      if (r.id === 'test' && w.workshop.spiel.wach) k = Math.max(k, 0.48);
-      if (watch && watch.floor === r.floor && watch.x > r.x0 && watch.x < r.x1) k = w.workshop.laterne !== null ? lerp(0.08, 0.75, w.workshop.laterne) : watch.pose === 'pst' ? 0.24 : Math.max(k, r.id === 'schlaf' ? 0.22 : 0.5);
+      if (r.id === 'test' && (w.workshop.spiel.wach || w.workshop.spiel.station === 'allein')) k = Math.max(k, w.workshop.laterne === null ? 0.48 : 0.36);
+      const { laterne } = w.workshop;
+      // Im Film fällt ihr Schein schon herein, bevor sie da ist: Daran sieht man, warum alle erstarren.
+      if (laterne !== null) {
+        if (watch && watch.floor === r.floor) k = lerp(k, lerp(0.14, 0.85, laterne), 1 - smooth(0, 6, Math.max(r.x0 - watch.x, watch.x - r.x1, 0)));
+      } else if (watch && watch.floor === r.floor && watch.x > r.x0 && watch.x < r.x1) k = watch.pose === 'pst' ? 0.24 : Math.max(k, r.id === 'schlaf' ? 0.22 : 0.5);
       roomLevel.value[i] = damp(roomLevel.value[i]!, k, 1.4, dt);
     });
     roomOwn(w.time);
@@ -396,6 +400,10 @@ export class Workshop {
     O.put('zettel', I);
     farbton(hue, p.hue, 0.72, 0.5);
     O.put(`${p.kind}:form`, T.multiplyMatrices(I, mat(A, 0, 0.12, 0.014, 0, 0, 0, 0.62, 0.62, 0.05)), p.kind === 'teddy' ? undefined : hue);
+    // Erst Gesicht, Räder und Schornstein machen aus den Klötzen etwas, das man erkennt.
+    T.multiplyMatrices(I, mat(A, 0, 0.12, 0.018, 0, 0, 0, 0.62, 0.62, 0.05));
+    O.put(`${p.kind}:zier`, T);
+    if (p.kind === 'bahn') O.put('bahn:räder', T);
   }
 
   /* ------------------------------------------------------------- Fabrikhalle */
@@ -452,6 +460,7 @@ export class Workshop {
       this.inner.put(`${kind}:form`, B, kind === 'teddy' ? undefined : tint.setHSL(farbe, 0.62, 0.52));
       this.inner.put(`${kind}:zier`, B);
       if (kind === 'bahn') this.inner.put('bahn:räder', B);
+      if (p.zu > 0.97) this.inner.put('teddy:wimpern', B);
       if (p.zu > 0.02) this.inner.put('teddy:lider', p.zu < 1 ? B.multiply(LID.makeScale(1, p.zu, 1).setPosition(0, 0.684 * (1 - p.zu), 0)) : B);
       if (p.z > 67) this.blob(p.x, p.y < FLOOR[1] - 0.2 ? FLOOR[0] : FLOOR[1], p.z, 0.32);
     });

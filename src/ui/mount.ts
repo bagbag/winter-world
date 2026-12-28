@@ -13,11 +13,12 @@ import { MapPanel } from './map.ts';
 import { Beacon, InSight, Labels, Slips } from './marks.ts';
 import { Memory } from './memory.ts';
 import { PhotoBar } from './photo.ts';
-import { isPerson, meet, type Panel, type PanelName, type Ui } from './shell.ts';
+import { PlayPanel } from './spiel.ts';
+import { clockText, isPerson, meet, takeSeat, type Panel, type PanelName, type Ui } from './shell.ts';
 import { languages, Strip } from './strip.ts';
 import { Ticket } from './ticket.ts';
 
-const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'] } as const;
+const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'], spiel: ['Was willst du machen?', 'spielen'] } as const;
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Messing darf man anfassen.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
@@ -87,6 +88,13 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if ((m.kind === 'begleiten' || m.kind === 'mitfahren') && isPerson(r)) view.order({ kind: 'begleiten', who: r });
       else view.order({ kind: 'reisen', to: r });
     },
+    play: (s) => {
+      open(null);
+      const hour = s.later && 'hour' in s.later ? s.later.hour : null, { later } = takeSeat(world, view, s), why = later && 'why' in later ? later.why : null;
+      if (why) slips.say({ icon: 'warten', text: why, stays: true });
+      else if (hour !== null) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });
+      else if (s.tip) slips.say({ icon: 'tippen', text: s.tip, sec: 9, stays: true });
+    },
     reveal: () => {
       view.revealThings(4);
       if (innerWidth < 900) open(null);
@@ -102,7 +110,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /* ------------------------------------------------------------ Aufbau */
   const strip = new Strip(ui), ticket = new Ticket(ui), slips = new Slips(ui), sight = new InSight(ui), labels = new Labels(ui), beacon = new Beacon(ui), photo = new PhotoBar(ui), folge = new Folge(ui, rest?.folge, stop.signal);
   const panels: Partial<Record<PanelName, Panel>> = {};
-  const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui, rest?.tab), pult: () => new DeskPanel(ui) };
+  const make = { uhr: () => new ClockPanel(ui), karte: () => new MapPanel(ui), heft: () => new BookPanel(ui, rest?.tab), pult: () => new DeskPanel(ui), spiel: () => new PlayPanel(ui) };
   const inner = h('div', { class: 'inhalt' }), head = h('header', {});
   const plate = h('section', { class: 'fläche', hidden: true }, head, h('button', { type: 'button', class: 'zu', 'aria-label': 'Schließen', onclick: () => open(null) }, drawing(icon('zu'))), inner);
   const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
@@ -245,7 +253,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       else if (e.kind === 'gesehen') found(e.ref);
       else if (e.kind === 'art') {
         if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, (acted = performance.now()) + 8000);
-        if ((e.mode.kind === 'foto' || e.mode.kind === 'folge') && panel) open(null);
+        if ((e.mode.kind === 'foto' || e.mode.kind === 'folge' || e.mode.kind === 'mitfahren') && panel) open(null);
         followed = performance.now();
         slips.clearCaption();
         if (e.mode.kind !== 'film') wake();
@@ -418,7 +426,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     }
     const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
-    if (now > hintAt && now - acted > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
+    if (now > hintAt && now - acted > 8000 && m.kind !== 'film' && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall) {
       const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
       hintAt = hint ? now + 20_000 : Infinity;
       if (hint) {

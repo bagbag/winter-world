@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { pose } from '../src/core/path.ts';
 import { network } from '../src/regions/network.ts';
 import { World } from '../src/sim/world.ts';
-import { BUS_DWELL, busStops, landPaths, type Vehicle } from '../src/sim/traffic.ts';
-import { heightAt, lanes, railLake, railFront, railTown } from '../src/world/layout.ts';
+import { BUS_DWELL, PARKING, busStops, landPaths, type Vehicle } from '../src/sim/traffic.ts';
+import { heightAt, lanes, railLake, railFront, railTown, roadsAcross } from '../src/world/layout.ts';
+import { wayDist } from '../src/world/walkway.ts';
 import { landRoads, ring } from '../src/world/table/index.ts';
 
 const DT = 1 / 20;
@@ -87,6 +88,23 @@ test('Spuren liegen auf der Fahrbahn, Haltestellen abseits von Gleis und Kreuzun
     if (s.name !== 'Markt') for (const p of [ring, railLake, railFront, railTown]) assert.ok(p.nearest(...s.wait).d > 3, `${s.name}: Wartende stehen am Gleis`);
   }
   assert.ok(BUS_DWELL > 5);
+});
+
+test('Auf der Fahrbahn wölbt sich kein Buckel, auch nicht an Einmündung und Stadtrand', () => {
+  // Offen (docs/offen.md): An der Gabelung in den Wollweiden laufen Wendeschleife und Spinnweg nebeneinander auf verschiedener Höhe.
+  for (const [i, p] of roadsAcross.entries()) if (!landRoads[i]!.pencil && landRoads[i]!.id !== 'spinnweg') for (let s = 0; s < p.len; s += 0.5) for (const side of [-1.6, -0.8, 0, 0.8, 1.6]) {
+    p.at(s, o, side);
+    const y = p.at(s, pose()).y, up = heightAt(o.x, o.z) - y;
+    assert.ok(up < 0.25, `${landRoads[i]!.id}: ${up.toFixed(2)} zu hoch bei ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
+  }
+});
+
+test('Wer am geparkten Wagen vorbeigeht, streift ihn nicht', () => {
+  // Halbe Wagenbreite und eine halbe Schulter
+  for (const b of PARKING) for (let back = 0; back <= 3; back += 0.5) {
+    b.lane.path.at(b.s - back, o, b.lat);
+    assert.ok(wayDist(o.x, o.z) > 1, `Fußweg nur ${wayDist(o.x, o.z).toFixed(2)} neben dem Wagen bei ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
+  }
 });
 
 test('Winterdienst „Lawine“ räumt nach dem Schnee die Landstraßen, die anderen bleiben hinter ihm', () => {

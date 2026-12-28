@@ -3,8 +3,8 @@
  * Sie spielt jede Antwortart, jeden Aufenthalt und jede Betriebsart des Vertrags einmal durch.
  */
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Framing, Glimpse, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
-  FilmEpisode, FolgeState, Ref, Region, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
+  Answer, Ask, Atlas, BoardEntry, Clock, DoorView, Framing, Glimpse, Happening, Hit, Insets, Look, Mode, OnScreen, Order, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop,
+  FilmEpisode, FolgeState, Ref, Region, Seat, Sign, SoundPort, StoryView, Target, Thing, ThingId, TrainDot, VehicleId, VehicleView, ViewEvent, ViewPort, Volume, WeatherName, WorldEvent, WorldPort, XZ, ZoomStage,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 
@@ -560,8 +560,21 @@ export class FakeView implements ViewPort {
       setTimeout(() => e.remove(), sec * 1000);
     }
   }
-  seat(ref: Ref): { readonly verb: string; readonly order: Order } | null {
-    return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null } } : null;
+  seat(ref: Ref): Seat | null {
+    const h = this.w.clock().hour;
+    return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null }, ...((h < 8.8 || h > 20) && { later: { hour: 9 } }) } : null;
+  }
+  board(): readonly BoardEntry[] {
+    const h = this.w.clock().hour, on: PlaceId = 'ort:kirche';
+    const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'platz', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });
+    const tun = (picture: BoardEntry['picture'], verb: string, tip: string): BoardEntry => ({ picture, name: verb, verb, group: 'tun', order: { kind: 'reisen', to: on }, tip });
+    return [
+      platz('zug', 'Zug', 'Mit einsteigen'), platz('ballon', 'Ballon', 'Mitfliegen', 8.1, 16.8), platz('kirche', 'Kirche', 'Hineinsetzen', 8.8, 20, 9), platz('feuer', 'Lagerfeuer', 'Dazusetzen', 16.6, 22.4, 17),
+      platz('zipper', 'Reißverschlussbahn', 'Mit einsteigen', 6.5, 17.6, 7), { ...platz('gondel', 'Gondel', 'Mit einsteigen'), later: { why: 'Kein Strom. Elektrikerin Volta repariert schon.' } }, platz('paket', 'Päckchen sein', 'Als Päckchen', 7, 21, 9),
+      platz('bus', 'Postbus', 'Mit einsteigen'), platz('gleis', 'Zug schauen', 'Auf den Zug warten'),
+      tun('geschenk', 'Geschenk aussuchen', 'Tipp auf das große Rad.'), tun('schneeball', 'Schneeball werfen', 'Tipp auf den Schnee.'), tun('baum', 'Baum schütteln', 'Tipp auf einen Baum.'), tun('weiche', 'Weiche stellen', 'Tipp auf die Weiche.'),
+      tun('begleiten', 'Jemanden begleiten', ''), tun('katze', 'Katze suchen', 'Hier schaut sie manchmal vorbei.'),
+    ];
   }
   inSight(max: number): readonly { target: Target; label: string }[] {
     const vis = <T extends { id: Ref }>(l: T[]) => l.filter((q) => { const s = this.onScreen(q.id); return s && !s.edge; });

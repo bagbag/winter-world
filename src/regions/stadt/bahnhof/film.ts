@@ -49,13 +49,8 @@ export const zuSpät: Blick = {
 const rennt = (w: World): boolean => w.people.eilig.visible && w.people.eilig.rush;
 /** Gleich biegt er in die Bahnhofstür. Danach geht es durch die Halle auf den Bahnsteig. */
 export const amBahnhof = (w: World): boolean => { const e = w.people.eilig; return (e.z > 38 && e.x < -8.4) || e.z > 39.4; };
-const eilig = { flink: true, about: 'person:herr-eilig', alive: (w: World) => w.people.eilig.visible } as const;
-
 export const shots: readonly Shot[] = [
   dolly('bahnhof', 20, [-34, 5.2, 62], [2, 4.4, 61], [-20, 1.5, 45], [-8, 1.6, 45], (w) => (w.rail.trains.some((t) => t.stop === 'bahnhof') ? 3 : 0.7)),
-  // Wer rennt, wird bis zum Ende verfolgt: rennen, Schuh, winken, seufzen.
-  { id: 'eilig', dur: 14, ...eilig, ...nebenher, pause: 300, erste: true, want: (w) => (rennt(w) && !amBahnhof(w) ? 36 : 0) },
-  { id: 'eilig-halle', dur: 7, ...eilig, ...hinterher, nach: 'eilig', schnitt: true, want: (w) => (rennt(w) && amBahnhof(w) ? 36 : 0) },
-  { id: 'eilig-schuh', dur: 10, ...eilig, ...amSchuh, nach: 'eilig-halle', schnitt: true, want: (w) => (['schuh', 'schreck'].includes(w.people.eilig.pose) ? 36 : 0) },
-  { id: 'eilig-winkt', dur: 8, ...eilig, ...zuSpät, nach: 'eilig-schuh', schnitt: true, want: (w) => (['nachwink', 'seufz'].includes(w.people.eilig.pose) ? 36 : 0) },
+  // Er ist einer von vielen. Ganz erzählt wird sein Weg zum Zug in der Folge.
+  { id: 'eilig', dur: 10, about: 'person:herr-eilig', ...nebenher, pause: 600, want: (w) => (rennt(w) && !amBahnhof(w) ? 2 : 0), alive: (w) => rennt(w) && !amBahnhof(w) },
 ];

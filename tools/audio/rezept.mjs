@@ -104,6 +104,8 @@ export const REZEPT = {
   trompete: { art: 'ton', hp: 120, eff: .16, len: 3.6, aus: T('tp_Sum_SHTrumpet_sus_', '_v1_rr1', [['A2', 57], ['C3', 60], ['Ds3', 63], ['G3', 67], ['As3', 70], ['D4', 74], ['F4', 77], ['A4', 81]]) },
   waldhorn: { art: 'ton', hp: 60, eff: .16, len: 3.6, aus: T('hn_MOHorn_sus_', '_v2_1', [['As1', 46], ['D2', 50], ['F2', 53], ['A2', 57], ['C3', 60]]) },
   tuba: { art: 'ton', hp: 35, eff: .18, len: 3, aus: T('tu_Tuba3_sus_', '_v1_rr1_Mid', [['Ds1', 39], ['F1', 41], ['As1', 46], ['D2', 50], ['F2', 53], ['As2', 58]]) },
+  fagott: { art: 'ton', hp: 50, eff: .16, len: 3, aus: T('fg_PSBassoon_', '_v2_1', [['F1', 41], ['As1', 46], ['C2', 48], ['G2', 55], ['C3', 60], ['Ds3', 63], ['Gs3', 68], ['C4', 72]]) },
+  piccolo: { art: 'ton', hp: 400, rausch: 8, eff: .14, len: 2.6, aus: T('pc_piccolo_', '_sustain1', [['G4', 79], ['C5', 84], ['G5', 91], ['C6', 96]]) },
   orgel: { art: 'ton', hp: 70, eff: .14, len: 4.6, aus: T('orgel_', '', [['A2', 45], ['C3', 48], ['Ds3', 51], ['Fs3', 54], ['A3', 57], ['C4', 60], ['Ds4', 63], ['Fs4', 66], ['A4', 69], ['C5', 72]]) },
   pedal: { art: 'ton', hp: 28, eff: .18, len: 4.6, aus: T('pedal_', '', [['C1', 24], ['Ds1', 27], ['Fs1', 30], ['A1', 33], ['C2', 36], ['Ds2', 39]]) },
   harfe: { art: 'ton', hp: 45, len: 3.2, aus: T('hf_EWHarp_Normal_', '_v2_RR1', [['E1', 40], ['Gs1', 44], ['C2', 48], ['E2', 52], ['Gs2', 56], ['C3', 60], ['E3', 64], ['Gs3', 68], ['C4', 72], ['E4', 76], ['Gs4', 80]]) },

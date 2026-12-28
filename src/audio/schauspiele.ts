@@ -33,8 +33,8 @@ const mütze = schauspiel((s) => {
     const k = Math.floor((t * 1.5) / Math.PI + 0.5);
     if (k !== seite && fliegt > 0.2) s.hit('schelle', f.now + 0.02, 0.2, 1.05 + (k % 2) * 0.12);
     seite = k;
-    marke(19, () => (laut(s, 'plopp', 0.3, 0.8), töne(s, f.now + 0.15, [72, 76, 79], 0.16, 0.24)));
-    marke(48, () => töne(s, f.now, [79, 76, 72], 0.16, 0.2));
+    marke(19, () => (laut(s, 'plopp', 0.24, 0.8), töne(s, f.now + 0.15, [72, 76, 79], 0.16, 0.11)));
+    marke(48, () => töne(s, f.now, [79, 76, 72], 0.16, 0.1));
   };
 });
 /** Er rumpelt, je größer, desto tiefer. Unten ist er erschöpft und fällt weich zusammen. */
@@ -87,7 +87,7 @@ const schwarm = schauspiel((s) => {
 export const SCHAUSPIELE: Readonly<Record<`schauspiel/${SzenenName}`, Kind>> = { 'schauspiel/mütze': mütze, 'schauspiel/schneeball': ball, 'schauspiel/blase': blase, 'schauspiel/flieger': schwarm };
 
 /** So weit und so laut hört man sie: Sie sind groß, und man schaut meist von weit weg hin. */
-const WEITE: Readonly<Record<SzenenName, readonly [near: number, reach: number, gain: number]>> = { mütze: [24, 170, 1.3], schneeball: [40, 300, 1.7], blase: [28, 190, 1.4], flieger: [45, 330, 3] };
+const WEITE: Readonly<Record<SzenenName, readonly [near: number, reach: number, gain: number]>> = { mütze: [24, 170, 1.3], schneeball: [40, 300, 1.7], blase: [28, 190, 1.4], flieger: [45, 330, 5.5] };
 const mitte = (was: SzenenName, t: number, w: World) => (was === 'flieger' ? flieger(t, FLIEGER >> 1) : (SZENEN[was] as Szene).wo(t, Events.balloon(w.hour)));
 export const schauspiele: readonly SoundSource[] = (Object.keys(SZENEN) as SzenenName[]).map((was) => ({
   id: `schauspiel/${was}`, kind: `schauspiel/${was}`, near: WEITE[was][0], reach: WEITE[was][1], gain: WEITE[was][2],

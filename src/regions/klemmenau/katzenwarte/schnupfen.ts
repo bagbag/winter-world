@@ -23,7 +23,7 @@ const { schauen, gähnen } = HALTUNG, still = [0, 0, 0] as const;
 const kitzelt: Haltung = { ...schauen, dreh: [0.1, 0, 0.04], miene: [0.08, 0, 0, 0.1], sonst: still };
 const haaa: Haltung = { ...gähnen, dreh: [-0.36, 0, 0.03] };
 const nies: Haltung = { ...schauen, rücken: [0, 5, -17.5], brust: [0, 11, -9], kopf: [0, 18, 2], dreh: [0.3, 0, 0.05], miene: [1, 0.62, 0, 1], sonst: still };
-const zurück: Haltung = { ...schauen, brust: [0, 12.6, -13], kopf: [0, 22.4, -8.6], dreh: [-0.08, 0, 0.05], sonst: still };
+const zurück: Haltung = { ...schauen, brust: [0, 12.6, -13], kopf: [0, 22.6, -9.4], dreh: [-0.14, 0, 0.05], miene: [0, 0.3, 0, 1], sonst: still };
 
 /** Punkt am Kopf von ihr aus, wie ihn `Katze` setzt: gedreht um Y, X, Z */
 const amKopf = ({ kopf, dreh: [nick, gier, neig] }: Pick<Haltung, 'kopf' | 'dreh'>, [x, y, z]: V3): V3 => {

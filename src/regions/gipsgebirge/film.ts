@@ -24,4 +24,7 @@ export const shots: readonly Shot[] = [
   dolly('gips-huette', 18, huette(3, 3.8, 15), huette(1, 2.8, 11.5), huette(0, 1.7, 0.5), huette(0, 1.6, 0), nurMit('gipsgebirge/reissverschlussbahn:theke', 1.8), { free: true, about: 'person:hüttenwirtin-lage' }),
   dolly('gips-wetteramt', 18, amt(16, 11, 21), amt(10, 9, 21), amt(0, 6.6, 0), amt(0, 6.8, 1), nurMit('gipsgebirge/wetteramt:kurbel', 4), { about: 'person:wetterwartin-siebeck' }),
   dolly('gips-rutsche', 17, [30, 13, -113], [27.5, 12, -114.5], [20, 9.4, -126], [20.5, 9.2, -125], nurMit('gipsgebirge/reissverschlussbahn:rutsche', 2), { free: true, about: 'ort:oberputz' }),
+  // Ein Rasthaus in einer Thermoskanne.
+  dolly('gips-kanne', 17, [0, 7, -88], [-5, 5.5, -93], [-11.2, 6, -117.7], [-11.2, 7, -117.7], () => 0.9, { about: 'ort:raeumhof' }),
+  dolly('gips-lampe', 17, [112, 46, -150], [106, 47, -158], [86, 52, -205], [86, 53, -205], () => 0.9, { about: 'ort:salzlampe' }),
 ];

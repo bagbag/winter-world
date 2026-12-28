@@ -337,7 +337,7 @@ B.makeBasis(LX, LY, LZ).scale(L.setScalar(s)).setPosition(e.x + 0.6 * s, e.y + 0
   const add = (name: string, m: THREE.Matrix4, c?: THREE.Color) => out.put(name, T.multiplyMatrices(B, m), c);
   if (!lie) {
     add('rumpf', mat(A, 0, 0, 0, 0, 0, 0, slim, 1, slim), coat);
-    if (e.post || e.job.includes('köchin') || e.job.includes('meister')) add('schürze', A);
+    if (e.post || (e.job.includes('köchin') && !sit) || e.job.includes('meister')) add('schürze', A);
     add('bein', mat(A, 0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, ll, 0, pose === 'reitet' ? 0.5 : 0));
     add('bein', mat(A, -0.1, sit ? 0.32 : 0.33, sit ? 0.06 : 0, rl, 0, pose === 'reitet' ? -0.5 : 0));
     add('arm', mat(A, 0.2, 0.74, pose === 'pst' ? 0.1 : 0, l, 0, lz), coat);

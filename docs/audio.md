@@ -20,6 +20,10 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 
 `erste` in `quellen.json` heißt: Nur so viele Bytes vom Anfang der Datei werden gelesen. `bis` ist die Höchstdauer in Sekunden, sonst gelten 120.
 
+## Kleine Schauspiele am Tag
+
+`schauspiele.ts` vertont Mütze, Schneeball, Seifenblase und Papierflieger (`sim/szenen.ts`), die Pfote am Rahmen steht bei der Katze in `kinds.ts`. Jeder Klang hängt an der Laufzeit des Schauspiels oder an seiner Bewegung. Wer später dazukommt, hört nichts nach.
+
 ## Ton der Folgen
 
 `src/audio/film` begleitet erzählte Folgen. Der Erzähler ruft `sound.folge`: welche Einstellung beginnt, ob es dunkel ist, ob angehalten wurde, wann Schluss ist. Mehr erfährt der Ton nicht, alles Übrige liest er aus der gezeigten Welt.
@@ -29,6 +33,9 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 - `weise.ts`: Herrn Eiligs Melodie. Sie bleibt immer vor dem Grundton hängen, nur `schliesse` führt sie bis zum Ende. Das ist die Pointe der Geschichte, darum gehört sie nicht ins Notenheft `scores.ts`.
 - `uhren.ts`: die Uhren in seinem Schaufenster, verschieden oder alle im selben Takt.
 - `platte.ts`: Karussellplatte, Chor, das Schnurren und das Schlaflied. Platte und Chor laufen über Schnitte weiter, nie zusammen. Geht der Strom aus, leiert die Platte aus. Das Schlaflied singt seine Strophe unter dem Schlussbild zu Ende; erst eine andere Welt beendet es.
-- `filmton.ts`: führt Regie und hält die Bausteine der Szenen bereit, etwa `einmal`, `einmalImKapitel` und `stufen`. Damit klingt ein Augenblick genau einmal, auch wenn er mal vor und mal nach dem Schnitt liegt.
+- `hatschi.ts`, `huegel.ts`, `flieger.ts`, `stopp.ts`: dasselbe für die Folgen 2 bis 5, jede mit ihrer eigenen kleinen Melodie. Ein Kapitel ohne `vorrat` bleibt still. Was gerechnet wird und auf den Punkt kommen muss, etwa der Nieser, steht zusätzlich in `laute`.
+- `stueck.ts`: spielt diese Melodien. Sie halten mitten im Ton an und gehen mit demselben Ton weiter, dürfen schneller und langsamer werden und ohne ihren letzten Ton auslaufen. Notiert sind sie in der Oktave ab c', wo Kinder singen; jede beginnt anders, darauf achtet `test/filmton.test.ts`.
+- `grund.ts`: leiser Dauerklang unter einer Einstellung, wo in der Welt keine Quelle dafür steht, etwa Wind oder Feuer.
+- `filmton.ts`: führt Regie und hält die Bausteine der Szenen bereit, etwa `einmal`, `einmalImKapitel`, `stufen`, `sobald` (jemand nimmt eine Haltung ein) und `gang` (Schritte). Damit klingt ein Augenblick genau einmal, auch wenn er mal vor und mal nach dem Schnitt liegt.
 
-Seufzen, Gähnen, Schnarchen, Fiepen, Summen, das Geschenkband und der Pinsel sind gerechnet (`laut` und `summen` in `dsp.ts`), alles andere spielt mit den vorhandenen Aufnahmen. In 4.3 schweigt das Schnarchen gut drei Sekunden nach dem Text: Dann rufen die Kinder.
+Seufzen, Gähnen, Schnarchen, ein verschlafenes „Hm?“, Fiepen, Luftholen, Niesen, Schniefen, Summen, ein Windstoß, das Geschenkband und der Pinsel sind gerechnet (`laut` und `summen` in `dsp.ts`), alles andere spielt mit den vorhandenen Aufnahmen. In Folge 1 schweigt in 4.3a das Schnarchen gut drei Sekunden nach dem Text: Dann rufen die Kinder. Er hebt kurz den Kopf, „Hm?“, und schläft weiter.

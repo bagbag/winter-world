@@ -20,4 +20,6 @@ export const shots: readonly Shot[] = [
   dolly('strom-ausguck', 17, [371, 17, 29], [367, 15, 28], [AUSGUCK.x, KORB, AUSGUCK.z], [AUSGUCK.x, KORB + 1, AUSGUCK.z], nurMit('klemmenau/katzenwarte:ausguck', 1.8, (w) => dabei(w, 'klemmenau/katzenwarte:ausguck').some((p) => p.y > KORB - 1)), { about: 'person:katzenwart-schnurr' }),
   // Wenn die Katze kommt, ist die Tür zu.
   dolly('strom-schutzraum', 17, raum(1.6, 2, 11), raum(0.3, 1.7, 8.4), raum(0, 1.3, 0), raum(0, 1.2, -0.4), nurMit('klemmenau/katzenwarte:tee', 2.2, (w) => w.events.t.katze < 0), { free: true, about: 'ort:katzenwarte' }),
+  // Eine Uhr mit Schwanz.
+  dolly('strom-taktgeber', 17, [195, 6, 40], [189, 4.5, 35], [186, 6, 14.5], [186, 7, 14.5], () => 1.2, { about: 'ort:taktgeber' }),
 ];

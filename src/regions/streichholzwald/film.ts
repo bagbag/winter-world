@@ -13,5 +13,7 @@ export const shots: readonly Shot[] = [
   // Unter lauter Streichhölzern passt einer auf.
   dolly('wald-feuerwache', 18, wache(22, 10, 22), wache(17, 13, 24), wache(1, 6, 0), wache(1, 8, 0), nurMit('streichholzwald/feuerwache:dienst', 1.6), { about: 'person:brandwart-löschke' }),
   dolly('wald-terrasse', 18, gasthof(8, 5, 21), gasthof(3, 3.6, 18), gasthof(-2, 1.4, 5.5), gasthof(-1.5, 1.3, 5.5), nurMit('streichholzwald/kalter-ofen:terrasse', 2, (w) => between(w, 11, 22)), { about: 'ort:kalter-ofen' }),
-  dolly('wald-kragenknopf', 16, halle(17, 10, 5), halle(16, 8, 0), halle(1, 1.4, -2), halle(1, 1.3, -3), nurMit('streichholzwald/kragenknopf:stapeln', 1.3), { about: 'person:umlademeister-stapel' }),
+  dolly('wald-kragenknopf', 16, halle(17, 8, 6), halle(14, 6.5, 2), halle(1, 1.4, -2), halle(1, 1.3, -3), nurMit('streichholzwald/kragenknopf:stapeln', 1.3), { about: 'person:umlademeister-stapel' }),
+  dolly('wald-span', 17, [-278, 5, 38], [-281, 4.4, 34], [-286, 8, 7], [-286, 9, 7], () => 0.8, { about: 'ort:langer-span' }),
+  dolly('wald-ofen', 17, gasthof(5, 5, 24), gasthof(2, 4.2, 21.5), gasthof(0, 3.5, 0), gasthof(0, 3.5, 0), () => 1, { about: 'ort:kalter-ofen' }),
 ];

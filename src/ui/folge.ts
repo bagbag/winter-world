@@ -3,6 +3,7 @@ import { attr, drawing, h, text } from './dom.ts';
 import { KAPITELBILDER, SCHLUSSBILDER } from './folge-bilder.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Ui } from './shell.ts';
+import { RUNDGANGBILD } from './spiel-bilder.ts';
 
 /** Was an der Wand hängt. `episode`: die Kapitel dieser Folge, null: alle Folgen. `from`: Zurück führt wieder zu allen Folgen. */
 type Wall = { readonly episode: string | null; readonly from: boolean };
@@ -34,6 +35,8 @@ export class Folge {
   private entry = false;
   private leaving = false;
   private open: Wall | null = null;
+  /** Rundgang gewünscht, während die Filmwelt noch ausblendet: Vorher nimmt die Kamera ihn nicht an. */
+  private tour = false;
 
   constructor(ui: Ui, rest: Rest | undefined, signal: AbortSignal) {
     this.ui = ui;
@@ -106,6 +109,7 @@ export class Folge {
     if (first) this.jump(first.id);
   }
   private jump(id: string): void {
+    this.tour = false;
     this.ui.memory.setFilm({ begun: true });
     this.mark();
     this.closeWall(true);
@@ -148,10 +152,9 @@ export class Folge {
     this.leaving = true;
     history.back();
   }
-  /** Mitten im Film dessen Kapitel, sonst erst die Wahl der Folge, wenn es mehrere gibt */
+  /** Mitten im Film dessen Kapitel, sonst die Wahl: Geschichten und Rundgang */
   openWall(): void {
-    const all = this.ui.view.episodes(), now = this.state === 'schluss' ? undefined : this.episode;
-    this.hang({ episode: (now ?? (all.length > 1 ? undefined : all[0]))?.id ?? null, from: false });
+    this.hang({ episode: (this.state === 'schluss' ? undefined : this.episode)?.id ?? null, from: false });
   }
   private hang(open: Wall): void {
     const { view } = this.ui, all = view.episodes(), f = all.find((q) => q.id === open.episode);
@@ -160,10 +163,10 @@ export class Folge {
     this.open = open;
     const foot = (pic: IconName, word: string, run: () => void) => h('button', { type: 'button', class: 'druck', onclick: run }, drawing(icon(pic)), h('span', {}, word));
     this.wallEl.replaceChildren(
-      h('h2', {}, f?.title ?? 'Welche Geschichte?'),
-      h('div', { class: `leine${f ? '' : ' folgen'}` }, ...(f ? f.chapters.map((c) => this.card(c)) : all.map((q) => this.cover(q)))),
-      h('div', { class: 'wandfuß' }, !!f && all.length > 1 && foot('filme', 'Alle Filme', () => this.hang({ episode: null, from: false })), ...(!this.active
-        ? [foot('film', 'Nur zusehen', () => { this.leave(false); view.order({ kind: 'film' }); }), foot('zu', 'Schließen', () => this.leave(false))]
+      h('h2', {}, f?.title ?? 'Was willst du sehen?'),
+      h('div', { class: `leine${f ? '' : ' folgen'}` }, ...(f ? f.chapters.map((c) => this.card(c)) : all.map((q) => this.cover(q))), this.around()),
+      h('div', { class: 'wandfuß' }, !!f && foot('filme', 'Alle Filme', () => this.hang({ episode: null, from: false })), ...(!this.active
+        ? [foot('zu', 'Schließen', () => this.leave(false))]
         : [this.state !== 'schluss' && foot('läuft', 'Weiter', () => { this.closeWall(); this.flip(); }), foot('tisch', 'In meine Welt', () => this.leave(false))].filter((b) => b !== false))),
     );
     this.wallEl.hidden = false;
@@ -181,6 +184,14 @@ export class Folge {
   }
   private card(c: FilmChapter): HTMLElement {
     return this.sheet(c, c.id === this.chapter, this.saw(c), () => this.jump(c.id));
+  }
+  /** Der Rundgang durch die eigene Welt hängt neben den Geschichten, auch mitten in einer. */
+  private around(): HTMLElement {
+    return h('button', { type: 'button', class: 'kapitel rundgang', onclick: () => {
+      this.leave(false);
+      this.tour = true;
+      this.tick();
+    } }, h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, drawing(RUNDGANGBILD, 'motiv')), h('span', { class: 'name' }, 'Zeig mir die Welt'));
   }
   private cover(f: FilmEpisode): HTMLElement {
     return this.sheet(f, f === this.episode, f.chapters.every((c) => this.saw(c)), () => this.hang({ episode: f.id, from: true }));
@@ -217,6 +228,10 @@ export class Folge {
     this.leadEl.hidden = !s || this.stage !== 'einstieg' || this.wall;
     const over = !s || this.stage !== 'schluss' || this.wall, was = this.endEl.hidden;
     this.endEl.hidden = over;
+    if (!s && this.tour) {
+      this.tour = false;
+      this.ui.view.order({ kind: 'film' });
+    }
     if (!s) return;
     if (!over && was) {
       this.end();
