@@ -75,11 +75,11 @@ export const life: Life = {
     {
       // Hängt mit dem großen Rad an einer Welle
       id: 'wollweiden/spinnerei:webstuhl', kind: 'helfen', node: 'stube', room: [{ at: haus(-1.38, -0.12), face: haus(-0.95, -1.5), via: [haus(-1.2, 3.2), haus(-1.2, 1.3)], lift: 0.33 }],
-      stay: [900, 900], appeal: () => 0, roofed: true, pose: 'sitz', notes: ['webt zwei rechts, zwei links', 'webt und zählt nicht mit. Das macht der Webstuhl'],
+      stay: [900, 900], appeal: () => 0, roofed: true, pose: 'werkelt', notes: ['webt zwei rechts, zwei links', 'webt und zählt nicht mit. Das macht der Webstuhl'],
     },
     {
       id: 'wollweiden/spinnerei:strickbank', kind: 'helfen', node: 'bank', room: [{ at: bank(-0.35, 0), face: bank(-0.35, 4), lift: 0.24 }],
-      stay: [900, 900], appeal: () => 0, pose: 'sitz', notes: ['strickt am langen Schal. Noch zwölf Reihen', 'strickt. „Komme gleich“, steht auf dem Schild'],
+      stay: [900, 900], appeal: () => 0, pose: 'strick', hold: 'strickzeug', notes: ['strickt am langen Schal. Noch zwölf Reihen', 'strickt. „Komme gleich“, steht auf dem Schild'],
     },
     {
       id: 'wollweiden/spinnerei:bank', kind: 'sitzen', node: 'bank', room: [{ at: bank(0.6, 0), face: bank(0.6, 4), lift: 0.16 }],

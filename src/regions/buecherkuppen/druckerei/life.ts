@@ -22,7 +22,7 @@ const beiLicht = (run: Ablauf): Ablauf => function* (p, a, stand) {
   }
 };
 const tippen: readonly Tat[] = [
-  { sec: 9, note: 'tippt, was stimmt. Es wird kurz', pose: 'sitz' }, { sec: 6, note: 'liest nach, was gut klingt', pose: 'sitz', hold: 'brief', mood: 'froh' },
+  { sec: 9, note: 'tippt, was stimmt. Es wird kurz', pose: 'werkelt' }, { sec: 6, note: 'liest nach, was gut klingt', pose: 'sitz', hold: 'brief', mood: 'froh' },
   { sec: 5, note: 'sieht die Zettelwand nicht an. Der Drache sieht zurück', pose: 'sitz' }, { sec: 4, note: 'trinkt kalten Kaffee', pose: 'sitz', hold: 'becher' },
 ];
 const redaktion = beiLicht(function* (p, a, stand) {

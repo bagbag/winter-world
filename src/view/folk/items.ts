@@ -52,6 +52,13 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   bratwurst: R((g) => g.at(0.02, -0.01, 0.035, 0, () => bun(g))),
   teddy: C((g) => g.at(-0.01, 0.57, 0.275, 0, () => teddy(g))),
   lebkuchen: R((g) => g.at(0.01, 0.0, 0.05, 0, () => gingerheart(g))),
+  brot: R((g) => {
+    for (const [y, c] of [[-0.012, 0xb9814a], [0.006, 0xf2dc8a], [0.018, 0xb9814a]] as const) g.box(0.12, 0.014, 0.085, 0.01, y, 0.05, c);
+  }),
+  löffel: R((g) => {
+    g.beam([0, -0.01, -0.03], [0, 0.015, 0.1], 0.0065, IRON);
+    g.ball(0.024, 0, 0.012, 0.115, IRON, { sy: 0.45, sz: 1.3 }, 8);
+  }),
   stern: R((g) => {
     g.beam([0, -0.05, 0], [0, 0.42, 0.06], 0.0115, DARK);
     g.add(starGeo(), 0, 0.5, 0.07, 0.17, 0.17, 0.17, 0xffd27a, { glow: -1.4 });

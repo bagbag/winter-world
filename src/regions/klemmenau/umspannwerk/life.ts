@@ -39,7 +39,7 @@ function* dienst(p: Person, a: Acting): Script {
       const mittag = w.hour < 14;
       yield* gasse([HOCKER[0], GASSE], HOCKER);
       p.lift = SITZ;
-      p.hold = mittag ? 'tüte' : 'brief';
+      p.hold = mittag ? 'brot' : 'brief';
       yield* bleib(p, a, mittag ? bis(13.6) : 60, mittag ? 'isst das Butterbrot von links nach rechts' : 'trägt „unverändert“ ein, streicht es durch und trägt es wieder ein', 'sitz', L([HOCKER[0], 9]));
       p.lift = 0;
       p.hold = '';

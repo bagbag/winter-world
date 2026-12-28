@@ -1,11 +1,13 @@
 import { clamp, damp, smooth } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
+import type { Folk } from '../../../view/folk/folk.ts';
 import type { Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { before } from '../../place.ts';
 import { punkt, type Stand } from '../ort.ts';
 import { lampen, setzen } from '../setzen.ts';
 import { ARBEITSLICHT, hausNah, modelle, raumplan, stubenNah } from './index.ts';
+import { LIEGE } from './innen.ts';
 import { STAND } from './masse.ts';
 import { druckerei, klingeln } from './zustand.ts';
 
@@ -33,8 +35,12 @@ export const scene: Scene = {
     const stuben = setzen(site, drin(m.stuben.model), steht(m.stuben), { nah: stubenNah.map(raum), sight: innen });
     const presse = setzen(site, drin(m.presse.model), steht(m.presse), { sight: innen }), falzwerk = setzen(site, drin(m.falzwerk.model), steht(m.falzwerk), { sight: innen });
     const kasten = setzen(site, m.briefkasten.model, steht(m.briefkasten)), boten = setzen(site, m.botenplatz.model, steht(m.botenplatz)), { door } = site.house('redaktion');
+    // Wer daheim ist, ist in der Simulation unsichtbar. Schläft Agathe, liegt ihr Bild auf der Liege.
+    const agathe = world.people.list.find((p) => p.home?.door === door), bett = steht({ at: [...LIEGE], ry: 0 });
+    const figur: Folk | null = agathe ? { x: bett.x, y: bett.y, z: bett.z, heading: bett.ry, phase: 0, size: agathe.size, coat: agathe.coat, hat: agathe.hat, name: agathe.name, kind: agathe.kind, pose: 'liegt', hold: '', carry: false, alpha: 0 } : null;
     let tempo = 0, run = 0;
     return {
+      figures: figur ? [figur] : [],
       update: (w, dt) => {
         const d = druckerei(w), auf = w.time - d.klappe;
         tempo = damp(tempo, d.druckt ? TEMPO * strom(w) : 0, 3, dt);
@@ -43,7 +49,8 @@ export const scene: Scene = {
         falzwerk.pose({ run, stapel: (run / BUENDEL) % 1 });
         kasten.pose({ klappe: smooth(0, 0.4, auf) * (1 - smooth(1.1, 1.6, auf)) });
         boten.pose({ glocke: clamp((w.time - d.ruf) / RUF) * 3 });
-        const muede = w.people.list.some((p) => p.home?.door === door && p.inside && !p.awake);
+        const muede = !!agathe && agathe.inside && !agathe.awake;
+        if (figur) figur.alpha = muede ? 1 : 0;
         stuben.pose({ licht: licht(w) > 0.3 && strom(w) > 0.5, klingeln: klingeln(w), schlaf: muede ? 0.5 + 0.5 * Math.sin(w.time * 1.4) : null });
       },
     };

@@ -125,7 +125,7 @@ test('Bei Sturm geht es unter Dach weiter, und Packer Ballen macht wieder Licht'
   until(w, 1, 10.8, nop);
   w.weather.set('sturm', 1e9);
   until(w, 1, 11.4, nop);
-  assert.equal(who(w, 'Mutter Masche').pose, 'sitz');
+  assert.equal(who(w, 'Mutter Masche').pose, 'werkelt', 'Sie webt im Haus');
   assert.equal(w.people.visits.at('wollweiden/schafweide:hüten').length, 0);
   w.weather.set('klar', 1e9);
   w.power.blackout();

@@ -35,7 +35,7 @@ function duty(w: World): Job | null {
   if (w.weather.kind === 'nebel') return { key: 'nebel', at: 'reling', pose: 'steh', hold: 'laterne', note: 'steht im Nebel und ist nützlich' };
   if (!burning(w)) return { key: 'putzen', at: 'kerze', pose: 'arbeit', note: 'putzt den Löffel. Weiter als bis zum Stiel kommt er nicht' };
   if (h >= 16 && h < 16.3) return { key: 'zünden', at: 'kerze', pose: 'arbeit', note: 'zündet an. Das Streichholz ist länger als er' };
-  if (h >= 17.85 && h < 18.6) return { key: 'essen', at: 'hocker', pose: 'sitz', hold: 'becher', note: 'isst Suppe von gestern. Hier kommt alles einen Tag später an' };
+  if (h >= 17.85 && h < 18.6) return { key: 'essen', at: 'hocker', pose: 'speist', note: 'isst Suppe von gestern. Hier kommt alles einen Tag später an' };
   if (h >= GREETING.from && h < GREETING.to) return { key: 'gruß', at: 'reling', pose: 'wink', note: 'winkt zum Hafen. Drüben winkt eine Laterne zurück' };
   return null;
 }

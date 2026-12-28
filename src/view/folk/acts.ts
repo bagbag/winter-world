@@ -4,7 +4,7 @@ import type { Mood, Pose } from '../../sim/people.ts';
 import { J, JOINTS, REST, type Joint } from './skeleton.ts';
 
 /** Heutige Haltungen und die neuen */
-export type Act = Pose | 'renn' | 'trag' | 'schieb' | 'zieh' | 'iss' | 'trink' | 'plauder' | 'tanz' | 'lach' | 'stolper' | 'hinfall' | 'wirf' | 'jubel' | 'strick' | 'frier' | 'schlaf';
+export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'frier';
 /** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
 export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
 const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
@@ -207,7 +207,7 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'laterne':
       hand(o, true, 0.17, 0.7 + wave(t, 2.1) * 0.006, 0.24, 1, 0.15);
       return;
-    case 'becher': case 'glas': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': {
+    case 'becher': case 'glas': case 'mandeln': case 'tüte': case 'bratwurst': case 'lebkuchen': case 'brot': {
       const drink = c.hold === 'becher' || c.hold === 'glas', u = (t / 6.5) % 1, k = still ? bump(u, 0.1, drink ? 0.45 : 0.3, 0.35) : 0;
       hand(o, true, lerp(0.14, 0.035, k), lerp(0.64, 0.845, k), lerp(0.235, 0.215, k), 1, 0.12 + k * 0.25);
       if (drink && still) hand(o, false, 0.05, lerp(0.6, 0.8, k), lerp(0.235, 0.225, k), 0.8, 0.15);
@@ -287,7 +287,7 @@ function holding(o: Out, c: Ctx, act: string): void {
     case 'stock':
       hand(o, true, 0.23, 0.5, 0.14 + (still ? 0 : (o[J.handRZ]! - 0.03) * 0.8), 1, 0.05);
       return;
-    case 'strickzeug': return;
+    case 'strickzeug': case 'löffel': return;
     default:
       hand(o, true, 0.15, 0.62, 0.25, 1, 0.12);
   }
@@ -345,6 +345,32 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.05, 0.59 - wave(t, 7) * 0.012, 0.23 - wave(t, 7, 1) * 0.01, 1, 0.2);
       set(o, { nod: 0.26 + wave(t, 0.4) * 0.12, turn: wave(t, 0.3) * 0.15 });
       break;
+    case 'speist': {
+      // Löffel zum Teller, zum Mund, kauen; die Linke hält den Teller.
+      sit(o, c);
+      const u = (t / 3.4) % 1, k = bump(u, 0.12, 0.62, 0.45);
+      hand(o, true, lerp(0.07, 0.03, k), lerp(0.55, 0.83, k), lerp(0.29, 0.23, k), 1, 0.15 + k * 0.25);
+      hand(o, false, 0.12, 0.53, 0.27, 1, 0.15);
+      set(o, { nod: 0.24 - k * 0.12, turn: wave(t, 0.3) * 0.1, open: u > 0.28 && u < 0.44 ? 0.4 : u > 0.62 ? 0.13 + 0.06 * wave(t, 9) : 0 });
+      break;
+    }
+    case 'werkelt': {
+      // Beide Hände vor der Brust auf Tischhöhe, abwechselnd; ab und zu ein Blick auf das Ergebnis.
+      sit(o, c);
+      const q = wave(t, 8.5), look = smooth(0.55, 0.8, wave(t, 0.7));
+      hand(o, false, 0.1, 0.58 + Math.max(0, q) * 0.035, 0.28, 1, 0.2);
+      hand(o, true, 0.1, 0.58 + Math.max(0, -q) * 0.035, 0.28, 1, 0.2);
+      set(o, { nod: lerp(0.26, 0.05, look), turn: wave(t, 0.8) * 0.12, bend: 0.1 });
+      break;
+    }
+    case 'liegt': {
+      // Um die Füße nach hinten gekippt. Der Hub hebt den Rücken auf die Matratze.
+      const br = wave(t, 1.1);
+      set(o, { fall: -Math.PI / 2, rise: 0.17, bend: 0.02 + br * 0.012, turn: 0.35 * Math.tanh(3 * wave(t, 0.05, c.seed * 6)), eyes: 0, open: 0.14 + 0.1 * br, swing: 0, sway: 0 });
+      hand(o, false, 0.05, 0.56, 0.17 + br * 0.006, 1, 0.45);
+      hand(o, true, 0.05, 0.6, 0.175 + br * 0.006, 1, 0.45);
+      return;
+    }
     case 'wink': {
       stand(o, c, false);
       const w = wave(c.time, 8.2, c.seed * 3);

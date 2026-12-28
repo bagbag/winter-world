@@ -17,10 +17,16 @@ import type { World } from './world.ts';
 import { townHouses } from './homes.ts';
 
 export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' | 'schau' | 'reit' | 'singt' | 'bläst' | 'dirigiert' | 'klatscht'
-  | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb' | 'schlaf';
+  | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
+  // im Sitzen: schläft, strickt, isst mit dem Löffel, arbeitet am Tisch
+  | 'schlaf' | 'strick' | 'speist' | 'werkelt'
+  // auf dem Rücken: Die Füße sind bei `x`, `z`, der Kopf liegt hinter ihnen, `lift` ist die Höhe der Matratze.
+  | 'liegt';
+const SITS: ReadonlySet<Pose> = new Set(['sitz', 'schlaf', 'strick', 'speist', 'werkelt']);
+export const seated = (pose: Pose): boolean => SITS.has(pose);
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
-  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer';
+  | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
 export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
@@ -29,7 +35,9 @@ export type Person = {
   note: string; script: Script | null; follow: Person | null; greet: number; calm: number; greetable: boolean;
   /** Anteil der Strecke dieses Bilds, der noch nicht gegangen ist */
   left: number;
-  pet: { /** 1 oder -1: auf welcher Seite er hinter seinem Menschen geht */ side: number; x: number; z: number; heading: number; phase: number } | null; alpha: number;
+  /** Steht oder schwebt über dem Gelände (`float`), bis `lift` wieder 0 ist. */
+  aloft: boolean;
+  pet: { /** 1 oder -1: auf welcher Seite er hinter seinem Menschen geht */ side: number; x: number; y: number; z: number; heading: number; phase: number } | null; alpha: number;
   /** Ein- und Ausblendungen je Sekunde */
   fade: number;
   /** Höhe über dem Boden: Karussellpferd, Podium */
@@ -164,7 +172,7 @@ export class People {
     for (let i = 0; i < 26; i++) {
       const h = this.house(i * 3 + 5);
       const p = this.add(`${FIRST[(i * 11 + 4) % FIRST.length]} ${h.name.replace('Haus ', '').split(' ').pop()!.replace(/[„“]/g, '')}`, this.rng(), { home: h, kind: i % 5 === 4 ? 'kind' : 'mensch' });
-      if (i % 9 === 1) p.pet = { side: 1, x: p.x, z: p.z, heading: 0, phase: 0 };
+      if (i % 9 === 1) p.pet = { side: 1, x: p.x, y: p.y, z: p.z, heading: 0, phase: 0 };
       this.strollers.push(p);
     }
     const alm = townHouses.filter((h) => h.role === 'chalet');
@@ -200,7 +208,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, follow: null,
-      greet: 0, calm: 0, left: 1, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      greet: 0, calm: 0, left: 1, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -403,7 +411,7 @@ export class People {
   /** Bleibt `sec` Sekunden oder bis `sec()` wahr wird. */
   *stay(p: Person, sec: number | (() => boolean), face?: XZ, pose: Pose = 'steh'): Script {
     const till = this.w.time + (typeof sec === 'number' ? sec : 0), over = typeof sec === 'number' ? () => this.w.time >= till : sec;
-    const chat = pose === 'steh' || pose === 'schau' || pose === 'sitz';
+    const chat = pose === 'steh' || pose === 'schau' || pose === 'sitz' || pose === 'strick';
     p.pose = pose;
     p.speed = 0;
     while (!over()) {
@@ -441,7 +449,7 @@ export class People {
     p.fade = 4;
     [p.x, p.z] = p.home!.door;
     p.heading = p.goal = p.home!.ry;
-    if (p.pet) Object.assign(p.pet, { x: p.x, z: p.z });
+    if (p.pet) Object.assign(p.pet, { x: p.x, y: p.y, z: p.z });
     yield* this.w.wait(0.5);
   }
   /** Steht nach einem Zeitsprung schon mitten im Geschehen, sanft eingeblendet. */
@@ -456,12 +464,13 @@ export class People {
     p.y = floorAt(p.x, p.z) + lift;
     p.pose = 'steh';
     p.heading = p.goal = Math.atan2(face[0] - at[0], face[1] - at[1]);
-    if (p.pet) Object.assign(p.pet, { x: p.x, z: p.z });
+    if (p.pet) Object.assign(p.pet, { x: p.x, y: p.y, z: p.z });
     yield;
   }
   /** Setzt jemanden in der Luft auf Höhe y. */
   float(p: Person, y: number): void {
     p.y = y;
+    p.aloft = true;
     p.lift = y - floorAt(p.x, p.z);
   }
   /** Wirft einen Schneeball. Trifft er `at`, wird dort gelacht. */
@@ -803,16 +812,19 @@ export class People {
       p.calm -= dt;
       p.left = 1;
       p.script?.next();
+      if (!p.lift) p.aloft = false;
       p.heading = angleDamp(p.heading, p.goal, 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * 3.4) / p.size : dt;
-      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (p.pose === 'sitz' || p.pose === 'schlaf' ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
+      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, floorAt(p.x, p.z) + p.lift + (seated(p.pose) ? SEAT * (1 - p.size) : 0), 18, dt) : p.y;
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });
       if (p.pet) {
-        const d = p.pet, back = p.heading - 0.7 * d.side, tx = p.x - Math.sin(back) * 1.05, tz = p.z - Math.cos(back) * 1.05;
+        // Auf einer Terrasse oder in der Gondel bleibt der Hund dicht bei seinem Menschen und auf dessen Boden.
+        const d = p.pet, back = p.heading - 0.7 * d.side, gap = p.aloft ? 0.5 : 1.05, tx = p.x - Math.sin(back) * gap, tz = p.z - Math.cos(back) * gap;
+        d.y = p.aloft ? p.y : floorAt(d.x, d.z);
         const dx = tx - d.x, dz = tz - d.z, l = Math.hypot(dx, dz);
         if (l > 0.12) {
           const s = Math.min(l, Math.max(0.6, l * 3) * dt);

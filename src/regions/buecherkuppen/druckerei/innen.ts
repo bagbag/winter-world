@@ -18,6 +18,8 @@ const LAMPEN = [[-2.6, 1.9], [2.6, 1.9], [-3.4, -1.9], [2.75, -2.2]] as const, L
 const OFEN = { x: R.x0 + 0.55, z: R.z0 + 0.6 } as const, BLEI = { x: 3.75, z: -2.6 } as const;
 /** Innenseiten der Wände */
 const IX = X - 0.1, IZ = Z - 0.1, RX0 = R.x0 + 0.16, RX1 = -X - 0.1, RZ0 = R.z0 + 0.08;
+/** Agathe auf der Liege: Hier liegen ihre Füße, der Kopf auf dem Kissen in Richtung −z. */
+export const LIEGE = [R.x1 - 0.62, F + 0.54, -1.35] as const;
 const PUTZ = 0xd9c49a, TAPETE = 0xc9a872;
 
 /** Beide Räume im System des Hauses. `licht`: wie hell die Lampen brennen, solange gearbeitet wird; ums Netz kümmert sich der Kern. */
@@ -293,10 +295,9 @@ export const stuben: Model<HausState> = {
       },
     },
     {
-      // Agathe auf der Liege: ein Haarschopf auf dem Kissen, der Rest ist Zeitung.
-      name: 'schlaf', at: [R.x1 - 0.62, F + 0.54, -1.75],
+      // Agathes Decke ist die Zeitung von gestern.
+      name: 'schlaf', at: [LIEGE[0], LIEGE[1], -1.75],
       draw: (g) => {
-        g.ball(0.17, 0, 0.17, -0.5, 0x231a17, DRY, 10).ball(0.12, 0, 0.2, -0.38, 0xf0c8a8, DRY, 8);
         g.ball(0.3, 0, 0.02, 0.1, C.druckHell, { sx: 1.05, sy: 0.85, sz: 1.75, snow: 0 }, 12);
         for (let i = 0; i < 5; i++) g.box(0.34 - (i % 2) * 0.08, 0.012, 0.03, 0, 0.262 - Math.abs(i - 2) * 0.012, -0.08 + i * 0.09, C.satz, DRY);
       },

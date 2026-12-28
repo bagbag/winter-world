@@ -16,5 +16,5 @@ export function* zählen(p: Person, a: Acting, schläft: string, sag: (n: number
     yield* a.stay(p, 1.6 + n * 0.3, `zählt Schafe: ${WORTE[n - 1]}`, 'sitz');
   }
   p.mood = 'müde';
-  for (const till = a.world.time + 45; !a.over(p) && a.world.time < till; ) yield* a.stay(p, 1, schläft, 'sitz');
+  for (const till = a.world.time + 45; !a.over(p) && a.world.time < till; ) yield* a.stay(p, 1, schläft, 'schlaf');
 }

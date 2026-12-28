@@ -426,7 +426,7 @@ export class FolkView {
     const going = (own?.speed ?? 0) > 0.12;
     t.rest = going ? 0 : t.rest + dt;
     const pose: BeastPose = eats ? 'bettelt' : going ? 'geh' : t.rest > 2.5 ? (t.rest > 22 ? 'liegt' : 'sitz') : 'steh';
-    const y = floorAt(p.x, p.z);
+    const y = p.y;
     this.beast(p, { kind, x: p.x, y, z: p.z, heading: p.heading, pose, alpha: f.alpha, seed: t.seed, wurst: eats && fract(time / 9 + t.seed) > 0.55 }, dt, time, eye);
     if (t.level === 2) return;
     const [cy, cz] = collar(kind), at = this.tracks.get(p);
@@ -469,7 +469,7 @@ export class FolkView {
   }
 }
 /** Was eine Haltung mitbringt, wenn die Hände sonst leer wären */
-const OWN: Partial<Record<string, string>> = { ski: 'ski', iss: 'lebkuchen', trink: 'becher' };
+const OWN: Partial<Record<string, string>> = { ski: 'ski', iss: 'lebkuchen', trink: 'becher', speist: 'löffel' };
 /** Wo die Wurst im Maul liegt */
 const MUZZLE: Partial<Record<Beast['kind'], readonly [number, number]>> = { fuchs: [0.315, 0.39], hund: [0.405, 0.4], dackel: [0.25, 0.44], spitz: [0.33, 0.255] };
 

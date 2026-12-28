@@ -1,7 +1,7 @@
 import type { XZ } from '../core/path.ts';
 import { floorAt, houses, inRect, railMain, railTown, roads } from '../world/layout.ts';
 import { blocks } from '../world/places.ts';
-import type { People, Person, Pose } from './people.ts';
+import { seated, type People, type Person, type Pose } from './people.ts';
 import type { Script } from './visit.ts';
 
 type Kind = 'gruß' | 'schwatz' | 'hilfe' | 'nachbarn';
@@ -101,13 +101,13 @@ export class Meetings {
   /** Der Anteil einer Figur. Läuft in ihrem eigenen Ablauf, also endet er auch mit ihm. */
   *play(p: Person): Script {
     const P = this.people, w = P.w, s = p.scene!, i = s.who.indexOf(p), other = s.who[1 - i]!, note = p.note, mood = p.mood, pose = p.pose, goal = p.goal;
-    const seated = pose === 'sitz';
+    const sits = seated(pose);
     let done = false;
     const face = () => {
-      if (!seated) p.goal = Math.atan2(other.x - p.x, other.z - p.z);
+      if (!sits) p.goal = Math.atan2(other.x - p.x, other.z - p.z);
     };
     const act = (q: Pose) => {
-      if (!seated) p.pose = q;
+      if (!sits) p.pose = q;
     };
     try {
       const at = s.at[i];
