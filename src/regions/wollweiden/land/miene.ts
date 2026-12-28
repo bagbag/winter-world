@@ -3,6 +3,7 @@ import { smooth } from '../../../core/math.ts';
 import type { ThingId } from '../../../contract.ts';
 import { griff, type Lage } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
+import { DAUER, gähntSeit, weit } from './gaehnen.ts';
 
 /*
  * Was der Hügel gerade treibt, als Zeitpunkte aus der Uhr der Welt. Geweckt wird er vom Zuschauer (Griff) oder vom Film.
@@ -77,14 +78,14 @@ export function miene(w: World, ruhig = false): Miene {
   const an = seit >= 99 && h.auf === -Infinity ? 0 : 1, wach = an * wieder;
   // Zügig auf, mit einem kleinen Schwung darüber hinaus: wach und vergnügt, nicht schläfrig
   const offen = wach * smooth(0, 0.38, seit) * (1 + 0.1 * fenster(seit, 0.25, 0.4, 0.45, 0.75)) * (1 - smooth(0, GEHT_ZU, t - h.zu));
-  const zwinkern = fenster(z, 0, 0.16, 0.16 + h.hält, 0.42 + h.hält), zittern = ruhig ? 0 : Math.sin(m * 38) * 0.07 * fenster(m, 0.8, 1.1, 1.9, 2.3);
+  const zwinkern = fenster(z, 0, 0.16, 0.16 + h.hält, 0.42 + h.hält), zittern = ruhig ? 0 : Math.sin(m * 38) * 0.07 * fenster(m, 0.8, 1.1, 1.9, 2.3), gähnt = weit(gähntSeit(w), DAUER.hügel);
   return {
     auge: offen * (1 - zwinkern),
     zweites: wach * smooth(0.05, 0.3, s),
     lacht: smooth(0.5, 0.95, seit) * offen * 0.75 + zwinkern * 0.25,
-    maul: fenster(m, 0.25, 0.7, 1.7, MÄH) * (0.94 + zittern),
+    maul: Math.max(fenster(m, 0.25, 0.7, 1.7, MÄH) * (0.94 + zittern), gähnt),
     // Ein kleiner Ruck mit dem Kopf, und die Mütze sitzt wieder.
-    hoch: Math.max(fenster(m, 0, 0.55, 1.9, MÄH + 0.3), 0.45 * fenster(s, 0, 0.35, 0.45, 1)),
+    hoch: Math.max(fenster(m, 0, 0.55, 1.9, MÄH + 0.3), gähnt, 0.45 * fenster(s, 0, 0.35, 0.45, 1)),
     mütze: an * smooth(0.55, 1.05, Math.min(99, t - h.rutscht)) * (h.rutscht === -Infinity ? 0 : 1) * wieder * (1 - smooth(0, GEHT_ZURÜCK, t - h.zu)) * (1 - smooth(0.1, 0.6, s)),
     blick: h.blick,
   };

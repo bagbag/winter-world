@@ -105,13 +105,12 @@ const szenen: Record<string, Szene> = {
   '5.2': { grund: SCHNEE, weiter: (f, w) => { if (w.time >= miene(w).mäht) f.einmal('mäh', () => { f.nah(['mäh', 0, 0.55, 0.52]); f.laut('quietschen', 0.1, { nach: 0.5, tempo: 0.6 }); }); } },
   '5.3': { grund: SCHNEE, weiter: (f, w) => { const s = w.regie.stand('krümel'); if (s?.station === 'hoch' && s.da && w.time - s.seit > 2.4) brummt(f, 'tief', [53, 48, 45], 0.2, 0.5); } },
   // Zwirn stapft davon, überzeugt wie am Anfang: einmal das ganze Lied. Der Hügel rückt die Mütze zurecht, dann zwinkert er: Pling.
-  '5.4': { grund: SCHNEE, musik: { stück: STAPFEN, tempo: 1.06, laut: 0.9, warte: 0.7 } },
+  '5.4': { grund: SCHNEE, musik: { stück: STAPFEN, tempo: 1.06, laut: 0.9, einmal: true, warte: 0.7 } },
   '5.4b': {
-    grund: SCHNEE, musik: { stück: STAPFEN, tempo: 1.06, laut: 0.9 },
+    grund: SCHNEE, musik: { stück: STAPFEN, tempo: 1.06, laut: 0.9, einmal: true },
     weiter: (f, w) => {
       if (w.time >= miene(w).zwinkert) f.einmal('zwinkert', () => f.töne('klangstab', [89, 93], 0.13, 0.22));
       if (w.time >= miene(w).schiebt) f.einmal('schiebt', () => { f.laut('quietschen', 0.1, { tempo: 0.9 }); f.nah(['schneeball', 0.35, 0.12, 0.9]); });
-      if (f.dauert > 4.3) f.einmal('aus', () => f.musik.aus(0.8));
     },
   },
 };

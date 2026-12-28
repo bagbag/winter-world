@@ -106,6 +106,14 @@ test('die Spieluhr hält mitten im Lied an, geht mit demselben Ton weiter und l�
   s.weiter();
   lauf(6);
   assert.deepEqual(gespielt.map((n) => n.midi), [64]);
+  // Nur eine Strophe, auch wenn das Bild länger steht oder wechselt
+  gespielt.length = 0;
+  s.aus();
+  s.spiele({ stück, einmal: true });
+  lauf(2);
+  s.spiele({ stück, einmal: true });
+  lauf(8);
+  assert.deepEqual(gespielt.map((n) => n.midi), [60, 62, 64, 65]);
 });
 
 test('jede Folge hat ihren eigenen Ton, Unbekanntes bleibt still', () => {

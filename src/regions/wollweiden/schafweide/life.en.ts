@@ -2,6 +2,7 @@ import { type Texte } from '../../../sprache/index.ts';
 
 export default {
   'sagt Krümel, dass das Gatter auch für ihn gilt': 'telling Smidgen that gates are meant for him as well',
+  'erklärt Krümel das Gatter. Krümel ist schon durch': 'explaining the gate to Smidgen. Smidgen is already on the other side',
   'überredet Kloß, auf der Wiese zu bleiben': 'talking Dumpling into staying in the meadow',
   'sieht Himbeere beim Hüpfen zu': 'watching Raspberry hop',
   'hat Flocke gefunden. Heute liegt sie nicht im Schnee, sie steht darauf': 'has found Snowdrop. For once she’s on top of the snow, not in it',

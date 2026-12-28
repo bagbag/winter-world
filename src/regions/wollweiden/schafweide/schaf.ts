@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Part, Pose } from '../../model.ts';
+import { HÜPFER } from './masse.ts';
 import { C, DRY, TAU, dot, fell, model, pompon, turn, ring, yarn, type Yarnhue } from './kit.ts';
 
 /*
@@ -47,6 +48,9 @@ export type Stufe = 0 | 1 | 2;
 const frame = (s: Schaf) => { const k = s.r / 0.42, leg = 0.3 * Math.sqrt(k); return { k, leg, cy: leg + s.r * 0.9 }; };
 const LEGS = [['beinVL', 1, 1], ['beinVR', -1, 1], ['beinHL', 1, -1], ['beinHR', -1, -1]] as const;
 
+/** Mitte des Mauls unter und vor dem Hals */
+const MAUL = [0.105, 0.335] as const;
+
 function head(g: Geo, s: Schaf, i: number, stufe: Stufe): void {
   const { k } = frame(s), fine = stufe === 2 ? 9 : 6, light = s.gesicht === PALE;
   // Ursprung am Hals, Blick nach +z
@@ -72,6 +76,12 @@ function head(g: Geo, s: Schaf, i: number, stufe: Stufe): void {
   }
   if (s.merkmal === 'schleife') for (const m of [-1, 1]) g.cone(0.05, 0.12, 0.1 * k + m * 0.055, 0.18 * k, 0.12 * k, C.senf, { snow: 0, rz: m * 1.57, sz: 0.5 }, 5);
   if (s.merkmal === 'zahnlücke') for (const m of [-1, 1]) g.box(0.022 * k, 0.035 * k, 0.012, m * 0.022 * k, -0.155 * k, 0.36 * k, 0xfaf6ea, DRY);
+}
+/** Offenes Maul vor der Schnauze. Man sieht es nur beim Gähnen. */
+function mouth(g: Geo, s: Schaf, stufe: Stufe): void {
+  const { k } = frame(s);
+  g.ball(0.085 * k, 0, 0, 0, 0x9c2c42, { snow: 0, sy: 1.1, sz: 0.42 }, stufe === 2 ? 7 : 5);
+  if (stufe === 2) g.ball(0.05 * k, 0, -0.045 * k, 0.017 * k, 0xffa8b0, { snow: 0, sy: 0.6, sz: 0.5 }, 5);
 }
 /** Eigenes Teil, damit die Augen blinzeln und zufallen können */
 function eyes(g: Geo, s: Schaf, stufe: Stufe): void {
@@ -101,6 +111,7 @@ function parts(i: number, stufe: Stufe): Part[] {
     } },
     { name: 'kopf', at: [0, cy + s.r * 0.22, s.r * 0.78], draw: (g) => head(g, s, i, stufe) },
     { name: 'augen', at: [0, cy + s.r * 0.22 + 0.065 * k, s.r * 0.78 + 0.275 * k], draw: (g) => eyes(g, s, stufe) },
+    { name: 'maul', at: [0, cy + s.r * 0.22 - MAUL[0] * k, s.r * 0.78 + MAUL[1] * k], draw: (g) => mouth(g, s, stufe) },
     ...LEGS.map(([name, x, z]): Part => ({ name, at: [x * s.r * 0.42, leg * 1.15, z * s.r * 0.42], draw: (g) => {
       const n = stufe === 2 ? 6 : 5;
       g.cyl(0.042 * k, 0.046 * k, leg * 0.95, 0, -leg * 0.95, 0, s.bein, DRY, n);
@@ -115,9 +126,9 @@ export type Haltung = 'schauen' | 'grasen' | 'schlafen' | 'hüpfen' | 'kuscheln'
  * t in Sekunden, treibt Kauen, Atmen, Sprünge und Schritte; jedes Schaf bekommt seinen eigenen Versatz.
  * `von` und `anteil` (0…1) blenden aus einer anderen Haltung herüber. `seite` 1 lehnt sich nach +x, −1 nach −x.
  */
-export type SchafState = { readonly haltung: Haltung; readonly t: number; readonly seite?: 1 | -1; readonly von?: Haltung; readonly anteil?: number; /** Zeit der Haltung `von`, wenn sie eine eigene hat */ readonly vonT?: number };
-/** Sprungdauer und Schrittlänge je voller Beinschwingung bei Größe 1; das Verhalten liest sie, damit nichts rutscht. */
-export const HÜPFER = 0.95;
+export type SchafState = { readonly haltung: Haltung; readonly t: number; readonly seite?: 1 | -1; readonly von?: Haltung; readonly anteil?: number; /** Zeit der Haltung `von`, wenn sie eine eigene hat */ readonly vonT?: number; /** 0…1: Es gähnt, was es auch gerade tut. */ readonly gähnt?: number };
+export { HÜPFER };
+/** Schrittlänge je voller Beinschwingung bei Größe 1; das Verhalten liest sie, damit nichts rutscht. */
 export const SCHRITT = { länge: 0.62, dauer: 0.7 } as const;
 type Raw = Record<'y' | 'z' | 'rx' | 'ry' | 'rz' | 'sy' | 'hy' | 'hz' | 'hrx' | 'hry' | 'hrz' | 'auge' | 'vl' | 'vr' | 'hl' | 'hr' | 'fuß' | 'hüfte', number>;
 const REST: Raw = { y: 0, z: 0, rx: 0, ry: 0, rz: 0, sy: 1, hy: 0, hz: 0, hrx: 0, hry: 0, hrz: 0, auge: 1, vl: 0, vr: 0, hl: 0, hr: 0, fuß: 0, hüfte: 0 };
@@ -152,7 +163,7 @@ function raw(i: number, h: Haltung, time: number, side: number): Raw {
     }
   }
 }
-const M = new THREE.Matrix4(), R = new THREE.Matrix4(), HM = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+const M = new THREE.Matrix4(), R = new THREE.Matrix4(), HM = new THREE.Matrix4(), KM = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
 
 /** Kopf, Augen und Beine folgen dem Körper. */
 export function schafPose(i: number, st: SchafState): Record<string, Pose> {
@@ -161,6 +172,9 @@ export function schafPose(i: number, st: SchafState): Record<string, Pose> {
     const o = raw(i, st.von, st.vonT ?? st.t, side), a = smooth(0, 1, st.anteil ?? 1);
     for (const n of Object.keys(r) as (keyof Raw)[]) r[n] = lerp(o[n], r[n], a);
   }
+  const g = st.gähnt ?? 0;
+  // Kopf hoch und zurück, Augen zu. Auch wer grast oder döst, hebt dafür den Kopf.
+  if (g) Object.assign(r, { hrx: lerp(r.hrx, -0.45, g), hry: r.hry * (1 - g), hrz: r.hrz * (1 - g), hy: lerp(r.hy, s.r * 0.26, g), hz: lerp(r.hz, s.r * 0.1, g), auge: lerp(r.auge, 0.08, g), sy: r.sy + 0.08 * g });
   R.compose(P.set(0, cy + r.y, r.z), Q.setFromEuler(E.set(r.rx, r.ry, r.rz)), ONE);
   const out: Record<string, Pose> = { körper: { y: r.y, z: r.z, rx: r.rx, ry: r.ry, rz: r.rz, sy: r.sy, sx: 2 - r.sy > 1 ? 1 + (1 - r.sy) * 0.5 : 1, sz: 1 + Math.max(0, 1 - r.sy) * 0.5 } };
   const place = (name: string, m: THREE.Matrix4, at: readonly [number, number, number], sy = 1) => {
@@ -172,6 +186,10 @@ export function schafPose(i: number, st: SchafState): Record<string, Pose> {
   M.compose(P.set(0, s.r * 0.22 + r.hy, s.r * 0.78 + r.hz), Q.setFromEuler(E.set(r.hrx, r.hry, r.hrz)), ONE);
   HM.multiplyMatrices(R, M);
   place('kopf', HM, neck);
+  const mund: readonly [number, number, number] = [0, neck[1] - MAUL[0] * k, neck[2] + MAUL[1] * k];
+  KM.multiplyMatrices(HM, M.makeTranslation(0, mund[1] - neck[1], mund[2] - neck[2]));
+  place('maul', KM, mund);
+  out.maul = { ...out.maul, sx: 0.5 + 0.6 * g, sy: 1.35 * g, sz: 1, show: g > 0.03 };
   HM.multiply(M.makeTranslation(0, eye[1] - neck[1], eye[2] - neck[2]));
   place('augen', HM, eye, r.auge);
   const swing = { beinVL: r.vl, beinVR: r.vr, beinHL: r.hl, beinHR: r.hr };

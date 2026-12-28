@@ -22,7 +22,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **Welt**
 - Harzmeer: Bäcker Krume wartet noch nicht auf den Mehlkahn. Die Sackrutsche am Mehlsteg reicht nicht bis zum Kahn, dort ist es zu flach. Daumenabdruck, Brunnen und See könnten weicheres Wasser bekommen.
 - Vorläufig: Bei Sturm steigen die Kinder aus dem Klebebandrad, es dreht sich leer weiter. Bewegte Dreiecke der Bauplätze liegen knapp unter der Grenze (113.744 von 114.000). Den Weltwechsel dort bei ruhigem Rechner messen.
-- Wollweiden: mittlere Entfernung. Vom Leben am Hohen Hügel fehlen noch das Gähnen am Abend, das alle ansteckt, und Krümel, der ausreißt und auf einen Tipp zurückläuft.
+- Wollweiden: mittlere Entfernung. Fussel gähnt abends nur zu hören, ein Maul zum Öffnen haben die Hunde noch nicht.
 - Klemmenau: Bildzeit mit den neuen Funken messen, Katzenuhr bei ruhiger Bewegung ansehen.
 
 **Licht**

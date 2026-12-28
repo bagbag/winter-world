@@ -112,7 +112,7 @@ const szenen: Record<string, Szene> = {
     },
   },
   // Das ganze Lied, einmal, bis das Bild zugeht.
-  '4.5': { grund: NACHT, musik: { stück: RUF, tempo: 0.86, warte: 0.5 }, weiter: (f) => { if (f.dauert > 12.9) f.einmal('aus', () => f.musik.aus(0.8)); } },
+  '4.5': { grund: NACHT, musik: { stück: RUF, tempo: 0.86, warte: 0.5, einmal: true } },
 };
 const lied = instrumente(RUF), oben = [...lied, 'klangstab', 'meer', 'wind', 'papier', 'knarren', 'fagott'] as const;
 export const flieger: Folgenton = {

@@ -129,6 +129,7 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Haustür:** Klopfen und ein Satz, ohne Licht und ohne Gesicht.
 - **Kirchenglocke:** fertig. Man zieht unten am Seil oder tippt oben die Glocke an.
 - **Zwirns Schafe** in den Wollweiden: Ein angestupstes Schaf hüpft. Beim dritten Mal hüpft die ganze Weide, eines nach dem anderen.
+- **Krümels Ausguck** in den Wollweiden: Dreimal am Tag schlüpft Krümel unter dem Gatter durch und hopst auf dem Zählrahmen, sein gelbes Garn zeigt den Weg. Ein Tipp ruft ihn heim, sonst kommt er nach einer Weile von selbst.
 - **Hoher Hügel** in den Wollweiden: Er macht ein Auge auf und mäht, die Schlafmütze rutscht. Die Herde antwortet reihum, und die drei Mühlen drehen kurz schneller. Dann schläft er wieder ein.
 - **Schraubzwinge** in Vorläufig: Die Spindel dreht sich, der Leim quillt. Beim dritten Mal platzt die Blase, und der Fingerhut-Aufzug hüpft.
 - **Fernrohr** der Sternwarte: Es zwinkert zurück. Beim dritten Mal dreht sich die Kuppel.

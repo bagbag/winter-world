@@ -66,7 +66,7 @@ Hügel unter einer gestrickten Decke, das Maschenmuster ist aus der Nähe sichtb
 - **Spinnerei** mit großem Spinnrad an der Fassade.
 - **Mehlsteg**: Anleger für den Lastkahn.
 - **Nadelbrücke**: zwei Stricknadeln über einen Bach.
-- **Der hohe Hügel**: ein riesiges Schaf mit Schlafmütze, das ganz langsam atmet. Zwirn zählt jeden Abend vierzehn und hält das fünfzehnte für einen Hügel. Was es an Wolle verliert, wartet in Ballen am Weg zur Spinnerei.
+- **Der hohe Hügel**: ein riesiges Schaf mit Schlafmütze, das ganz langsam atmet. Zwirn zählt jeden Abend vierzehn und hält das fünfzehnte für einen Hügel. Was es an Wolle verliert, wartet in Ballen am Weg zur Spinnerei. Bevor die Herde sich abends hinlegt, gähnt er, und das steckt an: die Schafe, dann die Leute bis ins Dorf.
 - **Halt Masche**: Bahnsteig als Strickdecke auf Knöpfen. Hält der Lange Samstag, senkt sich ein Strumpf auf den Mehlwagen und füllt ihn.
 - **Pointe:** Die Schafe sind Bommeln. Fehlt einer Mütze der Bommel, weiß man, wo er weidet.
 

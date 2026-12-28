@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cycle, newJoints, strike, type Act, type Ctx, type Gait } from '../src/view/folk/acts.ts';
+import { cycle, newJoints, strike, yawnOver, type Act, type Ctx, type Gait } from '../src/view/folk/acts.ts';
 import * as THREE from 'three';
 import { TUNES, beastCycle, beastLayers, legOf, solveBeast, tune, type BeastPose, type Species } from '../src/view/folk/beasts.ts';
 import { ITEMS } from '../src/view/folk/items.ts';
@@ -82,6 +82,25 @@ test('Jede Haltung mit jeder Handsache ergibt ein heiles Gerippe über dem Boden
     if (act !== 'hinfall') for (const b of [B.footL, B.footR]) assert.ok(at(out, b, b === B.footL ? 0.075 : -0.075, ANKLE, 0)[0] > ANKLE - 0.03, `${act} mit ${hold}: Fuß im Boden`);
     assert.ok(at(out, B.hips, 0, HIP, 0)[0] > 0.08, `${act} mit ${hold}: Hüfte im Boden`);
   }
+});
+
+test('Gähnt nebenbei: Kopf zurück, Mund auf, und nur eine freie Hand geht davor', () => {
+  const j = newJoints(), ruhig = newJoints(), hand = (o: Float32Array): number => Math.max(o[J.handLY]!, o[J.handRY]!);
+  for (const [act, hold, carry, frei] of [['steh', '', false, true], ['sitz', '', false, true], ['trag', 'paket', true, false]] as const) {
+    const c = { ...ctx({ hold, time: 9 }), carry };
+    strike(ruhig, act, c);
+    strike(j, act, c);
+    yawnOver(j, c, act, 1);
+    assert.ok(j[J.open]! > 0.9 && j[J.eyes]! < 0.1 && j[J.nod]! < ruhig[J.nod]!, act);
+    assert.equal(hand(j) > hand(ruhig) + 0.1, frei, `${act}: Hand`);
+    strike(j, act, c);
+    yawnOver(j, c, act, 0);
+    assert.deepEqual([...j].map((v) => v.toFixed(5)), [...ruhig].map((v) => v.toFixed(5)), `${act}: ohne Gewicht ändert sich nichts`);
+  }
+  strike(ruhig, 'schlaf', ctx({}));
+  j.set(ruhig);
+  yawnOver(j, ctx({}), 'schlaf', 1);
+  assert.deepEqual(j, ruhig, 'Wer schläft, gähnt nicht mit');
 });
 
 test('Tiere bleiben in jeder Haltung über dem Boden', () => {

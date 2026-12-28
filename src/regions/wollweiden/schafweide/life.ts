@@ -1,6 +1,7 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Life } from '../../contract.ts';
 import { von } from '../ort.ts';
+import { ausflug } from './ausreisser.ts';
 import { MITTE } from './masse.ts';
 import { zählen, zählung } from './zaehlen.ts';
 
@@ -50,7 +51,7 @@ export const life: Life = {
         let i = 0;
         while (!a.over(p)) {
           const { face, note, arbeit } = RUNDE[i]!;
-          if (face && note) yield* a.stay(p, p.circle.visit.range(7, 12), note, arbeit ? 'arbeit' : 'schau', face);
+          if (face && note) yield* a.stay(p, p.circle.visit.range(7, 12), i === 0 && ausflug(a.world) ? 'erklärt Krümel das Gatter. Krümel ist schon durch' : note, arbeit ? 'arbeit' : 'schau', face);
           if (a.over(p)) break;
           i = (i + 1) % RUNDE.length;
           yield* a.line(p, RUNDE[i]!.at, 0.9);

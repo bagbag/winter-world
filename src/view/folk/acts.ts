@@ -902,6 +902,20 @@ export function greetOver(o: Float32Array, c: Ctx, act: string, k: number, since
   add(o, 'nod', -0.08 * k);
 }
 
+/** Wer schläft, liegt oder den Mund braucht, gähnt nicht mit. */
+const HELLWACH: ReadonlySet<string> = new Set(['schlaf', 'liegt', 'gähn', 'steckt', 'singt', 'bläst', 'renn', 'hinfall', 'stolper']);
+/** Gähnen nebenbei: legt sich mit Gewicht `k` über die fertige Haltung. Eine freie Hand geht vor den Mund. */
+export function yawnOver(o: Float32Array, c: Ctx, act: string, k: number, leash = false): void {
+  if (HELLWACH.has(act)) return;
+  const side = spare(act, c.hold, c.carry, leash);
+  mix(o, 'nod', -0.3, k);
+  mix(o, 'open', 0.95, k);
+  mix(o, 'eyes', 0.05, k);
+  mix(o, 'smile', 0, k);
+  add(o, 'brow', 0.018 * k);
+  if (side) hand(o, side === 'r', 0.07, 0.86, 0.25, k, 0.6);
+}
+
 /** Lidschlag: kurz, unregelmäßig, je Person anders */
 export function blink(time: number, seed: number): number {
   const t = time + seed * 61, slot = Math.floor(t / 1.9), u = (t - slot * 1.9) - hash(slot + seed * 77) * 1.6;

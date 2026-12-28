@@ -15,7 +15,7 @@ export type Stück = {
   readonly spuren: Readonly<Record<string, { readonly noten: string; readonly klang: readonly Klang[] }>>;
 };
 /** Was eine Einstellung von ihrem Stück will. Ohne `mit` spielen alle Spuren, ohne `tempo` geht es im notierten Schritt. */
-export type Spielweise = { readonly stück: Stück; readonly mit?: readonly string[]; readonly laut?: number; readonly tempo?: number; readonly warte?: number };
+export type Spielweise = { readonly stück: Stück; readonly mit?: readonly string[]; readonly laut?: number; readonly tempo?: number; readonly warte?: number; /** Nur eine Strophe, dann ist es still. Gilt von ihrem Beginn an. */ readonly einmal?: true };
 
 export const instrumente = (s: Stück): TakeName[] => [...new Set(Object.values(s.spuren).flatMap((p) => p.klang.map(([take]) => take)))];
 
@@ -49,7 +49,7 @@ export class Spieler {
   private zuvor = 0;
   /** Dorthin strebt das Tempo, 1 wie notiert. Darf sich jederzeit ändern. */
   eile = 1;
-  /** Nach diesem Viertel kommt nichts mehr. */
+  /** Ab diesem Viertel kommt nichts mehr. */
   private letztes = Infinity;
 
   constructor(scape: Scape) {
@@ -63,7 +63,7 @@ export class Spieler {
       this.i = this.runde = this.viertel = 0;
       this.schritt = s.tempo ?? 1;
       this.zeit = this.scape.now + 0.06 + (s.warte ?? 0);
-      this.letztes = Infinity;
+      this.letztes = s.einmal ? this.beats : Infinity;
       this.hält = false;
     }
     this.will = s;

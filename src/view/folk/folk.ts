@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { TAU, angleDamp, clamp, damp, lerp, smooth } from '../../core/math.ts';
 import type { Hold, Mood, Person, Pose } from '../../sim/people.ts';
 import type { World } from '../../sim/world.ts';
+import { DAUER, angesteckt, gähntSeit, weit } from '../../regions/wollweiden/land/gaehnen.ts';
 import { floorAt } from '../../world/layout.ts';
 import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { WAVES, ZIEHT, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { WAVES, ZIEHT, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, yawnOver, type Act, type Ctx, type CustomPose } from './acts.ts';
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
@@ -26,6 +27,7 @@ export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
+const wach = (): number => 0;
 export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
 export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?: Readonly<Record<string, (g: Geo) => void>>; /** Plätze für nahe und mittlere Fassungen */ near?: number; mid?: number };
 
@@ -283,8 +285,11 @@ export class FolkView {
   update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
     if (this.world !== w) this.move(w);
     this.bare = w.people.hat?.p ?? null;
+    this.gähnt = gähntSeit(w) === Infinity ? wach : (f) => weit(angesteckt(w, f.x, f.z), DAUER.mensch);
     this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight, w.people.snowballs);
   }
+  /** Wie weit jemand gerade nebenbei gähnt, 0…1 */
+  private gähnt: (f: Folk) => number = wach;
   /** In jeder Welt wohnen dieselben Leute. Wer seine Figur mitnimmt, muss beim Wechsel nicht neu genäht werden. */
   private move(w: World): void {
     const hand = (from: object | null, to: object | null): void => {
@@ -422,6 +427,8 @@ export class FolkView {
         this.tmp[J.turn] = f.gaze.turn * (1 - sip) + this.tmp[J.turn]! * sip;
         this.tmp[J.nod]! += f.gaze.nod * (1 - sip);
       }
+      const gähnt = f.gruss ? 0 : this.gähnt(f);
+      if (gähnt) yawnOver(this.tmp, c, act, gähnt, !!f.pet || !!f.licht);
       t.greet = f.gruss ? t.greet + dt : 0;
       if (f.gruss) {
         const { x, z } = eye.camera.position, turn = Math.atan2(x - f.x, z - f.z) - f.heading;
