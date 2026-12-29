@@ -1,4 +1,4 @@
-// Rechenzeit: 90 s
+// Rechenzeit: 30 s
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ const { Geo } = await import('../src/view/geo.ts');
 const { STRIDE, newGrip, solve } = await import('../src/view/folk/skeleton.ts');
 const { layersOf, shapeOf } = await import('../src/view/folk/wardrobe.ts');
 const { KABINENSITZ } = await import('../src/regions/vorlaeufig/land/lage.ts');
-const { becher } = await import('../src/regions/vorlaeufig/land/rad.ts');
+const { becher, dach } = await import('../src/regions/vorlaeufig/land/rad.ts');
 const { abgerückt } = await import('../src/view/cabin/company.ts');
 const { coach, plateCoach } = await import('../src/view/rolling/coaches.ts');
 const { railbus } = await import('../src/view/rolling/engines.ts');
@@ -123,7 +123,7 @@ test('niemand steckt in seinem Sitz oder schwebt darüber', async () => {
 test('in jedem Wagen hat jeder Hut Platz: nichts steckt in Decke, Wand oder Girlande', () => {
   const hüte = ['zylinder', 'zipfel', 'bäcker', 'förster', 'krempe', 'südwester', 'melone', 'bommel', 'barett', 'fell', 'helm'].map((hat) => [hat, netz('sitz', 'jacke', 1, /^head|^hat/, hat).filter(([, h]) => h > 0.85)] as const);
   const wagen = { Winterexpress: coach, Tellerrand: plateCoach, Brummer: railbus, Bus: ROAD.bus }, size = 1.06;
-  const räume = [...Object.entries(wagen).map(([wo, l]) => ({ wo, draw: l.cabin!.draw, y: l.seats!.y, at: l.seats!.at.map(([x, z, ry]) => [abgerückt(x), z, ry] as const) })), { wo: 'Gondel', draw: (g: InstanceType<typeof Geo>) => gondel(g, 0), y: BANK, at: [[0.31, -0.48, 0], [-0.31, -0.48, 0], [0, 0.48, Math.PI]] as const }, { wo: 'Riesenrad', draw: (g: InstanceType<typeof Geo>) => becher[0]!(g), y: -KABINENSITZ, at: [[0, 0, 0]] as const }];
+  const räume = [...Object.entries(wagen).map(([wo, l]) => ({ wo, draw: l.cabin!.draw, y: l.seats!.y, at: l.seats!.at.map(([x, z, ry]) => [abgerückt(x), z, ry] as const) })), { wo: 'Gondel', draw: (g: InstanceType<typeof Geo>) => gondel(g, 0), y: BANK, at: [[0.31, -0.48, 0], [-0.31, -0.48, 0], [0, 0.48, Math.PI]] as const }, { wo: 'Riesenrad', draw: (g: InstanceType<typeof Geo>) => (becher[0]!(g), dach[0]!(g)), y: -KABINENSITZ, at: [[0, 0, 0]] as const }];
   const strahl = new THREE.Raycaster(), hin = new THREE.Vector3(), von = new THREE.Vector3(), stoff = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   for (const { wo, draw, y, at } of räume) {
     const g = new Geo();

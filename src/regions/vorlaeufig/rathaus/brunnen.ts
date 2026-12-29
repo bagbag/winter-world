@@ -11,8 +11,8 @@ import { spielt, type Punkt, type Rolle, type Tun } from './truppe.ts';
  */
 export const BRUNNEN = { x: HALL.x + PLATZ.brunnen.x, z: HALL.z + 9.6 + PLATZ.brunnen.z, r: PLATZ.brunnen.r } as const;
 export const DAUER = 66;
-/** So tief stehen sie im Wasser; vom Herrn schaut erst einmal nur der Hut heraus. */
-const TIEF = -0.5, UNTER = -1.08;
+/** So tief stehen sie im Wasser: die Kinder bis zum Bauch in ihrem Reif. Vom Herrn schaut erst einmal nur der Hut heraus. */
+const TIEF = -0.34, HERRTIEF = -0.5, UNTER = -1.08;
 const b = (x: number, z: number): XZ => [BRUNNEN.x + x, BRUNNEN.z + z];
 /** Hinein und hinaus dauert ein Sprung so lange. */
 const SPRUNG = 0.8;
@@ -24,24 +24,26 @@ const badet = (platz: XZ, rand: XZ, drin: XZ, hinein: number, hinaus: number): r
 const tropft = (hinaus: number): Tun => [hinaus + SPRUNG, hinaus + 2.2, 'schüttelt', 'lacht'];
 export const EINS = 14, ZWEI = 18.2, DREI = 20.4, FÄLLT = 34;
 const lachen: readonly Tun[] = [[FÄLLT + 1, FÄLLT + 6, 'lach', 'lacht']];
+/** Hier baden sie, jedes in seinem Schwimmreif. */
+export const REIFEN: readonly XZ[] = [b(1.1, 0.85), b(0.1, 1.4), b(-0.9, 1)];
 export const KINDER: readonly Rolle[] = [
   {
     // Prüft zuerst, ob der Brunnen echt ist, und steht auf dem Papier.
-    wege: [[0, ...K0], [1, ...K0], [3, ...b(1.6, 1.9)], [5.2, ...b(1.6, 1.9)], [6.4, ...b(0.4, 0.5)], [9.8, ...b(0.4, 0.5)], [12, ...K0], ...badet(K0, b(1.7, 1.6), b(1.1, 0.85), ZWEI, 45)],
+    wege: [[0, ...K0], [1, ...K0], [3, ...b(1.6, 1.9)], [5.2, ...b(1.6, 1.9)], [6.4, ...b(0.4, 0.5)], [9.8, ...b(0.4, 0.5)], [12, ...K0], ...badet(K0, b(1.7, 1.6), REIFEN[0]!, ZWEI, 45)],
     tut: [[3, 5.2, 'beugt', 'staunt'], [6.4, 8.4, 'stampft', 'froh'], [8.4, 9.8, 'zuckt', 'staunt'], [15, 16.4, 'schreck', 'staunt'], [ZWEI + SPRUNG, 27, 'jubel', 'lacht'], ...lachen, tropft(45)],
   },
   {
-    wege: [[0, ...K1], ...badet(K1, b(0.6, 2.35), b(0.1, 1.4), EINS, 43)],
+    wege: [[0, ...K1], ...badet(K1, b(0.6, 2.35), REIFEN[1]!, EINS, 43)],
     tut: [[3.4, 8.4, 'schau', 'staunt'], [EINS + SPRUNG, 27, 'jubel', 'lacht'], ...lachen, tropft(43)],
   },
   {
-    wege: [[0, ...K2], ...badet(K2, b(-1.1, 2.1), b(-0.9, 1), DREI, 47)],
+    wege: [[0, ...K2], ...badet(K2, b(-1.1, 2.1), REIFEN[2]!, DREI, 47)],
     tut: [[8.4, 11, 'lach', 'lacht'], [15, 16.4, 'schreck', 'staunt'], [16.4, 18.8, 'jubel', 'lacht'], [DREI + SPRUNG, 27, 'jubel', 'lacht'], ...lachen, tropft(47)],
   },
 ];
 /** Geht gerade hinein, klettert drüben am Rand heraus und klopft später noch einmal nach: wieder Papier. */
 export const HERR: Rolle = {
-  wege: [[0, ...H], [25, ...H], [28, ...b(-2.5, 0.2)], [32.6, ...b(-2.5, 0.2)], [FÄLLT, ...b(-1.5, -0.1)], [FÄLLT + 0.35, ...b(-1.4, -0.1), UNTER], [38, ...b(-1.4, -0.1), UNTER], [38.5, ...b(-1.4, -0.1), TIEF], [49, ...b(-1.4, -0.1), TIEF], [49 + SPRUNG, ...b(-2.5, 0.2), 0, 0.8], [60, ...b(-2.5, 0.2)], [63, ...H], [DAUER, ...H]],
+  wege: [[0, ...H], [25, ...H], [28, ...b(-2.5, 0.2)], [32.6, ...b(-2.5, 0.2)], [FÄLLT, ...b(-1.5, -0.1)], [FÄLLT + 0.35, ...b(-1.4, -0.1), UNTER], [38, ...b(-1.4, -0.1), UNTER], [38.5, ...b(-1.4, -0.1), HERRTIEF], [49, ...b(-1.4, -0.1), HERRTIEF], [49 + SPRUNG, ...b(-2.5, 0.2), 0, 0.8], [60, ...b(-2.5, 0.2)], [63, ...H], [DAUER, ...H]],
   tut: [[0, 25, 'steh', 'ruhig'], [28, 29.8, 'beugt', 'ruhig'], [29.8, 31.2, 'zuckt', 'ruhig'], [31.2, 32.6, 'zeigt', 'ruhig'], [38, 41.2, 'verdutzt', 'staunt'], [41.2, 44, 'lach', 'lacht'], [49 + SPRUNG, 51.4, 'schüttelt', 'staunt'], [54, 57, 'stampft', 'staunt'], [57, 60, 'zuckt', 'staunt']],
 };
 /** Wo es wann spritzt und wie sehr */

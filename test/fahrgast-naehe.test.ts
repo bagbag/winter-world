@@ -1,4 +1,4 @@
-// Rechenzeit: 40 s
+// Rechenzeit: 30 s
 // Mitreisende sind nette Nachbarn: Von keinem Platz aus kommt ein Gesicht der Kamera zu nah, auch nicht beim Ein- und Aussteigen.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

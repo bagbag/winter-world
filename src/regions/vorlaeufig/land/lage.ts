@@ -46,4 +46,7 @@ export const KABINENSITZ = 1.55;
 export const KABINENZ = RAD.z + 0.35;
 /** Hier steigt man ein und aus */
 export const EINSTIEG: XZ = [RAD.x, RAD.z + 3.6];
+/** Blick aufs ganze Rad, auch nach der Mitfahrt. Sein Ziel liegt vor dem Einstieg: Unter der Achse stünde das Rad selbst davor, und die Kamera wiche zur Seite aus.
+ * Von vorn verdeckte je nach Bauplatz der Kran samt Mond das Rad; so steil und schräg geht es an jedem Platz über ihn hinweg. */
+export const RADBLICK = { x: RAD.x, z: EINSTIEG[1] + 3.4, yaw: -0.8, pitch: 0.52, height: 59 } as const;
 export const TEICH = { x: 358, z: 222, r: 5.4 } as const;

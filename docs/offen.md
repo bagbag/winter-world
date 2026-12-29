@@ -21,7 +21,6 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
   1. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
   2. Kirche hochkant prüfen, alle Plätze einmal mit Ton.
 - Sternwarte: „Durchs Fernrohr schauen“ steht (siehe [bedienung.md](bedienung.md)). Offen: am echten Handy spielen und einmal mit Ton anhören. Idee für den Tag, noch nicht entschieden: Dann zeigt das Rohr ins Bastelzimmer, und man sucht darin etwas Großes, empfohlen „Finde die Uhr“. Dafür den Blick selbst durch eine runde Maske schicken, nicht das Zimmer ein zweites Mal zeichnen, und nach Süden schauen, dort gibt es am meisten zu sehen.
-- Antippen, Runde C (in Arbeit): Burgbrunnen, Turmladen, Ansgars Angel und Ziegen stehen; Mützenhäuser, Glasbläserei, Kronkorken und Langer Span stehen; Quirlbrunnen, Kran mit Würfel, Buchstabenweide, Keks mit Kantenmaus.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
 - `wegZu` (`sim/loeschke.ts`) und `weg` (`sim/katzenpublikum.ts`) suchen beide Wege auf einem Raster, jede in ihrer Gegend. Braucht noch jemand eine, gehören sie zusammen.
@@ -30,7 +29,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Streichhölzer: Feuer, Mütze, alle Löschmittel, Kran, Wippe, Nachthemden und der Kerzenlöscher vom Turm stehen (siehe [bedienung.md](bedienung.md)).
 - Streichhölzer, noch zu prüfen: Bildzeit mit allen Flammen am echten iPhone, alle Klänge anhören, „Weniger Bewegung“ beim Aufstellen. Bekannt: Beim Aufstellen vieler Hölzer streift ab und zu ein Kopf das Holz; im dichten Wald verdecken Tannen manchmal die Löschleute; Haspel rennt zu ihrem Schlitten sehr schnell, wenn sie weit weg ist.
 - Antippen, Runde A steht (siehe [bedienung.md](bedienung.md)). Offen: am echten iPhone prüfen, ob der Tipp stockt (er liest einen, selten zwei Bildpunkte aus dem Tiefenbild und wartet dabei auf die Grafik; ruckt es, `Engine.distance` auf asynchrones Lesen umbauen); Türen der 42 Häuser mit eigener Hülle; manche Sachen am Rand eines Areals haben noch keinen Namen und bekommen nur den Schneeball.
-- Antippen, Runde B: Aufklappbuch, Papiermühle, Papp-Rathaus, Salzturm, Güterschuppen, Spulenhaus und Wetterhäuschen stehen. Karussell, Markttanne und Wunschkasten auch. Offen: Schublade, Mühlen, Glaskugel.
+- Antippen: Die Runden A bis C stehen (siehe [bedienung.md](bedienung.md)). Nur Ideen, für die Fertigstellung nicht nötig: Schublade und Windmühlen.
 - Das große Schaf wirkte ruckelig: Der Film ging auf Bildschirmen mit 120 Hz ungleichmäßig weiter, das ist behoben (`src/shown.ts`). Offen: am echten Bildschirm bestätigen, auch außerhalb des Films.
 - Weihnachtsmann: Er fliegt jeden Abend ab 18 Uhr. Das eigene Geschenk vom Wunschrad bringt weiter die Post: Zurückgelegt läge es stundenlang neben der Rampe, während das Kind ihm folgt, und wer als Päckchen reist, dürfte nicht umgeladen werden. Den Ton zur Bahn und beim Mitfliegen hat noch niemand gehört. Wer beim Mitfliegen aussteigt, lässt ihn an den übrigen Schornsteinen noch je sieben Sekunden warten.
 - Ansgars Angel und Ziegen: Rolle, Platsch und hüpfende Stiefel einmal anhören, dazu das Meckern der Reihe nach (eine Aufnahme in fünf Tonhöhen) und die Landung auf dem Schirm.
@@ -49,8 +48,8 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
   1. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
   2. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
   3. Kleine Reste der zweiten Prüfung: Von steil oben verdeckt das Vordach die Marktverkäufer, die Hutkrempe von Kerzen-Jörg einen Teil seines Gesichts. Zwischen den Lampen am Umspannwerk ist es nachts nah recht dunkel. Zu prüfen: Steht in „Kufen & Kakao“ am See jemand hinter der Theke?
+  4. Klebebandrad: Bei der Ankunft steht es frei, ist aber eher klein und weit oben, weil die Kamera bei Orten immer auf den Boden zielt. Größer ginge es mit einer Zielhöhe je Ort (`src/session.ts`).
 - Gartenzwerge, Elefant im Eis, Gartenbahn, Schneefiguren, Pinguine auf dem Eis am Stiel und Leuchtturm: die Klänge einmal anhören und alle am echten Handy antippen.
-- Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**
 - Harzmeer: Bäcker Krume wartet noch nicht auf den Mehlkahn. Die Sackrutsche am Mehlsteg reicht nicht bis zum Kahn, dort ist es zu flach. Daumenabdruck, Brunnen und See könnten weicheres Wasser bekommen.
@@ -66,6 +65,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Zum Schluss**
 - Bildzeiten mit allen Regionen in Ruhe messen, auf allen Stufen.
+  - Am 29.12. ohne gültige Messung geändert, weil der Rechner im Stromsparmodus lief: Schneeflecken und Stein (`view/ground.ts`, `view/floors.ts`), Nebel nahe am Blickpunkt (`view/material.ts`), Eisschollen und Wassersaum (`view/wasser.ts`, `view/table/sea.ts`). Mit f6b5ccf vergleichen, auch die Startzeit und „Alle an“, und einmal am echten iPhone.
 - Ein echtes Handy, echtes Safari. In der Safari-Engine (WebKit 26.6) und Firefox 155 startet die Webseite ohne Fehler, das erste Filmbild stimmt; freie Ansicht und Bildzeit dort noch messen.
 - Alle Gegenden noch einmal aus drei Entfernungen bei Tag und Nacht ansehen.
 - Stand der Dokumente.
@@ -120,7 +120,7 @@ Jede Stufe hängt nur von der vorigen ab und ergibt schon für sich eine runde W
 | Eigene Rubrik „Aus den Regionen“ in der Zeitung? | ein Aufmacher und fünf Meldungen |
 | Messing nur an Griffen, auch bei Loks und Laternen? | ja, vorhandenes Messing wird dunkler |
 
-## Flimmern (vom Nutzer gemeldet, in Arbeit)
+## Flimmern (vom Nutzer gemeldet; die gemeldeten Stellen sind behoben, das hier bleibt)
 
 - Der Flächenprüfer (`test/flaechen-*.test.ts`) erfasst Bewegtes nur in der Ruhestellung, den Kater gar nicht.
 - Dünne Kanten sind treppig und wandern. FXAA verwischt Schrift und Leitungen, SMAA flimmert mehr, mehr Abtastungen halfen nicht durchgehend. Übrig ist zeitliche Glättung mit Bewegungsvektoren, ein größerer Umbau.

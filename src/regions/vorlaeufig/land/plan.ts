@@ -1,7 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { FELD } from './bild.ts';
-import { BAEUME, BANK, BAUMWEG, EINSTIEG, GUMMI, RAD, STEIG, TEICH, ZIRKEL, steigFloor } from './lage.ts';
+import { BAEUME, BANK, BAUMWEG, EINSTIEG, GUMMI, RAD, RADBLICK, STEIG, TEICH, ZIRKEL, steigFloor } from './lage.ts';
 
 const { x0, x1, z0, z1 } = STEIG;
 /** Das Land zwischen Rathaus und Bauplätzen: noch Plan, aber einer, an dem gearbeitet wird. */
@@ -10,7 +10,7 @@ export const plan: Content = {
     place('grosser-zirkel', 'Der große Zirkel', 'Tags zieht er einen Kreis, abends radiert er ihn wieder aus. Er war nicht rund.', 'zwinge', [ZIRKEL.x, 6, ZIRKEL.z], 1),
     // Diese Kennung fährt der Ring an.
     place('vorläufig', 'Halt Vorläufig', 'Der halbe Bahnsteig steht. Aussteigen bitte hinten.', 'bahnhof', [(x0 + x1) / 2, 0.5, (z0 + z1) / 2], 2),
-    place('klebebandrad', 'Das Klebebandrad', 'Es dreht sich Tag und Nacht. Den Schalter hat noch keiner gefunden.', 'kurbel', [RAD.x, RAD.y, RAD.z], 1),
+    { ...place('klebebandrad', 'Das Klebebandrad', 'Es dreht sich Tag und Nacht. Den Schalter hat noch keiner gefunden.', 'kurbel', [RADBLICK.x, RAD.y, RADBLICK.z], 1), framing: { yaw: RADBLICK.yaw, pitch: RADBLICK.pitch, height: RADBLICK.height } },
     place('zeichenstift', 'Der Zeichenstift', 'Zweimal am Tag malt er ein neues Bild. Dann fällt ihm etwas Besseres ein.', 'schild', [FELD.x, 3, FELD.z], 1),
     place('teich', 'Teich', 'Hier stand einmal eine Tasse. Seitdem ist es ein Teich.', 'schild', [TEICH.x, 0.5, TEICH.z], 3),
   ],

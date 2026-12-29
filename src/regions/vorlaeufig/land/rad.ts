@@ -41,10 +41,12 @@ export const becher = BECHER.map((farbe) => (g: Geo): void => {
   g.add(lathe([[0, b], [0.68, b], [0.93, b + 1.05], [1, b + 1.09], [0.93, b + 1.12], [0.86, b + 1.05], [0.62, b + 0.1], [0, b + 0.1]], 14), 0, 0, 0, 1, 1, 1, farbe, { snow: 0.1 });
   for (const s of [-1, 1]) g.beam([s * 0.93, b + 1.05, 0], [0, 0, 0], 0.04, C.stahl, DRY);
   g.box(1.46, 0.06, 0.4, 0, -KABINENSITZ - 0.06, -0.04, C.leiste, DRY);
-  // Dach aus einem Papierförmchen, darunter ein Licht
-  g.cone(1.12, 0.5, 0, -0.42, 0, farbe === WARE.mehl ? WARE.salz : WARE.mehl, { snow: 0.6 }, 10);
+  // Licht unter dem Dach
   g.ball(0.13, 0, -0.55, -0.5, C.warm, { glow: 2.4, snow: 0 }, 5);
 });
+
+/** Dach aus einem Papierförmchen. Wer selbst im Becher sitzt, sieht die Welt statt des Papiers. */
+export const dach = BECHER.map((farbe) => (g: Geo): void => void g.cone(1.12, 0.5, 0, -0.42, 0, farbe === WARE.mehl ? WARE.salz : WARE.mehl, { snow: 0.6 }, 10));
 
 /** Aludeckel mit Lasche: Bei Sturm sind die Becher zu. */
 function deckel(g: Geo): void {
@@ -59,9 +61,10 @@ type Radstand = {
   readonly weg: number; readonly zeit: number; /** 1: steht. Die Becher schaukeln aus. */ readonly halt: number;
   /** Wie weit der Deckel eines Bechers offen ist: 0 liegt auf … 1 fort */ readonly offen: (i: number) => number;
   /** Wie sehr ein Becher schaukelt */ readonly schwung: (i: number) => number;
+  /** Der Betrachter sitzt darin. */ readonly selbst: (i: number) => boolean;
 };
-/** Das Schild klebt vorn am rechten Bein. */
-const SCHILD = plate('Klebebandrad. Bitte nicht am Ende ziehen', 4.35, 2.3, 3.56, 0, 3.4, 0.9);
+/** Das Schild klebt vorn unten am rechten Bein, wo es beim Einsteigen niemandem die Aussicht nimmt. Die Rückseite liest, wer darüber hinwegfährt. */
+const SCHILD = plate('Klebebandrad. Bitte nicht am Ende ziehen', 6, 1.75, 3.64, 0, 3.4, 0.9), HINTEN = plate('Gute Fahrt!', 6, 1.75, 3.57, Math.PI, 3.4, 0.9);
 
 const rad: Model<Radstand> = {
   name: 'Klebebandrad', area: { x0: -6.6, x1: 7.2, z0: -4.2, z1: 5, top: 18.8 },
@@ -75,10 +78,12 @@ const rad: Model<Radstand> = {
     lath(g, [-3.8, 3.4, -BEIN - 0.3], [3.8, 3.4, -BEIN - 0.3], 0.2, 0.4, C.leiste, { snow: 0.6 });
     board(g, SCHILD);
     // Zwei Streifen Klebeband, oben und unten vom Schild aufs Bein
-    for (const [x, y] of [[3.91, 3.13], [4.8, 1.47]] as const) tape(g, x, y, 3.575, 1.05, 0.46, { rz: 2.06 });
+    for (const [x, y] of [[4.5, 2.03], [5.28, 0.58]] as const) tape(g, x, y, 3.655, 1.05, 0.46, { rz: 2.06 });
   },
   detail: (g) => {
-    for (const s of [-1, 1]) { cross(g, 0, H + 0.35, s * (BEIN + 0.5), 2.4, { ry: s > 0 ? 0 : Math.PI }); tape(g, -3.6, 4, s * (BEIN + 0.75), 1.5, 0.5, { rz: 0.4, ry: s > 0 ? 0 : Math.PI }); }
+    for (const s of [-1, 1]) cross(g, 0, H + 0.35, s * (BEIN + 0.5), 2.4, { ry: s > 0 ? 0 : Math.PI });
+    // Vorn liegt der Streifen längs auf dem Bein, sonst hinge er den Fahrgästen vor der Nase.
+    tape(g, -3.46, 4, BEIN + 0.75, 1.5, 0.5, { rz: 1.08 }); tape(g, -3.6, 4, -BEIN - 0.75, 1.5, 0.5, { rz: 0.4, ry: Math.PI });
     // Einstieg: ein Bierdeckel als Podest, ein Faden für die Schlange, eine zweite Rolle als Ersatzrad
     g.cyl(1.25, 1.25, 0.05, 0, 0, 3.6, PAPPE.papier, { snow: 0.1 }, 20);
     for (const x of [-1.8, -3.4, -5]) { g.beam([x, 0, 4.6], [x, 1, 4.6], 0.04, C.stahl, DRY); g.ball(0.13, x, 1, 4.6, WARE.band, { snow: 0.3 }, 7); }
@@ -88,20 +93,22 @@ const rad: Model<Radstand> = {
   parts: [
     { name: 'rad', at: [0, H, 0], draw: rolle },
     ...Array.from({ length: N }, (_, i) => ({ name: `becher-${i}`, at: [0, 0, 0] as const, draw: becher[i % becher.length]! })),
+    ...Array.from({ length: N }, (_, i) => ({ name: `dach-${i}`, parent: `becher-${i}`, at: [0, 0, 0] as const, draw: dach[i % dach.length]! })),
     ...Array.from({ length: N }, (_, i) => ({ name: `deckel-${i}`, parent: `becher-${i}`, at: [0, RAND, 0] as const, draw: deckel })),
   ],
-  pose: ({ weg, zeit, halt, offen, schwung }) => {
+  pose: ({ weg, zeit, halt, offen, schwung, selbst }) => {
     const out: Record<string, Pose> = { rad: { rz: (weg / RAD.umlauf) * TAU } };
     for (let i = 0; i < N; i++) {
       const k = kabine(weg, i), auf = offen(i);
       out[`becher-${i}`] = { x: k.x - RAD.x, y: k.y, z: SITZ, rz: Math.sin(zeit * (1.3 + halt * 0.6) + i * 2) * (0.05 + halt * 0.09) * schwung(i) };
+      out[`dach-${i}`] = { show: !selbst(i) };
       // Er klappt nach hinten weg.
       out[`deckel-${i}`] = { show: auf < 1, y: auf * 0.5, z: -auf * 0.9, rx: -auf * 1.5 };
     }
     return out;
   },
   lamps: [{ x: 0, y: 6, z: 3, r: 14, color: 0xffcf8a, power: 0.8 }], windows: [], smokes: [],
-  signs: [SCHILD],
+  signs: [SCHILD, HINTEN],
 };
 /** In jedem zweiten Becher sitzt tagsüber ein Kind, die übrigen gehören den Bewohnern (`rad` in rathaus/life.ts). */
 const kind = (i: number): Folk => ({ x: 0, y: 0, z: KABINENZ, heading: 0, phase: i * 1.7, size: 0.8, coat: (i * 0.37 + 0.1) % 1, hat: (i * 0.61 + 0.3) % 1, pose: 'sitz', hold: '', carry: false, alpha: 0, name: 'Testfahrer', kind: 'kind' });
@@ -154,6 +161,7 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
       turm.pose({
         weg: w.rad, zeit: w.time, halt: 1 - radlauf(w),
         offen: (i) => { const { zu, seit } = becher[i]!; return zu ? 1 - smooth(1.2, 2.2, w.time - seit) : smooth(0, 0.6, w.time - seit); },
+        selbst: (i) => besetzt(w, i),
         schwung: (i) => (besetzt(w, i) ? 0 : 1 + 2.2 * smooth(0, 0.5, juhu) * (1 - smooth(JUBELT - 1, JUBELT, juhu))),
       });
       figures.forEach((f, n) => {

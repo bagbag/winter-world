@@ -9,6 +9,7 @@ export default {
   'Es dreht sich Tag und Nacht. Den Schalter hat noch keiner gefunden.': 'It turns day and night. Nobody has found the switch yet.',
   'Zweimal am Tag malt er ein neues Bild. Dann fällt ihm etwas Besseres ein.': 'Twice a day it draws a new picture. Then it has a better idea.',
   'Klebebandrad. Bitte nicht am Ende ziehen': 'Sticky Tape Wheel. Please don’t pull the end',
+  'Gute Fahrt!': 'Enjoy the ride!',
   'Wird eine Katze. Vermutlich': 'Going to be a cat. Probably',
   'Wird eine Lok. Oder Suppe': 'Going to be an engine. Or soup',
   'Wird ein Wal. Papier reicht knapp': 'Going to be a whale. Just enough paper',
