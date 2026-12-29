@@ -42,7 +42,9 @@ export const ORTSLEITUNG: readonly Fuß[] = [fuß(226, 9, 0.9), fuß(241, 16, 1.
 type Leuchte = Fuß & { readonly art: 'steht' | 'beugt'; readonly farbe?: 'gruen' };
 const steht = (x: number, z: number): Leuchte => ({ ...fuß(x, z), art: 'steht' }), beugt = (x: number, z: number, ry = 0): Leuchte => ({ ...fuß(x, z, ry), art: 'beugt' });
 export const LEUCHTEN: readonly Leuchte[] = [
-  steht(229, -6), steht(249, -6), beugt(224, -20, QUER), beugt(257, -17, -QUER), { ...steht(240, -24), farbe: 'gruen' },
+  steht(229, -6), steht(249, -6), beugt(224, -20, QUER), beugt(257, -17, -QUER),
+  // Zwischen den Türmen, abseits der Wege: Neben Leuten färbte sie die Gesichter grün.
+  { ...steht(245.4, -28.6), farbe: 'gruen' },
   beugt(208, 28), beugt(224.5, 27), beugt(241, 27), beugt(256, 36),
   beugt(267.4, 22.6), beugt(278.2, 22.6), beugt(267.4, 35.6), beugt(278.2, 35.6), steht(289, 36),
 ];

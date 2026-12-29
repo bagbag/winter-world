@@ -2,8 +2,8 @@
 import { lerp } from '../../../core/math.ts';
 import type { V3 } from '../../model.ts';
 
-/** Perle steht am Drehpunkt der Pfeife. Nach −z zeigt sie in den Ofen, nach +x bläst sie. */
-export const PIVOT: V3 = [-2.7, 1.2, 2.55];
+/** Perle steht am Drehpunkt der Pfeife, er liegt auf der Höhe ihres Mundes. Nach −z zeigt sie in den Ofen, nach +x bläst sie. */
+export const PIVOT: V3 = [-2.7, 1.09, 2.55];
 /** Drehteller auf dem Malertisch, davor der Hocker: Mitte und Höhe des Kissens */
 export const DISH: V3 = [3.25, 1.0, 1.75], STOOL: V3 = [DISH[0] + 0.25, 0.72, DISH[2] + 1.12];
 export const BLOWN = 0.6;

@@ -3,7 +3,7 @@ import type { Person } from '../../../sim/people.ts';
 import type { Acting, PlanStep, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
 import { haltZeit } from '../../haltzeit.ts';
-import { DIENST, at } from '../ort.ts';
+import { DIENST, at, imWetter } from '../ort.ts';
 import { HOF, LAGE } from './masse.ts';
 import { kippt, laedt, seitKlopfen } from './schicht.ts';
 
@@ -34,11 +34,12 @@ function* laden(p: Person, a: Acting, stand: Stand | null): Script {
 }
 function* kippen(p: Person, a: Acting, stand: Stand | null): Script {
   while (!a.over(p)) {
-    const jetzt = kippt(a.world.hour);
-    yield* a.stay(p, 0.4, jetzt ? 'kippt die Lore und klopft nach. Das ist nicht das Klopfen' : 'winkt die nächste Lore heran', jetzt ? 'arbeit' : 'steh', stand?.face);
+    const jetzt = kippt(a.world.hour), weht = a.world.weather.kind === 'sturm';
+    yield* a.stay(p, 0.4, jetzt ? 'kippt die Lore und klopft nach. Das ist nicht das Klopfen' : weht ? 'hält die Mütze fest. Die Loren kommen auch bei Sturm' : 'winkt die nächste Lore heran', jetzt ? 'arbeit' : weht ? 'festhalten' : 'steh', stand?.face);
   }
 }
 
+const ZÄHLT = 'zählt am Förderturm die Körbe. Es sind so viele wie gestern';
 const WARTET = ['wartet auf den Langen Samstag. Gleich, hat er gesagt', 'hält den Löffel bereit, falls ein Zug kommt'] as const;
 /** Steht der Lange Samstag darunter, löffelt er. Der Löffel selbst bewegt sich in build.ts. */
 function* loeffeln(p: Person, a: Acting, stand: Stand | null): Script {
@@ -74,7 +75,7 @@ export const life: Life = {
     // Das Glas hängt hoch, deshalb steht sie auf dem Korken.
     { ...DIENST, id: 'gipsgebirge/salzstollen:horchplatz', kind: 'helfen', node: 'horchplatz', room: [{ at: H(5.08, 1.05), face: H(5.05, -1), lift: 0.42 }], roofed: true, notes: ['horcht am Glas und macht einen Strich', 'horcht am Glas. Der Berg gibt an, nichts zu wissen'], script: horchen },
     { ...DIENST, id: 'gipsgebirge/salzstollen:rueckwand', kind: 'helfen', node: 'mund', room: [{ at: H(0.3, -7.5), face: H(0.3, -9), via: [...EIN, H(2.6, -5.9), H(1.6, -7)] }], roofed: true, hold: 'laterne', notes: ['legt das Ohr an die Rückwand'], script: horchen },
-    { ...DIENST, id: 'gipsgebirge/salzstollen:zaehlen', kind: 'helfen', node: 'turm', room: [{ at: H(-11.6, 6.3), face: H(-14.5, 3) }], roofed: true, pose: 'schau', hold: 'brief', notes: ['zählt am Förderturm die Körbe. Es sind so viele wie gestern'] },
+    { ...DIENST, id: 'gipsgebirge/salzstollen:zaehlen', kind: 'helfen', node: 'turm', room: [{ at: H(-11.6, 6.3), face: H(-14.5, 3) }], roofed: true, hold: 'brief', notes: [ZÄHLT], script: imWetter([ZÄHLT], 'schau', 'hält den Helm fest und zählt im Kopf weiter', 'brief') },
     { ...DIENST, id: 'gipsgebirge/salzstollen:frachtbrief', kind: 'helfen', node: 'bahnsteig', room: [{ at: V(2.6, 0.5), face: V(2.6, -1.2) }], hold: 'brief', pose: 'schau', notes: ['hakt den Frachtbrief ab und legt das Ohr an die Salzsäcke'] },
     // Die Loren halten auch bei Sturm nicht an, also bleibt er.
     { ...DIENST, id: 'gipsgebirge/salzstollen:trichter', kind: 'helfen', node: 'trichter', room: [{ at: H(-18.35, 6.25), face: H(-19.8, 6.4) }], roofed: true, notes: ['winkt die nächste Lore heran'], script: kippen },

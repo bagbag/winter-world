@@ -420,6 +420,8 @@ export const MARKET = {
   store: { x: -5.2, z: 12.9, w: 1.7, d: 1.5 },
   tables: [[-15.9, 2.5], [-15.9, 7.5], [-8.2, 2.3], [-8.2, 7.6], [-5.2, 7.7]] as XZ[],
   tableR: 0.34,
+  /** Podest hinter jeder Theke: Ohne es sähe man vom Verkäufer nur die Mütze. `z` ist sein Platz, zur Kundschaft hin gemessen; seitlich reicht das Podest bis kurz vor die Tür. */
+  podest: { h: 0.42, z: 0, w: 2.3, d: 0.9 },
   /** Bänke am Baum, jeweils zwei Plätze; ry zeigt in Blickrichtung */
   benches: [[-13.2, 8.1, 0], [-10.8, 8.1, 0], [-13.2, 1.9, Math.PI], [-10.8, 1.9, Math.PI]] as (readonly [number, number, number])[],
   bins: [[-14.6, 1.8], [-9.6, 8.2], [-14.0, 10.8]] as XZ[],

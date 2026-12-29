@@ -45,10 +45,10 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
 - Die Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
-- Endprüfung der Welt (29.12.), in Arbeit:
+- Endprüfung der Welt (29.12.), behoben bis auf:
   1. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
   2. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
-  3. Zweite Prüfung (Wetter, Nacht, Stadtplätze), in Arbeit: Marktverkäufer verschwinden hinter der Theke, Nebel und Sturm sind von nah zu milchig, Pfeife der Glasbläserin auf Stirnhöhe, Kind auf dem Modellbauklub steckt mit den Füßen in der Mauer, Salzstollen reagiert kaum auf Sturm, Gesichter am Umspannwerk nachts zu grün, loser roter Faden am Siebhaus.
+  3. Kleine Reste der zweiten Prüfung: Von steil oben verdeckt das Vordach die Marktverkäufer, die Hutkrempe von Kerzen-Jörg einen Teil seines Gesichts. Zwischen den Lampen am Umspannwerk ist es nachts nah recht dunkel. Zu prüfen: Steht in „Kufen & Kakao“ am See jemand hinter der Theke?
 - Gartenzwerge, Elefant im Eis, Gartenbahn, Schneefiguren, Pinguine auf dem Eis am Stiel und Leuchtturm: die Klänge einmal anhören und alle am echten Handy antippen.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 

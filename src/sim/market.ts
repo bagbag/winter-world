@@ -384,6 +384,7 @@ export class Market {
   private keeper(p: Person, i: number, here: boolean): Script {
     const b = this.booths[i]!;
     return guard(this.keeping(p, i, here), () => {
+      p.lift = 0;
       b.staffed = false;
       b.goal = 0;
       if (i === WURST) b.stock = Math.max(1, b.stock);
@@ -392,8 +393,19 @@ export class Market {
   private *keeping(p: Person, i: number, here: boolean): Script {
     const s = stalls[i]!, b = this.booths[i]!, f = dir(i), P = this.people;
     const [open, close] = this.hours(i);
-    const work = { x: s.x, z: s.z - f * 0.3 };
-    const door: XZ[] = [[s.x + 1.9, s.z - f * 0.55], [work.x, work.z]];
+    const work = { x: s.x, z: s.z + f * MARKET.podest.z };
+    /** Vor der Tür und davor, auf das Podest zu steigen */
+    const door: XZ[] = [[s.x + 1.9, s.z - f * 0.55], [s.x + 1.2, s.z - f * 0.45]];
+    const hinein = function* (): Script {
+      yield* P.line(p, door, 1.2);
+      p.lift = MARKET.podest.h;
+      yield* P.line(p, [[work.x, work.z]], 1.2);
+    };
+    const hinaus = function* (...weiter: XZ[]): Script {
+      yield* P.line(p, [door[1]!], 1.2);
+      p.lift = 0;
+      yield* P.line(p, [door[0]!, ...weiter], 1.2);
+    };
     const tidy = TIDY[i]!;
     let shovel = 0;
     // Zur Öffnungszeit steht er an der Bude, nicht erst vor der eigenen Haustür.
@@ -401,14 +413,14 @@ export class Market {
     for (;;) {
       yield* P.until(open - early, close);
       if (here) {
-        yield* P.appear(p, poi['hinter' + i]!, [work.x, work.z], [s.x, s.z + f * 9]);
+        yield* P.appear(p, poi['hinter' + i]!, [work.x, work.z], [s.x, s.z + f * 9], MARKET.podest.h);
         b.stock = Math.max(b.stock, 8);
         here = false;
       } else {
         yield* P.goOut(p);
         p.note = 'ist auf dem Weg zur Bude';
         yield* P.walkTo(p, poi['hinter' + i]!);
-        yield* P.line(p, door, 1.2);
+        yield* hinein();
         yield* P.until(open, close);
       }
       p.goal = f > 0 ? 0 : Math.PI;
@@ -432,19 +444,19 @@ export class Market {
       while (P.between(open, close)) {
         b.goal = this.storm ? 0.22 : 1;
         p.goal = Math.atan2(b.line[0] ? b.line[0].x - p.x : 0, f * 1.9);
-        p.pose = b.busy || this.storm ? 'arbeit' : 'steh';
+        p.pose = b.busy || this.storm ? 'arbeit' : 'lehnt';
         p.note = this.storm ? 'hält den Laden fest' : b.stock === 0 ? 'ist ausverkauft und ein bisschen stolz' : b.busy ? `verkauft ${s.kind}` : this.dark ? 'verkauft bei Kerzenlicht weiter' : P.inTurn(p, tidy);
-        if (!this.storm && !b.busy && !b.line.length) p.pose = Math.sin(this.w.time * 0.3 + i * 2) > 0.2 ? 'arbeit' : 'steh';
+        if (!this.storm && !b.busy && !b.line.length) p.pose = Math.sin(this.w.time * 0.3 + i * 2) > 0.2 ? 'arbeit' : 'lehnt';
         if (this.w.weather.snowfall < 0.2) shovel = Math.max(shovel, this.w.time + 8 + i * 6);
         if (this.w.time > shovel && !b.line.length && !this.storm) {
           shovel = this.w.time + 80;
           b.staffed = false;
           p.note = 'schippt den Platz vor der Bude frei';
-          yield* P.line(p, [...door.slice(0, 1), [s.x + 1.95, s.z + f * 0.7]], 1.2);
+          yield* hinaus([s.x + 1.95, s.z + f * 0.7]);
           p.hold = 'schaufel';
           yield* P.stay(p, 9, [s.x + 1.2, s.z + f * 2.4], 'arbeit');
           p.hold = '';
-          yield* P.line(p, door, 1.2);
+          yield* hinein();
           b.staffed = true;
         }
         if (p.greet > 0) yield* P.stay(p, 0.1);
@@ -458,7 +470,7 @@ export class Market {
       if (i === WURST) b.stock = Math.max(1, b.stock);
       while (b.open > 0.02) yield;
       p.note = 'macht Feierabend';
-      yield* P.line(p, [door[0]!, [walk[p.node]!.x, walk[p.node]!.z]], 1.2);
+      yield* hinaus([walk[p.node]!.x, walk[p.node]!.z]);
       yield* P.goHome(p);
       p.awake = false;
     }

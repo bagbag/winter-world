@@ -46,6 +46,7 @@ export default {
   /* --------------------------------------------------------------- Der Sackladen */
   'öffnet den Sack': 'opening the sack',
   'schließt den Sack': 'closing the sack',
+  'hält die Mütze fest. Heute ist alles Schneeweiß': 'holding on to her hat. Everything is snow white today',
   'ordnet sechs Sorten Weiß nach Farbe': 'sorting six kinds of white by colour',
   'erklärt den Unterschied zwischen Reinweiß und Schneeweiß': 'explaining the difference between pure white and snow white',
   'kann sich zwischen Weiß und Weiß nicht entscheiden': 'unable to choose between white and white',

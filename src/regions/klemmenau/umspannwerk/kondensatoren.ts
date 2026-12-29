@@ -97,7 +97,7 @@ const elko = (name: string, e: Elko): Model => ({
   ...bare, name,
   area: { x0: -e.r - 0.6, x1: e.r + 0.6, z0: -e.r - 0.6, z1: e.r + 1.1, top: e.h + 1.2 },
   base: base(e), detail: detail(e),
-  lamps: [{ x: Math.sin(0.35) * (e.r + 1), y: 2, z: Math.cos(0.35) * (e.r + 1), r: 5, color: C.warm, power: 0.65 }],
+  lamps: [{ x: Math.sin(0.35) * (e.r + 1), y: 2, z: Math.cos(0.35) * (e.r + 1), r: 6.2, color: C.warm, power: 0.95 }],
   windows: e.fenster.map(([a, y, kind]) => windowAt(Math.sin(a) * (e.r + 0.16), y, Math.cos(a) * (e.r + 0.16), a, 0.76, 0.96, kind)),
   signs: [{ text: e.text, w: 2, h: 1.5, o: { bg: '#' + e.sleeve.toString(16).padStart(6, '0'), fg: '#f0e6cc', px: 75, lamp: 1 }, at: [Math.sin(0.35) * (e.r + 0.22), e.h * 0.56, Math.cos(0.35) * (e.r + 0.22)] as const, ry: 0.35 }].flatMap((q) => [q, { ...q, w: 2.6, h: 1.95, at: [Math.sin(SCHILD) * (e.r + 0.3), e.plus[0], Math.cos(SCHILD) * (e.r + 0.3)] as const, ry: SCHILD }]),
 });

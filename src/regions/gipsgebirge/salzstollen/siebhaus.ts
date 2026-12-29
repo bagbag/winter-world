@@ -94,7 +94,8 @@ export const siebhaus: Model<SiebState> = {
       for (const z of [-0.4, 0, 0.4]) g.box(1.7, 0.08, 0.2, 0, 0.12, z, C.holz, { snow: 0.3 });
       for (const x of [-0.7, 0.7]) g.box(0.12, 0.12, 1.0, x, 0, 0, C.holzDunkel, DRY);
       for (let y = 0; y < 3; y++) for (let i = 0; i < 4 - y; i++) for (const z of [-0.24, 0.24]) tuete(g, -0.6 + i * 0.4 + y * 0.2, 0.2 + y * 0.44, z);
-      line(g, [[-0.5, 1.6, 0.4], [0, 1.68, 0.38], [0.5, 1.5, 0.4]], 0.02, C.faden);
+      // Roter Faden, einmal über die beiden obersten Tüten rechts gelegt: vorn hinauf, über beide Firste, hinten hinunter
+      line(g, [[0.2, 1.09, 0.375], [0.2, 1.48, 0.375], [0.2, 1.59, 0.24], [0.2, 1.5, 0.1], [0.2, 1.5, -0.1], [0.2, 1.59, -0.24], [0.2, 1.48, -0.375], [0.2, 1.09, -0.375]], 0.02, C.faden);
     });
     // Halm: Manschetten; Trichter: Rand; Rinne: Salz darin
     hoop(g, 0.5, 0.05, 7.6, 5.33, 0, C.petrol, { rz: 0.86, seg: 16, snow: 0 });

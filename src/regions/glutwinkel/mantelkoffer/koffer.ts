@@ -1,7 +1,7 @@
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
 import { sheet } from '../../wollweiden/muehlen/kit.ts';
-import { BODEN, D, DICK, H, HAELFTE, KOFFER, LEINE, NAEHKISTE, NAEH_H, STANGE, TAFEL, THEKE, W, inH, type Seite } from './masse.ts';
+import { BODEN, D, DICK, H, HAELFTE, KOFFER, LEINE, NAEHKISTE, NAEH_H, STANGE, TAFEL, THEKE, W, inH, type Seite, TRITT } from './masse.ts';
 
 const LEDER = 0x9a4f2c, KANTE = 0x4c2b1c, MESSING = 0xd6a344, FUTTER = 0x2f6e72, FUTTER_HELL = 0x3d868a, HOLZ = 0xb9854c, HOLZ_DUNKEL = 0x6e4527, CREME = 0xf0e4cb, ROT = 0xb3322c, EISEN = 0x343b42;
 const DRY: Opt = { snow: 0 };
@@ -67,6 +67,7 @@ export const koffer: Model = {
     an(g, 'links', () => { for (const s of [-0.75, 0.75]) g.box(0.24, 0.16, 0.3, s, H, 0, MESSING, { snow: 0.3, stuff: 'metall' }); g.beam([-0.75, H + 0.1, 0], [-0.5, H + 0.55, 0], 0.11, KANTE, { snow: 0.3 }).beam([-0.5, H + 0.55, 0], [0.5, H + 0.55, 0], 0.13, KANTE, { snow: 0.6 }).beam([0.5, H + 0.55, 0], [0.75, H + 0.1, 0], 0.11, KANTE, { snow: 0.3 }); });
     schirm(g);
     g.at(THEKE[0], 0, THEKE[1], 0, () => g.box(1.7, 0.68, 0.46, 0, 0, 0, FUTTER, { snow: 0.05, stuff: 'holz' }).box(1.9, 0.08, 0.62, 0, 0.68, 0, HOLZ, { snow: 0.05, stuff: 'holz' }));
+    g.box(1, TRITT, 0.44, -0.1, 0, 1.12, HOLZ_DUNKEL, { snow: 0.05, stuff: 'holz' });
     // Handkoffer, die auch auf jemanden warten
     g.at(KOFFER[0], 0, KOFFER[1], 0.25, () => {
       for (const [w, h, d, y, c, r] of [[1.4, 0.5, 0.95, 0, 0x3f5f7a, 0], [1.15, 0.42, 0.8, 0.5, 0xc98a3f, 0.2], [0.8, 0.34, 0.6, 0.92, 0x7a3a34, -0.25]] as const) g.at(0, y, 0, r, () => { g.box(w, h, d, 0, 0, 0, c, { snow: 0.7 }); for (const s of [-0.3, 0.3]) g.box(0.09, h + 0.015, d + 0.03, s * w, 0, 0, KANTE, { snow: 0.6 }); g.beam([-0.14, h * 0.6, d / 2 + 0.06], [0.14, h * 0.6, d / 2 + 0.06], 0.03, KANTE, DRY); });

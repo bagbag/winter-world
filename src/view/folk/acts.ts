@@ -353,8 +353,8 @@ function holding(o: Out, c: Ctx, act: string): void {
       hand(o, true, 0.05, 1.0, 0.24, 1, 0.45);
       return;
     case 'glaspfeife':
-      hand(o, false, 0.03, 0.84, 0.36, 1, 0.3);
-      hand(o, true, 0.03, 0.88, 0.25, 1, 0.45);
+      hand(o, false, 0.02, 0.9, 0.33, 1, 0.3);
+      hand(o, true, 0.02, 0.9, 0.23, 1, 0.45);
       o[J.brow] = 0.012;
       return;
     case 'stock':

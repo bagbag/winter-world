@@ -123,6 +123,9 @@ vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
   float bank = 0.1 + 1.5*smoothstep(0.34, 0.72, n) + 0.12*smoothstep(-0.3, -1.0, wp.y);
   // Flach über den ganzen Tisch gesehen wächst der Weg nicht endlos, sonst wäre schon leichter Dunst eine Wand.
   float f = innen*0.9*(1.0 - exp(-uMist*bank*2.6*(1.0 - exp(-way*d*0.05))));
+  // Von nah gäbe jede Bank einen weißen Schleier vor dem Blickpunkt. Darum bleibt es bis kurz hinter ihm klar, weich nach Tiefe und nach Blickabstand: Ab etwa 130 Einheiten ist der Nebel voll da.
+  float nah = 1.0 - smoothstep(30.0, 160.0, uHaze.x);
+  f *= 1.0 - 0.86*nah*(1.0 - smoothstep(uHaze.x*0.9, uHaze.x*3.2, d));
   return mix(c, uMistCol + lightAt(wp.xz)*0.5, f);
 }
 /** 1, solange ein Muster dieser Größe mehrere Bildpunkte bedeckt, sonst weich 0 */

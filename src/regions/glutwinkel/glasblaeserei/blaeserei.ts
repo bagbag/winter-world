@@ -166,8 +166,8 @@ export function innen(g: Geo): void {
   turned(g, [[0.24, 0], [0.32, 0.45], [0.29, 0.45], [0.28, 0.36], [0, 0.36]], -3.95, FLOOR, 3.05, F.stahl, BLECH, 12);
   // Gabel für die Pfeife, Holzform mit Mulde, Marmorplatte zum Rollen
   g.box(0.5, 0.1, 0.4, -1.15, FLOOR, PIVOT[2], F.eisen, BLECH);
-  g.beam([-1.15, FLOOR, PIVOT[2]], [-1.15, 1.0, PIVOT[2]], 0.04, F.eisen, BLECH);
-  for (const s of [-1, 1]) g.beam([-1.15, 0.98, PIVOT[2]], [-1.15, 1.22, PIVOT[2] + s * 0.14], 0.035, F.messing, DRY);
+  g.beam([-1.15, FLOOR, PIVOT[2]], [-1.15, PIVOT[1] - 0.2, PIVOT[2]], 0.04, F.eisen, BLECH);
+  for (const s of [-1, 1]) g.beam([-1.15, PIVOT[1] - 0.22, PIVOT[2]], [-1.15, PIVOT[1] + 0.02, PIVOT[2] + s * 0.14], 0.035, F.messing, DRY);
   turned(g, [[0.62, 0], [0.66, 0.36], [0.56, 0.4], [0.42, 0.24], [0, 0.16]], FORM[0], FORM[1], FORM[2], F.holz, DRY, 18);
   for (const y of [0.08, 0.26]) turned(g, [[0.655, y], [0.665, y + 0.05]], FORM[0], FORM[1], FORM[2], F.messing, DRY, 18);
   g.box(1.15, 0.6, 0.6, -0.55, FLOOR, 0.35, F.eisen, BLECH);
@@ -397,10 +397,11 @@ export const blaeserei: GlassModel<BlaesereiState> = {
     {
       name: 'pfeife', at: PIVOT,
       draw: (g) => {
-        g.beam([0.3, 0, 0], [TIP, 0, 0], 0.032, F.stahl, DRY);
-        g.beam([0.5, 0, 0], [1.1, 0, 0], 0.052, F.holzHell, DRY);
-        g.beam([0.27, 0, 0], [0.36, 0, 0], 0.045, F.messing, DRY);
-        g.box(0.12, 0.02, 0.112, 0.8, -0.01, 0, WARE.band, DRY);
+        // Das Mundstück beginnt an den Lippen, der Holzgriff liegt dort, wo ihre Hände hinreichen.
+        g.beam([0.18, 0, 0], [TIP, 0, 0], 0.026, F.stahl, DRY);
+        g.beam([0.24, 0, 0], [0.8, 0, 0], 0.038, F.holzHell, DRY);
+        g.beam([0.16, 0, 0], [0.22, 0, 0], 0.03, F.messing, DRY);
+        g.box(0.1, 0.02, 0.084, 0.6, -0.01, 0, WARE.band, DRY);
       },
     },
     { name: 'kugel', at: [PIVOT[0], PIVOT[1], PIVOT[2]], draw: (g) => void g.ball(1, 0, 0, 0, 0xc4ead6, DRY, 28) },

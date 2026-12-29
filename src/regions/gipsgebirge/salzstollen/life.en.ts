@@ -23,6 +23,8 @@ export default {
   'kippt Loren': 'tipping wagons',
   'kippt die Lore und klopft nach. Das ist nicht das Klopfen': 'tipping the wagon and giving it a knock. That’s not the knocking',
   'winkt die nächste Lore heran': 'waving the next wagon in',
+  'hält die Mütze fest. Die Loren kommen auch bei Sturm': 'holding on to the hat. The wagons keep coming, storm or not',
+  'hält den Helm fest und zählt im Kopf weiter': 'holding on to her helmet and counting on in her head',
 
   /* -------------------------------------------------------- Packtisch und Verladung */
   'packt Salz ab': 'packing salt',

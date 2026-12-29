@@ -1,4 +1,6 @@
 import type { Place, Sign } from '../../contract.ts';
+import type { Hold, Person, Pose } from '../../sim/people.ts';
+import type { Acting, Script, Stand } from '../../sim/visit.ts';
 import type { Deck } from '../contract.ts';
 
 export type Lage = readonly [x: number, y: number, z: number, ry: number];
@@ -18,3 +20,11 @@ export const KORB: readonly [number, number] = [13.15, -198.65], KORB_HAENGT: re
 
 /** Arbeit: Nur wer sie im Tagesplan hat, kommt, und bleibt bis zum nächsten Schritt. Lang genug auch nach einem Zeitsprung, der den Aufenthalt kürzt. */
 export const DIENST = { appeal: () => 0, stay: [3000, 3000] } as const;
+/** Arbeit im Freien, die auch bei Sturm weitergeht: Dann kommt alles aus der Hand, und die Mütze wird festgehalten. */
+export const imWetter = (notes: readonly string[], pose: Pose, sturm: string, hold: Hold = '') => function* (p: Person, a: Acting, stand: Stand | null): Script {
+  while (!a.over(p)) {
+    const weht = a.world.weather.kind === 'sturm';
+    p.hold = weht ? '' : hold;
+    yield* a.stay(p, 0.4, weht ? sturm : a.world.people.inTurn(p, notes), weht ? 'festhalten' : pose, stand?.face);
+  }
+};

@@ -1,5 +1,6 @@
 /** Die Landschaft rund um die Stadt. Steht auch dort, wo noch kein Areal eingeschaltet ist. */
 import * as THREE from 'three';
+import { lerp, smooth } from '../../core/math.ts';
 import { Path, meets, pose, type XZ } from '../../core/path.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { plots } from '../../regions/all-plots.ts';
@@ -18,6 +19,7 @@ import { fichte, saeule, tanne } from '../flora/conifers.ts';
 import type { Tree, TreeShape } from '../forest.ts';
 import { Geo } from '../geo.ts';
 import type { Chart, GroundMaps } from '../maps.ts';
+import { U } from '../material.ts';
 import { layTrack, ringTrack } from '../rolling/trackwork.ts';
 import { buildBooks, buildCottages, buildHalfHill, buildLandmarks } from './bodies.ts';
 import { buildEdges } from './edges.ts';
@@ -120,5 +122,5 @@ function bridge(g: Geo): void {
 }
 
 export function landLights(maps: GroundMaps): void {
-  for (const l of glows) if (built.has(l.region) && (l.r >= 20 || !dark(l.x, l.z))) maps.add(l.x, l.z, l.r, l.color, quarterOf(l.region), l.power);
+  for (const l of glows) if (built.has(l.region) && (l.r >= 20 || !dark(l.x, l.z))) maps.add(l.x, l.z, l.r, l.color, quarterOf(l.region), l.power, l.nah === undefined ? undefined : () => U.uNight.value * lerp(l.nah!, 1, smooth(30, 160, U.uHaze.value.x)));
 }

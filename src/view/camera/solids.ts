@@ -241,7 +241,7 @@ export function movers(w: World, ahead = 0): Solid[] {
     out.push(box(...L(0, 1.09 + reach / 2), 2.76, reach, Math.min(tip, 2), Math.max(tip, 2.05), s.ry));
     if (b.open > 0.02 && b.stock) {
       // Herzen und Sterne hängen als Reihe in der Öffnung, alles andere steht auf der Theke.
-      const [y0, y1, d] = i === 5 ? [1.3, 1.65, 0.1] : i === 7 ? [1.3, 1.78, 0.25] : [1.03, i === 4 ? 1.4 : 1.25, 0.4];
+      const [y0, y1, d] = i === 5 ? [1.62, 1.98, 0.1] : i === 7 ? [1.6, 1.98, 0.25] : [1.03, i === 4 ? 1.4 : 1.25, 0.4];
       out.push(box(...L(0, 0.92 - d / 2), 2.6, d, y0, y1, s.ry));
     }
     if (b.staffed) out.push(box(...L(D * 1.61, -1.3), 0.06, 0.86, 0.1, 1.7, s.ry + D * 2.75));

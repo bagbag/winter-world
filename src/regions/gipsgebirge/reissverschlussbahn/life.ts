@@ -4,7 +4,7 @@ import type { Acting, Offer, PlanStep, Script, Stand } from '../../../sim/visit.
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { gleite, setze } from '../../gleiten.ts';
-import { DIENST, KORB, KORB_HAENGT, at } from '../ort.ts';
+import { DIENST, KORB, KORB_HAENGT, at, imWetter } from '../ort.ts';
 import { abfahrt, stand } from './fahrplan.ts';
 import { AMTSWEG, BAHN, FAHRERSTAND, LAGE, RUTSCHE_V, SITZE, STEIG, THEKENTRITT } from './masse.ts';
 import { amSteig, eingesetzt, haelt, mitfahren, type Platz } from './mitfahren.ts';
@@ -112,6 +112,7 @@ const bank = (a: number, via: readonly number[]): Stand[] => [-0.42, 0.42].map((
 /** In die Gaststube: zwischen den Tischen hindurch */
 const HINEIN: readonly XZ[] = [H(1.25, 3.2), H(1.25, 0.4)];
 const AUSLAGE = 'gipsgebirge/reissverschlussbahn:auslage';
+const SORTIERT = ['ordnet sechs Sorten Weiß nach Farbe', 'erklärt den Unterschied zwischen Reinweiß und Schneeweiß'] as const;
 const offers: readonly Offer[] = [
   { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:fahrdienst', kind: 'helfen', node: 'tal-steig', room: 1, roofed: true, notes: ['hat Fahrdienst'], script: fahrdienst },
   { ...DIENST, id: 'gipsgebirge/reissverschlussbahn:zahnwand', kind: 'helfen', node: 'werkstatt', roofed: true, room: [{ at: W(-1.2, -0.75), face: W(-1.3, -2.4), via: [W(-0.4, 3), W(-0.5, 0)] }], pose: 'arbeit', notes: ['wachst Ersatzzähne. Einer fehlt immer'] },
@@ -125,8 +126,8 @@ const offers: readonly Offer[] = [
   { id: 'gipsgebirge/reissverschlussbahn:liegen', kind: 'sitzen', node: 'terrasse', hours: [9, 17], open: (w) => w.weather.kind !== 'schnee', room: [2.2, 3.6, 5].map((u) => ({ at: H(u, 6.57), face: H(u, 20), via: [H(u, 7.6)], sitz: 0.43 })), pose: 'sitz', stay: [25, 60], notes: ['liegt unter der Decke und meint, das sei Sport', 'hält das Gesicht in die Sonne. Laut Wetteramt regnet es'] },
 
   // Kaufen kann man nur, solange Frau Weiß an der Auslage steht.
-  { ...DIENST, id: AUSLAGE, kind: 'helfen', node: 'laden', roofed: true, room: [{ at: L(0.75, 3.05), face: L(-1.2, 3.3) }], pose: 'arbeit', notes: ['ordnet sechs Sorten Weiß nach Farbe', 'erklärt den Unterschied zwischen Reinweiß und Schneeweiß'] },
-  { id: 'gipsgebirge/reissverschlussbahn:einkauf', kind: 'kaufen', node: 'laden', roofed: true, open: (w) => w.people.visits.at(AUSLAGE).length > 0, room: [-0.8, -1.8].map((u) => ({ at: L(u, 3.3), face: L(u, 2.2), via: [L(0.6, 4.1), L(u, 4.1)] })), pose: 'schau', take: 'tüte', stay: [10, 20], notes: ['kann sich zwischen Weiß und Weiß nicht entscheiden', 'kauft Weiß, weil es zu allem passt'] },
+  { ...DIENST, id: AUSLAGE, kind: 'helfen', node: 'laden', roofed: true, room: [{ at: L(0.75, 3.05), face: L(-1.2, 3.3) }], notes: SORTIERT, script: imWetter(SORTIERT, 'arbeit', 'hält die Mütze fest. Heute ist alles Schneeweiß') },
+  { id: 'gipsgebirge/reissverschlussbahn:einkauf', kind: 'kaufen', node: 'laden', open: (w) => w.people.visits.at(AUSLAGE).length > 0, room: [-0.8, -1.8].map((u) => ({ at: L(u, 3.3), face: L(u, 2.2), via: [L(0.6, 4.1), L(u, 4.1)] })), pose: 'schau', take: 'tüte', stay: [10, 20], notes: ['kann sich zwischen Weiß und Weiß nicht entscheiden', 'kauft Weiß, weil es zu allem passt'] },
   { id: 'gipsgebirge/reissverschlussbahn:rutsche', kind: 'spielen', node: 'rutsche', hours: [7, 19], room: [{ at: K(0.9, 5), face: K(0, 2) }], stay: [20, 45], notes: ['steigt auf den Klecks'], appeal: (p) => (p.kind === 'kind' ? 3 : 0), script: rutschen },
   // Die Salzlampe geht mit den Lampen an. Wer in der Dämmerung am Schalter steht, war es.
   { id: 'gipsgebirge/reissverschlussbahn:schalter', kind: 'spielen', node: 'schalter', room: [69, 70.4, 71.8].map((x): Stand => ({ at: [x, -159.4], face: [x, -162] })), stay: [14, 30], hours: [8, 20], pose: 'arbeit', appeal: (_, w) => (w.hour > 15.5 && w.hour < 18.5 ? 3 : 0.5), notes: ['drückt den Schalter. Für den ganzen Berg', 'springt auf den Schalter. Eigentlich braucht es zwei', 'will nur kurz ausprobieren, ob es noch geht'] },

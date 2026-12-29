@@ -17,3 +17,5 @@ export const ROLLER = { u: 4.5, v: 5.9, ry: 0.21 } as const;
 export const HEBEL: XZ = [2.55, D / 2 + 0.1], HEBEL_H = 1.25, TAFEL: XZ = [-1.95, 3.7];
 /** In der Stube: Tresen mit Kakaokanne, Etagenbett der kleinen Batterien */
 export const TRESEN: XZ = [0.75, 0.75], BETT: XZ = [-1.7, -0.95];
+/** Tritt hinter dem Tresen: So hoch steht die Tankwartin, sonst sähe man nur ihre Mütze. */
+export const TRITT = 0.28;

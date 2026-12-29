@@ -205,11 +205,6 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   fernrohr: K((g) => {
     for (const [z, r, c] of [[0.18, 0.026, GOLD], [0.29, 0.031, 0x7a4a26], [0.41, 0.036, GOLD]] as const) g.cyl(r, r, 0.13, 0.06, 0.935, z + 0.065, c, { rx: HALF }, 10);
   }),
-  glaspfeife: K((g) => {
-    g.beam([0, 0.918, 0.175], [0, 0.8, 0.66], 0.0085, IRON);
-    g.ball(0.075, 0, 0.785, 0.71, 0xff9a4a, { glow: -1.3, sy: 0.92 }, 12);
-    g.ball(0.028, 0, 0.798, 0.655, 0xffd08a, { glow: -1.8 }, 8);
-  }),
   strickzeug: C((g) => {
     for (const s of [-1, 1]) {
       g.beam([s * 0.15, 0.74, 0.24], [-s * 0.07, 0.65, 0.31], 0.008, WOOD);

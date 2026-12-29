@@ -2,7 +2,7 @@ import type { Geo, Opt } from '../../../view/geo.ts';
 import type { Model, V3 } from '../../model.ts';
 import { wire } from '../umspannwerk/kit.ts';
 import { sheet } from '../../wollweiden/muehlen/kit.ts';
-import { BETT, BODEN, D, DICK, H, HEBEL, HEBEL_H, SAEULEN, STUEHLE, TAFEL, TOR, TOR_H, TRESEN, W, WAGEN } from './masse.ts';
+import { BETT, BODEN, D, DICK, H, HEBEL, HEBEL_H, SAEULEN, STUEHLE, TAFEL, TOR, TOR_H, TRESEN, TRITT, W, WAGEN } from './masse.ts';
 
 const SCHWARZ = 0x2b2f36, KUPFER = 0xc87a3f, GELB = 0xf2c230, METALL = 0xb9c0c6, HOLZ = 0xb9854c, DUNKEL = 0x6e4527, CREME = 0xf0e4cb, ROT = 0xc8352b, MINT = 0x9fc9b4, MINT_HELL = 0xb4d8c5, GRUEN = 0x4fae5a, BLAU = 0x3f79a8;
 const DRY: Opt = { snow: 0 }, STOFF: Opt = { snow: 0, stuff: 'stoff' }, BLECH: Opt = { snow: 0.1, stuff: 'metall' };
@@ -87,6 +87,7 @@ export function stube(g: Geo): void {
 export function einrichtung(g: Geo): void {
   // Tresen mit Kakaokanne, die am Kabel hängt
   g.at(TRESEN[0], BODEN, TRESEN[1], 0, () => {
+    g.box(1.1, TRITT, 0.5, 0, 0, -0.72, 0x9a6a3a, { snow: 0 });
     g.box(1.4, 0.62, 0.44, 0, 0, 0, ROT, { snow: 0, stuff: 'holz' }).box(1.5, 0.07, 0.52, 0, 0.62, 0, HOLZ, { snow: 0, stuff: 'holz' });
     for (let i = 0; i < 4; i++) g.box(0.24, 0.42, 0.02, -0.48 + i * 0.32, 0.1, 0.225, 0xd9675c, DRY);
     g.cyl(0.15, 0.2, 0.36, 0.4, 0.69, 0, KUPFER, BLECH, 14).ball(1, 0.4, 1.05, 0, KUPFER, { ...BLECH, sx: 0.15, sy: 0.07, sz: 0.15 }, 12).ball(0.035, 0.4, 1.14, 0, DUNKEL, DRY, 8).beam([0.22, 0.83, 0], [0.06, 1.02, 0], 0.03, KUPFER, BLECH).torus(0.11, 0.022, 0.6, 0.88, 0, DUNKEL, DRY);

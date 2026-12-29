@@ -1,7 +1,7 @@
 import type { PlanStep, Stand } from '../../../sim/visit.ts';
 import type { XZ } from '../../../core/path.ts';
 import type { Life } from '../../contract.ts';
-import { BETT, HEBEL, P, STUEHLE, TRESEN } from './masse.ts';
+import { BETT, HEBEL, P, STUEHLE, TRESEN, TRITT } from './masse.ts';
 
 const A = 'klemmenau/ladestation:', DIENST = { appeal: () => 0, stay: [900, 900] } as const;
 /** Durchs Tor und links am Tresen vorbei */
@@ -22,7 +22,7 @@ export const life: Life = {
     { hour: 14.2, text: 'soll noch einmal stillsitzen', visit: `${A}stillsitzen` }, { hour: 16, text: 'geht den Hebel anschauen', visit: `${A}hebel`, unterwegs: true }, { hour: 18, text: 'rennt im Kreis, um leer zu werden', at: 'heim' }, { hour: 19.8, text: 'schläft', at: 'heim', asleep: true },
   ] }],
   offers: [
-    { ...DIENST, id: `${A}tresen`, kind: 'helfen', node: 'hof', roofed: true, room: [{ at: P(TRESEN[0], TRESEN[1] - 0.72), face: P(TRESEN[0], 6), via: [TOR, DRIN, P(-0.55, 0)] }], pose: 'arbeit', notes: ['kocht Kakao mit genau neun Volt', 'füllt Becher und Leute wieder auf', 'fragt jeden Gast: Normal, Super oder mit Sahne?'] },
+    { ...DIENST, id: `${A}tresen`, kind: 'helfen', node: 'hof', roofed: true, room: [{ at: P(TRESEN[0], TRESEN[1] - 0.72), face: P(TRESEN[0], 6), via: [TOR, DRIN, P(-0.55, 0)], lift: TRITT }], pose: 'arbeit', notes: ['kocht Kakao mit genau neun Volt', 'füllt Becher und Leute wieder auf', 'fragt jeden Gast: Normal, Super oder mit Sahne?'] },
     { ...DIENST, id: `${A}betten`, kind: 'helfen', node: 'hof', roofed: true, room: [{ at: P(BETT[0] + 0.2, BETT[1] + 0.95), face: P(BETT[0] + 0.2, BETT[1] - 1), via: [TOR, DRIN] }], pose: 'arbeit', notes: ['deckt die kleinen Batterien zu. Eine will noch leuchten', 'liest eine Gutenachtgeschichte vor. Sie handelt von einer Steckdose'] },
     { ...DIENST, id: `${A}ablesen`, kind: 'helfen', node: 'hof', room: [{ at: P(5.25, 4.1), face: P(5.25, 1) }], pose: 'schau', notes: ['liest die Säulen ab. Der mittlere Gast ist fast voll'] },
     { ...DIENST, id: `${A}auto`, kind: 'helfen', node: 'hof', room: [{ at: P(-3.2, 3.8), face: P(-4.5, 2.8), via: [P(-1.2, 4.8), P(-2.8, 4.6)] }], pose: 'arbeit', notes: ['putzt dem Auto den Schlaf aus den Scheinwerfern'] },

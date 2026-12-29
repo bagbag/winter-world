@@ -11,7 +11,7 @@ import { Sight, type Solid } from '../src/view/camera/sight.ts';
 import { blockSolid, citySolids, cityTerrain, cityWalls, movers } from '../src/view/camera/solids.ts';
 import { type Subject } from '../src/view/camera/subjects.ts';
 import { plantTrees } from '../src/view/nature.ts';
-import { PEAK, heightAt } from '../src/world/layout.ts';
+import { MARKET, PEAK, heightAt, stalls } from '../src/world/layout.ts';
 import { flat, rigOf } from './camera-welt.ts';
 
 const FPS = 60;
@@ -182,9 +182,11 @@ test('Marktbude: das offene Vordach verdeckt die Verkäuferin von vorn oben, dur
   const w = new World(), sight = new Sight(cityTerrain, citySolids(plantTrees()));
   Object.assign(w.market.booths[5]!, { open: 1, staffed: true, stock: 12 });
   sight.movers(movers(w));
-  const from = (yaw: number, pitch: number, d: number) => sight.clear(-15.2 + Math.sin(yaw) * Math.cos(pitch) * d, 0.86 + Math.sin(pitch) * d, 12.5 + Math.cos(yaw) * Math.cos(pitch) * d, -15.2, 0.86, 12.5, undefined, 1 - 0.25 / d);
+  // Brusthöhe der Verkäuferin auf ihrem Podest
+  const s = stalls[5]!, y = MARKET.podest.h + 0.86, z = s.z - MARKET.podest.z;
+  const from = (yaw: number, pitch: number, d: number) => sight.clear(s.x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d, s.x, y, z, undefined, 1 - 0.25 / d);
   assert.equal(from(-2.49, 0.42, 11.3), false);
-  assert.equal(from(1.37, 0.4, 15), true);
+  assert.equal(from(1.25, 0.2, 15), true);
 });
 
 test('Durchblick: eine halb verdeckte Figur genügt, eine fast freie nicht', () => {

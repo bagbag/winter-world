@@ -25,7 +25,7 @@ function* blasen(p: Person, a: Acting): Script {
       p.note = 'pustet, so fest sie kann';
       return;
     }
-    p.pose = u > 0.25 && u < 0.64 ? 'bläst' : 'arbeit';
+    p.pose = u > 0.25 && u < 0.64 ? 'bläst' : 'schau';
     p.note = u < 0.13 ? 'holt Glas aus dem Ofen' : u < 0.64 ? 'bläst eine Kugel. Bitte jetzt nichts Lustiges sagen' : u < 0.9 ? 'dreht und wartet. Glas hat es nicht eilig' : 'setzt die Kugel ab und weiß von keiner Schneeflocke';
   });
 }
@@ -165,7 +165,8 @@ export const life: Life = {
     },
   ],
   offers: [
-    { id: PFEIFE, kind: 'helfen', node: 'vorplatz', room: [{ at: glas(PIVOT[0], PIVOT[2]), face: glas(PIVOT[0], -1), via: [glas(-1.7, 4.3)] }], stay: DIENST, roofed: true, appeal: niemand, notes: ['wärmt die Pfeife an'], script: blasen },
+    // `hold` legt nur ihre Hände an: Die Pfeife selbst gehört zum Ofen und wird in blaeserei.ts gezeichnet.
+    { id: PFEIFE, kind: 'helfen', hold: 'glaspfeife', node: 'vorplatz', room: [{ at: glas(PIVOT[0], PIVOT[2]), face: glas(PIVOT[0], -1), via: [glas(-1.7, 4.3)] }], stay: DIENST, roofed: true, appeal: niemand, notes: ['wärmt die Pfeife an'], script: blasen },
     { id: TELLER, kind: 'helfen', node: 'vorplatz', room: [{ at: glas(STOOL[0], STOOL[2]), face: glas(DISH[0], DISH[2]), via: [glas(2.7, 4.2)], lift: STOOL[1] - 0.5 }], stay: DIENST, roofed: true, appeal: niemand, notes: ['wählt einen Pinsel'], script: malen },
     { id: `${ID}:fernrohr`, kind: 'schauen', node: 'vorplatz', room: [{ at: glas(3.7, 5.02), face: glas(3.7, 9), via: [glas(2.6, 5.2)] }], stay: DIENST, appeal: niemand, notes: ['sieht nach dem Leuchtturm. Er hat ihre Linse', 'schaut durchs Fernrohr und winkt nicht. Fast nicht'] },
     { id: `${ID}:zuschauen`, kind: 'schauen', node: 'vorplatz', room: ([[-1.5, 5], [-0.6, 5.6], [0.5, 5.1], [1.4, 5.7], [-1.3, 6.5]] as const).map(([x, z]) => ({ at: glas(x, z), face: glas(-1.4, 2.4) })), stay: [18, 40], open: (w) => busy(w, PFEIFE) !== null, appeal: () => 2, notes: ['hält beim Zusehen die Luft an', 'schaut zu und bläst ein bisschen mit', 'wartet auf die Schneeflocke'] },

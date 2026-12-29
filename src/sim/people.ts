@@ -1088,7 +1088,7 @@ export class People {
   notice(x: number, z: number): void {
     if (this.w.time < this.nextNotice) return;
     const p = this.list
-      .filter((q) => q.visible && q.greetable && q.kind !== 'fuchs' && q.calm <= 0 && q !== this.eilig && (q.pose === 'geh' || q.pose === 'steh' || q.pose === 'schau' || (q.pose === 'sitz' && this.visits.at('stadt/burgruine:stockbrot').includes(q))) && Math.hypot(q.x - x, q.z - z) < 9)
+      .filter((q) => q.visible && q.greetable && q.kind !== 'fuchs' && q.calm <= 0 && q !== this.eilig && (q.pose === 'geh' || q.pose === 'steh' || q.pose === 'schau' || q.pose === 'lehnt' || (q.pose === 'sitz' && this.visits.at('stadt/burgruine:stockbrot').includes(q))) && Math.hypot(q.x - x, q.z - z) < 9)
       .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
     if (!p) return;
     p.greet = 3.6;

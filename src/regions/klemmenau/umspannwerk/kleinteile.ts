@@ -118,6 +118,7 @@ export const leiterschleife: Model = {
 export const trafo: Model = {
   ...bare, name: 'Netztrafo',
   area: { x0: -3, x1: 3, z0: -1.9, z1: 1.9, top: 5.2 },
+  lamps: [{ x: 1.4, y: 3, z: 2.4, r: 5, color: C.warm, power: 0.6 }],
   base: (g) => {
     g.box(6, 0.4, 3.4, 0, -0.2, 0, 0x8c9196, { snow: 0.8 });
     const steel = 0x565d66;

@@ -26,7 +26,7 @@ export const offen = (w: World): boolean => w.hour > 9 && w.hour < ZU;
 const KIND = 0.72;
 export function leute(): { figures: Folk[]; update(w: World, dt: number): void } {
   const figures = GAESTE.map((q, i): Folk => ({
-    ...hinaus(q.x, q.z), y: ORT.y + (q.oben ? aufSitz(KRONE + 0.075, KIND) : BODEN), heading: ORT.ry + q.ry, phase: i * 3.1, size: q.kind ? KIND : 0.98, coat: (0.08 + i * 0.37) % 1, hat: (0.55 + i * 0.29) % 1,
+    ...hinaus(q.x, q.z), y: ORT.y + (!q.oben ? BODEN : q.pose === 'sitz' ? aufSitz(KRONE + 0.075, KIND) : KRONE + 0.075), heading: ORT.ry + q.ry, phase: i * 3.1, size: q.kind ? KIND : 0.98, coat: (0.08 + i * 0.37) % 1, hat: (0.55 + i * 0.29) % 1,
     pose: q.pose, hold: q.hold ?? '', carry: false, alpha: 0, name: `Klubmitglied ${i + 1}`, ...(q.kind ? { kind: 'kind' } : {}),
   }));
   return {
@@ -37,7 +37,8 @@ export function leute(): { figures: Folk[]; update(w: World, dt: number): void }
         const f = figures[i]!;
         f.phase += dt;
         f.alpha = w.hour > q.von && w.hour < q.bis ? 1 : 0;
-        f.pose = winkt ? 'wink' : i === 0 && w.hour > ZU - 0.2 ? 'schau' : q.pose;
+        // Wer auf der Mauer sitzt, bleibt sitzen, sonst steckten die Beine darin.
+        f.pose = winkt ? (q.pose === 'sitz' ? 'sitzjubel' : 'wink') : i === 0 && w.hour > ZU - 0.2 ? 'schau' : q.pose;
       });
     },
   };

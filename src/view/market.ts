@@ -196,6 +196,8 @@ function stall(i: number, B: Geo, N: Geo, rng: () => number): void {
   const open = i === 3;
   B.box(3, 0.09, 2, 0, 0, 0, 0x6b5138, { snow: 0.2 });
   B.box(2.8, 0.9, 0.12, 0, 0.05, 0.86, L.wall);
+  const P = MARKET.podest;
+  B.box(P.w, P.h - 0.08, P.d, -D * 0.15, 0.08, P.z - 0.1, 0x6b5138, { snow: 0 });
   B.box(3, 0.09, 0.74, 0, 0.94, 0.68, PALE, { snow: 0 });
   for (const k of [-1.38, 1.38]) for (const z of [-0.9, 0.9]) B.box(0.13, open ? 2.36 : 2.15, 0.13, k, 0.05, z, L.trim);
   if (!open) {
@@ -466,9 +468,10 @@ function goodsAt(i: number, k: number): [string, number, number, number, number,
   if (i === 2) return ['kerze' + (k % 4), -1.15 + c * 0.44, 0.99, 0.56 + r * 0.27, 0, 1];
   if (i === 3) return ['bratling', -0.27 + c * 0.108, 1.21, 0.5 + r * 0.32, 0.05 * (k % 3), 1];
   if (i === 4) return [k % 3 === 0 ? 'teddy' : k % 3 === 1 ? 'lok' : 'nussknacker', -1.02 + c * 0.41, 0.99, 0.58 + r * 0.27, (k % 5) * 0.2 - 0.4, 1];
-  if (i === 5) return ['herz', -1.22 + k * 0.222, 1.5 - (k % 2) * 0.1, 0.92, 0, 1.15];
+  // Herzen und Sterne hängen dicht unter der Klappe, darunter sieht man das Gesicht.
+  if (i === 5) return ['herz', -1.22 + k * 0.222, 1.83 - (k % 2) * 0.08, 0.92, 0, 1.15];
   if (i === 6) return ['mütze' + (k % 4), -1.12 + c * 0.45, 0.99, 0.55 + r * 0.29, k, 1];
-  return ['stern' + (k % 2), -1.2 + k * 0.218, 1.66 - ((k * 5) % 3) * 0.13, 0.84 - (k % 2) * 0.16, 0, 1];
+  return ['stern' + (k % 2), -1.2 + k * 0.218, 1.86 - ((k * 5) % 3) * 0.07, 0.84 - (k % 2) * 0.16, 0, 1];
 }
 
 const hat = (c: number, d: number) => (g: Geo) => {

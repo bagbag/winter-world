@@ -1,7 +1,7 @@
 import type { PlanStep, Stand } from '../../../sim/visit.ts';
 import type { XZ } from '../../../core/path.ts';
 import type { Life } from '../../contract.ts';
-import { NAEHKISTE, NAEH_H, P, inT, type Seite } from './masse.ts';
+import { NAEHKISTE, NAEH_H, P, inT, type Seite, TRITT } from './masse.ts';
 
 const A = 'glutwinkel/mantelkoffer:', DIENST = { appeal: () => 0, stay: [900, 900] } as const;
 /** Hinter die Theke geht es außen um sie herum. */
@@ -17,7 +17,7 @@ export const life: Life = {
     { hour: 13.6, text: 'geht seinen Mantel suchen', visit: `${A}suche`, unterwegs: true }, { hour: 17.8, text: 'friert kein bisschen und wundert sich', at: 'heim' }, { hour: 21, text: 'schläft', at: 'heim', asleep: true },
   ] }],
   offers: [
-    { ...DIENST, id: `${A}theke`, kind: 'helfen', node: 'hof', roofed: true, room: [{ at: P(-0.1, 1.12), face: P(-0.1, 5), via: [UM_LINKS, P(-1.55, 1.2)] }], pose: 'arbeit', notes: ['gibt Mäntel aus. Der richtige ist gerade unterwegs', 'reißt eine Nummer ab und dann die zweite, die so ähnlich aussieht', 'fragt, ob es auch ein anderer Mantel sein darf. Es darf'] },
+    { ...DIENST, id: `${A}theke`, kind: 'helfen', node: 'hof', roofed: true, room: [{ at: P(-0.1, 1.12), face: P(-0.1, 5), via: [UM_LINKS, P(-1.55, 1.2)], lift: TRITT }], pose: 'arbeit', notes: ['gibt Mäntel aus. Der richtige ist gerade unterwegs', 'reißt eine Nummer ab und dann die zweite, die so ähnlich aussieht', 'fragt, ob es auch ein anderer Mantel sein darf. Es darf'] },
     { ...DIENST, id: `${A}stange`, kind: 'helfen', node: 'hof', roofed: true, room: [in_('links', -0.35, 0.85, -0.35, -1, [UM_LINKS])], pose: 'arbeit', notes: ['sortiert die Mäntel nach Größe, dann nach Laune', 'sucht den Riesen, dem der blaue Mantel gehört'] },
     { ...DIENST, id: `${A}naehplatz`, kind: 'helfen', node: 'hof', room: [{ at: P(NAEHKISTE[0], NAEHKISTE[1] + 0.23), face: P(NAEHKISTE[0] - 1, 9), via: [P(4.2, 3.2)], sitz: NAEH_H + 0.08 }], pose: 'strick', hold: 'strickzeug', notes: ['näht einen Knopf an. Welcher Mantel dazugehört, zeigt sich'] },
 

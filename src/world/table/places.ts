@@ -34,7 +34,7 @@ export const cottages: readonly Cottage[] = (() => {
 })();
 
 /** Lichtfleck am Boden. Die Farbe gibt jeder Region nachts ihren Ton; das dichteste warme Licht behält die Stadt. */
-export type Glow = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly r: number; readonly color: number; readonly power: number };
+export type Glow = { readonly region: RegionKey; readonly x: number; readonly z: number; readonly r: number; readonly color: number; readonly power: number; /** Rest aus der Nähe. Fehlt er, bleibt der Fleck immer gleich hell. */ readonly nah?: number };
 export const NIGHT: Readonly<Record<Exclude<RegionKey, 'stadt'>, number>> = {
   harzmeer: 0x49b9c4, wollweiden: 0xff8f98, streichholzwald: 0xffb25a, buecherkuppen: 0xa9c0ff, gipsgebirge: 0xf3a7c0, glutwinkel: 0xff4a1c, klemmenau: 0x4dff9a, vorlaeufig: 0xfff0cf,
 };
@@ -50,7 +50,9 @@ export const glows: readonly Glow[] = (() => {
   add('buecherkuppen', -262, -170, 44, 1.1), add('buecherkuppen', -276, -97, 46, 0.9), add('buecherkuppen', -180, -178, 32, 0.81), add('buecherkuppen', -330, -172, 36, 0.81), add('buecherkuppen', -212, -112, 26, 0.54), add('buecherkuppen', -245, -188, 20, 1.3);
   add('gipsgebirge', SALT.x - 6, SALT.z + 10, 46, 0.8), add('gipsgebirge', 20, -200, 40, 0.4, 0xdfe9ff), add('gipsgebirge', 30, -128, 26, 0.4, 0xffc080), add('gipsgebirge', 150, -170, 22, 0.5, 0xffa860), add('gipsgebirge', -40, -174, 12, 0.8, 0xffc080);
   add('glutwinkel', FURNACE.x, FURNACE.z + 10, 32, 0.25, 0xff7a38), add('glutwinkel', FURNACE.x, FURNACE.z, 78, 0.3, 0xff6428), add('glutwinkel', THERMOMETER.x, THERMOMETER.z, 16, 0.8, 0xff2a20), add('glutwinkel', 260, -150, 28, 0.45, 0xff8a3c), add('glutwinkel', 344, -148, 20, 0.6);
-  add('klemmenau', 240, -26, 38, 0.8), add('klemmenau', 215, 24, 24, 0.7, 0xff9a3c), add('klemmenau', 336, -42, 40, 1.2, 0x3f86ff), add('klemmenau', 272, 28, 34, 0.5), add('klemmenau', 168, -34, 26, 0.6), add('klemmenau', 330, 48, 26, 0.6, 0xffd24a), add('klemmenau', 160, 42, 22, 0.6, 0xff4a4a);
+  // Das Grün gehört zum Blick von weitem. Bei den Leuten machte es die Gesichter krank.
+  const grün = (x: number, z: number, r: number, power: number) => out.push({ region: 'klemmenau', x, z, r, color: NIGHT.klemmenau, power, nah: 0.05 });
+  grün(240, -26, 38, 0.8), add('klemmenau', 215, 24, 24, 0.7, 0xff9a3c), add('klemmenau', 336, -42, 40, 1.2, 0x3f86ff), grün(272, 28, 34, 0.5), grün(168, -34, 26, 0.6), add('klemmenau', 330, 48, 26, 0.6, 0xffd24a), add('klemmenau', 160, 42, 22, 0.6, 0xff4a4a);
   add('vorlaeufig', 270, 137, 22, 0.8), add('vorlaeufig', 300, 172, 42, 0.8), add('vorlaeufig', 340, 204, 26, 0.7), add('vorlaeufig', 226, 200, 26, 0.5);
   return out;
 })();
