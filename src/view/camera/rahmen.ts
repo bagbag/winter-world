@@ -16,14 +16,16 @@ export type Motiv = {
   /** Was hier im Weg sein kann und die Kamera sonst nicht kennt */ readonly davor: () => Iterable<Solid>;
   /** Die Hauptfigur und wohin sie schaut: Man will ihr Gesicht sehen, und sie soll groß sein. */ readonly held: Point & { readonly heading: number };
 };
-/** So viel vom Bild bleibt bis zum Rand. */
-const VOLL = 0.86;
+/** So viel vom Bild wird genutzt. Quer ist die Höhe knapp, aber daneben Platz: Da rückt das Motiv um `LINKS` halbe Bildbreiten neben die Bedienung, die rechts unten liegt. */
+const VOLL = { hoch: 0.86, quer: 0.94 }, LINKS = 0.22;
+/** So weit bleibt sie von Wänden und Dächern weg. */
+const BAU = 2;
 /** Zur Wahl stehende Neigungen */
-const NEIGT = [-0.36, -0.26, -0.16, -0.05, 0.1, 0.28, 0.46, 0.66] as const, RINGSUM = 24;
+const NEIGT = [-0.36, -0.31, -0.26, -0.21, -0.16, -0.1, -0.05, 0.1, 0.28, 0.46, 0.66] as const, RINGSUM = 24;
 
 /** Der nächste Blick aus dieser Richtung, in den alles hineinpasst */
 export function fasst(rand: readonly Point[], { yaw, pitch }: Richtung, { half, aspect }: Linse): View {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), hoch = half * VOLL, quer = hoch * aspect;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), eng = aspect < 1, hoch = half * (eng ? VOLL.hoch : VOLL.quer), quer = hoch * aspect;
   let l = Infinity, r = -Infinity, u = Infinity, o = -Infinity, tief = 0;
   for (const { x, y, z } of rand) {
     // Rechts, oben und auf die Kamera zu. Mit dem Abstand wächst, was hineinpasst: Das Äußerste an jeder Seite entscheidet.
@@ -31,20 +33,26 @@ export function fasst(rand: readonly Point[], { yaw, pitch }: Richtung, { half, 
     l = Math.min(l, a - t * quer), r = Math.max(r, a + t * quer), u = Math.min(u, b - t * hoch), o = Math.max(o, b + t * hoch);
     tief += t / rand.length;
   }
-  const auge = Math.max((r - l) / (2 * quer), (o - u) / (2 * hoch)), a = (l + r) / 2, b = (u + o) / 2;
+  const auge = Math.max((r - l) / (2 * quer), (o - u) / (2 * hoch)), a = (l + r) / 2 + (eng ? 0 : LINKS * quer * (auge - tief)), b = (u + o) / 2;
   return { x: a * cy - b * sp * sy + tief * cp * sy, y: b * cp + tief * sp, z: -a * sy - b * sp * cy + tief * cp * cy, yaw, pitch, dist: auge - tief };
 }
-/** Wie viel vom Motiv man so sieht, 0 bis 1 */
-export function sichtbar(s: Sight, m: Motiv, v: View): number {
-  const c = Math.cos(v.pitch) * v.dist, x = v.x + Math.sin(v.yaw) * c, y = v.y + Math.sin(v.pitch) * v.dist, z = v.z + Math.cos(v.yaw) * c;
-  if (s.crowded(x, y, z, 0.6, 1)) return 0;
+/** Wie viel vom Motiv man so sieht, 0 bis 1. Ein Bau, der dicht vor der Kamera ins Bild ragt, kostet davon ein Viertel. */
+export function sichtbar(s: Sight, m: Motiv, v: View, { half, aspect }: Linse): number {
+  const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), x = v.x + sy * cp * v.dist, y = v.y + sp * v.dist, z = v.z + cy * cp * v.dist;
+  if (s.crowded(x, y, z, 0.6, 1) || s.amBau(x, y, z, BAU)) return 0;
   let n = 0, alle = 0;
   m.frei.forEach((q, i) => {
     const wert = 1 / (i + 1);
     alle += wert;
-    if (s.clear(x, y, z, q.x, q.y, q.z, q.eigen, 0.985)) n += wert;
+    // Auch wer frei steht, muss im Bild sein.
+    const tief = v.dist - ((q.x - v.x) * sy + (q.z - v.z) * cy) * cp - (q.y - v.y) * sp, seite = (q.x - v.x) * cy - (q.z - v.z) * sy;
+    if (Math.abs(seite) < 0.92 * half * aspect * tief && s.clear(x, y, z, q.x, q.y, q.z, q.eigen, 0.985)) n += wert;
   });
-  return n / alle;
+  const ragt = [3, 5].some((k) => [-0.7, 0, 0.7].some((u) => [-0.6, 0.1].some((o) => {
+    const a = u * half * aspect * k, b = o * half * k;
+    return s.amBau(x - sy * cp * k + a * cy - b * sp * sy, y - sp * k + b * cp, z - cy * cp * k - a * sy - b * sp * cy, 0.5);
+  })));
+  return (n / alle) * (ragt ? 0.75 : 1);
 }
 /** Wie viel vom Bild offen ist. Was der Kamera dicht vor der Nase steht, macht aus jedem Bild ein halbes. */
 function offen(s: Sight, v: View, { half, aspect }: Linse): number {
@@ -59,14 +67,35 @@ function offen(s: Sight, v: View, { half, aspect }: Linse): number {
 /** Wie schön es von hier aussieht, jetzt und gleich: frei, groß und mit Gesicht */
 function güte(s: Sight, m: Motiv, r: Richtung, linse: Linse): number {
   const v = fasst(m.bald, r, linse), jetzt = fasst(m.rand, r, linse), { half } = linse, { held: h } = m, cp = Math.cos(v.pitch), tief = v.dist - ((h.x - v.x) * Math.sin(v.yaw) * cp + (h.y - v.y) * Math.sin(v.pitch) + (h.z - v.z) * Math.cos(v.yaw) * cp);
-  return 2 * sichtbar(s, m, v) + 0.45 * (offen(s, v, linse) + offen(s, jetzt, linse)) + Math.min(1.8, (8 * cp) / (half * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
+  const frei = sichtbar(s, m, v, linse), luft = offen(s, v, linse), rechts = ((h.x - v.x) * Math.cos(v.yaw) - (h.z - v.z) * Math.sin(v.yaw)) / (tief * half * linse.aspect);
+  // Quer schaut sie von oben erst, wenn unten nichts frei ist: Von dort wirken Menschen klein. Rechts unten liegt die Bedienung.
+  const tiefer = linse.aspect < 1 ? 0 : (r.pitch < 0.12 && frei > 0.8 && luft > 0.6 ? 1.5 : 0) - (rechts > -0.05 ? 0.4 : 0);
+  return tiefer + 2 * frei + 0.45 * (luft + offen(s, jetzt, linse)) + Math.min(1.8, (8 * cp) / (half * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
 }
-/** Von überall ringsum die schönste Richtung. `jetzt`: Von hier aus zählt jeder Schwenk als Nachteil. */
+/** Wie lange auf dem Schwenk dorthin etwas im Weg ist, in Sekunden. An einem Bau vorbei soll er gar nicht führen. */
+function versperrt(s: Sight, m: Motiv, linse: Linse, von: Richtung, zu: Richtung): number {
+  let zuLang = 0;
+  for (let r = von, i = 0; i < 40 && Math.abs(short(zu.yaw - r.yaw)) + Math.abs(zu.pitch - r.pitch) > 0.1; i++) {
+    r = wendet(r, zu, 0.17);
+    const frei = sichtbar(s, m, fasst(m.rand, r, linse), linse);
+    zuLang += frei ? 0.17 * (1 - frei) : 1;
+  }
+  return zuLang;
+}
+/** Von überall ringsum die schönste Richtung. `jetzt`: Von hier aus zählt jeder Schwenk als Nachteil, am meisten einer, auf dem man nichts sieht. */
 export function schönste(s: Sight, m: Motiv, linse: Linse, jetzt: Richtung | null): Richtung {
-  let best = -Infinity, aus: Richtung = jetzt ?? { yaw: 0, pitch: 0.46 };
+  const wahl: { r: Richtung; n: number }[] = [];
   for (const pitch of NEIGT) for (let i = 0; i < RINGSUM; i++) {
-    const yaw = (jetzt?.yaw ?? 0) + (i * TAU) / RINGSUM, n = güte(s, m, { yaw, pitch }, linse) - (jetzt ? Math.abs(short(yaw - jetzt.yaw)) * 0.16 : 0);
-    if (n > best) (best = n), (aus = { yaw, pitch });
+    const r = { yaw: (jetzt?.yaw ?? 0) + (i * TAU) / RINGSUM, pitch };
+    wahl.push({ r, n: güte(s, m, r, linse) - (jetzt ? Math.abs(short(r.yaw - jetzt.yaw)) * 0.16 : 0) });
+  }
+  wahl.sort((a, b) => b.n - a.n);
+  if (!jetzt) return wahl[0]!.r;
+  let best = -Infinity, aus = jetzt;
+  for (const { r, n } of wahl) {
+    if (n <= best) break;
+    const k = n - 0.7 * versperrt(s, m, linse, jetzt, r);
+    if (k > best) (best = k), (aus = r);
   }
   return aus;
 }

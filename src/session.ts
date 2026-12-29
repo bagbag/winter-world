@@ -821,7 +821,15 @@ export class Session implements ViewPort {
       if (neu) {
         const ist = schönste(set.sight, m, linse, null);
         s.bei = { wer: m.wer, ist, soll: ist, gesucht: s.t, seit: s.t };
-      } else if (sichtbar(set.sight, m, fasst(m.bald, s.bei!.soll, linse)) < 0.8) s.bei!.soll = schönste(set.sight, m, linse, s.bei!.ist);
+      } else {
+        const b = s.bei!, frei = (r: Richtung): number => sichtbar(set.sight, m, fasst(m.bald, r, linse), linse);
+        if (frei(b.soll) < 0.8) b.soll = schönste(set.sight, m, linse, b.ist);
+        // Führt kein Schwenk hin, etwa weil ein Haus im Weg steht, fliegt sie hinüber.
+        if (frei(b.soll) < 0.6 && s.t - b.seit > 6) {
+          const r = schönste(set.sight, m, linse, null);
+          if (frei(r) >= 0.8) b.ist = b.soll = r;
+        }
+      }
       s.bei!.gesucht = s.t;
     }
     const b = s.bei!;

@@ -28,6 +28,8 @@ export const FAR = 2500;
 const PITCH: readonly [number, number] = [0.05, 1.42];
 /** In einen Schauraum darf man auch leicht von unten hineinsehen. */
 const INSIDE = -0.12;
+/** So viel steiler schaut sie auf halbem Weg nach unten und steigt damit über Häuser */
+const STEIGT = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
 /** So weit schaut sie von unten hinauf, wenn sie zu etwas geführt wird (`hoch`), nie von Hand. */
 const AUFWÄRTS = -0.5;
 /** Ab dieser Bildhöhe steht das Blickziel nicht mehr auf dem Boden, sondern der ganze Tisch im Bild. */
@@ -415,8 +417,29 @@ export class CameraRig {
     this.depart({ ...to, dist: this.near(to.dist) }, null, calm, true);
     this.hoch = true;
     const f = this.flight!;
-    if (!calm) f.T = Math.max(f.T, gemächlich);
+    if (!calm) {
+      f.T = Math.max(f.T, gemächlich);
+      f.arc = this.überDächer(f.from, f.to);
+    }
     return f.T;
+  }
+  /** Der flachste Bogen, der an keinem Bau hängen bleibt. Gibt es keinen, dann der, auf dem am wenigsten im Weg ist. */
+  private überDächer(from: View, to: View): Arc {
+    const { sight, view } = this.set, v = { ...from }, N = 40;
+    let best = Infinity, aus: Arc | null = null;
+    for (const tilt of STEIGT) {
+      const arc = new Arc(from, to, this.half, view.max, tilt);
+      let zu = 0;
+      for (let i = 1; i < N; i++) {
+        arc.at(i / N, v);
+        const c = Math.cos(v.pitch), x = Math.sin(v.yaw) * c, y = Math.sin(v.pitch), z = Math.cos(v.yaw) * c, px = v.x + x * v.dist, py = v.y + y * v.dist, pz = v.z + z * v.dist;
+        // Auch was gleich vor der Kamera steht, füllt das Bild.
+        if (v.pitch > 1.4 || [0, 2, 4].some((k) => sight.amBau(px - x * k, py - y * k, pz - z * k, 1.5))) zu++;
+      }
+      if (zu < best) (best = zu), (aus = arc);
+      if (!zu) break;
+    }
+    return aus!;
   }
   /** Das Ziel des laufenden Flugs ist inzwischen hier. */
   lenke(to: View): void {

@@ -212,6 +212,11 @@ export class Sight {
     return this.first(ax, ay, az, bx, by, bz, not, upto, drin) === FREE;
   }
 
+  /** Steht hier ein Bau (Wand oder Dach) näher als r? Bäume und Stangen zählen nicht. */
+  amBau(x: number, y: number, z: number, r: number): boolean {
+    for (let j = this.row(z - r); j <= this.row(z + r); j++) for (let i = this.col(x - r); i <= this.col(x + r); i++) for (const b of this.cells[j * this.nx + i]!) if (b.s.kind !== 'kegel' && b.near(x, y, z, r)) return true;
+    return false;
+  }
   /** Steckt ein Punkt in etwas, klebt er näher als r daran oder tiefer als `above` über dem Boden? */
   crowded(x: number, y: number, z: number, r: number, above = r): boolean {
     for (const m of this.moving) if (m.near(x, y, z, r)) return true;

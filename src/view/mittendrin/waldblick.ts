@@ -22,8 +22,8 @@ const KOPFBILD = 3, HÖCHSTENS = 16;
 const ALLEIN = 5;
 /** Wer so nah an seinem Holz ist, kommt gerade an. */
 const NAH = 20;
-/** Platz unter seinen Füßen, denn unten im Bild liegt die Leiste */
-const LEISTE = 1.1;
+/** Platz unter seinen Füßen: Hochkant liegt unten im Bild die Leiste, quer steht er links von ihr. */
+const LEISTE = { hoch: 1.1, quer: 0.4 };
 /** So weit darf jemand umhergehen, ohne dass sich das Bild rührt. Weiter wäre er hochkant schon draußen. */
 const RUHIG = 1;
 
@@ -67,18 +67,19 @@ export const weiter = (w: World): void => geht(w, anderer(brennt(w), stand(w).be
 export const andere = (w: World): boolean => brennt(w).some((e) => e.holz !== stand(w).bei?.holz);
 
 /** Was hier im Wald vor ihm stehen kann: die anderen, denn in der Eimerkette stehen sie dicht an dicht, die Hölzer so hoch, wie sie gerade noch sind, und was auf ihnen brennt */
-function* wald(w: World, wer: Person): Generator<Solid> {
-  const { x, z } = wer;
+function* wald(w: World, wer: Person, hoch: boolean): Generator<Solid> {
+  // Quer ist Platz, auch neben Zweigen und Mützen etwas Luft zu lassen.
+  const { x, z } = wer, luft = hoch ? 0 : 1;
   const nah = (q: { readonly x: number; readonly z: number }): boolean => Math.hypot(q.x - x, q.z - z) < 40, brennt = new Map(brände(w));
   for (const [i, h] of hölzer().entries()) {
     const l = brennt.get(i);
     if (!nah(h) || l?.platz === 'leer') continue;
     const oben = h.y + KOPF * h.hoch * (l?.rest ?? 1), of = `holz:${i}`;
-    yield { kind: 'kegel', x: h.x, z: h.z, r0: 0.32 * h.s, r1: 0.32 * h.s, y0: h.y, y1: oben, of };
-    yield { kind: 'kegel', x: h.x, z: h.z, ...(l?.stufe === 3 ? { r0: h.s, r1: 0.4 * h.s, y1: oben + 2.6 * h.s } : { r0: 0.5 * h.s, r1: 0.3 * h.s, y1: oben + 0.7 * h.s }), y0: oben - 0.6 * h.s, of };
+    yield { kind: 'kegel', x: h.x, z: h.z, r0: (0.32 + 0.08 * luft) * h.s, r1: (0.32 + 0.08 * luft) * h.s, y0: h.y, y1: oben, of };
+    yield { kind: 'kegel', x: h.x, z: h.z, ...(l?.stufe === 3 ? { r0: h.s, r1: 0.4 * h.s, y1: oben + 2.6 * h.s } : { r0: (0.5 + 0.2 * luft) * h.s, r1: (0.3 + 0.2 * luft) * h.s, y1: oben + 0.7 * h.s }), y0: oben - 0.6 * h.s, of };
   }
   for (const p of w.people.list) if (p !== wer && p.visible && Math.hypot(p.x - x, p.z - z) < 12) yield { kind: 'kegel', x: p.x, z: p.z, r0: 0.34 * p.size, r1: 0.26 * p.size, y0: p.y, y1: p.y + 1.3 * p.size };
-  for (const b of landWald()) if (b.kind !== 'streichholz' && b.kind !== 'muetzenholz' && nah(b)) yield { kind: 'kegel', x: b.x, z: b.z, r0: 1.25 * b.s, r1: 0.08, y0: heightAt(b.x, b.z) + 0.3 * b.s, y1: heightAt(b.x, b.z) + 4.9 * b.s };
+  for (const b of landWald()) if (b.kind !== 'streichholz' && b.kind !== 'muetzenholz' && nah(b)) yield { kind: 'kegel', x: b.x, z: b.z, r0: (1.25 + 0.3 * luft) * b.s, r1: 0.08 + 0.17 * luft, y0: heightAt(b.x, b.z) + 0.3 * b.s, y1: heightAt(b.x, b.z) + 4.9 * b.s };
 }
 
 /** Führt nach, was beim Einsatz `b` geschieht. true: Hier ist alles gezeigt. */
@@ -118,11 +119,11 @@ export function überWald(w: World, t: number, hoch: boolean): View & { readonly
   if (!b) return { x: x + 26, y: 5, z: z + 6, yaw: 0.25, pitch: 0.36, dist: hoch ? 190 : 140 };
   b.zeit = w.time;
   const h = hölzer()[b.holz]!, p = b.wer, l = lage(w, b.holz), dabei = b.kämpft && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) < RUHIG * 4, fuß = dabei ? p : b.soll, kopf = { x: fuß.x, y: fuß.y + 1.05 * p.size, z: fuß.z };
-  const rand = (u: Point, oben: number, f: number): Point[] => [{ ...u, y: u.y - LEISTE }, { x: lerp(u.x, h.x, f), y: lerp(u.y + 4.2, oben, f), z: lerp(u.z, h.z, f) }], mit = l.stufe === 3 || l.aus < KOPFBILD;
+  const rand = (u: Point, oben: number, f: number): Point[] => [{ ...u, y: u.y - (hoch ? LEISTE.hoch : LEISTE.quer) }, { x: lerp(u.x, h.x, f), y: lerp(u.y + 4.2, oben, f), z: lerp(u.z, h.z, f) }], mit = l.stufe === 3 || l.aus < KOPFBILD;
   return {
     x: h.x, y: h.y + 1, z: h.z, yaw: 0.3, pitch: 0.4, dist: 14,
     motiv: {
-      wer: b, held: { ...kopf, heading: p.heading }, davor: () => wald(w, p),
+      wer: b, held: { ...kopf, heading: p.heading }, davor: () => wald(w, p, hoch),
       rand: rand(b.ist, b.oben, b.flamme), bald: rand(b.soll, b.spitze, mit ? 1 : 0),
       frei: [kopf, ...(mit ? [{ ...herz(w, b.holz), eigen: `holz:${b.holz}` }] : []), { ...kopf, y: fuß.y + 0.5 * p.size }],
     },
