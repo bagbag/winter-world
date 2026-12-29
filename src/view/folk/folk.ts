@@ -395,7 +395,7 @@ export class FolkView {
       for (let k = 0; k < lamps; k++) if (k !== i) eng += Math.max(0, 1 - Math.hypot(this.lamps[k]!.x - q.x, this.lamps[k]!.z - q.z) / q.r);
       this.gedrängt[i] = eng;
     }
-    for (let i = 0; i < lamps; i++) this.lamps[i]!.power /= 1 + 0.7 * this.gedrängt[i]!;
+    for (let i = 0; i < lamps; i++) this.lamps[i]!.power /= 1 + 0.25 * this.gedrängt[i]!;
     while (lamps < this.lamps.length) this.lamps[lamps++]!.power = 0;
     this.items.end();
     for (const d of [0, 1] as const) {
