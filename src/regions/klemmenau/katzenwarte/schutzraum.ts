@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { KIND } from '../../../view/windows.ts';
-import { TAU, makeRng } from '../../../core/math.ts';
+import { TAU, makeRng, noise2, smooth } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan } from '../../contract.ts';
@@ -118,6 +119,41 @@ export function schutzNah(g: Geo): void {
   });
 }
 
+/** Eine Wehe um die drei Wände ohne Tür: am Blech hoch, nach außen hohl auslaufend, an den Ecken vom Wind ausgeblasen. Unter den Fenstern vorn läuft sie aus. */
+function schneewehe(g: Geo): void {
+  const vorn = 2.2, x = B / 2, seite = vorn + V, fuß: (readonly [x: number, z: number, winkel: number, amEck: number])[] = [];
+  const wand = (n: number, von: P2, bis: P2, winkel: number) => {
+    const lang = Math.hypot(bis[0] - von[0], bis[1] - von[1]);
+    for (let i = 0; i <= n; i++) { const k = i / n, eck = (winkel < 0 ? 1 - k : winkel > 0 ? k : Math.min(k, 1 - k)) * lang; fuß.push([von[0] + (bis[0] - von[0]) * k, von[1] + (bis[1] - von[1]) * k, winkel, eck]); }
+  };
+  // Winkel der Außenrichtung, 0 zeigt nach hinten; über die Ecken dreht er sich weiter.
+  wand(10, [-x, vorn], [-x, -V], -Math.PI / 2);
+  fuß.push([-x, -V, -Math.PI / 4, 0]);
+  wand(14, [-x, -V], [x, -V], 0);
+  fuß.push([x, -V, Math.PI / 4, 0]);
+  wand(10, [x, -V], [x, vorn], Math.PI / 2);
+  const reihen = [0, 0.16, 0.36, 0.62, 1], pos: number[] = [], idx: number[] = [];
+  fuß.forEach(([fx, fz, winkel, eck], i) => {
+    const n = noise2(fx * 0.55 + 3, fz * 0.55 + 8), ende = winkel ? smooth(0, 1.9, seite - eck) : 1;
+    const hoch = (0.3 + 0.75 * n) * (0.45 + 0.55 * smooth(0, 1.6, eck)) * ende, breit = (0.4 + 0.55 * noise2(fx * 0.8 + 20, fz * 0.8)) * (0.3 + 0.7 * ende);
+    // Innen steckt sie ein wenig im Blech, außen im Boden.
+    for (const v of reihen) pos.push(fx + Math.sin(winkel) * (v * breit - 0.04), hoch * (1 - v) ** 1.7 - 0.03 * v, fz - Math.cos(winkel) * (v * breit - 0.04));
+    if (i) for (let j = 1; j < reihen.length; j++) { const p = i * reihen.length + j, q = p - reihen.length; idx.push(q - 1, p - 1, p, q - 1, p, q); }
+  });
+  // Rückseite und Boden mit eigenen Ecken, damit die Wehe ein geschlossener Körper ist und die Rundung oben weich bleibt
+  const n = reihen.length, ab = pos.length / 3;
+  fuß.forEach((_, i) => {
+    const o = i * n * 3, a = (i * n + n - 1) * 3;
+    pos.push(pos[o]!, pos[o + 1]!, pos[o + 2]!, pos[o]!, -0.04, pos[o + 2]!, pos[a]!, pos[a + 1]!, pos[a + 2]!);
+    if (i) for (const j of [1, 2]) { const p = ab + i * 3 + j, q = p - 3; idx.push(q - 1, p, p - 1, q - 1, q, p); }
+  });
+  const b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  b.setIndex(idx);
+  b.computeVertexNormals();
+  g.add(b.toNonIndexed(), 0, 0, 0, 1, 1, 1, C.schnee);
+}
+
 export const schutzraum: Model<SchutzraumState> = {
   name: 'Schutzraum Flachbatterie',
   area: { x0: -5, x1: 5, z0: -4.2, z1: 5, top: 5.6 },
@@ -143,8 +179,7 @@ export const schutzraum: Model<SchutzraumState> = {
         const [ay, az] = p[i - 1]!, [by, bz] = p[i]!, l = Math.hypot(by - ay, bz - az);
         g.box(w, 0.09, l + 0.05, x, (ay + by) / 2 - 0.045, (az + bz) / 2, C.messing, { rx: -Math.atan2(by - ay, bz - az), snow: i > 1 && by < ay + 0.2 ? 0.75 : 0.2 });
       }
-    // Schneewehen
-    for (const [x, z, r, sx, sz] of [[-B / 2 - 0.55, -1.2, 1, 0.68, 2.3], [B / 2 + 0.5, -0.6, 1, 0.62, 2.6], [0, -V - 0.45, 1, 3.6, 0.58]] as const) g.ball(r, x, 0, z, C.schnee, { sx, sz, sy: 0.95 }, 14);
+    schneewehe(g);
   },
   detail: (g) => {
     // Außen: Zuckerwürfelmauer, Bohlen vor der Tür, Laterne, Holzstapel, Becherbrett

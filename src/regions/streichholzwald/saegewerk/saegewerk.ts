@@ -23,13 +23,16 @@ const SPÄNE = 0xd9b678;
 const IN = HALL - 0.1, HINTEN = -3.48, VORN = 3.3, DIELE = 0.32;
 /** Höhe und Tiefe der beiden Hängelampen, sie sitzen bei x = ±2,6 */
 const LAMPE = [4.1, 1.4] as const;
-/** Vorn und an den Seiten offen. Offenes Feuer gibt es hier aus gutem Grund nicht: Ohne Strom ist es dunkel. `an`: Ist jemand da, der Licht braucht? */
+/** Nachtlicht unter dem Dach, links vor der Säge: Mitte der Glühbirne */
+const NACHTLICHT = [-1.15, 3.35, 1.5] as const;
+/** Vorn und an den Seiten offen. Offenes Feuer gibt es hier aus gutem Grund nicht: Ohne Strom ist es dunkel. `an`: Ist jemand da, der Licht braucht? Sonst brennt nachts nur das kleine Nachtlicht, in dem man die Säge ahnt. */
 export const halleLicht = (an: Level): InteriorPlan => ({
   box: { x0: -IN, x1: IN, y0: DIELE, y1: 6, z0: HINTEN, z1: VORN },
   lights: [
     { kind: 'fenster', at: [0, 2.9, VORN], size: [2 * IN, 5], ry: Math.PI, power: 0.5 },
     ...[-1, 1].map((s) => ({ kind: 'fenster', at: [s * IN, 2.3, 2], size: [2.6, 3.2], ry: (-s * Math.PI) / 2, power: 0.35 }) as const),
     ...[-2.6, 2.6].map((x) => ({ kind: 'lampe', at: [x, LAMPE[0] - 0.05, LAMPE[1]], power: 3.4, on: an }) as const),
+    { kind: 'lampe', at: NACHTLICHT, color: 0xffb05c, power: 1.3 },
   ],
 });
 /** Haut der Halle, Gatter, Rollentisch und Ernas Podest */
@@ -52,6 +55,13 @@ export function halleFest(g: Geo): void {
     for (const z of [-0.5, 0.5]) g.box(HALL - 0.45, 0.16, 0.12, s * (HALL / 2 + 0.2), AXIS - S / 2 - 0.2, z, steel, METALL);
     for (const x of [0.8, 2.4, 4]) g.box(0.16, 1.2, 1.1, s * x, 0.3, 0, steel, METALL);
   }
+
+  // Nachtlicht: Birne unter einem kleinen Blechschirm, mit Drahtkorb
+  const [nx, ny, nz] = NACHTLICHT;
+  g.beam([nx, roofY(nz) - 0.05, nz], [nx, ny + 0.22, nz], 0.02, C.dunkel, DRY);
+  g.cone(0.27, 0.17, nx, ny + 0.1, nz, C.kopf, METALL, 10);
+  g.ball(0.13, nx, ny, nz, 0xffcf8a, { snow: 0, glow: 2.6, stuff: 'birne' }, 8);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) g.beam([nx + dx * 0.17, ny + 0.12, nz + dz * 0.17], [nx, ny - 0.2, nz], 0.012, C.dunkel, DRY);
 
   schälerFest(g, DIELE);
   // Ernas Podest mit Hebel und Hocker

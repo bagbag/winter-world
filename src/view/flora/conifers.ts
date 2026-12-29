@@ -103,6 +103,8 @@ const conifer = (h: Habit): TreeShape => (g, level) => {
         body.blend([p.b, p.l, p.t]);
         body.blend([p.b, p.t, p.r]);
       });
+      // Die ferne Form wirft den Schatten, und zwar mit ihren abgewandten Flächen. Unten offen fehlten sie unter dem steilen Mond.
+      if (!near) for (let k = 1; k < n - 1; k++) body.tri(rim[0]!.t[0], rim[k]!.t[0], rim[k + 1]!.t[0], [0, -1, 0], dark);
     }
   }
   // Dunkler Kern, damit man zwischen den Zweigen nicht hindurchsieht, darüber der Wipfel

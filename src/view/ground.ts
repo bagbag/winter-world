@@ -131,7 +131,7 @@ const FRAG_GROUND = /* glsl */ `
     }
     else if (plan) { deck = draft(p, far, px, own.a); less = 0.88; }
     else if (ember) { deck = slag(p, far, px, own.a); less = 0.86; }
-    else if (gips) deck = plaster(p, own, far, px);
+    else if (gips) deck = plaster(p, own, far, px, smoothstep(0.45, 0.80, wn.y));
     else deck = litter(p, own, far, px);
     if (way > 0.2) footway(deck, p, way, own.rgb/max(own.a,0.01), far, px);
     if (book) ribbon(deck, p, on.g, ink.g, far);

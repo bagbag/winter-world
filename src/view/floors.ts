@@ -311,16 +311,17 @@ export const HEAD_LAND = /* glsl */ `
   }
 
   /** Gips: Spachtelzüge, Haarrisse, rosa Salz. Am Drahtfenster fehlt der Gips. own trägt Salz und Wege als Farbe. */
-  Floor plaster(vec2 p, vec4 own, float far, float px){
+  /** flach: 1 auf ebenem Boden, 0 an der Steilwand. Dort zöge sich das von oben aufgetragene Muster zu senkrechten Schlieren, also bleibt die Wand glatt gestrichen. */
+  Floor plaster(vec2 p, vec4 own, float far, float px, float flach){
     Floor o; o.lean = vec2(0.0); o.glow = vec3(0.0); o.low = 0.5; vec3 c = own.rgb/max(own.a,0.01); o.inside = own.a;
-    float salt = smoothstep(0.06, 0.24, c.r-c.g), s = seen(1.4, far);
+    float salt = smoothstep(0.06, 0.24, c.r-c.g), s = seen(1.4, far)*flach;
     // Jeder Zug der Kelle hat seine Richtung und endet in einem Grat.
     vec2 k = p*0.17 + (vec2(vnoise(p*0.12), vnoise(p*0.12+9.0))-0.5)*1.5, id = floor(k); float r = h21(id), a = r*6.283; vec2 u = vec2(cos(a),sin(a)), v = vec2(-u.y,u.x); float t = dot(p,v);
     vec3 big = vnoised(p*0.33+3.0), str = s > 0.0 ? vnoised(vec2(t*2.4, dot(p,u)*0.35)+r*50.0) : vec3(0.5,0.0,0.0); vec2 e = 0.5-abs(fract(k)-0.5); float edge = smoothstep(0.0,0.12,min(e.x,e.y));
-    o.lean = big.yz*0.20*seen(3.0, far) + (v*str.y*0.26 + u*str.z*0.03)*s*edge;
+    o.lean = big.yz*0.20*seen(3.0, far)*flach + (v*str.y*0.26 + u*str.z*0.03)*s*edge;
     c = mix(${vec(0xf3efe7)}, c, salt)*(0.95+0.07*big.x+0.05*(str.x-0.5)*s);
     // Haarrisse sind kurz und stehen nur, wo der Gips zu schnell getrocknet ist.
-    float fine = seen(0.5, far), dry = fine > 0.0 ? smoothstep(0.58, 0.70, vnoise(p*0.21+80.0)) : 0.0;
+    float fine = seen(0.5, far)*flach, dry = fine > 0.0 ? smoothstep(0.58, 0.70, vnoise(p*0.21+80.0)) : 0.0;
     if (dry > 0.0) c *= 1.0 - 0.45*line((vnoise(p*0.45+3.0)+0.30*vnoise(p*1.7)-0.65)*1.8, 0.022, px)*fine*dry*(1.0-salt);
     if (salt > 0.0) { float g = seen(0.09, far); vec2 q = p*15.0+vec2(vnoise(p*9.0),vnoise(p*9.0+7.0))*1.2; vec2 cell = floor(q); float h = h21(cell); c *= 1.0+((h-0.5)*0.36*g + (seen(0.5, far) > 0.0 ? (vnoise(p*3.7)-0.5)*0.22*seen(0.5, far) : 0.0))*salt; o.lean += (vec2(h, fract(h*31.7))-0.5)*0.55*g*salt; }
     // Drahtfenster

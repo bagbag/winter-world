@@ -6,7 +6,7 @@ import { C } from '../umspannwerk/kit.ts';
 import { KABEL, STECKER } from './lage.ts';
 
 /** Fußwege als Flachbandkabel: sechs graue Adern, die erste rot. So flach, dass niemand darin einsinkt. */
-const ADER = 0.3, ADERN = 6, HALB = (ADER * ADERN) / 2, DICK = 0.05, SCHRITT = 1.2, STÜCK = 10;
+const ADER = 0.3, ADERN = 6, HALB = (ADER * ADERN) / 2, DICK = 0.05, SCHRITT = 1.4, STÜCK = 10;
 const tone = [0xc0392e, 0xb9bfc4, 0xa6adb3, 0xb9bfc4, 0xa6adb3, 0xb9bfc4].map((c) => new THREE.Color(c)), rand = new THREE.Color(0x7f868c);
 
 type Punkt = readonly [number, number, number];

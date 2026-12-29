@@ -14,9 +14,11 @@ import { amDraht } from '../umspannwerk/index.ts';
  * Der Strom, wie Kinder ihn sich denken: Funken rennen über die Kupferbahnen der Platine und springen in die Lötaugen,
  * Perlen laufen auf den Drähten zur Stadt und zur Siedlung. Fällt der Strom aus, ist alles weg.
  */
-/** Ein Funke mit drei kleinen hinterher, je Halbmesser und Rückstand in Sekunden */
-export const SCHWEIF = [[0.9, 0], [0.68, 0.17], [0.5, 0.31], [0.35, 0.43]] as const;
-const TEMPO = 13, SPRUNG = 0.75, HOCH = 3.2;
+/** Ein Funkenstern, der einen gezackten Blitz hinter sich herzieht: je Glied Größe und Rückstand in Sekunden. Die Glieder schließen aneinander an, siehe `GLIED`. */
+export const SCHWEIF = [[0.85, 0], [1, 0.08], [0.72, 0.25], [0.46, 0.38]] as const;
+const TEMPO = 13, SPRUNG = 0.75, HOCH = 1.1;
+/** Länge eines Blitzglieds der Größe 1: der Weg bis zum nächsten */
+export const GLIED = 2.2;
 
 const imWeg = (b: Block, x: number, z: number): boolean => {
   const c = Math.cos(b.ry), s = Math.sin(b.ry), dx = x - b.x, dz = z - b.z;
@@ -26,7 +28,7 @@ const imWeg = (b: Block, x: number, z: number): boolean => {
 export type Hindernisse = { readonly blocks: readonly Block[]; readonly runde: readonly { readonly x: number; readonly z: number; readonly r: number }[] };
 /** Eine Bahn und je Stützstelle, wie groß ein Funke dort ist. Vor jedem Hindernis taucht er in die Platine und kommt dahinter wieder heraus: Strom geht unter der Straße durch. */
 export type Bahn = { readonly p: Path; readonly frei: readonly number[] };
-export const DICK = SCHWEIF[0][0], TAUCHT = 1.6;
+export const DICK = 0.9, TAUCHT = 1.6;
 const wege = new Nearby([ring, ...landRoads.map((r) => r.path)], 3.4), hit = { d: 0, path: 0, i: 0 };
 export const gesperrt = (h: Hindernisse, x: number, z: number): boolean =>
   wege.find(x, z, hit) || forestAt(x, z) > 0.05 || h.blocks.some((b) => imWeg(b, x, z)) || h.runde.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + DICK);
@@ -48,14 +50,14 @@ export const größe = ({ p, frei }: Bahn, s: number): number => {
   const f = clamp(s / p.step, 0, p.n - 1), i = Math.min(p.n - 2, Math.floor(f));
   return frei[i]! + (frei[i + 1]! - frei[i]!) * (f - i);
 };
-/** Lage auf der Bahn: Weg, Höhe über dem Boden und Größe. null: Er steckt gerade in der Leitung. Bei `ruhig` springt er nicht, er rollt nur. */
+/** Lage auf der Bahn: Weg, Höhe über dem Boden und Größe. null: Er steckt gerade in der Leitung. Bei `ruhig` springt er nicht, er gleitet nur. */
 export function funke(len: number, nr: number, t: number, ruhig = false): { readonly s: number; readonly hoch: number; readonly k: number } | null {
   const lauf = len / TEMPO, runde = lauf + 2 * SPRUNG + 1 + (nr % 3) * 0.7, u = (((t + nr * 2.7) % runde) + runde) % runde;
   if (u > lauf + 2 * SPRUNG) return null;
   const hoch = ruhig ? 0 : 1;
-  // Heraus aus dem einen Lötauge, unterwegs kleine Hopser, am Ende ein großer Satz ins andere
+  // Heraus aus dem einen Lötauge, dicht über das Kupfer, am Ende ein Satz ins andere
   if (u < SPRUNG) return { s: 0, hoch: hoch * HOCH * 0.6 * Math.sin((u / SPRUNG) * Math.PI), k: smooth(0, 0.2, u) };
-  if (u < SPRUNG + lauf) { const d = u - SPRUNG; return { s: d * TEMPO, hoch: hoch * 0.55 * Math.abs(Math.sin(d * 4.2)) * smooth(0, 0.3, d) * smooth(lauf, lauf - 0.3, d), k: 1 }; }
+  if (u < SPRUNG + lauf) { const d = u - SPRUNG; return { s: d * TEMPO, hoch: 0, k: 1 }; }
   const d = (u - SPRUNG - lauf) / SPRUNG;
   return { s: len, hoch: hoch * HOCH * Math.sin(d * Math.PI), k: smooth(1, 0.8, d) };
 }

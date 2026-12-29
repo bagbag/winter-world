@@ -305,6 +305,8 @@ function skirt(sides: number, color: number): THREE.BufferGeometry {
     tri([a, b, d], [green, green, rim]);
     tri([a, d, c], [green, rim, rim]);
   }
+  // Unten zu: Den Schatten werfen die abgewandten Flächen, und der Mond steht so steil, dass am offenen Kegel fast keine abgewandt ist.
+  for (let i = 1; i < sides - 1; i++) tri([at(0, 1, 0), at(i, 1, 0), at(i + 1, 1, 0)], [green, green, green]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
