@@ -725,7 +725,7 @@ export class CameraRig {
       v.y = clamp(v.y, this.wall.low, this.wall.high(onWall(this.wall, v.x, v.z).u));
       return;
     }
-    // Der Hocker steht neben dem Tisch.
+    // Schaltpult und Farbdöschen liegen auf dem Rahmen neben dem Tisch.
     const neben = this.hoch ? DANEBEN : 0;
     v.x = clamp(v.x, -hx - neben, hx + neben);
     v.z = clamp(v.z, -hz - neben, hz + neben);

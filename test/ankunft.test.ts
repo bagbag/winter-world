@@ -24,8 +24,8 @@ const { winkel } = await import('../src/folge/erzaehler.ts');
 Object.assign(globalThis, { window: new EventTarget(), addEventListener: () => {} });
 const canvas = Object.assign(new EventTarget(), { style: {} }) as unknown as HTMLCanvasElement;
 
-/** Hier zielt die Kamera auf den Ort selbst: vor der Schnittwand der Fabrik, als Nahaufnahme im Klub, und wo der Ort seinen Blick von Hand gewählt hat. */
-const OHNE = new Set<PlaceId>(['ort:klub', 'ort:werkstatt', 'ort:span', 'ort:schublade', 'ort:klemmenau', 'ort:taktgeber', 'ort:umspannwerk', 'ort:spulenhaus', 'ort:ringelsiedlung', 'ort:katzenwarte', 'ort:pfotenplatz', 'ort:ladestation']);
+/** Hier zielt die Kamera auf den Ort selbst: vor der Schnittwand der Fabrik, als Nahaufnahme im Klub, wo der Ort seinen Blick von Hand gewählt hat, und am Rahmen, wo die große Katze Platz braucht. */
+const OHNE = new Set<PlaceId>(['ort:klub', 'ort:werkstatt', 'ort:span', 'ort:schublade', 'ort:keks', 'ort:pinsel']);
 /** Steht nicht in den Netzen der Areale: Der Schneemann wächst erst, die anderen bewegen sich und entstehen im Bild. */
 const WÄCHST = new Set<PlaceId>(['ort:schneemann', 'ort:hafen', 'ort:grosser-zirkel', 'ort:klebebandrad', 'ort:zeichenstift', 'ort:taktgeber', 'ort:spulenhaus']);
 /** Hier geht oben etwas anderes weiter: die Stadt über der Tischkante, die Masten der Seilbahn. */

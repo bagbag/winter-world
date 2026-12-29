@@ -13,7 +13,7 @@ import { ganz } from '../regions/umriss.ts';
 import { LINK_IN, LINK_OUT, QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
-import { FARBEN, HOCKER, HOCKERBLICK, KEKS, PINSEL, RAHMEN, VORN } from '../world/fundstuecke.ts';
+import { FARBEN, HOCKERBLICK, KEKS, PINSEL, RAHMEN, VORN } from '../world/fundstuecke.ts';
 import { TABLE, boundsOf, regionAt, regionId } from '../world/table/regions.ts';
 import { landRoads, ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
@@ -91,12 +91,13 @@ const rim = ({ x, y, z }: Spot): Place[] => {
   const ort = (id: string, region: Place['region'], name: string, text: string, sign: Sign, at: Spot, yaw: number, pitch: number, height: number): Place => ({ id: `ort:${id}`, region, name, text, sign, at, framing: { yaw, pitch, height }, rank: 2 });
   return [
     ganz(ort('schaltpult', 'region:stadt', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', { x, y, z }, -Math.PI / 2, 1.15, 24), [x - 1.5, x + 3], [y, y + 1.7], [z - 8.6, z + 8.6]),
-    ganz(ort('keks', 'region:harzmeer', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS, 0, 0.4, 20), [KEKS.x - 4, KEKS.x + 5], [RAHMEN, RAHMEN + 1.4], [VORN - 3.6, VORN + 3.4]),
+    // Keks und Pinsel nennen keinen Umriss: Hier taucht die große Katze auf, der Blick lässt ihr Platz.
+    ort('keks', 'region:harzmeer', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS, 0, 0.4, 36),
     ganz(ort('farben', 'region:harzmeer', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', FARBEN, 0, 0.4, 20), [FARBEN.x - 5.4, FARBEN.x + 6], [RAHMEN, RAHMEN + 2.1], [VORN - 1.6, VORN + 2.5]),
     // Vom Meer aus gesehen: Wer nach dem Pinsel angelt, sitzt davor.
-    ganz(ort('pinsel', 'region:harzmeer', 'Pinsel', 'Für Dachziegel zu grob, für den Himmel zu fein.', 'schild', PINSEL, Math.PI, 0.35, 20), [60, 85], [RAHMEN, RAHMEN + 0.9], [VORN - 2.3, VORN + 1.4]),
-    // Der Sitz des Hockers, tief unter der Tischkante
-    ganz(ort('hocker', 'region:streichholzwald', 'Hocker', 'Steht immer an der linken Kante. Warm ist er oft auch.', 'schild', HOCKERBLICK, 0.6, 0.45, 44), [HOCKER.x - 15, HOCKER.x + 15], [HOCKER.y - 12, HOCKER.y + 2], [HOCKER.z - 15, HOCKER.z + 15]),
+    ort('pinsel', 'region:harzmeer', 'Pinsel', 'Für Dachziegel zu grob, für den Himmel zu fein.', 'schild', PINSEL, Math.PI, 0.35, 36),
+    // Gezeigt wird, wo über dem Hocker das Gesicht der großen Katze auftaucht: Er selbst steht unter der Tischkante.
+    ganz(ort('hocker', 'region:streichholzwald', 'Hocker', 'Steht immer an der linken Kante. Warm ist er oft auch.', 'schild', HOCKERBLICK, Math.PI / 2, 0.24, 44), [HOCKERBLICK.x - 14, HOCKERBLICK.x], [4, 42], [HOCKERBLICK.z - 14, HOCKERBLICK.z + 14]),
   ];
 };
 
