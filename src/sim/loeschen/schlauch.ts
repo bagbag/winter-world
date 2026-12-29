@@ -56,8 +56,8 @@ const daneben = (e: Person): XZ => [e.x + Math.cos(e.goal) * 0.9 - Math.sin(e.go
 export function schlauch(): Schlauch {
   /** Wo er liegt, vom Turm bis zu dem, der ihn zieht */
   let pts: XZ[] = [];
-  /** Vor welchem Holz */
-  let holz = -1;
+  /** Vor welchem Holz, und wo sie dort stehen werden */
+  let holz = -1, steht: XZ = HOLT;
   let akt: Akt = 'liegt', seit = 0, läufe = new Map<Person, Lauf>(), platz = new Map<Person, XZ>();
   /** Der Erste hat ihn in der Hand; er ist am Feuer; es ist Wasser drin. */
   let gefasst = false, da = false, voll = false;
@@ -90,10 +90,10 @@ export function schlauch(): Schlauch {
     zu(e, { x: k.x + neben.x, z: k.z + neben.z });
   };
   /** Dorthin, wo die Bahn zur Flamme frei ist. Ist da kein Hinkommen, so nah heran, wie es geht. */
-  const wegVor = (w: World, e: Person): XZ[] => {
-    for (const q of standplätze(w, e, holz, VORM_HOLZ).slice(0, 3)) { const l = wegZu(e.x, e.z, q, 0.9), [x, z] = l.at(-1) ?? [e.x, e.z]; if (Math.hypot(x - q[0], z - q[1]) < 1.3) return bahnFrei(w, x, z, holz) ? l : [...l, q]; }
+  const wegVor = (w: World, [vx, vz]: XZ): XZ[] => {
+    for (const q of standplätze(w, { x: vx, z: vz }, holz, VORM_HOLZ).slice(0, 3)) { const l = wegZu(vx, vz, q, 0.9), [x, z] = l.at(-1) ?? [vx, vz]; if (Math.hypot(x - q[0], z - q[1]) < 1.3) return bahnFrei(w, x, z, holz) ? l : [...l, q]; }
     const h = hölzer()[holz]!;
-    return wegZu(e.x, e.z, [h.x, h.z], VORM_HOLZ);
+    return wegZu(vx, vz, [h.x, h.z], VORM_HOLZ);
   };
   /** Bis er liegt: Der Erste holt ihn, der andere will nur zusehen. */
   const zieht = (w: World, e: Person, n: number, h: { readonly x: number; readonly z: number }, dt: number): void => {
@@ -107,7 +107,7 @@ export function schlauch(): Schlauch {
       läufe.delete(e);
       return;
     }
-    if (!l) läufe.set(e, (l = { pts: n ? wegZu(e.x, e.z, [h.x, h.z], VORM_HOLZ + 1.5) : wegVor(w, e), i: 0 }));
+    if (!l) läufe.set(e, (l = { pts: n ? wegZu(e.x, e.z, [h.x, h.z], VORM_HOLZ + 1.5) : [...wegZu(e.x, e.z, steht, 0.9), steht], i: 0 }));
     e.note = n ? 'will das Feuer sehen' : 'zieht den Schlauch durch den ganzen Wald';
     const angekommen = laufen(e, l, dt, eilt(l) * (n ? 1 : 1.15));
     if (angekommen) zu(e, h), (e.pose = 'schau');
@@ -126,7 +126,13 @@ export function schlauch(): Schlauch {
       // Liegt er schon draußen, wird er einfach länger.
       if (ein < Infinity || pts.length > GLIEDER - 160) [pts, gefasst, voll] = [[], false, false];
       [da, ein, läufe, platz, steher] = [false, Infinity, new Map(), new Map(), null];
+      // Wohin, steht gleich fest: Dann sucht sich auch die Kamera schon den richtigen Platz.
+      steht = wegVor(w, gefasst ? pts.at(-1)! : HOLT).at(-1) ?? HOLT;
       wird(w, 'liegt');
+    },
+    aufbau() {
+      const h = hölzer()[holz]!, [x, z] = steht, l = Math.hypot(x - h.x, z - h.z) || 1, hinter = (weit: number): XZ => (da ? pts[hinten(weit)]! : [x + ((x - h.x) / l) * weit, z + ((z - h.z) / l) * weit]);
+      return [steht, steht, hinter(ZWEITER)];
     },
     bereit: () => da,
     schwenkt(w, e, ziel) {

@@ -12,7 +12,7 @@ import { within } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
 import type { View } from '../camera/arc.ts';
 import type { Motiv } from '../camera/rahmen.ts';
-import { andere, weiter, überWald } from './waldblick.ts';
+import { andere, weiter, überWald, type Sicht } from './waldblick.ts';
 
 /**
  * Überraschungen: Seltenes, das ein Kind selbst startet. Eine neue ist ein Eintrag in `LISTE` und ein Bild in ui/spiel-bilder.ts.
@@ -41,9 +41,9 @@ export type Überraschung = {
   /** Verdecken Buden oder Bäume das Ziel, dreht sich die Kamera darum herum. Sonst bleibt die Richtung aus `blick`. */
   readonly sucht?: true;
   /** Blick nach `t` Sekunden des Zuschauens. Darf mitwandern, und springt er weit, fliegt die Kamera hinüber; `hoch`: Bild im Hochformat. `motiv`: Das soll ganz und frei zu sehen sein, dann findet die Kamera Richtung und Abstand selbst. */
-  readonly blick: (w: World, t: number, hoch: boolean) => View & { readonly motiv?: Motiv };
+  readonly blick: (w: World, t: number, hoch: boolean, sicht?: Sicht) => View & { readonly motiv?: Motiv };
   /** Zu jemand anderem: ob es einen gibt, und los. Ein Tipp auf die laufende Kachel oder den Knopf im Bild ruft es. */
-  readonly weiter?: { readonly gibt: (w: World) => boolean; readonly los: (w: World) => void };
+  readonly weiter?: { readonly gibt: (w: World) => boolean; readonly los: (w: World, hoch: boolean, sicht: Sicht) => void };
 };
 /** Alles am Himmel teilt sich die Nacht. Dunkel genug ist es ab gut halb sechs. */
 const nacht = { zeit: () => ({ von: [17.6, 5] as const, ab: 21 }), sichtbar: () => [17.6, 6.2] as const };

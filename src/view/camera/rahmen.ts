@@ -79,13 +79,30 @@ function offen(s: Sight, v: View, linse: Linse): number {
   }
   return n / 20;
 }
+/** Ab so viel sieht man alles, worauf es ankommt. */
+export const GENUG = 0.8;
+/** Ab diesem Anteil an der Bildhöhe ist die Hauptfigur groß genug. */
+const GROSS = 0.08;
+/** 1, wenn die Hauptfigur in dieser Entfernung groß genug ist, sonst weniger */
+const größe = (cp: number, tief: number, linse: Linse): number => Math.min(1, (1.3 * cp) / ((linse.oben + linse.unten) * tief) / GROSS);
+/** Wie weit weg der Punkt vor der Kamera liegt */
+const tiefe = (v: View, q: Point): number => { const cp = Math.cos(v.pitch); return v.dist - ((q.x - v.x) * Math.sin(v.yaw) * cp + (q.y - v.y) * Math.sin(v.pitch) + (q.z - v.z) * Math.cos(v.yaw) * cp); };
 /** Wie schön es von hier aussieht, jetzt und gleich: frei, groß und mit Gesicht */
 function güte(s: Sight, m: Motiv, r: Richtung, linse: Linse): number {
-  const v = fasst(m.bald, r, linse), jetzt = fasst(m.rand, r, linse), { held: h } = m, cp = Math.cos(v.pitch), tief = v.dist - ((h.x - v.x) * Math.sin(v.yaw) * cp + (h.y - v.y) * Math.sin(v.pitch) + (h.z - v.z) * Math.cos(v.yaw) * cp);
+  const v = fasst(m.bald, r, linse), jetzt = fasst(m.rand, r, linse), { held: h } = m, cp = Math.cos(v.pitch), tief = tiefe(v, h);
   const frei = sichtbar(s, m, v, linse), luft = offen(s, v, linse), rechts = ((h.x - v.x) * Math.cos(v.yaw) - (h.z - v.z) * Math.sin(v.yaw)) / (tief * linse.rechts);
   // Quer schaut sie von oben erst, wenn unten nichts frei ist: Von dort wirken Menschen klein. Rechts unten liegt die Bedienung.
   const tiefer = linse.eng ? 0 : (r.pitch < 0.12 && frei > 0.8 && luft > 0.6 ? 1.5 : 0) - (rechts > -0.05 ? 0.4 : 0);
-  return tiefer + 2 * frei + 0.45 * (luft + offen(s, jetzt, linse)) + Math.min(2.9, (26 * cp) / ((linse.oben + linse.unten) * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
+  return (frei * größe(cp, tief, linse) >= GENUG ? 1 : 0) + tiefer + 2 * frei + 0.45 * (luft + offen(s, jetzt, linse)) + Math.min(2.9, (26 * cp) / ((linse.oben + linse.unten) * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
+}
+/** Wie gut man es von der besten Stelle aus sähe, 0 bis 1: frei und groß genug. Gröber als `schönste`, dafür schnell genug, um vieles zu vergleichen */
+export function aussicht(s: Sight, m: Motiv, linse: Linse): number {
+  let best = 0;
+  for (const pitch of [-0.26, -0.1, 0.1, 0.46]) for (let i = 0; i < RINGSUM / 2 && best < 0.95; i++) for (const neben of linse.eng ? [0] : [1, 0]) {
+    const v = fasst(m.bald, { yaw: (i * TAU * 2) / RINGSUM, pitch, neben }, linse), groß = größe(Math.cos(pitch), tiefe(v, m.held), linse);
+    if (groß > best) best = Math.max(best, groß * sichtbar(s, m, v, linse));
+  }
+  return best;
 }
 /** Wie lange auf dem Schwenk dorthin etwas im Weg ist, in Sekunden. An einem Bau vorbei soll er gar nicht führen. */
 function versperrt(s: Sight, m: Motiv, linse: Linse, von: Richtung, zu: Richtung): number {

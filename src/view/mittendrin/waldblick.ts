@@ -9,7 +9,7 @@ import type { World } from '../../sim/world.ts';
 import { floorAt, heightAt } from '../../world/layout.ts';
 import { KOPF, hölzer, landWald } from '../../world/wald.ts';
 import type { View } from '../camera/arc.ts';
-import type { Motiv } from '../camera/rahmen.ts';
+import { GENUG, type Motiv } from '../camera/rahmen.ts';
 import type { Solid } from '../camera/sight.ts';
 import type { Point } from '../camera/subjects.ts';
 import { HÖHE } from '../loeschen/flammen.ts';
@@ -25,17 +25,22 @@ const ALLEIN = 5;
 /** Wer so nah an seinem Holz ist, kommt gerade an. */
 const NAH = 20;
 /** So lange davon wartet sie auf andere Leute mit einem anderen Mittel, dann auf andere Leute. Auch am Anfang: Da rennen einige noch allein los. */
-const WÄHLT = 6;
+const WÄHLT = 2, KENNT = 4;
 /** Platz unter seinen Füßen, denn er geht noch etwas umher */
 const FUSS = 0.7;
 /** So viele Gesichter merkt sie sich: ungefähr zwei Trupps. */
 const GESICHTER = 8;
 /** So weit darf jemand umhergehen, ohne dass sich das Bild rührt. Weiter wäre er hochkant schon draußen. */
 const RUHIG = 1;
-/** Wer so nah bei ihm am Schlauch steht, gehört dazu. */
+/** Nennt ein Mittel keinen Platz, gehört dazu, wer so nah bei ihm steht. */
 const DARAN = 2;
 /** In so viele Richtungen merkt sie sich, wie weit Gerät und Leute reichen, und so viel Luft lässt sie um sie. */
 const RUNDUM = 8, LUFT = 0.35;
+
+/** So lange gilt, was sie davon weiß, wie gut man es an einem Holz sähe. */
+const WEISS = 1.5;
+/** Wie gut man ein Motiv von der besten Stelle aus sähe, 0 bis 1 */
+export type Sicht = (m: Motiv) => number;
 
 /** Alle, die am selben Holz arbeiten */
 export type Einsatz = { readonly holz: number; readonly leute: readonly Szene[] };
@@ -43,11 +48,11 @@ export type Einsatz = { readonly holz: number; readonly leute: readonly Szene[] 
 export type Gesehen = { mittel: readonly string[]; leute: readonly Person[] };
 type Bei = {
   readonly holz: number; wer: Person; /** Er ist an seinem Platz und löscht. Vorher steht die Kamera schon da und wartet auf ihn. */ kämpft: boolean; /** Fußpunkt im Bild: Ziel und wo er gerade ist */ soll: Point; ist: Point;
-  /** Wie weit Gerät und Leute daran ringsum reichen, am Boden: Ziel und gerade */ weit: Point[]; rund: Point[]; /** Mitte des Geräts, null: Jemand hat es in der Hand. `platz`: Dort steht oder läuft der Chef dafür gleich hin. */ gerät: Point | null; platz: Point | null;
+  /** Wie weit Gerät und Leute daran ringsum reichen, am Boden: Ziel und gerade */ weit: Point[]; rund: Point[]; /** Mitte des Geräts, null: Das Mittel nennt keinen Platz. `platz`: Dort steht oder läuft der Chef dafür gleich hin. `warte`: Bis alles da ist, wirft er hier Schneebälle. */ gerät: Point | null; platz: Point | null; warte: Point | null;
   /** Wie hoch die Spitze der Flamme ist: Ziel und gerade */ spitze: number; oben: number; /** 1 die Flamme ist mit im Bild, 0 nur noch er */ flamme: number;
-  /** Seit wann hier nichts mehr zu sehen ist */ fertig: number; /** Seit wann niemand mehr da ist */ allein: number; zeit: number;
+  /** Seit wann hier nichts mehr zu sehen ist */ fertig: number; /** Der Funke wird geholt, und man sieht es gut. null: noch nicht entschieden */ funke: boolean | null; /** Seit wann niemand mehr da ist */ allein: number; zeit: number;
 };
-const stand = perWorld('waldblick', (): { bei: Bei | null; ganz: number; gesehen: Gesehen } => ({ bei: null, ganz: 0, gesehen: { mittel: [], leute: [] } }));
+const stand = perWorld('waldblick', (): { bei: Bei | null; ganz: number; gesehen: Gesehen; /** Wie gut man es an einem Holz sähe, und wann sie das geprüft hat */ geprüft: Map<number, { readonly um: number; readonly mit: string | null; readonly wert: number }> } => ({ bei: null, ganz: 0, gesehen: { mittel: [], leute: [] }, geprüft: new Map() }));
 
 /** Was gerade gelöscht wird, je Holz */
 export function einsätze(w: World): Einsatz[] {
@@ -69,31 +74,61 @@ function neues(e: Einsatz, g: Gesehen): number {
   return (n < 0 ? g.mittel.length + 1 : n) + (bekannt(e, g) ? 0 : 0.5);
 }
 const bekannt = ({ leute }: Einsatz, g: Gesehen): boolean => leute.some((q) => g.leute.includes(q.wer));
-/** Zu einem anderen Einsatz, sofort: lieber zu einem, der erst beginnt, dann zu dem mit dem meisten Neuen, sonst zu einem zufälligen. `alle`: wo es brennt */
-export function anderer(alle: readonly Einsatz[], hier: number | null, g: Gesehen, zufall: () => number = Math.random): Einsatz | null {
-  const l = alle.filter((e) => e.holz !== hier), b = l.filter(beginnt), aus = b.length ? b : l, viel = Math.max(...aus.map((e) => neues(e, g))), gut = aus.filter((e) => neues(e, g) === viel);
+/** Wo man es gut sieht. Geht das nirgends, dann der beste davon */
+function sichtbare(l: readonly Einsatz[], sieht: (e: Einsatz) => number): readonly Einsatz[] {
+  const gut = l.filter((e) => sieht(e) >= GENUG), best = gut.length ? 0 : Math.max(...l.map(sieht));
+  return gut.length ? gut : l.filter((e) => sieht(e) === best);
+}
+/** Zu einem anderen Einsatz, sofort: zu einem, den man gut sieht, davon lieber zu einem, der erst beginnt, dann zu dem mit dem meisten Neuen, sonst zu einem zufälligen. `alle`: wo es brennt */
+export function anderer(alle: readonly Einsatz[], hier: number | null, g: Gesehen, zufall: () => number = Math.random, sieht: (e: Einsatz) => number = () => 1): Einsatz | null {
+  const l = sichtbare(alle.filter((e) => e.holz !== hier), sieht), b = l.filter(beginnt), aus = b.length ? b : l, viel = Math.max(...aus.map((e) => neues(e, g))), gut = aus.filter((e) => neues(e, g) === viel);
   return gut[Math.floor(zufall() * gut.length)] ?? null;
 }
-/** Von selbst nur zu einem, der gerade beginnt: der mit dem meisten Neuen. `seit`: So lange wartet sie schon. Erst wenn sonst keiner kommt, sind es dieselben Leute wie eben */
-export const nächster = (alle: readonly Einsatz[], hier: number | null, g: Gesehen, seit: number): Einsatz | undefined => alle.filter((e) => e.holz !== hier && beginnt(e) && (seit > WARTET || !bekannt(e, g)) && (seit > WÄHLT || neues(e, g) >= 1)).sort((a, b) => neues(b, g) - neues(a, g) || fern(a) - fern(b))[0];
+/** Von selbst nur zu einem, der gerade beginnt: der mit dem meisten Neuen. `seit`: So lange wartet sie schon. Erst wenn sonst keiner kommt, sind es dieselben Leute wie eben, oder man sieht es schlechter. */
+export function nächster(alle: readonly Einsatz[], hier: number | null, g: Gesehen, seit: number, sieht: (e: Einsatz) => number = () => 1): Einsatz | undefined {
+  const da = alle.filter((e) => e.holz !== hier && beginnt(e) && (seit > KENNT || !bekannt(e, g)) && (seit > WÄHLT || neues(e, g) >= 1));
+  return [...(seit > KENNT ? sichtbare(da, sieht) : da.filter((e) => sieht(e) >= GENUG))].sort((a, b) => neues(b, g) - neues(a, g) || fern(a) - fern(b))[0];
+}
 const brennt = (w: World): Einsatz[] => einsätze(w).filter((e) => lage(w, e.holz).stufe === 3);
 /** Wen man zeigt: wer das Mittel bedient, sonst wer löscht, sonst wer am nächsten ist. Wer bei einer Panne weit weg etwas holt, gerade nicht. */
 const vorn = ({ leute }: Einsatz): Szene => leute.reduce((a, b) => (rang(b) > rang(a) || (rang(b) === rang(a) && weg(b) < weg(a)) ? b : a));
 const rang = (q: Szene): number => (weg(q) >= NAH ? 0 : q.tat === 'mittel' || q.tat === 'panne' || q.tat === 'holt' ? 2 : q.tat === 'rennt' ? 0 : 1);
 /** So hoch reicht die Flamme. */
 const zipfel = (w: World, i: number): number => { const { kraft, gehoben } = lage(w, i); return spitze(w, i).y + gehoben + HÖHE(kraft) * hölzer()[i]!.s; };
-function geht(w: World, e: Einsatz | null): void {
-  if (!e) return;
+function kommtAn(w: World, e: Einsatz): Bei {
   // Sie steht schon da, wo er gleich arbeitet, und er läuft ins Bild.
   const q = kommt(e) ?? vorn(e), { wer } = q, [x, z] = (rang(q) ? null : einsatz(w).get(wer)?.pts.at(-1)) ?? [wer.x, wer.z], fuß = { x, y: floorAt(x, z), z };
   const oben = zipfel(w, e.holz);
-  const b: Bei = stand(w).bei = { holz: e.holz, wer, kämpft: false, soll: fuß, ist: fuß, weit: Array<Point>(RUNDUM).fill(fuß), rund: Array<Point>(RUNDUM).fill(fuß), gerät: null, platz: null, spitze: oben, oben, flamme: 1, fertig: Infinity, allein: Infinity, zeit: w.time };
-  umfasst(w, b, []);
+  const b: Bei = { holz: e.holz, wer, kämpft: false, soll: fuß, ist: fuß, weit: Array<Point>(RUNDUM).fill(fuß), rund: Array<Point>(RUNDUM).fill(fuß), gerät: null, platz: null, warte: null, spitze: oben, oben, flamme: 1, fertig: Infinity, funke: null, allein: Infinity, zeit: w.time };
+  umfasst(w, b, e.leute);
   b.rund = [...b.weit];
   b.ist = b.soll;
+  return b;
 }
+/** Was bei `b` ins Bild soll */
+function motiv(w: World, b: Bei, hoch: boolean): Motiv {
+  const h = hölzer()[b.holz]!, p = b.wer, l = lage(w, b.holz), dabei = b.kämpft && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) < RUHIG * 4, fuß = b.platz ?? (dabei ? p : b.soll), kopf = { x: fuß.x, y: fuß.y + 1.05 * p.size, z: fuß.z };
+  const rand = (u: Point, oben: number, f: number): Point[] => [{ ...u, y: u.y - FUSS }, { x: lerp(u.x, h.x, f), y: lerp(u.y + 4.2, oben, f), z: lerp(u.z, h.z, f) }], mit = !b.funke && (l.stufe === 3 || b.weit.length > 0);
+  return {
+    wer: b, held: { ...kopf, heading: p.heading }, davor: (von = h) => wald(w, p, h, hoch, von),
+    rand: [...rand(b.ist, b.oben, b.flamme), ...b.rund], bald: [...rand(b.soll, b.spitze, mit ? 1 : 0), ...b.weit],
+    frei: [kopf, ...(b.warte ? [b.warte] : []), ...(mit ? [{ ...herz(w, b.holz), eigen: `holz:${b.holz}` }] : []), { ...kopf, y: fuß.y + 0.5 * p.size }, ...(b.gerät ? [b.gerät] : [])],
+  };
+}
+/** Bevor sie hinfliegt: Wie gut wird man es dort sehen? */
+const sieht = (w: World, hoch: boolean, sicht: Sicht) => (e: Einsatz): number => {
+  const { geprüft } = stand(w), alt = geprüft.get(e.holz), mit = womit(e);
+  if (alt && alt.mit === mit && w.time - alt.um < WEISS) return alt.wert;
+  // Ohne Mittel weiß man noch nicht, wo sie stehen werden.
+  const wert = sicht(motiv(w, kommtAn(w, e), hoch)) * (mit ? 1 : 0.9 * GENUG);
+  geprüft.set(e.holz, { um: w.time, mit, wert });
+  return wert;
+};
 /** Gleich weiter zu einem anderen */
-export const weiter = (w: World): void => geht(w, anderer(brennt(w), stand(w).bei?.holz ?? null, stand(w).gesehen));
+export function weiter(w: World, hoch = false, sicht: Sicht = () => 1): void {
+  const s = stand(w), e = anderer(brennt(w), s.bei?.holz ?? null, s.gesehen, Math.random, sieht(w, hoch, sicht));
+  if (e) s.bei = kommtAn(w, e);
+}
 export const andere = (w: World): boolean => brennt(w).some((e) => e.holz !== stand(w).bei?.holz);
 
 /** Was hier im Wald und auf dem Weg von `von` vor ihm stehen kann: die anderen, denn in der Eimerkette stehen sie dicht an dicht, die Hölzer so hoch, wie sie gerade noch sind, was auf ihnen brennt, und was sonst mannshoch dasteht: der krumme schwarze Stamm, die Mützenleine */
@@ -121,14 +156,16 @@ function umfasst(w: World, b: Bei, leute: readonly Szene[]): void {
   b.gerät = g;
   b.platz = c ? { x: c[0], y: floorAt(...c), z: c[1] } : null;
   if (b.platz) b.soll = b.platz;
-  for (const [x, z] of g ? da : leute.filter(({ wer: p, mittel }) => mittel && Math.hypot(p.x - b.wer.x, p.z - b.wer.z) < DARAN).map(({ wer: p }) => [p.x, p.z] as const)) b.weit.forEach((q, i) => {
+  const chef = g && leute.find((q) => !q.mittel && (q.tat === 'rennt' || q.tat === 'löscht'))?.wer, hier = chef && (einsatz(w).get(chef)?.pts.at(-1) ?? [chef.x, chef.z] as const);
+  b.warte = hier ? { x: hier[0], y: floorAt(...hier) + 1.05 * chef.size, z: hier[1] } : null;
+  for (const [x, z] of g ? [...da, ...(hier ? [hier] : [])] : leute.filter(({ wer: p, mittel }) => mittel && Math.hypot(p.x - b.wer.x, p.z - b.wer.z) < DARAN).map(({ wer: p }) => [p.x, p.z] as const)) b.weit.forEach((q, i) => {
     const dx = Math.sin((i * TAU) / RUNDUM), dz = Math.cos((i * TAU) / RUNDUM);
     if ((x - q.x) * dx + (z - q.z) * dz > -LUFT / 2) b.weit[i] = { x: x + dx * LUFT, y: floorAt(x, z) - LUFT / 2, z: z + dz * LUFT };
   });
 }
 
 /** Führt nach, was beim Einsatz `b` geschieht. true: Hier ist alles gezeigt. */
-function verfolgt(w: World, b: Bei, dt: number): boolean {
+function verfolgt(w: World, b: Bei, dt: number, hoch: boolean, sicht: Sicht): boolean {
   const e = einsätze(w).find((q) => q.holz === b.holz), l = lage(w, b.holz), h = hölzer()[b.holz]!, aus = l.stufe !== 3;
   if (e) {
     const da = e.leute.find((q) => q.wer === b.wer), v = vorn(e);
@@ -147,36 +184,33 @@ function verfolgt(w: World, b: Bei, dt: number): boolean {
   const oben = zipfel(w, b.holz);
   if (!aus && (oben > b.spitze + 0.1 || oben < b.spitze - 1.2)) b.spitze = oben;
   b.ist = { x: damp(b.ist.x, b.soll.x, 1.2, dt), y: damp(b.ist.y, b.soll.y, 1.2, dt), z: damp(b.ist.z, b.soll.z, 1.2, dt) };
-  // Danach zählt nur noch er mit seiner Laterne.
-  if (aus && l.aus > KOPFBILD) b.weit = b.weit.map(() => b.soll), (b.gerät = b.platz = null);
+  // Danach zählt nur noch er mit seiner Laterne, wenn man ihn dabei gut sieht. Sonst bleibt der Blick beim schwarzen Kopf, und es geht weiter.
+  if (aus && l.aus > KOPFBILD && b.funke === null) {
+    const q = e?.leute.find((o) => o.tat === 'holt' && !o.mittel), [x, z] = q ? einsatz(w).get(q.wer)?.pts.at(-1) ?? [q.wer.x, q.wer.z] : [0, 0], da = { x, y: floorAt(x, z), z };
+    b.funke = !!q && sicht(motiv(w, { ...b, wer: q.wer, soll: da, weit: [], platz: null, gerät: null, warte: null }, hoch)) >= GENUG;
+    if (b.funke) (b.wer = q!.wer), (b.soll = da);
+  }
+  if (b.funke) b.weit = b.weit.map(() => b.soll), (b.gerät = b.platz = b.warte = null);
   b.rund = b.rund.map((q, i) => { const z = b.weit[i]!; return { x: damp(q.x, z.x, 1.2, dt), y: damp(q.y, z.y, 1.2, dt), z: damp(q.z, z.z, 1.2, dt) }; });
   b.oben = damp(b.oben, b.spitze, b.spitze > b.oben ? 3 : 1.2, dt);
-  b.flamme = damp(b.flamme, aus && l.aus > KOPFBILD ? 0 : 1, 1, dt);
-  const zuEnde = aus ? l.aus > HÖCHSTENS || (l.aus > KOPFBILD * 2 && !e?.leute.some((q) => q.tat === 'holt' || q.tat === 'mützt')) : w.time - b.allein > ALLEIN;
+  b.flamme = damp(b.flamme, b.funke ? 0 : 1, 1, dt);
+  const zuEnde = aus ? l.aus > HÖCHSTENS || b.funke === false || (l.aus > KOPFBILD * 2 && !e?.leute.some((q) => q.tat === 'holt' || q.tat === 'mützt')) : w.time - b.allein > ALLEIN;
   if (zuEnde) b.fertig = Math.min(b.fertig, w.time);
   return zuEnde;
 }
 /** Der Blick auf den Wald nach `t` Sekunden, mit dem, worauf es dann ankommt */
-export function überWald(w: World, t: number, hoch: boolean): View & { readonly motiv?: Motiv } {
+export function überWald(w: World, t: number, hoch: boolean, sicht: Sicht = () => 1): View & { readonly motiv?: Motiv } {
   const s = stand(w), [x, , z] = WACHE;
   if (t === 0) s.bei = null, (s.ganz = w.time);
   const dt = s.bei ? Math.min(0.1, w.time - s.bei.zeit) : 0;
-  if (s.bei ? verfolgt(w, s.bei, dt) : w.time - s.ganz > GANZES) {
-    const neu = nächster(brennt(w), s.bei?.holz ?? null, s.gesehen, w.time - (s.bei?.fertig ?? s.ganz + GANZES));
-    if (neu) geht(w, neu);
+  if (s.bei ? verfolgt(w, s.bei, dt, hoch, sicht) : w.time - s.ganz > GANZES) {
+    const neu = nächster(brennt(w), s.bei?.holz ?? null, s.gesehen, w.time - (s.bei?.fertig ?? s.ganz + GANZES), sieht(w, hoch, sicht));
+    if (neu) s.bei = kommtAn(w, neu);
     else if (s.bei && w.time - s.bei.fertig > WARTET) s.bei = null, (s.ganz = w.time);
   }
   const { bei: b } = s;
   if (!b) return { x: x + 26, y: 5, z: z + 6, yaw: 0.25, pitch: 0.36, dist: hoch ? 190 : 140 };
   b.zeit = w.time;
-  const h = hölzer()[b.holz]!, p = b.wer, l = lage(w, b.holz), dabei = b.kämpft && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) < RUHIG * 4, fuß = b.platz ?? (dabei ? p : b.soll), kopf = { x: fuß.x, y: fuß.y + 1.05 * p.size, z: fuß.z };
-  const rand = (u: Point, oben: number, f: number): Point[] => [{ ...u, y: u.y - FUSS }, { x: lerp(u.x, h.x, f), y: lerp(u.y + 4.2, oben, f), z: lerp(u.z, h.z, f) }], mit = l.stufe === 3 || l.aus < KOPFBILD;
-  return {
-    x: h.x, y: h.y + 1, z: h.z, yaw: 0.3, pitch: 0.4, dist: 14,
-    motiv: {
-      wer: b, held: { ...kopf, heading: p.heading }, davor: (von = h) => wald(w, p, h, hoch, von),
-      rand: [...rand(b.ist, b.oben, b.flamme), ...b.rund], bald: [...rand(b.soll, b.spitze, mit ? 1 : 0), ...b.weit],
-      frei: [kopf, ...(mit ? [{ ...herz(w, b.holz), eigen: `holz:${b.holz}` }] : []), { ...kopf, y: fuß.y + 0.5 * p.size }, ...(b.gerät ? [b.gerät] : [])],
-    },
-  };
+  const h = hölzer()[b.holz]!;
+  return { x: h.x, y: h.y + 1, z: h.z, yaw: 0.3, pitch: 0.4, dist: 14, motiv: motiv(w, b, hoch) };
 }

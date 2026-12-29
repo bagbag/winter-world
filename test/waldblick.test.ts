@@ -22,6 +22,9 @@ test('Ein Klick führt zu einem anderen Holz, lieber zu einem, an dem es erst be
   assert.deepEqual(würfe(alle, 0), new Set([neu]));
   assert.deepEqual(würfe(alle, 1), new Set([alt, mitten, fern]));
   assert.equal(anderer([alt], 0, nichts), null, 'nie zweimal dasselbe');
+  const sicht = new Map([[1, 0.3], [2, 0.9], [3, 1], [4, 0.5]]), sieht = (e: Einsatz) => sicht.get(e.holz)!, wo = (l: Einsatz[]) => new Set(Array.from({ length: 20 }, (_, i) => anderer(l, 0, nichts, () => i / 20, sieht)));
+  assert.deepEqual(wo(alle), new Set([mitten, fern]), 'was man gut sieht, geht vor');
+  assert.deepEqual(wo([neu, trupp(4, 'rennt')]).size, 1, 'sieht man nirgends gut hin, dann das beste');
 });
 
 test('Wo sie weitergeht, gibt es möglichst ein anderes Mittel und andere Leute zu sehen', () => {
@@ -30,8 +33,12 @@ test('Wo sie weitergeht, gibt es möglichst ein anderes Mittel und andere Leute 
   assert.equal(anderer([schlauch, eimer, eistee], 0, g), eistee, 'ein Klick wartet nicht auf andere Leute');
   assert.equal(nächster([schlauch, eimer, eistee], 0, g, 0), eimer);
   assert.equal(nächster([schlauch, eistee, allein], 0, g, 0), undefined, 'erst wartet sie');
-  assert.equal(nächster([schlauch, eistee], 0, g, 7), schlauch, 'dann lieber andere Leute');
+  assert.equal(nächster([schlauch, eistee], 0, g, 3), schlauch, 'dann lieber andere Leute');
   assert.equal(nächster([eistee], 0, g, 11), eistee, 'zuletzt, wer da ist');
+  const schlecht = (e: Einsatz) => (e === eimer ? 0.4 : 1);
+  assert.equal(nächster([schlauch, eimer], 0, g, 0, schlecht), undefined, 'im Dickicht nicht');
+  assert.equal(nächster([schlauch, eimer], 0, g, 3, schlecht), schlauch);
+  assert.equal(nächster([eimer], 0, g, 11, schlecht), eimer, 'es sei denn, sonst gibt es nichts');
 });
 
 test('Von selbst bleibt sie bei einem Holz, von der Ankunft bis die Flamme aus ist, ob eines brennt oder alle', () => {
@@ -76,5 +83,26 @@ test('Ins Bild kommt auch das Gerät mit den Leuten daran, von Anfang an, und be
     });
     assert.ok(sah > 60, art);
     assert.ok(weit < 0.01, `${art} rückt um ${weit}`);
+  }
+});
+
+test('Sieht man nicht, wie der Funke geholt wird, geht es nach dem schwarzen Kopf gleich weiter', () => {
+  for (const gut of [true, false]) {
+    const s = spiel(11), { w, run, nah } = s, i = nah[0]!;
+    zünde(s, i);
+    let t = 0, gelöscht = false, nah0 = false, fertig: number | null = null;
+    überWald(w, 0, false);
+    run(2);
+    weiter(w);
+    run(150, () => {
+      const l = lage(w, i), m = überWald(w, (t += 1 / 15), false, () => (gut ? 1 : 0.2)).motiv, b = m?.wer as { fertig: number } | undefined;
+      gelöscht ||= l.stufe !== 3 && l.aus > 0;
+      if (gelöscht && l.aus > 4 && b) nah0 ||= m!.frei.length === 2;
+      if (b && b.fertig < Infinity) fertig ??= l.aus;
+      return fertig !== null;
+    });
+    assert.ok(gelöscht);
+    assert.equal(nah0, gut, 'nur dann rückt sie heran');
+    assert.ok(gut ? fertig! > 5 : fertig! < 4.5, `${gut}: ${fertig}`);
   }
 });

@@ -19,7 +19,7 @@ import { Picker, type Hit, type Tiefe } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
-import { fasst, schönste, sichtbar, wendet, type Motiv, type Richtung } from './view/camera/rahmen.ts';
+import { GENUG, aussicht, fasst, schönste, sichtbar, wendet, type Motiv, type Richtung } from './view/camera/rahmen.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
@@ -43,6 +43,10 @@ const WIEDER = 25;
 const NAH = 13;
 /** So lange dauert der Flug von einem Motiv zum nächsten mindestens, in Sekunden. */
 const HINÜBER = 2.8;
+/** Dreht sich der Blick von einem Bild zum nächsten um mehr als das (in rad), ist es ein anderer. */
+const REISST = 0.25;
+/** So lange findet sie sich damit ab, dass man nirgends alles sieht, und so lange darf jemand davor vorbeilaufen. */
+const SUCHT = 3, VORBEI = 1.5;
 /** So oft wird nachgesehen, ob der Finger noch etwas trifft, in Sekunden. */
 const ZIELT = 0.3;
 /** Bildwinkel: mitten unter Leuten, wo man nah steht und trotzdem bis hinauf sehen soll, Führerstand, Fensterplatz quer und hochkant */
@@ -702,7 +706,7 @@ export class Session implements ViewPort {
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
-  private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number; /** Bei wem sie gerade ist */ bei?: { readonly wer: object; ist: Richtung; soll: Richtung; gesucht: number; /** Wann sie zuletzt den Platz wechselte */ seit: number } } | null = null;
+  private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number; /** Bei wem sie gerade ist */ bei?: { readonly wer: object; ist: Richtung; soll: Richtung; gesucht: number; /** Wie viel die letzte Suche fand, und wann sie war */ fand: number; fandUm: number; /** Wann zuletzt genug zu sehen war */ sah: number; /** Wann sie zuletzt den Platz wechselte */ seit: number } } | null = null;
   /** Deren Schlusssatz in diesem Lauf schon zu hören war */
   private readonly beschlossen = new Set<BoardPicture>();
   /** Startet sie oder, wenn sie schon läuft, zeigt sie nur. `schaute`: was die Kamera bis eben zeigte */
@@ -728,7 +732,7 @@ export class Session implements ViewPort {
     if (this.m.kind !== 'frei') this.set({ kind: 'frei' });
     if (schaute?.ü === ü) {
       this.schau = schaute;
-      ü.weiter?.los(w);
+      ü.weiter?.los(w, rig.cam.aspect < 0.8, this.sicht);
       return;
     }
     const v = ü.blick(w, 0, this.rig.cam.aspect < 0.8);
@@ -757,11 +761,12 @@ export class Session implements ViewPort {
       this.beschlossen.add(s.ü.bild);
       this.sagt(true, s.ü.schluss.satz);
     }
-    const b = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), wer = s.bei?.wer;
+    const b = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8, this.sicht), wer = s.bei?.wer;
     if (!b.motiv) s.bei = undefined;
     const v = b.motiv ? this.rahmt(s, b.motiv, dt) : this.freier(s, b, dt), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
     const weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist) + dreh * v.dist * 0.5;
-    if (s.bei?.wer !== wer || weit > (this.calm ? v.dist * 0.45 : 12)) {
+    // Auch wer sich auf der Stelle umsieht, fliegt im Bogen: Gleitet der Blick, dreht er sich je Bild viel weniger.
+    if (s.bei?.wer !== wer || weit > (this.calm ? v.dist * 0.45 : 12) || (!this.calm && dreh > REISST)) {
       rig.fliege(v, null, this.calm, b.motiv && HINÜBER);
       if (s.bei) s.bei.seit = s.t;
     }
@@ -813,6 +818,12 @@ export class Session implements ViewPort {
   private get offen(): number {
     return this.schau?.bei && !this.calm ? MITTEN : winkel(innerWidth / innerHeight);
   }
+  /** Wie gut die Kamera das zeigen könnte, bevor sie hinfliegt */
+  private readonly sicht = (m: Motiv): number => {
+    const { set } = this.rig;
+    set.sight.movers([...set.movers(0), ...m.davor()]);
+    return aussicht(set.sight, m, this.rig.linse(this.calm ? this.offen : MITTEN));
+  };
   /** Nimmt das ganze Motiv ins Bild und geht dorthin, wo man es frei sieht. Zu jemand Neuem kommt sie gleich von der schönsten Seite. */
   private rahmt(s: NonNullable<Session['schau']>, m: Motiv, dt: number): RigView {
     // Beim ersten Mal ist der Bildwinkel noch der alte, gesucht wird schon für den, mit dem sie ankommt.
@@ -821,14 +832,21 @@ export class Session implements ViewPort {
       set.sight.movers([...set.movers(0), ...m.davor(neu ? cam.position : undefined)]);
       if (neu) {
         const ist = schönste(set.sight, m, linse, null);
-        s.bei = { wer: m.wer, ist, soll: ist, gesucht: s.t, seit: s.t };
+        s.bei = { wer: m.wer, ist, soll: ist, gesucht: s.t, fand: 1, fandUm: s.t, sah: s.t, seit: s.t };
       } else {
         const b = s.bei!, frei = (r: Richtung): number => sichtbar(set.sight, m, fasst(m.bald, r, linse), linse);
-        if (frei(b.soll) < 0.8) b.soll = schönste(set.sight, m, linse, b.ist);
-        // Führt kein Schwenk hin, etwa weil ein Haus im Weg steht, fliegt sie hinüber.
-        if (frei(b.soll) < 0.6 && s.t - b.seit > 6) {
-          const r = schönste(set.sight, m, linse, null);
-          if (frei(r) >= 0.8) b.ist = b.soll = r;
+        // Was gerade nirgends besser geht, sucht sie nicht gleich wieder: Das kostet viel, und das Bild käme nicht zur Ruhe.
+        // Wer nur eben vorbeiläuft, vertreibt sie nicht.
+        if (frei(b.soll) >= (s.t - b.fandUm > SUCHT ? GENUG : Math.min(GENUG, b.fand - 0.1))) b.sah = s.t;
+        else if (s.t - b.sah > VORBEI) {
+          b.soll = schönste(set.sight, m, linse, b.ist);
+          // Führt kein Schwenk hin, etwa weil ein Haus im Weg steht, fliegt sie hinüber.
+          if (frei(b.soll) < 0.6 && s.t - b.seit > 6) {
+            const r = schönste(set.sight, m, linse, null);
+            if (frei(r) >= GENUG) b.ist = b.soll = r;
+          }
+          b.fand = frei(b.soll);
+          b.fandUm = s.t;
         }
       }
       s.bei!.gesucht = s.t;

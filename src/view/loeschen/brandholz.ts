@@ -32,7 +32,7 @@ const matBrand = ((): THREE.MeshStandardMaterial => {
         float klein = 1.0 - 0.2*smoothstep(0.3, 1.0, aBrand.y);
         if (istKopf > 0.5) { transformed.y = ${OBEN.toFixed(2)}*rest + (y0 - ${OBEN.toFixed(2)})*klein; transformed.xz *= klein; } else transformed.y = min(y0*rest, vOben - 1.1);
         float k = max(0.0, 1.0 - (vOben - transformed.y)/${KRUMM_BIS}); transformed.x += ${KRUMM}*aBrand.y*k*k; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${pars}`).replace('#include <roughnessmap_fragment>', `${KOHLE}\n#include <roughnessmap_fragment>`).replace('roughnessFactor - gloss', 'roughnessFactor - gloss - 0.4*vBrand.w').replace('#include <opaque_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${pars}`).replace('#include <roughnessmap_fragment>', `${KOHLE}\n#include <roughnessmap_fragment>`).replace('roughnessFactor - gloss', 'roughnessFactor - gloss - 0.12*vBrand.w').replace('#include <opaque_fragment>', `
       { float flackert = 0.86 + 0.14*vnoise(vec2(uTime*3.1, vWp.x*3.0)), saum = tief - rand + 0.05 + 0.22*(vnoise(vec2(atan(vSp.x, vSp.z)*6.0, vSp.y*4.0)) - 0.5), glimmt = smoothstep(0.075, 0.0, abs(saum))*smoothstep(0.3, 0.75, vnoise(vec2(atan(vSp.x, vSp.z)*4.0, uTime*0.4)));
         // Die Flamme leuchtet ihr Holz an, oben am stärksten.
         outgoingLight += (diffuseColor.rgb*vec3(1.4, 0.58, 0.16) + vec3(0.03, 0.008, 0.001))*vBrand.z*flackert*exp(-max(tief - 0.5, 0.0)*0.62);
