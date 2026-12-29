@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from '../../core/math.ts';
 import { DAUER, FLOSS, ziel, type Rakete } from '../../sim/feuerwerk.ts';
+import { aufSitz } from '../../sim/sitz.ts';
 import type { Beast } from '../folk/beasts.ts';
 import type { Folk } from '../folk/folk.ts';
 import { Geo } from '../geo.ts';
@@ -19,12 +20,10 @@ export const PLÄTZE: readonly (readonly [x: number, z: number, size: number, co
  */
 export const SOFA = { x: 14.85, z: 85.2, ry: 0, w: 2.06, d: 0.72, mitte: 0.08, unten: 0.16, oben: 0.235, hinten: -0.13, vorn: 0.175 } as const;
 /** Wer darauf sitzt: Platz neben und vor der Mitte des Sofas */
-export const SOFAPLÄTZE: readonly (readonly [seit: number, vor: number, size: number, coat: number, hat: number])[] = [[-0.42, 0.1, 1.05, 0.97, 0.55], [0.42, 0.09, 1, 0.62, 0.05]];
-/** Wer kleiner ist, hat kürzere Beine und rutscht etwas höher; seine Füße baumeln dann knapp. */
-export const sitzhöhe = (size: number): number => (1.05 - size) * 0.25;
+export const SOFAPLÄTZE: readonly (readonly [seit: number, vor: number, size: number, coat: number, hat: number])[] = [[-0.42, 0.02, 1.05, 0.97, 0.55], [0.42, 0.01, 1, 0.62, 0.05]];
 /** Weich wie ein Kissen: Kanten mit Radius `RUND`, unter jedem eine Kuhle */
 const RUND = 0.035, KUHLE = 0.02;
-const kuhle = (x: number, z: number): number => KUHLE * Math.max(...SOFAPLÄTZE.map(([a, b]) => Math.exp(-(((x - a) / 0.2) ** 4) - ((z - b + 0.02) / 0.2) ** 4)));
+const kuhle = (x: number, z: number): number => KUHLE * Math.max(...SOFAPLÄTZE.map(([a, b]) => Math.exp(-(((x - a) / 0.2) ** 4) - ((z - b - 0.06) / 0.2) ** 4)));
 /** Höhe des Sitzpolsters über dem Kai an einer Stelle des Sofas, 0 daneben */
 export function polster(x: number, z: number): number {
   const rand = Math.min(SOFA.vorn - z, z - SOFA.hinten);
@@ -47,7 +46,7 @@ export class Publikum {
       ...PLÄTZE.map(([x, z, size, coat, hat]) => da(x, KAI, z, schaut(x, z), size, coat, hat, 'schau')),
       ...SOFAPLÄTZE.map(([seit, vor, size, coat, hat]) => {
         const { x, z } = vorSofa(seit, vor);
-        return da(x, KAI + sitzhöhe(size), z, SOFA.ry, size, coat, hat, 'sofa');
+        return da(x, aufSitz(KAI + SOFA.oben - KUHLE, size), z, SOFA.ry, size, coat, hat, 'sitz');
       }),
     ];
   }
@@ -67,7 +66,7 @@ export class Publikum {
       const sitzt = i >= PLÄTZE.length;
       const kind = f.size < 0.8, s = seit - 0.3 - ((i * 0.37) % 1) * 0.4;
       const lacht = auf?.art === 'blindgänger' && s < 2, laut = !calm && s > 0 && (schluss || lacht || (s < 1.5 && (kind || (i + Math.round(auf!.ab)) % 3 === 0)));
-      f.pose = sitzt ? (laut ? 'sitzjubel' : 'sofa') : !laut ? 'schau' : schluss ? 'applaudiert' : lacht && !kind ? 'klatscht' : 'jubel';
+      f.pose = sitzt ? (laut ? 'sitzjubel' : 'sitz') : !laut ? 'schau' : schluss ? 'applaudiert' : lacht && !kind ? 'klatscht' : 'jubel';
     }
   }
 }

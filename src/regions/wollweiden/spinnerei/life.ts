@@ -6,7 +6,7 @@ import { zählen } from '../schafweide/zaehlen.ts';
 /** Punkte in der Spinnerei, an der Bank und um den Brunnen, gerechnet wie die Modelle */
 const haus = von(-235, 125, 0), bank = von(-205, 130, 0.25), leine = von(-251.5, 128, 0.35);
 const tisch = haus(-5.6, 0.6);
-const HOCKER: Stand = { at: haus(-4.8, 1.36), face: tisch, via: [haus(-4.9, 3)], lift: 0.21 };
+const HOCKER: Stand = { at: haus(-4.8, 1.36), face: tisch, via: [haus(-4.9, 3)], sitz: 0.51 };
 
 /** Mutter Masche und das Dorf unter den Mützen */
 export const life: Life = {
@@ -86,19 +86,19 @@ export const life: Life = {
     },
     {
       // Hängt mit dem großen Rad an einer Welle
-      id: 'wollweiden/spinnerei:webstuhl', kind: 'helfen', node: 'stube', room: [{ at: haus(-1.38, -0.12), face: haus(-0.95, -1.5), via: [haus(-1.2, 3.2), haus(-1.2, 1.3)], lift: 0.33 }],
+      id: 'wollweiden/spinnerei:webstuhl', kind: 'helfen', node: 'stube', room: [{ at: haus(-1.38, -0.12), face: haus(-0.95, -1.5), via: [haus(-1.2, 3.2), haus(-1.2, 1.3)], sitz: 0.63 }],
       stay: [900, 900], appeal: () => 0, roofed: true, pose: 'werkelt', notes: ['webt zwei rechts, zwei links', 'webt und zählt nicht mit. Das macht der Webstuhl'],
     },
     {
-      id: 'wollweiden/spinnerei:strickbank', kind: 'helfen', node: 'bank', room: [{ at: bank(-0.35, 0), face: bank(-0.35, 4), lift: 0.24 }],
+      id: 'wollweiden/spinnerei:strickbank', kind: 'helfen', node: 'bank', room: [{ at: bank(-0.35, 0.15), face: bank(-0.35, 4), sitz: 0.54 }],
       stay: [900, 900], appeal: () => 0, pose: 'strick', hold: 'strickzeug', notes: ['strickt am langen Schal. Noch zwölf Reihen', 'strickt. „Komme gleich“, steht auf dem Schild'],
     },
     {
-      id: 'wollweiden/spinnerei:bank', kind: 'sitzen', node: 'bank', room: [{ at: bank(0.6, 0), face: bank(0.6, 4), lift: 0.16 }],
+      id: 'wollweiden/spinnerei:bank', kind: 'sitzen', node: 'bank', room: [{ at: bank(0.6, 0.15), face: bank(0.6, 4), sitz: 0.47 }],
       stay: [30, 80], hours: [11, 18.5], notes: ['sitzt daneben und zählt Reihen', 'hält das Knäuel. Es wird nicht kleiner', 'hat gefragt, für wen der Schal ist. Er ist für länger'],
     },
     {
-      id: 'wollweiden/spinnerei:zwirns-platz', kind: 'helfen', node: 'stube', room: [{ at: haus(-6.5, 1.06), face: tisch, via: [haus(-6.1, 3)], lift: 0.21 }],
+      id: 'wollweiden/spinnerei:zwirns-platz', kind: 'helfen', node: 'stube', room: [{ at: haus(-6.5, 1.06), face: tisch, via: [haus(-6.1, 3)], sitz: 0.51 }],
       stay: [900, 900], appeal: () => 0, roofed: true, bring: 'laterne', notes: ['zählt Schafe'],
       *script(p, a) {
         p.hold = '';

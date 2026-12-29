@@ -1,9 +1,9 @@
 /** Kleiderkammer: macht aus einem Aussehen die Bauteile einer Figur, in drei Feinheiten. */
 import * as THREE from 'three';
 import type { Geo } from '../geo.ts';
-import { TINT, bake, loft, radius, shell, turned, type Detail, type Hang, type Layer, type Row, type Shape, type Tint } from './cloth.ts';
+import { TINT, bake, loft, radius, shell, turned, type Detail, type Hang, type Layer, type Row, type Tint } from './cloth.ts';
 import type { Coat, Outfit } from './outfit.ts';
-import { FACE } from './skeleton.ts';
+import { FACE, HIP, type Build } from './skeleton.ts';
 
 const HALF = Math.PI / 2;
 const FLAT = 0.86;
@@ -816,7 +816,7 @@ export const layersOf = (o: Outfit, d: Detail = 0): Layer[] => d === 2 ? pawn(o)
 export const colorsOf = (o: Outfit): Partial<Record<Tint, number>> => ({
   skin: o.skin, hair: o.hairColor, hat: o.hatColor, hatTrim: o.hatTrim, coat: o.coatColor, trim: o.trim, neck: o.neckColor, legs: o.legs, shoes: o.shoes, gloves: o.gloves, extra: o.extraColor,
 });
-export const shapeOf = (o: Outfit): Shape => ({ girth: o.girth, head: o.age === 'kind' ? 1.2 : 1.03 });
+export const shapeOf = (o: Outfit): Build => ({ girth: o.girth, head: o.age === 'kind' ? 1.2 : 1.03, saum: HIP - CUT[o.coat][0]![0], weite: CUT[o.coat][0]![1] });
 /**
  * Platz für das größte mögliche Aussehen, nah und mittel: Ecken und Eckenverweise. Folgt aus den Schichten oben mit
  * bis zu drei Extras; `folk.test.ts` rechnet alle Zutaten durch und verlangt mehr, sobald eine größere dazukommt.

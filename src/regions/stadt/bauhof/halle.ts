@@ -403,6 +403,8 @@ export const workshop: Draw = (f) => {
 
 /* ----------------------------------------------------------- Pausenraum */
 /** Plätze im Haus: Kartentisch und Telefon */
+/** Sitzhöhe der beiden Hocker */
+export const STOOL = SOLE + 0.3;
 export const SEATS = { sepp: [-3.42, 0.55, Math.PI / 2], bruno: [-2.2, 0.55, -Math.PI / 2], phone: [-3.6, -1.35, 0.35] } as const;
 /** Kanonenofen: Hinter dem Rost brennt es auch ohne Netz. */
 function stove(f: Geo): void {
@@ -479,7 +481,7 @@ export const breakRoom: Draw = (f) => {
     f.cyl(0.042, 0.042, 0.004, tx + dx, top + 0.141, tz + dz, 0x5a3018, {}, 9);
   }
   for (const [x, z] of [SEATS.sepp, SEATS.bruno]) {
-    f.cyl(0.19, 0.18, 0.05, x, SOLE + 0.25, z, C.tor, { stuff: 'stoff' }, 14);
+    f.cyl(0.19, 0.18, 0.05, x, STOOL - 0.05, z, C.tor, { stuff: 'stoff' }, 14);
     f.cyl(0.1, 0.14, 0.25, x, SOLE + 0.01, z, C.holzDunkel, { stuff: 'holz' }, 9);
   }
   // Voltas Telefon an der Rückwand, darüber der Zettel „Ohmke“

@@ -116,14 +116,14 @@ function* wache(p: Person, a: Acting): Script {
 /* --------------------------------------------------- Rund um den Platz */
 const PLATZ: Regung = ['räumt den Platz. Sie hat Vorfahrt', 'zählt die Ohren. Zwei, alles in Ordnung', 'zündet eine Kerze an und sagt: „Da ist sie wieder“', 'blinzelt langsam zurück. Das gehört sich so', 'winkt. Sie winkt nicht zurück, hat aber die Pfoten dafür', 'flüstert. Sie schläft'];
 const DRINNEN: Regung = ['hört die Glocke und nimmt noch einen Keks', 'fragt, ob jemand noch Tee möchte', 'merkt nichts vom Stromausfall. Hier brennen Kerzen', 'gießt nach', 'hört die Entwarnung und bleibt trotzdem sitzen'];
-const D = (at: XZ, face: XZ, via: readonly XZ[] = [], lift = 0) => platzAn(DORFPLATZ, at, face, via, lift);
+const D = (at: XZ, face: XZ, via: readonly XZ[] = [], sitz?: number) => platzAn(DORFPLATZ, at, face, via, sitz);
 /** Man sitzt auf dem Rand der Zehe, die Füße im Abdruck. Kommt sie, tritt man an den Stadtrand des Platzes. */
 const zehen: Stand[] = SOHLENFORM.zehen.map(([x, z]) => {
   const s = x < 0 ? -1 : 1, cx = x * ABDRUCKMASS, cz = z * ABDRUCKMASS;
-  return D([cx, cz + 0.92], [cx, cz - 6], [[s * 1.95, 6.2], [s * 1.95, 4.3]], -0.25);
+  return D([cx, cz + 0.92], [cx, cz - 6], [[s * 1.95, 6.2], [s * 1.95, 4.3]], 0.05);
 });
 const RAND: readonly XZ[] = [[-1.6, 4.55], [-0.55, 4.55], [0.55, 4.55], [1.6, 4.55]].map(([x, z]) => punkt(DORFPLATZ, x!, z!));
-const bänke: Stand[] = [-1, 1].flatMap((s) => [0.85, 1.75].map((z) => D([s * 4.5, z], [0, z], [[s * 6.4, 6.4], [s * 6.4, -0.4], [s * 3.95, -0.4], [s * 3.95, z]], 0.2)));
+const bänke: Stand[] = [-1, 1].flatMap((s) => [0.85, 1.75].map((z) => D([s * 4.5, z], [0, z], [[s * 6.4, 6.4], [s * 6.4, -0.4], [s * 3.95, -0.4], [s * 3.95, z]], 0.505)));
 /** Vor der linken Bank ist die Aussicht am besten. */
 const VORNE: readonly XZ[] = [[-3.5, -0.5], [-3.4, -1.7]].map(([x, z]) => punkt(DORFPLATZ, x!, z!));
 /** Fegt den Fußwärmer im Ballen. Er ist nicht für die Bewohner. */
@@ -163,7 +163,7 @@ function* einschenken(p: Person, a: Acting, s: Stand | null): Script {
 }
 /** Von der Tür am Tisch vorbei, die hinteren Plätze links herum */
 const teeplätze: Stand[] = BÄNKE.map(([x, z, blick]) => platzAn(SCHUTZRAUM, [x, z], [x + Math.sin(blick) * 3, z + Math.cos(blick) * 3],
-  z < -2 ? [[0, 4.6], [0, 2.3], [-1.8, 1.4], [-1.8, -1.6], [x, -1.85]] : [[0, 4.6], [0, 2.3], [Math.sign(x) * 2.05, 1.5], [Math.sign(x) * 2.05, z]], z < -2 ? 0.16 : 0.24));
+  z < -2 ? [[0, 4.6], [0, 2.3], [-1.8, 1.4], [-1.8, -1.6], [x, -1.85]] : [[0, 4.6], [0, 2.3], [Math.sign(x) * 2.05, 1.5], [Math.sign(x) * 2.05, z]], z < -2 ? 0.46 : 0.59));
 
 const offers: readonly Offer[] = [
   { id: TURM, kind: 'helfen', node: 'turm', room: [platzAn(AUSGUCK, FUSS, [0, 0])], stay: [900, 900], appeal: nie, notes: ['steigt auf den Ausguck. Fünfzehn Nadeln, siebzehn Klammern'], script: wache },

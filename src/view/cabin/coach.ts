@@ -27,7 +27,7 @@ type Stil = {
   readonly extra?: (g: Geo, at: { readonly half: number; readonly pairs: readonly number[] }) => void;
 };
 /** Innenseite der Wand, Boden, Brüstung, Fenster von … bis, Decke am Rand und in der Mitte */
-const X = 0.72, Y0 = 0.81, SILL = 1.37, LO = 1.41, HI = 2.0, EDGE = 2.02, TOP = 2.115;
+const X = 0.72, Y0 = 0.81, SILL = 1.37, LO = 1.41, HI = 2.0, EDGE = 2.02, TOP = 2.36;
 /** Flamme der Laterne: Abstand von der Wand und Höhe */
 const LATERNE = [-0.055, 1.412] as const;
 export const glow = (w: World): number => 1 - smooth(0.12, 0.62, w.daylight);
@@ -146,9 +146,9 @@ function plate(g: Geo, r: number): void {
 }
 const KOBALT = 0x2f5aa8;
 /** Roter Brummer: Überlandwagen mit roten Lederbänken und hellen Wänden */
-export const brummerStil = (desk: Draw): Stil => ({ hides: ['brummer/raum'], low: HOLZ, seam: 0x6d4123, high: 0xefe2c4, top: 0xf3e8cf, stuff: 'holz', leather: ROT, stitch: 0x631c19, curtain: 0xb98f4c, band: ROT, carpet: 0x7c2a26, door: 0xa8322b, mugs: [0xf3efe4, 0x3f6f9e], desk, grid: true });
+export const brummerStil = (desk: Draw): Stil => ({ hides: ['brummer/raum', 'brummer/dach', 'brummer/haube'], low: HOLZ, seam: 0x6d4123, high: 0xefe2c4, top: 0xf3e8cf, stuff: 'holz', leather: ROT, stitch: 0x631c19, curtain: 0xb98f4c, band: ROT, carpet: 0x7c2a26, door: 0xa8322b, mugs: [0xf3efe4, 0x3f6f9e], desk, grid: true });
 /** Winterexpress: dunkles Holz, tannengrüne Polster, Messing */
-export const winterStil: Stil = { hides: ['wagen/raum'], low: 0x6f3f24, seam: 0x4a2817, high: 0xecd9b4, top: 0xf0e2c6, stuff: 'holz', leather: 0x2f5a44, stitch: 0x1f4031, curtain: 0x9c2f2b, band: MESSING, carpet: 0x284a39, door: 0x5a3a26, mugs: [0xb3221c, 0xf3efe4], grid: true,
+export const winterStil: Stil = { hides: ['wagen/raum', 'wagen/dach', 'wagen/haube'], low: 0x6f3f24, seam: 0x4a2817, high: 0xecd9b4, top: 0xf0e2c6, stuff: 'holz', leather: 0x2f5a44, stitch: 0x1f4031, curtain: 0x9c2f2b, band: MESSING, carpet: 0x284a39, door: 0x5a3a26, mugs: [0xb3221c, 0xf3efe4], grid: true,
   extra: (g, { half }) => {
     // Kranz an jeder Stirntür
     for (const e of [-1, 1]) g.at(0, 0, 0, e > 0 ? 0 : Math.PI, () => {
@@ -157,7 +157,7 @@ export const winterStil: Stil = { hides: ['wagen/raum'], low: 0x6f3f24, seam: 0x
     });
   } };
 /** Tellerrand-Express: Porzellan. Weiße Kacheln mit kobaltblauer Kante, blaue Polster, Teller an der Wand */
-export const tellerStil: Stil = { hides: ['teller/raum'], low: 0xf1eee4, seam: 0xb9c4d6, high: 0xf4efe0, top: 0xf6f2e8, stuff: 'lack', leather: 0x2c4f8f, stitch: 0x1d3768, curtain: 0xe4e7ee, band: KOBALT, carpet: 0x2c4a80, door: KOBALT, mugs: [0xf3efe4, KOBALT], grid: false,
+export const tellerStil: Stil = { hides: ['teller/raum', 'teller/dach', 'teller/haube'], low: 0xf1eee4, seam: 0xb9c4d6, high: 0xf4efe0, top: 0xf6f2e8, stuff: 'lack', leather: 0x2c4f8f, stitch: 0x1d3768, curtain: 0xe4e7ee, band: KOBALT, carpet: 0x2c4a80, door: KOBALT, mugs: [0xf3efe4, KOBALT], grid: false,
   extra: (g, { half, pairs }) => {
     for (const s of [-1, 1]) {
       // Zwiebelmuster unter der Fensterbank
@@ -247,11 +247,11 @@ export function coachCabin({ half, round, windows, seats, door }: Hull, stil: St
       // Gewölbte Decke mit Spriegeln
       const arch = (t: number, l: number) => once(`decke${t}/${l}`, () => {
         const top: THREE.Vector2[] = Array.from({ length: 15 }, (_, i) => { const x = (i / 14) * 2 - 1; return new THREE.Vector2(x * (X + 0.01), EDGE + (TOP - EDGE) * Math.sqrt(1 - x ** 2) - t); });
-        return new THREE.ExtrudeGeometry(new THREE.Shape([...top, new THREE.Vector2(X + 0.01, TOP + 0.02), new THREE.Vector2(-X - 0.01, TOP + 0.02)]), { depth: l, bevelEnabled: false }).translate(0, 0, -l / 2);
+        return new THREE.ExtrudeGeometry(new THREE.Shape([...top, new THREE.Vector2(X + 0.01, TOP + 0.01), new THREE.Vector2(-X - 0.01, TOP + 0.01)]), { depth: l, bevelEnabled: false }).translate(0, 0, -l / 2);
       });
       g.add(arch(0, L - 0.5), 0, 0, 0, 1, 1, 1, top);
       plan(g, 1.46, L - 0.14, 0.02, TOP, top, {}, round - 0.07, round - 0.07, 0);
-      for (let i = -3; i <= 3; i++) g.add(arch(0.012, 0.03), 0, 0, i * 0.86, 1, 1, 1, 0xb87c48);
+      for (let i = -3; i <= 3; i++) g.add(arch(0.012, 0.03), 0, 0, i * 0.86, 0.994, 1, 1, 0xb87c48);
       for (const z of lamps) {
         g.cyl(0.085, 0.085, 0.018, 0, TOP - 0.018, z, MESSING, { stuff: 'metall' }, 20);
         g.ball(0.066, 0, TOP - 0.02, z, 0xffdca8, { sy: 0.75, glow: 1.9 }, 11);

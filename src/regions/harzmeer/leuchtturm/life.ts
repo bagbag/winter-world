@@ -1,6 +1,6 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Script, Stand } from '../../../sim/visit.ts';
+import { hub, type Acting, type Script, type Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { FOOTBRIDGE, GREETING, WINCH } from '../masse.ts';
@@ -17,11 +17,11 @@ const round = (a: number): XZ => [Math.sin(a) * WALK, Math.cos(a) * WALK];
 const START = -1.65, BESIDE_HATCH: readonly XZ[] = [[-2.5, -1.1], [-2.42, -0.4]];
 
 /** Platz auf der Galerie: Winkel auf dem Rundweg, Stand, Blick */
-type Spot = { readonly a: number; readonly at: XZ; readonly face: XZ; readonly lift?: number };
-const spot = (a: number, at: XZ, face: XZ, lift?: number): Spot => ({ a, at: table(at), face: table(face), ...(lift !== undefined && { lift }) });
+type Spot = { readonly a: number; readonly at: XZ; readonly face: XZ; readonly sitz?: number };
+const spot = (a: number, at: XZ, face: XZ, sitz?: number): Spot => ({ a, at: table(at), face: table(face), ...(sitz !== undefined && { sitz }) });
 const behind = 0.64, dir: XZ = [Math.sin(SCOPE.ry), Math.cos(SCOPE.ry)];
 const SPOTS = {
-  hocker: spot(-0.54, STOOL, [STOOL[0] * 3, STOOL[1] * 3], 0.18),
+  hocker: spot(-0.54, [STOOL[0] * 1.05, STOOL[1] * 1.05], [STOOL[0] * 3, STOOL[1] * 3], 0.505),
   kerze: spot(0.02, [0.04, 2.1], [0, 0]),
   fernrohr: spot(0.57, [SCOPE.at[0] - dir[0] * behind, SCOPE.at[1] - dir[1] * behind], [SCOPE.at[0] + dir[0] * 9, SCOPE.at[1] + dir[1] * 9]),
   winde: spot(1.72, [2.3, -0.35], HOIST_POST),
@@ -114,7 +114,7 @@ function* watch(p: Person, a: Acting): Script {
     here = SPOTS[job.at];
     angle = here.a;
     p.within = '';
-    yield* P.appear(p, p.node, here.at, here.face, here.lift ?? 0);
+    yield* P.appear(p, p.node, here.at, here.face, hub(here));
     outside = true;
   }
   while (!a.over(p)) {
@@ -133,7 +133,7 @@ function* watch(p: Person, a: Acting): Script {
     yield* to(s);
     p.note = job.note;
     p.hold = job.hold ?? '';
-    p.lift = s.lift ?? 0;
+    p.lift = hub(s);
     const changed = (): boolean => (duty(w)?.key ?? 'frei') !== key || (key === 'frei' && w.time >= till);
     yield* P.stay(p, () => a.over(p) || w.weather.kind === 'sturm' || changed(), s.face, job.pose);
   }

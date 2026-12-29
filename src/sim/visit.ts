@@ -4,6 +4,7 @@ import { plans } from '../regions/all-plans.ts';
 import type { DistrictId } from '../regions/contract.ts';
 import { doorNode, poi, walk, type House } from '../world/layout.ts';
 import type { RegionKey } from '../world/table/regions.ts';
+import { SITZ } from './sitz.ts';
 import type { Hold, People, Person, Pose } from './people.ts';
 import type { World } from './world.ts';
 
@@ -22,8 +23,10 @@ export type OfferId = `${string}/${string}:${string}`;
 export type Circle = { readonly region: RegionKey; /** Aussehen und Aufbruch */ readonly self: Rng; readonly visit: Rng; readonly meet: Rng };
 /** Name eines Wegpunktes in `poi` */
 export type NodeName = string;
-/** Platz für genau eine Figur. `via` sind Zwischenpunkte ab dem Wegpunkt, `lift` ist die Höhe über dem Boden (Bank, Rampe). */
-export type Stand = { readonly at: XZ; readonly face: XZ; readonly via?: readonly XZ[]; readonly lift?: number; /** Der Hund sitzt auf der anderen Seite, weil auf seiner etwas steht. */ readonly swap?: true };
+/** Platz für genau eine Figur. `via` sind Zwischenpunkte ab dem Wegpunkt, `lift` ist die Höhe über dem Boden (Rampe, Tritt). Wer sitzt, nennt stattdessen mit `sitz`, wie hoch die Sitzfläche liegt; ohne Angabe ist es ein Stuhl. */
+export type Stand = { readonly at: XZ; readonly face: XZ; readonly via?: readonly XZ[]; readonly lift?: number; readonly sitz?: number; /** Der Hund sitzt auf der anderen Seite, weil auf seiner etwas steht. */ readonly swap?: true };
+/** So weit hebt der Platz die Figur über den Boden. */
+export const hub = (s: Pick<Stand, 'lift' | 'sitz'> | null | undefined): number => (s?.sitz !== undefined ? s.sitz - SITZ : s?.lift ?? 0);
 export type Offer = {
   readonly id: OfferId; readonly kind: OfferKind;
   /** Mehrere Eingänge: der nächste gilt */
@@ -300,7 +303,7 @@ export class Visits implements Acting {
       } else {
         if (p.pet) p.pet.side = s?.swap ? -1 : 1;
         if (s && !here) yield* P.line(p, [...(s.via ?? []), s.at], p.pace);
-        p.lift = s?.lift ?? 0;
+        p.lift = hub(s);
         if (o.hold !== undefined || !o.script) p.hold = o.hold ?? '';
         if (o.script) yield* this.telling(p, o.script(p, this, s), says);
         else yield* P.stay(p, () => (says(), over()), s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau'));

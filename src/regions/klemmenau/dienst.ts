@@ -2,7 +2,7 @@
 import { smooth } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
 import type { Person, Pose } from '../../sim/people.ts';
-import type { Acting, Offer, OfferId, Script, Stand } from '../../sim/visit.ts';
+import { hub, type Acting, type Offer, type OfferId, type Script, type Stand } from '../../sim/visit.ts';
 import { besuchsart } from '../../sim/stories/katze.ts';
 import type { World } from '../../sim/world.ts';
 import { QUARTERS } from '../../world/quarters.ts';
@@ -14,7 +14,7 @@ import { punkt, type Fuß } from './lage.ts';
 export const EIGEN = QUARTERS.indexOf('Klemmenau');
 
 /** Platz an einem Bauwerk, alles von dessen Fuß aus */
-export const platzAn = (o: Fuß, at: XZ, face: XZ, via: readonly XZ[] = [], lift = 0): Stand => ({ at: punkt(o, ...at), face: punkt(o, ...face), via: via.map((v) => punkt(o, ...v)), lift });
+export const platzAn = (o: Fuß, at: XZ, face: XZ, via: readonly XZ[] = [], sitz?: number): Stand => ({ at: punkt(o, ...at), face: punkt(o, ...face), via: via.map((v) => punkt(o, ...v)), ...(sitz !== undefined && { sitz }) });
 
 /**
  * 0…1: Hat jemand von diesem Angebot die Hand am Gerät? Steigt auf dem letzten halben Schritt, deshalb ruckt nichts.
@@ -73,7 +73,7 @@ export const verweilen = (pose: Pose, regung: Regung, ausweichen?: (s: Stand) =>
         yield* zuschauen(p, a, regung, pose === 'sitz' && !weg);
         if (weg) {
           yield* a.line(p, platz.at);
-          p.lift = platz.lift ?? 0;
+          p.lift = hub(platz);
         }
       }
     }

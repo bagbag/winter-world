@@ -82,7 +82,7 @@ function* zuhoeren(p: Person, a: Acting, stand: Stand | null): Script {
   }
   p.mood = 'ruhig';
 }
-const kissen: readonly Stand[] = KISSEN.map(([u, v]) => platz(BUCH, [u, v], [VORLESER.u, -4], { via: [[RAND, v - 0.8], [u, v - 0.8]], lift: 0.02 }));
+const kissen: readonly Stand[] = KISSEN.map(([u, v]) => platz(BUCH, [u, v - 0.28], [VORLESER.u, -4], { via: [[RAND, v - 0.8], [u, v - 0.8]], sitz: 0.28 }));
 export const life: Life = {
   offers: [
     { id: ZEILE, kind: 'spielen', node: 'seite', room: ANFANG, notes: ['liest mit den Füßen'], script: huepfen, ...ARBEIT },

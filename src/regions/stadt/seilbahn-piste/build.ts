@@ -1,3 +1,4 @@
+import { aufSitz } from '../../../sim/sitz.ts';
 import * as THREE from 'three';
 import type { Folk } from '../../../view/folk/folk.ts';
 import type { Scene } from '../../contract.ts';
@@ -45,7 +46,7 @@ export const scene: Scene = {
 
     const gaeste = new Fahrgaeste(site.world);
     const waerter = figure('Bahnwärter', { x: TAL.x + WAERTER[0], y: WAERTER[1], z: TAL.z + WAERTER[2], size: 0.95 });
-    const stamm = GAESTE.map((q, i) => figure('Hüttengast', { ...hof(q.x, q.z), y: at[1] + 0.32, heading: HUETTE.ry + q.ry, pose: 'sitz', hold: 'becher', coat: [0.93, 0.6][i]!, hat: [0.1, 0.35][i]! }));
+    const stamm = GAESTE.map((q, i) => figure('Hüttengast', { ...hof(q.x, q.z), y: aufSitz(at[1] + 0.575, 1), heading: HUETTE.ry + q.ry, pose: 'sitz', hold: 'becher', coat: [0.93, 0.6][i]!, hat: [0.1, 0.35][i]! }));
     const p = new THREE.Vector3();
     return {
       figures: [...gaeste.figures, waerter, ...stamm, ...skihasen],

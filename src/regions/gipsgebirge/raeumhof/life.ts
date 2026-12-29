@@ -2,9 +2,10 @@ import type { Vehicle } from '../../../sim/traffic.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, PlanStep, Script, Stand } from '../../../sim/visit.ts';
+import { floorAt } from '../../../world/layout.ts';
 import type { Life } from '../../contract.ts';
 import { DIENST } from '../ort.ts';
-import { BANK, BANK_H, BANK_RY, HOCKER, HOCKER_H, KISTE, P, TAFEL, TISCH } from './masse.ts';
+import { BANK, BANK_H, BANK_RY, HOCKER, HOCKER_H, KISTE, LAGE, P, TAFEL, TISCH } from './masse.ts';
 
 const A = 'gipsgebirge/raeumhof:';
 /** Der Pflug dieses Hofs */
@@ -14,7 +15,7 @@ const unterwegs = (w: World): boolean => lawine(w)?.called ?? false;
 
 /** Links an der Theke vorbei nach hinten */
 const HINTER = [P(-0.9, 1.9), P(-1.27, -0.3), P(-1.5, -0.7), P(-1.5, -1.55)];
-const sitz = (u: number, v: number, via: Stand['via']): Stand => ({ at: P(u, v), face: P(TISCH[0], TISCH[1]), lift: HOCKER_H - 0.3, ...(via && { via }) });
+const sitz = (u: number, v: number, via: Stand['via']): Stand => ({ at: P(u, v), face: P(TISCH[0], TISCH[1]), sitz: HOCKER_H, ...(via && { via }) });
 /** Auf der Bank: `s` längs, `v` nach vorn */
 const bank = (s: number, v: number) => P(BANK[0] + s * Math.cos(BANK_RY) + v * Math.sin(BANK_RY), BANK[1] - s * Math.sin(BANK_RY) + v * Math.cos(BANK_RY));
 const TÜR = P(1.02, 5.4);
@@ -74,7 +75,7 @@ export const life: Life = {
 
     { id: `${A}stube`, kind: 'essen', node: 'hof', roofed: true, hours: [6, 21], room: [sitz(...(HOCKER[0] as [number, number]), [P(0.1, 2.3)]), sitz(...(HOCKER[1] as [number, number]), [P(0.1, 2.3), P(0.35, 0.3), P(1.3, -0.1)])], pose: 'speist', stay: [30, 60], notes: ['isst Suppe. Es gab auch etwas anderes, nämlich mehr Suppe', 'löffelt langsam, damit draußen noch etwas Winter vergeht'], appeal: (_, w) => (w.weather.kind === 'schnee' || w.hour > 16 ? 2 : 1) },
     { id: `${A}tresen`, kind: 'essen', node: 'hof', roofed: true, hours: [6, 21], room: [{ at: P(-0.35, -0.2), face: P(-0.2, -2), via: [P(-0.5, 2)] }], pose: 'schau', hold: 'becher', stay: [15, 35], notes: ['trinkt Suppe aus dem Becher. Sie ist zum Mitnehmen, aber niemand geht', 'fragt nach dem Rezept. Es ist geheim und heißt Wasser'] },
-    { id: `${A}bank`, kind: 'sitzen', node: 'hof', hours: [7, 20], room: [-0.42, 0.42].map((s) => ({ at: bank(s, 0.12), face: bank(s, 5), via: [P(-3.4, 4)], lift: BANK_H - 0.18 })), stay: [25, 60], notes: ['hält die Füße in den warmen Schnee neben der Kanne', 'wartet auf den Bus und hofft, dass er sich Zeit lässt'] },
+    { id: `${A}bank`, kind: 'sitzen', node: 'hof', hours: [7, 20], room: [-0.42, 0.42].map((s) => ({ at: bank(s, 0.05), face: bank(s, 5), via: [P(-3.4, 4)], sitz: LAGE[1] + BANK_H - floorAt(...bank(s, 0.05)) })), stay: [25, 60], notes: ['hält die Füße in den warmen Schnee neben der Kanne', 'wartet auf den Bus und hofft, dass er sich Zeit lässt'] },
     { id: `${A}salz`, kind: 'spielen', node: 'salz', hours: [8, 18], room: [{ at: P(5.4, 2.9), face: P(7.4, 1.4) }], pose: 'arbeit', stay: [10, 20], appeal: (p) => (p.kind === 'kind' ? 2 : 0), notes: ['probiert, ob rosa Salz nach Erdbeere schmeckt. Nein', 'baut eine Burg aus Streusalz. Sie hält sogar bei Tauwetter'] },
   ],
 };

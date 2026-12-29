@@ -27,7 +27,7 @@ const RUNDE: readonly Halt[] = ([
 ] as const).map(([at, face, note, arbeit]) => ({ at: weide(at[0], at[1]), ...(face && { face: weide(face[0], face[1]) }), ...(note && { note }), ...(arbeit && { arbeit }) }));
 export { RUNDE };
 
-const seat: XZ = rahmen(0.2, 0.62);
+const seat: XZ = rahmen(0.2, 0.55);
 
 /** Zwirn und seine vierzehn Bommeln */
 export const life: Life = {
@@ -71,7 +71,7 @@ export const life: Life = {
       stay: [900, 900], appeal: () => 0, pose: 'krault', notes: ['krault Fussel hinter dem Ohr', 'sagt Fussel, dass er der beste Hund am ganzen Tisch ist'],
     },
     {
-      id: 'wollweiden/schafweide:zählen', kind: 'helfen', node: 'zählen', room: [{ at: seat, face: rahmen(0.2, 0), via: [rahmen(0.2, 1.3)], lift: 0.26 }],
+      id: 'wollweiden/schafweide:zählen', kind: 'helfen', node: 'zählen', room: [{ at: seat, face: rahmen(0.2, 0), via: [rahmen(0.2, 1.3)], sitz: 0.55 }],
       stay: [900, 900], appeal: () => 0, notes: ['zählt Schafe'],
       *script(p, a) {
         const z = zählung(a.world);

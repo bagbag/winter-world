@@ -10,7 +10,10 @@ import { BRETT, C, HOLZ, INNEN, KAHL, METALL, WEISS, fleck, gedreht, glied, lamp
  */
 const X = 0.9, N = -1.28, S = 1.3, F = 2.12, TOP = 3.86;
 /** Sitzplätze mit Blick zur Tafel, Lehrerin mit Blick zur Klasse, lokal */
-export const SCHUL_FIGUREN = { kinder: [[-0.42, F, 0.2], [0.42, F, 0.2], [-0.42, F, 0.94], [0.42, F, 0.94]], lehrerin: [0.56, F, -0.78] } as const;
+/** Oberkante der Schulbänke */
+const BANK = F + 0.235;
+/** Die Kinder sitzen, ihre Höhe ist die der Bank. */
+export const SCHUL_FIGUREN = { kinder: [[-0.42, BANK, 0.2], [0.42, BANK, 0.2], [-0.42, BANK, 0.94], [0.42, BANK, 0.94]], lehrerin: [0.56, F, -0.78] } as const;
 const GLAS_Y = 2.55, GLAS_H = 1.2;
 export const schulGlas: readonly Scheibe[] = [
   { w: 1.7, h: GLAS_H, at: [0, GLAS_Y + GLAS_H / 2, S], ry: 0 },
@@ -134,7 +137,7 @@ function pulte(g: Geo): void {
     for (const s of [-1, 1]) {
       g.box(0.03, 0.4, 0.2, x + s * 0.27, F, o, C.holzDunkel, INNEN), g.box(0.03, 0.2, 0.18, x + s * 0.24, F, z + 0.02, C.holzDunkel, INNEN);
     }
-    g.box(0.56, 0.035, 0.2, x, F + 0.2, z + 0.02, ton, INNEN);
+    g.box(0.56, 0.035, 0.2, x, BANK - 0.035, z + 0.02, ton, INNEN);
     buch(g, x + 0.14, F + 0.31, o + 0.01, [C.rot, C.gruen, C.himmel, C.lila][i]!, 1.4 + streu(i) * 0.4, 0.8);
     // Heft mit Zeilen und Stift, Tintenfass; zwei haben gekleckst
     for (const s of [-1, 1]) g.box(0.1, 0.008, 0.14, x - 0.1 + s * 0.052, F + 0.435, o, C.weiss, { rx: 0.1, rz: s * 0.06 });

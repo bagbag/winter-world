@@ -1,3 +1,4 @@
+import { aufSitz } from '../../../sim/sitz.ts';
 import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { XZ } from '../../../core/path.ts';
 import type { Geo } from '../../../view/geo.ts';
@@ -87,7 +88,7 @@ export const meer: Scene = {
     SOCKEN.forEach(([a, b], i) => { const p = oben((i + 0.7) / 5.4); g.at(p[0], p[1], p[2], Math.PI / 2, () => socke(a, b)(g), 1.8); });
 
     const angler = figur('Sockenangler', 0.34, 0.04), leine = site.part(schnur), fang = SOCKEN.map(([a, b]) => site.part(socke(a, b)));
-    angler.x = SITZ.x + 0.05, angler.y = y + 0.42, angler.z = SITZ.z, angler.heading = Math.PI / 2, angler.pose = 'sitz';
+    angler.x = SITZ.x + 0.3, angler.y = aufSitz(y + 0.54, angler.size), angler.z = SITZ.z, angler.heading = Math.PI / 2, angler.pose = 'sitz';
     return {
       figures: [angler],
       update: (w, dt) => {

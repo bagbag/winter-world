@@ -1,3 +1,4 @@
+import { aufSitz } from '../../../sim/sitz.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Folk } from '../../../view/folk/folk.ts';
 import { AUSSEN, BODEN, INNEN, KRONE, ORT, TISCH, hinaus } from './masse.ts';
@@ -22,9 +23,10 @@ const GAESTE: readonly Gast[] = [
 /** Brennt das Licht über der Anlage? Solange jemand da ist. */
 export const offen = (w: World): boolean => w.hour > 9 && w.hour < ZU;
 
+const KIND = 0.72;
 export function leute(): { figures: Folk[]; update(w: World, dt: number): void } {
   const figures = GAESTE.map((q, i): Folk => ({
-    ...hinaus(q.x, q.z), y: ORT.y + (q.oben ? KRONE - 0.2 : BODEN), heading: ORT.ry + q.ry, phase: i * 3.1, size: q.kind ? 0.72 : 0.98, coat: (0.08 + i * 0.37) % 1, hat: (0.55 + i * 0.29) % 1,
+    ...hinaus(q.x, q.z), y: ORT.y + (q.oben ? aufSitz(KRONE + 0.075, KIND) : BODEN), heading: ORT.ry + q.ry, phase: i * 3.1, size: q.kind ? KIND : 0.98, coat: (0.08 + i * 0.37) % 1, hat: (0.55 + i * 0.29) % 1,
     pose: q.pose, hold: q.hold ?? '', carry: false, alpha: 0, name: `Klubmitglied ${i + 1}`, ...(q.kind ? { kind: 'kind' } : {}),
   }));
   return {

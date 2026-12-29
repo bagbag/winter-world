@@ -43,7 +43,7 @@ const offers: readonly Offer[] = [
     vor('papier', 1.4, 'stopft Zeitung nach. Die von gestern hält am besten'), { node: 'rad', at: [WHEEL[0] + 1.5, Z + 0.4], face: [WHEEL[0], 75], pose: 'schau', note: 'sieht dem Rad zu. Es ist sein Feierabend, nur früher' },
   ]) },
   { id: 'harzmeer/kante:nest', kind: 'schauen', node: 'nest', room: [-1.7, -0.6, 0.5].map((x) => ({ at: [NEST[0] + x, WAND + 0.1] as XZ, face: [NEST[0] - 0.6, 74] as XZ })), stay: [24, 48], notes: ['zählt mit, wie sie atmet. Bei zwölf muss man selbst gähnen', 'steht ganz still vor dem Nest', 'legt ihr einen Krümel hin, für später'] },
-  { ...WORK, id: 'harzmeer/kante:rolle', kind: 'spielen', node: 'rolle', room: [{ at: [REEL[0], REEL[1]], face: [REEL[0], SEA], via: [[REEL[0], Z - 0.05]], lift: REEL_TOP - 0.3 }], pose: 'sitz', notes: ['angelt mit einem Faden. Bisher hat das Meer nicht angebissen'] },
+  { ...WORK, id: 'harzmeer/kante:rolle', kind: 'spielen', node: 'rolle', room: [{ at: [REEL[0], REEL[1] + 0.05], face: [REEL[0], SEA], via: [[REEL[0], Z - 0.05]], sitz: REEL_TOP }], pose: 'sitz', notes: ['angelt mit einem Faden. Bisher hat das Meer nicht angebissen'] },
   { id: 'harzmeer/kante:wasserfall', kind: 'schauen', node: 'rad', room: [-1.6, -0.5].map((x) => ({ at: [WHEEL[0] + x, Z + 0.35] as XZ, face: [WHEEL[0], 75] as XZ })), stay: [20, 45], notes: ['schaut dem See beim Auslaufen zu. Er wird nicht weniger'] },
   { ...WORK, id: 'harzmeer/kante:lager', kind: 'helfen', node: 'lager', room: 1, notes: ['führt die Liste. Alles ist doppelt, nur er nicht'], script: runde([
     vor('lager', 2.2, 'staubt den Mond ab. Er scheint zurück'), vor('lager', -2.8, 'zählt die Tannen. Es sind immer noch drei'), vor('lager', -0.3, 'prüft den Schnee. Fein ist fein und grob ist grob', 'schau'),

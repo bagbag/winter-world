@@ -1,3 +1,4 @@
+import { aufSitz } from '../../../sim/sitz.ts';
 import { TAU } from '../../../core/math.ts';
 import { HOUR } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
@@ -33,13 +34,14 @@ function rolle(g: Geo): void {
   // Das lose Ende, das nie jemand findet
   for (const [x, y, rz] of [[8.35, 0.5, 1.6], [8.5, 1.5, 1.25], [8.8, 2.35, 0.75]] as const) g.box(1.1, 0.05, 1.05, x, y - 0.025, ROLLE, 0xf0d58c, { snow: 0, rz });
 }
-const becher = BECHER.map((farbe) => (g: Geo): void => {
+export const becher = BECHER.map((farbe) => (g: Geo): void => {
   const b = -2.25;
   g.add(lathe([[0, b], [0.68, b], [0.93, b + 1.05], [1, b + 1.09], [0.93, b + 1.12], [0.86, b + 1.05], [0.62, b + 0.1], [0, b + 0.1]], 14), 0, 0, 0, 1, 1, 1, farbe, { snow: 0.1 });
   for (const s of [-1, 1]) g.beam([s * 0.93, b + 1.05, 0], [0, 0, 0], 0.04, C.stahl, DRY);
+  g.box(1.46, 0.06, 0.4, 0, -KABINENSITZ - 0.06, -0.04, C.leiste, DRY);
   // Dach aus einem Papierförmchen, darunter ein Licht
   g.cone(1.12, 0.5, 0, -0.42, 0, farbe === WARE.mehl ? WARE.salz : WARE.mehl, { snow: 0.6 }, 10);
-  g.ball(0.15, 0, -0.55, 0, C.warm, { glow: 2.4, snow: 0 }, 5);
+  g.ball(0.13, 0, -0.55, -0.5, C.warm, { glow: 2.4, snow: 0 }, 5);
 });
 
 const rad: Model<{ readonly weg: number; readonly zeit: number; /** 1: steht. Die Becher schaukeln aus. */ readonly halt: number }> = {
@@ -85,7 +87,7 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
       figures.forEach((f, n) => {
         const { a, x, y } = kabine(w.rad, n * 2 + 1), unten = w.hour - (a * RAD.umlauf) / HOUR;
         f.x = x;
-        f.y = y - KABINENSITZ;
+        f.y = aufSitz(y - KABINENSITZ, f.size);
         // Ein- und ausgestiegen wird unten, also zählt die Stunde des letzten Halts dort.
         f.alpha = unten > 8.5 && unten < 20.8 ? 1 : 0;
         // Steht das Rad, schaukeln sie und jubeln erst recht. Geht die Katze vorbei, winken sie.

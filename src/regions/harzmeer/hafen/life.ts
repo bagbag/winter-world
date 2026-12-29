@@ -17,7 +17,6 @@ const TWEEZERS: XZ = [-37, 70.2];
 const SEA = 130;
 const NODES = plan.walk!.nodes;
 /** Sitzhöhe einer Figur auf ebenem Boden */
-const SEAT = 0.3;
 const xz = ([x, , z]: readonly [number, number, number]): XZ => [x, z];
 const never = (): number => 0;
 /** Die Wirtin steht hinter der Theke. Zwischen Mittag und Kaffee macht sie Pause. */
@@ -178,7 +177,7 @@ function* hop(p: Person, a: Acting, s: Stand | null): Script {
 /* ------------------------------------------------------------- Angebote */
 
 const seats = (t: typeof TABLES.left | typeof TABLES.right, ...via: readonly (readonly [stool: number, ...way: XZ[]])[]): Stand[] =>
-  via.map(([i, ...way]) => ({ at: stools(t)[i]!, face: xz(t.at), via: way, lift: STOOL.seat - SEAT }));
+  via.map(([i, ...way]) => ({ at: stools(t)[i]!, face: xz(t.at), via: way, sitz: STOOL.seat }));
 /** Vorbei an den Vordachstützen zwischen Theke und rechtem Tisch */
 const EAST: readonly XZ[] = [[28.9, 89.6]];
 const BENCH_WAY: readonly XZ[] = [[-14.7, 81.2], [-14.7, 82.85]];
@@ -192,8 +191,8 @@ const offers: readonly Offer[] = [
   { ...WORK, id: CRANE_JOB, kind: 'helfen', node: 'leiter', room: [{ at: LADDER.foot, face: LADDER.top }], notes: ['dreht den Kran. Sie sagt, der Kai drehe sich'], script: driveCrane },
   { ...WORK, id: 'harzmeer/hafen:stapel-links', kind: 'helfen', node: 'kai', room: [{ at: [-11.75, 82], face: [CRANE[0] + drop('links')[0], CRANE[2] + drop('links')[1]], via: [[-11.8, 81.3]] }], notes: ['sieht der Kiste nach und winkt nicht. Sie kommt ja wieder'], script: stow('links', 'liest das Etikett: „bitte nach rechts“') },
   { ...WORK, id: 'harzmeer/hafen:stapel-rechts', kind: 'helfen', node: 'kante', room: [{ at: [-0.95, 82.57], face: [CRANE[0] + drop('rechts')[0], CRANE[2] + drop('rechts')[1]], via: [[-0.3, 84.6], [-0.7, 83.6]] }], notes: ['schaut in die Luft. Von dort kommt die Arbeit'], script: stow('rechts', 'liest das Etikett: „zurück nach links“') },
-  { ...WORK, id: 'harzmeer/hafen:pause', kind: 'essen', node: 'leiter', room: [-0.85, 0, 0.85].map((x): Stand => ({ at: [BREAK_BOARD[0] + x, BREAK_BOARD[2]], face: [BREAK_BOARD[0] + x, SEA], via: [[BREAK_BOARD[0] + x, BREAK_BOARD[2] + 0.75]], lift: 0.5 - SEAT })), pose: 'sitz', hold: 'bratwurst', notes: ['macht Pause vom Warten auf die Kiste', 'tauscht Brote. Es sind die gleichen', 'schweigt wie nach Feierabend, nur schon mittags'] },
-  { ...WORK, id: 'harzmeer/hafen:wartebank', kind: 'sitzen', node: 'warte', room: [-0.5, 0.35].map((x): Stand => ({ at: [WAITING[0] + x, WAITING[2] + 0.03], face: [WAITING[0] + x, SEA], via: [...BENCH_WAY, [WAITING[0] + x, WAITING[2] + 0.7]], lift: 0.5 - SEAT })), pose: 'sitz', bring: 'koffer', take: 'koffer', notes: ['wartet auf die Fähre. Die nächste ist immer die schönste', 'sitzt auf dem Fahrplan', 'hört die Fähre schon. Diesmal ist es nicht der Kran'] },
+  { ...WORK, id: 'harzmeer/hafen:pause', kind: 'essen', node: 'leiter', room: [-0.85, 0, 0.85].map((x): Stand => ({ at: [BREAK_BOARD[0] + x, BREAK_BOARD[2]], face: [BREAK_BOARD[0] + x, SEA], via: [[BREAK_BOARD[0] + x, BREAK_BOARD[2] + 0.75]], sitz: 0.5 })), pose: 'sitz', hold: 'bratwurst', notes: ['macht Pause vom Warten auf die Kiste', 'tauscht Brote. Es sind die gleichen', 'schweigt wie nach Feierabend, nur schon mittags'] },
+  { ...WORK, id: 'harzmeer/hafen:wartebank', kind: 'sitzen', node: 'warte', room: [-0.5, 0.35].map((x): Stand => ({ at: [WAITING[0] + x, WAITING[2] + 0.03], face: [WAITING[0] + x, SEA], via: [...BENCH_WAY, [WAITING[0] + x, WAITING[2] + 0.7]], sitz: 0.5 })), pose: 'sitz', bring: 'koffer', take: 'koffer', notes: ['wartet auf die Fähre. Die nächste ist immer die schönste', 'sitzt auf dem Fahrplan', 'hört die Fähre schon. Diesmal ist es nicht der Kran'] },
   { ...WORK, id: 'harzmeer/hafen:nussschale', kind: 'helfen', node: 'planke', roofed: true, room: [{ at: [PLANK.x, 85.45], face: [PLANK.x, BERTH[2]] }], notes: ['macht das Boot klar'], script: faehrdienst },
   { ...WORK, id: 'harzmeer/hafen:morgenfahrt', kind: 'schauen', node: 'planke', roofed: true, room: [WARTET(-1.3)], notes: ['steht als Erster an'], script: fahrgast(BANK.rechts, [
     { umlauf: 0, von: 'hafen', nach: 'vorlaeufig', note: 'fährt wirklich. Der Koffer glaubt es noch nicht' }, { umlauf: 0, von: 'vorlaeufig', nach: 'hafen', note: 'fährt heim und hat Vorläufig gesehen. Es war noch nicht fertig' },

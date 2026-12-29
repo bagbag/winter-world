@@ -1,5 +1,6 @@
 import { griff } from '../../../sim/griffe.ts';
 import type { Vehicle } from '../../../sim/traffic.ts';
+import { aufSitz } from '../../../sim/sitz.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Figure } from '../../../view/folk/folk.ts';
@@ -7,7 +8,7 @@ import type { Draw, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
 import { gespann } from '../../../view/weihnachtsmann/gespann.ts';
-import { DECK, LIFT, SEATS, SLEIGH, breakRoom, goods, rooms, shell, sleigh, spots, store, trestles, workshop } from './index.ts';
+import { DECK, LIFT, SEATS, SLEIGH, STOOL, breakRoom, goods, rooms, shell, sleigh, spots, store, trestles, workshop } from './index.ts';
 
 /** Bis hierher erkennt man den Schlitten hinter dem Tor. */
 const NEAR = 110;
@@ -47,7 +48,7 @@ export const scene: Scene = {
     const { crew } = site.world.people.loaders, { volta } = site.world.people;
     const seated = (p: Person, [x, z, heading]: readonly [number, number, number], y: number, pose: Figure['pose'], hold: Figure['hold'] = ''): Figure =>
       ({ x: hx + x, y, z: hz + z, heading, phase: p.phase, size: p.size, coat: p.coat, hat: p.hat, pose, hold, carry: false, alpha: 0 });
-    const sepp = seated(crew[0], SEATS.sepp, 0.36, 'sitz', 'becher'), bruno = seated(crew[1], SEATS.bruno, 0.36, 'sitz');
+    const sepp = seated(crew[0], SEATS.sepp, aufSitz(STOOL, crew[0].size), 'sitz', 'becher'), bruno = seated(crew[1], SEATS.bruno, aufSitz(STOOL, crew[1].size), 'sitz');
     const phone = seated(volta, SEATS.phone, 0.08, 'plauder', 'becher');
     /** Schlosser in der Grube, nur der Kopf und die Arme schauen heraus */
     const smith: Figure = { x: hx + SLEIGH.x, y: 0.04, z: hz + 0.95, heading: Math.PI, phase: 2.1, size: 0.95, coat: 0.33, hat: 0.12, pose: 'arbeit', hold: '', carry: false, alpha: 0 };

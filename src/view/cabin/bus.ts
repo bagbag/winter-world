@@ -9,7 +9,7 @@ import type { Cabin, Pane, Seat } from './types.ts';
 
 const CREME = 0xf3e6c8, GELB = 0xd9a21f, BLAU = 0x2f5aa8, TANNE = 0x3d6b4f;
 /** Innenseite der Wand, Boden, Brüstung, Fenster von … bis, Wandkante, Decke */
-const X = 0.655, Y0 = 0.38, SILL = 1.03, LO = 1.06, HI = 1.61, EDGE = 1.65, TOP = 1.7;
+const X = 0.655, Y0 = 0.38, SILL = 1.03, LO = 1.06, HI = 1.61, EDGE = 1.65, TOP = 1.87;
 /** Tür rechts und Radkästen, längs */
 const DOOR = 1.66;
 
@@ -58,7 +58,7 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
   // Zwischen den Fenstern, auf beiden Seiten
   const knöpfe = [-1, 1].flatMap((s) => windows.slice(1).map((z, i) => [s * (X - 0.006), 1.2, (z + windows[i]!) / 2] as const));
   return {
-    knöpfe, hides: ['bus/raum'], panes, walls: { low: TANNE, high: CREME, sill: SILL },
+    knöpfe, hides: ['bus/raum', 'bus/dach', 'bus/haube'], panes, walls: { low: TANNE, high: CREME, sill: SILL },
     blocks: seats.map(([x, z]) => ({ from: [x - 0.22, 0.6, z - 0.23], to: [x + 0.22, 1.06, z - 0.15], color: ROT })),
     // In der Mitte: vorn Fahrer und Straße, neben sich das Fenster, hinter sich die Post
     best: [4, 5, 2, 3],
@@ -97,7 +97,7 @@ export function busCabin({ half, axle, windows, seats }: { readonly half: number
         airmail(g, s, back + 0.1, s < 0 ? DOOR - 0.36 : wall);
         // Radkästen
         for (const z of [-axle, axle]) g.cyl(0.4, 0.4, 0.17, s * (X - 0.07), Y0 - 0.06 - 0.085, z, 0x4a4f55, { rz: Math.PI / 2, stuff: 'metall' }, 20);
-        girlande(g, [[s * (X - 0.035), EDGE + 0.015, back + 0.15], [s * (X - 0.035), EDGE + 0.015, wall]], 0.04, { seed: s > 0 ? 4 : 11, kugel: 0.26, licht: 0.22 });
+        girlande(g, [[s * (X - 0.035), EDGE + 0.065, back + 0.15], [s * (X - 0.035), EDGE + 0.065, wall]], 0.04, { seed: s > 0 ? 4 : 11, kugel: 0.26, licht: 0.22 });
         // Haltestange mit Schlaufen am Gang
         rod(g, [s * 0.2, TOP - 0.05, back + 0.2], [s * 0.2, TOP - 0.05, 1.2], 0.009, CHROM, { stuff: 'metall' });
         for (const z of [-1.5, -0.8, -0.1, 0.6]) {

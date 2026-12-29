@@ -6,7 +6,7 @@ import { BETT, HEBEL, P, STUEHLE, TRESEN } from './masse.ts';
 const A = 'klemmenau/ladestation:', DIENST = { appeal: () => 0, stay: [900, 900] } as const;
 /** Durchs Tor und links am Tresen vorbei */
 const TOR: XZ = P(-0.7, 2.9), DRIN: XZ = P(-0.55, 0.9);
-const stuhl = (i: number): Stand => { const [u, v] = STUEHLE[i]!; return { at: P(u, v + 0.05), face: P(u, 12), via: [P(u, v + 1.3)], lift: 0.02 }; };
+const stuhl = (i: number): Stand => { const [u, v] = STUEHLE[i]!; return { at: P(u, v + 0.3), face: P(u, 12), via: [P(u, v + 1.3)], sitz: 0.35 }; };
 const tresen = (hour: number, text: string): PlanStep => ({ hour, text, visit: `${A}tresen` });
 
 export const life: Life = {

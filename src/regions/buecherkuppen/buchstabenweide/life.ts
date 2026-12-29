@@ -24,7 +24,7 @@ function* hueten(p: Person, a: Acting, stand: Stand | null): Script {
 }
 export const life: Life = {
   offers: [
-    { id: `${HIER}:hüten`, kind: 'helfen', node: 'gatter', room: [platz(WEIDE, [PUNKT.x, PUNKT.z], [0, 2], { lift: PUNKT.h - 0.3 })], notes: ['hütet die Buchstaben'], script: hueten, ...ARBEIT },
+    { id: `${HIER}:hüten`, kind: 'helfen', node: 'gatter', room: [platz(WEIDE, [PUNKT.x + 0.28, PUNKT.z - 0.04], [0, 2], { sitz: PUNKT.h })], notes: ['hütet die Buchstaben'], script: hueten, ...ARBEIT },
     { id: `${HIER}:zaun`, kind: 'schauen', node: 'gatter', room: [0.6, -1.2].map((v) => platz(WEIDE, [ZAUN.x0 - 0.7, v], [0, v])), hours: [8, 18.4], stay: [25, 50], notes: ['buchstabiert, was da grast. Es ergibt keinen Sinn', 'liest von links nach rechts und fängt noch einmal an'] },
   ],
 };

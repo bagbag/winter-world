@@ -133,7 +133,7 @@ const RL = 7.2, RR = 0.42;
 export const railbus: Look = (() => {
   const R = 0xc0392f, C = 0xf3e6c9, h = RL / 2 - 0.1, L = h * 2, SILL = 1.4, TOP = 2.02, W = 1.6;
   const wins = Array.from({ length: 6 }, (_, i) => ({ z: (i - 2.5) * 0.86, w: 0.72 }));
-  const seats = wins.flatMap((b, i) => [-1, 1].map((s) => [s * 0.44, b.z, i < 3 ? 0 : Math.PI] as const));
+  const seats = wins.flatMap((b, i) => [-1, 1].map((s) => [s * 0.42, b.z, i < 3 ? 0 : Math.PI] as const));
   return {
     parts: {
       'brummer/kasten': (g) => {
@@ -165,7 +165,6 @@ export const railbus: Look = (() => {
           text(g, 'ROTER BRUMMER', s * (W / 2 + 0.008), 0.98, 0, 0.15, (s * Math.PI) / 2, C);
           for (const b of wins) g.box(0.03, 0.03, b.w + 0.02, s * (W / 2 + 0.002), SILL, b.z, STEEL, shiny(1));
         }
-        plan(g, W + 0.02, L, 0.26, TOP + 0.13, 0xb9b3a4, shiny(0.4), RR, RR, 0, 0.12);
         // Dachgepäck, Hupe, Auspuff
         for (const s of [-1, 1]) rod(g, [s * 0.5, 2.5, -1.9], [s * 0.5, 2.5, 0.3], 0.018, STEEL, shiny(1));
         for (const z of [-1.9, -0.8, 0.3]) rod(g, [-0.5, 2.5, z], [0.5, 2.5, z], 0.018, STEEL, shiny(1));
@@ -178,6 +177,7 @@ export const railbus: Look = (() => {
         for (const s of [-0.1, 0.1]) lathe(g, [[0.02, 0], [0.025, 0.2], [0.065, 0.3]], s - 0.3, 2.47, 2.5, BRASS, shiny(1, { rx: Math.PI / 2 }), 8);
         under(g, RL, { frame: DARK });
       },
+      'brummer/dach': (g) => plan(g, W + 0.02, L, 0.26, TOP + 0.13, 0xb9b3a4, shiny(0.4), RR, RR, 0, 0.12),
       'brummer/raum': (g) => {
         plan(g, W - 0.12, L - 0.12, 0.03, 0.78, 0x5f6a72, lit(0.5), RR - 0.05, RR - 0.05, 0);
         plan(g, W - 0.12, L - 0.12, 0.03, TOP + 0.09, 0xf4dfb4, lit(0.75), RR - 0.05, RR - 0.05, 0);
@@ -209,6 +209,7 @@ export const railbus: Look = (() => {
       // Der Brummer brummt: Im Stand zittert der ganze Kasten ein wenig.
       const y = r.ridden ? 0 : r.v < 0.1 ? Math.sin(r.time * 38) * 0.0025 : Math.sin(r.way * 2.4) * 0.006;
       r.put('brummer/kasten', r.body, 0, y);
+      r.put('brummer/dach', r.body, 0, y);
       r.put('brummer/raum', r.body, 0, y);
       running(r, 'brummer/drehgestell');
       guests(r, seats, 0.6, 1.12);

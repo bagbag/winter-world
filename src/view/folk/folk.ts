@@ -13,7 +13,7 @@ import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness,
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
-import { B, BONES, J, JOINTS, NECK, STRIDE, newGrip, solve } from './skeleton.ts';
+import { B, BONES, J, JOINTS, NECK, STRIDE, newGrip, solve, type Build } from './skeleton.ts';
 import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
 /** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
@@ -131,7 +131,7 @@ class Pool {
 
 /** Was sich die Ansicht je Figur merkt: nur Übergänge und Schritte, nichts, wovon die Welt abhängt. */
 type Track = {
-  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: { girth: number; head: number }; seed: number; /** Ohne Hut angezogen */ bare: boolean; /** Mütze, mit der `outfit` entstand */ hat?: number;
+  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: Build; seed: number; /** Ohne Hut angezogen */ bare: boolean; /** Mütze, mit der `outfit` entstand */ hat?: number;
   px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
   key: string; act: string; since: number; /** Winkt seit */ greet: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
@@ -217,7 +217,7 @@ export class FolkView {
     let h = 7;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
     const t: Track = {
-      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1 }, seed: fract(h * 0.6180339887), bare: false, px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
+      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1, saum: 0.1, weite: 0.2 }, seed: fract(h * 0.6180339887), bare: false, px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
       key: '', act: '', since: 0, greet: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
     };
     this.tracks.set(f, t);
@@ -428,14 +428,14 @@ export class FolkView {
     // Der Ablauf zählt ab Beginn der Haltung; der Werfer lässt den Ball mittendrin los.
     t.since = act === t.act && t.key ? t.since + dt : 0;
     t.act = act;
-    const y = f.y - (act === 'reit' ? 0.27 * s : 0) + (act === 'ski' ? 0.02 : 0);
+    const y = f.y + (act === 'ski' ? 0.02 : 0);
     M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
     this.mesh.setMatrixAt(t.inst, M);
     const tall = 1.3 * f.size * f.alpha;
     const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
     if (!live && t.seen !== this.frame) return;
     if (live) {
-      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood && f.mood !== 'ruhig' ? f.mood : o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin, hatOff: f.hutab };
+      const c: Ctx = { time, seed: t.seed, gait: o.gait, mood: f.mood && f.mood !== 'ruhig' ? f.mood : o.mood, hold: f.hold, carry: f.carry, step: t.step, speed: v, since: t.since, spin: t.spin, size: f.size, hatOff: f.hutab };
       const own = this.poses[act];
       if (own) strikeCustom(this.tmp, own, c);
       else strike(this.tmp, act, c);

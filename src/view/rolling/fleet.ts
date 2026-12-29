@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { zugImBerg, zuegeLeer } from '../table/roehren.ts';
 import { clamp, damp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
+import { aufSitz } from '../../sim/sitz.ts';
 import type { Person } from '../../sim/people.ts';
 import { SACK, stock } from '../../sim/gaben.ts';
 import type { CarKind } from '../../sim/rail.ts';
@@ -12,7 +13,7 @@ import { S_STATION, floorAt, heightAt, houses, railFront, walk } from '../../wor
 import { ringStops } from '../../world/table/network.ts';
 import type { Folk } from '../folk/folk.ts';
 import type { Lamp } from '../lightmap.ts';
-import { commute, face, livelier, type Commuter } from '../cabin/company.ts';
+import { abgerückt, commute, face, livelier, type Commuter } from '../cabin/company.ts';
 import type { Eye, Mirrored, Seat, Sight, Stop } from '../cabin/types.ts';
 import type { Ridden } from '../cabin/view.ts';
 import { COMMON, coach, diner, luggage, plateCoach, plateDiner, plateTail } from './coaches.ts';
@@ -181,8 +182,10 @@ type Berth = { readonly car: number; readonly seat: number };
 type Sitter = Berth & { readonly unit: Carrier; readonly figure: Folk };
 /** Wer am Fenster sitzt, dreht sich ein Stück zu ihm hin. */
 const TURN = 0.9;
-/** So hoch sitzt eine Figur über ihren Füßen. */
+/** So hoch liegt die Sitzfläche über dem Wagenboden. */
 const LAP = 0.31;
+/** Höhe einer Figur im Wagen, sitzend oder auf dem Weg durch den Gang */
+const hoch = (sitz: number, f: { readonly size: number; readonly pose?: string }): number => (f.pose === 'sitz' ? aufSitz(sitz, f.size) : sitz - LAP);
 const AT = spot();
 /** Man setzt sich auf die Seite, von der man kam, nahe der Stelle, an der man einstieg. */
 function berth({ cars, looks }: Pick<Carrier, 'cars' | 'looks'>, w: World, p: Person, full: (b: Berth) => boolean = () => false): Berth | null {
@@ -509,18 +512,19 @@ export class Rolling {
   }
   /** Wer im eigenen Wagen sitzt, kommt und geht; alle zusammen stehen auch im Spiegelbild. */
   private company(mine: Mine, { seats, cabin }: Look, dt: number): void {
-    const { body } = this.rider, e = body.elements, course = Math.atan2(e[8]!, e[10]!), y = seats!.y - LAP, [mx, mz, turn] = seats!.at[mine.seat]!, eye = { x: mx - Math.sign(mx) * GAZE.aisle, z: mz - Math.cos(turn) * GAZE.back }, { time } = this.w;
+    const { body } = this.rider, e = body.elements, course = Math.atan2(e[8]!, e[10]!), [mx, mz, turn] = seats!.at[mine.seat]!, eye = { x: mx - Math.sign(mx) * GAZE.aisle, z: mz - Math.cos(turn) * GAZE.back }, { time } = this.w;
     const put = (f: Folk, x: number, z: number, ry: number): void => {
+      const y = hoch(seats!.y, f);
       P.set(x, y, z).applyMatrix4(body);
       Object.assign(f, { x: P.x, y: P.y, z: P.z, heading: course + ry });
       this.crowd.push(face(f, x, y, z));
     };
     // Man selbst spiegelt sich auch: ein Kind mit roter Mütze.
-    this.crowd.splice(0, Infinity, { ...eye, y, size: 0.92, coat: 0x2f6fa3, hat: 0xb5342f });
+    this.crowd.splice(0, Infinity, { ...eye, y: aufSitz(seats!.y, 0.92), size: 0.92, coat: 0x2f6fa3, hat: 0xb5342f });
     for (const s of this.seated.values()) if (s.unit === mine.unit && s.car === mine.car) {
       const [x, z, ry] = seats!.at[s.seat]!;
-      if (s.seat === mine.facing) put(s.figure, x, z, livelier(s.figure, [x, z, ry], eye, time));
-      else this.crowd.push(face(s.figure, x, y, z));
+      if (s.seat === mine.facing) put(s.figure, abgerückt(x), z, livelier(s.figure, [x, z, ry], eye, time));
+      else this.crowd.push(face(s.figure, abgerückt(x), hoch(seats!.y, s.figure), z));
     }
     for (const [key, c] of this.hosts) {
       const at = c.walk(dt, cabin!.doors, -Math.sign(mx) * LANE, eye);
@@ -529,7 +533,7 @@ export class Rolling {
         continue;
       }
       const [x, z] = c.seat, [fx, fz] = seats!.at[mine.facing] ?? [NaN, NaN];
-      if (at.ry === null) put(c.figure, x, z, x === fx && z === fz ? livelier(c.figure, c.seat, eye, time) : c.turn);
+      if (at.ry === null) put(c.figure, abgerückt(x), z, x === fx && z === fz ? livelier(c.figure, c.seat, eye, time) : c.turn);
       else put(c.figure, at.x, at.z, at.ry);
       this.riders.push(c.figure);
     }
@@ -600,7 +604,7 @@ export class Rolling {
       const { at, y } = look.seats!, [x, z, ry] = at[s.seat]!, going = this.parting.includes(s), sits = (seat: Seat): boolean => seat[0] === x && seat[1] === z;
       // Im eigenen Wagen wartet man, bis der Platz wirklich frei ist.
       const busy = !going && ([...this.hosts.values()].some((c) => c.sits && sits(c.seat)) || this.parting.some((q) => q.unit === u && q.car === car && q.seat === s.seat)), alpha = going || busy ? 0 : 1, e = body.elements, aside = (Math.sign(x) * Math.PI) / 2 - ry;
-      P.set(x, y - LAP, z).applyMatrix4(body);
+      P.set(x, hoch(y, s.figure), z).applyMatrix4(body);
       Object.assign(s.figure, { x: P.x, y: P.y, z: P.z, alpha: !folk ? 0 : slow ? s.figure.alpha + clamp(alpha - s.figure.alpha, -dt / BLEND, dt / BLEND) : alpha, heading: Math.atan2(e[8]!, e[10]!) + ry + clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -TURN, TURN) });
     }
   }

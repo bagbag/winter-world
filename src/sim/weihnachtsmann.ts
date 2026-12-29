@@ -1,3 +1,4 @@
+import { aufSitz } from './sitz.ts';
 import { clamp, lerp, smooth, TAU } from '../core/math.ts';
 import { TREE, houses } from '../world/layout.ts';
 import type { Answer } from '../contract.ts';
@@ -64,7 +65,7 @@ const MINDESTENS = 2;
 const WURF = { ab: 4.2, takt: 2.3, fliegt: 1.1, hält: 0.35, sack: 0.55 } as const;
 /** Am Schornstein: Wurf, und wann es darin verschwindet */
 const KAMIN = { wurf: 1.4, da: 2.4, weg: 2.95, dauer: 6.4, eng: 3.8 } as const;
-const SITZ = { y: 0.45, z: -0.42 } as const, KUFEN = { y: 0.1, z: -1.3 } as const, SACK = { y: 1.05, z: 0.4 } as const;
+const SITZ = { y: aufSitz(0.66, 1.05), z: -0.52 } as const, KUFEN = { y: 0.1, z: -1.3 } as const, SACK = { y: 1.05, z: 0.4 } as const;
 
 const ort = (l: Pick<Lage, 'x' | 'y' | 'z' | 'kurs'>, x: number, y: number, z: number): V3 => {
   const c = Math.cos(l.kurs), s = Math.sin(l.kurs);

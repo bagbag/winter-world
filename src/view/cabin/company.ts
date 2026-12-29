@@ -37,6 +37,8 @@ const abstand = (eye: { readonly x: number; readonly z: number }, a: XZ, b: XZ):
 };
 /** So nah kommt dem Betrachter niemand: Sonst füllte ein Kopf das halbe Bild. Gemessen von seinen Augen zur Mitte der Figur. */
 export const ARMLÄNGE = 0.58;
+/** So weit rückt, wer sitzt, von der Wand ab, damit auch eine breite Krempe Platz hat */
+export const abgerückt = (x: number): number => x - Math.sign(x) * 0.04;
 /** Schritttempo im Gang und Abstand zwischen zweien, die denselben Weg haben */
 const PACE = 0.95, GAP = 0.55, FADE = 0.45;
 export function commute(kind: number, key: string, seat: Seat, seated: boolean): Commuter {

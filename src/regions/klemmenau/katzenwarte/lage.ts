@@ -25,7 +25,7 @@ export const stufe = (i: number): readonly [winkel: number, höhe: number] => [2
 export const WARNTAFEL: Fuß = { x: 362.5, z: 8.5, ry: -Math.PI / 2 + 0.25 };
 export const SCHUTZRAUM: Fuß = { x: 352, z: 32, ry: 1.95 };
 /** Plätze auf den Bänken im Schutzraum: x, z, Blickrichtung */
-export const BÄNKE = [[-2.95, 0.9, Math.PI / 2], [-2.95, -0.3, Math.PI / 2], [-2.95, -1.5, Math.PI / 2], [2.95, 0.9, -Math.PI / 2], [2.95, -0.3, -Math.PI / 2], [-0.9, -2.5, 0], [0.4, -2.5, 0]] as const;
+export const BÄNKE = [[-3.13, 1.25, Math.PI / 2], [-3.13, 0.3, Math.PI / 2], [-3.13, -0.65, Math.PI / 2], [3.13, 1.25, -Math.PI / 2], [3.13, 0.3, -Math.PI / 2], [-0.9, -2.5, 0], [0.4, -2.5, 0]] as const;
 /** An der Kurbel der Winde */
 export const KURBEL = [1.95, -1.25] as const;
 export const GABENTISCH: Fuß = { x: 373.6, z: 33.4, ry: Math.PI / 2 };

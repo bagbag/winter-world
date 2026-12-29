@@ -1,11 +1,12 @@
 /** Haltungen und Gänge als Gelenkwerte. Reine Rechnung: gleiche Zeit, gleiche Haltung. */
 import { TAU, clamp, lerp, smooth } from '../../core/math.ts';
 import { VERNEIGT, atem, verneigung } from '../../sim/gesten.ts';
+import { SITZ } from '../../sim/sitz.ts';
 import type { Mood, Pose } from '../../sim/people.ts';
 import { HIP, J, JOINTS, REST, WAIST, type Joint } from './skeleton.ts';
 
 /** Heutige Haltungen und die neuen */
-export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'sofa' | 'sitzjubel' | 'frier';
+export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'sitzjubel' | 'frier';
 /** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
 export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
 const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
@@ -22,6 +23,8 @@ export type Ctx = {
   step: number; speed: number;
   /** Sekunden seit Beginn der Haltung */
   since: number;
+  /** Größe der Figur, Vorgabe 1 */
+  size?: number;
   /** Drehung je Sekunde, legt Läufer in die Kurve */
   spin: number;
 };
@@ -191,23 +194,34 @@ function stand(o: Out, c: Ctx, quirks: boolean): void {
   }
 }
 
-function sit(o: Out, c: Ctx, astride = false): void {
-  const t = c.time + c.seed * 50, dangle = c.gait === 'hüpft' && !astride;
-  set(o, astride ? { lift: -0.03, lean: 0.03, footLX: 0.2, footRX: -0.2, footLY: 0.12, footRY: 0.12, footLZ: 0.08, footRZ: 0.08, pitchL: -0.2, pitchR: -0.2 } : { lift: -0.12, hipZ: -0.02, lean: -0.04, footLX: 0.08, footRX: -0.08, footLZ: 0.215, footRZ: 0.215 });
-  if (dangle) {
-    o[J.footLY] = o[J.footRY] = 0.05;
-    o[J.footLZ]! += wave(t, 4) * 0.06;
-    o[J.footRZ]! -= wave(t, 4) * 0.06;
+/** So hoch über den Sohlen liegen die Schenkel auf, wenn die Füße stehen. Gemessen am Netz, siehe test/sitzen.test.ts. */
+const SCHENKEL = 0.205;
+/** So weit vor der Hüfte beginnen die Unterschenkel. */
+const WADE = 0.117;
+/** Bis hierher vor seinem Platz darf der Sitz reichen, bei jeder Größe. Dahinter hängen die Unterschenkel frei herab. */
+const KANTE = 0.2;
+/** Sitzt mit den Schenkeln genau `SITZ` über seinem Fußpunkt und so weit vorn, dass die Beine über die Kante baumeln. Lang genug bis zum Boden sind sie nur auf dem Sofa. */
+function sit(o: Out, c: Ctx): void {
+  const t = c.time + c.seed * 50;
+  set(o, { lift: -0.1, hipZ: -0.02, lean: -0.05, footLX: 0.08, footRX: -0.08, footLZ: 0.175, footRZ: 0.175, rise: SITZ - SCHENKEL, vor: KANTE / (c.size ?? 1) - WADE, saum: 1 });
+  if (c.gait === 'hüpft') {
+    o[J.footLY] = o[J.footRY] = 0.03;
+    o[J.footLZ]! += wave(t, 4) * 0.05;
+    o[J.footRZ]! -= wave(t, 4) * 0.05;
   }
-  hand(o, false, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
-  hand(o, true, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
-  set(o, { bend: 0.04 + GAITS[c.gait][6] * 0.6 + wave(t, 1.6) * 0.012, turn: wave(t, 0.33) * 0.4, nod: wave(t, 0.47) * 0.07, toes: 0.2 });
+  ruht(o, c, 0.5, 0.19);
 }
-
-/** Auf einem Polster, 0,23 über den Sohlen, den Rücken an der Lehne: Schenkel fast waagerecht, Füße am Boden. */
-function aufSofa(o: Out, c: Ctx): void {
-  sit(o, c);
-  set(o, { lift: -0.1, lean: -0.08, bend: 0.06 + wave(c.time + c.seed * 50, 1.6) * 0.01, footLZ: 0.175, footRZ: 0.175, saum: 1 });
+const SATTEL = 0.285;
+/** Rittlings, die Hände an der Stange. Sein Fußpunkt ist der Sattel. */
+function astride(o: Out, c: Ctx): void {
+  set(o, { lift: -0.03, lean: 0.03, footLX: 0.2, footRX: -0.2, footLY: 0.12, footRY: 0.12, footLZ: 0.08, footRZ: 0.08, pitchL: -0.2, pitchR: -0.2, rise: -SATTEL, saum: 1 });
+  ruht(o, c, 0.64, 0.27);
+}
+function ruht(o: Out, c: Ctx, y: number, z: number): void {
+  const t = c.time + c.seed * 50;
+  hand(o, false, 0.09, y, z);
+  hand(o, true, 0.09, y, z);
+  set(o, { bend: 0.04 + GAITS[c.gait][6] * 0.6 + wave(t, 1.6) * 0.012, turn: wave(t, 0.33) * 0.4, nod: wave(t, 0.47) * 0.07, toes: 0.2 });
 }
 
 /** Handsachen: wo die Hände dann sind. `true`, wenn beide belegt sind. */
@@ -474,7 +488,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       break;
     case 'sitz': sit(o, c); break;
     case 'reit':
-      sit(o, c, true);
+      astride(o, c);
       o[J.bend] = 0.05 + wave(t, 3.1) * 0.04;
       set(o, { smile: 1 });
       break;
@@ -500,8 +514,8 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Löffel zum Teller, zum Mund, kauen; die Linke hält den Teller.
       sit(o, c);
       const u = (t / 3.4) % 1, k = bump(u, 0.12, 0.62, 0.45);
-      hand(o, true, lerp(0.07, 0.03, k), lerp(0.55, 0.83, k), lerp(0.29, 0.23, k), 1, 0.15 + k * 0.25);
-      hand(o, false, 0.12, 0.53, 0.27, 1, 0.15);
+      hand(o, true, lerp(0.07, 0.03, k), lerp(0.47, 0.83, k), lerp(0.29, 0.23, k), 1, 0.15 + k * 0.25);
+      hand(o, false, 0.12, 0.45, 0.27, 1, 0.15);
       set(o, { nod: 0.24 - k * 0.12, turn: wave(t, 0.3) * 0.1, open: u > 0.28 && u < 0.44 ? 0.4 : u > 0.62 ? 0.13 + 0.06 * wave(t, 9) : 0 });
       break;
     }
@@ -509,8 +523,8 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       // Beide Hände vor der Brust auf Tischhöhe, abwechselnd; ab und zu ein Blick auf das Ergebnis.
       sit(o, c);
       const q = wave(t, 8.5), look = smooth(0.55, 0.8, wave(t, 0.7));
-      hand(o, false, 0.1, 0.58 + Math.max(0, q) * 0.035, 0.28, 1, 0.2);
-      hand(o, true, 0.1, 0.58 + Math.max(0, -q) * 0.035, 0.28, 1, 0.2);
+      hand(o, false, 0.1, 0.5 + Math.max(0, q) * 0.035, 0.28, 1, 0.2);
+      hand(o, true, 0.1, 0.5 + Math.max(0, -q) * 0.035, 0.28, 1, 0.2);
       set(o, { nod: lerp(0.26, 0.05, look), turn: wave(t, 0.8) * 0.12, bend: 0.1 });
       break;
     }
@@ -740,9 +754,8 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.22 + q * 0.05, 1.08, 0.04, 1, 0.5);
       break;
     }
-    case 'sofa': aufSofa(o, c); break;
     case 'sitzjubel': {
-      aufSofa(o, c);
+      sit(o, c);
       const q = Math.abs(wave(t, 6.4));
       set(o, { open: 0.9, smile: 1, brow: 0.018, nod: -0.2, turn: 0 });
       hand(o, false, 0.24 + q * 0.05, 0.9 + q * 0.06, 0.08, 1, 0.5);

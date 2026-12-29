@@ -58,6 +58,8 @@ const laneZ = (i: number): number => (stalls[i]!.z < 5 ? 0.6 : 9.4);
 export const queueAt = (i: number, k: number): XZ => [stalls[i]!.x + 0.6 - k * 0.64, stalls[i]!.z + dir(i) * 1.58];
 /** Schlange zur Becherrückgabe, Platz k: der Erste rechts an der Glühweintheke, die anderen dahinter nach Osten. */
 const cupsAt = (k: number): XZ => (k ? [stalls[G]!.x + 1.32 + (k - 1) * 0.55, 0] : [stalls[G]!.x + 1.32, stalls[G]!.z + 1.5]);
+/** So hoch über der Mitte seines Rückens liegt der Sattel. */
+const SATTEL = 0.005;
 /** Wo Pferd i gerade ist; y ist die Mitte des Rückens. */
 export function horseAt(i: number, ang: number): { x: number; y: number; z: number; heading: number } {
   const a = ang + (i / HORSES) * TAU;
@@ -215,7 +217,7 @@ export class Market {
       const h = horseAt(i, c.ang);
       p.x = h.x;
       p.z = h.z;
-      p.lift = h.y + 0.02;
+      p.lift = h.y + SATTEL;
       p.heading = p.goal = h.heading;
       p.pose = 'reit';
     });

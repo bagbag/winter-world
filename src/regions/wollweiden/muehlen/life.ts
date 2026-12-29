@@ -53,7 +53,7 @@ export const life: Life = {
       stay: [900, 900], appeal: () => 0, roofed: true, notes: ['steigt die Leiter hinauf'], script: feierabend,
     },
     {
-      id: 'wollweiden/muehlen:stegbank', kind: 'sitzen', node: 'stegbank', room: [0.1, 0.9].map((x) => ({ at: steg(x, 12.92), face: steg(x, 20), via: [steg(1.7, 13.6), steg(x, 13.6)], lift: 0.22 })),
+      id: 'wollweiden/muehlen:stegbank', kind: 'sitzen', node: 'stegbank', room: [0.1, 0.9].map((x) => ({ at: steg(x, 12.92), face: steg(x, 20), via: [steg(1.7, 13.6), steg(x, 13.6)], sitz: 0.53 })),
       stay: [30, 80], hours: [10, 17], notes: ['schaut aufs Meer. Das Boot kommt schon', 'sitzt auf dem Steg und wartet ausdrücklich nicht'],
     },
     {

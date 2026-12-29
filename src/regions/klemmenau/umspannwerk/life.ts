@@ -108,7 +108,7 @@ function* rundgang(p: Person, a: Acting, start: Stand | null): Script {
 }
 
 /* ---------------------------------------------------------- Siedlung */
-const bank = (i: number, text: number): Stand[] => [-0.45, 0.45].map((u) => platzAn(BÄNKE[i]!, [u, 0.05], [u, text], [[u, 0.95]], 0.27));
+const bank = (i: number, text: number): Stand[] => [-0.45, 0.45].map((u) => platzAn(BÄNKE[i]!, [u, 0.05], [u, text], [[u, 0.95]], 0.57));
 const LATERNEN: readonly Stand[] = [267.4, 278.2].map((x) => ({ at: [x + 0.35, 21.75], face: [x, 22.6] }));
 /** Wischen sieht aus wie Winken. Deshalb wird jede Leuchte gegrüßt. */
 function* putzen(p: Person, a: Acting, s: Stand | null): Script {
@@ -143,7 +143,7 @@ const KINDER: Stand[] = [0, Math.PI].map((w) => ({ at: aufDemKreis(w), face: [ST
 
 const h24 = RINGELHAEUSER.find((h) => h.nr === 24)!, vor24 = punkt(h24, -1.35, 3);
 /** Wartebank unter der Bahn der Spule, um 0,5 nach links gedreht; Sitz 0,76 über dem Boden */
-const B = -0.5, wartebank = [-0.4, 0.4].map((u) => platzAn(SPULENHAUS, [-2.6 + u * Math.cos(B), 4.55 - u * Math.sin(B)], [-2.6 + 5 * Math.sin(B), 4.5 + 5 * Math.cos(B)], [[-2.95 + u, 5.7]], 0.46));
+const B = -0.5, wartebank = [-0.4, 0.4].map((u) => platzAn(SPULENHAUS, [-2.6 + u * Math.cos(B), 4.55 - u * Math.sin(B)], [-2.6 + 5 * Math.sin(B), 4.5 + 5 * Math.cos(B)], [[-2.95 + u, 5.7]], 0.76));
 
 const sitzen = verweilen('sitz', FERN), schauen = verweilen('schau', FERN);
 const FRÜH = 'Fritzi Kurz, Frühschicht', SPÄT = 'Sigi Lang, Spätschicht';

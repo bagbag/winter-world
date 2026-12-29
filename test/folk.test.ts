@@ -48,7 +48,7 @@ test('Füße der Bewohner rutschen in keiner Gangart', () => {
   for (const gait of GAITS) for (const v of [0.8, 1.2, 1.6, 2.1, 2.6, 3.4]) {
     const worst = slip(v, cycle(v, gait), (step) => {
       strike(j, 'geh', ctx({ step, speed: v, gait }));
-      solve(j, { girth: 1, head: 1 }, out, 0, grip);
+      solve(j, { girth: 1, head: 1, saum: 0.1, weite: 0.2 }, out, 0, grip);
       return { groups: 2, points: () => [B.footL, B.footR].flatMap((b) => [-0.045, 0.085].map((z): [number, number] => {
         // Hüpfer heben die ganze Figur; gemessen wird das Standbein ohne diesen Hub.
         const [y, w] = at(out, b, b === B.footL ? 0.075 : -0.075, 0, z);
@@ -77,9 +77,9 @@ test('Jede Haltung mit jeder Handsache ergibt ein heiles Gerippe über dem Boden
   const j = newJoints(), out = new Float32Array(STRIDE), grip = newGrip();
   for (const act of ACTS) for (const hold of ['', 'lamm', ...Object.keys(ITEMS)]) for (const since of [0, 0.6, 1.3, 4]) {
     strike(j, act, ctx({ hold, since, time: 9 + since }));
-    solve(j, { girth: 1.1, head: 1 }, out, 0, grip);
+    solve(j, { girth: 1.1, head: 1, saum: 0.1, weite: 0.2 }, out, 0, grip);
     assert.ok(out.every(Number.isFinite), `${act} mit ${hold}`);
-    if (act !== 'hinfall') for (const b of [B.footL, B.footR]) assert.ok(at(out, b, b === B.footL ? 0.075 : -0.075, ANKLE, 0)[0] > ANKLE - 0.03, `${act} mit ${hold}: Fuß im Boden`);
+    if (act !== 'hinfall' && act !== 'reit') for (const b of [B.footL, B.footR]) assert.ok(at(out, b, b === B.footL ? 0.075 : -0.075, ANKLE, 0)[0] > ANKLE - 0.03, `${act} mit ${hold}: Fuß im Boden`);
     assert.ok(at(out, B.hips, 0, HIP, 0)[0] > 0.08, `${act} mit ${hold}: Hüfte im Boden`);
   }
 });

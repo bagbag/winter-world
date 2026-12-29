@@ -1,6 +1,6 @@
 import type { XZ } from '../../core/path.ts';
 import type { People, Person, Pose } from '../../sim/people.ts';
-import { HOUR, type Acting, type Script, type Stand } from '../../sim/visit.ts';
+import { HOUR, hub, type Acting, type Script, type Stand } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
 import { gleite, setze, type Lage } from '../gleiten.ts';
@@ -77,7 +77,7 @@ export const fahrgast = (platz: Platz, strecken: readonly Strecke[], warten: rea
       const wege = i ? [] : [...zugang, [steg.x, steg.z] as XZ], gang = wege.reduce((n, q, k) => { const v = k ? wege[k - 1]! : [p.x, p.z]; return n + Math.hypot(q[0] - v[0]!, q[1] - v[1]!); }, 0) / HOUR;
       while (w.hour < ab - EINSTIEG - gang) {
         if (!i && a.over(p)) return;
-        yield* a.stay(p, 0.4, p.note, !i && eigen?.lift ? 'sitz' : 'steh', !i && eigen ? eigen.face : blick);
+        yield* a.stay(p, 0.4, p.note, !i && eigen?.sitz ? 'sitz' : 'steh', !i && eigen ? eigen.face : blick);
       }
       p.lift = 0;
       for (const q of wege) yield* a.line(p, q);
@@ -94,8 +94,8 @@ export const fahrgast = (platz: Platz, strecken: readonly Strecke[], warten: rea
     yield* aussteigen(P, p, s.nach, platz);
   }
   if (eigen) for (const q of [...[...zugang].reverse(), eigen.at]) yield* a.line(p, q);
-  if (eigen?.lift) p.lift = eigen.lift;
-  for (const seit = w.time; !a.over(p); ) yield* a.stay(p, 1, ERZAEHLT[Math.floor((w.time - seit) / 25) % ERZAEHLT.length]!, eigen?.lift ? 'sitz' : 'steh', eigen?.face);
+  p.lift = hub(eigen);
+  for (const seit = w.time; !a.over(p); ) yield* a.stay(p, 1, ERZAEHLT[Math.floor((w.time - seit) / 25) % ERZAEHLT.length]!, eigen?.sitz ? 'sitz' : 'steh', eigen?.face);
 };
 
 type Tun = { readonly pose: Pose; readonly sagt: readonly [string, ...string[]] };

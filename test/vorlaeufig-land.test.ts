@@ -7,6 +7,7 @@ import { KABINENSITZ, KABINENZ, RAD, kabine } from '../src/regions/vorlaeufig/la
 import { plan } from '../src/regions/vorlaeufig/plan.ts';
 import { addLife } from '../src/sim/lives.ts';
 import type { Person } from '../src/sim/people.ts';
+import { SITZ } from '../src/sim/sitz.ts';
 import { World } from '../src/sim/world.ts';
 import { addRegion } from '../src/world/compose.ts';
 import { decks, doorNode, heightAt, houses, poi, walk } from '../src/world/layout.ts';
@@ -46,7 +47,7 @@ test('Im Klebebandrad fährt jeder in einem eigenen Becher und steht danach wied
     w.step(1 / 30);
     const fahrer = w.people.list.filter(oben), becher = fahrer.map((p) => Array.from({ length: RAD.kabinen }, (_, k) => k).find((k) => {
       const c = kabine(w.time, k);
-      return Math.hypot(c.x - p.x, c.y - KABINENSITZ - p.lift) < 0.15;
+      return Math.hypot(c.x - p.x, c.y - KABINENSITZ - SITZ - p.lift) < 0.15;
     }));
     assert.ok(becher.every((k) => k !== undefined && k % 2 === 0), 'sitzt neben dem Becher oder bei einem Kind');
     assert.equal(new Set(becher).size, becher.length, 'zwei in einem Becher');

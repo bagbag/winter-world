@@ -56,7 +56,7 @@ function* starten(p: Person, a: Acting): Script {
 }
 const bank = (u: number): Stand => {
   const x = 3.1 + u * Math.cos(0.15), z = -3.1 - u * Math.sin(0.15);
-  return platz(R, [x, z + 0.04], [x + 0.6, 2], { via: [...HERUM, [2.6, 1.2], [x, -2.2]], lift: 0.17 });
+  return platz(R, [x, z + 0.04], [x + 0.6, 2], { via: [...HERUM, [2.6, 1.2], [x, -2.2]], sitz: 0.47 });
 };
 
 /* ----------------------------------------------------------- Schulhof */
@@ -112,7 +112,7 @@ function* huepfen(p: Person, a: Acting): Script {
 }
 
 /* -------------------------------------------------------- Bibliothek */
-const PULT = platz(B, [3.56, 1.05], [2, 3.4], { via: [[1.9, 1.35], [2.5, 0.95]], lift: 0.26 });
+const PULT = platz(B, [3.56, 1.05], [2, 3.4], { via: [[1.9, 1.35], [2.5, 0.95]], sitz: 0.56 });
 const pult = function* (p: Person, a: Acting, stand: Stand | null): Script {
   const w = a.world;
   for (let i = 0; !a.over(p); i++) {
@@ -178,14 +178,14 @@ export const life: Life = {
     { id: `${auf}:hüpfen`, kind: 'spielen', node: 'schulhof', room: [platz(S, [0.6, FELD0], [0.6, 14])], notes: ['hüpft'], script: huepfen, ...ARBEIT },
     { id: `${auf}:pult`, kind: 'helfen', node: 'lesesaal', room: [PULT], roofed: true, notes: ['ordnet Bücher'], script: pult, ...ARBEIT },
     {
-      id: `${auf}:kissen`, kind: 'spielen', node: 'lesesaal', room: ([[-4.95, 2.45], [-4.3, 2.9], [-3.5, 2.8], [-3, 2.2]] as const).map(([x, z]) => platz(B, [x, z], [-4.15, 1.2], { via: [[-2.5, 2.2]], lift: 0 })), pose: 'sitz', roofed: true,
+      id: `${auf}:kissen`, kind: 'spielen', node: 'lesesaal', room: ([[-4.95, 2.45], [-4.3, 2.9], [-3.5, 2.8], [-3, 2.2]] as const).map(([x, z]) => platz(B, [x, z], [-4.15, 1.2], { via: [[-2.5, 2.2]], sitz: 0.26 })), pose: 'sitz', roofed: true,
       notes: ['hört zu. Gleich kommt eine Fußnote', 'kennt das Ende schon und sagt nichts', 'hört zu und sieht ins Feuer'], ...ARBEIT,
     },
     {
-      id: `${auf}:lesetisch`, kind: 'sitzen', node: 'lesesaal', room: [-0.6, 0.55, 1.7].map((x) => platz(B, [x, 0.4], [x, -0.6], { via: [[x, 1.35]], lift: 0.125 })), roofed: true, hours: [8, 19.5], stay: [50, 110], appeal: GROSSE,
+      id: `${auf}:lesetisch`, kind: 'sitzen', node: 'lesesaal', room: ([[-0.6, 0.35, -0.6], [0.55, 0.35, 0.55], [1.7, 0.45, 1.35]] as const).map(([x, z, hin]) => platz(B, [x, z], [hin, -0.6], { via: [[x, 1.35]], sitz: 0.425 })), roofed: true, hours: [8, 19.5], stay: [50, 110], appeal: GROSSE,
       notes: ['liest'], script: lesen(['liest leise', 'blättert zurück. Wer war das noch gleich']),
     },
-    { id: `${auf}:sessel`, kind: 'sitzen', node: 'lesesaal', room: [platz(B, [-2.05, -1.35], [-2.5, -2.2], { via: [[-2.85, -0.75]], lift: 0.15 })], roofed: true, notes: ['liest'], script: lesen(['liest das Nachwort zuerst', 'sieht ins Feuer. Es hat keine Seitenzahlen']), ...ARBEIT },
+    { id: `${auf}:sessel`, kind: 'sitzen', node: 'lesesaal', room: [platz(B, [-2.11, -1.46], [-2.5, -2.2], { via: [[-2.85, -0.75]], sitz: 0.45 })], roofed: true, notes: ['liest'], script: lesen(['liest das Nachwort zuerst', 'sieht ins Feuer. Es hat keine Seitenzahlen']), ...ARBEIT },
     { id: `${auf}:starten`, kind: 'helfen', node: 'fliegerrampe', room: [HEBEL], bring: 'brief', notes: ['lässt Flieger steigen'], script: starten, ...ARBEIT },
     { id: `${auf}:zusehen`, kind: 'schauen', node: 'fliegerrampe', room: [0.6, 1.9, 3.2].map((x) => platz(R, [x, 4], [8.1, 2.6])), hours: [16.4, 18.5], stay: [35, 70], notes: ['wettet auf das falsche Dach und gewinnt', 'sieht einem Flieger nach'] },
     { id: `${auf}:gutes-papier`, kind: 'helfen', node: 'fliegerrampe', room: [platz(R, [-2.2, 4], [-2.4, 2.4])], stay: [12, 18], notes: ['prüft das Papier. Es ist gutes. Er sagt nichts'], appeal: () => 0 },

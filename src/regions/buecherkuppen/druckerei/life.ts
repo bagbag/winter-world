@@ -96,7 +96,7 @@ function* ausrufen(p: Person, a: Acting, stand: Stand | null): Script {
   p.hold = '';
 }
 
-const STUHL = platz(S, [-6.26, -0.5], [-6.26, 4], { via: [[-6.7, 2.05], [-7.83, 1.45], [-7.83, -0.4]], lift: 0.25 });
+const STUHL = platz(S, [-6.26, -0.5], [-6.26, 4], { via: [[-6.7, 2.05], [-7.83, 1.45], [-7.83, -0.4]], sitz: 0.53 });
 export const life: Life = {
   people: [
     {
@@ -145,7 +145,7 @@ export const life: Life = {
         yield* bleib(p, a, 5, 'liest Fußnotes Korrektur. Die schönste wird gedruckt', 'steh', stand!.face);
       },
     },
-    { id: 'buecherkuppen/druckerei:interview', kind: 'helfen', node: 'presse', room: [platz(S, [7.35, 2.42], [8.2, 3], { via: [[6.9, 4.3], [7.35, 3.2]], lift: 0.18 })], notes: ['führt Interviews'], script: interview('buecherkuppen/druckerei:befragt'), ...ARBEIT },
-    { id: 'buecherkuppen/druckerei:befragt', kind: 'sitzen', node: 'presse', room: [platz(S, [8.55, 2.42], [7.7, 3], { via: [[7.9, 4.3], [8.5, 3.2]], lift: 0.18 })], hours: [10.5, 13.5], stay: [30, 45], notes: ['erzählt Agathe etwas. Es klingt gut', 'möchte anonym bleiben. Alle grüßen'] },
+    { id: 'buecherkuppen/druckerei:interview', kind: 'helfen', node: 'presse', room: [platz(S, [7.35, 2.42], [8.2, 3], { via: [[6.9, 4.3], [7.35, 3.2]], sitz: 0.48 })], notes: ['führt Interviews'], script: interview('buecherkuppen/druckerei:befragt'), ...ARBEIT },
+    { id: 'buecherkuppen/druckerei:befragt', kind: 'sitzen', node: 'presse', room: [platz(S, [8.55, 2.42], [7.7, 3], { via: [[7.9, 4.3], [8.5, 3.2]], sitz: 0.48 })], hours: [10.5, 13.5], stay: [30, 45], notes: ['erzählt Agathe etwas. Es klingt gut', 'möchte anonym bleiben. Alle grüßen'] },
   ],
 };

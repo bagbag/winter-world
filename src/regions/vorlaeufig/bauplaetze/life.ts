@@ -1,6 +1,6 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Offer, Script } from '../../../sim/visit.ts';
+import { hub, type Acting, type Offer, type Script } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { TISCHZEIT, WORK, bautag } from '../kalender.ts';
@@ -119,8 +119,7 @@ const wohnen = (i: number, node: XZ) => function* (p: Person, a: Acting): Script
   p.lift = FY + 0.04;
   yield* a.line(p, auf(l, ...s.davor));
   yield* a.line(p, auf(l, ...s.at), 0.7);
-  // Sitzkissen 0,78 über der Platte
-  p.lift = 0.48;
+  p.lift = hub({ sitz: 0.78 });
   p.pose = 'sitz';
   for (const note of ['lobt die Aussicht. Es fehlt noch eine Wand', 'wohnt zur Probe', 'findet das Wohnzimmer luftig', 'überlegt, ob die Wand sein muss']) if (!a.over(p)) yield* a.stay(p, 30, note, 'sitz', auf(l, ...s.face));
   while (!a.over(p)) yield* a.stay(p, 5, 'hat fast vergessen, dass es kalt ist', 'sitz', auf(l, ...s.face));
@@ -189,10 +188,10 @@ export const life: Life = {
     { id: 'vorlaeufig/bauplaetze:schachtelbauten', kind: 'spielen', node: 'hof', room: [{ at: wagen(-0.4, 4.6), face: wagen(-1.4, 5.2) }], stay: [60, 120], hours: [7, 17], pose: 'arbeit', notes: ['baut ein Haus aus Schnee. Es ist schneller fertig'], appeal: (_, w) => (heute(w).phase === 0 ? 1 : 0.02) },
     { id: 'vorlaeufig/bauplaetze:zeichentisch', kind: 'helfen', node: 'tisch', room: 1, stay: DIENST, notes: ['vergleicht'], appeal: () => 0, script: tisch },
     { id: 'vorlaeufig/bauplaetze:leimtopf', kind: 'helfen', node: 'leim', room: 1, stay: DIENST, hours: [6, WORK.to], notes: ['rührt den Leim'], appeal: () => 0, script: leimen },
-    { id: 'vorlaeufig/bauplaetze:haltebank', kind: 'sitzen', node: 'bank', room: [265.2, 266.4, 267.6].map((x) => ({ at: [x, 154.2], face: [x, 149], via: [[x, 153.3]], lift: 0.2 })), stay: [25, 60], notes: ['wartet auf den Zug', 'wartet auf die Zeiger', 'sitzt auf einem Radiergummi. Bisher ist alles noch da'], appeal: gast },
+    { id: 'vorlaeufig/bauplaetze:haltebank', kind: 'sitzen', node: 'bank', room: [265.2, 266.4, 267.6].map((x) => ({ at: [x, 154.33], face: [x, 149], via: [[x, 153.3]], sitz: 0.44 })), stay: [25, 60], notes: ['wartet auf den Zug', 'wartet auf die Zeiger', 'sitzt auf einem Radiergummi. Bisher ist alles noch da'], appeal: gast },
     { id: 'vorlaeufig/bauplaetze:zirkel', kind: 'schauen', node: 'zirkel', room: [[300.1, 117.8], [300.8, 118.6], [301.5, 119.4]].map(([x, z]) => ({ at: [x!, z!], face: [314, 108] })), stay: [30, 80], hours: [7, 21.5], notes: ['findet ihn fast rund', 'wartet, bis der Kreis fertig ist'] },
-    { id: 'vorlaeufig/bauplaetze:bauwagenbank', kind: 'sitzen', node: 'hof', room: [-2.1, -1.2].map((x) => ({ at: wagen(x, 2.5), face: wagen(x, 9), via: [wagen(x + 0.4, 3.4)], lift: 0.2 })), hold: 'becher', stay: [30, 70], hours: [6, 21], appeal: gast, notes: ['trinkt Kaffee, der schon einmal Kaffee war', 'hat Feierabend, genau nach Plan', 'sitzt auf einem Eisstiel und sagt nichts dazu'] },
-    { id: 'vorlaeufig/bauplaetze:gezeichnete-bank', kind: 'sitzen', node: 'nord-west', room: [{ at: [274.6, 163.75], face: [274.4, 172], via: [[274.6, 165.4]], lift: -0.15 }], stay: [20, 45], hours: [9, 19], appeal: (p, w) => 0.4 * gast(p, w), notes: ['sitzt auf der gezeichneten Bank. Also auf dem Boden'] },
+    { id: 'vorlaeufig/bauplaetze:bauwagenbank', kind: 'sitzen', node: 'hof', room: [-2.1, -1.2].map((x) => ({ at: wagen(x, 2.57), face: wagen(x, 9), via: [wagen(x + 0.4, 3.4)], sitz: 0.5 })), hold: 'becher', stay: [30, 70], hours: [6, 21], appeal: gast, notes: ['trinkt Kaffee, der schon einmal Kaffee war', 'hat Feierabend, genau nach Plan', 'sitzt auf einem Eisstiel und sagt nichts dazu'] },
+    { id: 'vorlaeufig/bauplaetze:gezeichnete-bank', kind: 'sitzen', node: 'nord-west', room: [{ at: [274.6, 163.75], face: [274.4, 172], via: [[274.6, 165.4]], sitz: 0.15 }], stay: [20, 45], hours: [9, 19], appeal: (p, w) => 0.4 * gast(p, w), notes: ['sitzt auf der gezeichneten Bank. Also auf dem Boden'] },
     { id: 'vorlaeufig/bauplaetze:stuhl', kind: 'schauen', node: 'stuhl', room: [-0.7, 0.7].map((q) => ({ at: [339.6, ACHSE + q], face: [346, ACHSE - 0.4] })), stay: [12, 24], hours: [8, 20], appeal: () => 0.7, notes: ['fragt sich, wer so groß ist', 'setzt sich nicht. Das macht hier niemand', 'nickt dem Stuhl zu'] },
     { id: 'vorlaeufig/bauplaetze:drahtrand', kind: 'schauen', node: 'draht', room: [-1.2, 1.3].map((q) => ({ at: [358.4, 170 + q], face: [366, 170 + q] })), stay: [14, 30], hours: [8, 18], appeal: () => 0.5, notes: ['schaut durch den Berg hindurch', 'sieht den Berg schon vor sich'] },
     { id: 'vorlaeufig/bauplaetze:leim-schauen', kind: 'schauen', node: 'leim', room: [{ at: [241.6, 197.4], face: [LEIM.x, LEIM.z] }], stay: [12, 22], hours: [8, 19], appeal: () => 0.7, notes: ['hält Abstand. Die Socken dort sind eine Warnung'] },

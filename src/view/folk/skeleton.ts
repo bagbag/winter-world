@@ -21,17 +21,19 @@ export const J = {
   handLX: 12, handLY: 13, handLZ: 14, handRX: 15, handRY: 16, handRZ: 17, elbowL: 18, elbowR: 19,
   footLX: 20, footLY: 21, footLZ: 22, pitchL: 23, footRX: 24, footRY: 25, footRZ: 26, pitchR: 27, toes: 28,
   eyes: 29, brow: 30, frown: 31, smile: 32, open: 33, fall: 34, rise: 35, item: 36, swing: 37, sway: 38,
-  /** 1: Der Saum liegt kurz um die Hüfte auf dem Polster und gibt die Schenkel frei. */
+  /** 1: Er sitzt. Der Mantel liegt hinten auf dem Sitz und vorn auf den Schenkeln. */
   saum: 39,
+  /** Rückt die ganze Figur nach vorn. */
+  vor: 40,
 } as const;
-export const JOINTS = 40;
+export const JOINTS = 41;
 export type Joint = keyof typeof J;
 
 export const REST = new Float32Array(JOINTS);
 Object.entries({ handLX: 0.245, handLY: 0.415, handLZ: 0.03, handRX: -0.245, handRY: 0.415, handRZ: 0.03, footLX: 0.085, footRX: -0.085, eyes: 1, smile: 0.5, toes: 0.12 } satisfies Partial<Record<Joint, number>>).forEach(([k, v]) => (REST[J[k as Joint]] = v));
 
 /** Körperbau, soweit er Gelenke verschiebt */
-export type Build = { readonly girth: number; readonly head: number };
+export type Build = { readonly girth: number; readonly head: number; /** So weit reicht der Mantel unter die Hüfte, und so weit steht er dort ab */ readonly saum: number; readonly weite: number };
 
 export const NECK = 0.835, HIP = 0.42, WAIST = 0.52, SHOULDER = 0.75, SHOULDER_X = 0.175, LEG = 0.18, UPPER = 0.175, FORE = 0.19, ANKLE = 0.06;
 /** Augen, Brauen und Mund in Ruhelage */
@@ -210,7 +212,7 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     knee[i * 2 + 1] = e[2]! - s[2]!;
   }
   // Der Saum hängt beim Gehen fast ruhig, liegt im Sitzen auf und wird nur so weit, wie das vordere Knie es verlangt.
-  const kurz = g(J.saum), slope = lerp(mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, 0.38, kurz), cs = Math.cos(slope), sn = Math.sin(slope);
+  const slope = mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, cs = Math.cos(slope), sn = Math.sin(slope);
   // Wer sich tief bückt, dem steht der Saum hinten hoch.
   turn(L, Math.max(0, g(J.lean) - 0.6) * 1.25 - slope, 0, 0);
   move(p, Rh, 0, 0, 0, ph);
@@ -222,20 +224,29 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     reach = Math.max(reach, out);
     need = Math.max(need, out / (lerp(0.095, 0.148, clamp(down / 0.2)) * Math.min(1, build.girth)));
   }
-  const free = 1 - smooth(0.6, 0.95, mean), wide = lerp(Math.max(1, lerp(Math.min(1.5, reach / 0.165), Math.min(2.1, need), free)), 0.9, kurz);
+  const free = 1 - smooth(0.6, 0.95, mean), wide = Math.max(1, lerp(Math.min(1.5, reach / 0.165), Math.min(2.1, need), free));
   const x2 = Math.max(1 + Math.min(0.5, (wide - 1) * 0.6) * free, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
   turn(Rf, 0, g(J.hipYaw) * 0.5, g(J.hipRoll) * 0.5);
+  const sitzt = g(J.saum);
+  for (let k = 0; k < 9; k += 3) { T[k] = T[k]! * Math.min(1.5, x2); T[k + 2] = T[k + 2]! * wide; }
+  if (sitzt) {
+    // Langer Stoff legt sich in Falten, statt in den Sitz zu stechen: hinten bis auf die Fläche, vorn hinauf auf die Schenkel und mit ihnen zum Knie.
+    const { saum, weite } = build;
+    L.fill(0);
+    L[0] = Math.min(1, 0.21 / weite); L[4] = Math.min(0.8, 0.045 / saum); L[5] = Math.min(0.3, 0.054 / (weite * 0.8)); L[7] = -Math.min(0.35, 0.08 / saum); L[8] = Math.min(0.9, 0.18 / weite);
+    for (let k = 0; k < 9; k++) T[k] = lerp(T[k]!, L[k]!, sitzt);
+  }
   mul(R1, Rf, T);
-  put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1 - 0.3 * kurz, wide);
+  put(out, o(B.skirt), R1, p, 0, HIP, 0);
 
-  if (fall || g(J.rise)) tip(out, at, fall, g(J.rise));
+  if (fall || g(J.rise) || g(J.vor)) tip(out, at, fall, g(J.rise), g(J.vor));
   grip.yaw = g(J.hipYaw) + g(J.twist);
   grip.chest.set(out.subarray(o(B.chest), o(B.chest) + 12));
   grip.head.set(out.subarray(o(B.head), o(B.head) + 12));
-  if (fall || g(J.rise)) for (const q of [grip.l, grip.r]) {
+  if (fall || g(J.rise) || g(J.vor)) for (const q of [grip.l, grip.r]) {
     const c = Math.cos(fall), d = Math.sin(fall), y = q[1]!, z = q[2]!;
     q[1] = c * y - d * z + g(J.rise);
-    q[2] = d * y + c * z;
+    q[2] = d * y + c * z + g(J.vor);
   }
 }
 /** Dreht den Stoff über der Schulter mit dem Arm, aber nicht um ihn herum. Der vordere (1) geht nur nach vorn mit, der hintere (-1) nur nach hinten, sonst zöge ein Arm ihn durch den Leib. */
@@ -255,14 +266,14 @@ function drape(at: number, out: Float32Array, x: number, front: 1 | -1): void {
   mul(T, Rc, L);
   put(out, at, T, s, x, SHOULDER, 0);
 }
-/** Ganze Figur um die Füße kippen (Sturz) oder heben (Hüpfer) */
-function tip(out: Float32Array, at: number, a: number, rise: number): void {
+/** Ganze Figur um die Füße kippen (Sturz) heben (Hüpfer) oder vorrücken (Sitz) */
+function tip(out: Float32Array, at: number, a: number, rise: number, vor: number): void {
   const c = Math.cos(a), d = Math.sin(a);
   for (let i = at; i < at + STRIDE; i += 12)
     for (let k = 0; k < 4; k++) {
       const y = out[i + 4 + k]!, z = out[i + 8 + k]!;
       out[i + 4 + k] = c * y - d * z + (k === 3 ? rise : 0);
-      out[i + 8 + k] = d * y + c * z;
+      out[i + 8 + k] = d * y + c * z + (k === 3 ? vor : 0);
     }
 }
 function flip(r: M): void {

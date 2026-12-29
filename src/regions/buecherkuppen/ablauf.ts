@@ -7,8 +7,8 @@ import { punkt, type Stand } from './ort.ts';
 /* Bausteine für die Tagesläufe der Region. Ohne three: Die Simulation lädt sie. */
 
 /** Platz im System eines Bauwerks. `lift` zählt ab dem begehbaren Boden, beim Sitzen ist es die Sitzhöhe weniger 0,3. */
-export const platz = (s: Stand, at: XZ, face: XZ, o: { readonly via?: readonly XZ[]; readonly lift?: number } = {}): Platz =>
-  ({ at: punkt(s, ...at), face: punkt(s, ...face), ...(o.via && { via: o.via.map((v) => punkt(s, ...v)) }), ...(o.lift !== undefined && { lift: o.lift }) });
+export const platz = (s: Stand, at: XZ, face: XZ, o: { readonly via?: readonly XZ[]; readonly lift?: number; readonly sitz?: number } = {}): Platz =>
+  ({ at: punkt(s, ...at), face: punkt(s, ...face), ...(o.via && { via: o.via.map((v) => punkt(s, ...v)) }), ...(o.lift !== undefined && { lift: o.lift }), ...(o.sitz !== undefined && { sitz: o.sitz }) });
 /** Arbeitsplatz: Es kommt nur, wer ihn im Tagesplan hat, und bleibt bis zum nächsten Schritt. */
 export const ARBEIT = { appeal: () => 0, stay: [900, 900] } as const satisfies Partial<Offer>;
 /** Nur für Große */

@@ -16,7 +16,7 @@ const DIENST = [900, 900] as const, niemand = (): number => 0;
 /** Platz auf einer der beiden vorderen Bänke, `a` ist sein Winkel zur Tür. Hin geht es durch die Lücke im Rand und innen an der Bank entlang. */
 const warm = (a: number): Stand => {
   const s = Math.sign(a), steps = Math.floor(Math.abs(a) / 0.2);
-  return { at: rund(14.4, a), face: [OFEN.x, OFEN.z], lift: 0.19, via: [ofen(s * 2.6, 17.4), ofen(s * 3.05, 15.7), ...Array.from({ length: steps }, (_, i) => rund(i ? 13.45 : 14, s * (0.32 + (i * (Math.abs(a) - 0.32)) / Math.max(1, steps - 1))))] };
+  return { at: rund(14, a), face: [OFEN.x, OFEN.z], sitz: 0.53, via: [ofen(s * 2.6, 17.4), ofen(s * 3.05, 15.7), ...Array.from({ length: steps }, (_, i) => rund(i ? 13.45 : 14, s * (0.32 + (i * (Math.abs(a) - 0.32)) / Math.max(1, steps - 1))))] };
 };
 const RECHTS = [0.58, 0.71, 0.97, 1.1, 1.22].map(warm), LINKS = [-0.71, -0.84, -0.97, -1.1].map(warm);
 /** Hier sitzt nur, wer den Platz seit Jahren hat, und hier liest Rußmann seine Post. */
@@ -178,7 +178,7 @@ export const life: Life = {
     { id: `${ID}:stammplatz`, kind: 'sitzen', node: 'rampe', room: [STAMM], stay: DIENST, appeal: niemand, hold: 'becher', notes: ['sitzt am Ofen und findet es zugig', 'sitzt auf ihrem Platz. Er ist vorgewärmt, von ihr'] },
     { id: `${ID}:wärmebank`, kind: 'sitzen', node: 'rampe', room: [...RECHTS, ...LINKS], stay: [35, 80], hold: 'becher', appeal: frost, notes: ['wärmt sich die Hände am Becher und den Rücken gar nicht', 'schaut ins Teelicht und fragt nicht, wie lange es noch reicht', 'rückt ein Stück näher an die Glut'] },
     { id: `${ID}:flamme`, kind: 'schauen', node: 'rampe', room: ([[-2.7, 19.9], [-0.3, 20.9], [1.2, 20], [2.6, 20.6]] as const).map(([x, z]) => ({ at: ofen(x, z), face: [OFEN.x, OFEN.z] as const })), stay: [14, 28], appeal: frost, notes: ['hält die Hände Richtung Feuer', 'schaut ins Licht und redet automatisch leiser'] },
-    { id: `${ID}:rohrbank`, kind: 'sitzen', node: 'rohrbank', room: [-137.4, -138.5].map((z) => ({ at: [351.75, z] as const, face: [358, z] as const, lift: 0.31 })), stay: [30, 60], notes: ['sitzt unter dem warmen Rohr und wartet auf den nächsten Tropfen', 'hört den Spatzen beim Zusammenrücken zu'] },
-    { id: `${ID}:ofenbank`, kind: 'sitzen', node: 'tür:kachelhaus', room: [{ at: toTable(KACHELHAUS, 1.42, 2.5), face: toTable(KACHELHAUS, 1.42, 9), via: [toTable(KACHELHAUS, 1.42, 3.2)], lift: 0.2 }], stay: DIENST, appeal: niemand, hold: 'becher', notes: ['sitzt auf der Ofenbank, Rücken an der Kachel', 'bewacht den Schlaf der Nachtschicht'] },
+    { id: `${ID}:rohrbank`, kind: 'sitzen', node: 'rohrbank', room: [-137.4, -138.5].map((z) => ({ at: [351.75, z] as const, face: [358, z] as const, sitz: 0.7 })), stay: [30, 60], notes: ['sitzt unter dem warmen Rohr und wartet auf den nächsten Tropfen', 'hört den Spatzen beim Zusammenrücken zu'] },
+    { id: `${ID}:ofenbank`, kind: 'sitzen', node: 'tür:kachelhaus', room: [{ at: toTable(KACHELHAUS, 1.42, 2.5), face: toTable(KACHELHAUS, 1.42, 9), via: [toTable(KACHELHAUS, 1.42, 3.2)], sitz: 0.5 }], stay: DIENST, appeal: niemand, hold: 'becher', notes: ['sitzt auf der Ofenbank, Rücken an der Kachel', 'bewacht den Schlaf der Nachtschicht'] },
   ],
 };

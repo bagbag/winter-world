@@ -109,5 +109,5 @@ export function posten(rolle: Rolle, m: Masse, bau: number): Posten {
 /** Der Sessel in der offenen Stube: Sitz, Blick und der Weg um Tisch und Kiste */
 export function sessel(m: Masse): { readonly at: readonly [number, number]; readonly face: readonly [number, number]; readonly davor: readonly [number, number]; readonly schwelle: readonly [number, number] } {
   const q = seite(m), z = HZ + q * 0.45, x = HX - q * 0.75;
-  return { at: [x + q * 0.03, z + q * 0.1], face: [x + q * 1.4, z + q * 4], davor: [x - q * 0.05, z + q * 1.1], schwelle: [x - q * 0.1, HZ + q * (m.d / 2 + 0.7)] };
+  return { at: [x + q * 0.08, z + q * 0.24], face: [x + q * 1.4, z + q * 4], davor: [x - q * 0.05, z + q * 1.1], schwelle: [x - q * 0.1, HZ + q * (m.d / 2 + 0.7)] };
 }

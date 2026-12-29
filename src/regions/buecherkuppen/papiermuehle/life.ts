@@ -118,7 +118,7 @@ export const life: Life = {
       open: (w) => w.people.visits.at('buecherkuppen/papiermuehle:bütte').length > 0, notes: ['sieht einem Blatt beim Entstehen zu', 'ist ganz leise. Es ist ein Abschied'],
     },
     {
-      id: 'buecherkuppen/papiermuehle:fallblick', kind: 'sitzen', node: 'fallblick', room: [3.55, 4.15].map((x) => platz(F, [x, -2.88], [x, 5], { via: [[5.2, -2], [x, -2.1]], lift: 0.22 })), hours: [8, 19], stay: [40, 90],
+      id: 'buecherkuppen/papiermuehle:fallblick', kind: 'sitzen', node: 'fallblick', room: [3.55, 4.15].map((x) => platz(F, [x, -2.88], [x, 5], { via: [[5.2, -2], [x, -2.1]], sitz: 0.52 })), hours: [8, 19], stay: [40, 90],
       notes: ['sucht die Stelle, an der das Lesebändchen steckt', 'liest das Buch, das hier liegt. Schon wieder von vorn'],
       script: function* (p, a, stand) { yield* reihum(p, a, stand!.face, [{ sec: 9, note: p.note, pose: 'sitz', hold: 'noten' }, { sec: 6, note: 'sieht dem Band beim Fallen zu', pose: 'sitz' }]); },
     },

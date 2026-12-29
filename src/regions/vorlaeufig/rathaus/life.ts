@@ -1,6 +1,6 @@
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Offer, Script, Stand } from '../../../sim/visit.ts';
+import { hub, type Acting, type Offer, type Script, type Stand } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { BANK, fahrgast } from '../../harzmeer/mitfahren.ts';
@@ -15,7 +15,8 @@ const skizze = (p: Person): number => (p.name === SKIZZE ? 1 : 0);
 const gast = (a: number) => (p: Person, w: World): number => (p.name === SKIZZE || (p.name === 'Probebewohner Vorab' && phase(w) === 1 && w.hour >= WORK.to) ? 0 : a);
 const hall = (x: number, z: number): XZ => [HALL.x + x, HALL.z + z], vise = (x: number, z: number): XZ => [VISE.x + x, VISE.z + z];
 /** Der Hocker liegt 0,3 unter der Hüfte, siehe Sitzhöhe in einbau.md. */
-const hocker = (y: number): number => y - 0.3;
+const POLSTER = 0.03;
+const hocker = (y: number): number => hub({ sitz: y + POLSTER });
 const phase = (w: World): number => bautag(w.day).phase;
 
 /** Am Band selbst: warten, schneiden, klatschen, Schnipsel sammeln. */
@@ -117,7 +118,7 @@ const rad = (meine: readonly number[]) => function* (p: Person, a: Acting): Scri
       const t = (w.time - ab) / 0.9, k = hinein ? t : 1 - t, { x, y } = kabine(w.rad, i!);
       p.x = EINSTIEG[0] + (x - EINSTIEG[0]) * k;
       p.z = EINSTIEG[1] + (KABINENZ - EINSTIEG[1]) * k;
-      p.lift = (y - KABINENSITZ) * k + Math.sin(t * Math.PI) * 1.3;
+      p.lift = hub({ sitz: y - KABINENSITZ }) * k + Math.sin(t * Math.PI) * 1.3;
       yield;
     }
   };
@@ -130,7 +131,7 @@ const rad = (meine: readonly number[]) => function* (p: Person, a: Acting): Scri
     const { a: hoehe, x, y } = kabine(w.rad, i), oben = hoehe > 0.3 && hoehe < 0.7;
     p.x = x;
     p.z = KABINENZ;
-    p.lift = y - KABINENSITZ;
+    p.lift = hub({ sitz: y - KABINENSITZ });
     p.pose = 'sitz';
     p.goal = 0;
     p.note = oben ? 'sieht von oben, was alles noch fehlt' : 'fährt Klebebandrad und zieht nicht am Ende';
@@ -158,7 +159,7 @@ export const life: Life = {
     { id: 'vorlaeufig/rathaus:portal', kind: 'helfen', node: 'portal', room: [{ at: hall(0, 0.95), face: hall(0, 12) }], stay: DIENST, hours: [7.7, 8.7], roofed: true, pose: 'wink', open: (w) => phase(w) !== 0, appeal: skizze, notes: ['ist ab jetzt im Amt'] },
     { id: 'vorlaeufig/rathaus:pult', kind: 'helfen', node: 'pult', room: [{ at: from(STAGE, 1.7, 0.4), face: from(STAGE, 1.7, 9) }], stay: DIENST, hours: [8.7, 10], pose: 'plauder', open: (w) => phase(w) !== 0, appeal: skizze, notes: ['hält eine Rede über Striche. Der Platz hört zu', 'begrüßt alle, die noch kommen'] },
     {
-      id: 'vorlaeufig/rathaus:schreibtisch', kind: 'helfen', node: 'stube', room: [{ at: hall(3.5, -2.92), face: hall(3.5, -6), via: [hall(2.95, -2.6)], lift: 0.19 }], stay: DIENST, roofed: true, pose: 'sitz',
+      id: 'vorlaeufig/rathaus:schreibtisch', kind: 'helfen', node: 'stube', room: [{ at: hall(3.5, -3.04), face: hall(3.5, -6), via: [hall(2.95, -2.6)], sitz: 0.48 }], stay: DIENST, roofed: true, pose: 'sitz',
       open: (w) => w.weather.kind === 'sturm' || (phase(w) === 0 ? w.hour >= 12 : phase(w) === 1 ? w.hour >= 18 || (w.hour >= 10 && w.hour < 13.6) : w.hour >= 16.1), appeal: skizze,
       notes: ['bestellt Holz für Häuser, die es noch nicht gibt', 'schreibt „vorläufig“ und streicht es wieder', 'zählt Eröffnungen. Eine fehlt immer'],
     },
@@ -166,15 +167,15 @@ export const life: Life = {
     { id: 'vorlaeufig/rathaus:ehrentribuene', kind: 'helfen', node: 'tribuene', room: 1, stay: DIENST, hours: [16.1, 18], notes: ['besetzt die Ehrentribüne'], open: (w) => phase(w) === 1, appeal: skizze, script: tribuene },
     { id: 'vorlaeufig/rathaus:zuschauen', kind: 'feiern', node: 'band', room: [[-1.9, 9.2], [-0.7, 9.7], [2, 9.3]].map(([x, z]) => ({ at: hall(x!, z!), face: hall(0, 5.4) })), stay: DIENST, hours: [11.5, 15.8], hold: 'fähnchen', open: (w) => bandtag(w.day), appeal: gast(60), notes: ['ist das Publikum'], script: zuschauen },
     { id: 'vorlaeufig/rathaus:brunnen', kind: 'schauen', node: 'brunnen', room: [{ at: hall(-2.8, 10.4), face: hall(0, 11.2) }, { at: hall(-2.1, 13.4), face: hall(0, 11.2) }], stay: [10, 24], hours: [8, 21], appeal: gast(1), notes: ['sieht in den gezeichneten Brunnen. Er ist tief gemeint', 'wirft keine Münze hinein. Sie bliebe liegen'] },
-    { id: 'vorlaeufig/rathaus:hocker', kind: 'sitzen', node: 'tribuene', room: [0, 1, 4, 5].map((i) => { const [x, y, z] = SITZE[i]!; return { at: from(STAND, x, z), face: from(STAND, x, 9), via: [from(STAND, x * 0.8, 2.1)], lift: hocker(y) }; }), stay: [25, 60], hours: [9, 21], appeal: gast(1), notes: ['wartet, dass etwas eröffnet wird', 'sitzt reserviert'] },
+    { id: 'vorlaeufig/rathaus:hocker', kind: 'sitzen', node: 'tribuene', room: [0, 1, 4, 5].map((i) => { const [x, y, z] = SITZE[i]!; return { at: from(STAND, x, z), face: from(STAND, x, 9), via: [from(STAND, x * 0.8, 2.1)], sitz: y + POLSTER }; }), stay: [25, 60], hours: [9, 21], appeal: gast(1), notes: ['wartet, dass etwas eröffnet wird', 'sitzt reserviert'] },
     // Offen, sobald Zirkel losgeht: Wer nach einem Zeitsprung an einem festen Besuch vor verschlossener Tür steht, bleibt bis zum nächsten Schritt daheim.
     { id: 'vorlaeufig/rathaus:zwinge', kind: 'helfen', node: 'aufzug', room: 1, stay: DIENST, hours: [13, 19.4], take: 'laterne', notes: ['ist an der Schraubzwinge'], appeal: () => 0, script: zwinge },
-    { id: 'vorlaeufig/rathaus:rast', kind: 'sitzen', node: 'aufzug', room: [0.6, 1.4, 4.4].map((x) => ({ at: vise(x, 5.75), face: vise(x, 12), via: [vise(x, 6.5)], lift: 0.23 })), stay: [25, 60], hours: [8, 21], appeal: gast(1), notes: ['sieht dem Leim beim Trocknen zu', 'lehnt sich nicht an. Trocknet noch'] },
+    { id: 'vorlaeufig/rathaus:rast', kind: 'sitzen', node: 'aufzug', room: [0.6, 1.4, 4.4].map((x) => ({ at: vise(x, 5.75), face: vise(x, 12), via: [vise(x, 6.5)], sitz: 0.53 })), stay: [25, 60], hours: [8, 21], appeal: gast(1), notes: ['sieht dem Leim beim Trocknen zu', 'lehnt sich nicht an. Trocknet noch'] },
     // Zwei Schlangen mit eigenen Kabinen, damit nie zwei in denselben Becher springen. In den ungeraden sitzen Kinder.
     ...[[0, 4, 8], [2, 6]].map((meine, i): Offer => ({ id: `vorlaeufig/rathaus:rad-${i + 1}`, kind: 'spielen', node: 'rad', room: 1, stay: [50, 80], hours: [8, 21], appeal: gast(3), notes: ['fährt Klebebandrad und zieht nicht am Ende'], script: rad(meine) })),
     { id: 'vorlaeufig/rathaus:zeichnung', kind: 'schauen', node: 'zeichnung', room: [-5, -1.5, 2, 6].map((x) => ({ at: [FELD.x + x, 209.6], face: [FELD.x + x * 0.5, FELD.z] })), stay: [20, 45], hours: [7, 21.5], appeal: gast(2.5), notes: ['rät, was der Stift da malt', 'hat es gleich erkannt. Es ist etwas mit Strichen', 'hält Abstand. Der Stift schaut nicht nach hinten'] },
     { id: 'vorlaeufig/rathaus:leimsee', kind: 'schauen', node: 'seeufer', room: [-1.6, 0, 1.5].map((x) => ({ at: [286.8 + x, 195.5], face: [LAKE.x - 3 + x * 0.5, LAKE.z] })), stay: [14, 32], hours: [8, 20.5], appeal: gast(1.2), notes: ['beugt sich vor, weil eine Blase kommt', 'tut, als hätte die Blase nichts bedeutet', 'grüßt den Stiefel'] },
-    { id: 'vorlaeufig/rathaus:faehre', kind: 'sitzen', node: 'warten', room: [{ at: [PIER.x + 0.45, PIER.z - 1.8], face: [PIER.x + 0.45, PIER.z + 8], via: [[PIER.x + 0.7, PIER.z - 0.3]], lift: 0.23 }], stay: DIENST, hours: [5, 18.5], roofed: true, bring: 'koffer', take: 'koffer', appeal: () => 0, notes: ['wartet auf die Fähre. Laut Plan kommt sie, wenn sie da ist'], script: fahrgast(BANK.links, [
+    { id: 'vorlaeufig/rathaus:faehre', kind: 'sitzen', node: 'warten', room: [{ at: [PIER.x + 0.45, PIER.z - 1.81], face: [PIER.x + 0.45, PIER.z + 8], via: [[PIER.x + 0.7, PIER.z - 0.3]], sitz: 0.59 }], stay: DIENST, hours: [5, 18.5], roofed: true, bring: 'koffer', take: 'koffer', appeal: () => 0, notes: ['wartet auf die Fähre. Laut Plan kommt sie, wenn sie da ist'], script: fahrgast(BANK.links, [
       { umlauf: 0, von: 'vorlaeufig', nach: 'hafen', note: 'fährt. Er sagt es allen, auch den Möwen' }, { umlauf: 1, von: 'hafen', nach: 'vorlaeufig', note: 'fährt zurück, damit er wieder warten kann' },
     ], ['wartet auf die Fähre. Laut Plan kommt sie, wenn sie da ist', 'ist angekommen. Von hier aus sieht das Warten ganz anders aus'], 2.6, [[PIER.x + 0.7, PIER.z + 0.2], [195, 160.2], [182.6, 160.2]]) },
   ],

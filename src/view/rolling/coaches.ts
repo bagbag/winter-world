@@ -70,7 +70,10 @@ function body(g: Geo, len: number, l: Livery, list: readonly Bay[], name: string
   }
   if (l === PLATE) onion(g, len);
   under(g, len, l);
-  // Dach mit Lüftern
+}
+/** Dach mit Lüftern. Wo man mitfährt, ist es ein eigenes Teil und weicht der hohen Decke des Innenraums. */
+function roof(g: Geo, len: number, l: Livery): void {
+  const L = len - 0.2;
   if (l.round < 0.1) vault(g, W + 0.06, 0.26, L + 0.1, 0.05, EAVE, 0, l.roof, shiny(0.2));
   else plan(g, W + 0.02, L, 0.3, EAVE, l.roof, shiny(0.4), l.round, l.round, 0, 0.13);
   for (let i = 0, n = Math.round(len / 1.4); i < n; i++) {
@@ -164,6 +167,7 @@ const benches: Draw = (g) => {
 const passengerCoach = (l: Livery, name: string, wall: number, tag: string, stil: Parameters<typeof coachCabin>[1]): Look => ({
   parts: {
     [`${tag}/kasten`]: (g) => body(g, L64, l, SEATS, name),
+    [`${tag}/dach`]: (g) => roof(g, L64, l),
     [`${tag}/raum`]: (g) => {
       room(g, L64, SEATS, wall, 0x7a5236);
       benches(g);
@@ -174,6 +178,7 @@ const passengerCoach = (l: Livery, name: string, wall: number, tag: string, stil
   far: (g) => farCoach(g, L64, l),
   show: (r) => {
     r.put(`${tag}/kasten`, r.body);
+    r.put(`${tag}/dach`, r.body);
     r.put(`${tag}/raum`, r.body);
     running(r);
     guests(r, seatPlan);
@@ -213,6 +218,7 @@ const dining = (l: Livery, tag: string, wall: number, cloth: number, name: strin
     parts: {
       [`${tag}/kasten`]: (g) => {
         body(g, L64, l, all, name);
+        roof(g, L64, l);
         // Küchenschornstein mit Hut
         g.cyl(0.07, 0.07, 0.36, 0.35, 2.3, -1.75, 0x3a3d42, shiny(0.4), 8);
         g.cone(0.13, 0.09, 0.35, 2.68, -1.75, 0x3a3d42, {}, 8);
@@ -275,6 +281,7 @@ export const luggage: Look = {
     'gepäck/kasten': (g) => {
       const l: Livery = { ...WINTER, low: 0x2f5140, band: 0x2f5140 };
       body(g, L56, l, LUG, 'GEPÄCK');
+      roof(g, L56, l);
       // Schiebetor je Seite auf Laufschiene, halb offen: Dahinter stapelt sich, was mitwill.
       for (const s of [-1, 1]) {
         g.box(0.03, 0.05, 2.7, s * (W / 2 + 0.03), 2.03, 0.3, 0x2b2d31);

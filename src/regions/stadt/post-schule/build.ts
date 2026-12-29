@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aufSitz } from '../../../sim/sitz.ts';
 import type { Person } from '../../../sim/people.ts';
 import { houseOf } from '../../../world/layout.ts';
 import type { Figure, Folk } from '../../../view/folk/folk.ts';
@@ -43,7 +44,7 @@ export const scene: Scene = {
     };
     const beamter = figur(orte.post.at, POST_FIGUREN.schalter, 0, 1.3, 1, 0.58, 0.6, 'arbeit', 'brief'), versunken = figur(orte.post.at, POST_FIGUREN.haufen, 0.25, 4.1, 1, 0.58, 0.12, 'wink');
     const lehrerin = figur(orte.klasse.at, SCHUL_FIGUREN.lehrerin, 0, 2.2, 1, 0.8, 0.3, 'plauder');
-    const kinder = SCHUL_FIGUREN.kinder.map((at, i) => ({ ...figur(orte.klasse.at, at, Math.PI, i * 1.7, 0.68, 0.15 + i * 0.22, 0.4 + i * 0.17, 'sitz'), kind: 'kind' }));
+    const kinder = SCHUL_FIGUREN.kinder.map((at, i) => ({ ...figur(orte.klasse.at, [at[0], aufSitz(at[1], 0.68), at[2] + 0.06], Math.PI, i * 1.7, 0.68, 0.15 + i * 0.22, 0.4 + i * 0.17, 'sitz'), kind: 'kind' }));
 
     const kasten = new Kastenbild(orte.post.at, site.q);
     let lauf = 0;

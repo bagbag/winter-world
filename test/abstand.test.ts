@@ -68,7 +68,7 @@ function sammeln(): Punkt[] {
   for (const n of walk) for (const l of n.links) if (l.to > n.id) for (const [x, z] of linie(l.pts)) out.push({ art: 'Weg', name: `${name.get(n.id) ?? n.id} nach ${name.get(l.to) ?? l.to}`, x, z });
   for (const { offer, nodes } of new World().people.visits.rooms.values()) for (const s of typeof offer.room === 'number' ? [] : offer.room) {
     const erst = s.via?.[0] ?? s.at, ab = nodes.map((i) => walk[i]!).reduce((a, b) => (Math.hypot(a.x - erst[0], a.z - erst[1]) <= Math.hypot(b.x - erst[0], b.z - erst[1]) ? a : b));
-    for (const [x, z] of linie([[ab.x, ab.z], ...(s.via ?? []), s.at])) out.push({ art: 'Platz', name: offer.id, x, z, platz: s.at, sitzt: !!s.lift || offer.pose === 'sitz' || offer.kind === 'sitzen' });
+    for (const [x, z] of linie([[ab.x, ab.z], ...(s.via ?? []), s.at])) out.push({ art: 'Platz', name: offer.id, x, z, platz: s.at, sitzt: !!s.lift || s.sitz !== undefined || offer.pose === 'sitz' || offer.kind === 'sitzen' });
   }
   const bahn = (art: 'Straße' | 'Gleis', was: string, p: Path): void => { for (let i = 0; i < p.n; i++) if (p !== ring || !inSpan(p.xs[i]!, p.zs[i]!)) out.push({ art, name: was, x: p.xs[i]!, z: p.zs[i]! }); };
   for (const { id, path } of [...roads, ...landRoads]) bahn('Straße', id, path);

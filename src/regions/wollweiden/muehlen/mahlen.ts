@@ -1,7 +1,7 @@
 import { perWorld } from '../../../core/per-world.ts';
 import type { XZ } from '../../../core/path.ts';
 import type { Person } from '../../../sim/people.ts';
-import type { Acting, Script } from '../../../sim/visit.ts';
+import { hub, type Acting, type Script } from '../../../sim/visit.ts';
 import { von } from '../ort.ts';
 
 /** Sack auf Rutschs Rundrutsche: 0 oben, 1 unten, -1 keiner. Wanda schickt ihn los, die Ansicht zeigt ihn. */
@@ -64,7 +64,7 @@ export function* feierabend(p: Person, a: Acting): Script {
   yield* klettern(p, a, true);
   yield* a.line(p, innen(-0.2, 1.6));
   yield* a.line(p, innen(0.62, 1.22));
-  p.lift = HOCH + 0.13;
+  p.lift = HOCH + hub({ sitz: 0.46 });
   while (!a.over(p)) {
     yield* a.stay(p, 12, 'isst Brot. Es ist gut, sie sagt es Krume aber nicht', 'sitz', tisch);
     if (!a.over(p)) yield* a.stay(p, 8, 'hört, welche Mühle gerade lügt', 'sitz', innen(1.2, 4));

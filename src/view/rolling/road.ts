@@ -544,7 +544,6 @@ const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string
         const o = shiny(0.45);
         plan(g, W, L, S - 0.26, 0.26, G, o, 0.3, 0.2, 0.05);
         plan(g, W + 0.01, L + 0.01, 0.144, S - 0.14, CREAM, o, 0.3, 0.2, 0.05);
-        plan(g, W, L, 0.3, T, CREAM, o, 0.3, 0.2, 0, 0.12);
         for (const s of [-1, 1]) {
           for (const z of [-2.3, -1.58, -0.86, -0.14, 0.58, 1.3]) g.box(0.05, T - S + 0.03, 0.09, s * (W / 2 - 0.025), S, z, CREAM, o);
           g.box(0.06, T - S + 0.03, 0.05, s * (W / 2 - 0.1), S, BF - 0.1, CREAM, { ...o, ry: s * 0.8 });
@@ -572,6 +571,7 @@ const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string
         for (const s of [-1, 1]) rod(g, [s * 0.5, T + 0.36, -1.9], [s * 0.5, T + 0.36, 0.2], 0.016, CHROME, shiny(1));
         for (const [x, z, c] of [[-0.2, -1.5, 0x7a4a26], [0.22, -1.3, 0xb8443a], [0, -0.6, 0x3f74b5]] as const) soft(g, 0.36, 0.22, 0.5, x, T + 0.3, z, c, shiny(0.2));
       },
+      'bus/dach': (g) => plan(g, W, L, 0.3, T, CREAM, shiny(0.45), 0.3, 0.2, 0, 0.12),
       'bus/raum': (g) => {
         g.box(W - 0.12, 0.03, L - 0.24, 0, 0.4, 0, 0x7a5a3a, lit(0.45));
         g.box(W - 0.14, 0.02, L - 0.4, 0, T - 0.01, 0, 0xf4dfb4, lit(0.75));
@@ -600,6 +600,7 @@ const bus = (id: string, G: number, ziel: string, nummer: string, fahrer: string
     },
     show: (r) => {
       r.put(`${id}/kasten`, r.body);
+      r.put('bus/dach', r.body);
       r.put('bus/raum', r.body);
       roll(r, 'rad', 0.63, 0.34, true, true, AXLE * r.len, -AXLE * r.len, 1.26);
       shine(r, 'bus/licht');

@@ -4,7 +4,7 @@ import type { DistrictId, Life, NodeName, RegionLife, RegionPlan, Repair, Ruf } 
 import { full, quarterOf } from '../world/compose.ts';
 import { doorNode, houses, poi, walk, type House } from '../world/layout.ts';
 import type { People, Person } from './people.ts';
-import { HOME, type Call, type Circle, type PlanStep } from './visit.ts';
+import { HOME, hub, type Call, type Circle, type PlanStep } from './visit.ts';
 
 /** So lange dauert eine Reparatur in Sekunden. */
 const FIX = 6;
@@ -100,7 +100,7 @@ function repair(P: People, p: Person, q: number, node: number, r: Repair): Call 
       p.note = r.note;
       yield* P.walkTo(p, node);
       yield* P.line(p, way, p.pace);
-      p.lift = r.stand.lift ?? 0;
+      p.lift = hub(r.stand);
       yield* P.stay(p, FIX, r.stand.face, 'arbeit');
       p.lift = 0;
       w.power.repair(q);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { XZ } from '../src/core/path.ts';
 import type { Draw, Scene, Site } from '../src/regions/contract.ts';
+import type { Folk } from '../src/view/folk/folk.ts';
 import type { Geo as GeoType } from '../src/view/geo.ts';
 
 /**
@@ -26,8 +27,8 @@ export const world = new World();
 export type Probe = { readonly was: string; readonly x: number; readonly z: number; readonly y0: number; readonly y1: number; readonly dx: number; readonly dz: number; readonly l: number; readonly w: number };
 export type Teil = { readonly wo: string; readonly shape: THREE.BufferGeometry; readonly at: THREE.Matrix4 };
 
-/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch Festes so, in Netzen über den ganzen Platz. */
-export function areal(id: string, scene: Scene): Teil[] {
+/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch Festes so, in Netzen über den ganzen Platz. `figuren` sammelt, wen das Areal selbst hinstellt. */
+export function areal(id: string, scene: Scene, figuren?: Folk[]): Teil[] {
   const region = id.split('/')[0]!, q = id === region ? 0 : QUARTERS.indexOf(plots.find((p) => p.id === id)!.power), g = new Geo(), later: Draw[] = [];
   g.q = q;
   const site: Site = {
@@ -40,6 +41,7 @@ export function areal(id: string, scene: Scene): Teil[] {
   };
   const view = scene.build(site), netze: Teil[] = [];
   for (const draw of later) draw(g);
+  if (view?.figures) figuren?.push(...view.figures);
   if (id === 'stadt/weihnachtsmarkt') view!.group!.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
     const shape = o.geometry as THREE.BufferGeometry;

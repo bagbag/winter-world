@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { smooth } from '../../../core/math.ts';
+import { aufSitz } from '../../../sim/sitz.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
 import { livelier } from '../../../view/cabin/company.ts';
@@ -12,7 +13,9 @@ import { AUGE, GRUSS, winktNoch } from './platz.ts';
 import { COLORS } from './seil.ts';
 
 /** Unter dem Seil: Boden (wie in sim/cableway.ts) und Dach. +z ist vorn, das Gehänge greift bei −x außen um die Rollen. */
-const BODEN = -2.45, BORD = -1.88, TRAUFE = -1.21, SITZ = 0.4;
+const BODEN = -2.45, BORD = -1.88, TRAUFE = -1.02, SITZ = 0.48;
+/** Höhe der Bänke unter dem Seil */
+export const BANK = BODEN + 0.31;
 
 /** Alte Gondel mit offenen Fenstern, Aufhängepunkt im Ursprung */
 export function gondel(g: Geo, i: number): void {
@@ -20,17 +23,17 @@ export function gondel(g: Geo, i: number): void {
   g.snow = 0.7;
   // Klemme und Bügel, dazwischen bleibt Platz für die Rollen
   g.box(0.1, 0.13, 0.34, -0.03, -0.045, 0, B.eisen, DRY);
-  g.beam([-0.03, 0.03, 0], [-0.24, 0.03, 0], 0.04, B.eisen, DRY).beam([-0.24, 0.05, 0], [-0.24, -0.62, 0], 0.04, B.eisen, DRY).beam([-0.24, -0.6, 0], [0, -0.91, 0], 0.04, B.eisen, DRY);
-  g.cyl(0.07, 0.09, 0.14, 0, -1.04, 0, B.messing, DRY, 8);
+  g.beam([-0.03, 0.03, 0], [-0.24, 0.03, 0], 0.04, B.eisen, DRY).beam([-0.24, 0.05, 0], [-0.24, -0.62, 0], 0.04, B.eisen, DRY).beam([-0.24, -0.6, 0], [0, -0.78, 0], 0.04, B.eisen, DRY);
+  g.cyl(0.07, 0.09, 0.14, 0, -0.91, 0, B.messing, DRY, 8);
   // Wanne außen und innen
   loft(g, [[-2.55, 0.4, 0.5], [-2.46, 0.53, 0.63], [-2.2, 0.575, 0.68], [BORD, 0.575, 0.68], [BORD + 0.03, 0.55, 0.655], [BORD, 0.53, 0.635]], c, DRY);
   loft(g, [[BORD, 0.53, 0.635], [BODEN, 0.5, 0.605], [BODEN, 0.01, 0.01]], 0xc99a62, { snow: 0, glow: 0.55 });
   loft(g, [[-2.55, 0.01, 0.01], [-2.55, 0.4, 0.5]], B.eisen, DRY);
   loft(g, [[-2.1, 0.578, 0.683], [-2.09, 0.592, 0.697], [-2.0, 0.592, 0.697], [-1.99, 0.578, 0.683]], zier, DRY);
   // Bänke
-  for (const s of [-1, 1]) g.box(0.92, 0.05, 0.26, 0, BODEN + 0.26, s * 0.47, B.bohle, DRY).box(0.8, 0.26, 0.05, 0, BODEN, s * 0.5, B.bohleDunkel, DRY);
-  // Fensterstreben und Dach
-  for (const x of [-0.5, 0.5]) for (const z of [-0.56, 0, 0.56]) g.box(0.05, TRAUFE - BORD, 0.05, z ? x : x * 1.09, BORD, z, z ? c : zier, DRY);
+  for (const s of [-1, 1]) g.box(0.92, 0.05, 0.26, 0, BANK - 0.05, s * 0.47, B.bohle, DRY).box(0.8, 0.26, 0.05, 0, BODEN, s * 0.5, B.bohleDunkel, DRY);
+  // Dach auf zwei Streben mitten in den Längsseiten: An den Ecken und Stirnseiten stießen Köpfe und breite Hüte dagegen.
+  for (const x of [-0.545, 0.545]) g.box(0.05, TRAUFE - BORD, 0.05, x, BORD, 0, zier, DRY);
   loft(g, [[TRAUFE, 0.5, 0.6], [TRAUFE, 0.58, 0.64], [TRAUFE + 0.05, 0.6, 0.66], [TRAUFE + 0.12, 0.42, 0.5], [TRAUFE + 0.2, 0.18, 0.22], [TRAUFE + 0.21, 0.01, 0.01]], zier, {});
   loft(g, [[TRAUFE + 0.01, 0.01, 0.01], [TRAUFE, 0.5, 0.6]], 0xe9c48a, { snow: 0, glow: 0.8 });
   g.ball(0.075, 0, TRAUFE - 0.06, 0, B.licht, { snow: 0, glow: 3.6 }, 7);
@@ -80,9 +83,9 @@ export class Fahrgaeste {
     riders.forEach((r, k) => {
       const f = this.by.get(r.id);
       if (!f) return;
-      const s = k && !gast ? 1 : -1, quer = gast ? (this.platz.get(r.id) ? -0.31 : 0.24) : 0;
+      const s = k && !gast ? 1 : -1, quer = gast ? (this.platz.get(r.id) ? -0.31 : 0.31) : 0;
       f.x = p.x + Math.sin(ry) * SITZ * s + Math.cos(ry) * quer;
-      f.y = p.y + BODEN;
+      f.y = p.y + aufSitz(BANK, f.size);
       f.z = p.z + Math.cos(ry) * SITZ * s - Math.sin(ry) * quer;
       delete f.gaze;
       const noch = gast ? winktNoch(time) : 0, eigen = gast ? livelier(f, [quer, SITZ * s, 0], AUGE, time) : s > 0 ? Math.PI : 0;

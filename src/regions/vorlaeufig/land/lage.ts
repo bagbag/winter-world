@@ -40,8 +40,8 @@ export function kabine(time: number, i: number): { a: number; x: number; y: numb
   const a = (((time / RAD.umlauf + i / RAD.kabinen) % 1) + 1) % 1, w = a * TAU;
   return { a, x: RAD.x + Math.sin(w) * RAD.r, y: RAD.y - Math.cos(w) * RAD.r };
 }
-/** So tief unter der Aufhängung sitzt man, als Höhe der Füße im Sinn der Figuren */
-export const KABINENSITZ = 1.6;
+/** So tief unter der Aufhängung liegt das Sitzbrett */
+export const KABINENSITZ = 1.55;
 /** Mitte der Kabinen: Sie hängen vor der Rolle. */
 export const KABINENZ = RAD.z + 0.35;
 /** Hier steigt man ein und aus */
