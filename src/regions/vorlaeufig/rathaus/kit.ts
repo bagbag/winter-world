@@ -88,13 +88,6 @@ export function turn(g: Geo, p: readonly P2[], x: number, y: number, z: number, 
   g.add(b, x, y, z, 1, 1, 1, color, o);
 }
 
-/** Zeichnet etwas als Ganzes geneigt. Schnee und Leuchten gelten dann einheitlich. */
-export function leaning(g: Geo, y: number, o: Opt, draw: (g: Geo) => void): void {
-  const t = new Geo();
-  draw(t);
-  g.add(t.build(), 0, y, 0, 1, 1, 1, 0xffffff, o);
-}
-
 /* -------------------------------------------------------------- Stäbe */
 const along = (a: V3, b: V3): { l: number; m: V3; o: Opt } => {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);

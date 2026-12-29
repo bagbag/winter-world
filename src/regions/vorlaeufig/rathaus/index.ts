@@ -3,7 +3,8 @@ import { faehranleger, sandhaufen } from './anleger.ts';
 import { rathaus, type RathausState } from './fassade.ts';
 import { ehrentribuene, einweihungsband, festbuehne, festplatz, wegweiser, zettel } from './fest.ts';
 import { HALL, LAKE, PIER, SAND, STAGE, STAND, VISE } from './lage.ts';
-import { STIEFEL, leimflasche, leimsee, stiefel } from './leimsee.ts';
+import { leimflasche, leimsee, stiefel } from './leimsee.ts';
+import { STIEFEL } from './zug.ts';
 import { schraubzwinge } from './zwinge.ts';
 
 /** Areal Rathaus in Vorläufig: Lagevorschlag in Tischkoordinaten. */
@@ -24,7 +25,7 @@ export const LAGE = {
   parkschild: put(zettel('Vorläufig\nendgültig', 1.4, 0.62, -0.08), HALL.x + 11.6, HALL.z - 1.5, -0.35, undefined),
   schraubzwinge: put(schraubzwinge, VISE.x, VISE.z, 0, { time: 0, turns: 0, lift: 0, scarf: false }),
   leimsee: put(leimsee, LAKE.x, LAKE.z, 0, { time: 0 }),
-  stiefel: put(stiefel, LAKE.x + STIEFEL.x, LAKE.z + STIEFEL.z, STIEFEL.ry, undefined),
+  stiefel: put(stiefel, LAKE.x + STIEFEL.x, LAKE.z + STIEFEL.z, STIEFEL.ry, { kipp: 0 }),
   leimflasche: put(leimflasche, LAKE.x - 18.9, LAKE.z + 0.2, 0, { time: 0 }),
   faehranleger: put(faehranleger, PIER.x, PIER.z, 0, { time: 0, gate: 0, bell: 0 }),
   sandhaufen: put(sandhaufen, SAND.x, SAND.z, SAND.ry, { amount: 0.8 }),

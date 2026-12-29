@@ -124,7 +124,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     get spielt() { return view.mode().kind === (gespielt === 'foto' ? 'foto' : 'mitfahren') ? gespielt : null; },
     weiter: () => {
       // Das Foto steht auf der Tafel ganz hinten.
-      const alle = [...view.board().filter((e) => e.group !== 'staunen'), null], i = alle.findIndex((e) => (e?.picture ?? 'foto') === gespielt);
+      const alle = [...view.board().filter((e) => e.group !== 'staunen' && e.order.kind !== 'besuchen'), null], i = alle.findIndex((e) => (e?.picture ?? 'foto') === gespielt);
       const e = [...alle.slice(i + 1), ...alle.slice(0, i + 1)].find((q) => !(q?.later && 'why' in q.later));
       if (e) ui.play(e);
       else ui.photo(true);
@@ -141,6 +141,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
         memory.add('hints', `spiel:${gespielt}`);
         rat.ruf();
         fokus = 'platz';
+      } else if (s.order.kind === 'besuchen' && s.picture) {
+        memory.add('hints', `spiel:${s.picture}`);
+        rat.ruf();
       }
       if (why) slips.say({ icon: 'warten', text: why, stays: true });
       else if (hour !== null && !staunen) slips.say({ icon: 'warten', text: `Jetzt ist es ${clockText(Math.round(hour))} Uhr.`, stays: true });

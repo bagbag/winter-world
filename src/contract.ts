@@ -206,6 +206,8 @@ export type Order =
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number; /** Die Kamera sucht ein schönes Motiv und kehrt mit „fotoende“ zurück. */ readonly motiv?: boolean }
   /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
+  /** Fliegt nah zu einem Ding, und der Rat (`hint`) zeigt darauf, bis es einmal geantwortet hat. */
+  | { readonly kind: 'besuchen'; readonly was: ThingId }
   | { readonly kind: 'tür'; readonly n: number }
   /** Startet eine Überraschung aus `board()`, nötigenfalls zur passenden Stunde, und fliegt hin. Läuft sie schon, fliegt nur die Kamera. Sie geht mit, bis jemand selbst schaut. Nur in der eigenen Welt. */
   | { readonly kind: 'überraschung'; readonly was: BoardPicture }
@@ -219,10 +221,12 @@ export type Seat = { readonly verb: string; readonly order: Order; readonly late
 export type Later = { readonly hour: number } | { readonly why: string };
 /** Bild auf der Spieltafel. Gezeichnet in src/ui/spiel-bilder.ts. */
 export type BoardPicture = 'zug' | 'hölzer' | 'schlitten' | 'kleinewelt' | 'ballon' | 'kirche' | 'feuer' | 'zipper' | 'gondel' | 'riesenrad' | 'paket' | 'bus' | 'gleis' | 'geschenk' | 'schneeball' | 'baum' | 'katze' | 'weiche' | 'begleiten' | 'fernrohr'
+  // Besuche bei etwas, das auf einen Tipp antwortet
+  | 'schafe' | 'maus' | 'glaskugel' | 'papierdrache'
   // Überraschungen
   | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase';
-/** group: Platz zum Hineinsetzen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */
-export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' | 'staunen'; /** Geschieht gerade. Ein Tipp bringt hin und startet nichts neu. */ readonly läuft?: true };
+/** group: Fahrt, ein Ort zum Dasein und Antippen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */
+export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'mitfahren' | 'besuchen' | 'tun' | 'staunen'; /** Geschieht gerade. Ein Tipp bringt hin und startet nichts neu. */ readonly läuft?: true };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
 export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
@@ -261,10 +265,10 @@ export interface ViewPort {
   seat(ref: Ref): Seat | null;
   /** Alles, wo man hinein, mitfahren oder etwas ausprobieren kann, immer in derselben Reihenfolge. Was gerade nicht geht, sagt `later`. */
   board(): readonly BoardEntry[];
-  /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
+  /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut, oder welchen Besuch der Rat noch erklärt */
   readonly zeigtVor: BoardPicture | null;
   /**
-   * Was man auf diesem Platz tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
+   * Was man auf diesem Platz oder beim besuchten Ding tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
    * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.
    */
   hint(): { readonly text: string; readonly due: boolean; readonly at: { readonly x: number; readonly y: number } | null; /** Der Satz ist selbst die Taste, etwa „Noch einen!“. */ readonly taste?: boolean } | null;

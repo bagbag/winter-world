@@ -3,7 +3,8 @@ import type { Geo } from '../../../view/geo.ts';
 import type { PaintOpts, SignOpts } from '../../../view/material.ts';
 import { fadenschild } from '../../faden.ts';
 import { write, type Sheet } from '../bauplaetze/kit.ts';
-import { C, DRY, WARE, board, circle, flat, lamp, lath, leaning, line, pin, plate, sag, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
+import { RUHE, SPITZE, STIEFEL } from './zug.ts';
+import { C, DRY, WARE, board, circle, flat, lamp, lath, line, pin, plate, sheet, slab, thread, turn, type Model, type V3 } from './kit.ts';
 
 /** Leimsee, darin der Stiefel, daneben die Flasche, aus der alles kam. */
 export type LeimState = { readonly time: number };
@@ -17,8 +18,6 @@ export const ufer = (a: number, k = 1): readonly [x: number, z: number] => {
   const r = (1 + 0.09 * Math.sin(2 * a + 0.6) + 0.07 * Math.sin(3 * a - 1.1) + 0.035 * Math.sin(5 * a + 2)) * k;
   return [Math.cos(a) * RX * r, Math.sin(a) * RZ * r];
 };
-/** Stelle des Stiefels im See */
-export const STIEFEL = { x: 2.6, z: -1.2, ry: 0.75 } as const;
 /** Oberfläche: zäh gewölbt, am Stiefel ein Stück hochgezogen */
 const level = (x: number, z: number, k: number): number => {
   const dx = x - STIEFEL.x, dz = z - STIEFEL.z, s = Math.sin(STIEFEL.ry), c = Math.cos(STIEFEL.ry), d = Math.hypot((dx * s + dz * c - 1.6) / 3.7, (dx * c - dz * s) / 1.65);
@@ -53,6 +52,8 @@ const TABLES = [
   plate('Leimsee\nBetreten verboten.\nVerlassen auch.', -4.4, 1.75, 9.15, 0.06, 2.3, 1.05, WARN),
   plate('Angeln zwecklos', 8.2, 1.35, 7.4, -0.3, 1.7, 0.4), plate('Bitte nicht füttern', -11.4, 1.3, 6.1, 0.55, 1.6, 0.4),
 ] as const;
+/** Der rote Faden mit seinem Wort hängt an der Laterne rechts. */
+const FADEN: V3 = (([x, z]) => [x + 0.5, 1, z] as const)(ufer(0.35, 1.2));
 
 /** Vorderseite des Holzschilds */
 const SCHILD: Sheet = { lying: false, level: 0.116 };
@@ -89,6 +90,7 @@ export const leimsee: Model<LeimState> = {
     for (let i = 0; i < 3; i++) g.box(0.62, 0.1, 2.2, lx - 1.05 - i * 0.62, 0.38 + (i % 2) * 0.1, lz - 1.3 - i * 1.62, [C.leiste, 0xcfa56c, C.leisteDunkel][i]!, { ry: 0.35, snow: 0.4 });
     // Laternen
     for (const a of [0.35, 2.75, 4.7]) { const [x, z] = ufer(a, 1.2); g.cyl(0.14, 0.18, 0.12, x, 0, z, C.eisen, DRY, 10); g.beam([x, 0.1, z], [x, 1.5, z], 0.04, C.eisen, DRY); g.ball(0.17, x, 1.62, z, WARE.holz, { snow: 0, glow: 2.4 }, 9); g.cone(0.22, 0.16, x, 1.75, z, C.eisen, { snow: 0.6 }, 10); }
+    thread(g, ...FADEN);
     forbidden(g, -8.2, 1.65, 7.6, 0.25, 'schuh'); forbidden(g, 5.2, 1.65, 8.75, -0.1, 'angel');
     POST(g, -8.2, 7.5, 1.6); POST(g, 5.2, 8.63, 1.6);
   },
@@ -108,7 +110,7 @@ export const leimsee: Model<LeimState> = {
     return { leim: {}, schild: { rz: 0.24, rx: -0.12 + 0.01 * Math.sin(time * 0.3) }, blase: { sx: k, sz: k, sy: k * 0.8 } };
   },
   lamps: [0.35, 2.75, 4.7].map((a) => { const [x, z] = ufer(a, 1.2); return lamp(x, 1.6, z, 6, 0.65, 0xffc870); }),
-  windows: [], smokes: [], signs: [...TABLES],
+  windows: [], smokes: [], signs: [...TABLES, plate(fadenschild(14), FADEN[0] + 0.002, FADEN[1], FADEN[2] + 0.006, 0, 0.48, 0.23, { bg: '#f0e3c6', fg: '#7a2520', border: '', px: 300, lamp: 4, font: '"Old Standard TT", serif' })],
 };
 
 /* ------------------------------------------------------------- Stiefel */
@@ -121,43 +123,40 @@ const loft = (g: Geo, from: number, to: number, k: number, color: number, o: { i
   const [y, z, w, l] = slices[Math.round(from + v * (to - from))]!, a = (o.inner ? u : -u) * TAU, c = Math.cos(a), s = Math.sin(a), e = y < 2 ? 0.86 : 1;
   return [Math.sign(c) * Math.abs(c) ** e * w * k, y, z + Math.sign(s) * Math.abs(s) ** e * l * (1 + (k - 1) * 0.6) * (s < 0 && y < 2.6 ? 0.98 : 1)];
 }, color, { snow: 0.4, one: true });
+/** Höhe der Seilschlinge um den Schaft */
+const SCHLINGE = 7.6;
 const collar = (g: Geo, y: number, h: number, i: number, k: number, color: number): void => {
   const [, z, w, l] = slices[i]!, p = Array.from({ length: 21 }, (_, j): V3 => { const a = (j / 20) * TAU; return [Math.cos(a) * w * k, y, z + Math.sin(a) * l * k]; });
   line(g, p, h, color, { snow: 0.6 });
 };
-/** Der Absatz sank zuerst. */
-const SUNK = -0.55, TILT = { rx: -0.17, snow: 0.4, glow: 0.12 }, TAG: V3 = [1.95, 2.7, 0.5];
 /** Größe der Pinzette: 9,4 von der Sohle bis zum Rand, davon 8 zu sehen. */
-export const stiefel: Model = {
+function gummistiefel(g: Geo): void {
+  loft(g, 0, slices.length - 1, 1, GUMMI);
+  loft(g, 8, slices.length - 1, 0.9, 0xc9b48a, { inner: true });
+  // Sohle mit Absatz, Kappe, Zierstreifen
+  sheet(g, 32, 3, (u, v) => { const a = -u * TAU, k = [1.05, 1.1, 1.1, 1.02][Math.round(v * 3)]!, y = [-0.42, -0.36, 0.3, 0.38][Math.round(v * 3)]!; return [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.86 * 1.5 * k, y, 1.7 + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.86 * 3.52 * k]; }, SOHLE, { snow: 0.6, one: true });
+  collar(g, 8.12, 0.17, 11, 1, SOHLE); collar(g, 7.3, 0.1, 10, 1.03, SOHLE); collar(g, 6.95, 0.1, 10, 1.01, SOHLE);
+  collar(g, SCHLINGE, 0.09, 10, 1.07, 0xcdb084);
+  g.ball(0.17, 0, SCHLINGE, 1.8, 0xcdb084, DRY, 7);
+  // Leere: im Schaft liegt Schnee
+  turn(g, [[1, 6.6], [0.6, 6.85], [0, 6.95]], 0, 0, -0.1, C.stuck, { seg: 20, soft: true, sz: 1.2, sx: 1.4 });
+  // Profil an der Sohle, Zehenkappe, Lasche mit Faden
+  for (let i = 0; i < 30; i++) { const a = (i / 30) * TAU, c = Math.cos(a), s = Math.sin(a), x = Math.sign(c) * Math.abs(c) ** 0.86 * 1.66, z = 1.7 + Math.sign(s) * Math.abs(s) ** 0.86 * 3.88; g.box(0.16, 0.5, 0.1, x, -0.26, z, 0xd2bf94, { ry: Math.atan2(c * 3.5, s * 1.5), snow: 0 }); }
+  for (const [k, i] of [[1.02, 2], [1.02, 3]] as const) { const [y, z, w, l] = slices[i]!; line(g, Array.from({ length: 15 }, (_, j): V3 => { const a = 0.5 + (j / 14) * (Math.PI - 1); return [Math.cos(a) * w * k * 1.05, y - 0.1, z + Math.sin(a) * l * k]; }), 0.06, 0x1f5763, DRY); }
+  for (const s of [-1, 1]) line(g, [[s * 0.4, 7.6, -1.98], [s * 0.42, 8.5, -2.15], [s * 0.36, 9, -1.98], [s * 0.4, 7.7, -1.66]], 0.09, WARE.band);
+  g.beam([-0.38, 9, -1.98], [0.38, 9, -1.98], 0.09, WARE.band, DRY);
+  // Herzflicken an der Seite: Jemand hat an diesem Stiefel gehangen
+  slab(g, [[0, -0.5], [0.52, 0.05], [0.5, 0.36], [0.26, 0.5], [0, 0.3], [-0.26, 0.5], [-0.5, 0.36], [-0.52, 0.05]], 0.1, 0, 5.3, 1.46, WARE.salz);
+  for (const [x, y] of [[0, -0.36], [0.33, 0], [-0.33, 0], [0.27, 0.33], [-0.27, 0.33]] as const) g.box(0.05, 0.16, 0.03, x, 5.22 + y, 1.57, C.stuck, DRY);
+}
+/** Er kippt um seine Spitze, `kipp` in rad. */
+export const stiefel: Model<{ readonly kipp: number }> = {
   name: 'Der Stiefel',
   area: { x0: -4.9, x1: 2.3, z0: -3.7, z1: 5.8, top: 9 },
-  base: (h) => leaning(h, SUNK, TILT, (g) => {
-    loft(g, 0, slices.length - 1, 1, GUMMI);
-    loft(g, 8, slices.length - 1, 0.9, 0xc9b48a, { inner: true });
-    // Sohle mit Absatz, Kappe, Zierstreifen
-    sheet(g, 32, 3, (u, v) => { const a = -u * TAU, k = [1.05, 1.1, 1.1, 1.02][Math.round(v * 3)]!, y = [-0.42, -0.36, 0.3, 0.38][Math.round(v * 3)]!; return [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.86 * 1.5 * k, y, 1.7 + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.86 * 3.52 * k]; }, SOHLE, { snow: 0.6, one: true });
-    collar(g, 8.12, 0.17, 11, 1, SOHLE); collar(g, 7.3, 0.1, 10, 1.03, SOHLE); collar(g, 6.95, 0.1, 10, 1.01, SOHLE);
-    // Leere: im Schaft liegt Schnee
-    turn(g, [[1, 6.6], [0.6, 6.85], [0, 6.95]], 0, 0, -0.1, C.stuck, { seg: 20, soft: true, sz: 1.2, sx: 1.4 });
-  }),
-  detail: (h) => {
-    leaning(h, SUNK, { ...TILT, snow: 0.15 }, (g) => {
-      // Profil an der Sohle, Zehenkappe, Lasche mit Faden
-      for (let i = 0; i < 30; i++) { const a = (i / 30) * TAU, c = Math.cos(a), s = Math.sin(a), x = Math.sign(c) * Math.abs(c) ** 0.86 * 1.66, z = 1.7 + Math.sign(s) * Math.abs(s) ** 0.86 * 3.88; g.box(0.16, 0.5, 0.1, x, -0.26, z, 0xd2bf94, { ry: Math.atan2(c * 3.5, s * 1.5), snow: 0 }); }
-      for (const [k, i] of [[1.02, 2], [1.02, 3]] as const) { const [y, z, w, l] = slices[i]!; line(g, Array.from({ length: 15 }, (_, j): V3 => { const a = 0.5 + (j / 14) * (Math.PI - 1); return [Math.cos(a) * w * k * 1.05, y - 0.1, z + Math.sin(a) * l * k]; }), 0.06, 0x1f5763, DRY); }
-      for (const s of [-1, 1]) line(g, [[s * 0.4, 7.6, -1.98], [s * 0.42, 8.5, -2.15], [s * 0.36, 9, -1.98], [s * 0.4, 7.7, -1.66]], 0.09, WARE.band);
-      g.beam([-0.38, 9, -1.98], [0.38, 9, -1.98], 0.09, WARE.band, DRY);
-      // Herzflicken an der Seite: Jemand hat an diesem Stiefel gehangen
-      slab(g, [[0, -0.5], [0.52, 0.05], [0.5, 0.36], [0.26, 0.5], [0, 0.3], [-0.26, 0.5], [-0.5, 0.36], [-0.52, 0.05]], 0.1, 0, 5.3, 1.46, WARE.salz);
-      for (const [x, y] of [[0, -0.36], [0.33, 0], [-0.33, 0], [0.27, 0.33], [-0.27, 0.33]] as const) g.box(0.05, 0.16, 0.03, x, 5.22 + y, 1.57, C.stuck, DRY);
-    });
-    // Zugseil vom letzten Rettungsversuch, der rote Faden mit seinem Wort
-    line(h, sag([-1.38, 4.6, -0.7], [-4.8, 0.36, 4.6], 0.9, 8), 0.035, 0xcdb084);
-    line(h, [[1.5, 7.3, -1.3], [1.66, 5.2, -0.6], [1.5, 3.32, 0.44]], 0.03, WARE.band);
-    h.at(TAG[0], TAG[1], TAG[2], 0.35, () => thread(h, 0, 0, 0));
-  },
-  parts: [], pose: () => ({}), lamps: [], windows: [], smokes: [],
-  signs: [plate(fadenschild(14), TAG[0] + 0.002, TAG[1], TAG[2] + 0.006, 0.35, 0.48, 0.23, { bg: '#f0e3c6', fg: '#7a2520', border: '', px: 300, lamp: 4, font: '"Old Standard TT", serif' })],
+  base: () => {}, detail: () => {},
+  parts: [{ name: 'stiefel', at: [0, SPITZE.y, SPITZE.z], draw: (g) => g.at(0, 0.4, -5, 0, () => gummistiefel(g)) }],
+  pose: ({ kipp }) => ({ stiefel: { rx: RUHE + kipp } }),
+  lamps: [], windows: [], smokes: [], signs: [],
 };
 
 /* ------------------------------------------------------------- Flasche */

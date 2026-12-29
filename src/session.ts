@@ -38,6 +38,8 @@ const IDLE = 75;
 const HEAD = 8;
 /** So viele Sekunden ohne Tipp, dann steht wieder da, was man hier tun kann. */
 const WIEDER = 25;
+/** So hoch ist der Ausschnitt höchstens, wenn man ein Ding besucht. */
+const NAH = 13;
 /** Bildwinkel: Führerstand, Fensterplatz quer und hochkant */
 const RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
@@ -263,6 +265,8 @@ export class Session implements ViewPort {
     if (answer.ok) [this.getan, this.pause] = [this.cab.rat ?? null, 0];
     this.emit({ kind: 'antwort', thing: null, answer });
   }
+  /** Das Ding, zu dem jemand von der Tafel kam und auf das der Rat zeigt, bis es geantwortet hat */
+  private besuch: ThingId | null = null;
   /** Zuletzt befolgter Rat dieses Platzes, und wie lange das her ist */
   private getan: string | null = null;
   private pause = 0;
@@ -273,12 +277,17 @@ export class Session implements ViewPort {
     return v.z < 1 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.96 ? { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight } : null;
   }
   hint(): ReturnType<ViewPort['hint']> {
+    if (this.besuch) {
+      const was = this.port.atlas.things.find((q) => q.id === this.besuch), at = this.m.kind === 'frei' && !this.rig.flying ? this.picker.onScreen(this.besuch) : null;
+      return was && at && !at.edge ? { text: was.verb, due: true, at } : null;
+    }
     const { tipp, rat } = this.cab;
     if (this.m.kind !== 'mitfahren' || !tipp || !rat || this.tunnel > 0.4) return null;
     if (this.cab.taste) return { text: rat, due: true, at: null, taste: true };
     return { text: rat, due: this.getan !== rat || this.pause > WIEDER, at: this.zeigt() };
   }
   touch(): void {
+    if (this.besuch && this.m.kind === 'frei') return this.activate(this.besuch);
     if (this.m.kind !== 'mitfahren') return;
     if (this.cab.taste) return this.emit({ kind: 'antwort', thing: null, answer: this.cab.taste() });
     // Wer den Kopf dreht, meint die Mitte seines Blicks.
@@ -340,7 +349,11 @@ export class Session implements ViewPort {
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (this.far() || !at) this.follows() || this.select(null);
       else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
-    } else if (t.startsWith('ding:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) }) });
+    } else if (t.startsWith('ding:')) {
+      const answer = this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) });
+      if (answer.ok && t === this.besuch) this.besuch = null;
+      this.emit({ kind: 'antwort', thing: t, answer });
+    }
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
     else if (t.startsWith('ort:')) {
       this.select(t);
@@ -395,6 +408,7 @@ export class Session implements ViewPort {
     if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
     const schaute = this.schau;
     this.schau = null;
+    this.besuch = null;
     // Im Film gilt sonst nichts: Erst geht es zurück in die eigene Welt.
     if (this.erzähler.läuft) return;
     switch (o.kind) {
@@ -456,6 +470,8 @@ export class Session implements ViewPort {
         return this.mitfahren(o, !this.calm);
       case 'reisen':
         return this.travel(o.to);
+      case 'besuchen':
+        return this.besuche(o.was);
       case 'tür':
         return this.door(o.n);
       case 'überraschung':
@@ -472,6 +488,7 @@ export class Session implements ViewPort {
     const saß = this.cabin(), { rig } = this, ort = o.on.startsWith('ort:');
     if (ort ? !places[o.on as PlaceId] : !this.port.vehicle(o.on as VehicleId)?.rideable) return;
     this.adopt();
+    this.besuch = null;
     this.leere();
     delete this.cab.after;
     this.source = null;
@@ -599,6 +616,16 @@ export class Session implements ViewPort {
     this.rig.travel({ x: at.x, z: at.z, ...(to.startsWith('region:') || to === 'tisch' ? {} : { y: at.y }), ...(f ? { yaw: f.yaw, pitch: f.pitch } : to === 'tisch' ? { yaw: 0, pitch: 0.6 } : {}), dist }, to === 'tisch' ? 'Der ganze Tisch' : this.name(to), this.calm);
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
+  }
+  /** Der Blick kommt von dem Ort, zu dem das Ding gehört. Ausgewählt wird nichts: Eine Fahrkarte läge vor dem, worauf der Rat zeigt. */
+  private besuche(was: ThingId): void {
+    const { rig } = this, { places, things } = this.port.atlas, ding = things.find((q) => q.id === was), at = this.port.spot(was), f = places.find((p) => p.id === ding?.place)?.framing;
+    if (!ding || !at || !f) return;
+    this.adopt();
+    rig.travel({ ...at, yaw: f.yaw, pitch: f.pitch, dist: rig.distFor(Math.min(f.height, NAH)) }, this.name(was), this.calm);
+    this.set({ kind: 'frei' });
+    this.select(null);
+    this.besuch = was;
   }
   /** Der nächste Ort auf dem Tisch; was daneben liegt, zeigt nachts nur den Zimmerboden. Ein gewöhnliches Haus zählt nur, wenn man davorsteht, eine Nahaufnahme wie der Modellbauklub unterm Dach gar nicht. */
   private amNächsten(l: THREE.Vector3): Place | null {
@@ -745,7 +772,7 @@ export class Session implements ViewPort {
     return angebot(this.w, ref);
   }
   get zeigtVor(): BoardPicture | null {
-    return this.schau?.ü.bild ?? null;
+    return this.schau?.ü.bild ?? (this.besuch && tafel(this.w).find(({ order: o }) => o.kind === 'besuchen' && o.was === this.besuch)?.picture) ?? null;
   }
   board(): readonly BoardEntry[] {
     return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w, this.port.uhr)];

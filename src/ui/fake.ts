@@ -574,12 +574,14 @@ export class FakeView implements ViewPort {
   readonly zeigtVor = null;
   board(): readonly BoardEntry[] {
     const h = this.w.clock().hour, on: PlaceId = 'ort:kirche';
-    const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'platz', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });
+    const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'mitfahren', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });
+    const besuch = (e: BoardEntry): BoardEntry => ({ ...e, group: 'besuchen' });
     const tun = (picture: BoardEntry['picture'], verb: string): BoardEntry => ({ picture, name: verb, verb, group: 'tun', order: { kind: 'mitfahren', on, who: null } });
     return [
-      platz('zug', 'Zug', 'Mit einsteigen'), platz('schlitten', 'Mit dem Weihnachtsmann fliegen', 'Mitfliegen'), platz('kleinewelt', 'Kleine Welt', 'Hineinsinken'), platz('ballon', 'Ballon', 'Mitfliegen', 8.1, 16.8), platz('kirche', 'Kirche', 'Hineinsetzen', 8.8, 20, 9), platz('feuer', 'Lagerfeuer', 'Dazusetzen', 16.6, 22.4, 17),
+      platz('zug', 'Zug', 'Mit einsteigen'), platz('schlitten', 'Mit dem Weihnachtsmann fliegen', 'Mitfliegen'), besuch(platz('kleinewelt', 'Kleine Welt', 'Hineinsinken')), platz('ballon', 'Ballon', 'Mitfliegen', 8.1, 16.8), besuch(platz('kirche', 'Kirche', 'Hineinsetzen', 8.8, 20, 9)), besuch(platz('feuer', 'Lagerfeuer', 'Dazusetzen', 16.6, 22.4, 17)),
       platz('zipper', 'Reißverschlussbahn', 'Mit einsteigen', 6.5, 17.6, 7), { ...platz('gondel', 'Gondel', 'Mit einsteigen'), later: { why: 'Kein Strom. Elektrikerin Volta repariert schon.' } }, platz('riesenrad', 'Riesenrad', 'Mit einsteigen'), platz('paket', 'Päckchen sein', 'Als Päckchen', 7, 21, 9),
-      platz('bus', 'Postbus', 'Mit einsteigen'), platz('gleis', 'Zug schauen', 'Auf den Zug warten'),
+      platz('bus', 'Postbus', 'Mit einsteigen'), besuch(platz('gleis', 'Zug schauen', 'Auf den Zug warten')), besuch(platz('schafe', 'Hüpfende Schafe', 'Ein Schaf anstupsen')), besuch(platz('maus', 'Große Maus', 'Maus kitzeln')),
+      besuch(platz('glaskugel', 'Glaskugel pusten', 'Die Kugel aufpusten')), besuch(platz('papierdrache', 'Drache im Buch', 'Drachen kitzeln')),
       tun('geschenk', 'Geschenk aussuchen'), tun('schneeball', 'Schneemann bauen'), tun('baum', 'Baum schütteln'), tun('weiche', 'Wohin fährt der Zug?'), tun('fernrohr', 'Durchs Fernrohr schauen'),
       tun('begleiten', 'Hallo sagen'), tun('katze', 'Katze suchen'),
       { ...tun('tischgang', 'Katze geht über den Tisch'), group: 'staunen', order: { kind: 'überraschung', was: 'tischgang' } },

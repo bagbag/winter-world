@@ -6,8 +6,10 @@ import { amOkularSitzen } from '../../regions/stadt/sternwarte/okular.ts';
 import { gondelfahrt } from '../../regions/stadt/seilbahn-piste/platz.ts';
 import { stürmt } from '../../regions/vorlaeufig/land/bank.ts';
 import { radfahrt } from '../../regions/vorlaeufig/land/platz.ts';
+import { MAUS } from '../../regions/harzmeer/kante/zustand.ts';
+import { mausImNest } from '../../sim/maus.ts';
 import { within } from '../../sim/visit.ts';
-import type { BoardEntry, Order, PlaceId, Ref, Seat, VehicleId } from '../../contract.ts';
+import type { BoardEntry, Order, PlaceId, Ref, Seat, ThingId, VehicleId } from '../../contract.ts';
 import type { Source } from '../cabin/types.ts';
 import { imBallon } from './ballon.ts';
 import { amFeuer } from './feuer.ts';
@@ -103,24 +105,30 @@ export function zumTun(w: World): readonly BoardEntry[] {
     tun('katze', 'Katze suchen', 'ort:katzenwarte'),
   ];
 }
-/** Alle Plätze zum Zeigen, immer dieselben in derselben Reihenfolge */
+/** Alle Fahrten und Besuche, immer dieselben in derselben Reihenfolge */
 export function tafel(w: World): readonly BoardEntry[] {
   const bus = auto(w, 'bus', true), fährt = w.traffic.cars.some((c) => c.kind === 'bus' && c.tour);
   const nah = w.rail.trains.map((_, id) => id).reduce((a, b) => (bisAusguck(w, b) < bisAusguck(w, a) ? b : a));
-  const ein = (picture: BoardEntry['picture'], name: string, s: Seat): BoardEntry => ({ picture, name, group: 'platz', ...s });
-  const mit = (on: VehicleId): Seat => ({ verb: 'Mit einsteigen', order: { kind: 'mitfahren', on, who: null } });
+  const ein = (group: 'mitfahren' | 'besuchen') => (picture: BoardEntry['picture'], name: string, s: Seat): BoardEntry => ({ picture, name, group, ...s });
+  const fahrt = ein('mitfahren'), besuch = ein('besuchen'), mit = (on: VehicleId): Seat => ({ verb: 'Mit einsteigen', order: { kind: 'mitfahren', on, who: null } });
+  const bei = (was: ThingId, verb: string): Seat => ({ verb, order: { kind: 'besuchen', was } });
   return [
-    ein('zug', 'Zug', mit(`${ZUG}0`)),
-    ein('schlitten', 'Mit dem Weihnachtsmann fliegen', imSchlittenflug(w)),
-    ein('kleinewelt', 'Kleine Welt', amOrt(w, 'ort:klub')),
-    ein('ballon', 'Ballon', imFlug(w)),
-    ein('kirche', 'Kirche', amOrt(w, 'ort:kirche')),
-    ein('feuer', 'Lagerfeuer', amOrt(w, 'ort:burgruine')),
-    ein('zipper', 'Reißverschlussbahn', amOrt(w, 'ort:reissverschlussbahn')),
-    ein('gondel', 'Gondel', amOrt(w, 'ort:seilbahn')),
-    ein('riesenrad', 'Riesenrad', amOrt(w, 'ort:klebebandrad')),
-    ein('paket', 'Päckchen sein', amOrt(w, 'ort:werkstatt')),
-    ein('bus', 'Postbus', fährt ? mit(bus) : { ...mit(bus), order: { kind: 'reisen', to: bus }, later: { why: 'Der Postbus macht Pause. Gleich fährt er weiter.' } }),
-    ein('gleis', 'Zug schauen', amZug(w, nah)),
+    fahrt('zug', 'Zug', mit(`${ZUG}0`)),
+    fahrt('schlitten', 'Mit dem Weihnachtsmann fliegen', imSchlittenflug(w)),
+    besuch('kleinewelt', 'Kleine Welt', amOrt(w, 'ort:klub')),
+    fahrt('ballon', 'Ballon', imFlug(w)),
+    besuch('kirche', 'Kirche', amOrt(w, 'ort:kirche')),
+    besuch('feuer', 'Lagerfeuer', amOrt(w, 'ort:burgruine')),
+    fahrt('zipper', 'Reißverschlussbahn', amOrt(w, 'ort:reissverschlussbahn')),
+    fahrt('gondel', 'Gondel', amOrt(w, 'ort:seilbahn')),
+    fahrt('riesenrad', 'Riesenrad', amOrt(w, 'ort:klebebandrad')),
+    fahrt('paket', 'Päckchen sein', amOrt(w, 'ort:werkstatt')),
+    fahrt('bus', 'Postbus', fährt ? mit(bus) : { ...mit(bus), order: { kind: 'reisen', to: bus }, later: { why: 'Der Postbus macht Pause. Gleich fährt er weiter.' } }),
+    besuch('gleis', 'Zug schauen', amZug(w, nah)),
+    besuch('schafe', 'Hüpfende Schafe', bei('ding:schafherde', 'Ein Schaf anstupsen')),
+    // Ist sie unterwegs, wäre nur das Nest da.
+    besuch('maus', 'Große Maus', mausImNest(w) < 1 ? { verb: 'Maus kitzeln', order: { kind: 'reisen', to: 'ort:nest' }, later: { why: 'Die Maus ist gerade unterwegs. Gleich kommt sie zurück.' } } : bei(MAUS, 'Maus kitzeln')),
+    besuch('glaskugel', 'Glaskugel pusten', bei('ding:glaskugel', 'Die Kugel aufpusten')),
+    besuch('papierdrache', 'Drache im Buch', bei('ding:papierdrache', 'Drachen kitzeln')),
   ];
 }

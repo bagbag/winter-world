@@ -2,6 +2,7 @@ import { TAU, approach, clamp, lerp, smooth } from '../../../core/math.ts';
 import { aufSitz } from '../../../sim/sitz.ts';
 import { HOUR } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
+import { spielt, type Punkt, type Rolle, type Tun } from '../rathaus/truppe.ts';
 
 /**
  * Die Bank, die nicht passt: Eine Zeichnerin malt eine Bank auf den Boden, dann klappt sie aus dem Papier. Erst ist sie winzig, dann steht sie
@@ -65,11 +66,7 @@ export function umriss({ mass, z }: Pick<Bankstand, 'mass' | 'z'>, u: number): r
 export const KANTEN = [0, BANK1.w, BANK1.w + BANK1.d, 2 * BANK1.w + BANK1.d, 2 * (BANK1.w + BANK1.d)].map((s) => s / (2 * (BANK1.w + BANK1.d)));
 
 /* --------------------------------------------------------------- Leute */
-export type Auftritt = { readonly x: number; readonly y: number; readonly z: number; readonly heading: number; readonly pose: string; readonly mood: 'froh' | 'lacht' | 'staunt' };
-/** Zeit und Ort. Mit `hopp` geht es im Bogen dorthin. Dazwischen wird gegangen. */
-type Punkt = readonly [t: number, x: number, z: number, y?: number, hopp?: number];
-type Tun = readonly [von: number, bis: number, pose: string, mood: Auftritt['mood']];
-type Rolle = { readonly wege: readonly Punkt[]; readonly tut: readonly Tun[] };
+export type Auftritt = { readonly x: number; readonly y: number; readonly z: number; readonly heading: number; readonly pose: string; readonly mood: Tun[3] };
 export const KIND = 0.8;
 const OBEN = aufSitz(SITZT, KIND), RAND = VORN - 0.12, SPRUNG = VORN + 1;
 const kind = (nr: number, x: number, z: number, platz: number, wege: readonly Punkt[], tut: readonly Tun[]): Rolle => {
@@ -92,12 +89,12 @@ export const UNTER: readonly (readonly [x: number, z: number])[] = [[-1.7, 0.5],
 /** Dorthin geht es von vorn, zwischen den Beinen hindurch. */
 export const VORNE = VORN + 0.65;
 const blick = (x: number, z: number, zuZ: number): number => Math.atan2(-x, zuZ - z);
-export function auftritt({ wege, tut }: Rolle, t: number): Auftritt {
-  const i = Math.max(1, wege.findIndex((p) => p[0] > t)), a = wege[i - 1]!, b = wege[i]!, k = clamp((t - a[0]) / (b[0] - a[0])), x = lerp(a[1], b[1], k), z = lerp(a[2], b[2], k), hopp = b[4] ?? 0;
-  const y = lerp(a[3] ?? 0, b[3] ?? 0, k) + 4 * hopp * k * (1 - k), geht = Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.05 && k < 1, q = tut.find(([von, bis]) => t >= von && t < bis);
-  if (hopp && k > 0) return { x, y, z, heading: b[3] ? Math.PI * (1 - k) : 0, pose: 'jubel', mood: 'lacht' };
-  if (geht) return { x, y, z, heading: Math.atan2(b[1] - a[1], b[2] - a[2]), pose: 'geh', mood: 'froh' };
-  return { x, y, z, heading: y > 1 ? 0 : blick(x, z, RUNDEN.findLast((r) => t >= r.ab)!.z), pose: q?.[2] ?? 'steh', mood: q?.[3] ?? 'froh' };
+export function auftritt(rolle: Rolle, t: number): Auftritt {
+  const { x, y, z, lauf, hopp, tut } = spielt(rolle, t);
+  // Hinauf dreht man sich im Sprung um, hinunter geht es geradeaus.
+  if (hopp) return { x, y, z, heading: t < 60 ? Math.PI * (1 - hopp) : 0, pose: 'jubel', mood: 'lacht' };
+  if (lauf !== null) return { x, y, z, heading: lauf, pose: 'geh', mood: 'froh' };
+  return { x, y, z, heading: y > 1 ? 0 : blick(x, z, RUNDEN.findLast((r) => t >= r.ab)!.z), pose: tut?.[2] ?? 'steh', mood: tut?.[3] ?? 'froh' };
 }
 /** Wo die Zeichnerin wartet, bis alle gelacht haben */
 const WARTET = [4.9, 1.1] as const, AB = 0.8;

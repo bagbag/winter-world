@@ -49,6 +49,10 @@ export default {
   'Ehrentribüne': null,
   'Wegweiser': null,
   'Der Stiefel': null,
+  'Stiefelzieher': null,
+  'Kommandokind': null,
+  'Badekind': null,
+  'Herr am Brunnen': null,
   'Leimflasche': null,
   // Zwei Zeilen auf dem Holzschild im Leimsee
   'BETRETEN': 'NO',

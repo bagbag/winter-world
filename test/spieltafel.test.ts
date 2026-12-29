@@ -27,8 +27,8 @@ import { heightAt } from '../src/world/layout.ts';
 import { plätze } from '../src/view/mittendrin/index.ts';
 
 const ink = new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true });
-const canvas = () => Object.assign(new EventTarget(), { setPointerCapture: () => {}, width: 1, height: 1, style: {}, getContext: () => ink }) as unknown as HTMLCanvasElement;
-Object.assign(globalThis, { window: new EventTarget(), innerWidth: 1280, innerHeight: 720, document: { createElement: canvas }, addEventListener: () => {} });
+const canvas = () => Object.assign(new EventTarget(), { setPointerCapture: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0 }), width: 1, height: 1, style: {}, getContext: () => ink }) as unknown as HTMLCanvasElement;
+Object.assign(globalThis, { window: new EventTarget(), innerWidth: 1280, innerHeight: 720, document: { createElement: canvas }, addEventListener: () => {}, matchMedia: () => ({ matches: true }) });
 const { Rolling } = await import('../src/view/rolling/fleet.ts');
 
 const nichts = () => {}, w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 }, rolling = new Rolling(w);
@@ -51,7 +51,10 @@ const uhr = (hour: number) => {
   run(1);
 };
 const eintrag = (p: BoardPicture): BoardEntry => view.board().find((e) => e.picture === p)!;
-const PLÄTZE = view.board().filter((e) => e.group === 'platz').map((e) => e.picture);
+const BESUCHE = ['schafe', 'maus', 'glaskugel', 'papierdrache'] as const, besucht = (e: BoardEntry): boolean => BESUCHE.some((p) => p === e.picture);
+/** Wo man sich hineinsetzt: beide oberen Reihen ohne die Dinge, vor denen man nur steht */
+const plätzeJetzt = (): BoardPicture[] => view.board().filter((e) => (e.group === 'mitfahren' || e.group === 'besuchen') && !besucht(e)).map((e) => e.picture);
+const PLÄTZE = plätzeJetzt();
 /** Tippt wie die Tafel, und wer woandershin geschickt wird, versucht es später noch einmal. */
 const setzt = (p: BoardPicture): void => {
   const e = eintrag(p), got = takeSeat(port, view, e), m = view.mode(), o = got.order;
@@ -66,7 +69,7 @@ test('Die Tafel zeigt zu jeder Stunde dieselben zwölf Plätze, und wer einen an
   assert.equal(PLÄTZE.length, 12);
   for (const hour of [23, 12]) for (const p of PLÄTZE) {
     uhr(hour);
-    assert.deepEqual(view.board().filter((e) => e.group === 'platz').map((e) => e.picture), PLÄTZE);
+    assert.deepEqual(plätzeJetzt(), PLÄTZE);
     setzt(p);
   }
 });
@@ -126,11 +129,11 @@ const WIRKT: Readonly<Record<string, () => unknown>> = {
   geschenk: () => `${w.workshop.wunsch.kind} ${klänge}`, schneeball: () => w.people.snowballs.length, baum: () => baumstand(w).nr, weiche: () => hebel(w).nr, fernrohr: () => `${wolken(w).dicht} ${leuchtende(w).an.filter((t) => t >= 0).length}`,
   begleiten: () => w.people.list.reduce((a, p) => a + p.gruss, 0) + w.people.snowballs.length, katze: () => { const s = versteckspiel(w); return s && [s.fund, s.daneben].join(); }, kirche: () => stille(w).nr,
 };
-const tippt = (dx = 0, dauer = 90): void => {
-  const at = (type: string, x: number, timeStamp: number) => { const e = new Event(type); for (const [k, v] of Object.entries({ clientX: x, clientY: innerHeight / 2, pointerId: 1, pointerType: 'touch', buttons: 1, timeStamp })) Object.defineProperty(e, k, { value: v }); bild.dispatchEvent(e); };
-  at('pointerdown', innerWidth / 2, 1000);
-  if (dx) at('pointermove', innerWidth / 2 + dx, 1000 + dauer / 2);
-  at('pointerup', innerWidth / 2 + dx, 1000 + dauer);
+const tippt = (dx = 0, dauer = 90, x = innerWidth / 2, y = innerHeight / 2): void => {
+  const at = (type: string, wo: number, timeStamp: number) => { const e = new Event(type); for (const [k, v] of Object.entries({ clientX: wo, clientY: y, pointerId: 1, pointerType: 'touch', buttons: 1, timeStamp })) Object.defineProperty(e, k, { value: v }); bild.dispatchEvent(e); };
+  at('pointerdown', x, 1000);
+  if (dx) at('pointermove', x + dx, 1000 + dauer / 2);
+  at('pointerup', x + dx, 1000 + dauer);
 };
 const hin = (p: BoardPicture): void => {
   takeSeat(port, view, eintrag(p));
@@ -158,6 +161,35 @@ test('Nach der Ankunft wirkt der erste Tipp in die Bildmitte überall, quer und 
       assert.notDeepEqual(WIRKT[p]!(), vorher, wo);
     }
   }
+});
+
+test('Besuche: Der Finger zeigt auf die Sache, ein Tipp genau dorthin lässt sie antworten, und dann ist er fort', () => {
+  // Kommt die Katze, ist die Maus unterwegs, und die Kachel führt nur ans Nest.
+  w.events.t.katze = -1;
+  w.events.auto = false;
+  const da = Object.fromEntries(view.board().map((e) => [e.picture, e.group]));
+  assert.deepEqual(BESUCHE.map((p) => da[p]), BESUCHE.map(() => 'besuchen'));
+  for (const [breit, hoch, stunde] of [[1280, 720, 12], [390, 844, 21]] as const) {
+    Object.assign(globalThis, { innerWidth: breit, innerHeight: hoch });
+    view.resize();
+    for (const p of BESUCHE) {
+      uhr(stunde);
+      const o = eintrag(p).order;
+      assert.equal(o.kind, 'besuchen', p);
+      takeSeat(port, view, eintrag(p));
+      for (let i = 0; i < 80 && !view.hint(); i++) run(0.2);
+      const rat = view.hint(), wo = `${p} ${breit}`;
+      assert.ok(rat?.at && Math.abs(rat.at.x / breit - 0.5) < 0.2 && Math.abs(rat.at.y / hoch - 0.5) < 0.2, `${wo}: ${JSON.stringify(rat)}`);
+      const antworten: unknown[] = [], ab = view.on((e) => void (e.kind === 'antwort' && antworten.push(e.thing)));
+      tippt(0, 90, rat.at.x, rat.at.y);
+      run(0.1);
+      ab();
+      assert.deepEqual(antworten, [o.kind === 'besuchen' && o.was], wo);
+      assert.equal(view.hint(), null, wo);
+    }
+  }
+  Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
+  view.resize();
 });
 
 test('Ein kurzes, verwackeltes Tippen gilt, langes Ziehen dreht den Kopf', () => {

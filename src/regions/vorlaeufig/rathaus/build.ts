@@ -14,6 +14,8 @@ import { C } from './kit.ts';
 import type { Kuckuck } from './fassade.ts';
 import { LAGE, LEIM, amtsstube, hinten, stubeFest, stubeLicht, type Placed as Lage } from './index.ts';
 import { BETT, FINGERHUT, VISE, aufzug } from './lage.ts';
+import { badebrunnen } from './brunnenbild.ts';
+import { stiefelzug } from './zugbild.ts';
 
 const put = <S>(site: Site, l: Lage<S>, sight?: Sight): Placed<S> => place(site, l.model, [l.x, 0, l.z], l.ry, dusk, sight);
 /** Zeit seit der vollen Stunde `at`, von 0 bis 24 */
@@ -73,7 +75,7 @@ export const scene: Scene = {
     blase.position.set(VISE.x + 1.2, 2.5, VISE.z + 4.75);
     // Rückseite und Amtsstube sieht nur, wer dahinter steht.
     for (const draw of [hinten, stube(amtsstube)]) site.near(rathaus.x, rathaus.z - 3, (g) => g.at(rathaus.x, 0, rathaus.z, rathaus.ry, () => draw(g)), { seen: before([rathaus.x, 0, rathaus.z], Math.PI) });
-    for (const l of [LAGE.festplatz, LAGE.buehne, LAGE.tribuene, LAGE.wegweiser, LAGE.bauschild, LAGE.parkschild, LAGE.stiefel]) put(site, l);
+    for (const l of [LAGE.festplatz, LAGE.buehne, LAGE.tribuene, LAGE.wegweiser, LAGE.bauschild, LAGE.parkschild]) put(site, l);
     // Der Sandvorrat aus dem Harzmeer (K4) hat noch keine Zahl in der Welt.
     put(site, sandhaufen).pose(sandhaufen.rest);
 
@@ -94,10 +96,14 @@ export const scene: Scene = {
     g.at(leimsee.x, 0, leimsee.z, leimsee.ry, () => glue.draw(g));
     group.add(g.mesh(paint(LEIM), false));
 
+    const zug = stiefelzug(site), bad = badebrunnen(site);
     let schranke = 0, glocke = 0;
     return {
       group,
+      figures: [...zug.figures, ...bad.figures],
       update: (w, dt, eye) => {
+        zug.update(w, eye);
+        bad.update(w, eye);
         const dreh = griff(w, 'ding:schraubzwinge'), time = w.time, h = w.hour;
         hall.pose({ hour: h, time, door: door(w), kuckuck: kuckuck(griff(w, 'ding:papprathaus'), time, eye.calm) });
         ribbon.pose({ cut: cut(w), time });

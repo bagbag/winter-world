@@ -1,7 +1,8 @@
 import type { Texte } from '../sprache/index.ts';
 
 export default {
-  'Hinein und mitfahren': 'Hop in and ride',
+  'Mitfahren': 'Ride along',
+  'Besuchen': 'Visit',
   'Ausprobieren': 'Try it out',
   'Überraschungen': 'Surprises',
   'Foto machen': 'Take a photo',

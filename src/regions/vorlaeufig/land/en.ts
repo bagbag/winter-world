@@ -50,4 +50,8 @@ export default {
   'Testfahrer': null,
   'Bankkind': null,
   'Bankzeichnerin': null,
+  'Bahnwärter Vorläufig': null,
+  'Eisläuferin': null,
+  'Anfänger auf dem Eis': null,
+  'Briefträger': null,
 } satisfies Texte;

@@ -148,7 +148,9 @@ Die unfertige Ecke: rohe Platte, Bleistiftlinien, Drahtgeflecht. Sie wächst im 
 - **Zeichenstift**: fahrender Rotstift am Südrand. Er malt zweimal am Tag ein großes Bild (Katze, Lok, Wal, Rakete, Drache, Schneemann) und radiert es wieder aus. Das zweite leuchtet die ganze Nacht.
 - **Vorläufiger Mond**: Lampion auf der Spitze des Bleistiftkrans, tags zusammengefaltet, geflickt mit Klebeband.
 - **Schraubzwinge**, rund 18 hoch: gilt als Wahrzeichen.
-- **Leimsee**: glänzt, betreten verboten, ein Stiefel steckt darin.
+- **Leimsee**: glänzt, betreten verboten, ein Stiefel steckt darin. Tags ziehen fünf am Seil (`rathaus/zug.ts`): Er kippt mit jedem Ruck weiter, am Ende steht er auf der Zehenspitze. Dann reißt das Seil, alle plumpsen in den Schnee, und er lässt sich zurückfallen. Er kommt nie heraus.
+- **Gezeichneter Brunnen** am Rathaus (`rathaus/brunnen.ts`): Wer vorsichtig darauf tritt, steht auf Papier. Wer mit Anlauf springt, landet im Wasser. Drei Kinder baden, ein Herr weiß es besser und geht darüber, und es bleibt sein Hut.
+- **Wer sonst zu tun hat** (`land/leute.ts`): Am Halt fegt ein Bahnwärter, winkt jeden Zug ein, grüßt und winkt ihm nach. An der Bleistiftallee trägt einer Post aus; wo erst ein Strich steht, liest er die Anschrift noch einmal und zuckt mit den Schultern. Auf dem gezeichneten Teich laufen zwei Schlittschuh, eine kann es, einer plumpst hin.
 - **Fähranleger**.
 - **Pointe:** Der Ort ist billig zu bauen, weil er aussehen *soll*, als wäre er nicht fertig.
 
@@ -560,7 +562,7 @@ Jede dauert 5 bis 30 Sekunden, braucht höchstens drei Figuren und ist ohne Text
 | 11 | Drahtfenster im Gips | Dahinter hängt eine Taschenuhr, sie geht richtig | nichts |
 | 12 | Eierkarton | In einer Mulde liegt ein Ei. Es wird sehr respektvoll behandelt | passiert. |
 | 13 | Ringelsiedlung | Die Farbringe eines Hauses ergeben 24 | Bin |
-| 14 | Leimsee | Der Stiefel hat die Größe der Pinzette, nicht der Bewohner | gleich |
+| 14 | Leimsee, an der Laterne am rechten Ufer | Der Stiefel hat die Größe der Pinzette, nicht der Bewohner | gleich |
 | 15 | Vorläufig, letzter Bauplatz | Ein Grundriss in Bleistift, darin nur ein Stuhl | zurück. |
 
 > **„Für dich, weil du hinschaust, auch wenn hier einmal gar nichts passiert. Bin gleich zurück.“**

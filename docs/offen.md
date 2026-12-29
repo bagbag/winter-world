@@ -43,14 +43,13 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Tauchtopf am Sägewerk: Plopp, Knarren und Klecks einmal anhören, dazu die Klänge der morgendlichen Herstellung, und den Topf am echten Handy antippen.
 - Kronkorken und Schneekugelbahn: die vier Töne, den Schluckauf und das kleine Lied einmal anhören, dazu Rollen, Aufprall und Platzen der Kugeln, und beide am echten Handy antippen.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
-- Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
+- Die Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
 - Endprüfung der Welt (29.12.), in Arbeit:
-  1. Vorläufig, die schwächste Gegend: Klebebandrad zum Mitfahren und die Bank, die nicht passt, stehen. In Arbeit: Stiefel im Leimsee, gezeichneter Brunnen, mehr Leute, die etwas tun.
-  2. Tafel „Spielen“: Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
-  3. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
-  4. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
-  5. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
+  1. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
+  2. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
+  3. Zweite Prüfung (Wetter, Nacht, Stadtplätze), in Arbeit: Marktverkäufer verschwinden hinter der Theke, Nebel und Sturm sind von nah zu milchig, Pfeife der Glasbläserin auf Stirnhöhe, Kind auf dem Modellbauklub steckt mit den Füßen in der Mauer, Salzstollen reagiert kaum auf Sturm, Gesichter am Umspannwerk nachts zu grün, loser roter Faden am Siebhaus.
+  4. Schrebergärten und Schule antworten nicht aufs Antippen, in Arbeit.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**

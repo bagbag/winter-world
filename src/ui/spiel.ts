@@ -23,7 +23,7 @@ export class PlayPanel implements Panel {
     foto.value = 'foto';
     text(foto.querySelector('b')!, 'Foto machen');
     foto.querySelector('small')!.hidden = foto.querySelector<HTMLElement>('.wann')!.hidden = true;
-    const lists = [list('platz', 'Hinein und mitfahren'), list('tun', 'Ausprobieren', foto), list('staunen', 'Überraschungen')];
+    const lists = [list('mitfahren', 'Mitfahren'), list('besuchen', 'Besuchen'), list('tun', 'Ausprobieren', foto), list('staunen', 'Überraschungen')];
     this.groups = lists;
     this.el = h('div', { class: 'spieltafel' }, ...lists.map((l) => l.box));
   }

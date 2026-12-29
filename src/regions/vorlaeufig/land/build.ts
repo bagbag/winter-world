@@ -6,6 +6,7 @@ import { STEIGMITTE, bahnsteig } from './bahnsteig.ts';
 import { diebank } from './bankbild.ts';
 import { BAUMWEG, GUMMI, TEICH, ZIRKEL, kreis, radiert as wechsel } from './lage.ts';
 import { baeume, baeumeNah, baeumeSchrift, masse, masseSchrift, nadel, radiert, radiertNah, radiertSchrift, schritte, teich, teichNah, teichSchrift, weg, zebra, zufahrt, zufahrtSchrift, zwecken } from './zeichnung.ts';
+import { bahnwärter, eisläufer, postbote } from './leute.ts';
 import { klebebandrad } from './rad.ts';
 import { zeichenstift } from './stift.ts';
 import { lichtAt, zirkel } from './zirkel.ts';
@@ -38,13 +39,14 @@ export const scene: Scene = {
 
     const tool = place(site, { ...zirkel, lamps: [] }, [ZIRKEL.x, 0, ZIRKEL.z]);
     const lights = zirkel.lamps.map((l) => ({ off: l.x, lamp: site.lamp({ x: ZIRKEL.x, z: ZIRKEL.z, r: l.r, color: l.color, power: l.power }) }));
-    const rad = klebebandrad(site), stift = zeichenstift(site), bank = diebank(site);
+    const rad = klebebandrad(site), stift = zeichenstift(site), bank = diebank(site), leute = [bahnwärter(), eisläufer(), postbote()];
     return {
-      figures: [...rad.figures, ...bank.figures],
+      figures: [...rad.figures, ...bank.figures, ...leute.flatMap((l) => l.figures)],
       update: (w, _dt, eye) => {
         rad.update(w);
         stift(w);
         bank.update(w, eye);
+        for (const l of leute) l.update(w);
         const teil = kreis(w.hour);
         tool.pose({ teil, radiert: wechsel(w.hour) });
         for (const { off, lamp } of lights) [lamp.x, lamp.z] = lichtAt(off, teil);
