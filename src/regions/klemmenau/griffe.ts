@@ -10,6 +10,10 @@ export const griffe: Griffe = {
     tut: (w) => { w.power.failed[EIGEN] = true; },
     sagt: (w, { mal }) => (mal > 2 ? 'Klack, klack! Es britzelt. Ohmke ist schon unterwegs.' : mal > 1 ? 'Klack! Dunkler wird es nicht. Ohmke kommt gleich.' : w.power.level[EIGEN]! < 0.5 ? 'Klack. Es ist schon dunkel. Ohmke ist unterwegs.' : 'Klack! Alles aus. Gleich kommt Ohmke und schaltet wieder ein.'),
   },
+  'ding:spulenhaus': {
+    sekunden: 6, weit: 24,
+    sagt: (_, { mal }) => (mal % 3 === 0 ? 'Zu schnell! Da fliegt die Unterhose von der Leine.' : mal % 3 === 2 ? 'Noch eine Runde! Herr Umlauf ruft: „Mir ist schwindlig!“' : 'Hui, das ganze Haus dreht sich! Die Tür kommt gleich wieder.'),
+  },
   [TAKTGEBER]: {
     sekunden: 5, weit: 30,
     nein: (w) => (katze(w) >= 0 ? 'Psst. Er schaut gerade der echten Katze zu.' : w.power.level[EIGEN]! < 0.5 ? 'Er schläft. Ohne Strom hat er keinen Takt.' : null),

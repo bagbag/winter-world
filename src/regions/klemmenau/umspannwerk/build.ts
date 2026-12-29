@@ -1,4 +1,5 @@
-import { griff } from '../../../sim/griffe.ts';
+import { smooth } from '../../../core/math.ts';
+import { griff, runden, wirkt } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
@@ -72,7 +73,13 @@ export const scene: Scene = {
       update: (w, dt, eye) => {
         schalten(w, eye.calm);
         for (const f of [...bewegt, ...ringe]) f(w);
-        spule.pose({ drehung: lauf(w, dt) });
+        const { tipps } = griff(w, 'ding:spulenhaus'), k = eye.calm ? 0.35 : 1;
+        // Jeder Tipp schenkt eine ganze Runde. Danach steht die Tür wieder dort, wo die Uhr sie haben will.
+        spule.pose({
+          drehung: lauf(w, dt) + runden(tipps, w.time, 5, (u) => smooth(0, 1, u)),
+          schleudert: k * wirkt(tipps, w.time, (t) => smooth(0.5, 2, t) * (1 - smooth(3, 4.8, t))),
+          fort: k * wirkt(tipps.filter((p) => p.nr % 3 === 0), w.time, (t) => smooth(1.2, 2.4, t) * (1 - smooth(3.4, 5, t))),
+        });
       },
     };
   },

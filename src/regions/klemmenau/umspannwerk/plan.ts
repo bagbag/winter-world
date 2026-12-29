@@ -41,6 +41,10 @@ export const plan: Content = {
       { a: 'tür:ring56', b: 'südreihe', mid: [[267.6, 46.5]] }, { a: 'tür:ring82', b: 'südreihe', mid: [[278.6, 46.5]] },
     ],
   },
+  things: [{
+    kind: 'griff', id: 'ding:spulenhaus', place: 'ort:spulenhaus', name: 'Spulenhaus', verb: 'Haus anschubsen', sign: 'haus', brass: false, reach: 3.4,
+    at: { x: SPULENHAUS.x, y: PLATINE + 6.5, z: SPULENHAUS.z + 4.9 }, also: [[-3, 6.5, 4.9], [3, 6.5, 4.9], [0, 9.6, 2], [5.4, 6.5, 0], [-5.4, 6.5, 0], [0, 6.5, -5.4]].map(([x, y, z]) => ({ x: SPULENHAUS.x + x!, y: PLATINE + y!, z: SPULENHAUS.z + z! })),
+  }],
   places: [
     ort('umspannwerk', 'Umspannwerk', 'Es summt in B-Dur. Seit der Verlängerung ist alles unverändert.', 'blitz', [HAUPTTURM.x, -24], PLATINE + 7, 1, 46),
     ort('spulenhaus', 'Spulenhaus', 'Nachts dreht es sich. Die Tür kommt gleich wieder.', 'haus', [SPULENHAUS.x, SPULENHAUS.z], PLATINE + 5, 2, 24),

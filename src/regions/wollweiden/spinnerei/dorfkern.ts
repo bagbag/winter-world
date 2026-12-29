@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
-import { C, DRY, WARE, WOLLE, ball, band, button, knit, lamp, model, motif, needle, pane, plate, pompom, rnd, skin, spool, strand, stud, turn, type Masche, type Model, type Part, type Pattern, type V3 } from './kit.ts';
+import { C, DRY, WARE, WOLLE, ball, band, button, knit, lamp, model, motif, needle, pane, plate, pompom, rnd, skin, spool, strand, stud, turn, type Masche, type Model, type Pattern, type V3 } from './kit.ts';
+import type { Haus } from './lupfen.ts';
 
 /* ------------------------------------------------------------------ Mützen */
 type Layer = 'grund' | 'maschen';
@@ -58,29 +59,25 @@ export function hatRoof(g: Geo, kind: HatKind, w: number, d: number, y: number, 
 export const hatTip = (kind: HatKind): V3 => { const h = HATS[kind], p = along(h.path, 1); return kind === 'zipfel' ? [p[0] * h.h, p[1] * h.h - 0.25, 0] : [p[0] * h.h, p[1] * h.h + 0.3, 0]; };
 
 /* -------------------------------------------------------------- Mützenhäuser */
-const WALL = 2.35;
-type Cottage = { readonly name: string; readonly kind: HatKind; readonly w: number; readonly d: number; readonly wall: number; readonly door: number; readonly side: 1 | -1; readonly sign: string; readonly loose?: boolean };
-/** Kleines Haus unter einer Mütze, Tür nach +z */
+/** Traufe: Hier sitzt die Mütze auf, siehe muetzen.ts. */
+export const WAND = 2.35;
+export type Cottage = { readonly name: string; readonly kind: HatKind; readonly w: number; readonly d: number; readonly wall: number; readonly door: number; readonly side: 1 | -1; readonly sign: string; readonly loose?: boolean };
+/** Bommel an seinem Platz, gemessen von der Traufe */
+export const bommel = (kind: HatKind, layer: Layer) => (g: Geo): void => pompom(g, 0.62, ...hatTip(kind), HATS[kind].tip, layer);
+/** Kleines Haus für eine Mütze, Tür nach +z. Die Mütze ist beweglich und kommt aus muetzen.ts. */
 function cottage(o: Cottage): Model<Masche> {
-  const { kind, w, d, side } = o, dx = side * w * 0.24, tip = hatTip(kind), at: V3 = [tip[0], WALL + tip[1], tip[2]], win = -side * w * 0.22;
+  const { kind, w, d, side } = o, dx = side * w * 0.24, tip = hatTip(kind), win = -side * w * 0.22;
   const windows = [pane(win, 1.35, d / 2 + 0.02, 0, 1.05, 0.95, kind === 'ohren' ? KIND.familie : kind === 'zipfel' ? KIND.leser : KIND.bogen), pane(0, 1.35, -d / 2 - 0.02, Math.PI, 1, 0.9, KIND.pflanze), ...(kind === 'ohren' ? [] : [pane(w / 2 + 0.02, 1.35, 0, Math.PI / 2, 0.95, 0.9, KIND.katze), pane(-w / 2 - 0.02, 1.35, 0, -Math.PI / 2, 0.95, 0.9, KIND.regal)])];
-  const draw = (g: Geo): void => { pompom(g, 0.62, 0, 0, 0, HATS[kind].tip, 'grund'); pompom(g, 0.62, 0, 0, 0, HATS[kind].tip, 'maschen'); };
-  const parts: readonly Part[] = o.loose ? [{ name: 'bommel', at, draw }] : [];
   return model({
-    name: o.name, area: { x0: -w / 2 - 0.9, x1: Math.max(w / 2 + 0.9, tip[0] + 0.95), z0: -d / 2 - 0.6, z1: d / 2 + 1.3, top: WALL + 5.2 },
+    name: o.name, area: { x0: -w / 2 - 0.9, x1: Math.max(w / 2 + 0.9, tip[0] + 0.95), z0: -d / 2 - 0.6, z1: d / 2 + 1.3, top: WAND + 5.2 },
     base: (g) => {
       g.box(w + 0.24, 0.22, d + 0.24, 0, 0, 0, C.stein);
-      g.box(w, WALL - 0.18, d, 0, 0.18, 0, o.wall, DRY);
-      for (const x of [-1, 1]) for (const z of [-1, 1]) g.cyl(0.16, 0.16, WALL - 0.194, x * w / 2, 0.2, z * d / 2, C.creme, DRY, 10);
+      g.box(w, WAND - 0.18, d, 0, 0.18, 0, o.wall, DRY);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) g.cyl(0.16, 0.16, WAND - 0.194, x * w / 2, 0.2, z * d / 2, C.creme, DRY, 10);
       g.box(0.95, 1.75, 0.1, dx, 0.2, d / 2 + 0.03, o.door, DRY);
       g.box(1.3, 0.14, 0.7, dx, 0, d / 2 + 0.4, C.stein);
-      hatRoof(g, kind, w, d, WALL, 'grund');
-      if (!o.loose) pompom(g, 0.62, ...at, HATS[kind].tip, 'grund');
     },
     detail: (g) => {
-      hatRoof(g, kind, w, d, WALL, 'maschen');
-      if (!o.loose) pompom(g, 0.62, ...at, HATS[kind].tip, 'maschen');
-      else strand(g, [[at[0], at[1] - 0.45, 0], [at[0] + 0.1, at[1] - 0.12, 0.05], [at[0] + 0.32, at[1] - 0.05, 0.1], [at[0] + 0.42, at[1] - 0.3, 0.12]], 0.04, C.creme, { n: 10, snow: 0 });
       // Garn um die Eckpfosten gewickelt
       for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0.62, 0.78, 1.76]) turn(g, [[0.16, -0.08], [0.215, 0], [0.16, 0.08]], x * w / 2, y, z * d / 2, HATS[kind].cuff === C.creme ? C.pflaume : HATS[kind].cuff, { snow: 0, seg: 8 });
       // Tür: Knöpfe als Beschlag, eine Reihe Knopfleiste
@@ -105,14 +102,18 @@ function cottage(o: Cottage): Model<Masche> {
       spool(g, 0.24, 0.5, dx + side * 0.86, 0, d / 2 + 0.42, WOLLE[(w * 10) % 8 | 0]!, { fine: true, snow: 0.5 });
       ball(g, 0.17, dx + side * 0.86, 0.66, d / 2 + 0.42, C.himmel, 3, { snow: 0.4 });
     },
-    parts, pose: (s) => ({ bommel: { show: !s.bommelLos } }), windows,
+    windows,
     lamps: [lamp(dx, 1.7, d / 2 + 0.7, 3.6, 0.6)],
     signs: [plate(o.sign, dx, 2.2 - 0.24, d / 2 + 0.17, 0, 0.98, 0.2, { bg: '#f3e8d0', fg: '#33231c', px: 220 })],
   });
 }
-export const zweiRechts = cottage({ name: 'mützenhaus-bommel', kind: 'bommel', w: 4.6, d: 4, wall: C.putz, door: C.petrol, side: 1, sign: 'Zwei rechts', loose: true });
-export const zweiLinks = cottage({ name: 'mützenhaus-ohren', kind: 'ohren', w: 4.4, d: 4.2, wall: 0xf0cdb4, door: C.pflaume, side: -1, sign: 'Zwei links' });
-export const eineFallen = cottage({ name: 'mützenhaus-zipfel', kind: 'zipfel', w: 3.8, d: 3.8, wall: 0xd8dcc0, door: C.ziegel, side: 1, sign: 'Eine fallen gelassen' });
+/** Unter dem Schlüssel des Hauses in plan.ts */
+export const katen: Readonly<Record<Haus, Cottage>> = {
+  'zwei-rechts': { name: 'mützenhaus-bommel', kind: 'bommel', w: 4.6, d: 4, wall: C.putz, door: C.petrol, side: 1, sign: 'Zwei rechts', loose: true },
+  'zwei-links': { name: 'mützenhaus-ohren', kind: 'ohren', w: 4.4, d: 4.2, wall: 0xf0cdb4, door: C.pflaume, side: -1, sign: 'Zwei links' },
+  'eine-fallen': { name: 'mützenhaus-zipfel', kind: 'zipfel', w: 3.8, d: 3.8, wall: 0xd8dcc0, door: C.ziegel, side: 1, sign: 'Eine fallen gelassen' },
+};
+export const zweiRechts = cottage(katen['zwei-rechts']), zweiLinks = cottage(katen['zwei-links']), eineFallen = cottage(katen['eine-fallen']);
 
 /* ------------------------------------------------------------ Knopfbrunnen */
 /** Vier Knöpfe, eine Rolle, und das Wasser ist Garn. Durchmesser 5,6 mit Stufe. */

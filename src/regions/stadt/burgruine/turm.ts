@@ -1,9 +1,11 @@
 import { TAU, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan } from '../../contract.ts';
+import { titel } from '../../buecherkuppen/schrift.ts';
 import { polster } from '../../einrichtung.ts';
 import type { Model, V3 } from '../../model.ts';
 import { DRY, F, LAGE, Netz, brocken, efeu, mauer, relief, wurf, type Loch, type Mauer, type Wand } from './kit.ts';
+import { FREI, heraus, wer } from './laden.ts';
 import type { Stand } from './zustand.ts';
 
 /*
@@ -235,15 +237,95 @@ const laden = (g: Geo): void => {
   g.cyl(0.05, 0.05, 0.01, -(FENSTER.w + 0.04) / 2, 0.31, 0.02, F.russ, { rx: Math.PI / 2, snow: 0 }, 10);
 };
 const scharnier = K(FENSTER.s + FENSTER.w / 2 + 0.02, FENSTER.y - 0.01, 0.115);
+/** Traufe über dem Fenster: Hier rutscht der Schnee, wenn der Laden knallt. */
+export const TRAUFE: readonly V3[] = [-0.9, -0.3, 0.3, 0.9].map((s) => K(s, HAUS + 0.1, 0.5));
 
+/* Wer hinter dem Laden nachschaut. Davor liegt Dunkel, damit man die Kammer nicht mit leerem Fenster sieht. */
+const dunkel = (g: Geo): void => void g.box(FENSTER.w, FENSTER.h, 0.012, 0, -FENSTER.h / 2, 0, 0x0c0d12, DRY);
+/** Zwei Köpfe, der kleine tiefer: In der Kammer ist für zwei gedeckt. Schal und Mütze lassen offen, wer es ist. `r` ist der Kopf, `s` und `y` seine Mitte im Fenster. */
+const KÖPFE = [{ s: -0.04, y: 0.4, r: 0.225 }, { s: -0.17, y: 0.15, r: 0.165 }] as const;
+/** Eine Spur Eigenlicht, wie vom Schein einer Kerze */
+const WARM = { snow: 0, glow: 0.16 } as const, AUGE = { x: 0.4, y: 0.16, z: 0.78, r: 0.31 } as const;
+const kopf = (i: number) => (g: Geo): void => {
+  const { r } = KÖPFE[i]!, haut = i ? 0xf2c4a0 : 0xe8b48e, haar = i ? 0xb5622c : 0xe9e4da;
+  g.ball(r, 0, 0, 0, haut, WARM, 14);
+  // Nasenspitze und rote Backen
+  g.ball(r * (i ? 0.19 : 0.27), 0, -r * 0.12, r * 1.02, i ? 0xe89a80 : 0xdc8a70, WARM, 8);
+  for (const k of [-1, 1]) {
+    g.ball(r * 0.17, k * r * 0.56, -r * 0.16, r * 0.76, i ? 0xf0a48c : 0xe59a7c, { ...WARM, sz: 0.4 }, 6);
+    // Oberlid: Es liegt ruhig über dem Auge, darunter blinzelt der Augapfel.
+    g.ball(r * AUGE.r * 1.1, k * r * AUGE.x, r * (AUGE.y + 0.17), r * (AUGE.z - 0.1), haut, WARM, 8);
+    // Innen hoch, außen tief: Er staunt und ist nicht böse.
+    g.beam([k * r * 0.2, r * 0.68, r * 0.86], [k * r * 0.66, r * 0.56, r * 0.74], r * (i ? 0.045 : 0.085), haar, WARM);
+  }
+  // Schultern im Mantel, damit kein Kopf in der Luft hängt
+  if (!i) g.ball(r * 1.1, 0, -r * 1.12, -r * 0.25, 0x4f7a56, { ...WARM, sy: 0.6, sz: 0.75 }, 12);
+  if (i) {
+    // Mütze mit Umschlag und Bommel
+    g.ball(r * 0.98, 0, r * 0.5, -r * 0.12, F.blau, WARM, 12); g.torus(r * 0.84, r * 0.17, 0, r * 0.62, 0, F.creme, { ...WARM, rx: Math.PI / 2 });
+    g.ball(r * 0.26, 0, r * 1.52, -r * 0.12, F.creme, WARM, 6);
+  } else {
+    // Weißer Schopf, der Schal reicht bis unter die Nase
+    for (const k of [-1, 0, 1]) g.ball(r * 0.36, k * r * 0.42, r * 0.86, r * 0.2, haar, WARM, 7);
+    for (const [y, c] of [[-0.62, F.rot], [-0.9, F.creme]] as const) g.torus(r * 0.84, r * 0.2, 0, r * y, 0, c, { ...WARM, rx: Math.PI / 2 });
+  }
+};
+const augen = (i: number) => (g: Geo): void => {
+  const { r } = KÖPFE[i]!, a = r * AUGE.r;
+  for (const k of [-1, 1]) {
+    g.ball(a, k * r * AUGE.x, 0, 0, 0xfffaf0, WARM, 10); g.ball(a * 0.6, k * r * AUGE.x * 0.94, 0, a * 0.62, i ? 0x3f7fc0 : 0x5a8a4a, { ...WARM, sz: 0.7 }, 8);
+    g.ball(a * 0.34, k * r * AUGE.x * 0.92, 0, a * 0.92, 0x120e0c, { snow: 0, sz: 0.6 }, 6); g.ball(a * 0.12, k * r * AUGE.x * 0.92 + a * 0.16, a * 0.2, a * 1.08, 0xffffff, { snow: 0, glow: 0.6 }, 5);
+  }
+};
+/** Geringelter Ärmel mit Fäustling, er reicht nach vorn (+z). Ursprung am Handgelenk. */
+const arm = (g: Geo): void => {
+  for (let i = 0; i < 6; i++) g.beam([0, 0, -0.12 - i * 0.1], [0, 0, -0.02 - i * 0.1], 0.085, i % 2 ? F.creme : F.rot, { snow: 0, glow: 0.08 });
+  g.torus(0.09, 0.03, 0, 0, -0.01, F.creme, { snow: 0, glow: 0.08 });
+  g.ball(0.125, 0, 0, 0.11, F.blau, { snow: 0, glow: 0.08, sz: 1.1 }, 10); g.ball(0.055, 0, 0.12, 0.08, F.blau, { snow: 0, glow: 0.08, sy: 1.4 }, 8);
+};
+const SCHILD = { w: 1, h: 0.46 } as const;
+const schild = (g: Geo): void => {
+  g.beam([0, -0.16, 0], [0, 0.2, 0], 0.022, F.brettHell, DRY);
+  g.box(SCHILD.w + 0.06, SCHILD.h + 0.06, 0.025, 0, 0.17, -0.004, F.brettDunkel, DRY); g.box(SCHILD.w, SCHILD.h, 0.03, 0, 0.2, 0, F.creme, { snow: 0, glow: 0.14 });
+};
 export const bergfried: Model<Stand> = {
   name: 'bergfried',
   area: { x0: -3.7, x1: 3.7, z0: -2.6, z1: 3.7, top: 11.1 },
   base: grund, detail: nah,
   parts: [
     { name: 'laden', at: scharnier, draw: laden },
+    { name: 'dunkel', at: K(FENSTER.s, FENSTER.y + FENSTER.h / 2, 0.036), draw: dunkel },
+    ...KÖPFE.flatMap(({ s, y, r }, i) => [
+      { name: `kopf${i}`, at: K(FENSTER.s + s, FENSTER.y + y, 0.03), draw: kopf(i) },
+      { name: `augen${i}`, parent: `kopf${i}`, at: [0, r * AUGE.y, r * AUGE.z] as const, draw: augen(i) },
+    ]),
+    { name: 'arm', at: K(FENSTER.s - 0.12, FENSTER.y + 0.2, 0), draw: arm },
+    { name: 'schild', parent: 'arm', at: [0, 0.08, 0.12], draw: schild, schrift: (g) => titel(g, 'Niemand da!', 0, 0.2 + SCHILD.h / 2, 0.018, F.rot, { breite: SCHILD.w * 0.86, hoehe: SCHILD.h * 0.8 }) },
   ],
   // Offen steht der Laden fast ganz an der Wand.
-  pose: (s) => ({ laden: { ry: DREH + (1 - s.laden) * 2.7 } }),
+  pose: ({ laden, besuch, zeit, stunde, ruhig }) => {
+    const { seit, nr } = besuch, da = seit < FREI && seit > 0.12, art = wer(Math.max(1, nr)), weg = art === 'schild';
+    // Der Knall lässt den Laden kurz nachzittern.
+    const zittert = seit < 0.5 ? Math.sin(seit * 60) * 0.05 * (1 - seit / 0.5) * (ruhig ? 0.3 : 1) : 0;
+    const müde = stunde > 1.5 && stunde < 4.8 ? 0.5 : 1, wink = ruhig ? 0 : 0.14 * Math.sin(zeit * 9);
+    const blick = Math.sin((seit - 1.1) * 2.3), zwinkert = (b: number): number => 1 - 0.92 * smooth(b - 0.08, b, seit) * (1 - smooth(b + 0.06, b + 0.16, seit));
+    const o = heraus(besuch, 0.1), dreht = smooth(1.35, 1.8, seit) * (1 - smooth(3.7, 4, seit));
+    return {
+      laden: { ry: DREH + (1 - laden) * 2.7 + Math.abs(zittert) },
+      dunkel: { ry: DREH, show: da },
+      ...Object.fromEntries(KÖPFE.flatMap((_, i) => {
+        const h = heraus(besuch, i * 0.45), zwei = art === 'zwei', t = -0.42 * (1 - h);
+        // Der Kleine drängelt sich vor, der Große rückt zur Seite und wieder heran.
+        const schiebt = zwei ? heraus(besuch, 0.45) * (i ? 0 : 0.12) + (ruhig ? 0 : 0.018 * Math.sin(seit * 7 + i * 2.4) * h) : 0;
+        return [
+          [`kopf${i}`, { show: da && !weg && h > 0.02 && (i === 0 || zwei), x: N[0] * t + L[0] * schiebt, y: i ? -0.1 * (1 - h) : 0, z: N[1] * t + L[1] * schiebt, ry: DREH + (ruhig ? 0 : 0.3 * (i ? -blick : blick)), rz: ruhig ? 0 : 0.07 * Math.sin(seit * 1.9 + i * 2) }],
+          [`augen${i}`, { sy: müde * zwinkert(1.9 + i * 0.35) * zwinkert(2.7 + i * 0.6) * (i ? 1 : zwinkert(2.95)) }],
+        ];
+      })),
+      arm: { show: da && weg && o > 0.02, x: N[0] * (0.62 * o - 0.4), z: N[1] * (0.62 * o - 0.4), ry: DREH },
+      // Hochkant durch das Fenster, dann dreht es sich um.
+      schild: { ry: (1 - dreht) * 1.5, rz: wink * dreht },
+    };
+  },
   lamps: [], windows: [], signs: [], smokes: [],
 };

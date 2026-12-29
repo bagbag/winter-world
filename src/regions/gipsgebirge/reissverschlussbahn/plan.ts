@@ -44,7 +44,12 @@ export const plan: Content = {
   },
   // Hinten am Tisch, wo der Berg offen ist. Das Bild dazu steht in view/table/carcass.ts, denn dort ist schon das Zimmer.
   // Aus der Nähe rutscht die Klappe aus dem Bild, dann zählen auch Zeitung und Kruste darüber.
-  things: [{ kind: 'griff', id: 'ding:bergklappe', place: 'ort:reissverschlussbahn', name: 'Klappe im Berg', verb: 'An den Berg klopfen', sign: 'berg', at: { x: KLAPPE.x, y: KLAPPE.y, z: KLAPPE.z - 0.5 }, also: [9, 16, 20].map((y) => ({ x: KLAPPE.x, y, z: KLAPPE.z - 1.4 })), reach: 5, brass: false }],
+  things: [{ kind: 'griff', id: 'ding:bergklappe', place: 'ort:reissverschlussbahn', name: 'Klappe im Berg', verb: 'An den Berg klopfen', sign: 'berg', at: { x: KLAPPE.x, y: KLAPPE.y, z: KLAPPE.z - 0.5 }, also: [9, 16, 20].map((y) => ({ x: KLAPPE.x, y, z: KLAPPE.z - 1.4 })), reach: 5, brass: false }, {
+    kind: 'griff', id: 'ding:quirlbrunnen', place: 'ort:oberputz', name: 'Quirlbrunnen', verb: 'Quirl anstupsen', sign: 'berg', brass: false, reach: 2.6,
+    // Oben der Quirl, ringsum der Becher. Die Stellen liegen vor seiner eckigen Grundfläche, sonst gelten sie als verdeckt; über den Bänken höher als die Köpfe, damit winken kann, wer dort sitzt.
+    at: { x: Q[0], y: Q[1] + 3.6, z: Q[2] },
+    also: [{ x: Q[0], y: Q[1] + 5.6, z: Q[2] }, ...[-1, 0, 1].flatMap((u) => [-1, 0, 1].filter((v) => u || v).map((v) => ({ x: Q[0] + u * 2.6, y: Q[1] + (u && v ? 2.2 : 1.2), z: Q[2] + v * 2.6 })))],
+  }],
   places: [
     place('reissverschlussbahn', 'Reißverschlussbahn', 'Hinauf geht es auf. Hinter Haken geht es wieder zu.', 'berg', [T[0] + 1.4, T[1] + 4, T[2] - 5], 1),
     place('oberputz', 'Oberputz', 'Sechs Sorten Weiß im Laden, alle vorrätig.', 'stadt', [Q[0], Q[1] + 2, Q[2]], 1, 38),

@@ -1,10 +1,12 @@
 import type { XZ } from '../../../core/path.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, OfferId, Script, Stand } from '../../../sim/visit.ts';
 import type { Life } from '../../contract.ts';
 import { busy, takt } from '../dienst.ts';
 import { ALLEE, BLAESEREI, KARTON, SECHSERPACK, toTable } from '../lage.ts';
 import { DISH, GANG, LEITER, PINSEL, PIVOT, STOOL, blasgang } from './gang.ts';
+import { KUGEL, blase } from './pusten.ts';
 
 const ID = 'glutwinkel/glasblaeserei', PFEIFE: OfferId = `${ID}:pfeife`, TELLER: OfferId = `${ID}:malertisch`;
 const glas = (x: number, z: number): XZ => toTable(BLAESEREI, x, z), allee = (x: number, z: number): XZ => toTable(ALLEE, x, z), karton = (x: number, z: number): XZ => toTable(KARTON, x, z), haus = (x: number, z: number): XZ => toTable(SECHSERPACK, x, z);
@@ -15,7 +17,14 @@ const DIENST = [900, 900] as const, niemand = (): number => 0;
 /** Dreht sich mit der Pfeife zum Ofen und zurück, bläst, solange die Kugel wächst. */
 function* blasen(p: Person, a: Acting): Script {
   yield* takt(p, a, PFEIFE, GANG, (u) => {
-    p.goal = BLAESEREI.ry + Math.PI / 2 + blasgang(u).turn;
+    // Tippt jemand die Kugel an, pustet Perle, so fest sie kann. Der Ofen wartet, ihr Takt läuft weiter.
+    const b = blase(griff(a.world, KUGEL), a.world.time);
+    p.goal = BLAESEREI.ry + Math.PI / 2 + blasgang(u).turn * (1 - (b?.da ?? 0));
+    if (b && b.da > 0.5) {
+      p.pose = b.geplatzt < 2.6 && b.r < 0.2 ? 'schreck' : b.stoß < 2 ? 'bläst' : 'schau';
+      p.note = 'pustet, so fest sie kann';
+      return;
+    }
     p.pose = u > 0.25 && u < 0.64 ? 'bläst' : 'arbeit';
     p.note = u < 0.13 ? 'holt Glas aus dem Ofen' : u < 0.64 ? 'bläst eine Kugel. Bitte jetzt nichts Lustiges sagen' : u < 0.9 ? 'dreht und wartet. Glas hat es nicht eilig' : 'setzt die Kugel ab und weiß von keiner Schneeflocke';
   });

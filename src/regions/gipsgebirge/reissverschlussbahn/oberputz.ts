@@ -2,7 +2,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { TAU } from '../../../core/math.ts';
 import { KIND } from '../../../view/windows.ts';
 import { C, DRY, WARE, dreh, eckig, knopf, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, schicht, windowAt, type Model, type V3 } from './kit.ts';
-import { BAHN } from './masse.ts';
+import { BAENKE, BAHN } from './masse.ts';
 import { reibebank, sack } from './stationen.ts';
 
 /** Einzelstücke für den Ortskern Oberputz. Häuser, Leute und den Halt der Ringbahn liefern andere. */
@@ -26,7 +26,7 @@ export const quirlbrunnen: Model<{ /** Weg des Quirls in rad; er rührt trotzdem
     }
     // Strichskala am Becher: bis hierher Wasser
     for (let i = 0; i < 5; i++) g.box(i % 2 ? 0.25 : 0.42, 0.04, 0.03, 0, 0.72 + i * 0.17, 1.66 + i * 0.077, WARE.mehl, { snow: 0, rx: 0.46 });
-    for (const a of [0.8, 2.36, 3.93, 5.5]) reibebank(g, Math.sin(a) * 2.95, 0, Math.cos(a) * 2.95, a, { snow: 0.3 });
+    for (const a of BAENKE) reibebank(g, Math.sin(a) * 2.95, 0, Math.cos(a) * 2.95, a, { snow: 0.3 });
     sack(g, 2.2, 0.3, -0.6, 0.8, 1.4);
   },
   parts: [{

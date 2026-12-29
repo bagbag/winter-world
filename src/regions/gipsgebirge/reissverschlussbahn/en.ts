@@ -16,7 +16,16 @@ export default {
 
   /* ------------------------------------------ Kennungen und Modelle, nie zu lesen */
   'wohn': null,
-  'Quirlbrunnen': null,
+  'Quirlbrunnen': 'Whisk Fountain',
+  'Quirl anstupsen': 'Nudge the whisk',
+  'Platsch! Wer hier ist, trägt jetzt eine weiße Mütze.': 'Splat! Everybody here now wears a white hat.',
+  'Noch eine Ladung! Die Mützen wachsen.': 'Another helping! The hats are growing.',
+  'Einer schüttelt sich. Jetzt hat der Nachbar zwei Mützen!': 'Somebody shakes it off. Now the neighbour has two hats!',
+  'Einer schüttelt sich, und das Gipsmännchen bekommt alles ab.': 'Somebody shakes it off, and the plaster man gets the lot.',
+  'Platsch! Gerade sitzt keiner hier, nur der Gips nimmt Platz.': 'Splat! Nobody is sitting here, so the plaster takes a seat.',
+  'Platsch! Der Gips auf den Bänken bekommt einen Bauch.': 'Splat! The plaster on the benches is growing a tummy.',
+  'Lauter Gipsmännchen! Eins schüttelt sich, sein Nachbar bekommt es ab.': 'Plaster men everywhere! One has a shake, and his neighbour gets it.',
+  'Die Gipsmännchen möchten auch mal quirlen.': 'The plaster men would like a go with the whisk, too.',
   'Spachtelturm': null,
   'Stuckbogen Oberputz': null,
   'Klecksrutsche': null,

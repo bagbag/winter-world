@@ -25,5 +25,9 @@ export const plan: Content = {
       { a: 'tor', b: 'steg', mid: [at(LAGE, 6, 1.5)] }, { a: 'steg', b: 'tafel' }, { a: 'steg', b: 'aussicht' }, { a: 'steg', b: 'tür:stube' }, { a: 'tafel', b: 'ballon', mid: [at(LAGE, -7.3, 1.5), at(LAGE, -7.3, 0)] },
     ],
   },
+  things: [{
+    kind: 'griff', id: 'ding:wetterhäuschen', place: 'ort:wetteramt', name: 'Wetterhäuschen', verb: 'Ans Häuschen tippen', sign: 'wetter', brass: false, reach: 1.7,
+    at: { x: LAGE[0] - 4.9, y: LAGE[1] + DECK + 1.2, z: LAGE[2] + 5 },
+  }],
   places: [place('wetteramt', 'Wetteramt', 'Sehr genau und fast immer daneben.', 'wetter', [LAGE[0], LAGE[1] + DECK, LAGE[2]], 1, 30)],
 };

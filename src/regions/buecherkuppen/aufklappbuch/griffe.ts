@@ -6,7 +6,7 @@ import { buch } from './zustand.ts';
 /** `flach`: Das Bild lag noch, der Tipp hat es aufgeklappt. */
 const bild = (i: number, flach: string, steht: string, wieder: string, drittes: string): Griff => ({
   sekunden: BILD_WACH, weit: 16,
-  sagt: (w: World, { mal }) => (mal % 3 === 0 ? drittes : mal > 1 ? wieder : buch(w).bilder[i]!.auf ? steht : flach),
+  sagt: (w: World, { mal }) => (mal % 3 === 0 ? drittes : mal % 3 === 2 ? wieder : mal > 1 ? 'Und gleich noch einmal!' : buch(w).bilder[i]!.auf ? steht : flach),
 });
 export const griffe: Griffe = {
   'ding:papierschiff': bild(0, 'Klapp! Ein Schiff aus Papier. Leinen los!', 'Klapp, zu. Klapp, auf. Das Schiff schaukelt los.', 'Ahoi! Hohe Wellen auf Seite zwei.', 'Hoppla, gekentert! Papier kann zum Glück schwimmen.'),

@@ -56,7 +56,6 @@ const rotor = (g: Geo): void => {
   // Wäscheleine auf dem Dach: dreht mit und trocknet schneller
   for (const x of [-1.6, 1.6]) g.beam([x, H, -3.4], [x, H + 1.35, -3.4], 0.05, C.zinn, DRY);
   g.beam([-1.6, H + 1.3, -3.4], [1.6, H + 1.3, -3.4], 0.025, C.creme, DRY);
-  [0xc8302a, C.creme, 0x3f78b8, C.creme].forEach((c, i) => g.box(0.5, 0.62 - (i % 2) * 0.16, 0.03, -1.05 + i * 0.7, H + 0.68 + (i % 2) * 0.16, -3.4, c, DRY));
 };
 
 const needle = (() => {
@@ -68,7 +67,7 @@ const needle = (() => {
 })();
 
 /** `drehung` in ganzen Runden; ganze Zahlen heißen: Tür steht über der Treppe */
-export type SpulenState = { readonly drehung: number };
+export type SpulenState = { readonly drehung: number; /** 0…1: Die Wäsche hebt sich nach außen */ readonly schleudert?: number; /** 0…1: So weit ist die Unterhose von der Leine weg */ readonly fort?: number };
 export const spulenhaus: Model<SpulenState> = {
   ...bare, name: 'Spulenhaus',
   area: { x0: -6.4, x1: 6.4, z0: -6.4, z1: 7.2, top: 13.2 },
@@ -116,6 +115,13 @@ export const spulenhaus: Model<SpulenState> = {
   },
   parts: [
     { name: 'spule', at: [0, Y, 0], draw: rotor },
+    { name: 'wäsche', parent: 'spule', at: [0, H + 1.3, -3.4], draw: (g) => [C.warm, C.creme, 0x3f78b8].forEach((c, i) => g.box(0.5, 0.62 - (i % 2) * 0.16, 0.03, -1.05 + i * 0.7, -0.62 + (i % 2) * 0.16, 0, c, DRY)) },
+    { name: 'unterhose', parent: 'spule', at: [1.05, H + 1.3, -3.4], draw: (g) => {
+      slab(g, 'unterhose', [[-0.3, 0], [-0.46, -0.66], [-0.12, -0.72], [0, -0.26], [0.12, -0.72], [0.46, -0.66], [0.3, 0]], 0.06, 0, 0, 0, C.rot, DRY);
+      g.box(0.64, 0.09, 0.09, 0, -0.07, 0.03, C.creme, DRY);
+      for (const s of [-1, 1]) g.box(0.38, 0.08, 0.09, s * 0.29, -0.73, 0.03, C.creme, { ...DRY, rz: s * 0.17 });
+      for (const [x, y] of [[-0.19, -0.22], [0.17, -0.19], [-0.27, -0.46], [0.27, -0.44]] as const) g.ball(0.062, x, y, 0.03, C.creme, DRY, 6);
+    } },
     {
       name: 'nadel', at: [0, Y + H + 1.2, 0], draw: (g) => {
         g.cyl(0.08, 0.14, 1.3, 0, 0, 0, C.zinn, DRY, 8);
@@ -125,7 +131,11 @@ export const spulenhaus: Model<SpulenState> = {
     },
   ],
   // Die Kompassnadel zeigt nie nach Norden, sondern dem Haus hinterher.
-  pose: ({ drehung }) => ({ spule: { ry: drehung * TAU }, nadel: { ry: 0.6 - drehung * TAU * 2 } }),
+  pose: ({ drehung, schleudert = 0, fort = 0 }) => ({
+    wäsche: { rx: schleudert * 1.35 },
+    // Fliegt mit der Drehung im Bogen ums Haus und landet wieder auf der Leine
+    unterhose: { rx: schleudert * 1.35 * (1 - fort) + Math.sin(fort * 9) * fort * 0.5, rz: Math.sin(fort * 14) * fort * 0.6, x: fort * 1.2, y: fort * 3.8, z: -fort * 2.6, sx: 1 + fort * 4, sy: 1 + fort * 4, sz: 1 + fort * 4 },
+    spule: { ry: drehung * TAU }, nadel: { ry: 0.6 - drehung * TAU * 2 } }),
   lamps: [{ x: 0, y: 1.9, z: 4.4, r: 6, color: C.warm, power: 0.75 }, { x: 4.6, y: 1.5, z: 5.6, r: 4, color: C.warm, power: 0.45 }],
   windows: [-0.95, 0.95, 2.6].map((a, i) => windowAt(...((p) => [p[0], 1.62, p[1]] as const)(polar(2.905, a)), a, 0.84, 0.84, [KIND.regal, KIND.leser, KIND.zufall][i]!)),
   signs: [{ text: 'Tür kommt gleich wieder', w: 1.9, h: 0.34, o: { bg: '#f0e6cc', fg: '#5a2a16', px: 130 }, at: [0.1, 2.66, 6.16], ry: 0 }],

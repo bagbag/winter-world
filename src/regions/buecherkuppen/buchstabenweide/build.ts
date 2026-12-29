@@ -1,10 +1,12 @@
 import { smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { t as zeige } from '../../../sprache/index.ts';
 import type { Scene } from '../../contract.ts';
 import { punkt } from '../ort.ts';
 import { setzen } from '../setzen.ts';
 import { herde } from './herde.ts';
+import { BUCHSTABEN } from './locken.ts';
 import { WEIDE } from './masse.ts';
 import { weide } from './stall.ts';
 
@@ -23,6 +25,6 @@ export const scene: Scene = {
   build: (site) => {
     const bau = setzen(site, weide, WEIDE);
     // Das Wort ist in jeder Sprache ein anderes, es muss sich nur aus der Herde legen lassen.
-    return { update: (w) => bau.pose({ zeit: w.time, ...herde(w), wort: zeige('OMA'), zug: zug(w) }) };
+    return { update: (w, _, eye) => bau.pose({ zeit: w.time, ...herde(w), wort: zeige('OMA'), zug: zug(w), tipps: griff(w, BUCHSTABEN).tipps, ruhig: eye.calm }) };
   },
 };

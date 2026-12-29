@@ -7,6 +7,7 @@ export default {
   'Schiff aus Papier': 'Paper ship',
   'Burg aus Papier': 'Paper castle',
   'Drache aus Papier': 'Paper dragon',
+  'Und gleich noch einmal!': 'And straight away once more!',
   'Schiff anstupsen': 'Nudge the ship',
   'Ans Burgtor klopfen': 'Knock on the castle gate',
   'Drachen kitzeln': 'Tickle the dragon',

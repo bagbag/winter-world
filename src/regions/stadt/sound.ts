@@ -3,6 +3,7 @@ import { sound as altstadt } from './altstadt/sound.ts';
 import { sound as bahnhof } from './bahnhof/sound.ts';
 import { sound as bauhof } from './bauhof/sound.ts';
 import { sound as bergdorf } from './bergdorf/sound.ts';
+import { sound as burgruine } from './burgruine/sound.ts';
 import { sound as modellbauklub } from './modellbauklub/sound.ts';
 import { sound as postSchule } from './post-schule/sound.ts';
 import { sound as schrebergaerten } from './schrebergaerten/sound.ts';
@@ -18,6 +19,7 @@ export const sounds: Readonly<Record<DistrictId, SoundPlan>> = {
   'stadt/bahnhof': bahnhof,
   'stadt/bauhof': bauhof,
   'stadt/bergdorf': bergdorf,
+  'stadt/burgruine': burgruine,
   'stadt/modellbauklub': modellbauklub,
   'stadt/post-schule': postSchule,
   'stadt/schrebergaerten': schrebergaerten,

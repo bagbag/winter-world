@@ -1,3 +1,4 @@
+import { griff } from '../../../sim/griffe.ts';
 import type { Vehicle } from '../../../sim/traffic.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
@@ -28,12 +29,12 @@ function put<S>(site: Site, s: { readonly model: Model<S>; readonly at: readonly
 /** Der Bauhof am Tisch */
 export const scene: Scene = {
   build: (site) => {
-    const ramp = put(site, spots.rampe), salt = put(site, spots.salz), crane = put(site, spots.kran);
-    for (const s of [spots.schuppen, spots.halle, spots.kegel, spots.schnee]) put(site, s);
+    const ramp = put(site, spots.rampe), schuppenbau = put(site, spots.schuppen), salt = put(site, spots.salz), crane = put(site, spots.kran);
+    for (const s of [spots.halle, spots.kegel, spots.schnee]) put(site, s);
     const [hx, , hz] = spots.halle.at;
     // Die Räume sind nur durch die Tore und das Fenster zu sehen, von hinten braucht sie niemand.
     const front = { seen: before(spots.halle.at, spots.halle.ry) };
-    const { halle, schuppen } = spots, here = (s: typeof halle, draw: Draw): Draw => (g) => g.at(...s.at, s.ry, () => draw(g));
+    const { halle, schuppen } = spots, here = (s: Pick<typeof halle, 'at' | 'ry'>, draw: Draw): Draw => (g) => g.at(...s.at, s.ry, () => draw(g));
     const stube = site.interior(rooms.map((r) => ({ ...r, at: halle.at, ry: halle.ry }))), lager = site.interior({ ...store, at: schuppen.at, ry: schuppen.ry });
     stube(here(halle, shell))(site.g);
     for (const [dx, draw] of [[2, workshop], [0.25, trestles], [-3.6, breakRoom]] as const) site.near(hx + dx, hz, stube(here(halle, draw)), front);
@@ -64,7 +65,8 @@ export const scene: Scene = {
         // Bei Schnee auf der Straße bekommt Flocke Nachschub, bevor es losgeht.
         const goal = home(plough) && w.weather.snowfall > 0.02 ? 1 : 0;
         down += (goal - down) * Math.min(1, dt * 1.2);
-        salt.pose({ fill: saltLeft(w), down });
+        salt.pose({ fill: saltLeft(w), down, tipp: { tipps: griff(w, 'ding:salzturm').tipps, jetzt: w.time, unten: home(plough) ? 1.3 : 0.05, ruhig: eye.calm } });
+        schuppenbau.pose({ lage: griff(w, 'ding:paketbeine'), jetzt: w.time, ruhig: eye.calm });
         const inside = (p: Person): number => (!p.visible && p.within === 'bauhof' ? 1 : 0), away = w.events.t.schlitten! >= 0;
         sepp.alpha = inside(er);
         bruno.alpha = inside(zweiter);

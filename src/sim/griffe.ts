@@ -36,6 +36,12 @@ export function griff(w: World, id: ThingId): Lage {
   return !s || w.time - s.stoß >= s.sekunden ? RUHE : { seit: w.time - s.beginn, schwung: ausschlag(s, w.time), mal: s.mal, tipps: s.tipps };
 }
 
+/** Stärkste Wirkung aller Tipps: Eine Bewegung läuft zu Ende, auch wenn schon der nächste Tipp kommt. `kurve` bekommt die Sekunden seit dem Tipp. */
+export const wirkt = (tipps: readonly Tipp[], jetzt: number, kurve: (t: number) => number): number => tipps.reduce((m, p) => Math.max(m, kurve(jetzt - p.zeit)), 0);
+/** Ganze Umdrehungen zusätzlich, je Tipp über `dauer` verteilt. Sind sie herum, steht alles wie zuvor. Schnelles Tippen zählt höchstens alle 0,6 s, sonst flimmert es. */
+export const runden = (tipps: readonly Tipp[], jetzt: number, dauer: number, form: (u: number) => number): number =>
+  tipps.reduce((s, p, i) => (i && Math.floor(p.zeit / 0.6) === Math.floor(tipps[i - 1]!.zeit / 0.6) ? s : s + form(Math.min(1, (jetzt - p.zeit) / dauer))), 0);
+
 /** Stößt einen Griff an. Wer schnell tippt, hält ihn in Bewegung; `tut` wirkt nur einmal, bis er wieder ruht. */
 export function fassAn(w: World, id: ThingId, at: Spot, g: Griff): string {
   const alt = buch(w).get(id), läuft = alt !== undefined && w.time - alt.stoß < alt.sekunden;

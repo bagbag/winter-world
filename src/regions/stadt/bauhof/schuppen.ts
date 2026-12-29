@@ -1,6 +1,8 @@
+import { smooth } from '../../../core/math.ts';
+import type { Lage } from '../../../sim/griffe.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { InteriorPlan } from '../../contract.ts';
-import type { Model } from '../../model.ts';
+import type { Model, Pose, V3 } from '../../model.ts';
 import { C, DECK, WARE, chain, crate, dot, dry, fir, gable, mark, ring, sack, saddle, scatter, shade, still, times, type Draw } from './kit.ts';
 
 /** Güterschuppen auf der Rampe, zu beiden Seiten offen. Ursprung auf dem Boden unter seiner Mitte, Schauseite +z. */
@@ -22,7 +24,29 @@ function door(g: Geo, x: number, w: number, z: number): void {
   for (const s of [-1, 1]) g.cyl(0.07, 0.07, 0.03, x + s * w * 0.3, TOP + 0.02, z + 0.03, C.dunkel, { rx: Math.PI / 2, snow: 0 }, 10);
 }
 
-export const shed: Model = {
+/** Drei Pakete mit Beinen. In Ruhe stehen sie unsichtbar hinter dem mittleren Tor. */
+const GRÖSSEN = [1, 0.76, 0.56], B = 0.92, H = 1.05, BEIN = 0.34;
+type Rennen = { readonly lage: Lage; readonly jetzt: number; readonly ruhig: boolean };
+/** Wie weit ein Paket seit dem Tipp `mal` vom Tor weg ist. Erst lugt eines um die Ecke, dann rennt es hin und her, dann alle drei. */
+function weg(mal: number, t: number, i: number): number {
+  const s = t - i * 0.42;
+  if (mal % 3 === 1) return i ? 0 : 0.95 * (smooth(0, 0.35, s) - smooth(2.2, 2.7, s));
+  if (mal % 3 === 2 && i) return 0;
+  return 2.35 * (smooth(0, 0.7, s) - 2 * smooth(1, 2.3, s) + smooth(2.6, 3.3, s));
+}
+function rennt({ lage: { tipps }, jetzt, ruhig }: Rennen): Record<string, Pose> {
+  const out: Record<string, Pose> = {}, q = tipps.at(-1), vor = tipps.at(-2);
+  GRÖSSEN.forEach((k, i) => {
+    // Kommt der nächste Tipp mitten im Rennen, läuft es von dort weiter.
+    const wo = (z: number): number => { if (!q) return 0; const t = z - q.zeit, neu = weg(q.nr, t, i); return vor && t < 0.35 ? weg(vor.nr, z - vor.zeit, i) * (1 - smooth(0, 0.35, t)) + neu * smooth(0, 0.35, t) : neu; };
+    const x = wo(jetzt), tempo = (wo(jetzt + 0.05) - x) / 0.05, show = Math.abs(x) > 0.02, lauf = Math.min(1, Math.abs(tempo)), takt = jetzt * 17 + i;
+    out[`paket${i}`] = { show, x: x * (ruhig ? 0.6 : 1), y: ruhig ? 0 : Math.abs(Math.sin(takt)) * 0.12 * lauf, rz: ruhig ? 0 : -Math.max(-0.14, Math.min(0.14, tempo * 0.03)), sx: k, sy: k, sz: k };
+    for (const s of [-1, 1]) out[`bein${s}${i}`] = { rz: s * Math.sin(takt) * 0.75 * lauf * (ruhig ? 0.4 : 1) };
+  });
+  return out;
+}
+
+export const shed: Model<Rennen> = {
   ...still,
   name: 'Güterschuppen',
   area: { x0: -3.75, x1: 3.9, z0: -1.72, z1: 1.85, top: 5.1 },
@@ -80,6 +104,22 @@ export const shed: Model = {
       times(3, (i) => g.box(0.08, 0.1, 0.02, x + s * (0.05 + i * 0.025), EAVE - 0.31 - i * 0.095, D + 0.61 + (i % 2) * 0.004, i % 2 ? WARE.band : C.weiss, { rz: s * 0.25, snow: 0 }));
     }
   },
+  parts: GRÖSSEN.flatMap((_, i) => [
+    { name: `paket${i}`, at: [0, DECK + 0.02 + BEIN * GRÖSSEN[i]!, 0.88] as V3, draw: dry((g) => {
+      g.box(B, H, 0.34, 0, 0, 0, [0x2f9fc4, 0xd8392f, 0xf2c230][i]!, { glow: 0.25 });
+      g.box(0.13, H + 0.01, 0.35, 0.32, 0, 0, [C.weiss, 0xf2c230, 0xd8392f][i]!, { glow: 0.25 });
+      for (const s of [-1, 1]) {
+        dot(g, 0.17, s * 0.19 - 0.12, 0.7, 0.178, C.weiss, { glow: 0.35 });
+        dot(g, 0.08, s * 0.19 - 0.1, 0.69, 0.184, C.dunkel);
+      }
+      mark(g, 0.24, 0.05, -0.12, 0.38, 0.178, C.dunkel);
+    }) },
+    ...[-1, 1].map((s) => ({ name: `bein${s}${i}`, parent: `paket${i}`, at: [s * 0.2, 0.02, 0] as V3, draw: dry((g) => {
+      g.box(0.1, BEIN, 0.1, 0, -BEIN, 0, 0x35506b);
+      g.box(0.13, 0.08, 0.24, 0, -BEIN, 0.05, C.tor);
+    }) })),
+  ]),
+  pose: rennt,
   lamps: [{ x: 0, y: 3, z: 2.4, r: 5, color: C.warm, power: 0.45 }],
   signs: [{ text: 'Güterschuppen', w: 2.3, h: 0.36, o: { bg: '#8a2c22', fg: '#f3e6c4' }, at: [0, EAVE + 0.36, D + 0.47], ry: 0, rx: -0.12 }],
 };

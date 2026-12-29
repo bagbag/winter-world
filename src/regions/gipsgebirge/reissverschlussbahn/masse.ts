@@ -34,5 +34,7 @@ export const BAHN: readonly (readonly [z: number, y: number])[] = [[-1.1, 2.32],
 export const RUTSCHE_V = -1.1;
 /** Höhe der Kiste hinter der Theke der Schutzhütte */
 export const THEKENTRITT = 0.36;
+/** Bänke um den Quirlbrunnen, Winkel um seine Mitte */
+export const BAENKE = [0.8, 2.36, 3.93, 5.5] as const;
 /** Laternen am Platz */
 export const LEUCHTEN: readonly (readonly [x: number, z: number])[] = [[25.4, -127], [35.5, -126], [32, -138], [25.5, -139]];

@@ -1,8 +1,10 @@
+import { griff } from '../../../sim/griffe.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import { before, place } from '../../place.ts';
 import { KARTEN, RUHE, advance, wetteramt } from './index.ts';
 import { LAGE } from './masse.ts';
 import { schreibFest, schreibNah, schreiblicht } from './schreibzimmer.ts';
+import { getippt } from './zustand.ts';
 import { stube } from './stube.ts';
 import { kurbelt, vorhersage } from './dienst.ts';
 
@@ -19,9 +21,10 @@ export const scene: Scene = {
     });
     let s = { ...RUHE, jetzt: KARTEN.indexOf(site.world.weather.kind), nachher: KARTEN.indexOf(vorhersage(site.world.stamp)) };
     return {
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         s = advance(s, w.weather, { vorhersage: vorhersage(w.stamp), kurbelt: kurbelt(w), gekraenkt: false, fort: false }, dt);
-        for (const b of built) b.pose(s);
+        const zeigt = getippt(s, griff(w, 'ding:wetterhäuschen'), w.time, eye.calm);
+        for (const b of built) b.pose(zeigt);
       },
     };
   },

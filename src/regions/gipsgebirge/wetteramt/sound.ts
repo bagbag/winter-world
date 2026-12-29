@@ -1,3 +1,4 @@
+import { strike } from '../../../audio/cues.ts';
 import { bed, seldom } from '../../../audio/kinds.ts';
 import type { World } from '../../../sim/world.ts';
 import type { SoundPlan } from '../../contract.ts';
@@ -13,6 +14,9 @@ export const sound: SoundPlan = {
     löffel: seldom('holz', 0.16, [0.7, 1], [0.95, 1.05]),
     windmesser: bed('wind', 0.9, 1.2, { type: 'bandpass', frequency: 1100, Q: 2 }),
     ballonhaut: seldom('knarren', 0.16, [2, 7], [1.6, 2]),
+  },
+  cues: {
+    'ding:wetterhäuschen': (s, mal) => strike(s, spot(LAGE, -4.9, DECK + 1, 4), 8, 50, [['holz', 0, 0.45, 1.3], ['schelle', 0.1, 0.3, 1.4], ...(mal % 3 === 1 ? [] : mal % 3 === 2 ? [['papier', 0.5, 0.5, 1.1], ['papier', 1.1, 0.5, 1.2]] as const : [['knarren', 0.4, 0.4, 1.5], ['holz', 0.6, 0.4, 1.1], ['holz', 0.95, 0.4, 1], ['knarren', 1.4, 0.3, 1.7]] as const)]),
   },
   sounds: () => [
     { id: 'wetteramt/rieseln', kind: 'rieseln', at: spot(LAGE, 0, 1, 3), near: 8, reach: 42, level: (w) => Math.min(1, 0.4 + w.weather.snowfall + cranked(w) * 0.6) },

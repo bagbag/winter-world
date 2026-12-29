@@ -6,6 +6,7 @@ import { before, place, type Placed } from '../../place.ts';
 import type { Lage } from '../ort.ts';
 import { HUETTE, glockenschwung, stand } from './fahrplan.ts';
 import { huettenlicht, schlafFest, schlafNah, stubeFest, stubeHinten, stubeVorn } from './gaststube.ts';
+import { gipsbild } from './gipsteile.ts';
 import { fahrt, spots, strecke, stuckleuchte, wagen, zahnreihe } from './index.ts';
 import { LEUCHTEN } from './masse.ts';
 import { schieber } from './mitfahren.ts';
@@ -40,6 +41,8 @@ export const scene: Scene = {
       site.lamp({ x, z, r: 6, color: C.warm, power: 0.7 });
     }
 
+    const spritzt = gipsbild(site);
+
     const line = strecke(heightAt);
     place(site, line.model, [0, 0, 0]);
     const g = new Geo();
@@ -50,7 +53,7 @@ export const scene: Scene = {
 
     return {
       group: teeth.mesh,
-      update: (w) => {
+      update: (w, _, eye) => {
         const f = schieber(w.hour), { ort, state } = fahrt(line, f, stand(w.hour).bremse);
         car.group.position.set(ort.x, ort.y, ort.z);
         car.group.rotation.set(0, ort.ry, 0);
@@ -62,7 +65,7 @@ export const scene: Scene = {
         const wind = w.weather.wind;
         lodge.pose({ wind: Math.sin(w.time * 1.3) * (0.05 + wind * 0.3) });
         shop.pose({ pendel: Math.sin(w.time * 0.9) * (0.02 + wind * 0.12) });
-        fountain.pose({ dreh: w.time * 0.35 });
+        fountain.pose({ dreh: w.time * 0.35 + spritzt(w, eye) });
         tower.pose({ hour: w.hour, glocke: glockenschwung(w.hour, w.time) });
       },
     };

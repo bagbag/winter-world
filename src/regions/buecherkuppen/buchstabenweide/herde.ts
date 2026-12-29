@@ -3,14 +3,14 @@ import { perWorld } from '../../../core/per-world.ts';
 import { DAY_SECONDS, type World } from '../../../sim/world.ts';
 import type { Pose } from '../../model.ts';
 import { heightAt } from '../../../world/layout.ts';
-import { GROSS, STALL, WEIDE, ZAUN, fachMitte, vorn } from './masse.ts';
+import { GROSS, HERDE, REVIER, ROLLT, STALL, WEIDE, ZAUN, fachMitte, streifen, vorn, type Tier } from './masse.ts';
+
+export { HERDE, type Tier };
 
 /**
  * Die Herde: Buchstaben aus Holz, die hüpfen und grasen, ohne Beine und Gesicht. Wo sie sind, folgt allein aus Weltzeit, Uhr und
  * Wetter. Jeder hat sein Stück Weide vor seinem Fach, darum kommt sich auch auf dem Heimweg niemand in die Quere.
  */
-export const HERDE = ['A', 'B', 'E', 'M', 'O', 'S', 'Z'] as const;
-export type Tier = (typeof HERDE)[number] | 'a' | '!';
 export type Lage = Required<Pick<Pose, 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz'>>;
 
 const H = GROSS / 2, AUF = 7, HEIM = 18.6, WORT = 6.1;
@@ -44,11 +44,6 @@ export function herde(w: World): Herde {
 
 /** Höhe des Geländes im System der Weide */
 export const boden = (x: number, z: number): number => heightAt(WEIDE.x + x, WEIDE.z + z) - WEIDE.y;
-/** Mitte und Tiefe der eigenen Weide. Das A und sein Kleines grasen am weitesten draußen, nah am Gleis. */
-const REVIER: Record<(typeof HERDE)[number], readonly [z: number, tief: number]> = { A: [14, 1.4], B: [1.6, 2], E: [9.8, 2], M: [3.4, 2], O: [8, 0], S: [0.8, 1.6], Z: [6.4, 1.6] };
-/** Draußen stehen sie etwas weiter auseinander als im Stall. */
-const streifen = (i: number): number => fachMitte(i) * 1.12;
-
 /** Rastplatz Nummer k, immer im eigenen Streifen der Weide */
 function rast(i: number, k: number): { x: number; z: number; ry: number } {
   const r = makeRng(i * 7919 + k * 31 + 5), [z, tief] = REVIER[HERDE[i]!];
@@ -63,7 +58,7 @@ function weiden(i: number, t: number): Lage {
   const l: Lage = { x: lerp(a.x, b.x, q), y: H, z: lerp(a.z, b.z, q), rx: 0, ry: lerp(a.ry, b.ry, q), rz: 0 };
   if (art === 'O') {
     // Rollt lieber
-    const weit = Math.sin(t * 0.55) * 1.9;
+    const weit = Math.sin(t * 0.55) * ROLLT;
     return { ...l, x: streifen(i) + weit, rz: -weit / H, ry: 0 };
   }
   if (art === 'S') {
@@ -82,6 +77,8 @@ function imFach(i: number, ruhe: number, t: number): Lage {
   const rz = dreh * ruhe, hub = dreh > 1 ? H * (Math.abs(Math.cos(rz)) + Math.abs(Math.sin(rz)) - 1) : 0;
   return { x: fachMitte(i), y: STALL.boden + H + hub + atem, z: STALL.z + 0.1, rx: 0, ry: 0, rz };
 }
+/** Lage im Fach für die beiden, die im Schlaf anders heißen; `ruhe` wie oben */
+export const schlafplatz = (t: Tier, ruhe: number): Pick<Lage, 'y' | 'rz'> | null => (t === 'Z' || t === 'M' ? imFach(HERDE.indexOf(t), ruhe, 0) : null);
 /** Weg von a nach b in `spruenge` großen Hüpfern, `q` von 0 bis 1; ohne Hüpfer rollt er */
 function weg(a: Lage, b: Lage, q: number, spruenge = Math.max(4, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.2))): Lage {
   const g = smooth(0, 0.12, q);
@@ -89,7 +86,7 @@ function weg(a: Lage, b: Lage, q: number, spruenge = Math.max(4, Math.round(Math
 }
 
 /** Größe des kleinen a, halbe Höhe des Ausrufezeichens */
-const KLEIN = 1.05, HUND = 0.8;
+export const KLEIN = 1.05, HUND = 0.8;
 /** Vom Fach ins Wort: erst in die Gasse vor dem Stall, dann seitwärts, dann in die Reihe */
 function insWort(aus: Lage, x: number, y: number, q: number): Lage {
   const gasse = -3.4, reihe = -1.6;

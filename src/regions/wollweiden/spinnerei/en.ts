@@ -14,4 +14,13 @@ export default {
   'Hände: nein': 'Hands: no',
   'Halsweite: 4,20\nKein Kommentar.': 'Collar: 4.20\nNo comment.',
   'Band': 'Ribbon',
+  'Mütze lüpfen': 'Lift the hat',
+  'Mütze mit Bommelrest': 'Hat that lost its bobble',
+  'Mütze mit Ohrenklappen': 'Hat with ear flaps',
+  'Zipfelmütze': 'Pointy hat',
+  'Guten Tag! Das Haus lüpft die Mütze.': 'Good day! The house lifts its hat.',
+  'Guten Tag! Guten Tag! Das ganze Dorf grüßt zurück.': 'Good day! Good day! The whole village says hello back.',
+  'Gute Nacht! Gute Nacht! Das ganze Dorf gähnt zurück.': 'Good night! Good night! The whole village yawns back.',
+  'Hoppla, über die Augen! Wer hat das Licht ausgemacht?': 'Oops, right over its eyes! Who turned off the light?',
+  'Gääähn. Das Haus lüpft die Mütze im Halbschlaf.': 'Yaaawn. The house lifts its hat, half asleep.',
 } satisfies Texte;

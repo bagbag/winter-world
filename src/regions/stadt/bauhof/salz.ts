@@ -1,5 +1,7 @@
+import { smooth } from '../../../core/math.ts';
+import { wirkt, type Lage } from '../../../sim/griffe.ts';
 import type { Geo } from '../../../view/geo.ts';
-import type { Model, V3 } from '../../model.ts';
+import type { Model, Pose, V3 } from '../../model.ts';
 import { C, DECK, WARE, dry, gable, mark, ring, saddle, scatter, still, times } from './kit.ts';
 
 /**
@@ -19,7 +21,30 @@ function funnel(g: Geo): void {
     g.box(w, (SILL - LOW) / steps + 0.005, z1 - z0, 0, LOW + (i * (SILL - LOW)) / steps, (z0 + z1) / 2, i % 2 ? C.holz : 0xa87844, { snow: 0 });
   });
 }
-export type Salt = { /** Vorrat 0…1 */ readonly fill: number; /** Rüssel gesenkt 0…1 */ readonly down: number };
+const RUHT: Tipp = { tipps: [], jetzt: 0, unten: 0, ruhig: false };
+export type Salt = { /** Vorrat 0…1 */ readonly fill: number; /** Rüssel gesenkt 0…1 */ readonly down: number; readonly tipp?: Tipp };
+/** `unten`: Höhe, auf der das Salz landet */
+export type Tipp = Pick<Lage, 'tipps'> & { readonly jetzt: number; readonly unten: number; readonly ruhig: boolean };
+const KRÜMEL = 12, KLUMPEN = 0.62;
+/** Ende des gesenkten Rüssels */
+const MUND = { y: HINGE[1] - Math.sin(SLOPE) * CHUTE, z: HINGE[2] + Math.cos(SLOPE) * CHUTE };
+/** Rutscht über den Rüssel und fällt dann. Jeder Krümel läuft im Kreis, solange das Salz kommt. */
+function krümel(i: number, { tipps, jetzt, unten, ruhig }: Tipp): Pose {
+  const lauf = 1.1, u = (jetzt / lauf + i / KRÜMEL) % 1, los = jetzt - u * lauf;
+  if (!tipps.some((p) => los - p.zeit > 0.25 && los - p.zeit < (p.nr % 3 ? 2.6 : 0.5)) || (ruhig && i % 3)) return { show: false };
+  const s = Math.min(1, u / 0.35), f = Math.max(0, u * lauf - 0.35 * lauf), y = MUND.y - 4.9 * f * f;
+  return { show: y > unten, x: (scatter(i) - 0.5) * 0.34, y: y + (1 - s) * (HINGE[1] - MUND.y) + 0.08, z: HINGE[2] + s * (MUND.z - HINGE[2]) + f * 1.1, rx: jetzt * 6 + i };
+}
+/** Drei Hüpfer: in die Mulde oder auf die Straße, zur Seite hinunter, noch einmal. Danach zerfällt er. */
+/** Zwei Klumpen wechseln sich ab, damit bei schnellem Tippen der erste zu Ende hüpft. */
+function klumpen(n: number, { tipps, jetzt, unten, ruhig }: Tipp): Pose {
+  const p = tipps.findLast((q) => q.nr % 6 === (n ? 0 : 3)), t = p ? jetzt - p.zeit : Infinity;
+  if (!(t > 0.7 && t < 4.4)) return { show: false };
+  const wege = [[0.7, 0, MUND.y + 0.2, MUND.z], [1.35, 0.3, unten + 0.4, 2.5], [2.15, 3.2, 0.45, 2.7], [2.95, 5.4, 0.45, 2.7], [3.6, 6.8, 0.45, 2.7]] as const;
+  const i = Math.max(0, wege.findLastIndex((w) => t >= w[0])), a = wege[i]!, b = wege[i + 1] ?? a, u = b === a ? 0 : (t - a[0]) / (b[0] - a[0]);
+  const hoch = (ruhig ? 0.4 : 1) * [0.1, 1.6, 0.8, 0.3, 0][i]! * 4 * u * (1 - u), da = smooth(0.7, 0.95, t) * (1 - smooth(3.9, 4.4, t));
+  return { x: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + hoch, z: a[3] + (b[3] - a[3]) * u, rz: -(a[1] + (b[1] - a[1]) * u) / KLUMPEN, sx: da, sy: da, sz: da };
+}
 export const salt: Model<Salt> = {
   ...still,
   name: 'Salzturm',
@@ -90,6 +115,11 @@ export const salt: Model<Salt> = {
       g.box(1.9, 0.26, 1.7, 0, 0, 0, WARE.salz);
     }) },
     { name: 'zeiger', at: [BIN.x - 0.07, SILL + 0.12, BIN.z1 + 0.06], draw: dry((g) => void g.box(0.17, 0.05, 0.02, 0, -0.025, 0, C.tor)) },
+    ...Array.from({ length: KRÜMEL }, (_, i) => ({ name: `krümel${i}`, at: [0, 0, 0] as V3, draw: dry((g) => void g.ball(0.11 + scatter(i + 7) * 0.08, 0, 0, 0, i % 3 ? WARE.salz : 0xf6bcc7, {}, 6)) })),
+    ...[0, 1].map((n) => ({ name: `klumpen${n}`, at: [0, 0, 0] as V3, draw: dry((g) => {
+      g.ball(KLUMPEN * 0.85, 0, 0, 0, WARE.salz, {}, 9);
+      times(9, (i) => { const a = i * 2.4, h = 1 - (i + 0.5) / 4.5, r = Math.sqrt(1 - h * h) * 0.42; g.ball(0.26, Math.cos(a) * r, h * 0.42, Math.sin(a) * r, i % 2 ? 0xf6bcc7 : WARE.salz, {}, 6); });
+    }) })),
     { name: 'rüssel', at: HINGE, draw: dry((g) => {
       g.box(0.46, 0.04, CHUTE, 0, -0.05, CHUTE / 2, C.stahl);
       for (const s of [-1, 1]) g.box(0.04, 0.2, CHUTE, s * 0.23, -0.05, CHUTE / 2, C.stahl);
@@ -98,10 +128,17 @@ export const salt: Model<Salt> = {
       g.cyl(0.05, 0.05, 0.6, 0, -0.3, 0, C.dunkel, { rz: Math.PI / 2 }, 8);
     }) },
   ],
-  pose: ({ fill, down }) => ({
-    vorrat: { sy: 0.25 + fill * 0.95 },
-    zeiger: { y: fill * 0.64 },
-    rüssel: { rx: SLOPE * down - 0.5 * (1 - down) },
-  }),
+  pose: ({ fill, down: laden, tipp = RUHT }) => {
+    const { tipps, jetzt, ruhig } = tipp, q = tipps.at(-1), t = q ? jetzt - q.zeit : Infinity, stau = q !== undefined && q.nr % 3 === 0;
+    const down = Math.max(laden, wirkt(tipps, jetzt, (z) => smooth(0, 0.25, z) * (1 - smooth(3.4, 4.6, z))));
+    // Der Zeiger fällt mit jedem Tipp und kommt gleich zurück. Verstopft bebt der Rüssel, bis der Klumpen herausploppt.
+    const leer = fill * (1 - 0.8 * wirkt(tipps, jetzt, (z) => smooth(0.2, 1.6, z) * (1 - smooth(3.6, 5.2, z)))), bebt = stau && !ruhig && t < 0.8 ? 0.07 * Math.sin(t * 60) : 0;
+    const out: Record<string, Pose> = {
+      vorrat: { sy: 0.25 + leer * 0.95, x: bebt * 0.6 }, zeiger: { y: leer * 0.64 },
+      rüssel: { rx: SLOPE * down - 0.5 * (1 - down) + bebt }, klumpen0: klumpen(0, tipp), klumpen1: klumpen(1, tipp),
+    };
+    times(KRÜMEL, (i) => { out[`krümel${i}`] = krümel(i, tipp); });
+    return out;
+  },
   lamps: [{ x: 0.5, y: 3.7, z: 1.6, r: 3.6, color: C.warm, power: 0.7 }],
 };

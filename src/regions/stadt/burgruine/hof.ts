@@ -6,9 +6,8 @@ import { boden, rahmen } from './boden.ts';
 import { DRY, F, LAGE, Netz, bogen, brocken, efeu, gerade, kette, mauer, relief, scheit, schnur, wurf, type Mauer } from './kit.ts';
 import { vorrat, waesche, züngeln, type Stand } from './zustand.ts';
 
-/** Hof im Rahmen der Ruine: Torbogen, Ringmauer, Zisterne und das Feuer, das nie ausgeht. Um das Feuer bleibt ein Umkreis von 2,2 frei: Dort gehen abends die Gäste. */
+/** Hof im Rahmen der Ruine: Torbogen, Ringmauer und das Feuer, das nie ausgeht. Um das Feuer bleibt ein Umkreis von 2,2 frei: Dort gehen abends die Gäste. */
 export const FEUER: V3 = [3.6, 0, 0.2];
-const ZISTERNE: V3 = [-1.7, 0, 3.1];
 const TOR = { x: 1.6, z: 3, r: 1.08, y: 1.75, hoch: LAGE * 8 } as const;
 const TORWAND = gerade(3.75, TOR.z, -0.55, TOR.z, 0.66), OST = gerade(6.1, 2.4, 6.1, -2.2, 0.5), ECK = gerade(5.95, 2.6, 3.75, 3.1, 0.5);
 const tu = (x: number): number => 3.75 - x;
@@ -36,7 +35,6 @@ const grund = (g: Geo): void => {
   bogen(g, TOR.x, TOR.y, TOR.z, TOR.r, 0.34, 0.86, { halb: TOR.r + 0.04, hoch: TOR.hoch - TOR.y + 0.02 }, 11, 0.12);
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(0.24 + (i % 2) * 0.1, 0.42, 0.82, TOR.x + s * (TOR.r + 0.1), i * 0.44 - 0.02, TOR.z, i % 2 ? F.werksteinDunkel : F.werkstein, { snow: 0.3 });
   feuerstelle(g);
-  zisterne(g);
   // Halb eingesunken, damit man darauf sitzen kann
   for (const { grad, lang } of STAEMME) { const [x, z] = amFeuer(grad, SITZ); scheit(g, x, 0.03, z, 0.18, lang, { ry: (-grad * Math.PI) / 180, snow: 0.25 }); }
   // Unterste Lagen des Holzstoßes liegen immer
@@ -58,18 +56,6 @@ function feuerstelle(g: Geo): void {
   for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 0.08 + (i % 4) * 0.07; g.ball(0.075, x + Math.sin(a) * r, 0.05, z + Math.cos(a) * r, F.glut, { glow: -2.2, snow: 0, sy: 0.6 }, 5); }
 }
 
-function zisterne(g: Geo): void {
-  const [x, , z] = ZISTERNE, y0 = boden(x, z), R = 0.82;
-  g.at(x, y0, z, 0.3, () => {
-    mauer(g, { at: (u, v, s, p = 0) => { const r = s > 0.5 ? R + p : R - 0.24 - p + (s === 0.5 ? 0.12 : 0); return [Math.sin(u) * r, v, Math.cos(u) * r]; }, u0: 0, u1: TAU, krone: () => 0.75, fuss: () => -0.3, stein: TAU / 11, keim: 19, rund: true });
-    // Dunkles Wasser, an einer Stelle ist das Eis aufgehackt
-    g.cyl(0.6, 0.6, 0.04, 0, 0.16, 0, 0x9fc4d6, { snow: 0.25 }, 16);
-    g.cyl(0.24, 0.24, 0.02, 0.12, 0.19, 0.1, 0x14283a, DRY, 9);
-    for (const s of [-1, 1]) { g.box(0.12, 1.65, 0.14, s * 0.72, 0.05, 0, F.brettDunkel, { snow: 0.2 }); g.beam([s * 0.72, 0.8, 0.05], [s * 0.72, 1.5, 0], 0.04, F.brettDunkel); }
-    g.beam([-0.86, 1.34, 0], [0.95, 1.34, 0], 0.05, F.brett, { snow: 0.3 });
-    g.roof(1.85, 0.42, 1.15, 0, 1.68, 0, 0x6d5440); g.roof(1.78, 0.42, 1.08, 0, 1.76, 0, F.schnee);
-  });
-}
 /** Scheite in Reihen versetzt gestapelt */
 function lagen(g: Geo, von: number, bis: number): void {
   for (let j = von; j < bis; j++) for (let i = 0; i < 8 - (j % 2); i++) scheit(g, STOSS.x - 0.68 + i * 0.19 + (j % 2) * 0.095, 0.1 + j * 0.165, STOSS.z, 0.088 + wurf(i, j) * 0.012, 0.52, { snow: j > 3 ? 0.4 : 0.1 });
@@ -102,14 +88,6 @@ const nah = (g: Geo): void => {
   g.cyl(0.24, 0.27, 0.42, 1.15, 0, -0.75, F.rinde, DRY, 10); g.cyl(0.225, 0.225, 0.012, 1.15, 0.42, -0.75, F.schnitt, DRY, 10);
   g.beam([1.1, 0.5, -0.75], [0.65, 0.92, -0.65], 0.022, F.brettHell, DRY); g.box(0.24, 0.17, 0.035, 1.13, 0.41, -0.75, 0xaab2b7, { rz: 0.75, snow: 0, ry: -0.2 });
   for (let i = 0; i < 16; i++) { const a = wurf(i, 111) * TAU, r = 0.32 + wurf(i, 112) * 0.42; g.box(0.09, 0.012, 0.035, 1.15 + Math.sin(a) * r, 0.03, -0.75 + Math.cos(a) * r, i % 2 ? F.schnitt : 0xe3bd86, { ry: a * 3, snow: 0 }); }
-  // Zisterne: Seil, Kurbel, Eimer auf dem Rand, Schöpfkelle
-  g.at(ZISTERNE[0], boden(ZISTERNE[0], ZISTERNE[2]), ZISTERNE[2], 0.3, () => {
-    for (let i = 0; i < 7; i++) g.torus(0.06, 0.014, -0.16 + i * 0.045, 1.34, 0, 0xcdb084, { ry: Math.PI / 2, snow: 0 });
-    g.beam([0.95, 1.34, 0], [0.95, 1.1, 0.12], 0.02, F.eisen, DRY); g.beam([0.93, 1.1, 0.12], [1.1, 1.1, 0.12], 0.025, F.brettHell, DRY);
-    g.cyl(0.15, 0.12, 0.25, 0.02, 0.84, 0.68, F.brettHell, DRY, 12); for (const y of [0.88, 1.02]) g.cyl(0.149, 0.146, 0.025, 0.02, y, 0.68, F.eisen, DRY, 12); g.cyl(0.128, 0.128, 0.01, 0.02, 1.075, 0.68, 0x2c4a60, DRY, 12);
-    kette(g, [[-0.02, 1.3, 0.04], [0, 1.24, 0.35], [0.02, 1.22, 0.6]], 0.012, 0xcdb084, DRY); g.torus(0.14, 0.01, 0.02, 1.1, 0.68, F.eisen, DRY);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.cone(0.022, -(0.1 + wurf(i, s + 7) * 0.2), -0.7 + i * 0.44, 1.72, s * 0.55, 0xcfe6f2, DRY, 5);
-  });
   spur(g);
   // Efeu und Eis am Tor, Haken der Wäscheleine
   efeu(g, (u, v, s, p) => TORWAND.at(u, v, 1 - s, p), (r) => { const v = r(0) * 4, u = 3.7 + (r(1) - 0.5) * 0.9 - v * 0.09; return u < TORWAND.lang && v < (3.75 - u < 0.05 ? 1.3 : 3) ? [u, v] : null; }, 210, 0.18, 33);

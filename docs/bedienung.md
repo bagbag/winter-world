@@ -160,6 +160,12 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Aufklappbuch:** Schiff, Burg und Drache klappen auf und bleiben acht Sekunden wach. Beim dritten Mal kentert das Schiff, schaut ein Ritter über die Mauer, niest der Drache. Stehen sie schon, klappen sie einmal zu und wieder auf.
 - **Papiermühle:** Das Rad dreht zwei Runden zusätzlich und schleudert Blätter heraus, beim dritten Mal Papierflieger.
 - **Papp-Rathaus:** Ein Kuckuck schießt aus der Uhr, Zeiger und Glocke geraten in Schwung. Beim dritten Mal ist die Feder zu lang, und er baumelt vor dem Portal.
+- **Buchstabenweide:** Der angetippte Buchstabe hüpft und verbeugt sich, zweimal derselbe mit Drehung. Jeder dritte Tipp, egal auf wen, lockt sie zu einem Wort: OMA, auf Englisch BAa, das Ausrufezeichen stellt sich dahinter. Dann laufen sie auseinander. Im Stall hüpfen sie nur im Halbschlaf, Z und M richten sich kurz auf.
+- **Quirlbrunnen** in Oberputz: Der Quirl läuft an und spritzt. Wer ringsum sitzt oder steht, bekommt eine weiße Haube, auf leeren Bänken wächst in drei Tipps ein Gipsmännchen. Beim dritten Mal schüttelt sich einer, und der Nachbar bekommt es ab.
+- **Salzturm** am Bauhof: Der Rüssel senkt sich, rosa Salz rieselt, der Zeiger fällt. Beim dritten Mal ist er verstopft und ein Riesenklumpen hüpft davon.
+- **Güterschuppen:** Ein Paket mit Beinen lugt hinter dem Tor hervor, beim zweiten Mal rennt es hin und her, beim dritten Mal die ganze Familie.
+- **Spulenhaus:** Es dreht ganze Runden zusätzlich, danach steht die Tür wieder richtig. Beim dritten Mal fliegt die Unterhose von der Leine und kommt zurück.
+- **Wetterhäuschen** am Wetteramt: Dame und Herr tauschen, beim zweiten Mal blättern die Karten mit, beim dritten Mal stecken beide fest. Danach zeigt es wieder das wirkliche Wetter.
 - **Fernrohr** der Sternwarte: Es zwinkert zurück. Beim dritten Mal dreht sich die Kuppel.
 - **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Danach stellt sich der Schalter zurück.
 - **Feuerglocke** im Streichholzwald: Man zieht an der Quaste oder stupst den Eimer. Beim dritten Mal schlägt der Eimer Purzelbäume.
@@ -170,6 +176,10 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Kapellenglocke** im Bergdorf: Der Berg schnarcht. Beim dritten Mal ist er wach, und die Ziegen hüpfen.
 - **Frühlingsglocke** im Glutwinkel: Wer ans Glas klopft, hört ihn gähnen. Je Klopfen blüht draußen ein Ring Blumen auf und zieht sich wieder zurück, beim dritten Mal wirbeln Kirschblüten.
 - **Taktgeber** in der Klemmenau: fertig. Wer ihm an den Schwanz tippt, bekommt ein Miau, und er hüpft.
+- **Brunnen** an der Burgruine: Der Schneeball fällt drei Sekunden, der Eimer saust mit, die Kurbel rattert. Dann platscht es, und das Echo platscht nach. Beim zweiten Mal quakt es stattdessen, und ein Frosch schaut aus dem Eimer; beim dritten trägt er den Schneeball als Mütze.
+- **Turmladen** der Burgruine: Er knallt zu, dann schaut jemand durch den Spalt, beim zweiten Mal drängeln sich zwei, beim dritten hält ein Fäustling ein Schild heraus: „Niemand da!“ Wer dort wohnt, bleibt offen.
+- **Kugel an der Pfeife** in der Glasbläserei: Sie wächst, beim zweiten Mal malt ihr ein Pinsel ein Gesicht, beim dritten macht sie plopp. Das Gesicht merkt es zu spät, und Schneeflocken fliegen heraus. Ist Perle nicht da, pustet die Pfeife allein.
+- **Mützenhäuser** in Masche: Das Haus lüpft die Mütze, darunter schaut sein Gesicht den an, der tippt. Beim zweiten Mal grüßen die anderen beiden zurück, beim dritten rutscht die Mütze über die Augen. An der Tür klopft man wie sonst.
 - Alles Übrige fehlt.
 
 **Gemeinsam für alle Griffe** (`griff` im Vertrag, gebaut nach [bauen.md](bauen.md)):

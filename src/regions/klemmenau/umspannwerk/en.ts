@@ -29,4 +29,8 @@ export default {
   '2400 µF\n24 V': '2400 µF\n24 V',
   '470 µF\n63 V': '470 µF\n63 V',
   '100 µF\n16 V': '100 µF\n16 V',
+  'Haus anschubsen': 'Give the house a push',
+  'Hui, das ganze Haus dreht sich! Die Tür kommt gleich wieder.': 'Whee, the whole house is turning! The door will be back in a moment.',
+  'Noch eine Runde! Herr Umlauf ruft: „Mir ist schwindlig!“': 'Once more round! Mr Roundabout calls out: “I’m dizzy!”',
+  'Zu schnell! Da fliegt die Unterhose von der Leine.': 'Too fast! There go the underpants, right off the line.',
 } satisfies Texte;

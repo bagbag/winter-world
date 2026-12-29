@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clamp } from '../../../core/math.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { Lamp } from '../../../view/lightmap.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Draw, Scene, Sight, Site } from '../../contract.ts';
 import { setPose } from '../../model.ts';
 import { before, dusk, facing, place, type Placed as Put } from '../../place.ts';
-import { ALLEE, SCHACHTEL, SECHSERPACK, toTable, type Lage } from '../lage.ts';
+import { ALLEE, SCHACHTEL, SECHSERPACK, toLocal, toTable, type Lage } from '../lage.ts';
+import { PIVOT } from './gang.ts';
 import { glasKlar, glasSilber, glutloch } from './glas.ts';
 import { leiter, schachtel, sechserpack } from './haeuser.ts';
 import { GLUTLOCH, LATERNEN, areal, hülle, innen, kugelallee, raumplan, zweiteWahl, type Placed } from './index.ts';
@@ -119,11 +121,20 @@ export const scene: Scene = {
     // Die Leiter gehört, wer die Laternen putzt: unterwegs auf der Schulter, sonst am Wegweiser.
     const ladder = site.part(leiter), [lx, lz] = toTable(ALLEE, -2.2, 11.9), rest = heightAt(lx, lz);
     const power = allee.model.lamps.map((l) => l.power);
+    let geplatzt = Infinity;
     return {
       group: far, detail: { group: near, until: NEAR, ...front },
-      update: (w) => {
-        const now = stateOf(w), id = 'glutwinkel/glasblaeserei:laternen', { visits } = w.people, p = visits.rooms.has(id) ? visits.at(id)[0] : undefined;
-        shop.update(now.blaeserei);
+      update: (w, _, eye) => {
+        const now = stateOf(w), { blase } = now.blaeserei, id = 'glutwinkel/glasblaeserei:laternen', { visits } = w.people, p = visits.rooms.has(id) ? visits.at(id)[0] : undefined;
+        // Ihr Gesicht schaut den an, der gepustet hat, höchstens so weit, dass es noch zur Kugel passt.
+        const [ex, ez] = toLocal(home, eye.x, eye.z);
+        shop.update({ ...now.blaeserei, zu: clamp(Math.atan2(ex, ez - PIVOT[2]), -0.7, 0.7), ruhig: eye.calm });
+        const seit = blase?.geplatzt ?? Infinity;
+        if (seit < geplatzt && seit < 0.3 && !eye.calm) for (let i = 0; i < 9; i++) {
+          const a = i * 2.39996, [x, z] = toTable(home, 0.5 + Math.cos(a) * 1.1, PIVOT[2] + 0.5);
+          site.puff(x, home.y + 3 + Math.sin(a) * 1.1, z, 0.3, 1.1, 1.1, 0.3, Math.cos(a) * 1.6, 0.5, 0.35);
+        }
+        geplatzt = seit;
         lanterns.update(now.allee);
         store.update(now.karton);
         for (let i = 0; i < LATERNEN; i++) lanterns.lamps[i]!.power = i < now.allee.brennen ? power[i]! : 0;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { smooth } from '../../../core/math.ts';
-import { griff } from '../../../sim/griffe.ts';
+import { griff, runden } from '../../../sim/griffe.ts';
 import { Geo } from '../../../view/geo.ts';
 import type { Scene } from '../../contract.ts';
 import { setPose } from '../../model.ts';
@@ -37,8 +37,7 @@ export const scene: Scene = {
       update: (w, _, eye) => {
         const { tipps } = griff(w, 'ding:papierrad'), t = w.time;
         // „Weniger Bewegung“: ein Blatt statt drei, ein Flieger statt drei.
-        // Jeder Tipp bringt zwei ganze Umdrehungen. Sind sie herum, sieht man ihnen nichts mehr an.
-        const dreh = tipps.reduce((s, q) => s + (eye.calm ? 1 : 2) * (1 - (1 - smooth(0, 1, Math.min(1, (t - q.zeit) / 5))) ** 2), 0);
+        const dreh = (eye.calm ? 1 : 2) * runden(tipps, t, 5, (u) => 1 - (1 - smooth(0, 1, u)) ** 2);
         blätter.forEach((o, i) => { const q = tipps.findLast((p) => p.nr % SÄTZE === Math.floor(i / JE_TIPP)); fliegt(o, i, q && !(eye.calm && i % JE_TIPP) ? t - q.zeit : Infinity, eye.calm); });
         segler.forEach((o, i) => { const q = tipps.findLast((p) => p.nr % 3 === 0); segelt(o, i, q && !(eye.calm && i) ? t - q.zeit : Infinity); });
         // `w.time` ist auch die Zeit des Bandes (`U.uTime`), so läuft das Rad mit ihm.

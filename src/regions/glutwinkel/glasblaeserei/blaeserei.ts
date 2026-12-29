@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { clamp, makeRng, noise2, smooth } from '../../../core/math.ts';
+import { clamp, lerp, makeRng, noise2, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
 import { polster } from '../../einrichtung.ts';
 import type { InteriorPlan } from '../../contract.ts';
 import type { Pose } from '../../model.ts';
 import { BLOWN, DISH, PIVOT, blasgang } from './gang.ts';
+import { gesicht, miene } from './gesicht.ts';
+import { GROSS, KLEIN, höhe, type Blase } from './pusten.ts';
 import { DRY, F, WARE, bauble, dab, flake, flow, lathe, ring, tube, turned, zone, type GlassModel, type P2, type V3 } from './kit.ts';
 
 /**
@@ -22,6 +24,11 @@ export type BlaesereiState = {
   readonly regal: number;
   /** Bemalung auf dem Drehteller, 0…1 */
   readonly pinsel: number;
+  /** Jemand hat die Kugel angetippt */
+  readonly blase: Blase | null;
+  /** Wohin ihr Gesicht schaut, vom Vorplatz aus gerechnet */
+  readonly zu: number;
+  readonly ruhig: boolean;
 };
 
 /* Der Topf: Achse entlang z, Mitte auf Höhe CY */
@@ -332,6 +339,7 @@ function aussen(g: Geo): void {
   g.box(4.5, 0.86, 0.1, 0, 6.28, FRONT + 0.05, F.holzDunkel, { snow: 0.6 });
 }
 
+const STUMM: Readonly<Record<string, Pose>> = Object.fromEntries(gesicht.map((p) => [p.name, { show: false }]));
 export const blaeserei: GlassModel<BlaesereiState> = {
   name: 'Glasbläserei Perle',
   area: { x0: -7.6, x1: 7.7, z0: -5.1, z1: 7.9, top: 11.3 },
@@ -415,22 +423,28 @@ export const blaeserei: GlassModel<BlaesereiState> = {
       },
     },
     { name: 'rohling', at: [DISH[0], 1.4, DISH[2]], draw: (g) => bauble(g, 0.42, 0, 0, 0, F.rot, DRY, 22) },
+    ...gesicht,
   ],
   skins: { kugel: 'heiss', wiege: 'glas', rohling: 'glas' },
-  heat: (s) => (s.gang === null ? 0 : blasgang(s.gang).heat),
-  pose: ({ time, gang, nummer }) => {
-    const still: Pose = { show: false }, dreh = { ry: time * 0.7 };
-    const rest = { wiege: { rx: time * 1.1 }, teller: dreh, rohling: dreh };
-    if (gang === null) return { ...rest, pfeife: {}, kugel: still, flocke: still };
-    const b = blasgang(gang), l = TIP + b.r * (1 + b.long) * 0.96;
-    const on = gang < 0.985, dx = Math.cos(b.turn) * l, dz = -Math.sin(b.turn) * l, y = -b.drop * (PIVOT[1] - FLOOR - BLOWN - 0.17);
-    const at = { x: dx, y, z: dz };
+  heat: (s) => { const h = s.gang === null ? 0 : blasgang(s.gang).heat; return s.blase ? lerp(h, 0.12, s.blase.da) : h; },
+  pose: ({ time, gang, nummer, blase, zu, ruhig }) => {
+    const dreh = { ry: time * 0.7 }, rest = { wiege: { rx: time * 1.1 }, teller: dreh, rohling: dreh };
+    // Ruht die Pfeife, hängt vorn noch ein kleiner Rest Glas.
+    const b = gang === null ? { turn: 0, r: KLEIN, heat: 0, long: 0, drop: 0 } : blasgang(gang), da = blase?.da ?? 0;
+    const turn = b.turn * (1 - da), long = b.long * (1 - da), drop = b.drop * (1 - da), r = lerp(b.r, blase?.r ?? 0, da), l = TIP + r * (1 + long) * 0.96;
+    /** Mitte der Kugel vom Drehpunkt aus, wenn die Pfeife sie hochhält */
+    const mitte = (k: number, hebt: number): V3 => { const w = TIP + k * 0.96, y = (höhe(k, PIVOT[1]) - PIVOT[1]) * hebt; return [Math.sqrt(w * w - y * y), y, 0]; };
+    const [weit, hoch] = mitte(blase?.r ?? 0, da), kipp = da ? Math.atan2(hoch, weit) : 0, flach = Math.cos(kipp) * l;
+    const at: V3 = [Math.cos(turn) * flach, Math.sin(kipp) * l - drop * (PIVOT[1] - FLOOR - BLOWN - 0.17), -Math.sin(turn) * flach];
+    const stoß = blase && Number.isFinite(blase.stoß) ? 0.13 * Math.exp(-3.2 * blase.stoß) * Math.sin(12 * blase.stoß) * (ruhig ? 0.3 : 1) : 0;
+    const bebt = blase && !ruhig ? blase.bangt * 0.025 * Math.sin(time * 47) : 0, on = r > 0.02 && (gang === null || gang < 0.985 || da > 0);
     return {
       ...rest,
+      ...(blase ? miene(blase, at, mitte(GROSS[2], 1), GROSS[2], zu, time, ruhig) : STUMM),
       // Die Pfeife dreht sich, solange das Glas weich ist.
-      pfeife: { ry: b.turn, rx: b.turn === 0 ? Math.sin(time * 2.4) * 0.9 * (1 - b.drop) : 0 },
-      kugel: { ...at, ry: b.turn, sx: b.r * (1 + b.long), sy: b.r, sz: b.r, show: on },
-      flocke: { ...at, sx: b.r, sy: b.r, sz: b.r, show: on && nummer % 100 === 0 && b.heat < 0.12 },
+      pfeife: { ry: turn, rx: gang !== null && b.turn === 0 ? Math.sin(time * 2.4) * 0.9 * (1 - b.drop) * (1 - da) : 0, rz: kipp },
+      kugel: { x: at[0] + bebt, y: at[1], z: at[2], ry: turn, sx: r * (1 + long) * (1 + stoß), sy: r * (1 - stoß), sz: r * (1 + stoß), show: on },
+      flocke: { x: at[0], y: at[1], z: at[2], sx: r, sy: r, sz: r, show: on && gang !== null && nummer % 100 === 0 && b.heat < 0.12 && da === 0 },
     };
   },
   stacks: [

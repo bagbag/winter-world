@@ -3,7 +3,9 @@ import type { LampSpot, Model, V3 } from '../../model.ts';
 import { EINBAND, GOLD, bleistift } from '../buecher.ts';
 import { titel } from '../schrift.ts';
 import { buchstabe } from './buchstaben.ts';
+import type { Tipp } from '../../../sim/griffe.ts';
 import { HERDE, boden as gelaende, lagen, type Herde, type Tier } from './herde.ts';
+import { gelockt } from './locken.ts';
 import { PUNKT, STALL, STALLENDE, TOR, ZAUN, fachMitte, vorn } from './masse.ts';
 
 const HOLZ: Opt = { snow: 0, stuff: 'holz' }, HELL = 0xb98a56, TIEF = 0x7d5533, { x0, z, tief, h, boden, zahl } = STALL, x1 = STALLENDE, mitte = (x0 + x1) / 2, breit = x1 - x0;
@@ -44,7 +46,7 @@ function striche(g: Geo): void {
     }
   }
 }
-export type WeideState = Herde & { readonly zeit: number; readonly wort: string; readonly zug: { readonly ry: number; readonly nah: number } };
+export type WeideState = Herde & { readonly zeit: number; readonly wort: string; readonly zug: { readonly ry: number; readonly nah: number }; readonly tipps: readonly Tipp[]; readonly ruhig: boolean };
 const TIERE: readonly Tier[] = [...HERDE, 'a', '!'];
 
 export const weide: Model<WeideState> = {
@@ -68,7 +70,7 @@ export const weide: Model<WeideState> = {
   },
   schrift: (g) => titel(g, 'Bitte nicht zu Wörtern locken', mitte, boden + h + 0.25, z + tief / 2 + 0.61, 0xf0dcae, { breite: breit * 0.8, hoehe: 0.44 }),
   parts: TIERE.map((t) => ({ name: t, at: [0, 0, 0], draw: buchstabe(t) })),
-  pose: (w) => lagen(w.zeit, w, w.wort, w.zug),
+  pose: (w) => gelockt(lagen(w.zeit, w, w.wort, w.zug), w.zeit, w, w.tipps, w.wort, w.ruhig),
   lamps: LICHTER.map((i): LampSpot => ({ x: fachMitte(i) + STALL.fach / 2, y: h, z: z + tief / 2 + 0.6, r: 5.5, color: 0xffbf73, power: 0.85 })),
   windows: [], signs: [], smokes: [],
 };

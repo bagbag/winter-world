@@ -7,6 +7,7 @@ import { ANTWORT, ANTWORT_JE, KLAPPE } from '../../../world/fundstuecke.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
 import { HUETTE, glockenschwung, stand } from './fahrplan.ts';
+import { BRUNNEN, SCHÜTTELN } from './gips.ts';
 import { LAGE } from './masse.ts';
 import { schieber } from './mitfahren.ts';
 import { strecke } from './strecke.ts';
@@ -17,6 +18,10 @@ const beantwortet = new WeakMap<World, { beginn: number; bis: number }>();
 /** Reißverschlussbahn: Je schneller der Schieber, desto höher das Ratschen. */
 export const sound: SoundPlan = {
   cues: {
+    [BRUNNEN]: (s, mal) => strike(s, spot(LAGE.quirlbrunnen, 0, 1.8, 0), 10, 70, [
+      ['mühle', 0, 0.5, 1.7], ['schneeball', 0.12, 0.4, 0.7], ['schneeball', 0.72, 0.6, 0.6], ['schneeball', 0.8, 0.5, 0.75], ['schneeball', 0.9, 0.5, 0.55],
+      ...(mal % 3 ? [] : ([['knirsch', SCHÜTTELN.ab, 0.35, 1.5], ['schneeball', SCHÜTTELN.an, 0.7, 0.6], ['schelle', SCHÜTTELN.an + 0.1, 0.2, 1.3]] as const)),
+    ]),
     // Erst das eigene Klopfen, dann die Antwort von innen, dumpfer und im Takt der Klappe. Wer weiterklopft, bekommt weitere Runden.
     'ding:bergklappe': (s) => {
       const { seit } = griff(s.w, 'ding:bergklappe'), beginn = s.w.time - seit, alt = beantwortet.get(s.w);

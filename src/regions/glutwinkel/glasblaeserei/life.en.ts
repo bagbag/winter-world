@@ -7,6 +7,7 @@ export default {
   'holt Glas aus dem Ofen': 'fetching glass from the furnace',
   'bläst eine Kugel. Bitte jetzt nichts Lustiges sagen': 'blowing a bauble. Please don’t say anything funny just now',
   'dreht und wartet. Glas hat es nicht eilig': 'turning and waiting. Glass is never in a hurry',
+  'pustet, so fest sie kann': 'blowing as hard as she can',
   'setzt die Kugel ab und weiß von keiner Schneeflocke': 'putting the bauble down. Snowflake? What snowflake?',
   'frühstückt. Andere essen gerade zu Mittag': 'having breakfast. Everyone else is having lunch',
   'geht durch die Allee und haucht eine Kugel an': 'strolling down Bauble Walk to breathe on a bauble',

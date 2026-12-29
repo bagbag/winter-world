@@ -1,5 +1,6 @@
 import type { Content, Deck } from '../../contract.ts';
 import { place, von, wohnung } from '../ort.ts';
+import { mütze } from './lupfen.ts';
 
 /** Mützenhäuser: x, z, Drehung, dann Tür quer, Breite, Tiefe und die Höhe des Geländes */
 const MÜTZEN = [
@@ -7,6 +8,9 @@ const MÜTZEN = [
 ] as const;
 /** Boden der Spinnerei bei -235, 125 im Modell: Mitte, Breite, Tiefe, Höhe */
 const boden = (x: number, z: number, w: number, d: number, y: number): Deck => ({ area: { x: -235 + x, z: 125 + z, ry: 0, w, d }, height: () => y });
+
+/** Halbe Breite, halbe Tiefe und Scheitel jeder Mütze */
+const KAPPE = { 'zwei-rechts': [2.3, 2, 5.7], 'zwei-links': [2.2, 2.1, 6.3], 'eine-fallen': [1.9, 1.9, 7.3] } as const;
 
 /** Grundflächen zu den Bauwerken in index.ts. Die Leinen lassen Leute durch. */
 export const plan: Content = {
@@ -44,6 +48,12 @@ export const plan: Content = {
       { a: 'dorf-ost', b: 'bank', mid: [[-210, 133.6]] }, { a: 'bank', b: 'mühlweg', mid: [[-203.6, 135], [-199, 135]] },
     ],
   },
+  // Die Mütze ringsum und ihr Scheitel. Unten an der Tür klopft man wie bei jedem Haus.
+  things: MÜTZEN.map(([key, , [x, z, ry], , , boden]) => {
+    const [b, t, top] = KAPPE[key], um = von(x, z, ry), punkt = (u: number, v: number, y: number) => { const [px, pz] = um(u, v); return { x: px, y: boden + y, z: pz }; };
+    const [at, ...also] = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]].map(([u, v]) => punkt(u! * (b + 0.35), v! * (t + 0.35), 4));
+    return { kind: 'griff', id: mütze(key), place: 'ort:masche', name: ({ 'zwei-rechts': 'Mütze mit Bommelrest', 'zwei-links': 'Mütze mit Ohrenklappen', 'eine-fallen': 'Zipfelmütze' } as const)[key], verb: 'Mütze lüpfen', sign: 'garn', at: at!, also: [...also, punkt(0, 0, top + 0.2)], reach: 2, brass: false };
+  }),
   places: [
     place('masche', 'Masche', 'Ein Dorf unter Mützen. Eine sucht noch ihren Bommel.', 'garn', [-232, 4, 134], 1),
     place('spinnerei', 'Spinnerei Masche', 'Das ganze Haus ist ein Spinnrad. Bitte nicht am Dach ziehen.', 'garn', [-235, 5, 125], 2),

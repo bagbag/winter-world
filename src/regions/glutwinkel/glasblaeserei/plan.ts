@@ -35,6 +35,10 @@ export const plan: Content = {
       { a: 'tür:schachtel', b: 'ecke' }, { a: 'ecke', b: 'allee' }, { a: 'ecke', b: 'hinten' }, { a: 'hinten', b: 'hinterweg' },
     ],
   },
+  things: [{
+    kind: 'griff', id: 'ding:glaskugel', place: 'ort:bläserei', name: 'Kugel an der Pfeife', verb: 'Die Kugel aufpusten', sign: 'kugel', brass: false, reach: 1.3,
+    ...((([at, ...also]) => ({ at: at!, also }))(([[0.1, 1.5], [-1.1, 1.3], [0.6, 2.9]] as const).map(([x, y]) => { const [a, b] = toTable(BLAESEREI, x, 3.4); return { x: a, y: BLAESEREI.y + y, z: b }; }))),
+  }],
   places: [
     ort('bläserei', 'Glasbläserei Perle', 'Jede hundertste Kugel hat eine Schneeflocke. Perle weiß von nichts.', 'kugel', [BLAESEREI.x, BLAESEREI.z], 3, 1, 20),
     ort('kugelallee', 'Kugelallee', 'Zehn Laternen, in denen sich alles spiegelt. Am Ende steht eine für Eitle.', 'laterne', [ALLEE.x, ALLEE.z], 2, 2, 24),
