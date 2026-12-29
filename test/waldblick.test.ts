@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Person } from '../src/sim/people.ts';
-import type { Szene } from '../src/sim/loeschke.ts';
+import { alsNächstes, aufbau, szenen, type Szene } from '../src/sim/loeschke.ts';
 import { lage, wartetAlle, zündeAlle } from '../src/sim/streichholz.ts';
 import type { World } from '../src/sim/world.ts';
 import { hölzer } from '../src/world/wald.ts';
@@ -52,5 +52,29 @@ test('Von selbst bleibt sie bei einem Holz, von der Ankunft bis die Flamme aus i
     assert.ok(viele ? besucht >= 3 : besucht === 1, `${besucht} Einsätze gesehen`);
     if (!viele) continue;
     for (let i = 0; i < 10; i++) { const vor = wo(w); weiter(w); assert.notEqual(wo(w), vor); }
+  }
+});
+
+test('Ins Bild kommt auch das Gerät mit den Leuten daran, von Anfang an, und beim Löschen rührt sich nichts', () => {
+  for (const art of ['eistee', 'schnee', 'eimer', 'pumpe'] as const) {
+    const s = spiel(11), { w, run, nah } = s, i = nah[0]!;
+    alsNächstes(w, art);
+    zünde(s, i);
+    let t = 0, sah = 0, weit = 0, vor: readonly { readonly x: number; readonly z: number }[] | null = null;
+    überWald(w, 0, false);
+    run(2);
+    weiter(w);
+    run(90, () => {
+      const { motiv: m } = überWald(w, (t += 1 / 15), false);
+      if (!m || lage(w, i).stufe !== 3 || !szenen(w).some((q) => q.mittel === art && (q.tat === 'mittel' || q.tat === 'panne'))) return false;
+      const x = m.rand.map((q) => q.x), z = m.rand.map((q) => q.z);
+      // Der Rahmen steht schon, wenn sie anfangen.
+      for (const [a, b] of aufbau(w, i)) assert.ok(a > Math.min(...x) - 0.1 && a < Math.max(...x) + 0.1 && b > Math.min(...z) - 0.1 && b < Math.max(...z) + 0.1, `${art} ist nicht ganz im Bild`);
+      if (vor) weit = Math.max(weit, ...m.bald.map((q, n) => Math.hypot(q.x - vor![n]!.x, q.z - vor![n]!.z)));
+      vor = m.bald;
+      return ++sah > 60;
+    });
+    assert.ok(sah > 60, art);
+    assert.ok(weit < 0.01, `${art} rückt um ${weit}`);
   }
 });

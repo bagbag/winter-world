@@ -313,6 +313,8 @@ export function eimerkette(): Eimerkette {
       [gießt, schöpft, lodert] = [false, false, false];
       [takt, ruht, aus, eile, luft, treffer, gegossen, fahrt, war, saß, hurra, ein, tritt, haufen, fertig] = [0, -Infinity, -1, -Infinity, [], 0, -Infinity, null, false, -Infinity, 0, Infinity, -Infinity, 0, Infinity];
     },
+    // Der Chef steht auf dem Tritt. Ganz passte die Reihe nur ins Bild, wenn alle winzig wären.
+    aufbau: () => [...plätze.slice(0, 1), ...plätze.slice(0, 3)].map(({ x, z }) => [x, z]),
     bereit: () => akt !== 'kommt' || (da.size >= KURZ - 1 && (da.size >= erwartet || hieß - erster > WARTET)),
     chef(w, { ziel, kurz, chef: e, leute }, dt) {
       if (!plätze.length) return;

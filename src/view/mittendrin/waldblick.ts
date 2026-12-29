@@ -1,9 +1,9 @@
-import { clamp, damp, lerp } from '../../core/math.ts';
+import { TAU, clamp, damp, lerp } from '../../core/math.ts';
 import { perWorld } from '../../core/per-world.ts';
 import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import { kleines } from '../../regions/streichholzwald/plan.ts';
 import type { Person } from '../../sim/people.ts';
-import { einsatz, szenen, type Szene } from '../../sim/loeschke.ts';
+import { aufbau, einsatz, szenen, type Szene } from '../../sim/loeschke.ts';
 import { brände, herz, lage, spitze } from '../../sim/streichholz.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt, heightAt } from '../../world/layout.ts';
@@ -32,6 +32,10 @@ const FUSS = 0.7;
 const GESICHTER = 8;
 /** So weit darf jemand umhergehen, ohne dass sich das Bild rührt. Weiter wäre er hochkant schon draußen. */
 const RUHIG = 1;
+/** Wer so nah bei ihm am Schlauch steht, gehört dazu. */
+const DARAN = 2;
+/** In so viele Richtungen merkt sie sich, wie weit Gerät und Leute reichen, und so viel Luft lässt sie um sie. */
+const RUNDUM = 8, LUFT = 0.35;
 
 /** Alle, die am selben Holz arbeiten */
 export type Einsatz = { readonly holz: number; readonly leute: readonly Szene[] };
@@ -39,6 +43,7 @@ export type Einsatz = { readonly holz: number; readonly leute: readonly Szene[] 
 export type Gesehen = { mittel: readonly string[]; leute: readonly Person[] };
 type Bei = {
   readonly holz: number; wer: Person; /** Er ist an seinem Platz und löscht. Vorher steht die Kamera schon da und wartet auf ihn. */ kämpft: boolean; /** Fußpunkt im Bild: Ziel und wo er gerade ist */ soll: Point; ist: Point;
+  /** Wie weit Gerät und Leute daran ringsum reichen, am Boden: Ziel und gerade */ weit: Point[]; rund: Point[]; /** Mitte des Geräts, null: Jemand hat es in der Hand. `platz`: Dort steht oder läuft der Chef dafür gleich hin. */ gerät: Point | null; platz: Point | null;
   /** Wie hoch die Spitze der Flamme ist: Ziel und gerade */ spitze: number; oben: number; /** 1 die Flamme ist mit im Bild, 0 nur noch er */ flamme: number;
   /** Seit wann hier nichts mehr zu sehen ist */ fertig: number; /** Seit wann niemand mehr da ist */ allein: number; zeit: number;
 };
@@ -82,7 +87,10 @@ function geht(w: World, e: Einsatz | null): void {
   // Sie steht schon da, wo er gleich arbeitet, und er läuft ins Bild.
   const q = kommt(e) ?? vorn(e), { wer } = q, [x, z] = (rang(q) ? null : einsatz(w).get(wer)?.pts.at(-1)) ?? [wer.x, wer.z], fuß = { x, y: floorAt(x, z), z };
   const oben = zipfel(w, e.holz);
-  stand(w).bei = { holz: e.holz, wer, kämpft: false, soll: fuß, ist: fuß, spitze: oben, oben, flamme: 1, fertig: Infinity, allein: Infinity, zeit: w.time };
+  const b: Bei = stand(w).bei = { holz: e.holz, wer, kämpft: false, soll: fuß, ist: fuß, weit: Array<Point>(RUNDUM).fill(fuß), rund: Array<Point>(RUNDUM).fill(fuß), gerät: null, platz: null, spitze: oben, oben, flamme: 1, fertig: Infinity, allein: Infinity, zeit: w.time };
+  umfasst(w, b, []);
+  b.rund = [...b.weit];
+  b.ist = b.soll;
 }
 /** Gleich weiter zu einem anderen */
 export const weiter = (w: World): void => geht(w, anderer(brennt(w), stand(w).bei?.holz ?? null, stand(w).gesehen));
@@ -105,6 +113,20 @@ function* wald(w: World, wer: Person, { x, z }: Point, hoch: boolean, von: Point
   for (const b of landWald()) if (b.kind !== 'streichholz' && b.kind !== 'muetzenholz' && nah(b)) yield { kind: 'kegel', x: b.x, z: b.z, r0: (1.25 + 0.3 * luft) * b.s, r1: 0.08 + 0.17 * luft, y0: heightAt(b.x, b.z) + 0.3 * b.s, y1: heightAt(b.x, b.z) + 4.9 * b.s };
 }
 
+/** Was die Szene ausmacht: das Gerät und die Leute daran, auch schon bevor sie da sind. Es wächst nur, damit das Bild beim Löschen still steht. */
+function umfasst(w: World, b: Bei, leute: readonly Szene[]): void {
+  const da = aufbau(w, b.holz), [m, c] = da, g = m ? { x: m[0], y: floorAt(...m) + 0.4, z: m[1] } : null;
+  // Kommt ein anderes Mittel, fängt sie neu an.
+  if (g && (b.gerät?.x !== g.x || b.gerät.z !== g.z)) b.weit = b.weit.map(() => b.soll);
+  b.gerät = g;
+  b.platz = c ? { x: c[0], y: floorAt(...c), z: c[1] } : null;
+  if (b.platz) b.soll = b.platz;
+  for (const [x, z] of g ? da : leute.filter(({ wer: p, mittel }) => mittel && Math.hypot(p.x - b.wer.x, p.z - b.wer.z) < DARAN).map(({ wer: p }) => [p.x, p.z] as const)) b.weit.forEach((q, i) => {
+    const dx = Math.sin((i * TAU) / RUNDUM), dz = Math.cos((i * TAU) / RUNDUM);
+    if ((x - q.x) * dx + (z - q.z) * dz > -LUFT / 2) b.weit[i] = { x: x + dx * LUFT, y: floorAt(x, z) - LUFT / 2, z: z + dz * LUFT };
+  });
+}
+
 /** Führt nach, was beim Einsatz `b` geschieht. true: Hier ist alles gezeigt. */
 function verfolgt(w: World, b: Bei, dt: number): boolean {
   const e = einsätze(w).find((q) => q.holz === b.holz), l = lage(w, b.holz), h = hölzer()[b.holz]!, aus = l.stufe !== 3;
@@ -114,16 +136,20 @@ function verfolgt(w: World, b: Bei, dt: number): boolean {
     if (!da || rang(v) > rang(da)) b.wer = v.wer;
     b.kämpft ||= rang(v) > 0;
     b.allein = Infinity;
+    if (!aus) umfasst(w, b, e.leute);
     const { gesehen: g } = stand(w), leute = e.leute.map((q) => q.wer), mittel = womit(e);
     if (mittel && g.mittel[0] !== mittel) g.mittel = [mittel, ...g.mittel.filter((m) => m !== mittel)];
     g.leute = [...leute, ...g.leute.filter((p) => !leute.includes(p))].slice(0, GESICHTER);
   } else b.allein = Math.min(b.allein, w.time);
   const p = b.wer;
-  if (b.kämpft && e && Math.hypot(p.x - h.x, p.z - h.z) < NAH && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) > RUHIG) b.soll = { x: p.x, y: p.y, z: p.z };
+  if (b.kämpft && e && !b.platz && Math.hypot(p.x - h.x, p.z - h.z) < NAH && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) > RUHIG) b.soll = { x: p.x, y: p.y, z: p.z };
   // Wächst sie, geht das Bild gleich mit, sonst wäre sie oben abgeschnitten. Sinkt sie nur etwas, bleibt es stehen.
   const oben = zipfel(w, b.holz);
   if (!aus && (oben > b.spitze + 0.1 || oben < b.spitze - 1.2)) b.spitze = oben;
   b.ist = { x: damp(b.ist.x, b.soll.x, 1.2, dt), y: damp(b.ist.y, b.soll.y, 1.2, dt), z: damp(b.ist.z, b.soll.z, 1.2, dt) };
+  // Danach zählt nur noch er mit seiner Laterne.
+  if (aus && l.aus > KOPFBILD) b.weit = b.weit.map(() => b.soll), (b.gerät = b.platz = null);
+  b.rund = b.rund.map((q, i) => { const z = b.weit[i]!; return { x: damp(q.x, z.x, 1.2, dt), y: damp(q.y, z.y, 1.2, dt), z: damp(q.z, z.z, 1.2, dt) }; });
   b.oben = damp(b.oben, b.spitze, b.spitze > b.oben ? 3 : 1.2, dt);
   b.flamme = damp(b.flamme, aus && l.aus > KOPFBILD ? 0 : 1, 1, dt);
   const zuEnde = aus ? l.aus > HÖCHSTENS || (l.aus > KOPFBILD * 2 && !e?.leute.some((q) => q.tat === 'holt' || q.tat === 'mützt')) : w.time - b.allein > ALLEIN;
@@ -143,14 +169,14 @@ export function überWald(w: World, t: number, hoch: boolean): View & { readonly
   const { bei: b } = s;
   if (!b) return { x: x + 26, y: 5, z: z + 6, yaw: 0.25, pitch: 0.36, dist: hoch ? 190 : 140 };
   b.zeit = w.time;
-  const h = hölzer()[b.holz]!, p = b.wer, l = lage(w, b.holz), dabei = b.kämpft && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) < RUHIG * 4, fuß = dabei ? p : b.soll, kopf = { x: fuß.x, y: fuß.y + 1.05 * p.size, z: fuß.z };
+  const h = hölzer()[b.holz]!, p = b.wer, l = lage(w, b.holz), dabei = b.kämpft && Math.hypot(p.x - b.soll.x, p.z - b.soll.z) < RUHIG * 4, fuß = b.platz ?? (dabei ? p : b.soll), kopf = { x: fuß.x, y: fuß.y + 1.05 * p.size, z: fuß.z };
   const rand = (u: Point, oben: number, f: number): Point[] => [{ ...u, y: u.y - FUSS }, { x: lerp(u.x, h.x, f), y: lerp(u.y + 4.2, oben, f), z: lerp(u.z, h.z, f) }], mit = l.stufe === 3 || l.aus < KOPFBILD;
   return {
     x: h.x, y: h.y + 1, z: h.z, yaw: 0.3, pitch: 0.4, dist: 14,
     motiv: {
       wer: b, held: { ...kopf, heading: p.heading }, davor: (von = h) => wald(w, p, h, hoch, von),
-      rand: rand(b.ist, b.oben, b.flamme), bald: rand(b.soll, b.spitze, mit ? 1 : 0),
-      frei: [kopf, ...(mit ? [{ ...herz(w, b.holz), eigen: `holz:${b.holz}` }] : []), { ...kopf, y: fuß.y + 0.5 * p.size }],
+      rand: [...rand(b.ist, b.oben, b.flamme), ...b.rund], bald: [...rand(b.soll, b.spitze, mit ? 1 : 0), ...b.weit],
+      frei: [kopf, ...(mit ? [{ ...herz(w, b.holz), eigen: `holz:${b.holz}` }] : []), { ...kopf, y: fuß.y + 0.5 * p.size }, ...(b.gerät ? [b.gerät] : [])],
     },
   };
 }

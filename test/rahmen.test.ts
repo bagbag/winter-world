@@ -38,11 +38,14 @@ test('Im Wald steigt sie über die Wipfel, und nichts steht ihr dicht vor der Na
 test('Was ins Bild soll, liegt ganz im freien Teil, auch wenn die Bedienung die Mitte verschiebt', () => {
   for (const eng of [false, true]) {
     const linse = { links: 0.7, rechts: 0.7, oben: 0.45, unten: eng ? 0.45 : 0.57, leiste: 0.45, eng }, rand = [{ x: 0, y: -0.4, z: 0 }, { x: 1, y: 12, z: 2 }];
-    for (const pitch of [-0.3, 0, 0.4]) for (const yaw of [0, 2]) {
-      const v = fasst(rand, { yaw, pitch }, linse), auge = [v.x + Math.sin(yaw) * Math.cos(pitch) * v.dist, v.y + Math.sin(pitch) * v.dist, v.z + Math.cos(yaw) * Math.cos(pitch) * v.dist] as const;
+    for (const pitch of [-0.3, 0, 0.4]) for (const yaw of [0, 2]) for (const neben of eng ? [0] : [0, 1]) {
+      const v = fasst(rand, { yaw, pitch, neben }, linse), auge = [v.x + Math.sin(yaw) * Math.cos(pitch) * v.dist, v.y + Math.sin(pitch) * v.dist, v.z + Math.cos(yaw) * Math.cos(pitch) * v.dist] as const;
       const hoch = rand.map((q) => { const dx = q.x - auge[0], dy = q.y - auge[1], dz = q.z - auge[2], vorn = -(dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.cos(pitch) - dy * Math.sin(pitch); return (dy * Math.cos(pitch) - (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch)) / vorn; });
-      assert.ok(hoch[1]! < linse.oben && hoch[0]! > -linse.unten, `${hoch}`);
-      assert.ok(hoch[1]! - hoch[0]! > 0.9 * (linse.oben + linse.unten), 'und füllt es');
+      // Quer liegt der Fuß über der Leiste, oder er steht links neben ihr und reicht tiefer.
+      const unten = neben ? linse.unten : linse.leiste, q = rand[0]!, seit = (q.x - auge[0]) * Math.cos(yaw) - (q.z - auge[2]) * Math.sin(yaw);
+      assert.ok(hoch[1]! < linse.oben && hoch[0]! > -unten, `${hoch}`);
+      assert.ok(hoch[1]! - hoch[0]! > 0.9 * (linse.oben + unten), 'und füllt es');
+      if (neben) assert.ok(seit < 0, 'links der Leiste');
     }
   }
 });

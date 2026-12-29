@@ -27,6 +27,8 @@ export type Mittel = {
   readonly helfer: number; readonly mindestens: number;
   /** Auf zu diesem Feuer. Beim nächsten darf es an das vorige anknüpfen. */
   readonly beginnt: (w: World, b: Bühne) => void;
+  /** Wo es steht oder gleich stehen wird und wo die Leute daran arbeiten, zuerst seine Mitte, dann der Platz des Chefs: Das soll die Kamera ganz zeigen. Fehlt das, hat es jemand in der Hand. */
+  readonly aufbau?: () => readonly XZ[];
   /** Alles ist da. Bis dahin wirft der Chef Schneebälle. */
   readonly bereit: () => boolean;
   /** Ein Schritt für den Chef, sobald es bereit ist, und für Nachbar Nummer `n` vom Ruf an, bis die Flamme müde ist */

@@ -142,6 +142,7 @@ export function schneeladung(): Schneeladung {
       [holz, auf, läufe, da, haspel, oben, war, haube, gelandet, geniest, frei, los, ein] = [ziel, platz(w, ziel), new Map(), false, null, 0, false, Infinity, -Infinity, -Infinity, -Infinity, -Infinity, Infinity];
       wird(w, 'holt');
     },
+    aufbau: () => (auf ? [auf.mitte, auf.chef, auf.mulde, auf.ende, auf.anlauf, auf.schlitten] : []),
     bereit: () => da,
     chef(w, { ziel, kurz, chef: e }, dt) {
       const t = w.time - seit, l = lage(w, ziel), q = auf!, h = hölzer()[ziel]!, steht = geht(e, q.chef, dt, 3.4);

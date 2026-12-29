@@ -89,6 +89,7 @@ export function eistee(): Eistee {
       [holz, auf, läufe, da, voll, trank, halm, wirtin, ein] = [ziel, platz(w, ziel), new Map(), false, 1, 0, 0, null, Infinity];
       wird(w, 'holt');
     },
+    aufbau: () => (auf ? [auf.krug, auf.chef, auf.wirtin] : []),
     bereit: () => da,
     chef(w, { ziel, kurz, chef: e }, dt) {
       const t = w.time - seit, l = lage(w, ziel), q = auf!;

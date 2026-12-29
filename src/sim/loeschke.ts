@@ -435,6 +435,8 @@ export function löstPanne(w: World, at: Spot): string | null {
   for (const q of stand(w).trupps) { const sagt = q.mittel.tipp(w, at); if (sagt) return sagt; }
   return null;
 }
+/** Wo an diesem Holz ein Gerät steht oder stehen wird und wer daran arbeitet, zuerst seine Mitte, dann der Chef */
+export const aufbau = (w: World, holz: number): readonly XZ[] => stand(w).trupps.find((q) => stand(w).wer.get(q.chef)?.ziel === holz)?.mittel.aufbau?.() ?? [];
 /** Alle Mittel einer Art, die draußen sind, jedes mit dem Trupp, der es gerade braucht */
 function* draußen<A extends Löschmittel['art']>(w: World, art: A): Generator<readonly [Extract<Löschmittel, { art: A }>, Bühne | null]> {
   const { trupps, packt, wer } = stand(w), ist = (m: Löschmittel): m is Extract<Löschmittel, { art: A }> => m.art === art;

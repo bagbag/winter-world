@@ -165,6 +165,7 @@ export function pumpe(): Pumpe {
       steht.clear();
       wird(w, 'holt');
     },
+    aufbau: () => (auf ? [auf.mitte, auf.chef, ...stellen(auf)] : []),
     bereit: () => da,
     chef(w, { ziel, kurz, chef: e, leute }, dt) {
       const t = w.time - seit, l = lage(w, ziel), k = spitze(w, ziel), q = auf!, imRohr = geht(e, q.chef, dt, 3.4);
