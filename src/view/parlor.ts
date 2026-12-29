@@ -32,6 +32,31 @@ const DIAL = 28, CLOCK = 116;
 /** Was im Zimmer nachts brennt: Schirm der Leselampe und Glut hinter der Ofentür. Der Shader rechnet mit genau diesen Orten. */
 const READING = [-SIDE + 178, FLOOR + 92, BACK + 62] as const, STOVE = [SIDE - 74, FLOOR + 31, FRONT - 205] as const;
 
+/** Schwibbogen auf der Fensterbank: Halbmesser des Bogens quer und hoch, außen */
+const BOGEN = { rx: 21, ry: 15, breit: 3.2 } as const;
+/** Ausgesägtes, vorn bei z = `dick` / 2: der Bogen und darunter Kirche und Tannen */
+function bogenBretter(): readonly { readonly form: THREE.BufferGeometry; readonly farbe: number; readonly z: number }[] {
+  const brett = (dick: number, ...shapes: THREE.Shape[]): THREE.BufferGeometry => new THREE.ExtrudeGeometry(shapes, { depth: dick, bevelEnabled: false, curveSegments: 20 }).translate(0, 0, -dick / 2);
+  const zug = (...p: readonly (readonly [number, number])[]): THREE.Shape => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)));
+  const { rx, ry, breit } = BOGEN, rund = new THREE.Shape();
+  rund.moveTo(rx, 1).absellipse(0, 1, rx, ry, 0, Math.PI, false, 0).lineTo(breit - rx, 1).absellipse(0, 1, rx - breit, ry - breit, Math.PI, 0, true, 0);
+  const tanne = (x: number, h: number): THREE.Shape => zug([x - 0.4, 1], [x + 0.4, 1], [x + 0.4, 2], [x + h * 0.36, 2], [x + h * 0.16, 1 + h * 0.5], [x + h * 0.25, 1 + h * 0.5], [x, 1 + h], [x - h * 0.25, 1 + h * 0.5], [x - h * 0.16, 1 + h * 0.5], [x - h * 0.36, 2], [x - 0.4, 2]);
+  const kirche = zug([-4.4, 1], [4.6, 1], [4.6, 4.2], [3.4, 6.2], [-1.2, 6.2], [-1.2, 7.4], [-2.8, 11], [-4.4, 7.4]);
+  for (const [x, y] of [[-2.8, 5.6], [0.6, 2.4], [2.8, 2.4]] as const) kirche.holes.push(new THREE.Path().absellipse(x, y + 0.5, 0.55, 0.9, 0, TAU, false, 0));
+  return [{ form: brett(2.6, rund), farbe: 0xb67a42, z: 0 }, { form: brett(0.9, kirche, tanne(8.4, 7.6), tanne(-8, 8.2), tanne(12.6, 5), tanne(-12.4, 5.4)), farbe: 0x8a5a30, z: 0.2 }];
+}
+/** Lichterbogen aus dem Erzgebirge, sieben Kerzen auf dem Rücken. Fuß ist die Fensterbank. */
+function schwibbogen(g: Geo, bretter: ReturnType<typeof bogenBretter>): void {
+  g.box(46, 1.6, 5, 0, 0, 0, 0x9a6335);
+  for (const { form, farbe, z } of bretter) g.add(form, 0, 0, z, 1, 1, 1, farbe, { glow: 0.1 });
+  for (let i = 0; i < 7; i++) {
+    const a = ((i + 0.75) / 7.5) * Math.PI, x = Math.cos(a) * (BOGEN.rx - 0.6), y = 1 + Math.sin(a) * (BOGEN.ry - 0.6);
+    g.cyl(1.25, 0.8, 1.5, x, y, 0, 0x9a6335, {}, 8);
+    g.cyl(0.62, 0.62, 2.6, x, y + 1.4, 0, 0xe9dcc0, { glow: 0.35 }, 8);
+    g.cone(0.85, 3, x, y + 4.1, 0, 0xffb765, { glow: 2.2 }, 6);
+  }
+}
+
 const L = {
   uSunTo: { value: new THREE.Vector3(0, 1, 0) },
   uRoomSun: { value: new THREE.Color(0) },
@@ -169,6 +194,7 @@ export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = nu
 export function buildParlor(prints: Prints): THREE.Mesh {
   const g = new Geo(), rng = makeRng(41), flat = new THREE.PlaneGeometry(1, 1).toNonIndexed();
   g.snow = 0;
+  const bogen = bogenBretter();
   const oak = 0x7a5233, dark = 0x4a3222, wall = 0x66756f, panel = 0x6d5440, white = 0xb9ad98;
   const Y = FLOOR, depth = FRONT - BACK, mid = (FRONT + BACK) / 2;
   // Dielen
@@ -219,13 +245,7 @@ export function buildParlor(prints: Prints): THREE.Mesh {
           for (let i = 0; i < 6; i++) g.beam([x + 22, y + 6, 8], [x + 22 + Math.cos(i) * 5, y + 15 + (i % 3) * 2, 8 + Math.sin(i) * 4], 0.8, 0x3b6a42);
           for (let i = 0; i < 4; i++) g.ball(2.2, x + 22 + Math.cos(i * 1.7) * 5, y + 17 + (i % 2) * 2, 8 + Math.sin(i * 1.7) * 4, 0xb23a35, {}, 7);
         } else {
-          // Schwibbogen
-          for (let i = 0; i <= 8; i++) {
-            const a = (i / 8) * Math.PI;
-            g.box(2, 2, 2, x + Math.cos(a) * 20, y - 2 + Math.sin(a) * 13, 8, oak);
-            g.cone(0.9, 3.4, x + Math.cos(a) * 20, y + 1 + Math.sin(a) * 13, 8, 0xffb765, { glow: 2.2 }, 6);
-          }
-          g.box(44, 2, 4, x, y - 2, 8, oak);
+          g.at(x, y - 2, 8, 0, () => schwibbogen(g, bogen));
         }
       }
       if (!seen) return;

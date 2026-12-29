@@ -46,13 +46,11 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
 - Endprüfung der Welt (29.12.), in Arbeit:
-  1. Hoher Hügel: Beim Heranzoomen steckt die Kamera in der Wolle.
-  2. Vorläufig, die schwächste Gegend: mehr Leute, die etwas tun, das Klebebandrad zum Mitfahren, weniger blankes Papier.
-  3. Tafel „Spielen“: Vorläufig, Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
-  4. Es schweben: die Kerzen der Schwibbögen in den Zimmerfenstern und das Schild am Klebebandrad.
-  5. Ränder: Platinenrand der Klemmenau, Spalt unter der Schneekante am Glutwinkel, eckige Flecken im Schnee, verwaschener Stein im Glutwinkel.
-  6. Harzmeer: leere Südhälfte, flache Eisschollen, der dunkle Leuchtturm braucht ein Lebenszeichen.
-  7. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
+  1. Vorläufig, die schwächste Gegend: mehr Leute, die etwas tun, das Klebebandrad zum Mitfahren, weniger blankes Papier.
+  2. Tafel „Spielen“: Vorläufig, Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
+  3. Harzmeer: leere Südhälfte, flache Eisschollen, der dunkle Leuchtturm braucht ein Lebenszeichen.
+  4. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
+  5. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**

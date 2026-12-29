@@ -282,11 +282,14 @@ export const HEAD_LAND = /* glsl */ `
       float gap = dot(0.5*(near+next), normalize(next-near+1e-5))/0.23, id = h21(who+3.3), w = 0.04 + 0.17*warp.x*(0.5+warp.y);
       float clay = step(0.62, vnoise(who*0.33+5.0)+(id-0.5)*0.12);
       vec3 c = mix(mix(${vec(0x2b2729)}, ${vec(0x5a4a47)}, id*0.8), ${vec(0x7a4634)}, clay*0.6);
-      float grit = seen(0.35, far), pores = grit > 0.0 ? vnoise(p*5.5) : 0.5; c *= 1.0 + (pores-0.5)*0.75*grit + (vnoise(p*1.3)-0.5)*0.35*seen(1.5, far) + (seen(0.10, far) > 0.0 ? (vnoise(p*17.0)-0.5)*0.40*seen(0.10, far) : 0.0);
-      if (grit > 0.0) { vec3 b = vnoised(p*3.2); o.lean = b.yz*0.16*grit; }
+      // Jede Scholle dreht ihr Korn, sonst liegen alle Kästchen des Rauschens im selben Raster. Die Poren haben einen Rand, sonst wirkt der Stein von nah unscharf.
+      float turn = id*6.283; mat2 dreh = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)); vec2 s = dreh*p;
+      float grit = seen(0.35, far), pores = grit > 0.0 ? vnoise(s*5.5) : 0.5, pit = smoothstep(0.70, 0.84, pores)*grit;
+      c *= 1.0 + (pores-0.5)*0.22*grit - 0.42*pit + (vnoise(s*1.3)-0.5)*0.40*seen(1.5, far) + (seen(0.10, far) > 0.0 ? (vnoise(s*17.0)-0.5)*0.34*seen(0.10, far) : 0.0);
+      if (grit > 0.0) { vec3 b = vnoised(s*3.2); o.lean = (b.yz*dreh)*0.16*grit; }
       float bev = smoothstep(0.75, 0.10, gap); o.lean -= normalize(next-near+1e-5)*-0.55*bev*seen(1.2, far); c *= 1.0-0.45*bev;
       // Graue Asche liegt in den Mulden
-      float ash = smoothstep(0.50,0.62, vnoise(p*0.11+31.0)*0.6 + warp.y*0.3 + (1.0-pores)*0.14); c = mix(c, ${vec(0x8d8781)}*(0.85+0.25*pores), ash*0.62*(1.0-bev)); o.lean *= 1.0-0.6*ash;
+      float ash = smoothstep(0.50,0.62, vnoise(p*0.11+31.0)*0.6 + warp.y*0.3 + (1.0-pores)*0.05); c = mix(c, ${vec(0x8d8781)}*(0.97-0.30*pit), ash*0.62*(1.0-bev)); o.lean *= 1.0-0.6*ash;
       float slit = line(gap, w, px), hot = heat <= 0.0 || gap > 2.2 ? 0.0 : heat*smoothstep(0.42,0.68, vnoise(p*0.11+50.0)*0.8+warp.x*0.2+heat*0.14);
       c = mix(c, vec3(0.012,0.010,0.010), slit*(1.0-hot));
       if (hot > 0.0) {

@@ -1,6 +1,7 @@
 import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { C, DRY, WARE, dreh, eckig, kreis, lagen, laterne, loft, nase, nasen, platte, put, rohr, rolle, schicht, windowAt, type Model, type V3 } from './kit.ts';
+import { BECHER } from './masse.ts';
 import { BODEN } from './wagen.ts';
 
 /*
@@ -57,8 +58,7 @@ function saeule(g: Geo, x: number, z: number, h: number, r: number): void {
 }
 
 /* --------------------------------------------------------- Talstation */
-/** Mitte des Dachs, Halbmesser am Rand */
-const DX = 1.35, DZ = -5.2, DR = 5.9, DY = 5.4;
+const { x: DX, z: DZ, r: DR, y: DY } = BECHER;
 export const talstation: Model = {
   name: 'Talstation',
   area: { x0: -5.2, x1: 7.8, z0: -11.8, z1: 3, top: 11.6 },

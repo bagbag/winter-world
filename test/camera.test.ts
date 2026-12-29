@@ -266,3 +266,25 @@ test('Schärfe: liegt auf dem Turm in der Bildmitte, nicht auf dem Boden dahinte
   assert.ok(tower.schärfe < tower.shown.dist * 0.75 && Math.abs(tower.schärfe * Math.cos(0.4) - front) < 3, `${tower.schärfe}`);
   assert.ok(at({ kind: 'quader', x: 0, z: 6, ry: 0, w: 0.3, d: 0.3, y0: 0, y1: 30 }).schärfe > 50, 'der Mast zieht die Schärfe nicht zu sich');
 });
+
+test('Heranholen: vor einem großen Bau ist Schluss, an einem kleinen davor kommt man vorbei', () => {
+  const berg: Solid = { kind: 'quader', x: 0, z: 0, ry: 0, w: 24, d: 24, y0: 0, y1: 20 };
+  const nah = (s: Solid): CameraRig => {
+    const r = rigOf([s]);
+    r.jump({ x: 0, z: 0, yaw: 0, pitch: 0.3, dist: 40 }, true);
+    for (let i = 0; i < 40; i++) r.zoom(0.9), r.update(1 / FPS, false);
+    run(r, 4);
+    return r;
+  };
+  const r = nah(berg);
+  assert.ok(!r.set.sight.crowded(r.cam.position.x, r.cam.position.y, r.cam.position.z, 0.45), 'steht im Bau');
+  assert.ok(r.shown.dist < 20, `bleibt zu weit weg: ${r.shown.dist}`);
+  assert.ok(nah({ ...berg, z: 12, w: 3, d: 3 }).shown.dist < 7);
+  // Hineingeschoben: Nach dem Loslassen steht sie wieder davor.
+  const q = rigOf([berg]);
+  q.jump({ x: 30, z: 0, yaw: 0, pitch: 0.3, dist: 6 }, true);
+  q.goal.x = 0;
+  q.pan(1, 0);
+  run(q, 3);
+  assert.ok(!q.set.sight.crowded(q.cam.position.x, q.cam.position.y, q.cam.position.z, 0.45), 'bleibt im Bau stecken');
+});

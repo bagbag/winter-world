@@ -10,7 +10,8 @@ export const decks: readonly Deck[] = [
 ];
 export const blocks: readonly Block[] = [
   ...naht,
-  klotz(HÜGEL, HÜGEL.rx * 1.9, HÜGEL.rz * 1.8, 10.5), klotz(HÜGEL, 5.4, 5.6, 5.5, 0, HALS + 2),
+  // Der Hügel in Stufen, nach oben schmaler: Die Kamera bleibt vor der Wolle, `test/wollweiden-land.test.ts` misst nach. Zuletzt der Kopf mit Ohren und Mütze.
+  klotz(HÜGEL, 15.6, 20.6, 4.9, 0, -1.3), klotz(HÜGEL, 13.6, 18.4, 6.4), klotz(HÜGEL, 10.2, 15.2, 8, 0, 1), klotz(HÜGEL, 9.2, 6.8, 6, 0, HALS + 0.4),
   ...[-1.25, 1.25].flatMap((x) => [-1.25, 1.25].map((z) => klotz(BEUTEL, 0.4, 0.4, 7.4, x, z))),
   klotz(DACH, 2.6, 0.7, 1), klotz(HALTSCHILD, 0.3, 0.3, 3), klotz(SÄCKE, 2.4, 1.5, 1.4),
   klotz(BLICKBANK, 2.4, 0.8, 1.1), klotz(NACHTLICHT, 1.6, 1.6, 3), klotz(TAFEL, 1.9, 0.3, 1.9), ...BALLEN.map((b) => klotz(b, 2.1, 1.5, 1.5)),

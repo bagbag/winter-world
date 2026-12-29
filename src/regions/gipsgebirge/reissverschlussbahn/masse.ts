@@ -16,6 +16,8 @@ export const AMTSWEG: readonly V3[] = [[8.6, 38.8, -189.4], [13.5, 40.6, -190.2]
 export const BERGWEG: readonly (readonly [x: number, z: number])[] = [[-32, -188.5], [-26, -194], [-22, -197.5], [-16, -198.5], [-10, -198.3], [-5, -198.6], [1, -199.1], [5.5, -199]];
 /** Oberkante der Bahnsteige über der Trasse, zugleich Wagenboden */
 export const STEIG = 1.36;
+/** Gipsbecher als Dach der Talstation: Mitte, Halbmesser am Rand und Höhe des Rands im Maß der Station */
+export const BECHER = { x: 1.35, z: -5.2, r: 5.9, y: 5.4 } as const;
 /** Mitten der drei Abteile hinter dem Schieber. Vorn fährt Haken. */
 export const ABTEIL = [-3.2, -5.9, -8.6] as const;
 /** Sitzflächen je Fahrgastabteil, relativ zur Abteilmitte. `ry` ist die Blickrichtung. */

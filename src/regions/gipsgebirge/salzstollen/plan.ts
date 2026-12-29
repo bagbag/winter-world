@@ -13,6 +13,8 @@ export const plan: Content = {
     { x: X - 7.4, z: Z - 6.5, ry: 0, w: 8.2, d: 13, top: 9, solid: true },
     { x: X + 7.4, z: Z - 6.5, ry: 0, w: 8.2, d: 13, top: 9, solid: true },
     { x: X, z: Z - 12.5, ry: 0, w: 21, d: 7, top: 10.6, solid: true },
+    // Der Gips über dem Stollenmund
+    { x: X, z: Z - 5.5, ry: 0, w: 21, d: 11, base: Y + 6.8, top: 4.2, solid: false },
     { x: LAGE.turm[0], z: LAGE.turm[2], ry: 0, w: 5, d: 5, top: 15, solid: true },
     { x: LAGE.turm[0] + 8.4, z: LAGE.turm[2], ry: 0, w: 3, d: 3, top: 7, solid: true },
     { x: LAGE.siebhaus[0], z: LAGE.siebhaus[2], ry: 0, w: 5.8, d: 4.2, top: 8.4, solid: true },

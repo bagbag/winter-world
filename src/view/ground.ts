@@ -186,8 +186,10 @@ const FRAG_GROUND = /* glsl */ `
   float crest = w1.x*0.42 + w2.x*0.34*s2 + 0.17*(1.0-s2) + w3.x*0.24*s3 + 0.12*(1.0-s3);
   // Kämme warmweiß, Mulden bläulich: Schnee hat Farbe, auch ohne Schatten
   vec3 snowC = mix(vec3(0.70,0.785,0.93), vec3(0.96,0.95,0.93), smoothstep(0.22,0.78,crest)) * (0.97+0.05*n3*fine);
-  vec3 grass = mix(vec3(0.20,0.24,0.13), vec3(0.34,0.31,0.18), n2);
-  float bare = smoothstep(0.80-uCover*0.02, 0.93, n1*0.62+n2*0.38 + (0.45-uCover)*0.42)*smoothstep(0.70,0.88,wn.y);
+  vec3 grass = mix(vec3(0.27,0.24,0.14), vec3(0.42,0.35,0.21), n2);
+  // Kahle Stellen: n2 zeigte an der Schwelle seine Kästchen. Zwei gedrehte Größen geben einen ausgefransten Rand, gerechnet nur, wo es reichen kann.
+  float thin = n1*0.62 + (0.45-uCover)*0.42, bare = 0.0;
+  if (thin > 0.40) bare = smoothstep(0.78-uCover*0.02, 0.93, thin + 0.38*(mixed ? vnoise(wd*1.3+7.0)*0.62 + vnoise(mat2(0.6,0.8,-0.8,0.6)*vWp.xz*4.3)*0.38 : 0.5))*smoothstep(0.70,0.88,wn.y);
   vec3 base = mix(snowC, grass, bare*0.8);
   base = mix(base, rock, steep);
   // Spuren und Halme im freien Schnee

@@ -1,7 +1,7 @@
 import { KLAPPE } from '../../../world/fundstuecke.ts';
 import type { Content, HousePlan } from '../../contract.ts';
 import { at, deck, place, type Lage } from '../ort.ts';
-import { AMTSWEG, BERGWEG, LAGE, STEIG } from './masse.ts';
+import { AMTSWEG, BECHER, BERGWEG, LAGE, STEIG } from './masse.ts';
 
 const { talstation: T, bergstation: B, werkstatt: W, huette: H, stuckbogen: G, quirlbrunnen: Q, spachtelturm: S, sackladen: L, klecks: K } = LAGE;
 const block = (l: Lage, u: number, v: number, w: number, d: number, top: number, solid: boolean) => { const [x, z] = at(l, u, v); return { x, z, ry: l[3], w, d, top, solid }; };
@@ -15,6 +15,8 @@ export const plan: Content = {
   houses: [wohnung('werkstatt', 'Hakens Werkstatt', W, 6.8, 5), wohnung('huette', 'Schutzhütte Zur Dicken Schicht', H, 10.8, 7.4), wohnung('sackladen', 'Kaufladen Zum Sack', L, 5.9, 4.1)],
   blocks: [
     block(T, 3.65, -5.3, 4.5, 10.2, STEIG, false), block(B, 3.65, 4.9, 4.5, 12.2, STEIG, false),
+    // Der Gipsbecher über der Talstation, unten breiter. Darunter ist frei.
+    ...([[2, 2.4], [1.5, 5.3]] as const).map(([k, top]) => ({ x: T[0] + BECHER.x, z: T[2] + BECHER.z, ry: 0, w: BECHER.r * k, d: BECHER.r * k, base: T[1] + BECHER.y, top, solid: false })),
     block(W, 0, 0, 6.8, 5, 6, true), block(H, 0, 0, 10.8, 7.4, 8, true), block(H, 0, 6.2, 13.2, 5, 0.24, false),
     block(G, -3, 0, 1.6, 1.5, 4, true), block(G, 3, 0, 1.6, 1.5, 4, true),
     block(Q, 0, 0, 4.4, 4.4, 3, true), block(S, 0, 0, 3.6, 2.6, 12, true), block(L, 0, 0, 5.9, 4.1, 7, true), block(K, 0, 0, 3.6, 5.6, 1.5, true),

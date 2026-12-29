@@ -33,6 +33,10 @@ const WIDE: readonly [number, number] = [35, 90];
 const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['region', 240], ['tisch', Infinity]];
 /** So lange gilt nach eigenem Drehen allein der Winkel des Nutzers, wenn die Kamera etwas begleitet */
 const RESPECT = 8;
+/** Bis zum so vielfachen Abstand findet das Ausweichen selbst hinaus (`NEAR` in evade.ts). */
+const REICHT = 1.5;
+/** Reicht ein Bau vom Blickziel aus weiter, ist es kein Bau mehr, sondern Umgebung. */
+const WEIT_IM_BAU = 40;
 const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
 type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean; /** Tempo beim Abflug */ schwung: View };
@@ -221,8 +225,31 @@ export class CameraRig {
     e.shift(yaw, pitch, near);
     e.hold();
   }
-  /** Zoomen; mit Zeiger bleibt der Punkt darunter liegen. */
+  /** Stünde die Kamera im Abstand `d` in einem Bau? Der Boden zählt nicht, über ihn hebt `compose`. */
+  private steckt(v: View, d = v.dist): boolean {
+    const e = this.evade, yaw = v.yaw + e.yaw, pitch = this.tilt(v.pitch + e.pitch), r = d * Math.exp(e.near), c = Math.cos(pitch) * r, x = v.x + Math.sin(yaw) * c, z = v.z + Math.cos(yaw) * c;
+    return this.set.sight.crowded(x, Math.max(v.y + Math.sin(pitch) * r, (this.ground(x, z) ?? -Infinity) + 0.8), z, 0.05, -Infinity);
+  }
+  /** Liegt das Blickziel in einem Bau, darf die Kamera nur bis kurz vor dessen Wand. An einem Baum oder Haus auf dem Weg kommt man vorbei, dahinter ist es wieder frei. */
+  private davorBis(v: View): number {
+    let d = 0.5;
+    while (d < WEIT_IM_BAU && this.steckt(v, d)) d += 0.5;
+    // Ein großer Bau braucht mehr Abstand, damit man ihn noch erkennt.
+    return d > 0.5 && d < WEIT_IM_BAU ? d * 1.25 : 0;
+  }
+  /** Zoomen; mit Zeiger bleibt der Punkt darunter liegen. Vor einem großen Bau ist Schluss, statt in ihn hineinzufahren. */
   zoom(k: number, px?: number, py?: number): void {
+    const vor = { ...this.goal };
+    this.heran(k, px, py);
+    if (k >= 1 || this.subject || this.wall || this.limits(this.goal).pitch[0] < 0) return;
+    this.set.sight.movers([]);
+    for (let i = 0; i < 6 && this.goal.dist < this.davorBis(this.goal); i++) {
+      Object.assign(this.goal, vor);
+      if (i < 5) this.heran(k ** (0.5 ** (i + 1)), px, py);
+    }
+    this.prepare(0);
+  }
+  private heran(k: number, px?: number, py?: number): void {
     this.touch();
     const g = this.goal, before = g.dist;
     g.dist = this.near(g.dist * k);
@@ -642,6 +669,14 @@ export class CameraRig {
     n.pitch = damp(n.pitch, g.pitch, r, dt);
     n.dist = damp(n.dist, g.dist, calm ? 40 : 10, dt);
   }
+  /** Abstand, in dem die Kamera wieder vor dem Bau steht, in den jemand sie geschoben hat. Null, wenn er so klein ist, dass Ausweichen genügt. */
+  private heraus(): number | null {
+    const g = this.goal;
+    this.set.sight.movers([]);
+    const d = this.davorBis(g);
+    this.prepare(0);
+    return d > g.dist * REICHT ? this.near(d) : null;
+  }
   /** Ausweichen, solange der Nutzer nicht selbst dreht oder schiebt */
   private dodge(dt: number, calm: boolean): void {
     if (this.flight) return;
@@ -652,7 +687,11 @@ export class CameraRig {
       const { x, y, z } = this.cam.position;
       this.prepare(0);
       this.own = true;
-      if (close && this.set.sight.crowded(x, y, z, 0.45, 1)) this.out = 2.5;
+      if (close && this.set.sight.crowded(x, y, z, 0.45, 1)) {
+        const weit = this.heraus();
+        if (weit) g.dist = weit;
+        else this.out = 2.5;
+      }
     }
     const may = !calm && close && !this.dragging && (s ? this.turned > RESPECT : this.out > 0);
     this.out -= dt;

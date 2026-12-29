@@ -9,7 +9,7 @@ import type { Model } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import { place } from '../../place.ts';
 import { C, DRY, button, hoop, lathe } from '../bauplaetze/kit.ts';
-import { C as PAPPE, cross, lath, pencil, plate, tape } from '../rathaus/kit.ts';
+import { C as PAPPE, board, cross, lath, pencil, plate, tape } from '../rathaus/kit.ts';
 import { gang } from '../../../sim/katzengang.ts';
 import { radlauf } from '../../klemmenau/katzenwarte/tapp.ts';
 import { KABINENSITZ, KABINENZ, RAD, kabine } from './lage.ts';
@@ -44,6 +44,9 @@ export const becher = BECHER.map((farbe) => (g: Geo): void => {
   g.ball(0.13, 0, -0.55, -0.5, C.warm, { glow: 2.4, snow: 0 }, 5);
 });
 
+/** Das Schild klebt vorn am rechten Bein. */
+const SCHILD = plate('Klebebandrad. Bitte nicht am Ende ziehen', 4.35, 2.3, 3.56, 0, 3.4, 0.9);
+
 const rad: Model<{ readonly weg: number; readonly zeit: number; /** 1: steht. Die Becher schaukeln aus. */ readonly halt: number }> = {
   name: 'Klebebandrad', area: { x0: -6.6, x1: 7.2, z0: -4.2, z1: 5, top: 18.8 },
   base: (g) => {
@@ -54,6 +57,9 @@ const rad: Model<{ readonly weg: number; readonly zeit: number; /** 1: steht. Di
     }
     // Hinten hält ein Lineal die Beine, vorn wäre es beim Einsteigen im Weg.
     lath(g, [-3.8, 3.4, -BEIN - 0.3], [3.8, 3.4, -BEIN - 0.3], 0.2, 0.4, C.leiste, { snow: 0.6 });
+    board(g, SCHILD);
+    // Zwei Streifen Klebeband, oben und unten vom Schild aufs Bein
+    for (const [x, y] of [[3.91, 3.13], [4.8, 1.47]] as const) tape(g, x, y, 3.575, 1.05, 0.46, { rz: 2.06 });
   },
   detail: (g) => {
     for (const s of [-1, 1]) { cross(g, 0, H + 0.35, s * (BEIN + 0.5), 2.4, { ry: s > 0 ? 0 : Math.PI }); tape(g, -3.6, 4, s * (BEIN + 0.75), 1.5, 0.5, { rz: 0.4, ry: s > 0 ? 0 : Math.PI }); }
@@ -73,7 +79,7 @@ const rad: Model<{ readonly weg: number; readonly zeit: number; /** 1: steht. Di
     return out;
   },
   lamps: [{ x: 0, y: 6, z: 3, r: 14, color: 0xffcf8a, power: 0.8 }], windows: [], smokes: [],
-  signs: [plate('Klebebandrad. Bitte nicht am Ende ziehen', 3.4, 1.9, 4.3, 0, 3.4, 0.9)],
+  signs: [SCHILD],
 };
 /** In jedem zweiten Becher sitzt tagsüber ein Kind, die übrigen gehören den Bewohnern (`rad` in rathaus/life.ts). */
 const kind = (i: number): Folk => ({ x: 0, y: 0, z: KABINENZ, heading: 0, phase: i * 1.7, size: 0.8, coat: (i * 0.37 + 0.1) % 1, hat: (i * 0.61 + 0.3) % 1, pose: 'sitz', hold: '', carry: false, alpha: 0, name: 'Testfahrer', kind: 'kind' });

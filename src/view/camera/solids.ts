@@ -59,8 +59,10 @@ export function treeSolid(t: TreeSpot): Solid {
   return t.kind === 1 ? cone(t.x, t.z, 0.86 * s, 0.06, y + 0.4 * s, y + 5.1 * s) : cone(t.x, t.z, 1.24 * s, 0.08, y + 0.4 * s, y + 4.1 * s);
 }
 export function blockSolid(b: Block): Solid {
-  const y = b.base ?? heightAt(b.x, b.z);
-  return box(b.x, b.z, b.w, b.d, b.base ?? y - 0.5, y + b.top, b.ry);
+  const y = b.base ?? heightAt(b.x, b.z), L = from(b.x, b.z, b.ry);
+  // Am Hang reicht der Bau bis zur tiefsten Ecke hinunter, sonst schlüpfte die Kamera dort unter ihn.
+  const foot = b.base ?? Math.min(y, ...[-1, 1].flatMap((u) => [-1, 1].map((v) => heightAt(...L((u * b.w) / 2, (v * b.d) / 2))))) - 0.5;
+  return box(b.x, b.z, b.w, b.d, foot, y + b.top, b.ry);
 }
 
 function station(): Solid[] {

@@ -34,8 +34,8 @@ export function züge(line: readonly XZ[], schritt: number, stück = 16, offen: 
 /** 0 an Fahrbahn und Gleis, 1 ab `weit` Einheiten daneben: So läuft eine weiche Kante dort flach aus. */
 export const auslauf = (x: number, z: number, weit = 3): number => clamp(Math.min(ring.nearest(x, z).d - 1.9, ...landRoads.map((r) => r.path.nearest(x, z).d - 2.75)) / weit);
 /** Zieht den Querschnitt, von innen nach außen aufgezählt. `hart` lässt jede Fläche für sich stehen, sonst ist er rund. `höhe` staucht ihn je Punkt. */
-export function profil(g: Geo, l: readonly Punkt[], q: readonly Rand[], o: Opt & { readonly hart?: boolean; readonly höhe?: (x: number, z: number) => number } = {}): void {
-  const auf = l.map(({ p }) => o.höhe?.(p[0], p[2]) ?? 1);
+export function profil(g: Geo, l: readonly Punkt[], q: readonly Rand[], o: Opt & { readonly hart?: boolean; readonly höhe?: (q: Punkt) => number } = {}): void {
+  const auf = l.map((p) => o.höhe?.(p) ?? 1);
   const ziehe = (r: readonly Rand[]): void => grid(g, steps(l.length - 1), steps(r.length - 1), (i, k) => neben(l[i]!, r[k]!.raus, 0, r[k]!.hoch * auf[i]! - 0.06 * (1 - auf[i]!), r[k]!.bei), 0, { ...o, cell: (_, k) => r[k]!.farbe });
   if (!o.hart) return ziehe(q);
   for (let i = 1; i < q.length; i++) ziehe([q[i - 1]!, q[i]!]);

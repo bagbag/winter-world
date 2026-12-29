@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Block } from '../src/regions/contract.ts';
 import { BEETE, DACH, HALS, HALTSCHILD, HÜGEL, KANTE, LEUCHTEN, STEIG, STUTZEN, type Fuß } from '../src/regions/wollweiden/land/lage.ts';
 import { blocks } from '../src/regions/wollweiden/land/plan.ts';
+import { amTisch, haut } from '../src/regions/wollweiden/land/wolle.ts';
 import { plan } from '../src/regions/wollweiden/plan.ts';
 import { SCARF_PATH } from '../src/regions/wollweiden/spinnerei/index.ts';
 import { FADEN_WEG } from '../src/regions/wollweiden/build.ts';
@@ -12,8 +13,10 @@ import { trips } from '../src/regions/reisen.ts';
 import { Line } from '../src/sim/line.ts';
 import { built } from '../src/sim/meet.ts';
 import { World } from '../src/sim/world.ts';
+import { Sight } from '../src/view/camera/sight.ts';
+import { blockSolid, cityTerrain } from '../src/view/camera/solids.ts';
 import { landTrees } from '../src/view/table/landscape.ts';
-import { floorAt, houses, poi, walk } from '../src/world/layout.ts';
+import { floorAt, heightAt, houses, poi, walk } from '../src/world/layout.ts';
 import { landRoads, ring } from '../src/world/table/index.ts';
 import { CREEK } from '../src/world/table/shapes.ts';
 
@@ -91,4 +94,13 @@ test('Der Weg zum hohen Hügel läuft neben dem roten Faden, nicht darauf', () =
   // Am Weidetor selbst liegt der Faden quer vor allen Wegen.
   const faden = new Path(spline(FADEN_WEG)), n = walk[poi['wollweiden:weidetor']!]!, l = n.links.find((q) => q.to === poi['wollweiden:hügelblick'])!;
   for (const [x, z] of l.pts.slice(1).flatMap((b, i) => strecke(l.pts[i]!, b)).filter(([x, z]) => Math.hypot(x - n.x, z - n.z) > 3)) assert.ok(faden.nearest(x, z).d > 0.8 + 0.3, `Faden bei ${x.toFixed(1)}/${z.toFixed(1)}`);
+});
+
+test('Die Kamera kennt die ganze Wolle des hohen Hügels: Nirgends schaut sie aus seinen Klötzen', () => {
+  const sight = new Sight(cityTerrain, blocks.map(blockSolid)), frei: string[] = [];
+  for (let i = 0; i < 48; i++) for (let j = 0; j < 32; j++) {
+    const [x, y, z] = amTisch(...haut(i / 48, j / 32));
+    if (y > heightAt(x, z) && !sight.crowded(x, y, z, 0, -Infinity)) frei.push([x, y, z].map((v) => v.toFixed(1)).join('/'));
+  }
+  assert.deepEqual(frei, []);
 });
