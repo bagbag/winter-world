@@ -4,6 +4,7 @@ import type { ZoomStage } from '../../contract.ts';
 import { Arc, type View } from './arc.ts';
 import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './evade.ts';
 import type { Sight, Solid } from './sight.ts';
+import type { Linse } from './rahmen.ts';
 import type { Point, Subject } from './subjects.ts';
 import { facing, offWall, onWall, type ViewWall } from './walls.ts';
 
@@ -30,6 +31,10 @@ const PITCH: readonly [number, number] = [0.05, 1.42];
 const INSIDE = -0.12;
 /** So viel steiler schaut sie auf halbem Weg nach unten und steigt damit über Häuser */
 const STEIGT = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
+/** So viel höher fliegt sie im Wald, wenn der flache Weg zwischen den Bäumen verstellt ist */
+const HEBT = [5, 9, 13, 17] as const;
+/** Was näher vor der Kamera steht, verstellt im Flug das Bild. */
+const NAH = 5;
 /** So weit schaut sie von unten hinauf, wenn sie zu etwas geführt wird (`hoch`), nie von Hand. */
 const AUFWÄRTS = -0.5;
 /** Ab dieser Bildhöhe steht das Blickziel nicht mehr auf dem Boden, sondern der ganze Tisch im Bild. */
@@ -118,6 +123,11 @@ export class CameraRig {
   }
   insets(i: { top: number; right: number; bottom: number; left: number }): void {
     this.inset = { ...i };
+  }
+  /** Was die Bedienung bei diesem Bildwinkel vom Bild frei lässt. Quer liegt die Leiste nur unter einem Teil des Bilds, daneben ist es bis unten frei. */
+  linse(fov: number): Linse {
+    const { w, h } = this.size, i = this.inset, eng = w < h, k = (2 * Math.tan((fov * Math.PI) / 360)) / h, quer = (k * (w - i.left - i.right)) / 2, hoch = (k * (h - i.top - i.bottom)) / 2;
+    return { links: quer, rechts: quer, oben: hoch, unten: hoch + (eng ? 0 : k * i.bottom), leiste: hoch, eng };
   }
   private get half(): number {
     return Math.tan((this.cam.fov * Math.PI) / 360);
@@ -419,27 +429,41 @@ export class CameraRig {
     const f = this.flight!;
     if (!calm) {
       f.T = Math.max(f.T, gemächlich);
-      f.arc = this.überDächer(f.from, f.to);
+      f.arc = this.freierBogen(f.from, f.to, gemächlich > 0);
+      // Hinauf und hinunter kostet Zeit, sonst wäre es dazwischen zu schnell.
+      if (f.arc.hub) f.T *= 1.35;
     }
     return f.T;
   }
-  /** Der flachste Bogen, der an keinem Bau hängen bleibt. Gibt es keinen, dann der, auf dem am wenigsten im Weg ist. */
-  private überDächer(from: View, to: View): Arc {
+  /** Der flachste Bogen, der an keinem Bau hängen bleibt. Gibt es keinen, dann der, auf dem am wenigsten im Weg ist. `wald`: Auch Bäume und Hölzer dürfen das Bild nicht verstellen. */
+  private freierBogen(from: View, to: View, wald: boolean): Arc {
     const { sight, view } = this.set, v = { ...from }, N = 40;
     let best = Infinity, aus: Arc | null = null;
-    for (const tilt of STEIGT) {
-      const arc = new Arc(from, to, this.half, view.max, tilt);
+    for (const [tilt, hub] of [...STEIGT.map((k) => [k, 0] as const), ...(wald ? HEBT.flatMap((k) => [[0.3, k], [0.7, k]] as const) : [])]) {
+      const arc = new Arc(from, to, this.half, view.max, tilt, hub);
       let zu = 0;
-      for (let i = 1; i < N; i++) {
+      for (let i = 1; i < N && zu < best; i++) {
         arc.at(i / N, v);
         const c = Math.cos(v.pitch), x = Math.sin(v.yaw) * c, y = Math.sin(v.pitch), z = Math.cos(v.yaw) * c, px = v.x + x * v.dist, py = v.y + y * v.dist, pz = v.z + z * v.dist;
         // Auch was gleich vor der Kamera steht, füllt das Bild.
         if (v.pitch > 1.4 || [0, 2, 4].some((k) => sight.amBau(px - x * k, py - y * k, pz - z * k, 1.5))) zu++;
+        else if (wald) zu += this.verstellt(v, px, py, pz);
       }
       if (zu < best) (best = zu), (aus = arc);
       if (!zu) break;
     }
     return aus!;
+  }
+  /** Welcher Teil des Bilds gleich vor der Kamera zugestellt ist, von wenig bis alles: 0 bis 1 */
+  private verstellt(v: View, x: number, y: number, z: number): number {
+    const { sight } = this.set, cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), hoch = this.half * NAH, quer = hoch * this.cam.aspect;
+    if (sight.crowded(x, y, z, 0.4)) return 1;
+    let n = 0;
+    for (const u of [-0.75, 0, 0.75]) for (const o of [-0.7, 0, 0.7]) {
+      const a = u * quer, b = o * hoch;
+      if (!sight.clear(x, y, z, x - sy * cp * NAH + a * cy - b * sp * sy, y - sp * NAH + b * cp, z - cy * cp * NAH - a * sy - b * sp * cy)) n++;
+    }
+    return n > 2 ? n / 9 : 0;
   }
   /** Das Ziel des laufenden Flugs ist inzwischen hier. */
   lenke(to: View): void {

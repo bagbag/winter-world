@@ -815,9 +815,10 @@ export class Session implements ViewPort {
   }
   /** Nimmt das ganze Motiv ins Bild und geht dorthin, wo man es frei sieht. Zu jemand Neuem kommt sie gleich von der schönsten Seite. */
   private rahmt(s: NonNullable<Session['schau']>, m: Motiv, dt: number): RigView {
-    const { set, cam } = this.rig, linse = { half: Math.tan((this.offen * Math.PI) / 360), aspect: cam.aspect }, neu = s.bei?.wer !== m.wer;
+    // Beim ersten Mal ist der Bildwinkel noch der alte, gesucht wird schon für den, mit dem sie ankommt.
+    const { set, cam } = this.rig, linse = this.rig.linse(this.calm ? this.offen : MITTEN), neu = s.bei?.wer !== m.wer;
     if (neu || s.t - s.bei!.gesucht > 0.4) {
-      set.sight.movers([...set.movers(0), ...m.davor()]);
+      set.sight.movers([...set.movers(0), ...m.davor(neu ? cam.position : undefined)]);
       if (neu) {
         const ist = schönste(set.sight, m, linse, null);
         s.bei = { wer: m.wer, ist, soll: ist, gesucht: s.t, seit: s.t };

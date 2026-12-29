@@ -82,8 +82,8 @@ type Stand = {
 const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), ketten: lichterketten(), ruf: 0, geläutet: false, brennt: false, zuletzt: 0, trupps: [], packt: [], dran: 0, bälle: [] }));
 /** Beim nächsten Feuer ist dieses Mittel dran. Für Prüfungen */
 export const alsNächstes = (w: World, art: Löschmittel['art']): void => void (stand(w).dran = MITTEL.findIndex((m) => m().art === art));
-/** Wer gerade löscht. Für Prüfungen */
-export const einsatz = (w: World): ReadonlyMap<Person, { readonly phase: Phase; readonly ziel: number }> => stand(w).wer;
+/** Wer gerade löscht, für die Kamera und für Prüfungen */
+export const einsatz = (w: World): ReadonlyMap<Person, { readonly phase: Phase; readonly ziel: number; /** Sein Weg, zuletzt der Platz, an dem er stehen bleibt */ readonly pts: readonly XZ[] }> => stand(w).wer;
 
 function wechselt(w: World, f: Einsatz, phase: Phase, pts: XZ[] = []): void {
   Object.assign(f, { phase, seit: w.time, pts, i: 0, geworfen: false });

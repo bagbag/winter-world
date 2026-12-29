@@ -4,8 +4,8 @@ import type { View } from './arc.ts';
 import type { Sight, Solid } from './sight.ts';
 import type { Point } from './subjects.ts';
 
-/** Halbe Bildhöhe je Einheit Abstand und Seitenverhältnis */
-export type Linse = { readonly half: number; readonly aspect: number };
+/** Wie weit man von der Bildmitte aus nach jeder Seite sieht, je Einheit Abstand, ohne was die Bedienung verdeckt. `leiste`: so weit nach unten nur über der Leiste, die rechts der Mitte liegt. `eng`: hochkant */
+export type Linse = { readonly links: number; readonly rechts: number; readonly oben: number; readonly unten: number; readonly leiste: number; readonly eng: boolean };
 export type Richtung = { readonly yaw: number; readonly pitch: number };
 /** Was ins Bild soll und was man davon sehen muss. `eigen`: Dieser Körper gehört dazu und verdeckt es nicht (`Solid.of`). */
 export type Motiv = {
@@ -13,64 +13,69 @@ export type Motiv = {
   /** Was gleich noch dazukommt: Danach sucht sie sich ihren Platz, damit sie sich dafür nicht mehr drehen muss. */ readonly bald: readonly Point[];
   /** Das hier soll frei sein, das Wichtigste zuerst. */ readonly frei: readonly (Point & { readonly eigen?: string })[];
   /** Um wen es geht. Wechselt er, fliegt die Kamera hinüber. */ readonly wer: object;
-  /** Was hier im Weg sein kann und die Kamera sonst nicht kennt */ readonly davor: () => Iterable<Solid>;
+  /** Was hier im Weg sein kann und die Kamera sonst nicht kennt, auch auf dem Flug `von` dort hierher */ readonly davor: (von?: Point) => Iterable<Solid>;
   /** Die Hauptfigur und wohin sie schaut: Man will ihr Gesicht sehen, und sie soll groß sein. */ readonly held: Point & { readonly heading: number };
 };
-/** So viel vom Bild wird genutzt. Quer ist die Höhe knapp, aber daneben Platz: Da rückt das Motiv um `LINKS` halbe Bildbreiten neben die Bedienung, die rechts unten liegt. */
-const VOLL = { hoch: 0.86, quer: 0.94 }, LINKS = 0.22;
+/** So viel vom freien Bild wird genutzt. Quer ist daneben Platz: Da rückt das Motiv um `LINKS` halbe Bildbreiten neben die Bedienung, die rechts unten liegt. */
+const VOLL = 0.94, LINKS = 0.22;
+/** Bis hierher reicht quer die Leiste. */
+const LINKS_DER_LEISTE = -0.12;
 /** So weit bleibt sie von Wänden und Dächern weg. */
 const BAU = 2;
 /** Zur Wahl stehende Neigungen */
 const NEIGT = [-0.36, -0.31, -0.26, -0.21, -0.16, -0.1, -0.05, 0.1, 0.28, 0.46, 0.66] as const, RINGSUM = 24;
 
 /** Der nächste Blick aus dieser Richtung, in den alles hineinpasst */
-export function fasst(rand: readonly Point[], { yaw, pitch }: Richtung, { half, aspect }: Linse): View {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), eng = aspect < 1, hoch = half * (eng ? VOLL.hoch : VOLL.quer), quer = hoch * aspect;
+export function fasst(rand: readonly Point[], { yaw, pitch }: Richtung, { links, rechts, oben, unten, eng }: Linse): View {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
   let l = Infinity, r = -Infinity, u = Infinity, o = -Infinity, tief = 0;
   for (const { x, y, z } of rand) {
     // Rechts, oben und auf die Kamera zu. Mit dem Abstand wächst, was hineinpasst: Das Äußerste an jeder Seite entscheidet.
     const a = x * cy - z * sy, b = y * cp - (x * sy + z * cy) * sp, t = (x * sy + z * cy) * cp + y * sp;
-    l = Math.min(l, a - t * quer), r = Math.max(r, a + t * quer), u = Math.min(u, b - t * hoch), o = Math.max(o, b + t * hoch);
+    l = Math.min(l, a - t * links * VOLL), r = Math.max(r, a + t * rechts * VOLL), u = Math.min(u, b - t * unten * VOLL), o = Math.max(o, b + t * oben * VOLL);
     tief += t / rand.length;
   }
-  const auge = Math.max((r - l) / (2 * quer), (o - u) / (2 * hoch)), a = (l + r) / 2 + (eng ? 0 : LINKS * quer * (auge - tief)), b = (u + o) / 2;
+  // Darf die Mitte noch wandern, steht das Motiv in der Mitte des Freien.
+  const quer = (links + rechts) * VOLL, hoch = (unten + oben) * VOLL, auge = Math.max((r - l) / quer, (o - u) / hoch), a = (l + r + (links - rechts) * VOLL * auge) / 2 + (eng ? 0 : (LINKS * quer * (auge - tief)) / 2), b = (u + o + (unten - oben) * VOLL * auge) / 2;
   return { x: a * cy - b * sp * sy + tief * cp * sy, y: b * cp + tief * sp, z: -a * sy - b * sp * cy + tief * cp * cy, yaw, pitch, dist: auge - tief };
 }
+/** Ein Punkt im freien Bild im Abstand `k`: -1 bis 1 von links nach rechts und von unten nach oben */
+const rand = (l: Linse, u: number, o: number, k: number): readonly [number, number] => [u * (u < 0 ? l.links : l.rechts) * k, o * (o < 0 ? l.unten : l.oben) * k];
 /** Wie viel vom Motiv man so sieht, 0 bis 1. Ein Bau, der dicht vor der Kamera ins Bild ragt, kostet davon ein Viertel. */
-export function sichtbar(s: Sight, m: Motiv, v: View, { half, aspect }: Linse): number {
+export function sichtbar(s: Sight, m: Motiv, v: View, linse: Linse): number {
   const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), x = v.x + sy * cp * v.dist, y = v.y + sp * v.dist, z = v.z + cy * cp * v.dist;
   if (s.crowded(x, y, z, 0.6, 1) || s.amBau(x, y, z, BAU)) return 0;
   let n = 0, alle = 0;
   m.frei.forEach((q, i) => {
     const wert = 1 / (i + 1);
     alle += wert;
-    // Auch wer frei steht, muss im Bild sein.
-    const tief = v.dist - ((q.x - v.x) * sy + (q.z - v.z) * cy) * cp - (q.y - v.y) * sp, seite = (q.x - v.x) * cy - (q.z - v.z) * sy;
-    if (Math.abs(seite) < 0.92 * half * aspect * tief && s.clear(x, y, z, q.x, q.y, q.z, q.eigen, 0.985)) n += wert;
+    // Auch wer frei steht, muss im Bild sein, und über der Leiste nicht nur mit dem Kopf.
+    const tief = v.dist - ((q.x - v.x) * sy + (q.z - v.z) * cy) * cp - (q.y - v.y) * sp, a = (q.x - v.x) * cy - (q.z - v.z) * sy, b = (q.y - v.y) * cp - ((q.x - v.x) * sy + (q.z - v.z) * cy) * sp;
+    if (a > -linse.links * tief && a < linse.rechts * tief && b > (linse.eng || a < LINKS_DER_LEISTE * linse.links * tief ? -linse.unten * tief : 0.8 - linse.leiste * tief) && b < linse.oben * tief && s.clear(x, y, z, q.x, q.y, q.z, q.eigen, 0.985)) n += wert;
   });
   const ragt = [3, 5].some((k) => [-0.7, 0, 0.7].some((u) => [-0.6, 0.1].some((o) => {
-    const a = u * half * aspect * k, b = o * half * k;
+    const [a, b] = rand(linse, u, o, k);
     return s.amBau(x - sy * cp * k + a * cy - b * sp * sy, y - sp * k + b * cp, z - cy * cp * k - a * sy - b * sp * cy, 0.5);
   })));
   return (n / alle) * (ragt ? 0.75 : 1);
 }
 /** Wie viel vom Bild offen ist. Was der Kamera dicht vor der Nase steht, macht aus jedem Bild ein halbes. */
-function offen(s: Sight, v: View, { half, aspect }: Linse): number {
-  const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), k = v.dist * half;
+function offen(s: Sight, v: View, linse: Linse): number {
+  const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
   let n = 0;
   for (const u of [-0.8, -0.4, 0, 0.4, 0.8]) for (const o of [-0.75, -0.3, 0.2, 0.7]) {
-    const a = u * k * aspect, b = o * k;
+    const [a, b] = rand(linse, u, o, v.dist);
     if (s.clear(v.x + sy * cp * v.dist, v.y + sp * v.dist, v.z + cy * cp * v.dist, v.x + a * cy - b * sp * sy, v.y + b * cp, v.z - a * sy - b * sp * cy, undefined, 0.7)) n++;
   }
   return n / 20;
 }
 /** Wie schön es von hier aussieht, jetzt und gleich: frei, groß und mit Gesicht */
 function güte(s: Sight, m: Motiv, r: Richtung, linse: Linse): number {
-  const v = fasst(m.bald, r, linse), jetzt = fasst(m.rand, r, linse), { half } = linse, { held: h } = m, cp = Math.cos(v.pitch), tief = v.dist - ((h.x - v.x) * Math.sin(v.yaw) * cp + (h.y - v.y) * Math.sin(v.pitch) + (h.z - v.z) * Math.cos(v.yaw) * cp);
-  const frei = sichtbar(s, m, v, linse), luft = offen(s, v, linse), rechts = ((h.x - v.x) * Math.cos(v.yaw) - (h.z - v.z) * Math.sin(v.yaw)) / (tief * half * linse.aspect);
+  const v = fasst(m.bald, r, linse), jetzt = fasst(m.rand, r, linse), { held: h } = m, cp = Math.cos(v.pitch), tief = v.dist - ((h.x - v.x) * Math.sin(v.yaw) * cp + (h.y - v.y) * Math.sin(v.pitch) + (h.z - v.z) * Math.cos(v.yaw) * cp);
+  const frei = sichtbar(s, m, v, linse), luft = offen(s, v, linse), rechts = ((h.x - v.x) * Math.cos(v.yaw) - (h.z - v.z) * Math.sin(v.yaw)) / (tief * linse.rechts);
   // Quer schaut sie von oben erst, wenn unten nichts frei ist: Von dort wirken Menschen klein. Rechts unten liegt die Bedienung.
-  const tiefer = linse.aspect < 1 ? 0 : (r.pitch < 0.12 && frei > 0.8 && luft > 0.6 ? 1.5 : 0) - (rechts > -0.05 ? 0.4 : 0);
-  return tiefer + 2 * frei + 0.45 * (luft + offen(s, jetzt, linse)) + Math.min(1.8, (8 * cp) / (half * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
+  const tiefer = linse.eng ? 0 : (r.pitch < 0.12 && frei > 0.8 && luft > 0.6 ? 1.5 : 0) - (rechts > -0.05 ? 0.4 : 0);
+  return tiefer + 2 * frei + 0.45 * (luft + offen(s, jetzt, linse)) + Math.min(1.8, (16 * cp) / ((linse.oben + linse.unten) * tief)) + 0.12 * Math.min(0.6, Math.cos(v.yaw - h.heading));
 }
 /** Wie lange auf dem Schwenk dorthin etwas im Weg ist, in Sekunden. An einem Bau vorbei soll er gar nicht führen. */
 function versperrt(s: Sight, m: Motiv, linse: Linse, von: Richtung, zu: Richtung): number {
