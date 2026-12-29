@@ -6,6 +6,7 @@ import { C } from '../regions/streichholzwald/kit.ts';
 import { glut, mütze } from '../regions/streichholzwald/trees.ts';
 import { LATERNEN, SÜD } from '../sim/loeschen/lichterketten.ts';
 import { FLUG, LIEGT, VERSINKT, mützenbahn } from '../sim/loeschen/muetzenflug.ts';
+import { HEBT, SITZT, löscherSeit } from '../sim/loeschen/kerzenloescher.ts';
 import { eimerketten, eistees, funkenzug, großerBrand, pumpen, schläuche, schlittenAmKran, schneeladungen, wagenAnDerWache } from '../sim/loeschke.ts';
 import { HÜPFER, HÜPFT, WURF, brände, spitze, type Lage } from '../sim/streichholz.ts';
 import type { World } from '../sim/world.ts';
@@ -162,7 +163,7 @@ export class Streichhölzer {
       this.kurz = 1 - l.rest;
       if (l.platz !== 'holz' || l.ruß > 0 || l.stufe === 3) gekürzt.add(i), this.verkürzt(i, l, forest, calm);
       if (l.stufe === 2) this.setze(netze.glut, i, l.rest, 1 + (calm ? 0.02 : 0.05) * Math.sin(t * 7 + i * 1.7));
-      if (l.stufe === 3 || l.funke || l.geholt < HÜPFER + 0.25) this.lebt(i, l, t, dt, calm, auge, flammen, fäden);
+      if (l.stufe === 3 || l.funke || l.geholt < HÜPFER + 0.25) this.lebt(i, l, t, dt, calm, auge, flammen, fäden, i === zuletzt ? löscherSeit(w) : Infinity);
       if (l.stufe === 3 && !l.unterwegs && hell < 0) hell = i;
       // Rauch: ein dünner Faden, beim Glühen dichter.
       if (zieht && l.platz === 'holz' && (l.stufe === 1 || l.stufe === 2 || l.geholt < 3) && rauchen++ < 14) sky.puff(k.x, k.y + 0.7, k.z, l.stufe === 2 ? 0.95 : 0.8, 1.2, calm ? 3 : 2.4, 1.2, 0.18, 0.05, 0.3);
@@ -274,7 +275,9 @@ export class Streichhölzer {
     this.leg(netze.schild, o.matrix);
   }
   /** Die Flamme als kleine Figur: wie groß sie ist, wohin sie sich duckt und was für ein Gesicht sie macht. Sie wurzelt am Kopf, bis sie in die Laterne hüpft. */
-  private lebt(i: number, l: Lage, t: number, dt: number, calm: boolean, auge: THREE.Vector3, flammen: Flamme[], fäden: Faden[]): void {
+  private lebt(i: number, echt: Lage, t: number, dt: number, calm: boolean, auge: THREE.Vector3, flammen: Flamme[], fäden: Faden[], deckel: number): void {
+    // Unter dem Kerzenlöscher sieht sie niemand. Gegähnt wird, wenn er wieder fort ist.
+    const l = deckel < Infinity && echt.aus < Infinity ? { ...echt, aus: Math.max(0, deckel - HEBT - 0.8) } : echt;
     const h = hölzer()[i]!, w = this.wurzel(i), ruhig = calm ? 0.15 : 1, a = t * 5 + i * 2.1, müde = l.aus < Infinity, dx = auge.x - w.x, dz = auge.z - w.z, eben = Math.hypot(dx, dz) || 1, weit = Math.hypot(eben, auge.y - w.y);
     // Sie springt auf und lodert kurz höher. Bei ruhiger Bewegung wächst sie nur langsam.
     const auf = müde ? 1 : calm ? smooth(0, 1.6, l.seit) : smooth(0, 0.35, l.seit) * (1 + 0.3 * Math.exp(-l.seit * 3) * Math.sin(l.seit * 14));
@@ -282,7 +285,7 @@ export class Streichhölzer {
     const gähnt = müde ? während(l.aus, 0.7, 2.1, 0.35) : 0, lodert = l.lodert < 1.2 ? Math.exp(-l.lodert * 2.5) : 0;
     const hüpft = l.stufe === 3 && !l.stelltSich && l.duckt > 0.9 && l.duckt < 1.8 ? Math.abs(Math.sin((l.duckt - 0.9) * 7)) * ruhig : 0;
     const atmet = müde || l.stelltSich ? 0.05 * Math.sin(t * 2.6) : ruhig * (0.05 * Math.sin(a) + 0.03 * Math.sin(a * 2.3 + 1));
-    let kraft = (müde ? lerp(l.kraft, 0.22, smooth(0, 0.6, l.aus)) : l.kraft) * auf;
+    let kraft = (müde ? lerp(l.kraft, 0.22, smooth(0, 0.6, echt.aus)) : l.kraft) * auf;
     // Das Wasser drückt sie weg, und dort, wo es trifft, fehlt ihr etwas.
     const hier = l.gehoben > 0.1 ? undefined : this.wasser.treffer.get(i) ?? this.eistees.tee.treffer.get(i), gast = this.eistees.gäste.get(i), schnee = this.schnee.verschneit.get(i), haube = schnee?.haube ?? 0, d = this.druck.get(i) ?? { x: 0, z: 0, wie: 0 };
     if (hier) d.x = hier.vx, d.z = hier.vz;
@@ -313,9 +316,9 @@ export class Streichhölzer {
     w.y += 0.5 * döst * h.s * (1 - flug);
     // Auf der Fontäne hüpft sie mit jedem Stoß.
     w.y += l.gehoben;
-    const g = kreist !== null && taumelt > 0.05 ? { ...miene(i, l, t, duck), auge: 0.35 + 0.75 * Math.max(0, Math.sin(t * 8)), links: 0.35 + 0.75 * Math.max(0, -Math.sin(t * 8)), zu: false, mundX: 0.8, mundY: 0.5 + 0.2 * Math.sin(t * 5), lächelt: false, zunge: 0.6 } : miene(i, l, t, duck, gast, schnee);
+    const g = kreist !== null && taumelt > 0.05 ? { ...miene(i, l, t, duck), auge: 0.35 + 0.75 * Math.max(0, Math.sin(t * 8)), links: 0.35 + 0.75 * Math.max(0, -Math.sin(t * 8)), zu: false, mundX: 0.8, mundY: 0.5 + 0.2 * Math.sin(t * 5), lächelt: false, zunge: 0.6 } : miene(i, l, t, duck, gast, schnee, deckel > 1 && deckel < SITZT);
     flammen.push({
-      x: w.x, y: w.y, z: w.z, s: h.s * klein, kraft, streck: (1 + atmet + (gähnt * 0.2 + lodert * 0.3 + hüpft * 0.14) * (1 - haube) + platzt * 0.45 * ruhig + hickst * 0.3 + (gast?.trinkt ?? 0) * 0.03 * Math.sin(t * 9)) * (1 - 0.4 * duck), eigen: (i * 0.618) % 1, los: Math.max(smooth(0, 0.2, flug), 0.7 * smooth(0, 0.5, l.gehoben)),
+      x: w.x, y: w.y, z: w.z, s: h.s * klein, kraft, streck: (1 + atmet + (gähnt * 0.2 + lodert * 0.3 + hüpft * 0.14) * (1 - haube) + platzt * 0.45 * ruhig + (l.prustet < 1.6 ? (l.prustet < 0.3 ? -0.18 * smooth(0, 0.3, l.prustet) : 0.3 * Math.exp(-(l.prustet - 0.3) * 3)) * ruhig : 0) + hickst * 0.3 + (gast?.trinkt ?? 0) * 0.03 * Math.sin(t * 9)) * (1 - 0.4 * duck), eigen: (i * 0.618) % 1, los: Math.max(smooth(0, 0.2, flug), 0.7 * smooth(0, 0.5, l.gehoben)),
       bx: (taumelt * 0.75 * Math.sin(t * 5.2) + quer * rx + d.x * d.wie * 0.5 + (gast?.x ?? 0) * zumHalm) * hoch * 0.6, bz: (taumelt * 0.75 * Math.cos(t * 5.2) + quer * rz + d.z * d.wie * 0.5 + (gast?.z ?? 0) * zumHalm) * hoch * 0.6, delle: Math.max(d.wie, l.getroffen < 0.5 ? 0.7 - l.getroffen * 1.4 : 0),
       augeL: g.links, augeR: g.auge, mundX: g.mundX, mundY: g.mundY, zu: g.zu ? 1 : 0, lächelt: g.lächelt ? 1 : 0, zunge: g.zunge, gesicht: 1 - smooth(NAH, FERN, weit),
     });
@@ -370,10 +373,12 @@ export class Streichhölzer {
 /** Dreimal hickst sie: 0…1 */
 const hicks = (g: Gast | undefined): number => (g?.hicks == null ? 0 : Math.max(...[0.15, 0.85, 1.75].map((a) => während(g.hicks!, a, a + 0.32, 0.12))));
 /** Was sie gerade denkt */
-function miene(i: number, l: Lage, t: number, duck: number, gast?: Gast, schnee?: Eingeschneit): Miene {
+function miene(i: number, l: Lage, t: number, duck: number, gast?: Gast, schnee?: Eingeschneit, schwebt = false): Miene {
   const g: Miene = { auge: 1, links: 1, zu: false, mundX: 1, mundY: 0.75, lächelt: true, zunge: 0 }, zu = (): void => void ((g.zu = true), (g.auge = g.links = 0));
   // Ab und zu blinzelt sie.
   if ((t + i * 1.37) % 3.4 < 0.13) g.auge = g.links = 0.1;
+  // Etwas Großes schwebt über ihr.
+  if (l.stufe === 3 && schwebt) return { ...g, auge: 1.4, links: 1.4, mundX: 0.55, mundY: 0.7, lächelt: false };
   if (l.aus < Infinity) {
     // Gähnt, dann fallen ihr die Augen zu. Im Flug schaut sie noch einmal hin.
     const gähnt = während(l.aus, 0.7, 2.1, 0.35);
@@ -401,6 +406,9 @@ function miene(i: number, l: Lage, t: number, duck: number, gast?: Gast, schnee?
   }
   // Juchhu! Sie reitet auf dem Wasser und kneift vor Vergnügen die Augen zu.
   if (l.gehoben > 0.05) { if (t % 1.3 < 0.6) zu(); else g.auge = g.links = 1.35; return { ...g, mundX: 1.4, mundY: 1.15 + 0.2 * Math.sin(t * 13), lächelt: false }; }
+  // Backen dick, dann Pffft, und die Zunge heraus.
+  if (l.prustet < 0.3) return { ...g, auge: 0.12, links: 0.12, mundX: 0.4, mundY: 0.35, lächelt: false };
+  if (l.prustet < 2.2) return { ...g, links: 0.12, auge: 1.1, mundX: 1.25, mundY: 0.8, lächelt: false, zunge: während(l.prustet, 0.3, 2.2, 0.15) };
   if (l.stelltSich) {
     // Tut, als schliefe sie. Mit einem Auge schaut sie, ob man es glaubt.
     zu();

@@ -40,6 +40,7 @@ type Einsatz = Lauf & {
   phase: Phase; seit: number; ziel: number; geschafft: number; würfe: number; geworfen: boolean;
   /** Mit wem er löscht, null: noch allein oder auf dem Heimweg */ trupp: Trupp | null;
   /** Was er mitgebracht hat, stellt er auf dem Heimweg hier wieder ab. */ über: readonly XZ[] | null;
+  /** Er lag schon im Bett. */ readonly bett: boolean;
   /** Durch dieses Tor kommt und geht er, null: Er war schon im Wald. */ tor: XZ | null;
 };
 /** Womit gelöscht wird, reihum: Beim nächsten Feuer kommt sicher etwas anderes. */
@@ -73,7 +74,7 @@ export function holtHeraus(e: Person): Vorher {
   return { x, z, goal, pose, rush, mood, note, hold, visible, inside, awake, within, lift };
 }
 function beginnt(w: World, e: Person, phase: Phase): Einsatz {
-  const f: Einsatz = { vorher: holtHeraus(e), script: e.script, phase, seit: w.time, pts: [], i: 0, ziel: -1, geschafft: 0, würfe: 0, geworfen: false, trupp: null, über: null, tor: null };
+  const bett = e.inside && (!e.awake || nachts(w)), f: Einsatz = { bett, vorher: holtHeraus(e), script: e.script, phase, seit: w.time, pts: [], i: 0, ziel: -1, geschafft: 0, würfe: 0, geworfen: false, trupp: null, über: null, tor: null };
   stand(w).wer.set(e, f);
   return f;
 }
@@ -122,7 +123,9 @@ function heim(w: World, e: Person, f: Einsatz, dt: number): boolean {
   return false;
 }
 
-const nachts = (w: World): boolean => w.hour > 22 || w.hour < 6;
+export const nachts = (w: World): boolean => w.hour > 22 || w.hour < 6;
+/** Nachts löschen sie leise, damit die anderen weiterschlafen: So laut sind Glocke, Rufe, Löschen und Jubel dann. */
+export const leise = (w: World): number => (nachts(w) ? 0.4 : 1);
 /** Beim nächsten Feuer und nachts geht es schneller. */
 const kurz = (w: World, f: Einsatz): boolean => f.geschafft > 0 || nachts(w);
 const bühne = (w: World, f: Einsatz, q: Trupp): Bühne => ({ ziel: f.ziel, kurz: kurz(w, f), chef: q.chef, leute: q.leute });
@@ -224,6 +227,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
   };
   if (f.phase === 'heim' && !s.groß.läuft() && nächstes(w, e) >= 0) return los(), true;
   if (f.phase === 'schnuppert') {
+    if (f.bett && t < WACHT_AUF) return Object.assign(e, { speed: 0, pose: 'schau', mood: 'müde', note: 'gähnt. Wer zündelt denn um diese Zeit?' }), true;
     if (nächstes(w, e) >= 0) return los(), true;
     const i = raucht(w);
     if (i < 0) return heim(w, e, f, dt);
@@ -302,7 +306,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
       e.mood = 'froh';
       if (laufen(e, f, dt, 2.4)) schautZu(w, e, f.ziel, false);
       e.note = l.wer === 'kind' ? 'staunt. Wer hat denn da so gut gezielt?' : 'hält ihr die Laterne hin. Schlaf gut!';
-      if (f.i >= f.pts.length && t > (kurz(w, f) ? 1.4 : 2.6)) holt(w, f.ziel, laterne(e)), wechselt(w, f, 'holt');
+      if (f.i >= f.pts.length && t > (f.bett ? 2.8 : kurz(w, f) ? 1.4 : 2.6)) holt(w, f.ziel, laterne(e)), wechselt(w, f, 'holt');
       return true;
     }
     case 'holt':
@@ -441,6 +445,19 @@ export function großerBrand(w: World): { readonly läutet: boolean; readonly sz
   if (!groß.läuft()) return null;
   const chef = [...wer].find(([e]) => e.name === NAME);
   return { läutet: chef?.[1].phase === 'läutet', szenen: groß.szenen(), letztes: groß.letztes() };
+}
+
+/** Aus dem Bett geholt: Er löscht im Nachthemd. */
+export const geweckt = (w: World, e: object): boolean => stand(w).wer.get(e as Person)?.bett ?? false;
+/** So lange gähnt Löschke erst einmal vor seiner Tür. */
+const WACHT_AUF = 2.4;
+/** Sekunden, seit ein Geweckter gähnt: Löschke vor der Tür, und wenn die Flamme gähnt, steckt sie erst ihn an und dann den Nachbarn. Sonst negativ oder unendlich */
+export function gähntMüde(w: World, e: object): number {
+  const f = stand(w).wer.get(e as Person);
+  if (!f?.bett) return Infinity;
+  if (f.phase === 'schnuppert') return w.time - f.seit;
+  const chef = f.phase === 'funke' || f.phase === 'holt', c = chef ? f : f.phase === 'hilft' && f.trupp ? stand(w).wer.get(f.trupp.chef) : null;
+  return c ? lage(w, c.ziel).aus - (chef ? 1.1 : 2) : Infinity;
 }
 
 export const zuFuß = (e: Person): boolean => e.kind !== 'fuchs' && !e.scene && !e.follow && !e.mate && !e.lift && !e.aloft && !e.aboard && !e.within && !e.day?.call?.bleibt?.()

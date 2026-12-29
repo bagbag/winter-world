@@ -1,6 +1,7 @@
 // Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sein } from '../src/sim/loeschen/kerzenloescher.ts';
 import { einsatz, funkenzug, großerBrand, schläuche } from '../src/sim/loeschke.ts';
 import { alle, brände, ersatz, lage, naht, tippt, wartetAlle, zündeAlle } from '../src/sim/streichholz.ts';
 import { hölzer } from '../src/world/wald.ts';
@@ -21,9 +22,10 @@ test('Alle auf einmal: Es kommen höchstens zwanzig, retten einen guten Teil, un
     run(15, merkt);
     assert.ok(brennbar.filter((i) => lage(w, i).stufe === 3).length > brennbar.length * 0.9);
     assert.ok(!zündeAlle(w));
+    // Auf die letzte Flamme wartet der Kerzenlöscher, siehe kerzenloescher.test.ts.
     let jubel = false, leute = 0, letzte = 0, imBett = 0, unterwegs = 0;
     run(320, () => {
-      const zug = funkenzug(w), brennt = brennbar.some((i) => lage(w, i).stufe === 3);
+      const zug = funkenzug(w), brennt = brennbar.some((i) => i !== sein() && lage(w, i).stufe === 3);
       if (brennt) letzte = w.time;
       unterwegs = Math.max(unterwegs, zug.lichter(w).length);
       if (zug.unterwegs()) imBett = w.time, assert.ok(!jubel, 'gejubelt wird erst, wenn alle schlafen');

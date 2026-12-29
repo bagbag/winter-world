@@ -46,11 +46,11 @@ export class Folk {
     this.talk = null;
     this.sighed = -1;
   }
-  /** Lässt jemanden etwas Unverständliches sagen. `then` erfährt beim Einsatz, wie lange es dauert; 0 heißt: blieb stumm. */
-  say(p: Person, mood: Mood, delay = 0.03, then?: (seconds: number) => void): void {
+  /** Lässt jemanden etwas Unverständliches sagen. `then` erfährt beim Einsatz, wie lange es dauert; 0 heißt: blieb stumm. `laut`: 1 wie immer */
+  say(p: Person, mood: Mood, delay = 0.03, then?: (seconds: number) => void, laut = 1): void {
     const who = this.persona(p), n = this.rng.int(5), due = this.scape.now + delay;
     this.scape.kit.fetch(`~${who.seed}/${mood}/${n}`, { what: 'mumble', who, mood, seed: n }, due + 1.2, (b) => {
-      const v = b && p.visible ? this.scape.open({ at: this.at(p), near: 8, reach: 36, gain: 1 }, 'welt', true) : null;
+      const v = b && p.visible ? this.scape.open({ at: this.at(p), near: 8, reach: 36, gain: laut }, 'welt', true) : null;
       if (!b || !v) return then?.(0);
       v.strip.play(b, Math.max(due, this.scape.now + 0.01), mood === 'ruf' ? 0.42 : 0.34);
       v.once = true;

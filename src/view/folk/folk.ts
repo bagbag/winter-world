@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TAU, angleDamp, clamp, damp, lerp, smooth } from '../../core/math.ts';
 import type { Hold, Mood, Person, Pose } from '../../sim/people.ts';
 import type { World } from '../../sim/world.ts';
+import { geweckt, gähntMüde } from '../../sim/loeschke.ts';
 import { DAUER, angesteckt, gähntSeit, weit } from '../../regions/wollweiden/land/gaehnen.ts';
 import { floorAt } from '../../world/layout.ts';
 import type { Geo } from '../geo.ts';
@@ -12,7 +13,7 @@ import { WAVES, ZIEHT, blink, cycle, trägtSchwer, greetOver, isWalking, newJoin
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
-import { outfitOf, type Outfit } from './outfit.ts';
+import { nachthemd, outfitOf, type Outfit } from './outfit.ts';
 import { B, BONES, J, JOINTS, NECK, STRIDE, führt, newGrip, solve, type Build, type Joint } from './skeleton.ts';
 import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
@@ -137,7 +138,7 @@ class Pool {
 
 /** Was sich die Ansicht je Figur merkt: nur Übergänge und Schritte, nichts, wovon die Welt abhängt. */
 type Track = {
-  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: Build; seed: number; /** Ohne Hut angezogen */ bare: boolean; /** Mütze, mit der `outfit` entstand */ hat?: number;
+  inst: number; far: number; slot: [number, number]; level: Detail; seen: number; outfit: Outfit | null; build: Build; seed: number; /** Ohne Hut angezogen */ bare: boolean; /** Im Nachthemd, und der Platz der fernen Fassung, die er gerade nicht trägt */ hemd: boolean; anderes: number | null; /** Mütze, mit der `outfit` entstand */ hat?: number;
   px: number; pz: number; heading: number; spin: number; speed: number; step: number; moving: number;
   key: string; act: string; since: number; /** Winkt seit */ greet: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
@@ -212,18 +213,22 @@ export class FolkView {
     this.mesh.setInstanceCount(this.cap);
   }
 
-  private meet(f: object, name: string, outfit: Outfit | null, far: THREE.BufferGeometry, joints: number): Track {
-    if (this.tracks.size >= this.cap) this.grow();
+  /** Ein eigener Platz im Netz für eine ferne Fassung */
+  private platz(far: THREE.BufferGeometry): number {
     if (this.mesh.unusedVertexCount < 600 || this.mesh.unusedIndexCount < 2400) {
       const g = this.mesh.geometry;
       this.mesh.setGeometrySize(g.getAttribute('position').count + 256 * FAR_V, g.index!.count + 256 * FAR_I);
     }
-    const id = this.mesh.addGeometry(far);
+    return this.mesh.addGeometry(far);
+  }
+  private meet(f: object, name: string, outfit: Outfit | null, far: THREE.BufferGeometry, joints: number): Track {
+    if (this.tracks.size >= this.cap) this.grow();
+    const id = this.platz(far);
     const inst = this.mesh.addInstance(id);
     let h = 7;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
     const t: Track = {
-      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1, saum: 0.1, weite: 0.2 }, seed: fract(h * 0.6180339887), bare: false, px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
+      inst, far: id, slot: [-1, -1], level: 2, seen: -1, outfit, build: outfit ? shapeOf(outfit) : { girth: 1, head: 1, saum: 0.1, weite: 0.2 }, seed: fract(h * 0.6180339887), bare: false, hemd: false, anderes: null, px: 0, pz: 0, heading: 0, spin: 0, speed: 0, step: h % 1, moving: 0,
       key: '', act: '', since: 0, greet: 0, blend: 0, now: new Float32Array(joints), from: new Float32Array(joints), ready: false, posed: false, grip: newGrip(), tow: null, rest: 0, dogDown: false,
     };
     this.tracks.set(f, t);
@@ -308,11 +313,14 @@ export class FolkView {
   update(w: World, extra: readonly (Figure | Folk)[], quarter: (x: number, z: number) => number, eye: Eye, beasts: readonly Beast[] = []): void {
     if (this.world !== w) this.move(w);
     this.bare = w.people.hat?.p ?? null;
-    this.gähnt = gähntSeit(w) === Infinity ? wach : (f) => weit(angesteckt(w, f.x, f.z), DAUER.mensch);
+    this.gähnt = gähntSeit(w) === Infinity ? (f) => weit(gähntMüde(w, f), DAUER.mensch) : (f) => weit(angesteckt(w, f.x, f.z), DAUER.mensch);
+    this.imHemd = (f) => geweckt(w, f);
     this.draw(w.time, [...w.people.list, ...extra], beasts, eye, (f, lit) => !lit && w.power.level[quarter(f.x, f.z)]! < 0.4 && f.y < 9, w.daylight, w.people.snowballs);
   }
   /** Wie weit jemand gerade nebenbei gähnt, 0…1 */
   private gähnt: (f: Folk) => number = wach;
+  /** Hat man ihn eben aus dem Bett geholt? */
+  private imHemd: (f: Folk) => boolean = () => false;
   /** In jeder Welt wohnen dieselben Leute. Wer seine Figur mitnimmt, muss beim Wechsel nicht neu genäht werden. */
   private move(w: World): void {
     const hand = (from: object | null, to: object | null): void => {
@@ -435,13 +443,16 @@ export class FolkView {
   /** `wer` ist die Figur selbst, `f`, wie sie jetzt zu zeigen ist. */
   private person(wer: Folk, f: Folk, dt: number, time: number, eye: Eye, dark: (f: Folk, lit: boolean) => boolean, day: number, light: (x: number, z: number, r: number, power: number) => void): void {
     let t = this.tracks.get(wer);
-    const bare = wer === this.bare, change = t && (bare !== t.bare || f.hat !== t.hat);
-    if (!t || f.hat !== t.hat) {
+    const bare = wer === this.bare, hemd = this.imHemd(wer), zieht = !!t && hemd !== t.hemd, change = t && (bare !== t.bare || f.hat !== t.hat || zieht);
+    if (!t || f.hat !== t.hat || zieht) {
       const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
-      const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
-      if (t) t.outfit = o;
+      const tags = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat }), o = hemd ? nachthemd(tags, name) : tags;
+      if (t) Object.assign(t, { outfit: o, build: shapeOf(o) });
       else t = this.meet(wer, name, o, dress(o, 2), JOINTS);
       t.hat = f.hat;
+      // Das Nachthemd ist weiter als mancher Mantel und passt nicht in dessen Platz: Beide haben einen eigenen, der zweite kommt beim ersten Umziehen dazu.
+      if (zieht) [t.far, t.anderes] = [t.anderes ?? this.platz(dress(o, 2)), t.far];
+      t.hemd = hemd;
     }
     const o = bare ? { ...t.outfit!, hat: '' as const } : t.outfit!;
     if (change || bare !== t.bare) {

@@ -17,7 +17,7 @@ import { TABLE, boundsOf, regionAt, regionId } from '../world/table/regions.ts';
 import { landRoads, ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
 import { places as planned, regions, things } from '../world/places.ts';
-import { outfitOf, portrait } from '../view/folk/outfit.ts';
+import { nachthemd, outfitOf, portrait } from '../view/folk/outfit.ts';
 import { CABLE_LEN, ropeAt } from './cableway.ts';
 import type { Edition, Entry } from './chronicle.ts';
 import type { EventName } from './events.ts';
@@ -31,7 +31,7 @@ import type { Route } from './rail.ts';
 import { istBaum, schüttle } from './schuettelbaum.ts';
 import { landet } from './schneebau.ts';
 import { hilftHeben } from './holztausch.ts';
-import { löstPanne } from './loeschke.ts';
+import { geweckt, löstPanne } from './loeschke.ts';
 import { herz, holzBei, spitze, tippt, trifft as trifftHolz } from './streichholz.ts';
 import { STELLHEBEL, frei, klemmt, nächste, stelle } from './weiche.ts';
 import { Stories } from './stories/index.ts';
@@ -54,7 +54,7 @@ const HAUS = {
 /** Was ein Streichholz auf einen Tipp tut */
 const HOLZ = {
   raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, freche Flamme.', mütze: 'Hopp! Mit Mütze brennt hier nichts.', fort: 'Hui! Weg ist die Mütze. Jetzt kann es wieder brennen.',
-  frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', unterwegs: 'Hier sitzt sie nicht. Wo steckt sie bloß?', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
+  stur: 'Pffft! Sie prustet den Schneeball zurück. Da hilft nur etwas Großes.', frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', unterwegs: 'Hier sitzt sie nicht. Wo steckt sie bloß?', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
   funke: 'Pst! Sie ist müde. Löschke holt sie mit der Laterne.', stummel: 'Abgebrannt! Hier kommt bald ein neues hin.',
 } as const;
 const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };
@@ -384,7 +384,7 @@ export class SimPort implements WorldPort {
     };
   }
   private look(p: Person): Look {
-    const l = portrait(outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }), p === this.w.people.hat?.p);
+    const o = outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }), l = portrait(geweckt(this.w, p) ? nachthemd(o, p.name) : o, p === this.w.people.hat?.p);
     return p.kind === 'fuchs' ? { ...l, form: 'fuchs', coat: '#c4622d' } : l;
   }
   private role(p: Person): string {

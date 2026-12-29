@@ -162,7 +162,7 @@ test('Gehen mitten in der Schneeladung alle Hölzer an, packt Haspel ein, und am
   run(3, () => (eilig ||= haspel.note.startsWith('packt schnell ein')));
   assert.ok(eilig, haspel.note);
   let zugleich = 0;
-  run(330, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
+  run(360, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
   assert.equal(alle(w), null);
   assert.equal(einsatz(w).size, 0);
   assert.ok(zugleich <= 22, `${zugleich}`);

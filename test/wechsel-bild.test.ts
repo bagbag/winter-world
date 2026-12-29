@@ -54,3 +54,19 @@ test('Wer in einer der Welten eine neue Mütze gekauft hat, trägt sie nur dort'
   b.hat = 0.1;
   assert.equal(farbe(film), hier);
 });
+
+test('Jeder kann ins Nachthemd und zurück, auch wer darin zum ersten Mal zu sehen ist', async () => {
+  const { einsatz } = await import('../src/sim/loeschke.ts'), w = eigene().finish(), blick = { camera: eye, height: 800 }, leute = w.people.list.filter((p) => p.kind !== 'fuchs');
+  for (const p of w.people.list) p.alpha = 1;
+  const wer = einsatz(w) as unknown as Map<object, { bett: boolean }>;
+  for (const zuerst of [true, false]) {
+    const v = new FolkView(), mantel = (p: object): string => (v as unknown as { tracks: Map<object, { outfit: { coat: string } }> }).tracks.get(p)!.outfit.coat;
+    for (const nachts of [zuerst, !zuerst, zuerst, !zuerst]) {
+      wer.clear();
+      if (nachts) for (const p of leute) wer.set(p, { bett: true });
+      v.update(w, [], () => 0, blick);
+      assert.ok(leute.every((p) => mantel(p) === (nachts ? 'talar' : outfitOf(p.name, { kid: p.kind === 'kind', coat: p.coat, hat: p.hat }).coat)));
+    }
+  }
+  wer.clear();
+});

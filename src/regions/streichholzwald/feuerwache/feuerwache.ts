@@ -1,22 +1,30 @@
 import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
+import { RAND } from '../../../sim/loeschen/kerzenloescher.ts';
+import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import { C, DRY, WARE, lathe, matchstick, pen, windowAt, type Model, type P2, type V3 } from '../kit.ts';
 
 /** Feuerwache Schwefelhöhe: Wachturm unter einem Kerzenlöscher, eine Glocke, ein Eimer. */
 const DECK = 10, FOOT = 2.75, HEAD = 1.95, CAB = 1.45;
-const RED = 0xb52c25;
+const RED = 0xb52c25, BLANK = { snow: 0.12, glow: 0.09 };
+/** Oben am Mast sitzt die Schere, am Stiel des Kerzenlöschers hört sie auf. */
+export const MAST: V3 = [2.25, 18.5, 2.25];
+/** Glieder der Schere und wie lang ihre Stäbe sind */
+export const GLIEDER = 9, STAB = 1.95;
+/** Ein Stab der Schere, um seine Mitte gezeichnet */
+export const stab = (g: Geo): void => void g.box(STAB, 0.13, 0.05, 0, -0.065, 0, C.messing, { snow: 0, glow: 0.06 }).cyl(0.07, 0.07, 0.14, 0, -0.07, 0, C.eisen, { snow: 0, rx: Math.PI / 2 }, 7);
 const BELL: V3 = [4.35, 15.55, 0];
 /** Vom Lager der Glocke bis unter den Klöppel, und von dort bis kniehoch über den Boden */
 const KLÖPPEL = 1.6, SEIL = 13.6;
 export const EIMER: V3 = [6.55, 1.62, 1.86];
 const leg = (y: number): number => FOOT + ((HEAD - FOOT) * y) / DECK;
 
-export type FeuerwacheState = { /** Ausschlag der Glocke in rad */ readonly bell?: number; /** false: Löschke hat ihn dabei */ readonly bucket?: boolean; readonly sway?: number; /** Um so viel ist das Seil gerade heruntergezogen */ readonly zug?: number };
+export type FeuerwacheState = { /** Ausschlag der Glocke in rad */ readonly bell?: number; /** false: Löschke hat ihn dabei */ readonly bucket?: boolean; readonly sway?: number; /** Um so viel ist das Seil gerade heruntergezogen */ readonly zug?: number; /** So weit ist der Kerzenlöscher von seinem Platz fort, und wie er pendelt */ readonly fort?: { readonly x: number; readonly y: number; readonly z: number; readonly rx?: number; readonly rz?: number } };
 
 export const feuerwache: Model<FeuerwacheState> = {
   name: 'Feuerwache Schwefelhöhe',
-  area: { x0: -8.6, x1: 9.2, z0: -3.2, z1: 4.4, top: 17 },
+  area: { x0: -8.6, x1: 9.2, z0: -3.2, z1: 4.4, top: 20 },
   base: (g) => {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       matchstick(g, [x * leg(-0.2), -0.2, z * leg(-0.2)], [x * leg(DECK + 1.15), DECK + 1.15, z * leg(DECK + 1.15)], 0.4, { snow: 0.1, glow: 0.05, fine: 9 });
@@ -42,13 +50,14 @@ export const feuerwache: Model<FeuerwacheState> = {
       g.box(4.9, 0.1, 0.1, 0, DECK + 1.1, s * 2.4, C.span);
       g.box(0.1, 0.1, 4.9, s * 2.4, DECK + 1.1, 0, C.span);
     }
-    // Dach: der Kerzenlöscher. Man kann nie wissen.
-    const brass = { snow: 0.12, glow: 0.09 };
-    g.add(lathe([[2.42, 12.62], [2.5, 12.5], [2.62, 12.58], [2.42, 12.95], [1.95, 13.75], [1.35, 14.75], [0.72, 15.55], [0, 15.95]], 24), 0, 0, 0, 1, 1, 1, C.messing, brass);
-    g.cyl(2.44, 2.44, 0.05, 0, 12.6, 0, 0x7c5a26, DRY, 24);
-    const c = new THREE.CatmullRomCurve3([[0.5, 15.3, 0], [1.35, 16, 0], [2.4, 16.75, 0], [3.6, 16.75, 0], [4.35, 16.35, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-    g.add(new THREE.TubeGeometry(c, 14, 0.15, 7).toNonIndexed(), 0, 0, 0, 1, 1, 1, C.messing, brass);
-    g.torus(0.4, 0.1, BELL[0], 15.95, 0, C.messing, brass);
+    // Unter dem Dach ist nur ein Deckel: Der Kerzenlöscher liegt lose darauf. Man kann nie wissen.
+    g.cyl(2.2, 2.2, 0.1, 0, RAND + 0.25, 0, 0x7c5a26, DRY, 24);
+    // Der Mast für die Schere, an der er hinausfährt
+    g.cyl(0.13, 0.17, MAST[1] + 1 - DECK, MAST[0], DECK + 0.2, MAST[2], RED, { snow: 0, glow: 0.1 }, 9).ball(0.24, MAST[0], MAST[1] + 1.25, MAST[2], C.messing, BLANK, 10);
+    // Der Arm der Glocke steht neben dem Dach.
+    const c = new THREE.CatmullRomCurve3([[2.4, 10.1, 0], [2.95, 11.6, 0], [3.05, 14.4, 0], [3.4, 16.1, 0], [3.95, 16.6, 0], [4.35, 16.35, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    g.add(new THREE.TubeGeometry(c, 18, 0.13, 7).toNonIndexed(), 0, 0, 0, 1, 1, 1, C.messing, BLANK);
+    g.torus(0.4, 0.1, BELL[0], 15.95, 0, C.messing, BLANK);
 
     // Wachhäuschen
     g.at(-6, 0, 0, 0, () => {
@@ -88,7 +97,6 @@ export const feuerwache: Model<FeuerwacheState> = {
       g.at(0, 0, 0, (k * Math.PI) / 2, () => {
         for (const y of [DECK + 1.17, DECK + 2.36]) g.box(2.3, 0.1, 0.12, 0, y, CAB + 0.05, WARE.mehl, DRY);
         for (const s of [-1, 1]) g.box(0.1, 1.2, 0.12, s * 1.12, DECK + 1.2, CAB + 0.05, WARE.mehl, DRY);
-        for (let i = 0; i < 7; i++) g.cone(0.05, -0.2 - ((i * 7) % 4) * 0.09, (i - 3) * 0.6, 12.5, Math.sqrt(6.1 - ((i - 3) * 0.6) ** 2), 0xcfe3f2, DRY, 5);
       });
     // Fernrohr, Fähnchen, Nachtlicht (Glühbirne unter Glas unter Gitter)
     g.beam([-1.9, DECK + 0.2, 1.9], [-1.9, DECK + 1.5, 1.9], 0.05, C.eisen, DRY);
@@ -163,6 +171,16 @@ export const feuerwache: Model<FeuerwacheState> = {
   },
   parts: [
     {
+      name: 'löscher', at: [0, RAND, 0],
+      draw: (g) => {
+        g.add(lathe([[2.4, 0.06], [2.5, 0], [2.62, 0.08], [2.42, 0.45], [1.95, 1.25], [1.35, 2.25], [0.72, 3.05], [0, 3.45]], 24), 0, 0, 0, 1, 1, 1, C.messing, BLANK);
+        // Innen ist er schwarz vom vielen Üben.
+        g.add(lathe([[0, 3.3], [0.66, 2.95], [1.29, 2.15], [1.88, 1.18], [2.4, 0.06]], 24), 0, 0, 0, 1, 1, 1, 0x3a2a1c, DRY);
+        g.cyl(0.1, 0.16, 3.65, 0, 3.35, 0, C.messing, BLANK, 9).ball(0.2, 0, 7.1, 0, C.messing, BLANK, 10);
+        for (let i = 0; i < 24; i++) g.cone(0.05, -0.2 - ((i * 7) % 4) * 0.09, Math.sin((i / 24) * TAU) * 2.5, 0.04, Math.cos((i / 24) * TAU) * 2.5, 0xcfe3f2, DRY, 5);
+      },
+    },
+    {
       name: 'glocke', at: BELL,
       draw: (g) => {
         const o = { snow: 0, glow: -0.07 };
@@ -200,7 +218,7 @@ export const feuerwache: Model<FeuerwacheState> = {
       },
     },
   ],
-  pose: ({ bell = 0, bucket = true, sway = 0, zug = 0 }) => ({ glocke: { rz: bell },
+  pose: ({ bell = 0, bucket = true, sway = 0, zug = 0, fort }) => ({ ...(fort && { löscher: fort }), glocke: { rz: bell },
     // Oben folgt es dem Klöppel, unten bleibt es über seinem Platz und geht auf und ab.
     seil: { x: KLÖPPEL * Math.sin(bell), y: KLÖPPEL * (1 - Math.cos(bell)) - zug, rz: -Math.asin((KLÖPPEL * Math.sin(bell)) / SEIL) },
     eimer: { rz: sway, show: bucket } }),

@@ -3,6 +3,7 @@ import { perWorld } from '../../core/per-world.ts';
 import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import { SPAN } from '../../regions/streichholzwald/land/lage.ts';
 import type { Szene } from '../../sim/loeschen/grossbrand.ts';
+import { löscherSeit, sein } from '../../sim/loeschen/kerzenloescher.ts';
 import { funkenzug, großerBrand } from '../../sim/loeschke.ts';
 import { WELLE, alle, lage, spitze } from '../../sim/streichholz.ts';
 import type { World } from '../../sim/world.ts';
@@ -103,12 +104,17 @@ function beiIhnen(w: World, szenen: readonly Szene[], dist: number, hoch: boolea
   }
   return (m.szene = neu).v;
 }
+/** So lange nach dem Losfahren geht der Blick wieder nah heran, zum müden Funken. */
+const NAH_AB = 7.4;
 /** Von der Wache aus zieht der Blick mit der Welle auf, schaut Löschke beim Läuten zu, geht dann mal zu denen, die löschen, mal hoch über alles, sieht den Lichterketten nach bis zu ihren Haken, und bleibt zuletzt bei dem einen Holz, um das sich alle versammeln. */
 export function überWald(w: World, hoch: boolean): View {
   const t = Math.max(0, alle(w) ?? 0), b = großerBrand(w), [x, y, z] = WACHE, weit = hoch ? 1.35 : 1;
   const m = merkt(w), auf = smooth(1, 11, t), oben = { x: x + 26 * auf, y: 5, z: z + 6 * auf, yaw: 0.25, pitch: 0.2 + 0.16 * auf, dist: (44 + 96 * auf) * weit };
   if (b?.letztes) {
     const { holz } = b.letztes, h = hölzer()[holz]!, k = spitze(w, holz), ob = k.y + 1.6 * h.s, vorn = [-0.7, 0, 0.7].map((a) => gesicht({ x: h.x + Math.sin(0.6 + a) * 3.8, z: h.z + Math.cos(0.6 + a) * 3.8 }));
+    // Der Kerzenlöscher kommt vom Turm: Man sieht beide, bis er sich wieder gehoben hat. Dann geht es von derselben Seite nah heran.
+    if (lage(w, holz).stufe === 3 || löscherSeit(w) < NAH_AB) return { x: x + 8.6, y: y + (hoch ? 7 : 10), z: z - 1, yaw: 0.35, pitch: 0.1, dist: hoch ? 60 : 41 };
+    if (holz === sein() && alle(w) !== null) return { x: h.x + 0.6, y: h.y + 6, z: h.z + 1, yaw: 0.45, pitch: 0.12, dist: 24 };
     if (m.schluss?.holz !== holz) m.schluss = { holz, v: freierBlick(w, { x: h.x + 0.8, y: (h.y + ob) / 2, z: h.z + 1.2 }, [...vorn, { ...k, y: ob }], 0.6, 23 * weit, hoch, Infinity)!.v };
     return m.schluss.v;
   }

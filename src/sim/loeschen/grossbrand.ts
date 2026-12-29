@@ -2,12 +2,14 @@ import type { Spot } from '../../contract.ts';
 import { clamp } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
 import { NAME } from '../../regions/streichholzwald/feuerwache/life.ts';
+import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import { floorAt } from '../../world/layout.ts';
 import { ring } from '../../world/table/network.ts';
 import { hölzer } from '../../world/wald.ts';
 import type { Person } from '../people.ts';
-import { bemützt, beschildert, brände, duckt, herz, holt, lage, naht, stummel, trifft, wartet, type Lage } from '../streichholz.ts';
+import { alle, bemützt, beschildert, brände, duckt, hebtAuf, herz, holt, holtLuft, lage, naht, stummel, stülpt, trifft, wartet, type Lage } from '../streichholz.ts';
 import type { World } from '../world.ts';
+import { DAHEIM, SITZT, WIEDER_LUFT, fährtLos, löscherSeit, sein } from './kerzenloescher.ts';
 import { lichterketten, type Lichterketten } from './lichterketten.ts';
 import type { Bühne } from './mittel.ts';
 import { schlauch, type Schlauch, type Schlauchbild } from './schlauch.ts';
@@ -17,7 +19,8 @@ import { begehbar, eilt, laufen, wegZu, zelle, type Lauf } from './wege.ts';
  * Brennen viele auf einmal, reicht ein Trupp nicht. Dann läutet Löschke, und aus dem Wald und durch die drei Tore kommen immer mehr Nachbarn, je mehr
  * es brennt. Jede Kolonne nimmt sich eine Gruppe von Hölzern vor, die beieinander stehen, die nächste zuerst, die noch zu retten ist. Erst wenn
  * keine Flamme mehr brennt, werden die Mützen verteilt. Von den müden Funken nehmen sie mit, was neben ihnen wartet; die anderen gehen selbst
- * schlafen (`lichterketten.ts`). Den letzten holen sie alle zusammen.
+ * schlafen (`lichterketten.ts`). Den letzten holen sie alle zusammen. Brannte der ganze Wald, ist das eine Flamme, an die niemand herankommt:
+ * Um sie versammeln sich alle, und der große Kerzenlöscher vom Turm macht sie aus (`kerzenloescher.ts`).
  */
 /** Ab so vielen Flammen */
 export const VIELE = 6;
@@ -33,8 +36,10 @@ const WURFTAKT = 1, WUCHT = 0.4;
 const HOPP = 0.1, MÜTZT = 0.08;
 /** Wo die Straßen in den Wald kommen. Das Gleis teilt ihn: Zwei führen in den Norden, eines in den Süden. */
 const TORE = { nord: [[-117.6, -5], [-187.9, -76]], süd: [[-234.9, 76]] } as const satisfies Record<string, readonly XZ[]>;
+/** So lange winkt der Erste, bis der Kerzenlöscher losfährt. */
+const RUFT = 1.6;
 /** So viele stehen am Ende um das letzte Holz. */
-const FEIERN = 4;
+const FEIERN = 4, PLÄTZE = 50;
 
 type Akt = 'sucht' | 'löscht' | 'holt' | 'mützt' | 'freut' | 'schluss';
 type Wurf = { ab: number; los: boolean; n: number };
@@ -83,7 +88,7 @@ export const hand = (e: Person): Spot => ({ x: e.x, y: floorAt(e.x, e.z) + 1, z:
 export const hin = (e: Person, x: number, z: number): void => void (e.goal = Math.atan2(x - e.x, z - e.z));
 
 export function großbrand(): Großbrand {
-  let an = false, lodert = false, seit = 0, ruf = 0, kolonnen: Kolonne[] = [], letzt = -1, jubelt = false, seiten: boolean[] | null = null, dran = 0, zähler = 0;
+  let an = false, lodert = false, seit = 0, ruf = 0, kolonnen: Kolonne[] = [], letzt = -1, stur = -1, jubelt = false, seiten: boolean[] | null = null, dran = 0, zähler = 0;
   /** Wege, die noch gesucht werden: einer je Schritt, sonst stockte das Bild */
   let wege: (() => void)[] = [];
   /** Schläuche, die zurück in den Turm schnurren; Bälle in der Luft; wer nicht herauskam oder schon da war */
@@ -91,6 +96,8 @@ export function großbrand(): Großbrand {
   const ketten = lichterketten();
   /** Stummel, an denen schon jemand mit einem Schildchen war, und alles, wohin gerade niemand kommen kann: Darauf wartet der Jubel nicht. */
   const besucht = new Set<number>();
+  /** Wer am Ende auf welchem Platz im Halbkreis steht */
+  const platz = new Map<Person, number>(), versperrt = new Set<number>();
   const seite = (i: number): boolean => (seiten ??= hölzer().map((h) => imNorden(h.x, h.z)))[i]!;
   const wird = (w: World, k: Kolonne, akt: Akt): void => { k.akt = akt; k.seit = w.time; k.nr = 0; k.würfe.clear(); };
   const bühne = (k: Kolonne): Bühne => ({ ziel: k.ziel, kurz: true, chef: k.leute[0]!, leute: k.leute.slice(1, 2) });
@@ -158,6 +165,26 @@ export function großbrand(): Großbrand {
     wird(w, k, 'holt');
     schickt(w, k, [h[f[0]!]!.x, h[f[0]!]!.z], 2.6);
   }
+  /** Der erste freie Platz, zu dem er hinkommt: Die Kolonnen wechseln, und keiner soll auf dem eines anderen stehen. */
+  function stelltSich(k: Kolonne, e: Person, h: { readonly x: number; readonly z: number }): void {
+    const belegt = new Set(kolonnen.flatMap((o) => o.leute.filter((q) => q !== e).map((q) => platz.get(q)))), rund = FEIERN * KÖPFE + 1;
+    const wo = (n: number): XZ => {
+      const a = 0.6 + (n ? ((n * 5) % rund / (rund - 1) - 0.5) * 3.6 : 0), r = n ? 3.6 + (n % 2) * 0.9 + 1.2 * Math.floor(n / rund) : 2.2;
+      return [h.x + Math.sin(a) * r, h.z + Math.cos(a) * r];
+    };
+    let n = 0;
+    while (n < PLÄTZE && (belegt.has(n) || versperrt.has(n) || !begehbar(...wo(n)))) n++;
+    platz.set(e, n);
+    k.läufe.set(e, null);
+    wege.push(() => {
+      if (!k.leute.includes(e) || k.akt !== 'schluss') return;
+      const p = wo(n), pts = wegZu(e.x, e.z, p, 0.8), [x, z] = pts.at(-1) ?? [e.x, e.z];
+      // Der Weg endet in der Mitte einer Zelle, das letzte Stück geht er genau auf seinen Platz.
+      if (Math.hypot(x - p[0], z - p[1]) < 0.8) k.läufe.set(e, { pts: [...pts, p], i: 0 });
+      else if (n < PLÄTZE) versperrt.add(n), stelltSich(k, e, h);
+      else k.läufe.set(e, { pts, i: 0 });
+    });
+  }
   /** Im Halbkreis vor dem letzten Holz, damit jeder etwas sieht und keiner im anderen steht */
   function versammelt(w: World, k: Kolonne): void {
     const h = hölzer()[letzt]!;
@@ -165,11 +192,7 @@ export function großbrand(): Großbrand {
     Object.assign(k, { gruppe: [letzt], offen: [], ziel: letzt });
     wird(w, k, 'schluss');
     k.läufe.clear();
-    k.leute.forEach((e, m) => {
-      const n = k === kolonnen.find((o) => o.akt === 'schluss') && !m ? 0 : 1 + ((kolonnen.indexOf(k) * KÖPFE + m) % (FEIERN * KÖPFE)), a = 0.6 + (n ? ((n * 5) % (FEIERN * KÖPFE + 1) / (FEIERN * KÖPFE) - 0.5) * 3.6 : 0), r = n ? 3.6 + (n % 2) * 0.9 : 2.2;
-      k.läufe.set(e, null);
-      wege.push(() => void k.läufe.set(e, { pts: wegZu(e.x, e.z, [h.x + Math.sin(a) * r, h.z + Math.cos(a) * r], 0.8), i: 0 }));
-    });
+    k.leute.forEach((e) => stelltSich(k, e, h));
   }
   /** Holt drei, die Zeit haben: zuerst aus dem Wald, dann aus den Orten ringsum. */
   function holtLeute(w: World, l: Leute, nord: boolean, zahl: number): Person[] {
@@ -181,8 +204,10 @@ export function großbrand(): Großbrand {
   }
   function schluss(w: World): void {
     for (const k of kolonnen) legtAb(w, k), heim.push(...k.leute);
-    [an, kolonnen, letzt, jubelt, wege, bleibt] = [false, [], -1, false, [], new Set()];
+    [an, kolonnen, letzt, stur, jubelt, wege, bleibt] = [false, [], -1, -1, false, [], new Set()];
     besucht.clear();
+    platz.clear();
+    versperrt.clear();
   }
 
   /** Er wirft im Takt auf das, was am nächsten ist. Ab und zu duckt sich eine. */
@@ -205,6 +230,15 @@ export function großbrand(): Großbrand {
       else bälle.push({ um: t + d, ziel: i });
     }
     if (t > v.ab + WURFTAKT) Object.assign(v, { ab: t, los: false });
+  }
+  const alleDa = (): boolean => kolonnen.every((o) => o.akt === 'schluss' && [...o.läufe.values()].every((f) => f && f.i >= f.pts.length));
+  /** Zu dieser Flamme kommt keiner hinauf. Sind alle da, winkt der Erste zum Turm, sie holt noch einmal tief Luft, und dann schauen alle zu. */
+  function staunt(w: World, k: Kolonne, e: Person, erster: boolean, t: number): void {
+    const kommt = löscherSeit(w) < Infinity;
+    Object.assign(e, { pose: 'schau', mood: kommt ? 'staunt' : 'froh', note: kommt ? 'hält die Luft an. Der große Kerzenlöscher!' : 'schaut hinauf. Die da oben will nicht ins Bett' });
+    if (!erster) return;
+    if (!kommt && !ketten.unterwegs() && ((alleDa() && t > 1.5) || t > 25)) fährtLos(w, RUFT), holtLuft(w, letzt), w.emit('löscher-los', letzt);
+    if (löscherSeit(w) < 0.6) e.pose = 'wink', hin(e, WACHE[0], WACHE[2]);
   }
   const freut = (w: World, e: Person): void => { e.pose = e.id % 2 ? 'jubel' : 'wink'; e.mood = 'lacht'; e.note = 'jubelt. Geschafft!'; hin(e, w.viewer.x, w.viewer.z); };
 
@@ -231,15 +265,18 @@ export function großbrand(): Großbrand {
       // Einer nach dem anderen geht heim.
       const geht = heim.shift();
       if (geht) { for (const k of kolonnen) k.leute = k.leute.filter((o) => o !== geht), k.läufe.delete(geht); l.entlässt(geht); }
+      // Diese eine löscht nur er. Ging sie doch anders aus, ist sie ein Funke wie jeder.
+      if (stur >= 0) { hebtAuf(w, stur); if (löscherSeit(w) >= SITZT && löscherSeit(w) < DAHEIM) stülpt(w, stur), w.emit('löscher-sitzt', stur); if (lage(w, stur).stufe !== 3 && lage(w, stur).seit >= 0) stur = -1; }
       const flammen: number[] = [], funken: number[] = [], arbeit: number[] = [];
       let bald = 0;
       for (const [i, q] of brände(w)) {
+        if (i === stur) continue;
         if (q.stufe === 3) flammen.push(i); else if (wartet(q)) funken.push(i); else if (q.seit < 0 && !hölzer()[i]!.mütze) bald++;
         if (i !== letzt && offen(i, q)) arbeit.push(i);
       }
       const zahl = flammen.length + bald;
       lodert = zahl > 0;
-      if (!an) { if (flammen.length <= VIELE) return; [an, seit, ruf] = [true, w.time, w.time + VORLAUF]; ketten.weckt(); }
+      if (!an) { if (flammen.length <= VIELE) return; [an, seit, ruf] = [true, w.time, w.time + VORLAUF]; ketten.weckt(); if (alle(w) !== null && lage(w, sein()).rest === 1 && (lage(w, sein()).stufe === 3 || lage(w, sein()).seit < 0) && !hölzer()[sein()]!.mütze) stur = sein(); }
       ketten.rüstet();
       ketten.schritt(w);
       for (const k of kolonnen) { k.offen = k.offen.filter((i) => brennt(w, i) || (k.akt !== 'löscht' && offen(i, lage(w, i)))); if (k.akt === 'löscht') for (const i of k.offen) naht(w, i); }
@@ -261,6 +298,7 @@ export function großbrand(): Großbrand {
       }
       kolonnen = kolonnen.filter((k) => k.leute.length > 0 || (legtAb(w, k), false));
       // Das letzte: Es steht frei am Weg zur Wache, jeder sieht es.
+      if (!zahl && letzt < 0 && stur >= 0) letzt = stur;
       if (!zahl && letzt < 0 && funken.length) { const vorn = (i: number): number => Math.hypot(hölzer()[i]!.x + 252.5, hölzer()[i]!.z + 19.3) + (kolonnen.some((k) => k.nord === seite(i)) ? 0 : 1e3); letzt = funken.reduce((a, b) => (vorn(b) < vorn(a) ? b : a)); for (const k of kolonnen) if (k.akt !== 'schluss') k.gruppe = k.gruppe.filter((i) => i !== letzt), (k.offen = k.offen.filter((i) => i !== letzt)); }
       if (zahl) letzt = -1, jubelt = false;
       else if (letzt >= 0) ketten.plant(w, funken.filter((i) => i !== letzt), seite);
@@ -271,10 +309,10 @@ export function großbrand(): Großbrand {
         // Nichts mehr zu tun: Die Nächsten kommen zum letzten Holz, die anderen gehen heim.
         if (k.akt === 'sucht' && !bald && !flammen.some((i) => seite(i) === k.nord)) {
           if (letzt >= 0 && !zahl && seite(letzt) === k.nord && (kolonnen.indexOf(k) === 0 || kolonnen.filter((q) => q.akt === 'schluss').length < FEIERN - 1)) versammelt(w, k);
-          else if (kolonnen.indexOf(k) || !funken.length || (letzt >= 0 && seite(letzt) !== k.nord)) for (const e of k.leute) if (!heim.includes(e)) heim.push(e);
+          else if (kolonnen.indexOf(k) || !(funken.length || stur >= 0) || (letzt >= 0 && seite(letzt) !== k.nord)) for (const e of k.leute) if (!heim.includes(e)) heim.push(e);
         }
       }
-      if (!zahl && !funken.length && !arbeit.length && !ketten.unterwegs() && kolonnen.every((q) => q.akt === 'sucht' || (q.akt === 'schluss' && jubelt && w.time - q.seit > 7)) && w.time - seit > 3) schluss(w);
+      if (!zahl && stur < 0 && !funken.length && !arbeit.length && !ketten.unterwegs() && kolonnen.every((q) => q.akt === 'sucht' || (q.akt === 'schluss' && jubelt && w.time - q.seit > 7)) && w.time - seit > 3) schluss(w);
     },
     tut(w, e, dt) {
       const k = kolonnen.find((q) => q.leute.includes(e));
@@ -343,11 +381,11 @@ export function großbrand(): Großbrand {
           if (!h || !steht(7)) return true;
           if (jubelt) return freut(w, e), true;
           hin(e, h.x, h.z);
+          if (q.stufe === 3 || löscherSeit(w) < WIEDER_LUFT) return staunt(w, k, e, erster, t), true;
           Object.assign(e, { pose: 'schau', mood: 'froh', note: erster ? 'hält ihr die Laterne hin. Schlaf gut!' : 'ist ganz leise. Sie schläft gleich ein' });
           if (!erster) return true;
           // Er wartet, bis alle da sind.
-          const alle = kolonnen.every((o) => o.akt === 'schluss' && [...o.läufe.values()].every((f) => f && f.i >= f.pts.length));
-          if (wartet(q)) { if (!ketten.unterwegs() && ((alle && t > 1.5) || t > 25)) holt(w, letzt, laterne(e)); }
+          if (wartet(q)) { if (!ketten.unterwegs() && ((alleDa() && t > 1.5) || t > 25)) holt(w, letzt, laterne(e)); }
           else if (q.geholt > 1.5 && q.mütze === null && q.schild === Infinity) stummel(q) ? beschildert(w, letzt, Math.atan2(w.viewer.x - h.x, w.viewer.z - h.z)) : (bemützt(w, letzt, hand(e)), w.emit('holz-mütze', letzt));
           else if ((q.mütze ?? -1) >= 0 || (q.schild > 0.6 && q.schild < Infinity)) { jubelt = true; for (const o of kolonnen) o.seit = w.time; w.emit('holz-geschafft', letzt); }
           else if (q.mütze !== null && q.mütze < 0) e.pose = 'wirf';

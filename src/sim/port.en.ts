@@ -73,6 +73,7 @@ export default {
   'Es glüht! Brandwart Löschke rennt los.': 'It’s glowing! Fire Warden Douse is on his way.',
   'Es brennt! Eine kleine, freche Flamme.': 'It’s burning! A cheeky little flame.',
   'Hihi! Sie ist gerade erst aufgewacht.': 'Hee hee! She’s only just woken up.',
+  'Pffft! Sie prustet den Schneeball zurück. Da hilft nur etwas Großes.': 'Pffft! It blows the snowball right back. This calls for something big.',
   'Schneeball! Wirf gleich noch einen.': 'Snowball! Quick, throw another.',
   'Ist sie schon müde? Oder tut sie nur so?': 'Is she tired already? Or just pretending?',
   'Huch, da ist sie wieder! Schnell, noch einer!': 'Whoops, she’s back! Quick, one more!',

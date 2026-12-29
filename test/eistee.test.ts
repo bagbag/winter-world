@@ -119,7 +119,7 @@ test('Gehen mitten im Eistee alle Hölzer an, packt Kühl ein, und am Ende ist a
   assert.ok(eistees(w)[0]?.trinkt);
   zündeAlle(w);
   let zugleich = 0;
-  run(330, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
+  run(360, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
   assert.equal(alle(w), null);
   assert.equal(einsatz(w).size, 0);
   assert.ok(zugleich <= 22, `${zugleich}`);

@@ -36,6 +36,9 @@ const GREY = [0xe9e6e0, 0xc9c5bf, 0xa9a49e] as const;
 const COATS = [0xb5382f, 0x2f5f8f, 0x2f7a55, 0xd99a2b, 0x7a4a86, 0xc9653a, 0x3f8a92, 0x8a5a38, 0xc25a7a, 0x54607a, 0x6f8a3a, 0xd9c3a0] as const;
 const CREAM = 0xf4ead6, DARK = 0x2a2422, BRASS = 0xe0ad45, LEATHER = 0x7a4a28;
 
+/** Hemd und dazu Mütze, Knöpfe und Pantoffeln */
+const NACHTZEUG = [[0xe9e2d2, 0xb5382f], [0xc9d8e6, 0x2f5f8f], [0xd5e2cf, 0x2f7a55], [0xecd3cf, 0x9a4a6a], [0xeee0b8, 0x8a5a86]] as const;
+
 const hashName = (s: string): number => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -196,6 +199,11 @@ export function outfitOf(name: string, o: { kid?: boolean; elf?: boolean; coat?:
   if (!key || o.elf || (o.kid !== undefined && o.kid !== (CAST[key]!.age === 'kind'))) return born;
   const { job, ...own } = CAST[key]!;
   return { ...born, extras: [], ...(job ? JOBS[job] : {}), ...own, ...(own.age === 'kind' ? {} : { freckles: own.freckles ?? false }) };
+}
+/** Wie jemand aussieht, den man aus dem Bett geholt hat: Hemd bis zu den Waden, Schlafmütze, Pantoffeln. Gesicht, Haar und Brille bleiben, daran erkennt man ihn. */
+export function nachthemd(o: Outfit, name: string): Outfit {
+  const h = hashName(name), [hell, bunt] = NACHTZEUG[h % NACHTZEUG.length]!;
+  return { ...o, hat: 'zipfel', hatColor: bunt, hatTrim: CREAM, coat: 'talar', coatColor: hell, trim: bunt, neck: '', extras: ['streifen'], extraColor: bunt, legs: o.skin, shoes: bunt, gloves: o.skin, loose: false };
 }
 /** Für Bilder in der Oberfläche: `Look` aus src/contract.ts */
 export const portrait = (o: Outfit, bare = false): { form: 'mensch' | 'kind'; coat: string; hat: string } => {

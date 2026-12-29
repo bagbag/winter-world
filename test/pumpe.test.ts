@@ -1,4 +1,4 @@
-// Rechenzeit: 10 s
+// Rechenzeit: 25 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { network } from '../src/regions/network.ts';
