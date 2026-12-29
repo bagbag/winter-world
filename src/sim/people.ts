@@ -54,6 +54,8 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'schlauch' | 'jubel'
   // sägt zu zweit an einer langen Säge, der andere im Gegentakt; dreht eine Kurbel; stampft Schnee fest; legt den Kopf schief
   | 'sägt' | 'sägtmit' | 'kurbelt' | 'stampft' | 'schief'
+  // An der Wippe: hängt mit gestreckten Armen an der Stange und strampelt, drückt sie unten fest, hält etwas über dem Kopf
+  | 'zappelt' | 'hältunten' | 'stemmt'
   // stellt einen großen Krug vor sich hin; holt Luft und pustet mit dicken Backen in einen Strohhalm; hält einen langen Strohhalm mit beiden Händen
   | 'stellt' | 'holtluft' | 'pustet' | 'halm'
   // springt aus der Hocke hoch und landet mit beiden Füßen; schüttelt sich Schnee ab; hält vor sich etwas in Brusthöhe; drückt es herunter

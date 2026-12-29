@@ -838,6 +838,26 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, false, 0.2, 0.66, 0.24, 1, 0.1);
       break;
     }
+    case 'zappelt': {
+      // Beide Hände oben an der Stange. Die Beine laufen in der Luft, der Bauch schwingt mit.
+      stand(o, c, false);
+      const q = wave(t, 8.5), r = wave(t, 2.6);
+      set(o, { nod: -0.32, turn: r * 0.25, tilt: 0, lean: r * 0.1, bend: 0.06, chestRoll: q * 0.05, hipX: q * 0.03, hipRoll: q * 0.12, footLX: 0.1, footRX: -0.1, footLY: 0.09 + q * 0.09, footRY: 0.09 - q * 0.09, footLZ: q * 0.17, footRZ: -q * 0.17, pitchL: 0.4 + q * 0.4, pitchR: 0.4 - q * 0.4, eyes: 1.25, brow: 0.026, open: 0.45 + 0.3 * Math.max(0, r), smile: -0.1 });
+      for (const s of [false, true]) hand(o, s, 0.17, 1.13, 0.1, 1, 0.5);
+      break;
+    }
+    case 'hältunten': {
+      const q = wave(t, 9) * 0.008;
+      stand(o, c, false);
+      set(o, { lift: -0.17, hipZ: -0.09, lean: 0.52 + q, bend: 0.3, nod: -0.35, turn: 0, tilt: 0, footLX: 0.13, footRX: -0.13, footLZ: 0.04, footRZ: -0.1, brow: -0.008, smile: 0.6 });
+      for (const s of [false, true]) hand(o, s, 0.13, 0.2 + q, 0.3, 1, 0.3);
+      break;
+    }
+    case 'stemmt':
+      walk(o, c, false);
+      set(o, { nod: -0.18, brow: 0.012 });
+      for (const s of [false, true]) hand(o, s, 0.15, 1.08, 0.12, 1, 0.5);
+      break;
     case 'stampft': {
       stand(o, c, false);
       const q = wave(t, 7), l = Math.max(0, q), r = Math.max(0, -q);
@@ -1023,7 +1043,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['schlauch', 'sägt', 'sägtmit', 'kurbelt', 'stampft', 'schief', 'springt', 'schüttelt', 'greift', 'drückt', 'eingeschneit', 'stellt', 'holtluft', 'pustet', 'halm', 'hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'sitzjubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['schlauch', 'sägt', 'sägtmit', 'kurbelt', 'stampft', 'schief', 'zappelt', 'hältunten', 'stemmt', 'springt', 'schüttelt', 'greift', 'drückt', 'eingeschneit', 'stellt', 'holtluft', 'pustet', 'halm', 'hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'sitzjubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl', 'krug', 'tritt']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

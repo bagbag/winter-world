@@ -5,6 +5,7 @@ import { schlitten } from '../regions/streichholzwald/kleinteile.ts';
 import { streichholz } from '../regions/streichholzwald/trees.ts';
 import { OBEN, brandholz } from '../regions/streichholzwald/flamme.ts';
 import { FUSS, GELENK, GLIED, KRAN, LEINE, MITTE, hinten, richtung } from '../sim/holzplatz.ts';
+import { SEIL } from '../sim/holzwippe.ts';
 import { ARM, FUHRE, GROSS, SCHNITT, dauer, feder, hof, kranOrt, ladung, spitze, LAGER, rutscht, trupps, type Stück, type Trupp } from '../sim/holztausch.ts';
 import { lage } from '../sim/streichholz.ts';
 import type { Person } from '../sim/people.ts';
@@ -14,6 +15,7 @@ import { hölzer } from '../world/wald.ts';
 import type { FolkView } from './folk/folk.ts';
 import { geweht, type Forest } from './forest.ts';
 import { Geo } from './geo.ts';
+import { Holzwippe } from './holzwippe.ts';
 import { Brandhölzer } from './loeschen/brandholz.ts';
 import { paint } from './material.ts';
 import type { Sky } from './sky.ts';
@@ -44,8 +46,9 @@ type Netz = THREE.InstancedMesh;
 export class Holztausch {
   readonly group = new THREE.Group();
   readonly lamps = Array.from({ length: TRUPPS }, () => ({ x: 0, z: 0, r: 8, color: new THREE.Color(0xffb35c), q: -1, power: 0 }));
-  private readonly n: Record<'wagen' | 'balken' | 'kran' | 'glied' | 'links' | 'rechts' | 'feder' | 'kurbel' | 'seil' | 'neu' | 'wurzel' | 'säge' | 'waage' | 'laterne' | 'loch', Netz>;
+  private readonly n: Record<'wagen' | 'balken' | 'runge' | 'kran' | 'glied' | 'links' | 'rechts' | 'feder' | 'kurbel' | 'seil' | 'neu' | 'wurzel' | 'säge' | 'waage' | 'laterne' | 'loch', Netz>;
   private readonly alt: Brandhölzer;
+  private readonly wippe: Holzwippe;
   private readonly o = new THREE.Object3D();
   private readonly m = new THREE.Matrix4();
   private readonly a = new THREE.Vector3();
@@ -66,6 +69,7 @@ export class Holztausch {
       this.group.add(m);
       return m;
     };
+    this.wippe = new Holzwippe(this.group, mat, TRUPPS);
     this.dreh = hölzer().map((h) => { const e = forest.sitz(h.x, h.z).lage.elements; return Math.atan2(e[8]!, e[0]!); });
     const rest = new Geo();
     brandholz(rest);
@@ -78,8 +82,10 @@ export class Holztausch {
       balken: netz(TRUPPS, (g) => {
         for (const z of [0.62, -0.8]) g.box(2.4, 0.16, 0.16, 0.22, 0.49, z, C.brettDunkel, DRY);
         // Rungen halten die Fuhre; rechts liegt später das Alte.
-        for (const z of [0.62, -0.8]) for (const x of [-0.92, 0.5, 1.38]) g.box(0.08, 0.95, 0.08, x, 0.5, z, C.brett, DRY);
+        for (const z of [0.62, -0.8]) for (const x of [0.5, 1.38]) g.box(0.08, 0.95, 0.08, x, 0.5, z, C.brett, DRY);
       }),
+      // Links klappen sie nach außen: Dort kommen die neuen Hölzer herauf und herunter.
+      runge: netz(TRUPPS, (g) => { for (const z of [0.62, -0.8]) g.box(0.08, 0.86, 0.08, 0, -0.03, z, C.brett, DRY); }),
       kran: netz(TRUPPS, (g) => {
         schlitten(g, false);
         g.box(0.9, 0.12, 0.9, 0, 0.5, 0, C.brettDunkel, DRY);
@@ -196,8 +202,13 @@ export class Holztausch {
     const vx = Math.sin(ry), vz = Math.cos(ry), hang = Math.atan2(floorAt(x + vx, z + vz) - floorAt(x - vx, z - vz), 2);
     this.setz(n, x, floorAt(x, z), z, ry, -hang);
   }
+  /** Die linken Rungen, 1: nach außen geklappt */
+  private runge(x: number, z: number, ry: number, auf: number): void {
+    const vx = Math.sin(ry), vz = Math.cos(ry), hang = Math.atan2(floorAt(x + vx, z + vz) - floorAt(x - vx, z - vz), 2);
+    this.setz(this.n.runge, x - Math.cos(ry) * 0.92, floorAt(x, z) + 0.58, z + Math.sin(ry) * 0.92, ry, -hang, auf * 2.4);
+  }
   /** Der Zollstock: gefaltet liegt er flach auf dem Schlitten. Zuerst richtet er sich auf, dann klappt ein Glied nach dem anderen um. */
-  private zollstock(x: number, y: number, z: number, ry: number, ziel: THREE.Vector3, glieder: number, klapp: number, nacht: number, lampe: (typeof this.lamps)[number], calm: boolean): void {
+  private zollstock(x: number, y: number, z: number, ry: number, ziel: THREE.Vector3, glieder: number, klapp: number, nacht: number, lampe: (typeof this.lamps)[number] | null, calm: boolean): void {
     const dx = ziel.x - x, dz = ziel.z - z, d = Math.hypot(dx, dz), auf = smooth(0, 0.18, klapp), steil = lerp(0.06, Math.atan2(ziel.y - y, d), auf), dreh = Math.atan2(dx, dz) - ry, az = ry + Math.atan2(Math.sin(dreh), Math.cos(dreh)) * auf;
     let u = 0, v = 0, w = steil;
     const vx = Math.sin(az), vz = Math.cos(az);
@@ -209,6 +220,7 @@ export class Holztausch {
       u += Math.cos(w) * GLIED;
       v += Math.sin(w) * GLIED;
     }
+    if (!lampe) return;
     const lx = x + vx * u, ly = y + v, lz = z + vz * u, hin = smooth(0.9, 1, klapp), bx = lx + vz * 0.22, bz = lz - vx * 0.22;
     this.setz(this.n.laterne, bx, ly - 0.06, bz, az, 0, calm ? 0 : 0.06 * Math.sin(ly * 3 + u));
     Object.assign(lampe, { x: lerp(lx, ziel.x, hin), z: lerp(lz, ziel.z, hin), power: smooth(0.45, 0.95, nacht) * 0.7, r: 5 + 4 * klapp });
@@ -217,10 +229,19 @@ export class Holztausch {
     const { n, a, b } = this, { calm } = sky, [px, pz] = hinten(t.spur, LEINE), pr = richtung(t.spur, LEINE), k = kranOrt(t), h = hölzer()[t.hölzer[0] ?? -1], oben = k.y + GELENK;
     this.schlitten(n.wagen, px, pz, pr);
     this.schlitten(n.balken, px, pz, ladung(t));
+    const auf = t.phase === 'lädt' ? smooth(0, 0.6, t.t) : t.phase === 'hebtNeu' ? smooth(0, 0.08, t.t / dauer(t)) : t.phase === 'springt' ? 1 - smooth(0, 1, t.t / dauer(t)) : 0;
+    this.runge(px, pz, ladung(t), auf);
+    this.wippe.zeigt(t, w.time, calm);
     this.schlitten(n.kran, k.x, k.z, k.ry);
     for (const s of t.stücke) this.stück(s, t, calm, w.time);
     const spitz = t.platz ? spitze(t) : { x: k.x + Math.sin(k.ry), y: oben, z: k.z + Math.cos(k.ry) };
-    this.zollstock(k.x, oben, k.z, k.ry, b.set(spitz.x, spitz.y, spitz.z), t.platz?.glieder ?? 6, t.klapp, nacht, this.lamps[t.nr]!, calm);
+    this.zollstock(k.x, oben, k.z, k.ry, b.set(spitz.x, spitz.y, spitz.z), t.platz?.glieder ?? 6, t.klapp, nacht, t.wippe ? null : this.lamps[t.nr]!, calm);
+    if (t.wippe) {
+      // Der Kran bleibt gefaltet, da hängt die Laterne an der Runge vorn am Schlitten, neben dem Loch.
+      const ry = ladung(t), c = Math.cos(ry), s = Math.sin(ry), lx = px + c * 0.5 + s * 0.74, lz = pz - s * 0.5 + c * 0.74;
+      this.setz(n.laterne, lx, floorAt(px, pz) + 1.3, lz, ry);
+      Object.assign(this.lamps[t.nr]!, { x: lx, z: lz, power: smooth(0.45, 0.95, nacht) * 0.7, r: 8 });
+    }
     /* Klammer am Seil */
     const [e1, e2, e3] = [t.leute[0], t.leute[1], t.leute[2]];
     if (t.klapp > 0.97) {
@@ -234,6 +255,11 @@ export class Holztausch {
         this.hand(p, a);
         this.seil(a.x, a.y, a.z, last.x + Math.sin(last.ry) * c, last.y + Math.sin(last.steil) * unten * g.hoch, last.z + Math.cos(last.ry) * c, 0.8);
       }
+    }
+    /* Zwei halten das Holz auf der Wippe an Seilen und ziehen es gerade. */
+    if (t.wippe && (t.phase === 'springt' || t.phase === 'hängt' || t.phase === 'wippt' || t.phase === 'gerade')) {
+      const s = t.stücke.find((q) => q.art === 'neu' && q.i === t.wippe!.i)!, g = hölzer()[s.i]!, c = Math.cos(s.steil) * SEIL * g.hoch;
+      for (const p of [e2, t.leute[3]]) if (p?.pose === 'schlauch') this.hand(p, a), this.seil(a.x, a.y, a.z, s.x + Math.sin(s.ry) * c, s.y + Math.sin(s.steil) * SEIL * g.hoch, s.z + Math.cos(s.ry) * c, 0.8);
     }
     /* Kurbel auf beiden Seiten */
     for (const s of [-1, 1]) this.setz(n.kurbel, k.x + Math.cos(k.ry) * s * 0.44, k.y + 0.78, k.z - Math.sin(k.ry) * s * 0.44, k.ry + (s < 0 ? Math.PI : 0), (t.kurbelt ? w.time * 4.4 : 0) * s);
@@ -256,7 +282,8 @@ export class Holztausch {
     // Der Kran hängt am Holzschlitten. Zum Arbeiten wird er losgemacht.
     if (zieht) {
       const hx = px - Math.sin(pr) * 1.05, hz = pz - Math.cos(pr) * 1.05, vx = k.x + Math.sin(k.ry) * 1.24, vz = k.z + Math.cos(k.ry) * 1.24;
-      this.seil(vx, floorAt(vx, vz) + 0.44, vz, hx, floorAt(hx, hz) + 0.42, hz);
+      // Zwei Seile, eines links und eines rechts an der Garnrolle vorbei
+      for (const s of [-0.5, 0.5]) this.seil(vx + Math.cos(k.ry) * s * 0.8, floorAt(vx, vz) + 0.44, vz - Math.sin(k.ry) * s * 0.8, hx + Math.cos(pr) * s, floorAt(hx, hz) + 0.42, hz - Math.sin(pr) * s);
     } else leine(undefined, k.x, k.z, k.ry);
     if (!h) return;
     /* Säge, Loch, Wasserwaage */
@@ -310,12 +337,15 @@ export class Holztausch {
     if (!this.group.visible) return;
     for (const q of Object.values(n)) q.count = 0;
     this.alt.beginnt();
+    this.wippe.beginnt();
     for (const t of da) this.trupp(w, t, sky, nacht);
     // Wer frei hat, steht gefaltet hinter dem Werk.
     for (let k = 0; k < TRUPPS; k++) if (!da.some((t) => t.nr === k)) {
       const spur = hof(k), [x, z] = hinten(spur, LEINE), [kx, kz] = hinten(spur, KRAN), ry = richtung(spur, KRAN), y = floorAt(kx, kz) + GELENK;
       this.schlitten(n.wagen, x, z, ry);
       this.schlitten(n.balken, x, z, ry);
+      this.runge(x, z, ry, 0);
+      this.wippe.ruht(k);
       this.schlitten(n.kran, kx, kz, ry);
       this.zollstock(kx, y, kz, ry, this.b.set(kx + 1, y, kz), 6, 0, 0, this.lamps[k]!, true);
       for (const s of [-1, 1]) this.setz(n.kurbel, kx + Math.cos(ry) * s * 0.44, y - GELENK + 0.78, kz - Math.sin(ry) * s * 0.44, ry + (s < 0 ? Math.PI : 0));
@@ -325,5 +355,6 @@ export class Holztausch {
     if (u > 0) this.setz(n.neu, LAGER[0] + MITTE * GROSS, floorAt(...LAGER) + lerp(1, 0.62, u), LAGER[1] - 1.75 * (1 - u), -Math.PI / 2, Math.PI / 2, 0, GROSS, GROSS, GROSS);
     for (const q of Object.values(n)) (q.visible = q.count > 0), (q.instanceMatrix.needsUpdate = q.visible);
     this.alt.fertig();
+    this.wippe.fertig();
   }
 }

@@ -17,7 +17,7 @@ export const GRIFF = 5.6, MITTE = 2.9, FUSS = -0.35, SPITZE = 7.6;
 /** So weit rechts der Mitte liegen die alten Hölzer auf dem Schlitten. */
 export const ALTE = 1;
 /** Und so weit links liegen im Mittel die neuen. */
-const NEU = 0.25;
+export const NEU = 0.25;
 /** Länge eines Glieds vom Zollstock und Höhe des Gelenks, an dem er sitzt */
 export const GLIED = 1.6, GELENK = 1.15;
 
@@ -96,18 +96,25 @@ const hang = (da: XZ, k: XZ): number => Math.max(0, floorAt(...da) - floorAt(...
 /** So viele Glieder braucht der Zollstock: bis über das hängende Holz, und bis zum falschen Ende */
 const braucht = (hoch: number, oben: boolean, d: number, [fx, fz]: XZ, k: XZ, loch: XZ): number =>
   Math.ceil(Math.max(Math.hypot(GRIFF * hoch + Math.max(3, hub(oben, hoch)) + 2.2 - GELENK + hang(loch, k), d + 0.8), Math.hypot((SPITZE - FALSCH) * 0.72 * hoch + 2.4 - GELENK + hang([fx, fz], k), Math.hypot(fx - k[0], fz - k[1]) + 0.8)) / GLIED);
-/** Bester Halt für dieses Holz, wenn man auf `spur` kommt */
-export function platzFür(i: number, spur: readonly XZ[]): Platz {
-  const h = hölzer()[i]!, loch: XZ = [h.x, h.z], [x, z] = spur.at(-1)!, lieb = Math.atan2(h.x - x, h.z - z);
-  let best: Platz | null = null, wert = -Infinity;
-  for (let n = 0; n < 60; n++) {
-    // Erst rings ums Holz. Findet sich dort nichts, auch etwas weiter weg.
-    if (n >= 40 && best && best.liegt >= 0 && best.arm >= 0) break;
-    const a = lieb + ((n % 20) * Math.PI) / 10, weit = [6.2, 4.6, 9][Math.floor(n / 20)]!, ziel: XZ = [h.x + Math.sin(a) * weit, h.z + Math.cos(a) * weit];
+/** Wo er rings um dieses Holz halten könnte: der Weg dorthin, die ganze Spur dann und der wievielte Versuch es ist */
+export function* halte(i: number, spur: readonly XZ[], ringe: readonly number[]): Generator<{ readonly l: XZ[]; readonly s: XZ[]; readonly n: number }> {
+  const h = hölzer()[i]!, [x, z] = spur.at(-1)!, lieb = Math.atan2(h.x - x, h.z - z);
+  for (let n = 0; n < ringe.length * 20; n++) {
+    const a = lieb + ((n % 20) * Math.PI) / 10, weit = ringe[Math.floor(n / 20)]!, ziel: XZ = [h.x + Math.sin(a) * weit, h.z + Math.cos(a) * weit];
     if (!begehbar(...ziel)) continue;
     const l = umAlles([[x, z], ...wegZu(x, z, ziel, 1)]).slice(1), ende = l.at(-1);
     if (!ende || l.length > 16 || Math.hypot(ende[0] - ziel[0], ende[1] - ziel[1]) > 1.4) continue;
-    const s = [...spur, ...l], [sx, sz] = hinten(s, LEINE), ry0 = richtung(s, LEINE);
+    yield { l, s: [...spur, ...l], n };
+  }
+}
+/** Bester Halt für dieses Holz, wenn man auf `spur` kommt */
+export function platzFür(i: number, spur: readonly XZ[]): Platz {
+  const h = hölzer()[i]!, loch: XZ = [h.x, h.z];
+  let best: Platz | null = null, wert = -Infinity;
+  for (const { l, s, n } of halte(i, spur, [6.2, 4.6, 9])) {
+    // Erst rings ums Holz. Findet sich dort nichts, auch etwas weiter weg.
+    if (n >= 40 && best && best.liegt >= 0 && best.arm >= 0) break;
+    const [sx, sz] = hinten(s, LEINE), ry0 = richtung(s, LEINE);
     for (let q = -3; q <= 3; q++) {
       const ry = ry0 + q * 0.15, vx = Math.sin(ry), vz = Math.cos(ry), g = (GRIFF - MITTE) * h.hoch, an: XZ = [sx - vx * g, sz - vz * g], weg = Math.hypot(an[0] - h.x, an[1] - h.z);
       const liegt = luft([sx + vx * 3.3 * h.hoch, sz + vz * 3.3 * h.hoch], [sx - vx * 4.8 * h.hoch, sz - vz * 4.8 * h.hoch], i) - 0.3, quer = luft(an, loch, i) - 0.45 * h.s, oben = quer < 0.05;

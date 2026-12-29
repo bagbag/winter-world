@@ -10,6 +10,7 @@ import { ALTE, FALSCH, FUSS, GELENK, GLIED, GRIFF, KRAN, LEINE, MITTE, SPITZE, h
 import { einsatz, großerBrand, holtHeraus, zuFuß, type Vorher } from './loeschke.ts';
 import { KÜHL } from './loeschen/eistee.ts';
 import { begehbar, laufen, wegZu, zelle, type Lauf } from './loeschen/wege.ts';
+import { GRIFFE, STÜTZE, WEG, aufgelegt, fußBei, gerollt, getragen, hinüber, lässtHoch, punkt, stange, verstaut, wippeFür, wippt, type Wippe, type Zeug } from './holzwippe.ts';
 import type { Person, Pose } from './people.ts';
 import { brände, ersatz, lage, naht, stehtNeu, sägtAb } from './streichholz.ts';
 import type { World } from './world.ts';
@@ -35,11 +36,11 @@ export const SCHNITT = 0.42;
 /** So weit reicht die liegende Wurzel nach hinten und nach vorn. */
 const WURZEL = [0.32, 0.46] as const;
 /** Sekunden je Handgriff */
-const DAUER = { klappt: 4.5, packtAlt: 3, sägt: 6, fällt: 1.3, legtAlt: 6.5, zieht: 6, packt: 2.6, falsch: 6.4, richtet: 5, schwenkt: 3, senkt: 3, schief: 5, stampft: 3, prüft: 3, faltet: 3.6 } as const;
+const DAUER = { klappt: 4.5, packtAlt: 3, sägt: 6, fällt: 1.3, legtAlt: 6.5, zieht: 6, packt: 2.6, falsch: 6.4, richtet: 5, schwenkt: 3, senkt: 3, schief: 5, stampft: 3, prüft: 3, faltet: 3.6, häuft: 5, rollt: 4, legtAuf: 5, hebtNeu: 4.5, springt: 0.55, hängt: 7.5, wippt: 1.9, gerade: 3, räumt: 9 } as const;
 type Handgriff = keyof typeof DAUER;
 type Phase = 'sammelt' | 'lädt' | 'spannt' | 'fährt' | 'heim' | 'stellt' | Handgriff;
-/** Dann hängt etwas an der Klammer. */
-const HÄNGT: ReadonlySet<Phase> = new Set(['legtAlt', 'zieht', 'richtet', 'falsch', 'schwenkt', 'senkt', 'schief']);
+/** Dann hängt etwas an der Klammer, oder sie haben es in den Händen. */
+const HÄNGT: ReadonlySet<Phase> = new Set(['legtAlt', 'zieht', 'richtet', 'falsch', 'schwenkt', 'senkt', 'schief', 'legtAuf', 'hebtNeu', 'wippt', 'gerade', 'räumt']);
 
 type Punkt = { x: number; y: number; z: number };
 /** Ein Stück Holz: Der Punkt `an` darauf (in Holzmaß über dem Fuß) liegt bei x, y, z. `ry` zeigt zum Kopf, `steil` ist 0 im Liegen und π/2 im Stehen. */
@@ -54,12 +55,12 @@ export type Trupp = {
   readonly nr: number; phase: Phase; t: number; leute: Person[]; /** noch aufzustellen, das nächste zuerst */ hölzer: number[]; stücke: Stück[]; /** Wo der Erste entlangkam */ spur: XZ[];
   /** Holz auf dem Schlitten: So weit schwingt es gerade, und so schnell */ schwenk: number; dreht: number; /** So weit hinter dem Ersten fährt der Kran. */ kran: number; platz: Platz | null;
   /** Zollstock aufgeklappt 0…1, wohin er zeigt und wo die Klammer hängt; `zu`: Sie hält fest. */ klapp: number; klammer: Punkt; von: Punkt; zu: boolean;
-  /** Richtung der Säge und in die der Rest fällt */ quer: number; fällt: number; /** Hier stehen die zwei mit den Seilen, und hier wartet die Vierte. */ seile: readonly XZ[]; /** Und hier stampfen sie. */ tritte: readonly XZ[]; wache: XZ | null; /** Dorthin zeigt die Klammer, wenn das Holz steht, so weit ist sie gekippt, und so weit war sie es zu Beginn des Handgriffs. */ seite: number; kipp: number; kippte: number; /** So viele Leute gehören dazu. */ groß: number; panne: '' | 'falsch' | 'schief'; schub: number; kurbelt: boolean; /** Es ist nur ein neues Holz auf dem Schlitten. */ einzeln: boolean; /** Es ist viel zu tun. */ eilig: boolean; /** Halbe Länge des längsten alten Stücks an diesem Platz */ lang: number; vor: Vorweg | null; träger: Träger[]; k: number; rast: number;
+  /** Richtung der Säge und in die der Rest fällt */ quer: number; fällt: number; /** Hier stehen die zwei mit den Seilen, und hier wartet die Vierte. */ seile: readonly XZ[]; /** Und hier stampfen sie. */ tritte: readonly XZ[]; wache: XZ | null; /** Dorthin zeigt die Klammer, wenn das Holz steht, so weit ist sie gekippt, und so weit war sie es zu Beginn des Handgriffs. */ seite: number; kipp: number; kippte: number; /** So viele Leute gehören dazu. */ groß: number; panne: '' | 'falsch' | 'schief' | 'leicht'; /** Hier geht es mit der Wippe, der Kran bleibt gefaltet. */ wippe: Wippe | null; /** So weit ist es dafür vom Schlitten bis zum Loch, und so weit ist die Rolle schon gerollt. */ weit: number; rollt: number; schub: number; kurbelt: boolean; /** Es ist nur ein neues Holz auf dem Schlitten. */ einzeln: boolean; /** Es ist viel zu tun. */ eilig: boolean; /** Halbe Länge des längsten alten Stücks an diesem Platz */ lang: number; vor: Vorweg | null; träger: Träger[]; k: number; rast: number;
 };
-type Stand = { zeit: number; /** Ob es in diesem Schritt brennt; wann zuletzt Arbeit verteilt wurde */ feuer: boolean; verteilt: number; trupps: Trupp[]; wer: Map<Person, Rolle>; ruhig: number; /** Dann liegt an der Schachtel das nächste Holz bereit. */ bereit: number; /** Wer an der Schachtel ansteht, der Reihe nach */ reihe: Träger[]; /** Dieses Gespann rangiert gerade im Hof. Die anderen warten so lange. */ rangiert: Trupp | null; /** Je Trupp stehen Holzschlitten und Kran hier, wenn keiner damit fährt. */ dran: number };
+type Stand = { zeit: number; /** Ob es in diesem Schritt brennt; wann zuletzt Arbeit verteilt wurde */ feuer: boolean; verteilt: number; trupps: Trupp[]; wer: Map<Person, Rolle>; ruhig: number; /** Dann liegt an der Schachtel das nächste Holz bereit. */ bereit: number; /** Wer an der Schachtel ansteht, der Reihe nach */ reihe: Träger[]; /** Dieses Gespann rangiert gerade im Hof. Die anderen warten so lange. */ rangiert: Trupp | null; /** So viele Hölzer waren schon dran, so viele davon mit der Wippe, und ob das letzte eines davon war */ dran: number; gewippt: number; zuletzt: boolean };
 /** So lange rutscht ein Holz aus der Schachtel. */
 const RUTSCHT = 1.6;
-const stand = perWorld('sim:holztausch', (): Stand => ({ zeit: -1, feuer: false, verteilt: -1, trupps: [], wer: new Map(), ruhig: -1e3, bereit: -1e3, reihe: [], rangiert: null, dran: 0 }));
+const stand = perWorld('sim:holztausch', (): Stand => ({ zeit: -1, feuer: false, verteilt: -1, trupps: [], wer: new Map(), ruhig: -1e3, bereit: -1e3, reihe: [], rangiert: null, dran: 0, gewippt: 0, zuletzt: false }));
 export const trupps = (w: World): readonly Trupp[] => stand(w).trupps;
 /** Wie weit das nächste Holz aus der großen Schachtel gerutscht ist. 1: Es liegt bereit. */
 export const rutscht = (w: World): number => clamp(1 - (stand(w).bereit - w.time) / RUTSCHT);
@@ -279,7 +280,7 @@ function verteilt(w: World): void {
   // Für den ersten Trupp wartet man auf die beiden vom Werk, aber nicht ewig. Und zu zweit fängt niemand an.
   if (frei.length < 3 || s.wer.size > (TRUPPS - 1) * LEUTE || (!s.trupps.length && w.time - s.ruhig < WARTET && ![GESELLE, LEHRLING].every((q) => frei.some((p) => p.name === q)))) return;
   const nr = HOF.findIndex((_, k) => !s.trupps.some((t) => t.nr === k)), leer: Punkt = { x: 0, y: 0, z: 0 };
-  const t: Trupp = { nr, phase: 'sammelt', t: 0, leute: [], hölzer: [], stücke: [], spur: [...hof(nr)], schwenk: 0, dreht: 0, kran: KRAN, platz: null, klapp: 0, klammer: { ...leer }, von: leer, zu: false, quer: 0, fällt: 0, seile: [], tritte: [], wache: null, seite: 0, kipp: 0, kippte: 0, groß: LEUTE, panne: '', schub: 0, kurbelt: false, einzeln: true, eilig: alles >= VIELE, lang: 1.4, vor: null, träger: [], k: 0, rast: 0 };
+  const t: Trupp = { nr, phase: 'sammelt', t: 0, leute: [], hölzer: [], stücke: [], spur: [...hof(nr)], schwenk: 0, dreht: 0, kran: KRAN, platz: null, klapp: 0, klammer: { ...leer }, von: leer, zu: false, quer: 0, fällt: 0, seile: [], tritte: [], wache: null, seite: 0, kipp: 0, kippte: 0, groß: LEUTE, panne: '', wippe: null, weit: 0, rollt: 0, schub: 0, kurbelt: false, einzeln: true, eilig: alles >= VIELE, lang: 1.4, vor: null, träger: [], k: 0, rast: 0 };
   // Reichen die Leute nicht für alle zu viert, sind es lieber drei Trupps zu dritt.
   t.groß = clamp(Math.floor((frei.length + s.trupps.reduce((a, q) => a + q.leute.length, 0)) / sollen), 3, LEUTE);
   t.hölzer = sucht(w, fuhre(alles, sollen));
@@ -290,10 +291,11 @@ function verteilt(w: World): void {
 /* ----------------------------------------------------------------- Das Gespann */
 /** So liegt die Ladung: Die beiden Balken drehen sich auf dem Schlitten mit ihr. */
 export const ladung = (t: Trupp): number => (t.platz && t.phase !== 'stellt' ? t.platz.ry : richtung(t.spur, LEINE) + t.schwenk);
-/** Was im Wald gerade im Weg steht: je Trupp die Ladung der Länge nach und der Kran */
+/** Was im Wald gerade im Weg steht: je Trupp die Ladung der Länge nach und der Kran, dazu der Streifen der Wippe von den Leuten am Seil bis zum liegenden Kopf, und wo das Holz herübergetragen wird */
 export const gespanne = (w: World): (readonly [XZ, XZ])[] => trupps(w).flatMap((t) => {
   const [x, z] = hinten(t.spur, LEINE), ry = ladung(t), a = Math.sin(ry) * SPITZE * 0.6, b = Math.cos(ry) * SPITZE * 0.6, k = hinten(t.spur, t.kran);
-  return [[[x - a, z - b], [x + a, z + b]], [k, k]] as const;
+  const v = t.wippe, wippe = v ? ([[punkt(v, -3, 0), punkt(v, (SPITZE - FUSS) * hölzer()[v.i]!.hoch, 0)], [[x, z], punkt(v, WEG, 0)]] as const) : [];
+  return [[[x - a, z - b], [x + a, z + b]], [k, k], ...wippe] as const;
 });
 /** Wo auf dem Holzschlitten ein Stück liegt: links die neuen, zu zweit nebeneinander, rechts die alten. `an`: der gesuchte Punkt darauf */
 function fach(t: Trupp, s: Stück, an: number): Punkt & { ry: number } {
@@ -333,7 +335,7 @@ const steht = (t: Trupp): boolean => t.phase === 'prüft' || t.phase === 'faltet
 export function dauer(t: Trupp): number {
   if (!(t.phase in DAUER)) return 0;
   const phase = t.phase as Handgriff;
-  return DAUER[phase] * (!t.eilig ? 1 : phase === 'klappt' || phase === 'faltet' ? 0.45 : phase === 'falsch' || phase === 'schwenkt' || phase === 'legtAlt' ? 0.8 : FLINK) + ((phase === 'schwenkt' || phase === 'legtAlt') && t.platz?.oben ? 5 : 0);
+  return DAUER[phase] * (!t.eilig ? 1 : phase === 'klappt' || phase === 'faltet' ? 0.45 : phase === 'falsch' || phase === 'schwenkt' || phase === 'legtAlt' ? 0.8 : FLINK) + ((phase === 'schwenkt' || phase === 'legtAlt') && t.platz?.oben ? 5 : 0) + (phase === 'legtAuf' || phase === 'hebtNeu' || phase === 'räumt' ? t.weit / 1.5 : phase === 'rollt' ? t.weit / 2.5 : 0);
 }
 /** Einer zieht vorn, zwei schieben hinten den Kran. */
 function posten(t: Trupp, n: number): XZ {
@@ -349,6 +351,7 @@ function folgt(t: Trupp, dt: number): void {
   if (Math.hypot(fx - lx, fz - lz) > 0.2) t.spur.push([a!.x, a!.z]);
   else t.spur[t.spur.length - 1] = [a!.x, a!.z];
   if (t.spur.length > 160) t.spur.splice(0, 40);
+  t.rollt += Math.hypot(a!.x - lx, a!.z - lz);
   const ry = richtung(t.spur, LEINE), dreh = Math.atan2(Math.sin(ry - davor), Math.cos(ry - davor)), [x, z] = hinten(t.spur, LEINE), lieb = clamp(t.schwenk - dreh * 0.8, -0.6, 0.6);
   let ziel = lieb * 0.6, wert = -Infinity;
   if (t.stücke.length) for (let k = -7; k <= 7; k++) {
@@ -436,9 +439,18 @@ function danach(w: World, t: Trupp): Phase {
     case 'senkt': return t.panne === 'schief' ? 'schief' : 'stampft';
     case 'schief': return 'stampft';
     // Bei vielen schaut keiner lange. Das nächste wartet schon.
-    case 'stampft': return t.eilig ? 'faltet' : 'prüft';
+    case 'stampft': return t.wippe ? 'räumt' : t.eilig ? 'faltet' : 'prüft';
     case 'prüft': return 'faltet';
-    case 'faltet': return 'spannt';
+    case 'faltet': case 'räumt': return 'spannt';
+    case 'häuft': return 'rollt';
+    case 'rollt': return 'legtAuf';
+    case 'legtAuf': return 'hebtNeu';
+    case 'hebtNeu': return 'springt';
+    // Zu zweit sind sie zu leicht. Beim nächsten Mal nehmen sie mehr Anlauf.
+    case 'springt': return t.panne === 'leicht' ? 'hängt' : 'wippt';
+    case 'hängt': return 'wippt';
+    case 'wippt': return 'gerade';
+    case 'gerade': return 'stampft';
   }
 }
 const alle = (t: Trupp, pose: Pose, note: string, x: number, z: number): void => { for (const p of t.leute) (p.pose = pose), (p.note = note), (p.speed = 0), zu(p, x, z); };
@@ -448,6 +460,7 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
   if (!hier.length || (hier.length < t.leute.length && !t.leute.some((p) => hältNoch(t, p)))) return;
   const [a, b, c, d] = hier as [Person, Person?, Person?, Person?], i = t.hölzer[0] ?? -1, h = hölzer()[i];
   t.kurbelt = false;
+  if (t.wippe && t.phase !== 'stellt') return amWippe(w, t, t.wippe, dt, feuer);
   const paar = zuZweit(t) && b && d ? ([b, d] as const) : null;
   if (paar && t.phase !== 'sammelt' && t.phase !== 'lädt') vorarbeit(w, t, dt, paar, feuer);
   if (feuer && t.phase !== 'lädt' && !HÄNGT.has(t.phase) && !((s.wer.get(a)?.reise?.tor ?? 0) > 0)) return;
@@ -562,8 +575,12 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
       if (!da) return;
       if (t.phase !== 'stellt') lässt(w, r);
       if (t.phase === 'fährt') {
-        t.platz = platzFür(i, t.spur);
         const { platz, rest } = lage(w, i);
+        // Kran und Wippe wechseln sich ab, wo beides geht. Die Wippe braucht mindestens drei Leute, Platz und einen Stummel, den man von Hand herausbekommt.
+        const mit = !s.zuletzt && !t.eilig && t.leute.length > 2 && platz === 'holz' && rest < HOCH ? wippeFür(i, t.spur) : null;
+        s.zuletzt = !!mit;
+        t.wippe = mit?.wippe ?? null;
+        t.platz = mit?.platz ?? platzFür(i, t.spur);
         t.lang = Math.max(1.4, ...[...t.stücke.filter((q) => q.art === 'alt'), ...(platz === 'holz' ? [{ i, rest }] : [])].map((q) => (KOPF * q.rest * hölzer()[q.i]!.hoch) / 2));
         // Liegt er erst richtig, weiß er auch, wo die Säge Platz hat.
         const um = (q: number, weit: number): XZ => [h!.x + Math.sin(q) * weit, h!.z + Math.cos(q) * weit], { an, ry, k } = t.platz, vom = (weit: number): XZ => [an[0] + Math.sin(ry) * weit * h!.hoch, an[1] + Math.cos(ry) * weit * h!.hoch];
@@ -590,6 +607,7 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
         t.wache = Array.from({ length: 48 }, (_, n) => um((n * Math.PI) / 12, n < 24 ? 3.3 : 4.3)).reduce((x, y) => (still(y) > still(x) ? y : x));
         const nr = s.dran++;
         t.panne = t.eilig ? (nr % 12 === 5 ? 'falsch' : nr % 12 === 11 ? 'schief' : '') : nr % 4 === 1 ? 'falsch' : nr % 4 === 3 ? 'schief' : '';
+        if (t.wippe) (t.panne = s.gewippt++ % 3 < 2 ? 'leicht' : ''), (t.wache = punkt(t.wippe, -4.2, -t.wippe.seite * 1.2));
         return wird(t, 'stellt');
       }
       if (t.phase === 'stellt') {
@@ -599,6 +617,11 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
         lässt(w, r);
         t.kran = t.platz!.kran;
         liegt(t);
+        if (t.wippe) {
+          const [x, z] = hinten(t.spur, LEINE), [lx, lz] = punkt(t.wippe, WEG + 2.5, 0);
+          t.weit = Math.hypot(lx - x, lz - z);
+          return wird(t, 'häuft');
+        }
         const k = kranOrt(t), an = t.platz!.an, y = floorAt(...an);
         Object.assign(t.klammer, { x: lerp(k.x, an[0], 0.7), z: lerp(k.z, an[1], 0.7), y: y + 3.4 });
         t.seite = t.platz!.ry;
@@ -646,7 +669,7 @@ function abseits(weg: readonly XZ[], h: { readonly x: number; readonly z: number
   for (let n = 0; n < 2; n++) out.push(orte.reduce((a, b) => (wert(b) > wert(a) ? b : a)));
   return out;
 }
-function vorarbeit(w: World, t: Trupp, dt: number, paar: readonly [Person, Person], feuer: boolean): void {
+function vorarbeit(w: World, t: Trupp, dt: number, paar: readonly [Person, Person], feuer: boolean, seit?: number): void {
   let v = t.vor;
   if (feuer && v?.phase !== 'trägt') return;
   if (!v) {
@@ -672,7 +695,7 @@ function vorarbeit(w: World, t: Trupp, dt: number, paar: readonly [Person, Perso
       return;
     }
     const h = hölzer()[i]!, frei = (q: number): number => luft([h.x - Math.sin(q) * 1.4, h.z - Math.cos(q) * 1.4], [h.x + Math.sin(q) * 1.4, h.z + Math.cos(q) * 1.4], i), her = Math.atan2(h.x - paar[0].x, h.z - paar[0].z) + Math.PI / 2;
-    v = t.vor = { i, phase: 'geht', t: 0, quer: Array.from({ length: 12 }, (_, k) => her + (k * Math.PI) / 12).reduce((x, y) => (frei(y) > frei(x) + 0.15 ? y : x)), ab: 0, weg: [], abseits: [], wem: '', vorbei: false };
+    v = t.vor = { i, phase: 'geht', t: 0, quer: seit ?? Array.from({ length: 12 }, (_, k) => her + (k * Math.PI) / 12).reduce((x, y) => (frei(y) > frei(x) + 0.15 ? y : x)), ab: 0, weg: [], abseits: [], wem: '', vorbei: false };
   }
   const { i, quer } = v, h = hölzer()[i]!, { hoch } = h, stelle = (n: number, weit: number): XZ => [h.x + Math.sin(quer) * weit * (n ? -1 : 1), h.z + Math.cos(quer) * weit * (n ? -1 : 1)];
   const teile = t.stücke.filter((q) => q.i === i && q.ganz), dran = (weit: number): boolean => paar.map((p, n) => { const da = gehtUm(w, t, p, `rest${i}/${weit}`, stelle(n, weit), dt, 3.2); if (da) (p.speed = 0), zu(p, h.x, h.z); return da; }).every(Boolean);
@@ -984,13 +1007,228 @@ function schräg(s: Stück, loch: Punkt, hoch: number, wie: number): void {
   s.z = loch.z + Math.cos(s.ry) * g;
 }
 
+/* ----------------------------------------------------------------- An der Wippe */
+/** Auf eigenem Weg um Brett und Holz herum. true: Er ist dort. */
+function läuft(w: World, p: Person, name: string, pts: readonly XZ[], dt: number, tempo: number): boolean {
+  const r = stand(w).wer.get(p)!;
+  if (r.ziel !== name) lässt(w, r), (r.reise = { teile: [[...pts]], k: 0, lauf: { pts: [...pts], i: 0 }, tor: 0 }), (r.ziel = name);
+  return reist(w, p, r.reise!, dt, tempo);
+}
+/** So hoch reicht jemand mit gestreckten Armen. */
+const REICHT = 1.1;
+/** Wo gerade alles ist, was zur Wippe gehört */
+export function zeug(t: Trupp): Zeug {
+  const v = t.wippe, fort = verstaut(t.spur), u = clamp(t.t / (dauer(t) || 1));
+  if (!v || t.phase === 'stellt') return { ...fort, haufen: [0, 0] };
+  const oben = gerollt(v, t.spur, 1), raus = lässtHoch(v, 1), weg = Math.hypot(raus.x - aufgelegt(v, v.unten).x, raus.z - aufgelegt(v, v.unten).z) / Math.cos(v.unten);
+  switch (t.phase) {
+    case 'häuft': return { ...fort, haufen: [u, u] };
+    case 'rollt': return { brett: fort.brett, rolle: gerollt(v, t.spur, smooth(0.04, 1, u)), haufen: [1, 1] };
+    case 'legtAuf': return { brett: { ...getragen(v, t.spur, Math.min(1, u / 0.76)), klapp: smooth(0.78, 0.98, u) }, rolle: oben, haufen: [1, 1] };
+    case 'hängt': return { brett: aufgelegt(v, v.unten + wackelt(t)), rolle: oben, haufen: [1, 1] };
+    case 'wippt': return { brett: aufgelegt(v, Math.min(v.auf, wippt(v, u))), rolle: oben, haufen: [1, 1] };
+    case 'gerade': return { brett: aufgelegt(v, v.auf), rolle: oben, haufen: [1, 1] };
+    case 'stampft': return { brett: lässtHoch(v, smooth(0.1, 0.85, u)), rolle: oben, haufen: [1, 1] };
+    case 'räumt': return { brett: u < 0.22 ? { ...raus, klapp: 1 - smooth(0.02, 0.2, u) } : getragen(v, t.spur, 1 - smooth(0.22, 0.94, u), weg), rolle: gerollt(v, t.spur, 1 - smooth(0.5, 0.96, u)), haufen: [1 - smooth(0.52, 0.72, u), 1 - smooth(0.24, 0.48, u)] };
+    default: return { brett: aufgelegt(v, v.unten), rolle: oben, haufen: [1, 1] };
+  }
+}
+/** Zappeln die beiden, wackelt das Brett ein wenig. Mehr nicht. */
+const wackelt = (t: Trupp): number => 0.012 * Math.abs(Math.sin(t.t * 4.2)) * smooth(0, 0.4, t.t) * (1 - smooth(0.9, 1, t.t / dauer(t)));
+/** Das neue Holz liegt auf dem Brett und ist so geneigt. Der Fuß ist dabei immer über dem Loch. */
+function neigt(s: Stück, v: Wippe, w: number): void {
+  const h = hölzer()[v.i]!;
+  Object.assign(s, { an: FUSS, x: h.x, y: fußBei(v, w), z: h.z, ry: v.dir, steil: w });
+}
+/** Zwei bauen Haufen, Rolle und Brett auf und legen das Holz darauf, während die anderen zwei den Stummel herausholen. Dann springen die einen ans kurze Ende, und die anderen ziehen es am Seil gerade. */
+function amWippe(w: World, t: Trupp, v: Wippe, dt: number, feuer: boolean): void {
+  // Der Stummel steckt noch, oder die zwei tragen ihn gerade. Steht das neue Holz, ist hier wieder eines.
+  const [a, b, c, d] = t.leute as [Person, Person?, Person?, Person?], i = v.i, h = hölzer()[i]!, phase = t.phase as Handgriff, lang = dauer(t), vorher = t.t, last = t.stücke.find((q) => q.i === i && q.art === 'neu')!, noch = !!t.vor || (!!last && lage(w, i).platz === 'holz'), { seite } = v;
+  if (noch) vorarbeit(w, t, dt, [b ?? a, d ?? c ?? a], feuer, v.dir + Math.PI / 2);
+  if (feuer && !hängtWas(t)) return;
+  // Zu dritt hilft die Dritte erst beim Stummel und dann beim Bauen.
+  const bauen = (noch && !d ? [a] : [a, c]).filter((p): p is Person => !!p), seiler = noch ? [] : c ? [b!, d].filter((p): p is Person => !!p) : [];
+  if (!bauen.length) return;
+  const zweiter = c ?? b ?? a, tut = (p: Person, pose: Pose, note: string, [x, z]: XZ): void => { Object.assign(p, { pose, note, speed: 0 }); zu(p, x, z); }, at = (e: number, q: number): XZ => punkt(v, e, q);
+  /** Trägt etwas und bleibt dabei daran */
+  const trägt = (p: Person, x: number, z: number, pose: Pose, note: string, [bx, bz]: XZ): void => {
+    const g = 1 - Math.exp(-(t.t < 0.5 ? 7 : 16) * dt), dx = (x - p.x) * g, dz = (z - p.z) * g;
+    p.speed = dt > 0 ? Math.min(2.4, Math.hypot(dx, dz) / dt) : 0;
+    p.x += dx;
+    p.z += dz;
+    (p.pose = pose), (p.note = note);
+    zu(p, bx, bz);
+  };
+  const takt = (s: number): boolean => Math.floor(vorher / s) !== Math.floor(t.t / s);
+  // Zwei gehen an die Seile, sobald sie vom Stummel zurück sind, und halten sie straff, bis es steht.
+  const amSeil = phase === 'stampft' || phase === 'räumt' || seiler.map((p, n) => { const da = gehtUm(w, t, p, `seil${i}`, v.seile[n]!, dt, 3.2); if (da) tut(p, 'schau', 'wartet auf seinen Einsatz', [h.x, h.z]); return da; }).every(Boolean);
+  let bereit = true;
+  switch (phase) {
+    case 'häuft': bereit = bauen.map((p, n) => gehtUm(w, t, p, `haufen${i}`, at(WEG + (n ? STÜTZE : 0), seite * 1.05), dt, 3)).every(Boolean); break;
+    case 'rollt': { const r = zeug(t).rolle, hin = neben(t, v); bereit = t.t > 0 || gehtUm(w, t, a, `rolle${i}`, [r.x + Math.cos(r.ry) * hin * 0.95, r.z - Math.sin(r.ry) * hin * 0.95], dt, 3); break; }
+    case 'legtAuf': {
+      // Über dem Loch darf niemand mehr stehen.
+      if (noch && !(d && t.vor?.vorbei)) return bauen.forEach((p) => tut(p, 'schau', 'wartet, bis das Loch frei ist', [h.x, h.z]));
+      const { x, z, ry } = zeug(t).brett;
+      bereit = t.t > 0 || bauen.map((p, n) => gehtUm(w, t, p, `brett${i}`, [x + Math.sin(ry) * (n ? 1.2 : -1.2) + hinzu(v, x, z)[0], z + Math.cos(ry) * (n ? 1.2 : -1.2) + hinzu(v, x, z)[1]], dt, 3)).every(Boolean);
+      break;
+    }
+    case 'hebtNeu': {
+      if (noch) return;
+      if (t.t > 0) break;
+      if (last.fach >= 0) t.k = last.fach;
+      const f = fach(t, last, FUSS), g = trägerAn(v, { ...f, steil: 0.08 }, 0);
+      bereit = amSeil && [a, zweiter].map((p, n) => gehtUm(w, t, p, `holz${i}`, g[n]!, dt, 3)).every(Boolean);
+      break;
+    }
+    case 'räumt': {
+      if (t.t > 0) break;
+      const { x, z, ry } = zeug(t).brett, c = Math.cos(v.unten), [rx, rz] = [Math.cos(v.dir) * seite * 0.62, -Math.sin(v.dir) * seite * 0.62], ende = (e: number): XZ => [x + Math.sin(ry) * e * c + rx, z + Math.cos(ry) * e * c + rz], um = at(-0.2, seite * 1.35);
+      bereit = [läuft(w, a, `weg${i}`, [at(-1.4, -seite * 0.6), at(-1.4, seite * 0.6), um, ende(-0.7)], dt, 3), zweiter === a || läuft(w, zweiter, `weg${i}`, [um, ende(3.4)], dt, 3)].every(Boolean);
+      break;
+    }
+    case 'springt': {
+      if (t.t > 0) break;
+      const e = WEG - 1.72, um: XZ[] = [at(-0.5, seite * 1.35), at(-1.5, seite * 0.5), at(-1.5, -seite * 0.5), at(e, -seite * GRIFFE)];
+      bereit = [läuft(w, a, `stange${i}`, um, dt, 3), läuft(w, zweiter, `stange${i}`, [at(3, seite * 1.35), at(-0.3, seite * 1.35), at(e, seite * GRIFFE)], dt, 3.6)].every(Boolean) && amSeil;
+      for (const p of [a, zweiter]) if (stand(w).wer.get(p)!.reise!.lauf.i >= stand(w).wer.get(p)!.reise!.lauf.pts.length) tut(p, 'schau', 'nimmt Maß', at(3, 0));
+      break;
+    }
+  }
+  if (!bereit) return;
+  // Was in Schwung ist, lässt sich nicht antreiben.
+  t.t += dt;
+  if (t.schub > 0 && phase !== 'wippt' && phase !== 'springt') { const q = Math.min(t.schub, dt * 2.5); t.t += q; t.schub -= q; }
+  const u = Math.min(1, t.t / lang), z = zeug(t);
+  if (phase === 'gerade' || phase === 'wippt' || phase === 'hängt' || phase === 'springt') seiler.forEach((p) => tut(p, 'schlauch', phase === 'gerade' ? 'zieht es am Seil gerade' : 'hält das Seil straff', [h.x, h.z]));
+  /** Die beiden an der Stange: Sie hängen daran, bis ihre Füße den Boden erreichen. */
+  const anStange = (pose: Pose, note: string, hoch = 1): void => {
+    const s = stange(z.brett);
+    [a, zweiter].forEach((p, n) => {
+      const q = (n ? 1 : -1) * seite * GRIFFE, x = s.x + Math.cos(v.dir) * q - Math.sin(v.dir) * 0.12, y = s.z - Math.sin(v.dir) * q - Math.cos(v.dir) * 0.12, g = 1 - Math.exp(-14 * dt);
+      p.x += (x - p.x) * g;
+      p.z += (y - p.z) * g;
+      p.lift = Math.max(0, s.y - REICHT * p.size - floorAt(p.x, p.z)) * hoch;
+      p.speed = 0;
+      p.goal = v.dir;
+      p.pose = p.lift > 0.02 || hoch < 1 ? pose : 'hältunten';
+      p.note = note;
+    });
+  };
+  switch (phase) {
+    case 'häuft':
+      bauen.forEach((p, n) => { p.hold = 'schaufel'; tut(p, 'arbeit', n ? 'schaufelt einen zweiten Haufen. Der erste war so schön' : 'schaufelt einen Schneehaufen. Rein beruflich', at(WEG + (n ? STÜTZE : 0), 0)); });
+      if (takt(1.1)) w.emit('holztausch/schaufelt', i);
+      if (u === 1) for (const p of bauen) p.hold = '';
+      break;
+    case 'rollt': {
+      const { rolle: r } = z, hin = neben(t, v), m = smooth(0.12, 0.45, u), weit = 0.8;
+      trägt(a, r.x - Math.sin(r.ry) * weit * m + Math.cos(r.ry) * hin * 0.95 * (1 - m), r.z - Math.cos(r.ry) * weit * m - Math.sin(r.ry) * hin * 0.95 * (1 - m), 'schieb', 'rollt die Garnrolle heran. Das Garn war schon alle', [r.x, r.z]);
+      if (bauen[1]) tut(bauen[1], 'stampft', 'klopft den Haufen fest', at(WEG + STÜTZE, 0));
+      if (takt(0.9)) w.emit('holztausch/rollt', i);
+      break;
+    }
+    case 'legtAuf': case 'räumt': {
+      const { x, z: bz, ry, klapp } = z.brett, auf = phase === 'legtAuf', m = auf ? smooth(0.2, 0.6, u) : 1 - smooth(0.4, 0.8, u), [lx, lz] = hinzu(v, x, bz), [rx, rz] = [Math.cos(v.dir) * seite * 0.62, -Math.sin(v.dir) * seite * 0.62];
+      [a, zweiter].forEach((p, n) => { const e = n ? lerp(1.2, 3.4, klapp) : -1.2 + (auf ? 0 : 0.5 * m); trägt(p, x + Math.sin(ry) * e + lerp(lx, rx, m), bz + Math.cos(ry) * e + lerp(lz, rz, m), z.brett.y > floorAt(x, bz) + 0.7 ? 'stemmt' : 'schieb', auf ? 'trägt die Wippe. Ausprobiert wird sie erst nachher' : 'räumt die Wippe weg. Einmal noch? Nein', [x + Math.sin(ry) * e, bz + Math.cos(ry) * e]); });
+      if (auf) {
+        if (vorher / lang < 0.76 && u >= 0.76) w.emit('holztausch/klemmt', i);
+        if (u === 1) w.emit('holztausch/klack', i);
+        break;
+      }
+      // Zu dritt stampft derselbe erst den einen Haufen platt. Den anderen walzt die Rolle nieder, wenn sie herunterkommt.
+      const [r1, r2 = u < 0.46 ? r1 : undefined] = seiler, r = z.rolle;
+      if (r1 && r1 !== r2) {
+        // Er fasst erst an, wenn das Brett fort ist.
+        const m = smooth(0.5, 0.75, u), hin = neben(t, v), dort: XZ = [r.x + Math.sin(r.ry) * 0.8 * (1 - smooth(0.7, 0.95, u)) + Math.cos(r.ry) * 0.95 * smooth(0.7, 0.95, u) * hin, r.z + Math.cos(r.ry) * 0.8 * (1 - smooth(0.7, 0.95, u)) - Math.sin(r.ry) * 0.95 * smooth(0.7, 0.95, u) * hin];
+        if (m > 0) trägt(r1, lerp(r1.x, dort[0], m), lerp(r1.z, dort[1], m), 'schieb', 'rollt die Garnrolle zurück', [r.x, r.z]);
+        else tut(r1, 'schau', 'sieht nach, ob es gerade steht', [h.x, h.z]);
+      }
+      if (r2) {
+        const da = läuft(w, r2, `platt${i}`, [at(1.2, -seite * 1.3), at(WEG + STÜTZE, -seite * 0.9)], dt, 3);
+        if (da) tut(r2, 'stampft', 'stampft die Haufen platt. Ordnung muss sein', at(WEG + STÜTZE, 0));
+      }
+      if (vorher / lang < 0.2 && u >= 0.2) w.emit('holztausch/klack', i);
+      if (u === 1) (t.wippe = null), t.hölzer.shift();
+      break;
+    }
+    case 'hebtNeu': {
+      if (last.fach >= 0) t.von = { ...fach(t, { ...last, fach: t.k }, FUSS) };
+      last.fach = -1;
+      const start = { ...fach(t, { ...last, fach: t.k }, FUSS), steil: 0.08 }, q = hinüber(v, start, u);
+      Object.assign(last, { an: FUSS, ...q });
+      const g = trägerAn(v, q, u);
+      [a, zweiter].forEach((p, n) => trägt(p, ...g[n]!, n ? 'schieb' : 'stemmt', n ? 'trägt das rote Ende. Ganz vorsichtig' : 'stemmt das neue Holz auf die Wippe', [g[n]![0] + (q.x - g[n]![0]) * 0.001 - Math.cos(q.ry) * seite, g[n]![1] + Math.sin(q.ry) * seite]));
+      if (u === 1) neigt(last, v, v.unten), w.emit('holztausch/klemmt', i);
+      break;
+    }
+    case 'springt':
+      [a, zweiter].forEach((p) => tut(p, 'springt', 'springt an die Stange. Eins, zwei und', at(6, 0)));
+      anStange('springt', 'springt an die Stange. Eins, zwei und', smooth(0.45, 1, u));
+      break;
+    case 'hängt':
+      neigt(last, v, v.unten + wackelt(t));
+      anStange('zappelt', u < 0.45 ? 'zappelt. Die Wippe wippt nicht' : 'zappelt. Zu zweit sind sie zu leicht');
+      if (takt(1.5)) w.emit('holztausch/ruckelt', i);
+      if (vorher / lang < 0.62 && u >= 0.62) w.emit('holztausch/piept', i);
+      break;
+    case 'wippt': {
+      const n = wippt(v, u);
+      neigt(last, v, n);
+      anStange('zappelt', 'saust abwärts');
+      if (vorher === 0) w.emit('holztausch/ruck', i);
+      if (wippt(v, vorher / lang) < v.auf && n >= v.auf) w.emit('holztausch/plumps', i);
+      if (u === 1) w.emit('holztausch/sitzt', i);
+      break;
+    }
+    case 'gerade':
+      neigt(last, v, lerp(v.sitzt, Math.PI / 2, smooth(0.06, 1, u)));
+      anStange('hältunten', 'hält das Brett unten und tut, als wäre das leicht');
+      break;
+    case 'stampft': {
+      neigt(last, v, Math.PI / 2);
+      const s = stange(z.brett).y - h.y;
+      [a, zweiter].forEach((p) => { p.lift = 0; tut(p, s < 0.45 ? 'hältunten' : s < 1.25 ? 'stemmt' : 'schau', 'lässt die Wippe langsam hoch', at(6, 0)); });
+      seiler.forEach((p, n) => { const da = läuft(w, p, `tritt${i}`, [at(-0.82, (n ? 1 : -1) * 0.42)], dt, 3); if (da) tut(p, 'stampft', 'stampft den Schnee fest. Das wärmt auch die Füße', [h.x, h.z]); });
+      if (takt(0.45) && u > 0.35) w.emit('holztausch/stampft', i);
+      if (u < 1) break;
+      t.stücke.splice(t.stücke.indexOf(last), 1);
+      stehtNeu(w, i);
+      break;
+    }
+  }
+  if (u < 1) return;
+  for (const p of t.leute) if (!noch || bauen.includes(p)) lässt(w, stand(w).wer.get(p)!);
+  const neu = danach(w, t);
+  if (phase === 'gerade') t.panne = '';
+  wird(t, neu);
+}
+/** Vom Schlitten aus gesehen die Seite zum Loch hin: Dort stehen sie, solange etwas noch unter dem Holz liegt. */
+function hinzu(v: Wippe, x: number, z: number): XZ {
+  const [mx, mz] = punkt(v, WEG, 0), s = Math.cos(v.dir), c = -Math.sin(v.dir), e = Math.sign((mx - x) * s + (mz - z) * c) || -v.seite;
+  return [s * e * 0.85, c * e * 0.85];
+}
+/** Rollt die Rolle, geht er auf dieser Seite neben ihr, wo am Schlitten nichts im Weg ist: 1 oder -1 */
+function neben(t: Trupp, v: Wippe): number {
+  const { x, z, ry } = verstaut(t.spur).rolle, [mx, mz] = punkt(v, WEG, 0), links = Math.sign((mx - x) * Math.cos(ry) - (mz - z) * Math.sin(ry)) || 1;
+  // Sie rollt nach hinten los, da ist links rechts.
+  return -links;
+}
+/** Wo die zwei das neue Holz fassen: der eine hinter dem Fuß, der andere beim Kopf, beide auf der Seite zum Schlitten. Der eine geht beim Tragen weiter nach hinten, dort liegt es tief genug. */
+function trägerAn(v: Wippe, q: { readonly x: number; readonly z: number; readonly ry: number; readonly steil: number }, u: number): readonly [XZ, XZ] {
+  const g = hölzer()[v.i]!.hoch, neben = 0.42 + 0.2 * smooth(0.3, 0.7, u), ort = (e: number): XZ => [q.x + Math.sin(q.ry) * e * g + Math.cos(q.ry) * v.seite * neben, q.z + Math.cos(q.ry) * e * g - Math.sin(q.ry) * v.seite * neben];
+  return [ort(lerp(1.75, 3.1, smooth(0.1, 0.5, u))), ort(lerp(5.4, 6.2, smooth(0.1, 0.5, u)))];
+}
+
 /* ----------------------------------------------------------------- Welt */
 /** Ob gerade etwas brennt oder noch glimmt */
 const brennt = (w: World): boolean => { if (großerBrand(w)) return true; for (const [, l] of brände(w)) if (l.stufe === 3 || l.funke) return true; return false; };
+/** Solange das Brett am stehenden Holz vorbei nach oben geht, lässt es auch keiner los. Was noch niemand angefasst hat, bleibt dagegen liegen. */
+const hängtWas = (t: Trupp): boolean => (HÄNGT.has(t.phase) && !(t.t === 0 && (t.phase === 'legtAuf' || t.phase === 'hebtNeu' || t.phase === 'räumt'))) || (!!t.wippe && t.phase === 'stampft');
 /** Hat er gerade etwas in der Hand oder an der Klammer? Das legt er noch ab, auch wenn es brennt. */
 function hältNoch(t: Trupp, p: Person): boolean {
   const n = t.leute.indexOf(p);
-  return HÄNGT.has(t.phase) || (t.vor?.phase === 'trägt' && n % 2 === 1) || (t.phase === 'lädt' && !!t.träger[n >> 1]?.stück);
+  return hängtWas(t) || (t.vor?.phase === 'trägt' && (n % 2 === 1 || (!!t.wippe && n === 2 && t.leute.length === 3))) || (t.phase === 'lädt' && !!t.träger[n >> 1]?.stück);
 }
 function schritt(w: World, dt: number): void {
   const s = stand(w), feuer = (s.feuer = brennt(w)), f = fertigung(w);
@@ -1000,9 +1238,13 @@ function schritt(w: World, dt: number): void {
   for (const [p, r] of s.wer) if (!einsatz(w).has(p) && (p.script !== r.script || (!p.visible && r.raus === Infinity) || p.scene || p.aboard || p.follow)) {
     // Eine Geschichte oder ein neuer Tagesabschnitt hat ihn geholt.
     lässt(w, r);
+    if (r.trupp.wippe) Object.assign(p, { lift: 0, hold: '' });
     s.wer.delete(p);
     r.trupp.leute = r.trupp.leute.filter((q) => q !== p);
   }
+  // Brennt es, lassen die beiden an der Stange los und fangen nachher von vorn an.
+  if (feuer) for (const t of s.trupps) if (t.phase === 'hängt' || t.phase === 'springt') (t.phase = 'springt'), (t.t = 0);
+  for (const [p, r] of s.wer) if (p.lift > 0 && (r.fertig || !(r.trupp.phase === 'hängt' || r.trupp.phase === 'wippt' || (r.trupp.phase === 'springt' && r.trupp.t > 0)))) p.lift = Math.max(0, p.lift - 4 * dt);
   if (feuer) s.ruhig = w.time;
   else if (w.time - s.ruhig > VERSCHNAUFT && w.time - s.verteilt > 0.5) {
     s.verteilt = w.time;
@@ -1032,7 +1274,7 @@ export function tauschtMit(w: World, p: Person, dt: number): boolean {
   if (r.fertig) return heim(w, p, r, dt), s.wer.has(p);
   if (!s.feuer || hältNoch(r.trupp, p)) return true;
   if ((r.reise?.tor ?? 0) > 0) arbeitet(w, r.trupp, p === r.trupp.leute[0] ? dt : 0, true);
-  else Object.assign(p, { speed: 0, rush: false, pose: 'schau', note: 'lässt alles stehen. Erst wird gelöscht' }), lässt(w, r);
+  else Object.assign(p, { speed: 0, rush: false, pose: 'schau', note: 'lässt alles stehen. Erst wird gelöscht', hold: '' }), lässt(w, r);
   return true;
 }
 /** Tipp auf das Holz, den Kran oder die Leute daran: Dann geht es leichter, und eine Panne ist schneller vorbei. */
@@ -1040,13 +1282,13 @@ export function hilftHeben(w: World, at: { readonly x: number; readonly z: numbe
   for (const t of stand(w).trupps) {
     const i = t.hölzer[0] ?? -1, h = hölzer()[i];
     if (!h || !(t.phase in DAUER)) continue;
-    const k = kranOrt(t);
+    const k = t.wippe ? { x: punkt(t.wippe, WEG, 0)[0], z: punkt(t.wippe, WEG, 0)[1] } : kranOrt(t);
     // Es hängt schräg über dem Schnee: Gemeint ist auch, wer unten oder oben hintippt.
     const holz = t.stücke.some((q) => { const g = (u: number): XZ => { const e = (u - q.an) * h.hoch * Math.cos(q.steil); return [q.x + Math.sin(q.ry) * e, q.z + Math.cos(q.ry) * e]; }; return q.i === i && q.art === 'neu' && q.fach < 0 && zurStrecke(at.x, at.z, g(FUSS), g(SPITZE)) < 1.6; });
     if (!holz && Math.min(Math.hypot(at.x - h.x, at.z - h.z), Math.hypot(at.x - t.klammer.x, at.z - t.klammer.z)) > 2.6 && Math.hypot(at.x - k.x, at.z - k.z) > 2) continue;
     t.schub = Math.min(3, t.schub + 1.5);
     w.emit('holztausch/ruck', i);
-    return t.phase === 'falsch' ? 'Kopf hoch! Andersherum hält es besser.' : t.phase === 'schief' ? 'Ein kleiner Schubs, schon steht es gerade.' : 'Hau ruck! Mit dir geht es gleich viel leichter.';
+    return t.phase === 'falsch' ? 'Kopf hoch! Andersherum hält es besser.' : t.phase === 'schief' ? 'Ein kleiner Schubs, schon steht es gerade.' : t.phase === 'hängt' ? 'Zu leicht! Aber da kommt schon Verstärkung.' : 'Hau ruck! Mit dir geht es gleich viel leichter.';
   }
   return null;
 }

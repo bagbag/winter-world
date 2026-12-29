@@ -28,6 +28,9 @@ export const sound: SoundPlan = {
     'holztausch/rutscht': (s) => strike(s, [LAGER[0], 1.2, LAGER[1]], 10, 60, [['kufe', 0.3, 0.3, 1.1], ['holz', 1.5, 0.45, 0.7]]),
     'holztausch/ruckelt': (s, i) => amLoch(s, i, 9, 50, [['knarren', 0, 0.3, 1.2]], 0.5),
     // Der Zollstock: Glied für Glied ein helles Klack
+    'holztausch/schaufelt': (s, i) => amLoch(s, i, 8, 45, [['knirsch', 0, 0.35, 1.1], ['schneeball', 0.3, 0.25, 0.7]], 0.3),
+    'holztausch/rollt': (s, i) => amLoch(s, i, 9, 50, [['holz', 0, 0.22, 0.6], ['knirsch', 0.05, 0.25, 0.7]], 0.3),
+    'holztausch/piept': (s, i) => amLoch(s, i, 9, 50, [['meise', 0, 0.4, 1.2]], 3),
     'holztausch/klack': (s, i) => amLoch(s, i, 10, 60, [['klopfen', 0, 0.34, 1.7], ['holz', 0.02, 0.16, 1.9]], 3),
     'holztausch/sägt': (s, i) => amLoch(s, i, 9, 55, [['handsäge', 0, 0.5, 1]]),
     'holztausch/ab': (s, i) => amLoch(s, i, 10, 60, [['knarren', 0, 0.5, 0.8], ['holz', 0.25, 0.4, 0.9]]),

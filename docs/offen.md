@@ -27,7 +27,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - `wegZu` (`sim/loeschke.ts`) und `weg` (`sim/katzenpublikum.ts`) suchen beide Wege auf einem Raster, jede in ihrer Gegend. Braucht noch jemand eine, gehören sie zusammen.
 - Überraschungen: Mehrere laufen zugleich, ein Tipp auf eine laufende fliegt hin (siehe [bedienung.md](bedienung.md)). Offen: am echten Handy ausprobieren und mit Ton anhören, wenn vieles zugleich klingt.
 - Feuerwerk: Die Vorführung vom Floß auf dem Meer steht. Offen: am echten Handy ansehen und anhören.
-- Streichhölzer: Feuer, Mütze, Eistee, Schneeladung, Eimerkette, Handpumpe und Zollstock-Kran stehen (siehe [bedienung.md](bedienung.md)). Als Nächstes: Wippe als zweite Art aufzustellen, leisere Nachtklänge und Nachthemden für nächtliche Helfer, und als Schluss löscht der Kerzenlöscher vom Turm das letzte Holz.
+- Streichhölzer: Feuer, Mütze, Eistee, Schneeladung, Eimerkette, Handpumpe, Zollstock-Kran und Wippe stehen (siehe [bedienung.md](bedienung.md)). Als Nächstes: leisere Nachtklänge und Nachthemden für nächtliche Helfer, und als Schluss löscht der Kerzenlöscher vom Turm das letzte Holz.
 - Streichhölzer, noch zu prüfen: Bildzeit mit allen Flammen am echten iPhone, alle Klänge anhören, „Weniger Bewegung“ beim Aufstellen. Bekannt: Beim Aufstellen vieler Hölzer streift ab und zu ein Kopf das Holz; im dichten Wald verdecken Tannen manchmal die Löschleute; Haspel rennt zu ihrem Schlitten sehr schnell, wenn sie weit weg ist.
 - Antippen, Runde A steht (siehe [bedienung.md](bedienung.md)). Offen: am echten iPhone prüfen, ob der Tipp stockt (er liest einen, selten zwei Bildpunkte aus dem Tiefenbild und wartet dabei auf die Grafik; ruckt es, `Engine.distance` auf asynchrones Lesen umbauen); Türen der 42 Häuser mit eigener Hülle; manche Sachen am Rand eines Areals haben noch keinen Namen und bekommen nur den Schneeball.
 - Antippen, Runde B: Aufklappbuch, Papiermühle, Papp-Rathaus, Salzturm, Güterschuppen, Spulenhaus und Wetterhäuschen stehen. Karussell, Markttanne und Wunschkasten auch. Offen: Schublade, Mühlen, Glaskugel.
@@ -45,7 +45,14 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
 - Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
-- Endprüfung der Welt, lohnt sich: Vorläufig ist die schwächste Gegend.
+- Endprüfung der Welt (29.12.), in Arbeit:
+  1. Hoher Hügel: Beim Heranzoomen steckt die Kamera in der Wolle.
+  2. Vorläufig, die schwächste Gegend: mehr Leute, die etwas tun, das Klebebandrad zum Mitfahren, weniger blankes Papier.
+  3. Tafel „Spielen“: Vorläufig, Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
+  4. Es schweben: die Kerzen der Schwibbögen in den Zimmerfenstern und das Schild am Klebebandrad.
+  5. Ränder: Platinenrand der Klemmenau, Spalt unter der Schneekante am Glutwinkel, eckige Flecken im Schnee, verwaschener Stein im Glutwinkel.
+  6. Harzmeer: leere Südhälfte, flache Eisschollen, der dunkle Leuchtturm braucht ein Lebenszeichen.
+  7. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**
