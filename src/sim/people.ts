@@ -72,6 +72,8 @@ export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'wunschbrief' | 'schir
   | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug' | 'taschentuch'
   // Kühls größter Krug, vor dem Bauch in beiden Armen. Gezeichnet wird er in `view/loeschen/eistee.ts`.
   | 'krug'
+  // der Tritt für die Eimerkette, gezeichnet in `view/loeschen/eimerkette.ts`
+  | 'tritt'
   // das Seil von Haspels Schlitten, gezeichnet in `view/loeschen/schneeladung.ts`
   | 'zugseil'
   // ein kleines Tier auf beiden Armen. Es lebt und wird dort gezeichnet, wo es wohnt.

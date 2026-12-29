@@ -290,6 +290,11 @@ function verteilt(w: World): void {
 /* ----------------------------------------------------------------- Das Gespann */
 /** So liegt die Ladung: Die beiden Balken drehen sich auf dem Schlitten mit ihr. */
 export const ladung = (t: Trupp): number => (t.platz && t.phase !== 'stellt' ? t.platz.ry : richtung(t.spur, LEINE) + t.schwenk);
+/** Was im Wald gerade im Weg steht: je Trupp die Ladung der Länge nach und der Kran */
+export const gespanne = (w: World): (readonly [XZ, XZ])[] => trupps(w).flatMap((t) => {
+  const [x, z] = hinten(t.spur, LEINE), ry = ladung(t), a = Math.sin(ry) * SPITZE * 0.6, b = Math.cos(ry) * SPITZE * 0.6, k = hinten(t.spur, t.kran);
+  return [[[x - a, z - b], [x + a, z + b]], [k, k]] as const;
+});
 /** Wo auf dem Holzschlitten ein Stück liegt: links die neuen, zu zweit nebeneinander, rechts die alten. `an`: der gesuchte Punkt darauf */
 function fach(t: Trupp, s: Stück, an: number): Punkt & { ry: number } {
   const nr = s.fach, [x, z] = hinten(t.spur, LEINE), h = hölzer()[s.i]!, vorn = ladung(t);

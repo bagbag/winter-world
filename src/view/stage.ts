@@ -280,6 +280,7 @@ export class Stage {
     this.cabin.update(this.rolling.ridden, dt);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
+    this.streichhölzer.greifen(w);
     this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests, ...this.feuerwerk.publikum.leute], quarterAt, this.eng, [...this.scenery.beasts, this.feuerwerk.publikum.bruno]);
     this.flieger.update(w, this.figures);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));

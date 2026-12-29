@@ -13,6 +13,10 @@ export type Bühne = { readonly ziel: number; readonly kurz: boolean; readonly c
 export type Mittel = {
   /** Es gehört zu jemandem: Nur der bringt es. Sonst helfen die, die am nächsten sind. */
   readonly wer?: string;
+  /** Es braucht so viele, dass auch Nachbarn aus den Orten ringsum durch die Tore kommen. Kinder und wer einen Hund führt, bleiben dabei weg, und nachts kommt es gar nicht. */
+  readonly weit?: boolean;
+  /** So lange wartet der Chef darauf, wenn es länger dauern darf als sonst. */
+  readonly geduld?: number;
   /** Ob es an diesem Holz geht und `wer` von `von` aus hinkommt. Fehlt das, geht es überall. */
   readonly geht?: (w: World, ziel: number, von: XZ) => boolean;
   /** So viele Nachbarn hätte es gern, und so viele braucht es */

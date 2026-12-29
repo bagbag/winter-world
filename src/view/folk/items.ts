@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brush, starGeo } from '../buildings.ts';
-import type { Geo } from '../geo.ts';
+import type { Geo, Opt } from '../geo.ts';
 import { bun, candle, cone, gingerheart, mug, teddy } from '../props.ts';
 import { loft } from './cloth.ts';
 
@@ -13,6 +13,11 @@ export type Item = { readonly on: Anchor; readonly make: (g: Geo) => void; /** L
 const WOOD = 0xb58a5a, DARK = 0x6b4a30, GOLD = 0xe2b64c, IRON = 0x9aa2ab, PAPER = 0xf7f3ea;
 const HALF = Math.PI / 2;
 const R = (make: Item['make'], far = false): Item => ({ on: 'rechts', make, far }), C = (make: Item['make']): Item => ({ on: 'brust', make }), K = (make: Item['make']): Item => ({ on: 'kopf', make });
+/** Ein roter Eimer, der am Henkel im Ursprung hängt */
+export const eimer = (g: Geo, o: Opt = {}): void => {
+  g.add(loft([[-0.27, 0], [-0.268, 0.072], [-0.08, 0.1], [-0.078, 0.108], [-0.068, 0.108], [-0.067, 0.094], [-0.1, 0.09], [-0.1, 0]], 12), 0, 0, 0, 1, 1, 1, 0xc8352b, o);
+  g.torus(0.1, 0.006, 0, -0.08, 0, IRON, { ...o, ry: HALF, sy: 0.85 });
+};
 /** Blechtrichter nach vorn */
 const bell = (g: Geo, x: number, y: number, z: number, r: number, l: number, c = GOLD, rx = HALF) => g.add(loft([[0, r * 0.16], [l * 0.55, r * 0.3], [l * 0.85, r * 0.62], [l, r], [l * 0.99, r * 0.86], [l * 0.7, r * 0.2]], 12), x, y, z, 1, 1, 1, c, { rx });
 const book = (g: Geo, y: number, z: number, cover: number, w = 0.17, h = 0.23) => {
@@ -191,10 +196,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     g.beam([0, -0.08, 0], [0, 0.38, 0.03], 0.0075, WOOD);
     for (const [i, c] of [0xc8352b, PAPER, 0x2f7a55].entries()) g.box(0.17, 0.045, 0.006, -0.09, 0.335 - i * 0.045, 0.03, c, { ry: 0.12 });
   }),
-  eimer: R((g) => {
-    g.add(loft([[-0.27, 0], [-0.268, 0.072], [-0.08, 0.1], [-0.078, 0.108], [-0.068, 0.108], [-0.067, 0.094], [-0.1, 0.09], [-0.1, 0]], 12), 0, 0, 0, 1, 1, 1, 0xc8352b);
-    g.torus(0.1, 0.006, 0, -0.08, 0, IRON, { ry: HALF, sy: 0.85 });
-  }),
+  eimer: R((g) => eimer(g)),
   gießkanne: R((g) => {
     g.cyl(0.085, 0.095, 0.17, 0, -0.24, 0.0, 0x4a8a72, {}, 12);
     g.beam([0, -0.18, 0.08], [0, -0.04, 0.24], 0.0135, 0x4a8a72);

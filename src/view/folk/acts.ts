@@ -33,7 +33,7 @@ export type Ctx = {
 const running = (v: number, rush: boolean): number => (rush ? smooth(0.3, 1.2, v) : smooth(2.75, 3.35, v));
 /** Anteil des Schritts, den ein Fuß am Boden ist. Mit etwas Schwerem im Arm (`schwer`) ist immer einer unten. */
 const duty = (v: number, rush: boolean, schwer = false): number => lerp(lerp(0.62, 0.54, smooth(0.5, 2, v)), schwer ? 0.52 : 0.36, running(v, rush));
-export const trägtSchwer = (hold: string): boolean => hold === 'krug';
+export const trägtSchwer = (hold: string): boolean => hold === 'krug' || hold === 'tritt';
 /** Weg eines Fußes am Boden je Schritt */
 const reach = (v: number, g: Gait, rush: boolean): number => lerp(clamp(0.2 + v * 0.17, 0.16, 0.47), rush ? 0.36 : 0.5, running(v, rush)) * GAITS[g][0];
 /** Länge eines Doppelschritts. Daraus zählt die Ansicht ihre Schritte, deshalb rutscht kein Fuß. */
@@ -258,7 +258,7 @@ function holding(o: Out, c: Ctx, act: string): void {
       hand(o, true, 0.15, c.hold === 'stern' ? 0.74 : 0.64 + (c.hold === 'fähnchen' ? wave(t, 6) * 0.05 : 0), 0.25, 1, 0.12);
       if (c.hold === 'kerze' && still) hand(o, false, 0.05, 0.67, 0.27, 0.9, 0.2);
       return;
-    case 'krug':
+    case 'krug': case 'tritt':
       // Links und rechts am Bauch des Krugs
       hand(o, false, 0.29, 0.6, 0.4, 1, 0.35);
       hand(o, true, 0.29, 0.6, 0.4, 1, 0.35);
@@ -1024,7 +1024,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
 const BUSY: ReadonlySet<string> = new Set(['schlauch', 'sägt', 'sägtmit', 'kurbelt', 'stampft', 'schief', 'springt', 'schüttelt', 'greift', 'drückt', 'eingeschneit', 'stellt', 'holtluft', 'pustet', 'halm', 'hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'sitzjubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
-const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl', 'krug']);
+const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl', 'krug', 'tritt']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */
 function spare(act: string, hold: string, carry: boolean, leash: boolean): 'l' | 'r' | null {

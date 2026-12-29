@@ -6,7 +6,8 @@ import { GESELLE, LEHRLING } from '../regions/streichholzwald/saegewerk/fertigun
 import { floorAt } from '../world/layout.ts';
 import { hölzer } from '../world/wald.ts';
 import { gebunden } from './holztausch.ts';
-import { großbrand, hand, hin, laterne, type Großbrand, type Szene } from './loeschen/grossbrand.ts';
+import { großbrand, hand, hin, laterne, tor, vonFern, type Großbrand, type Szene } from './loeschen/grossbrand.ts';
+import { eimerkette, type Eimerbild, type Eimerkette } from './loeschen/eimerkette.ts';
 import { eistee, type Eistee, type Teebild } from './loeschen/eistee.ts';
 import { abgestellt, schneeladung, type Schneebild, type Schneeladung } from './loeschen/schneeladung.ts';
 import type { Lichterketten } from './loeschen/lichterketten.ts';
@@ -42,8 +43,8 @@ type Einsatz = Lauf & {
   /** Durch dieses Tor kommt und geht er, null: Er war schon im Wald. */ tor: XZ | null;
 };
 /** Womit gelöscht wird, reihum: Beim nächsten Feuer kommt sicher etwas anderes. */
-const MITTEL: readonly (() => Löschmittel)[] = [schlauch, eistee, schneeladung];
-type Löschmittel = Schlauch | Eistee | Schneeladung;
+const MITTEL: readonly (() => Löschmittel)[] = [schlauch, eistee, schneeladung, eimerkette];
+type Löschmittel = Schlauch | Eistee | Schneeladung | Eimerkette;
 /** `fragt`: wer noch gefragt wird, `gerufen`: seit wann das Mittel unterwegs ist, `versucht`: so viele Mittel kamen schon nicht zustande */
 type Trupp = { readonly chef: Person; leute: Person[]; fragt: Person[]; readonly mittel: Löschmittel; gerufen: number; readonly versucht: number };
 type Stand = {
@@ -110,7 +111,7 @@ function heim(w: World, e: Person, f: Einsatz, dt: number): boolean {
     const erst = f.über ? [...wegZu(e.x, e.z, f.über[0]!, 1.3), ...f.über] : [], [vx, vz] = erst.at(-1) ?? [e.x, e.z];
     if (f.tor) wechselt(w, f, 'heim', [...erst, ...wegZu(vx, vz, f.tor, 2)]);
     else wechselt(w, f, 'heim', [...erst, ...(Math.hypot(vx - zx, vz - zz) > 0.05 ? wegZu(vx, vz, [zx, zz], 1.3) : []), [zx, zz]]);
-    if (f.tor && !f.über) e.hold = '';
+    if (f.tor && !f.über && e.hold !== 'eimer' && e.hold !== 'tritt') e.hold = '';
     e.note = f.geschafft ? 'zählt unterwegs die Mützen' : stand(w).groß.läuft() ? 'packt schnell ein. Da brennt ja noch mehr!' : 'geht zurück. Falscher Alarm';
     e.mood = 'froh';
   }
@@ -128,7 +129,7 @@ const nachts = (w: World): boolean => w.hour > 22 || w.hour < 6;
 const kurz = (w: World, f: Einsatz): boolean => f.geschafft > 0 || nachts(w);
 const bühne = (w: World, f: Einsatz, q: Trupp): Bühne => ({ ziel: f.ziel, kurz: kurz(w, f), chef: q.chef, leute: q.leute });
 /** Bringt jemand ein eigenes Mittel mit, hält er keinen Schlauch. */
-const EIGENES: readonly string[] = [...FÜR_DIE_PUMPE, ...MITTEL.flatMap((m) => m().wer ?? [])];
+const EIGENES = (): readonly string[] => [...FÜR_DIE_PUMPE, ...MITTEL.flatMap((m) => m().wer ?? [])];
 /** Wer drinnen am Tresen steht, kommt heraus, wenn man gerade ihn braucht. */
 const drinnen = (e: Person): boolean => !e.visible && !!e.within && !!e.home && zuFuß({ ...e, within: '', inside: true });
 /** Wer auf einem niedrigen Podest wartet, steigt herunter. Mitten in der Arbeit dort bleibt er. */
@@ -139,11 +140,18 @@ const kommt = (e: Person): boolean => zuFuß(e) || drinnen(e) || amPodest(e);
 const tür = (e: Person): XZ => (e.inside || e.within ? e.home!.door : [e.x, e.z]);
 /** Stellt einen Trupp zusammen, mit dem Mittel, das dran ist. Ist es gerade nicht zu haben, kommt das nächste. Gefragt werden die Nächsten zuerst; wer mitfährt oder in einer Geschichte steckt, bleibt dort. */
 function ruft(w: World, e: Person, f: Einsatz, versucht = 0): Trupp {
-  const s = stand(w), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && (s.wer.get(o)?.phase ?? 'heim') === 'heim' && imWald(o) && !gebunden(w, o);
+  const s = stand(w), eigenes = EIGENES(), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && (s.wer.get(o)?.phase ?? 'heim') === 'heim' && imWald(o) && !gebunden(w, o);
   for (let n = versucht; ; n++) {
     // Der Schlauch geht überall: Er kommt, wenn alles andere nicht geht.
     const letztes = n >= MITTEL.length - 1, mittel = letztes ? schlauch() : MITTEL[s.dran++ % MITTEL.length]!(), { wer } = mittel;
-    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && !EIGENES.includes(o.name) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => weit(a) - weit(b));
+    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && !eigenes.includes(o.name) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => weit(a) - weit(b));
+    // So viele holt er nachts nicht aus dem Bett.
+    if (!letztes && mittel.weit && nachts(w)) continue;
+    if (mittel.weit) {
+      // Erst wer schon im Wald ist, dann so viele von draußen, dass auch noch jemand ausfallen darf.
+      const groß = fragt.filter((o) => o.kind === 'mensch' && !o.pet && !o.carry);
+      fragt.splice(0, Infinity, ...groß, ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim').slice(0, 14));
+    }
     if (!letztes && (!fragt.length || mittel.geht?.(w, f.ziel, tür(fragt[0]!)) === false)) continue;
     const q: Trupp = { chef: e, leute: [], fragt, mittel, gerufen: w.time, versucht: n };
     s.trupps.push(q);
@@ -166,6 +174,15 @@ function sammelt(w: World, q: Trupp, i: number): void {
   if (q.leute.length >= (nachts(w) ? q.mittel.mindestens : q.mittel.helfer)) return void (q.fragt = []);
   const o = q.fragt.shift();
   if (!o || gebunden(w, o) || !(q.mittel.wer ? kommt(o) : zuFuß(o)) || (s.wer.get(o)?.phase ?? 'heim') !== 'heim') return;
+  if (!imWald(o)) {
+    // Eben war er noch daheim, gleich kommt er durchs Tor.
+    const f = beginnt(w, o, 'kommt');
+    f.tor = tor(h, q.leute.length);
+    f.trupp = q;
+    o.hold = '';
+    o.visible = false;
+    return void q.leute.push(o);
+  }
   const [x, z] = tür(o), [gx, gz] = wegZu(x, z, [h.x, h.z], 5).at(-1) ?? [x, z];
   // Wer hinter einem Zaun oder auf einem Podest steht, kommt nicht heraus.
   if (Math.hypot(gx - h.x, gz - h.z) > 9 && Math.hypot(gx - x, gz - z) < 12) return;
@@ -225,7 +242,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
   if (q) q.leute = q.leute.filter((o) => s.wer.get(o)?.trupp === q);
   if (q?.fragt.length && l.stufe === 3) sammelt(w, q, f.ziel);
   // Kommt kein Mittel, müssen Schneebälle reichen.
-  const m = q && (q.leute.length >= q.mittel.mindestens || q.fragt.length) && (q.mittel.bereit() || w.time - q.gerufen < GEDULD) ? q.mittel : null, bereit = !!m?.bereit();
+  const m = q && (q.leute.length >= q.mittel.mindestens || q.fragt.length) && (q.mittel.bereit() || w.time - q.gerufen < (q.mittel.geduld ?? GEDULD)) ? q.mittel : null, bereit = !!m?.bereit();
   switch (f.phase) {
     case 'eimer':
       if (laufen(e, f, dt, LAUF)) e.hold = 'eimer', wechselt(w, f, 'läuft', [HAKEN.via![1]!, HAKEN.via![0]!, ...wegZu(...HAKEN.via![0]!, [h.x, h.z], 2.6)]);
@@ -350,6 +367,8 @@ export const eistees = (w: World): Teebild[] => [...draußen(w, 'eistee')].map((
 export const schneeladungen = (w: World): Schneebild[] => [...draußen(w, 'schnee')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
 /** Haspels Schlitten, solange er am Kran steht. null: Er ist unterwegs. */
 export const schlittenAmKran = (w: World): Schneebild | null => abgestellt(w);
+/** Was von den Eimerketten zu sehen ist */
+export const eimerketten = (w: World): Eimerbild[] => [...draußen(w, 'eimer')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
 /** Einmal je Schritt: was fliegt, was von selbst geschieht, und welcher Trupp fertig ist oder seinen Chef verloren hat */
 function läuft(w: World, dt: number): void {
   const s = stand(w);
@@ -403,7 +422,7 @@ function gemeinsam(w: World, e: Person, f: Einsatz, dt: number): boolean {
       return true;
     case 'kommt':
       // Eben war er noch daheim, jetzt kommt er durchs Tor.
-      if (!e.visible && t > 0.6) [e.x, e.z] = f.tor!, Object.assign(e, { visible: true, inside: false, alpha: 0, fade: 2, speed: 0 }), wechselt(w, f, 'kolonne');
+      if (!e.visible && t > 0.6) [e.x, e.z] = f.tor!, Object.assign(e, { visible: true, inside: false, alpha: 0, fade: 2, speed: 0 }), wechselt(w, f, f.trupp ? 'hilft' : 'kolonne');
       return true;
     default:
       return groß.tut(w, e, dt) || heim(w, e, f, dt);

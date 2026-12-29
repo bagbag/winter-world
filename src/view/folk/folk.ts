@@ -13,7 +13,7 @@ import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness,
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
-import { B, BONES, J, JOINTS, NECK, STRIDE, newGrip, solve, type Build } from './skeleton.ts';
+import { B, BONES, J, JOINTS, NECK, STRIDE, führt, newGrip, solve, type Build, type Joint } from './skeleton.ts';
 import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
 /** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
@@ -39,6 +39,12 @@ const getragen = new WeakMap<Folk, { readonly wie: Getragen; übrig: number }>()
 const HÄLT = 6;
 export const trage = (f: Folk, wie: Getragen): void => void getragen.set(f, { wie, übrig: HÄLT });
 export const setzAb = (f: Folk): void => void getragen.delete(f);
+/** Wonach jemand in der Welt mit beiden Händen greift, und wie er sich dazu dreht und beugt. `wie`: wie sehr das statt der Haltung gilt, 0…1 */
+export type Griff = { readonly dreh: number; readonly neigt: number; readonly nickt: number; readonly schaut: number; readonly l: Ort; readonly r: Ort; readonly wie: number };
+type Ort = { readonly x: number; readonly y: number; readonly z: number };
+const griffe = new WeakMap<Folk, { readonly wie: Griff; übrig: number }>();
+/** Gilt wie `trage` nur, solange man es mit jedem Bild neu einträgt. */
+export const greife = (f: Folk, wie: Griff): void => void griffe.set(f, { wie, übrig: HÄLT });
 /** Ein Kranz bunter Lämpchen, der Gesichter darüber von unten wärmt: Mitte und Stärke 0…1. Sein Halbmesser steht im Bild fest. */
 export const kranz = { value: new THREE.Vector4() };
 const KRANZ_R = 2.44;
@@ -390,6 +396,30 @@ export class FolkView {
     out.makeTranslation(m(0), m(1), m(2)).premultiply(BASE.compose(P.set(f.x, f.y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.setScalar(f.size * f.alpha)));
     return true;
   }
+  /** Eine Faust einer Figur im letzten Bild, in der Welt. false: Sie ist nicht zu sehen. */
+  faust(f: Folk, links: boolean, out: THREE.Vector3): boolean {
+    const t = this.tracks.get(f);
+    if (!t?.posed || t.seen !== this.frame) return false;
+    out.fromArray(links ? t.grip.l : t.grip.r).applyMatrix4(BASE.compose(P.set(f.x, f.y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.setScalar(f.size * f.alpha)));
+    return true;
+  }
+  /** Legt über die Haltung, wonach er gerade greift. `da`: wo er steht */
+  private greift(wer: Folk, t: Track, da: THREE.Matrix4): void {
+    const g = griffe.get(wer);
+    if (!g) return;
+    if (g.übrig-- <= 0) return void griffe.delete(wer);
+    const j = t.now, { wie: k } = g.wie, zu = (a: Joint, v: number): void => void (j[J[a]] = lerp(j[J[a]]!, v, k)), welt = W.copy(da).invert();
+    zu('hipYaw', g.wie.dreh * 0.35);
+    zu('twist', g.wie.dreh * 0.65);
+    zu('turn', g.wie.schaut);
+    zu('nod', g.wie.nickt);
+    zu('bend', g.wie.neigt);
+    zu('lean', 0);
+    zu('hipZ', Math.max(0, g.wie.neigt) * 0.12);
+    zu('elbowL', 0.25);
+    zu('elbowR', 0.25);
+    for (const r of [false, true]) { const { x, y, z } = V.copy(r ? g.wie.r : g.wie.l).applyMatrix4(welt); führt(j, t.build, r, x, y, z, k); }
+  }
   /** Kopf einer Figur im letzten Bild, gebaut in Ruhelage wie alles, was am Kopf hängt. false: Sie ist nicht zu sehen. */
   kopf(f: Folk, out: THREE.Matrix4): boolean {
     const t = this.tracks.get(f);
@@ -455,6 +485,7 @@ export class FolkView {
         greetOver(this.tmp, c, act, smooth(0, 0.3, t.greet) * smooth(0, 0.4, f.gruss), t.greet, Math.atan2(Math.sin(turn), Math.cos(turn)), !!f.pet || !!f.licht, !!f.hüpft);
       }
       this.settle(t, this.tmp, key, dt, act === 'stolper' || act === 'hinfall' ? 0.12 : 0.38);
+      this.greift(wer, t, M);
       const lid = t.level === 0 ? blink(time, t.seed) : 1, eyes = t.now[J.eyes]!;
       t.now[J.eyes] = eyes * lid;
       solve(t.now, t.build, this.data, t.inst * STRIDE, t.grip);

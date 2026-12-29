@@ -114,6 +114,20 @@ function bone(o: M, a: M, b: M, u: number, v: number, w: number): void {
 export type Grip = { l: Float32Array; r: Float32Array; chest: Float32Array; head: Float32Array; yaw: number };
 export const newGrip = (): Grip => ({ l: new Float32Array(3), r: new Float32Array(3), chest: new Float32Array(12), head: new Float32Array(12), yaw: 0 });
 
+/** Führt eine Hand genau an einen Ort im Rahmen der Figur. Erst aufrufen, wenn Hüfte und Brust stehen; `w` ist das Gewicht. Reicht der Arm nicht, zeigt er dorthin. */
+export function führt(j: Float32Array, build: Build, right: boolean, x: number, y: number, z: number, w: number): void {
+  const g = (k: number): number => j[k]!, a = right ? J.handRX : J.handLX, side = right ? -1 : 1;
+  ph[0] = g(J.hipX); ph[1] = HIP + g(J.lift); ph[2] = g(J.hipZ);
+  turn(Rh, g(J.lean), g(J.hipYaw), g(J.hipRoll));
+  turn(L, g(J.bend), g(J.twist), g(J.chestRoll));
+  mul(Rc, Rh, L);
+  move(pc, Rh, 0, WAIST - HIP, 0, ph);
+  const u = x - pc[0]!, v = y - pc[1]!, n = z - pc[2]!, r = (k: number): number => Rc[k]! * u + Rc[k + 3]! * v + Rc[k + 6]! * n;
+  j[a] = lerp(g(a), r(0) - side * (build.girth - 1) * 0.12, w);
+  j[a + 1] = lerp(g(a + 1), r(1) + WAIST, w);
+  j[a + 2] = lerp(g(a + 2), r(2), w);
+}
+
 const knee = new Float64Array(4);
 
 /** Gelenkwerte → Knochenlagen ab `at` in `out`. */

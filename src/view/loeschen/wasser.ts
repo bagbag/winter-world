@@ -58,7 +58,7 @@ const PFÜTZ_F = /* glsl */ `${GLSL_COMMON} varying vec2 vQ; varying vec3 vO; ${
  */
 export class Wasser {
   readonly group = new THREE.Group();
-  private readonly strahlen = new Map<object, { stücke: Stück[]; zuletzt: number; ort: THREE.Vector3; ziel: THREE.Vector3; /** Wo die Düse jetzt ist, null: Er ist abgerissen. */ düse: THREE.Vector3 | null; nr: number; seit: number }>();
+  private readonly strahlen = new Map<object, { stücke: Stück[]; zuletzt: number; ort: THREE.Vector3; ziel: THREE.Vector3; /** Wo die Düse jetzt ist, null: Er ist abgerissen. */ düse: THREE.Vector3 | null; nr: number; seit: number; schwall: boolean }>();
   private tropfen: Tropfen[] = [];
   /** Je Holz, wie nass es ist, und seine Pfütze */
   private readonly nässe = new Map<number, Nass>();
@@ -97,16 +97,17 @@ export class Wasser {
   nass(i: number): number {
     return Math.min(1, this.nässe.get(i)?.wie ?? 0);
   }
-  /** Ein Strahl fließt gerade aus `düse` nach `ziel`. Jeden Schritt neu rufen; ohne Ruf reißt er ab. `holz`: Dieses trifft er, sonst -1. Die Rückgabe ist die Richtung, in die die Düse zeigen muss. */
-  strahl(wer: object, t: number, düse: THREE.Vector3, ziel: THREE.Vector3, holz: number, richtung: THREE.Vector3): THREE.Vector3 {
+  /** Ein Strahl fließt gerade aus `düse` nach `ziel`. Jeden Schritt neu rufen; ohne Ruf reißt er ab. `holz`: Dieses trifft er, sonst -1. `schwall`: Es kommt alles auf einmal, wie aus einem Eimer, und trifft sofort. Die Rückgabe ist die Richtung, in die die Düse zeigen muss. */
+  strahl(wer: object, t: number, düse: THREE.Vector3, ziel: THREE.Vector3, holz: number, richtung: THREE.Vector3, schwall = false): THREE.Vector3 {
     let s = this.strahlen.get(wer);
-    if (!s || t - s.zuletzt > 0.2) this.strahlen.set(wer, (s = { stücke: s?.stücke ?? [], zuletzt: t, ort: düse.clone(), ziel: ziel.clone(), düse: null, nr: (s?.nr ?? 0) + 40, seit: t }));
+    if (!s || t - s.zuletzt > 0.2) this.strahlen.set(wer, (s = { stücke: s?.stücke ?? [], zuletzt: t, ort: düse.clone(), ziel: ziel.clone(), düse: null, nr: (s?.nr ?? 0) + 40, seit: t, schwall }));
     for (let um = s.zuletzt + TAKT; um <= t; um += TAKT) {
       const k = (um - s.zuletzt) / Math.max(1e-6, t - s.zuletzt), a = this.p.lerpVectors(s.ort, düse, k), flug = wurf(a, this.q.lerpVectors(s.ziel, ziel, k), this.v), wackelt = 0.05;
       // Beim Aufdrehen kommt es erst müde und dann mit Druck. Der Tee im Halm steht schon oben an und trifft gleich.
-      const druck = this.was === 'tee' ? 1 : 0.75 + 0.25 * clamp((um - s.seit) / 0.3), nr = s.nr++;
+      const druck = this.was === 'tee' || schwall ? 1 : 0.75 + 0.25 * clamp((um - s.seit) / 0.3), nr = s.nr++;
       s.stücke.push({ x: a.x, y: a.y, z: a.z, vx: this.v.x * druck + Math.sin(nr * 0.31) * wackelt, vy: this.v.y * druck, vz: this.v.z * druck + Math.cos(nr * 0.27) * wackelt, um, an: um + flug, trifft: druck > 0.97 ? holz : -1, zx: this.q.x, zy: this.q.y, zz: this.q.z, nr });
-      if (nr % 2 === 0) this.los(a.x, a.y, a.z, this.v.x + zufall(nr, 0) * 1.5, this.v.y + zufall(nr, 1) * 1.6, this.v.z + zufall(nr, 2) * 1.5, holz < 0 ? 2 : flug * 0.98, 0.011 + 0.022 * zufall(nr, 3) ** 2);
+      if (schwall) for (let k = 0; k < 5; k++) { const q = nr * 5 + k; this.los(a.x, a.y, a.z, this.v.x * (1 + 0.1 * zufall(q, 0)) + zufall(q, 3) * 0.7, this.v.y * (1 + 0.1 * zufall(q, 1)), this.v.z * (1 + 0.1 * zufall(q, 2)) + zufall(q, 4) * 0.7, holz < 0 ? 2 : flug * 0.98, 0.02 + 0.05 * zufall(q, 5) ** 2); }
+      else if (nr % 2 === 0) this.los(a.x, a.y, a.z, this.v.x + zufall(nr, 0) * 1.5, this.v.y + zufall(nr, 1) * 1.6, this.v.z + zufall(nr, 2) * 1.5, holz < 0 ? 2 : flug * 0.98, 0.011 + 0.022 * zufall(nr, 3) ** 2);
     }
     if (t - s.zuletzt >= TAKT) s.zuletzt = t - ((t - s.zuletzt) % TAKT), s.ort.copy(düse), s.ziel.copy(ziel);
     s.düse = düse.clone();
@@ -157,7 +158,7 @@ export class Wasser {
           if (t < e.an) return true;
           const hier = ort(e, e.an, p);
           this.fehl = Math.max(this.fehl, hier.distanceTo(kopf(e.trifft)));
-          this.platscht(hier.x, hier.y, hier.z, e.vx, e.vz, e.trifft, sky);
+          this.platscht(hier.x, hier.y, hier.z, e.vx, e.vz, e.trifft, sky, s.schwall ? 2 : 1);
           return false;
         }
         ort(e, t, p);
@@ -173,8 +174,8 @@ export class Wasser {
       s.düse = null;
       l.forEach((e, i) => {
         ort(e, t, p);
-        const d = t - e.um, u = clamp(d / (e.an - e.um)), dick = Math.max(lerp(0.1, 0.3, u * u), p.distanceTo(auge) * 0.0026) + 0.02 * Math.sin(e.nr * 0.5);
-        v.set(e.vx, e.vy - FALL * d, e.vz).cross(q.copy(auge).sub(p)).normalize().multiplyScalar(dick);
+        const d = t - e.um, u = clamp(d / (e.an - e.um)), dick = Math.max(lerp(0.1, 0.3, u * u), p.distanceTo(auge) * 0.0026) + 0.02 * Math.sin(e.nr * 0.5), bauch = s.schwall ? 0.3 + 1.5 * Math.sin((Math.PI * (i + 0.5)) / l.length) : 1;
+        v.set(e.vx, e.vy - FALL * d, e.vz).cross(q.copy(auge).sub(p)).normalize().multiplyScalar(dick * bauch);
         // Die Spitze läuft beim Aufdrehen schmal zu, das Ende beim Abdrehen auch.
         const deckt = Math.min(1, (i + 1) / 4, (l.length - i) / (l.at(-1)!.um === t ? 1 : 4));
         for (const k of [-1, 1]) o.setXYZ(n, p.x + v.x * k, p.y + v.y * k, p.z + v.z * k), a.setXYZW(n++, u, k, e.nr, deckt);

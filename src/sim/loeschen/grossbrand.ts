@@ -65,6 +65,18 @@ const imRing = (x: number, z: number): boolean => {
 const INNEN = imRing(...TORE.nord[1]);
 /** Nördlich vom Gleis? Hinüber kommt im Wald niemand. */
 const imNorden = (x: number, z: number): boolean => imRing(x, z) === INNEN;
+/** Wer aus den Orten ringsum kommen kann, die Nächsten zuerst. Von überall nur ein paar, und niemand, den man gerade ansieht. */
+export const vonFern = (w: World, frei: (e: Person) => boolean): Person[] => {
+  const [gx, gz] = TORE.nord[0];
+  return w.people.list.filter((e) => e.kind !== 'kind' && !e.pet && zelle(e.x, e.z) < 0 && e.id % 3 && (e.inside || Math.hypot(e.x - w.viewer.x, e.z - w.viewer.z) > 60) && frei(e)).sort((a, b) => Math.hypot(a.x - gx, a.z - gz) - Math.hypot(b.x - gx, b.z - gz));
+};
+/** Platz Nummer `n` nebeneinander in einem Tor */
+const imTor = ([x, z]: XZ, nord: boolean, n: number): XZ => [x + (nord ? 0 : n * 1.1), z + (nord ? n * 1.1 : 0)];
+/** Durch welches Tor man zu diesem Holz kommt, als Nummer `n` */
+export const tor = ({ x, z }: { readonly x: number; readonly z: number }, n: number): XZ => {
+  const nord = imNorden(x, z), weit = (t: XZ): number => Math.hypot(t[0] - x, t[1] - z);
+  return imTor([...(nord ? TORE.nord : TORE.süd)].sort((a, b) => weit(a) - weit(b))[0]!, nord, (n % 3) - 1);
+};
 /** Wo er die Laterne hält */
 export const laterne = (e: Person): Spot => ({ x: e.x + Math.sin(e.goal) * 0.24 - Math.cos(e.goal) * 0.17, y: floorAt(e.x, e.z) + 0.55, z: e.z + Math.cos(e.goal) * 0.24 + Math.sin(e.goal) * 0.17 });
 export const hand = (e: Person): Spot => ({ x: e.x, y: floorAt(e.x, e.z) + 1, z: e.z });
@@ -159,12 +171,12 @@ export function großbrand(): Großbrand {
       wege.push(() => void k.läufe.set(e, { pts: wegZu(e.x, e.z, [h.x + Math.sin(a) * r, h.z + Math.cos(a) * r], 0.8), i: 0 }));
     });
   }
-  /** Holt drei, die Zeit haben: zuerst aus dem Wald, dann aus den Orten ringsum. Von überall nur ein paar, und niemanden, den man gerade ansieht. */
+  /** Holt drei, die Zeit haben: zuerst aus dem Wald, dann aus den Orten ringsum. */
   function holtLeute(w: World, l: Leute, nord: boolean, zahl: number): Person[] {
-    const [gx, gz] = TORE.nord[0], da = w.people.list.filter((e) => e.name !== NAME && e.kind !== 'kind' && !e.pet && !bleibt.has(e) && l.frei(e));
-    const hier = da.filter((e) => zelle(e.x, e.z) >= 0 && imNorden(e.x, e.z) === nord), fern = da.filter((e) => zelle(e.x, e.z) < 0 && e.id % 3 && (e.inside || Math.hypot(e.x - w.viewer.x, e.z - w.viewer.z) > 60)).sort((a, b) => Math.hypot(a.x - gx, a.z - gz) - Math.hypot(b.x - gx, b.z - gz));
-    const wer = [...hier.slice(0, zahl), ...fern].slice(0, zahl), tore = nord ? TORE.nord : TORE.süd, tor = tore[zähler++ % tore.length]!;
-    wer.forEach((e, n) => (bleibt.add(e), l.ruft(e, hier.includes(e) ? null : [tor[0] + (nord ? 0 : (n - 1) * 1.1), tor[1] + (nord ? (n - 1) * 1.1 : 0)])));
+    const da = w.people.list.filter((e) => e.name !== NAME && e.kind !== 'kind' && !e.pet && !bleibt.has(e) && l.frei(e));
+    const hier = da.filter((e) => zelle(e.x, e.z) >= 0 && imNorden(e.x, e.z) === nord), fern = vonFern(w, (e) => da.includes(e));
+    const wer = [...hier.slice(0, zahl), ...fern].slice(0, zahl), tore = nord ? TORE.nord : TORE.süd, ein = tore[zähler++ % tore.length]!;
+    wer.forEach((e, n) => (bleibt.add(e), l.ruft(e, hier.includes(e) ? null : imTor(ein, nord, n - 1))));
     return wer;
   }
   function schluss(w: World): void {

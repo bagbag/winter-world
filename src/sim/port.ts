@@ -54,7 +54,7 @@ const HAUS = {
 /** Was ein Streichholz auf einen Tipp tut */
 const HOLZ = {
   raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, freche Flamme.', mütze: 'Hopp! Mit Mütze brennt hier nichts.', fort: 'Hui! Weg ist die Mütze. Jetzt kann es wieder brennen.',
-  frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
+  frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', unterwegs: 'Hier sitzt sie nicht. Wo steckt sie bloß?', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
   funke: 'Pst! Sie ist müde. Löschke holt sie mit der Laterne.', stummel: 'Abgebrannt! Hier kommt bald ein neues hin.',
 } as const;
 const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };
@@ -652,6 +652,7 @@ export class SimPort implements WorldPort {
   }
   private zündelt(i: number): Answer {
     const oben = spitze(this.w, i), was = tippt(this.w, i);
+    if (was === 'unterwegs') return this.hilft(oben) ?? { ok: true, when: 'sofort', text: HOLZ[was] };
     if (was === 'raucht' || was === 'glüht' || was === 'brennt' || was === 'mütze' || was === 'fort') this.fx.touch(`holz-${was}`, oben);
     else this.throwAt(herz(this.w, i), null, i);
     return { ok: true, when: 'sofort', text: HOLZ[was] };

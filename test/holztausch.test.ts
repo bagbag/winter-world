@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { brände, ersatz, lage, tippt } from '../src/sim/streichholz.ts';
-import { hilftHeben, tauscher, trupps } from '../src/sim/holztausch.ts';
-import { platzFür } from '../src/sim/holzplatz.ts';
-import { einsatz } from '../src/sim/loeschke.ts';
+import { gebunden, gespanne, hilftHeben, tauscher, trupps } from '../src/sim/holztausch.ts';
+import { platzFür, zurStrecke } from '../src/sim/holzplatz.ts';
+import { aufstellung } from '../src/sim/loeschen/eimerkette.ts';
+import { alsNächstes, eimerketten, einsatz } from '../src/sim/loeschke.ts';
 import { World } from '../src/sim/world.ts';
 import { hölzer } from '../src/world/wald.ts';
 
@@ -70,6 +71,26 @@ test('Holztausch: Brennt es unterwegs, stellen sie nur hin, was an der Klammer h
     if (brennt()) assert.equal(trupps(w)[0]!.t, t);
   }
   assert.ok(bis(w, 600, () => fertig(w) && !einsatz(w).size), trupps(w)[0]?.phase);
+});
+
+test('Holztausch: Brennt es neben dem Kran, kommt die Eimerkette. Wer ein Holz hält, ist nicht dabei, und die Reihe steht neben dem Gespann', () => {
+  const leer = welt(11, []), w = welt(11, [[nah[18]!, 0.2]]);
+  assert.ok(bis(w, 260, () => trupps(w)[0]?.phase === 'richtet'));
+  Object.assign(leer.viewer, w.viewer);
+  const eng = (l: ReturnType<typeof aufstellung>): boolean => !!l && l.some((p) => gespanne(w).some((g) => zurStrecke(p.x, p.z, ...g) <= 1.5));
+  // Hier stünde die Reihe sonst im Gespann.
+  const i = nah.find((k) => k !== nah[18] && eng(aufstellung(leer, k, 8)) && aufstellung(w, k, 8))!, hält = new Set(trupps(w)[0]!.leute.filter((p) => gebunden(w, p)));
+  assert.ok(hält.size && !eng(aufstellung(w, i, 8)));
+  alsNächstes(w, 'eimer');
+  for (let k = 0; k < 3; k++) tippt(w, i), bis(w, 0.2, () => false);
+  let kette = false;
+  assert.ok(bis(w, 120, () => {
+    for (const p of hält) if (gebunden(w, p)) assert.ok(!einsatz(w).has(p), p.name);
+    kette ||= !!eimerketten(w)[0]?.eimer.length;
+    return !lage(w, i).stufe;
+  }));
+  assert.ok(kette);
+  assert.ok(bis(w, 400, () => fertig(w) && !einsatz(w).size), trupps(w)[0]?.phase);
 });
 
 test('Holztausch: Wer mit antippt, dem gehen sie schneller zur Hand', () => {

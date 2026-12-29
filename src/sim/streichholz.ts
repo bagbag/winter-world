@@ -48,7 +48,7 @@ type Brand = {
   /** Ab wann die Flamme nur noch ein Funke ist, und wer das war */ aus: number; wer: Löscher | null;
   /** Kraft vor und nach dem letzten Wechsel und wann der war; `hoch`: wann sie wieder auflodert */ vor: number; kraft: number; ab: number; hoch: number;
   /** So oft lodert sie noch wieder auf. */ trotz: number;
-  /** Letzter Treffer; wann sie sich zuletzt duckt und wie */ getroffen: number; duckt: number; seite: number; /** Wann zuletzt ein Trupp zu ihr unterwegs war */ naht: number;
+  /** Letzter Treffer; wann sie sich zuletzt duckt und wie */ getroffen: number; duckt: number; seite: number; /** Wann zuletzt ein Trupp zu ihr unterwegs war */ naht: number; /** Wann sie zuletzt woanders war als auf ihrem Holz */ fort: number;
   /** Sekunden, die am Holz schon gezehrt haben, und ab wann es weitergeht. Unendlich: Dieses Holz brennt nicht ab. */ brannte: number; zehrt: number; /** So lange wird es nur rußig. */ readonly zäh: number;
   /** Wann der Funke losgehüpft ist und wohin */ geholt: number; laterne: Spot | null;
   /** Wann die Mütze oben ankommt und woher sie kam */ mütze: number; her: Spot | null;
@@ -58,7 +58,7 @@ type Brand = {
   /** Der Stummel ist abgesägt, ein neues steht noch nicht. */ leer: boolean;
 };
 const buch = perWorld('streichholz', () => ({ brand: new Map<number, Brand>(), alle: null as number | null }));
-const neu = (i: number): Brand => ({ zäh: zäh(i), stufe: 0, zeit: -Infinity, aus: Infinity, wer: null, vor: 1, kraft: 1, ab: -Infinity, hoch: Infinity, trotz: 0, getroffen: -Infinity, duckt: -Infinity, seite: 0, naht: -Infinity, brannte: 0, zehrt: 0, geholt: Infinity, laterne: null, mütze: Infinity, her: null, hüpft: -Infinity, stups: -Infinity, landet: null, schild: Infinity, schildRy: 0, leer: false });
+const neu = (i: number): Brand => ({ zäh: zäh(i), stufe: 0, zeit: -Infinity, aus: Infinity, wer: null, vor: 1, kraft: 1, ab: -Infinity, hoch: Infinity, trotz: 0, getroffen: -Infinity, duckt: -Infinity, seite: 0, naht: -Infinity, fort: -Infinity, brannte: 0, zehrt: 0, geholt: Infinity, laterne: null, mütze: Infinity, her: null, hüpft: -Infinity, stups: -Infinity, landet: null, schild: Infinity, schildRy: 0, leer: false });
 
 /** Was mit einem Holz gerade ist. Alle „seit“ sind Sekunden, unendlich heißt nie. */
 export type Lage = {
@@ -66,7 +66,7 @@ export type Lage = {
   /** seit die Mütze oben ist, negativ im Flug, sonst null */ readonly mütze: number | null; readonly hüpft: number; readonly her: Spot | null;
   /** seit sie heruntergestupst wurde, solange sie noch fliegt oder daliegt, sonst null; und wo sie landet */ readonly stups: number | null; readonly landet: Spot | null;
   /** 0.2 Flämmchen, 1 voll, darüber wütend groß */ readonly kraft: number;
-  /** Sie stellt sich müde und lodert gleich wieder auf. */ readonly stelltSich: boolean; readonly winzig: boolean;
+  /** Sie stellt sich müde und lodert gleich wieder auf. */ readonly stelltSich: boolean; readonly winzig: boolean; /** Sie ist gerade nicht auf ihrem Holz, sondern unterwegs. */ readonly unterwegs: boolean;
   readonly lodert: number; readonly getroffen: number; /** negativ: So bald duckt sie sich. */ readonly duckt: number; readonly seite: number;
   /** Der Funke sitzt müde auf dem Holz; `geholt`: Er hüpft gerade oder ist schon in der Laterne. */ readonly funke: boolean; readonly geholt: number; readonly laterne: Spot | null;
   /** seit Rauch oder Glut von selbst verpufft sind, oder der Funke davongeschwebt ist */ readonly verpufft: number;
@@ -75,7 +75,7 @@ export type Lage = {
   /** Was an seinem Platz zu sehen ist: das Holz, wie es ist; oder nichts mehr, der Stummel ist abgesägt und ein neues noch unterwegs */ readonly platz: 'holz' | 'leer';
   /** Seit das Schildchen daneben steckt, sonst unendlich, und in welcher Richtung vom Holz */ readonly schild: number; readonly schildRy: number;
 };
-const KALT: Lage = { stufe: 0, seit: 0, aus: Infinity, wer: null, mütze: null, hüpft: Infinity, her: null, stups: null, landet: null, kraft: 1, stelltSich: false, winzig: false, lodert: Infinity, getroffen: Infinity, duckt: Infinity, seite: 0, funke: false, geholt: Infinity, laterne: null, verpufft: Infinity, ruß: 0, rest: 1, platz: 'holz', schild: Infinity, schildRy: 0 };
+const KALT: Lage = { stufe: 0, seit: 0, aus: Infinity, wer: null, mütze: null, hüpft: Infinity, her: null, stups: null, landet: null, kraft: 1, stelltSich: false, winzig: false, unterwegs: false, lodert: Infinity, getroffen: Infinity, duckt: Infinity, seite: 0, funke: false, geholt: Infinity, laterne: null, verpufft: Infinity, ruß: 0, rest: 1, platz: 'holz', schild: Infinity, schildRy: 0 };
 const kraftBei = (b: Brand, t: number): number => {
   if (t >= b.hoch) return lerp(WINZIG, LODERT, smooth(0, 0.45, t - b.hoch));
   const s = t - b.ab, k = lerp(b.vor, b.kraft, smooth(0, 0.3, s));
@@ -91,7 +91,7 @@ function lies(w: World, b: Brand): Lage {
   const zehrte = b.brannte + (b.stufe === 3 ? Math.max(0, Math.min(t, ende) - b.zehrt) : 0), rest = Math.max(STUMMEL, Math.min(1, 1 - (zehrte - b.zäh) / ABBRAND));
   return {
     stufe, seit, aus, wer: b.aus <= ende ? b.wer : 'holz', mütze: m > -WURF && m < MÜTZE ? m : null, hüpft: t - b.hüpft, her: b.her, stups: t - b.stups < FLUG + LIEGT + VERSINKT ? t - b.stups : null, landet: b.landet,
-    kraft, stelltSich: b.hoch < Infinity && t < b.hoch, winzig: stufe === 3 && b.trotz < 0 && kraft < WINZIG + 0.12, lodert: t >= b.hoch ? t - b.hoch : Infinity, getroffen: t - b.getroffen, duckt: t - b.duckt, seite: b.seite,
+    kraft, stelltSich: b.hoch < Infinity && t < b.hoch, winzig: stufe === 3 && b.trotz < 0 && kraft < WINZIG + 0.12, unterwegs: stufe === 3 && t - b.fort < 0.3, lodert: t >= b.hoch ? t - b.hoch : Infinity, getroffen: t - b.getroffen, duckt: t - b.duckt, seite: b.seite,
     funke, geholt: holte ? t - b.geholt : Infinity, laterne: b.laterne, verpufft: kalt ? seit - frist : !holte && fort >= 0 && b.zehrt < Infinity ? fort : Infinity,
     ruß: Math.min(1, zehrte / b.zäh) * (rest < 1 ? 1 : 1 - smooth(...PUTZT, m)), rest, platz: b.leer ? 'leer' : 'holz', schild: t >= b.schild ? t - b.schild : Infinity, schildRy: b.schildRy,
   };
@@ -124,7 +124,7 @@ const verbraucht = (i: number, l: Lage): number => (l.rest < 1 ? zäh(i) + (1 - 
 /** Ein Trupp hat hier gerade zu tun. */
 const besetzt = (w: World, i: number): boolean => w.time - (buch(w).brand.get(i)?.naht ?? -Infinity) < 0.5;
 
-export type Tipp = 'mütze' | /** Die Mütze fliegt herunter. */ 'fort' | 'raucht' | 'glüht' | 'brennt' | 'stummel' | /** Hier fliegt ein Schneeball: frisch angezündet, sonst, sie stellt sich müde, sie ist wieder groß, ein letztes Flämmchen, nur noch ein Funke */ 'frisch' | 'ball' | 'müde' | 'groß' | 'winzig' | 'funke';
+export type Tipp = 'mütze' | /** Die Mütze fliegt herunter. */ 'fort' | 'raucht' | 'glüht' | 'brennt' | 'stummel' | /** Hier fliegt ein Schneeball: frisch angezündet, sonst, sie stellt sich müde, sie ist wieder groß, ein letztes Flämmchen, nur noch ein Funke, gerade nicht da */ 'frisch' | 'ball' | 'müde' | 'groß' | 'winzig' | 'funke' | 'unterwegs';
 /** Ein Tipp auf ein Holz */
 export function tippt(w: World, i: number): Tipp {
   const { brand } = buch(w), b = brand.get(i) ?? neu(i), l = lage(w, i), { stufe } = l;
@@ -136,7 +136,7 @@ export function tippt(w: World, i: number): Tipp {
     b.hüpft = w.time;
     return 'mütze';
   }
-  if (stufe === 3) return l.seit < SCHONT ? 'frisch' : l.stelltSich ? 'müde' : l.winzig ? 'winzig' : l.kraft > 1.05 ? 'groß' : 'ball';
+  if (stufe === 3) return l.unterwegs ? 'unterwegs' : l.seit < SCHONT ? 'frisch' : l.stelltSich ? 'müde' : l.winzig ? 'winzig' : l.kraft > 1.05 ? 'groß' : 'ball';
   if (l.funke || (l.aus < Infinity && l.rest === 1) || l.mütze !== null) return 'funke';
   // Ein angebranntes brennt erst wieder, wenn seine Mütze herunter ist und niemand daran arbeitet.
   if (l.rest < 1 && (stummel(l) || l.platz === 'leer' || besetzt(w, i) || (l.aus < Infinity && !(w.time - b.mütze >= MÜTZE)))) {
@@ -153,6 +153,13 @@ export function naht(w: World, i: number): void {
   const b = buch(w).brand.get(i);
   if (b) b.naht = w.time;
 }
+/** Sie sitzt gerade nicht auf ihrem Holz. Jeden Schritt neu rufen, sonst ist sie von selbst wieder dort. So lange trifft sie nichts, sie wächst nicht, und am Holz zehrt nichts. */
+export function verreist(w: World, i: number): void {
+  const b = buch(w).brand.get(i), l = lage(w, i);
+  if (!b || l.stufe !== 3) return;
+  b.brannte += Math.max(0, w.time - b.zehrt);
+  Object.assign(b, { fort: w.time, zehrt: w.time + KÜHLT, vor: l.kraft, kraft: l.kraft, ab: w.time, hoch: Infinity });
+}
 /** Bei `um` kommt etwas geflogen, und sie duckt sich weg. Beim nächsten Mal zur anderen Seite. */
 export function duckt(w: World, i: number, um: number): void {
   const b = buch(w).brand.get(i);
@@ -167,7 +174,7 @@ export function trifft(w: World, i: number, wer: 'kind' | 'leute', wucht = BALL)
   if (!b || !l.stufe) return;
   b.getroffen = w.time;
   if (l.stufe < 3) return aus(w, b, i, wer);
-  if (l.stelltSich || l.seit < SCHONT || l.lodert < SCHONT_WIEDER) return;
+  if (l.unterwegs || l.stelltSich || l.seit < SCHONT || l.lodert < SCHONT_WIEDER) return;
   b.brannte += Math.max(0, w.time - b.zehrt);
   b.zehrt = Math.max(b.zehrt, w.time + KÜHLT);
   const k = l.kraft - wucht;
