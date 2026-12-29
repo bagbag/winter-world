@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { einsatz, schläuche } from '../src/sim/loeschke.ts';
 import { bemützt, brände, ersatz, lage, stehtNeu, sägtAb, tippt } from '../src/sim/streichholz.ts';
 import { hölzer } from '../src/world/wald.ts';
-import { spiel, zünde } from './streichholz-welt.ts';
+import { dabei, spiel, zünde } from './streichholz-welt.ts';
 
 test('Erster Tipp raucht, zweiter glüht, dritter brennt, und ohne weiteren Tipp kühlt es ab', () => {
   const { w, run, nah: [a, b], tipp } = spiel(11);
@@ -23,11 +23,13 @@ test('Löschke versorgt eins nach dem anderen, und danach steht jeder wieder da,
     const s = spiel(stunde), { w, run, nah: n, l, tipp } = s, an = [n[0]!, n[30]!, n[90]!, n[3]!], fertig: number[] = [], vorher = new Map<number, readonly [number, number]>();
     const merkt = (): void => { for (const p of w.people.list) if (![...einsatz(w).keys()].includes(p)) vorher.set(p.id, [p.x, p.z]); };
     const war = new Map<number, readonly [number, number]>();
+    let zugleich = 0;
     merkt();
     for (const i of an) for (let k = 0; k < 3; k++) tipp(i), run(0.2);
     run(300, () => {
       for (const p of einsatz(w).keys()) if (!war.has(p.id)) war.set(p.id, vorher.get(p.id)!);
       merkt();
+      zugleich = Math.max(zugleich, dabei(w));
       for (const i of an) { const q = lage(w, i); if ((q.mütze !== null || q.schild < Infinity) && !fertig.includes(i)) fertig.push(i); }
       return fertig.length === an.length && !einsatz(w).size;
     });
@@ -37,7 +39,7 @@ test('Löschke versorgt eins nach dem anderen, und danach steht jeder wieder da,
     assert.equal(fertig.at(-1), an[2]);
     assert.equal(einsatz(w).size, 0);
     assert.ok(war.size >= 2, 'er ist nicht allein');
-    if (stunde > 20) assert.equal(war.size, 2, 'nachts weckt er nur einen');
+    if (stunde > 20) assert.equal(zugleich, 2, 'nachts löschen sie nur zu zweit');
     assert.equal(l.inside, stunde > 20);
     assert.equal(schläuche(w).length, 0, 'der Schlauch ist wieder im Turm');
     tipp(an[0]!);

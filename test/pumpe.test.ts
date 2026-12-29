@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { network } from '../src/regions/network.ts';
-import { alsNächstes, einsatz, löstPanne, pumpen, schläuche, wagenAnDerWache } from '../src/sim/loeschke.ts';
+import { alsNächstes, einsatz, löstPanne, pumpen, schläuche, szenen, wagenAnDerWache } from '../src/sim/loeschke.ts';
 import { hand } from '../src/sim/loeschen/pumpe.ts';
 import { alle, lage, tippt, zündeAlle } from '../src/sim/streichholz.ts';
 import { World } from '../src/sim/world.ts';
@@ -139,4 +139,11 @@ test('Gehen mitten in der Fontäne alle Hölzer an, geht es weiter wie sonst, un
   assert.equal(pumpen(w).length, 0);
   assert.equal(wagenAnDerWache(w)?.wagen.da, 1);
   assert.ok(w.people.list.every((e) => e.hold !== 'zugseil'));
+});
+
+test('Zwei Feuer, beide wollen die Pumpe: Es gibt nur einen Wagen, also löscht der zweite Trupp mit etwas anderem', () => {
+  const { w, run, nah: [a, , , , , , , , , b], zünde } = spiel(11), pumpt = new Set<number>();
+  for (const i of [a!, b!]) alsNächstes(w, 'pumpe'), zünde(i), run(3);
+  run(150, () => { for (const q of szenen(w)) if (q.mittel === 'pumpe') pumpt.add(q.holz); return !lage(w, a!).stufe && !lage(w, b!).stufe; });
+  assert.equal(pumpt.size, 1);
 });

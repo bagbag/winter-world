@@ -117,3 +117,12 @@ test('Wer im Laternenumzug geht, löscht nicht mit', () => {
   });
   assert.ok(da > 3);
 });
+
+test('Alle auf einmal: Tagsüber und abends kommt jedes Mittel dran, und keines nimmt den anderen den Platz weg', () => {
+  const s = spiel(8), { w, run } = s, je = new Map<string, Set<number>>();
+  zündeAlle(w);
+  run(380, () => { for (const q of szenen(w)) if (q.mittel && q.mittel !== 'löscher' && (q.tat === 'mittel' || q.tat === 'panne')) je.set(q.mittel, (je.get(q.mittel) ?? new Set()).add(q.holz)); return w.hour > 22; });
+  const zahl = Object.fromEntries([...je].map(([a, h]) => [a, h.size])), summe = Object.values(zahl).reduce((a, b) => a + b, 0);
+  assert.deepEqual(Object.keys(zahl).sort(), ['eimer', 'eistee', 'pumpe', 'schlauch', 'schnee']);
+  assert.ok(Object.values(zahl).every((n) => n > 1 && n <= summe * 0.55), JSON.stringify(zahl));
+});

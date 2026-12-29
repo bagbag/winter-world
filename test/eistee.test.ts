@@ -75,16 +75,20 @@ test('Zwei Feuer zugleich: Jedes bekommt ein anderes Mittel', () => {
   assert.ok(fertig(w, nah[30]!));
 });
 
-test('Schläft Kühl oder ist sie unterwegs, kommt der Schlauch', () => {
+test('Ist Kühl unterwegs, kommt etwas anderes. Nachts steht sie dafür auf und legt sich danach wieder hin', () => {
   for (const stunde of [23.5, 11]) {
-    const { w, run, nah: [a], zünde, kühl } = spiel(stunde);
-    if (stunde === 11) kühl.lift = 1;
+    const { w, run, nah: [a], zünde, kühl } = spiel(stunde), nacht = stunde > 20;
+    if (!nacht) kühl.lift = 1;
     alsNächstes(w, 'eistee');
     zünde(a!);
-    let tee = false;
-    run(90, () => { tee ||= eistees(w).length > 0; return fertig(w, a!); });
-    assert.ok(!tee, `${stunde}`);
+    let tee = false, leute = 0;
+    run(90, () => { tee ||= eistees(w).length > 0; leute = Math.max(leute, dabei(w)); return fertig(w, a!); });
+    assert.equal(tee, nacht, `${stunde}`);
     assert.ok(fertig(w, a!), `${stunde}`);
+    if (!nacht) continue;
+    assert.equal(leute, 2, 'nachts sind sie nur zu zweit');
+    run(60, () => !einsatz(w).size);
+    assert.ok(kühl.inside && !kühl.awake && !kühl.hold);
   }
 });
 

@@ -153,7 +153,7 @@ export function pumpe(): Pumpe {
   const tief = (w: World): number => { const k = spitze(w, holz); return akt === 'fontäne' ? 0.1 : (1 - smooth(...STEIGT, schwung)) * Math.max(0, k.y - hölzer()[holz]!.y - 0.7); };
 
   const ich: Pumpe = {
-    art: 'pumpe', zuerst: [GESELLE, LEHRLING], weit: true, geduld: 32, helfer: LEUTE, mindestens: LEUTE,
+    art: 'pumpe', zuerst: [GESELLE, LEHRLING], weit: true, einzig: true, geduld: 32, helfer: LEUTE, mindestens: LEUTE,
     geht(w, i, von) {
       const f = wagen(w), q = sucht(w, i);
       if (!q) return false;

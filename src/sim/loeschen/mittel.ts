@@ -17,6 +17,8 @@ export type Mittel = {
   readonly zuerst?: readonly string[];
   /** Es braucht so viele, dass auch Nachbarn aus den Orten ringsum durch die Tore kommen. Kinder und wer einen Hund führt, bleiben dabei weg, und nachts kommt es gar nicht. */
   readonly weit?: boolean;
+  /** Davon gibt es nur eines: Erst wenn es wieder an seinem Platz steht, bekommt es der nächste Trupp. */
+  readonly einzig?: boolean;
   /** So lange wartet der Chef darauf, wenn es länger dauern darf als sonst. */
   readonly geduld?: number;
   /** Ob es an diesem Holz geht und `wer` von `von` aus hinkommt. Fehlt das, geht es überall. */

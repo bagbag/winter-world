@@ -31,8 +31,6 @@ const LAUF = 6.2, HEIM = 5;
 const GEDULD = 18;
 /** Für je so viele Feuer kommt ein Trupp, im Abstand von so vielen Sekunden, und zusammen sind es höchstens so viele Leute: Man soll sehen, wer was tut. */
 const FEUER = 4, NACHSCHUB = 1.4, LEUTE = 20;
-/** Für so viele muss noch Platz sein, bevor ein neuer Trupp kommt: Dann reicht es auch für Pumpe und Eimerkette. Nachts gibt es die nicht. */
-const TRUPP = 6;
 /** Brennen mehr als so viele, läutet Löschke erst so lange die Feuerglocke. */
 const VIELE = 6, LÄUTET = 14;
 /** So lange sitzt ein müder Funke im Schnee. Ist bis dahin niemand zu ihm unterwegs, geht er allein schlafen. */
@@ -76,12 +74,12 @@ const WINKT = 1.6;
 type Trupp = { readonly chef: Person; leute: Person[]; fragt: Person[]; readonly mittel: Löschmittel; gerufen: number; readonly versucht: number };
 type Stand = {
   readonly wer: Map<Person, Einsatz>; readonly ketten: Lichterketten; /** Wann frühestens der nächste Trupp gerufen wird */ ruf: number; /** Für dieses Feuer hat er schon geläutet. */ geläutet: boolean; /** Irgendwo ist eine Flamme, und welche zuletzt */ brennt: boolean; zuletzt: number;
-  /** Alle, die arbeiten, und was von fertigen Trupps noch eingepackt wird */ trupps: Trupp[]; packt: Löschmittel[]; /** Dieses Mittel ist als Nächstes dran. */ dran: number;
+  /** Alle, die arbeiten, und was von fertigen Trupps noch eingepackt wird */ trupps: Trupp[]; packt: Löschmittel[]; /** So sind die Mittel an der Reihe. Was dran war, stellt sich hinten an. */ reihe: readonly (() => Löschmittel)[];
   /** Was noch in der Luft ist und trifft */ bälle: { readonly um: number; readonly ziel: number }[];
 };
-const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), ketten: lichterketten(), ruf: 0, geläutet: false, brennt: false, zuletzt: 0, trupps: [], packt: [], dran: 0, bälle: [] }));
+const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), ketten: lichterketten(), ruf: 0, geläutet: false, brennt: false, zuletzt: 0, trupps: [], packt: [], reihe: MITTEL, bälle: [] }));
 /** Beim nächsten Feuer ist dieses Mittel dran. Für Prüfungen */
-export const alsNächstes = (w: World, art: Löschmittel['art']): void => void (stand(w).dran = MITTEL.findIndex((m) => m().art === art));
+export const alsNächstes = (w: World, art: Löschmittel['art']): void => { const n = MITTEL.findIndex((m) => m().art === art); stand(w).reihe = [...MITTEL.slice(n), ...MITTEL.slice(0, n)]; };
 /** Wer gerade löscht, für die Kamera und für Prüfungen */
 export const einsatz = (w: World): ReadonlyMap<Person, { readonly phase: Phase; readonly ziel: number; /** Sein Weg, zuletzt der Platz, an dem er stehen bleibt */ readonly pts: readonly XZ[] }> => stand(w).wer;
 
@@ -182,6 +180,8 @@ function plätze(w: World): number {
   for (const q of s.trupps) if (q.fragt.length) n -= Math.max(0, q.mittel.mindestens - q.leute.length);
   return n;
 }
+/** Ob es für einen Trupp mit dem Mittel reicht, das vorn in der Reihe steht. Sonst nähmen kleine Trupps den großen Mitteln immer den Platz weg. `eigene`: Die hier werden dafür frei. */
+const reicht = (w: World, eigene = 0): boolean => plätze(w) + eigene > stand(w).reihe.map((m) => m()).find((m) => !(m.weit && nachts(w)))!.mindestens;
 /** Von weiter her käme jemand zu spät: Dann ist einer durchs Tor schneller da. */
 const WALDWEG = 110;
 /** Stellt einen Trupp zusammen, mit dem Mittel, das dran ist. Ist es gerade nicht zu haben, kommt das nächste. Gefragt werden die Nächsten zuerst; wer mitfährt oder in einer Geschichte steckt, bleibt dort. */
@@ -191,21 +191,28 @@ function ruft(w: World, e: Person, f: Einsatz, versucht = 0): Trupp {
   if (f.ziel === sein() && lage(w, f.ziel).rest === 1 && löscherSeit(w) === Infinity) return stellt(kerzenlöscher(), [], MITTEL.length);
   // Seinen einen Platz hat er schon, weil er noch keinen Trupp hat.
   const übrig = plätze(w) + 1;
-  for (let n = versucht; ; n++) {
-    // Der Schlauch geht fast überall: Er kommt, wenn alles andere nicht geht.
-    const letztes = n >= MITTEL.length - 1, mittel = letztes ? schlauch() : MITTEL[s.dran++ % MITTEL.length]!(), { wer, zuerst = [] } = mittel, rang = (o: Person): number => (zuerst.includes(o.name) ? zuerst.indexOf(o.name) : zuerst.length);
-    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && (zuerst.includes(o.name) || !eigenes.includes(o.name)) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => rang(a) - rang(b) || weit(a) - weit(b));
-    // So viele holt er nachts nicht aus dem Bett, und wofür kein Platz mehr ist, das lässt er.
-    if (!letztes && ((mittel.weit && nachts(w)) || mittel.mindestens > übrig)) continue;
+  /** Wen er dafür fragt. null: Es geht hier gerade nicht. */
+  const wen = (mittel: Löschmittel): Person[] | null => {
+    const { wer, zuerst = [] } = mittel, rang = (o: Person): number => (zuerst.includes(o.name) ? zuerst.indexOf(o.name) : zuerst.length);
+    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && kommt(o) : o.name !== NAME && (zuerst.includes(o.name) || !eigenes.includes(o.name)) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => rang(a) - rang(b) || weit(a) - weit(b));
     if (mittel.weit) {
       // Erst wer in der Nähe ist, dann so viele von draußen, dass auch noch jemand ausfallen darf, zuletzt wer am anderen Ende des Waldes ist.
       const groß = fragt.filter((o) => o.kind === 'mensch' && !o.pet && !o.carry), nah = (o: Person): boolean => Math.hypot(o.x - h.x, o.z - h.z) < WALDWEG;
       fragt.splice(0, Infinity, ...groß.filter(nah), ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && zuHaben(w, o)).slice(0, 14), ...groß.filter((o) => !nah(o)));
     } else if (!wer) fragt.push(...vonFern(w, (o) => !o.carry && !eigenes.includes(o.name) && zuFuß(o) && zuHaben(w, o)).slice(0, 6));
-    const erster = fragt[0], geht = !!erster && mittel.geht?.(w, f.ziel, imWald(erster) ? tür(erster) : tor(h, 0)) !== false;
-    // Jenseits vom Gleis reicht nicht einmal der Schlauch hin. Dann hilft nur Schnee.
-    if (geht || letztes) return stellt(mittel, geht ? fragt : [], n);
+    const erster = fragt[0];
+    return erster && mittel.geht?.(w, f.ziel, imWald(erster) ? tür(erster) : tor(h, 0)) !== false ? fragt : null;
+  };
+  const nimmt = (neu: () => Löschmittel, mittel: Löschmittel, fragt: Person[]): Trupp => { s.reihe = [...s.reihe.filter((m) => m !== neu), neu]; return stellt(mittel, fragt, versucht); };
+  for (const neu of versucht < MITTEL.length - 1 ? s.reihe : []) {
+    const mittel = neu();
+    // So viele holt er nachts nicht aus dem Bett, und wofür kein Platz mehr ist oder was ein anderer Trupp hat, das lässt er. Was nicht geht, bleibt vorn in der Reihe.
+    const fragt = (mittel.weit && nachts(w)) || mittel.mindestens > übrig || (mittel.einzig && [...s.trupps.map((q) => q.mittel), ...s.packt].some((m) => m.art === mittel.art)) ? null : wen(mittel);
+    if (fragt) return nimmt(neu, mittel, fragt);
   }
+  // Der Schlauch geht fast überall: Er kommt, wenn alles andere nicht geht. Jenseits vom Gleis reicht nicht einmal er hin, dann hilft nur Schnee.
+  const letztes = schlauch();
+  return nimmt(schlauch, letztes, wen(letztes) ?? []);
 }
 /** Dieser Trupp ist fertig: Das Mittel wird eingepackt, und alle außer dem Chef gehen heim. */
 function löstAuf(w: World, q: Trupp): void {
@@ -271,7 +278,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
     // Beim nächsten Feuer kommt ein anderes Mittel dran.
     if (f.trupp) löstAuf(w, f.trupp);
   };
-  if (f.phase === 'heim' && !f.über && dabei(w) < LEUTE && nächstes(w, e) >= 0) return los(), true;
+  if (f.phase === 'heim' && !f.über && reicht(w) && nächstes(w, e) >= 0) return los(), true;
   if (f.phase === 'schnuppert') {
     if (f.bett && t < WACHT_AUF) return Object.assign(e, { speed: 0, pose: 'schau', mood: 'müde', note: 'gähnt. Wer zündelt denn um diese Zeit?' }), true;
     if (nächstes(w, e) >= 0) return los(), true;
@@ -404,7 +411,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
       if (t > 0.5 + WURF) (e.hold = 'laterne'), wechselt(w, f, 'jubelt');
       return true;
     case 'jubelt': {
-      const weiter = nächstes(w, e) >= 0;
+      const weiter = nächstes(w, e) >= 0 && reicht(w, 1 + (q?.leute.length ?? 0));
       schautZu(w, e, f.ziel, true);
       if (t < (weiter ? 0.8 : 2.6)) return true;
       f.geschafft++;
@@ -479,7 +486,7 @@ function läuft(w: World, dt: number): void {
 /** Brennt mehr, als die Trupps schaffen, kommt noch einer: auf die Seite vom Gleis, auf der es am nötigsten ist, aus dem Wald oder durch ein Tor. */
 function holtTrupp(w: World, feuer: readonly number[], vergeben: ReadonlySet<number>): void {
   const s = stand(w), chefs = [...s.wer].filter(([, f]) => f.chef && f.phase !== 'heim'), l = hölzer();
-  if (!chefs.length || w.time < s.ruf || chefs.length >= Math.ceil(feuer.length / FEUER) || plätze(w) < (nachts(w) ? 2 : TRUPP)) return;
+  if (!chefs.length || w.time < s.ruf || chefs.length >= Math.ceil(feuer.length / FEUER) || !reicht(w)) return;
   s.ruf = w.time + NACHSCHUB;
   const nötig = (nord: boolean): number => feuer.filter((i) => holzNord(i) === nord).length / (chefs.filter(([o]) => imNorden(o.x, o.z) === nord).length + 0.5), nord = nötig(true) > nötig(false);
   const ziel = feuer.find((i) => !vergeben.has(i) && holzNord(i) === nord);
@@ -568,7 +575,7 @@ export function löschtMit(w: World, e: Person, dt: number): boolean {
   if (!f) {
     const brennt = nächstes(w, e) >= 0;
     if (!brennt && (e.inside || raucht(w) < 0)) return false;
-    if (!zuFuß(e) || !imWald(e) || glocke(w).bis === Infinity) return false;
+    if (!zuFuß(e) || !imWald(e) || !reicht(w) || glocke(w).bis === Infinity) return false;
     f = beginnt(w, e, 'schnuppert');
     f.chef = true;
   }

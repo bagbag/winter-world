@@ -116,7 +116,7 @@ test('Fünf Feuer nacheinander: Jedes Mal kommt ein anderes Mittel', () => {
   assert.deepEqual(sah.sort(), ['eimer', 'eistee', 'pumpe', 'schlauch', 'schnee']);
 });
 
-test('Kurbelt Haspel gerade oder schläft sie, kommt etwas anderes', () => {
+test('Kurbelt Haspel gerade, kommt etwas anderes. Nachts steht sie dafür auf und legt sich danach wieder hin', () => {
   for (const stunde of [23.5, 11]) {
     const { w, run, nah: [a], zünde, haspel } = spiel(stunde);
     if (stunde === 11) haspel.script = (function* () { for (;;) { Object.assign(haspel, { pose: 'arbeit', lift: 0.4 }); yield; } })();
@@ -124,9 +124,12 @@ test('Kurbelt Haspel gerade oder schläft sie, kommt etwas anderes', () => {
     alsNächstes(w, 'schnee');
     zünde(a!);
     let schnee = false;
-    run(110, () => { schnee ||= schneeladungen(w).length > 0; return fertig(w, a!); });
-    assert.ok(!schnee, `${stunde}`);
+    run(130, () => { schnee ||= schneeladungen(w).length > 0; return fertig(w, a!); });
+    assert.equal(schnee, stunde > 20, `${stunde}`);
     assert.ok(fertig(w, a!), `${stunde}`);
+    if (stunde < 20) continue;
+    run(90, () => !einsatz(w).size);
+    assert.ok(haspel.inside && !haspel.awake && !haspel.hold);
   }
 });
 
