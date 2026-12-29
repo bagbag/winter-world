@@ -97,6 +97,8 @@ export class Startbild implements Opening {
       this.el.classList.add('bereit');
       this.bar.hidden = true;
       this.sage();
+      // Erst leuchtet der Stern, dann wird aus dem gezeichneten Dorf das echte. Titel und Knöpfe bleiben.
+      setTimeout(() => this.el.classList.add('offen'), 1800);
     });
   }
   private go(loud: boolean): void {

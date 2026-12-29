@@ -3,8 +3,12 @@
   --unten: max(clamp(10px, 2.6vh, 28px), env(safe-area-inset-bottom));
   isolation: isolate; position: absolute; inset: 0; z-index: 5; display: grid; grid-template: auto minmax(9rem, 1fr) auto / minmax(0, 1fr); justify-items: center; overflow: hidden auto; pointer-events: auto;
   padding: max(clamp(10px, 2.4vh, 28px), env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) var(--unten) max(14px, env(safe-area-inset-left));
-  background: radial-gradient(70% 46% at 50% 22%, #57402f 0, #2b2835 48%, #14182a 100%); transition: opacity .75s .25s ease-in-out;
+  transition: opacity .75s .25s ease-in-out;
 }
+.startbild::before, .startbild::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.startbild::before { background: radial-gradient(70% 46% at 50% 22%, #57402f 0, #2b2835 48%, #14182a 100%); transition: opacity 1.4s ease-in-out; }
+/* Vor der echten Welt braucht der Satz über den Knöpfen dunklen Grund. */
+.startbild::after { background: linear-gradient(#0000 62%, #0b0c16cc); opacity: 0; transition: opacity 1.4s; }
 /* Die Maserung rechnet der Browser einmal aus einer kleinen Kachel. */
 .startbild .tisch {
   grid-area: 2 / 1 / 4 / 2; justify-self: center; width: 100vw; margin: -1.5rem 0 calc(-1 * var(--unten)); border-top: 3px solid #a8713f; box-shadow: 0 -14px 26px #0b0c16b0;
@@ -117,6 +121,12 @@
 @keyframes b-kommt { from { opacity: 0; transform: translateY(14px) scale(.9); } }
 @media (hover: hover) { .stellpult .startbild .druck:hover { background: #414f49; } .stellpult .startbild .schluss .haupt:hover { background: #ffc76e; } }
 
+/* Alles bereit: Der Blick geht ins gezeichnete Dorf, und dahinter steht das echte. Titel und Knöpfe bleiben. */
+.startbild.offen::before { opacity: 0; }
+.startbild.offen::after { opacity: 1; }
+.startbild.offen :is(.platz, .tisch) { opacity: 0; visibility: hidden; transition: transform 1.6s cubic-bezier(.5, 0, .8, .5), opacity 1.3s .3s ease-in-out, visibility 0s 1.7s; }
+.startbild.offen .platz { transform: scale(2.3); }
+.startbild.offen .tisch { transform: scale(1.5); }
 /* Herantreten: Der Blick geht ins Dorf, dahinter steht die echte Welt. Sie ist schon zu bedienen, während das Startbild verblasst. */
 .stellpult .startbild.weg { opacity: 0; pointer-events: none; }
 .startbild .platz, .startbild :is(.deckel, .tisch) { transition: transform 1.05s cubic-bezier(.5, 0, .8, .5), opacity .3s; }
@@ -137,6 +147,7 @@
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult .startbild { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 20rem); column-gap: 14px; }
   .startbild .tisch { grid-area: 1 / 1 / 3 / 3; margin-top: 27dvh; }
+  .startbild::after { background: linear-gradient(90deg, #0000 48%, #0b0c16cc 72%); }
   .stellpult .startbild > .bühne { grid-area: 1 / 1 / 3 / 2; }
   .stellpult .startbild > .deckel { grid-area: 1 / 2; align-self: start; margin: 3.2rem 0 0; padding: .5rem 1rem .55rem; }
   .stellpult .startbild > .fuß { grid-area: 2 / 2; align-items: center; }
@@ -153,4 +164,4 @@ html[data-motion='ruhig'] .startbild .bühne:not(.oben) .maus { transform: trans
 html[data-motion='ruhig'] .startbild .fern { display: none; }
 html[data-motion='ruhig'] .startbild .wagen { transform: translate(calc((var(--i) * -13 * var(--k) + 14) * var(--e)), calc((var(--ry) - .03 * var(--i) * var(--i)) * var(--e))); }
 html[data-motion='ruhig'] .stellpult .startbild { transition: opacity .4s !important; }
-html[data-motion='ruhig'] .startbild.weg :is(.platz, .tisch, .deckel) { transform: none; }
+html[data-motion='ruhig'] .startbild:is(.weg, .offen) :is(.platz, .tisch, .deckel) { transform: none; }
