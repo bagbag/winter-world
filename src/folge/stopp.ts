@@ -97,6 +97,8 @@ const keinerWackelt: Kapitel = {
 };
 
 /* -------------------------------------------------------- Kapitel 3 */
+/** Der Teddy, wie er sitzt und wie er losgeht. Von der Seite des Bands, sonst steht das müde Schaukelpferd vor ihm. Die Kamera wartet auf ihn. */
+const MÜDE: Stand = [[-76.9, E + 0.7, 71.6], [-74.2, E + 0.38, 73]], LOS: Stand = [[-78.5, E + 0.6, 71.7], [-76.2, E + 0.38, 72.6]];
 const FERN: readonly Posten[] = [{ name: 'oben', floor: 3, x: -92, z: 68.9, schaut: Math.PI / 2 }];
 const weicherPlatz: Kapitel = {
   id: '3', titel: 'Ein weicher Platz', bild: 'lehnstuhl', einstieg: 'Die Spielzeuge haben getanzt.', lage: nacht(23.6), vorlauf: 20,
@@ -107,7 +109,7 @@ const weicherPlatz: Kapitel = {
     spiel.hält = 'platz';
   },
   einstellungen: [
-    { id: '3.1', dauer: 8, blick: blick([[-76.5, E + 0.55, 72.5], [-74.2, E + 0.38, 73.25]], [[-78.6, E + 0.6, 72.1], [-76.2, E + 0.38, 72.65]], [[-76.8, E + 0.55, 72.4], [-74, E + 0.35, 73.3]], [[-78.6, E + 0.6, 72.1], [-76.2, E + 0.35, 72.65]]), figur: teddy, text: 'Die anderen sind müde. Der Teddy sucht einen weichen Platz.' },
+    { id: '3.1', dauer: 8, blick: blick(MÜDE, LOS, MÜDE, LOS, (u) => smooth(0.68, 1, u)), figur: teddy, text: 'Die anderen sind müde. Der Teddy sucht einen weichen Platz.' },
     // Erst, was warm ist und duftet, dann, wer da staunt
     { id: '3.2', dauer: 10, davor: 'blende', beginn: (w) => { w.workshop.spiel.start('küche'); w.workshop.spiel.hält = 'tür'; }, blick: blick([[-80.4, G + 1.15, 72.2], [-79.1, G + 0.95, 66.8]], [[-82.2, G + 0.6, 69.6], [-84, G + 0.38, 68.6]], [[-79.6, G + 1.15, 71.8], [-78.55, G + 0.95, 66.8]], [[-82.1, G + 0.6, 69.6], [-84, G + 0.35, 68.6]], (u) => smooth(0.3, 0.62, u)), ruhig: 1, text: 'Hier ist es warm. Und es riecht nach Kakao.' },
     { id: '3.3', dauer: 10, davor: 'blende', wenn: (w) => köchin(w).asleep, frist: 12, beginn: (w) => w.workshop.spiel.vorDenSessel(), blick: blick([[-77, G + 1.05, 75.3], [-77.85, G + 0.76, 71.2]], [[-76.95, G + 1.05, 74.9], [-77.75, G + 0.8, 71.2]], [[-77, G + 1.05, 75.2], [-77.78, G + 0.72, 71.2]], [[-77, G + 1.05, 75], [-77.75, G + 0.74, 71.2]]), figur: teddy, text: 'Das ist Mandel, die Köchin. Sie sieht sehr weich aus.' },

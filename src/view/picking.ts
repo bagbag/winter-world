@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { OnScreen, PlaceId, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
+import type { OnScreen, PersonId, PlaceId, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
 import { brände, holzBei } from '../sim/streichholz.ts';
 import { HALF_X, HALF_Z, TOWN_Z, floorAt, heightAt, houses, type House } from '../world/layout.ts';
@@ -14,19 +14,32 @@ import { TALL, type Tree } from './forest.ts';
 type Seen = { x: number; y: number; depth: number; ahead: boolean };
 /** `at`: die getroffene Stelle, bei Orten und Häusern die Oberfläche und nicht ihre Mitte */
 export type Hit = { readonly target: Target; readonly at: Spot | null };
-/** Entfernung längs der Blickachse von dem, was an einem Bildpunkt zu sehen ist, siehe `Engine.distance` */
-export type Tiefe = (x: number, y: number) => number | null;
+/** Entfernung längs der Blickachse von dem, was an diesen Bildpunkten zu sehen ist, siehe `Engine.distances`. `jetzt` wartet auf das Bild, `bald` hält es nicht auf. */
+export type Tiefe = { jetzt(at: readonly Probe[]): readonly (number | null)[]; bald(at: readonly Probe[]): Promise<readonly (number | null)[]> };
+/** Eine Stelle an einer Sache: wo sie im Bild liegt und wie weit sie selbst weg ist */
+type Probe = { readonly x: number; readonly y: number; readonly depth: number };
+/** `size`: Fang in der Welt. `wer`: Maß eines Lebendigen, dessen Körper das Bild zeigen muss; ohne ihn genügt die Mitte. */
+type Ziel = { readonly ref: Ref; readonly at: Spot; readonly size: number; readonly own?: string; readonly wer?: number };
 /** Weiter schaut ein Tipp nicht. */
 const REACH = 900;
-/** So viel näher muss etwas sein, damit es eine Sache verdeckt und nicht zu ihr gehört. */
-const DAVOR = 3;
-/** Dasselbe für alles, was in einem Klotz steckt: Die Theke davor gehört dazu, die Rückwand des Hauses nicht. */
-const DAVOR_DRIN = 1.3;
+/**
+ * So viel näher muss etwas sein, damit es eine Sache verdeckt und nicht zu ihr gehört. `drin`: Sie steckt in einem Klotz; die Theke davor gehört dazu, die Rückwand nicht.
+ * `eng`: Auch die groben Körper der Kamera stehen dazwischen. Dann muss das Bild genau diese Stelle zeigen.
+ */
+const DAVOR = { frei: 3, drin: 1.3, eng: 0.5 } as const;
+/** Raster über einem Körper der Größe 1, vom Knie bis zum Hut, und wie weit seine Oberfläche vor und hinter der Mitte liegt. Von 3500 nachgemessenen Bildpunkten lagen 95 % darin. */
+const KÖRPER = { hoch: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2], quer: [-0.2, -0.1, 0, 0.1, 0.2], vorn: 0.45, hinten: 0.15 } as const;
+/** So viele Stellen müssen ihn zeigen. Eine allein kann ein Ast sein, der zufällig ebenso weit weg ist. */
+const GESEHEN = 2;
+/** Liegt unter dem Finger etwas, das vor jemandem steht, zählt nur knapp daneben: so weit in der Welt oder eine Fingerkuppe. */
+const KNAPP = 0.25;
+/** Mehr Leute auf einem Fleck trennt kein Finger. */
+const DICHT = 18;
 /** Ab dieser Höhe über dem Boden gilt etwas als Sache und nicht mehr als Schnee. */
 const ÜBER_BODEN = 0.2;
 /** Anteil der Bildhöhe eines Orts, in dem etwas noch zu ihm gehört: bei Gebautem vom Rand bis zum Ort, sonst von der Stelle aus. Lieber kein Name als ein falscher, die Tribüne ist nicht das Rathaus. */
 const ORT = { gebaut: 0.2, sonst: 0.3 } as const;
-/** So weit reicht jemand zur Seite. Wer weiter daneben tippt und dort etwas mit Namen sieht, meint das. */
+/** So weit reicht jemand zur Seite. Wer weiter daneben tippt und dahinter etwas mit Namen sieht, meint das. */
 const ARMLANG = 1.2;
 const bauten = Object.values(plans).flatMap((r) => [r, ...Object.values(r.districts)]).filter((c) => c.places.length).flatMap(({ blocks = [], decks = [], places }) => [...blocks, ...decks.map((d) => d.area)].map((area) => ({ area, places })));
 
@@ -48,10 +61,10 @@ export class Picker {
   private readonly port: SimPort;
   private readonly shown: Shown;
   private readonly trees: readonly Tree[];
-  private readonly tiefe: Tiefe;
+  private readonly tiefe: Tiefe | undefined;
   private readonly v = new THREE.Vector3();
 
-  constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[], tiefe: Tiefe = () => null) {
+  constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[], tiefe?: Tiefe) {
     this.tiefe = tiefe;
     this.shown = shown;
     this.cam = rig.cam;
@@ -84,12 +97,12 @@ export class Picker {
     return this.rig.set.sight.clear(c.x, c.y, c.z, s.x, s.y, s.z, own, 0.985, true);
   }
   /** Leute, Wichtel und Fahrzeuge, die gerade draußen zu sehen sind, mit ihrer Größe zum Antippen */
-  private *living(): Generator<{ ref: Ref; at: Spot; size: number; own?: string }> {
+  private *living(): Generator<Ziel> {
     const { port } = this;
     for (const id of port.people()) {
       const b = port.body(id)!;
       if (!b.it.visible || (b.kind === 'wichtel' && this.cam.position.z < TOWN_Z)) continue;
-      yield { ref: id, at: port.spot(id)!, size: b.kind === 'wichtel' ? 1 : 1.3 };
+      yield { ref: id, at: port.spot(id)!, size: b.kind === 'wichtel' ? 1 : 1.3, wer: b.it.size };
     }
     for (const id of port.vehicles()) {
       const cars = port.cars(id), own = bodyKey(this.shown.world, id);
@@ -103,35 +116,71 @@ export class Picker {
       }
     }
   }
+  /** Die Stellen, an denen sich zeigt, ob man eine Sache sieht: bei Leuten ein Raster über dem ganzen Körper, soweit es im Bild liegt, sonst die Mitte oder der Bildrand vor ihr. */
+  private proben({ at, wer }: Ziel): Probe[] {
+    const e = this.cam.matrixWorld.elements, { x, y, z } = at;
+    if (wer === undefined) {
+      const p = this.project(at);
+      return [{ x: Math.min(innerWidth, Math.max(0, p.x)), y: Math.min(innerHeight, Math.max(0, p.y)), depth: p.depth }];
+    }
+    // `at` liegt bei Leuten 0,6 über den Füßen, siehe `SimPort.spot`.
+    return KÖRPER.hoch.flatMap((h) => KÖRPER.quer.map((q) => this.project({ x: x + e[0]! * q * wer, y: y - 0.6 + (h + e[1]! * q) * wer, z: z + e[2]! * q * wer })))
+      .filter((p) => p.ahead && p.x >= 0 && p.x <= innerWidth && p.y >= 0 && p.y <= innerHeight);
+  }
+  /**
+   * Die Proben, an denen das Bild wirklich diese Sache zeigt; leer: Man sieht sie nicht. `finger`: was unter dem Finger liegt.
+   * Leute misst das Bild allein. Die groben Körper der Kamera gelten für sie nur, wenn die Grafik nicht antwortet: Sie kennen weder Fenster noch Rückwände.
+   */
+  private gesehen(z: Ziel, proben: readonly Probe[], tiefen: readonly (number | null)[], finger: number | null = null): readonly Probe[] {
+    if (tiefen.includes(null)) return this.clear(z.at, z.own) ? proben : [];
+    if (z.wer === undefined) return this.hidden(z, proben[0]!.depth, tiefen[0]!, finger) ? [] : proben;
+    const da = proben.filter((p, i) => tiefen[i]! > p.depth - KÖRPER.vorn * z.wer! && tiefen[i]! < p.depth + KÖRPER.hinten * z.wer!);
+    return da.length < GESEHEN ? [] : da;
+  }
+  /** Fängt jemand den Tipp? null: nein. Sonst, ob der Finger genau auf ihm liegt. */
+  private trifft(z: Ziel, da: readonly Probe[], px: number, py: number, finger: number | null, coarse: boolean): 'genau' | 'daneben' | null {
+    if (!da.length) return null;
+    if (z.wer === undefined || finger === null) return 'daneben';
+    const weg = (p: Probe): number => Math.hypot(p.x - px, p.y - py), p = da.reduce((a, b) => (weg(b) < weg(a) ? b : a)), maß = this.maß(p.depth);
+    if (finger < p.depth - KÖRPER.vorn * z.wer) return weg(p) < Math.max(coarse ? 26 : 16, KNAPP * maß) ? 'daneben' : null;
+    return finger < p.depth + KÖRPER.hinten * z.wer && weg(p) < 0.1 * z.wer * maß ? 'genau' : 'daneben';
+  }
+  /** Bildpunkte je Einheit in dieser Entfernung */
+  private maß(depth: number): number {
+    return (this.cam.projectionMatrix.elements[5]! * innerHeight) / 2 / depth;
+  }
   /** `leute`: nur wer lebt. Ein Haus oder Baum daneben fängt den Tipp dann nicht ab. */
   pick(px: number, py: number, coarse: boolean, leute = false): Hit {
-    let best = Infinity, hit: { ref: Ref; at: Spot; own?: string } | null = null;
-    const test = (ref: Ref, at: Spot, size: number, check: boolean, own?: string) => {
-      const p = this.project(at);
+    const nah: { z: Ziel; wert: number; depth: number }[] = [];
+    const test = (z: Ziel): void => {
+      const p = this.project(z.at);
       if (!p.ahead) return;
-      const d = Math.hypot(p.x - px, p.y - py), reach = Math.max(coarse ? 26 : 16, (size * innerHeight) / p.depth), score = d / reach + p.depth * 0.0004;
-      if (d < reach && score < best && (!check || this.clear(at, own))) {
-        best = score;
-        hit = { ref, at, own };
-      }
+      const d = Math.hypot(p.x - px, p.y - py), reach = Math.max(coarse ? 26 : 16, (z.size * innerHeight) / p.depth);
+      if (d < reach) nah.push({ z, wert: d / reach + p.depth * 0.0004, depth: p.depth });
     };
-    for (const q of this.living()) if (!leute || q.ref.startsWith('person:')) test(q.ref, q.at, q.size, true, q.own);
-    if (leute) return { target: (hit as { ref: Ref } | null)?.ref ?? 'boden', at: null };
+    for (const z of this.living()) if (!leute || z.wer !== undefined) test(z);
     // Vom ganzen Tisch aus läutet niemand aus Versehen eine Glocke.
     const near = this.near();
     // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer etwas zum Anfassen trifft, meint nicht den Ort, dessen Mitte dahinter liegt.
-    for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test(t.id, at, t.reach ?? (t.kind === 'hebel' ? 2 : 1.4), true);
-    // Kleines und Bewegtes geht vor, solange man es sieht. Alles andere entscheidet, was unter dem Finger wirklich zu sehen ist.
-    const depth = this.tiefe(px, py);
+    if (!leute) for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test({ ref: t.id, at, size: t.reach ?? (t.kind === 'hebel' ? 2 : 1.4) });
+    const wahl = nah.sort((a, b) => a.wert - b.wert).slice(0, DICHT).map((k) => ({ ...k, proben: this.proben(k.z) })), tiefen = this.messen([{ x: px, y: py, depth: 0 }, ...wahl.flatMap((k) => k.proben)]);
+    const depth = tiefen[0] ?? null;
+    // Kleines und Bewegtes geht vor, solange man es sieht. Wer genau unter dem Finger ist, ist gemeint, auch wenn die Mitte von etwas anderem näher liegt.
+    let best = Infinity, hit: Ziel | null = null, i = 1;
+    for (const { z, wert, depth: weit, proben } of wahl) {
+      const da = this.gesehen(z, proben, tiefen.slice(i, (i += proben.length)), depth), wie = this.trifft(z, da, px, py, depth, coarse), w = wie === 'genau' ? weit * 0.0004 : wert;
+      if (wie && w < best) [best, hit] = [w, z];
+    }
+    if (leute) return { target: hit?.ref ?? 'boden', at: null };
+    // Alles andere entscheidet, was unter dem Finger wirklich zu sehen ist.
     const at = this.surface(px, py, depth);
-    if (hit && !this.hidden((hit as { ref: Ref }).ref, (hit as { at: Spot }).at, depth)) {
-      const { ref, at: da } = hit as { ref: Ref; at: Spot }, neben = depth !== null && at && ref.startsWith('person:') && Math.hypot(at.x - da.x, at.z - da.z) > ARMLANG ? this.owner(at) : null;
+    if (hit) {
+      const { ref, at: da, wer } = hit, neben = depth !== null && at && wer !== undefined && depth > this.project(da).depth && Math.hypot(at.x - da.x, at.z - da.z) > ARMLANG ? this.owner(at) : null;
       // Ein großer Griff reicht weit um seine Mitte. Liegt darunter in Wahrheit ein Streichholz, ist das gemeint.
       const holz = near && depth !== null && at && this.port.atlas.things.some((t) => t.id === ref && t.kind === 'griff') && Math.hypot(at.x - da.x, at.y - da.y, at.z - da.z) > ARMLANG ? this.holz(px, py, depth) : null;
       if (holz?.genau) return { target: 'baum', at: holz.at };
       return neben ?? { target: ref, at: da };
     }
-    hit = null;
     // Ohne Bild unter dem Finger, und wo er knapp neben einer Krone den Himmel trifft, sucht der Blick selbst nach einem Baum.
     const tree = Number.isFinite(depth ?? Infinity) ? null : this.tree(px, py, coarse);
     if (tree) return { target: 'baum', at: tree };
@@ -140,20 +189,33 @@ export class Picker {
     if (owner) return owner;
     if (holz && (holz.genau || holz.daneben < (coarse ? 20 : 8))) return { target: 'baum', at: holz.at };
     // Aus der Ferne sind Orte nur Punkte.
-    if (!near) for (const p of this.port.atlas.places) test(p.id, p.at, p.rank === 3 ? 4.5 : 3.4, false);
-    if (hit) return { target: (hit as { ref: Ref }).ref, at: (hit as { at: Spot }).at };
+    if (!near) {
+      nah.length = 0;
+      for (const p of this.port.atlas.places) test({ ref: p.id, at: p.at, size: p.rank === 3 ? 4.5 : 3.4 });
+      const ort = nah.sort((a, b) => a.wert - b.wert)[0]?.z;
+      if (ort) return { target: ort.ref, at: ort.at };
+    }
     return { target: 'boden', at };
   }
-  /** Steht etwas davor, unter dem Finger und auch in der Mitte der Sache? Eine Lichterkette davor verdeckt niemanden. */
-  private hidden(ref: Ref, at: Spot, depth: number | null): boolean {
-    const drin = !ref.startsWith('fahrzeug:') && this.rig.set.sight.crowded(at.x, at.y, at.z, 0, -Infinity);
-    const e = this.cam.matrixWorld.elements, o = this.cam.position, far = (o.x - at.x) * e[8]! + (o.y - at.y) * e[9]! + (o.z - at.z) * e[10]! - (drin ? DAVOR_DRIN : DAVOR);
-    if ((depth ?? Infinity) >= far) return false;
-    const p = this.project(at);
-    return p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight || (this.tiefe(p.x, p.y) ?? Infinity) < far;
+  /** Wen ein Schneeball auf diese Stelle trifft: nur wen man sieht, und keinen durch die Wand, an der er platzt. */
+  ball(at: Spot): PersonId | null {
+    const id = this.port.target(at), z = id && [...this.living()].find((q) => q.ref === id);
+    if (!z) return null;
+    const proben = this.proben(z), davor = über(at) > ÜBER_BODEN && this.project(at).depth < this.project(z.at).depth - KÖRPER.vorn * z.wer!;
+    return !davor && this.gesehen(z, proben, this.messen(proben)).length ? id : null;
+  }
+  private messen(at: readonly Probe[]): readonly (number | null)[] {
+    return this.tiefe?.jetzt(at) ?? at.map(() => null);
+  }
+  /** Steht etwas vor einer Sache, in ihrer Mitte und auch unter dem Finger? Eine Lichterkette davor verdeckt sie nicht. */
+  private hidden({ ref, at, own }: Ziel, weit: number, mitte: number, finger: number | null): boolean {
+    // Zeigt das Bild gar nichts, wo ein Klotz steht, gilt der Klotz. Und wer auf eine Hauswand weit davor tippt, meint das Haus, auch wenn die Sache daneben hervorschaut.
+    if (!this.clear(at, own)) return !Number.isFinite(mitte) || mitte < weit - DAVOR.eng || (finger ?? mitte) < weit - DAVOR.frei;
+    const far = weit - (!ref.startsWith('fahrzeug:') && this.rig.set.sight.crowded(at.x, at.y, at.z, 0, -Infinity) ? DAVOR.drin : DAVOR.frei);
+    return mitte < far && (finger ?? mitte) < far;
   }
   /** Die Stelle, die man an diesem Bildpunkt sieht. Wo nur Himmel oder Zimmer ist, der Boden darunter; null: gar keine Anlage. */
-  surface(px: number, py: number, depth = this.tiefe(px, py)): Spot | null {
+  surface(px: number, py: number, depth = this.messen([{ x: px, y: py, depth: 0 }])[0] ?? null): Spot | null {
     const o = this.cam.position, d = this.v.set((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(this.cam).sub(o).normalize().clone();
     const on = (t: number): Spot => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
     const ground = this.rig.pick(px, py), e = this.cam.matrixWorld.elements;
@@ -284,28 +346,31 @@ export class Picker {
     const s = this.onScreen(ref);
     return s && !s.edge ? this.surface(s.x, s.y) : null;
   }
-  private seen(ref: Ref, at: Spot, own?: string): boolean {
+  private seen(ref: Ref, at: Spot): boolean {
     const s = this.onScreen(ref);
-    return !!s && !s.edge && this.clear(at, own);
+    return !!s && !s.edge && this.clear(at);
   }
-  inSight(max: number): { target: Target; label: string }[] {
-    const { port } = this, off = (r: Ref) => { const s = this.onScreen(r)!; return Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2); }, close = this.near();
-    const first = <T extends { ref: Ref }>(l: T[], n: number): T[] => l.map((q) => [off(q.ref), q] as const).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
-    const out: { target: Target; label: string }[] = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close) && this.shows(t)).map((t) => ({ ref: t.id as Ref, verb: t.verb })), 5).map((t) => ({ target: t.ref, label: t.verb }));
+  /** Was sich im Bild antippen lässt, für Tastatur und Vorleser. Das Bild antwortet erst später, damit es dafür nicht stockt. */
+  async inSight(max: number): Promise<{ target: Target; label: string }[]> {
+    const { port } = this, close = this.near(), off = (s: Spot): number => { const p = this.inFrame(s); return p.edge ? Infinity : Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2); };
+    const first = <T extends { at: Spot }>(l: T[], n: number): T[] => l.map((q) => [off(q.at), q] as const).filter(([d]) => d < Infinity).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
+    const dinge = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close)).flatMap((t) => [t.at, ...(t.also ?? [])].map((at): Ziel => ({ ref: t.id, at, size: 0 }))), DICHT);
     // Aus der Ferne sind Leute Punkte; dort führt die Liste nur Orte.
-    const seen = new Set<Ref>(), living = close ? [...this.living()].filter((q) => !seen.has(q.ref) && seen.add(q.ref) && this.seen(q.ref, q.at, q.own)) : [];
-    for (const q of first(living, 4)) {
-      const v = q.ref.startsWith('person:') ? port.person(q.ref as `person:${string}`) : port.vehicle(q.ref as `fahrzeug:${string}`);
-      if (v) out.push({ target: q.ref, label: `${v.name}, ${v.now}` });
+    const alle = [...dinge, ...(close ? first([...this.living()], DICHT) : [])].map((z) => ({ z, proben: this.proben(z) }));
+    const orte = first(port.atlas.places.filter((p) => p.rank < 3 || close).map((p) => ({ target: p.id, label: p.name, at: p.at })), close ? 3 : 6).map(({ target, label }) => ({ target, label }));
+    const g = close && this.rig.pick(innerWidth / 2, innerHeight / 2), baum = g && this.middleTree();
+    const proben = alle.flatMap((k) => k.proben), tiefen = (await this.tiefe?.bald(proben)) ?? proben.map(() => null);
+    let i = 0;
+    const refs = [...new Set(alle.filter((k) => this.gesehen(k.z, k.proben, tiefen.slice(i, (i += k.proben.length))).length).map((k) => k.z.ref))];
+    const out: { target: Target; label: string }[] = refs.filter((r) => r.startsWith('ding:')).slice(0, 5).map((r) => ({ target: r, label: port.atlas.things.find((t) => t.id === r)!.verb }));
+    for (const r of refs.filter((r) => !r.startsWith('ding:')).slice(0, 4)) {
+      const v = r.startsWith('person:') ? port.person(r as `person:${string}`) : port.vehicle(r as `fahrzeug:${string}`);
+      if (v) out.push({ target: r, label: `${v.name}, ${v.now}` });
     }
-    out.push(...first(port.atlas.places.filter((p) => p.rank < 3 || close).map((p) => ({ ref: p.id as Ref, name: p.name })).filter((p) => !this.onScreen(p.ref)!.edge), close ? 3 : 6).map((p) => ({ target: p.ref, label: p.name })));
-    if (close) {
-      const g = this.rig.pick(innerWidth / 2, innerHeight / 2);
-      out.splice(max - 2);
-      if (g) out.push({ target: 'boden', label: 'Schneeball werfen' });
-      const baum = g && this.middleTree();
-      if (baum) out.push({ target: 'baum', label: holzBei(baum) < 0 ? 'Baum schütteln' : 'Streichholz antippen' });
-    }
+    out.push(...orte);
+    if (close) out.splice(max - 2);
+    if (g) out.push({ target: 'boden', label: 'Schneeball werfen' });
+    if (baum) out.push({ target: 'baum', label: holzBei(baum) < 0 ? 'Baum schütteln' : 'Streichholz antippen' });
     return out.slice(0, max);
   }
   /** Baum, der der Bildmitte am nächsten steht. Für die Liste und die Tastatur. */

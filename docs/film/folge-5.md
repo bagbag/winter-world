@@ -118,7 +118,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.1 Allein** · 8 s
 - **Bild:** Pferd, Kreisel und Zug schlafen auf einem Haufen. Der Teddy schaut sie an, dann watschelt er los.
 - **Freude:** So ein kleiner Mutiger.
-- **Kamera:** Vor ihm her, tief, sein Gesicht im Bild. **Ton:** Die Spieluhr, langsam. Tapp, tapp.
+- **Kamera:** Von der Seite des Bands, damit das Pferd nicht vor ihm steht. Fest, bis er losgeht, dann tief vor ihm her, sein Gesicht im Bild. **Ton:** Die Spieluhr, langsam. Tapp, tapp.
 - **Auslöser:** Kapitelbeginn, Station „allein“. **Ersatz:** Keiner nötig.
 - **DE:** Die anderen sind müde. Der Teddy sucht einen weichen Platz.
 - **EN:** The others are tired. Teddy is looking for a soft place.

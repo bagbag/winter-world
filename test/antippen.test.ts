@@ -15,7 +15,6 @@ import { World } from '../src/sim/world.ts';
 import { citySetting } from '../src/view/camera/city.ts';
 import { FilmGuard } from '../src/view/camera/film-guard.ts';
 import { CameraRig } from '../src/view/camera/rig.ts';
-import type { Tiefe } from '../src/view/picking.ts';
 import { houses } from '../src/world/layout.ts';
 
 // So viel Browser, wie Session, Gesten und Ringe beim Aufbau anfassen
@@ -24,12 +23,14 @@ const canvas = () => Object.assign(new EventTarget(), { style: {}, getContext: (
 Object.assign(globalThis, { window: new EventTarget(), innerWidth: 844, innerHeight: 390, document: { createElement: canvas }, addEventListener: () => {}, matchMedia: () => ({ matches: true }) });
 
 const spot = { x: 384, y: -4, z: 33 };
-const start = (tiefe?: Tiefe) => {
+/** Was das Bild an einem Punkt zeigt, wie `Engine.distances`, nur je Punkt */
+type Bild = (x: number, y: number) => number | null;
+const start = (bild?: Bild) => {
   const w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), klang: string[] = [];
   for (let i = 0; i < 150; i++) w.step(1 / 30);
   const port = new SimPort(shown, { touch: (n) => klang.push(n), puff: () => {} }, { panel: spot, levers: Array(5).fill(spot), view: set.view });
   const rig = new CameraRig(new THREE.PerspectiveCamera(32, 844 / 390, 0.3, 2500), set), el = canvas();
-  const view = new Session(el, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: () => null, front: () => null, both: () => true }, undefined, undefined, tiefe);
+  const view = new Session(el, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: () => null, front: () => null, both: () => true }, undefined, undefined, bild && { jetzt: (at) => at.map(({ x, y }) => bild(x, y)), bald: async (at) => at.map(({ x, y }) => bild(x, y)) });
   view.setup({ autoFilm: false, blur: 'dezent' }, false);
   view.order({ kind: 'frei' });
   const events: ViewEvent[] = [];
@@ -67,7 +68,7 @@ test('Kleine Finger dürfen wackeln, die Maus nur wenig, und Ziehen bleibt Ziehe
 });
 
 test('Ein Tipp auf Giebel und Wand trifft das Haus, das man sieht, auch ohne Grafik', () => {
-  for (const tiefe of [undefined, () => null, () => Infinity, () => NaN] as (Tiefe | undefined)[]) {
+  for (const tiefe of [undefined, () => null, () => Infinity, () => NaN] as (Bild | undefined)[]) {
     const { rig, tipp } = start(tiefe), h = vor(rig, 'h6'), s = Math.sin(h.ry), c = Math.cos(h.ry);
     for (const hoch of [2, 2.6, 5]) assert.equal(tipp(...auf(rig, h.x + s * (h.d / 2), h.y + hoch, h.z + c * (h.d / 2))).answers[0]?.thing, 'ort:haus-h6', `${hoch} ${tiefe}`);
   }
@@ -168,4 +169,59 @@ test('Wer hinter einer Theke steht, lässt sich antippen, obwohl das Haus der Ka
     const s = port.spot(port.idOf(p))!;
     assert.equal(tipp(...auf(rig, s.x, s.y, s.z)).ref, port.idOf(p), name);
   }
+});
+
+test('Wen man sieht, den trifft man, wen man nicht sieht, den trifft man nicht: Das Bild entscheidet', async () => {
+  let bild: Bild = () => null;
+  const { w, port, rig, view, tipp } = start((x, y) => bild(x, y));
+  w.hour = 13;
+  for (let i = 0; i < 300; i++) w.step(1 / 30);
+  const p = w.people.list.find((q) => q.name === 'Kufenwirtin Kandis')!, wer = port.idOf(p), { x, y, z } = port.spot(wer)!;
+  rig.jump({ x, y: y + 0.6, z, yaw: 0, pitch: 0.2, dist: rig.distFor(4) }, true);
+  rig.update(1 / 30, true);
+  rig.cam.updateMatrixWorld();
+  const tief = (at: { x: number; y: number; z: number }): number => -new THREE.Vector3(at.x, at.y, at.z).applyMatrix4(rig.cam.matrixWorldInverse).z;
+  const d = tief({ x, y, z }), mitte = auf(rig, x, y, z), kopf = auf(rig, x, y + 0.4, z), kinn = auf(rig, x, y + 0.25, z)[1];
+  const liste = async (): Promise<boolean> => (await view.inSight(12)).some((q) => q.target === wer);
+  const trifft = (px: number, py: number): Ref | null | undefined => tipp(px, py).answers[0]?.thing;
+
+  bild = () => d - 0.1;
+  assert.equal(trifft(...mitte), wer, 'frei');
+  assert.ok(await liste());
+  // Eine Rückwand dicht vor ihr, auch wenn die Kamera dort keinen eigenen Klotz kennt
+  bild = () => d - 1.2;
+  assert.notEqual(trifft(...mitte), wer, 'Rückwand');
+  assert.ok(!(await liste()));
+  // Der Schneeball platzt an der Wand und trifft niemanden dahinter.
+  const werfen = port.ask.bind(port), geworfen: (Ref | null)[] = [];
+  port.ask = (q) => { if (q.kind === 'werfen') geworfen.push(q.on); return werfen(q); };
+  tipp(...mitte);
+  assert.deepEqual(geworfen, [null], 'Schneeball durch die Wand');
+  // Über einer Klappe schaut nur der Kopf heraus.
+  bild = (_, py) => (py < kinn ? d - 0.1 : d - 1.2);
+  assert.equal(trifft(...kopf), wer, 'Kopf');
+  assert.equal(trifft(kopf[0], kinn + 8), wer, 'knapp daneben');
+  assert.notEqual(trifft(...auf(rig, x, y - 0.55, z)), wer, 'auf die Klappe');
+  // Jemand, den das Bild nicht zeigt, steht davor und fängt nichts ab.
+  const anderer = w.people.list.find((q) => q !== p && port.idOf(q) && port.body(port.idOf(q))!.it.visible)!, e = rig.cam.matrixWorld.elements;
+  Object.assign(anderer, { x: x + e[8]!, y: p.y, z: z + e[10]! });
+  bild = () => d - 0.1;
+  assert.equal(trifft(...auf(rig, anderer.x, anderer.y + 0.6, anderer.z)), wer, 'Unsichtbarer davor');
+});
+
+test('Wer auf eine Hauswand tippt, meint das Haus, auch wenn hinter ihr ein Ding hervorschaut', () => {
+  let bild: Bild = () => null;
+  const { port, rig, view } = start((x, y) => bild(x, y)), t = port.atlas.things.find((q) => q.id === 'ding:wunschkasten')!;
+  // Von irgendwo ringsum steht für die Kamera ein Klotz davor.
+  const picker = view['picker'], da = [t.at, ...(t.also ?? [])].flatMap((at) => [0, 1, 2, 3, 4, 5].map((i) => ({ at, yaw: i }))).find(({ at, yaw }) => {
+    rig.jump({ ...at, yaw, pitch: 0.3, dist: 14 }, true);
+    rig.update(1 / 30, true);
+    rig.cam.updateMatrixWorld();
+    return !picker['clear'](at);
+  })!;
+  const [x, y] = auf(rig, da.at.x, da.at.y, da.at.z), d = -new THREE.Vector3(da.at.x, da.at.y, da.at.z).applyMatrix4(rig.cam.matrixWorldInverse).z;
+  bild = () => d;
+  assert.equal(picker.pick(x + 8, y, false).target, t.id, 'daneben, frei');
+  bild = (px) => (px > x + 4 ? d - 5 : d);
+  assert.notEqual(picker.pick(x + 8, y, false).target, t.id, 'auf die Wand davor');
 });

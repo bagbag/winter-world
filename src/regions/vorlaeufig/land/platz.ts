@@ -28,8 +28,8 @@ const AUGE = { x: -0.36, unten: { y: -0.8, z: 0.08 }, oben: { y: -0.69, z: 0.35 
 const KOMMT = 4.2, LID = 0.45;
 /** Man sitzt mit Blick auf die Häuser und den Leimsee. Oben geht er zum Rathaus hinüber. Er wandert mit dem Becher zur Seite, damit der Rand hinauf wie hinunter gleich tief im Bild liegt. */
 const UNTEN = { x: RAD.x - 7, y: 2, z: 178 } as const, OBEN = { x: 276, y: 0, z: 176 } as const;
-/** Nach dem Tipp schaut man kurz hinüber, bis das Kind am Bildrand auftaucht. Hochkant ist das Bild schmaler, da dreht man sich weiter. */
-const HIN = { quer: 1.25, hoch: 1.65 } as const;
+/** Nach dem Tipp schaut man kurz hinüber, bis das Kind am Bildrand auftaucht. Hochkant ist das Bild schmaler: Da schaut man ihm ins Gesicht und rückt dafür von ihm ab. */
+const HIN = { quer: { dreh: 1.25, neige: 0.12, anteil: 0.6, ab: 0 }, hoch: { dreh: 1.65, neige: -0.42, anteil: 1, ab: 0.24 } } as const;
 /** Hinter der Schlange, über die Köpfe hinweg. Weiter rechts stünde das Schild davor. */
 const DAVOR = { x: RAD.x - 2, y: 2.3, z: RAD.z + 7.2 } as const;
 const TSCHÜSS = 6;
@@ -64,12 +64,12 @@ export function radfahrt({ calm, hoch, schein, klang, stimme, eile }: Pick<Bühn
       return Object.assign(out, { veil: offen && u < -LID ? 0 : 1, look: { side: 1.2, up: 0.6, down: 0.3 } });
     }
     Object.assign(besuch, { becher: i, um: w.time });
-    const h = (1 - Math.cos(a * TAU)) / 2, t = jubelt(w), zu = !calm() && besuch.kind ? smooth(0, 1.4, t) * (1 - smooth(GRUSS - 1.4, GRUSS, t)) : 0;
+    const h = (1 - Math.cos(a * TAU)) / 2, t = jubelt(w), zu = !calm() && besuch.kind ? smooth(0, 1.4, t) * (1 - smooth(GRUSS - 1.4, GRUSS, t)) : 0, hin = hoch() ? HIN.hoch : HIN.quer;
     // Zum Kind hinüber lehnt man sich zurück.
-    const vor = h * (1 - zu), ax = x + AUGE.x, ay = y + lerp(AUGE.unten.y, AUGE.oben.y, vor) + (hoch() ? AUGE.hochkant : 0), az = KABINENZ + lerp(AUGE.unten.z, AUGE.oben.z, vor);
+    const vor = h * (1 - zu), ax = x + AUGE.x - hin.ab * zu, ay = y + lerp(AUGE.unten.y, AUGE.oben.y, vor) + (hoch() ? AUGE.hochkant : 0), az = KABINENZ + lerp(AUGE.unten.z, AUGE.oben.z, vor);
     schau(out, ax, ay, az, x - RAD.x + lerp(UNTEN.x, OBEN.x, h), lerp(UNTEN.y, OBEN.y, h), lerp(UNTEN.z, OBEN.z, h));
-    out.heading += ((hoch() ? HIN.hoch : HIN.quer) - out.heading) * zu;
-    out.pitch += (0.12 - out.pitch) * zu * 0.6;
+    out.heading += (hin.dreh - out.heading) * zu;
+    out.pitch += (hin.neige - out.pitch) * zu * hin.anteil;
     schein({ plan: LICHT, frame: frame.makeTranslation(x, y, KABINENZ) });
     out.rat = 'Tipp, dann jubeln alle.';
     out.tipp = () => {

@@ -420,7 +420,7 @@ const ganz: Kapitel = {
         w.regie.stelle(QUAST, 'blinkt');
         schiebt(w);
       },
-      blick: vomTurm([ZUM_MEER, 5.7, 2.6], [ZUM_MEER, 0, 2.26], [70, 66], [ZUM_MEER + 0.06, 6.7, 2.65], [ZUM_MEER, 0, 2.35]), figur: figur(QUAST), text: 'Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!',
+      blick: vomTurm([ZUM_MEER, 5.2, 2.8], [ZUM_MEER, 0, 1.62], [66, 69], [ZUM_MEER, 5.7, 3.05], [ZUM_MEER, 0, 1.85]), figur: figur(QUAST), text: 'Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!',
     },
   ],
 };

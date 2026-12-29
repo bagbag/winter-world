@@ -276,6 +276,7 @@ export class InSight {
   tick(now: number): void {
     if (now < this.next || this.el.contains(document.activeElement)) return;
     this.next = now + 1000;
-    this.rows.set(this.ui.view.inSight(12));
+    // Wer inzwischen darin steht, behält seine Liste. Antwortet die Grafik nicht, bleibt die alte.
+    void this.ui.view.inSight(12).then((l) => this.el.contains(document.activeElement) || this.rows.set(l), () => {});
   }
 }

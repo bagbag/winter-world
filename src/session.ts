@@ -370,7 +370,7 @@ export class Session implements ViewPort {
     if (t === 'boden' || t === 'baum') {
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (this.far() || !at) this.follows() || this.select(null);
-      else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
+      else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.picker.ball(at) }) });
     } else if (t.startsWith('ding:')) {
       const answer = this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) });
       if (answer.ok && t === this.besuch) this.besuche(null);
@@ -381,7 +381,7 @@ export class Session implements ViewPort {
       this.select(t);
       // Was keine eigene Antwort hat, bekommt wenigstens den Schneeball ab.
       if (this.port.atlas.places.some((p) => p.id === t && p.door)) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'klopfen', place: t as PlaceId, ...(at && { at }) }) });
-      else if (at && !this.far()) this.emit({ kind: 'antwort', thing: null, answer: this.port.ask({ kind: 'werfen', at, on: this.port.target(at) }) });
+      else if (at && !this.far()) this.emit({ kind: 'antwort', thing: null, answer: this.port.ask({ kind: 'werfen', at, on: this.picker.ball(at) }) });
     } else {
       this.select(t);
       if (t.startsWith('person:') || t.startsWith('fahrzeug:')) this.emit({ kind: 'antwort', thing: t, answer: this.port.ask({ kind: 'grüßen', who: t as PersonId | VehicleId }) });
@@ -840,7 +840,7 @@ export class Session implements ViewPort {
   board(): readonly BoardEntry[] {
     return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w, this.port.uhr)];
   }
-  inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
+  inSight(max: number): Promise<readonly { readonly target: Target; readonly label: string }[]> {
     return this.picker.inSight(max);
   }
   onScreen(ref: Ref): OnScreen | null {

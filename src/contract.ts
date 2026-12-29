@@ -284,7 +284,8 @@ export interface ViewPort {
   activate(target: Target): void;
   highlight(target: Target | null): void;
   revealThings(seconds: number): void;
-  inSight(max: number): readonly { readonly target: Target; readonly label: string }[];
+  /** Was sich im Bild antippen lässt. Kommt ein, zwei Bilder später, damit es dafür nicht stockt. */
+  inSight(max: number): Promise<readonly { readonly target: Target; readonly label: string }[]>;
   onScreen(ref: Ref): OnScreen | null;
   /** Wohin man gerade schaut: Punkt auf dem Tisch, Standort der Kamera und Gegend; null: der ganze Tisch */
   where(): { readonly at: XZ; readonly from: XZ; readonly region: RegionId | null };

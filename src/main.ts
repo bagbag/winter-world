@@ -104,7 +104,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   const mitfahrt = fahrgäste(bühne);
   const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, {
     seat: (train, out, sight) => mitfahrt(shown.world, train, out, () => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => bühne.klang('halteknopf', p), () => bühne.bitte({ kind: 'grüßen', who: train as VehicleId })) ?? stage.rolling.eye(train, out)),
-    front: (train, out) => mitfahrt(shown.world, train, out, () => stage.rolling.eye(train, out)), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), (x, y) => eng.distance(x, y));
+    front: (train, out) => mitfahrt(shown.world, train, out, () => stage.rolling.eye(train, out)), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), { jetzt: (at) => eng.distances(at), bald: (at) => eng.distancesSoon(at) });
   eng.scene.add(view.hints.group);
   eng.warmAlso(view.hints.group);
   Object.assign(places, plätze(bühne));
