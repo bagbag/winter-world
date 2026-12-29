@@ -11,7 +11,8 @@ import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
 import type { View } from '../camera/arc.ts';
-import { überWald } from './waldblick.ts';
+import type { Motiv } from '../camera/rahmen.ts';
+import { andere, weiter, überWald } from './waldblick.ts';
 
 /**
  * Überraschungen: Seltenes, das ein Kind selbst startet. Eine neue ist ein Eintrag in `LISTE` und ein Bild in ui/spiel-bilder.ts.
@@ -39,8 +40,10 @@ export type Überraschung = {
   readonly läuft: (w: World) => boolean;
   /** Verdecken Buden oder Bäume das Ziel, dreht sich die Kamera darum herum. Sonst bleibt die Richtung aus `blick`. */
   readonly sucht?: true;
-  /** Blick nach `t` Sekunden des Zuschauens. Darf mitwandern, und springt er weit, fliegt die Kamera hinüber; `hoch`: Bild im Hochformat. */
-  readonly blick: (w: World, t: number, hoch: boolean) => View;
+  /** Blick nach `t` Sekunden des Zuschauens. Darf mitwandern, und springt er weit, fliegt die Kamera hinüber; `hoch`: Bild im Hochformat. `motiv`: Das soll ganz und frei zu sehen sein, dann findet die Kamera Richtung und Abstand selbst. */
+  readonly blick: (w: World, t: number, hoch: boolean) => View & { readonly motiv?: Motiv };
+  /** Zu jemand anderem: ob es einen gibt, und los. Ein Tipp auf die laufende Kachel oder den Knopf im Bild ruft es. */
+  readonly weiter?: { readonly gibt: (w: World) => boolean; readonly los: (w: World) => void };
 };
 /** Alles am Himmel teilt sich die Nacht. Dunkel genug ist es ab gut halb sechs. */
 const nacht = { zeit: () => ({ von: [17.6, 5] as const, ab: 21 }), sichtbar: () => [17.6, 6.2] as const };
@@ -122,10 +125,10 @@ export const LISTE: readonly Überraschung[] = [
     },
     blick: (w, _, hoch) => vorIhr(w.events.auftritt?.t ?? 0, hoch),
   },
-  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', los: zündeAlle, schluss: { satz: 'Geschafft! Alle Flammen schlafen.', wann: geschafft }, läuft: (w) => alle(w) !== null, wartet: wartetAlle, blick: (w, _, hoch) => überWald(w, hoch) },
+  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', los: zündeAlle, schluss: { satz: 'Geschafft! Alle Flammen schlafen.', wann: geschafft }, läuft: (w) => alle(w) !== null, wartet: wartetAlle, blick: überWald, weiter: { gibt: andere, los: weiter } },
   { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', ...nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', ...nacht, ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
-  { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: (_, __, hoch) => ({ x: -16, y: hoch ? 34 : 22, z: 110, yaw: 0, pitch: 0, dist: hoch ? 236 : 208 }) },
+  { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: (_, __, hoch) => ({ x: -16, y: hoch ? 34 : 22, z: 110, yaw: 0, pitch: 0.05, dist: hoch ? 236 : 208 }) },
   { bild: 'laternen', name: 'Laternenumzug', satz: 'Die Kinder kommen mit ihren Laternen.', zeit: () => ({ von: [16.6, 21.5], ab: 17 }), sichtbar: () => [17, 7], ...moment('laternen'), sucht: true, blick: (w, _, hoch) => { const vorn = w.people.list.find((p) => p.note === 'führt den Laternenumzug an'); return { x: vorn?.x ?? -22, y: 1.5, z: vorn?.z ?? -11, yaw: 0.35, pitch: vorn ? 0.6 : 0.36, dist: hoch ? 16 : 12.5 }; } },
   {
     bild: 'blase', name: 'Riesen-Seifenblase', satz: 'Eine riesige Seifenblase! Bitte nicht pusten.', zeit: () => ({ von: [8.5, 15.4], ab: 10, auch: [0, 24] }), ...moment('blase'), wartet: (w, sek) => w.events.wartet('blase', sek),

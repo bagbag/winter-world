@@ -169,6 +169,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   const plate = h('section', { class: 'fläche', hidden: true }, head, h('button', { type: 'button', class: 'zu', 'aria-label': 'Schließen', onclick: () => open(null) }, drawing(icon('zu'))), inner);
   const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
   const back = h('button', { type: 'button', class: 'taste rückholer', hidden: true, onclick: show }, h('i', { class: 'schlitz' }), drawing(icon('pult')), h('span', { class: 'wort' }, 'Bedienung'));
+  const zuAnderen = h('button', { type: 'button', class: 'taste anderer', hidden: true, 'aria-label': 'Zu jemand anderem', onclick: () => { const was = view.zeigtVor; if (was) view.order({ kind: 'überraschung', was }); } }, drawing(icon('anderer')));
   const left = h('div', { class: 'links' }, slips.el, ticket.el);
   const begin = (loud: boolean) => {
     started = true;
@@ -190,7 +191,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   else host.start.renew();
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
-  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
+  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, zuAnderen, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
   // Ein Startbild, das schon steht, bleibt stehen. Umgehängt verlöre es den Fokus, und seine Bewegungen begännen von vorn.
   if (!started && start.parentNode === root) start.before(...parts);
   else root.append(...parts, ...(started ? [] : [start]));
@@ -514,11 +515,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (p && !memory.sealed() && paperKey(p) !== memory.book.read && !(panel === 'heft')) news = true;
     if (panel === 'heft') news = false;
     const isPhoto = m.kind === 'foto';
+    zuAnderen.hidden = !started || !view.zeigtWeiter;
     folge.tick();
     const story = folge.active;
     strip.el.hidden = !started || isPhoto || story;
     // Was hinter der Kapitelwand oder dem Film liegt, ist auch für Tastatur und Vorleser weg.
-    for (const e of [strip.el, left, rat.el, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
+    for (const e of [strip.el, left, rat.el, zuAnderen, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
     if (folge.spielen && !story) {
       folge.spielen = false;
       return open('spiel');

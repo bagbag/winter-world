@@ -572,6 +572,7 @@ export class FakeView implements ViewPort {
     return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null }, ...((h < 8.8 || h > 20) && { later: { hour: 9 } }) } : null;
   }
   readonly zeigtVor = null;
+  readonly zeigtWeiter = false;
   board(): readonly BoardEntry[] {
     const h = this.w.clock().hour, on: PlaceId = 'ort:kirche';
     const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'mitfahren', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });

@@ -28,6 +28,8 @@ export const FAR = 2500;
 const PITCH: readonly [number, number] = [0.05, 1.42];
 /** In einen Schauraum darf man auch leicht von unten hineinsehen. */
 const INSIDE = -0.12;
+/** So weit schaut sie von unten hinauf, wenn sie zu etwas geführt wird (`hoch`), nie von Hand. */
+const AUFWÄRTS = -0.5;
 /** Ab dieser Bildhöhe steht das Blickziel nicht mehr auf dem Boden, sondern der ganze Tisch im Bild. */
 const WIDE: readonly [number, number] = [35, 90];
 const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['region', 240], ['tisch', Infinity]];
@@ -157,6 +159,7 @@ export class CameraRig {
   private touch(): void {
     if (this.flight) this.land();
     this.hoch = false;
+    this.goal.pitch = this.tilt(this.goal.pitch);
     this.onInput();
   }
   /** Drehen und kippen. Mit `um` dreht sich die Anlage um diese Stelle statt um die Bildmitte. */
@@ -403,14 +406,17 @@ export class CameraRig {
     this.depart(this.complete(to), null, calm);
     this.hoch = hoch;
   }
-  /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. Rückgabe: Sekunden bis zur Landung */
-  fliege(to: View, name: string | null, calm: boolean): number {
+  /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. `gemächlich`: Auch ein kurzer Weg dauert so lange, in ruhiger Darstellung nicht. Rückgabe: Sekunden bis zur Landung */
+  fliege(to: View, name: string | null, calm: boolean, gemächlich = 0): number {
     if (name !== null) {
       this.remember();
       this.place = name;
     }
     this.depart({ ...to, dist: this.near(to.dist) }, null, calm, true);
-    return this.flight!.T;
+    this.hoch = true;
+    const f = this.flight!;
+    if (!calm) f.T = Math.max(f.T, gemächlich);
+    return f.T;
   }
   /** Das Ziel des laufenden Flugs ist inzwischen hier. */
   lenke(to: View): void {
@@ -424,6 +430,10 @@ export class CameraRig {
     n.yaw += mit(short(v.yaw - vorher.yaw), 1.5);
     n.pitch += mit(v.pitch - vorher.pitch, 1.5);
     this.jump(v, false, true);
+  }
+  /** Im selben Bild so vielmal so weit weg */
+  rückt(k: number): void {
+    for (const v of [this.now, this.goal, this.shown]) v.dist = this.near(v.dist * k);
   }
   /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
   stelle(to: Partial<View> & { x: number; z: number }, name: string): void {
@@ -725,7 +735,8 @@ export class CameraRig {
     v.y = n.y;
     v.z = n.z;
     v.yaw = n.yaw + e.yaw;
-    v.pitch = this.tilt(n.pitch + e.pitch);
+    // Wer sie von unten herauf losreißt, sieht sie weich auf ihre gewöhnliche Neigung kommen.
+    v.pitch = this.hoch || n.pitch < PITCH[0] ? clamp(n.pitch + e.pitch, AUFWÄRTS, PITCH[1]) : this.tilt(n.pitch + e.pitch);
     v.dist = n.dist * Math.exp(e.near);
     const c = Math.cos(v.pitch) * v.dist, pos = this.cam.position;
     pos.set(v.x + Math.sin(v.yaw) * c, v.y + Math.sin(v.pitch) * v.dist, v.z + Math.cos(v.yaw) * c);

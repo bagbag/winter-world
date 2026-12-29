@@ -367,6 +367,10 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .rat[data-art='ergebnis'] { padding-left: 18px; pointer-events: none; }
 .stellpult .rat[data-art='still']:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .stellpult:has([data-schmal]:not([hidden])) .rat { left: calc((100vw - 13.5rem) / 2); }
+.stellpult .anderer { position: absolute; right: var(--r); top: 50%; translate: 0 -50%; width: 4rem; min-width: 44px; height: 4rem; justify-content: center; padding: 0; border: 2px solid var(--tinte); border-radius: 50%; background: var(--lampe); color: var(--tinte); pointer-events: auto; }
+.stellpult .anderer[hidden] { display: none; }
+.stellpult .anderer svg { width: 2.25rem; height: 2.25rem; }
+.stellpult:has([data-schmal]:not([hidden])) .anderer { right: calc(var(--r) + 13.5rem + 8px); }
 .stellpult .fingerzeig { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .stellpult .fingerzeig i { position: absolute; left: -2.5rem; top: -2.5rem; width: 5rem; height: 5rem; border: 4px solid #fffdf4; border-radius: 50%; box-shadow: 0 0 0 2px #23201b99, inset 0 0 0 2px #23201b99; animation: ruft 1.8s ease-out infinite; }
 .stellpult .fingerzeig .bild { position: absolute; left: -.9rem; top: -.4rem; animation: tippt 1.8s ease-in-out infinite; }
@@ -593,6 +597,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
   .stellpult .leiste:not(.fotoleiste) .schlitz { top: -4px; bottom: -4px; left: 5px; right: auto; width: 2px; height: auto; }
   .stellpult .leiste:not(.fotoleiste) .schlitz::after { left: -3px; top: 50%; width: 8px; height: 1.125rem; margin: -.5625rem 0 0; }
   .stellpult .leiste:not(.fotoleiste) .rot .schlitz { right: auto; bottom: 50%; }
+  .stellpult .anderer { right: calc(var(--r) + var(--spalte) + 12px); }
   .stellpult .fahrkarte:not(.offen) .sagt { display: none; }
   .stellpult .knauf { width: 2.375rem; height: 2.375rem; }
   .stellpult .links:not(.foto) { bottom: var(--u); max-height: calc(100dvh - var(--o) - var(--u)); }

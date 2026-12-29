@@ -19,6 +19,7 @@ import { Picker, type Hit, type Tiefe } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
+import { fasst, schönste, sichtbar, wendet, type Motiv, type Richtung } from './view/camera/rahmen.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
@@ -40,10 +41,12 @@ const HEAD = 8;
 const WIEDER = 25;
 /** So hoch ist der Ausschnitt höchstens, wenn man ein Ding ohne eigenen `blick` besucht. */
 const NAH = 13;
+/** So lange dauert der Flug von einem Motiv zum nächsten mindestens, in Sekunden. */
+const HINÜBER = 2.8;
 /** So oft wird nachgesehen, ob der Finger noch etwas trifft, in Sekunden. */
 const ZIELT = 0.3;
-/** Bildwinkel: Führerstand, Fensterplatz quer und hochkant */
-const RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
+/** Bildwinkel: mitten unter Leuten, wo man nah steht und trotzdem bis hinauf sehen soll, Führerstand, Fensterplatz quer und hochkant */
+const MITTEN = 56, RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
 /** Betriebsart, Auswahl und Reisen. Setzt Bitten der Oberfläche und Gesten in Kamera und Film um. */
 /** Augenpunkte im Zug: am Fenster (ersatzweise vorn), im Führerstand, und ob es beides gibt */
@@ -699,7 +702,7 @@ export class Session implements ViewPort {
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
-  private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number } | null = null;
+  private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number; /** Bei wem sie gerade ist */ bei?: { readonly wer: object; ist: Richtung; soll: Richtung; gesucht: number; /** Wann sie zuletzt den Platz wechselte */ seit: number } } | null = null;
   /** Deren Schlusssatz in diesem Lauf schon zu hören war */
   private readonly beschlossen = new Set<BoardPicture>();
   /** Startet sie oder, wenn sie schon läuft, zeigt sie nur. `schaute`: was die Kamera bis eben zeigte */
@@ -723,14 +726,16 @@ export class Session implements ViewPort {
     }
     this.select(null);
     if (this.m.kind !== 'frei') this.set({ kind: 'frei' });
-    if (schaute?.ü === ü) this.schau = schaute;
-    else {
-      const v = ü.blick(w, 0, this.rig.cam.aspect < 0.8);
-      this.schau = { ü, t: 0, v };
-      // Von einer zur nächsten: „Zurück“ führt weiter dorthin, wo man vor der ersten war.
-      const flug = rig.fliege(v, schaute ? null : ü.name, this.calm);
-      if (neu) ü.wartet?.(w, flug);
+    if (schaute?.ü === ü) {
+      this.schau = schaute;
+      ü.weiter?.los(w);
+      return;
     }
+    const v = ü.blick(w, 0, this.rig.cam.aspect < 0.8);
+    this.schau = { ü, t: 0, v };
+    // Von einer zur nächsten: „Zurück“ führt weiter dorthin, wo man vor der ersten war.
+    const flug = rig.fliege(v, schaute ? null : ü.name, this.calm);
+    if (neu) ü.wartet?.(w, flug);
     this.sagt(true, ü.satz);
   }
   private sagt(ok: boolean, text: string): void {
@@ -752,9 +757,14 @@ export class Session implements ViewPort {
       this.beschlossen.add(s.ü.bild);
       this.sagt(true, s.ü.schluss.satz);
     }
-    const v = this.freier(s, s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), dt), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
+    const b = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), wer = s.bei?.wer;
+    if (!b.motiv) s.bei = undefined;
+    const v = b.motiv ? this.rahmt(s, b.motiv, dt) : this.freier(s, b, dt), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
     const weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist) + dreh * v.dist * 0.5;
-    if (weit > (this.calm ? v.dist * 0.45 : 12)) rig.fliege(v, null, this.calm);
+    if (s.bei?.wer !== wer || weit > (this.calm ? v.dist * 0.45 : 12)) {
+      rig.fliege(v, null, this.calm, b.motiv && HINÜBER);
+      if (s.bei) s.bei.seit = s.t;
+    }
     // Auch wer stehen bleibt, hält die Höhe: Sonst sänke der Blick zum Boden, und der Himmel wäre aus dem Bild.
     else if (this.calm) return rig.flying ? undefined : rig.bleibe(s.v, s.v, dt);
     else if (rig.flying) rig.lenke(v);
@@ -788,6 +798,38 @@ export class Session implements ViewPort {
     }
     const rest = short((s.soll ?? yaw) - yaw);
     return { ...v, yaw: yaw + (this.calm ? rest : clamp(rest * 1.3, -0.75, 0.75) * dt) };
+  }
+  /** Bildwinkel unterwegs zu `offen` oder zurück, sonst 0 */
+  private weite = 0;
+  /** Wer die Kamera losreißt, behält sein Bild: Sie rückt im selben Maß zurück, wie der Winkel enger wird. */
+  private weitet(base: number, dt: number): void {
+    const bei = !!this.schau?.bei && !this.calm, alt = this.weite || base;
+    if (this.calm || !(bei || this.weite)) return void (this.weite = 0);
+    const neu = damp(alt, this.offen, 3, dt);
+    this.weite = !bei && Math.abs(neu - base) < 0.1 ? 0 : neu;
+    if (this.m.kind === 'frei' && !this.schau && !this.rig.flying && !this.cabin()) this.rig.rückt(Math.tan((alt * Math.PI) / 360) / Math.tan((neu * Math.PI) / 360));
+  }
+  /** Bildwinkel der freien Kamera: weiter, solange sie bei jemandem ist. In ruhiger Darstellung bleibt er, denn auch das wäre Bewegung. */
+  private get offen(): number {
+    return this.schau?.bei && !this.calm ? MITTEN : winkel(innerWidth / innerHeight);
+  }
+  /** Nimmt das ganze Motiv ins Bild und geht dorthin, wo man es frei sieht. Zu jemand Neuem kommt sie gleich von der schönsten Seite. */
+  private rahmt(s: NonNullable<Session['schau']>, m: Motiv, dt: number): RigView {
+    const { set, cam } = this.rig, linse = { half: Math.tan((this.offen * Math.PI) / 360), aspect: cam.aspect }, neu = s.bei?.wer !== m.wer;
+    if (neu || s.t - s.bei!.gesucht > 0.4) {
+      set.sight.movers([...set.movers(0), ...m.davor()]);
+      if (neu) {
+        const ist = schönste(set.sight, m, linse, null);
+        s.bei = { wer: m.wer, ist, soll: ist, gesucht: s.t, seit: s.t };
+      } else if (sichtbar(set.sight, m, fasst(m.bald, s.bei!.soll, linse)) < 0.8) s.bei!.soll = schönste(set.sight, m, linse, s.bei!.ist);
+      s.bei!.gesucht = s.t;
+    }
+    const b = s.bei!;
+    if (!this.calm) b.ist = wendet(b.ist, b.soll, dt);
+    // Ruhig läuft sie nicht mit. Wer aus dem Bild rennt, bekommt höchstens alle paar Sekunden ein neues.
+    else if (!neu && s.t - b.seit < 6) return s.v;
+    else b.ist = b.soll;
+    return fasst(this.calm ? m.bald : m.rand, b.ist, linse);
   }
   private suchte: { readonly x: number; readonly z: number } | null = null;
   private door(n: number): void {
@@ -836,6 +878,9 @@ export class Session implements ViewPort {
   }
   get zeigtVor(): BoardPicture | null {
     return this.schau?.ü.bild ?? (this.besuch && tafel(this.w).find(({ order: o }) => o.kind === 'besuchen' && o.was === this.besuch)?.picture) ?? null;
+  }
+  get zeigtWeiter(): boolean {
+    return this.schau?.ü.weiter?.gibt(this.w) ?? false;
   }
   board(): readonly BoardEntry[] {
     return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w, this.port.uhr)];
@@ -902,7 +947,9 @@ export class Session implements ViewPort {
   update(dt: number): Frame {
     this.arrived();
     const { rig, look, w } = this, cam = rig.cam, base = winkel(innerWidth / innerHeight);
-    if (this.m.kind !== 'folge') this.lens(base);
+    this.schauZu(dt);
+    this.weitet(base, dt);
+    if (this.m.kind !== 'folge') this.lens(this.weite || base);
     let focus: number, aperture: number, tunnel = 0, cut = false;
     if (this.wartet && this.m.kind === 'film') this.film.verweile();
     if (this.m.kind === 'folge') {
@@ -928,7 +975,6 @@ export class Session implements ViewPort {
       this.caption();
     } else {
       this.veil = damp(this.veil, 0, 5, dt);
-      this.schauZu(dt);
       rig.update(dt, this.calm);
       // Geht die Katze über den Tisch, bebt der Boden, je näher man ist, desto mehr. In ruhiger Darstellung nicht.
       const schritt = this.calm || this.cabin() ? -1 : gang(w);

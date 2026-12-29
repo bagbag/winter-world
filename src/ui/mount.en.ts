@@ -13,6 +13,7 @@ export default {
   'Tipp irgendwohin. Es antwortet.': 'Tap anywhere. It answers.',
   'Der Browser lässt gerade keinen Ton zu.': 'The browser won’t allow any sound just now.',
   'Schließen': 'Close',
+  'Zu jemand anderem': 'Go to someone else',
   'Bedienung': 'Controls',
   'Lade die Seite einmal neu, dann erscheint sie in dieser Sprache.': 'Reload the page once and it will appear in this language.',
   'Tipp irgendwohin, dann bin ich wieder da.': 'Tap anywhere and I’ll be back.',

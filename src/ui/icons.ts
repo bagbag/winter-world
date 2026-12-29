@@ -60,6 +60,7 @@ const PATHS = {
   leeren: `<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.500 11v5.500M13.500 11v5.500"/>`,
   zeitung: `<path d="M3.500 5h13.500v14H5.500a2 2 0 0 1-2-2zM17 9h3.500v8a2 2 0 0 1-2 2H15"/><path d="M6.500 8.500h7.500v3.500H6.500z" ${F}/><path d="M6.500 15h7.500"/>`,
   geschichten: `<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/>`,
+  anderer: `<circle cx="8.500" cy="8" r="3.500" fill="currentColor"/><path d="M2.500 19.500c0-4.500 2.500-6.500 6-6.500s6 2 6 6.500"/><path d="M16.500 4.500l5 5-5 5" stroke-width="3"/>`,
   bekannte: `<circle cx="8.500" cy="8.500" r="3.500" fill="currentColor"/><path d="M2.500 19.500c0-4 2.500-6 6-6s6 2 6 6"/><path d="M15 5.200a3.500 3.500 0 0 1 0 6.600M17 14c2.700.8 4.500 2.600 4.500 5.500"/>`,
   funde: `<path d="M3 4.500h18M7 4.500V9M17 4.500V9"/><circle cx="7" cy="13" r="4"/><path d="M13.500 9h7v8h-7z"/>`,
   kalender: `<path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4"/><path d="M12 12.500l1 2 2 .3-1.500 1.400.4 2.100-1.900-1-1.900 1 .4-2.100-1.500-1.400 2-.3z" ${F}/>`,

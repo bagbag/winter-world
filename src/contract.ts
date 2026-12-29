@@ -269,6 +269,8 @@ export interface ViewPort {
   board(): readonly BoardEntry[];
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut, oder welchen Besuch der Rat noch erklärt */
   readonly zeigtVor: BoardPicture | null;
+  /** Dieselbe Überraschung noch einmal bestellt führt gerade zu jemand anderem */
+  readonly zeigtWeiter: boolean;
   /**
    * Was man auf diesem Platz oder beim besuchten Ding tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
    * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder ein Tipp dort gerade nicht träfe.
