@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Events } from '../sim/events.ts';
-import { FLIEGER, blase, flieger, mütze, schneeball } from '../sim/szenen.ts';
+import { FLIEGER, blase, flieger, mütze, schneeball, type SzenenName } from '../sim/szenen.ts';
 import type { World } from '../sim/world.ts';
 import type { V3 } from '../regions/model.ts';
 import { Geo } from './geo.ts';
@@ -71,7 +71,7 @@ const seife = (): THREE.ShaderMaterial => new THREE.ShaderMaterial({
     }`,
 });
 
-/** Die kleinen Schauspiele des Taktgebers. Zu sehen ist höchstens eines, sonst wird nichts gezeichnet. */
+/** Die kleinen Schauspiele des Taktgebers. Gezeichnet wird nur, was gerade läuft. */
 export class Szenen {
   readonly group = new THREE.Group();
   private readonly mütze = new THREE.Mesh(strickmütze(), matMoving);
@@ -87,17 +87,20 @@ export class Szenen {
     for (const m of this.group.children) m.visible = false;
   }
   update(w: World, ruhig: boolean): void {
-    const s = w.events.szene, t = s?.t ?? 0;
-    this.mütze.visible = s?.was === 'mütze';
-    this.ball.visible = s?.was === 'schneeball';
-    this.blase.visible = s?.was === 'blase';
-    this.flieger.visible = s?.was === 'flieger';
-    if (s?.was === 'mütze') {
+    const { szenen } = w.events, zeit = (was: SzenenName): number => szenen.get(was)?.t ?? 0;
+    this.mütze.visible = szenen.has('mütze');
+    this.ball.visible = szenen.has('schneeball');
+    this.blase.visible = szenen.has('blase');
+    this.flieger.visible = szenen.has('flieger');
+    if (this.mütze.visible) {
+      const t = zeit('mütze');
       const q = mütze(t, Events.balloon(w.hour));
       this.mütze.position.set(q.x, q.y, q.z);
       this.mütze.rotation.set(0, t * 0.15, ruhig ? q.kipp * 0.4 : q.kipp);
       this.mütze.scale.setScalar(Math.max(0.001, q.da));
-    } else if (s?.was === 'schneeball') {
+    }
+    if (this.ball.visible) {
+      const t = zeit('schneeball');
       const q = schneeball(t), v = schneeball(t + 0.1);
       this.ball.position.set(q.x, q.y, q.z);
       this.ball.rotation.set(0, Math.atan2(v.x - q.x, v.z - q.z) || 0, 0);
@@ -105,13 +108,17 @@ export class Szenen {
       // Zum Schluss sinkt er zu einem Haufen zusammen. Dann steht er still, die Rolle stört nicht mehr.
       if (q.platt > 0) this.ball.rotation.set(0, this.ball.rotation.y, 0);
       this.ball.scale.set(q.r * (1 + q.platt * 0.25), Math.max(0.001, q.r * (1 - q.platt)), q.r * (1 + q.platt * 0.25));
-    } else if (s?.was === 'blase') {
+    }
+    if (this.blase.visible) {
+      const t = zeit('blase');
       const q = blase(t), u = (this.blase.material as THREE.ShaderMaterial).uniforms;
       this.blase.position.set(q.x, q.y, q.z);
       this.blase.scale.setScalar(Math.max(0.001, q.r));
       u.uDa!.value = q.da;
       u.uT!.value = ruhig ? 0 : t;
-    } else if (s?.was === 'flieger') {
+    }
+    if (this.flieger.visible) {
+      const t = zeit('flieger');
       for (let i = 0; i < FLIEGER; i++) {
         const q = flieger(t, i), v = flieger(t + 0.2, i), n = flieger(t + 0.8, i);
         O.position.set(q.x, q.y, q.z);

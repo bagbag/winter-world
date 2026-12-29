@@ -35,7 +35,7 @@ const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['
 const RESPECT = 8;
 const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
-type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean };
+type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean; /** Tempo beim Abflug */ schwung: View };
 
 /** Eine Stelle auf dem Tisch, von oben gesehen */
 export type Fleck = { x: number; z: number };
@@ -74,6 +74,8 @@ export class CameraRig {
   /** So weit wurde schon über ihren Rand hinausgezogen */
   private over = 0;
   private flight: Flight | null = null;
+  /** Wie schnell sich `now` gerade ändert, je Sekunde; der Abstand im Logarithmus */
+  private tempo: View = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dist: 0 };
   private past: Past[] = [];
   private place = 'voriger Blick';
   private slide = { x: 0, y: 0 };
@@ -374,6 +376,28 @@ export class CameraRig {
     this.place = name;
     this.depart(this.complete(to), null, calm);
   }
+  /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. Rückgabe: Sekunden bis zur Landung */
+  fliege(to: View, name: string | null, calm: boolean): number {
+    if (name !== null) {
+      this.remember();
+      this.place = name;
+    }
+    this.depart({ ...to, dist: this.near(to.dist) }, null, calm, true);
+    return this.flight!.T;
+  }
+  /** Das Ziel des laufenden Flugs ist inzwischen hier. */
+  lenke(to: View): void {
+    const f = this.flight;
+    if (f) Object.assign(f.to, to, { yaw: f.to.yaw + short(to.yaw - f.to.yaw), dist: this.near(to.dist) });
+  }
+  /** Bleibt bei einem Blick, der eben noch `vorher` war. Seine Bewegung macht die Kamera ohne Nachlauf mit, nur was springt, holt sie weich ein. */
+  bleibe(v: View, vorher: View, dt: number): void {
+    const n = this.now, mit = (a: number, tempo: number): number => clamp(a, -tempo * dt, tempo * dt);
+    for (const k of ['x', 'y', 'z', 'dist'] as const) n[k] += mit(v[k] - vorher[k], 30);
+    n.yaw += mit(short(v.yaw - vorher.yaw), 1.5);
+    n.pitch += mit(v.pitch - vorher.pitch, 1.5);
+    this.jump(v, false, true);
+  }
   /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
   stelle(to: Partial<View> & { x: number; z: number }, name: string): void {
     this.travel(to, name, true);
@@ -461,7 +485,7 @@ export class CameraRig {
     }
     this.evade.reset();
     to.yaw = from.yaw + short(to.yaw - from.yaw);
-    this.flight = { t: 0, T: calm ? 0.36 : Math.max(T, (1.9 * Math.abs(to.yaw - from.yaw)) / 1.5), from, to, subject, arc: new Arc(from, to, this.half, this.set.view.max), calm };
+    this.flight = { t: 0, T: calm ? 0.36 : Math.max(T, (1.9 * Math.abs(to.yaw - from.yaw)) / 1.5), from, to, subject, arc: new Arc(from, to, this.half, this.set.view.max), calm, schwung: { ...this.tempo } };
     this.own = false;
     this.still = 0;
     this.turned = 1e9;
@@ -484,7 +508,13 @@ export class CameraRig {
     if (f.calm) {
       this.veil = clamp(1 - Math.abs(f.t - f.T / 2) / (f.T / 2));
       Object.assign(n, f.t < f.T / 2 ? f.from : f.to);
-    } else f.arc.at(f.t / f.T, n);
+    } else {
+      f.arc.at(f.t / f.T, n);
+      // Wer mitten in einer Bewegung abbiegt, läuft erst noch etwas in die alte Richtung aus.
+      const k = f.t * (1 - clamp(f.t / f.T)) ** 3, s = f.schwung;
+      for (const a of ['x', 'y', 'z', 'yaw', 'pitch'] as const) n[a] += s[a] * k;
+      n.dist *= Math.exp(s.dist * k);
+    }
     Object.assign(this.goal, n);
     if (f.t < f.T) return;
     this.flight = null;
@@ -548,7 +578,7 @@ export class CameraRig {
   private push = { x: 0, y: 0, yaw: 0, pitch: 0, zoom: 0 };
 
   update(dt: number, calm: boolean): void {
-    const d = this.drive, p = this.push;
+    const d = this.drive, p = this.push, vor = { ...this.now };
     this.still += dt;
     this.turned += dt;
     for (const k of ['x', 'y', 'yaw', 'pitch', 'zoom'] as const) {
@@ -573,6 +603,12 @@ export class CameraRig {
     }
     if (this.flight) this.fly(dt);
     else this.ease(dt, calm);
+    if (dt > 0) {
+      const n = this.now, weit = 1.5 * n.dist;
+      for (const a of ['x', 'y', 'z'] as const) this.tempo[a] = clamp((n[a] - vor[a]) / dt, -weit, weit);
+      for (const a of ['yaw', 'pitch'] as const) this.tempo[a] = clamp((n[a] - vor[a]) / dt, -1.5, 1.5);
+      this.tempo.dist = clamp(Math.log(n.dist / vor.dist) / dt, -2, 2);
+    }
     this.dodge(dt, calm);
     this.compose(dt);
   }

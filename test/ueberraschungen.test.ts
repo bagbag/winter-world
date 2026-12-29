@@ -2,45 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { makeRng } from '../src/core/math.ts';
-import { Director, makeShots } from '../src/film.ts';
-import type { BoardEntry, ViewEvent } from '../src/contract.ts';
-import { network } from '../src/regions/network.ts';
 import { AUFTRITTE } from '../src/regions/klemmenau/katzenwarte/auftritte.ts';
 import { RUHT } from '../src/regions/klemmenau/katzenwarte/tischgang.ts';
-import { Session } from '../src/session.ts';
-import { Shown } from '../src/shown.ts';
 import { zuschauer } from '../src/sim/katzenpublikum.ts';
-import { SimPort } from '../src/sim/port.ts';
 import { katzen } from '../src/sim/stories/katze.ts';
-import { World } from '../src/sim/world.ts';
 import { takeSeat } from '../src/ui/shell.ts';
 import { SPIELBILDER } from '../src/ui/spiel-bilder.ts';
-import { citySetting } from '../src/view/camera/city.ts';
-import { FilmGuard } from '../src/view/camera/film-guard.ts';
-import { CameraRig } from '../src/view/camera/rig.ts';
 import { LISTE } from '../src/view/mittendrin/ueberraschungen.ts';
-
-const ink = new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true });
-const canvas = () => Object.assign(new EventTarget(), { setPointerCapture: () => {}, width: 1, height: 1, style: {}, getContext: () => ink }) as unknown as HTMLCanvasElement;
-Object.assign(globalThis, { window: new EventTarget(), innerWidth: 1280, innerHeight: 720, document: { createElement: canvas }, addEventListener: () => {} });
-const nichts = () => {};
-const spiel = (stunde: number) => {
-  const w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 };
-  w.weather.auto = false;
-  w.weather.set('klar', 1e9);
-  w.events.auto = false;
-  w.hour = stunde;
-  const port = new SimPort(shown, { touch: nichts, puff: nichts }, { panel: spot, levers: Array(5).fill(spot), view: set.view }), rig = new CameraRig(new THREE.PerspectiveCamera(32, 16 / 9, 0.3, 2500), set);
-  const view = new Session(canvas(), shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: () => 0, front: () => 0, both: () => false } as never);
-  view.setup({ autoFilm: true, blur: 'dezent' }, false);
-  view.order({ kind: 'frei' });
-  const gesagt: ViewEvent[] = [];
-  view.on((e) => void (e.kind === 'antwort' && gesagt.push(e)));
-  const run = (sek: number): void => { for (let t = 0; t < sek; t += 1 / 15) w.step(1 / 15), port.tick(), view.update(1 / 15); };
-  run(1);
-  return { w, view, port, rig, run, gesagt, kachel: (p: string): BoardEntry => view.board().find((e) => e.picture === p)! };
-};
+import { spiel } from './ueberraschungen-welt.ts';
 
 test('Jede Kachel startet mittags wie nachts mit einem Tipp, nötigenfalls zur passenden Stunde, und sagt einen Satz dazu', () => {
   for (const stunde of [12, 1]) for (const { bild, läuft, satz } of LISTE) {
@@ -51,9 +20,9 @@ test('Jede Kachel startet mittags wie nachts mit einem Tipp, nötigenfalls zur p
     run(1);
     assert.ok(läuft(w), `${bild} um ${stunde}`);
     assert.ok(gesagt.some((g) => g.kind === 'antwort' && g.answer.ok && g.answer.text === satz), bild);
-    // Es läuft immer nur ein großes Ereignis, und die Tafel sagt, warum.
-    if (w.events.szene) continue;
-    for (const f of view.board().filter((q) => q.group === 'staunen')) assert.ok(f.later && 'why' in f.later, `${bild}: ${f.picture}`);
+    // Die Tafel zeigt, dass es läuft. Gesperrt ist sie dabei nie.
+    const f = kachel(bild);
+    assert.ok(f.läuft && !f.later, bild);
   }
 });
 

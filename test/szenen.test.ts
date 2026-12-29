@@ -20,7 +20,7 @@ test('Ein Schauspiel steht unter „Gerade jetzt“, endet von selbst und kommt 
       w.time += STEP;
       w.events.step(STEP);
     }
-    assert.equal(w.events.szene, null, n);
+    assert.equal(w.events.szenen.size, 0, n);
     assert.ok(!jetzt.some((q) => q.text === SZENEN[n].text && q.when(w)));
     assert.ok(w.chronicle.entries.some((e) => e.text === SZENEN[n].meldung), n);
   }

@@ -3,7 +3,7 @@ import { t } from '../sprache/index.ts';
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { tuck, type Box } from './layout.ts';
-import { face, type Notice, type Ui } from './shell.ts';
+import { dorthin, face, type Notice, type Ui } from './shell.ts';
 
 /** Hier hängen keine Schilder. Vom Platz aus schwebten die ferner Häuser vor Kirchenfenstern und Zugwänden. */
 const BLANK: readonly Mode['kind'][] = ['film', 'foto', 'mitfahren'];
@@ -90,7 +90,7 @@ export class Labels {
   frame(now: number, edge: Box, taken: readonly Box[], seen: boolean, held: boolean): void {
     const dt = Math.min(100, now - this.last);
     this.last = now;
-    const { view, memory, calm } = this.ui, blank = !memory.prefs.names || BLANK.includes(view.mode().kind), made = `${view.stage()}${blank ? 'x' : ''}`;
+    const { view, memory, calm } = this.ui, zu = view.zeigtVor !== null, blank = !memory.prefs.names || BLANK.includes(view.mode().kind), made = `${view.stage()}${blank ? 'x' : ''}`;
     if (made !== this.made) {
       this.made = made;
       this.stage = view.stage();
@@ -113,8 +113,10 @@ export class Labels {
     if (phone) {
       // Wer schon gelesen hat und weiterschiebt, bekommt danach nur noch die Zeichen.
       if (moved && held && this.named < NAMED) this.named = -FADE;
-      else if (seen && rests && this.named > -FADE) this.named -= dt;
+      else if (seen && !zu && rests && this.named > -FADE) this.named -= dt;
     }
+    // Wer einer Überraschung zusieht, sieht den Himmel frei.
+    this.el.toggleAttribute('data-schaut', zu);
     this.el.toggleAttribute('data-klein', small);
     this.el.toggleAttribute('data-schrumpft', small && this.named > -FADE);
     // Bei „Weniger Bewegung“ verschwindet der Name erst ganz, dann erscheint das Zeichen.
@@ -138,7 +140,7 @@ export class Beacon {
     this.el = h('button', { type: 'button', class: 'randlampe', hidden: true, onclick: () => {
       const w = this.what;
       this.set(null);
-      if (w) ui.view.order({ kind: 'reisen', to: w.at });
+      if (w) ui.view.order(dorthin(ui.view, w));
     } }, h('i', { 'aria-hidden': 'true' }), h('span', { class: 'pfeil', 'aria-hidden': 'true' }));
   }
   private set(w: Happening | null): void {
@@ -183,7 +185,7 @@ export class Slips {
   private go: HTMLButtonElement;
   private slip: HTMLElement;
   private caption: HTMLButtonElement;
-  private to: Ref | null = null;
+  private to: Notice['go'] | null = null;
   private about: Ref | null = null;
   private slipEnd = 0;
   private capEnd = 0;
@@ -196,7 +198,7 @@ export class Slips {
     this.ui = ui;
     this.go = h('button', { type: 'button', class: 'druck haupt', onclick: () => {
       this.slip.hidden = true;
-      if (this.to) ui.view.order({ kind: 'reisen', to: this.to });
+      if (this.to) ui.view.order(typeof this.to === 'string' ? { kind: 'reisen', to: this.to } : dorthin(ui.view, this.to));
     } }, drawing(icon('hin')), h('span', {}, 'Hinreisen'));
     this.slip = h('div', { class: 'zettel', hidden: true }, this.title, h('div', {}, this.pic, this.words, this.go));
     this.caption = h('button', { type: 'button', class: 'band unterschrift', hidden: true, onclick: () => this.about && ui.view.activate(this.about) }, h('span', {}));

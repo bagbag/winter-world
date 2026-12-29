@@ -8,7 +8,7 @@ import { wartetWer } from './katzengang.ts';
 import { receivers } from './parcels.ts';
 import type { World } from './world.ts';
 
-/** Etwas Besonderes, höchstens eines zur Zeit. */
+/** Etwas Besonderes. Von selbst kommt höchstens eines zur Zeit, von Hand auch mehreres. */
 type Moment = {
   /** Kommt frühestens nach so vielen Sekunden wieder, sonst nach `PAUSE` */
   readonly pause?: number;
@@ -46,7 +46,9 @@ const fertig = (w: World) => nächster(w, viertel.filter((v) => !w.events.gefeie
 /** Stromausfall, Sturm oder der Weihnachtsmann: Dann schaltet sie nichts aus und geht nirgends spazieren. */
 const andererTrubel = (w: World): boolean => w.power.out || w.power.failed.some(Boolean) || w.weather.kind === 'sturm' || w.events.t.schlitten! >= 0 || w.events.t.feuerwerk! >= 0;
 const spazierwetter = (w: World): boolean => zwischen(w, 7.5, 15.5) && !andererTrubel(w);
-export const tappZiel = (w: World): 'rad' | 'turm' | null => (dabei(w, 'klemmenau/katzenwarte:ausguck') && w.daylight < 0.4 ? 'turm' : zwischen(w, 8.8, 19.5) ? 'rad' : null);
+/** So lange brennen die Lichter am Rad. Von selbst kommt sie nur, solange noch Leute dort sind. */
+export const RADLICHT = 23.5;
+export const tappZiel = (w: World, bis = 19.5): 'rad' | 'turm' | null => (dabei(w, 'klemmenau/katzenwarte:ausguck') && w.daylight < 0.4 ? 'turm' : zwischen(w, 8.8, bis) ? 'rad' : null);
 /** Fällig war es schon vor `lang` Sekunden: Dann auch ohne den schönsten Augenblick. */
 const überfällig = (w: World, n: 'tischgang', lang: number): boolean => { const k = w.events.takt; return !!k && k.wartetSeit(n) > lang; };
 
@@ -92,10 +94,10 @@ export const MOMENTE = {
   fuchs: { ort: (w) => (w.people.fox.visible && w.people.fox.hold !== 'wurst' ? [w.people.fox.x, w.people.fox.z] : null), los: () => true, läuft: (w) => w.people.fox.visible && w.people.fox.hold === 'wurst' },
   konzert: { ort: (w) => (w.market.music ? [-12, 5] : null), los: () => true, läuft: () => false },
   // Der Ballon muss unterwegs sein und noch eine Weile oben bleiben.
-  mütze: { ort: (w) => (zwischen(w, 9.6, 13.4) ? [-12, 5] : null), los: (w) => w.events.spielt('mütze'), läuft: (w) => w.events.szene?.was === 'mütze' },
-  schneeball: { ort: (w) => (zwischen(w, 7.5, 16) ? [-60, -140] : null), los: (w) => w.events.spielt('schneeball'), läuft: (w) => w.events.szene?.was === 'schneeball' },
-  blase: { ort: (w) => (zwischen(w, 8.5, 15.8) ? [20, 5] : null), los: (w) => w.events.spielt('blase'), läuft: (w) => w.events.szene?.was === 'blase' },
-  flieger: { ort: (w) => (zwischen(w, 7.8, 16) ? [-60, -40] : null), los: (w) => w.events.spielt('flieger'), läuft: (w) => w.events.szene?.was === 'flieger' },
+  mütze: { ort: (w) => (zwischen(w, 9.6, 13.4) ? [-12, 5] : null), los: (w) => w.events.spielt('mütze'), läuft: (w) => w.events.szenen.has('mütze') },
+  schneeball: { ort: (w) => (zwischen(w, 7.5, 16) ? [-60, -140] : null), los: (w) => w.events.spielt('schneeball'), läuft: (w) => w.events.szenen.has('schneeball') },
+  blase: { ort: (w) => (zwischen(w, 8.5, 15.8) ? [20, 5] : null), los: (w) => w.events.spielt('blase'), läuft: (w) => w.events.szenen.has('blase') },
+  flieger: { ort: (w) => (zwischen(w, 7.8, 16) ? [-60, -40] : null), los: (w) => w.events.spielt('flieger'), läuft: (w) => w.events.szenen.has('flieger') },
   hintenherum: { katze: true, ort: () => [-120, -240], los: (w) => w.events.zeigt('hintenherum'), läuft: (w) => w.events.auftritt?.was === 'hintenherum' },
   augen: { katze: true, ort: (w) => (nacht(w) ? [60, -200] : null), los: (w) => w.events.zeigt('augen'), läuft: (w) => w.events.auftritt?.was === 'augen' },
   keks: { katze: true, ort: () => [36, 200], los: (w) => w.events.zeigt('keks'), läuft: (w) => w.events.auftritt?.was === 'keks' },
@@ -107,7 +109,7 @@ export const MOMENTE = {
   // Einmal quer über den Tisch. Schöner, wenn dabei ein Zug und ein Auto auf sie warten.
   tischgang: { katze: true, selten: true, ab: 700, pause: 2900, bald: (w) => spazierwetter(w), ort: (w) => (spazierwetter(w) && (wartetWer(w) || überfällig(w, 'tischgang', 400)) ? [250, 120] : null), los: (w) => w.events.zeigt('tischgang'), läuft: (w) => w.events.auftritt?.was === 'tischgang' },
   // Tapp, eines von beiden: das Rad bei Tag, das Turmlicht, wenn der Katzenwart oben ist und man es leuchten sieht.
-  tapp: { katze: true, selten: true, ab: 400, pause: 1400, ort: (w) => (andererTrubel(w) ? null : tappZiel(w) === 'turm' ? [355, 15] : tappZiel(w) === 'rad' ? [308, 136] : null), los: (w) => w.events.zeigt(tappZiel(w)!), läuft: (w) => w.events.auftritt?.was === 'rad' || w.events.auftritt?.was === 'turm' },
+  tapp: { katze: true, selten: true, ab: 400, pause: 1400, ort: (w) => (andererTrubel(w) ? null : tappZiel(w) === 'turm' ? [355, 15] : tappZiel(w) === 'rad' ? [308, 136] : null), los: (w) => { const z = tappZiel(w, RADLICHT); return z !== null && w.events.zeigt(z); }, läuft: (w) => w.events.auftritt?.was === 'rad' || w.events.auftritt?.was === 'turm' },
   // Einmal in vielen Stunden wartet der Zug auf Herrn Eilig.
   wunder: {
     ab: 3600, pause: 14400,
@@ -131,7 +133,7 @@ const HANDRUHE = 12;
 /** So lange bleibt es nach etwas Großem mindestens ruhig. */
 const RUHE = 45;
 /** Seine Runde dauert den halben Abend. Nur ihr Anfang, in s, hat die Bühne für sich. */
-export const VORTRITT = 26;
+const VORTRITT = 26;
 /** Dasselbe erst nach einer halben Stunde wieder; ist sonst nichts möglich, nach einer Viertelstunde. */
 const PAUSE = 1800, KURZ = 900;
 /** So lange ohne Katze, dann ist sie die Nächste, notfalls noch einmal auf demselben Weg: Man soll sie jede Viertelstunde sehen. */
@@ -174,9 +176,9 @@ export class Takt {
     this.da += dt;
     this.rest -= dt;
     // Was ein Kind selbst startet, zählt nicht mit. Der Zufall wartet nur, bis es vorbei ist.
-    if (this.vonHand) {
-      if (this.vonHand(w)) return;
-      this.vonHand = null;
+    if (this.vonHand.length) {
+      this.vonHand = this.vonHand.filter((läuft) => läuft(w));
+      if (this.vonHand.length) return;
       this.rest = Math.max(this.rest, HANDRUHE);
     }
     let los = false;
@@ -211,10 +213,10 @@ export class Takt {
     const { ab = 0, pause = PAUSE } = moment(n);
     return Math.min(this.da - ab, this.her(n) - pause);
   }
-  /** Läuft das, was jemand von Hand gestartet hat, noch? */
-  private vonHand: ((w: World) => boolean) | null = null;
+  /** Läuft das, was jemand von Hand gestartet hat, noch? Auch mehreres zugleich */
+  private vonHand: ((w: World) => boolean)[] = [];
   selbstGestartet(läuft: (w: World) => boolean): void {
-    this.vonHand = läuft;
+    this.vonHand.push(läuft);
   }
   private her(n: MomentName): number {
     return this.w.time - (this.zuletzt.get(n) ?? -Infinity);

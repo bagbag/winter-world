@@ -284,13 +284,17 @@ export class SimPort implements WorldPort {
   warpTo(hour: number, then: () => void): void {
     this.now.warp = { hour, then };
   }
+  /** Die Stunde, die gilt oder zu der die Uhr gerade unterwegs ist */
+  get uhr(): number {
+    return this.now.warp?.hour ?? this.w.hour;
+  }
   stopWarp(): void {
     this.now.warp = null;
   }
   private current(): Happening[] {
-    const w = this.w, happening = ({ id, text, at, weight, mein }: Omit<Happening, 'region'>): Happening => {
+    const w = this.w, happening = ({ id, text, at, weight, mein, zeigt }: Omit<Happening, 'region'>): Happening => {
       const place = this.atlas.places.find((p) => p.id === at), [x, z] = this.locate(at)!;
-      return { id, text, at, weight, ...(mein && { mein }), region: place?.region ?? regionId(regionAt(x, z)) };
+      return { id, text, at, weight, ...(mein && { mein }), ...(zeigt && { zeigt }), region: place?.region ?? regionId(regionAt(x, z)) };
     };
     // Den Ort des Stromausfalls gibt es nur als Person. Alles andere melden die Gegenden selbst.
     const strom = w.power.out ? [happening({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 })] : [];

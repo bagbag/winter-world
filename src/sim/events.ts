@@ -28,10 +28,10 @@ export class Events {
   readonly w: World;
   /** Laufzeit in Sekunden oder -1 */
   t: Record<string, number> = { katze: -1, polarlicht: -1, sternschnuppe: -1, feuerwerk: -1, schlitten: -1 };
-  /** Kurzer Auftritt der Katze an einer anderen Tischseite. Nie zugleich mit ihrem Besuch, und ohne Folgen für G9. */
-  auftritt: { readonly was: AuftrittName; t: number } | null = null;
-  /** Kleines Schauspiel am Tag, siehe szenen.ts */
-  szene: { readonly was: SzenenName; t: number } | null = null;
+  /** Kurzer Auftritt der Katze an einer anderen Tischseite. Nie zugleich mit ihrem Besuch, und ohne Folgen für G9. `ab`: Bis dahin wartet sie noch außer Sicht. */
+  auftritt: { readonly was: AuftrittName; t: number; ab?: number } | null = null;
+  /** Kleine Schauspiele am Tag, siehe szenen.ts. Jedes für sich, sie stören einander nicht. */
+  readonly szenen = new Map<SzenenName, { t: number; ab?: number }>();
   procession = false;
   /** Kleines Feuerwerk über einem Viertel, in dem alle Päckchen da sind */
   fest: { readonly at: XZ; t: number } | null = null;
@@ -75,9 +75,14 @@ export class Events {
     return true;
   }
   spielt(was: SzenenName): boolean {
-    if (this.szene) return false;
-    this.szene = { was, t: 0 };
+    if (this.szenen.has(was)) return false;
+    this.szenen.set(was, { t: 0 });
     return true;
+  }
+  /** Was gerade erst begann, wartet noch so viele Sekunden, bis jemand hinschaut. */
+  wartet(was: 'auftritt' | SzenenName, sek: number): void {
+    const a = was === 'auftritt' ? this.auftritt : this.szenen.get(was);
+    if (a) a.ab = this.w.time + sek;
   }
   regnet(): boolean {
     if (this.regen) return false;
@@ -132,18 +137,19 @@ export class Events {
   }
 
   private spielen(dt: number): void {
-    const s = this.szene;
-    if (!s) return;
-    const { dauer, wo, meldung } = SZENEN[s.was] as Szene, vorher = s.t;
-    s.t += dt;
-    if (Math.floor(s.t / 2) !== Math.floor(vorher / 2)) schauHin(this.w, wo(s.t, Events.balloon(this.w.hour)), SEHWEITE);
-    if (s.t < dauer) return;
-    this.szene = null;
-    this.w.chronicle.log('schauspiel', meldung, 5);
+    for (const [was, s] of this.szenen) {
+      if (this.w.time < (s.ab ?? 0)) continue;
+      const { dauer, wo, meldung } = SZENEN[was] as Szene, vorher = s.t;
+      s.t += dt;
+      if (Math.floor(s.t / 2) !== Math.floor(vorher / 2)) schauHin(this.w, wo(s.t, Events.balloon(this.w.hour)), SEHWEITE);
+      if (s.t < dauer) continue;
+      this.szenen.delete(was);
+      this.w.chronicle.log('schauspiel', meldung, 5);
+    }
   }
   private auftreten(dt: number): void {
     const a = this.auftritt;
-    if (!a) return;
+    if (!a || this.w.time < (a.ab ?? 0)) return;
     const { dauer, kopf, meldung } = AUFTRITTE[a.was], vorher = a.t;
     a.t += a.was === 'tischgang' ? dt * gangtempo(this.w, dt) : dt;
     if (a.was === 'tischgang') {

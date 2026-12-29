@@ -101,7 +101,7 @@ export type PersonView = {
 export type VehicleView = { readonly id: VehicleId; readonly name: string; readonly sign: Sign; readonly now: string; readonly rideable: boolean; readonly aboard: readonly PersonId[] };
 export type PlaceView = { readonly id: PlaceId; readonly now: string; readonly here: readonly PersonId[] };
 export type TrainDot = { readonly id: VehicleId; readonly name: string; readonly line: readonly XZ[] };
-export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly region: RegionId; readonly weight: number; readonly mein?: Mein };
+export type Happening = { readonly id: string; readonly text: string; readonly at: Ref; readonly region: RegionId; readonly weight: number; readonly mein?: Mein; /** Wer hinreist, sieht ihr zu wie nach einem Tipp auf ihre Kachel. */ readonly zeigt?: BoardPicture };
 /** Gehört dem Zuschauer: Er findet jederzeit mit einem Tipp dorthin. `ruft`: Wenn es beginnt, gibt es Zettel und Ton. */
 export type Mein = 'still' | 'ruft';
 /** Ein Satz dazu, was in einer Gegend gerade zu sehen ist; `who`: um wen es geht */
@@ -207,7 +207,7 @@ export type Order =
   /** Wählt das Ziel auch aus, meldet also „gewählt“ (außer bei Regionen und 'tisch'). Fahrzeuge und wer darin sitzt, werden begleitet, sonst wären sie bei der Ankunft weg. */
   | { readonly kind: 'reisen'; readonly to: Ref | 'tisch' }
   | { readonly kind: 'tür'; readonly n: number }
-  /** Startet eine Überraschung aus `board()` und zeigt sie. Die Kamera geht mit, bis jemand selbst schaut. Nur in der eigenen Welt. */
+  /** Startet eine Überraschung aus `board()`, nötigenfalls zur passenden Stunde, und fliegt hin. Läuft sie schon, fliegt nur die Kamera. Sie geht mit, bis jemand selbst schaut. Nur in der eigenen Welt. */
   | { readonly kind: 'überraschung'; readonly was: BoardPicture }
   | { readonly kind: 'zurück' };
 /** Ein Platz, auf den man sich setzen kann. Ohne `later` geht es jetzt. */
@@ -222,7 +222,7 @@ export type BoardPicture = 'zug' | 'hölzer' | 'schlitten' | 'kleinewelt' | 'bal
   // Überraschungen
   | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase';
 /** group: Platz zum Hineinsetzen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */
-export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' | 'staunen' };
+export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'platz' | 'tun' | 'staunen'; /** Geschieht gerade. Ein Tipp bringt hin und startet nichts neu. */ readonly läuft?: true };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */
 export type OnScreen = { readonly x: number; readonly y: number; readonly edge: boolean };
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
@@ -261,8 +261,8 @@ export interface ViewPort {
   seat(ref: Ref): Seat | null;
   /** Alles, wo man hinein, mitfahren oder etwas ausprobieren kann, immer in derselben Reihenfolge. Was gerade nicht geht, sagt `later`. */
   board(): readonly BoardEntry[];
-  /** Die Kamera zeigt gerade eine Überraschung, die jemand gestartet hat. */
-  readonly zeigtVor: boolean;
+  /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
+  readonly zeigtVor: BoardPicture | null;
   /**
    * Was man auf diesem Platz tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
    * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.

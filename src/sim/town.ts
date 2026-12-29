@@ -737,7 +737,7 @@ export function settle(P: People, cast: Cast): void {
   cast.lanterns.forEach((p, i) => P.settle(p, i
     ? pupil(14, ...(i === 3 || i === 9 ? [visit(15.4, 'geht mit dem Stockbrot zum Feuer in der Ruine', KINDERFEUER)] : i % 3 ? [go(15 + (i % 4) * 0.2, 'geht noch einmal hinaus', ['schauen', 'spielen', 'essen'])] : []))
     : [home(7, 'putzt die Laternen'), go(10, 'macht Besorgungen', ['kaufen', 'schauen']), home(12.6, 'näht Laternen'), go(14.2, 'gönnt sich etwas', ['essen']), home(16, 'zündet die Laternen an'), bed(22)],
-  { due: () => w.events.procession, run: () => lantern(p, i) }));
+  { due: () => w.events.procession, run: () => lantern(p, i), bleibt: () => w.events.procession && p.hold === 'laterne' }));
   cast.skaters.forEach((p, i) => P.settle(p, [home(7.6, 'schleift die Kufen'), go(9.9 + i * 0.2, 'geht aufs Eis', 'stadt/see:eislauf'), home(20.3 - i * 0.1, 'taut auf'), bed(22)]));
   cast.village.forEach((p, i) => P.settle(p, shift(VILLAGE[i]!, rng.range(-0.3, 0.3))));
 

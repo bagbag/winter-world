@@ -1,4 +1,4 @@
-import type { BoardPicture, Later, Look, PersonId, Prefs, Ref, Seat, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
+import type { BoardPicture, Happening, Later, Look, Order, PersonId, Prefs, Ref, Seat, Sign, SoundPort, StoryId, Target, UiHost, ViewPort, WorldPort } from '../contract.ts';
 import type { IconName } from './icons.ts';
 import type { Memory } from './memory.ts';
 
@@ -6,7 +6,7 @@ export type PanelName = 'uhr' | 'karte' | 'heft' | 'pult' | 'spiel';
 export type Notice = {
   text: string; title?: string; icon?: IconName; sec?: number;
   /** Knopf „Hinreisen“ dazu */
-  go?: Ref;
+  go?: Ref | Happening;
   /** Nur Antworten auf eigene Eingaben werden angesagt. */
   quiet?: boolean;
   /** Bleibt stehen, wenn dabei jemand ausgewählt wird: der Satz hinter einer Kalendertür. */
@@ -61,9 +61,9 @@ export const openFrom = (l: Later): string => ('hour' in l ? `ab ${Math.round(l.
 export function takeSeat(world: WorldPort, view: ViewPort, s: Seat): Seat {
   const { order, later } = s;
   let now = s;
-  if (later && 'hour' in later) {
+  // Eine Überraschung stellt die Uhr selbst: Sie weiß, was dabei noch läuft.
+  if (later && 'hour' in later && order.kind !== 'überraschung') {
     world.ask({ kind: 'stunde', hour: later.hour });
-    if (order.kind === 'überraschung') now = view.board().find((e) => e.picture === order.was) ?? s;
     if (order.kind === 'mitfahren') {
       // Am Gleis und im Ballon kennt nur das Fahrzeug den Platz. Sonst gilt der Platz selbst, `train` ist nur, was auf der Karte steht.
       const { train } = order, platz = view.seat(order.on as Ref);
@@ -73,6 +73,8 @@ export function takeSeat(world: WorldPort, view: ViewPort, s: Seat): Seat {
   view.order(now.order);
   return now;
 }
+/** Die Reise zu etwas, das gerade geschieht. Ist es inzwischen vorbei, startet sie es nicht noch einmal. */
+export const dorthin = (view: ViewPort, q: Happening): Order => (q.zeigt && view.board().some((e) => e.picture === q.zeigt && e.läuft) ? { kind: 'überraschung', was: q.zeigt } : { kind: 'reisen', to: q.at });
 export const isPerson = (r: Target | null): r is PersonId => !!r?.startsWith('person:');
 export type Face = { ref: Ref; name: string; now: string; picture: Look | Sign };
 /** Name, Bild und Augenblick zu einer Kennung. `null`, wenn es sie nicht mehr gibt. */

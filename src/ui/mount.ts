@@ -130,9 +130,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       else ui.photo(true);
     },
     play: (s) => {
-      // Eine Überraschung will man sehen, und bis sie vorbei ist, gibt es keine zweite.
+      // Neben der schmalen Tafel sieht man die Überraschung und kann gleich noch eine starten oder zu einer anderen wechseln.
       const staunen = s.order.kind === 'überraschung';
-      if (panel === 'spiel' && breit.matches && !staunen) plate.dataset.schmal = '';
+      if (panel === 'spiel' && breit.matches) plate.dataset.schmal = '';
       else open(null);
       if (view.mode().kind === 'foto') view.order({ kind: 'fotoende' });
       const hour = s.later && 'hour' in s.later ? s.later.hour : null, { later } = takeSeat(world, view, s), why = later && 'why' in later ? later.why : null;
@@ -392,7 +392,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       // Der rote Knopf löst nur Seltenes aus. Was in den Gegenden ohnehin beginnt, soll ihm den Zettel nicht wegnehmen.
       else if (e.kind === 'geschehen' && e.on && performance.now() < surprised && (e.what.region === 'region:stadt' || e.what.weight >= 8)) {
         surprised = 0;
-        slips.say({ text: `${e.what.text}.`, sec: 9, go: e.what.at });
+        slips.say({ text: `${e.what.text}.`, sec: 9, go: e.what });
       }
     }),
   ];

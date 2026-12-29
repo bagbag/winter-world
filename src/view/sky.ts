@@ -77,7 +77,8 @@ export class Sky {
   private nextSpark = 0;
   /** Wo der Schlitten im letzten Bild war: Schwebt er am Schornstein, glitzert nichts. */
   private spur = { x: 0, z: 0 };
-  private burst = 0;
+  /** Sekunden bis zur nächsten Kugel: über dem Markt, über einem feiernden Viertel */
+  private readonly burst = [0, 0];
   private chimney = 0;
   private rng = makeRng(17);
   private smokes: Smoke[];
@@ -329,13 +330,14 @@ export class Sky {
     }
 
     // Feuerwerk: weiche Kugeln, langsam verglühend
-    const fw = w.events.t.feuerwerk!, { fest } = w.events, groß = fw >= 0 && fw < Events.duration('feuerwerk') - 3;
-    if (groß || (fest && fest.t < 13)) {
-      this.burst -= dt;
-      if (this.burst <= 0) {
-        this.burst = this.rng.range(1.1, 2) * (this.calm ? 2 : 1);
+    const fw = w.events.t.feuerwerk!, { fest } = w.events;
+    for (const [n, am] of [fw >= 0 && fw < Events.duration('feuerwerk') - 3 ? [-12, -11] as const : null, fest && fest.t < 13 ? fest.at : null].entries()) {
+      if (!am) continue;
+      const groß = n === 0;
+      if ((this.burst[n]! -= dt) <= 0) {
+        this.burst[n] = this.rng.range(1.1, 2) * (this.calm ? 2 : 1);
         // Ein Viertel feiert kleiner und tiefer als die ganze Stadt.
-        const [mx, mz] = groß ? [-12, -11] : fest!.at, weit = groß ? 1 : 0.42;
+        const [mx, mz] = am, weit = groß ? 1 : 0.42;
         const x = mx + this.rng.range(-26, 26) * weit, y = groß ? this.rng.range(30, 44) : this.rng.range(19, 26), z = mz + this.rng.range(-15, 15) * weit;
         const c = this.rng.pick([[1, 0.62, 0.25], [1, 0.32, 0.28], [0.4, 0.75, 1], [0.5, 1, 0.55], [1, 0.85, 0.6]] as const);
         const speed = this.rng.range(13, 19) * (groß ? 1 : 0.6), N = groß ? 240 : 130;

@@ -2,7 +2,7 @@ import type { Order, PersonId, Place, PlaceId, Ref, Region, Seat, Thing, Vehicle
 import { attr, drawing, h, Rows, text } from './dom.ts';
 import { icon, picture, sign } from './icons.ts';
 import { clear, seat, spread, tuck, type Point } from './layout.ts';
-import { face, openFrom, type Face, type Panel, type Ui } from './shell.ts';
+import { dorthin, face, openFrom, type Face, type Panel, type Ui } from './shell.ts';
 
 const NS = 'http://www.w3.org/2000/svg', TILE = 40;
 /** So weit außerhalb des Ausschnitts zeigt die Tafel einen Ort noch am Rand: der Keks auf dem Rahmen ja, das Schaltpult hinter Klemmenau nicht */
@@ -93,7 +93,7 @@ export class MapPanel implements Panel {
     this.svg.append(this.trains, this.leads);
     this.board.append(this.svg, this.stops, this.me, this.heads, this.pins);
 
-    const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => (r.news ? this.go(r.ref) : this.pick(r.ref)) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))),
+    const row = (r: Row) => h('li', {}, h('button', { type: 'button', class: 'zeile', onclick: () => (r.news ? this.news(r) : this.pick(r.ref)) }, h('i', { class: 'schlitz' }), drawing(picture(r.picture)), h('span', {}, h('b', {}, r.name), h('small', {}))),
       h('button', { type: 'button', class: 'blech mit', hidden: true, onclick: () => { const o = this.ride(r); if (o) ui.play(o); } }, drawing(icon('einsteigen')), h('span', {})));
     const patch = (e: HTMLElement, r: Row) => {
       const s = e.querySelector('small')!;
@@ -162,6 +162,10 @@ export class MapPanel implements Panel {
   }
   private go(to: Ref | 'tisch'): void {
     this.send({ kind: 'reisen', to });
+  }
+  private news(r: Row): void {
+    const q = this.ui.world.happenings().find((h) => h.id === r.news);
+    this.send(q ? dorthin(this.ui.view, q) : { kind: 'reisen', to: r.ref });
   }
   private send(o: Order): void {
     this.ui.view.order(o);

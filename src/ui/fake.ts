@@ -571,7 +571,7 @@ export class FakeView implements ViewPort {
     const h = this.w.clock().hour;
     return ref === 'ort:kirche' ? { verb: 'Hineinsetzen', order: { kind: 'mitfahren', on: ref, who: null }, ...((h < 8.8 || h > 20) && { later: { hour: 9 } }) } : null;
   }
-  readonly zeigtVor = false;
+  readonly zeigtVor = null;
   board(): readonly BoardEntry[] {
     const h = this.w.clock().hour, on: PlaceId = 'ort:kirche';
     const platz = (picture: BoardEntry['picture'], name: string, verb: string, von = 0, bis = 24, ab = von): BoardEntry => ({ picture, name, verb, group: 'platz', order: { kind: 'mitfahren', on, who: null }, ...((h < von || h > bis) && { later: { hour: ab } }) });
@@ -583,6 +583,7 @@ export class FakeView implements ViewPort {
       tun('geschenk', 'Geschenk aussuchen'), tun('schneeball', 'Schneemann bauen'), tun('baum', 'Baum schütteln'), tun('weiche', 'Wohin fährt der Zug?'), tun('fernrohr', 'Durchs Fernrohr schauen'),
       tun('begleiten', 'Hallo sagen'), tun('katze', 'Katze suchen'),
       { ...tun('tischgang', 'Katze geht über den Tisch'), group: 'staunen', order: { kind: 'überraschung', was: 'tischgang' } },
+      { ...tun('polarlicht', 'Polarlicht'), group: 'staunen', order: { kind: 'überraschung', was: 'polarlicht' }, läuft: true },
     ];
   }
   inSight(max: number): readonly { target: Target; label: string }[] {

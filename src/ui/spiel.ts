@@ -4,7 +4,7 @@ import { icon } from './icons.ts';
 import { openFrom, type Panel, type Ui } from './shell.ts';
 import { FOTOBILD, SPIELBILDER, zifferblatt } from './spiel-bilder.ts';
 
-/** Spieltafel: alles, wo man hinein, mitfahren oder etwas ausprobieren kann, als Bilder. Ein Tipp bringt hin. Was gerade nicht geht, zeigt eine Uhr und geht trotzdem. */
+/** Spieltafel: alles, wo man hinein, mitfahren oder etwas ausprobieren kann, als Bilder. Ein Tipp bringt hin. Was gerade nicht geht, zeigt eine Uhr und geht trotzdem. Was gerade läuft, leuchtet, und ein Tipp bringt hin. */
 export class PlayPanel implements Panel {
   readonly el: HTMLElement;
   private ui: Ui;
@@ -38,19 +38,21 @@ export class PlayPanel implements Panel {
   }
   /** Was gerade gespielt wird und was man schon kennt */
   private merke(b: HTMLElement, picture: BoardPicture | 'foto'): void {
-    const jetzt = this.ui.spielt === picture;
+    const jetzt = this.ui.spielt === picture || this.ui.view.zeigtVor === picture;
     if (jetzt && !b.hasAttribute('aria-current')) b.scrollIntoView({ block: 'nearest' });
     attr(b, 'aria-current', jetzt ? 'true' : null);
     b.classList.toggle('bekannt', this.ui.memory.book.hints.includes(`spiel:${picture}`));
   }
-  private patch(b: HTMLElement, { name, verb, later, picture }: BoardEntry): void {
+  private patch(b: HTMLElement, { name, verb, later, picture, läuft }: BoardEntry): void {
     this.merke(b, picture);
-    const when = later ? openFrom(later) : '', dial = b.querySelector<HTMLElement>('.wann')!, small = b.querySelector('small')!, pic = !later ? '' : 'hour' in later ? String(later.hour) : 'gleich';
+    const when = läuft ? 'läuft gerade' : later ? openFrom(later) : '', dial = b.querySelector<HTMLElement>('.wann')!, small = b.querySelector('small')!, pic = !later ? '' : 'hour' in later ? String(later.hour) : 'gleich';
     text(b.querySelector('b')!, name);
     text(small, when);
-    small.hidden = dial.hidden = !later;
+    small.hidden = !when;
+    dial.hidden = !later;
+    b.classList.toggle('läuft', !!läuft);
     b.classList.toggle('später', !!later);
-    attr(b, 'aria-label', !later ? (name === verb ? name : `${name}: ${verb}`) : 'hour' in later ? `${name}, ${when}. Ein Tipp stellt die Uhr dorthin` : `${name}. ${later.why}`);
+    attr(b, 'aria-label', läuft ? `${name}, läuft gerade. Ein Tipp bringt dich hin` : !later ? (name === verb ? name : `${name}: ${verb}`) : 'hour' in later ? `${name}, ${when}. Ein Tipp stellt die Uhr dorthin` : `${name}. ${later.why}`);
     if (dial.dataset.pic === pic) return;
     dial.dataset.pic = pic;
     dial.innerHTML = !later ? '' : 'hour' in later ? zifferblatt(later.hour) : icon('warten');

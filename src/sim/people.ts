@@ -5,8 +5,8 @@ import { doorNode, floorAt, houseOf, houses, inRect, liftPath, MARKET, marketLan
 import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
 import { Cableway, STOPS, type Stop } from './cableway.ts';
-import { weichtAus } from './katzenpublikum.ts';
-import { löschtMit } from './loeschke.ts';
+import { weichtAus, zuschauer } from './katzenpublikum.ts';
+import { einsatz, löschtMit } from './loeschke.ts';
 import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
@@ -1106,7 +1106,9 @@ export class People {
     else this.calm += dt;
     if (this.skew < 0.3 || this.calm < 0.25) return;
     this.skew = 0;
-    for (const p of this.list) if (p.day) this.restart(p, this.visits.live(p, true, p.circle.self.range(0, 1.2)));
+    // Wer gerade im Laternenumzug geht, löscht oder der Katze ausweicht, ist mitten in etwas, das man sieht. Er macht es fertig und geht dann nach der neuen Uhr weiter.
+    const dabei = (p: Person): boolean => !!p.day?.call?.bleibt?.() || einsatz(this.w).has(p) || zuschauer(this.w).has(p);
+    for (const p of this.list) if (p.day && !dabei(p)) this.restart(p, this.visits.live(p, true, p.circle.self.range(0, 1.2)));
   }
   private lastHour = NaN;
   private skew = 0;

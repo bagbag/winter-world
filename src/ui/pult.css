@@ -94,6 +94,10 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .schilder[data-schrumpft] .band { transition: opacity .18s, transform .35s ease-in-out, padding .35s ease-in-out, gap .35s ease-in-out, min-height .35s ease-in-out; }
 .stellpult .schilder[data-schrumpft] .band > span:last-child { transition: max-width .35s ease-in-out, opacity .2s; }
 .stellpult .schilder[data-weicht] .band.da { opacity: 0; pointer-events: none; }
+/* Beim Zusehen treten alle Namen zurück und kommen danach sanft wieder. */
+.stellpult .schilder { transition: opacity .5s; }
+.stellpult .schilder[data-schaut] { opacity: 0; }
+.stellpult .schilder[data-schaut] .band { pointer-events: none; }
 
 /* ----------------------------------------------------------- Randlampe */
 .stellpult .randlampe { position: absolute; left: 0; top: 0; width: 3.25rem; height: 3.25rem; border-radius: 50%; border: 2px solid var(--fuge); background: var(--pult); box-shadow: inset 0 0 0 var(--rand) var(--kante); pointer-events: auto; padding: 0; }
@@ -326,6 +330,11 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .spielbild.später .bild { opacity: .5; }
 .stellpult .spielbild .wann { position: absolute; right: 5px; bottom: 5px; width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 50%; background: #fffdf4; color: #23201b; }
 .stellpult .spielbild .wann svg { display: block; width: 100%; height: 100%; }
+/* Läuft gerade: Der Rahmen glüht ruhig, oben leuchtet ein Lämpchen. */
+.stellpult .spielbild.läuft .motiv { border-color: var(--lampe); }
+.stellpult .spielbild.läuft .motiv::after { content: ''; position: absolute; top: 6px; right: 6px; width: 1.125rem; height: 1.125rem; border: 3px solid var(--fuge); border-radius: 50%; background: #fff3c9; box-shadow: 0 0 0 2px var(--lampe); }
+.stellpult .spielbild.läuft .motiv { box-shadow: 0 0 14px 3px #ffb84acc; animation: glüht 2.8s ease-in-out infinite alternate; }
+@keyframes glüht { from { box-shadow: 0 0 6px 1px #ffb84a88; } to { box-shadow: 0 0 16px 4px #ffb84ae6; } }
 .stellpult .spielbild:active { translate: 0 1px; }
 /* Es geht nach unten weiter. */
 .stellpult .fläche[data-mehr]::after { content: ''; position: absolute; inset: auto 3px 3px; height: 4.5rem; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc95c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") 50% calc(100% - 2px) / 2.25rem no-repeat, linear-gradient(#0000, var(--pult) 72%); }
@@ -333,6 +342,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 @media (hover: hover) { .stellpult .spielbild:hover { background: #7f8a7c33; } .stellpult .spielbild:hover .motiv { border-color: var(--lampe); } }
 .stellpult .spielbild.bekannt .motiv { border-color: #c9b98f; }
 .stellpult .spielbild[aria-current] .motiv { border-color: var(--lampe); box-shadow: 0 0 0 3px var(--lampe); }
+.stellpult .spielbild.läuft[aria-current] .motiv { box-shadow: 0 0 0 3px var(--lampe), 0 0 16px 6px #ffb84ab3; animation: none; }
 .stellpult .spielbild[aria-current] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Beim Spielen bleibt sie auf breiten Bildschirmen als schmale Spalte offen. */
 .stellpult .fläche[data-art='spiel'][data-schmal] { width: 13.5rem; top: var(--o); bottom: var(--u); max-height: none; animation: none; }
@@ -344,6 +354,9 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult [data-schmal] .spielbild small { font-size: .8125rem; }
 
 /* Was man auf einem Platz tun kann: Satz oben in der Mitte, Finger auf der Sache */
+/* Die Leiste rückt daneben: Ton, Pult und der rote Knopf bleiben erreichbar. */
+.stellpult:has([data-schmal]:not([hidden])) .leiste { right: calc(var(--r) + 13.5rem + 8px); }
+@media (max-width: 80em) { .stellpult:has([data-schmal]:not([hidden])) .links { bottom: calc(var(--u) + var(--leiste) + 12px); max-height: calc(100dvh - var(--o) - var(--u) - var(--leiste) - 12px); } }
 .stellpult .rat { position: absolute; left: 50%; top: max(12px, var(--o)); translate: -50% 0; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(30rem, calc(100vw - var(--l) - var(--r))); min-height: 3rem; padding: 6px 18px 6px 12px; border: 2px solid var(--fuge); border-radius: 1.5rem; background: var(--bogen); color: var(--tinte); font-size: 1.125rem; font-weight: 600; line-height: 1.2; text-align: left; pointer-events: auto; transition: opacity .3s; z-index: 2; }
 .stellpult .rat[hidden], .stellpult .fingerzeig[hidden] { display: none; }
 .stellpult .rat .bild svg { display: block; width: 1.75rem; height: 1.75rem; color: var(--linie); }

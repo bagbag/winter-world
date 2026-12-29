@@ -68,7 +68,7 @@ export function inOrder(name: string, steps: readonly PlanStep[]): readonly Plan
   return day;
 }
 /** Geht vor dem Tagesplan, sobald `due` gilt: der Laternenumzug. */
-export type Call = { readonly due: () => boolean; readonly run: () => Script };
+export type Call = { readonly due: () => boolean; readonly run: () => Script; /** Er ist mitten darin: Auch ein Sprung der Uhr holt ihn nicht heraus. */ readonly bleibt?: () => boolean };
 /** Tür zu einem Innenraum. Heraus kommt man einzeln. */
 export type Door = { readonly key: string; readonly at: XZ; readonly ry: number; readonly node: number; readonly house: House | null; free: number };
 /** Bausteine für eigene Abläufe eines Angebots */

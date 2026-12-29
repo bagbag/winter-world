@@ -23,7 +23,7 @@ import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
 import { gang } from './sim/katzengang.ts';
-import { starte, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
+import { LISTE, wann, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
 import type { Eye, Sight, Source, Strahl } from './view/cabin/types.ts';
 import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
@@ -388,6 +388,7 @@ export class Session implements ViewPort {
     }
     if (o.kind === 'folge-halt') return this.erzähler.halt(o.on);
     if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
+    const schaute = this.schau;
     this.schau = null;
     // Im Film gilt sonst nichts: Erst geht es zurück in die eigene Welt.
     if (this.erzähler.läuft) return;
@@ -453,7 +454,7 @@ export class Session implements ViewPort {
       case 'tür':
         return this.door(o.n);
       case 'überraschung':
-        return this.zeige(o.was);
+        return this.zeige(o.was, schaute);
       case 'zurück':
         if (this.cabin()?.startsWith('ort:')) return this.leave(true);
         this.adopt();
@@ -632,38 +633,67 @@ export class Session implements ViewPort {
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
-  private schau: { readonly ü: Überraschung; t: number; v: RigView; gesagt?: boolean } | null = null;
-  private zeige(was: BoardPicture): void {
+  private schau: { readonly ü: Überraschung; t: number; v: RigView } | null = null;
+  /** Deren Schlusssatz in diesem Lauf schon zu hören war */
+  private readonly beschlossen = new Set<BoardPicture>();
+  /** Startet sie oder, wenn sie schon läuft, zeigt sie nur. `schaute`: was die Kamera bis eben zeigte */
+  private zeige(was: BoardPicture, schaute: Session['schau']): void {
+    const { w, rig } = this, ü = LISTE.find((q) => q.bild === was);
+    if (!ü) return;
+    const neu = !ü.läuft(w), h = neu ? wann(w, ü, this.port.uhr) : this.port.uhr;
+    if (typeof h !== 'number') {
+      // Dorthin, wo man sieht, woran es liegt. Danach der Grund, damit er stehen bleibt.
+      if (h.hin.kind === 'überraschung') this.zeige(h.hin.was, schaute);
+      else this.order(h.hin);
+      return this.sagt(false, h.why);
+    }
     this.adopt();
-    this.rig.release();
     if (this.cabin()) this.leave(true);
-    const ü = starte(this.w, was);
-    if (!ü) return this.emit({ kind: 'antwort', thing: null, answer: { ok: false, text: 'Das geht gerade nicht. Probier es gleich noch einmal.' } });
+    if (neu) {
+      if (h !== this.port.uhr) this.stelle(h);
+      if (!ü.los(w)) return this.sagt(false, 'Das geht gerade nicht. Probier es gleich noch einmal.');
+      w.events.takt?.selbstGestartet(ü.läuft);
+      this.beschlossen.delete(was);
+    }
     this.select(null);
-    this.set({ kind: 'frei' });
-    this.veil = 1;
-    const v = ü.blick(this.w, 0, this.rig.cam.aspect < 0.8);
-    this.schau = { ü, t: 0, v };
-    this.rig.jump(v, true, true);
-    this.emit({ kind: 'antwort', thing: null, answer: { ok: true, when: 'sofort', text: ü.satz } });
+    if (this.m.kind !== 'frei') this.set({ kind: 'frei' });
+    if (schaute?.ü === ü) this.schau = schaute;
+    else {
+      const v = ü.blick(w, 0, this.rig.cam.aspect < 0.8);
+      this.schau = { ü, t: 0, v };
+      // Von einer zur nächsten: „Zurück“ führt weiter dorthin, wo man vor der ersten war.
+      const flug = rig.fliege(v, schaute ? null : ü.name, this.calm);
+      if (neu) ü.wartet?.(w, flug);
+    }
+    this.sagt(true, ü.satz);
   }
-  /** Geht mit. In ruhiger Darstellung steht die Kamera still und wechselt nur hinter dem Schleier den Platz. */
+  private sagt(ok: boolean, text: string): void {
+    this.emit({ kind: 'antwort', thing: null, answer: ok ? { ok, when: 'sofort', text } : { ok, text } });
+  }
+  /** Vom Tag in den Abend sieht man es dunkel werden, während die Kamera fliegt. Sonst springt die Uhr: Kein ganzer Tag soll vorbeirauschen. */
+  private stelle(hour: number): void {
+    if (!this.calm && this.w.hour > 7 && hour > 15 && hour > this.w.hour) this.port.warpTo(hour, () => {});
+    else this.port.ask({ kind: 'stunde', hour });
+  }
+  /** Geht mit. Springt der Blick, fliegt die Kamera hinüber. In ruhiger Darstellung steht sie still und wechselt nur hinter dem Schleier den Platz. */
   private schauZu(dt: number): void {
-    const s = this.schau;
+    const s = this.schau, { rig } = this;
     if (!s) return;
     s.t += dt;
     if (this.m.kind !== 'frei' || !s.ü.läuft(this.w)) return void (this.schau = null);
     this.idle = 0;
-    if (!s.gesagt && s.ü.schluss?.wann(this.w)) {
-      s.gesagt = true;
-      this.emit({ kind: 'antwort', thing: null, answer: { ok: true, when: 'sofort', text: s.ü.schluss.satz } });
+    if (!rig.flying && !this.beschlossen.has(s.ü.bild) && s.ü.schluss?.wann(this.w)) {
+      this.beschlossen.add(s.ü.bild);
+      this.sagt(true, s.ü.schluss.satz);
     }
-    const v = s.ü.blick(this.w, s.t, this.rig.cam.aspect < 0.8), weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist);
-    if (!this.calm) s.v = v;
-    if (weit < (this.calm ? v.dist * 0.45 : 12)) return this.calm ? undefined : this.rig.jump(v, false, true);
+    const v = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
+    const weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist) + dreh * v.dist * 0.5;
+    if (weit > (this.calm ? v.dist * 0.45 : 12)) rig.fliege(v, null, this.calm);
+    // Auch wer stehen bleibt, hält die Höhe: Sonst sänke der Blick zum Boden, und der Himmel wäre aus dem Bild.
+    else if (this.calm) return rig.flying ? undefined : rig.bleibe(s.v, s.v, dt);
+    else if (rig.flying) rig.lenke(v);
+    else rig.bleibe(v, s.v, dt);
     s.v = v;
-    this.veil = 1;
-    this.rig.jump(v, true, true);
   }
   private door(n: number): void {
     const d = DOORS[n - 1];
@@ -709,11 +739,11 @@ export class Session implements ViewPort {
   seat(ref: Ref): Seat | null {
     return angebot(this.w, ref);
   }
-  get zeigtVor(): boolean {
-    return this.schau !== null;
+  get zeigtVor(): BoardPicture | null {
+    return this.schau?.ü.bild ?? null;
   }
   board(): readonly BoardEntry[] {
-    return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w)];
+    return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w, this.port.uhr)];
   }
   inSight(max: number): readonly { readonly target: Target; readonly label: string }[] {
     return this.picker.inSight(max);

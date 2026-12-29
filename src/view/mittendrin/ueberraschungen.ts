@@ -1,10 +1,10 @@
-import type { BoardEntry, BoardPicture, Later, Order } from '../../contract.ts';
+import type { BoardEntry, BoardPicture, Order } from '../../contract.ts';
 import { AUFTRITTE, type AuftrittName } from '../../regions/klemmenau/katzenwarte/auftritte.ts';
 import { RADSCHALTER, RADTAPP, TURMPLATZ } from '../../regions/klemmenau/katzenwarte/tapp.ts';
 import { NASE, RUHT, DAUER, leib, stelle } from '../../regions/klemmenau/katzenwarte/tischgang.ts';
 import { smooth } from '../../core/math.ts';
 import { blase } from '../../sim/szenen.ts';
-import { MOMENTE, VORTRITT, tappZiel, type MomentName } from '../../sim/takt.ts';
+import { MOMENTE, RADLICHT, tappZiel, type MomentName } from '../../sim/takt.ts';
 import { ALLE, alle, letztes, zündeAlle } from '../../sim/streichholz.ts';
 import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
@@ -15,6 +15,7 @@ import type { View } from '../camera/arc.ts';
 
 /**
  * Überraschungen: Seltenes, das ein Kind selbst startet. Eine neue ist ein Eintrag in `LISTE` und ein Bild in ui/spiel-bilder.ts.
+ * Sie laufen nebeneinander. Was sich ausschließt, folgt allein aus dem, was jede braucht: die Katze, Strom, Dunkelheit.
  */
 export type Überraschung = {
   readonly bild: BoardPicture; readonly name: string;
@@ -22,27 +23,43 @@ export type Überraschung = {
   readonly satz: string;
   /** Noch einer, wenn es geschafft ist */
   readonly schluss?: { readonly satz: string; readonly wann: (w: World) => boolean };
-  /** Tagesstunden, in denen es geht. `ab`: Dorthin stellt ein Tipp sonst die Uhr. */
-  readonly zeit?: (w: World) => { readonly von: readonly [number, number]; readonly ab: number };
+  /** Tagesstunden, in denen es am schönsten ist. `ab`: Dorthin stellt ein Tipp sonst die Uhr. `auch`: Dann geht es ebenso, damit nichts verschwindet, was gerade läuft. */
+  readonly zeit?: (w: World) => { readonly von: readonly [number, number]; readonly ab: number; readonly auch?: readonly [number, number] };
   /** Braucht es Strom in der Welt? */
   readonly strom?: true;
+  /** Braucht es die Katze? Es gibt nur eine. */
+  readonly katze?: true;
+  /** Zu diesen Stunden ist es noch zu sehen, wenn es schon läuft. Fehlt es: immer. Dorthin, wo es verschwände, stellt niemand die Uhr. */
+  readonly sichtbar?: (w: World) => readonly [number, number];
+  /** Was andere hören, die darauf warten müssen */
+  readonly besetzt?: string;
+  /** Hält den Anfang noch so viele Sekunden zurück, bis die Kamera da ist. Fehlt es, beginnt es sofort. */
+  readonly wartet?: (w: World, sek: number) => void;
   readonly los: (w: World) => boolean;
   readonly läuft: (w: World) => boolean;
-  /** Blick nach `t` Sekunden. Darf mitwandern, und springt er weit, wird geschnitten; `hoch`: Bild im Hochformat. */
+  /** Blick nach `t` Sekunden des Zuschauens. Darf mitwandern, und springt er weit, fliegt die Kamera hinüber; `hoch`: Bild im Hochformat. */
   readonly blick: (w: World, t: number, hoch: boolean) => View;
 };
-const nacht = { von: [18.5, 5] as const, ab: 21 };
+/** Alles am Himmel teilt sich die Nacht. Dunkel genug ist es ab gut halb sechs. */
+const nacht = { zeit: () => ({ von: [17.6, 5] as const, ab: 21 }), sichtbar: () => [17.6, 6.2] as const };
 const moment = (n: MomentName): Pick<Überraschung, 'los' | 'läuft'> => MOMENTE[n];
 const fest = (v: View): Überraschung['blick'] => (_, __, hoch) => (hoch ? { ...v, dist: v.dist * 1.35 } : v);
 
+const HOCKER: View = { x: -374, y: 9, z: -60, yaw: Math.PI / 2 - 0.3, pitch: 0.18, dist: 66 };
 /** Kurze Auftritte am Rand, die zur Tageszeit passen: reihum, damit nicht jedes Mal dasselbe kommt */
 const BESUCHE: readonly { readonly was: AuftrittName; readonly von: readonly [number, number]; readonly blick: View; /** Die Kamera geht mit ihr mit */ readonly mit?: true }[] = [
   { was: 'hintenherum', von: [0, 24], blick: { x: 0, y: 22, z: -196, yaw: 0, pitch: 0.16, dist: 130 }, mit: true },
   { was: 'pfote', von: [7.5, 16.5], blick: { x: 70, y: -2, z: 238, yaw: Math.PI - 0.35, pitch: 0.3, dist: 52 } },
-  { was: 'ohren', von: [7.5, 16.5], blick: { x: -374, y: 9, z: -60, yaw: Math.PI / 2 - 0.3, pitch: 0.18, dist: 66 } },
+  { was: 'ohren', von: [7.5, 16.5], blick: HOCKER },
   { was: 'keks', von: [0, 24], blick: { x: 32, y: 0, z: 242, yaw: Math.PI - 0.3, pitch: 0.34, dist: 58 } },
 ];
 let nächster = 0;
+/** Was sie nur von selbst tut, will man auch sehen: der Ballon vom Hocker aus, die Augen hinter den Bergen und der Besuch am Schaltpult. */
+const VON_SELBST: Readonly<Partial<Record<AuftrittName, View>>> = { ballon: HOCKER, augen: { x: 60, y: 20, z: -196, yaw: 0, pitch: 0.12, dist: 110 } };
+const AM_PULT: View = { x: 384, y: 2, z: 33, yaw: -Math.PI / 2, pitch: 0.3, dist: 78 };
+/** Auftritte mit eigener Kachel */
+const EIGENE: readonly AuftrittName[] = ['rad', 'turm', 'tischgang'];
+const katzeWartet = (w: World, sek: number): void => w.events.wartet('auftritt', sek);
 
 /** Vor ihr her, schräg von vorn, damit man ihr ins Gesicht sieht. Beim ersten Beben wartet die Kamera dort schon, am Ende bleibt sie über der Anlage. */
 function vorIhr(t: number, hoch: boolean): View {
@@ -80,26 +97,30 @@ function überWald(w: World, hoch: boolean): View {
 
 export const LISTE: readonly Überraschung[] = [
   {
-    bild: 'katzenbesuch', name: 'Katze kommt vorbei', satz: 'Pst! Da ist jemand am Tischrand.',
+    bild: 'katzenbesuch', name: 'Katze kommt vorbei', satz: 'Pst! Da ist jemand am Tischrand.', katze: true, besetzt: 'Die Katze ist doch gerade da!', wartet: katzeWartet,
     los: (w) => {
       const geht = BESUCHE.filter((b) => within(w.hour, b.von));
       return w.events.zeigt(geht[nächster++ % geht.length]!.was);
     },
-    läuft: (w) => w.events.auftritt !== null,
+    läuft: (w) => (w.events.auftritt !== null && !EIGENE.includes(w.events.auftritt.was)) || w.events.t.katze! >= 0,
     blick: (w, _, hoch) => {
-      const a = w.events.auftritt, { blick: v, mit } = BESUCHE.find((b) => b.was === a?.was) ?? BESUCHE[0]!;
+      const a = w.events.auftritt, selbst = a ? VON_SELBST[a.was] : AM_PULT;
+      if (selbst) return { ...selbst, dist: selbst.dist * (hoch ? 1.3 : 1) };
+      const { blick: v, mit } = BESUCHE.find((b) => b.was === a?.was) ?? BESUCHE[0]!;
       return { ...v, x: mit && a ? AUFTRITTE[a.was].kopf(a.t)[0] : v.x, dist: v.dist * (hoch ? 1.3 : 1) };
     },
   },
   {
-    bild: 'tapp', name: 'Katze drückt den Schalter', satz: 'Tapp! Was macht die Katze da?', strom: true,
-    // Bei Tag das Riesenrad, am Abend das Turmlicht, solange der Katzenwart oben ist.
-    zeit: (w) => (tappZiel(w) === 'turm' ? { von: [0, 24], ab: 0 } : { von: [8.8, 16.8], ab: 9 }),
+    bild: 'tapp', name: 'Katze drückt den Schalter', satz: 'Tapp! Was macht die Katze da?', strom: true, katze: true, besetzt: 'Die Katze ist doch gerade da!', wartet: katzeWartet,
+    // Bei Tag das Riesenrad, am Abend das Turmlicht, solange der Katzenwart oben ist, sonst wieder das Rad mit seinen Lichtern.
+    zeit: (w) => (tappZiel(w) === 'turm' ? { von: [0, 24], ab: 0 } : { von: [8.8, 16.8], ab: 9, auch: [8.8, RADLICHT] }),
     ...moment('tapp'),
     blick: (w, _, hoch) => tapp(w, hoch),
   },
   {
-    bild: 'tischgang', name: 'Katze geht über den Tisch', satz: 'Der Boden bebt. Wer kommt denn da?', strom: true, zeit: () => ({ von: [7.5, 15], ab: 9 }),
+    bild: 'tischgang', name: 'Katze geht über den Tisch', satz: 'Der Boden bebt. Wer kommt denn da?', strom: true, katze: true, besetzt: 'Die Katze ist noch unterwegs. Warte, bis sie fort ist.', wartet: katzeWartet,
+    // Später ist kaum noch jemand draußen, der vor ihr zur Seite springt.
+    zeit: () => ({ von: [7.5, 15], ab: 9, auch: [7.5, 18.6] }),
     ...moment('tischgang'),
     los: (w) => {
       // Im Sturm sind alle drinnen, und man sähe sie nicht.
@@ -109,45 +130,43 @@ export const LISTE: readonly Überraschung[] = [
     blick: (w, _, hoch) => vorIhr(w.events.auftritt?.t ?? 0, hoch),
   },
   { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', zeit: () => ({ von: [15.5, 21], ab: 15.8 }), los: zündeAlle, schluss: { satz: 'Geschafft! Alle haben wieder eine Mütze.', wann: (w) => alle(w) > ALLE.ende - 5.5 }, läuft: (w) => alle(w) >= 0, blick: (w, _, hoch) => überWald(w, hoch) },
-  { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', zeit: () => nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
-  { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', zeit: () => ({ von: [22, 5], ab: 22 }), ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
-  { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk über dem Markt!', zeit: () => nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: fest({ x: -12, y: 20, z: 5, yaw: 0.2, pitch: 0.14, dist: 100 }) },
-  { bild: 'laternen', name: 'Laternenumzug', satz: 'Die Kinder kommen mit ihren Laternen.', zeit: () => ({ von: [16.6, 19], ab: 17 }), ...moment('laternen'), blick: (w, _, hoch) => { const vorn = w.people.list.find((p) => p.note === 'führt den Laternenumzug an'); return { x: vorn?.x ?? -22, y: 1.5, z: vorn?.z ?? -11, yaw: 0.35, pitch: vorn ? 0.8 : 0.42, dist: (hoch ? 28 : 20) + (vorn ? 6 : 0) }; } },
+  { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', ...nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
+  { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', ...nacht, ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
+  { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk über dem Markt!', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: fest({ x: -12, y: 20, z: 5, yaw: 0.2, pitch: 0.14, dist: 100 }) },
+  { bild: 'laternen', name: 'Laternenumzug', satz: 'Die Kinder kommen mit ihren Laternen.', zeit: () => ({ von: [16.6, 21.5], ab: 17 }), sichtbar: () => [17, 7], ...moment('laternen'), blick: (w, _, hoch) => { const vorn = w.people.list.find((p) => p.note === 'führt den Laternenumzug an'); return { x: vorn?.x ?? -22, y: 1.5, z: vorn?.z ?? -11, yaw: 0.35, pitch: vorn ? 0.8 : 0.42, dist: (hoch ? 28 : 20) + (vorn ? 6 : 0) }; } },
   {
-    bild: 'blase', name: 'Riesen-Seifenblase', satz: 'Eine riesige Seifenblase! Bitte nicht pusten.', zeit: () => ({ von: [8.5, 15.4], ab: 10 }), ...moment('blase'),
-    blick: (w, _, hoch) => { const t = w.events.szene?.t ?? 0, b = blase(t); return { x: b.x, y: Math.max(8, b.y - 3), z: b.z, yaw: 0.35, pitch: 0.12, dist: hoch ? 72 : 54 }; },
+    bild: 'blase', name: 'Riesen-Seifenblase', satz: 'Eine riesige Seifenblase! Bitte nicht pusten.', zeit: () => ({ von: [8.5, 15.4], ab: 10, auch: [0, 24] }), ...moment('blase'), wartet: (w, sek) => w.events.wartet('blase', sek),
+    blick: (w, _, hoch) => { const t = w.events.szenen.get('blase')?.t ?? 0, b = blase(t); return { x: b.x, y: Math.max(8, b.y - 3), z: b.z, yaw: 0.35, pitch: 0.12, dist: hoch ? 72 : 54 }; },
   },
 ];
 
-/** Was gerade die Bühne hat: der Satz dazu und wohin man schaut. Es läuft immer nur ein großes Ereignis. */
-function besetzt(w: World): { readonly why: string; readonly hin: Order } | null {
-  const { auftritt, t, fest: viertel } = w.events, zu = (why: string, to: Extract<Order, { kind: 'reisen' }>['to']) => ({ why, hin: { kind: 'reisen', to } as const });
-  if (alle(w) >= 0) return zu('Alle Streichhölzer brennen gerade. Löschke kommt schon!', 'ort:feuerwache');
-  if (auftritt) return zu('Die Katze ist doch gerade da!', AUFTRITTE[auftritt.was].at as `ort:${string}`);
-  if (t.katze! >= 0) return zu('Die Katze ist gerade zu Besuch. Da ist sie!', 'ort:schaltpult');
-  if (versteckspiel(w)) return zu('Die Katze hat sich gerade versteckt. Such sie zuerst!', 'ort:katzenwarte');
-  if (t.schlitten! >= 0 && t.schlitten! < VORTRITT) return zu('Gerade fliegt der Weihnachtsmann. Schau nach oben!', 'tisch');
-  if (t.feuerwerk! >= 0 || viertel) return zu('Gerade ist Feuerwerk. Schau hin!', 'ort:markt');
-  if (w.events.procession) return zu('Gerade ist Laternenumzug. Schau hin!', 'ort:kirche');
-  if (t.polarlicht! >= 0) return zu('Gerade leuchtet das Polarlicht. Schau hin!', 'tisch');
-  if (w.events.regen) return zu('Gerade regnet es Sternschnuppen. Schau hin!', 'tisch');
-  if (w.events.szene) return zu('Gerade ist schon etwas los. Danach geht es wieder.', 'tisch');
-  return null;
+/** Was dieser hier gerade im Weg ist: der Satz dazu und wohin man schaut */
+type Hindernis = { readonly why: string; readonly hin: Order };
+const hinzu = (bild: BoardPicture): Order => ({ kind: 'überraschung', was: bild });
+const stört = (q: Überraschung): Hindernis => ({ why: q.besetzt ?? 'Gerade ist schon etwas los. Danach geht es wieder.', hin: hinzu(q.bild) });
+/** Die Stunde, zu der sie beginnen kann, `uhr`: jetzt sofort. Sonst eine, zu der alles, was schon läuft, zu sehen bleibt, möglichst nah an ihrer schönsten. */
+function stunde(w: World, ü: Überraschung, uhr: number): number | Hindernis {
+  const zeit = ü.zeit?.(w);
+  if (!zeit || within(uhr, zeit.von)) return uhr;
+  const andere = LISTE.filter((q) => q.sichtbar && q.läuft(w)), verdeckt = (h: number) => andere.find((q) => !within(h, q.sichtbar!(w)));
+  const fern = (h: number): number => { const d = Math.abs(h - zeit.ab); return Math.min(d, 24 - d); };
+  // Volle Stunden: Auf der Kachel steht ein Zifferblatt.
+  const beste = (spanne: readonly [number, number]): number | undefined => [zeit.ab, ...Array.from({ length: 24 }, (_, h) => h)].filter((h) => within(h, spanne) && !verdeckt(h)).sort((a, b) => fern(a) - fern(b))[0];
+  return beste(zeit.von) ?? (zeit.auch && (within(uhr, zeit.auch) && !verdeckt(uhr) ? uhr : beste(zeit.auch))) ?? stört(verdeckt(zeit.ab)!);
 }
-/** Jetzt, nach einem Griff an die Uhr, oder warum gerade nicht */
-function wann(w: World, ü: Überraschung): { readonly order: Order; readonly later?: Later } {
-  const voll = besetzt(w);
-  if (voll) return { order: voll.hin, later: { why: voll.why } };
-  if (ü.strom && (w.power.out || w.power.failed.some(Boolean))) return { order: { kind: 'reisen', to: 'ort:schaltpult' }, later: { why: 'Der Strom ist weg. Gleich ist er wieder da.' } };
-  const order: Order = { kind: 'überraschung', was: ü.bild }, zeit = ü.zeit?.(w);
-  return zeit && !within(w.hour, zeit.von) ? { order, later: { hour: zeit.ab } } : { order };
+/** Wann sie beginnen kann, oder warum gerade nicht. `uhr`: Dorthin ist die Uhr gerade unterwegs. */
+export function wann(w: World, ü: Überraschung, uhr: number): number | Hindernis {
+  if (ü.katze) {
+    const da = LISTE.find((q) => q.katze && q.läuft(w));
+    if (da) return stört(da);
+    if (versteckspiel(w)) return { why: 'Die Katze hat sich gerade versteckt. Such sie zuerst!', hin: { kind: 'reisen', to: 'ort:katzenwarte' } };
+  }
+  if (ü.strom && (w.power.out || w.power.failed.some(Boolean))) return { why: 'Der Strom ist weg. Gleich ist er wieder da.', hin: { kind: 'reisen', to: 'ort:schaltpult' } };
+  return stunde(w, ü, uhr);
 }
-export const überraschungen = (w: World): readonly BoardEntry[] => LISTE.map((ü) => ({ picture: ü.bild, name: ü.name, verb: ü.name, group: 'staunen', ...wann(w, ü) }));
-
-/** Startet sie, wenn wirklich nichts im Weg ist. null: Es ging nicht. */
-export function starte(w: World, was: BoardPicture): Überraschung | null {
-  const ü = LISTE.find((q) => q.bild === was);
-  if (!ü || besetzt(w) || !ü.los(w)) return null;
-  w.events.takt?.selbstGestartet(ü.läuft);
-  return ü;
-}
+export const überraschungen = (w: World, uhr: number): readonly BoardEntry[] => LISTE.map((ü) => {
+  const e = { picture: ü.bild, name: ü.name, verb: ü.name, group: 'staunen', order: hinzu(ü.bild) } as const;
+  if (ü.läuft(w)) return { ...e, läuft: true };
+  const h = wann(w, ü, uhr);
+  return typeof h !== 'number' ? { ...e, order: h.hin, later: { why: h.why } } : h === uhr ? e : { ...e, later: { hour: h } };
+});

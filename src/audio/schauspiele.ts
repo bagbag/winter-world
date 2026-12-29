@@ -10,11 +10,11 @@ import { Loop, type Strip } from './kit.ts';
 
 /** Ruft `tu` in dem Bild, in dem die Laufzeit an `bei` vorbeikommt. Wer später dazukommt, hört nichts nach. */
 type Marke = (bei: number, tu: () => void) => void;
-const schauspiel = (bau: (s: Strip) => (f: Frame, t: number, marke: Marke) => void): Kind => (s) => {
+const schauspiel = (was: SzenenName, bau: (s: Strip) => (f: Frame, t: number, marke: Marke) => void): Kind => (s) => {
   const spiel = bau(s);
   let vorher = Infinity;
   return (f) => {
-    const t = f.w.events.szene?.t ?? -1;
+    const t = f.w.events.szenen.get(was)?.t ?? -1;
     spiel(f, t, (bei, tu) => vorher < bei && t >= bei && tu());
     vorher = t < 0 ? Infinity : t;
   };
@@ -23,7 +23,7 @@ const laut = (s: Strip, art: Laut, stärke: number, tempo = 1): void => s.kit.fe
 const töne = (s: Strip, now: number, midi: readonly number[], abstand: number, stärke: number): void => midi.forEach((m, i) => s.tone('klangstab', m, now + 0.03 + i * abstand, stärke));
 
 /** Die Mütze schaukelt an ihrem Glöckchen herab, sitzt, und wird wieder abgeholt. */
-const mütze = schauspiel((s) => {
+const mütze = schauspiel('mütze', (s) => {
   const luft = new Loop(s, 'wind', { type: 'bandpass', frequency: 520, Q: 0.6 });
   let seite = 0;
   return (f, t, marke) => {
@@ -38,7 +38,7 @@ const mütze = schauspiel((s) => {
   };
 });
 /** Er rumpelt, je größer, desto tiefer. Unten ist er erschöpft und fällt weich zusammen. */
-const ball = schauspiel((s) => {
+const ball = schauspiel('schneeball', (s) => {
   const rumpeln = new Loop(s, 'rollen', { type: 'lowpass', frequency: 300 });
   let rolle = -1, davor = 0;
   return (f, t, marke) => {
@@ -54,7 +54,7 @@ const ball = schauspiel((s) => {
   };
 });
 /** Dünn wie Glas. Am Ende macht es nur „plopp“. */
-const blase = schauspiel((s) => {
+const blase = schauspiel('blase', (s) => {
   const hauch = new Loop(s, 'wind', { type: 'bandpass', frequency: 1300, Q: 1.4 }), leiter = [84, 88, 91, 93, 96] as const;
   let nächster = 0;
   return (f, t, marke) => {
@@ -67,7 +67,7 @@ const blase = schauspiel((s) => {
   };
 });
 /** Achtzehnmal Papier und Wind */
-const schwarm = schauspiel((s) => {
+const schwarm = schauspiel('flieger', (s) => {
   const wind = new Loop(s, 'wind', { type: 'bandpass', frequency: 900, Q: 0.5 });
   let los = -1, flattert = 0;
   return (f, t) => {
@@ -91,9 +91,9 @@ const WEITE: Readonly<Record<SzenenName, readonly [near: number, reach: number, 
 const mitte = (was: SzenenName, t: number, w: World) => (was === 'flieger' ? flieger(t, FLIEGER >> 1) : (SZENEN[was] as Szene).wo(t, Events.balloon(w.hour)));
 export const schauspiele: readonly SoundSource[] = (Object.keys(SZENEN) as SzenenName[]).map((was) => ({
   id: `schauspiel/${was}`, kind: `schauspiel/${was}`, near: WEITE[was][0], reach: WEITE[was][1], gain: WEITE[was][2],
-  level: (w) => (w.events.szene?.was === was ? 1 : 0),
+  level: (w) => (w.events.szenen.has(was) ? 1 : 0),
   at: (w, out) => {
-    const { x, y, z } = mitte(was, w.events.szene?.was === was ? w.events.szene.t : 0, w);
+    const { x, y, z } = mitte(was, w.events.szenen.get(was)?.t ?? 0, w);
     Object.assign(out, { x, y, z });
   },
 }));
