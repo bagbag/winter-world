@@ -1,5 +1,12 @@
+import type { Spot } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
+
+/** Rund um den Wunschkasten und an seinem Looping, immer knapp davor. Kurzer Fang: Wer davorsteht, geht vor. */
+const kasten: readonly Spot[] = [
+  { x: 12.07, y: 1.45, z: -3.03 }, { x: 12.07, y: 0.8, z: -3.03 }, { x: 11.6, y: 1.1, z: -2.85 }, { x: 12.5, y: 1.1, z: -3.25 }, { x: 11.88, y: 2.25, z: -3.44 }, { x: 11.2, y: 1.2, z: -3.2 },
+  { x: 11.95, y: 2.8, z: -3.4 }, { x: 13, y: 3.1, z: -3.7 }, { x: 13.55, y: 3.05, z: -3.7 }, { x: 13.55, y: 3.95, z: -3.85 }, { x: 13.1, y: 3.5, z: -3.85 }, { x: 14.0, y: 3.5, z: -3.75 },
+];
 
 /** Grundflächen zu den Bauwerken in index.ts */
 export const plan: Content = {
@@ -14,6 +21,9 @@ export const plan: Content = {
     { x: -40.4, z: -2.05, ry: 0, w: 1.5, d: 0.66, top: 1.4, solid: true },
     { x: -38.3, z: -1.64, ry: 0, w: 0.9, d: 0.6, top: 0.6, solid: true },
     { x: -36.15, z: -4.75, ry: 0, w: 1.4, d: 1.2, top: 0.6, solid: true },
+  ],
+  things: [
+    { kind: 'griff', id: 'ding:wunschkasten', place: 'ort:post', name: 'Wunschkasten', verb: 'Einen Brief einwerfen', sign: 'brief', at: kasten[0]!, also: kasten.slice(1), reach: 0.75, brass: false },
   ],
   places: [
     place('post', 'Post', 'Zwei Schalter, einer davon zur Zierde.', 'brief', [12, 3, -7.5], 2),

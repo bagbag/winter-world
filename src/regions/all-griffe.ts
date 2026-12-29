@@ -32,9 +32,10 @@ import { griffe as bergdorf } from './stadt/bergdorf/griffe.ts';
 import { griffe as see } from './stadt/see/griffe.ts';
 import { griffe as burgruine } from './stadt/burgruine/griffe.ts';
 import { griffe as fruehling } from './glutwinkel/land/griffe.ts';
+import { griffe as postSchule } from './stadt/post-schule/griffe.ts';
 import { griffe as weihnachtsmarkt } from './stadt/weihnachtsmarkt/griffe.ts';
 import { griffe as werkstatt } from './stadt/werkstatt/griffe.ts';
 
 /** Was die Griffe der Areale bewirken. Wo sie sitzen, steht als `things` in deren `plan.ts`. */
-const alle: readonly Griffe[] = [glasblaeserei, spinnerei, langerSpan, bauhof, wetteramt, aufklappbuch, papiermuehle, buchstabenweide, stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, hafen, leuchtturm, raeumhof, ofen, saegewerk, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau, burgruine, see, weihnachtsmarkt];
+const alle: readonly Griffe[] = [glasblaeserei, spinnerei, langerSpan, bauhof, wetteramt, aufklappbuch, papiermuehle, buchstabenweide, stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, hafen, leuchtturm, raeumhof, ofen, saegewerk, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau, burgruine, see, weihnachtsmarkt, postSchule];
 export const griffe: ReadonlyMap<ThingId, Griff> = new Map(alle.flatMap((g) => Object.entries(g) as [ThingId, Griff][]));

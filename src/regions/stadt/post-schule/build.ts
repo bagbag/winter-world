@@ -7,6 +7,7 @@ import type { Model, V3 } from '../../model.ts';
 import { before, place } from '../../place.ts';
 import { scheiben } from './glas.ts';
 import { POST_FIGUREN, SCHUL_FIGUREN, glas, orte, räume, überlauf } from './index.ts';
+import { Kastenbild } from './kastenbild.ts';
 import { imViertel } from './kit.ts';
 
 /** Bis hierher sieht man die Scheiben. */
@@ -44,11 +45,14 @@ export const scene: Scene = {
     const lehrerin = figur(orte.klasse.at, SCHUL_FIGUREN.lehrerin, 0, 2.2, 1, 0.8, 0.3, 'plauder');
     const kinder = SCHUL_FIGUREN.kinder.map((at, i) => ({ ...figur(orte.klasse.at, at, Math.PI, i * 1.7, 0.68, 0.15 + i * 0.22, 0.4 + i * 0.17, 'sitz'), kind: 'kind' }));
 
+    const kasten = new Kastenbild(orte.post.at, site.q);
     let lauf = 0;
     return {
+      group: kasten.group,
       detail: { group: nah, until: NAH },
-      figures: [beamter, versunken, lehrerin, ...kinder],
-      update: (w, dt) => {
+      figures: [kasten.wichtel, beamter, versunken, lehrerin, ...kinder],
+      update: (w, dt, eye) => {
+        kasten.update(w, eye, site.puff);
         lauf += dt * w.power.level[site.q]!;
         // Versunkene arbeiten auch nach Schalterschluss, sie kommen ja nicht heraus.
         beamter.alpha = w.hour > 7.6 && w.hour < 18.4 ? 1 : 0;

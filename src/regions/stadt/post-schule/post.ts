@@ -9,10 +9,13 @@ import { BRETT, C, HOLZ, INNEN, KAHL, METALL, STEIN, WEISS, fleck, gedreht, hauf
  * Wunschpost: verglaster Vorbau im Zwickel südlich des Postamts. Front auf z = 0, dahinter läuft die Hauswand schräg nach hinten.
  * Links davor der Wunschkasten, von dem eine Rohrpost mit Looping in den Sortierraum führt.
  */
-const L = -1.7, R = 1.75, TOP = 2.3, WALL = 0.4395;
+const L = -1.7, R = 1.75, TOP = 2.3;
+/** Oberkante des Schnees auf dem Dach */
+export const DACH = TOP + 0.21;
+const WALL = 0.4395;
 /** Eigene Rückwand vor der Hauswand */
 const back = (x: number): number => -0.75 - 0.47 * (x - L);
-const KASTEN = { x: -2.72, z: -0.14, ry: WALL, w: 1.05, d: 0.6, h: 1.95 } as const;
+export const KASTEN = { x: -2.72, z: -0.14, ry: WALL, w: 1.05, d: 0.6, h: 1.95 } as const;
 const LAMPEN: readonly V3[] = [[-1.25, 1.88, -0.42], [0.35, 1.9, -0.5]];
 /** Kerze am Schalter, Sturmlaterne an der Seitenwand: Bei Stromausfall sortiert man danach. */
 const KERZE: V3 = [-0.98, 1.02, -0.08], LATERNE: V3 = [1.5, 1.6, -0.62];
@@ -29,7 +32,7 @@ export const POST_FIGUREN = { schalter: [-1.23, 0.4, -0.45], haufen: [1.22, 0.42
 export const postGlas: readonly Scheibe[] = [{ w: 1.76, h: 1.42, at: [0.8, 1.31, 0.0], ry: 0 }];
 
 const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const rohr = new THREE.CatmullRomCurve3([
+export const rohr = new THREE.CatmullRomCurve3([
   P(-2.72, 2.2, -0.2), P(-2.72, 2.66, -0.22), P(-2.45, 2.97, -0.32), P(-1.75, 3.0, -0.5), P(-1.05, 3.0, -0.56), P(-0.7, 3.15, -0.58), P(-0.55, 3.5, -0.61), P(-0.7, 3.85, -0.64), P(-1.05, 4.0, -0.68),
   P(-1.4, 3.85, -0.72), P(-1.55, 3.5, -0.76), P(-1.4, 3.15, -0.8), P(-1.05, 3.0, -0.84), P(-0.3, 2.98, -0.9), P(0.45, 2.97, -0.98), P(0.82, 2.82, -1.0), P(0.92, 2.5, -1.0), P(0.92, 1.72, -1.0),
 ], false, 'centripetal');
@@ -79,14 +82,16 @@ function kasten(g: Geo): void {
     g.box(w, h - 0.44, d, 0, 0.16, 0, C.rot, o);
     g.cyl(w / 2, w / 2, d, 0, h - 0.28 - d / 2, 0, C.rot, { ...o, rx: Math.PI / 2, sz: 0.76 }, 28);
     g.box(w * 0.72, 0.12, 0.03, 0, 1.36, d / 2, C.dunkel, KAHL);
-    g.box(w * 0.82, 0.05, 0.16, 0, 1.49, d / 2 + 0.05, C.blau, { ...METALL, rx: 0.35 });
     // Posthorn auf der Front
     g.torus(0.15, 0.03, 0, 0.86, d / 2 + 0.02, C.gelb, KAHL);
     g.beam([0, 0.71, d / 2 + 0.03], [-0.28, 0.73, d / 2 + 0.03], 0.025, C.gelb, KAHL);
     g.cone(0.085, 0.16, -0.35, 0.65, d / 2 + 0.03, C.gelb, { ...KAHL, rz: -Math.PI / 2 }, 12);
   });
 }
-const HAUFEN = { mitte: [0.95, 0.1, -0.95], halb: [0.78, 0.9, 0.88] } as const;
+/** Klappe über dem Schlitz, Drehpunkt an ihrer Oberkante. Sie bewegt sich, wenn der Kasten etwas schluckt (kastenbild.ts). */
+export const KLAPPE = { y: 1.53, z: KASTEN.d / 2, ruhe: 0.35 } as const;
+export const klappe = (g: Geo): void => void g.box(KASTEN.w * 0.82, 0.05, 0.16, 0, -0.04, 0.05, C.blau, METALL);
+export const HAUFEN = { mitte: [0.95, 0.1, -0.95], halb: [0.78, 0.9, 0.88] } as const;
 /** Innenhaut des Sortierraums und der Haufen, auch von fern zu sehen */
 function raum(g: Geo): void {
   const H = TOP - 0.13, blau = 0x3c6078;

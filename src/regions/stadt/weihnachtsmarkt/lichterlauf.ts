@@ -1,6 +1,8 @@
 import type { ThingId } from '../../../contract.ts';
 import { TAU, lerp, smooth } from '../../../core/math.ts';
+import type { Tipp } from '../../../sim/griffe.ts';
 import { TREE } from '../../../world/town.ts';
+import { pointeLäuft } from '../pointe.ts';
 
 /*
  * Der Große Baum auf einen Tipp hin. Erster: Die Lichter gehen aus und laufen bunt hinauf, oben zwinkert der Stern. Zweiter: Die Farben laufen im Kreis herum.
@@ -18,13 +20,8 @@ export const BUNT = 6.6;
 /** Der Stern: holt Schwung, landet, hat ausgeschlafen, saust los, ist oben, sitzt wieder. */
 export const STERN = { ab: 0.3, unten: 2.9, wach: 4.6, los: 4.95, oben: 5.85, sitzt: 6.4, ende: 7.5 } as const;
 export const MERKT = 9;
-/** Ist der Stern gerade unterwegs? `tipps` schließt den jüngsten ein, der zählt nicht mit. */
-export function sternFort(tipps: readonly { readonly zeit: number; readonly nr: number }[]): boolean {
-  let ab = -Infinity;
-  const jetzt = tipps.at(-1)?.zeit ?? 0;
-  for (const q of tipps.slice(0, -1)) if (kunst(q.nr) === 'rutsch' && q.zeit - ab >= STERN.ende) ab = q.zeit;
-  return jetzt - ab < STERN.ende;
-}
+/** Ist der Stern gerade unterwegs? `tipps` schließt den jüngsten ein. */
+export const sternFort = (tipps: readonly Tipp[]): boolean => pointeLäuft(tipps, STERN.ende);
 
 /** Fuß der untersten Lichterreihe, Höhe bis zur obersten, Platz des Sterns */
 export const FUSS = 1.35, HOCH = 8.35, SPITZE = 11.35;

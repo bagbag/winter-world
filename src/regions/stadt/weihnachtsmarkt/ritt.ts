@@ -4,6 +4,7 @@ import { griff, type Tipp } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { ThingId } from '../../../contract.ts';
 import { MARKET } from '../../../world/layout.ts';
+import { pointeLäuft } from '../pointe.ts';
 
 /*
  * Das Karussell auf einen Tipp hin. Erster: Es legt los, mitten beim Einsteigen steigen stattdessen die Pferde. Zweiter: Alle Pferde schauen den an, der tippt.
@@ -31,13 +32,8 @@ export function frei(w: World, i: number): boolean {
   const { carousel: c } = w.market, p = c.seats[i];
   return !p || (c.mounted.has(p) && (c.phase === 'einsteigen' || (c.phase === 'fahrt' && rest(c) > 1.6)));
 }
-/** Sind die Pferde gerade ausgebüxt? `tipps` schließt den jüngsten ein, der zählt nicht mit. */
-export function sindFort(tipps: readonly Tipp[]): boolean {
-  let los = -Infinity;
-  const jetzt = tipps.at(-1)?.zeit ?? 0;
-  for (const q of tipps.slice(0, -1)) if (kunst(q.nr) === 'ausritt' && q.zeit - los >= GANZ) los = q.zeit;
-  return jetzt - los < GANZ;
-}
+/** Sind die Pferde gerade ausgebüxt? `tipps` schließt den jüngsten ein. */
+export const sindFort = (tipps: readonly Tipp[]): boolean => pointeLäuft(tipps, GANZ);
 /** Wer beim Ausritt mitreiten würde */
 export const reiter = (w: World): number => w.market.carousel.seats.filter((p, i) => p && frei(w, i)).length;
 
