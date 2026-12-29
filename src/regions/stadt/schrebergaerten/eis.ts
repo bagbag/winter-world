@@ -1,10 +1,11 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, LACK, C, D, DRY, GATE, stab, around, becher, cut, frame, gatePose, haengelampe, hexa, hocker, icicles, kompost, kompostNah, lathe, line, many, nummer, posts, rect, regal, rohbau, roofPlate, schneehaufen, seeded, sheet, tone, tonne, tonneNah, tritte, times, HOLZ, STOFF, METALL, PAPIER, decke, innenrahmen, type Model, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
+import { AREA, LACK, C, D, DRY, GATE, stab, around, becher, cut, frame, gatePose, haengelampe, hexa, hocker, icicles, kompost, kompostNah, lathe, line, many, nummer, posts, rect, regal, rohbau, roofPlate, schneehaufen, seeded, sheet, tone, tonne, tonneNah, tritte, times, HOLZ, STOFF, METALL, PAPIER, decke, innenrahmen, type Model, type Part, type Pose, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
+import { eis } from './eisspiel.ts';
 
 /*
  * Garten 4, Eisskulpturen. Zaun aus Eisstielen. Schwan (−1,15 | 0,9), Elefant im Block (1,35 | 1,45), Thron links hinten.
- * Der Elefant ist noch drin, Rüssel und ein Ohr schauen schon heraus. Laube rechts hinten mit Pultdach zum Zuschauen.
+ * Der Elefant ist noch drin, Rüssel und ein Ohr schauen schon heraus. Was er auf einen Tipp hin tut, steht in eisspiel.ts. Laube rechts hinten mit Pultdach zum Zuschauen.
  */
 const HX = 1.6, HZ = -1.95, HW = 2.3, HD = 1.95;
 const EIS = { snow: 0.12, glow: 0.07 } as const, KLAR = 0xc2e4f0, TIEF = 0x93cbe2, HELL = 0xe6f6fb;
@@ -55,6 +56,45 @@ export const eislaube: Raum = {
   fest: innenhaut, nah: einrichtung,
 };
 
+/** Der Elefant, Fuß auf der Palette. Alle Teile rechnen von seinem Fußpunkt aus. */
+const EX = 1.35, EZ = 1.5, ERY = -0.35;
+/** Rüssel in drei Gliedern: Gelenk am Anfang, dort und in der Mitte und am Ende Höhe, Tiefe, Halbmesser */
+const RUESSEL: readonly (readonly (readonly [y: number, z: number, r: number])[])[] = [[[1.25, 0.3, 0.27], [1.1, 0.56, 0.22], [0.82, 0.72, 0.17]], [[0.82, 0.72, 0.17], [0.52, 0.76, 0.14], [0.32, 0.88, 0.12]], [[0.32, 0.88, 0.12], [0.32, 1.04, 0.11], [0.42, 1.12, 0.1]]];
+const glied = (i: number) => (g: Geo): void => {
+  const p = RUESSEL[i]!, [y0, z0, r0] = p[0]!;
+  g.at(0, -y0, -z0, 0, () => {
+    rohr(g, p.map(([y, z, r]) => [0, y, z, r] as const), HELL, 8);
+    // Das Knie steckt in Ruhe im Rohr.
+    if (i) g.ball(r0 * 0.96, 0, y0, z0, HELL, EIS, 7);
+    if (i < 2) times(5, (k) => { if (k < 2 === (i === 0)) reifen(g, 0.32 - k * 0.05, k); });
+  });
+};
+const ohr = (s: 1 | -1) => (g: Geo): void => sheet(g, 6, 2, (u, v) => { const w = s < 0 ? u : 1 - u, a = -1.9 + w * 3.5, q = 0.46 * v; return [s * (Math.max(0, Math.cos(a)) * q * 0.4 + q * 0.25 * v), Math.sin(a) * q, Math.cos(a) * q * 0.55 + v * 0.1]; }, HELL, EIS);
+const elefant: readonly Part[] = [
+  { name: 'elefant', at: [EX, 0, EZ], draw: (g) => { for (const s of [-1, 1]) g.cone(0.06, 0.4, s * 0.24, 0.62, 0.62, HELL, { ...EIS, rx: 2.2 }, 6); } },
+  { name: 'hülle', parent: 'elefant', at: [0, 0, 0], draw: (g) => {
+    hexa(g, [[-0.72, 0.1, 0.52], [0.72, 0.1, 0.5], [0.7, 1.62, 0.34], [-0.6, 1.72, 0.3], [-0.74, 0.1, -0.6], [0.74, 0.1, -0.6], [0.74, 1.66, -0.6], [-0.72, 1.74, -0.6]], KLAR, EIS);
+    // Bauanleitung in Kreide auf dem Eis, der Meißel steckt noch
+    line(g, [[0.755, 0.2, -0.45], [0.75, 0.95, -0.42], [0.74, 1.3, -0.2], [0.735, 1.38, 0.1], [0.74, 1.05, 0.3], [0.75, 0.2, 0.32]], 0.012, 0x3f6d94, DRY);
+    line(g, [[0.755, 0.2, -0.2], [0.75, 0.55, -0.18], [0.75, 0.55, 0.08], [0.755, 0.2, 0.1]], 0.012, 0x3f6d94, DRY);
+    stab(g, [-0.3, 1.66, -0.1], [-0.38, 1.98, -0.16], 0.025, C.stahl, DRY); g.cyl(0.05, 0.05, 0.1, -0.385, 1.96, -0.165, C.rot, DRY, 7);
+  } },
+  // Steckt in Ruhe unsichtbar im Block: Kopf, Bauch und die Unterhose
+  { name: 'leib', parent: 'elefant', at: [0, 0, 0], draw: (g) => {
+    g.ball(0.45, 0, 1.2, 0.03, HELL, EIS, 10); g.ball(0.44, 0, 0.72, -0.1, HELL, EIS, 10);
+    lathe(g, [[0.3, 0.34], [0.42, 0.44], [0.475, 0.58], [0.48, 0.74], [0.45, 0.78]], 0, 0, -0.1, C.rot, DRY, 14);
+    g.cyl(0.485, 0.485, 0.05, 0, 0.735, -0.1, C.creme, DRY, 14);
+    times(13, (i) => { const a = (i - 6) * 0.42, y = i % 2 ? 0.52 : 0.64, q = i % 2 ? 0.45 : 0.478; g.ball(0.052, Math.sin(a) * q, y, -0.1 + Math.cos(a) * q, 0xffffff, { snow: 0, ry: a, sz: 0.3 }, 6); });
+  } },
+  ...([-1, 1] as const).map((s, i): Part => ({ name: 'bein' + i, parent: 'elefant', at: [s * 0.27, 0.1, 0.02], draw: (g) => {
+    g.cyl(0.17, 0.2, 0.5, 0, 0, 0, HELL, EIS, 9); for (const k of [-1, 0, 1]) g.ball(0.055, k * 0.1, 0.045, 0.165 - Math.abs(k) * 0.035, C.eis, DRY, 5);
+  } })),
+  { name: 'augen', parent: 'elefant', at: [0, 1.36, 0.41], draw: (g) => { for (const s of [-1, 1]) { g.ball(0.05, s * 0.25, 0, 0, 0x27405c, DRY, 7); g.ball(0.018, s * 0.25 + 0.015, 0.02, 0.045, 0xffffff, { snow: 0, glow: 0.5 }, 5); } } },
+  { name: 'ohr0', parent: 'elefant', at: [-0.62, 1.2, 0.36], draw: ohr(-1) }, { name: 'ohr1', parent: 'elefant', at: [0.42, 1.2, 0.3], draw: ohr(1) },
+  ...RUESSEL.map((p, i): Part => { const v = i ? RUESSEL[i - 1]![0]! : [0, 0]; return { name: 'rüssel' + i, parent: i ? 'rüssel' + (i - 1) : 'elefant', at: [0, p[0]![0] - v[0]!, p[0]![1] - v[1]!], draw: glied(i) }; }),
+];
+/** Kopf des kleinen Pinguins, dem der Schnee gilt */
+const PINGU: V3 = [-0.25, 0.15, 2.75];
 export const eisgarten: Model<Zeit> = {
   name: 'eisgarten',
   area: { ...AREA, top: 3.1 },
@@ -76,14 +116,8 @@ export const eisgarten: Model<Zeit> = {
       for (const s of [-1, 1]) times(3, (k) => sheet(g, 5, 2, (u, v) => { const w = (v - 0.5) * (0.42 - k * 0.05) * (1 - u * 0.75); return [s * (0.38 + k * 0.05 + 0.16 * Math.sin(u * 2.4)), 0.62 + u * (0.95 - k * 0.18) + w * 0.4, 0.28 - u * 0.95 - k * 0.12 + w]; }, [HELL, KLAR, TIEF][k]!, EIS));
       g.cone(0.22, 0.55, 0, 0.55, -0.88, HELL, { ...EIS, rx: -0.9 }, 5);
     });
-    // Der Block, aus dem ein Elefant werden will
-    g.at(1.35, 0, 1.5, -0.35, () => {
-      hexa(g, [[-0.72, 0.1, 0.52], [0.72, 0.1, 0.5], [0.7, 1.62, 0.34], [-0.6, 1.72, 0.3], [-0.74, 0.1, -0.6], [0.74, 0.1, -0.6], [0.74, 1.66, -0.6], [-0.72, 1.74, -0.6]], KLAR, EIS);
-      g.box(1.7, 0.1, 1.4, 0, 0, 0, C.holz);
-      rohr(g, [[0, 1.25, 0.3, 0.27], [0, 1.1, 0.56, 0.22], [0, 0.82, 0.72, 0.17], [0, 0.52, 0.76, 0.14], [0, 0.32, 0.88, 0.12], [0, 0.32, 1.04, 0.11], [0, 0.42, 1.12, 0.1]], HELL, 8);
-      sheet(g, 6, 2, (u, v) => { const a = -1.9 + u * 3.5, q = 0.46 * v; return [-0.62 - Math.max(0, Math.cos(a)) * q * 0.4 - q * 0.25 * v, 1.2 + Math.sin(a) * q, 0.36 + Math.cos(a) * q * 0.55 + v * 0.1]; }, HELL, EIS);
-      for (const s of [-1, 1]) g.cone(0.06, 0.4, s * 0.24, 0.62, 0.62, HELL, { ...EIS, rx: 2.2 }, 6);
-    });
+    // Der Block, aus dem ein Elefant werden will, ist beweglich. Hier steht nur seine Palette.
+    g.at(EX, 0, EZ, ERY, () => g.box(1.7, 0.1, 1.4, 0, 0, 0, C.holz));
     // Thron
     g.at(-2.3, 0, -1.0, 0.45, () => { g.box(0.7, 0.36, 0.6, 0, 0, 0, KLAR, EIS); g.box(0.7, 0.8, 0.14, 0, 0.36, -0.25, KLAR, EIS); for (const s of [-1, 1]) { g.box(0.13, 0.22, 0.46, s * 0.29, 0.36, 0.05, HELL, EIS); g.cone(0.09, 0.24, s * 0.28, 1.16, -0.25, HELL, EIS, 5); } g.cone(0.12, 0.4, 0, 1.16, -0.25, HELL, EIS, 5); });
     // Rohblöcke im Vorrat
@@ -107,15 +141,8 @@ export const eisgarten: Model<Zeit> = {
       g.cyl(0.11, 0.11, 0.03, 0, 0.72, 0.93, C.messing, { snow: 0, rx: Math.PI / 2, glow: 0.3 }, 12);
       g.cyl(0.075, 0.075, 0.034, 0, 0.72, 0.945, C.creme, { snow: 0, rx: Math.PI / 2 }, 12);
     });
-    // Elefant: Bauanleitung in Kreide auf dem Eis, Auge, Meißel steckt noch
-    g.at(1.35, 0, 1.5, -0.35, () => {
-      for (const s of [-1, 1]) { g.ball(0.05, s * 0.25, 1.36, 0.41, 0x27405c, DRY, 7); g.ball(0.018, s * 0.25 + 0.015, 1.38, 0.455, 0xffffff, { snow: 0, glow: 0.5 }, 5); }
-      times(5, (i) => reifen(g, 0.32 - i * 0.05, i));
-      line(g, [[0.755, 0.2, -0.45], [0.75, 0.95, -0.42], [0.74, 1.3, -0.2], [0.735, 1.38, 0.1], [0.74, 1.05, 0.3], [0.75, 0.2, 0.32]], 0.012, 0x3f6d94, DRY);
-      line(g, [[0.755, 0.2, -0.2], [0.75, 0.55, -0.18], [0.75, 0.55, 0.08], [0.755, 0.2, 0.1]], 0.012, 0x3f6d94, DRY);
-      stab(g, [-0.3, 1.66, -0.1], [-0.38, 1.98, -0.16], 0.025, C.stahl, DRY); g.cyl(0.05, 0.05, 0.1, -0.385, 1.96, -0.165, C.rot, DRY, 7);
-      times(26, () => { const a = r() * TAU, q = 0.75 + r() * 0.45; g.box(0.05 + r() * 0.07, 0.03 + r() * 0.05, 0.05, Math.cos(a) * q, 0.02, 0.2 + Math.sin(a) * q * 0.8, HELL, { snow: 0, glow: 0.25, ry: r() * 3, rz: r() }); });
-    });
+    // Splitter rund um den Elefanten
+    g.at(EX, 0, EZ, ERY, () => times(26, () => { const a = r() * TAU, q = 0.75 + r() * 0.45; g.box(0.05 + r() * 0.07, 0.03 + r() * 0.05, 0.05, Math.cos(a) * q, 0.02, 0.2 + Math.sin(a) * q * 0.8, HELL, { snow: 0, glow: 0.25, ry: r() * 3, rz: r() }); }));
     // Schlitten mit dem nächsten Block, Säge lehnt daran
     g.at(0.15, 0, 0.35, 0.8, () => { for (const s of [-1, 1]) { line(g, [[s * 0.2, 0.05, -0.5], [s * 0.2, 0.05, 0.42], [s * 0.2, 0.2, 0.6]], 0.026, C.rot); } times(4, (i) => g.box(0.46, 0.03, 0.12, 0, 0.13, -0.38 + i * 0.22, C.hell)); g.box(0.36, 0.28, 0.4, 0, 0.16, -0.05, TIEF, EIS); line(g, [[0, 0.18, 0.6], [0.1, 0.05, 0.85], [0.3, 0.03, 0.95]], 0.012, C.stroh, DRY); });
     // Decke und Kissen auf dem Thron, sonst sitzt da keiner
@@ -123,17 +150,27 @@ export const eisgarten: Model<Zeit> = {
     kerze(g, -2.5, 0, 2.95, 0.42, 0xff9a5a); kerze(g, -2.15, 0, 3.05, 0.28, 0x7ad0ff); kerze(g, 0.45, 0, 2.95, 0.36, 0xc58aff); kerze(g, -0.75, 0, -3.1, 0.4, 0xffb765); kerze(g, 0.62, 0, 2.85, 0.24, 0xff9a5a);
     schneehaufen(g, -0.25, 2.75, 0.4, 0.2);
     // Kleiner Pinguin aus Eis, der erste Versuch
-    g.at(-0.25, 0.15, 2.75, 0.2, () => { g.ball(0.15, 0, 0.2, 0, KLAR, { ...EIS, sy: 1.45 }, 9); g.ball(0.1, 0, 0.47, 0.01, KLAR, EIS, 8); g.cone(0.03, 0.09, 0, 0.42, 0.12, 0xf0a93a, { snow: 0, rx: Math.PI / 2 }, 5); for (const s of [-1, 1]) { g.ball(0.014, s * 0.04, 0.5, 0.09, 0x27405c, DRY, 5); g.box(0.03, 0.22, 0.09, s * 0.15, 0.12, 0, HELL, { ...EIS, rz: s * 0.4 }); } });
+    g.at(...PINGU, 0.2, () => { g.ball(0.15, 0, 0.2, 0, KLAR, { ...EIS, sy: 1.45 }, 9); g.ball(0.1, 0, 0.47, 0.01, KLAR, EIS, 8); g.cone(0.03, 0.09, 0, 0.42, 0.12, 0xf0a93a, { snow: 0, rx: Math.PI / 2 }, 5); for (const s of [-1, 1]) { g.ball(0.014, s * 0.04, 0.5, 0.09, 0x27405c, DRY, 5); g.box(0.03, 0.22, 0.09, s * 0.15, 0.12, 0, HELL, { ...EIS, rz: s * 0.4 }); } });
     g.at(HX, 0, HZ, 0, () => {
       frame(g, -0.35, 0.95, -HD / 2, 0.7, 0.47, 0x3f6d94); frame(g, 0.35, 0.95, -HD / 2, 0.7, 0.47, 0x3f6d94);
       icicles(g, [-1.3, 2.44, HD / 2 + 0.33], [1.3, 2.44, HD / 2 + 0.33], 19, 76, 0.42);
     });
   },
-  parts: [{ name: 'pforte', at: [-GATE + 0.1, 0, -D / 2], draw: (g) => {
+  parts: [...elefant, { name: 'haube', at: [PINGU[0], PINGU[1] + 0.52, PINGU[2]], draw: (g) => { g.ball(0.14, 0, 0.03, -0.02, C.schnee, DRY, 9); g.ball(0.1, 0.02, 0.14, -0.02, C.schnee, DRY, 8); g.ball(0.2, 0, -0.3, -0.06, C.schnee, { snow: 0, sy: 0.7 }, 9); } }, { name: 'pforte', at: [-GATE + 0.1, 0, -D / 2], draw: (g) => {
     times(4, (i) => cut(g, [[-0.085, 0.05], [0.085, 0.05], [0.085, 0.6], [0.055, 0.67], [0, 0.695], [-0.055, 0.67], [-0.085, 0.6]], 0.03, 0.12 + i * 0.26, 0, 0, [0xe3c08d, 0xd6b07a][i % 2]!, DRY));
     g.box(1.0, 0.05, 0.03, 0.52, 0.18, 0.03, 0xcfa56e, DRY); g.box(1.0, 0.05, 0.03, 0.52, 0.46, 0.03, 0xcfa56e, DRY);
   } }],
-  pose: (t) => ({ pforte: gatePose(t, 1.1) }),
+  pose: (t) => {
+    const e = eis(t.folge ?? [], t.time, t.ruhig), beine = e.nackt || e.hub > 0, out: Record<string, Pose> = {
+      pforte: gatePose(t, 1.1), haube: { show: e.haube > 0, y: -0.1 * (1 - e.haube), sx: 0.5 + 0.5 * e.haube, sy: e.haube, sz: 0.5 + 0.5 * e.haube },
+      elefant: { y: e.hub, ry: ERY + e.dreh, rx: e.nickt, rz: e.wiegt, sx: e.dick, sy: 1 + (e.dick - 1) * 0.6, sz: e.dick }, 'hülle': { y: e.flug, rz: e.schlingert, rx: e.schlingert * 0.6 }, leib: { show: e.nackt },
+      augen: { sy: e.augen, sx: e.augen > 1 ? 1 + (e.augen - 1) * 0.3 : 1 }, // Im Block schauen die Ohren seitlich heraus, ohne ihn sitzen sie am Kopf.
+      ohr0: e.nackt ? { x: 0.22, z: -0.3, ry: -e.ohr } : { ry: e.ohr }, ohr1: { show: e.nackt, z: -0.24, ry: e.ohr },
+    };
+    for (const i of [0, 1] as const) out['bein' + i] = { show: beine, y: e['füße'][i] - e.hub };
+    for (const i of [0, 1, 2] as const) out['rüssel' + i] = { rx: e['rüssel'][i], ry: i ? 0 : e.zielt, sx: e.beule[i] / (i ? e.beule[i - 1]! : 1) };
+    return out;
+  },
   lamps: [{ x: HX, y: 1.8, z: HZ + 2, r: 2.4, color: 0xffc27a, power: 0.5 }, { x: -1.15, y: 0.4, z: 1.0, r: 2.1, color: 0x7ac8ff, power: 0.75 }, { x: 1.3, y: 0.4, z: 1.9, r: 2, color: 0xb59aff, power: 0.7 }],
   windows: [],
   signs: [{ text: 'ELEFANT\n(ist noch drin)', w: 1.2, h: 0.44, at: [1.45, 0.52, D / 2 + 0.08], ry: 0, o: { bg: '#f5ecd8', fg: '#27405c', px: 170 } }],

@@ -3,6 +3,7 @@ import type { Geo, Opt } from '../../../view/geo.ts';
 import { makeRng, type Rng } from '../../../core/math.ts';
 import type { Draw, InteriorPlan } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
+import type { Auftritt } from '../auftritte.ts';
 
 /** Bausteine der Gärten: Bretterwände mit Löchern, Dachflächen, Zäune, Tonne, Kompost, Zwerg. */
 
@@ -12,8 +13,8 @@ export type { Model, Part, Pose, V3 } from '../../model.ts';
 /** Was unter dem Raumlicht einer Laube liegt. `at` und `ry` stellen sie in den Garten, alles andere rechnet in ihren eigenen Koordinaten. */
 export type Raum = { readonly at: V3; readonly ry?: number; readonly plan: Pick<InteriorPlan, 'box' | 'lights'>; readonly fest: Draw; readonly nah: Draw };
 
-/** Alles Bewegte hängt nur an Weltzeit und Uhr. */
-export type Zeit = { readonly time: number; readonly day: number; readonly hour: number };
+/** Alles Bewegte hängt nur an Weltzeit, Uhr und den Auftritten, die ein Tipp ausgelöst hat. Ohne `folge` ruht der Griff des Gartens; `ruhig` heißt weniger Bewegung. */
+export type Zeit = { readonly time: number; readonly day: number; readonly hour: number; readonly folge?: readonly Auftritt[]; readonly ruhig?: boolean };
 
 /** Grundfläche eines Gartens; Pforte in der Mitte der Rückseite (−z, zum Gehweg). */
 export const W = 6, D = 7, GATE = 0.62;

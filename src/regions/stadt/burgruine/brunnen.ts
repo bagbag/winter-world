@@ -31,7 +31,6 @@ const kurbel = (g: Geo): void => {
 };
 const eimer = (g: Geo): void => {
   g.cyl(0.18, 0.14, HOCH, 0, 0, 0, F.brettHell, DRY, 12); for (const y of [0.04, 0.18]) g.cyl(y > 0.1 ? 0.181 : 0.158, y > 0.1 ? 0.174 : 0.151, 0.03, 0, y, 0, F.eisen, DRY, 12);
-  g.cyl(0.155, 0.155, 0.01, 0, HOCH - 0.012, 0, 0x2c4a60, DRY, 12);
 };
 const henkel = (g: Geo): void => void g.torus(HENKEL, 0.012, 0, 0, 0, F.eisen, DRY);
 /** Einheitslänge nach unten, wird auf Maß gestreckt */

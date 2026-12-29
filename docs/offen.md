@@ -49,7 +49,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
   1. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
   2. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
   3. Zweite Prüfung (Wetter, Nacht, Stadtplätze), in Arbeit: Marktverkäufer verschwinden hinter der Theke, Nebel und Sturm sind von nah zu milchig, Pfeife der Glasbläserin auf Stirnhöhe, Kind auf dem Modellbauklub steckt mit den Füßen in der Mauer, Salzstollen reagiert kaum auf Sturm, Gesichter am Umspannwerk nachts zu grün, loser roter Faden am Siebhaus.
-  4. Schrebergärten und Schule antworten nicht aufs Antippen, in Arbeit.
+- Gartenzwerge, Elefant im Eis, Gartenbahn, Schneefiguren, Pinguine auf dem Eis am Stiel und Leuchtturm: die Klänge einmal anhören und alle am echten Handy antippen.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
 
 **Welt**

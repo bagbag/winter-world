@@ -6,6 +6,7 @@ import type { Figure, Folk } from '../../../view/folk/folk.ts';
 import type { Eye, Scene } from '../../contract.ts';
 import type { Model, V3 } from '../../model.ts';
 import { before, place } from '../../place.ts';
+import { FIGUREN, SALTO, SIEG } from './figurenspiel.ts';
 import { scheiben } from './glas.ts';
 import { POST_FIGUREN, SCHUL_FIGUREN, glas, orte, räume, überlauf } from './index.ts';
 import { Kastenbild } from './kastenbild.ts';
@@ -34,7 +35,8 @@ export const scene: Scene = {
     // Scheiben nach Süden und Osten
     const [kx, , kz] = orte.klasse.at;
     const klasse = amSchulnetz(mitRaum(orte.klasse, räume.klasse, q, (e) => e.x > kx || e.z > kz));
-    amSchulnetz(orte.figuren), amSchulnetz(orte.burg);
+    const figuren = amSchulnetz(orte.figuren), [fx, , fz] = orte.figuren.at;
+    amSchulnetz(orte.burg);
     const nah = new THREE.Group();
     nah.add(scheiben([{ at: orte.post.at, glas: glas.post }, { at: orte.klasse.at, glas: glas.klasse }]));
 
@@ -47,7 +49,7 @@ export const scene: Scene = {
     const kinder = SCHUL_FIGUREN.kinder.map((at, i) => ({ ...figur(orte.klasse.at, [at[0], aufSitz(at[1], 0.68), at[2] + 0.06], Math.PI, i * 1.7, 0.68, 0.15 + i * 0.22, 0.4 + i * 0.17, 'sitz'), kind: 'kind' }));
 
     const kasten = new Kastenbild(orte.post.at, site.q);
-    let lauf = 0;
+    let lauf = 0, zuvor = Infinity;
     return {
       group: kasten.group,
       detail: { group: nah, until: NAH },
@@ -68,6 +70,12 @@ export const scene: Scene = {
         });
         lehrerin.alpha = da.length ? 1 : 0;
         klasse.pose({ hour: w.hour, time: w.time });
+        const folge = FIGUREN.folge(w);
+        figuren.pose({ time: w.time, folge, ruhig: eye.calm });
+        // Wo der Kopfstand landet und der Sieger auftaucht, stiebt Schnee, genau einmal.
+        if (w.time - zuvor < 0.5) for (const { ab, stufe } of folge) for (const [t, x, z] of stufe === 1 ? SALTO.map(([, an]) => [ab + an, -0.8, -0.39] as const) : stufe === 2 ? [[ab + SIEG.steigt + 0.2, 0.88, 0] as const] : []) if (zuvor < t && t <= w.time)
+          for (let i = 0; i < 10; i++) site.puff(fx + x + Math.cos(i * 0.63) * 0.25, 0.08, fz + z + Math.sin(i * 0.63) * 0.2, 0.08, 1.2, 0.7, 0.3, Math.cos(i * 0.63) * 0.5, Math.sin(i * 0.63) * 0.5, 0.4);
+        zuvor = w.time;
       },
     };
   },

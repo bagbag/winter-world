@@ -1,26 +1,21 @@
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, C, D, DRY, GATE, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, many, nummer, perle, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, HOLZ, BRETTER, LATTEN, STOFF, METALL, LACK, type Model, type Raum, type Schale, type V3, type Zeit, type Zwergform } from './kit.ts';
+import { AREA, C, D, DRY, GATE, WARE, around, becher, gatePose, haengelampe, hexa, kompost, kompostNah, lathe, lights, line, nummer, perle, posts, fleck, saeule, reif, seeded, sheet, stab, tone, tonne, tonneNah, tritte, times, zwerg, zwergArm, HOLZ, BRETTER, LATTEN, STOFF, METALL, LACK, type Model, type Part, type Pose, type Raum, type Schale, type V3, type Zeit, type Zwergform } from './kit.ts';
+import { LEER as FREI, RED as MITTE, SCHLÄFER, SITZE, hocker, stand, stimmt } from './zwergenspiel.ts';
 
 /*
  * Garten 5, die Zwergenversammlung. Drei Halbkreise vor dem Rednerpilz (0,5 | 0,35), ein Platz bleibt leer: Der Siebte ist auf Reisen.
  * Laube links hinten unter einer riesigen Zipfelmütze. Zaun aus Buntstiften. Abgestimmt wird an geraden Tagen.
+ * Was sie auf einen Tipp hin tun, steht in zwergenspiel.ts.
  */
-const HX = -1.6, HZ = -1.75, R = 1.08, H = 1.64, RED: V3 = [0.55, 0, 0.1];
+const HX = -1.6, HZ = -1.75, R = 1.08, H = 1.64, RED: V3 = [MITTE[0], 0, MITTE[1]];
 const STIFT = [0xc8433a, 0xe08a3a, 0xe8c04a, 0x5f9a5a, 0x3f78b8, 0x7a5a9a, 0xd87a94] as const;
 /** Hutfarbe und Rockfarbe je Mitglied */
 const BUNT: readonly (readonly [number, number])[] = [[C.rot, C.blau], [C.grün, 0x8a5a34], [C.rot, C.grün], [0x3f6d94, C.rot], [C.senf, 0x4f6b52], [C.rot, 0x6a5a8a], [C.rot, C.senf]];
-type Sitz = readonly [x: number, z: number, ry: number];
-const SITZE: readonly Sitz[] = [[1.5, 5, 0.75], [2.25, 7, 0.95], [2.95, 6, 0.8]].flatMap(([r, n, w], k) => many(n!, (i) => {
-  const a = (i / (n! - 1) - 0.5) * 2 * w! + (k === 2 ? 0.05 : 0);
-  return [RED[0] + Math.sin(a) * r! * 0.98 - 0.05, RED[2] + Math.cos(a) * r!, a + Math.PI] as const;
-}));
 /** Der Platz des Siebten */
-export const LEER = SITZE[8]!;
-const form = (i: number): Zwergform => { const [hut, rock] = BUNT[(i * 3 + Math.floor(i / 7)) % 7]!; return { hut, rock, schlaf: i === 16 }; };
-/** Wer an Abstimmungstagen die Karte hebt */
-const dafür = (i: number): boolean => i % 3 !== 1 && i !== 16;
-
+export const LEER = SITZE[FREI]!;
+const ZWERGE = SITZE.map((_, i) => i).filter((i) => i !== FREI);
+const form = (i: number): Zwergform => { const [hut, rock] = BUNT[(i * 3 + Math.floor(i / 7)) % 7]!; return { hut, rock, schlaf: i === SCHLÄFER }; };
 /** Zipfelmütze: unten ausgestellt, oben umgeknickt */
 const muetze = (u: number, v: number, k = 0): V3 => {
   const a = u * TAU, q = (1.3 * (1 - v) ** 0.82 + 0.05 + k) * (1 + 0.025 * Math.sin(a * 5) * (1 - v)), b = Math.max(0, v - 0.55);
@@ -91,7 +86,7 @@ export const zwergengarten: Model<Zeit> = {
     });
     // Rednerpilz und Versammlung im Umriss
     g.cyl(0.2, 0.28, 0.34, RED[0], 0, RED[2] - 0.1, 0xe9dcc0, DRY, 10); g.ball(0.44, RED[0], 0.34, RED[2] - 0.1, C.rot, { sy: 0.34, snow: 0.2 }, 12);
-    SITZE.forEach(([x, z], i) => { if (i !== 8) g.cyl(0.17, 0.2, 0.1 + Math.floor(i / 5) * 0.03, x, 0, z, 0x8a6a48, { snow: 0.6 }, 8); });
+    SITZE.forEach(([x, z], i) => { if (i !== FREI) g.cyl(0.17, 0.2, hocker(i), x, 0, z, 0x8a6a48, { snow: 0.6 }, 8); });
     tonne(g, -0.05, -2.62, 0x7a4a3a, true);
     kompost(g, 2.35, -2.75, 0, C.latte);
     for (const s of [-1, 1]) g.cyl(0.035, 0.045, 1.75, RED[0] + s * 1.05, 0, RED[2] - 0.75, 0xe6c796, {}, 6);
@@ -128,27 +123,30 @@ export const zwergengarten: Model<Zeit> = {
     g.at(HX, 0, HZ, 0, () => {
       for (const s of [-1, 1]) g.at(0, 0, 0, s * 1.6 + 0.0, () => reif(g, 0.24, 0.035, 0, 0.98, R + 0.01, C.grün, DRY)); g.at(0, 0, 0, Math.PI, () => reif(g, 0.24, 0.035, 0, 0.98, R + 0.01, C.grün, DRY));
     });
-    SITZE.forEach(([x, z, ry], i) => { if (i !== 8) g.at(x, 0.1 + Math.floor(i / 5) * 0.03, z, ry, () => zwerg(g, { ...form(i), ...(dafür(i) ? { arm: 'ohne' as const } : {}) }, i < 2)); });
     const s = seeded(96);
     times(14, () => fleck(g, 0.07, 0.05, -1.6 + s() * 4, 0.014, 0.6 + s() * 2.6, s() * 3, 0xf0d9a0));
   },
   parts: [
     { name: 'redner', at: [RED[0], 0.485, RED[2] - 0.1], draw: (g) => { zwerg(g, { hut: C.rot, rock: 0x6a3a5a, arm: 'hoch' }, true); reif(g, 0.12, 0.014, 0, 0.27, 0.01, C.messing, { snow: 0, rx: Math.PI / 2 }); g.cyl(0.035, 0.035, 0.012, 0, 0.19, 0.145, C.messing, { snow: 0, rx: Math.PI / 2 }, 8); } },
-    { name: 'dafür', at: [0, 0, 0], draw: (g) => abstimmung(g, true) },
-    { name: 'ruhe', at: [0, 0, 0], draw: (g) => abstimmung(g, false) },
+    ...ZWERGE.flatMap((i): Part[] => {
+      const at: V3 = [0, 0, 0], arm = (wie: 'hoch' | 'ab', karte: number | null) => (g: Geo): void => zwergArm(g, -1, wie, form(i).rock, karte);
+      return [{ name: 'zwerg' + i, at, draw: (g) => zwerg(g, { ...form(i), ...(stimmt(i) && { arm: 'ohne' as const }) }, true) },
+        ...(stimmt(i) ? [{ name: 'dafür' + i, parent: 'zwerg' + i, at, draw: arm('hoch', i % 5 ? 0x6fb06a : 0x3f78b8) }, { name: 'ruhe' + i, parent: 'zwerg' + i, at, draw: arm('ab', null) }] : [])];
+    }),
     { name: 'pforte', at: [-GATE + 0.12, 0, -D / 2], draw: (g) => { times(4, (i) => { g.cyl(0.07, 0.07, 0.42 + (i % 2) * 0.08, 0.08 + i * 0.27, 0.06, 0, STIFT[(i * 2 + 1) % 7]!, DRY, 6); g.cone(0.07, 0.15, 0.08 + i * 0.27, 0.48 + (i % 2) * 0.08, 0, 0xe6c796, DRY, 6); }); for (const y of [0.16, 0.38]) g.box(0.98, 0.05, 0.03, 0.48, y, 0.08, 0xe6c796, DRY); } },
   ],
   // Umgestellt wird nur nachts um vier, wenn niemand hinsieht
   pose: (t) => {
-    const d = t.day + (t.hour < 4 ? -1 : 0), vote = d % 2 === 0;
-    return { redner: { ry: ((d * 37) % 9 - 4) * 0.14 }, dafür: { show: vote }, ruhe: { show: !vote }, pforte: gatePose(t, 1.2) };
+    const d = t.day + (t.hour < 4 ? -1 : 0), out: Record<string, Pose> = { redner: { ry: ((d * 37) % 9 - 4) * 0.14 }, pforte: gatePose(t, 1.2) };
+    for (const i of ZWERGE) {
+      const { karte, ...s } = stand(i, t.folge ?? [], t.time, d % 2 === 0, t.ruhig);
+      out['zwerg' + i] = s;
+      if (stimmt(i)) (out['dafür' + i] = { show: karte }), (out['ruhe' + i] = { show: !karte });
+    }
+    return out;
   },
   lamps: [{ x: HX, y: 1.6, z: HZ + 2, r: 2.4, color: 0xffb765, power: 0.5 }, { x: 0.6, y: 1.5, z: 1.1, r: 3.1, color: 0xffc27a, power: 0.8 }],
   windows: [],
   signs: [{ text: 'Jahreshauptversammlung', w: 2.0, h: 0.34, at: [RED[0], 1.42, RED[2] - 0.7], ry: 0, o: { bg: '#f5ecd8', fg: '#a8242c', px: 150 } }],
   smokes: [[-2.3, 0.55, 1.75]],
 };
-/** Nur die linken Arme samt Karte; die Zwerge selbst stehen fest */
-function abstimmung(g: Geo, hoch: boolean): void {
-  SITZE.forEach(([x, z, ry], i) => { if (i !== 8 && dafür(i)) g.at(x, 0.1 + Math.floor(i / 5) * 0.03, z, ry, () => zwergArm(g, -1, hoch ? 'hoch' : 'ab', form(i).rock, hoch ? (i % 5 ? 0x6fb06a : 0x3f78b8) : null)); });
-}

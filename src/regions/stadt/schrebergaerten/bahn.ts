@@ -1,33 +1,17 @@
 import { TAU } from '../../../core/math.ts';
-import { Path, pose as spot, spline, type XZ } from '../../../core/path.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { AREA, many, C, D, DRY, GATE, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, nummer, perle, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, HOLZ, STOFF, METALL, LACK, PAPIER, decke, innenrahmen, type Model, type Pose, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
+import { AREA, many, C, D, DRY, GATE, stab, reif, WARE, around, becher, fleck, patch, frame, haengelampe, hocker, icicles, kompost, kompostNah, nummer, perle, posts, rect, rohbau, roofPlate, seeded, sheet, tonne, tonneNah, tone, tritte, times, HOLZ, STOFF, METALL, LACK, PAPIER, decke, innenrahmen, type Model, type Part, type Pose, type Raum, type Rohbau, type V3, type Zeit } from './kit.ts';
+import { ABSTAND, BERG, HALT, Y, ZUG, at, fahrt, gleis, wagen } from './gleis.ts';
+import { DACH, meisen, zug } from './meisenzug.ts';
+import { meise, spatz } from './vogel.ts';
 
 /*
  * Garten 2, die Gartenbahn: wieder eine Welt kleiner. Ein Hochbeet ist der Tisch, darauf Stadt, See, Berg und Pinzette.
  * Der Zug fährt nach der Weltzeit und hält an der Station. In den Gärten dieser Welt liegt noch ein Oval.
  * Laube rechts hinten: ein Stellwerk. Seine Schranke sperrt die Gartenpforte, obwohl dort kein Gleis liegt.
  */
-const Y = 0.5, BX = 0, BZ = 1.62, BW = 5.3, BD = 3.2;
+const BX = 0, BZ = 1.62, BW = 5.3, BD = 3.2;
 const HX = 1.62, HZ = -1.95, HW = 2.2, HD = 1.9, F = 0.62;
-/** Mitte des Gleises auf dem Beet */
-export const gleis = new Path(spline([[-2.2, 0.75], [-1.2, 0.42], [0, 0.72], [1.2, 0.5], [2.15, 0.62], [2.38, 1.5], [2.05, 2.55], [1, 2.78], [0.1, 2.3], [-0.9, 2.2], [-1.7, 2.82], [-2.35, 2.2], [-2.05, 1.5]] as XZ[], true), true, 0.05);
-const HALT = gleis.nearest(-0.1, 2.25).s, TEMPO = 0.62, PAUSE = 7;
-/** Weg des Zuges: anfahren, Runde, bremsen, halten. Allein aus der Weltzeit. */
-function fahrt(time: number): number {
-  const L = gleis.len, a = 1.6, run = L / TEMPO + a, t = ((time % (run + PAUSE)) + run + PAUSE) % (run + PAUSE);
-  const s = t >= run ? L : t < a ? (TEMPO * t * t) / (2 * a) : t > run - a ? L - (TEMPO * (run - t) ** 2) / (2 * a) : TEMPO * (t - a / 2);
-  return HALT + s;
-}
-const o = spot();
-const at = (s: number): { x: number; z: number; ry: number } => { gleis.at(((s % gleis.len) + gleis.len) % gleis.len, o); return { x: o.x, z: o.z, ry: Math.atan2(o.dx, o.dz) }; };
-/** Fahrzeug über zwei Achsen gestellt, damit es in der Kurve auf dem Gleis bleibt */
-function wagen(s: number): Pose {
-  const a = at(s + 0.11), b = at(s - 0.11);
-  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, ry: Math.atan2(a.x - b.x, a.z - b.z) };
-}
-const ZUG = 4, ABSTAND = 0.37;
-const BERG: readonly [x: number, z: number, r: number, h: number] = [1.72, 0.74, 0.78, 1.0];
 
 function haus(g: Geo, x: number, z: number, ry: number, k: number, wall: number, roof: number, fein: boolean): void {
   g.at(x, Y, z, ry, () => {
@@ -210,6 +194,8 @@ export const bahngarten: Model<Zeit> = {
       if (i < 2) { g.box(0.13, 0.12, 0.29, 0, 0.06, 0, [0x2f6a55, 0xe6cfa6][i]!, DRY); g.box(0.15, 0.025, 0.31, 0, 0.18, 0, C.schnee, DRY); times(3, (k) => { for (const s of [-1, 1]) g.box(0.006, 0.05, 0.055, s * 0.066, 0.105, -0.09 + k * 0.09, C.warm, { snow: 0, glow: 2.4 }); }); }
       else { g.box(0.13, 0.05, 0.29, 0, 0.06, 0, C.holz, DRY); g.ball(0.05, 0, 0.12, 0.07, 0x7fae58, DRY, 8); g.box(0.07, 0.07, 0.07, 0.01, 0.1, -0.05, WARE.papier, DRY); g.box(0.072, 0.072, 0.016, 0.01, 0.1, -0.05, WARE.band, DRY); }
     } })),
+    // Wer mitfährt: einmal sitzend, einmal mit ausgebreiteten Flügeln
+    ...DACH.flatMap((_, i): Part[] => { const c = [0xe2b84c, 0xd8703c, 0xb98a5c][i]!, null3: V3 = [0, 0, 0]; return [{ name: 'gast' + i, at: null3, draw: (g) => spatz(g, 0, 0, 0, 0, c) }, { name: 'flieger' + i, at: null3, draw: (g) => meise(g, c, true) }]; }),
     { name: 'pforte', at: [-GATE, 0.86, -D / 2 - 0.12], draw: (g) => {
       times(6, (i) => g.cyl(0.045, 0.045, 0.24, 0.02 + i * 0.24, -0.12, 0, i % 2 ? C.creme : C.rot, { snow: 0.3, rz: Math.PI / 2 }, 8));
       g.box(0.24, 0.17, 0.13, -0.2, -0.09, 0, C.eisen); g.cyl(0.07, 0.07, 0.2, 0, -0.1, 0.02, C.stahl, { snow: 0, rx: Math.PI / 2 }, 9);
@@ -224,8 +210,9 @@ export const bahngarten: Model<Zeit> = {
     const s = fahrt(t.time), d = (((s - gleis.nearest(0, 0.72).s) % gleis.len) + gleis.len) % gleis.len;
     // Zug auf der hinteren Geraden: Schranke zu, Signal hoch
     const near = Math.min(d, gleis.len - d), shut = Math.max(0, Math.min(1, (2.1 - near) / 0.7));
-    const out: Record<string, Pose> = { lok: wagen(s), pforte: { rz: (1 - shut) * 1.36 }, signal: { rz: shut * 0.72 } };
-    times(ZUG - 1, (i) => { out['wagen' + i] = wagen(s - (i + 1) * ABSTAND); });
+    const folge = t.folge ?? [], out: Record<string, Pose> = { pforte: { rz: (1 - shut) * 1.36 }, signal: { rz: shut * 0.72 } };
+    times(ZUG, (i) => { out[i ? 'wagen' + (i - 1) : 'lok'] = { ...wagen(s - i * ABSTAND), ...zug(i, folge, t.time, t.ruhig) }; });
+    meisen(folge, t.time, t.ruhig).forEach(({ fliegt, da, ...p }, i) => { out['gast' + i] = { ...p, show: da && !fliegt }; out['flieger' + i] = { ...p, show: da && fliegt, sy: t.ruhig ? 1 : 0.75 + 0.75 * Math.sin(t.time * 24 + i * 2) }; });
     return out;
   },
   lamps: [{ x: HX, y: 2, z: HZ + 2, r: 2.4, color: 0xffc27a, power: 0.5 }, { x: -0.6, y: 1.2, z: 1.5, r: 2.8, color: 0xffb765, power: 0.75 }, { x: 1.6, y: 1.2, z: 2.2, r: 1.9, color: 0xffb765, power: 0.5 }],

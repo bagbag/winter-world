@@ -6,6 +6,7 @@ import type { SoundPlan } from '../../contract.ts';
 import { net, spot } from '../../hear.ts';
 import { pointeLäuft } from '../pointe.ts';
 import { orte } from './index.ts';
+import { FIGUREN, SALTO, SIEG } from './figurenspiel.ts';
 import { BRIEF, FAHRT, HICKS, LUGT, kunst } from './kastenpost.ts';
 import { läutet } from './schule.ts';
 
@@ -41,9 +42,36 @@ function wunschkasten(s: Scape, mal: number): void {
   for (let i = 0; i < 6; i++) strip.tone('flöte', 80 - i * 2.5, t + FAHRT.springt + i * 0.1, 0.14, 0.05);
   klappt(FAHRT.daheim);
 }
+/** Die Schneefiguren: Es blubbert, ploppt und stapft. Wer zu früh tippt, hört nur ein leises Klopfen. */
+function figuren(s: Scape, mal: number): void {
+  const v = s.open({ at: [-39.2, 0.8, -1.6], near: 7, reach: 45, gain: 1 }, 'welt', true), a = FIGUREN.durch(s.w, mal);
+  if (!v) return;
+  v.once = true;
+  const { strip } = v;
+  if (!a || a.ab > s.w.time) strip.hit('holz', s.now + 0.02, 0.15, 1.5);
+  if (!a) return;
+  const t = s.now + 0.02 + a.ab - s.w.time;
+  const blubbert = (ab: number, auf: number): void => { for (let i = 0; i < 5; i++) strip.tone('flöte', 60 + auf * i * 3, t + ab + i * 0.08, 0.14, 0.04); };
+  if (a.stufe === 0) {
+    blubbert(0.05, 1);
+    for (const [m, ab] of [[79, 0.6], [76, 1.1], [83, 1.95]] as const) strip.tone('klangstab', m, t + ab, 0.15);
+    return blubbert(2.9, -1);
+  }
+  if (a.stufe === 1) {
+    for (const [ab, an] of SALTO) { for (let i = 0; i < 7; i++) strip.tone('flöte', 67 + i * 3, t + ab + (i / 7) * (an - ab), 0.13, 0.06); strip.hit('schneeball', t + an, 0.4, 0.7), strip.hit('wumms', t + an, 0.18, 1.5); }
+    // Schwindelig
+    for (let i = 0; i < 6; i++) strip.tone('fagott', 55 + (i % 2) * 3, t + 1.3 + i * 0.26, 0.14, 0.2);
+    return;
+  }
+  blubbert(SIEG.steigt, 1);
+  strip.hit('schneeball', t + SIEG.steht, 0.35, 0.8);
+  [[67, 0], [67, 0.12], [67, 0.24], [72, 0.36]].forEach(([m, d]) => strip.tone('trompete', m!, t + SIEG.steht + 0.2 + d!, 0.13, d === 0.36 ? 0.45 : 0.08));
+  for (let i = 0; i < 8; i++) strip.tone('flöte', 79 - i * 2.5, t + SIEG.schmilzt + i * 0.15, 0.12, 0.12);
+  strip.hit('zisch', t + SIEG.schmilzt, 0.08, 0.8);
+}
 /** Post und Schule. Das Gemurmel der Klasse kommt aus src/audio. */
 export const sound: SoundPlan = {
-  cues: { 'ding:wunschkasten': wunschkasten },
+  cues: { 'ding:wunschkasten': wunschkasten, [FIGUREN.id]: figuren },
   kinds: { pausenglocke: bell('gong', 0.6, 1.5), rohrpost: bed('wind', 0.35, 1.4, { type: 'bandpass', frequency: 900, Q: 1.2 }), briefe: seldom('papier', 0.2, [1.5, 7]) },
   sounds: () => [
     // Der volle Ausschlag zu dieser Zeit sagt, ob gerade geläutet wird. Im Zeitraffer bleibt sie still.

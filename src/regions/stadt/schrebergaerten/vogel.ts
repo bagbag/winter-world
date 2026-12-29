@@ -42,7 +42,7 @@ function haeuschen(g: Geo, [x, y, z, ry, k, wall, roof, art]: Haeuschen, fein: b
   }, k);
 }
 /** Meise, 0,2 lang, Schnabel nach +z. `flug` breitet die Flügel aus. */
-function meise(g: Geo, brust: number, flug: boolean): void {
+export function meise(g: Geo, brust: number, flug: boolean): void {
   g.ball(0.075, 0, 0.09, 0, brust, { snow: 0, sz: 1.3 }, 7);
   g.ball(0.052, 0, 0.165, 0.075, 0x26323c, DRY, 6);
   for (const s of [-1, 1]) g.ball(0.026, s * 0.033, 0.157, 0.092, 0xf3efe6, DRY, 4);
@@ -51,7 +51,7 @@ function meise(g: Geo, brust: number, flug: boolean): void {
   if (flug) for (const s of [-1, 1]) sheet(g, 2, 2, (u, v) => [s * (0.04 + u * 0.2), 0.12 + u * 0.09, 0.06 - v * 0.13 - u * u * 0.05], 0x4d7186, DRY);
   else for (const s of [-1, 1]) g.ball(0.055, s * 0.05, 0.1, -0.02, 0x4d7186, { snow: 0, sx: 0.4, sz: 1.5 }, 6);
 }
-const spatz = (g: Geo, x: number, y: number, z: number, ry: number, c: number): void => g.at(x, y, z, ry, () => { meise(g, c, false); for (const s of [-1, 1]) stab(g, [s * 0.025, 0.03, 0], [s * 0.025, 0, 0.01], 0.006, C.tinte, DRY); });
+export const spatz = (g: Geo, x: number, y: number, z: number, ry: number, c: number): void => g.at(x, y, z, ry, () => { meise(g, c, false); for (const s of [-1, 1]) stab(g, [s * 0.025, 0.03, 0], [s * 0.025, 0, 0.01], 0.006, C.tinte, DRY); });
 
 /** Landeplätze des Schwarms: Futtertisch, Boden, Zaun */
 const PLATZ: readonly (readonly [number, number, number, number])[] = [[-0.12, 0.86, 2.2, 0.6], [0.28, 0.86, 1.98, -1.4], [0.75, 0.03, 2.65, 2.2], [-0.5, 0.03, 2.75, 0.4], [-0.35, 0.03, 1.5, -0.8], [0.7, 0.03, 1.75, 2.9], [-1.5, 0.68, 3.5, 0.2]];

@@ -1,19 +1,23 @@
 import { aushang, reisender } from './aushang.ts';
+import type { Bühne } from '../auftritte.ts';
 import { bahngarten, stellwerk } from './bahn.ts';
 import { eisgarten, eislaube } from './eis.ts';
+import { ELEFANT } from './eisspiel.ts';
 import { grillgarten, grilllaube } from './grill.ts';
 import type { Model, Raum, V3, Zeit } from './kit.ts';
 import { hedwigsLaube, kohlgarten } from './kohl.ts';
+import { GARTENBAHN } from './meisenzug.ts';
 import { trudesLaube, vogelgarten } from './vogel.ts';
 import { wildgarten, wildlaube } from './wild.ts';
 import { LEER, zwergengarten, zwergenlaube } from './zwerge.ts';
+import { ZWERGE } from './zwergenspiel.ts';
 
 /*
  * Schrebergärten, Areal der Region Stadt. Die sieben Grundflächen (6 × 7) liegen, wo sie immer lagen.
  * Schauseite nach +z zum Betrachter, Pforten nach −z zum Gehweg. Stromviertel 2.
  */
 export type { Zeit } from './kit.ts';
-export type Platz = { readonly model: Model<Zeit>; readonly at: V3; readonly ry: number; readonly raum?: Raum };
+export type Platz = { readonly model: Model<Zeit>; readonly at: V3; readonly ry: number; readonly raum?: Raum; /** Was ein Tipp hier auslöst */ readonly spiel?: Bühne };
 
 const Z = 70.6;
 const X = { kohl: -23.5, bahn: -16.5, vogel: -9, eis: 19, zwerge: 26, grill: 33, wild: 40 } as const;
@@ -46,11 +50,11 @@ export const reisezwerg: Model<Zeit> = {
 
 export const lage: readonly Platz[] = [
   { model: kohlgarten, at: [X.kohl, 0, Z], ry: 0, raum: hedwigsLaube },
-  { model: bahngarten, at: [X.bahn, 0, Z], ry: 0, raum: stellwerk },
+  { model: bahngarten, at: [X.bahn, 0, Z], ry: 0, raum: stellwerk, spiel: GARTENBAHN },
   { model: vogelgarten, at: [X.vogel, 0, Z], ry: 0, raum: trudesLaube },
   { model: aushang, at: [-4.25, 0, 69.4], ry: 0 },
-  { model: eisgarten, at: [X.eis, 0, Z], ry: 0, raum: eislaube },
-  { model: zwergengarten, at: [X.zwerge, 0, Z], ry: 0, raum: zwergenlaube },
+  { model: eisgarten, at: [X.eis, 0, Z], ry: 0, raum: eislaube, spiel: ELEFANT },
+  { model: zwergengarten, at: [X.zwerge, 0, Z], ry: 0, raum: zwergenlaube, spiel: ZWERGE },
   { model: grillgarten, at: [X.grill, 0, Z], ry: 0, raum: grilllaube },
   { model: wildgarten, at: [X.wild, 0, Z], ry: 0, raum: wildlaube },
   { model: reisezwerg, at: [0, 0, 0], ry: 0 },
