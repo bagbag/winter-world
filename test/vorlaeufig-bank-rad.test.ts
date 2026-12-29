@@ -4,13 +4,15 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { DAUER, KINDER, RUNDEN, auftritt, banklauf, bankstand, umriss, zeichnerin } from '../src/regions/vorlaeufig/land/bank.ts';
 import { diebank } from '../src/regions/vorlaeufig/land/bankbild.ts';
-import { KABINENSITZ, KABINENZ, RAD, RADBLICK, kabine } from '../src/regions/vorlaeufig/land/lage.ts';
+import { KABINENSITZ, KABINENZ, RAD, kabine } from '../src/regions/vorlaeufig/land/lage.ts';
 import { besetzt, radfahrt } from '../src/regions/vorlaeufig/land/platz.ts';
 import { klebebandrad } from '../src/regions/vorlaeufig/land/rad.ts';
 import { koerper } from '../src/regions/vorlaeufig/bauplaetze/koerper.ts';
 import { Shown } from '../src/shown.ts';
 import { citySetting } from '../src/view/camera/city.ts';
+import { ankunft } from '../src/view/camera/rahmen.ts';
 import { CameraRig } from '../src/view/camera/rig.ts';
+import { places } from '../src/world/places.ts';
 import type { Eye as SceneEye, Site } from '../src/regions/contract.ts';
 import { SITZ } from '../src/sim/sitz.ts';
 import { DAY_SECONDS, World } from '../src/sim/world.ts';
@@ -203,16 +205,16 @@ test('Riesenrad: Kommt der Sturm erst am Abend, steigen die Kinder aus und gehen
   }
 });
 test('Riesenrad: Wer hinreist, sieht das ganze Rad, wo immer der Kran mit dem Mond gerade steht', () => {
-  const w = new World(), set = citySetting(new Shown(w)), { x, z, yaw, pitch, height } = RADBLICK, plätze = new Set<number>();
-  // Quer und hochkant hat die Kamera verschiedene Öffnungswinkel. Vor der Mitfahrt fliegt sie hochkant noch weiter zurück (`ansicht` in session.ts).
-  for (const [fov, aspect, weiter] of [[32, 1.6, 1], [46, 0.46, 1], [46, 0.46, 0.8 / 0.46]] as const) {
+  const w = new World(), set = citySetting(new Shown(w)), rad = places.find((p) => p.id === 'ort:klebebandrad')!, plätze = new Set<number>();
+  for (const [fov, aspect] of [[32, 1.6], [46, 0.46]] as const) {
     const cam = new THREE.PerspectiveCamera(fov, aspect, 0.3, 2500), rig = new CameraRig(cam, set);
+    rig.resize(aspect * 800, 800);
     for (let i = 0; i < 72; i++) {
       [w.day, w.hour] = [1 + Math.floor(i / 2), i % 2 ? 22.7 : 7.4];
-      rig.travel({ x, z, y: RAD.y, yaw, pitch, dist: rig.distFor(height * weiter) }, 'Rad', true);
+      set.sight.movers(koerper(w));
+      rig.fliege(ankunft(set.sight, rad.umriss!, rad.framing, [0, Infinity], rig.linse(fov)), 'Rad', true);
       rig.lande();
       rig.update(0, true);
-      assert.ok(Math.abs(rig.shown.yaw - yaw) < 0.01, 'Die Kamera weicht aus');
       cam.updateMatrixWorld();
       const solids = koerper(w), { x: cx, y: cy, z: cz } = cam.position;
       plätze.add(solids.at(-1)!.x);

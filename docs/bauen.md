@@ -21,6 +21,10 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **3. Plan** in `plan.ts`, nur Daten: `places` (der erste Ort ist der Eintrag auf der Karte), `blocks` für die Grundflächen, `decks` für Begehbares über Boden oder Wasser, `walk` für Wege, `houses` mit festem `key`. Alles liegt auf dem Grundstück, Stege dürfen 15 Einheiten hinausragen.
 
+- Jeder Ort nennt die Ränder seiner Hauptsache: `ganz(place(…), [links, rechts], [Fuß, Spitze], [hinten, vorn])` in Tischkoordinaten (`regions/umriss.ts`). Daraus rechnet die Kamera den Blick, mit dem man dort ankommt (`ankunft` in `view/camera/rahmen.ts`): von vorn, ganz im freien Bild, notfalls etwas von der Seite. Hochkant ragt sehr Breites links und rechts hinaus, sonst wäre es winzig.
+- Gemeint ist, was man sehen soll, nicht das ganze Grundstück. Wo sich etwas bewegt, zählt der ganze Raum, den es braucht.
+- Ein eigener Wunschblick kommt als Letztes dazu, etwa `{ yaw: -0.5 }`. `height` ist die kleinste Bildhöhe, ein größerer Wert zeigt mehr Umgebung.
+
 **4. Bild** in `build.ts`:
 
 - `place(site, modell, [x, y, z], ry, lit, sight)` stellt ein Modell samt Lampen, Fenstern, Schildern und Rauch auf und gibt `pose` zurück.
@@ -54,9 +58,9 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 - `build.ts` liest `griff(w, id)` aus `sim/griffe.ts` und leitet die Stellung daraus ab. `tipps` sagt, wann und wo getippt wurde, etwa für das angetippte Tier oder die Überraschung beim dritten Mal. Die Antwort beginnt sofort, nicht erst nach einer Sekunde. `eye.calm` heißt: kleiner ausschlagen, nichts fliegen lassen.
 - `cues` in `sound.ts` gibt ihm unter derselben Kennung seinen Klang. `test/griffe.test.ts` prüft, dass keiner wirkungslos oder stumm ist.
 
-**6. Eintragen** in `plan.ts` und `build.ts` der Region, Filmeinstellungen in deren `film.ts`. Bis die Handlisten entfallen (siehe [offen.md](offen.md)), Neues auch in `view/flora/keep.ts` nachtragen, in der Stadt zusätzlich in `view/camera/solids.ts`. Sonst fährt die Kamera hinein oder es wächst ein Baum hindurch.
+**6. Eintragen** in `plan.ts` und `build.ts` der Region, Filmeinstellungen in deren `film.ts`. Bis die Handlisten entfallen (siehe [offen.md](offen.md)), Neues auch in `view/flora/keep.ts` nachtragen, in der Stadt zusätzlich in `view/camera/solids.ts`. Schräges oder Bewegtes, das ins Bild ragt, bekommt eine eigene `koerper.ts` für die Kamera (Vorbild: der Lampenarm in `buecherkuppen/aufklappbuch`). Sonst fährt die Kamera hinein oder es wächst ein Baum hindurch.
 
-**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/abstand.test.ts` (nichts steht auf Wegen, Plätzen, Straßen und Gleisen; was dort stehen soll, kommt mit Grund in die Liste der Ausnahmen), `test/freiraum.test.ts` (dasselbe an den gebauten Körpern: Pfosten, Schilder, Bäume; ein Test je Region, also mit `--test-name-pattern=<region>`), `test/budget.test.ts` (Aufwand), dann Bilder nach [qualitaet.md](qualitaet.md).
+**7. Prüfen:** Typen, `test/regions.test.ts` (Lage), `test/abstand.test.ts` (nichts steht auf Wegen, Plätzen, Straßen und Gleisen; was dort stehen soll, kommt mit Grund in die Liste der Ausnahmen), `test/freiraum.test.ts` (dasselbe an den gebauten Körpern: Pfosten, Schilder, Bäume; ein Test je Region, also mit `--test-name-pattern=<region>`), `test/budget.test.ts` (Aufwand), `test/ankunft.test.ts` (wer hinreist, sieht die Hauptsache ganz und unverdeckt, und der Umriss stimmt mit dem Gebauten überein), dann Bilder nach [qualitaet.md](qualitaet.md).
 
 **Warnt die Konsole mit „Engine.warm:“,** ist ein Shader erst im Bild entstanden und hält es dort an, am iPhone bis zu Sekunden. Drei Ursachen kommen vor: Eine Detailstufe tauscht das Material (dann das andere unsichtbar mittragen, wie das Fell in `katze.ts`), das Netz entsteht erst später statt beim Laden (dann gleich bauen und verbergen), oder ein `InstancedMesh` bekommt seine Farben erst im ersten Bild (dann `setColorAt` schon beim Bauen rufen). Eine Zahl, die sich von Material zu Material unterscheidet, gehört als Uniform in den Shader und nicht in seinen Text, sonst ist jeder Wert ein eigener Shader.
 

@@ -4,6 +4,7 @@ import { MARKET, TREE } from '../../../world/town.ts';
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { SPITZE, breit } from './lichterlauf.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Stellen rund um etwas Rundes. Sie liegen davor und nicht darin, damit man es von jeder Seite trifft. */
 const ringsum = (x: number, z: number, r: number, y: number, n: number): Spot[] => Array.from({ length: n }, (_, i) => ({ x: x + Math.sin((i / n) * TAU) * r, y, z: z + Math.cos((i / n) * TAU) * r }));
@@ -18,7 +19,7 @@ export const plan: Content = {
     { kind: 'griff', id: 'ding:markttanne', place: 'ort:baum', name: 'Lichter am Großen Baum', verb: 'Die Lichter laufen lassen', sign: 'tanne', at: baum[0]!, also: baum.slice(1), reach: 0.8, brass: false },
   ],
   places: [
-    place('markt', 'Weihnachtsmarkt', 'Acht Buden, ein Karussell und der Geruch von gebrannten Mandeln.', 'stand', [-12, 2, 5], 1),
-    place('baum', 'Der Große Baum', 'Elf Einheiten hoch, davon eine Stern.', 'tanne', [-12, 6, 5], 2),
+    ganz(place('markt', 'Weihnachtsmarkt', 'Acht Buden, ein Karussell und der Geruch von gebrannten Mandeln.', 'stand', [-12, 2, 5], 1), [-26, 2], [0, 12.2], [-4, 14]),
+    ganz(place('baum', 'Der Große Baum', 'Elf Einheiten hoch, davon eine Stern.', 'tanne', [-12, 6, 5], 2), [-15.2, -8.8], [0, 12], [2, 8]),
   ],
 };

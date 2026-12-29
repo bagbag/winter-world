@@ -2,6 +2,7 @@ import type { Content } from '../../contract.ts';
 import { NASE, WOLLE } from '../land/lage.ts';
 import { place, von, wohnung } from '../ort.ts';
 import { MITTE, TAGSÜBER } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const WAGEN = [-238.5, 173.5, -0.3] as const, amWagen = von(...WAGEN);
 /** Drei Stufen vom Wagen auf die Wiese, 0,4 tief */
@@ -34,8 +35,8 @@ export const plan: Content = {
     ],
   },
   places: [
-    place('schafweide', 'Zwirns Schafweide', 'Vierzehn Bommeln, sagt Zwirn. Weiter als neun kommt er beim Zählen selten.', 'garn', [-262, 1.5, 171], 1),
-    place('schaeferwagen', 'Zwirns Wagen', 'Das Abendessen steht noch da. Es ist von gestern.', 'haus', [-238.5, 2.5, 173.5], 2),
+    ganz(place('schafweide', 'Zwirns Schafweide', 'Vierzehn Bommeln, sagt Zwirn. Weiter als neun kommt er beim Zählen selten.', 'garn', [-262, 1.5, 171], 1), [-270, -245], [0.5, 7], [163, 186]),
+    ganz(place('schaeferwagen', 'Zwirns Wagen', 'Das Abendessen steht noch da. Es ist von gestern.', 'haus', [-238.5, 2.5, 173.5], 2), [-243, -234.5], [0.4, 5.8], [170.6, 176]),
   ],
   things: [{ kind: 'griff', id: 'ding:ausreißer', place: 'ort:schafweide', name: 'Krümels Ausguck', verb: 'Krümel heimrufen', sign: 'garn', at: { x: -252.4, y: 3.1, z: 187.53 }, reach: 1.6, brass: false }, { kind: 'griff', id: 'ding:schafherde', place: 'ort:schafweide', name: 'Zwirns Schafe', verb: 'Ein Schaf anstupsen', sign: 'garn', at: schafe[0]!, also: schafe.slice(1), reach: 1, brass: false }, { kind: 'griff', id: 'ding:hoher-huegel', place: 'ort:hoher-huegel', name: 'Der hohe Hügel', verb: 'Den Hügel kitzeln', sign: 'garn', at: NASE, also: WOLLE, reach: 4, brass: false }],
 };

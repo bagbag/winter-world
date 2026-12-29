@@ -1,6 +1,6 @@
 import { Events } from './events.ts';
 import type {
-  Answer, Ask, Atlas, Clock, DoorView, Glimpse, Framing, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, RegionId, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ,
+  Answer, Ask, Atlas, Clock, DoorView, Glimpse, Framing, Happening, Hit, Look, Pace, Paper, PersonId, PersonView, Place, PlaceId, PlaceView, PlanStop, Ref, RegionId, Spot, Thing, ThingId, StoryId, StoryView, TrainDot, Tie, VehicleId, VehicleView, WeatherName, Whereabouts, WorldEvent, WorldPort, XZ, Sign, Umriss,
 } from '../contract.ts';
 import { DOORS, doorOpen } from '../advent.ts';
 import { pose, type Path } from '../core/path.ts';
@@ -9,10 +9,11 @@ import { jetzt } from '../regions/all-jetzt.ts';
 import { imMeer, platschen } from '../regions/harzmeer/platsch.ts';
 import { PUNKTE } from '../regions/gipsgebirge/reissverschlussbahn/masse.ts';
 import { gruss } from '../regions/stadt/bahnhof/gruss.ts';
+import { ganz } from '../regions/umriss.ts';
 import { LINK_IN, LINK_OUT, QUARTERS, LAKE, floorAt, heightAt, houses, poi, railMain, railTown, river, walk, type House } from '../world/layout.ts';
 import type { Shown } from '../shown.ts';
 import { t } from '../sprache/index.ts';
-import { FARBEN, HOCKERBLICK, KEKS, PINSEL } from '../world/fundstuecke.ts';
+import { FARBEN, HOCKER, HOCKERBLICK, KEKS, PINSEL, RAHMEN, VORN } from '../world/fundstuecke.ts';
 import { TABLE, boundsOf, regionAt, regionId } from '../world/table/regions.ts';
 import { landRoads, ring, ringStops } from '../world/table/network.ts';
 import { SEA } from '../world/table/shapes.ts';
@@ -86,14 +87,21 @@ const TITLES = /^(Bäcker|Elektrikerin|Fremdenführerin|Bahnhofsvorsteher|Eisang
 const weatherNames: Readonly<Record<string, WeatherName>> = { 'Klar und knackig kalt.': 'klar', 'Bedeckt, mit Aussicht auf Kakao.': 'wolken', 'Schnee. Danach vermutlich Schnee.': 'schnee', 'Sturm. Mützen festhalten.': 'sturm', 'Nebel. Bitte langsam staunen.': 'nebel' };
 
 /** Orte rund um die Platte, die zu keinem Areal gehören. Das Schaltpult zählt zur Stadt, weil es deren Viertel schaltet. */
-const rim = (levers: Spot): Place[] => ([
-  ['schaltpult', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', levers.x, levers.y, levers.z, -Math.PI / 2, 1.15],
-  ['keks', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS.x, KEKS.y, KEKS.z, 0, 0.4],
-  ['farben', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', FARBEN.x, FARBEN.y, FARBEN.z, 0, 0.4],
-  // Vom Meer aus gesehen: Wer nach dem Pinsel angelt, sitzt davor.
-  ['pinsel', 'Pinsel', 'Für Dachziegel zu grob, für den Himmel zu fein.', 'schild', PINSEL.x, PINSEL.y, PINSEL.z, Math.PI, 0.35],
-  ['hocker', 'Hocker', 'Steht immer an der linken Kante. Warm ist er oft auch.', 'schild', HOCKERBLICK.x, HOCKERBLICK.y, HOCKERBLICK.z, Math.PI / 2, 0.24],
-] as const).map(([id, name, text, sign, x, y, z, yaw, pitch]) => ({ id: `ort:${id}`, region: id === 'schaltpult' ? 'region:stadt' : id === 'hocker' ? 'region:streichholzwald' : 'region:harzmeer', name, text, sign, at: { x, y, z }, framing: { yaw, pitch, height: id === 'hocker' ? 44 : id === 'keks' || id === 'pinsel' ? 36 : 24 }, rank: 2 }));
+const rim = ({ x, y, z }: Spot): Place[] => {
+  const ort = (id: string, region: Place['region'], name: string, text: string, sign: Sign, at: Spot, yaw: number, pitch: number, height: number): Place => ({ id: `ort:${id}`, region, name, text, sign, at, framing: { yaw, pitch, height }, rank: 2 });
+  return [
+    ganz(ort('schaltpult', 'region:stadt', 'Schaltpult', 'Fünf Hebel, fünf Viertel. Pfotenabdrücke auf der Abdeckung.', 'hebel', { x, y, z }, -Math.PI / 2, 1.15, 24), [x - 1.5, x + 3], [y, y + 1.7], [z - 8.6, z + 8.6]),
+    ganz(ort('keks', 'region:harzmeer', 'Keks', 'Angebissen. Größe etwa ein Marktplatz.', 'brot', KEKS, 0, 0.4, 20), [KEKS.x - 4, KEKS.x + 5], [RAHMEN, RAHMEN + 1.4], [VORN - 3.6, VORN + 3.4]),
+    ganz(ort('farben', 'region:harzmeer', 'Farbdöschen', 'Lackrot und Tannengrün. Der Deckel sitzt nicht richtig.', 'schild', FARBEN, 0, 0.4, 20), [FARBEN.x - 5.4, FARBEN.x + 6], [RAHMEN, RAHMEN + 2.1], [VORN - 1.6, VORN + 2.5]),
+    // Vom Meer aus gesehen: Wer nach dem Pinsel angelt, sitzt davor.
+    ganz(ort('pinsel', 'region:harzmeer', 'Pinsel', 'Für Dachziegel zu grob, für den Himmel zu fein.', 'schild', PINSEL, Math.PI, 0.35, 20), [60, 85], [RAHMEN, RAHMEN + 0.9], [VORN - 2.3, VORN + 1.4]),
+    // Der Sitz des Hockers, tief unter der Tischkante
+    ganz(ort('hocker', 'region:streichholzwald', 'Hocker', 'Steht immer an der linken Kante. Warm ist er oft auch.', 'schild', HOCKERBLICK, 0.6, 0.45, 44), [HOCKER.x - 15, HOCKER.x + 15], [HOCKER.y - 12, HOCKER.y + 2], [HOCKER.z - 15, HOCKER.z + 15]),
+  ];
+};
+
+/** Die Hauptsache eines gewöhnlichen Hauses samt Dach */
+const haus = (h: House): Umriss => ({ x: h.x, z: h.z, ry: h.ry, w: h.w + 0.8, d: h.d + 0.8, y0: h.y, y1: h.y + h.floors * 2 + 3 });
 
 const line = (p: Path, step = 3): XZ[] => {
   const o = pose(), n = Math.ceil(p.len / step);
@@ -153,7 +161,7 @@ export class SimPort implements WorldPort {
       this.homes.set(housePlace(h), h);
       if (landmark.has(h)) return [];
       const trade = h.role !== 'wohn' && h.role !== 'chalet';
-      return { id: housePlace(h), region: settled(h) ? `region:${h.key.split('/')[0]!}` : 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, rank: 3, door: true };
+      return { id: housePlace(h), region: settled(h) ? `region:${h.key.split('/')[0]!}` : 'region:stadt', name: h.name, text: trade ? 'Hier brennt Licht, wenn jemand arbeitet.' : 'Vier Wände, ein Dach und jemand, der darin wohnt.', sign: 'haus', at: { x: h.x, y: h.y + 2.4, z: h.z }, framing: { yaw: h.ry, pitch: 0.42, height: 16 }, umriss: haus(h), rank: 3, door: true };
     });
     const places = [...planned.map((p): Place => (this.homes.has(p.id) ? { ...p, door: true } : p)), ...rim(at.panel), ...own], half: XZ = [TABLE.x1, TABLE.z1];
     const switches: Thing[] = [

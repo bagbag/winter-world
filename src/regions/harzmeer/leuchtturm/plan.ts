@@ -3,6 +3,7 @@ import type { Content, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { TURMSPITZE } from './dienst.ts';
 import { GALLERY_Y, HORN, HUT, HUT_DOOR, TOWER, atHut } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const [x, y, z] = TOWER;
 /** Selbst gebaut. Der Kasten sitzt so, dass die Haustür auf die gezeichnete fällt; die Grundflächen stehen in `blocks`. */
@@ -30,5 +31,5 @@ export const plan: Content = {
   things: [{ kind: 'griff', id: 'ding:nebelhorn', place: 'ort:leuchtturm', name: 'Nebelhorn', verb: 'Ins Nebelhorn tuten', sign: 'leuchtturm', at: { x: x + HORN[0], y: y + 1.7, z: z + HORN[1] + 1.5 }, also: [{ x: x + HORN[0] + 1.1, y: y + 1.7, z: z + HORN[1] + 0.3 }], reach: 2, brass: true },
     // Von allen vier Seiten, vor dem Löffel und der Kerze
     { kind: 'griff', id: TURMSPITZE, place: 'ort:leuchtturm', name: 'Turmspitze', verb: 'Oben anklopfen', sign: 'leuchtturm', at: { x, y: y + 18, z: z + 4.7 }, also: [{ x: x + 4.7, y: y + 18, z }, { x, y: y + 18, z: z - 4.7 }, { x: x - 4.7, y: y + 18, z }], reach: 2.6, brass: false }],
-  places: [place('leuchtturm', 'Leuchtturm Docht', 'War vermutlich schon länger da.', 'leuchtturm', [x, y + 9, z], 1, 32, -0.3)],
+  places: [ganz(place('leuchtturm', 'Leuchtturm Docht', 'War vermutlich schon länger da.', 'leuchtturm', [x, y + 9, z], 1, 32, -0.3), [114.7, 131.9], [-6.7, 17.1], [190.9, 207])],
 };

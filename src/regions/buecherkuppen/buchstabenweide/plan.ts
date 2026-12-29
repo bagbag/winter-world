@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { block, place, punkt } from '../ort.ts';
 import { ANKER, PUNKT, STALL, STALLENDE, WEIDE, ZAUN } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const { x0, z, tief, h } = STALL, r = PUNKT.r;
 export const plan: Content = {
@@ -11,5 +12,5 @@ export const plan: Content = {
     // Das M steht am weitesten vorn in der Mitte.
     at: ANKER.find((a) => a.tier === 'M')!.at, also: ANKER.map((a) => a.at),
   }],
-  places: [place('buchstabenweide', 'Buchstabenweide', 'Auslauf für große und kleine Buchstaben. Fundstücke bitte alphabetisch abgeben.', 'buch', WEIDE, 1.5, 1, 26)],
+  places: [ganz(place('buchstabenweide', 'Buchstabenweide', 'Auslauf für große und kleine Buchstaben. Fundstücke bitte alphabetisch abgeben.', 'buch', WEIDE, 1.5, 1, 26), [-206, -183.4], [0, 5], [-171.5, -148.8])],
 };

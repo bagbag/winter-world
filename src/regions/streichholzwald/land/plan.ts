@@ -5,6 +5,7 @@ import { blocks as strickrand } from '../../naehte/strickrand/plan.ts';
 import { ort } from '../ort.ts';
 import { KUGEL } from './kugel.ts';
 import { ALTHOLZ, BAHN, BRETT, BRIEFCHEN, GRUND, KRAN, LATERNEN, LOCKEN, PUNKTE, RUECKWEG, SCHACHTEL, SCHLITTEN, SPAN, SPANWEG, SPITZER, STEIG, TAFELN, VORRAT, bahn } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 const am = (o: { readonly x: number; readonly z: number }, x: number, z: number, w: number, d: number, top: number, solid = true): Block => ({ x: o.x + x, z: o.z + z, ry: 0, w, d, top, solid });
 const STEIGFLÄCHE = { x: (STEIG.x0 + STEIG.x1) / 2, z: (STEIG.z0 + STEIG.z1) / 2, ry: 0, w: STEIG.x1 - STEIG.x0, d: STEIG.z1 - STEIG.z0 };
@@ -30,5 +31,5 @@ export const land: Content = {
     links: [{ a: 'hangfuß', b: 'hobel', mid: SPANWEG }, { a: 'hobel', b: 'sägehof', mid: RUECKWEG }],
   },
   things: [{ kind: 'griff', id: KUGEL, place: 'ort:langer-span', name: 'Schneekugelbahn', verb: 'Eine Schneekugel rollen lassen', sign: 'schneemann', at: VORN, also: RUND.filter((q) => q !== VORN), reach: 1.5, brass: false }],
-  places: [ort('langer-span', 'Der lange Span', 'Erna hat einmal gehobelt und nicht abgesetzt. Heute rutscht man darauf.', 'säge', MITTE, 1, 34)],
+  places: [ganz(ort('langer-span', 'Der lange Span', 'Erna hat einmal gehobelt und nicht abgesetzt. Heute rutscht man darauf.', 'säge', MITTE, 1, 34), [-294.5, -274.5], [0.8, 22.4], [0.9, 16.3])],
 };

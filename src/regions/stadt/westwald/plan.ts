@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { FLASCHE, HOCHSITZ, KRIPPE, STOSS } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 export const plan: Content = {
   blocks: [
@@ -10,7 +11,7 @@ export const plan: Content = {
     { ...KRIPPE, w: 2.9, d: 1.7, top: 2.6, solid: true },
   ],
   places: [
-    place('fuchsbau', 'Fuchsbau', 'Riecht schwach nach Bratwurst.', 'tanne', [-71, 2, -26.5], 2),
-    place('waldlichtung', 'Stille Lichtung', 'Förster Tann zählt hier Bäume. Einer macht nicht mit.', 'tanne', [-88, 1, -16.5], 2),
+    ganz(place('fuchsbau', 'Fuchsbau', 'Riecht schwach nach Bratwurst.', 'tanne', [-71, 2, -26.5], 2), [-73, -68.6], [1.6, 5.2], [-28.4, -24.4]),
+    ganz(place('waldlichtung', 'Stille Lichtung', 'Förster Tann zählt hier Bäume. Einer macht nicht mit.', 'tanne', [-88, 1, -16.5], 2), [-97, -80.5], [0, 5.9], [-24, -13.5]),
   ],
 };

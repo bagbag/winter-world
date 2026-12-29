@@ -1,5 +1,6 @@
 /** Mehreres zugleich ins Bild nehmen: Dafür findet die Kamera Richtung, Neigung und Abstand selbst. */
 import { TAU, clamp, lerp, short } from '../../core/math.ts';
+import type { Umriss } from '../../contract.ts';
 import type { View } from './arc.ts';
 import type { Sight, Solid } from './sight.ts';
 import type { Point } from './subjects.ts';
@@ -35,8 +36,12 @@ export function fasst(rand: readonly Point[], r: Richtung, linse: Linse): View {
 }
 /** So hoch über dem Tiefsten kann die Leiste noch etwas verdecken. */
 const BODEN = 2;
-function passt(rand: readonly Point[], { yaw, pitch }: Richtung, { links, rechts, oben, unten, leiste, eng }: Linse, neben: boolean): View {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), tiefst = Math.min(...rand.map((q) => q.y)) + BODEN, L = links * VOLL, R = rechts * VOLL, B = -LINKS_DER_LEISTE * links / VOLL, U = (neben || eng ? unten : leiste) * VOLL, O = oben * VOLL;
+/** `voll`: So viel vom freien Bild darf es füllen. `links`: So weit rückt es quer aus der Mitte. `abstand`: So nah darf sie höchstens heran, und so weit geht sie für die Breite höchstens weg; was dann zu breit ist, ragt zu beiden Seiten gleich weit hinaus. Die Höhe passt immer hinein. */
+type Art = { readonly voll: number; readonly links: number; readonly abstand: Abstand };
+export type Abstand = readonly [nah: number, fern: number];
+const NAH_DRAN: Art = { voll: VOLL, links: LINKS, abstand: [0, Infinity] };
+function passt(rand: readonly Point[], { yaw, pitch }: Richtung, { links, rechts, oben, unten, leiste, eng }: Linse, neben: boolean, art = NAH_DRAN): View {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), tiefst = Math.min(...rand.map((q) => q.y)) + BODEN, L = links * art.voll, R = rechts * art.voll, B = -LINKS_DER_LEISTE * links / art.voll, U = (neben || eng ? unten : leiste) * art.voll, O = oben * art.voll;
   let l = Infinity, r = -Infinity, bis = -Infinity, u = Infinity, o = -Infinity, tief = 0;
   for (const { x, y, z } of rand) {
     // Rechts, oben und auf die Kamera zu. Mit dem Abstand wächst, was hineinpasst: Das Äußerste an jeder Seite entscheidet.
@@ -46,7 +51,8 @@ function passt(rand: readonly Point[], { yaw, pitch }: Richtung, { links, rechts
     tief += t / rand.length;
   }
   // Darf die Mitte noch wandern, steht das Motiv in der Mitte des Freien, quer weiter links.
-  const auge = Math.max((r - l) / (L + R), (bis - l) / (L - B), (o - u) / (U + O)), a = clamp((l + r + (L - R) * auge) / 2 + (eng ? 0 : (LINKS * (L + R) * (auge - tief)) / 2), Math.max(r - R * auge, bis + B * auge), l + L * auge), b = (u + o + (U - O) * auge) / 2;
+  const [nah, fern] = art.abstand, auge = Math.max(Math.min(Math.max((r - l) / (L + R), (bis - l) / (L - B)), tief + fern), (o - u) / (U + O), tief + nah), mitte = (l + r + (L - R) * auge) / 2, von = Math.max(r - R * auge, bis + B * auge), hin = l + L * auge;
+  const a = von > hin ? mitte : clamp(mitte + (eng ? 0 : (art.links * (L + R) * (auge - tief)) / 2), von, hin), b = (u + o + (U - O) * auge) / 2;
   return { x: a * cy - b * sp * sy + tief * cp * sy, y: b * cp + tief * sp, z: -a * sy - b * sp * cy + tief * cp * cy, yaw, pitch, dist: auge - tief };
 }
 /** Ein Punkt im freien Bild im Abstand `k`: -1 bis 1 von links nach rechts und von unten nach oben */
@@ -133,3 +139,51 @@ export function schönste(s: Sight, m: Motiv, linse: Linse, jetzt: Richtung | nu
 }
 /** Ein Stück Weg zu dieser Richtung, höchstens so schnell */
 export const wendet = (von: Richtung, zu: Richtung, dt: number): Richtung => ({ yaw: von.yaw + clamp(short(zu.yaw - von.yaw) * 1.3, -0.75, 0.75) * dt, pitch: von.pitch + clamp((zu.pitch - von.pitch) * 1.3, -0.4, 0.4) * dt, neben: lerp(von.neben ?? 0, zu.neben ?? 0, Math.min(1, 1.3 * dt)) });
+
+/* ----------------------------------------------------- Ankunft an einem Ort */
+/** Ringsum bleibt Luft, und die Hauptsache steht in der Mitte des Freien. */
+const ORT = { voll: 0.9, links: 0 } as const;
+/** Zur Wahl stehende Abweichungen vom Wunsch. Zur Seite geht sie lieber als nach oben: Von oben sieht man nur Dächer. */
+const SEITE = [0, 0.13, 0.26, 0.39, 0.52, 0.65, 0.8].flatMap((a) => (a ? [a, -a] : [a])), NEIGE = [0, -0.08, -0.16, 0.1, 0.2, 0.3] as const, FLACH = 0.1, STEIL = 0.85;
+/** Was so nah an der Hauptsache steht, gehört zu ihr: Vordach, Geländer, Schornstein. */
+const RAND = 0.6;
+const ausUmriss = (u: Umriss, a: number, y: number, b: number): Point => { const c = Math.cos(u.ry), s = Math.sin(u.ry), p = (a * u.w) / 2, q = (b * u.d) / 2; return { x: u.x + p * c + q * s, y: u.y0 + (u.y1 - u.y0) * y, z: u.z - p * s + q * c }; };
+/** Die Hauptsache im freien Teil des Bilds, aus dieser Richtung */
+export const zeigt = (u: Umriss, r: Richtung, abstand: Abstand, linse: Linse): View => passt([-1, 1].flatMap((a) => [0, 1].flatMap((y) => [-1, 1].map((b) => ausUmriss(u, a, y, b)))), r, linse, false, { ...ORT, abstand });
+/** Wie viel von der Hauptsache man von hier frei sieht, 0 bis 1. Gepeilt wird auf ihre Seiten, und nur, was vor ihr steht, verdeckt sie: sie selbst nie. */
+export function unverdeckt(s: Sight, u: Umriss, { x, y, z }: Point): number {
+  const c = Math.cos(u.ry), n = Math.sin(u.ry), h = u.y1 - u.y0, lx = (x - u.x) * c - (z - u.z) * n, lz = (x - u.x) * n + (z - u.z) * c;
+  let frei = 0, alle = 0;
+  const seite = (wert: number, punkt: (p: number, q: number) => Point): void => {
+    // Ganz unten verdeckt schon der Schnee vor der Schwelle.
+    if (wert > 0) for (const p of [-0.8, 0, 0.8]) for (const q of [-0.5, 0.15, 0.8]) {
+      const t = punkt(p, q);
+      alle += wert;
+      if (s.clear(x, y, z, t.x, t.y, t.z, undefined, trittEin(u, h, lx, y, lz, t, c, n))) frei += wert;
+    }
+  };
+  // Eine Seite zählt, so groß sie von hier aussieht.
+  if (Math.abs(lz) > u.d / 2) seite((u.w * h * (Math.abs(lz) - u.d / 2)) / Math.hypot(lx, lz), (p, q) => ausUmriss(u, p, (q + 1) / 2, Math.sign(lz)));
+  if (Math.abs(lx) > u.w / 2) seite((u.d * h * (Math.abs(lx) - u.w / 2)) / Math.hypot(lx, lz), (p, q) => ausUmriss(u, Math.sign(lx), (q + 1) / 2, p));
+  if (y > u.y1) seite((u.w * u.d * (y - u.y1)) / Math.hypot(lx, lz, y - u.y1), (p, q) => ausUmriss(u, p, 1, q));
+  return alle ? frei / alle : 1;
+}
+/** Nach welchem Anteil des Wegs zum Punkt `t` der Blick den Umriss samt Rand erreicht */
+function trittEin(u: Umriss, h: number, lx: number, y: number, lz: number, t: Point, c: number, n: number): number {
+  const tx = (t.x - u.x) * c - (t.z - u.z) * n, tz = (t.x - u.x) * n + (t.z - u.z) * c, mitte = u.y0 + h / 2;
+  let ein = 0;
+  for (const [a, b, r] of [[lx, tx, u.w / 2], [y - mitte, t.y - mitte, h / 2], [lz, tz, u.d / 2]] as const) if (Math.abs(a) > r + RAND) ein = Math.max(ein, (Math.abs(a) - r - RAND) / Math.abs(a - b));
+  return ein;
+}
+/** Wo man ankommt, wenn man hierher reist: von vorn, die Hauptsache ganz im Bild und nichts davor. Nur wenn etwas davorsteht, geht die Kamera zur Seite oder ändert die Neigung, so wenig wie nötig. */
+export function ankunft(s: Sight, u: Umriss, wunsch: Richtung, abstand: Abstand, linse: Linse): View {
+  let best = Infinity, aus = zeigt(u, wunsch, abstand, linse);
+  for (const q of NEIGE) for (const a of SEITE) {
+    const pitch = clamp(wunsch.pitch + q, FLACH, Math.max(STEIL, wunsch.pitch)), ab = 0.3 * Math.abs(a) + 0.5 * Math.abs(q);
+    if (ab >= best) continue;
+    const v = zeigt(u, { yaw: wunsch.yaw + a, pitch }, abstand, linse), k = Math.cos(pitch) * v.dist, auge = { x: v.x + Math.sin(v.yaw) * k, y: v.y + Math.sin(pitch) * v.dist, z: v.z + Math.cos(v.yaw) * k };
+    const n = ab + 2 * (1 - unverdeckt(s, u, auge)) + 0.25 * (1 - offen(s, v, linse)) + (s.crowded(auge.x, auge.y, auge.z, 0.6, 1) || s.amBau(auge.x, auge.y, auge.z, BAU) ? 3 : 0);
+    if (n < best) (best = n), (aus = v);
+  }
+  return aus;
+}

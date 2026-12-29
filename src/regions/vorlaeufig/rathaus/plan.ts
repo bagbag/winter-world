@@ -2,6 +2,7 @@ import type { Rect } from '../../../world/layout.ts';
 import type { Block, Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { BETT, HALL, LAKE, PIER, PORTAL, SAND, STAGE, STAND, STEG, VISE, from, pierFloor, portalFloor } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 type Spot = { readonly x: number; readonly z: number; readonly ry: number };
 /** Rechteck in einem Bauwerk, lokal angegeben */
@@ -53,10 +54,10 @@ export const plan: Content = {
     ],
   },
   places: [
-    place('rathaus', 'Rathaus (vorläufig)', 'Vorn Prunk, hinten Pappe. Die Bürgermeisterin wohnt dazwischen.', 'haus', [HALL.x, 6, HALL.z], 1),
-    place('schraubzwinge', 'Schraubzwinge', 'Hält alles zusammen. Bitte nicht drehen.', 'zwinge', [VISE.x, 9, VISE.z], 1),
-    place('leimsee', 'Leimsee', 'Betreten verboten. Ein Stiefel hat es nicht gelesen.', 'schild', [LAKE.x, 2, LAKE.z], 2),
-    place('fähranleger', 'Fähranleger', 'Abfahrt: wenn sie da ist. Ankunft: ebenso.', 'boot', [PIER.x, 1, PIER.z], 2),
+    ganz(place('rathaus', 'Rathaus (vorläufig)', 'Vorn Prunk, hinten Pappe. Die Bürgermeisterin wohnt dazwischen.', 'haus', [HALL.x, 6, HALL.z], 1), [262, 278], [0, 16.3], [123.8, 133.1]),
+    ganz(place('schraubzwinge', 'Schraubzwinge', 'Hält alles zusammen. Bitte nicht drehen.', 'zwinge', [VISE.x, 9, VISE.z], 1), [335.8, 352], [0, 19.2], [195, 205]),
+    ganz(place('leimsee', 'Leimsee', 'Betreten verboten. Ein Stiefel hat es nicht gelesen.', 'schild', [LAKE.x, 2, LAKE.z], 2), [275.9, 304], [0, 7.5], [196, 214]),
+    ganz(place('fähranleger', 'Fähranleger', 'Abfahrt: wenn sie da ist. Ankunft: ebenso.', 'boot', [PIER.x, 1, PIER.z], 2), [195, 201.6], [0, 3.3], [157, 163]),
   ],
   // Oben der Griff mit seinem Messingring, unten das Schild, das es verbietet
   things: [{

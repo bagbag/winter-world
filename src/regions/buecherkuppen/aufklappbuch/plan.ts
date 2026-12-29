@@ -2,6 +2,7 @@ import type { Spot } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, schraege } from '../ort.ts';
 import { BILDER, BILD_DING, BUCH, HALB, RAND, TREPPE, TREPPENLAUF, VORLESER, seite, stelle } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const { w, d } = HALB, { v, b, fuss } = TREPPE;
 /** Vor dem stehenden Bild und auf der Seite, wo es flach liegt */
@@ -29,5 +30,5 @@ export const plan: Content = {
     // Kopf, Flügel und die Wolken, die er niest. Die Mitte liegt vor dem Klotz, sonst wiche die Kamera nach oben aus.
     ...(BILD_DING[i] === 'ding:papierdrache' && { blick: { at: vorn(u - 0.5, 5.2, -2), height: 14, width: 13 } }),
   })),
-  places: [place('aufklappbuch', 'Aufgeschlagenes Buch', 'Wer eine Zeile schafft, dem springt das Bild entgegen. Bitte Füße abtreten, aber nicht an den Seiten.', 'buch', BUCH, 4, 1, 40)],
+  places: [ganz(place('aufklappbuch', 'Aufgeschlagenes Buch', 'Wer eine Zeile schafft, dem springt das Bild entgegen. Bitte Füße abtreten, aber nicht an den Seiten.', 'buch', BUCH, 4, 1, 40), [-313.5, -238.5], [0, 9], [-116, -78])],
 };

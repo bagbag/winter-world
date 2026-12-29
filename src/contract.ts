@@ -20,6 +20,8 @@ export type XZ = readonly [number, number];
 export type Spot = { readonly x: number; readonly y: number; readonly z: number };
 /** height: sichtbare Bildhöhe in Einheiten, unabhängig vom Öffnungswinkel */
 export type Framing = { readonly yaw: number; readonly pitch: number; readonly height: number };
+/** Die Hauptsache eines Orts als Kasten auf dem Tisch: Mitte, Drehung, Breite und Tiefe wie bei einer Grundfläche, `y0` ihr Fuß, `y1` ihre Spitze */
+export type Umriss = { readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number; readonly y0: number; readonly y1: number };
 export type ZoomStage = 'tisch' | 'region' | 'straße' | 'nah';
 
 /* ----------------------------------------------- Bilder statt Worte */
@@ -35,7 +37,10 @@ export type Look = { readonly form: 'mensch' | 'kind' | 'wichtel' | 'fuchs' | 'k
 export type Region = { readonly id: RegionId; readonly name: string; readonly sign: Sign; readonly at: Spot; readonly outline: readonly XZ[]; readonly framing: Framing };
 export type Place = {
   readonly id: PlaceId; readonly region: RegionId; readonly name: string; readonly text: string; readonly sign: Sign;
+  /** `framing` nennt den Wunsch beim Hinreisen. Mit `umriss` ist `height` das Mindeste. */
   readonly at: Spot; readonly framing: Framing;
+  /** Wer hinreist, sieht das hier ganz und unverdeckt. Ohne Angabe zielt die Kamera auf den Boden bei `at`. */
+  readonly umriss?: Umriss;
   /** 1 steht zuerst auf der Karte. 3 nur in der Suche, so auch jedes einzelne Haus. */
   readonly rank: 1 | 2 | 3;
   /** Hat eine Haustür: Antippen klopft. */

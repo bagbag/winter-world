@@ -6,6 +6,7 @@ import { plan as leuchtturm } from './leuchtturm/plan.ts';
 import { ANLEGER, BRIDGE, FOOTBRIDGE, WINCH } from './masse.ts';
 import { place } from './ort.ts';
 import { plots } from './plots.ts';
+import { ganz } from '../umriss.ts';
 
 const [wx, wy, wz] = WINCH, [fx, fy, fz] = FOOTBRIDGE.at;
 /** Zur Region gehört, was zwischen den Arealen im Meer steht: Brücke, Sandbank samt Steg zur Leuchtturminsel, Luftblase. */
@@ -20,8 +21,8 @@ export const plan: RegionPlan = {
   ],
   places: [
     // Kennung kommt vom Halt „Brückenhalt“ in world/table/network.ts
-    place('brückenhalt', 'Zollstockbrücke', 'Zwei Meter lang, wenn man ihr glaubt.', 'brücke', [10, 0, BRIDGE.z], 1, 34, 0.35),
-    place('sandwinde', 'Sandwinde', 'Hier wird Glassand gehoben. Ein Fingerhut voll nach dem anderen.', 'kurbel', [wx, wy + 3, wz], 2, 20),
+    ganz(place('brückenhalt', 'Zollstockbrücke', 'Zwei Meter lang, wenn man ihr glaubt.', 'brücke', [10, 0, BRIDGE.z], 1, 34, 0.35), [-11, 31], [-7.2, 1], [146.8, 153.3]),
+    ganz(place('sandwinde', 'Sandwinde', 'Hier wird Glassand gehoben. Ein Fingerhut voll nach dem anderen.', 'kurbel', [wx, wy + 3, wz], 2, 20), [52.8, 64.5], [-4.7, 4.2], [201.8, 208.5]),
   ],
   walk: {
     nodes: {

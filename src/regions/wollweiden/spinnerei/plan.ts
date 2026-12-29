@@ -1,6 +1,7 @@
 import type { Content, Deck } from '../../contract.ts';
 import { place, von, wohnung } from '../ort.ts';
 import { mütze } from './lupfen.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Mützenhäuser: x, z, Drehung, dann Tür quer, Breite, Tiefe und die Höhe des Geländes */
 const MÜTZEN = [
@@ -55,8 +56,8 @@ export const plan: Content = {
     return { kind: 'griff', id: mütze(key), place: 'ort:masche', name: ({ 'zwei-rechts': 'Mütze mit Bommelrest', 'zwei-links': 'Mütze mit Ohrenklappen', 'eine-fallen': 'Zipfelmütze' } as const)[key], verb: 'Mütze lüpfen', sign: 'garn', at: at!, also: [...also, punkt(0, 0, top + 0.2)], reach: 2, brass: false };
   }),
   places: [
-    place('masche', 'Masche', 'Ein Dorf unter Mützen. Eine sucht noch ihren Bommel.', 'garn', [-232, 4, 134], 1),
-    place('spinnerei', 'Spinnerei Masche', 'Das ganze Haus ist ein Spinnrad. Bitte nicht am Dach ziehen.', 'garn', [-235, 5, 125], 2),
-    place('deichbank', 'Bank am Deich', 'Komme gleich. Noch zwölf Reihen.', 'schal', [-205, 1.5, 130], 2),
+    ganz(place('masche', 'Masche', 'Ein Dorf unter Mützen. Eine sucht noch ihren Bommel.', 'garn', [-232, 4, 134], 1), [-248, -216.6], [0, 13.7], [118, 151]),
+    ganz(place('spinnerei', 'Spinnerei Masche', 'Das ganze Haus ist ein Spinnrad. Bitte nicht am Dach ziehen.', 'garn', [-235, 5, 125], 2), [-247.4, -225], [0, 13.7], [119.8, 129.8]),
+    ganz(place('deichbank', 'Bank am Deich', 'Komme gleich. Noch zwölf Reihen.', 'schal', [-205, 1.5, 130], 2), [-207.6, -202.6], [0.6, 2.8], [128.4, 131.4]),
   ],
 };

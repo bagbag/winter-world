@@ -4,6 +4,7 @@ import { place } from '../ort.ts';
 import { ELEFANT } from './eisspiel.ts';
 import { GARTENBAHN } from './meisenzug.ts';
 import { ZWERGE } from './zwergenspiel.ts';
+import { ganz } from '../../umriss.ts';
 
 const bei = (x: number, z: number, orte: readonly (readonly [number, number, number])[]): readonly Spot[] => orte.map(([a, y, b]) => ({ x: x + a, y, z: z + b }));
 /** Mitten der Gärten wie in index.ts. Mehrere Stellen, damit überall auf der Versammlung, am Eis und auf dem Beet ein Tipp zählt. */
@@ -17,5 +18,5 @@ export const plan: Content = {
     { kind: 'griff', id: ELEFANT.id, place: 'ort:gärten', name: 'Elefant im Eis', verb: 'Den Elefanten kitzeln', sign: 'eis', at: elefant[0]!, also: elefant.slice(1), reach: 0.85, brass: false },
     { kind: 'griff', id: GARTENBAHN.id, place: 'ort:gärten', name: 'Gartenbahn', verb: 'Mit der Gartenbahn spielen', sign: 'zug', at: bahn[0]!, also: bahn.slice(1), reach: 1, brass: false },
   ],
-  places: [place('gärten', 'Schrebergärten', 'Im Winter wird hier vor allem verglichen.', 'tanne', [-16, 1, 68.5], 2)],
+  places: [ganz(place('gärten', 'Schrebergärten', 'Im Winter wird hier vor allem verglichen.', 'tanne', [-16, 1, 68.5], 2), [-26.5, -3], [0, 3.8], [66, 73])],
 };

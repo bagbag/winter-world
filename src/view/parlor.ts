@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TAU, makeRng } from '../core/math.ts';
+import { HOCKER } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { starGeo } from './buildings.ts';
 import { blueprint, crates, floorThings, tinkering } from './furnishing.ts';
@@ -22,8 +23,6 @@ const SIDE = PARLOR_SIDE, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
 const EVERY = 190, WIDE = 92, SILL = 58, TALL = 122;
 /** Das Fenster der Rückwand links der Mitte: Glaskugeln spiegeln es. Mitte, dann halbe Breite und Höhe */
 export const PARLOR_WINDOW = { x: -EVERY / 2, y: FLOOR + SILL + TALL / 2, z: BACK, w: WIDE / 2, h: TALL / 2 };
-/** Sitzfläche des Hockers am linken Tischrand: Mitte und Oberkante, der Sitz misst 30 */
-export const HOCKER = { x: -HALF_X - 30, y: -14.6, z: -60 } as const;
 const RIM = 8;
 /** Kennwert im Leuchtkanal: Hier blickt man durch die Scheibe nach draußen. */
 const PANE = 20;

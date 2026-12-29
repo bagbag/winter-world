@@ -3,6 +3,7 @@ import type { Block, Content, HousePlan } from '../../contract.ts';
 import { blocks as naht } from '../../naehte/glut/lage.ts';
 import { blockAt, ort } from '../lage.ts';
 import { BANK, GABELN, GLOCKE, LATERNEN, RAMPE, STEIGE, STEIG_Y, STREUKISTE, TASSE, TEEKANNE, TOPF, WARTETOPF, WEGWEISER, type Steig } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 const haus = (at: typeof TASSE | typeof TEEKANNE | typeof TOPF, key: string, name: string, hue: number): HousePlan => ({ ...at, key, name, floors: 1, style: 'putz', hue, roof: 0, gable: false, role: 'wohn', shell: 'eigen' });
 const steig = (s: Steig) => ({ x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, ry: 0, w: s.x1 - s.x0, d: s.z1 - s.z0 });
@@ -34,5 +35,5 @@ export const land: Content = {
   },
   // Rundum am Glas, zuerst vorn am Schild
   things: [{ kind: 'griff', id: 'ding:frühling', place: 'ort:frühlingsglocke', name: 'Der Frühling', verb: 'Ans Glas klopfen', sign: 'glocke', at: klopfen[0]!, also: klopfen.slice(1), reach: 2.4, brass: false }],
-  places: [ort('frühlingsglocke', 'Frühlingsglocke', 'Drinnen ist seit Jahren April. Weitergesagt hat es noch niemand.', 'glocke', [GLOCKE.x, GLOCKE.z], 5, 1, 26)],
+  places: [ganz(ort('frühlingsglocke', 'Frühlingsglocke', 'Drinnen ist seit Jahren April. Weitergesagt hat es noch niemand.', 'glocke', [GLOCKE.x, GLOCKE.z], 5, 1, 26), [262, 274], [0, 11.1], [-127.4, -115.6])],
 };

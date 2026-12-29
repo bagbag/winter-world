@@ -2,6 +2,7 @@ import type { Content } from '../../contract.ts';
 import { haus, klotz, ort, punkt, rechteck } from '../lage.ts';
 import { ABDRUCK, ABDRUCKMASS, BODEN, SOHLENFORM } from './haltungen.ts';
 import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 const [BX, BZ, BW, BT] = SOHLENFORM.ballen;
 
@@ -33,7 +34,7 @@ export const plan: Content = {
     ],
   },
   places: [
-    ort('katzenwarte', 'Katzenwarte', 'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.', 'glocke', [AUSGUCK.x + 5, 19], 6, 1, 34),
-    ort('pfotenplatz', 'Dorfplatz im Pfotenabdruck', 'Bitte freihalten. Sie kommt gern vorbei.', 'glocke', [DORFPLATZ.x, DORFPLATZ.z], 1, 2, 18),
+    ganz(ort('katzenwarte', 'Katzenwarte', 'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.', 'glocke', [AUSGUCK.x + 5, 19], 6, 1, 34), [346, 359], [0, 18], [11, 38]),
+    ganz(ort('pfotenplatz', 'Dorfplatz im Pfotenabdruck', 'Bitte freihalten. Sie kommt gern vorbei.', 'glocke', [DORFPLATZ.x, DORFPLATZ.z], 1, 2, 18), [368, 378.7], [0, 3.5], [16, 28]),
   ],
 };

@@ -1,7 +1,6 @@
 import type { Geo, Opt } from '../../../view/geo.ts';
-import type { V3 } from '../../model.ts';
 import { EINBAND, GOLD } from '../buecher.ts';
-import { DECKEL, HALB, LAMPE, seite } from './masse.ts';
+import { DECKEL, HALB, LAMPE, LAMPENARM, seite } from './masse.ts';
 
 const EISEN: Opt = { snow: 0, stuff: 'metall' }, GRAU = 0x3b3f46, [u, v] = LAMPE.fuss, [sx, sy, sz] = LAMPE.schirm;
 /** Schirm schräg: Er schaut nach rechts auf die Zuhörer. */
@@ -11,9 +10,8 @@ export function lampe(g: Geo): void {
   const y = seite(u);
   g.box(3, 0.7, 3, u, y, v + 0.1, GRAU, { ...EISEN, snow: 0.6 });
   g.box(3, y - DECKEL + 1.6, 0.6, u, DECKEL - 0.9, -HALB.d - 1.2, GRAU, EISEN);
-  const p: V3[] = [[u, y + 0.6, v], [u - 2.5, 10.5, v - 1], [u + 3, 17.8, v + 6], [sx - 1, sy + 3, sz]];
-  for (let i = 1; i < p.length; i++) g.beam(p[i - 1]!, p[i]!, 0.3, GRAU, EISEN);
-  for (const q of p.slice(1, 3)) g.ball(0.62, ...q, GOLD, EISEN, 10);
+  for (let i = 1; i < LAMPENARM.length; i++) g.beam(LAMPENARM[i - 1]!, LAMPENARM[i]!, 0.3, GRAU, EISEN);
+  for (const q of LAMPENARM.slice(1, 3)) g.ball(0.62, ...q, GOLD, EISEN, 10);
   g.cyl(0.8, 3.1, 3, sx + 0.35, sy, sz, EINBAND.tanne, { rz: NEIGE, snow: 0.25 }, 20);
   g.cyl(0.55, 0.8, 0.8, sx - 0.45, sy + 2.5, sz, GOLD, { ...EISEN, rz: NEIGE }, 14);
 }

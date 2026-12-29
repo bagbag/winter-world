@@ -7,6 +7,7 @@ import { PLATINE, ort } from './lage.ts';
 import { land, plots } from './plots.ts';
 import { HAUPTSCHALTER, LEITWARTE } from './umspannwerk/lage.ts';
 import { plan as umspannwerk } from './umspannwerk/plan.ts';
+import { ganz } from '../umriss.ts';
 
 /**
  * Werk, Spulenhaus und Siedlung liegen westlich des Rings, die Katzenwarte östlich.
@@ -24,7 +25,7 @@ export const plan: RegionPlan = {
       { a: 'siedlungsende', b: 'halt', mid: [[291.6, 12]] },
     ],
   },
-  places: [ort('klemmenau', 'Halt Klemmenau', 'Der Bahnsteig ist ein Steckbrett. An Anschlüssen fehlt es nicht.', 'zug', [299, 0], 1, 2, 30), ort('taktgeber', 'Der Taktgeber', 'Eine Uhr mit Schwanz. Ohne sie wüsste hier keiner, wann jetzt ist.', 'uhr', [QUARZ.x, QUARZ.z], 7, 2, 24)],
+  places: [ganz(ort('klemmenau', 'Halt Klemmenau', 'Der Bahnsteig ist ein Steckbrett. An Anschlüssen fehlt es nicht.', 'zug', [299, 0], 1, 2, 30), [291, 300], [0, 4.2], [-8, 0]), ganz(ort('taktgeber', 'Der Taktgeber', 'Eine Uhr mit Schwanz. Ohne sie wüsste hier keiner, wann jetzt ist.', 'uhr', [QUARZ.x, QUARZ.z], 7, 2, 24), [180, 192], [1.4, 12.5], [11, 18])],
   things: [{
     kind: 'griff', id: 'ding:hauptschalter', place: 'ort:umspannwerk', name: 'Hauptschalter', verb: 'Am Hauptschalter ziehen', sign: 'blitz', brass: true, reach: 1.8,
     at: { x: LEITWARTE.x + HAUPTSCHALTER[0], y: PLATINE + 2, z: LEITWARTE.z + HAUPTSCHALTER[1] + 1.1 },

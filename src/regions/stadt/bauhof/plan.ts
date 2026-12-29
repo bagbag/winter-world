@@ -1,5 +1,6 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Grundflächen zu den Bauwerken in index.ts, ohne Bauteile, die hoch über dem Boden liegen */
 export const plan: Content = {
@@ -15,5 +16,5 @@ export const plan: Content = {
     { kind: 'griff', id: 'ding:salzturm', place: 'ort:bauhof', name: 'Salzturm', verb: 'Salz rieseln lassen', sign: 'auto', brass: false, reach: 1.3, at: { x: -19.2, y: 4.2, z: 57.1 }, also: [{ x: -19.2, y: 5.2, z: 57.1 }, { x: -19.2, y: 2.8, z: 57.9 }] },
     { kind: 'griff', id: 'ding:paketbeine', place: 'ort:bauhof', name: 'Güterschuppen', verb: 'Ans Tor klopfen', sign: 'geschenk', brass: false, reach: 1.4, at: { x: -24.5, y: 2.2, z: 57.4 }, also: [[-2.2, 2.2], [2.2, 2.2], [-2.2, 3.9], [0, 3.9], [2.2, 3.9]].map(([x, y]) => ({ x: -24.5 + x!, y: y!, z: 57.4 })) },
   ],
-  places: [place('bauhof', 'Bauhof', 'Hier steht alles, was gestern noch fehlte.', 'auto', [8.5, 2, 57], 2)],
+  places: [ganz(place('bauhof', 'Bauhof', 'Hier steht alles, was gestern noch fehlte.', 'auto', [8.5, 2, 57], 2), [4.2, 15.9], [0, 6.4], [53.7, 59.3])],
 };

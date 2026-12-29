@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { ort } from '../ort.ts';
+import { ganz } from '../../umriss.ts';
 
 export const GASTHOF: V3 = [-216.3, 0.6, 25.8];
 const [X, Y, Z] = GASTHOF;
@@ -17,5 +18,5 @@ export const plan: Content = {
     nodes: { ofenplatz: [X + 5.9, Z + 5.3], tür: [X, Z + 3.9], terrasse: [X - 0.6, Z + 4.2] },
     links: [{ a: 'ofen', b: 'ofenplatz', mid: [[X + 6.3, Z + 7.75]] }, { a: 'ofenplatz', b: 'tür', mid: [[X + 5.2, Z + 4.28], [X + 2.2, Z + 4.28], [X + 1.2, Z + 4]] }, { a: 'tür', b: 'terrasse' }, { a: 'tür', b: 'tür:gasthof' }],
   },
-  places: [ort('kalter-ofen', 'Gasthof Zum Kalten Ofen', 'Eistee, kalte Suppe, warme Decken. Der Ofen war noch nie an.', 'eis', [X + 1, 4, Z], 1, 26)],
+  places: [ganz(ort('kalter-ofen', 'Gasthof Zum Kalten Ofen', 'Eistee, kalte Suppe, warme Decken. Der Ofen war noch nie an.', 'eis', [X + 1, 4, Z], 1, 26), [-221, -207.9], [0.4, 9.9], [22.1, 33])],
 };

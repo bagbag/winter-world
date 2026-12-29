@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { ort } from '../ort.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Fuß des Turms auf der eben gemachten Kuppe */
 export const WACHE: V3 = [-270.3, 5, -14];
@@ -24,5 +25,5 @@ export const plan: Content = {
   },
   // Die Quaste am Seil über der Hakenwand, der Eimer darunter und oben die Glocke
   things: [{ kind: 'griff', id: 'ding:feuerglocke', place: 'ort:feuerwache', name: 'Glocke der Feuerwache', verb: 'Die Feuerglocke läuten', sign: 'glocke', at: { x: X + 4.35, y: WACHE[1] + 3.8, z: Z + 0.5 }, also: [{ x: X + 6.55, y: WACHE[1] + 1.5, z: Z + 2.3 }, { x: X + 4.35, y: WACHE[1] + 14.8, z: Z + 0.9 }], reach: 1.8, brass: true }],
-  places: [ort('feuerwache', 'Feuerwache Schwefelhöhe', 'Acht Haken, ein Eimer. Gebraucht wurde er noch nie.', 'glocke', [X, 14, Z], 1, 38)],
+  places: [ganz(ort('feuerwache', 'Feuerwache Schwefelhöhe', 'Acht Haken, ein Eimer. Gebraucht wurde er noch nie.', 'glocke', [X, 14, Z], 1, 38), [-278.9, -261.7], [4.8, 25], [-17.2, -9.6])],
 };

@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { blockAt, ort } from '../lage.ts';
 import { BODEN, D, DICK, H, HAELFTE, KOFFER, LAGE, LEINE, NAEHKISTE, P, TAFEL, THEKE, W, inH, inT, type Seite } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Eine Hälfte ist innen begehbar. Fest sind nur Rückwand und Seiten. */
 const haelfte = (s: Seite) => {
@@ -13,5 +14,5 @@ export const plan: Content = {
   decks: [boden('links'), boden('rechts')],
   walk: { nodes: { hof: P(0, 4.3) }, links: [{ a: 'hof', b: 'landstraße', mid: [P(8, 4.3), [250, -117.4], [257, -113.8]] }] },
   things: [{ kind: 'griff', id: 'ding:garderobenglocke', place: 'ort:mantelkoffer', name: 'Glocke der Garderobe', verb: 'Klingeln', sign: 'glocke', at: { x: P(0.55, 2.1)[0], y: LAGE.y + 1.07, z: P(0.55, 2.1)[1] }, reach: 1.1, brass: true }],
-  places: [ort('mantelkoffer', 'Garderobe im Mantelkoffer', 'Hier gibt man seinen Mantel ab und bekommt einen anderen.', 'schild', [LAGE.x, LAGE.z], 2.5, 1, 20)],
+  places: [ganz(ort('mantelkoffer', 'Garderobe im Mantelkoffer', 'Hier gibt man seinen Mantel ab und bekommt einen anderen.', 'schild', [LAGE.x, LAGE.z], 2.5, 1, 20), [213.7, 226], [0.5, 8], [-121.5, -114.2])],
 };

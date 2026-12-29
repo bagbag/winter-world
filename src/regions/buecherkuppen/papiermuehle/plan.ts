@@ -3,6 +3,7 @@ import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt, schraege } from '../ort.ts';
 import { STAND as BIBLIOTHEK } from '../bibliothek/masse.ts';
 import { AUFSTIEG, RAD, BANKTREPPE as T1, HOCHSTAPEL, LAUF, STAND } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const { papiermuehle: M, fall: F, papierlager: L, hochstapel: H, buchtunnel: T } = STAND, { h, h1, h2, podest, b } = HOCHSTAPEL;
 const RAMPE = BIBLIOTHEK.fliegerrampe;
@@ -56,9 +57,9 @@ export const plan: Content = {
     at: am(RAD.x, RAD.y, 3.4), also: [am(RAD.x, RAD.y + 2.4, 3.4), am(-13, RAD.y, RAD.z)],
   }],
   places: [
-    place('papiermühle', 'Büttens Papiermühle', 'Jedes Blatt wird einzeln geschöpft und persönlich verabschiedet.', 'buch', M, 5, 1, 30),
-    place('lesebändchenfall', 'Lesebändchen-Fall', 'Fällt seit dem ersten Kapitel. Wer die Stelle sucht: Sie ist weiter oben.', 'buch', F, 11, 2, 40),
-    place('fliegerrampe', 'Fliegerrampe', 'Zielt genau. Trifft genau das Dach daneben.', 'brief', RAMPE, 2, 1, 40),
-    place('buchtunnel', 'Buchtunnel', 'Ein Reiseroman in einem Zug. Bitte während der Fahrt nicht zuschlagen.', 'zug', T, 3, 2),
+    ganz(place('papiermühle', 'Büttens Papiermühle', 'Jedes Blatt wird einzeln geschöpft und persönlich verabschiedet.', 'buch', M, 5, 1, 30), [-272, -241], [0, 12.2], [-163, -150]),
+    ganz(place('lesebändchenfall', 'Lesebändchen-Fall', 'Fällt seit dem ersten Kapitel. Wer die Stelle sucht: Sie ist weiter oben.', 'buch', F, 11, 2, 40), [-280, -259], [0.3, 22.4], [-181, -156]),
+    ganz(place('fliegerrampe', 'Fliegerrampe', 'Zielt genau. Trifft genau das Dach daneben.', 'brief', RAMPE, 2, 1, 40), [-259, -236], [14, 30.3], [-197, -170]),
+    ganz(place('buchtunnel', 'Buchtunnel', 'Ein Reiseroman in einem Zug. Bitte während der Fahrt nicht zuschlagen.', 'zug', T, 3, 2), [-175.7, -154], [0, 5.9], [-161.9, -147.7]),
   ],
 };

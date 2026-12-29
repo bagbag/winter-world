@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { AMTSWEG, BANK, BODEN, DOSE, GRATWEG, LAMPE, LAMPENWEG, LEUCHTEN, SCHALTER, STEIG, STEIGLEUCHTEN, TALWEG, steigFloor } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 const mitte = (a: number, b: number): number => (a + b) / 2, inner = <T>(p: readonly T[]): readonly T[] => p.slice(1, -1);
 
@@ -10,8 +11,8 @@ const knipsen = [...[-1, 1].map((s) => ({ x: SCHALTER.x, y: SCHALTER.y + 1.9, z:
 /** Das Land zwischen den Orten: Was der Stollen fördert, liegt auf den Wegen und leuchtet auf dem Gipfel. */
 export const plan = {
   places: [
-    place('salzlampe', 'Die Salzlampe', 'Der Gipfel ist aus Salz und hat ein Kabel. Abends geht er an.', 'berg', [LAMPE.x, LAMPE.y + 9, LAMPE.z], 1, 40),
-    place('schnurschalter', 'Schalter für den Berg', 'Zum Einschalten bitte zu zweit springen.', 'schild', [SCHALTER.x, SCHALTER.y + 1, SCHALTER.z], 2, 20),
+    ganz(place('salzlampe', 'Die Salzlampe', 'Der Gipfel ist aus Salz und hat ein Kabel. Abends geht er an.', 'berg', [LAMPE.x, LAMPE.y + 9, LAMPE.z], 1, 40), [78, 94], [41, 63.4], [-212, -198]),
+    ganz(place('schnurschalter', 'Schalter für den Berg', 'Zum Einschalten bitte zu zweit springen.', 'schild', [SCHALTER.x, SCHALTER.y + 1, SCHALTER.z], 2, 20), [66, 86], [7.8, 15], [-175.5, -160.3]),
   ],
   things: [{ kind: 'griff', id: 'ding:bergschalter', place: 'ort:schnurschalter', name: 'Schalter für den Berg', verb: 'Den Berg anknipsen', sign: 'schild', at: knipsen[1]!, also: [knipsen[0]!, ...knipsen.slice(2)], reach: 3, brass: false }],
   blocks: [

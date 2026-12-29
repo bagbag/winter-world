@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { at, deck, place } from '../ort.ts';
 import { DECK, LAGE, R } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const GRAD = 180 / Math.PI;
 /** Treppe rechts herum: 25 Stufen von 12 bis 84 Grad auf dem Radius 8,92 */
@@ -29,5 +30,5 @@ export const plan: Content = {
     kind: 'griff', id: 'ding:wetterhäuschen', place: 'ort:wetteramt', name: 'Wetterhäuschen', verb: 'Ans Häuschen tippen', sign: 'wetter', brass: false, reach: 1.7,
     at: { x: LAGE[0] - 4.9, y: LAGE[1] + DECK + 1.2, z: LAGE[2] + 5 },
   }],
-  places: [place('wetteramt', 'Wetteramt', 'Sehr genau und fast immer daneben.', 'wetter', [LAGE[0], LAGE[1] + DECK, LAGE[2]], 1, 30)],
+  places: [ganz(place('wetteramt', 'Wetteramt', 'Sehr genau und fast immer daneben.', 'wetter', [LAGE[0], LAGE[1] + DECK, LAGE[2]], 1, 30), [3.8, 29.6], [44.4, 56.8], [-213.2, -195.6])],
 };

@@ -2,6 +2,7 @@ import type { Spot } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { FIGUREN } from './figurenspiel.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Rund um den Wunschkasten und an seinem Looping, immer knapp davor. Kurzer Fang: Wer davorsteht, geht vor. */
 const kasten: readonly Spot[] = [
@@ -31,6 +32,6 @@ export const plan: Content = {
     { kind: 'griff', id: FIGUREN.id, place: 'ort:kirche', name: 'Schneefiguren', verb: 'Beim Wettbewerb zuschauen', sign: 'schneemann', at: figuren[0]!, also: figuren.slice(1), reach: 0.75, brass: false },
   ],
   places: [
-    place('post', 'Post', 'Zwei Schalter, einer davon zur Zierde.', 'brief', [12, 3, -7.5], 2),
+    ganz(place('post', 'Post', 'Zwei Schalter, einer davon zur Zierde.', 'brief', [12, 3, -7.5], 2), [7.6, 16.4], [0, 8.8], [-13, -3]),
   ],
 };

@@ -3,6 +3,7 @@ import type { Content, Deck } from '../../contract.ts';
 import type { Rect } from '../../../world/layout.ts';
 import { place, von, wohnung } from '../ort.ts';
 import { DECK, LAND, STEG, X0, X1, Z1 } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Fläche im Modell des Mehlstegs auf den Tisch gelegt; `height` bekommt den Abstand von der Kaikante. */
 const pier = (x0: number, x1: number, z0: number, z1: number, height: (out: number) => number): Deck =>
@@ -55,7 +56,7 @@ export const plan: Content = {
     ],
   },
   places: [
-    place('muehlen', 'Ritsch, Ratsch und Rutsch', 'Drei Mühlen, drei Meinungen über den Wind.', 'windmühle', [-175, 6, 126], 1),
-    place('mehlsteg', 'Mehlsteg', 'Hier fährt das Mehl zur See. Bitte nicht pusten.', 'schiff', [-136, 1, 140], 2),
+    ganz(place('muehlen', 'Ritsch, Ratsch und Rutsch', 'Drei Mühlen, drei Meinungen über den Wind.', 'windmühle', [-175, 6, 126], 1), [-194.3, -151.6], [0.3, 14.4], [117.6, 131.7]),
+    ganz(place('mehlsteg', 'Mehlsteg', 'Hier fährt das Mehl zur See. Bitte nicht pusten.', 'schiff', [-136, 1, 140], 2), [-142, -130], [-1, 4.1], [135, 145]),
   ],
 };

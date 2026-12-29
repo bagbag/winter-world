@@ -1,4 +1,5 @@
 import type { XZ } from '../../../core/path.ts';
+import type { V3 } from '../../model.ts';
 import { OPEN_BOOK } from '../../../world/table/shapes.ts';
 import { punkt, type Stand } from '../ort.ts';
 
@@ -41,5 +42,7 @@ export const KISSEN: readonly XZ[] = [[14.5, 3.25], [17.6, 3.25], [20.7, 3.25], 
 export const KISSENHOEHE = 0.3;
 /** Klemmleselampe an der Hinterkante der linken Seite; der Schirm hängt über dem Falz und leuchtet nach rechts. */
 export const LAMPE = { fuss: [-9, -16.2], schirm: [3.5, 14.5, 1.5] } as const;
+/** Ihr Arm vom Fuß bis zum Schirm, Gelenk für Gelenk */
+export const LAMPENARM: readonly V3[] = (([u, v], [x, y, z]) => [[u, seite(u) + 0.6, v], [u - 2.5, 10.5, v - 1], [u + 3, 17.8, v + 6], [x - 1, y + 3, z]] as const)(LAMPE.fuss, LAMPE.schirm);
 /** Stelle im Buch auf dem Tisch */
 export const stelle = (u: number, v: number): XZ => punkt(BUCH, u, v);

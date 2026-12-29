@@ -2,6 +2,7 @@ import { KLAPPE } from '../../../world/fundstuecke.ts';
 import type { Content, HousePlan } from '../../contract.ts';
 import { at, deck, place, type Lage } from '../ort.ts';
 import { AMTSWEG, BECHER, BERGWEG, LAGE, STEIG } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const { talstation: T, bergstation: B, werkstatt: W, huette: H, stuckbogen: G, quirlbrunnen: Q, spachtelturm: S, sackladen: L, klecks: K } = LAGE;
 const block = (l: Lage, u: number, v: number, w: number, d: number, top: number, solid: boolean) => { const [x, z] = at(l, u, v); return { x, z, ry: l[3], w, d, top, solid }; };
@@ -53,9 +54,9 @@ export const plan: Content = {
     also: [{ x: Q[0], y: Q[1] + 5.6, z: Q[2] }, ...[-1, 0, 1].flatMap((u) => [-1, 0, 1].filter((v) => u || v).map((v) => ({ x: Q[0] + u * 2.6, y: Q[1] + (u && v ? 2.2 : 1.2), z: Q[2] + v * 2.6 })))],
   }],
   places: [
-    place('reissverschlussbahn', 'Reißverschlussbahn', 'Hinauf geht es auf. Hinter Haken geht es wieder zu.', 'berg', [T[0] + 1.4, T[1] + 4, T[2] - 5], 1),
-    place('oberputz', 'Oberputz', 'Sechs Sorten Weiß im Laden, alle vorrätig.', 'stadt', [Q[0], Q[1] + 2, Q[2]], 1, 38),
-    place('dicke-schicht', 'Schutzhütte Zur Dicken Schicht', 'Die Torte wird hier waagerecht geschnitten.', 'haus', [H[0], H[1] + 3, H[2]], 2, 26),
-    place('bergstation', 'Bergstation', 'Bitte nicht zuziehen.', 'berg', [B[0] - 1, B[1] + 3, B[2]], 2, 26),
+    ganz(place('reissverschlussbahn', 'Reißverschlussbahn', 'Hinauf geht es auf. Hinter Haken geht es wieder zu.', 'berg', [T[0] + 1.4, T[1] + 4, T[2] - 5], 1), [26.3, 49.5], [7.1, 18.8], [-167.3, -153.3]),
+    ganz(place('oberputz', 'Oberputz', 'Sechs Sorten Weiß im Laden, alle vorrätig.', 'stadt', [Q[0], Q[1] + 2, Q[2]], 1, 38), [14, 44], [7.4, 21.7], [-143, -122]),
+    ganz(place('dicke-schicht', 'Schutzhütte Zur Dicken Schicht', 'Die Torte wird hier waagerecht geschnitten.', 'haus', [H[0], H[1] + 3, H[2]], 2, 26), [-47.2, -31], [25.5, 34.8], [-185.7, -169.6]),
+    ganz(place('bergstation', 'Bergstation', 'Bitte nicht zuziehen.', 'berg', [B[0] - 1, B[1] + 3, B[2]], 2, 26), [-6.1, 8.2], [37.5, 46.8], [-198.4, -187.9]),
   ],
 };

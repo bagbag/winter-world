@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { at, deck, place } from '../ort.ts';
 import { HOF, LAGE } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const [X, Y, Z] = HOF;
 const V = LAGE.verladung, K = LAGE.kaue, F = LAGE.drahtfenster;
@@ -56,7 +57,7 @@ export const plan: Content = {
     ],
   },
   places: [
-    place('salzstollen', 'Salzstollen', 'Dieser Stollen enthält keine Rosinen. Steigerin Salome hört Klopfen.', 'berg', [X - 8, Y + 4, Z + 2], 1, 40),
-    place('drahtfenster', 'Drahtfenster', 'Der Berg ist hohl. Die Uhr darin geht richtig.', 'uhr', [F[0], F[1] + 4, F[2]], 2),
+    ganz(place('salzstollen', 'Salzstollen', 'Dieser Stollen enthält keine Rosinen. Steigerin Salome hört Klopfen.', 'berg', [X - 8, Y + 4, Z + 2], 1, 40), [57.8, 108], [7.2, 22.9], [-157.7, -129.7]),
+    ganz(place('drahtfenster', 'Drahtfenster', 'Der Berg ist hohl. Die Uhr darin geht richtig.', 'uhr', [F[0], F[1] + 4, F[2]], 2), [141.5, 159.3], [8.2, 18.5], [-180.4, -165.9]),
   ],
 };

@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt, schraege } from '../ort.ts';
 import { STAND as S } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 export const plan: Content = {
   // Die Redaktion ist Agathes Zuhause, die Liege steht neben dem Schreibtisch.
@@ -18,5 +19,5 @@ export const plan: Content = {
       // Westlich um die Redaktion und hinter dem Papierlager entlang zum Hochstapel
       { a: 'vorplatz', b: 'hinterweg', mid: [[-232.2, -156.2], [-236.3, -157.6], [-236.5, -163], [-247, -165]] }, { a: 'vorplatz', b: 'aushang' }, { a: 'aushang', b: 'weidenweg' }, { a: 'vorplatz', b: 'leserbriefe' }],
   },
-  places: [place('druckerei', 'Druckerei des Tischrand-Boten', 'Gedruckt wird, was stimmt. Oder was gut klingt.', 'brief', S, 4, 1, 28)],
+  places: [ganz(place('druckerei', 'Druckerei des Tischrand-Boten', 'Gedruckt wird, was stimmt. Oder was gut klingt.', 'brief', S, 4, 1, 28), [-234, -213], [0, 10.1], [-170, -158])],
 };

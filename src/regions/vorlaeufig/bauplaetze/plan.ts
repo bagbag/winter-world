@@ -3,6 +3,7 @@ import type { XZ } from '../../../core/path.ts';
 import { place } from '../ort.ts';
 import { ACHSE, HAEUSER, LEIM, MITTE, TISCH, WAGEN, WAGENTUER } from './lage.ts';
 import { HX, MASSE, auf } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Gehwege beiderseits der Allee und die Zebrastreifen, x wie in allee.ts */
 const SOUTH = ACHSE + 5, NORTH = ACHSE - 5, ZEBRA = [MITTE - 15.4, MITTE + 20.4] as const;
@@ -60,8 +61,8 @@ export const plan: Content = {
     ],
   },
   places: [
-    place('bleistiftallee', 'Bleistiftallee', 'Eine Straße, die nur aufgezeichnet ist. Alle halten sich an die Linien.', 'haus', [MITTE, 1, ACHSE], 1),
-    place('letzter-bauplatz', 'Der letzte Bauplatz', 'Ein Grundriss, darin nur ein Stuhl. Er ist niemandem hier zu klein.', 'schild', [345.5, 1, ACHSE], 2),
-    place('drahtgeflecht', 'Hier kommt noch ein Berg', 'Bis dahin ist es Draht.', 'berg', [364, 2, ACHSE - 2], 3, -Math.PI / 2),
+    ganz(place('bleistiftallee', 'Bleistiftallee', 'Eine Straße, die nur aufgezeichnet ist. Alle halten sich an die Linien.', 'haus', [MITTE, 1, ACHSE], 1), [274, 310], [0, 6.6], [177, 190], { pitch: 0.64 }),
+    ganz(place('letzter-bauplatz', 'Der letzte Bauplatz', 'Ein Grundriss, darin nur ein Stuhl. Er ist niemandem hier zu klein.', 'schild', [345.5, 1, ACHSE], 2), [339.7, 351.4], [0, 3.4], [167, 177], { yaw: -0.5 }),
+    ganz(place('drahtgeflecht', 'Hier kommt noch ein Berg', 'Bis dahin ist es Draht.', 'berg', [364, 2, ACHSE - 2], 3, -Math.PI / 2), [363.7, 375.2], [0, 4.8], [157, 183]),
   ],
 };

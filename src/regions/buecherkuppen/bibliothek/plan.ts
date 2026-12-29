@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt } from '../ort.ts';
 import { STAND, STARTHEBEL } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const { bibliothek: B, schule: S, fliegerrampe: R } = STAND, [hx, hz] = punkt(R, STARTHEBEL.x, STARTHEBEL.z + 0.5);
 /** Bibliothek und Schule. Ort, Weg und Grundfläche der Fliegerrampe stehen im Plan der Papiermühle, auf deren Grund sie steht. */
@@ -22,7 +23,7 @@ export const plan: Content = {
   },
   things: [{ kind: 'griff', id: 'ding:flieger', place: 'ort:fliegerrampe', name: 'Starthebel', verb: 'Papierflieger starten', sign: 'buch', at: { x: hx, y: R.y + STARTHEBEL.y + 1.1, z: hz }, reach: 1.6, brass: true }],
   places: [
-    place('bibliothek', 'Bibliothek Stille Auflage', 'Bitte leise. Berichtigt: sehr leise.', 'buch', B, 4, 1, 28),
-    place('dorfschule', 'Dorfschule Eselsohr', 'Eins und eins ist zwei. Ungefähr. Geprüft von Bruder Fußnote.', 'glocke', S, 3, 2),
+    ganz(place('bibliothek', 'Bibliothek Stille Auflage', 'Bitte leise. Berichtigt: sehr leise.', 'buch', B, 4, 1, 28), [-289.9, -272.1], [0.4, 12.3], [-146.9, -134.5], { pitch: 0.58 }),
+    ganz(place('dorfschule', 'Dorfschule Eselsohr', 'Eins und eins ist zwei. Ungefähr. Geprüft von Bruder Fußnote.', 'glocke', S, 3, 2), [-308.8, -291.9], [0.4, 10.8], [-146.4, -128.2]),
   ],
 };

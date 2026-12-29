@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
-import type { BoardEntry, BoardPicture, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
+import type { BoardEntry, BoardPicture, FilmEpisode, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
 import { TAU, clamp, damp, short, smooth } from './core/math.ts';
 import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
@@ -19,7 +19,7 @@ import { Picker, type Hit, type Tiefe } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
 import type { View as RigView } from './view/camera/arc.ts';
-import { GENUG, aussicht, fasst, schönste, sichtbar, wendet, type Motiv, type Richtung } from './view/camera/rahmen.ts';
+import { GENUG, ankunft, aussicht, fasst, schönste, sichtbar, wendet, zeigt, type Abstand, type Motiv, type Richtung } from './view/camera/rahmen.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
@@ -49,6 +49,15 @@ const REISST = 0.25;
 const SUCHT = 3, VORBEI = 1.5;
 /** So oft wird nachgesehen, ob der Finger noch etwas trifft, in Sekunden. */
 const ZIELT = 0.3;
+/** Aus größerer Bildhöhe stünden die Namensschilder der Gegend im Bild (`STAGES` in rig.ts). */
+const SCHILDFREI = 59;
+/** Hochkant braucht es für dieselbe Breite mehr Abstand. Ganz bis zur Breite von quer geht es nicht: Zu breites zeigt man lieber groß als ganz. */
+const hochkant = (aspect: number): number => Math.max(1, 0.8 / aspect);
+/** Wie nah und wie weit weg die Kamera bei der Ankunft an einem Ort dieser Bildhöhe steht */
+function abstand(height: number, aspect: number): Abstand {
+  const k = 0.5 / Math.tan((winkel(aspect) * Math.PI) / 360), mehr = hochkant(aspect);
+  return [height * k, Math.max(height, mehr > 1 ? Math.min(SCHILDFREI, height * mehr) : SCHILDFREI) * k];
+}
 /** Bildwinkel: mitten unter Leuten, wo man nah steht und trotzdem bis hinauf sehen soll, Führerstand, Fensterplatz quer und hochkant */
 const MITTEN = 56, RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
@@ -190,7 +199,7 @@ export class Session implements ViewPort {
     this.veil = 1;
     this.arrived();
     const c = this.rig.cam.position.clone(), l = this.look.clone(), überblick = c.y > 20 && c.distanceTo(l) > 60, ort = this.amNächsten(l);
-    if (bleibt && ort && !überblick && !this.rig.drinnen(l)) this.rig.stelle(this.ansicht(ort), ort.name);
+    if (bleibt && ort && !überblick && !this.rig.drinnen(l)) this.stehe(ort);
     else if (bleibt) this.rig.adopt(c, l);
     this.set({ kind: 'frei' });
   }
@@ -546,7 +555,8 @@ export class Session implements ViewPort {
     if (to) {
       const { x, z, dist } = rig.shown;
       if (Math.hypot(to.x - x, to.z - z) < 5 && dist < to.dist * 1.4) return false;
-      rig.travel(to, this.name(ort?.id ?? train ?? on), false);
+      if (ort) this.hin(ort, false);
+      else rig.travel(to, this.name(train ?? on), false);
       return true;
     }
     const s = train?.startsWith('fahrzeug:') ? this.subject(train as VehicleId) : null;
@@ -642,8 +652,9 @@ export class Session implements ViewPort {
     this.adopt();
     const heim = this.port.geschenkDaheim();
     if (heim?.place === to) return this.vorDieTür(heim);
-    const own = place?.framing ?? (to.startsWith('region:') ? region?.framing : undefined), f = own && place?.door && place.rank === 3 ? { ...own, yaw: this.facade(at, own) } : own, dist = to === 'tisch' ? Infinity : this.rig.distFor(f?.height ?? 14);
-    this.rig.travel({ x: at.x, z: at.z, ...(to.startsWith('region:') || to === 'tisch' ? {} : { y: at.y }), ...(f ? { yaw: f.yaw, pitch: f.pitch } : to === 'tisch' ? { yaw: 0, pitch: 0.6 } : {}), dist }, to === 'tisch' ? 'Der ganze Tisch' : this.name(to), this.calm);
+    const f = to.startsWith('region:') ? region?.framing : undefined, dist = to === 'tisch' ? Infinity : this.rig.distFor(f?.height ?? 14);
+    if (place) this.hin(place);
+    else this.rig.travel({ x: at.x, z: at.z, ...(f || to === 'tisch' ? {} : { y: at.y }), ...(f ? { yaw: f.yaw, pitch: f.pitch } : to === 'tisch' ? { yaw: 0, pitch: 0.6 } : {}), dist }, to === 'tisch' ? 'Der ganze Tisch' : this.name(to), this.calm);
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
   }
@@ -678,32 +689,31 @@ export class Session implements ViewPort {
     }
     return ort;
   }
-  /** Der Blick auf einen Ort: von Hand gewählt, bei gewöhnlichen Häusern so, dass die Schauseite frei ist. Hochkant aus mehr Abstand, sonst bliebe vom hohen Hügel nur Wolle. */
-  private ansicht({ at, framing: f, door, rank }: Place) {
-    return { ...at, yaw: door && rank === 3 ? this.facade(at, f) : f.yaw, pitch: f.pitch, dist: this.rig.distFor(f.height * Math.max(1, 0.8 / this.rig.cam.aspect)) };
+  /** Der Blick auf einen Ort: seine Hauptsache ganz im freien Bild. Wo der Ort sie nicht nennt, zielt die Kamera auf ihn selbst, hochkant aus mehr Abstand. */
+  private ansicht({ at, framing: f, umriss: u }: Pick<Place, 'at' | 'framing' | 'umriss'>): RigView {
+    const { rig } = this, { cam, set } = rig, fov = winkel(cam.aspect);
+    if (!u) return { ...at, yaw: f.yaw, pitch: f.pitch, dist: rig.distFor(f.height * hochkant(cam.aspect)) };
+    // Züge und Autos sind gleich vorbei.
+    set.sight.movers(set.movers(0).filter((s) => !s.of));
+    return ankunft(set.sight, u, f, abstand(f.height, rig.cam.aspect), rig.linse(fov));
+  }
+  /** Fliegt vor einen Ort. */
+  private hin(ort: Pick<Place, 'id' | 'at' | 'framing' | 'umriss'>, calm = this.calm): void {
+    const { rig } = this, v = this.ansicht(ort), { umriss: u, framing: f } = ort;
+    if (!u) return rig.travel(v, this.name(ort.id), calm);
+    const fov = winkel(rig.cam.aspect);
+    rig.fliege(v, this.name(ort.id), calm, 0, () => zeigt(u, v, abstand(f.height, rig.cam.aspect), rig.linse(fov)));
+  }
+  /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
+  private stehe(ort: Place): void {
+    this.hin(ort, true);
+    this.rig.lande();
   }
   /** Nah an die Haustür, vor der das eigene Geschenk steht */
   private vorDieTür({ place, at, framing }: NonNullable<ReturnType<SimPort['geschenkDaheim']>>): void {
-    const { rig } = this;
-    rig.travel({ ...at, yaw: this.facade(at, framing), pitch: framing.pitch, dist: rig.distFor(framing.height) }, this.name(place), this.calm);
+    this.hin({ id: place, at, framing, umriss: { x: at.x, z: at.z, ry: framing.yaw, w: 1.6, d: 0.4, y0: at.y - 1.3, y1: at.y + 0.7 } });
     this.set({ kind: 'frei' });
     this.select(place);
-  }
-  /** Für gewöhnliche Häuser; besondere Orte haben ihren Blick von Hand. Steht ein anderes Haus vor der Tür, kommt die Kamera schräg von der Seite: der kleinste Winkel, unter dem man wenigstens die halbe Front sieht, sonst der beste. */
-  private facade({ x, y, z }: Spot, f: Framing): number {
-    const { sight } = this.rig.set, dist = this.rig.distFor(f.height), px = Math.cos(f.yaw), pz = -Math.sin(f.yaw);
-    const free = (yaw: number): number => {
-      const cx = x + Math.sin(yaw) * Math.cos(f.pitch) * dist, cy = y + Math.sin(f.pitch) * dist, cz = z + Math.cos(yaw) * Math.cos(f.pitch) * dist;
-      let n = 0;
-      for (const u of [-1.4, 0, 1.4]) for (const v of [-1.4, 0, 1.4]) {
-        const tx = x + px * u, tz = z + pz * u, hit = sight.first(cx, cy, cz, tx, y + v, tz);
-        // Was so nah am Ziel getroffen wird, ist das Haus selbst.
-        if (hit === Infinity || Math.hypot(tx - cx, y + v - cy, tz - cz) * (1 - hit) < 4.5) n++;
-      }
-      return n;
-    };
-    const all = [0, 0.4, -0.4, 0.8, -0.8].map((d) => ({ yaw: f.yaw + d, n: free(f.yaw + d) }));
-    return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
   private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number; /** Bei wem sie gerade ist */ bei?: { readonly wer: object; ist: Richtung; soll: Richtung; gesucht: number; /** Wie viel die letzte Suche fand, und wann sie war */ fand: number; fandUm: number; /** Wann zuletzt genug zu sehen war */ sah: number; /** Wann sie zuletzt den Platz wechselte */ seit: number } } | null = null;
@@ -1084,7 +1094,7 @@ export class Session implements ViewPort {
       const ort = this.port.atlas.places.find((p) => p.id === this.cabin());
       if (frei && ort) {
         // Wer von weit her kam, findet mit „Zurück“ trotzdem an diesen Platz.
-        if (Math.hypot(ort.at.x - this.rig.shown.x, ort.at.z - this.rig.shown.z) > 3) this.rig.stelle({ ...ort.at, yaw: ort.framing.yaw, pitch: ort.framing.pitch, dist: this.rig.distFor(ort.framing.height) }, ort.name);
+        if (Math.hypot(ort.at.x - this.rig.shown.x, ort.at.z - this.rig.shown.z) > 3) this.stehe(ort);
         this.rig.setze(after, this.name(frei.ort ?? ort.id));
         this.look.set(after.x, after.y, after.z);
       } else {

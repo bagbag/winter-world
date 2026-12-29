@@ -1,5 +1,6 @@
 import type { Content } from '../../contract.ts';
 import { place } from '../ort.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Palas und Hof sind wie in `boden.ts` gedreht. */
 const ry = 0.4;
@@ -19,5 +20,5 @@ export const plan: Content = {
     { kind: 'griff', id: 'ding:zisterne', place: 'ort:burgruine', name: 'Brunnen', verb: 'Schneeball in den Brunnen werfen', sign: 'kurbel', at: { x: -80.36, y: 9.1, z: -29.48 }, reach: 1.25, brass: false },
     { kind: 'griff', id: 'ding:turmladen', place: 'ort:burgruine', name: 'Fensterladen im Turm', verb: 'An den Laden klopfen', sign: 'haus', at: vorDemTurm[0]!, also: vorDemTurm.slice(1), reach: 1.6, brass: false },
   ],
-  places: [place('burgruine', 'Burgruine', 'Das Feuer brennt immer. Wer es schürt, ist ungeklärt.', 'flamme', [-80, 10, -33], 1)],
+  places: [ganz(place('burgruine', 'Burgruine', 'Das Feuer brennt immer. Wer es schürt, ist ungeklärt.', 'flamme', [-80, 10, -33], 1), [-86.3, -72.7], [5.6, 19], [-40.4, -28.3])],
 };

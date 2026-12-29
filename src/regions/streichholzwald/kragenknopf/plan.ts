@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { ort } from '../ort.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Mitte der Bahnsteiginsel: links läuft der Ring bei x = -119,78, rechts das Stadtgleis. */
 export const HALLE: V3 = [-114.93, 0, 15];
@@ -23,5 +24,5 @@ export const plan: Content = {
     nodes: { bahnsteig: [GASSE, Z - 8.8], bude: [GASSE, Z - 4.6], waren: [X + 2.5, Z], bank: [X, Z + 5.7] },
     links: [{ a: 'bahnsteig', b: 'bude' }, { a: 'bude', b: 'waren' }, { a: 'waren', b: 'bank', mid: [[X + 2.5, Z + 3.4]] }, { a: 'bude', b: 'tür:bude' }],
   },
-  places: [ort('kragenknopf', 'Umladehalle Kragenknopf', 'Hier wird nach Farben gestapelt. Die Ziele ergeben sich.', 'knopf', [X, 4, Z], 1, 26)],
+  places: [ganz(ort('kragenknopf', 'Umladehalle Kragenknopf', 'Hier wird nach Farben gestapelt. Die Ziele ergeben sich.', 'knopf', [X, 4, Z], 1, 26), [-121.4, -108.4], [0, 5.6], [6.8, 23.2])],
 };

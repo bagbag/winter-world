@@ -1,6 +1,7 @@
 import { clamp } from '../../../core/math.ts';
 import type { Content } from '../../contract.ts';
 import { ALLEE, BLAESEREI, KARTON, SCHACHTEL, SECHSERPACK, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Grundflächen zu den Bauwerken in index.ts. Die Bläserei ist vorn offen, deshalb steht nur ihr hinterer Teil im Weg. */
 export const plan: Content = {
@@ -40,8 +41,8 @@ export const plan: Content = {
     ...((([at, ...also]) => ({ at: at!, also }))(([[0.1, 1.5], [-1.1, 1.3], [0.6, 2.9]] as const).map(([x, y]) => { const [a, b] = toTable(BLAESEREI, x, 3.4); return { x: a, y: BLAESEREI.y + y, z: b }; }))),
   }],
   places: [
-    ort('bläserei', 'Glasbläserei Perle', 'Jede hundertste Kugel hat eine Schneeflocke. Perle weiß von nichts.', 'kugel', [BLAESEREI.x, BLAESEREI.z], 3, 1, 20),
-    ort('kugelallee', 'Kugelallee', 'Zehn Laternen, in denen sich alles spiegelt. Am Ende steht eine für Eitle.', 'laterne', [ALLEE.x, ALLEE.z], 2, 2, 24),
-    ort('eierkarton', 'Eierkarton', 'Achtzehn Mulden, siebzehn Kugeln. Nach der zwölften fragt man besser nicht.', 'kugel', [KARTON.x, KARTON.z], 2, 2, 18),
+    ganz(ort('bläserei', 'Glasbläserei Perle', 'Jede hundertste Kugel hat eine Schneeflocke. Perle weiß von nichts.', 'kugel', [BLAESEREI.x, BLAESEREI.z], 3, 1, 20), [261.4, 275.4], [0, 10], [-157.6, -144.6]),
+    ganz(ort('kugelallee', 'Kugelallee', 'Zehn Laternen, in denen sich alles spiegelt. Am Ende steht eine für Eitle.', 'laterne', [ALLEE.x, ALLEE.z], 2, 2, 24), [236.7, 258.3], [0, 4.5], [-156, -149.9]),
+    ganz(ort('eierkarton', 'Eierkarton', 'Achtzehn Mulden, siebzehn Kugeln. Nach der zwölften fragt man besser nicht.', 'kugel', [KARTON.x, KARTON.z], 2, 2, 18), [314, 326.4], [0, 6.8], [-124.9, -115.8]),
   ],
 };

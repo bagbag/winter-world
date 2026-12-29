@@ -3,6 +3,7 @@ import type { Thing } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { BALG, KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
 import { RÄDER, ding } from './kronkorken.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Zwei Quadrate um ±22,5° gedreht: Keine Ecke zeigt zur Tür. */
 const CROSS = [Math.PI / 8, -Math.PI / 8] as const;
@@ -60,9 +61,9 @@ export const plan: Content = {
   },
   things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true }, ...räder],
   places: [
-    ort('ofen', 'Der Große Ofen', 'Ein Teelicht, so groß wie ein Haus. Wie lange es noch brennt, fragt niemand laut.', 'flamme', toTable(OFEN, 0, 0), 9, 1, 44),
-    ort('thermometerturm', 'Thermometerturm', 'Zeigt, wie kalt es ist. Alle schauen hin, niemand ändert etwas.', 'wetter', [TURM.x, TURM.z], 15, 2, 42),
-    ort('schmiede', 'Schmiede in der Büchse', 'Haken, Ösen, Bügel. Seit null Tagen ohne verbogenen Nagel.', 'knopf', [SCHMIEDE.x, SCHMIEDE.z], 2.5, 2, 16),
-    ort('werkssiedlung', 'Werkssiedlung', 'Geheizt wird mit Trinkhalmen. Eine Socke sucht noch ihren Partner.', 'haus', [SIEDLUNG.x, SIEDLUNG.z], 2, 2, 26),
+    ganz(ort('ofen', 'Der Große Ofen', 'Ein Teelicht, so groß wie ein Haus. Wie lange es noch brennt, fragt niemand laut.', 'flamme', toTable(OFEN, 0, 0), 9, 1, 44), [294, 323], [0, 21], [-193, -162]),
+    ganz(ort('thermometerturm', 'Thermometerturm', 'Zeigt, wie kalt es ist. Alle schauen hin, niemand ändert etwas.', 'wetter', [TURM.x, TURM.z], 15, 2, 42), [336.9, 353.1], [0.3, 32], [-207.4, -192.6]),
+    ganz(ort('schmiede', 'Schmiede in der Büchse', 'Haken, Ösen, Bügel. Seit null Tagen ohne verbogenen Nagel.', 'knopf', [SCHMIEDE.x, SCHMIEDE.z], 2.5, 2, 16), [276.8, 288.3], [0, 8.5], [-172.8, -164.9]),
+    ganz(ort('werkssiedlung', 'Werkssiedlung', 'Geheizt wird mit Trinkhalmen. Eine Socke sucht noch ihren Partner.', 'haus', [SIEDLUNG.x, SIEDLUNG.z], 2, 2, 26), [336, 366], [0, 8.1], [-163, -133]),
   ],
 };

@@ -2,6 +2,7 @@ import { clamp } from '../../../core/math.ts';
 import type { Content } from '../../contract.ts';
 import { PLATINE, haus, klotz, ort, punkt, rechteck } from '../lage.ts';
 import { BÄNKE, FERNLEITUNG, HAUPTTURM, HAUSTÜR, LEITWARTE, ORTSLEITUNG, PFORTE, RINGELHAEUSER, SCHEIBEN, SICHERUNGSKASTEN, SPULENHAUS, TANTAL, TRAFOS, TURM_KLEIN, TURM_MITTEL, WARNTAFEL, ZÄUNE } from './lage.ts';
+import { ganz } from '../../umriss.ts';
 
 /** Podest vor der Haustür der Spule, Oberkante der obersten Stufe */
 const PODEST = 3;
@@ -46,8 +47,8 @@ export const plan: Content = {
     at: { x: SPULENHAUS.x, y: PLATINE + 6.5, z: SPULENHAUS.z + 4.9 }, also: [[-3, 6.5, 4.9], [3, 6.5, 4.9], [0, 9.6, 2], [5.4, 6.5, 0], [-5.4, 6.5, 0], [0, 6.5, -5.4]].map(([x, y, z]) => ({ x: SPULENHAUS.x + x!, y: PLATINE + y!, z: SPULENHAUS.z + z! })),
   }],
   places: [
-    ort('umspannwerk', 'Umspannwerk', 'Es summt in B-Dur. Seit der Verlängerung ist alles unverändert.', 'blitz', [HAUPTTURM.x, -24], PLATINE + 7, 1, 46),
-    ort('spulenhaus', 'Spulenhaus', 'Nachts dreht es sich. Die Tür kommt gleich wieder.', 'haus', [SPULENHAUS.x, SPULENHAUS.z], PLATINE + 5, 2, 24),
-    ort('ringelsiedlung', 'Ringelsiedlung', 'Acht Fässer, acht Farbfolgen. Wer sie lesen kann, braucht keine Hausnummern.', 'haus', [273, 30], PLATINE + 1, 2, 38),
+    ganz(ort('umspannwerk', 'Umspannwerk', 'Es summt in B-Dur. Seit der Verlängerung ist alles unverändert.', 'blitz', [HAUPTTURM.x, -24], PLATINE + 7, 1, 46), [222, 261], [1.4, 27], [-38, -14]),
+    ganz(ort('spulenhaus', 'Spulenhaus', 'Nachts dreht es sich. Die Tür kommt gleich wieder.', 'haus', [SPULENHAUS.x, SPULENHAUS.z], PLATINE + 5, 2, 24), [207, 223], [1.4, 16], [12, 28]),
+    ganz(ort('ringelsiedlung', 'Ringelsiedlung', 'Acht Fässer, acht Farbfolgen. Wer sie lesen kann, braucht keine Hausnummern.', 'haus', [273, 30], PLATINE + 1, 2, 38), [253, 293], [1.4, 8.3], [15, 40]),
   ],
 };

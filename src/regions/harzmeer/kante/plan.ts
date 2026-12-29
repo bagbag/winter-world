@@ -4,6 +4,7 @@ import { KEKSKRÜMEL } from './keks.ts';
 import { HAHN, MAUS } from './zustand.ts';
 import { place } from '../ort.ts';
 import { BRETTER, CASE, CASE_SIZE, FACE, FLOOR, HOUSE, LAGER, LAGERTÜR, LANDING, LOCH, NEST, POUR_X, REEL, REEL_TOP, STECKER, TAPE, WHEEL } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const flat = (x0: number, x1: number, z0: number, z1: number): Deck => ({ area: { x: (x0 + x1) / 2, z: (z0 + z1) / 2, ry: 0, w: x1 - x0, d: z1 - z0 }, height: () => FLOOR });
 const home = (key: string, name: string, x: number, z: number, w: number, d: number): HousePlan => ({ key, name, x, z, ry: 0, w, d, floors: 2, style: 'holz', hue: 0, roof: 0, gable: true, role: 'wohn', shell: 'eigen' });
@@ -36,11 +37,11 @@ export const plan: Content = {
     { kind: 'griff', id: KEKSKRÜMEL, place: 'ort:nest', name: 'Keks', verb: 'Einen Krümel abbrechen', sign: 'brot', at: { x: KEKS.x + 0.8, y: KEKS.y + 0.6, z: KEKS.z + 1 }, also: [{ x: KEKS.x - 1.6, y: KEKS.y + 0.6, z: KEKS.z - 1 }], reach: 4, brass: false },
   ],
   places: [
-    place('kante', 'Die Alte Kante', 'Hier sieht man, woraus die Welt gemacht ist. Sie nimmt es einem nicht übel.', 'kurbel', [WHEEL[0], -2.5, 76.5], 2, 20),
-    place('nest', 'Nest der Nachbarin', 'Hier wohnt jemand Größeres. Sie war zuerst da.', 'haus', [NEST[0], -3.4, 76], 2, 14),
-    place('maßbandkapsel', 'Maßbandkapsel', 'Ausgezogen wurde es einmal. Eingerollt nie wieder.', 'uhr', [CASE[0], -2.6, 78], 3, 14),
-    place('ersatzlager', 'Ersatzlager der Welt', 'Von allem noch eins. Der Mond ist nur für Notfälle.', 'laterne', [LAGER[0], -3, 76], 2, 16),
-    place('stecker', 'Der Stecker', 'Wer ihn zieht, hat Sommer. Bisher traut sich keiner.', 'laterne', [STECKER[0], STECKER[1], 76.6], 3, 13),
-    place('mauseloch', 'Hintereingang', 'Klein, warm und ohne Klingel.', 'haus', [LOCH[0], LOCH[1] + 1.2, 76.2], 3, 12),
+    ganz(place('kante', 'Die Alte Kante', 'Hier sieht man, woraus die Welt gemacht ist. Sie nimmt es einem nicht übel.', 'kurbel', [WHEEL[0], -2.5, 76.5], 2, 20), [71, 87], [-7.2, 1], [73.5, 79.5]),
+    ganz(place('nest', 'Nest der Nachbarin', 'Hier wohnt jemand Größeres. Sie war zuerst da.', 'haus', [NEST[0], -3.4, 76], 2, 14), [51.5, 66], [-7.2, 0], [72, 78]),
+    ganz(place('maßbandkapsel', 'Maßbandkapsel', 'Ausgezogen wurde es einmal. Eingerollt nie wieder.', 'uhr', [CASE[0], -2.6, 78], 3, 14), [88, 103], [-7.3, 0], [74, 80]),
+    ganz(place('ersatzlager', 'Ersatzlager der Welt', 'Von allem noch eins. Der Mond ist nur für Notfälle.', 'laterne', [LAGER[0], -3, 76], 2, 16), [-64, -49], [-7, -1], [72, 78]),
+    ganz(place('stecker', 'Der Stecker', 'Wer ihn zieht, hat Sommer. Bisher traut sich keiner.', 'laterne', [STECKER[0], STECKER[1], 76.6], 3, 13), [-40, -32], [-7, 0], [75, 78]),
+    ganz(place('mauseloch', 'Hintereingang', 'Klein, warm und ohne Klingel.', 'haus', [LOCH[0], LOCH[1] + 1.2, 76.2], 3, 12), [142.6, 150], [-7.2, -1], [74, 78]),
   ],
 };

@@ -23,7 +23,7 @@ export type Setting = {
 };
 /** Durchblick als letztes Mittel, siehe peep.ts. amount 0 … 1 */
 export type Peep = { readonly from: THREE.Vector3; readonly to: THREE.Vector3; radius: number; amount: number };
-type Past = { readonly view: View; readonly name: string; readonly subject: Subject | null };
+type Past = { readonly view: View; readonly name: string; readonly subject: Subject | null; readonly hoch: boolean };
 
 export const FAR = 2500;
 const PITCH: readonly [number, number] = [0.05, 1.42];
@@ -44,10 +44,12 @@ const STAGES: readonly [ZoomStage, number][] = [['nah', 16], ['straße', 64], ['
 const RESPECT = 8;
 /** Bis zum so vielfachen Abstand findet das Ausweichen selbst hinaus (`NEAR` in evade.ts). */
 const REICHT = 1.5;
+/** So weit neben dem Tisch darf liegen, wohin sie geführt wird. */
+const DANEBEN = 40;
 /** Reicht ein Bau vom Blickziel aus weiter, ist es kein Bau mehr, sondern Umgebung. */
 const WEIT_IM_BAU = 40;
 
-type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean; /** Tempo beim Abflug */ schwung: View };
+type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean; /** Tempo beim Abflug */ schwung: View; passend?: () => View };
 
 /** Eine Stelle auf dem Tisch, von oben gesehen */
 export type Fleck = { x: number; z: number };
@@ -123,6 +125,8 @@ export class CameraRig {
   }
   insets(i: { top: number; right: number; bottom: number; left: number }): void {
     this.inset = { ...i };
+    const neu = this.flight?.passend?.();
+    if (neu) this.lenke(neu);
   }
   /** Was die Bedienung bei diesem Bildwinkel vom Bild frei lässt. Quer liegt die Leiste nur unter einem Teil des Bilds, daneben ist es bis unten frei. */
   linse(fov: number): Linse {
@@ -170,9 +174,27 @@ export class CameraRig {
   }
   private touch(): void {
     if (this.flight) this.land();
-    this.hoch = false;
+    this.aufBoden();
     this.goal.pitch = this.tilt(this.goal.pitch);
     this.onInput();
+  }
+  /** Gibt die gehaltene Höhe auf, ohne dass sich das Bild ändert: Das Blickziel rutscht auf dem Sehstrahl bis zum Boden. Trifft er auf dem Tisch keinen, behält es die Höhe, etwa vor einem Gipfel. Nur wer nach oben schaut, sinkt wie sonst auch. */
+  private aufBoden(): void {
+    if (!this.hoch) return;
+    const [hx, hz] = this.set.sight.terrain.half, unten: View[] = [];
+    for (const v of this.goal.pitch < PITCH[0] ? [] : [this.goal, this.now]) {
+      const cp = Math.cos(v.pitch), x = Math.sin(v.yaw) * cp, y = Math.sin(v.pitch), z = Math.cos(v.yaw) * cp, über = (k: number): number => v.y - y * k - this.ruhe(v.x - x * k, v.z - z * k, v.dist + k), hin = über(0) > 0 ? 1 : -1;
+      let a = 0, b = 0;
+      while (b < v.dist * (hin > 0 ? 4 : 0.7) && über(b * hin) * hin > 0) (a = b), (b += 0.5);
+      if (über(b * hin) * hin > 0) return;
+      for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (über(m * hin) * hin > 0) a = m; else b = m; }
+      const k = b * hin;
+      if (Math.abs(v.x - x * k) > hx || Math.abs(v.z - z * k) > hz) return;
+      unten.push({ ...v, x: v.x - x * k, y: v.y - y * k, z: v.z - z * k, dist: this.near(v.dist + k) });
+    }
+    this.hoch = false;
+    if (unten[0]) Object.assign(this.goal, unten[0]);
+    if (unten[1]) Object.assign(this.now, unten[1]);
   }
   /** Drehen und kippen. Mit `um` dreht sich die Anlage um diese Stelle statt um die Bildmitte. */
   turn(yaw: number, pitch: number, um: Fleck | null = null): void {
@@ -418,8 +440,8 @@ export class CameraRig {
     this.depart(this.complete(to), null, calm);
     this.hoch = hoch;
   }
-  /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. `gemächlich`: Auch ein kurzer Weg dauert so lange, in ruhiger Darstellung nicht. Rückgabe: Sekunden bis zur Landung */
-  fliege(to: View, name: string | null, calm: boolean, gemächlich = 0): number {
+  /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. `gemächlich`: Auch ein kurzer Weg dauert so lange, in ruhiger Darstellung nicht. `passend`: derselbe Blick, wenn die Bedienung unterwegs anderes verdeckt, etwa weil die Fahrkarte aufgeht. Rückgabe: Sekunden bis zur Landung */
+  fliege(to: View, name: string | null, calm: boolean, gemächlich = 0, passend?: () => View): number {
     if (name !== null) {
       this.remember();
       this.place = name;
@@ -427,6 +449,7 @@ export class CameraRig {
     this.depart({ ...to, dist: this.near(to.dist) }, null, calm, true);
     this.hoch = true;
     const f = this.flight!;
+    f.passend = passend;
     if (!calm) {
       f.T = Math.max(f.T, gemächlich);
       f.arc = this.freierBogen(f.from, f.to, gemächlich > 0);
@@ -482,11 +505,6 @@ export class CameraRig {
   rückt(k: number): void {
     for (const v of [this.now, this.goal, this.shown]) v.dist = this.near(v.dist * k);
   }
-  /** Ohne Flug dort stehen. Wer das ruft, hat das Bild gerade verdeckt. */
-  stelle(to: Partial<View> & { x: number; z: number }, name: string): void {
-    this.travel(to, name, true);
-    this.lande();
-  }
   /** Den Rest des Flugs überspringen. Auch das gehört hinter ein verdecktes Bild. */
   lande(): void {
     if (!this.flight) return;
@@ -536,10 +554,11 @@ export class CameraRig {
     if (!p) return false;
     this.place = p.name;
     this.depart({ ...p.view }, p.subject, calm, true);
+    this.hoch = p.hoch;
     return true;
   }
   private remember(): void {
-    this.past.push({ view: { ...this.shown }, name: this.place, subject: this.subject });
+    this.past.push({ view: { ...this.shown }, name: this.place, subject: this.subject, hoch: this.hoch });
     if (this.past.length > 10) this.past.shift();
   }
   private complete(v: Partial<View>): View {
@@ -606,6 +625,8 @@ export class CameraRig {
     Object.assign(this.goal, f.to);
     Object.assign(n, f.to);
     if (!f.subject) this.anchor(this.goal);
+    // An einer Schauwand hält sie selbst die Höhe.
+    if (this.wall) this.hoch = false;
   }
 
   /* ----------------------------------------------------------- Begleiten */
@@ -671,6 +692,7 @@ export class CameraRig {
     }
     if (p.x || p.y) {
       if (this.flight) this.land();
+      this.aufBoden();
       this.move(p.x * dt * 520, p.y * dt * 520);
     }
     // Solange die Taste liegt, bleibt es dieselbe Stelle.
@@ -703,11 +725,16 @@ export class CameraRig {
       v.y = clamp(v.y, this.wall.low, this.wall.high(onWall(this.wall, v.x, v.z).u));
       return;
     }
-    v.x = clamp(v.x, -hx, hx);
-    v.z = clamp(v.z, -hz, hz);
+    // Der Hocker steht neben dem Tisch.
+    const neben = this.hoch ? DANEBEN : 0;
+    v.x = clamp(v.x, -hx - neben, hx + neben);
+    v.z = clamp(v.z, -hz - neben, hz + neben);
     if (this.hoch) return;
-    const wide = clamp((v.dist - this.distFor(WIDE[0])) / (this.distFor(WIDE[1]) - this.distFor(WIDE[0])));
-    v.y = lerp(v.y, lerp(this.eyes(v.x, v.z), 2, wide), k);
+    v.y = lerp(v.y, this.ruhe(v.x, v.z, v.dist), k);
+  }
+  /** Höhe, in der das Blickziel dort liegt: über dem Boden, von weit weg in der Mitte des Tischs */
+  private ruhe(x: number, z: number, dist: number): number {
+    return lerp(this.eyes(x, z), 2, clamp((dist - this.distFor(WIDE[0])) / (this.distFor(WIDE[1]) - this.distFor(WIDE[0]))));
   }
   private ease(dt: number, calm: boolean): void {
     const g = this.goal, n = this.now, s = this.subject;

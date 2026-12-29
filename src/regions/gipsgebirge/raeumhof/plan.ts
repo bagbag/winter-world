@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import { deck, place } from '../ort.ts';
 import { BECHER, BODEN, DECKEL, LAGE, MAST, P, TAFEL } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const block = (u: number, v: number, w: number, d: number, top: number) => { const [x, z] = P(u, v); return { x, z, ry: LAGE[3], w, d, top, solid: true }; };
 export const plan: Content = {
@@ -16,5 +17,5 @@ export const plan: Content = {
     ],
   },
   things: [{ kind: 'griff', id: 'ding:thermosdeckel', place: 'ort:raeumhof', name: 'Deckel der Kanne', verb: 'Deckel drücken', sign: 'knopf', at: { x: LAGE[0], y: LAGE[1] + DECKEL + 0.6, z: LAGE[2] }, reach: 1.7, brass: true }],
-  places: [place('raeumhof', 'Rasthaus Zum zweiten Aufguss', 'Hier wohnt der Schneepflug. Die Suppe bleibt warm, bis jemand kommt.', 'schild', LAGE.slice(0, 3) as [number, number, number], 1, 24)],
+  places: [ganz(place('raeumhof', 'Rasthaus Zum zweiten Aufguss', 'Hier wohnt der Schneepflug. Die Suppe bleibt warm, bis jemand kommt.', 'schild', LAGE.slice(0, 3) as [number, number, number], 1, 24), [-16.6, -7], [1.7, 21.1], [-122.8, -113.6])],
 };

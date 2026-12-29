@@ -2,6 +2,7 @@ import type { Block, Content, Deck, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
 import { WUERFEL } from './wuerfel.ts';
 import { BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, WURF, onQuay, stairHeight } from './masse.ts';
+import { ganz } from '../../umriss.ts';
 
 const FLOOR = EDGE[1];
 /** Bau auf dem Kai oder Floß */
@@ -75,7 +76,7 @@ export const plan: Content = {
     ],
   }],
   places: [
-    place('hafen', 'Hafen Unterkante', 'Früher hörte hier die Welt auf. Heute legt man an.', 'schiff', [0, FLOOR + 1.5, 82], 1, 30),
-    place('luftblase', 'Imbiss Zur Luftblase', 'Fischbrötchen mit Blick auf nichts Bestimmtes.', 'stand', [RAFT[0], FLOOR + 2, RAFT[2]], 2, 13),
+    ganz(place('hafen', 'Hafen Unterkante', 'Früher hörte hier die Welt auf. Heute legt man an.', 'schiff', [0, FLOOR + 1.5, 82], 1, 30), [-20, 20], [-7.2, 4], [75, 86]),
+    ganz(place('luftblase', 'Imbiss Zur Luftblase', 'Fischbrötchen mit Blick auf nichts Bestimmtes.', 'stand', [RAFT[0], FLOOR + 2, RAFT[2]], 2, 13), [17, 36], [-7.2, 0], [84, 93]),
   ],
 };
