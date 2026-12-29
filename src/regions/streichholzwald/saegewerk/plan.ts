@@ -1,6 +1,7 @@
 import type { Content } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
 import { ort } from '../ort.ts';
+import { MAST, PROBE, TAUCHTOPF, TOPF } from './tauchen.ts';
 
 /** Füße der beiden Bauten. Die Lade zeigt nach vorn, die Leisten fallen links daneben aus dem Werk. */
 export const WERK: V3 = [-246.4, 0.6, 5], LAGER: V3 = [-228.9, 0.6, -11.5];
@@ -14,6 +15,8 @@ export const plan: Content = {
     { x: WERK[0] - 6.4, z: WERK[2] - 0.05, ry: 0, w: 4.1, d: 2.1, top: 4.2, solid: true }, // Kopf-ab-Häuschen
     { x: WERK[0] - 6.4, z: WERK[2] + 4.1, ry: 0, w: 3.9, d: 6.4, top: 3.8, solid: true }, // Rutsche mit Annahme
     { x: WERK[0] + 6.5, z: WERK[2], ry: 0, w: 3.6, d: 1.7, top: 2.8, solid: true }, // Leistenschachtel
+    { x: MAST[0] + TOPF.x, z: MAST[2] + TOPF.z, ry: 0, w: 2 * TOPF.r, d: 2 * TOPF.r, top: 1.1, solid: true }, // Tauchtopf
+    { x: MAST[0], z: MAST[2], ry: 0, w: 0.5, d: 0.5, top: 6.5, solid: true }, // sein Kran
     { x: WERK[0] - 6.9, z: WERK[2] - 2.75, ry: 0, w: 4.2, d: 2.4, top: 1.5, solid: true }, // wartendes Holz
     { x: WERK[0] + 0.4, z: 12.6, ry: 0, w: 7, d: 2.4, top: 1.2, solid: true }, // Stammlager
     { x: -238.4, z: 12.9, ry: 0, w: 3.5, d: 1.6, top: 1.4, solid: true }, // Holzstapel
@@ -36,6 +39,11 @@ export const plan: Content = {
       { a: 'treppe', b: 'rampe' },
     ],
   },
+  things: [{
+    kind: 'griff', id: TAUCHTOPF, place: 'ort:span', name: 'Tauchtopf', verb: 'Hölzchen eintauchen', sign: 'streichholz', brass: false, reach: 1.3,
+    at: { x: MAST[0] + TOPF.x, y: MAST[1] + 0.6, z: MAST[2] + TOPF.z + TOPF.r + 0.15 },
+    also: [{ x: MAST[0] + TOPF.x, y: MAST[1] + 1.2, z: MAST[2] + TOPF.z }, { x: MAST[0] + PROBE.x, y: MAST[1] + 1.8, z: MAST[2] + PROBE.z }],
+  }],
   places: [
     ort('span', 'Sägewerk Span', 'Stämme rein, Leisten raus. Jedes Brett ist angeblich zu kurz.', 'säge', [WERK[0], 4, WERK[2]], 1),
     ort('schublade', 'Holzlager Schublade', 'Eine Schachtel voll Hölzer, die Lade steht tagsüber offen. Bitte nicht an der Seite reiben.', 'streichholz', [LAGER[0], 4.6, LAGER[2] + 4], 2, 30),

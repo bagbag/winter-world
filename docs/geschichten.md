@@ -74,7 +74,7 @@ Hügel unter einer gestrickten Decke, das Maschenmuster ist aus der Nähe sichtb
 
 Tannen aus Flaschenbürsten, dazwischen hohe Stämme mit roten Köpfen. Offenes Feuer ist verboten. Ort: **Span**. Der vorhandene Westwald ist sein Ostrand.
 
-- **Sägewerk Span**: Stämme rollen hinein, Leisten kommen heraus.
+- **Sägewerk Span**: Stämme rollen hinein, Leisten kommen heraus. Jeden Morgen taucht Spreißel eine davon kopfüber in den roten Farbtopf, alle pusten sie trocken, Splint hat danach immer eine rote Nase und zieht das viel zu lange Holz auf dem Schlitten ums Werk.
 - **Feuerwache Schwefelhöhe**: Wachturm, Glocke, ein Eimer.
 - **Holzlager Schublade**: eine riesige Streichholzschachtel, deren Lade sich mit dem Vorrat füllt.
 - **Gasthof Zum Kalten Ofen**: Eistee, kalte Suppe, warme Decken.

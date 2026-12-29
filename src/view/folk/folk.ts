@@ -24,7 +24,7 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; hüpft?: boolean; /** Kippt um die Füße nach hinten, in rad: Ein steigendes Pferd hebt ihn vorn an, bei π steht er kopf. */ nick?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; farbnase?: Person['farbnase']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; hüpft?: boolean; /** Kippt um die Füße nach hinten, in rad: Ein steigendes Pferd hebt ihn vorn an, bei π steht er kopf. */ nick?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 const wach = (): number => 0;
@@ -478,6 +478,7 @@ export class FolkView {
     if (f.schein && !this.hand.value.w) this.hand.value.set(f.schein[0], f.schein[1], f.schein[2], f.schein[3] ?? 1 - day);
     if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * lerp(0.4, 1, smooth(1.1, 1.7, t.since)) * (1 - smooth(3, 3.2, t.since)));
     if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
+    if (f.farbnase && time >= f.farbnase.von && time < f.farbnase.bis && t.level < 2) this.items.put('farbnase', lay(this.data, t.inst * STRIDE + B.head * 12).premultiply(base));
     if (f.pet) this.dog(f, t, base, dt, time, eye);
     if (f.tow) this.pull(f, t, base, dt);
     if (f.push) {

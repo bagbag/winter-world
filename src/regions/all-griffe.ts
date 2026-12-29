@@ -19,6 +19,7 @@ import { griffe as schafweide } from './wollweiden/schafweide/griffe.ts';
 import { griffe as rathaus } from './vorlaeufig/rathaus/griffe.ts';
 import { griffe as sternwarte } from './stadt/sternwarte/griffe.ts';
 import { griffe as bergland } from './gipsgebirge/land/griffe.ts';
+import { griffe as saegewerk } from './streichholzwald/saegewerk/griffe.ts';
 import { griffe as feuerwache } from './streichholzwald/feuerwache/griffe.ts';
 import { griffe as langerSpan } from './streichholzwald/land/griffe.ts';
 import { griffe as ofen } from './glutwinkel/grosser-ofen/griffe.ts';
@@ -35,5 +36,5 @@ import { griffe as weihnachtsmarkt } from './stadt/weihnachtsmarkt/griffe.ts';
 import { griffe as werkstatt } from './stadt/werkstatt/griffe.ts';
 
 /** Was die Griffe der Areale bewirken. Wo sie sitzen, steht als `things` in deren `plan.ts`. */
-const alle: readonly Griffe[] = [glasblaeserei, spinnerei, langerSpan, bauhof, wetteramt, aufklappbuch, papiermuehle, buchstabenweide, stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, hafen, leuchtturm, raeumhof, ofen, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau, burgruine, see, weihnachtsmarkt];
+const alle: readonly Griffe[] = [glasblaeserei, spinnerei, langerSpan, bauhof, wetteramt, aufklappbuch, papiermuehle, buchstabenweide, stempelstelle, baumschule, ladestation, mantelkoffer, werkstatt, reissverschlussbahn, fruehling, bergdorf, tischrand, hafen, leuchtturm, raeumhof, ofen, saegewerk, feuerwache, bergland, sternwarte, rathaus, schafweide, kante, bibliothek, altstadt, klemmenau, burgruine, see, weihnachtsmarkt];
 export const griffe: ReadonlyMap<ThingId, Griff> = new Map(alle.flatMap((g) => Object.entries(g) as [ThingId, Griff][]));

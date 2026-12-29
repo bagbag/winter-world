@@ -80,6 +80,8 @@ export type Person = {
   mood: Mood;
   /** Rote Schnürsenkel: der linke offen oder beide gebunden. null: keine */
   senkel: 'offen' | 'zu' | null;
+  /** In dieser Weltzeit ist seine Nase rot: Er war zu nah am Farbtopf. */
+  farbnase?: { von: number; bis: number };
   /** Trägt links ein Windlicht, das ihm ins Gesicht leuchtet. Rechts bleibt `hold`. */
   licht: boolean;
   /** Winkt mit dem Hut nach und hält ihn, bis er geseufzt hat ('nachwink', 'seufz'). Sonst sitzt er auf dem Kopf. */

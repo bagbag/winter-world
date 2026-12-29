@@ -231,7 +231,7 @@ export const saegewerk: Model<SaegewerkState> = {
     g.box(3.66, 0.3, 1.74, HALL + 1.9, 1.75, 0, WARE.band, DRY);
     for (let i = 0; i < 4; i++) g.box(0.05, 0.62, 0.13, HALL + 3.73, 1.6, -0.36 + i * 0.24, WARE.holz, DRY);
     // Fertige Leistenbündel mit rotem Band
-    for (const [x, y, z, r] of [[6.2, 0, 2, 0.04], [6.25, 0.62, 2.05, -0.05], [8.9, 0, 2.2, 1.5], [9.3, 0, -1, 1.57], [9.3, 0.62, -1, 1.52], [9.95, 0, -1, 1.6]] as const)
+    for (const [x, y, z, r] of [[6.2, 0, 2, 0.04], [6.25, 0.62, 2.05, -0.05], [6.3, 0, -3, 0.03], [6.35, 0.62, -3, -0.02], [6.2, 0, -2.3, -0.02], [6.4, 0, -4.1, 0.12]] as const)
       g.at(x, y, z, r, () => {
         for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) g.box(2.6 + ((i + k) % 2) * 0.1, 0.17, 0.17, 0, i * 0.19, (k - 1) * 0.19, (i + k) % 3 ? WARE.holz : 0xe3a92c, { snow: i === 2 ? 0.5 : 0 });
         for (const s of [-0.8, 0.8]) g.box(0.09, 0.61, 0.62, s, -0.01, 0, WARE.band, DRY);

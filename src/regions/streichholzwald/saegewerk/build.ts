@@ -3,11 +3,12 @@ import type { Level, Scene } from '../../contract.ts';
 import { dusk, place } from '../../place.ts';
 import { besetzt } from '../ablauf.ts';
 import { DRY, WARE, inHänden } from '../kit.ts';
-import { holzstapel, schlitten, stammlager, warnschild } from '../kleinteile.ts';
+import { holzstapel, stammlager, warnschild } from '../kleinteile.ts';
 import { werk as betrieb } from './life.ts';
 import { LAGER, WERK } from './plan.ts';
 import { halleFest, halleLicht, halleNah, saegewerk } from './saegewerk.ts';
 import { schublade } from './schublade.ts';
+import { taucherei } from './taucherei.ts';
 
 /** Sekunden je Stamm */
 const TAKT = 13;
@@ -32,16 +33,17 @@ export const scene: Scene = {
     site.near(-243, 12, (g) => {
       g.at(-246, y, 12.6, 0, () => stammlager(g));
       g.at(-238.4, y, 12.9, 0, () => holzstapel(g));
-      g.at(-241.7, y, 12.4, 0, () => schlitten(g));
       g.at(-250, y, 9.6, 0.2, () => warnschild(g, 'funke'));
     });
     const bündel = site.part((g) => {
       for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) g.box(1.1, 0.09, 0.09, 0, i * 0.1, (k - 1) * 0.1, (i + k) % 2 ? WARE.holz : 0xe3a92c, DRY);
       for (const x of [-0.35, 0.35]) g.box(0.06, 0.22, 0.32, x, -0.01, 0, WARE.band, DRY);
     });
+    const taucht = taucherei(site);
     let run = 0.3, tempo = 0;
     return {
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
+        taucht(w, dt, eye.calm);
         inHänden(bündel, betrieb(w).trägt);
         // Ohne Strom steht das Gatter mitten im Stamm.
         tempo = damp(tempo, betrieb(w).läuft ? w.power.level[site.q]! : 0, 1.4, dt);

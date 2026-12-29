@@ -260,6 +260,8 @@ export const GEAR: Readonly<Record<string, (g: Geo) => void>> = {
   /** Einheitsseil von z = 0 bis 1 */
   leine: (g) => g.beam([0, 0, 0], [0, 0, 1], 1, 0x8a3a2a),
   senkel: (g) => g.beam([0, 0, 0], [0, 0, 1], 1, LACE),
+  /** Farbklecks auf der Nase, Lage wie der Kopf */
+  farbnase: (g) => g.ball(0.062, 0, 0.973, 0.172, 0xc4261c, {}, 9),
   /** Kleine Laterne, hängt am Bügel unter der Hand */
   windlicht: (g) => {
     g.torus(0.034, 0.006, 0, -0.02, 0.03, DARK, {});

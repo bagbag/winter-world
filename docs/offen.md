@@ -40,6 +40,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Würfel am Kran und Keks: die Klänge einmal anhören (der Würfel klackt dreimal, je Möwe ein Ruf, bei der Sechs tutet ein Boot; am Keks ein Knacks, dann piept die Maus), und beide am echten Handy antippen.
 - Karussell und Großer Baum: Wiehern, Hufe, „O Tannenbaum“ und die Rutschpartie des Sterns einmal anhören, und beide am echten Handy antippen.
 - Glaskugel und Mützenhäuser: Pusten, Plopp und den Flötengruß der drei Häuser einmal anhören, und beide am echten Handy antippen.
+- Tauchtopf am Sägewerk: Plopp, Knarren und Klecks einmal anhören, dazu die Klänge der morgendlichen Herstellung, und den Topf am echten Handy antippen.
 - Kronkorken und Schneekugelbahn: die vier Töne, den Schluckauf und das kleine Lied einmal anhören, dazu Rollen, Aufprall und Platzen der Kugeln, und beide am echten Handy antippen.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
 - Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.

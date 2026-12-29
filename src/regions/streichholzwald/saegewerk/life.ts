@@ -7,6 +7,7 @@ import { gleite } from '../../gleiten.ts';
 import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
 import { haltZeit } from '../../haltzeit.ts';
 import { GRUND, SPAN, bahn } from '../land/lage.ts';
+import { GESELLE, LEHRLING, arbeitsgang, nachmessen, zumMessen } from './fertigung.ts';
 import { WERK, plan } from './plan.ts';
 
 /** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Leistenbündel hinausbringt, höchstens einer. */
@@ -29,6 +30,7 @@ function* pult(p: Person, a: Acting, s: Stand | null): Script {
         geprüft = true;
         yield* kontrolle(p, a, s!);
       }
+      if (zumMessen(w)) yield* nachmessen(p, a, halle, s!.at, s!.lift ?? 0);
       yield* tut(p, a, 9, 'hört am Klang, dass alles stimmt', 'schau', STAMM);
       yield* tut(p, a, 7, 'misst eine Leiste nach. Zu kurz', 'arbeit', hebel);
       p.mood = 'grantig';
@@ -60,14 +62,25 @@ const HOLEN: Stand = { at: [-240.2, 7.95], face: [-240.2, 6.9], via: [[-244.8, 9
 const STAPELN: Stand = { at: [-238.4, 11.6], face: [-238.4, 12.9] };
 function* helfen(p: Person, a: Acting, s: Stand | null): Script {
   const { at, face } = s!, fegt = s === FEGEN, w = a.world, r = p.circle.visit;
+  const ruft = () => arbeitsgang(w, p, !werk(w).trägt && w.people.visits.at('streichholzwald/saegewerk:helfen').length > 1);
+  /** Wie `tut`, hört aber auch auf, wenn der Tauchtopf ruft. */
+  const weilt = function* (sec: number, note: string, pose: 'arbeit' | 'schau'): Script {
+    for (const end = w.time + sec; w.time < end && !a.over(p) && !ruft(); ) yield* a.stay(p, 0.5, note, pose, face);
+  };
   try {
     while (!a.over(p)) {
+      const gang = ruft();
+      if (gang) {
+        yield* gang(p, a);
+        yield* geht(p, a, 'geht zurück in die Halle', [halle, at]);
+        continue;
+      }
       if (fegt) {
         p.hold = 'besen';
-        yield* tut(p, a, r.range(14, 24), r.pick(['fegt Späne auf einen Berg. Der Berg ist der Stolz des Werks', 'fegt um den Berg herum']), 'arbeit', face);
+        yield* weilt(r.range(14, 24), r.pick(['fegt Späne auf einen Berg. Der Berg ist der Stolz des Werks', 'fegt um den Berg herum']), 'arbeit');
         p.hold = '';
-      } else yield* tut(p, a, r.range(12, 20), r.pick(['zählt Leisten und fängt wieder von vorn an', 'nickt jeder Leiste einzeln zu']), 'schau', face);
-      if (a.over(p) || stürmt(w) || werk(w).trägt) continue;
+      } else yield* weilt(r.range(12, 20), r.pick(['zählt Leisten und fängt wieder von vorn an', 'nickt jeder Leiste einzeln zu']), 'schau');
+      if (a.over(p) || ruft() || stürmt(w) || werk(w).trägt) continue;
       werk(w).trägt = p;
       yield* geht(p, a, 'holt ein Bündel Leisten', [halle, ...HOLEN.via!, HOLEN.at]);
       yield* a.stay(p, 1.5, 'fasst das Bündel ordentlich an', 'arbeit', HOLEN.face);
@@ -134,14 +147,14 @@ export const life: Life = {
       { hour: 17.4, text: 'macht Feierabend', visit: 'streichholzwald/kalter-ofen:stammplatz' },
       { hour: 21, text: 'liegt in ihrer Kammer. Auch das Bett ist zu kurz', at: 'heim', asleep: true },
     ] },
-    { name: 'Geselle Spreißel', home: 'gasthof', coat: 0.11, day: [
+    { name: GESELLE, home: 'gasthof', coat: 0.11, day: [
       { hour: 6.3, text: 'ist unterwegs ins Werk', visit: 'streichholzwald/saegewerk:helfen' },
       { hour: 11.7, text: 'geht in die Pause', visit: 'streichholzwald/saegewerk:pause' },
       { hour: 12.6, text: 'geht wieder ans Werk', visit: 'streichholzwald/saegewerk:helfen' },
       { hour: 16.2, text: 'hat Feierabend', visit: ['essen'] },
       { hour: 21.2, text: 'träumt von geraden Brettern', at: 'heim', asleep: true },
     ] },
-    { name: 'Lehrling Splint', home: 'gasthof', coat: 0.32, day: [
+    { name: LEHRLING, home: 'gasthof', coat: 0.32, day: [
       { hour: 6.5, text: 'ist unterwegs ins Werk', visit: 'streichholzwald/saegewerk:helfen' },
       { hour: 11.9, text: 'geht in die Pause', visit: 'streichholzwald/saegewerk:pause' },
       { hour: 12.5, text: 'geht wieder ans Werk', visit: 'streichholzwald/saegewerk:helfen' },
