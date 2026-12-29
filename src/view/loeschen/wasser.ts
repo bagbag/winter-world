@@ -11,8 +11,10 @@ const STÜCKE = 60, STRAHLEN = 8, TROPFEN = 1200, PFÜTZEN = 48;
 /** So lange bleibt ein Holz nass und eine Pfütze liegen. */
 const TROCKNET = 40;
 
+/** Als Ziel: Es steigt in einer Fontäne auf und ist oben zu Ende. */
+const OBEN = -2;
 /** Ein Stück Wasser unterwegs. `trifft`: Dort ist etwas, sonst fliegt es weiter bis zum Boden. */
-type Stück = { x: number; y: number; z: number; vx: number; vy: number; vz: number; um: number; an: number; trifft: number; /** Wohin es beim Abflug wollte */ zx: number; zy: number; zz: number; nr: number };
+type Stück = { x: number; y: number; z: number; vx: number; vy: number; vz: number; um: number; an: number; trifft: number; /** Mitten in der Flamme, nicht tiefer am Holz */ heiß: boolean; /** Wohin es beim Abflug wollte */ zx: number; zy: number; zz: number; /** Und wo genau */ ty: number; nr: number };
 type Tropfen = { x: number; y: number; z: number; vx: number; vy: number; vz: number; alt: number; bis: number; r: number };
 type Nass = { x: number; y: number; z: number; wie: number; weit: number };
 
@@ -97,15 +99,15 @@ export class Wasser {
   nass(i: number): number {
     return Math.min(1, this.nässe.get(i)?.wie ?? 0);
   }
-  /** Ein Strahl fließt gerade aus `düse` nach `ziel`. Jeden Schritt neu rufen; ohne Ruf reißt er ab. `holz`: Dieses trifft er, sonst -1. `schwall`: Es kommt alles auf einmal, wie aus einem Eimer, und trifft sofort. Die Rückgabe ist die Richtung, in die die Düse zeigen muss. */
-  strahl(wer: object, t: number, düse: THREE.Vector3, ziel: THREE.Vector3, holz: number, richtung: THREE.Vector3, schwall = false): THREE.Vector3 {
+  /** Ein Strahl fließt gerade aus `düse` nach `ziel`. Jeden Schritt neu rufen; ohne Ruf reißt er ab. `holz`: Dieses trifft er, sonst -1. `schwall`: Es kommt alles auf einmal, wie aus einem Eimer, und trifft sofort. `tief`: So weit unter dem Kopf des Holzes trifft es. Die Rückgabe ist die Richtung, in die die Düse zeigen muss. */
+  strahl(wer: object, t: number, düse: THREE.Vector3, ziel: THREE.Vector3, holz: number, richtung: THREE.Vector3, schwall = false, tief = 0): THREE.Vector3 {
     let s = this.strahlen.get(wer);
     if (!s || t - s.zuletzt > 0.2) this.strahlen.set(wer, (s = { stücke: s?.stücke ?? [], zuletzt: t, ort: düse.clone(), ziel: ziel.clone(), düse: null, nr: (s?.nr ?? 0) + 40, seit: t, schwall }));
     for (let um = s.zuletzt + TAKT; um <= t; um += TAKT) {
       const k = (um - s.zuletzt) / Math.max(1e-6, t - s.zuletzt), a = this.p.lerpVectors(s.ort, düse, k), flug = wurf(a, this.q.lerpVectors(s.ziel, ziel, k), this.v), wackelt = 0.05;
       // Beim Aufdrehen kommt es erst müde und dann mit Druck. Der Tee im Halm steht schon oben an und trifft gleich.
       const druck = this.was === 'tee' || schwall ? 1 : 0.75 + 0.25 * clamp((um - s.seit) / 0.3), nr = s.nr++;
-      s.stücke.push({ x: a.x, y: a.y, z: a.z, vx: this.v.x * druck + Math.sin(nr * 0.31) * wackelt, vy: this.v.y * druck, vz: this.v.z * druck + Math.cos(nr * 0.27) * wackelt, um, an: um + flug, trifft: druck > 0.97 ? holz : -1, zx: this.q.x, zy: this.q.y, zz: this.q.z, nr });
+      s.stücke.push({ x: a.x, y: a.y, z: a.z, vx: this.v.x * druck + Math.sin(nr * 0.31) * wackelt, vy: this.v.y * druck, vz: this.v.z * druck + Math.cos(nr * 0.27) * wackelt, um, an: um + flug, trifft: druck > 0.97 ? holz : -1, heiß: tief < 0.4, zx: this.q.x, zy: this.q.y + tief, ty: this.q.y, zz: this.q.z, nr });
       if (schwall) for (let k = 0; k < 5; k++) { const q = nr * 5 + k; this.los(a.x, a.y, a.z, this.v.x * (1 + 0.1 * zufall(q, 0)) + zufall(q, 3) * 0.7, this.v.y * (1 + 0.1 * zufall(q, 1)), this.v.z * (1 + 0.1 * zufall(q, 2)) + zufall(q, 4) * 0.7, holz < 0 ? 2 : flug * 0.98, 0.02 + 0.05 * zufall(q, 5) ** 2); }
       else if (nr % 2 === 0) this.los(a.x, a.y, a.z, this.v.x + zufall(nr, 0) * 1.5, this.v.y + zufall(nr, 1) * 1.6, this.v.z + zufall(nr, 2) * 1.5, holz < 0 ? 2 : flug * 0.98, 0.011 + 0.022 * zufall(nr, 3) ** 2);
     }
@@ -113,6 +115,20 @@ export class Wasser {
     s.düse = düse.clone();
     wurf(düse, ziel, this.v);
     return richtung.copy(this.v).normalize();
+  }
+  /** Eine Fontäne, die von `fuß` aus `hoch` steigt und oben ringsum auseinanderfällt. Jeden Schritt neu rufen. */
+  fontäne(wer: object, t: number, fuß: THREE.Vector3, hoch: number, calm: boolean): void {
+    let s = this.strahlen.get(wer);
+    if (!s || t - s.zuletzt > 0.2) this.strahlen.set(wer, (s = { stücke: [], zuletzt: t, ort: fuß.clone(), ziel: fuß.clone(), düse: null, nr: 0, seit: t, schwall: false }));
+    const v = Math.sqrt(2 * FALL * Math.max(0.05, hoch));
+    for (let um = s.zuletzt + TAKT; um <= t; um += TAKT) {
+      const nr = s.nr++, a = nr * 2.4;
+      s.stücke.push({ x: fuß.x, y: fuß.y, z: fuß.z, vx: 0, vy: v, vz: 0, um, an: um + v / FALL, trifft: OBEN, heiß: false, zx: fuß.x, zy: fuß.y, ty: fuß.y, zz: fuß.z, nr });
+      for (let k = 0; k < (calm ? 1 : 2); k++) { const q = nr * 2 + k, r = 1.1 + 0.9 * Math.abs(zufall(q, 1)); this.los(fuß.x, fuß.y, fuß.z, Math.sin(a + k) * r, v * (0.86 + 0.16 * zufall(q, 2)), Math.cos(a + k) * r, 2.4, 0.03 + 0.05 * zufall(q, 3) ** 2); }
+      if (t - s.zuletzt >= TAKT) s.zuletzt = um;
+    }
+    s.ort.copy(fuß);
+    s.ziel.copy(fuß);
   }
   private los(x: number, y: number, z: number, vx: number, vy: number, vz: number, bis: number, r: number): void {
     if (this.tropfen.length >= TROPFEN) this.tropfen.shift();
@@ -126,7 +142,7 @@ export class Wasser {
       this.los(x - (vx / v) * 0.35, y, z - (vz / v) * 0.35, (vx / v) * rück - (vz / v) * quer, 1 + 3.6 * Math.abs(zufall(q, 6)), (vz / v) * rück + (vx / v) * quer, 0.3 + 0.35 * Math.abs(zufall(q, 8)) + fein, 0.009 + 0.032 * fein);
     }
     if (holz >= 0) {
-      this.treffer.set(holz, { vx: vx / v, vz: vz / v });
+      if (heiß) this.treffer.set(holz, { vx: vx / v, vz: vz / v });
       const alt = this.nässe.get(holz), e: Nass = alt ?? { x: x + (vx / v) * 0.1, y: floorAt(x, z), z: z + (vz / v) * 0.1, wie: 0, weit: 0 };
       e.wie = Math.min(1.2, e.wie + 0.03 * menge);
       e.weit = Math.min(1.75, e.weit + 0.022 * menge * (1 - e.weit / 2));
@@ -154,11 +170,12 @@ export class Wasser {
         return out.set(out.x + (k.x - e.zx) * u, out.y + (k.y - e.zy) * u, out.z + (k.z - e.zz) * u);
       };
       s.stücke = s.stücke.filter((e) => {
+        if (e.trifft === OBEN) return t < e.an;
         if (e.trifft >= 0) {
           if (t < e.an) return true;
           const hier = ort(e, e.an, p);
-          this.fehl = Math.max(this.fehl, hier.distanceTo(kopf(e.trifft)));
-          this.platscht(hier.x, hier.y, hier.z, e.vx, e.vz, e.trifft, sky, s.schwall ? 2 : 1);
+          this.fehl = Math.max(this.fehl, e.heiß ? hier.distanceTo(kopf(e.trifft)) : 0);
+          this.platscht(hier.x, hier.y, hier.z, e.vx, e.vz, e.trifft, sky, s.schwall ? 2 : 1, e.heiß);
           return false;
         }
         ort(e, t, p);
@@ -170,7 +187,7 @@ export class Wasser {
       if (reihe++ >= STRAHLEN) continue;
       const l = s.stücke.slice(1 - STÜCKE), jung = l.at(-1);
       // Bis zum nächsten Stück reicht er trotzdem bis an die Düse.
-      if (s.düse && jung) l.push({ ...jung, x: s.düse.x, y: s.düse.y, z: s.düse.z, zx: s.ziel.x, zy: s.ziel.y, zz: s.ziel.z, an: t + jung.an - jung.um, um: t, nr: jung.nr + 1 });
+      if (s.düse && jung) l.push({ ...jung, x: s.düse.x, y: s.düse.y, z: s.düse.z, zx: s.ziel.x, zy: s.ziel.y + (jung.zy - jung.ty), zz: s.ziel.z, an: t + jung.an - jung.um, um: t, nr: jung.nr + 1 });
       s.düse = null;
       l.forEach((e, i) => {
         ort(e, t, p);

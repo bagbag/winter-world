@@ -13,6 +13,8 @@ export type Bühne = { readonly ziel: number; readonly kurz: boolean; readonly c
 export type Mittel = {
   /** Es gehört zu jemandem: Nur der bringt es. Sonst helfen die, die am nächsten sind. */
   readonly wer?: string;
+  /** Die hier fragt er zuerst, wenn sie Zeit haben. Andere Mittel lassen sie in Ruhe. */
+  readonly zuerst?: readonly string[];
   /** Es braucht so viele, dass auch Nachbarn aus den Orten ringsum durch die Tore kommen. Kinder und wer einen Hund führt, bleiben dabei weg, und nachts kommt es gar nicht. */
   readonly weit?: boolean;
   /** So lange wartet der Chef darauf, wenn es länger dauern darf als sonst. */
@@ -32,6 +34,6 @@ export type Mittel = {
   readonly tipp: (w: World, at: Spot) => string | null;
   /** Es wird eingepackt. `leute`: wer bis eben dabei war */
   readonly packtEin: (w: World, leute: readonly Person[]) => void;
-  /** Über diese Punkte geht `wer` heim, um etwas dorthin zurückzubringen. null: Er hat nichts bei sich. */
-  readonly zurück?: (w: World) => readonly XZ[] | null;
+  /** Über diese Punkte geht `e` heim, um etwas dorthin zurückzubringen. null: Er hat nichts bei sich. */
+  readonly zurück?: (w: World, e: Person) => readonly XZ[] | null;
 };

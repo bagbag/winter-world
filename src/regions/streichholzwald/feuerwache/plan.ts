@@ -5,6 +5,8 @@ import { ort } from '../ort.ts';
 /** Fuß des Turms auf der eben gemachten Kuppe */
 export const WACHE: V3 = [-270.3, 5, -14];
 const [X, , Z] = WACHE;
+/** Auf der Wiese vor der Wache steht der alte Spritzenwagen, wenn er nicht gebraucht wird (`sim/loeschen/pumpe.ts`). */
+export const SPRITZENWAGEN = { x: X + 1.9, z: Z + 6.5, ry: Math.PI / 2 } as const;
 
 export const plan: Content = {
   blocks: [

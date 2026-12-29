@@ -1,5 +1,6 @@
 import { damp } from '../../core/math.ts';
 import type { XZ } from '../../core/path.ts';
+import { SPRITZENWAGEN } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import { LATERNEN, TAFELN } from '../../regions/streichholzwald/land/lage.ts';
 import { kleines } from '../../regions/streichholzwald/plan.ts';
 import { floorAt, houses, inRect } from '../../world/layout.ts';
@@ -26,6 +27,7 @@ function frei(i: number): boolean {
     for (const t of [...landWald(), ...LATERNEN]) zu(t.x, t.z);
     // Schilder und die Mützenleine stehen quer: Auch an ihren Enden läuft niemand hindurch.
     const quer = (x: number, z: number, ry: number, b: number): void => { for (let u = -b; u <= b + 0.01; u += b / 4) zu(x + Math.cos(ry) * u, z - Math.sin(ry) * u); };
+    quer(SPRITZENWAGEN.x, SPRITZENWAGEN.z, 0, 0.8);
     for (const [x, z, ry] of TAFELN) quer(x, z, ry, 0.8);
     for (const q of kleines) {
       if (q.art !== 'abgebrannt') quer(q.x, q.z, q.ry, q.art === 'mützen' ? 2 : 0.5);

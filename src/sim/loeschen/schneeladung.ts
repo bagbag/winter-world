@@ -10,6 +10,7 @@ import type { World } from '../world.ts';
 import { obenFrei } from './luftraum.ts';
 import type { Bühne, Mittel } from './mittel.ts';
 import { verdeckt } from './sicht.ts';
+import { fasst, folgt, gespann, heimwärts, holtAb, lang, stelltAb, steht, übernimmt, type Gespann, type Stellplatz } from './gespann.ts';
 import { begehbar, eilt, laufen, wegZu, type Lauf } from './wege.ts';
 
 /**
@@ -33,14 +34,12 @@ const DAUER = { legt: 1.5, lädt: 1.7, springt: 0.62, still: 1.3, schneemann: 5.
 export const FLIEGT = 1.8, KLECKST = 1.6, FÄLLT = 1.1;
 /** So viel näher tritt sie heran, um den Klecks von Hand loszuschicken. */
 const NÄHER = 0.65;
-/** Hier neben dem Kran steht der Schlitten, wenn er nicht gebraucht wird. An seinem Seil steht man bei `AM_SEIL`, davor liegt die Stufe zum Podest. */
-const ABSTELLPLATZ = { x: -237.45, z: -33.6, ry: Math.PI / 2 } as const, AM_SEIL: XZ = [-236.2, -33.6], STUFE: XZ = [-236.1, -32.5];
-/** So zieht sie ihn zwischen Schild und Podest heraus, und von Westen her wieder an seinen Platz. */
-const HERAUS: readonly XZ[] = [[-235.95, -32], [-236.1, -29]], HEREIN: readonly XZ[] = [[-240.9, -31.4], [-240.2, -33.3], [-239, -33.6], AM_SEIL];
-/** Ist der Weg über den Schlitten zum Feuer länger, kommt lieber jemand anderes. */
-const WEIT = 170;
 /** So lang ist das Seil. */
 const SEIL = 1.25;
+/** Hier neben dem Kran steht der Schlitten, wenn er nicht gebraucht wird. Heraus geht es zwischen Schild und Podest, zurück von Westen her; vor dem Podest liegt eine Stufe. */
+const PLATZ: Stellplatz = { x: -237.45, z: -33.6, ry: Math.PI / 2, seil: SEIL, griff: [-236.2, -33.6], heraus: [[-235.95, -32], [-236.1, -29]], herein: [[-240.9, -31.4], [-240.2, -33.3], [-239, -33.6], [-236.2, -33.6]], über: { at: [-236.1, -32.5], nah: 3.5 } };
+/** Ist der Weg über den Schlitten zum Feuer länger, kommt lieber jemand anderes. */
+const WEIT = 170;
 
 type Akt = 'holt' | 'legt' | 'lädt' | 'springt' | 'fliegt' | 'still' | 'schneemann' | 'juckt' | 'niest' | 'zugeschneit' | 'schüttelt' | 'holtaus' | 'kleckst';
 type Aufbau = { readonly mulde: XZ; readonly mitte: XZ; readonly ende: XZ; readonly anlauf: XZ; readonly chef: XZ; readonly schlitten: XZ; readonly dreh: number };
@@ -58,18 +57,17 @@ export type Schneebild = {
   /** So sehr juckt ihr die Nase, 0…1, und seit wann sie geniest hat */ readonly juckt: number; readonly geniest: number | null;
   /** Haspel steckt im Schnee, 0…1; seit wann sie ihn abschüttelt */ readonly hülle: number; readonly schüttelt: number | null;
 };
-/** Es gibt nur diesen einen Schlitten. `bei`: wer ihn gerade hat, sonst steht er. `leer`: So viele Ladungen fehlen. `da`: seit wann er hier steht */
-type Fuhre = { x: number; z: number; ry: number; seil: boolean; zuletzt: number; leer: number; bei: Schneeladung | null; da: number; haspel: Person | null | undefined };
-const fuhre = perWorld('schneefuhre', (): Fuhre => ({ ...ABSTELLPLATZ, seil: false, zuletzt: 0, leer: 0, bei: null, da: -Infinity, haspel: undefined }));
+/** Es gibt nur diesen einen Schlitten. `leer`: So viele Ladungen fehlen. */
+type Fuhre = Gespann & { leer: number; haspel: Person | null | undefined };
+const fuhre = perWorld('schneefuhre', (): Fuhre => ({ ...gespann(PLATZ), leer: 0, haspel: undefined }));
 /** Der Schlitten an seinem Platz neben dem Kran. null: Er ist unterwegs. */
 export function abgestellt(w: World): Schneebild | null {
-  const f = fuhre(w), dt = Math.min(1, Math.max(0, w.time - f.zuletzt));
+  const f = fuhre(w);
   if (f.bei) return null;
   if (f.haspel === undefined) f.haspel = w.people.list.find((p) => p.name === HASPEL) ?? null;
   if (!f.haspel) return null;
-  // Dort schaufelt der Winter ihn wieder voll, und er rückt noch gerade.
-  const k = 1 - Math.exp(-4 * dt);
-  Object.assign(f, { zuletzt: w.time, leer: Math.max(0, f.leer - dt / 40), x: lerp(f.x, ABSTELLPLATZ.x, k), z: lerp(f.z, ABSTELLPLATZ.z, k), ry: f.ry + Math.atan2(Math.sin(ABSTELLPLATZ.ry - f.ry), Math.cos(ABSTELLPLATZ.ry - f.ry)) * k });
+  // Dort schaufelt der Winter ihn wieder voll.
+  f.leer = Math.max(0, f.leer - steht(w, PLATZ, f) / 40);
   return { ...LEER, haspel: f.haspel, holz: -1, mitte: [f.x, f.z], dreh: f.ry, schlitten: { x: f.x, z: f.z, ry: f.ry, voll: schnee(f.leer), da: smooth(0, 0.5, w.time - f.da), seil: false } };
 }
 const schnee = (leer: number): number => 1 - 0.3 * Math.min(2.4, leer);
@@ -110,14 +108,7 @@ export function schneeladung(): Schneeladung {
   /** Ladungen, die schon oben sind, und ob der Schneemann schon da war */
   let oben = 0, war = false;
   /** Der Schnee auf der Flamme und auf Haspel: seit wann */
-  let haube = Infinity, gelandet = -Infinity, geniest = -Infinity, frei = -Infinity, los = -Infinity, ein = Infinity, fort = Infinity;
-  /** Zum Seil, wo der Schlitten auch steht, und mit ihm zum Feuer */
-  const holtAb = (f: Fuhre, x: number, z: number, ziel: XZ): XZ[] => {
-    const daheim = Math.hypot(f.x - ABSTELLPLATZ.x, f.z - ABSTELLPLATZ.z) < 0.6, seil: XZ = daheim ? AM_SEIL : [f.x + Math.sin(f.ry) * SEIL, f.z + Math.cos(f.ry) * SEIL], raus = daheim ? HERAUS : [];
-    return [...(daheim && Math.hypot(x - STUFE[0], z - STUFE[1]) < 3.5 ? [STUFE] : wegZu(x, z, seil, 1.4)), seil, ...raus, ...wegZu(...(raus.at(-1) ?? seil), ziel, 0.9), ziel];
-  };
-  const stelltAb = (w: World, f: Fuhre): void => void Object.assign(f, { bei: null, seil: false, zuletzt: w.time });
-
+  let haube = Infinity, gelandet = -Infinity, geniest = -Infinity, frei = -Infinity, los = -Infinity, ein = Infinity;
   const wird = (w: World, a: Akt): void => {
     [akt, seit] = [a, w.time];
     if (a !== 'holt' && a !== 'still' && a !== 'springt' && a !== 'fliegt') w.emit(`schnee-${a}`, holz);
@@ -138,26 +129,17 @@ export function schneeladung(): Schneeladung {
     zu(e, wieNah ? q.mitte : [2 * e.x - q.mitte[0], 2 * e.z - q.mitte[1]]);
     return false;
   };
-  /** Der Schlitten folgt am Seil und holt weich auf. Steht sie still, bleibt auch er stehen. */
-  const folgt = (w: World, e: Person): void => {
-    const spur = fuhre(w);
-    const dx = e.x - spur.x, dz = e.z - spur.z, d = Math.hypot(dx, dz), dt = Math.min(1 / 30, w.time - spur.zuletzt), zug = Math.min((d - SEIL) * (1 - Math.exp(-20 * dt)), (e.speed * 1.5 + 1) * dt);
-    spur.zuletzt = w.time;
-    if (zug > 0) (spur.x += (dx / d) * zug), (spur.z += (dz / d) * zug);
-    if (d > 0.3) { const um = Math.atan2(dx, dz) - spur.ry; spur.ry += clamp(Math.atan2(Math.sin(um), Math.cos(um)) * 9, -6, 6) * dt; }
-  };
-
   const ich: Schneeladung = {
     art: 'schnee', wer: HASPEL, helfer: 1, mindestens: 1,
     geht(w, i, von) {
       const q = platz(w, i)?.anlauf;
       if (!q) return false;
       // Der letzte Punkt ist das Ziel selbst: Kommt der Weg davor nicht nah heran, führt keiner hin.
-      const pts = holtAb(fuhre(w), ...von, q), [x, z] = pts.at(-2)!;
-      return Math.hypot(x - q[0], z - q[1]) < 1.4 && pts.reduce((l, p, n) => l + Math.hypot(p[0] - (pts[n - 1] ?? von)[0], p[1] - (pts[n - 1] ?? von)[1]), 0) < WEIT;
+      const pts = holtAb(PLATZ, fuhre(w), ...von, q), [x, z] = pts.at(-2)!;
+      return Math.hypot(x - q[0], z - q[1]) < 1.4 && lang(pts, von) < WEIT;
     },
     beginnt(w, { ziel }) {
-      [holz, auf, läufe, da, haspel, oben, war, haube, gelandet, geniest, frei, los, ein, fort] = [ziel, platz(w, ziel), new Map(), false, null, 0, false, Infinity, -Infinity, -Infinity, -Infinity, -Infinity, Infinity, Infinity];
+      [holz, auf, läufe, da, haspel, oben, war, haube, gelandet, geniest, frei, los, ein] = [ziel, platz(w, ziel), new Map(), false, null, 0, false, Infinity, -Infinity, -Infinity, -Infinity, -Infinity, Infinity];
       wird(w, 'holt');
     },
     bereit: () => da,
@@ -246,18 +228,14 @@ export function schneeladung(): Schneeladung {
       if (!q) return;
       if (haspel !== e) {
         haspel = e;
-        // War sie damit noch auf dem Heimweg, dreht sie einfach um.
-        spur.seil = !!spur.bei && Math.hypot(e.x - spur.x, e.z - spur.z) < 2.5;
-        spur.bei = ich;
-        if (!spur.seil) läufe.set(e, { pts: holtAb(spur, e.x, e.z, q.anlauf), i: 0 });
+        if (!übernimmt(PLATZ, spur, ich, e)) läufe.set(e, { pts: holtAb(PLATZ, spur, e.x, e.z, q.anlauf), i: 0 });
       }
       e.mood = 'froh';
       if (akt === 'holt') {
-        spur.seil ||= Math.hypot(e.x - spur.x - Math.sin(spur.ry) * SEIL, e.z - spur.z - Math.cos(spur.ry) * SEIL) < 0.35;
-        e.hold = spur.seil ? 'zugseil' : '';
+        e.hold = fasst(PLATZ, spur, e) ? 'zugseil' : '';
         e.note = spur.seil ? 'bringt eine Fuhre Schnee. Und Besteck!' : 'holt ihren Schlitten. Und Besteck!';
         const angekommen = geht(e, q.anlauf, dt, 0);
-        if (spur.seil) folgt(w, e);
+        if (spur.seil) folgt(w, PLATZ, spur, e);
         if (!angekommen) return;
         zu(e, q.mitte);
         da = true;
@@ -318,7 +296,7 @@ export function schneeladung(): Schneeladung {
       haspel.lift = 0;
       haspel.hold = 'zugseil';
     },
-    zurück: (w) => (fuhre(w).bei === ich ? HEREIN : null),
+    zurück: (w, e) => (e === haspel && fuhre(w).bei === ich ? PLATZ.herein : null),
     bild(w, b) {
       const e = haspel, t = w.time - seit, q = auf;
       if (!e || !q) return null;
@@ -329,17 +307,8 @@ export function schneeladung(): Schneeladung {
       const haubt = haube === Infinity ? 0 : smooth(0, 0.12, w.time - haube) * (l.stufe === 3 ? 1 - smooth(0, 1.5, w.time - ein) : 1 - smooth(1.2, 3.4, l.aus));
       if (!b || akt === 'holt') {
         // Auf dem Weg hin und zurück liegt alles auf dem Schlitten.
-        if (hat && ein < Infinity) {
-          if (e.visible && e.hold === 'zugseil') {
-            folgt(w, e);
-            if (Math.hypot(e.x - AM_SEIL[0], e.z - AM_SEIL[1]) < 0.3) (e.hold = ''), stelltAb(w, f);
-          } else {
-            // Ihr Tag ging anderswo weiter. Er taucht unter und steht dann wieder am Kran.
-            fort = Math.min(fort, w.time);
-            if (w.time - fort > 0.5) Object.assign(f, ABSTELLPLATZ, { da: w.time }), stelltAb(w, f);
-          }
-        }
-        const schlitten = f.bei !== ich ? null : { x: f.x, z: f.z, ry: f.ry, voll: schnee(f.leer), da: 1 - smooth(0, 0.5, w.time - fort), seil: e.hold === 'zugseil' };
+        const da = hat && ein < Infinity ? heimwärts(w, PLATZ, f, e) : 1;
+        const schlitten = f.bei !== ich ? null : { x: f.x, z: f.z, ry: f.ry, voll: schnee(f.leer), da, seil: e.hold === 'zugseil' };
         return schlitten || haubt > 0 ? { ...nichts, haube: haubt, liegt: b || ein === Infinity ? 0 : 1 - smooth(0, 0.5, w.time - ein), kipp: lerp(los > -Infinity ? OBEN : UNTEN, UNTEN, smooth(0, 0.4, w.time - ein)), schlitten } : null;
       }
       const vorn = l.stufe === 3, nach = w.time - los, liegt = akt === 'legt' ? smooth(0.1, DAUER.legt, t) : 1;

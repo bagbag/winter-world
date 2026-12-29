@@ -2,7 +2,6 @@ import type { Spot } from '../contract.ts';
 import type { XZ } from '../core/path.ts';
 import { perWorld } from '../core/per-world.ts';
 import { GLOCKE, HAKEN, NAME, glocke } from '../regions/streichholzwald/feuerwache/life.ts';
-import { GESELLE, LEHRLING } from '../regions/streichholzwald/saegewerk/fertigung.ts';
 import { floorAt } from '../world/layout.ts';
 import { hölzer } from '../world/wald.ts';
 import { gebunden } from './holztausch.ts';
@@ -10,6 +9,7 @@ import { großbrand, hand, hin, laterne, tor, vonFern, type Großbrand, type Sze
 import { eimerkette, type Eimerbild, type Eimerkette } from './loeschen/eimerkette.ts';
 import { eistee, type Eistee, type Teebild } from './loeschen/eistee.ts';
 import { abgestellt, schneeladung, type Schneebild, type Schneeladung } from './loeschen/schneeladung.ts';
+import { amPlatz, pumpe, type Pumpbild, type Pumpe } from './loeschen/pumpe.ts';
 import type { Lichterketten } from './loeschen/lichterketten.ts';
 import type { Bühne } from './loeschen/mittel.ts';
 import { schlauch, type Schlauch, type Schlauchbild } from './loeschen/schlauch.ts';
@@ -43,8 +43,8 @@ type Einsatz = Lauf & {
   /** Durch dieses Tor kommt und geht er, null: Er war schon im Wald. */ tor: XZ | null;
 };
 /** Womit gelöscht wird, reihum: Beim nächsten Feuer kommt sicher etwas anderes. */
-const MITTEL: readonly (() => Löschmittel)[] = [schlauch, eistee, schneeladung, eimerkette];
-type Löschmittel = Schlauch | Eistee | Schneeladung | Eimerkette;
+const MITTEL: readonly (() => Löschmittel)[] = [schlauch, eistee, schneeladung, eimerkette, pumpe];
+type Löschmittel = Schlauch | Eistee | Schneeladung | Eimerkette | Pumpe;
 /** `fragt`: wer noch gefragt wird, `gerufen`: seit wann das Mittel unterwegs ist, `versucht`: so viele Mittel kamen schon nicht zustande */
 type Trupp = { readonly chef: Person; leute: Person[]; fragt: Person[]; readonly mittel: Löschmittel; gerufen: number; readonly versucht: number };
 type Stand = {
@@ -122,14 +122,12 @@ function heim(w: World, e: Person, f: Einsatz, dt: number): boolean {
   return false;
 }
 
-/** Sie holen die Handpumpe aus dem Sägewerk. Den Schlauch halten andere. */
-const FÜR_DIE_PUMPE: readonly string[] = [GESELLE, LEHRLING];
 const nachts = (w: World): boolean => w.hour > 22 || w.hour < 6;
 /** Beim nächsten Feuer und nachts geht es schneller. */
 const kurz = (w: World, f: Einsatz): boolean => f.geschafft > 0 || nachts(w);
 const bühne = (w: World, f: Einsatz, q: Trupp): Bühne => ({ ziel: f.ziel, kurz: kurz(w, f), chef: q.chef, leute: q.leute });
-/** Bringt jemand ein eigenes Mittel mit, hält er keinen Schlauch. */
-const EIGENES = (): readonly string[] => [...FÜR_DIE_PUMPE, ...MITTEL.flatMap((m) => m().wer ?? [])];
+/** Wer zu einem Mittel gehört, hält bei keinem anderen den Schlauch. */
+const EIGENES = (): readonly string[] => MITTEL.flatMap((m) => { const { wer, zuerst } = m(); return [...(wer ? [wer] : []), ...(zuerst ?? [])]; });
 /** Wer drinnen am Tresen steht, kommt heraus, wenn man gerade ihn braucht. */
 const drinnen = (e: Person): boolean => !e.visible && !!e.within && !!e.home && zuFuß({ ...e, within: '', inside: true });
 /** Wer auf einem niedrigen Podest wartet, steigt herunter. Mitten in der Arbeit dort bleibt er. */
@@ -138,19 +136,21 @@ const amPodest = (e: Person): boolean => e.lift > 0 && e.lift < 0.6 && e.pose !=
 const kommt = (e: Person): boolean => zuFuß(e) || drinnen(e) || amPodest(e);
 /** Von hier läuft er los: aus dem Haus durch die Tür. */
 const tür = (e: Person): XZ => (e.inside || e.within ? e.home!.door : [e.x, e.z]);
+/** Von weiter her käme jemand zu spät: Dann ist einer durchs Tor schneller da. */
+const WALDWEG = 110;
 /** Stellt einen Trupp zusammen, mit dem Mittel, das dran ist. Ist es gerade nicht zu haben, kommt das nächste. Gefragt werden die Nächsten zuerst; wer mitfährt oder in einer Geschichte steckt, bleibt dort. */
 function ruft(w: World, e: Person, f: Einsatz, versucht = 0): Trupp {
-  const s = stand(w), eigenes = EIGENES(), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && (s.wer.get(o)?.phase ?? 'heim') === 'heim' && imWald(o) && !gebunden(w, o);
+  const s = stand(w), h = hölzer()[f.ziel]!, eigenes = EIGENES(), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && (s.wer.get(o)?.phase ?? 'heim') === 'heim' && imWald(o) && !gebunden(w, o);
   for (let n = versucht; ; n++) {
     // Der Schlauch geht überall: Er kommt, wenn alles andere nicht geht.
-    const letztes = n >= MITTEL.length - 1, mittel = letztes ? schlauch() : MITTEL[s.dran++ % MITTEL.length]!(), { wer } = mittel;
-    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && !eigenes.includes(o.name) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => weit(a) - weit(b));
+    const letztes = n >= MITTEL.length - 1, mittel = letztes ? schlauch() : MITTEL[s.dran++ % MITTEL.length]!(), { wer, zuerst = [] } = mittel, rang = (o: Person): number => (zuerst.includes(o.name) ? zuerst.indexOf(o.name) : zuerst.length);
+    const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && (zuerst.includes(o.name) || !eigenes.includes(o.name)) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => rang(a) - rang(b) || weit(a) - weit(b));
     // So viele holt er nachts nicht aus dem Bett.
     if (!letztes && mittel.weit && nachts(w)) continue;
     if (mittel.weit) {
-      // Erst wer schon im Wald ist, dann so viele von draußen, dass auch noch jemand ausfallen darf.
-      const groß = fragt.filter((o) => o.kind === 'mensch' && !o.pet && !o.carry);
-      fragt.splice(0, Infinity, ...groß, ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim').slice(0, 14));
+      // Erst wer in der Nähe ist, dann so viele von draußen, dass auch noch jemand ausfallen darf, zuletzt wer am anderen Ende des Waldes ist.
+      const groß = fragt.filter((o) => o.kind === 'mensch' && !o.pet && !o.carry), nah = (o: Person): boolean => Math.hypot(o.x - h.x, o.z - h.z) < WALDWEG;
+      fragt.splice(0, Infinity, ...groß.filter(nah), ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim').slice(0, 14), ...groß.filter((o) => !nah(o)));
     }
     if (!letztes && (!fragt.length || mittel.geht?.(w, f.ziel, tür(fragt[0]!)) === false)) continue;
     const q: Trupp = { chef: e, leute: [], fragt, mittel, gerufen: w.time, versucht: n };
@@ -164,7 +164,7 @@ function löstAuf(w: World, q: Trupp): void {
   const s = stand(w);
   q.mittel.packtEin(w, q.leute);
   s.packt.push(q.mittel);
-  for (const e of q.leute) { const f = s.wer.get(e); if (f && e.name === q.mittel.wer) f.über = q.mittel.zurück?.(w) ?? null; }
+  for (const e of q.leute) { const f = s.wer.get(e); if (f) f.über = q.mittel.zurück?.(w, e) ?? null; }
   s.trupps = s.trupps.filter((o) => o !== q);
   for (const f of s.wer.values()) if (f.trupp === q) f.trupp = null;
 }
@@ -360,7 +360,7 @@ function* draußen<A extends Löschmittel['art']>(w: World, art: A): Generator<r
   for (const m of packt) if (ist(m)) yield [m, null];
 }
 /** Was von allen Schläuchen zu sehen ist */
-export const schläuche = (w: World): Schlauchbild[] => [...[...draußen(w, 'schlauch')].map(([m, b]) => m.bild(w, b)), ...stand(w).groß.bilder(w)].filter((b) => b !== null);
+export const schläuche = (w: World): Schlauchbild[] => [...[...draußen(w, 'schlauch')].map(([m, b]) => m.bild(w, b)), ...[...draußen(w, 'pumpe')].map(([m, b]) => m.rohr(w, b)), ...stand(w).groß.bilder(w)].filter((b) => b !== null);
 /** Was von Kühls Eistee zu sehen ist */
 export const eistees = (w: World): Teebild[] => [...draußen(w, 'eistee')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
 /** Was von Haspels Schneeladung zu sehen ist. */
@@ -369,13 +369,17 @@ export const schneeladungen = (w: World): Schneebild[] => [...draußen(w, 'schne
 export const schlittenAmKran = (w: World): Schneebild | null => abgestellt(w);
 /** Was von den Eimerketten zu sehen ist */
 export const eimerketten = (w: World): Eimerbild[] => [...draußen(w, 'eimer')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
+/** Was von Spritzenwagen im Einsatz zu sehen ist */
+export const pumpen = (w: World): Pumpbild[] => [...draußen(w, 'pumpe')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
+/** Der Spritzenwagen, solange er an der Wache steht. null: Er ist unterwegs. */
+export const wagenAnDerWache = (w: World): Pumpbild | null => amPlatz(w);
 /** Einmal je Schritt: was fliegt, was von selbst geschieht, und welcher Trupp fertig ist oder seinen Chef verloren hat */
 function läuft(w: World, dt: number): void {
   const s = stand(w);
   meldet(w, dt);
   s.groß.schritt(w, {
     chefKommt: [...s.wer].some(([o, f]) => o.name === NAME && (f.phase === 'erschrickt' || f.phase === 'eilt' || f.phase === 'läutet')),
-    frei: (o) => !FÜR_DIE_PUMPE.includes(o.name) && !s.wer.get(o)?.über && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim',
+    frei: (o) => !s.wer.get(o)?.über && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim',
     ruft(o, tor) {
       const f = s.wer.get(o) ?? beginnt(w, o, 'kommt');
       wechselt(w, f, tor ? 'kommt' : 'kolonne');
@@ -390,6 +394,7 @@ function läuft(w: World, dt: number): void {
   if (s.bälle.length) s.bälle = s.bälle.filter((b) => w.time < b.um || (trifft(w, b.ziel, 'leute', 0.34), false));
   if (s.packt.length) s.packt = s.packt.filter((m) => m.bild(w, null));
   abgestellt(w);
+  amPlatz(w);
   for (const q of s.trupps) { const c = s.wer.get(q.chef); if (!c || c.phase === 'heim' || s.groß.läuft()) löstAuf(w, q); }
 }
 

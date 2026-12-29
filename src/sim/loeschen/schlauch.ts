@@ -38,6 +38,7 @@ export type Schlauchbild = {
   /** Auf den Kopf dieses Holzes zielt er, und so weit daneben geht es gerade; `gezielt`: Jemand hält die Spritze schon darauf. */ readonly holz: number; readonly neben: Spot; readonly gezielt: boolean;
   /** Was herauskommt, und ob es die Flamme trifft */ readonly strahlt: boolean; readonly trifft: boolean; readonly tropft: boolean;
   /** Sind sie nur zu zweit, haben beide die Hände voll: Dann steht ihre Laterne hier auf dem Boden. */ readonly leuchte: XZ | null;
+  /** Er kommt in Stößen, und das ist der wievielte; ohne Zahl fließt er. */ readonly stoß?: number;
 };
 export type Schlauch = Mittel & {
   readonly art: 'schlauch';

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { network } from '../src/regions/network.ts';
-import { alsNächstes, einsatz, eistees, schläuche, schlittenAmKran, schneeladungen } from '../src/sim/loeschke.ts';
+import { alsNächstes, eimerketten, einsatz, eistees, pumpen, schläuche, schlittenAmKran, schneeladungen } from '../src/sim/loeschke.ts';
 import { HASPEL } from '../src/sim/loeschen/schneeladung.ts';
 import { alle, lage, zündeAlle } from '../src/sim/streichholz.ts';
 import { Shown } from '../src/shown.ts';
@@ -101,16 +101,16 @@ test('Ein Tipp auf Haspel bringt den Nachschlag sofort, und steckt sie im Schnee
   assert.ok(dauer[1]! < dauer[0]! - 8 && dauer[2]! < dauer[0]! - 2, dauer.join(' '));
 });
 
-test('Drei Feuer nacheinander: Jedes Mal kommt ein anderes Mittel', () => {
+test('Fünf Feuer nacheinander: Jedes Mal kommt ein anderes Mittel', () => {
   const { w, run, nah, zünde } = spiel(11), sah: string[] = [];
-  for (const i of [nah[0]!, nah[1]!, nah[12]!]) {
+  for (const i of [nah[0]!, nah[1]!, nah[12]!, nah[6]!, nah[4]!]) {
     const da = new Set<string>();
     zünde(i);
-    run(120, () => { if (schläuche(w).length) da.add('schlauch'); if (eistees(w).length) da.add('eistee'); if (schneeladungen(w).length) da.add('schnee'); return fertig(w, i); });
+    run(120, () => { if (schläuche(w).length) da.add('schlauch'); if (eistees(w).length) da.add('eistee'); if (schneeladungen(w).length) da.add('schnee'); if (eimerketten(w).length) da.add('eimer'); if (pumpen(w).length) da.add('pumpe'), da.delete('schlauch'); return fertig(w, i); });
     run(90, () => !einsatz(w).size);
     sah.push([...da].join('+'));
   }
-  assert.deepEqual(sah.sort(), ['eistee', 'schlauch', 'schnee']);
+  assert.deepEqual(sah.sort(), ['eimer', 'eistee', 'pumpe', 'schlauch', 'schnee']);
 });
 
 test('Kurbelt Haspel gerade oder schläft sie, kommt etwas anderes', () => {

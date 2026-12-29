@@ -24,6 +24,8 @@ export class Schläuche {
   private readonly m = new THREE.Matrix4();
   private readonly o = new THREE.Object3D();
   private readonly tropfen: THREE.InstancedMesh;
+  /** Jeder zweite Stoß ist ein eigener Schwall: So reißt der eine ab, bevor der nächste kommt. */
+  private readonly stöße = new WeakMap<Person, readonly [object, object]>();
 
   constructor() {
     const mat = paint(), netz = (n: number, form: (g: Geo) => void): THREE.InstancedMesh => {
@@ -83,7 +85,12 @@ export class Schläuche {
       // Aufs Holz gezielt wird dorthin, wo sein Kopf im Wind gerade steht, an den Rand der Glut.
       if (q.gezielt) a.copy(wo(q.holz)).add(b.set(q.neben.x, q.neben.y, q.neben.z)), wurf(hand, a, richtung), richtung.normalize();
       vorn = hand.clone().addScaledVector(richtung, SPITZE - 0.04);
-      if (q.strahlt) wasser.strahl(letzter, t, vorn, a, q.trifft ? q.holz : -1, richtung);
+      if (q.strahlt && q.stoß === undefined) wasser.strahl(letzter, t, vorn, a, q.trifft ? q.holz : -1, richtung);
+      else if (q.strahlt) {
+        let zwei = this.stöße.get(letzter);
+        if (!zwei) this.stöße.set(letzter, (zwei = [{}, {}]));
+        wasser.strahl(zwei[q.stoß! % 2]!, t, vorn, a, q.trifft ? q.holz : -1, richtung, true, -q.neben.y);
+      }
       this.leg(this.spritze, hx, hy, hz, b.set(hx, hy, hz).addScaledVector(richtung, 3), 1, 1, 1);
     }
     const weit = q.beule === null ? -9 : q.beule * am, stau = q.staut;
