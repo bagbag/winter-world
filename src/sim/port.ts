@@ -458,8 +458,20 @@ export class SimPort implements WorldPort {
     const r = Math.max(7, p.framing.height * 0.35);
     const here = (id === 'ort:werkstatt' ? this.w.workshop.elves.filter((e) => e.visible) : l.filter((q) => (this.behind(q) === id || (q.visible && Math.hypot(q.x - p.at.x, q.z - p.at.z) < r)))).slice(0, 12).map((q) => this.idOf(q));
     const { snowman, hat } = this.w.people, tall = (1 + snowman * 5.2).toFixed(1).replace('.', ',');
-    const now = id === 'ort:schneemann' ? (hat ? `Zurzeit ${tall} Einheiten hoch. Der obere Hut ist geliehen und gehört ${hat.p.name}.` : `Zurzeit ${tall} Einheiten hoch.`) : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : 'Gerade niemand da.';
+    const now = id === 'ort:schneemann' ? (hat ? `Zurzeit ${tall} Einheiten hoch. Der obere Hut ist geliehen und gehört ${hat.p.name}.` : `Zurzeit ${tall} Einheiten hoch.`) : here.length > 1 ? 'Hier ist gerade etwas los.' : here.length ? 'Hier ist gerade jemand.' : (this.tiere(id) ?? 'Gerade niemand da.');
     return { id, now, here };
+  }
+  /** Wer hier lebt und kein Mensch ist */
+  private tiere(id: PlaceId): string | null {
+    for (const t of this.atlas.things) {
+      const da = t.place === id ? griffe.get(t.id)?.da?.(this.w) : null;
+      if (da) return da;
+    }
+    return null;
+  }
+  /** Lebt dieses Ding und ist gerade unterwegs? */
+  fort(id: ThingId): boolean {
+    return griffe.get(id)?.da?.(this.w) === null;
   }
   private house(h: House): string {
     const w = this.w;

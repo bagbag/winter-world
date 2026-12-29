@@ -6,6 +6,7 @@ export const griffe: Griffe = {
     // Bis der Letzte einer Reihe wieder auf dem Eis steht
     sekunden: SPRUNG + 2, weit: 20,
     stets: anstoßen,
+    da: (w) => (schläft(w) ? 'Die Pinguine schlafen im Stehen.' : 'Die Pinguine stehen am Sprungbrett an.'),
     sagt: (w, { mal }) =>
       schläft(w) ? (mal > 2 ? 'Jetzt lehnen alle. Gute Nacht, kleine Knöpfe.' : mal > 1 ? 'Einer lehnt sich an, dann lehnen sich alle an.' : 'Pst! Sie schlafen im Stehen. Sonst ist der Platz in der Schlange weg.')
       : losgesprungen(w) > 1 ? 'Alle auf einmal! Nur der mit dem Schwimmring passt lieber auf das Eis auf.'

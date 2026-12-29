@@ -26,6 +26,8 @@ export const plan: Content = {
   },
   things: BILDER.map(({ u }, i) => ({
     kind: 'griff', id: BILD_DING[i]!, place: 'ort:aufklappbuch', name: DINGE[i]![0], verb: DINGE[i]![1], sign: 'buch', at: vorn(u, 2.4, -2.9), also: [vorn(u, 5.8, -4), vorn(u, 0.5, -6), vorn(u, 0.5, -9)], reach: 3.6, brass: false,
+    // Kopf, Flügel und die Wolken, die er niest. Die Mitte liegt vor dem Klotz, sonst wiche die Kamera nach oben aus.
+    ...(BILD_DING[i] === 'ding:papierdrache' && { blick: { at: vorn(u - 0.5, 5.2, -2), height: 14, width: 13 } }),
   })),
   places: [place('aufklappbuch', 'Aufgeschlagenes Buch', 'Wer eine Zeile schafft, dem springt das Bild entgegen. Bitte Füße abtreten, aber nicht an den Seiten.', 'buch', BUCH, 4, 1, 40)],
 };

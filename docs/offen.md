@@ -47,8 +47,9 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Endprüfung der Welt (29.12.), behoben bis auf:
   1. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
   2. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
-  3. Kleine Reste der zweiten Prüfung: Von steil oben verdeckt das Vordach die Marktverkäufer, die Hutkrempe von Kerzen-Jörg einen Teil seines Gesichts. Zwischen den Lampen am Umspannwerk ist es nachts nah recht dunkel. Zu prüfen: Steht in „Kufen & Kakao“ am See jemand hinter der Theke?
+  3. Kleine Reste der zweiten Prüfung: Von steil oben verdeckt das Vordach die Marktverkäufer, die Hutkrempe von Kerzen-Jörg einen Teil seines Gesichts. Zwischen den Lampen am Umspannwerk ist es nachts nah recht dunkel.
   4. Klebebandrad: Bei der Ankunft steht es frei, ist aber eher klein und weit oben, weil die Kamera bei Orten immer auf den Boden zielt. Größer ginge es mit einer Zielhöhe je Ort (`src/session.ts`).
+  5. Antippen: Der Fahrkartenschalter ist schräg von oben zu sehen, aber nicht zu treffen (grober Klotz des Bahnsteigdachs, `view/camera/solids.ts`). Beim gelben Kronkorken trifft eine von mehreren Stellen nicht.
 - Gartenzwerge, Elefant im Eis, Gartenbahn, Schneefiguren, Pinguine auf dem Eis am Stiel und Leuchtturm: die Klänge einmal anhören und alle am echten Handy antippen.
 
 **Welt**

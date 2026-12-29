@@ -9,7 +9,7 @@ import { before, place } from '../../place.ts';
 import { WARM } from '../kit.ts';
 import { feldhaus, kapsel } from './haeuser.ts';
 import { BRETTER, CASE, FACE, FLOOR, HOUSE, LAGER, LAGERTÜR, LOCH, NEST, SCHILD, SHELL, STECKER, TAPE, WHEEL } from './masse.ts';
-import { HALT, mausImFilm } from './mausfilm.ts';
+import { HALT, gekitzelt, mausImFilm, zwischen, type Maushaltung } from './mausfilm.ts';
 import { MUND, arme, augenFest, augenOffen, augenZu, ausgebreitet, decke, höhle, hügel, kopf, käse, laterne, leib, mund, ohr, pfoten, polster, raum, schwanz, socke, sockeGanz } from './nest.ts';
 import { GUSS, KREUZ, amStrahl, guss, hahn, kammer, kammerPlan, kreuz, rad, strahl, tropfen } from './rad.ts';
 import { steg, wandkette } from './steg.ts';
@@ -79,7 +79,7 @@ export const scene: Scene = {
     zettel('Ab hier hatte er\nkeinen Leim mehr', 121.5, -3.1, FACE + 0.12, 2, 0.9, '#f3d94e', '#3a3222');
 
     const ab = new Vector3();
-    let wachheit = 0, zuletzt = -Infinity, winkel = 0;
+    let haltung: Maushaltung | null = null, wachheit = 0, zuletzt = -Infinity, winkel = 0;
     return {
       update: (world, dt, eye) => {
         const t = world.time;
@@ -91,13 +91,14 @@ export const scene: Scene = {
         perlen.forEach((o, i) => o.position.set(...amStrahl((t / 0.9 + i / TROPFEN) % 1, ((i % 3) - 1) * 0.08)));
         // Ein Atemzug in fünf Sekunden; im Schlaf zuckt ab und zu ein Ohr.
         // Nach einem Sprung der Uhr oder einem Schnitt im Film stimmt sie sofort.
-        if (Math.abs(t - zuletzt) > 1.5) wachheit = munter(world.hour) ? 1 : 0;
+        const sprung = Math.abs(t - zuletzt) > 1.5;
+        if (sprung) wachheit = munter(world.hour) ? 1 : 0;
         zuletzt = t;
         wachheit = damp(wachheit, munter(world.hour) ? 1 : 0, 0.8, dt);
-        const atem = Math.sin((t * TAU) / 5), zuck = (Math.max(0, Math.sin(t * 0.37) - 0.985) * 60 + kitzel.schwung * 1.1 * ruhig) * Math.sin(t * 26);
-        // Beim Kitzeln hebt sie kurz den Kopf. Ein Auge geht erst auf, wenn man nicht aufhört.
-        const hoch = Math.max(wachheit, kitzel.schwung * 0.45) * 0.42, blinzelt = kitzel.mal > 2 && kitzel.schwung > 0.5;
-        const film = mausImFilm(world, eye.calm), h = film ?? { hoch, vor: 0, nick: -0.12 * wachheit, gier: 0, ohr: [-0.25, 0.32] as const, auge: wachheit < 0.5 && !blinzelt ? 'zu' as const : 'offen' as const, maul: 0, zittert: 0, wind: 0 };
+        const atem = Math.sin((t * TAU) / 5), zuck = Math.max(0, Math.sin(t * 0.37) - 0.985) * 60 * Math.sin(t * 26);
+        const film = mausImFilm(world, eye.calm), ziel = film ?? gekitzelt(kitzel.mal, t - (kitzel.tipps.at(-1)?.zeit ?? -Infinity), eye.calm) ?? { hoch: 0.42 * wachheit, vor: 0, nick: -0.12 * wachheit, gier: 0, ohr: [-0.25, 0.32] as const, auge: wachheit < 0.5 ? 'zu' as const : 'offen' as const, maul: 0, zittert: 0, wind: 0 };
+        // Der Film schneidet, sonst geht jede Haltung weich in die nächste über.
+        const h = haltung = film || !haltung || sprung ? ziel : zwischen(haltung, ziel, 1 - Math.exp(-dt * 12));
         // Ist sie unterwegs, bleibt nur die Kuhle. Sie schlüpft nach hinten hinaus.
         const daheim = film ? 1 : mausImNest(world), hier = daheim > 0.02, tief = (1 - daheim) * 3.6;
         const tuch = world.regie.lage('tuch'), wolle = world.regie.lage('socke'), hält = !!tuch?.da && tuch.haltung === 'in den Pfoten';

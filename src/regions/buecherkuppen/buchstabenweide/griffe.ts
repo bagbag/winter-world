@@ -13,6 +13,7 @@ export const griffe: Griffe = {
   // Länger als das Wort dauert, sonst risse die Ruhe es mitten im Auftritt ab.
   [BUCHSTABEN]: {
     sekunden: WORT_DAUER + 1, weit: 18,
+    da: (w) => (drinnen(w) ? 'Die Buchstaben schlafen im Stall.' : 'Die Buchstaben grasen.'),
     sagt: (w, { mal }) => {
       const { tipps } = griff(w, BUCHSTABEN), tier = gemeint(tipps.at(-1)!.wo);
       if (drinnen(w)) return mal % 3 === 0 ? 'Da hüpft der ganze Stall im Schlaf, von A bis Z.' : IM_SCHLAF[tier] ?? 'Ein verschlafener Hüpfer. Gute Nacht, Buchstabe!';

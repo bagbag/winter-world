@@ -26,6 +26,8 @@ const steht = (s: number, v: number): V3 => auf(s, v, mulde(s));
 const REIHE = -0.6, PLÄTZE = [4.3, 6, 7.7, 9.4] as const, SPITZE = 18.45, BRETT = steht(12, 0)[0], EINSTIEG = 1.9;
 /** Rückweg des Mutlosen, an der Schlange vorbei */
 const RÜCKWEG = [10.8, 1.95] as const;
+/** Bauchhöhe über dem Boden überall, wo einer stehen oder watscheln kann: Hier tippt man sie an. */
+export const BÄUCHE: readonly V3[] = ([...[...PLÄTZE, EINSTIEG].map((s) => [s, REIHE]), [12.7, 0], [15.5, 0], [SPITZE, 0], [3, 1.95], [6.5, 1.95], RÜCKWEG] as readonly (readonly [number, number])[]).map(([s, v]) => auf(s, v, mulde(s, v) + 0.7));
 
 export type Lage = {
   readonly at: V3; /** Blick, 0 nach +z, am Eisberg gemessen */ readonly ry: number;

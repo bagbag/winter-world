@@ -126,6 +126,8 @@ export type Griff = {
   readonly tut?: (w: World) => void;
   /** Wirkt bei jedem Tipp, auch mitten im Ausschlag */
   readonly stets?: (w: World, mal: number) => void;
+  /** Ist es lebendig: der Satz dazu auf der Karte seines Ortes, wenn sonst niemand dort ist. null: gerade unterwegs */
+  readonly da?: (w: World) => string | null;
   /** `mal`: Tipps seit der Ruhe; `wer`: wer sich umdreht, die Nächsten zuerst */
   readonly sagt: (w: World, tipp: { readonly mal: number; readonly wer: readonly Person[] }) => string;
 };

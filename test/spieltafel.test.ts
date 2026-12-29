@@ -192,6 +192,32 @@ test('Besuche: Der Finger zeigt auf die Sache, ein Tipp genau dorthin lässt sie
   view.resize();
 });
 
+test('Beim Besuch zeigt der Finger nur, was ein Tipp dort trifft, und der Knopf führt von überall zur Sache zurück', () => {
+  w.events.t.katze = -1;
+  uhr(12);
+  // Den Drachen sieht man auch von hinten.
+  for (const [p, weg] of [['maus', 'gedreht'], ['maus', 'weit weg'], ['maus', 'daneben'], ['papierdrache', 'weit weg'], ['papierdrache', 'daneben']] as const) {
+    const wo = `${p} ${weg}`;
+    takeSeat(port, view, eintrag(p));
+    for (let i = 0; i < 80 && !view.hint(); i++) run(0.2);
+    const da = { ...rig.shown };
+    if (weg === 'gedreht') rig.turn(Math.PI, 0);
+    else if (weg === 'weit weg') rig.jump({ dist: rig.distFor(200) }, true);
+    else rig.jump({ x: da.x - 60 }, true);
+    run(1.5);
+    const rat = view.hint();
+    assert.ok(rat?.text, `${wo}: der Knopf bleibt`);
+    assert.equal(rat.at, null, wo);
+    const antworten: number[] = [], ab = view.on((e) => void (e.kind === 'antwort' && e.thing && antworten.push(Math.hypot(rig.shown.x - da.x, rig.shown.z - da.z))));
+    view.touch();
+    run(5);
+    ab();
+    assert.equal(antworten.length, 1, wo);
+    assert.ok(antworten[0]! < 1.5 && Math.abs(rig.shown.dist / da.dist - 1) < 0.1, `${wo}: ${antworten[0]}`);
+    assert.equal(view.hint(), null, wo);
+  }
+});
+
 test('Ein kurzes, verwackeltes Tippen gilt, langes Ziehen dreht den Kopf', () => {
   uhr(12);
   hin('baum');

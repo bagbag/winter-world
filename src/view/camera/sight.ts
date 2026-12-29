@@ -147,14 +147,14 @@ export class Sight {
     return Math.abs(x) <= hx && Math.abs(z) <= hz && y < this.terrain.height(x, z) - 0.02 && !this.inHollow(x, y, z);
   }
 
-  /** Anteil des Wegs von a nach b bis zum ersten Hindernis; Infinity, wenn der Blick frei ist. `upto` prüft nur den Anfang. */
-  first(ax: number, ay: number, az: number, bx: number, by: number, bz: number, not?: string, upto = 1): number {
+  /** Anteil des Wegs von a nach b bis zum ersten Hindernis; Infinity, wenn der Blick frei ist. `upto` prüft nur den Anfang. `drin`: Körper, in denen b selbst liegt, zählen nicht. */
+  first(ax: number, ay: number, az: number, bx: number, by: number, bz: number, not?: string, upto = 1, drin = false): number {
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     let best = FREE;
     for (const m of this.moving) {
       if (m.s.of !== undefined && m.s.of === not) continue;
       const t = m.hit(ax, ay, az, dx, dy, dz, 0, upto);
-      if (t < best) best = t;
+      if (t < best && !(drin && m.near(bx, by, bz, 0))) best = t;
     }
     // Auf das Raster zuschneiden
     let t0 = 0, t1 = upto;
@@ -183,7 +183,7 @@ export class Sight {
           b.mark = stamp;
           if (b.s.of !== undefined && b.s.of === not) continue;
           const h = b.hit(ax, ay, az, dx, dy, dz, 0, upto);
-          if (h < best) best = h;
+          if (h < best && !(drin && b.near(bx, by, bz, 0))) best = h;
         }
       if (low < this.ground[k]! && best > t) {
         const n = Math.max(1, Math.ceil(((e - t) * flat) / 0.8));
@@ -208,8 +208,8 @@ export class Sight {
       if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return best;
     }
   }
-  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, not?: string, upto = 1): boolean {
-    return this.first(ax, ay, az, bx, by, bz, not, upto) === FREE;
+  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, not?: string, upto = 1, drin = false): boolean {
+    return this.first(ax, ay, az, bx, by, bz, not, upto, drin) === FREE;
   }
 
   /** Steckt ein Punkt in etwas, klebt er näher als r daran oder tiefer als `above` über dem Boden? */

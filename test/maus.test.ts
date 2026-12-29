@@ -7,6 +7,7 @@ import { AUFTRITTE, BLINZELT } from '../src/regions/klemmenau/katzenwarte/auftri
 import { BESUCH } from '../src/regions/klemmenau/katzenwarte/haltungen.ts';
 import { mausAmKeks, mausAmPult, mausImNest } from '../src/sim/maus.ts';
 import { katzen } from '../src/sim/stories/katze.ts';
+import { ANTWORT, gekitzelt } from '../src/regions/harzmeer/kante/mausfilm.ts';
 import { World } from '../src/sim/world.ts';
 import { mit } from './stories-welt.ts';
 
@@ -90,4 +91,17 @@ test('Kommt die Katze, lässt sich vom Keks nichts abbrechen', () => {
   abends.hour = 18;
   assert.ok(abends.events.trigger('katze'));
   assert.equal(typeof g.nein!(abends), 'string');
+});
+
+test('Wer die Maus kitzelt, sieht es: Sie hebt den Kopf, kichert, niest oder versteckt sich, und danach schläft sie weiter', () => {
+  const bei = (mal: number, ruhig = false) => Array.from({ length: 60 }, (_, i) => gekitzelt(mal, i / 10, ruhig)!);
+  for (const mal of [1, 2, 3, 4]) {
+    assert.ok(bei(mal).some((h) => h.hoch > 0.3 && h.vor > 0.3 && h.auge === 'offen'), `Tipp ${mal}: sie schaut einen an`);
+    assert.ok(bei(mal).some((h) => h.maul > 0.4), `Tipp ${mal}: der Mund geht auf`);
+    assert.equal(gekitzelt(mal, ANTWORT + 0.1), null);
+  }
+  assert.ok(bei(3).some((h) => h.versteckt));
+  const zittern = (ruhig: boolean) => Math.max(...bei(1, ruhig).map((h) => Math.abs(h.zittert)));
+  assert.ok(zittern(true) < zittern(false) * 0.5, 'in ruhiger Darstellung wackelt weniger');
+  assert.equal(gekitzelt(0, Infinity), null);
 });

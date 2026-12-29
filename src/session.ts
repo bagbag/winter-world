@@ -38,8 +38,10 @@ const IDLE = 75;
 const HEAD = 8;
 /** So viele Sekunden ohne Tipp, dann steht wieder da, was man hier tun kann. */
 const WIEDER = 25;
-/** So hoch ist der Ausschnitt höchstens, wenn man ein Ding besucht. */
+/** So hoch ist der Ausschnitt höchstens, wenn man ein Ding ohne eigenen `blick` besucht. */
 const NAH = 13;
+/** So oft wird nachgesehen, ob der Finger noch etwas trifft, in Sekunden. */
+const ZIELT = 0.3;
 /** Bildwinkel: Führerstand, Fensterplatz quer und hochkant */
 const RIDE = 62, SEATED = { wide: 60, tall: 80 } as const;
 
@@ -267,6 +269,10 @@ export class Session implements ViewPort {
   }
   /** Das Ding, zu dem jemand von der Tafel kam und auf das der Rat zeigt, bis es geantwortet hat */
   private besuch: ThingId | null = null;
+  /** Die Stelle, auf die der Finger dabei zeigt, wie lange sie noch gilt, und ob das Ding nach der Landung von selbst antwortet */
+  private finger: Spot | null = null;
+  private gilt = 0;
+  private gleich = false;
   /** Zuletzt befolgter Rat dieses Platzes, und wie lange das her ist */
   private getan: string | null = null;
   private pause = 0;
@@ -276,10 +282,19 @@ export class Session implements ViewPort {
     const v = new THREE.Vector3(ziel.x, ziel.y, ziel.z).project(this.rig.cam);
     return v.z < 1 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.96 ? { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight } : null;
   }
+  /** Bildpunkt, an dem ein Tipp das besuchte Ding trifft. Unter Leisten und Karten zeigt der Finger auf nichts. */
+  private zielt(): { x: number; y: number } | null {
+    if (this.gilt <= 0 && this.besuch) {
+      this.gilt = ZIELT;
+      this.finger = this.picker.treffer(this.besuch, matchMedia('(pointer: coarse)').matches);
+    }
+    const p = this.finger && this.picker.punkt(this.finger), { top, right, bottom, left } = this.rand;
+    return p && !p.edge && p.x > left && p.x < innerWidth - right && p.y > top && p.y < innerHeight - bottom ? { x: p.x, y: p.y } : null;
+  }
   hint(): ReturnType<ViewPort['hint']> {
     if (this.besuch) {
-      const was = this.port.atlas.things.find((q) => q.id === this.besuch), at = this.m.kind === 'frei' && !this.rig.flying ? this.picker.onScreen(this.besuch) : null;
-      return was && at && !at.edge ? { text: was.verb, due: true, at } : null;
+      const was = this.port.atlas.things.find((q) => q.id === this.besuch);
+      return was && this.m.kind === 'frei' && !this.rig.flying && !this.gleich && !this.port.fort(was.id) ? { text: was.verb, due: true, at: this.zielt() } : null;
     }
     const { tipp, rat } = this.cab;
     if (this.m.kind !== 'mitfahren' || !tipp || !rat || this.tunnel > 0.4) return null;
@@ -287,7 +302,13 @@ export class Session implements ViewPort {
     return { text: rat, due: this.getan !== rat || this.pause > WIEDER, at: this.zeigt() };
   }
   touch(): void {
-    if (this.besuch && this.m.kind === 'frei') return this.activate(this.besuch);
+    if (this.besuch && this.m.kind === 'frei') {
+      const was = this.besuch, da = this.blick(was), { x, z, dist } = this.rig.shown;
+      if (!da || (this.zielt() && dist < da.dist * 1.5 && Math.hypot(x - da.x, z - da.z) < this.rig.height / 3)) return this.activate(was);
+      this.besuche(was);
+      this.gleich = true;
+      return;
+    }
     if (this.m.kind !== 'mitfahren') return;
     if (this.cab.taste) return this.emit({ kind: 'antwort', thing: null, answer: this.cab.taste() });
     // Wer den Kopf dreht, meint die Mitte seines Blicks.
@@ -302,6 +323,7 @@ export class Session implements ViewPort {
   }
   private touched(): void {
     this.schau = null;
+    this.gleich = false;
     this.idle = 0;
     if (this.m.kind === 'film') this.free();
   }
@@ -351,7 +373,7 @@ export class Session implements ViewPort {
       else this.emit({ kind: 'antwort', thing: null, answer: this.port.ask(t === 'baum' ? { kind: 'baum', at } : { kind: 'werfen', at, on: this.port.target(at) }) });
     } else if (t.startsWith('ding:')) {
       const answer = this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) });
-      if (answer.ok && t === this.besuch) this.besuch = null;
+      if (answer.ok && t === this.besuch) this.besuche(null);
       this.emit({ kind: 'antwort', thing: t, answer });
     }
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
@@ -408,7 +430,7 @@ export class Session implements ViewPort {
     if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
     const schaute = this.schau;
     this.schau = null;
-    this.besuch = null;
+    this.besuche(null);
     // Im Film gilt sonst nichts: Erst geht es zurück in die eigene Welt.
     if (this.erzähler.läuft) return;
     switch (o.kind) {
@@ -488,7 +510,7 @@ export class Session implements ViewPort {
     const saß = this.cabin(), { rig } = this, ort = o.on.startsWith('ort:');
     if (ort ? !places[o.on as PlaceId] : !this.port.vehicle(o.on as VehicleId)?.rideable) return;
     this.adopt();
-    this.besuch = null;
+    this.besuche(null);
     this.leere();
     delete this.cab.after;
     this.source = null;
@@ -548,6 +570,7 @@ export class Session implements ViewPort {
     return this.stage() === 'tisch' || this.film.has(regionAt(this.rig.shown.x, this.rig.shown.z));
   }
   private roll(to: Parameters<Director['cut']>[1] = {}): void {
+    this.besuche(null);
     this.film.cut(this.w, to);
     this.told = '';
     this.set({ kind: 'film' });
@@ -617,12 +640,23 @@ export class Session implements ViewPort {
     this.set({ kind: 'frei' });
     if (to !== 'tisch' && !to.startsWith('region:')) this.select(to);
   }
-  /** Der Blick kommt von dem Ort, zu dem das Ding gehört. Ausgewählt wird nichts: Eine Fahrkarte läge vor dem, worauf der Rat zeigt. */
-  private besuche(was: ThingId): void {
-    const { rig } = this, { places, things } = this.port.atlas, ding = things.find((q) => q.id === was), at = this.port.spot(was), f = places.find((p) => p.id === ding?.place)?.framing;
-    if (!ding || !at || !f) return;
+  /** Der Blick auf ein Ding kommt von dem Ort, zu dem es gehört. Hochkant aus so viel Abstand, dass seine ganze Breite hineinpasst. */
+  private blick(was: ThingId) {
+    const { places, things } = this.port.atlas, ding = things.find((q) => q.id === was), f = places.find((p) => p.id === ding?.place)?.framing;
+    if (!ding || !f) return null;
+    const { at, height, width, pitch } = { width: 0, pitch: f.pitch, at: ding.at, height: Math.min(f.height, NAH), ...ding.blick };
+    return { ...at, yaw: f.yaw, pitch, dist: this.rig.distFor(Math.max(height, width / this.rig.cam.aspect)) };
+  }
+  /** Ausgewählt wird nichts: Eine Fahrkarte läge vor dem, worauf der Rat zeigt. null: Der Besuch ist vorbei. */
+  private besuche(was: ThingId | null): void {
+    this.besuch = this.finger = null;
+    this.gilt = 0;
+    this.gleich = false;
+    const to = was && this.blick(was);
+    if (!to) return;
     this.adopt();
-    rig.travel({ ...at, yaw: f.yaw, pitch: f.pitch, dist: rig.distFor(Math.min(f.height, NAH)) }, this.name(was), this.calm);
+    // Ein eigener Blick meint auch seine Höhe, sonst läge die Bildmitte am Boden.
+    this.rig.travel(to, this.name(was), this.calm, this.port.atlas.things.some((q) => q.id === was && q.blick));
     this.set({ kind: 'frei' });
     this.select(null);
     this.besuch = was;
@@ -899,6 +933,8 @@ export class Session implements ViewPort {
       }
       this.still += dt;
       this.pause += dt;
+      this.gilt -= dt;
+      if (this.gleich && this.besuch && !rig.flying) this.activate(this.besuch);
       if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
       if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll(this.nearby());
     }

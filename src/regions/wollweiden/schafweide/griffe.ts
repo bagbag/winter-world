@@ -6,6 +6,7 @@ import { nachts } from './masse.ts';
 export const griffe: Griffe = {
   'ding:schafherde': {
     sekunden: 6, weit: 16,
+    da: (w) => (nachts(w.hour) > 0.5 ? 'Die Schafe schlafen.' : 'Die Schafe grasen.'),
     sagt: (w, { mal }) =>
       nachts(w.hour) > 0.5 ? (mal > 2 ? 'Mäh. Die ganze Weide hüpft und schläft dabei weiter.' : 'Mäh? Ein kleiner Hüpfer im Halbschlaf.')
       : mal > 6 ? 'Zwirn fängt noch einmal von vorn an zu zählen.' : mal > 2 ? 'Mäh! Wenn einer hüpft, hüpfen alle.' : mal > 1 ? 'Mäh! Und jetzt mit Drehung.' : 'Mäh! Einmal hoch und wieder herunter.',

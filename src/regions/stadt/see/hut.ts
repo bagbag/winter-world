@@ -144,7 +144,7 @@ export const hut = model<HutState>({
       ring(g, 0.045, 0.24, 0.3, 0.06, WARE.band, { rx: Math.PI / 2, snow: 0 });
     } },
   ],
-  pose: (s) => { const rx = -1.3 * s.open; return { 'klappe-kakao': { rx }, 'klappe-verleih': { rx: rx * 0.96 }, kekse: { show: s.cookies && s.open > 0.5 }, besen: { show: s.broom } }; },
+  pose: (s) => { const rx = -1.4 * s.open; return { 'klappe-kakao': { rx }, 'klappe-verleih': { rx: rx * 0.96 }, kekse: { show: s.cookies && s.open > 0.5 }, besen: { show: s.broom } }; },
   lamps: [{ x: -1, y: 1.8, z: F + 1, r: 5.5, color: WARM, power: 0.9 }, { x: 1.4, y: 1.8, z: F + 0.8, r: 4.5, color: WARM, power: 0.7 }],
   signs: [{ text: 'Kufen & Kakao', w: 3.4, h: 0.4, at: [0, 2.41, F + 0.352], ry: 0, o: { bg: '#2f2018', fg: '#f6dfb0', px: 130 } }],
   smokes: [[-1.97, 4.55, -0.75]],

@@ -12,6 +12,7 @@ export const griffe: Griffe = {
   },
   'ding:ziegen': {
     sekunden: MERKT, weit: 10,
+    da: (w) => (nacht(w.hour) ? 'Die Ziegen sind im Stall.' : 'Die Ziegen sind da.'),
     sagt: (w, { mal }) => (nacht(w.hour) ? (mal > 2 ? 'Mäh, mäh, mäh! Jetzt ist der ganze Stall wach.' : mal > 1 ? 'Mäh, mäh! Das Kitz hat auch noch etwas zu sagen.' : 'Mäh. Im Stall wird noch geredet.') : WEG[weg(mal)]),
   },
 };

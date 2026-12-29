@@ -20,6 +20,8 @@ export type Tiefe = (x: number, y: number) => number | null;
 const REACH = 900;
 /** So viel näher muss etwas sein, damit es eine Sache verdeckt und nicht zu ihr gehört. */
 const DAVOR = 3;
+/** Dasselbe für alles, was in einem Klotz steckt: Die Theke davor gehört dazu, die Rückwand des Hauses nicht. */
+const DAVOR_DRIN = 1.3;
 /** Ab dieser Höhe über dem Boden gilt etwas als Sache und nicht mehr als Schnee. */
 const ÜBER_BODEN = 0.2;
 /** Anteil der Bildhöhe eines Orts, in dem etwas noch zu ihm gehört: bei Gebautem vom Rand bis zum Ort, sonst von der Stelle aus. Lieber kein Name als ein falscher, die Tribüne ist nicht das Rathaus. */
@@ -73,10 +75,13 @@ export class Picker {
     const cx = innerWidth / 2, cy = innerHeight / 2, k = p.ahead ? 1 : -1, dx = (p.x - cx) * k, dy = (p.y - cy) * k, f = Math.min(cx / (Math.abs(dx) || 1e-6), cy / (Math.abs(dy) || 1e-6));
     return { x: cx + dx * f, y: cy + dy * f, edge: true };
   }
-  /** Freie Sicht; `own` ist der Körper des Ziels selbst */
+  /**
+   * Freie Sicht; `own` ist der Körper des Ziels selbst. Ein Klotz, in dem das Ziel steckt, verdeckt es nicht: Er hält die Kamera fern und ist gröber als der Bau,
+   * sonst wären Wirte hinter der Theke und Pinguine auf dem Eis nicht antippbar. Ob dort wirklich etwas davor ist, sagt das Bild (`hidden`).
+   */
   private clear(s: Spot, own?: string): boolean {
     const c = this.cam.position;
-    return this.rig.set.sight.clear(c.x, c.y, c.z, s.x, s.y, s.z, own, 0.985);
+    return this.rig.set.sight.clear(c.x, c.y, c.z, s.x, s.y, s.z, own, 0.985, true);
   }
   /** Leute, Wichtel und Fahrzeuge, die gerade draußen zu sehen sind, mit ihrer Größe zum Antippen */
   private *living(): Generator<{ ref: Ref; at: Spot; size: number; own?: string }> {
@@ -119,7 +124,7 @@ export class Picker {
     // Kleines und Bewegtes geht vor, solange man es sieht. Alles andere entscheidet, was unter dem Finger wirklich zu sehen ist.
     const depth = this.tiefe(px, py);
     const at = this.surface(px, py, depth);
-    if (hit && !this.hidden((hit as { at: Spot }).at, depth)) {
+    if (hit && !this.hidden((hit as { ref: Ref }).ref, (hit as { at: Spot }).at, depth)) {
       const { ref, at: da } = hit as { ref: Ref; at: Spot }, neben = depth !== null && at && ref.startsWith('person:') && Math.hypot(at.x - da.x, at.z - da.z) > ARMLANG ? this.owner(at) : null;
       // Ein großer Griff reicht weit um seine Mitte. Liegt darunter in Wahrheit ein Streichholz, ist das gemeint.
       const holz = near && depth !== null && at && this.port.atlas.things.some((t) => t.id === ref && t.kind === 'griff') && Math.hypot(at.x - da.x, at.y - da.y, at.z - da.z) > ARMLANG ? this.holz(px, py, depth) : null;
@@ -140,8 +145,9 @@ export class Picker {
     return { target: 'boden', at };
   }
   /** Steht etwas davor, unter dem Finger und auch in der Mitte der Sache? Eine Lichterkette davor verdeckt niemanden. */
-  private hidden(at: Spot, depth: number | null): boolean {
-    const e = this.cam.matrixWorld.elements, o = this.cam.position, far = (o.x - at.x) * e[8]! + (o.y - at.y) * e[9]! + (o.z - at.z) * e[10]! - DAVOR;
+  private hidden(ref: Ref, at: Spot, depth: number | null): boolean {
+    const drin = !ref.startsWith('fahrzeug:') && this.rig.set.sight.crowded(at.x, at.y, at.z, 0, -Infinity);
+    const e = this.cam.matrixWorld.elements, o = this.cam.position, far = (o.x - at.x) * e[8]! + (o.y - at.y) * e[9]! + (o.z - at.z) * e[10]! - (drin ? DAVOR_DRIN : DAVOR);
     if ((depth ?? Infinity) >= far) return false;
     const p = this.project(at);
     return p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight || (this.tiefe(p.x, p.y) ?? Infinity) < far;
@@ -255,6 +261,18 @@ export class Picker {
   /** Die Stelle eines Dings, die man von hier aus sieht. Eine Glocke läutet oben wie unten am Seil. */
   private shows(t: Thing): Spot | undefined {
     return [t.at, ...(t.also ?? [])].find((at) => !this.inFrame(at).edge && this.clear(at));
+  }
+  /** Wo ein Tipp dieses Ding jetzt wirklich trifft; null: außer Sicht, verdeckt oder zu weit weg. Liest das Bild, also nicht in jedem fragen. */
+  treffer(id: ThingId, coarse: boolean): Spot | null {
+    const t = this.port.atlas.things.find((q) => q.id === id);
+    return (t && [t.at, ...(t.also ?? [])].find((at) => {
+      const p = this.inFrame(at);
+      return !p.edge && this.clear(at) && this.pick(p.x, p.y, coarse).target === id;
+    })) ?? null;
+  }
+  /** Wo diese Stelle im Bild liegt */
+  punkt(at: Spot): OnScreen {
+    return this.inFrame(at);
   }
   /** Wo ein Hinweis auf `ref` hingehört */
   mark(ref: Ref): Spot | null {

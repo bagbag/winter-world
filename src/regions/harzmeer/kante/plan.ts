@@ -30,7 +30,7 @@ export const plan: Content = {
     ],
   },
   things: [
-    { kind: 'griff', id: MAUS, place: 'ort:nest', name: 'Die Nachbarin', verb: 'Maus kitzeln', sign: 'haus', at: { x: NEST[0] - 1.8, y: NEST[1] + 1.2, z: 76.3 }, reach: 2.2, brass: false },
+    { kind: 'griff', id: MAUS, place: 'ort:nest', name: 'Die Nachbarin', verb: 'Maus kitzeln', sign: 'haus', at: { x: NEST[0] - 1.8, y: NEST[1] + 1.2, z: 76.3 }, reach: 2.2, brass: false, blick: { at: { x: NEST[0] - 0.8, y: NEST[1] + 1, z: 76 }, height: 7.5, width: 7, pitch: 0.22 } },
     { kind: 'griff', id: HAHN, place: 'ort:kante', name: 'Hahn am Stadtsee', verb: 'Hahn aufdrehen', sign: 'kurbel', at: { x: POUR_X - 0.42, y: -1.83, z: 76.95 }, reach: 1.5, brass: true },
     // Er liegt weit weg auf dem vorderen Rahmen, aber wer die Krümel holt, wohnt im Nest.
     { kind: 'griff', id: KEKSKRÜMEL, place: 'ort:nest', name: 'Keks', verb: 'Einen Krümel abbrechen', sign: 'brot', at: { x: KEKS.x + 0.8, y: KEKS.y + 0.6, z: KEKS.z + 1 }, also: [{ x: KEKS.x - 1.6, y: KEKS.y + 0.6, z: KEKS.z - 1 }], reach: 4, brass: false },

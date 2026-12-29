@@ -14,7 +14,7 @@ import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
 import { astronomer, refuge } from './summit.ts';
-import { dayTrips, settle } from './town.ts';
+import { dayTrips, settle, wirtin } from './town.ts';
 import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
@@ -288,6 +288,7 @@ export class People {
     // Zuletzt, damit die Leute der Stadt ihre Nummern behalten
     for (const l of Object.values(lives)) addLife(this, plans[l.key], l);
     dayTrips(this, this.strollers);
+    wirtin(this);
     this.travel.settle();
   }
   /** Gibt jemandem einen Tagesplan. */

@@ -53,13 +53,15 @@ export type Thing = {
   readonly id: ThingId; readonly place: PlaceId; readonly name: string; readonly sign: Sign;
   /** Knopftext in der Liste „In Sicht“: „Glocke läuten“ */
   readonly verb: string;
-  /** Vor dem Bau, nicht in ihm: Verdecktes lässt sich nicht antippen. */
+  /** An der sichtbaren Oberfläche: Verdecktes lässt sich nicht antippen. */
   readonly at: Spot; readonly brass: boolean;
   /** Weitere Stellen, an denen man dasselbe anfasst: oben die Glocke, unten ihr Seil */
   readonly also?: readonly Spot[];
   /** Größe zum Antippen in Einheiten. Ohne Angabe 1,4. */
   readonly reach?: number;
   readonly positions?: readonly { readonly id: string; readonly name: string }[];
+  /** Bildausschnitt, in dem die ganze Reaktion zu sehen ist, für den Besuch von der Tafel: Mitte, Höhe und Breite in Einheiten. Ohne Angabe die nahe Stelle selbst. */
+  readonly blick?: { readonly at: Spot; readonly height: number; readonly width: number; readonly pitch?: number };
 };
 export type Atlas = {
   readonly half: XZ;
@@ -269,10 +271,10 @@ export interface ViewPort {
   readonly zeigtVor: BoardPicture | null;
   /**
    * Was man auf diesem Platz oder beim besuchten Ding tun kann, deutsch (`t` übersetzt); null: nur schauen. `due`: Noch nicht getan oder lange nicht mehr.
-   * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder er nicht im Bild ist.
+   * `at`: Bildpunkt, auf den man am besten tippt; null, wenn man selbst suchen soll oder ein Tipp dort gerade nicht träfe.
    */
   hint(): { readonly text: string; readonly due: boolean; readonly at: { readonly x: number; readonly y: number } | null; /** Der Satz ist selbst die Taste, etwa „Noch einen!“. */ readonly taste?: boolean } | null;
-  /** Tut es, wie ein Tipp dorthin. Für Knopf, Tastatur und Vorleser. */
+  /** Tut es, wie ein Tipp dorthin. Steht ein besuchtes Ding nicht gut im Bild, fliegt die Kamera erst hin. Für Knopf, Tastatur und Vorleser. */
   touch(): void;
   /** Ob der Film in dieser Gegend Einstellungen hat */
   films(region: RegionId): boolean;

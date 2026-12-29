@@ -1,6 +1,7 @@
 import { TAU, makeRng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
-import { LAKE, SNOWMAN, TWEEZERS, doorNode, floorAt, houseOf, houses, poi, walk } from '../world/layout.ts';
+import { HUT } from '../regions/stadt/see/masse.ts';
+import { LAKE, SNOWMAN, TWEEZERS, doorNode, floorAt, houseOf, houses, poi, walk, type House } from '../world/layout.ts';
 import { join, path } from './paths.ts';
 import { HAUFEN } from './schneebau.ts';
 import { summit } from './summit.ts';
@@ -260,6 +261,54 @@ export function dayTrips(P: People, townsfolk: readonly Person[]): void {
   const hours = (p: Person): number => P.distance(doorNode[p.home!.id]!, at) / p.pace;
   const free = townsfolk.filter((p) => !child(p) && !p.day!.steps.some((s) => 'visit' in s && s.visit === 'stadt/sternwarte:begleitung') && hours(p) < Infinity);
   for (const p of free.sort((a, b) => hours(a) - hours(b)).slice(0, GUESTS)) p.day = { ...p.day!, steps: HARBOUR };
+}
+
+/** Stelle in der Hütte am See: `u` nach rechts, `v` zur Theke hin */
+const inHütte = (u: number, v: number): XZ => [HUT.x + u * Math.cos(HUT.ry) + v * Math.sin(HUT.ry), HUT.z - u * Math.sin(HUT.ry) + v * Math.cos(HUT.ry)];
+/** Hinter der Theke: Leerlauf, Kakao und Verleih. Der Tritt hebt sie über die Theke, aber nicht bis unter die Klappen. */
+const THEKE = { ruht: inHütte(-0.6, 0.94), kakao: inHütte(-0.85, 0.94), verleih: inHütte(0.72, 0.94), tür: inHütte(0.9, -1.95), tritt: 0.42 } as const;
+const RUHIG = ['rührt im Kakao und dreht dabei eine Pirouette', 'zählt die Kufen. Es müssen gerade viele sein'] as const;
+/**
+ * Wirtin von „Kufen & Kakao“. Erst aufrufen, wenn alle anderen da sind: So behalten sie ihre Nummern, und mit eigenem Zufall ändert sie an deren Tag nichts.
+ * Hinein geht sie durch die Hintertür, dahinter liegt das Lager.
+ */
+export function wirtin(P: People): void {
+  const { w, visits: V } = P, id = 'stadt/see:theke', gast = (shop: OfferId): Person | undefined => V.at(shop).find((q) => q.pose !== 'geh' && Math.hypot(q.x - HUT.x, q.z - HUT.z) < 4);
+  V.add({
+    id, kind: 'helfen', node: 'eis', roofed: true, stay: [900, 900], hours: [8.4, 20.8], appeal: never,
+    notes: RUHIG,
+    room: at([THEKE.tür], inHütte(0.9, 0), [[85.3, 18.6], [85.2, 14.3]]),
+    script: function* (p, a) {
+      p.visible = false;
+      yield* w.wait(0.6);
+      [p.x, p.z] = THEKE.ruht;
+      p.lift = THEKE.tritt;
+      p.visible = true;
+      try {
+        while (!a.over(p)) {
+          const kakao = gast('stadt/see:kakao'), kufen = gast('stadt/see:verleih'), wer = kakao && kufen ? (w.time % 16 < 8 ? kakao : kufen) : kakao ?? kufen, [x, z] = !wer ? THEKE.ruht : wer === kakao ? THEKE.kakao : THEKE.verleih;
+          p.hold = wer && wer === kakao ? 'becher' : '';
+          if (p.greet > 0) yield* P.wave(p);
+          // Sie trägt auch hier Kufen und gleitet von einer Klappe zur anderen.
+          else if (Math.hypot(p.x - x, p.z - z) > 0.1) yield* P.line(p, [[x, z]], 1.1);
+          p.goal = wer ? Math.atan2(wer.x - p.x, wer.z - p.z) : HUT.ry;
+          p.pose = wer && w.time % 7 > 3 ? 'arbeit' : 'steh';
+          p.note = !wer ? P.inTurn(p, RUHIG) : wer === kakao ? 'schenkt Kakao ein. Sahne geht immer' : 'sucht Kufen, die passen. Oder fast';
+          yield;
+        }
+        p.visible = false;
+        yield* w.wait(0.6);
+        [p.x, p.z] = THEKE.tür;
+      } finally {
+        p.lift = 0;
+        p.hold = '';
+        p.visible = true;
+      }
+    },
+  });
+  const nah = (h: House): number => P.distance(doorNode[h.id]!, poi.eis!), haus = townHouses.filter((h) => h.role === 'wohn').reduce((a, b) => (nah(b) < nah(a) ? b : a));
+  const p = P.add('Kufenwirtin Kandis', 0.97, { home: haus, hat: 0.12, circle: { region: 'stadt', self: makeRng(8871), visit: makeRng(8872), meet: makeRng(8873) } });
+  P.settle(p, [home(6.6, 'schleift ihre Kufen'), go(8.7, 'geht zur Hütte am See', id), home(20.6, 'übt Pirouetten auf dem Teppich'), bed(22.4)]);
 }
 
 /* ------------------------------------------------------ Eigene Abläufe */

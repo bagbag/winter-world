@@ -241,6 +241,7 @@ export default {
   /* ---------------------------------------------------------- Stadt: Eis und Piste */
   'Pirouetten-Petra': 'Pirouette Petra',
   'Kufen-Kalle': 'Figure-Eight Nate',
+  'Kufenwirtin Kandis': 'Candy the Skate Hostess',
   'Rutsch-Rolf': 'Skiddy Sid',
   'Eis-Elfi': 'Icy Izzy',
   'Schwung-Susi': 'Swooping Sue',

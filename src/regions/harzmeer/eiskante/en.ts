@@ -1,6 +1,8 @@
 import type { Texte } from '../../../sprache/index.ts';
 
 export default {
+  'Die Pinguine schlafen im Stehen.': 'The penguins are asleep on their feet.',
+  'Die Pinguine stehen am Sprungbrett an.': 'The penguins are queuing for the diving board.',
   /* ------------------------------------------------------- Fahrkarte und Griff */
   'Eiskante': 'Ice Edge',
   'Eis am Stiel': 'Ice Lolly',

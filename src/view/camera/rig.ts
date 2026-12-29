@@ -73,7 +73,7 @@ export class CameraRig {
   private subject: Subject | null = null;
   /** Ankerpunkt an einer Schauebene; dann ist goal.y frei */
   private wall: ViewWall | null = null;
-  /** Der Blick hält die Höhe, die `jump` nannte, bis jemand selbst schaut oder die Reise weitergeht */
+  /** Der Blick hält die Höhe, die `jump` oder `travel` nannte, bis jemand selbst schaut oder die Reise weitergeht */
   private hoch = false;
   /** So weit wurde schon über ihren Rand hinausgezogen */
   private over = 0;
@@ -397,11 +397,12 @@ export class CameraRig {
     this.own = false;
     this.still = 0;
   }
-  /** Im Bogen hinfliegen: heraus, hinüber, heran. Die Ankunft sucht sich einen freien Winkel. */
-  travel(to: Partial<View> & { x: number; z: number }, name: string, calm: boolean): void {
+  /** Im Bogen hinfliegen: heraus, hinüber, heran. Die Ankunft sucht sich einen freien Winkel. `hoch` wie bei `jump` */
+  travel(to: Partial<View> & { x: number; z: number }, name: string, calm: boolean, hoch = false): void {
     this.remember();
     this.place = name;
     this.depart(this.complete(to), null, calm);
+    this.hoch = hoch;
   }
   /** Im selben Bogen zu einem von Hand gewählten Blick, der sich unterwegs bewegen darf (`lenke`). Mit `name` führt „Zurück“ wieder hierher. Rückgabe: Sekunden bis zur Landung */
   fliege(to: View, name: string | null, calm: boolean): number {

@@ -72,6 +72,29 @@ export function maushaltung(tun: Maustun, t: number, ruhig = false): Maushaltung
     }
   }
 }
+/** So lange antwortet sie auf einen Tipp, dann schläft sie weiter. */
+export const ANTWORT = 6;
+/** Was sie beim wievielten Tipp tut, reihum */
+export const streich = (mal: number): 'kichert' | 'niest' | 'versteckt' => (['kichert', 'niest', 'versteckt'] as const)[(mal - 1) % 3]!;
+/** So weit streckt sie den Kopf vor, damit die Ohren nicht hinter der Tischkante verschwinden. */
+const VOR = 0.45;
+/** Kichern: zugekniffene Augen, der Mund geht auf und zu, alles wackelt. */
+const kichert = (t: number, wackeln: number): Maushaltung => ({ ...wach, vor: VOR, hoch: 0.34 + Math.abs(Math.sin(t * 9)) * 0.14 * wackeln, nick: -0.2, gier: 0.42, ohr: [-0.2, 0.12 + Math.sin(t * 18) * 0.12 * wackeln], auge: 'fest', maul: 0.45 + 0.35 * Math.sin(t * 18) * wackeln, zittert: Math.sin(t * 34) * 0.05 * wackeln });
+const tiefer = (h: Maushaltung): Maushaltung => ({ ...h, hoch: h.hoch - 0.3, vor: h.vor + VOR });
+/** Die Antwort `t` Sekunden nach dem Tipp. null: vorbei. Übergänge glättet das Bild. */
+export function gekitzelt(mal: number, t: number, ruhig = false): Maushaltung | null {
+  if (!mal || t > ANTWORT) return null;
+  const wackeln = ruhig ? 0.3 : 1, schaut: Maushaltung = { ...wach, vor: VOR, hoch: 0.4, gier: 0.42 };
+  switch (streich(mal)) {
+    // Die Ohren schnellen hoch, sie sieht einen an, dann muss sie lachen.
+    case 'kichert': return t < 0.7 ? { ...schaut, hoch: 0.5, ohr: [-0.24, 0.03] } : t < 3.4 ? kichert(t, wackeln) : schaut;
+    case 'niest': return t < 1.5 ? tiefer(maushaltung('holt Luft', t, ruhig)) : t < 3.5 ? tiefer(maushaltung('niest', t - 1.5, ruhig)) : schaut;
+    // Kopf einziehen, ganz unters Tuch, und wieder heraus.
+    case 'versteckt': return t < 0.25 ? schläft : t < 2 ? { ...schläft, versteckt: true, zittert: Math.sin(t * 34) * 0.05 * wackeln } : t < 2.8 ? { ...schaut, hoch: 0.5, ohr: [-0.24, 0.03] } : t < 4.4 ? kichert(t, wackeln) : schaut;
+  }
+}
+/** Ein Stück von `a` zu `b`; was nur an oder aus ist, gilt sofort. */
+export const zwischen = mix;
 export function mausImFilm(w: World, ruhig = false): Maushaltung | null {
   const l = w.regie.lage('nachbarin');
   if (!l) return null;

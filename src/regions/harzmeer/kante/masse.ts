@@ -57,4 +57,4 @@ export const STECKER: V3 = [-36.3, -3.7, FACE];
 /** Hintereingang der Maus, Mitte unten */
 export const LOCH: V3 = [146.5, -5.75, FACE];
 /** „Bitte leise“ hängt über dem Nest am Rahmen, höher als Pfosten und Lichterkette, die davor stehen. */
-export const SCHILD: V3 = [58.6, -1.72, SHELL + 0.14];
+export const SCHILD: V3 = [62.3, -1.72, SHELL + 0.14];

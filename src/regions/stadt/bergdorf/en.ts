@@ -1,6 +1,8 @@
 import { type Texte } from '../../../sprache/index.ts';
 
 export default {
+  'Die Ziegen sind im Stall.': 'The goats are in the barn.',
+  'Die Ziegen sind da.': 'The goats are here.',
   'Heute: Käse.\nMorgen: Käse.': 'Now: cheese.\nSoon: cheese.',
   'Oberputz 9 Std.\n(mit Aussicht 11)': 'Topcoat 9 hrs\n(with views, 11)',
   'Bitte leise läuten.\nDer Berg schläft.': 'Please ring softly.\nHill asleep.',

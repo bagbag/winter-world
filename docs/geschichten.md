@@ -167,6 +167,7 @@ Mit * markierte Figuren leben schon in der Stadt. „Neu“ und alles, was sie m
 5. **Fremdenführerin Oda** *. 9:30–15:30 an der Pinzette. Neu: um 16 Uhr zweite Führung zur Alten Kante („Hier endete die Welt. Bitte nicht anlehnen.“).
 6. **Paketbotin Ilse** *. Ab 5:30 auf Tour. Erkennt am Papier, was in den Bücherkuppen los ist. Holt sich abends bei Krume das letzte Brötchen.
 7. **Eisangler Ansgar** *. Sitzt Tag und Nacht am See. Der Einzige, der den Wal bemerkt hat. Hat es nicht erwähnt, es fragte ja keiner.
+    - **Kufenwirtin Kandis** *: 9–20.6 Uhr hinter der Theke von „Kufen & Kakao“. Trägt auch drinnen Kufen und gleitet zwischen Kakao und Verleih hin und her. Wohnt nahe am See und übt abends Pirouetten auf dem Teppich.
 8. **Der Fuchs** *. 22:36 Bau, gegen Mitternacht Bratwurststand, bis 3:24 zurück. Neu: Der Bau grenzt an den Streichholzwald, seine Spuren führen in Löschkes Revier.
 9. **Astronomin Lupe** *. Sternwarte. Schläft vormittags, sonst am Rohr. Schickt ihre Beobachtungen an Agathe Letter und streitet mit Siebeck, ob das Große Auge Wetter ist.
 10. **Förster Tann** *. Morgens Futterkrippe, dann Bäume zählen (jeden Tag eine andere Zahl), nachmittags eine Fahrt mit dem Wagen, abends sieht er nach dem Feuer in der Ruine. Neu: Die Fahrt geht zum Kalten Ofen, dort trinkt er Eistee mit Löschke.

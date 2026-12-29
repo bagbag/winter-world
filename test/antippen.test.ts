@@ -7,6 +7,8 @@ import { Director, makeShots } from '../src/film.ts';
 import { network } from '../src/regions/network.ts';
 import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
+import { BERG, amBerg } from '../src/regions/harzmeer/eiskante/masse.ts';
+import { PINGUINE, UMLAUF, pinguine } from '../src/regions/harzmeer/eiskante/schlange.ts';
 import { klopfen } from '../src/sim/antworten.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
@@ -133,4 +135,37 @@ test('Fahrzeuge hupen und fahren weiter, Wichtel winken, im Film antwortet niema
   const fern = new SimPort(shown, { touch: () => assert.fail('Ton'), puff: () => {} }, { panel: spot, levers: Array(5).fill(spot), view: port.atlas.view });
   for (const who of ['fahrzeug:zug-0', fern.people()[0]!] as (PersonId | VehicleId)[]) assert.equal(fern.ask({ kind: 'grüßen', who }).ok, false);
   assert.equal(fern.ask({ kind: 'klopfen', place: 'ort:haus-h6' as PlaceId }).ok, false);
+});
+
+test('Jeder Pinguin auf dem Eis antwortet, wo er in der Schlange auch gerade steht, und die Karte seines Eises zählt ihn mit', () => {
+  const { w, port, rig, tipp } = start();
+  rig.jump({ x: BERG.at[0], y: 1, z: BERG.at[2], yaw: 0, pitch: 0.35, dist: rig.distFor(12) }, true);
+  rig.update(1 / 30, true);
+  rig.cam.updateMatrixWorld();
+  let getippt = 0;
+  for (let t = 0; t < UMLAUF; t += 3) {
+    w.time += 3;
+    for (const [i, p] of pinguine(w).entries()) {
+      const [u, hoch, v] = p.at, [x, z] = amBerg(u, v);
+      if (!p.da || hoch < 0.2 || hoch > 3.2) continue;
+      assert.equal(tipp(...auf(rig, x, BERG.at[1] + hoch + 0.7, z)).answers[0]?.thing, PINGUINE, `Nr. ${i} nach ${t} s bei ${u.toFixed(1)}, ${hoch.toFixed(1)}, ${v.toFixed(1)}`);
+      getippt++;
+    }
+  }
+  assert.ok(getippt > 40, `${getippt}`);
+  assert.doesNotMatch(port.place('ort:eis-am-stiel')!.now, /niemand/);
+});
+
+test('Wer hinter einer Theke steht, lässt sich antippen, obwohl das Haus der Kamera als voller Klotz gilt', () => {
+  const { w, port, rig, tipp } = start();
+  w.hour = 13;
+  for (let i = 0; i < 300; i++) w.step(1 / 30);
+  for (const name of ['Kufenwirtin Kandis', 'Am Fahrkartenschalter', 'Im Zeitungskiosk']) {
+    const p = w.people.list.find((q) => q.name === name)!;
+    rig.jump({ x: p.x, y: 1.2, z: p.z, yaw: 0, pitch: 0.2, dist: rig.distFor(6) }, true);
+    rig.update(1 / 30, true);
+    rig.cam.updateMatrixWorld();
+    const s = port.spot(port.idOf(p))!;
+    assert.equal(tipp(...auf(rig, s.x, s.y, s.z)).ref, port.idOf(p), name);
+  }
 });

@@ -5,14 +5,19 @@ import type { SoundPlan } from '../../contract.ts';
 import { BRETTER, FLOOR, NEST, STECKER, WHEEL } from './masse.ts';
 import { KEKS } from '../../../world/fundstuecke.ts';
 import { HÖCHSTENS, KEKSKRÜMEL, MAUSWEG, runde } from './keks.ts';
+import { streich } from './mausfilm.ts';
 import { HAHN, MAUS, munter } from './zustand.ts';
 
 /** Die Kante klingt nach Wasser und Holz. Die Nachbarin schnurrt nicht, sie schläft nur gründlich. */
 export const sound: SoundPlan = {
   kinds: { ablauf: bed('bach', 0.3, 1.1), wasserrad: seldom('knarren', 0.09, [2.6, 3.4], [0.9, 1.05]), mausschlaf: bed('schnurren', 0.12, 1.7), stecker: bed('trafo', 0.1, 1.2), bretter: seldom('knarren', 0.1, [5, 14], [0.6, 0.85]) },
   cues: {
-    // Ein Rascheln im Papier, dann ein Schnaufer
-    [MAUS]: (s) => strike(s, [NEST[0] - 1.5, NEST[1] + 1, NEST[2]], 5, 40, [['papier', 0.05, 0.3, 1.2], ['schnurren', 0.5, 0.16, 1.9]]),
+    // Ein Rascheln im Papier, dann kichert sie, niest oder raschelt noch einmal unter dem Tuch
+    [MAUS]: (s, mal) => strike(s, [NEST[0] - 1.5, NEST[1] + 1, NEST[2]], 7, 45, [['papier', 0.05, 0.3, 1.2], ...({
+      kichert: [0.7, 1.2, 1.7, 2.3].map((t) => ['meise', t, 0.16, 1.9] as const),
+      niest: [['schnurren', 0.4, 0.16, 1.9], ['papier', 1.5, 0.45, 1.8], ['meise', 1.5, 0.16, 1.3]] as const,
+      versteckt: [['papier', 0.4, 0.3, 1.4], ['papier', 2, 0.3, 1.2], ...[2.8, 3.3, 3.8].map((t) => ['meise', t, 0.16, 1.9] as const)] as const,
+    })[streich(mal)]]),
     // Ein Knacks. Beginnt eine Runde, piept die Maus, wenn sie oben ist, wenn sie zugreift und wenn sie etwas hinlegt.
     [KEKSKRÜMEL]: (s) => {
       const r = runde(s.w), neu = !r || r.t < 0.05;

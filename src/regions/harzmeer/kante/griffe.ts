@@ -1,13 +1,18 @@
 import { mausImNest, mausVerhindert } from '../../../sim/maus.ts';
 import type { Griffe } from '../../contract.ts';
 import { KEKSKRÜMEL, MAUSWEG, bricht, HÖCHSTENS } from './keks.ts';
+import { ANTWORT, streich } from './mausfilm.ts';
 import { HAHN, MAUS, munter } from './zustand.ts';
 
 export const griffe: Griffe = {
   [MAUS]: {
-    sekunden: 7,
+    sekunden: ANTWORT,
+    da: (w) => (mausImNest(w) < 1 ? null : munter(w.hour) ? 'Die Maus ist wach.' : 'Die Maus schläft. Pst!'),
     sagt: (w, { mal }) =>
-      mausImNest(w) < 1 ? 'Niemand da. Das Nest ist noch warm.' : mal > 5 ? 'Sie zieht das Taschentuch höher. Das heißt: genug.' : munter(w.hour) ? 'Sie schaut dich an und spitzt die Ohren. Ihr seid jetzt bekannt.' : mal > 2 ? 'Ein Auge geht auf. Dann geht es wieder zu.' : 'Ein Ohr zuckt. Sie träumt von Käse und möchte dabei bleiben.',
+      mausImNest(w) < 1 ? 'Niemand da. Das Nest ist noch warm.' : {
+        kichert: munter(w.hour) ? 'Hihi! Das kitzelt! Ihr seid jetzt bekannt.' : 'Hihi! Das kitzelt! Eben hat sie noch geschlafen.',
+        niest: 'Ha, ha, hatschi! Ein Barthaar war im Weg.', versteckt: 'Weg ist sie! Nein, da unter dem Taschentuch.',
+      }[streich(mal)],
   },
   [KEKSKRÜMEL]: {
     sekunden: MAUSWEG.dauer + 1,

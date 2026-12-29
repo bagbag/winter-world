@@ -1,6 +1,8 @@
 import { type Texte } from '../../../sprache/index.ts';
 
 export default {
+  'Die Schafe schlafen.': 'The sheep are asleep.',
+  'Die Schafe grasen.': 'The sheep are grazing.',
   'if (k < {0}.0) return {1};': null,
   // Eigenarten der Schafe, noch nirgends zu lesen
   'Leittier, geht vor und weiß nicht wohin': null,
