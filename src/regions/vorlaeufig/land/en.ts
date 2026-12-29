@@ -16,6 +16,10 @@ export default {
   'Wird ein Drache. Ein kleiner': 'Going to be a dragon. A small one',
   'Wird ein Schneemann. Hält besser': 'Going to be a snowman. Lasts longer',
 
+  'Tipp, dann jubeln alle.': 'Tap to make everyone cheer.',
+  'Juhu! Alle Becher schaukeln.': 'Hooray! All the pots are swinging.',
+  'Kling! Alle Becher schaukeln.': 'Ting! All the pots are swinging.',
+
   'Zeiger folgen': 'Hands to follow',
   'FOLGT': 'SOON',
   'MORGEN': 'TOMORROW',
@@ -44,4 +48,6 @@ export default {
   'Klebebandrad': null,
   'Zeichenstift': null,
   'Testfahrer': null,
+  'Bankkind': null,
+  'Bankzeichnerin': null,
 } satisfies Texte;

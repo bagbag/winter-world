@@ -16,6 +16,8 @@ export default {
   'Der Postbus macht Pause. Gleich fährt er weiter.': 'The post bus is taking a break. It will be off again soon.',
   'Lagerfeuer': 'Campfire',
   'Gondel': 'Cable car',
+  'Riesenrad': 'Big wheel',
+  'Bei Sturm kommt der Deckel drauf. Anderes Wetter gibt es bei der Uhr.': 'In a storm the lids go on. You can change the weather by the clock.',
   'Päckchen sein': 'Be a parcel',
   'Postbus': 'Post bus',
   'Mein Geschenk': 'My present',

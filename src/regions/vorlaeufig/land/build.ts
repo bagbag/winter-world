@@ -3,6 +3,7 @@ import type { Scene } from '../../contract.ts';
 import { place } from '../../place.ts';
 import { C } from '../bauplaetze/kit.ts';
 import { STEIGMITTE, bahnsteig } from './bahnsteig.ts';
+import { diebank } from './bankbild.ts';
 import { BAUMWEG, GUMMI, TEICH, ZIRKEL, kreis, radiert as wechsel } from './lage.ts';
 import { baeume, baeumeNah, baeumeSchrift, masse, masseSchrift, nadel, radiert, radiertNah, radiertSchrift, schritte, teich, teichNah, teichSchrift, weg, zebra, zufahrt, zufahrtSchrift, zwecken } from './zeichnung.ts';
 import { klebebandrad } from './rad.ts';
@@ -37,12 +38,13 @@ export const scene: Scene = {
 
     const tool = place(site, { ...zirkel, lamps: [] }, [ZIRKEL.x, 0, ZIRKEL.z]);
     const lights = zirkel.lamps.map((l) => ({ off: l.x, lamp: site.lamp({ x: ZIRKEL.x, z: ZIRKEL.z, r: l.r, color: l.color, power: l.power }) }));
-    const rad = klebebandrad(site), stift = zeichenstift(site);
+    const rad = klebebandrad(site), stift = zeichenstift(site), bank = diebank(site);
     return {
-      figures: rad.figures,
-      update: (w) => {
+      figures: [...rad.figures, ...bank.figures],
+      update: (w, _dt, eye) => {
         rad.update(w);
         stift(w);
+        bank.update(w, eye);
         const teil = kreis(w.hour);
         tool.pose({ teil, radiert: wechsel(w.hour) });
         for (const { off, lamp } of lights) [lamp.x, lamp.z] = lichtAt(off, teil);

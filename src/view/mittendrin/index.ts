@@ -4,6 +4,8 @@ import { zipfahrt } from '../../regions/gipsgebirge/reissverschlussbahn/platz.ts
 import { hinein } from '../../regions/stadt/modellbauklub/platz.ts';
 import { amOkularSitzen } from '../../regions/stadt/sternwarte/okular.ts';
 import { gondelfahrt } from '../../regions/stadt/seilbahn-piste/platz.ts';
+import { stürmt } from '../../regions/vorlaeufig/land/bank.ts';
+import { radfahrt } from '../../regions/vorlaeufig/land/platz.ts';
 import { within } from '../../sim/visit.ts';
 import type { BoardEntry, Order, PlaceId, Ref, Seat, VehicleId } from '../../contract.ts';
 import type { Source } from '../cabin/types.ts';
@@ -55,6 +57,8 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b) },
   // Ohne Strom steht das Seil. Solange kann man der Elektrikerin zusehen.
   'ort:seilbahn': { verb: 'Mit einsteigen', braucht: { da: (w) => w.power.level[4]! > 0.5, why: 'Kein Strom. Elektrikerin Volta repariert schon.', hin: (w) => auto(w, 'elektro') }, los: (b) => gondelfahrt(b) },
+  // Bei Sturm liegen Deckel auf den Bechern, und die Kinder warten daneben. Selbst gewähltes Wetter bleibt, deshalb steht da, wo man es ändert.
+  'ort:klebebandrad': { verb: 'Mit einsteigen', braucht: { da: (w) => !stürmt(w), why: 'Bei Sturm kommt der Deckel drauf. Anderes Wetter gibt es bei der Uhr.', hin: () => 'ort:klebebandrad' }, los: (b) => radfahrt(b) },
 };
 /** Klein im Schnee stehen, bis dieser Zug vorbeikommt. `id` ist seine Nummer in `w.rail.trains`. */
 const gleis = (id: number): Mittendrin => ({ verb: 'Auf den Zug warten', braucht: { da: (w) => bisAusguck(w, id) < Infinity, why: 'Der Zug kommt gleich.', hin: () => `${ZUG}${id}` }, los: (b) => amGleis(id, b) });
@@ -114,6 +118,7 @@ export function tafel(w: World): readonly BoardEntry[] {
     ein('feuer', 'Lagerfeuer', amOrt(w, 'ort:burgruine')),
     ein('zipper', 'Reißverschlussbahn', amOrt(w, 'ort:reissverschlussbahn')),
     ein('gondel', 'Gondel', amOrt(w, 'ort:seilbahn')),
+    ein('riesenrad', 'Riesenrad', amOrt(w, 'ort:klebebandrad')),
     ein('paket', 'Päckchen sein', amOrt(w, 'ort:werkstatt')),
     ein('bus', 'Postbus', fährt ? mit(bus) : { ...mit(bus), order: { kind: 'reisen', to: bus }, later: { why: 'Der Postbus macht Pause. Gleich fährt er weiter.' } }),
     ein('gleis', 'Zug schauen', amZug(w, nah)),

@@ -11,7 +11,8 @@ const { half: H, kerb: K, rail: R, walk: W } = ALLEE;
 const HALF = Math.PI / 2;
 /** Gepflanzte Bäume gibt es noch keine. Vorgesehen sind sie. */
 const TREES: readonly P2[] = [[-29.4, -8.6], [-25.2, -8.9], [-5, -8.7], [2.6, -9]];
-const PINS: readonly P2[] = [[-39, -W], [-24, W], [-9.5, -W], [5, W], [19.5, -W], [34.2, W]];
+// Die dritte steht links neben der Bank, die nicht passt (land/bank.ts), sonst verdeckte sie ein Kind darauf.
+const PINS: readonly P2[] = [[-39, -W], [-24, W], [-15.8, -W], [5, W], [19.5, -W], [34.2, W]];
 
 /** Die Landstraße kommt vom Bahnübergang herunter und mündet schräg ein. Ihr Verlauf steht im gemeinsamen Netz. */
 const road = landRoads.find((r) => r.id === 'allee')!.path;

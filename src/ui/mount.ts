@@ -21,11 +21,11 @@ import { Ticket } from './ticket.ts';
 
 const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'], spiel: ['Was willst du machen?', 'spielen'] } as const;
 /** Was gleich kommt, wo es erst nach ein paar Sekunden zu sehen ist */
-const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
+const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!', riesenrad: 'Gleich kommt dein Becher!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
   fernrohr: 'Schau mal, da hinten! Deine Bilder stehen am Himmel.',
-  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation! Der Bus hupt zum Abschied.', zug: 'Wieder am Bahnhof! Der Zug fährt weiter.',
+  schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', riesenrad: 'Einmal herum! Das Rad dreht sich weiter.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation! Der Bus hupt zum Abschied.', zug: 'Wieder am Bahnhof! Der Zug fährt weiter.',
   feuer: 'Sie winken dir. Bis bald!', zipper: 'Angekommen! Haken winkt zum Abschied.',
 };
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */

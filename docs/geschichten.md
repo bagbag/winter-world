@@ -142,7 +142,8 @@ Die unfertige Ecke: rohe Platte, Bleistiftlinien, Drahtgeflecht. Sie wächst im 
 
 - **Rathaus-Fassade**: vorn Prunk, hinten Pappe und eine Leiste.
 - **Bleistiftallee**: Straße, die nur aufgezeichnet ist. Alle halten sich an die Linien. Entlang der Allee liegen acht Bauplätze.
-- **Klebebandrad**: Riesenrad aus einer Rolle Klebeband, die Kabinen sind Joghurtbecher. Es dreht sich Tag und Nacht, den Schalter hat noch keiner gefunden. Bewohner fahren mit. Es bleibt hier stehen, der Rummel (G7) bringt sein eigenes.
+- **Klebebandrad**: Riesenrad aus einer Rolle Klebeband, die Kabinen sind Joghurtbecher. Es dreht sich Tag und Nacht, den Schalter hat noch keiner gefunden. Bewohner fahren mit, und unter „Spielen“ sitzt man selbst neben einem Kind im Becher: eine Runde, ein Tipp, und alle jubeln. Bei Sturm steigt unten einer nach dem anderen aus, jeder Becher bekommt einen Aludeckel, und das Rad dreht sich leer weiter. Wer beim Warten müde wird, geht hinter der Ehrentribüne heim. Es bleibt hier stehen, der Rummel (G7) bringt sein eigenes.
+- **Die Bank, die nicht passt** (`vorlaeufig/land/bank.ts`): Am Tag malt eine Zeichnerin neben der Allee eine Bank auf den Boden, und sie klappt aus dem Papier. Erst ist sie winzig, dann steht sie auf dem Kopf, dann ist sie riesig, und drei Kinder springen hinauf. Bei Sturm passt sie doch: als Dach für alle. Nachts bleibt die große stehen.
 - **Zeichenstift**: fahrender Rotstift am Südrand. Er malt zweimal am Tag ein großes Bild (Katze, Lok, Wal, Rakete, Drache, Schneemann) und radiert es wieder aus. Das zweite leuchtet die ganze Nacht.
 - **Vorläufiger Mond**: Lampion auf der Spitze des Bleistiftkrans, tags zusammengefaltet, geflickt mit Klebeband.
 - **Schraubzwinge**, rund 18 hoch: gilt als Wahrzeichen.

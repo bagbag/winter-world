@@ -46,8 +46,8 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
 - Endprüfung der Welt (29.12.), in Arbeit:
-  1. Vorläufig, die schwächste Gegend: mehr Leute, die etwas tun, das Klebebandrad zum Mitfahren, weniger blankes Papier.
-  2. Tafel „Spielen“: Vorläufig, Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
+  1. Vorläufig, die schwächste Gegend: Klebebandrad zum Mitfahren und die Bank, die nicht passt, stehen. In Arbeit: Stiefel im Leimsee, gezeichneter Brunnen, mehr Leute, die etwas tun.
+  2. Tafel „Spielen“: Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
   3. Harzmeer: leere Südhälfte, flache Eisschollen, der dunkle Leuchtturm braucht ein Lebenszeichen.
   4. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
   5. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
@@ -55,7 +55,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 
 **Welt**
 - Harzmeer: Bäcker Krume wartet noch nicht auf den Mehlkahn. Die Sackrutsche am Mehlsteg reicht nicht bis zum Kahn, dort ist es zu flach. Daumenabdruck, Brunnen und See könnten weicheres Wasser bekommen.
-- Vorläufig: Bei Sturm steigen die Kinder aus dem Klebebandrad, es dreht sich leer weiter. Bewegte Dreiecke der Bauplätze liegen knapp unter der Grenze (113.744 von 114.000). Den Weltwechsel dort bei ruhigem Rechner messen.
+- Vorläufig: Bewegte Dreiecke der Bauplätze liegen knapp unter der Grenze (113.744 von 114.000). Den Weltwechsel dort bei ruhigem Rechner messen.
 - Wollweiden: mittlere Entfernung. Fussel gähnt abends nur zu hören, ein Maul zum Öffnen haben die Hunde noch nicht.
 - Klemmenau: Bildzeit mit den neuen Funken messen, Katzenuhr bei ruhiger Bewegung ansehen.
 

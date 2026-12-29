@@ -62,8 +62,8 @@ const setzt = (p: BoardPicture): void => {
   assert.ok(danach.kind === 'mitfahren' && danach.on === o.on, `${p}: nach vier Sekunden ${danach.kind}`);
 };
 
-test('Die Tafel zeigt zu jeder Stunde dieselben elf Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
-  assert.equal(PLÄTZE.length, 11);
+test('Die Tafel zeigt zu jeder Stunde dieselben zwölf Plätze, und wer einen antippt, sitzt dort, notfalls zur passenden Uhrzeit', () => {
+  assert.equal(PLÄTZE.length, 12);
   for (const hour of [23, 12]) for (const p of PLÄTZE) {
     uhr(hour);
     assert.deepEqual(view.board().filter((e) => e.group === 'platz').map((e) => e.picture), PLÄTZE);
