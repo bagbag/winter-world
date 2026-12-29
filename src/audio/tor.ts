@@ -1,6 +1,6 @@
 /**
- * Das Tor zum Ton. Browser öffnen ihn nur in einer Berührung, und die erste kann kommen, bevor das große Programm geladen ist.
- * Deshalb ist dieser Teil klein und für sich: Die Startkarte macht auf, `Sound` übernimmt.
+ * Das Tor zum Ton. Browser öffnen ihn nur in einer Berührung, und die erste gilt dem Startbild, das vor dem großen Programm da ist.
+ * Deshalb ist dieser Teil klein und für sich: Das Startbild macht auf, `Sound` übernimmt.
  */
 let ctx: AudioContext | null = null;
 

@@ -1,9 +1,11 @@
+import './startbild.css';
 import type { Opening, Prefs } from '../contract.ts';
+import { Auspacken } from './auspacken.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon } from './icons.ts';
 import { languages } from './strip.ts';
 
-/** Was auf der Karte steht: Begrüßung, Rückkehr nach verlorenem Bild oder ein Grund, warum es nicht weitergeht */
+/** Warum das Startbild da ist: Begrüßung, Rückkehr nach verlorenem Bild oder ein Grund, warum es nicht weitergeht */
 export type Anlass = 'start' | 'wieder' | 'oft' | 'fern';
 const SATZ = {
   start: 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.',
@@ -11,83 +13,106 @@ const SATZ = {
   oft: 'Das Bild ist mehrmals ausgegangen. Schließ andere Seiten und Apps, dann versuch es noch einmal.',
   fern: 'Die Anlage lässt sich gerade nicht laden. Prüf die Verbindung und versuch es noch einmal.',
 } as const;
-const LOK = '<svg viewBox="0 0 34 20"><path d="M3 14.500V3.500h9v4h9V3h4v4.500h4.500V14.500z" fill="var(--lack)" stroke="var(--fuge)" stroke-width="1.500"/><path d="M5.500 6h4v3.500h-4z" fill="var(--lampe)"/><path d="M29 14.500h3.500L30 11.500" fill="var(--fuge)"/><g fill="var(--fuge)" stroke="var(--kante)"><circle cx="7.500" cy="15.500" r="3"/><circle cx="16" cy="15.500" r="3"/><circle cx="24" cy="15.500" r="3"/></g></svg>';
 
 /**
- * Die Startkarte. Sie steht da, bevor das große Programm geladen ist, zeigt mit einer Lok auf dem Gleis, wie weit der Aufbau ist, und nimmt
- * schon Berührungen an. Los geht es, sobald gezeichnet werden kann. `touched` läuft noch in der Berührung, denn nur dort lässt der Browser Ton zu.
+ * Das Startbild steht da, bevor das große Programm geladen ist: Auf dem Tisch packt sich das Dorf aus, siehe auspacken.ts. Erst wenn alles bereit ist,
+ * erscheinen die Knöpfe, und dann wirkt ein Tippen sofort. `touched` läuft noch in der Berührung, denn nur dort lässt der Browser Ton zu.
  */
 export class Startbild implements Opening {
   readonly el = h('section', { class: 'startbild' });
   language: ((l: Prefs['sprache']) => void) | null = null;
   /** Läuft, sobald jemand herangetreten ist */
   begun = (): void => {};
-  private readonly anlass: Anlass;
+  private anlass: Anlass;
   private readonly touched: (loud: boolean) => void;
+  private readonly szene: Auspacken;
   private news: { readonly away: string; readonly meanwhile: string | undefined } | null = null;
   private begin: ((loud: boolean) => void) | null = null;
-  /** Schon getippt, aber noch nicht fertig: laut oder leise */
-  private waits: boolean | null;
-  private done = 0;
-  private bar = h('div', {});
-  private word = h('p', {});
-  private keys: [boolean, HTMLButtonElement][] = [];
+  private readonly titel = h('h1', {});
+  private readonly inhalt = h('p', { class: 'inhaltsangabe' });
+  private readonly sprachen = h('div', { class: 'sprachen' });
+  private readonly bar = h('div', { class: 'nurlaut', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100 });
+  /** Sagt den Stand an, und in den Sonderfällen den Satz. Bleibt über jeden Umbau derselbe Knoten, sonst liest ihn kein Vorleser vor. */
+  private readonly meldung = h('p', { class: 'nurlaut', role: 'status' });
+  private readonly nummer = h('b', {});
+  private readonly satz = h('span', {});
+  private readonly anleitung = h('p', { class: 'anleitung', 'aria-hidden': 'true' }, this.nummer, this.satz);
+  private readonly schluss = h('div', { class: 'schluss' });
+  private readonly uhr: ReturnType<typeof setInterval>;
 
   constructor(anlass: Anlass, touched: (loud: boolean) => void) {
     this.anlass = anlass;
     this.touched = touched;
-    this.waits = anlass === 'wieder' ? false : null;
+    this.szene = new Auspacken(anlass !== 'start');
+    this.el.append(h('div', { class: 'tisch', 'aria-hidden': 'true' }), h('div', { class: 'deckel' }, this.titel, this.inhalt), this.sprachen, this.szene.el, h('div', { class: 'fuß' }, this.bar, this.meldung, this.anleitung, this.schluss));
+    this.uhr = setInterval(() => {
+      this.szene.lies();
+      this.sage();
+    }, 400);
   }
-  /** Baut die Karte in der gerade gültigen Sprache auf, auch nach einem Wechsel. */
+  /** Schreibt alle Wörter in der gerade gültigen Sprache. Die Szene läuft weiter. */
   renew(): void {
-    const { anlass, news } = this, satz = h('p', {}, news ? h('span', {}, news.away) : SATZ[anlass]), stuck = anlass === 'oft' || anlass === 'fern';
-    if (news?.meanwhile) satz.append(h('span', { class: 'derweil' }, ' ', news.meanwhile));
-    if (anlass !== 'start') attr(satz, 'role', 'status');
-    this.bar = h('div', { class: 'strecke', role: 'progressbar', 'aria-label': 'Die Anlage wird aufgebaut.', 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('div', { class: 'lok', 'aria-hidden': 'true' }));
-    this.bar.firstElementChild!.innerHTML = LOK;
-    this.word = h('p', { class: 'stand', role: 'status' });
-    const key = (loud: boolean, pic: 'ton' | 'stumm', word: string): HTMLButtonElement => h('button', { type: 'button', class: loud ? 'druck haupt' : 'druck', onclick: () => this.press(loud) }, drawing(icon(pic)), h('span', {}, word));
-    this.keys = anlass === 'start' ? [[true, key(true, 'ton', 'Herantreten')], [false, key(false, 'stumm', 'Leise herantreten')]] : [];
-    this.el.replaceChildren(
-      h('div', { class: 'titelkarte' }, h('div', { class: 'karton', 'aria-hidden': 'true' }), h('div', { class: 'loch', 'aria-hidden': 'true' }, h('i', {})), h('span', { class: 'nummer', 'aria-hidden': 'true' }, '2412'), h('h1', {}, 'Der Tisch am Rand der Welt')),
-      satz,
-      ...(stuck ? [h('div', {}, h('button', { type: 'button', class: 'druck haupt', onclick: () => location.reload() }, h('span', {}, 'Noch einmal versuchen')))] : [h('div', { class: 'aufbau' }, this.bar, this.word)]),
-      ...(this.keys.length ? [h('div', {}, ...this.keys.map((k) => k[1]))] : []),
-      ...(this.keys.length && this.language ? [h('div', { class: 'sprachen' }, ...languages((l) => this.language!(l), ['de', 'en'], 'druck').map((q) => q.b))] : []),
+    const { anlass, news } = this, hängt = anlass === 'oft' || anlass === 'fern';
+    text(this.titel, 'Der Tisch am Rand der Welt');
+    text(this.inhalt, 'Inhalt: 1 Dorf, 1 Zug, 1 Stern. Ohne Maus.');
+    attr(this.bar, 'aria-label', 'Die Anlage wird aufgebaut.');
+    this.bar.hidden ||= hängt;
+    const key = (loud: boolean, word: string, ton: string): HTMLButtonElement => h('button', { type: 'button', class: loud ? 'druck haupt' : 'druck', onclick: () => this.press(loud) }, drawing(icon(loud ? 'ton' : 'stumm')), h('span', {}, word, ' ', h('small', {}, ton)));
+    // Der Platz ist von Anfang an vergeben, sichtbar und erreichbar wird es erst mit „bereit“.
+    this.schluss.replaceChildren(
+      h('p', { 'aria-hidden': anlass !== 'start' && 'true' }, h('span', {}, news ? h('span', {}, news.away) : SATZ[anlass], news?.meanwhile ? h('span', { class: 'derweil' }, ' ', news.meanwhile) : null)),
+      ...(anlass === 'start' ? [key(true, 'Herantreten', 'mit Ton'), key(false, 'Leise herantreten', 'ohne Ton')] : hängt ? [h('button', { type: 'button', class: 'druck haupt', onclick: () => location.reload() }, h('span', {}, 'Noch einmal versuchen'))] : []),
     );
-    this.show();
-    this.progress(this.done);
+    // Nur einmal gebaut: Ein Tausch nähme der Tastatur mitten im Laden den Fokus.
+    if (!this.language || anlass !== 'start') this.sprachen.replaceChildren();
+    else if (!this.sprachen.firstChild) this.sprachen.append(...languages((l) => this.language!(l), ['de', 'en'], 'druck').map((q) => q.b));
+    if (anlass !== 'start') this.el.classList.add('bereit');
+    this.sage();
   }
-  /** Erreichter Anteil des Aufbaus. `soon`: Bis dorthin fährt die Lok in den nächsten `sec` Sekunden schon einmal voraus, denn während langer Rechnungen meldet sich niemand. */
+  /** Erreichter Anteil des Aufbaus. `soon`: Bis dorthin geht es in den nächsten `sec` Sekunden schon einmal voraus, denn während langer Rechnungen meldet sich niemand. */
   progress(done: number, soon = done, sec = 0.4): void {
-    this.done = done;
     attr(this.bar, 'aria-valuenow', String(Math.round(done * 100)));
-    this.bar.style.setProperty('--dauer', `${sec}s`);
-    this.bar.style.setProperty('--weit', String(soon));
+    this.szene.plan(done, soon, sec);
+    this.sage();
   }
   tell(away: string, meanwhile?: string): void {
     this.news = { away, meanwhile };
     if (this.anlass === 'start') this.renew();
   }
+  /** Es geht nicht weiter. Was schon steht, bleibt stehen. */
+  scheitert(): void {
+    clearInterval(this.uhr);
+    this.anlass = 'fern';
+    this.szene.halt();
+    this.renew();
+  }
   ready(begin: (loud: boolean) => void): void {
+    const erstes = !this.begin;
     this.begin = begin;
-    this.progress(1);
-    this.show();
-    if (this.waits !== null) this.go(this.waits);
+    if (this.anlass !== 'start') return this.go(false);
+    if (!erstes) return;
+    clearInterval(this.uhr);
+    attr(this.bar, 'aria-valuenow', '100');
+    this.szene.schluss(() => {
+      this.el.classList.add('bereit');
+      this.bar.hidden = true;
+      this.sage();
+    });
   }
   private go(loud: boolean): void {
+    clearInterval(this.uhr);
     this.begin!(loud);
     this.begun();
   }
   private press(loud: boolean): void {
+    if (!this.begin) return;
     this.touched(loud);
-    if (this.begin) return this.go(loud);
-    this.waits = loud;
-    this.show();
+    this.go(loud);
   }
-  private show(): void {
-    this.el.classList.toggle('bereit', !!this.begin);
-    for (const [loud, b] of this.keys) attr(b, 'aria-pressed', this.begin ? null : String(this.waits === loud));
-    text(this.word, this.begin ? 'Alles bereit.' : this.waits !== null && this.anlass === 'start' ? 'Gleich geht es los.' : 'Die Anlage wird aufgebaut.');
+  private sage(): void {
+    const { schritt, schritte } = this.szene;
+    text(this.nummer, `Schritt ${schritt + 1} von ${schritte.length}`);
+    text(this.satz, schritte[schritt]!);
+    text(this.meldung, this.anlass !== 'start' ? SATZ[this.anlass] : this.el.classList.contains('bereit') ? 'Alles bereit.' : 'Die Anlage wird aufgebaut.');
   }
 }

@@ -1,0 +1,156 @@
+/* Startbild: ein Holztisch bei Nacht, auf dem sich das Dorf auspackt. `--e` ist eine Bühneneinheit, siehe bausatz.ts. */
+.stellpult .startbild {
+  --unten: max(clamp(10px, 2.6vh, 28px), env(safe-area-inset-bottom));
+  isolation: isolate; position: absolute; inset: 0; z-index: 5; display: grid; grid-template: auto minmax(9rem, 1fr) auto / minmax(0, 1fr); justify-items: center; overflow: hidden auto; pointer-events: auto;
+  padding: max(clamp(10px, 2.4vh, 28px), env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) var(--unten) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(70% 46% at 50% 22%, #57402f 0, #2b2835 48%, #14182a 100%); transition: opacity .75s .25s ease-in-out;
+}
+/* Die Maserung rechnet der Browser einmal aus einer kleinen Kachel. */
+.startbild .tisch {
+  grid-area: 2 / 1 / 4 / 2; justify-self: center; width: 100vw; margin: -1.5rem 0 calc(-1 * var(--unten)); border-top: 3px solid #a8713f; box-shadow: 0 -14px 26px #0b0c16b0;
+  background:
+    radial-gradient(58% 62% at 50% 30%, #ffc98052 0, #ffb45f1f 50%, #0a0713b8 100%),
+    linear-gradient(#0000 16%, #1b0e0799 16% calc(16% + 2px), #0000 calc(16% + 2px) 41%, #1b0e0799 41% calc(41% + 3px), #0000 calc(41% + 3px) 72%, #1b0e07a6 72% calc(72% + 4px), #0000 calc(72% + 4px)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='260'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .11' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .03 1.700 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='520' height='260' filter='url(%23a)'/%3E%3C/svg%3E") 0 0 / 780px 320px,
+    #74492a;
+}
+/* Der Deckel des Kartons lehnt hinter dem Dorf. */
+.startbild .deckel { grid-area: 1 / 1; position: relative; margin-inline: 10rem; padding: .7rem 1.8rem .75rem; text-align: center; color: #2a1a10; background: linear-gradient(97deg, #d9b27b, #cda168 55%, #b98a52); border: 1px solid #7a5429; border-radius: 3px; box-shadow: inset 0 0 0 5px #d9b27b, inset 0 0 0 6px #7a542966, 0 5px 0 #8a6030, 0 16px 26px #0009; rotate: -.7deg; }
+.stellpult .startbild h1 { font: 400 clamp(1.75rem, min(4.2vw, 7.6vh), 3.75rem)/1.02 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
+.startbild .inhaltsangabe { margin-top: .3rem; font-size: .9375rem; line-height: 1.2; color: #4c2f1a; }
+.stellpult .startbild .sprachen { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.stellpult .startbild .druck { background: var(--taste); color: var(--schrift); border-color: var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
+.stellpult .startbild .sprachen .druck { min-height: 2.75rem; padding: 4px 12px; }
+
+/* ---------------------------------------------------------------- Bühne */
+.startbild .bühne { grid-area: 2 / 1; position: relative; width: 100%; container-type: size; touch-action: manipulation; }
+.startbild .platz { --e: min(100cqw / 200, 100cqh / 106, 8px); --baumx: 107; --baumy: 81; --k: 1; --rx: 74; --ry: 25; --ox: 102; --oy: 64; --m1: 46; --m2: 98; --m3: 160; --mb: 98; --T: 15s; position: absolute; left: 50%; bottom: 0; width: calc(200 * var(--e)); height: calc(107 * var(--e)); margin-left: calc(-100 * var(--e)); transform-origin: 54% 62%; }
+.startbild .stück { --x: var(--bx); --y: var(--by); --kx: 20; --ky: 98; position: absolute; }
+@container (max-aspect-ratio: 3/2) {
+  .startbild .platz { --e: min(100cqw / 120, 100cqh / 128, 8px); --baumx: 61; --baumy: 90; --k: .84; --rx: 50; --ry: 30; --ox: 61; --oy: 77; --m1: 42; --m2: 62; --m3: 96; --mb: 116; --T: 11s; bottom: max(0px, (100cqh - 124 * var(--e)) * .55); width: calc(120 * var(--e)); height: calc(124 * var(--e)); margin-left: calc(-60 * var(--e)); }
+  .startbild .stück { --x: var(--sx); --y: var(--sy); --kx: 16; --ky: 114; }
+}
+.startbild svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.startbild .decke { left: calc((var(--ox) - var(--rx) * 1.23) * var(--e)); top: calc((var(--oy) - var(--ry) * 1.72) * var(--e)); width: calc(var(--rx) * 2.46 * var(--e)); height: calc(var(--ry) * 3.3 * var(--e)); transform-origin: 6% 92%; }
+.startbild .gleis { left: calc((var(--ox) + var(--gx) * var(--rx) * 1.054) * var(--e)); top: calc((var(--oy) + var(--gy) * var(--ry) * 1.16) * var(--e)); width: calc(var(--rx) * 1.054 * var(--e)); height: calc(var(--ry) * 1.16 * var(--e)); }
+.startbild .steht { --w: calc(var(--b) * var(--k)); left: calc((var(--x) - var(--w) / 2) * var(--e)); top: calc((var(--y) - var(--h) * var(--k)) * var(--e)); width: calc(var(--w) * var(--e)); height: calc(var(--h) * var(--k) * var(--e)); z-index: calc(var(--y)); transform-origin: 50% 100%; }
+.startbild .schein { inset: 0; }
+/* Was noch im Karton ist. Danach braucht kein Teil mehr eine eigene Ebene. */
+.startbild .stück:not(.da) { opacity: 0; pointer-events: none; }
+.startbild .schein { pointer-events: none; }
+.startbild .regt { height: 100%; transform-origin: 50% 96%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.startbild .becher { z-index: 125; }
+.startbild .karton-vorn .regt, .startbild .karton-hinten .regt { animation: b-ruckelt 1s .1s; }
+.startbild .flocke { position: absolute; left: 50%; top: calc(100% - 4px); width: calc(1.8 * var(--e)); height: calc(1.5 * var(--e)); border-radius: 50%; background: #f4f7ff; pointer-events: none; }
+
+/* Zug: zwei ineinander gesteckte Schwingungen ergeben das Oval. */
+.startbild .zug { position: static; }
+.startbild .zug > div { position: absolute; left: calc(var(--ox) * var(--e)); top: calc(var(--oy) * var(--e)); z-index: 45; }
+.startbild .zug > .nah { z-index: 90; }
+.startbild .wagen { position: absolute; }
+.startbild :is(.wagen, .auf, .dreh) { animation: b-hin var(--T) calc((var(--i) * .031 - 1.05) * var(--T)) infinite; }
+.startbild .zug .auf { animation-name: b-her; }
+.startbild .nah .dreh { animation-name: b-nah; }
+.startbild .fern .dreh { animation-name: b-fern; }
+.startbild .zug .regt { width: calc(17 * var(--k) * var(--e)); height: calc(14 * var(--k) * var(--e)); margin: calc(-12.6 * var(--k) * var(--e)) 0 0 calc(-8.5 * var(--k) * var(--e)); }
+@keyframes b-hin { 0%, 100% { transform: translateX(calc(var(--rx) * -1 * var(--e))); animation-timing-function: cubic-bezier(.37, 0, .63, 1); } 50% { transform: translateX(calc(var(--rx) * var(--e))); animation-timing-function: cubic-bezier(.37, 0, .63, 1); } }
+@keyframes b-her { 0%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(.61, 1, .88, 1); } 25% { transform: translateY(calc(var(--ry) * var(--e))); animation-timing-function: cubic-bezier(.12, 0, .39, 0); } 50% { transform: translateY(0); animation-timing-function: cubic-bezier(.61, 1, .88, 1); } 75% { transform: translateY(calc(var(--ry) * -1 * var(--e))); animation-timing-function: cubic-bezier(.12, 0, .39, 0); } }
+@keyframes b-nah { 0% { opacity: 1; transform: scale(.05, .92); } 4% { transform: scale(.94); } 25% { transform: scale(1); } 46% { transform: scale(.94); } 50% { opacity: 1; transform: scale(.05, .92); } 50.01%, 100% { opacity: 0; transform: scale(.05, .92); } }
+@keyframes b-fern { 0%, 50% { opacity: 0; transform: scale(-.05, .92); } 50.01% { opacity: 1; transform: scale(-.05, .92); } 54% { transform: scale(-.9, .9); } 75% { transform: scale(-.82, .82); } 96% { transform: scale(-.9, .9); } 100% { opacity: 1; transform: scale(-.05, .92); } }
+.startbild .dampf { position: absolute; left: 63%; top: -8%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: #e9eefbd0; opacity: 0; pointer-events: none; animation: b-dampf 1.6s infinite ease-out; }
+.startbild .dampf.zwei { animation-duration: 2.3s; }
+.startbild .becher .dampf { left: 34%; top: -4%; width: 16%; background: #f4e9dc90; animation-duration: 4.4s; }
+.startbild .becher .dampf.zwei { left: 50%; animation-duration: 6.1s; }
+@keyframes b-dampf { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: .85; } 100% { opacity: 0; transform: translate(-60%, -230%) scale(1.9); } }
+@keyframes b-ruckelt { 0%, 30%, 62%, 100% { transform: none; } 8%, 46% { transform: rotate(-4deg); } 16%, 54% { transform: rotate(4deg) translateY(-3%); } 78% { transform: scale(1.05, .9); } 88% { transform: scale(.97, 1.05); } }
+
+/* Die Maus erzählt eine halbe Minute lang, auch wenn sonst nichts ankommt. Im Karton ist sie klein, damit nichts unten herausschaut. */
+.startbild .maus { position: absolute; left: calc(-11 * var(--k) * var(--e)); top: calc(-22 * var(--k) * var(--e)); width: calc(22 * var(--k) * var(--e)); height: calc(22 * var(--k) * var(--e)); z-index: 98; transform-origin: 50% 100%; animation: b-maus 30s infinite ease-in-out; --kx: 20; --ky: 99; }
+.startbild .maus .regt { position: absolute; inset: 0; }
+.startbild .maus svg, .startbild .glanz { position: absolute; inset: 0; }
+.startbild .glanz { pointer-events: none; opacity: 0; transition: opacity .3s .72s; }
+.startbild .oben .glanz { opacity: 1; }
+@container (max-aspect-ratio: 3/2) { .startbild .maus { --kx: 16; --ky: 116; z-index: 116; } }
+.startbild .oben .maus { z-index: 100; animation: none; transform: translate(calc(var(--baumx) * var(--e)), calc((var(--baumy) - 39 * var(--k)) * var(--e))) scale(.82, .82); }
+@keyframes b-maus {
+  0%, 2.6%, 64%, 71%, 88%, 100% { transform: translate(calc(var(--kx) * var(--e)), calc(var(--ky) * var(--e))) scale(.6, .55); }
+  3.6% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 13) * var(--e))) scale(.95, 1.1); }
+  4.2%, 6.6% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 10) * var(--e))) scale(1, 1); }
+  7%, 9% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 10) * var(--e))) scale(-1, 1); }
+  9.4%, 11% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 10) * var(--e))) scale(1, 1); }
+  11.6% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 7) * var(--e))) scale(1.12, .8); animation-timing-function: ease-out; }
+  12.6% { transform: translate(calc((var(--kx) + var(--m1)) / 2 * var(--e)), calc((var(--ky) - 26) * var(--e))) scale(.94, 1.1); animation-timing-function: ease-in; }
+  13.6% { transform: translate(calc(var(--m1) * var(--e)), calc(var(--mb) * var(--e))) scale(1.2, .75); }
+  14.2%, 18% { transform: translate(calc(var(--m1) * var(--e)), calc(var(--mb) * var(--e))) scale(1, 1); }
+  20.6%, 23% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(1, 1); }
+  23.4%, 25.6% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(-1, 1); }
+  26%, 27% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(1, 1); }
+  30%, 32% { transform: translate(calc(var(--m3) * var(--e)), calc(var(--mb) * var(--e))) scale(1, 1); }
+  32.6%, 35% { transform: translate(calc(var(--m3) * var(--e)), calc(var(--mb) * var(--e))) scale(1.2, .5); }
+  35.6%, 39% { transform: translate(calc(var(--m3) * var(--e)), calc(var(--mb) * var(--e))) scale(-1, 1); }
+  42.6%, 44% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(-1, 1); }
+  44.7%, 46.7%, 48.7% { transform: translate(calc(var(--m2) * var(--e)), calc((var(--mb) - 9) * var(--e))) scale(-.95, 1.08); animation-timing-function: ease-in; }
+  45.7%, 47.7%, 49.7% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(-1.12, .85); animation-timing-function: ease-out; }
+  50.4%, 55% { transform: translate(calc(var(--m2) * var(--e)), calc(var(--mb) * var(--e))) scale(-1, 1); }
+  58%, 60.6% { transform: translate(calc(var(--m1) * var(--e)), calc(var(--mb) * var(--e))) scale(-1, 1); }
+  61.8% { transform: translate(calc((var(--kx) + var(--m1)) / 2 * var(--e)), calc((var(--ky) - 26) * var(--e))) scale(-.94, 1.1); animation-timing-function: ease-in; }
+  63% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 4) * var(--e))) scale(-1, .9); }
+  72%, 77% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 4) * var(--e))) scale(1, .9); }
+  77.5%, 86.6% { transform: translate(calc(var(--kx) * var(--e)), calc((var(--ky) - 8) * var(--e))) scale(-1, 1); }
+}
+
+/* ---------------------------------------------------------------- Fuß: erst die Anleitung, dann die Knöpfe an derselben Stelle */
+.startbild .fuß { grid-area: 3 / 1; position: relative; display: grid; justify-items: center; align-items: end; width: 100%; padding-top: 6px; }
+.startbild .fuß > :is(.anleitung, .schluss) { grid-area: 1 / 1; }
+.startbild .anleitung { align-self: center; max-width: 34rem; text-align: center; text-wrap: balance; color: #f7e9cd; text-shadow: 0 1px 3px #1b0e07, 0 0 14px #1b0e07; font: italic 400 1.375rem/1.25 var(--serif); }
+.startbild .anleitung b { display: block; margin-bottom: 2px; font: 600 .9375rem/1.3 var(--sans); letter-spacing: .04em; color: #ffcf86; }
+.startbild.bereit .anleitung { visibility: hidden; }
+.startbild .schluss { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 42rem; }
+.startbild:not(.bereit) .schluss { visibility: hidden; }
+.startbild .schluss > p { flex: 1 0 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 2.7em; text-align: center; text-wrap: balance; font-size: 1.125rem; color: #fbf0d8; text-shadow: 0 1px 3px #1b0e07, 0 0 14px #1b0e07; }
+.stellpult .startbild .schluss .druck { min-height: 4rem; padding: 8px 26px 8px 18px; gap: 12px; border-radius: 6px; font-size: 1.3125rem; text-align: left; }
+.stellpult .startbild .schluss .haupt { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 0 0 1px #ffe2ad, 0 0 30px 4px #ffb84a80; }
+.startbild .schluss small { display: block; font-size: .9375rem; font-weight: 400; }
+/* Der Satz nach verlorenem Bild steht über das Neuladen hinweg da und blendet deshalb nicht ein. */
+.startbild.bereit .schluss > :not(p:only-child) { animation: b-kommt .42s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.startbild.bereit .schluss > :last-child { animation-delay: .09s; }
+@keyframes b-kommt { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@media (hover: hover) { .stellpult .startbild .druck:hover { background: #414f49; } .stellpult .startbild .schluss .haupt:hover { background: #ffc76e; } }
+
+/* Herantreten: Der Blick geht ins Dorf, dahinter steht die echte Welt. Sie ist schon zu bedienen, während das Startbild verblasst. */
+.stellpult .startbild.weg { opacity: 0; pointer-events: none; }
+.startbild .platz, .startbild :is(.deckel, .tisch) { transition: transform 1.05s cubic-bezier(.5, 0, .8, .5), opacity .3s; }
+.startbild.weg .platz { transform: scale(2.3); }
+.startbild.weg .tisch { transform: scale(1.5); }
+.startbild.weg .deckel { transform: translateY(-140%); opacity: 0; }
+.startbild.weg :is(.fuß, .sprachen) { visibility: hidden; }
+
+@media (max-width: 44.9375em) and (orientation: portrait) {
+  .stellpult .startbild { padding-top: calc(max(12px, env(safe-area-inset-top)) + 3.4rem); }
+  .startbild .deckel { margin-inline: 0; }
+  .startbild .bühne { width: calc(100% + 20px); }
+  .stellpult .startbild h1 { font-size: clamp(1.75rem, 9.4vw, 3rem); }
+  .startbild .schluss > p { min-height: 4.05em; font-size: 1.0625rem; }
+  .stellpult .startbild .schluss .druck { flex: 1 1 auto; padding: 8px 12px; gap: 8px; font-size: 1.1875rem; }
+}
+/* Handy quer: Bühne links, Wörter und Knöpfe rechts */
+@media (max-height: 31.25em) and (orientation: landscape) {
+  .stellpult .startbild { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 20rem); column-gap: 14px; }
+  .startbild .tisch { grid-area: 1 / 1 / 3 / 3; margin-top: 27dvh; }
+  .stellpult .startbild > .bühne { grid-area: 1 / 1 / 3 / 2; }
+  .stellpult .startbild > .deckel { grid-area: 1 / 2; align-self: start; margin: 3.2rem 0 0; padding: .5rem 1rem .55rem; }
+  .stellpult .startbild > .fuß { grid-area: 2 / 2; align-items: center; }
+  .stellpult .startbild h1 { font-size: 1.625rem; }
+  .startbild .anleitung { font-size: 1.1875rem; }
+  .startbild .schluss { gap: 8px; }
+  .startbild .schluss > p { min-height: 0; font-size: 1rem; line-height: 1.25; }
+  .stellpult .startbild .schluss .druck { flex: 1 1 100%; min-height: 3.1rem; padding: 4px 14px; font-size: 1.125rem; }
+  .startbild .schluss small { display: inline; margin-left: .5em; }
+  .startbild .derweil { display: none; }
+}
+/* Ohne Bewegung liegt die Maus still neben dem Karton, der Zug steht vorn. Überblendet wird trotzdem. */
+html[data-motion='ruhig'] .startbild .bühne:not(.oben) .maus { transform: translate(calc(var(--m1) * var(--e)), calc(var(--mb) * var(--e))); }
+html[data-motion='ruhig'] .startbild .fern { display: none; }
+html[data-motion='ruhig'] .startbild .wagen { transform: translate(calc((var(--i) * -13 * var(--k) + 14) * var(--e)), calc((var(--ry) - .03 * var(--i) * var(--i)) * var(--e))); }
+html[data-motion='ruhig'] .stellpult .startbild { transition: opacity .4s !important; }
+html[data-motion='ruhig'] .startbild.weg :is(.platz, .tisch, .deckel) { transform: none; }

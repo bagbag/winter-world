@@ -1,14 +1,28 @@
 import type { Texte } from '../sprache/index.ts';
 
-/** Reicht für die ganze Startkarte: Sie erscheint, bevor das große Wörterbuch geladen ist. */
+/** Reicht für das ganze Startbild: Es erscheint, bevor das große Wörterbuch geladen ist. */
 export default {
   'Der Tisch am Rand der Welt': 'The Table at the Edge of the World',
+  'Inhalt: 1 Dorf, 1 Zug, 1 Stern. Ohne Maus.': 'Contents: 1 village, 1 train, 1 star. No mouse.',
+  'Die Anlage wird aufgebaut.': 'Setting up the railway.',
+  'Schritt {0} von {1}': 'Step {0} of {1}',
+  'Karton hinstellen und warten, bis er wackelt.': 'Put down the box and wait until it wobbles.',
+  'Schnee ausrollen. Bitte nicht essen, es ist Watte.': 'Roll out the snow. Please don’t eat it, it’s cotton wool.',
+  'Schienen legen. Rund ist immer richtig.': 'Lay the track. Round is always right.',
+  'Tannen und Häuser aufstellen. In einem wohnt schon jemand.': 'Put up the firs and houses. Someone already lives in one.',
+  'Tanne umdrehen. Die Spitze gehört nach oben.': 'Turn the fir over. The pointy end goes up.',
+  'Zug aufs Gleis. Er fährt schon, er wollte nicht warten.': 'Train on the track. It’s off already, it didn’t want to wait.',
+  'Die Ente gehört nicht dazu. Sie bleibt trotzdem.': 'The duck isn’t part of the set. It’s staying anyway.',
+  'Schneemann zusammensetzen. Der Kopf kommt gleich nach.': 'Assemble the snowman. His head will be along shortly.',
+  'Baum aufstellen. Der Stern fehlt. Maus?': 'Put up the tree. The star is missing. Mouse?',
+  'Lichter an, eins nach dem anderen.': 'Lights on, one after another.',
+  'Nur noch der Stern. Die Maus gibt ihn nicht her.': 'Just the star left. The mouse won’t give it back.',
+  'Alles bereit.': 'All set.',
   'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.': 'A model railway that carries on even when nobody is looking. Watch it, or have a go.',
   'Herantreten': 'Step closer',
+  'mit Ton': 'with sound',
   'Leise herantreten': 'Tiptoe closer',
-  'Die Anlage wird aufgebaut.': 'Setting up the railway.',
-  'Gleich geht es los.': 'Starting in a moment.',
-  'Alles bereit.': 'All set.',
+  'ohne Ton': 'without sound',
   'Das Bild war kurz weg. Gleich bist du wieder da, wo du warst.': 'The picture slipped away for a moment. You’ll soon be back where you were.',
   'Das Bild ist mehrmals ausgegangen. Schließ andere Seiten und Apps, dann versuch es noch einmal.': 'The picture has gone out several times. Close some other pages and apps, then try again.',
   'Die Anlage lässt sich gerade nicht laden. Prüf die Verbindung und versuch es noch einmal.': 'The railway won’t load just now. Check your connection and try again.',

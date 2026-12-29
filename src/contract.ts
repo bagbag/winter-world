@@ -329,20 +329,20 @@ export type Credit = {
 };
 export type CreditGroup = { readonly title: string; readonly items: readonly Credit[] };
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
-/** Startkarte. Steht schon, bevor es die Oberfläche gibt, und bleibt über einen Sprachwechsel dieselbe. Gebaut in ui/startbild.ts. */
+/** Startbild. Steht schon, bevor es die Oberfläche gibt, und bleibt über einen Sprachwechsel dieselbe. Gebaut in ui/startbild.ts. */
 export interface Opening {
   readonly el: HTMLElement;
   language: ((l: Prefs['sprache']) => void) | null;
   renew(): void;
   /** Was in der Abwesenheit geschah */
   tell(away: string, meanwhile?: string): void;
-  /** Ab jetzt kann es losgehen. Wer schon getippt hat, ist sofort drin. */
+  /** Ab jetzt kann es losgehen, die Knöpfe erscheinen. Nach verlorenem Bild geht es ohne sie weiter. Noch einmal gerufen, gilt das neue `begin`. */
   ready(begin: (loud: boolean) => void): void;
 }
 export type UiHost = {
   readonly start: Opening;
   readonly root: HTMLElement; readonly world: WorldPort; readonly view: ViewPort; readonly sound: SoundPort;
-  /** Wie lange die Welt allein war und was derweil geschah; steht auf der Startkarte. Fehlt nach kurzer Pause und beim ersten Besuch. */
+  /** Wie lange die Welt allein war und was derweil geschah; steht auf dem Startbild. Fehlt nach kurzer Pause und beim ersten Besuch. */
   readonly away?: string;
   /** localStorage in der App, eine Attrappe in ui.html */
   readonly store: Store;

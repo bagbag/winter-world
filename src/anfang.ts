@@ -13,13 +13,14 @@ import { Startbild, type Anlass } from './ui/startbild.ts';
 import { akten, rückkehr } from './verlust.ts';
 import { chosen, speak, vorab, zweisprachig } from './wahl.ts';
 
-/** Einstieg: stellt die Startkarte hin und lädt dahinter das große Programm. Alles hier Eingebundene hält die Karte auf und bleibt deshalb klein. */
+/** Einstieg: stellt das Startbild hin und lädt dahinter das große Programm. Alles hier Eingebundene hält es auf und bleibt deshalb klein. */
 const root = document.querySelector<HTMLElement>('#pult')!, zurück = rückkehr();
 root.classList.add('stellpult');
 root.dataset.start = '';
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'ruhig';
+const { motion } = chosen();
+if (motion === 'ruhig' || (motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.dataset.motion = 'ruhig';
 
-function karte(anlass: Anlass): Startbild {
+function stelleHin(anlass: Anlass): Startbild {
   const start = new Startbild(anlass, (loud) => void (loud ? öffne() : sitzung('auto')));
   if (zweisprachig)
     start.language = (l) => {
@@ -42,14 +43,14 @@ if (new URLSearchParams(location.search).has('diagnose')) {
   document.body.append(d);
 }
 vorab(chosen().sprache, klein);
-if (zurück.aufgeben) karte('oft');
+if (zurück.aufgeben) stelleHin('oft');
 else {
-  const start = karte(zurück.ort ? 'wieder' : 'start');
-  start.progress(0, 0.12, 3);
+  const start = stelleHin(zurück.ort ? 'wieder' : 'start');
+  start.progress(0, 0.35, 3);
   void speak(chosen().sprache);
   // Erst malen, dann laden: Aus dem Zwischenspeicher kommt das Programm sofort und rechnet dann am Stück.
   await new Promise((r) => setTimeout(r, 30));
-  const programm = await import('./main.ts').catch((e: unknown) => void (console.error(e), karte('fern')));
+  const programm = await import('./main.ts').catch((e: unknown) => void (console.error(e), start.scheitert()));
   await programm?.main(start, zurück).catch((e: unknown) => {
     console.error(e);
     const d = document.createElement('div');

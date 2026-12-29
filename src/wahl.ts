@@ -1,7 +1,7 @@
 import type { Prefs, Store } from './contract.ts';
 import { ENGLISCH_FERTIG, sprache, stelle, t, type Sprache, type Texte } from './sprache/index.ts';
 
-/** Was schon vor dem ersten Bild gilt: Speicher, Detailstufe und Sprache. Lädt mit der Startkarte, darf also nichts Großes einbinden. */
+/** Was schon vor dem ersten Bild gilt: Speicher, Detailstufe, Bewegung und Sprache. Lädt mit dem Startbild, darf also nichts Großes einbinden. */
 
 /** Ohne Speicher (privates Fenster) läuft die Welt trotzdem, sie erinnert sich nur nicht. */
 export const store: Store = {
@@ -34,14 +34,14 @@ function gemerkt(): Partial<Prefs> {
     return {};
   }
 }
-export function chosen(): Pick<Prefs, 'quality' | 'sprache'> {
-  const { quality: q, sprache: p } = gemerkt(), s = !zweisprachig ? null : ansicht || p;
-  return { quality: q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto', sprache: s === 'de' || s === 'en' ? s : 'auto' };
+export function chosen(): Pick<Prefs, 'quality' | 'sprache' | 'motion'> {
+  const { quality: q, sprache: p, motion: m } = gemerkt(), s = !zweisprachig ? null : ansicht || p;
+  return { quality: q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto', sprache: s === 'de' || s === 'en' ? s : 'auto', motion: m === 'ruhig' || m === 'voll' ? m : 'system' };
 }
 
 const SEITE = { titel: 'Der Tisch am Rand der Welt', leinwand: 'Weihnachtliche Modellbau-Anlage' };
 const gemeint = (l: Prefs['sprache']): Sprache => (l !== 'auto' ? l : !zweisprachig ? 'de' : navigator.languages.find((q) => /^(de|en)\b/i.test(q))?.toLowerCase().startsWith('de') ? 'de' : 'en');
-/** Die Sprache, deren ganzes Wörterbuch gerade gilt; null, solange nur die Startkarte übersetzt ist */
+/** Die Sprache, deren ganzes Wörterbuch gerade gilt; null, solange nur das Startbild übersetzt ist */
 let voll: Sprache | null = null, asked = 0;
 function gilt(l: Sprache, texte: Texte): void {
   stelle(l, texte);
@@ -49,7 +49,7 @@ function gilt(l: Sprache, texte: Texte): void {
   document.title = t(SEITE.titel);
   document.querySelector('canvas')!.setAttribute('aria-label', t(SEITE.leinwand));
 }
-/** Stellt die Startkarte sofort um, mit dem kleinen Wörterbuch, das sie mitbringt. `speak` lädt danach das ganze. `merke`: als Wahl des Besuchers festhalten. */
+/** Stellt das Startbild sofort um, mit dem kleinen Wörterbuch, das es mitbringt. `speak` lädt danach das ganze. `merke`: als Wahl des Besuchers festhalten. */
 export function vorab(l: Prefs['sprache'], klein: Texte, merke = false): void {
   if (merke) store.setItem(WAHL, JSON.stringify({ v: 2, ...gemerkt(), sprache: l }));
   voll = null;

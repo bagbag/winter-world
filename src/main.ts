@@ -50,7 +50,7 @@ const atem = async (): Promise<void> => {
   halt = performance.now();
 };
 
-/** Baut alles auf und treibt es an. Die Startkarte steht schon und wartet darauf. */
+/** Baut alles auf und treibt es an. Das Startbild steht schon und wartet darauf. */
 export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,7 +65,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     // Verdeckt die übrige Bedienung, sie führt jetzt nirgends hin.
     root.dataset.start = '';
   }, () => level);
-  start.progress(0.12, 0.4, 5);
+  start.progress(0.35, 0.55, 5);
   await pause();
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
   if (saved) restore(own, saved);
@@ -81,7 +81,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.
-  start.progress(0.4, 0.45, 1);
+  start.progress(0.55, 0.6, 1);
   for (let i = 0; i < 2700; i++) {
     await atem();
     own.step(1 / 30);
@@ -149,7 +149,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
 
   /* ---------------------------------------------------------------- Bild */
   // Hier vergeht beim ersten Besuch die meiste Zeit. Gezeichnet wird erst danach, siehe `Engine.warm`.
-  for (let r = 0; !aus && (r = eng.ready) < 1; await pause(80)) start.progress(0.45 + 0.5 * r);
+  for (let r = 0; !aus && (r = eng.ready) < 1; await pause(80)) start.progress(0.6 + 0.35 * r, 0.95, 12);
   start.progress(0.95, 1, 2);
   if (aus) return;
   // Karten und Fernschatten zuerst: Ohne sie lehnt die Grafikkarte die Probedreiecke ab.
@@ -239,7 +239,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   }
 }
 
-/** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. Liefert den Satz für die Startkarte. */
+/** Was in der Abwesenheit geschah: hochgerechnet, höchstens eine Woche. Liefert den Satz für das Startbild. */
 function away(w: World, s: Saved): string | undefined {
   const real = (Date.now() - s.at) / 1000, sec = Math.min(real, 7 * 86400);
   if (sec < 90) return undefined;

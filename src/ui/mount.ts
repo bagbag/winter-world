@@ -175,9 +175,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     last = acted = performance.now();
     hintAt = last + 8000;
     start.inert = true;
-    // Die Fahrkarte wird gelocht, dann geht es los.
-    start.classList.add('gelocht', 'frisch', 'weg');
-    setTimeout(() => start.remove(), 1600);
+    start.classList.add('weg');
+    setTimeout(() => start.remove(), 1500);
     if (loud) ui.setSound(true);
     delete root.dataset.start;
     // Beim allerersten Mal beginnt die Geschichte von selbst, später die eigene Welt.
@@ -192,7 +191,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
   const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
-  // Eine Karte, die schon steht, bleibt stehen. Umgehängt verlöre sie den Fokus.
+  // Ein Startbild, das schon steht, bleibt stehen. Umgehängt verlöre es den Fokus, und seine Bewegungen begännen von vorn.
   if (!started && start.parentNode === root) start.before(...parts);
   else root.append(...parts, ...(started ? [] : [start]));
 
@@ -621,7 +620,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       clearTimeout(drowsy);
       watch.disconnect();
       for (const f of off) f();
-      root.replaceChildren();
+      // Das Startbild bleibt eingehängt, siehe oben.
+      for (const e of [...root.children]) if (started || e !== start) e.remove();
       for (const k of ['ruhe', 'weg', 'schlaf', 'folge']) delete root.dataset[k];
       return left;
     },

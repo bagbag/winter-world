@@ -27,6 +27,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Überraschungen: Mehrere laufen zugleich, ein Tipp auf eine laufende fliegt hin (siehe [bedienung.md](bedienung.md)). Offen: am echten Handy ausprobieren und mit Ton anhören, wenn vieles zugleich klingt.
 - Feuerwerk: Die Vorführung vom Floß auf dem Meer steht. Offen: am echten Handy ansehen und anhören.
 - Streichhölzer: Feuer, Mütze, alle Löschmittel, Kran, Wippe, Nachthemden und der Kerzenlöscher vom Turm stehen (siehe [bedienung.md](bedienung.md)).
+- **Ladebildschirm.** Neu seit 29.12. (Karton packt das Dorf aus, Knöpfe erst am Ende). Offen: auf einem echten iPhone ansehen. Ohne WebGL 2 meldet die Konsole „Cannot access … before initialization“, weil `wache` in `main.ts` nach `level` fragt, bevor es gesetzt ist; der Hinweis erscheint trotzdem.
 - **„Alle Streichhölzer an!“ wird überarbeitet (vom Nutzer gewünscht, in Arbeit).** Der eigene Ablauf für viele Flammen ist weg. Gemessen am 29.12.: letzte Flamme nach knapp 12 Minuten, 214 bis 247 von 354 brennen ab, höchstens zwanzig löschen zugleich, nach 42 Minuten steht alles wieder. Stand:
   1. Kein Sonderfall: Das Ereignis zündet nur alle an, Tag und Nacht, ohne die Uhr zu stellen. Steht. Offen: Nördlich vom Gleis reicht der Schlauch nicht hin; fehlen Leute für ein anderes Mittel, bleiben dort nur Schneebälle (rund 29 s je Flamme).
   2. Aus ist aus: Nach anderthalb Sekunden leuchtet auf dem Holz nichts mehr. Steht.

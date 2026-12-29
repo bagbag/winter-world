@@ -32,7 +32,7 @@ test('nach einem Verlust geht es am selben Ort weiter, und nur einmal', () => {
   assert.deepEqual(rückkehr(), { ort, sparsamer: 0, aufgeben: false });
   assert.equal(rückkehr().ort, null);
 });
-test('wer die Seite selbst verlässt oder weglegt, fängt wieder auf der Startkarte an', () => {
+test('wer die Seite selbst verlässt oder weglegt, fängt wieder auf dem Startbild an', () => {
   wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel');
   mock.timers.tick(2000);
   ruf('pagehide');

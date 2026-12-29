@@ -28,7 +28,7 @@ function schreib(k: string, v: unknown): void {
     if (v === null) sessionStorage.removeItem(k);
     else sessionStorage.setItem(k, JSON.stringify(v));
   } catch {
-    // Ohne Speicher beginnt der nächste Besuch wieder auf der Startkarte.
+    // Ohne Speicher beginnt der nächste Besuch wieder auf dem Startbild.
   }
 }
 const letzte = (): number[] => (lies<number[]>(VERLUSTE) ?? []).filter((t) => Date.now() - t < KURZ);
@@ -74,7 +74,7 @@ function hefte(was: Fall, s: Stand, text?: string): void {
 }
 
 /**
- * Passt auf das Bild auf. `ort` sagt, wo man ist, null auf der Startkarte. `weg` läuft im Augenblick des Verlusts: anhalten, sichern, Bescheid sagen. Danach lädt die Seite neu.
+ * Passt auf das Bild auf. `ort` sagt, wo man ist, null auf dem Startbild. `weg` läuft im Augenblick des Verlusts: anhalten, sichern, Bescheid sagen. Danach lädt die Seite neu.
  * Zurück kommt, was die Bildschleife meldet: jedes fertige Bild, und was `Engine.probe` auffiel.
  */
 export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () => void, stufe: () => string): { bild(): void; auffällig(was: 'ungültig' | 'leer'): void } {

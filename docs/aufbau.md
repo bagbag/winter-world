@@ -22,7 +22,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 | `src/view` | Bild: Kern, Kamera, Häuser, Figuren, Pflanzen, Fahrzeuge, Winter, Tisch | alles darunter |
 | `src/audio.ts`, `src/audio` | Klang: Aufnahmen aus `public/audio`, im Browser gemischt; Areale melden ihren Klang in `sound.ts` an | `world`, `sim`, `regions` |
 | `src/ui` | Bedienung, siehe [bedienung.md](bedienung.md) | nur `src/contract.ts` und `sprache` |
-| `src/anfang.ts`, `src/wahl.ts`, `src/verlust.ts` | Einstieg: Startkarte, Sprache und Stufe, Rückkehr nach verlorenem Bild. Steht vor dem großen Programm da und bleibt deshalb klein | `ui/startbild.ts`, `audio/tor.ts`, `sprache` |
+| `src/anfang.ts`, `src/wahl.ts`, `src/verlust.ts` | Einstieg: Startbild, Sprache, Bewegung und Stufe, Rückkehr nach verlorenem Bild. Steht vor dem großen Programm da und bleibt deshalb klein | `ui/startbild.ts` (Wörter und Knöpfe), `ui/auspacken.ts` (Zeitplan, Tippen), `ui/bausatz.ts` (Zeichnungen), `audio/tor.ts`, `sprache` |
 | `src/main.ts` | baut alles zusammen, treibt Bild und Speichern an | alles |
 | `src/session.ts`, `src/film.ts` | Betriebsart, Auswahl, Reisen und Filmkamera | alles außer `ui` |
 | `src/folge` | der erzählte Film: Drehbuch je Folge, Schnittfolge und Erzähler, siehe [bauen.md](bauen.md) | `sim`, `regions`, `src/shown.ts` |
