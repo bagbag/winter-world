@@ -5,6 +5,7 @@ import { perWorld } from '../../core/per-world.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt } from '../../world/layout.ts';
 import { BUBBLE, SEA } from '../../world/table/shapes.ts';
+import { BECKEN } from './eiskante/masse.ts';
 import { FLOTTE } from './flotte.ts';
 import { BRIDGE } from './masse.ts';
 import { wal } from './wal.ts';
@@ -18,9 +19,9 @@ export const RING_DAUER = 3.4;
 const NEUGIER = 0.75, WEITE = 3.4, WAL_HÖRT = 12;
 const buch = perWorld('platsch', () => ({ mal: 0, gruß: -Infinity, liste: [] as Platsch[] }));
 
-/** Freies, tiefes Wasser: kein Steg, kein Ufer, keine Scholle, nicht vor einem Boot */
+/** Freies, tiefes Wasser: kein Steg, kein Ufer, keine Scholle, kein Schwimmbecken der Pinguine, nicht vor einem Boot */
 function tief(w: World, [x, z]: XZ): boolean {
-  return floorAt(x, z) < SEA.level - 0.8 && z > 79 && z < 204 && Math.abs(z - BRIDGE.z) > 5 && Math.hypot(x - BUBBLE.x, z - BUBBLE.z) > BUBBLE.r + 1 && FLOTTE.every(({ linie, lang }) => { const f = linie.wo(w); return Math.hypot(x - f.x, z - f.z) > 6 + lang / 2; });
+  return floorAt(x, z) < SEA.level - 0.8 && z > 79 && z < 204 && Math.abs(z - BRIDGE.z) > 5 && Math.hypot(x - BUBBLE.x, z - BUBBLE.z) > BUBBLE.r + 1 && Math.hypot(x - BECKEN.at[0], z - BECKEN.at[1]) > BECKEN.r && FLOTTE.every(({ linie, lang }) => { const f = linie.wo(w); return Math.hypot(x - f.x, z - f.z) > 6 + lang / 2; });
 }
 /** Quer am Schneeball vorbei, reihum aus einer anderen Richtung */
 function sprung(w: World, [x, z]: XZ, zeit: number, mal: number): Sprung | null {

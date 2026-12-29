@@ -180,6 +180,8 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Danach stellt sich der Schalter zurück.
 - **Feuerglocke** im Streichholzwald: Man zieht an der Quaste oder stupst den Eimer. Beim dritten Mal schlägt der Eimer Purzelbäume.
 - **Nebelhorn** am Leuchtturm: Die Möwen fliegen auf und kreisen vor dem Turm, beim dritten Mal mit Purzelbaum.
+- **Turmspitze** am Leuchtturm: antwortet mit dem, was gerade oben ist. Quast blinkt dreimal mit der Taschenlampe, bei Sturm aus dem obersten Fenster, tagsüber fliegt die Möwe eine Runde (mit „Weniger Bewegung“ schlägt sie nur mit den Flügeln), und brennt die Kerze, macht sich die Flamme groß.
+- **Knopfpinguine** auf dem Eis am Stiel (`harzmeer/eiskante`): Der mit dem Schwimmring traut sich nie, erst auf einen Tipp. Beim zweiten Mal klatscht die Schlange, beim dritten springen alle anderen, sobald keiner mehr unterwegs ist. Nachts lehnen sie sich im Schlaf aneinander.
 - **Blasebalg** am Großen Ofen: Der Ofen glüht auf, beim dritten Mal fliegen Funken.
 - **Hauptschalter** an der Leitwarte in der Klemmenau: Das Viertel wird dunkel, bis Ohmke kommt und einschaltet. Solange die Katze da ist, bleibt er liegen.
 - **Das Große Ding:** Es brummt, beim zweiten Mal schnappt es, beim dritten hüpft es.

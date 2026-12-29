@@ -181,6 +181,19 @@ export const RINGE = /* glsl */ `
   }
 `;
 
+/** Eis im Wasser: `karte` ist 1 am Eis und fällt nach außen auf 0, `rahmen` nennt ihre Lage (x, z, Breite, Tiefe). Breite 0: kein Eis. Das Areal, das Eis aufstellt, trägt beides ein. */
+export const eis = { karte: { value: null as THREE.Texture | null }, rahmen: { value: new THREE.Vector4() } };
+/** GLSL dazu: Unter Wasser schimmert der Fuß, am Rand steht ein schmaler, unruhiger Saum. */
+export const EIS = /* glsl */ `
+  uniform sampler2D uEis; uniform vec4 uEisRahmen;
+  void eisfuss(vec2 p, vec2 hinein, inout vec3 c, inout float schaum){
+    vec2 u = (p-uEisRahmen.xy)/uEisRahmen.zw; if (uEisRahmen.z <= 0.0 || u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) return;
+    float rand = texture2D(uEis, u).r, tief = max(rand, texture2D(uEis, (p-hinein*0.5-uEisRahmen.xy)/uEisRahmen.zw).r); if (tief <= 0.0) return;
+    c = mix(c, vec3(0.16,0.50,0.54), 0.40*smoothstep(0.66,1.0,tief + 0.12*(vnoise(p*1.7)-0.5)));
+    float welle = vnoise(p*3.1+vec2(uWelle*0.25,-uWelle*0.2)); schaum = max(schaum, smoothstep(0.92,0.98,rand+0.07*(welle-0.5))*0.5);
+  }
+`;
+
 /** Der Wal: x, z, Blick (0 nach +x), Stärke des Leuchtens */
 export const leuchten = { wo: { value: new THREE.Vector4() }, /** 0…1: Jemand hat geklopft, er antwortet */ antwort: { value: 0 } };
 /** Umriss wie beim Wal unter dem Eis in regions/stadt/see/ice.ts */

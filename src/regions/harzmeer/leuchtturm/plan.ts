@@ -1,6 +1,7 @@
 import { clamp } from '../../../core/math.ts';
 import type { Content, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
+import { TURMSPITZE } from './dienst.ts';
 import { GALLERY_Y, HORN, HUT, HUT_DOOR, TOWER, atHut } from './masse.ts';
 
 const [x, y, z] = TOWER;
@@ -26,6 +27,8 @@ export const plan: Content = {
     links: [{ a: 'tür:turm', b: 'tuer' }, { a: 'tür:wärterhaus', b: 'stube', mid: [atHut(-0.1, 2.05), atHut(-0.1, 3.4)] }, { a: 'tuer', b: 'stube', mid: [[x - 3, z + 5.4]] }, { a: 'tuer', b: 'korb', mid: [[x + 1.6, z + 6.2], [x + 4.2, z + 6.2], [x + 5.2, z + 4.6]] }, { a: 'tuer', b: 'strand' }, { a: 'korb', b: 'anleger', mid: [[x + 6.2, z - 4.5], [x + 2.2, z - 8.6]] }, { a: 'stube', b: 'sandsteg' }],
   },
   // Der Trichter neben der Turmtür. Oben am Geländer hört ihn sonst nur Quast.
-  things: [{ kind: 'griff', id: 'ding:nebelhorn', place: 'ort:leuchtturm', name: 'Nebelhorn', verb: 'Ins Nebelhorn tuten', sign: 'leuchtturm', at: { x: x + HORN[0], y: y + 1.7, z: z + HORN[1] + 1.5 }, also: [{ x: x + HORN[0] + 1.1, y: y + 1.7, z: z + HORN[1] + 0.3 }], reach: 2, brass: true }],
+  things: [{ kind: 'griff', id: 'ding:nebelhorn', place: 'ort:leuchtturm', name: 'Nebelhorn', verb: 'Ins Nebelhorn tuten', sign: 'leuchtturm', at: { x: x + HORN[0], y: y + 1.7, z: z + HORN[1] + 1.5 }, also: [{ x: x + HORN[0] + 1.1, y: y + 1.7, z: z + HORN[1] + 0.3 }], reach: 2, brass: true },
+    // Von allen vier Seiten, vor dem Löffel und der Kerze
+    { kind: 'griff', id: TURMSPITZE, place: 'ort:leuchtturm', name: 'Turmspitze', verb: 'Oben anklopfen', sign: 'leuchtturm', at: { x, y: y + 18, z: z + 4.7 }, also: [{ x: x + 4.7, y: y + 18, z }, { x, y: y + 18, z: z - 4.7 }, { x: x - 4.7, y: y + 18, z }], reach: 2.6, brass: false }],
   places: [place('leuchtturm', 'Leuchtturm Docht', 'War vermutlich schon länger da.', 'leuchtturm', [x, y + 9, z], 1, 32, -0.3)],
 };

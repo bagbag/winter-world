@@ -5,6 +5,7 @@ import { SEA } from '../../world/table/shapes.ts';
 import type { Site } from '../contract.ts';
 import type { Model } from '../model.ts';
 import { place } from '../place.ts';
+import { spritzer } from './eiskante/schlange.ts';
 import { HUE, area, moving, nothing, sheet } from './kit.ts';
 import { FISCHE, RING_DAUER, SPRUNG_DAUER, platscher } from './platsch.ts';
 
@@ -48,6 +49,8 @@ export function fische(site: Site): (w: World) => void {
       f.group.rotation.set(-Math.atan2((hoch + 0.75) * 4 * (1 - 2 * t), weit), Math.atan2(dx, dz), Math.sin(t * TAU) * 0.25);
       f.pose({ schlag: Math.sin(w.time * 22) * 0.55, ball: fängt });
     }
+    // Auch die Pinguine am Eis plumpsen hinein.
+    for (const p of spritzer(w, RING_DAUER)) kreise.push([p.x, p.z, p.alter, p.stark]);
     const jung = kreise.filter(([, , alter]) => alter >= 0 && alter < RING_DAUER).slice(-ringe.value.length);
     ringe.value.forEach((v, i) => { const k = jung[i]; if (k) v.set(k[0], k[1], k[2] / RING_DAUER, k[3]); else v.w = 0; });
   };

@@ -53,6 +53,7 @@ Die Alte Kante, an der früher die Welt aufhörte, ist jetzt Kaimauer. Man sieht
 - **Hafen Unterkante**: Kai, Kran, Treppe zur Stadt.
 - **Zollstockbrücke**: Der Ring überquert das Meer auf einem ausgeklappten Zollstock. Boote passen darunter hindurch.
 - **Leuchtturm Docht**, rund 20 hoch: drei gestapelte Garnrollen, oben eine Kerze.
+- **Eiskante** (`harzmeer/eiskante`), das Südmeer: Eisschollen, dazwischen ein riesiges **Eis am Stiel**, schräg im Wasser. Der Stiel ist ein Sprungbrett. Sechs Pinguine mit Hemdknöpfen als Bauch stehen Schlange, springen und schwimmen außen herum zurück ans Ende. Nur einer mit Schwimmring traut sich nicht.
 - **Sandbank mit Sandwinde**: Hier wird Glassand gehoben.
 - **Imbiss Zur Luftblase**.
 - **Pointe:** Das Meer ist Gießharz. Es hat eine eingeschlossene Luftblase, in der nachts Licht steht, und einen Daumenabdruck, den die Seekarten als „Wirbel, harmlos“ führen.
@@ -329,7 +330,7 @@ Orte: Harzmeer, Wollweiden, Glutwinkel. Beteiligte: Quast, Masche, Swantje, Perl
 | 4 neuer Docht | nächstes Boot vom Mehlsteg | Swantje bringt eine Rolle Garn über das dunkle Wasser | „Docht geliefert. Gestrickt, zwei rechts, zwei links.“ (`leuchtturm`, 5), zurück zu 2 |
 
 - **Stand:** gebaut bis Zustand 2. Zustand 3 und 4 brauchen Boote.
-- **Eingriff:** Nebel startet die Geschichte. Wer im dunklen Zustand 8 s auf den Turm schaut, bekommt drei Taschenlampenblitze.
+- **Eingriff:** Nebel startet die Geschichte. Wer im dunklen Zustand oben an den Turm tippt, bekommt drei Taschenlampenblitze. Schon ohne Tipp glimmt abends ab und zu die Lampe am Löffel, tagsüber hat dort eine Möwe Wache. An der Geschichte ändert beides nichts.
 - **Danach** lautet die Nebelmeldung: „Nebel. Der Leuchtturmwärter war nützlich.“
 
 ### G2 ○ Der lange Schal

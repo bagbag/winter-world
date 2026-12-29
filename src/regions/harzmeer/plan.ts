@@ -1,4 +1,5 @@
 import type { RegionPlan } from '../contract.ts';
+import { plan as eiskante } from './eiskante/plan.ts';
 import { plan as hafen } from './hafen/plan.ts';
 import { plan as kante } from './kante/plan.ts';
 import { plan as leuchtturm } from './leuchtturm/plan.ts';
@@ -32,5 +33,5 @@ export const plan: RegionPlan = {
     },
     links: [{ a: 'winde', b: 'kurbel', mid: [[wx + 3.6, wz + 4]] }, { a: 'winde', b: 'haufen', mid: [[wx - 3.4, wz + 5]] }, { a: 'winde', b: 'sandbank' }, { a: 'sandbank', b: 'sandsteg' }],
   },
-  districts: { 'harzmeer/hafen': hafen, 'harzmeer/kante': kante, 'harzmeer/leuchtturm': leuchtturm },
+  districts: { 'harzmeer/hafen': hafen, 'harzmeer/kante': kante, 'harzmeer/leuchtturm': leuchtturm, 'harzmeer/eiskante': eiskante },
 };

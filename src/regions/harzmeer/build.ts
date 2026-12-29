@@ -9,6 +9,7 @@ import { anglerboot, eisboot } from './arbeitsboote.ts';
 import { bargeHull, flourBarge, nutshell, nutshellCrate, nutshellHull, type BoatState } from './boats.ts';
 import { FLOTTE, mehlLadung } from './flotte.ts';
 import { bridgeEnd, bridgeLink, bridgePier } from './bridge.ts';
+import { scene as eiskante } from './eiskante/build.ts';
 import { imFilm, kippt, wippt } from './fahrplan.ts';
 import { fische } from './fische.ts';
 import { scene as hafen } from './hafen/build.ts';
@@ -79,5 +80,5 @@ export const scene: RegionScene = {
       },
     };
   },
-  districts: { 'harzmeer/hafen': hafen, 'harzmeer/kante': kante, 'harzmeer/leuchtturm': leuchtturm },
+  districts: { 'harzmeer/hafen': hafen, 'harzmeer/kante': kante, 'harzmeer/leuchtturm': leuchtturm, 'harzmeer/eiskante': eiskante },
 };

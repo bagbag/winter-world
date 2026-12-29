@@ -7,4 +7,6 @@ export const plots: readonly Plot[] = [
   // Schnitt durch den Tisch am ganzen Nordufer. Links und rechts der Fabrik beginnt er an deren Rahmen, am Kai steht er hinter dem Hafen.
   plot('harzmeer/kante', 'Die Alte Kante', 'Harzmeer', { ...klein, lamps: 12 }, [[-63.6, -22, 75, 80], [20, 191, 75, 80]]),
   plot('harzmeer/leuchtturm', 'Leuchtturm Docht', 'Harzmeer', klein, [[106, 138, 181, 211]]),
+  // Offenes Wasser im Süden: der Eisberg im leeren Westen, davor am Tischrand die Schollen. Sandbank und Leuchtturm liegen dahinter.
+  plot('harzmeer/eiskante', 'Eiskante', 'Harzmeer', klein, [[-78, -44, 190, 212], [-124, 186, 212, 239], [-32, 14, 205, 212]]),
 ];

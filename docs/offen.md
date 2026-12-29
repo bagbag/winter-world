@@ -48,7 +48,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Endprüfung der Welt (29.12.), in Arbeit:
   1. Vorläufig, die schwächste Gegend: Klebebandrad zum Mitfahren und die Bank, die nicht passt, stehen. In Arbeit: Stiefel im Leimsee, gezeichneter Brunnen, mehr Leute, die etwas tun.
   2. Tafel „Spielen“: Wollweiden, Harzmeer, Glutwinkel und Bücherkuppen haben keine Kachel.
-  3. Harzmeer: leere Südhälfte, flache Eisschollen, der dunkle Leuchtturm braucht ein Lebenszeichen.
+  3. Harzmeer: Aus der Nähe zeigt die Mulde des Löffels am Leuchtturm kleine helle Lichtsplitter, Ursache unbekannt (die Dicke der Schale ist es nicht). Die Eiskante ist mit 15.948 von 16.000 bewegten Dreiecken voll.
   4. Kamera: Salzlampe, Wetteramt, Glasbläserei, Knäuel, Kalter Ofen, Papiermühle und Schutzhütte ragen etwas über ihre Klötze hinaus.
   5. Noch nicht angesehen: Schnee in Klemmenau, Gips und Bücherkuppen, Sturm in den meisten Gegenden, Nebel, Leute ganz nah bei Nacht, einige Plätze der Stadt.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.

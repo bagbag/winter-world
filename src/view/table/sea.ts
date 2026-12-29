@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { boundsOf } from '../../world/table/index.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { BUBBLE, SEA } from '../../world/table/shapes.ts';
-import { KIELWASSER, LEUCHTEN, RINGE, kielwasser, leuchten, ringe, wasserMaterial } from '../wasser.ts';
+import { EIS, KIELWASSER, LEUCHTEN, RINGE, eis, kielwasser, leuchten, ringe, wasserMaterial } from '../wasser.ts';
 
 /** Zollstockbrücke, Kai und Imbissfloß in groben Kästen. Die Maße stehen in regions/harzmeer/{masse,bridge}.ts und hafen/masse.ts. */
 const UFER = /* glsl */ `
@@ -28,21 +28,6 @@ const UFER = /* glsl */ `
     return c;
   }
 `;
-/** Schollen: treiben am Tischrand nach Osten, dicht am Rand, lose davor. Wo sich zwei überdecken, scheint am Rand der oberen die untere durch, nicht das Wasser. */
-const SCHOLLEN = /* glsl */ `
-  void schollen(vec2 p, inout vec3 c, inout float fest){
-    for (int i=0;i<2;i++) { float s = i == 0 ? 8.5 : 5.2; // Schräges Raster, je Lage anders gedreht: So stehen die Platten nie in Reihen.
-      vec2 dreh = i == 0 ? vec2(0.857,0.515) : vec2(0.731,-0.682), lage = vec2(-uWelle*(i == 0 ? 0.012 : 0.022), 0.0) + float(i)*3.7, u = p/s + lage, q = vec2(dot(u,dreh), dot(u,vec2(-dreh.y,dreh.x))), z = floor(q), m0 = z+0.5; float r = h21(z+float(i)*11.0);
-      vec2 mitte = (vec2(m0.x*dreh.x-m0.y*dreh.y, m0.x*dreh.y+m0.y*dreh.x) - lage)*s;
-      if (r > (0.12 + 0.80*smoothstep(220.0,238.0,mitte.y))*smoothstep(0.25,0.62,vnoise((mitte+lage*s)*0.06))) continue;
-      float R = 0.31*(0.35+0.65*h21(z+9.0));
-      vec2 d = fract(q)-0.5-(vec2(h21(z+2.0),h21(z+5.0))-0.5)*(1.0-2.5*R); float w = r*40.0;
-      // Bruchkanten: aus drei schiefen Streifen geschnitten, die Ecken leicht rund
-      float a = abs(dot(d,vec2(cos(w),sin(w)))), b = abs(dot(d,vec2(cos(w+1.1),sin(w+1.1))))*(0.85+0.3*h21(z+4.0)), k = abs(dot(d,vec2(cos(w+2.0),sin(w+2.0))))*(0.8+0.4*h21(z+6.0));
-      float e = (R-pow(pow(a,8.0)+pow(b,8.0)+pow(k,8.0),0.125))*s;
-      if (e > 0.0) { float deckt = smoothstep(0.0,0.10,e); fest = max(fest, deckt); c = mix(c, mix(vec3(0.42,0.66,0.70), vec3(0.76,0.85,0.88), smoothstep(0.05,0.7,e)), deckt*0.94); } }
-  }
-`;
 
 /** `tint` ist die Bodenfarbe des ganzen Tisches, vorab mit ihrer Deckung malgenommen */
 export function buildSea(tint: THREE.IUniform): THREE.Mesh {
@@ -50,8 +35,8 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
   const m = new THREE.Mesh(g, wasserMaterial({
     flach: [0.11, 0.50, 0.47], tief: [0.006, 0.075, 0.115], sicht: 0.55, welle: 15, seegang: 0.085,
     grund: 'grundfarbe(p, tiefe)',
-    uniforms: { uSea: tint, uKielOrte: kielwasser.orte, uKielKurse: kielwasser.kurse, uRinge: ringe, uWal: leuchten.wo, uWalAntwort: leuchten.antwort },
-    eigenes: `uniform sampler2D uSea; ${KIELWASSER} ${RINGE} ${LEUCHTEN} ${plans.harzmeer ? UFER : ''} ${SCHOLLEN}
+    uniforms: { uSea: tint, uKielOrte: kielwasser.orte, uKielKurse: kielwasser.kurse, uRinge: ringe, uWal: leuchten.wo, uWalAntwort: leuchten.antwort, uEis: eis.karte, uEisRahmen: eis.rahmen },
+    eigenes: `uniform sampler2D uSea; ${KIELWASSER} ${RINGE} ${LEUCHTEN} ${EIS} ${plans.harzmeer ? UFER : ''}
       vec3 grundfarbe(vec2 p, float tiefe){ vec4 t = texture2D(uSea, mapUv(p)); return mix(vec3(0.62,0.45,0.23), t.rgb/max(t.a,0.01), smoothstep(0.02,0.5,tiefe)); }
       void eigen(vec2 p, vec3 V, float fern, inout vec3 c, inout vec2 hang, inout float schaum, inout float fest){
         vec2 hinein = -V.xz/max(V.y,0.3);
@@ -69,8 +54,8 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
         { vec2 d = (p - vec2(78.4, 79.6))*vec2(0.6, 1.0); float r = length(d); if (r < 7.0) { float nah = 1.0-smoothstep(1.0, 6.8, r);
             hang += normalize(d+1e-4)*sin(r*3.4 - uWelle*3.0)*0.12*nah*seen(0.5, fern); float blasen = vnoise(p*4.5 - vec2(0.0, uWelle*1.4))*0.6 + vnoise(p*11.0 + uWelle*0.9)*0.4; schaum = max(schaum, (1.0-smoothstep(0.5, 3.4, r))*smoothstep(0.30, 0.75, blasen + 0.35*(1.0-smoothstep(0.4, 1.8, r)))*0.9); } }
         walLicht(p + hinein*0.9 + hang*2.0, c, hang);
+        eisfuss(p, hinein, c, schaum);
         furchen(p, c, hang, schaum); kreise(p, hang, schaum);
-        if (p.y > 206.0 && groundAt(p) < ${(SEA.level - 0.9).toFixed(1)}) { schollen(p, c, fest); schaum *= 1.0-fest; }
       }`,
   }));
   m.name = 'harzmeer';

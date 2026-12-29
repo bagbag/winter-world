@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
-import { HUE, WARM, dot, hoop, lampAt, line, match, moving, nothing, patch, pin, ring, seat, sheet, signAt, slat, still, turn, windowAt, type V3, area } from '../kit.ts';
+import { HUE, WARM, dot, hoop, lampAt, line, match, moving, nothing, patch, pin, ring, seat, sheet, signAt, still, turn, windowAt, type V3, area } from '../kit.ts';
 import { GALLERY_Y, HATCH, HOIST_POST, SCOPE, STOOL } from './masse.ts';
 import { barrel, coil, crate, lifebuoy } from '../clutter.ts';
 import { sash, wall } from '../raum.ts';
@@ -19,6 +19,8 @@ const RIM = 0.45;
 export const FLAME: V3 = [0, 18.4, 0];
 /** Gucklöcher: Winkel um den Turm, Höhe, Rolle */
 const PEEPHOLES = [[-0.75, 3.5, 0], [0.8, 2.7, 0], [2.6, 3.2, 0], [0.12, 7.8, 1], [-1.9, 7.4, 1], [2.3, 7.9, 1], [-0.45, 11.9, 2], [1.5, 11.6, 2], [3.1, 11.9, 2]] as const;
+/** Obere Spitze des Löffels, vom Turm aus bei Drehung 0 */
+export const LÖFFELSPITZE = [GALLERY_Y + 5.62, -1.6] as const;
 const HOIST: V3 = [4.55, 15.75, 0];
 
 /** In der untersten Rolle sind die Gucklöcher echte Öffnungen ins Treppenhaus. */
@@ -203,10 +205,17 @@ const detail = (g: Geo): void => {
 /** Teelöffel als Spiegel: Mulde zeigt nach +z, dorthin geht der Strahl. */
 const bowl = (u: number, v: number, k = 1, z = 0): V3 => {
   const a = u * Math.PI * 2, r = v, egg = 1 + 0.16 * Math.sin(a);
-  return [Math.cos(a) * r * 0.98 * k * (1.08 - 0.1 * Math.sin(a)), 4.2 + Math.sin(a) * r * 1.28 * k * egg, -1.98 + r * r * 0.5 + z];
+  return [Math.cos(a) * r * 0.9 * k * (1.08 - 0.1 * Math.sin(a)), 4.2 + Math.sin(a) * r * 1.28 * k * egg, -1.98 + r * r * 0.5 + z];
 };
+/** Mitte der Mulde auf dem Rücken */
+const RÜCKEN: V3 = [0, 4.2, -2.05];
+/** Der Stiel ist unten breit und rund, in der Mitte schmal und läuft als Zunge auf den Rücken der Mulde aus. Höhe, halbe Breite, Tiefe */
+const STIEL = [[0.06, 0.12, -1.72], [0.14, 0.33, -1.74], [0.4, 0.42, -1.77], [0.75, 0.36, -1.79], [1.15, 0.2, -1.79], [1.9, 0.14, -1.76], [2.5, 0.16, -1.72], [2.85, 0.23, -1.68], [3.12, 0.3, -1.63], [3.36, 0.27, -1.71], [3.6, 0.19, -1.85], [3.85, 0.02, -1.96]] as const;
+/** Eine Seite des Stiels, `z` vor oder hinter seiner Mitte, vom Fuß bis zur Stufe `bis` */
+const band = (g: Geo, key: string, z: number, bis: number, color: number, o: Opt & { flip?: boolean }): void =>
+  sheet(g, key, 2, bis, (u, v) => { const [y, b, t] = STIEL[Math.round(v * bis)]!, k = u * 2 - 1; return [k * b, y, t + z * (1 - 0.35 * Math.abs(k))]; }, color, { snow: 0, ...o });
 /** Drehung des Spiegels, Flamme an oder aus, ihr Flackern um 1, Höhe des Essenskorbs von 0 (Knopf) bis 1 (Galerie) */
-export type LighthouseState = { readonly turn: number; readonly lit: boolean; readonly flicker: number; readonly basket: number };
+export type LighthouseState = { readonly turn: number; readonly lit: boolean; readonly flicker: number; readonly basket: number; /** Taschenlampe auf dem Rücken des Löffels und im obersten Fenster, 0 bis 1 */ readonly tasche: number; readonly fenster: boolean };
 /** Fuß des Korbs unten und sein Weg nach oben */
 const BASKET = { low: 0.4, way: 13.9 } as const;
 const parts = [
@@ -214,12 +223,16 @@ const parts = [
     name: 'spiegel', at: [0, GALLERY_Y, 0],
     base: (g) => {
       sheet(g, 'löffel', 22, 5, (u, v) => bowl(u, v), 0xe6edf0, { flip: true, snow: 0, glow: 0.1 });
-      sheet(g, 'löffelrücken', 22, 5, (u, v) => bowl(u, v, 1.03, -0.07), HUE.steel, { snow: 0.4 });
+      sheet(g, 'löffelrücken', 22, 5, (u, v) => bowl(u, v, 1.03, -0.07), HUE.steel, { snow: 0.1, stuff: 'metall' });
       sheet(g, 'löffelrand', 22, 1, (u, v) => bowl(u, 1, v ? 1.03 : 1, v ? -0.07 : 0), 0xe6edf0, { flip: true, snow: 0.3 });
-      line(g, [[0, 3.1, -1.62], [0, 2.2, -1.72], [0, 1, -1.78], [0, 0.14, -1.72]], 0.11, HUE.steel, { snow: 0, sx: 1.4 });
+      band(g, 'stielrücken', -0.08, STIEL.length - 1, HUE.steel, { flip: true, stuff: 'metall' });
+      // Vorn endet er an der Mulde.
+      band(g, 'stielfront', 0.08, 8, 0xe6edf0, {});
     },
     detail: (g) => {
-      slat(g, 0.9, 0.42, 0.08, 0, 0.55, -1.8, HUE.steel, { rz: Math.PI / 2, snow: 0 });
+      // Gravur am breiten Ende: ein Q wie Quast
+      hoop(g, 0.17, 0.018, 0, 0.5, -1.86, HUE.iron, { rx: Math.PI / 2, seg: 14, snow: 0 });
+      g.beam([-0.06, 0.42, -1.865], [-0.18, 0.31, -1.865], 0.018, HUE.iron, { snow: 0 });
       hoop(g, 1.72, 0.04, 0, 0.05, 0, HUE.iron, { seg: 28, snow: 0 });
       for (const s of [-1, 1]) turn(g, [[0, -0.05], [0.12, -0.05], [0.12, 0.05], [0, 0.05]], s * 0.3, 0.14, -1.69, HUE.brass, { rz: Math.PI / 2, seg: 10, snow: 0 });
       g.beam([-0.36, 0.14, -1.69], [0.36, 0.14, -1.69], 0.05, HUE.iron, { snow: 0 });
@@ -228,6 +241,21 @@ const parts = [
   {
     name: 'schein', parent: 'spiegel', at: [0, 0, 0],
     base: (g) => sheet(g, 'schein', 22, 4, (u, v) => { const p = bowl(u, v * 0.86); return [p[0], p[1], p[2] + 0.03]; }, 0xffd9a0, { flip: true, snow: 0, glow: -1.1 }),
+    detail: nothing,
+  },
+  {
+    // Quasts Taschenlampe leuchtet den Löffel von hinten an: ein runder Schein, der nach außen verblasst und sich an den Rücken schmiegt.
+    name: 'lichtfleck', parent: 'spiegel', at: RÜCKEN,
+    base: (g) => {
+      for (const [r, vor, farbe, glow] of [[0.62, 0.03, 0x9a958a, -0.3], [0.48, 0.04, 0xd0ab70, -0.7], [0.3, 0.05, 0xffdf9e, -1.7]] as const)
+        sheet(g, `lichtfleck${r}`, 18, 3, (u, v) => { const x = Math.cos(u * Math.PI * 2) * r * v, y = Math.sin(u * Math.PI * 2) * r * v; return [x, y, 0.5 * ((x / 0.9) ** 2 + (y / 1.28) ** 2) - vor]; }, farbe, { snow: 0, glow });
+    },
+    detail: nothing,
+  },
+  {
+    // Dieselbe Lampe im Treppenhaus, wenn Sturm ist
+    name: 'fensterlicht', at: [Math.sin(-0.45) * (REELS[2].yarn + 0.235), 11.9, Math.cos(-0.45) * (REELS[2].yarn + 0.235)],
+    base: (g) => patch(g, 0.68, 0.88, 0, 0, 0, 0xffdf9e, { ry: -0.45, glow: -2.4 }),
     detail: nothing,
   },
   {
@@ -271,8 +299,8 @@ const parts = [
 export const lighthouse = moving<LighthouseState>({
   name: 'Leuchtturm Docht', area: area(-5.1, 5.1, -5.1, 5.1, 19.9),
   base, detail, parts,
-  pose: ({ turn: ry, lit, flicker, basket }) => ({
-    spiegel: { ry }, schein: { show: lit }, bodenschein: { show: lit }, wachsschein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
+  pose: ({ turn: ry, lit, flicker, basket, tasche, fenster }) => ({
+    spiegel: { ry }, lichtfleck: { show: !fenster && tasche > 0.05, sx: tasche, sy: tasche, sz: tasche * tasche }, fensterlicht: { show: fenster && tasche > 0.3 }, schein: { show: lit }, bodenschein: { show: lit }, wachsschein: { show: lit }, flamme: { show: lit, sy: flicker, sx: 2 - flicker, sz: 2 - flicker },
     korb: { y: BASKET.way * basket }, korbseil: { sy: HOIST[1] - BASKET.low - BASKET.way * basket - 0.86 },
   }),
   windows: [
