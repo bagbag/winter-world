@@ -186,6 +186,8 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Mützenhäuser** in Masche: Das Haus lüpft die Mütze, darunter schaut sein Gesicht den an, der tippt. Beim zweiten Mal grüßen die anderen beiden zurück, beim dritten rutscht die Mütze über die Augen. An der Tür klopft man wie sonst.
 - **Ansgars Angel** am Eisloch: Die Schnur ruckt, er zieht einen Stiefel heraus und stellt ihn in die Reihe, beim zweiten Mal den passenden dazu. Beim dritten Mal ist es ein Fisch. Der darf zurück, und die beiden Stiefel hüpfen ihm nach. Tippt niemand mehr, gehen sie nach zwölf Sekunden von selbst.
 - **Ziegen** im Bergdorf: Sie meckern der Reihe nach, das Kitz macht Luftsprünge. Beim zweiten Mal springt es auf den Sonnenschirm, beim dritten von dort aufs Dach der Alm, beim vierten zurück. Ist der Schirm zu, klappt er unter ihm auf. Nachts meckern sie im Stall.
+- **Kronkorken** in der Werkssiedlung: Vier Räder am Verteiler, vier Töne (C, D, E, G). Je ein Kamin wacht auf und bläst einen Ring in der Farbe seines Rads, man kann auch den Kamin selbst antippen. Beim dritten Mal hat er Schluckauf. Sind alle vier wach, spielen sie „Jingle Bells“.
+- **Langer Span:** Eine Schneekugel rollt hinunter und wird dicker, unten springt die Holzlocke beiseite. Beim zweiten Mal bekommt sie eine Schneehaube, beim dritten rollen zwei um die Wette, und daraus wird ein Schneemann mit der Locke als Hut. Wer gerade selbst rutscht, hat Vorfahrt.
 - Alles Übrige fehlt.
 
 **Gemeinsam für alle Griffe** (`griff` im Vertrag, gebaut nach [bauen.md](bauen.md)):

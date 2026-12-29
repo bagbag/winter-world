@@ -7,6 +7,7 @@ import type { Draw, Scene, Site } from '../../contract.ts';
 import { setPose, type Part } from '../../model.ts';
 import { before, place } from '../../place.ts';
 import { BALG, toTable } from '../lage.ts';
+import { kaminbild } from './kaminbild.ts';
 import { placements, werk, type Placed, type Werk } from './index.ts';
 
 
@@ -57,6 +58,8 @@ export const scene: Scene = {
   build: (site) => {
     const group = new THREE.Group(), first = werk(site.world), all = placements.map((p) => put(site, p, first));
     for (const p of all) if (p.group) group.add(p.group);
+    const singt = kaminbild(site);
+    group.add(singt.group);
     // Funken, die beim dritten Stoß aus der Düse herausfliegen
     const funken = Array.from({ length: 12 }, (_, i) => site.part((g) => { g.ball(0.16 + (i % 3) * 0.06, 0, 0, 0, i % 2 ? 0xffb040 : 0xff7a2a, { glow: -3.2, snow: 0 }, 6); })), [qx, qz] = toTable(BALG, 4.6, 0);
     return {
@@ -68,6 +71,7 @@ export const scene: Scene = {
           o.visible = u > 0 && u < 1.5;
           if (o.visible) o.position.set(qx + Math.sin(a) * u * 2.6, BALG.y + 3.6 + (5.5 + (i % 4)) * u - 5.4 * u * u, qz + Math.cos(a) * u * 2.6);
         });
+        singt.update(w, eye);
         const now = werk(w);
         // Nachts brennt er ohnehin voll. Wer pumpt, soll es trotzdem sehen.
         const schein = 1 + 0.8 * griff(w, 'ding:blasebalg').schwung;

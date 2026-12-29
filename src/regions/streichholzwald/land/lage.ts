@@ -6,6 +6,8 @@ export type Fuss = { readonly x: number; readonly z: number; readonly ry: number
 /* ------------------------------------------------------- Der lange Span */
 /** Ein einziger Hobelspan windet sich um ein stehendes Streichholz. Der Ursprung ist der Mast, vorn (+z) liegt der Hobel. */
 export const SPAN = { x: -286, z: 7, ry: 0, top: 21, r: 6.4 } as const;
+/** Höhe des Bodens am Span. Pläne dürfen das Gelände nicht fragen, denn es liest sie selbst. */
+export const GRUND = 1.4;
 /** Die Bahn: Windungen, Halbmesser und Höhe oben und unten, halbe Breite */
 export const BAHN = { turns: 2.5, r0: 3.5, r1: 5.3, y0: 15.2, y1: 3.1, half: 1.25 } as const;
 /** Brett unter dem Hobel, entlang x */

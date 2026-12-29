@@ -6,6 +6,7 @@ import { busy } from '../dienst.ts';
 import { ASCHE, BALG, KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, toTable, type Lage } from '../lage.ts';
 import { kachelhaus } from './kachelhaus.ts';
 import type { Fired, Raum } from './kit.ts';
+import { RÄDER, kamin } from './kronkorken.ts';
 import { ofen, type OfenState } from './ofen.ts';
 import { schmiede, type SchmiedeState } from './schmiede.ts';
 import { kamine, rohrbogen, verteiler, waescheWind, warmleitung, type VerteilerState, type WaescheState } from './siedlung.ts';
@@ -49,7 +50,8 @@ const pieces: readonly (readonly [id: string, m: Model<WaescheState>, x: number,
   ['leitung-ost', warmleitung('socken'), 10, 0, 0], ['leitung-west', warmleitung('decken'), -20, 0, 0],
   ['leitung-sued', warmleitung('leer'), 0, 10, Math.PI / 2], ['leitung-nord', warmleitung('decken'), 0, -10, -Math.PI / 2],
 ];
-const chimneys: readonly (readonly [x: number, z: number, ry: number])[] = [[7.5, 6.5, 0.3], [-8, -7, -0.2], [9, -8, 2.6]];
+/** Kamine der Siedlung. Hier stehen Rauch und Grundfläche, ihr Körper bläst mit und steht in kaminbild.ts. */
+export const chimneys: readonly (readonly [x: number, z: number, ry: number])[] = [[7.5, 6.5, 0.3], [-8, -7, -0.2], [9, -8, 2.6]];
 
 export const placements: readonly Placed[] = [
   place('ofen', ofen, near(OFEN, 0, 0), OFEN.ry, all),
@@ -64,13 +66,13 @@ export const placements: readonly Placed[] = [
   place('sicherung', sicherung, near(SICHERUNG, 0, 0), SICHERUNG.ry, none),
   { ...place('kachelhaus', kachelhaus, near(KACHELHAUS, 0, 0), KACHELHAUS.ry, none), home: 'kachelhaus' },
   ...pieces.map(([id, m, x, z, ry]) => place(id, m, near(SIEDLUNG, x, z), ry, all)),
-  ...kamine.map((m, i) => { const [x, z, ry] = chimneys[i]!; return place(`kamin-${i + 1}`, m, near(SIEDLUNG, x, z), ry, none); }),
+  ...kamine.map((m, i) => { const [x, z, ry] = chimneys[i]!; return place(`kamin-${i + 1}`, { ...m, base: none, detail: none }, near(SIEDLUNG, x, z), ry, none); }),
 ];
 
 /** Sekunden, seit an Seil, Wagen und Amboss gearbeitet wird; null heißt: Dort ist niemand. */
 type Seit = { readonly seil: number | null; readonly wagen: number | null; readonly amboss: number | null };
 /** Feuer und Druck folgen Rußmanns Schicht (22–6 Uhr). Balg, Wagen und Hammer gehen nur, solange jemand sie bedient. */
-function betrieb(hour: number, zeit: number, seit: Seit, wind: number): Omit<Werk, 'celsius' | 'gestern' | 'sand' | 'asche' | 'haengt'> {
+function betrieb(hour: number, zeit: number, seit: Seit, wind: number): Omit<Werk, 'celsius' | 'gestern' | 'sand' | 'asche' | 'haengt' | 'dreh'> {
   const h = (hour + 12) % 24, shift = smooth(8.5, 10.5, h) * (1 - smooth(17.8, 19.5, h)), work = smooth(6.5, 7.5, hour) * (1 - smooth(17, 18, hour));
   const part = (t: number | null, period: number) => (t === null ? 0 : (t / period) % 1), trip = part(seit.wagen, FAHRT);
   return {
@@ -92,4 +94,5 @@ function gepumpt<T extends { readonly hub: number; readonly glut: number }>(w: W
 export const werk = (w: World): Werk => ({
   ...gepumpt(w, betrieb(w.hour, w.time, { seil: busy(w, `${AREAL}:zugseil`), wagen: busy(w, `${AREAL}:wagen`), amboss: busy(w, `${AREAL}:amboss`) }, w.weather.wind)),
   celsius: celsius(w), gestern: -5 + 4 * Math.sin(w.day * 2.4), sand: 0.7, asche: 0.55, haengt: w.weather.snowfall < 0.05,
+  dreh: [0, 1, 2, 3].map((teil) => kamin(w, RÄDER.findIndex((r) => r.teil === teil)).dreh),
 });

@@ -6,7 +6,7 @@ import type { Life } from '../../contract.ts';
 import { gleite } from '../../gleiten.ts';
 import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
 import { haltZeit } from '../../haltzeit.ts';
-import { SPAN, bahn } from '../land/lage.ts';
+import { GRUND, SPAN, bahn } from '../land/lage.ts';
 import { WERK, plan } from './plan.ts';
 
 /** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Leistenbündel hinausbringt, höchstens einer. */
@@ -92,8 +92,6 @@ const zusehen = [-245.4, -244.4, -243.4].map((x): Stand => ({ at: [x, 10.1], fac
 const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.8], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.4 }));
 
 /* ------------------------------------------------------- Der lange Span */
-/** Höhe des Bodens am Span */
-const GRUND = 1.4;
 const SPUR = Array.from({ length: 50 }, (_, i): readonly [number, number, number] => { const [x, y, z] = bahn(0.02 + (i / 49) * 0.98); return [SPAN.x + x, GRUND + y - 0.25, SPAN.z + z]; });
 /** Hinten die Leiter hinauf, sitzend hinunter bis ans Kissen, über die Stufen am Hobel hinaus */
 function* rutschen(p: Person, a: Acting, s: Stand | null): Script {

@@ -183,7 +183,9 @@ export const rohrbogen: Model = {
 
 /* ------------------------------------------------------------ Verteiler */
 const WHEELS: readonly (readonly [a: number, y: number, c: number])[] = [[0, 2.5, C.rot], [Math.PI / 2, 2.05, 0x3f78b8], [Math.PI, 2.5, C.petrol], [-Math.PI / 2, 2.05, 0xd6a244]];
-export type VerteilerState = { /** Druck 0 … 1 */ readonly druck: number; /** Stellung der Räder in rad */ readonly rad: number };
+/** Rohr auf der Dose, vom Deckel aus gerechnet. Es bläst mit den Kaminen, deshalb steht es in kaminbild.ts. */
+export const dosenrohr = (g: Geo): void => pipe(g, route([[-0.6, 0, 0], [-0.6, 1.3, 0], [0.35, 1.8, 0]], 0.5, 1), 0.22, C.messing, { seg: 9, caps: true, snow: 0.3 });
+export type VerteilerState = { /** Druck 0 … 1 */ readonly druck: number; /** Stellung der Räder in rad */ readonly rad: number; /** Was ein Tipp je Rad dazudreht */ readonly dreh: readonly number[] };
 /** Mitte der Siedlung: Eine Konservendose verteilt Wärme in vier Richtungen. Anschlüsse bei ±5 auf x und z, wie die Warmleitung. */
 export const verteiler: Model<VerteilerState> = {
   name: 'Verteiler', area: { x0: -HW, x1: HW, z0: -HW, z1: HW, top: 6.6 },
@@ -194,7 +196,6 @@ export const verteiler: Model<VerteilerState> = {
     spin(g, [[1.72, 1.12], [1.72, 3.7]], 0x7c3b4a, { seg: 28, snow: 0, glow: 0.05 });
     spin(g, [[1.7, 3.7], [1.74, 3.76], [1.7, 3.82], [1.7, 4.2], [1.8, 4.3], [1.72, 4.4], [1.55, 4.3], [0, 4.3]], C.alu, { seg: 28, snow: 0.8 });
     WHEELS.forEach(([a], i) => g.at(0, 0, 0, a - Math.PI / 2, () => straw(g, [[1.6, PIPE_Y, 0], [HW, PIPE_Y, 0]], { r: 0.34, a: i % 2 ? C.petrol : 0xc46a2e })));
-    pipe(g, route([[-0.6, 4.3, 0], [-0.6, 5.6, 0], [0.35, 6.1, 0]], 0.5, 1), 0.22, C.messing, { seg: 9, caps: true, snow: 0.3 });
   },
   detail: (g) => {
     // Etikett: Suppe steht drauf, Wärme ist drin
@@ -225,7 +226,7 @@ export const verteiler: Model<VerteilerState> = {
     })),
     { name: 'zeiger', at: [Math.sin(Math.PI / 4) * 2.215, 3.4, Math.cos(Math.PI / 4) * 2.215] as V3, draw: (g) => put(g, flat([[-0.08, -0.03], [0.34, 0], [-0.08, 0.03]]), 0, 0, 0, C.rot, DRY) },
   ],
-  pose: ({ druck, rad }) => ({ 'rad-0': { ry: rad }, 'rad-1': { ry: -rad * 0.7 }, 'rad-2': { ry: rad * 0.4 }, 'rad-3': { ry: -rad }, zeiger: { ry: Math.PI / 4, rz: Math.PI * 1.2 - clamp(druck) * Math.PI * 1.4 } }),
+  pose: ({ druck, rad, dreh }) => ({ ...Object.fromEntries([1, -0.7, 0.4, -1].map((k, i) => [`rad-${i}`, { ry: rad * k + dreh[i]! }])), zeiger: { ry: Math.PI / 4, rz: Math.PI * 1.2 - clamp(druck) * Math.PI * 1.4 } }),
   lamps: [{ x: 2, y: 3.4, z: 2, r: 6, color: C.warm, power: 0.5 }], windows: [], signs: [], smokes: [[0.6, 6.3, 0]],
 };
 /** Muffe um ein Rohr entlang z */

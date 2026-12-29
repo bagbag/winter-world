@@ -1,12 +1,22 @@
 import { clamp } from '../../../core/math.ts';
+import type { Thing } from '../../../contract.ts';
 import type { Content } from '../../contract.ts';
 import { BALG, KACHELHAUS, OFEN, SCHMIEDE, SICHERUNG, SIEDLUNG, TURM, blockAt, ort, rectAt, toLocal, toTable } from '../lage.ts';
+import { RÄDER, ding } from './kronkorken.ts';
 
 /** Zwei Quadrate um ±22,5° gedreht: Keine Ecke zeigt zur Tür. */
 const CROSS = [Math.PI / 8, -Math.PI / 8] as const;
 
 /** Vorn, hinten und oben am Balg */
 const balg = ([[-0.5, 2.8, 2.9], [-0.5, 2.8, -2.9], [-1, 5, 0]] as const).map(([lx, y, lz]) => { const [x, z] = toTable(BALG, lx, lz); return { x, y: BALG.y + y, z }; });
+/** Kronkorken am Verteiler und der Kamin, der dazugehört: Beide spielen denselben Ton. Reihenfolge wie RÄDER. */
+const AM_KAMIN: readonly (readonly [x: number, z: number, höhen: readonly number[], r: number])[] = [[-8, -7, [2, 4.4, 6.8], 1.9], [7.5, 6.5, [2, 4.2, 6], 1.9], [0, 0, [5.4], 0.1], [9, -8, [2, 4.4, 6.8], 1.9]];
+const NAMEN = { gelb: 'Gelber Kronkorken', blau: 'Blauer Kronkorken', rot: 'Roter Kronkorken', petrol: 'Grüner Kronkorken' } as const;
+const räder = RÄDER.map(({ rad, teil }, i): Thing => {
+  const a = (teil * Math.PI) / 2, [kx, kz, höhen, r] = AM_KAMIN[i]!, punkt = (x: number, y: number, z: number) => ({ x: SIEDLUNG.x + x, y: SIEDLUNG.y + y, z: SIEDLUNG.z + z });
+  const also = höhen.flatMap((y) => (r < 1 ? [0] : [0, 1, 2, 3]).map((k) => punkt(kx + Math.sin((k * Math.PI) / 2) * r, y, kz + Math.cos((k * Math.PI) / 2) * r)));
+  return { kind: 'griff', id: ding(rad), place: 'ort:werkssiedlung', name: NAMEN[rad], verb: 'Am Kronkorken drehen', sign: 'knopf', at: punkt(Math.sin(a) * 3.1, 3.65, Math.cos(a) * 3.1), also, reach: 1.5, brass: false };
+});
 /** Grundflächen zu den Bauwerken in index.ts. */
 export const plan: Content = {
   houses: [{ ...KACHELHAUS, key: 'kachelhaus', name: 'Kachelhaus', floors: 2, style: 'putz', hue: 0.45, roof: 0, gable: false, role: 'wohn', shell: 'eigen' }],
@@ -48,7 +58,7 @@ export const plan: Content = {
       { a: 'bogen', b: 'siedlung' }, { a: 'siedlung', b: 'turm', mid: [[336, -160], [338, -186]] },
     ],
   },
-  things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true }],
+  things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true }, ...räder],
   places: [
     ort('ofen', 'Der Große Ofen', 'Ein Teelicht, so groß wie ein Haus. Wie lange es noch brennt, fragt niemand laut.', 'flamme', toTable(OFEN, 0, 0), 9, 1, 44),
     ort('thermometerturm', 'Thermometerturm', 'Zeigt, wie kalt es ist. Alle schauen hin, niemand ändert etwas.', 'wetter', [TURM.x, TURM.z], 15, 2, 42),
