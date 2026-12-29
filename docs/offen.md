@@ -27,6 +27,12 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Überraschungen: Mehrere laufen zugleich, ein Tipp auf eine laufende fliegt hin (siehe [bedienung.md](bedienung.md)). Offen: am echten Handy ausprobieren und mit Ton anhören, wenn vieles zugleich klingt.
 - Feuerwerk: Die Vorführung vom Floß auf dem Meer steht. Offen: am echten Handy ansehen und anhören.
 - Streichhölzer: Feuer, Mütze, alle Löschmittel, Kran, Wippe, Nachthemden und der Kerzenlöscher vom Turm stehen (siehe [bedienung.md](bedienung.md)).
+- **„Alle Streichhölzer an!“ wird überarbeitet (vom Nutzer gewünscht, in Arbeit).** Gemessen am 29.12.: 2,5 s Kampf je Flamme, nur 56 von 354 brennen ab, müde Funken sitzen im Mittel 107 s auf dem Holz und sehen wie Flammen aus, viele Flammen werfen kein Licht, Nahaufnahmen zeigen oft nur Stämme. Ziel:
+  1. Ein echter Kampf mit Auf und Ab: letzte gewöhnliche Flamme nach 270 bis 340 s, 12 bis 20 s je umkämpfter Flamme mit sichtbarer Gegenwehr, alle fünf Löschmittel dabei, höchstens zwanzig Leute.
+  2. Aus ist aus: Nach 1,5 s leuchtet auf dem Holz nichts mehr. 40 bis 50 % werden zu Stummeln, der Aufbau dauert höchstens etwa 25 Minuten und sperrt die Kachel nicht.
+  3. Das Feuer beleuchtet Schnee, Bäume, Leute und Häuser flackernd, dazu Rauch.
+  4. Ein kleiner Film: Die Kamera folgt den Löschleuten, jeder Klick auf das laufende Ereignis geht gleitend zu einem zufälligen anderen.
+  5. Abnahme: Zahlen um 16, 20 und 23 Uhr, alle 5 s ein Bild aus der echten Ereigniskamera (quer und hochkant), zehnmal klicken, dann jemand Unabhängiges.
 - Streichhölzer, noch zu prüfen: Bildzeit mit allen Flammen am echten iPhone, alle Klänge anhören, „Weniger Bewegung“ beim Aufstellen. Bekannt: Beim Aufstellen vieler Hölzer streift ab und zu ein Kopf das Holz; im dichten Wald verdecken Tannen manchmal die Löschleute; Haspel rennt zu ihrem Schlitten sehr schnell, wenn sie weit weg ist.
 - Antippen, Runde A steht (siehe [bedienung.md](bedienung.md)). Offen: am echten iPhone prüfen, ob der Tipp stockt (er liest einen, selten zwei Bildpunkte aus dem Tiefenbild und wartet dabei auf die Grafik; ruckt es, `Engine.distance` auf asynchrones Lesen umbauen); Türen der 42 Häuser mit eigener Hülle; manche Sachen am Rand eines Areals haben noch keinen Namen und bekommen nur den Schneeball.
 - Antippen: Die Runden A bis C stehen (siehe [bedienung.md](bedienung.md)). Nur Ideen, für die Fertigstellung nicht nötig: Schublade und Windmühlen.

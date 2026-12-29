@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { seedOf } from '../core/per-world.ts';
 import { makeRng } from '../core/math.ts';
 import { scenes } from '../regions/all-views.ts';
+import { clamp } from '../core/math.ts';
 import type { Bounds, DistrictId, Draw, Eye, Level, Puff, Scene, Site, View } from '../regions/contract.ts';
 import { plots } from '../regions/all-plots.ts';
 import { naehte } from '../regions/naehte/alle.ts';
 import type { World } from '../sim/world.ts';
 import { QUARTERS, houses, quarterAt, quarterOf } from '../world/layout.ts';
-import type { RegionKey } from '../world/table/regions.ts';
+import { boundsOf, type RegionKey } from '../world/table/regions.ts';
 import { built } from '../world/terrain.ts';
 import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
@@ -33,7 +34,8 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   const x0 = Math.min(...l.map((b) => b.x0)), x1 = Math.max(...l.map((b) => b.x1)), z0 = Math.min(...l.map((b) => b.z0)), z1 = Math.max(...l.map((b) => b.z1));
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 };
-type Mounted = { view: View; at: THREE.Vector3; owed: number };
+/** `weit`: Eine ganze Region ist so nah wie ihre nächste Stelle. */
+type Mounted = { view: View; at: THREE.Vector3; weit: Bounds | null; owed: number };
 /** Nahdetails eines Orts für `Tiles.later`, `seen` nur bei eigener Regel */
 type Place = { readonly x: number; readonly z: number; readonly build: () => Geo; readonly seen: ((at: THREE.Vector3) => boolean) | undefined };
 
@@ -63,7 +65,7 @@ export class Scenery {
   constructor(world: World, light: Lights, wins: Win[], smokes: Smoke[], puff: Puff) {
     this.world = world;
     const signs = new Signs(), now = (): World => this.world;
-    const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3): void => {
+    const mount = (id: string, scene: Scene, q: number, at: THREE.Vector3, weit: Bounds | null = null): void => {
       // In der Stadt versorgt das Viertel, in dem etwas steht, wie bei Häusern und Laternen; draußen gilt das Grundstück.
       const supply = (x: number, z: number): number => (id.startsWith('stadt') ? quarterAt(x, z) : q);
       const wire = (d: Geo): Geo => {
@@ -133,10 +135,10 @@ export class Scenery {
       if (view.detail) this.group.add(view.detail.group);
       this.figures.push(...(view.figures ?? []));
       this.beasts.push(...(view.beasts ?? []));
-      this.mounted.push({ view, at, owed: 0 });
+      this.mounted.push({ view, at, weit, owed: 0 });
     };
     for (const [folder, region] of Object.entries(scenes)) {
-      mount(folder, region, folder === 'stadt' ? QUARTERS.indexOf('Marktviertel') : quarterOf(folder as RegionKey), new THREE.Vector3());
+      mount(folder, region, folder === 'stadt' ? QUARTERS.indexOf('Marktviertel') : quarterOf(folder as RegionKey), new THREE.Vector3(), boundsOf(folder as RegionKey));
       for (const [id, scene] of Object.entries(region.districts) as [DistrictId, Scene][]) {
         const p = plots.find((k) => k.id === id);
         if (!p) throw new Error(`Areal „${id}“ hat kein Grundstück`);
@@ -161,7 +163,8 @@ export class Scenery {
     this.eye = e;
     this.world = w;
     this.mounted.forEach((m, i) => {
-      const { view } = m;
+      const { view, weit } = m;
+      if (weit) m.at.set(clamp(cam.x, weit.x0, weit.x1), 0, clamp(cam.z, weit.z0, weit.z1));
       m.owed += fresh ? SETTLED : dt;
       e.distance = cam.distanceTo(m.at);
       if (view.detail) view.detail.group.visible = visible(e, m.at.x, m.at.y, m.at.z, 1, Infinity, view.detail);
