@@ -17,7 +17,7 @@ import { COACH_GLSL, INTERIOR_U } from './interior.ts';
 const HIMMEL: Readonly<Record<Figur, { readonly x: number; readonly y: number; readonly k: number }>> = { katze: { x: -86, y: 78, k: 46 }, zug: { x: 2, y: 88, k: 42 }, schaf: { x: 95, y: 87, k: 44 } };
 const HINTEN = -236;
 const PUFFS = 420;
-const SPARKS = 2600;
+const SPARKS = 1000;
 
 /** Farbe der Funken am Lagerfeuer */
 const FUNKE = [3, 1.3, 0.35] as const;
@@ -45,7 +45,7 @@ function korbInnen(g: Geo): void {
   });
   g.box(0.36, 0.3, 0.3, -0.3, 0.06, -0.32, 0xc99a5a, { stuff: 'bretter' });
 }
-/** Alles, was in der Luft ist: Schnee, Rauch, Polarlicht, Ballon, Schlitten, Feuerwerk. */
+/** Alles, was in der Luft ist: Schnee, Rauch, Polarlicht, Ballon, Schlitten. Das Feuerwerk steht in feuerwerk/. */
 export class Sky {
   readonly group = new THREE.Group();
   readonly lamps: Lamp[] = [];
@@ -77,12 +77,9 @@ export class Sky {
   private nextSpark = 0;
   /** Wo der Schlitten im letzten Bild war: Schwebt er am Schornstein, glitzert nichts. */
   private spur = { x: 0, z: 0 };
-  /** Sekunden bis zur nächsten Kugel: über dem Markt, über einem feiernden Viertel */
-  private readonly burst = [0, 0];
   private chimney = 0;
   private rng = makeRng(17);
   private smokes: Smoke[];
-  onBurst: (x: number, y: number, z: number) => void = () => {};
   calm = false;
 
   constructor(smokes: Smoke[]) {
@@ -231,7 +228,7 @@ export class Sky {
     );
     this.sparks.frustumCulled = false;
     this.group.add(this.sparks);
-    for (let i = 0; i < 6; i++) this.lamps.push({ x: 0, z: 0, r: 10, color: new THREE.Color(0xffb060), q: -1, power: 0 });
+    for (let i = 0; i < 2; i++) this.lamps.push({ x: 0, z: 0, r: 10, color: new THREE.Color(0xffb060), q: -1, power: 0 });
   }
 
   /** `dense` 0 zarter Dunst … 1 dicker Lokdampf: deckt stärker, hebt sich am Tag vom Schnee ab und bleibt nachts sichtbar */
@@ -329,30 +326,8 @@ export class Sky {
       s.steht(f, U.uNight.value > 0 ? stark : 0, w.time, this.calm);
     }
 
-    // Feuerwerk: weiche Kugeln, langsam verglühend
-    const fw = w.events.t.feuerwerk!, { fest } = w.events;
-    for (const [n, am] of [fw >= 0 && fw < Events.duration('feuerwerk') - 3 ? [-12, -11] as const : null, fest && fest.t < 13 ? fest.at : null].entries()) {
-      if (!am) continue;
-      const groß = n === 0;
-      if ((this.burst[n]! -= dt) <= 0) {
-        this.burst[n] = this.rng.range(1.1, 2) * (this.calm ? 2 : 1);
-        // Ein Viertel feiert kleiner und tiefer als die ganze Stadt.
-        const [mx, mz] = am, weit = groß ? 1 : 0.42;
-        const x = mx + this.rng.range(-26, 26) * weit, y = groß ? this.rng.range(30, 44) : this.rng.range(19, 26), z = mz + this.rng.range(-15, 15) * weit;
-        const c = this.rng.pick([[1, 0.62, 0.25], [1, 0.32, 0.28], [0.4, 0.75, 1], [0.5, 1, 0.55], [1, 0.85, 0.6]] as const);
-        const speed = this.rng.range(13, 19) * (groß ? 1 : 0.6), N = groß ? 240 : 130;
-        for (let i = 0; i < N; i++) {
-          const a = Math.acos(1 - (2 * (i + 0.5)) / N), f = i * 2.39996;
-          this.spark(x, y, z, Math.sin(a) * Math.cos(f) * speed, Math.cos(a) * speed, Math.sin(a) * Math.sin(f) * speed, c, 3 + this.rng() * 0.7);
-        }
-        Object.assign(this.lamps[1]!, { x, z, r: 34, power: 0.3 });
-        this.lamps[1]!.color.setRGB(c[0], c[1], c[2]);
-        this.onBurst(x, y, z);
-      }
-    }
-    this.lamps[1]!.power *= Math.exp(-dt * 1.2);
     const loco = b.on ? 0.18 * (1 - w.daylight) : 0;
-    Object.assign(this.lamps[2]!, { x: b.x, z: b.z, power: loco });
+    Object.assign(this.lamps[1]!, { x: b.x, z: b.z, power: loco });
     for (let i = 0; i < SPARKS; i++) {
       if (this.sparkLife[i]! <= 0) continue;
       this.sparkLife[i]! -= dt;

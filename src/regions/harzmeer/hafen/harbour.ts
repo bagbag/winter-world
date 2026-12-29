@@ -302,10 +302,11 @@ export const stairs = (() => {
 })();
 
 /* -------------------------------------------------- Kaigut und Aufbau */
-const GOODS: readonly (readonly [number, Seat])[] = [
+export const GOODS: readonly (readonly [number, Seat])[] = [
   [HUE.flour, [-1.6, 0, -4.9, 0.1]], [HUE.flour, [-1.6, 0.72, -4.95, 0.3]], [HUE.paper, [-2.7, 0, -4.7, -0.15]], [HUE.wood, [-2.15, 0, -5.8, 0.05]], [HUE.glass, [15.6, 0, -1.9, 0.2]], [HUE.salt, [16.7, 0, -2.2, -0.1]], [HUE.band, [16.1, 0.72, -2.0, 0.35]], [HUE.paper, [-12.4, 0, -1.5, 0.5]],
 ];
-const HOOKS: readonly Seat[] = [[-17, 0, -0.95], [-10.5, 0, -0.95], [-1.6, 0, -0.95], [5.2, 0, -0.95], [12, 0, -0.95], [18.6, 0, -0.95]];
+export const HOOKS: readonly Seat[] = [[-17, 0, -0.95], [-10.5, 0, -0.95], [-1.6, 0, -0.95], [5.2, 0, -0.95], [12, 0, -0.95], [18.6, 0, -0.95]];
+export const COILS: readonly Seat[] = [[-15.9, 0.02, -1.6], [6.3, 0.02, -1.3, 1.2], [11, 0.02, -1.7, 0.4]];
 /** Alles Lose auf 40 Einheiten Kai: Poller, Kisten, Fässer, Leinen, Lichterkette */
 const CHAIN: readonly [V3, V3][] = [[[-9.6, 3.1, -7.2], [1.6, 3.2, -5.2]], [[10.4, 3.2, -4.8], [15.2, 3, -5.2]]];
 export const quayGoods = still({
@@ -323,7 +324,7 @@ export const quayGoods = still({
     for (const [c, s] of GOODS) seat(g, crate(c).detail, [s]);
     seat(g, barrel.detail, [[-3.2, 0, -5.7], [-3.15, 0, -3.95], [17.9, 0, -2.6]]);
     seat(g, netRack.detail, [[15.2, 0, -7.6, -0.25]]);
-    seat(g, both(coil), [[-15.9, 0.02, -1.6], [6.3, 0.02, -1.3, 1.2], [11, 0.02, -1.7, 0.4]]);
+    seat(g, both(coil), COILS);
     seat(g, both(handcart), [[-0.2, 0, -4.9, 2.6]]);
     seat(g, both(anchor), [[14.2, 0, -8.6, 0.3, 1.2]]);
     seat(g, sittingGull, [[-17, 0.95, -0.95, 0.6], [12, 0.95, -0.95, -0.5], [16.2, 1.42, -2, 2.2]]);

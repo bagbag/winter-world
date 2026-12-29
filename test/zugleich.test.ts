@@ -59,7 +59,7 @@ test('Ein Tipp auf eine laufende fliegt hin und startet nichts neu; „Zurück�
   s.run(4);
   assert.ok(w.events.t.polarlicht! > t + 3 && w.events.t.feuerwerk! > 9);
   assert.equal(view.zeigtVor, 'polarlicht');
-  assert.ok(Math.abs(rig.shown.dist - 200) < 1 && Math.abs(hier.dist - 100) < 1);
+  assert.ok(Math.abs(rig.shown.dist - 200) < 1 && Math.abs(hier.x + 16) < 1);
   // Selbst geschaut: Sie lässt los, ein neuer Tipp holt sie zurück.
   rig.pan(300, 0);
   s.run(1);

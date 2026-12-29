@@ -96,7 +96,7 @@ const stow = (side: 'links' | 'rechts', label: string) => function* (p: Person, 
 
 /** Station einer Runde: Wegpunkt, eigener Stand daneben */
 type Station = { readonly node: string; readonly at: XZ; readonly face: XZ; readonly pose: Pose; readonly hold?: Hold; readonly note: string };
-const ROUND: readonly Station[] = [
+export const ROUND: readonly Station[] = [
   { node: 'kante', at: [3.9, 85.5], face: [BERTH[0] - 1, BERTH[2]], pose: 'wink', note: 'weist die Nussschale ein, ob sie da ist oder nicht' },
   { node: 'ende', at: [18.6, 81.5], face: [17.2, 80.6], pose: 'arbeit', hold: 'besen', note: 'fegt den Kai. Der Schnee war nicht angemeldet' },
   { node: 'tor', at: [9.65, 81.95], face: [9.65, 80], pose: 'schau', note: 'vergleicht die Hafenuhr mit seiner. Beide haben einen Zeiger' },

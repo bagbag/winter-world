@@ -732,7 +732,7 @@ export class SimPort implements WorldPort {
   private surprise(): Answer {
     const w = this.w, night = w.daylight < 0.1;
     const list: [EventName, string][] = [['katze', 'Klick. Hat da etwas geschnurrt?'], ['schneesturm', 'Klick. Oh. Das war der Sturm.'], ['nebel', 'Klick. Wo ist die Stadt hin?'], ['laternen', 'Klick. Irgendwo werden Laternen angezündet.'], ['stromausfall', 'Klick. Das war wohl der falsche Knopf.'],
-      ...(night ? ([['polarlicht', 'Klick. Schau mal nach oben.'], ['feuerwerk', 'Klick. Über dem Markt tut sich etwas.'], ['schlitten', 'Klick. Hörst du die Glöckchen?'], ['sternschnuppe', 'Klick. Schnell, wünsch dir was!']] as [EventName, string][]) : [])];
+      ...(night ? ([['polarlicht', 'Klick. Schau mal nach oben.'], ['feuerwerk', 'Klick. Über dem Meer tut sich etwas.'], ['schlitten', 'Klick. Hörst du die Glöckchen?'], ['sternschnuppe', 'Klick. Schnell, wünsch dir was!']] as [EventName, string][]) : [])];
     for (const [, [n, text]] of list.map((l) => [Math.random(), l] as const).sort((a, b) => a[0] - b[0]))
       if (w.events.trigger(n)) {
         if (n === 'nebel' || n === 'schneesturm') w.weather.auto = true;

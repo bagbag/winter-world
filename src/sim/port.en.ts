@@ -98,7 +98,7 @@ export default {
   'Klick. Irgendwo werden Laternen angezündet.': 'Click. Somewhere, lanterns are being lit.',
   'Klick. Das war wohl der falsche Knopf.': 'Click. That may have been the wrong button.',
   'Klick. Schau mal nach oben.': 'Click. Have a look up.',
-  'Klick. Über dem Markt tut sich etwas.': 'Click. Something’s happening over the market.',
+  'Klick. Über dem Meer tut sich etwas.': 'Click. Something’s happening over the sea.',
   'Klick. Hörst du die Glöckchen?': 'Click. Can you hear the little bells?',
   'Klick. Schnell, wünsch dir was!': 'Click. Quick, make a wish!',
   'Klick. Diesmal passiert nichts. Es ist schon genug los.': 'Click. Nothing this time. There’s plenty going on already.',

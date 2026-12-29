@@ -33,6 +33,7 @@ import { Room } from './room.ts';
 import { Szenen } from './szenen.ts';
 import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
+import { Feuerwerk } from './feuerwerk/index.ts';
 import { Sky } from './sky.ts';
 import { edgeCut } from './table/edges.ts';
 import { tunnelCut } from './table/roehren.ts';
@@ -43,6 +44,8 @@ import { View } from './view.ts';
 import { Windows, type Win } from './windows.ts';
 
 const PRINTS = 700;
+/** Wie stark das Feuerwerk das Himmelslicht färbt */
+const HIMMELSLICHT = 2.2, SCHEIN = new THREE.Color();
 /** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
 export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
 
@@ -80,6 +83,7 @@ export class Stage {
   readonly guests: Folk[] = [];
   readonly figures: FolkView;
   readonly sky: Sky;
+  readonly feuerwerk = new Feuerwerk();
   readonly room: Room;
   private readonly szenen = new Szenen();
   private flieger = new Papierflieger();
@@ -157,7 +161,7 @@ export class Stage {
     this.smokes = smokes;
     this.sky = new Sky(smokes);
     this.cabin = new CabinView(this.scenery.interiors);
-    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.flieger.mesh, this.sky.group, this.room.group, this.szenen.group);
+    s.add(this.cabin.group, this.rolling.group, this.tracks.group, this.figures.group, this.flieger.mesh, this.sky.group, this.feuerwerk.group, this.room.group, this.szenen.group);
 
     const pg = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
     this.prints = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x6b7f9e, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }), PRINTS);
@@ -224,6 +228,9 @@ export class Stage {
     hemi.color.copy(m.sky);
     hemi.groundColor.copy(m.ground);
     hemi.intensity = m.skyPower;
+    this.feuerwerk.update(w, dt, this.sky.calm, this.eng.camera.aspect < 0.8);
+    // Die Raketen färben Schnee und Dächer.
+    hemi.color.add(SCHEIN.copy(this.feuerwerk.schein).multiplyScalar(HIMMELSLICHT * night));
     U.uSunDir.value.copy(m.sunDir);
     U.uSunCol.value.copy(m.sun).multiplyScalar(m.sunPower);
     U.uWind.value = w.weather.wind;
@@ -270,7 +277,7 @@ export class Stage {
     this.cabin.update(this.rolling.ridden, dt);
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
-    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests], quarterAt, this.eng, this.scenery.beasts);
+    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests, ...this.feuerwerk.publikum.leute], quarterAt, this.eng, [...this.scenery.beasts, this.feuerwerk.publikum.bruno]);
     this.flieger.update(w, this.figures);
     if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
     this.szenen.update(w, this.room.calm);
@@ -292,6 +299,6 @@ export class Stage {
     this.forest.select(view, this.shadow.frustum, dt);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt * w.weather.settling, this.rolling.tracks);
-    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.flieger.lamps, ...this.streichhölzer.lamps]);
+    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.feuerwerk.lamps, ...this.flieger.lamps, ...this.streichhölzer.lamps]);
   }
 }

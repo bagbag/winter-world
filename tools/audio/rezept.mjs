@@ -8,7 +8,7 @@
  * an, ab    ein- und ausblenden; ab bei schlag als Anteil der Dauer, bei stück in Sekunden · blende  Überblendung der Schleife in Sekunden
  * ebnen     Pegel über so viele Sekunden ausgleichen (true: 1,2), staerke 0 … 1 · eff  mittlerer Pegel
  */
-const S42 = 'schnee42_corsica_s-walking_in_snow~Corsica_S-Walking_in_Snow~Corsica_S-Walking_on_snow_covered_gravel_and_ice_', S4 = 'schnee4_qubodup-snow_steps_dry_0~qubodup-snow_steps_dry~snow_step_dry-0', CC = 'cc100_100-CC0-SFX_0~', CB = 'cc100b_sfx_100_v2~sfx100v2_', MH = 'metallholz_100-CC0-wood-metal-SFX~', K = 'rpg50_RPGsounds_Kenney~OGG~', FW = 'bang_25-CC0-bang-sfx~', ZI = 'zisch_steam_hisses~steam~hisses~-~Marker~#';
+const S42 = 'schnee42_corsica_s-walking_in_snow~Corsica_S-Walking_in_Snow~Corsica_S-Walking_on_snow_covered_gravel_and_ice_', S4 = 'schnee4_qubodup-snow_steps_dry_0~qubodup-snow_steps_dry~snow_step_dry-0', CC = 'cc100_100-CC0-SFX_0~', CB = 'cc100b_sfx_100_v2~sfx100v2_', MH = 'metallholz_100-CC0-wood-metal-SFX~', K = 'rpg50_RPGsounds_Kenney~OGG~', ZI = 'zisch_steam_hisses~steam~hisses~-~Marker~#';
 const alle = (p, l, o) => l.map((n) => [p + n, ...(o ? [o] : [])]);
 const T = (p, s, l) => l.map(([n, m]) => [p + n + s, m]);
 export const REZEPT = {
@@ -58,7 +58,6 @@ export const REZEPT = {
   eisriss: { art: 'schlag', hp: 450, rausch: 12, ab: .25, aus: [['eis_riss', [[17.95, .7], [19.75, .7], [24.85, .75], [29.55, .65], [31, .6]]]] },
   schnurren: { art: 'schleife', hp: 25, blende: .12, aus: [['miau2_cat_purrsleepy_loop']] },
   miau: { art: 'schlag', hp: 150, rausch: 12, ab: .15, aus: [['miau2_cat_softmew', { len: 2.4 }], ['miau_Meow']] },
-  feuerwerk: { art: 'schlag', hp: 35, ab: .5, aus: [...alle(FW + 'fw_0', [1, 2, 3, 5, 6]), ['feuerwerk3', [[106.9, 2.8], [111.2, 3.2], [115.7, 3.2]]]] },
   möwe: { art: 'schlag', hp: 500, rausch: 12, ab: .15, aus: alle('moewe_Seagull_Ambient_', [1, 2, 3, 4, 5, 6]) },
   meer: { art: 'schleife', hp: 50, blende: 3, aus: [['meer1', 4, 31]] },
   wind: { art: 'schleife', hp: 70, lp: 6000, ebnen: 2.5, blende: 3, aus: [['wind_schnee', 5, 34]] },
@@ -92,6 +91,17 @@ export const REZEPT = {
   glasofen: { art: 'schleife', hp: 45, ebnen: true, aus: [['glasblasen', 8, 20]] },
   türglocke: { art: 'schlag', hp: 250, rausch: 14, ab: 1, aus: [['tuerglocke', [[.3, 3.2]]]] },
   uhr: { art: 'schlag', hp: 300, rausch: 14, ab: .12, aus: [['uhr', { von: 26, bis: 29.5, n: 2, len: .32, abst: .6, band: [1500, 9000] }]] },
+  // --- Feuerwerk
+  // Erst drei tiefe, dann vier helle Knalle, siehe src/audio/feuerwerk.ts. Die Aufnahmen kommen aus der Hörprobe der Seite (MP3). Steigen endet mit dem Pfeifen, damit davor und danach nichts klappert.
+  feuerwerk: { art: 'schlag', hp: 28, ab: .6, aus: [['rakete_tief', [[60.0, 2], [50.485, 1.55], [12.775, 1.5]]], ['rakete_echo', [[28.88, 1.85], [31.79, 1.5]]], ['rakete_moerser', [[2.48, 1.3]]], ['feuerwerk3', [[68.055, 1.9]]]] },
+  rakete: { art: 'schlag', hp: 600, rausch: 10, an: .06, ab: .2, aus: [['rakete_pfeift', [[2.75, 1.95]]], ['rakete_pfeifknister', [[14.98, 1.35], [19.74, 1.1]]], ['rakete_heuler', [[2.75, 1.2]]], ['rakete_klein', [[0, 1.2]]]] },
+  prasseln: { art: 'schlag', hp: 900, an: .05, ab: .5, aus: [['rakete_knister', [[6.42, 1.1], [30.22, 1.35], [16.4, .85]]], ['rakete_ploppknister', [[1.27, 1]]]] },
+  funkenregen: { art: 'schlag', hp: 280, an: .25, ab: .55, aus: [['funkenregen', [[5.5, 6]]], ['rakete_echo', [[44.13, 2.2]]]] },
+  fontäne: { art: 'schlag', hp: 400, an: .3, ab: .3, aus: [['wunderkerze', [[6, 4.4]]]] },
+  verpufft: { art: 'schlag', hp: 150, an: .02, ab: .5, aus: [['rakete_verpufft', [[5.92, .95]]]] },
+  staunen: { art: 'schlag', hp: 120, an: .05, ab: .25, aus: [['gruppe_ooh', [[.12, 2.1], [3.6, 2.1]]]] },
+  gelächter: { art: 'schlag', hp: 200, an: .1, ab: .35, aus: [['kinderlachen', [[1, 2.9]]]] },
+  jubel: { art: 'schlag', hp: 150, an: .5, ab: .5, aus: [['applaus_draussen', [[1, 6.5]]], ['kinderjubel', [[.05, 2.4]]]] },
   // --- Musik
   klavier_stille: { art: 'stück', ebnen: 9, staerke: .65, stereo: true, titel: 'Stille Nacht, heilige Nacht', ab: 2, aus: [['km_stille', 1, 131]] },
   klavier_schlitten: { art: 'stück', ebnen: 9, staerke: .65, stereo: true, titel: 'Jingle Bells, ganz ruhig', ab: 2, aus: [['km_jingle', .3, 139]] },

@@ -5,7 +5,7 @@ import type { Mood, Pose } from '../../sim/people.ts';
 import { HIP, J, JOINTS, REST, WAIST, type Joint } from './skeleton.ts';
 
 /** Heutige Haltungen und die neuen */
-export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'frier';
+export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'sitzjubel' | 'frier';
 /** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
 export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
 const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
@@ -734,6 +734,14 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.22 + q * 0.05, 1.08, 0.04, 1, 0.5);
       break;
     }
+    case 'sitzjubel': {
+      sit(o, c);
+      const q = Math.abs(wave(t, 6.4));
+      set(o, { open: 0.9, smile: 1, brow: 0.018, nod: -0.2, turn: 0 });
+      hand(o, false, 0.24 + q * 0.05, 0.9 + q * 0.06, 0.08, 1, 0.5);
+      hand(o, true, 0.24 + q * 0.05, 0.9 + q * 0.06, 0.08, 1, 0.5);
+      break;
+    }
     case 'frier': {
       stand(o, c, false);
       const q = wave(t, 23) * 0.006;
@@ -888,7 +896,7 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
 }
 
 /** Beide Hände haben zu tun: Dann bleibt nur ein Nicken. */
-const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
+const BUSY: ReadonlySet<string> = new Set(['hebel', 'daumen', 'steckt', 'krault', 'beugt', 'angelehnt', 'zuckt', 'fängt', 'verdutzt', 'grüßt', 'blinkt', 'trag', 'schieb', 'bläst', 'dirigiert', 'klatscht', 'applaudiert', 'schuh', 'horcht', 'hinfall', 'schlaf', 'gähn', 'strick', 'jubel', 'sitzjubel', 'tanz', 'stolper', 'wink', 'nachwink', 'wirf', 'ski']);
 const BOTH: ReadonlySet<string> = new Set(['wunschbrief', 'lamm', 'heu', 'decke', 'teddy', 'noten', 'brief', 'buch', 'zeitung', 'klemmbrett', 'trompete', 'posaune', 'tuba', 'baum', 'stuhl']);
 const LOOSE: ReadonlySet<string> = new Set(['', 'wurst', 'ski']);
 /** Welche Hand zum Winken frei ist. `leash`: links hängt ein Hund. */

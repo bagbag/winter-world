@@ -20,6 +20,10 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 
 `erste` in `quellen.json` heißt: Nur so viele Bytes vom Anfang der Datei werden gelesen. `bis` ist die Höchstdauer in Sekunden, sonst gelten 120.
 
+## Feuerwerk
+
+`feuerwerk.ts` setzt jede Rakete aus echten Aufnahmen zusammen: Abschuss, Pfeifen, Knall, Prasseln oder Funkenregen, Echo, Leute am Kai. In `feuerwerk` stehen erst drei tiefe, dann vier helle Knalle; jede Rakete mischt einen von jeder Sorte, damit es auch auf dem Handy wummst. Die Knalle laufen über den Weg `himmel` in `scape.ts`. Auf dem Weg `welt` nähme ihnen die Fernfärbung alles unter 220 Hz.
+
 ## Kleine Schauspiele am Tag
 
 `schauspiele.ts` vertont Mütze, Schneeball, Seifenblase und Papierflieger (`sim/szenen.ts`), die Pfote am Rahmen steht bei der Katze in `kinds.ts`. Jeder Klang hängt an der Laufzeit des Schauspiels oder an seiner Bewegung. Wer später dazukommt, hört nichts nach.

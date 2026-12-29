@@ -77,7 +77,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   eng.setQuality(level);
   const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
   announce(sound, own);
-  stage.sky.onBurst = (x, y, z) => sound.burst(x, y, z);
+  stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
+  stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs.
   start.progress(0.4, 0.45, 1);

@@ -10,7 +10,7 @@ import { CRANE, onQuay } from './hafen/masse.ts';
 
 /* Papiermöwen. Drei kreisen über dem Kran, drei folgen der Fähre, und eine fährt lieber mit. Nachts und bei Sturm sitzen sie auf dem Kai. */
 type Art = 'kran' | 'boot' | 'gast';
-const VOEGEL: readonly { readonly art: Art; readonly ruht: V3; readonly ph: number }[] = [
+export const VOEGEL: readonly { readonly art: Art; readonly ruht: V3; readonly ph: number }[] = [
   { art: 'kran', ruht: onQuay(-17.2, -0.5), ph: 0 }, { art: 'kran', ruht: onQuay(-16.1, -0.4), ph: 2.3 }, { art: 'kran', ruht: onQuay(-9.4, -0.5), ph: 4.4 },
   { art: 'boot', ruht: onQuay(12.4, -0.5), ph: 0.7 }, { art: 'boot', ruht: onQuay(13.3, -0.4), ph: 2.9 }, { art: 'boot', ruht: onQuay(17.9, -0.5), ph: 5.1 },
   { art: 'gast', ruht: [0, 0, 0], ph: 1.6 },

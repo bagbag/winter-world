@@ -31,7 +31,7 @@ export const DOORS: Door[] = [
   { title: 'Grünes Leuchten', text: 'Der Klub sagt: LEDs. Der Himmel sagt nichts.', sign: 'wetter', hour: 23, weather: 'klar', event: 'polarlicht', shot: 'polarlicht' },
   { title: 'Hoher Besuch', text: 'Bitte Ruhe bewahren und das Schaltpult im Auge behalten.', sign: 'hebel', hour: 19, weather: 'klar', event: 'katze', shot: 'katze' },
   { title: 'Unter dem Eis', text: 'Nur zwischen eins und vier. Nur, wenn man leise ist.', sign: 'eis', hour: 1.6, weather: 'klar', view: [78, 34, 0.1, 0.72, 44] },
-  { title: 'Ah und Oh', text: 'Feuerwerk über dem Markt, extra langsam.', sign: 'kugel', hour: 21.8, weather: 'klar', event: 'feuerwerk', shot: 'feuerwerk' },
+  { title: 'Ah und Oh', text: 'Feuerwerk über dem Meer, extra langsam.', sign: 'kugel', hour: 21.8, weather: 'klar', event: 'feuerwerk', shot: 'feuerwerk' },
   { title: 'Ohne Kennzeichen', text: 'Ein Gefährt mit Glöckchen. Die Flugsicherung schaut weg.', sign: 'geschenk', hour: 23.4, weather: 'klar', event: 'schlitten', shot: 'schlitten' },
   { title: 'Das Wunder am Gleis', text: 'Heute wartet der Zug.', sign: 'zug', hour: 16.5, weather: 'schnee', grace: true, person: 'Herr Eilig' },
 ];

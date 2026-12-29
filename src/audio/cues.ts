@@ -1,6 +1,7 @@
 import { MARKET, houses, stalls, trafos } from '../world/layout.ts';
 import { KOPF, hölzer } from '../world/wald.ts';
 import { persona, type Mood } from './dsp.ts';
+import { vorführung } from './feuerwerk.ts';
 import type { SoundSource } from './kinds.ts';
 import type { Scape } from './scape.ts';
 import type { TakeName } from './takes.ts';
@@ -147,7 +148,7 @@ export const CUES: Record<string, Cue> = {
     const b = stalls[i];
     if (b) strike(s, [b.x, 1.2, b.z], 5, 24, [['becher', 0, 0.12, 1.35], ['becher', 0.09, 0.09, 1.5]]);
   },
-  feuerwerk: (s) => murmur(s, 'staunen', 6, 3),
+  feuerwerk: vorführung,
   'holz-aus': (s, i) => {
     const h = hölzer()[i];
     if (h) strike(s, [h.x, h.y + KOPF * h.s, h.z], 14, 90, [['zisch', 0, 0.32, 0.85], ['schneeball', 0, 0.3, 0.8]]);

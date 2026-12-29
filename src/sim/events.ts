@@ -8,12 +8,13 @@ import { schauHin } from './griffe.ts';
 import { versteckspiel } from './versteck.ts';
 import { gangtempo, tritt } from './katzengang.ts';
 import { winktNach } from './katzenpublikum.ts';
+import { DAUER, FLOSS, type Rakete } from './feuerwerk.ts';
 import type { Takt } from './takt.ts';
 import { SZENEN, type Szene, type SzenenName } from './szenen.ts';
 import type { World } from './world.ts';
 
 export type EventName = 'katze' | 'polarlicht' | 'sternschnuppe' | 'feuerwerk' | 'schlitten' | 'laternen' | 'stromausfall' | 'schneesturm' | 'nebel';
-const DUR: Record<string, number> = { polarlicht: 75, sternschnuppe: 2.6, feuerwerk: 32 };
+const DUR: Record<string, number> = { polarlicht: 75, sternschnuppe: 2.6, feuerwerk: DAUER };
 
 /** Sekunden, die es Sternschnuppen regnet */
 const REGEN = 42;
@@ -35,6 +36,8 @@ export class Events {
   procession = false;
   /** Kleines Feuerwerk über einem Viertel, in dem alle Päckchen da sind */
   fest: { readonly at: XZ; t: number } | null = null;
+  /** Raketen, die jemand in dieser Vorführung selbst gestartet hat, siehe `eigene` in feuerwerk.ts */
+  readonly eigene: Rakete[] = [];
   /** Sternschnuppenregen: Laufzeit in Sekunden und die wievielte gerade fällt */
   regen: { t: number; n: number } | null = null;
   /** Viertel, die in dieser Runde schon gefeiert haben */
@@ -123,11 +126,12 @@ export class Events {
     }
     this.t[n] = 0;
     if (n === 'schlitten') w.weihnachtsmann.start();
+    if (n === 'feuerwerk') this.eigene.length = 0;
     const say: Partial<Record<EventName, [string, number]>> = {
       katze: ['Eine Katze von der Größe eines Rathauses schaute über den Tellerrand. Sie blinzelte. Wir auch.', 9],
       polarlicht: ['Polarlicht über dem Tisch. Der Pfarrer spricht von einem Wunder, der Modellbauklub von LEDs.', 6],
       sternschnuppe: ['Sternschnuppe gesichtet. Achtzehn Wünsche, elf davon Schokolade.', 2],
-      feuerwerk: ['Feuerwerk über dem Markt. Hund Bruno verbrachte es unter dem Sofa.', 6],
+      feuerwerk: ['Feuerwerk über dem Meer. Hund Bruno verbrachte es unter dem Sofa.', 6],
       schlitten: ['Der Weihnachtsmann holte in der Fabrik Päckchen ab. Er fliegt ohne Genehmigung. Die Behörden winken.', 8],
     };
     const s = say[n];
@@ -174,6 +178,8 @@ export class Events {
       const before = this.t[n]!;
       if (n === 'schlitten' && w.weihnachtsmann.hält(before, dt)) continue;
       this.t[n] = before + dt;
+      // Wer am Südrand herumsteht, dreht sich zum Meer.
+      if (n === 'feuerwerk' && Math.floor(before / 2) !== Math.floor((before + dt) / 2)) schauHin(w, { x: FLOSS.x, y: 45, z: FLOSS.z }, SEHWEITE);
       if (n === 'katze' && before < cat.schreck && this.t[n]! >= cat.schreck && w.power.blackout())
         w.chronicle.log('strom', 'Stromausfall! Am Schaltpult wurden Abdrücke gefunden. Vier Zehen, sehr weich.', 8);
       if (this.t[n]! > (n === 'katze' ? cat.dauer : n === 'schlitten' ? w.weihnachtsmann.fahrt?.dauer ?? 0 : DUR[n]!)) this.t[n] = -1;

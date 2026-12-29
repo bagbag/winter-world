@@ -3,6 +3,7 @@ import { makeRng, smooth } from './core/math.ts';
 import { pose } from './core/path.ts';
 import { shots } from './regions/all-shots.ts';
 import { dolly, orbit, type Shot } from './regions/shots.ts';
+import { DAUER } from './sim/feuerwerk.ts';
 import type { World } from './sim/world.ts';
 import type { Arc, View } from './view/camera/arc.ts';
 import { standOf, viewOf, type FilmGuard } from './view/camera/film-guard.ts';
@@ -50,7 +51,8 @@ const wide: readonly Shot[] = [
   dolly('katze', 24, [HALF_X - 46, 26, 52], [HALF_X - 36, 21, 44], [HALF_X + 8, 13, 20], [HALF_X + 11, 13, 20], (w) => (w.events.t.katze! >= 0 && w.events.t.katze! < 9 ? 1000 : 0), { about: null }),
   orbit('strom', 26, [-6, 2, 8], 100, 38, 34, -0.2, 0.25, (w) => (w.power.out ? 6 : 0), { free: true, about: 'person:elektrikerin-volta' }),
   dolly('polarlicht', 28, [-22, 13, 96], [16, 17, 98], [-4, 33, -40], [8, 35, -40], (w) => (w.events.aurora > 0.15 ? 30 : 0), { about: null }),
-  dolly('feuerwerk', 26, [-34, 13, 74], [2, 17, 77], [-12, 25, -8], [-10, 27, -8], (w) => (w.events.t.feuerwerk! >= 0 && w.events.t.feuerwerk! < 12 ? 40 : 0), { about: null }),
+// Vom Bastelzimmer aus übers Meer, die Stadt dahinter: So sind Raketen, Spiegelung und Zuschauer zusammen im Bild, von der ersten bis zum letzten Funken.
+  dolly('feuerwerk', DAUER + 2, [-58, 13, 292], [-8, 24, 318], [-20, 24, 110], [-16, 22, 110], (w) => (w.events.t.feuerwerk! >= 0 && w.events.t.feuerwerk! < DAUER - 10 ? 40 : 0), { about: null, free: true, alive: (w) => w.events.t.feuerwerk! >= 0 }),
   // Der Weihnachtsmann: hinaus aus der Halle und gleich darauf laden. Den zu engen Schornstein zeigt der Film nur, wenn er ohnehin wechselt, sonst unterbräche eine Fahrt den Rundgang zweimal.
   {
     id: 'schlitten', dur: 21, about: null, ap: 0.7, free: true, want: (w) => (w.events.t.schlitten! >= 0 && w.events.t.schlitten! < 5 ? 60 : 0),

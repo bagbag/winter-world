@@ -73,10 +73,13 @@ export class Scape {
   private dark: boolean[];
   private control = -1;
   private last = -1;
+  /** Musik und Dauerquellen machen Platz: Anteil, bis wann, und wie weit sie gerade zurück sind */
+  private platzda = { anteil: 1, bis: -1, jetzt: 1 };
+  private musikstärke = 1;
   readonly folk: Folk;
   private readonly schwarm: Schwarm;
   private interior: Room;
-  private buses: Record<'welt' | 'musik' | 'raum' | 'stube', Bus>;
+  private buses: Record<'welt' | 'himmel' | 'musik' | 'raum' | 'stube', Bus>;
   private vol: { master: GainNode; musik: GainNode[]; umgebung: GainNode[] };
   private tint: { hp: BiquadFilterNode; lp: BiquadFilterNode; g: GainNode; send: GainNode; hall: GainNode };
   private halls: { node: ConvolverNode; order: Order; key: string }[];
@@ -91,24 +94,27 @@ export class Scape {
     this.dark = [...w.power.failed];
     this.kit = new Kit(ctx, new Bank(ctx, offline));
     const g = (gain = 1) => new GainNode(ctx, { gain }), sum = g(), hallA = new ConvolverNode(ctx, { disableNormalization: true }), hallB = new ConvolverNode(ctx, { disableNormalization: true });
-    const b = { weltDry: g(), weltWet: g(), musDry: g(), musWet: g(), raumDry: g(), raumWet: g(), stubeWet: g() };
-    this.vol = { master: g(), musik: [b.musDry, b.musWet, b.stubeWet], umgebung: [b.weltDry, b.weltWet, b.raumDry, b.raumWet] };
+    const b = { weltDry: g(), weltWet: g(), himmelDry: g(), himmelWet: g(), musDry: g(), musWet: g(), raumDry: g(), raumWet: g(), stubeWet: g() };
+    this.vol = { master: g(), musik: [b.musDry, b.musWet, b.stubeWet], umgebung: [b.weltDry, b.weltWet, b.himmelDry, b.himmelWet, b.raumDry, b.raumWet] };
     this.tint = { hp: new BiquadFilterNode(ctx, { type: 'highpass', frequency: 30, Q: 0.5 }), lp: new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 16000, Q: 0.4 }), g: g(), send: g(0), hall: g(0.8) };
     // Tal
     b.weltWet.connect(hallA);
     b.musWet.connect(hallA);
+    b.himmelWet.connect(hallA);
     hallA.connect(this.tint.hall).connect(this.tint.hp);
     // Anlage: aus der Ferne dünner und kleiner, dafür hört man das Zimmer um sie herum
     b.weltDry.connect(this.tint.hp);
     this.tint.hp.connect(this.tint.lp).connect(this.tint.g).connect(sum);
     this.tint.g.connect(this.tint.send).connect(hallB);
+    // Über der Anlage: So groß wie ein Feuerwerk klingt nichts aus der Spielzeugwelt, darum bleiben ihm auch von weitem die Tiefen.
+    b.himmelDry.connect(sum);
     // Zimmer
     b.raumDry.connect(sum);
     b.musDry.connect(sum);
     b.raumWet.connect(hallB);
     b.stubeWet.connect(hallB);
     hallB.connect(g(0.9)).connect(sum);
-    this.buses = { welt: { dry: b.weltDry, wet: b.weltWet }, musik: { dry: b.musDry, wet: b.musWet }, raum: { dry: b.raumDry, wet: b.raumWet }, stube: { dry: b.musDry, wet: b.stubeWet } };
+    this.buses = { welt: { dry: b.weltDry, wet: b.weltWet }, himmel: { dry: b.himmelDry, wet: b.himmelWet }, musik: { dry: b.musDry, wet: b.musWet }, raum: { dry: b.raumDry, wet: b.raumWet }, stube: { dry: b.musDry, wet: b.stubeWet } };
     this.halls = [
       { node: hallA, key: 'hall/tal', order: { what: 'impulse', sec: 2.4, dark: 3400, early: [[0.021, 0.5], [0.043, 0.4], [0.082, 0.3], [0.13, 0.22]], seed: 4 } },
       { node: hallB, key: 'hall/zimmer', order: { what: 'impulse', sec: 0.62, dark: 5200, early: [[0.006, 0.6], [0.011, 0.5], [0.017, 0.4], [0.026, 0.3]], seed: 9 } },
@@ -132,6 +138,7 @@ export class Scape {
   show(w: World): void {
     if (w === this.w) return;
     this.w = w;
+    this.platzda.bis = -1;
     for (const id of [...this.live.keys()]) this.end(id);
     this.folk.leave();
     for (const v of [...this.extras]) if (!v.fixed) this.close(v);
@@ -141,8 +148,13 @@ export class Scape {
   setVolumes(v: Volume, tc = 0.08): void {
     const t = this.ctx.currentTime, set = (g: GainNode, x: number) => (tc ? g.gain.setTargetAtTime(loudness(x), t, tc) : g.gain.setValueAtTime(loudness(x), t));
     set(this.vol.master, clamp(v.gesamt));
-    for (const g of this.vol.musik) set(g, clamp(v.musik));
+    this.musikstärke = loudness(clamp(v.musik));
+    for (const g of this.vol.musik) set(g, clamp(v.musik) * Math.sqrt(this.platzda.jetzt));
     for (const g of this.vol.umgebung) set(g, clamp(v.umgebung));
+  }
+  /** Für eine Hauptsache treten Musik und Umgebung auf `anteil` zurück und kommen nach `bis` langsam wieder. */
+  zurück(anteil: number, bis: number): void {
+    Object.assign(this.platzda, { anteil, bis });
   }
   get voices(): { sources: number; extras: number; hits: number } {
     return { sources: this.live.size, extras: this.extras.size, hits: this.kit.hits };
@@ -172,7 +184,7 @@ export class Scape {
     return Math.hypot(s.x - e.x - e.fx * r, s.y - e.y - e.fy * r, s.z - e.z - e.fz * r);
   }
   /** Mischpultzug an einem Ort der Anlage. `instant`: der erste Laut zählt, also ohne Einblendung. */
-  open(p: Place, bus: 'welt' | 'musik' = 'welt', instant = false): Voice | null {
+  open(p: Place, bus: 'welt' | 'himmel' | 'musik' = 'welt', instant = false): Voice | null {
     let n = 0;
     for (const v of this.extras) if (!v.fixed) n++;
     if (n >= MAX_EXTRAS) return null;
@@ -237,12 +249,20 @@ export class Scape {
     return this.platz === 'ort:kirche';
   }
 
+  private machPlatz(now: number, step: number): void {
+    const p = this.platzda, soll = now < p.bis ? p.anteil : 1;
+    if (Math.abs(p.jetzt - soll) < 0.002) return;
+    p.jetzt = damp(p.jetzt, soll, soll < p.jetzt ? 1.2 : 0.45, step);
+    if (Math.abs(p.jetzt - soll) < 0.002) p.jetzt = soll;
+    for (const g of this.vol.musik) g.gain.setTargetAtTime(this.musikstärke * p.jetzt, now, 0.1);
+  }
   /** Stimmen vergeben: laut und nah gewinnt, wer schon klingt, bleibt etwas eher. */
   private cast(): void {
     const w = this.w, list: { s: SoundSource; score: number; level: number }[] = [];
     for (const s of this.sources.values()) {
       const on = this.live.has(s.id);
       let level = s.level ? s.level(w) : 1;
+      level *= this.platzda.jetzt;
       level *= this.regie?.pegel(s.id) ?? (this.mauern ? 0.25 : 1);
       if (s.quarter !== undefined) level *= this.spin[s.quarter] ?? 1;
       if (level <= 0.001) {
@@ -299,6 +319,7 @@ export class Scape {
         if (f && !this.dark[q]) this.event('dunkel', q);
         this.dark[q] = f;
       });
+      this.machPlatz(now, step);
       this.cast();
       for (const v of this.extras) {
         if (v.once && now > v.strip.tail + 0.05) this.close(v, 0.02);

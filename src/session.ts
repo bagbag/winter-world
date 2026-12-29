@@ -22,6 +22,7 @@ import type { View as RigView } from './view/camera/arc.ts';
 import { angebot, tafel, zumTun } from './view/mittendrin/index.ts';
 import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
+import { eigene } from './sim/feuerwerk.ts';
 import { gang } from './sim/katzengang.ts';
 import { LISTE, wann, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
@@ -308,7 +309,11 @@ export class Session implements ViewPort {
   private tap(x: number, y: number): void {
     this.idle = 0;
     if (this.m.kind === 'foto') return this.focusAt(x, y);
-    if (this.m.kind !== 'frei' || !this.hinein(x, y)) this.act(this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches));
+    if (this.m.kind === 'frei' && this.hinein(x, y)) return;
+    const hit = this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches);
+    // Während des Feuerwerks zündet ein Tipp ins Leere eine eigene Rakete.
+    if (hit.target === 'boden' && eigene(this.w, this.strahl(x, y))) return;
+    this.act(hit);
   }
   /** Schwebt die freie Kamera schon über einem winzigen Ort, gilt ein Tipp darauf gleich als Tipp von dessen Platz aus. Von hier geht es ohne Schleier weiter. */
   private hinein(x: number, y: number): boolean {

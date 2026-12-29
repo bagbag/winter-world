@@ -26,7 +26,7 @@ export default {
   'Unter dem Eis': 'Under the Ice',
   'Nur zwischen eins und vier. Nur, wenn man leise ist.': 'Only between one and four. Only if you are quiet.',
   'Ah und Oh': 'Ooh and Aah',
-  'Feuerwerk über dem Markt, extra langsam.': 'Fireworks over the market, extra slow.',
+  'Feuerwerk über dem Meer, extra langsam.': 'Fireworks over the sea, extra slow.',
   'Ohne Kennzeichen': 'No Number Plate',
   'Ein Gefährt mit Glöckchen. Die Flugsicherung schaut weg.': 'A vehicle with little bells. Air traffic control is looking the other way.',
   'Das Wunder am Gleis': 'The Miracle on the Platform',

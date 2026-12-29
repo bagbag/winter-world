@@ -123,7 +123,7 @@ export default {
   'Sternschnuppen': 'Shooting stars',
   'Es regnet Sternschnuppen. Wünsch dir was!': 'It is raining shooting stars. Make a wish!',
   'Feuerwerk': 'Fireworks',
-  'Feuerwerk über dem Markt!': 'Fireworks over the market!',
+  'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.': 'Fireworks! Tap the sky to launch a rocket of your own.',
   'Laternenumzug': 'Lantern parade',
   'Die Kinder kommen mit ihren Laternen.': 'The children are coming with their lanterns.',
   'Geschafft! Alle haben wieder eine Mütze.': 'All done! Everyone has a hat again.',

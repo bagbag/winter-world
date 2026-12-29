@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Cue } from './audio/cues.ts';
 import { TOUCHES, ring, strike } from './audio/cues.ts';
+import { rakete } from './audio/feuerwerk.ts';
 import { öffne, sitzung } from './audio/tor.ts';
 import { FilmTon } from './audio/film/filmton.ts';
 import type { Ear } from './audio/hearing.ts';
@@ -11,6 +12,7 @@ import { Scape } from './audio/scape.ts';
 import type { PlaceId, SoundPort, Volume } from './contract.ts';
 import { clamp } from './core/math.ts';
 import type { Shown } from './shown.ts';
+import type { Rakete } from './sim/feuerwerk.ts';
 import type { World } from './sim/world.ts';
 
 export type { Cue, Kind, SoundSource, Venue };
@@ -153,6 +155,10 @@ export class Sound implements SoundPort {
     if (!this.live) return;
     const { x, y, z } = this.scape!.ear;
     strike(this.scape!, [x, y, z], 4, 20, [['gong', 0, 0.12, 1.5], ['gong', 0.45, 0.12, 1.2]]);
+  }
+  /** Eine Rakete der großen Vorführung hebt ab und platzt bei `ort`. */
+  rakete(q: Rakete, ort: Point & { readonly y: number }, nr: number): void {
+    if (this.live) rakete(this.scape!, q, ort, nr);
   }
   burst(x: number, y: number, z: number): void {
     if (!this.live) return;
