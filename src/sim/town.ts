@@ -725,36 +725,45 @@ export function settle(P: People, cast: Cast): void {
   V.add(...summit(P));
   V.add(...places(P, { reise: travel, steg: dock, tor: rink, rutsche: slide, schneemann: build, staunen: gaze, eis: skate, feuer: fireside, stockbrot: campfire, schneeball: snowballs, heu: feed, ausfahrt: drive, bergpost: haul }));
 
-  /** Laternenumzug: geht jedem Tagesplan vor. */
-  let gathered = 0;
+  /** Laternenumzug: geht jedem Tagesplan vor. In dieser Reihenfolge gehen sie, wer später kommt, schließt hinten auf. */
+  let reihe: Person[] = [], los = Infinity, umzug = 0;
+  /** So viele Kinder genügen zum Losgehen, so lange wartet das erste höchstens, und so lange nimmt der Zug noch jemanden mit. */
+  const GENUG = 6, GEDULD = 8, NACHZÜGLER = 40;
   function* lantern(p: Person, i: number): Script {
-    yield* w.wait(i * 0.3);
-    yield* P.goOut(p);
+    const mein = umzug, vorbei = (): boolean => umzug !== mein, wieder = (): boolean => vorbei() && w.events.procession;
+    // Nach einem Zeitsprung fangen alle neu an.
+    if (reihe.includes(p)) (reihe = []), (los = Infinity);
+    // Wer nicht draußen unterwegs ist, hat in der Kirche seine Laterne angezündet und kommt mit den anderen heraus.
+    if (p.inside) {
+      yield* w.wait(0.3 + i * 0.35);
+      yield* P.appear(p, poi.kirche!, [-22 + (i % 2 ? 0.3 : -0.3), -12.3], [-22, -8]);
+    }
     p.hold = 'laterne';
     p.note = 'geht mit der Laterne zur Kirche';
-    yield* P.walkTo(p, poi.kirche!, 2.3);
-    const a = (i / 10) * TAU;
-    yield* P.line(p, [[-22 + Math.cos(a) * 1.9, -11.3 + Math.sin(a) * 0.6]], 1.6);
-    gathered++;
-    const t0 = w.time;
-    while (gathered < 9 && gathered > 0 && w.time - t0 < 45) {
-      p.goal = Math.atan2(-22 - p.x, -11 - p.z);
-      yield;
+    yield* P.walkTo(p, poi.kirche!, 2.6);
+    if (!vorbei() && w.time - los < NACHZÜGLER) {
+      const platz = reihe.push(p) - 1, vor = platz ? reihe[platz - 1]! : null, da = w.time, a = (i / 10) * TAU;
+      if (los === Infinity) yield* P.line(p, [[-22 + Math.cos(a) * 1.9, -11.3 + Math.sin(a) * 0.6]], 1.6);
+      while (w.time < los + platz * 0.95) {
+        if (!platz && los === Infinity && (reihe.length >= GENUG || w.time - da > GEDULD)) los = w.time + 1;
+        p.goal = Math.atan2(-22 - p.x, -11 - p.z);
+        yield;
+      }
+      p.follow = vor;
+      p.note = vor ? 'singt etwas mit „Laterne“' : 'führt den Laternenumzug an';
+      const pace = (): number => (vor && Math.hypot(vor.x - p.x, vor.z - p.z) > 1.6 ? 2.4 : 1.35);
+      try {
+        for (const n of ['marktN', 'stand1', 'marktW', 'stand5', 'marktS', 'marktE', 'stand3', 'marktN', 'kirche']) yield* P.walkTo(p, poi[n]!, pace);
+      } finally {
+        p.follow = null;
+      }
+      if (p === reihe.at(-1)) umzug++, (w.events.procession = false), (reihe = []), (los = Infinity);
     }
-    yield* w.wait(1 + i * 0.95);
-    p.follow = i ? cast.lanterns[i - 1]! : null;
-    p.note = i ? 'singt etwas mit „Laterne“' : 'führt den Laternenumzug an';
-    try {
-      for (const n of ['marktN', 'stand1', 'marktW', 'stand5', 'marktS', 'marktE', 'stand3', 'marktN', 'kirche']) yield* P.walkTo(p, poi[n]!, 1.35);
-    } finally {
-      p.follow = null;
-    }
-    gathered = 0;
     p.note = 'trägt die Laterne heim';
-    if (i === 9) w.events.procession = false;
-    yield* P.goHome(p);
+    // Ruft unterwegs schon der nächste Umzug, kehrt das Kind um.
+    yield* P.goHome(p, wieder);
     p.hold = '';
-    while (w.events.procession) yield* w.wait(1);
+    while (w.events.procession && !vorbei()) yield* w.wait(1);
   }
 
   /** Steht hinter dem Tresen, solange offen ist, und wendet sich dem Kunden zu. */

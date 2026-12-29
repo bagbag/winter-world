@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DOORS } from './advent.ts';
 import type { BoardEntry, BoardPicture, FilmEpisode, Framing, Insets, Mode, OnScreen, Order, PersonId, Place, PlaceId, Prefs, Ref, Seat, Spot, Target, ThingId, VehicleId, ViewEvent, ViewPort, ZoomStage } from './contract.ts';
-import { damp, smooth } from './core/math.ts';
+import { TAU, clamp, damp, short, smooth } from './core/math.ts';
 import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
 import type { Shown } from './shown.ts';
@@ -699,7 +699,7 @@ export class Session implements ViewPort {
     return (all.find((q) => q.n >= 5) ?? all.reduce((a, b) => (b.n > a.n ? b : a))).yaw;
   }
   /** Welche Überraschung die Kamera gerade zeigt, bis sie vorbei ist oder jemand selbst schaut */
-  private schau: { readonly ü: Überraschung; t: number; v: RigView } | null = null;
+  private schau: { readonly ü: Überraschung; t: number; v: RigView; /** Freie Richtung, zu der sich die Kamera dreht, und wann sie zuletzt gesucht wurde */ soll?: number; gesucht?: number } | null = null;
   /** Deren Schlusssatz in diesem Lauf schon zu hören war */
   private readonly beschlossen = new Set<BoardPicture>();
   /** Startet sie oder, wenn sie schon läuft, zeigt sie nur. `schaute`: was die Kamera bis eben zeigte */
@@ -752,7 +752,7 @@ export class Session implements ViewPort {
       this.beschlossen.add(s.ü.bild);
       this.sagt(true, s.ü.schluss.satz);
     }
-    const v = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
+    const v = this.freier(s, s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8), dt), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
     const weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist) + dreh * v.dist * 0.5;
     if (weit > (this.calm ? v.dist * 0.45 : 12)) rig.fliege(v, null, this.calm);
     // Auch wer stehen bleibt, hält die Höhe: Sonst sänke der Blick zum Boden, und der Himmel wäre aus dem Bild.
@@ -761,6 +761,35 @@ export class Session implements ViewPort {
     else rig.bleibe(v, s.v, dt);
     s.v = v;
   }
+  /** Dreht den Blick dorthin, wo nichts vor dem Ziel steht, auch nicht dort, wo es gleich sein wird. Bleibt, solange es so gut geht. */
+  private freier(s: NonNullable<Session['schau']>, v: RigView, dt: number): RigView {
+    if (!s.ü.sucht) return v;
+    const { sight } = this.rig.set, { yaw } = s.v, jetzt = s.soll ?? yaw;
+    if (s.gesucht === undefined || s.t - s.gesucht > 0.4) {
+      const k = s.gesucht === undefined ? 0 : 2.5 / Math.max(0.1, s.t - s.gesucht), l = this.suchte, voraus = l && k ? { x: clamp((v.x - l.x) * k, -4, 4), z: clamp((v.z - l.z) * k, -4, 4) } : { x: 0, z: 0 };
+      this.suchte = { x: v.x, z: v.z };
+      s.gesucht = s.t;
+      const frei = (y: number): number => {
+        let n = 0;
+        for (const w of [0, 0.5, 1]) for (const u of [-0.7, 0, 0.7]) {
+          const x = v.x + voraus.x * w, z = v.z + voraus.z * w, r = Math.cos(v.pitch) * v.dist;
+          if (sight.first(x + Math.sin(y) * r, v.y + Math.sin(v.pitch) * v.dist, z + Math.cos(y) * r, x + Math.cos(y) * u, v.y, z - Math.sin(y) * u) >= 1) n++;
+        }
+        return n / 9;
+      };
+      if (frei(jetzt) < 0.75) {
+        // Ein weiter Schwenk muss sich lohnen.
+        let best = -Infinity;
+        for (let i = 0; i < 16; i++) {
+          const y = jetzt + (i * TAU) / 16, d = Math.abs(short(y - yaw)), n = frei(y) - d * 0.16;
+          if (n > best) (best = n), (s.soll = y);
+        }
+      }
+    }
+    const rest = short((s.soll ?? yaw) - yaw);
+    return { ...v, yaw: yaw + (this.calm ? rest : clamp(rest * 1.3, -0.75, 0.75) * dt) };
+  }
+  private suchte: { readonly x: number; readonly z: number } | null = null;
   private door(n: number): void {
     const d = DOORS[n - 1];
     if (!d) return;

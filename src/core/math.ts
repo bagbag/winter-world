@@ -60,3 +60,5 @@ export function fbm(x: number, y: number, oct = 4): number {
   }
   return s / n;
 }
+/** Derselbe Winkel auf dem kürzesten Weg, −π bis π */
+export const short = (a: number): number => a - Math.round(a / TAU) * TAU;

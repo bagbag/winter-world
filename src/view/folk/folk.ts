@@ -153,6 +153,7 @@ const fract = (v: number): number => v - Math.floor(v);
 export class FolkView {
   readonly group = new THREE.Group();
   readonly lamps: Lamp[] = [];
+  private readonly gedrängt: number[] = [];
   readonly mesh: THREE.BatchedMesh;
   private items: Props;
   private known: Record<string, Item>;
@@ -387,6 +388,14 @@ export class FolkView {
       t.ready = t.posed = false;
       t.seen = 0;
     }
+    // Viele Laternen auf einem Fleck: Ihr Schein liegt ineinander und soll den Schnee nicht überstrahlen.
+    for (let i = 0; i < lamps; i++) {
+      const q = this.lamps[i]!;
+      let eng = 0;
+      for (let k = 0; k < lamps; k++) if (k !== i) eng += Math.max(0, 1 - Math.hypot(this.lamps[k]!.x - q.x, this.lamps[k]!.z - q.z) / q.r);
+      this.gedrängt[i] = eng;
+    }
+    for (let i = 0; i < lamps; i++) this.lamps[i]!.power /= 1 + 0.7 * this.gedrängt[i]!;
     while (lamps < this.lamps.length) this.lamps[lamps++]!.power = 0;
     this.items.end();
     for (const d of [0, 1] as const) {

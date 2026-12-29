@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp } from '../../core/math.ts';
+import { clamp, damp, lerp, short } from '../../core/math.ts';
 import type { ZoomStage } from '../../contract.ts';
 import { Arc, type View } from './arc.ts';
 import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './evade.ts';
@@ -37,7 +37,6 @@ const RESPECT = 8;
 const REICHT = 1.5;
 /** Reicht ein Bau vom Blickziel aus weiter, ist es kein Bau mehr, sondern Umgebung. */
 const WEIT_IM_BAU = 40;
-const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
 type Flight = { t: number; T: number; from: View; to: View; subject: Subject | null; arc: Arc; calm: boolean; /** Tempo beim Abflug */ schwung: View };
 
