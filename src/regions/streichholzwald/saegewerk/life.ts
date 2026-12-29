@@ -1,23 +1,54 @@
 import { perWorld } from '../../../core/per-world.ts';
 import type { XZ } from '../../../core/path.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { Acting, Script, Stand } from '../../../sim/visit.ts';
+import type { World } from '../../../sim/world.ts';
 import type { Life } from '../../contract.ts';
 import { gleite } from '../../gleiten.ts';
-import { ARBEIT, geht, stürmt, tut } from '../ablauf.ts';
+import { ARBEIT, besetzt, geht, stürmt, tut } from '../ablauf.ts';
 import { haltZeit } from '../../haltzeit.ts';
 import { GRUND, SPAN, bahn } from '../land/lage.ts';
 import { GESELLE, LEHRLING, arbeitsgang, nachmessen, zumMessen } from './fertigung.ts';
 import { WERK, plan } from './plan.ts';
+import { GATTER } from './gatter.ts';
+import { KISTE, MAST } from './tauchen.ts';
 
-/** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Leistenbündel hinausbringt, höchstens einer. */
-export const werk = perWorld('streichholzwald/saegewerk', (): { läuft: boolean; trägt: Person | null } => ({ läuft: false, trägt: null }));
+/** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Bündel Hölzchen an den Topf bringt, höchstens einer. `gebracht`: Dort liegt eines. `aus`: Weltzeit, zu der es zuletzt abgestellt wurde */
+export const werk = perWorld('streichholzwald/saegewerk', (): { läuft: boolean; trägt: Person | null; gebracht: boolean; aus: number } => ({ läuft: false, trägt: null, gebracht: false, aus: -1e3 }));
+
+/** Das Gatter läuft auch allein weiter, wenn Erna kurz fort ist. Ist sie mit den Trupps im Wald, aber nur bis zum Feierabend. */
+export const sägt = (w: World): boolean => werk(w).läuft && w.hour > 5 && w.hour < 18;
+/** Wer gerade in der Halle ist, zuerst Erna am Pult */
+export const drin = (w: World): Person | undefined => {
+  const da = w.people.list.filter((p) => p.visible && Math.abs(p.x - WERK[0]) < 4.8 && Math.abs(p.z - WERK[2]) < 4);
+  return da.find((p) => besetzt(w, 'streichholzwald/saegewerk:pult').includes(p)) ?? da[0];
+};
 
 const halle = plan.walk!.nodes['halle']!, rampe = plan.walk!.nodes['rampe']!;
-/** Stamm kurz vor dem Gatter, Auslauf der Leisten */
+/** Stamm kurz vor dem Gatter, Auslauf der Hölzchen */
 const STAMM: XZ = [WERK[0] - 1.6, WERK[2]], LEISTEN: XZ = [WERK[0] + 2.6, WERK[2]];
 const PULT: Stand = { at: [-248.3, 7.3], face: [-249.1, 6.4], lift: 0.3 };
 
+/** Hat jemand die große Säge angetippt? Dann fahren alle in der Halle zusammen und lachen. */
+const saust = (w: World): boolean => griff(w, GATTER).seit < 2;
+function* staunt(p: Person, a: Acting): Script {
+  const hält = p.hold;
+  p.hold = '';
+  p.mood = 'staunt';
+  yield* a.stay(p, 1.3, 'hält die Mütze fest. So schnell war die Säge noch nie', 'schreck', STAMM);
+  p.mood = 'lacht';
+  yield* a.stay(p, 1.8, 'lacht und klopft sich die Späne ab', 'lach', STAMM);
+  p.mood = 'ruhig';
+  p.hold = hält;
+}
+/** Wie `tut` in ablauf.ts, nur erschrickt man dabei über die Säge. */
+function* werkelt(p: Person, a: Acting, sec: number, note: string, pose: 'schau' | 'arbeit', face: XZ): Script {
+  for (const end = a.world.time + sec; a.world.time < end && !a.over(p); ) {
+    if (saust(a.world)) yield* staunt(p, a);
+    yield* a.stay(p, 0.5, note, pose, face);
+  }
+}
 function* pult(p: Person, a: Acting, s: Stand | null): Script {
   const w = a.world, hebel = s!.face;
   let geprüft = false;
@@ -31,14 +62,15 @@ function* pult(p: Person, a: Acting, s: Stand | null): Script {
         yield* kontrolle(p, a, s!);
       }
       if (zumMessen(w)) yield* nachmessen(p, a, halle, s!.at, s!.lift ?? 0);
-      yield* tut(p, a, 9, 'hört am Klang, dass alles stimmt', 'schau', STAMM);
-      yield* tut(p, a, 7, 'misst eine Leiste nach. Zu kurz', 'arbeit', hebel);
+      yield* werkelt(p, a, 9, 'hört am Klang, dass alles stimmt', 'schau', STAMM);
+      yield* werkelt(p, a, 7, 'misst ein Hölzchen nach. Zu kurz', 'arbeit', hebel);
       p.mood = 'grantig';
-      yield* tut(p, a, 3, 'schüttelt den Kopf und legt sie trotzdem zu den anderen', 'schau', LEISTEN);
+      yield* tut(p, a, 3, 'schüttelt den Kopf und legt es trotzdem zu den anderen', 'schau', LEISTEN);
       p.mood = 'ruhig';
     }
     yield* a.stay(p, 1.5, 'stellt das Gatter ab', 'arbeit', hebel);
   } finally {
+    if (werk(w).läuft) werk(w).aus = w.time;
     werk(w).läuft = false;
   }
 }
@@ -57,15 +89,18 @@ function* kontrolle(p: Person, a: Acting, s: Stand): Script {
 
 /** Am Spänehaufen unter dem Gatter */
 const FEGEN: Stand = { at: [-246.6, 6.75], face: [-246.2, 5.6] };
-/** Von den fertigen Bündeln vor der Leistenschachtel zum Holzstapel am Hof */
-const HOLEN: Stand = { at: [-240.2, 7.95], face: [-240.2, 6.9], via: [[-244.8, 9.2], [-240.6, 9.1]] };
-const STAPELN: Stand = { at: [-238.4, 11.6], face: [-238.4, 12.9] };
+/** Hinter der Säge vom Rollentisch, hinaus und in die Kiste neben dem Tauchtopf */
+const HOLEN: Stand = { at: [-242.7, 6.3], face: [-242.7, 5], via: [[-244.8, 9.2], [-240.7, 9.6]] };
+const ABSTELLEN: Stand = { at: [MAST[0] + KISTE.x, 9.95], face: [MAST[0] + KISTE.x, MAST[2] + KISTE.z] };
 function* helfen(p: Person, a: Acting, s: Stand | null): Script {
   const { at, face } = s!, fegt = s === FEGEN, w = a.world, r = p.circle.visit;
   const ruft = () => arbeitsgang(w, p, !werk(w).trägt && w.people.visits.at('streichholzwald/saegewerk:helfen').length > 1);
   /** Wie `tut`, hört aber auch auf, wenn der Tauchtopf ruft. */
   const weilt = function* (sec: number, note: string, pose: 'arbeit' | 'schau'): Script {
-    for (const end = w.time + sec; w.time < end && !a.over(p) && !ruft(); ) yield* a.stay(p, 0.5, note, pose, face);
+    for (const end = w.time + sec; w.time < end && !a.over(p) && !ruft(); ) {
+      if (saust(w)) yield* staunt(p, a);
+      yield* a.stay(p, 0.5, note, pose, face);
+    }
   };
   try {
     while (!a.over(p)) {
@@ -77,19 +112,21 @@ function* helfen(p: Person, a: Acting, s: Stand | null): Script {
       }
       if (fegt) {
         p.hold = 'besen';
-        yield* weilt(r.range(14, 24), r.pick(['fegt Späne auf einen Berg. Der Berg ist der Stolz des Werks', 'fegt um den Berg herum']), 'arbeit');
+        yield* weilt(r.range(10, 16), r.pick(['fegt Späne auf einen Berg. Der Berg ist der Stolz des Werks', 'fegt um den Berg herum']), 'arbeit');
         p.hold = '';
-      } else yield* weilt(r.range(12, 20), r.pick(['zählt Leisten und fängt wieder von vorn an', 'nickt jeder Leiste einzeln zu']), 'schau');
+      } else yield* weilt(r.range(8, 13), r.pick(['zählt Hölzchen und fängt wieder von vorn an', 'nickt jedem Hölzchen einzeln zu']), 'schau');
       if (a.over(p) || ruft() || stürmt(w) || werk(w).trägt) continue;
       werk(w).trägt = p;
-      yield* geht(p, a, 'holt ein Bündel Leisten', [halle, ...HOLEN.via!, HOLEN.at]);
+      yield* geht(p, a, 'holt vier Hölzchen, frisch gesägt', [halle, HOLEN.at]);
       yield* a.stay(p, 1.5, 'fasst das Bündel ordentlich an', 'arbeit', HOLEN.face);
       p.carry = true;
-      yield* geht(p, a, 'trägt Leisten hinaus. Es sind immer noch dieselben fünf Meter', [HOLEN.via![1]!, STAPELN.at]);
+      werk(w).gebracht = false;
+      yield* geht(p, a, 'trägt Hölzchen zum Tauchtopf. Dort bekommen sie ihren Kopf', [halle, ...HOLEN.via!, ABSTELLEN.at]);
       p.goal = 0;
       yield* w.wait(0.4);
       p.carry = false;
-      yield* a.stay(p, 1.5, 'schiebt das Bündel zurecht', 'arbeit', STAPELN.face);
+      werk(w).gebracht = true;
+      yield* a.stay(p, 1.5, 'schiebt das Bündel zurecht', 'arbeit', ABSTELLEN.face);
       yield* geht(p, a, 'geht zurück in die Halle', [HOLEN.via![1]!, HOLEN.via![0]!, halle, at]);
       werk(w).trägt = null;
     }
@@ -101,8 +138,8 @@ function* helfen(p: Person, a: Acting, s: Stand | null): Script {
 }
 
 const zusehen = [-245.4, -244.4, -243.4].map((x): Stand => ({ at: [x, 10.1], face: [x, 5], via: [[-241.9, 10.75], [x, 10.75]] }));
-/** Auf dem vorderen Stamm des Lagers, Blick zum Gatter */
-const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.8], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.4 }));
+/** Auf dem vorderen Zweig des Lagers, Blick zum Gatter */
+const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.66], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.6 }));
 
 /* ------------------------------------------------------- Der lange Span */
 const SPUR = Array.from({ length: 50 }, (_, i): readonly [number, number, number] => { const [x, y, z] = bahn(0.02 + (i / 49) * 0.98); return [SPAN.x + x, GRUND + y - 0.25, SPAN.z + z]; });
@@ -172,8 +209,8 @@ export const life: Life = {
   offers: [
     { id: 'streichholzwald/saegewerk:pult', kind: 'helfen', node: 'halle', room: [PULT], ...ARBEIT, roofed: true, notes: ['tritt ans Pult'], script: pult },
     { id: 'streichholzwald/saegewerk:helfen', kind: 'helfen', node: 'halle', room: [FEGEN, { at: [-243.2, 6.5], face: LEISTEN }], ...ARBEIT, roofed: true, notes: ['packt mit an'], script: helfen },
-    { id: 'streichholzwald/saegewerk:pause', kind: 'sitzen', node: 'sägehof', room: pause, ...ARBEIT, hold: 'becher', notes: ['macht Pause auf dem Rohstoff', 'trinkt kalten Tee und schaut dem Gatter bei der Arbeit zu'] },
-    { id: 'streichholzwald/saegewerk:zusehen', kind: 'schauen', node: 'sägehof', room: zusehen, stay: [12, 26], hours: [6, 16], open: (w) => werk(w).läuft, notes: ['schaut dem Gatter zu', 'zählt Leisten mit', 'hält respektvoll Abstand zum Sägemehl'] },
+    { id: 'streichholzwald/saegewerk:pause', kind: 'sitzen', node: 'sägehof', room: pause, ...ARBEIT, hold: 'becher', notes: ['macht Pause auf einem Zweig', 'trinkt kalten Tee und schaut dem Gatter bei der Arbeit zu'] },
+    { id: 'streichholzwald/saegewerk:zusehen', kind: 'schauen', node: 'sägehof', room: zusehen, stay: [12, 26], hours: [6, 16], open: sägt, notes: ['schaut dem Gatter zu', 'zählt Hölzchen mit', 'hält respektvoll Abstand zum Sägemehl'] },
     { id: 'streichholzwald/saegewerk:rutsche', kind: 'spielen', node: 'hobel', room: [{ at: [-283.4, 16.9], face: [SPAN.x, SPAN.z] }], stay: [1, 2], hours: [8, 19.5], notes: ['nimmt Anlauf'], script: rutschen },
     { id: 'streichholzwald/saegewerk:span', kind: 'schauen', node: 'hobel', room: [[-288.5, 17.6], [-287, 18], [-280.6, 18]].map(([x, z]): Stand => ({ at: [x!, z!], face: [SPAN.x, SPAN.z] })), stay: [16, 34], hours: [8, 20], notes: ['sieht am Span hinauf und zählt die Windungen', 'hält die Mütze fest, schon beim Zusehen'] },
     { id: 'streichholzwald/saegewerk:haltebank', kind: 'sitzen', node: 'halt', room: [-245.6, -243.6].map((x): Stand => ({ at: [x, -31.2], face: [x, -40], via: [[-242.8, -33.2], [x, -32.3]], sitz: 0.73 })), stay: [25, 60], hours: [7, 21], notes: ['wartet auf den Zug und riecht am Holz', 'sitzt im Briefchen und zählt die Streichhölzer nach'] },

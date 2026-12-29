@@ -6,6 +6,7 @@ import { gebunden, gespanne, hilftHeben, tauscher, trupps } from '../src/sim/hol
 import { platzFür, zurStrecke } from '../src/sim/holzplatz.ts';
 import { aufstellung } from '../src/sim/loeschen/eimerkette.ts';
 import { alsNächstes, eimerketten, einsatz } from '../src/sim/loeschke.ts';
+import { altholz, späneberg } from '../src/sim/altholz.ts';
 import { World } from '../src/sim/world.ts';
 import { hölzer } from '../src/world/wald.ts';
 
@@ -57,6 +58,7 @@ test('Holztausch: Bei viel Arbeit sind es höchstens drei Trupps zu viert, und a
   let viele = 0, leute = 0;
   assert.ok(bis(w, 900, () => ((viele = Math.max(viele, trupps(w).length)), (leute = Math.max(leute, ...trupps(w).map((t) => t.leute.length))), fertig(w))));
   assert.ok(viele > 1 && viele <= 3 && leute <= 4, `${viele} Trupps, ${leute} Leute`);
+  assert.ok(altholz(w).haufen.length > 3 || späneberg(w) > 0, 'die alten Stummel sind nirgends');
 });
 
 test('Holztausch: Brennt es unterwegs, stellen sie nur hin, was an der Klammer hängt. Dann löschen sie, und danach geht es weiter', () => {

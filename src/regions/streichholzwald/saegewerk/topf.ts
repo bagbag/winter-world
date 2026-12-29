@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { TAU } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { C, DRY, WARE, lathe, pen, type Model, type P2 } from '../kit.ts';
-import { ARM, HOCH, PROBE, TOPF, type Kran, type Probe } from './tauchen.ts';
+import { C, DRY, WARE, lathe, matchstick, pen, type Model, type P2 } from '../kit.ts';
+import { ARM, HOCH, KISTE, PROBE, SPRINGER, TOPF, type Kran, type Probe } from './tauchen.ts';
 
 /** Kran mit Wäscheklammer, Farbtopf und Probeholz. Ursprung ist der Fuß des Masts, der Topf steht davor. */
 const { r: R, rand: H, spiegel } = TOPF, GRÜN = 0x2f5a4a, NASS = 0xd42a1e;
@@ -91,6 +91,12 @@ export const tauchkran: Model<Stellung> = {
     g.box(0.02, 0.62, 0.34, 0.16, 1.32, 0, C.papier, DRY);
     [0xa8261d, 0xc4261c, 0xdf4a38].forEach((c, i) => g.box(0.03, 0.12, 0.24, 0.16, 1.4 + i * 0.17, 0, c, DRY));
     g.at(SCHNEEMANN.x, 0, SCHNEEMANN.z, SCHNEEMANN.ry, () => schneemann(g));
+    // Kiste für die nächsten, noch ohne Kopf
+    g.at(KISTE.x, 0, KISTE.z, 0, () => {
+      const { breit: b, hoch: h } = KISTE;
+      for (const s of [-1, 1]) { g.box(b, h, 0.06, 0, 0, s * (b / 2 - 0.03), C.brettDunkel, { snow: 0.3 }); g.box(0.06, h, b - 0.1, s * (b / 2 - 0.03), 0, 0, C.brettDunkel, { snow: 0.3 }); }
+      for (const [x, z, k] of [[-0.26, -0.24, 0], [0.03, -0.27, 0.06], [0.27, -0.2, -0.05], [-0.25, 0.08, 0.04], [0.26, 0.12, 0.02], [-0.18, 0.29, -0.04], [0.14, 0.28, 0.05]] as const) matchstick(g, [x, 0.05, z], [x + k, 0.05 + SPRINGER.lang + k, z - k], SPRINGER.dick * 0.94, { head: null, snow: 0, color: k > 0.03 ? 0xe8c588 : C.span });
+    });
     // Farbiger Schlitz auf der Schachtel, aus dem die Leiste wächst
     g.box(0.8, 0.03, 0.8, -ARM, 2.79, 0, C.kopf, { snow: 0.1 });
     g.box(0.58, 0.035, 0.58, -ARM, 2.795, 0, C.dunkel, DRY);

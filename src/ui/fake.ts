@@ -39,7 +39,7 @@ const PLACES: Place[] = ([
   ['spinnerei', 'wollweiden', 'Spinnerei', 'Hier wird aus Schafen Faden.', 'garn', -235, 125, 1],
   ['knäuelberge', 'wollweiden', 'Knäuelberge', 'Wer oben ist, sucht den Anfang.', 'garn', -320, 190, 1],
   ['mehlsteg', 'wollweiden', 'Mehlsteg', 'Der Kahn legt ab, wenn der letzte Sack weiß ist.', 'boot', -146, 158, 2],
-  ['sägewerk', 'streichholzwald', 'Sägewerk Span', 'Vorne Stamm, hinten Leiste, dazwischen Lärm.', 'säge', -245, 5, 1],
+  ['sägewerk', 'streichholzwald', 'Sägewerk Span', 'Vorne Zweig, hinten Streichholz, dazwischen Lärm.', 'säge', -245, 5, 1],
   ['feuerwache', 'streichholzwald', 'Feuerwache Schwefelhöhe', 'Ein Turm, eine Glocke, ein Eimer.', 'glocke', -285, -30, 1],
   ['kalterofen', 'streichholzwald', 'Gasthof Zum Kalten Ofen', 'Eistee, kalte Suppe, warme Decken.', 'haus', -215, 32, 1],
   ['kragenknopf', 'streichholzwald', 'Umladehalle Kragenknopf', 'Ein Hemdknopf als Dach. Er hält.', 'knopf', -134, 15, 1],

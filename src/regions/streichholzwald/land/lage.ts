@@ -48,7 +48,11 @@ export const TAFELN: readonly (readonly [x: number, z: number, ry: number, text:
 ];
 /** Schlitten mit Holz, die Schachtel am Sägewerk, aus der unten die fertigen Hölzer rutschen (`sim/holztausch.ts`), und herabgefallene Locken */
 export const SCHLITTEN: Fuss = { x: -267, z: 22.4, ry: 1.9 };
+/** Westlich der großen Schachtel, neben der Spur der Gespanne: der Haufen alter Stummel und der große Spitzer, der Späne daraus macht. `hoch`: Rand seines Lochs, `berg`: so weit östlich fallen die Späne */
+export const ALTHOLZ = { x: -256.7, z: 20.2 } as const, SPITZER = { x: -252, z: 20.2, hoch: 1.55, berg: 2.1 } as const;
 export const SCHACHTEL: Fuss = { x: -241.3, z: 19.1, ry: 0 };
+/** Fertige Hölzer kommen oben in den Schlitz der Schachtel, damit man es auch von vorn sieht: Hier hält der Schlitten, Blick nach Osten. Über zwei Schrägen geht es hinauf bis `y` und bei `z1` hinein. */
+export const EINWURF = { x: -240.2, z: 17.15, z1: 18.95, y: 2.45, ry: Math.PI / 2 } as const;
 export const LOCKEN: readonly (Fuss & { readonly r: number; readonly w: number })[] = [
   { x: -296.6, z: 17.4, ry: 0.5, r: 1.15, w: 2.4 }, { x: -291.8, z: 18.4, ry: -0.5, r: 0.7, w: 1.6 }, { x: -266.6, z: 10.6, ry: 0.9, r: 0.95, w: 2.2 },
 ];

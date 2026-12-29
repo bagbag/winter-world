@@ -1,6 +1,7 @@
 import { TAU, makeRng } from '../../core/math.ts';
 import type { Geo } from '../../view/geo.ts';
-import { C, DRY, WARE, lathe, matchstick, pen, threadEnd, type P2, type Pen } from './kit.ts';
+import { C, DRY, WARE, lathe, matchstick, pen, slab, threadEnd, type P2, type Pen } from './kit.ts';
+import type { V3 } from '../model.ts';
 
 /** Kleinteile des Streichholzwalds. Jedes zeichnet um seinen Fußpunkt, Schauseite nach +z. */
 
@@ -14,13 +15,58 @@ export function holzstapel(g: Geo): void {
   }
 }
 
-/** Gefällter Stamm auf zwei Lagerhölzern; 7 lang, entlang x */
-export function stammlager(g: Geo): void {
-  for (const x of [-2, 1.8]) g.box(0.3, 0.3, 2.4, x, -0.08, 0, C.balken);
-  for (const [y, z, s] of [[0.45, -0.7, 1], [0.45, 0, -1], [0.45, 0.7, 1], [0.93, -0.36, -1], [0.93, 0.34, 1]] as const) matchstick(g, [-s * 3.3, y, z], [s * 3.2, y, z], 0.46, { snow: 0.5, fine: 8 });
+const RINDE = 0x6e4a2f, RINDE_TIEF = 0x4a2f1d, STIRN = 0xf3dba0, RING = 0xc9924f;
+/** So dick sind die Zweige vor der Säge, halb gemessen: überall gleich, damit man sie wiedererkennt. */
+export const DICKE = 0.42;
+/** Helle Schnittfläche mit Jahresringen, Blick nach +z */
+export function stirn(g: Geo, r: number, x: number, y: number, z: number, ry: number): void {
+  g.at(x, y, z, ry, () => {
+    const p = pen(g, { ...DRY, step: 0.006 });
+    p.disc(r * 0.9, 0, 0, STIRN, 1, 12);
+    for (const k of [0.68, 0.4]) p.ring(r * k, r * (k - 0.09), r * 0.04, 0, RING, 2);
+    p.disc(r * 0.13, r * 0.05, 0, RINDE, 3, 7);
+  });
+}
+/** Zweig aus der großen Welt: Rinde ringsum, an beiden Enden abgesägt. Liegt waagerecht von a nach b. */
+export function rundholz(g: Geo, a: V3, b: V3, r: number, o: { snow?: number; seg?: number } = {}): void {
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), ry = Math.atan2(dx, dz), seg = o.seg ?? 10;
+  g.at((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, ry, () => {
+    g.cyl(r, r, l, 0, -l / 2, 0, RINDE, { rx: Math.PI / 2, snow: o.snow ?? 0 }, seg);
+    // Risse in der Rinde und zwei Astknoten
+    for (let i = 0; i < 7; i++) {
+      const w = i * 2.4 + 0.4;
+      g.box(r * 0.16, 0.03, l * (0.16 + (i % 3) * 0.07), Math.sin(w) * r * 0.965, Math.cos(w) * r * 0.965 - 0.015, l * (((i * 0.37) % 0.62) - 0.31), RINDE_TIEF, { rz: -w, snow: 0 });
+    }
+    for (const [w, u] of [[0.7, 0.22], [3.6, -0.18]] as const) g.ball(r * 0.27, Math.sin(w) * r * 0.93, Math.cos(w) * r * 0.93, l * u, RINDE_TIEF, { sz: 1.3, snow: 0 }, 6);
+  });
+  stirn(g, r, b[0], b[1], b[2], ry);
+  stirn(g, r, a[0], a[1], a[2], ry + Math.PI);
+}
+/** Was verrät, dass es ein Zweig ist: Astgabel mit Knospe und einem Blatt, das den Herbst verschlafen hat. Steht auf der Rinde bei x, y, z. */
+export function astgabel(g: Geo, x: number, y: number, z: number, ry: number): void {
+  g.at(x, y, z, ry, () => {
+    g.beam([0, -0.15, 0], [0.5, 0.62, 0], 0.17, RINDE, { snow: 0.3 });
+    g.beam([0.46, 0.55, 0], [0.62, 1.35, 0], 0.085, RINDE, { snow: 0.2 });
+    g.beam([0.46, 0.55, 0], [1.25, 0.86, 0.1], 0.11, RINDE, { snow: 0.3 });
+    g.ball(0.13, 0.64, 1.44, 0, 0x7f9a4a, { sy: 1.6, snow: 0 }, 7);
+    stirn(g, 0.11, 1.255, 0.862, 0.1, Math.PI / 2);
+    // Eichenblatt am letzten Stiel
+    const rand: P2[] = [[0, 0], [0.13, 0.12], [0.27, 0.1], [0.24, 0.27], [0.38, 0.36], [0.27, 0.49], [0.33, 0.66], [0.16, 0.71], [0, 0.95]];
+    g.beam([0.52, 0.85, 0], [0.4, 0.98, 0.2], 0.022, RINDE, DRY);
+    g.add(slab([...rand, ...rand.slice(1, -1).reverse().map(([a, b]): P2 => [-a, b])], 0.025), 0.4, 0.98, 0.2, 1, 1, 1, 0xd9862c, { rz: 0.75, rx: 0.45, snow: 0 });
+    g.add(slab([[-0.018, 0], [0.018, 0], [0, 0.85]], 0.034), 0.4, 0.98, 0.197, 1, 1, 1, 0xa85c1c, { rz: 0.75, rx: 0.45, snow: 0 });
+  }, 0.78);
 }
 
-/** Holzschlitten mit Hörnern, wahlweise beladen; 2,6 lang, fährt nach +z */
+/** Zweige auf zwei Lagerhölzern, 6,6 lang entlang x. Auf dem vorderen (Mitte bei z 0,88, oben bei 0,88) wird Pause gemacht. */
+export function stammlager(g: Geo): void {
+  for (const x of [-2, 1.8]) g.box(0.3, 0.2, 2.7, x, -0.16, 0, C.balken);
+  for (const z of [-0.88, 0, 0.88]) rundholz(g, [-3.3 + z * 0.16, 0.46, z], [3.2 + z * 0.2, 0.46, z], DICKE, { snow: 0.35 });
+  for (const z of [-0.44, 0.44]) rundholz(g, [-2.9 - z * 0.3, 1.17, z], [3 - z * 0.4, 1.17, z], DICKE, { snow: 0.5 });
+  astgabel(g, 2.75, 1.5, -0.4, 0.1);
+}
+
+/** Holzschlitten mit Hörnern, wahlweise mit Zweigen beladen; 2,6 lang, fährt nach +z */
 export function schlitten(g: Geo, loaded = true): void {
   for (const s of [-1, 1]) {
     const x = s * 0.42, p = [[0.05, -1.1], [0.05, 0.75], [0.16, 1.05], [0.42, 1.24], [0.62, 1.14]] as const;
@@ -31,8 +77,8 @@ export function schlitten(g: Geo, loaded = true): void {
   for (let i = 0; i < 6; i++) g.box(1.05, 0.06, 0.24, 0, 0.44, -0.95 + i * 0.35, C.span, { snow: loaded ? 0 : 0.4 });
   g.beam([-0.42, 0.42, 1.24], [0.42, 0.42, 1.24], 0.035, C.brett, DRY);
   if (!loaded) return;
-  for (let l = 0; l < 2; l++) for (let i = 0; i < 4 - l; i++) matchstick(g, [(i - (3 - l) / 2) * 0.25, 0.62 + l * 0.23, -1.2], [(i - (3 - l) / 2) * 0.25, 0.62 + l * 0.23, 0.95 - i * 0.05], 0.21, { snow: 0.2, fine: 6 });
-  for (const z of [-0.6, 0.4]) g.box(1.08, 0.05, 0.08, 0, 0.98, z, WARE.band, DRY);
+  for (const [x, y, l] of [[-0.29, 0.64, 1.1], [0, 0.64, 0.95], [0.29, 0.64, 1.05], [-0.15, 0.885, 1], [0.15, 0.885, 1.12]] as const) rundholz(g, [x, y, -1.25], [x, y, l], 0.14, { snow: 0.25, seg: 8 });
+  for (const z of [-0.6, 0.4]) g.box(0.9, 0.05, 0.08, 0, 1.02, z, WARE.papier, DRY);
 }
 
 export type Warnung = 'flamme' | 'kerze' | 'drache' | 'sonne' | 'funke';

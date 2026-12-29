@@ -12,6 +12,8 @@ export const MAST = [-237.3, 0.6, 5] as const;
 export const ARM = 2.15, HOCH = 6.5;
 /** Mitte des Topfs, Halbmesser, Rand und Farbspiegel */
 export const TOPF = { x: 0.25, z: 2.2, r: 1, rand: 0.95, spiegel: 0.82 } as const;
+/** Kiste neben dem Topf: Hier stehen die Hölzchen aus der Säge an, bis sie an der Reihe sind. */
+export const KISTE = { x: -0.85, z: 4, breit: 0.86, hoch: 0.5 } as const;
 /** Oberkante der Leistenschachtel */
 const SCHACHTEL = 2.8;
 
@@ -55,6 +57,27 @@ export function kran(t: number, lädt = -1): Kran {
 }
 /** Ort der Klammer in Tischkoordinaten */
 export const klammer = ({ a, y }: Pick<Kran, 'a' | 'y'>): readonly [number, number, number] => [MAST[0] + Math.sin(a) * ARM, MAST[1] + y, MAST[2] + Math.cos(a) * ARM];
+
+/* ------------------------------------------------------------------ Kopfsprung */
+/** Für jeden gesägten Stamm springt ein Hölzchen aus der Kiste kopfüber in die Farbe und von dort auf den Stapel der fertigen. Mitte des obersten Platzes dort, in Tischkoordinaten */
+export const STAPEL = [-238.4, 12.9] as const;
+export const SPRINGER = { lang: 1.24, dick: 0.25, taucht: 1.5, kommt: 2.2, fort: 3.7, da: 4.8 } as const;
+export type Sprung = { readonly x: number; readonly y: number; readonly z: number; readonly ry: number; /** 0 Kopf oben, π Kopf unten, liegt bei π/2 */ readonly rx: number; readonly rot: boolean };
+/** `t`: Sekunden seit dem Absprung; y über dem Boden. `ruhig`: Es taucht nur ein und wieder auf. null: Dann ist nichts zu sehen. */
+export function sprung(t: number, ruhig: boolean): Sprung | null {
+  const { taucht, kommt, fort, da } = SPRINGER, k = [MAST[0] + KISTE.x, 0.9, MAST[2] + KISTE.z] as const, p = [MAST[0] + TOPF.x - 0.32, TOPF.spiegel + 0.2, MAST[2] + TOPF.z + 0.25] as const, s = [STAPEL[0], 1.27, STAPEL[1]] as const;
+  if (t < 0 || (ruhig && (t < taucht || t > da))) return null;
+  const hin = Math.atan2(p[0] - k[0], p[2] - k[2]), her = Math.atan2(s[0] - p[0], s[2] - p[2]), rot = t > (taucht + kommt) / 2;
+  if (t < taucht && !ruhig) {
+    // Erst hibbeln, dann ab
+    const u = Math.max(0, (t - 0.7) / (taucht - 0.7)), hopst = t < 0.7 ? 0.12 * Math.abs(Math.sin(t * 9)) : 0;
+    return { x: lerp(k[0], p[0], u), z: lerp(k[2], p[2], u), y: lerp(k[1], p[1], u) + hopst + 7 * u * (1 - u), ry: hin, rx: Math.PI * smooth(0.1, 0.85, u), rot };
+  }
+  const zeigt = smooth(kommt, kommt + 0.45, t) * (ruhig ? 1 - smooth(fort, da - 0.2, t) : 1), wippt = 0.05 * Math.sin((t - kommt) * 7) * zeigt, y = p[1] - 0.12 + 1.15 * zeigt + wippt;
+  if (t < fort || ruhig) return { x: p[0], y, z: p[2], ry: lerp(hin, her, smooth(taucht, fort, t)), rx: Math.PI, rot };
+  const u = Math.min(1, (t - fort) / (da - fort));
+  return { x: lerp(p[0], s[0], u), z: lerp(p[2], s[2], u), y: lerp(y, s[1], u) + 9 * u * (1 - u), ry: lerp(her, 0, smooth(0.5, 1, u)), rx: Math.PI * (1 + 1.5 * smooth(0.05, 0.95, u)), rot };
+}
 
 /* ------------------------------------------------------------------ Das Probeholz */
 export const TAUCHTOPF: ThingId = 'ding:tauchtopf';

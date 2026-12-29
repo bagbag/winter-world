@@ -3,13 +3,15 @@ import { TAU, lerp, smooth } from '../../../core/math.ts';
 import { griff } from '../../../sim/griffe.ts';
 import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
+import { floorAt } from '../../../world/layout.ts';
 import type { Draw, Site } from '../../contract.ts';
 import { place } from '../../place.ts';
-import { C, DRY, WARE } from '../kit.ts';
+import { C, DRY, WARE, matchstick } from '../kit.ts';
 import { schlitten } from '../kleinteile.ts';
 import { streichholz } from '../trees.ts';
-import { HEBT, STOSS, aufStoß, fertigung, uhr } from './fertigung.ts';
-import { FLUG, HOLZ, LAGE, LIEGT, MAST, PLOPP, SEKUNDEN, SPRITZT, TAUCHTOPF, TOPF, klammer, kran, krone, probe, tauchgänge } from './tauchen.ts';
+import { EINWURF } from '../land/lage.ts';
+import { fertigung, holzSchub, uhr } from './fertigung.ts';
+import { FLUG, HOLZ, LAGE, LIEGT, MAST, PLOPP, SEKUNDEN, SPRINGER, SPRITZT, TAUCHTOPF, TOPF, klammer, kran, krone, probe, sprung, tauchgänge, type Sprung } from './tauchen.ts';
 import { SCHNEEMANN, tauchkran } from './topf.ts';
 
 const TROPFEN = 12, BODEN = MAST[1];
@@ -20,6 +22,7 @@ function lege(o: THREE.Object3D, x: number, y: number, z: number, an: number, ry
   V.copy(Y).applyEuler(o.rotation);
   o.position.set(x - V.x * an, y - V.y * an, z - V.z * an);
 }
+type Paar = { readonly holz: THREE.Object3D; readonly kopf: THREE.Object3D };
 /** Einheitsschnur von a nach b */
 function spanne(o: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3): void {
   o.position.copy(a);
@@ -29,8 +32,8 @@ function spanne(o: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3): void {
 /** Wo die Nase von jemandem ist */
 const nase = (p: Person, out: THREE.Vector3): THREE.Vector3 => out.set(p.x + Math.sin(p.heading) * 0.18 * p.size, p.y + 0.97 * p.size, p.z + Math.cos(p.heading) * 0.18 * p.size);
 
-/** Tauchtopf mit Kran, das große Holz auf seinem ganzen Weg und der Schlitten. Alles aus `fertigung` und den Tipps abgeleitet. */
-export function taucherei(site: Site): (w: World, dt: number, ruhig: boolean) => void {
+/** Tauchtopf mit Kran, das große Holz auf seinem ganzen Weg und der Schlitten. Alles aus `fertigung` und den Tipps abgeleitet. `springt`: Weltzeit, zu der zuletzt ein Hölzchen aus der Kiste sprang */
+export function taucherei(site: Site): (w: World, dt: number, ruhig: boolean, springt: number) => void {
   const bau = place(site, tauchkran, MAST);
   const roh = site.part((g) => {
     g.box(HOLZ.dick, 7.8, HOLZ.dick, 0, HOLZ.fuß, 0, C.span, { snow: 0, stuff: 'holz' });
@@ -47,19 +50,30 @@ export function taucherei(site: Site): (w: World, dt: number, ruhig: boolean) =>
   const leine = site.part((g) => void g.box(0.03, 0.03, 1, 0, -0.015, 0.5, WARE.band, DRY));
   const tropf: Draw = (g) => void g.ball(0.07, 0, 0, 0, 0xd42a1e, DRY, 7);
   const tropfen = Array.from({ length: TROPFEN }, () => site.part(tropf));
+  // Zwei davon: Während eines springt, liegt das vorige noch auf dem Stapel.
+  const { lang, dick } = SPRINGER, holz: Draw = (g) => matchstick(g, [0, 0, 0], [0, lang, 0], dick, { head: null, snow: 0 }), rund: Draw = (g) => void g.ball(dick * 0.8, 0, lang, 0, C.kopf, { sy: 1.4, snow: 0 }, 10);
+  const [springer, voriger] = [0, 1].map(() => ({ holz: site.part(holz), kopf: site.part(rund) })) as [Paar, Paar];
+  const zeigt = (p: Paar, h: Sprung | null): void => {
+    p.holz.visible = h !== null;
+    p.kopf.visible = h?.rot ?? false;
+    if (h) for (const o of [p.holz, p.kopf]) lege(o, h.x, BODEN + h.y, h.z, lang / 2, h.ry, h.rx);
+  };
   const a = new THREE.Vector3(), b = new THREE.Vector3();
-  let haucht = 0, lag = false;
+  let haucht = 0, lag = false, sprang = -1e3, zuvor = false;
 
-  return (w, dt, ruhig) => {
+  return (w, dt, ruhig, springt) => {
     const f = fertigung(w), s = f.schlitten, [taucht, lädt] = uhr(w), k = kran(taucht, lädt), { tipps } = griff(w, TAUCHTOPF), p = probe(tipps, w.time, ruhig);
     /* -------------------------------------------------- Probeholz, Spritzer, Schneemann */
     const g = p.gang, [ab, wucht] = g ? SPRITZT(g.stufe) : [0, 0], platsch = p.seit - ab, ruht = tipps.length ? w.time - tipps.at(-1)!.zeit : Infinity;
     // Auch wer schneller tippt, als es taucht, bekommt sein Blubb.
     const blubb = tipps.length && g && !tauchgänge(tipps).some((q) => q.nr === tipps.at(-1)!.nr) ? krone(ruht) * 0.35 : 0;
     const getroffen = g ? w.people.list.filter((q) => q.farbnase && Math.abs(q.farbnase.von - (g.start + ab + FLUG)) < 0.01) : [];
-    const rein = platsch < 0.4 && g ? krone(platsch) : 0, groß = krone(taucht - PLOPP);
+    const rein = platsch < 0.4 && g ? krone(platsch) : 0, groß = krone(taucht - PLOPP), seit = w.time - springt, klein = krone(seit - SPRINGER.taucht) * 0.8;
+    if (springt !== sprang) (zuvor = springt > sprang && !ruhig), (sprang = springt);
+    zeigt(springer, sprung(seit, ruhig));
+    zeigt(voriger, zuvor && seit < SPRINGER.da ? sprung(SPRINGER.da, false) : null);
     const kleckst = tauchgänge(tipps).find((q) => q.stufe > 0), schnee = kleckst ? smooth(0, 0.12, w.time - kleckst.start - SPRITZT(kleckst.stufe)[0] - FLUG) * (1 - smooth(SEKUNDEN - 1.6, SEKUNDEN - 0.2, ruht)) : 0;
-    bau.pose({ kran: k, probe: p, krone: Math.max(rein, groß, blubb), wucht: groß > rein ? 0.9 : wucht, nase: schnee });
+    bau.pose({ kran: k, probe: p, krone: Math.max(rein, groß, klein, blubb), wucht: groß > rein ? 0.9 : wucht, nase: schnee });
     tropfen.forEach((o, i) => {
       const n = g ? Math.round(TROPFEN * wucht) : 0, u = platsch - (i % 3) * 0.03;
       o.visible = !ruhig && i < n && u > 0 && g !== null && u < 0.95;
@@ -82,16 +96,18 @@ export function taucherei(site: Site): (w: World, dt: number, ruhig: boolean) =>
     });
 
     /* -------------------------------------------------- Das große Holz */
-    const kranHält = k.schub !== null, trägt = f.phase === 'fährt' || (f.phase === 'lädt' && !kranHält), hebt = f.phase === 'hebt', stoß = aufStoß(w) && !hebt;
+    const kranHält = k.schub !== null, trägt = f.phase === 'fährt' || (f.phase === 'lädt' && !kranHält), schiebt = f.phase === 'schiebt';
     roh.visible = kranHält && !k.rot;
-    rot.visible = (kranHält && k.rot) || trägt || hebt || stoß;
+    rot.visible = (kranHält && k.rot) || trägt || (schiebt && holzSchub(w.time - f.seit)[1] < 1);
     if (kranHält) {
       const [x, y, z] = klammer(k);
       lege(k.rot ? rot : roh, x, y - k.schub!, z, HOLZ.griff, k.a - Math.PI / 2, Math.PI - k.kipp);
     } else if (trägt) lege(rot, s.x, BODEN + LAGE.y, s.z, HOLZ.mitte, s.ry + s.schwenk + Math.PI, Math.PI / 2 - LAGE.steil);
-    else if (hebt || stoß) {
-      const v = stoß ? 1 : smooth(0.2, HEBT - 0.15, w.time - f.seit), d = s.ry + s.schwenk - STOSS.ry, schräg = Math.atan2(Math.sin(d), Math.cos(d));
-      lege(rot, lerp(s.x, STOSS.x, stoß ? 1 : v), BODEN + lerp(LAGE.y, STOSS.y, v) + 0.7 * v * (1 - v) * 2, stoß ? STOSS.z : lerp(s.z, STOSS.z, v), HOLZ.mitte, (stoß ? STOSS.ry : STOSS.ry + schräg * (1 - v)) + Math.PI, Math.PI / 2 - LAGE.steil * (1 - v));
+    else if (schiebt) {
+      // Vom Schlitten die Schrägen hinauf, kurz auf der Kante, dann plumpst es in den Schlitz.
+      const t = w.time - f.seit, los = smooth(0, 0.5, t), [hinauf, hinein] = holzSchub(t), d = s.ry + s.schwenk - EINWURF.ry;
+      const y = lerp(lerp(LAGE.y, 1.1, los), EINWURF.y, hinauf) + floorAt(EINWURF.x, EINWURF.z1) - BODEN, z = lerp(lerp(s.z, EINWURF.z, los), EINWURF.z1, Math.min(1, hinauf * 1.06));
+      lege(rot, lerp(s.x, EINWURF.x, los), BODEN + y - 0.85 * hinein ** 2, z, HOLZ.mitte, EINWURF.ry + Math.atan2(Math.sin(d), Math.cos(d)) * (1 - los) + Math.PI, Math.PI / 2 - LAGE.steil * (1 - los));
     }
 
     /* -------------------------------------------------- Schlitten und Leine */

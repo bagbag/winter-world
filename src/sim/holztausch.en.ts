@@ -51,6 +51,8 @@ export default {
   'hält die Wasserwaage an': 'is holding up the spirit level',
   'nickt. Und misst nach: zu kurz': 'is nodding. And measuring again: too short',
   'nickt. Steht wie eine Eins': 'is nodding. Straight as an arrow',
+  'zählt die alten Stummel ab. Hopp, hopp, vom Schlitten': 'counting off the old stumps. Hop, hop, off the sledge',
+  'schaut den Stummeln nach. Heute noch werden sie Späne': 'watching the stumps go. They’ll be shavings soon',
   'räumt auf': 'is tidying up',
   'klappt den Zollstock wieder zusammen': 'is folding the rule up again',
   'lässt alles stehen. Erst wird gelöscht': 'is dropping everything. Fire comes first',

@@ -2,8 +2,9 @@ import { clamp, damp, lerp, smooth } from '../core/math.ts';
 import { pose, type XZ } from '../core/path.ts';
 import { perWorld } from '../core/per-world.ts';
 import { stürmt } from '../regions/streichholzwald/ablauf.ts';
-import { GESELLE, LEHRLING, STOSS, aufStoß, fertigung, gibtHer } from '../regions/streichholzwald/saegewerk/fertigung.ts';
+import { GESELLE, LEHRLING, fertigung, gibtHer } from '../regions/streichholzwald/saegewerk/fertigung.ts';
 import { floorAt } from '../world/layout.ts';
+import { ALTHOLZ, SCHACHTEL } from '../regions/streichholzwald/land/lage.ts';
 import { ring, ringGates } from '../world/table/network.ts';
 import { KOPF, hölzer } from '../world/wald.ts';
 import { ALTE, FALSCH, FUSS, GELENK, GLIED, GRIFF, KRAN, LEINE, MITTE, SPITZE, hinten, hub, luft, platzFür, richtung, type Platz, vonHier, zurStrecke, umAlles } from './holzplatz.ts';
@@ -11,6 +12,7 @@ import { einsatz, holtHeraus, zuFuß, type Szene, type Vorher } from './loeschke
 import { KÜHL } from './loeschen/eistee.ts';
 import { begehbar, laufen, wegZu, zelle, type Lauf } from './loeschen/wege.ts';
 import { GRIFFE, STÜTZE, WEG, aufgelegt, fußBei, gerollt, getragen, hinüber, lässtHoch, punkt, stange, verstaut, wippeFür, wippt, type Wippe, type Zeug } from './holzwippe.ts';
+import { altholzTakt, wirftAb } from './altholz.ts';
 import type { Person, Pose } from './people.ts';
 import { brände, ersatz, lage, naht, stehtNeu, sägtAb } from './streichholz.ts';
 import type { World } from './world.ts';
@@ -59,7 +61,7 @@ export type Trupp = {
   readonly nr: number; phase: Phase; t: number; leute: Person[]; /** noch aufzustellen, das nächste zuerst */ hölzer: number[]; stücke: Stück[]; /** Wo der Erste entlangkam */ spur: XZ[];
   /** Holz auf dem Schlitten: So weit schwingt es gerade, und so schnell */ schwenk: number; dreht: number; /** So weit hinter dem Ersten fährt der Kran. */ kran: number; platz: Platz | null;
   /** Zollstock aufgeklappt 0…1, wohin er zeigt und wo die Klammer hängt; `zu`: Sie hält fest. */ klapp: number; klammer: Punkt; von: Punkt; zu: boolean;
-  /** Richtung der Säge und in die der Rest fällt */ quer: number; fällt: number; /** Hier stehen die zwei mit den Seilen, und hier wartet die Vierte. */ seile: readonly XZ[]; /** Und hier stampfen sie. */ tritte: readonly XZ[]; wache: XZ | null; /** Dorthin zeigt die Klammer, wenn das Holz steht, so weit ist sie gekippt, und so weit war sie es zu Beginn des Handgriffs. */ seite: number; kipp: number; kippte: number; /** So viele Leute gehören dazu. */ groß: number; panne: '' | 'falsch' | 'schief' | 'leicht'; /** Hier geht es mit der Wippe, der Kran bleibt gefaltet. */ wippe: Wippe | null; /** So weit ist es dafür vom Schlitten bis zum Loch, und so weit ist die Rolle schon gerollt. */ weit: number; rollt: number; schub: number; kurbelt: boolean; /** Es ist nur ein neues Holz auf dem Schlitten. */ einzeln: boolean; /** Es ist viel zu tun. */ eilig: boolean; /** Halbe Länge des längsten alten Stücks an diesem Platz */ lang: number; vor: Vorweg | null; träger: Träger[]; k: number; rast: number; /** Was sie vom selben Halt aus auch noch schaffen, der Reihe nach */ halt: { readonly i: number; readonly platz: Platz }[];
+  /** Richtung der Säge und in die der Rest fällt */ quer: number; fällt: number; /** Hier stehen die zwei mit den Seilen, und hier wartet die Vierte. */ seile: readonly XZ[]; /** Und hier stampfen sie. */ tritte: readonly XZ[]; wache: XZ | null; /** Dorthin zeigt die Klammer, wenn das Holz steht, so weit ist sie gekippt, und so weit war sie es zu Beginn des Handgriffs. */ seite: number; kipp: number; kippte: number; /** So viele Leute gehören dazu. */ groß: number; panne: '' | 'falsch' | 'schief' | 'leicht'; /** Hier geht es mit der Wippe, der Kran bleibt gefaltet. */ wippe: Wippe | null; /** So weit ist es dafür vom Schlitten bis zum Loch, und so weit ist die Rolle schon gerollt. */ weit: number; rollt: number; schub: number; kurbelt: boolean; /** Es ist nur ein neues Holz auf dem Schlitten. */ einzeln: boolean; /** Es ist viel zu tun. */ eilig: boolean; /** Halbe Länge des längsten alten Stücks an diesem Platz */ lang: number; vor: Vorweg | null; träger: Träger[]; k: number; rast: number; /** So lange stehen sie im Hof noch still, während die Stummel vom Schlitten hüpfen. */ lädtAb: number; /** Was sie vom selben Halt aus auch noch schaffen, der Reihe nach */ halt: { readonly i: number; readonly platz: Platz }[];
 };
 type Stand = { zeit: number; /** Ob es in diesem Schritt brennt; wann zuletzt Arbeit verteilt wurde */ feuer: boolean; verteilt: number; trupps: Trupp[]; wer: Map<Person, Rolle>; ruhig: number; /** Dann liegt an der Schachtel das nächste Holz bereit. */ bereit: number; /** Wer an der Schachtel ansteht, der Reihe nach */ reihe: Träger[]; /** Dieses Gespann rangiert gerade im Hof. Die anderen warten so lange. */ rangiert: Trupp | null; /** So viele Hölzer waren schon dran, so viele davon mit der Wippe, und ob das letzte eines davon war */ dran: number; gewippt: number; zuletzt: boolean };
 /** So lange rutscht ein Holz aus der Schachtel. */
@@ -186,6 +188,9 @@ function alte(t: Trupp, x: number, z: number, ry: number): readonly [XZ, XZ] {
   const lang = t.lang, sx = Math.sin(ry), sz = Math.cos(ry), mx = x - sz * ALTE - sx * 0.78, mz = z + sx * ALTE - sz * 0.78;
   return [[mx + sx * lang, mz + sz * lang], [mx - sx * lang, mz - sz * lang]];
 }
+/** So weit um die Mitte der großen Schachtel im Hof steht niemand. Die Ecken liegen etwas weiter draußen. */
+const inSchachtel = (x: number, z: number): boolean => Math.abs(x - SCHACHTEL.x) < 6.4 && Math.abs(z - SCHACHTEL.z) < 1.25;
+const ECKEN: readonly XZ[] = [-1, 1].flatMap((a) => [-1, 1].map((b): XZ => [SCHACHTEL.x + a * 6.55, SCHACHTEL.z + b * 1.5]));
 /** Wie `geht`, aber um das Holz auf dem Schlitten herum: Es liegt in Kopfhöhe, und `wegZu` weiß nichts davon. */
 function gehtUm(w: World, t: Trupp, p: Person, name: string, ziel: XZ, dt: number, tempo: number): boolean {
   const r = stand(w).wer.get(p)!, b = r.ziel === name ? null : bahn(t) ?? (t.stücke.length ? [hinten(t.spur, LEINE - 1.6), hinten(t.spur, LEINE + 1.6)] as const : null), rechts = alte(t, ...hinten(t.spur, LEINE), t.platz && t.phase !== 'stellt' ? t.platz.ry : richtung(t.spur, LEINE)), voll = t.stücke.some((q) => q.art !== 'neu' && q.fach >= 0);
@@ -193,10 +198,10 @@ function gehtUm(w: World, t: Trupp, p: Person, name: string, ziel: XZ, dt: numbe
   const fern = b && Math.hypot(ziel[0] - p.x, ziel[1] - p.z) >= 26 ? reise(p, ziel, 1.3, true) : null, [mx, mz] = hinten(t.spur, LEINE), ab = fern ? fern.teile[0]!.findIndex((q) => Math.hypot(q[0] - mx, q[1] - mz) > 9) : -1, zuerst = ab < 0 ? ziel : fern!.teile[0]![ab]!;
   if (b && !(fern && ab < 0)) {
     const [f, k] = b, l = Math.hypot(k[0] - f[0], k[1] - f[1]), vx = (k[0] - f[0]) / l, vz = (k[1] - f[1]) / l;
-    // Vier Ecken, dazu vor dem Fuß und hinter dem Kopf
-    const punkte: XZ[] = [[p.x, p.z], zuerst, ...([[f, -1], [k, 1]] as const).flatMap(([q, v]) => [-1.6, -1.2, 0, 1.2, 1.6].map((s): XZ => [q[0] + vx * v * (s ? 0.5 : 1.2) - vz * s, q[1] + vz * v * (s ? 0.5 : 1.2) + vx * s]))];
+    // Vier Ecken, dazu vor dem Fuß und hinter dem Kopf, im Hof auch die Ecken der Schachtel
+    const punkte: XZ[] = [[p.x, p.z], zuerst, ...([[f, -1], [k, 1]] as const).flatMap(([q, v]) => [-1.6, -1.2, 0, 1.2, 1.6].map((s): XZ => [q[0] + vx * v * (s ? 0.5 : 1.2) - vz * s, q[1] + vz * v * (s ? 0.5 : 1.2) + vx * s])), ...(Math.hypot(mx - SCHACHTEL.x, mz - SCHACHTEL.z) < 20 ? ECKEN : [])];
     // Wer schon nah daran steht, soll zuerst davon weg.
-    const kosten = (q: XZ, o: XZ): number => { let eng = 0; for (let n = 1; n <= 10; n++) { const x = lerp(q[0], o[0], n / 10), z = lerp(q[1], o[1], n / 10); eng += Math.max(0, 0.9 - zurStrecke(x, z, f, k)) + (voll ? Math.max(0, 0.8 - zurStrecke(x, z, ...rechts)) : 0); } const d = Math.hypot(q[0] - o[0], q[1] - o[1]); return d + eng * d * 2 + (luft(q, o) < 0.3 ? 14 : 0); };
+    const kosten = (q: XZ, o: XZ): number => { let eng = 0; for (let n = 1; n <= 10; n++) { const x = lerp(q[0], o[0], n / 10), z = lerp(q[1], o[1], n / 10); eng += Math.max(0, 0.9 - zurStrecke(x, z, f, k)) + (voll ? Math.max(0, 0.8 - zurStrecke(x, z, ...rechts)) : 0) + (inSchachtel(x, z) ? 1 : 0); } const d = Math.hypot(q[0] - o[0], q[1] - o[1]); return d + eng * d * 2 + (luft(q, o) < 0.3 ? 14 : 0); };
     const teuer = punkte.map(() => Infinity), von = punkte.map(() => 0), offen = new Set(punkte.keys());
     teuer[0] = 0;
     while (offen.size) {
@@ -296,7 +301,7 @@ function verteilt(w: World): void {
   // Für den ersten Trupp wartet man auf die beiden vom Werk, aber nicht ewig. Und zu zweit fängt niemand an.
   if (frei.length < 3 || s.wer.size > (TRUPPS - 1) * LEUTE || (!s.trupps.length && alles < VIELE && w.time - s.ruhig < WARTET && ![GESELLE, LEHRLING].every((q) => frei.some((p) => p.name === q)))) return;
   const nr = HOF.findIndex((_, k) => !s.trupps.some((t) => t.nr === k)), leer: Punkt = { x: 0, y: 0, z: 0 };
-  const t: Trupp = { nr, phase: 'sammelt', t: 0, leute: [], hölzer: [], stücke: [], spur: [...hof(nr)], schwenk: 0, dreht: 0, kran: KRAN, platz: null, klapp: 0, klammer: { ...leer }, von: leer, zu: false, quer: 0, fällt: 0, seile: [], tritte: [], wache: null, seite: 0, kipp: 0, kippte: 0, groß: LEUTE, panne: '', wippe: null, weit: 0, rollt: 0, schub: 0, kurbelt: false, einzeln: true, eilig: alles >= VIELE, lang: 1.4, vor: null, träger: [], k: 0, rast: 0, halt: [] };
+  const t: Trupp = { nr, phase: 'sammelt', t: 0, leute: [], hölzer: [], stücke: [], spur: [...hof(nr)], schwenk: 0, dreht: 0, kran: KRAN, platz: null, klapp: 0, klammer: { ...leer }, von: leer, zu: false, quer: 0, fällt: 0, seile: [], tritte: [], wache: null, seite: 0, kipp: 0, kippte: 0, groß: LEUTE, panne: '', wippe: null, weit: 0, rollt: 0, schub: 0, kurbelt: false, einzeln: true, eilig: alles >= VIELE, lang: 1.4, vor: null, träger: [], k: 0, rast: 0, lädtAb: 0, halt: [] };
   // Reichen die Leute nicht für alle zu viert, sind es lieber drei Trupps zu dritt.
   t.groß = clamp(Math.floor((frei.length + s.trupps.reduce((a, q) => a + q.leute.length, 0)) / sollen), 3, LEUTE);
   t.hölzer = sucht(w, fuhre(alles, sollen));
@@ -493,8 +498,7 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
       return wird(t, t.hölzer.length ? 'lädt' : 'heim');
     }
     case 'lädt': {
-      // Je zwei tragen ein Holz nach dem anderen von der Schachtel auf den Schlitten, das erste vom Stoß, wenn dort eines liegt.
-      const stoß = !paar && !t.stücke.length && aufStoß(w);
+      // Je zwei tragen ein Holz nach dem anderen von der Schachtel auf den Schlitten.
       if (!t.k) t.einzeln = t.hölzer.length === 1;
       // Einer fasst am Fuß an, einer am Kopf. So steht keiner im Schlitten.
       const enden = (i: number, frei = 0): readonly [number, number] => { const { hoch } = hölzer()[i]!, g = lerp(Math.max(GROSS, hoch), hoch, frei); return [(MITTE - FUSS) * g + 0.4, -(SPITZE - MITTE) * g - 0.6]; };
@@ -505,7 +509,7 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
           // Wer schon wartet, ist vor den anderen dran.
           if (q.platz < 0 && t.k < t.hölzer.length) (q.platz = t.k++), (q.t = 0), s.reihe.push(q);
           if (q.platz < 0) return void zwei.forEach((p, n) => { const [x, z] = hinten(t.spur, LEINE); if (geht(w, p, 'fertig', [x + (n ? -8 : 6), z + 1.3], dt, 3.2)) p.pose = 'schau'; p.note = 'verschnauft. Aber nur kurz'; });
-          const i = t.hölzer[t.hölzer.length - 1 - q.platz]!, von = stoß ? { x: STOSS.x, y: STOSS.y + floorAt(STOSS.x, STOSS.z + 4), z: STOSS.z } : bereit();
+          const i = t.hölzer[t.hölzer.length - 1 - q.platz]!, von = bereit();
           // Wo der Trupp nicht mehr da ist, rücken die anderen auf.
           s.reihe = s.reihe.filter((o) => s.trupps.some((k) => k.phase === 'lädt' && k.träger.includes(o)));
           const vor = s.reihe.indexOf(q);
@@ -518,9 +522,10 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
             if (da) (p.pose = 'arbeit'), zu(p, von.x, von.z);
             return da;
           }).every(Boolean);
-          if (!steht || vor || (q.t += dt) < (t.eilig ? 0.2 : 0.4) || (!stoß && w.time < s.bereit)) return;
-          if (stoß) gibtHer(w);
-          else (s.bereit = w.time + RUTSCHT + (t.eilig ? 0 : 0.5)), w.emit('holztausch/rutscht', t.nr);
+          if (!steht || vor || (q.t += dt) < (t.eilig ? 0.2 : 0.4) || w.time < s.bereit) return;
+          gibtHer(w);
+          s.bereit = w.time + RUTSCHT + (t.eilig ? 0 : 0.5);
+          w.emit('holztausch/rutscht', t.nr);
           q.stück = { art: 'neu', i, rest: 1, an: MITTE, ...von, ry: -Math.PI / 2, steil: 0, fach: -1 };
           t.stücke.push(q.stück);
           s.reihe.shift();
@@ -584,6 +589,13 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
         for (const p of paar ? [a, c!] : [a, b, c]) if (p) (p.speed = 0), (p.pose = 'schau'), (p.note = 'lässt das andere Gespann vorbei');
         return;
       }
+      // Neben dem Haufen steht der Schlitten kurz still, und das Alte hüpft herunter.
+      if (fort && t.stücke.some((q) => q.art !== 'neu') && Math.abs(a.z - hz) < 1 && hinten(t.spur, LEINE)[0] > ALTHOLZ.x - 0.5) lädtAb(w, t);
+      if (t.lädtAb > 0) {
+        t.lädtAb -= dt;
+        for (const p of paar ? [a, c!] : [a, b, c]) if (p) (p.speed = 0), (p.pose = p === a ? 'wink' : 'schau'), zu(p, ALTHOLZ.x, ALTHOLZ.z), (p.note = p === a ? 'zählt die alten Stummel ab. Hopp, hopp, vom Schlitten' : 'schaut den Stummeln nach. Heute noch werden sie Späne');
+        return;
+      }
       const voll = r.reise!.k === 1 && (schranke(w).closed || schranke(w).bar > 0.1) ? 5 : t.phase === 'stellt' ? (t.eilig ? 3.4 : 1.8) : (fort ? 3.8 : 3.2) * (t.eilig ? 1.7 : 1), da = reist(w, a, r.reise!, dt, voll, t.kran + 4);
       if (a.pose === 'geh') (a.pose = 'zieh'), (a.rush = false);
       if (t.platz) t.kran = damp(t.kran, t.platz.kran, 1.4, dt);
@@ -635,6 +647,8 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
         t.seite = t.platz!.ry;
         return wird(t, 'klappt');
       }
+      lädtAb(w, t);
+      t.lädtAb = 0;
       t.stücke = [];
       t.spur = [...hof(t.nr)];
       t.kran = KRAN;
@@ -650,6 +664,11 @@ function arbeitet(w: World, t: Trupp, dt: number, feuer: boolean): void {
   // Ist der Stummel schon los, braucht es am Kran nur noch zwei.
   if (paar && (steht(t) || t.vor?.i === i || lage(w, i).platz !== 'holz')) amHolz(w, t, dt, a, undefined, c, undefined, i);
   else amHolz(w, t, dt, a, b, c, d, i);
+}
+/** Was noch auf dem Schlitten liegt, kommt auf den Haufen. Ein neues Holz ist nur dabei, wenn es keiner mehr brauchte. */
+function lädtAb(w: World, t: Trupp): void {
+  t.lädtAb = wirftAb(w, t.stücke.filter((q) => q.art !== 'neu'), t.eilig);
+  t.stücke = t.stücke.filter((q) => q.art === 'neu');
 }
 /** Was rings um dieses Holz auch noch fehlt, das Nächste zuerst: aus der eigenen Fuhre, oder was noch niemand vorhat */
 function ringsum(w: World, t: Trupp, i: number): number[] {
@@ -1326,7 +1345,7 @@ export function gebunden(w: World, p: Person): boolean {
 /** Aus `People.step`, vor dem Löschen. true: Er löscht in diesem Schritt nicht, er ist gebunden. */
 export function trägtHolz(w: World, p: Person, dt: number): boolean {
   const s = stand(w);
-  if (s.zeit !== w.time) (s.zeit = w.time), schritt(w, dt);
+  if (s.zeit !== w.time) (s.zeit = w.time), schritt(w, dt), altholzTakt(w);
   return !einsatz(w).has(p) && gebunden(w, p);
 }
 /** Aus `People.step`, je Person und Schritt. true: Er gehört gerade zu einem Trupp, sein eigener Ablauf wartet. */

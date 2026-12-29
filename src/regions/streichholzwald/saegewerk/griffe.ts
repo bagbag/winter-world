@@ -1,7 +1,10 @@
 import type { Person } from '../../../sim/people.ts';
 import { griff } from '../../../sim/griffe.ts';
+import { QUARTERS } from '../../../world/layout.ts';
 import type { Griffe } from '../../contract.ts';
 import { tauchtGroß } from './fertigung.ts';
+import { GATTER, SEKUNDEN as SÄGT } from './gatter.ts';
+import { drin } from './life.ts';
 import { FLUG, MAST, SEKUNDEN, SPRITZT, TAUCHTOPF, TOPF, tauchgänge, type Tauchgang } from './tauchen.ts';
 
 /** So weit spritzt es, und so lange bleibt der Klecks auf der Nase, in Sekunden */
@@ -13,6 +16,15 @@ function kleckst(wer: readonly Person[], { start, stufe }: Tauchgang): Person | 
   return nah[0] ?? null;
 }
 export const griffe: Griffe = {
+  [GATTER]: {
+    sekunden: SÄGT, weit: 14, nein: (w) => (w.power.level[QUARTERS.indexOf('Streichholzwald')]! < 0.3 ? 'Kein Strom. Die Säge schläft, bis das Licht wiederkommt.' : null),
+    sagt: (w, { mal }) => {
+      const p = drin(w);
+      if (mal % 3 === 1) return p ? 'Ritsch, ratsch! Ein dicker Zweig, vier dünne Hölzchen.' : 'Ritsch, ratsch! Niemand da, und trotzdem sägt es. Die Säge träumt.';
+      if (mal % 3 === 2) return p ? `Noch einer! ${p.name} hält die Mütze fest.` : 'Noch einer! Hoffentlich fegt morgen jemand.';
+      return 'Hatschi! Jetzt hat die Säge Späne in der Nase.';
+    },
+  },
   [TAUCHTOPF]: {
     sekunden: SEKUNDEN, weit: 12,
     sagt: (w, { wer }) => {

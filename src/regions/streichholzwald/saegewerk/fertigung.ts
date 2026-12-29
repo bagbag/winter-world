@@ -1,36 +1,37 @@
+import { smooth } from '../../../core/math.ts';
 import type { XZ } from '../../../core/path.ts';
 import { perWorld } from '../../../core/per-world.ts';
 import type { Person, Pose } from '../../../sim/people.ts';
 import type { Acting, Script } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
 import { geht, stürmt } from '../ablauf.ts';
+import { EINWURF } from '../land/lage.ts';
 import { LEINE, kopfende, zieh, type Schlitten } from './fuhre.ts';
 import { ARM, DAHEIM, FASST, HÄNGT, LIEGT, MAST, PLOPP } from './tauchen.ts';
 
 /*
- * Wie aus einer Leiste wieder ein Streichholz wird: Spreißel kurbelt es in den Topf, alle pusten, Splint pustet zu nah,
- * dann geht es auf dem Schlitten einmal ums Werk und auf den Stoß vor der Halle. Erna misst nach.
- * Morgens entsteht so eines für den Vorrat. Nichts davon wird gespeichert.
+ * Wie aus einem langen Hölzchen ein Streichholz wird: Spreißel kurbelt es in den Topf, alle pusten, Splint pustet zu nah,
+ * dann geht es auf dem Schlitten einmal ums Werk, und beide schieben es oben in die große Schachtel. Erna misst nach.
+ * Aus ihr holen die Trupps die Hölzer für den Wald (sim/holztausch.ts).
+ * Morgens entsteht so eines für den Vorrat, und bis zum späten Nachmittag jedes Mal ein weiteres, wenn eines geholt wurde. Nichts davon wird gespeichert.
  */
 export const GESELLE = 'Geselle Spreißel', LEHRLING = 'Lehrling Splint';
-type Phase = 'ruht' | 'taucht' | 'trocknet' | 'lädt' | 'fährt' | 'hebt';
+type Phase = 'ruht' | 'taucht' | 'trocknet' | 'lädt' | 'fährt' | 'schiebt';
 type Fertigung = {
   phase: Phase; seit: number; /** Beginn des Tauchens in Weltzeit */ beginn: number; tag: number;
   schlitten: Schlitten; /** wer ihn an der Leine hat */ zieht: Person | null; bereit: boolean; leine: number;
-  /** an diesem Tag auf den Stoß gelegt */ stoß: number | null; erna: 'fern' | 'kommt' | 'da' | 'fertig';
-  /** Es brennt, oder die Leute sind im Wald: Dann fängt hier nichts Neues an. */ pause: boolean; /** Das Vorratsholz steht jetzt im Wald und will ersetzt werden. */ fehlt: boolean;
+  erna: 'fern' | 'kommt' | 'da' | 'fertig';
+  /** Es brennt, oder die Leute sind im Wald: Dann fängt hier nichts Neues an. */ pause: boolean; /** Seit dem letzten Tauchen hat jemand ein Holz aus der Schachtel geholt. */ fehlt: boolean;
 };
 export const PARK = { x: -241.4, z: 12.6, ry: Math.PI } as const;
 const daheim = (): Schlitten => ({ x: PARK.x, z: PARK.z, ry: PARK.ry, schwenk: 0, dreht: 0 });
-export const fertigung = perWorld('streichholzwald/saegewerk:fertigung', (): Fertigung => ({ phase: 'ruht', seit: 0, beginn: 0, tag: 0, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, stoß: null, erna: 'fern', pause: false, fehlt: false }));
-/** Hier liegt das fertige Holz auf dem Stoß: Mitte des Schlittens, wenn es noch darauf läge, Kopf nach Westen. Eine Nacht später ist es zersägt. */
-export const STOSS = { x: -245.2, y: 1.41, z: 12.6, ry: Math.PI / 2 } as const;
-export const HEBT = 1.7;
-export const aufStoß = (w: World): boolean => { const { stoß } = fertigung(w); return stoß !== null && (w.day === stoß || (w.day === stoß + 1 && w.hour < 5)); };
+export const fertigung = perWorld('streichholzwald/saegewerk:fertigung', (): Fertigung => ({ phase: 'ruht', seit: 0, beginn: 0, tag: 0, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, erna: 'fern', pause: false, fehlt: false }));
+/** So lange schieben sie das Holz in die Schachtel. */
+export const SCHIEBT = 3.4;
 /** Sekunden seit Beginn des Tauchens und des Verladens, sonst negativ */
 export const uhr = (w: World): readonly [taucht: number, lädt: number] => {
   const f = fertigung(w);
-  return f.phase === 'ruht' ? [-1, -1] : [w.time - f.beginn, f.phase === 'lädt' ? w.time - f.seit : f.phase === 'fährt' || f.phase === 'hebt' ? DAHEIM + 1 : -1];
+  return f.phase === 'ruht' ? [-1, -1] : [w.time - f.beginn, f.phase === 'lädt' ? w.time - f.seit : f.phase === 'fährt' || f.phase === 'schiebt' ? DAHEIM + 1 : -1];
 };
 /** Gehört der Topf gerade dem großen Holz? */
 export const tauchtGroß = (w: World): boolean => fertigung(w).phase === 'taucht' || fertigung(w).phase === 'trocknet';
@@ -38,18 +39,16 @@ export const tauchtGroß = (w: World): boolean => fertigung(w).phase === 'taucht
 const wechselt = (w: World, phase: Phase): void => void Object.assign(fertigung(w), { phase, seit: w.time });
 /** Bricht jemand ab, etwa weil die Uhr springt, ist die Arbeit getan und alles steht an seinem Platz. */
 function räumt(w: World): void {
-  const f = fertigung(w);
-  if (f.phase !== 'ruht') f.stoß = f.tag;
-  Object.assign(f, { phase: 'ruht', seit: w.time, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, erna: 'fern' });
+  Object.assign(fertigung(w), { phase: 'ruht', seit: w.time, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, erna: 'fern' });
 }
 
 /** Beginn am Vormittag, wenn beide da sind und das Wetter hält */
 export const VON = 8.4, BIS = 10.2;
-/** Ging das Vorratsholz in den Wald, kommt am selben Tag ein neues, bis zu dieser Stunde. */
+/** Ging ein Holz aus der Schachtel in den Wald, kommt am selben Tag ein neues, bis zu dieser Stunde. */
 const NACHSCHUB = 17;
 const dran = (w: World): boolean => { const f = fertigung(w); return !f.pause && !stürmt(w) && w.hour >= VON && (f.fehlt ? w.hour < NACHSCHUB : f.tag !== w.day && w.hour < BIS); };
-/** Das Holz vom Stoß geht in den Wald. */
-export const gibtHer = (w: World): void => void Object.assign(fertigung(w), { stoß: null, fehlt: true });
+/** Ein Holz aus der Schachtel geht in den Wald. */
+export const gibtHer = (w: World): void => void (fertigung(w).fehlt = true);
 /** Der Arbeitsgang, der jetzt auf ihn wartet. `beide`: Geselle und Lehrling stehen in der Halle und haben die Hände frei. */
 export function arbeitsgang(w: World, p: Person, beide: boolean): ((p: Person, a: Acting) => Script) | null {
   const f = fertigung(w);
@@ -84,7 +83,7 @@ function* bis(p: Person, a: Acting, note: string, pose: Pose, face: XZ, gilt: ()
 }
 
 /* ----------------------------------------------------------------- Plätze */
-const HALLE: XZ = [-244.8, 9.2], HOF: XZ = [-240.7, 9.4];
+const HALLE: XZ = [-244.8, 9.2], HOF: XZ = [-240.7, 9.4], /** südlich an der Kiste vorbei */ UM: XZ = [-238.1, 9.95];
 /** Unter der Klammer, wenn sie über dem Topf und wenn sie über dem Schlitten steht */
 const KOPF: XZ = [MAST[0], MAST[2] + ARM], ABLAGE: XZ = [MAST[0] + ARM, MAST[2]];
 const KURBEL: XZ = [MAST[0] + 1.05, MAST[2] + 0.45], PUSTET: XZ = [MAST[0] + 0.95, MAST[2] + 0.85], NAH: XZ = [MAST[0] - 1.45, MAST[2] + 2.9], ZU_NAH: XZ = [MAST[0] - 1.2, MAST[2] + 2.72], ERNA: XZ = [MAST[0] + 0.75, MAST[2] + 3.75];
@@ -92,10 +91,14 @@ const KURBEL: XZ = [MAST[0] + 1.05, MAST[2] + 0.45], PUSTET: XZ = [MAST[0] + 0.9
 const GASSE: readonly XZ[] = [[-236.3, 1.3], [-237.8, 3.3], [-237.8, 6], [-238.5, 6.4]];
 /** Bis der Schlitten unter dem Arm steht, das Holz liegt dann mit dem Kopf nach Süden. */
 const HOLT: readonly XZ[] = [[-241.2, 10.1], [-235.6, 9.9], [-234.6, 7.6], [ABLAGE[0], ABLAGE[1] - 1.95 - LEINE.leer]];
-/** Die Ehrenrunde: hinter dem Werk vorbei, am Kopf-ab-Häuschen herum, vorn am Weg entlang */
-const RUNDE: readonly XZ[] = [[-235.7, -1.4], [-237.2, -3.6], [-240, -4.9], [-244.5, -4.9], [-249.5, -3.9], [-254.6, -2.8], [-257.6, -0.4], [-258.1, 4], [-258, 9.6], [-257, 13.6], [-253.6, 15.4], [-247, 15.4], [STOSS.x + LEINE.voll, 15.1]];
-const HEIM: readonly XZ[] = [[-240.9, 15.1], [PARK.x, 13.4], [PARK.x, PARK.z - LEINE.leer]];
+/** Die Ehrenrunde: hinter dem Werk vorbei, am Rindenhäuschen herum, vorn am Weg entlang bis hinter die große Schachtel */
+const RUNDE: readonly XZ[] = [[-235.7, -1.4], [-237.2, -3.6], [-240, -4.9], [-244.5, -4.9], [-249.5, -3.9], [-254.6, -2.8], [-257.6, -0.4], [-258.1, 4], [-258, 9.6], [-257, 13.6], [-254, 16.4], [-250, EINWURF.z], [EINWURF.x + LEINE.voll, EINWURF.z]];
+const HEIM: readonly XZ[] = [[-237.2, 16.2], [-238.4, 15.2], [-240.9, 15.1], [PARK.x, 13.4], [PARK.x, PARK.z - LEINE.leer]];
 export const TEMPO = 2.7;
+/** So weit hinter der Holzmitte fassen sie an, und so weit gehen sie mit: Dann stehen sie an den Schrägen. */
+const HINTER = 0.62, AN = 0.45;
+/** Wie weit es schon die Schräge hinauf ist und wie weit im Schlitz, je 0…1. `t`: Sekunden, seit sie schieben */
+export const holzSchub = (t: number): readonly [hinauf: number, hinein: number] => [smooth(0.5, 2.3, t), smooth(2.75, SCHIEBT - 0.05, t)];
 /** So lange bleibt die Nase rot: bis nach der Pause */
 const ROT = 150;
 
@@ -106,12 +109,12 @@ function* kurbeln(p: Person, a: Acting): Script {
   Object.assign(f, { tag: w.day, beginn: Infinity, erna: 'fern', bereit: false, fehlt: false });
   wechselt(w, 'taucht');
   try {
-    yield* geht(p, a, 'geht zum Tauchtopf. Heute fehlt noch ein Kopf', [HALLE, HOF, [-236.2, 9.5], [-235.7, 6.4], KURBEL], 2.6);
+    yield* geht(p, a, 'geht zum Tauchtopf. Heute fehlt noch ein Kopf', [HALLE, HOF, UM, [-236.2, 9.5], [-235.7, 6.4], KURBEL], 2.6);
     // Erst muss der Schlitten vorbei sein, sonst verpasst Splint das Eintauchen.
     yield* bis(p, a, 'dreht die Kurbel einmal leer. Zur Probe', 'arbeit', [MAST[0], MAST[2]], () => w.time - f.seit > 10.2);
     f.beginn = w.time;
     for (const [ab, laut] of [[FASST, 'taucherei/klack'], [PLOPP, 'taucherei/plopp'], [HÄNGT, '']] as const) {
-      yield* bis(p, a, ab === FASST ? 'kurbelt. Aus der Schachtel wächst eine Leiste, und sie hört nicht auf' : 'kurbelt sie kopfüber in den Topf. Plopp', 'arbeit', [MAST[0], MAST[2]], () => t() >= ab);
+      yield* bis(p, a, ab === FASST ? 'kurbelt. Aus der Schachtel wächst ein Hölzchen, und es hört nicht auf' : 'kurbelt es kopfüber in den Topf. Plopp', 'arbeit', [MAST[0], MAST[2]], () => t() >= ab);
       if (laut) w.emit(laut, 1);
     }
     wechselt(w, 'trocknet');
@@ -125,7 +128,7 @@ function* kurbeln(p: Person, a: Acting): Script {
     w.emit('taucherei/rums', 1);
     yield* bis(p, a, 'nickt. Passt fast', 'schau', ABLAGE, () => f.phase !== 'lädt');
     yield* begleiten(p, a);
-    yield* geht(p, a, 'geht zurück in die Halle', [[-242.2, 9.9], HALLE]);
+    yield* geht(p, a, 'geht zurück in die Halle', [[-241.3, 15.2], [-241.3, 10], HALLE]);
     fertig = true;
   } finally {
     if (!fertig) räumt(w);
@@ -135,7 +138,7 @@ function* kurbeln(p: Person, a: Acting): Script {
 function* begleiten(p: Person, a: Acting): Script {
   const w = a.world, f = fertigung(w), s = f.schlitten;
   let vor = w.time, unten = 0, wieder = 0;
-  while (f.phase === 'fährt') {
+  while (f.phase === 'fährt' && f.zieht) {
     const dt = w.time - vor, [kx, kz] = kopfende(s);
     vor = w.time;
     if (w.time > wieder && Math.abs(s.dreht) > 0.12 && Math.hypot(kx - p.x, kz - p.z) < 1.75) {
@@ -159,8 +162,25 @@ function* begleiten(p: Person, a: Acting): Script {
     yield;
   }
   p.rush = false;
-  yield* geht(p, a, 'fasst hinten an', [[s.x - 3.2, s.z + 0.75]], 2.2);
-  yield* bis(p, a, 'hebt hinten. Vorn hebt es sich angeblich leichter', 'arbeit', [s.x - 3.2, STOSS.z], () => f.phase !== 'hebt');
+  yield* geht(p, a, 'fasst hinten an', [[s.x - 3, s.z - HINTER]], 2.2);
+  yield* bis(p, a, 'fasst hinten an', 'steh', [s.x - 3, EINWURF.z1], () => f.phase !== 'fährt');
+  yield* schiebt(p, w, 'schiebt am roten Ende. Ganz sanft');
+}
+/** Beide stehen neben dem Schlitten hinter dem Holz und gehen mit, bis es in der Schachtel ist. */
+function* schiebt(p: Person, w: World, note: string): Script {
+  const f = fertigung(w), { x, z } = p;
+  p.note = note;
+  p.goal = 0;
+  while (f.phase === 'schiebt' && w.time - f.seit < SCHIEBT) {
+    p.pose = 'schieb';
+    const vor = holzSchub(w.time - f.seit)[0] * (EINWURF.z1 - EINWURF.z);
+    p.speed = vor > 0.02 && p.z < z + AN - 0.01 ? 0.7 : 0;
+    p.x = x;
+    p.z = z + Math.min(AN, vor);
+    yield;
+  }
+  p.speed = 0;
+  p.pose = 'steh';
 }
 
 /* ----------------------------------------------------------------- Splint */
@@ -183,7 +203,7 @@ function* schleppen(p: Person, a: Acting): Script {
     f.bereit = true;
     yield* geht(p, a, 'will beim Tauchen ganz vorn stehen', [...GASSE, NAH], 2);
     p.mood = 'staunt';
-    yield* bis(p, a, 'schaut zu, wie die Leiste in die Farbe taucht', 'schau', KOPF, () => f.phase !== 'taucht');
+    yield* bis(p, a, 'schaut zu, wie das Hölzchen in die Farbe taucht', 'schau', KOPF, () => f.phase !== 'taucht');
     p.mood = 'froh';
     yield* bis(p, a, 'pustet mit, so fest er kann', 'bläst', KOPF, () => f.phase !== 'trocknet' || w.time - f.seit > 2.6);
     if (f.phase === 'trocknet') {
@@ -210,14 +230,20 @@ function* schleppen(p: Person, a: Acting): Script {
       yield;
       mit(w.time - vor);
     }
-    wechselt(w, 'hebt');
-    yield* a.stay(p, HEBT, 'hebt das Holz auf den Stoß. Hau ruck', 'arbeit', [s.x + 3, STOSS.z]);
+    f.zieht = null;
+    // Der Geselle kommt so lange auf seine Seite.
+    const los = w.time + 2.4;
+    yield* geht(p, a, 'nimmt Maß am Schlitz', [[s.x + 2.7, s.z - HINTER]], 2.2);
+    yield* bis(p, a, 'nimmt Maß am Schlitz', 'schau', [s.x, EINWURF.z1], () => w.time >= los);
+    wechselt(w, 'schiebt');
+    w.emit('taucherei/schub', 1);
+    yield* schiebt(p, w, 'schiebt das neue Streichholz in die große Schachtel. Hau ruck');
     w.emit('taucherei/rums', 2);
-    f.stoß = f.tag;
     wechselt(w, 'ruht');
     f.erna = 'fern';
+    f.zieht = p;
     // Mit leerem Schlitten ist die Leine kurz.
-    yield* läuft(p, w, [[s.x + LEINE.leer, s.z]], 1.6, 'geh');
+    yield* läuft(p, w, [[s.x + 2.7, s.z - HINTER], [s.x + LEINE.leer, s.z]], 1.6, 'geh');
     f.leine = LEINE.leer;
     p.note = 'bringt den Schlitten heim. Leer fährt er viel braver';
     yield* läuft(p, w, HEIM, 1.9, 'zieh', mit);
@@ -239,7 +265,7 @@ export function* nachmessen(p: Person, a: Acting, halle: XZ, pult: XZ, lift: num
   p.lift = 0;
   try {
     f.erna = 'kommt';
-    yield* geht(p, a, 'kommt herüber und will es genau wissen', [halle, HALLE, HOF, [-238.2, 9.3], ERNA], 2);
+    yield* geht(p, a, 'kommt herüber und will es genau wissen', [halle, HALLE, HOF, UM, [-236.8, 9.6], ERNA], 2);
     f.erna = 'da';
     yield* bis(p, a, 'wartet mit dem Zollstock', 'schau', KOPF, () => f.phase !== 'taucht');
     if (f.phase === 'trocknet') {
@@ -252,6 +278,6 @@ export function* nachmessen(p: Person, a: Acting, halle: XZ, pult: XZ, lift: num
   } finally {
     f.erna = 'fertig';
   }
-  yield* geht(p, a, 'geht zurück ans Gatter', [[-238.2, 9.3], HOF, HALLE, halle, pult]);
+  yield* geht(p, a, 'geht zurück ans Gatter', [[-236.8, 9.6], UM, HOF, HALLE, halle, pult]);
   p.lift = lift;
 }

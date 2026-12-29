@@ -7,6 +7,7 @@ import { OBEN, brandholz } from '../regions/streichholzwald/flamme.ts';
 import { FUSS, GELENK, GLIED, KRAN, LEINE, MITTE, hinten, richtung } from '../sim/holzplatz.ts';
 import { SEIL } from '../sim/holzwippe.ts';
 import { ARM, FUHRE, GROSS, SCHNITT, dauer, feder, hof, kranOrt, ladung, spitze, LAGER, rutscht, trupps, type Stück, type Trupp } from '../sim/holztausch.ts';
+import { HAUFEN, altesHolz } from '../sim/altholz.ts';
 import { lage } from '../sim/streichholz.ts';
 import type { Person } from '../sim/people.ts';
 import type { World } from '../sim/world.ts';
@@ -73,7 +74,7 @@ export class Holztausch {
     this.dreh = hölzer().map((h) => { const e = forest.sitz(h.x, h.z).lage.elements; return Math.atan2(e[8]!, e[0]!); });
     const rest = new Geo();
     brandholz(rest);
-    this.alt = new Brandhölzer(rest.build(), TRUPPS * (FUHRE + 2));
+    this.alt = new Brandhölzer(rest.build(), TRUPPS * (FUHRE + 2) + 2 * HAUFEN + 2);
     this.group.add(this.alt.mesh);
     this.n = {
       wagen: netz(TRUPPS, (g) => {
@@ -117,7 +118,7 @@ export class Holztausch {
       }),
       seil: netz(TRUPPS * 18, (g) => void g.box(0.035, 0.035, 1, 0, -0.0175, 0.5, WARE.band, DRY), false),
       neu: netz(TRUPPS * FUHRE + 8, (g) => streichholz(g, 0)),
-      wurzel: netz(TRUPPS * (FUHRE + 2), (g) => {
+      wurzel: netz(TRUPPS * (FUHRE + 2) + 2 * HAUFEN + 2, (g) => {
         // Unten wie ein Backenzahn
         const h = SCHNITT - FUSS;
         g.box(0.46, h * 0.62, 0.46, 0, FUSS + h * 0.38, 0, C.spanDunkel, DRY);
@@ -177,15 +178,18 @@ export class Holztausch {
     o.updateMatrix();
     return o.matrix;
   }
-  private stück(s: Stück, t: Trupp, ruhig: boolean, zeit: number): void {
-    const h = hölzer()[s.i]!, frei = s.fach < 0, viertel = Math.PI / 2;
+  /** Stummel und Wurzel, auf dem Schlitten, an der Klammer und auf dem Haufen */
+  private altes(s: Stück): void {
     if (s.art === 'alt') {
+      if (this.alt.voll) return;
       // Vom Schnitt an aufwärts: Der Fuß der Form sitzt dort, wo gesägt wurde.
       const m = this.holz(s, 0, 0), kurz = Math.max(0.04, (OBEN * s.rest - SCHNITT) / (OBEN - FUSS));
       this.alt.leg(this.m.makeTranslation(0, SCHNITT - FUSS * kurz, 0).premultiply(m), kurz, 1, 0, 0);
-      return;
-    }
-    if (s.art === 'wurzel') return void this.n.wurzel.setMatrixAt(this.n.wurzel.count++, this.holz(s, 0, 0));
+    } else if (this.n.wurzel.count < this.n.wurzel.instanceMatrix.count) this.n.wurzel.setMatrixAt(this.n.wurzel.count++, this.holz(s, 0, 0));
+  }
+  private stück(s: Stück, t: Trupp, ruhig: boolean, zeit: number): void {
+    if (s.art !== 'neu') return this.altes(s);
+    const h = hölzer()[s.i]!, frei = s.fach < 0, viertel = Math.PI / 2;
     // Hängt es frei an der Klammer, pendelt es ein wenig. Beim Stampfen drehen sie es so, wie es stehen wird, und es wiegt sich schon mit den anderen.
     const hängt = frei && t.phase === 'schwenkt', steht = frei && t.phase === 'stampft', u = steht ? t.t / dauer(t) : 0, ein = smooth(0.4, 0.9, u);
     const pendelt = hängt && !ruhig ? 0.022 * Math.sin(zeit * 2.1) * smooth(0, 1, t.t) : 0, soll = (this.dreh[s.i]! - s.ry) % viertel, dreh = (soll > viertel / 2 ? soll - viertel : soll < -viertel / 2 ? soll + viertel : soll) * ein;
@@ -339,6 +343,7 @@ export class Holztausch {
     this.alt.beginnt();
     this.wippe.beginnt();
     for (const t of da) this.trupp(w, t, sky, nacht);
+    for (const s of altesHolz(w)) this.altes(s);
     // Wer frei hat, steht gefaltet hinter dem Werk.
     for (let k = 0; k < TRUPPS; k++) if (!da.some((t) => t.nr === k)) {
       const spur = hof(k), [x, z] = hinten(spur, LEINE), [kx, kz] = hinten(spur, KRAN), ry = richtung(spur, KRAN), y = floorAt(kx, kz) + GELENK;

@@ -60,6 +60,9 @@ export class Brandhölzer {
   beginnt(): void {
     this.mesh.count = 0;
   }
+  get voll(): boolean {
+    return this.mesh.count >= this.kurz.count;
+  }
   /** `lage` wie im Wald; `kohle`, `glut` und `nass` gehen von 0 bis 1. */
   leg(lage: THREE.Matrix4, rest: number, kohle: number, glut: number, nass: number): void {
     const n = this.mesh.count++;
