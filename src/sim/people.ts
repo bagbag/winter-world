@@ -96,6 +96,8 @@ export type Person = {
   ready: number; social: number;
   /** So viele Sekunden winkt er noch nebenbei (`winkt`). Nur die Ansicht liest das. */
   gruss: number;
+  /** Und hüpft dabei vor Freude */
+  hüpft: boolean;
   /** Dreht sich kurz danach um, siehe griffe.ts */
   blick: { x: number; z: number; von: number; bis: number } | null;
 };
@@ -286,7 +288,7 @@ export class People {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
       size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
-      senkel: null, licht: false, hutab: false, blick: null, gruss: 0, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
+      senkel: null, licht: false, hutab: false, blick: null, gruss: 0, hüpft: false, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
     if (home) {
@@ -1055,9 +1057,10 @@ export class People {
    * Winkt nebenbei und macht dabei weiter, was er gerade tut. Kein Ablauf fragt danach: Weg, Haltung und Zufall bleiben gleich, auch im Film.
    * Ohne freie Hand nickt er nur. false: Er kann gerade nicht einmal das.
    */
-  winkt(p: Person, sekunden = 1.8): boolean {
+  winkt(p: Person, sekunden = 1.8, hüpft = false): boolean {
     if (!p.visible || p.kind === 'fuchs' || p.pose === 'liegt' || p.pose === 'hinfall') return false;
     p.gruss = sekunden;
+    p.hüpft = hüpft;
     return true;
   }
   /** Wer lange beobachtet wird, merkt es irgendwann. */

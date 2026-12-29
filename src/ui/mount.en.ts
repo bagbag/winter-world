@@ -22,6 +22,7 @@ export default {
   'Gleich kommt der Zug!': 'The train is coming!',
   'Es geht hinauf auf den Gipfel!': 'Up we go to the summit!',
   'Da fährt er hin. Bald kommt der nächste.': 'Off it goes. There’ll be another soon.',
+  'Schau mal, da hinten! Deine Bilder stehen am Himmel.': 'Look, over there! Your pictures are up in the sky.',
   'Oben angekommen! Schau, wie weit.': 'We’re at the top! Look how far you can see.',
   'Das war die Reise vom Geschenk.': 'That was the present’s journey.',
   'Endstation! Der Bus hupt zum Abschied.': 'Last stop! The bus honks goodbye.',

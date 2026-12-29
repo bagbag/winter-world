@@ -42,7 +42,7 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 **Griffe** (was eine eigene Antwort hat), Vorbild `src/regions/stadt/altstadt`:
 
 - `things` in `plan.ts` sagt, wo er sitzt. `at` liegt vor dem Bau, nicht in ihm, sonst gilt er als verdeckt. `also` nennt weitere Stellen, `reach` die Größe. Messing gehört auf dunkles Eisen, Lebendiges und Großes bekommt `brass: false`.
-- `griffe.ts` sagt unter derselben Kennung, was geschieht (`Griff` in `regions/contract.ts`), und steht in `regions/all-griffe.ts`. Ohne Tipp muss die Welt genau dieselbe bleiben: kein Zufall, kein Eingriff in Abläufe.
+- `griffe.ts` sagt unter derselben Kennung, was geschieht (`Griff` in `regions/contract.ts`), und steht in `regions/all-griffe.ts`. Ohne Tipp muss die Welt genau dieselbe bleiben: kein Zufall, kein Eingriff in Abläufe. Wirkt er in der Welt, dann mit `tut` einmal, bis er ruht, oder mit `stets` bei jedem Tipp.
 - `build.ts` liest `griff(w, id)` aus `sim/griffe.ts` und leitet die Stellung daraus ab. `tipps` sagt, wann und wo getippt wurde, etwa für das angetippte Tier oder die Überraschung beim dritten Mal. Die Antwort beginnt sofort, nicht erst nach einer Sekunde. `eye.calm` heißt: kleiner ausschlagen, nichts fliegen lassen.
 - `cues` in `sound.ts` gibt ihm unter derselben Kennung seinen Klang. `test/griffe.test.ts` prüft, dass keiner wirkungslos oder stumm ist.
 

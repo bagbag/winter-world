@@ -2,6 +2,7 @@ import type { World } from '../../sim/world.ts';
 import { LETZTE } from '../../regions/gipsgebirge/reissverschlussbahn/fahrplan.ts';
 import { zipfahrt } from '../../regions/gipsgebirge/reissverschlussbahn/platz.ts';
 import { hinein } from '../../regions/stadt/modellbauklub/platz.ts';
+import { amOkularSitzen } from '../../regions/stadt/sternwarte/okular.ts';
 import { gondelfahrt } from '../../regions/stadt/seilbahn-piste/platz.ts';
 import { within } from '../../sim/visit.ts';
 import type { BoardEntry, Order, PlaceId, Ref, Seat, VehicleId } from '../../contract.ts';
@@ -47,6 +48,8 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:wunschrad': { verb: 'Geschenk aussuchen', zeit: { von: [6, 17.5], ab: 9, außer: (w) => !!w.workshop.wunsch.gift }, los: amWunschrad },
   // Tief in der Nacht schläft fast jeder.
   'ort:nebenan': { verb: 'Hallo sagen', zeit: { von: [6.5, 22.5], ab: 9 }, braucht: { da: jemandDa, why: 'Gerade ist kaum jemand draußen.', hin: () => 'ort:markt' }, los: beiJemandem },
+  // Vorher ist Lupe bei den Kindern auf der Terrasse. Wer spät kommt, soll nicht vom Morgen überrascht werden.
+  'ort:sternwarte': { verb: 'Durchs Fernrohr schauen', zeit: { von: [19.5, 4], ab: 20 }, los: amOkularSitzen },
   'ort:burgruine': { verb: 'Dazusetzen', zeit: { von: [16.6, 20], ab: 17 }, los: amFeuer },
   // Vor sieben steht der Wagen nur im Tal.
   'ort:reissverschlussbahn': { verb: 'Mit einsteigen', zeit: { von: [6.5, LETZTE], ab: 7 }, los: (b) => zipfahrt(b) },
@@ -91,6 +94,7 @@ export function zumTun(w: World): readonly BoardEntry[] {
     tun('schneeball', 'Schneemann bauen', 'ort:schneemann'),
     tun('baum', 'Baum schütteln', 'ort:waldlichtung'),
     tun('weiche', 'Wohin fährt der Zug?', 'ort:bahnhof'),
+    tun('fernrohr', 'Durchs Fernrohr schauen', 'ort:sternwarte'),
     tun('begleiten', 'Hallo sagen', 'ort:nebenan'),
     tun('katze', 'Katze suchen', 'ort:katzenwarte'),
   ];

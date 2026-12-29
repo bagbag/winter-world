@@ -580,7 +580,7 @@ export class FakeView implements ViewPort {
       platz('zug', 'Zug', 'Mit einsteigen'), platz('schlitten', 'Mit dem Weihnachtsmann fliegen', 'Mitfliegen'), platz('kleinewelt', 'Kleine Welt', 'Hineinsinken'), platz('ballon', 'Ballon', 'Mitfliegen', 8.1, 16.8), platz('kirche', 'Kirche', 'Hineinsetzen', 8.8, 20, 9), platz('feuer', 'Lagerfeuer', 'Dazusetzen', 16.6, 22.4, 17),
       platz('zipper', 'Reißverschlussbahn', 'Mit einsteigen', 6.5, 17.6, 7), { ...platz('gondel', 'Gondel', 'Mit einsteigen'), later: { why: 'Kein Strom. Elektrikerin Volta repariert schon.' } }, platz('paket', 'Päckchen sein', 'Als Päckchen', 7, 21, 9),
       platz('bus', 'Postbus', 'Mit einsteigen'), platz('gleis', 'Zug schauen', 'Auf den Zug warten'),
-      tun('geschenk', 'Geschenk aussuchen'), tun('schneeball', 'Schneemann bauen'), tun('baum', 'Baum schütteln'), tun('weiche', 'Wohin fährt der Zug?'),
+      tun('geschenk', 'Geschenk aussuchen'), tun('schneeball', 'Schneemann bauen'), tun('baum', 'Baum schütteln'), tun('weiche', 'Wohin fährt der Zug?'), tun('fernrohr', 'Durchs Fernrohr schauen'),
       tun('begleiten', 'Hallo sagen'), tun('katze', 'Katze suchen'),
       { ...tun('tischgang', 'Katze geht über den Tisch'), group: 'staunen', order: { kind: 'überraschung', was: 'tischgang' } },
     ];

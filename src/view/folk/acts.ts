@@ -899,7 +899,7 @@ function spare(act: string, hold: string, carry: boolean, leash: boolean): 'l' |
   return leash ? null : 'l';
 }
 /** Winken nebenbei: legt sich mit Gewicht `k` über die fertige Haltung. `turn`: wo die Kamera steht, gegen den Körper gedreht. */
-export function greetOver(o: Float32Array, c: Ctx, act: string, k: number, since: number, turn: number, leash = false): void {
+export function greetOver(o: Float32Array, c: Ctx, act: string, k: number, since: number, turn: number, leash = false, hüpft = false): void {
   const side = spare(act, c.hold, c.carry, leash), asleep = act === 'schlaf';
   if (!asleep && act !== 'schuh') mix(o, 'turn', clamp(turn, -1.05, 1.05), k * (1 - smooth(2.1, 2.7, Math.abs(turn))));
   if (!side) return add(o, 'nod', k * (asleep ? 0.09 : 0.24) * Math.sin(since * 7.5) ** 2);
@@ -909,6 +909,11 @@ export function greetOver(o: Float32Array, c: Ctx, act: string, k: number, since
   mix(o, 'open', 0.4, k * 0.8);
   mix(o, 'brow', 0.014, k);
   add(o, 'nod', -0.08 * k);
+  if (!hüpft) return;
+  const h = Math.abs(Math.sin(since * 6.5)) * 0.15 * k;
+  add(o, 'rise', h);
+  add(o, 'footLY', h);
+  add(o, 'footRY', h);
 }
 
 /** Wer schläft, liegt oder den Mund braucht, gähnt nicht mit. */

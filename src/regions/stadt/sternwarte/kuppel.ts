@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { amRohr } from '../../../sim/sternbilder.ts';
 import { TAU, lerp, makeRng, smooth } from '../../../core/math.ts';
 import type { Geo, Opt } from '../../../view/geo.ts';
 import type { InteriorPlan, LightPlan } from '../../contract.ts';
@@ -128,6 +129,8 @@ export const kuppellicht = (at: V3, stand: () => Stand): InteriorPlan => ({
     }),
     { kind: 'fenster', at: [0, K + R - 0.15, 0], size: [W * 2, W * 2], above: true, on: () => stand().spalt },
     ...ROT.map((p): LightPlan => ({ kind: 'lampe', at: p, color: 0xff4a24, power: 0.09 })),
+    // Schein aus dem Glas, solange jemand hindurchschaut: Sonst sähe man Lupes Gesicht im Rotlicht nicht.
+    { kind: 'lampe', at: [-0.5, 2.5, 1.7], color: 0xffd9ae, power: 0.5, on: (w) => (amRohr(w) ? 1 : 0) },
     { kind: 'kerze', at: [LATERNE[0], LATERNE[1] + 0.2, LATERNE[2] + 0.12], power: 0.12 },
   ],
 });

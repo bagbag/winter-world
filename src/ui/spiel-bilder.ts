@@ -10,6 +10,9 @@ const tanne = (x: number, y: number, k = 1) => `<g transform="translate(${x} ${y
 const kind = (x: number, y: number, mütze: string) => `<g transform="translate(${x} ${y})"><circle cy="-10" r="11" fill="#f0c39c" ${O}/><path d="M-12-12c0-17 24-17 24 0z" fill="${mütze}" ${O}/><circle cy="-26" r="4" fill="#fffdf4" ${O}/><circle cx="-4" cy="-7" r="1.800" fill="#23201b"/><circle cx="4" cy="-7" r="1.800" fill="#23201b"/><path d="M-3-3c2 2 4 2 6 0" ${N} stroke="#23201b" stroke-width="2" stroke-linecap="round"/></g>`;
 
 export const SPIELBILDER: Record<BoardPicture, string> = {
+  // Fernrohr auf drei Beinen, oben eine Katze aus Sternen
+  fernrohr: feld('#24375c', `<path d="M56 38l4-24 9 9h9l9-9 3 24c-7 8-26 8-34 0z" ${N} stroke="#ffd98a" stroke-width="3" stroke-linejoin="round"/><path d="M56 38h.1M60 14h.1M87 14h.1M90 38h.1M73 45h.1" stroke="#fffdf4" stroke-width="8" stroke-linecap="round"/><path d="M67 32h.1M79 32h.1" stroke="#fffdf4" stroke-width="4.500" stroke-linecap="round"/><path d="M14 14h.1M34 24h.1M10 40h.1" stroke="#fffdf4" stroke-width="4" stroke-linecap="round"/>${schnee(82)}
+    <path d="M34 64L20 90M34 64l16 26M34 64v26" ${N} stroke="#23201b" stroke-width="5" stroke-linecap="round"/><path d="M8 72l34-28 9 11-34 28z" fill="#c9a23c" ${O}/><path d="M38 41l11-9 13 16-11 9z" fill="#c43a31" ${O}/><path d="M6 75l6-5 7 9-6 5z" fill="#8a5631" ${O}/>`),
   // Dampflok von der Seite, vorn ein Kind am Fenster
   zug: feld('#9cc3cf', `${schnee(74)}<path d="M0 82h96" ${N} stroke="#23201b" stroke-width="4"/><path d="M68 20c-8-2-7-13 3-12 2-7 14-6 14 1 7 1 7 11-1 11z" fill="#fffdf4" ${O}/>
     <path d="M70 24h12v18H70z" fill="#23201b" ${O}/><path d="M38 40h50v30H38z" fill="#2f5d46" ${O}/><path d="M8 26h34v44H8z" fill="#c43a31" ${O}/><path d="M3 20h44v8H3z" fill="#eadfc4" ${O}/><path d="M14 33h22v20H14z" fill="#ffd98a" ${O}/>

@@ -19,12 +19,18 @@ export type Stand = {
   readonly fassung: number;
   /** Lichtzeichen der Linse in G10, 0 … 1 */
   readonly blitz: number;
+  /** Der Schneemann mit dem Papprohr: Arm gehoben 0 … 1, hin und her −1 … 1, Höhe über dem Boden */
+  readonly winkt: { readonly hoch: number; readonly hin: number; readonly hopst: number };
 };
+export const STILL: Stand['winkt'] = { hoch: 0, hin: 0, hopst: 0 };
 
 /** Drehpunkt des Kuppelbodens, Rohrachse und Kinderfernrohr in den Maßen des Bauwerks */
 export const KUPPEL: V3 = [0, 2.7, 0];
 export const ROHR: V3 = [0, 3.15, 0];
 export const KINDERROHR: V3 = [4.35, 1.06, 2.55];
+/** Schild am Geländer in den Maßen des Bauwerks, und der Kasten um die Terrasse in Tischkoordinaten */
+export const WINKSCHILD: V3 = [3.75, 0.84, 3.75];
+export const WINKER = { x: 90.3, z: -44.1, halb: 2.6 } as const;
 export const EL_MIN = 0.12, EL_MAX = 1.4;
 
 export const FASSUNGEN = 7;
@@ -45,7 +51,7 @@ export function lider(stunde: number, wolken: number, auf: boolean): number {
 /** Drei Blitze in 2,4 s, `t` seit Beginn */
 export const dreimal = (t: number): number => (t < 0 || t > 2.4 ? 0 : Math.max(0, Math.sin((t / 0.8) * Math.PI * 2)) ** 3);
 
-export const RUHE: Stand = { az: 0, el: 0.5, spalt: 0, kindAz: 0, kindEl: 0.4, stunde: 12, fassung: 1, blitz: 0 };
+export const RUHE: Stand = { az: 0, el: 0.5, spalt: 0, kindAz: 0, kindEl: 0.4, stunde: 12, fassung: 1, blitz: 0, winkt: STILL };
 /** Stellung, die gerade zu sehen ist. Die Ansicht führt sie nach, der Ton liest sie. */
 export const blick = perWorld('stadt/sternwarte', (): { stand: Stand } => ({ stand: RUHE }));
 /** Zähne am Kranz der Kuppel und wie viele davon seit Azimut 0 am Ritzel vorbei sind */
@@ -61,7 +67,7 @@ const nach = (jetzt: number, ziel: number, tempo: number, dt: number): number =>
   return jetzt + clamp(d, -1, 1) * Math.min(1, dt * tempo);
 };
 /** Führt Kuppel und Rohre dem Großen Auge nach. `auge` ist die Kamera, gerechnet vom Ursprung des Bauwerks. */
-export function folge(s: Stand, auge: V3, ziel: Pick<Stand, 'spalt' | 'stunde' | 'fassung' | 'blitz'>, dt: number): Stand {
+export function folge(s: Stand, auge: V3, ziel: Pick<Stand, 'spalt' | 'stunde' | 'fassung' | 'blitz' | 'winkt'>, dt: number): Stand {
   const [az, el] = richtung(ROHR, auge), [kaz, kel] = richtung(KINDERROHR, auge);
   return {
     ...ziel,

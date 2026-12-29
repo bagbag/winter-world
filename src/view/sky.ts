@@ -8,8 +8,14 @@ import { Geo } from './geo.ts';
 import type { Lamp } from './lightmap.ts';
 import { GLSL_COMMON, U, matMoving } from './material.ts';
 import type { Smoke } from './buildings.ts';
+import { griff } from '../sim/griffe.ts';
+import { FIGUREN, amHimmel, type Figur } from '../sim/sternbilder.ts';
+import { Sternbild } from './sternbild/index.ts';
 import { COACH_GLSL, INTERIOR_U } from './interior.ts';
 
+/** Wo die Sternbilder stehen: hinter dem Tisch und knapp über den Bergen, wie die Sternschnuppen im Regen. So sieht man sie auch vom ganzen Tisch aus. */
+const HIMMEL: Readonly<Record<Figur, { readonly x: number; readonly y: number; readonly k: number }>> = { katze: { x: -86, y: 78, k: 46 }, zug: { x: 2, y: 88, k: 42 }, schaf: { x: 95, y: 87, k: 44 } };
+const HINTEN = -236;
 const PUFFS = 420;
 const SPARKS = 2600;
 
@@ -62,6 +68,7 @@ export class Sky {
   /** Wo er in diesem Bild landet, von außen gesehen: Wer mitgeflogen ist, kommt an, obwohl der Ballon seine Runde weiterfliegt. */
   landung: { readonly x: number; readonly y: number; readonly z: number; readonly kurs: number } | null = null;
   private meteor: THREE.Mesh;
+  private readonly bilder = new Map<Figur, Sternbild>();
   private sparks: THREE.Points;
   private sparkPos = new Float32Array(SPARKS * 3);
   private sparkVel = new Float32Array(SPARKS * 3);
@@ -201,6 +208,14 @@ export class Sky {
     this.meteor.visible = false;
     this.group.add(this.meteor);
 
+    for (const f of FIGUREN) {
+      const s = new Sternbild('himmel'), { x, y, k } = HIMMEL[f];
+      s.mesh.position.set(x, y, HINTEN);
+      s.mesh.scale.setScalar(k);
+      this.bilder.set(f, s);
+      this.group.add(s.mesh);
+    }
+
     const spg = new THREE.BufferGeometry();
     spg.setAttribute('position', new THREE.BufferAttribute(this.sparkPos, 3));
     spg.setAttribute('color', new THREE.BufferAttribute(this.sparkCol, 3));
@@ -298,12 +313,19 @@ export class Sky {
     this.meteor.visible = mt >= 0;
     if (mt >= 0) {
       const k = mt / Events.duration('sternschnuppe');
-      // Im Regen fällt jede woanders und knapp über den Bergen, damit man sie auch vom ganzen Tisch aus sieht.
+      // Im Regen fällt jede woanders und knapp über den Bergen, damit man sie auch vom ganzen Tisch aus sieht. Tief fällt auch die, die das Fernrohr der Sternwarte ruft: Dann steht man davor.
       const n = w.events.regen?.n ?? 0, von = n ? -330 + ((n * 0.618) % 1) * 400 : -110;
-      this.meteor.position.set(von + k * 230, (n ? 84 + Math.sin(n * 2.4) * 8 : 128) - k * 34, -235);
+      this.meteor.position.set(von + k * 230, (n || griff(w, 'ding:fernrohr').mal ? 84 + Math.sin(n * 2.4) * 8 : 128) - k * 34, -235);
       this.meteor.scale.set(52, 2.2, 1);
       this.meteor.rotation.z = -0.145;
       (this.meteor.material as THREE.ShaderMaterial).uniforms.uA!.value = Math.sin(k * Math.PI);
+    }
+
+    // Sternbilder dieser Nacht. Am Tag und hinter dichten Wolken verblassen sie, von hinten sieht man sie nicht.
+    const oben = amHimmel(w), klar = (1 - smooth(0.05, 0.4, w.daylight)) * (1 - 0.55 * we.cloud);
+    for (const [f, s] of this.bilder) {
+      const q = oben.find((o) => o.figur === f), stark = q ? smooth(0, 2.5, q.seit) * klar : 0;
+      s.steht(f, U.uNight.value > 0 ? stark : 0, w.time, this.calm);
     }
 
     // Feuerwerk: weiche Kugeln, langsam verglühend

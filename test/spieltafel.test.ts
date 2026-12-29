@@ -11,6 +11,7 @@ import { Shown } from '../src/shown.ts';
 import { SimPort } from '../src/sim/port.ts';
 import { Events } from '../src/sim/events.ts';
 import { World } from '../src/sim/world.ts';
+import { bild as leuchtende, wolken } from '../src/sim/sternbilder.ts';
 import { stille } from '../src/sim/kirchenstille.ts';
 import { baumstand } from '../src/sim/schuettelbaum.ts';
 import { versteckspiel } from '../src/sim/versteck.ts';
@@ -122,7 +123,7 @@ test('Die Reißverschlussbahn fährt nach dem Sprung auf ihre Stunde gleich los'
 
 /** Was sich in der Welt ändern muss, wenn man dort tippt */
 const WIRKT: Readonly<Record<string, () => unknown>> = {
-  geschenk: () => `${w.workshop.wunsch.kind} ${klänge}`, schneeball: () => w.people.snowballs.length, baum: () => baumstand(w).nr, weiche: () => hebel(w).nr,
+  geschenk: () => `${w.workshop.wunsch.kind} ${klänge}`, schneeball: () => w.people.snowballs.length, baum: () => baumstand(w).nr, weiche: () => hebel(w).nr, fernrohr: () => `${wolken(w).dicht} ${leuchtende(w).an.filter((t) => t >= 0).length}`,
   begleiten: () => w.people.list.reduce((a, p) => a + p.gruss, 0) + w.people.snowballs.length, katze: () => { const s = versteckspiel(w); return s && [s.fund, s.daneben].join(); }, kirche: () => stille(w).nr,
 };
 const tippt = (dx = 0, dauer = 90): void => {
@@ -267,6 +268,9 @@ test('Eine Weiche, die ein Zug schon für sich hat, lässt sich nicht stellen', 
 });
 
 test('Der Rat verschwindet nach dem ersten gelungenen Tipp, kommt nach langer Pause wieder und zeigt auf die Sache', () => {
+  // Käme die Katze von selbst zu Besuch, gäbe es nichts zu suchen.
+  w.events.t.katze = -1;
+  w.events.auto = false;
   for (const p of [...view.board().filter((q) => q.group === 'tun').map((q) => q.picture), 'kirche' as const]) {
     uhr(12);
     hin(p);

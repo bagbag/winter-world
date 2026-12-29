@@ -124,6 +124,8 @@ export type Griff = {
   readonly nein?: (w: World) => string | null;
   /** Einmalige Wirkung, bis der Griff wieder ruht */
   readonly tut?: (w: World) => void;
+  /** Wirkt bei jedem Tipp, auch mitten im Ausschlag */
+  readonly stets?: (w: World, mal: number) => void;
   /** `mal`: Tipps seit der Ruhe; `wer`: wer sich umdreht, die Nächsten zuerst */
   readonly sagt: (w: World, tipp: { readonly mal: number; readonly wer: readonly Person[] }) => string;
 };

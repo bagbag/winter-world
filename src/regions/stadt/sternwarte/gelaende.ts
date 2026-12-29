@@ -151,18 +151,20 @@ const liege = (g: Geo, c: number): void => {
 };
 
 /** Schneemann mit Papprohr: der Nachwuchs beobachtet auch */
-function nachwuchs(g: Geo): void {
-  g.at(-6.5, 0, 0.2, 0.62, () => {
+const nachwuchs = (g: Geo): void => {
     g.ball(0.36, 0, 0.26, 0, F.schnee, {}, 14); g.ball(0.26, 0, 0.72, 0, F.schnee, {}, 12); g.ball(0.19, 0, 1.08, 0, F.schnee, {}, 12);
     g.beam([-0.02, 1.08, 0.12], [-0.02, 1.36, 0.66], 0.055, 0xb98a56, { snow: 0.2 }); g.beam([-0.02, 1.34, 0.62], [-0.02, 1.38, 0.69], 0.066, F.rot, { snow: 0.2 });
-    g.beam([0.22, 0.8, 0.05], [0.1, 1.12, 0.38], 0.02, F.brettDunkel, DRY); g.beam([-0.22, 0.78, 0], [-0.56, 0.98, 0.1], 0.02, F.brettDunkel, DRY);
+    g.beam([0.22, 0.8, 0.05], [0.1, 1.12, 0.38], 0.02, F.brettDunkel, DRY);
     g.ball(0.022, 0.08, 1.13, 0.17, 0x1b1512, DRY, 6); g.cone(0.03, 0.18, 0.06, 0.97, 0.24, 0xe07a2a, { rx: Math.PI / 2, snow: 0 }, 7);
     g.torus(0.19, 0.05, 0, 0.91, 0, F.nacht, { rx: Math.PI / 2, snow: 0 });
     // Zeitungshut
     platte(g, [[-0.27, 0], [0.27, 0], [0.2, 0.06], [0, 0.26], [-0.2, 0.06]], 0.18, 0, 1.2, -0.09, F.papier, { snow: 0.3 });
     for (let i = 0; i < 3; i++) for (const z of [0.092, -0.092]) g.box(0.2 - i * 0.05, 0.012, 0.004, 0, 1.26 + i * 0.035, z, F.tinte, DRY);
-  });
-}
+};
+/** Der freie Arm, von der Schulter aus. Damit winkt er. */
+const winkarm = (g: Geo): void => {
+  g.beam([0, 0, 0], [-0.34, 0.2, 0.1], 0.02, F.brettDunkel, DRY); g.beam([-0.27, 0.16, 0.08], [-0.33, 0.3, 0.06], 0.014, F.brettDunkel, DRY);
+};
 /** Abschussrampe: Beobachtungen gehen als Papierflieger an die Zeitung im Nordwesten. */
 function rampe(g: Geo): void {
   g.at(-7.2, 0, -3.6, -2.25, () => {
@@ -181,7 +183,6 @@ const vorplatzDetail = (g: Geo): void => {
   g.at(-4.5, 0, -3.5, 0.1, () => liege(g, F.lid));
   g.at(-5.6, 0, -3.2, -0.25, () => liege(g, 0xe0a63a));
   g.at(-3.95, 0, -2.75, 0, () => { g.cyl(0.17, 0.19, 0.34, 0, -0.04, 0, F.brett, { snow: 0.2 }, 12); for (const y of [0.04, 0.22]) g.cyl(0.196, 0.196, 0.03, 0, y, 0, F.eisen, DRY, 12); g.cyl(0.04, 0.034, 0.07, 0.04, 0.3, 0.02, F.papier, DRY, 9); });
-  nachwuchs(g);
   rampe(g);
   // Schlitten der Kindergruppe
   g.at(-5.1, 0, 0.7, 0.5, () => {
@@ -198,7 +199,9 @@ const vorplatzDetail = (g: Geo): void => {
 export const vorplatz: Model<Stand> = {
   name: 'vorplatz',
   area: { x0: -9.3, x1: 1.8, z0: -6.1, z1: 3.8, top: 1.7 },
-  base: vorplatzGrund, detail: vorplatzDetail, parts: [], pose: () => ({}),
+  base: vorplatzGrund, detail: vorplatzDetail,
+  parts: [{ name: 'nachwuchs', at: [-6.5, 0, 0.2], draw: nachwuchs }, { name: 'winkarm', at: [-0.22, 0.78, 0], parent: 'nachwuchs', draw: winkarm }],
+  pose: ({ winkt: { hoch, hin, hopst } }) => ({ nachwuchs: { y: hopst, ry: 0.62, rz: hin * 0.06 }, winkarm: { rz: -hoch * (1 + hin * 0.4) } }),
   lamps: LEUCHTEN.map(([x, z]) => ({ x, y: 0.5, z, r: 2.6, color: 0xffb765, power: 0.6 })),
   windows: [], signs: [], smokes: [],
 };

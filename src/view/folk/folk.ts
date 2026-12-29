@@ -24,7 +24,7 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; hüpft?: boolean; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 const wach = (): number => 0;
@@ -432,7 +432,7 @@ export class FolkView {
       t.greet = f.gruss ? t.greet + dt : 0;
       if (f.gruss) {
         const { x, z } = eye.camera.position, turn = Math.atan2(x - f.x, z - f.z) - f.heading;
-        greetOver(this.tmp, c, act, smooth(0, 0.3, t.greet) * smooth(0, 0.4, f.gruss), t.greet, Math.atan2(Math.sin(turn), Math.cos(turn)), !!f.pet || !!f.licht);
+        greetOver(this.tmp, c, act, smooth(0, 0.3, t.greet) * smooth(0, 0.4, f.gruss), t.greet, Math.atan2(Math.sin(turn), Math.cos(turn)), !!f.pet || !!f.licht, !!f.hüpft);
       }
       this.settle(t, this.tmp, key, dt, act === 'stolper' || act === 'hinfall' ? 0.12 : 0.38);
       const lid = t.level === 0 ? blink(time, t.seed) : 1, eyes = t.now[J.eyes]!;

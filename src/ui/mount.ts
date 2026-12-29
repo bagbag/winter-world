@@ -24,6 +24,7 @@ const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'],
 const LOS: Partial<Record<BoardPicture | 'foto', string>> = { gleis: 'Gleich kommt der Zug!', gondel: 'Es geht hinauf auf den Gipfel!' };
 /** Wenn eine Fahrt von selbst aufhört */
 const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
+  fernrohr: 'Schau mal, da hinten! Deine Bilder stehen am Himmel.',
   schlitten: 'Wieder da! Der Weihnachtsmann sagt danke.', ballon: 'Gelandet! Rosa sagt: Bis bald!', gleis: 'Da fährt er hin. Bald kommt der nächste.', gondel: 'Oben angekommen! Schau, wie weit.', paket: 'Das war die Reise vom Geschenk.', geschenk: 'Das war die Reise vom Geschenk.', bus: 'Endstation! Der Bus hupt zum Abschied.', zug: 'Wieder am Bahnhof! Der Zug fährt weiter.',
   feuer: 'Sie winken dir. Bis bald!', zipper: 'Angekommen! Haken winkt zum Abschied.',
 };
@@ -56,6 +57,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   let panel: PanelName | null = null, opener: HTMLElement | null = null, started = rest?.started ?? false, calm = false, news = rest?.news ?? false;
   /** Das gespielte Bild der Tafel, und wie weit sie gerollt war */
   let gespielt: BoardPicture | 'foto' | null = null, gerollt = 0;
+  /** Dasselbe für den Schlusssatz: Eine Fahrt kann auch auf der Fahrkarte beginnen. */
+  let fährt: BoardPicture | null = null;
   /** Wohin der Fokus soll, sobald der Knopf davor verschwunden ist: auf „Zurück“ im Platz, danach auf den Eintrag oder „Spielen“. Sonst begänne die Tastatur wieder ganz vorn. */
   let fokus: 'platz' | BoardPicture | 'foto' | null = null;
   /** Bis dahin lockt „Spielen“: Die Fahrt ging von selbst zu Ende. */
@@ -319,7 +322,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       else if (e.kind === 'gesehen') found(e.ref);
       else if (e.kind === 'angekommen') angekommen = true;
       else if (e.kind === 'abschied') {
-        const satz = gespielt && ENDE[gespielt];
+        const satz = (gespielt ?? fährt) && ENDE[(gespielt ?? fährt)!];
         if (satz) verabschiedet = true, slips.say({ text: satz, sec: 7 });
       }
       else if (e.kind === 'scharf') photo.zeige(e.x, e.y);
@@ -327,7 +330,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
         if (e.mode.kind === 'frei') hintAt = Math.max(hintAt, (acted = performance.now()) + 8000);
         if ((e.mode.kind === 'foto' || e.mode.kind === 'folge' || e.mode.kind === 'mitfahren') && panel && !(e.mode.kind !== 'folge' && plate.dataset.schmal !== undefined)) open(null);
         // Wer beim Mitfahren fotografiert, spielt danach weiter.
-        const eben = gespielt;
+        const eben = gespielt ?? fährt, { mode } = e;
+        if (mode.kind !== 'foto') fährt = mode.kind === 'mitfahren' ? view.board().find((b) => b.order.kind === 'mitfahren' && b.order.on === mode.on)?.picture ?? null : null;
         if (e.mode.kind !== 'mitfahren' && e.mode.kind !== 'foto') [gespielt, fokus] = [null, gespielt];
         rat.neu();
         if (eben === 'foto' && e.mode.kind !== 'foto') slips.clear();

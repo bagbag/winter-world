@@ -2,6 +2,7 @@ import type { XZ } from '../core/path.ts';
 import { PEAK, floorAt, poi, walk } from '../world/layout.ts';
 import { PULPIT_FOOT, climb, descend, onPulpit } from './cableway.ts';
 import { island, path } from './paths.ts';
+import { amRohr, auge, bild } from './sternbilder.ts';
 import type { People, Person } from './people.ts';
 import type { Acting, Offer, Script, Stand } from './visit.ts';
 
@@ -124,6 +125,7 @@ export function* astronomer(P: People, p: Person): Script {
   const w = P.w, v = w.viewer, door = at(3.9, -1.2), room = at(3.95, -2.6);
   const due = (): Post => {
     const h = w.hour;
+    if (amRohr(w)) return 'okular';
     if (h >= 6.5 && h < 12.5) return Math.hypot(v.x - HILL[0], v.y - PEAK.y, v.z - HILL[1]) < WAKES ? 'okular' : 'bett';
     return h >= 12.5 && h < 13.5 ? 'tee' : h >= 13.5 && h < 16 ? 'tafel' : h >= 18 && h < 19.5 ? 'terrasse' : 'okular';
   };
@@ -147,6 +149,21 @@ export function* astronomer(P: People, p: Person): Script {
       inside = false;
       let az = v.azimuth(...HILL);
       while (due() === 'okular') {
+        const gast = amRohr(w);
+        if (gast) {
+          // Neben dem Gast: Sie hält ihm das Glas und schaut mit.
+          [p.x, p.z] = at(...gast);
+          P.float(p, EYEPIECE);
+          const { lebt } = bild(w), da = auge(w);
+          p.goal = da > 1.6 ? 0.1 : lebt < 0 ? 0.35 : 0.2;
+          // Mit offenem Mund sähe ihr Staunen im Halbdunkel wie Schreck aus: Solange das Bild lebt, strahlt sie nur.
+          p.pose = da < 0 ? 'handlinks' : da < 1.6 ? 'arbeit' : 'wink';
+          p.mood = 'froh';
+          p.note = 'schaut mit dir durch das große Rohr';
+          yield;
+          p.mood = 'ruhig';
+          continue;
+        }
         const want = v.azimuth(...HILL), d = Math.atan2(Math.sin(want - az), Math.cos(want - az));
         az += Math.max(-0.9 * P.dt, Math.min(0.9 * P.dt, d));
         [p.x, p.z] = at(-Math.sin(az) * 1.55, -Math.cos(az) * 1.55);

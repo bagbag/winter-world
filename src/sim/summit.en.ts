@@ -1,6 +1,7 @@
 import { type Texte } from '../sprache/index.ts';
 
 export default {
+  'schaut mit dir durch das große Rohr': 'is looking through the big telescope with you',
   'putzt die Linse. Du bist jetzt schärfer': 'polishing the lens. You are sharper now',
   'zählt Sterne und fängt bei jeder Wolke von vorn an': 'counting stars, and starting again at every cloud',
   'geht in die Sternwarte, bis wieder Gondeln fahren': 'sheltering in the observatory until the gondolas run again',

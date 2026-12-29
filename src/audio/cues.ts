@@ -31,6 +31,16 @@ export function ring(s: Scape, strokes: number, gain: number): void {
   s.music.hush(s.now + strokes * 2.2 + 7);
 }
 
+/** Töne der Sternbilder ab dem fertigen Bild (+0,5 s), in der Reihenfolge von `FIGUREN`. Zeiten wie in view/sternbild */
+const AUFTRITT: readonly (readonly (readonly [name: TakeName, t: number, gain: number, rate: number])[])[] = [
+  // Gähnt, trifft die Sternschnuppe, maunzt
+  [['miau', 1.1, 0.26, 0.8], ['schelle', 4.6, 0.3, 1.3], ['schelle', 4.75, 0.24, 1.6], ['miau', 6.3, 0.3, 1.2]],
+  // Tutet zweimal, dampft los, tutet daheim noch einmal
+  [['dampfpfeife', 0.6, 0.2, 1.25], ['dampfpfeife', 1.3, 0.2, 1.4], ['auspuff', 2.1, 0.2, 1.2], ['auspuff', 2.7, 0.2, 1.3], ['auspuff', 3.1, 0.18, 1.4], ['schelle', 4, 0.2, 1.4], ['schelle', 5, 0.2, 1.6], ['schelle', 6, 0.18, 1.5], ['dampfpfeife', 8, 0.18, 1.3]],
+  // Luft holen, noch einmal, Hatschi. Dann ploppt die Wolle zurück.
+  [['mäh', 1, 0.2, 1.2], ['zisch', 2.6, 0.08, 1.5], ['zisch', 3.5, 0.12, 1.3], ['mäh', 4.42, 0.34, 1.9], ['schneeball', 4.5, 0.4, 0.8], ['zisch', 4.5, 0.26, 0.9], ['schneeball', 6.6, 0.36, 1.5], ['mäh', 7.2, 0.28, 1]],
+];
+
 export const CUES: Record<string, Cue> = {
   // Eine Weltstunde dauert keine halbe Minute. Volles Läuten nur viermal am Tag, sonst ein einzelner leiser Schlag.
   stunde: (s, h) => {
@@ -87,6 +97,38 @@ export const CUES: Record<string, Cue> = {
   sternschnuppe: (s) => {
     const v = s.roomVoice(0.2, -0.3, 6000, 0.9, 'raum');
     [91, 88, 86, 84, 81, 79, 76].forEach((m, i) => v.strip.tone('klangstab', m, s.now + 0.05 + i * 0.085, 0.24 - i * 0.02));
+    v.once = true;
+  },
+  // Ein Ton je Stern, fünf Töne, die in jeder Reihenfolge zusammenpassen
+  stern: (s, nr) => {
+    const v = s.roomVoice(0.1, 0, 6000, 0.7, 'raum');
+    v.strip.tone('klangstab', [72, 76, 79, 81, 84, 88, 91][nr % 7]!, s.now + 0.02, 0.4);
+    v.once = true;
+  },
+  // Das Bild ist fertig: ein Lauf hinauf, dann sein Auftritt
+  sternbild: (s, nr) => {
+    const v = s.roomVoice(0.1, 0, 7000, 0.6, 'raum'), at = s.now + 0.5;
+    [72, 76, 79, 84].forEach((m, i) => v.strip.tone('klangstab', m, at + i * 0.09, 0.3));
+    for (const [name, t, gain, rate] of AUFTRITT[nr] ?? []) v.strip.hit(name, at + t, gain, rate);
+    if (nr === 2) [96, 91, 88, 84, 81, 79].forEach((m, i) => v.strip.tone('klangstab', m, at + 4.7 + i * 0.13, 0.2));
+    v.once = true;
+  },
+  // Das Rohr dreht sich um, dann schlägt das Große Auge die Lider auf.
+  großesauge: (s) => {
+    const v = s.roomVoice(0.1, 0, 6000, 0.7, 'raum');
+    for (let i = 0; i < 6; i++) v.strip.hit('zahn', s.now + 0.1 + i * 0.22, 0.22, 1 + i * 0.04);
+    [60, 67, 72, 76, 79].forEach((m, i) => v.strip.tone('harfe', m, s.now + 1.8 + i * 0.16, 0.3));
+    v.once = true;
+  },
+  augenblinzeln: (s) => {
+    const v = s.roomVoice(0.1, 0, 6000, 0.6, 'raum');
+    v.strip.tone('klangstab', 84, s.now + 0.05, 0.26);
+    v.strip.tone('klangstab', 88, s.now + 0.2, 0.26);
+    v.once = true;
+  },
+  wolkenpusten: (s) => {
+    const v = s.roomVoice(0.1, 0, 3000, 0.6, 'raum');
+    v.strip.hit('zisch', s.now + 0.02, 0.24, 0.6);
     v.once = true;
   },
   zeitung: (s) => {

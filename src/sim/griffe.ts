@@ -51,6 +51,7 @@ export function fassAn(w: World, id: ThingId, at: Spot, g: Griff): string {
     : { beginn: w.time, stoß: w.time, von: 0, mal, tipps, sekunden: g.sekunden });
   const wer = g.weit ? schauHin(w, at, g.weit) : [];
   if (!läuft) g.tut?.(w);
+  g.stets?.(w, mal);
   w.emit(id, mal);
   return g.sagt(w, { mal, wer });
 }

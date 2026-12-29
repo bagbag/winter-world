@@ -20,7 +20,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
   1. Foto: Am echten iPhone ansehen, wie das Speichern erscheint.
   2. Kirche hochkant prüfen, alle Plätze einmal mit Ton.
-- Sternwarte: Neues Spiel „Durchs Fernrohr schauen“ (in Arbeit): Sterne zu Bildern verbinden, die lebendig werden und danach die Nacht über am Himmel stehen. Am Ende sieht man das Große Auge.
+- Sternwarte: „Durchs Fernrohr schauen“ steht (siehe [bedienung.md](bedienung.md)). Offen: am echten Handy spielen und einmal mit Ton anhören. Idee für den Tag, noch nicht entschieden: Dann zeigt das Rohr ins Bastelzimmer, und man sucht darin etwas Großes, empfohlen „Finde die Uhr“. Dafür den Blick selbst durch eine runde Maske schicken, nicht das Zimmer ein zweites Mal zeichnen, und nach Süden schauen, dort gibt es am meisten zu sehen.
 - Antippen, Runde C (in Arbeit): Burgbrunnen, Turmladen, Ansgars Angel und Ziegen stehen; Mützenhäuser und Glasbläserei stehen; Kronkorken-Töne, Langer Span; Quirlbrunnen, Kran mit Würfel, Buchstabenweide, Keks mit Kantenmaus.
 - Schilder am Handy: Die Namen schrumpfen nach drei Sekunden auf ihr Zeichen, dazu im Pult „Namen zeigen“ und „Alles ausblenden“. Gebaut. Offen: am echten Handy mit dem Finger ausprobieren und einmal mit dem Vorleser hören.
 - Schafweide, klein: Mittags liegt Fussels Hütte im Schatten, dadurch ist das Kraulen etwas dunkel. Beim Arbeiten bleibt eine Hand von Masche unter dem Poncho.
@@ -37,7 +37,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Buchstabenweide und Quirlbrunnen: die Klänge beim ersten, zweiten und dritten Tipp einmal anhören, und beide am echten Handy antippen.
 - Glaskugel und Mützenhäuser: Pusten, Plopp und den Flötengruß der drei Häuser einmal anhören, und beide am echten Handy antippen.
 - Film, nur am echten Gerät zu prüfen: Zweimal Zurück am Handy (anhalten, dann in die eigene Welt), und einmal alles mit Ton anhören. Klein: Der Schäfer in Folge 1 (4.2, 4.5) sitzt im Schatten.
-- Die 17 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
+- Die 18 Einträge der Tafel „Spielen“ erklären sich jetzt selbst. Offen: Jemand spielt sie durch, der nichts darüber weiß, mit echtem Finger, mit Ton und mit einem Vorleseprogramm.
 - iPhone: Läuft nach der Speicherrunde am echten Gerät viel besser und bleibt so (Nutzer, 29.12.). Kommt das Verschwinden wieder, zeigt `?diagnose` hinter der Adresse die Ursache (siehe [bedienung.md](bedienung.md)). Eine kleine Fassung fürs Handy wird nicht gebaut.
 - Endprüfung der Welt, lohnt sich: Vorläufig ist die schwächste Gegend.
 - Die elf neuen Dinge zum Anfassen einmal mit echtem Finger und mit Ton ausprobieren.
