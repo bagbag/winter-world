@@ -139,7 +139,7 @@ function* helfen(p: Person, a: Acting, s: Stand | null): Script {
 
 const zusehen = [-245.4, -244.4, -243.4].map((x): Stand => ({ at: [x, 10.1], face: [x, 5], via: [[-241.9, 10.75], [x, 10.75]] }));
 /** Auf dem vorderen Zweig des Lagers, Blick zum Gatter */
-const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.66], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.6 }));
+const pause = [-247.2, -245.6].map((x): Stand => ({ at: [x, 11.66], face: [x, 6], via: [[-241.9, 10.75], [x, 10.75]], lift: 0.54 }));
 
 /* ------------------------------------------------------- Der lange Span */
 const SPUR = Array.from({ length: 50 }, (_, i): readonly [number, number, number] => { const [x, y, z] = bahn(0.02 + (i / 49) * 0.98); return [SPAN.x + x, GRUND + y - 0.25, SPAN.z + z]; });
