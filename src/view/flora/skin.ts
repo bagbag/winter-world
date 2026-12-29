@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Geo } from '../geo.ts';
+import type { Stuff } from '../surface.ts';
 
 export type P3 = readonly [number, number, number];
 export const mix3 = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -60,7 +61,7 @@ export class Skin {
     this.tri(a, c, d, out, color, soft);
   }
   /** Ins Netz übernehmen; `snow` sagt, wie viel frischer Schnee zusätzlich liegen bleibt. */
-  into(g: Geo, snow: number): void {
+  into(g: Geo, snow: number, stuff?: Stuff): void {
     if (!this.pos.length) return;
     const b = new THREE.BufferGeometry();
     b.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -70,7 +71,7 @@ export class Skin {
     b.computeBoundingBox();
     const o = b.boundingBox!.getCenter(new THREE.Vector3());
     b.translate(-o.x, -o.y, -o.z);
-    g.add(b, o.x, o.y, o.z, 1, 1, 1, 0xffffff, { snow });
+    g.add(b, o.x, o.y, o.z, 1, 1, 1, 0xffffff, stuff ? { snow, stuff } : { snow });
   }
 }
 

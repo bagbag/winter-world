@@ -116,7 +116,7 @@ const conifer = (h: Habit): TreeShape => (g, level) => {
     const a = (i / 4) * TAU + h.seed, b = a + TAU / 4, c = (q: number) => tip.clone().lerp(SNOW, 0.6 * loadAt(h, q));
     body.blend([[at(a, 0.17, TOP * 0.89), to(a, 0.5), c(a)], [at(b, 0.17, TOP * 0.89), to(b, 0.5), c(b)], [[0, TOP + 0.12, 0], to((a + b) / 2, 0.5), G]]);
   }
-  body.into(g, 0);
+  body.into(g, 0, 'nadel');
   if (level < 2) g.cyl(h.stem * 0.8, h.stem * 1.25, h.foot + 0.5, 0, -0.3, 0, h.bark, { snow: 0 }, level === 0 ? 5 : 3);
   else {
     const s = new Skin();

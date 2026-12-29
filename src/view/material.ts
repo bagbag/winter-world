@@ -28,6 +28,8 @@ export const U = {
   uTintNear: { value: null as THREE.Texture | null },
   uLight: { value: null as THREE.Texture | null },
   uLightNear: { value: null as THREE.Texture | null },
+  /** 1, solange hoch oben ein Feuer brennt: Erst dann gilt die zweite Ebene von `uLight`. */
+  uBrennt: { value: 0 },
   /** Nahausschnitt: Mitte, Deckung, Kehrwert der halben Kante */
   uWin: { value: new THREE.Vector4(0, 1e6, 1, 1) },
   uShade: { value: null as THREE.Texture | null },
@@ -69,10 +71,11 @@ export const U = {
 };
 
 export const GLSL_COMMON = /* glsl */ `
-uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle, uPx, uRich;
+uniform float uTime, uNight, uDay, uCover, uMist, uAurora, uTwinkle, uPx, uRich, uBrennt;
 uniform vec3 uMistCol, uHaze, uHazeCol;
 uniform vec4 uWin, uBuehne;
-uniform sampler2D uLight, uLightNear, uHeight;
+uniform highp sampler2DArray uLight;
+uniform sampler2D uLightNear, uHeight;
 uniform float uPower[${QUARTERS.length}];
 const vec2 HALF = vec2(${HALF_X.toFixed(1)}, ${HALF_Z.toFixed(1)});
 vec2 mapUv(vec2 p){ return p / (2.0*HALF) + 0.5; }
@@ -88,8 +91,23 @@ float nearShare(vec2 p){ vec2 q = abs(p-uWin.xy)*uWin.w; return uWin.z*(1.0 - sm
 vec2 nearUv(vec2 p){ return (p-uWin.xy)*uWin.w*0.5 + 0.5; }
 /** Lampenlicht am Boden. Einziger Zugang zu den Lichtkarten. */
 vec3 lightAt(vec2 p){
-  vec3 c = textureLod(uLight, mapUv(p), 0.0).rgb; float k = nearShare(p);
+  vec3 c = textureLod(uLight, vec3(mapUv(p), 0.0), 0.0).rgb; float k = nearShare(p);
   return k > 0.0 ? mix(c, textureLod(uLightNear, nearUv(p), 0.0).rgb, k) : c;
+}
+/** Viele Feuer zusammen glühen, statt zu blenden. Schwach ist ihr Licht golden, sonst machte es blauen Schnee rosa; stark ist es orange. */
+vec3 feuerFarbe(float s){ s *= 1.35/(1.0 + 1.5*s); return s*mix(vec3(1.0,0.38,0.03), vec3(1.0,0.34,0.05), smoothstep(0.1, 0.6, s)); }
+/** Was die Feuer hoch oben von einer Fläche der Farbe a zurückwerfen: Neben ihnen ist ihr Licht eng und kräftig, am Boden weit. Was sich ihnen zuwendet, bekommt mehr. */
+vec3 feuerAuf(vec3 a, vec3 wp, vec3 n, float nadel){
+  if (uBrennt < 0.5) return vec3(0.0);
+  vec3 f = textureLod(uLight, vec3(mapUv(wp.xz + n.xz*2.6), 1.0), 0.0).rgb;
+  if (f.r < 0.0005) return vec3(0.0);
+  float hinten = textureLod(uLight, vec3(mapUv(wp.xz - n.xz*2.6), 1.0), 0.0).b, zu = smoothstep(0.4, 0.85, f.b/(f.b + hinten + 0.0001));
+  float unter = f.g/f.r - wp.y, hinauf = max(-unter - 1.0, 0.0);
+  float s = (1.5*f.r + 2.0*f.b/(1.0 + 0.05*unter*unter)) / (1.0 + 0.04*hinauf*hinauf);
+  s *= mix(1.0, 0.15 + 1.35*zu, length(n.xz))*(0.55 + 0.45*n.y*clamp(unter*0.25, -1.0, 1.0) + 0.3*(1.0-abs(n.y)));
+  // Fast reines Orange löscht jedes Grün aus, und auf Reif hebt es sich mit dem Blau der Nacht zu Beige auf. Darum behält Grün seine Farbe, und Nadeln werden nur an der Kante zum Feuer golden.
+  float laub = smoothstep(0.08, 0.45, (a.g - max(a.r, a.b))/(a.g + 0.0001)); vec3 l = feuerFarbe(s);
+  return a*(nadel > 0.5 ? l.r*mix(vec3(0.36,0.36,0.03), vec3(1.5,0.57,0.02), zu*zu) : mix(l, l.r*vec3(1.6,0.95,0.2), laub));
 }
 /** Höhentextur auf Rasterpunkte ausgerichtet, damit sie mit heightAt übereinstimmt */
 float groundAt(vec2 p){ return textureLod(uHeight, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0), 0.0).r; }
@@ -126,7 +144,7 @@ vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
   // Von nah gäbe jede Bank einen weißen Schleier vor dem Blickpunkt. Darum bleibt es bis kurz hinter ihm klar, weich nach Tiefe und nach Blickabstand: Ab etwa 130 Einheiten ist der Nebel voll da.
   float nah = 1.0 - smoothstep(30.0, 160.0, uHaze.x);
   f *= 1.0 - 0.86*nah*(1.0 - smoothstep(uHaze.x*0.9, uHaze.x*3.2, d));
-  return mix(c, uMistCol + lightAt(wp.xz)*0.5, f);
+  return mix(c, uMistCol + lightAt(wp.xz)*0.5 + (uBrennt > 0.5 ? feuerFarbe(textureLod(uLight, vec3(mapUv(wp.xz), 1.0), 0.0).r)*0.3 : vec3(0.0)), f);
 }
 /** 1, solange ein Muster dieser Größe mehrere Bildpunkte bedeckt, sonst weich 0 */
 float seen(float size, float dist){ return 1.0 - smoothstep(0.22*size, 0.55*size, dist*uPx); }
@@ -259,7 +277,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
           vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), ${aux ? 'gloss + 0.12' : '0.12'}); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn;
           ${aux ? 'if (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }' : ''} }
         if (roomIn < 1.0)` : ''}
-        totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}diffuseColor.rgb * lampLight(vWp, wn)*uLampe;
+        totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}(diffuseColor.rgb * lampLight(vWp, wn)*uLampe + feuerAuf(diffuseColor.rgb, vWp, wn, ${aux ? `step(${STUFF.nadel}.0 - 0.5, vAux.w)` : '0.0'})*uLampe);
         ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}
         totalEmissiveRadiance += diffuseColor.rgb * vec3(0.012,0.05,0.036) * uAurora * max(wn.y,0.0)${room ? '*(1.0-roomIn)' : ''};
         ${

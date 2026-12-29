@@ -53,7 +53,7 @@ function wire(y0: number, y1: number, r: number, steps: number): THREE.BufferGeo
 
 /** Drahtseele, Borstenwendel und Holzfuß wie aus dem Bastelladen; 4,7 hoch */
 export const flaschenbuerste: TreeShape = (g, level) => {
-  const s = { snow: 0.1 };
+  const s = { snow: 0.1, stuff: 'nadel' } as const;
   if (level === 2) {
     g.cone(radius(0) * 1.03, TOP - FOOT + 0.05, 0, FOOT - 0.05, 0, 0x8ca5a1, s, 6);
     g.box(0.5, 0.75, 0.5, 0, -0.35, 0, C.brett);
@@ -61,7 +61,7 @@ export const flaschenbuerste: TreeShape = (g, level) => {
   }
   const near = level === 0;
   // Dunkler Kern, damit man von unten nicht hindurchsieht
-  g.cone(radius(0) * 0.8, TOP - FOOT - 0.4, 0, FOOT + 0.1, 0, 0x163a31, { snow: 0 }, 6);
+  g.cone(radius(0) * 0.8, TOP - FOOT - 0.4, 0, FOOT + 0.1, 0, 0x163a31, { ...s, snow: 0 }, 6);
   g.add(near ? bristles(12, 12, 1.12, 0.84, 0.24) : bristles(6, 6, 1.14, 0.88, 0.12), 0, 0, 0, 1, 1, 1, 0xffffff, s);
   g.cyl(0.4, 0.46, 0.5, 0, -0.25, 0, C.brett, {}, near ? 7 : 5);
   if (near) {

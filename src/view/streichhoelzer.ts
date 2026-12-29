@@ -19,6 +19,7 @@ import type { Lamp } from './lightmap.ts';
 import { Brandhölzer, krümmung } from './loeschen/brandholz.ts';
 import { Eimerketten, type Ausflug } from './loeschen/eimerkette.ts';
 import { Eistees, type Gast, type Leuchte, type Sicht } from './loeschen/eistee.ts';
+import { Feuerschein } from './loeschen/feuerschein.ts';
 import { Flammen, HÖHE, MUND, type Faden, type Flamme } from './loeschen/flammen.ts';
 import { Spritzenwagen } from './loeschen/pumpe.ts';
 import { Schläuche } from './loeschen/schlauch.ts';
@@ -71,8 +72,9 @@ export class Streichhölzer {
   /** Wohin das Wasser eine Flamme gerade drückt und wie sehr */
   private readonly druck = new Map<number, { x: number; z: number; wie: number }>();
   private lagen: ReadonlyMap<number, Lage> = new Map();
-  /** Eine einzelne Flamme leuchtet auf den Schnee, bei „alle“ das letzte Holz auf alle, die sich darum versammeln. Mehr Licht gibt es nicht, egal wie viele brennen. Nur wer schlafen geht, trägt seinen Schein mit. */
-  readonly lamps: (Lamp & { x: number; z: number; power: number })[] = [{ x: 0, z: 0, r: 13, color: new THREE.Color(0xff9a48), q: -1, power: 0 }];
+  private readonly schein = new Feuerschein(hölzer());
+  /** Der Schein der Flammen, und was seinen mitträgt: Laternen, der Eimer, wer schlafen geht */
+  readonly lamps: Lamp[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly o = new THREE.Object3D();
   private readonly achse = new THREE.Vector3();
@@ -106,7 +108,7 @@ export class Streichhölzer {
     this.brand = new Brandhölzer(holz.build(), alle);
     this.flammen = new Flammen(alle + LATERNEN.length + 16);
     this.netze = { glut: netz(glut), schild: netz(schild), mütze: netz(löschkes, alle, true), laterne: netz(laterne, LATERNEN.length + 6), stock: netz(stock, 1) };
-    this.group.add(this.brand.mesh, this.flammen.mesh, this.schläuche.group, this.wasser.group, this.eistees.group, this.schnee.group, this.eimer.group, this.pumpe.group);
+    this.group.add(this.brand.mesh, this.flammen.mesh, this.schein.mesh, this.schläuche.group, this.wasser.group, this.eistees.group, this.schnee.group, this.eimer.group, this.pumpe.group);
   }
   /** Hängt eine Instanz an. Sie schwankt wie das Holz, das gerade dran ist. */
   private leg(n: THREE.InstancedMesh, m: THREE.Matrix4): void {
@@ -148,7 +150,7 @@ export class Streichhölzer {
     for (const n of Object.values(netze)) n.count = 0;
     this.brand.beginnt();
     const flammen: Flamme[] = [], fäden: Faden[] = [];
-    let hopp = 0, hx = 0, hz = 0, n = 0, rauchen = 0, hell = -1;
+    let hopp = 0, hx = 0, hz = 0, n = 0, rauchen = 0;
     this.qualm += dt;
     const zieht = this.qualm > (calm ? 0.36 : 0.16), gekürzt = new Set<number>(), gerade = (x: number): boolean => x >= 0 && x < seit;
     if (zieht) this.qualm = 0;
@@ -164,11 +166,8 @@ export class Streichhölzer {
       if (l.platz !== 'holz' || l.ruß > 0 || l.stufe === 3) gekürzt.add(i), this.verkürzt(i, l, forest, calm);
       if (l.stufe === 2) this.setze(netze.glut, i, l.rest, 1 + (calm ? 0.02 : 0.05) * Math.sin(t * 7 + i * 1.7));
       if (l.stufe === 3 || l.funke || l.geholt < HÜPFER + 0.25) this.lebt(i, l, t, dt, calm, auge, flammen, fäden, i === zuletzt ? löscherSeit(w) : Infinity);
-      if (l.stufe === 3 && !l.unterwegs && hell < 0) hell = i;
       // Rauch: ein dünner Faden, beim Glühen dichter.
       if (zieht && l.platz === 'holz' && (l.stufe === 1 || l.stufe === 2 || l.geholt < 3) && rauchen++ < 14) sky.puff(k.x, k.y + 0.7, k.z, l.stufe === 2 ? 0.95 : 0.8, 1.2, calm ? 3 : 2.4, 1.2, 0.18, 0.05, 0.3);
-      // Über der Flamme ein dünner, dunkler Faden. Er steigt hinter ihr auf.
-      if (zieht && l.stufe === 3 && !l.unterwegs && l.seit > 1 && rauchen++ < 8) { const v = this.wurzel(i), weg = Math.hypot(v.x - auge.x, v.z - auge.z) || 1; sky.puff(v.x + ((v.x - auge.x) / weg) * h.s + 0.1 * Math.sin(t * 3), v.y + HÖHE(l.kraft) * h.s, v.z + ((v.z - auge.z) / weg) * h.s, 0.3, 0.62, calm ? 2.6 : 2, 1.5, 0.22, 0.05, 0.12); }
       // Jeder Treffer zischt, der letzte am meisten.
       const zischt = gerade(l.aus) ? 1 : l.stufe === 3 && gerade(l.getroffen) ? 0.35 : 0;
       if (zischt) for (let q = 0; q < Math.ceil((groß || calm ? 4 : 14) * zischt); q++) {
@@ -189,13 +188,9 @@ export class Streichhölzer {
     for (const q of this.eimer.fort.values()) this.lamps.push({ x: q.x, z: q.z, r: 6, color: WARM, q: -1, power: 0.7 * q.da });
     n += this.netze.laterne.count;
     this.flammen.zeige(flammen, fäden, auge, calm);
+    this.lamps.push(...this.schein.update(this.lagen, this.wurzel, t, dt, calm));
     for (const i of this.gekürzt) if (!gekürzt.has(i)) forest.ersetzt(this.sitze[i]!.nr, null);
     this.gekürzt = gekürzt;
-    const schein = this.lamps[0]!, ziel = zuletzt >= 0 ? zuletzt : hell, da = liste[ziel], soll = groß ? (zuletzt >= 0 ? 0.95 : 0) : da ? 0.75 : 0;
-    // Erst dunkel, dann dorthin: Licht springt nicht.
-    const fort = !!da && Math.hypot(schein.x - da.x - 1.5, schein.z - da.z - 2) > 0.1;
-    if (da && fort && schein.power < 0.03) Object.assign(schein, { x: da.x + 1.5, z: da.z + 2 });
-    schein.power = damp(schein.power, fort && schein.power >= 0.03 ? 0 : soll, fort ? 6 : 1.5, dt);
     forest.hüpft(hx, hz, hopp);
     if (!n && !this.voll) return;
     this.voll = n > 0;
@@ -222,7 +217,7 @@ export class Streichhölzer {
     const zug = funkenzug(w), schlafen = zug.schlafen(), { o } = this, liste = hölzer();
     this.hängt = damp(this.hängt, schlafen ? 1 : 0, 3, dt);
     if (schlafen) this.betten = schlafen;
-    this.lamps.length = 1;
+    this.lamps.length = 0;
     const müde = { bx: 0, bz: 0, delle: 0, mundX: 0.7, mundY: 0.4, lächelt: 1, zunge: 0 };
     if (this.hängt > 0.02) LATERNEN.forEach((q, i) => {
       const voll = this.betten[i]!, atmet = 1 + 0.04 * Math.sin(t * 1.6 + i);

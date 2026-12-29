@@ -5,14 +5,15 @@
  * Gemustert wird im Raum des Netzes. Muster haften deshalb auch an fahrenden Dingen, und benachbarte Teile
  * eines Gebäudes laufen ohne Naht durch. Jedes Muster blendet aus, bevor es kleiner als etwa zwei Bildpunkte wird.
  */
-export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'kristall' | 'wolle' | 'flausch' | 'birne';
+export type Stuff = 'lack' | 'holz' | 'bretter' | 'latten' | 'putz' | 'mauer' | 'ziegel' | 'schiefer' | 'metall' | 'stein' | 'quader' | 'bruchstein' | 'stoff' | 'schnee' | 'kristall' | 'wolle' | 'flausch' | 'birne' | 'nadel';
 /**
  * `holz` belegt zwei Nummern: 1 liegend, 2 stehend; Geo wählt nach der längsten Kante.
  * `kristall` ist durchscheinend und in kleine Bruchflächen geteilt, jede spiegelt für sich. Funkeln macht erst das Raumlicht.
  * `wolle` sind Locken im Raum, ohne Naht auch auf Kugeln: für große Tiere und Bommeln, eine Locke misst eine halbe Einheit. `flausch` ist dasselbe für kleine Tiere, ein Viertel so groß.
  * `birne` ist ein elektrisches Lämpchen ohne eigene Quelle: ohne Muster, sein `glow` folgt im Raum der nächsten Lampe, nie einer Flamme.
+ * `nadel` ist bereiftes Nadelwerk, ohne Muster: Feuer lässt es grün leuchten statt beige.
  */
-export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, kristall: 15, wolle: 16, flausch: 17, birne: 18 };
+export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 4, ziegel: 5, schiefer: 6, metall: 7, stein: 8, quader: 9, bruchstein: 10, stoff: 11, schnee: 12, bretter: 13, latten: 14, kristall: 15, wolle: 16, flausch: 17, birne: 18, nadel: 19 };
 
 /** Gemusterte Lage `vSp`, Normale `vSn` (Netzraum); ändert `diffuseColor`, setzt `gloss`, `relief` (Höhe in Einheiten) `rim` (Bildpunkte bis zum nächsten Sprung des Musters)
  * und bei Kristall `spark` (Weltnormale der Bruchfläche, Stärke des Funkelns). */

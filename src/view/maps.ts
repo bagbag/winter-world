@@ -118,7 +118,8 @@ export type Track = { x: number; z: number; ry: number; w: number; l: number; k:
 
 /**
  * Alle Draufsichten der Anlage: Bemalung, eigene Farbe der Regionen, Fußschatten, Lampenlicht und Straßenschnee.
- * Bemalung und Licht liegen zweimal vor, einmal für den ganzen Tisch und einmal scharf um den Blickpunkt.
+ * Bemalung und Licht liegen zweimal vor, einmal für den ganzen Tisch und einmal scharf um den Blickpunkt. Feuer hoch oben hat eine eigene Ebene in
+ * der Lichtkarte des Tisches: Es beleuchtet Wipfel stärker als den Boden, und aus der Höhe fällt sein Licht so weich, dass es keinen Nahausschnitt braucht.
  */
 export class GroundMaps implements Lights {
   readonly lamps: Lamp[] = [];
@@ -131,12 +132,14 @@ export class GroundMaps implements Lights {
   private tintTable: THREE.WebGLRenderTarget;
   private tintClose: THREE.WebGLRenderTarget;
   private shade: THREE.WebGLRenderTarget;
-  private light: THREE.WebGLRenderTarget;
+  /** Zwei Ebenen: Lampen am Boden, Feuer hoch oben. Eine Textur, denn dem Gelände bleiben sonst keine frei. */
+  private light: THREE.WebGLArrayRenderTarget;
   private lightClose: THREE.WebGLRenderTarget;
   private snowMap: THREE.WebGLRenderTarget;
   private ink = new THREE.Scene();
   private shades = new THREE.Scene();
   private glow = new THREE.Scene();
+  private blaze = new THREE.Scene();
   private flat = new THREE.Scene();
   private land = new THREE.Scene();
   private stampScene = new THREE.Scene();
@@ -148,6 +151,9 @@ export class GroundMaps implements Lights {
   private lampAt = new THREE.InstancedBufferAttribute(new Float32Array(0), 3);
   private lampCol = this.lampAt;
   private lampGeo = quad();
+  private fireAt = this.lampAt;
+  private fireK = this.lampAt;
+  private fireGeo = quad();
   private level: THREE.ShaderMaterial;
   private stampAt = new THREE.InstancedBufferAttribute(new Float32Array(STAMPS * 4), 4);
   private stampK = new THREE.InstancedBufferAttribute(new Float32Array(STAMPS * 2), 2);
@@ -173,7 +179,7 @@ export class GroundMaps implements Lights {
     this.tintTable = new THREE.WebGLRenderTarget(...wide(sizes.table / 2), mip);
     this.tintClose = new THREE.WebGLRenderTarget(edge / 2, edge / 2, mip);
     this.shade = new THREE.WebGLRenderTarget(...wide(sizes.table / 2), { ...mip, format: THREE.RedFormat });
-    this.light = new THREE.WebGLRenderTarget(...wide(sizes.light), glow);
+    this.light = new THREE.WebGLArrayRenderTarget(...wide(sizes.light), 2, { ...glow, magFilter: THREE.LinearFilter });
     this.lightClose = new THREE.WebGLRenderTarget(sizes.lightNear, sizes.lightNear, glow);
     // Der Schnee taut in Schritten von einem Tausendstel; acht Bit würden daran hängen bleiben.
     this.snowMap = new THREE.WebGLRenderTarget(...wide(sizes.table), { ...plain, format: THREE.RedFormat, type: THREE.HalfFloatType });
@@ -182,6 +188,12 @@ export class GroundMaps implements Lights {
       depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uCrop: this.crop },
       vertexShader: `attribute vec3 aAt, aCol; varying vec3 vC; varying vec2 vP; ${PLACE} void main(){ vC=aCol; vP=position.xy; gl_Position=place(aAt.xy+position.xy*aAt.z); }`,
       fragmentShader: 'varying vec3 vC; varying vec2 vP; void main(){ float d=dot(vP,vP); float a=max(0.0,1.0-d); gl_FragColor=vec4(vC*(a*a*0.55 + 0.6*a*exp(-d*9.0)),1.0); }',
+    })));
+    // Weiter Schein, weiter Schein mal Höhe des Feuers, enger Schein
+    this.blaze.add(sheet(this.fireGeo, new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uCrop: this.crop },
+      vertexShader: `attribute vec4 aAt; attribute float aK; varying vec2 vC, vP; ${PLACE} void main(){ vC=vec2(aK,aAt.w); vP=position.xy; gl_Position=place(aAt.xy+position.xy*aAt.z); }`,
+      fragmentShader: 'varying vec2 vC, vP; void main(){ float d=dot(vP,vP), a=max(0.0,1.0-d), w=vC.x*a*a; gl_FragColor=vec4(w, w*vC.y, w*exp(-d*7.0), 1.0); }',
     })));
     this.level = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, uniforms: { v: { value: 0 } }, blending: THREE.CustomBlending,
@@ -276,7 +288,7 @@ export class GroundMaps implements Lights {
   }
   /** Alles, was hier gemalt wird, für `Engine.warm` */
   get scenes(): readonly (readonly [THREE.Scene, THREE.Camera])[] {
-    return [this.ink, this.shades, this.glow, this.flat, this.land, this.stampScene].map((s) => [s, this.cam]);
+    return [this.ink, this.shades, this.glow, this.blaze, this.flat, this.land, this.stampScene].map((s) => [s, this.cam]);
   }
 
   add(x: number, z: number, r: number, color: number, q: number, power = 1, on?: () => number): Lamp {
@@ -287,7 +299,7 @@ export class GroundMaps implements Lights {
   /** Speicher aller Karten in MB, mit Verkleinerungsstufen */
   get megabytes(): number {
     const s = (t: THREE.WebGLRenderTarget, b: number, m = 4 / 3) => (t.width * t.height * b * m) / 1e6;
-    return s(this.table, 4) + s(this.close, 4) + s(this.tintTable, 4) + s(this.tintClose, 4) + s(this.shade, 1) + s(this.light, 4, 1) + s(this.lightClose, 4, 1) + s(this.snowMap, 2, 1);
+    return s(this.table, 4) + s(this.close, 4) + s(this.tintTable, 4) + s(this.tintClose, 4) + s(this.shade, 1) + s(this.light, 8, 1) + s(this.lightClose, 4, 1) + s(this.snowMap, 2, 1);
   }
 
   private whole(): void {
@@ -311,13 +323,13 @@ export class GroundMaps implements Lights {
     this.draw(gl, this.land, tint, 0);
     this.draw(gl, this.ink, tint, null);
   }
-  private draw(gl: THREE.WebGLRenderer, s: THREE.Scene, rt: THREE.WebGLRenderTarget, clear: number | null): void {
+  private draw(gl: THREE.WebGLRenderer, s: THREE.Scene, rt: THREE.WebGLRenderTarget, clear: number | null, layer = 0): void {
     const prev = gl.getRenderTarget(), auto = gl.autoClear, cc = gl.getClearColor(this.c).getHex(THREE.LinearSRGBColorSpace), ca = gl.getClearAlpha();
     // Hilfsbilder dürfen die Schattenkarte des Hauptbilds nicht auslösen.
     const shadow = gl.shadowMap.needsUpdate;
     gl.shadowMap.needsUpdate = false;
     gl.autoClear = false;
-    gl.setRenderTarget(rt);
+    gl.setRenderTarget(rt, layer);
     if (clear !== null) {
       gl.setClearColor(clear, clear ? 1 : 0);
       gl.clear(true, false, false);
@@ -374,6 +386,7 @@ export class GroundMaps implements Lights {
     let n = 0;
     for (const list of [this.lamps, moving])
       for (const l of list) {
+        if (l.hoch !== undefined) continue;
         const k = l.power * (l.on ? l.on() : night) * (l.q >= 0 ? power[l.q]! : 1);
         if (k < 0.004) continue;
         at[n * 3] = l.x;
@@ -386,11 +399,29 @@ export class GroundMaps implements Lights {
     this.lampGeo.instanceCount = n;
     this.lampAt.needsUpdate = this.lampCol.needsUpdate = true;
     this.whole();
+    this.burn(gl, moving.filter((l) => l.hoch !== undefined), night);
     this.draw(gl, this.glow, this.light, 0);
     if (!this.near) return;
     const w = U.uWin.value;
     this.crop.value.set(w.x, w.y, this.edge / 2, this.edge / 2);
     this.draw(gl, this.glow, this.lightClose, 0);
+  }
+
+  /** Feuer hoch oben in ihre Ebene malen. Brennt nichts, wird weder gemalt noch gelesen. */
+  private burn(gl: THREE.WebGLRenderer, fires: readonly Lamp[], night: number): void {
+    U.uBrennt.value = fires.length ? 1 : 0;
+    if (!fires.length) return;
+    if (this.fireAt.count < fires.length) {
+      this.fireGeo.setAttribute('aAt', (this.fireAt = new THREE.InstancedBufferAttribute(new Float32Array(fires.length * 4), 4)));
+      this.fireGeo.setAttribute('aK', (this.fireK = new THREE.InstancedBufferAttribute(new Float32Array(fires.length), 1)));
+    }
+    fires.forEach((l, i) => {
+      this.fireAt.setXYZW(i, l.x, l.z, l.r, l.hoch!);
+      this.fireK.setX(i, l.power * (l.on ? l.on() : night));
+    });
+    this.fireGeo.instanceCount = fires.length;
+    this.fireAt.needsUpdate = this.fireK.needsUpdate = true;
+    this.draw(gl, this.blaze, this.light, 0, 1);
   }
 
   /** Schneedecke der Straßen fortschreiben und Spuren hineinfahren. Bleibt über Fahrt und Blickwechsel erhalten. */

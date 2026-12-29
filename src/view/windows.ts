@@ -208,7 +208,7 @@ export class Windows {
           vec3 glass = mix(vec3(0.055,0.075,0.11), vec3(0.42,0.50,0.60)*(0.35+0.4*vQ.y), uDay*0.75);
           vec3 col = mix(glass*(0.25+0.75*uDay)+c*0.10*uDay, lit, on) + fres*vec3(0.55,0.65,0.8)*uDay*0.45;
           float frost = smoothstep(0.32,0.0,min(e.x,e.y)+0.10*vnoise(vQ*14.0))*0.35; col = mix(col, vec3(0.8,0.88,1.0)*(0.06+0.6*uDay+0.25*on), frost*0.55);
-          vec3 frame = vec3(0.86,0.83,0.76)*(vec3(0.9,0.88,0.84)*uDay*0.8+vec3(0.05,0.065,0.11)+lampLight(vWp,vec3(0.0,0.0,0.0)));
+          vec3 frame = vec3(0.86,0.83,0.76)*(vec3(0.9,0.88,0.84)*uDay*0.8+vec3(0.05,0.065,0.11)+lampLight(vWp,vec3(0.0,0.0,0.0))) + feuerAuf(vec3(0.86,0.83,0.76), vWp, vec3(0.0), 0.0);
           col = mix(col, frame, fr);
           gl_FragColor = vec4(applyMist(col,vWp,cameraPosition),1.0);
         }`,
