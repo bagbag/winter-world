@@ -6,7 +6,7 @@ import { smooth } from '../../core/math.ts';
 import { blase } from '../../sim/szenen.ts';
 import { MOMENTE, RADLICHT, tappZiel, type MomentName } from '../../sim/takt.ts';
 import { alle, wartetAlle, zündeAlle } from '../../sim/streichholz.ts';
-import { großerBrand } from '../../sim/loeschke.ts';
+import { geschafft } from '../../sim/loeschke.ts';
 import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
@@ -122,7 +122,7 @@ export const LISTE: readonly Überraschung[] = [
     },
     blick: (w, _, hoch) => vorIhr(w.events.auftritt?.t ?? 0, hoch),
   },
-  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', zeit: () => ({ von: [15.5, 21], ab: 15.8 }), los: zündeAlle, schluss: { satz: 'Geschafft! Alle Flammen schlafen.', wann: (w) => !!großerBrand(w)?.letztes?.jubelt }, läuft: (w) => alle(w) !== null, wartet: wartetAlle, sichtbar: () => [15.5, 7], blick: (w, _, hoch) => überWald(w, hoch) },
+  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', los: zündeAlle, schluss: { satz: 'Geschafft! Alle Flammen schlafen.', wann: geschafft }, läuft: (w) => alle(w) !== null, wartet: wartetAlle, blick: (w, _, hoch) => überWald(w, hoch) },
   { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', ...nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', ...nacht, ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: (_, __, hoch) => ({ x: -16, y: hoch ? 34 : 22, z: 110, yaw: 0, pitch: 0, dist: hoch ? 236 : 208 }) },

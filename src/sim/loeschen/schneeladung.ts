@@ -280,6 +280,7 @@ export function schneeladung(): Schneeladung {
           e.note = 'gibt noch einen Klecks dazu. Wie Sahne!';
       }
     },
+    panne: () => akt === 'schneemann' || akt === 'juckt' || akt === 'niest' || akt === 'zugeschneit' || akt === 'schüttelt',
     tipp(w, at) {
       if (!auf || Math.hypot(at.x - auf.mitte[0], at.z - auf.mitte[1]) > 3) return null;
       if (akt === 'schneemann' || akt === 'juckt') return wird(w, 'lädt'), 'Nachschlag! Noch ein Löffel Schnee!';

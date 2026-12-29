@@ -6,16 +6,16 @@ import { kopf } from '../streichholz.ts';
 import type { World } from '../world.ts';
 
 /**
- * Das Dach der Feuerwache ist ein Kerzenlöscher. Brennt der ganze Wald, hebt er sich die letzte Flamme auf: Er fährt an seiner Schere hinüber,
- * stülpt sich über sie, wartet einen Augenblick und fährt wieder heim. Hier steht nur, wann er losfuhr und wo er deshalb gerade ist. Einmal
+ * Das Dach der Feuerwache ist ein Kerzenlöscher. Brennt das Holz daneben, fährt er an seiner Schere hinüber,
+ * stülpt sich über die Flamme, wartet einen Augenblick und fährt wieder heim. Hier steht nur, wann er losfuhr und wo er deshalb gerade ist. Einmal
  * unterwegs, kommt er immer zurück, gleich was unten geschieht.
  */
 /** Sekunden nach dem Losfahren: Er schwebt über ihr, saust hinab, sitzt, hebt sich, ist wieder daheim. */
 const DA = 2.7, SAUST = 3.7;
 export const SITZT = 4, HEBT = 6.6;
 export const DAHEIM = 11.2;
-/** Er ist fort, und der müde Funke hat gegähnt. */
-export const WIEDER_LUFT = 10.2;
+/** So weit hat er sich gehoben, dass der müde Funke herausschaut. */
+export const WIEDER_LUFT = 7.4;
 /** Rand des Dachs über dem Fuß des Turms, und so weit unter die Mitte des Kopfs stülpt er sich */
 export const RAND = 12.5;
 const ÜBER = 0.75, HÖHER = 3.9;

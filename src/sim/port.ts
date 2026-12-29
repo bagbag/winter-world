@@ -54,7 +54,7 @@ const HAUS = {
 /** Was ein Streichholz auf einen Tipp tut */
 const HOLZ = {
   raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, freche Flamme.', mütze: 'Hopp! Mit Mütze brennt hier nichts.', fort: 'Hui! Weg ist die Mütze. Jetzt kann es wieder brennen.',
-  stur: 'Pffft! Sie prustet den Schneeball zurück. Da hilft nur etwas Großes.', frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', unterwegs: 'Hier sitzt sie nicht. Wo steckt sie bloß?', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
+  frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', unterwegs: 'Hier sitzt sie nicht. Wo steckt sie bloß?', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
   funke: 'Pst! Sie ist müde. Löschke holt sie mit der Laterne.', stummel: 'Abgebrannt! Hier kommt bald ein neues hin.',
 } as const;
 const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };

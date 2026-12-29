@@ -31,7 +31,10 @@ test('Löschke versorgt eins nach dem anderen, und danach steht jeder wieder da,
       for (const i of an) { const q = lage(w, i); if ((q.mütze !== null || q.schild < Infinity) && !fertig.includes(i)) fertig.push(i); }
       return fertig.length === an.length && !einsatz(w).size;
     });
-    assert.deepEqual(fertig, an, 'in der Reihenfolge des Anzündens');
+    // Immer das Nächste: Wer weit weg brennt, wartet am längsten.
+    assert.deepEqual([...fertig].sort(), [...an].sort());
+    assert.equal(fertig[0], an[0]);
+    assert.equal(fertig.at(-1), an[2]);
     assert.equal(einsatz(w).size, 0);
     assert.ok(war.size >= 2, 'er ist nicht allein');
     if (stunde > 20) assert.equal(war.size, 2, 'nachts weckt er nur einen');
@@ -98,7 +101,10 @@ test('Einer steht auf dem Schlauch: Ein Tipp holt ihn herunter, und ohne Tipp ge
 test('Was niemand erreicht, brennt bis zum Stummel ab, bekommt ein Schildchen und wird ersetzt', () => {
   const s = spiel(11), { w, run, nah: n, tipp } = s, an = [n[0]!, n[25]!, n[50]!, n[75]!, n[100]!, n[125]!];
   for (const i of an) zünde(s, i);
-  run(260, () => an.every((i) => lage(w, i).mütze !== null || lage(w, i).schild < Infinity) && !einsatz(w).size);
+  const { visible } = s.l;
+  run(700, () => { s.l.visible = false; return an.filter((i) => lage(w, i).rest < 0.1 && !lage(w, i).stufe).length > 1; });
+  s.l.visible = visible;
+  run(400, () => an.some((i) => lage(w, i).schild < Infinity));
   const ab = an.filter((i) => lage(w, i).schild < Infinity), i = ab[0]!;
   assert.ok(ab.length >= 1 && ab.length < an.length, `${ab.length} Stummel`);
   assert.ok(lage(w, i).rest < 0.3);

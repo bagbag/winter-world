@@ -7,6 +7,7 @@ import { hand } from '../src/sim/loeschen/pumpe.ts';
 import { alle, lage, tippt, zündeAlle } from '../src/sim/streichholz.ts';
 import { World } from '../src/sim/world.ts';
 import { hölzer } from '../src/world/wald.ts';
+import { dabei } from './streichholz-welt.ts';
 
 const spiel = (stunde: number) => {
   const w = new World(network.lines[0]!.trains);
@@ -122,7 +123,7 @@ test('Überall im Wald, wo es brennen kann: Es kommt immer etwas, und niemand bl
   }
 });
 
-test('Gehen mitten in der Fontäne alle Hölzer an, packen sie ein, und am Ende ist alles aus und der Wagen steht an der Wache', () => {
+test('Gehen mitten in der Fontäne alle Hölzer an, geht es weiter wie sonst, und am Ende ist alles aus und der Wagen steht an der Wache', () => {
   const { w, run, nah: [a], zünde } = spiel(11);
   alsNächstes(w, 'pumpe');
   zünde(a!);
@@ -130,11 +131,10 @@ test('Gehen mitten in der Fontäne alle Hölzer an, packen sie ein, und am Ende 
   assert.ok(lage(w, a!).gehoben > 0.8);
   zündeAlle(w);
   let zugleich = 0;
-  // Der Letzte ist nach gut fünfeinhalb Minuten daheim.
-  run(380, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
+  run(900, () => { zugleich = Math.max(zugleich, dabei(w)); return alle(w) === null && !einsatz(w).size; });
   assert.equal(alle(w), null);
   assert.equal(einsatz(w).size, 0);
-  assert.ok(zugleich <= 22, `${zugleich}`);
+  assert.ok(zugleich <= 20, `${zugleich}`);
   run(5);
   assert.equal(pumpen(w).length, 0);
   assert.equal(wagenAnDerWache(w)?.wagen.da, 1);

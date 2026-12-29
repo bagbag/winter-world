@@ -8,7 +8,7 @@ import { duckt, lage, spitze, trifft } from '../streichholz.ts';
 import type { World } from '../world.ts';
 import type { Bühne, Mittel } from './mittel.ts';
 import { bahnFrei, standplätze } from './bahn.ts';
-import { eilt, laufen, wegZu, type Lauf } from './wege.ts';
+import { eilt, imNorden, laufen, wegZu, type Lauf } from './wege.ts';
 
 /**
  * Der Feuerwehrschlauch. Ein Nachbar zieht ihn vom Turm der Wache durch den ganzen Wald, der Chef hält die Spritze, der Nachbar hält ihn fest. Dann
@@ -119,6 +119,8 @@ export function schlauch(): Schlauch {
 
   return {
     art: 'schlauch', helfer: 2, mindestens: 1,
+    // Wer jenseits vom Gleis ist, kommt nicht zum Turm.
+    geht: (_w, _i, von) => !imNorden(...von),
     beginnt(w, { ziel }) {
       holz = ziel;
       // Liegt er schon draußen, wird er einfach länger.
@@ -221,6 +223,7 @@ export function schlauch(): Schlauch {
       if (akt === 'marsch' || akt === 'klemmt') e.pose = 'schau', (e.note = 'staunt über die Flamme und steht auf dem Schlauch');
       if (akt === 'platzt') e.pose = 'schreck', (e.mood = 'staunt'), (e.note = 'hoppla, runter vom Schlauch');
     },
+    panne: () => akt === 'klemmt' || akt === 'platzt' || akt === 'wild' || akt === 'huch',
     tipp(w, at) {
       const e = steher;
       // Großzügig: Wer die Beule, den Schlauch oder einen von ihnen antippt, meint das.

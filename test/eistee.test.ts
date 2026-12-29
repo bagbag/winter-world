@@ -10,6 +10,7 @@ import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
 import { citySetting } from '../src/view/camera/city.ts';
 import { hölzer } from '../src/world/wald.ts';
+import { dabei } from './streichholz-welt.ts';
 
 const spiel = (stunde: number) => {
   const w = new World(network.lines[0]!.trains), shown = new Shown(w), spot = { x: 384, y: -4, z: 33 };
@@ -111,7 +112,7 @@ test('Überall im Wald, wo es brennen kann: Es kommt immer etwas, und niemand bl
   }
 });
 
-test('Gehen mitten im Eistee alle Hölzer an, packt Kühl ein, und am Ende ist alles aus und jeder daheim', () => {
+test('Gehen mitten im Eistee alle Hölzer an, geht es weiter wie sonst, und am Ende ist alles aus und jeder daheim', () => {
   const { w, run, nah: [a], zünde, kühl } = spiel(11);
   alsNächstes(w, 'eistee');
   zünde(a!);
@@ -119,10 +120,10 @@ test('Gehen mitten im Eistee alle Hölzer an, packt Kühl ein, und am Ende ist a
   assert.ok(eistees(w)[0]?.trinkt);
   zündeAlle(w);
   let zugleich = 0;
-  run(360, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
+  run(900, () => { zugleich = Math.max(zugleich, dabei(w)); return alle(w) === null && !einsatz(w).size; });
   assert.equal(alle(w), null);
   assert.equal(einsatz(w).size, 0);
-  assert.ok(zugleich <= 22, `${zugleich}`);
+  assert.ok(zugleich <= 20, `${zugleich}`);
   assert.equal(eistees(w).length, 0);
   // Inzwischen kann es Abend sein: Sie steht am Tresen oder schläft, hat aber keinen Krug mehr.
   run(20, () => !kühl.visible);

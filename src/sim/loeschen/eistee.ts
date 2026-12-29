@@ -194,6 +194,7 @@ export function eistee(): Eistee {
         case 'leer': e.pose = 'schau'; e.mood = 'staunt'; e.note = 'schaut in den Krug. Leer!';
       }
     },
+    panne: () => akt === 'nippt' || akt === 'hicks' || akt === 'huch' || akt === 'leer' || akt === 'klemmt' || akt === 'ploppt',
     tipp(w, at) {
       if ((akt !== 'nippt' && akt !== 'hicks' && akt !== 'klemmt') || !auf || Math.hypot(at.x - auf.krug[0], at.z - auf.krug[1]) > 2) return null;
       if (akt === 'klemmt') return wird(w, 'ploppt'), (flog = w.time), 'Plopp! Der Eiswürfel ist frei!';

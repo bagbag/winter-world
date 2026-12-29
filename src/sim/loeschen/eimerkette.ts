@@ -380,6 +380,7 @@ export function eimerkette(): Eimerkette {
       miene(w, e, k);
       e.goal = mitten(k);
     },
+    panne: () => fahrt !== null,
     tipp(w, at) {
       if (akt !== 'läuft' || lage(w, holz).stufe !== 3) return null;
       const h = hölzer()[holz]!, nah = (p: { readonly x: number; readonly z: number }): boolean => Math.hypot(at.x - p.x, at.z - p.z) < 1.1;

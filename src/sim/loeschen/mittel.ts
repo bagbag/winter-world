@@ -3,7 +3,7 @@ import type { XZ } from '../../core/path.ts';
 import type { Person } from '../people.ts';
 import type { World } from '../world.ts';
 
-/** Ein Feuer und wer davorsteht. `kurz`: Es wartet schon das nächste, oder alle schlafen. Dann ohne Panne und ohne Umwege. */
+/** Ein Feuer und wer davorsteht. `kurz`: Alle schlafen. Dann ohne Panne und ohne Umwege. */
 export type Bühne = { readonly ziel: number; readonly kurz: boolean; readonly chef: Person; readonly leute: readonly Person[] };
 /**
  * Womit ein Trupp löscht. Jedes Mittel hat eine eigene Datei mit eigenem Ablauf und eigener Panne, bewegt seine Leute selbst und merkt sich seinen
@@ -30,6 +30,8 @@ export type Mittel = {
   /** Ein Schritt für den Chef, sobald es bereit ist, und für Nachbar Nummer `n` vom Ruf an, bis die Flamme müde ist */
   readonly chef: (w: World, b: Bühne, dt: number) => void;
   readonly nachbar: (w: World, b: Bühne, n: number, dt: number) => void;
+  /** Gerade geht etwas schief, oder die Flamme treibt ihren Spaß. Das will man sehen. */
+  readonly panne: () => boolean;
   /** Ein Tipp hierhin löst die Panne. Was dann zu sagen ist, sonst null */
   readonly tipp: (w: World, at: Spot) => string | null;
   /** Es wird eingepackt. `leute`: wer bis eben dabei war */

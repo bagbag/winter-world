@@ -10,6 +10,8 @@ import { SimPort } from '../src/sim/port.ts';
 import { World } from '../src/sim/world.ts';
 import { citySetting } from '../src/view/camera/city.ts';
 import { hölzer } from '../src/world/wald.ts';
+import { sein } from '../src/sim/loeschen/kerzenloescher.ts';
+import { dabei } from './streichholz-welt.ts';
 
 const spiel = (stunde: number) => {
   const w = new World(network.lines[0]!.trains), shown = new Shown(w), spot = { x: 384, y: -4, z: 33 };
@@ -103,7 +105,8 @@ test('Ein Tipp auf Haspel bringt den Nachschlag sofort, und steckt sie im Schnee
 
 test('Fünf Feuer nacheinander: Jedes Mal kommt ein anderes Mittel', () => {
   const { w, run, nah, zünde } = spiel(11), sah: string[] = [];
-  for (const i of [nah[0]!, nah[1]!, nah[12]!, nah[6]!, nah[4]!]) {
+  // An dem Holz neben der Wache käme der Kerzenlöscher.
+  for (const i of [nah[0]!, nah[1]!, nah[12]!, nah[6]!, nah[4]!].map((q) => (q === sein() ? nah[9]! : q))) {
     const da = new Set<string>();
     zünde(i);
     run(120, () => { if (schläuche(w).length) da.add('schlauch'); if (eistees(w).length) da.add('eistee'); if (schneeladungen(w).length) da.add('schnee'); if (eimerketten(w).length) da.add('eimer'); if (pumpen(w).length) da.add('pumpe'), da.delete('schlauch'); return fertig(w, i); });
@@ -151,23 +154,20 @@ test('Überall im Wald, wo es brennen kann: Es kommt immer etwas, und niemand bl
   }
 });
 
-test('Gehen mitten in der Schneeladung alle Hölzer an, packt Haspel ein, und am Ende ist alles aus und jeder daheim', () => {
+test('Gehen mitten in der Schneeladung alle Hölzer an, geht es weiter wie sonst, und am Ende ist alles aus und jeder daheim', () => {
   const { w, run, nah: [a], zünde, haspel } = spiel(11);
   alsNächstes(w, 'schnee');
   zünde(a!);
   run(40, () => (schneeladungen(w)[0]?.hülle ?? 0) > 0.9);
   assert.ok(schneeladungen(w)[0]!.hülle > 0.9);
   zündeAlle(w);
-  let eilig = false;
-  run(3, () => (eilig ||= haspel.note.startsWith('packt schnell ein')));
-  assert.ok(eilig, haspel.note);
   let zugleich = 0;
-  run(360, () => { zugleich = Math.max(zugleich, einsatz(w).size); return alle(w) === null && !einsatz(w).size; });
+  run(900, () => { zugleich = Math.max(zugleich, dabei(w)); return alle(w) === null && !einsatz(w).size; });
   assert.equal(alle(w), null);
   assert.equal(einsatz(w).size, 0);
-  assert.ok(zugleich <= 22, `${zugleich}`);
+  assert.ok(zugleich <= 20, `${zugleich}`);
   run(5);
   assert.equal(schneeladungen(w).length, 0);
   assert.equal(haspel.hold, '');
-  assert.ok(haspel.lift < 0.6 && !haspel.rush);
+  assert.ok(haspel.lift < 0.6);
 });

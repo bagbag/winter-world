@@ -23,5 +23,7 @@ export const spiel = (stunde: number) => {
   return { w, port, run, nah, l: w.people.list.find((p) => p.name === NAME)!, tipp: (i: number) => port.ask({ kind: 'baum', at: hölzer()[i]! }) };
 };
 export const zünde = ({ tipp, run }: ReturnType<typeof spiel>, i: number): void => { for (let n = 0; n < 3; n++) tipp(i), run(0.2); };
+/** So viele löschen gerade. Wer heimgeht, zählt nicht mehr. */
+export const dabei = (w: World): number => [...einsatz(w).values()].filter((f) => f.phase !== 'heim' && f.phase !== 'geht').length;
 /** Bis alles versorgt ist und jeder wieder daheim. Rückgabe: wie viele höchstens halfen */
-export const bisFertig = ({ w, run }: ReturnType<typeof spiel>): number => { let n = 0; run(320, () => { n = Math.max(n, einsatz(w).size); return alle(w) === null && !einsatz(w).size; }); assert.equal(alle(w), null); assert.equal(einsatz(w).size, 0); return n; };
+export const bisFertig = ({ w, run }: ReturnType<typeof spiel>): number => { let n = 0; run(900, () => { n = Math.max(n, dabei(w)); return alle(w) === null && !einsatz(w).size; }); assert.equal(alle(w), null); assert.equal(einsatz(w).size, 0); return n; };

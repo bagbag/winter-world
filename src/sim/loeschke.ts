@@ -1,43 +1,53 @@
 import type { Spot } from '../contract.ts';
 import type { XZ } from '../core/path.ts';
 import { perWorld } from '../core/per-world.ts';
+import { WACHE } from '../regions/streichholzwald/feuerwache/plan.ts';
 import { GLOCKE, HAKEN, NAME, glocke } from '../regions/streichholzwald/feuerwache/life.ts';
 import { floorAt } from '../world/layout.ts';
 import { hölzer } from '../world/wald.ts';
-import { gebunden } from './holztausch.ts';
-import { großbrand, hand, hin, laterne, tor, vonFern, type Großbrand, type Szene } from './loeschen/grossbrand.ts';
+import { bauszenen, gebunden } from './holztausch.ts';
 import { eimerkette, type Eimerbild, type Eimerkette } from './loeschen/eimerkette.ts';
 import { eistee, type Eistee, type Teebild } from './loeschen/eistee.ts';
 import { abgestellt, schneeladung, type Schneebild, type Schneeladung } from './loeschen/schneeladung.ts';
 import { amPlatz, pumpe, type Pumpbild, type Pumpe } from './loeschen/pumpe.ts';
-import type { Lichterketten } from './loeschen/lichterketten.ts';
-import type { Bühne } from './loeschen/mittel.ts';
+import { SITZT, WIEDER_LUFT, fährtLos, löscherSeit, sein } from './loeschen/kerzenloescher.ts';
+import { lichterketten, type Lichterketten } from './loeschen/lichterketten.ts';
+import type { Bühne, Mittel } from './loeschen/mittel.ts';
 import { schlauch, type Schlauch, type Schlauchbild } from './loeschen/schlauch.ts';
-import { eilt, laufen, siehtSichUm, wegZu, zelle, type Lauf } from './loeschen/wege.ts';
+import { eilt, holzNord, imNorden, laufen, siehtSichUm, tor, vonFern, wegZu, zelle, type Lauf } from './loeschen/wege.ts';
 import type { Person } from './people.ts';
-import { WURF, alle, alleVorbei, bemützt, beschildert, brände, duckt, herz, holt, lage, meldet, naht, stummel, trifft, wartet } from './streichholz.ts';
+import { HÜPFER, WURF, alle, alleVorbei, bemützt, beschildert, brände, duckt, herz, holt, lage, meldet, naht, schneeplatz, stummel, stülpt, trifft, wartet, type Lage } from './streichholz.ts';
 import type { World } from './world.ts';
 
 /**
- * Brandwart Löschke und seine Nachbarn. Ein Trupp hat einen Chef und löscht eines nach dem anderen, in der Reihenfolge, in der sie zu brennen anfingen:
+ * Brandwart Löschke und seine Nachbarn. Ein Trupp hat einen Chef und löscht eines nach dem anderen, immer das nächste, das kein anderer Trupp hat:
  * erst mit Schneebällen, unter denen sich die Flamme wegduckt, dann mit einem Mittel aus `loeschen/`. Den müden Funken holt der Chef in seine Laterne,
  * und das Holz bekommt eine Mütze oder, wenn nur ein Stummel blieb, ein Schildchen. Ob die Flamme kleiner wird, entscheidet sie selbst
  * (`streichholz.ts`). Solange ruhen die eigenen Abläufe aller Beteiligten und wissen von nichts; danach steht jeder wieder genau da, wo er war.
- * Brennen viele, läutet er nur kurz und führt dann eine von mehreren Kolonnen an (`loeschen/grossbrand.ts`).
+ * Es gibt nur diesen einen Ablauf, ob eines brennt oder der ganze Wald. Je mehr brennt, desto mehr Trupps sind unterwegs, sonst ändert sich nichts.
  */
 const LAUF = 6.2, HEIM = 5;
 /** So lange wartet der Chef auf sein Mittel. Danach müssen Schneebälle reichen. */
 const GEDULD = 18;
+/** Für je so viele Feuer kommt ein Trupp, im Abstand von so vielen Sekunden, und zusammen sind es höchstens so viele Leute: Man soll sehen, wer was tut. */
+const FEUER = 4, NACHSCHUB = 1.4, LEUTE = 20;
+/** Für so viele muss noch Platz sein, bevor ein neuer Trupp kommt: Dann reicht es auch für Pumpe und Eimerkette. Nachts gibt es die nicht. */
+const TRUPP = 6;
+/** Brennen mehr als so viele, läutet Löschke erst so lange die Feuerglocke. */
+const VIELE = 6, LÄUTET = 14;
+/** So lange sitzt ein müder Funke im Schnee. Ist bis dahin niemand zu ihm unterwegs, geht er allein schlafen. */
+const BLEIBT = 8;
 
 /* ------------------------------------------------------------------- Der Einsatz */
 
-type Phase = 'schnuppert' | 'eimer' | 'läuft' | 'wacht' | 'zielt' | 'wirft' | 'ärgert' | 'mittel' | 'funke' | 'holt' | 'mütze' | 'schild' | 'hilft' | 'erschrickt' | 'eilt' | 'läutet' | 'kommt' | 'kolonne' | 'jubelt' | 'heim' | 'geht';
+type Phase = 'schnuppert' | 'eimer' | 'läuft' | 'wacht' | 'zielt' | 'wirft' | 'ärgert' | 'mittel' | 'funke' | 'holt' | 'mütze' | 'schild' | 'hilft' | 'erschrickt' | 'eilt' | 'läutet' | 'kommt' | 'jubelt' | 'heim' | 'geht';
 export type Vorher = Pick<Person, 'x' | 'z' | 'goal' | 'pose' | 'rush' | 'mood' | 'note' | 'hold' | 'visible' | 'inside' | 'awake' | 'within' | 'lift'>;
 type Einsatz = Lauf & {
   /** Wie er war, bevor es rauchte */
   readonly vorher: Vorher;
   readonly script: Person['script'];
   phase: Phase; seit: number; ziel: number; geschafft: number; würfe: number; geworfen: boolean;
+  /** Er führt einen Trupp an. */ chef: boolean;
   /** Mit wem er löscht, null: noch allein oder auf dem Heimweg */ trupp: Trupp | null;
   /** Was er mitgebracht hat, stellt er auf dem Heimweg hier wieder ab. */ über: readonly XZ[] | null;
   /** Er lag schon im Bett. */ readonly bett: boolean;
@@ -45,15 +55,31 @@ type Einsatz = Lauf & {
 };
 /** Womit gelöscht wird, reihum: Beim nächsten Feuer kommt sicher etwas anderes. */
 const MITTEL: readonly (() => Löschmittel)[] = [schlauch, eistee, schneeladung, eimerkette, pumpe];
-type Löschmittel = Schlauch | Eistee | Schneeladung | Eimerkette | Pumpe;
+type Kerzenlöscher = Mittel & { readonly art: 'löscher' };
+type Löschmittel = Schlauch | Eistee | Schneeladung | Eimerkette | Pumpe | Kerzenlöscher;
+/** An das eine Holz neben der Wache kommt der große Kerzenlöscher auf dem Turm heran. Dort braucht es niemanden sonst: Der Chef winkt hinauf. */
+const kerzenlöscher = (): Kerzenlöscher => ({
+  art: 'löscher', helfer: 1, mindestens: 0, beginnt: () => {}, bereit: () => true, panne: () => false, tipp: () => null, packtEin: () => {},
+  chef(w, { ziel, chef: e }) {
+    if (löscherSeit(w) === Infinity) fährtLos(w, WINKT), w.emit('löscher-los', ziel);
+    const t = löscherSeit(w);
+    Object.assign(e, { pose: t < 0.6 ? 'wink' : 'schau', mood: 'staunt', note: 'hält die Luft an. Der große Kerzenlöscher!' });
+    if (t < 0.6) hin(e, WACHE[0], WACHE[2]);
+    else hin(e, hölzer()[ziel]!.x, hölzer()[ziel]!.z);
+    if (t >= SITZT && t < WIEDER_LUFT) stülpt(w, ziel, WIEDER_LUFT - t), w.emit('löscher-sitzt', ziel);
+  },
+  nachbar(w, { ziel, leute }, n) { Object.assign(leute[n]!, { speed: 0, rush: false, pose: 'schau', mood: 'staunt', note: 'schaut hinauf. Der große Kerzenlöscher!' }); hin(leute[n]!, hölzer()[ziel]!.x, hölzer()[ziel]!.z); },
+});
+/** So lange winkt er, bis der losfährt. */
+const WINKT = 1.6;
 /** `fragt`: wer noch gefragt wird, `gerufen`: seit wann das Mittel unterwegs ist, `versucht`: so viele Mittel kamen schon nicht zustande */
 type Trupp = { readonly chef: Person; leute: Person[]; fragt: Person[]; readonly mittel: Löschmittel; gerufen: number; readonly versucht: number };
 type Stand = {
-  readonly wer: Map<Person, Einsatz>; readonly groß: Großbrand;
+  readonly wer: Map<Person, Einsatz>; readonly ketten: Lichterketten; /** Wann frühestens der nächste Trupp gerufen wird */ ruf: number; /** Für dieses Feuer hat er schon geläutet. */ geläutet: boolean; /** Irgendwo ist eine Flamme, und welche zuletzt */ brennt: boolean; zuletzt: number;
   /** Alle, die arbeiten, und was von fertigen Trupps noch eingepackt wird */ trupps: Trupp[]; packt: Löschmittel[]; /** Dieses Mittel ist als Nächstes dran. */ dran: number;
   /** Was noch in der Luft ist und trifft */ bälle: { readonly um: number; readonly ziel: number }[];
 };
-const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), groß: großbrand(), trupps: [], packt: [], dran: 0, bälle: [] }));
+const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), ketten: lichterketten(), ruf: 0, geläutet: false, brennt: false, zuletzt: 0, trupps: [], packt: [], dran: 0, bälle: [] }));
 /** Beim nächsten Feuer ist dieses Mittel dran. Für Prüfungen */
 export const alsNächstes = (w: World, art: Löschmittel['art']): void => void (stand(w).dran = MITTEL.findIndex((m) => m().art === art));
 /** Wer gerade löscht. Für Prüfungen */
@@ -74,7 +100,7 @@ export function holtHeraus(e: Person): Vorher {
   return { x, z, goal, pose, rush, mood, note, hold, visible, inside, awake, within, lift };
 }
 function beginnt(w: World, e: Person, phase: Phase): Einsatz {
-  const bett = e.inside && (!e.awake || nachts(w)), f: Einsatz = { bett, vorher: holtHeraus(e), script: e.script, phase, seit: w.time, pts: [], i: 0, ziel: -1, geschafft: 0, würfe: 0, geworfen: false, trupp: null, über: null, tor: null };
+  const bett = e.inside && (!e.awake || nachts(w)), f: Einsatz = { chef: false, bett, vorher: holtHeraus(e), script: e.script, phase, seit: w.time, pts: [], i: 0, ziel: -1, geschafft: 0, würfe: 0, geworfen: false, trupp: null, über: null, tor: null };
   stand(w).wer.set(e, f);
   return f;
 }
@@ -85,16 +111,22 @@ function wirft(w: World, e: Person, i: number, vorbei = false): number {
   for (const n of [-1, 0, 1]) w.people.fliegt({ x: e.x + n * 0.15, y: y + n * 0.1, z: e.z }, { x: k.x + n * 0.2, y: k.y + n * 0.2, z: k.z }, t, null, vorbei ? Infinity : t);
   return t;
 }
-/** Was für diesen Chef als Nächstes dran ist: zuerst was am längsten brennt oder als Funke wartet, sonst was glüht. Was ein anderer Trupp schon hat, nicht. */
+/** Gelöscht und noch zu gebrauchen, und der Funke ist schon allein schlafen gegangen: Jetzt fehlt nur die Mütze. */
+const ohneMütze = (l: Lage): boolean => l.aus < Infinity && l.geholt < Infinity && l.stufe === 0 && l.platz === 'holz' && l.mütze === null && l.stups === null && !stummel(l);
+/** Was für diesen Chef als Nächstes dran ist: erst was brennt, dann wo ein Funke wartet oder noch die Mütze fehlt, sonst was glüht, und davon das Nächste auf seiner Seite vom Gleis. Was ein anderer Trupp schon hat, nicht. */
 function nächstes(w: World, e: Person): number {
-  const vergeben = stand(w).trupps.filter((q) => q.chef !== e).map((q) => stand(w).wer.get(q.chef)?.ziel);
-  let best = -1, wann = Infinity, stufe = 2;
-  for (const [i, l] of brände(w)) {
-    const s = wartet(l) ? 3 : l.mütze === null ? l.stufe : 0, z = w.time - l.seit;
-    if ((s > stufe || (s === stufe && z < wann)) && !vergeben.includes(i)) [best, wann, stufe] = [i, z, s];
+  const vergeben = new Set(ziele(w, e)), nord = imNorden(e.x, e.z), l = hölzer();
+  let best = -1, wert = Infinity, stufe = 2;
+  for (const [i, q] of brände(w)) {
+    const s = q.stufe === 3 ? 4 : wartet(q) || ohneMütze(q) ? 3 : q.mütze === null ? q.stufe : 0;
+    if (s < stufe || vergeben.has(i)) continue;
+    const h = l[i]!, d = Math.hypot(h.x - e.x, h.z - e.z) + (holzNord(i) === nord ? 0 : 300);
+    if (s > stufe || d < wert) [best, wert, stufe] = [i, d, s];
   }
   return best;
 }
+/** Was andere Chefs gerade vorhaben */
+const ziele = (w: World, ohne: Person | null): number[] => [...stand(w).wer].filter(([o, f]) => f.chef && o !== ohne && f.phase !== 'heim').map(([, f]) => f.ziel);
 const raucht = (w: World): number => { for (const [i, l] of brände(w)) if (l.stufe === 1) return i; return -1; };
 
 /** Fährt an derselben Stelle fort, an der er war. */
@@ -113,7 +145,7 @@ function heim(w: World, e: Person, f: Einsatz, dt: number): boolean {
     if (f.tor) wechselt(w, f, 'heim', [...erst, ...wegZu(vx, vz, f.tor, 2)]);
     else wechselt(w, f, 'heim', [...erst, ...(Math.hypot(vx - zx, vz - zz) > 0.05 ? wegZu(vx, vz, [zx, zz], 1.3) : []), [zx, zz]]);
     if (f.tor && !f.über && e.hold !== 'eimer' && e.hold !== 'tritt') e.hold = '';
-    e.note = f.geschafft ? 'zählt unterwegs die Mützen' : stand(w).groß.läuft() ? 'packt schnell ein. Da brennt ja noch mehr!' : 'geht zurück. Falscher Alarm';
+    e.note = f.geschafft ? 'zählt unterwegs die Mützen' : stand(w).brennt ? 'packt schnell ein. Da brennt ja noch mehr!' : 'geht zurück. Falscher Alarm';
     e.mood = 'froh';
   }
   if (!laufen(e, f, dt, Math.max(HEIM, eilt(f) * 0.8))) return true;
@@ -126,9 +158,8 @@ function heim(w: World, e: Person, f: Einsatz, dt: number): boolean {
 export const nachts = (w: World): boolean => w.hour > 22 || w.hour < 6;
 /** Nachts löschen sie leise, damit die anderen weiterschlafen: So laut sind Glocke, Rufe, Löschen und Jubel dann. */
 export const leise = (w: World): number => (nachts(w) ? 0.4 : 1);
-/** Beim nächsten Feuer und nachts geht es schneller. */
-const kurz = (w: World, f: Einsatz): boolean => f.geschafft > 0 || nachts(w);
-const bühne = (w: World, f: Einsatz, q: Trupp): Bühne => ({ ziel: f.ziel, kurz: kurz(w, f), chef: q.chef, leute: q.leute });
+/** Nachts geht es schneller. */
+const bühne = (w: World, f: Einsatz, q: Trupp): Bühne => ({ ziel: f.ziel, kurz: nachts(w), chef: q.chef, leute: q.leute });
 /** Wer zu einem Mittel gehört, hält bei keinem anderen den Schlauch. */
 const EIGENES = (): readonly string[] => MITTEL.flatMap((m) => { const { wer, zuerst } = m(); return [...(wer ? [wer] : []), ...(zuerst ?? [])]; });
 /** Wer drinnen am Tresen steht, kommt heraus, wenn man gerade ihn braucht. */
@@ -139,27 +170,41 @@ const amPodest = (e: Person): boolean => e.lift > 0 && e.lift < 0.6 && e.pose !=
 const kommt = (e: Person): boolean => zuFuß(e) || drinnen(e) || amPodest(e);
 /** Von hier läuft er los: aus dem Haus durch die Tür. */
 const tür = (e: Person): XZ => (e.inside || e.within ? e.home!.door : [e.x, e.z]);
+/** Er löscht noch nicht mit, und seine Hände sind frei. */
+const zuHaben = (w: World, o: Person): boolean => { const f = stand(w).wer.get(o); return (!f || (f.phase === 'heim' && !f.über)) && !gebunden(w, o); };
+/** So viele löschen gerade. Wer heimgeht, zählt nicht mehr. */
+const dabei = (w: World): number => { let n = 0; for (const f of stand(w).wer.values()) if (f.phase !== 'heim' && f.phase !== 'geht') n++; return n; };
+/** Wie viele noch dazukommen dürfen. Wen ein Trupp noch braucht, für den ist der Platz schon vergeben: Sonst stünden lauter Chefs ohne Helfer da. */
+function plätze(w: World): number {
+  const s = stand(w);
+  let n = LEUTE - dabei(w);
+  for (const f of s.wer.values()) if (f.chef && !f.trupp && f.phase !== 'heim') n--;
+  for (const q of s.trupps) if (q.fragt.length) n -= Math.max(0, q.mittel.mindestens - q.leute.length);
+  return n;
+}
 /** Von weiter her käme jemand zu spät: Dann ist einer durchs Tor schneller da. */
 const WALDWEG = 110;
 /** Stellt einen Trupp zusammen, mit dem Mittel, das dran ist. Ist es gerade nicht zu haben, kommt das nächste. Gefragt werden die Nächsten zuerst; wer mitfährt oder in einer Geschichte steckt, bleibt dort. */
 function ruft(w: World, e: Person, f: Einsatz, versucht = 0): Trupp {
-  const s = stand(w), h = hölzer()[f.ziel]!, eigenes = EIGENES(), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && (s.wer.get(o)?.phase ?? 'heim') === 'heim' && imWald(o) && !gebunden(w, o);
+  const s = stand(w), h = hölzer()[f.ziel]!, nord = imNorden(e.x, e.z), eigenes = EIGENES(), weit = (o: Person): number => Math.hypot(o.x - e.x, o.z - e.z), frei = (o: Person): boolean => o !== e && zuHaben(w, o) && imWald(o) && imNorden(o.x, o.z) === nord;
+  const stellt = (mittel: Löschmittel, fragt: Person[], n: number): Trupp => { const q: Trupp = { chef: e, leute: [], fragt, mittel, gerufen: w.time, versucht: n }; s.trupps.push(q); mittel.beginnt(w, bühne(w, f, q)); return q; };
+  if (f.ziel === sein() && lage(w, f.ziel).rest === 1 && löscherSeit(w) === Infinity) return stellt(kerzenlöscher(), [], MITTEL.length);
+  // Seinen einen Platz hat er schon, weil er noch keinen Trupp hat.
+  const übrig = plätze(w) + 1;
   for (let n = versucht; ; n++) {
-    // Der Schlauch geht überall: Er kommt, wenn alles andere nicht geht.
+    // Der Schlauch geht fast überall: Er kommt, wenn alles andere nicht geht.
     const letztes = n >= MITTEL.length - 1, mittel = letztes ? schlauch() : MITTEL[s.dran++ % MITTEL.length]!(), { wer, zuerst = [] } = mittel, rang = (o: Person): number => (zuerst.includes(o.name) ? zuerst.indexOf(o.name) : zuerst.length);
     const fragt = w.people.list.filter((o) => frei(o) && (wer ? o.name === wer && o.awake && !nachts(w) && kommt(o) : o.name !== NAME && (zuerst.includes(o.name) || !eigenes.includes(o.name)) && o.circle.region === 'streichholzwald' && zuFuß(o))).sort((a, b) => rang(a) - rang(b) || weit(a) - weit(b));
-    // So viele holt er nachts nicht aus dem Bett.
-    if (!letztes && mittel.weit && nachts(w)) continue;
+    // So viele holt er nachts nicht aus dem Bett, und wofür kein Platz mehr ist, das lässt er.
+    if (!letztes && ((mittel.weit && nachts(w)) || mittel.mindestens > übrig)) continue;
     if (mittel.weit) {
       // Erst wer in der Nähe ist, dann so viele von draußen, dass auch noch jemand ausfallen darf, zuletzt wer am anderen Ende des Waldes ist.
       const groß = fragt.filter((o) => o.kind === 'mensch' && !o.pet && !o.carry), nah = (o: Person): boolean => Math.hypot(o.x - h.x, o.z - h.z) < WALDWEG;
-      fragt.splice(0, Infinity, ...groß.filter(nah), ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim').slice(0, 14), ...groß.filter((o) => !nah(o)));
-    }
-    if (!letztes && (!fragt.length || mittel.geht?.(w, f.ziel, tür(fragt[0]!)) === false)) continue;
-    const q: Trupp = { chef: e, leute: [], fragt, mittel, gerufen: w.time, versucht: n };
-    s.trupps.push(q);
-    mittel.beginnt(w, bühne(w, f, q));
-    return q;
+      fragt.splice(0, Infinity, ...groß.filter(nah), ...vonFern(w, (o) => o.kind === 'mensch' && !o.carry && !eigenes.includes(o.name) && zuFuß(o) && zuHaben(w, o)).slice(0, 14), ...groß.filter((o) => !nah(o)));
+    } else if (!wer) fragt.push(...vonFern(w, (o) => !o.carry && !eigenes.includes(o.name) && zuFuß(o) && zuHaben(w, o)).slice(0, 6));
+    const erster = fragt[0], geht = !!erster && mittel.geht?.(w, f.ziel, imWald(erster) ? tür(erster) : tor(h, 0)) !== false;
+    // Jenseits vom Gleis reicht nicht einmal der Schlauch hin. Dann hilft nur Schnee.
+    if (geht || letztes) return stellt(mittel, geht ? fragt : [], n);
   }
 }
 /** Dieser Trupp ist fertig: Das Mittel wird eingepackt, und alle außer dem Chef gehen heim. */
@@ -175,8 +220,9 @@ function löstAuf(w: World, q: Trupp): void {
 function sammelt(w: World, q: Trupp, i: number): void {
   const s = stand(w), h = hölzer()[i]!;
   if (q.leute.length >= (nachts(w) ? q.mittel.mindestens : q.mittel.helfer)) return void (q.fragt = []);
+  if (dabei(w) >= LEUTE || (q.leute.length >= q.mittel.mindestens && plätze(w) <= 0)) return;
   const o = q.fragt.shift();
-  if (!o || gebunden(w, o) || !(q.mittel.wer ? kommt(o) : zuFuß(o)) || (s.wer.get(o)?.phase ?? 'heim') !== 'heim') return;
+  if (!o || !zuHaben(w, o) || !(q.mittel.wer ? kommt(o) : zuFuß(o))) return;
   if (!imWald(o)) {
     // Eben war er noch daheim, gleich kommt er durchs Tor.
     const f = beginnt(w, o, 'kommt');
@@ -213,19 +259,19 @@ function davor(w: World, h: { readonly x: number; readonly z: number }): XZ {
   const a = Math.atan2(w.viewer.x - h.x, w.viewer.z - h.z) + 0.6;
   return [h.x + Math.sin(a) * 2, h.z + Math.cos(a) * 2];
 }
-/** Der Chef eines Trupps, heute immer Löschke */
+/** Der Chef eines Trupps */
 function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
   const s = stand(w), t = w.time - f.seit, los = (): void => {
     f.ziel = nächstes(w, e);
     if (f.ziel < 0) return;
     e.note = 'rennt los. Endlich ein Feuer!';
     e.mood = 'staunt';
-    if (e.hold !== 'eimer' && !f.geschafft && Math.hypot(e.x - HAKEN.at[0], e.z - HAKEN.at[1]) < 14) wechselt(w, f, 'eimer', [...wegZu(e.x, e.z, HAKEN.via![0]!, 1.2), ...HAKEN.via!, HAKEN.at]);
+    if (e.name === NAME && e.hold !== 'eimer' && !f.geschafft && Math.hypot(e.x - HAKEN.at[0], e.z - HAKEN.at[1]) < 14) wechselt(w, f, 'eimer', [...wegZu(e.x, e.z, HAKEN.via![0]!, 1.2), ...HAKEN.via!, HAKEN.at]);
     else wechselt(w, f, 'läuft', zumHolz(e, f.ziel));
     // Beim nächsten Feuer kommt ein anderes Mittel dran.
     if (f.trupp) löstAuf(w, f.trupp);
   };
-  if (f.phase === 'heim' && !s.groß.läuft() && nächstes(w, e) >= 0) return los(), true;
+  if (f.phase === 'heim' && !f.über && dabei(w) < LEUTE && nächstes(w, e) >= 0) return los(), true;
   if (f.phase === 'schnuppert') {
     if (f.bett && t < WACHT_AUF) return Object.assign(e, { speed: 0, pose: 'schau', mood: 'müde', note: 'gähnt. Wer zündelt denn um diese Zeit?' }), true;
     if (nächstes(w, e) >= 0) return los(), true;
@@ -236,10 +282,28 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
     e.note = 'schnuppert. Riecht es hier nach Rauch?';
     return true;
   }
+  switch (f.phase) {
+    case 'erschrickt':
+      Object.assign(e, { speed: 0, pose: 'schreck', mood: 'staunt', note: 'erschrickt. So viele auf einmal!' });
+      if (t > 1.3) wechselt(w, f, 'eilt', [...wegZu(e.x, e.z, GLOCKE.via![0]!, 1.2), ...GLOCKE.via!, GLOCKE.at]);
+      return true;
+    case 'eilt':
+      e.note = 'rennt zur Feuerglocke';
+      if (laufen(e, f, dt, eilt(f))) wechselt(w, f, 'läutet'), Object.assign(glocke(w), { von: w.time, bis: Infinity });
+      return true;
+    case 'läutet':
+      hin(e, ...GLOCKE.face as [number, number]);
+      e.pose = 'arbeit';
+      e.note = 'läutet. Diesmal ist es keine Übung!';
+      if (t < LÄUTET) return true;
+      glocke(w).bis = w.time;
+      los();
+      return f.ziel >= 0 || heim(w, e, f, dt);
+  }
   if (f.phase === 'heim' || f.ziel < 0) return heim(w, e, f, dt);
   const l = lage(w, f.ziel), h = hölzer()[f.ziel]!;
   if (l.stufe === 3) f.trupp ??= ruft(w, e, f);
-  if (l.stufe === 3 || l.mütze !== null) naht(w, f.ziel);
+  if (l.stufe === 3 || l.mütze !== null || wartet(l)) naht(w, f.ziel);
   // Ist niemand gekommen, versucht er es mit dem nächsten Mittel.
   if (l.stufe === 3 && f.trupp && !f.trupp.fragt.length && f.trupp.leute.length < f.trupp.mittel.mindestens && f.trupp.versucht < MITTEL.length - 1) { const { versucht } = f.trupp; löstAuf(w, f.trupp); f.trupp = ruft(w, e, f, versucht + 1); }
   const q = f.trupp;
@@ -252,13 +316,14 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
       if (laufen(e, f, dt, LAUF)) e.hold = 'eimer', wechselt(w, f, 'läuft', [HAKEN.via![1]!, HAKEN.via![0]!, ...wegZu(...HAKEN.via![0]!, [h.x, h.z], 2.6)]);
       return true;
     case 'läuft': case 'wacht': {
-      const dran = nächstes(w, e);
-      // Von selbst verpufft, oder inzwischen brennt schon ein anderes
-      if (l.stufe < 3 && !wartet(l) && dran !== f.ziel) return dran >= 0 ? (los(), true) : heim(w, e, f, dt);
+      const dran = l.stufe < 3 ? nächstes(w, e) : f.ziel;
+      // Von selbst verpufft oder abgebrannt, und anderswo brennt es noch
+      if (dran !== f.ziel && (!(wartet(l) || ohneMütze(l)) || lage(w, dran).stufe === 3)) return dran >= 0 ? (los(), true) : l.aus < Infinity ? (wechselt(w, f, 'jubelt'), true) : heim(w, e, f, dt);
       if (f.phase === 'läuft' && !laufen(e, f, dt, eilt(f))) return true;
       hin(e, h.x, h.z);
       e.hold = '';
       if (wartet(l)) wechselt(w, f, 'funke');
+      else if (ohneMütze(l)) wechselt(w, f, 'mütze');
       else if (l.stufe === 3) wechselt(w, f, 'zielt');
       else {
         e.pose = 'schau';
@@ -276,7 +341,7 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
       e.note = 'zielt genau. Es brennt wirklich!';
       if (wartet(l)) wechselt(w, f, 'funke');
       else if (bereit) wechselt(w, f, 'mittel');
-      else if (t > 0.9 && l.seit > 3.2 && !(m && kurz(w, f))) wechselt(w, f, 'wirft');
+      else if (t > 0.9 && l.seit > 3.2 && !(m && nachts(w))) wechselt(w, f, 'wirft');
       return true;
     case 'wirft':
       e.pose = 'wirf';
@@ -301,12 +366,18 @@ function einzeln(w: World, e: Person, f: Einsatz, dt: number): boolean {
       return true;
     case 'funke': {
       // Sie gähnt noch. Er kommt mit der Laterne näher.
-      if (!f.geworfen) f.geworfen = true, (f.pts = zumHolz(e, f.ziel)), (f.i = 0);
+      const p = schneeplatz(f.ziel);
+      if (!f.geworfen) f.geworfen = true, (f.pts = wegZu(e.x, e.z, [p.x, p.z], 1.6)), (f.i = 0);
       e.hold = 'laterne';
       e.mood = 'froh';
-      if (laufen(e, f, dt, 2.4)) schautZu(w, e, f.ziel, false);
+      if (laufen(e, f, dt, 2.4)) schautZu(w, e, f.ziel, false), l.schnee > 0 && hin(e, p.x, p.z);
       e.note = l.wer === 'kind' ? 'staunt. Wer hat denn da so gut gezielt?' : 'hält ihr die Laterne hin. Schlaf gut!';
-      if (f.i >= f.pts.length && t > (f.bett ? 2.8 : kurz(w, f) ? 1.4 : 2.6)) holt(w, f.ziel, laterne(e)), wechselt(w, f, 'holt');
+      if (f.i >= f.pts.length && l.schnee > HÜPFER + 0.3 && t > (f.bett ? 2.8 : nachts(w) ? 1.4 : 2.6)) {
+        // Sitzt er jenseits vom Gleis, geht er allein schlafen.
+        if (Math.hypot(e.x - p.x, e.z - p.z) > 6) s.ketten.schickt(w, f.ziel);
+        else holt(w, f.ziel, laterne(e));
+        if (!wartet(lage(w, f.ziel))) wechselt(w, f, 'holt');
+      }
       return true;
     }
     case 'holt':
@@ -364,7 +435,7 @@ function* draußen<A extends Löschmittel['art']>(w: World, art: A): Generator<r
   for (const m of packt) if (ist(m)) yield [m, null];
 }
 /** Was von allen Schläuchen zu sehen ist */
-export const schläuche = (w: World): Schlauchbild[] => [...[...draußen(w, 'schlauch')].map(([m, b]) => m.bild(w, b)), ...[...draußen(w, 'pumpe')].map(([m, b]) => m.rohr(w, b)), ...stand(w).groß.bilder(w)].filter((b) => b !== null);
+export const schläuche = (w: World): Schlauchbild[] => [...[...draußen(w, 'schlauch')].map(([m, b]) => m.bild(w, b)), ...[...draußen(w, 'pumpe')].map(([m, b]) => m.rohr(w, b))].filter((b) => b !== null);
 /** Was von Kühls Eistee zu sehen ist */
 export const eistees = (w: World): Teebild[] => [...draußen(w, 'eistee')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
 /** Was von Haspels Schneeladung zu sehen ist. */
@@ -377,74 +448,78 @@ export const eimerketten = (w: World): Eimerbild[] => [...draußen(w, 'eimer')].
 export const pumpen = (w: World): Pumpbild[] => [...draußen(w, 'pumpe')].map(([m, b]) => m.bild(w, b)).filter((b) => b !== null);
 /** Der Spritzenwagen, solange er an der Wache steht. null: Er ist unterwegs. */
 export const wagenAnDerWache = (w: World): Pumpbild | null => amPlatz(w);
-/** Einmal je Schritt: was fliegt, was von selbst geschieht, und welcher Trupp fertig ist oder seinen Chef verloren hat */
+/** Einmal je Schritt: was fliegt, was von selbst geschieht, ob noch ein Trupp kommt, und welcher fertig ist oder seinen Chef verloren hat */
 function läuft(w: World, dt: number): void {
   const s = stand(w);
   meldet(w, dt);
-  s.groß.schritt(w, {
-    chefKommt: [...s.wer].some(([o, f]) => o.name === NAME && (f.phase === 'erschrickt' || f.phase === 'eilt' || f.phase === 'läutet')),
-    frei: (o) => !s.wer.get(o)?.über && zuFuß(o) && !gebunden(w, o) && (s.wer.get(o)?.phase ?? 'heim') === 'heim',
-    ruft(o, tor) {
-      const f = s.wer.get(o) ?? beginnt(w, o, 'kommt');
-      wechselt(w, f, tor ? 'kommt' : 'kolonne');
-      f.trupp = null;
-      f.tor = tor;
-      o.hold = '';
-      if (tor) o.visible = false;
-    },
-    entlässt: (o) => { const f = s.wer.get(o); if (f) f.geschafft++, heim(w, o, f, 0); },
-  });
-  if (alle(w) !== null && !s.groß.läuft() && ![...brände(w)].some(([i, l]) => l.stufe === 3 || wartet(l) || (l.seit < 0 && !hölzer()[i]!.mütze))) alleVorbei(w);
   if (s.bälle.length) s.bälle = s.bälle.filter((b) => w.time < b.um || (trifft(w, b.ziel, 'leute', 0.34), false));
-  if (s.packt.length) s.packt = s.packt.filter((m) => m.bild(w, null));
+  if (s.packt.length) s.packt = s.packt.filter((m) => m.art !== 'löscher' && m.bild(w, null));
   abgestellt(w);
   amPlatz(w);
-  for (const q of s.trupps) { const c = s.wer.get(q.chef); if (!c || c.phase === 'heim' || s.groß.läuft()) löstAuf(w, q); }
+  s.ketten.schritt(w);
+  for (const q of s.trupps) { const c = s.wer.get(q.chef); if (!c || c.phase === 'heim') löstAuf(w, q); }
+  const feuer: number[] = [], vergeben = new Set(ziele(w, null));
+  let bald = false, müde = -1;
+  for (const [i, l] of brände(w)) {
+    if (l.stufe === 3) feuer.push(i);
+    else if (l.seit < 0 && !hölzer()[i]!.mütze) bald = true;
+    if (müde < 0 && wartet(l) && l.schnee > BLEIBT && !vergeben.has(i)) müde = i;
+  }
+  if (müde >= 0) s.ketten.schickt(w, müde);
+  if (!feuer.length && !bald) {
+    if (s.brennt && s.geläutet) w.emit('holz-geschafft', s.zuletzt);
+    s.brennt = s.geläutet = false;
+    if (alle(w) !== null && !dabei(w)) alleVorbei(w);
+    return;
+  }
+  if (!s.brennt) s.brennt = true, s.ketten.weckt();
+  s.zuletzt = feuer[0] ?? s.zuletzt;
+  holtTrupp(w, feuer, vergeben);
+}
+/** Brennt mehr, als die Trupps schaffen, kommt noch einer: auf die Seite vom Gleis, auf der es am nötigsten ist, aus dem Wald oder durch ein Tor. */
+function holtTrupp(w: World, feuer: readonly number[], vergeben: ReadonlySet<number>): void {
+  const s = stand(w), chefs = [...s.wer].filter(([, f]) => f.chef && f.phase !== 'heim'), l = hölzer();
+  if (!chefs.length || w.time < s.ruf || chefs.length >= Math.ceil(feuer.length / FEUER) || plätze(w) < (nachts(w) ? 2 : TRUPP)) return;
+  s.ruf = w.time + NACHSCHUB;
+  const nötig = (nord: boolean): number => feuer.filter((i) => holzNord(i) === nord).length / (chefs.filter(([o]) => imNorden(o.x, o.z) === nord).length + 0.5), nord = nötig(true) > nötig(false);
+  const ziel = feuer.find((i) => !vergeben.has(i) && holzNord(i) === nord);
+  if (ziel === undefined) return;
+  const h = l[ziel]!, eigenes = EIGENES(), kann = (o: Person): boolean => o.name !== NAME && !eigenes.includes(o.name) && o.kind !== 'kind' && !o.pet && zuFuß(o) && zuHaben(w, o), weit = (o: Person): number => Math.hypot(o.x - h.x, o.z - h.z);
+  const nah = w.people.list.filter((o) => imWald(o) && imNorden(o.x, o.z) === nord && o.circle.region === 'streichholzwald' && kann(o)).sort((a, b) => weit(a) - weit(b))[0], e = nah ?? vonFern(w, kann)[0];
+  if (!e) return;
+  const f = s.wer.get(e) ?? beginnt(w, e, 'schnuppert');
+  wechselt(w, f, nah ? 'schnuppert' : 'kommt');
+  f.chef = true;
+  f.über = null;
+  e.hold = '';
+  if (!nah) (f.tor = tor(h, chefs.length)), (e.visible = false);
 }
 
-/** So lange läutet er. Dann hört es jeder, und er wird draußen gebraucht. */
-const LÄUTET = 14;
-/** Alle machen bei der großen Runde mit. Löschke läutet erst, die anderen kommen durch die Tore. */
-function gemeinsam(w: World, e: Person, f: Einsatz, dt: number): boolean {
-  const t = w.time - f.seit, { groß } = stand(w);
-  switch (f.phase) {
-    case 'erschrickt':
-      e.pose = 'schreck';
-      e.mood = 'staunt';
-      e.note = 'erschrickt. So viele auf einmal!';
-      if (t > 1.3) wechselt(w, f, 'eilt', [...wegZu(e.x, e.z, GLOCKE.via![0]!, 1.2), ...GLOCKE.via!, GLOCKE.at]);
-      return true;
-    case 'eilt':
-      e.note = 'rennt zur Feuerglocke';
-      if (!laufen(e, f, dt, eilt(f))) return true;
-      wechselt(w, f, 'läutet');
-      Object.assign(glocke(w), { von: w.time, bis: Infinity });
-      return true;
-    case 'läutet':
-      hin(e, ...GLOCKE.face as [number, number]);
-      e.pose = 'arbeit';
-      e.note = 'läutet. Diesmal ist es keine Übung!';
-      if (t < LÄUTET) return true;
-      glocke(w).bis = w.time;
-      wechselt(w, f, 'kolonne');
-      groß.führt(w, e);
-      return true;
-    case 'kommt':
-      // Eben war er noch daheim, jetzt kommt er durchs Tor.
-      if (!e.visible && t > 0.6) [e.x, e.z] = f.tor!, Object.assign(e, { visible: true, inside: false, alpha: 0, fade: 2, speed: 0 }), wechselt(w, f, f.trupp ? 'hilft' : 'kolonne');
-      return true;
-    default:
-      return groß.tut(w, e, dt) || heim(w, e, f, dt);
+/** Die müden Funken, die gerade allein schlafen gehen, und wie viele schon in ihren Laternen liegen */
+export const funkenzug = (w: World): Lichterketten => stand(w).ketten;
+/** Alle Streichhölzer waren an, keines brennt mehr, und die Ersten jubeln. */
+export const geschafft = (w: World): boolean => alle(w) !== null && !stand(w).brennt && [...stand(w).wer.values()].some((f) => f.phase === 'jubelt');
+
+export type Tat = 'läutet' | 'rennt' | 'löscht' | 'mittel' | 'panne' | 'rückschlag' | 'holt' | 'mützt' | 'jubelt' | 'bringt' | 'baut';
+/** Was einer der Beteiligten gerade tut, für die Kamera. Eine je Person. */
+export type Szene = {
+  readonly wer: Person; readonly tat: Tat; /** Womit: ein Mittel, sonst null */ readonly mittel: Löschmittel['art'] | null;
+  /** Wer sonst dazugehört und im Bild sein soll */ readonly mit: readonly Person[]; /** Das Holz, um das es geht, sonst -1 */ readonly holz: number;
+  /** 0 ruhig … 1 das muss man sehen */ readonly spannend: number; /** Seit wann, Weltzeit */ readonly seit: number;
+};
+const TATEN: Partial<Record<Phase, readonly [Tat, number]>> = { erschrickt: ['rennt', 0.7], eilt: ['rennt', 0.6], läutet: ['läutet', 0.8], eimer: ['rennt', 0.4], läuft: ['rennt', 0.4], wacht: ['löscht', 0.2], zielt: ['löscht', 0.5], wirft: ['löscht', 0.6], ärgert: ['rückschlag', 0.8], funke: ['holt', 0.6], holt: ['holt', 0.6], mütze: ['mützt', 0.5], schild: ['mützt', 0.3], jubelt: ['jubelt', 0.7] };
+/** Alle, die gerade löschen oder neue Hölzer aufstellen, ob eines brannte oder alle */
+export function szenen(w: World): Szene[] {
+  const { wer } = stand(w), aus: Szene[] = [];
+  for (const [e, f] of wer) {
+    const q = f.trupp, c = q ? wer.get(q.chef) : f;
+    if (!c || !e.visible || f.phase === 'heim' || f.phase === 'geht') continue;
+    const m = q?.mittel, l = c.ziel >= 0 ? lage(w, c.ziel) : null, amWerk = !!m && l?.stufe === 3 && (f.phase === 'mittel' || (f.phase === 'hilft' && c.phase === 'mittel'));
+    const [tat, spannend] = l?.stufe === 3 && l.lodert < 1.5 ? ['rückschlag', 0.95] as const : amWerk ? (m.panne() ? ['panne', 1] as const : ['mittel', 0.85] as const) : f.phase === 'hilft' && l?.stufe === 3 ? ['rennt', 0.5] as const : TATEN[f.phase === 'hilft' ? c.phase : f.phase] ?? ['rennt', 0.3] as const;
+    const seit = tat === 'rückschlag' && l && l.lodert < 1.5 ? w.time - l.lodert : (f.phase === 'hilft' ? c : f).seit;
+    aus.push({ wer: e, tat, mittel: m && (amWerk || f.phase === 'hilft') ? m.art : null, mit: q ? [q.chef, ...q.leute].filter((o) => o !== e && o.visible && Math.hypot(o.x - e.x, o.z - e.z) < 9) : [], holz: c.ziel, spannend, seit });
   }
-}
-/** Die müden Funken, die gerade schlafen gehen, und wie viele schon in ihren Laternen liegen */
-export const funkenzug = (w: World): Lichterketten => stand(w).groß.ketten;
-/** Was beim großen Brand gerade zu sehen ist: Löschke am Seil, wer wo löscht, und das letzte Holz. null: Es brennt nicht viel. */
-export function großerBrand(w: World): { readonly läutet: boolean; readonly szenen: readonly Szene[]; readonly letztes: { readonly holz: number; readonly jubelt: boolean } | null } | null {
-  const { groß, wer } = stand(w);
-  if (!groß.läuft()) return null;
-  const chef = [...wer].find(([e]) => e.name === NAME);
-  return { läutet: chef?.[1].phase === 'läutet', szenen: groß.szenen(), letztes: groß.letztes() };
+  return [...aus, ...bauszenen(w)];
 }
 
 /** Aus dem Bett geholt: Er löscht im Nachthemd. */
@@ -460,8 +535,13 @@ export function gähntMüde(w: World, e: object): number {
   return c ? lage(w, c.ziel).aus - (chef ? 1.1 : 2) : Infinity;
 }
 
-export const zuFuß = (e: Person): boolean => e.kind !== 'fuchs' && !e.scene && !e.follow && !e.mate && !e.lift && !e.aloft && !e.aboard && !e.within && !e.day?.call?.bleibt?.()
+/** Er ist zu Fuß und hat gerade nichts vor, das man nicht unterbrechen kann. Ohne eigenen Ablauf, wie die Paketboten, führt ihn schon jemand anderes. */
+export const zuFuß = (e: Person): boolean => e.kind !== 'fuchs' && !!e.script && !e.scene && !e.follow && !e.mate && !e.lift && !e.aloft && !e.aboard && !e.within && !e.day?.call?.bleibt?.()
   && (e.inside ? !!e.home : e.visible && (e.pose === 'geh' || e.pose === 'steh' || e.pose === 'schau' || e.pose === 'arbeit' || e.pose === 'plauder' || e.pose === 'wink'));
+/** Wo er die Laterne hält */
+const laterne = (e: Person): Spot => ({ x: e.x + Math.sin(e.goal) * 0.24 - Math.cos(e.goal) * 0.17, y: floorAt(e.x, e.z) + 0.55, z: e.z + Math.cos(e.goal) * 0.24 + Math.sin(e.goal) * 0.17 });
+const hand = (e: Person): Spot => ({ x: e.x, y: floorAt(e.x, e.z) + 1, z: e.z });
+const hin = (e: Person, x: number, z: number): void => void (e.goal = Math.atan2(x - e.x, z - e.z));
 const imWald = (e: Person): boolean => zelle(e.x, e.z) >= 0;
 
 /** true: Der eigene Ablauf von `e` ruht in diesem Schritt. */
@@ -474,30 +554,32 @@ export function löschtMit(w: World, e: Person, dt: number): boolean {
     if (f.phase === 'läutet') glocke(w).bis = w.time;
     e.rush = false;
     if (!e.visible && !e.inside && !f.vorher.inside) e.visible = f.vorher.visible;
-    s.groß.verlässt(w, e);
     s.wer.delete(e);
     f = undefined;
   }
   // Nach einer guten Viertelminute kennt er den ganzen Wald, eilt es, in wenigen Sekunden.
-  if (chef) siehtSichUm(f || s.groß.läuft() ? 150 : 60);
-  if (chef && s.groß.brennt() && !(f && GROSS.includes(f.phase)) && (f || (zuFuß(e) && imWald(e)))) {
-    // Läutet er gerade ohnehin, lässt er erst das Seil los.
-    glocke(w).bis = Math.min(glocke(w).bis, w.time);
-    f ??= beginnt(w, e, 'erschrickt');
-    f.trupp = null;
-    wechselt(w, f, 'erschrickt');
-    e.hold = '';
+  if (chef) siehtSichUm(f ? 150 : 60);
+  // Eben war er noch daheim, jetzt kommt er durchs Tor.
+  if (f?.phase === 'kommt') {
+    if (!e.visible && w.time - f.seit > 0.6) [e.x, e.z] = f.tor!, Object.assign(e, { visible: true, inside: false, alpha: 0, fade: 2, speed: 0 }), wechselt(w, f, f.chef ? 'schnuppert' : 'hilft');
+    return true;
   }
-  if (f && (GROSS.includes(f.phase) || f.phase === 'kommt')) return gemeinsam(w, e, f, dt);
-  if (!chef) return f ? hilft(w, e, f, dt) : false;
+  if (!chef) return f ? (f.chef ? einzeln : hilft)(w, e, f, dt) : false;
   if (!f) {
-    if (s.groß.läuft()) return false;
     const brennt = nächstes(w, e) >= 0;
     if (!brennt && (e.inside || raucht(w) < 0)) return false;
     if (!zuFuß(e) || !imWald(e) || glocke(w).bis === Infinity) return false;
     f = beginnt(w, e, 'schnuppert');
+    f.chef = true;
+  }
+  // Womit er gerade löscht, das macht er erst fertig.
+  if (!s.geläutet && f.phase !== 'heim' && f.phase !== 'mittel' && [...brände(w)].filter(([, l]) => l.stufe === 3).length > VIELE) {
+    s.geläutet = true;
+    f.trupp && löstAuf(w, f.trupp);
+    // Läutet er gerade ohnehin, lässt er erst das Seil los.
+    glocke(w).bis = Math.min(glocke(w).bis, w.time);
+    wechselt(w, f, 'erschrickt');
+    e.hold = '';
   }
   return einzeln(w, e, f, dt);
 }
-/** Mittendrin in der großen Runde */
-const GROSS: readonly Phase[] = ['erschrickt', 'eilt', 'läutet', 'kolonne'];

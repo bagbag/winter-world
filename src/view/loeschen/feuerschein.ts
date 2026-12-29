@@ -130,7 +130,7 @@ export class Feuerschein {
       let glut = 0, licht = 0, rauch = 0, sum = 0, x = 0, y = 0, z = 0, xx = 0;
       for (const i of g.hölzer) {
         const l = lagen.get(i), soll = l?.stufe === 3 && !l.unterwegs ? Math.min(l.kraft, 1.3) * smooth(0, 0.6, l.seit) : 0;
-        const nach = l?.platz === 'holz' ? smooth(0.2, 2, l.aus) * (1 - smooth(...NACHRAUCH, l.aus)) : 0, h = damp(hell[i]!, soll, soll > hell[i]! ? 5 : 3.2, dt);
+        const nach = l?.platz === 'holz' ? smooth(0.2, 2, l.aus) * (1 - smooth(...NACHRAUCH, l.aus)) : 0, h = damp(hell[i]!, soll, soll > hell[i]! ? 5 : 7, dt);
         hell[i] = h < 0.002 ? 0 : h;
         if (!hell[i] && !nach) continue;
         if (l) {

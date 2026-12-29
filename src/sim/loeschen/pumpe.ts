@@ -293,6 +293,7 @@ export function pumpe(): Pumpe {
         case 'plumpst': e.note = 'ist ganz aus der Puste'; if (t < 0.2) e.mood = 'staunt';
       }
     },
+    panne: () => akt === 'klemmt' || akt === 'huch' || akt === 'fontäne' || akt === 'plumpst',
     tipp(w, at) {
       const nah = auf && Math.min(Math.hypot(at.x - auf.mitte[0], at.z - auf.mitte[1]) - 0.6, Math.hypot(at.x - auf.chef[0], at.z - auf.chef[1])) < 1.8;
       if (!nah) return null;

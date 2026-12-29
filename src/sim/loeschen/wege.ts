@@ -5,9 +5,10 @@ import { LATERNEN, TAFELN } from '../../regions/streichholzwald/land/lage.ts';
 import { kleines } from '../../regions/streichholzwald/plan.ts';
 import { floorAt, houses, inRect } from '../../world/layout.ts';
 import { ring } from '../../world/table/network.ts';
-import { landWald } from '../../world/wald.ts';
+import { hölzer, landWald } from '../../world/wald.ts';
 import { built } from '../meet.ts';
 import type { Person } from '../people.ts';
+import type { World } from '../world.ts';
 
 /** Wie Löschende quer durch den Streichholzwald rennen, um Stämme, Häuser und Gleise herum. */
 export const ZELLE = 1.25, X0 = -382, Z0 = -78, SPALTEN = Math.ceil(266 / ZELLE), REIHEN = Math.ceil(156 / ZELLE);
@@ -150,3 +151,31 @@ export const laufen = (e: Person, f: Lauf, dt: number, tempo: number): boolean =
 const LAUF = 6.2, RENNT = 12;
 /** Je weiter es ist, desto schneller rennt er: Niemand soll lange auf ihn warten. */
 export const eilt = (f: Lauf): number => Math.min(RENNT, Math.max(LAUF, ((f.pts.length - f.i) * ZELLE) / 5));
+
+/** Wo die Straßen in den Wald kommen. Das Gleis teilt ihn: Zwei führen in den Norden, eines in den Süden. */
+const TORE = { nord: [[-117.6, -5], [-187.9, -76]], süd: [[-234.9, 76]] } as const satisfies Record<string, readonly XZ[]>;
+/** Liegt das innerhalb der Gleisrunde? */
+const imRing = (x: number, z: number): boolean => {
+  const { xs, zs, n } = ring;
+  let drin = false;
+  for (let i = 0, k = n - 1; i < n; k = i++) if (zs[i]! > z !== zs[k]! > z && x < ((xs[k]! - xs[i]!) * (z - zs[i]!)) / (zs[k]! - zs[i]!) + xs[i]!) drin = !drin;
+  return drin;
+};
+const INNEN = imRing(...TORE.nord[1]);
+/** Nördlich vom Gleis? Hinüber kommt im Wald niemand. */
+export const imNorden = (x: number, z: number): boolean => imRing(x, z) === INNEN;
+const nördlich = new Map<number, boolean>();
+/** Dasselbe für ein Holz. Hölzer wandern nicht, einmal nachsehen reicht. */
+export const holzNord = (i: number): boolean => { let n = nördlich.get(i); if (n === undefined) { const h = hölzer()[i]!; nördlich.set(i, (n = imNorden(h.x, h.z))); } return n; };
+/** Wer aus den Orten ringsum kommen kann, die Nächsten zuerst. Von überall nur ein paar, und niemand, den man gerade ansieht. */
+export const vonFern = (w: World, frei: (e: Person) => boolean): Person[] => {
+  const [gx, gz] = TORE.nord[0];
+  return w.people.list.filter((e) => e.kind !== 'kind' && !e.pet && zelle(e.x, e.z) < 0 && e.id % 3 && (e.inside || Math.hypot(e.x - w.viewer.x, e.z - w.viewer.z) > 60) && frei(e)).sort((a, b) => Math.hypot(a.x - gx, a.z - gz) - Math.hypot(b.x - gx, b.z - gz));
+};
+/** Platz Nummer `n` nebeneinander in einem Tor */
+const imTor = ([x, z]: XZ, nord: boolean, n: number): XZ => [x + (nord ? 0 : n * 1.1), z + (nord ? n * 1.1 : 0)];
+/** Durch welches Tor man zu diesem Holz kommt, als Nummer `n` */
+export const tor = ({ x, z }: { readonly x: number; readonly z: number }, n: number): XZ => {
+  const nord = imNorden(x, z), weit = (t: XZ): number => Math.hypot(t[0] - x, t[1] - z);
+  return imTor([...(nord ? TORE.nord : TORE.süd)].sort((a, b) => weit(a) - weit(b))[0]!, nord, (n % 3) - 1);
+};

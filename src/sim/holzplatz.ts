@@ -107,13 +107,13 @@ export function* halte(i: number, spur: readonly XZ[], ringe: readonly number[])
     yield { l, s: [...spur, ...l], n };
   }
 }
-/** Bester Halt für dieses Holz, wenn man auf `spur` kommt */
-export function platzFür(i: number, spur: readonly XZ[]): Platz {
+/** Bester Halt für dieses Holz, wenn man auf `spur` kommt. `auch`: Was er davon vom selben Halt aus erreicht, spart eine Fahrt. */
+export function platzFür(i: number, spur: readonly XZ[], auch: readonly number[] = []): Platz {
   const h = hölzer()[i]!, loch: XZ = [h.x, h.z];
   let best: Platz | null = null, wert = -Infinity;
   for (const { l, s, n } of halte(i, spur, [6.2, 4.6, 9])) {
     // Erst rings ums Holz. Findet sich dort nichts, auch etwas weiter weg.
-    if (n >= 40 && best && best.liegt >= 0 && best.arm >= 0) break;
+    if (n >= (auch.length ? 60 : 40) && best && best.liegt >= 0 && best.arm >= 0) break;
     const [sx, sz] = hinten(s, LEINE), ry0 = richtung(s, LEINE);
     for (let q = -3; q <= 3; q++) {
       const ry = ry0 + q * 0.15, vx = Math.sin(ry), vz = Math.cos(ry), g = (GRIFF - MITTE) * h.hoch, an: XZ = [sx - vx * g, sz - vz * g], weg = Math.hypot(an[0] - h.x, an[1] - h.z);
@@ -125,12 +125,14 @@ export function platzFür(i: number, spur: readonly XZ[]): Platz {
         - Math.max(0, 1.2 - zurStrecke(h.x, h.z, [sx - vz * ALTE + vx * 2.6, sz + vx * ALTE + vz * 2.6], [sx - vz * ALTE - vx * 2.6, sz + vx * ALTE - vz * 2.6])) * 6
         // Zwischen Loch und neuem Holz muss noch jemand sägen können.
         - Math.max(0, 1.8 - zurStrecke(h.x, h.z, [sx + vz * NEU + vx * 3.3 * h.hoch, sz - vx * NEU + vz * 3.3 * h.hoch], [sx + vz * NEU - vx * 4.8 * h.hoch, sz - vx * NEU - vz * 4.8 * h.hoch])) * 5;
-      if (e1 + 2 < wert) continue;
+      if (e1 + 2 + 2.5 * auch.length < wert) continue;
       for (const kran of [KRAN, KRAN - 0.8, KRAN + 0.9, KRAN + 1.8]) {
         const k = hinten(s, kran), d = Math.max(Math.hypot(an[0] - k[0], an[1] - k[1]), Math.hypot(h.x - k[0], h.z - k[1]));
         const mitten: XZ = [(an[0] + h.x) / 2, (an[1] + h.z) / 2], arm = Math.min(Math.min(luft(k, an, i), luft(k, loch, i), luft(k, mitten, i)) - 0.12, luft(loch, [h.x + vx * 1.8, h.z + vz * 1.8], i) - 0.3);
         const glieder = braucht(h.hoch, oben, d, [sx + vx * (MITTE - FALSCH) * h.hoch, sz + vz * (MITTE - FALSCH) * h.hoch], k, loch), v = e1 + Math.min(arm, 0.25) * 8 + Math.min(arm, 0) * 45 - (d < 2 ? 3 : 0);
-        if (v > wert) (wert = v), (best = { pts: l, ry, kran, an, k, oben, liegt, arm, glieder });
+        if (v + 2.5 * auch.length <= wert) continue;
+        const p: Platz = { pts: l, ry, kran, an, k, oben, liegt, arm, glieder }, u = v + 2.5 * (liegt > 0 && arm > 0 ? auch.filter((j) => vonHier(p, s, j)).length : 0);
+        if (u > wert) (wert = u), (best = p);
       }
     }
   }
@@ -138,4 +140,19 @@ export function platzFür(i: number, spur: readonly XZ[]): Platz {
   // Gar kein Platz zum Vorbeifahren: Er hält davor, und alles kommt von oben.
   const [sx, sz] = hinten(spur, LEINE), ry = richtung(spur, LEINE), g = (GRIFF - MITTE) * h.hoch, k = hinten(spur, KRAN);
   return { pts: [], ry, kran: KRAN, an: [sx - Math.sin(ry) * g, sz - Math.cos(ry) * g], k, oben: true, liegt: -1, arm: -1, glieder: braucht(h.hoch, true, Math.max(Math.hypot(k[0] - h.x, k[1] - h.z), KRAN - LEINE), [sx + Math.sin(ry) * (MITTE - FALSCH) * h.hoch, sz + Math.cos(ry) * (MITTE - FALSCH) * h.hoch], k, loch) };
+}
+/** So weit reicht der Kran vom selben Halt aus. */
+const REICHT = 11;
+/** Kommt er vom selben Halt auch an dieses Holz heran? Dann derselbe Platz mit neuem Ziel, sonst null. */
+export function vonHier(p: Platz, spur: readonly XZ[], i: number): Platz | null {
+  const h = hölzer()[i]!, loch: XZ = [h.x, h.z], { k, ry } = p, weit = Math.hypot(h.x - k[0], h.z - k[1]);
+  if (weit > REICHT || weit < 2) return null;
+  const [sx, sz] = hinten(spur, LEINE), vx = Math.sin(ry), vz = Math.cos(ry), g = (GRIFF - MITTE) * h.hoch, an: XZ = [sx - vx * g, sz - vz * g];
+  // Neben der Ladung muss noch jemand stehen können, links neben den neuen und rechts neben den alten.
+  const neben = (q: number): number => zurStrecke(h.x, h.z, [sx - vz * q + vx * 3.3 * h.hoch, sz + vx * q + vz * 3.3 * h.hoch], [sx - vz * q - vx * 4.8 * h.hoch, sz + vx * q - vz * 4.8 * h.hoch]);
+  if (neben(-NEU) < 1.6 || neben(ALTE) < 1.2) return null;
+  const oben = luft(an, loch, i) - 0.45 * h.s < 0.05, bis = (q: XZ, f: number): XZ => [lerp(k[0], q[0], f), lerp(k[1], q[1], f)];
+  // Hebt er es über die Köpfe, ist auch der Ausleger nach der Hälfte darüber.
+  const arm = Math.min(luft(k, bis(an, oben ? 0.5 : 1), i), luft(k, bis(loch, oben ? 0.5 : 1), i)) - 0.12;
+  return arm < 0 ? null : { ...p, an, oben, arm, glieder: braucht(h.hoch, oben, Math.max(weit, Math.hypot(an[0] - k[0], an[1] - k[1])), [sx + vx * (MITTE - FALSCH) * h.hoch, sz + vz * (MITTE - FALSCH) * h.hoch], k, loch) };
 }

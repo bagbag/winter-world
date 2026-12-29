@@ -56,7 +56,7 @@ export default {
   'zählt unterwegs die Mützen': 'is counting the hats on the way',
   'geht zurück. Falscher Alarm': 'is heading back. False alarm',
   'hält die Luft an. Der große Kerzenlöscher!': 'is holding their breath. The giant candle snuffer!',
-  'schaut hinauf. Die da oben will nicht ins Bett': 'is looking up. That one does not want to go to bed',
+  'schaut hinauf. Der große Kerzenlöscher!': 'is looking up. The giant candle snuffer!',
   'gähnt. Wer zündelt denn um diese Zeit?': 'is yawning. Who plays with fire at this hour?',
   'rennt los. Endlich ein Feuer!': 'is off and running. A fire at last!',
   'schnuppert. Riecht es hier nach Rauch?': 'is sniffing. Is that smoke?',
@@ -170,8 +170,6 @@ export default {
   'erschrickt. So viele auf einmal!': 'gets a fright. So many at once!',
   'rennt zur Feuerglocke': 'is running to the fire bell',
   'läutet. Diesmal ist es keine Übung!': 'is ringing the bell. This time it’s not a drill!',
-  'hilft löschen': 'is helping to put them out',
-  'schaut sich um. Wo brennt es noch?': 'is looking around. Any more fires?',
   'macht der Katze Platz': 'is making room for the cat',
   'erzählt es gleich allen': 'is about to tell everyone',
 } satisfies Texte;

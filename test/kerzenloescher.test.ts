@@ -2,65 +2,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NAME } from '../src/regions/streichholzwald/feuerwache/life.ts';
-import { DAHEIM, SITZT, fahrt, löscherSeit, sein } from '../src/sim/loeschen/kerzenloescher.ts';
-import { einsatz, funkenzug, gähntMüde, geweckt, großerBrand, leise } from '../src/sim/loeschke.ts';
-import { alle, brände, lage, zündeAlle } from '../src/sim/streichholz.ts';
-import { hölzer } from '../src/world/wald.ts';
+import { DAHEIM, HEBT, SITZT, fahrt, löscherSeit, sein } from '../src/sim/loeschen/kerzenloescher.ts';
+import { einsatz, gähntMüde, geweckt, leise } from '../src/sim/loeschke.ts';
+import { lage } from '../src/sim/streichholz.ts';
 import { spiel, zünde } from './streichholz-welt.ts';
 
-test('Die letzte Flamme gehört dem Kerzenlöscher, auch wenn man sie dauernd antippt', () => {
-  const s = spiel(17), { w, run } = s, i = sein();
-  zündeAlle(w), run(16);
-  assert.equal(lage(w, i).stufe, 3);
-  let n = 0, aus = -1, los = 0, prustet = 0, jubel = false;
-  run(420, () => {
-    if (n++ % 20 === 0 && aus < 0) s.tipp(i);
-    if (lage(w, i).prustet < 0.1) prustet++;
-    const q = lage(w, i), t = löscherSeit(w);
-    if (t > 0 && t < 0.1) {
-      los++;
-      assert.ok([...brände(w)].every(([k, l]) => k === i || l.stufe !== 3), 'es ist wirklich die letzte');
-      assert.equal(funkenzug(w).unterwegs(), 0);
-      const da = [...einsatz(w).keys()].filter((e) => Math.hypot(e.x - hölzer()[i]!.x, e.z - hölzer()[i]!.z) < 6);
-      assert.ok(da.length > 8 && da.every((e) => da.every((q) => q === e || Math.hypot(e.x - q.x, e.z - q.z) > 0.5)), 'keiner steht im anderen');
-    }
-    if (aus < 0 && n > 20 && q.stufe !== 3) aus = t;
-    if (jubel ||= !!großerBrand(w)?.letztes?.jubelt) assert.ok(!q.funke);
-    return alle(w) === null && !einsatz(w).size;
-  });
-  assert.equal(los, 1);
-  assert.ok(prustet > 50, 'jeder Schneeball kommt zurück');
-  assert.ok(aus >= SITZT && aus < SITZT + 0.2, `ging bei ${aus} aus`);
-  assert.ok(jubel && lage(w, i).rest === 1 && lage(w, i).mütze !== null);
-  run(DAHEIM);
-  assert.equal(löscherSeit(w), Infinity);
+test('An dem Holz neben der Wache hilft der Kerzenlöscher vom Turm, auch wenn nur dieses brennt', () => {
+  for (const stunde of [3, 17]) {
+    const s = spiel(stunde), { w, run } = s, i = sein();
+    zünde(s, i);
+    let aus = -1, los = 0, funke = Infinity;
+    run(200, () => {
+      const q = lage(w, i), t = löscherSeit(w);
+      if (t > 0 && t < 0.068) los++;
+      if (aus < 0 && q.stufe !== 3) aus = t;
+      if (q.schnee >= 0 && q.schnee < Infinity) funke = Math.min(funke, t);
+      return !einsatz(w).size && q.mütze !== null;
+    });
+    assert.equal(los, 1);
+    assert.ok(aus >= SITZT && aus < SITZT + 0.2, `ging bei ${aus} aus`);
+    assert.ok(funke > HEBT && funke < Infinity, 'heraus hüpft er erst, wenn der Deckel fort ist');
+    assert.ok(lage(w, i).mütze !== null);
+    run(DAHEIM);
+    assert.equal(löscherSeit(w), Infinity);
+  }
 });
 
-test('Ist sein Holz schon ein Stummel, endet es wie sonst auch', () => {
-  const s = spiel(17), { w, run } = s, i = sein();
-  // Ohne Löschke löscht niemand, und es brennt ganz herunter.
-  const { visible } = s.l;
-  zünde(s, i), run(200, () => { s.l.visible = false; return lage(w, i).stufe === 0 && lage(w, i).rest < 0.2; });
-  s.l.visible = visible;
-  assert.ok(lage(w, i).rest < 0.2);
-  zündeAlle(w), run(20);
-  let jubel = false;
-  run(420, () => { jubel ||= !!großerBrand(w)?.letztes?.jubelt; assert.equal(löscherSeit(w), Infinity); return alle(w) === null && !einsatz(w).size; });
-  assert.ok(jubel);
-});
-
-test('Zündet jemand eines an, während er unterwegs ist, fährt er trotzdem heim, und am Ende ist alles aus', () => {
-  const s = spiel(17), { w, run } = s;
-  zündeAlle(w), run(400, () => löscherSeit(w) > 1 && löscherSeit(w) < Infinity);
-  const neu = s.nah.find((i) => i !== sein() && lage(w, i).rest === 1 && (lage(w, i).mütze ?? 0) > 5)!;
-  // Mütze herunter, dann anzünden
-  for (let n = 0; n < 5; n++) s.tipp(neu), run(0.3);
-  assert.equal(lage(w, neu).stufe, 3);
-  run(DAHEIM);
-  assert.equal(löscherSeit(w), Infinity);
-  run(420, () => alle(w) === null && !einsatz(w).size);
-  assert.equal(alle(w), null);
-  assert.ok([...brände(w)].every(([, l]) => !l.stufe && !l.funke));
+test('Ist sein Holz schon angebrannt, reicht er nicht hin, und es geht wie an jedem anderen', () => {
+  const s = spiel(17), { w, run, l } = s, i = sein(), { visible } = l;
+  // Ohne Löschke löscht niemand, und es brennt an.
+  zünde(s, i), run(700, () => { l.visible = false; return lage(w, i).rest < 0.8; });
+  l.visible = visible;
+  run(200, () => { assert.equal(löscherSeit(w), Infinity); return lage(w, i).stufe === 0 && !einsatz(w).size; });
+  assert.ok(lage(w, i).stufe === 0 && !lage(w, i).funke);
 });
 
 test('Beginnt der Dienst mitten im Löschen, zieht sich niemand im Wald um', () => {

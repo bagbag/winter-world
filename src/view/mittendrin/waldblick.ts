@@ -2,9 +2,7 @@ import { smooth } from '../../core/math.ts';
 import { perWorld } from '../../core/per-world.ts';
 import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import { SPAN } from '../../regions/streichholzwald/land/lage.ts';
-import type { Szene } from '../../sim/loeschen/grossbrand.ts';
-import { löscherSeit, sein } from '../../sim/loeschen/kerzenloescher.ts';
-import { funkenzug, großerBrand } from '../../sim/loeschke.ts';
+import { szenen, type Szene } from '../../sim/loeschke.ts';
 import { WELLE, alle, lage, spitze } from '../../sim/streichholz.ts';
 import type { World } from '../../sim/world.ts';
 import { floorAt, houses, inRect } from '../../world/layout.ts';
@@ -57,7 +55,7 @@ function güte(v: View, punkte: readonly Punkt[], im: readonly Ding[], hoch: boo
   }
   return n;
 }
-/** So lange bleibt die Kamera bei einer Kolonne, und so lange auch dann, wenn die gerade weiterzieht; so lange schaut sie von oben, wenn sie nirgends gut sähe; schlechter darf die Sicht nicht sein. */
+/** So lange bleibt die Kamera bei einem Trupp, und so lange auch dann, wenn die gerade weiterzieht; so lange schaut sie von oben, wenn sie nirgends gut sähe; schlechter darf die Sicht nicht sein. */
 const EINSTELLUNG = 11, KURZ = 6.5, PAUSE = 6, REICHT = 2.3;
 /** Der freieste Blick auf diese Stelle, `null`: Von überall steht etwas im Weg. */
 function freierBlick(w: World, m: Punkt, punkte: readonly Punkt[], lieb: number, dist: number, hoch: boolean, reicht = REICHT, steil = false): { readonly v: View; readonly wert: number } | null {
@@ -69,66 +67,45 @@ function freierBlick(w: World, m: Punkt, punkte: readonly Punkt[], lieb: number,
   }
   return gut;
 }
-type Einstellung = { readonly chef: Szene['chef'] | null; readonly seit: number; readonly v: View | null; geprüft: number };
-const merkt = perWorld('waldblick', (): { szene: Einstellung | null; schluss: { holz: number; v: View } | null; zug: number } => ({ szene: null, schluss: null, zug: -Infinity }));
+type Einstellung = { readonly wer: Szene['wer'] | null; readonly seit: number; readonly v: View | null; geprüft: number };
+const merkt = perWorld('waldblick', (): { szene: Einstellung | null } => ({ szene: null }));
 /** Bis hier hinauf reicht eine Flamme über der Mitte ihres Kopfs. */
 const FLAMME = 2.6;
 const gesicht = (e: { readonly x: number; readonly z: number }): Punkt => ({ x: e.x, y: floorAt(e.x, e.z) + 0.7, z: e.z });
-/** Worauf es ankommt: das Holz, die Spitze der Flamme, und der Chef mit seinem Nachbarn von Kopf bis Fuß */
-function wichtig(w: World, { chef, neben, holz }: Szene): Punkt[] {
+/** Worauf es ankommt: das Holz, die Spitze der Flamme, und wer dort arbeitet, der Erste von Kopf bis Fuß */
+function wichtig(w: World, { wer, mit, holz }: Szene): Punkt[] {
   const k = spitze(w, holz);
-  return [gesicht(chef), k, { ...k, y: k.y + FLAMME * hölzer()[holz]!.s }, { ...gesicht(chef), y: floorAt(chef.x, chef.z) + 0.1 }, ...(neben ? [gesicht(neben)] : [])];
+  return [gesicht(wer), k, { ...k, y: k.y + FLAMME * hölzer()[holz]!.s }, { ...gesicht(wer), y: floorAt(wer.x, wer.z) + 0.1 }, ...mit.slice(0, 1).map(gesicht)];
 }
 function blickAuf(w: World, q: Szene, dist: number, hoch: boolean, steil: boolean): ReturnType<typeof freierBlick> {
   const punkte = wichtig(w, q), f = punkte[0]!, k = punkte[1]!, oben = punkte[2]!.y;
   return freierBlick(w, { x: (f.x + k.x) / 2, y: f.y * 0.6 + oben * 0.4, z: (f.z + k.z) / 2 }, punkte, 0.3, dist, hoch, REICHT, steil);
 }
-/** Mitten unter ihnen: bei einer Kolonne, die man gut sieht, am liebsten mit Schlauch, und jedes Mal bei einer anderen. Steht überall etwas davor, bleibt sie oben. */
-function beiIhnen(w: World, szenen: readonly Szene[], dist: number, hoch: boolean): View | null {
+/** Mitten unter ihnen, dort, wo gerade am meisten los ist, und jedes Mal bei jemand anderem. Steht überall etwas davor, bleibt sie oben. */
+function beiIhnen(w: World, da: readonly Szene[], dist: number, hoch: boolean): View | null {
   const m = merkt(w), alt = m.szene;
   if (alt && w.time - alt.seit < (alt.v ? EINSTELLUNG : PAUSE)) {
     if (!alt.v) return null;
-    const da = szenen.find((q) => q.chef === alt.chef);
+    const q = da.find((o) => o.wer === alt.wer);
     // Zieht der Trupp weiter oder steht jetzt etwas davor, sucht sie sich den nächsten.
     if (w.time - alt.seit < KURZ || w.time - alt.geprüft < 1.5) return alt.v;
     alt.geprüft = w.time;
-    if (da && güte(alt.v, wichtig(w, da), dinge(w, alt.v.x, alt.v.z, 45), hoch) < 3.5) return alt.v;
+    if (q && güte(alt.v, wichtig(w, q), dinge(w, alt.v.x, alt.v.z, 45), hoch) < 3.5) return alt.v;
   }
-  let neu: Einstellung = { chef: null, seit: w.time, v: null, geprüft: w.time }, wert = Infinity;
+  let neu: Einstellung = { wer: null, seit: w.time, v: null, geprüft: w.time }, wert = Infinity;
   // Ist nah heran nirgends Platz, schaut sie von schräg oben zwischen die Stämme.
-  for (const steil of [false, true]) if (!neu.v) for (const q of [...szenen].sort((a, b) => Number(b.spritzt) - Number(a.spritzt) || Number(b.löscht) - Number(a.löscht)).slice(0, 5)) {
-    if (q.chef === alt?.chef && szenen.length > 1) continue;
-    // Wer noch viel vor sich hat, bleibt auch noch eine Weile hier.
-    const g = q.rest > 1 || !q.löscht ? blickAuf(w, q, steil ? dist * 1.6 : dist, hoch, steil) : null, gut = g ? g.wert - (q.spritzt ? 1 : 0) - Math.min(q.rest, 6) * 0.25 : Infinity;
-    if (g && gut < wert) (wert = gut), (neu = { chef: q.chef, seit: w.time, v: g.v, geprüft: w.time });
+  for (const steil of [false, true]) if (!neu.v) for (const q of da.filter((o) => da.length < 2 || o.wer !== alt?.wer).slice(0, 5)) {
+    const g = blickAuf(w, q, steil ? dist * 1.6 : dist, hoch, steil), gut = g ? g.wert - q.spannend : Infinity;
+    if (g && gut < wert) (wert = gut), (neu = { wer: q.wer, seit: w.time, v: g.v, geprüft: w.time });
   }
   return (m.szene = neu).v;
 }
-/** So lange nach dem Losfahren geht der Blick wieder nah heran, zum müden Funken. */
-const NAH_AB = 7.4;
-/** Von der Wache aus zieht der Blick mit der Welle auf, schaut Löschke beim Läuten zu, geht dann mal zu denen, die löschen, mal hoch über alles, sieht den Lichterketten nach bis zu ihren Haken, und bleibt zuletzt bei dem einen Holz, um das sich alle versammeln. */
+/** Von der Wache aus zieht der Blick mit der Welle auf, schaut beim Läuten zu und geht dann mal zu denen, die löschen, mal hoch über alles. */
 export function überWald(w: World, hoch: boolean): View {
-  const t = Math.max(0, alle(w) ?? 0), b = großerBrand(w), [x, y, z] = WACHE, weit = hoch ? 1.35 : 1;
-  const m = merkt(w), auf = smooth(1, 11, t), oben = { x: x + 26 * auf, y: 5, z: z + 6 * auf, yaw: 0.25, pitch: 0.2 + 0.16 * auf, dist: (44 + 96 * auf) * weit };
-  if (b?.letztes) {
-    const { holz } = b.letztes, h = hölzer()[holz]!, k = spitze(w, holz), ob = k.y + 1.6 * h.s, vorn = [-0.7, 0, 0.7].map((a) => gesicht({ x: h.x + Math.sin(0.6 + a) * 3.8, z: h.z + Math.cos(0.6 + a) * 3.8 }));
-    // Der Kerzenlöscher kommt vom Turm: Man sieht beide, bis er sich wieder gehoben hat. Dann geht es von derselben Seite nah heran.
-    if (lage(w, holz).stufe === 3 || löscherSeit(w) < NAH_AB) return { x: x + 8.6, y: y + (hoch ? 7 : 10), z: z - 1, yaw: 0.35, pitch: 0.1, dist: hoch ? 60 : 41 };
-    if (holz === sein() && alle(w) !== null) return { x: h.x + 0.6, y: h.y + 6, z: h.z + 1, yaw: 0.45, pitch: 0.12, dist: 24 };
-    if (m.schluss?.holz !== holz) m.schluss = { holz, v: freierBlick(w, { x: h.x + 0.8, y: (h.y + ob) / 2, z: h.z + 1.2 }, [...vorn, { ...k, y: ob }], 0.6, 23 * weit, hoch, Infinity)!.v };
-    return m.schluss.v;
-  }
-  m.schluss = null;
-  // Die Lichter ziehen los: erst alle von oben, dann an der Wache, wo sie zu Bett gehen, dann noch einmal von oben.
-  if (b && funkenzug(w).unterwegs()) {
-    if (m.zug < 0) m.zug = w.time;
-    const seit = w.time - m.zug;
-    return seit > 20 && seit < 38 ? { x: x + 5, y: y + 2.6, z: z + 4, yaw: 0.12, pitch: 0.17, dist: 21 * weit } : oben;
-  }
-  m.zug = -Infinity;
-  if (b?.läutet && t > WELLE) return { x: x + 4.5, y: y + 2.6, z, yaw: -0.1, pitch: 0.12, dist: 15 };
-  // Erst einmal alles von oben, dann ein paar bei denen, die löschen, und wieder hinauf. Beim Mützenverteilen sieht man von oben mehr.
-  const da = b?.szenen.some((q) => q.löscht) && t > WELLE + 15 && (t - WELLE - 15) % (2 * EINSTELLUNG + 9) < 2 * EINSTELLUNG ? beiIhnen(w, b.szenen, 21 * weit, hoch) : null;
-  if (da) return da;
-  return oben;
+  const t = Math.max(0, alle(w) ?? 0), l = szenen(w), [x, y, z] = WACHE, weit = hoch ? 1.35 : 1, auf = smooth(1, 11, t);
+  if (t > WELLE && l.some((q) => q.tat === 'läutet')) return { x: x + 4.5, y: y + 2.6, z, yaw: -0.1, pitch: 0.12, dist: 15 };
+  // Je Holz einer, das Spannendste zuerst. Wer noch unterwegs ist, wird nicht verfolgt.
+  const da = l.filter((q, n) => q.holz >= 0 && q.tat !== 'rennt' && q.tat !== 'baut' && q.tat !== 'bringt' && l.findIndex((o) => o.holz === q.holz) === n).sort((p, q) => q.spannend - p.spannend);
+  const nah = t > WELLE + 15 && da.length && (t - WELLE - 15) % (2 * EINSTELLUNG + 9) < 2 * EINSTELLUNG ? beiIhnen(w, da, 21 * weit, hoch) : null;
+  return nah ?? { x: x + 26 * auf, y: 5, z: z + 6 * auf, yaw: 0.25, pitch: 0.2 + 0.16 * auf, dist: (44 + 96 * auf) * weit };
 }

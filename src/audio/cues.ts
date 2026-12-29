@@ -2,7 +2,6 @@ import { MARKET, houses, stalls, trafos } from '../world/layout.ts';
 import { KOPF, hölzer } from '../world/wald.ts';
 import { LATERNEN } from '../sim/loeschen/lichterketten.ts';
 import { leise } from '../sim/loeschke.ts';
-import { alle } from '../sim/streichholz.ts';
 import { persona, type Mood } from './dsp.ts';
 import { vorführung } from './feuerwerk.ts';
 import type { SoundSource } from './kinds.ts';
@@ -40,13 +39,13 @@ const zuletzt = new WeakMap<Scape, number>();
 const gedämpft = (s: Scape, hits: Parameters<typeof strike>[4]): Parameters<typeof strike>[4] => { const k = leise(s.w); return k === 1 ? hits : hits.map(([name, delay, gain, rate]) => [name, delay, gain * k, rate] as const); };
 /** Wer beim Löschen zuschaut, ist nachts auch leiser. */
 const raunt = (s: Scape, mood: Mood, max: number, spread: number): void => murmur(s, mood, max, spread, leise(s.w));
-/** Schlag am Kopf eines Streichholzes. `voll`: Das darf man auch nachts laut hören. */
-const amHolz = (s: Scape, i: number, near: number, reach: number, hits: Parameters<typeof strike>[4], voll = false): void => {
+/** Schlag am Kopf eines Streichholzes. */
+const amHolz = (s: Scape, i: number, near: number, reach: number, hits: Parameters<typeof strike>[4]): void => {
   const h = hölzer()[i], e = s.ear;
   // Brennen viele, klingt nur, was nah ist, und nie zwei im selben Augenblick.
   if (!h || Math.hypot(h.x - e.x, h.y - e.y, h.z - e.z) > reach || s.now - (zuletzt.get(s) ?? -9) < 0.09) return;
   zuletzt.set(s, s.now);
-  strike(s, [h.x, h.y + KOPF * h.hoch, h.z], near, reach, voll ? hits : gedämpft(s, hits));
+  strike(s, [h.x, h.y + KOPF * h.hoch, h.z], near, reach, gedämpft(s, hits));
 };
 
 /** Töne der Sternbilder ab dem fertigen Bild (+0,5 s), in der Reihenfolge von `FIGUREN`. Zeiten wie in view/sternbild */
@@ -170,11 +169,9 @@ export const CUES: Record<string, Cue> = {
   // Sie wird klein: ein kurzes Pffft.
   'holz-klein': (s, i) => amHolz(s, i, 12, 70, [['zisch', 0, 0.2, 1.15]]),
   'holz-lodert': (s, i) => amHolz(s, i, 14, 90, [['zisch', 0, 0.22, 0.5], ['papier', 0.02, 0.3, 0.6]]),
-  // Der Schneeball prallt ab, und sie prustet ihn zurück: Pffft!
-  'holz-prustet': (s, i) => amHolz(s, i, 14, 90, [['schneeball', 0, 0.3, 1.2], ['zisch', 0.3, 0.3, 0.75], ['zisch', 0.55, 0.22, 1.1], ['schelle', 0.8, 0.14, 1.7]]),
-  // Auch mitten in der Nacht darf der Schluss laut sein. Die Schere rasselt auf, er saust hinab und sitzt, es ist ganz still, er hebt sich mit einem Plopp und rastet auf dem Turm wieder ein.
-  'löscher-los': (s, i) => amHolz(s, i, 24, 130, [['gong', 0.3, 0.3, 0.8], ['gong', 0.9, 0.24, 0.8], ...Array.from({ length: 9 }, (_, n) => ['becher', 1.9 + n * 0.24, 0.12, 1 + n * 0.06] as const), ['knarren', 1.7, 0.16, 1.4], ['zisch', 5.3, 0.16, 0.45]], true),
-  'löscher-sitzt': (s, i) => amHolz(s, i, 24, 130, [['gong', 0, 0.34, 0.55], ['wumms', 0, 0.4, 1], ['becher', 0.02, 0.2, 0.5], ['wumms', 2.6, 0.2, 2], ['knarren', 2.9, 0.12, 1.5], ...Array.from({ length: 9 }, (_, n) => ['becher', 3.6 + n * 0.28, 0.08, 1.5 - n * 0.06] as const), ['gong', 7, 0.12, 0.7]], true),
+  // Die Schere rasselt auf, er saust hinab und sitzt, es ist ganz still, er hebt sich mit einem Plopp und rastet auf dem Turm wieder ein.
+  'löscher-los': (s, i) => amHolz(s, i, 24, 130, [['gong', 0.3, 0.3, 0.8], ['gong', 0.9, 0.24, 0.8], ...Array.from({ length: 9 }, (_, n) => ['becher', 1.9 + n * 0.24, 0.12, 1 + n * 0.06] as const), ['knarren', 1.7, 0.16, 1.4], ['zisch', 5.3, 0.16, 0.45]]),
+  'löscher-sitzt': (s, i) => amHolz(s, i, 24, 130, [['gong', 0, 0.34, 0.55], ['wumms', 0, 0.4, 1], ['becher', 0.02, 0.2, 0.5], ['wumms', 2.6, 0.2, 2], ['knarren', 2.9, 0.12, 1.5], ...Array.from({ length: 9 }, (_, n) => ['becher', 3.6 + n * 0.28, 0.08, 1.5 - n * 0.06] as const), ['gong', 7, 0.12, 0.7]]),
   'holz-verpufft': (s, i) => amHolz(s, i, 10, 60, [['zisch', 0, 0.12, 1.5]]),
   'holz-hüpft': (s, i) => amHolz(s, i, 10, 60, [['schelle', 0.95, 0.12, 1.9]]),
   'schlauch-marsch': (s, i) => amHolz(s, i, 10, 60, [['zisch', 0, 0.12, 0.45]]),
@@ -223,9 +220,9 @@ export const CUES: Record<string, Cue> = {
   'tee-leer': (s, i) => amHolz(s, i, 10, 60, [['becher', 0.1, 0.18, 2.4], ['becher', 0.3, 0.14, 2.8]]),
   'tee-ploppt': (s, i) => amHolz(s, i, 12, 70, [['wumms', 0, 0.24, 3], ['becher', 0.4, 0.2, 2.6]]),
   // Alle Flammen schlafen: Es klingelt fröhlich.
-  'holz-geschafft': (s, i) => amHolz(s, i, 20, 120, [['schelle', 0.1, 0.3, 1], ['schelle', 0.3, 0.3, 1.25], ['schelle', 0.5, 0.34, 1.5], ['schelle', 0.85, 0.3, 2]], alle(s.w) !== null),
-  // Eine Kette ist im Bett: Jede Laterne hat ihren eigenen Ton.
-  'funke-schläft': (s, i) => { const q = LATERNEN[i]!; strike(s, [q.x, q.y, q.z], 25, 140, gedämpft(s, [['klangstab', 0, 0.26, [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 0.75][i]!]])); },
+  'holz-geschafft': (s, i) => amHolz(s, i, 20, 120, [['schelle', 0.1, 0.3, 1], ['schelle', 0.3, 0.3, 1.25], ['schelle', 0.5, 0.34, 1.5], ['schelle', 0.85, 0.3, 2]]),
+  // Einer ist im Bett: Jede Laterne hat ihren eigenen Ton.
+  'funke-schläft': (s, i) => { const q = LATERNEN[i]!; strike(s, [q.x, q.y, q.z], 25, 140, gedämpft(s, [['klangstab', 0, 0.16, [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 0.75][i]!]])); },
   'holz-mütze': (s, i) => amHolz(s, i, 12, 60, [['schelle', 0.75, 0.2, 1.4]]),
 };
 

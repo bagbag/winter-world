@@ -15,22 +15,20 @@ export type Flamme = {
   /** Augen offen 0…1,4, Mund breit und hoch, geschlossene Augen als Bogen, Lächeln als Bogen, Zunge heraus. 0…1 blendet das Gesicht ein. */
   augeL: number; augeR: number; mundX: number; mundY: number; zu: number; lächelt: number; zunge: number; gesicht: number;
 };
-/** Der Faden, an dem ein Funke noch kurz am Kopf hängt */
-export type Faden = { von: THREE.Vector3; nach: THREE.Vector3; dicke: number };
 
 const HAUPT = /* glsl */ `
   uniform float uRuhig; varying vec2 vP; varying vec4 vGr; varying vec3 vB; varying vec4 vG1, vG2; varying vec3 vW;
   float bewegt(){ return uTime*mix(1.0, 0.35, uRuhig); }`;
 const VERTEX = /* glsl */ `${COACH_GLSL}
-  attribute vec4 aOrt, aGr, aG1, aG2; attribute vec3 aBieg, aHoch;
+  attribute vec4 aOrt, aGr, aG1, aG2; attribute vec3 aBieg;
   uniform float uTime; ${HAUPT}
   void main(){
-    float kr = aGr.x, faden = step(1.5, aGr.w), H = (0.80 + 1.70*kr)*aGr.y;
+    float kr = aGr.x, H = (0.80 + 1.70*kr)*aGr.y;
     vec3 zu = normalize(cameraPosition - aOrt.xyz), oben = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     // Von oben gesehen richtet sie sich etwas zum Bild auf, sonst sähe man nur einen Punkt.
-    vec3 up = faden > 0.5 ? normalize(aHoch) : normalize(vec3(0.0, 1.0, 0.0) + oben*0.55), seit = normalize(cross(up, zu));
-    vec2 q = position.xy; float weit = faden > 0.5 ? 0.3 : 1.0 + 0.95*kr + length(aBieg.xy)*0.85;
-    vP = faden > 0.5 ? vec2(q.x*weit, q.y*kr) : vec2(q.x*weit, mix(-1.35, H + 0.8, q.y));
+    vec3 up = normalize(vec3(0.0, 1.0, 0.0) + oben*0.55), seit = normalize(cross(up, zu));
+    vec2 q = position.xy; float weit = 1.0 + 0.95*kr + length(aBieg.xy)*0.85;
+    vP = vec2(q.x*weit, mix(-1.35, H + 0.8, q.y));
     vGr = aGr; vG1 = aG1; vG2 = aG2;
     vB = vec3(dot(vec3(aBieg.x, 0.0, aBieg.y), seit), aBieg.z, H);
     vec3 p = aOrt.xyz + (seit*vP.x + up*vP.y)*aOrt.w; vW = p;
@@ -43,12 +41,7 @@ const FRAGMENT = /* glsl */ `${GLSL_COMMON} ${HAUPT}
   float bogen(vec2 p, float r, float w){ float a = abs(length(p) - r); return max(a - w, p.y - 0.02); }
   float oval(vec2 p, vec2 r){ return (length(p/r) - 1.0)*min(r.x, r.y); }
   void main(){
-    float kr = vGr.x, t = bewegt(), e = vGr.z, H = vB.z, los = min(vGr.w, 1.0);
-    if (vGr.w > 1.5) {
-      // Der Faden: dünn, am hellsten in der Mitte, reißt in der Mitte zuerst.
-      float u = vP.y/kr, w = vGr.y*(0.35 + abs(u - 0.5)*1.5)*(1.0 + 0.3*sin(u*14.0 - t*20.0)), a = 1.0 - smoothstep(w*0.3, w, abs(vP.x + 0.05*sin(u*9.0 + t*14.0)));
-      gl_FragColor = vec4(vec3(2.6, 1.15, 0.25)*a, a*0.7); return;
-    }
+    float kr = vGr.x, t = bewegt(), e = vGr.z, H = vB.z, los = vGr.w;
     // Gebogen wird von der Wurzel an, als Bogen: Der Fuß bleibt am Kopf, und nichts wird schief.
     float krumm = clamp(vB.x/H*1.7, -1.75, 1.75)/H; vec2 m = vP;
     if (abs(krumm) > 0.02 && vP.y > 0.0) { float r = 1.0/krumm, q = r - vP.x; m = vec2(r - sign(r)*length(vec2(q, vP.y)), atan(vP.y*sign(r), q*sign(r))*r); }
@@ -131,7 +124,7 @@ const FRAGMENT = /* glsl */ `${GLSL_COMMON} ${HAUPT}
 export class Flammen {
   readonly mesh: THREE.Mesh;
   private readonly g = new THREE.InstancedBufferGeometry();
-  private readonly a: Record<'aOrt' | 'aGr' | 'aG1' | 'aG2' | 'aBieg' | 'aHoch', THREE.InstancedBufferAttribute>;
+  private readonly a: Record<'aOrt' | 'aGr' | 'aG1' | 'aG2' | 'aBieg', THREE.InstancedBufferAttribute>;
   private readonly ruhig = { value: 0 };
   private n = 0;
 
@@ -141,7 +134,7 @@ export class Flammen {
     this.raum = raum;
     this.g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)).setIndex([0, 1, 2, 0, 2, 3]);
     const neu = (n: number): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(raum * n), n).setUsage(THREE.DynamicDrawUsage);
-    this.a = { aOrt: neu(4), aGr: neu(4), aG1: neu(4), aG2: neu(4), aBieg: neu(3), aHoch: neu(3) };
+    this.a = { aOrt: neu(4), aGr: neu(4), aG1: neu(4), aG2: neu(4), aBieg: neu(3) };
     for (const [k, v] of Object.entries(this.a)) this.g.setAttribute(k, v);
     this.g.instanceCount = 0;
     this.mesh = new THREE.Mesh(this.g, new THREE.ShaderMaterial({
@@ -154,25 +147,16 @@ export class Flammen {
     this.mesh.renderOrder = 4.1;
   }
   /** Zeichnet genau diese, die fernste zuerst. */
-  zeige(l: Flamme[], fäden: readonly Faden[], auge: THREE.Vector3, ruhig: boolean): void {
+  zeige(l: Flamme[], auge: THREE.Vector3, ruhig: boolean): void {
     const weit = (f: Flamme): number => (f.x - auge.x) ** 2 + (f.y - auge.y) ** 2 + (f.z - auge.z) ** 2, { a } = this;
     this.ruhig.value = ruhig ? 1 : 0;
     this.n = 0;
-    for (const { von, nach, dicke } of fäden) {
-      if (this.n >= this.raum) break;
-      const i = this.n++;
-      a.aOrt.setXYZW(i, von.x, von.y, von.z, 1);
-      a.aGr.setXYZW(i, von.distanceTo(nach), dicke, 0, 2);
-      a.aBieg.setXYZ(i, 0, 0, 0);
-      a.aHoch.setXYZ(i, nach.x - von.x, nach.y - von.y, nach.z - von.z);
-    }
     for (const f of l.sort((p, q) => weit(q) - weit(p))) {
       if (this.n >= this.raum) break;
       const i = this.n++;
       a.aOrt.setXYZW(i, f.x, f.y, f.z, f.s);
       a.aGr.setXYZW(i, f.kraft, f.streck, f.eigen, f.los);
       a.aBieg.setXYZ(i, f.bx, f.bz, f.delle);
-      a.aHoch.setXYZ(i, 0, 1, 0);
       a.aG1.setXYZW(i, f.augeL, f.augeR, f.mundX, f.mundY);
       a.aG2.setXYZW(i, f.zu, f.lächelt, f.zunge, f.gesicht);
     }
