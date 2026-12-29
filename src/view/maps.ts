@@ -376,12 +376,7 @@ export class GroundMaps implements Lights {
   /** Lampen in beide Lichtkarten malen */
   shine(gl: THREE.WebGLRenderer, night: number, power: readonly number[], moving: readonly Lamp[]): void {
     const most = this.lamps.length + moving.length;
-    if (this.lampAt.count < most) {
-      this.lampAt = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
-      this.lampCol = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
-      this.lampGeo.setAttribute('aAt', this.lampAt);
-      this.lampGeo.setAttribute('aCol', this.lampCol);
-    }
+    if (this.lampAt.count < most) [this.lampAt, this.lampCol] = room(this.lampGeo, most, ['aAt', 3], ['aCol', 3]);
     const at = this.lampAt.array as Float32Array, col = this.lampCol.array as Float32Array;
     let n = 0;
     for (const list of [this.lamps, moving])
@@ -411,10 +406,7 @@ export class GroundMaps implements Lights {
   private burn(gl: THREE.WebGLRenderer, fires: readonly Lamp[], night: number): void {
     U.uBrennt.value = fires.length ? 1 : 0;
     if (!fires.length) return;
-    if (this.fireAt.count < fires.length) {
-      this.fireGeo.setAttribute('aAt', (this.fireAt = new THREE.InstancedBufferAttribute(new Float32Array(fires.length * 4), 4)));
-      this.fireGeo.setAttribute('aK', (this.fireK = new THREE.InstancedBufferAttribute(new Float32Array(fires.length), 1)));
-    }
+    if (this.fireAt.count < fires.length) [this.fireAt, this.fireK] = room(this.fireGeo, fires.length, ['aAt', 4], ['aK', 1]);
     fires.forEach((l, i) => {
       this.fireAt.setXYZW(i, l.x, l.z, l.r, l.hoch!);
       this.fireK.setX(i, l.power * (l.on ? l.on() : night));
@@ -463,6 +455,16 @@ function quad(): THREE.InstancedBufferGeometry {
   g.setAttribute('position', p.getAttribute('position'));
   g.setIndex(p.index);
   return g;
+}
+/** Platz für mindestens so viele Instanzen, auf Vorrat. Ohne `dispose` malt three.js nie mehr, als beim ersten Bild hineinpassten. */
+function room(g: THREE.InstancedBufferGeometry, n: number, a: readonly [string, number], b: readonly [string, number]): [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute] {
+  g.dispose();
+  const neu = ([name, size]: readonly [string, number]): THREE.InstancedBufferAttribute => {
+    const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 2 * size), size);
+    g.setAttribute(name, at);
+    return at;
+  };
+  return [neu(a), neu(b)];
 }
 function sheet(g: THREE.BufferGeometry, m: THREE.Material): THREE.Mesh {
   const s = new THREE.Mesh(g, m);
