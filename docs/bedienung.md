@@ -144,7 +144,7 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 | Stark | Zug aufhalten | Signal bleibt kurz auf Halt, Herr Eilig schafft es vielleicht |
 | Stark | Straßenlaterne | geht aus, bald kommt jemand mit der Stange |
 | Stark | Wunschbriefkasten | eine Botin trägt den Gruß zum Bahnhof |
-| Kür | Karussell, Angelschnur, Keks am Tischrand | schneller, ein Stiefel, ein Meteorit |
+| Kür | Karussell, Angelschnur, Keks am Tischrand | die Pferde büxen aus, ein Stiefel, ein Meteorit |
 
 **Was davon läuft:**
 
@@ -169,6 +169,8 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Güterschuppen:** Ein Paket mit Beinen lugt hinter dem Tor hervor, beim zweiten Mal rennt es hin und her, beim dritten Mal die ganze Familie.
 - **Spulenhaus:** Es dreht ganze Runden zusätzlich, danach steht die Tür wieder richtig. Beim dritten Mal fliegt die Unterhose von der Leine und kommt zurück.
 - **Wetterhäuschen** am Wetteramt: Dame und Herr tauschen, beim zweiten Mal blättern die Karten mit, beim dritten Mal stecken beide fest. Danach zeigt es wieder das wirkliche Wetter.
+- **Karussell** auf dem Weihnachtsmarkt: Es dreht zwei Runden zusätzlich, bunte Lämpchen laufen um den Rand. Steigt gerade jemand auf oder ab, bleibt die Scheibe stehen, und die Pferde bäumen sich auf. Beim zweiten Mal schauen alle Pferde den an, der tippt, beim dritten galoppieren sie ums Dach, und wer draufsitzt, reitet mit. Das geschieht nur im Bild: Die Fahrt und der Tag der Kinder laufen weiter wie ohne Tipp.
+- **Großer Baum:** Die Lichter gehen aus und laufen bunt hinauf, der Stern wacht auf und strahlt. Beim zweiten Mal tanzen die Farben im Kreis, beim dritten rutscht der Stern den Baum hinunter, sieht Sternchen und saust wieder hinauf. Bei ruhiger Bewegung wird es nie dunkel, und der Stern blendet um.
 - **Fernrohr** der Sternwarte: Es zwinkert zurück, und nachts fällt dabei eine Sternschnuppe. Beim dritten Mal dreht sich die Kuppel.
 - **Schild „Bitte zurückwinken!“** an der Sternwarte: Alle auf der Terrasse winken, der Schneemann mit dem Papprohr auch. Beim dritten Mal hüpfen sie.
 - **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Danach stellt sich der Schalter zurück.

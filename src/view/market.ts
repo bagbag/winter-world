@@ -4,8 +4,12 @@ import type { XZ } from '../core/path.ts';
 import { HORSES, horseAt } from '../sim/market.ts';
 import type { World } from '../sim/world.ts';
 import { MARKET, TREE, stalls } from '../world/layout.ts';
-import type { Puff } from '../regions/contract.ts';
+import type { Eye, Puff } from '../regions/contract.ts';
+import { Ritt } from '../regions/stadt/weihnachtsmarkt/ritt.ts';
+import { Tanne, type Birne } from '../regions/stadt/weihnachtsmarkt/tanne.ts';
 import { brush, starGeo } from './buildings.ts';
+import type { Person } from '../sim/people.ts';
+import { kranz, setzAb, trage } from './folk/folk.ts';
 import { Geo, type Opt } from './geo.ts';
 import { bogen } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
@@ -484,6 +488,10 @@ const horse = (c: number, saddle: number) => (g: Geo) => {
   g.beam([0, -0.08, -0.3], [0, -0.36, -0.44], 0.04, saddle);
   g.box(0.24, 0.05, 0.26, 0, -0.045, -0.02, saddle);
   g.torus(0.09, 0.014, 0, 0.2, 0.46, GOLD, { rx: 1.2 });
+  for (const s of [-1, 1]) {
+    g.ball(0.042, s * 0.06, 0.28, 0.455, 0xffffff, {}, 7);
+    g.ball(0.024, s * 0.076, 0.282, 0.482, 0x1c1720, {}, 6);
+  }
 };
 
 const PARTS: Record<string, (g: Geo) => void> = {
@@ -503,6 +511,9 @@ const PARTS: Record<string, (g: Geo) => void> = {
     g.cyl(0.02, 0.02, 0.08, 0, 0.15, 0.1, GOLD, {}, 6);
     for (const s of [-1, 1]) for (const z of [-0.09, 0.03, 0.12]) g.cyl(0.035, 0.035, 0.02, s * 0.07, 0.02, z, GOLD, { rz: Math.PI / 2 }, 8);
   },
+  // Lämpchen am Karussellrand, wenn sie laufen, und was hinter fliegenden Pferden glitzert
+  ...Object.fromEntries([0xff4a3c, 0xffc62e, 0x46d65a, 0x3f9cff, 0xff6ad0].map((c, i) => ['rand' + i, (g: Geo) => void g.ball(0.1, 0, 0, 0, c, { glow: -2.2 }, 7)])),
+  glitzer: (g) => void g.add(starGeo(), 0, 0, 0, 0.1, 0.1, 0.1, 0xffe39a, { glow: -2.4 }),
   wagen: (g) => {
     g.box(0.13, 0.1, 0.22, 0, 0.04, 0, 0x3f6fa8);
     g.box(0.1, 0.05, 0.18, 0, 0.13, 0, 0xe0b03c);
@@ -596,7 +607,11 @@ const PARTS: Record<string, (g: Geo) => void> = {
       });
     }
   }])),
-  ...Object.fromEntries([0xf0e9da, 0x8a5a3a, 0x4a5f78, 0xc9a06a, 0x3a3634, 0xd9b9a0].map((c, i) => ['pferd' + i, horse(c, [RED, 0x2f6b4a, GOLD, 0x35506b, RED, 0x7a3a6a][i]!)])),
+  // Über dem Dach reicht das Licht der Laternen nicht, dort oben schimmern sie ein wenig von selbst.
+  ...Object.fromEntries([0xf0e9da, 0x8a5a3a, 0x4a5f78, 0xc9a06a, 0x3a3634, 0xd9b9a0].flatMap((c, i) => ['pferd', 'flug'].map((n) => [n + i, (g: Geo) => {
+    if (n === 'flug') g.glow = -0.3;
+    horse(c, [RED, 0x2f6b4a, GOLD, 0x35506b, RED, 0x7a3a6a][i]!)(g);
+  }]))),
   ...Object.fromEntries(LOOK.flatMap((L, i) => (i === 3 ? [] : [[`tür${i}`, (g: Geo) => {
     // hängt hinten an der Ecke und reicht geschlossen nach vorn (+z)
     g.box(0.05, 1.6, 0.86, 0, 0.1, 0.43, L.trim, { snow: 0.1 });
@@ -617,9 +632,12 @@ export class MarketView {
   readonly group = new THREE.Group();
   readonly far = new THREE.Group();
   readonly near = new THREE.Group();
-  readonly star: THREE.Mesh;
+  private tanne: Tanne;
+  private ritt = new Ritt();
+  private geschüttelt = -1;
+  private reiten = new Set<Person>();
   private carousel = new THREE.Group();
-  private props = new Props(PARTS, 300);
+  private props = new Props(PARTS, 380);
   private place: THREE.Matrix4[];
   private sold: ((on: boolean) => void)[] = [];
   private lamps: Lamp[] = [];
@@ -670,7 +688,7 @@ export class MarketView {
       N.box(0.05, 0.5, 0.2, tx + Math.cos(a) * 2.12, 0.02, tz + Math.sin(a) * 2.12, k % 2 ? 0x8a5f3c : 0x7a5236, { ry: -a, snow: 0.6 });
     }
     B.cyl(0.32, 0.45, 2, tx, 0.4, tz, 0x5a3d28);
-    const LEVELS = 11;
+    const LEVELS = 11, birnen: Birne[] = [];
     for (let i = 0; i < LEVELS; i++) {
       const t = i / (LEVELS - 1), r = 3.05 * (1 - t * 0.86), y = 1.35 + t * 8.35;
       B.add(brush(26 - i, 0.17, i % 2 ? 0x1c4a2d : 0x245a37, 0.5), tx, y, tz, r, 1.75 - t * 0.5, r, 0xffffff, { ry: i * 0.6, snow: 0 });
@@ -679,7 +697,8 @@ export class MarketView {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * TAU + i * 0.7;
         const at = (q: number, rr: number, yy: number) => [tx + Math.cos(q) * r * rr, y + yy, tz + Math.sin(q) * r * rr] as const;
-        B.ball(0.075, ...at(a, 0.96, 0.02), k % 4 === 3 ? 0xff9a5a : 0xffd08a, { glow: 3.8, snow: 0 }, 6);
+        const [bx, by, bz] = at(a, 0.96, 0.02);
+        birnen.push({ x: bx, y: by, z: bz, warm: k % 4 === 3 ? 1 : 0 });
         const p = at(a + Math.PI / n, 0.93, -0.12);
         if (k % 3 === 2) N.add(starGeo(), p[0], p[1], p[2], 0.15, 0.15, 0.15, GOLD, { ry: Math.PI / 2 - a, snow: 0, glow: 0.35 });
         else N.ball(0.14, ...p, [0xc23a35, 0xd8a83c, 0xb5342f, 0x8fb0c8][(k + i) % 4]!, { snow: 0.15, glow: 0.12 }, 10);
@@ -702,11 +721,7 @@ export class MarketView {
         N.box(0.05, s * 0.82, s * 1.03, 0, 0, 0, CREAM, { snow: 0.2 });
       });
     }
-    const sg = new Geo();
-    sg.q = Q;
-    sg.add(starGeo(), 0, 0, 0, 0.78, 0.78, 0.78, 0xffd98a, { glow: 3.4, snow: 0 });
-    this.star = sg.mesh(matStatic, false);
-    this.star.position.set(tx, 11.35, tz);
+    this.tanne = new Tanne(birnen, Q);
     light.add(tx, tz, 8.5, 0xffb870, Q, 0.55);
 
     /* --------------------------------------------------------- Lichterketten */
@@ -989,7 +1004,7 @@ export class MarketView {
       N.box(1.02, 0.24, 0.03, 0.7, y - 0.12, -2.645, 0x8a6a48, { ry, snow: 0.5 });
     }
 
-    this.far.add(B.mesh(matStatic), sheet.build(), this.star, this.carousel);
+    this.far.add(B.mesh(matStatic), sheet.build(), this.tanne.group, this.carousel);
     // Zu fein für die Schattenkarte; was Schatten braucht, steckt in der Grundform.
     this.near.add(graded(N, matStatic));
     this.group.add(this.far, this.near, this.props.mesh);
@@ -1000,11 +1015,16 @@ export class MarketView {
     this.r.makeRotationY(ry).scale(TMP.set(s, s, s)).setPosition(x, y, z);
     this.props.put(name, this.m.multiplyMatrices(this.place[i]!, this.r));
   }
+  /** `nick` hebt es vorn, in rad. */
+  private pferd(name: string, p: { readonly x: number; readonly y: number; readonly z: number; readonly heading: number; readonly nick: number; readonly s: number }): void {
+    this.r.makeRotationX(-p.nick);
+    this.props.put(name, this.m.makeRotationY(p.heading).multiply(this.r).scale(TMP.setScalar(p.s)).setPosition(p.x, p.y, p.z));
+  }
   private set(name: string, x: number, y: number, z: number, ry = 0, sx = 1, sy = sx): void {
     this.props.put(name, this.m.makeRotationY(ry).scale(TMP.set(sx, sy, sx)).setPosition(x, y, z));
   }
 
-  update(w: World, dt: number, puff: Puff): void {
+  update(w: World, dt: number, eye: Pick<Eye, 'x' | 'y' | 'z' | 'calm' | 'camera'>, puff: Puff): void {
     const M = w.market, P = this.props, t = w.time, night = U.uNight.value, power = w.power.level[Q]!, wind = w.weather.wind;
     P.begin();
     M.booths.forEach((b, i) => {
@@ -1040,11 +1060,7 @@ export class MarketView {
     });
 
     // Karussell
-    this.carousel.rotation.y = -M.carousel.ang;
-    for (let i = 0; i < HORSES; i++) {
-      const h = horseAt(i, M.carousel.ang);
-      this.set('pferd' + i, h.x, h.y, h.z, h.heading);
-    }
+    this.reitet(w, dt, eye, puff);
 
     // Pyramide: Kerzenwärme treibt sie an, also auch bei Stromausfall; nur der Sturm bläst sie aus
     const calm = 1 - smooth(0.55, 0.85, wind), y = MARKET.pyramid;
@@ -1097,7 +1113,7 @@ export class MarketView {
       P.put(flap ? (Math.sin(t * 38 + i) > 0 ? 'spatzauf' : 'spatzab') : 'spatz', this.m);
     }
     P.end();
-    this.star.rotation.y = t * 0.25;
+    this.tanne.update(w, dt, eye);
 
     // Dampf und Rauch
     this.steam += dt;
@@ -1116,6 +1132,35 @@ export class MarketView {
         const p = from(1, 0.8, 1.5, 0.6);
         puff(p.x, p.y, p.z, 0.13, 0.95, 1.7, 0.5, dx, 0.04);
       } else if (pick < 0.75) puff(T.x, 1.15, T.z, 0.15, 0.6, 2.4, 0.8, dx + 0.05, 0);
+    }
+  }
+  /** Karussell samt Kindern, siehe ritt.ts */
+  private reitet(w: World, dt: number, eye: Pick<Eye, 'x' | 'z' | 'calm'>, puff: Puff): void {
+    const c = w.market.carousel, { ritt } = this, { x: cx, z: cz } = MARKET.carousel;
+    ritt.folgt(w, dt, eye, eye.calm);
+    this.carousel.rotation.y = -(c.ang + ritt.dreht);
+    kranz.value.set(cx, 2.3, cz, w.power.level[Q]! > 0.4 ? ritt.lichter * (1 - w.daylight) * 0.55 : 0);
+    for (const p of this.reiten) setzAb(p);
+    this.reiten.clear();
+    ritt.pferde.forEach((p, i) => {
+      this.pferd((p.y > 2 ? 'flug' : 'pferd') + i, p);
+      const kind = c.seats[i];
+      // Wer schon sitzt, bleibt auf seinem Pferd, wohin es auch läuft.
+      if (ritt.regt && kind && c.mounted.has(kind)) this.reiten.add(kind), trage(kind, { x: p.x, y: kind.y + p.y - horseAt(i, c.ang).y, z: p.z, heading: p.heading, nick: p.nick, alpha: kind.alpha * p.s, gruss: 1 });
+      if (eye.calm || ritt.fort[i]! < 0.5 || ritt.unterwegs(w, i) < 0.6) return;
+      for (let k = 1; k <= 4; k++) {
+        const zurück = k * 0.42, dx = Math.sin(p.heading), dz = Math.cos(p.heading), innen = (zurück * zurück) / 6.7, r = Math.hypot(p.x - cx, p.z - cz) || 1;
+        this.set('glitzer', p.x - dx * zurück - ((p.x - cx) / r) * innen, p.y - 0.25 + 0.12 * Math.sin(w.time * 9 + k * 2 + i), p.z - dz * zurück - ((p.z - cz) / r) * innen, w.time * 3 + k, 1.3 - k * 0.25);
+      }
+    });
+    if (ritt.lichter > 0 && w.power.level[Q]! > 0.4) for (let k = 0; k < 14; k++) {
+      const a = ((k + 0.5) / 14) * TAU + c.ang + ritt.dreht, an = (((k - Math.floor(w.time * (eye.calm ? 1 : 6))) % 3) + 3) % 3 === 0;
+      this.set('rand' + (k % 5), cx + Math.cos(a) * 2.44, 2.3, cz + Math.sin(a) * 2.44, 0, (an ? 1.25 : 0.75) * ritt.lichter);
+    }
+    // Der Ruck schüttelt Schnee vom Dach.
+    if (ritt.seit < 0.3 && w.time - this.geschüttelt > 0.5) {
+      this.geschüttelt = w.time;
+      for (let k = 0; k < (eye.calm ? 5 : 14); k++) puff(cx + Math.cos(k * 0.45) * 2.45, 2.75, cz + Math.sin(k * 0.45) * 2.45, 0.2, 1.2, 1.1, -1.1, Math.cos(k * 0.45) * 0.5, Math.sin(k * 0.45) * 0.5, 0.5);
     }
   }
 }

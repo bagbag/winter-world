@@ -69,7 +69,7 @@ const knochen = (o: THREE.Object3D): boolean => o instanceof THREE.SkinnedMesh |
 export const zimmer = (): Teil[] => netze(new Room('hoch').group, 'zimmer', knochen);
 /** Ballon, Schlitten und was sonst fliegt, starten alle im Ursprung; vom Ballonkorb ist nur die Außen- oder die Innenansicht da. */
 export const himmel = (): Teil[] => {
-  const sky = new Sky([]), [ballon] = sky.group.children.filter((o) => o.children.length === 4), [, außen, gäste, innen] = ballon!.children;
+  const sky = new Sky([]), [ballon] = sky.group.children.filter((o) => o.children.length > 3), [außen, gäste, innen] = ballon!.children.slice(-3);
   außen!.visible = gäste!.visible = innen!.visible = false;
   return reihe([...sky.group.children].map((o, i) => [`himmel ${i}`, (at: THREE.Matrix4) => {
     o.removeFromParent();

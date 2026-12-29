@@ -81,7 +81,7 @@ test('Was näher zu sehen ist als das Gelände, bekommt den Ball dort ab', () =>
   const flug = w.people.fliegt.bind(w.people);
   let ziel: { x: number; y: number; z: number } | null = null;
   w.people.fliegt = (von, nach, t, wen) => { ziel = nach; flug(von, nach, t, wen); };
-  const { answers } = tipp(422, 140);
+  const { answers } = tipp(300, 140); // links vom Karussell, das selbst antwortet
   assert.ok(answers[0]?.answer.ok && ziel);
   const e = rig.cam.matrixWorld.elements, o = rig.cam.position, { x, y, z } = ziel as { x: number; y: number; z: number };
   assert.ok(Math.abs((o.x - x) * e[8]! + (o.y - y) * e[9]! + (o.z - z) * e[10]! - 19) < 0.01);

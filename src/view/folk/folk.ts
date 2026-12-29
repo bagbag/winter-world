@@ -24,10 +24,24 @@ export type Figure = { x: number; y: number; z: number; heading: number; phase: 
  */
 export type Folk = Omit<Figure, 'pose' | 'hold'> & {
   pose: Act | (string & {}); hold: string; name?: string; kind?: string; pet?: Person['pet'];
-  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; hüpft?: boolean; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
+  outfit?: Outfit; mood?: Mood; senkel?: Person['senkel']; licht?: boolean; /** Eine Laterne neben ihm, die sein Gesicht erhellt: ihr Ort, und wie hell sie ist; sonst nur nachts */ schein?: readonly [x: number, y: number, z: number, hell?: number] | null; hutab?: boolean; /** Winkt noch so lange nebenbei, in Sekunden */ gruss?: number; hüpft?: boolean; /** Kippt um die Füße nach hinten, in rad: Ein steigendes Pferd hebt ihn vorn an, bei π steht er kopf. */ nick?: number; /** Rennt, wenn er geht */ rush?: boolean; /** Folgt an der Leine hinterher */ tow?: 'schlitten' | 'handwagen'; /** Wird geschoben */ push?: 'kinderwagen' | 'handwagen';
   /** Wohin der Kopf schaut, statt der Haltung zu folgen: Drehung gegen den Körper und Nicken in rad. Beim Trinken gilt der Becher. */ gaze?: { readonly turn: number; readonly nod: number };
 };
 const wach = (): number => 0;
+/** Wo und wie das Bild jemanden zeigt, solange ihn etwas trägt, das es nur im Bild gibt: ein Karussellpferd auf Abwegen. */
+export type Getragen = Pick<Folk, 'x' | 'y' | 'z' | 'heading' | 'alpha' | 'gruss' | 'nick'>;
+/**
+ * Die Simulation weiß davon nichts. Wer jemanden trägt, trägt ihn mit jedem Bild neu ein, sonst steht er nach wenigen Bildern wieder da, wo er hingehört:
+ * So bleibt niemand hängen, wenn das Tragende verschwindet oder nicht mehr gezeichnet wird.
+ */
+const getragen = new WeakMap<Folk, { readonly wie: Getragen; übrig: number }>();
+/** Bilder, die ein Eintrag gilt. Ein fernes Areal rechnet nur jedes vierte. */
+const HÄLT = 6;
+export const trage = (f: Folk, wie: Getragen): void => void getragen.set(f, { wie, übrig: HÄLT });
+export const setzAb = (f: Folk): void => void getragen.delete(f);
+/** Ein Kranz bunter Lämpchen, der Gesichter darüber von unten wärmt: Mitte und Stärke 0…1. Sein Halbmesser steht im Bild fest. */
+export const kranz = { value: new THREE.Vector4() };
+const KRANZ_R = 2.44;
 export type Eye = { readonly camera: THREE.PerspectiveCamera; /** Bildhöhe in Punkten */ readonly height: number };
 export type FolkOptions = { poses?: Readonly<Record<string, CustomPose>>; items?: Readonly<Record<string, (g: Geo) => void>>; /** Plätze für nahe und mittlere Fassungen */ near?: number; mid?: number };
 
@@ -69,9 +83,12 @@ function skinned<T extends THREE.Material>(m: T, bones: Bones, hand?: { value: T
     if (!hand) return;
     // Die Lichtkarte leuchtet den Boden aus. Ein Gesicht über einer Laterne braucht den Schein von unten vorn.
     s.uniforms.uHand = hand;
-    s.fragmentShader = `uniform vec4 uHand;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    s.uniforms.uKranz = kranz;
+    s.fragmentShader = `uniform vec4 uHand, uKranz;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if (uHand.w > 0.0) { vec3 to = uHand.xyz - vWp; float d = length(to);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,0.72,0.42) * uHand.w * 0.85 * (0.3 + 0.7*max(dot(wn, to/max(d,0.001)),0.0)) * smoothstep(1.5, 0.15, d); }`);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,0.72,0.42) * uHand.w * 0.85 * (0.3 + 0.7*max(dot(wn, to/max(d,0.001)),0.0)) * smoothstep(1.5, 0.15, d); }
+      if (uKranz.w > 0.0) { vec2 raus = vWp.xz - uKranz.xz; vec3 to = uKranz.xyz + vec3(raus.x, 0.0, raus.y) * (${KRANZ_R} / max(length(raus), 0.001)) - vWp; float d = length(to);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,0.74,0.46) * uKranz.w * (0.45 + 0.55*max(dot(wn, to/max(d,0.001)),0.0)) * smoothstep(3.6, 0.6, d); }`);
   };
   m.customProgramCacheKey = () => `figur${key}`;
   return m;
@@ -345,7 +362,9 @@ export class FolkView {
         }
         continue;
       }
-      this.person(f, dt, time, eye, dark, day, light);
+      const g = getragen.get(f);
+      if (g && g.übrig-- <= 0) getragen.delete(f);
+      this.person(f, g ? { ...f, ...g.wie } : f, dt, time, eye, dark, day, light);
     }
     for (const b of beasts) this.beast(b, b, dt, time, eye);
     for (const b of balls) this.items.put('schneeball', M.makeTranslation(b.x, b.y, b.z));
@@ -383,14 +402,15 @@ export class FolkView {
     if (t) this.mesh.setVisibleAt(t.inst, false);
   }
 
-  private person(f: Folk, dt: number, time: number, eye: Eye, dark: (f: Folk, lit: boolean) => boolean, day: number, light: (x: number, z: number, r: number, power: number) => void): void {
-    let t = this.tracks.get(f);
-    const bare = f === this.bare, change = t && (bare !== t.bare || f.hat !== t.hat);
+  /** `wer` ist die Figur selbst, `f`, wie sie jetzt zu zeigen ist. */
+  private person(wer: Folk, f: Folk, dt: number, time: number, eye: Eye, dark: (f: Folk, lit: boolean) => boolean, day: number, light: (x: number, z: number, r: number, power: number) => void): void {
+    let t = this.tracks.get(wer);
+    const bare = wer === this.bare, change = t && (bare !== t.bare || f.hat !== t.hat);
     if (!t || f.hat !== t.hat) {
       const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
       const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
       if (t) t.outfit = o;
-      else t = this.meet(f, name, o, dress(o, 2), J.sway + 1);
+      else t = this.meet(wer, name, o, dress(o, 2), J.sway + 1);
       t.hat = f.hat;
     }
     const o = bare ? { ...t.outfit!, hat: '' as const } : t.outfit!;
@@ -409,7 +429,7 @@ export class FolkView {
     t.since = act === t.act && t.key ? t.since + dt : 0;
     t.act = act;
     const y = f.y - (act === 'reit' ? 0.27 * s : 0) + (act === 'ski' ? 0.02 : 0);
-    M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
+    M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
     this.mesh.setMatrixAt(t.inst, M);
     const tall = 1.3 * f.size * f.alpha;
     const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
@@ -441,7 +461,7 @@ export class FolkView {
       t.now[J.eyes] = eyes;
       if (o.loose) this.doff(t, !!f.hutab);
     }
-    const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(0, f.heading, 0)), S.set(s, s, s));
+    const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
     this.hang(t, base, f.hold || (OWN[act] ?? ''));
     if (act === 'eis' && t.level < 2)
       for (const k of [B.footL, B.footR]) {
