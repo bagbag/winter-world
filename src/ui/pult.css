@@ -367,7 +367,8 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .rat[data-art='ergebnis'] { padding-left: 18px; pointer-events: none; }
 .stellpult .rat[data-art='still']:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .stellpult:has([data-schmal]:not([hidden])) .rat { left: calc((100vw - 13.5rem) / 2); }
-.stellpult .anderer { position: absolute; right: var(--r); top: 50%; translate: 0 -50%; width: 4rem; min-width: 44px; height: 4rem; justify-content: center; padding: 0; border: 2px solid var(--tinte); border-radius: 50%; background: var(--lampe); color: var(--tinte); pointer-events: auto; }
+/* Mittig ohne `translate`: Das setzt `.taste:active`, sonst rutscht der Knopf beim Drücken unter dem Zeiger weg. */
+.stellpult .anderer { position: absolute; right: var(--r); top: calc(50% - 2rem); width: 4rem; min-width: 44px; height: 4rem; justify-content: center; padding: 0; border: 2px solid var(--tinte); border-radius: 50%; background: var(--lampe); color: var(--tinte); pointer-events: auto; }
 .stellpult .anderer[hidden] { display: none; }
 .stellpult .anderer svg { width: 2.25rem; height: 2.25rem; }
 .stellpult:has([data-schmal]:not([hidden])) .anderer { right: calc(var(--r) + 13.5rem + 8px); }
