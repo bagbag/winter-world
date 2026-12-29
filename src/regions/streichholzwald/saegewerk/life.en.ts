@@ -60,7 +60,7 @@ export default {
   'schaut in die Lade': 'looking into the drawer',
   'schätzt, wie viele Hölzer hineinpassen': 'guessing how many matches would fit inside',
   'geht zum Tauchtopf. Heute fehlt noch ein Kopf': 'going to the dipping pot. One head still to go today',
-  'kurbelt. Aus der Schachtel wächst ein Hölzchen, und es hört nicht auf': 'cranking. A little stick grows out of the box and keeps on growing',
+  'kurbelt. Aus dem Kasten wächst ein Hölzchen, und es hört nicht auf': 'cranking. A little stick grows out of the box and keeps on growing',
   'dreht die Kurbel einmal leer. Zur Probe': 'giving the crank an empty turn. Just to test it',
   'kurbelt es kopfüber in den Topf. Plopp': 'cranking it head first into the pot. Plop',
   'pustet mit': 'joining in the blowing',

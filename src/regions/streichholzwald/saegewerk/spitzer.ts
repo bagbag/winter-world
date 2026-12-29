@@ -8,7 +8,7 @@ const SPAN = 0xe8c588, H = 1.24, MASS = SPITZER.hoch / H;
 const locke = (g: Geo, x: number, y: number, z: number, i: number): void => {
   const r = 0.1 + (i % 3) * 0.035;
   g.cyl(r, r, 0.12, x, y, z, i % 4 ? SPAN : C.span, { ry: i * 2.1, rx: 1.2 + (i % 4) * 0.35, snow: 0 }, 7);
-  g.cyl(r * 0.55, r * 0.55, 0.125, x, y, z, C.brettDunkel, { ry: i * 2.1, rx: 1.2 + (i % 4) * 0.35, snow: 0 }, 6);
+  g.cyl(r * 0.55, r * 0.55, 0.132, x, y, z, C.brettDunkel, { ry: i * 2.1, rx: 1.2 + (i % 4) * 0.35, snow: 0 }, 6);
 };
 /** Ein Bleistiftspitzer aus der großen Welt, Loch nach oben. Fuß in der Mitte, die Klinge zeigt nach +z, die Späne fallen nach +x. */
 export function spitzer(g: Geo): void {

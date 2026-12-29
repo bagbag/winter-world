@@ -13,9 +13,10 @@ export const plan: Content = {
   blocks: [
     { x: WERK[0], z: WERK[2], ry: 0, w: 9.9, d: 8, top: 6.3, solid: false }, // Halle, vorn offen
     { x: WERK[0], z: WERK[2], ry: 0, w: 9.2, d: 1.3, top: 2.4, solid: true }, // Rollentisch mit Gatter
-    { x: WERK[0] - 6.4, z: WERK[2] - 0.05, ry: 0, w: 4.1, d: 2.1, top: 4.2, solid: true }, // Rindenhäuschen
-    { x: WERK[0] - 6.4, z: WERK[2] + 4.1, ry: 0, w: 3.9, d: 6.4, top: 3.8, solid: true }, // Rutsche mit Annahme
-    { x: WERK[0] + 6.5, z: WERK[2], ry: 0, w: 3.6, d: 1.7, top: 2.8, solid: true }, // Leistenschachtel
+    { x: WERK[0] - 6.4, z: WERK[2] - 0.05, ry: 0, w: 4.1, d: 2.1, top: 4.2, solid: true }, // Häuschen
+    { x: WERK[0] - 6.2, z: WERK[2] + 3.5, ry: 0, w: 3.6, d: 5.4, top: 2, solid: true }, // Zweige auf der Kette
+    { x: WERK[0] - 6.2, z: WERK[2] + 7.15, ry: 0, w: 3.8, d: 2.2, top: 1.5, solid: true }, // Zweigkasten
+    { x: WERK[0] + 6.5, z: WERK[2], ry: 0, w: 3.6, d: 1.7, top: 2.8, solid: true }, // Holzkasten für die Hölzchen
     { x: MAST[0] + TOPF.x, z: MAST[2] + TOPF.z, ry: 0, w: 2 * TOPF.r, d: 2 * TOPF.r, top: 1.1, solid: true }, // Tauchtopf
     { x: MAST[0] + KISTE.x, z: MAST[2] + KISTE.z, ry: 0, w: KISTE.breit, d: KISTE.breit, top: 1.4, solid: true }, // Hölzchen vor dem Topf
     { x: MAST[0], z: MAST[2], ry: 0, w: 0.5, d: 0.5, top: 6.5, solid: true }, // sein Kran
@@ -52,7 +53,8 @@ export const plan: Content = {
     also: [{ x: WERK[0] - 1.9, y: WERK[1] + 2, z: WERK[2] + 0.4 }, { x: WERK[0] + 1.9, y: WERK[1] + 2, z: WERK[2] + 0.4 }, { x: WERK[0], y: WERK[1] + 1, z: WERK[2] + 0.9 }, { x: WERK[0], y: WERK[1] + 8.05, z: WERK[2] }],
   }],
   places: [
-    ort('span', 'Sägewerk Span', 'Dicke Zweige rein, dünne Hölzchen raus. Jedes ist angeblich zu kurz.', 'säge', [WERK[0], 4, WERK[2]], 1),
+    // Etwas links der Mitte: Auf dem Handy soll der Anfang der Kette ganz ins Bild.
+    ort('span', 'Sägewerk Span', 'Dicke Zweige rein, dünne Hölzchen raus. Jedes ist angeblich zu kurz.', 'säge', [WERK[0] - 2, 4, WERK[2]], 1),
     ort('schublade', 'Holzlager Schublade', 'Eine Schachtel voll Hölzer, die Lade steht tagsüber offen. Bitte nicht an der Seite reiben.', 'streichholz', [LAGER[0], 4.6, LAGER[2] + 4], 2, 30),
   ],
 };

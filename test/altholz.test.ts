@@ -32,18 +32,23 @@ test('Altholz: Nachts bleiben die Stummel liegen, am Morgen macht der Spitzer Sp
   assert.ok(späneberg(w) > 0.3);
 });
 
-test('Altholz: Auch von drei vollen Fuhren wird der Haufen nicht größer, und kein Gespann steht lange', () => {
+test('Altholz: Auch von drei vollen Fuhren wird der Haufen nicht größer, kein Gespann steht lange, und der Rest hüpft gleich in den Spitzer', () => {
   const w = welt(23);
   lauf(w, 1);
   for (let n = 0; n < 3; n++) assert.ok(wirftAb(w, Array.from({ length: 12 }, (_, i) => [stück(i, 'alt'), stück(i, 'wurzel')]).flat(), true) < 7);
-  lauf(w, 20);
+  assert.equal(altesHolz(w).length, 72);
+  let zuletzt = 72;
+  // Bis hierhin steht jeder Schlitten noch im Hof. Es werden weniger, eines nach dem anderen.
+  lauf(w, 45, () => { const n = altesHolz(w).length; assert.ok(zuletzt - n <= 1, `${zuletzt - n} auf einmal`); zuletzt = n; });
   assert.equal(altholz(w).haufen.length, HAUFEN);
+  assert.equal(altesHolz(w).length, HAUFEN);
+  assert.equal(späneberg(w), 1);
 });
 
 test('Gatter: Zum Feierabend und nach jedem Antippen ist die Säge leer', () => {
   const { pose } = saegewerk(() => 0), tipps = [0, 0.3, 0.8, 1.5].map((zeit, i) => ({ zeit, nr: i + 1, wo: { x: 0, y: 0, z: 0 } }));
   for (const ruhig of [false, true]) {
-    const mehr = zusätzlich({ seit: 0, schwung: 0, mal: 4, tipps }, 1.5 + SEKUNDEN, ruhig), p = pose({ run: LEER + mehr, hell: false });
+    const mehr = zusätzlich({ seit: 0, schwung: 0, mal: 4, tipps }, 1.5 + SEKUNDEN, ruhig), p = pose({ run: LEER + mehr, hell: false, flug: 0 });
     assert.ok(Math.abs(mehr - Math.round(mehr)) < 1e-9 && mehr >= 1);
     assert.ok(p.stamm!.x! < -0.3, 'der Stamm steckt noch');
     assert.equal(p.leisten!.show, false);

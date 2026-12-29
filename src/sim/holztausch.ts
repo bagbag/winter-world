@@ -140,16 +140,18 @@ const lässt = (w: World, r: Rolle): void => { if (r.reise && r.reise.tor > 0) s
 /** Durch das südliche Waldtor kommen die Nachbarn, das ist am nächsten beim Werk. */
 const TOR_SÜD: XZ = [-234.9, 76];
 const fern = (p: Person): boolean => zelle(p.x, p.z) < 0;
+/** Sie hält das Werk am Laufen: Wer den Hebel bedient, geht weder mit in den Wald noch löschen, auch nachts nicht. So ein Einsatz dauert oft bis in den Tag, und ohne sie steht die Säge. */
+const amWerk = (p: Person): boolean => p.name === ERNA;
 /** `weit`: Bei viel Arbeit kommen auch Nachbarn aus den Orten ringsum. Von überall nur ein paar, und niemand, den man gerade ansieht oder der irgendwo mitmacht: nur wer daheim ist oder unterwegs. Löschke und die Wirtin haben ihre eigene Arbeit. */
 function beiHand(w: World, p: Person, weit: boolean): boolean {
-  if (p.kind !== 'mensch' || p.name === LÖSCHKE || p.name === KÜHL || p.pet || stand(w).wer.has(p) || einsatz(w).has(p) || (p.inside && !p.home) || (fern(p) && !(weit && p.id % 3 && !p.day?.call && (p.inside || p.pose === 'geh') && (p.inside || Math.hypot(p.x - w.viewer.x, p.z - w.viewer.z) > 60)))) return false;
+  if (p.kind !== 'mensch' || p.name === LÖSCHKE || p.name === KÜHL || amWerk(p) || p.pet || stand(w).wer.has(p) || einsatz(w).has(p) || (p.inside && !p.home) || (fern(p) && !(weit && p.id % 3 && !p.day?.call && (p.inside || p.pose === 'geh') && (p.inside || Math.hypot(p.x - w.viewer.x, p.z - w.viewer.z) > 60)))) return false;
   // Wer am Tauchtopf steht, macht erst das fertig.
   if ((p.name === GESELLE || p.name === LEHRLING) && fertigung(w).phase !== 'ruht') return false;
-  // Am Pult im Werk und auf dem Kranpodest steht man etwas erhöht.
-  return zuFuß((p.name === ERNA || p.name === HASPEL) && p.lift < 0.6 ? { ...p, lift: 0 } : p);
+  // Auf dem Kranpodest steht man etwas erhöht.
+  return zuFuß(p.name === HASPEL && p.lift < 0.6 ? { ...p, lift: 0 } : p);
 }
-/** Am liebsten die vom Werk: Splint zieht, Spreißel und Haspel schieben den Kran, Haspel kurbelt, Erna geht voraus. */
-const WERK = [LEHRLING, GESELLE, HASPEL, ERNA] as const;
+/** Am liebsten die vom Werk: Splint zieht, Spreißel und Haspel schieben den Kran, Haspel kurbelt. Wer sonst da ist, geht voraus. */
+const WERK = [LEHRLING, GESELLE, HASPEL] as const;
 function ergänzt(w: World, t: Trupp): void {
   const [x, z] = hinten(t.spur, LEINE);
   for (let n = 0; n < t.groß; n++) {
@@ -1050,7 +1052,7 @@ function amHolz(w: World, t: Trupp, dt: number, a: Person, b: Person | undefined
       p.mood = u < 0.72 ? 'ruhig' : 'froh';
       p.speed = 0;
       zu(p, x, z);
-      p.note = u < 0.72 ? 'hält die Wasserwaage an' : p.name === ERNA ? 'nickt. Und misst nach: zu kurz' : 'nickt. Steht wie eine Eins';
+      p.note = u < 0.72 ? 'hält die Wasserwaage an' : p.name === LEHRLING ? 'nickt. Und misst nach: zu kurz' : 'nickt. Steht wie eine Eins';
       if (vorher / lang < 0.72 && u >= 0.72) w.emit('holztausch/gut', i);
       break;
     }
@@ -1337,8 +1339,9 @@ function schritt(w: World, dt: number): void {
   for (const i of s.trupps.flatMap((t) => t.hölzer)) { const l = lage(w, i); if (!l.stufe && !l.funke) naht(w, i); }
   for (const t of [...s.trupps]) if (!feuer || t.leute.some((p) => hältNoch(t, p))) arbeitet(w, t, dt, feuer);
 }
-/** Hängt bei ihm gerade ein Holz an der Klammer, oder steht er auf dem Gleis? Dann macht er das erst fertig, auch wenn es brennt, und niemand ruft ihn weg. */
+/** Hängt bei ihm gerade ein Holz an der Klammer, oder steht er auf dem Gleis? Dann macht er das erst fertig, auch wenn es brennt, und niemand ruft ihn weg. Vom Werk ruft man Erna nie weg. */
 export function gebunden(w: World, p: Person): boolean {
+  if (amWerk(p)) return true;
   const r = stand(w).wer.get(p);
   return !!r && !r.fertig && (hältNoch(r.trupp, p) || (r.reise?.tor ?? 0) > 0);
 }

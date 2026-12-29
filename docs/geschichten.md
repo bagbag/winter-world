@@ -75,7 +75,7 @@ Hügel unter einer gestrickten Decke, das Maschenmuster ist aus der Nähe sichtb
 
 Tannen aus Flaschenbürsten, dazwischen hohe Stämme mit roten Köpfen. Offenes Feuer ist verboten. Ort: **Span**. Der vorhandene Westwald ist sein Ostrand.
 
-- **Sägewerk Span**: Hier werden aus Zweigen Streichhölzer. Die Zweige kommen aus der großen Welt jenseits des Tischrands und sind dicker als die Leute; an einem hängt noch ein Blatt. Das Häuschen macht die Rinde ab, die Säge macht vier helle Hölzchen daraus, und bei jedem Zweig springt eines kopfüber in den roten Farbtopf und von dort auf den Stapel. Links ist alles braun, rechts rot: Rot gibt es erst nach dem Topf. Jeden Morgen taucht Spreißel ein großes, alle pusten es trocken, Splint hat danach immer eine rote Nase und zieht das viel zu lange Holz auf dem Schlitten ums Werk. Dann schieben es beide oben in die große Schachtel, aus der die Trupps die Hölzer für den Wald holen. Die alten Stummel dreht ein Bleistiftspitzer zu Spänen.
+- **Sägewerk Span**: Hier werden aus Zweigen Streichhölzer. Die Zweige kommen aus der großen Welt jenseits des Tischrands und sind dicker als die Leute; an einem hängt noch ein Blatt. Sie rutschen aus dem Stapel in einen Kasten, eine Kette zieht sie hinauf. In der Halle dreht ihnen ein grüner Schäler die Rinde ab: links braun, rechts hell, und die Locken fliegen in den Korb. Die Säge macht vier helle Hölzchen daraus, und bei jedem Zweig springt eines kopfüber in den roten Farbtopf und von dort auf den Stapel. Links ist alles braun, rechts rot: Rot gibt es erst nach dem Topf. Jeden Morgen taucht Spreißel ein großes, alle pusten es trocken, Splint hat danach immer eine rote Nase und zieht das viel zu lange Holz auf dem Schlitten ums Werk. Dann schieben es beide oben in die große Schachtel, aus der die Trupps die Hölzer für den Wald holen. Die alten Stummel dreht ein Bleistiftspitzer zu Spänen.
 - **Feuerwache Schwefelhöhe**: Wachturm, Glocke, ein Eimer.
 - **Holzlager Schublade**: eine riesige Streichholzschachtel, deren Lade sich mit dem Vorrat füllt.
 - **Gasthof Zum Kalten Ofen**: Eistee, kalte Suppe, warme Decken.
@@ -192,7 +192,7 @@ An der Alten Kante wohnen ohne eigene Nummer: **Frau Elle** (in der Maßbandkaps
 
 ### Streichholzwald
 
-17. **Sägemeisterin Erna Span**. 6–16 Uhr Sägewerk, 17 Uhr Kalter Ofen. Riecht Holzsorten am Schritt. Liefert Skizze jedes Brett mit dem Hinweis, dass es zu kurz sei.
+17. **Sägemeisterin Erna Span**. 6–16 Uhr Sägewerk, 17 Uhr Kalter Ofen. Riecht Holzsorten am Schritt. Geht weder löschen noch mit den Trupps in den Wald, denn ohne sie steht die Säge. Liefert Skizze jedes Brett mit dem Hinweis, dass es zu kurz sei.
 18. **Brandwart Löschke**. 6–22 Uhr Schwefelhöhe, stündlich Runde mit Eimer. In Drachennächten (G4) nimmt Tann ihn im Wagen mit, dann schläft er im Forsthaus. Hat noch nie gelöscht und ist sehr gut darin. Hält den Glutwinkel für eine Provokation, schreibt Rußmann aber jede Woche.
 19. **Wirtin Kühl**. 10–23 Uhr Kalter Ofen. Serviert alles kalt und mit Wolldecke. Weiß jedes Gerücht eine Stufe schlimmer.
 20. **Umlademeister Stapel**. 5–21 Uhr Kragenknopf. Stapelt nach Farben, nicht nach Zielen. Kennt Herrn Eilig nur im Vorbeilaufen.

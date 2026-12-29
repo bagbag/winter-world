@@ -15,7 +15,8 @@ export function holzstapel(g: Geo): void {
   }
 }
 
-const RINDE = 0x6e4a2f, RINDE_TIEF = 0x4a2f1d, STIRN = 0xf3dba0, RING = 0xc9924f;
+export const RINDE = 0x6e4a2f, RINDE_TIEF = 0x4a2f1d;
+const STIRN = 0xf3dba0, RING = 0xc9924f;
 /** So dick sind die Zweige vor der Säge, halb gemessen: überall gleich, damit man sie wiedererkennt. */
 export const DICKE = 0.42;
 /** Helle Schnittfläche mit Jahresringen, Blick nach +z */
@@ -58,10 +59,10 @@ export function astgabel(g: Geo, x: number, y: number, z: number, ry: number): v
   }, 0.78);
 }
 
-/** Zweige auf zwei Lagerhölzern, 6,6 lang entlang x. Auf dem vorderen (Mitte bei z 0,88, oben bei 0,88) wird Pause gemacht. */
+/** Zweige auf zwei Lagerhölzern, 6,6 lang entlang x. Auf dem vorderen (Mitte bei z 0,88, oben bei 0,88) wird Pause gemacht. In der Mitte unten ist links Platz: Von dort rutscht ein Zweig nach dem anderen ins Werk (saegewerk/zulauf.ts). */
 export function stammlager(g: Geo): void {
   for (const x of [-2, 1.8]) g.box(0.3, 0.2, 2.7, x, -0.16, 0, C.balken);
-  for (const z of [-0.88, 0, 0.88]) rundholz(g, [-3.3 + z * 0.16, 0.46, z], [3.2 + z * 0.2, 0.46, z], DICKE, { snow: 0.35 });
+  for (const [z, x] of [[-0.88, -3.44], [0, 0.95], [0.88, -3.16]] as const) rundholz(g, [x, 0.46, z], [3.2 + z * 0.2, 0.46, z], DICKE, { snow: 0.35 });
   for (const z of [-0.44, 0.44]) rundholz(g, [-2.9 - z * 0.3, 1.17, z], [3 - z * 0.4, 1.17, z], DICKE, { snow: 0.5 });
   astgabel(g, 2.75, 1.5, -0.4, 0.1);
 }

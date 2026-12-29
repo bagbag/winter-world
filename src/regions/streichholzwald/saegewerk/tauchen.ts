@@ -5,17 +5,17 @@ import type { Tipp } from '../../../sim/griffe.ts';
 /*
  * Der Tauchtopf: Wo ein Hölzchen seinen roten Kopf bekommt. Reine Rechnung ohne three, denn Bild, Ton und die Leute lesen dieselben Kurven.
  * Alles gilt vom Fuß des Masts aus, y über dem Boden. Eine Wäscheklammer am Arm hält das Holz und schwenkt es
- * von der Leistenschachtel (α −90°) über den Topf (0°) auf den Schlitten (90°).
+ * vom Holzkasten (α −90°) über den Topf (0°) auf den Schlitten (90°).
  */
-/** Rechts neben der Leistenschachtel, auf dem Boden des Werks (`WERK` in plan.ts, das hier mitliest) */
+/** Rechts neben dem Holzkasten, auf dem Boden des Werks (`WERK` in plan.ts, das hier mitliest) */
 export const MAST = [-237.3, 0.6, 5] as const;
 export const ARM = 2.15, HOCH = 6.5;
 /** Mitte des Topfs, Halbmesser, Rand und Farbspiegel */
 export const TOPF = { x: 0.25, z: 2.2, r: 1, rand: 0.95, spiegel: 0.82 } as const;
 /** Kiste neben dem Topf: Hier stehen die Hölzchen aus der Säge an, bis sie an der Reihe sind. */
 export const KISTE = { x: -0.85, z: 4, breit: 0.86, hoch: 0.5 } as const;
-/** Oberkante der Leistenschachtel */
-const SCHACHTEL = 2.8;
+/** Oberkante des Holzkastens */
+const KASTEN = 2.8;
 
 /* ------------------------------------------------------------------ Das große Holz */
 /** Maße wie im Wald (`streichholz` in trees.ts): unteres Ende, Kopfspitze. Gefasst wird es bei `griff`, auf dem Schlitten liegt es bei `mitte` auf. */
@@ -47,7 +47,7 @@ export function kran(t: number, lädt = -1): Kran {
       auf: lädt < LIEGT ? 0 : lerp(smooth(LIEGT, LIEGT + 0.2, lädt), 0.25, zurück), schub: lädt < LIEGT ? 0 : null, rot: true,
     };
   }
-  const oben = SCHACHTEL + 0.45, fuß = HOLZ.griff - HOLZ.fuß, schub = -(oben + fuß - (SCHACHTEL - 0.1)) * (1 - smooth(1, FASST - 0.3, t));
+  const oben = KASTEN + 0.45, fuß = HOLZ.griff - HOLZ.fuß, schub = -(oben + fuß - (KASTEN - 0.1)) * (1 - smooth(1, FASST - 0.3, t));
   let y = lerp(PARK.y, oben, smooth(0, 1, t));
   y = lerp(y, 5.3, smooth(FASST + 0.1, 5.2, t));
   y = lerp(y, TIEF, smooth(6.6, 7.4, t));

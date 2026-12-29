@@ -5,7 +5,7 @@ import type { Geo } from '../../../view/geo.ts';
 import type { Level, Scene } from '../../contract.ts';
 import { dusk, place } from '../../place.ts';
 import { floorAt } from '../../../world/layout.ts';
-import { C, DRY, WARE, inHänden } from '../kit.ts';
+import { C, DRY, inHänden } from '../kit.ts';
 import { SPITZER } from '../land/lage.ts';
 import { holzstapel, stammlager, warnschild } from '../kleinteile.ts';
 import { drin, sägt, werk as betrieb } from './life.ts';
@@ -16,6 +16,7 @@ import { LAGER, WERK } from './plan.ts';
 import { KISTE, MAST, STAPEL } from './tauchen.ts';
 import { LEER, bund, halleFest, halleLicht, halleNah, saegewerk } from './saegewerk.ts';
 import { schublade } from './schublade.ts';
+import { drinnen } from './zulauf.ts';
 import { taucherei } from './taucherei.ts';
 
 /** Sekunden je Stamm */
@@ -38,21 +39,21 @@ export const scene: Scene = {
     const model: typeof bau = {
       ...bau,
       base: (g) => { bau.base(g); halle(halleFest)(g); }, detail: (g) => { bau.detail(g); halle(halleNah)(g); },
-      parts: bau.parts.map((p) => (DRINNEN.has(p.name) ? { ...p, draw: halle(p.draw) } : p)),
+      parts: bau.parts.map((p) => (DRINNEN.has(p.name) || drinnen(p.name) ? { ...p, draw: halle(p.draw) } : p)),
     };
     const werk = place(site, model, WERK, 0, offen), lager = place(site, schublade, LAGER);
     const y = WERK[1];
     site.near(-243, 12, (g) => {
       g.at(-246, y, 12.6, 0, () => stammlager(g));
       g.at(STAPEL[0], y, STAPEL[1], 0, () => holzstapel(g));
-      g.at(-250, y, 9.6, 0.2, () => warnschild(g, 'funke'));
+      g.at(-255.2, y, 9.8, 0.2, () => warnschild(g, 'funke'));
     });
     const bündel = site.part((g) => bund(g, 1.1, 0.13));
     const sy = floorAt(SPITZER.x, SPITZER.z);
     site.near(SPITZER.x, SPITZER.z, (g) => g.at(SPITZER.x, sy, SPITZER.z, 0, () => spitzer(g)));
     const haufen = site.part(berg);
     haufen.position.set(SPITZER.x + SPITZER.berg, floorAt(SPITZER.x + SPITZER.berg, SPITZER.z), SPITZER.z);
-    const flug = [WARE.holz, C.span].map((farbe) => (g: Geo): void => void g.box(0.42, 0.05, 0.2, 0, -0.025, 0, farbe, DRY)), späne = Array.from({ length: SPÄNE }, (_, i) => site.part(flug[i % 2]!));
+    const flug = [0xd9b678, C.span].map((farbe) => (g: Geo): void => void g.box(0.42, 0.05, 0.2, 0, -0.025, 0, farbe, DRY)), späne = Array.from({ length: SPÄNE }, (_, i) => site.part(flug[i % 2]!));
     const taucht = taucherei(site);
     let run = LEER, tempo = 0, stunde = -1, springt = -1e3, staubt = 0;
     return {
@@ -79,7 +80,7 @@ export const scene: Scene = {
         taucht(w, dt, eye.calm, springt);
         licht = offen(w);
         const tipp = griff(w, GATTER), wild = späneflug(tipp, w.time);
-        werk.pose({ run: run + zusätzlich(tipp, w.time, eye.calm), hell: licht > 0 });
+        werk.pose({ run: run + zusätzlich(tipp, w.time, eye.calm), hell: licht > 0, flug: eye.calm ? 0 : Math.max(wild, clamp(tempo * 2.5)) });
         // Jeder Span fliegt nach vorn hinaus, fällt zu Boden und fängt von vorn an.
         späne.forEach((o, i) => {
           const t = (w.time + i * 0.137) % 1.1, a = i * 2.4, weit = 1.6 + (i % 5) * 0.85;

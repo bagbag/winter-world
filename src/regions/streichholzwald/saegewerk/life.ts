@@ -17,7 +17,7 @@ import { KISTE, MAST } from './tauchen.ts';
 /** `läuft`: Erna hat den Hebel umgelegt. `trägt`: wer gerade ein Bündel Hölzchen an den Topf bringt, höchstens einer. `gebracht`: Dort liegt eines. `aus`: Weltzeit, zu der es zuletzt abgestellt wurde */
 export const werk = perWorld('streichholzwald/saegewerk', (): { läuft: boolean; trägt: Person | null; gebracht: boolean; aus: number } => ({ läuft: false, trägt: null, gebracht: false, aus: -1e3 }));
 
-/** Das Gatter läuft auch allein weiter, wenn Erna kurz fort ist. Ist sie mit den Trupps im Wald, aber nur bis zum Feierabend. */
+/** Das Gatter läuft auch allein weiter, wenn Erna kurz an der Lade oder am Topf ist. Mit den Trupps geht sie nie (sim/holztausch.ts), sonst stünde es still. */
 export const sägt = (w: World): boolean => werk(w).läuft && w.hour > 5 && w.hour < 18;
 /** Wer gerade in der Halle ist, zuerst Erna am Pult */
 export const drin = (w: World): Person | undefined => {

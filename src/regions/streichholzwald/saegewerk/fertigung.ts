@@ -87,11 +87,11 @@ const HALLE: XZ = [-244.8, 9.2], HOF: XZ = [-240.7, 9.4], /** südlich an der Ki
 /** Unter der Klammer, wenn sie über dem Topf und wenn sie über dem Schlitten steht */
 const KOPF: XZ = [MAST[0], MAST[2] + ARM], ABLAGE: XZ = [MAST[0] + ARM, MAST[2]];
 const KURBEL: XZ = [MAST[0] + 1.05, MAST[2] + 0.45], PUSTET: XZ = [MAST[0] + 0.95, MAST[2] + 0.85], NAH: XZ = [MAST[0] - 1.45, MAST[2] + 2.9], ZU_NAH: XZ = [MAST[0] - 1.2, MAST[2] + 2.72], ERNA: XZ = [MAST[0] + 0.75, MAST[2] + 3.75];
-/** Zwischen Schachtel und Mast hindurch, vom Schlitten zum Topf */
+/** Zwischen Holzkasten und Mast hindurch, vom Schlitten zum Topf */
 const GASSE: readonly XZ[] = [[-236.3, 1.3], [-237.8, 3.3], [-237.8, 6], [-238.5, 6.4]];
 /** Bis der Schlitten unter dem Arm steht, das Holz liegt dann mit dem Kopf nach Süden. */
 const HOLT: readonly XZ[] = [[-241.2, 10.1], [-235.6, 9.9], [-234.6, 7.6], [ABLAGE[0], ABLAGE[1] - 1.95 - LEINE.leer]];
-/** Die Ehrenrunde: hinter dem Werk vorbei, am Rindenhäuschen herum, vorn am Weg entlang bis hinter die große Schachtel */
+/** Die Ehrenrunde: hinter dem Werk vorbei, am Häuschen herum, vorn am Weg entlang bis hinter die große Schachtel */
 const RUNDE: readonly XZ[] = [[-235.7, -1.4], [-237.2, -3.6], [-240, -4.9], [-244.5, -4.9], [-249.5, -3.9], [-254.6, -2.8], [-257.6, -0.4], [-258.1, 4], [-258, 9.6], [-257, 13.6], [-254, 16.4], [-250, EINWURF.z], [EINWURF.x + LEINE.voll, EINWURF.z]];
 const HEIM: readonly XZ[] = [[-237.2, 16.2], [-238.4, 15.2], [-240.9, 15.1], [PARK.x, 13.4], [PARK.x, PARK.z - LEINE.leer]];
 export const TEMPO = 2.7;
@@ -114,7 +114,7 @@ function* kurbeln(p: Person, a: Acting): Script {
     yield* bis(p, a, 'dreht die Kurbel einmal leer. Zur Probe', 'arbeit', [MAST[0], MAST[2]], () => w.time - f.seit > 10.2);
     f.beginn = w.time;
     for (const [ab, laut] of [[FASST, 'taucherei/klack'], [PLOPP, 'taucherei/plopp'], [HÄNGT, '']] as const) {
-      yield* bis(p, a, ab === FASST ? 'kurbelt. Aus der Schachtel wächst ein Hölzchen, und es hört nicht auf' : 'kurbelt es kopfüber in den Topf. Plopp', 'arbeit', [MAST[0], MAST[2]], () => t() >= ab);
+      yield* bis(p, a, ab === FASST ? 'kurbelt. Aus dem Kasten wächst ein Hölzchen, und es hört nicht auf' : 'kurbelt es kopfüber in den Topf. Plopp', 'arbeit', [MAST[0], MAST[2]], () => t() >= ab);
       if (laut) w.emit(laut, 1);
     }
     wechselt(w, 'trocknet');
