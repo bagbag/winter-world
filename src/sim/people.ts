@@ -7,6 +7,7 @@ import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
 import { Cableway, STOPS, type Stop } from './cableway.ts';
 import { weichtAus, zuschauer } from './katzenpublikum.ts';
+import { tauscher, tauschtMit, trägtHolz } from './holztausch.ts';
 import { einsatz, löschtMit } from './loeschke.ts';
 import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
@@ -49,6 +50,16 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   | 'findet' | 'blatt' | 'drückt' | 'grüßt' | 'blinkt'
   // zeigt mit ausgestrecktem Arm auf etwas vor sich; reißt Mund und Augen auf und hebt dann ratlos die Hände
   | 'zeigt' | 'verdutzt'
+  // hält zu zweit den Feuerwehrschlauch und stemmt sich dagegen; hüpft vor Freude
+  | 'schlauch' | 'jubel'
+  // sägt zu zweit an einer langen Säge, der andere im Gegentakt; dreht eine Kurbel; stampft Schnee fest; legt den Kopf schief
+  | 'sägt' | 'sägtmit' | 'kurbelt' | 'stampft' | 'schief'
+  // stellt einen großen Krug vor sich hin; holt Luft und pustet mit dicken Backen in einen Strohhalm; hält einen langen Strohhalm mit beiden Händen
+  | 'stellt' | 'holtluft' | 'pustet' | 'halm'
+  // springt aus der Hocke hoch und landet mit beiden Füßen; schüttelt sich Schnee ab; hält vor sich etwas in Brusthöhe; drückt es herunter
+  | 'springt' | 'schüttelt' | 'greift' | 'drückt'
+  // bis zum Hals im Schnee, die Arme ragen steif schräg nach oben heraus
+  | 'eingeschneit'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
   // im Sitzen: schläft, reckt sich beim Aufwachen, strickt, isst mit dem Löffel, arbeitet am Tisch
   | 'schlaf' | 'gähn' | 'strick' | 'speist' | 'werkelt'
@@ -59,6 +70,10 @@ export const seated = (pose: Pose): boolean => SITS.has(pose);
 export type Mood = 'ruhig' | 'froh' | 'lacht' | 'staunt' | 'müde' | 'grantig' | 'traurig';
 export type Hold = '' | 'laterne' | 'becher' | 'koffer' | 'wunschbrief' | 'schirm' | 'stuhl' | 'wurst' | 'fähnchen' | 'besen'
   | 'mandeln' | 'kerze' | 'bratwurst' | 'teddy' | 'lebkuchen' | 'stern' | 'baum' | 'brief' | 'schaufel' | 'taktstock' | 'trompete' | 'posaune' | 'tuba' | 'noten' | 'heu' | 'tüte' | 'schneeball' | 'eimer' | 'glaspfeife' | 'fernrohr' | 'glas' | 'decke' | 'buch' | 'zeitung' | 'hörer' | 'brot' | 'strickzeug' | 'taschentuch'
+  // Kühls größter Krug, vor dem Bauch in beiden Armen. Gezeichnet wird er in `view/loeschen/eistee.ts`.
+  | 'krug'
+  // das Seil von Haspels Schlitten, gezeichnet in `view/loeschen/schneeladung.ts`
+  | 'zugseil'
   // ein kleines Tier auf beiden Armen. Es lebt und wird dort gezeichnet, wo es wohnt.
   | 'lamm';
 export type Kind = 'mensch' | 'kind' | 'fuchs' | 'elf';
@@ -110,7 +125,7 @@ export type Day = { readonly steps: readonly PlanStep[]; readonly call: Call | n
 export type Loan = { readonly p: Person; readonly day: number; readonly up: number | null; down: number | null };
 /** So lange fliegt der Hut, in Sekunden */
 export const FLIGHT = 0.8;
-export type Snowball = { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: Person | null };
+export type Snowball = { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: Person | null; /** So viele Sekunden fliegt er noch, dann ist er zerplatzt. */ bis: number };
 type Script = Generator<number | void, void, void>;
 
 const FIRST = ['Alma', 'Bruno', 'Carla', 'Didi', 'Elke', 'Frieder', 'Greta', 'Hannes', 'Ida', 'Jörg', 'Käthe', 'Lutz', 'Minna', 'Norbert', 'Oda', 'Paul', 'Resi', 'Sepp', 'Tilda', 'Uwe', 'Vroni', 'Willi', 'Yara', 'Zacharias', 'Bärbel', 'Emil', 'Frida', 'Gustav', 'Hilde', 'Jonte'];
@@ -573,8 +588,8 @@ export class People {
     this.fliegt({ x, y, z }, { x: to[0], y: at ? at.y + 0.5 : floorAt(...to), z: to[1] }, t, at);
   }
   /** Schickt einen Schneeball im Bogen auf den Weg. Er ist nach `t` Sekunden da. */
-  fliegt(von: Spot, nach: Spot, t: number, at: Person | null = null): void {
-    this.snowballs.push({ ...von, vx: (nach.x - von.x) / t, vy: (nach.y - von.y) / t + 4.5 * t, vz: (nach.z - von.z) / t, at });
+  fliegt(von: Spot, nach: Spot, t: number, at: Person | null = null, bis = Infinity): void {
+    this.snowballs.push({ bis, ...von, vx: (nach.x - von.x) / t, vy: (nach.y - von.y) / t + 4.5 * t, vz: (nach.z - von.z) / t, at });
   }
   private throwing(dt: number): void {
     for (const b of this.snowballs) {
@@ -582,6 +597,7 @@ export class People {
       b.z += b.vz * dt;
       b.vy -= 9 * dt;
       b.y += b.vy * dt;
+      b.bis -= dt;
       const q = b.at;
       if (!q || q.mood === 'lacht' || q.pose === 'geh' || Math.hypot(b.x - q.x, b.z - q.z) > 0.3) continue;
       b.y = -9;
@@ -589,7 +605,7 @@ export class People {
       this.hits.push({ p: q, till: this.w.time + 1.3 });
       this.w.emit('schneeball', q.id);
     }
-    if (this.snowballs.length) this.snowballs = this.snowballs.filter((b) => b.y > floorAt(b.x, b.z));
+    if (this.snowballs.length) this.snowballs = this.snowballs.filter((b) => b.bis > 0 && b.y > floorAt(b.x, b.z));
     for (const h of this.hits) if (this.w.time >= h.till) h.p.mood = 'ruhig';
     if (this.hits.length) this.hits = this.hits.filter((h) => this.w.time < h.till);
   }
@@ -1106,7 +1122,7 @@ export class People {
     if (this.skew < 0.3 || this.calm < 0.25) return;
     this.skew = 0;
     // Wer gerade im Laternenumzug geht, löscht oder der Katze ausweicht, ist mitten in etwas, das man sieht. Er macht es fertig und geht dann nach der neuen Uhr weiter.
-    const dabei = (p: Person): boolean => !!p.day?.call?.bleibt?.() || einsatz(this.w).has(p) || zuschauer(this.w).has(p);
+    const dabei = (p: Person): boolean => !!p.day?.call?.bleibt?.() || einsatz(this.w).has(p) || tauscher(this.w).has(p) || zuschauer(this.w).has(p);
     for (const p of this.list) if (p.day && !dabei(p)) this.restart(p, this.visits.live(p, true, p.circle.self.range(0, 1.2)));
   }
   private lastHour = NaN;
@@ -1126,7 +1142,7 @@ export class People {
       p.gruss = Math.max(0, p.gruss - dt);
       p.calm -= dt;
       p.left = 1;
-      if (!weichtAus(this.w, p, dt) && !löschtMit(this.w, p, dt) && p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
+      if (!weichtAus(this.w, p, dt) && !(!trägtHolz(this.w, p, dt) && löschtMit(this.w, p, dt)) && !tauschtMit(this.w, p, dt) && p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
         const script = p.script, till = script.next().value;
         p.doze.script = typeof till === 'number' ? script : null;
         p.doze.till = till ?? 0;

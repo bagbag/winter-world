@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
 import { heightAt } from '../world/layout.ts';
+import { wuchs } from '../world/table/forest.ts';
 import { Geo } from './geo.ts';
-import { paint } from './material.ts';
+import { U, paint } from './material.ts';
 import type { View } from './view.ts';
 
 export type Tree = { x: number; z: number; s: number; kind: number; ry: number };
@@ -29,7 +30,9 @@ const hopp = { value: new THREE.Vector3() };
 const WACKELT = 1.6;
 /** So lange steht er danach grün da, und so lange schneit er wieder ein. */
 const KAHL = 25, WEISS = 15;
-const SWAY = `float bend = uSway*max(position.y-0.4, 0.0); bend *= bend*0.045;
+/** `aKurz`: So viel fehlt einem abgebrannten Holz, 0 bis 1. Es und was darauf sitzt schwankt nur so weit wie seine wirkliche Höhe. Wo der Wert fehlt, ist er 0. */
+export const KURZ = 'aKurz';
+const SWAY = `float hoch = position.y*(1.0-aKurz), bend = uSway*max(hoch-0.4, 0.0); bend *= bend*0.045;
   if (bend > 0.0) {
     // Böen laufen über den Tisch: Nachbarn neigen sich nacheinander.
     vec2 at = instanceMatrix[3].xz; float gust = sin(uTime*1.1 - at.x*0.09 - at.y*0.03), own = fract(at.x*0.37 + at.y*0.73)*6.28;
@@ -41,10 +44,16 @@ const SWAY = `float bend = uSway*max(position.y-0.4, 0.0); bend *= bend*0.045;
   vKahl = 0.0;
   if (uStoss.w > 0.0 && distance(instanceMatrix[3].xz, uStoss.xy) < 0.3) {
     vKahl = uStoss.w;
-    vec3 push = vec3(1.0, 0.0, 0.4)*uStoss.z*max(position.y-0.3, 0.0);
+    vec3 push = vec3(1.0, 0.0, 0.4)*uStoss.z*max(hoch-0.3, 0.0);
     transformed += push*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
   }`;
-const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+/** So weit weht es etwas in dieser Höhe über dem Fuß bei x, z zur Seite, wie `SWAY` es rechnet: für das, was nicht im Wald-Shader sitzt */
+export function geweht(x: number, z: number, hoch: number): readonly [number, number] {
+  const b = sway.value * Math.max(hoch - 0.4, 0), bend = b * b * 0.045, t = U.uTime.value, e = x * 0.37 + z * 0.73, own = (e - Math.floor(e)) * 6.28;
+  return [(0.45 + 0.4 * Math.sin(t * 1.1 - x * 0.09 - z * 0.03) + 0.22 * Math.sin(t * 3.4 + own)) * bend, 0.16 * Math.sin(t * 2.6 + own) * bend];
+}
+/** Lässt einen Anstrich im Wind schwanken wie die Bäume. */
+export const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
   const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);
@@ -52,7 +61,7 @@ const windy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
     s.uniforms.uStoss = stoß;
     s.uniforms.uHopp = hopp;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKahl;');
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uSway; uniform vec4 uStoss; uniform vec3 uHopp; varying float vKahl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKurz; uniform float uTime, uSway; uniform vec4 uStoss; uniform vec3 uHopp; varying float vKahl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
   };
   m.customProgramCacheKey = () => 'wind' + key;
   return m;
@@ -86,6 +95,7 @@ class Bin {
   readonly mesh: THREE.InstancedMesh;
   readonly caster: THREE.InstancedMesh | null;
   private fade: THREE.InstancedBufferAttribute | null = null;
+  private readonly kurz: THREE.InstancedBufferAttribute | null = null;
   n = 0;
   c = 0;
   constructor(shape: THREE.BufferGeometry, room: number, band: boolean) {
@@ -95,9 +105,12 @@ class Bin {
     this.mesh = new THREE.InstancedMesh(g, band ? matBand : matTree, room);
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
-    this.caster = band ? null : new THREE.InstancedMesh(shape, matTree, room);
-    if (!this.caster) return;
-    const q = this.caster;
+    this.caster = null;
+    if (band) return;
+    const s = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(shape.attributes)) s.setAttribute(k, a);
+    s.setAttribute(KURZ, (this.kurz = new THREE.InstancedBufferAttribute(new Float32Array(room), 1)));
+    const q = (this.caster = new THREE.InstancedMesh(s, matTree, room));
     q.castShadow = true;
     q.frustumCulled = false;
     q.onBeforeRender = () => (q.count = 0);
@@ -108,7 +121,8 @@ class Bin {
     this.fade?.setX(this.n, fade);
     this.n++;
   }
-  cast(m: Float32Array, i: number): void {
+  cast(m: Float32Array, i: number, kurz = 0): void {
+    if (this.kurz!.array[this.c] !== kurz) this.kurz!.setX(this.c, kurz), (this.kurz!.needsUpdate = true);
     (this.caster!.instanceMatrix.array as Float32Array).set(m.subarray(i * 16, i * 16 + 16), this.c++ * 16);
   }
   begin(): void {
@@ -144,6 +158,9 @@ export class Forest {
   private turned: Float32Array;
   private geschüttelt = KAHL + WEISS;
   private frame = 0;
+  /** Bäume, die gerade jemand anders zeichnet, mit der Lage ihres Schattens, und der Platz jedes Baums im Schatten für die Ferne */
+  private readonly fremd = new Map<number, { readonly m: Float32Array; readonly kurz: number }>();
+  private readonly fern: Uint32Array;
   /** `seen` ist das letzte Bild, in dem die Zelle zu sehen war */
   private cells: { from: number; to: number; ball: THREE.Sphere; seen: number }[] = [];
 
@@ -154,10 +171,11 @@ export class Forest {
     this.level = new Uint8Array(this.list.length);
     this.before = new Uint8Array(this.list.length);
     this.turned = new Float32Array(this.list.length).fill(1);
+    this.fern = new Uint32Array(this.list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
     this.list.forEach((t, i) => {
       const h = heightAt(t.x, t.z) - 0.05;
-      m.compose(p.set(t.x, h, t.z), q.setFromAxisAngle(up, t.ry), s.set(t.s, t.s * (0.9 + ((i * 7) % 5) * 0.06), t.s)).toArray(this.m, i * 16);
+      m.compose(p.set(t.x, h, t.z), q.setFromAxisAngle(up, t.ry), s.set(t.s, t.s * wuchs(t.x, t.z), t.s)).toArray(this.m, i * 16);
       const last = this.cells[this.cells.length - 1];
       if (last && key(this.list[last.from]!) === key(t)) last.to = i + 1;
       else this.cells.push({ from: i, to: i + 1, ball: new THREE.Sphere(), seen: -1 });
@@ -184,7 +202,7 @@ export class Forest {
       const far = new THREE.InstancedMesh(geo[2]!, new THREE.MeshDepthMaterial(), room);
       let n = 0;
       this.list.forEach((t, i) => {
-        if (t.kind === k) far.setMatrixAt(n++, m.fromArray(this.m, i * 16));
+        if (t.kind === k) (this.fern[i] = n), far.setMatrixAt(n++, m.fromArray(this.m, i * 16));
       });
       far.count = n;
       this.far.push(far);
@@ -204,10 +222,21 @@ export class Forest {
   hüpft(x: number, z: number, hoch: number): void {
     hopp.value.set(x, z, hoch);
   }
-  /** Lage und Größe des Baums mit diesem Fuß */
-  sitz(x: number, z: number): THREE.Matrix4 {
-    const i = this.list.findIndex((t) => t.x === x && t.z === z);
-    return new THREE.Matrix4().fromArray(this.m, i * 16);
+  /** Nummer, Lage und Größe des Baums mit diesem Fuß */
+  sitz(x: number, z: number): { readonly nr: number; readonly lage: THREE.Matrix4 } {
+    const nr = this.list.findIndex((t) => t.x === x && t.z === z);
+    return { nr, lage: new THREE.Matrix4().fromArray(this.m, nr * 16) };
+  }
+  /** Diesen Baum zeichnet jetzt jemand anders; hier bleibt nur sein Schatten in dieser Lage, `kurz` wie bei `KURZ`. null: Er steht wieder wie immer. */
+  ersetzt(nr: number, schatten: THREE.Matrix4 | null, kurz = 0): void {
+    const alt = this.fremd.get(nr);
+    if (!alt && !schatten) return;
+    const jetzt = schatten ? (schatten.toArray(alt?.m ?? new Float32Array(16)) as Float32Array) : null;
+    if (jetzt) this.fremd.set(nr, { m: jetzt, kurz });
+    else this.fremd.delete(nr);
+    const far = this.far[this.list[nr]!.kind]!;
+    (far.instanceMatrix.array as Float32Array).set(jetzt ?? this.m.subarray(nr * 16, nr * 16 + 16), this.fern[nr]! * 16);
+    far.instanceMatrix.needsUpdate = true;
   }
   /** Andere Welt: Dort hat niemand geschüttelt. */
   still(): void {
@@ -235,8 +264,9 @@ export class Forest {
       for (let i = c.from; i < c.to; i++) {
         const t = this.list[i]!, o = i * 16, solid = this.solid[t.kind]!;
         // Immer dieselbe Form im Schatten: Ein Wechsel dort spränge, während das Bild noch weich überblendet.
-        if (casts) solid[2]!.cast(this.m, i);
-        if (!seen) continue;
+        const fremd = this.fremd.size ? this.fremd.get(i) : undefined;
+        if (casts) fremd ? solid[2]!.cast(fremd.m, 0, fremd.kurz) : solid[2]!.cast(this.m, i);
+        if (!seen || fremd) continue;
         const d = (Math.hypot(this.m[o + 12]! - x, this.m[o + 13]! + 2 - y, this.m[o + 14]! - z) / t.s) * this.coarse;
         const was = level[i]!, slack = fresh ? 0 : SLACK;
         if (fresh) turned[i] = 1;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { OnScreen, PlaceId, Ref, Spot, Target, Thing, ThingId } from '../contract.ts';
 import type { SimPort } from '../sim/port.ts';
-import { holzBei } from '../sim/streichholz.ts';
+import { brände, holzBei } from '../sim/streichholz.ts';
 import { HALF_X, HALF_Z, TOWN_Z, floorAt, heightAt, houses, type House } from '../world/layout.ts';
 import { SEA } from '../world/table/shapes.ts';
 import { plans } from '../regions/all-plans.ts';
@@ -121,6 +121,9 @@ export class Picker {
     const at = this.surface(px, py, depth);
     if (hit && !this.hidden((hit as { at: Spot }).at, depth)) {
       const { ref, at: da } = hit as { ref: Ref; at: Spot }, neben = depth !== null && at && ref.startsWith('person:') && Math.hypot(at.x - da.x, at.z - da.z) > ARMLANG ? this.owner(at) : null;
+      // Ein großer Griff reicht weit um seine Mitte. Liegt darunter in Wahrheit ein Streichholz, ist das gemeint.
+      const holz = near && depth !== null && at && this.port.atlas.things.some((t) => t.id === ref && t.kind === 'griff') && Math.hypot(at.x - da.x, at.y - da.y, at.z - da.z) > ARMLANG ? this.holz(px, py, depth) : null;
+      if (holz?.genau) return { target: 'baum', at: holz.at };
       return neben ?? { target: ref, at: da };
     }
     hit = null;
@@ -201,17 +204,20 @@ export class Picker {
     }
     return best && { x: best.x, y: heightAt(best.x, best.z), z: best.z };
   }
-  /** Das Streichholz, dessen Stamm oder Kopf dem Zeiger am nächsten ist. `daneben`: Bildpunkte bis zu seinem Rand */
+  /** Das Streichholz, dessen Stamm, Kopf oder Flamme dem Zeiger am nächsten ist. `daneben`: Bildpunkte bis zu seinem Rand */
   private holz(px: number, py: number, depth: number | null): { at: Spot; genau: boolean; daneben: number } | null {
     let best: { at: Spot; genau: boolean; daneben: number } | null = null, wert = Infinity;
-    for (const h of hölzer()) {
-      const fuß = this.project(h), oben = this.project({ x: h.x, y: h.y + (KOPF + 0.7) * h.s, z: h.z });
+    const lagen = new Map(brände(this.shown.world));
+    for (const [i, h] of hölzer().entries()) {
+      // Abgebrannt ist es kürzer. Eine Flamme sitzt obendrauf und ist dicker als der Kopf.
+      const l = lagen.get(i), brennt = l && (l.stufe === 3 || l.funke) ? l.kraft : 0, hoch = KOPF * (l?.rest ?? 1) * h.hoch + (0.7 + (brennt && 0.4 + brennt)) * h.s;
+      const fuß = this.project(h), oben = this.project({ x: h.x, y: h.y + hoch, z: h.z });
       if (!fuß.ahead || !oben.ahead || oben.depth > REACH) continue;
       const dx = oben.x - fuß.x, dy = oben.y - fuß.y, u = Math.min(1, Math.max(0, ((px - fuß.x) * dx + (py - fuß.y) * dy) / (dx * dx + dy * dy || 1)));
-      const weit = fuß.depth + (oben.depth - fuß.depth) * u, maß = Math.hypot(dx, dy) / ((KOPF + 0.7) * h.s);
+      const weit = fuß.depth + (oben.depth - fuß.depth) * u, maß = Math.hypot(dx, dy) / hoch;
       // Steht etwas davor, ist es nicht gemeint.
       if (depth !== null && depth < weit - 1.6) continue;
-      const daneben = Math.max(0, Math.hypot(px - fuß.x - dx * u, py - fuß.y - dy * u) - (u > 0.86 ? 0.5 : 0.28) * h.s * maß), v = daneben + weit * 0.01;
+      const daneben = Math.max(0, Math.hypot(px - fuß.x - dx * u, py - fuß.y - dy * u) - (u * hoch > hoch - (brennt ? 2.2 : 1.1) * h.s ? 0.5 + brennt * 0.45 : 0.28) * h.s * maß), v = daneben + weit * 0.01;
       if (v < wert) [wert, best] = [v, { at: { x: h.x, y: h.y, z: h.z }, daneben, genau: daneben < 2 && (depth === null || depth < weit + 1.6) }];
     }
     return best;

@@ -5,13 +5,13 @@ import { NASE, RUHT, DAUER, leib, stelle } from '../../regions/klemmenau/katzenw
 import { smooth } from '../../core/math.ts';
 import { blase } from '../../sim/szenen.ts';
 import { MOMENTE, RADLICHT, tappZiel, type MomentName } from '../../sim/takt.ts';
-import { ALLE, alle, letztes, zündeAlle } from '../../sim/streichholz.ts';
+import { alle, wartetAlle, zündeAlle } from '../../sim/streichholz.ts';
+import { großerBrand } from '../../sim/loeschke.ts';
 import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
 import type { World } from '../../sim/world.ts';
-import { hölzer } from '../../world/wald.ts';
-import { WACHE } from '../../regions/streichholzwald/feuerwache/plan.ts';
 import type { View } from '../camera/arc.ts';
+import { überWald } from './waldblick.ts';
 
 /**
  * Überraschungen: Seltenes, das ein Kind selbst startet. Eine neue ist ein Eintrag in `LISTE` und ein Bild in ui/spiel-bilder.ts.
@@ -86,15 +86,6 @@ function tapp(w: World, hoch: boolean): View {
   return hoch ? { x: 312, y: 9, z: 172, yaw: Math.PI + 0.3, pitch: 0.14, dist: 112 } : { x: 315, y: 8, z: 172, yaw: Math.PI + 0.385, pitch: 0.11, dist: 80 };
 }
 
-/** Von der Wache aus zieht der Blick mit der Welle auf, schaut Löschke beim Läuten zu, sieht alle löschen, bleibt zuletzt bei dem einen, das noch raucht, und dann bei denen, die darunter jubeln. */
-function überWald(w: World, hoch: boolean): View {
-  const t = alle(w), [x, y, z] = WACHE, weit = hoch ? 1.35 : 1;
-  if (t > ALLE.ende - 11 || t < 0) { const h = hölzer()[letztes()]!; const n = smooth(ALLE.ende - 6, ALLE.ende - 4, t < 0 ? ALLE.ende : t); return { x: h.x, y: h.y + 4.6 - 3.2 * n, z: h.z + n, yaw: 0.6 + 0.35 * n, pitch: 0.1 + 0.08 * n, dist: (24 - 9 * n) * weit }; }
-  if (t > ALLE.an + ALLE.hin && t < ALLE.zurück - 4) return { x: x + 4.5, y: y + 2.6, z, yaw: -0.1, pitch: 0.12, dist: 15 };
-  const auf = t < 20 ? smooth(1, 11, t) : 1 - 0.75 * smooth(ALLE.zurück + 14, ALLE.ende - 14, t);
-  return { x: x + 26 * auf, y: 5, z: z + 6 * auf, yaw: 0.25, pitch: 0.2 + 0.16 * auf, dist: (44 + 96 * auf) * weit };
-}
-
 export const LISTE: readonly Überraschung[] = [
   {
     bild: 'katzenbesuch', name: 'Katze kommt vorbei', satz: 'Pst! Da ist jemand am Tischrand.', katze: true, besetzt: 'Die Katze ist doch gerade da!', wartet: katzeWartet,
@@ -129,7 +120,7 @@ export const LISTE: readonly Überraschung[] = [
     },
     blick: (w, _, hoch) => vorIhr(w.events.auftritt?.t ?? 0, hoch),
   },
-  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', zeit: () => ({ von: [15.5, 21], ab: 15.8 }), los: zündeAlle, schluss: { satz: 'Geschafft! Alle haben wieder eine Mütze.', wann: (w) => alle(w) > ALLE.ende - 5.5 }, läuft: (w) => alle(w) >= 0, blick: (w, _, hoch) => überWald(w, hoch) },
+  { bild: 'hölzer', name: 'Alle Streichhölzer an!', satz: 'Alle Streichhölzer an! Schnell, Löschke!', zeit: () => ({ von: [15.5, 21], ab: 15.8 }), los: zündeAlle, schluss: { satz: 'Geschafft! Alle Flammen schlafen.', wann: (w) => !!großerBrand(w)?.letztes?.jubelt }, läuft: (w) => alle(w) !== null, wartet: wartetAlle, sichtbar: () => [15.5, 7], blick: (w, _, hoch) => überWald(w, hoch) },
   { bild: 'polarlicht', name: 'Polarlicht', satz: 'Schau, der Himmel tanzt!', ...nacht, ...moment('polarlicht'), blick: fest({ x: 10, y: 34, z: -150, yaw: 0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'sternregen', name: 'Sternschnuppen', satz: 'Es regnet Sternschnuppen. Wünsch dir was!', ...nacht, ...moment('sternregen'), blick: fest({ x: -10, y: 34, z: -150, yaw: -0.1, pitch: 0.06, dist: 200 }) },
   { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: (_, __, hoch) => ({ x: -16, y: hoch ? 34 : 22, z: 110, yaw: 0, pitch: 0, dist: hoch ? 236 : 208 }) },

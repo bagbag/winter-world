@@ -1,28 +1,10 @@
-// Rechenzeit: 25 s
+// Rechenzeit: 15 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { network } from '../src/regions/network.ts';
-import { NAME } from '../src/regions/streichholzwald/feuerwache/life.ts';
-import { einsatz } from '../src/sim/loeschke.ts';
-import { alle, brände, lage, zündeAlle } from '../src/sim/streichholz.ts';
-import { Shown } from '../src/shown.ts';
-import { SimPort } from '../src/sim/port.ts';
-import { World } from '../src/sim/world.ts';
-import { citySetting } from '../src/view/camera/city.ts';
+import { einsatz, schläuche } from '../src/sim/loeschke.ts';
+import { bemützt, brände, ersatz, lage, stehtNeu, sägtAb, tippt } from '../src/sim/streichholz.ts';
 import { hölzer } from '../src/world/wald.ts';
-
-const spiel = (stunde: number) => {
-  const w = new World(network.lines[0]!.trains), shown = new Shown(w), spot = { x: 384, y: -4, z: 33 };
-  w.weather.auto = false;
-  w.weather.set('klar', 1e9);
-  w.events.auto = false;
-  w.hour = stunde;
-  const port = new SimPort(shown, { touch: () => {}, puff: () => {} }, { panel: spot, levers: Array(5).fill(spot), view: citySetting(shown).view });
-  const run = (sek: number, bis = (): boolean => false): number => { let t = 0; for (; t < sek && !bis(); t += 1 / 15) w.step(1 / 15), port.tick(); return t; };
-  run(3);
-  const nah = hölzer().map((h, i) => [i, Math.hypot(h.x + 270, h.z + 14), h] as const).filter(([, , h]) => !h.mütze).sort((a, b) => a[1] - b[1]).map(([i]) => i);
-  return { w, port, run, nah, l: w.people.list.find((p) => p.name === NAME)!, tipp: (i: number) => port.ask({ kind: 'baum', at: hölzer()[i]! }) };
-};
+import { spiel, zünde } from './streichholz-welt.ts';
 
 test('Erster Tipp raucht, zweiter glüht, dritter brennt, und ohne weiteren Tipp kühlt es ab', () => {
   const { w, run, nah: [a, b], tipp } = spiel(11);
@@ -36,56 +18,124 @@ test('Erster Tipp raucht, zweiter glüht, dritter brennt, und ohne weiteren Tipp
   assert.equal(lage(w, b!).stufe, 3);
 });
 
-test('Löschke löscht eins nach dem anderen, setzt Mützen auf und macht dann genau da weiter, wo er war', () => {
-  for (const stunde of [11, 2]) {
-    const { w, run, nah: n, l, tipp } = spiel(stunde), an = [n[0]!, n[30]!, n[90]!, n[200]!, n[3]!, n[340]!], aus: number[] = [];
-    let vorher = { x: l.x, z: l.z }, nachher = vorher, nah: number = 0;
-    for (const i of an) for (let n = 0; n < 3; n++) tipp(i), run(0.2, () => { if (!einsatz(w).size) vorher = { x: l.x, z: l.z }; return false; });
+test('Löschke versorgt eins nach dem anderen, und danach steht jeder wieder da, wo er war', () => {
+  for (const stunde of [11, 23.5]) {
+    const s = spiel(stunde), { w, run, nah: n, l, tipp } = s, an = [n[0]!, n[30]!, n[90]!, n[3]!], fertig: number[] = [], vorher = new Map<number, readonly [number, number]>();
+    const merkt = (): void => { for (const p of w.people.list) if (![...einsatz(w).keys()].includes(p)) vorher.set(p.id, [p.x, p.z]); };
+    const war = new Map<number, readonly [number, number]>();
+    merkt();
+    for (const i of an) for (let k = 0; k < 3; k++) tipp(i), run(0.2);
     run(300, () => {
-      for (const i of an) if (!lage(w, i).stufe && !aus.includes(i)) aus.push(i), nah += Number(Math.hypot(hölzer()[i]!.x - l.x, hölzer()[i]!.z - l.z) < 4);
-      if (einsatz(w).size) nachher = { x: l.x, z: l.z };
-      return aus.length === an.length && !einsatz(w).size;
+      for (const p of einsatz(w).keys()) if (!war.has(p.id)) war.set(p.id, vorher.get(p.id)!);
+      merkt();
+      for (const i of an) { const q = lage(w, i); if ((q.mütze !== null || q.schild < Infinity) && !fertig.includes(i)) fertig.push(i); }
+      return fertig.length === an.length && !einsatz(w).size;
     });
-    assert.ok(nah >= 4, `nur ${nah} aus der Nähe`);
-    assert.ok(Math.hypot(l.x - vorher.x, l.z - vorher.z) < 1.5 && Math.hypot(nachher.x - l.x, nachher.z - l.z) < 1.5);
-    assert.deepEqual(aus, an, 'in der Reihenfolge des Anzündens');
-    for (const i of an) assert.ok(lage(w, i).mütze !== null, 'jedes trägt eine Mütze');
-    assert.equal(tipp(an[0]!).ok, true);
+    assert.deepEqual(fertig, an, 'in der Reihenfolge des Anzündens');
+    assert.equal(einsatz(w).size, 0);
+    assert.ok(war.size >= 2, 'er ist nicht allein');
+    if (stunde > 20) assert.equal(war.size, 2, 'nachts weckt er nur einen');
+    assert.equal(l.inside, stunde > 20);
+    assert.equal(schläuche(w).length, 0, 'der Schlauch ist wieder im Turm');
+    tipp(an[0]!);
     assert.equal(lage(w, an[0]!).stufe, 0);
-    assert.equal(l.hold === 'eimer' && stunde === 2, false);
-    assert.equal(l.inside, stunde === 2);
   }
 });
 
-test('Ein vierter Tipp löscht mit einem Schneeball, und nichts springt über', () => {
-  const { w, run, nah: [a], tipp } = spiel(11);
-  for (let n = 0; n < 4; n++) tipp(a!), run(0.1);
-  assert.equal([...brände(w)].length, 1);
-  run(1);
-  assert.equal(lage(w, a!).stufe, 0);
-});
-
-test('Alle auf einmal: Nach anderthalb Minuten ist jedes aus und trägt eine Mütze', () => {
-  const { w, run, l } = spiel(17);
-  assert.ok(zündeAlle(w));
-  run(16);
-  const an = hölzer().filter((h, i) => !h.mütze && lage(w, i).stufe === 3).length;
-  assert.equal(an, hölzer().filter((h) => !h.mütze).length);
-  run(6);
-  assert.ok(einsatz(w).size > 3);
-  run(70, () => alle(w) < 0);
-  assert.equal(hölzer().filter((h, i) => !h.mütze && (lage(w, i).stufe || lage(w, i).mütze === null)).length, 0);
-  run(90, () => !einsatz(w).size);
+test('Wer hilft, steht danach wieder genau da und tut, was er tat', () => {
+  const s = spiel(11), { w, run, nah: [a] } = s, wo = new Map(w.people.list.map((p) => [p.id, [p.x, p.z] as const])), kam = new Map<number, readonly [number, number]>();
+  zünde(s, a!);
+  run(120, () => {
+    for (const p of w.people.list) if (!einsatz(w).has(p)) { if (kam.has(p.id)) assert.ok(Math.hypot(p.x - kam.get(p.id)![0], p.z - kam.get(p.id)![1]) < 1.5, p.name), kam.delete(p.id); wo.set(p.id, [p.x, p.z]); } else if (!kam.has(p.id)) kam.set(p.id, wo.get(p.id)!);
+    return lage(w, a!).mütze !== null && !einsatz(w).size;
+  });
   assert.equal(einsatz(w).size, 0);
-  assert.ok(l.visible || l.inside);
 });
 
-test('Alle auf einmal, während Löschke schon löscht: Er erschrickt und läutet trotzdem', () => {
-  const { w, run, nah, l, tipp } = spiel(17);
-  for (let n = 0; n < 3; n++) tipp(nah[60]!), run(0.2);
-  run(3);
-  assert.ok(einsatz(w).get(l));
-  zündeAlle(w);
-  run(20, () => einsatz(w).get(l)?.phase === 'läutet');
-  assert.equal(einsatz(w).get(l)?.phase, 'läutet');
+test('Eine Flamme wehrt sich: Schnelles Tippen zeigt sie erst, sie lodert wieder auf, und geht nur durch einen Treffer aus', () => {
+  const s = spiel(11), { w, run, nah: [a], tipp } = s;
+  zünde(s, a!);
+  for (let n = 0; n < 8; n++) tipp(a!), run(0.1);
+  assert.equal(lage(w, a!).stufe, 3, 'frisch prallt alles ab');
+  let klein = false, lodert = false;
+  const t = run(25, () => { tipp(a!); klein ||= lage(w, a!).stelltSich; lodert ||= lage(w, a!).lodert < 1; return !lage(w, a!).stufe; });
+  assert.ok(klein && lodert && t > 3, `${klein} ${lodert} ${t}`);
+  assert.equal(lage(w, a!).wer, 'leute', 'den letzten Treffer setzt, wer schon unterwegs ist');
+  assert.ok(lage(w, a!).funke);
+  // Weiter tippen zündet nicht wieder an, und Löschke holt sie trotzdem.
+  run(30, () => { tipp(a!); assert.equal(lage(w, a!).stufe, 0); return (lage(w, a!).mütze ?? -1) >= 0; });
+  assert.ok(lage(w, a!).geholt < Infinity && lage(w, a!).mütze !== null);
+  assert.equal([...brände(w)].length, 1, 'nichts springt über');
+});
+
+test('Schnell gelöscht ist es nur rußig: Die Mütze putzt es sauber, und ersetzt wird es nicht', () => {
+  const s = spiel(11), { w, run, nah: [a] } = s;
+  zünde(s, a!);
+  run(60, () => (lage(w, a!).mütze ?? -1) >= 0);
+  assert.ok(lage(w, a!).ruß > 0.15 && lage(w, a!).rest === 1, `${lage(w, a!).ruß} ${lage(w, a!).rest}`);
+  run(5);
+  assert.equal(lage(w, a!).ruß, 0);
+  assert.equal([...ersatz(w)].length, 0);
+});
+
+test('Einer steht auf dem Schlauch: Ein Tipp holt ihn herunter, und ohne Tipp geht es auch', () => {
+  const dauer = [true, false].map((hilft) => {
+    const s = spiel(11), { w, port, run, nah: [a] } = s;
+    zünde(s, a!);
+    run(40, () => schläuche(w).some((q) => q.tropft));
+    const fuß = [...einsatz(w).keys()].find((p) => p.note.includes('steht auf dem Schlauch'))!;
+    assert.ok(fuß);
+    if (hilft) assert.equal(port.ask({ kind: 'werfen', at: { x: fuß.x + 1, y: fuß.y, z: fuß.z }, on: null }).text, 'Hoppla! Runter vom Schlauch!');
+    const t = run(15, () => schläuche(w).some((q) => q.strahlt));
+    run(40, () => lage(w, a!).mütze !== null);
+    assert.equal(lage(w, a!).wer, 'leute');
+    assert.ok(lage(w, a!).mütze !== null);
+    return t;
+  });
+  assert.ok(dauer[0]! < 1.5 && dauer[1]! > 4 && dauer[1]! < 9, dauer.join(' '));
+});
+
+test('Was niemand erreicht, brennt bis zum Stummel ab, bekommt ein Schildchen und wird ersetzt', () => {
+  const s = spiel(11), { w, run, nah: n, tipp } = s, an = [n[0]!, n[25]!, n[50]!, n[75]!, n[100]!, n[125]!];
+  for (const i of an) zünde(s, i);
+  run(260, () => an.every((i) => lage(w, i).mütze !== null || lage(w, i).schild < Infinity) && !einsatz(w).size);
+  const ab = an.filter((i) => lage(w, i).schild < Infinity), i = ab[0]!;
+  assert.ok(ab.length >= 1 && ab.length < an.length, `${ab.length} Stummel`);
+  assert.ok(lage(w, i).rest < 0.3);
+  tipp(i), run(1);
+  assert.equal(lage(w, i).stufe, 0, 'ein Stummel brennt nicht');
+  assert.ok([...ersatz(w)].some((q) => q.i === i && q.stummel && q.platz === 'holz'));
+  sägtAb(w, i);
+  assert.equal(lage(w, i).platz, 'leer');
+  stehtNeu(w, i);
+  assert.deepEqual([lage(w, i).platz, lage(w, i).rest], ['holz', 1]);
+  assert.ok(![...ersatz(w)].some((q) => q.i === i));
+  tipp(i);
+  assert.equal(lage(w, i).stufe, 1, 'das neue lässt sich wieder anzünden');
+});
+
+test('Das Kind hält sie klein, den letzten Treffer setzt der Trupp', () => {
+  const s = spiel(11), { w, run, nah: [a], tipp } = s;
+  zünde(s, a!);
+  let klein = 0;
+  run(60, () => { tipp(a!); if (lage(w, a!).winzig) klein++; return !lage(w, a!).stufe; });
+  assert.ok(klein > 5);
+  assert.equal(lage(w, a!).wer, 'leute');
+});
+
+test('Zweimal auf die Mütze: Sie hüpft, fliegt am Wald vorbei in den Schnee, und erst der nächste Tipp zündelt wieder', () => {
+  const { w, run } = spiel(11), liste = hölzer(), i = liste.findIndex((h) => !h.mütze), fest = liste.findIndex((h) => h.mütze);
+  bemützt(w, i, { x: liste[i]!.x + 2, y: 1, z: liste[i]!.z });
+  run(5);
+  assert.equal(tippt(w, i), 'mütze');
+  run(6);
+  assert.equal(tippt(w, i), 'mütze', 'zu spät: Sie hüpft nur wieder');
+  run(1);
+  assert.equal(tippt(w, i), 'fort');
+  const l = lage(w, i);
+  assert.ok(l.mütze === null && l.stufe === 0 && l.landet && Math.hypot(l.landet.x - liste[i]!.x, l.landet.z - liste[i]!.z) > 2);
+  run(2);
+  assert.deepEqual([tippt(w, i), tippt(w, i), tippt(w, i)], ['raucht', 'glüht', 'brennt']);
+  assert.ok(lage(w, i).stups !== null, 'sie liegt noch da');
+  for (let n = 0; n < 4; n++) assert.equal(tippt(w, fest), 'mütze'), run(0.3);
 });

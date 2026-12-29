@@ -1,4 +1,6 @@
 import { strike } from '../../../audio/cues.ts';
+import { LAGER, hof } from '../../../sim/holztausch.ts';
+import { hölzer } from '../../../world/wald.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { net } from '../../hear.ts';
 import { werk } from './life.ts';
@@ -6,6 +8,11 @@ import { LÖST, MAST, STECKT, TAUCHTOPF, TOPF } from './tauchen.ts';
 import { WERK } from './plan.ts';
 
 const AM_TOPF = [MAST[0] + TOPF.x, MAST[1] + 1, MAST[2] + TOPF.z] as const;
+/** Schlag dort, wo gerade ein Streichholz ausgetauscht wird */
+const amLoch = (s: Parameters<typeof strike>[0], i: number, near: number, reach: number, hits: Parameters<typeof strike>[4], hoch = 0.8): void => {
+  const h = hölzer()[i];
+  if (h) strike(s, [h.x, h.y + hoch, h.z], near, reach, hits);
+};
 /** Sägewerk: Das Gatter läuft, solange Erna den Hebel umgelegt hat und Strom da ist. */
 export const sound: SoundPlan = {
   cues: {
@@ -17,6 +24,21 @@ export const sound: SoundPlan = {
     'taucherei/stups': (s) => strike(s, AM_TOPF, 8, 40, [['schneeball', 0, 0.35, 1.7], ['schelle', 0.1, 0.22, 1.5]]),
     // 1 auf den Schlitten, 2 auf den Stoß
     'taucherei/rums': (s, wo) => strike(s, wo === 1 ? AM_TOPF : [-246, 1.6, 12.6], 10, 60, [['holz', 0, 0.7, 0.6], ['knarren', 0.1, 0.3, 0.8]]),
+    'holztausch/legt': (s, nr) => { const [x, z] = hof(nr)[1]!; strike(s, [x - 4, 1.2, z], 10, 60, [['holz', 0, 0.5, 0.65], ['knarren', 0.12, 0.2, 0.9]]); },
+    'holztausch/rutscht': (s) => strike(s, [LAGER[0], 1.2, LAGER[1]], 10, 60, [['kufe', 0.3, 0.3, 1.1], ['holz', 1.5, 0.45, 0.7]]),
+    'holztausch/ruckelt': (s, i) => amLoch(s, i, 9, 50, [['knarren', 0, 0.3, 1.2]], 0.5),
+    // Der Zollstock: Glied für Glied ein helles Klack
+    'holztausch/klack': (s, i) => amLoch(s, i, 10, 60, [['klopfen', 0, 0.34, 1.7], ['holz', 0.02, 0.16, 1.9]], 3),
+    'holztausch/sägt': (s, i) => amLoch(s, i, 9, 55, [['handsäge', 0, 0.5, 1]]),
+    'holztausch/ab': (s, i) => amLoch(s, i, 10, 60, [['knarren', 0, 0.5, 0.8], ['holz', 0.25, 0.4, 0.9]]),
+    'holztausch/plumps': (s, i) => amLoch(s, i, 10, 60, [['schneeball', 0, 0.8, 0.6], ['holz', 0.02, 0.4, 0.7]]),
+    'holztausch/plopp': (s, i) => amLoch(s, i, 11, 65, [['knarren', 0, 0.3, 1.5], ['schneeball', 0.12, 0.9, 0.5], ['becher', 0.16, 0.35, 0.55]]),
+    'holztausch/klemmt': (s, i) => amLoch(s, i, 10, 60, [['klopfen', 0, 0.45, 1.2], ['holz', 0.05, 0.3, 1.3]]),
+    'holztausch/huch': (s, i) => amLoch(s, i, 10, 60, [['schelle', 0, 0.25, 0.8], ['schelle', 0.22, 0.25, 0.6]], 3),
+    'holztausch/ruck': (s, i) => amLoch(s, i, 10, 60, [['knarren', 0, 0.45, 1.1]], 3),
+    'holztausch/sitzt': (s, i) => amLoch(s, i, 12, 75, [['wumms', 0, 0.4, 1.3], ['holz', 0.02, 0.6, 0.6]]),
+    'holztausch/stampft': (s, i) => amLoch(s, i, 8, 45, [['knirsch', 0, 0.4, 0.9], ['schneeball', 0.02, 0.16, 0.8]], 0.1),
+    'holztausch/gut': (s, i) => amLoch(s, i, 10, 60, [['schelle', 0, 0.3, 1.2], ['schelle', 0.14, 0.3, 1.6]], 1.5),
   },
   sounds: () => [
     { id: 'sägewerk/gatter', kind: 'sägewerk', at: [WERK[0], WERK[1] + 1.6, WERK[2]], near: 9, reach: 60, gain: 0.75, quarter: net('Streichholzwald'), level: (w) => (werk(w).läuft ? 1 : 0) },

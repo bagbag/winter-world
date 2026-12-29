@@ -4,11 +4,12 @@ import type { V3 } from '../../model.ts';
 import { place } from '../../place.ts';
 import { schlitten } from '../kleinteile.ts';
 import { kran as bedient } from '../saegewerk/life.ts';
+import { ausgabe } from './ausgabe.ts';
 import { briefchen, fuhre, kran, steig, vorrat } from './halt.ts';
 import { haltZeit } from '../../haltzeit.ts';
 import { LOCKE } from './kugel.ts';
 import { kugelbild } from './kugelbild.ts';
-import { BRIEFCHEN, KRAN, LATERNEN, LOCKEN, SCHLITTEN, SPAN, STEIG, TAFELN, VORRAT, type Fuss } from './lage.ts';
+import { BRIEFCHEN, KRAN, LATERNEN, LOCKEN, SCHACHTEL, SCHLITTEN, SPAN, STEIG, TAFELN, VORRAT, type Fuss } from './lage.ts';
 import { locke, span } from './span.ts';
 import { laterne, straßenlaterne, tafel } from './weg.ts';
 
@@ -28,6 +29,7 @@ export const land: Scene = {
     for (const l of LATERNEN) place(site, l.licht ? laterne : straßenlaterne, foot(l), l.ry);
     for (const [x, z, ry, text] of TAFELN) place(site, tafel(text), foot({ x, z }), ry);
     site.near(SCHLITTEN.x, SCHLITTEN.z, (g) => g.at(...foot(SCHLITTEN), SCHLITTEN.ry, () => schlitten(g)));
+    site.near(SCHACHTEL.x, SCHACHTEL.z, (g) => g.at(...foot(SCHACHTEL), SCHACHTEL.ry, () => ausgabe(g)));
     // Die kleine vorn springt, sie steht in kugelbild.ts.
     for (const l of LOCKEN) if (l !== LOCKE) site.g.at(...foot(l, -0.05), l.ry, () => locke(site.g, l.r, l.w));
     const schnee = kugelbild(site);

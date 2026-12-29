@@ -3,6 +3,7 @@ import { Papierflieger } from './papierflieger.ts';
 import { clamp, damp, smooth } from '../core/math.ts';
 import { MARKET, floorAt, houses, quarterAt, stalls } from '../world/layout.ts';
 import { Pfoten } from './pfoten.ts';
+import { Holztausch } from './holztausch.ts';
 import { Streichhölzer } from './streichhoelzer.ts';
 import { blocks } from '../world/places.ts';
 import { built } from '../world/terrain.ts';
@@ -99,6 +100,7 @@ export class Stage {
   private prints: THREE.InstancedMesh;
   private readonly pfoten = new Pfoten();
   private readonly streichhölzer: Streichhölzer;
+  private readonly holztausch: Holztausch;
   private nextPrint = 0;
   private shown = false;
   /** Die Welt des letzten Bildes */
@@ -168,7 +170,8 @@ export class Stage {
     this.prints.frustumCulled = false;
     this.clear();
     this.streichhölzer = new Streichhölzer(this.forest);
-    s.add(this.prints, this.pfoten.group, this.streichhölzer.group);
+    this.holztausch = new Holztausch(this.forest);
+    s.add(this.prints, this.pfoten.group, this.streichhölzer.group, this.holztausch.group);
     eng.warm([...this.maps.scenes, [far.scene, far.cam]]);
   }
 
@@ -284,7 +287,8 @@ export class Stage {
     this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
     this.pfoten.update(w);
-    this.streichhölzer.update(w, dt, this.forest, this.sky);
+    this.streichhölzer.update(w, dt, this.forest, this.sky, this.eng.camera.position, this.figures);
+    this.holztausch.update(w, this.sky, this.figures, night, this.eng.camera.position);
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
 
@@ -299,6 +303,6 @@ export class Stage {
     this.forest.select(view, this.shadow.frustum, dt);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt * w.weather.settling, this.rolling.tracks);
-    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.feuerwerk.lamps, ...this.flieger.lamps, ...this.streichhölzer.lamps]);
+    this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.feuerwerk.lamps, ...this.flieger.lamps, ...this.streichhölzer.lamps, ...this.holztausch.lamps]);
   }
 }

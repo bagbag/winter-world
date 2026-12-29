@@ -103,7 +103,7 @@ export const JOBS = {
   schornsteinfeger: { hat: 'zylinder', hatColor: 0x26242a, hatTrim: 0x4a464e, coat: 'uniform', coatColor: 0x2c2a30, trim: BRASS, neck: 'halstuch', neckColor: 0xf4ead6, extras: ['leiter', 'seil'], legs: 0x2c2a30, shoes: 0x1f1b1c, gloves: 0x2a2628 },
   pfarrer: { hat: 'melone', hatColor: 0x2a282c, hatTrim: 0x2a282c, coat: 'talar', coatColor: 0x2c2a2f, trim: 0x2c2a2f, neck: 'beffchen', neckColor: 0xffffff, extras: [], legs: 0x2a282c },
   post: { hat: 'schaffner', hatColor: 0xf0b92e, hatTrim: 0x26375a, coat: 'jacke', coatColor: 0x2c4a78, trim: 0xf0b92e, neck: 'schal', neckColor: 0xf0b92e, extras: ['postsack'], extraColor: 0xe0a62a, legs: 0x2a3550 },
-  feuerwehr: { hat: 'helm', hatColor: 0xc8352b, hatTrim: BRASS, coat: 'mantel', coatColor: 0x8f2c26, trim: 0xf2d24a, neck: 'kragen', neckColor: 0x6a201c, extras: ['seil', 'streifen'], legs: 0x2c2a30 },
+  feuerwehr: { hat: 'helm', hatColor: 0xfff0c4, hatTrim: 0xc8352b, coat: 'mantel', coatColor: 0x8f2c26, trim: 0xf2d24a, neck: 'kragen', neckColor: 0x6a201c, extras: ['seil', 'streifen'], legs: 0x2c2a30 },
 } as const satisfies Record<string, Partial<Outfit>>;
 
 type Person = Partial<Outfit> & { readonly job?: keyof typeof JOBS };

@@ -32,6 +32,9 @@ const KINDS: Record<Exclude<RegionKey, 'stadt' | 'harzmeer' | 'vorlaeufig' | 'st
   gipsgebirge: ['saeule', 'saeule', 'fichte'], buecherkuppen: ['fichte', 'tanne'], klemmenau: ['fichte', 'tanne'], glutwinkel: ['fichte'], wollweiden: ['tanne', 'fichte'],
 };
 /** Alle Bäume außerhalb der Stadt, bei gleichem Stand immer dieselben. `keep` hält zusätzliche Flächen frei. */
+/** Um so viel ist der Baum mit diesem Fuß gestreckt: Keine zwei Nachbarn sind gleich hoch. */
+export const wuchs = (x: number, z: number): number => 0.9 + (Math.floor(Math.abs(x * 7.3 + z * 13.1)) % 5) * 0.06;
+
 export function plantTable(height: RegionHeight, built: Built = ALL_BUILT, keep: (x: number, z: number) => boolean = () => false): TableTree[] {
   const rng = makeRng(1893), out: TableTree[] = [], hit = { d: 0, path: 0, i: 0 };
   const way = new Nearby([ring, ...landRoads.map((r) => r.path)], 5.4), brook = new Nearby([new Path(RIBBON)], 5);

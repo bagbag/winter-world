@@ -39,6 +39,10 @@ Vorbilder: `src/regions/stadt/bauhof` (überschaubar, vollständig), `src/region
 
 **Antippen** geht überall von selbst: Was in `blocks` oder `decks` steht oder nah an einem Ort liegt, trägt dessen Namen und bekommt einen Schneeball ab, ein Haus aus `houses` antwortet auf Klopfen (`src/sim/antworten.ts`, `src/view/houses/antwort.ts`). Welche Sache gemeint ist, entscheidet `src/view/picking.ts`. Die Bäume des Umlands und die Streichhölzer stehen in `src/world/wald.ts`; was mit einem angezündeten geschieht, steht in `src/sim/streichholz.ts`, wer es löscht, in `src/sim/loeschke.ts`.
 
+**Löschen** (`src/sim/loeschke.ts`): Womit gelöscht wird, steht je Mittel in einer Datei unter `src/sim/loeschen/`, gezeichnet unter `src/view/loeschen/`. Ein neues Mittel erfüllt den Typ `Mittel` (`mittel.ts`) und kommt in die Liste `MITTEL`; sie sind reihum dran, zuletzt hilft immer der Schlauch. Kleiner wird eine Flamme nur durch `trifft`. Den Platz sucht jedes Mittel so, dass man es sieht (`sicht.ts`: Stämme, Häuser, Gerüste) und nichts durch Hölzer fliegt (`luftraum.ts`). Wege rechnet `wege.ts`: Was neu im Wald steht und kein `block` ist, muss dort als Hindernis hinein. Was jemand mitbringt, stellt er über `zurück` wieder ab.
+
+**Neue Streichhölzer** (`src/sim/holztausch.ts`, gezeichnet in `src/view/holztausch.ts`): Trupps ersetzen, was abgebrannt ist, Schritt für Schritt nach `phase`. Wo Schlitten und Kran neben einem Holz halten, rechnet `src/sim/holzplatz.ts`. Was dort einzeln steht und kein Stamm ist, muss in `hürden`, sonst fahren sie hindurch. Wer gerade ein Holz hält, ist `gebunden`; niemand darf ihn wegrufen. Solange ein Trupp ein Holz vorhat, meldet er es mit `naht`, damit es sich nicht wieder anzünden lässt.
+
 **Griffe** (was eine eigene Antwort hat), Vorbild `src/regions/stadt/altstadt`:
 
 - `things` in `plan.ts` sagt, wo er sitzt. `at` liegt vor dem Bau, nicht in ihm, sonst gilt er als verdeckt. `also` nennt weitere Stellen, `reach` die Größe. Messing gehört auf dunkles Eisen, Lebendiges und Großes bekommt `brass: false`.

@@ -126,7 +126,7 @@ export default {
   'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.': 'Fireworks! Tap the sky to launch a rocket of your own.',
   'Laternenumzug': 'Lantern parade',
   'Die Kinder kommen mit ihren Laternen.': 'The children are coming with their lanterns.',
-  'Geschafft! Alle haben wieder eine Mütze.': 'All done! Everyone has a hat again.',
+  'Geschafft! Alle Flammen schlafen.': 'All done! Every flame is fast asleep.',
   'Alle Streichhölzer an!': 'Light all the matches!',
   'Alle Streichhölzer an! Schnell, Löschke!': 'All the matches are lit! Quick, Douse!',
   'Riesen-Seifenblase': 'Giant soap bubble',

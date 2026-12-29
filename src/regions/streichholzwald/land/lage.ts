@@ -46,8 +46,9 @@ export const LATERNEN: readonly (Fuss & { readonly licht: boolean })[] = [
 export const TAFELN: readonly (readonly [x: number, z: number, ry: number, text: string])[] = [
   [-211, 6, 0.2, 'Bitte nicht reiben.'], [-190, 0.4, 0.2, 'Auch nicht aneinander.'], [-166, -5.4, 0.12, 'Auch nicht die Hände.'], [-141, -7.9, 0.1, 'Vielen Dank. Die Feuerwache'],
 ];
-/** Schlitten mit Holz und herabgefallene Locken */
+/** Schlitten mit Holz, die Schachtel am Sägewerk, aus der unten die fertigen Hölzer rutschen (`sim/holztausch.ts`), und herabgefallene Locken */
 export const SCHLITTEN: Fuss = { x: -267, z: 22.4, ry: 1.9 };
+export const SCHACHTEL: Fuss = { x: -241.3, z: 19.1, ry: 0 };
 export const LOCKEN: readonly (Fuss & { readonly r: number; readonly w: number })[] = [
   { x: -296.6, z: 17.4, ry: 0.5, r: 1.15, w: 2.4 }, { x: -291.8, z: 18.4, ry: -0.5, r: 0.7, w: 1.6 }, { x: -266.6, z: 10.6, ry: 0.9, r: 0.95, w: 2.2 },
 ];

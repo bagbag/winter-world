@@ -1,5 +1,6 @@
 import { MARKET, houses, stalls, trafos } from '../world/layout.ts';
 import { KOPF, hölzer } from '../world/wald.ts';
+import { LATERNEN } from '../sim/loeschen/lichterketten.ts';
 import { persona, type Mood } from './dsp.ts';
 import { vorführung } from './feuerwerk.ts';
 import type { SoundSource } from './kinds.ts';
@@ -31,6 +32,16 @@ export function ring(s: Scape, strokes: number, gain: number): void {
   strike(s, CHURCH, 34, 420, Array.from({ length: strokes }, (_, i) => ['kirchenglocke', i * 2.2, gain * (i ? 1 : 0.8)] as const));
   s.music.hush(s.now + strokes * 2.2 + 7);
 }
+
+const zuletzt = new WeakMap<Scape, number>();
+/** Schlag am Kopf eines Streichholzes */
+const amHolz = (s: Scape, i: number, near: number, reach: number, hits: Parameters<typeof strike>[4]): void => {
+  const h = hölzer()[i], e = s.ear;
+  // Brennen viele, klingt nur, was nah ist, und nie zwei im selben Augenblick.
+  if (!h || Math.hypot(h.x - e.x, h.y - e.y, h.z - e.z) > reach || s.now - (zuletzt.get(s) ?? -9) < 0.09) return;
+  zuletzt.set(s, s.now);
+  strike(s, [h.x, h.y + KOPF * h.hoch, h.z], near, reach, hits);
+};
 
 /** Töne der Sternbilder ab dem fertigen Bild (+0,5 s), in der Reihenfolge von `FIGUREN`. Zeiten wie in view/sternbild */
 const AUFTRITT: readonly (readonly (readonly [name: TakeName, t: number, gain: number, rate: number])[])[] = [
@@ -149,14 +160,40 @@ export const CUES: Record<string, Cue> = {
     if (b) strike(s, [b.x, 1.2, b.z], 5, 24, [['becher', 0, 0.12, 1.35], ['becher', 0.09, 0.09, 1.5]]);
   },
   feuerwerk: vorführung,
-  'holz-aus': (s, i) => {
-    const h = hölzer()[i];
-    if (h) strike(s, [h.x, h.y + KOPF * h.s, h.z], 14, 90, [['zisch', 0, 0.32, 0.85], ['schneeball', 0, 0.3, 0.8]]);
-  },
-  'holz-mütze': (s, i) => {
-    const h = hölzer()[i];
-    if (h) strike(s, [h.x, h.y + KOPF * h.s, h.z], 12, 60, [['schelle', 0.75, 0.2, 1.4]]);
-  },
+  'holz-aus': (s, i) => amHolz(s, i, 14, 90, [['zisch', 0, 0.32, 0.85], ['schneeball', 0, 0.3, 0.8]]),
+  // Sie wird klein: ein kurzes Pffft.
+  'holz-klein': (s, i) => amHolz(s, i, 12, 70, [['zisch', 0, 0.2, 1.15]]),
+  'holz-lodert': (s, i) => amHolz(s, i, 14, 90, [['zisch', 0, 0.22, 0.5], ['papier', 0.02, 0.3, 0.6]]),
+  'holz-verpufft': (s, i) => amHolz(s, i, 10, 60, [['zisch', 0, 0.12, 1.5]]),
+  'holz-hüpft': (s, i) => amHolz(s, i, 10, 60, [['schelle', 0.95, 0.12, 1.9]]),
+  'schlauch-marsch': (s, i) => amHolz(s, i, 10, 60, [['zisch', 0, 0.12, 0.45]]),
+  // Runter vom Schlauch: Es ploppt, und das Wasser schießt los.
+  'schlauch-platzt': (s, i) => amHolz(s, i, 10, 60, [['wumms', 0, 0.22, 1.6], ['zisch', 0.12, 0.3, 0.7]]),
+  'schlauch-strahl': (s, i) => amHolz(s, i, 10, 60, [['zisch', 0, 0.2, 0.6], ['zisch', 0.9, 0.14, 0.65]]),
+  // Der Krug klirrt, der Halm ratscht heraus, es blubbert, und der Eiswürfel ploppt.
+  'schnee-legt': (s, i) => amHolz(s, i, 10, 60, [['holz', 0.3, 0.3, 0.6], ['knarren', 0.6, 0.12, 1.2], ['holz', 1.35, 0.3, 0.8]]),
+  'schnee-lädt': (s, i) => amHolz(s, i, 10, 60, [['knirsch', 0.3, 0.26, 0.9], ['schneeball', 0.8, 0.3, 0.7], ['knirsch', 0.95, 0.24, 1], ['schneeball', 1.45, 0.32, 0.65]]),
+  'schnee-hopp': (s, i) => amHolz(s, i, 14, 80, [['holz', 0, 0.45, 0.7], ['wumms', 0, 0.22, 1.6], ['knarren', 0.05, 0.16, 1.9]]),
+  'schnee-plumps': (s, i) => amHolz(s, i, 16, 90, [['schneeball', 0, 0.55, 0.45], ['wumms', 0.02, 0.36, 1], ['zisch', 0.1, 0.14, 0.7], ['schneeball', 0.35, 0.2, 0.9]]),
+  'schnee-schneemann': (s, i) => amHolz(s, i, 12, 70, [['schneeball', 0, 0.16, 1.6], ['schelle', 0.3, 0.14, 1.6]]),
+  'schnee-juckt': (s, i) => amHolz(s, i, 12, 70, [['zisch', 0.05, 0.06, 1.7], ['zisch', 0.65, 0.09, 2], ['zisch', 1.3, 0.13, 2.4]]),
+  'schnee-niest': (s, i) => amHolz(s, i, 16, 90, [['zisch', 0, 0.3, 1.9], ['schneeball', 0.02, 0.6, 0.6], ['wumms', 0.04, 0.3, 1.2], ['schneeball', 0.95, 0.5, 0.5], ['wumms', 1, 0.24, 1.2]]),
+  'schnee-schüttelt': (s, i) => amHolz(s, i, 10, 60, [0.12, 0.3, 0.5].map((t, n) => ['schneeball', t, 0.24, 1.2 + n * 0.2])),
+  'schnee-holtaus': (s, i) => amHolz(s, i, 10, 60, [['knirsch', 0.05, 0.2, 1.2], ['schneeball', 0.35, 0.18, 1.1]]),
+  'schnee-kleckst': (s, i) => amHolz(s, i, 10, 60, [['holz', 0, 0.26, 1.1], ['knarren', 0.05, 0.1, 2.2]]),
+  'schnee-klecks': (s, i) => amHolz(s, i, 14, 80, [['schneeball', 0, 0.34, 1.3], ['wumms', 0, 0.12, 2.4]]),
+  'tee-stellt': (s, i) => amHolz(s, i, 10, 60, [['becher', 0.35, 0.24, 0.7], ['becher', 0.45, 0.14, 2.3], ['becher', 0.55, 0.12, 2.7]]),
+  'tee-streckt': (s, i) => amHolz(s, i, 10, 60, [0, 0.22, 0.44, 0.68, 0.95, 1.25].map((t, n) => ['zahn', t, 0.2, 0.9 + n * 0.14])),
+  'tee-nippt': (s, i) => amHolz(s, i, 10, 60, [0.5, 1.4, 2.5, 3.6, 4.8, 6].map((t) => ['zisch', t, 0.07, 2.1])),
+  'tee-hicks': (s, i) => amHolz(s, i, 12, 70, [0.15, 0.85, 1.75].map((t, n) => ['becher', t, 0.22, 2.6 + n * 0.3])),
+  'tee-pustet': (s, i) => amHolz(s, i, 12, 70, [['luftpumpe', 0, 0.2, 0.8], ...[0.1, 0.24, 0.4, 0.52, 0.7, 0.86].map((t, n) => ['wumms', t, 0.09, 2.6 + (n % 3) * 0.5] as const), ['zisch', 0.5, 0.2, 0.75]]),
+  'tee-leer': (s, i) => amHolz(s, i, 10, 60, [['becher', 0.1, 0.18, 2.4], ['becher', 0.3, 0.14, 2.8]]),
+  'tee-ploppt': (s, i) => amHolz(s, i, 12, 70, [['wumms', 0, 0.24, 3], ['becher', 0.4, 0.2, 2.6]]),
+  // Alle Flammen schlafen: Es klingelt fröhlich.
+  'holz-geschafft': (s, i) => amHolz(s, i, 20, 120, [['schelle', 0.1, 0.3, 1], ['schelle', 0.3, 0.3, 1.25], ['schelle', 0.5, 0.34, 1.5], ['schelle', 0.85, 0.3, 2]]),
+  // Eine Kette ist im Bett: Jede Laterne hat ihren eigenen Ton.
+  'funke-schläft': (s, i) => { const q = LATERNEN[i]!; strike(s, [q.x, q.y, q.z], 25, 140, [['klangstab', 0, 0.26, [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 0.75][i]!]]); },
+  'holz-mütze': (s, i) => amHolz(s, i, 12, 60, [['schelle', 0.75, 0.2, 1.4]]),
 };
 
 /** Klang für Handgriffe der Bedienung: Name → Schläge */
@@ -182,6 +219,8 @@ export const TOUCHES: Record<string, readonly (readonly [TakeName, number, numbe
   'holz-glüht': [['zisch', 0, 0.2, 1.1], ['holz', 0.1, 0.15, 1.6]],
   'holz-brennt': [['papier', 0, 0.3, 1.8], ['zisch', 0.05, 0.4, 1.4]],
   'holz-mütze': [['schelle', 0, 0.2, 1.4], ['schneeball', 0.5, 0.25, 1.3]],
+  // Herunter damit: Sie saust davon und plumpst nach ihrem Flug (`FLUG`) in den Schnee.
+  'holz-fort': [['schelle', 0, 0.2, 1.8], ['zisch', 0.05, 0.1, 0.8], ['schneeball', 1.15, 0.3, 0.8]],
   signal: [['weiche', 0, 0.4, 1.2]],
   laterne: [['relais', 0, 0.35, 1.2]],
   briefkasten: [['becher', 0, 0.2, 0.6], ['papier', 0.1, 0.25]],

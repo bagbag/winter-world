@@ -18,10 +18,11 @@ type Fertigung = {
   phase: Phase; seit: number; /** Beginn des Tauchens in Weltzeit */ beginn: number; tag: number;
   schlitten: Schlitten; /** wer ihn an der Leine hat */ zieht: Person | null; bereit: boolean; leine: number;
   /** an diesem Tag auf den Stoß gelegt */ stoß: number | null; erna: 'fern' | 'kommt' | 'da' | 'fertig';
+  /** Es brennt, oder die Leute sind im Wald: Dann fängt hier nichts Neues an. */ pause: boolean; /** Das Vorratsholz steht jetzt im Wald und will ersetzt werden. */ fehlt: boolean;
 };
 export const PARK = { x: -241.4, z: 12.6, ry: Math.PI } as const;
 const daheim = (): Schlitten => ({ x: PARK.x, z: PARK.z, ry: PARK.ry, schwenk: 0, dreht: 0 });
-export const fertigung = perWorld('streichholzwald/saegewerk:fertigung', (): Fertigung => ({ phase: 'ruht', seit: 0, beginn: 0, tag: 0, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, stoß: null, erna: 'fern' }));
+export const fertigung = perWorld('streichholzwald/saegewerk:fertigung', (): Fertigung => ({ phase: 'ruht', seit: 0, beginn: 0, tag: 0, schlitten: daheim(), zieht: null, bereit: false, leine: LEINE.leer, stoß: null, erna: 'fern', pause: false, fehlt: false }));
 /** Hier liegt das fertige Holz auf dem Stoß: Mitte des Schlittens, wenn es noch darauf läge, Kopf nach Westen. Eine Nacht später ist es zersägt. */
 export const STOSS = { x: -245.2, y: 1.41, z: 12.6, ry: Math.PI / 2 } as const;
 export const HEBT = 1.7;
@@ -44,7 +45,11 @@ function räumt(w: World): void {
 
 /** Beginn am Vormittag, wenn beide da sind und das Wetter hält */
 export const VON = 8.4, BIS = 10.2;
-const dran = (w: World): boolean => fertigung(w).tag !== w.day && w.hour >= VON && w.hour < BIS && !stürmt(w);
+/** Ging das Vorratsholz in den Wald, kommt am selben Tag ein neues, bis zu dieser Stunde. */
+const NACHSCHUB = 17;
+const dran = (w: World): boolean => { const f = fertigung(w); return !f.pause && !stürmt(w) && w.hour >= VON && (f.fehlt ? w.hour < NACHSCHUB : f.tag !== w.day && w.hour < BIS); };
+/** Das Holz vom Stoß geht in den Wald. */
+export const gibtHer = (w: World): void => void Object.assign(fertigung(w), { stoß: null, fehlt: true });
 /** Der Arbeitsgang, der jetzt auf ihn wartet. `beide`: Geselle und Lehrling stehen in der Halle und haben die Hände frei. */
 export function arbeitsgang(w: World, p: Person, beide: boolean): ((p: Person, a: Acting) => Script) | null {
   const f = fertigung(w);
@@ -98,7 +103,7 @@ const ROT = 150;
 function* kurbeln(p: Person, a: Acting): Script {
   const w = a.world, f = fertigung(w), t = (): number => w.time - f.beginn;
   let fertig = false;
-  Object.assign(f, { tag: w.day, beginn: Infinity, erna: 'fern', bereit: false });
+  Object.assign(f, { tag: w.day, beginn: Infinity, erna: 'fern', bereit: false, fehlt: false });
   wechselt(w, 'taucht');
   try {
     yield* geht(p, a, 'geht zum Tauchtopf. Heute fehlt noch ein Kopf', [HALLE, HOF, [-236.2, 9.5], [-235.7, 6.4], KURBEL], 2.6);

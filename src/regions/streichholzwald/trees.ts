@@ -104,15 +104,5 @@ export function mütze(g: Geo, farbe: number, near: boolean): void {
 }
 /** Der rote Kopf, eine Spur größer: Legt sich glühend über den echten. */
 export const glut = (g: Geo): void => void g.add(lathe(HEAD.map(([r, y]) => [r * 1.2, y * 1.08] as const), 9), 0, STAMM.height - 0.6, 0, 1, 1, 1, 0xff6a1c, { snow: 0, glow: -2.6 });
-/** Kleine, runde Flamme mit hellem Kern. Außen dunkler, damit sie auch vor Schnee zu sehen ist */
-export function flamme(g: Geo): void {
-  const y = STAMM.height - 0.6;
-  g.add(lathe([[0.3, 0.1], [0.62, 0.5], [0.52, 0.95], [0.26, 1.5], [0, 2.1]], 7), 0, y, 0, 1, 1, 1, 0xff6a10, { snow: 0, glow: -2.4 });
-}
-export function kern(g: Geo): void {
-  const y = STAMM.height - 0.6;
-  g.add(lathe([[0.2, 0.0], [0.42, 0.42], [0.32, 0.8], [0, 1.35]], 7), 0, y, 0, 1, 1, 1, 0xffd040, { snow: 0, glow: -4 });
-}
-
 /** Formen zu den Arten, die `plantTable` in diesem Wald setzt */
 export const trees: Readonly<Record<Extract<TreeKind, 'flaschenbuerste' | 'streichholz' | 'muetzenholz'>, TreeShape>> = { flaschenbuerste, streichholz: (g, l) => streichholz(g, l), muetzenholz: (g, l) => streichholz(g, l, true) };

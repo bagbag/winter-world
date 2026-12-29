@@ -30,8 +30,9 @@ import { FABRIK } from './freitag.ts';
 import type { Route } from './rail.ts';
 import { istBaum, schüttle } from './schuettelbaum.ts';
 import { landet } from './schneebau.ts';
-import { ballLöscht, holzBei, kopf, tippt } from './streichholz.ts';
-import { hölzer } from '../world/wald.ts';
+import { hilftHeben } from './holztausch.ts';
+import { löstPanne } from './loeschke.ts';
+import { herz, holzBei, spitze, tippt, trifft as trifftHolz } from './streichholz.ts';
 import { STELLHEBEL, frei, klemmt, nächste, stelle } from './weiche.ts';
 import { Stories } from './stories/index.ts';
 import type { Vehicle } from './traffic.ts';
@@ -52,7 +53,9 @@ const HAUS = {
 } as const;
 /** Was ein Streichholz auf einen Tipp tut */
 const HOLZ = {
-  raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, fröhliche Flamme.', ball: 'Schneeball! Pffft, aus.', mütze: 'Hopp! Mit Mütze brennt hier nichts.',
+  raucht: 'Es raucht ein bisschen. Riecht das jemand?', glüht: 'Es glüht! Brandwart Löschke rennt los.', brennt: 'Es brennt! Eine kleine, freche Flamme.', mütze: 'Hopp! Mit Mütze brennt hier nichts.', fort: 'Hui! Weg ist die Mütze. Jetzt kann es wieder brennen.',
+  frisch: 'Hihi! Sie ist gerade erst aufgewacht.', ball: 'Schneeball! Wirf gleich noch einen.', müde: 'Ist sie schon müde? Oder tut sie nur so?', groß: 'Huch, da ist sie wieder! Schnell, noch einer!', winzig: 'Nur noch ein Flämmchen. Gleich hast du es!',
+  funke: 'Pst! Sie ist müde. Löschke holt sie mit der Laterne.', stummel: 'Abgebrannt! Hier kommt bald ein neues hin.',
 } as const;
 const RUF = { dampf: (n: string) => `${n} pfeift.`, horn: (n: string) => `${n} tutet.`, auto: (n: string) => `${n} hupt.`, glocke: (n: string) => `${n} klingelt.`, ballon: (n: string) => `${n} faucht.` };
 /** So lange winkt ein Wichtel. */
@@ -580,10 +583,10 @@ export class SimPort implements WorldPort {
         this.greet(a.text, true);
         return done;
       case 'werfen':
-        return this.throwAt(a.at, a.on);
+        return this.hilft(a.at) ?? this.throwAt(a.at, a.on);
       case 'baum': {
         const holz = holzBei(a.at);
-        if (holz >= 0) return this.zündelt(holz);
+        if (holz >= 0) return this.hilft(a.at) ?? this.zündelt(holz);
         this.fx.touch('tanne', a.at);
         this.fx.rüttelt?.(a.at);
         if (istBaum(a.at)) {
@@ -595,7 +598,7 @@ export class SimPort implements WorldPort {
       case 'klopfen':
         return this.knock(a.place, a.at);
       case 'grüßen':
-        return a.who.startsWith('person:') ? this.greets(a.who as PersonId) : this.honks(a.who as VehicleId);
+        return this.hilft(this.spot(a.who)) ?? (a.who.startsWith('person:') ? this.greets(a.who as PersonId) : this.honks(a.who as VehicleId));
       case 'berühren':
         return this.handle(a.thing, a.position, a.at);
       case 'schlitten':
@@ -605,6 +608,11 @@ export class SimPort implements WorldPort {
       case 'überraschung':
         return this.surprise();
     }
+  }
+  /** Klemmt beim Löschen gerade etwas, hilft ein Tipp dorthin. */
+  private hilft(at: Spot | null): Answer | null {
+    const text = at && (löstPanne(this.w, at) ?? hilftHeben(this.w, at));
+    return text ? { ok: true, when: 'sofort', text } : null;
   }
   private after(sec: number, run: () => void): void {
     this.now.later.push({ at: this.w.time + sec, run });
@@ -619,7 +627,8 @@ export class SimPort implements WorldPort {
     }
     return best;
   }
-  private throwAt(ground: Spot, on: Ref | null): Answer {
+  /** `holz`: Der Ball gilt genau diesem Streichholz. */
+  private throwAt(ground: Spot, on: Ref | null, holz = -1): Answer {
     const b = on ? this.now.bodies.get(on as PersonId) : undefined, foe = b?.kind === 'mensch' && b.it.visible ? b.it : null;
     const v = this.w.viewer, nass = !foe && imMeer(ground);
     // Der Blick geht bis auf den Meeresgrund. Der Ball bleibt an der Oberfläche.
@@ -629,11 +638,11 @@ export class SimPort implements WorldPort {
     const at = foe ? { x: foe.x + Math.sin(foe.heading) * vor, y: foe.y + 0.5, z: foe.z + Math.cos(foe.heading) * vor } : { x: ground.x + (v.x - ground.x) * tiefer, y: ground.y + (v.y - ground.y) * tiefer, z: ground.z + (v.z - ground.z) * tiefer };
     const dx = v.x - at.x, dy = v.y - at.y, dz = v.z - at.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(9, d) / d, t = 0.75;
     // Aus der Nähe beginnt er etwas unter dem Auge, wie aus der eigenen Hand. Sonst flöge er unsichtbar mitten im Blick.
-    this.w.people.fliegt({ x: at.x + dx * k, y: at.y + dy * k - (d < 9 ? 0.45 : 0), z: at.z + dz * k }, at, t, foe);
+    this.w.people.fliegt({ x: at.x + dx * k, y: at.y + dy * k - (d < 9 ? 0.45 : 0), z: at.z + dz * k }, at, t, foe, holz < 0 ? Infinity : t);
     this.after(t, () => {
-      const was = foe ? null : landet(this.w, at);
-      if (!foe && !was) ballLöscht(this.w, at);
-      if (!foe && !was && trifft(this.w, at)) triff(this.w);
+      const was = foe || holz >= 0 ? null : landet(this.w, at);
+      if (holz >= 0) trifftHolz(this.w, holz, 'kind');
+      else if (!foe && !was && trifft(this.w, at)) triff(this.w);
       this.fx.touch(nass ? 'platsch' : 'schneeball', at);
       if (was && was !== 'wächst') this.fx.touch(`bau-${was}`, at);
       for (const [x, y] of [[0, 0.1], [-0.16, 0.02], [0.16, 0.05], [0.04, 0.24]] as const) this.fx.puff({ x: at.x + x, y: at.y + y, z: at.z });
@@ -642,9 +651,9 @@ export class SimPort implements WorldPort {
     return { ok: true, when: 'sofort', ...(text !== undefined && { text }) };
   }
   private zündelt(i: number): Answer {
-    const h = hölzer()[i]!, oben = kopf(h), was = tippt(this.w, i);
-    if (was === 'ball') this.throwAt(oben, null);
-    else this.fx.touch(`holz-${was}`, oben);
+    const oben = spitze(this.w, i), was = tippt(this.w, i);
+    if (was === 'raucht' || was === 'glüht' || was === 'brennt' || was === 'mütze' || was === 'fort') this.fx.touch(`holz-${was}`, oben);
+    else this.throwAt(herz(this.w, i), null, i);
     return { ok: true, when: 'sofort', text: HOLZ[was] };
   }
   private knock(id: PlaceId, at?: Spot): Answer {

@@ -6,7 +6,7 @@ import { aufNaht } from '../regions/naehte/wald.ts';
 import { kahl } from '../regions/streichholzwald/wald.ts';
 import { TOWN_X, TOWN_Z, heightAt, walk } from './layout.ts';
 import { distanceTo, plantTable } from './table/index.ts';
-import type { TableTree } from './table/forest.ts';
+import { wuchs, type TableTree } from './table/forest.ts';
 import { built, regionHeight } from './terrain.ts';
 
 /** Fußwege außerhalb der Stadt */
@@ -20,11 +20,11 @@ let wald: readonly TableTree[] | null = null;
 export const landWald = (): readonly TableTree[] =>
   (wald ??= plantTable(regionHeight, built, (x, z) => plots.some((p) => p.ground.some((b) => distanceTo(b, x, z) < 1)) || (!!plans.streichholzwald && kahl(x, z)) || onPath(x, z) || aufNaht(x, z)));
 
-/** `mütze`: trägt von Anfang an eine und brennt nie */
-export type Holz = { readonly x: number; readonly y: number; readonly z: number; readonly s: number; readonly mütze: boolean };
+/** `mütze`: trägt von Anfang an eine und brennt nie. `hoch`: Größe in der Höhe, `s` in der Breite */
+export type Holz = { readonly x: number; readonly y: number; readonly z: number; readonly s: number; readonly hoch: number; readonly mütze: boolean };
 let holz: readonly Holz[] | null = null;
 /** Alle Streichhölzer. Ihre Nummer hier ist ihre Kennung. */
 export const hölzer = (): readonly Holz[] =>
-  (holz ??= landWald().filter((t) => t.kind === 'streichholz' || t.kind === 'muetzenholz').map(({ x, z, s, kind }) => ({ x, y: heightAt(x, z), z, s, mütze: kind === 'muetzenholz' })));
+  (holz ??= landWald().filter((t) => t.kind === 'streichholz' || t.kind === 'muetzenholz').map(({ x, z, s, kind }) => ({ x, y: heightAt(x, z), z, s, hoch: s * wuchs(x, z), mütze: kind === 'muetzenholz' })));
 /** So hoch über dem Fuß sitzt der Kopf eines Holzes der Größe 1. */
 export const KOPF = 7;

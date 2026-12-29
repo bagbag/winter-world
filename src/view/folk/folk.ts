@@ -8,7 +8,7 @@ import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
 import { Props } from '../props.ts';
-import { WAVES, ZIEHT, blink, cycle, greetOver, isWalking, newJoints, posting, strike, strikeCustom, yawnOver, type Act, type Ctx, type CustomPose } from './acts.ts';
+import { WAVES, ZIEHT, blink, cycle, trägtSchwer, greetOver, isWalking, newJoints, posting, strike, strikeCustom, yawnOver, type Act, type Ctx, type CustomPose } from './acts.ts';
 import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness, tune, Q, type Beast, type BeastPose } from './beasts.ts';
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
@@ -420,9 +420,9 @@ export class FolkView {
       t.slot = [-1, -1];
       this.mesh.setGeometryAt(t.far, dress(o, 2));
     }
-    const s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.rush && f.pose === 'geh' ? 'renn' : f.pose;
+    const s = f.size * f.alpha, d = this.follow(t, f.x, f.z, f.heading, dt), act = f.pose === 'geh' && f.hold === 'zugseil' ? 'zieh' : f.rush && f.pose === 'geh' ? 'renn' : f.pose;
     const v = t.speed / f.size;
-    if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait, act === 'renn');
+    if (isWalking(act)) t.step += d / f.size / cycle(v, o.gait, act === 'renn', trägtSchwer(f.hold ?? ''));
     else if (act === 'eis') t.step += Math.min(d, 1) * 0.42;
     const key = `${act}|${f.hold}|${f.carry}`;
     // Der Ablauf zählt ab Beginn der Haltung; der Werfer lässt den Ball mittendrin los.
