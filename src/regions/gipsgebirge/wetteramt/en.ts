@@ -13,7 +13,7 @@ export default {
   'Windmesser': null,
   'Barometer': null,
   'Messhütte': null,
-  'Wetterhäuschen': null,
+  'Wetterhäuschen': 'Little weather house',
   'Räumwerk': null,
   'Mehlsieb': null,
   'Schreibstube': null,

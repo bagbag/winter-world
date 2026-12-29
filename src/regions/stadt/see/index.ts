@@ -1,4 +1,5 @@
 import { smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { LAKE, heightAt } from '../../../world/layout.ts';
 import type { Draw, InteriorPlan } from '../../contract.ts';
@@ -38,12 +39,12 @@ export const models: readonly Placed[] = [
 ];
 
 /** Zustand allein aus der Welt, bis das Areal eigenes Leben hat. Um 20 Uhr wird gefegt, danach ist das Eis bis zum Morgen glatt. */
-export function stateOf(w: World): LakeState {
+export function stateOf(w: World, ruhig = false): LakeState {
   const h = w.hour, open = smooth(9.2, 9.5, h) * (1 - smooth(20.4, 20.7, h));
   return {
     open, cookies: true, broom: h < 20 || h > 20.6,
     time: w.time, playing: h > 10 && h < 20,
-    here: true, bite: smooth(0.93, 1, Math.sin(w.time * 0.11)) * w.events.deep,
+    tipps: griff(w, 'ding:angel').tipps, ruhig, here: true, bite: smooth(0.93, 1, Math.sin(w.time * 0.11)) * w.events.deep,
     wear: h < 9.8 ? 0.12 : h < 20 ? 0.12 + 0.88 * smooth(9.8, 14, h) : 0.12 + 0.88 * (1 - smooth(20, 20.6, h)),
   };
 }

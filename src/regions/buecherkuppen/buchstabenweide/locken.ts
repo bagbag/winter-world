@@ -67,7 +67,7 @@ export function gelockt(ruhe: Record<Tier, Lage>, t: number, herde: Herde, tipps
       // Gleich fliegt es auf: Erst zucken alle zusammen.
       const zuckt = p.k >= 0 && seit > 5 && seit < STEHT ? Math.sin(seit * 38) * 0.06 : 0;
       l = {
-        x: lerp(l.x, p.x, g), z: lerp(l.z, p.z, g), y: lerp(l.y, boden(p.x, p.z) + H, g) + 4 * q * (1 - q) * hoch + wippt * (ruhig ? 0.4 : 1),
+        x: lerp(l.x, p.x, g), z: lerp(l.z, p.z, g), y: lerp(l.y, boden(p.x, p.z) + H, g) + 4 * q * (1 - q) * (ruhig ? 0.25 : hoch) + wippt * (ruhig ? 0.4 : 1),
         rx: lerp(l.rx, 0, g), ry: lerp(l.ry, p.ry, g), rz: lerp(l.rz, Math.round(l.rz / TAU) * TAU, g) + (ruhig ? 0 : zuckt),
       };
     }

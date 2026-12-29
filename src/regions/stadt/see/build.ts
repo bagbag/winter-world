@@ -24,8 +24,8 @@ export const scene: Scene = {
     }
     return {
       group,
-      update: (w) => {
-        const s = stateOf(w);
+      update: (w, _dt, eye) => {
+        const s = stateOf(w, eye.calm);
         for (const p of placed) p.pose(s);
         ice.state.wear.value = s.wear;
         // Etwas Großes unter dem Eis

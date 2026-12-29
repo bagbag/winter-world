@@ -1,7 +1,9 @@
 import { strike } from '../../../audio/cues.ts';
 import { mixed, seldom } from '../../../audio/kinds.ts';
 import { hours } from '../../../audio/sources.ts';
+import type { TakeName } from '../../../audio/takes.ts';
 import type { SoundPlan } from '../../contract.ts';
+import { abstand, landet, nacht, weg } from './kitz.ts';
 
 const milking = [hours(6, 11), hours(16, 20)] as const;
 /** Bergdorf. Die Kapelle läutet aus src/audio/cues.ts. */
@@ -17,6 +19,11 @@ export const sound: SoundPlan = {
         v.once = true;
         v.strip.play(b, s.now + 0.5, 0.4, 0.6);
       });
+    },
+    // Das Kitz zuerst und am höchsten, dann eine nach der anderen. Wo es landet, federt der Schirm oder poltert das Dach.
+    'ding:ziegen': (s, mal) => {
+      const nachts = nacht(s.w.hour), reihe = [1.9, 1.15, 1.3, 1.05, 1.45].map((r, i) => ['mäh', i * abstand(mal, nachts), 0.42, r] as const);
+      strike(s, [70, 12.5, -20.6], 10, 60, [...reihe, ['schelle', 0.1, 0.2, 0.9], ...(nachts ? [] : landet(weg(mal)).map(({ ort, t }) => (ort === 'schirm' ? ['wumms', t, 0.4, 2.2] : ort === 'boden' || ort === 'kante' ? ['schneeball', t, 0.25, 0.9] : ['holz', t, 0.4, 0.6]) as readonly [TakeName, number, number, number]))]);
     },
   },
   sounds: () => [

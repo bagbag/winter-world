@@ -234,7 +234,9 @@ export const schlittenplatz: Model<{ readonly frei: number }> = model<{ readonly
 });
 
 /* ========================================================= Sonnenterrasse */
-export type TerrasseState = { /** 0 zu, 1 aufgespannt */ readonly schirm: number };
+export type TerrasseState = { /** 0 zu, 1 aufgespannt */ readonly schirm: number; /** So tief drückt ihn gerade jemand ein, der darauf steht */ readonly druck?: number };
+/** Wo jemand auf dem Sonnenschirm steht, vom Fuß der Terrasse aus: etwas unter der Spitze, das Tuch fällt nach allen Seiten ab */
+export const SCHIRM = { x: -0.5, y: 2.21, z: -0.12 } as const;
 /** Sitzplätze, Sitzhöhe über dem Fußpunkt; `ry` ist die Blickrichtung. */
 export const SITZE = [
   { x: -1.05, z: -0.12, ry: Math.PI / 2, art: 'stuhl' }, { x: 0.05, z: -0.12, ry: -Math.PI / 2, art: 'stuhl' },
@@ -294,7 +296,7 @@ export const sonnenterrasse: Model<TerrasseState> = model<TerrasseState>({
     // Acht Bahnen, zugeklappt schmal und lang
     { name: 'schirm', at: [-0.5, TY + 2.08, -0.12], draw: (g) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, b = ((i + 1) / 8) * Math.PI * 2; g.beam([0, 0, 0], [Math.cos(a) * 0.95, -0.42, Math.sin(a) * 0.95], 0.012, C.holzHell, DRY); panel(g, a, b, i % 2 ? 0xf3ead6 : WARE.band); } } },
   ],
-  pose: (s) => ({ schirm: { sx: 0.12 + 0.88 * s.schirm, sz: 0.12 + 0.88 * s.schirm, sy: 1 + 1.5 * (1 - s.schirm) } }),
+  pose: ({ schirm, druck = 0 }) => ({ mast: { sy: 1 - druck / 2.1 }, schirm: { y: -druck, sx: (0.12 + 0.88 * schirm) * (1 + druck * 0.25), sz: (0.12 + 0.88 * schirm) * (1 + druck * 0.25), sy: 1 + 1.5 * (1 - schirm) - druck } }),
   lamps: [lampAt(-0.8, 2.1, 0, 3.2, 0.7), lampAt(0.9, 2.1, 0.2, 3.2, 0.6)],
   signs: [{ text: 'Sonne: heute gratis', w: 1.0, h: 0.22, at: [0.8, 0.68, 1.17], ry: 0, o: { bg: '#e9b83a', fg: '#4a2f20', px: 220, lamp: 1.6 } }],
 });

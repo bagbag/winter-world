@@ -3,6 +3,7 @@ import { LAKE } from '../../../world/layout.ts';
 import type { InteriorPlan } from '../../contract.ts';
 import { buch, polster } from '../../einrichtung.ts';
 import { WARE, type V3 } from '../../model.ts';
+import { angelPose, angelTeile, sammlung, type AngelState } from './angel.ts';
 import { DRY, HUE, SEAT, WARM, lantern, line, model, mug, pillow, sag, sheet, slab, turn, type P2 } from './kit.ts';
 import { HOLE, HOLE_R, STOOL } from './masse.ts';
 
@@ -10,7 +11,7 @@ import { HOLE, HOLE_R, STOOL } from './masse.ts';
  * Ansgars Angelplatz. Achsen wie der Tisch (ry = 0), Ursprung ist der Hocker auf dem Eis.
  * Hocker, Eisloch und Blickrichtung sind die der Simulation.
  */
-export type AnglerState = { readonly time: number; /** Sitzt Ansgar am Loch? In G11 besucht er den Hafen, dann nimmt er Angel und Eimer mit. */ readonly here: boolean; /** 0…1, wie sehr es gerade zupft */ readonly bite: number };
+export type AnglerState = AngelState & { /** Sitzt Ansgar am Loch? In G11 besucht er den Hafen, dann nimmt er Angel und Eimer mit. */ readonly here: boolean; /** 0…1, wie sehr es gerade zupft */ readonly bite: number };
 
 const X = HOLE.x - STOOL.x, Z = HOLE.z - STOOL.z;
 /** Zelt schräg hinter dem Hocker, Öffnung in Blickrichtung */
@@ -69,7 +70,7 @@ export const anglerSpot = model<AnglerState>({
       sheet(g, 6, 1, (u, v) => [0.01 + u * 0.42, TH + 0.46 - v * 0.24 * (1 - u) - u * 0.1, TD / 2 + 0.1 + Math.sin(u * 6) * 0.05], WARE.band, { both: true, snow: 0 });
     });
     // Eisbohrer, Schlitten mit Kiste, Tafel
-    g.at(X + 0.35, 0, Z + 1.0, 0.4, () => {
+    g.at(X - 1.1, 0, Z + 0.85, 0.4, () => {
       g.beam([0, 0.04, 0], [0.05, 0.95, 0], 0.02, HUE.eisen, DRY);
       const p: V3[] = Array.from({ length: 22 }, (_, i) => [Math.cos(i * 0.9) * 0.085 + i * 0.001, 0.02 + i * 0.02, Math.sin(i * 0.9) * 0.085] as const);
       line(g, p, 0.018, HUE.stahl);
@@ -86,24 +87,19 @@ export const anglerSpot = model<AnglerState>({
     g.cyl(0.05, 0.05, 0.24, -0.34, 0, 0.32, WARE.glas, DRY, 8);
     g.cyl(0.035, 0.04, 0.05, -0.34, 0.24, 0.32, HUE.stahl, DRY, 8);
     pillow(g, 1.3, 0.28, 0.6, -2.35, -0.05, -0.7, { ry: 1 });
+    sammlung(g);
     // Fische: bisher nur gemalt
     g.box(0.05, 0.75, 0.05, 1.45, 0, -1.25, HUE.balken);
     lantern(g, -0.5, 0, 0.7);
   },
   parts: [
-    { name: 'angel', at: [0.3, 0.6, 0.27], draw: (g) => {
-      g.beam([-0.1, -0.06, -0.09], [0.62, 0.52, 0.55], 0.016, HUE.brettHell, DRY);
-      g.beam([-0.105, -0.064, -0.0945], [0.08, 0.085, 0.07], 0.028, HUE.leine, DRY);
-      g.cyl(0.045, 0.045, 0.05, 0.1, 0.03, 0.1, HUE.messing, { rx: Math.PI / 2, snow: 0 }, 10);
-      line(g, [[0.62, 0.52, 0.55], [X - 0.3, -0.8, Z - 0.27]], 0.006, HUE.creme);
-      g.ball(0.04, X - 0.3, -0.79, Z - 0.27, WARE.band, DRY, 8);
-    } },
+    ...angelTeile,
     { name: 'eimer', at: [-0.7, 0, -0.4], draw: (g) => {
       turn(g, [[0.13, 0], [0.17, 0.3], [0.185, 0.3], [0.185, 0.32], [0.15, 0.32], [0.12, 0.05], [0, 0.05]], 0, 0, 0, 0x5a7fa0, { snow: 0.3 }, 12);
       line(g, sag([-0.17, 0.29, 0], [0.17, 0.29, 0], -0.16, 6), 0.01, HUE.stahl);
     } },
   ],
-  pose: (s) => ({ angel: { show: s.here, rx: Math.sin(s.time * 0.7) * 0.012 + s.bite * (0.05 + 0.04 * Math.sin(s.time * 17)) }, eimer: { show: s.here } }),
+  pose: (s) => ({ ...angelPose(s), eimer: { show: s.here } }),
   lamps: [{ x: -0.3, y: 0.3, z: 0.6, r: 4, color: 0xffa850, power: 0.7 }, { x: TENT.x + 0.5, y: 1, z: TENT.z + 0.7, r: 3.2, color: WARM, power: 0.6 }],
   signs: [{ text: 'Gefangen: 0', w: 0.78, h: 0.3, at: [1.45, 0.82, -1.21], ry: 0.15, o: { bg: '#2b332e', fg: '#efe9da', border: '#7a5a3a', px: 220 } }],
 });

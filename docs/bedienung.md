@@ -180,6 +180,8 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Turmladen** der Burgruine: Er knallt zu, dann schaut jemand durch den Spalt, beim zweiten Mal drängeln sich zwei, beim dritten hält ein Fäustling ein Schild heraus: „Niemand da!“ Wer dort wohnt, bleibt offen.
 - **Kugel an der Pfeife** in der Glasbläserei: Sie wächst, beim zweiten Mal malt ihr ein Pinsel ein Gesicht, beim dritten macht sie plopp. Das Gesicht merkt es zu spät, und Schneeflocken fliegen heraus. Ist Perle nicht da, pustet die Pfeife allein.
 - **Mützenhäuser** in Masche: Das Haus lüpft die Mütze, darunter schaut sein Gesicht den an, der tippt. Beim zweiten Mal grüßen die anderen beiden zurück, beim dritten rutscht die Mütze über die Augen. An der Tür klopft man wie sonst.
+- **Ansgars Angel** am Eisloch: Die Schnur ruckt, er zieht einen Stiefel heraus und stellt ihn in die Reihe, beim zweiten Mal den passenden dazu. Beim dritten Mal ist es ein Fisch. Der darf zurück, und die beiden Stiefel hüpfen ihm nach. Tippt niemand mehr, gehen sie nach zwölf Sekunden von selbst.
+- **Ziegen** im Bergdorf: Sie meckern der Reihe nach, das Kitz macht Luftsprünge. Beim zweiten Mal springt es auf den Sonnenschirm, beim dritten von dort aufs Dach der Alm, beim vierten zurück. Ist der Schirm zu, klappt er unter ihm auf. Nachts meckern sie im Stall.
 - Alles Übrige fehlt.
 
 **Gemeinsam für alle Griffe** (`griff` im Vertrag, gebaut nach [bauen.md](bauen.md)):

@@ -16,4 +16,13 @@ export default {
   'Bim, bim, bim! Der Berg ist wach. Die Ziegen hüpfen.': 'Ding, ding, ding! The hill’s awake. The goats are hopping.',
   'Bim! Der Berg dreht sich auf die andere Seite.': 'Ding! The hill rolls over.',
   'Bim. Ganz leise. Der Berg schnarcht weiter.': 'Ding. Very softly. The hill snores on.',
+  'Die Ziegen': 'The goats',
+  'Zurückmeckern': 'Bleat back',
+  'Mäh, mäh, mäh! Eine nach der anderen, und das Kitz macht Luftsprünge.': 'Meh, meh, meh! One after another, and the kid leaps for joy.',
+  'Boing! Das Kitz ist auf den Sonnenschirm gesprungen.': 'Boing! The kid has jumped onto the parasol.',
+  'Boing, boing! So kommen die Ziegen also aufs Dach.': 'Boing, boing! So that’s how the goats get onto the roof.',
+  'Mäh! Und auf demselben Weg wieder herunter.': 'Meh! And back down the same way.',
+  'Mäh, mäh, mäh! Jetzt ist der ganze Stall wach.': 'Meh, meh, meh! Now the whole stable is awake.',
+  'Mäh, mäh! Das Kitz hat auch noch etwas zu sagen.': 'Meh, meh! The kid has something to add.',
+  'Mäh. Im Stall wird noch geredet.': 'Meh. They are still chatting in the stable.',
 } satisfies Texte;

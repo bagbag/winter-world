@@ -5,9 +5,9 @@ import type { Draw } from '../../contract.ts';
 import { setPose, type Model, type Pose } from '../../model.ts';
 import { DRY, model, turned } from './kit.ts';
 
-export type Haltung = 'steht' | 'geht' | 'frisst' | 'liegt' | 'klettert' | 'springt' | 'meckert' | 'schaut';
-export type ZiegeState = { readonly haltung: Haltung; /** laufende Sekunden, je Tier versetzt */ readonly t: number };
-export type Ziege = ZiegeState & { readonly x: number; readonly y: number; readonly z: number; readonly ry: number; /** Neigung am Hang, + heißt Nase hoch */ readonly neigung?: number; readonly groesse: number; readonly fell: number };
+export type Haltung = 'steht' | 'geht' | 'frisst' | 'liegt' | 'klettert' | 'springt' | 'meckert' | 'schaut' | 'fliegt';
+export type ZiegeState = { readonly haltung: Haltung; /** laufende Sekunden, je Tier versetzt; im Flug 0…1 */ readonly t: number; /** 0…1: hebt den Kopf und meckert, was immer es gerade tut */ readonly ruft?: number; /** Neigung am Hang, + heißt Nase hoch. Die Beine bleiben senkrecht. */ readonly neigung?: number };
+export type Ziege = ZiegeState & { readonly x: number; readonly y: number; readonly z: number; readonly ry: number; readonly groesse: number; readonly fell: number };
 /** Fellfarben; das Netz ist fast weiß und wird je Tier eingefärbt. */
 export const FELL = { weiss: 0xfff8ea, falb: 0xd9a56c, braun: 0x9a6440, grau: 0xb4b0aa } as const;
 
@@ -56,10 +56,12 @@ const leg = (g: Geo): void => {
 const tail = (g: Geo): void => { for (const s of [-1, 0, 1]) g.cone(0.035, 0.14, s * 0.012, -0.01, 0, HAIR, { rx: -0.6, rz: s * 0.25, snow: 0 }, 4); };
 
 const LEGS = [['vl', 0.1, 0.24], ['vr', -0.1, 0.24], ['hl', 0.1, -0.25], ['hr', -0.1, -0.25]] as const;
+/** Höhe im Dauerhüpfen */
+export const hüpft = (t: number): number => Math.sin(Math.min(1, ((t * 1.1) % 1) / 0.7) * Math.PI) * 0.45;
 /** Dreht einen Punkt mit dem Rumpf um die Hüftachse. */
 const turn = (y: number, z: number, rx: number): [number, number] => [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
 
-export function ziegenPose({ haltung, t }: ZiegeState): Record<string, Pose> {
+export function ziegenPose({ haltung, t, ruft = 0, neigung = 0 }: ZiegeState): Record<string, Pose> {
   let drop = 0, lift = 0, tilt = 0, neck = 0, look = 0, roll = 0;
   const l = [0, 0, 0, 0];
   const breathe = Math.sin(t * 1.7) * 0.004;
@@ -68,9 +70,11 @@ export function ziegenPose({ haltung, t }: ZiegeState): Record<string, Pose> {
   else if (haltung === 'frisst') { neck = 1.5 + Math.sin(t * 5) * 0.05; look = Math.sin(t * 0.6) * 0.25; tilt = 0.06; }
   else if (haltung === 'liegt') { drop = 0.31; l.splice(0, 4, -1.42, -1.5, -1.3, -1.36); look = Math.sin(t * 0.2) * 0.6; roll = Math.sin(t * 3.1) * 0.03; }
   else if (haltung === 'klettert') { tilt = -0.62; l.splice(0, 4, -0.4, -0.15, 0.02, -0.1); neck = 0.35 + Math.sin(t * 4) * 0.1; }
-  else if (haltung === 'springt') { const u = (t * 1.1) % 1; lift = Math.sin(Math.min(1, u / 0.7) * Math.PI) * 0.45; tilt = -Math.cos(Math.min(1, u / 0.7) * Math.PI) * 0.35; const k = lift > 0.05 ? 1 : 0; l.splice(0, 4, -0.7 * k, -0.5 * k, 0.8 * k, 0.6 * k); neck = -0.2; }
+  else if (haltung === 'springt') { const u = (t * 1.1) % 1; lift = hüpft(t); tilt = -Math.cos(Math.min(1, u / 0.7) * Math.PI) * 0.35; const k = lift > 0.05 ? 1 : 0; l.splice(0, 4, -0.7 * k, -0.5 * k, 0.8 * k, 0.6 * k); neck = -0.2; }
+  else if (haltung === 'fliegt') { const k = Math.sin(t * Math.PI); tilt = -Math.cos(t * Math.PI) * 0.4; l.splice(0, 4, -0.9 * k, -0.7 * k, 0.9 * k, 0.75 * k); neck = -0.2; }
   else if (haltung === 'meckert') { neck = -0.45 + Math.max(0, Math.sin(t * 9)) * 0.14 * (Math.sin(t * 1.3) > 0 ? 1 : 0); }
   else { neck = -0.12; look = 0.85 * Math.sin(t * 0.25); }
+  if (ruft) { neck += (-0.55 - tilt * 0.3 + Math.sin(t * 40) * 0.09 - neck) * ruft; look *= 1 - ruft; }
   // Beim Klettern steht der Hinterhuf am Boden, der Rumpf dreht sich um die Hinterhüfte.
   const [oy, oz] = haltung === 'klettert' ? [-turn(0, -0.25, tilt)[0], -0.25 - turn(0, -0.25, tilt)[1]] : [0, 0];
   const y = HIP - drop + lift + breathe;
@@ -80,7 +84,7 @@ export function ziegenPose({ haltung, t }: ZiegeState): Record<string, Pose> {
     kopf: { ...on(0.22, 0.32), rx: tilt * 0.3 + neck, ry: look, rz: roll },
     schwanz: { ...on(0.2, -0.42), rz: Math.sin(t * 11) * 0.5 * (Math.sin(t * 0.9) > 0.3 ? 1 : 0.1) },
   };
-  LEGS.forEach(([n, x, z], i) => (out[n] = { x, ...on(haltung === 'liegt' ? -0.06 : 0, z), rx: l[i]! }));
+  LEGS.forEach(([n, x, z], i) => (out[n] = { x, ...on(haltung === 'liegt' ? -0.06 : 0, z), rx: l[i]! + neigung }));
   return out;
 }
 /** Ein Tier. Schulterhöhe 0,65, Blick nach +z. */

@@ -8,7 +8,7 @@ import type { Draw, Level, Scene } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { before, facing, place } from '../../place.ts';
 import { WARM } from '../farben.ts';
-import { ALM, BERGDORF, Herde, ziegen, type Lage } from './index.ts';
+import { ALM, BERGDORF, Herde, antwort, ziegen, type Lage } from './index.ts';
 import { C } from './kit.ts';
 
 const open: Level = (w) => (w.hour > 16 || w.hour < 7 ? 1 : 0);
@@ -63,7 +63,7 @@ export const scene: Scene = {
       detail: { group: nah, until: 110 },
       update: (w, _dt, eye) => {
         const { tipps, seit, schwung } = griff(w, 'ding:kapellenglocke'), letzter = tipps.at(-1), t = letzter ? w.time - letzter.zeit : Infinity, weckt = letzter?.nr ? letzter.nr % 3 === 0 : false;
-        const lage: Lage = { hour: w.hour, time: w.time, glocke: glocke(w), zug: schwung ? 0.7 * schwung * (eye.calm ? 0.4 : 1) * Math.sin((seit * Math.PI) / 0.86) : 0 };
+        const lage: Lage = { hour: w.hour, time: w.time, glocke: glocke(w), zug: schwung ? 0.7 * schwung * (eye.calm ? 0.4 : 1) * Math.sin((seit * Math.PI) / 0.86) : 0, ...antwort(griff(w, 'ding:ziegen').tipps, { hour: w.hour, time: w.time }, eye.calm) };
         seil.position.set(65.42, 12.1 - (t < 1 ? 0.35 * Math.sin(t * Math.PI) : 0), -22.85);
         träume.forEach((o, i) => {
           const u = (t - i * 0.45) / 2.2;
