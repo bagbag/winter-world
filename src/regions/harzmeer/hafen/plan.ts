@@ -1,6 +1,7 @@
 import type { Block, Content, Deck, HousePlan } from '../../contract.ts';
 import { place } from '../ort.ts';
-import { BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, onQuay, stairHeight } from './masse.ts';
+import { WUERFEL } from './wuerfel.ts';
+import { BREAK_BOARD, CRANE, EDGE, GANGWAY, GANGWAY_WIDTH, NUT_HOUSE, PLANK, PODIUM, QUAY, RAFT, SHED, STAIR, STAIRS, STEP, TABLES, TIN, WAITING, WURF, onQuay, stairHeight } from './masse.ts';
 
 const FLOOR = EDGE[1];
 /** Bau auf dem Kai oder Floß */
@@ -63,6 +64,16 @@ export const plan: Content = {
       { a: 'floss', b: 'tür:luftblase', mid: [[22.2, 84.75], [24.6, 84.75]] },
     ],
   },
+  // Der Würfel dreht sich mit dem Kran, also gilt der ganze Kran: acht Stellen rundum, weit genug draußen, dass er sie nicht selbst verdeckt, eine über ihm für Führerhaus und Ausleger.
+  // Die letzte liegt, wo der Würfel landet.
+  things: [{
+    kind: 'griff', id: WUERFEL, place: 'ort:hafen', name: 'Würfel am Kran', verb: 'Würfeln', sign: 'kurbel', reach: 2.8, brass: false,
+    at: { x: CRANE[0] + 2.8, y: CRANE[1] + 4.2, z: CRANE[2] + 0.9 },
+    also: [
+      ...[[2.6, -1.5], [0, -2.9], [-2.6, -1.5], [-2.9, 0.5], [-2, 2], [0, 2.3], [2, 2]].map(([x, z]) => ({ x: CRANE[0] + x!, y: CRANE[1] + 4.2, z: CRANE[2] + z! })),
+      { x: CRANE[0], y: CRANE[1] + 7.4, z: CRANE[2] }, { x: WURF[0], y: WURF[1] + 0.9, z: WURF[2] },
+    ],
+  }],
   places: [
     place('hafen', 'Hafen Unterkante', 'Früher hörte hier die Welt auf. Heute legt man an.', 'schiff', [0, FLOOR + 1.5, 82], 1, 30),
     place('luftblase', 'Imbiss Zur Luftblase', 'Fischbrötchen mit Blick auf nichts Bestimmtes.', 'stand', [RAFT[0], FLOOR + 2, RAFT[2]], 2, 13),

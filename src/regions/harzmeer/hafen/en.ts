@@ -17,6 +17,16 @@ export default {
   'Früher hörte hier die Welt auf. Heute legt man an.': 'The world used to stop here. Now boats do.',
   'Fischbrötchen mit Blick auf nichts Bestimmtes.': 'Fish rolls with a view of nothing in particular.',
 
+  /* ------------------------------------------------------- Würfel am Kran */
+  'Würfel am Kran': 'Die on the crane',
+  'Würfeln': 'Roll the die',
+  'Eine Eins! Eine einzige Möwe fliegt auf und ist sehr stolz.': 'A one! A single gull takes off, looking very proud.',
+  'Eine Zwei! Zwei Möwen fliegen sie nach.': 'A two! Two gulls fly the number for you.',
+  'Eine Drei! Drei Möwen stellen sich in der Luft schräg auf.': 'A three! Three gulls line up on a slant in the air.',
+  'Eine Vier! Vier Möwen, in jeder Ecke eine.': 'A four! Four gulls, one in every corner.',
+  'Eine Fünf! Fünf Möwen, und eine muss in die Mitte.': 'A five! Five gulls, and one has to go in the middle.',
+  'Eine Sechs! Alle Möwen fliegen auf, und ein Boot tutet.': 'A six! All the gulls take off, and a boat toots.',
+
   /* ------------------------------------------------------- Nie gezeigt: Bauteile und Kennungen */
   'Kai': null, 'Kran': null, 'Kaischuppen': null, 'Dominotreppe': null, 'Kaigut': null, 'Laufbrücke': null, 'Gästetisch': null, 'Korkfloß': null, 'Floßgut': null,
   'Wartebank': null, 'Pausenbrett': null, 'Sicherungskasten': null, 'Planke': null, 'wohn': null,

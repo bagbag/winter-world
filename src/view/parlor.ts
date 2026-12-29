@@ -143,7 +143,11 @@ export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = nu
       #ifdef MAP
         varying vec2 vUv0;
       #endif
-      void main(){ vCol=color; vAux=aMat; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz;
+      void main(){ vCol=color; vAux=aMat; mat4 m=modelMatrix;
+      #ifdef USE_INSTANCING
+        m=m*instanceMatrix;
+      #endif
+      vN=normalize(mat3(m)*normal); vec4 w=m*vec4(position,1.0); vW=w.xyz;
       #ifdef MAP
         vUv0=uv;
       #endif

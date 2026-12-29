@@ -99,7 +99,7 @@ export class Room {
     const door = hatch();
     this.door.position.set(...door.at);
     this.door.add(new THREE.Mesh(door.geo.build(), roomMaterial()), new THREE.Mesh(door.prints.geometry(), sheet));
-    this.group.add(this.door, this.maus.mesh);
+    this.group.add(this.door, this.maus.mesh, this.maus.krümel);
     const m = new THREE.Mesh(g.build(), roomMaterial());
     this.group.add(m);
 

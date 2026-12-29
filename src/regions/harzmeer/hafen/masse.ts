@@ -43,6 +43,10 @@ export const GROUNDED = 2.83 - PIVOT_Y;
 export const CAB: V3 = [-1.05, 0.56, -0.05];
 /** Leiter hinten am Kran: wo man unten und oben steht. Oben verschwindet man in der Luke. */
 export const LADDER = { foot: [CRANE[0], CRANE[2] - 2.4] as XZ, top: [CRANE[0], CRANE[2] - 1.55] as XZ, height: 2.9 } as const;
+/** Hierher fällt der Würfel vom Kran, auf die Kaikante: Er lehnt am Poller, wo niemand geht und die Last nicht aufsetzt. */
+export const WURF = onQuay(-10.5, 0, 0.05);
+/** Sechs Möwen sitzen auf der Kaikante vor dem Kran. */
+export const SITZE: readonly V3[] = [-8.3, -7.5, -6.6, -5.7, -4.9, -4].map((x) => onQuay(x, -0.42, 0.06));
 /** Hüpfkästchen aus Kreide, Mitten der fünf Reihen vom Wasser zur Wand */
 export const HOPS: readonly XZ[] = [0, 1, 2, 3, 4].map((i) => [-13.2, EDGE[2] - 3.4 - i * 0.7]);
 /** „Zur halben Nuss“: Haus der Fährfrau an der Alten Kante */

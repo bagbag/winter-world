@@ -13,6 +13,7 @@ import { bistro, corkRaft, raftGoods, snackbar, tinGoods, tinPlan, tinShell } fr
 import { SEATS, officeLoose, officeShell, roomPlans, storeLoose, storeShell } from './stuben.ts';
 import { SUITCASE, breakBoard, fuseBox, planke, nutHouse, suitcase, waitingBench } from './wohnen.ts';
 import { liegt } from '../fahrplan.ts';
+import { wurfbild } from './wurfbild.ts';
 
 /** Das Tor steht im Dienst offen und wartet auf jeden, der noch davorsteht. */
 const gateOpen = (w: World): boolean => onDuty(w) || w.people.list.some((p) => p.visible && Math.hypot(p.x - SHED[0], p.z - SHED[2] - 2.7) < 2.2);
@@ -24,7 +25,7 @@ export const scene: Scene = {
   build: (site) => {
     const fields = QUAY.length / QUAY.field;
     for (let i = 0; i < fields; i++) place(site, quay, onQuay((i - (fields - 1) / 2) * QUAY.field, 0));
-    const lift = place(site, crane, CRANE), store = place(site, shed, SHED, 0, 'schreibstube');
+    const lift = place(site, crane, CRANE), würfel = wurfbild(site), store = place(site, shed, SHED, 0, 'schreibstube');
     place(site, stairs, STAIR);
     place(site, quayGoods, EDGE);
     place(site, gangway, GANGWAY);
@@ -66,7 +67,7 @@ export const scene: Scene = {
     let last = rest, run = craneRuns(site.world) ? 1 : 0;
     return {
       figures: seated.map((s) => s.figure),
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         for (const { id, figure } of seated) {
           const p = w.people.list[id]!;
           figure.alpha = p.inside && p.awake ? 1 : 0;
@@ -76,7 +77,8 @@ export const scene: Scene = {
         brett.pose({ aus });
         run = damp(run, craneRuns(w) ? 1 : 0, SWING, dt);
         if (craneRuns(w)) last = craneAt(craneTime(w));
-        lift.pose({ slew: lerp(rest.slew, last.slew, run), reach: lerp(rest.reach, last.reach, run), hook: lerp(rest.hook, last.hook, run), load: true });
+        const slew = lerp(rest.slew, last.slew, run), { amKran, nick } = würfel.update(w, dt, eye, slew);
+        lift.pose({ slew, reach: lerp(rest.reach, last.reach, run), hook: lerp(rest.hook, last.hook, run), load: true, würfel: amKran, nick });
         gate = damp(gate, gateOpen(w) ? 1 : 0, 0.8, dt);
         bag.visible = waiting(w);
         store.pose({ gate, boat: Math.PI / 2 + Math.sin((w.time * TAU) / 17) * (0.15 + w.weather.wind * 0.6) });

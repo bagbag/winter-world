@@ -1,4 +1,6 @@
 import type { Content, Deck, HousePlan } from '../../contract.ts';
+import { KEKS } from '../../../world/fundstuecke.ts';
+import { KEKSKRÜMEL } from './keks.ts';
 import { HAHN, MAUS } from './zustand.ts';
 import { place } from '../ort.ts';
 import { BRETTER, CASE, CASE_SIZE, FACE, FLOOR, HOUSE, LAGER, LAGERTÜR, LANDING, LOCH, NEST, POUR_X, REEL, REEL_TOP, STECKER, TAPE, WHEEL } from './masse.ts';
@@ -30,6 +32,8 @@ export const plan: Content = {
   things: [
     { kind: 'griff', id: MAUS, place: 'ort:nest', name: 'Die Nachbarin', verb: 'Maus kitzeln', sign: 'haus', at: { x: NEST[0] - 1.8, y: NEST[1] + 1.2, z: 76.3 }, reach: 2.2, brass: false },
     { kind: 'griff', id: HAHN, place: 'ort:kante', name: 'Hahn am Stadtsee', verb: 'Hahn aufdrehen', sign: 'kurbel', at: { x: POUR_X - 0.42, y: -1.83, z: 76.95 }, reach: 1.5, brass: true },
+    // Er liegt weit weg auf dem vorderen Rahmen, aber wer die Krümel holt, wohnt im Nest.
+    { kind: 'griff', id: KEKSKRÜMEL, place: 'ort:nest', name: 'Keks', verb: 'Einen Krümel abbrechen', sign: 'brot', at: { x: KEKS.x + 0.8, y: KEKS.y + 0.6, z: KEKS.z + 1 }, also: [{ x: KEKS.x - 1.6, y: KEKS.y + 0.6, z: KEKS.z - 1 }], reach: 4, brass: false },
   ],
   places: [
     place('kante', 'Die Alte Kante', 'Hier sieht man, woraus die Welt gemacht ist. Sie nimmt es einem nicht übel.', 'kurbel', [WHEEL[0], -2.5, 76.5], 2, 20),

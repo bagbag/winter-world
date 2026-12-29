@@ -1,5 +1,6 @@
 import { smooth } from '../core/math.ts';
 import { BLINZELT } from '../regions/klemmenau/katzenwarte/auftritte.ts';
+import { MAUSWEG, runde } from '../regions/harzmeer/kante/keks.ts';
 import { besuchsart } from './stories/katze.ts';
 import type { World } from './world.ts';
 
@@ -23,6 +24,9 @@ export function mausAmKeks(w: World): { readonly lage: 'fort' | 'knabbert' | 'st
   if (t < KOMMT || t > SATT + 1.4) return { lage: 'fort', t: 0 };
   return t < SATT ? { lage: t > BLINZELT[0] && t < BLINZELT[1] + 0.6 ? 'starr' : 'knabbert', t: t - KOMMT } : { lage: 'geht', t: t - SATT };
 }
+/** Warum sie gerade keinen Krümel holen kann, sonst null. Die Katze geht vor. */
+export const mausVerhindert = (w: World): 'schlaf' | 'arbeit' | null =>
+  w.events.auftritt?.was === 'keks' ? 'schlaf' : besuch(w) >= 0 || w.events.auftritt?.was === 'rad' ? 'arbeit' : null;
 /** 1: liegt im Nest. Dazwischen schlüpft sie hinaus oder wieder hinein. */
 export function mausImNest(w: World): number {
   const t = besuch(w);
@@ -31,5 +35,7 @@ export function mausImNest(w: World): number {
     const k = w.events.auftritt.t;
     return 1 - smooth(KOMMT - 9, KOMMT - 7.8, k) * (1 - smooth(SATT + 9, SATT + 10.6, k));
   }
+  const holt = t < 0 ? runde(w) : null;
+  if (holt) return 1 - smooth(0.2, 1, holt.t) * (1 - smooth(MAUSWEG.dauer - 0.8, MAUSWEG.dauer, holt.t));
   return t < 0 ? 1 : 1 - smooth(AUS_DEM_NEST, AUS_DEM_NEST + 1.2, t) * (1 - smooth(INS_NEST, INS_NEST + 1.6, t));
 }

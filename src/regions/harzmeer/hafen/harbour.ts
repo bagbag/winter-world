@@ -49,10 +49,22 @@ const slungLoad: Shape = {
   },
   detail: (g) => g.at(0.02, -1.55, 0.02, 0.2, () => { g.box(0.87, 0.72, 0.12, 0, -0.01, 0, HUE.band, { snow: 0.2 }); g.box(0.12, 0.72, 0.77, 0, -0.01, 0, HUE.band, { snow: 0.2 }); for (const s of [-1, 1]) g.torus(0.13, 0.04, s * 0.13, 0.78, 0, HUE.band, { rz: s * 0.5, sy: 0.7, snow: 0 }); }),
 };
+/** Spielwürfel, Mitte im Ursprung: oben sechs, vorn zwei, rechts drei. Seine Kante und sein Platz auf dem Drehkranz */
+export const DIE = 1.35, DIE_AT: V3 = [0, 0.795, -2.35];
+export const die = (g: Geo): void => {
+  const D = DIE / 2 + 0.012, o = 0.36, c = HUE.ink;
+  g.box(DIE, DIE, DIE, 0, -DIE / 2, 0, HUE.cream, { snow: 0 });
+  for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1], [0, 0]] as const) dot(g, 0.12, a * o, b * o, -D, HUE.band, { ry: Math.PI });
+  for (const [a, b] of [[-1, 1], [1, -1]] as const) dot(g, 0.12, a * o, b * o, D, c);
+  for (const [a, b] of [[-1, 1], [0, 0], [1, -1]] as const) dot(g, 0.12, D, b * o, a * o, c, { ry: Math.PI / 2 });
+  for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) dot(g, 0.12, -D, b * o, a * o, c, { ry: -Math.PI / 2 });
+  for (const a of [-1, 1]) for (const b of [-1, 0, 1]) dot(g, 0.12, a * o, D, b * o, c, { rx: -Math.PI / 2 });
+  dot(g, 0.17, 0, -D, 0, HUE.band, { rx: Math.PI / 2 });
+};
 const JIB: V3 = [0, 0.55, 0.95], JIB_L = 8.6, MAST: V3 = [0, 3.7, -0.75];
 const jibTip = (tilt: number): V3 => [0, JIB[1] + Math.sin(tilt) * JIB_L, JIB[2] + Math.cos(tilt) * JIB_L];
 /** Kran aus Mutter und Schraube, Ausleger aus Streichhölzern, Spielwürfel als Gegengewicht, Büroklammer als Haken */
-export const crane = moving<CraneState>({
+export const crane = moving<CraneState & { /** Nickt nach vorn, solange das Gegengewicht fehlt */ readonly nick: number; readonly würfel: boolean }>({
   name: 'Kran', area: area(-1.6, 1.3, -3, 9.8, 7.2),
   base: (g) => {
     prism(g, 6, 1.45, 1.55, 0.2, 0, 0, 0, HUE.iron);
@@ -90,15 +102,8 @@ export const crane = moving<CraneState>({
           g.box(0.14, 0.6, 0.4, s * 0.36, 0.2, JIB[2], HUE.iron);
         }
         g.ball(0.17, MAST[0], MAST[1], MAST[2], HUE.band, { snow: 0.4 }, 8);
-        // Spielwürfel
-        g.box(1.35, 1.35, 1.35, 0, 0.12, -2.35, HUE.cream, { snow: 0.7 });
       },
       detail: (g) => {
-        const D = 0.685, o = 0.36, y = 0.795, z = -2.35, c = HUE.ink;
-        for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1], [0, 0]] as const) dot(g, 0.12, a * o, y + b * o, z - D, HUE.band, { ry: Math.PI });
-        for (const [a, b] of [[-1, 1], [0, 0], [1, -1]] as const) dot(g, 0.12, D, y + b * o, z + a * o, c, { ry: Math.PI / 2 });
-        for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) dot(g, 0.12, -D, y + b * o, z + a * o, c, { ry: -Math.PI / 2 });
-        for (const a of [-1, 1]) for (const b of [-1, 0, 1]) dot(g, 0.12, a * o, 0.12 + 1.35 + 0.012, z + b * o, c, { rx: -Math.PI / 2 });
         // Winde mit Garn, Hebel, Kranführerstuhl, Hupe
         g.cyl(0.26, 0.26, 0.5, 0, 0.35, -1.25, HUE.rope, { rz: Math.PI / 2, snow: 0 }, 14);
         for (const s of [-1, 1]) turn(g, [[0, -0.04], [0.4, -0.04], [0.4, 0.04], [0, 0.04]], s * 0.29, 0.6, -1.25, HUE.wood, { rz: Math.PI / 2, seg: 16 });
@@ -108,6 +113,7 @@ export const crane = moving<CraneState>({
         g.box(0.94, 0.03, 0.03, -1.05, 0.85, 0.81, HUE.band, { snow: 0 });
       },
     },
+    { name: 'würfel', parent: 'dreh', at: DIE_AT, base: die, detail: nothing },
     {
       name: 'ausleger', parent: 'dreh', at: JIB,
       base: (g) => {
@@ -142,9 +148,9 @@ export const crane = moving<CraneState>({
     },
     { name: 'last', parent: 'haken', at: [0, -1.2, 0], ...slungLoad },
   ],
-  pose: ({ slew, reach, hook, load }) => {
+  pose: ({ slew, reach, hook, load, nick, würfel }) => {
     const tilt = Math.acos(Math.min(1, (reach - JIB[2]) / JIB_L)), [x, y, z] = jibTip(tilt), dy = y - MAST[1], dz = z - MAST[2];
-    return { dreh: { ry: slew }, ausleger: { rx: -tilt }, halteseil: { rx: -Math.atan2(dy, dz), sz: Math.hypot(dy, dz) }, hubseil: { x, y, z, sy: y - hook }, haken: { x, y: hook, z }, last: { show: load } };
+    return { dreh: { ry: slew }, würfel: { show: würfel }, ausleger: { rx: -tilt + nick }, halteseil: { rx: -Math.atan2(dy, dz), sz: Math.hypot(dy, dz) }, hubseil: { x, y, z, sy: y - hook }, haken: { x, y: hook, z }, last: { show: load } };
   },
   lamps: [lampAt(0, 3, 1.6, 6, 0.5)],
 });
