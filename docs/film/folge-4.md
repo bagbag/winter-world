@@ -141,7 +141,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **3.5 Der Löffel** · 10 s
 - **Bild:** Quast dreht den Löffel hinaus aufs Meer und hin und her: hell, dunkel, hell, dunkel.
 - **Freude:** So geht Blinken! Mitmachen mit den Händen vor den Augen.
-- **Kamera:** Seitlich, Quast und Löffel. **Ton:** Ein Ton zu jedem Licht.
+- **Kamera:** Seitlich, Quast und Löffel. Die Wachmöwe sitzt derweil auf der anderen Seite der Kerze. **Ton:** Ein Ton zu jedem Licht.
 - **Auslöser:** Station „blinkt“. **Ersatz:** Auslassen.
 - **DE:** Quast sagt danke, mit einem Löffel! Hell! Dunkel! Hell! Dunkel!
 - **EN:** Tassel says thank you with a spoon! Light! Dark! Light! Dark!

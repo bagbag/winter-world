@@ -44,11 +44,12 @@ export const scene: Scene = {
       o.rotation.order = 'YXZ';
       return { o, flügel, r: Math.hypot(mx, mz), a: Math.atan2(mx, mz), y: heightAt(TOWER[0] + mx, TOWER[2] + mz) - TOWER[1], i };
     });
-    // Solange der Löffel stillsteht, hat eine Möwe auf seiner Spitze Wache. Dreht er sich, zieht sie aufs Geländer um.
+    // Solange der Löffel stillsteht, hat eine Möwe auf seiner Spitze Wache. Dreht er sich, zieht sie aufs Geländer um, auf den Pfosten gleich unter ihr:
+    // Auf der anderen Seite spielt Folge 4, dort säße sie vor der Kamera.
     const wache = site.part(gull.base), schwingen = gull.parts.map((p) => { const f = site.part(p.draw); f.position.set(...p.at); wache.add(f); return f; }), [hoch, hinten] = LÖFFELSPITZE;
     wache.scale.setScalar(2.1);
     wache.rotation.order = 'YXZ';
-    const LEHNE: V3 = [3.12 * Math.sin(2.55), GALLERY_Y + 1.06, 3.12 * Math.cos(2.55)], SITZ: V3 = [Math.sin(REST) * hinten, hoch, Math.cos(REST) * hinten];
+    const LEHNE: V3 = [3.12 * Math.sin(0.196), GALLERY_Y + 1.06, 3.12 * Math.cos(0.196)], SITZ: V3 = [Math.sin(REST) * hinten, hoch, Math.cos(REST) * hinten];
     let umgezogen = burning(site.world) ? 1 : 0, tasche = 0;
     // Tagsüber schläft er im Sessel. Das Bett gehört den Zeitungen.
     const quast = site.world.people.list.find((p) => p.home === home), [cx, cy, cz] = ARMCHAIR.at, [sx, sz] = atHut(cx, cz);

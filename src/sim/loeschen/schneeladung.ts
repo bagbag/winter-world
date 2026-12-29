@@ -276,7 +276,7 @@ export function schneeladung(): Schneeladung {
         case 'schüttelt': e.pose = 'schüttelt'; e.note = 'schüttelt sich. Brrr!'; return;
         case 'holtaus': case 'kleckst':
           // Mit den Händen aufs Stielende, das reicht für einen Klecks.
-          if (tritt(e, q, NÄHER, dt)) zu(e, q.mitte), (e.pose = akt === 'holtaus' ? 'greift' : t < 0.8 ? 'drückt' : 'hochschau');
+          if (tritt(e, q, NÄHER, dt)) zu(e, q.mitte), (e.pose = akt === 'holtaus' ? 'greift' : t < 0.8 ? 'drücktrunter' : 'hochschau');
           e.note = 'gibt noch einen Klecks dazu. Wie Sahne!';
       }
     },

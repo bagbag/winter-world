@@ -88,7 +88,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 - **EN:** Aaah … atishoo! Off goes the sneeze.
 
 **2.2 Festhalten!** · 7 s
-- **Bild:** Swantjes Boot schaukelt wild. Sie hält ihren Hut.
+- **Bild:** Swantjes Boot schaukelt wild. Sie hält ihren Hut. Sie fährt im ganzen Film allein, die Fahrgäste warten am Kai.
 - **Freude:** Schaukeln macht Spaß.
 - **Kamera:** Vom Bug aus auf Swantje, fest am Boot, damit man es schaukeln sieht. Hinter ihr liegt schon das Mausenest. **Ton:** Wasser klatscht, das Boot knarrt.
 - **Auslöser:** Davor Blende. Die Fähre fährt, der Windstoß kommt an. **Ersatz:** Keiner nötig.

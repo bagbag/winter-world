@@ -25,11 +25,14 @@ const weg = (w: World, h: Halt, { at }: Platz): V[] => { const s = landseite(h);
 
 /** Höhe der Kiste am Ruder */
 export const KISTE = 0.35;
-/** Im Film steht Swantje auf der Kiste. Wer links oder vorn säße und sie verdeckte, wartet am Kai. */
+/** Wo die Fahrgäste im Film am Kai warten */
+const WARTEPLATZ = new Map<Platz, number>([[BANK.links, -1.3], [BANK.rechts, 0.1], [BANK.vorn, 1.5]]);
+/** Im Film steht Swantje auf der Kiste und fährt allein: Links und vorn verdeckte ein Fahrgast sie, rechts säße er selbst hinter dem Mast. */
 const imFilmBoot: typeof imBoot = (w, platz) => {
   if (imFilm(w)) {
     if (platz === RUDER) return imRumpf(w, { at: [platz.at[0], platz.at[1] + KISTE, platz.at[2]], ry: platz.ry });
-    if (platz === BANK.links || platz === BANK.vorn) return { ...amSteg('hafen', platz === BANK.links ? -1.3 : 1.5), ry: 0 };
+    const neben = WARTEPLATZ.get(platz);
+    if (neben !== undefined) return { ...amSteg('hafen', neben), ry: 0 };
   }
   return imRumpf(w, platz);
 };
@@ -40,7 +43,7 @@ export function* anBord(P: People, p: Person, platz: Platz, pose: Pose, raus: ()
   try {
     while (!raus()) {
       // Am Kai sitzt niemand.
-      setze(P, p, boot(P.w, platz), pose === 'sitz' && boot === imFilmBoot && imFilm(P.w) && platz !== BANK.rechts ? 'steh' : pose);
+      setze(P, p, boot(P.w, platz), pose === 'sitz' && boot === imFilmBoot && imFilm(P.w) ? 'steh' : pose);
       p.heading = p.goal;
       yield;
     }

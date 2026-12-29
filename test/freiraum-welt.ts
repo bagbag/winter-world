@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { XZ } from '../src/core/path.ts';
-import type { Draw, Scene, Site } from '../src/regions/contract.ts';
+import type { Draw, Scene, Site, View } from '../src/regions/contract.ts';
 import type { Folk } from '../src/view/folk/folk.ts';
 import type { Geo as GeoType } from '../src/view/geo.ts';
 
@@ -27,20 +27,33 @@ export const world = new World();
 export type Probe = { readonly was: string; readonly x: number; readonly z: number; readonly y0: number; readonly y1: number; readonly dx: number; readonly dz: number; readonly l: number; readonly w: number };
 export type Teil = { readonly wo: string; readonly shape: THREE.BufferGeometry; readonly at: THREE.Matrix4 };
 
-/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch Festes so, in Netzen über den ganzen Platz. `figuren` sammelt, wen das Areal selbst hinstellt. */
-export function areal(id: string, scene: Scene, figuren?: Folk[]): Teil[] {
+/** Die Ansicht eines Areals und die Teile, die sie bewegt */
+export type Bewegt = { view: View | null; readonly teile: THREE.Object3D[] };
+
+/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch Festes so, in Netzen über den ganzen Platz. `figuren` sammelt, wen das Areal selbst hinstellt, `bewegt` bekommt Ansicht und bewegte Teile. */
+export function areal(id: string, scene: Scene, figuren?: Folk[], bewegt?: Bewegt): Teil[] {
   const region = id.split('/')[0]!, q = id === region ? 0 : QUARTERS.indexOf(plots.find((p) => p.id === id)!.power), g = new Geo(), later: Draw[] = [];
   g.q = q;
   const site: Site = {
     g, q, world, rng: makeRng(seedOf(id)),
     near: (_x, _z, draw) => void later.push(draw), schrift: () => undefined,
-    interior: () => (draw) => draw, part: () => new THREE.Object3D(),
+    interior: () => (draw) => draw,
+    part: (draw) => {
+      const o = new THREE.Object3D();
+      if (!bewegt) return o;
+      const teil = new Geo();
+      (typeof draw === 'function' ? draw : draw[0]!.draw)(teil);
+      for (const t of teile(id, teil)) o.add(alsNetz(t));
+      bewegt.teile.push(o);
+      return o;
+    },
     house: (key) => houses.find((h) => h.key === (region === 'stadt' ? key : `${region}/${key}`))!,
     lamp: (l) => ({ ...l, q: l.q ?? q, color: new THREE.Color(l.color) }),
     window: () => undefined, chimney: () => undefined, puff: () => undefined, sign: () => ({ write: () => undefined }),
   };
   const view = scene.build(site), netze: Teil[] = [];
   for (const draw of later) draw(g);
+  if (bewegt) bewegt.view = view;
   if (view?.figures) figuren?.push(...view.figures);
   if (id === 'stadt/weihnachtsmarkt') view!.group!.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
@@ -51,6 +64,16 @@ export function areal(id: string, scene: Scene, figuren?: Folk[]): Teil[] {
   return [...teile(id, g), ...netze];
 }
 export const teile = (wo: string, g: GeoType): Teil[] => g.parts.map((p) => ({ wo, shape: p.shape, at: p.at }));
+const BEIDSEITIG = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+/** Zum Anpeilen mit einem Strahl */
+export function alsNetz({ wo, shape, at }: Teil): THREE.Mesh {
+  const m = new THREE.Mesh(shape, BEIDSEITIG);
+  m.name = wo;
+  m.matrixAutoUpdate = false;
+  m.matrix.copy(at);
+  m.matrixWorld.copy(at);
+  return m;
+}
 
 const FELD = 4, key = (a: number, b: number): number => (a + 1000) * 4096 + b + 1000;
 const box = new THREE.Box3(), kasten = new THREE.Box3(), M = new THREE.Matrix4(), V = new THREE.Vector3(), tri = new THREE.Triangle();

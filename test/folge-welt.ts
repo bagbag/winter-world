@@ -8,11 +8,14 @@ import type { Folge, Kapitel } from '../src/folge/typen.ts';
 import { Shown } from '../src/shown.ts';
 import { World } from '../src/sim/world.ts';
 import { Vorlauf } from '../src/vorlauf.ts';
+import { verstellt } from './folge-sicht.ts';
 
 /** Unten liegt der Textstreifen, auch wenn gerade kein Satz dasteht. `frei`: welcher Teil der Höhe darüber bleibt */
 const SCHIRME = [{ name: 'Rechner', seite: 1280 / 720, frei: 0.85 }, { name: 'Handy hochkant', seite: 390 / 844, frei: 0.75 }, { name: 'Handy quer', seite: 844 / 390, frei: 0.77 }];
 /** Ab hier aufwärts muss die Hauptfigur zu sehen sein. An Bildern geeicht: Liegt dieser Punkt auf der Kante, reicht der Streifen einer nahen Figur bis an den Mund. */
 const BRUST = 0.45;
+/** Alle so viele Schritte wird gepeilt, ob etwas vor der Figur steht. Quer und am Handy quer steht die Kamera am selben Ort. */
+const PEILT = 15;
 type Schnitt = { id: string; t: number; ersatz: boolean; text: string | null };
 
 /** Spielt ein Kapitel ohne Bild und misst in jedem Schritt, was die Kamera sähe. */
@@ -34,7 +37,7 @@ const kurz = (k: Kapitel): Kapitel => ({ ...k, vorlauf: 5 });
 export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => boolean>> = {}, folge: Folge = eiligsNacht): void {
   const k = folge.kapitel.find((q) => q.id === id)!;
   test(`Kapitel ${k.id} „${k.titel}“: jeder Moment kommt vor seiner Frist, die Hauptfigur ist groß im Bild und nicht hinter dem Textstreifen`, () => {
-    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), verdeckt = new Map<string, number>(), da = new Map<string, number>(), ruhig = new Map<string, number>();
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(), klein = new Map<string, number>(), verdeckt = new Map<string, number>(), da = new Map<string, number>(), ruhig = new Map<string, number>(), davor = new Map<string, number>(), gepeilt = new Map<string, number>();
     // Wie im Film (`rahme` in session.ts): Die Bildmitte liegt in der Mitte des freien Teils.
     const cams = SCHIRME.map(({ seite, frei }) => {
       const cam = new THREE.PerspectiveCamera(32, seite, 0.1, 500);
@@ -47,7 +50,9 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
       const f = b.e.figur?.(w);
       // Unter der Blende läuft die Welt weiter, zu sehen ist nichts.
       if (!f || a.dunkel) return;
-      da.set(b.e.id, (da.get(b.e.id) ?? 0) + 1);
+      const n = (da.get(b.e.id) ?? 0) + 1, peilt = n % PEILT === 8;
+      da.set(b.e.id, n);
+      if (peilt) gepeilt.set(b.e.id, (gepeilt.get(b.e.id) ?? 0) + 1);
       const mehr = (l: Map<string, number>, i: number) => l.set(`${b.e.id}, ${SCHIRME[i]!.name}`, (l.get(`${b.e.id}, ${SCHIRME[i]!.name}`) ?? 0) + 1);
       const steh = (cam: THREE.PerspectiveCamera, anteil: number): void => {
         richte(b, anteil, w, cam.aspect < 1, pos, look);
@@ -66,6 +71,7 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
         const fuß = new THREE.Vector3(f.x, f.y, f.z).project(cam), brust = new THREE.Vector3(f.x, f.y + f.hoch * BRUST, f.z).project(cam), hut = new THREE.Vector3(f.x, f.y + f.hoch, f.z).project(cam);
         const groß = (hut.y - fuß.y) / 2 / SCHIRME[i]!.frei, drin = Math.abs(hut.x) < 0.95 && fuß.z < 1;
         if (groß < 0.25 || !drin) mehr(klein, i);
+        if (peilt && i < 2 && verstellt(w, cam, f) > 0.5) mehr(davor, i);
         // Die Beine dürfen verschwinden, das Gesicht nicht.
         if ((1 - brust.y) / 2 > SCHIRME[i]!.frei) mehr(verdeckt, i);
       });
@@ -76,10 +82,11 @@ export function prüfe(id: string, gilt: Readonly<Record<string, (w: World) => b
     for (const [i, s] of schnitte.entries()) assert.equal(s.text, k.einstellungen[i]!.text, s.id);
     assert.ok(ende > 24 && ende < 75, `${ende.toFixed(0)} s`);
     // Wer hineinläuft, darf kurz am Rand sein.
-    const zuOft = (l: Map<string, number>, anteil = 0.25) => [...l].filter(([was, n]) => n / da.get(was.split(',')[0]!)! >= anteil).map(([was, n]) => `${was}: ${n} von ${da.get(was.split(',')[0]!)} Schritten`);
+    const zuOft = (l: Map<string, number>, anteil = 0.25, von = da) => [...l].filter(([was, n]) => n / von.get(was.split(',')[0]!)! >= anteil).map(([was, n]) => `${was}: ${n} von ${von.get(was.split(',')[0]!)} Schritten`);
     assert.deepEqual(zuOft(klein), [], 'zu klein oder nicht im Bild');
     assert.deepEqual(zuOft(ruhig, 0.6), [], 'bei weniger Bewegung nicht im Bild');
     assert.deepEqual(zuOft(verdeckt), [], 'Gesicht und Brust liegen nicht über dem Textstreifen');
+    assert.deepEqual(zuOft(davor, 0.25, gepeilt), [], 'etwas steht vor Gesicht und Brust');
   });
 
   test(`Kapitel ${k.id}: jeder Ersatz greift, wenn sein Augenblick ausbleibt`, () => {

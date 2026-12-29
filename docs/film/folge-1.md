@@ -229,7 +229,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **4.5 Pst** · 3,4 s
 - **Bild:** Auch der Schäfer ist eingeschlafen, sein Gesicht groß, die Augen zu.
 - **Freude:** Ein leiser Lacher zum Schluss.
-- **Kamera:** Tief vor dem Zählrahmen, damit man unter den Hut sieht. **Ton:** Ein Schnarcher, ein Mäh.
+- **Kamera:** Tief vor dem Zählrahmen, damit man unter den Hut sieht. Sein Gesicht liegt zwischen dem unteren Holz und der unteren Stange. **Ton:** Ein Schnarcher, ein Mäh.
 - **Auslöser:** Er ist bei neun eingenickt, davor Blende. **Ersatz:** Auslassen.
 - **Ohne Text.** Das Bild erzählt es allein.
 
@@ -306,15 +306,15 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **6.1 Trotzdem** · 7 s
 - **Bild:** Die Straße ist dunkel. Herr Eilig rennt mit seinem Windlicht, der Koffer schlenkert.
 - **Freude:** Er gibt nicht auf. Das ist der Grund, warum es gleich klappt.
-- **Kamera:** Neben ihm her, sein Gesicht im Bild. **Ton:** Nur Schritte, dann leise seine Melodie.
+- **Kamera:** Erst vor ihm her auf dem Gehweg, damit kein Laternenmast vor ihm vorbeizieht, dann neben ihm wie 1.2. **Ton:** Nur Schritte, dann leise seine Melodie.
 - **Auslöser:** Strom aus und er rennt. Los läuft er, während 6.2 zu sehen ist. **Ersatz:** Nach 12 s weiter.
 - **DE:** Es ist dunkel, und der Weg ist weit. Herr Eilig rennt trotzdem.
 - **EN:** It is dark, and it is a long way. Mr Scurry runs all the same.
 
 **6.1a Der Schuh** · 4 s in zwei Bildern
-- **Bild:** Nah auf seine Füße: Der rote Senkel ist offen und schlackert. Dann (6.1b) der Bahnsteig, da kommt er gerannt.
+- **Bild:** Nah auf seine Füße: Der rote Senkel ist offen und schlackert. Dann (6.1b) rennt er durch die Halle, draußen steht der rote Zug.
 - **Freude:** Das kennt das Kind aus Kapitel 1. Bückt er sich wieder?
-- **Kamera:** Dicht über dem Boden schräg vor ihm her, dann derselbe Ausschnitt wie 1.4. **Ton:** Schnelle Schritte.
+- **Kamera:** Dicht über dem Boden schräg vor ihm her, dann hinter ihm her wie 1.3. **Ton:** Schnelle Schritte.
 - **Auslöser:** Er rennt vor der Bahnhofshalle entlang. Nur dort ist der Boden frei, drinnen stünde die Schwelle im Bild. **Ersatz:** 6.1a auslassen.
 - **DE:** Und der Schuh? Keine Zeit …
 - **EN:** And his shoe? No time for that …
@@ -322,7 +322,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **6.3 Geschafft!** · 8 s
 - **Bild:** An der Stelle, wo er sich sonst bückt, läuft er weiter und steigt ein. Dann ist sein Gesicht groß am Zugfenster, er lacht und winkt.
 - **Freude:** Diesmal macht er es anders. Alle jubeln.
-- **Kamera:** Weiter wie 6.1b, dann mit ihm zur Tür. Kein Schnitt. **Ton:** Seine Melodie zum ersten Mal bis zum Schluss.
+- **Kamera:** Derselbe Ausschnitt wie 1.4: Er kommt aus der Halle auf uns zu. Dann ohne Schnitt mit ihm zur Tür. **Ton:** Seine Melodie zum ersten Mal bis zum Schluss.
 - **Auslöser:** Er läuft auf dem Bahnsteig auf uns zu. Der Text kommt erst, wenn sein Gesicht am Fenster ist. **Ersatz:** Text weglassen. `people.grace` verhindert es: Der Zug wartet, solange Herr Eilig unterwegs ist.
 - **DE:** Geschafft!
 - **EN:** He did it!
@@ -346,7 +346,7 @@ Wie man das liest und was für alle Folgen gilt, steht in [uebersicht.md](uebers
 **6.4 Tuuut!** · 11 s
 - **Bild:** Erst neben Herrn Eilig im Wagen: sein Gesicht, dahinter zieht die Nacht am Fenster vorbei. Dann von außen: Der Zug fährt davon, das Signal steht auf Grün, am Fenster Herr Eilig mit Hut.
 - **Freude:** Mitfahren.
-- **Kamera:** 5 s im Wagen auf dem Platz ihm gegenüber (6.4a), ruhig, der Horizont bleibt gerade. Ein Schnitt, dann 5 s von außen ein Stück mit und stehen bleiben. **Ton:** Pfiff, Rattern von innen, dann von außen.
+- **Kamera:** 5 s im Wagen auf dem Platz ihm gegenüber (6.4a), ruhig, der Horizont bleibt gerade. Der Bahnsteig draußen ist leer: Hinter den Eisblumen sähe jemand aus wie ein Geist. Ein Schnitt, dann 5 s von außen ein Stück mit und stehen bleiben. **Ton:** Pfiff, Rattern von innen, dann von außen.
 - **Auslöser:** Der Zug rollt mit ihm. **Ersatz:** Auslassen.
 - **Vögel:** Diesmal bleiben sie auf dem Dach sitzen und schauen dem Zug nach, der eine verkehrt herum. **Ersatz:** Ohne Schwarm unverändert.
 - **DE:** Herr Eilig fährt Zug! Tuuut!

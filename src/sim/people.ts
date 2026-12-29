@@ -59,7 +59,7 @@ export type Pose = 'steh' | 'geh' | 'wink' | 'sitz' | 'arbeit' | 'ski' | 'eis' |
   // stellt einen großen Krug vor sich hin; holt Luft und pustet mit dicken Backen in einen Strohhalm; hält einen langen Strohhalm mit beiden Händen
   | 'stellt' | 'holtluft' | 'pustet' | 'halm'
   // springt aus der Hocke hoch und landet mit beiden Füßen; schüttelt sich Schnee ab; hält vor sich etwas in Brusthöhe; drückt es herunter
-  | 'springt' | 'schüttelt' | 'greift' | 'drückt'
+  | 'springt' | 'schüttelt' | 'greift' | 'drücktrunter'
   // bis zum Hals im Schnee, die Arme ragen steif schräg nach oben heraus
   | 'eingeschneit'
   | 'plauder' | 'lach' | 'wirf' | 'hinfall' | 'zieh' | 'schieb'
