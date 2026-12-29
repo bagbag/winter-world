@@ -269,6 +269,8 @@ export function tune(o: Float32Array, kind: Species, act: BeastPose, c: BeastCtx
       o[Q.tail] = 0.5;
       break;
     case 'liegt':
+      // Der Schwanz von `hund` und `dackel` ragt 0,825 rad auf und ist 0,177 lang: hinunter, bis die Spitze am Boden liegt.
+      if (kind === 'hund' || kind === 'dackel') o[Q.tail] = -0.825 - Math.asin(clamp((midY(f) + f.r * 0.45 - L * 0.86 - 0.02) / 0.177));
       o[Q.lift] = -L * 0.86;
       foot(0, 0, L * 0.7);
       foot(1, 0, L * 0.55);

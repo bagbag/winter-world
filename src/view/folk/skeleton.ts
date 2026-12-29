@@ -21,8 +21,10 @@ export const J = {
   handLX: 12, handLY: 13, handLZ: 14, handRX: 15, handRY: 16, handRZ: 17, elbowL: 18, elbowR: 19,
   footLX: 20, footLY: 21, footLZ: 22, pitchL: 23, footRX: 24, footRY: 25, footRZ: 26, pitchR: 27, toes: 28,
   eyes: 29, brow: 30, frown: 31, smile: 32, open: 33, fall: 34, rise: 35, item: 36, swing: 37, sway: 38,
+  /** 1: Der Saum liegt kurz um die Hüfte auf dem Polster und gibt die Schenkel frei. */
+  saum: 39,
 } as const;
-export const JOINTS = 39;
+export const JOINTS = 40;
 export type Joint = keyof typeof J;
 
 export const REST = new Float32Array(JOINTS);
@@ -208,7 +210,7 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     knee[i * 2 + 1] = e[2]! - s[2]!;
   }
   // Der Saum hängt beim Gehen fast ruhig, liegt im Sitzen auf und wird nur so weit, wie das vordere Knie es verlangt.
-  const slope = mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, cs = Math.cos(slope), sn = Math.sin(slope);
+  const kurz = g(J.saum), slope = lerp(mean < 0.35 ? mean * 0.2 : 0.07 + (Math.min(1.45, mean) - 0.35) * 1.12, 0.38, kurz), cs = Math.cos(slope), sn = Math.sin(slope);
   // Wer sich tief bückt, dem steht der Saum hinten hoch.
   turn(L, Math.max(0, g(J.lean) - 0.6) * 1.25 - slope, 0, 0);
   move(p, Rh, 0, 0, 0, ph);
@@ -220,11 +222,11 @@ export function solve(j: Float32Array, build: Build, out: Float32Array, at: numb
     reach = Math.max(reach, out);
     need = Math.max(need, out / (lerp(0.095, 0.148, clamp(down / 0.2)) * Math.min(1, build.girth)));
   }
-  const free = 1 - smooth(0.6, 0.95, mean), wide = Math.max(1, lerp(Math.min(1.5, reach / 0.165), Math.min(2.1, need), free));
+  const free = 1 - smooth(0.6, 0.95, mean), wide = lerp(Math.max(1, lerp(Math.min(1.5, reach / 0.165), Math.min(2.1, need), free)), 0.9, kurz);
   const x2 = Math.max(1 + Math.min(0.5, (wide - 1) * 0.6) * free, (Math.abs(g(J.footLX) - g(J.footRX)) / 2 + 0.02) / 0.17);
   turn(Rf, 0, g(J.hipYaw) * 0.5, g(J.hipRoll) * 0.5);
   mul(R1, Rf, T);
-  put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1, wide);
+  put(out, o(B.skirt), R1, p, 0, HIP, 0, Math.min(1.5, x2), 1 - 0.3 * kurz, wide);
 
   if (fall || g(J.rise)) tip(out, at, fall, g(J.rise));
   grip.yaw = g(J.hipYaw) + g(J.twist);

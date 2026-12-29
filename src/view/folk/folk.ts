@@ -13,7 +13,7 @@ import { HITCH, TUNES, beastCycle, collar, furnish, legOf, solveBeast, tallness,
 import { chunk, type Detail } from './cloth.ts';
 import { GEAR, ITEMS, type Item } from './items.ts';
 import { outfitOf, type Outfit } from './outfit.ts';
-import { B, BONES, J, NECK, STRIDE, newGrip, solve } from './skeleton.ts';
+import { B, BONES, J, JOINTS, NECK, STRIDE, newGrip, solve } from './skeleton.ts';
 import { ROOM, dress, layersOf, shapeOf } from './wardrobe.ts';
 
 /** Die schlichte Figur: Bewohner und wer nur zum Bild gehört */
@@ -410,7 +410,7 @@ export class FolkView {
       const name = f.name ?? `Jemand ${Math.round(f.coat * 997)} ${Math.round(f.hat * 991)}`;
       const o = f.outfit ?? outfitOf(name, { kid: f.kind ? f.kind === 'kind' : undefined, elf: f.elf, coat: f.coat, hat: f.hat });
       if (t) t.outfit = o;
-      else t = this.meet(wer, name, o, dress(o, 2), J.sway + 1);
+      else t = this.meet(wer, name, o, dress(o, 2), JOINTS);
       t.hat = f.hat;
     }
     const o = bare ? { ...t.outfit!, hat: '' as const } : t.outfit!;

@@ -9,7 +9,12 @@ import { plan } from '../src/regions/harzmeer/hafen/plan.ts';
 import { VOEGEL } from '../src/regions/harzmeer/moewen.ts';
 import type { Seat } from '../src/regions/harzmeer/kit.ts';
 import { World } from '../src/sim/world.ts';
-import { PLÄTZE, SOFA } from '../src/view/feuerwerk/publikum.ts';
+import { PLÄTZE, SOFA, SOFAPLÄTZE, polster, sitzhöhe } from '../src/view/feuerwerk/publikum.ts';
+import { newJoints, strike } from '../src/view/folk/acts.ts';
+import { bake } from '../src/view/folk/cloth.ts';
+import { outfitOf } from '../src/view/folk/outfit.ts';
+import { STRIDE, newGrip, solve } from '../src/view/folk/skeleton.ts';
+import { layersOf, shapeOf } from '../src/view/folk/wardrobe.ts';
 import { walk } from '../src/world/layout.ts';
 
 /* Das Publikum des Feuerwerks kommt nur für den Abend an den Kai. Kein Plan kennt es, darum prüft es sich hier. */
@@ -79,5 +84,28 @@ test('wer am Kai zusieht, steht frei: in keinem Ding, in keinem anderen und auf 
     assert.deepEqual(stößt(rund(wer, x, z, 0), r), [], wer);
     assert.ok(abstand(sofa, [x, z]) >= r, `${wer} steht im Sofa`);
     for (const [a, b, s] of PLÄTZE.slice(i + 1)) assert.ok(Math.hypot(a - x, b - z) >= r + SCHULTER * s, `${wer} steht in dem bei ${a}, ${b}`);
+  }
+});
+
+test('auf dem Sofa liegen Schenkel und Mantel auf dem Polster, der Rücken lehnt an, und die Füße reichen zum Boden', () => {
+  for (const act of ['sofa', 'sitzjubel'] as const) for (const [seit, vor, size, coat, hat] of SOFAPLÄTZE) {
+    const o = outfitOf(`Jemand ${Math.round(coat * 997)} ${Math.round(hat * 991)}`, { coat, hat }), j = newJoints(), m = new Float32Array(STRIDE), wer = `${act}, Größe ${size}`;
+    strike(j, act, { time: 1, seed: 0.3, gait: o.gait, mood: 'froh', hold: '', carry: false, step: 0, speed: 0, since: 2, spin: 0 });
+    solve(j, shapeOf(o), m, 0, newGrip());
+    /** Jede Ecke des Netzes im Rahmen des Sofas, so wie der Grafikchip sie setzt */
+    const ecken = (hang: RegExp): (readonly [number, number, number])[] => {
+      const g = bake(layersOf(o).filter((l) => hang.test(l.hang)), {}, 0, shapeOf(o)), p = g.getAttribute('position'), s = g.getAttribute('aSkin');
+      return Array.from({ length: p.count }, (_, i) => {
+        const w = s.getZ(i) / 255, zeile = (b: number, k: number): number => m[b * 12 + k * 4]! * p.getX(i) + m[b * 12 + k * 4 + 1]! * p.getY(i) + m[b * 12 + k * 4 + 2]! * p.getZ(i) + m[b * 12 + k * 4 + 3]!;
+        const [x, y, z] = [0, 1, 2].map((k) => (1 - w) * zeile(s.getX(i), k) + w * zeile(s.getY(i), k)) as [number, number, number];
+        return [seit + x * size, sitzhöhe(size) + y * size, vor + z * size];
+      });
+    };
+    const über = (e: readonly (readonly [number, number, number])[]): number => Math.min(...e.filter(([x, , z]) => polster(x, z) > 0).map(([x, y, z]) => y - polster(x, z)));
+    const beine = über(ecken(/^leg/)), mantel = über(ecken(/^torso/)), rücken = Math.min(...ecken(/^torso/).filter(([, y]) => y < 0.55).map(([, , z]) => z - SOFA.hinten)), sohle = Math.min(...ecken(/^foot/).map(([, y]) => y));
+    assert.ok(beine > -0.015 && beine < 0.03, `${wer}: Schenkel ${beine.toFixed(3)} über dem Polster`);
+    assert.ok(mantel > -0.015, `${wer}: Mantel ${mantel.toFixed(3)} über dem Polster`);
+    assert.ok(rücken > -0.02 && rücken < 0.06, `${wer}: Rücken ${rücken.toFixed(3)} vor der Lehne`);
+    assert.ok(sohle > -0.01 && sohle < 0.03, `${wer}: Sohle ${sohle.toFixed(3)} über dem Boden`);
   }
 });

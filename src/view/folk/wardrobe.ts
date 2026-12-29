@@ -405,7 +405,9 @@ function clothes(o: Outfit): Layer[] {
         }
         for (const y of [0.57, 0.655]) turned(g, 0, [[y - 0.007, 0.158], [y - 0.006, radius(CUT.pulli, y) + 0.003], [y + 0.006, radius(CUT.pulli, y) + 0.003], [y + 0.007, 0.15]], 0xffffff, { flat: FLAT });
       }
-      turned(g, 0, [[0.362, 0.15], [0.366, 0.18], [0.395, 0.186], [0.4, 0.17]], 0xffffff, { flat: FLAT });
+      // Die Jacke ist unten so weit wie die Borte. Lägen beide aufeinander, stäche der Stoff in Zacken hindurch.
+      const rand = c === 'jacke' ? 0.196 : 0.186;
+      turned(g, 0, [[0.362, 0.15], [0.366, rand - (c === 'jacke' ? 0 : 0.006)], [0.395, rand], [0.4, 0.17]], 0xffffff, { flat: FLAT });
       if (c === 'jacke') for (const [s] of L) g.box(0.075, 0.07, 0.018, s * 0.1, 0.43, fz(0.46) * 0.84, SHADE, { ry: s * 0.6, q: TINT.coat });
     }
     if (c === 'latz') {

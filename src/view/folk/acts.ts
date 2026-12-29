@@ -5,7 +5,7 @@ import type { Mood, Pose } from '../../sim/people.ts';
 import { HIP, J, JOINTS, REST, WAIST, type Joint } from './skeleton.ts';
 
 /** Heutige Haltungen und die neuen */
-export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'sitzjubel' | 'frier';
+export type Act = Pose | 'renn' | 'trag' | 'iss' | 'trink' | 'tanz' | 'stolper' | 'jubel' | 'sofa' | 'sitzjubel' | 'frier';
 /** Gangart als Charakter. Weite, Wippen, Wiegen, Armschwung, Neigung, Hüpfer */
 export type Gait = 'munter' | 'gemütlich' | 'eilig' | 'würdig' | 'schlurft' | 'hüpft' | 'watschelt' | 'stapft';
 const GAITS: Record<Gait, readonly [reach: number, bob: number, sway: number, arms: number, lean: number, skip: number, stoop: number]> = {
@@ -202,6 +202,12 @@ function sit(o: Out, c: Ctx, astride = false): void {
   hand(o, false, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
   hand(o, true, 0.09, astride ? 0.64 : 0.5, astride ? 0.27 : 0.19);
   set(o, { bend: 0.04 + GAITS[c.gait][6] * 0.6 + wave(t, 1.6) * 0.012, turn: wave(t, 0.33) * 0.4, nod: wave(t, 0.47) * 0.07, toes: 0.2 });
+}
+
+/** Auf einem Polster, 0,23 über den Sohlen, den Rücken an der Lehne: Schenkel fast waagerecht, Füße am Boden. */
+function aufSofa(o: Out, c: Ctx): void {
+  sit(o, c);
+  set(o, { lift: -0.1, lean: -0.08, bend: 0.06 + wave(c.time + c.seed * 50, 1.6) * 0.01, footLZ: 0.175, footRZ: 0.175, saum: 1 });
 }
 
 /** Handsachen: wo die Hände dann sind. `true`, wenn beide belegt sind. */
@@ -734,8 +740,9 @@ export function strike(o: Float32Array, act: string, c: Ctx): void {
       hand(o, true, 0.22 + q * 0.05, 1.08, 0.04, 1, 0.5);
       break;
     }
+    case 'sofa': aufSofa(o, c); break;
     case 'sitzjubel': {
-      sit(o, c);
+      aufSofa(o, c);
       const q = Math.abs(wave(t, 6.4));
       set(o, { open: 0.9, smile: 1, brow: 0.018, nod: -0.2, turn: 0 });
       hand(o, false, 0.24 + q * 0.05, 0.9 + q * 0.06, 0.08, 1, 0.5);
