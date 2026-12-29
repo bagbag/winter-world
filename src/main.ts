@@ -54,6 +54,8 @@ const atem = async (): Promise<void> => {
 export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
+  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : sparsam(quality, sparsamer);
   let aus = false, wo = (): Ort | null => null, save = (): void => {};
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
   const wächter = wache(canvas, () => wo(), () => {
@@ -72,8 +74,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
-  const eng = new Engine(canvas), auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
-  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : sparsam(quality, sparsamer);
+  const eng = new Engine(canvas);
   eng.setQuality(level);
   const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
   announce(sound, own);
