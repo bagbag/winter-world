@@ -32,8 +32,8 @@ function kind(g: Geo, { x, s, jacke, muetze, haut }: Kind): void {
   linie(g, unten, fuellung(-0.165, 0.09, (v) => [x - rock(v) + 0.008, x + rock(v) - 0.008], 19), 0.019, jacke);
   linie(g, mitte, [[x - rock(-0.17), -0.17], [x - rock(0.1), 0.1], [x + rock(0.1), 0.103], [x + rock(-0.17), -0.168], [x - rock(-0.17) - 0.005, -0.173]], 0.014, F.tinte);
   linie(g, mitte, kreis(x, 0.195, 0.09), 0.014, F.tinte);
-  // Mütze mit Bommel
-  linie(g, mitte, fuellung(0.25, 0.32, (v) => [x - 0.09 + (v - 0.25) * 0.6, x + 0.09 - (v - 0.25) * 0.6], 7), 0.018, muetze);
+  // Mütze mit Bommel, über dem Umriss des Kopfs
+  linie(g, oben, fuellung(0.25, 0.32, (v) => [x - 0.09 + (v - 0.25) * 0.6, x + 0.09 - (v - 0.25) * 0.6], 7), 0.018, muetze);
   linie(g, oben, kreis(x + 0.01, 0.345, 0.02, 9), 0.02, muetze);
   // Gesicht
   for (const q of [-1, 1]) linie(g, oben, kreis(x + q * 0.034, 0.21, 0.006, 6), 0.012, F.tinte);
