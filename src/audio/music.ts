@@ -23,6 +23,8 @@ export type Venue = Pick<SoundSource, 'id' | 'at' | 'reach' | 'near' | 'gain'> &
   platz?: PlaceId;
   /** Hat jemand die Musik eigens gerufen? Wer sie dann hören kann, für den gilt dasselbe wie auf dem Platz. */
   gerufen?: (w: World) => boolean;
+  /** Hier stehen Leute auf einer Bühne. Radio und Karussellplatte hören für sie auf, auch mitten im Stück. */
+  auftritt?: true;
   /** Mechanischer Antrieb 0…1 für `records`: Tempo und Tonhöhe hängen daran. Ohne Angabe spielen Menschen. */
   spin?: (w: World) => number;
   /** Pause zwischen zwei Stücken in Sekunden */
@@ -38,8 +40,8 @@ export function townVenues(): Venue[] {
   const alm = houses.find((h) => h.role === 'chalet');
   return [
     { id: 'karussell', at: [MARKET.carousel.x, 2, MARKET.carousel.z], near: 9, reach: 62, gain: 0.62, records: DISCS, rest: [22, 50], when: (w) => w.market.carousel.phase === 'fahrt' && w.power.level[2]! > 0.5, spin: (w) => (w.power.level[2]! > 0.3 ? clamp(w.market.carousel.v / 0.55) : 0) },
-    { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], when: (w) => w.market.music === 'bläser' },
-    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: (w) => w.market.music === 'chor', gerufen: (w) => w.market.ständchen && w.market.music === 'chor' },
+    { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], auftritt: true, when: (w) => w.market.music === 'bläser' },
+    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], auftritt: true, when: (w) => w.market.music === 'chor', gerufen: (w) => w.market.ständchen && w.market.music === 'chor' },
     { id: 'kirche', at: (_, out) => void Object.assign(out, { x: -22, y: 4, z: -18, muffle: 0.3 }), near: 13, reach: 62, gain: 0.62, play: 'orgel', feels: ['choral'], rest: [40, 90], platz: 'ort:kirche', when: (w) => (w.hour > 9 && w.hour < 10.6) || (w.hour > 17 && w.hour < 18.4) || w.hour > 22.6 },
     ...(alm ? [{ id: 'alm', at: [64, 12.5, -26] as const, near: 9, reach: 48, gain: 0.66, play: 'saiten' as const, feels: ['lied', 'tanz', 'nacht'] as const, rest: [45, 100] as const, when: (w: World) => w.hour > 11 && w.hour < 22 }] : []),
   ];
@@ -122,10 +124,12 @@ export class Conductor {
   private spielt(v: Venue, w: World): boolean {
     return this.hier(v) || v.when(w);
   }
-  /** Wer sich eben irgendwo hingesetzt hat, wo Musik gemacht wird, oder sie gerufen hat, wartet nicht lange darauf. */
-  private setze(now: number): void {
-    const v = this.venues.find((q) => this.hier(q));
+  /** Wer sich eben irgendwo hingesetzt hat, wo Musik gemacht wird, sie gerufen hat oder zu einem Auftritt kommt, wartet nicht lange darauf. */
+  private setze(w: World, now: number): void {
+    const best = this.choose(w), v = best.auftritt || this.hier(best) ? best : undefined;
     if (v === this.eigens) return;
+    // Ein Auftritt nach Spielplan fällt anderen Musikanten nicht ins Wort. Er kommt dran, wenn sie fertig sind.
+    if (v && !this.hier(v) && this.voice && this.venue !== v && this.venue !== STUBE && !this.venue.spin) return;
     this.eigens = v;
     if (!v || (this.voice && this.venue === v)) return;
     this.stop(0.6);
@@ -140,7 +144,7 @@ export class Conductor {
       if (!v.when(w)) continue;
       // Wer im Blick ist, spielt eher als der, an dem man vorbeischaut.
       const g = this.scape.loud(v) / (1 + this.scape.offGaze(v) / 14);
-      if (g > loud) {
+      if (g > (v.auftritt && best.spin ? HÖRBAR : loud)) {
         loud = g;
         best = v;
       }
@@ -202,7 +206,7 @@ export class Conductor {
     if (this.free < 0) this.free = now + 4;
     // In einer Folge kommt die Musik von der Regie.
     if (this.scape.regie) return this.stop(0.2);
-    this.setze(now);
+    this.setze(w, now);
     if (!this.voice) {
       if (now < this.free) return;
       if (this.next) this.begin(w);
@@ -222,10 +226,9 @@ export class Conductor {
       return;
     }
     if (v === STUBE) {
-      // Wer nah herangeht, lässt das Zimmer hinter sich; ein Musiker vor Ort löst das Radio ab.
+      // Wer nah herangeht, lässt das Zimmer hinter sich.
       // Fertige Aufnahmen sind leiser ausgesteuert als die gezupften Einzeltöne.
       this.voice.gain = STUBE.gain! * (this.reel ? 1.8 : 1) * (0.3 + 0.7 * this.scape.far);
-      if (this.choose(w) !== STUBE) this.idle += dt * 2;
     }
     if (this.reel) {
       this.reel.turn(now, dt, this.spin);

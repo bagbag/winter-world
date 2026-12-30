@@ -143,6 +143,82 @@ test('wer den Chor ruft, hört ihn gleich, auch wenn gerade das Radio oder das K
   }
 });
 
+test('Chor und Kapelle lösen Radio und Karussell auch nach Spielplan ab, nach einem Sturm wieder, und danach ist Platz für anderes', () => {
+  for (const andere of ['stube', 'karussell']) for (const [music, ort] of [['chor', 'marktchor'], ['bläser', 'marktkapelle']] as const) {
+    const w = new World(), fall = `${andere}, ${ort}`;
+    const stumm: object = new Proxy(function () {}, { get: () => stumm, apply: () => stumm, construct: () => stumm }), strip = { kit: { ctx: {} }, input: {}, sources: [], tone: () => {} };
+    Object.assign(globalThis, { GainNode: stumm, AudioBufferSourceNode: stumm });
+    // Das Karussell ist näher und lauter als die Bühne.
+    const pegel: Record<string, number> = { marktchor: 0.3, marktkapelle: 0.3, karussell: andere === 'karussell' ? 0.5 : 0 };
+    const scape = {
+      w, regie: null, platz: null, far: 0, offGaze: () => 0, loud: (v: { id: string }) => pegel[v.id] ?? 0,
+      kit: { rng: makeRng(3), bank: { take: () => [{ duration: 900 }] } },
+      open: () => ({ strip, gain: 1 }), roomVoice: () => ({ strip, gain: 1 }), close: () => {},
+    };
+    const c = new Conductor(scape as unknown as Scape, townVenues()), jetzt = (): string | undefined => c.now?.venue;
+    w.market.carousel.phase = 'fahrt';
+    w.market.carousel.v = 0.62;
+    w.market.music = '';
+    let t = 0;
+    const lauf = (sec: number): void => { for (const bis = t + sec; t < bis; t += 0.05) c.tick(w, t, t + 0.26, 0.05); };
+    lauf(8);
+    assert.equal(jetzt(), andere, fall);
+    // Der Auftritt beginnt, ein Sturm unterbricht ihn, danach geht es weiter, bis er aus ist.
+    for (let mal = 0; mal < 2; mal++) {
+      w.market.music = music;
+      lauf(3);
+      assert.equal(jetzt(), ort, `${fall}, Beginn ${mal}`);
+      lauf(30);
+      assert.ok(jetzt() === ort || jetzt() === undefined, `${fall}: ${jetzt()} spielt dazwischen`);
+      w.market.music = '';
+      lauf(4);
+      assert.notEqual(jetzt(), ort, `${fall}, Ende ${mal}`);
+      lauf(20);
+      assert.equal(jetzt(), andere, `${fall}, danach ${mal}`);
+    }
+    // Es läutet noch: Erst die Glocken, dann die Bühne. Das Radio schweigt gleich.
+    c.hush(t + 8);
+    w.market.music = music;
+    lauf(6);
+    assert.equal(jetzt(), undefined, fall);
+    lauf(4);
+    assert.equal(jetzt(), ort, fall);
+  }
+});
+
+test('In der echten Welt: Die Karussellplatte weicht, wenn Kapelle und Chor nach Spielplan beginnen, und kommt erst wieder, wenn sie fertig sind', () => {
+  // Nach dem Sturm spielt die Kapelle erst am Nachmittag wieder, der Chor noch am selben Abend.
+  for (const [stunde, music, ort, schluss] of [[10.2, 'bläser', 'marktkapelle', 16.7], [17.9, 'chor', 'marktchor', 21]] as const) {
+    const w = new World(), stumm: object = new Proxy(function () {}, { get: () => stumm, apply: () => stumm, construct: () => stumm }), strip = { kit: { ctx: {} }, input: {}, sources: [], tone: () => {} };
+    Object.assign(globalThis, { GainNode: stumm, AudioBufferSourceNode: stumm });
+    w.weather.auto = false;
+    w.weather.set('klar', 1e9);
+    w.hour = stunde;
+    // Halb so schnelle Tage: Sonst ist der Abend vorbei, ehe der Chor nach dem Sturm wieder auf der Bühne steht.
+    w.dayRate = 0.5;
+    const pegel: Record<string, number> = { marktchor: 0.3, marktkapelle: 0.3, karussell: 0.5 };
+    const scape = { w, regie: null, platz: null, far: 0, offGaze: () => 0, loud: (v: { id: string }) => pegel[v.id] ?? 0, kit: { rng: makeRng(3), bank: { take: () => [{ duration: 900 }] } }, open: () => ({ strip, gain: 1 }), roomVoice: () => ({ strip, gain: 1 }), close: () => {} };
+    let c: Conductor | null = null, t = 0;
+    const jetzt = (): string | undefined => c?.now?.venue, schritt = (): void => { w.step(0.05); c?.tick(w, t, t + 0.26, 0.05); t += 0.05; };
+    const bis = (was: string, fertig: () => boolean, höchstens = 120): void => { const ab = t; while (!fertig()) { schritt(); assert.ok(t - ab < höchstens, `${ort}: ${was} bleibt aus, ${w.hour.toFixed(2)} Uhr, es spielt ${jetzt()}`); } };
+    // Erst wenn die Kinder schon fahren, wird zugehört.
+    bis('die Fahrt', () => w.market.carousel.phase === 'fahrt' && w.market.carousel.v > 0.3);
+    c = new Conductor(scape as unknown as Scape, townVenues());
+    bis('die Platte', () => jetzt() === 'karussell', 10);
+    bis('der Auftritt', () => w.market.music === music);
+    bis('die Bühne', () => jetzt() === ort, 2);
+    w.weather.set('sturm', 1e9);
+    bis('das Ende im Sturm', () => w.market.music === '');
+    bis('die Stille', () => jetzt() !== ort, 4);
+    w.weather.set('klar', 1e9);
+    bis('die Fortsetzung', () => w.market.music === music, 240);
+    bis('die Bühne nach dem Sturm', () => jetzt() === ort, 2);
+    bis('das Ende', () => w.hour > schluss && w.market.music === '', 240);
+    bis('die Stille danach', () => jetzt() !== ort, 4);
+    bis('andere Musik', () => jetzt() === 'karussell' || jetzt() === 'stube', 30);
+  }
+});
+
 test('eine Dauerquelle, die niemand mehr hören soll, wird ausgeblendet und angehalten', () => {
   // Node hat kein Web Audio. Der Klanggraph nimmt hier nur entgegen, was er tun soll.
   class Knoten {

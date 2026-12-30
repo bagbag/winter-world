@@ -6,6 +6,7 @@ import { LEGS, type V3 } from '../src/sim/workshop.ts';
 import type { Eye } from '../src/view/cabin/types.ts';
 import { paketreise } from '../src/view/mittendrin/paket.ts';
 import type { Bühne } from '../src/view/mittendrin/quelle.ts';
+import { hüpft } from '../src/view/workshop.ts';
 import { houses } from '../src/world/layout.ts';
 
 const nichts = () => {};
@@ -24,7 +25,8 @@ const zuSehen = (e: Eye, p: Parcel | null, w: World, hoch: boolean): boolean => 
     return imBild(e, [x, y + 0.3, z], hoch) && (p.state !== 'werk' || ['rohr', 'wendel'].includes(LEGS[p.leg]!.id) || [0, 0.55].every((dx) => imBild(e, [x + dx, y + 1.35, z - 0.4], hoch)));
   }
   const d = w.workshop.wunsch.daheim, h = d && houses[d.house]!;
-  return !h || imBild(e, [h.door[0] - Math.cos(h.ry) + Math.sin(h.ry) * 0.5, h.y + 1.4, h.door[1] + Math.sin(h.ry) + Math.cos(h.ry) * 0.5], hoch);
+  // Die Mitte des Sterns, ruhig und mitten im Sprung, und wie hoch seine Spitze reicht
+  return !h || [-0.8, 0.3].every((q) => imBild(e, [h.door[0] + Math.cos(h.ry) * q + Math.sin(h.ry) * 0.5, h.y + 1.7 + hüpft(w.time - d.at), h.door[1] - Math.sin(h.ry) * q + Math.cos(h.ry) * 0.5], hoch));
 };
 /** Fährt mit und schreibt auf, was bei offenem Schleier zu sehen war. `halt`: bricht ab, sobald das Päckchen dort ist. */
 function reise(w: World, calm: boolean, halt?: ParcelState, hoch = false) {

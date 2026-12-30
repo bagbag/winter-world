@@ -364,9 +364,10 @@ export class People {
     return d - s < 1e-4;
   }
 
-  *line(p: Person, pts: readonly XZ[], speed: number): Script {
+  *line(p: Person, pts: readonly XZ[], speed: number | (() => number)): Script {
+    const now = typeof speed === 'number' ? () => speed : speed;
     p.pose = 'geh';
-    for (const [x, z] of pts) while (!this.stride(p, x, z, speed)) yield;
+    for (const [x, z] of pts) while (!this.stride(p, x, z, now())) yield;
     p.pose = 'steh';
   }
 
@@ -622,7 +623,7 @@ export class People {
     this.waiting.delete(p);
     Object.assign(p, { aim: null, scene: null, within: '', aboard: '', mood: 'ruhig', carry: false });
   }
-  /** Bricht ab, was jemand gerade tut, und fährt an Ort und Stelle mit `next` fort. Nur für die Regie: Wer an einem Fahrzeug hängt wie Volta, wird von dort weiter gerufen. */
+  /** Bricht ab, was jemand gerade tut, und fährt an Ort und Stelle mit `next` fort. Nur für die Regie und den gerufenen Chor: Wer an einem Fahrzeug hängt wie Volta, wird von dort weiter gerufen. */
   übernimm(p: Person, next: Script): void {
     p.script?.return();
     this.löse(p);

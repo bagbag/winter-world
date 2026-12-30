@@ -24,6 +24,10 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 
 `feuerwerk.ts` setzt jede Rakete aus echten Aufnahmen zusammen: Abschuss, Pfeifen, Knall, Prasseln oder Funkenregen, Echo, Leute am Kai. In `feuerwerk` stehen erst drei tiefe, dann vier helle Knalle; jede Rakete mischt einen von jeder Sorte, damit es auch auf dem Handy wummst. Die Knalle laufen über den Weg `himmel` in `scape.ts`. Auf dem Weg `welt` nähme ihnen die Fernfärbung alles unter 220 Hz.
 
+## Wer Musik macht
+
+Es spielt immer nur einer, `Conductor` in `music.ts` sucht ihn aus. Radio und Karussellplatte hören mitten im Stück auf, sobald man Chor oder Kapelle auf der Bühne hört, ob gerufen oder nach Spielplan (`auftritt`). Nach Spielplan warten sie, bis Glocken und andere Musikanten fertig sind; wer sie ruft, hört sie gleich.
+
 ## Kleine Schauspiele am Tag
 
 `schauspiele.ts` vertont Mütze, Schneeball, Seifenblase und Papierflieger (`sim/szenen.ts`), die Pfote am Rahmen steht bei der Katze in `kinds.ts`. Jeder Klang hängt an der Laufzeit des Schauspiels oder an seiner Bewegung. Wer später dazukommt, hört nichts nach.

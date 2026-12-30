@@ -219,6 +219,9 @@ const tint = new THREE.Color(), hue = new THREE.Color(), WOOD = new THREE.Color(
 const farbton = (c: THREE.Color, h: number, s: number, l: number): THREE.Color => (h < 0.02 || h > 0.98 ? c.setHex(0xc42226) : c.setHSL(h, s, l));
 const gap = (r: Factory, id: StationId) => r.at(id);
 
+/** Wie hoch das Geschenk `t` s nach dem Auspacken springt. Sein Stern springt mit und stünde bei mehr oben aus dem Bild. */
+export const hüpft = (t: number): number => { const k = smooth(0, 1.1, t); return Math.sin(k * Math.PI) * 0.3 + Math.abs(Math.sin(t * 5)) * 0.25 * (1 - smooth(1, 4, t)) * k; };
+
 /** Die Geschenkefabrik im aufgeschnittenen Berg. Zeigt ausschließlich den Zustand von `w.workshop` und `w.parcels`. */
 export class Workshop {
   readonly group = new THREE.Group();
@@ -388,7 +391,7 @@ export class Workshop {
     // So groß, wie es ins Päckchen passt. Geht das Kind hinein, nimmt es sein Geschenk mit.
     const { draußen } = w.workshop.wunsch, h = houses[d.house]!, t = w.time - d.at, da = t < 9 ? 1 : draußen, k = smooth(0, 1.1, t);
     if (da < 0.12) return;
-    const hop = Math.sin(k * Math.PI) * 1.3 + Math.abs(Math.sin(t * 5)) * 0.25 * (1 - smooth(1, 4, t)) * k;
+    const hop = hüpft(t);
     const side = lerp(0.62, -0.42, k) * da, out = lerp(0.1, 0.75, k) * da, s = 0.72 * smooth(0.12, 0.5, da), c = Math.cos(h.ry), n = Math.sin(h.ry);
     mat(B, h.door[0] + c * side + n * out, h.y + 0.02 + hop, h.door[1] - n * side + c * out, 0, h.ry + (1 - k) * TAU, 0, s);
     farbton(tint, d.hue, 0.7, 0.52);

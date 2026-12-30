@@ -20,6 +20,8 @@ export const WARE: readonly Hold[] = ['becher', 'mandeln', 'kerze', 'bratwurst',
 const LEAD = 1.3;
 /** So lange singt der Chor in s, wenn ihn jemand ruft */
 const STÄNDCHEN = 62;
+/** Wer beim Ruf höchstens so weit von der Bühne weg ist, rennt mit diesem Tempo hin. Wer weiter weg ist, ist nicht im Bild, und die Bühne bliebe zu lange leer. */
+const RUFWEITE = 6.5, RENNT = 4;
 const GUESTS = ['Bummel-Berta', 'Nasch-Nils', 'Trödel-Trudi', 'Flitze-Fine', 'Punsch-Peter', 'Guck-Gundula', 'Senf-Simon', 'Hopser-Henri', 'Zimt-Zita', 'Frier-Fred', 'Schal-Schorsch', 'Kicher-Kati', 'Muff-Martha', 'Plausch-Pia', 'Stiefel-Stefan', 'Zappel-Zoe'];
 const G = 0, KERZEN = 2, WURST = 3, HERZEN = 5, MUETZEN = 6;
 
@@ -230,7 +232,8 @@ export class Market {
     if (this.storm) this.gerufen = -Infinity;
     const ready = this.band.filter((b) => b.ready).length;
     const now = this.programme();
-    const play = now && ready >= (this.music ? 3 : 6) ? now : '';
+    // Gerufen fangen die an, die schon da sind. Die anderen kommen singend dazu.
+    const play = now && ready >= (this.music || this.ständchen ? 3 : 6) ? now : '';
     if (play !== this.music) {
       if (this.music) w.emit(this.music, 0);
       this.music = play;
@@ -263,12 +266,14 @@ export class Market {
   get ständchen(): boolean {
     return this.w.time < this.gerufen && !this.storm;
   }
-  /** Ruft den Chor. Wer noch nicht mit Noten auf der Bühne steht, ist gleich da, wie nach einem Sprung der Uhr. Singt er schon, singt er weiter. */
+  /** Ruft den Chor. Wer schon in der Nähe ist, bleibt zu sehen und rennt auf seinen Platz, die Kapelle tauscht dort ihre Instrumente gegen Noten. Alle anderen sind gleich da, wie nach einem Sprung der Uhr. Singt er schon, singt er weiter. */
   singt(): boolean {
     if (this.storm || this.ständchen) return false;
     this.gerufen = this.w.time + STÄNDCHEN;
     this.band.forEach((m, i) => {
-      if (!m.ready || m.brass) this.people.restart(m.p, this.musician(m, i, true));
+      const { p } = m;
+      if (!p.visible || Math.hypot(p.x - MARKET.podium.x, p.z - MARKET.podium.z) > RUFWEITE) this.people.restart(p, this.musician(m, i, true));
+      else if (!m.ready && !p.lift) this.people.übernimm(p, this.musician(m, i, false, true));
     });
     return true;
   }
@@ -364,8 +369,8 @@ export class Market {
       const p = people.add(n, i === 0 ? 0.97 : 0.62 + (i % 2) * 0.36, { home: houseOf('gasthof') });
       const m = { p, ready: false, at, brass: false };
       this.band.push(m);
-      // Wer schon unterwegs zum nächsten Auftritt ist, soll weitergehen.
-      this.hire(p, (here) => this.musician(m, i, here), () => this.programme() !== '', () => m.ready && m.brass === (this.programme() !== 'chor'), () => this.programme(LEAD) !== '' && !m.ready);
+      // Wer schon unterwegs zum nächsten Auftritt ist, soll weitergehen. Zum Ständchen hat `singt` schon alle geschickt, auch wenn der Tipp zugleich die Uhr stellt.
+      this.hire(p, (here) => this.musician(m, i, here), () => this.programme() !== '', () => this.ständchen || (m.ready && m.brass === (this.programme() !== 'chor')), () => this.programme(LEAD) !== '' && !m.ready);
     });
     for (let i = 0; i < 3; i++) {
       const home = near([9, 13, 17][i]!);
@@ -608,30 +613,48 @@ export class Market {
     }
   }
 
-  private musician(m: { p: Person; ready: boolean; at: XZ; brass: boolean }, i: number, here: boolean): Script {
-    return guard(this.playing(m, i, here), () => (m.ready = false));
+  private musician(m: { p: Person; ready: boolean; at: XZ; brass: boolean }, i: number, here: boolean, nah = false): Script {
+    return guard(this.playing(m, i, here, nah), () => (m.ready = m.p.rush = false));
   }
-  private *playing(m: { p: Person; ready: boolean; at: XZ; brass: boolean }, i: number, here: boolean): Script {
-    const P = this.people, p = m.p, c = MARKET.podium, door: XZ = [c.x + c.w / 2 + 0.28, c.z + 0.03];
+  /** `here`: gleich auf seinem Platz. `nah`: vom Boden neben oder vor der Bühne geradewegs hin. */
+  private *playing(m: { p: Person; ready: boolean; at: XZ; brass: boolean }, i: number, here: boolean, nah: boolean): Script {
+    const P = this.people, p = m.p, c = MARKET.podium, door: XZ = [c.x + c.w / 2 + 0.28, c.z + 0.03], ecke: XZ = [door[0] + 0.1, c.z + 1.7];
     const INST: Hold[] = ['taktstock', 'trompete', 'posaune', 'trompete', 'posaune', 'trompete', 'tuba'];
+    const nimmt = (): void => {
+      m.brass = this.programme(LEAD) !== 'chor';
+      p.hold = m.brass ? INST[i]! : i ? 'noten' : 'taktstock';
+    };
+    // Wer gerufen wird, rennt.
+    const tempo = (ruhig: number) => () => ((p.rush = this.ständchen) ? RENNT : ruhig);
     for (;;) {
       while (!this.programme(LEAD)) yield* this.w.wait(1);
-      yield* this.w.wait(here ? i * 0.15 : i === 6 ? 14 : i * 0.9);
+      // Wer auf dem Heimweg umkehrt, wartet nicht hinter der Tür.
+      if (p.inside) yield* this.w.wait(here ? i * 0.15 : i === 6 ? 14 : i * 0.9);
       if (!here) yield* P.goOut(p);
-      const brass = (m.brass = this.programme(LEAD) !== 'chor');
-      p.hold = brass ? INST[i]! : i ? 'noten' : 'taktstock';
-      p.note = brass ? 'geht zum Platzkonzert' : 'geht zur Chorprobe, die zufällig öffentlich ist';
+      nimmt();
+      p.note = m.brass ? 'geht zum Platzkonzert' : 'geht zur Chorprobe, die zufällig öffentlich ist';
       if (here) yield* P.appear(p, marketLane.top[8]!, m.at, i ? [c.x, m.at[1] + 7] : [c.x, c.z], i ? c.h : 0);
+      else if (nah) p.node = marketLane.top[8]!;
       else yield* P.walkTo(p, marketLane.top[8]!, 1.8);
+      // Von vorn um die Ecke der Bühne, von der Gasse zwischen den Buden hindurch
+      const vor: XZ[] = nah ? ((p.z > ecke[1] - 0.3) === !i ? [] : [ecke]) : [[i ? door[0] : ecke[0], 1.6], ...(i ? [] : [ecke])];
+      nah = false;
       if (here) here = false;
       else if (i) {
-        yield* P.line(p, [[door[0], 1.6], door], 1.4);
+        yield* P.line(p, [...vor, door], tempo(1.4));
         p.lift = c.h;
-        yield* P.line(p, [[m.at[0], door[1]], m.at], 1.1);
-      } else yield* P.line(p, [[door[0] + 0.1, 1.6], [door[0] + 0.1, m.at[1]], m.at], 1.4);
+        yield* P.line(p, [[m.at[0], door[1]], m.at], tempo(1.1));
+      } else yield* P.line(p, [...vor, m.at], tempo(1.4));
+      p.rush = false;
       m.ready = true;
-      while (this.programme(LEAD) && (this.programme(LEAD) === 'chor') !== brass) {
-        const on = this.music !== '';
+      while (this.programme(LEAD)) {
+        // Das Ständchen beginnt oder endet, während die Kapelle dran ist.
+        if (m.brass !== (this.programme(LEAD) !== 'chor')) {
+          if (i) p.hold = '';
+          yield* P.stay(p, 0.4 + i * 0.08);
+          nimmt();
+        }
+        const brass = m.brass, on = this.music !== '';
         p.goal = i ? Math.atan2(c.x - p.x, 7) : Math.PI;
         p.pose = on ? (i === 0 ? 'dirigiert' : brass ? 'bläst' : 'singt') : 'steh';
         p.note = !on ? 'wartet, bis alle da sind' : i === 0 ? (brass ? 'gibt den Takt. Die Tuba nimmt ihn später an' : 'dirigiert mit Handschuhen') : brass ? (i === 6 ? 'ist einen Takt später dran, wie immer' : 'bläst gegen kalte Finger an') : this.dark ? 'singt im Dunkeln weiter' : 'singt aus voller Lunge und halbem Text';
@@ -639,14 +662,16 @@ export class Market {
       }
       m.ready = false;
       p.pose = 'steh';
-      yield* P.stay(p, 1 + i * 0.7);
+      // Ruft sie jemand, während sie gehen, kehren sie um.
+      const ab = this.w.time + 1 + i * 0.7;
+      yield* P.stay(p, () => this.w.time >= ab || this.ständchen);
       if (i) {
-        yield* P.line(p, [[m.at[0], door[1]], [c.x + c.w / 2 + 0.04, door[1]]], 1.1);
+        yield* P.line(p, [[m.at[0], door[1]], [c.x + c.w / 2 + 0.04, door[1]]], tempo(1.1));
         p.lift = 0;
-        yield* P.line(p, [door, [door[0], 1.6]], 1.3);
-      } else yield* P.line(p, [[door[0] + 0.1, m.at[1]], [door[0] + 0.1, 1.6]], 1.4);
+        yield* P.line(p, [door, [door[0], 1.6]], tempo(1.3));
+      } else yield* P.line(p, [ecke, [ecke[0], 1.6]], tempo(1.4));
       p.note = 'sucht das Warme';
-      yield* P.goHome(p);
+      yield* P.goHome(p, () => this.ständchen);
       p.hold = '';
     }
   }

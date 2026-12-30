@@ -9,6 +9,7 @@ import { katzen } from '../src/sim/stories/katze.ts';
 import { takeSeat } from '../src/ui/shell.ts';
 import { SPIELBILDER } from '../src/ui/spiel-bilder.ts';
 import { LISTE } from '../src/view/mittendrin/ueberraschungen.ts';
+import { MARKET } from '../src/world/layout.ts';
 import { spiel } from './ueberraschungen-welt.ts';
 
 test('Jede Kachel startet mittags wie nachts mit einem Tipp, nötigenfalls zur passenden Stunde, und sagt einen Satz dazu', () => {
@@ -89,6 +90,26 @@ test('Der Chor singt gleich nach dem Tipp, zu jeder Stunde, auch wenn die Kapell
   port.ask({ kind: 'stunde', hour: 12 });
   run(1);
   assert.ok(!kachel('chor').läuft && w.market.music !== 'chor');
+});
+
+test('Wer beim Ruf schon an der Bühne ist, bleibt zu sehen und rennt auf seinen Platz', () => {
+  // Beim Spiel, beim Abstieg nach dem Platzkonzert und auf dem Hinweg zum Chor
+  for (const [stunde, vorlauf, da] of [[12, 5, 7], [16.6, 9, 7], [16.6, 12, 7], [17.2, 31, 6], [17.2, 35, 6]] as const) {
+    const { w, run } = spiel(stunde), { x, z } = MARKET.podium;
+    run(vorlauf);
+    const nah = w.people.list.filter((p) => p.visible && ['taktstock', 'noten', 'trompete', 'posaune', 'tuba'].includes(p.hold) && Math.hypot(p.x - x, p.z - z) < 6.5), fall = `${w.hour.toFixed(2)} Uhr`;
+    assert.equal(nah.length, da, fall);
+    assert.ok(w.market.singt());
+    let t = 0, beginn = -1;
+    for (; t < 8; t += 1 / 15) {
+      const vorher = nah.map((p) => [p.x, p.z] as const);
+      run(0.06);
+      nah.forEach((p, i) => assert.ok(p.visible && p.alpha === 1 && Math.hypot(p.x - vorher[i]![0], p.z - vorher[i]![1]) < 0.3, `${fall}: ${p.name} verschwindet oder springt nach ${t.toFixed(2)} s`));
+      if (beginn < 0 && w.market.music === 'chor') beginn = t;
+    }
+    assert.ok(beginn >= 0 && beginn < 3, `${fall}: Lied erst nach ${beginn.toFixed(1)} s`);
+    assert.equal(w.people.list.filter((p) => p.visible && !p.rush && p.pose === 'singt' && p.hold === 'noten').length, 6, fall);
+  }
 });
 
 test('Singt der Chor nach Spielplan, bringt der Tipp nur hin und stellt keine Uhr', () => {

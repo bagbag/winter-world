@@ -331,6 +331,11 @@ export class Factory {
     const { track, next } = LEGS[i]!, n = next(k);
     return n ? track.len + Math.min(0, this.tail(legNo(n)) - LEGS[legNo(n)]!.gap) : track.len;
   }
+  /** Ist auf der Bahn danach zu wenig Platz, auch wenn dort alle aufgerückt sind? `davor`: So viele rollen vor ihm noch hinüber. */
+  private staut(i: number, k: ToyKind, davor: number): boolean {
+    const n = LEGS[i]!.next(k), j = n ? legNo(n) : -1, da = n ? this.on(j) : [], vorn = da[0]?.kind ?? k;
+    return da.length + davor > 0 && this.halt(j, vorn) - (da.length + davor - 1) * GAP < LEGS[j]!.gap - 1e-6;
+  }
   private flow(dt: number, manned: (s: Station) => boolean): void {
     let moving = 0;
     for (let i = LEGS.length - 1; i >= 0; i--) {
@@ -828,9 +833,13 @@ export class Factory {
     const mine = LEGS.map((l) => l.station).filter((s): s is Station => s?.post === e.post);
     // Auch wenn es erst anrollt oder noch ein Stück davor liegt: Ginge er noch einmal weg, stünde es dort allein. Nur wenn es im Stau steckt, den er weiter vorn auflösen kann, geht er erst dorthin.
     for (const [n, s] of mine.entries()) {
-      const i = LEGS.findIndex((l) => l.station === s), da = this.on(i), p = da[0];
-      if (!p || p.u === 1 || !stationTime(s, p.kind) || !da.some((o) => this.wunsch.eigen(o))) continue;
-      if (this.halt(i, p.kind) > LEGS[i]!.track.len - 1e-6 || !mine.slice(n + 1).some((o) => (this.at(o.id)?.u ?? 1) < 1)) return s;
+      const i = LEGS.findIndex((l) => l.station === s);
+      // Auch was an der Station davor eben fertig wurde, rollt gleich hierher. Ginge er in diesem Augenblick woandershin, fehlte er hier, bis er dort war.
+      const reihe = [...this.on(i), ...[this.wunsch.gift, this.wunsch.reist].filter((o) => o?.state === 'werk' && o.u === 1 && LEGS[o.leg]!.next(o.kind) === LEGS[i]!.id)] as Parcel[];
+      // Das erste Stück bis zum Geschenk, an dem hier noch etwas zu tun ist
+      const k = reihe.slice(0, reihe.findLastIndex((o) => this.wunsch.eigen(o)) + 1).findIndex((o) => (o.leg !== i || o.u < 1) && stationTime(s, o.kind) > 0);
+      if (k < 0) continue;
+      if (!this.staut(i, reihe[k]!.kind, k) || !mine.slice(n + 1).some((o) => (this.at(o.id)?.u ?? 1) < 1)) return s;
     }
     for (const s of [...mine].reverse()) if (this.at(s.id)) return s;
     let best = mine.find((s) => Math.abs(s.at[0] - e.x) < 0.05 && s.floor === e.floor) ?? mine[0]!, bd = Infinity;
