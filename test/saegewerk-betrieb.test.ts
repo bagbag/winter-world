@@ -1,4 +1,4 @@
-// Rechenzeit: 16 s
+// Rechenzeit: 30 s
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { besetzt } from '../src/regions/streichholzwald/ablauf.ts';

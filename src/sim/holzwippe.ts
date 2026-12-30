@@ -2,7 +2,7 @@ import { lerp, smooth } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import { floorAt } from '../world/layout.ts';
 import { hölzer, landWald } from '../world/wald.ts';
-import { FUSS, KRAN, LEINE, MITTE, NEU, SPITZE, halte, hinten, luft, richtung, zurStrecke, type Platz } from './holzplatz.ts';
+import { FUSS, KRAN, LEINE, MITTE, NEU, SPITZE, halte, hinten, luft, richtung, zurStrecke, type Glut, type Platz } from './holzplatz.ts';
 import { begehbar } from './loeschen/wege.ts';
 
 /*
@@ -50,9 +50,9 @@ function drüber(last: readonly [XZ, XZ], h: { readonly x: number; readonly z: n
 /** So weit hat es sich auf dem Weg herüber schon gedreht. */
 export const dreht = (u: number): number => smooth(0.15, 0.95, u);
 /** Die Halte rings um das Holz, dazu solche, bei denen er noch ein Stück daran vorbeizieht: Dann liegt die Ladung neben dem Loch und nicht davor. */
-function* vorbei(i: number, spur: readonly XZ[]): Generator<{ readonly l: readonly XZ[]; readonly s: readonly XZ[] }> {
+function* vorbei(i: number, spur: readonly XZ[], glut?: Glut): Generator<{ readonly l: readonly XZ[]; readonly s: readonly XZ[] }> {
   const h = hölzer()[i]!;
-  for (const { l, s } of halte(i, spur, [3, 4.6, 6.2])) {
+  for (const { l, s } of halte(i, spur, [3, 4.6, 6.2], glut)) {
     yield { l, s };
     const e = l.at(-1)!, a = Math.atan2(e[0] - h.x, e[1] - h.z);
     for (const q of [1.3, 1.75, -1.3, -1.75]) {
@@ -62,7 +62,7 @@ function* vorbei(i: number, spur: readonly XZ[]): Generator<{ readonly l: readon
   }
 }
 /** Halt und Wippe für dieses Holz, wenn man auf `spur` kommt. null: Dafür ist es hier zu eng, dann hilft der Kran. */
-export function wippeFür(i: number, spur: readonly XZ[]): { readonly platz: Platz; readonly wippe: Wippe } | null {
+export function wippeFür(i: number, spur: readonly XZ[], glut?: Glut): { readonly platz: Platz; readonly wippe: Wippe } | null {
   const h = hölzer()[i]!, { hoch } = h, vorn = (MITTE - FUSS) * hoch, hint = (SPITZE - MITTE) * hoch;
   const bäume = äste(h.x, h.z), zweige = (a: XZ, b: XZ): number => bäume.reduce((d, t) => Math.min(d, zurStrecke(t.x, t.z, a, b) - 0.3 - 1.2 * t.s), 9);
   // Wohin das Holz überhaupt liegen kann, hängt nicht davon ab, wo der Schlitten hält.
@@ -75,7 +75,7 @@ export function wippeFür(i: number, spur: readonly XZ[]): { readonly platz: Pla
   });
   if (!frei.length) return null;
   let best: { platz: Platz; wippe: Wippe } | null = null, wert = -Infinity;
-  for (const { l, s } of vorbei(i, spur)) {
+  for (const { l, s } of vorbei(i, spur, glut)) {
     const [sx, sz] = hinten(s, LEINE), ry0 = richtung(s, LEINE), k = hinten(s, KRAN);
     for (let q = -2; q <= 2; q++) {
       const ry = ry0 + q * 0.15, vx = Math.sin(ry), vz = Math.cos(ry), längs = (h.x - sx) * vx + (h.z - sz) * vz, quer = (h.x - sx) * vz - (h.z - sz) * vx;

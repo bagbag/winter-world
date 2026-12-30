@@ -66,6 +66,7 @@ export function lichterketten(): Lichterketten {
       return { i: g.i, rauf, x: lerp(x, q.x, rauf), y: lerp(y, q.y, rauf) + 4 * rauf * (1 - rauf) * 1.1, z: lerp(z, q.z, rauf) };
     }),
     schlafen: () => schläft,
-    weckt() { schläft = null; },
+    // Wer noch unterwegs ist, kommt trotzdem an.
+    weckt() { schläft = gänge.length ? LATERNEN.map(() => 0) : null; },
   };
 }

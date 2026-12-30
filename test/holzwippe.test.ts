@@ -8,27 +8,18 @@ import { einsatz } from '../src/sim/loeschke.ts';
 import { brände, ersatz, lage, tippt } from '../src/sim/streichholz.ts';
 import { World } from '../src/sim/world.ts';
 import { hölzer } from '../src/world/wald.ts';
+import { zündet } from './streichholz-welt.ts';
 
 /** Hier ist ringsum Platz. */
 const FREI = 308;
-/** Eine Welt, in der dieses Holz eben bis auf einen Stummel abgebrannt ist. Der Zustand eines Holzes entsteht erst beim ersten Tipp. */
+/** Eine Welt, in der dieses Holz eben bis auf einen Stummel abgebrannt ist. */
 function welt(i: number): World {
-  const w = new World(), { set } = Map.prototype;
+  const w = new World();
   w.weather.auto = false;
   w.weather.set('klar', 1e9);
   w.hour = 11;
   for (let k = 0; k < 40; k++) w.step(1 / 20);
-  let b: Record<string, unknown> = {};
-  Map.prototype.set = function (k: unknown, v: unknown) {
-    if (k === i && v && typeof v === 'object' && 'zehrt' in v) b = v as typeof b;
-    return set.call(this, k, v);
-  };
-  try {
-    tippt(w, i);
-  } finally {
-    Map.prototype.set = set;
-  }
-  Object.assign(b, { stufe: 3, zeit: w.time - 300, aus: w.time + 0.3, geholt: w.time + 0.4, zehrt: w.time + 0.3, brannte: (b.zäh as number) + 24 * 0.8, trotz: 0 });
+  zündet(w, i);
   return w;
 }
 const bis = (w: World, sek: number, wahr: () => boolean): boolean => {
@@ -58,10 +49,10 @@ test('Wippe: Zu zweit sind sie zu leicht und hängen in der Luft. Dann steht das
   assert.ok(w.people.list.every((p) => p.hold !== 'schaufel' || p.note.indexOf('Schneehaufen') < 0));
 });
 
-test('Wippe: Brennt es, während sie zappeln, lassen sie los und fangen danach neu an', () => {
+test('Wippe: Brennt es nebenan, während sie zappeln, lassen sie los und fangen danach neu an', () => {
   const w = welt(FREI);
   assert.ok(bis(w, 260, () => einer(w)?.phase === 'hängt'));
-  const t = einer(w)!, zwei = t.leute.filter((p) => p.lift > 0.2), nah = hölzer().map((h, i) => ({ i, d: Math.hypot(h.x - hölzer()[FREI]!.x, h.z - hölzer()[FREI]!.z), m: h.mütze })).filter((q) => !q.m && q.d > 12).sort((a, b) => a.d - b.d)[0]!.i;
+  const t = einer(w)!, zwei = t.leute.filter((p) => p.lift > 0.2), nah = hölzer().map((h, i) => ({ i, d: Math.hypot(h.x - hölzer()[FREI]!.x, h.z - hölzer()[FREI]!.z), m: h.mütze })).filter((q) => !q.m && q.d > 1).sort((a, b) => a.d - b.d)[0]!.i;
   for (let k = 0; k < 3; k++) tippt(w, nah);
   assert.ok(bis(w, 3, () => [...brände(w)].some(([, l]) => l.stufe === 3)));
   assert.ok(bis(w, 2, () => zwei.every((p) => p.lift === 0)), zwei.map((p) => p.lift).join());
@@ -69,11 +60,19 @@ test('Wippe: Brennt es, während sie zappeln, lassen sie los und fangen danach n
   assert.ok(bis(w, 600, () => lage(w, FREI).rest === 1 && !tauscher(w).size && !einsatz(w).size), einer(w)?.phase);
 });
 
-test('Wippe: Brennt es beim Tragen oder beim Kippen, bringen sie das Holz erst zur Ruhe. Dann wird gelöscht', () => {
+test('Wippe: Brennt es ein Stück weiter weg, zappeln sie weiter', () => {
+  const w = welt(FREI), h = hölzer()[FREI]!, weiter = hölzer().map((q, i) => ({ i, d: Math.hypot(q.x - h.x, q.z - h.z), m: q.mütze })).filter((q) => !q.m && q.d > 12).sort((a, b) => a.d - b.d)[0]!.i;
+  assert.ok(bis(w, 260, () => einer(w)?.phase === 'hängt'));
+  for (let k = 0; k < 3; k++) tippt(w, weiter);
+  assert.ok(bis(w, 15, () => { assert.notEqual(einer(w)!.phase, 'springt'); return einer(w)!.phase === 'gerade'; }), einer(w)?.phase);
+  assert.equal(lage(w, weiter).stufe, 3);
+});
+
+test('Wippe: Brennt es nebenan beim Tragen oder beim Kippen, bringen sie das Holz erst zur Ruhe. Dann wird gelöscht', () => {
   for (const [phase, ruht] of [['hebtNeu', 'springt'], ['wippt', 'räumt']] as const) {
     const w = welt(FREI), h = hölzer()[FREI]!;
     assert.ok(bis(w, 260, () => einer(w)?.phase === phase && einer(w)!.t > 0.8), einer(w)?.phase);
-    const t = einer(w)!, holz = t.stücke.find((s) => s.art === 'neu')!, alle = [...t.leute], nah = hölzer().map((q, i) => ({ i, d: Math.hypot(q.x - h.x, q.z - h.z), m: q.mütze })).filter((q) => !q.m && q.d > 12).sort((a, b) => a.d - b.d)[0]!.i;
+    const t = einer(w)!, holz = t.stücke.find((s) => s.art === 'neu')!, alle = [...t.leute], nah = hölzer().map((q, i) => ({ i, d: Math.hypot(q.x - h.x, q.z - h.z), m: q.mütze })).filter((q) => !q.m && q.d > 1).sort((a, b) => a.d - b.d)[0]!.i;
     for (let k = 0; k < 3; k++) tippt(w, nah);
     assert.ok(bis(w, 1, () => lage(w, nah).stufe === 3));
     // Bis es liegt oder steht, ist jeder gebunden, und es geht in jedem Schritt weiter.

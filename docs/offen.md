@@ -16,9 +16,10 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Folge 3 „Der Hügel macht Mäh“: gebaut, geprüft und in der Auswahl. Den Ton hat noch niemand gehört.
 - Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
-**In Arbeit (Rückmeldungen vom 30.12.)**
+**Rückmeldungen vom 30.12.: umgesetzt, noch offen**
 - Ton schon beim ersten Tipp: steht, unabhängig geprüft. Offen: Pinguine und Hohen Hügel einmal anhören, am echten iPhone den ersten Tipp nach dem Neuladen.
-- Abgebrannte Streichhölzer: Der Trupp fängt an, wo es ringsum nicht mehr brennt, auch bei Sturm; ein angetippter Stummel kommt als nächster dran.
+- Neue Streichhölzer: Die ersten stehen gut eine Minute nach dem ersten Stummel, alle nach rund 47 Minuten. Bekannt: Wer eine halbe Stunde lang alle paar Sekunden verstreute Stummel antippt, halbiert das Tempo, weil die Trupps kreuz und quer fahren. Ein Löschhelfer kann stehen bleiben, wenn sein Holz sich inzwischen erledigt hat (`sim/loeschke.ts`, Phasen `zielt` und `mittel`); mit erlaubten Eingaben in 69 Läufen nie aufgetreten.
+- Fahrt durch den Tunnel: am echten iPhone ansehen, ob der Schwenk vor dem Berg ruhig wirkt.
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:
@@ -35,7 +36,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Feuerwerk: Die Vorführung vom Floß auf dem Meer steht. Offen: am echten Handy ansehen und anhören.
 - Streichhölzer: Feuer, Mütze, alle Löschmittel, Kran, Wippe, Nachthemden und der Kerzenlöscher vom Turm stehen (siehe [bedienung.md](bedienung.md)).
 - **Ladebildschirm.** Neu seit 29.12. (Karton packt das Dorf aus, Knöpfe erst am Ende). Offen: auf einem echten iPhone ansehen.
-- **„Alle Streichhölzer an!“ ist überarbeitet (vom Nutzer gewünscht).** Der eigene Ablauf für viele Flammen ist weg. Gemessen am 29.12.: letzte Flamme nach rund 12 Minuten, 245 bis 260 von 354 brennen ab, höchstens zwanzig löschen zugleich, nach 47 bis 49 Minuten steht alles wieder. Der Schlauch stellt 52 bis 59 % der Einsätze (nachts rund zwei Drittel), tags und abends kommen alle fünf Mittel vor. Stand:
+- **„Alle Streichhölzer an!“ ist überarbeitet (vom Nutzer gewünscht).** Der eigene Ablauf für viele Flammen ist weg. Gemessen am 29.12.: letzte Flamme nach rund 12 Minuten, 245 bis 260 von 354 brennen ab, höchstens zwanzig löschen zugleich, nach rund 47 Minuten steht alles wieder. Der Schlauch stellt 52 bis 59 % der Einsätze (nachts rund zwei Drittel), tags und abends kommen alle fünf Mittel vor. Stand:
   1. Kein Sonderfall: Das Ereignis zündet nur alle an, Tag und Nacht, ohne die Uhr zu stellen. Steht. Offen: Nördlich vom Gleis reicht der Schlauch nicht hin; fehlen Leute für ein anderes Mittel, bleiben dort nur Schneebälle (rund 29 s je Flamme).
   2. Aus ist aus: Nach anderthalb Sekunden leuchtet auf dem Holz nichts mehr. Steht.
   3. Jede Flamme beleuchtet Schnee, Bäume, Leute und Häuser flackernd, dazu Rauch, nach einer Regel für 1 wie für 354. Steht (`src/view/loeschen/feuerschein.ts`). Offen: Löschwasser und Spiegelungen nehmen das Feuerlicht nicht auf; Bildzeit messen, wenn der Stromsparmodus aus ist.

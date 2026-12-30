@@ -31,7 +31,7 @@ import { FABRIK } from './freitag.ts';
 import type { Route } from './rail.ts';
 import { istBaum, schüttle } from './schuettelbaum.ts';
 import { landet } from './schneebau.ts';
-import { hilftHeben } from './holztausch.ts';
+import { hilftHeben, wünscht } from './holztausch.ts';
 import { geweckt, löstPanne } from './loeschke.ts';
 import { herz, holzBei, spitze, tippt, trifft as trifftHolz } from './streichholz.ts';
 import { STELLHEBEL, frei, klemmt, nächste, stelle } from './weiche.ts';
@@ -676,7 +676,7 @@ export class SimPort implements WorldPort {
     if (was === 'unterwegs') return this.hilft(oben) ?? { ok: true, when: 'sofort', text: HOLZ[was] };
     if (was === 'raucht' || was === 'glüht' || was === 'brennt' || was === 'mütze' || was === 'fort') this.fx.touch(`holz-${was}`, oben);
     else this.throwAt(herz(this.w, i), null, i);
-    return { ok: true, when: 'sofort', text: HOLZ[was] };
+    return { ok: true, when: 'sofort', text: (was === 'stummel' && wünscht(this.w, i)) || HOLZ[was] };
   }
   private knock(id: PlaceId, at?: Spot): Answer {
     const h = this.homes.get(id);

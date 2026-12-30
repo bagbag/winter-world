@@ -54,8 +54,8 @@ export function siehtSichUm(zellen: number): void {
 const RUNDUM = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 /** So viele Zellen sieht er sich höchstens an. */
 const SUCHT = 3000;
-/** Weg von hier bis auf `nah` an ein Ziel, sonst so nah heran, wie es geht */
-export function wegZu(x: number, z: number, [zx, zz]: XZ, nah: number): XZ[] {
+/** Weg von hier bis auf `nah` an ein Ziel, sonst so nah heran, wie es geht. `meidet`: Diese Zellen betritt er nicht. Steht er schon darin, darf er hinaus. */
+export function wegZu(x: number, z: number, [zx, zz]: XZ, nah: number, meidet?: ReadonlySet<number>): XZ[] {
   const von = zelle(x, z);
   if (von < 0) return [];
   const rest = (i: number): number => { const [a, b] = mitte(i); return Math.hypot(a - zx, b - zz); };
@@ -73,6 +73,7 @@ export function wegZu(x: number, z: number, [zx, zz]: XZ, nah: number): XZ[] {
       const s = (i % SPALTEN) + a, n = i + b * SPALTEN + a;
       if (s < 0 || s >= SPALTEN || n < 0 || n >= SPALTEN * REIHEN || fertig.has(n) || !frei(n)) continue;
       if (a && b && (!frei(i + a) || !frei(i + b * SPALTEN))) continue;
+      if (meidet?.has(n) && !meidet.has(i)) continue;
       const l = d + (a && b ? 1.4142 : 1) * ZELLE;
       if (l >= (lang.get(n) ?? Infinity) - 1e-6) continue;
       lang.set(n, l);

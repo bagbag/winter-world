@@ -96,22 +96,31 @@ const hang = (da: XZ, k: XZ): number => Math.max(0, floorAt(...da) - floorAt(...
 /** So viele Glieder braucht der Zollstock: bis über das hängende Holz, und bis zum falschen Ende */
 const braucht = (hoch: number, oben: boolean, d: number, [fx, fz]: XZ, k: XZ, loch: XZ): number =>
   Math.ceil(Math.max(Math.hypot(GRIFF * hoch + Math.max(3, hub(oben, hoch)) + 2.2 - GELENK + hang(loch, k), d + 0.8), Math.hypot((SPITZE - FALSCH) * 0.72 * hoch + 2.4 - GELENK + hang([fx, fz], k), Math.hypot(fx - k[0], fz - k[1]) + 0.8)) / GLIED);
+/** Wo es brennt, und die Zellen, um die man deshalb herumgeht (`loeschen/wege.ts`) */
+export type Glut = { readonly orte: readonly XZ[]; readonly zellen: ReadonlySet<number> };
+/** So weit bleiben Schlitten und Kran von einer Flamme weg. */
+export const ABSEITS = 4.5;
+/** Wie weit die nächste Flamme von diesem Gespann weg ist, vom Ersten bis hinter den Kran */
+export const zurGlut = (glut: Glut, spur: readonly XZ[], ry: number, kran: number): number => {
+  const [x, z] = hinten(spur, LEINE), sx = Math.sin(ry), sz = Math.cos(ry), k = hinten(spur, kran);
+  return Math.min(Infinity, ...glut.orte.map(([a, b]) => Math.min(zurStrecke(a, b, [x + sx * 4.2, z + sz * 4.2], [x - sx * 6, z - sz * 6]), Math.hypot(a - k[0], b - k[1]))));
+};
 /** Wo er rings um dieses Holz halten könnte: der Weg dorthin, die ganze Spur dann und der wievielte Versuch es ist */
-export function* halte(i: number, spur: readonly XZ[], ringe: readonly number[]): Generator<{ readonly l: XZ[]; readonly s: XZ[]; readonly n: number }> {
+export function* halte(i: number, spur: readonly XZ[], ringe: readonly number[], glut?: Glut): Generator<{ readonly l: XZ[]; readonly s: XZ[]; readonly n: number }> {
   const h = hölzer()[i]!, [x, z] = spur.at(-1)!, lieb = Math.atan2(h.x - x, h.z - z);
   for (let n = 0; n < ringe.length * 20; n++) {
     const a = lieb + ((n % 20) * Math.PI) / 10, weit = ringe[Math.floor(n / 20)]!, ziel: XZ = [h.x + Math.sin(a) * weit, h.z + Math.cos(a) * weit];
     if (!begehbar(...ziel)) continue;
-    const l = umAlles([[x, z], ...wegZu(x, z, ziel, 1)]).slice(1), ende = l.at(-1);
+    const l = umAlles([[x, z], ...wegZu(x, z, ziel, 1, glut?.zellen)]).slice(1), ende = l.at(-1);
     if (!ende || l.length > 16 || Math.hypot(ende[0] - ziel[0], ende[1] - ziel[1]) > 1.4) continue;
     yield { l, s: [...spur, ...l], n };
   }
 }
 /** Bester Halt für dieses Holz, wenn man auf `spur` kommt. `auch`: Was er davon vom selben Halt aus erreicht, spart eine Fahrt. */
-export function platzFür(i: number, spur: readonly XZ[], auch: readonly number[] = []): Platz {
+export function platzFür(i: number, spur: readonly XZ[], auch: readonly number[] = [], glut?: Glut): Platz {
   const h = hölzer()[i]!, loch: XZ = [h.x, h.z];
   let best: Platz | null = null, wert = -Infinity;
-  for (const { l, s, n } of halte(i, spur, [6.2, 4.6, 9])) {
+  for (const { l, s, n } of halte(i, spur, [6.2, 4.6, 9], glut)) {
     // Erst rings ums Holz. Findet sich dort nichts, auch etwas weiter weg.
     if (n >= (auch.length ? 60 : 40) && best && best.liegt >= 0 && best.arm >= 0) break;
     const [sx, sz] = hinten(s, LEINE), ry0 = richtung(s, LEINE);
@@ -130,7 +139,7 @@ export function platzFür(i: number, spur: readonly XZ[], auch: readonly number[
         const k = hinten(s, kran), d = Math.max(Math.hypot(an[0] - k[0], an[1] - k[1]), Math.hypot(h.x - k[0], h.z - k[1]));
         const mitten: XZ = [(an[0] + h.x) / 2, (an[1] + h.z) / 2], arm = Math.min(Math.min(luft(k, an, i), luft(k, loch, i), luft(k, mitten, i)) - 0.12, luft(loch, [h.x + vx * 1.8, h.z + vz * 1.8], i) - 0.3);
         const glieder = braucht(h.hoch, oben, d, [sx + vx * (MITTE - FALSCH) * h.hoch, sz + vz * (MITTE - FALSCH) * h.hoch], k, loch), v = e1 + Math.min(arm, 0.25) * 8 + Math.min(arm, 0) * 45 - (d < 2 ? 3 : 0);
-        if (v + 2.5 * auch.length <= wert) continue;
+        if (v + 2.5 * auch.length <= wert || (glut?.orte.length && zurGlut(glut, s, ry, kran) < ABSEITS)) continue;
         const p: Platz = { pts: l, ry, kran, an, k, oben, liegt, arm, glieder }, u = v + 2.5 * (liegt > 0 && arm > 0 ? auch.filter((j) => vonHier(p, s, j)).length : 0);
         if (u > wert) (wert = u), (best = p);
       }
