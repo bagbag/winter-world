@@ -14,6 +14,8 @@ export function tile(pic: IconName | '', word: string, click: () => void, cls = 
 export const languages = (choose: (l: Prefs['sprache']) => void, all: readonly Prefs['sprache'][], cls = 'blech') => all.map((v) => ({
   v, b: h('button', { type: 'button', class: cls, 'data-sprache': v, ...(v !== 'auto' && { lang: v }), onclick: () => choose(v) }, v === 'auto' ? 'Wie der Browser' : document.createTextNode(v === 'de' ? 'Deutsch' : 'English')),
 }));
+/** Ein einfacher Link statt des fertigen Skripts von Ko-fi: So erfährt Ko-fi erst beim Klick von jemandem. */
+export const kofi = (word: string) => h('a', { class: 'kofi', href: 'https://ko-fi.com/patrick_h', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Auf Ko-fi unterstützen' }, drawing(icon('tasse')), h('span', {}, word));
 export function setPic(b: HTMLElement, pic: IconName): void {
   if (b.dataset.pic === pic) return;
   b.dataset.pic = pic;

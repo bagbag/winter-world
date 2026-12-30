@@ -3,7 +3,7 @@ import type { Opening, Prefs } from '../contract.ts';
 import { Auspacken } from './auspacken.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon } from './icons.ts';
-import { languages } from './strip.ts';
+import { kofi, languages } from './strip.ts';
 
 /** Warum das Startbild da ist: Begrüßung, Rückkehr nach verlorenem Bild oder ein Grund, warum es nicht weitergeht */
 export type Anlass = 'start' | 'wieder' | 'oft' | 'fern';
@@ -31,6 +31,7 @@ export class Startbild implements Opening {
   private readonly titel = h('h1', {});
   private readonly inhalt = h('p', { class: 'inhaltsangabe' });
   private readonly sprachen = h('div', { class: 'sprachen' });
+  private readonly hilfe = kofi('Unterstützen');
   private readonly bar = h('div', { class: 'nurlaut', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100 });
   /** Sagt den Stand an, und in den Sonderfällen den Satz. Bleibt über jeden Umbau derselbe Knoten, sonst liest ihn kein Vorleser vor. */
   private readonly meldung = h('p', { class: 'nurlaut', role: 'status' });
@@ -44,7 +45,7 @@ export class Startbild implements Opening {
     this.anlass = anlass;
     this.touched = touched;
     this.szene = new Auspacken(anlass !== 'start');
-    this.el.append(h('div', { class: 'tisch', 'aria-hidden': 'true' }), h('div', { class: 'deckel' }, this.titel, this.inhalt), this.sprachen, this.szene.el, h('div', { class: 'fuß' }, this.bar, this.meldung, this.anleitung, this.schluss));
+    this.el.append(h('div', { class: 'tisch', 'aria-hidden': 'true' }), h('div', { class: 'deckel' }, this.titel, this.inhalt), this.hilfe, this.sprachen, this.szene.el, h('div', { class: 'fuß' }, this.bar, this.meldung, this.anleitung, this.schluss));
     this.uhr = setInterval(() => {
       this.szene.lies();
       this.sage();
@@ -66,6 +67,9 @@ export class Startbild implements Opening {
     // Nur einmal gebaut: Ein Tausch nähme der Tastatur mitten im Laden den Fokus.
     if (!this.language || anlass !== 'start') this.sprachen.replaceChildren();
     else if (!this.sprachen.firstChild) this.sprachen.append(...languages((l) => this.language!(l), ['de', 'en'], 'druck').map((q) => q.b));
+    this.hilfe.hidden = anlass !== 'start';
+    attr(this.hilfe, 'aria-label', 'Auf Ko-fi unterstützen');
+    text(this.hilfe.lastElementChild as HTMLElement, 'Unterstützen');
     if (anlass !== 'start') this.el.classList.add('bereit');
     this.sage();
   }

@@ -23,6 +23,8 @@
 .stellpult .startbild h1 { font: 400 clamp(1.75rem, min(4.2vw, 7.6vh), 3.75rem)/1.02 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
 .startbild .inhaltsangabe { margin-top: .3rem; font-size: .9375rem; line-height: 1.2; color: #4c2f1a; }
 .stellpult .startbild .sprachen { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.stellpult .startbild .kofi { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); margin: 0; padding: 4px 14px 4px 10px; }
+.stellpult .startbild .kofi[hidden] { display: none; }
 .stellpult .startbild .druck { background: var(--taste); color: var(--schrift); border-color: var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
 .stellpult .startbild .sprachen .druck { min-height: 2.75rem; padding: 4px 12px; }
 
@@ -133,7 +135,7 @@
 .startbild.weg .platz { transform: scale(2.3); }
 .startbild.weg .tisch { transform: scale(1.5); }
 .startbild.weg .deckel { transform: translateY(-140%); opacity: 0; }
-.startbild.weg :is(.fuß, .sprachen) { visibility: hidden; }
+.startbild.weg :is(.fuß, .sprachen, .kofi) { visibility: hidden; }
 
 @media (max-width: 44.9375em) and (orientation: portrait) {
   .stellpult .startbild { padding-top: calc(max(12px, env(safe-area-inset-top)) + 3.4rem); }

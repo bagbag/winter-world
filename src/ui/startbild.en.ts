@@ -26,5 +26,7 @@ export default {
   'Das Bild war kurz weg. Gleich bist du wieder da, wo du warst.': 'The picture slipped away for a moment. You’ll soon be back where you were.',
   'Das Bild ist mehrmals ausgegangen. Schließ andere Seiten und Apps, dann versuch es noch einmal.': 'The picture has gone out several times. Close some other pages and apps, then try again.',
   'Die Anlage lässt sich gerade nicht laden. Prüf die Verbindung und versuch es noch einmal.': 'The railway won’t load just now. Check your connection and try again.',
+  'Unterstützen': 'Support me',
+  'Auf Ko-fi unterstützen': 'Support me on Ko-fi',
   'Noch einmal versuchen': 'Try again',
 } satisfies Texte;
