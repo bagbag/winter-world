@@ -110,6 +110,8 @@ export class Visits implements Acting {
   private readonly people: People;
   private readonly ends = new Map<Person, () => boolean>();
   private readonly gebeten = new Map<Person, number>();
+  /** Für sie wartet so lange auch der nächste Schritt im Tagesplan. */
+  private readonly gefilmt = new Map<Person, number>();
 
   constructor(people: People) {
     this.people = people;
@@ -318,6 +320,7 @@ export class Visits implements Acting {
       place.free();
       this.ends.delete(p);
       this.gebeten.delete(p);
+      this.gefilmt.delete(p);
       if (p.pet) p.pet.side = 1;
       p.within = '';
       p.mood = 'ruhig';
@@ -418,7 +421,7 @@ export class Visits implements Acting {
         yield* plan.call.run();
         continue;
       }
-      const i = this.step(p), s = plan.steps[i]!, end = () => this.step(p) !== i || (plan.call?.due() ?? false);
+      const i = this.step(p), s = plan.steps[i]!, end = () => (this.step(p) !== i && w.time >= (this.gefilmt.get(p) ?? 0)) || (plan.call?.due() ?? false);
       p.awake = true;
       let home = 'at' in s && s.at === HOME;
       if (!home) {
@@ -478,9 +481,11 @@ export class Visits implements Acting {
   *home(p: Person): Script {
     yield* this.people.goHome(p);
   }
-  /** Bittet jemanden, der gerade irgendwo ist, noch so viele Sekunden zu bleiben. Öffnungszeit und Tagesplan gehen vor. */
-  bleib(p: Person, sekunden: number): void {
-    if (this.ends.has(p)) this.gebeten.set(p, this.people.w.time + sekunden);
+  /** Bittet jemanden, der gerade irgendwo ist, noch so viele Sekunden zu bleiben. Öffnungszeit, Züge und Notfälle gehen vor, der Tagesplan auch, außer mit `trotzPlan`. */
+  bleib(p: Person, sekunden: number, trotzPlan = false): void {
+    if (!this.ends.has(p)) return;
+    this.gebeten.set(p, this.people.w.time + sekunden);
+    if (trotzPlan) this.gefilmt.set(p, this.people.w.time + sekunden);
   }
   over(p: Person): boolean {
     return this.ends.get(p)?.() ?? true;

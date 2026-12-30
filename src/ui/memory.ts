@@ -15,8 +15,8 @@ const part = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinit
 const texts = <T extends string>(v: unknown): T[] => (Array.isArray(v) ? [...new Set(v.filter((q): q is T => typeof q === 'string'))] : []);
 const days = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 24))] : []);
 
-/** Film in Kapiteln: Vorlesetext an oder aus, was gesehen ist, und ob er beim ersten Herantreten schon einmal begann */
-export type FilmMemory = { readonly v: 1; readonly words: boolean; readonly begun: boolean; readonly seen: readonly string[] };
+/** Film in Kapiteln: Vorlesetext an oder aus und was gesehen ist */
+export type FilmMemory = { readonly v: 1; readonly words: boolean; readonly seen: readonly string[] };
 
 /** Gruß und Weiche standen früher bei den Einstellungen und gehören heute der Welt. */
 export type Handover = { greeting: string; route: string };
@@ -51,7 +51,7 @@ export class Memory {
     };
     // Als es nur eine Folge gab, hieß ihr erstes Kapitel einfach „1“.
     const f = this.read(FILM);
-    this.film = { v: 1, words: flag(f.words, true), begun: flag(f.begun, false), seen: [...new Set(texts(f.seen).map((c) => (c.includes('/') ? c : `eilig/${c}`)))] };
+    this.film = { v: 1, words: flag(f.words, true), seen: [...new Set(texts(f.seen).map((c) => (c.includes('/') ? c : `eilig/${c}`)))] };
     this.handover = old ? { greeting: typeof p.greeting === 'string' ? p.greeting : '', route: typeof p.route === 'string' ? p.route : '' } : null;
     if (old) {
       this.write(PREFS, this.prefs);

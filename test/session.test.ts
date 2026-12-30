@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import type { PersonId, Ref, VehicleId } from '../src/contract.ts';
 import { makeRng } from '../src/core/math.ts';
-import { Director, WELT, makeShots } from '../src/film.ts';
+import { Director, makeShots } from '../src/film.ts';
 import { network } from '../src/regions/network.ts';
 import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
@@ -44,7 +44,9 @@ test('Wer im Film jemanden antippt, behält ihn im Blick: Der Film hält an', ()
   run(4);
   assert.equal(view.mode().kind, 'film');
   view.activate('boden');
-  assert.equal(view.mode().kind, 'film', 'ein Tipp auf den Boden hält nichts an');
+  assert.equal(view.mode().kind, 'frei', 'auch ein Tipp auf den Boden hält ihn an');
+  view.order({ kind: 'film' });
+  run(1);
   view.activate('ort:markt');
   assert.equal(view.mode().kind, 'frei');
   const at = rig.cam.position.clone();
@@ -101,33 +103,95 @@ test('Ein Spiel beginnt mit dem Flug dorthin: Sein Platz läuft erst nach der La
   }
 });
 
-test('Der Film geht dort weiter, wo man hinschaut', () => {
+test('Der Rundgang fliegt von dort los, wo man hinschaut, ohne Sprung', () => {
   const { rig, film, view, wait } = start();
+  /** Wohin die Kamera im nächsten Bild springt */
+  const ruck = (): number => {
+    const { position: p } = rig.cam, was = p.clone();
+    view.update(1 / 60);
+    return p.distanceTo(was);
+  };
   wait(1);
   view.order({ kind: 'frei' });
   rig.jump({ x: 260, z: 0, dist: 60 }, true);
+  wait(1);
   view.order({ kind: 'film' });
-  assert.equal(film.shot, WELT);
-  assert.equal(film.at, 'klemmenau', 'danach geht es hier weiter');
+  assert.ok(ruck() < 0.5);
+  assert.equal(film.at, 'klemmenau');
 
   view.order({ kind: 'frei' });
   rig.jump({ x: -240, z: 0, dist: 60 }, true);
   view.order({ kind: 'abwählen' });
-  wait(80);
+  wait(70);
+  assert.equal(view.mode().kind, 'frei');
+  for (let i = 0; i < 20 && view.mode().kind === 'frei'; i++) wait(0.5);
   assert.equal(view.mode().kind, 'film');
   assert.equal(film.at, 'streichholzwald', 'auch wenn er von selbst übernimmt');
-  assert.notEqual(film.shot, WELT, 'dann ohne den Blick über die Welt');
 
   let ref: Ref | null = null;
   view.on((e) => { if (e.kind === 'gewählt') ref = e.ref; });
   view.order({ kind: 'reisen', to: 'ort:kirche' });
   assert.equal(ref, 'ort:kirche');
-  view.order({ kind: 'reisen', to: 'tisch' });
   wait(4);
   view.order({ kind: 'film' });
   assert.equal(ref, null, 'keine Fahrkarte liegt im Bild');
-  assert.equal(film.shot, WELT, 'wer den Rundgang startet, sieht zuerst die ganze Welt');
-  assert.notEqual(film.at, 'streichholzwald', 'dort war er gerade');
+  assert.ok(ruck() < 0.5);
+});
+
+test('Hinter dem Startbild steht der Rundgang still, danach geht er von genau dort weiter', () => {
+  const { rig, film, view, wait } = start();
+  // Auch der Schlitten ruft die Kamera nicht weg, solange die Karte davor steht.
+  w.events.trigger('schlitten');
+  wait(40);
+  const at = rig.cam.position.clone(), { shot } = film;
+  assert.ok(shot.erste && !film.flying);
+  view.order({ kind: 'film' });
+  view.update(1 / 60);
+  assert.equal(film.shot, shot);
+  assert.ok(rig.cam.position.distanceTo(at) < 0.1);
+  wait(20);
+  assert.ok(film.flying || film.shot !== shot, 'geht weiter');
+  // Wer eingreift, steht genau da, wo die Kamera gerade war, auch dicht vor einer Bude.
+  for (let i = 0; i < 40; i++) {
+    view.order({ kind: 'film' });
+    wait(0.7);
+    const da = rig.cam.position.clone();
+    view.order({ kind: 'frei' });
+    view.update(1 / 60);
+    assert.ok(rig.cam.position.distanceTo(da) < 0.5, `rückt beim Anhalten um ${rig.cam.position.distanceTo(da).toFixed(2)}`);
+  }
+});
+
+test('Der Schlitten wartet hinter dem Startbild, und nach dem Tippen kommt die Kamera zum Laden rechtzeitig', () => {
+  const { film, view, run } = start(), santa = w.weihnachtsmann;
+  w.events.trigger('schlitten');
+  run(40);
+  assert.ok(santa.t < santa.fahrt!.laden.von - 10, `ist schon bei ${santa.t.toFixed(1)} s`);
+  view.order({ kind: 'film' });
+  for (let i = 0; i < 40 && (film.flying || film.shot.id !== 'schlitten'); i++) run(1);
+  assert.equal(film.shot.id, 'schlitten');
+  assert.ok(santa.t < santa.fahrt!.laden.bis - 6, `kommt erst bei ${santa.t.toFixed(1)} s an`);
+});
+
+test('Wer den Rundgang anhält, behält das Bild: kein Ruck, und vor einem Schauraum bleibt der Blick darin', () => {
+  for (const shot of ['markt-gasse', 'gips-kanne', 'wolle-ritsch', 'strom-taktgeber', 'meer-maus', 'meer-hafen', 'werkstatt', 'werkstatt-band']) {
+    const { rig, film, view, wait } = start();
+    view.insets({ top: 0, right: 0, bottom: 110, left: 0 });
+    view.order({ kind: 'film' });
+    film.cut(w, { shot });
+    wait(6);
+    assert.equal(film.shot.id, shot);
+    const da = rig.cam.position.clone();
+    view.order({ kind: 'frei' });
+    view.update(1 / 60);
+    assert.ok(rig.cam.position.distanceTo(da) < 0.5, `${shot}: rückt um ${rig.cam.position.distanceTo(da).toFixed(2)}`);
+    // Die Leiste unten verdeckt der freien Kamera einen Streifen. Trotzdem rückt das Bild nicht.
+    const neigung = rig.now.pitch, mitte = rig.cam.view?.enabled ? rig.cam.view.offsetY : 0;
+    for (let i = 0; i < 120; i++) view.update(1 / 60);
+    assert.ok(Math.abs((rig.cam.view?.enabled ? rig.cam.view.offsetY : 0) - mitte) < 1, `${shot}: rückt im Bild`);
+    assert.ok(Math.abs(rig.now.pitch - neigung) < 0.02, `${shot}: neigt sich`);
+    assert.ok(rig.cam.position.distanceTo(da) < 1, `${shot}: gleitet um ${rig.cam.position.distanceTo(da).toFixed(2)} weg`);
+  }
 });
 
 test('Jemand, der im Zug sitzt, wird mit dem Zug begleitet', () => {

@@ -31,6 +31,8 @@ const ENDE: Partial<Record<BoardPicture | 'foto', string>> = {
 /** Einmal im Leben: Wer es schon getan hat, sieht den Hinweis nie. */
 const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], ['karte', 'Auf der Karte findest du neun Gegenden.'], ['messing', 'Tipp irgendwohin. Es antwortet.']] as const;
 const STILL_AFTER = 4000, PEEK = 3000;
+/** So lange nach dem Herantreten zählt ein weiterer Tipp noch zum ersten, in ms */
+const DOPPELT = 500;
 /** So lange bleibt die Fahrkarte am Handy liegen, in ms. */
 const STREIFEN = 12_000;
 
@@ -105,10 +107,14 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       photo.start(true);
     },
     film: () => {
-      if (view.episodes().length) {
-        open(null);
-        folge.openWall();
-      } else view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
+      memory.add('hints', 'filmwand');
+      open(null);
+      folge.openWall();
+    },
+    rundgang: () => {
+      const an = view.mode().kind !== 'film';
+      if (an) open(null);
+      view.order({ kind: an ? 'film' : 'frei' });
     },
     readPaper: () => {
       const p = world.papers()[0];
@@ -175,13 +181,20 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     started = true;
     last = acted = performance.now();
     hintAt = last + 8000;
-    start.inert = true;
+    // Kinder tippen doppelt. Das verblassende Bild fängt den zweiten Tipp noch ab, seine Knöpfe sind schon tot. Eine Uhr gibt frei, denn auf das Ende einer Bewegung ist kein Verlass.
+    for (const e of start.children) (e as HTMLElement).inert = true;
+    const schild = new AbortController();
+    for (const n of ['keydown', 'keyup'] as const) addEventListener(n, (e) => { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(), e.stopImmediatePropagation(); }, { capture: true, signal: schild.signal });
+    setTimeout(() => {
+      start.inert = true;
+      schild.abort();
+    }, DOPPELT);
     start.classList.add('weg');
     setTimeout(() => start.remove(), 1500);
     if (loud) ui.setSound(true);
     delete root.dataset.start;
-    // Beim allerersten Mal beginnt die Geschichte von selbst, später die eigene Welt.
-    if (!memory.film.begun) folge.start();
+    // Der Rundgang steht schon hinter dem Startbild und geht jetzt los. Ging das Bild verloren, führt main.ts gleich darauf dorthin zurück, wo man war.
+    if (view.mode().kind === 'film') view.order({ kind: 'film' });
     tick();
   };
   const told = host.away && world.papers()[0]?.items.find((i) => i.story && i.text.length < 120)?.text;
@@ -311,10 +324,10 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (world.atlas.finds.some((f) => f.ref === r) && memory.find(r, world.clock().day)) news = true;
   };
 
-  /** Wer mit seinem Geschenk mitgereist ist, steht schon davor. */
+  /** Wer mit seinem Geschenk mitgereist ist, steht schon davor, auch wenn er sich gerade umschaut. */
   const vorDerTür = (at: Ref): boolean => {
-    const m = view.mode(), s = view.onScreen(at);
-    return m.kind === 'mitfahren' && (m.on === 'ort:werkstatt' || m.on === 'ort:wunschrad') && !!s && !s.edge;
+    const m = view.mode(), tür = world.locate(at), { from } = view.where();
+    return m.kind === 'mitfahren' && (m.on === 'ort:werkstatt' || m.on === 'ort:wunschrad') && !!tür && Math.hypot(tür[0] - from[0], tür[1] - from[1]) < 14;
   };
 
   /* ---------------------------------------------------------- Meldungen */
@@ -437,7 +450,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     e.preventDefault();
     if (e.repeat && a.do !== 'schärfe') return;
     if (a.do === 'ebene') letGo();
-    else if (a.do === 'film') view.order({ kind: view.mode().kind === 'film' ? 'frei' : 'film' });
+    else if (a.do === 'rundgang') ui.rundgang();
     else if (a.do === 'foto') ui.photo();
     else if (a.do === 'auslösen') void photo.shoot();
     else if (a.do === 'schärfe') photo.move(a.dx, a.dy);
@@ -546,7 +559,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     sight.tick(now);
 
     const keysIn = strip.el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
-    if ((m.kind === 'film' || (m.kind === 'folge' && m.state === 'läuft')) && started && !panel && !sel && !keysIn && hidden === 'nein' && now - last > STILL_AFTER) root.dataset.ruhe = '';
+    // Wer zum ersten Mal da ist, soll die Leiste sehen, bis der Rat gegeben ist.
+    const neu = m.kind === 'film' && (!memory.book.hints.includes('tippen') || slips.busy);
+    if (!neu && (m.kind === 'film' || (m.kind === 'folge' && m.state === 'läuft')) && started && !panel && !sel && !keysIn && hidden === 'nein' && now - last > STILL_AFTER) root.dataset.ruhe = '';
     if (hidden === 'gleich' && now > hideAt) {
       hidden = 'ja';
       root.dataset.weg = 'ganz';
@@ -563,9 +578,10 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (sel && m.kind === 'frei' && !panel && schmal.matches && ticket.ruht && now - gewählt > STREIFEN) view.order({ kind: 'abwählen' });
     const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
-    if (now > hintAt && now - acted > 8000 && m.kind !== 'film' && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall && !view.zeigtVor) {
-      const hint = HINTS.find((q) => !memory.book.hints.includes(q[0]));
-      hintAt = hint ? now + 20_000 : Infinity;
+    if (now > hintAt && now - acted > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall && !view.zeigtVor) {
+      // Der Rundgang verträgt nur einen: dass man die Welt anfassen darf.
+      const film = m.kind === 'film', hint = HINTS.find((q) => (!film || q[0] === 'tippen') && !memory.book.hints.includes(q[0]));
+      hintAt = hint || film ? now + 20_000 : Infinity;
       if (hint) {
         learn(hint[0]);
         slips.say({ icon: hint[0], text: hint[1], sec: 6, quiet: true });

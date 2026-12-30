@@ -2,13 +2,15 @@ import type { BoardEntry, BoardPicture, Order } from '../../contract.ts';
 import { AUFTRITTE, type AuftrittName } from '../../regions/klemmenau/katzenwarte/auftritte.ts';
 import { RADSCHALTER, RADTAPP, TURMPLATZ } from '../../regions/klemmenau/katzenwarte/tapp.ts';
 import { NASE, RUHT, DAUER, leib, stelle } from '../../regions/klemmenau/katzenwarte/tischgang.ts';
-import { smooth } from '../../core/math.ts';
-import { blase } from '../../sim/szenen.ts';
+import { clamp, lerp, smooth } from '../../core/math.ts';
+import { Events } from '../../sim/events.ts';
+import { BALL, FLIEGER, TAKT, blase, flieger, landung, mütze, schneeball, type SzenenName } from '../../sim/szenen.ts';
 import { MOMENTE, RADLICHT, tappZiel, type MomentName } from '../../sim/takt.ts';
 import { alle, wartetAlle, zündeAlle } from '../../sim/streichholz.ts';
 import { geschafft } from '../../sim/loeschke.ts';
 import { versteckspiel } from '../../sim/versteck.ts';
 import { within } from '../../sim/visit.ts';
+import { MARKET, TREE } from '../../world/layout.ts';
 import type { World } from '../../sim/world.ts';
 import type { View } from '../camera/arc.ts';
 import type { Motiv } from '../camera/rahmen.ts';
@@ -42,6 +44,8 @@ export type Überraschung = {
   readonly sucht?: true;
   /** Blick nach `t` Sekunden des Zuschauens. Darf mitwandern, und springt er weit, fliegt die Kamera hinüber; `hoch`: Bild im Hochformat. `motiv`: Das soll ganz und frei zu sehen sein, dann findet die Kamera Richtung und Abstand selbst. */
   readonly blick: (w: World, t: number, hoch: boolean, sicht?: Sicht) => View & { readonly motiv?: Motiv };
+  /** Standbild für „Weniger Bewegung“, wo `blick` weit mitwandert. Fehlt es, gilt `blick`. */
+  readonly ruhig?: (w: World, hoch: boolean) => View;
   /** Zu jemand anderem: ob es einen gibt, und los. Ein Tipp auf die laufende Kachel oder den Knopf im Bild ruft es. */
   readonly weiter?: { readonly gibt: (w: World) => boolean; readonly los: (w: World, hoch: boolean, sicht: Sicht) => void };
 };
@@ -65,6 +69,48 @@ const AM_PULT: View = { x: 384, y: 2, z: 33, yaw: -Math.PI / 2, pitch: 0.3, dist
 /** Auftritte mit eigener Kachel */
 const EIGENE: readonly AuftrittName[] = ['rad', 'turm', 'tischgang'];
 const katzeWartet = (w: World, sek: number): void => w.events.wartet('auftritt', sek);
+
+const szeneWartet = (was: SzenenName) => (w: World, sek: number): void => w.events.wartet(was, sek);
+const seit = (w: World, was: SzenenName): number => w.events.szenen.get(was)?.t ?? 0;
+
+/** Erst alle auf der Bühne, dann langsam näher an die Gesichter und an ihnen entlang. Schräg über die Köpfe der Zuhörer hinweg. Hochkant passen alle sechs nur von hier aus ins Bild, darum bleibt sie dort fast stehen. */
+function vorDemChor(t: number, hoch: boolean): View {
+  const { x, z } = MARKET.podium, nah = smooth(8, 24, t) * (1 - smooth(46, 59, t)), quer = Math.sin((t - 8) * 0.13) * nah;
+  if (hoch) return { x: x + 0.05, y: 1.45, z, yaw: -0.42 + quer * 0.04, pitch: 0.2, dist: 8.7 - 0.1 * nah };
+  return { x: x + quer * 0.7, y: 1.45, z, yaw: -0.3 + quer * 0.3, pitch: 0.2 - 0.07 * nah, dist: 7.5 - 2.3 * nah };
+}
+/** Mütze und Baum zusammen im Bild: weit, solange sie fliegt, nah, wenn sie sitzt. Dann etwas steiler, sonst ragt ein Dach davor. */
+function mitMütze(w: World, hoch: boolean): View {
+  const m = mütze(seit(w, 'mütze'), Events.balloon(w.hour)), [x, z] = TREE, weg = Math.hypot(m.x - x, m.z - z), k = clamp((weg + Math.abs(m.y - 9) * 1.4) / 40);
+  return { x: (m.x + x) / 2, y: (m.y + 9 - 3 * (1 - k)) / 2 + 1 + 3 * k, z: (m.z + z) / 2, yaw: 0.1, pitch: 0.26 - 0.12 * k, dist: (26 + 58 * k + Math.max(0, weg - 24) * 0.9) * (hoch ? 1.3 : 1) };
+}
+/** Von schräg vorn: Er kommt auf einen zu, rollt vorbei und platzt. */
+function vorDemBall(t: number, hoch: boolean): View {
+  const b = schneeball(Math.min(t, BALL.platzt)), k = smooth(BALL.rollt, BALL.liegt, t);
+  return { x: b.x, y: b.y, z: b.z, yaw: -0.45 + 0.5 * k, pitch: 0.16 + 0.06 * k, dist: (26 + 18 * k) * (hoch ? 1.35 : 1) };
+}
+/** Die Wiese, auf der die Papierflieger liegen bleiben */
+const WIESE = { x: -113, y: 2, z: -137 } as const;
+/** Erst dicht an der Rampe, dann neben dem Schwarm her mit der Stadt darunter, zuletzt über der Wiese, auf der sie landen */
+function mitDenFliegern(t: number, hoch: boolean): View {
+  const mitte = (FLIEGER / 2) * TAKT, m = flieger(t - mitte * smooth(0.5, 10, t), 0), weit = smooth(1, 11, t), da = smooth(landung(0) - 5, landung(0) + 3, t);
+  return { x: lerp(m.x, WIESE.x, da), y: lerp(m.y - 2 * weit, WIESE.y, da), z: lerp(m.z, WIESE.z, da), yaw: 0.3, pitch: 0.2 + 0.2 * da, dist: (24 + 34 * weit - 6 * da) * (hoch ? 1.35 : 1) };
+}
+/** Standbilder für „Weniger Bewegung“: das Ganze auf einen Blick. Nur die Papierflieger brauchen Wechsel, zwei oder hochkant drei, mindestens zehn Sekunden auseinander. */
+const STILL = {
+  // Hochkant schwebt sie auf einen zu, so bleibt sie die ganze Zeit im Bild.
+  blase: (_, hoch) => (hoch ? { x: 55, y: 24, z: 3, yaw: 1.4, pitch: 0.14, dist: 100 } : { x: 34, y: 20, z: 3, yaw: 0.2, pitch: 0.16, dist: 150 }),
+  schneeball: (_, hoch) => (hoch ? { x: -76, y: 24, z: -182, yaw: -0.95, pitch: 0.16, dist: 130 } : { x: -75, y: 21, z: -180, yaw: -0.2, pitch: 0.16, dist: 118 }),
+  mütze: (_, hoch) => ({ x: -10, y: 16, z: 3, yaw: 0.1, pitch: 0.14, dist: hoch ? 86 : 66 }),
+  flieger: (w, hoch) => {
+    const t = seit(w, 'flieger');
+    if (t < 11) return mitDenFliegern(4, hoch);
+    // Erst wenn der erste gleich aufsetzt, sonst läge die Wiese leer da.
+    if (t > landung(0) - 1.5) return { ...WIESE, yaw: 0.3, pitch: 0.4, dist: hoch ? 100 : 60 };
+    if (!hoch) return { x: -40, y: 38, z: -30, yaw: 0.3, pitch: 0.3, dist: 100 };
+    return t < 24 ? { x: -120, y: 38, z: -90, yaw: 0.6, pitch: 0.15, dist: 130 } : { x: 20, y: 38, z: -30, yaw: 0.3, pitch: 0.15, dist: 100 };
+  },
+} satisfies Record<SzenenName, NonNullable<Überraschung['ruhig']>>;
 
 /** Vor ihr her, schräg von vorn, damit man ihr ins Gesicht sieht. Beim ersten Beben wartet die Kamera dort schon, am Ende bleibt sie über der Anlage. */
 function vorIhr(t: number, hoch: boolean): View {
@@ -131,9 +177,26 @@ export const LISTE: readonly Überraschung[] = [
   { bild: 'feuerwerk', name: 'Feuerwerk', satz: 'Feuerwerk! Tipp in den Himmel, dann steigt deine eigene Rakete.', ...nacht, los: (w) => w.events.trigger('feuerwerk'), läuft: (w) => w.events.t.feuerwerk! >= 0, blick: (_, __, hoch) => ({ x: -16, y: hoch ? 34 : 22, z: 110, yaw: 0, pitch: 0.05, dist: hoch ? 236 : 208 }) },
   { bild: 'laternen', name: 'Laternenumzug', satz: 'Die Kinder kommen mit ihren Laternen.', zeit: () => ({ von: [16.6, 21.5], ab: 17 }), sichtbar: () => [17, 7], ...moment('laternen'), sucht: true, blick: (w, _, hoch) => { const vorn = w.people.list.find((p) => p.note === 'führt den Laternenumzug an'); return { x: vorn?.x ?? -22, y: 1.5, z: vorn?.z ?? -11, yaw: 0.35, pitch: vorn ? 0.6 : 0.36, dist: hoch ? 16 : 12.5 }; } },
   {
-    bild: 'blase', name: 'Riesen-Seifenblase', satz: 'Eine riesige Seifenblase! Bitte nicht pusten.', zeit: () => ({ von: [8.5, 15.4], ab: 10, auch: [0, 24] }), ...moment('blase'), wartet: (w, sek) => w.events.wartet('blase', sek),
-    blick: (w, _, hoch) => { const t = w.events.szenen.get('blase')?.t ?? 0, b = blase(t); return { x: b.x, y: Math.max(8, b.y - 3), z: b.z, yaw: 0.35, pitch: 0.12, dist: hoch ? 72 : 54 }; },
+    bild: 'blase', name: 'Riesen-Seifenblase', satz: 'Eine riesige Seifenblase! Bitte nicht pusten.', zeit: () => ({ von: [8.5, 15.4], ab: 10, auch: [0, 24] }), ...moment('blase'), wartet: szeneWartet('blase'), ruhig: STILL.blase,
+    blick: (w, _, hoch) => { const b = blase(seit(w, 'blase')); return { x: b.x, y: Math.max(8, b.y - 3), z: b.z, yaw: 0.35, pitch: 0.12, dist: hoch ? 72 : 54 }; },
   },
+  {
+    bild: 'chor', name: 'Der Chor singt', satz: 'Pst, der Chor singt! Sing ruhig mit.',
+    // Früher ist die Bühne noch dunkel, und die Sänger sind unterwegs. Später machen die Buden zu, ehe das Lied aus ist.
+    zeit: () => ({ von: [18.7, 19.2], ab: 19, auch: [0, 24] }),
+    los: (w) => {
+      // Im Sturm geht niemand auf die Bühne.
+      if (w.weather.kind === 'sturm') w.weather.set('klar', 100);
+      return w.market.singt();
+    },
+    läuft: (w) => w.market.ständchen || w.market.music === 'chor',
+    blick: (_, t, hoch) => vorDemChor(t, hoch),
+    ruhig: (_, hoch) => vorDemChor(0, hoch),
+  },
+  { bild: 'schneerolle', name: 'Schneeball rollt ins Tal', satz: 'Da rollt etwas vom Gipfel. Und es wird immer größer!', zeit: () => ({ von: [7.5, 15.4], ab: 10, auch: [0, 24] }), ...moment('schneeball'), wartet: szeneWartet('schneeball'), ruhig: STILL.schneeball, blick: (w, _, hoch) => vorDemBall(seit(w, 'schneeball'), hoch) },
+  // Um eins fährt der Ballon genau über den Baum. Nachts schwebt sie von oben herab.
+  { bild: 'baummütze', name: 'Mütze für den Baum', satz: 'Der große Baum friert. Da kommt eine Mütze geflogen!', zeit: () => ({ von: [12.2, 13.4], ab: 13, auch: [0, 24] }), ...moment('mütze'), wartet: szeneWartet('mütze'), ruhig: STILL.mütze, blick: (w, _, hoch) => mitMütze(w, hoch) },
+  { bild: 'papierflieger', name: 'Papierflieger', satz: 'Achtung, Papierflieger! Einer nach dem anderen.', zeit: () => ({ von: [7.8, 15.4], ab: 10, auch: [0, 24] }), ...moment('flieger'), wartet: szeneWartet('flieger'), ruhig: STILL.flieger, blick: (w, _, hoch) => mitDenFliegern(seit(w, 'flieger'), hoch) },
 ];
 
 /** Was dieser hier gerade im Weg ist: der Satz dazu und wohin man schaut */

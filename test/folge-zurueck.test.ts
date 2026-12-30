@@ -55,7 +55,7 @@ const start = () => {
       else if (o.kind === 'folge-ende') { enden.push(o.stay); mode = { kind: 'frei' }; }
     },
   } as unknown as ViewPort;
-  const ui = { view, memory: { film: { words: true, begun: false, seen: [] }, setFilm: () => {} } } as unknown as Ui, signal = new AbortController();
+  const ui = { view, memory: { film: { words: true, seen: [] }, setFilm: () => {} } } as unknown as Ui, signal = new AbortController();
   return { f: new Folge(ui, undefined, signal.signal), art: () => (mode.kind === 'folge' ? mode.state : mode.kind), enden, fort: () => verlauf[hier] === 'Seite davor', zu: () => signal.abort() };
 };
 

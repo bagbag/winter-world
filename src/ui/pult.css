@@ -44,6 +44,12 @@
 .stellpult .schlitz { position: absolute; top: .5rem; left: -4px; right: -4px; height: 2px; background: #7f8a7c; pointer-events: none; }
 .stellpult .schlitz::after { content: ''; position: absolute; left: 50%; top: -3px; width: 1.375rem; height: 8px; margin-left: -.6875rem; border: 1px solid #0f1413; border-radius: 2px; background: #171e1c; transition: background .12s, box-shadow .12s; }
 .stellpult :is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true'], .neu) > .schlitz::after, .stellpult .neu > .zeile > .schlitz::after { background: var(--lampe); box-shadow: 0 0 9px 1px #ffb84a99; }
+/* Der Rundgang läuft: Das soll man auf einen Blick sehen, denn hier hält man ihn auch an. */
+.stellpult .taste.tour[aria-pressed='true'] { background: var(--lampe); color: var(--tinte); box-shadow: inset 0 1px 0 #ffe2ad, inset 0 -2px 0 #b9782a; }
+/* Wer noch keine Geschichte kennt, sieht einen feinen Rahmen. Leiser als alles, was läuft. */
+.stellpult .taste.winkt { box-shadow: inset 0 0 0 1px #ffb84a80; }
+.stellpult .taste.winkt .bild { color: var(--lampe); }
+.stellpult .taste.atmet .bild { animation: atmen 2.6s ease-in-out infinite; }
 .stellpult .ohne > .schlitz, .stellpult .nurschmal:not(.neu) > .schlitz { display: none; }
 
 .stellpult .leiste {
@@ -560,14 +566,20 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 }
 @media (max-width: 21em) { .stellpult .leiste { gap: 2px; } }
 /* Passen nicht alle Tasten in eine Reihe, stehen je vier untereinander. Sonst bliebe die letzte allein. */
-/* Schmale Handys: Das Heft liegt im Pult, damit alles in eine Reihe passt. */
+/* Handys: Das Heft liegt im Pult, damit alles in eine Reihe passt. */
 .stellpult .nurschmal { display: none; }
 @media (max-width: 24.3em) {
-  .stellpult .leiste:not(.fotoleiste) { gap: 2px; }
+  .stellpult .leiste:not(.fotoleiste) { gap: 2px; left: 4px; right: 4px; padding: 2px; }
+  .stellpult .leiste .wort { font-size: .8125rem; }
+  .stellpult .leiste .knauf { width: 2.375rem; height: 2.375rem; }
+}
+@media (max-width: 26.9375em), (max-height: 31.25em) and (orientation: landscape) {
   .stellpult .leiste .selten { display: none; }
   .stellpult .nurschmal { display: flex; }
 }
-@media (max-width: 25.9375em) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) .taste { flex: 1 1 22%; } }
+@media (max-width: 21.9375em) { .stellpult .leiste:not(.fotoleiste) .taste { flex: 1 1 22%; } }
+@media (max-width: 26.9375em) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) .taste { flex: 1 1 22%; } }
+@media (min-width: 27em) and (max-width: 30.9375em) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) .taste { flex: 1 1 18%; } }
 /* Sehr große Schrift auf dem Handy: der Name geht vor Abriss und Bild */
 @media (max-width: 16em) {
   .stellpult .nummer, .stellpult .loch, .stellpult .portrait { display: none; }
@@ -594,8 +606,10 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }
   .stellpult .breit { display: none; }
-  .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr)); padding: 4px; }
+  .stellpult .leiste:not(.fotoleiste) { left: auto; top: var(--o); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr)); gap: 2px; padding: 4px; }
   .stellpult .leiste:not(.fotoleiste) .taste { min-height: 44px; min-width: 4.75rem; padding: 0 4px 2px 14px; justify-content: center; }
+  /* Mit „Meins“ sind es acht. Der rote Knopf soll nie allein in einer zweiten Spalte stehen. */
+  .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) { gap: 0; }
   .stellpult .leiste:not(.fotoleiste) .bild svg { width: 1.375rem; height: 1.375rem; }
   .stellpult .leiste:not(.fotoleiste) .himmel svg { width: .875rem; height: .875rem; }
   /* Das Gleis läuft hier am Rand entlang nach unten. */
@@ -620,6 +634,8 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
   .stellpult .register button:not([aria-selected='true']) span:last-child:not(.bild) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stellpult .register button[aria-selected='true'] { flex-grow: 2.4; }
 }
+@media (max-height: 23.75em) and (orientation: landscape) { .stellpult .leiste:not(.fotoleiste):has(.meins:not([hidden])) { grid-template-rows: repeat(4, minmax(44px, 1fr)); } }
+@media (max-height: 21.875em) and (orientation: landscape) { .stellpult .leiste:not(.fotoleiste) { grid-template-rows: repeat(4, minmax(44px, 1fr)); } }
 @media (max-height: 31.25em) and (min-width: 34em) and (orientation: landscape) {
   /* Karte: Die Tafel passt sich der Höhe an, die Liste steht daneben. So ist beides ohne Schieben da. */
   .stellpult .fläche[data-art='karte'] { width: 57rem; }

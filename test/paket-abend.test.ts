@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { prüfeReise } from './paketreise.ts';
 
-test('Päckchen sein ist auch abends und bei ruhiger Bewegung eine ganze Reise', () => {
-  prüfeReise(17.4, false, 1);
-  prüfeReise(12, true, 1);
+test('Päckchenreise ist auch abends und bei ruhiger Bewegung eine ganze Reise', () => {
+  prüfeReise(16, false, 1);
+  for (const hoch of [false, true]) prüfeReise(12, true, 1, hoch);
 });

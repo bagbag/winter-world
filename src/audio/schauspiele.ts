@@ -1,6 +1,6 @@
 import { clamp, smooth } from '../core/math.ts';
 import { Events } from '../sim/events.ts';
-import { FLIEGER, SZENEN, flieger, schneeball, type Szene, type SzenenName } from '../sim/szenen.ts';
+import { BALL, FLIEGER, HUT, SZENEN, TAKT, flieger, landung, schneeball, type Szene, type SzenenName } from '../sim/szenen.ts';
 import type { World } from '../sim/world.ts';
 import type { Laut } from './dsp.ts';
 import type { Frame, Kind, SoundSource } from './kinds.ts';
@@ -27,17 +27,17 @@ const mütze = schauspiel('mütze', (s) => {
   const luft = new Loop(s, 'wind', { type: 'bandpass', frequency: 520, Q: 0.6 });
   let seite = 0;
   return (f, t, marke) => {
-    const fliegt = Math.max(smooth(2, 5, t) * (1 - smooth(16, 19, t)), smooth(48, 51, t) * (1 - smooth(58, 61, t)));
+    const fliegt = Math.max(smooth(0, 2, t) * (1 - smooth(HUT.sitzt - 2, HUT.sitzt, t)), smooth(HUT.hebt, HUT.hebt + 2, t) * (1 - smooth(HUT.fort - 2, HUT.fort, t)));
     luft.set(f.now, 0.13 * fliegt, 0.9, 0.5);
     // Sie pendelt mit sin(1,5·t); an jedem Umkehrpunkt klingelt es.
     const k = Math.floor((t * 1.5) / Math.PI + 0.5);
     if (k !== seite && fliegt > 0.2) s.hit('schelle', f.now + 0.02, 0.2, 1.05 + (k % 2) * 0.12);
     seite = k;
-    marke(19, () => (laut(s, 'plopp', 0.24, 0.8), töne(s, f.now + 0.15, [72, 76, 79], 0.16, 0.11)));
-    marke(48, () => töne(s, f.now, [79, 76, 72], 0.16, 0.1));
+    marke(HUT.sitzt, () => (laut(s, 'plopp', 0.24, 0.8), töne(s, f.now + 0.15, [72, 76, 79], 0.16, 0.11)));
+    marke(HUT.hebt, () => töne(s, f.now, [79, 76, 72], 0.16, 0.1));
   };
 });
-/** Er rumpelt, je größer, desto tiefer. Unten ist er erschöpft und fällt weich zusammen. */
+/** Er rumpelt, je größer, desto tiefer. Unten zerplatzt er zu Pulver. */
 const ball = schauspiel('schneeball', (s) => {
   const rumpeln = new Loop(s, 'rollen', { type: 'lowpass', frequency: 300 });
   let rolle = -1, davor = 0;
@@ -50,7 +50,7 @@ const ball = schauspiel('schneeball', (s) => {
     const n = Math.floor(roll / Math.PI * 2);
     if (rolle >= 0 && n > rolle) (s.hit('schneeball', f.now + 0.02, 0.2 + 0.16 * groß, 0.95 - 0.45 * groß), s.hit('wumms', f.now + 0.03, 0.3 * groß, 0.62));
     rolle = n;
-    marke(51, () => (s.hit('schneeball', f.now, 0.4, 0.42), s.hit('knirsch', f.now + 0.25, 0.3, 0.5)));
+    marke(BALL.platzt, () => (s.hit('schneeball', f.now, 0.4, 0.42), s.hit('knirsch', f.now + 0.25, 0.3, 0.5)));
   };
 });
 /** Dünn wie Glas. Am Ende macht es nur „plopp“. */
@@ -72,10 +72,10 @@ const schwarm = schauspiel('flieger', (s) => {
   let los = -1, flattert = 0;
   return (f, t) => {
     let n = 0;
-    for (let i = 0; i < FLIEGER; i++) if (flieger(t, i).da > 0.5) n++;
+    for (let i = 0; i < FLIEGER; i++) if (t < landung(i) && flieger(t, i).da > 0.5) n++;
     wind.set(f.now, 0.26 * (n / FLIEGER), 1.1 + 0.1 * Math.sin(t * 0.7), 0.5);
     // Einer nach dem anderen geht von der Rampe.
-    const k = Math.min(FLIEGER, Math.floor(t / 0.42));
+    const k = Math.min(FLIEGER, Math.floor(1 + t / TAKT));
     if (los >= 0 && k > los) s.hit('papier', f.now + 0.02, 0.2, s.kit.rng.range(1.2, 1.6));
     los = k;
     if (n > 4 && f.now >= flattert) {

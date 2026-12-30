@@ -129,8 +129,8 @@
 .startbild.offen :is(.platz, .tisch) { opacity: 0; visibility: hidden; transition: transform 1.6s cubic-bezier(.5, 0, .8, .5), opacity 1.3s .3s ease-in-out, visibility 0s 1.7s; }
 .startbild.offen .platz { transform: scale(2.3); }
 .startbild.offen .tisch { transform: scale(1.5); }
-/* Herantreten: Der Blick geht ins Dorf, dahinter steht die echte Welt. Sie ist schon zu bedienen, während das Startbild verblasst. */
-.stellpult .startbild.weg { opacity: 0; pointer-events: none; }
+/* Herantreten: Der Blick geht ins Dorf, dahinter steht die echte Welt. Nach einer halben Sekunde ist sie zu bedienen, auch wenn das Startbild noch verblasst (mount.ts). */
+.stellpult .startbild.weg { opacity: 0; }
 .startbild .platz, .startbild :is(.deckel, .tisch) { transition: transform 1.05s cubic-bezier(.5, 0, .8, .5), opacity .3s; }
 .startbild.weg .platz { transform: scale(2.3); }
 .startbild.weg .tisch { transform: scale(1.5); }

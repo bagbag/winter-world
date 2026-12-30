@@ -1,6 +1,6 @@
 import type { BoardPicture } from '../contract.ts';
 
-/** Bilder der Spieltafel und des Rundgangs, im Stil der Kapitelbilder: Raster 96 x 96, deckend, Umriss in Tinte. Wer nicht liest, findet hieran, was er sucht. */
+/** Bilder der Spieltafel, im Stil der Kapitelbilder: Raster 96 x 96, deckend, Umriss in Tinte. Wer nicht liest, findet hieran, was er sucht. */
 const O = 'stroke="#23201b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const N = 'fill="none"';
 const feld = (farbe: string, inhalt: string) => `<svg viewBox="0 0 96 96" focusable="false"><rect width="96" height="96" fill="${farbe}"/>${inhalt}</svg>`;
@@ -8,6 +8,8 @@ const schnee = (y: number) => `<path d="M0 ${y}c16-6 30-5 48-1s34 3 48-2v${98 - 
 const tanne = (x: number, y: number, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-4 0h8v9h-8z" fill="#7a4a2b" ${O}/><path d="M0-48l13 17h-6l12 15h-7L24 2h-48l12-18h-7l12-15h-6z" fill="#2f6b4a" ${O}/></g>`;
 /** Kinderkopf mit Mütze, Mitte am Kinn */
 const kind = (x: number, y: number, mütze: string) => `<g transform="translate(${x} ${y})"><circle cy="-10" r="11" fill="#f0c39c" ${O}/><path d="M-12-12c0-17 24-17 24 0z" fill="${mütze}" ${O}/><circle cy="-26" r="4" fill="#fffdf4" ${O}/><circle cx="-4" cy="-7" r="1.800" fill="#23201b"/><circle cx="4" cy="-7" r="1.800" fill="#23201b"/><path d="M-3-3c2 2 4 2 6 0" ${N} stroke="#23201b" stroke-width="2" stroke-linecap="round"/></g>`;
+/** Singt mit offenem Mund und hält die Noten vor sich. */
+const sänger = (x: number, y: number, mütze: string, mantel: string) => `<path d="M${x - 14} ${y + 28}V${y + 6}c0-10 28-10 28 0v22z" fill="${mantel}" ${O}/>${kind(x, y, mütze)}<circle cx="${x}" cy="${y - 3}" r="3.500" fill="#23201b"/><path d="M${x - 9} ${y + 8}l9 3 9-3v12l-9 3-9-3z" fill="#fffdf4" ${O}/>`;
 
 export const SPIELBILDER: Record<BoardPicture, string> = {
   // Fernrohr auf drei Beinen, oben eine Katze aus Sternen
@@ -97,12 +99,18 @@ export const SPIELBILDER: Record<BoardPicture, string> = {
   hölzer: feld('#24375c', `<circle cx="22" cy="28" r="22" fill="#ffb84a" opacity=".3"/><circle cx="74" cy="28" r="22" fill="#ffb84a" opacity=".3"/>${schnee(82)}<path d="M18 48h9v42h-9zM44 56h9v34h-9zM70 48h9v42h-9z" fill="#f0c98a" ${O}/>
     <path d="M22 8c12 12 13 20 12 26-2 10-21 10-23 0-1-7 4-12 11-26zM74 8c12 12 13 20 12 26-2 10-21 10-23 0-1-7 4-12 11-26z" fill="#ff8a3a" ${O}/><path d="M22 24c5 6 5 12 0 14-5-2-5-8 0-14zM74 24c5 6 5 12 0 14-5-2-5-8 0-14z" fill="#ffd98a"/><path d="M14 46c0-10 17-10 17 0 0 9-17 9-17 0zM66 46c0-10 17-10 17 0 0 9-17 9-17 0zM39 56c0-10 19-10 19 0 0 9-19 9-19 0z" fill="#c43a31" ${O}/><path d="M36 54c0-23 25-23 25 0z" fill="#3f78b8" ${O}/><circle cx="48" cy="35" r="5" fill="#fffdf4" ${O}/>`),
   blase: feld('#8fc0dc', `${schnee(82)}<circle cx="54" cy="38" r="30" fill="#dff0f5" opacity=".75" stroke="#23201b" stroke-width="3"/><path d="M34 34c2-12 10-18 18-18" ${N} stroke="#fffdf4" stroke-width="6" stroke-linecap="round"/><path d="M74 44c-2 8-6 12-12 15" ${N} stroke="#ef9fb0" stroke-width="5" stroke-linecap="round"/>${kind(20, 88, '#2f6b4a')}`),
+  // Drei Kinder singen im Schein der Laterne, Noten fliegen auf.
+  chor: feld('#24375c', `<circle cx="48" cy="44" r="38" fill="#ffb84a" opacity=".28"/>${schnee(84)}${sänger(20, 66, '#c43a31', '#24487f')}${sänger(76, 66, '#ffd98a', '#2f6b4a')}${sänger(48, 72, '#2f6b4a', '#c43a31')}
+    <path d="M22 26V10l12-3v15M66 24V8l12 3v15" ${N} stroke="#ffd98a" stroke-width="3.500" stroke-linejoin="round"/><path d="M19 26h.1M31 22h.1M63 24h.1M75 26h.1" stroke="#ffd98a" stroke-width="9" stroke-linecap="round"/>`),
+  // Vom Gipfel rollt er herab, und jedes Mal ist er größer.
+  schneerolle: feld('#8fc0dc', `<path d="M0 96V20L16 6l16 18 64 62v10z" fill="#f6f4ea" ${O}/><circle cx="28" cy="13" r="5" fill="#fffdf4" ${O}/><circle cx="45" cy="26" r="9" fill="#fffdf4" ${O}/>
+    <path d="M74 32l12-20M64 30l6-16" ${N} stroke="#23201b" stroke-width="8" stroke-linecap="round"/><path d="M74 32l12-20M64 30l6-16" ${N} stroke="#f0b429" stroke-width="3.500" stroke-linecap="round"/><circle cx="67" cy="54" r="25" fill="#fffdf4" ${O}/><path d="M43 59c14 8 36 6 48-8" ${N} stroke="#23201b" stroke-width="10"/><path d="M43 59c14 8 36 6 48-8" ${N} stroke="#c43a31" stroke-width="5"/><path d="M56 42c3-4 7-6 11-6" ${N} stroke="#b9cdd6" stroke-width="4" stroke-linecap="round"/>`),
+  // Ein Tannenbaum trägt eine viel zu große Bommelmütze.
+  baummütze: feld('#8fc0dc', `${schnee(82)}<path d="M43 78h10v12H43z" fill="#7a4a2b" ${O}/><path d="M48 24l20 24h-9l18 20h-9l12 14H16l12-14h-9l18-20h-9z" fill="#2f6b4a" ${O}/><path d="M36 60h.1M60 58h.1M48 72h.1M28 76h.1M68 75h.1" stroke="#ffd98a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M28 36c0-32 40-32 40 0z" fill="#c43a31" ${O}/><path d="M31 25c10-4 24-4 34 0" ${N} stroke="#fffdf4" stroke-width="5"/><path d="M24 33h48v11H24z" fill="#fffdf4" ${O}/><circle cx="48" cy="9" r="7" fill="#fffdf4" ${O}/>`),
+  papierflieger: feld('#8fc0dc', `<path d="M2 88c12-26 30-34 46-34M8 60c8-16 16-22 26-26" ${N} stroke="#fffdf4" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M92 34L44 44l14 8zM92 34L58 52l3 14 9-9z" fill="#ffd98a" ${O}/><path d="M66 10L26 18l12 7zM66 10L38 25l2 11 8-7z" fill="#c43a31" ${O}/><path d="M62 66L22 72l12 7zM62 66L34 79l2 11 8-7z" fill="#fffdf4" ${O}/>`),
 };
 export const FOTOBILD = feld('#d98a6a', `<path d="M34 24l5-9h18l5 9z" fill="#35423d" ${O}/><path d="M10 26c0-2 1-3 3-3h70c2 0 3 1 3 3v50c0 2-1 3-3 3H13c-2 0-3-1-3-3z" fill="#35423d" ${O}/><path d="M10 38h76v24H10z" fill="#c99a62" ${O}/><circle cx="48" cy="51" r="21" fill="#fffdf4" ${O}/><circle cx="48" cy="51" r="13" fill="#24487f" ${O}/><circle cx="43" cy="46" r="4" fill="#fffdf4"/><circle cx="76" cy="31" r="3.500" fill="#ffd98a"/>`);
-/** Der ganze Tisch von oben, und ein Auge fliegt darüber */
-export const RUNDGANGBILD = feld('#24375c', `<path d="M8 62l40-24 40 24-40 26z" fill="#8a5631" ${O}/><path d="M8 56l40-24 40 24-40 26z" fill="#f6f4ea" ${O}/><ellipse cx="48" cy="57" rx="25" ry="12" ${N} stroke="#23201b" stroke-width="4" stroke-dasharray="5 4"/>
-    <path d="M40 48h12v10H40z" fill="#eadfc4" ${O}/><path d="M37 49l9-9 9 9z" fill="#c43a31" ${O}/>${tanne(24, 54, 0.3)}${tanne(71, 54, 0.32)}${tanne(60, 68, 0.28)}
-    <path d="M12 30C26 8 70 8 84 30" ${N} stroke="#ffd98a" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/><path d="M85 20l1 14-13-4z" fill="#ffd98a" ${O}/><path d="M33 17c7-9 23-9 30 0-7 9-23 9-30 0z" fill="#fffdf4" ${O}/><circle cx="48" cy="17" r="5" fill="#23201b"/>`);
 /** Zifferblatt mit Zeigern auf dieser Stunde: sagt ohne Worte, dass es an der Uhr liegt. */
 export function zifferblatt(hour: number): string {
   const zeiger = (u: number, r: number) => `L${(12 + Math.sin(u * 2 * Math.PI) * r).toFixed(1)} ${(12 - Math.cos(u * 2 * Math.PI) * r).toFixed(1)}`;

@@ -197,6 +197,10 @@ export class Factory {
   laterne: number | null = null;
   /** Höhe der Aufzugkabine */
   cabin = Y[0];
+  /** Arbeitsplätze, zu denen gerade das Geschenk eines Kindes unterwegs ist oder an denen es liegt. Dort gehen Kakao und Feierabend erst danach los. */
+  private eilig: readonly Station[] = [];
+  /** Wer an einem Posten zuletzt übernommen hat und noch Dienst tut */
+  private readonly dienst = new Map<PostId, Elf>();
   /** Laufzeit in Sekunden, −1 = ruht */
   whistle = -1;
   cocoa = -1;
@@ -322,6 +326,11 @@ export class Factory {
     return this.tail(legNo(leg.next(k))) >= GAP;
   }
 
+  /** Bis hierhin rollt das vorderste Stück: ans Ende, oder kurz davor, wenn sich das Band danach bis hierher staut */
+  private halt(i: number, k: ToyKind): number {
+    const { track, next } = LEGS[i]!, n = next(k);
+    return n ? track.len + Math.min(0, this.tail(legNo(n)) - LEGS[legNo(n)]!.gap) : track.len;
+  }
   private flow(dt: number, manned: (s: Station) => boolean): void {
     let moving = 0;
     for (let i = LEGS.length - 1; i >= 0; i--) {
@@ -329,7 +338,7 @@ export class Factory {
       let max = -1;
       for (const p of this.on(i)) {
         const next = leg.next(p.kind);
-        if (max < 0) max = !next ? L : L + Math.min(0, this.tail(legNo(next)) - LEGS[legNo(next)]!.gap);
+        if (max < 0) max = this.halt(i, p.kind);
         const n = Math.max(p.d, Math.min(max, p.d + leg.v * dt));
         if (n > p.d + 1e-5) moving = 1;
         p.d = n;
@@ -415,10 +424,46 @@ export class Factory {
     return p && this.station(p) ? p : null;
   }
 
+  /** Arbeitsplätze, auf die ein Geschenk als Nächstes angewiesen ist: sein eigener, davor jeder, an dem ein anderes Stück den Weg versperrt, und der nächste danach, sonst staut es sich zurück */
+  private braucht(p: Parcel): Station[] {
+    const out: Station[] = [];
+    let danach = false;
+    for (let i = p.leg, u = p.u; ; u = 0) {
+      const { station: s, next } = LEGS[i]!, weiter = next(p.kind), mein: boolean = !danach && !!s?.post && stationTime(s, p.kind) > 0 && u < 1;
+      if (s?.post && (mein || (this.at(s.id)?.u ?? 1) < 1)) {
+        out.push(s);
+        if (danach) return out;
+      }
+      danach ||= mein;
+      if (!weiter) return out;
+      i = legNo(weiter);
+    }
+  }
+  /** Steht dort jemand bereit? */
+  besetzt(id: StationId): boolean {
+    return this.elves.some((e) => e.ready && e.station === id);
+  }
+  /** Ist das Geschenk eines Kindes in der Fabrik? */
+  private get kinderpost(): boolean {
+    return this.wunsch.gift?.state === 'werk' || this.wunsch.reist?.state === 'werk';
+  }
+  private erwartet(post: PostId | null): boolean {
+    return this.eilig.some((s) => s.post === post);
+  }
+  /** Wer für das Geschenk eines Kindes gebraucht wird, läuft auch schneller. */
+  private eile(e: Elf): number {
+    return this.erwartet(e.post) ? HURRY : 1;
+  }
+  /** Solange das Geschenk eines Kindes in der Fabrik ist, geht niemand, bevor die Ablösung auf der Etage ist: An der Leiter stauen sie sich. */
+  private allein(e: Elf): boolean {
+    return this.kinderpost && this.elves.some((o) => o !== e && o.post === e.post && within(this.w.hour, ...SHIFT[o.shift]!) && o.floor !== e.floor);
+  }
+
   /** Alle beginnen da, wo sie zu dieser Stunde sein müssen. */
   private reseat(): void {
     this.ways = { leiter: { by: -1, line: [] }, stange: { by: -1, line: [] } };
     this.seats.clear();
+    this.dienst.clear();
     this.cocoa = this.topRun = this.surprise = -1;
     this.elves.forEach((e, i) => {
       Object.assign(e, { script: this.routines[i]!(), ready: false, station: null, asleep: false, solid: true, dest: null, slot: null, pose: 'steh', hold: '', note: '' } satisfies Partial<Elf>);
@@ -460,10 +505,11 @@ export class Factory {
     this.spiel.step(dt);
     this.nachtwache.lacht = this.spiel.starr > 0.6 || this.nachtwache.hold === 'teddy' || this.nachtwache.pose === 'pst';
     this.nachtwache.funzelt = 1 - (this.laterne ?? (this.nachtwache.pose === 'pst' ? 0 : 1));
-    this.flow(dt * (this.wunsch.gift?.state === 'werk' || this.wunsch.reist?.state === 'werk' ? HURRY : 1), (s) => !s.post || (this.cocoa < 0 && this.elves.some((e) => e.ready && e.station === s.id)));
+    this.eilig = within(h, ...NIGHT) ? [] : [this.wunsch.gift, this.wunsch.reist].flatMap((p) => (p?.state === 'werk' ? this.braucht(p) : []));
+    this.flow(dt * (this.kinderpost ? HURRY : 1), (s) => !s.post || ((this.cocoa < 0 || this.eilig.includes(s)) && this.besetzt(s.id)));
     for (const e of this.elves) {
       if (e.script?.next().done) e.script = null;
-      e.phase += dt * (e.pose === 'geh' || e.pose === 'klettert' ? 7.2 : 1);
+      e.phase += dt * (e.pose === 'geh' ? 7.2 * this.eile(e) : e.pose === 'klettert' ? 7.2 : 1);
       e.gruss = Math.max(0, e.gruss - dt);
       const { viewer } = this.w;
       e.heading = angleDamp(e.heading, e.gruss && e.pose === 'steh' ? Math.atan2(viewer.x - e.x, viewer.z - e.z) : e.goal, 7, dt);
@@ -472,7 +518,7 @@ export class Factory {
       if (e.asleep || ['geh', 'klettert', 'rutscht', 'liegt'].includes(e.pose) || e === this.apprentice) continue;
       if (e.gruss) e.act = 'wink';
       else if (this.whistle > 0.15 * (e.id % 5)) e.act = 'jubel';
-      else if (this.cocoa > 0.6 && this.cocoa < 12.4) e.act = 'trinkt';
+      else if (this.cocoa > 0.6 && this.cocoa < 12.4 && !this.eilig.some((s) => s.id === e.station)) e.act = 'trinkt';
     }
   }
   private refill(dt: number): void {
@@ -512,10 +558,10 @@ export class Factory {
   private *to(e: Elf, x: number, z: number, v = 1.9, near = 0): Script {
     if (Math.hypot(x - e.x, z - e.z) < Math.max(0.02, near)) return;
     const was = e.pose === 'geh' ? 'steh' : e.pose;
-    let last = this.w.time, stuck = 0, back = 0, side = 1;
+    let last = this.w.time, stuck = 0, back = 0, side = 1, best = Infinity;
     for (;;) {
       yield;
-      const dt = this.w.time - last, dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz), s = v * dt;
+      const dt = this.w.time - last, dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz), s = v * this.eile(e) * dt;
       last = this.w.time;
       if (near > 0 && d < near) break;
       if (d <= s && (!e.solid || this.clear(e, x, z))) {
@@ -543,7 +589,10 @@ export class Factory {
       }
       e.pose = moved ? 'geh' : 'steh';
       back -= dt;
-      stuck = moved && back <= 0 ? 0 : stuck + dt;
+      // Wer nicht näher kommt, steckt fest, auch wenn er sich bewegt: Zwei, die einander ausweichen, pendelten sonst bis zum Abend.
+      const näher = d < best - 0.1;
+      if (näher || back > 0) best = d;
+      stuck = näher && back <= 0 ? 0 : stuck + dt;
       if (stuck > 1.5 + (e.id % 5) * 0.6) {
         back = 0.7;
         stuck = 0;
@@ -619,7 +668,7 @@ export class Factory {
   /** Auf den Tritt oder wieder hinunter, sobald dort niemand steht */
   private *hop(e: Elf, z: number, y: number): Script {
     // Der Hüpfer dauert 0,4 s; wer geht, kommt in der Zeit noch ein Stück näher.
-    const kommt = (): boolean => this.elves.some((o) => o !== e && o.solid && o.floor === e.floor && o.pose === 'geh' && Math.hypot(o.x - e.x, o.z - z) < BODY + 1.9 * 0.4);
+    const kommt = (): boolean => this.elves.some((o) => o !== e && o.solid && o.floor === e.floor && o.pose === 'geh' && Math.hypot(o.x - e.x, o.z - z) < BODY + 1.9 * this.eile(o) * 0.4);
     while (!this.clear(e, e.x, z) || kommt()) yield;
     const z0 = e.z, y0 = e.y, t0 = this.w.time;
     for (let k = 0; k < 1; ) {
@@ -681,6 +730,7 @@ export class Factory {
       if (q === at) {
         e.ready = true;
         e.station = s.id;
+        this.dienst.set(s.post!, e);
         this.labour(e, s, this.at(s.id));
       }
     } else if (tired()) {
@@ -692,8 +742,10 @@ export class Factory {
     for (;;) {
       if (duty()) {
         const start = SHIFT[e.shift]![0] + 2.6 + (e.bed >> 1) * 0.75;
-        // Ein angefangenes Stück wird noch fertig gemacht
-        while (duty() || (e.ready && this.at(e.station!)?.u)) {
+        // Abgelöst wird erst, wenn kein Geschenk eines Kindes mehr kommt
+        while (duty() && this.erwartet(e.post) && (this.dienst.get(e.post!) ?? e) !== e) yield;
+        // Ein angefangenes Stück wird noch fertig gemacht, und das Geschenk eines Kindes wartet nicht auf die Ablösung
+        while (duty() || this.erwartet(e.post) || this.allein(e) || (e.ready && this.at(e.station!)?.u)) {
           const s = this.pick(e);
           if (!e.ready || e.station !== s.id) {
             e.ready = false;
@@ -718,16 +770,18 @@ export class Factory {
           }
           e.ready = true;
           e.station = s.id;
+          this.dienst.set(s.post!, e);
           const p = this.at(s.id);
           this.labour(e, s, p);
-          if (!p && this.w.hour > start && this.w.hour < start + 2 && breakDay !== this.w.day) {
+          if (!p && this.w.hour > start && this.w.hour < start + 2 && breakDay !== this.w.day && !this.kinderpost) {
             breakDay = this.w.day;
             e.ready = false;
-            yield* this.drink(e, 12);
+            yield* this.drink(e, 12, () => this.kinderpost);
           }
           yield;
         }
         e.ready = false;
+        if (this.dienst.get(e.post!) === e) this.dienst.delete(e.post!);
         e.pose = 'wink';
         yield* this.w.wait(0.8);
         e.pose = 'steh';
@@ -769,9 +823,15 @@ export class Factory {
     yield* this.w.wait(1.3);
     e.pose = 'steh';
   }
-  /** Wo wird der Wichtel gerade gebraucht? Weiter vorn im Ablauf geht vor. */
+  /** Wo wird der Wichtel gerade gebraucht? Das Geschenk eines Kindes geht vor, sonst was weiter vorn im Ablauf liegt. */
   private pick(e: Elf): Station {
     const mine = LEGS.map((l) => l.station).filter((s): s is Station => s?.post === e.post);
+    // Auch wenn es erst anrollt oder noch ein Stück davor liegt: Ginge er noch einmal weg, stünde es dort allein. Nur wenn es im Stau steckt, den er weiter vorn auflösen kann, geht er erst dorthin.
+    for (const [n, s] of mine.entries()) {
+      const i = LEGS.findIndex((l) => l.station === s), da = this.on(i), p = da[0];
+      if (!p || p.u === 1 || !stationTime(s, p.kind) || !da.some((o) => this.wunsch.eigen(o))) continue;
+      if (this.halt(i, p.kind) > LEGS[i]!.track.len - 1e-6 || !mine.slice(n + 1).some((o) => (this.at(o.id)?.u ?? 1) < 1)) return s;
+    }
     for (const s of [...mine].reverse()) if (this.at(s.id)) return s;
     let best = mine.find((s) => Math.abs(s.at[0] - e.x) < 0.05 && s.floor === e.floor) ?? mine[0]!, bd = Infinity;
     for (const p of this.w.parcels.list) {

@@ -94,7 +94,7 @@ test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
   assert.equal(k('k', 'text'), null);
   assert.equal(k('Backspace', 'text'), null);
   assert.deepEqual(k('Escape', 'text'), { do: 'ebene' });
-  assert.deepEqual(k(' '), { do: 'film' });
+  assert.deepEqual(k(' '), { do: 'rundgang' });
   assert.equal(k(' ', 'taste'), null);
   assert.deepEqual(k(' ', 'frei', true), { do: 'auslösen' });
   assert.deepEqual(k('ArrowLeft', 'frei', true), { do: 'schärfe', dx: -1, dy: 0 });

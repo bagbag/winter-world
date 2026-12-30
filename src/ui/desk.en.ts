@@ -2,7 +2,7 @@ import type { Texte } from '../sprache/index.ts';
 
 export default {
   'Leertaste': 'Space bar',
-  'Film an und aus': 'film on and off',
+  'Tour an und aus': 'tour on and off',
   'Pfeile, W A S D': 'Arrows, W A S D',
   'schieben': 'move',
   'drehen': 'turn',
@@ -62,7 +62,7 @@ export default {
   'Aus': 'Off',
   'Bildunterschrift im Film': 'Captions in the film',
   'Hinweislampe am Rand': 'Hint lamp at the edge',
-  'Film übernimmt nach einer Weile': 'Film takes over after a while',
+  'Tour beginnt von selbst nach einer Weile': 'Tour starts by itself after a while',
   'Kurztasten': 'Shortcuts',
   'Hilfe und Kurztasten': 'Help and shortcuts',
   'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.': 'Drag to move the table. Use the wheel or two fingers to come closer, the right mouse button or two fingers to turn. Tap anywhere and it answers. “Follow” and “Go there” are buttons on the ticket.',

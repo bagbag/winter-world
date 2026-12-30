@@ -19,7 +19,7 @@ import { amBaum } from './baum.ts';
 import { beiJemandem, jemandDa } from './begleiten.ts';
 import { amWunschrad } from './geschenk.ts';
 import { anDerWeiche } from './weiche.ts';
-import { imPaket } from './paket.ts';
+import { paketreise } from './paket.ts';
 import type { Bühne } from './quelle.ts';
 import { anDerKatzenwarte } from './verstecken.ts';
 import { imSchlitten } from './schlitten.ts';
@@ -37,10 +37,11 @@ type Mittendrin = {
 };
 
 const auto = (w: World, kind: 'elektro' | 'bus', tour = false): VehicleId => `fahrzeug:auto-${(w.traffic.cars.find((c) => c.kind === kind && (!tour || c.tour)) ?? w.traffic.cars.find((c) => c.kind === kind)!).id}`;
+/** Ab hier lohnt sich eine Reise mit dem Geschenk nicht mehr: Durch die Fabrik braucht es vier bis fünf Stunden der Uhr, und um zehn schlafen die Wichtel. Eine Stunde bleibt Luft, auch fürs Aussuchen am Wunschrad. */
+const REISEZEIT = [6, 16] as const;
 /** Erlebnisse an einem Ort, nach Ortskennung */
 const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
-  // Die Reise dauert gut drei Stunden der Uhr. Um zehn schlafen die Wichtel.
-  'ort:werkstatt': { verb: 'Als Päckchen mitfahren', zeit: { von: [6, 17.5], ab: 9 }, los: imPaket },
+  'ort:werkstatt': { verb: 'Mit dem Päckchen mitreisen', zeit: { von: REISEZEIT, ab: 9 }, los: paketreise },
   'ort:kirche': { verb: 'Hineinsetzen', zeit: { von: [8.8, 20], ab: 9 }, los: inDerBank },
   'ort:schneemann': { verb: 'Schneemann bauen', los: amSchneemann },
   // Es gibt nur eine Katze. Sitzt sie gerade am Pult, ist sie schon gefunden.
@@ -49,7 +50,7 @@ const ORTE: Readonly<Partial<Record<PlaceId, Mittendrin>>> = {
   'ort:waldlichtung': { verb: 'Baum schütteln', los: amBaum },
   'ort:bahnhof': { verb: 'Wohin fährt der Zug?', los: anDerWeiche },
   // Wie bei der Fabrik: Nachts bliebe der Wunsch bis zum Morgen liegen. Wessen Geschenk schon unterwegs ist, darf immer hin.
-  'ort:wunschrad': { verb: 'Geschenk aussuchen', zeit: { von: [6, 17.5], ab: 9, außer: (w) => !!w.workshop.wunsch.gift }, los: amWunschrad },
+  'ort:wunschrad': { verb: 'Geschenk aussuchen', zeit: { von: REISEZEIT, ab: 9, außer: (w) => !!w.workshop.wunsch.gift }, los: amWunschrad },
   // Tief in der Nacht schläft fast jeder.
   'ort:nebenan': { verb: 'Hallo sagen', zeit: { von: [6.5, 22.5], ab: 9 }, braucht: { da: jemandDa, why: 'Gerade ist kaum jemand draußen.', hin: () => 'ort:markt' }, los: beiJemandem },
   // Vorher ist Lupe bei den Kindern auf der Terrasse. Wer spät kommt, soll nicht vom Morgen überrascht werden.
@@ -122,7 +123,7 @@ export function tafel(w: World): readonly BoardEntry[] {
     fahrt('zipper', 'Reißverschlussbahn', amOrt(w, 'ort:reissverschlussbahn')),
     fahrt('gondel', 'Gondel', amOrt(w, 'ort:seilbahn')),
     fahrt('riesenrad', 'Riesenrad', amOrt(w, 'ort:klebebandrad')),
-    fahrt('paket', 'Päckchen sein', amOrt(w, 'ort:werkstatt')),
+    fahrt('paket', 'Päckchenreise', amOrt(w, 'ort:werkstatt')),
     fahrt('bus', 'Postbus', fährt ? mit(bus) : { ...mit(bus), order: { kind: 'reisen', to: bus }, later: { why: 'Der Postbus macht Pause. Gleich fährt er weiter.' } }),
     besuch('gleis', 'Zug schauen', amZug(w, nah)),
     besuch('schafe', 'Hüpfende Schafe', bei('ding:schafherde', 'Ein Schaf anstupsen')),

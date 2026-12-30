@@ -56,6 +56,51 @@ test('Die Kamera zeigt die Katze, geht beim Spaziergang mit und lässt los, soba
   assert.ok(Math.hypot(zwei.rig.shown.x + 12, zwei.rig.shown.z - 5) < 6);
 });
 
+test('Der Chor singt gleich nach dem Tipp, zu jeder Stunde, auch wenn die Kapelle spielt oder die Uhr springt, und geht danach heim', () => {
+  for (const stunde of [12, 1, 18]) {
+    const { w, view, port, run, kachel } = spiel(stunde), sänger = () => w.people.list.filter((p) => p.visible && p.pose === 'singt' && p.hold === 'noten').length;
+    run(4);
+    if (stunde === 12) assert.equal(w.market.music, 'bläser');
+    takeSeat(port, view, kachel('chor'));
+    let t = 0;
+    while (w.market.music !== 'chor' && t < 10) run(0.1), t += 0.1;
+    assert.ok(t < 4, `um ${stunde} erst nach ${t.toFixed(1)} s`);
+    run(1.5);
+    assert.ok(sänger() >= 5, `um ${stunde}: ${sänger()}`);
+    if (stunde !== 1) continue;
+    port.ask({ kind: 'stunde', hour: 10 });
+    run(5);
+    assert.ok(w.market.music === 'chor' && sänger() === 6, 'ein Sprung der Uhr unterbricht sie nicht');
+    run(60);
+    assert.ok(!kachel('chor').läuft && sänger() === 0);
+  }
+  // Im Sturm reißt es erst auf.
+  const { w, view, port, run, kachel } = spiel(18);
+  port.ask({ kind: 'wetter', weather: 'sturm' });
+  run(2);
+  takeSeat(port, view, kachel('chor'));
+  run(5);
+  assert.equal(w.market.music, 'chor');
+  // Unterbricht ihn einer, ist das Ständchen aus und die Kachel wieder frei.
+  port.ask({ kind: 'wetter', weather: 'sturm' });
+  run(4);
+  port.ask({ kind: 'wetter', weather: 'klar' });
+  run(1);
+  port.ask({ kind: 'stunde', hour: 12 });
+  run(1);
+  assert.ok(!kachel('chor').läuft && w.market.music !== 'chor');
+});
+
+test('Singt der Chor nach Spielplan, bringt der Tipp nur hin und stellt keine Uhr', () => {
+  const { w, view, port, run, kachel } = spiel(20.3);
+  run(5);
+  assert.ok(w.market.music === 'chor' && kachel('chor').läuft && !kachel('chor').later);
+  takeSeat(port, view, kachel('chor'));
+  run(1);
+  assert.ok(w.hour > 20.3 && !w.market.ständchen);
+  assert.equal(view.zeigtVor, 'chor');
+});
+
 test('Ohne Strom nennt sie den Grund, und G9 bleibt, wie es ist', () => {
   const { w, view, port, run, kachel } = spiel(10), g9 = () => { const { state, facts: { vertrauen, brav, da, blick } } = w.stories.get(katzen); return [state, vertrauen, brav, da, blick]; }, vorher = g9();
   w.power.failed[3] = true;

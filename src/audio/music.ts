@@ -21,6 +21,8 @@ export type Venue = Pick<SoundSource, 'id' | 'at' | 'reach' | 'near' | 'gain'> &
   when: (w: World) => boolean;
   /** Sitzt der Zuschauer an diesem Ort, wird für ihn gespielt: gleich, zu jeder Stunde und mit kurzen Pausen. */
   platz?: PlaceId;
+  /** Hat jemand die Musik eigens gerufen? Wer sie dann hören kann, für den gilt dasselbe wie auf dem Platz. */
+  gerufen?: (w: World) => boolean;
   /** Mechanischer Antrieb 0…1 für `records`: Tempo und Tonhöhe hängen daran. Ohne Angabe spielen Menschen. */
   spin?: (w: World) => number;
   /** Pause zwischen zwei Stücken in Sekunden */
@@ -37,7 +39,7 @@ export function townVenues(): Venue[] {
   return [
     { id: 'karussell', at: [MARKET.carousel.x, 2, MARKET.carousel.z], near: 9, reach: 62, gain: 0.62, records: DISCS, rest: [22, 50], when: (w) => w.market.carousel.phase === 'fahrt' && w.power.level[2]! > 0.5, spin: (w) => (w.power.level[2]! > 0.3 ? clamp(w.market.carousel.v / 0.55) : 0) },
     { id: 'marktkapelle', at: [MARKET.podium.x, 1.4, MARKET.podium.z], near: 12, reach: 84, gain: 0.9, play: 'bläser', feels: ['tanz', 'lied', 'choral'], rest: [7, 14], when: (w) => w.market.music === 'bläser' },
-    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: (w) => w.market.music === 'chor' },
+    { id: 'marktchor', at: [MARKET.podium.x, 1.6, MARKET.podium.z], near: 12, reach: 80, gain: 0.95, records: CHOIR, rest: [7, 14], when: (w) => w.market.music === 'chor', gerufen: (w) => w.market.ständchen && w.market.music === 'chor' },
     { id: 'kirche', at: (_, out) => void Object.assign(out, { x: -22, y: 4, z: -18, muffle: 0.3 }), near: 13, reach: 62, gain: 0.62, play: 'orgel', feels: ['choral'], rest: [40, 90], platz: 'ort:kirche', when: (w) => (w.hour > 9 && w.hour < 10.6) || (w.hour > 17 && w.hour < 18.4) || w.hour > 22.6 },
     ...(alm ? [{ id: 'alm', at: [64, 12.5, -26] as const, near: 9, reach: 48, gain: 0.66, play: 'saiten' as const, feels: ['lied', 'tanz', 'nacht'] as const, rest: [45, 100] as const, when: (w: World) => w.hour > 11 && w.hour < 22 }] : []),
   ];
@@ -46,6 +48,8 @@ export function townVenues(): Venue[] {
 const STUBE: Venue = { id: 'stube', at: [0, 0, 0], reach: 1, gain: 0.09, play: 'stabspiel', records: PIANO, rest: [45, 110], when: () => true };
 /** Solange jemand eigens zum Zuhören dasitzt: Pausen, und wie viel voller es drinnen klingt */
 const PAUSE = [4, 9] as const, VOLL = 2.4;
+/** Ab dieser Lautstärke gilt ein Ort als zu hören. */
+const HÖRBAR = 0.03;
 const feelsAt = (h: number): readonly Feel[] => (h >= 21.5 || h < 5.5 ? ['nacht'] : h < 9 ? ['lied', 'nacht'] : h < 16.5 ? ['lied', 'tanz'] : ['lied', 'choral', 'tanz']);
 
 const TAPES: Record<Instrument, readonly TakeName[]> = { orgel: ['orgel', 'pedal'], bläser: ['trompete', 'waldhorn', 'tuba'], saiten: ['psalter', 'harfe'], stabspiel: ['klangstab', 'harfe'] };
@@ -90,7 +94,7 @@ export class Conductor {
   private free = -1;
   /** So lange haben Glocken und andere Hauptsachen Vorrang. */
   private still = -1;
-  private platz: PlaceId | null = null;
+  private eigens: Venue | undefined;
   private clock = 0;
   private recent: string[] = [];
 
@@ -113,25 +117,25 @@ export class Conductor {
     this.voice = this.now = this.reel = this.piece = this.next = null;
   }
   private hier(v: Venue): boolean {
-    return v.platz !== undefined && v.platz === this.scape.platz;
+    return (v.platz !== undefined && v.platz === this.scape.platz) || (!!v.gerufen?.(this.scape.w) && this.scape.loud(v) > HÖRBAR);
   }
   private spielt(v: Venue, w: World): boolean {
     return this.hier(v) || v.when(w);
   }
-  /** Wer sich eben irgendwo hingesetzt hat, wo Musik gemacht wird, wartet nicht lange darauf. */
+  /** Wer sich eben irgendwo hingesetzt hat, wo Musik gemacht wird, oder sie gerufen hat, wartet nicht lange darauf. */
   private setze(now: number): void {
-    const { platz } = this.scape;
-    if (platz === this.platz) return;
-    this.platz = platz;
     const v = this.venues.find((q) => this.hier(q));
+    if (v === this.eigens) return;
+    this.eigens = v;
     if (!v || (this.voice && this.venue === v)) return;
     this.stop(0.6);
-    this.free = Math.max(this.still, now + 1.2);
+    // Wer gerufen wurde, singt schon sichtbar. Er wartet nicht, bis die Glocken ausgeklungen sind.
+    this.free = v.gerufen?.(this.scape.w) ? now + 1.2 : Math.max(this.still, now + 1.2);
   }
   private choose(w: World): Venue {
     const eigens = this.venues.find((v) => this.hier(v));
     if (eigens) return eigens;
-    let best = STUBE, loud = 0.03;
+    let best = STUBE, loud = HÖRBAR;
     for (const v of this.venues) {
       if (!v.when(w)) continue;
       // Wer im Blick ist, spielt eher als der, an dem man vorbeischaut.

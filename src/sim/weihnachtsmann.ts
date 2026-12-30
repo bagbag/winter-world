@@ -53,6 +53,8 @@ const NEBEN = 1.15, UNTER = 0.45, STEIGT = 1.6;
 const HINAUS = 9, HINEIN = 9;
 /** Bis hierher wartet er in der Halle auf eine freie Straße, höchstens so lange */
 const LOS = 2.6, GEDULD = 14;
+/** Gut zehn Sekunden davon vergehen schon beim Laden der Seite, der Rest ist für das Startbild. */
+const BLEIBT = 75;
 /** So lange winkt er einem Kind, das mitfliegt, vor dem Einsteigen und nach dem Aussteigen */
 const EMPFANG = 3.5, ABSCHIED = 1;
 /** So lange liegt ein Päckchen für das Kind auf dem Schornstein, bevor es von allein fällt */
@@ -222,6 +224,9 @@ export class Weihnachtsmann {
   /** Tag seiner letzten Abendfahrt */
   geflogen = 0;
   private gewartet = 0;
+  /** Bis dahin (Weltzeit) soll er in der Halle bleiben, und wie lange er das auf dieser Fahrt schon tut */
+  private bleibBis = -1;
+  private geblieben = 0;
   /** Ein Kind fliegt mit: Er lässt sich Zeit. */
   gast = false;
   /** Wie lange er beim laufenden Halt schon auf das Kind wartet */
@@ -241,24 +246,13 @@ export class Weihnachtsmann {
   get lage(): Lage {
     return this.fahrt ? lage(this.fahrt, this.t) : { ...HALLE, neigung: 0, rolle: 0 };
   }
-  /** Seit wie vielen Sekunden er lädt oder an dem zu engen Schornstein hängt; sonst unendlich */
-  get lädt(): number {
-    return this.seit((q) => q.art === 'laden');
-  }
-  get klemmt(): number {
-    return this.seit((q) => q.art === 'kamin' && q.eng);
-  }
   /** Der Abschnitt, seit wann er läuft und wie lange noch; null: Er ist nicht unterwegs. */
   get jetzt(): { readonly art: Abschnitt['art']; readonly u: number; readonly rest: number; readonly eng: boolean } | null {
     const q = this.fahrt && teil(this.fahrt, this.t);
     return q && { art: q.art, u: this.t - q.von, rest: q.bis - this.t, eng: q.art === 'kamin' && q.eng };
   }
-  private seit(was: (q: Abschnitt) => boolean): number {
-    const q = this.fahrt && teil(this.fahrt, this.t);
-    return q && was(q) ? this.t - q.von : Infinity;
-  }
   start(): void {
-    this.gewartet = 0;
+    this.gewartet = this.geblieben = 0;
     this.gast = this.losgelassen = false;
     this.verweilt = 0;
     this.fahrt = plane(this.w.parcels.abholen());
@@ -283,6 +277,10 @@ export class Weihnachtsmann {
     this.losgelassen = true;
     return { ok: true, when: 'sofort', text: (teil(f, this.t) as Stand).eng ? 'Oh, zu eng! Der Wichtel hüpft es hinein.' : 'Plumps! Da freut sich jemand.' };
   }
+  /** Bittet ihn, noch in der Halle zu bleiben: Gleich schaut jemand zu. Gilt eine Sekunde, je Fahrt höchstens `BLEIBT`. */
+  bleib(): void {
+    this.bleibBis = this.w.time + 1;
+  }
   /** Er lässt vor der Halle jeden vorbei, aber nicht ewig. */
   hält(t: number, dt: number): boolean {
     const f = this.fahrt;
@@ -294,6 +292,10 @@ export class Weihnachtsmann {
       }
       if (t >= an) this.losgelassen = false;
       this.verweilt = 0;
+    }
+    if (f && this.w.time < this.bleibBis && this.geblieben < BLEIBT && t < LOS && t + dt >= LOS) {
+      this.geblieben += dt;
+      return true;
     }
     if (!f || !((t < LOS && t + dt >= LOS) || (t < f.dauer - HINEIN + 0.6 && t + dt >= f.dauer - HINEIN + 0.6))) return false;
     if (this.gewartet > GEDULD || !this.w.traffic.cars.some((c) => {

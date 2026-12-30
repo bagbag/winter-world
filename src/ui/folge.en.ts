@@ -6,7 +6,6 @@ export default {
   'Filme': 'Films',
   'Alle Filme': 'All films',
   'Was willst du sehen?': 'What would you like to see?',
-  'Zeig mir die Welt': 'Show me around',
   'Anhalten': 'Pause',
   'Weiter': 'Carry on',
   'Noch einmal': 'Once more',

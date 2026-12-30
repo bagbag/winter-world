@@ -86,6 +86,8 @@ class Body {
 }
 
 export class Sight {
+  /** Zählt jede Prüfung mit. Danach teilt die Wegsuche des Rundgangs ihre Arbeit auf die Bilder auf. */
+  geprüft = 0;
   readonly terrain: Terrain;
   private readonly nx: number;
   private readonly nz: number;
@@ -209,6 +211,7 @@ export class Sight {
     }
   }
   clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, not?: string, upto = 1, drin = false): boolean {
+    this.geprüft++;
     return this.first(ax, ay, az, bx, by, bz, not, upto, drin) === FREE;
   }
 
@@ -219,6 +222,7 @@ export class Sight {
   }
   /** Steckt ein Punkt in etwas, klebt er näher als r daran oder tiefer als `above` über dem Boden? */
   crowded(x: number, y: number, z: number, r: number, above = r): boolean {
+    this.geprüft++;
     for (const m of this.moving) if (m.near(x, y, z, r)) return true;
     if (this.underground(x, y - above, z)) return true;
     const k = this.row(z) * this.nx + this.col(x);

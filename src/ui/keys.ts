@@ -1,6 +1,6 @@
 /** Alles, was eine Taste auslösen kann. Kamerabewegung (Pfeile, WASD, Q, E, Plus, Minus, Bild auf/ab) gehört der Kamera. */
 export type KeyAction =
-  | { do: 'film' | 'foto' | 'ton' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
+  | { do: 'rundgang' | 'foto' | 'ton' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
   | { do: 'fläche'; which: 'karte' | 'heft' | 'uhr' | 'pult' | 'spiel' }
   | { do: 'region'; index: number }
   | { do: 'schärfe'; dx: number; dy: number };
@@ -24,7 +24,7 @@ export function keyAction(e: KeyInput, focus: KeyFocus, photo: boolean, letters:
     if (a) return { do: 'schärfe', dx: a[0], dy: a[1] };
   }
   if (focus !== 'taste') {
-    if (e.key === ' ') return { do: photo ? 'auslösen' : 'film' };
+    if (e.key === ' ') return { do: photo ? 'auslösen' : 'rundgang' };
     if (photo && e.key === 'Enter') return { do: 'auslösen' };
   }
   if (e.key === 'Backspace') return { do: 'zurück' };

@@ -2,6 +2,8 @@ import type { Texte } from '../sprache/index.ts';
 
 export default {
   'Karte': 'Map',
+  'Tour': 'Tour',
+  'Tour: Zeig mir die Welt': 'Tour: Show me around',
   'Film': 'Film',
   'Heft': 'Notes',
   'Spielen': 'Play',
@@ -13,6 +15,7 @@ export default {
   'Stellpult': 'Controls',
   'Uhr und Wetter. {0}, Tag {1}': 'Clock and weather. {0}, day {1}',
   'irgendwo geschieht etwas': 'something is happening somewhere',
+  'noch keinen gesehen': 'none watched yet',
   'Neues': 'something new',
   'Neues im Heft': 'something new in the notebook',
   'Wie der Browser': 'As in browser',

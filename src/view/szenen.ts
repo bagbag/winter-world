@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { Events } from '../sim/events.ts';
-import { FLIEGER, blase, flieger, mütze, schneeball, type SzenenName } from '../sim/szenen.ts';
+import { BALL, BROCKEN, BÄUMCHEN, FLIEGER, SKIER, blase, brocken, flieger, landung, mütze, schneeball, type SzenenName } from '../sim/szenen.ts';
 import type { World } from '../sim/world.ts';
 import type { V3 } from '../regions/model.ts';
 import { Geo } from './geo.ts';
 import { U, matMoving } from './material.ts';
 
 const O = new THREE.Object3D(), VOR = new THREE.Vector3();
+/** So liegt der Haufen, der vom Schneeball bleibt: Die Skier zeigen nach oben. */
+const HAUFEN = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, 0));
 
 function strickmütze(): THREE.BufferGeometry {
   const g = new Geo();
@@ -38,11 +40,10 @@ function schneekugel(): THREE.BufferGeometry {
     const l = Math.hypot(x, y, z);
     g.beam([(x / l) * a, (y / l) * a, (z / l) * a], [(x / l) * b, (y / l) * b, (z / l) * b], dick, farbe);
   };
-  for (const [wo, k] of [[[0.5, 0.9, 0.3], 1], [[-0.7, -0.5, 0.6], 0.8], [[0.2, -0.6, -0.9], 0.9]] as const)
+  for (const [wo, k] of BÄUMCHEN)
     for (const [a, b, dick] of [[0.9, 1.12, 0.3], [1.1, 1.32, 0.22], [1.3, 1.52, 0.14], [1.5, 1.68, 0.06]] as const) raus(wo, 1 + (a - 1) * k, 1 + (b - 1) * k, dick * k, 0x2f6b46);
   // Zwei Skier und ein sehr langer roter Schal
-  raus([-0.8, 0.6, 0.1], 0.8, 1.75, 0.055, 0xf0b429);
-  raus([-0.72, 0.62, 0.3], 0.8, 1.7, 0.055, 0xf0b429);
+  for (const [wo, b] of SKIER) raus(wo, 0.8, b, 0.055, 0xf0b429);
   g.torus(0.99, 0.1, 0, 0, 0, 0xc23a35);
   return g.build();
 }
@@ -79,11 +80,13 @@ export class Szenen {
   private readonly blase = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), seife());
   private readonly flieger = new THREE.InstancedMesh(papierflieger(), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, flatShading: true }), FLIEGER);
 
+  private readonly brocken = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, color: 0xf2f6fc, flatShading: true }), BROCKEN);
+
   constructor() {
     PAPIER.forEach((f, i) => this.flieger.setColorAt(i, new THREE.Color(f)));
-    this.flieger.frustumCulled = false;
-    for (const m of [this.mütze, this.ball, this.flieger]) m.castShadow = true;
-    this.group.add(this.mütze, this.ball, this.blase, this.flieger);
+    this.flieger.frustumCulled = this.brocken.frustumCulled = false;
+    for (const m of [this.mütze, this.ball, this.flieger, this.brocken]) m.castShadow = true;
+    this.group.add(this.mütze, this.ball, this.blase, this.flieger, this.brocken);
     for (const m of this.group.children) m.visible = false;
   }
   update(w: World, ruhig: boolean): void {
@@ -99,15 +102,27 @@ export class Szenen {
       this.mütze.rotation.set(0, t * 0.15, ruhig ? q.kipp * 0.4 : q.kipp);
       this.mütze.scale.setScalar(Math.max(0.001, q.da));
     }
+    this.brocken.visible = this.ball.visible && zeit('schneeball') > BALL.platzt;
+    if (this.brocken.visible) {
+      for (let i = 0; i < BROCKEN; i++) {
+        const q = brocken(zeit('schneeball'), i);
+        O.position.set(q.x, q.y, q.z);
+        O.rotation.set(i, i * 1.7, 0);
+        O.scale.set(1, 0.72, 0.86).multiplyScalar(Math.max(0.001, q.r));
+        O.updateMatrix();
+        this.brocken.setMatrixAt(i, O.matrix);
+      }
+      this.brocken.instanceMatrix.needsUpdate = true;
+    }
     if (this.ball.visible) {
       const t = zeit('schneeball');
-      const q = schneeball(t), v = schneeball(t + 0.1);
+      // Steht er, schaut er weiter dorthin, wohin er zuletzt rollte.
+      const q = schneeball(t), rollt = Math.min(Math.max(t, BALL.rollt + 0.1), BALL.liegt - 0.3), a = schneeball(rollt), v = schneeball(rollt + 0.1);
       this.ball.position.set(q.x, q.y, q.z);
-      this.ball.rotation.set(0, Math.atan2(v.x - q.x, v.z - q.z) || 0, 0);
+      this.ball.rotation.set(0, Math.atan2(v.x - a.x, v.z - a.z), 0);
       this.ball.rotateX(q.roll);
-      // Zum Schluss sinkt er zu einem Haufen zusammen. Dann steht er still, die Rolle stört nicht mehr.
-      if (q.platt > 0) this.ball.rotation.set(0, this.ball.rotation.y, 0);
-      this.ball.scale.set(q.r * (1 + q.platt * 0.25), Math.max(0.001, q.r * (1 - q.platt)), q.r * (1 + q.platt * 0.25));
+      this.ball.quaternion.slerp(HAUFEN, q.rest);
+      this.ball.scale.setScalar(Math.max(0.001, q.r));
     }
     if (this.blase.visible) {
       const t = zeit('blase');
@@ -120,12 +135,12 @@ export class Szenen {
     if (this.flieger.visible) {
       const t = zeit('flieger');
       for (let i = 0; i < FLIEGER; i++) {
-        const q = flieger(t, i), v = flieger(t + 0.2, i), n = flieger(t + 0.8, i);
+        const q = flieger(t, i), z = Math.min(t, landung(i) - 1), a = flieger(z, i), v = flieger(z + 0.2, i), n = flieger(z + 0.8, i), flach = t < landung(i) ? 1 : 0;
         O.position.set(q.x, q.y, q.z);
-        O.lookAt(VOR.set(v.x, v.y, v.z));
+        O.lookAt(VOR.set(q.x + v.x - a.x, q.y + (v.y - a.y) * flach, q.z + v.z - a.z));
         // In die Kurve legen
-        const kurve = Math.atan2(n.x - v.x, n.z - v.z) - Math.atan2(v.x - q.x, v.z - q.z);
-        O.rotateZ(-Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(kurve), Math.cos(kurve)) * 4)));
+        const kurve = Math.atan2(n.x - v.x, n.z - v.z) - Math.atan2(v.x - a.x, v.z - a.z);
+        O.rotateZ(-flach * Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(kurve), Math.cos(kurve)) * 4)));
         O.scale.setScalar(Math.max(0.001, q.da * 2.4));
         O.updateMatrix();
         this.flieger.setMatrixAt(i, O.matrix);

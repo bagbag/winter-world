@@ -16,11 +16,11 @@ const voll = (w: World): void => {
   for (const state of ['halle', 'waggon'] as const) for (let slot = 0; slot < n[state]; slot++) w.parcels.list.push({ ...muster, id: id++, state, slot, carrier: 1, t: 1, from: null, round: runde });
 };
 
-test('Päckchen sein kommt an, auch wenn Halle und Zug bis morgen voll sind', () => {
+test('Päckchenreise kommt an, auch wenn Halle und Zug bis morgen voll sind', () => {
   prüfeNeustart(15.03, [], voll);
 });
 
-test('Päckchen sein kommt früh um sechs und mittags an', () => {
+test('Päckchenreise kommt früh um sechs und mittags an', () => {
   prüfeNeustart(6, []);
   prüfeNeustart(13.3, []);
 });

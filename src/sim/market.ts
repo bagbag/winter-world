@@ -18,6 +18,8 @@ const PLACES = 4;
 export const WARE: readonly Hold[] = ['becher', 'mandeln', 'kerze', 'bratwurst', 'teddy', 'lebkuchen', '', 'stern'];
 /** Vorlauf der Musiker in Stunden: Anziehen, Zebrastreifen, Notensuche */
 const LEAD = 1.3;
+/** So lange singt der Chor in s, wenn ihn jemand ruft */
+const STÄNDCHEN = 62;
 const GUESTS = ['Bummel-Berta', 'Nasch-Nils', 'Trödel-Trudi', 'Flitze-Fine', 'Punsch-Peter', 'Guck-Gundula', 'Senf-Simon', 'Hopser-Henri', 'Zimt-Zita', 'Frier-Fred', 'Schal-Schorsch', 'Kicher-Kati', 'Muff-Martha', 'Plausch-Pia', 'Stiefel-Stefan', 'Zappel-Zoe'];
 const G = 0, KERZEN = 2, WURST = 3, HERZEN = 5, MUETZEN = 6;
 
@@ -96,6 +98,8 @@ export class Market {
   crumbs = MARKET.tables.map(() => 0.3);
   readonly spots: Spot[] = [];
   private band: { p: Person; ready: boolean; at: XZ; brass: boolean }[] = [];
+  /** Bis dahin in `w.time` singt der Chor auf Wunsch, zu jeder Stunde */
+  private gerufen = -Infinity;
   private treeBuyer: Person | null = null;
   private treeSeller = false;
   private porter: Person | null = null;
@@ -222,7 +226,8 @@ export class Market {
       p.pose = 'reit';
     });
 
-    // Musik
+    // Musik. Ein Sturm beendet auch das Ständchen, danach steht niemand mehr auf der Bühne.
+    if (this.storm) this.gerufen = -Infinity;
     const ready = this.band.filter((b) => b.ready).length;
     const now = this.programme();
     const play = now && ready >= (this.music ? 3 : 6) ? now : '';
@@ -254,9 +259,23 @@ export class Market {
     this.carousel.phase = p;
     this.carousel.t = 0;
   }
+  /** Singt der Chor gerade, weil ihn jemand gerufen hat? */
+  get ständchen(): boolean {
+    return this.w.time < this.gerufen && !this.storm;
+  }
+  /** Ruft den Chor. Wer noch nicht mit Noten auf der Bühne steht, ist gleich da, wie nach einem Sprung der Uhr. Singt er schon, singt er weiter. */
+  singt(): boolean {
+    if (this.storm || this.ständchen) return false;
+    this.gerufen = this.w.time + STÄNDCHEN;
+    this.band.forEach((m, i) => {
+      if (!m.ready || m.brass) this.people.restart(m.p, this.musician(m, i, true));
+    });
+    return true;
+  }
   /** Spielplan; `lead` zieht den Beginn für den Anmarsch vor. */
   private programme(lead = 0): '' | 'bläser' | 'chor' {
     if (this.storm) return '';
+    if (this.ständchen) return 'chor';
     return this.between(11 - lead, 12.6) || this.between(15 - lead, 16.7) ? 'bläser' : this.between(18.7 - lead, 21) ? 'chor' : '';
   }
 

@@ -53,7 +53,7 @@ export class Wunsch {
   offen = false;
   /** Das Päckchen, solange es unterwegs ist, auch nach der Fabrik */
   gift: Parcel | null = null;
-  /** „Päckchen sein“: das Päckchen, in dem man reist oder zuletzt reiste. Eine abgebrochene Reise gibt Stern und Vorrang an die nächste ab. */
+  /** „Päckchenreise“: das Päckchen, mit dem man reist oder zuletzt reiste. Eine abgebrochene Reise gibt Stern und Vorrang an die nächste ab. */
   reist: Parcel | null = null;
   /** Das jüngste Geschenk, das angekommen ist: Es sitzt vor seiner Tür. */
   daheim: { readonly house: number; readonly kind: ToyKind; readonly hue: number; readonly at: number } | null = null;
@@ -87,7 +87,7 @@ export class Wunsch {
   eigen(p: Parcel): boolean {
     return p === this.gift || p === this.reist;
   }
-  /** „Päckchen sein“ ohne Wunschrad: ein neues Geschenk vom ersten Brief an. Eines vom Wunschrad reist daneben weiter und kommt auch an. null: Der Weg in die Fabrik ist gerade besetzt. */
+  /** „Päckchenreise“ ohne Wunschrad: ein neues Geschenk vom ersten Brief an. Eines vom Wunschrad reist daneben weiter und kommt auch an. null: Der Weg in die Fabrik ist gerade besetzt. */
   schick(kind: ToyKind, hue: number): Parcel | null {
     const p = this.w.parcels.wish(kind, hue, brief());
     if (!p) return null;

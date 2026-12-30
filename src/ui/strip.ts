@@ -25,7 +25,7 @@ export function setPic(b: HTMLElement, pic: IconName): void {
 /** Die Leiste am Bildrand */
 export class Strip {
   readonly el: HTMLElement;
-  readonly tiles: Record<'uhr' | 'karte' | 'spiel' | 'film' | 'heft' | 'ton' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
+  readonly tiles: Record<'uhr' | 'karte' | 'tour' | 'spiel' | 'film' | 'heft' | 'ton' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
   /** Derselbe Schalter für den Ton, wo die Leiste keinen Platz für ihn hat: am Handy, auf einem Platz und in einer Folge. Steht allein in der Ecke. */
   readonly corner: HTMLButtonElement;
   private ui: Ui;
@@ -39,6 +39,7 @@ export class Strip {
     this.tiles = {
       uhr: h('button', { type: 'button', class: 'taste uhr', onclick: flip('uhr') }, h('i', { class: 'schlitz' }), this.time, h('span', { class: 'unten' }, this.sky, this.day)),
       karte: tile('karte', 'Karte', flip('karte')),
+      tour: tile('tour', 'Tour', () => ui.rundgang(), 'tour'),
       spiel: tile('spielen', 'Spielen', flip('spiel')),
       film: tile('film', 'Film', () => ui.film()),
       heft: tile('heft', 'Heft', flip('heft'), 'selten'),
@@ -52,8 +53,9 @@ export class Strip {
     };
     this.corner = h('button', { type: 'button', class: 'taste ohne tonecke', 'aria-label': 'Ton', onclick: () => ui.setSound(!ui.sound.on) }, drawing(icon('stumm')));
     this.tiles.mein.hidden = true;
+    attr(this.tiles.tour, 'aria-label', 'Tour: Zeig mir die Welt');
     this.el = h('nav', { class: 'leiste', 'aria-label': 'Stellpult' }, ...Object.values(this.tiles));
-    // Nach einem Klick mit Zeiger soll die Leertaste wieder den Film schalten und nicht dieselbe Kachel.
+    // Nach einem Klick mit Zeiger soll die Leertaste wieder den Rundgang schalten und nicht dieselbe Kachel.
     this.el.addEventListener('click', (e) => {
       if (e.detail > 0 && this.el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     });
@@ -63,7 +65,7 @@ export class Strip {
     return this.ui.world.happenings().find((q) => q.mein);
   }
   tick(): void {
-    const { world, view, panel, sound, news } = this.ui, c = world.clock(), t = this.tiles;
+    const { world, view, panel, sound, news, memory } = this.ui, c = world.clock(), t = this.tiles;
     text(this.time, clockText(c.hour));
     text(this.day, `Tag ${c.day}`);
     const w = c.weather === 'klar' && c.night > 0.5 ? 'nacht' : c.weather;
@@ -73,7 +75,13 @@ export class Strip {
     }
     attr(t.uhr, 'aria-label', `Uhr und Wetter. ${clockText(c.hour)}, Tag ${c.day}`);
     for (const p of ['uhr', 'karte', 'spiel', 'heft', 'pult'] as const) attr(t[p], 'aria-expanded', String(panel === p));
-    attr(t.film, 'aria-pressed', String(view.mode().kind === 'film'));
+    attr(t.tour, 'aria-pressed', String(view.mode().kind === 'film'));
+    t.film.hidden = !view.episodes().length;
+    // Kein Film beginnt von selbst. Wer noch keinen kennt, sieht hier einen feinen Rahmen; bis er einmal an der Filmwand war, atmet auch das Zeichen. Ohne Lampe: Die gehört dem, was läuft.
+    const neu = !memory.film.seen.length;
+    attr(t.film, 'aria-label', neu ? 'Film, noch keinen gesehen' : 'Film');
+    t.film.classList.toggle('winkt', neu);
+    t.film.classList.toggle('atmet', neu && !memory.book.hints.includes('filmwand'));
     for (const b of [t.ton, this.corner]) {
       attr(b, 'aria-pressed', String(sound.on));
       setPic(b, sound.on ? 'ton' : 'stumm');

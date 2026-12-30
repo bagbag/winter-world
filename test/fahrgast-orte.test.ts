@@ -18,7 +18,7 @@ const tick = (w: World): void => {
   w.time += DT;
   w.cable += DT * 1.9;
 };
-const none = () => {}, bühne = (calm = false): Bühne => ({ calm: () => calm, hoch: () => false, puff: none, funken: none, rider: none, ballon: none, schein: none, leute: none, winkt: none, bitte: () => ({ ok: true, when: 'sofort' }), klang: none, stimme: none, wer: () => 'person:0', sieht: () => true, eile: none });
+const none = () => {}, bühne = (calm = false): Bühne => ({ calm: () => calm, hoch: () => false, puff: none, funken: none, ballon: none, schein: none, leute: none, winkt: none, bitte: () => ({ ok: true, when: 'sofort' }), klang: none, stimme: none, wer: () => 'person:0', sieht: () => true, eile: none });
 /** Fährt mit und prüft jeden Schritt: höchstens `v` je Sekunde und `turn` rad je Sekunde, außer im Dunkeln */
 function fahrt(w: World, source: Source, seconds: number, v: number, turn: number, each: (e: Eye) => void): number {
   const e: Eye = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };

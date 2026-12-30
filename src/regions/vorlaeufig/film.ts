@@ -1,5 +1,5 @@
 import type { World } from '../../sim/world.ts';
-import { an, between, dabei, dolly, nurMit, type Shot, type V } from '../shots.ts';
+import { an, between, bleibt, dabei, dolly, nurMit, type Shot, type V } from '../shots.ts';
 import { HAEUSER } from './bauplaetze/lage.ts';
 import { FELD, bild, malt } from './land/bild.ts';
 import { RAD } from './land/lage.ts';
@@ -12,7 +12,7 @@ const haus = (w: World, was: 'richten' | 'probewohnen'): number => HAEUSER.findI
 const vorHaus = (id: string, dur: number, was: 'richten' | 'probewohnen', k: number, a: V, b: V, l: V): Shot => {
   let last = 0, seen = -Infinity;
   return {
-    id, dur, about: null, want: (w) => (haus(w, was) >= 0 ? k : 0), alive: (w) => haus(w, was) >= 0,
+    id, dur, about: null, want: (w) => (haus(w, was) >= 0 ? k : 0), alive: (w) => haus(w, was) >= 0, halte: (w, s) => { if (haus(w, was) >= 0) bleibt(`vorlaeufig/bauplaetze:${was}-${haus(w, was) + 1}`)(w, s); },
     frame: (u, w, pos, look) => {
       // Zieht der Bau weiter, bleibt der Blick bis zum Schnitt, wo er war. Eine Sekunde ohne Bild heißt: neu geschnitten.
       const i = haus(w, was);

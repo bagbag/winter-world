@@ -1,7 +1,7 @@
 import { type Texte } from '../../sprache/index.ts';
 
 export default {
-  'Als Päckchen mitfahren': 'Ride as a parcel',
+  'Mit dem Päckchen mitreisen': 'Travel with the parcel',
   'Hineinsetzen': 'Take a seat',
   'Dazusetzen': 'Sit with them',
   'Kind am Zaun': 'Child at the fence',
@@ -18,7 +18,7 @@ export default {
   'Gondel': 'Cable car',
   'Riesenrad': 'Big wheel',
   'Bei Sturm kommt der Deckel drauf. Anderes Wetter gibt es bei der Uhr.': 'In a storm the lids go on. You can change the weather by the clock.',
-  'Päckchen sein': 'Be a parcel',
+  'Päckchenreise': 'Parcel trip',
   'Postbus': 'Post bus',
   'Mein Geschenk': 'My present',
   'Baum schütteln': 'Shake the tree',
@@ -138,6 +138,14 @@ export default {
   'Alle Streichhölzer an! Schnell, Löschke!': 'All the matches are lit! Quick, Douse!',
   'Riesen-Seifenblase': 'Giant soap bubble',
   'Eine riesige Seifenblase! Bitte nicht pusten.': 'A giant soap bubble! Please do not blow.',
+  'Der Chor singt': 'The choir sings',
+  'Pst, der Chor singt! Sing ruhig mit.': 'Shh, the choir is singing! Feel free to sing along.',
+  'Schneeball rollt ins Tal': 'Snowball rolls downhill',
+  'Da rollt etwas vom Gipfel. Und es wird immer größer!': 'Something is rolling down from the summit. And it keeps getting bigger!',
+  'Mütze für den Baum': 'A hat for the tree',
+  'Der große Baum friert. Da kommt eine Mütze geflogen!': 'The big tree is cold. Here comes a flying hat!',
+  'Papierflieger': 'Paper planes',
+  'Achtung, Papierflieger! Einer nach dem anderen.': 'Watch out, paper planes! One after another.',
   'Die Katze ist noch unterwegs. Warte, bis sie fort ist.': 'The cat is still on her way. Wait until she has gone.',
   'Die Katze ist doch gerade da!': 'But the cat is here right now!',
   'Die Katze hat sich gerade versteckt. Such sie zuerst!': 'The cat is hiding right now. Find her first!',

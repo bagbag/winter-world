@@ -195,7 +195,7 @@ export type Mode =
   | { readonly kind: 'mitfahren'; readonly on: VehicleId | PlaceId; readonly who: PersonId | null; readonly train?: VehicleId | PlaceId; readonly seat?: Sitz }
   | { readonly kind: 'foto'; readonly frozen: boolean; readonly aperture: number };
 export type Order =
-  /** Rundgang: erst ein Blick über die ganze Welt, dann die Gegend vor Augen, sonst die nächste der Runde. region: gleich dort und länger. */
+  /** Rundgang: Die Kamera fliegt von dort los, wo sie steht. region: dorthin, und er bleibt länger. */
   | { readonly kind: 'film'; readonly region?: RegionId }
   /** Dieses Kapitel von vorn, auch „Noch einmal“ und mitten aus einem anderen. Läuft danach, auch wenn vorher angehalten war. */
   | { readonly kind: 'folge'; readonly chapter: string }
@@ -231,7 +231,7 @@ export type BoardPicture = 'zug' | 'hölzer' | 'schlitten' | 'kleinewelt' | 'bal
   // Besuche bei etwas, das auf einen Tipp antwortet
   | 'schafe' | 'maus' | 'glaskugel' | 'papierdrache'
   // Überraschungen
-  | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase';
+  | 'katzenbesuch' | 'tapp' | 'tischgang' | 'polarlicht' | 'sternregen' | 'feuerwerk' | 'laternen' | 'blase' | 'chor' | 'schneerolle' | 'baummütze' | 'papierflieger';
 /** group: Fahrt, ein Ort zum Dasein und Antippen, etwas zum Ausprobieren oder eine Überraschung zum Zuschauen */
 export type BoardEntry = Seat & { readonly picture: BoardPicture; readonly name: string; readonly group: 'mitfahren' | 'besuchen' | 'tun' | 'staunen'; /** Geschieht gerade. Ein Tipp bringt hin und startet nichts neu. */ readonly läuft?: true };
 /** Lage auf dem Bildschirm in CSS-Pixeln; edge: außerhalb, am Rand angelegt */

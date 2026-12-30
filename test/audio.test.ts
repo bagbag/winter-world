@@ -110,6 +110,39 @@ test('wer in der Kirche sitzt, hört gleich die Orgel, auch wenn sonst Pause ist
   assert.equal((c.now as { venue: string } | null)?.venue, 'kirche');
 });
 
+test('wer den Chor ruft, hört ihn gleich, auch wenn gerade das Radio oder das Karussell spielt', () => {
+  for (const andere of ['stube', 'karussell']) {
+    const w = new World();
+    // Nimmt alles hin und klingt nicht.
+    const stumm: object = new Proxy(function () {}, { get: () => stumm, apply: () => stumm, construct: () => stumm }), strip = { kit: { ctx: {} }, input: {}, sources: [], tone: () => {} };
+    Object.assign(globalThis, { GainNode: stumm, AudioBufferSourceNode: stumm });
+    let da = false;
+    const band = { duration: 90 };
+    const scape = {
+      w, regie: null, platz: null, far: 0, offGaze: () => 0, loud: (v: { id?: string }) => (v.id === 'marktchor' ? (da ? 0.3 : 0.01) : andere === 'karussell' && v.id === 'karussell' ? 0.5 : 0),
+      kit: { rng: makeRng(3), bank: { take: () => [band] } },
+      open: () => ({ strip, gain: 1 }), roomVoice: () => ({ strip, gain: 1 }), close: () => {},
+    };
+    const c = new Conductor(scape as unknown as Scape, townVenues());
+    w.market.carousel.phase = 'fahrt';
+    w.market.carousel.v = 0.62;
+    let t = 0;
+    const lauf = (sec: number): void => { for (const bis = t + sec; t < bis; t += 0.05) c.tick(w, t, t + 0.26, 0.05); };
+    lauf(8);
+    assert.equal(c.now?.venue, andere);
+    // Eben hat es noch geläutet.
+    c.hush(t + 13);
+    assert.ok(w.market.singt());
+    w.market.music = 'chor';
+    lauf(1);
+    assert.equal(c.now?.venue, andere, 'von fern bleibt alles, wie es ist');
+    // Die Kamera kommt an.
+    da = true;
+    lauf(2);
+    assert.equal((c.now as { venue: string } | null)?.venue, 'marktchor', andere);
+  }
+});
+
 test('eine Dauerquelle, die niemand mehr hören soll, wird ausgeblendet und angehalten', () => {
   // Node hat kein Web Audio. Der Klanggraph nimmt hier nur entgegen, was er tun soll.
   class Knoten {

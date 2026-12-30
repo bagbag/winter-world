@@ -29,8 +29,10 @@ export interface Ui {
   /** Fehlt, solange es nur eine Sprache gibt */
   readonly language: ((l: Prefs['sprache']) => void) | undefined;
   photo(motiv?: boolean): void;
-  /** Kachel „Film“: zeigt Geschichten und Rundgang zur Wahl, auch während der Rundgang läuft. Ohne Geschichten schaltet sie ihn. */
+  /** Kachel „Film“: zeigt die Geschichten zur Wahl. */
   film(): void;
+  /** Kachel „Tour“ und Leertaste: Die Kamera fliegt von allein durch die Welt, oder sie hält an. */
+  rundgang(): void;
   hide(): void;
   surprise(): void;
   readPaper(): void;

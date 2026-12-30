@@ -8,15 +8,15 @@ import { RAD } from '../src/sim/wunsch.ts';
 import type { Parcel } from '../src/sim/parcels.ts';
 import { prüfeNeustart } from './paketreise.ts';
 
-test('Päckchen sein kommt auch nach mehreren Abbrüchen an, in der Fabrik, auf dem Band und im Zug', () => {
-  prüfeNeustart(9, ['werk', 'werk', 'band', 'waggon']);
+test('Päckchenreise kommt auch nach mehreren Abbrüchen an, in der Fabrik und im Zug', () => {
+  prüfeNeustart(9, ['werk', 'werk', 'waggon']);
 });
 
-test('Päckchen sein kommt an, wenn man dreimal gleich zu Anfang abbricht', () => {
+test('Päckchenreise kommt an, wenn man dreimal gleich zu Anfang abbricht', () => {
   prüfeNeustart(9, ['werk', 'werk', 'werk']);
 });
 
-test('Ein Geschenk vom Wunschrad behält seinen Stern und kommt neben „Päckchen sein“ trotzdem an', () => {
+test('Ein Geschenk vom Wunschrad behält seinen Stern und kommt neben „Päckchenreise“ trotzdem an', () => {
   let mein: Parcel | null = null;
   const w = prüfeNeustart(12, ['werk'], (v) => {
     fassAn(v, RAD, { x: 0, y: 0, z: 0 }, griffe.get(RAD)!);

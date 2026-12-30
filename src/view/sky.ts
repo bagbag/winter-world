@@ -344,11 +344,11 @@ export class Sky {
     this.sparks.geometry.getAttribute('position').needsUpdate = true;
     this.sparks.geometry.getAttribute('color').needsUpdate = true;
   }
-  /** Ein Schwung Funken aus einem Feuer. Sie steigen auf und verglühen. */
-  funken(x: number, y: number, z: number): void {
-    for (let i = 0; i < 34; i++) {
+  /** Ein Schwung Funken, etwa aus einem Feuer: `n` Stück, die im Umkreis `um` aufsteigen und verglühen. */
+  funken(x: number, y: number, z: number, n = 34, um = 0.12): void {
+    for (let i = 0; i < n; i++) {
       const a = this.rng() * TAU, r = 0.25 + this.rng() * 0.7;
-      this.spark(x + Math.cos(a) * 0.12, y, z + Math.sin(a) * 0.12, Math.cos(a) * r, 1.8 + this.rng() * 2.4, Math.sin(a) * r, FUNKE, 1.5 + this.rng() * 1.2);
+      this.spark(x + Math.cos(a) * um, y, z + Math.sin(a) * um, Math.cos(a) * r, 1.8 + this.rng() * 2.4, Math.sin(a) * r, FUNKE, 1.5 + this.rng() * 1.2);
     }
   }
   private spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: readonly number[], life: number): void {

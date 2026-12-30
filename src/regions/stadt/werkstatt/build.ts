@@ -10,7 +10,6 @@ export const scene: Scene = {
       group: workshop.group,
       figures: [kind.figur],
       update: (w, dt, eye) => {
-        workshop.rider = eye.rider ?? null;
         workshop.update(w, dt, eye.camera);
         kind.update(w);
       },

@@ -28,7 +28,7 @@ import { gang } from './sim/katzengang.ts';
 import { LISTE, wann, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
 import type { Eye, Sight, Source, Strahl } from './view/cabin/types.ts';
-import { REGIONS, distanceTo, regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
+import { regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean;
@@ -178,8 +178,8 @@ export class Session implements ViewPort {
       this.still = Infinity;
       this.gestures(ride);
     }
-    // Film und Mitfahrblick kennen keine verdeckten Ränder.
-    if (m.kind === 'film' || this.cabin()) this.rig.cam.clearViewOffset();
+    // Der Mitfahrblick kennt keine verdeckten Ränder.
+    if (this.cabin()) this.rig.cam.clearViewOffset();
     this.emit({ kind: 'art', mode: m });
   }
   /** Wo man gerade sitzt; auch beim Fotografieren während der Fahrt */
@@ -356,6 +356,8 @@ export class Session implements ViewPort {
   private tap(x: number, y: number): void {
     this.idle = 0;
     if (this.m.kind === 'foto') return this.focusAt(x, y);
+    // Jeder Tipp in die Welt hält den Rundgang an, und was getroffen ist, antwortet auch noch.
+    if (this.m.kind === 'film') this.free();
     if (this.m.kind === 'frei' && this.hinein(x, y)) return;
     const hit = this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches);
     // Während des Feuerwerks zündet ein Tipp ins Leere eine eigene Rakete.
@@ -381,8 +383,7 @@ export class Session implements ViewPort {
     this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : t.startsWith('ort:') ? this.picker.front(t as PlaceId) : this.picker.mark(t) });
   }
   private act({ target: t, at }: Hit): void {
-    // Wer im Film jemanden antippt, will hinschauen: Die Kamera bleibt stehen, bevor die Fahrkarte kommt.
-    if (this.m.kind === 'film' && t !== 'boden' && t !== 'baum') this.free();
+    if (this.m.kind === 'film') this.free();
     if (t === 'boden' || t === 'baum') {
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (this.far() || !at) this.follows() || this.select(null);
@@ -453,7 +454,8 @@ export class Session implements ViewPort {
       case 'film':
         this.port.stopWarp();
         this.rig.release();
-        this.roll(o.region ? { region: o.region.slice(7) as RegionKey } : { ...this.nearby(), rundgang: true });
+        // Hinter dem Startbild stand er schon. Von dort geht er einfach weiter.
+        if (this.m.kind !== 'film' || o.region) this.roll(o.region?.slice(7) as RegionKey | undefined);
         // Der Rundgang führt fort von dem, was ausgewählt war.
         this.select(null);
         return;
@@ -575,20 +577,18 @@ export class Session implements ViewPort {
     this.veil = 1;
     this.yaw = this.nod = this.pause = 0;
   }
-  /** Wo der Film weitergehen soll: in der Gegend vor Augen oder, wenn sie keine Einstellungen hat, in der nächsten. Leer, wenn er dort schon war oder der ganze Tisch im Bild ist. */
-  private nearby(): { region?: RegionKey } {
-    if (this.m.kind === 'film' || this.stage() === 'tisch') return {};
-    const { x, z } = this.rig.shown, d = (k: RegionKey): number => distanceTo(REGIONS.find((r) => r.key === k)!.bounds, x, z);
-    const region = REGIONS.map((r) => r.key).filter((k) => this.film.has(k)).reduce((a, b) => (d(b) < d(a) ? b : a));
-    return region === this.film.at ? {} : { region };
-  }
   /** Von selbst übernimmt der Film nur, wo es etwas zu filmen gibt. Sonst risse er den Blick in eine andere Gegend. */
   private filmable(): boolean {
     return this.stage() === 'tisch' || this.film.has(regionAt(this.rig.shown.x, this.rig.shown.z));
   }
-  private roll(to: Parameters<Director['cut']>[1] = {}): void {
+  /** Die Kamera hebt dort ab, wo sie gerade steht. Von einem Platz im Zug oder im Haus aus geht das nicht, dann beginnt der Rundgang aus dem Dunkel. */
+  private roll(region?: RegionKey): void {
     this.besuche(null);
-    this.film.cut(this.w, to);
+    if (this.cabin()) this.film.cut(this.w, { region });
+    else this.film.heb(this.rig.cam, this.look, region);
+    this.filmt();
+  }
+  private filmt(): void {
     this.told = '';
     this.set({ kind: 'film' });
   }
@@ -745,7 +745,7 @@ export class Session implements ViewPort {
       ü.weiter?.los(w, rig.cam.aspect < 0.8, this.sicht);
       return;
     }
-    const v = ü.blick(w, 0, this.rig.cam.aspect < 0.8);
+    const hoch = rig.cam.aspect < 0.8, v = (this.calm && ü.ruhig?.(w, hoch)) || ü.blick(w, 0, hoch);
     this.schau = { ü, t: 0, v };
     // Von einer zur nächsten: „Zurück“ führt weiter dorthin, wo man vor der ersten war.
     const flug = rig.fliege(v, schaute ? null : ü.name, this.calm);
@@ -771,7 +771,7 @@ export class Session implements ViewPort {
       this.beschlossen.add(s.ü.bild);
       this.sagt(true, s.ü.schluss.satz);
     }
-    const b = s.ü.blick(this.w, s.t, rig.cam.aspect < 0.8, this.sicht), wer = s.bei?.wer;
+    const hoch = rig.cam.aspect < 0.8, b: ReturnType<Überraschung['blick']> = (this.calm && s.ü.ruhig?.(this.w, hoch)) || s.ü.blick(this.w, s.t, hoch, this.sicht), wer = s.bei?.wer;
     if (!b.motiv) s.bei = undefined;
     const v = b.motiv ? this.rahmt(s, b.motiv, dt) : this.freier(s, b, dt), dreh = Math.abs(v.pitch - s.v.pitch) + Math.abs(Math.sin((v.yaw - s.v.yaw) / 2)) * 2;
     const weit = Math.hypot(v.x - s.v.x, v.z - s.v.z) + Math.abs(v.dist - s.v.dist) + dreh * v.dist * 0.5;
@@ -888,7 +888,11 @@ export class Session implements ViewPort {
       }
       if (d.grace) this.w.people.grace = true;
       if (d.event) this.w.events.trigger(d.event);
-      if (d.shot) this.roll({ shot: d.shot });
+      if (d.shot) {
+        this.besuche(null);
+        this.film.cut(this.w, { shot: d.shot });
+        this.filmt();
+      }
       else if (d.view) view();
       else if (d.person) {
         const p = this.w.people.list.find((q) => q.name === d.person);
@@ -981,6 +985,14 @@ export class Session implements ViewPort {
     if (v?.enabled && v.offsetX === x && v.offsetY === y && v.fullWidth === innerWidth && v.fullHeight === innerHeight) return;
     cam.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
   }
+  /** Der Rundgang füllt das ganze Bild. Was die Leiste verdeckte, gleitet dabei zurück, sonst spränge das Bild beim Losfliegen. */
+  private füllt(dt: number): void {
+    const cam = this.rig.cam, v = cam.view;
+    if (!v?.enabled) return;
+    const x = damp(v.offsetX, 0, 1.5, dt), y = damp(v.offsetY, 0, 1.5, dt);
+    if (Math.abs(x) + Math.abs(y) < 0.3) cam.clearViewOffset();
+    else cam.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+  }
   update(dt: number): Frame {
     this.arrived();
     const { rig, look, w } = this, cam = rig.cam, base = winkel(innerWidth / innerHeight);
@@ -988,7 +1000,8 @@ export class Session implements ViewPort {
     this.weitet(base, dt);
     if (this.m.kind !== 'folge') this.lens(this.weite || base);
     let focus: number, aperture: number, tunnel = 0, cut = false;
-    if (this.wartet && this.m.kind === 'film') this.film.verweile();
+    // Hinter dem Startbild wartet auch der Schlitten, sonst flöge er ab, bevor jemand zuschaut.
+    if (this.wartet && this.m.kind === 'film') this.film.verweile(), this.w.weihnachtsmann.bleib();
     if (this.m.kind === 'folge') {
       const f = this.erzähler.update(dt, cam);
       this.arrived();
@@ -1001,6 +1014,7 @@ export class Session implements ViewPort {
       this.rahme();
     } else if (this.m.kind === 'film') {
       const f = this.film.update(dt, w, cam);
+      this.füllt(dt);
       focus = f.focus;
       look.copy(f.look);
       // In der Weite ist alles scharf, erst aus der Nähe tritt der Hintergrund zurück.
@@ -1048,7 +1062,7 @@ export class Session implements ViewPort {
       this.gilt -= dt;
       if (this.gleich && this.besuch && !rig.flying) this.activate(this.besuch);
       if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
-      if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll(this.nearby());
+      if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll();
     }
     const photo = this.m.kind === 'foto';
     if (this.m.kind === 'foto') {

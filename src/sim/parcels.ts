@@ -21,7 +21,7 @@ export type Parcel = { id: number; house: number; state: ParcelState; slot: numb
   ribbon: boolean;
   /** Die erste Schleife misslingt */
   oops: boolean;
-  /** Bestellung eines Kindes am Wunschrad oder „Päckchen sein“ */
+  /** Bestellung eines Kindes am Wunschrad oder „Päckchenreise“ */
   bestellt?: true };
 export type V3 = [number, number, number];
 
@@ -44,7 +44,7 @@ export const hallSlot = (i: number): V3 => [-3 - Math.floor(i / 2) * 1.5, 1.02, 
 const CAPACITY = 12;
 /** So viele Päckchen liegen für den Weihnachtsmann bereit. */
 const VORRAT = 3;
-/** Bestellte bringt die Post: „Päckchen sein“ begleitet sie über Zug und Haustür. Sonst dürfte er sie auch bringen. */
+/** Bestellte bringt die Post: „Päckchenreise“ begleitet sie über Zug und Haustür. Sonst dürfte er sie auch bringen. */
 const darfFliegen = (p: Parcel): boolean => !p.bestellt && hatKamin(p.house);
 /** Empfänger: alles in der Stadt, was eine Straße vor der Tür hat. */
 export const receivers: readonly House[] = townHouses.filter((h) => h.role !== 'chalet');

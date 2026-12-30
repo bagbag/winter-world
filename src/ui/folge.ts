@@ -3,7 +3,6 @@ import { attr, drawing, h, text } from './dom.ts';
 import { KAPITELBILDER, SCHLUSSBILDER } from './folge-bilder.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Ui } from './shell.ts';
-import { RUNDGANGBILD } from './spiel-bilder.ts';
 
 /** Was an der Wand hängt. `episode`: die Kapitel dieser Folge, null: alle Folgen. `from`: Zurück führt wieder zu allen Folgen. */
 type Wall = { readonly episode: string | null; readonly from: boolean };
@@ -40,8 +39,6 @@ export class Folge {
   private steps = 0;
   private leaving = false;
   private open: Wall | null = null;
-  /** Rundgang gewünscht, während die Filmwelt noch ausblendet: Vorher nimmt die Kamera ihn nicht an. */
-  private tour = false;
   /** Wer aus der Geschichte zu den Spielen will. Die Tafel öffnet, sobald sie wieder bedienbar ist. */
   spielen = false;
 
@@ -127,8 +124,7 @@ export class Folge {
     if (first) this.jump(first.id);
   }
   private jump(id: string): void {
-    this.tour = this.spielen = false;
-    this.ui.memory.setFilm({ begun: true });
+    this.spielen = false;
     this.mark();
     this.closeWall(true);
     this.ui.view.order({ kind: 'folge', chapter: id });
@@ -168,7 +164,7 @@ export class Folge {
     history.go(-this.steps);
     this.steps = 0;
   }
-  /** Mitten im Film dessen Kapitel, sonst die Wahl: Geschichten und Rundgang */
+  /** Mitten im Film dessen Kapitel, sonst die Wahl der Geschichten */
   openWall(): void {
     this.hang({ episode: (this.state === 'schluss' ? undefined : this.episode)?.id ?? null, from: false });
   }
@@ -180,7 +176,7 @@ export class Folge {
     const foot = (pic: IconName, word: string, run: () => void) => h('button', { type: 'button', class: 'druck', onclick: run }, drawing(icon(pic)), h('span', {}, word));
     this.wallEl.replaceChildren(
       h('h2', {}, f?.title ?? 'Was willst du sehen?'),
-      h('div', { class: `leine${f ? '' : ' folgen'}` }, ...(f ? f.chapters.map((c) => this.card(c)) : all.map((q) => this.cover(q))), this.around()),
+      h('div', { class: `leine${f ? '' : ' folgen'}` }, ...(f ? f.chapters.map((c) => this.card(c)) : all.map((q) => this.cover(q)))),
       h('div', { class: 'wandfuß' }, !!f && foot('filme', 'Alle Filme', () => this.hang({ episode: null, from: false })), ...(!this.active
         ? [foot('zu', 'Schließen', () => this.leave(false))]
         : [this.state !== 'schluss' && foot('läuft', 'Weiter', () => { this.closeWall(); this.flip(); }), foot('tisch', 'In meine Welt', () => this.leave(false))].filter((b) => b !== false))),
@@ -200,14 +196,6 @@ export class Folge {
   }
   private card(c: FilmChapter): HTMLElement {
     return this.sheet(c, c.id === this.chapter, this.saw(c), () => this.jump(c.id));
-  }
-  /** Der Rundgang durch die eigene Welt hängt neben den Geschichten, auch mitten in einer. */
-  private around(): HTMLElement {
-    return h('button', { type: 'button', class: 'kapitel rundgang', onclick: () => {
-      this.leave(false);
-      this.tour = true;
-      this.tick();
-    } }, h('i', { class: 'klammer' }), h('span', { class: 'blatt' }, drawing(RUNDGANGBILD, 'motiv')), h('span', { class: 'name' }, 'Zeig mir die Welt'));
   }
   private cover(f: FilmEpisode): HTMLElement {
     return this.sheet(f, f === this.episode, f.chapters.every((c) => this.saw(c)), () => this.hang({ episode: f.id, from: true }));
@@ -244,10 +232,6 @@ export class Folge {
     this.leadEl.hidden = !s || this.stage !== 'einstieg' || this.wall;
     const over = !s || this.stage !== 'schluss' || this.wall, was = this.endEl.hidden;
     this.endEl.hidden = over;
-    if (!s && this.tour) {
-      this.tour = false;
-      this.ui.view.order({ kind: 'film' });
-    }
     if (!s) return;
     if (!over && was) {
       this.end();

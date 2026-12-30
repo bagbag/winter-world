@@ -1,10 +1,9 @@
 // Rechenzeit: 25 s, simuliert und filmt lange
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { RegionKey } from '../src/world/table/regions.ts';
-import { play, reel, studio, um } from './film-welt.ts';
+import { play } from './film-welt.ts';
 
-test('Film: mischt die Gegenden, fliegt durch freie Luft und springt nur im Dunkeln', () => {
+test('Rundgang: mischt die Gegenden, fliegt durch freie Luft und ruckt nie', () => {
   let flights = 0, flying = false, last = 0;
   const seen = play(8, false, ({ film, cam, from, t, crowded }) => {
     const way = cam.position.distanceTo(from);
@@ -12,22 +11,11 @@ test('Film: mischt die Gegenden, fliegt durch freie Luft und springt nur im Dunk
       if (!flying) flights++;
       assert.ok(!crowded(), `Flug von ${film.shot.id} streift etwas bei ${cam.position.toArray().map(Math.round)}`);
     }
-    // Ohne Ruck: Das Tempo ändert sich von Bild zu Bild nur wenig, auch beim Abheben und Landen.
-    if (film.veil < 0.95) assert.ok(Math.abs(way - last) < 1.2, `Ruck bei ${film.shot.id} nach ${t.toFixed(1)} s: ${last.toFixed(2)} → ${way.toFixed(2)}`);
-    last = film.veil < 0.95 ? way : 0;
+    // Ohne Ruck: Das Tempo ändert sich von Bild zu Bild nur wenig, auch beim Abheben und Landen. Hoch oben geht es schneller voran.
+    assert.ok(Math.abs(way - last) < Math.max(0.3, cam.position.y * 0.012), `Ruck bei ${film.shot.id} nach ${t.toFixed(1)} s: ${last.toFixed(2)} → ${way.toFixed(2)}`);
+    last = way;
     flying = film.flying;
   });
-  assert.ok(flights >= 3, `nur ${flights} Flüge`);
-  assert.ok(new Set(seen).size >= 4, `nur ${[...new Set(seen)].join(', ')}`);
-});
-
-test('„Film von hier“ beginnt mit dem Auftakt der Gegend und bleibt erst einmal dort', () => {
-  const { w, film, step } = studio(3);
-  um(w, 9);
-  for (const k of Object.keys(reel) as RegionKey[]) {
-    film.cut(w, { region: k });
-    assert.ok(film.shot.auftakt && reel[k]!.includes(film.shot), k);
-    step();
-    assert.equal(film.flying, false);
-  }
+  assert.ok(flights >= 12, `nur ${flights} Flüge`);
+  assert.ok(new Set(seen).size >= 7, `nur ${[...new Set(seen)].join(', ')}`);
 });

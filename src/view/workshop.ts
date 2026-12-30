@@ -41,6 +41,10 @@ const MACHINE: Record<string, Shape> = {
   stern: (g) => {
     for (let i = 0; i < 5; i++) g.cone(0.13, 0.34, Math.sin((i / 5) * TAU) * 0.16, Math.cos((i / 5) * TAU) * 0.16 - 0.17, 0, 0xffd84a, { rz: -(i / 5) * TAU, sz: 0.4, glow: -1.1 }, 5);
   },
+  // Bestanden. Ein goldener Stern sähe hier aus wie der am eigenen Geschenk.
+  haken: (g) => {
+    for (const [a, b] of [[[-0.2, 0.02, 0], [-0.05, -0.15, 0]], [[-0.05, -0.15, 0], [0.24, 0.21, 0]]] as const) g.beam(a, b, 0.05, 0x43b566, { snow: 1, glow: -1.1 });
+  },
   // Goldener Stern am Stab: steckt hinten im Karton, damit man das eigene Geschenk überall wiederfindet
   sternstab: (g) => {
     g.cyl(0.022, 0.022, 1.2, 0, 0, 0, BRASS, { snow: 1 }, 6);
@@ -222,8 +226,6 @@ export class Workshop {
   readonly near = new THREE.Group();
   private inner = new Puppets({ ...MACHINE, ...TOY_SHAPES, ...ELF_SHAPES }, 1500, false);
   /** Was auf Reisen geht und Schatten wirft: Päckchen in aller Welt, Förderband, Verlader */
-  /** Nummer des Päckchens, in dem jemand mitfährt: Es bleibt ohne Band und Schleife, sonst hinge beides vor der Kamera. */
-  rider: number | null = null;
   private outer = new Puppets({ latte: MACHINE.latte!, sternstab: MACHINE.sternstab!, ...pick(TOY_SHAPES, ['paket', 'zeitung', 'band1', 'band2', 'schleife', 'schnur', 'zettel', ...['teddy', 'bahn', 'kreisel', 'haus', 'drachen', 'steine', 'pferd'].flatMap((k) => [`${k}:form`, `${k}:zier`]), 'bahn:räder', 'drachen:schweif']), ...ELF_SHAPES }, 1100, true);
   private shade: Shade;
   private blobs: THREE.InstancedMesh;
@@ -360,7 +362,6 @@ export class Workshop {
     farbton(hue, p.hue, 0.6, 0.5).multiplyScalar(hell);
     if (p.paper) put('paket', mat(A, 0, lift, 0, 0, 0, 0, s, h, s), hue);
     else put('zeitung', mat(A, 0, lift, 0, 0, 0, 0, s, h, s));
-    if (p.id === this.rider) return;
     const red = p.hue < 0.04 || p.hue > 0.95;
     tint.copy(red ? GOLD : RIBBON).multiplyScalar(hell);
     if (p.ribbon) {
@@ -370,9 +371,11 @@ export class Workshop {
     } else if (L.band1 > 0) put('schnur', mat(A, 0, 0, 0, 0, 0, 0, s * 1.02, h * smooth(0, 1, (L.band1 + L.band2 + L.bow) / 3), s * 1.02));
     if (L.oops > 0) put('schleife', mat(A, 0, h * 0.75, 0.1, 0, Math.sin(p.u * 40) * 0.12, 0, 3.1 * L.oops), tint);
   }
-  /** Der goldene Stern steckt hinten im Karton. Wer selbst darin sitzt, sieht ihn nicht. */
+  /** Der goldene Stern steckt hinten im Karton. Auf der Wendelrutsche wächst er und bleibt dem Betrachter zugewandt, sonst verschwände er mit dem Geschenk hinter ihren Windungen. */
   private star(O: Puppets, p: Parcel, w: World): void {
-    if (w.workshop.wunsch.eigen(p) && p.id !== this.rider) O.put('sternstab', T.multiplyMatrices(B, mat(A, 0.34, 0.04, -0.36, 0, Math.sin(w.time * 1.3) * 0.5, 0)));
+    if (!w.workshop.wunsch.eigen(p)) return;
+    const { id, track: { len } } = LEGS[p.leg]!, k = p.state === 'werk' && id === 'wendel' ? smooth(0, 3, p.d) * smooth(0, 3, len - p.d) : 0;
+    O.put('sternstab', T.multiplyMatrices(B, mat(A, 0.34, 0.04, -0.36, 0, Math.sin(w.time * 1.3) * 0.5 - (k && w.workshop.yaw(p)), 0, 1 + 0.75 * k)));
   }
   /** Das angekommene Geschenk springt aus dem Papier und sitzt dann neben der Haustür. Im Lieferwagen steckt der Stern oben auf dem Dach. */
   private arrived(w: World): void {
@@ -576,7 +579,7 @@ export class Workshop {
       }
       if (u > 0.72 && u < 0.93) {
         const g = smooth(0.72, 0.78, u) * (1 - smooth(0.88, 0.93, u));
-        this.put('stern', PODIUM[0], PODIUM[1] + 1.75 + g * 0.3, PODIUM[2], 0, Math.sin(u * 30) * 0.3, 0, g * 1.7);
+        this.put('haken', PODIUM[0], PODIUM[1] + 1.75 + g * 0.3, PODIUM[2], 0, Math.sin(u * 30) * 0.3, 0, g * 1.7);
       }
     } else if (s === 'drehbank' && k === 'kreisel') ry = smooth(0.05, 0.95, u) * TAU * 14;
     else if (s === 'leim') y += smooth(0.44, 0.5, u) * (1 - smooth(0.5, 0.62, u)) * 0.18;

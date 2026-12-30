@@ -91,8 +91,8 @@ test('Die Kamera springt nie: nicht beim Start, nicht beim Wechsel mitten im Flu
 });
 
 test('Der Anfang wartet auf die Kamera', () => {
-  for (const p of ['katzenbesuch', 'tapp', 'tischgang', 'blase']) {
-    const s = spiel(10), t = (): number => s.w.events.auftritt?.t ?? s.w.events.szenen.get('blase')?.t ?? NaN;
+  for (const p of ['katzenbesuch', 'tapp', 'tischgang', 'blase', 'schneerolle', 'baummütze', 'papierflieger']) {
+    const s = spiel(10), t = (): number => s.w.events.auftritt?.t ?? [...s.w.events.szenen.values()][0]?.t ?? NaN;
     tippt(s, p);
     s.run(0.5);
     assert.ok(läuft(s, p) && t() === 0 && s.rig.flying, p);

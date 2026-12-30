@@ -72,7 +72,7 @@ export class MapPanel implements Panel {
     this.backB = h('button', { type: 'button', class: 'blech knapp', onclick: () => this.send({ kind: 'zurück' }) }, drawing(icon('zurück')), h('span', {}));
     const whole = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Ganzer Tisch', title: 'Ganzer Tisch', onclick: () => this.go('tisch') }, drawing(icon('tisch')), h('span', {}, 'Ganzer Tisch'));
 
-    this.filmB = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Film von hier', title: 'Film von hier', onclick: () => { if (this.zoom) view.order({ kind: 'film', region: this.zoom.id }); ui.open(null); } }, drawing(icon('film')), h('span', {}, 'Film von hier'));
+    this.filmB = h('button', { type: 'button', class: 'blech knapp', 'aria-label': 'Tour von hier', title: 'Tour von hier', onclick: () => { if (this.zoom) view.order({ kind: 'film', region: this.zoom.id }); ui.open(null); } }, drawing(icon('tour')), h('span', {}, 'Tour von hier'));
     this.bar = h('div', { class: 'gegend', hidden: true },
       h('button', { type: 'button', class: 'blech nurbild', 'aria-label': 'Ganze Tafel zeigen', onclick: () => this.show(null) }, drawing(icon('zurück'))), this.barName,
       h('button', { type: 'button', class: 'blech an', onclick: () => this.zoom && this.go(this.zoom.id) }, drawing(icon('hin')), h('span', {}, 'Hinreisen')),

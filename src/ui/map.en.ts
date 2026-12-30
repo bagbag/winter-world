@@ -5,7 +5,7 @@ export default {
   'Wen oder was?': 'Who or what?',
   'Wen oder was suchst du?': 'Who or what are you looking for?',
   'Ganzer Tisch': 'Whole table',
-  'Film von hier': 'Film from here',
+  'Tour von hier': 'Tour from here',
   'Ganze Tafel zeigen': 'Show whole map',
   'Gerade jetzt': 'Right now',
   'Hier': 'Here',

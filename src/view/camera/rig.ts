@@ -85,6 +85,12 @@ export class CameraRig {
   private wall: ViewWall | null = null;
   /** Der Blick hält die Höhe, die `jump` oder `travel` nannte, bis jemand selbst schaut oder die Reise weitergeht */
   private hoch = false;
+  /** So flach darf der Blick sein. Wer einen flacheren übernimmt, behält ihn, bis er selbst weiter hinunterschaut. */
+  private flach = PITCH[0];
+  /** Hier wurde die Kamera übernommen: So nah dabei steht sie frei genug, auch dicht an einer Bude. */
+  private geerbt: THREE.Vector3 | null = null;
+  /** Verschiebung der Bildmitte nach der Übernahme. Sie bleibt so, auch wenn eine Fahrkarte aufgeht, bis die Kamera woandershin reist. */
+  private mitte: { readonly x: number; readonly y: number } | null = null;
   /** So weit wurde schon über ihren Rand hinausgezogen */
   private over = 0;
   private flight: Flight | null = null;
@@ -180,7 +186,8 @@ export class CameraRig {
   }
   /** Gibt die gehaltene Höhe auf, ohne dass sich das Bild ändert: Das Blickziel rutscht auf dem Sehstrahl bis zum Boden. Trifft er auf dem Tisch keinen, behält es die Höhe, etwa vor einem Gipfel. Nur wer nach oben schaut, sinkt wie sonst auch. */
   private aufBoden(): void {
-    if (!this.hoch) return;
+    // Wer einen Blick nach oben übernommen hat, soll beim Schieben nicht hinuntersinken.
+    if (!this.hoch || (this.flach < PITCH[0] && this.goal.pitch < PITCH[0])) return;
     const [hx, hz] = this.set.sight.terrain.half, unten: View[] = [];
     for (const v of this.goal.pitch < PITCH[0] ? [] : [this.goal, this.now]) {
       const cp = Math.cos(v.pitch), x = Math.sin(v.yaw) * cp, y = Math.sin(v.pitch), z = Math.cos(v.yaw) * cp, über = (k: number): number => v.y - y * k - this.ruhe(v.x - x * k, v.z - z * k, v.dist + k), hin = über(0) > 0 ? 1 : -1;
@@ -189,7 +196,7 @@ export class CameraRig {
       if (über(b * hin) * hin > 0) return;
       for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (über(m * hin) * hin > 0) a = m; else b = m; }
       const k = b * hin;
-      if (Math.abs(v.x - x * k) > hx || Math.abs(v.z - z * k) > hz) return;
+      if (Math.abs(v.x - x * k) > hx || Math.abs(v.z - z * k) > hz || (this.geerbt && this.near(v.dist + k) !== v.dist + k)) return;
       unten.push({ ...v, x: v.x - x * k, y: v.y - y * k, z: v.z - z * k, dist: this.near(v.dist + k) });
     }
     this.hoch = false;
@@ -208,6 +215,7 @@ export class CameraRig {
       g.z = um.z + z * c - x * s;
     }
     g.pitch = this.tilt(g.pitch + pitch);
+    this.flach = clamp(g.pitch, this.flach, PITCH[0]);
     // Vor einer Schauseite endet das Drehen kurz bevor man an ihr entlang schaut.
     if (this.wall && g.dist < this.distFor(WIDE[1])) g.yaw = this.wall.ry + clamp(short(g.yaw - this.wall.ry), -1.2, 1.2);
     this.turned = 0;
@@ -247,7 +255,7 @@ export class CameraRig {
   }
   /** Was zu sehen ist, wird zum Wunsch. Danach weicht die Kamera von genau diesem Bild aus ab. */
   private tilt(p: number): number {
-    return clamp(p, this.limits(this.goal).pitch[0] < 0 ? INSIDE : PITCH[0], PITCH[1]);
+    return clamp(p, Math.min(this.flach, this.limits(this.goal).pitch[0] < 0 ? INSIDE : PITCH[0]), PITCH[1]);
   }
   private keep(): void {
     const e = this.evade;
@@ -407,6 +415,9 @@ export class CameraRig {
     this.flight = null;
     this.subject = null;
     this.hoch = hoch;
+    this.flach = PITCH[0];
+    this.geerbt = null;
+    this.mitte = null;
     this.keep();
     Object.assign(this.goal, v);
     this.goal.yaw = this.now.yaw + short(this.goal.yaw - this.now.yaw);
@@ -426,12 +437,31 @@ export class CameraRig {
       this.lift = this.rise = 0;
     }
   }
-  /** Die Kamera dort übernehmen, wo gerade eine andere steht, etwa die des Films */
+  /**
+   * Die Kamera dort übernehmen, wo gerade eine andere steht, etwa die des Films. Das Bild bleibt genau so stehen, auch hoch über dem Boden oder mit Blick nach oben,
+   * bis jemand es selbst bewegt: Was ein Kind beim Berühren sah, soll es danach noch sehen.
+   */
   adopt(pos: THREE.Vector3, target: THREE.Vector3): void {
-    const d = pos.clone().sub(target), l = d.length() || 1;
-    this.jump({ x: target.x, y: target.y, z: target.z, dist: l, yaw: Math.atan2(d.x, d.z), pitch: clamp(Math.asin(d.y / l), ...PITCH) }, true);
-    this.own = false;
+    const d = pos.clone().sub(target), l = d.length() || 1, [hx, hz] = this.set.sight.terrain.half, v = this.cam.view;
+    d.divideScalar(l);
+    let dist = this.near(l), wand = false;
+    // Vor einem Schauraum hält ihn die Schauebene, dort, wo der Blick sie trifft.
+    for (const w of this.set.walls) {
+      const a = onWall(w, pos.x, pos.z), b = onWall(w, pos.x - d.x, pos.z - d.z), t = (a.n + w.depth) / (a.n - b.n), u = a.u + (b.u - a.u) * t, y = pos.y - d.y * t;
+      if (a.n > 0 && t > this.distFor(0) && t < Math.min(l * 1.6, this.distFor(WIDE[1])) && Math.abs(u) < w.w / 2 && y > w.low && y < w.high(u)) [dist, wand] = [t, true];
+    }
+    // Weiter draußen als hier darf kein Blickziel liegen.
+    const draußen = (t: number): boolean => Math.abs(pos.x - d.x * t) > hx + DANEBEN || Math.abs(pos.z - d.z * t) > hz + DANEBEN;
+    while (draußen(dist) && dist > this.distFor(0) + 1) dist -= 1;
+    const pitch = Math.asin(d.y);
+    this.jump({ x: pos.x - d.x * dist, y: pos.y - d.y * dist, z: pos.z - d.z * dist, dist, yaw: Math.atan2(d.x, d.z), pitch }, true, !wand);
+    this.flach = Math.min(PITCH[0], pitch);
+    this.geerbt = pos.clone();
     this.still = 0;
+    // Auch die Bildmitte, sonst rückte das Bild auf einmal zur Seite.
+    this.shiftX = v?.enabled ? v.offsetX : 0;
+    this.shiftY = v?.enabled ? v.offsetY : 0;
+    this.mitte = { x: this.shiftX, y: this.shiftY };
   }
   /** Im Bogen hinfliegen: heraus, hinüber, heran. Die Ankunft sucht sich einen freien Winkel. `hoch` wie bei `jump` */
   travel(to: Partial<View> & { x: number; z: number }, name: string, calm: boolean, hoch = false): void {
@@ -572,6 +602,9 @@ export class CameraRig {
     this.keep();
     this.wall = null;
     this.hoch = false;
+    this.flach = PITCH[0];
+    this.geerbt = null;
+    this.mitte = null;
     this.speed = { x: 0, y: 0, z: 0 };
     this.seen = { x: to.x, y: to.y, z: to.z };
     this.subject = subject;
@@ -771,7 +804,7 @@ export class CameraRig {
       const { x, y, z } = this.cam.position;
       this.prepare(0);
       this.own = true;
-      if (close && this.set.sight.crowded(x, y, z, 0.45, 1)) {
+      if (close && !(this.geerbt && this.geerbt.distanceTo(this.cam.position) < 3) && this.set.sight.crowded(x, y, z, 0.45, 1)) {
         const weit = this.heraus();
         if (weit) g.dist = weit;
         else this.out = 2.5;
@@ -845,8 +878,8 @@ export class CameraRig {
   /** Nah- und Fernebene, Bildmitte im freien Teil der Leinwand */
   private lens(dist: number, above: number, dt: number): void {
     const cam = this.cam, { w, h } = this.size, i = this.inset, near = clamp(Math.min(dist * 0.02, above / 2), 0.3, 8);
-    this.shiftX = damp(this.shiftX, (i.right - i.left) / 2, 5, dt);
-    this.shiftY = damp(this.shiftY, (i.bottom - i.top) / 2, 5, dt);
+    this.shiftX = damp(this.shiftX, this.mitte?.x ?? (i.right - i.left) / 2, 5, dt);
+    this.shiftY = damp(this.shiftY, this.mitte?.y ?? (i.bottom - i.top) / 2, 5, dt);
     const move = Math.abs(this.shiftX) + Math.abs(this.shiftY) > 0.5, x = move ? this.shiftX : 0, y = move ? this.shiftY : 0;
     const was = cam.view;
     if (Math.abs(cam.near - near) < near * 0.04 && cam.far === FAR && (move ? was?.offsetX === x && was.offsetY === y && was.fullWidth === w : !was?.enabled)) return;

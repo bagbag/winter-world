@@ -19,8 +19,6 @@ export type Bühne = {
   /** Hochkant gehalten: Der Blick geht höher, sonst sieht man nur Boden. */
   readonly hoch: () => boolean;
   readonly puff: (x: number, y: number, z: number, size: number, tone: number, life: number, vy?: number, vx?: number, vz?: number, dense?: number) => void;
-  /** Nummer des Päckchens, in dem man in diesem Bild sitzt: Seine Schleife hinge sonst vor der Kamera. */
-  readonly rider: (id: number) => void;
   /** Wer in diesem Bild neben einem steht */
   readonly leute: (figuren: readonly Folk[]) => void;
   /** Licht um den eigenen Platz in diesem Bild */
@@ -31,8 +29,8 @@ export type Bühne = {
   readonly winkt: (id: number) => void;
   /** Bittet die Welt um dasselbe wie ein Tipp von außen */
   readonly bitte: (a: Ask) => Answer;
-  /** Ein Schwung Funken steigt aus einem Feuer. */
-  readonly funken: (at: Spot) => void;
+  /** Goldene Funken steigen auf, ohne Angabe so viele und so dicht wie aus einem Feuer. */
+  readonly funken: (at: Spot, n?: number, um?: number) => void;
   /** Handgriff, den man hört (`TOUCHES` in audio/cues.ts) */
   readonly klang: (name: string, at: Spot) => void;
   /** Jemand sagt etwas. */
@@ -56,9 +54,10 @@ export function aufBoden({ von, hin }: Strahl, y: number, weit: number): Spot | 
   return t > 0 && t * Math.hypot(hin[0], hin[2]) < weit ? { x: von[0] + hin[0] * t, y, z: von[2] + hin[2] * t } : null;
 }
 
-/** Ein Geschenk freut sich: ein paar Funken und ein Glöckchen */
+/** Ein Geschenk freut sich: ein Schwung Funken und ein Glöckchen */
 export function funkeln(b: Bühne, { x, y, z }: Spot): Answer {
-  for (let i = 0; i < 6; i++) b.puff(x + 0.3 * Math.sin(i * 2.4), y + 0.25, z + 0.3 * Math.cos(i * 2.4), 0.1, 1, 0.8, 0.8, 0.5 * Math.sin(i * 2.4), 0.5 * Math.cos(i * 2.4), 0.6);
+  // Wenige, und sie beginnen erst über dem Stern: Sonst blendet der Schwung und verdeckt das Geschenk.
+  b.funken({ x, y: y + 1.5, z }, 9, 0.5);
   b.klang('glöckchen', { x, y, z });
   return { ok: true, when: 'sofort', text: 'Es klingelt und funkelt.' };
 }

@@ -22,8 +22,6 @@ const NT = TIMES.length;
 const TURN = 0.7, TILT = 0.45;
 /** Abstände zur Wahl: wie gewünscht, näher heran, weiter weg */
 const NEAR = [1, 0.62, 1.5] as const;
-/** Drei gleiche Glättungen hintereinander: Tempo und Beschleunigung ändern sich stetig. */
-const RATE = 6, LAG = 3 / RATE;
 const EVERY = 0.5;
 const wrap = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
@@ -84,8 +82,15 @@ export class Evader {
   private work: Generator<void, void, void> | null = null;
   private readonly aim: Aim = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dist: 1 };
 
-  constructor(s: Sight) {
+  /** Drei gleiche Glättungen hintereinander, je Sekunde: Tempo und Beschleunigung ändern sich stetig. Weniger ist gemächlicher. */
+  private readonly rate: number;
+  /** So viel hinkt die Kamera deshalb ihrem Plan nach, in s. */
+  private readonly lag: number;
+
+  constructor(s: Sight, rate = 6) {
     this.s = s;
+    this.rate = rate;
+    this.lag = 3 / rate;
   }
   reset(yaw = 0, pitch = 0, near = 0): void {
     this.y = [yaw, yaw, yaw];
@@ -128,7 +133,7 @@ export class Evader {
       if (!this.work && this.clock >= this.next) this.work = this.plan(aim, f, lim, prepare);
       if (this.work?.next().done) this.work = null;
     } else if (this.work) this.work = null;
-    const h = this.head(this.clock), k = 1 - Math.exp(-RATE * dt);
+    const h = this.head(this.clock), k = 1 - Math.exp(-this.rate * dt);
     const pull = (v: number[], to: number): number => {
       v[0]! += (to - v[0]!) * k;
       v[1]! += (v[0]! - v[1]!) * k;
@@ -152,6 +157,10 @@ export class Evader {
 
   /** Bester Standpunkt ohne Rücksicht auf den Weg dorthin: für Schnitte und Flüge. Setzt ihn sofort. */
   choose(aim: (t: number, out: Aim) => void, f: Frame, lim: Limits, prepare: (t: number) => void): void {
+    for (const _ of this.wähle(aim, f, lim, prepare));
+  }
+  /** Dasselbe in Häppchen über mehrere Bilder. Gesetzt wird erst am Ende. */
+  *wähle(aim: (t: number, out: Aim) => void, f: Frame, lim: Limits, prepare: (t: number) => void): Generator<void, void, void> {
     const a = this.aim, at = [0, 1.5, 3.5];
     let best = Infinity, raw = Infinity, yaw = 0, tilt = 0, near = 0;
     // Hier genügt jede zweite Neigung; andere Abstände nur, wenn der gewünschte nichts Freies bietet.
@@ -165,6 +174,7 @@ export class Evader {
           if (p % 2 || Math.abs(dy) > lim.yaw + 1e-6 || (p && (pitch < lim.pitch[0] || pitch > lim.pitch[1]))) sum[k] = 1e9;
           else if (sum[k]! < 1.2) sum[k]! += hidden(this.s, a.x, a.y, a.z, a.yaw + dy, pitch, a.dist * factor, f) / at.length;
         }
+        yield;
       }
       for (let k = 0; k < sum.length; k++) {
         const dy = wrap((k % NY) * YAW), dp = PS[Math.floor(k / NY)]! * PITCH, c = sum[k]! + 0.09 * Math.abs(dy) + 0.16 * Math.abs(dp) + (factor === 1 ? 0 : 0.12);
@@ -185,13 +195,19 @@ export class Evader {
       for (const t of at) {
         prepare(t);
         aim(t, a);
-        spots = spots.filter((v) => {
-          const pitch = a.pitch + v.dp, d = a.dist * v.factor, cp = Math.cos(pitch), yw = a.yaw + v.dy;
-          if (v.dp && (pitch < lim.pitch[0] || pitch > lim.pitch[1])) return false;
-          // Verdeckte Mitte scheidet sofort aus, das hält die Suche billig.
-          if (!this.s.clear(a.x + Math.sin(yw) * cp * d, a.y + Math.sin(pitch) * d, a.z + Math.cos(yw) * cp * d, a.x, a.y, a.z, f.not, 1 - 0.25 / d)) return false;
-          return (v.cost += hidden(this.s, a.x, a.y, a.z, yw, pitch, d, f) / at.length) < best;
-        });
+        const gut: Spot[] = [];
+        for (let n = 0; n < spots.length; n += KEEP) {
+          gut.push(...spots.slice(n, n + KEEP).filter((v) => {
+            const pitch = a.pitch + v.dp, d = a.dist * v.factor, cp = Math.cos(pitch), yw = a.yaw + v.dy;
+            if (v.dp && (pitch < lim.pitch[0] || pitch > lim.pitch[1])) return false;
+            // Verdeckte Mitte scheidet sofort aus, das hält die Suche billig.
+            if (!this.s.clear(a.x + Math.sin(yw) * cp * d, a.y + Math.sin(pitch) * d, a.z + Math.cos(yw) * cp * d, a.x, a.y, a.z, f.not, 1 - 0.25 / d)) return false;
+            return (v.cost += hidden(this.s, a.x, a.y, a.z, yw, pitch, d, f) / at.length) < best;
+          }));
+          yield;
+          prepare(t);
+        }
+        spots = gut;
         if (spots.length > KEEP) spots = spots.sort((u, v) => u.cost - v.cost).slice(0, KEEP);
       }
       for (const v of spots) if (v.cost < best) [best, yaw, tilt, near] = [v.cost, v.dy, v.dp, Math.log(v.factor)];
@@ -208,8 +224,8 @@ export class Evader {
     let trouble = 0;
     for (const t of TIMES) {
       const h = this.head(t0 + t);
-      prepare(t + LAG);
-      aim(t + LAG, a);
+      prepare(t + this.lag);
+      aim(t + this.lag, a);
       trouble = Math.max(trouble, hidden(s, a.x, a.y, a.z, a.yaw + h.yaw, clamp(a.pitch + h.pitch, ...lim.pitch), a.dist * near, f));
     }
     prepare(0);
@@ -247,7 +263,7 @@ export class Evader {
             }
         }
         // Ein Teil der Zeit ist beim Rechnen schon vergangen.
-        const late = this.clock - t0, when = lead + t + LAG - late;
+        const late = this.clock - t0, when = lead + t + this.lag - late;
         prepare(when);
         aim(when, a);
         // Der begonnene Weg hat Vorrang, sonst schwankt die Kamera zwischen links und rechts herum.

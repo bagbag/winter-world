@@ -81,10 +81,11 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
   stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
 
-  // Vorlauf: Beim Herantreten ist schon alles unterwegs.
+  // Vorlauf: Beim Herantreten ist schon alles unterwegs. Nur der Weihnachtsmann, der dabei um 18 Uhr aufbräche, wartet noch auf Zuschauer.
   start.progress(0.55, 0.6, 1);
   for (let i = 0; i < 2700; i++) {
     await atem();
+    own.weihnachtsmann.bleib();
     own.step(1 / 30);
   }
   const gone = saved ? away(own, saved) : undefined;
@@ -101,7 +102,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   }, { panel, levers: Array.from({ length: 5 }, (_, i) => ({ x: panel.x - 1.5, y: panel.y + 1.85, z: panel.z - 6.4 + i * 2.3 })), view: setting.view });
   if (saved) port.restore(saved);
   port.open();
-  const bühne: Bühne = { calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), rider: (id) => void (stage.scenery.rider = id), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: (landung) => void (landung ? (stage.sky.landung = landung) : (stage.sky.mitflug = true)), bitte: (a) => port.ask(a), funken: (p) => stage.sky.funken(p.x, p.y, p.z), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) };
+  const bühne: Bühne = { calm: () => stage.sky.calm, hoch: () => innerWidth / innerHeight < 0.8, puff: (...a) => stage.sky.puff(...a), leute: (f) => void stage.guests.push(...f), schein: (s) => void (stage.cabin.schein = s), winkt: (id) => void (stage.rolling.winkt = id), ballon: (landung) => void (landung ? (stage.sky.landung = landung) : (stage.sky.mitflug = true)), bitte: (a) => port.ask(a), funken: (p, n, um) => stage.sky.funken(p.x, p.y, p.z, n, um), klang: (name, p) => sound.touch(name, p.x, p.y, p.z), stimme: (f, mood) => sound.voice(f, mood), wer: (p) => port.idOf(p), sieht: (a, b) => !setting.sight.crowded(a.x, a.y, a.z, 0.4) && setting.sight.clear(a.x, a.y, a.z, b.x, b.y, b.z, undefined, 0.88), eile: (bis) => shown.eile(35, bis) };
   const mitfahrt = fahrgäste(bühne);
   const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, {
     seat: (train, out, sight) => mitfahrt(shown.world, train, out, () => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => bühne.klang('halteknopf', p), () => bühne.bitte({ kind: 'grüßen', who: train as VehicleId })) ?? stage.rolling.eye(train, out)),
@@ -169,8 +170,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
       port.tick();
       shown.advance(world);
     }
-    // Wer noch im Päckchen sitzt oder am Zaun steht, meldet sich in jedem Bild neu.
-    stage.scenery.rider = stage.rolling.winkt = null;
+    // Wer noch in der Kirche sitzt oder am Zaun steht, meldet sich in jedem Bild neu.
+    stage.rolling.winkt = null;
     stage.sky.mitflug = false;
     stage.sky.landung = null;
     stage.guests.length = 0;

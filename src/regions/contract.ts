@@ -251,8 +251,6 @@ export type Eye = {
   readonly distance: number;
   /** Ruhige Bewegung gewünscht: kleiner ausschlagen, nichts fliegen lassen */
   readonly calm: boolean;
-  /** Nummer des Päckchens, in dem die Kamera gerade sitzt */
-  readonly rider?: number | null;
   readonly camera: THREE.Camera;
 };
 export type View = {

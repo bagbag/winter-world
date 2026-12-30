@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jetzt } from '../src/regions/all-jetzt.ts';
 import { Events } from '../src/sim/events.ts';
-import { FLIEGER, SZENEN, flieger, schneeball, type Szene, type SzenenName } from '../src/sim/szenen.ts';
+import { BALL, FLIEGER, SZENEN, flieger, schneeball, type Szene, type SzenenName } from '../src/sim/szenen.ts';
 import { STEP, World } from '../src/sim/world.ts';
 import { TABLE } from '../src/world/table/regions.ts';
 import { heightAt } from '../src/world/layout.ts';
@@ -40,5 +40,5 @@ test('Nichts springt, nichts verlässt den Tisch, nichts verschwindet im Boden',
       alt = p;
     }
   }
-  assert.ok(schneeball(24).r > 4 * schneeball(4).r, 'er wächst');
+  assert.ok(schneeball(BALL.liegt).r > 4 * schneeball(BALL.rollt).r, 'er wächst');
 });
