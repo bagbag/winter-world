@@ -54,6 +54,8 @@ Die Tabulatortaste führt durch eine Liste „In Sicht“ mit dem, was sich im B
 
 **Frei gehört der Blick dem Nutzer:** Nach dem Loslassen bleibt die Kamera stehen, auch wenn ein Zug durchs Bild fährt. Nur wer sie mitten in ein Haus fährt, wird einmal herausgestellt. Ausgewichen wird allein beim Begleiten.
 
+**Durch den Tunnel:** Wer einen Zug oder jemanden darin von außen begleitet, fährt mit in den Berg (Stadttunnel, Gipstunnel, Salzstollen). Die Kamera schwenkt vor die Lok, fährt ihr voraus und kehrt danach zum gewählten Blick zurück. Drinnen dreht Ziehen nur den Kopf, der bald wieder zur Lok schaut, und Zoomen rückt ein wenig näher oder weiter weg. Ist kein Weg frei, beginnt das Begleiten erst im Berg oder ist „Weniger Bewegung“ an, blendet das Bild kurz ab. Ebenso beim Loslassen, solange sie vor der Lok fährt: Danach steht sie neben dem Gleis. Wartet vorn ein anderer Zug, bleibt sie draußen. Aus großer Ferne bleibt die Kamera draußen, ebenso am Buchtunnel: Er ist seitlich offen, man sieht den Zug darin.
+
 **Reisen** ist ein Bogen: heraus, hinüber, heran, meist in höchstens gut drei Sekunden. Jede Eingabe bricht ihn ab. Züge, Autos und wer darin sitzt, werden dabei gleich begleitet, sonst wären sie bei der Ankunft weg. Die letzten zehn Blicke sind gemerkt. Eine Gegend, die noch rohe Platte ist, antwortet mit einem Satz.
 
 ### Flächen

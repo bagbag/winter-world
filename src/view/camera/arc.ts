@@ -2,7 +2,7 @@ import { clamp, lerp, smooth } from '../../core/math.ts';
 
 /** Blick: worauf (x, y, z), von wo (Drehung, Neigung, Abstand) */
 export type View = { x: number; y: number; z: number; yaw: number; pitch: number; dist: number };
-const smoother = (u: number): number => u * u * u * (u * (6 * u - 15) + 10);
+export const smoother = (u: number): number => u * u * u * (u * (6 * u - 15) + 10);
 
 /**
  * Bogen von einem Blick zum anderen: heraus, hinüber, heran. Karte und Film reisen so.

@@ -19,7 +19,6 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 **In Arbeit (Rückmeldungen vom 30.12.)**
 - Ton schon beim ersten Tipp: steht, unabhängig geprüft. Offen: Pinguine und Hohen Hügel einmal anhören, am echten iPhone den ersten Tipp nach dem Neuladen.
 - Abgebrannte Streichhölzer: Der Trupp fängt an, wo es ringsum nicht mehr brennt, auch bei Sturm; ein angetippter Stummel kommt als nächster dran.
-- Zug im Tunnel: Sein Licht bleibt im Berg, und beim Begleiten fährt die Kamera mit hinein.
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:

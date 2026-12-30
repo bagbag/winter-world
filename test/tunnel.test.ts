@@ -75,3 +75,36 @@ test('Auch nichts Gebautes ragt in den Lichtraum der Züge', async () => {
   }
   assert.ok(geprueft > 1000);
 });
+
+test('Kein Zug leuchtet durch den Berg nach außen, und an den Portalen springt kein Licht', async () => {
+  const canvas = { width: 1, height: 1, getContext: () => new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true }) };
+  Object.assign(globalThis, { document: { createElement: () => canvas } });
+  const [{ Rolling }, { World }, { network }] = await Promise.all([import('../src/view/rolling/fleet.ts'), import('../src/sim/world.ts'), import('../src/regions/network.ts')]);
+  const w = new World(network.lines[0]!.trains), rolling = new Rolling(w), o = pose(), autos = w.traffic.cars;
+  autos.length = 0;
+  let geprueft = 0, hell = 0;
+  for (const r of roehren) for (const n of r.art === 'stadt' ? [0, 1, 2] : [0, 1]) {
+    let vorher: number | null = null;
+    for (let s = r.von - 16; s < r.bis + 50; s += 0.25) {
+      if (r.art === 'stadt') w.rail.trains.forEach((t, i) => Object.assign(t, i === n ? { edge: 'lake', prev: 'front', s } : { edge: 'front', prev: 'lake', s: 60 + i * 60 }));
+      else w.ring.line.vehicles.forEach((v, i) => (v.s = i === n ? s - v.len / 2 : 700 + i * 60));
+      rolling.update(w, 1 / 30);
+      let summe = 0;
+      for (const l of rolling.lamps) {
+        if (r.mund.every((m) => Math.hypot(m.x - l.x, m.z - l.z) > r.bis - r.von + 70)) continue;
+        summe += l.power * l.r ** 2;
+        hell++;
+        for (let a = 0; a < 16; a++) for (const k of [0.3, 0.6, 0.95]) {
+          const q = r.path.nearest(l.x + Math.cos(a * Math.PI / 8) * l.r * k, l.z + Math.sin(a * Math.PI / 8) * l.r * k);
+          if (q.d > 2) continue;
+          geprueft++;
+          assert.ok(q.s < r.von + 0.5 || q.s > r.bis - 0.5, `${r.art}: Spitze bei ${s.toFixed(1)}, Licht im Berg bei ${q.s.toFixed(1)}`);
+        }
+      }
+      r.path.at(s, o);
+      assert.ok(vorher === null || Math.abs(summe - vorher) < 7, `${r.art}: Licht springt bei ${s.toFixed(1)} um ${(summe - vorher!).toFixed(1)}`);
+      vorher = summe;
+    }
+  }
+  assert.ok(geprueft > 5000 && hell > 500, `${geprueft} ${hell}`);
+});

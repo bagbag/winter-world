@@ -3,6 +3,8 @@
  * Kennt weder three noch die Welt; was im Weg steht, kommt als Liste herein (siehe solids.ts).
  */
 
+import type { Roehre } from '../table/roehren.ts';
+
 /** Alle Körper stehen aufrecht. ry dreht wie `Rect` im Lageplan. */
 export type Solid =
   | { readonly kind: 'quader'; readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number; readonly y0: number; readonly y1: number; readonly of?: string }
@@ -12,7 +14,7 @@ export type Solid =
   | { readonly kind: 'kegel'; readonly x: number; readonly z: number; readonly r0: number; readonly r1: number; readonly y0: number; readonly y1: number; readonly of?: string };
 /** Ausgeschnittener Raum im Gelände: aufgeschnittener Berg, Tunnel, Bühne */
 export type Hollow = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly y0: number; readonly y1: number };
-export type Terrain = { readonly half: readonly [x: number, z: number]; readonly height: (x: number, z: number) => number; /** Worauf man steht, auch Steg, Bühne und Eis; fehlt es, zählt `height` */ readonly floor?: (x: number, z: number) => number; readonly hollows: readonly Hollow[] };
+export type Terrain = { readonly half: readonly [x: number, z: number]; readonly height: (x: number, z: number) => number; /** Worauf man steht, auch Steg, Bühne und Eis; fehlt es, zählt `height` */ readonly floor?: (x: number, z: number) => number; readonly hollows: readonly Hollow[]; /** Tunnel, durch die die Kamera einem Zug folgt */ readonly roehren?: readonly Roehre[] };
 
 const CELL = 8;
 const FREE = Infinity;
@@ -89,6 +91,8 @@ export class Sight {
   /** Zählt jede Prüfung mit. Danach teilt die Wegsuche des Rundgangs ihre Arbeit auf die Bilder auf. */
   geprüft = 0;
   readonly terrain: Terrain;
+  /** Solange die Kamera selbst in einem Tunnel steckt: der lichte Raum darin. Von außen bleibt der Berg zu. */
+  rohr: ((x: number, y: number, z: number) => boolean) | null = null;
   private readonly nx: number;
   private readonly nz: number;
   private readonly ox: number;
@@ -146,7 +150,7 @@ export class Sight {
   }
   private underground(x: number, y: number, z: number): boolean {
     const [hx, hz] = this.terrain.half;
-    return Math.abs(x) <= hx && Math.abs(z) <= hz && y < this.terrain.height(x, z) - 0.02 && !this.inHollow(x, y, z);
+    return Math.abs(x) <= hx && Math.abs(z) <= hz && y < this.terrain.height(x, z) - 0.02 && !this.inHollow(x, y, z) && !this.rohr?.(x, y, z);
   }
 
   /** Anteil des Wegs von a nach b bis zum ersten Hindernis; Infinity, wenn der Blick frei ist. `upto` prüft nur den Anfang. `drin`: Körper, in denen b selbst liegt, zählen nicht. */

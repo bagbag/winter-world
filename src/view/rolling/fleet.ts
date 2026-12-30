@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { zugImBerg, zuegeLeer } from '../table/roehren.ts';
+import { imFreien, zugImBerg, zuegeLeer } from '../table/roehren.ts';
 import { clamp, damp, makeRng, smooth } from '../../core/math.ts';
 import { pose, type Pose } from '../../core/path.ts';
 import { aufSitz } from '../../sim/sitz.ts';
@@ -443,7 +443,10 @@ export class Rolling {
           const load = `${id.replace('wagen', '')}/fern`;
           if (load in FAR_LOADS && r.fill > 0.03) r.put(load, r.body, 0, FAR_FLOOR, 0, 0, 0, 0, 1, 0.25 + 0.75 * r.fill, 1);
         }
-        for (const p of look.pools) this.light(o.x + o.dx * p.z, o.z + o.dz * p.z, p.r, p.power, p.kind);
+        for (const p of look.pools) {
+          const l = imFreien(o.x + o.dx * p.z, o.z + o.dz * p.z, p.r);
+          if (l) this.light(l.x, l.z, l.r, p.power * l.k, p.kind);
+        }
       });
     }
 

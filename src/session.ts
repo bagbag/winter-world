@@ -454,9 +454,10 @@ export class Session implements ViewPort {
     switch (o.kind) {
       case 'film':
         this.port.stopWarp();
+        const voraus = this.rig.voraus;
         this.rig.release();
         // Hinter dem Startbild stand er schon. Von dort geht er einfach weiter.
-        if (this.m.kind !== 'film' || o.region) this.roll(o.region?.slice(7) as RegionKey | undefined);
+        if (this.m.kind !== 'film' || o.region) this.roll(o.region?.slice(7) as RegionKey | undefined, voraus);
         // Der Rundgang führt fort von dem, was ausgewählt war.
         this.select(null);
         return;
@@ -585,10 +586,10 @@ export class Session implements ViewPort {
   private filmable(): boolean {
     return this.stage() === 'tisch' || this.film.has(regionAt(this.rig.shown.x, this.rig.shown.z));
   }
-  /** Die Kamera hebt dort ab, wo sie gerade steht. Von einem Platz im Zug oder im Haus aus geht das nicht, dann beginnt der Rundgang aus dem Dunkel. */
-  private roll(region?: RegionKey): void {
+  /** Die Kamera hebt dort ab, wo sie gerade steht. Von einem Platz im Zug oder im Haus aus und auf dem Gleis vor einem Zug (`voraus`) geht das nicht, dann beginnt der Rundgang aus dem Dunkel. */
+  private roll(region?: RegionKey, voraus = false): void {
     this.besuche(null);
-    if (this.cabin()) this.film.cut(this.w, { region });
+    if (this.cabin() || voraus) this.film.cut(this.w, { region });
     else this.film.heb(this.rig.cam, this.look, region);
     this.filmt();
   }
@@ -629,6 +630,9 @@ export class Session implements ViewPort {
       const at = this.port.spot(who);
       if (at) Object.assign(out, at);
       return !!at;
+    }, gleis: () => {
+      const c = p.visible ? null : this.port.carrier(p);
+      return (c && this.subject(c)?.gleis?.()) ?? null;
     } };
   }
   private follow(who: PersonId | VehicleId): void {
@@ -1030,6 +1034,7 @@ export class Session implements ViewPort {
       this.caption();
     } else {
       this.veil = damp(this.veil, 0, 5, dt);
+      rig.sitzt = !!this.cabin() && !this.anflug;
       rig.update(dt, this.calm);
       // Geht die Katze über den Tisch, bebt der Boden, je näher man ist, desto mehr. In ruhiger Darstellung nicht.
       const schritt = this.calm || this.cabin() ? -1 : gang(w);

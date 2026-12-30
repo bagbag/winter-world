@@ -215,7 +215,7 @@ const hollows: Hollow[] = [
   { x0: W.x0, x1: W.wingX, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.wingY },
   { x0: W.wingX, x1: W.x1, z0: W.z0, z1: TOWN_Z + 1, y0: W.y0, y1: W.y1 },
 ];
-export const cityTerrain: Terrain = { half: [HALF_X, HALF_Z], height: heightAt, floor: floorAt, hollows };
+export const cityTerrain: Terrain = { half: [HALF_X, HALF_Z], height: heightAt, floor: floorAt, hollows, roehren };
 export const cityWalls: ViewWall[] = [
   { id: 'fabrik', x: (W.x0 + W.x1) / 2, z: TOWN_Z, ry: 0, w: W.x1 - W.x0, low: W.y0 + 2, high: (u) => workshopTop((W.x0 + W.x1) / 2 + u) - 2, depth: 4, room: TOWN_Z - W.z0 },
 ];

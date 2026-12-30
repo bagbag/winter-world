@@ -93,6 +93,27 @@ vec3 tunnelLicht(vec3 p, vec3 n){
   }
   return sum;
 }`;
+/** So weit vor dem Mund endet das Portal; dahinter liegt schon Fels. */
+const VOR = 1.5;
+/**
+ * Was vom Lichtfleck eines Zugs vor den Portalen liegt: Mitte, Halbmesser und Anteil der Stärke, oder null, wenn er ganz im Berg steckt.
+ * Die Lichtkarte liegt von oben auf dem Gelände, darum schiene er sonst außen auf den Hang. Im Berg leuchtet `tunnelLicht`.
+ */
+export function imFreien(x: number, z: number, r: number): { readonly x: number; readonly z: number; readonly r: number; readonly k: number } | null {
+  for (const { r: { path, von, bis, mund }, b } of kasten) {
+    const rand = r + VOR + 3;
+    if (x < b.x0 - rand || x > b.x1 + rand || z < b.z0 - rand || z > b.z1 + rand) continue;
+    const q = path.nearest(x, z), vorn = q.s - von < bis - q.s, tief = vorn ? q.s - von : bis - q.s;
+    // Der Fleck liegt gerade vor der Lok und in der Kurve deshalb etwas neben dem Gleis.
+    if (q.d > 4 || tief < -r - VOR) continue;
+    const m = mund[vorn ? 0 : 1], v = (x - m.x) * m.dx + (z - m.z) * m.dz - VOR;
+    if (tief > r || v <= -r) return null;
+    if (v >= r) break;
+    const neu = (v + r) / 2;
+    return { x: x + m.dx * (neu - v), z: z + m.dz * (neu - v), r: neu, k: neu / r };
+  }
+  return { x, z, r, k: 1 };
+}
 const punkte = [0, 1, 2].map(() => ({ ...pose(), dy: 0 }));
 /** So weit vor dem Berg beginnt das Licht, und über diese Strecke wird es hell. Sonst spränge es an die Wand. */
 const WEITE = 16, BLENDE = 10;

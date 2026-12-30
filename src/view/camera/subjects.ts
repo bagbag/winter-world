@@ -8,6 +8,8 @@ import type { World } from '../../sim/world.ts';
 import { railFront, railLake, railTown } from '../../world/layout.ts';
 
 export type Point = { x: number; y: number; z: number };
+/** Fahrweg eines Zugs: der Punkt `voraus` vor der Lokspitze (negativ: dahinter) in `ahead` Sekunden, dx/dz in Fahrtrichtung. `mitte`: so weit hinter der Spitze liegt das Ziel */
+export type Gleis = { readonly at: (voraus: number, ahead: number, out: Pose) => void; readonly v: number; readonly mitte: number };
 export type Subject = {
   readonly key: string;
   /** Halbe Breite und halbe Höhe dessen, was zu sehen sein soll */
@@ -16,6 +18,8 @@ export type Subject = {
   readonly known: boolean;
   /** Mitte des Ziels in `ahead` Sekunden. false: gerade nicht zu sehen (im Haus, im Zug). */
   readonly at: (ahead: number, out: Point) => boolean;
+  /** Nur für Züge und wer darin sitzt: So findet die Kamera durch die Tunnel. */
+  readonly gleis?: () => Gleis | null;
 };
 
 const LEN: Record<EdgeId, number> = { front: railFront.len, lake: railLake.len, town: railTown.len };
@@ -62,7 +66,10 @@ export const car = (w: World, id: number): Subject => ({ key: `auto:${id}`, know
 /** Zug des Großen Rings, `n` ist seine Stelle im Fahrplan */
 export function ringTrain(w: World, n: number): Subject {
   const { v } = w.ring.trains[n]!, k = Math.min(1, v.cars.length - 1);
-  return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => { const { line, v } = w.ring.trains[n]!; return (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)); } };
+  return { key: `ring:${n}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => { const { line, v } = w.ring.trains[n]!; return (line.carPose(v, k, q, v.v * a), put(out, q.x, q.y + 1.2, q.z)); }, gleis: () => {
+    const { line, v } = w.ring.trains[n]!, c = v.cars[k]!;
+    return { v: v.v, mitte: c.back + c.len / 2, at: (d, a, out) => void line.path.at(v.s + v.len / 2 + v.v * a + d, out) };
+  } };
 }
 /** Das Geschenk mit dem goldenen Stern. Nach der Ankunft bleibt der Blick noch an der Haustür. */
 export const gift = (w: World): Subject => ({ key: 'geschenk', known: false, wide: 0.8, tall: 0.8, at: (_, out) => {
@@ -81,5 +88,5 @@ export function bodyKey(w: World, id: string): string {
 /** Bei Zügen steht der zweite Wagen in der Mitte, so sind Lok und Anfang des Zugs im Bild. */
 export function train(w: World, id: number): Subject {
   const t = w.rail.trains[id]!, c = t.cars[Math.min(1, t.cars.length - 1)]!;
-  return { key: `zug:${id}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => (trainAt(w, id, c.back + c.len / 2, a, o), put(out, o.x, 1.2, o.z)) };
+  return { key: `zug:${id}`, known: true, wide: 2.2, tall: 0.9, at: (a, out) => (trainAt(w, id, c.back + c.len / 2, a, o), put(out, o.x, 1.2, o.z)), gleis: () => ({ v: t.v, mitte: c.back + c.len / 2, at: (d, a, out) => void trainAt(w, id, -d, a, out) }) };
 }

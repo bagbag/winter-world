@@ -6,6 +6,7 @@ import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './ev
 import type { Sight, Solid } from './sight.ts';
 import type { Linse } from './rahmen.ts';
 import type { Point, Subject } from './subjects.ts';
+import { Tunnelfahrt, blickAus, stand } from './tunnelfahrt.ts';
 import { facing, offWall, onWall, type ViewWall } from './walls.ts';
 
 export type Room = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
@@ -59,6 +60,7 @@ export type Fleck = { x: number; z: number };
  *
  * Ein Bild entsteht aus drei Schichten: Wunsch des Nutzers (`goal`, weich nachgezogen in `now`), Ausweichen (`evade`)
  * und feste Grenzen (Boden, Zimmer). Nur die erste gehört dem Nutzer, und nur er ändert sie.
+ * Folgt sie einem Zug durch den Berg, legt sich `fahrt` über das fertige Bild; darunter läuft alles weiter.
  */
 export class CameraRig {
   readonly goal: View = { x: 0, y: 2, z: 6, yaw: 0, pitch: 0.55, dist: 190 };
@@ -66,8 +68,13 @@ export class CameraRig {
   /** Das fertige Bild samt Ausweichen */
   readonly shown: View = { ...this.goal };
   readonly peep: Peep = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 1, amount: 0 };
-  /** Abblende beim Versetzen in ruhiger Darstellung, 0 … 1 */
-  veil = 0;
+  /** Abblende beim Versetzen in ruhiger Darstellung */
+  private schleier = 0;
+  /** Jemand sitzt selbst im Zug: Dann führt von außen niemand die Kamera durch den Tunnel. */
+  sitzt = false;
+  private readonly fahrt: Tunnelfahrt;
+  /** Der Blick, den es ohne `fahrt` gäbe */
+  private readonly frei: View = { ...this.goal };
   onStage: (s: ZoomStage) => void = () => {};
   /** Der Nutzer hat eingegriffen */
   onInput: () => void = () => {};
@@ -123,6 +130,11 @@ export class CameraRig {
     this.cam = cam;
     this.set = set;
     this.evade = new Evader(set.sight);
+    this.fahrt = new Tunnelfahrt(set.sight.terrain.roehren ?? []);
+  }
+  /** Abblende beim Versetzen, 0 … 1 */
+  get veil(): number {
+    return Math.max(this.schleier, this.fahrt.veil);
   }
 
   /* --------------------------------------------------------------- Maße */
@@ -205,6 +217,11 @@ export class CameraRig {
   }
   /** Drehen und kippen. Mit `um` dreht sich die Anlage um diese Stelle statt um die Bildmitte. */
   turn(yaw: number, pitch: number, um: Fleck | null = null): void {
+    if (this.fahrt.führt) {
+      // Vor der Lok bleibt das Auge auf dem Gleis, und der Kopf folgt dem Finger.
+      this.fahrt.dreht(-yaw, -pitch);
+      return this.onInput();
+    }
     this.touch();
     this.keep();
     const g = this.goal;
@@ -283,6 +300,10 @@ export class CameraRig {
   }
   /** Zoomen; mit Zeiger bleibt der Punkt darunter liegen. Vor einem großen Bau ist Schluss, statt in ihn hineinzufahren. */
   zoom(k: number, px?: number, py?: number): void {
+    if (this.fahrt.führt) {
+      this.fahrt.zoomt(k);
+      return this.onInput();
+    }
     const vor = { ...this.goal };
     this.heran(k, px, py);
     if (k >= 1 || this.subject || this.wall || this.limits(this.goal).pitch[0] < 0) return;
@@ -376,6 +397,7 @@ export class CameraRig {
   private ray = new THREE.Raycaster();
   /** Punkt der Anlage unter dem Zeiger: Schauseite, sonst Gelände */
   pick(px: number, py: number): { x: number; y: number; z: number; wall: ViewWall | null } | null {
+    if (this.set.sight.rohr) return null;
     this.ray.setFromCamera(new THREE.Vector2((px / this.size.w) * 2 - 1, 1 - (py / this.size.h) * 2), this.cam);
     const { origin: o, direction: d } = this.ray.ray, S = this.set.sight, low = -8;
     let best = Infinity, wall: ViewWall | null = null;
@@ -413,6 +435,8 @@ export class CameraRig {
   /** `hoch`: `v.y` gilt wirklich. Sonst liegt der Blick am Boden, je nach Abstand. */
   jump(v: Partial<View>, instant = false, hoch = false): void {
     this.flight = null;
+    this.verlasse(() => void Object.assign(this.now, this.goal));
+    if (instant) this.fahrt.weg();
     this.subject = null;
     this.hoch = hoch;
     this.flach = PITCH[0];
@@ -442,6 +466,7 @@ export class CameraRig {
    * bis jemand es selbst bewegt: Was ein Kind beim Berühren sah, soll es danach noch sehen. `steht`: Auch die Stufe gilt sofort, damit schon dieser Tipp trifft, was nur aus der Nähe geht.
    */
   adopt(pos: THREE.Vector3, target: THREE.Vector3, steht = false): void {
+    this.anderswo();
     const d = pos.clone().sub(target), l = d.length() || 1, [hx, hz] = this.set.sight.terrain.half, v = this.cam.view;
     d.divideScalar(l);
     let dist = this.near(l), wand = false;
@@ -564,20 +589,52 @@ export class CameraRig {
     this.place = name;
     const p = { x: 0, y: 0, z: 0 };
     s.at(0, p);
-    this.depart(this.complete({ ...p, dist, pitch: clamp(this.shown.pitch, 0.35, 0.8) }), s, calm);
+    this.depart(this.complete({ ...p, dist, pitch: clamp(this.gewählt.pitch, 0.35, 0.8) }), s, calm);
   }
   /** Loslassen: Der Blick bleibt, wo er ist. */
   release(): void {
     if (!this.subject && !this.flight) return;
     this.flight = null;
+    // `own`: Dort wird noch einmal geprüft, ob sie in etwas steckt.
+    this.verlasse(() => { this.settle(this.goal, 1); Object.assign(this.now, this.goal); this.own = false; });
     this.subject = null;
     this.keep();
     Object.assign(this.goal, this.now);
     this.anchor(this.goal);
     this.own = true;
   }
+  /** Der Blick des Nutzers, auch während die Kamera gerade durch einen Tunnel fährt */
+  private get gewählt(): View {
+    return this.fahrt.an ? this.frei : this.shown;
+  }
+  /** Fährt sie gerade vor einem Zug her? Von dort darf auch der Rundgang nicht abheben. */
+  get voraus(): boolean {
+    return this.fahrt.gebunden;
+  }
+  /** Beendet die Fahrt durch den Tunnel. Ganz am Anfang und Ende des Schwenks geht es genau von hier weiter. Sonst stünde die Kamera auf dem Gleis vor dem Zug oder im Berg, dann führt eine Blende hinaus. Rückgabe: Es wird geblendet. */
+  private verlasse(hinaus: () => void): boolean {
+    const { fahrt } = this, { sight } = this.set;
+    sight.rohr = null;
+    if (!fahrt.an) return fahrt.bleibt(), false;
+    if (fahrt.gebunden) return fahrt.verlässt(hinaus), true;
+    fahrt.weg();
+    this.evade.reset();
+    this.lift = this.rise = 0;
+    Object.assign(this.now, this.shown);
+    return false;
+  }
+  /** Das Bild kommt inzwischen von woanders: Die Tunnelfahrt endet ohne Blende, darunter gilt der Blick des Nutzers. */
+  private anderswo(): void {
+    if (this.fahrt.an) {
+      this.settle(this.goal, 1);
+      Object.assign(this.now, this.goal);
+    }
+    this.fahrt.weg();
+    this.set.sight.rohr = null;
+  }
   /** Lässt los und vergisst, wem sie folgte: Alle gehörten zu einer anderen Welt. */
   forget(): void {
+    this.anderswo();
     this.release();
     this.past.length = 0;
   }
@@ -593,17 +650,17 @@ export class CameraRig {
     return true;
   }
   private remember(): void {
-    this.past.push({ view: { ...this.shown }, name: this.place, subject: this.subject, hoch: this.hoch });
+    this.past.push({ view: { ...this.gewählt }, name: this.place, subject: this.subject, hoch: this.hoch });
     if (this.past.length > 10) this.past.shift();
   }
   private complete(v: Partial<View>): View {
-    const o: View = { ...this.shown, ...v };
+    const o: View = { ...this.gewählt, ...v };
     if (v.y === undefined) o.y = this.eyes(o.x, o.z);
     o.dist = this.near(o.dist);
     return o;
   }
   private depart(to: View, subject: Subject | null, calm: boolean, exact = false): void {
-    const from = { ...this.shown };
+    const chosen = { ...this.gewählt }, from = this.verlasse(() => {}) ? chosen : { ...this.shown };
     this.keep();
     this.wall = null;
     this.hoch = false;
@@ -635,7 +692,7 @@ export class CameraRig {
   private land(): void {
     const f = this.flight!;
     this.flight = null;
-    this.veil = 0;
+    this.schleier = 0;
     Object.assign(this.goal, this.now);
     if (!f.subject || f.t < f.T * 0.7) {
       this.subject = null;
@@ -647,7 +704,7 @@ export class CameraRig {
     f.t += dt;
     if (f.subject) this.track(f.subject, dt, f.to);
     if (f.calm) {
-      this.veil = clamp(1 - Math.abs(f.t - f.T / 2) / (f.T / 2));
+      this.schleier = clamp(1 - Math.abs(f.t - f.T / 2) / (f.T / 2));
       Object.assign(n, f.t < f.T / 2 ? f.from : f.to);
     } else {
       f.arc.at(f.t / f.T, n);
@@ -659,7 +716,7 @@ export class CameraRig {
     Object.assign(this.goal, n);
     if (f.t < f.T) return;
     this.flight = null;
-    this.veil = 0;
+    this.schleier = 0;
     Object.assign(this.goal, f.to);
     Object.assign(n, f.to);
     if (!f.subject) this.anchor(this.goal);
@@ -673,8 +730,8 @@ export class CameraRig {
     // Bei bekannter Strecke gleicht ein kleiner Vorgriff den Nachlauf der Glättung aus.
     if (!s.at(s.known && !this.flight ? 0.15 : 0, out)) Object.assign(out, this.seen);
     const h = this.ground(out.x, out.z);
-    // Im Tunnel schaut man auf den Berg darüber.
-    if (h !== null && out.y < h - 1.5 && !this.set.sight.inHollow(out.x, out.y, out.z)) out.y = h + 0.5;
+    // Folgt sie nicht hinein, schaut sie auf den Berg über dem Tunnel.
+    if (!this.fahrt.an && h !== null && out.y < h - 1.5 && !this.set.sight.inHollow(out.x, out.y, out.z)) out.y = h + 0.5;
     if (dt > 0) {
       const v = this.speed, k = 1 - Math.exp(-3 * dt), far = Math.hypot(out.x - this.seen.x, out.z - this.seen.z) > 5;
       for (const a of ['x', 'y', 'z'] as const) v[a] = far ? 0 : v[a] + ((out[a] - this.seen[a]) / dt - v[a]) * k;
@@ -689,7 +746,7 @@ export class CameraRig {
       if (s.known) {
         s.at(t, o);
         const h = this.ground(o.x, o.z);
-        if (h !== null && o.y < h - 1.5 && !this.set.sight.inHollow(o.x, o.y, o.z)) o.y = h + 0.5;
+        if (!this.fahrt.an && h !== null && o.y < h - 1.5 && !this.set.sight.inHollow(o.x, o.y, o.z)) o.y = h + 0.5;
       } else {
         // Wer zu Fuß geht, biegt bald ab: Weit voraus zählt die Schätzung immer weniger.
         const k = 1.6 * (1 - Math.exp(-t / 1.6));
@@ -703,6 +760,7 @@ export class CameraRig {
     };
   }
   private prepare = (t: number): void => this.set.sight.movers(this.set.movers(Math.max(0, t)));
+  private züge = (t: number): readonly Solid[] => this.set.movers(t).filter((q) => /^(zug|ring):/.test(q.of ?? ''));
   private frame(dist: number): Frame {
     const s = this.subject, small = dist * this.half * 0.12;
     return { wide: s?.wide ?? small, tall: s?.tall ?? Math.min(small, 0.8), half: this.half, aspect: this.size.w / this.size.h, not: s?.key };
@@ -747,6 +805,7 @@ export class CameraRig {
     }
     if (this.flight) this.fly(dt);
     else this.ease(dt, calm);
+    this.untertage(dt, calm);
     if (dt > 0) {
       const n = this.now, weit = 1.5 * n.dist;
       for (const a of ['x', 'y', 'z'] as const) this.tempo[a] = clamp((n[a] - vor[a]) / dt, -weit, weit);
@@ -755,6 +814,19 @@ export class CameraRig {
     }
     this.dodge(dt, calm);
     this.compose(dt);
+  }
+  private untertage(dt: number, calm: boolean): void {
+    const { fahrt } = this, s = this.flight || this.sitzt ? null : this.subject;
+    if (this.sitzt) return this.set.sight.rohr = null, fahrt.weg();
+    const vorher = fahrt.an;
+    fahrt.schritt(dt, s, this.frei, { sight: this.set.sight, prepare: this.prepare, züge: this.züge, aspect: this.size.w / this.size.h, half: this.half, nah: this.goal.dist < this.distFor(64) && !this.dragging, calm }, () => {
+      // Ab hier liegt das Ziel im Berg und nicht mehr darauf. Das Bild ist gerade dunkel.
+      if (!this.subject) return;
+      this.track(this.subject, 0, this.goal);
+      for (const k of ['x', 'y', 'z'] as const) this.now[k] = this.goal[k];
+    });
+    // Der Schwenk ist von hier aus gerechnet: Solange bleibt auch das Ausweichen, wo es ist.
+    if (fahrt.an && !vorher) this.evade.hold();
   }
   /** Blickhöhe und Grenzen des Wunsches */
   private settle(v: View, k: number): void {
@@ -815,7 +887,7 @@ export class CameraRig {
         else this.out = 2.5;
       }
     }
-    const may = !calm && close && !this.dragging && (s ? this.turned > RESPECT : this.out > 0);
+    const may = !calm && close && !this.dragging && !this.fahrt.an && (s ? this.turned > RESPECT : this.out > 0);
     this.out -= dt;
     const aim = s ? this.aimAt(s, g) : (_: number, o: Aim) => void Object.assign(o, g);
     // Wer weit wegzoomt, hat freie Sicht; das Ausweichen klingt dann aus.
@@ -833,7 +905,7 @@ export class CameraRig {
       // Frei schaut man auch auf Dächer; nur beim Begleiten steht fest, was zu sehen sein soll.
       const ask = (f: typeof hidden) => f(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist));
       // Zwei verdeckte Ecken sind schon die halbe Figur, auch wenn ihre Mitte frei ist: So stehen die Verkäufer in den Buden.
-      const bad = this.subject && close && !this.dragging && (ask(covered) > 0.29 || ask(hidden) >= 0.4);
+      const bad = this.subject && !this.fahrt.an && close && !this.dragging && (ask(covered) > 0.29 || ask(hidden) >= 0.4);
       this.blocked = bad ? this.blocked + 0.1 : 0;
     }
     if (this.blocked > 0.25) this.hold = 0.75;
@@ -872,12 +944,21 @@ export class CameraRig {
     this.lift += (this.rise - this.lift) * k;
     this.lift = Math.max(this.lift, (h === null ? rim - 0.5 : h + 0.3) - pos.y);
     pos.y += this.lift;
+    const { dist } = v, { fahrt } = this;
+    blickAus(pos, v, this.frei);
+    if (fahrt.an) {
+      Object.assign(v, this.frei);
+      fahrt.blick(v);
+      stand(v, pos);
+      S.rohr = this.subject && fahrt.imRohr(pos.x, pos.y, pos.z) ? fahrt.imRohr : null;
+    } else S.rohr = null;
     this.cam.lookAt(v.x, v.y, v.z);
     this.peep.from.copy(pos);
     this.peep.to.set(v.x, v.y, v.z);
     this.peep.radius = this.subject ? Math.max(this.subject.wide, this.subject.tall) * 1.9 : v.dist * this.half * 0.3;
-    this.lens(v.dist, pos.y - (h ?? rim - 1), dt);
-    this.stuft(v.dist);
+    this.lens(v.dist, fahrt.an ? 0 : pos.y - (h ?? rim - 1), dt);
+    // Die Stufe bleibt die des gewählten Blicks, sonst wechselte an jedem Portal die Bedienung.
+    this.stuft(dist);
   }
   /** Nah- und Fernebene, Bildmitte im freien Teil der Leinwand */
   private lens(dist: number, above: number, dt: number): void {

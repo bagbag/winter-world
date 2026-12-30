@@ -48,7 +48,7 @@ Wo was steht und welche Regeln zwischen den Teilen gelten. Maßgeblich ist der Q
 4. `sim/world.ts` belebt sie. Beim Start läuft die Welt ein Stück vor, damit schon alles unterwegs ist.
 5. `view/stage.ts` baut das Bild, `view/scenery.ts` darin die Areale. Nahdetails folgen erst nach dem ersten Bild, die nächsten Orte zuerst.
 
-**Tunnel:** Das Gelände ist ein Höhenraster und kann keine Höhle bilden. `view/table/roehren.ts` kennt deshalb Verlauf und Münder aller Tunnel, schneidet am Portal das Gelände auf (`tunnelCut`, wie `edgeCut` an den Kanten) und liefert das Licht im Berg. `view/table/tunnel.ts` baut Röhren und Portale. Den Tunnel am Salzstollen baut dessen Areal. `test/tunnel.test.ts` meldet jeden Fels im Lichtraum der Züge.
+**Tunnel:** Das Gelände ist ein Höhenraster und kann keine Höhle bilden. `view/table/roehren.ts` kennt deshalb Verlauf und Münder aller Tunnel, schneidet am Portal das Gelände auf (`tunnelCut`, wie `edgeCut` an den Kanten) und liefert das Licht im Berg. `view/table/tunnel.ts` baut Röhren und Portale. Den Tunnel am Salzstollen baut dessen Areal. `test/tunnel.test.ts` meldet jeden Fels im Lichtraum der Züge. Die Lichtkarte kennt nur Draufsicht: `imFreien` schneidet deshalb das Zuglicht am Portal ab, sonst läge es auf dem Berg. Beim Begleiten führt `view/camera/tunnelfahrt.ts` die Kamera hindurch.
 
 ### Grundriss des Tisches
 

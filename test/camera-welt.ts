@@ -34,10 +34,11 @@ export const followed = (hour: number, seed: number): Promise<void> => test(`Ech
       r.update(STEP, false);
       if (r.flying || i < 130) q.copy(r.cam.quaternion);
       else {
-        fastest = Math.max(fastest, q.angleTo(r.cam.quaternion) / STEP);
+        // Ein Schnitt hinter der geschlossenen Blende (in den Tunnel hinein oder heraus) ist keine Drehung.
+        if (r.veil < 1) fastest = Math.max(fastest, q.angleTo(r.cam.quaternion) / STEP);
         q.copy(r.cam.quaternion);
-        // Im Tunnel gibt es nichts zu sehen.
-        if (i % 6 || !s.at(0, o) || (cityTerrain.height(o.x, o.z) > o.y + 1.5 && !sight.inHollow(o.x, o.y, o.z))) continue;
+        // Im Tunnel gibt es nichts zu sehen; steht sie selbst darin, sieht sie die Lok und nicht die Mitte des Zugs (tunnelfahrt.test.ts).
+        if (i % 6 || sight.rohr || !s.at(0, o) || (cityTerrain.height(o.x, o.z) > o.y + 1.5 && !sight.inHollow(o.x, o.y, o.z))) continue;
         sight.movers(movers(w));
         all++;
         const c = r.cam.position;
