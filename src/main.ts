@@ -75,6 +75,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
   const eng = new Engine(canvas);
+  // Vor der nächsten Pause: Auch während des Aufbaus zieht jemand das Fenster größer.
+  addEventListener('resize', () => eng.resize());
   eng.setQuality(level);
   const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
   announce(sound, own);
@@ -141,10 +143,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   const greeting = new URLSearchParams(location.search).get('gruss');
   if (greeting) port.greet(greeting, false);
 
-  addEventListener('resize', () => {
-    eng.resize();
-    view.resize();
-  });
+  addEventListener('resize', () => view.resize());
   save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
   setInterval(save, 15000);
   addEventListener('pagehide', save);
