@@ -814,14 +814,14 @@ function vorarbeit(w: World, t: Trupp, dt: number, paar: readonly [Person, Perso
       return;
     }
     case 'trägt': {
-      const [alt] = teile, f = fach(t, { ...alt!, fach: oben(t) }, SCHNITT), rechts = -1.1, neben: XZ[] = v.weg.length > 1 ? [[f.x + Math.cos(t.platz!.ry) * rechts, f.z - Math.sin(t.platz!.ry) * rechts]] : [], pts: XZ[] = [...v.weg, ...neben, [f.x, f.z]], l = pts.slice(1).map((q, n) => Math.hypot(q[0] - pts[n]![0], q[1] - pts[n]![1])), ganz = l.reduce((x, y) => x + y, 0), lang = ganz / 2.4 + 1, u = Math.min(1, (v.t += dt) / lang), m = smooth(0.1, 0.9, u);
+      const [alt] = teile, f = fach(t, { ...alt!, fach: oben(t) }, SCHNITT), rechts = -1.1, neben: XZ[] = v.weg.length > 1 ? [[f.x + Math.cos(ladung(t)) * rechts, f.z - Math.sin(ladung(t)) * rechts]] : [], pts: XZ[] = [...v.weg, ...neben, [f.x, f.z]], l = pts.slice(1).map((q, n) => Math.hypot(q[0] - pts[n]![0], q[1] - pts[n]![1])), ganz = l.reduce((x, y) => x + y, 0), lang = ganz / 2.4 + 1, u = Math.min(1, (v.t += dt) / lang), m = smooth(0.1, 0.9, u);
       // Beide gehen auf demselben Weg, wie zwei Wagen auf einem Gleis. So schwenkt nichts über den Schlitten.
       const auf = (s: number): XZ => { let rest = Math.max(0, s), n = 0; while (n < l.length - 1 && rest > l[n]!) rest -= l[n++]!; const e = l[n] ? Math.min(1, rest / l[n]!) : 1; return [lerp(pts[n]![0], pts[n + 1]![0], e), lerp(pts[n]![1], pts[n + 1]![1], e)]; };
       const [x, z] = auf(m * ganz), dreht = (von: number, nach: number, e: number): number => von + Math.atan2(Math.sin(nach - von), Math.cos(nach - von)) * e;
       let ry = dreht(v.ab, f.ry, smooth(0.1, 0.75, u));
       if (neben.length) {
         // Der Kopf geht voran oder hinterher, je nachdem, wie er am Ende liegen soll.
-        const voran = Math.cos(f.ry - t.platz!.ry) < 0 ? 1 : -1, s = m * ganz, [hx, hz] = auf(s + voran * 1.6), letzt = ganz - s - l.at(-1)!;
+        const voran = Math.cos(f.ry - ladung(t)) < 0 ? 1 : -1, s = m * ganz, [hx, hz] = auf(s + voran * 1.6), letzt = ganz - s - l.at(-1)!;
         ry = dreht(s < 0.2 ? v.ab : dreht(v.ab, Math.atan2(hx - x, hz - z), smooth(0.2, 1.8, s)), f.ry, 1 - smooth(0.2, 1.8, letzt));
       }
       const kopf = (alt!.rest * KOPF - SCHNITT) * hoch, boden = floorAt(x, z);
@@ -866,8 +866,8 @@ function amHolz(w: World, t: Trupp, dt: number, a: Person, b: Person | undefined
   if (!amKran) return;
   t.t += dt;
   // Erst muss der alte Stummel weg sein, und keiner darf mehr vor dem Loch stehen.
-  if (phase === 'packt' && (t.vor?.i === i ? !t.vor.vorbei : lage(w, i).platz === 'holz')) t.t = Math.min(t.t, lang * 0.95);
   if (t.schub > 0) { const q = Math.min(t.schub, dt * 2.5); t.t += q; t.schub -= q; }
+  if (phase === 'packt' && (t.vor?.i === i ? !t.vor.vorbei : lage(w, i).platz === 'holz')) t.t = Math.min(t.t, lang * 0.95);
   const u = Math.min(1, t.t / lang), sagt = (note: string, kurbelt: string, pose: Pose = 'arbeit'): void => { for (const p of helfer) (p.pose = pose), (p.note = note); if (kurbelt) (kurbler.pose = 'kurbelt'), (kurbler.note = kurbelt), (t.kurbelt = true); };
   const last = t.stücke.find((q) => q.i === i && q.art === 'neu')!, alt = t.stücke.find((q) => q.i === i && q.art === 'alt' && !q.ganz), wurzel = t.stücke.find((q) => q.i === i && q.art === 'wurzel' && !q.ganz), hängt = GRIFF * hoch, fuß = (GRIFF + 0.35) * hoch;
   const winkt = (note: string): void => { if (d) (d.pose = 'einwink'), (d.note = note); };
