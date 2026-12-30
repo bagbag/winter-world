@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { Cue } from './audio/cues.ts';
-import { TOUCHES, ring, strike } from './audio/cues.ts';
+import { TOUCHES, istTipp, ring, strike } from './audio/cues.ts';
 import { rakete } from './audio/feuerwerk.ts';
 import { öffne, sitzung } from './audio/tor.ts';
 import { FilmTon } from './audio/film/filmton.ts';
@@ -8,7 +8,7 @@ import type { Ear } from './audio/hearing.ts';
 import { checkKinds, type Kind, type SoundSource } from './audio/kinds.ts';
 import type { Venue } from './audio/music.ts';
 import { persona, type Mood } from './audio/dsp.ts';
-import { Scape } from './audio/scape.ts';
+import { GEDULD, Scape } from './audio/scape.ts';
 import type { PlaceId, SoundPort, Volume } from './contract.ts';
 import { clamp } from './core/math.ts';
 import type { Shown } from './shown.ts';
@@ -32,6 +32,8 @@ export class Sound implements SoundPort {
   /** Einstellung, die mit dem nächsten hörbaren Bild beginnt. `late`: Sie ging auf, während der Ton aus war. */
   private scene: { readonly id: string; readonly late: boolean } | null = null;
   private held = false;
+  /** Tipps, während der Ton noch aufwachte, etwa beim ersten Tipp nach dem Neuladen. `bis` in `performance.now()` */
+  private offen: { readonly bis: number; readonly tu: (s: Scape) => void }[] = [];
   private vol: Volume = { gesamt: 0.8, musik: 0.8, umgebung: 0.8 };
   /** Was angemeldet wird, bevor der Ton zum ersten Mal läuft */
   private sources = new Map<string, SoundSource>();
@@ -126,21 +128,37 @@ export class Sound implements SoundPort {
 
   /* ----------------------------------------------------------- Augenblicke */
 
+  /** Antwort auf einen Tipp auf `was`: gleich, oder sobald der gewünschte Ton läuft und das Ohr am richtigen Ort ist. */
+  private tipp(was: string, tu: (s: Scape) => void): void {
+    const antworte = (s: Scape): void => {
+      // Mitten im sanften Einblenden wäre ein kurzer Klick kaum zu hören. Zehn Millisekunden knacken noch nicht.
+      s.out.gain.setTargetAtTime(1, s.ctx.currentTime, 0.01);
+      s.tippe(was, () => tu(s));
+    };
+    if (this.live && this.scape!.now > 0) return antworte(this.scape!);
+    if (!this.wanted) return;
+    const jetzt = performance.now();
+    this.offen = this.offen.filter((o) => o.bis > jetzt);
+    this.offen.push({ bis: jetzt + GEDULD * 1000, tu: antworte });
+  }
+
   /** Handgriff an einem Ort: `hebel`, `weiche`, `schneeball`, `platsch`, `tanne`, `haustür` … */
   touch(name: string, x: number, y: number, z: number): void {
     const hits = TOUCHES[name];
     if (!hits) throw new Error(`Unbekannter Handgriff „${name}“`);
-    if (this.live) strike(this.scape!, [x, y, z], 26, 260, hits);
+    this.tipp(name, (s) => strike(s, [x, y, z], 26, 260, hits));
   }
   /** Jemand, der nur zum Bild gehört, sagt etwas Unverständliches. */
   voice(f: { readonly name?: string; readonly kind?: string; readonly size: number; readonly x: number; readonly y: number; readonly z: number }, mood: Mood): void {
-    if (!this.live) return;
-    const s = this.scape!, who = persona(f.name ?? '', f.kind ?? 'mensch', f.size), n = s.kit.rng.int(3), due = s.now + 0.05, at = [f.x, f.y + 0.8, f.z] as const;
-    s.kit.fetch(`~${who.seed}/${mood}/${n}`, { what: 'mumble', who, mood, seed: n }, due + 1.2, (b) => {
-      const v = b && s.open({ at, near: 8, reach: 36, gain: 1 }, 'welt', true);
-      if (!v) return;
-      v.once = true;
-      v.strip.play(b, Math.max(due, s.now + 0.01), 0.42);
+    const who = persona(f.name ?? '', f.kind ?? 'mensch', f.size), at = [f.x, f.y + 0.8, f.z] as const;
+    this.tipp('stimme', (s) => {
+      const n = s.kit.rng.int(3), due = s.now + 0.05;
+      s.kit.fetch(`~${who.seed}/${mood}/${n}`, { what: 'mumble', who, mood, seed: n }, due + 1.2, (b) => {
+        const v = b && s.open({ at, near: 8, reach: 36, gain: 1 }, 'welt', true);
+        if (!v) return;
+        v.once = true;
+        v.strip.play(b, Math.max(due, s.now + 0.01), 0.42);
+      });
     });
   }
   bell(): void {
@@ -176,7 +194,9 @@ export class Sound implements SoundPort {
       this.heard.add(w);
       w.on((k, a) => {
         // Eilt die Welt hinter dem Schleier voraus, käme sonst alles auf einmal.
-        if (this.live && this.shown.world === w && !this.shown.eilt) this.scape!.event(k, a);
+        if (this.shown.world !== w || this.shown.eilt) return;
+        if (istTipp(k)) this.tipp(k, (s) => s.w === w && s.event(k, a));
+        else if (this.live) this.scape!.event(k, a);
       });
     }
     if (!this.live) return;
@@ -184,6 +204,7 @@ export class Sound implements SoundPort {
     // Erst hinhören, dann beginnen: Sonst käme der erste Klang noch vom Ort der vorigen Einstellung.
     this.scape!.platz = platz;
     this.scape!.update(listen(cam, look, this.ear, platz ? 0 : 0.5));
+    for (const o of this.offen.splice(0)) if (o.bis > performance.now()) o.tu(this.scape!);
     if (!this.scape!.regie) return;
     if (this.scene) this.film!.einstellung(this.scene.id, this.scene.late);
     this.scene = null;

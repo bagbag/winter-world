@@ -1,5 +1,5 @@
 // Rechenzeit: 25 s, simuliert und filmt lange
-import { stellung } from '../src/regions/gipsgebirge/land/griffe.ts';
+import { andersrum, stellung } from '../src/regions/gipsgebirge/land/griffe.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
@@ -149,6 +149,18 @@ test('Wer den Bergschalter mitten in der Vorführung antippt, knipst ihn zurück
   const sagt = fassAn(w, 'ding:bergschalter', { x: 0, y: 0, z: 0 }, griffe.get('ding:bergschalter')!);
   assert.equal(stand(), 0);
   assert.equal(sagt, 'Klack! Und wieder zurück.');
+});
+
+test('Der Bergschalter: Jeder Tipp ändert das Licht, egal wie lange der letzte her ist', () => {
+  for (const pause of [0.5, 3, 6.8, 7.2, 8, 8.9, 12]) {
+    const w = new World(), licht = (): boolean => andersrum(griff(w, 'ding:bergschalter').tipps, w.time, false);
+    const tipp = () => fassAn(w, 'ding:bergschalter', { x: 0, y: 99, z: 0 }, griffe.get('ding:bergschalter')!);
+    tipp();
+    for (let t = 0; t < pause; t += DT) w.step(DT);
+    const vorher = licht();
+    tipp();
+    assert.notEqual(licht(), vorher, `nach ${pause} s`);
+  }
 });
 
 test('Rundgang: Wer schläft, wird nicht geweckt', () => {

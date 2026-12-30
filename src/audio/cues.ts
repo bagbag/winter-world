@@ -58,6 +58,10 @@ const AUFTRITT: readonly (readonly (readonly [name: TakeName, t: number, gain: n
   [['mäh', 1, 0.2, 1.2], ['zisch', 2.6, 0.08, 1.5], ['zisch', 3.5, 0.12, 1.3], ['mäh', 4.42, 0.34, 1.9], ['schneeball', 4.5, 0.4, 0.8], ['zisch', 4.5, 0.26, 0.9], ['schneeball', 6.6, 0.36, 1.5], ['mäh', 7.2, 0.28, 1]],
 ];
 
+/** Ereignisse, die ein Kind mit einem Tipp auslöst: jeder Griff und der Himmel im Fernrohr */
+const AM_HIMMEL: ReadonlySet<string> = new Set(['stern', 'sternbild', 'großesauge', 'augenblinzeln', 'wolkenpusten']);
+export const istTipp = (ereignis: string): boolean => ereignis.startsWith('ding:') || AM_HIMMEL.has(ereignis);
+
 export const CUES: Record<string, Cue> = {
   // Eine Weltstunde dauert keine halbe Minute. Volles Läuten nur viermal am Tag, sonst ein einzelner leiser Schlag.
   stunde: (s, h) => {

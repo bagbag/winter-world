@@ -13,7 +13,8 @@ export const HÜGEL_GRIFF: ThingId = 'ding:hoher-huegel';
 /** So lange dauert ein Mäh, danach senkt sich der Kopf. */
 export const MÄH = 2.6;
 /** Erstes Mäh so lange nach dem Wecken, dann höchstens alle `TAKT` Sekunden: Sonst fiele er sich selbst ins Wort. */
-const HOLT_LUFT = 0.9, TAKT = 5;
+export const HOLT_LUFT = 0.9;
+const TAKT = 5;
 /** Vom letzten Tipp bis er weiterschläft */
 const WACH = 5;
 /** So lange nach einem Mäh dreht sich noch eine Mühle davon. Danach ruht auch der Griff. */

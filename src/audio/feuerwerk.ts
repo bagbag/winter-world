@@ -39,8 +39,7 @@ const stand = (s: Scape): Stand => {
 
 /** Bestimmte Fassung einer Aufnahme; so klingt keine Rakete wie die vorige. */
 const spiel = (s: Strip, name: TakeName, nr: number, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions, dur?: number): void => {
-  const b = s.kit.bank.take(name);
-  if (b) s.play(b[nr % b.length]!, t, gain, rate, filter, dur);
+  s.sobald(name, t, (b, um) => void s.play(b[nr % b.length]!, um, gain, rate, filter, dur));
 };
 const töne = (s: Strip, t: number, midi: readonly number[], abstand: number, stark: number): void => midi.forEach((m, i) => s.tone('klangstab', m, t + i * abstand, stark));
 
@@ -101,7 +100,8 @@ const PLATZT: Readonly<Record<Exclude<Art, 'fontäne' | 'blindgänger'>, Platzt>
 
 /** Sie geht los: Alles andere tritt zurück, bis der letzte Funke sinkt. */
 export function vorführung(s: Scape): void {
-  for (const n of VORRAT) s.kit.bank.take(n);
+  // Zuerst, was gleich pfeift und knallt; danach lädt die Bank das zuletzt Gewünschte zuerst.
+  for (const n of VORRAT.toReversed()) s.kit.bank.take(n, n === 'rakete' || n === 'feuerwerk');
   s.zurück(0.35, s.now + DAUER - 3);
 }
 
@@ -142,18 +142,20 @@ function steigt(s: Scape, q: Rakete, hoch: Ort, nr: number, los: number): void {
   v.once = true;
   // Der dumpfe Abschuss aus dem Rohr
   if (!voll) spiel(v.strip, 'feuerwerk', TIEF + ((nr + 1) % HELL), los, 0.2, 0.8, { type: 'lowpass', frequency: 800, Q: 0.4 }, 0.35);
-  const b = s.kit.bank.take('rakete');
-  if (!b || !pfeift) return;
-  // Gedehnt nur so weit, dass es noch nach Rakete klingt; was fehlt, ist am Anfang still.
-  const p = b[nr % b.length]!, ende = los + q.steigt - 0.12, tempo = clamp(p.duration / (q.steigt - 0.3), 0.72, 1.15), da = Math.max(los + 0.05, ende - p.duration / tempo);
+  if (!pfeift) return;
+  const ende = los + q.steigt - 0.12;
   a.pfeift.push(ende);
-  v.strip.play(p, da, q.art === 'blindgänger' ? 0.17 : 0.1, tempo);
+  v.strip.sobald('rakete', los + 0.05, (b, um) => {
+    // Gedehnt nur so weit, dass es noch nach Rakete klingt; was fehlt, ist am Anfang still.
+    const p = b[nr % b.length]!, tempo = clamp(p.duration / (q.steigt - 0.3), 0.72, 1.15);
+    v.strip.play(p, Math.max(um, ende - p.duration / tempo), q.art === 'blindgänger' ? 0.17 : 0.1, tempo);
+  });
 }
 /** Der Mischpultzug für diese Seite des Himmels, offen, solange dort noch etwas ausklingt */
 function himmel(s: Scape, ort: Ort): Voice | null {
   const { himmel: h } = stand(s), i = clamp(Math.round((ort.x - FLOSS.x) / 34), -1, 1) + 1, da = h[i];
   // Der Pegel null heißt: Ein Weltwechsel hat ihn geschlossen.
-  if (da && da.strip.gain > 0 && da.strip.tail > s.now) return da;
+  if (da && da.strip.gain > 0 && (da.strip.wartet || da.strip.tail > s.now)) return da;
   const v = s.open({ at: [FLOSS.x + (i - 1) * 40, ort.y, FLOSS.z], near: NAH, reach: WEIT, gain: 1.25 }, 'himmel', true);
   if (v) v.once = true;
   h[i] = v ?? undefined;
@@ -161,10 +163,12 @@ function himmel(s: Scape, ort: Ort): Voice | null {
 }
 /** Eine Fontäne: überlappende Stücke, bis sie versiegt */
 function sprüht(s: Scape, ort: Ort, los: number, dauer: number): void {
-  const v = s.open({ at: [ort.x, ort.y, ort.z], near: NAH, reach: WEIT, gain: 1 }, 'himmel', true), b = s.kit.bank.take('fontäne')?.[0];
+  const v = s.open({ at: [ort.x, ort.y, ort.z], near: NAH, reach: WEIT, gain: 1 }, 'himmel', true);
   if (!v) return;
   v.once = true;
-  if (b) for (let t = 0; t < dauer - 1; t += b.duration * 0.72) v.strip.play(b, los + t, 0.09, 1, undefined, Math.max(1.2, dauer - t));
+  v.strip.sobald('fontäne', los, ([b], um) => {
+    for (let t = 0; t < dauer - 1; t += b!.duration * 0.72) v.strip.play(b!, um + t, 0.09, 1, undefined, Math.max(1.2, dauer - t));
+  });
 }
 
 /* ------------------------------------------------------- Die Leute am Kai */

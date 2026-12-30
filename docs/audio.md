@@ -20,6 +20,10 @@ Aufnahme und Quelle in `quellen.json` eintragen, Rezept schreiben, neu bauen, da
 
 `erste` in `quellen.json` heißt: Nur so viele Bytes vom Anfang der Datei werden gelesen. `bis` ist die Höchstdauer in Sekunden, sonst gelten 120.
 
+## Der erste Tipp
+
+Was auf einen Tipp antwortet, klingt beim ersten Mal: Fehlt die Aufnahme noch, lädt sie vor allen anderen, und die ganze Gruppe von Schlägen folgt mit gleichen Abständen, höchstens eine Sekunde zu spät (`GEDULD` in `scape.ts`). Was kein Tipp ist, etwa Schritte, Uhren und Glocken, bleibt dann aus, Folgen behalten ihre genauen Zeiten. Damit das selten vorkommt, holt `bank.ts` nach dem Einschalten still die Aufnahmen aus `antworten.ts`, gepackt knapp 4 MB; wer Daten spart, lädt nur, was er antippt. Ein neuer Klang für etwas zum Antippen gehört in diese Liste, `test/ton-erster.test.ts` prüft es.
+
 ## Feuerwerk
 
 `feuerwerk.ts` setzt jede Rakete aus echten Aufnahmen zusammen: Abschuss, Pfeifen, Knall, Prasseln oder Funkenregen, Echo, Leute am Kai. In `feuerwerk` stehen erst drei tiefe, dann vier helle Knalle; jede Rakete mischt einen von jeder Sorte, damit es auch auf dem Handy wummst. Die Knalle laufen über den Weg `himmel` in `scape.ts`. Auf dem Weg `welt` nähme ihnen die Fernfärbung alles unter 220 Hz.

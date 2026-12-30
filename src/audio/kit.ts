@@ -6,6 +6,8 @@ import { TAKES, type Take, type TakeName } from './takes.ts';
 
 /** Höchstzahl gleichzeitiger Einzelschläge in der ganzen Welt */
 export const MAX_HITS = 64;
+/** Ein Schlag, dessen Aufnahme noch unterwegs ist */
+type Wartend = { readonly name: TakeName; readonly t: number; readonly los: (parts: readonly AudioBuffer[], t: number) => void };
 /** Der Hallweg und der trockene Weg eines Mischpultzuges */
 export type Bus = { dry: AudioNode; wet: AudioNode };
 
@@ -126,6 +128,10 @@ export class Strip {
   private pan: StereoPannerNode;
   private send: GainNode;
   private fresh = true;
+  /** Schläge auf Aufnahmen, die noch fehlen, nach der Zeit geordnet */
+  private wartend: Wartend[] = [];
+  /** Um so viel ist diese Gruppe von Schlägen verschoben */
+  private verzug = 0;
 
   constructor(kit: Kit, bus: Bus) {
     const c = kit.ctx;
@@ -176,19 +182,58 @@ export class Strip {
     this.tail = Math.max(this.tail, end);
     return true;
   }
-  /** Einzelner Schlag, jedes Mal in einer anderen Fassung */
-  hit(name: TakeName, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions, dur?: number): boolean {
+  /** Gleich, wenn die Aufnahme da ist und niemand vor ihm wartet. Alles Weitere entscheidet `nachholen`. */
+  sobald(name: TakeName, t: number, los: Wartend['los']): void {
     const b = this.kit.bank.take(name);
-    return b !== null && this.play(this.kit.rng.pick(b), t, gain, rate, filter, dur);
+    if (b && !this.wartend.length) return los(b, t);
+    const i = this.wartend.findLastIndex((q) => q.t <= t);
+    this.wartend.splice(i + 1, 0, { name, t, los });
+  }
+  /** Der erste Schlag, der noch wartet */
+  get wartet(): { readonly name: TakeName; readonly t: number } | undefined {
+    return this.wartend[0];
+  }
+  /**
+   * Spielt nach, was inzwischen da ist. Mehr als `geduld` Sekunden zu spät bleibt ein Schlag aus.
+   * `gruppe`: die Antwort auf einen Tipp. Ihre Aufnahmen laden vor allen anderen, und wer hinter einem Fehlenden kommt, wartet mit: So bleiben die Abstände. Sonst steht jeder Schlag für sich.
+   */
+  nachholen(now: number, geduld: number, gruppe: boolean): void {
+    if (!this.wartend.length) return;
+    // Alle bestellen, nicht nur den vordersten
+    const { bank } = this.kit, da = new Map(this.wartend.map(({ name }) => [name, bank.take(name, gruppe)]));
+    if (!gruppe) {
+      this.wartend = this.wartend.filter((q) => {
+        const b = da.get(q.name), t = Math.max(q.t, now), wartet = t - q.t <= geduld;
+        if (b && wartet) q.los(b, t);
+        return !b && wartet && bank.unterwegs(q.name);
+      });
+      return;
+    }
+    for (let q = this.wartend[0]; q; q = this.wartend[0]) {
+      const b = da.get(q.name), t = Math.max(q.t + this.verzug, now);
+      if (t - q.t <= geduld && !b && bank.unterwegs(q.name)) return;
+      this.wartend.shift();
+      if (!b || t - q.t > geduld) continue;
+      this.verzug = t - q.t;
+      q.los(b, t);
+    }
+    this.verzug = 0;
+  }
+  /** Einzelner Schlag, jedes Mal in einer anderen Fassung */
+  hit(name: TakeName, t: number, gain: number, rate = 1, filter?: BiquadFilterOptions, dur?: number): void {
+    this.sobald(name, t, (b, um) => void this.play(this.kit.rng.pick(b), um, gain, rate, filter, dur));
   }
   /** Ton eines aufgenommenen Instruments: der nächste gespielte Ton, auf die gewünschte Höhe gezogen. Ohne `dur` klingt er von selbst aus. */
-  tone(name: TakeName, midi: number, t: number, gain: number, dur = Infinity, attack = 0.004, release = 0.25): boolean {
-    const parts = this.kit.bank.take(name), tones = (TAKES[name] as Take).tones;
-    if (!parts || !tones) return false;
+  tone(name: TakeName, midi: number, t: number, gain: number, dur = Infinity, attack = 0.004, release = 0.25): void {
+    this.sobald(name, t, (parts, um) => this.klinge(name, parts, midi, um, gain, dur, attack, release));
+  }
+  private klinge(name: TakeName, parts: readonly AudioBuffer[], midi: number, t: number, gain: number, dur: number, attack: number, release: number): void {
+    const tones = (TAKES[name] as Take).tones;
+    if (!tones) return;
     let v = 0;
     tones.forEach((p, i) => Math.abs(p - midi) < Math.abs(tones[v]! - midi) && (v = i));
     const b = parts[v]!, rate = 2 ** ((midi - tones[v]!) / 12), hold = Math.min(dur, b.duration / rate - release), end = t + hold + release;
-    if (!this.kit.admit(gain * Math.max(this.gain, 0.02), end)) return false;
+    if (!this.kit.admit(gain * Math.max(this.gain, 0.02), end)) return;
     const c = this.kit.ctx, s = new AudioBufferSourceNode(c, { buffer: b, playbackRate: rate }), g = new GainNode(c, { gain: 0 });
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(gain, t + Math.min(attack, hold * 0.5));
@@ -199,7 +244,6 @@ export class Strip {
     s.start(t);
     s.stop(end);
     this.tail = Math.max(this.tail, end);
-    return true;
   }
   /** Ausblenden; `drop` erst danach aufrufen. */
   fade(now: number, tc = 0.12): void {

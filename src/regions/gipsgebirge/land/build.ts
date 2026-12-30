@@ -1,27 +1,18 @@
 import { spline } from '../../../core/path.ts';
 import { smooth } from '../../../core/math.ts';
-import { griff, type Tipp } from '../../../sim/griffe.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { U } from '../../../view/material.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 import { dusk, place } from '../../place.ts';
-import { stellung, strom } from './griffe.ts';
+import { andersrum, strom } from './griffe.ts';
 import { HALT, halt, wegweiser } from './halt.ts';
 import { BODEN, DOSE, KABEL_BERG, KABEL_TAL, LAMPE, LEUCHTEN, SCHALTER, STEIG, STEIGLEUCHTEN } from './lage.ts';
 import { brocken, kabel, leuchte, salzlampe, schalter, schelle, steckdose } from './salzlampe.ts';
 
 /** So lange läuft das Licht im Kabel den Berg hinauf. */
 const HINAUF = 1.2;
-/** Zurück in die alte Stellung nach dem letzten Tipp */
-const ZURÜCK = 7;
-/** Steht der Schalter andersherum als gewohnt? Beim dritten Tipp wackelt der Kontakt, langsam genug für die Augen. */
-function andersrum(tipps: readonly Tipp[], jetzt: number, calm: boolean): boolean {
-  const q = tipps.at(-1);
-  if (!q || jetzt - q.zeit > ZURÜCK) return false;
-  const t = jetzt - q.zeit;
-  return (stellung(tipps) + (q.nr % 3 || calm || t > 1.8 ? 0 : Math.floor(t / 0.3))) % 2 === 1;
-}
 
 export const scene: Scene = {
   build: (site) => {

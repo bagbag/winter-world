@@ -188,7 +188,7 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Gartenbahn** in den Schrebergärten: Eine Meise fährt mit, dann zwei weitere. Beim dritten Mal flattern alle zugleich und tragen den Zug ein Stück durch die Luft. Steckt er gerade im Tunnel, zerren sie, bis er heraus ist. Der Fahrplan ändert sich nicht.
 - **Fernrohr** der Sternwarte: Es zwinkert zurück, und nachts fällt dabei eine Sternschnuppe. Beim dritten Mal dreht sich die Kuppel.
 - **Schild „Bitte zurückwinken!“** an der Sternwarte: Alle auf der Terrasse winken, der Schneemann mit dem Papprohr auch. Beim dritten Mal hüpfen sie.
-- **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Danach stellt sich der Schalter zurück.
+- **Schalter für den Berg** im Gipsgebirge: Ein Licht läuft das Kabel hinauf, und die Salzlampe geht an oder aus, auch bei Tag. Beim dritten Mal hat sie einen Wackelkontakt. Sieben Sekunden nach dem letzten Tipp stellen sich Schalter und Licht zurück, der nächste Tipp fängt von vorn an.
 - **Feuerglocke** im Streichholzwald: Man zieht an der Quaste oder stupst den Eimer. Beim dritten Mal schlägt der Eimer Purzelbäume.
 - **Nebelhorn** am Leuchtturm: Die Möwen fliegen auf und kreisen vor dem Turm, beim dritten Mal mit Purzelbaum.
 - **Turmspitze** am Leuchtturm: antwortet mit dem, was gerade oben ist. Quast blinkt dreimal mit der Taschenlampe, bei Sturm aus dem obersten Fenster, tagsüber fliegt die Möwe eine Runde (mit „Weniger Bewegung“ schlägt sie nur mit den Flügeln), und brennt die Kerze, macht sich die Flamme groß.

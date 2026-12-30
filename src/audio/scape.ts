@@ -13,12 +13,13 @@ import { Conductor, townVenues, type Venue } from './music.ts';
 import { Room } from './room.ts';
 import { Schwarm } from './schwarm.ts';
 import { townSources } from './sources.ts';
-import { TAKES, type Take, type TakeName } from './takes.ts';
 
 export type Voice = {
   strip: Strip; at: SoundSource['at']; near: number; reach: number; gain: number;
   /** Schließt sich, sobald alles verklungen ist */
   once: boolean;
+  /** Der Tipp, auf den sie antwortet; `was` sagt, worauf getippt wurde */
+  readonly tipp: { readonly was: string } | null;
   /** Gehört zum Zimmer, nicht zur Anlage */
   fixed: Heard | null;
 };
@@ -32,6 +33,10 @@ export const MAX_EXTRAS = 13;
 /** So weit im Voraus wird geplant */
 export const AHEAD = 0.26;
 const CONTROL = 0.08;
+/** So viele Sekunden zu spät darf die Antwort auf einen Tipp klingen, wenn ihre Aufnahme noch lädt */
+export const GEDULD = 1;
+/** Alles andere, etwa Schritte, Uhren, Glocken und jeder Klang in einer Folge: Später gehörte es nicht mehr zum Bild. Reicht gerade, um Geladenes zu entpacken. */
+const GEDULD_LAUFEND = 0.1;
 
 /** In einer Folge bestimmt sie, was zu hören ist (audio/film). Ohne Regie klingt alles, was geschieht. */
 export type Regie = {
@@ -71,6 +76,7 @@ export class Scape {
   private dying: { strip: Strip; at: number }[] = [];
   private spin: number[] = [];
   private dark: boolean[];
+  private tipp: Voice['tipp'] = null;
   private control = -1;
   private last = -1;
   /** Musik und Dauerquellen machen Platz: Anteil, bis wann, und wie weit sie gerade zurück sind */
@@ -83,7 +89,6 @@ export class Scape {
   private vol: { master: GainNode; musik: GainNode[]; umgebung: GainNode[] };
   private tint: { hp: BiquadFilterNode; lp: BiquadFilterNode; g: GainNode; send: GainNode; hall: GainNode };
   private halls: { node: ConvolverNode; order: Order; key: string }[];
-  private stock: TakeName[];
   private spot: Spot = { x: 0, y: 0, z: 0, muffle: 0 };
   private heard: Heard = { gain: 0, pan: 0, cut: 8000, wet: 0.2 };
 
@@ -129,8 +134,6 @@ export class Scape {
     this.schwarm = new Schwarm(this);
     this.music = new Conductor(this, townVenues());
     for (const s of townSources(w)) this.sources.set(s.id, s);
-// Schläge dürfen beim ersten Mal nicht fehlen und liegen darum bereit. Schleifen und Instrumente kommen, wenn sie dran sind.
-    this.stock = (Object.entries(TAKES) as [TakeName, Take][]).filter(([, t]) => !t.loop && !t.piece && !t.tones).map(([n]) => n);
     this.setVolumes(vol, 0);
   }
 
@@ -190,14 +193,14 @@ export class Scape {
     if (n >= MAX_EXTRAS) return null;
     const h = this.measure(p);
     if (h.gain <= 0 && instant) return null;
-    const v: Voice = { strip: new Strip(this.kit, this.buses[bus]), at: p.at, near: p.near ?? p.reach / 5, reach: p.reach, gain: p.gain ?? 1, once: false, fixed: null };
+    const v: Voice = { strip: new Strip(this.kit, this.buses[bus]), at: p.at, near: p.near ?? p.reach / 5, reach: p.reach, gain: p.gain ?? 1, once: false, tipp: this.tipp, fixed: null };
     v.strip.place(this.now, h, v.gain, instant ? 0 : 0.1);
     this.extras.add(v);
     return v;
   }
   /** Mischpultzug im Bastelzimmer, unabhängig von der Kamera */
   roomVoice(gain: number, pan: number, cut: number, wet: number, bus: 'raum' | 'stube'): Voice {
-    const v: Voice = { strip: new Strip(this.kit, this.buses[bus]), at: [0, 0, 0], near: 1, reach: 1, gain, once: false, fixed: { gain: 1, pan, cut, wet } };
+    const v: Voice = { strip: new Strip(this.kit, this.buses[bus]), at: [0, 0, 0], near: 1, reach: 1, gain, once: false, tipp: this.tipp, fixed: { gain: 1, pan, cut, wet } };
     v.strip.place(this.now, v.fixed!, gain, 0);
     this.extras.add(v);
     return v;
@@ -244,6 +247,16 @@ export class Scape {
     if (this.regie?.darf(kind) ?? true) this.cues.get(kind)?.(this, arg);
   }
 
+  /** Was `tu` anschlägt, antwortet auf einen Tipp auf `was`: Es darf auf seine Aufnahmen warten, und sie laden zuerst. */
+  tippe(was: string, tu: () => void): void {
+    this.tipp = { was };
+    try {
+      tu();
+    } finally {
+      this.tipp = null;
+    }
+  }
+
   /** Hinter dicken Mauern bleibt von draußen nur ein fernes Rauschen. */
   private get mauern(): boolean {
     return this.platz === 'ort:kirche';
@@ -287,7 +300,7 @@ export class Scape {
       h.cut *= this.regie?.hell(s.id) ?? (this.mauern ? 0.15 : 1);
       if (!l) {
         const strip = new Strip(this.kit, this.buses.welt);
-        l = { voice: { strip, at: s.at, near: 0, reach: 0, gain: 1, once: false, fixed: null }, tick: KINDS[s.kind]!(strip, s), src: s };
+        l = { voice: { strip, at: s.at, near: 0, reach: 0, gain: 1, once: false, tipp: null, fixed: null }, tick: KINDS[s.kind]!(strip, s), src: s };
         this.live.set(s.id, l);
       }
       l.voice.gain = level;
@@ -303,8 +316,8 @@ export class Scape {
     Object.assign(this.ear, ear);
     this.far = smooth(48, 185, ear.dist);
     this.kit.deliver(now);
-    // Der Grundvorrat füllt sich nebenbei, ein Stück je Bild, damit eilige Bestellungen nicht dahinter warten.
-    if (this.stock.length && this.kit.bank.idle) this.kit.bank.take(this.stock.shift()!);
+    this.nachholen(now);
+    this.kit.bank.lade();
     for (const h of this.halls)
       if (!h.node.buffer) {
         const b = this.kit.bank.get(h.key, h.order);
@@ -322,7 +335,7 @@ export class Scape {
       this.machPlatz(now, step);
       this.cast();
       for (const v of this.extras) {
-        if (v.once && now > v.strip.tail + 0.05) this.close(v, 0.02);
+        if (v.once && !v.strip.wartet && now > v.strip.tail + 0.05) this.close(v, 0.02);
         else v.strip.place(now, v.fixed ?? this.measure(v), v.gain);
       }
       this.dying = this.dying.filter((d) => {
@@ -347,6 +360,25 @@ export class Scape {
     this.schwarm.tick(w, now);
     this.interior.tick(f);
     this.music.tick(w, now, now + AHEAD, dt);
+  }
+  /** Holt Schläge nach, deren Aufnahme eben erst kam. In einer Folge muss der Zeitpunkt stimmen, darum gibt es dort keine lange Geduld. */
+  private nachholen(now: number): void {
+    const jüngster = new Map<string, Voice['tipp']>();
+    for (const l of this.live.values()) l.voice.strip.nachholen(now, GEDULD_LAUFEND, false);
+    // Die jüngsten zuerst: Wer beim Warten noch einmal auf dasselbe tippt, hört ein Horn und nicht drei zugleich, auch wenn der Zug inzwischen weiter ist.
+    for (const v of [...this.extras].reverse()) {
+      if (!v.strip.wartet) continue;
+      const tipp = this.regie ? null : v.tipp;
+      // Im Zimmer hat kein Klang einen Ort: Drei Sterne sind drei Töne.
+      if (tipp && !v.fixed && !v.strip.tail) {
+        if (!jüngster.has(tipp.was)) jüngster.set(tipp.was, tipp);
+        else if (jüngster.get(tipp.was) !== tipp) {
+          this.close(v);
+          continue;
+        }
+      }
+      v.strip.nachholen(now, tipp ? GEDULD : GEDULD_LAUFEND, tipp !== null);
+    }
   }
   /** Mittlere Netzspannung der ganzen Anlage */
   get mains(): number {
