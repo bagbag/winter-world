@@ -534,10 +534,6 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     strip.el.hidden = !started || isPhoto || story;
     // Was hinter der Kapitelwand oder dem Film liegt, ist auch für Tastatur und Vorleser weg.
     for (const e of [strip.el, left, rat.el, zuAnderen, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
-    if (folge.spielen && !story) {
-      folge.spielen = false;
-      return open('spiel');
-    }
     photo.el.hidden = !isPhoto;
     left.classList.toggle('foto', isPhoto);
     strip.tick();

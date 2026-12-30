@@ -93,7 +93,6 @@ Die Leiste zeigt Uhr und Wetter, Karte, Tour, Spielen, Film, Heft, Ton, Pult und
 
 Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md](aufbau.md), Regel 6). Das Heft nimmt dabei nichts auf.
 
-- **Spielen:** Die Taste neben Anhalten führt jederzeit aus dem Film auf die Tafel „Spielen“ in der eigenen Welt. Auf schmalen Bildschirmen fehlt sie nur, solange der Film angehalten ist; dort führt „Hierbleiben“ hinaus.
 - **Kapitelwand:** Die Film-Taste der Leiste öffnet sie, sobald es Kapitel gibt. Ein Loch heißt gesehen, das laufende Kapitel ist gelb.
 - **Noch keinen gesehen:** Dann leuchtet an der Film-Taste die Lampe, und ihr Name für Vorleseprogramme sagt es dazu.
 - **Mehrere Geschichten:** Die Film-Taste zeigt zuerst die Bilder der Folgen, nach einem Tipp auf eine Folge deren Kapitel. Das gilt auch, solange es nur eine Folge gibt. Mitten im Film kommen gleich die Kapitel der laufenden Geschichte. „Alle Filme“ und Zurück führen von dort zur Auswahl. Ein Loch heißt hier: alle Kapitel gesehen. `ui.html?folgen=5` zeigt es mit erfundenen Folgen.

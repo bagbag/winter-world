@@ -39,13 +39,11 @@ export class Folge {
   private steps = 0;
   private leaving = false;
   private open: Wall | null = null;
-  /** Wer aus der Geschichte zu den Spielen will. Die Tafel öffnet, sobald sie wieder bedienbar ist. */
-  spielen = false;
 
   constructor(ui: Ui, rest: Rest | undefined, signal: AbortSignal) {
     this.ui = ui;
     this.play = h('button', { type: 'button', class: 'anhalten', onclick: () => this.flip() }, drawing(icon('steht')));
-    const tile = (pic: string, word: string, run: () => void, cls = '') => h('button', { type: 'button', class: `zettelknopf ${cls}`, onclick: run }, drawing(pic), h('span', {}, word));
+    const tile = (pic: string, word: string, run: () => void) => h('button', { type: 'button', class: 'zettelknopf', onclick: run }, drawing(pic), h('span', {}, word));
     this.toggle = tile(icon('geschichten'), 'Text aus', () => {
       ui.memory.setFilm({ words: !ui.memory.film.words });
       this.tick();
@@ -53,12 +51,7 @@ export class Folge {
     const chapters = tile('', 'Kapitel', () => this.openWall());
     this.thumb = chapters.firstElementChild as HTMLElement;
     this.more = h('div', { class: 'mehr', hidden: true }, tile(icon('zurück'), 'Noch einmal', () => this.jump(this.chapter)), chapters, this.toggle, tile(icon('tisch'), 'Hierbleiben', () => this.leave(true)));
-    const zumSpiel = tile(icon('spielen'), 'Spielen', () => {
-      this.leave(false);
-      this.spielen = true;
-      this.tick();
-    }, 'zumspiel');
-    this.strip = h('div', { class: 'streifen', hidden: true }, this.stamp, this.words, this.more, zumSpiel, this.play);
+    this.strip = h('div', { class: 'streifen', hidden: true }, this.stamp, this.words, this.more, this.play);
     this.strip.addEventListener('click', (e) => {
       // Der Weg des Klicks, nicht sein Ziel: Das Zeichen im Knopf ist da schon ausgetauscht.
       if (!e.composedPath().some((q) => q instanceof HTMLButtonElement)) this.flip();
@@ -124,7 +117,6 @@ export class Folge {
     if (first) this.jump(first.id);
   }
   private jump(id: string): void {
-    this.spielen = false;
     this.mark();
     this.closeWall(true);
     this.ui.view.order({ kind: 'folge', chapter: id });
