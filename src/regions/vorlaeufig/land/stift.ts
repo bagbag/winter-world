@@ -1,12 +1,12 @@
 import type { World } from '../../../sim/world.ts';
 import type { Geo } from '../../../view/geo.ts';
-import type { Site } from '../../contract.ts';
+import type { Eye, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import { dusk, place } from '../../place.ts';
 import { C, DRY, button, lathe } from '../bauplaetze/kit.ts';
 import { board, lath, pencil, plate, tape } from '../rathaus/kit.ts';
-import { ABSTELL, FELD, MOTIVE, STUECK, WEGE, bild, stiftAt } from './bild.ts';
+import { ABSTELL, FELD, MOTIVE, STUECK, WEGE, bild, steht, stiftAt, voll } from './bild.ts';
 
 /** Der Zeichenstift: ein Rotstift auf drei Garnrollen. Ursprung ist die Spitze am Boden. Der Wagen steht immer gleich herum wie der eines Plotters, sonst schlüge sein Heck bei jeder Ecke aus. */
 const LANG = 15, NEIGUNG = 0.42, HALF = Math.PI / 2, ROT = 0xd5342b;
@@ -56,7 +56,7 @@ const BIRNEN = [0xffc04a, 0xff4a3a, 0x5fb4ff, 0x6fdc62].map((farbe) => (g: Geo):
 const LICHTER = [[-12, 0], [0, 0], [12, 0]] as const;
 
 /** Stellt Wagen, Schild und alle Strichstücke auf. Bewegt wird nur, was sich geändert hat. */
-export function zeichenstift(site: Site): (w: World) => void {
+export function zeichenstift(site: Site): (w: World, eye: Eye) => void {
   const most = Math.max(...WEGE.map((q) => q.striche.length)), cart = place(site, wagen, [0, 0, 0]);
   const stuecke = Array.from({ length: most }, () => site.part(strich)), birnen = Array.from({ length: Math.ceil(most / 2) }, (_, i) => site.part(BIRNEN[i % BIRNEN.length]!));
   const lampen = LICHTER.map(([x, z]) => site.lamp({ x: FELD.x + x, z: FELD.z + z, r: 14, color: C.warm, power: 0 }));
@@ -64,13 +64,20 @@ export function zeichenstift(site: Site): (w: World) => void {
   for (const s of [-1, 1]) site.g.box(0.16, 2.6, 0.16, ax + 0.4 + s * 2.3, 0, az + 3.02, C.leisteDunkel, { snow: 0.4 });
   board(site.g, tafel);
   const schild = site.sign(tafel);
-  let motiv = -1, ab = -1, bis = -1, nachts = false;
-  return (w) => {
-    const b = bild(w.day, w.hour), { striche, len } = WEGE[b.motiv]!, dunkel = dusk(w) > 0;
-    cart.pose({ ...stiftAt(b), gummi: b.gummi });
-    if (b.motiv === motiv && b.ab === ab && b.bis === bis && dunkel === nachts) return;
+  let war = '', motiv = -1, krümelt = -Infinity;
+  return (w, eye) => {
+    const b = bild(w), { striche } = WEGE[b.motiv]!, dunkel = dusk(w) > 0, spitze = stiftAt(b);
+    cart.pose({ ...spitze, gummi: b.gummi });
+    if (b.wisch && !spitze.hebt && !eye.calm && Math.abs(w.time - krümelt) > 0.12) {
+      krümelt = w.time;
+      site.puff(spitze.x, 0.3, spitze.z, 0.16, 0.5, 0.7, 0.9);
+    }
+    const jetzt = [b.motiv, b.ab, b.bis, b.wisch?.u, dunkel].join();
+    if (jetzt === war) return;
+    war = jetzt;
     if (b.motiv !== motiv) {
-      schild.write(MOTIVE[b.motiv]!.text);
+      motiv = b.motiv;
+      schild.write(MOTIVE[motiv]!.text);
       striche.forEach((q, i) => {
         stuecke[i]!.position.set(q.x, 0, q.z);
         stuecke[i]!.rotation.y = q.ry;
@@ -78,12 +85,11 @@ export function zeichenstift(site: Site): (w: World) => void {
         if (i % 2 === 0) birnen[i / 2]!.position.set(q.x, 0, q.z);
       });
     }
-    (motiv = b.motiv), (ab = b.ab), (bis = b.bis), (nachts = dunkel);
+    const da = steht(b);
     stuecke.forEach((o, i) => {
-      const q = striche[i];
-      o.visible = !!q && q.ab < bis * len && q.bis > ab * len;
+      o.visible = da(i);
       if (i % 2 === 0) birnen[i / 2]!.visible = dunkel && o.visible;
     });
-    for (const l of lampen) l.power = 0.75 * (bis - ab);
+    for (const l of lampen) l.power = 0.75 * voll(b);
   };
 }

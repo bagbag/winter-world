@@ -1,11 +1,13 @@
 import type { Content } from '../../contract.ts';
 import { haus, klotz, ort, punkt, rechteck } from '../lage.ts';
 import { ABDRUCK, ABDRUCKMASS, BODEN, SOHLENFORM } from './haltungen.ts';
-import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
+import { AUSGUCK, DORFPLATZ, FISCHKRAN, GABENTISCH, KATZENGLOCKE, SCHUTZRAUM, WARNTAFEL } from './lage.ts';
 import { ganz } from '../../umriss.ts';
 
 const [BX, BZ, BW, BT] = SOHLENFORM.ballen;
 
+/** Stelle am Ausguck, `y` über seinem Fuß */
+const oben = (lx: number, y: number, lz: number) => { const [x, z] = punkt(AUSGUCK, lx, lz); return { x, y, z }; };
 export const plan: Content = {
   // Der Korken ist zugleich Klotz, weil der Turm darüber viel höher ist als ein Haus.
   houses: [haus('kork', 'Wachstube im Korken', AUSGUCK, 0, 4.4, 4.4), haus('schutzraum', 'Schutzraum', SCHUTZRAUM, 0, 7.6, 6.4)],
@@ -33,6 +35,11 @@ export const plan: Content = {
       { a: 'tür:kork', b: 'turm' }, { a: 'tür:schutzraum', b: 'schutzraum' },
     ],
   },
+  // Glocke, Fahne, Korb und Mast
+  things: [{
+    kind: 'griff', id: KATZENGLOCKE, place: 'ort:katzenwarte', name: 'Die Katzenglocke', verb: 'Katzenalarm läuten', sign: 'glocke', brass: false, reach: 2,
+    at: oben(2.95, 11.2, -1.5), also: [oben(-2.55, 11.5, 1.5), oben(-2.55, 13.5, 1.5), oben(2, 9.6, 2), oben(0, 6, 1.4), oben(0, 12.5, 0)],
+  }],
   places: [
     ganz(ort('katzenwarte', 'Katzenwarte', 'Fernrohr, Fahne, eine Dose Fisch. Solange der Turm leuchtet, ist nichts passiert.', 'glocke', [AUSGUCK.x + 5, 19], 6, 1, 34), [346, 359], [0, 18], [11, 38]),
     ganz(ort('pfotenplatz', 'Dorfplatz im Pfotenabdruck', 'Bitte freihalten. Sie kommt gern vorbei.', 'glocke', [DORFPLATZ.x, DORFPLATZ.z], 1, 2, 18), [368, 378.7], [0, 3.5], [16, 28]),

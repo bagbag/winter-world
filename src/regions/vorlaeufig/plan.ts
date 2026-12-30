@@ -5,7 +5,7 @@ import { land as budget, plots } from './plots.ts';
 import { plan as rathaus } from './rathaus/plan.ts';
 
 export const plan: RegionPlan = {
-  key: 'vorlaeufig', plots, budget, places: land.places, blocks: land.blocks!, decks: land.decks!,
+  key: 'vorlaeufig', plots, budget, places: land.places, things: land.things!, blocks: land.blocks!, decks: land.decks!,
   // Wege zwischen den Arealen. Der Weg hinter den Gärten steht bei den Bauplätzen. Über das Gleis geht es nur am Fußgängerübergang westlich der Allee.
   walk: {
     nodes: land.walk!.nodes,

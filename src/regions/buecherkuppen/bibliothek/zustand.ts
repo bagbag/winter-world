@@ -1,8 +1,9 @@
-import { smooth } from '../../../core/math.ts';
+import { lerp, smooth } from '../../../core/math.ts';
 import { perWorld } from '../../../core/per-world.ts';
+import { griff } from '../../../sim/griffe.ts';
 import { DAY_SECONDS, type World } from '../../../sim/world.ts';
 import type { Faltung } from './flieger.ts';
-import { SPANNEN } from './masse.ts';
+import { SCHULGLOCKE, SPANNEN } from './masse.ts';
 
 export type Dach = 'druckerei' | 'bibliothek' | 'schule' | 'mühle';
 /** Was die Kinder an Rampe, Wippe und Schaukel bewegen. Die Tagesläufe in life.ts schreiben es, build.ts zeigt es. */
@@ -35,8 +36,8 @@ const seit = (w: World): number => {
   return -1;
 };
 export const laeutet = (w: World): boolean => seit(w) > 0;
-/** Ausschlag der Schulglocke in rad */
-export const schulglocke = (w: World): number => {
-  const s = seit(w);
-  return s < 0 ? 0 : 0.55 * smooth(0, 0.6, s) * (1 - smooth(5, 8, s)) * Math.sin(s * 5.2);
+/** Ausschlag der Schulglocke in rad. Sie läutet nach dem Stundenplan und bei jedem Tipp, `ruhig` dann nur wenig. */
+export const schulglocke = (w: World, ruhig = false): number => {
+  const s = seit(w), { seit: t, schwung } = griff(w, SCHULGLOCKE), plan = s < 0 ? 0 : 0.55 * smooth(0, 0.6, s) * (1 - smooth(5, 8, s)) * Math.sin(s * 5.2);
+  return schwung ? lerp(plan, (ruhig ? 0.4 : 1.1) * Math.sin(t * 5.2), schwung) : plan;
 };

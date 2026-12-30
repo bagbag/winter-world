@@ -39,4 +39,10 @@ export default {
   'Das Turmlicht war kurz aus. Katzenwart Schnurr notierte: „Berührung, weich.“': 'The tower light was briefly off. Cat Warden Purr noted: “Contact, soft.”',
   'Der Boden bebt. Da kommt jemand sehr Großes': 'The ground is shaking. Someone very big is coming',
   'Eine Katze ging mitten durch Vorläufig. Sie trat auf nichts und niemanden. Die Pfotenabdrücke stehen jetzt unter Denkmalschutz, bis es schneit.': 'A cat walked right through Fornow. She stepped on nothing and no one. The paw prints are now listed monuments, until it snows.',
+  'Die Katzenglocke': 'The cat bell',
+  'Katzenalarm läuten': 'Ring the cat alarm',
+  'Bimmel, bimmel! Katzenalarm! Nein, nur geübt.': 'Ding-a-ling! Cat alarm! No, just a drill.',
+  'Bimmel! Immer noch keine Katze. Aber alle schauen hoch.': 'Ding-a-ling! Still no cat. But everyone looks up.',
+  'Bimmel, bimmel! Das glaubt jetzt keiner mehr.': 'Ding-a-ling! Nobody believes it any more.',
+  'Bimmel, bimmel! Sie ist wirklich da!': 'Ding-a-ling! She really is here!',
 } satisfies Texte;

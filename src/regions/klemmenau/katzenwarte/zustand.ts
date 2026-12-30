@@ -1,4 +1,5 @@
 import { lerp, smooth } from '../../../core/math.ts';
+import { griff } from '../../../sim/griffe.ts';
 import { besuchsart, katzen } from '../../../sim/stories/katze.ts';
 import type { OfferId } from '../../../sim/visit.ts';
 import type { World } from '../../../sim/world.ts';
@@ -8,7 +9,7 @@ import type { AusguckState } from './ausguck.ts';
 import type { KranState } from './fischkran.ts';
 import type { GabenState } from './gaben.ts';
 import { BESUCH } from './haltungen.ts';
-import { AN_DER_FAHNE, AN_DER_GLOCKE, AUSGUCK, KORB, SCHUTZRAUM, amRohr, schwenk } from './lage.ts';
+import { AN_DER_FAHNE, AN_DER_GLOCKE, AUSGUCK, KATZENGLOCKE, KORB, SCHUTZRAUM, amRohr, schwenk } from './lage.ts';
 import type { SchutzraumState } from './schutzraum.ts';
 import { turmlicht } from './tapp.ts';
 import type { TafelState } from './tafel.ts';
@@ -24,17 +25,21 @@ const TURM: OfferId = 'klemmenau/katzenwarte:ausguck';
 const [TX, TZ] = punkt(SCHUTZRAUM, 0, 3.2);
 /** Wer hinein- oder hinauswill, dem hält sie auf. */
 const vorDerTür = (w: World): number => w.people.list.reduce((k, p) => (p.visible && p.circle.region === 'klemmenau' ? Math.max(k, 1 - smooth(1.6, 2.6, Math.hypot(p.x - TX, p.z - TZ))) : k), 0);
-export function standVon(w: World): Stand {
+/** `ruhig`: Auf einen Tipp schlagen Glocke und Fahne nur wenig aus. */
+export function standVon(w: World, ruhig = false): Stand {
   const t = katze(w), s = w.time, { da, fort, schreck, dauer } = BESUCH[besuchsart(w)], { dose, fische, tafel, hand } = w.stories.get(katzen).facts, wind = w.weather.wind;
   const besuch = t < 0 ? 0 : smooth(0, 2, t) * (1 - smooth(fort, dauer, t));
   const oben = (at: readonly [number, number]) => nahe(w, TURM, AUSGUCK, at, undefined, KORB), ry = schwenk(s);
   const ruft = t < 0 ? 0 : smooth(0, 0.6, t) * (1 - smooth(da + 3, da + 6, t));
+  // Wer hier tippt, läutet und lässt die Fahne winken, auch wenn niemand oben steht.
+  const { schwung } = griff(w, KATZENGLOCKE);
   return {
     ausguck: {
       licht: turmlicht(w),
       // Schauseite ist die Katzenseite. Wer am Fernrohr steht, sucht langsam die Tischkante ab.
       blick: [ry * oben(amRohr(ry)), -0.05],
-      läuten: ruft * Math.sin(s * 7) * oben(AN_DER_GLOCKE), fahne: 1, winken: lerp(Math.sin(s * 1.7) * wind * 0.3, Math.sin(s * 3.2), besuch * oben(AN_DER_FAHNE)),
+      alarm: schwung,
+      läuten: Math.sin(s * 7) * Math.max(ruft * oben(AN_DER_GLOCKE), (ruhig ? 0.5 : 1.6) * schwung), fahne: 1, winken: lerp(Math.sin(s * 1.7) * wind * 0.3, Math.sin(s * 3.2) * (ruhig ? 0.35 : 1), Math.max(besuch * oben(AN_DER_FAHNE), schwung)),
     },
     tafel: { stufe: tafel, blinkt: tafel > 3.3 && s % 1 < 0.5 },
     // Probehub: eine Handbreit hinauf und wieder hinunter

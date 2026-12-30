@@ -2,9 +2,11 @@ import type { XZ } from '../../../core/path.ts';
 import type { Scene } from '../../contract.ts';
 import { place } from '../../place.ts';
 import { C } from '../bauplaetze/kit.ts';
+import { imTakt } from '../../../sim/griffe.ts';
+import { zirkelstand } from './anschub.ts';
 import { STEIGMITTE, bahnsteig } from './bahnsteig.ts';
 import { diebank } from './bankbild.ts';
-import { BAUMWEG, GUMMI, TEICH, ZIRKEL, kreis, radiert as wechsel } from './lage.ts';
+import { BAUMWEG, GUMMI, HOPP, TEICH, ZIRKEL, ZIRKELGRIFF } from './lage.ts';
 import { baeume, baeumeNah, baeumeSchrift, masse, masseSchrift, nadel, radiert, radiertNah, radiertSchrift, schritte, teich, teichNah, teichSchrift, weg, zebra, zufahrt, zufahrtSchrift, zwecken } from './zeichnung.ts';
 import { bahnwärter, eisläufer, postbote } from './leute.ts';
 import { klebebandrad } from './rad.ts';
@@ -43,12 +45,13 @@ export const scene: Scene = {
     return {
       figures: [...rad.figures, ...bank.figures, ...leute.flatMap((l) => l.figures)],
       update: (w, _dt, eye) => {
-        rad.update(w);
-        stift(w);
+        rad.update(w, eye.calm);
+        stift(w, eye);
         bank.update(w, eye);
         for (const l of leute) l.update(w);
-        const teil = kreis(w.hour);
-        tool.pose({ teil, radiert: wechsel(w.hour) });
+        const { teil, radiert } = zirkelstand(w);
+        // Er hüpft an, bevor er losdreht. Beim nächsten Tipp hüpft er mitten in der Drehung.
+        tool.pose({ teil, radiert, hopp: Math.sin(((imTakt(w, ZIRKELGRIFF) ?? 0) / HOPP) * Math.PI) * (eye.calm ? 0.4 : 1) });
         for (const { off, lamp } of lights) [lamp.x, lamp.z] = lichtAt(off, teil);
       },
     };

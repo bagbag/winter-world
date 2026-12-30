@@ -159,7 +159,7 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Haustür:** fertig, siehe „Antippen“. Häuser mit eigener Hülle öffnen ihre Tür noch nicht.
 - **Kirchenglocke:** fertig. Man zieht unten am Seil oder tippt oben die Glocke an.
 - **Zwirns Schafe** in den Wollweiden: Ein angestupstes Schaf hüpft. Beim dritten Mal hüpft die ganze Weide, eines nach dem anderen.
-- **Krümels Ausguck** in den Wollweiden: Dreimal am Tag schlüpft Krümel unter dem Gatter durch und hopst auf dem Zählrahmen, sein gelbes Garn zeigt den Weg. Ein Tipp ruft ihn heim, sonst kommt er nach einer Weile von selbst.
+- **Krümels Ausguck** in den Wollweiden: Dreimal am Tag schlüpft Krümel unter dem Gatter durch und hopst auf dem Zählrahmen, sein gelbes Garn zeigt den Weg. Ein Tipp ruft ihn heim, sonst kommt er nach einer Weile von selbst. Ist er daheim, hüpft er auf der Weide.
 - **Hoher Hügel** in den Wollweiden: Er macht ein Auge auf und mäht, die Schlafmütze rutscht. Die Herde antwortet reihum, und die drei Mühlen drehen kurz schneller. Dann schläft er wieder ein.
 - **Schraubzwinge** in Vorläufig: Die Spindel dreht sich, der Leim quillt. Beim dritten Mal platzt die Blase, und der Fingerhut-Aufzug hüpft.
 - **Aufklappbuch:** Schiff, Burg und Drache klappen auf und bleiben acht Sekunden wach. Beim dritten Mal kentert das Schiff, schaut ein Ritter über die Mauer, niest der Drache. Stehen sie schon, klappen sie einmal zu und wieder auf.
@@ -205,13 +205,24 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 - **Ziegen** im Bergdorf: Sie meckern der Reihe nach, das Kitz macht Luftsprünge. Beim zweiten Mal springt es auf den Sonnenschirm, beim dritten von dort aufs Dach der Alm, beim vierten zurück. Ist der Schirm zu, klappt er unter ihm auf. Nachts meckern sie im Stall.
 - **Kronkorken** in der Werkssiedlung: Vier Räder am Verteiler, vier Töne (C, D, E, G). Je ein Kamin wacht auf und bläst einen Ring in der Farbe seines Rads, man kann auch den Kamin selbst antippen. Beim dritten Mal hat er Schluckauf. Sind alle vier wach, spielen sie „Jingle Bells“.
 - **Langer Span:** Eine Schneekugel rollt hinunter und wird dicker, unten springt die Holzlocke beiseite. Beim zweiten Mal bekommt sie eine Schneehaube, beim dritten rollen zwei um die Wette, und daraus wird ein Schneemann mit der Locke als Hut. Wer gerade selbst rutscht, hat Vorfahrt.
+- **Zeichenstift** in Vorläufig: Er fährt sofort los und malt in gut 20 Sekunden ein ganzes Bild, davor wischt er in etwa drei Sekunden weg, was noch dasteht. Er blitzt wie Messing, und seine Karte sagt, auch zugeklappt: „Tipp ihn an, und er malt sofort!“ Wer dabei weitertippt, treibt ihn an. Ist das Bild fertig, wischt der nächste Tipp es weg, und das nächste Motiv kommt, so tippt man sich durch alle sechs. Danach bleibt das Bild stehen, bis er nach seinem Tagesplan wieder an der Reihe ist. Antippen kann man Stift, Karren, Bogen und Schild. Als einziger Griff wird sein Stand gespeichert.
+- **Gezeichneter Brunnen** vor dem Papp-Rathaus: Das Wasser geht auf und sprudelt, auch nachts. Baden gerade Kinder darin, sprudelt es höher. Nur solange ein Kind auf dem Papier steht, bleibt er zu: Dann läuft ein blauer Ring darüber, und Tropfen hüpfen.
+- **Klebebandrad** in Vorläufig: Alle Becher schaukeln, und die Kinder jubeln. Schneller dreht es nicht, denn unten steigen gerade welche ein.
+- **Großer Zirkel** in Vorläufig: Er hüpft an, zieht den Kreis in wenigen Sekunden fertig oder radiert ihn weg und dreht dann dorthin zurück, wo er nach der Uhr hingehört.
+- **Ritsch, Ratsch und Rutsch** in den Wollweiden: Angepustet saust eine Mühle los wie bei Sturm, beim dritten Mal drehen alle drei. Stürmt es schon, wird sie noch schneller.
+- **Spinnrad** der Spinnerei Masche: Es saust los, und Spule und Webstuhl laufen mit, auch wenn niemand spinnt.
+- **Druckpresse** des Tischrand-Boten: Die Botenglocke läutet, und die Presse läuft doppelt so schnell, auch ohne Drucker und nachts. Dann geht so lange das Licht an. Ohne Strom läutet es nur.
+- **Thermometer** im Glutwinkel: Angehaucht klettert die Säule bis ganz oben, und die Glocke am Nullpunkt läutet. Danach zeigt es wieder, wie kalt es ist.
+- **Schmiedehammer** im Glutwinkel: Er haut dreimal zu, auch wenn niemand am Amboss steht.
+- **Schulglocke Eselsohr** in den Bücherkuppen: Sie läutet zur Pause, wann immer man will. Die Kinder halten sich trotzdem an den Stundenplan.
+- **Katzenglocke** im Ausguck der Katzenwarte: Glocke und Fahne schlagen Alarm, und der Turm bekommt Katzenohren und große Augen. Ist die Katze wirklich da, sagt der Satz es.
 - Alles Übrige fehlt.
 
 **Gemeinsam für alle Griffe** (`griff` im Vertrag, gebaut nach [bauen.md](bauen.md)):
 
 - Antippen geht nur aus der Nähe, damit niemand vom ganzen Tisch aus versehentlich läutet. Wer den Griff trifft, meint nicht den Ort dahinter.
 - Messing in Sicht blitzt etwa alle sechs Sekunden kurz auf, bei ruhiger Bewegung bleibt es ein blasser Punkt. Im Film und beim Fotografieren bleibt es aus. „Griffe zeigen“ findet auch Griffe ohne Messing.
-- Schnelles Tippen hält einen Griff in Bewegung. Danach stellt er sich zurück, sein Stand wird nicht gespeichert. In die Zeitung kommt er höchstens einmal am Tag.
+- Schnelles Tippen hält einen Griff in Bewegung. Danach stellt er sich zurück, sein Stand wird nicht gespeichert (Ausnahme: Zeichenstift). In die Zeitung kommt er höchstens einmal am Tag.
 - Wer in der Nähe steht, dreht sich um. Sein Tag ändert sich dadurch nicht.
 - Läuft eine Filmwelt, lehnt sie Griffe, Hebel, Weiche, Schneebälle, Bäume, Haustüren, Winken und Hupen mit demselben Satz ab.
 

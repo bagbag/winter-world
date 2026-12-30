@@ -23,4 +23,9 @@ export default {
   'Gute Nacht! Gute Nacht! Das ganze Dorf gähnt zurück.': 'Good night! Good night! The whole village yawns back.',
   'Hoppla, über die Augen! Wer hat das Licht ausgemacht?': 'Oops, right over its eyes! Who turned off the light?',
   'Gääähn. Das Haus lüpft die Mütze im Halbschlaf.': 'Yaaawn. The house lifts its hat, half asleep.',
+  'Das große Spinnrad': 'The big spinning wheel',
+  'Am Spinnrad drehen': 'Turn the spinning wheel',
+  'Surr! Das große Rad spinnt los.': 'Whirr! The big wheel starts spinning.',
+  'Schneller, Rädchen! Das reicht für einen Schal.': 'Faster, little wheel! That’s enough for a scarf.',
+  'Huiii! Dem Haus wird schon ganz schwindelig.': 'Wheeee! The house is getting dizzy.',
 } satisfies Texte;

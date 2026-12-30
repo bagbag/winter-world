@@ -1,9 +1,11 @@
-import { TAU, clamp, smooth } from '../../../core/math.ts';
+import { TAU, clamp, lerp, smooth } from '../../../core/math.ts';
 import type { XZ } from '../../../core/path.ts';
+import { perWorld } from '../../../core/per-world.ts';
+import type { World } from '../../../sim/world.ts';
 
 /**
  * Der Zeichenstift malt zweimal am Tag ein Bild auf den leeren Bogen und radiert es wieder aus. Ohne three.
- * Was gerade steht, folgt allein aus Tag und Stunde, deshalb stimmt es auch nach einem Zeitsprung.
+ * Von selbst folgt er Tag und Stunde (`fahrplan`). Auf einen Tipp legt er sofort los (`stups`). Was gerade steht, sagt für alle `bild`.
  */
 export const FELD = { x: 331, z: 222.6, w: 40, d: 21 } as const;
 /** Hier wartet er zwischen zwei Bildern, neben dem Schild. */
@@ -105,20 +107,135 @@ export type Bild = {
   /** Nummer in MOTIVE */ readonly motiv: number;
   /** Zu sehen ist der Weg von `ab` bis `bis`, 0…1. */ readonly ab: number; readonly bis: number;
   /** 0 Mine unten … 1 Radiergummi unten */ readonly gummi: number;
+  /** Nach einem Tipp wischt er in Bahnen über den ganzen Bogen: von wo, und wie weit er ist, 0…1 */ readonly wisch: { readonly von: XZ; readonly u: number } | null;
 };
-const anteil = (h: number, [a, b]: readonly [number, number]): number => clamp((h - a) / (b - a));
-export function bild(day: number, h: number): Bild {
+const anteil = (h: number, [a, b]: readonly [number, number]): number => clamp((h - a) / (b - a)), reihum = (n: number): number => ((n % MOTIVE.length) + MOTIVE.length) % MOTIVE.length;
+/** Was er ohne Tipp täte */
+export function fahrplan(day: number, h: number): Bild {
   const nachts = h < SPAET.weg[1] + WENDE, frueh = !nachts && h < FRUEH.weg[1] + WENDE, n = nachts ? day * 2 - 1 : frueh ? day * 2 : day * 2 + 1;
   const weg = nachts ? SPAET.weg : frueh ? FRUEH.weg : null, malt = nachts ? null : frueh ? FRUEH.malt : SPAET.malt;
   return {
-    motiv: ((n % MOTIVE.length) + MOTIVE.length) % MOTIVE.length, ab: weg ? anteil(h, weg) : 0, bis: malt ? anteil(h, malt) : 1,
+    motiv: reihum(n), ab: weg ? anteil(h, weg) : 0, bis: malt ? anteil(h, malt) : 1, wisch: null,
     gummi: weg ? smooth(weg[0] - WENDE, weg[0], h) - smooth(weg[1], weg[1] + WENDE, h) : 0,
   };
 }
+
+/* ------------------------------------------------------------------ Wischen */
+/** Vier Bahnen von vorn nach hinten, an den Enden im Bogen gewendet. Er endet links, wo er wartet. Weiter vorn führe sein Wagen ins Schild. */
+const BAHN = { n: 4, breit: 4.7, halb: FELD.w / 2 - 1.2 } as const;
+const BAHNEN: readonly XZ[] = Array.from({ length: BAHN.n }, (_, i): XZ[] => {
+  const z = FELD.z + (BAHN.n / 2 - i - 0.5) * BAHN.breit, hin = i % 2 ? -1 : 1, r = BAHN.breit / 2, innen = BAHN.halb - r;
+  const kehre = i === BAHN.n - 1 ? [] : Array.from({ length: 7 }, (_, k): XZ => { const a = ((k + 1) / 8) * Math.PI; return [FELD.x + hin * (innen + Math.sin(a) * r), z - r + Math.cos(a) * r]; });
+  return [[FELD.x - hin * innen, z], [FELD.x + hin * innen, z], ...kehre];
+}).flat();
+/** Der ganze Weg eines Wischs mit der Strecke bis zu jedem Punkt. Gewischt wird zwischen `ab` und `bis`. */
+function wischweg(von: XZ): { readonly p: readonly { readonly x: number; readonly z: number; readonly s: number }[]; readonly len: number; readonly ab: number; readonly bis: number } {
+  let s = 0;
+  const p = [von, ...BAHNEN, ABSTELL].map(([x, z], i, alle) => { if (i) s += Math.hypot(x - alle[i - 1]![0], z - alle[i - 1]![1]); return { x, z, s }; });
+  return { p, len: s, ab: p[1]!.s, bis: p.at(-2)!.s };
+}
+/** Strecke vom Beginn der ersten Bahn, nach der der Gummi über diese Stelle kommt */
+function dran(x: number, z: number): number {
+  const i = Math.min(BAHN.n - 1, Math.max(0, Math.floor((FELD.z - z) / BAHN.breit + BAHN.n / 2))), innen = BAHN.halb - BAHN.breit / 2;
+  return i * STRECKE + clamp((x - FELD.x) * (i % 2 ? -1 : 1), -innen, innen) + innen;
+}
+/** Länge einer Bahn samt Kehre */
+const STRECKE = BAHNEN.slice(1, 10).reduce((s, [x, z], i) => s + Math.hypot(x - BAHNEN[i]![0], z - BAHNEN[i]![1]), 0);
+/** Wann jedes Strichstück unter den Gummi kommt, je Motiv */
+const DRAN: readonly (readonly number[])[] = WEGE.map((w) => w.striche.map((s) => dran(s.x, s.z)));
+/** Welche Strichstücke dieses Bilds gerade stehen */
+export function steht({ motiv, ab, bis, wisch }: Bild): (i: number) => boolean {
+  const { striche, len } = WEGE[motiv]!, w = wisch && wischweg(wisch.von), s = w ? wisch.u * w.len - w.ab : -Infinity;
+  return (i) => { const q = striche[i]; return !!q && q.ab < bis * len && q.bis > ab * len && DRAN[motiv]![i]! >= s; };
+}
+
+/* --------------------------------------------------------------- Der Tipp */
+/** Was er nach einem Tipp tut, bis er mit dem Fahrplan wieder übereinstimmt */
+type Lauf = {
+  motiv: number; was: 'malt' | 'wischt' | 'steht';
+  /** Anteil des Wegs, der getan ist, und bei welchem Anteil des Bilds das Wischen begann */ u: number; ab: number; von: XZ;
+  /** 0 Mine unten … 1 Radiergummi unten, gleichmäßig gezählt */ dreh: number;
+  /** Einheiten je Sekunde, und wie oft er zur Eile gestupst ist */ tempo: number; eile: number;
+};
+/** `versatz`: um so viele Bilder ist er dem Fahrplan durch Tippen voraus. Ohne Tipp steht hier nichts, und nichts geschieht. */
+const buch = perWorld('vorlaeufig/land/zeichenstift', (): { versatz: number; lauf: Lauf | null } => ({ versatz: 0, lauf: null }));
+/** Sekunden für ein ganzes Bild, für das Wischen und für das Umschwenken. Jeder weitere Tipp treibt ihn an, bis er nicht schneller kann. */
+const DAUER = { malt: 21, wischt: 2.6 } as const, SCHWENK = 0.45, EILE = { malt: [1, 1.5, 2.1], wischt: [1, 1.1, 1.2] } as const, SCHNELLER = EILE.malt.length - 1, BREMST = 60;
+export const ZEICHENSTIFT = 'ding:zeichenstift';
+
+const länge = (l: Lauf): number => (l.was === 'wischt' ? wischweg(l.von).len : WEGE[l.motiv]!.len);
+/** Was auf dem Bogen steht und was der Stift gerade tut. Alle fragen hier: Bild, Schild, Licht, Ton, Kamera und Film. */
+export function bild(w: World): Bild {
+  const { versatz, lauf: l } = buch(w);
+  if (!l) {
+    const f = fahrplan(w.day, w.hour);
+    return versatz ? { ...f, motiv: reihum(f.motiv + versatz) } : f;
+  }
+  return { motiv: l.motiv, ab: l.was === 'wischt' ? l.ab : 0, bis: l.was === 'malt' ? l.u : 1, gummi: smooth(0, 1, l.dreh), wisch: l.was === 'wischt' ? { von: l.von, u: l.u } : null };
+}
+/** Ein Tipp: Er malt sofort los oder weiter, ein fertiges Bild wischt er weg und malt das nächste. Ist er schon dabei, beeilt er sich. */
+export function stups(w: World): void {
+  const s = buch(w), l = s.lauf;
+  if (l && l.was !== 'steht') return void (l.eile = Math.min(SCHNELLER, l.eile + 1));
+  const b = bild(w), { x, z } = stiftAt(b), leer = b.ab === 1;
+  s.lauf = {
+    motiv: leer ? reihum(b.motiv + 1) : b.motiv, was: leer || b.bis < 1 ? 'malt' : 'wischt', u: b.bis < 1 ? b.bis : 0, ab: b.ab, von: [x, z],
+    // Umkehrung von `smooth`: Er schwenkt aus der Lage weiter, in der er ist.
+    dreh: 0.5 - Math.sin(Math.asin(1 - 2 * b.gummi) / 3), tempo: 2, eile: 0,
+  };
+}
+/** Was der letzte Tipp ausgelöst hat, für den Satz dazu */
+export const tut = (w: World): { readonly was: Lauf['was']; readonly eile: number } => buch(w).lauf ?? { was: 'steht', eile: 0 };
+/** Ein Zeitschritt der Welt */
+export function stiftSchritt(w: World, dt: number): void {
+  const s = buch(w), l = s.lauf;
+  if (!l) return;
+  // Ist alles weg, dreht er sich schon auf dem Heimweg um.
+  const heim = l.was === 'wischt' && l.u * länge(l) > wischweg(l.von).bis, ziel = l.was === 'wischt' && !heim ? 1 : 0;
+  if (l.dreh !== ziel) {
+    l.dreh = l.dreh < ziel ? Math.min(1, l.dreh + dt / SCHWENK) : Math.max(0, l.dreh - dt / SCHWENK);
+    if (!heim) return;
+  }
+  if (l.was === 'steht') {
+    // Zurück zum Fahrplan geht es erst, wenn auch dort ein fertiges Bild steht: Dann ändert sich nichts, was man sieht.
+    const f = fahrplan(w.day, w.hour);
+    if (f.ab === 0 && f.bis === 1 && f.gummi === 0) Object.assign(s, { versatz: reihum(l.motiv - f.motiv), lauf: null });
+    return;
+  }
+  const len = länge(l), soll = Math.min((len / DAUER[l.was]) * EILE[l.was][l.eile]!, Math.sqrt(2 * BREMST * (1 - l.u) * len) + 1);
+  l.tempo += (soll - l.tempo) * (1 - Math.exp(-6 * dt));
+  l.u = Math.min(1, l.u + (l.tempo * dt) / len);
+  if (l.u < 1) return;
+  if (l.was === 'malt') l.was = 'steht';
+  else Object.assign(l, { was: 'malt', motiv: reihum(l.motiv + 1), u: 0, ab: 0, tempo: 2 });
+}
+
+/** Für den Speicherstand; null: Niemand hat getippt. */
+export const merkeStift = (w: World): unknown => { const s = buch(w); return s.lauf || s.versatz ? { versatz: s.versatz, ...(s.lauf && { lauf: { ...s.lauf } }) } : null; };
+/** Setzt fort, was gespeichert war. Unsinn wird übergangen: Dann gilt der Fahrplan. */
+export function setzeStift(w: World, raw: unknown): void {
+  if (typeof raw !== 'object' || raw === null) return;
+  const { versatz, lauf } = raw as Record<string, unknown>, zahl = (v: unknown, a: number, b: number): v is number => typeof v === 'number' && v >= a && v <= b, nr = (v: unknown, n: number): v is number => zahl(v, 0, n - 1) && Number.isInteger(v);
+  if (!nr(versatz, MOTIVE.length)) return;
+  const s = buch(w);
+  s.versatz = versatz;
+  if (typeof lauf !== 'object' || lauf === null) return;
+  const { motiv, was, u, ab, von, dreh, tempo, eile } = lauf as Record<string, unknown>;
+  if (!nr(motiv, MOTIVE.length) || (was !== 'malt' && was !== 'wischt' && was !== 'steht') || !zahl(u, 0, 1) || !zahl(ab, 0, 1) || !zahl(dreh, 0, 1) || !zahl(tempo, 0, 200) || !nr(eile, SCHNELLER + 1)) return;
+  if (!Array.isArray(von) || !zahl(von[0], FELD.x - FELD.w, FELD.x + FELD.w) || !zahl(von[1], FELD.z - FELD.d, FELD.z + FELD.d)) return;
+  s.lauf = { motiv, was, u, ab, von: [von[0], von[1]], dreh, tempo, eile };
+}
+
 /** Ob er gerade malt oder radiert */
-export const malt = ({ ab, bis }: Bild): boolean => (ab > 0 && ab < 1) || bis < 1;
+export const malt = ({ ab, bis, wisch }: Bild): boolean => (ab > 0 && ab < 1) || bis < 1 || wisch !== null;
+/** Wie viel vom Bild steht, 0…1. Danach richtet sich sein Licht. */
+export const voll = ({ ab, bis, wisch }: Bild): number => (bis - ab) * (1 - (wisch?.u ?? 0));
 /** Wo die Spitze steht und wie weit sie gehoben ist */
-export function stiftAt({ motiv, ab, bis }: Bild): { x: number; z: number; hebt: number } {
+export function stiftAt({ motiv, ab, bis, wisch }: Bild): { x: number; z: number; hebt: number } {
+  if (wisch) {
+    const { p, len, ab: von, bis: zu } = wischweg(wisch.von), s = wisch.u * len, i = Math.max(1, p.findIndex((q) => q.s >= s)), a = p[i - 1]!, b = p[i]!, k = clamp((s - a.s) / (b.s - a.s || 1));
+    return { x: lerp(a.x, b.x, k), z: lerp(a.z, b.z, k), hebt: smooth(0, 0.6, s) * (1 - smooth(von - 0.8, von, s)) + smooth(zu, zu + 1.5, s) * (1 - smooth(len - 1.5, len, s)) };
+  }
   const { knicke, len } = WEGE[motiv]!, s = (ab > 0 && ab < 1 ? ab : bis < 1 ? bis : 0) * len;
   const i = Math.max(1, knicke.findIndex((k) => k.s >= s)), a = knicke[i - 1]!, b = knicke[i]!, k = clamp((s - a.s) / (b.s - a.s));
   return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, hebt: b.malt || s <= 0 ? 0 : smooth(a.s, a.s + 0.6, s) - smooth(b.s - 0.6, b.s, s) };

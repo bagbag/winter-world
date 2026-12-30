@@ -138,9 +138,9 @@ for (const bild of BILDER) test(`Wer hinreist, sieht die Hauptsache groß, ganz 
     w.step(1 / 30);
     for (const p of orte) {
       if (!p.umriss) continue;
-      const rig = nach(p.id), { cam, shown: v } = rig, u = p.umriss, wo = `${p.id} um ${hour} Uhr`;
-      // Hochkant ist manches zu breit: Dann bleibt es groß und ragt links und rechts gleich weit hinaus.
-      const zuBreit = bild.b < bild.h && rig.height > Math.min(58, 1.7 * p.framing.height);
+      const rig = nach(p.id), { cam, shown: v } = rig, hoch = bild.b < bild.h, u = hoch ? { ...p.umriss, ...p.umriss.hochkant } : p.umriss, wo = `${p.id} um ${hour} Uhr`;
+      // Hochkant ist manches zu breit: Dann bleibt es groß und ragt links und rechts gleich weit hinaus. Nennt der Ort dafür das Wichtigste, ist das ganz da.
+      const zuBreit = hoch && !p.umriss.hochkant && rig.height > Math.min(58, 1.7 * p.framing.height);
       if (Math.abs(new THREE.Vector3(u.x, (u.y0 + u.y1) / 2, u.z).project(cam).x) > 0.15) falsch.push(`${wo}: steht nicht in der Mitte`);
       for (const e of ecken(u)) {
         const q = e.clone().project(cam), y = ((1 - q.y) / 2) * bild.h;

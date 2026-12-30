@@ -3,6 +3,7 @@ import { smooth } from '../core/math.ts';
 import { Chronicle } from './chronicle.ts';
 import { Events } from './events.ts';
 import { radlauf } from '../regions/klemmenau/katzenwarte/tapp.ts';
+import { stiftSchritt } from '../regions/vorlaeufig/land/bild.ts';
 import { zugHält } from './katzengang.ts';
 import { Market } from './market.ts';
 import { Parcels, receivers } from './parcels.ts';
@@ -116,6 +117,7 @@ export class World {
     this.ring.gaben?.step(dt, this);
     this.viewer.step(dt);
     this.rad += dt * radlauf(this);
+    stiftSchritt(this, dt);
     this.cable += dt * 1.9 * this.power.level[4]!;
     // Zuletzt: Geschichten erzählen, was in diesem Schritt geschah.
     this.stories.step(dt);

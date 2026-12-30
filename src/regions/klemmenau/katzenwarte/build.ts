@@ -25,8 +25,8 @@ export const scene: Scene = {
       site.lamp({ x: a, z: b, r, color, power, q: -1 });
     }
     return {
-      update: (w) => {
-        const s = standVon(w);
+      update: (w, _dt, eye) => {
+        const s = standVon(w, eye.calm);
         licht = +s.ausguck.licht;
         turm.pose(s.ausguck);
         tafel.pose(s.tafel);

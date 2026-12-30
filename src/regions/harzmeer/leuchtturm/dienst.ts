@@ -13,6 +13,8 @@ export const burning = (w: World): boolean => leuchtet(w) && (w.hour >= 16 || w.
 /** Was man oben am Turm antreffen kann: die brennende Kerze, Quast mit seiner Taschenlampe, Quast bei Sturm im Treppenhaus, oder nur die Möwe. */
 export type Oben = 'flamme' | 'quast' | 'treppenhaus' | 'möwe';
 export const TURMSPITZE: ThingId = 'ding:turmspitze';
+/** Sekunden, die die Möwe auf einen Tipp für ihre Runde um die Spitze braucht */
+export const RUNDFLUG = 3.4;
 export const quast = (w: World): Person | undefined => w.people.list.find((p) => p.name === 'Leuchtturmwärter Quast');
 export function oben(w: World): Oben {
   if (burning(w)) return 'flamme';

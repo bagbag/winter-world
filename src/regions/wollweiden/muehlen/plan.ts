@@ -2,6 +2,7 @@ import { clamp } from '../../../core/math.ts';
 import type { Content, Deck } from '../../contract.ts';
 import type { Rect } from '../../../world/layout.ts';
 import { place, von, wohnung } from '../ort.ts';
+import { MÜHLEN } from './zustand.ts';
 import { DECK, LAND, STEG, X0, X1, Z1 } from './masse.ts';
 import { ganz } from '../../umriss.ts';
 
@@ -55,6 +56,11 @@ export const plan: Content = {
       { a: 'stegkopf', b: 'treppe' }, { a: 'treppe', b: 'mehlsteg' }, { a: 'mehlsteg', b: 'stegbank', mid: [[-121.2, 138]] },
     ],
   },
+  // Nabe und Flügel, darunter die Mühle selbst
+  things: [{ um: inRitsch, name: 'Ritsch', hoch: 11.3 }, { um: inRatsch, name: 'Ratsch', hoch: 10.6 }, { um: inRutsch, name: 'Rutsch', hoch: 10 }].map(({ um, name, hoch }, i) => {
+    const an = (x: number, y: number, z: number) => { const [px, pz] = um(x, z); return { x: px, y, z: pz }; };
+    return { kind: 'griff' as const, id: MÜHLEN[i]!, place: 'ort:muehlen' as const, name, verb: 'Die Mühle anpusten', sign: 'windmühle' as const, brass: false, reach: 2.4, at: an(0, hoch, 4), also: [an(-3, hoch, 4), an(3, hoch, 4), an(0, hoch + 3, 4), an(0, hoch - 3.4, 4), an(-2.2, hoch - 2.4, 4), an(2.2, hoch - 2.4, 4), an(-2.2, hoch + 2.4, 4), an(2.2, hoch + 2.4, 4)] };
+  }),
   places: [
     ganz(place('muehlen', 'Ritsch, Ratsch und Rutsch', 'Drei Mühlen, drei Meinungen über den Wind.', 'windmühle', [-175, 6, 126], 1), [-194.3, -151.6], [0.3, 14.4], [117.6, 131.7]),
     ganz(place('mehlsteg', 'Mehlsteg', 'Hier fährt das Mehl zur See. Bitte nicht pusten.', 'schiff', [-136, 1, 140], 2), [-142, -130], [-1, 4.1], [135, 145]),

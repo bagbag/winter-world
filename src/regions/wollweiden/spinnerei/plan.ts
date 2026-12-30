@@ -1,7 +1,9 @@
+import type { Thing } from '../../../contract.ts';
 import type { Content, Deck } from '../../contract.ts';
 import { place, von, wohnung } from '../ort.ts';
 import { mütze } from './lupfen.ts';
 import { ganz } from '../../umriss.ts';
+import { SPINNRAD } from './takt.ts';
 
 /** Mützenhäuser: x, z, Drehung, dann Tür quer, Breite, Tiefe und die Höhe des Geländes */
 const MÜTZEN = [
@@ -50,11 +52,15 @@ export const plan: Content = {
     ],
   },
   // Die Mütze ringsum und ihr Scheitel. Unten an der Tür klopft man wie bei jedem Haus.
-  things: MÜTZEN.map(([key, , [x, z, ry], , , boden]) => {
+  things: [...MÜTZEN.map(([key, , [x, z, ry], , , boden]): Thing => {
     const [b, t, top] = KAPPE[key], um = von(x, z, ry), punkt = (u: number, v: number, y: number) => { const [px, pz] = um(u, v); return { x: px, y: boden + y, z: pz }; };
     const [at, ...also] = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]].map(([u, v]) => punkt(u! * (b + 0.35), v! * (t + 0.35), 4));
     return { kind: 'griff', id: mütze(key), place: 'ort:masche', name: ({ 'zwei-rechts': 'Mütze mit Bommelrest', 'zwei-links': 'Mütze mit Ohrenklappen', 'eine-fallen': 'Zipfelmütze' } as const)[key], verb: 'Mütze lüpfen', sign: 'garn', at: at!, also: [...also, punkt(0, 0, top + 0.2)], reach: 2, brass: false };
-  }),
+  }), {
+    // Nabe und Kranz des großen Rads am Turm
+    kind: 'griff', id: SPINNRAD, place: 'ort:spinnerei', name: 'Das große Spinnrad', verb: 'Am Spinnrad drehen', sign: 'garn', brass: false, reach: 1.8,
+    at: { x: -231, y: 4.5, z: 129.1 }, also: Array.from({ length: 8 }, (_, i) => ({ x: -231 + Math.cos((i * Math.PI) / 4) * 2.7, y: 4.5 + Math.sin((i * Math.PI) / 4) * 2.7, z: 129.1 })),
+  }],
   places: [
     ganz(place('masche', 'Masche', 'Ein Dorf unter Mützen. Eine sucht noch ihren Bommel.', 'garn', [-232, 4, 134], 1), [-248, -216.6], [0, 13.7], [118, 151]),
     ganz(place('spinnerei', 'Spinnerei Masche', 'Das ganze Haus ist ein Spinnrad. Bitte nicht am Dach ziehen.', 'garn', [-235, 5, 125], 2), [-247.4, -225], [0, 13.7], [119.8, 129.8]),

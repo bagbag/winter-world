@@ -20,8 +20,8 @@ export type XZ = readonly [number, number];
 export type Spot = { readonly x: number; readonly y: number; readonly z: number };
 /** height: sichtbare Bildhöhe in Einheiten, unabhängig vom Öffnungswinkel */
 export type Framing = { readonly yaw: number; readonly pitch: number; readonly height: number };
-/** Die Hauptsache eines Orts als Kasten auf dem Tisch: Mitte, Drehung, Breite und Tiefe wie bei einer Grundfläche, `y0` ihr Fuß, `y1` ihre Spitze */
-export type Umriss = { readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number; readonly y0: number; readonly y1: number };
+/** Die Hauptsache eines Orts als Kasten auf dem Tisch: Mitte, Drehung, Breite und Tiefe wie bei einer Grundfläche, `y0` ihr Fuß, `y1` ihre Spitze. `hochkant`: Mitte und Breite des Wichtigsten, wenn das Ganze hochkant nicht ins Bild passt */
+export type Umriss = { readonly x: number; readonly z: number; readonly ry: number; readonly w: number; readonly d: number; readonly y0: number; readonly y1: number; readonly hochkant?: { readonly x: number; readonly w: number } };
 export type ZoomStage = 'tisch' | 'region' | 'straße' | 'nah';
 
 /* ----------------------------------------------- Bilder statt Worte */

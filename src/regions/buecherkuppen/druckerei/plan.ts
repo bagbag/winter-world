@@ -1,8 +1,9 @@
 import type { Content } from '../../contract.ts';
 import { block, ebene, place, punkt, schraege } from '../ort.ts';
-import { STAND as S } from './masse.ts';
+import { DRUCKPRESSE, STAND as S } from './masse.ts';
 import { ganz } from '../../umriss.ts';
 
+const an = (u: number, y: number, v: number) => { const [x, z] = punkt(S, u, v); return { x, y: S.y + y, z }; };
 export const plan: Content = {
   // Die Redaktion ist Agathes Zuhause, die Liege steht neben dem Schreibtisch.
   houses: [{ key: 'redaktion', name: 'Redaktion', x: S.x - 6, z: S.z, ry: S.ry, w: 2, d: 5, floors: 1, style: 'holz', hue: 0.1, roof: 0.3, gable: false, role: 'wohn', shell: 'eigen' }],
@@ -19,5 +20,10 @@ export const plan: Content = {
       // Westlich um die Redaktion und hinter dem Papierlager entlang zum Hochstapel
       { a: 'vorplatz', b: 'hinterweg', mid: [[-232.2, -156.2], [-236.3, -157.6], [-236.5, -163], [-247, -165]] }, { a: 'vorplatz', b: 'aushang' }, { a: 'aushang', b: 'weidenweg' }, { a: 'vorplatz', b: 'leserbriefe' }],
   },
+  // Vorn an der offenen Halle und am Papierhut, dazu die Botenglocke neben dem Aushang
+  things: [{
+    kind: 'griff', id: DRUCKPRESSE, place: 'ort:druckerei', name: 'Die Druckpresse', verb: 'Die Presse anwerfen', sign: 'brief', brass: false, reach: 1.7,
+    at: an(-0.5, 2.6, 3.7), also: [an(-3, 2.2, 3.7), an(2, 2.2, 3.7), an(-0.5, 5.2, 3.7), an(-3, 4.4, 3.7), an(2.4, 4.4, 3.7), an(0, 7.6, 2.6), an(6.1, 2, 6.1)],
+  }],
   places: [ganz(place('druckerei', 'Druckerei des Tischrand-Boten', 'Gedruckt wird, was stimmt. Oder was gut klingt.', 'brief', S, 4, 1, 28), [-234, -213], [0, 10.1], [-170, -158])],
 };

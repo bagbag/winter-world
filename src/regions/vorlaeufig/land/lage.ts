@@ -4,6 +4,11 @@ import { WORK } from '../kalender.ts';
 
 /** Lagen ohne three: Plan, Bild und Kamera lesen dieselben Zahlen. Der Boden ist hier überall eben, y = 0. */
 
+/** Beides lässt sich antippen, siehe griffe.ts. */
+export const KLEBEBANDRAD = 'ding:klebebandrad', ZIRKELGRIFF = 'ding:zirkel';
+/** Sekunden für einen Hüpfer des Zirkels */
+export const HOPP = 0.4;
+
 /** Der große Zirkel: Nadel in (x, z), die Mine läuft im Abstand r. */
 export const ZIRKEL = { x: 314, z: 108, r: 13, top: 22 } as const;
 /** Gelenk und Halter der Mine, in der Ebene des Zirkels */

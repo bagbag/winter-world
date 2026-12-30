@@ -15,9 +15,9 @@ export const scene: Scene = {
     });
     let turn: MuehlenState['turn'] = RUHE.turn;
     return {
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         const { wind } = w.weather;
-        turn = advance(turn, tempo(w), dt);
+        turn = advance(turn, tempo(w, eye.calm), dt);
         const slide = rutsche(w).sack;
         for (const p of placed) p.pose({ ...RUHE, turn, wind, slide });
       },

@@ -42,13 +42,13 @@ export const scene: Scene = {
     const luft = FALTUNGEN.map((art) => ({ art, tag: site.part((g) => flieger(g, art)), nacht: site.part((g) => flieger(g, art, 1, 0xffd591, C.rotstift, { glow: 1.5, snow: 0 })), flug: null as Flug | null, ab: 0 })), start = abwurf();
     let nummer = 0;
     return {
-      update: (w) => {
+      update: (w, _dt, eye) => {
         const { wind } = w.weather, zeit = w.time;
         haus.pose({ stunde: w.hour, wind, zeit });
         innen.pose({ stunde: w.hour, zeit });
         const z = zustand(w), seit = zeit - z.start;
         // Sitzt niemand darauf, bewegt nur der Wind die Schaukel.
-        hof.pose({ glocke: schulglocke(w), schaukel: z.schaukel ?? Math.sin(zeit * 1.6) * 0.09 * wind, wippe: z.wippe });
+        hof.pose({ glocke: schulglocke(w, eye.calm), schaukel: z.schaukel ?? Math.sin(zeit * 1.6) * 0.09 * wind, wippe: z.wippe });
         rampe.pose({ wind, zeit, geladen: seit < ABWURF.nach ? z.art : FLUEGE[naechster(w)]!.art, ...(z.nummer && { seit }) });
         if (z.nummer !== nummer) {
           nummer = z.nummer;

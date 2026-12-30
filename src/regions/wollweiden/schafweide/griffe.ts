@@ -1,7 +1,7 @@
 import type { Griffe } from '../../contract.ts';
 import { GRIFF_SEKUNDEN } from '../land/miene.ts';
 import { AUSREISSER, ruft } from './ausreisser.ts';
-import { nachts } from './masse.ts';
+import { HÜPFER, nachts } from './masse.ts';
 
 export const griffe: Griffe = {
   'ding:schafherde': {
@@ -12,7 +12,7 @@ export const griffe: Griffe = {
       : mal > 6 ? 'Zwirn fängt noch einmal von vorn an zu zählen.' : mal > 2 ? 'Mäh! Wenn einer hüpft, hüpfen alle.' : mal > 1 ? 'Mäh! Und jetzt mit Drehung.' : 'Mäh! Einmal hoch und wieder herunter.',
   },
   [AUSREISSER]: {
-    sekunden: 6, weit: 12,
+    sekunden: 6, takt: { dauer: HÜPFER }, weit: 12,
     sagt: (w, { mal }) => ({
       gerufen: 'Krümel, komm heim! Schon hopst er los.', läuft: 'Krümel hopst schon heim. So schnell er kann.',
       daheim: mal > 1 ? 'Noch ist Krümel daheim. Noch.' : 'Hier oben steht Krümel am liebsten. Gerade ist er auf der Weide.',

@@ -1,5 +1,5 @@
-import { clamp, smooth } from '../../../core/math.ts';
-import { griff } from '../../../sim/griffe.ts';
+import { clamp, lerp, smooth } from '../../../core/math.ts';
+import { griff, imTakt } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
 import { busy } from '../dienst.ts';
@@ -11,7 +11,7 @@ import { ofen, type OfenState } from './ofen.ts';
 import { schmiede, type SchmiedeState } from './schmiede.ts';
 import { kamine, rohrbogen, verteiler, waescheWind, warmleitung, type VerteilerState, type WaescheState } from './siedlung.ts';
 import { celsius, thermometer, type ThermometerState } from './thermometer.ts';
-import { FAHRT, SCHLAG, ZUG, BUNKER, fahrt, schlag, stoß, zug } from './takt.ts';
+import { FAHRT, SCHLAG, ZUG, BUNKER, HAUT, fahrt, schlag, stoß, zug } from './takt.ts';
 import { aschelager, blasebalg, sandbunker, sicherung, werkzeugwand, type BalgState, type BunkerState } from './werkshof.ts';
 
 /** Areal Großer Ofen im Glutwinkel: Ofen mit Werkshof, Thermometerturm, Einzelstücke der Werkssiedlung. */
@@ -87,12 +87,22 @@ function betrieb(hour: number, zeit: number, seit: Seit, wind: number): Omit<Wer
 const AREAL = 'glutwinkel/grosser-ofen';
 /** Wer selbst pumpt, drückt den Balg ganz zusammen, und das Feuer glüht auf. */
 function gepumpt<T extends { readonly hub: number; readonly glut: number }>(w: World, b: T): T {
-  const { schwung, tipps } = griff(w, 'ding:blasebalg');
-  return schwung ? { ...b, hub: b.hub * (1 - Math.max(...tipps.map((q) => stoß(w.time - q.zeit)))), glut: b.glut + 0.6 * schwung } : b;
+  const { schwung } = griff(w, 'ding:blasebalg');
+  return schwung ? { ...b, hub: b.hub * (1 - stoß(imTakt(w, 'ding:blasebalg') ?? 0)), glut: b.glut + 0.6 * schwung } : b;
 }
-/** Alles aus dem Zustand der Welt. Sand und Asche stehen fest, bis die Waren K3 und K4 fahren. */
-export const werk = (w: World): Werk => ({
-  ...gepumpt(w, betrieb(w.hour, w.time, { seil: busy(w, `${AREAL}:zugseil`), wagen: busy(w, `${AREAL}:wagen`), amboss: busy(w, `${AREAL}:amboss`) }, w.weather.wind)),
-  celsius: celsius(w), gestern: -5 + 4 * Math.sin(w.day * 2.4), sand: 0.7, asche: 0.55, haengt: w.weather.snowfall < 0.05,
+/** Auf einen Tipp schlägt der Hammer dreimal zu, auch wenn niemand am Amboss steht. Steht jemand dort, übernimmt er dessen Takt weich. */
+function geschlagen<T extends { readonly hammer: number }>(w: World, b: T, ruhig: boolean): T {
+  const { schwung } = griff(w, 'ding:schmiedehammer'), t = imTakt(w, 'ding:schmiedehammer');
+  return schwung ? { ...b, hammer: lerp(b.hammer, t === null ? 0 : (ruhig ? 0.4 : 1) * schlag(t / HAUT), schwung) } : b;
+}
+/** Angehaucht klettert die Säule bis ganz oben, und die Glocke am Nullpunkt läutet. Danach zeigt sie wieder, wie kalt es ist. */
+function gehaucht(w: World, ruhig: boolean): ThermometerState {
+  const { schwung, seit } = griff(w, 'ding:thermometer');
+  return { celsius: lerp(celsius(w), 21, schwung), gestern: -5 + 4 * Math.sin(w.day * 2.4), glocke: schwung ? (ruhig ? 0.15 : 0.5) * schwung * Math.sin(seit * 8) : 0 };
+}
+/** Alles aus dem Zustand der Welt. Sand und Asche stehen fest, bis die Waren K3 und K4 fahren. `ruhig`: Was ein Tipp auslöst, schlägt nur wenig aus. */
+export const werk = (w: World, ruhig = false): Werk => ({
+  ...geschlagen(w, gepumpt(w, betrieb(w.hour, w.time, { seil: busy(w, `${AREAL}:zugseil`), wagen: busy(w, `${AREAL}:wagen`), amboss: busy(w, `${AREAL}:amboss`) }, w.weather.wind)), ruhig),
+  ...gehaucht(w, ruhig), sand: 0.7, asche: 0.55, haengt: w.weather.snowfall < 0.05,
   dreh: [0, 1, 2, 3].map((teil) => kamin(w, RÄDER.findIndex((r) => r.teil === teil)).dreh),
 });

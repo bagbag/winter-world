@@ -14,6 +14,8 @@ export const KATZENKOPF = [KATZENPLATZ.at[0] - 3, KATZENPLATZ.at[2]] as const;
 /** Dorfplatz und Kran hängen an der Katze: Pfote und Fressen müssen treffen. */
 export const DORFPLATZ: Fuß = { ...vonIhr(ABDRUCK), ry: -Math.PI / 2 };
 export const FISCHKRAN: Fuß = { x: napf.x - 7.6, z: napf.z, ry: Math.PI / 2 };
+/** Glocke und Fahne im Ausguck lassen sich antippen. */
+export const KATZENGLOCKE = 'ding:katzenglocke';
 export const AUSGUCK: Fuß = { x: 355, z: 15, ry: Math.PI / 2 };
 /** Im Mastkorb: Höhe des Bodens. Am Fernrohr steht man hinter dem Okular, das sich um ROHR dreht. Glocke, Fahne und Leiterluke von der Mitte aus. */
 export const KORB = 9.12, ROHR = [0, 2.72] as const, AN_DER_GLOCKE = [2.45, -0.62] as const, AN_DER_FAHNE = [-2.12, 1.26] as const, LUKE = [0, -0.82] as const;

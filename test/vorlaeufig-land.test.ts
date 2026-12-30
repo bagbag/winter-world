@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lives } from '../src/regions/all-lives.ts';
 import { life } from '../src/regions/vorlaeufig/life.ts';
-import { FELD, MOTIVE, WEGE, bild, stiftAt } from '../src/regions/vorlaeufig/land/bild.ts';
+import { FELD, MOTIVE, WEGE, fahrplan, stiftAt } from '../src/regions/vorlaeufig/land/bild.ts';
 import { KABINENSITZ, KABINENZ, RAD, kabine } from '../src/regions/vorlaeufig/land/lage.ts';
 import { plan } from '../src/regions/vorlaeufig/plan.ts';
 import { addLife } from '../src/sim/lives.ts';
@@ -22,9 +22,9 @@ test('Jedes Bild des Zeichenstifts liegt ganz auf seinem Bogen', () => {
 test('Der Stift springt nie, auch nicht um Mitternacht und beim Wechsel des Bilds', () => {
   const step = 1 / 200;
   const motive = new Set<number>();
-  let was = stiftAt(bild(1, 0));
+  let was = stiftAt(fahrplan(1, 0));
   for (let t = step; t < 24 * MOTIVE.length; t += step) {
-    const b = bild(1 + Math.floor(t / 24), t % 24), now = stiftAt(b);
+    const b = fahrplan(1 + Math.floor(t / 24), t % 24), now = stiftAt(b);
     // 0,14 s der Weltzeit: gemalt wird mit gut zwei, leer gefahren und radiert mit höchstens zwanzig Einheiten je Sekunde.
     assert.ok(Math.hypot(now.x - was.x, now.z - was.z) < 2.8, `Sprung um ${t % 24} am Tag ${1 + Math.floor(t / 24)}`);
     motive.add(b.motiv);

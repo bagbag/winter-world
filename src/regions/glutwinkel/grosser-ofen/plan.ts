@@ -8,6 +8,7 @@ import { ganz } from '../../umriss.ts';
 /** Zwei Quadrate um ±22,5° gedreht: Keine Ecke zeigt zur Tür. */
 const CROSS = [Math.PI / 8, -Math.PI / 8] as const;
 
+const am = (o: typeof TURM, lx: number, y: number, lz: number) => { const [x, z] = toTable(o, lx, lz); return { x, y: o.y + y, z }; };
 /** Vorn, hinten und oben am Balg */
 const balg = ([[-0.5, 2.8, 2.9], [-0.5, 2.8, -2.9], [-1, 5, 0]] as const).map(([lx, y, lz]) => { const [x, z] = toTable(BALG, lx, lz); return { x, y: BALG.y + y, z }; });
 /** Kronkorken am Verteiler und der Kamin, der dazugehört: Beide spielen denselben Ton. Reihenfolge wie RÄDER. */
@@ -59,7 +60,10 @@ export const plan: Content = {
       { a: 'bogen', b: 'siedlung' }, { a: 'siedlung', b: 'turm', mid: [[336, -160], [338, -186]] },
     ],
   },
-  things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true }, ...räder],
+  things: [{ kind: 'griff', id: 'ding:blasebalg', place: 'ort:ofen', name: 'Blasebalg', verb: 'Den Blasebalg drücken', sign: 'flamme', at: balg[0]!, also: balg.slice(1), reach: 2.6, brass: true },
+    { kind: 'griff', id: 'ding:thermometer', place: 'ort:thermometerturm', name: 'Das große Thermometer', verb: 'Das Thermometer anhauchen', sign: 'wetter', at: am(TURM, 0, 16, 1), also: [4, 8, 12, 20, 24, 28].map((y) => am(TURM, 0, y, 1)), reach: 3, brass: false },
+    { kind: 'griff', id: 'ding:schmiedehammer', place: 'ort:schmiede', name: 'Hammer in der Schmiede', verb: 'Den Hammer schlagen lassen', sign: 'knopf', at: am(SCHMIEDE, 0.4, 1.7, 2), also: [am(SCHMIEDE, -2, 1.9, 2.4), am(SCHMIEDE, 2.4, 1.9, 2.4), am(SCHMIEDE, 0, 3.6, 2.6)], reach: 1.6, brass: false },
+    ...räder],
   places: [
     ganz(ort('ofen', 'Der Große Ofen', 'Ein Teelicht, so groß wie ein Haus. Wie lange es noch brennt, fragt niemand laut.', 'flamme', toTable(OFEN, 0, 0), 9, 1, 44), [294, 323], [0, 21], [-193, -162]),
     ganz(ort('thermometerturm', 'Thermometerturm', 'Zeigt, wie kalt es ist. Alle schauen hin, niemand ändert etwas.', 'wetter', [TURM.x, TURM.z], 15, 2, 42), [336.9, 353.1], [0.3, 32], [-207.4, -192.6]),

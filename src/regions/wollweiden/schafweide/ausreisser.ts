@@ -2,7 +2,7 @@ import type { ThingId } from '../../../contract.ts';
 import { clamp, lerp } from '../../../core/math.ts';
 import type { XZ } from '../../../core/path.ts';
 import { perWorld } from '../../../core/per-world.ts';
-import { griff } from '../../../sim/griffe.ts';
+import { griff, imTakt } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { heightAt } from '../../../world/layout.ts';
 import { HÜGEL_GRIFF } from '../land/miene.ts';
@@ -67,6 +67,12 @@ function kehrtUm(raus: number, jetzt: number, gerufen: number | null): Umkehr {
   const o = oben(jetzt - raus - HIN), landet = o.u > 0;
   return { um: landet ? jetzt + (1 - o.u) * HÜPFER : jetzt, ab: OBEN, ry: obenRy(o.nr + (landet ? 1 : 0)), gerufen };
 }
+/** Tippt jemand auf den leeren Ausguck, hüpft Krümel daheim auf der Weide: Sekunden im laufenden Hüpfer, sonst null. Jeder Hüpfer geht zu Ende. */
+export function hüpftDaheim(w: World): number | null {
+  const { raus, heim } = stand(w), t = imTakt(w, AUSREISSER);
+  // Kommt er gerade erst heim, wartet er, bis ein ganzer Hüpfer beginnt.
+  return t === null || raus !== null || w.time - t < heim ? null : t;
+}
 /** Zieht nach, was seit dem letzten Hinsehen geschah. */
 function lies(w: World): Stand {
   const s = stand(w), t = w.time;
@@ -79,7 +85,7 @@ function lies(w: World): Stand {
   }
   if (s.kehrt && t >= s.kehrt.um && !läuft((t - s.kehrt.um) * EILIG, s.kehrt.ab, -1)) Object.assign(s, { raus: null, kehrt: null, heim: t });
   // Während die Uhr über Stunden vorspult, bleibt er daheim, und auch, solange die Herde noch auf einen Tipp hüpft.
-  if (s.raus === null && fenster && fenster !== s.war && w.dayRate < 7 && griff(w, HERDE_GRIFF).seit === Infinity && griff(w, HÜGEL_GRIFF).seit === Infinity) Object.assign(s, { raus: t, war: fenster });
+  if (s.raus === null && fenster && fenster !== s.war && w.dayRate < 7 && hüpftDaheim(w) === null && griff(w, HERDE_GRIFF).seit === Infinity && griff(w, HÜGEL_GRIFF).seit === Infinity) Object.assign(s, { raus: t, war: fenster });
   return s;
 }
 

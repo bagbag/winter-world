@@ -69,4 +69,9 @@ export default {
   'Kuckuck! Das ganze Rathaus ist aus Pappe, der Vogel auch.': 'Cuckoo! The whole town hall is cardboard, and so is the bird.',
   'Kuckuck! Es ist halb elf. Oder drei. Ungefähr.': 'Cuckoo! It’s half past ten. Or three. Roughly.',
   'Boing! Die Feder ist zu lang. Kuckuck, hier unten!': 'Boing! The spring is too long. Cuckoo, down here!',
+  'Der gezeichnete Brunnen': 'The drawn fountain',
+  'Den Brunnen sprudeln lassen': 'Make the fountain bubble',
+  'Blubb! Und da sagt noch einer, der ist nur gemalt.': 'Blub! And they say it’s only a drawing.',
+  'Blubber, blubber! Höher geht es auf Papier nicht.': 'Bubble, bubble! Paper water can’t go any higher.',
+  'Platsch! Für eine Zeichnung ist er ganz schön nass.': 'Splash! Pretty wet for a drawing.',
 } satisfies Texte;

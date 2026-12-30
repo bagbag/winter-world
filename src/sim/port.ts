@@ -730,6 +730,10 @@ export class SimPort implements WorldPort {
     this.fx.touch(`hupe-${art}`, at);
     if (art !== 'horn') for (let i = 0; i < 6; i++) this.fx.puff({ x: at.x + Math.sin(i * 2.4) * 0.25, y: at.y + (art === 'auto' ? -0.2 : 1.6) + i * 0.16, z: at.z + Math.cos(i * 2.4) * 0.25 });
   }
+  /** Wo sich ein Ding gerade anfassen lässt, zuerst dort, wohin es gewandert ist */
+  stellen(t: Thing): readonly Spot[] {
+    return [...(griffe.get(t.id)?.wo?.(this.w) ?? []), t.at, ...(t.also ?? [])];
+  }
   private handle(id: ThingId, position?: string, at?: Spot): Answer {
     const w = this.w, t = this.atlas.things.find((q) => q.id === id), l = t?.positions;
     if (!t || (position !== undefined && !l?.some((p) => p.id === position))) return { ok: false, text: 'Das lässt sich gerade nicht bewegen.' };

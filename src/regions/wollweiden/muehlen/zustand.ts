@@ -1,4 +1,6 @@
 import { clamp, smooth } from '../../../core/math.ts';
+import type { ThingId } from '../../../contract.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { NACHHALL, seitMäh } from '../land/miene.ts';
 
@@ -35,12 +37,20 @@ export function pace(wind: number): [number, number, number] {
 }
 /** Mäht der hohe Hügel, macht das Wind: Er erreicht erst Ritsch, dann Ratsch, dann Rutsch. Ein Mäh lang gibt es Sturm. */
 const BÖE = [1.1, 1.8, 2.5] as const;
-/** Drehtempo aller drei gerade jetzt, für Bild und Ton */
-export function tempo(w: World): [number, number, number] {
+export const MÜHLEN: readonly ThingId[] = ['ding:ritsch', 'ding:ratsch', 'ding:rutsch'];
+/** Wie sehr jemand diese Mühle angepustet hat, 0…1. Beim dritten Mal drehen die beiden anderen mit. */
+export function gepustet(w: World, i: number): number {
+  return Math.max(...MÜHLEN.map((id, k) => {
+    const { schwung, tipps } = griff(w, id), dritter = tipps.find((q) => q.nr > 2);
+    return k === i ? schwung : dritter ? schwung * (tipps[0]!.nr > 2 ? 1 : smooth(0, 0.7, w.time - dritter.zeit)) : 0;
+  }));
+}
+/** Drehtempo aller drei gerade jetzt, für Bild und Ton. Bläst schon der Sturm, macht Pusten sie noch schneller. `ruhig`: Es treibt sie nur wenig an. */
+export function tempo(w: World, ruhig = false): [number, number, number] {
   const mähs = seitMäh(w), v = pace(w.weather.wind);
   return v.map((p, i) => {
     const böe = Math.max(...mähs.map((t) => (t > NACHHALL ? 0 : smooth(0, 0.9, t - BÖE[i]!) * (1 - smooth(1.6, NACHHALL - BÖE[2], t - BÖE[i]!)))));
-    return p + Math.max(0, STORM[i]! - p) * böe;
+    return p + Math.max(Math.max(0, STORM[i]! - p) * böe, (Math.max(STORM[i]!, p * 1.5) - p) * (ruhig ? 0.3 : 1) * gepustet(w, i));
   }) as [number, number, number];
 }
 /** Ein Simulationsschritt. Die Winkel wachsen nur, so bleiben auch die Übersetzungen der Mahlsteine stetig. */

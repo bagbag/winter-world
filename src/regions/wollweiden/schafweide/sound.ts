@@ -41,7 +41,7 @@ export const sound: SoundPlan = {
       const { x, y, z } = tipp.wo, hoch = 0.85 + (Math.abs(x * 7.3 + z * 3.1) % 1) * 0.5;
       strike(s, [x, y, z], 9, 60, awake(s.w) < 0.5 ? [['mäh', 0.02, 0.22, hoch * 0.8]] : tipp.nr % 3 ? [['mäh', 0, 0.4, hoch]] : [['mäh', 0, 0.4, hoch], ['mäh', 0.22, 0.3, 1.35], ['mäh', 0.4, 0.3, 0.75], ['mäh', 0.62, 0.26, 1.15], ['wuff', 1.3, 0.24, 1.2]]);
     },
-    'ding:ausreißer': (s) => void strike(s, WEG.at(-1)!, 10, 70, ruft(s.w) === 'daheim' ? [['schneeball', 0, 0.14, 0.8]] : [['mäh', 0, 0.4, 1.6], ['wuff', 0.7, 0.24, 1.25]]),
+    'ding:ausreißer': (s) => void strike(s, WEG.at(-1)!, 10, 70, ruft(s.w) === 'daheim' ? [['mäh', 0.05, awake(s.w) < 0.5 ? 0.18 : 0.3, 1.6]] : [['mäh', 0, 0.4, 1.6], ['wuff', 0.7, 0.24, 1.25]]),
     // Das tiefste Mäh der Welt, und die Kleinen antworten hoch.
     'ding:hoher-huegel': (s) => {
       const um = bestellt(s.w);

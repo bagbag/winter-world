@@ -1,4 +1,5 @@
 import { clamp, damp, smooth } from '../../../core/math.ts';
+import { imTakt } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Folk } from '../../../view/folk/folk.ts';
 import type { Scene } from '../../contract.ts';
@@ -8,15 +9,13 @@ import { punkt, type Stand } from '../ort.ts';
 import { lampen, setzen } from '../setzen.ts';
 import { ARBEITSLICHT, hausNah, modelle, raumplan, stubenNah } from './index.ts';
 import { LIEGE } from './innen.ts';
-import { STAND } from './masse.ts';
-import { druckerei, klingeln } from './zustand.ts';
+import { DRUCKPRESSE, RUF, STAND } from './masse.ts';
+import { druckerei, klingeln, presse as zug, wach } from './zustand.ts';
 
 /** Bis hierher erkennt man Walzen und Zeitungen in der offenen Halle. */
 const NEAR = 120;
-/** Zeitungen je Sekunde; so viele füllen den Stapelsenker. */
-const TEMPO = 0.8, BUENDEL = 12;
-/** Dauer eines Rufs mit der Botenglocke in Sekunden, dabei drei Ausschläge */
-const RUF = 2.2;
+/** So viele Zeitungen füllen den Stapelsenker. */
+const BUENDEL = 12;
 const steht = ({ at: [x, y, z], ry }: { readonly at: V3; readonly ry: number }): Stand => {
   const [wx, wz] = punkt(STAND, x, z);
   return { x: wx, y: STAND.y + y, z: wz, ry: STAND.ry + ry };
@@ -26,7 +25,7 @@ const steht = ({ at: [x, y, z], ry }: { readonly at: V3; readonly ry: number }):
 export const scene: Scene = {
   build: (site) => {
     const { q } = site, strom = (w: World): number => w.power.level[q]!;
-    const licht = (w: World): number => (druckerei(w).arbeiten ? 1 - w.daylight : 0);
+    const licht = (w: World): number => (wach(w) ? 1 - w.daylight : 0);
     const m = modelle, ganz = m.haus.model, innen = { until: NEAR, seen: before([STAND.x, STAND.y, STAND.z], STAND.ry) };
     setzen(site, { ...ganz, lamps: ganz.lamps.slice(ARBEITSLICHT) }, steht(m.haus), { nah: hausNah, lit: licht });
     lampen(site, STAND, ganz.lamps.slice(0, ARBEITSLICHT), { on: () => licht(site.world) });
@@ -41,14 +40,15 @@ export const scene: Scene = {
     let tempo = 0, run = 0;
     return {
       figures: figur ? [figur] : [],
-      update: (w, dt) => {
+      update: (w, dt, eye) => {
         const d = druckerei(w), auf = w.time - d.klappe;
-        tempo = damp(tempo, d.druckt ? TEMPO * strom(w) : 0, 3, dt);
+        tempo = damp(tempo, zug(w, eye.calm) * strom(w), 5, dt);
         run += tempo * dt;
         presse.pose({ run });
         falzwerk.pose({ run, stapel: (run / BUENDEL) % 1 });
         kasten.pose({ klappe: smooth(0, 0.4, auf) * (1 - smooth(1.1, 1.6, auf)) });
-        boten.pose({ glocke: clamp((w.time - d.ruf) / RUF) * 3 });
+        // Vor dem Drucken wird geläutet, auch wenn es ein Tipp war. Ohne Strom bleibt es dabei.
+        boten.pose({ glocke: clamp((w.time - d.ruf) / RUF) * 3 + ((imTakt(w, DRUCKPRESSE) ?? 0) / RUF) * (eye.calm ? 1 : 3) });
         const sie = agathe && w.people.list[agathe.id]!, muede = !!sie && sie.inside && !sie.awake;
         if (figur) figur.alpha = muede ? 1 : 0;
         stuben.pose({ licht: licht(w) > 0.3 && strom(w) > 0.5, klingeln: klingeln(w), schlaf: muede ? 0.5 + 0.5 * Math.sin(w.time * 1.4) : null });

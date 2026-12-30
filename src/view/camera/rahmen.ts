@@ -149,7 +149,10 @@ const SEITE = [0, 0.13, 0.26, 0.39, 0.52, 0.65, 0.8].flatMap((a) => (a ? [a, -a]
 const RAND = 0.6;
 const ausUmriss = (u: Umriss, a: number, y: number, b: number): Point => { const c = Math.cos(u.ry), s = Math.sin(u.ry), p = (a * u.w) / 2, q = (b * u.d) / 2; return { x: u.x + p * c + q * s, y: u.y0 + (u.y1 - u.y0) * y, z: u.z - p * s + q * c }; };
 /** Die Hauptsache im freien Teil des Bilds, aus dieser Richtung */
-export const zeigt = (u: Umriss, r: Richtung, abstand: Abstand, linse: Linse): View => passt([-1, 1].flatMap((a) => [0, 1].flatMap((y) => [-1, 1].map((b) => ausUmriss(u, a, y, b)))), r, linse, false, { ...ORT, abstand });
+export function zeigt(ganz: Umriss, r: Richtung, abstand: Abstand, linse: Linse): View {
+  const u = linse.eng ? { ...ganz, ...ganz.hochkant } : ganz;
+  return passt([-1, 1].flatMap((a) => [0, 1].flatMap((y) => [-1, 1].map((b) => ausUmriss(u, a, y, b)))), r, linse, false, { ...ORT, abstand });
+}
 /** Wie viel von der Hauptsache man von hier frei sieht, 0 bis 1. Gepeilt wird auf ihre Seiten, und nur, was vor ihr steht, verdeckt sie: sie selbst nie. */
 export function unverdeckt(s: Sight, u: Umriss, { x, y, z }: Point): number {
   const c = Math.cos(u.ry), n = Math.sin(u.ry), h = u.y1 - u.y0, lx = (x - u.x) * c - (z - u.z) * n, lz = (x - u.x) * n + (z - u.z) * c;

@@ -1,7 +1,7 @@
 /** Vertrag zwischen Kern, Regionen und Arealen. Nur Typen. */
 import type * as THREE from 'three';
 import type { Cue, Kind, SoundSource, Venue } from '../audio.ts';
-import type { BoardPicture, Mein, Place, PlaceId, Ref, Thing, ThingId, VehicleId } from '../contract.ts';
+import type { BoardPicture, Mein, Place, PlaceId, Ref, Spot, Thing, ThingId, VehicleId } from '../contract.ts';
 import type { Rng } from '../core/math.ts';
 import type { XZ } from '../core/path.ts';
 import type { LineTrain } from '../sim/line.ts';
@@ -118,6 +118,8 @@ export type RegionLife = { readonly key: Exclude<RegionKey, 'stadt'>; readonly r
 export type Griff = {
   /** So lange klingt ein Tipp aus */
   readonly sekunden: number;
+  /** Bewegt sich etwas in ganzen Durchgängen, etwa ein Hammer: Sekunden für einen, und wie viele ein Tipp auslöst (ohne Angabe einen). Gelesen mit `imTakt`. */
+  readonly takt?: { readonly dauer: number; readonly mal?: number };
   /** Umkreis, in dem sich umdreht, wer gerade steht */
   readonly weit?: number;
   /** Warum es gerade nicht geht, sonst null */
@@ -128,6 +130,8 @@ export type Griff = {
   readonly stets?: (w: World, mal: number) => void;
   /** Ist es lebendig: der Satz dazu auf der Karte seines Ortes, wenn sonst niemand dort ist. null: gerade unterwegs */
   readonly da?: (w: World) => string | null;
+  /** Stellen, die mit ihm wandern: Zu `at` und `also` im Plan kommt, wo der Stift oder Wagen gerade steht. */
+  readonly wo?: (w: World) => readonly Spot[];
   /** `mal`: Tipps seit der Ruhe; `wer`: wer sich umdreht, die Nächsten zuerst */
   readonly sagt: (w: World, tipp: { readonly mal: number; readonly wer: readonly Person[] }) => string;
 };

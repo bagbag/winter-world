@@ -2,6 +2,7 @@ import { strike } from '../../../audio/cues.ts';
 import type { Scape } from '../../../audio/scape.ts';
 import { bed, mixed, seldom } from '../../../audio/kinds.ts';
 import { hours } from '../../../audio/sources.ts';
+import { griff } from '../../../sim/griffe.ts';
 import type { SoundPlan } from '../../contract.ts';
 import { spot } from '../../hear.ts';
 import { SIEDLUNG } from '../lage.ts';
@@ -56,13 +57,16 @@ export const sound: SoundPlan = {
   },
   // Das Schnaufen folgt dem Hub von selbst. Dazu kommen der Stoß, das Knistern und beim dritten Mal die Funken.
   cues: {
+    'ding:thermometer': (s, mal) => strike(s, spot(foot('thermometer'), 0, 16, 0), 14, 80, [['wind', 0, 0.3, 1.4], ['schelle', 0.35, 0.4, 0.9 + (mal % 3) * 0.12], ['schelle', 0.75, 0.35, 0.9 + (mal % 3) * 0.12], ['schelle', 1.15, 0.3, 0.9]]),
+    // Die Schläge selbst klingen unten aus `hammer`, nachts wie am Tag.
+    'ding:schmiedehammer': (s, mal) => strike(s, spot(foot('schmiede'), 0.4, 1.7, 0.5), 9, 65, [['knarren', 0, 0.35, 1.2], ['schelle', 0.05, 0.2, mal % 3 ? 1.1 : 1.5]]),
     ...Object.fromEntries(RÄDER.map(({ rad }, i) => [ding(rad), (s: Scape, mal: number) => bläst(s, i, mal)])),
     'ding:blasebalg': (s, mal) => strike(s, spot(foot('blasebalg'), 0, 2, 0), 12, 80, [['zisch', 0, 0.3, 0.55], ['knarren', 0.02, 0.25, 0.7], ['knistern', 0.3, 0.3, 0.8], ...(mal % 3 ? [] : [['knistern', 0.25, 0.4, 1.2], ['wumms', 0.2, 0.25, 1.2]] as const)]),
   },
   sounds: () => [
     { id: 'ofen/feuer', kind: 'großfeuer', at: spot(foot('ofen'), 0, 5, 0), near: 12, reach: 80, level: (w) => werk(w).glut },
     { id: 'ofen/blasebalg', kind: 'blasebalg', at: spot(foot('blasebalg'), 0, 2, 0), near: 8, reach: 55, drive: (w) => werk(w).hub },
-    { id: 'ofen/schmiede', kind: 'schmiedehammer', at: spot(foot('schmiede'), 0.4, 1.7, 0.5), near: 7, reach: 55, level: (w) => (werk(w).esse > 0.6 ? 1 : 0), drive: (w) => werk(w).hammer },
+    { id: 'ofen/schmiede', kind: 'schmiedehammer', at: spot(foot('schmiede'), 0.4, 1.7, 0.5), near: 7, reach: 55, level: (w) => (werk(w).esse > 0.6 || werk(w).hammer > 0 || griff(w, 'ding:schmiedehammer').schwung > 0 ? 1 : 0), drive: (w) => werk(w).hammer },
     { id: 'ofen/wagen', kind: 'ofenwagen', at: spot(foot('ofen'), 6, 0.6, 12), near: 8, reach: 51, level: (w) => (werk(w).fahrt > 0.01 && werk(w).fahrt < 0.99 ? 1 : 0) },
     { id: 'ofen/bänke', kind: 'wärmebank', at: spot(foot('ofen'), 0, 1, 9), near: 8, reach: 42, level: evening },
     { id: 'ofen/gäste', kind: 'stimmen', at: spot(foot('ofen'), 2, 1.4, 9), near: 8, reach: 49, level: evening, seed: 71 },

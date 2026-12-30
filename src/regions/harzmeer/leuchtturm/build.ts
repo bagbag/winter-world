@@ -1,5 +1,5 @@
 import { TAU, damp, lerp, smooth } from '../../../core/math.ts';
-import { griff, wirkt } from '../../../sim/griffe.ts';
+import { griff, imTakt, wirkt } from '../../../sim/griffe.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Draw, Scene } from '../../contract.ts';
 import type { V3 } from '../../model.ts';
@@ -7,7 +7,7 @@ import { before, dusk, place } from '../../place.ts';
 import { gull } from '../clutter.ts';
 import { HUE, turn } from '../kit.ts';
 import { indoors } from '../raum.ts';
-import { TURMSPITZE, basket, blitz, burning, oben, spiegelZu, sucht } from './dienst.ts';
+import { RUNDFLUG, TURMSPITZE, basket, blitz, burning, oben, spiegelZu, sucht } from './dienst.ts';
 import { LÖFFELSPITZE, keepersHut, lighthouse, stairwellSkin } from './lighthouse.ts';
 import { GALLERY_Y, HORN, HUT, MÖWEN, TOWER, atHut } from './masse.ts';
 import { ARMCHAIR, hutLoose, hutPlan, hutShell, stairwell, stairwellLoose, stairwellPlan } from './stuben.ts';
@@ -89,7 +89,7 @@ export const scene: Scene = {
         tower.pose({ turn: on ? spiegelZu(w) : REST, lit: on, flicker: on ? flicker + 0.55 * gruß * (eye.calm ? 0.4 : 1) : flicker, basket: basket(w.hour), tasche, fenster: wer === 'treppenhaus' });
         umgezogen = dt > 5 ? (on ? 1 : 0) : damp(umgezogen, on ? 1 : 0, 2.5, dt);
         // Nach einem Tipp fliegt sie eine Runde um die Spitze und landet, wo sie saß.
-        const runde = wer === 'möwe' ? wirkt(spitze.slice(-1), w.time, (t) => (t > 0 && t < 3.4 ? t / 3.4 : 0)) : 0, weit = Math.sin(runde * Math.PI), bogen = runde ? smooth(0, 1, runde) * TAU : 0, zieht = 4 * umgezogen * (1 - umgezogen), k = eye.calm ? 0 : 1;
+        const runde = wer === 'möwe' ? (imTakt(w, TURMSPITZE) ?? 0) / RUNDFLUG : 0, weit = Math.sin(runde * Math.PI), bogen = runde ? smooth(0, 1, runde) * TAU : 0, zieht = 4 * umgezogen * (1 - umgezogen), k = eye.calm ? 0 : 1;
         const [mx, my, mz] = SITZ.map((v, i) => lerp(v, LEHNE[i]!, umgezogen)) as unknown as V3, r = Math.hypot(mx, mz) + 2.4 * weit * k, a0 = Math.atan2(mx, mz) + bogen * k;
         wache.position.set(TOWER[0] + Math.sin(a0) * r, TOWER[1] + my + (0.9 * weit * k + 1.5 * zieht), TOWER[2] + Math.cos(a0) * r);
         const fliegt = Math.max(smooth(0, 0.25, weit), smooth(0.05, 0.4, zieht)), schaut = 0.9 + 0.5 * Math.sin(w.time * 0.23) + 0.25 * Math.sin(w.time * 0.71);

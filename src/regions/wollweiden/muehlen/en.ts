@@ -18,4 +18,10 @@ export default {
   'schreibt einen Strich an': 'chalking up one more',
   'isst Brot. Es ist gut, sie sagt es Krume aber nicht': 'having some bread. It’s good, but she won’t be telling Baker Crumb',
   'hört, welche Mühle gerade lügt': 'listening for which mill is fibbing',
+  'Die Mühle anpusten': 'Blow on the mill',
+  'Pfff! Ritsch saust los. Sie hat es immer eilig.': 'Pfff! Off whizzes Snip. She’s always in a hurry.',
+  'Pfff! Ratsch dreht los und zählt leise mit.': 'Pfff! Snap starts turning and counts along quietly.',
+  'Pfff! Rutsch ist aufgewacht und tut, als wäre nichts.': 'Pfff! Slide has woken up and pretends nothing happened.',
+  'Noch einmal pusten! Das Mehl fliegt schon fast.': 'Blow again! The flour is nearly flying.',
+  'Huiii! Jetzt drehen alle drei um die Wette.': 'Wheeee! Now all three are racing.',
 } satisfies Texte;

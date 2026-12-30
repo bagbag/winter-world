@@ -4,13 +4,11 @@ import type { Model } from '../../model.ts';
 import { WARE } from '../../model.ts';
 import { C, DRY, lathe, measure, ring, stroke, write, type P2, type Sheet } from '../bauplaetze/kit.ts';
 import { rod } from '../rathaus/kit.ts';
+import type { Zirkelstand } from './anschub.ts';
 import { JOINT, KNEE, ZIRKEL, leg, winkel } from './lage.ts';
 
 /** Der große Zirkel: von weitem ein A aus Stahl, nachts eine Lichterkette in dieser Form. Ursprung ist die Nadel. */
-export type ZirkelState = {
-  /** Anteil des Kreises, der steht */ readonly teil: number;
-  /** 0 Mine unten … 1 Radiergummi unten */ readonly radiert: number;
-};
+export type ZirkelState = Zirkelstand & { /** Hüpfer auf einen Tipp, 0…1 */ readonly hopp: number };
 const { r: R, top: TOP } = ZIRKEL, SEG = 60, W = 0.42;
 /** Hilfslinien liegen unter dem Kreis, Schrift dazwischen: Verschiedene Farben teilen sich keine Höhe. */
 const LINE: Sheet = { lying: true, level: 0.03 }, INK: Sheet = { lying: true, level: 0.05 }, FIRM = 0.075;
@@ -82,8 +80,8 @@ export const zirkel: Model<ZirkelState> = {
     } },
     ...Array.from({ length: SEG }, (_, i) => ({ name: `strich-${i}`, at: [Math.cos(winkel(i / SEG)) * R, FIRM - 0.015, -Math.sin(winkel(i / SEG)) * R] as const, draw: piece })),
   ],
-  pose: ({ teil, radiert }) => {
-    const out: Record<string, { y?: number; ry?: number; sx?: number; show?: boolean }> = { zirkel: { ry: winkel(teil) }, mine: { y: 0.8 * radiert }, gummi: { y: 0.8 * (1 - radiert) } };
+  pose: ({ teil, radiert, hopp }) => {
+    const out: Record<string, { y?: number; ry?: number; sx?: number; show?: boolean }> = { zirkel: { y: 0.7 * hopp, ry: winkel(teil) }, mine: { y: 0.8 * radiert }, gummi: { y: 0.8 * (1 - radiert) } };
     for (let i = 0; i < SEG; i++) {
       const k = Math.min(1, teil * SEG - i);
       out[`strich-${i}`] = { ry: winkel(i / SEG) + STEP / 2 + Math.PI / 2, sx: CHORD * Math.max(0.01, k), show: k > 0.01 };

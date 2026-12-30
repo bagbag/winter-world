@@ -2,6 +2,7 @@ import { smooth } from '../../../core/math.ts';
 import { wirkt, type Lage } from '../../../sim/griffe.ts';
 import type { Geo } from '../../../view/geo.ts';
 import type { Model, Pose, V3 } from '../../model.ts';
+import { KLUMPENLAUF } from './griffe.ts';
 import { C, DECK, WARE, dry, gable, mark, ring, saddle, scatter, still, times } from './kit.ts';
 
 /**
@@ -21,10 +22,10 @@ function funnel(g: Geo): void {
     g.box(w, (SILL - LOW) / steps + 0.005, z1 - z0, 0, LOW + (i * (SILL - LOW)) / steps, (z0 + z1) / 2, i % 2 ? C.holz : 0xa87844, { snow: 0 });
   });
 }
-const RUHT: Tipp = { tipps: [], jetzt: 0, unten: 0, ruhig: false };
+const RUHT: Tipp = { tipps: [], klumpen: [-Infinity, -Infinity], jetzt: 0, unten: 0, ruhig: false };
 export type Salt = { /** Vorrat 0…1 */ readonly fill: number; /** Rüssel gesenkt 0…1 */ readonly down: number; readonly tipp?: Tipp };
 /** `unten`: Höhe, auf der das Salz landet */
-export type Tipp = Pick<Lage, 'tipps'> & { readonly jetzt: number; readonly unten: number; readonly ruhig: boolean };
+export type Tipp = Pick<Lage, 'tipps'> & { /** Wann jeder der beiden Klumpen zuletzt loskam */ readonly klumpen: readonly number[]; readonly jetzt: number; readonly unten: number; readonly ruhig: boolean };
 const KRÜMEL = 12, KLUMPEN = 0.62;
 /** Ende des gesenkten Rüssels */
 const MUND = { y: HINGE[1] - Math.sin(SLOPE) * CHUTE, z: HINGE[2] + Math.cos(SLOPE) * CHUTE };
@@ -36,13 +37,12 @@ function krümel(i: number, { tipps, jetzt, unten, ruhig }: Tipp): Pose {
   return { show: y > unten, x: (scatter(i) - 0.5) * 0.34, y: y + (1 - s) * (HINGE[1] - MUND.y) + 0.08, z: HINGE[2] + s * (MUND.z - HINGE[2]) + f * 1.1, rx: jetzt * 6 + i };
 }
 /** Drei Hüpfer: in die Mulde oder auf die Straße, zur Seite hinunter, noch einmal. Danach zerfällt er. */
-/** Zwei Klumpen wechseln sich ab, damit bei schnellem Tippen der erste zu Ende hüpft. */
-function klumpen(n: number, { tipps, jetzt, unten, ruhig }: Tipp): Pose {
-  const p = tipps.findLast((q) => q.nr % 6 === (n ? 0 : 3)), t = p ? jetzt - p.zeit : Infinity;
-  if (!(t > 0.7 && t < 4.4)) return { show: false };
+function klumpen(n: number, { klumpen, jetzt, unten, ruhig }: Tipp): Pose {
+  const t = jetzt - klumpen[n]!;
+  if (!(t > 0.7 && t < KLUMPENLAUF)) return { show: false };
   const wege = [[0.7, 0, MUND.y + 0.2, MUND.z], [1.35, 0.3, unten + 0.4, 2.5], [2.15, 3.2, 0.45, 2.7], [2.95, 5.4, 0.45, 2.7], [3.6, 6.8, 0.45, 2.7]] as const;
   const i = Math.max(0, wege.findLastIndex((w) => t >= w[0])), a = wege[i]!, b = wege[i + 1] ?? a, u = b === a ? 0 : (t - a[0]) / (b[0] - a[0]);
-  const hoch = (ruhig ? 0.4 : 1) * [0.1, 1.6, 0.8, 0.3, 0][i]! * 4 * u * (1 - u), da = smooth(0.7, 0.95, t) * (1 - smooth(3.9, 4.4, t));
+  const hoch = (ruhig ? 0.4 : 1) * [0.1, 1.6, 0.8, 0.3, 0][i]! * 4 * u * (1 - u), da = smooth(0.7, 0.95, t) * (1 - smooth(3.9, KLUMPENLAUF, t));
   return { x: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + hoch, z: a[3] + (b[3] - a[3]) * u, rz: -(a[1] + (b[1] - a[1]) * u) / KLUMPEN, sx: da, sy: da, sz: da };
 }
 export const salt: Model<Salt> = {

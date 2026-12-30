@@ -51,6 +51,12 @@ export const PLATSCHER: readonly (readonly [t: number, x: number, z: number, sta
 const TROCKEN = 52;
 /** Wie weit das Wasser offen ist, 0…1: Mit dem ersten Sprung geht es auf, wenn alle draußen sind, wieder zu. */
 export const offen = (t: number): number => smooth(EINS + SPRUNG - 0.15, EINS + SPRUNG + 0.2, t) * (1 - smooth(TROCKEN, TROCKEN + 1.2, t));
+/** So lange läuft auf einen Tipp ein Ring hinaus und zurück, in Sekunden. */
+export const BLUBB = 1.1;
+/** Von da bis da steht das erste Kind auf dem Papier. */
+const BETRITT = 5.3, VERLÄSST = 10.7;
+/** Wie weit ein Tipp das Wasser öffnen darf, 0…1: ganz, solange niemand auf dem Papier steht. Zu ist es, bevor jemand darauftritt. */
+export const darfAuf = (t: number): number => 1 - smooth(BETRITT - 1.3, BETRITT - 0.1, t) * (1 - smooth(VERLÄSST, VERLÄSST + 0.8, t));
 export const strahl = (t: number): number => smooth(EINS + SPRUNG + 0.2, EINS + SPRUNG + 1.6, t) * (1 - smooth(TROCKEN - 1, TROCKEN + 0.6, t));
 export type Auftritt = { readonly x: number; readonly y: number; readonly z: number; readonly heading: number; readonly pose: string; readonly mood: Tun[3] };
 export function auftritt(rolle: Rolle, t: number): Auftritt {

@@ -4,7 +4,7 @@ import type { Geo } from '../../../view/geo.ts';
 import { KIND } from '../../../view/windows.ts';
 import type { Model } from '../../model.ts';
 import { C, DRY, bild, dreh, kreis, kronkorken, leuchtdiode, pfötchen, windowAt, zug, type P2 } from './kit.ts';
-import { KORB as BODEN, ROHR as OKULAR, stufe } from './lage.ts';
+import { AUSGUCK, KORB as BODEN, ROHR as OKULAR, stufe } from './lage.ts';
 
 /**
  * Schnurrs Ausguck: Ein Phasenprüfer steckt in einem Flaschenkorken, auf halber Höhe sitzt ein Kronkorken als Mastkorb.
@@ -14,7 +14,10 @@ import { KORB as BODEN, ROHR as OKULAR, stufe } from './lage.ts';
 const KORK = { r: 2.25, h: 3.5 }, KORB = BODEN - 0.12, KR = 3.1, GRIFF = 11.6, SPITZE = 17.6;
 const ROHR = [OKULAR[0], BODEN + 0.92, OKULAR[1]] as const, GLOCKE = [2.95, BODEN + 2.02, -1.5] as const, FAHNE = [-2.55, BODEN + 0.35, 1.5] as const;
 
-export type AusguckState = { /** false: Die Katze hat es ausgeschaltet. */ readonly licht: boolean; /** Drehung und Neigung des Fernrohrs */ readonly blick: readonly [ry: number, rx: number]; /** Ausschlag der Glocke −1…1 */ readonly läuten: number; /** 0 eingerollt … 1 oben */ readonly fahne: number; /** Schwenk −1…1 */ readonly winken: number };
+/** Ohren und Augen schauen dorthin, von wo man die Warte bei der Ankunft sieht, nicht zur Katzenseite. */
+const NACH_VORN = -AUSGUCK.ry;
+
+export type AusguckState = { /** false: Die Katze hat es ausgeschaltet. */ readonly licht: boolean; /** Drehung und Neigung des Fernrohrs */ readonly blick: readonly [ry: number, rx: number]; /** Ausschlag der Glocke −1…1 */ readonly läuten: number; /** 0 eingerollt … 1 oben */ readonly fahne: number; /** Schwenk −1…1 */ readonly winken: number; /** Katzenalarm: Der Turm bekommt Ohren und macht große Augen, 0…1 */ readonly alarm: number };
 
 const sechseck = (r: number, k = 0.13): P2[] => Array.from({ length: 12 }, (_, i) => {
   const a = (Math.floor(i / 2) / 6) * TAU + (i % 2 ? 1 : -1) * k;
@@ -181,6 +184,15 @@ export const ausguck: Model<AusguckState> = {
     },
     // Ohne Licht ist der Griff nur noch dunkles Glas. Die Hülle liegt über dem leuchtenden, der zum festen Bau gehört.
     { name: 'finster', at: [0, GRIFF, 0], draw: (g) => { griff(g, 1.3, 0, SPITZE - GRIFF - 1.1, 0x4a3a30, 0); g.cyl(1.23, 1.23, SPITZE - GRIFF - 1.15, 0, 0.02, 0, 0x2b2622, DRY, 18); } },
+    { name: 'ohren', at: [0, SPITZE - 0.8, 0], draw: (g) => {
+      g.at(0, 0, 0, NACH_VORN, () => { for (const s of [-1, 1]) for (const [k, z, farbe] of [[1, 0, 0x2b2622], [0.58, 0.14, 0xe88a9a]] as const) g.at(s * 0.86, 0, z, 0, () => g.add(dreh([[0.78 * k, 0], [0.4 * k, 1.05 * k], [0, 1.9 * k]], 9), 0, 0, 0, 1, 1, 0.4, farbe, DRY)); });
+    } },
+    { name: 'augen', at: [0, GRIFF + 3.1, 0], draw: (g) => g.at(0, 0, 0, NACH_VORN, () => {
+      for (const s of [-1, 1]) {
+        g.ball(0.72, s * 0.8, 0, 1.12, 0xd8f25a, { snow: 0, glow: 1.1, sy: 1.15, sz: 0.55 }, 12);
+        g.ball(0.3, s * 0.74, 0, 1.42, 0x16130f, { snow: 0, sx: 0.55, sy: 1.9, sz: 0.5 }, 8);
+      }
+    }) },
     {
       name: 'fahne', at: FAHNE,
       draw: (g) => {
@@ -192,6 +204,8 @@ export const ausguck: Model<AusguckState> = {
     },
   ],
   pose: (s) => ({
+    ohren: { sy: Math.max(0.01, s.alarm), show: s.alarm > 0.02 },
+    augen: { sy: Math.max(0.01, s.alarm), show: s.alarm > 0.02 },
     fernrohr: { ry: s.blick[0], rx: s.blick[1] },
     finster: { show: !s.licht },
     glocke: { rz: s.läuten * 0.6 },

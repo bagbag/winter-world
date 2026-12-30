@@ -10,7 +10,7 @@ import { DAUER, KRÜMEL_GÄHNT, angesteckt, gähntSeit, weit } from '../land/gae
 import { HÜGEL } from '../land/lage.ts';
 import { seitMäh } from '../land/miene.ts';
 import { placeRaum } from '../raum.ts';
-import { SPUR, ausflug, daheimSeit, warFort } from './ausreisser.ts';
+import { SPUR, ausflug, daheimSeit, warFort, hüpftDaheim } from './ausreisser.ts';
 import { HERDE, HÜPFER, Herde, LAGE, MITTE, SCHRITT, TAGSÜBER, boden, nachts } from './index.ts';
 import type { Haltung, Placed, SchafState } from './index.ts';
 import { KRÜMEL } from './masse.ts';
@@ -35,6 +35,14 @@ function sprung(l: Lage, i: number, jetzt: number, fort: (zeit: number) => boole
     if ((alle || selbst) && los <= jetzt && los >= ab + HÜPFER) [ab, dreht] = [los, selbst && ++mal % 2 === 0];
   }
   return jetzt - ab < HÜPFER ? { t: jetzt - ab, dreht } : null;
+}
+
+/** Der Hüpfer, den ein Schaf gerade macht. Was indessen dazukommt, wartet auf den nächsten Anfang: Es springt immer erst zu Ende. `neu`: was seit dem letzten Bild begann */
+type Hüpfer = { readonly ab: number; readonly dreht: boolean };
+function zuEnde(läuft: Hüpfer | undefined, jetzt: number, neu: number, wahl: readonly ({ readonly t: number; readonly dreht: boolean } | null)[]): Hüpfer | undefined {
+  if (läuft && jetzt >= läuft.ab && jetzt - läuft.ab < HÜPFER) return läuft;
+  const q = wahl.find((k) => k && k.t <= neu + 1e-6);
+  return q ? { ab: jetzt - q.t, dreht: q.dreht } : undefined;
 }
 
 /** Mäht der Hügel, antwortet die Herde: Wer ihm am nächsten steht, hüpft zuerst. Dann läuft es über die Weide. */
@@ -62,6 +70,8 @@ export const scene: Scene = {
     const { x, z, ry } = hundehütte, fussel: Beast = { kind: 'hund', x: x + Math.sin(ry) * 0.5, y: heightAt(x, z) + 0.36, z: z + Math.cos(ry) * 0.5, heading: ry, pose: 'liegt', alpha: 1, seed: 0.4 };
 
     const herd = new Herde(site);
+    const hüpfer: (Hüpfer | undefined)[] = [];
+    let zuletzt = -Infinity;
     let lap = 0, offen = 0, eng = 0, raus = 0, tür = 0, perlen = 0;
     // Krümel unterwegs: seine letzte und seine jetzige Haltung
     let vorher: Haltung = 'schauen', jetzt: Haltung = 'schauen', gewechselt = 0, gelandet = 0;
@@ -107,6 +117,8 @@ export const scene: Scene = {
         // Bei jeder Landung auf dem Rahmen stiebt es. Das sieht man von Weitem.
         if (flucht && flucht.landung > gelandet && !eye.calm) site.puff(flucht.x, flucht.y + 0.1, flucht.z, 0.22, 1, 0.9, 0.35);
         gelandet = flucht?.landung ?? 0;
+        const neu = t - zuletzt;
+        zuletzt = t;
         TAGSÜBER.forEach((p, i) => {
           if (i === KRÜMEL && fort) {
             // Ein Sprung beginnt und endet am Boden. Alles andere blendet aus dem Stand herüber und auf einem Weg auch wieder zurück.
@@ -124,9 +136,10 @@ export const scene: Scene = {
           // Kommt Krümel erst im Dunkeln heim, legt er sich dann hin.
           const müde = i === KRÜMEL ? night * smooth(0, 1.5, daheimSeit(w)) : night;
           let lage: SchafState = müde > 0 ? { haltung: 'schlafen', t: at, von: by, anteil: müde, seite: p.seite } : { haltung: by, t: at, seite: p.seite };
-          if (stups.tipps.length || mähs[0] < 6) {
+          const ruf = i === KRÜMEL ? hüpftDaheim(w) : null;
+          if (stups.tipps.length || mähs[0] < 6 || ruf !== null || hüpfer[i]) {
             // Nachts hüpft es im Halbschlaf: halb so hoch, und danach liegt es wieder wie vorher.
-            const hoch = sprung(stups, i, t, (zeit) => warFort(w, zeit)) ?? antwort(mähs, i), schläft = night > 0.5;
+            const q = (hüpfer[i] = zuEnde(hüpfer[i], t, neu, [sprung(stups, i, t, (zeit) => warFort(w, zeit)), antwort(mähs, i), ruf === null ? null : { t: ruf, dreht: false }])), hoch = q && { t: t - q.ab, dreht: q.dreht }, schläft = night > 0.5;
             if (hoch) lage = { haltung: 'hüpfen', t: hoch.t - i * 1.37, von: schläft ? 'schlafen' : by, vonT: at, anteil: (schläft ? 0.6 : 1) * smooth(0, 0.12, hoch.t) * (1 - smooth(HÜPFER - 0.15, HÜPFER, hoch.t)) * (eye.calm ? 0.3 : 1), seite: p.seite };
             if (hoch?.dreht && !eye.calm) heading += TAU * smooth(0.2, HÜPFER - 0.2, hoch.t);
           }

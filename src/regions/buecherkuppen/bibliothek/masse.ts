@@ -1,6 +1,8 @@
 import { BODEN, type Stand } from '../ort.ts';
 import { HOCHSTAPEL, STAND as MUEHLE } from '../papiermuehle/masse.ts';
 
+/** Die Schulglocke lässt sich antippen, siehe zustand.ts. */
+export const SCHULGLOCKE = 'ding:dorfschulglocke';
 /** Rampe, Sekunden nach dem Auslösen: von wann bis wann die Winde den Schlitten zurückholt. */
 export const SPANNEN = [3, 10] as const;
 /** Starthebel neben dem Lineal, im System der Rampe */

@@ -162,7 +162,7 @@ export class Picker {
     // Vom ganzen Tisch aus läutet niemand aus Versehen eine Glocke.
     const near = this.near();
     // Der Fang eines Pulthebels reicht von der Kugel oben bis zur Kugel unten. Wer etwas zum Anfassen trifft, meint nicht den Ort, dessen Mitte dahinter liegt.
-    if (!leute) for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of [t.at, ...(t.also ?? [])]) test({ ref: t.id, at, size: t.reach ?? (t.kind === 'hebel' ? 2 : 1.4) });
+    if (!leute) for (const t of this.port.atlas.things) if (t.kind !== 'griff' || near) for (const at of this.port.stellen(t)) test({ ref: t.id, at, size: t.reach ?? (t.kind === 'hebel' ? 2 : 1.4) });
     const wahl = nah.sort((a, b) => a.wert - b.wert).slice(0, DICHT).map((k) => ({ ...k, proben: this.proben(k.z) })), tiefen = this.messen([{ x: px, y: py, depth: 0 }, ...wahl.flatMap((k) => k.proben)]);
     const depth = tiefen[0] ?? null;
     // Kleines und Bewegtes geht vor, solange man es sieht. Wer genau unter dem Finger ist, ist gemeint, auch wenn die Mitte von etwas anderem näher liegt.
@@ -314,7 +314,7 @@ export class Picker {
   }
   /** Messing, das von hier aus lockt */
   brass(): ThingId[] {
-    return this.near() ? this.port.atlas.things.filter((t) => t.kind === 'griff' && t.brass && this.seen(t.id, t.at)).map((t) => t.id) : [];
+    return this.near() ? this.port.atlas.things.filter((t) => t.kind === 'griff' && t.brass && this.shows(t)).map((t) => t.id) : [];
   }
   /** Alles zum Anfassen, das man von hier aus sieht */
   handles(): ThingId[] {
@@ -322,12 +322,12 @@ export class Picker {
   }
   /** Die Stelle eines Dings, die man von hier aus sieht. Eine Glocke läutet oben wie unten am Seil. */
   private shows(t: Thing): Spot | undefined {
-    return [t.at, ...(t.also ?? [])].find((at) => !this.inFrame(at).edge && this.clear(at));
+    return this.port.stellen(t).find((at) => !this.inFrame(at).edge && this.clear(at));
   }
   /** Wo ein Tipp dieses Ding jetzt wirklich trifft; null: außer Sicht, verdeckt oder zu weit weg. Liest das Bild, also nicht in jedem fragen. */
   treffer(id: ThingId, coarse: boolean): Spot | null {
     const t = this.port.atlas.things.find((q) => q.id === id);
-    return (t && [t.at, ...(t.also ?? [])].find((at) => {
+    return (t && this.port.stellen(t).find((at) => {
       const p = this.inFrame(at);
       return !p.edge && this.clear(at) && this.pick(p.x, p.y, coarse).target === id;
     })) ?? null;
@@ -346,15 +346,11 @@ export class Picker {
     const s = this.onScreen(ref);
     return s && !s.edge ? this.surface(s.x, s.y) : null;
   }
-  private seen(ref: Ref, at: Spot): boolean {
-    const s = this.onScreen(ref);
-    return !!s && !s.edge && this.clear(at);
-  }
   /** Was sich im Bild antippen lässt, für Tastatur und Vorleser. Das Bild antwortet erst später, damit es dafür nicht stockt. */
   async inSight(max: number): Promise<{ target: Target; label: string }[]> {
     const { port } = this, close = this.near(), off = (s: Spot): number => { const p = this.inFrame(s); return p.edge ? Infinity : Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2); };
     const first = <T extends { at: Spot }>(l: T[], n: number): T[] => l.map((q) => [off(q.at), q] as const).filter(([d]) => d < Infinity).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
-    const dinge = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close)).flatMap((t) => [t.at, ...(t.also ?? [])].map((at): Ziel => ({ ref: t.id, at, size: 0 }))), DICHT);
+    const dinge = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close)).flatMap((t) => port.stellen(t).map((at): Ziel => ({ ref: t.id, at, size: 0 }))), DICHT);
     // Aus der Ferne sind Leute Punkte; dort führt die Liste nur Orte.
     const alle = [...dinge, ...(close ? first([...this.living()], DICHT) : [])].map((z) => ({ z, proben: this.proben(z) }));
     const orte = first(port.atlas.places.filter((p) => p.rank < 3 || close).map((p) => ({ target: p.id, label: p.name, at: p.at })), close ? 3 : 6).map(({ target, label }) => ({ target, label }));

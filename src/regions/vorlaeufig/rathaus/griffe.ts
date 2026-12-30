@@ -1,6 +1,11 @@
 import type { Griffe } from '../../contract.ts';
+import { BLUBB } from './brunnen.ts';
 
 export const griffe: Griffe = {
+  'ding:badebrunnen': {
+    sekunden: 7, takt: { dauer: BLUBB }, weit: 16,
+    sagt: (_, { mal }) => (mal % 3 === 0 ? 'Platsch! Für eine Zeichnung ist er ganz schön nass.' : mal % 3 === 2 ? 'Blubber, blubber! Höher geht es auf Papier nicht.' : 'Blubb! Und da sagt noch einer, der ist nur gemalt.'),
+  },
   'ding:papprathaus': {
     sekunden: 6, weit: 22,
     sagt: (_, { mal }) => (mal % 3 === 0 ? 'Boing! Die Feder ist zu lang. Kuckuck, hier unten!' : mal % 3 === 2 ? 'Kuckuck! Es ist halb elf. Oder drei. Ungefähr.' : 'Kuckuck! Das ganze Rathaus ist aus Pappe, der Vogel auch.'),

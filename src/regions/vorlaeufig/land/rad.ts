@@ -12,8 +12,9 @@ import { C, DRY, button, hoop, lathe } from '../bauplaetze/kit.ts';
 import { C as PAPPE, board, cross, lath, pencil, plate, tape } from '../rathaus/kit.ts';
 import { gang } from '../../../sim/katzengang.ts';
 import { radlauf } from '../../klemmenau/katzenwarte/tapp.ts';
+import { griff } from '../../../sim/griffe.ts';
 import { stürmt } from './bank.ts';
-import { EINSTIEG, KABINENSITZ, KABINENZ, RAD, kabine } from './lage.ts';
+import { EINSTIEG, KABINENSITZ, KABINENZ, KLEBEBANDRAD, RAD, kabine } from './lage.ts';
 import { JUBELT, RÜCKT, begleitet, besetzt, jubelt, nachwinken, nebenan } from './platz.ts';
 
 /** Das Klebebandrad: eine Klebebandrolle auf vier Bleistiften, davor an Zapfen die Joghurtbecher. Ursprung ist der Boden unter der Achse. */
@@ -129,7 +130,7 @@ function heimweg(n: number, k: number): readonly [x: number, z: number, heading:
 }
 const tags = (hour: number): boolean => hour > 8.5 && hour < 20.8;
 
-export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) => void } {
+export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World, calm?: boolean) => void } {
   const turm = place(site, rad, [RAD.x, 0, RAD.z]), figures = [1, 3, 5, 7, 9].map(kind);
   // Aus- und eingestiegen wird nur unten: Bis ein Becher dort war, gilt für ihn noch das alte Wetter.
   const becher = Array.from({ length: N }, () => ({ runde: Number.NaN, zu: false, seit: -Infinity })), draußen = figures.map(() => 0), /** Anteil des Heimwegs */ fort = figures.map(() => 0);
@@ -138,7 +139,7 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
   const unten = (w: World, i: number): number => kabine(w.rad, i).a * RAD.umlauf;
   return {
     figures,
-    update: (w) => {
+    update: (w, calm = false) => {
       const neu = w !== war, sturm = stürmt(w), dt = clamp(w.time - zeit, 0, 0.5);
       if (neu) [war, ruhig] = [w, -Infinity];
       zeit = w.time;
@@ -157,12 +158,13 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
         }
         if (zu !== b.zu || sprung) Object.assign(b, { zu, seit: sprung ? -Infinity : w.time });
       });
-      const juhu = jubelt(w);
+      // Wer am Rad schubst, bringt die Becher zum Schaukeln, und die Kinder jubeln. Schneller dreht es nicht: Unten steigen gerade welche ein.
+      const juhu = jubelt(w), { schwung: schub } = griff(w, KLEBEBANDRAD);
       turm.pose({
         weg: w.rad, zeit: w.time, halt: 1 - radlauf(w),
         offen: (i) => { const { zu, seit } = becher[i]!; return zu ? 1 - smooth(1.2, 2.2, w.time - seit) : smooth(0, 0.6, w.time - seit); },
         selbst: (i) => besetzt(w, i),
-        schwung: (i) => (besetzt(w, i) ? 0 : 1 + 2.2 * smooth(0, 0.5, juhu) * (1 - smooth(JUBELT - 1, JUBELT, juhu))),
+        schwung: (i) => (besetzt(w, i) ? 0 : 1 + 2.2 * Math.max(schub * (calm ? 0.4 : 1), smooth(0, 0.5, juhu) * (1 - smooth(JUBELT - 1, JUBELT, juhu)))),
       });
       figures.forEach((f, n) => {
         const i = n * 2 + 1, { a, x, y } = kabine(w.rad, i), t = unten(w, i), stieg = w.hour - t / HOUR, mit = besetzt(w, i), bald = RAD.umlauf - t;
@@ -195,7 +197,7 @@ export function klebebandrad(site: Site): { figures: Folk[]; update: (w: World) 
         f.y = aufSitz(y - KABINENSITZ, f.size);
         f.z = KABINENZ;
         // Steht das Rad, schaukeln sie und jubeln erst recht. Geht die Katze vorbei, winken sie.
-        f.pose = (a > 0.36 && a < 0.64 && !mit) || juhu < JUBELT || radlauf(w) < 0.5 || gang(w) > 12 ? 'sitzjubel' : 'sitz';
+        f.pose = (a > 0.36 && a < 0.64 && !mit) || juhu < JUBELT || (schub > 0.15 && !mit) || radlauf(w) < 0.5 || gang(w) > 12 ? 'sitzjubel' : 'sitz';
         if (mit) {
           nebenan(f.alpha ? f : null);
           f.gaze = { turn: juhu < JUBELT ? -1.1 : -0.25, nod: 0 };

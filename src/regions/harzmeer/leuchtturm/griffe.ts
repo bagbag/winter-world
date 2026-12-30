@@ -1,5 +1,5 @@
 import type { Griffe } from '../../contract.ts';
-import { TURMSPITZE, oben, quast } from './dienst.ts';
+import { RUNDFLUG, TURMSPITZE, oben, quast } from './dienst.ts';
 
 export const griffe: Griffe = {
   'ding:nebelhorn': {
@@ -9,7 +9,7 @@ export const griffe: Griffe = {
       : w.weather.kind === 'nebel' || w.weather.kind === 'sturm' ? 'Tuuut! Heute tutet es sowieso. Doppelt hält besser.' : 'Tuuut! Kein Nebel weit und breit. Nur Möwen.',
   },
   [TURMSPITZE]: {
-    sekunden: 5, weit: 6,
+    sekunden: 7, takt: { dauer: RUNDFLUG }, weit: 6,
     sagt: (w, { mal }) => {
       switch (oben(w)) {
         case 'flamme': return mal > 1 ? 'Noch höher geht sie nicht. Quast hält schon den Hut fest.' : 'Die Flamme macht sich groß und grüßt dich.';

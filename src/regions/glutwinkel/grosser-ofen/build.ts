@@ -72,7 +72,7 @@ export const scene: Scene = {
           if (o.visible) o.position.set(qx + Math.sin(a) * u * 2.6, BALG.y + 3.6 + (5.5 + (i % 4)) * u - 5.4 * u * u, qz + Math.cos(a) * u * 2.6);
         });
         singt.update(w, eye);
-        const now = werk(w);
+        const now = werk(w, eye.calm);
         // Nachts brennt er ohnehin voll. Wer pumpt, soll es trotzdem sehen.
         const schein = 1 + 0.8 * griff(w, 'ding:blasebalg').schwung;
         for (const p of all) p.update(now, schein);

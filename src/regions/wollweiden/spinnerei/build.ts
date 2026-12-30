@@ -11,7 +11,7 @@ import { katen } from './dorfkern.ts';
 import { HÄUSER } from './lupfen.ts';
 import { mützenkopf } from './muetzen.ts';
 import { VOM_DEICH, faden } from './faden.ts';
-import { TEMPO, dreht, ruehrt } from './takt.ts';
+import { ruehrt, tempo } from './takt.ts';
 
 /** Spinnerei, Dorfkern und Bank am Tisch */
 export const scene: Scene = {
@@ -29,7 +29,7 @@ export const scene: Scene = {
     return {
       group,
       update: (w, dt, eye) => {
-        if (dreht(w)) rad += TEMPO * dt;
+        rad += tempo(w, eye.calm) * dt;
         if (ruehrt(w)) rühr += dt;
         const { länge, eingeholt, faden: zug } = schalbild(w);
         schal.show(länge, eingeholt);

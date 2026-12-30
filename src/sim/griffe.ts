@@ -14,8 +14,10 @@ export type Lage = {
 };
 /** `zeit` in `w.time`, `nr` zählt ab 1, `wo` ist die getroffene Stelle */
 export type Tipp = { readonly zeit: number; readonly nr: number; readonly wo: Spot };
-type Stand = { beginn: number; stoß: number; von: number; mal: number; tipps: readonly Tipp[]; sekunden: number };
-/** So viele Tipps merkt sich ein Griff. Mehr spielt auch das Bild nicht nebeneinander. */
+type Stand = { beginn: number; stoß: number; von: number; mal: number; tipps: readonly Tipp[]; sekunden: number; takt: Takt | null };
+/** Eine Bewegung, die sich wiederholt: ab wann, bis wann und wie lange ein Durchgang dauert */
+type Takt = { readonly ab: number; readonly bis: number; readonly dauer: number };
+/** So viele Tipps merkt sich ein Griff, dazu alle, deren Wirkung noch läuft. */
 const GEDÄCHTNIS = 24;
 
 /** Sekunden bis zum vollen Ausschlag */
@@ -38,6 +40,16 @@ export function griff(w: World, id: ThingId): Lage {
 
 /** Stärkste Wirkung aller Tipps: Eine Bewegung läuft zu Ende, auch wenn schon der nächste Tipp kommt. `kurve` bekommt die Sekunden seit dem Tipp. */
 export const wirkt = (tipps: readonly Tipp[], jetzt: number, kurve: (t: number) => number): number => tipps.reduce((m, p) => Math.max(m, kurve(jetzt - p.zeit)), 0);
+/** Eine Bewegung, die sich wiederholt, solange getippt wird (`Griff.takt`): Sekunden im laufenden Durchgang, null in Ruhe. Jeder Durchgang geht zu Ende, auch bei schnellstem Tippen. */
+export function imTakt(w: World, id: ThingId): number | null {
+  const k = buch(w).get(id)?.takt;
+  return k && w.time < k.bis ? (w.time - k.ab) % k.dauer : null;
+}
+/** Wer mitten in einem Durchgang tippt, bekommt danach noch einmal `mal` ganze. In Ruhe geht es sofort los. */
+function weiter(k: Takt | null, jetzt: number, { dauer, mal = 1 }: NonNullable<Griff['takt']>): Takt {
+  const ab = k && jetzt < k.bis ? k.ab : jetzt;
+  return { ab, bis: ab + (Math.ceil((jetzt - ab) / dauer) + mal) * dauer, dauer };
+}
 /** Ganze Umdrehungen zusätzlich, je Tipp über `dauer` verteilt. Sind sie herum, steht alles wie zuvor. Schnelles Tippen zählt höchstens alle 0,6 s, sonst flimmert es. */
 export const runden = (tipps: readonly Tipp[], jetzt: number, dauer: number, form: (u: number) => number): number =>
   tipps.reduce((s, p, i) => (i && Math.floor(p.zeit / 0.6) === Math.floor(tipps[i - 1]!.zeit / 0.6) ? s : s + form(Math.min(1, (jetzt - p.zeit) / dauer))), 0);
@@ -45,10 +57,10 @@ export const runden = (tipps: readonly Tipp[], jetzt: number, dauer: number, for
 /** Stößt einen Griff an. Wer schnell tippt, hält ihn in Bewegung; `tut` wirkt nur einmal, bis er wieder ruht. */
 export function fassAn(w: World, id: ThingId, at: Spot, g: Griff): string {
   const alt = buch(w).get(id), läuft = alt !== undefined && w.time - alt.stoß < alt.sekunden;
-  const mal = läuft ? alt.mal + 1 : 1, tipps = [...(läuft ? alt.tipps.slice(1 - GEDÄCHTNIS) : []), { zeit: w.time, nr: mal, wo: at }];
+  const mal = läuft ? alt.mal + 1 : 1, tipps = [...(läuft ? alt.tipps.filter((p, i, alle) => i > alle.length - GEDÄCHTNIS || w.time - p.zeit < g.sekunden) : []), { zeit: w.time, nr: mal, wo: at }], takt = g.takt ? weiter(alt?.takt ?? null, w.time, g.takt) : null;
   buch(w).set(id, läuft
-    ? { ...alt, stoß: w.time, von: ausschlag(alt, w.time), mal, tipps }
-    : { beginn: w.time, stoß: w.time, von: 0, mal, tipps, sekunden: g.sekunden });
+    ? { ...alt, stoß: w.time, von: ausschlag(alt, w.time), mal, tipps, takt }
+    : { beginn: w.time, stoß: w.time, von: 0, mal, tipps, sekunden: g.sekunden, takt });
   const wer = g.weit ? schauHin(w, at, g.weit) : [];
   if (!läuft) g.tut?.(w);
   g.stets?.(w, mal);

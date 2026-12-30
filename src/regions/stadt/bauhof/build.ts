@@ -8,6 +8,7 @@ import type { Draw, Scene, Site } from '../../contract.ts';
 import type { Model } from '../../model.ts';
 import { before, place, type Placed } from '../../place.ts';
 import { gespann } from '../../../view/weihnachtsmann/gespann.ts';
+import { klumpen } from './griffe.ts';
 import { DECK, LIFT, SEATS, SLEIGH, STOOL, breakRoom, goods, rooms, shell, sleigh, spots, store, trestles, workshop } from './index.ts';
 
 /** Bis hierher erkennt man den Schlitten hinter dem Tor. */
@@ -66,7 +67,7 @@ export const scene: Scene = {
         // Bei Schnee auf der Straße bekommt Flocke Nachschub, bevor es losgeht.
         const goal = home(plough) && w.weather.snowfall > 0.02 ? 1 : 0;
         down += (goal - down) * Math.min(1, dt * 1.2);
-        salt.pose({ fill: saltLeft(w), down, tipp: { tipps: griff(w, 'ding:salzturm').tipps, jetzt: w.time, unten: home(plough) ? 1.3 : 0.05, ruhig: eye.calm } });
+        salt.pose({ fill: saltLeft(w), down, tipp: { tipps: griff(w, 'ding:salzturm').tipps, klumpen: klumpen(w), jetzt: w.time, unten: home(plough) ? 1.3 : 0.05, ruhig: eye.calm } });
         schuppenbau.pose({ lage: griff(w, 'ding:paketbeine'), jetzt: w.time, ruhig: eye.calm });
         const inside = (p: Person): number => (!p.visible && p.within === 'bauhof' ? 1 : 0), away = w.events.t.schlitten! >= 0;
         sepp.alpha = inside(er);

@@ -1,5 +1,5 @@
 import type { Griffe } from '../../contract.ts';
-import { SPANNEN } from './masse.ts';
+import { SCHULGLOCKE, SPANNEN } from './masse.ts';
 import { bereit, bibliothek, starte, type Dach } from './zustand.ts';
 
 const FLUG: Readonly<Record<Dach, string>> = {
@@ -14,5 +14,11 @@ export const griffe: Griffe = {
       : bereit(w) ? null : 'Der Schlitten fährt noch zurück. Gleich geht es wieder.',
     tut: starte,
     sagt: (w) => FLUG[bibliothek(w).dach],
+  },
+  [SCHULGLOCKE]: {
+    sekunden: 7, weit: 20,
+    sagt: (w, { mal }) =>
+      mal % 3 === 0 ? 'Dong! Jetzt weiß niemand mehr, ob Stunde ist oder Pause.' : mal % 3 === 2 ? 'Dong! Die Pause ist zu Ende. Nein, sie fängt an.'
+      : w.hour >= 20 || w.hour < 6 ? 'Dong! Nachtschule? Alle drehen sich noch einmal um.' : 'Dong, dong! Schon Pause? Das wäre schön.',
   },
 };

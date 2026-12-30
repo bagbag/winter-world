@@ -27,4 +27,10 @@ export default {
 
   /* ------------------------------------------------------- Nie gezeigt: Bauteile und Kennungen */
   'Lesesaal': null, 'XYZ': null, 'schule': null,
+  'Schulglocke Eselsohr': 'Dog-Ear school bell',
+  'Zur Pause läuten': 'Ring for break',
+  'Dong, dong! Schon Pause? Das wäre schön.': 'Dong, dong! Break already? That would be nice.',
+  'Dong! Nachtschule? Alle drehen sich noch einmal um.': 'Dong! Night school? Everyone rolls over again.',
+  'Dong! Die Pause ist zu Ende. Nein, sie fängt an.': 'Dong! Break is over. No, it’s starting.',
+  'Dong! Jetzt weiß niemand mehr, ob Stunde ist oder Pause.': 'Dong! Now nobody knows if it’s lesson or break.',
 } satisfies Texte;
