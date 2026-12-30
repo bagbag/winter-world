@@ -64,6 +64,7 @@ export default {
   'Hinweislampe am Rand': 'Hint lamp at the edge',
   'Film übernimmt nach einer Weile': 'Film takes over after a while',
   'Kurztasten': 'Shortcuts',
+  'Auf Ko-fi unterstützen': 'Support me on Ko-fi',
   'Hilfe und Kurztasten': 'Help and shortcuts',
   'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.': 'Drag to move the table. Use the wheel or two fingers to come closer, the right mouse button or two fingers to turn. Tap anywhere and it answers. “Follow” and “Go there” are buttons on the ticket.',
   'Strom {0}': 'Power, {0}',

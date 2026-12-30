@@ -226,6 +226,10 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .kipp[aria-checked='true'] i::after { translate: 1.5rem 0; background: var(--lampe); }
 .stellpult .frage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .stellpult .frage span { flex: 1 1 100%; }
+/* Das Blau von Ko-fi, dunkle Schrift: Weiß wäre darauf zu blass. */
+.stellpult .kofi { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 2.75rem; margin-top: 12px; padding: 4px 12px; border-radius: 3px; background: #72a4f2; color: #10192b; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .stellpult .kofi:hover { background: #8cb5f5; } }
+.stellpult .kofi:active { translate: 0 1px; }
 .stellpult summary { min-height: 2.75rem; padding: 10px 0; cursor: pointer; font-weight: 600; }
 .stellpult .schaltpult dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; }
 .stellpult .schaltpult dt { font-weight: 600; }
@@ -676,7 +680,7 @@ html[data-motion='ruhig'] .stellpult .schilder .band.ort { transition: opacity .
 /* -------------------------------------------------- Kontrast, Systemfarben */
 @media (prefers-contrast: more) { .stellpult { --rand: 3px; --leise: var(--schrift); } }
 @media (forced-colors: active) {
-  .stellpult :is(.taste, .blech, .hebel, .druck, .band, .leiste, .fläche, .zettel > div, .fahrkarte, .insicht, .verweis, .zeile, .region) { border: 2px solid ButtonText; forced-color-adjust: auto; }
+  .stellpult :is(.taste, .blech, .kofi, .hebel, .druck, .band, .leiste, .fläche, .zettel > div, .fahrkarte, .insicht, .verweis, .zeile, .region) { border: 2px solid ButtonText; forced-color-adjust: auto; }
   .stellpult :is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true'], .neu) > .schlitz::after { background: Highlight; forced-color-adjust: none; }
   .stellpult :focus-visible { outline: 3px solid Highlight !important; }
 }

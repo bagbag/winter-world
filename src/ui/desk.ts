@@ -114,6 +114,7 @@ export class DeskPanel implements Panel {
       h('h3', {}, 'Darstellung'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch']]), choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),
       kipp('captions', 'Bildunterschrift im Film'), kipp('beacon', 'Hinweislampe am Rand'), kipp('autoFilm', 'Film übernimmt nach einer Weile'), kipp('keys', 'Kurztasten'),
       h('div', { class: 'gruß' }, empty, sure),
+      h('a', { class: 'kofi', href: 'https://ko-fi.com/patrick_h', target: '_blank', rel: 'noopener noreferrer' }, drawing(icon('tasse')), h('span', {}, 'Auf Ko-fi unterstützen')),
       h('details', {}, h('summary', {}, 'Hilfe und Kurztasten'),
         h('p', {}, 'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.'),
         h('dl', {}, ...KEYS.flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))),
