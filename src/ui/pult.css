@@ -383,6 +383,17 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult .anderer[hidden] { display: none; }
 .stellpult .anderer svg { width: 2.25rem; height: 2.25rem; }
 .stellpult:has([data-schmal]:not([hidden])) .anderer { right: calc(var(--r) + 13.5rem + 8px); }
+.stellpult .vor { position: absolute; right: var(--r); bottom: calc(var(--u) + var(--leiste) + 12px); width: 4.5rem; min-width: 56px; height: 4.5rem; min-height: 56px; justify-content: center; padding: 0; border: 2px solid var(--tinte); border-radius: 50%; background: var(--lampe); color: var(--tinte); pointer-events: auto; transition: opacity .5s; }
+@media (hover: hover) { .stellpult .vor:hover { background: #ffc970; } }
+/* Knapp daneben ist auch getroffen: Der Tipp in die Welt hielte den Rundgang an. */
+.stellpult .vor::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+.stellpult .vor svg { width: 2.5rem; height: 2.5rem; }
+.stellpult .vor.tippt .bild { animation: vor .45s ease-out; }
+@keyframes vor { 30% { translate: 9px 0; } }
+/* Ruht die Leiste, bleibt er stehen, nur leiser: Ein Tipp in die Welt, um ihn zu wecken, hielte den Rundgang an. */
+.stellpult[data-ruhe] .vor:not(:focus-visible) { opacity: .6; }
+/* Zettel lassen ihm Platz. */
+@media (max-width: 56.1875em) { .stellpult:has(.vor:not([hidden])) .links { max-width: calc(100vw - var(--l) - var(--r) - 4.5rem - 22px); } }
 .stellpult .fingerzeig { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .stellpult .fingerzeig i { position: absolute; left: -2.5rem; top: -2.5rem; width: 5rem; height: 5rem; border: 4px solid #fffdf4; border-radius: 50%; box-shadow: 0 0 0 2px #23201b99, inset 0 0 0 2px #23201b99; animation: ruft 1.8s ease-out infinite; }
 .stellpult .fingerzeig .bild { position: absolute; left: -.9rem; top: -.4rem; animation: tippt 1.8s ease-in-out infinite; }
@@ -617,6 +628,8 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
   .stellpult .leiste:not(.fotoleiste) .schlitz::after { left: -3px; top: 50%; width: 8px; height: 1.125rem; margin: -.5625rem 0 0; }
   .stellpult .leiste:not(.fotoleiste) .rot .schlitz { right: auto; bottom: 50%; }
   .stellpult .anderer { right: calc(var(--r) + var(--spalte) + 12px); }
+  .stellpult .vor { right: calc(var(--r) + var(--spalte) + 12px); bottom: var(--u); }
+  .stellpult:has(.vor:not([hidden])) .links { max-width: calc(100vw - var(--l) - var(--r) - var(--spalte) - 4.5rem - 34px); }
   .stellpult .fahrkarte:not(.offen) .sagt { display: none; }
   .stellpult .knauf { width: 2.375rem; height: 2.375rem; }
   .stellpult .links:not(.foto) { bottom: var(--u); max-height: calc(100dvh - var(--o) - var(--u)); }

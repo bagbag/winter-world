@@ -6,7 +6,8 @@ export type AlleeState = {
   /** Brennende Laternen, 0…LATERNEN. Fehlt der Sand (K4), fallen einzelne aus. */
   readonly brennen: number;
 };
-const R = 0.75, HANG = 2.35, OUT = 1.05;
+/** Kugel: Halbmesser, Höhe über dem Fuß, Abstand vom Pfosten zur Mitte der Allee hin */
+export const R = 0.75, HANG = 2.35, OUT = 1.05;
 const TINT = [F.rot, F.gruen, F.gold, F.blau, F.silber] as const;
 /** In der Reihenfolge, in der sie stehen bleiben: Die ersten fallen zuletzt aus. */
 export const PLATZ: readonly { readonly x: number; readonly z: number; readonly ry: number; readonly kind: number }[] = [0, 7, 4, 9, 2, 5, 8, 1, 6, 3].map((i) => {

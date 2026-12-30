@@ -163,11 +163,11 @@ export class Beacon {
     this.since = now;
     this.set(w);
   }
-  /** Bleibt im freien Bild: `edge` ist der Rand, den die Oberfläche übrig lässt. */
-  frame(edge: Box): void {
+  /** Bleibt im freien Bild: `edge` ist der Rand, den die Oberfläche übrig lässt, `knopf` ein Knopf unten rechts darin. */
+  frame(edge: Box, knopf: Box | null): void {
     const s = this.what && this.ui.view.onScreen(this.what.at);
     if (!s) return;
-    const m = this.reach, x = Math.min(edge.right - m, Math.max(edge.left + m, s.x)), y = Math.min(edge.bottom - m, Math.max(edge.top + m, s.y));
+    const m = this.reach, x = Math.min(edge.right - m, Math.max(edge.left + m, s.x)), y = Math.min((knopf && x > knopf.left - m ? knopf.top : edge.bottom) - m, Math.max(edge.top + m, s.y));
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     const a = Math.atan2(s.y - innerHeight / 2, s.x - innerWidth / 2);
     this.el.style.setProperty('--richtung', `${a.toFixed(2)}rad`);

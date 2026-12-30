@@ -21,6 +21,6 @@ export const shots: readonly Shot[] = [
   dolly('strom-schutzraum', 17, raum(1.6, 2, 11), raum(0.3, 1.7, 8.4), raum(0, 1.3, 0), raum(0, 1.2, -0.4), nurMit('klemmenau/katzenwarte:tee', 2.2, (w) => w.events.t.katze < 0), { free: true, about: 'ort:katzenwarte' }),
   // Eine Uhr mit Schwanz.
   dolly('strom-taktgeber', 17, [195, 6, 40], [189, 4.5, 35], [186, 6, 14.5], [186, 7, 14.5], () => 1.2, { about: 'ort:taktgeber', zeigt: ['ding:taktgeber'] }),
-  // Wer hier Strom tankt, hüpft danach wieder los.
-  dolly('strom-ladestation', 17, [169, 8.6, 14.5], [167.4, 7, 11], [163.8, 3.2, -2.5], [163.8, 3.2, -2.5], () => 1, { about: null, zeigt: ['ding:ladehebel'] }),
+  // Wer hier Strom tankt, hüpft danach wieder los. Solange der Stammgast im Liegestuhl liegt, nachts sind alle Stühle leer.
+  dolly('strom-ladestation', 17, [169, 8.6, 14.5], [167.4, 7, 11], [163.8, 3.2, -2.5], [163.8, 3.2, -2.5], nurMit('klemmenau/ladestation:stamm', 1), { about: null, zeigt: ['ding:ladehebel'] }),
 ];

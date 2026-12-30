@@ -100,6 +100,13 @@ test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
   assert.deepEqual(k('ArrowLeft', 'frei', true), { do: 'schärfe', dx: -1, dy: 0 });
   assert.equal(k('ArrowLeft', 'regler', true), null);
   assert.equal(k('ArrowLeft'), null); // gehört der Kamera
+  assert.equal(k('ArrowRight'), null);
+  const tour = (key: string, focus: KeyFocus = 'frei', extra = {}) => keyAction({ key, ctrlKey: false, metaKey: false, altKey: false, ...extra }, focus, false, false, true);
+  assert.deepEqual(tour('ArrowRight'), { do: 'weiter' }); // auch ohne Buchstabentasten
+  assert.deepEqual(tour('ArrowRight', 'taste'), { do: 'weiter' });
+  for (const f of ['text', 'regler'] as const) assert.equal(tour('ArrowRight', f), null);
+  assert.equal(tour('ArrowRight', 'frei', { altKey: true }), null);
+  assert.equal(tour('ArrowLeft'), null);
   assert.equal(k('k', 'frei', false, false), null);
   assert.deepEqual(k('Escape', 'frei', false, false), { do: 'ebene' });
   assert.equal(k('f', 'frei', false, true, { ctrlKey: true }), null);

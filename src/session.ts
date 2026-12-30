@@ -460,6 +460,9 @@ export class Session implements ViewPort {
         // Der Rundgang führt fort von dem, was ausgewählt war.
         this.select(null);
         return;
+      case 'weiter':
+        if (this.m.kind === 'film') this.film.weiter(this.w);
+        return;
       case 'frei':
         this.rig.release();
         if (this.cabin()) return this.leave(true);

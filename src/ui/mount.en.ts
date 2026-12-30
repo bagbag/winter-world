@@ -23,6 +23,7 @@ export default {
   'Gleich kommt der Zug!': 'The train is coming!',
   'Es geht hinauf auf den Gipfel!': 'Up we go to the summit!',
   'Gleich kommt dein Becher!': 'Here comes your pot!',
+  'Weiter zum nächsten Ort': 'Next place',
   'Einmal herum! Das Rad dreht sich weiter.': 'All the way round! The wheel keeps turning.',
   'Da fährt er hin. Bald kommt der nächste.': 'Off it goes. There’ll be another soon.',
   'Schau mal, da hinten! Deine Bilder stehen am Himmel.': 'Look, over there! Your pictures are up in the sky.',

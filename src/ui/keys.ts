@@ -1,6 +1,6 @@
 /** Alles, was eine Taste auslösen kann. Kamerabewegung (Pfeile, WASD, Q, E, Plus, Minus, Bild auf/ab) gehört der Kamera. */
 export type KeyAction =
-  | { do: 'rundgang' | 'foto' | 'ton' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
+  | { do: 'rundgang' | 'weiter' | 'foto' | 'ton' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
   | { do: 'fläche'; which: 'karte' | 'heft' | 'uhr' | 'pult' | 'spiel' }
   | { do: 'region'; index: number }
   | { do: 'schärfe'; dx: number; dy: number };
@@ -14,11 +14,12 @@ const LETTERS: Record<string, KeyAction> = {
 };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-/** `event.key`, nicht `code`: Der Schrägstrich liegt auf deutscher Tastatur auf Umschalt+7. */
-export function keyAction(e: KeyInput, focus: KeyFocus, photo: boolean, letters: boolean): KeyAction | null {
+/** `tour`: Im Rundgang heißt Pfeil rechts „Weiter“. Die anderen Pfeile nehmen auch dort die Kamera in die Hand. `event.key`, nicht `code`: Der Schrägstrich liegt auf deutscher Tastatur auf Umschalt+7. */
+export function keyAction(e: KeyInput, focus: KeyFocus, photo: boolean, letters: boolean, tour = false): KeyAction | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   if (e.key === 'Escape') return { do: 'ebene' };
   if (focus === 'text') return null;
+  if (tour && focus !== 'regler' && e.key === 'ArrowRight') return { do: 'weiter' };
   if (photo && focus !== 'regler') {
     const a = ARROWS[e.key];
     if (a) return { do: 'schärfe', dx: a[0], dy: a[1] };

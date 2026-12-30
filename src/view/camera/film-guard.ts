@@ -40,10 +40,12 @@ const RAND = 3;
 const KURZ = 6;
 /** Anteil der Flugzeit fürs Losfliegen und ebenso viel fürs Ankommen. Dazwischen bleibt das Tempo gleich. */
 const SANFT = 0.3;
-/** Zurückgelegter Anteil nach dem Anteil `x` der Zeit */
-function sanft(x: number): number {
-  const an = (q: number) => SANFT * (q ** 3 - q ** 4 / 2);
-  return (x < SANFT ? an(x / SANFT) : x > 1 - SANFT ? 1 - SANFT - an((1 - x) / SANFT) : x - SANFT / 2) / (1 - SANFT);
+/** Wen „Weiter“ losschickt, der ist nach so vielen Sekunden in Fahrt, sonst sähe man vom Tipp erst einmal nichts. Wer dabei schon fliegt, biegt sanfter ab. */
+const FLINK = 1.6, BIEGT = 2.4;
+/** Zurückgelegter Anteil nach dem Anteil `x` der Zeit; `los`: Anteil fürs Losfliegen */
+function sanft(x: number, los: number): number {
+  const an = (q: number, k: number) => k * (q ** 3 - q ** 4 / 2), ganz = 1 - (los + SANFT) / 2;
+  return (x < los ? an(x / los, los) : x > 1 - SANFT ? ganz - an((1 - x) / SANFT, SANFT) : x - los / 2) / ganz;
 }
 /** Bogen durch freie Luft in ruhigem, gleichmäßigem Tempo */
 export class Flug {
@@ -52,6 +54,7 @@ export class Flug {
   T: number;
   /** Bei höchstem Tempo vergangene Zeit bis zu jeder Stützstelle des Bogens */
   private readonly zeit: Float32Array;
+  private los = SANFT;
   /** `dauer`: So lange braucht jedes Stück des Bogens bei höchstem Tempo mindestens. */
   constructor(arc: Arc, dauer: Float32Array) {
     this.arc = arc;
@@ -61,8 +64,13 @@ export class Flug {
     dauer.forEach((d, i) => (this.zeit[i + 1] = this.zeit[i]! + d));
     this.T = Math.max(KURZ, this.zeit.at(-1)! / (1 - SANFT));
   }
+  /** Sofort in Fahrt kommen. Unterwegs wird er nicht schneller als sonst. */
+  flink(fliegt: boolean): void {
+    this.los = Math.min(SANFT, (fliegt ? BIEGT : FLINK) / this.T);
+    this.T = Math.max(KURZ, this.zeit.at(-1)! / (1 - (this.los + SANFT) / 2));
+  }
   at(t: number, out: View): void {
-    const { zeit } = this, n = zeit.length - 1, s = sanft(clamp(t / this.T)) * zeit[n]!;
+    const { zeit } = this, n = zeit.length - 1, s = sanft(clamp(t / this.T), this.los) * zeit[n]!;
     let i = 0;
     while (i < n - 1 && zeit[i + 1]! < s) i++;
     this.arc.at((i + clamp((s - zeit[i]!) / (zeit[i + 1]! - zeit[i]! || 1))) / n, out);
@@ -143,6 +151,15 @@ export class FilmGuard {
   sees(pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera): boolean {
     for (const _ of this.platz(this.dann, pos, look, cam));
     return !this.blind(pos, look, cam);
+  }
+  /** Ist diese Stelle von hier aus zu sehen? Was erst dicht vor ihr im Weg ist, etwa eine Theke, zählt nicht. */
+  sieht(pos: THREE.Vector3, { x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): boolean {
+    return this.set.sight.clear(pos.x, pos.y, pos.z, x, y, z, undefined, 0.9);
+  }
+  /** Liegen alle diese Stellen in freier Luft? */
+  luft(weg: readonly THREE.Vector3[]): boolean {
+    this.prepare(0);
+    return !weg.some((p) => this.set.sight.crowded(p.x, p.y, p.z, 0.4));
   }
   /** Steht gerade eine Wand vor der Kamera, oder die Kamera in etwas? Was erst nahe beim Ziel im Weg ist, gehört meist zu ihm. */
   blind(pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera): boolean {

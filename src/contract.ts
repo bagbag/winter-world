@@ -197,6 +197,8 @@ export type Mode =
 export type Order =
   /** Rundgang: Die Kamera fliegt von dort los, wo sie steht. region: dorthin, und er bleibt länger. */
   | { readonly kind: 'film'; readonly region?: RegionId }
+  /** Rundgang: sofort zum nächsten Ort. Er läuft dabei weiter; außerhalb des Rundgangs geschieht nichts. */
+  | { readonly kind: 'weiter' }
   /** Dieses Kapitel von vorn, auch „Noch einmal“ und mitten aus einem anderen. Läuft danach, auch wenn vorher angehalten war. */
   | { readonly kind: 'folge'; readonly chapter: string }
   | { readonly kind: 'folge-halt'; readonly on: boolean }

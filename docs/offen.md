@@ -17,8 +17,6 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Alle fünf Folgen einmal ganz in Echtzeit mit Ton ansehen, deutsch und englisch.
 
 **In Arbeit (Rückmeldungen vom 30.12.)**
-- Tour: Das erste Bild zeigt immer jemanden, das Karussell kommt nur mit Leuten dran, verlassen wirkende Halte fallen weg.
-- Tour: Knopf „Weiter“ (rechte Pfeiltaste), auch mitten im Flug und mehrmals hintereinander. Ein Ort kommt erst nach vielen anderen wieder, übersprungene zählen als gesehen. Kein „Zurück“, kein „Zufall“.
 - Ton schon beim ersten Tipp: steht, unabhängig geprüft. Offen: Pinguine und Hohen Hügel einmal anhören, am echten iPhone den ersten Tipp nach dem Neuladen.
 - Abgebrannte Streichhölzer: Der Trupp fängt an, wo es ringsum nicht mehr brennt, auch bei Sturm; ein angetippter Stummel kommt als nächster dran.
 - Zug im Tunnel: Sein Licht bleibt im Berg, und beim Begleiten fährt die Kamera mit hinein.

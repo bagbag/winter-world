@@ -85,12 +85,17 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
 
   // Vorlauf: Beim Herantreten ist schon alles unterwegs. Nur der Weihnachtsmann, der dabei um 18 Uhr aufbräche, wartet noch auf Zuschauer.
   start.progress(0.55, 0.6, 1);
-  for (let i = 0; i < 2700; i++) {
-    await atem();
-    own.weihnachtsmann.bleib();
-    own.step(1 / 30);
-  }
+  const vorlauf = async (schritte: number): Promise<void> => {
+    for (let i = 0; i < schritte; i++) {
+      await atem();
+      own.weihnachtsmann.bleib();
+      own.step(1 / 30);
+    }
+  };
+  await vorlauf(2700);
   const gone = saved ? away(own, saved) : undefined;
+  // Die Uhr ist gesprungen. Nach zehn Sekunden steht jeder, wo er um diese Zeit hingehört, und die ersten Kinder reiten. Sonst suchte sich der Rundgang ein Bild mit Leuten von vorhin.
+  if (gone) await vorlauf(300);
   own.events.takt = new Takt(own);
   if (saved) own.events.takt.load(saved.takt, (Date.now() - saved.at) / 1000);
 

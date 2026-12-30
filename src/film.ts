@@ -110,12 +110,25 @@ const STAY = 3, STAY_CHOSEN = 5, NOCHMAL = 0.3;
 const WEIT = 7, NAH = 17;
 /** So viele andere Gegenden kommen mindestens, ehe eine wiederkehrt. Wer noch gar nicht dran war, wiegt wie nach so vielen. */
 const ANDERE = 3, NEULING = 7;
-/** So lange kommt keine Stelle ein zweites Mal, und nach dieser Zeit gilt eine Einstellung wieder als neu, in s. Erst wenn sonst nichts mehr übrig ist, genügt `NOTFALLS`. */
-const PAUSE = 720, NOTFALLS = 150, NEU = 1500;
+/** So lange kommt keine Stelle ein zweites Mal, und nach dieser Zeit gilt eine Einstellung wieder als neu, in s. */
+const PAUSE = 720, NEU = 1500;
+/** So viel Zeit, in s, und so viele andere Halte liegen mindestens dazwischen, ehe eine Stelle wiederkehrt. Wer oft „Weiter“ tippt, hat in Minuten viel gesehen, darum zählt beides. */
+type Ruhe = { readonly zeit: number; readonly halte: number };
+const EGAL: Ruhe = { zeit: 0, halte: 0 };
+/** Die strengste zuerst. Erst wenn sonst nichts mehr übrig ist, genügt die nächste. */
+const RUHEN: readonly Ruhe[] = [{ zeit: PAUSE, halte: 24 }, { zeit: 150, halte: 12 }, { zeit: 0, halte: 12 }, { zeit: 150, halte: 0 }, { zeit: 0, halte: 4 }];
+/** Wen ein Tipp auf „Weiter“ schon im Anflug übersprang, den hat niemand richtig gesehen: Er darf um so viel früher wiederkommen. */
+const VERPASST: Ruhe = { zeit: PAUSE / 2, halte: 6 };
+/** Brach sie den Flug schon in der ersten Hälfte ab, war vom Ziel noch nichts zu sehen: Es ist nicht verbraucht, kommt nur nicht in den nächsten zwei Minuten. */
+const UNGESEHEN: Ruhe = { zeit: PAUSE - 120, halte: RUHEN[0]!.halte };
+/** „Weiter“ bricht einen Flug erst so lange nach dem Abheben ab, und nur, wenn der Tipp davor schon so lange her ist, in s. Kinder hämmern: Sonst käme sie nie in Fahrt. */
+const JUNG = 0.6, HÄMMERT = 0.6;
+/** So lange läuft ein Flug aus, den „Weiter“ abbricht, in s. */
+const AUSLAUF = 1.8;
 /** Was näher beisammen liegt, ist dieselbe Stelle, auch in einer anderen Einstellung. */
 const STELLE = 6;
 /** Ein Flug, der so viel länger dauert als ein anderer, kommt nur ein Drittel so oft vor, in s. */
-const EILE = 1.3;
+const EILE = 1.17;
 /** Erste Antwort so lange nach der Landung, jede weitere so viel später, in s (`Shot.zeigt`). Hinter dem Startbild braucht es länger, bis der Blick frei ist. */
 const ERSTE = 1.4, NOCH_EINE = 2.4, STARTBILD = 1.6;
 /** So viele Einstellungen probiert der Rundgang in einer Gegend, ehe er sich eine andere sucht. */
@@ -130,6 +143,10 @@ const VERWEILT = 14;
 const ANFANG = 3;
 /** Ist die Hauptfigur fort, bleibt sie nur noch so lange, in s. Ein stiller Ort, dessen Antwort vorbei ist, wird so lange gezeigt. */
 const FORT = 3, STILL = 9;
+/** So hoch ist jemand im ersten Bild mindestens, als Anteil der Bildhöhe, und so weit vom Rand entfernt, unten über den Knöpfen des Startbilds. Kleiner fällt er vor Buden und Bergen nicht auf. */
+const NAH_GENUG = 0.12, INNEN = 0.85, UNTEN = -0.6;
+/** Ist hinter dem Startbild so lange niemand mehr im Bild, sucht sie sich ein anderes, in s. */
+const VERLASSEN = 3;
 /** Steht so lange etwas vor der Kamera, geht sie doch früher weiter, in s. */
 const VERSTELLT = 2.5;
 /** So viel länger als nötig darf ein Flug zu etwas dauern, das erst noch beginnt, wenn das Bild davor schon zu Ende ist; vorher nur halb so viel. */
@@ -148,8 +165,10 @@ type Next = { readonly shot: Shot; readonly region: RegionKey; readonly left: nu
 /** Womit eine Einstellung einsteigt, in s: Ein nahes Bild endet, wo es am nächsten ist. */
 const einstieg = ({ shot, lang }: Next): number => (lang || shot.auftakt ? 0 : Math.max(0, shot.dur - NAH));
 /** Ein Vorschlag, zu dem gerade ein Weg gesucht wird, und von wo aus */
-type Lauf = { readonly next: Next; readonly weg: Generator<void, Flug | null, void> };
-type Flight = { readonly flug: Flug; readonly next: Next; /** Schärfentiefe beim Abheben */ readonly ap: number; t: number; /** Beginn der Abblende, wenn „weniger Bewegung“ den Flug abbricht */ fade: number };
+type Lauf = { readonly next: Next; readonly weg: Generator<void, Flug | null, void>; /** Gefunden, aber das Auslaufen des vorigen Flugs käme dabei irgendwo zu nah heran */ readonly flug?: Flug };
+type Flight = { readonly flug: Flug; readonly next: Next; /** Schärfentiefe beim Abheben */ readonly ap: number; /** Der abgebrochene Flug davor, in den dieser hineinläuft */ readonly aus: Auslauf | null; t: number; /** Beginn der Abblende, wenn „weniger Bewegung“ den Flug abbricht */ fade: number };
+/** Der Rest eines abgebrochenen Flugs: Auf seinem geprüften Bogen wird die Kamera sanft langsamer. Bis dahin legt sich der neue Flug schon darüber, so biegt sie ab, ohne anzuhalten. */
+type Auslauf = { /** Wo sie nach so vielen Sekunden wäre */ readonly at: (t: number, pos: THREE.Vector3, look: THREE.Vector3) => void; readonly pos: THREE.Vector3; readonly look: THREE.Vector3; /** So lange war sie davor schon in der Luft */ readonly flog: number; /** und so lange läuft er schon aus */ t: number };
 /** So lange fliegt sie ungefähr von einem Blick zum anderen, in s: gemessen an hundert Flügen, auf etwa drei Sekunden genau */
 const dauert = (a: View, b: View): number => 5.4 + 0.63 * Math.sqrt(Math.hypot(b.x - a.x, b.z - a.z)) + 2.9 * Math.abs(wrap(b.yaw - a.yaw));
 /** Von hier hebt der Rundgang ab, wenn ihn jemand mitten in der freien Bewegung startet. */
@@ -187,6 +206,13 @@ export class Director {
   /** Hält das Startbild den Rundgang noch fest? Und stieg er gerade erst auf, weil von unten kein Weg wegführte? */
   private hält = false;
   private oben = false;
+  /** Jemand tippte „Weiter“: Sie bricht auf, sobald sie einen Weg hat. */
+  private drängt = false;
+  /** Der letzte Tipp darauf, in s der Laufzeit */
+  private getippt = -Infinity;
+  /** Sie flog gerade noch, siehe `Auslauf`. */
+  private aus: Auslauf | null = null;
+  private blende = 0;
   /** So viele Suchen scheiterten daran, dass die Kamera feststeckt */
   private fest = 0;
   private t = 0;
@@ -199,15 +225,16 @@ export class Director {
   private sah = 0;
   /** Seltenes, das schon dran war oder zu dem kein Flug rechtzeitig führt */
   private served = new Set<string>();
-  /** Laufzeit des Films in Sekunden und wann eine Einstellung zuletzt kam */
+  /** Laufzeit des Films in Sekunden, Zahl der Halte, und wann und als wievielter eine Einstellung zuletzt kam */
   private clock = 0;
-  private readonly last = new Map<string, number>();
+  private nr = 0;
+  private readonly last = new Map<string, { readonly zeit: number; readonly nr: number }>();
   /** Kulissen der Bilder dieses Besuchs */
   private kulissen: readonly string[] = [];
   /** Ist das Bild gerade hochkant? */
   private hoch = false;
   /** Wohin nahe Einstellungen zuletzt schauten, und wann */
-  private stellen: { readonly x: number; readonly z: number; readonly zeit: number }[] = [];
+  private stellen: { readonly x: number; readonly z: number; readonly zeit: number; readonly nr: number }[] = [];
   /** Steht der Blick nach der Landung schon in `stellen`? */
   private gemerkt = false;
   /** So viele Antworten hat der Ort in dieser Einstellung schon gezeigt */
@@ -218,6 +245,10 @@ export class Director {
   private ruhtSeit = 0;
   /** War bei der Landung niemand mehr da? Dann geht es gleich weiter. */
   private leer = false;
+  /** So lange ist hinter dem Startbild schon niemand mehr im Bild, in s */
+  private allein = 0;
+  /** Die Linse, durch die gerade geschaut wird, zum Probeblicken */
+  private readonly auge = new THREE.PerspectiveCamera(32, 16 / 9);
   private begun = false;
   private readonly rng: () => number;
   private pos = new THREE.Vector3();
@@ -246,10 +277,12 @@ export class Director {
   }
   /** Die laufende Einstellung bleibt noch stehen: in diesem Bild kein Ende und kein Aufbruch */
   verweile(): void {
+    this.hält = true;
+    // Es wechselt gerade zu einem Bild, in dem wieder jemand ist.
+    if (this.next) return;
     // Danach bleibt noch Zeit für das meiste der Fahrt, und der Weihnachtsmann kann schon als Nächster dran sein.
     this.t = Math.min(this.t, this.start + (this.shot.dur - this.start) / 4);
     this.stop = this.shot.dur;
-    this.hält = true;
   }
   /** Wo die Einstellung die Kamera haben will, nach dem Anteil `u` ihrer Dauer */
   private bild(s: Shot, u: number, w: World, pos: THREE.Vector3, look: THREE.Vector3): void {
@@ -276,8 +309,42 @@ export class Director {
     const [region, shot] = this.all.find(([, s]) => s.id === to.shot) ?? [];
     if (shot) return this.take({ shot, region: region!, left: 1, lang: true });
     if (to.region) return this.take({ ...this.open(w, to.region), left: STAY_CHOSEN });
-    const erste = this.draw(this.reel.stadt!.filter((s) => s.erste).map((s) => [s, this.weight(w, s)]));
-    this.take(erste ? { shot: erste, region: 'stadt', left: STAY - 1 } : this.open(w, 'stadt'));
+    this.take(this.erste(w) ?? this.open(w, 'stadt'));
+  }
+  /** Der erste Blick (`Shot.erste`): jemand ist nah im Bild und tut etwas, gleich und auch noch, wenn die Kamera hinter dem Startbild wartet. */
+  private erste(w: World): Next | null {
+    const [pos, look] = this.probe, belebt = (s: Shot): boolean => s.erste === 3 || [0, 1 / 4].every((k) => {
+      const an = einstieg({ shot: s, region: this.region, left: 0 }) / s.dur;
+      this.bild(s, this.still ? 0.5 : lerp(an, 1, k), w, pos, look);
+      return this.jemand(w, pos, look, true);
+    });
+    const offen = this.all.filter(([, s]) => s.erste && s !== this.shot && s.want(w) > 0 && belebt(s)), rang = Math.min(...offen.map(([, s]) => s.erste!));
+    const wahl = this.draw(offen.filter(([, s]) => s.erste === rang).map((e) => [e, this.weight(w, e[1], EGAL)]));
+    return wahl && { shot: wahl[1], region: wahl[0], left: STAY - 1 };
+  }
+  /** Ist von hier aus jemand nah und frei zu sehen, der wach ist? `bleibt`: Wer geht, zählt nicht, er ist gleich fort. */
+  private jemand(w: World, pos: THREE.Vector3, look: THREE.Vector3, bleibt = false): boolean {
+    const { auge } = this, q = new THREE.Vector3(), hoch = Math.tan((auge.fov * Math.PI) / 360) * 2;
+    auge.position.copy(pos);
+    auge.lookAt(look);
+    auge.updateMatrixWorld();
+    auge.updateProjectionMatrix();
+    const da = (x: number, y: number, z: number): boolean => {
+      if (1.25 / (q.set(x, y + 0.8, z).distanceTo(pos) * hoch) < NAH_GENUG) return false;
+      q.project(auge);
+      return q.z < 1 && Math.max(Math.abs(q.x), q.y) < INNEN && q.y > UNTEN && this.guard.sieht(pos, { x, y: y + 0.8, z });
+    };
+    return w.people.list.some((p) => p.visible && !(bleibt && p.pose === 'geh') && da(p.x, p.y, p.z)) || w.workshop.elves.some((e) => e.visible && !e.asleep && da(e.x, e.y, e.z));
+  }
+  /** Hinter dem Startbild vergehen in einer Minute zwei Stunden. Sind alle heimgegangen, blendet sie zu jemand anderem über. */
+  private wacht(dt: number, w: World): void {
+    const { shot } = this;
+    if (!shot.erste || this.next) return;
+    this.allein = (shot.erste === 3 ? shot.want(w) > 0 : (shot.alive?.(w) ?? true) && this.jemand(w, this.sPos, this.sLook)) ? 0 : this.allein + dt;
+    if (this.allein < VERLASSEN) return;
+    this.allein = 0;
+    this.next = this.erste(w);
+    if (this.next) this.stop = this.t + FADE;
   }
   /** Von dort losfliegen, wo die Kamera steht. Mit `region` geht es dorthin, und der Rundgang bleibt länger. */
   heb(cam: THREE.PerspectiveCamera, look: THREE.Vector3, region?: RegionKey): void {
@@ -291,6 +358,49 @@ export class Director {
     // Ohne Flug wird das Bild erst dunkel.
     if (this.still) this.stop = FADE;
   }
+  /** Sofort weiter zum nächsten Ort, auch mitten im Flug. Sucht sie schon den Weg dorthin, hebt sie gerade erst ab oder hämmert jemand, ändert ein weiterer Tipp nichts. */
+  weiter(w: World): void {
+    const f = this.flight, hämmert = this.clock - this.getippt < HÄMMERT;
+    this.getippt = this.clock;
+    if (this.next || this.drängt || (f && (this.still || hämmert || f.t < JUNG))) return;
+    if (f) this.brichAb(f, w);
+    this.drängt = true;
+    if (this.still) this.stop = Math.min(this.stop, this.t + FADE);
+  }
+  private brichAb(f: Flight, w: World): void {
+    const { shot, region, left } = f.next, gesehen = f.t > f.flug.T / 2, erlass = gesehen ? VERPASST : UNGESEHEN, ab = f.t, flog = f.aus ? f.aus.flog + f.aus.t : ab, [pos, look] = this.probe;
+    this.bild(shot, einstieg(f.next) / (shot.dur || 1), w, pos, look);
+    if (shot.noch || gesehen) this.vermerke(shot, region, shot.noch ? EGAL : erlass);
+    else if (shot.dur) this.last.set(shot.id, this.wann(erlass));
+    if (shot.dur && !shot.auftakt) this.stellen.push({ x: look.x, z: look.z, ...this.wann(erlass) });
+    const alt: Flight = { ...f, aus: f.aus && { ...f.aus } }, war = alt.aus?.t ?? 0, at = (t: number, p: THREE.Vector3, l: THREE.Vector3): void => {
+      const x = clamp(t / AUSLAUF), dt = AUSLAUF * (x - x ** 3 + x ** 4 / 2);
+      if (alt.aus) alt.aus.t = war + dt;
+      alt.t = ab + dt;
+      this.fliegt(alt, p, l);
+    };
+    const aus: Auslauf = { at, pos: new THREE.Vector3(), look: new THREE.Vector3(), flog, t: 0 };
+    at(AUSLAUF, aus.pos, aus.look);
+    this.enter({ shot: { id: 'hier', dur: 0, free: true, about: null, ap: this.blende, want: () => 0, frame: (_, __, p, l) => at(aus.t, p, l) }, ...(gesehen ? { region, left } : { region: this.region, left: 0 }) });
+    this.aus = aus;
+    this.fresh = this.dark = false;
+  }
+  /** Wo die Kamera auf diesem Flug gerade ist, samt dem Rest des vorigen */
+  private fliegt({ flug, t, aus }: Flight, pos: THREE.Vector3, look: THREE.Vector3): void {
+    flug.at(t, this.aim);
+    standOf(this.aim, pos, look);
+    if (!aus || aus.t >= AUSLAUF) return;
+    const p = new THREE.Vector3(), l = new THREE.Vector3();
+    aus.at(aus.t, p, l);
+    pos.add(p).sub(aus.pos);
+    look.add(l).sub(aus.look);
+  }
+  /** Ist auch dort Luft, wo sich der neue Flug und das Auslaufen des alten überlagern? */
+  private passt(flug: Flug, aus: Auslauf, f: Omit<Flight, 'flug' | 'aus' | 't'>): boolean {
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(), weg: THREE.Vector3[] = [];
+    for (let t = 0; aus.t + t < AUSLAUF; t += 0.05) this.fliegt({ ...f, flug, t, aus: { ...aus, t: aus.t + t } }, pos, look), weg.push(pos.clone());
+    return this.guard.luft(weg);
+  }
   /** Schnitt aus dem Dunkel */
   private take(n: Next): void {
     this.merke();
@@ -300,78 +410,93 @@ export class Director {
   }
   /** Wohin sie nach der Landung und beim Verlassen schaut: Dorthin kommt sie so bald nicht wieder. */
   private merke(): void {
-    if (this.shot.dur && !this.shot.auftakt) this.stellen = [...this.stellen.filter((q) => this.clock - q.zeit < PAUSE), { x: this.sLook.x, z: this.sLook.z, zeit: this.clock }];
+    if (this.shot.dur && !this.shot.auftakt) this.stellen = [...this.stellen.filter((q) => this.ruht(q, RUHEN[0]!)), { x: this.sLook.x, z: this.sLook.z, zeit: this.clock, nr: this.nr }];
   }
   private enter(n: Next): void {
     const { shot, region, left, lang = false } = n;
+    this.vermerke(shot, region);
+    this.kulissen = [...(region === this.region ? this.kulissen : []), ...(shot.kulisse ? [shot.kulisse] : [])];
+    this.shot = shot;
+    this.region = region;
+    this.left = left;
+    this.t = this.start = einstieg(n);
+    this.stop = lang || !shot.auftakt || shot === WELT ? shot.dur : Math.min(shot.dur, WEIT);
+    this.zu = this.gezeigt = this.gesehen = this.allein = 0;
+    this.gemerkt = this.leer = false;
+    this.sah = this.ruhtSeit = this.t;
+    this.next = this.flight = this.suche = this.lauf = null;
+    this.anflug = null;
+    this.oben = this.drängt = false;
+    this.aus = null;
+    this.fest = 0;
+  }
+  /** Diese Einstellung war dran, oder so gut wie, wenn sie jemand übersprang. */
+  private vermerke(shot: Shot, region: RegionKey, erlass = EGAL): void {
     if (shot === WELT) this.runde.clear();
     else if (shot.dur) {
       if (region !== this.region || !this.ankunft) this.ankunft++;
       this.besucht.set(region, this.ankunft);
       this.runde.add(region);
     }
-    this.kulissen = [...(region === this.region ? this.kulissen : []), ...(shot.kulisse ? [shot.kulisse] : [])];
-    this.last.set(shot.id, this.clock);
-    if (shot.auftakt) this.last.set('totale', this.clock);
+    if (shot.dur) this.nr++;
+    const wann = this.wann(erlass);
+    this.last.set(shot.id, wann);
+    if (shot.auftakt) this.last.set('totale', wann);
     if (shot.noch) this.served.add(shot.id);
-    this.shot = shot;
-    this.region = region;
-    this.left = left;
-    this.t = this.start = einstieg(n);
-    this.stop = lang || !shot.auftakt || shot === WELT ? shot.dur : Math.min(shot.dur, WEIT);
-    this.zu = this.gezeigt = this.gesehen = 0;
-    this.gemerkt = this.leer = false;
-    this.sah = this.ruhtSeit = this.t;
-    this.next = this.flight = this.suche = this.lauf = null;
-    this.anflug = null;
-    this.oben = false;
-    this.fest = 0;
+  }
+  private wann(erlass: Ruhe): { readonly zeit: number; readonly nr: number } {
+    return { zeit: this.clock - erlass.zeit, nr: this.nr - erlass.halte };
   }
   private draw<T>(list: readonly (readonly [T, number])[]): T | null {
     let r = this.rng() * list.reduce((a, [, k]) => a + k, 0);
     return list.find(([, k]) => k > 0 && (r -= k) <= 0)?.[0] ?? null;
   }
   private seit(id: string): number {
-    return this.clock - (this.last.get(id) ?? -Infinity);
+    return this.clock - (this.last.get(id)?.zeit ?? -Infinity);
   }
-  private weight(w: World, s: Shot, pause = PAUSE): number {
+  /** Ist das noch nicht lange genug her? */
+  private ruht(q: { readonly zeit: number; readonly nr: number }, { zeit, halte }: Ruhe): boolean {
+    return this.clock - q.zeit < zeit || this.nr - q.nr < halte;
+  }
+  private weight(w: World, s: Shot, ruhe = RUHEN[0]!): number {
     // Seltenes ruft selbst, siehe `ruf`.
-    if (s.noch || this.seit(s.auftakt ? 'totale' : s.id) < (s.pause ?? (s.auftakt ? 0 : pause))) return 0;
+    const war = this.last.get(s.auftakt ? 'totale' : s.id);
+    if (s.noch || (war && this.ruht(war, { zeit: s.pause ?? (s.auftakt ? 0 : ruhe.zeit), halte: s.auftakt ? 0 : ruhe.halte }))) return 0;
     return Math.min(3, s.want(w)) * clamp(this.seit(s.id) / NEU, 0.05);
   }
   /** Dasselbe, dazu: Was nah ist und wohin sich der Blick wenig dreht, liegt besser am Weg. Wo sie eben erst war, schaut sie nicht noch einmal hin. */
-  private amWeg(w: World, s: Shot, pause: number): number {
-    const k = this.weight(w, s, pause);
+  private amWeg(w: World, s: Shot, ruhe: Ruhe): number {
+    const k = this.weight(w, s, ruhe);
     if (!k) return 0;
     const [pos, look] = this.probe;
     this.bild(s, einstieg({ shot: s, region: this.region, left: 0 }) / s.dur, w, pos, look);
-    const hier = { x: this.sLook.x, z: this.sLook.z, zeit: this.clock };
-    if ((this.shot.dur ? [hier, ...this.stellen] : this.stellen).some((q) => this.clock - q.zeit < pause && Math.hypot(q.x - look.x, q.z - look.z) < STELLE)) return 0;
+    const hier = { x: this.sLook.x, z: this.sLook.z, zeit: this.clock, nr: this.nr };
+    if ((this.shot.dur ? [hier, ...this.stellen] : this.stellen).some((q) => this.ruht(q, ruhe) && Math.hypot(q.x - look.x, q.z - look.z) < STELLE)) return 0;
     return k * Math.exp(-dauert(viewOf(this.sPos, this.sLook), viewOf(pos, look)) / EILE);
   }
   private nahe(k: RegionKey): readonly Shot[] {
     return this.reel[k]!.filter((s) => !s.auftakt);
   }
   /** Los für eine Gegend: 0, solange sie erst kurz weg ist oder nichts zu zeigen hat. */
-  private los(w: World, k: RegionKey, pause: number): number {
+  private los(w: World, k: RegionKey, ruhe: Ruhe): number {
     const her = this.ankunft - (this.besucht.get(k) ?? this.ankunft - NEULING);
-    if (k === this.region || (pause === PAUSE && her < ANDERE)) return 0;
-    return Math.max(1, her - ANDERE + 1) * Math.max(0, ...this.nahe(k).map((s) => this.amWeg(w, s, pause)));
+    if (k === this.region || (ruhe === RUHEN[0] && her < ANDERE)) return 0;
+    return Math.max(1, her - ANDERE + 1) * Math.max(0, ...this.nahe(k).map((s) => this.amWeg(w, s, ruhe)));
   }
   /** Was als Nächstes in Frage kommt, das Beste nicht immer zuerst. Das Los hängt daran, wo die Kamera steht und was gerade geschieht. */
   private *ziele(w: World): Generator<Next, void, void> {
     // Wo gerade nichts los ist, darauf wartet der Blick über den ganzen Tisch nicht.
-    if (REGIONS.every(({ key: k }) => !this.has(k) || this.runde.has(k) || !this.nahe(k).some((s) => this.weight(w, s, 0)))) {
+    if (REGIONS.every(({ key: k }) => !this.has(k) || this.runde.has(k) || !this.nahe(k).some((s) => this.weight(w, s, EGAL)))) {
       yield { shot: WELT, region: this.region, left: 0 };
       this.runde.clear();
     }
-    for (const pause of [PAUSE, NOTFALLS]) {
+    for (const ruhe of RUHEN) {
       let orte = REGIONS.map((r) => r.key).filter((k) => this.has(k));
-      for (let ort = this.left > 0 ? this.region : null; (ort ??= this.draw(orte.map((k) => [k, this.los(w, k, pause)]))); ort = null) {
+      for (let ort = this.left > 0 ? this.region : null; (ort ??= this.draw(orte.map((k) => [k, this.los(w, k, ruhe)]))); ort = null) {
         const k = ort, left = k === this.region ? this.left - 1 : STAY - 1 + (w.daylight > 0.4 && this.rng() < NOCHMAL ? 1 : 0);
         const voll = (s: Shot): boolean => k === this.region && !!s.kulisse && this.kulissen.filter((q) => q === s.kulisse).length >= KULISSE;
         let list = this.nahe(k).filter((s) => !voll(s));
-        for (let i = 0, shot; i < VERSUCHE && (shot = this.draw(list.map((s) => [s, this.amWeg(w, s, pause)]))); i++) {
+        for (let i = 0, shot; i < VERSUCHE && (shot = this.draw(list.map((s) => [s, this.amWeg(w, s, ruhe)]))); i++) {
           yield { shot, region: k, left };
           list = list.filter((s) => s !== shot);
         }
@@ -402,22 +527,24 @@ export class Director {
   /** Beginnt, einen ruhigen Weg durch freie Luft dorthin zu suchen. */
   private plane(next: Next, w: World, cam: THREE.PerspectiveCamera): void {
     const pos = new THREE.Vector3(), look = new THREE.Vector3(), { shot } = next;
-    let von = viewOf(cam.position, this.sLook);
+    let von = this.aus ? viewOf(this.aus.pos, this.aus.look) : viewOf(cam.position, this.sLook);
     const halt = this.flight?.next.shot ?? this.shot;
     if (next.probe && halt.dur) this.bild(halt, clamp(1 - PUFFER / halt.dur), w, pos, look), (von = viewOf(pos, look));
     this.bild(shot, einstieg(next) / shot.dur, w, pos, look);
     this.lauf = { next, weg: this.guard.suche(von, pos, look, cam, frei(shot)) };
   }
   /** Ein Häppchen dieser Suche. Hebt ab, sobald ein Weg gefunden ist. */
-  private prüfe({ next, weg }: Lauf, w: World, cam: THREE.PerspectiveCamera): void {
-    const r = this.guard.weiter(weg), { shot } = next;
+  private prüfe(lauf: Lauf, w: World, cam: THREE.PerspectiveCamera): void {
+    const { next, weg } = lauf, r = lauf.flug ? { done: true as const, value: lauf.flug } : this.guard.weiter(weg), { shot } = next, { aus } = this;
     if (!r.done) return;
     this.lauf = null;
     const flug = r.value;
     if (next.probe) return void (this.anflug = flug?.T ?? Infinity);
     if (!flug && this.guard.fest) this.fest++;
     // Von hier führt gerade kein Weg dorthin: Bis das Bild zu Ende ist, versucht sie es noch von weiter vorn.
+    if (!flug && shot.bald && this.drängt) return void (this.anflug = Infinity);
     if (!flug && shot.bald && this.t < this.ende) return;
+    if (flug && this.drängt && !lauf.flug) flug.flink(!!aus);
     if (!flug || flug.T > (shot.noch?.(w) ?? Infinity) - LOHNT) {
       if (shot.noch) this.served.add(shot.id);
       return;
@@ -426,14 +553,17 @@ export class Director {
     const bald = shot.bald?.(w) ?? 0;
     if (bald > flug.T * this.tempo) return void (this.anflug = flug.T);
     flug.T = Math.max(flug.T, bald);
+    const f = { next, ap: this.shot.ap ?? AP, fade: -1 };
+    if (aus && !this.passt(flug, aus, f)) return void (this.lauf = { ...lauf, flug });
     // Die Einstellung ging während der Suche weiter: Der Bogen beginnt, wo die Kamera jetzt steht.
     const { from } = flug.arc, da = viewOf(cam.position, this.sLook);
-    Object.assign(from, da, { yaw: from.yaw + wrap(da.yaw - from.yaw) });
+    if (!aus) Object.assign(from, da, { yaw: from.yaw + wrap(da.yaw - from.yaw) });
     this.guard.übernimm();
     this.sPos.copy(cam.position);
     this.merke();
     this.anflug = null;
-    this.flight = { flug, next, ap: this.shot.ap ?? AP, t: 0, fade: -1 };
+    this.flight = { ...f, flug, aus, t: 0 };
+    this.drängt = false;
     // Länger nicht: Wer gefilmt wird, soll nicht seinen Tag verpassen.
     shot.halte?.(w, flug.T + VERWEILT);
   }
@@ -456,7 +586,8 @@ export class Director {
     const f = this.flight, von = f?.next ?? { shot: this.shot, region: this.region, left: 0 };
     if (this.still) return;
     for (const [region, s] of this.all) {
-      if (!s.warte) continue;
+      // Wer ihn weggetippt hat, auf den wartet er nicht.
+      if (!s.warte || this.served.has(s.id)) continue;
       // Seltenes ruft sie nicht von anderem Seltenen weg. Danach kommt erst noch ein Halt.
       if (von.shot.noch) {
         s.warte(w, Infinity, Infinity);
@@ -464,7 +595,7 @@ export class Director {
       }
       // Geschätzt läge manches um sieben Sekunden daneben, darum zählt der wirkliche Weg, auf dem Flug schon der vom nächsten Halt.
       const rest = f ? f.flug.T - f.t + von.shot.dur - einstieg(von) : this.ende - this.t, T = this.anflug ?? Infinity;
-      if (s.warte(w, Math.max(0, rest - PUFFER) + T, rest + T * GEMÄCHLICH - ÜBERZOGEN) && this.anflug === null && !this.lauf && !this.next) this.plane({ shot: s, region, left: 0, lang: true, probe: true }, w, cam);
+      if (s.warte(w, Math.max(0, rest - PUFFER) + T, rest + T * GEMÄCHLICH - ÜBERZOGEN) && this.anflug === null && !this.lauf && !this.next && !this.drängt) this.plane({ shot: s, region, left: 0, lang: true, probe: true }, w, cam);
     }
   }
   /** Bis hierher läuft die Bahn der Kamera, auch wenn der Halt schon früher enden darf */
@@ -478,13 +609,15 @@ export class Director {
   update(dt: number, w: World, cam: THREE.PerspectiveCamera): { focus: number; aperture: number; look: THREE.Vector3 } {
     this.clock += dt;
     this.hoch = cam.aspect < HOCHKANT;
+    this.auge.aspect = cam.aspect;
+    this.auge.fov = cam.fov;
     if (!this.begun) this.cut(w);
     if (this.flight && this.lauf) this.prüfe(this.lauf, w, cam);
     if (this.flight) this.fly(this.flight, dt, w);
     if (!this.flight) this.film(dt, w, cam);
     this.bitte(w, cam);
     // Der Flug übernimmt weich aus der Fahrt und hält sich dann genau an den geprüften Bogen.
-    const f = this.flight, cut = this.fresh, k = cut || this.landed ? 1 : 1 - Math.exp(-dt * (f ? 2.6 + 9 * f.t * f.t : 2.6));
+    const f = this.flight, aus = f ? f.aus : this.aus, luft = aus ? aus.flog + aus.t : (f?.t ?? 0), cut = this.fresh, k = cut || this.landed ? 1 : 1 - Math.exp(-dt * (2.6 + 9 * luft * luft));
     this.fresh = this.landed = false;
     this.sPos.lerp(this.pos, k);
     this.sLook.lerp(this.look, k);
@@ -493,6 +626,7 @@ export class Director {
     cam.lookAt(this.sLook);
     // Unterwegs ist alles scharf. Beim Abheben und Landen kommt die Schärfe allmählich.
     const u = f ? f.t / f.flug.T : 0, aperture = f ? lerp(f.ap, 0, smooth(0, 0.2, u)) + lerp(0, f.next.shot.ap ?? AP, smooth(0.8, 1, u)) : (this.shot.ap ?? AP);
+    this.blende = aperture;
     return { focus: cam.position.distanceTo(this.sLook), aperture, look: this.sLook };
   }
   /**
@@ -514,6 +648,7 @@ export class Director {
   }
   private film(dt: number, w: World, cam: THREE.PerspectiveCamera): void {
     this.t += dt;
+    if (this.aus) this.aus.t += dt;
     if (!this.gemerkt && this.t - this.start > 1) (this.gemerkt = true), this.merke();
     // Wer jemandem folgt, gerät hinter Häuser, um die kein Ausweichen herumführt. Dann lieber gleich weiter.
     if (this.t - this.sah > 0.4) {
@@ -521,10 +656,11 @@ export class Director {
       this.sah = this.t;
     }
     this.gesehen = this.hält ? -STARTBILD : this.gesehen + dt;
-    if (!this.hält) this.zeig(w);
-    const { hält } = this, da = this.t - this.start, genug = !hält && da > BLEIBT && this.gesehen > ANFANG, fort = !!this.shot.alive && !this.shot.alive(w);
+    if (this.hält) this.wacht(dt, w);
+    else this.zeig(w);
+    const { hält } = this, da = this.t - this.start, genug = !hält && (this.drängt || (da > BLEIBT && this.gesehen > ANFANG)), fort = !!this.shot.alive && !this.shot.alive(w);
     this.hält = false;
-    const ruf = genug && !this.shot.noch ? this.ruf(w) : null, früh = !hält && (this.leer || (fort && da > FORT) || (genug && this.zu > 0.5) || (da > 3 && this.zu > VERSTELLT));
+    const ruf = genug && !this.shot.noch ? this.ruf(w) : null, früh = !hält && (this.drängt || this.leer || (fort && da > FORT) || (genug && this.zu > 0.5) || (da > 3 && this.zu > VERSTELLT));
     // Bis sie zu dem, was erst beginnt, aufbrechen kann, bleibt sie höchstens so lange, wie ihre Bahn reicht.
     const zuFrüh = (ruf?.shot.bald?.(w) ?? 0) > (this.anflug ?? Infinity) * this.tempo, wartet = zuFrüh && !früh && this.t < this.ende + ÜBERZOGEN;
     if (this.still) {
@@ -533,7 +669,7 @@ export class Director {
     } else if (!this.next && !hält) {
       if (this.lauf) this.prüfe(this.lauf, w, cam);
       else if (this.fest >= FEST) (this.stop = this.t + FADE), (this.next = this.choose(w, cam));
-      else if (ruf && !zuFrüh) this.plane(ruf, w, cam);
+      else if (ruf && !zuFrüh && !(this.drängt && this.anflug === Infinity)) this.plane(ruf, w, cam);
       else if (!wartet && (früh || this.t >= this.stop - VORHER)) {
         const n = (this.suche ??= this.ziele(w)).next();
         if (!n.done) this.plane(n.value, w, cam);
@@ -549,6 +685,7 @@ export class Director {
   }
   private fly(f: Flight, dt: number, w: World): void {
     f.t += dt;
+    if (f.aus) f.aus.t += dt;
     if (this.still && f.fade < 0 && f.t < f.flug.T - FADE) f.fade = f.t;
     this.veil = f.fade < 0 ? 0 : smooth(0, FADE, f.t - f.fade);
     if (this.veil >= 1) return this.take(f.next);
@@ -557,8 +694,7 @@ export class Director {
     this.bild(shot, einstieg(f.next) / shot.dur, w, this.pos, this.look);
     const z = this.guard.ziel(this.pos, this.look, frei(shot));
     Object.assign(to, z, { yaw: to.yaw + wrap(z.yaw - to.yaw) });
-    f.flug.at(f.t, this.aim);
-    standOf(this.aim, this.pos, this.look);
+    this.fliegt(f, this.pos, this.look);
     if (f.t < f.flug.T) return;
     // Gelandet: Ab hier führt die Einstellung. Ihren Abstand zum freien Platz hält der Wächter schon.
     const { anflug } = this;

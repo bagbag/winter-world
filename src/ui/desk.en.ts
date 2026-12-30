@@ -5,6 +5,8 @@ export default {
   'Tour an und aus': 'tour on and off',
   'Pfeile, W A S D': 'Arrows, W A S D',
   'schieben': 'move',
+  'Pfeil rechts': 'Right arrow',
+  'in der Tour: nächster Ort': 'on tour: next place',
   'drehen': 'turn',
   'Bild auf, Bild ab': 'Page Up, Page Down',
   'kippen': 'tilt',

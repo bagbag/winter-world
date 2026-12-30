@@ -1,6 +1,8 @@
 /** Was der Kamera im Weg steht, aus Lageplan und Bauplänen. Maße wie in buildings.ts, market.ts, nature.ts und workshop-rooms.ts. */
 import { lerp } from '../../core/math.ts';
 import { pose } from '../../core/path.ts';
+import { ALLEE, toTable } from '../../regions/glutwinkel/lage.ts';
+import { HANG, OUT, PLATZ, R } from '../../regions/glutwinkel/glasblaeserei/allee.ts';
 import { GIPFEL, MITTE, TAL } from '../../regions/stadt/seilbahn-piste/seil.ts';
 import { plans } from '../../regions/all-plans.ts';
 import type { Block } from '../../regions/contract.ts';
@@ -199,9 +201,14 @@ function factory(): Solid[] {
 }
 
 /** Alles Feste der heutigen Stadt; im Westwald genügen die Grundflächen aus seinem Plan. Häuser mit eigener Hülle zählen nur mit ihrem Rumpf, Dach und Anbauten nennt ihr Areal in `blocks`. `trees` ist das Ergebnis von plantTrees(); es ist bei gleichem Startwert immer dasselbe. */
+/** Die Christbaumkugeln der Kugelallee hängen in Kopfhöhe. Ihre Töpfe stehen im Lageplan. */
+const kugeln = (): Solid[] => PLATZ.map((q) => {
+  const [x, z] = toTable(ALLEE, q.x - Math.sign(q.x) * OUT, q.z), y = heightAt(...toTable(ALLEE, q.x, q.z)) + HANG;
+  return box(x, z, 2 * R, 2 * R, y - R, y + R);
+});
 export function citySolids(trees: readonly TreeSpot[], extra: readonly Block[] = []): Solid[] {
   const site = townSite(trees);
-  return [...houses.flatMap((h) => (h.shell ? [box(h.x, h.z, h.w, h.d, h.y - 0.2, h.y + h.floors * 2 + 0.45, h.ry)] : houseSolids(h, site, TOWN[h.id]))), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...lampenarm(), ...[...westwald.blocks!, ...extra].map(blockSolid)];
+  return [...houses.flatMap((h) => (h.shell ? [box(h.x, h.z, h.w, h.d, h.y - 0.2, h.y + h.floors * 2 + 0.45, h.ry)] : houseSolids(h, site, TOWN[h.id]))), ...trees.map(treeSolid), ...station(), ...market(), ...landmarks(), ...factory(), ...kugeln(), ...lampenarm(), ...[...westwald.blocks!, ...extra].map(blockSolid)];
 }
 const W = WORKSHOP;
 const hollows: Hollow[] = [

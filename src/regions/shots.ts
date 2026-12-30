@@ -23,8 +23,8 @@ export type Shot = {
   about?: Ref | null;
   /** So viele Sekunden macht sie Pause, ehe sie wiederkommt. */
   pause?: number;
-  /** Eignet sich als erster Blick: nah, und es bewegt sich etwas */
-  erste?: true;
+  /** Eignet sich als erster Blick, hinter dem Startbild. 1: auf dem Markt, 2: anderswo bei der Arbeit, beide nur, wenn wirklich jemand nah im Bild ist, 3: Tiere, die auch wach sind, wenn alle schlafen. Die kleinste Zahl, bei der gerade etwas geht, kommt dran. */
+  erste?: 1 | 2 | 3;
   /** Ist noch da, weswegen die Kamera kommt? Ist es bei der Landung schon fort, geht es gleich weiter, sonst endet die Einstellung früher. */
   alive?: (w: World) => boolean;
   /** Seltenes: So viele Sekunden ist es noch zu sehen. Dafür verlässt der Rundgang, was er gerade zeigt, wenn der Flug dorthin noch lohnt. */

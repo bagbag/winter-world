@@ -7,7 +7,7 @@ import type { Panel, Ui } from './shell.ts';
 import { kofi, languages, setPic, tile } from './strip.ts';
 
 const KEYS: [string, string][] = [
-  ['Leertaste', 'Tour an und aus'], ['Pfeile, W A S D', 'schieben'], ['Q, E', 'drehen'], ['Bild auf, Bild ab', 'kippen'], ['Plus, Minus', 'näher, weiter'], ['1 bis 9', 'Gegend besuchen'], ['0', 'ganzer Tisch'],
+  ['Leertaste', 'Tour an und aus'], ['Pfeile, W A S D', 'schieben'], ['Pfeil rechts', 'in der Tour: nächster Ort'], ['Q, E', 'drehen'], ['Bild auf, Bild ab', 'kippen'], ['Plus, Minus', 'näher, weiter'], ['1 bis 9', 'Gegend besuchen'], ['0', 'ganzer Tisch'],
   ['K, N, U, P', 'Karte, Notizheft, Uhr, Pult'], ['J', 'Spielen: hinein und mitfahren'], ['/', 'jemanden suchen'], ['F, M', 'Foto, Ton'], ['G', 'Griffe zeigen'], ['H', 'alles ausblenden'], ['Rücktaste', 'voriger Blick'], ['Esc', 'eine Ebene zurück'],
 ];
 

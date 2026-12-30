@@ -219,3 +219,21 @@ test('Wer im Film hierbleibt, steht danach vor einem Ort und nicht vor einer lee
     assert.ok(im.length > 0, chapter);
   }
 });
+
+test('Weiter: Der Rundgang läuft weiter, auch nach drei schnellen Tipps. Außerhalb des Rundgangs geschieht nichts', () => {
+  const { film, rig, view, run } = start();
+  view.order({ kind: 'film' });
+  run(1);
+  for (let n = 0; n < 3; n++) view.order({ kind: 'weiter' }), run(0.4);
+  run(1);
+  assert.equal(view.mode().kind, 'film');
+  assert.ok(film.flying, 'unterwegs');
+  view.activate('boden');
+  assert.equal(view.mode().kind, 'frei', 'ein Tipp in die Welt hält ihn weiter an');
+  run(2);
+  const at = rig.cam.position.clone();
+  view.order({ kind: 'weiter' });
+  run(2);
+  assert.equal(view.mode().kind, 'frei');
+  assert.ok(rig.cam.position.distanceTo(at) < 2);
+});

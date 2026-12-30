@@ -176,6 +176,19 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
   const back = h('button', { type: 'button', class: 'taste rückholer', hidden: true, onclick: show }, h('i', { class: 'schlitz' }), drawing(icon('pult')), h('span', { class: 'wort' }, 'Bedienung'));
   const zuAnderen = h('button', { type: 'button', class: 'taste anderer', hidden: true, 'aria-label': 'Zu jemand anderem', onclick: () => { const was = view.zeigtVor; if (was) view.order({ kind: 'überraschung', was }); } }, drawing(icon('anderer')));
+  /** Im Rundgang weiter zum nächsten Ort. Mit dem Zeiger behält er den Fokus nicht, sonst schaltete die Leertaste nicht mehr den Rundgang. */
+  const vor = h('button', { type: 'button', class: 'taste vor', hidden: true, 'aria-label': 'Weiter zum nächsten Ort', onkeydown: (e: KeyboardEvent) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }, onclick: (e: MouseEvent) => {
+    if (e.detail > 0) vor.blur();
+    weiter();
+  } }, drawing(icon('vor')));
+  const weiter = () => {
+    view.order({ kind: 'weiter' });
+    // Man sieht sofort, dass es angekommen ist, auch wenn die Kamera noch einen Weg sucht.
+    vor.classList.remove('tippt');
+    void vor.offsetWidth;
+    vor.classList.add('tippt');
+  };
+  const zeigVor = () => { vor.hidden = !started || view.mode().kind !== 'film' || !!panel; };
   const left = h('div', { class: 'links' }, slips.el, ticket.el);
   const begin = (loud: boolean) => {
     started = true;
@@ -204,20 +217,21 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   else host.start.renew();
   root.classList.add('stellpult');
   if (!started) root.dataset.start = '';
-  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, zuAnderen, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
+  const parts = [veil, labels.el, beacon.el, photo.cross, strip.corner, sight.el, rat.finger, zuAnderen, vor, left, rat.el, strip.el, photo.el, photo.print, plate, back, slips.live, folge.el];
   // Ein Startbild, das schon steht, bleibt stehen. Umgehängt verlöre es den Fokus, und seine Bewegungen begännen von vorn.
   if (!started && start.parentNode === root) start.before(...parts);
   else root.append(...parts, ...(started ? [] : [start]));
 
   // Verdeckter Rand für die Kamera. Nur gemessen, wenn sich wirklich etwas geändert hat.
-  let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], sent = '';
+  let edge = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, taken: readonly Box[] = [], knopf: Box | null = null, sent = '';
   const measure = () => {
     const boxes: Box[] = [];
     if (folge.active) boxes.push({ left: 0, right: innerWidth, top: innerHeight - folge.covered, bottom: innerHeight });
     else if (started && hidden === 'nein') for (const e of [strip.el, photo.el, ticket.el, plate]) if (!e.hidden && e.offsetWidth) boxes.push(e.getBoundingClientRect());
     const i = insetsOf(boxes, innerWidth, innerHeight), key = JSON.stringify(i);
     // Die Tonecke verdeckt der Kamera nichts Nennenswertes, nur Schilder sollen nicht darunter.
-    taken = strip.corner.offsetWidth ? [...boxes, strip.corner.getBoundingClientRect()] : boxes;
+    knopf = vor.offsetWidth ? vor.getBoundingClientRect() : null;
+    taken = [...boxes, ...(strip.corner.offsetWidth ? [strip.corner.getBoundingClientRect()] : []), ...(knopf ? [knopf] : [])];
     edge = { left: i.left, top: i.top, right: innerWidth - i.right, bottom: innerHeight - i.bottom };
     if (key !== sent) {
       sent = key;
@@ -232,7 +246,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     }
     measure();
   });
-  for (const e of [root, strip.el, photo.el, ticket.el, plate, folge.gauge]) watch.observe(e);
+  for (const e of [root, strip.el, vor, photo.el, ticket.el, plate, folge.gauge]) watch.observe(e);
 
   /* ------------------------------------------------------------ Flächen */
   function open(p: PanelName | null, focus?: 'suche'): void {
@@ -265,6 +279,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     } else {
       panel = null;
       plate.hidden = true;
+      // Er war unter der Fläche fort und bekäme den Fokus sonst nicht zurück.
+      zeigVor();
       if (inside) opener?.isConnected && opener !== document.body ? opener.focus({ preventScroll: true }) : (document.activeElement as HTMLElement | null)?.blur();
       opener = null;
     }
@@ -416,6 +432,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /* ------------------------------------------------------------ Eingabe */
   // Vor dem Herantreten gehört keine Taste der Kamera, die ebenfalls am Fenster lauscht.
   addEventListener('keydown', (e) => ((!started && !start.contains(e.target as Node)) || (folge.wall && e.key !== 'Escape' && !folge.el.contains(e.target as Node))) && e.stopPropagation(), { capture: true, signal: stop.signal });
+  // Vor der Kamera, die am selben Fenster lauscht: Ihr gehört der Pfeil nur außerhalb des Rundgangs.
+  addEventListener('keydown', (e) => {
+    if (!started || e.defaultPrevented || keyAction(e, focusKind(e.target), false, false, view.mode().kind === 'film' && !panel && !folge.wall)?.do !== 'weiter') return;
+    e.preventDefault();
+    if (!e.repeat) weiter();
+  }, { capture: true, signal: stop.signal });
   // Der Rahmen um die Anlage gehört zum Wandern mit Tab. Wer klickt und dann Pfeile drückt, braucht ihn nicht.
   addEventListener('keydown', (e) => { if (e.key === 'Tab') root.dataset.tab = ''; }, { capture: true, signal: stop.signal });
   addEventListener('pointerdown', () => { delete root.dataset.tab; }, { capture: true, signal: stop.signal });
@@ -529,11 +551,12 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (panel === 'heft') news = false;
     const isPhoto = m.kind === 'foto';
     zuAnderen.hidden = !started || !view.zeigtWeiter;
+    zeigVor();
     folge.tick();
     const story = folge.active;
     strip.el.hidden = !started || isPhoto || story;
     // Was hinter der Kapitelwand oder dem Film liegt, ist auch für Tastatur und Vorleser weg.
-    for (const e of [strip.el, left, rat.el, zuAnderen, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
+    for (const e of [strip.el, left, rat.el, zuAnderen, vor, plate, back, sight.el, labels.el, beacon.el]) e.inert = story || folge.wall;
     photo.el.hidden = !isPhoto;
     left.classList.toggle('foto', isPhoto);
     strip.tick();
@@ -617,7 +640,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       rat.frame();
       if (hidden === 'nein') {
         labels.frame(now, edge, taken, started && !panel && !folge.active && !folge.wall, !!drag);
-        beacon.frame(edge);
+        beacon.frame(edge, knopf);
       }
     },
     veil: (v: number): void => {
