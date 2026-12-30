@@ -348,10 +348,11 @@ export class Session implements ViewPort {
     this.adopt();
     if (this.m.kind !== 'frei') this.set({ kind: 'frei' });
   }
+  /** Im Flug hält ein Tipp den Rundgang nur an: Da zieht das Bild vorbei, und niemand zielt auf etwas Kleines. */
   private adopt(): void {
     if (this.m.kind !== 'film') return;
     const c = this.rig.cam.position;
-    this.rig.adopt(c.clone(), c.clone().addScaledVector(this.look.clone().sub(c).normalize(), Math.min(200, c.distanceTo(this.look))));
+    this.rig.adopt(c.clone(), c.clone().addScaledVector(this.look.clone().sub(c).normalize(), Math.min(200, c.distanceTo(this.look))), !this.film.flying);
   }
   private tap(x: number, y: number): void {
     this.idle = 0;

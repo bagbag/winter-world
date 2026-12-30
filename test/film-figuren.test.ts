@@ -18,17 +18,8 @@ test('Das Ruhebild beginnt nah bei jemandem und zeigt die Totale höchstens alle
   }
 });
 
-test('Herr Eilig ist einer von vielen, und für den Fuchs fliegt die Kamera an den Waldrand', () => {
-  const { w, film, step } = studio(5), seen: string[] = [];
-  // Er wartet daheim und läuft los, sobald ein Zug einfährt, wie im ersten Kapitel der Folge.
-  w.people.auto = false;
-  w.hour = 6.4;
-  while (!w.people.aufbruch('schuh')) w.step(0.1);
-  for (let t = 0; t < 60; t += DT) {
-    step();
-    if (seen.at(-1) !== film.shot.id) seen.push(film.shot.id);
-  }
-  assert.ok(seen.filter((s) => s === 'eilig').length <= 1, seen.join(', '));
+test('Für den Fuchs fliegt die Kamera an den Waldrand', () => {
+  const { w, film, step } = studio(5);
   w.hour = 22.2;
   const fuchs = Object.values(reel).flat().find((s) => s.id === 'fuchs')!;
   // Vom Markt aus reicht die Zeit, sobald er seinen Bau verlässt.

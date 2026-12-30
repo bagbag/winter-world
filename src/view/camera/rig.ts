@@ -439,9 +439,9 @@ export class CameraRig {
   }
   /**
    * Die Kamera dort übernehmen, wo gerade eine andere steht, etwa die des Films. Das Bild bleibt genau so stehen, auch hoch über dem Boden oder mit Blick nach oben,
-   * bis jemand es selbst bewegt: Was ein Kind beim Berühren sah, soll es danach noch sehen.
+   * bis jemand es selbst bewegt: Was ein Kind beim Berühren sah, soll es danach noch sehen. `steht`: Auch die Stufe gilt sofort, damit schon dieser Tipp trifft, was nur aus der Nähe geht.
    */
-  adopt(pos: THREE.Vector3, target: THREE.Vector3): void {
+  adopt(pos: THREE.Vector3, target: THREE.Vector3, steht = false): void {
     const d = pos.clone().sub(target), l = d.length() || 1, [hx, hz] = this.set.sight.terrain.half, v = this.cam.view;
     d.divideScalar(l);
     let dist = this.near(l), wand = false;
@@ -462,6 +462,11 @@ export class CameraRig {
     this.shiftX = v?.enabled ? v.offsetX : 0;
     this.shiftY = v?.enabled ? v.offsetY : 0;
     this.mitte = { x: this.shiftX, y: this.shiftY };
+    if (steht) this.stuft(this.shown.dist);
+  }
+  private stuft(dist: number): void {
+    const tall = 2 * dist * this.half, stage = STAGES.find(([k, up]) => tall < up * (k === this.zoomStage ? 1.06 : 0.94))![0];
+    if (stage !== this.zoomStage) this.onStage((this.zoomStage = stage));
   }
   /** Im Bogen hinfliegen: heraus, hinüber, heran. Die Ankunft sucht sich einen freien Winkel. `hoch` wie bei `jump` */
   travel(to: Partial<View> & { x: number; z: number }, name: string, calm: boolean, hoch = false): void {
@@ -872,8 +877,7 @@ export class CameraRig {
     this.peep.to.set(v.x, v.y, v.z);
     this.peep.radius = this.subject ? Math.max(this.subject.wide, this.subject.tall) * 1.9 : v.dist * this.half * 0.3;
     this.lens(v.dist, pos.y - (h ?? rim - 1), dt);
-    const tall = 2 * v.dist * this.half, stage = STAGES.find(([k, up]) => tall < up * (k === this.zoomStage ? 1.06 : 0.94))![0];
-    if (stage !== this.zoomStage) this.onStage((this.zoomStage = stage));
+    this.stuft(v.dist);
   }
   /** Nah- und Fernebene, Bildmitte im freien Teil der Leinwand */
   private lens(dist: number, above: number, dt: number): void {

@@ -1,11 +1,16 @@
-import { between, dolly, orbit, type Shot } from '../../shots.ts';
+import type { World } from '../../../sim/world.ts';
+import { between, dolly, fahrt, jemand, orbit, type Shot } from '../../shots.ts';
 
+/** Spielt die Musik noch, wenn die Kamera ankommt? Um diese Stunden hört sie auf. */
+const spielt = (w: World): boolean => !!w.market.music && ![12.6, 16.7, 21].some((h) => h > w.hour && h - w.hour < 0.9);
 export const shots: readonly Shot[] = [
-  dolly('markt', 22, [-31, 9, 26], [-26, 7.5, 25], [-16, 2, 4], [-12, 2.4, 3], () => 1.4),
-  dolly('markt-gasse', 20, [-24.6, 2.3, 9.3], [-17.6, 2.1, 9.5], [-19.6, 1.4, 4.5], [-11.5, 1.6, 2.5], (w) => (between(w, 10, 22) ? 1.5 : 0.2), { free: true, ap: 1.3, erste: true }),
-  orbit('markt-karussell', 17, [-19.6, 1.05, 5], 4.6, 1.55, 1.4, -0.75, 0.6, (w) => (w.market.carousel.phase === 'fahrt' ? 1.6 : 0), { free: true, ap: 1.3 }),
-  dolly('markt-bühne', 20, [1, 2.3, 8.4], [-3.6, 1.75, 7.2], [-1.9, 1.15, 3.6], [-1.9, 1.2, 3.4], (w) => (w.market.music ? 3 : 0), { free: true, ap: 1.3, erste: true }),
-  dolly('markt-theke', 15, [1.3, 1.9, 2.2], [-0.4, 1.75, 1.7], [-2.4, 1.2, -1], [-2.6, 1.2, -1], (w) => (w.market.booths[3]!.line.length ? 1.3 : 0), { free: true, ap: 1.4 }),
-  dolly('markt-morgen', 20, [-24.6, 3.3, 3.4], [-16.4, 2.9, 2.3], [-20.5, 1.5, -1.5], [-14.5, 1.5, -1.6], (w) => (between(w, 9, 10.4) ? 3 : 0), { free: true, ap: 1.1 }),
+  dolly('markt', 22, [-31, 9, 26], [-26, 7.5, 25], [-16, 2, 4], [-12, 2.4, 3], () => 1.4, { about: 'ort:markt', zeigt: ['ding:markttanne'] }),
+  dolly('markt-gasse', 20, [-24.6, 2.3, 9.3], [-17.6, 2.1, 9.5], [-19.6, 1.4, 4.5], [-11.5, 1.6, 2.5], (w) => (between(w, 10, 21) ? 1.5 : 0), { free: true, about: 'ort:markt', ap: 1.3, erste: true, zeigt: ['ding:markttanne'],
+    // Quer endet der Weg an der Tanne. Hochkant verdeckte sie das halbe Bild, darum geht es hinüber zu Glühwein und Losbude.
+    hochkant: fahrt([-25.4, 2.5, 10.6], [-24.2, 2.3, 8.6], [-21, 1.5, 0], [-20.4, 1.5, 0]) }),
+  // Auch nachts dreht es sich, dann nur für die Pferde.
+  dolly('markt-karussell', 17, [-16.5, 2.7, 11], [-17.4, 2.5, 10.2], [-18.6, 1.2, 5.9], [-18.6, 1.2, 5.8], () => 1, { free: true, about: 'ort:markt', ap: 1.3, erste: true, zeigt: ['ding:karussell'] }),
+  dolly('markt-bühne', 20, [1, 2.3, 8.4], [-3.6, 1.75, 7.2], [-1.9, 1.15, 3.6], [-1.9, 1.2, 3.4], { want: (w) => (spielt(w) ? 3 : 0), alive: (w) => jemand(w, -1.9, 3.6, 2.2) }, { free: true, about: 'ort:markt', ap: 1.3, erste: true }),
+  dolly('markt-morgen', 20, [-24.6, 3.3, 3.4], [-16.4, 2.9, 2.3], [-20.5, 1.5, -1.5], [-14.5, 1.5, -1.6], (w) => (between(w, 9, 10) ? 3 : 0), { free: true, about: 'ort:markt', ap: 1.1 }),
   orbit('baum', 20, [-12, 6.4, 5], 21, 6.5, 9.5, 0.5, -0.65, (w) => (w.daylight < 0.4 ? 1.3 : 0.4), { auftakt: true, about: 'region:stadt' }),
 ];

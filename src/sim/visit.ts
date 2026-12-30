@@ -490,4 +490,10 @@ export class Visits implements Acting {
   over(p: Person): boolean {
     return this.ends.get(p)?.() ?? true;
   }
+  /** So viele Sekunden könnte jemand auf seinem Platz noch bleiben, wenn man ihn bittet: bis der Ort schließt. 0: Er hat keinen, ist erst auf dem Weg oder geht gerade. */
+  rest(p: Person): number {
+    if (!p.aim || this.over(p)) return 0;
+    const { hours } = this.room(p.aim).offer;
+    return hours ? ((hours[1] - this.world.hour + 24) % 24) * HOUR : Infinity;
+  }
 }

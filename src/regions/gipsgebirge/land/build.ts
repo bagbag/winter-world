@@ -1,12 +1,12 @@
 import { spline } from '../../../core/path.ts';
 import { smooth } from '../../../core/math.ts';
-import { griff, type Lage } from '../../../sim/griffe.ts';
+import { griff, type Tipp } from '../../../sim/griffe.ts';
 import type { World } from '../../../sim/world.ts';
 import { U } from '../../../view/material.ts';
 import { heightAt } from '../../../world/layout.ts';
 import type { Scene } from '../../contract.ts';
 import { dusk, place } from '../../place.ts';
-import { strom } from './griffe.ts';
+import { stellung, strom } from './griffe.ts';
 import { HALT, halt, wegweiser } from './halt.ts';
 import { BODEN, DOSE, KABEL_BERG, KABEL_TAL, LAMPE, LEUCHTEN, SCHALTER, STEIG, STEIGLEUCHTEN } from './lage.ts';
 import { brocken, kabel, leuchte, salzlampe, schalter, schelle, steckdose } from './salzlampe.ts';
@@ -16,11 +16,11 @@ const HINAUF = 1.2;
 /** Zurück in die alte Stellung nach dem letzten Tipp */
 const ZURÜCK = 7;
 /** Steht der Schalter andersherum als gewohnt? Beim dritten Tipp wackelt der Kontakt, langsam genug für die Augen. */
-function andersrum({ tipps, mal }: Lage, jetzt: number, calm: boolean): boolean {
+function andersrum(tipps: readonly Tipp[], jetzt: number, calm: boolean): boolean {
   const q = tipps.at(-1);
   if (!q || jetzt - q.zeit > ZURÜCK) return false;
   const t = jetzt - q.zeit;
-  return (mal + (mal % 3 || calm || t > 1.8 ? 0 : Math.floor(t / 0.3))) % 2 === 1;
+  return (stellung(tipps) + (q.nr % 3 || calm || t > 1.8 ? 0 : Math.floor(t / 0.3))) % 2 === 1;
 }
 
 export const scene: Scene = {
@@ -59,7 +59,7 @@ export const scene: Scene = {
         const tipp = griff(w, 'ding:bergschalter'), letzter = tipp.tipps.at(-1), t = letzter ? w.time - letzter.zeit : Infinity;
         // Am Schalter getippt, braucht das Licht bis zum Gipfel einen Augenblick.
         const weg = letzter && letzter.wo.y < LAMPE.y ? HINAUF : 0;
-        const unten = andersrum(tipp, w.time, eye.calm), oben = weg ? andersrum({ ...tipp, tipps: tipp.tipps.filter((q) => w.time - q.zeit > weg).map((q) => ({ ...q, zeit: q.zeit + weg })), mal: tipp.tipps.findLast((q) => w.time - q.zeit > weg)?.nr ?? 0 }, w.time, eye.calm) : unten;
+        const unten = andersrum(tipp.tipps, w.time, eye.calm), oben = weg ? andersrum(tipp.tipps.filter((q) => w.time - q.zeit > weg).map((q) => ({ ...q, zeit: q.zeit + weg })), w.time, eye.calm) : unten;
         umgelegt = oben && strom(w);
         hell!.visible = umgelegt && an(w);
         dunkel!.visible = umgelegt && !an(w);

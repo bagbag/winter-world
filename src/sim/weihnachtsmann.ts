@@ -229,6 +229,8 @@ export class Weihnachtsmann {
   private geblieben = 0;
   /** Ein Kind fliegt mit: Er lässt sich Zeit. */
   gast = false;
+  /** Jemand hat ihn selbst gerufen: Dann lässt er nicht auf sich warten. */
+  gerufen = false;
   /** Wie lange er beim laufenden Halt schon auf das Kind wartet */
   private verweilt = 0;
   private losgelassen = false;
@@ -253,7 +255,7 @@ export class Weihnachtsmann {
   }
   start(): void {
     this.gewartet = this.geblieben = 0;
-    this.gast = this.losgelassen = false;
+    this.gast = this.gerufen = this.losgelassen = false;
     this.verweilt = 0;
     this.fahrt = plane(this.w.parcels.abholen());
     if (this.w.hour >= 17) this.geflogen = this.w.day;

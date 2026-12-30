@@ -14,7 +14,7 @@ export type Lage = {
 };
 /** `zeit` in `w.time`, `nr` zählt ab 1, `wo` ist die getroffene Stelle */
 export type Tipp = { readonly zeit: number; readonly nr: number; readonly wo: Spot };
-type Stand = { beginn: number; stoß: number; von: number; mal: number; tipps: readonly Tipp[]; sekunden: number; takt: Takt | null };
+type Stand = { beginn: number; stoß: number; von: number; mal: number; tipps: readonly Tipp[]; sekunden: number; takt: Takt | null; /** Bis jetzt nur vorgeführt, noch kein Kind hat getippt */ vor: boolean };
 /** Eine Bewegung, die sich wiederholt: ab wann, bis wann und wie lange ein Durchgang dauert */
 type Takt = { readonly ab: number; readonly bis: number; readonly dauer: number };
 /** So viele Tipps merkt sich ein Griff, dazu alle, deren Wirkung noch läuft. */
@@ -54,15 +54,17 @@ function weiter(k: Takt | null, jetzt: number, { dauer, mal = 1 }: NonNullable<G
 export const runden = (tipps: readonly Tipp[], jetzt: number, dauer: number, form: (u: number) => number): number =>
   tipps.reduce((s, p, i) => (i && Math.floor(p.zeit / 0.6) === Math.floor(tipps[i - 1]!.zeit / 0.6) ? s : s + form(Math.min(1, (jetzt - p.zeit) / dauer))), 0);
 
-/** Stößt einen Griff an. Wer schnell tippt, hält ihn in Bewegung; `tut` wirkt nur einmal, bis er wieder ruht. */
-export function fassAn(w: World, id: ThingId, at: Spot, g: Griff): string {
+/** Hat ihn seit der Ruhe nur der Rundgang bewegt (`führVor`)? */
+export const vorgeführt = (w: World, id: ThingId): boolean => griff(w, id).mal > 0 && buch(w).get(id)!.vor;
+/** Stößt einen Griff an. Wer schnell tippt, hält ihn in Bewegung; `tut` wirkt nur einmal, bis er wieder ruht. Mit `vor` führt ihn der Rundgang nur vor: ohne `tut`, und der erste Tipp eines Kindes zählt danach als erster. */
+export function fassAn(w: World, id: ThingId, at: Spot, g: Griff, vor = false): string {
   const alt = buch(w).get(id), läuft = alt !== undefined && w.time - alt.stoß < alt.sekunden;
-  const mal = läuft ? alt.mal + 1 : 1, tipps = [...(läuft ? alt.tipps.filter((p, i, alle) => i > alle.length - GEDÄCHTNIS || w.time - p.zeit < g.sekunden) : []), { zeit: w.time, nr: mal, wo: at }], takt = g.takt ? weiter(alt?.takt ?? null, w.time, g.takt) : null;
+  const folgt = läuft && (vor || !alt.vor), mal = folgt ? alt.mal + 1 : 1, tipps = [...(läuft ? alt.tipps.filter((p, i, alle) => i > alle.length - GEDÄCHTNIS || w.time - p.zeit < g.sekunden) : []), { zeit: w.time, nr: mal, wo: at }], takt = g.takt ? weiter(alt?.takt ?? null, w.time, g.takt) : null;
   buch(w).set(id, läuft
-    ? { ...alt, stoß: w.time, von: ausschlag(alt, w.time), mal, tipps, takt }
-    : { beginn: w.time, stoß: w.time, von: 0, mal, tipps, sekunden: g.sekunden, takt });
+    ? { ...alt, stoß: w.time, von: ausschlag(alt, w.time), mal, tipps, takt, vor }
+    : { beginn: w.time, stoß: w.time, von: 0, mal, tipps, sekunden: g.sekunden, takt, vor });
   const wer = g.weit ? schauHin(w, at, g.weit) : [];
-  if (!läuft) g.tut?.(w);
+  if (!folgt && !vor) g.tut?.(w);
   g.stets?.(w, mal);
   w.emit(id, mal);
   return g.sagt(w, { mal, wer });

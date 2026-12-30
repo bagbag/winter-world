@@ -1,5 +1,6 @@
-import { dolly, type Shot } from '../../shots.ts';
+import { between, dolly, type Shot } from '../../shots.ts';
 
 export const shots: readonly Shot[] = [
-  dolly('ruine', 18, [-62, 19, -8], [-72, 15, -11], [-80, 9.5, -33], [-79, 9.5, -33], (w) => (w.daylight < 0.5 ? 0.8 : 0.3)),
+  // Am Tag brennt im Hof das Feuer, nachts ist es hier nur dunkel.
+  dolly('ruine', 17, [-83.5, 14.8, -10.5], [-82.2, 13.2, -14.5], [-82, 11.8, -31], [-82, 11.8, -31], (w) => (between(w, 8, 15.6) ? 0.9 : 0), { about: 'ort:burgruine', zeigt: ['ding:turmladen'] }),
 ];

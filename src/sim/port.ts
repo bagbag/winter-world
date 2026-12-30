@@ -771,6 +771,7 @@ export class SimPort implements WorldPort {
     for (const [, [n, text]] of list.map((l) => [Math.random(), l] as const).sort((a, b) => a[0] - b[0]))
       if (w.events.trigger(n)) {
         if (n === 'nebel' || n === 'schneesturm') w.weather.auto = true;
+        if (n === 'schlitten') w.weihnachtsmann.gerufen = true;
         return { ok: true, when: 'gleich', text };
       }
     return { ok: false, text: 'Klick. Diesmal passiert nichts. Es ist schon genug los.' };

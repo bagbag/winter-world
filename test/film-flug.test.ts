@@ -17,5 +17,6 @@ test('Rundgang: mischt die Gegenden, fliegt durch freie Luft und ruckt nie', () 
     flying = film.flying;
   });
   assert.ok(flights >= 12, `nur ${flights} Flüge`);
-  assert.ok(new Set(seen).size >= 7, `nur ${[...new Set(seen)].join(', ')}`);
+  // In jeder bleibt er zwei, drei Bilder lang, und wo nichts los ist, fliegt er nicht hin.
+  assert.ok(new Set(seen).size >= 6, `nur ${[...new Set(seen)].join(', ')}`);
 });

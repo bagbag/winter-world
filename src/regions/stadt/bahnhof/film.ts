@@ -1,6 +1,6 @@
 import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { World } from '../../../sim/world.ts';
-import { dolly, type Blick, type Shot } from '../../shots.ts';
+import { dolly, nurBei, type Blick, type Shot } from '../../shots.ts';
 
 /* ------------------------------ Herr Eilig und der Zug, auch für die Folge */
 /** 1.2, 2.3: vor ihm her, sein Gesicht im Bild */
@@ -46,11 +46,12 @@ export const zuSpät: Blick = {
     l.set(-18, 0.97, 44.7);
   },
 };
-const rennt = (w: World): boolean => w.people.eilig.visible && w.people.eilig.rush;
 /** Gleich biegt er in die Bahnhofstür. Danach geht es durch die Halle auf den Bahnsteig. */
 export const amBahnhof = (w: World): boolean => { const e = w.people.eilig; return (e.z > 38 && e.x < -8.4) || e.z > 39.4; };
+/** Fährt ein Zug in `von` bis `bis` Sekunden ein? Er hält siebzehn Sekunden: Wer erst losfliegt, wenn er schon steht, findet ein leeres Gleis. */
+const zug = (w: World, von: number, bis: number): boolean => w.rail.trains.some((t) => { const s = t.kind === 'güter' ? Infinity : w.rail.eta(t); return s >= von && s <= bis; });
+const warten = nurBei(-14, 47, 9, 0.7);
 export const shots: readonly Shot[] = [
-  dolly('bahnhof', 20, [-34, 5.2, 62], [2, 4.4, 61], [-20, 1.5, 45], [-8, 1.6, 45], (w) => (w.rail.trains.some((t) => t.stop === 'bahnhof') ? 3 : 0.7)),
-  // Er ist einer von vielen. Ganz erzählt wird sein Weg zum Zug in der Folge.
-  { id: 'eilig', dur: 10, about: 'person:herr-eilig', ...nebenher, pause: 600, want: (w) => (rennt(w) && !amBahnhof(w) ? 2 : 0), alive: (w) => rennt(w) && !amBahnhof(w) },
+  // Gegenüber der Halle. Weiter links steht der Güterschuppen vor dem Bahnsteig.
+  dolly('bahnhof', 17, [6, 5, 58.5], [-1.4, 4.2, 55], [-11, 2.4, 45], [-14, 2.4, 45], { ...warten, want: (w) => (zug(w, 8, 16) ? 3 : warten.want(w)), alive: (w) => zug(w, 0, 16) || warten.alive!(w) }, { about: 'ort:bahnhof' }),
 ];

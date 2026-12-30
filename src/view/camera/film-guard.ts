@@ -30,8 +30,8 @@ const TEMPO = 0.5, DREHT = 0.2;
 const ZÜGIG = 12;
 /** So viel prüft die Suche in einem Bild, in Schritten von höchstens `SCHRITT`. */
 const HAPPEN = 1200, SCHRITT = 200;
-/** So weit darf sich die Kamera aus dem herausbewegen, worin sie beim Abheben steckt. */
-const HERAUS = 5;
+/** So weit darf sich die Kamera aus dem herausbewegen, worin sie beim Abheben steckt. Führt so kein Weg heraus, etwa mitten aus dem großen Ofen, dann bis sie das erste Mal frei ist, höchstens `GANZ_HERAUS`. Füllt dabei länger als `BLIND` Sekunden eine Wand das Bild, dann lieber gar nicht: Eine Blende ist ruhiger. */
+const HERAUS = 5, GANZ_HERAUS = 20, BLIND = 0.3;
 /** Was so nah vor der Kamera steht, füllt unterwegs das Bild. */
 const DICHT = 5;
 /** So hoch über dem Tischrand kreuzt ihn die Kamera mindestens. */
@@ -48,8 +48,8 @@ function sanft(x: number): number {
 /** Bogen durch freie Luft in ruhigem, gleichmäßigem Tempo */
 export class Flug {
   readonly arc: Arc;
-  /** Dauer in s */
-  readonly T: number;
+  /** Dauer in s. Länger darf sie werden, dann fliegt sie eben gemächlicher. */
+  T: number;
   /** Bei höchstem Tempo vergangene Zeit bis zu jeder Stützstelle des Bogens */
   private readonly zeit: Float32Array;
   /** `dauer`: So lange braucht jedes Stück des Bogens bei höchstem Tempo mindestens. */
@@ -87,6 +87,8 @@ export class FilmGuard {
   /** Ausweichen der laufenden Einstellung und das der nächsten, zu der gerade ein Weg gesucht wird */
   private jetzt: Halt;
   private dann: Halt;
+  /** Fand die letzte Suche nur deshalb keinen Weg, weil die Kamera selbst feststeckt? Dann hilft auch kein anderes Ziel. */
+  fest = false;
 
   constructor(set: Setting) {
     this.set = set;
@@ -157,14 +159,15 @@ export class FilmGuard {
    * Sucht einen Flug über den Tisch, der überall Luft um sich hat und auf dem freien Platz vor `look` landet. Verteilt sich über viele Bilder, damit keines davon stockt;
    * die laufende Einstellung geht solange weiter. Am Ende der Flug oder null: Hier führt keiner ruhig hinüber. Wer abhebt, ruft `übernimm`.
    */
-  *suche(from: View, pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera, free: boolean, flott = 0): Generator<void, Flug | null, void> {
+  *suche(from: View, pos: THREE.Vector3, look: THREE.Vector3, cam: THREE.PerspectiveCamera, free: boolean): Generator<void, Flug | null, void> {
+    this.fest = false;
     if (free) this.dann.evade.reset();
     else {
       yield* this.platz(this.dann, pos, look, cam);
       if (this.blind(pos, look, cam)) return null;
       yield;
     }
-    return yield* this.bogen(from, viewOf(pos, look), cam, flott);
+    return yield* this.bogen(from, viewOf(pos, look), cam);
   }
   /** Führt eine Suche ein Bild lang weiter. */
   weiter(suche: Generator<void, Flug | null, void>): IteratorResult<void, Flug | null> {
@@ -177,13 +180,18 @@ export class FilmGuard {
   übernimm(): void {
     [this.jetzt, this.dann] = [this.dann, this.jetzt];
   }
-  private *bogen(from: View, to: View, cam: THREE.PerspectiveCamera, flott: number): Generator<void, Flug | null, void> {
+  private *bogen(from: View, to: View, cam: THREE.PerspectiveCamera): Generator<void, Flug | null, void> {
     const { sight } = this.set, end = { ...to, yaw: from.yaw + wrap(to.yaw - from.yaw) }, half = Math.tan((cam.fov * Math.PI) / 360);
     const v = { ...from }, look = new THREE.Vector3(), hin = new THREE.Vector3(), war = new THREE.Vector3(), N = 180, weg = Array.from({ length: N + 1 }, () => new THREE.Vector3());
     const { half: [hx, hz], height } = sight.terrain, { rim } = this.set, steil = Math.max(STEIL, from.pitch, to.pitch) + 1e-6;
     if (to.pitch > ZU_STEIL) return null;
-    let best: Flug | null = null, güte = Infinity;
-    for (const [hub, tilt] of WEGE) {
+    /** So viele der fünf Blicke von `p` in Richtung `v` enden dicht vor der Kamera. */
+    const dicht = (p: THREE.Vector3): number => {
+      const h = v.dist * half, b = h * Math.min(1.5, cam.aspect);
+      return PROBEN.filter(([q, t]) => !sight.clear(p.x, p.y, p.z, v.x + Math.cos(v.yaw) * q * b, v.y + t * h, v.z - Math.sin(v.yaw) * q * b, undefined, Math.min(1, DICHT / v.dist))).length;
+    };
+    let best: Flug | null = null, güte = Infinity, steckt = false;
+    for (const heraus of [HERAUS, GANZ_HERAUS]) for (const [hub, tilt] of heraus === HERAUS || (!best && steckt) ? WEGE : []) {
       const arc = new Arc(from, end, half, HOCH, tilt, hub), dauer = new Float32Array(N), nah = new THREE.Box3();
       let free = true, zu = 0;
       for (let i = 0; i <= N && free; i++) {
@@ -193,7 +201,7 @@ export class FilmGuard {
         const am = Math.abs(pos.x) < hx - 2 && Math.abs(pos.z) < hz - 2, hoch = pos.y - (am ? height(pos.x, pos.z) : rim);
         free = v.pitch <= steil && Math.abs(pos.z) < hz + WALL && (am || hoch > RAND * Math.min(1, i * 0.02, (N - i) * 0.02));
         look.sub(pos).normalize();
-        if (i) dauer[i - 1] = Math.max(pos.distanceTo(war) / Math.max(0.12 * v.dist, Math.min(v.dist, 4 + 2 * hoch) * TEMPO - (flott * i) / N), look.angleTo(hin) / DREHT);
+        if (i) dauer[i - 1] = Math.max(pos.distanceTo(war) / Math.max(0.12 * v.dist, Math.min(v.dist, 4 + 2 * hoch) * TEMPO), look.angleTo(hin) / DREHT);
         war.copy(pos);
         hin.copy(look);
         nah.expandByPoint(pos);
@@ -205,33 +213,47 @@ export class FilmGuard {
       let rest = SCHRITT;
       const eng = (x: number, y: number, z: number, r: number): boolean => (rest--, sight.crowded(x, y, z, r));
       // Wer die freie Kamera in einen Baum oder dicht an eine Wand gestellt hat, kommt dort auch wieder heraus.
-      const a = weg[0]!, drin = eng(a.x, a.y, a.z, 0.1);
+      const a = weg[0]!, drin = (steckt = eng(a.x, a.y, a.z, 0.1));
       // Erst in großen Schritten: Die meisten Wege scheiden schon dabei aus.
-      for (const schritt of [6, 1]) for (let i = 0; i <= N && free; i += schritt) {
+      for (const schritt of [6, 1]) for (let i = 0, noch = drin; i <= N && free; i += schritt) {
         const b = weg[i]!, c = weg[Math.max(0, i - 1)]!, r = Math.min(0.6, 0.1 + Math.min(i, N - i) * 0.05);
         // Wo es schnell geht, liegen die Stützstellen weit auseinander. Dazwischen passte ein Baum.
         const n = schritt === 1 && i ? Math.ceil(b.distanceTo(c) / 0.7) || 1 : 1;
         // An den Enden steht die Kamera, wo die Einstellung sie haben will, manchmal dicht an einer Wand.
-        for (let k = 1; k <= n && free; k++) free = (drin && b.distanceTo(a) < HERAUS) || !eng(lerp(c.x, b.x, k / n), lerp(c.y, b.y, k / n), lerp(c.z, b.z, k / n), r);
+        for (let k = 1; k <= n && free; k++) {
+          const d = b.distanceTo(a);
+          if (noch && d < HERAUS) continue;
+          const stößt = eng(lerp(c.x, b.x, k / n), lerp(c.y, b.y, k / n), lerp(c.z, b.z, k / n), r);
+          noch &&= stößt && d < heraus;
+          free = !stößt || noch;
+        }
         if (rest > 0) continue;
         yield;
         sight.movers(da);
         rest = SCHRITT;
       }
       if (!free) continue;
-      // Lieber ein Weg, auf dem nicht lange ein Dach dicht vor der Kamera das Bild füllt.
-      for (let i = 10; i < N; i += 10) {
+      // Lieber ein Weg, auf dem nicht lange ein Dach dicht vor der Kamera das Bild füllt, und keine Hauswand.
+      for (let i = 6; i < N; i += 6) {
         arc.at(i / N, v);
-        const p = weg[i]!, h = v.dist * half;
-        look.set(v.x, v.y, v.z);
-        const steht = PROBEN.filter(([q, t]) => !sight.clear(p.x, p.y, p.z, look.x + Math.cos(v.yaw) * q * h * Math.min(1.5, cam.aspect), look.y + t * h, look.z - Math.sin(v.yaw) * q * h * Math.min(1.5, cam.aspect), undefined, Math.min(1, DICHT / v.dist)));
-        if (steht.length >= 2) zu++;
+        const n = dicht(weg[i]!);
+        zu += n >= 3 ? 3 : n === 2 ? 0.6 : 0;
       }
       const flug = new Flug(arc, dauer), g = flug.T + zu * 2;
+      if (heraus > HERAUS) {
+        let blind = 0;
+        for (let t = 0; t < flug.T && blind <= BLIND; t += 0.1) {
+          flug.at(t, v);
+          standOf(v, hin, look);
+          if (hin.distanceTo(a) > HERAUS && dicht(hin) >= 3) blind += 0.1;
+        }
+        if (blind > BLIND) continue;
+      }
       if (g < güte) [best, güte] = [flug, g];
       if (güte < ZÜGIG) break;
       yield;
     }
+    this.fest = !best && steckt;
     return best;
   }
 }

@@ -1,8 +1,7 @@
-import { dolly, type Shot } from '../../shots.ts';
-import { ORT, TISCH, hinaus } from './masse.ts';
+import { between, dolly, type Shot } from '../../shots.ts';
+import { TISCH } from './masse.ts';
 
-const ab = (x: number, y: number, z: number): [number, number, number] => { const p = hinaus(x, z); return [p.x, y, p.z]; };
-/** Über die Mauerkrone hinein bis zum Klubhaus auf der Anlage */
+/** Über die Mauerkrone hinein auf die Anlage, solange dort gebastelt wird */
 export const shots: readonly Shot[] = [
-  dolly('klub', 18, ab(4.5, 13.5, 10.5), ab(0.5, 8.6, 4.6), [ORT.x, 3.4, ORT.z], ab(0.16, TISCH.y, 0.6), () => 0.9, { ap: 0.2 }),
+  dolly('klub', 17, [13, 10.6, 30], [11, 8.6, 27], [10.4, TISCH.y + 1.1, 20.8], [10, TISCH.y + 1, 20.6], (w) => (between(w, 10, 21.4) ? 1 : 0), { about: 'ort:klub', ap: 0.2 }),
 ];

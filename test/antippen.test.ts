@@ -225,3 +225,22 @@ test('Wer auf eine Hauswand tippt, meint das Haus, auch wenn hinter ihr ein Ding
   bild = (px) => (px > x + 4 ? d - 5 : d);
   assert.notEqual(picker.pick(x + 8, y, false).target, t.id, 'auf die Wand davor');
 });
+
+test('Im Rundgang zählt schon der erste Tipp auf etwas Kleines, im Flug hält er nur an', () => {
+  for (const [shot, ding] of [['sternwarte', 'ding:fernrohr'], ['gips-lampe', 'ding:bergschalter']] as const) for (const flug of [false, true]) {
+    const { w, port, rig, view, tipp } = start(), film = view['film'], { x, y, z } = port.atlas.things.find((t) => t.id === ding)!.at;
+    // Vorher stand die eigene Kamera weit weg.
+    rig.jump({ x: 0, z: 0, dist: rig.distFor(200) }, true);
+    rig.update(1 / 30, true);
+    assert.equal(rig.stage(), 'region');
+    view.order({ kind: 'film' });
+    film.cut(w, { shot });
+    for (let i = 0; i < 90; i++) view.update(1 / 30);
+    assert.equal(film.shot.id, shot);
+    rig.cam.updateMatrixWorld();
+    if (flug) Object.defineProperty(film, 'flying', { value: true });
+    const [answer] = tipp(...auf(rig, x, y, z)).answers;
+    assert.equal(view.mode().kind, 'frei');
+    assert.equal(answer?.thing === ding, !flug, `${ding}${flug ? ' im Flug' : ''}`);
+  }
+});
