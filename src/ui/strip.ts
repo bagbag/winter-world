@@ -75,7 +75,7 @@ export class Strip {
     }
     attr(t.uhr, 'aria-label', `Uhr und Wetter. ${clockText(c.hour)}, Tag ${c.day}`);
     for (const p of ['uhr', 'karte', 'spiel', 'heft', 'pult'] as const) attr(t[p], 'aria-expanded', String(panel === p));
-    attr(t.tour, 'aria-pressed', String(view.mode().kind === 'film'));
+    attr(t.tour, 'aria-pressed', String(view.tour));
     t.film.hidden = !view.episodes().length;
     // Kein Film beginnt von selbst. Wer noch keinen kennt, sieht hier einen feinen Rahmen; bis er einmal an der Filmwand war, atmet auch das Zeichen. Ohne Lampe: Die gehört dem, was läuft.
     const neu = !memory.film.seen.length;

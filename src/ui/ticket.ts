@@ -83,7 +83,7 @@ export class Ticket {
     this.gesagt = text;
     this.tick();
   }
-  /** Liest hier gerade niemand? Dann darf die Karte von selbst gehen. */
+  /** Liest hier gerade niemand? Dann darf die Karte von selbst gehen und der Rundgang weiterfliegen. */
   get ruht(): boolean {
     return !this.wide && !this.el.matches(':has(:focus-visible)');
   }

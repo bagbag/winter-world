@@ -20,6 +20,7 @@ Was bekannt ist und noch aussteht. Erledigtes wird hier gelöscht, nicht abgehak
 - Ton schon beim ersten Tipp: steht, unabhängig geprüft. Offen: Pinguine und Hohen Hügel einmal anhören, am echten iPhone den ersten Tipp nach dem Neuladen.
 - Neue Streichhölzer: Die ersten stehen gut eine Minute nach dem ersten Stummel, alle nach rund 47 Minuten. Bekannt: Wer eine halbe Stunde lang alle paar Sekunden verstreute Stummel antippt, halbiert das Tempo, weil die Trupps kreuz und quer fahren. Ein Löschhelfer kann stehen bleiben, wenn sein Holz sich inzwischen erledigt hat (`sim/loeschke.ts`, Phasen `zielt` und `mittel`); mit erlaubten Eingaben in 69 Läufen nie aufgetreten.
 - Fahrt durch den Tunnel: am echten iPhone ansehen, ob der Schwenk vor dem Berg ruhig wirkt.
+- Wartender Rundgang: Nach einem Tipp fliegt er rund 20 Sekunden nach der Antwort weiter. Ob das für still zuschauende Kinder lang genug ist, zeigt nur ein echtes Kind (`RAST` in `src/session.ts`). Am Handy ist die kleine Fahrkarte neben dem Pfeil rund 50 Punkte höher als vorher.
 
 **Mitmachen**
 - Spieltest ohne Vorwissen, zu beheben, in dieser Reihenfolge:

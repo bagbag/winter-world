@@ -86,8 +86,8 @@ export class Labels {
     }
     return moved;
   }
-  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. `taken`: offene Flächen darin; `seen`: nichts liegt davor; `held`: jemand hält den Tisch fest */
-  frame(now: number, edge: Box, taken: readonly Box[], seen: boolean, held: boolean): void {
+  /** `edge`: das freie Bild. Dahinter läge ein Schild unter der Leiste. `taken`: offene Flächen darin; `knopf`: der runde Pfeil, unter dem auch auf breiten Bildschirmen kein Name verschwinden soll; `seen`: nichts liegt davor; `held`: jemand hält den Tisch fest */
+  frame(now: number, edge: Box, taken: readonly Box[], knopf: Box | null, seen: boolean, held: boolean): void {
     const dt = Math.min(100, now - this.last);
     this.last = now;
     const { view, memory, calm } = this.ui, zu = view.zeigtVor !== null, blank = !memory.prefs.names || BLANK.includes(view.mode().kind), made = `${view.stage()}${blank ? 'x' : ''}`;
@@ -98,7 +98,7 @@ export class Labels {
     }
     if (!this.tapes.length) return;
     const phone = this.phone.matches, table = this.stage === 'tisch', small = phone && this.named <= 0;
-    const moved = table ? this.regions(edge, taken, small) : this.places(edge, phone ? taken : [], small);
+    const moved = table ? this.regions(edge, taken, small) : this.places(edge, phone ? taken : knopf ? [knopf] : [], small);
     const rested = this.still > 350;
     this.still = moved ? 0 : this.still + dt;
     const rests = this.still > 350;

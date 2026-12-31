@@ -4,6 +4,7 @@ import type { BoardEntry, BoardPicture, FilmEpisode, Insets, Mode, OnScreen, Ord
 import { TAU, clamp, damp, short, smooth } from './core/math.ts';
 import { WELT, type Director } from './film.ts';
 import { raw } from './regions/map.ts';
+import { vorführung } from './regions/vorfuehren.ts';
 import type { Shown } from './shown.ts';
 import type { SimPort } from './sim/port.ts';
 import type { World } from './sim/world.ts';
@@ -25,16 +26,26 @@ import { ausguck } from './view/mittendrin/gleis.ts';
 import { beben } from './regions/klemmenau/katzenwarte/tischgang.ts';
 import { eigene } from './sim/feuerwerk.ts';
 import { gang } from './sim/katzengang.ts';
+import { brände, spitze } from './sim/streichholz.ts';
 import { LISTE, wann, überraschungen, type Überraschung } from './view/mittendrin/ueberraschungen.ts';
 import { MOTIVE } from './view/mittendrin/motive.ts';
 import type { Eye, Sight, Source, Strahl } from './view/cabin/types.ts';
 import { regionAt, regionId, type RegionId, type RegionKey } from './world/table/regions.ts';
+import { hölzer } from './world/wald.ts';
 
 /** Bild je Rahmen für die Engine */
 export type Frame = { readonly focus: number; readonly aperture: number; readonly photo: boolean; readonly look: THREE.Vector3; readonly veil: number; readonly film: boolean;
   /** Nach einem Sprung in Ort oder Zeit: Alles Weiche steht sofort, wo es hingehört. */
   readonly cut: boolean };
 const IDLE = 75;
+/** Nach einem Tipp in die Welt wartet der Rundgang so lange, gezählt ab dem Ende der Antwort, in s. Eine kurze Antwort dauert `KURZ`: Tür, Winken, Hupen, Schneeball. */
+const RAST = 20, KURZ = 5;
+/** Brennt es dann immer noch oder geschieht etwas Besonderes im Bild, bleibt er länger, aber höchstens so lange nach dem letzten Tipp, in s. */
+const GESEHEN = 150;
+/** Ab hier ist etwas so besonders, dass man es zu Ende sehen will (`Happening.weight`). Darunter liegt, was den halben Tag dauert. */
+const BESONDERS = 6;
+/** Weiter weg sind Flamme und Schlitten nur noch ein Punkt, für den bleibt niemand stehen, in Welteinheiten. */
+const WEIT = 200;
 /** So lange bleibt der Kopf, wohin man ihn gedreht hat, ehe er wieder von selbst über den Gang schaut, in s */
 const HEAD = 8;
 /** So viele Sekunden ohne Tipp, dann steht wieder da, was man hier tun kann. */
@@ -92,6 +103,8 @@ export class Session implements ViewPort {
   private calm = false;
   private held = false;
   private idle = 0;
+  /** Der Rundgang wartet, weil jemand etwas angetippt hat: seit wie vielen Sekunden, und wann die Antwort darauf vorbei ist. null: Er wartet nicht. Jeder Wechsel der Betriebsart beendet es. */
+  private rast: { t: number; ab: number } | null = null;
   private scan = 0;
   private looked = 0;
   private veil = 1;
@@ -173,6 +186,7 @@ export class Session implements ViewPort {
     if (!this.cabin()) this.anflug = null;
     this.scan = 0;
     this.idle = 0;
+    this.rast = null;
     if (ride !== this.führt()) {
       this.yaw = this.nod = 0;
       this.still = Infinity;
@@ -341,24 +355,34 @@ export class Session implements ViewPort {
     this.schau = null;
     this.gleich = false;
     this.idle = 0;
+    this.rast = null;
     if (this.m.kind === 'film') this.free();
+  }
+  /** Jemand tippt in die Welt. Das hält den Rundgang nur auf: Er wartet, bis es wieder ruhig ist, und jeder weitere Tipp verlängert das. Wo er nicht von selbst weiterflöge, wartet er nicht, er ist aus. */
+  private tippt(): void {
+    this.idle = 0;
+    const war = this.m.kind === 'film';
+    if (war) this.free();
+    if (this.rast || (war && this.vonSelbst)) this.rast = { t: 0, ab: KURZ };
+  }
+  /** Darf der Rundgang gerade ohne Zutun losfliegen? */
+  private get vonSelbst(): boolean {
+    return !this.held && this.prefs.autoFilm && !this.calm;
   }
   /** Den Tisch in die Hand nehmen: Die Kamera bleibt, wo Film oder Lokführer sie gelassen haben. */
   private free(): void {
     this.adopt();
     if (this.m.kind !== 'frei') this.set({ kind: 'frei' });
   }
-  /** Im Flug hält ein Tipp den Rundgang nur an: Da zieht das Bild vorbei, und niemand zielt auf etwas Kleines. */
+  /** Im Flug bleibt sie nach einem Tipp dort stehen, wo sie gerade ist: Da zieht das Bild vorbei, und niemand zielt auf etwas Kleines. */
   private adopt(): void {
     if (this.m.kind !== 'film') return;
     const c = this.rig.cam.position;
     this.rig.adopt(c.clone(), c.clone().addScaledVector(this.look.clone().sub(c).normalize(), Math.min(200, c.distanceTo(this.look))), !this.film.flying);
   }
   private tap(x: number, y: number): void {
-    this.idle = 0;
     if (this.m.kind === 'foto') return this.focusAt(x, y);
-    // Jeder Tipp in die Welt hält den Rundgang an, und was getroffen ist, antwortet auch noch.
-    if (this.m.kind === 'film') this.free();
+    this.tippt();
     if (this.m.kind === 'frei' && this.hinein(x, y)) return;
     const hit = this.picker.pick(x, y, matchMedia('(pointer: coarse)').matches);
     // Während des Feuerwerks zündet ein Tipp ins Leere eine eigene Rakete.
@@ -379,12 +403,11 @@ export class Session implements ViewPort {
     return true;
   }
   activate(t: Target): void {
-    this.idle = 0;
+    this.tippt();
     const mid = (): Spot | null => this.rig.pick(innerWidth / 2, innerHeight / 2);
     this.act({ target: t, at: t === 'boden' ? mid() : t === 'baum' ? this.picker.middleTree() : t.startsWith('ort:') ? this.picker.front(t as PlaceId) : this.picker.mark(t) });
   }
   private act({ target: t, at }: Hit): void {
-    if (this.m.kind === 'film') this.free();
     if (t === 'boden' || t === 'baum') {
       // Aus der Ferne heißt ein Tipp daneben: weglegen. Aus der Nähe fliegt ein Schneeball.
       if (this.far() || !at) this.follows() || this.select(null);
@@ -392,6 +415,7 @@ export class Session implements ViewPort {
     } else if (t.startsWith('ding:')) {
       const answer = this.port.ask({ kind: 'berühren', thing: t as ThingId, ...(at && { at }) });
       if (answer.ok && t === this.besuch) this.besuche(null);
+      if (this.rast) this.rast.ab = Math.max(KURZ, vorführung(this.w, t as ThingId).dauer);
       this.emit({ kind: 'antwort', thing: t, answer });
     }
     else if (t.startsWith('region:')) this.order({ kind: 'reisen', to: t });
@@ -416,6 +440,9 @@ export class Session implements ViewPort {
   /* -------------------------------------------------------------- Bitten */
   mode(): Mode {
     return this.m;
+  }
+  get tour(): boolean {
+    return this.m.kind === 'film' || this.rast !== null;
   }
   stage(): ZoomStage {
     return this.m.kind === 'film' ? 'region' : this.rig.stage();
@@ -446,6 +473,8 @@ export class Session implements ViewPort {
     }
     if (o.kind === 'folge-halt') return this.erzähler.halt(o.on);
     if (o.kind === 'folge-ende') return this.erzähler.beende(o.stay);
+    // Wer irgendwohin will oder den Rundgang abstellt, übernimmt. Die Karte weglegen heißt das nicht, am Handy geht sie von selbst.
+    if (o.kind !== 'abwählen') this.rast = null;
     const schaute = this.schau;
     this.schau = null;
     this.besuche(null);
@@ -458,10 +487,14 @@ export class Session implements ViewPort {
         this.rig.release();
         // Hinter dem Startbild stand er schon. Von dort geht er einfach weiter.
         if (this.m.kind !== 'film' || o.region) this.roll(o.region?.slice(7) as RegionKey | undefined, voraus);
-        // Der Rundgang führt fort von dem, was ausgewählt war.
-        this.select(null);
         return;
       case 'weiter':
+        if (this.m.kind === 'frei' || this.m.kind === 'begleiten') {
+          const blende = this.rig.voraus;
+          this.order({ kind: 'film' });
+          // Hinter einer Blende ist schon der nächste Ort.
+          if (blende) return;
+        }
         if (this.m.kind === 'film') this.film.weiter(this.w);
         return;
       case 'frei':
@@ -589,6 +622,8 @@ export class Session implements ViewPort {
   /** Die Kamera hebt dort ab, wo sie gerade steht. Von einem Platz im Zug oder im Haus aus und auf dem Gleis vor einem Zug (`voraus`) geht das nicht, dann beginnt der Rundgang aus dem Dunkel. */
   private roll(region?: RegionKey, voraus = false): void {
     this.besuche(null);
+    // Der Rundgang führt fort von dem, was ausgewählt war.
+    this.select(null);
     if (this.cabin() || voraus) this.film.cut(this.w, { region });
     else this.film.heb(this.rig.cam, this.look, region);
     this.filmt();
@@ -954,6 +989,7 @@ export class Session implements ViewPort {
   busy(on: boolean): void {
     this.held = on;
     this.idle = Math.min(this.idle, 0);
+    this.rast = on || !this.rast ? null : { t: 0, ab: Math.max(0, this.rast.ab - this.rast.t) };
   }
   shoot(): Promise<Blob> {
     return new Promise((ok, no) => (this.shot = { ok, no }));
@@ -971,6 +1007,8 @@ export class Session implements ViewPort {
   setup(p: Pick<Prefs, 'autoFilm' | 'blur'>, calm: boolean): void {
     this.prefs = p;
     this.calm = this.film.still = this.erzähler.still = calm;
+    // Fliegt er nicht mehr von selbst weiter, wartet er auch nicht.
+    if (!this.vonSelbst) this.rast = null;
   }
   resize(): void {
     this.rig.cam.clearViewOffset();
@@ -1070,8 +1108,12 @@ export class Session implements ViewPort {
       this.pause += dt;
       this.gilt -= dt;
       if (this.gleich && this.besuch && !rig.flying) this.activate(this.besuch);
-      if (this.m.kind === 'frei' && !this.held && !this.sel) this.idle += dt;
-      if (this.idle > IDLE && this.prefs.autoFilm && !this.calm && this.filmable()) this.roll();
+      // Solange ein Finger aufliegt, ist niemand fort.
+      if (!rig.gehalten) {
+        if (this.rast) this.raste(this.rast, dt);
+        else if (this.m.kind === 'frei' && !this.held) this.idle += dt;
+      }
+      if (this.idle > IDLE && this.vonSelbst && this.filmable()) this.roll();
     }
     const photo = this.m.kind === 'foto';
     if (this.m.kind === 'foto') {
@@ -1089,6 +1131,19 @@ export class Session implements ViewPort {
     }
     this.hints.update(dt, cam, photo ? null : this.marked(), (r) => this.picker.mark(r), this.calm);
     return { focus, aperture, photo, look, veil: Math.max(this.veil, this.tunnel, this.m.kind === 'film' || this.m.kind === 'folge' ? 0 : rig.veil), film: this.m.kind === 'film' || this.m.kind === 'folge', cut };
+  }
+  /** Der Rundgang wartet auf das Ende der Antwort, danach noch etwas, und fliegt dann weiter. */
+  private raste(r: { t: number; ab: number }, dt: number): void {
+    r.t += dt;
+    if (r.t > r.ab + RAST && this.vonSelbst) this.roll();
+    else if (r.t > r.ab && r.t < GESEHEN - RAST && this.fesselt()) r.ab = r.t;
+  }
+  /** Ist hier gerade etwas zu sehen, von dem niemand fortwill: eine Flamme, etwas Besonderes, der Weihnachtsmann oder das Seltene, vor dem der Rundgang gerade stand? */
+  private fesselt(): boolean {
+    const { w, picker, rig: { cam } } = this, { fahrt, lage } = w.weihnachtsmann, da = (s: Spot): boolean => !picker.punkt(s).edge && cam.position.distanceTo(new THREE.Vector3(s.x, s.y, s.z)) < WEIT;
+    if ((this.film.shot.noch?.(w) ?? 0) > 0 || (fahrt && da(lage))) return true;
+    for (const [i, l] of brände(w)) if ((l.stufe || l.funke) && (da(spitze(w, i)) || da(hölzer()[i]!))) return true;
+    return this.port.happenings().some((q) => q.weight >= BESONDERS && this.onScreen(q.at)?.edge === false);
   }
   private marked(): Ref | null {
     if (this.lit && this.lit !== 'boden' && this.lit !== 'baum') return this.lit;

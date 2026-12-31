@@ -465,6 +465,9 @@ export class FakeView implements ViewPort {
     ];
   }
   mode = () => this.m;
+  get tour(): boolean {
+    return this.m.kind === 'film';
+  }
   change(): Order | null {
     return this.m.kind === 'mitfahren' && this.m.on.startsWith('fahrzeug:') ? { ...this.m, seat: this.m.seat ? 'vorn' : 'drüben' } : null;
   }
@@ -481,7 +484,10 @@ export class FakeView implements ViewPort {
     } else if (o.kind === 'folge-ende') {
       this.rest = [];
       this.set({ kind: 'frei' });
-    } else if (o.kind === 'film') this.set({ kind: 'film' });
+    } else if (o.kind === 'film' || o.kind === 'weiter') {
+      this.select(null);
+      this.set({ kind: 'film' });
+    }
     else if (o.kind === 'frei') this.set({ kind: 'frei' });
     else if (o.kind === 'abwählen') {
       if (follow) this.set({ kind: 'frei' });
@@ -638,7 +644,7 @@ export class FakeView implements ViewPort {
       this.emit({ kind: 'einstellung', about, text: null });
     }
     this.quiet += dt;
-    if (this.m.kind === 'frei' && !this.held && !this.sel && this.quiet > this.idle) this.set({ kind: 'film' });
+    if (this.m.kind === 'frei' && !this.held && this.quiet > this.idle) this.order({ kind: 'film' });
     const k = 1 - Math.exp(-dt * 5);
     for (const q of ['x', 'z', 'h'] as const) this.at[q] += (this.to[q] - this.at[q]) * k;
     const s: ZoomStage = this.at.h > 240 ? 'tisch' : this.at.h > 64 ? 'region' : this.at.h > 16 ? 'straße' : 'nah';

@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import type { PersonId, Ref, VehicleId } from '../src/contract.ts';
+import type { PersonId, Ref, Target, VehicleId } from '../src/contract.ts';
 import { makeRng } from '../src/core/math.ts';
 import { Director, makeShots } from '../src/film.ts';
 import { network } from '../src/regions/network.ts';
 import { Session } from '../src/session.ts';
 import { Shown } from '../src/shown.ts';
 import { SimPort } from '../src/sim/port.ts';
+import { lage, tippt } from '../src/sim/streichholz.ts';
 import { World } from '../src/sim/world.ts';
 import { places } from '../src/view/cabin/places.ts';
 import { citySetting } from '../src/view/camera/city.ts';
 import { FilmGuard } from '../src/view/camera/film-guard.ts';
 import { CameraRig } from '../src/view/camera/rig.ts';
+import { hölzer } from '../src/world/wald.ts';
 
 // So viel Browser, wie Session, Gesten und Ringe beim Aufbau anfassen
 const ink = new Proxy({}, { get: () => () => {}, set: () => true });
@@ -39,7 +41,7 @@ const start = () => {
   return { rig, film, view, run, wait };
 };
 
-test('Wer im Film jemanden antippt, behält ihn im Blick: Der Film hält an', () => {
+test('Wer im Rundgang jemanden antippt, behält ihn im Blick: Die Kamera hält an', () => {
   const { rig, view, run } = start();
   run(4);
   assert.equal(view.mode().kind, 'film');
@@ -220,20 +222,140 @@ test('Wer im Film hierbleibt, steht danach vor einem Ort und nicht vor einer lee
   }
 });
 
-test('Weiter: Der Rundgang läuft weiter, auch nach drei schnellen Tipps. Außerhalb des Rundgangs geschieht nichts', () => {
-  const { film, rig, view, run } = start();
+test('Weiter: Der Rundgang läuft weiter, auch nach drei schnellen Tipps', () => {
+  const { film, view, run } = start();
   view.order({ kind: 'film' });
   run(1);
   for (let n = 0; n < 3; n++) view.order({ kind: 'weiter' }), run(0.4);
   run(1);
   assert.equal(view.mode().kind, 'film');
   assert.ok(film.flying, 'unterwegs');
-  view.activate('boden');
-  assert.equal(view.mode().kind, 'frei', 'ein Tipp in die Welt hält ihn weiter an');
-  run(2);
-  const at = rig.cam.position.clone();
-  view.order({ kind: 'weiter' });
-  run(2);
+});
+
+/** Der Rundgang läuft, und jemand tippt etwas an. */
+const angetippt = (was: Target = 'ort:markt') => {
+  const q = start();
+  q.view.order({ kind: 'film' });
+  q.run(1);
+  q.view.activate(was);
+  let ref: Ref | null = was.startsWith('ort:') ? (was as Ref) : null;
+  q.view.on((e) => { if (e.kind === 'gewählt') ref = e.ref; });
+  return { ...q, gewählt: () => ref };
+};
+
+test('Nach einem Tipp wartet der Rundgang: Die Kamera steht, jeder weitere Tipp zählt neu, dann fliegt er ohne die Karte weiter', () => {
+  const { rig, view, wait, gewählt } = angetippt(), at = rig.cam.position.clone(), art = () => view.mode().kind;
+  assert.ok(view.tour && art() === 'frei');
+  wait(20);
+  view.activate('person:eilig' as PersonId);
+  wait(20);
+  // Am Handy geht die Karte von selbst. Das beendet das Warten nicht und verlängert es nicht.
+  view.order({ kind: 'abwählen' });
+  view.activate('ort:kirche');
+  wait(15);
+  view.busy(false); // Jemand tippt auf der Karte oder in der Leiste.
+  wait(19);
+  assert.ok(view.tour && art() === 'frei' && gewählt() === 'ort:kirche');
+  assert.ok(rig.cam.position.distanceTo(at) < 1, 'steht');
+  view.order({ kind: 'abwählen' });
+  wait(3);
+  assert.equal(art(), 'film');
+  const zu = angetippt();
+  zu.wait(26);
+  assert.ok(zu.view.mode().kind === 'film' && zu.gewählt() === null, 'die Karte geht mit');
+});
+
+test('Wer übernimmt, stellt den Rundgang ab: Erst nach langer Ruhe kommt er wieder, auch wenn noch eine Karte daliegt', () => {
+  const wege: Record<string, (q: ReturnType<typeof angetippt>) => void> = {
+    ziehen: ({ rig }) => rig.pan(5, 0), zoomen: ({ rig }) => rig.zoom(0.9), drehen: ({ rig }) => rig.turn(0.1, 0), Taste: ({ view }) => view.order({ kind: 'frei' }),
+    'Mehr oder eine Fläche': ({ view }) => (view.busy(true), view.busy(false)),
+  };
+  for (const [name, tut] of Object.entries(wege)) {
+    const q = angetippt();
+    tut(q);
+    assert.equal(q.view.tour, false, name);
+    q.wait(70);
+    assert.ok(q.view.mode().kind === 'frei' && q.gewählt(), name);
+    q.wait(6);
+    assert.ok(q.view.mode().kind === 'film' && !q.gewählt(), name);
+  }
+  for (const o of [{ kind: 'reisen', to: 'ort:kirche' }, { kind: 'begleiten', who: 'fahrzeug:zug-0' }, { kind: 'foto', frozen: false, aperture: 0 }] as const) {
+    const { view } = angetippt();
+    view.order(o);
+    assert.equal(view.tour, false, o.kind);
+  }
+});
+
+test('Solange ein Finger aufliegt, fliegt er nicht los, weder beim Warten noch nach langer Ruhe', () => {
+  for (const zieht of [false, true]) {
+    const { rig, view, wait } = angetippt();
+    rig.grab(true);
+    if (zieht) rig.pan(5, 0);
+    wait(100);
+    assert.equal(view.mode().kind, 'frei');
+    rig.grab(false);
+    wait(80);
+    assert.equal(view.mode().kind, 'film');
+  }
+});
+
+test('Fliegt er nicht von selbst weiter, sagt er das auch: abgeschaltet, ruhige Darstellung, etwas ist offen. Weiter geht trotzdem', () => {
+  for (const [name, stellt] of [['aus', (v) => v.setup({ autoFilm: false, blur: 'dezent' }, false)], ['ruhig', (v) => v.setup({ autoFilm: true, blur: 'dezent' }, true)], ['offen', (v) => v.busy(true)]] as [string, (v: Session) => void][]) {
+    const { view, run, wait } = start();
+    stellt(view);
+    view.order({ kind: 'film' });
+    run(1);
+    view.activate('ort:markt');
+    assert.equal(view.tour, false, name);
+    wait(200);
+    assert.equal(view.mode().kind, 'frei', name);
+    view.order({ kind: 'weiter' });
+    assert.ok(view.tour && view.mode().kind === 'film', name);
+  }
+});
+
+test('Wird die Darstellung ruhig, während er wartet, ist der Rundgang aus', () => {
+  const { view, wait } = angetippt();
+  assert.equal(view.tour, true);
+  view.setup({ autoFilm: true, blur: 'dezent' }, true);
+  assert.equal(view.tour, false);
+  wait(200);
   assert.equal(view.mode().kind, 'frei');
-  assert.ok(rig.cam.position.distanceTo(at) < 2);
+});
+
+test('Weiter aus der freien Ansicht und beim Begleiten: Er fliegt sofort los und läuft dann. Auf einem Platz geschieht nichts', () => {
+  for (const wie of ['frei', 'begleiten'] as const) {
+    const { rig, film, view, run, wait } = start();
+    wait(1);
+    view.order(wie === 'frei' ? { kind: 'frei' } : { kind: 'begleiten', who: 'fahrzeug:zug-0' });
+    run(4);
+    const da = rig.cam.position.clone();
+    view.order({ kind: 'weiter' });
+    view.update(1 / 60);
+    assert.ok(rig.cam.position.distanceTo(da) < 0.5, `${wie}: springt`);
+    run(3);
+    assert.ok(film.flying, `${wie}: unterwegs`);
+    run(40);
+    assert.equal(view.mode().kind, 'film', wie);
+  }
+  const { view } = start();
+  view.order({ kind: 'mitfahren', on: 'fahrzeug:zug-0', who: null });
+  view.order({ kind: 'weiter' });
+  assert.equal(view.mode().kind, 'mitfahren');
+});
+
+test('Solange im Bild ein Streichholz brennt, wartet der Rundgang, aber nicht endlos', () => {
+  const { view, film, rig, run } = start(), i = hölzer().findIndex((h) => !h.mütze), h = hölzer()[i]!;
+  view.order({ kind: 'film' });
+  film.cut(w, { region: 'streichholzwald' });
+  run(1);
+  view.activate('boden');
+  // Die Kamera steht davor, der Rundgang wartet.
+  rig.jump({ x: h.x, z: h.z, dist: 25 }, true);
+  for (let n = 0; n < 3; n++) tippt(w, i);
+  assert.equal(lage(w, i).stufe, 3);
+  run(40);
+  assert.ok(view.tour && view.mode().kind === 'frei');
+  run(115);
+  assert.equal(view.mode().kind, 'film');
 });

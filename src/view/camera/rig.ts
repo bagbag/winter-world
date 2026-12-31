@@ -179,6 +179,9 @@ export class CameraRig {
 
   /* ------------------------------------------------------------ Eingaben */
   /** Finger oder Maus liegt auf */
+  get gehalten(): boolean {
+    return this.dragging;
+  }
   grab(on: boolean): void {
     this.dragging = on;
     if (on) this.slide.x = this.slide.y = 0;

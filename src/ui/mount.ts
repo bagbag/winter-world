@@ -33,7 +33,7 @@ const HINTS = [['ziehen', 'Zieh am Tisch.'], ['tippen', 'Tippe jemanden an.'], [
 const STILL_AFTER = 4000, PEEK = 3000;
 /** So lange nach dem Herantreten zählt ein weiterer Tipp noch zum ersten, in ms */
 const DOPPELT = 500;
-/** So lange bleibt die Fahrkarte am Handy liegen, in ms. */
+/** So lange bleibt die Fahrkarte am Handy liegen, in ms. Dort deckt sie viel vom Bild zu. */
 const STREIFEN = 12_000;
 
 /** Was eine Oberfläche der nächsten hinterlässt, wenn die Sprache wechselt */
@@ -112,9 +112,11 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       folge.openWall();
     },
     rundgang: () => {
-      const an = view.mode().kind !== 'film';
+      const an = !view.tour;
       if (an) open(null);
       view.order({ kind: an ? 'film' : 'frei' });
+      // Wartete er nur, ändert sich die Betriebsart nicht, und niemand meldet es.
+      tick();
     },
     readPaper: () => {
       const p = world.papers()[0];
@@ -176,7 +178,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   const veil = h('div', { class: 'blende', 'aria-hidden': 'true' });
   const back = h('button', { type: 'button', class: 'taste rückholer', hidden: true, onclick: show }, h('i', { class: 'schlitz' }), drawing(icon('pult')), h('span', { class: 'wort' }, 'Bedienung'));
   const zuAnderen = h('button', { type: 'button', class: 'taste anderer', hidden: true, 'aria-label': 'Zu jemand anderem', onclick: () => { const was = view.zeigtVor; if (was) view.order({ kind: 'überraschung', was }); } }, drawing(icon('anderer')));
-  /** Im Rundgang weiter zum nächsten Ort. Mit dem Zeiger behält er den Fokus nicht, sonst schaltete die Leertaste nicht mehr den Rundgang. */
+  /** „Zeig mir etwas anderes“: weiter zum nächsten Ort, im Rundgang und sonst auch. Mit dem Zeiger behält er den Fokus nicht, sonst schaltete die Leertaste nicht mehr den Rundgang. */
   const vor = h('button', { type: 'button', class: 'taste vor', hidden: true, 'aria-label': 'Weiter zum nächsten Ort', onkeydown: (e: KeyboardEvent) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }, onclick: (e: MouseEvent) => {
     if (e.detail > 0) vor.blur();
     weiter();
@@ -188,7 +190,11 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     void vor.offsetWidth;
     vor.classList.add('tippt');
   };
-  const zeigVor = () => { vor.hidden = !started || view.mode().kind !== 'film' || !!panel; };
+  /** Führt schon ein anderer Pfeil weiter, etwa zum nächsten Löschtrupp, genügt der. */
+  const zeigVor = () => {
+    vor.hidden = !started || !!panel || view.zeigtWeiter || !['film', 'frei', 'begleiten'].includes(view.mode().kind);
+    vor.classList.toggle('leise', !view.tour);
+  };
   const left = h('div', { class: 'links' }, slips.el, ticket.el);
   const begin = (loud: boolean) => {
     started = true;
@@ -432,9 +438,9 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   /* ------------------------------------------------------------ Eingabe */
   // Vor dem Herantreten gehört keine Taste der Kamera, die ebenfalls am Fenster lauscht.
   addEventListener('keydown', (e) => ((!started && !start.contains(e.target as Node)) || (folge.wall && e.key !== 'Escape' && !folge.el.contains(e.target as Node))) && e.stopPropagation(), { capture: true, signal: stop.signal });
-  // Vor der Kamera, die am selben Fenster lauscht: Ihr gehört der Pfeil nur außerhalb des Rundgangs.
+  // Vor der Kamera, die am selben Fenster lauscht: Ihr gehört der Pfeil, solange der Rundgang weder läuft noch wartet.
   addEventListener('keydown', (e) => {
-    if (!started || e.defaultPrevented || keyAction(e, focusKind(e.target), false, false, view.mode().kind === 'film' && !panel && !folge.wall)?.do !== 'weiter') return;
+    if (!started || e.defaultPrevented || keyAction(e, focusKind(e.target), false, false, view.tour && !panel && !folge.wall)?.do !== 'weiter') return;
     e.preventDefault();
     if (!e.repeat) weiter();
   }, { capture: true, signal: stop.signal });
@@ -499,7 +505,11 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (e instanceof PointerEvent) finger = e.pointerType !== 'mouse';
     else if (e?.type === 'keydown') finger = false;
     // Wer nur die Maus bewegt, sucht vielleicht gerade und soll den Hinweis bekommen.
-    if (e && (e.type !== 'pointermove' || (e as PointerEvent).buttons)) acted = last;
+    if (e && (e.type !== 'pointermove' || (e as PointerEvent).buttons)) {
+      acted = last;
+      // Auch wer auf der Fahrkarte oder in der Leiste tippt, ist noch beschäftigt.
+      if (busy !== null) view.busy(busy);
+    }
     if (e?.type === 'pointerdown' && (root.dataset.ruhe !== undefined || (finger ? hidden !== 'nein' : root.dataset.weg === 'ganz'))) {
       root.dataset.schlaf = finger && hidden !== 'nein' ? 'ganz' : '';
       clearTimeout(drowsy);
@@ -593,13 +603,13 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       followed = Infinity;
       memory.add('known', m.who);
     }
-    // Am Handy geht der Streifen von selbst. Sonst finge der Rundgang nie wieder an.
+    // Am Handy geht der Streifen von selbst und gibt das Bild wieder frei.
     if (sel && m.kind === 'frei' && !panel && schmal.matches && ticket.ruht && now - gewählt > STREIFEN) view.order({ kind: 'abwählen' });
-    const quiet = !started || !!panel || !!sel || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
+    const quiet = !started || !!panel || (!!sel && !ticket.ruht) || calm || !memory.prefs.autoFilm || isPhoto || story || folge.wall;
     if (quiet !== busy) view.busy((busy = quiet));
     if (now > hintAt && now - acted > 8000 && !sel && !panel && !slips.busy && hidden === 'nein' && !isPhoto && !story && !folge.wall && !view.zeigtVor) {
       // Der Rundgang verträgt nur einen: dass man die Welt anfassen darf.
-      const film = m.kind === 'film', hint = HINTS.find((q) => (!film || q[0] === 'tippen') && !memory.book.hints.includes(q[0]));
+      const film = view.tour, hint = HINTS.find((q) => (!film || q[0] === 'tippen') && !memory.book.hints.includes(q[0]));
       hintAt = hint || film ? now + 20_000 : Infinity;
       if (hint) {
         learn(hint[0]);
@@ -639,7 +649,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       }
       rat.frame();
       if (hidden === 'nein') {
-        labels.frame(now, edge, taken, started && !panel && !folge.active && !folge.wall, !!drag);
+        labels.frame(now, edge, taken, knopf, started && !panel && !folge.active && !folge.wall, !!drag);
         beacon.frame(edge, knopf);
       }
     },

@@ -197,7 +197,7 @@ export type Mode =
 export type Order =
   /** Rundgang: Die Kamera fliegt von dort los, wo sie steht. region: dorthin, und er bleibt länger. */
   | { readonly kind: 'film'; readonly region?: RegionId }
-  /** Rundgang: sofort zum nächsten Ort. Er läuft dabei weiter; außerhalb des Rundgangs geschieht nichts. */
+  /** Sofort zum nächsten Ort, danach läuft der Rundgang weiter. Beginnt ihn auch aus der freien Ansicht und beim Begleiten; auf einem Platz und beim Fotografieren geschieht nichts. */
   | { readonly kind: 'weiter' }
   /** Dieses Kapitel von vorn, auch „Noch einmal“ und mitten aus einem anderen. Läuft danach, auch wenn vorher angehalten war. */
   | { readonly kind: 'folge'; readonly chapter: string }
@@ -266,6 +266,8 @@ export interface ViewPort {
   /** Wohin „Platz wechseln“ führt; null, wenn es hier nur einen Platz gibt */
   change(): Order | null;
   mode(): Mode;
+  /** Läuft der Rundgang, oder wartet er nur, weil jemand etwas angetippt hat, und fliegt gleich von selbst weiter? Beim Warten ist die Betriebsart „frei“. */
+  readonly tour: boolean;
   stage(): ZoomStage;
   /** Beschreibung des vorigen Blicks oder null */
   previous(): string | null;
@@ -302,7 +304,7 @@ export interface ViewPort {
   focusAt(x: number, y: number): void;
   /** Von der Oberfläche verdeckter Rand */
   insets(i: Insets): void;
-  /** Solange true, übernimmt der Film nicht von selbst. */
+  /** Solange true, fliegt der Rundgang nicht von selbst los, und wartete er, ist er aus. Jeder Ruf zählt als Eingabe: Die Ruhe beginnt von vorn. */
   busy(on: boolean): void;
   shoot(): Promise<Blob>;
   on(listener: (e: ViewEvent) => void): () => void;
