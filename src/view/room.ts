@@ -186,7 +186,8 @@ export class Room {
   light(m: Mood, snowfall: number, hour: number): void {
     lightParlor(m, snowfall, hour);
   }
-  private readonly nachtlicht = new Nachtlicht(PARLOR_SIDE - 3, 78, -112);
+  // Genau 3 vor der Wand liegt schon die Lochwand mit dem Werkzeug, beides flackerte ineinander.
+  private readonly nachtlicht = new Nachtlicht(PARLOR_SIDE - 3.3, 78, -112);
   private o = pose();
   private readonly radhebel: THREE.Mesh;
   private readonly maus = new Gastmaus(roomMaterial());
