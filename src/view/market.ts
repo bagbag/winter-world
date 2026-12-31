@@ -783,7 +783,7 @@ export class MarketView {
     cg.ball(0.15, 0, 3.78, 0, GOLD, {}, 9);
     cg.beam([0, 3.8, 0], [0, 4.2, 0], 0.02, GOLD);
     cg.box(0.36, 0.18, 0.02, 0.18, 4.013, 0, RED);
-    this.carousel.add(cg.mesh(matStatic));
+    this.carousel.add(graded(cg, matStatic, true, true));
     this.carousel.position.set(C.x, 0, C.z);
     light.add(C.x, C.z, 3.7, 0xffb060, Q, 0.75);
     // Kassenhäuschen
@@ -1007,7 +1007,7 @@ export class MarketView {
       N.box(1.02, 0.24, 0.03, 0.7, y - 0.12, -2.645, 0x8a6a48, { ry, snow: 0.5 });
     }
 
-    this.far.add(B.mesh(matStatic), sheet.build(), this.tanne.group, this.carousel);
+    this.far.add(graded(B, matStatic, true, true), sheet.build(), this.tanne.group, this.carousel);
     // Zu fein für die Schattenkarte; was Schatten braucht, steckt in der Grundform.
     this.near.add(graded(N, matStatic));
     this.group.add(this.far, this.near, this.props.mesh);

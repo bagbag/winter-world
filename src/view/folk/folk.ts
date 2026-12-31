@@ -5,6 +5,7 @@ import type { World } from '../../sim/world.ts';
 import { geweckt, gähntMüde } from '../../sim/loeschke.ts';
 import { DAUER, angesteckt, gähntSeit, weit } from '../../regions/wollweiden/land/gaehnen.ts';
 import { floorAt } from '../../world/layout.ts';
+import { GANZ, NICHTS, bild, sieben } from '../fein.ts';
 import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
@@ -143,7 +144,7 @@ type Track = {
   key: string; act: string; since: number; /** Winkt seit */ greet: number; blend: number; now: Float32Array; from: Float32Array; ready: boolean; posed: boolean; grip: ReturnType<typeof newGrip>; tow: { x: number; z: number; heading: number } | null; rest: number; dogDown: boolean;
 };
 const BASE = new THREE.Matrix4(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), P = new THREE.Vector3(), Q4 = new THREE.Quaternion(), Q5 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), U = new THREE.Vector3();
-const ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
+const WO = new THREE.Sphere(), ball = new THREE.Sphere(), cone = new THREE.Frustum(), pv = new THREE.Matrix4();
 const spot = (x: number, y: number, z: number, ry: number, s = 1, rx = 0): THREE.Matrix4 => M.compose(P.set(x, y, z), Q4.setFromEuler(E.set(rx, ry, 0, 'YXZ')), S.set(s, s, s));
 /** 3x4-Lage aus dem Gerippe als Matrix */
 const lay = (a: Float32Array, i = 0): THREE.Matrix4 => W.set(a[i]!, a[i + 1]!, a[i + 2]!, a[i + 3]!, a[i + 4]!, a[i + 5]!, a[i + 6]!, a[i + 7]!, a[i + 8]!, a[i + 9]!, a[i + 10]!, a[i + 11]!, 0, 0, 0, 1);
@@ -162,6 +163,8 @@ export class FolkView {
   /** Licht dicht vor einem Gesicht, Windlicht oder Lämpchen: Ort und Stärke. Es gibt höchstens eines, das Windlicht geht vor. */
   private hand = { value: new THREE.Vector4() };
   private data: Float32Array;
+  /** Umkugel je Platz im Netz: x, y, z, Halbmesser */
+  private readonly orte: number[] = [];
   private cap = 384;
   private tracks = new Map<object, Track>();
   private pools: [Pool, Pool];
@@ -191,7 +194,13 @@ export class FolkView {
     this.bones = { value: this.texture() };
     this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46, roam: true }), this.bones, this.hand));
     this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
-    this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false;
+    this.mesh.frustumCulled = false;
+    sieben(this.mesh, (i, schatten) => {
+      const { orte } = this, { view, sonne } = bild;
+      WO.center.set(orte[i * 4]!, orte[i * 4 + 1]!, orte[i * 4 + 2]!);
+      WO.radius = orte[i * 4 + 3]!;
+      return !sonne || (schatten ? sonne.trifft(WO) : view!.frustum.intersectsSphere(WO)) ? GANZ : NICHTS;
+    });
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     const dot = dress(outfitOf('Niemand'), 2);
     this.pools = [new Pool(this.mesh, near, ROOM[0], dot), new Pool(this.mesh, mid, ROOM[1], dot)];
@@ -301,6 +310,8 @@ export class FolkView {
     t.seen = this.frame;
     this.mesh.setGeometryIdAt(t.inst, id);
     this.mesh.setVisibleAt(t.inst, true);
+    // Reichlich: mit Armen, Hut und allem, was einer beim Purzeln überstreicht
+    [x, y + tall / 2, z, tall * 2 + 0.5].forEach((v, k) => (this.orte[t.inst * 4 + k] = v));
     this.stats[(['near', 'mid', 'far'] as const)[d]]++;
     this.stats.triangles += this.mesh.getGeometryRangeAt(id)!.count / 3;
     // Fernes und Verdecktes bewegt sich nur jedes dritte Bild

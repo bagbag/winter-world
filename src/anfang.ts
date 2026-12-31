@@ -35,7 +35,8 @@ function stelleHin(anlass: Anlass): Startbild {
   return start;
 }
 
-if (new URLSearchParams(location.search).has('diagnose')) {
+const diagnose = new URLSearchParams(location.search).has('diagnose');
+if (diagnose) {
   // Zum Abfotografieren: Gerät und die letzten Vorfälle, neueste zuerst. Kurze Merkwörter statt Sätze.
   const d = document.createElement('pre');
   d.id = 'diagnose';
@@ -50,8 +51,8 @@ else {
   void speak(chosen().sprache);
   // Erst malen, dann laden: Aus dem Zwischenspeicher kommt das Programm sofort und rechnet dann am Stück.
   await new Promise((r) => setTimeout(r, 30));
-  const programm = await import('./main.ts').catch((e: unknown) => void (console.error(e), start.scheitert()));
-  await programm?.main(start, zurück).catch((e: unknown) => {
+  const programm = await Promise.all([import('./main.ts'), diagnose ? import('./diagnose.ts') : undefined]).catch((e: unknown) => void (console.error(e), start.scheitert()));
+  await programm?.[0].main(start, zurück, programm[1]?.Messung).catch((e: unknown) => {
     console.error(e);
     const d = document.createElement('div');
     d.id = 'meldung';

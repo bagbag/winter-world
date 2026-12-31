@@ -13,6 +13,7 @@ import { PAVILION } from '../regions/stadt/see/masse.ts';
 import { CabinView } from './cabin/view.ts';
 import { brush, buildBuildings, type Smoke } from './buildings.ts';
 import type { Engine, Quality } from './engine.ts';
+import { bild } from './fein.ts';
 import { FolkView, type Folk } from './folk/folk.ts';
 import { hausantwort } from './houses/antwort.ts';
 import { Forest, townTrees, type Tree } from './forest.ts';
@@ -296,12 +297,13 @@ export class Stage {
     const gl = this.eng.gl;
     this.shadow.far.strength = this.eng.farShadow ? 1 : 0;
     this.shadow.update(gl, view, this.mood.sunDir);
+    Object.assign(bild, { view, sonne: this.shadow, fein: this.eng.fein });
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.
     if (this.shown) this.tiles.work(view);
     this.shown = true;
     this.tiles.select(view, soft);
-    this.ground.terrain.select(view, this.shadow.frustum, this.shadow.texel);
-    this.forest.select(view, this.shadow.frustum, dt);
+    this.ground.terrain.select(view, this.shadow);
+    this.forest.select(view, this.shadow, dt);
     this.maps.follow(gl, view, dt);
     this.maps.snow(gl, w.traffic.roadSnow(), w.weather.snowfall, dt * w.weather.settling, this.rolling.tracks);
     this.maps.shine(gl, night, w.power.level, [...this.rolling.lamps, ...this.tracks.lamps, ...this.figures.lamps, ...this.sky.lamps, ...this.feuerwerk.lamps, ...this.flieger.lamps, ...this.streichhölzer.lamps, ...this.holztausch.lamps]);

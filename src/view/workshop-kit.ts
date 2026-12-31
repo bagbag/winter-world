@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { SHADE_GLSL, SHADE_U, type ShadeRoom } from '../regions/stadt/werkstatt/schatten.ts';
 import { FLOOR } from '../sim/workshop.ts';
-import { Geo } from './geo.ts';
+import { ordnen, sammelnetz } from './fein.ts';
+import { Geo, bake } from './geo.ts';
 import { ablegenAlle, packen } from './kopie.ts';
 import { paint } from './material.ts';
 import type { Stuff } from './surface.ts';
@@ -152,7 +153,8 @@ export class Puppets {
       const g = new Geo();
       g.snow = 0.25;
       fn(g);
-      return [k, packen(g.build())] as const;
+      const { parts, folge } = ordnen(g.parts);
+      return [k, packen(bake(parts)), folge] as const;
     });
     this.mesh = new THREE.BatchedMesh(max, geos.reduce((n, [, g]) => n + g.getAttribute('position').count, 0), 0, matFactory);
     for (const [k, g] of geos) this.ids.set(k, this.mesh.addGeometry(g));
@@ -163,7 +165,7 @@ export class Puppets {
       this.mesh.setVisibleAt(i, false);
       this.mesh.setColorAt(i, this.white);
     }
-    this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = false;
+    sammelnetz(this.mesh, geos.map(([, , f]) => f));
     this.mesh.castShadow = shadow;
   }
   begin(): void {

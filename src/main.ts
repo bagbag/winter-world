@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { Sound } from './audio.ts';
 import type { Order, PlaceId, Prefs, VehicleId } from './contract.ts';
 import { damp } from './core/math.ts';
+import type { Messung } from './diagnose.ts';
 import { Director, makeShots } from './film.ts';
 import { announce } from './regions/all-sounds.ts';
 import { network } from './regions/network.ts';
@@ -50,13 +51,13 @@ const atem = async (): Promise<void> => {
   halt = performance.now();
 };
 
-/** Baut alles auf und treibt es an. Das Startbild steht schon und wartet darauf. */
-export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Promise<void> {
+/** Baut alles auf und treibt es an. Das Startbild steht schon und wartet darauf. `diagnose` kommt nur mit `?diagnose`. */
+export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diagnose?: typeof Messung): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
   let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : sparsam(quality, sparsamer);
-  let aus = false, wo = (): Ort | null => null, save = (): void => {};
+  let aus = false, messung: Messung | null = null, wo = (): Ort | null => null, save = (): void => {};
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
   const wächter = wache(canvas, () => wo(), () => {
     aus = true;
@@ -141,7 +142,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     if (sprache() !== before) ui.renew();
     return ok;
   };
-  const ui = mountUi({ start, root, world: port, view, sound, store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  // Während der Messung sieht niemand die einmaligen Hinweise, also gelten sie auch nicht als gezeigt.
+  const ui = mountUi({ start, root, world: port, view, sound, store: diagnose ? { getItem: (k) => store.getItem(k), setItem: () => {} } : store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Was erst auf einen Klick gebraucht wird, holt die Seite gleich nach dem Start: Nach einer neuen Fassung liegen die Dateien der alten nicht mehr auf dem Server.
   setTimeout(() => void Promise.allSettled([import('./sprache/en.ts'), import('./credits/index.ts')]), 3000);
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
@@ -149,7 +151,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
   if (greeting) port.greet(greeting, false);
 
   addEventListener('resize', () => view.resize());
-  save = () => store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
+  save = () => messung || store.setItem(WORLD, JSON.stringify({ ...snapshot(own), ...port.kept() }));
   setInterval(save, 15000);
   addEventListener('pagehide', save);
 
@@ -170,10 +172,12 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     requestAnimationFrame(loop);
     const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.1, raw), world = view.frozen ? 0 : dt;
     last = now;
+    messung?.beginn(now);
     if (world) {
       port.tick();
       shown.advance(world);
     }
+    messung?.marke('welt');
     // Wer noch in der Kirche sitzt oder am Zaun steht, meldet sich in jedem Bild neu.
     stage.rolling.winkt = null;
     stage.sky.mitflug = false;
@@ -190,8 +194,11 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     if (w === own) w.viewer.look(eng.camera.position, f.look, !f.film);
     stage.sky.setScale(eng.height / (2 * Math.tan((eng.camera.fov * Math.PI) / 360)));
     eng.begin();
+    messung?.marke('rest');
     stage.update(w, world, f.look, f.cut);
+    messung?.marke('bühne');
     eng.render();
+    messung?.marke('zeichnen');
     view.drawn();
     const m = view.mode();
     sound.update(eng.camera, f.look, m.kind === 'mitfahren' && m.on.startsWith('ort:') ? (m.on as PlaceId) : null);
@@ -214,13 +221,17 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr): Pro
     rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
     stood.copy(c.position);
     turned.copy(c.quaternion);
-    if (quality === 'auto' && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setQuality((level = auto.level));
+    if (quality === 'auto' && !messung && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setQuality((level = auto.level));
+    messung?.marke('rest');
   };
   requestAnimationFrame(loop);
   let begonnen = false;
   start.begun = () => {
     begonnen = true;
     if (ort) zurück(ort);
+    if (!diagnose) return;
+    save();
+    messung = new diagnose({ own, eng, stage, view, rig, vorlauf, fertig: () => void (aus = true) });
   };
   const zurück = (o: Ort): void => {
     if (o.order) view.order(o.order);

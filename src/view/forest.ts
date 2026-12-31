@@ -4,6 +4,7 @@ import { heightAt } from '../world/layout.ts';
 import { wuchs } from '../world/table/forest.ts';
 import { Geo } from './geo.ts';
 import { U, paint } from './material.ts';
+import type { SunShadow } from './shadows.ts';
 import type { View } from './view.ts';
 
 export type Tree = { x: number; z: number; s: number; kind: number; ry: number };
@@ -98,7 +99,12 @@ class Bin {
   private readonly kurz: THREE.InstancedBufferAttribute | null = null;
   n = 0;
   c = 0;
+  /** Welcher Baum auf welchem Platz steht. Bleibt es dabei, ist weder zu kopieren noch hochzuladen. */
+  private readonly wer: { readonly seen: Int32Array; readonly cast: Int32Array };
+  /** Was sich in diesem Bild geändert hat */
+  private neu = { seen: false, cast: false };
   constructor(shape: THREE.BufferGeometry, room: number, band: boolean) {
+    this.wer = { seen: new Int32Array(room).fill(-1), cast: new Int32Array(room).fill(-1) };
     const g = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
     if (band) g.setAttribute('aFade', (this.fade = new THREE.InstancedBufferAttribute(new Float32Array(room), 1)));
@@ -117,16 +123,26 @@ class Bin {
     q.onBeforeShadow = () => (q.count = this.c);
   }
   see(m: Float32Array, i: number, fade = 0): void {
-    (this.mesh.instanceMatrix.array as Float32Array).set(m.subarray(i * 16, i * 16 + 16), this.n * 16);
+    this.lege('seen', this.mesh, m, i, this.n);
     this.fade?.setX(this.n, fade);
     this.n++;
   }
   cast(m: Float32Array, i: number, kurz = 0): void {
     if (this.kurz!.array[this.c] !== kurz) this.kurz!.setX(this.c, kurz), (this.kurz!.needsUpdate = true);
-    (this.caster!.instanceMatrix.array as Float32Array).set(m.subarray(i * 16, i * 16 + 16), this.c++ * 16);
+    this.lege('cast', this.caster!, m, i, this.c++);
+  }
+  /** Ein einzelner Baum (`fremd` in `Forest`) kommt mit eigener Lage, und die wechselt von Bild zu Bild. */
+  private lege(art: 'seen' | 'cast', netz: THREE.InstancedMesh, m: Float32Array, i: number, platz: number): void {
+    const wer = this.wer[art], fremd = m.length === 16;
+    if (!fremd && wer[platz] === i) return;
+    wer[platz] = fremd ? -1 : i;
+    this.neu[art] = true;
+    const to = netz.instanceMatrix.array as Float32Array;
+    for (let k = 0, a = platz * 16, b = i * 16; k < 16; k++) to[a++] = m[b++]!;
   }
   begin(): void {
     this.n = this.c = 0;
+    this.neu.seen = this.neu.cast = false;
   }
   end(): void {
     const send = (a: THREE.InstancedBufferAttribute, n: number) => {
@@ -136,9 +152,9 @@ class Bin {
     };
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;
-    if (this.n) send(this.mesh.instanceMatrix, this.n);
+    if (this.neu.seen) send(this.mesh.instanceMatrix, this.n);
     if (this.n && this.fade) send(this.fade, this.n);
-    if (this.caster && this.c) send(this.caster.instanceMatrix, this.c);
+    if (this.caster && this.neu.cast) send(this.caster.instanceMatrix, this.c);
   }
 }
 
@@ -146,8 +162,6 @@ class Bin {
 export class Forest {
   readonly group = new THREE.Group();
   readonly far: THREE.InstancedMesh[] = [];
-  /** 1 wie vorgesehen, 0 zeichnet überall die feinste Form */
-  coarse = 1;
   private solid: Bin[][] = [];
   private band: Bin[][] = [];
   private m: Float32Array;
@@ -248,7 +262,7 @@ export class Forest {
     stoß.value.z = t < WACKELT ? (calm ? 0.02 : 0.14) * Math.sin(t * 19) * (1 - t / WACKELT) ** 2 : 0;
     stoß.value.w = Math.min(1, t / 0.6, (KAHL + WEISS - t) / WEISS);
   }
-  select(v: View, light: THREE.Frustum, dt: number): void {
+  select(v: View, sonne: SunShadow, dt: number): void {
     for (const k of this.solid) for (const b of k) b.begin();
     for (const k of this.band) for (const b of k) b.begin();
     // Bei angehaltener Welt ist dt 0. Ein begonnener Wechsel läuft trotzdem weiter.
@@ -256,7 +270,7 @@ export class Forest {
     // Abstand, in dem ein Baum der Größe 1 die Grenzhöhe erreicht
     const d0 = TALL / (FINE * v.px), d1 = TALL / (MIDDLE * v.px), { x, y, z } = v.pos, { level, before, turned } = this;
     for (const c of this.cells) {
-      const seen = v.frustum.intersectsSphere(c.ball), casts = light.intersectsSphere(c.ball);
+      const seen = v.frustum.intersectsSphere(c.ball), casts = sonne.trifft(c.ball);
       if (!seen && !casts) continue;
       // Was neu ins Bild kommt, hat gleich die richtige Form.
       const fresh = v.cut || c.seen !== now - 1;
@@ -267,7 +281,7 @@ export class Forest {
         const fremd = this.fremd.size ? this.fremd.get(i) : undefined;
         if (casts) fremd ? solid[2]!.cast(fremd.m, 0, fremd.kurz) : solid[2]!.cast(this.m, i);
         if (!seen || fremd) continue;
-        const d = (Math.hypot(this.m[o + 12]! - x, this.m[o + 13]! + 2 - y, this.m[o + 14]! - z) / t.s) * this.coarse;
+        const d = Math.hypot(this.m[o + 12]! - x, this.m[o + 13]! + 2 - y, this.m[o + 14]! - z) / t.s;
         const was = level[i]!, slack = fresh ? 0 : SLACK;
         if (fresh) turned[i] = 1;
         else if (turned[i]! < 1) turned[i] = Math.min(1, turned[i]! + step);

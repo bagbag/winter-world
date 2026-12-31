@@ -7,6 +7,10 @@ import type { View } from './view.ts';
 const GROW = 1.25, LEAST = 28 / GROW ** 3, MOST = 480;
 /** Abstand vom eigenen Schatten in Kartentiefe. Unter 28 schrumpft er schneller als der Schattenpunkt, sonst verschluckt er kleine Schatten. */
 const BIAS = -0.0002;
+/** Tiefer liegt nichts, worauf Schatten fällt (die Schürzen am Tischrand reichen bis -14). Flacher als `FLACH` steht kein Licht. */
+const TIEF = -20, FLACH = 0.05;
+/** So viele Schattenpunkte weit wirkt ein Schatten über seinen Rand: Weichzeichner und Versatz längs der Normale */
+const RAND = 8;
 /** Abstand des Lichts vom Schattenkasten; groß genug für Berg und Ballon */
 const BACK = 300;
 
@@ -31,6 +35,9 @@ export class SunShadow {
   private m = new THREE.Matrix4();
   private reversed = false;
   readonly far: FarShadow;
+  private view: View | null = null;
+  private readonly half3 = new THREE.Vector3();
+  private readonly mitte = new THREE.Vector3();
 
   constructor(light: THREE.DirectionalLight, far: FarShadow) {
     this.light = light;
@@ -42,6 +49,7 @@ export class SunShadow {
 
   /** `sun` zeigt vom Tisch zur Sonne; Länge gleichgültig */
   update(gl: THREE.WebGLRenderer, v: View, sun: THREE.Vector3): void {
+    this.view = v;
     const l = this.light, c = l.shadow.camera, map = l.shadow.mapSize.x;
     const want = Math.min(MOST, Math.max(LEAST, v.dist * 1.15));
     const level = Math.log(want / LEAST) / Math.log(GROW);
@@ -85,6 +93,22 @@ export class SunShadow {
     c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem, c.reversedDepth);
     this.far.update(gl, this.dir, v.cut);
+  }
+  /** Fällt der Schatten dieser Kugel irgendwo ins Bild? Der Lichtkasten allein ist viel weiter als der Blick. */
+  trifft(b: THREE.Sphere): boolean {
+    return this.frustum.intersectsSphere(b) && this.streift(b.center, this.half3.setScalar(0), b.radius);
+  }
+  trifftKasten(b: THREE.Box3): boolean {
+    return this.frustum.intersectsBox(b) && this.streift(b.getCenter(this.mitte), b.getSize(this.half3).multiplyScalar(0.5), 0);
+  }
+  /** Körper längs des Lichts bis unter den Tisch gezogen: Liegen Anfang und Ende außerhalb derselben Bildkante, sieht man nichts von ihm. */
+  private streift(c: THREE.Vector3, h: THREE.Vector3, r: number): boolean {
+    const d = this.dir, way = Math.max(0, c.y + h.y + r - TIEF) / Math.max(FLACH, d.y), edge = r + this.texel * RAND;
+    for (const { normal: n, constant } of this.view!.frustum.planes) {
+      const at = n.dot(c) + constant;
+      if (Math.max(at, at - way * n.dot(d)) < -(edge + Math.abs(n.x) * h.x + Math.abs(n.y) * h.y + Math.abs(n.z) * h.z)) return false;
+    }
+    return true;
   }
 }
 

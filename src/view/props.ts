@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Geo } from './geo.ts';
+import { ordnen, sammelnetz } from './fein.ts';
+import { Geo, bake } from './geo.ts';
 import { ablegenAlle, packen } from './kopie.ts';
 import { paint } from './material.ts';
 
@@ -26,7 +27,8 @@ export class Props {
       g.snow = snow;
       g.q = q;
       fn(g);
-      return [k, packen(g.build())] as const;
+      const { parts: p, folge } = ordnen(g.parts);
+      return [k, packen(bake(p)), folge] as const;
     });
     this.mesh = new THREE.BatchedMesh(max, built.reduce((s, [, g]) => s + g.getAttribute('position').count, 0), 0, (shared ??= paint({ roughness: 0.6, roam: true })));
     for (const [k, g] of built) this.ids.set(k, this.mesh.addGeometry(g));
@@ -37,8 +39,7 @@ export class Props {
       this.mesh.setVisibleAt(i, false);
       this.at.push(first);
     }
-    this.mesh.perObjectFrustumCulled = false;
-    this.mesh.sortObjects = false;
+    sammelnetz(this.mesh, built.map(([, , f]) => f));
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
   }

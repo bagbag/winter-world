@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beimWechsel, t } from '../../sprache/index.ts';
+import { sammelnetz } from '../fein.ts';
 import { Geo, type Opt } from '../geo.ts';
 import { ablegenAlle, packen } from '../kopie.ts';
 import { paint } from '../material.ts';
@@ -132,7 +133,7 @@ export class Depot {
       mesh.setVisibleAt(i, false);
       mesh.setColorAt(i, this.white);
     }
-    mesh.sortObjects = false;
+    sammelnetz(mesh);
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;

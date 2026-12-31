@@ -1,10 +1,14 @@
 import * as THREE from 'three';
+import { anfang, bewerte, bild, ecken, folge, gestuft, imBild, leineImBild, ordnen, reihe, type Folge, type Keyed } from './fein.ts';
 import { Baker, bake, type Geo, type Part } from './geo.ts';
 import { ablegen, packen } from './kopie.ts';
-import { U } from './material.ts';
 import type { View } from './view.ts';
 
 const SIZE = 80;
+/** Dreiecke, ab denen eine Kachel in Viertel zerfällt: Sonst zeichnet jede Nahaufnahme die halbe Stadt mit. */
+const DENSE = 80000;
+/** Was abseits seiner Kachel liegt, weil es in Tischkoordinaten gebaut ist, kommt in große Felder. Es ist wenig, und jedes Netz kostet einen Aufruf. */
+const WIDE = 400;
 /** Ecken je Millisekunde beim Nachreichen, vorsichtig geschätzt; wird im Betrieb nachgeführt */
 const RATE = 6000;
 /** Sekunden, in denen nachgereichte Teile vom größten zum kleinsten erscheinen */
@@ -15,34 +19,24 @@ const CROWD = 12000;
 
 /** Eigene Regel eines Orts, gefragt mit der Mitte seines Netzes */
 type Seen = (at: THREE.Vector3) => boolean;
-/** Ein sortiertes Netz. Eine Kachel hat eines aus dem Start und wenige aus den nachgereichten Orten. */
-type Tile = { mesh: THREE.Mesh; box: THREE.Box3; at: THREE.Vector3; keys: Float32Array; ends: Uint32Array; /** 0 gerade angekommen … 1 ganz da */ here: number; seen: Seen | undefined };
-type Batch = { sorted: { p: Part; key: number }[]; baker: Baker; seen?: Seen };
+/**
+ * Ein sortiertes Netz. Eine Kachel hat eines oder einige aus dem Start und wenige aus den nachgereichten Orten.
+ * `whole` umfasst alle Netze, die aus derselben Kachel entstanden: Danach misst die Auswahl, solange `ganz` aus ist.
+ */
+type Tile = Folge & { mesh: THREE.Mesh; box: THREE.Box3; whole: THREE.Box3; at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; seen: Seen | undefined; /** Nachgereicht, ohne Schatten */ nah: boolean; /** Größtes Teil */ top: number };
+type Batch = { sorted: Keyed[]; baker: Baker; whole: THREE.Box3; seen?: Seen };
 type Place = { x: number; z: number; build: () => Geo; seen: Seen | undefined };
-const cell = (x: number, z: number): string => `${Math.floor(x / SIZE)}/${Math.floor(z / SIZE)}`;
-
-/** Fester, bei jedem Start gleicher Streuwert je Bauteil */
-const scatter = (i: number): number => {
-  const h = Math.imul(i ^ (i >>> 15), 0x2c1b3c6d);
-  return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
-};
-/** Leuchtendes bleibt länger: Ein Lämpchen mit Glühen strahlt über seinen Bildpunkt hinaus. */
-const weight = (p: Part): number => p.size * (1 + Math.abs(p.glow) * 0.8);
+const cell = (x: number, z: number, size = SIZE): string => `${Math.floor(x / size)}/${Math.floor(z / size)}`;
+const BOX = new THREE.Box3(), MID = new THREE.Vector3();
 
 /**
- * Alles Unbewegte. Je Kachel ein Netz, Bauteile nach Größe sortiert, gezeichnet wird nur der Anfang der Liste.
- * Die Sortierung ist je Teil um ±25 % gestreut: Aus einem Zaun verschwindet eine Latte nach der anderen,
- * nie der ganze Zaun auf einmal.
+ * Alles Unbewegte. Je Kachel ein Netz, Bauteile nach Größe sortiert (`Folge`), Kleines am Ende der Liste fällt weg.
  */
 export class Tiles {
   readonly group = new THREE.Group();
   readonly list: Tile[] = [];
   triangles = 0;
   bytes = 0;
-  /** Kleinste gezeichnete Größe in Bildpunkten; 0 zeichnet alles */
-  limit = 0.6;
-  private small: { mesh: THREE.Object3D; at: THREE.Vector3; size: number }[] = [];
-
   private material: THREE.Material;
   private places: Place[] = [];
   private batches: Batch[] = [];
@@ -60,28 +54,35 @@ export class Tiles {
   }
   /** Teile auf Kacheln verteilen und je Kachel nach Größe ordnen */
   private sort(sources: readonly Geo[]): Batch[] {
-    const by = new Map<string, Batch['sorted']>();
+    const by = new Map<string, Keyed[]>();
     for (const g of sources)
-      for (const p of g.parts) {
-        const e = p.at.elements, k = cell(e[12]!, e[14]!);
+      for (const q of bewerte(g.parts, (this.seed += g.parts.length) - g.parts.length)) {
+        const e = q.p.at.elements, k = cell(e[12]!, e[14]!);
         let l = by.get(k);
         if (!l) by.set(k, (l = []));
-        l.push(this.keyed(p));
+        l.push(q);
       }
-    return [...by.values()].map((l) => this.batch(l));
+    return [...by.values()].flatMap((l) => this.split(l));
   }
-  private keyed(p: Part): { p: Part; key: number } {
-    return { p, key: weight(p) * (0.75 + 0.5 * scatter(++this.seed)) };
+  /** Schwere und weit verstreute Kacheln nach dem wirklichen Ort ihrer Teile zerlegen */
+  private split(l: Keyed[]): Batch[] {
+    const whole = new THREE.Box3(), by = new Map<string, Keyed[]>(), dense = l.reduce((n, { p }) => n + p.shape.getAttribute('position').count, 0) > DENSE * 3;
+    for (const q of l) {
+      const e = q.p.at.elements;
+      if (!q.p.shape.boundingBox) q.p.shape.computeBoundingBox();
+      const m = BOX.copy(q.p.shape.boundingBox!).applyMatrix4(q.p.at).getCenter(MID), away = Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
+      by.get(k)?.push(q) ?? by.set(k, [q]);
+    }
+    return [...by.values()].map((q) => this.batch(q, whole));
   }
-  private batch(sorted: Batch['sorted']): Batch {
-    sorted.sort((a, b) => b.key - a.key);
-    return { sorted, baker: new Baker(sorted.map((q) => q.p), true) };
+  private batch(sorted: Keyed[], whole: THREE.Box3): Batch {
+    sorted.sort(reihe);
+    return { sorted, whole, baker: new Baker(sorted.map((q) => q.p), true) };
   }
-  private finish({ sorted, baker, seen }: Batch, here: number): void {
-    const geometry = baker.geometry(), ends = new Uint32Array(sorted.length);
-    let n = 0;
-    sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
+  private finish({ sorted, baker, whole, seen }: Batch, here: number): void {
+    const geometry = baker.geometry(), f = folge(sorted);
     geometry.computeBoundingBox();
+    whole.union(geometry.boundingBox!);
     // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
     geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
     for (const a of [...Object.values(geometry.attributes), geometry.index!]) this.bytes += a.array.byteLength;
@@ -91,8 +92,9 @@ export class Tiles {
     mesh.castShadow = here === 1;
     mesh.receiveShadow = true;
     mesh.visible = false;
-    this.triangles += n / 3;
-    this.list.push({ mesh, box: geometry.boundingBox!.clone(), at: geometry.boundingSphere!.center.clone(), keys: Float32Array.from(sorted, (q) => q.key), ends, here, seen });
+    this.triangles += f.ends[f.ends.length - 1]! / 3;
+    const t: Tile = { ...f, mesh, box: geometry.boundingBox!.clone(), whole, at: geometry.boundingSphere!.center.clone(), here, seen, nah: here < 1, top: Math.max(f.keys[f.leinen] ?? 0, f.leinen ? f.keys[f.leinen - 1]! : 0) };
+    this.list.push(t);
     this.group.add(mesh);
   }
 
@@ -126,13 +128,13 @@ export class Tiles {
       const k = this.next(v), open = this.open;
       if (open && (k < 0 || open.parts.length > CROWD)) {
         this.open = null;
-        if (open.parts.length) this.batches.push(this.batch(open.parts.map((p) => this.keyed(p))));
+        if (open.parts.length) this.batches.push(...this.split(bewerte(open.parts, (this.seed += open.parts.length) - open.parts.length)));
         continue;
       }
       if (k < 0) break;
       const p = this.places.splice(k, 1)[0]!, { parts } = p.build();
       if (p.seen) {
-        if (parts.length) this.batches.push({ ...this.batch(parts.map((q) => this.keyed(q))), seen: p.seen });
+        if (parts.length) this.batches.push({ ...this.batch(bewerte(parts, (this.seed += parts.length) - parts.length), new THREE.Box3()), seen: p.seen });
       } else {
         this.open ??= { cell: cell(p.x, p.z), parts: [] };
         for (const q of parts) this.open.parts.push(q);
@@ -150,12 +152,6 @@ export class Tiles {
     });
     return k;
   }
-  /** Eigenständige kleine Netze (Schilder, Zeiger) nach derselben Regel ausblenden */
-  watch(mesh: THREE.Object3D): void {
-    mesh.updateWorldMatrix(true, true);
-    const s = new THREE.Box3().setFromObject(mesh).getBoundingSphere(new THREE.Sphere());
-    this.small.push({ mesh, at: s.center, size: s.radius });
-  }
   /** Dieselben Ecken als Schattenwerfer der Fernkarte, nur Teile ab `size` */
   farCasters(size: number): THREE.Mesh[] {
     const m = new THREE.MeshDepthMaterial();
@@ -163,50 +159,37 @@ export class Tiles {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', t.mesh.geometry.getAttribute('position'));
       g.setIndex(t.mesh.geometry.index);
-      g.setDrawRange(0, Tiles.count(t, size));
+      const from = anfang(t, size);
+      g.setDrawRange(from, ecken(t, size) - from);
       // Die Lagen werden nach dem Hochladen freigegeben; ohne eigene Hülle rechnet three sie neu aus leeren Daten.
       g.boundingSphere = t.mesh.geometry.boundingSphere;
       return new THREE.Mesh(g, m);
     });
   }
-  /** Ecken einer Kachel, deren Teile ab `size` groß sind */
-  static count(t: Pick<Tile, 'keys' | 'ends'>, size: number): number {
-    let lo = 0, hi = t.keys.length;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (t.keys[m]! > size) lo = m + 1;
-      else hi = m;
-    }
-    return lo ? t.ends[lo - 1]! : 0;
-  }
   select(v: View, dt: number): void {
+    const { sonne, fein: { teile, ganz } } = bild;
     for (const t of this.list) {
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
-      const near = t.box.distanceToPoint(v.pos) * v.px * this.limit;
+      // Ein Ort mit eigener Regel steht für sich.
+      const d = (ganz || t.seen ? t.box : t.whole).distanceToPoint(v.pos), near = imBild(d, teile), leine = leineImBild(d);
       // Neues erscheint wie beim Heranfahren: erst die großen Teile, dann immer kleinere.
-      const n = Tiles.count(t, t.here < 1 ? Math.max(near, t.keys[0]! * (1 - t.here) ** 3) : near);
-      t.mesh.geometry.setDrawRange(0, n);
+      const neu = t.here < 1 ? t.top * (1 - t.here) ** 3 : 0;
+      const from = anfang(t, Math.max(leine, neu)), n = ecken(t, Math.max(near, neu)) - from;
+      t.mesh.geometry.setDrawRange(from, n);
       t.mesh.visible = n > 0 && (t.seen?.(t.at) ?? true);
+      if (t.nah) continue;
+      t.mesh.castShadow = t.mesh.visible && (sonne?.trifftKasten(t.box) ?? true);
     }
-    for (const s of this.small) s.mesh.visible = s.size > s.at.distanceTo(v.pos) * v.px * 1.5 * Math.min(1, this.limit);
   }
 }
 /**
- * Kleinkram eines Areals mit eigenem Netz nach derselben Regel: größte Teile zuerst, gezeichnet wird nur, was mindestens
- * `limit` Bildpunkte groß ist. Ohne Schatten, dafür ist er zu fein.
+ * Kleinkram eines Areals mit eigenem Netz nach derselben Regel: größte Teile zuerst, gezeichnet wird nur, was groß genug ist.
+ * Ohne Schatten, dafür ist er zu fein. `immer`: Größeres, das auf den höheren Stufen vollständig bleibt; es darf Schatten werfen.
  */
-export function graded(g: Geo, material: THREE.Material, receive = true, limit = 0.6): THREE.Mesh {
-  const sorted = g.parts.map((p, i) => ({ p, key: weight(p) * (0.75 + 0.5 * scatter(i + 1)) })).sort((a, b) => b.key - a.key);
-  const geometry = ablegen(packen(bake(sorted.map((q) => q.p), false, true))), mesh = new THREE.Mesh(geometry, material), ends = new Uint32Array(sorted.length), keys = Float32Array.from(sorted, (q) => q.key);
-  let n = 0;
-  sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
-  geometry.computeBoundingBox();
+export function graded(g: Geo, material: THREE.Material, receive = true, immer = false): THREE.Mesh {
+  const { parts, folge: f } = ordnen(g.parts), mesh = new THREE.Mesh(ablegen(packen(bake(parts, false, true))), material);
   mesh.receiveShadow = receive;
-  mesh.onBeforeRender = (_, __, camera) => {
-    AT.setFromMatrixPosition(camera.matrixWorld);
-    BOX.copy(geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
-    geometry.setDrawRange(0, Tiles.count({ keys, ends }, BOX.distanceToPoint(AT) * U.uPx.value * limit));
-  };
+  mesh.castShadow = immer;
+  gestuft(mesh, f, immer);
   return mesh;
 }
-const AT = new THREE.Vector3(), BOX = new THREE.Box3();

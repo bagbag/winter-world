@@ -170,7 +170,7 @@ export class Scenery {
       view.update?.(w, m.owed, e);
       m.owed = 0;
     });
-    this.movers.update(e, THREE_PIXELS);
+    this.movers.update(e, THREE_PIXELS, fresh);
     this.lettering.update(e, THREE_PIXELS);
     this.interiors.update(w, dt, cam, { night: U.uNight.value, sky: SKY.copy(U.uHazeCol.value).multiplyScalar(OUTDOORS) });
   }

@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import type { Fein } from './fein.ts';
 import { sunMap } from './shadows.ts';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch';
 /** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
-export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number };
+export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
+/** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
+const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2 };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0 },
-  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048 },
-  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096 },
+  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
+  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
+  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
@@ -186,6 +189,10 @@ export class Engine {
   /** Breite der fernen Schattenkarte der gewählten Stufe */
   get farShadow(): number {
     return this.set.farShadow;
+  }
+  /** Feinheit der gewählten Stufe */
+  get fein(): Fein {
+    return this.set.fein;
   }
   setQuality(q: Quality): void {
     this.quality = q;

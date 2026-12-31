@@ -94,8 +94,7 @@ export class Room {
     frame.snow = 0;
     plasterBack(frame, skin, prints);
     plainSides(frame, skin);
-    const limit = quality === 'niedrig' ? 1.6 : 0.6;
-    this.group.add(buildParlor(prints), graded(frame, roomMaterial(), false, limit), graded(skin, matStatic, true, limit), new THREE.Mesh(prints.geometry(), sheet));
+    this.group.add(buildParlor(prints), graded(frame, roomMaterial(), false), graded(skin, matStatic), new THREE.Mesh(prints.geometry(), sheet));
     const door = hatch();
     this.door.position.set(...door.at);
     this.door.add(new THREE.Mesh(door.geo.build(), roomMaterial()), new THREE.Mesh(door.prints.geometry(), sheet));

@@ -1,0 +1,27 @@
+import type { Texte } from './sprache/index.ts';
+
+export default {
+  'Gleich beginnt die Messung. Bitte nichts antippen.': 'The test is about to begin. Please don’t touch anything.',
+  'Messung {0} von {1}. Bitte nichts antippen.': 'Test {0} of {1}. Please don’t touch anything.',
+  'Fertig! Bitte diese Tafel fotografieren.': 'Done! Please take a photo of this table.',
+  'Fenster {0} × {1}, Pixeldichte {2}, gezeichnet {3} × {4}': 'Window {0} × {1}, pixel ratio {2}, drawn at {3} × {4}',
+  'Detailstufe: {0}': 'Detail: {0}',
+  'Detailstufe: {0}, von selbst gewählt': 'Detail: {0}, chosen automatically',
+  'Stadt, normal': 'Town, normal',
+  'Schatten stehen': 'Shadows frozen',
+  'Halbe Auflösung': 'Half resolution',
+  'Nur der Boden': 'Ground only',
+  'Tisch, normal': 'Table, normal',
+  'Stadt, noch mal': 'Town, again',
+  'Bilder je Sekunde': 'Frames per second',
+  'Bilddauer, Mitte (ms)': 'Frame time, median (ms)',
+  'Bilddauer, 95 % (ms)': 'Frame time, 95% (ms)',
+  'Rechnen gesamt (ms)': 'CPU, total (ms)',
+  '– Welt': '– World',
+  '– Bühne': '– Stage',
+  '– Zeichnen': '– Drawing',
+  'Zeichenaufrufe': 'Draw calls',
+  'Dreiecke (Tausend)': 'Triangles (thousand)',
+  'Bildpunkte (Tausend)': 'Pixels (thousand)',
+  'Zurück zur Welt': 'Back to the world',
+} satisfies Texte;

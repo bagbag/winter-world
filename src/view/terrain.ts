@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { abgeben } from './kopie.ts';
 import { paint } from './material.ts';
+import { bild } from './fein.ts';
+import type { SunShadow } from './shadows.ts';
 import type { View } from './view.ts';
 
 /** Kantenlänge einer Kachel in Rasterschritten (40 Einheiten) */
@@ -10,6 +12,8 @@ const STEPS = [1, 2, 4, 8, 16] as const;
 const NX = Math.ceil((GX - 1) / CELLS), NZ = Math.ceil((GZ - 1) / CELLS);
 /** Darunter lohnt keine gröbere Stufe: Schienen und Wege liegen nur wenige Hundertstel über dem Boden. */
 const WORLD_LIMIT = 0.3;
+/** Ab so vielen halben Maschen je Bildpunkt gibt eine Steilkante nach, auf jeder Stufe gleich: Früher schließt sich der Anschnitt der Geschenkefabrik. */
+const KANTE = 0.6;
 /** Weicht schon die zweite Stufe weiter ab, hat das Gelände dort Kanten: Bücher, Tunnel und Schnittkanten, aus denen der Bodenshader genau eine Masche schneidet. */
 const LEDGE = 0.8;
 /** So viele Schattenpunkte darf der Schattenwurf abweichen; so weich ist sein Rand ohnehin. */
@@ -115,10 +119,6 @@ type Level = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: TH
 export class Terrain {
   readonly group = new THREE.Group();
   readonly material: THREE.MeshStandardMaterial;
-  /** Erlaubter Fehler in Bildpunkten; 0 zeichnet überall die feinste Stufe */
-  limit = 0.6;
-  /** Kleinste Masche in Bildpunkten, außer an Kanten. Feineres sieht niemand, und an jeder Dreieckskante färbt die Grafikkarte Punkte mehrfach. */
-  cell = 2;
   private levels: Level[] = [];
   private err = STEPS.map(errors);
   private seam = STEPS.map(seams);
@@ -224,8 +224,12 @@ export class Terrain {
       gap('z', b * NX + a, b > 0 ? i - NX : null), gap('z', (b + 1) * NX + a, b < NZ - 1 ? i + NX : null),
     );
   }
-  /** `texel`: Kante eines Schattenpunkts. Der Schattenrand ist weich, deshalb darf das Gelände dort etwas gröber sein. */
-  select(v: View, light: THREE.Frustum, texel: number): void {
+  /**
+   * `boden` ist der erlaubte Fehler in Bildpunkten, `masche` die kleinste Masche, außer an Kanten: Feineres sieht niemand, und an jeder
+   * Dreieckskante färbt die Grafikkarte Punkte mehrfach. Der Schattenrand ist weich, deshalb darf das Gelände dort etwas gröber sein.
+   */
+  select(v: View, sonne: SunShadow): void {
+    const { boden, masche } = bild.fein, { texel } = sonne;
     const n = STEPS.map(() => 0), s = STEPS.map(() => 0);
     const coarsest = (i: number, most: number, point: number): number => {
       // Steilkanten halten ihre Kachel sonst immer auf der feinsten Stufe. Ist deren Masche kleiner als ein Punkt, sieht man sie nicht mehr.
@@ -234,14 +238,14 @@ export class Terrain {
       return k;
     };
     const allowed = this.boxes.map((box, i) => {
-      const foot = box.distanceToPoint(v.pos) * v.px, most = Math.min(WORLD_LIMIT, foot * this.limit);
-      let k = coarsest(i, most, foot * this.limit);
-      if (this.err[1]![i]! < LEDGE) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * this.cell) k++;
+      const foot = box.distanceToPoint(v.pos) * v.px, most = Math.min(WORLD_LIMIT, foot * boden);
+      let k = coarsest(i, most, foot * KANTE);
+      if (this.err[1]![i]! < LEDGE) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * masche) k++;
       this.level[i] = k;
       return most;
     });
     this.boxes.forEach((box, i) => {
-      const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && light.intersectsBox(box);
+      const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && sonne.trifftKasten(box);
       const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS;
       if (inView) {
         const k = this.level[i]!;
