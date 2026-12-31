@@ -3,6 +3,7 @@ import { TAU, makeRng } from '../core/math.ts';
 import { HOCKER } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { starGeo } from './buildings.ts';
+import { fassbar } from './fassung.ts';
 import { gestuft } from './fein.ts';
 import { blueprint, crates, floorThings, tinkering } from './furnishing.ts';
 import { Geo, bake, type Part } from './geo.ts';
@@ -21,6 +22,8 @@ const FLOOR = -56, HIGH = 270;
 /** Innenseite der Wände links und rechts */
 export const PARLOR_SIDE = HALF_X + 300;
 const SIDE = PARLOR_SIDE, BACK = -(HALF_Z + 180), FRONT = HALF_Z + 330;
+/** Steht die Kamera im Zimmer? Sonst muss der Shader Wände weglassen, die im Weg sind. */
+export const drinnen = (p: THREE.Vector3): boolean => Math.abs(p.x) <= SIDE && p.z >= BACK && p.z <= FRONT && p.y <= FLOOR + HIGH;
 /** Fenster im gleichen Abstand an Rückwand, Vorderwand und linker Wand */
 const EVERY = 190, WIDE = 92, SILL = 58, TALL = 122;
 /** Das Fenster der Rückwand links der Mitte: Glaskugeln spiegeln es. Mitte, dann halbe Breite und Höhe */
@@ -29,7 +32,7 @@ const RIM = 8;
 /** Kennwert im Leuchtkanal: Hier blickt man durch die Scheibe nach draußen. */
 const PANE = 20;
 /** Hier steht ein Zifferblatt mit der Weltzeit. */
-const DIAL = 28, CLOCK = 116;
+const DIAL = 28, CLOCK = 116, GEHÄUSE = 0x4a3222;
 /** Was im Zimmer nachts brennt: Schirm der Leselampe und Glut hinter der Ofentür. Der Shader rechnet mit genau diesen Orten. */
 const READING = [-SIDE + 178, FLOOR + 92, BACK + 62] as const, STOVE = [SIDE - 74, FLOOR + 31, FRONT - 205] as const;
 
@@ -121,14 +124,23 @@ const LIGHT = /* glsl */ `
     float ink=max(tick,max(hand(p,uHour/12.0,0.46,0.045),hand(p,fract(uHour),0.72,0.03))); return vec4(mix(vec3(0.62,0.55,0.41),vec3(0.045,0.032,0.022),ink),1.0); }
   void main(){
     // Blickt die Kamera von außen durch eine Wand, fehlt auch alles, was an ihr hängt.
+    #ifndef DRINNEN
     vec3 eye=cameraPosition; float deep=vW.y>${f(FLOOR + 2)}?150.0:22.0;
     if((eye.z<${f(BACK)}&&vW.z<${f(BACK)}+deep)||(eye.z>${f(FRONT)}&&vW.z>${f(FRONT)}-deep)||(eye.x<${f(-SIDE)}&&vW.x<deep-${f(SIDE)})||(eye.x>${f(SIDE)}&&vW.x>${f(SIDE)}-deep)||(eye.y>${f(FLOOR + HIGH)}&&vW.y>${f(FLOOR + HIGH - 22)})) discard;
+    #endif
     vec3 vC=vCol; float glow=vAux.y;
     #ifdef MAP
       vC*=texture2D(uMap,vUv0).rgb;
     #endif
     if(uRich>0.5&&vAux.w>0.5){ vec4 diffuseColor=vec4(vC,1.0); float vDist=distance(vW,cameraPosition)*uScale; ${FRAG_STUFF} vC=diffuseColor.rgb; }
-    if(glow>${f(DIAL - 1)}){ vec4 q=dial(); if(q.a<0.5) discard; vC=q.rgb; glow=0.0; }
+    if(glow>${f(DIAL - 1)}){ vec4 q=dial(); glow=0.0;
+      #ifdef LEICHT
+      // Hinter dem Blatt liegt die dunkle Scheibe der Uhr.
+      vC=q.a<0.5?vec3(${new THREE.Color(GEHÄUSE).toArray().map((x) => x.toFixed(4)).join(',')}):q.rgb; }
+      #else
+      if(q.a<0.5) discard; vC=q.rgb; }
+      #endif
+
     else if(glow>${f(PANE - 1)}){ gl_FragColor=vec4(outside()*mix(0.34,0.62,uDay),1.0); return; }
     vec3 q=vec3(clamp(vW.x,-${f(HALF_X - 10)},${f(HALF_X - 10)}),4.0,clamp(vW.z,-${f(HALF_Z - 7)},${f(HALF_Z - 7)})); vec3 D=q-vW; float d=length(D); D/=d;
     float nl=max(dot(vN,D),0.0)*0.75+0.25, fall=1.0/(1.0+d*d*0.0011);
@@ -162,7 +174,7 @@ const LIGHT = /* glsl */ `
  * kleiner für Dinge des Zimmers, deren Maserung gröber ist. `map` legt ein bedrucktes Blatt auf.
  */
 export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = null): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return fassbar(new THREE.ShaderMaterial({
     defines: map ? { MAP: 1 } : {},
     uniforms: { ...U, ...L, uK: { value: k }, uScale: { value: scale }, uMap: { value: map } },
     vertexShader: `attribute vec3 color; attribute vec4 aMat; varying vec3 vCol,vN,vW; varying vec4 vAux;
@@ -188,7 +200,7 @@ export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = nu
         varying vec2 vUv0; uniform sampler2D uMap;
       #endif
       ${LIGHT}`,
-  });
+  }), 'leicht', 'drinnen');
 }
 
 /** Der Raum selbst als ein Netz. Aufschriften kommen auf das gemeinsame Blatt. */
@@ -273,8 +285,9 @@ export function buildParlor(prints: Prints): THREE.Group {
           g.cone(13, 20, x - 9, Y + 100, 3, 0x5d6c73, { sz: 0.05 }, 4);
           g.cone(9, 14, x + 9, Y + 100, 3.1, 0x6d7b80, { sz: 0.05 }, 4);
         } else {
-          g.cyl(19, 19, 3, x, Y + CLOCK, 1.5, dark, { rx: Math.PI / 2 }, 28);
-          g.add(flat, x, Y + CLOCK, 4.6, 34, 34, 1, 0xcfc4ac, { glow: DIAL });
+          g.cyl(19, 19, 3, x, Y + CLOCK, 1.5, GEHÄUSE, { rx: Math.PI / 2 }, 28);
+          // Vieleck: mit etwas Luft über dem Blatt, sonst fehlen am Rand Proben, und ganz auf dem Gehäuse
+          g.add(new THREE.CircleGeometry(18.8, 16).toNonIndexed(), x, Y + CLOCK, 4.6, 1, 1, 1, 0xcfc4ac, { glow: DIAL });
         }
       }
     });

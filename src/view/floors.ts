@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { BOARD_TONES, GOLD } from '../world/table/ground.ts';
 import { BOW, CABLE, COLS, LEAN, ROWS, STITCH, YARNS, stitch } from '../world/table/knit.ts';
-import { BOGEN } from '../world/table/naehte.ts';
+import type { XZ } from '../core/path.ts';
+import { BOGEN, BUCHSAUM, GLUTSAUM, WOLLSAUM } from '../world/table/naehte.ts';
 import { boundsOf, type RegionKey } from '../world/table/regions.ts';
 import { BOARD, BOARD_RIM, FUGE, FURNACE, GLUE, HALF_HILL, HEFTRAND, OPEN_BOOK, WIRE_WINDOW } from '../world/table/shapes.ts';
 
@@ -10,6 +11,16 @@ const f = (v: number): string => v.toFixed(4);
 const vec = (h: number): string => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
 /** Bedingung: Bildpunkt liegt in dieser Region */
 export const boxed = (k: Exclude<RegionKey, 'stadt'>): string => { const b = boundsOf(k); return `(vWp.x > ${f(b.x0)} && vWp.x < ${f(b.x1)} && vWp.z > ${f(b.z0)} && vWp.z < ${f(b.z1)})`; };
+
+/** Ungefähre Lage der Kanten aus world/table/naehte.ts, ohne ihre Wellen: Hier zählt nur, was nah am Rand liegt. */
+export const EDGE = (() => {
+  const line = (l: readonly XZ[], axis: 0 | 1, on: (p: XZ) => boolean) => { const v = l.filter(on).map((p) => p[axis]); return v.reduce((a, b) => a + b, 0) / v.length; };
+  return {
+    wool: { z0: line(WOLLSAUM, 1, ([x]) => x < -170), x1: line(WOLLSAUM, 0, ([, z]) => z > 130), corner: line(WOLLSAUM.map(([x, z]): XZ => [x - z, z]), 0, ([, z]) => z > 90 && z < 100) },
+    ember: { x0: line(GLUTSAUM, 0, ([, z]) => z < -90), z1: line(GLUTSAUM, 1, ([x]) => x > 215) },
+    book: { x1: line(BUCHSAUM, 0, ([, z]) => z < -90), z1: line(BUCHSAUM, 1, ([x]) => x < -130) },
+  };
+})();
 
 /** Papierbögen in Vorläufig: gleich große Bögen, die Fugen aus `BOGEN` und eine weitere rechts davon */
 const SHEET = { w: BOGEN.x[1] - BOGEN.x[0], d: BOGEN.z[1] - BOGEN.z[0] };
@@ -32,12 +43,25 @@ function knitting(): THREE.DataTexture {
   return t;
 }
 
+/** Linien, Zellen und Kanten, für beide Fassungen des Bodens */
+export const HELFER = /* glsl */ `
+  uniform sampler2D uKnit;
+  /** Scharf an der Zellgrenze und trotzdem ohne Treppe: Zellmitte, nur am Rand über einen Bildpunkt gemischt */
+  float snap(float v, float w){ float s = floor(v+0.5); return s + clamp((v-s)/max(w,1e-4), -0.5, 0.5); }
+  /** Wie boardInset in world/table/shapes.ts. Aus dem groben Raster wäre die Kante wellig. */
+  float boardInset(vec2 p){ return ${f(BOARD_RIM.r)} - length(max(abs(p-vec2(${f(BOARD.x)},${f(BOARD.z)}))-vec2(${f(BOARD_RIM.w)},${f(BOARD_RIM.d)}), 0.0)); }
+  /** Linie halber Breite w: Wird sie schmaler als ein Bildpunkt, wird sie blasser statt zu flimmern. d ist der Abstand zur Mitte. */
+  float line(float d, float w, float px){ float k = max(w, px*0.7); return clamp((k-abs(d))/max(px,1e-4)+0.5, 0.0, 1.0)*w/k; }
+  /** Abstand zur nächsten von vielen Linien im Abstand step */
+  float every(float v, float step){ return (fract(v/step+0.5)-0.5)*step; }
+  float crisp(float cover, float px){ return clamp((cover-0.5)/max(px*0.25, 0.015)+0.5, 0.0, 1.0); }
+`;
+
 /**
  * Böden der Regionen. Jeder setzt `tone`, dazu `lean` (Steigung in x und z für die Normale) und `lies` (Schnee darauf).
  * `far` ist die Entfernung samt schrägem Blick, `foot3` die Kante eines Bildpunkts am Boden.
  */
 export const HEAD_LAND = /* glsl */ `
-  uniform sampler2D uKnit;
   struct Floor { vec3 tone; vec2 lean; float low; float inside; vec3 glow; };
   /** Schnee auf einem Belag: Deckung, Schatten an seinem Fuß, Steigung seiner Kante */
   struct Snow { float k; float foot; vec2 lean; };
@@ -62,8 +86,6 @@ export const HEAD_LAND = /* glsl */ `
     o.lean = g*14.0*o.k*(1.0-smoothstep(0.02, 0.10, d));
     return o;
   }
-  /** Scharf an der Zellgrenze und trotzdem ohne Treppe: Zellmitte, nur am Rand über einen Bildpunkt gemischt */
-  float snap(float v, float w){ float s = floor(v+0.5); return s + clamp((v-s)/max(w,1e-4), -0.5, 0.5); }
 
   Floor knitted(vec2 p, vec2 gx, vec2 gy, float far, float px, float cover){
     const vec2 W = vec2(${f(STITCH.w)}, ${f(STITCH.h)}), SIZE = vec2(${f(COLS)}, ${f(ROWS)}), LEAN = vec2(${f(LEAN.x)}, ${f(LEAN.z)});
@@ -107,8 +129,6 @@ export const HEAD_LAND = /* glsl */ `
     return o;
   }
 
-  /** Wie boardInset in world/table/shapes.ts. Aus dem groben Raster wäre die Kante wellig. */
-  float boardInset(vec2 p){ return ${f(BOARD_RIM.r)} - length(max(abs(p-vec2(${f(BOARD.x)},${f(BOARD.z)}))-vec2(${f(BOARD_RIM.w)},${f(BOARD_RIM.d)}), 0.0)); }
   Floor circuit(vec2 p, vec4 own, vec4 ink, vec4 on, float far, float px, float cover){
     Floor o; o.lean = vec2(0.0); o.glow = vec3(0.0); float s = seen(1.5, far), fine = seen(0.12, far), low = 0.5;
     o.tone = own.rgb/max(own.a, 0.01);
@@ -142,11 +162,6 @@ export const HEAD_LAND = /* glsl */ `
     o.low = low;
     return o;
   }
-  /** Linie halber Breite w: Wird sie schmaler als ein Bildpunkt, wird sie blasser statt zu flimmern. d ist der Abstand zur Mitte. */
-  float line(float d, float w, float px){ float k = max(w, px*0.7); return clamp((k-abs(d))/max(px,1e-4)+0.5, 0.0, 1.0)*w/k; }
-  /** Abstand zur nächsten von vielen Linien im Abstand step */
-  float every(float v, float step){ return (fract(v/step+0.5)-0.5)*step; }
-  float crisp(float cover, float px){ return clamp((cover-0.5)/max(px*0.25, 0.015)+0.5, 0.0, 1.0); }
 
   /** Tischdecke aus Leinen: Fäden über und unter Fäden, dicke Stellen im Garn, Bügelfalten, zwei gewebte Streifen am Saum. */
   Floor linen(vec2 p, vec2 gx, vec2 gy, float far, float px, float cover){

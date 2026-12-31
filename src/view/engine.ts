@@ -2,23 +2,24 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import type { Own, Quality } from '../contract.ts';
 import { gleich } from '../stufen.ts';
+import { gilt, hört, schalter, umstellen, vorab, type Schalter } from './fassung.ts';
 import type { Fein } from './fein.ts';
 import { sunMap } from './shadows.ts';
 
 export type { Quality };
-/** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
-export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
+/** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts */
+export type Settings = { leicht: boolean; pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
 /** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
 const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2 };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
-  mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
-  hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
+  niedrig: { leicht: true, pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
+  mittel: { leicht: false, pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
+  hoch: { leicht: false, pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };
-/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat, und kein Wechsel übersetzt einen Shader. */
+/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat. Neue Shader braucht nur ein Wechsel der Effekte, siehe `hole`. */
 function settings({ pixel, shadow, parts, effects }: Own): Settings {
-  const { samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow];
-  return { pixel: pixel === 'voll' ? Infinity : QUALITY[pixel].pixel, shadow: near, farShadow, samples, dof, ao, bloom, fein: QUALITY[parts].fein };
+  const { leicht, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow];
+  return { leicht, pixel: pixel === 'voll' ? Infinity : QUALITY[pixel].pixel, shadow: near, farShadow, samples, dof, ao, bloom, fein: QUALITY[parts].fein };
 }
 /**
  * So viele Bildpunkte höchstens. Je Bildpunkt gehen gut 39 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
@@ -28,6 +29,15 @@ const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+/** Was sich für sich vorbereiten lässt: in welchem Zustand, und welche Materialien es betrifft (ohne Angabe alle) */
+type Stück = 'voll' | 'leicht' | 'guckloch';
+const VOLL_AN: ReadonlySet<Schalter> = new Set(), LEICHT_ZU: ReadonlySet<Schalter> = new Set(['leicht', 'ganz', 'drinnen']), LEICHT_OFFEN: ReadonlySet<Schalter> = new Set(['leicht']);
+/** Von draußen schaut man schon beim Herantreten ins Zimmer. Das Guckloch kommt selten, seine Shader folgen deshalb erst im Betrieb, und bis dahin bleibt es zu. */
+const STÜCKE: Record<Stück, readonly (readonly [ReadonlySet<Schalter>, (readonly Schalter[])?])[]> = {
+  voll: [[VOLL_AN]], leicht: [[LEICHT_ZU], [LEICHT_OFFEN, ['drinnen']]], guckloch: [[LEICHT_OFFEN, ['ganz']]],
+};
+/** Etwa ein Bild lang Luft zwischen zwei Schritten im laufenden Betrieb */
+const bildlang = (): Promise<void> => new Promise((r) => setTimeout(r, 16));
 /** Stelle im Bild in CSS-Pixeln */
 export type ImagePoint = { readonly x: number; readonly y: number };
 /** So viele Bildpunkte misst `distances` in einem Zug. */
@@ -52,14 +62,15 @@ for (const n of ['color_pars_vertex', 'color_pars_fragment', 'normal_pars_vertex
 }
 
 type Drawn = THREE.Object3D & { material: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry };
-/** Netze mit gleicher Sorte zeichnet die Grafikkarte auf dieselbe Weise. */
+/** Netze mit gleicher Sorte zeichnet die Grafikkarte auf dieselbe Weise. Was three beim Übersetzen unterscheidet, muss hier stehen, sonst entsteht ein Shader erst im Bild. */
 function sort(o: THREE.Mesh): string {
-  const m = [o.material].flat() as (THREE.Material & { map?: unknown; fragmentShader?: string; flatShading?: boolean })[], i = o instanceof THREE.InstancedMesh;
+  const m = [o.material].flat() as (THREE.Material & { map?: unknown; emissiveMap?: unknown; fragmentShader?: string; flatShading?: boolean })[], i = o instanceof THREE.InstancedMesh;
   return JSON.stringify([
-    m.map((q) => [q.type, q.customProgramCacheKey(), q.fragmentShader, q.blending, q.transparent, q.side, q.alphaToCoverage, q.vertexColors, q.flatShading, !!q.map]),
-    Object.keys(o.geometry.attributes).sort(), !!o.geometry.index, i, i && !!o.instanceColor, o instanceof THREE.BatchedMesh, o.castShadow, o.receiveShadow, !!o.customDepthMaterial,
+    m.map((q) => [q.type, q.customProgramCacheKey(), q.fragmentShader, q.blending, q.transparent, q.side, q.alphaToCoverage, q.vertexColors, q.flatShading, !!q.map, !!q.emissiveMap, schalter(q)]),
+    Object.keys(o.geometry.attributes).sort(), o.geometry.getAttribute('color')?.itemSize, !!o.geometry.index, i, i && !!o.instanceColor, o instanceof THREE.BatchedMesh, o.castShadow, o.receiveShadow, !!o.customDepthMaterial,
   ]);
 }
+const stoffe = (o: THREE.Mesh): THREE.Material[] => [o.material].flat();
 const nothing = (): void => {};
 /** Zeigt ein Netz mit einem einzigen Dreieck, auch wenn es selbst oder etwas darüber gerade verborgen ist. Die Rückgabe stellt alles wieder her. */
 function alone(o: THREE.Mesh): () => void {
@@ -104,6 +115,13 @@ export class Engine {
   private chain: THREE.WebGLRenderTarget[] = [];
   private quad = new FullScreenQuad();
   private set: Settings = settings(this.level);
+  /** Fertig übersetzt und in Betrieb genommen, je Zahl der Proben: Auch an ihr hängt der letzte Teil des Übersetzens. */
+  private readonly haben = new Set<`${Stück} ${number}`>();
+  private kette: Promise<void> = Promise.resolve();
+  /** Erst nach `prime` zeichnet die Seite, und ein Wechsel darf nichts mehr aufhalten. */
+  private läuft = false;
+  /** So viele Shader sind bestellt. Mehr heißt: Einer entstand erst im Bild. */
+  bekannt = 0;
   /** Tiefenfarben aus `warm`. Sie halten die Schatten-Shader am Leben, die three danach unter demselben Schlüssel wiederfindet. */
   private depths = new Map<THREE.Side, THREE.MeshDepthMaterial>();
   private ao!: THREE.WebGLRenderTarget;
@@ -170,7 +188,7 @@ export class Engine {
       if(uAo>0.0){ float a=(1.0-texture2D(tA,vUv).r)*uAo*(1.0-smoothstep(0.75,1.5,max(c.r,max(c.g,c.b)))); c*=1.0-a*vec3(0.92,0.96,1.0); }
       c+=texture2D(tB,vUv).rgb*uBloom; vec2 p=(vUv-0.5)*vec2(min(uAspect,1.6)/1.6,1.0); float v=1.0-smoothstep(0.35,0.95,length(p)*1.25)*0.62;
       c=aces(c*uExp*v); c=mix(vec3(dot(c,vec3(0.3,0.59,0.11))),c,1.10); c=pow(clamp(c,0.0,1.0),vec3(1.0/2.2)); c+=(h(gl_FragCoord.xy)-0.5)/255.0; gl_FragColor=vec4(c,1.0); }`,
-    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.35 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 } },
+    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 } },
   );
 
   /** Je Bildpunkt aus der Liste `tAt`: wie weit weg ist, was dort zu sehen ist (siehe `distances`) */
@@ -222,6 +240,7 @@ export class Engine {
   }
   private apply(o: Settings): void {
     this.set = o;
+    if (!this.läuft) umstellen(o.leicht ? LEICHT_ZU : VOLL_AN);
     if (this.sun.shadow.mapSize.x !== o.shadow) sunMap(this.gl, this.sun, o.shadow);
     for (const [m, n] of [[this.dof, o.dof], [this.aoPass, o.ao]] as const)
       if (n && m.defines.TAPS !== n) {
@@ -230,9 +249,80 @@ export class Engine {
       }
     this.resize();
   }
-  /** Halbiert die Auflösung bis zum nächsten `setLevel`, für `?diagnose` */
-  halve(): void {
-    this.apply({ ...this.set, pixel: this.gl.getPixelRatio() / 2 });
+  /** Weicht bis zum nächsten `setLevel` von der Stufe ab, für `?diagnose` */
+  abweichend(o: Partial<Settings>): void {
+    this.apply({ ...this.set, ...o });
+  }
+  /** Bereitet im Hintergrund vor, was für die gewählte Stufe noch fehlt. Bis dahin bleibt das alte Bild. */
+  private hole(): void {
+    const proben = this.proben;
+    for (const was of this.set.leicht ? (['leicht', 'guckloch'] as const) : (['voll'] as const)) this.kette = this.kette.then(() => (this.haben.has(`${was} ${proben}`) ? undefined : this.lade(was, proben))).catch((e: unknown) => {
+      // Dann eben unvorbereitet: Ein stockendes Bild ist besser als eine Stufe, die nie kommt.
+      console.error(e);
+      this.haben.add(`${was} ${proben}`);
+    });
+  }
+  /** Löst sich, wenn alles Bestellte bereitsteht */
+  get geholt(): Promise<void> {
+    return this.kette;
+  }
+  /** So viele Proben je Bildpunkt verlangt die Stufe. */
+  private get proben(): number {
+    const { width, height } = this.gl.domElement;
+    return width * height > MOST ? Math.min(2, this.set.samples) : this.set.samples;
+  }
+  private get bereit(): boolean {
+    return !this.läuft || this.haben.has(`${this.set.leicht ? 'leicht' : 'voll'} ${this.proben}`);
+  }
+  /** Andere Shader oder andere Kantenglättung stehen noch aus. */
+  get wechselt(): boolean {
+    return this.set.leicht !== gilt('leicht') || this.proben !== this.main.samples;
+  }
+  /** Je Bild vor dem Zeichnen: Gibt es ein Guckloch, und steht die Kamera im Zimmer? Hier wechselt auch die Fassung, sobald sie fertig ist. */
+  sicht(guckloch: boolean, drinnen: boolean): void {
+    const { bereit } = this, leicht = bereit ? this.set.leicht : gilt('leicht');
+    if (bereit && this.proben !== this.main.samples) this.resize();
+    if (!leicht) return umstellen(VOLL_AN);
+    const an = new Set<Schalter>(['leicht']);
+    if (!guckloch || !this.haben.has(`guckloch ${this.main.samples}`)) an.add('ganz');
+    if (drinnen) an.add('drinnen');
+    umstellen(an);
+  }
+  private async lade(was: Stück, samples: number): Promise<void> {
+    const gl = this.gl, c = gl.getContext(), alle = this.sorten();
+    const teile = STÜCKE[was].flatMap(([zustand, auf]) => alle.filter((o) => !auf || stoffe(o).some((m) => hört(m, auf))).map((o) => ({ o, zustand })));
+    let offen: { isReady(): boolean }[] = [];
+    // Höchstens so viele Bestellungen zugleich: Der Browser arbeitet sie der Reihe nach ab, und die Bilder stehen dahinter an.
+    const warte = async (höchstens: number): Promise<void> => {
+      do {
+        await bildlang();
+        if (c.isContextLost()) return;
+        offen = offen.filter((p) => !p.isReady());
+      } while (offen.length > höchstens);
+    };
+    for (const { o, zustand } of teile) {
+      if (c.isContextLost()) return;
+      const vorher = this.programs.length;
+      vorab(stoffe(o), zustand, () => this.warmAlso(o));
+      offen.push(...this.programs.slice(vorher));
+      this.bekannt += this.programs.length - vorher;
+      await warte(1);
+    }
+    await warte(0);
+    if (c.isContextLost()) return;
+    // Klein, aber von derselben Sorte wie das Bild: Danach richtet sich der letzte Teil des Übersetzens. In `main` liest noch jemand die Tiefe.
+    const { texture, depthTexture } = this.main, ziel = new THREE.WebGLRenderTarget(8, 8, { type: texture.type, samples, depthTexture: new THREE.DepthTexture(8, 8, depthTexture!.type) });
+    try {
+      for (const { o, zustand } of teile) {
+        if (c.isContextLost()) return;
+        vorab(stoffe(o), zustand, () => this.probedreieck([o], ziel));
+        await bildlang();
+      }
+    } finally {
+      ziel.depthTexture!.dispose();
+      ziel.dispose();
+    }
+    this.haben.add(`${was} ${samples}`);
   }
   resize(): void {
     const w = window.innerWidth, h = window.innerHeight, o = this.set;
@@ -242,7 +332,8 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.final.uniforms.uAspect!.value = w / h;
     // Genau so groß wie die Leinwand, sonst wird beim Übertragen alles ein wenig weich.
-    const { width: W, height: H } = this.gl.domElement, samples = W * H > MOST ? Math.min(2, o.samples) : o.samples;
+    const { width: W, height: H } = this.gl.domElement, { bereit } = this, samples = bereit ? this.proben : this.main.samples;
+    if (!bereit) this.hole();
     if (this.main?.width === W && this.main.height === H && this.main.samples === samples) return;
     for (const t of [this.main, this.blurred, this.ao, this.aoSoft, ...this.chain]) t?.dispose();
     this.main?.depthTexture?.dispose();
@@ -277,6 +368,7 @@ export class Engine {
     gl.setRenderTarget(this.main);
     gl.compile(this.scene, this.camera);
     this.warmShadows();
+    if (this.set.leicht) for (const o of this.sorten()) if (stoffe(o).some((m) => hört(m, ['drinnen']))) vorab(stoffe(o), LEICHT_OFFEN, () => this.warmAlso(o));
     for (const [scene, camera] of extra) gl.compile(scene, camera);
     for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.depthAt, this.dots], [this.final, null]] as const) {
       pass.material = m;
@@ -321,34 +413,53 @@ export class Engine {
    * gezeichnet wird; im ersten Bild und beim ersten Heranfahren stünde Safari dafür sekundenlang. Deshalb zeichnet hier von jeder Sorte das kleinste Netz ein Dreieck.
    */
   async prime(pause: () => Promise<void>): Promise<void> {
-    const gl = this.gl, c = gl.getContext(), all: Drawn[] = [], sorts = new Map<string, THREE.Mesh>(), size = (o: THREE.Mesh): number => o.geometry.getAttribute('position')?.count ?? Infinity;
+    const c = this.gl.getContext();
     for (const p of [...this.programs]) {
       p.getUniforms();
       await pause();
     }
+    const list = this.sorten(), offen = this.set.leicht ? list.filter((o) => stoffe(o).some((m) => hört(m, ['drinnen']))) : [];
+    for (let i = 0; i < list.length && !c.isContextLost(); i += 3) {
+      this.gl.shadowMap.needsUpdate = true;
+      this.probedreieck(list.slice(i, i + 3), this.main);
+      await pause();
+    }
+    for (const o of offen) {
+      for (const zustand of [LEICHT_ZU, LEICHT_OFFEN]) vorab(stoffe(o), zustand, () => this.probedreieck([o], this.main));
+      await pause();
+    }
+    this.haben.add(`${this.set.leicht ? 'leicht' : 'voll'} ${this.main.samples}`);
+    this.bekannt = this.programs.length;
+    this.läuft = true;
+    this.hole();
+  }
+  /** Von jeder Sorte das kleinste Netz */
+  private sorten(): THREE.Mesh[] {
+    const sorts = new Map<string, THREE.Mesh>(), size = (o: THREE.Mesh): number => o.geometry.getAttribute('position')?.count ?? Infinity;
     this.scene.traverse((o) => {
-      if (!('geometry' in o && 'material' in o)) return;
-      all.push(o as Drawn);
       if (!(o instanceof THREE.Mesh) || (o instanceof THREE.InstancedMesh && !o.instanceMatrix.count)) return;
       const k = sort(o), known = sorts.get(k);
       if (!known || size(o) < size(known)) sorts.set(k, o);
     });
-    const list = [...sorts.values()], before = gl.getRenderTarget(), masks = all.map((o) => o.layers.mask);
-    for (let i = 0; i < list.length && !c.isContextLost(); i += 3) {
-      const back = list.slice(i, i + 3).map((o) => alone(o));
-      // Nur die Netze dieses Schritts sind zu sehen, die Lichter immer.
-      all.forEach((o) => o.layers.disableAll());
-      for (const o of list.slice(i, i + 3)) o.layers.enable(0);
-      gl.shadowMap.needsUpdate = true;
-      gl.setRenderTarget(this.main);
+    return [...sorts.values()];
+  }
+  private probedreieck(netze: readonly THREE.Mesh[], ziel: THREE.WebGLRenderTarget): void {
+    const gl = this.gl, all: Drawn[] = [], before = gl.getRenderTarget();
+    this.scene.traverse((o) => void ('geometry' in o && 'material' in o && all.push(o as Drawn)));
+    const masks = all.map((o) => o.layers.mask), back = netze.map((o) => alone(o));
+    // Nur die Netze dieses Schritts sind zu sehen, die Lichter immer.
+    all.forEach((o) => o.layers.disableAll());
+    for (const o of netze) o.layers.enable(0);
+    try {
+      gl.setRenderTarget(ziel);
       gl.render(this.scene, this.camera);
+    } finally {
       gl.setRenderTarget(before);
       all.forEach((o, n) => (o.layers.mask = masks[n]!));
       for (const f of back.reverse()) f();
-      // Fragt nach und wartet so auf genau diesen Schritt. Sonst sammelte sich alles bis zum ersten Bild an.
-      c.getError();
-      await pause();
     }
+    // Fragt nach und wartet so auf genau diesen Schritt. Sonst sammelte sich alles bis zum ersten Bild an.
+    gl.getContext().getError();
   }
   /**
    * Entfernung längs der Blickachse von dem, was das letzte Bild an diesen Bildpunkten zeigt (CSS-Pixel). Infinity: nichts, nur Leere; null: Die Grafik antwortet nicht.
@@ -400,7 +511,8 @@ export class Engine {
    */
   async probe(): Promise<'ungültig' | 'leer' | null> {
     const small = this.chain[LEVELS - 1]!, m = this.main, a = new Uint16Array(small.width * small.height * 4), b = new Uint16Array(8 * 8 * 4);
-    await Promise.all([this.gl.readRenderTargetPixelsAsync(small, 0, 0, small.width, small.height, a), this.gl.readRenderTargetPixelsAsync(m, (m.width >> 1) - 4, (m.height >> 1) - 4, 8, 8, b)]);
+    // Ohne Glühen ist die Kette nicht gezeichnet.
+    await Promise.all([...(this.set.bloom ? [this.gl.readRenderTargetPixelsAsync(small, 0, 0, small.width, small.height, a)] : []), this.gl.readRenderTargetPixelsAsync(m, (m.width >> 1) - 4, (m.height >> 1) - 4, 8, 8, b)]);
     const broken = (v: number): boolean => (v & 0x7c00) === 0x7c00, clear = this.gl.getClearColor(new THREE.Color()).toArray().map(THREE.DataUtils.toHalfFloat);
     if (a.some(broken) || b.some(broken)) return 'ungültig';
     return b.every((v, i) => i % 4 === 3 || Math.abs(v - clear[i % 4]!) < 2) ? 'leer' : null;
@@ -442,7 +554,16 @@ export class Engine {
       this.pass(this.dof, this.blurred);
       src = this.blurred;
     }
-    let from: THREE.WebGLRenderTarget = src;
+    if (o.bloom) this.glühen(src);
+    this.final.uniforms.tC!.value = src.texture;
+    this.final.uniforms.tB!.value = this.chain[0]!.texture;
+    this.final.uniforms.uBloom!.value = o.bloom ? 0.35 : 0;
+    this.final.uniforms.uExp!.value = this.exposure;
+    this.pass(this.final, null);
+  }
+  private glühen(src: THREE.WebGLRenderTarget): void {
+    const gl = this.gl;
+    let from = src;
     this.chain.forEach((t, i) => {
       this.down.uniforms.tC!.value = from.texture;
       (this.down.uniforms.uPx!.value as THREE.Vector2).set(1 / from.width, 1 / from.height);
@@ -459,9 +580,5 @@ export class Engine {
       this.pass(this.up, this.chain[i - 1]!);
     }
     gl.autoClear = auto;
-    this.final.uniforms.tC!.value = src.texture;
-    this.final.uniforms.tB!.value = this.chain[0]!.texture;
-    this.final.uniforms.uExp!.value = this.exposure;
-    this.pass(this.final, null);
   }
 }

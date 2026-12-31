@@ -50,6 +50,10 @@ export class CabinView {
 
   constructor(rooms: Interiors) {
     this.rooms = rooms;
+    // Nie zu sehen: An dieser Scheibe übersetzt `Engine` den Shader, sonst stockte das Bild beim ersten Einsteigen.
+    const { mesh } = new Glass({ panes: [{ x: 0, y: 0, z: 0, w: 1, h: 1 }], blocks: [], walls: { low: 0, high: 0, sill: 0 }, room: { box: { x0: 0, x1: 1, y0: 0, y1: 1, z0: 0, z1: 1 }, lights: [] } });
+    mesh.visible = false;
+    this.group.add(mesh);
   }
   /** Vor `Interiors.update`, denn der Raum fährt mit. */
   update(r: Ridden | null, dt: number): void {

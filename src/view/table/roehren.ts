@@ -48,6 +48,8 @@ export const ausgespart = (x: number, y: number, z: number): boolean => schnitte
   const v = (x - m.x) * m.dx + (z - m.z) * m.dz, u = Math.abs((x - m.x) * m.dz - (z - m.z) * m.dx);
   return v > -HINEIN && v < DAVOR && u < WEIT && y > m.y + SOHLE && y < m.y + gewoelbe(u);
 });
+/** Grob, wo `tunnelCut` schneidet */
+export const tunnelRects = schnitte.map(({ x, z }) => { const r = Math.hypot(HINEIN, WEIT); return { x0: x - r, x1: x + r, z0: z - r, z1: z + r }; });
 const f = (v: number): string => v.toFixed(3);
 /** Bedingung im Bodenshader, wie `edgeCut`: öffnet den Berg im Bogen der Portale. */
 export const tunnelCut = (): string => schnitte.map((m) => `{ vec2 q = vWp.xz-vec2(${f(m.x)},${f(m.z)}); float v = dot(q,vec2(${f(m.dx)},${f(m.dz)})), u = dot(q,vec2(${f(m.dz)},${f(-m.dx)}))/${f(WEIT)}, h = vWp.y-${f(m.y)};

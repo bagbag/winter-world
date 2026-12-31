@@ -4,6 +4,9 @@ import type { Peep } from './rig.ts';
 /** Kamera und Ziel; w: Radius am Ziel und Stärke 0 … 1 */
 export const peepUniforms = { uPeepA: { value: new THREE.Vector4(0, 0, 0, 1) }, uPeepB: { value: new THREE.Vector4(0, 0, 1, 0) } };
 
+const ZU = 0.004;
+export const guckloch = (): boolean => peepUniforms.uPeepB.value.w >= ZU;
+
 /**
  * Letztes Mittel, wenn kein freier Standpunkt zu erreichen ist: Alles zwischen Kamera und Ziel wird gerastert durchsichtig.
  * Gerastert statt gemischt, weil undurchsichtige Flächen so ihre Tiefe und ihre Reihenfolge behalten. Ein Rest bleibt stehen,
@@ -11,7 +14,7 @@ export const peepUniforms = { uPeepA: { value: new THREE.Vector4(0, 0, 0, 1) }, 
  */
 export const PEEP = /* glsl */ `uniform vec4 uPeepA, uPeepB;
 void peep(vec3 p){
-  if (uPeepB.w < 0.004) return;
+  if (uPeepB.w < ${ZU}) return;
   vec3 ab = uPeepB.xyz - uPeepA.xyz; float l = length(ab), t = dot(p - uPeepA.xyz, ab)/(l*l);
   if (t < 0.0 || (1.0 - t)*l < uPeepA.w*0.75) return;
   float r = distance(p, uPeepA.xyz + ab*t) / (uPeepA.w*t + 0.05);

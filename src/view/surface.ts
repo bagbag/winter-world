@@ -19,6 +19,22 @@ export const STUFF: Record<Stuff, number> = { lack: 0, holz: 1, putz: 3, mauer: 
  * und bei Kristall `spark` (Weltnormale der Bruchfläche, Stärke des Funkelns). */
 export const FRAG_STUFF = /* glsl */ `
   float gloss = 0.0, relief = 0.0, rim = 1e3; vec4 spark = vec4(0.0);
+#ifdef LEICHT
+  // Ein Muster für alle: Platten mit Fuge, je Platte ein eigener Ton. Ohne Rauschen und Relief, was keine Platten hat, bleibt glatt.
+  if (vAux.w > 0.5 && vAux.w < ${STUFF.birne}.0 - 0.5) {
+    int st = int(vAux.w + 0.5); vec3 sn = normalize(vSn); bool level = abs(sn.y) > 0.86; float v = level ? vSp.z : vSp.y, u = level || abs(sn.z) > abs(sn.x) ? vSp.x : vSp.z;
+    if (!level && abs(sn.y) > 0.05) v /= max(sqrt(1.0-sn.y*sn.y), 0.2);
+    gloss = st == ${STUFF.metall} ? 0.40 : st == ${STUFF.schiefer} ? 0.2 : st == ${STUFF.kristall} ? 0.35 : st == ${STUFF.ziegel} || st < 3 || st == ${STUFF.bretter} || st == ${STUFF.latten} ? 0.08 : 0.0;
+    // Breite, Höhe, Ton je Platte, Dunkel der Fuge. Breite 0: durchgehende Bahnen
+    vec4 pl = st == ${STUFF.mauer} ? vec4(0.44,0.165,0.34,0.22) : st == ${STUFF.ziegel} ? vec4(0.24,0.27,0.36,0.30) : st == ${STUFF.schiefer} ? vec4(0.32,0.22,0.36,0.24) : st == ${STUFF.quader} ? vec4(0.92,0.46,0.15,0.34)
+      : st == ${STUFF.bruchstein} ? vec4(0.52,0.36,0.42,0.36) : st == ${STUFF.bretter} || st == ${STUFF.latten} ? vec4(0.0,0.30,0.24,0.5) : vec4(0.0);
+    if (pl.y > 0.0) {
+      if (st == ${STUFF.latten}) v = u;
+      float reihe = floor(v/pl.y); vec2 q = vec2(pl.x > 0.0 ? u/pl.x + 0.5*mod(reihe,2.0) : 0.5, v/pl.y), rand = abs(fract(q)-0.5);
+      diffuseColor.rgb *= (1.0 + (h21(floor(q))-0.5)*pl.z*seen(pl.y*2.0, vDist))*(1.0 - pl.w*smoothstep(0.40, 0.48, max(pl.x > 0.0 ? rand.x : 0.0, rand.y))*seen(pl.y, vDist));
+    }
+  }
+#else
   if (uRich > 0.5 && vAux.w > 0.5 && vAux.w < ${STUFF.birne}.0 - 0.5) {
     int st = int(vAux.w + 0.5); vec3 c = diffuseColor.rgb, sn = normalize(vSn);
     // Auf Rundungen dreht sich die Normale je Bildpunkt. Dort zählt die nächste Achse, sonst zerrisse das Muster zu Rauschen.
@@ -114,14 +130,17 @@ export const FRAG_STUFF = /* glsl */ `
     }
     diffuseColor.rgb = c;
   }
+#endif
 `;
 
 /** Relief nach Mikkelsen: Höhe zu Normale über Bildpunktableitungen, ohne Tangenten. Braucht `relief`, `rim` und `normal`. */
 export const NORMAL_STUFF = /* glsl */ `
+#ifndef LEICHT
   { vec2 dh = vec2(dFdx(relief), dFdy(relief)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
     // Alle Ableitungen stehen vor der Abfrage: Überspringt sie der Nachbarpunkt, sind sie dahinter unbestimmt und sprenkeln schwarz.
     // Ein Sprung des Musters ist keine Kante, sonst liefe eine gestrichelte Naht über jede Rundung. Die Ableitung greift bis in den Nachbarpunkt.
     if (dot(dh,dh) > 0.0 && rim > 1.5) { vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
       // Kippt höchstens um rund 50 Grad: Kanten im Muster sollen Licht fangen, nicht blitzen.
       vec3 g = sign(det)*(dh.x*r1 + dh.y*r2)/max(abs(det),1e-9); g *= min(1.0, 1.2/max(length(g),1e-5)); normal = normalize(normal - g); } }
+#endif
 `;

@@ -37,8 +37,10 @@ import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Feuerwerk } from './feuerwerk/index.ts';
 import { Sky } from './sky.ts';
-import { edgeCut } from './table/edges.ts';
-import { tunnelCut } from './table/roehren.ts';
+import { guckloch } from './camera/peep.ts';
+import { drinnen } from './parlor.ts';
+import { edgeCut, edgeRects } from './table/edges.ts';
+import { tunnelCut, tunnelRects } from './table/roehren.ts';
 import { landBodies, landLights, istHolz, landShapes, landTrees, paintLand } from './table/landscape.ts';
 import { buildSea } from './table/sea.ts';
 import { Tiles } from './tiles.ts';
@@ -144,7 +146,7 @@ export class Stage {
     landLights(this.maps);
     for (const { x, z } of LATERNEN) this.maps.add(x, z, 8.5, 0xffbe78, -1, 0.95);
     this.maps.chart(chart);
-    this.ground = buildGround(edgeCut(built) + tunnelCut());
+    this.ground = buildGround(edgeCut(built) + tunnelCut(), [...edgeRects(built), ...tunnelRects]);
     const shapes = townTrees(brush);
     const wald = landTrees(shapes.length);
     this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]);
@@ -298,6 +300,7 @@ export class Stage {
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
 
+    this.eng.sicht(guckloch(), drinnen(this.eng.camera.position));
     const gl = this.eng.gl;
     this.shadow.far.resize(this.eng.farShadow);
     this.shadow.update(gl, view, this.mood.sunDir);

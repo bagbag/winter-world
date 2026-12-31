@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { abgeben } from './kopie.ts';
-import { paint } from './material.ts';
+import { gilt } from './fassung.ts';
 import { bild } from './fein.ts';
+import { paint } from './material.ts';
 import type { SunShadow } from './shadows.ts';
+import type { Rechteck } from './table/edges.ts';
 import type { View } from './view.ts';
 
 /** Kantenlänge einer Kachel in Rasterschritten (40 Einheiten) */
@@ -110,7 +112,36 @@ const PLACE = `ivec2 cell = cellOf(position); vDrop = position.y*aTile.z;
   if (cell.x == 0 || cell.y == 0 || cell.x == ${GX - 1} || cell.y == ${GZ - 1}) vDrop = 0.0;
   transformed = vec3(float(cell.x)*${GRID.toFixed(2)}-${HALF_X.toFixed(1)}, gridAt(cell)-vDrop, float(cell.y)*${GRID.toFixed(2)}-${HALF_Z.toFixed(1)});`;
 
-type Level = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: THREE.InstancedBufferAttribute; shadow: THREE.InstancedBufferGeometry; shadowAt: THREE.InstancedBufferAttribute };
+/** Kacheln eines Zeichenaufrufs. Hinaufgeladen wird nur, was sich geändert hat. */
+class Schub {
+  readonly geometry = new THREE.InstancedBufferGeometry();
+  private readonly at = new THREE.InstancedBufferAttribute(new Float32Array(NX * NZ * 3), 3);
+  private neu = false;
+  n = 0;
+  constructor(p: ReturnType<typeof patch>) {
+    this.at.setUsage(THREE.DynamicDrawUsage);
+    this.geometry.setAttribute('position', p.position);
+    this.geometry.setAttribute('aTile', this.at);
+    this.geometry.setIndex(p.index);
+    this.geometry.instanceCount = 0;
+  }
+  put(x: number, z: number, drop: number): void {
+    const a = this.at.array, i = this.n++ * 3, d = Math.fround(drop);
+    if (a[i] === x && a[i + 1] === z && a[i + 2] === d) return;
+    this.neu = true;
+    a[i] = x, a[i + 1] = z, a[i + 2] = d;
+  }
+  /** Schließt die Auswahl eines Bildes ab und liefert ihre Zahl. */
+  fertig(): number {
+    if (this.neu) this.at.needsUpdate = true;
+    this.neu = false;
+    const { n } = this;
+    this.n = 0;
+    return n;
+  }
+}
+/** `ganz` zeichnet Kacheln ohne Schnitt, solange `LEICHT` gilt. */
+type Level = { mesh: THREE.Mesh; seen: Schub; ganz: THREE.Mesh; heil: Schub; cast: Schub };
 
 /**
  * Gelände als fünf Netze (Schrittweiten 1 bis 16), je Bild auf die sichtbaren Kacheln verteilt.
@@ -125,52 +156,57 @@ export class Terrain {
   /** Stufe je Kachel in diesem Bild */
   private level = new Uint8Array(NX * NZ);
   private boxes: THREE.Box3[] = [];
+  /** Kacheln, aus denen `cut` etwas schneidet */
+  private geschnitten: boolean[] = [];
   private grid: { value: THREE.Texture };
 
-  /** `frag` färbt den Boden (setzt `diffuseColor`), `uniforms` gehören dazu */
-  constructor(frag: string, head: string, uniforms: Record<string, THREE.IUniform>) {
+  /** `cut` schneidet Löcher (`discard`) an den Stellen `wo`, `frag` färbt den Boden (setzt `diffuseColor`), `uniforms` gehören dazu */
+  constructor({ cut, wo }: { readonly cut: string; readonly wo: readonly Rechteck[] }, frag: string, head: string, uniforms: Record<string, THREE.IUniform>) {
     const { height, normal } = textures();
     this.grid = { value: height };
     const own = { uGrid: this.grid, uGroundNormal: { value: normal }, ...uniforms };
-    this.material = paint({
-      snow: false, roughness: 0.92, frag, head: `uniform sampler2D uGroundNormal; varying float vDrop;\n${head}`,
-      vertex: {
-        head: PLACE_HEAD,
-        normal: `{ ivec2 c = cellOf(position); objectNormal = normalize(vec3(gridAt(c-ivec2(1,0))-gridAt(c+ivec2(1,0)), ${(2 * GRID).toFixed(2)}, gridAt(c-ivec2(0,1))-gridAt(c+ivec2(0,1)))); }`,
-        place: PLACE,
-        // Schürzen färben sich wie die Kante, an der sie hängen
-        after: 'vWp.y += vDrop;',
-      },
-      normal: `groundNormal(vWp.xz)`,
-    });
-    const base = this.material.onBeforeCompile;
-    this.material.onBeforeCompile = (s, r) => {
-      base.call(this.material, s, r);
-      Object.assign(s.uniforms, own);
-      s.fragmentShader = s.fragmentShader.replace('varying float vDrop;', `varying float vDrop;
-        vec3 groundNormal(vec2 p){ vec2 n = texture2D(uGroundNormal, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0)).rg; return normalize(vec3(n.x, sqrt(max(1.0-dot(n,n), 0.0001)), n.y)); }`);
+    const anstrich = (heil: boolean): THREE.MeshStandardMaterial => {
+      const m = paint({
+        snow: false, roughness: 0.92, boden: true, heil, frag: `\n#ifndef HEIL\n${cut}\n#endif\n${frag}`, head: `uniform sampler2D uGroundNormal; varying float vDrop;\n${head}`,
+        vertex: {
+          head: PLACE_HEAD,
+          normal: `{ ivec2 c = cellOf(position); objectNormal = normalize(vec3(gridAt(c-ivec2(1,0))-gridAt(c+ivec2(1,0)), ${(2 * GRID).toFixed(2)}, gridAt(c-ivec2(0,1))-gridAt(c+ivec2(0,1)))); }`,
+          place: PLACE,
+          // Schürzen färben sich wie die Kante, an der sie hängen
+          after: 'vWp.y += vDrop;',
+        },
+        normal: `groundNormal(vWp.xz)`,
+      });
+      const base = m.onBeforeCompile;
+      m.onBeforeCompile = (s, r) => {
+        base.call(m, s, r);
+        Object.assign(s.uniforms, own);
+        s.fragmentShader = s.fragmentShader.replace('varying float vDrop;', `varying float vDrop;
+          vec3 groundNormal(vec2 p){ vec2 n = texture2D(uGroundNormal, ((p+HALF)*${(1 / GRID).toFixed(1)}+0.5)/vec2(${GX}.0,${GZ}.0)).rg; return normalize(vec3(n.x, sqrt(max(1.0-dot(n,n), 0.0001)), n.y)); }`);
+      };
+      return m;
     };
+    this.material = anstrich(false);
+    // Ein Shader, der Punkte verwirft, darf Verdecktes erst nach dem Färben aussortieren. Nur wenige Kacheln haben Schnitte, die übrigen kommen ohne aus.
+    const heil = anstrich(true);
     const depth = this.depthMaterial();
     for (const step of STEPS) {
       const p = patch(step);
-      const make = () => {
-        const geometry = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(NX * NZ * 3), 3);
-        at.setUsage(THREE.DynamicDrawUsage);
-        geometry.setAttribute('position', p.position);
-        geometry.setAttribute('aTile', at);
-        geometry.setIndex(p.index);
-        geometry.instanceCount = 0;
-        return { geometry, at };
+      const seen = new Schub(p), ohne = new Schub(p), cast = new Schub(p);
+      const netz = (s: Schub, m: THREE.Material): THREE.Mesh => {
+        const mesh = new THREE.Mesh(s.geometry, m);
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        // Nach allem, was darauf steht, und vor dem Zimmer: Was verdeckt ist, wird dann gar nicht erst gefärbt.
+        mesh.renderOrder = 0.5;
+        return mesh;
       };
-      const seen = make(), cast = make();
-      const mesh = new THREE.Mesh(seen.geometry, this.material);
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
+      const mesh = netz(seen, this.material), ganz = netz(ohne, heil);
       const caster = new THREE.Mesh(cast.geometry, this.material);
       caster.customDepthMaterial = depth;
       onlyShadow(caster, cast.geometry);
-      this.group.add(mesh, caster);
-      this.levels.push({ mesh, geometry: seen.geometry, at: seen.at, shadow: cast.geometry, shadowAt: cast.at });
+      this.group.add(mesh, ganz, caster);
+      this.levels.push({ mesh, seen, ganz, heil: ohne, cast });
     }
     const heights = allHeights();
     for (let z = 0; z < NZ; z++)
@@ -182,7 +218,9 @@ export class Terrain {
             if (h < lo) lo = h;
             if (h > hi) hi = h;
           }
-        this.boxes.push(new THREE.Box3(new THREE.Vector3(x * CELLS * GRID - HALF_X, lo - 1, z * CELLS * GRID - HALF_Z), new THREE.Vector3((x + 1) * CELLS * GRID - HALF_X, hi, (z + 1) * CELLS * GRID - HALF_Z)));
+        const kasten = new THREE.Box3(new THREE.Vector3(x * CELLS * GRID - HALF_X, lo - 1, z * CELLS * GRID - HALF_Z), new THREE.Vector3((x + 1) * CELLS * GRID - HALF_X, hi, (z + 1) * CELLS * GRID - HALF_Z));
+        this.boxes.push(kasten);
+        this.geschnitten.push(wo.some((r) => r.x0 < kasten.max.x && r.x1 > kasten.min.x && r.z0 < kasten.max.z && r.z1 > kasten.min.z));
       }
   }
   /** Tiefe für Schattenkarten mit derselben Verformung */
@@ -230,7 +268,6 @@ export class Terrain {
    */
   select(v: View, sonne: SunShadow): void {
     const { boden, masche } = bild.fein, { texel } = sonne;
-    const n = STEPS.map(() => 0), s = STEPS.map(() => 0);
     const coarsest = (i: number, most: number, point: number): number => {
       // Steilkanten halten ihre Kachel sonst immer auf der feinsten Stufe. Ist deren Masche kleiner als ein Punkt, sieht man sie nicht mehr.
       let k = point > GRID / 2 ? 1 : 0;
@@ -244,23 +281,25 @@ export class Terrain {
       this.level[i] = k;
       return most;
     });
-    this.boxes.forEach((box, i) => {
+    // Von vorn nach hinten: Der nächste Hang verdeckt die dahinter.
+    const leicht = gilt('leicht'), weit = this.boxes.map((box) => box.distanceToPoint(v.pos)), folge = [...this.boxes.keys()].sort((a, b) => weit[a]! - weit[b]!);
+    for (const i of folge) {
+      const box = this.boxes[i]!;
       const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && sonne.trifftKasten(box);
       const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS;
       if (inView) {
         const k = this.level[i]!;
-        this.levels[k]!.at.setXYZ(n[k]!++, x, z, this.drop(i));
+        this.levels[k]![!leicht || this.geschnitten[i] ? 'seen' : 'heil'].put(x, z, this.drop(i));
       }
-      if (!casts) return;
+      if (!casts) continue;
       const k = coarsest(i, Math.max(allowed[i]!, texel * SOFT), texel * 1.5);
-      this.levels[k]!.shadowAt.setXYZ(s[k]!++, x, z, 0.2);
-    });
-    this.levels.forEach((l, k) => {
-      l.geometry.instanceCount = n[k]!;
-      l.mesh.visible = n[k]! > 0;
-      l.shadow.userData.count = s[k]!;
-      l.at.needsUpdate = l.shadowAt.needsUpdate = true;
-    });
+      this.levels[k]!.cast.put(x, z, 0.2);
+    }
+    for (const l of this.levels) {
+      l.mesh.visible = (l.seen.geometry.instanceCount = l.seen.fertig()) > 0;
+      l.ganz.visible = (l.heil.geometry.instanceCount = l.heil.fertig()) > 0;
+      l.cast.geometry.userData.count = l.cast.fertig();
+    }
   }
 }
 

@@ -169,7 +169,6 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   if (aus) return;
   let last = performance.now(), aperture = 0, rest = 0, probed = last;
   const stood = new Vector3(), turned = new Quaternion();
-  let shader = eng.gl.info.programs!.length;
   const loop = (now: number) => {
     if (aus) return;
     requestAnimationFrame(loop);
@@ -191,7 +190,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
     stood.copy(c.position);
     turned.copy(c.quaternion);
-    if (wahl.quality === 'auto' && !messung && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setLevel((level = gemeint(wahl, auto.level)));
+    if (wahl.quality === 'auto' && !messung && !eng.wechselt && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setLevel((level = gemeint(wahl, auto.level)));
     aperture = damp(aperture, f.aperture, 4, dt);
     eng.focus = damp(eng.focus, f.focus, f.film ? 30 : 8, dt);
     eng.aperture = aperture < 0.002 ? 0 : aperture;
@@ -218,9 +217,9 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
       void eng.probe().then((q) => q && !aus && wächter.auffällig(q), () => {});
     }
     // Entstand ein Shader erst im Bild, fehlt er in `Engine.warm`.
-    if (import.meta.env.DEV && eng.gl.info.programs!.length > shader) {
-      const neu = eng.gl.info.programs!.slice(shader).map((p) => (p as unknown as { type: string }).type);
-      shader += neu.length;
+    if (import.meta.env.DEV && eng.gl.info.programs!.length > eng.bekannt) {
+      const neu = eng.gl.info.programs!.slice(eng.bekannt).map((p) => (p as unknown as { type: string }).type);
+      eng.bekannt += neu.length;
       console.warn('Engine.warm:', ...neu);
     }
     messung?.marke('rest');
@@ -232,7 +231,9 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     if (ort) zurück(ort);
     if (!diagnose) return;
     save();
-    messung = new diagnose({ own, eng, stage, view, rig, vorlauf, fertig: () => void (aus = true) });
+    // Wer nach einem Verlust selbst neu gewählt hat, spart nicht mehr.
+    const von = wahl.quality === 'auto', gespart = von ? sparsamer > 0 : JSON.stringify(gemeint(wahl, auto.level)) !== JSON.stringify(level);
+    messung = new diagnose({ own, eng, stage, view, rig, vorlauf, wahl: { auto: von, gespart }, fertig: () => void (aus = true) });
   };
   const zurück = (o: Ort): void => {
     if (o.order) view.order(o.order);

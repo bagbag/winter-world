@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
+import { KORN, fassbar, korn } from './fassung.ts';
 import { abgeben, bogen } from './kopie.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
 import { TUNNEL_GLSL, zugLicht } from './table/roehren.ts';
@@ -34,6 +35,7 @@ export const U = {
   uWin: { value: new THREE.Vector4(0, 1e6, 1, 1) },
   uShade: { value: null as THREE.Texture | null },
   uHeight: { get value(): THREE.Texture { return heightMap(); } },
+  uKorn: { get value(): THREE.Texture { return korn(); } },
   uRoadSnow: { value: null as THREE.Texture | null },
   /** Ferne Schatten, siehe shadows.ts */
   uFarShadow: { value: null as THREE.Texture | null },
@@ -86,6 +88,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
 vec3 vnoised(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f), du=6.0*f*(1.0-f);
   float a=h21(i), b=h21(i+vec2(1,0)), c=h21(i+vec2(0,1)), d=h21(i+vec2(1,1)), k=a-b-c+d;
   return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*vec2((b-a)+k*u.y, (c-a)+k*u.x)); }
+${KORN}
 /** Anteil des Nahausschnitts an dieser Stelle: innen 1, auf den äußeren 12 % der Kante weich auf 0 */
 float nearShare(vec2 p){ vec2 q = abs(p-uWin.xy)*uWin.w; return uWin.z*(1.0 - smoothstep(0.76, 0.98, max(q.x,q.y))); }
 vec2 nearUv(vec2 p){ return (p-uWin.xy)*uWin.w*0.5 + 0.5; }
@@ -137,7 +140,11 @@ vec3 applyMist(vec3 c, vec3 wp, vec3 cam){
   float way = abs(up) > 0.05 ? (a - exp(-top*0.24))/(0.24*up) : a;
   // Bänke in zwei Größen, die zweite gedreht: So zeigt sich kein Raster. Über dem Wasser liegen sie dichter.
   vec2 q = wp.xz*0.016 + vec2(uTime*0.012, uTime*0.005);
+#ifdef LEICHT
+  float n = korn(q, 0.0).r*0.62 + korn(mat2(0.8,0.6,-0.6,0.8)*q*2.7 + 7.0, 0.0).r*0.38;
+#else
   float n = vnoise(q)*0.62 + vnoise(mat2(0.8,0.6,-0.6,0.8)*q*2.7 + 7.0)*0.38;
+#endif
   float bank = 0.1 + 1.5*smoothstep(0.34, 0.72, n) + 0.12*smoothstep(-0.3, -1.0, wp.y);
   // Flach über den ganzen Tisch gesehen wächst der Weg nicht endlos, sonst wäre schon leichter Dunst eine Wand.
   float f = innen*0.9*(1.0 - exp(-uMist*bank*2.6*(1.0 - exp(-way*d*0.05))));
@@ -189,8 +196,12 @@ float sunShade(float near, vec4 sc){
   if (uFarInfo.y > 0.0) {
     vec3 c = (uFarMatrix * vec4(vWp + normalize(vWn)*uFarInfo.x*1.2, 1.0)).xyz; vec2 px = 1.0/vec2(textureSize(uFarShadow, 0));
     if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, vec3(1.0)))) {
+#ifdef LEICHT
+      far = texture(uFarShadow, c);
+#else
       far = 0.0; float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2;
       for (int i=0;i<5;i++) far += texture(uFarShadow, vec3(c.xy + vogelDiskSample(i,5,phi)*px*1.3, c.z))*0.2;
+#endif
       far = mix(1.0, far, uFarInfo.y);
     }
   }
@@ -201,6 +212,23 @@ float sunShade(float near, vec4 sc){
 const NEAR_CALL = /getShadow\( directionalShadowMap\[ i \],[^?:]*?vDirectionalShadowCoord\[ i \] \)/;
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(NEAR_CALL, (s) => `sunShade( ${s.replace('vDirectionalShadowCoord[ i ]', 'offFacet( vDirectionalShadowCoord[ i ], directLight.direction )')}, vDirectionalShadowCoord[ i ] )`);
 if (LIGHTS === THREE.ShaderChunk.lights_fragment_begin) throw new Error('Schattenabfrage von three hat sich geändert, siehe SHADE_HEAD in material.ts');
+
+/** Dasselbe Licht für `LEICHT`: matt statt GGX, ein schlichter Glanz, die Schattenkarte dreimal gefragt statt fünfmal und ohne Winkelrechnung. Einmal reicht nicht: Drähte würfen gestrichelte Schatten. */
+const LEICHTES_LICHT = /* glsl */ `
+  // Damit überspringt \`lights_fragment_end\` den Rest des vollen Lichts.
+  #undef RE_IndirectDiffuse
+  #undef RE_IndirectSpecular
+  { vec3 zumLicht = directionalLights[0].direction, matt = diffuseColor.rgb*(1.0-metalnessFactor)*RECIPROCAL_PI*0.955; float hell = max(dot(normal, zumLicht), 0.0);
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+    DirectionalLightShadow karte = directionalLightShadows[0]; vec4 sc = offFacet(vDirectionalShadowCoord[0], zumLicht); vec2 rand = abs(sc.xy-0.5), weit = min(karte.shadowRadius, 2.0)/karte.shadowMapSize; sc.z -= ZUM_LICHT*karte.shadowBias;
+    float near = max(rand.x, rand.y) > 0.5 || sc.z > 1.0 ? 1.0 : (texture(directionalShadowMap[0], vec3(sc.xy + weit*vec2(0.0,0.7), sc.z)) + texture(directionalShadowMap[0], vec3(sc.xy + weit*vec2(0.61,-0.35), sc.z)) + texture(directionalShadowMap[0], vec3(sc.xy + weit*vec2(-0.61,-0.35), sc.z)))/3.0;
+    hell *= receiveShadow ? sunShade(near, vDirectionalShadowCoord[0]) : 1.0;
+  #endif
+    vec3 sonne = directionalLights[0].color*hell; float rau = max(roughnessFactor, 0.2), eng = 2.0/(rau*rau*rau*rau);
+    reflectedLight.directDiffuse += sonne*matt;
+    reflectedLight.directSpecular += sonne*mix(vec3(0.04), diffuseColor.rgb, metalnessFactor)*0.04*eng*pow(max(dot(normal, normalize(zumLicht + normalize(vViewPosition))), 0.0), eng);
+    reflectedLight.indirectDiffuse += getHemisphereLightIrradiance(hemisphereLights[0], normal)*matt; }
+`;
 
 export type PaintOpts = {
   snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; frag?: string; head?: string; mist?: boolean; lamp?: number;
@@ -214,11 +242,15 @@ export type PaintOpts = {
   foot?: boolean;
   /** Trägt keine Raumnummer und nimmt das Raumlicht dort an, wo es gerade ist */
   roam?: boolean;
+  /** Das Gelände selbst: liegt überall auf Höhe null über dem Boden */
+  boden?: boolean;
+  /** Gelände ohne Schnitte, siehe `Schalter` in fassung.ts */
+  heil?: boolean;
 };
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null });
+  const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', o.heil ? 'heil' : 'ganz');
   const aux = !o.map && !o.vertex, room = aux || !!o.roam;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, room ? INTERIOR_U : null, { uLampe: { value: o.lamp ?? 1 } });
@@ -245,26 +277,40 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
-      .replace('#include <lights_fragment_begin>', LIGHTS)
+      .replace('#include <lights_physical_fragment>', '#ifndef LEICHT\n#include <lights_physical_fragment>\n#endif')
+      .replace('#include <lights_fragment_begin>', `#ifdef LEICHT\n${LEICHTES_LICHT}\n#else\n${LIGHTS}\n#endif`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         vec3 wn = ${o.normal ? o.normal : 'normalize(vWn) * (gl_FrontFacing ? 1.0 : -1.0)'};
-        float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;
+        ${o.boden ? '\n#ifdef LEICHT\nfloat vDist = distance(vWp, cameraPosition), vAbove = 0.0; gAbove = 0.0;\n#else\n' : ''}float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;${o.boden ? '\n#endif' : ''}
         ${room ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
         ${room ? 'float berg = tunnelTief(vWp, vAbove);' : ''}
         // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
+        #if !defined( GANZ ) && !defined( HEIL )
         if (abs(vAbove) > 0.15) peep(vWp);
+        #endif
         ${o.frag ?? ''}
         ${aux ? FRAG_STUFF : ''}
         ${
           o.snow === false || !aux
             ? ''
-            : `{ float up = wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.35;
+            : `{
+            #ifdef LEICHT
+            float up = wn.y + (korn(vWp.xz*1.7, vDist*uPx*1.7).r-0.5)*0.35; vec3 weiss = vec3(0.80,0.86,0.95);
+            #else
+            float up = wn.y + (vnoise(vWp.xz*1.7)-0.5)*0.35; vec3 weiss = vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y);
+            #endif
             float a = smoothstep(0.86-uCover*0.62, 1.02-uCover*0.5, up) * vAux.x * (1.0-roomIn);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95) + uRich*sparkle(vWp.xz, cameraPosition, vDist)*1.4*step(0.9,wn.y), a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
+            diffuseColor.rgb = mix(diffuseColor.rgb, weiss, a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
         }
-        ${o.foot ? `if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (vnoise(vSp.xz*2.1)-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))*min(vAux.x*4.0,1.0)${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
+        ${o.foot ? `
+        #ifdef LEICHT
+        float fuss = korn(vSp.xz*2.1, vDist*uPx*2.1).r;
+        #else
+        float fuss = vnoise(vSp.xz*2.1);
+        #endif
+        if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (fuss-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))*min(vAux.x*4.0,1.0)${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
         ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-roomIn)*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
@@ -275,7 +321,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${room ? `if (roomIn > 0.0) {
           // Mit der Normale samt Relief: Erst das Streiflicht der Kerzen macht Fugen und Maserung sichtbar.
           vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), ${aux ? 'gloss + 0.12' : '0.12'}); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn;
-          ${aux ? 'if (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }' : ''} }
+          ${aux ? '\n#ifndef LEICHT\nif (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }\n#endif\n' : ''} }
         if (roomIn < 1.0)` : ''}
         totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}(diffuseColor.rgb * lampLight(vWp, wn)*uLampe + feuerAuf(diffuseColor.rgb, vWp, wn, ${aux ? `step(${STUFF.nadel}.0 - 0.5, vAux.w)` : '0.0'})*uLampe);
         ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}
@@ -292,7 +338,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.directDiffuse *= 1.0-berg; reflectedLight.directSpecular *= 1.0-berg; reflectedLight.indirectDiffuse *= (1.0-roomIn)*(1.0-0.96*berg); reflectedLight.indirectSpecular *= (1.0-roomIn)*(1.0-0.96*berg);' : ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn > 0.0 && uMist > 0.0 ? roomIn*roomClear() : 0.0)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam]);
+  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam, o.boden]);
   return m;
 }
 

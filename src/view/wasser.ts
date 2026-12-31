@@ -1,6 +1,7 @@
 /** Das Wasser der ganzen Welt. Jedes Gewässer ist eine flache Fläche und ein Satz Regler; Wellen, Glanz, Spiegelung und Schaum stehen nur hier. */
 import * as THREE from 'three';
 import { pose, type Path } from '../core/path.ts';
+import { fassbar } from './fassung.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
 type Farbe = readonly [r: number, g: number, b: number];
@@ -28,7 +29,7 @@ const f = (n: number): string => n.toFixed(4);
 
 export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
   const own = w.eigenes ?? '', has = (name: string): boolean => own.includes(` ${name}(`), fluss = w.strom !== undefined;
-  return new THREE.ShaderMaterial({
+  return fassbar(new THREE.ShaderMaterial({
     uniforms: { ...U, ...w.uniforms }, side: THREE.DoubleSide, defines: fluss ? { LAUF: 1 } : {},
     vertexShader: `varying vec3 vWp;
       #ifdef LAUF
@@ -45,6 +46,12 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
       varying vec3 vWp;
       #ifdef LAUF
       varying vec4 vLauf;
+      #endif
+      #ifdef LEICHT
+      // Dasselbe Rauschen, nur nachgeschlagen, und die kleinen Wellen fehlen ganz. Was zu fein wäre, blendet schon \`seen\` aus.
+      #define vnoise(q) korn(q, 0.0).r
+      #define vnoised(q) korn(q, 0.0).rba
+      #define uFein 0.0
       #endif
       ${own}
       ${has('nah') ? '' : 'float nah(vec2 p){ return 1e3; }'}
@@ -147,7 +154,7 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
         o += uAurora*vec3(0.03,0.20,0.13)*glatt*(0.3+fres)*(0.6+0.8*k1.x);
         gl_FragColor = vec4(applyMist(o, vWp, cameraPosition), 1.0);
       }`,
-  });
+  }), 'leicht');
 }
 
 /** Band entlang eines Wegs. Das Merkmal `lauf` trägt Abstand zur Mitte, Weglänge und Richtung für `strom`. */

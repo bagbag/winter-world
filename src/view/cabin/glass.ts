@@ -16,7 +16,7 @@ export class Glass {
   private readonly coat = Array.from({ length: FOLK }, () => new THREE.Color());
   private readonly hat = Array.from({ length: FOLK }, () => new THREE.Color());
 
-  constructor(c: Cabin) {
+  constructor(c: Pick<Cabin, 'panes' | 'blocks' | 'walls'> & { readonly room: Pick<Cabin['room'], 'box' | 'lights'> }) {
     const pos: number[] = [], at: number[] = [], half: number[] = [], index: number[] = [];
     c.panes.forEach((p, i) => {
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {

@@ -4,10 +4,11 @@ import {
   PLATEAU, ROAD_HALF, SIDING_S, SIDING_W, WALK_EDGE, arms, doorNode, hasWalk, nodes,
   poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, zebras,
 } from '../world/layout.ts';
-import { HEAD_LAND, boxed, floorUniforms } from './floors.ts';
+import { BODEN_LEICHT, KOPF_LEICHT } from './boden-leicht.ts';
+import { EDGE, HEAD_LAND, HELFER, boxed, floorUniforms } from './floors.ts';
 import { Chart } from './maps.ts';
-import { BUCHSAUM, GLUTSAUM, WOLLSAUM } from '../world/table/naehte.ts';
 import { OPEN_BOOK } from '../world/table/shapes.ts';
+import type { Rechteck } from './table/edges.ts';
 import { Terrain } from './terrain.ts';
 import { wasserMaterial, wasserband } from './wasser.ts';
 
@@ -83,15 +84,6 @@ const HEAD_ROCK = /* glsl */ `
   }
 `;
 
-/** Ungefähre Lage der Kanten aus world/table/naehte.ts, ohne ihre Wellen: Hier zählt nur, was nah am Rand liegt. */
-const EDGE = (() => {
-  const line = (l: readonly XZ[], axis: 0 | 1, on: (p: XZ) => boolean) => { const v = l.filter(on).map((p) => p[axis]); return v.reduce((a, b) => a + b, 0) / v.length; };
-  return {
-    wool: { z0: line(WOLLSAUM, 1, ([x]) => x < -170), x1: line(WOLLSAUM, 0, ([, z]) => z > 130), corner: line(WOLLSAUM.map(([x, z]): XZ => [x - z, z]), 0, ([, z]) => z > 90 && z < 100) },
-    ember: { x0: line(GLUTSAUM, 0, ([, z]) => z < -90), z1: line(GLUTSAUM, 1, ([x]) => x > 215) },
-    book: { x1: line(BUCHSAUM, 0, ([, z]) => z < -90), z1: line(BUCHSAUM, 1, ([x]) => x < -130) },
-  };
-})();
 const FRAG_GROUND = /* glsl */ `
   vec2 muv = mapUv(vWp.xz);
   // Beide Karten tragen Abstände zur Kante, keine Deckung. Darum liegt die Kante in beiden an derselben Stelle.
@@ -254,10 +246,22 @@ const FRAG_GROUND = /* glsl */ `
 `;
 
 export type Ground = { group: THREE.Group; terrain: Terrain };
-/** `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts). Die Kanten selbst baut `buildEdges`. */
-export function buildGround(cut: string): Ground {
+/** `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts), `wo` nennt diese Stellen. Die Kanten selbst baut `buildEdges`. */
+export function buildGround(cut: string, wo: readonly Rechteck[]): Ground {
   const group = new THREE.Group();
-  const terrain = new Terrain(cut + FRAG_GROUND, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HEAD_ROCK}${HEAD_LAND}`, floorUniforms());
+  const terrain = new Terrain({ cut, wo }, `
+#ifdef LEICHT
+${BODEN_LEICHT}
+#else
+${FRAG_GROUND}
+#endif
+`, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HELFER}
+#ifdef LEICHT
+${KOPF_LEICHT}
+#else
+${HEAD_ROCK}${HEAD_LAND}
+#endif
+`, floorUniforms());
   group.add(terrain.group, water());
   return { group, terrain };
 }

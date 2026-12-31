@@ -4,6 +4,7 @@ import { makeRng } from '../../core/math.ts';
 import { BORDERS, REGIONS, TABLE, isCliff, rawLevel, type Built, type RegionHeight, type RegionKey } from '../../world/table/index.ts';
 import type { Geo } from '../geo.ts';
 
+export type Rechteck = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 /** Öffnung in einer Kante bei z = `z`, etwa die Werkstatt im Hang der Stadt */
 export type Opening = { readonly z: number; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
 /** Unterkante aller Schnittflächen: knapp unter der Oberseite des Rahmens */
@@ -103,11 +104,13 @@ export function buildEdges(g: Geo, of: RegionHeight, built: Built, openings: rea
     for (const [x, s] of [[T.x0, -1], [T.x1, 1]] as const) if (q.x0 === x || q.x1 === x) wall('x', x, q.z0, q.z1, [s, 0, 0], () => key, (t) => of(key, x, t), rim, () => null, true);
   }
 }
+/** Was `edgeCut` aus dem Gelände schneidet, als Rechtecke */
+export const edgeRects = (built: Built): Rechteck[] => cliffs(built).map((b) => {
+  const lo = Math.min(b.at, b.at + 0.5 * b.side) + 0.004, hi = lo + 0.492;
+  return b.axis === 'x' ? { x0: lo, x1: hi, z0: b.from, z1: b.to } : { x0: b.from, x1: b.to, z0: lo, z1: hi };
+});
 /** Bedingung im Bodenshader: verwirft die halbe Rasterzelle, in der das Gelände eine Kante als Schräge zeichnen würde. */
 export function edgeCut(built: Built): string {
-  const cuts = cliffs(built).map((b) => {
-    const [p, q] = b.axis === 'x' ? ['vWp.x', 'vWp.z'] : ['vWp.z', 'vWp.x'], lo = Math.min(b.at, b.at + 0.5 * b.side), f = (v: number) => v.toFixed(3);
-    return `(${p}>${f(lo + 0.004)}&&${p}<${f(lo + 0.496)}&&${q}>${f(b.from)}&&${q}<${f(b.to)})`;
-  });
+  const f = (v: number) => v.toFixed(3), cuts = edgeRects(built).map((r) => `(vWp.x>${f(r.x0)}&&vWp.x<${f(r.x1)}&&vWp.z>${f(r.z0)}&&vWp.z<${f(r.z1)})`);
   return cuts.length ? `if (${cuts.join('||')}) discard;` : '';
 }
