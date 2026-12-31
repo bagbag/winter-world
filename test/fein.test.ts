@@ -74,12 +74,13 @@ test('Ein Seil aus kurzen Stücken bleibt, auch wo gleich dünne einzelne Teile 
 test('Ein fernes Teil, das wächst, erscheint in demselben Bild', () => {
   for (const [klein, groß] of [[0, 1], [0.05, 1], [1, 3]] as const) for (let start = 1; start < 5; start++) {
     const m = new Movers(), o = m.add((g) => void g.box(1, 1, 1, 0, 0, 0, 0xffffff), 0), auge = { x: 0, y: 0, z: groß * 50, distance: 0, calm: false, camera: new THREE.PerspectiveCamera() };
-    const netz = m.finish(new THREE.MeshBasicMaterial())!;
+    const zeige = (): void => (m.begin(auge, false), m.update(0, auge, 40, true, new THREE.Box3()));
+    const netz = m.finish(new THREE.MeshBasicMaterial(), new THREE.Group())!;
     o.scale.setScalar(klein);
-    for (let i = 0; i < start; i++) m.update(auge, 40);
+    for (let i = 0; i < start; i++) zeige();
     assert.equal(netz.getVisibleAt(0), false);
     o.scale.setScalar(groß);
-    m.update(auge, 40);
+    zeige();
     assert.equal(netz.getVisibleAt(0), true, `${klein} auf ${groß} nach ${start} Bildern`);
   }
 });

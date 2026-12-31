@@ -25,7 +25,7 @@ export type Trasse = {
   readonly len: number;
   readonly steilste: number;
   readonly model: Model;
-  readonly zaehne: { readonly count: number; readonly draw: (g: Geo) => void; readonly lage: (i: number, wagen: readonly Fahrt[], out: THREE.Matrix4) => THREE.Matrix4 };
+  readonly zaehne: { readonly count: number; readonly draw: (g: Geo) => void; /** Weicht dieser Zahn gerade aus? Sonst steht er wie ohne Wagen. */ readonly offen: (i: number, wagen: readonly Fahrt[]) => boolean; readonly lage: (i: number, wagen: readonly Fahrt[], out: THREE.Matrix4) => THREE.Matrix4 };
   readonly ort: (at: number, seite?: Seite, quer?: number, hoch?: number) => Ort;
 };
 
@@ -91,6 +91,9 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     by.copy(u);
     return out.makeBasis(bx, by, bz).setPosition(p.x + n.x * q + u.x * z.dy, p.y + n.y * q + u.y * z.dy, p.z + n.z * q + u.z * z.dy);
   };
+
+  // `lage` schaut für die Schräge 0,2 weit nach beiden Seiten.
+  const offenBei: Trasse['zaehne']['offen'] = (i, wagen) => wagen.some((w) => { const d = zaehne[i]!.s - w.at; return d > -HINTEN - AUSLAUF - 0.2 && d < VORN + AUSLAUF + 0.2; });
 
   /** Streifen gleichen Querschnitts von a bis b; `form` liefert je Stelle die Ecken (quer, hoch). `weg` nennt Seiten, die niemand sieht. */
   const streifen = (g: Geo, a: number, b: number, form: (s: number) => readonly (readonly [number, number])[], color: number, snow: number, weg: readonly number[] = [], every = 1) => {
@@ -169,7 +172,7 @@ export function reissverschluss(o: TrasseOpts): Trasse {
     return [a, b];
   }
 
-  return { len, steilste, model, zaehne: { count: zaehne.length, draw: zahn, lage }, ort };
+  return { len, steilste, model, zaehne: { count: zaehne.length, draw: zahn, offen: offenBei, lage }, ort };
 }
 
 /** Ein Zahn mit seinem Stück Band. Zahnmitte im Ursprung, Band nach +x. */
@@ -186,12 +189,13 @@ export function zahnreihe(t: Trasse, draw: Geo): { mesh: THREE.InstancedMesh; se
   t.zaehne.draw(draw);
   const mesh = new THREE.InstancedMesh(draw.form(), matMoving, t.zaehne.count), m = new THREE.Matrix4();
   mesh.castShadow = mesh.receiveShadow = true;
-  let last: string | null = null;
+  let last: string | null = null, vorher: readonly Fahrt[] | null = null;
   const set = (wagen: readonly Fahrt[]) => {
     const key = wagen.map((w) => `${w.at.toFixed(3)}/${w.seite}`).join();
     if (key === last) return;
     last = key;
-    for (let i = 0; i < t.zaehne.count; i++) mesh.setMatrixAt(i, t.zaehne.lage(i, wagen, m));
+    for (let i = 0; i < t.zaehne.count; i++) if (!vorher || t.zaehne.offen(i, wagen) || t.zaehne.offen(i, vorher)) mesh.setMatrixAt(i, t.zaehne.lage(i, wagen, m));
+    vorher = wagen;
     mesh.instanceMatrix.needsUpdate = true;
   };
   set([]);

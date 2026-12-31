@@ -148,6 +148,8 @@ export class Interiors {
   private rooms: Room[] = [];
   private moving: Room | null = null;
   private power: ((w: World) => number) | undefined;
+  private war: World | null = null;
+  private frame = 0;
   private slots: (Room | null)[] = Array.from({ length: SLOTS }, () => null);
   private job: { room: Room; run: Generator<void> } | null = null;
 
@@ -221,9 +223,13 @@ export class Interiors {
   /** Je Bild: Quellen nachführen und höchstens rund `ms` Millisekunden an den Feldern rechnen */
   update(w: World, dt: number, eye: { x: number; y: number; z: number }, out: Outside, ms = 1.2): void {
     if (!this.rooms.length) return;
+    const neu = this.war !== w;
+    this.war = w;
+    this.frame++;
     for (const r of this.rooms) {
       r.dist = Math.hypot(eye.x - r.mid.x, eye.y - r.mid.y, eye.z - r.mid.z);
-      this.shine(r, w, out);
+      // Von weitem sieht man nur ein helles Fenster.
+      if (neu || r.dist < REACH || (this.frame + r.row) % 4 === 0) this.shine(r, w, out);
       r.strength = clamp(r.strength + (r.ready ? dt : -dt) / 0.8);
       table[(r.row * COLS + 1) * 4 + 3] = r.strength * r.strength * (3 - 2 * r.strength);
     }

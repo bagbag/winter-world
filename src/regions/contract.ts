@@ -258,7 +258,7 @@ export type Eye = {
   readonly camera: THREE.Camera;
 };
 export type View = {
-  /** Bewegtes und Veränderliches */
+  /** Bewegtes und Veränderliches. Verteilt ein Netz seine Teile über das Areal hinaus oder verschiebt sie erst im Shader, braucht es `frustumCulled = false`: Dann gilt das Areal nie als außerhalb des Bildes. Gefragt wird nur einmal nach dem Bauen, und Lampen oder Shaderwerte, die über das Areal hinaus wirken, zählen nicht mit. */
   readonly group?: THREE.Object3D;
   /** Bewegtes, Innenräume und Beschriftung für die Nähe. Jenseits von `until` ausgeblendet. */
   readonly detail?: Sight & { readonly group: THREE.Object3D };
@@ -266,7 +266,7 @@ export type View = {
   readonly figures?: readonly (Figure | Folk)[];
   /** Tiere. Wie bei Figuren gilt: Objekte behalten und verändern, nicht je Bild neu anlegen */
   readonly beasts?: readonly Beast[];
-  /** Zustand stets aus `w` ableiten: Ferne Orte bekommen nicht jedes Bild einen Aufruf. */
+  /** Zustand stets aus `w` ableiten: Ferne und gerade nicht sichtbare Orte bekommen nicht jedes Bild einen Aufruf. Nur hier darf sich etwas bewegen. */
   readonly update?: (w: World, dt: number, eye: Eye) => void;
 };
 export type Scene = { readonly build: (site: Site) => View | null };

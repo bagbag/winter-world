@@ -490,8 +490,8 @@ export class FolkView {
     t.since = act === t.act && t.key ? t.since + dt : 0;
     t.act = act;
     const y = f.y + (act === 'ski' ? 0.02 : 0);
-    M.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
-    this.mesh.setMatrixAt(t.inst, M);
+    const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
+    this.mesh.setMatrixAt(t.inst, base);
     const tall = 1.3 * f.size * f.alpha;
     const live = this.show(t, f.x, y, f.z, tall, eye, (q) => dress(o, q));
     if (!live && t.seen !== this.frame) return;
@@ -516,14 +516,13 @@ export class FolkView {
         greetOver(this.tmp, c, act, smooth(0, 0.3, t.greet) * smooth(0, 0.4, f.gruss), t.greet, Math.atan2(Math.sin(turn), Math.cos(turn)), !!f.pet || !!f.licht, !!f.hüpft);
       }
       this.settle(t, this.tmp, key, dt, act === 'stolper' || act === 'hinfall' ? 0.12 : 0.38);
-      this.greift(wer, t, M);
+      this.greift(wer, t, base);
       const lid = t.level === 0 ? blink(time, t.seed) : 1, eyes = t.now[J.eyes]!;
       t.now[J.eyes] = eyes * lid;
       solve(t.now, t.build, this.data, t.inst * STRIDE, t.grip);
       t.now[J.eyes] = eyes;
       if (o.loose) this.doff(t, !!f.hutab);
     }
-    const base = BASE.compose(P.set(f.x, y, f.z), Q4.setFromEuler(E.set(-(f.nick ?? 0), f.heading, 0, 'YXZ')), S.set(s, s, s));
     this.hang(t, base, f.hold || (OWN[act] ?? ''));
     if (act === 'eis' && t.level < 2)
       for (const k of [B.footL, B.footR]) {

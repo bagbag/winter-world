@@ -15,7 +15,7 @@ function areale(w: World) {
     lamps.push(l);
     return l;
   } }, [], [], () => undefined);
-  const roots = (s as unknown as { movers: { groups: { root: THREE.Object3D }[] } }).movers.groups.map((g) => g.root);
+  const roots = (s as unknown as { movers: { groups: { root: THREE.Object3D }[][] } }).movers.groups.flat().map((g) => g.root);
   return {
     s, licht: () => lamps.map((l) => rund([l.x, l.z, l.power, l.on?.() ?? 1])),
     // Wo Unsichtbare stehen, ist gleich.

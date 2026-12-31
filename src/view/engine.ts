@@ -183,6 +183,7 @@ export class Engine {
     this.gl.info.autoReset = false;
     this.gl.setClearColor(0x050608, 1);
     this.sun.castShadow = true;
+    this.scene.matrixAutoUpdate = false;
     this.scene.add(this.sun, this.sun.target, this.hemi);
   }
 

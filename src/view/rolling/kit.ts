@@ -3,7 +3,7 @@ import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/u
 import { beimWechsel, t } from '../../sprache/index.ts';
 import { sammelnetz } from '../fein.ts';
 import { Geo, type Opt } from '../geo.ts';
-import { ablegenAlle, packen } from '../kopie.ts';
+import { ablegenAlle, färbe, packen } from '../kopie.ts';
 import { paint } from '../material.ts';
 
 /*
@@ -150,7 +150,7 @@ export class Depot {
     this.drawn += this.triangles.get(name)![level];
     this.mesh.setGeometryIdAt(i, id[level]);
     this.mesh.setMatrixAt(i, m);
-    this.mesh.setColorAt(i, color);
+    färbe(this.mesh, i, color);
     if (i >= this.shown) this.mesh.setVisibleAt(i, true);
   }
   end(): void {

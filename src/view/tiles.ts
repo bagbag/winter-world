@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { anfang, bewerte, bild, ecken, folge, gestuft, imBild, leineImBild, ordnen, reihe, type Folge, type Keyed } from './fein.ts';
 import { Baker, bake, type Geo, type Part } from './geo.ts';
 import { ablegen, packen } from './kopie.ts';
+import { Ruhegruppe } from './ruhe.ts';
 import type { View } from './view.ts';
 
 const SIZE = 80;
@@ -33,7 +34,7 @@ const BOX = new THREE.Box3(), MID = new THREE.Vector3();
  * Alles Unbewegte. Je Kachel ein Netz, Bauteile nach Größe sortiert (`Folge`), Kleines am Ende der Liste fällt weg.
  */
 export class Tiles {
-  readonly group = new THREE.Group();
+  readonly group = new Ruhegruppe();
   readonly list: Tile[] = [];
   triangles = 0;
   bytes = 0;
@@ -170,6 +171,9 @@ export class Tiles {
     const { sonne, fein: { teile, ganz } } = bild;
     for (const t of this.list) {
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
+      const seen = v.frustum.intersectsBox(t.box), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
+      t.mesh.visible = seen || schattet;
+      if (!t.mesh.visible) continue;
       // Ein Ort mit eigener Regel steht für sich.
       const d = (ganz || t.seen ? t.box : t.whole).distanceToPoint(v.pos), near = imBild(d, teile), leine = leineImBild(d);
       // Neues erscheint wie beim Heranfahren: erst die großen Teile, dann immer kleinere.
@@ -178,7 +182,7 @@ export class Tiles {
       t.mesh.geometry.setDrawRange(from, n);
       t.mesh.visible = n > 0 && (t.seen?.(t.at) ?? true);
       if (t.nah) continue;
-      t.mesh.castShadow = t.mesh.visible && (sonne?.trifftKasten(t.box) ?? true);
+      t.mesh.castShadow = t.mesh.visible && schattet;
     }
   }
 }

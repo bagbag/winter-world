@@ -50,6 +50,13 @@ export function ablegenAlle(b: THREE.BatchedMesh, formen: number): void {
   ablegen(b.geometry);
 }
 
+const ALT = new THREE.Color();
+/** Farbe eines Teils im Sammelnetz. Bleibt sie, wird nichts hochgeladen. */
+export function färbe(b: THREE.BatchedMesh, i: number, { r, g, b: blau }: THREE.Color): void {
+  b.getColorAt(i, ALT);
+  if (ALT.r !== Math.fround(r) || ALT.g !== Math.fround(g) || ALT.b !== Math.fround(blau)) b.setColorAt(i, ALT.setRGB(r, g, blau));
+}
+
 /** Textur einer Leinwand, die fertig bemalt ist und sich nie ändert */
 export function abzug(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);

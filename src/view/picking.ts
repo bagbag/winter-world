@@ -63,6 +63,7 @@ export class Picker {
   private readonly trees: readonly Tree[];
   private readonly tiefe: Tiefe | undefined;
   private readonly v = new THREE.Vector3();
+  private füße: readonly Spot[] | null = null;
 
   constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[], tiefe?: Tiefe) {
     this.tiefe = tiefe;
@@ -372,8 +373,10 @@ export class Picker {
   /** Baum, der der Bildmitte am nächsten steht. Für die Liste und die Tastatur. */
   middleTree(): Spot | null {
     let best: Spot | null = null, d = Math.min(innerWidth, innerHeight) * 0.3;
-    for (const t of [...this.trees, ...hölzer()]) {
-      const at = { x: t.x, y: this.rig.set.sight.terrain.height(t.x, t.z), z: t.z }, p = this.project(at), r = Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2);
+    // Die Höhe des Bodens zu suchen kostet, und kein Baum wandert.
+    this.füße ??= [...this.trees, ...hölzer()].map(({ x, z }) => ({ x, y: this.rig.set.sight.terrain.height(x, z), z }));
+    for (const at of this.füße) {
+      const p = this.project(at), r = Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2);
       if (p.ahead && r < d) [d, best] = [r, at];
     }
     return best;

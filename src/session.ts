@@ -131,6 +131,8 @@ export class Session implements ViewPort {
   /** Zeigt im nächsten Bild den Wagen, in dem Herr Eilig sitzt, von innen. */
   private readonly drinnen: () => void;
   private readonly eye: Seats;
+  /** Orte, vor denen der Hintergrund scharf bleibt */
+  private readonly scharf: SimPort['atlas']['places'];
 
   constructor(el: HTMLCanvasElement, shown: Shown, port: SimPort, rig: CameraRig, film: Director, trees: readonly Tree[], eye: Seats, ton: FolgeTon = stumm, drinnen = (): void => {}, tiefe?: Tiefe) {
     this.el = el;
@@ -138,6 +140,7 @@ export class Session implements ViewPort {
     this.shown = shown;
     this.seen = shown.world;
     this.port = port;
+    this.scharf = port.atlas.places.filter((p) => p.scharf);
     this.rig = rig;
     this.film = film;
     this.eye = eye;
@@ -1086,7 +1089,7 @@ export class Session implements ViewPort {
       if (this.follows() && !rig.following && !this.cabin()?.startsWith('ort:')) this.set({ kind: 'frei' });
       look.set(rig.shown.x, rig.shown.y, rig.shown.z);
       focus = rig.schärfe;
-      aperture = 0.5 * smooth(70, 20, focus) * smooth(3, 7, Math.min(...this.port.atlas.places.map((p) => (p.scharf ? Math.hypot(p.at.x - look.x, p.at.z - look.z) : Infinity))));
+      aperture = 0.5 * smooth(70, 20, focus) * smooth(3, 7, Math.min(...this.scharf.map((p) => Math.hypot(p.at.x - look.x, p.at.z - look.z))));
       const cabin = this.cabin(), { anflug } = this;
       if (anflug && !rig.flying) {
         this.veil = Math.max(this.veil, (anflug.zu += dt * 5));

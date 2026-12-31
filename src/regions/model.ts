@@ -43,10 +43,13 @@ export type Model<S = void> = {
 };
 
 export function setPose(o: THREE.Object3D, part: Part, p: Pose = {}): void {
+  // Wo etwas Verborgenes steht, sieht niemand. Vorräte wie Tropfen und Bälle liegen fast immer so da.
+  if (!(o.visible = p.show ?? true)) return;
   o.position.set(part.at[0] + (p.x ?? 0), part.at[1] + (p.y ?? 0), part.at[2] + (p.z ?? 0));
-  o.rotation.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0);
+  const { rx = 0, ry = 0, rz = 0 } = p, { rotation: r } = o;
+  // Jedes Setzen rechnet die Drehung in Winkelfunktionen um, und die meisten Teile ruhen.
+  if (r.x !== rx || r.y !== ry || r.z !== rz) r.set(rx, ry, rz);
   o.scale.set(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1);
-  o.visible = p.show ?? true;
 }
 
 /** Warenfarben gelten auf dem ganzen Tisch. */

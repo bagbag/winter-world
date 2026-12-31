@@ -21,7 +21,7 @@ export type Fein = {
   readonly boden: number;
   readonly masche: number;
 };
-/** Das laufende Bild. `Stage` stellt es ein, gelesen wird es erst beim Zeichnen. Ohne Bühne (Tests, Aufwärmen) bleibt alles ganz. */
+/** Das laufende Bild. `Stage` stellt es ein, gelesen wird es erst beim Zeichnen. Ohne Bühne (Tests, Aufwärmen) bleibt alles ganz. `Scenery` fragt schon vorher danach: `view` gilt dann bereits, `sonne` noch vom letzten Bild. */
 export const bild: { view: View | null; sonne: SunShadow | null; fein: Fein } = { view: null, sonne: null, fein: QUALITY.mittel.fein };
 
 /**
@@ -113,20 +113,21 @@ export const imBild = (d: number, punkte: number): number => d * (bild.view?.px 
 export const leineImBild = (d: number): number => d * (bild.view?.px ?? 0) * bild.fein.leinen;
 
 /** Was `BatchedMesh` vor jedem Zeichnen zusammenstellt. three gibt es nicht nach außen. */
-type Liste = { _visibilityChanged: boolean; _multiDrawCount: number; readonly _multiDrawStarts: Int32Array; readonly _multiDrawCounts: Int32Array; readonly _indirectTexture: THREE.DataTexture };
+type Liste = { _visibilityChanged: boolean; _multiDrawCount: number; readonly _multiDrawStarts: Int32Array; readonly _multiDrawCounts: Int32Array; readonly _indirectTexture: THREE.DataTexture; readonly _matricesTexture: THREE.DataTexture };
 /** Von welcher bis zu welcher Ecke ein Teil gezeichnet wird */
 export type Strecke = { ab: number; bis: number };
 export const GANZ: Strecke = { ab: 0, bis: Infinity }, NICHTS: Strecke = { ab: 0, bis: 0 };
 const STRECKE: Strecke = { ab: 0, bis: 0 };
 /**
  * Fragt vor jedem Zeichnen eines Sammelnetzes, welche Ecken jedes Teil wirklich braucht, im Bild und im Schatten getrennt.
- * Ersetzt die eigene Sichtprüfung von three, die im Schatten nur den Lichtkasten kennt.
+ * `vorher` läuft einmal vor jedem Durchgang. Ersetzt die eigene Sichtprüfung von three, die im Schatten nur den Lichtkasten kennt.
  */
-export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: boolean) => Strecke): void {
+export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: boolean) => Strecke, vorher?: () => void): void {
   const l = b as unknown as Liste;
   if (!(l._multiDrawCounts instanceof Int32Array && l._multiDrawStarts instanceof Int32Array && l._indirectTexture)) throw new Error('BatchedMesh von three hat sich geändert, siehe fein.ts');
   const siebe = (schatten: boolean): void => {
     if (!bild.view) return;
+    vorher?.();
     const { _multiDrawStarts: starts, _multiDrawCounts: counts } = l, wer = l._indirectTexture.image.data as Uint32Array, bytes = b.geometry.index?.array.BYTES_PER_ELEMENT ?? 1;
     let n = 0;
     for (let k = 0; k < l._multiDrawCount; k++) {
@@ -152,20 +153,46 @@ export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: bool
     siebe(true);
   };
 }
-const LAGE = new THREE.Matrix4(), BALL = new THREE.Sphere(), BOX = new THREE.Box3();
+const BALL = new THREE.Sphere(), BOX = new THREE.Box3(), EINS = new THREE.Matrix4();
 /** Sammelnetz, dessen Teile an ihrer Lage stehen: Was weder zu sehen ist noch ins Bild schattet, entfällt. Mit `formen` (je Form, nach Kennung) entfällt nach `ganz` auch zu Kleines darin. */
 export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[]): void {
+  const l = b as unknown as Liste, welt = b.matrixWorld.clone();
+  // Je Teil: Mitte und Halbmesser in der Welt, Maßstab, Form. Bild und Schatten fragen dasselbe, und was ruht, auch im nächsten Bild noch. `stand` zählt, seit wann es gilt.
+  let kugeln = new Float32Array(0), gilt = new Uint32Array(0), stand = 1, version = -1, schief = true;
+  const miss = (i: number, id: number): void => {
+    b.getBoundingSphereAt(id, BALL);
+    const e = l._matricesTexture.image.data as Float32Array, a = i * 16, o = i * 6, { x, y, z } = BALL.center;
+    const k = Math.sqrt(Math.max(e[a]! ** 2 + e[a + 1]! ** 2 + e[a + 2]! ** 2, e[a + 4]! ** 2 + e[a + 5]! ** 2 + e[a + 6]! ** 2, e[a + 8]! ** 2 + e[a + 9]! ** 2 + e[a + 10]! ** 2));
+    BALL.center.set(e[a]! * x + e[a + 4]! * y + e[a + 8]! * z + e[a + 12]!, e[a + 1]! * x + e[a + 5]! * y + e[a + 9]! * z + e[a + 13]!, e[a + 2]! * x + e[a + 6]! * y + e[a + 10]! * z + e[a + 14]!);
+    BALL.radius *= k;
+    if (schief) BALL.applyMatrix4(welt);
+    kugeln[o] = BALL.center.x;
+    kugeln[o + 1] = BALL.center.y;
+    kugeln[o + 2] = BALL.center.z;
+    kugeln[o + 3] = BALL.radius;
+    kugeln[o + 4] = k;
+    kugeln[o + 5] = id;
+    gilt[i] = stand;
+  };
   sieben(b, (i, schatten) => {
-    const { view, sonne, fein } = bild, id = b.getGeometryIdAt(i);
-    b.getMatrixAt(i, LAGE);
-    b.getBoundingSphereAt(id, BALL)!.applyMatrix4(LAGE).applyMatrix4(b.matrixWorld);
+    const { view, sonne, fein } = bild, id = b.getGeometryIdAt(i), o = i * 6;
+    if (gilt[i] !== stand || kugeln[o + 5] !== id) miss(i, id);
+    BALL.center.set(kugeln[o]!, kugeln[o + 1]!, kugeln[o + 2]!);
+    BALL.radius = kugeln[o + 3]!;
     if (schatten ? sonne && !sonne.trifft(BALL) : !view!.frustum.intersectsSphere(BALL)) return NICHTS;
     const f = fein.ganz ? formen?.[id] : undefined;
     if (!f) return GANZ;
-    const d = Math.max(0, BALL.distanceToPoint(view!.pos)), size = imBild(d, fein.ganz), leine = leineImBild(d), k = LAGE.getMaxScaleOnAxis();
+    const d = Math.max(0, BALL.distanceToPoint(view!.pos)), size = imBild(d, fein.ganz), leine = leineImBild(d), k = kugeln[o + 4]!;
     STRECKE.ab = anfang(f, leine / k);
     STRECKE.bis = ecken(f, size / k);
     return STRECKE;
+  }, () => {
+    if (version !== l._matricesTexture.version || !welt.equals(b.matrixWorld)) {
+      version = l._matricesTexture.version;
+      schief = !welt.copy(b.matrixWorld).equals(EINS);
+      stand++;
+    }
+    if (gilt.length < b.maxInstanceCount) [kugeln, gilt] = [new Float32Array(b.maxInstanceCount * 6), new Uint32Array(b.maxInstanceCount)];
   });
 }
 /**

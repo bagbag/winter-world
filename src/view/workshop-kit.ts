@@ -3,7 +3,7 @@ import { SHADE_GLSL, SHADE_U, type ShadeRoom } from '../regions/stadt/werkstatt/
 import { FLOOR } from '../sim/workshop.ts';
 import { ordnen, sammelnetz } from './fein.ts';
 import { Geo, bake } from './geo.ts';
-import { ablegenAlle, packen } from './kopie.ts';
+import { ablegenAlle, färbe, packen } from './kopie.ts';
 import { paint } from './material.ts';
 import type { Stuff } from './surface.ts';
 
@@ -179,7 +179,7 @@ export class Puppets {
     this.n++;
     this.mesh.setGeometryIdAt(i, id);
     this.mesh.setMatrixAt(i, m);
-    this.mesh.setColorAt(i, color ?? this.white);
+    färbe(this.mesh, i, color ?? this.white);
     if (i >= this.shown) this.mesh.setVisibleAt(i, true);
   }
   end(): void {
