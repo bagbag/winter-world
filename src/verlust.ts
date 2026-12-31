@@ -1,5 +1,4 @@
 import type { Order } from './contract.ts';
-import type { Quality } from './view/engine.ts';
 import type { View } from './view/camera/arc.ts';
 
 /**
@@ -13,7 +12,6 @@ type Hier = { readonly ort: Ort | null; readonly stand?: Stand; readonly verlust
 const HIER = 'tischrand.hier', VERLUSTE = 'tischrand.verluste';
 /** So lange zählt ein Verlust für den nächsten mit */
 const KURZ = 5 * 60_000;
-const STUFEN: readonly Quality[] = ['niedrig', 'mittel', 'hoch'];
 
 /** Gilt nur für diesen Tab und übersteht das Neuladen. */
 function lies<T>(k: string): T | null {
@@ -49,7 +47,6 @@ export function rückkehr(): Rückkehr {
   schreib(HIER, aufgeben ? { ort, verlust: true } : null);
   return { ort, sparsamer: Math.max(0, n - 1), aufgeben };
 }
-export const sparsam = (q: Quality, um: number): Quality => STUFEN[Math.max(0, STUFEN.indexOf(q) - um)]!;
 
 /** Was schiefging. `verlust`: Grafik weg. `beendet`: ganze Seite vom Gerät beendet. `fehler`: Das Programm bricht in jedem Bild ab. `ungültig`, `leer`: siehe `Engine.probe`. */
 type Fall = 'verlust' | 'beendet' | 'fehler' | 'ungültig' | 'leer';

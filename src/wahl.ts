@@ -1,4 +1,5 @@
 import type { Prefs, Store } from './contract.ts';
+import { liesWahl } from './stufen.ts';
 import { ENGLISCH_FERTIG, sprache, stelle, t, type Sprache, type Texte } from './sprache/index.ts';
 
 /** Was schon vor dem ersten Bild gilt: Speicher, Detailstufe, Bewegung und Sprache. Lädt mit dem Startbild, darf also nichts Großes einbinden. */
@@ -34,9 +35,9 @@ function gemerkt(): Partial<Prefs> {
     return {};
   }
 }
-export function chosen(): Pick<Prefs, 'quality' | 'sprache' | 'motion'> {
-  const { quality: q, sprache: p, motion: m } = gemerkt(), s = !zweisprachig ? null : ansicht || p;
-  return { quality: q === 'niedrig' || q === 'mittel' || q === 'hoch' ? q : 'auto', sprache: s === 'de' || s === 'en' ? s : 'auto', motion: m === 'ruhig' || m === 'voll' ? m : 'system' };
+export function chosen(): Pick<Prefs, 'quality' | 'own' | 'sprache' | 'motion'> {
+  const w = gemerkt(), { sprache: p, motion: m } = w, s = !zweisprachig ? null : ansicht || p;
+  return { ...liesWahl(w), sprache: s === 'de' || s === 'en' ? s : 'auto', motion: m === 'ruhig' || m === 'voll' ? m : 'system' };
 }
 
 const SEITE = { titel: 'Der Tisch am Rand der Welt', leinwand: 'Weihnachtliche Modellbau-Anlage' };

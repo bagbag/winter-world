@@ -1,6 +1,7 @@
-import type { Prefs, Thing, Volume } from '../contract.ts';
+import type { Own, Prefs, Thing, Volume } from '../contract.ts';
 import { creditsSheet } from './credits.ts';
 import { t as zeige } from '../sprache/index.ts';
+import { ändere, AUFLÖSUNGEN, gleicheTeile } from '../stufen.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Panel, Ui } from './shell.ts';
@@ -79,14 +80,38 @@ export class DeskPanel implements Panel {
       this.sync.push(() => attr(b, 'aria-checked', String(memory.prefs[k])));
       return b;
     };
-    const choice = <K extends 'motion' | 'quality' | 'blur'>(k: K, name: string, all: [Prefs[K], string][]) => {
+    const group = <V>(name: string, all: readonly (readonly [V, string])[], pressed: (v: V) => boolean, choose: (v: V) => void, offered: (v: V) => boolean = () => true) => {
       const l = all.map(([v, t]) => {
-        const b = h('button', { type: 'button', class: 'blech', onclick: () => ui.prefs({ [k]: v }) }, t);
-        this.sync.push(() => attr(b, 'aria-pressed', String(memory.prefs[k] === v)));
+        const b = h('button', { type: 'button', class: 'blech', onclick: () => pressed(v) || choose(v) }, t);
+        this.sync.push(() => {
+          attr(b, 'aria-pressed', String(pressed(v)));
+          b.hidden = !offered(v);
+        });
         return b;
       });
-      return h('div', { class: 'wahl', role: 'group', 'aria-label': name }, h('span', {}, name), h('div', {}, ...l));
+      const row = h('div', { class: 'wahl', role: 'group', 'aria-label': name }, h('span', {}, name), h('div', {}, ...l));
+      // Eine einzige Möglichkeit ist keine Wahl.
+      this.sync.push(() => (row.hidden = l.filter((b) => !b.hidden).length < 2));
+      return row;
     };
+    const choice = <K extends 'motion' | 'quality' | 'blur'>(k: K, name: string, all: [Prefs[K], string][], offered?: (v: Prefs[K]) => boolean) =>
+      group(name, all, (v) => memory.prefs[k] === v, (v) => ui.prefs({ [k]: v }), offered);
+    const { grafik } = ui, own = (k: keyof Own, v: Own[keyof Own]) => ui.prefs(ändere(grafik.level, k, v as never, (o) => grafik.ratio(o)));
+    const part = (k: 'shadow' | 'effects', name: string, words: readonly [string, string, string]) =>
+      group(name, [['niedrig', words[0]], ['mittel', words[1]], ['hoch', words[2]]] as const, (v) => grafik.level[k] === v, (v) => own(k, v));
+    const parts = group('Kleinteile', [['niedrig', 'Wenige'], ['hoch', 'Alle']] as const, (v) => gleicheTeile(grafik.level.parts, v), (v) => own('parts', v));
+    // Auf vielen Bildschirmen ergeben mehrere Stufen dasselbe Bild. Dann steht nur die höchste davon da.
+    const sharp = (pixel: Own['pixel']) => grafik.ratio({ ...grafik.level, pixel });
+    const tip = h('p', { class: 'leise' }, 'Ruckelt es, versuche zuerst eine niedrigere Auflösung.');
+    const pixels = group('Auflösung', [['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['voll', 'Voll']] as const, (v) => sharp(v) === sharp(grafik.level.pixel), (v) => own('pixel', v),
+      (v) => v === 'voll' || sharp(v) < sharp(AUFLÖSUNGEN[AUFLÖSUNGEN.indexOf(v) + 1]!));
+    this.sync.push(() => {
+      tip.hidden = pixels.hidden;
+      // Der Platz bleibt: Sonst rückten die Knöpfe unter dem Finger hoch, der gerade „Niedrig“ tippt.
+      tip.style.visibility = sharp(grafik.level.pixel) === sharp('niedrig') ? 'hidden' : '';
+    });
+    const fine = h('details', {}, h('summary', {}, 'Genauer einstellen'), tip, pixels,
+      part('shadow', 'Schatten', ['Niedrig', 'Mittel', 'Hoch']), parts, part('effects', 'Effekte', ['Wenige', 'Mehr', 'Alle']));
     const speech = !!ui.language && h('div', { class: 'wahl', role: 'group', 'aria-label': 'Sprache' }, h('span', {}, document.createTextNode('Sprache · Language')),
       h('div', {}, ...languages(ui.language, ['auto', 'de', 'en']).map(({ v, b }) => (this.sync.push(() => attr(b, 'aria-pressed', String(memory.prefs.sprache === v))), b))));
     const empty = h('button', { type: 'button', class: 'blech' }, drawing(icon('leeren')), h('span', {}, 'Heft leeren'));
@@ -111,7 +136,7 @@ export class DeskPanel implements Panel {
       h('div', { class: 'blick' }, tile('ausblenden', 'Alles ausblenden', () => ui.hide(), 'ohne'), kipp('names', 'Namen zeigen')),
       h('h3', {}, 'Klang'), h('div', { class: 'klang' }, this.sound, h('div', {}, f.gesamt.row, f.musik.row, f.umgebung.row)),
       h('h3', {}, h('label', { for: 'gruß' }, 'Gruß am Bahnhof')), h('div', { class: 'gruß' }, this.greet, hang, link, out),
-      h('h3', {}, 'Darstellung'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch']]), choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),
+      h('h3', {}, 'Darstellung'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['eigene', 'Eigene']], (v) => v !== 'eigene' || !!memory.prefs.own), fine, choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),
       kipp('captions', 'Bildunterschrift im Film'), kipp('beacon', 'Hinweislampe am Rand'), kipp('autoFilm', 'Tour beginnt von selbst nach einer Weile'), kipp('keys', 'Kurztasten'),
       h('div', { class: 'gruß' }, empty, sure),
       kofi('Auf Ko-fi unterstützen'),

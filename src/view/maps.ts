@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Quality } from '../contract.ts';
 import type { XZ } from '../core/path.ts';
 import { abgeben } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
@@ -105,7 +106,7 @@ const INK_OUT = /* glsl */ `
   }`;
 
 export type MapSizes = { table: number; near: number; light: number; lightNear: number };
-export const MAP_SIZES: Record<'hoch' | 'mittel' | 'niedrig', MapSizes> = {
+export const MAP_SIZES: Record<Quality, MapSizes> = {
   hoch: { table: 4096, near: 2048, light: 1024, lightNear: 1024 },
   mittel: { table: 4096, near: 1024, light: 1024, lightNear: 512 },
   niedrig: { table: 2048, near: 1024, light: 512, lightNear: 512 },
@@ -159,21 +160,20 @@ export class GroundMaps implements Lights {
   private stampK = new THREE.InstancedBufferAttribute(new Float32Array(STAMPS * 2), 2);
   private stampGeo = quad();
   private edge = 0;
-  /** Die Tischkarte ist gemalt */
+  /** Die Tischkarte ist gemalt, der Nahausschnitt auch */
   private painted = false;
+  private closeUp = false;
   private started = false;
   private drift = 0;
   private c = new THREE.Color();
+  private readonly max: number;
 
   constructor(gl: THREE.WebGLRenderer, sizes: MapSizes) {
-    const max = gl.capabilities.maxTextureSize;
-    const wide = (w: number): [number, number] => {
-      while (w > max) w /= 2;
-      return [w, Math.round((w * HALF_Z) / HALF_X)];
-    };
+    this.max = gl.capabilities.maxTextureSize;
+    const wide = (w: number): [number, number] => this.wide(w);
     const plain = { depthBuffer: false };
     const mip = { ...plain, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 };
-    const edge = Math.min(max, sizes.near), glow = { ...plain, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } as const;
+    const edge = Math.min(this.max, sizes.near), glow = { ...plain, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } as const;
     this.table = new THREE.WebGLRenderTarget(...wide(sizes.table), mip);
     this.close = new THREE.WebGLRenderTarget(edge, edge, mip);
     this.tintTable = new THREE.WebGLRenderTarget(...wide(sizes.table / 2), mip);
@@ -218,6 +218,24 @@ export class GroundMaps implements Lights {
     U.uRoadSnow.value = this.snowMap.texture;
   }
 
+  private wide(w: number): [number, number] {
+    while (w > this.max) w /= 2;
+    return [w, Math.round((w * HALF_Z) / HALF_X)];
+  }
+  /** Andere Größen, gemalt wird im nächsten Bild. Der Straßenschnee behält seine: In ihm stecken die Spuren, und die lassen sich nicht neu malen. */
+  resize(sizes: MapSizes): void {
+    const edge = Math.min(this.max, sizes.near);
+    this.table.setSize(...this.wide(sizes.table));
+    this.close.setSize(edge, edge);
+    if (this.hasTint) {
+      this.tintTable.setSize(...this.wide(sizes.table / 2));
+      this.tintClose.setSize(edge / 2, edge / 2);
+    }
+    this.shade.setSize(...this.wide(sizes.table / 2));
+    this.light.setSize(...this.wide(sizes.light), 2);
+    this.lightClose.setSize(sizes.lightNear, sizes.lightNear);
+    this.painted = this.closeUp = false;
+  }
   /** Bemalung übernehmen. Gemalt wird mit dem ersten Bild, vorher sind die Shader noch nicht übersetzt. */
   chart(chart: Chart): void {
     this.hasTint = chart.colored;
@@ -364,9 +382,10 @@ export class GroundMaps implements Lights {
     const swap = edge !== this.edge && !v.cut && this.edge > 0;
     if (swap && w.z > 0) edge = this.edge;
     w.z = v.cut ? 1 : Math.min(1, Math.max(0, w.z + (swap ? -dt : dt) * 5));
-    if (edge === this.edge && Math.max(Math.abs(v.look.x - w.x), Math.abs(v.look.z - w.y)) < edge * 0.09) return;
+    if (this.closeUp && edge === this.edge && Math.max(Math.abs(v.look.x - w.x), Math.abs(v.look.z - w.y)) < edge * 0.09) return;
     const snap = (edge / this.close.width) * 16;
     this.edge = edge;
+    this.closeUp = true;
     w.set(Math.round(v.look.x / snap) * snap, Math.round(v.look.z / snap) * snap, w.z, 2 / edge);
     this.crop.value.set(w.x, w.y, edge / 2, edge / 2);
     this.paint(gl, this.close, this.tintClose);

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import type { Own, Quality } from '../contract.ts';
+import { gleich } from '../stufen.ts';
 import type { Fein } from './fein.ts';
 import { sunMap } from './shadows.ts';
 
-export type Quality = 'niedrig' | 'mittel' | 'hoch';
+export type { Quality };
 /** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg */
 export type Settings = { pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
 /** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
@@ -13,6 +15,16 @@ export const QUALITY: Record<Quality, Settings> = {
   mittel: { pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
   hoch: { pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };
+/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat, und kein Wechsel übersetzt einen Shader. */
+function settings({ pixel, shadow, parts, effects }: Own): Settings {
+  const { samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow];
+  return { pixel: pixel === 'voll' ? Infinity : QUALITY[pixel].pixel, shadow: near, farShadow, samples, dof, ao, bloom, fein: QUALITY[parts].fein };
+}
+/**
+ * So viele Bildpunkte höchstens. Je Bildpunkt gehen gut 39 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
+ * Eine Stufe braucht damit höchstens 450 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 520 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
+ */
+const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
@@ -75,7 +87,8 @@ export class Engine {
   readonly camera = new THREE.PerspectiveCamera(32, 1, 0.5, 2500);
   readonly sun = new THREE.DirectionalLight(0xffffff, 3);
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
-  quality: Quality = 'hoch';
+  /** Was gerade gilt, Reihe für Reihe */
+  level: Own = gleich('hoch');
   focus = 100;
   /** Stärke der Unschärfe; bei 0 entfällt der Durchgang */
   aperture = 0;
@@ -90,7 +103,7 @@ export class Engine {
   private blurred!: THREE.WebGLRenderTarget;
   private chain: THREE.WebGLRenderTarget[] = [];
   private quad = new FullScreenQuad();
-  private set: Settings = QUALITY.hoch;
+  private set: Settings = settings(this.level);
   /** Tiefenfarben aus `warm`. Sie halten die Schatten-Shader am Leben, die three danach unter demselben Schlüssel wiederfindet. */
   private depths = new Map<THREE.Side, THREE.MeshDepthMaterial>();
   private ao!: THREE.WebGLRenderTarget;
@@ -195,13 +208,21 @@ export class Engine {
   get fein(): Fein {
     return this.set.fein;
   }
-  setQuality(q: Quality): void {
-    this.quality = q;
-    this.apply(QUALITY[q]);
+  /** Vor dem Zeichnen rufen: Eine neue Auflösung leert die Leinwand. */
+  setLevel(o: Own): void {
+    this.level = o;
+    this.apply(settings(o));
   }
-  apply(o: Settings): void {
+  /** Bildpunkte je CSS-Pixel */
+  ratio(o: Own): number {
+    return this.pixels(settings(o));
+  }
+  private pixels({ pixel }: Settings): number {
+    return Math.min(window.devicePixelRatio, pixel, Math.sqrt((pixel === Infinity ? MOST_VOLL : MOST) / (window.innerWidth * window.innerHeight)));
+  }
+  private apply(o: Settings): void {
     this.set = o;
-    sunMap(this.gl, this.sun, o.shadow);
+    if (this.sun.shadow.mapSize.x !== o.shadow) sunMap(this.gl, this.sun, o.shadow);
     for (const [m, n] of [[this.dof, o.dof], [this.aoPass, o.ao]] as const)
       if (n && m.defines.TAPS !== n) {
         m.defines.TAPS = n;
@@ -209,29 +230,36 @@ export class Engine {
       }
     this.resize();
   }
+  /** Halbiert die Auflösung bis zum nächsten `setLevel`, für `?diagnose` */
+  halve(): void {
+    this.apply({ ...this.set, pixel: this.gl.getPixelRatio() / 2 });
+  }
   resize(): void {
     const w = window.innerWidth, h = window.innerHeight, o = this.set;
-    let px = Math.min(window.devicePixelRatio, o.pixel);
-    // Obergrenze für sehr große Bildschirme
-    px = Math.min(px, Math.sqrt(5.2e6 / (w * h)));
-    this.gl.setPixelRatio(px);
+    this.gl.setPixelRatio(this.pixels(o));
     this.gl.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    const W = Math.round(w * px), H = Math.round(h * px);
+    this.final.uniforms.uAspect!.value = w / h;
+    // Genau so groß wie die Leinwand, sonst wird beim Übertragen alles ein wenig weich.
+    const { width: W, height: H } = this.gl.domElement, samples = W * H > MOST ? Math.min(2, o.samples) : o.samples;
+    if (this.main?.width === W && this.main.height === H && this.main.samples === samples) return;
     for (const t of [this.main, this.blurred, this.ao, this.aoSoft, ...this.chain]) t?.dispose();
     this.main?.depthTexture?.dispose();
     const depth = new THREE.DepthTexture(W, H, this.gl.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType);
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: o.samples, depthTexture: depth });
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples, depthTexture: depth });
     this.blurred = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
     const half = { format: THREE.RedFormat, depthBuffer: false } as const;
     this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
     this.aoSoft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
     this.chain = Array.from({ length: LEVELS }, (_, i) => new THREE.WebGLRenderTarget(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)), { type: THREE.HalfFloatType, depthBuffer: false }));
-    this.final.uniforms.uAspect!.value = w / h;
   }
   get height(): number {
     return this.main.height;
+  }
+  /** Bildhöhe, nach der sich die Feinheit richtet. Wer nur die Auflösung erhöht, bekommt dieselben Teile schärfer und nicht mehr davon. */
+  get rows(): number {
+    return Math.min(this.height, window.innerHeight * QUALITY[this.level.parts].pixel);
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void {
     this.quad.material = m;

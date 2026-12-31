@@ -313,11 +313,16 @@ export interface ViewPort {
 /* ------------------------------------------------ Einstellungen, Einbau */
 /** Lautstärken, je 0…1. Musik und Umgebung liegen hinter Gesamt. */
 export type Volume = { readonly gesamt: number; readonly musik: number; readonly umgebung: number };
+export type Quality = 'niedrig' | 'mittel' | 'hoch';
+/** Jede Reihe für sich, je so wie auf der genannten Stufe: Auflösung („voll“: jeder Punkt des Bildschirms), Schatten, Kleinteile, Effekte */
+export type Own = { readonly pixel: Quality | 'voll'; readonly shadow: Quality; readonly parts: Quality; readonly effects: Quality };
 export type Prefs = {
   readonly v: 2;
   /** auto: Deutsch oder Englisch, wie der Browser es wünscht */
   readonly sprache: 'auto' | Sprache;
-  readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | 'niedrig' | 'mittel' | 'hoch';
+  readonly motion: 'system' | 'ruhig' | 'voll'; readonly quality: 'auto' | Quality | 'eigene';
+  /** Zuletzt selbst zusammengestellt, gilt mit „eigene“. null: noch nie */
+  readonly own: Own | null;
   readonly captions: boolean; readonly beacon: boolean; readonly autoFilm: boolean; readonly keys: boolean; readonly sound: boolean;
   /** Namen der Gegenden und Orte über der Welt */
   readonly names: boolean;
@@ -358,6 +363,8 @@ export type UiHost = {
   /** localStorage in der App, eine Attrappe in ui.html */
   readonly store: Store;
   readonly prefs: (p: Prefs) => void;
+  /** Was gerade gezeichnet wird, auch wenn es die Automatik oder ein Bildverlust bestimmt hat, und wie viele Bildpunkte je CSS-Pixel eine Einstellung hier ergäbe */
+  readonly grafik: { readonly level: Own; ratio(o: Own): number };
   /** Lädt die Sprache und stellt alles darauf um. false: Laden misslang, es bleibt bei der alten. Fehlt sie, zeigt die Oberfläche keinen Umschalter. */
   readonly language?: (l: Prefs['sprache']) => Promise<boolean>;
   /** Wer mitgewirkt hat; geladen erst, wenn es jemand lesen will */

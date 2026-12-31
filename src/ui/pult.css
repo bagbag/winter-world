@@ -226,7 +226,7 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
 .stellpult :placeholder-shown { text-overflow: ellipsis; }
 .stellpult .wahl { display: grid; gap: 4px; margin: 4px 0 10px; }
 .stellpult .wahl > div { display: flex; flex-wrap: wrap; gap: 4px; }
-.stellpult .wahl .blech { flex: 1 1 auto; }
+.stellpult .wahl .blech { flex: 1 1 auto; padding-inline: 6px; }
 .stellpult .kipp { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 2.875rem; padding: 4px 0; border: 0; background: none; text-align: left; border-top: 1px solid #55665f; }
 .stellpult .kipp i { flex: none; position: relative; width: 3.25rem; height: 1.75rem; border-radius: 3px; background: #171e1c; border: 2px solid var(--fuge); box-shadow: 0 0 0 1px #7f8a7c; }
 .stellpult .kipp i::after { content: ''; position: absolute; inset: 1px auto 1px 1px; width: 1.375rem; border-radius: 2px; background: #7f8a7c; transition: translate .12s; }

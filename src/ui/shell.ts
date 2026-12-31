@@ -19,7 +19,7 @@ export interface Ui {
   readonly sel: Ref | null; readonly also: readonly Ref[];
   readonly panel: PanelName | null;
   readonly calm: boolean;
-  readonly credits: UiHost['credits'];
+  readonly credits: UiHost['credits']; readonly grafik: UiHost['grafik'];
   /** Etwas Neues im Heft */
   readonly news: boolean;
   open(p: PanelName | null, focus?: 'suche'): void;

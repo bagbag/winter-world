@@ -7,6 +7,8 @@ export default {
   'Fenster {0} × {1}, Pixeldichte {2}, gezeichnet {3} × {4}': 'Window {0} × {1}, pixel ratio {2}, drawn at {3} × {4}',
   'Detailstufe: {0}': 'Detail: {0}',
   'Detailstufe: {0}, von selbst gewählt': 'Detail: {0}, chosen automatically',
+  'Eigene Einstellung: Auflösung {0}, Schatten {1}, Kleinteile {2}, Effekte {3}': 'Custom: resolution {0}, shadows {1}, small parts {2}, effects {3}',
+  'Nach einem Bildverlust sparsamer als gewählt.': 'Lower than chosen, because the picture was lost.',
   'Stadt, normal': 'Town, normal',
   'Schatten stehen': 'Shadows frozen',
   'Halbe Auflösung': 'Half resolution',

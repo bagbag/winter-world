@@ -7,11 +7,12 @@ import '@fontsource/old-standard-tt/latin-700.css';
 import '@fontsource/unifrakturcook/latin-700.css';
 import day from './dev/tag.jpg';
 import dark from './dev/nacht.jpg';
-import type { Store } from '../contract.ts';
+import type { Own, Store } from '../contract.ts';
 import { FakeSound, FakeView, FakeWorld } from './fake.ts';
 import { mountUi } from './mount.ts';
 import { Startbild } from './startbild.ts';
 import { stelle } from '../sprache/index.ts';
+import { AUFLÖSUNGEN, gemeint } from '../stufen.ts';
 
 const q = new URLSearchParams(location.search), stage = document.querySelector<HTMLElement>('#welt')!, plate = document.querySelector<HTMLElement>('#platte')!;
 for (const [cls, src] of [['tag', day], ['nacht', dark]] as const) plate.append(Object.assign(new Image(), { className: cls, src, alt: '' }));
@@ -25,7 +26,8 @@ for (let i = 2; i <= Number(q.get('folgen')); i++) {
   view.folgen.push({ id: `probe${i}`, picture, title: `Probefolge ${i}`, chapters: first!.chapters.slice(0, 4).map((c, n) => ({ ...c, id: `probe${i}/${n + 1}` })) });
 }
 if (q.get('sprache') === 'en') stelle('en', (await import('../sprache/en.ts')).texte);
-const ui = mountUi({ start: new Startbild('start', () => {}), root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, store, prefs: () => {}, language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
+const grafik = { level: gemeint({ quality: 'mittel', own: null }, 'mittel'), ratio: ({ pixel }: Own) => AUFLÖSUNGEN.indexOf(pixel) };
+const ui = mountUi({ start: new Startbild('start', () => {}), root: document.querySelector<HTMLElement>('#pult')!, world, view, sound, grafik, store, prefs: (p) => void (grafik.level = gemeint(p, 'mittel')), language: async () => true, credits: async () => (await import('../credits/index.ts')).credits });
 const flip = document.querySelector<HTMLButtonElement>('#umschalter')!;
 flip.hidden = q.has('ohne');
 flip.addEventListener('click', () => (world.hour = world.clock().night > 0.5 ? 11 : 18.2));

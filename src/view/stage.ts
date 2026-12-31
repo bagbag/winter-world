@@ -90,7 +90,7 @@ export class Stage {
   private readonly szenen = new Szenen();
   private flieger = new Papierflieger();
   private eng: Engine;
-  /** Stufe, in der die Katze gerade steht */
+  /** Stufe, in der Katze und Bodenkarten gerade stehen */
   private fine: Quality;
   private homes: Houses;
   /** Licht vor der Haustür, nach Hausnummer */
@@ -111,9 +111,9 @@ export class Stage {
 
   /** Baut in Schritten von höchstens etwa einer Sekunde. Dazwischen darf der Browser malen und Berührungen annehmen. */
   static async build(eng: Engine, w: World, pause: () => Promise<void>): Promise<Stage> {
-    const room = new Room(eng.quality);
+    const room = new Room(eng.level.parts);
     await pause();
-    const maps = new GroundMaps(eng.gl, MAP_SIZES[eng.quality]), g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
+    const maps = new GroundMaps(eng.gl, MAP_SIZES[eng.level.parts]), g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
     const trees = plantTrees(), chart = groundChart();
     const core = buildBuildings(g);
     // Häuser mit eigener Hülle zeichnet ihr Areal. Fenster und Lampen zählen trotzdem nach Hausnummer.
@@ -133,7 +133,7 @@ export class Stage {
   private constructor(eng: Engine, w: World, { room, maps, g, wins, smokes, trees, chart, core, homes, porch, scenery }: Bauteile) {
     this.eng = eng;
     this.room = room;
-    this.fine = eng.quality;
+    this.fine = eng.level.parts;
     const s = eng.scene;
     this.maps = maps;
     this.homes = homes;
@@ -155,7 +155,7 @@ export class Stage {
     for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
     // Die Bauteile stecken jetzt in den Netzen oder warten bei `Tiles`. Hier hielte sie nur noch der Speicher fest.
     for (const l of [this.homes.fixed, this.homes.places, this.scenery.fixed, this.scenery.places, ...fixed.map((q) => q.parts)]) l.length = 0;
-    const far = new FarShadow(eng.farShadow || 1024);
+    const far = new FarShadow(eng.farShadow);
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
@@ -212,13 +212,14 @@ export class Stage {
       cut = true;
     }
     const soft = cut ? SETTLED : dt;
-    const view = this.view.set(this.eng.camera, look, this.eng.height, cut);
+    const { rows, level: { parts } } = this.eng, view = this.view.set(this.eng.camera, look, rows, cut);
     const h = w.hour, day = w.daylight, cloud = w.weather.cloud;
     const night = 1 - smooth(0.12, 0.62, day * w.weather.clarity);
     this.dark = night;
     U.uWelle.value += clamp(w.time - U.uTime.value, 0, 0.2) * (this.sky.calm ? 0.35 : 1);
     U.uTime.value = w.time;
-    U.uPx.value = view.px;
+    // Gemalte Muster gehen bis zum wirklichen Bildpunkt.
+    U.uPx.value = (view.px * rows) / this.eng.height;
     U.uNight.value = night;
     U.uDay.value = day * (1 - cloud * 0.35);
     U.uCover.value = w.weather.cover;
@@ -240,7 +241,7 @@ export class Stage {
     U.uWind.value = w.weather.wind;
     this.forest.wind(w.weather.wind, this.sky.calm);
     this.forest.schwingt(dt, this.sky.calm);
-    U.uFein.value = this.eng.quality === 'niedrig' ? 0 : 1;
+    U.uFein.value = parts === 'niedrig' ? 0 : 1;
     U.uMistCol.value.copy(m.mist);
     U.uHazeCol.value.copy(m.haze);
     U.uHaze.value.set(view.dist * 1.25, 1.1 / Math.max(60, view.dist), this.haze);
@@ -282,9 +283,12 @@ export class Stage {
     for (const p of this.rolling.puffs) this.sky.puff(...p);
     this.scenery.update(w, dt, this.eng.camera, cut);
     this.streichhölzer.greifen(w);
-    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests, ...this.feuerwerk.publikum.leute], quarterAt, this.eng, [...this.scenery.beasts, this.feuerwerk.publikum.bruno]);
+    this.figures.update(w, [...this.scenery.figures, ...this.rolling.riders, ...this.guests, ...this.feuerwerk.publikum.leute], quarterAt, { camera: this.eng.camera, height: rows }, [...this.scenery.beasts, this.feuerwerk.publikum.bruno]);
     this.flieger.update(w, this.figures);
-    if (this.fine !== this.eng.quality) this.room.cat.stufe((this.fine = this.eng.quality));
+    if (this.fine !== parts) {
+      this.room.cat.stufe((this.fine = parts));
+      this.maps.resize(MAP_SIZES[parts]);
+    }
     this.szenen.update(w, this.room.calm);
     this.room.update(w, dt, this.eng.camera.position);
     this.sky.update(w, dt);
@@ -295,7 +299,7 @@ export class Stage {
     w.people.tracks.length = 0;
 
     const gl = this.eng.gl;
-    this.shadow.far.strength = this.eng.farShadow ? 1 : 0;
+    this.shadow.far.resize(this.eng.farShadow);
     this.shadow.update(gl, view, this.mood.sunDir);
     Object.assign(bild, { view, sonne: this.shadow, fein: this.eng.fein });
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.

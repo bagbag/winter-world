@@ -136,17 +136,26 @@ export function sunMap(gl: THREE.WebGLRenderer, light: THREE.DirectionalLight, s
 export class FarShadow {
   readonly scene = new THREE.Scene();
   draws = 0;
-  /** 0 schaltet die Fernkarte ab */
-  strength = 1;
   readonly cam = new THREE.OrthographicCamera();
-  private rt: THREE.WebGLRenderTarget;
+  private rt!: THREE.WebGLRenderTarget;
+  private size = -1;
   private last = new THREE.Vector3();
   private before: (() => void)[] = [];
 
   constructor(size: number) {
-    this.rt = depthTarget(size, Math.round(size * 0.75));
     this.scene.matrixWorldAutoUpdate = false;
+    this.resize(size);
+  }
+  /** Breite der Karte; 0 schaltet sie ab und behält nur eine kleine, denn ganz ohne geht es nicht (siehe `update`) */
+  resize(size: number): void {
+    if (size === this.size) return;
+    this.size = size;
+    this.rt?.depthTexture?.dispose();
+    this.rt?.dispose();
+    this.rt = depthTarget(size || 1024, (size || 1024) * 0.75);
     U.uFarShadow.value = this.rt.depthTexture;
+    this.draws = 0;
+    this.last.set(0, 0, 0);
   }
   /** Schattenwerfer anmelden. Das Netz bekommt sein eigenes Tiefenmaterial. */
   add(...m: THREE.Mesh[]): void {
@@ -162,9 +171,9 @@ export class FarShadow {
     this.before.push(fn);
   }
   update(gl: THREE.WebGLRenderer, dir: THREE.Vector3, force: boolean): void {
-    U.uFarInfo.value.y = this.strength;
+    U.uFarInfo.value.y = this.size ? 1 : 0;
     // Einmal muss sie auch abgeschaltet entstehen: Eine nie gezeichnete Karte ist keine Vergleichstextur, und WebGL verwirft damit jeden Zeichenaufruf.
-    if (!this.strength && this.draws) return;
+    if (!this.size && this.draws) return;
     // 0,15 Grad: Der Schatten eines Hauses wandert dabei um weniger als einen Punkt dieser Karte.
     if (!force && this.last.dot(dir) > Math.cos(0.0026)) return;
     if (this.last.dot(dir) > 0.9999999) return;

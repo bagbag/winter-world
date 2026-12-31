@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
-import { akten, rückkehr, sparsam, wache, type Ort } from '../src/verlust.ts';
+import { akten, rückkehr, wache, type Ort } from '../src/verlust.ts';
 
 const speicher = new Map<string, string>(), hören = new Map<string, ((e: Event) => void)[]>(), ort: Ort = { order: { kind: 'folge', chapter: 'eilig/2' }, view: { x: 1, y: 2, z: 3, yaw: 0, pitch: 0.5, dist: 40 }, loud: true };
 let geladen = 0;
@@ -53,8 +53,6 @@ test('Verluste kurz hintereinander werden sparsamer und enden mit einer Frage st
   assert.deepEqual(folge.map((r) => [r.sparsamer, r.aufgeben]), [[0, false], [1, false], [2, false], [3, true]]);
   // Der Knopf „Noch einmal versuchen“ lädt neu: gleicher Ort, weiter sparsam.
   assert.deepEqual(rückkehr(), { ort, sparsamer: 2, aufgeben: false });
-  assert.equal(sparsam('mittel', 1), 'niedrig');
-  assert.equal(sparsam('hoch', 5), 'niedrig');
 });
 test('nach fünf ruhigen Minuten zählt ein alter Verlust nicht mehr', () => {
   verliere();

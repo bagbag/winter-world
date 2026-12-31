@@ -1,6 +1,6 @@
-import type { Quality } from './engine.ts';
+import type { Quality } from '../contract.ts';
+import { sparsam, STUFEN } from '../stufen.ts';
 
-const ORDER: readonly Quality[] = ['niedrig', 'mittel', 'hoch'];
 /** Zäh ist ein Bild unter 38 je Sekunde, flott eines über 50. */
 const SLOW = 1 / 38, QUICK = 1 / 50;
 /** So viele Bilder zählen, bevor die Stufe fällt. Gleich nach einem Versuch genügt weniger, damit er nicht lange stört. */
@@ -46,12 +46,12 @@ export class Stufe {
       this.window = WINDOW;
       if (bad && this.level !== 'niedrig') {
         if (this.tried) this.wait = Math.min(PATIENCE, this.wait * 2);
-        return this.turn(ORDER[ORDER.indexOf(this.level) - 1]!);
+        return this.turn(sparsam(this.level, 1));
       }
     }
     if (!still || this.level === this.best || this.good < this.wait) return false;
     this.tried = true;
-    this.turn(ORDER[ORDER.indexOf(this.level) + 1]!);
+    this.turn(STUFEN[STUFEN.indexOf(this.level) + 1]!);
     this.window = TRIAL;
     return true;
   }

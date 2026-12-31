@@ -3,7 +3,8 @@ import type { CameraRig } from './view/camera/rig.ts';
 import type { Session } from './session.ts';
 import type { World } from './sim/world.ts';
 import { h, text } from './ui/dom.ts';
-import { QUALITY, type Engine } from './view/engine.ts';
+import { einig, gemeint, gleicheTeile } from './stufen.ts';
+import type { Engine } from './view/engine.ts';
 import type { Stage } from './view/stage.ts';
 import { chosen } from './wahl.ts';
 
@@ -40,12 +41,12 @@ const SCHRITTE: readonly Schritt[] = [
   {
     name: 'Halbe Auflösung', blick: STADT,
     an: ({ eng }) => {
-      // Alle Detailstufen richten sich nach der Bildhöhe. Bliebe sie nicht stehen, sänken mit den Bildpunkten auch die Dreiecke.
-      Object.defineProperty(eng, 'height', { value: eng.height, configurable: true });
-      eng.apply({ ...QUALITY[eng.quality], pixel: eng.gl.getPixelRatio() / 2 });
+      // Die Feinheit richtet sich nach der Bildhöhe. Bliebe sie nicht stehen, sänken mit den Bildpunkten auch die Dreiecke.
+      for (const k of ['height', 'rows'] as const) Object.defineProperty(eng, k, { value: eng[k], configurable: true });
+      eng.halve();
       return () => {
-        Reflect.deleteProperty(eng, 'height');
-        eng.setQuality(eng.quality);
+        for (const k of ['height', 'rows']) Reflect.deleteProperty(eng, k);
+        eng.setLevel(eng.level);
       };
     },
   },
@@ -62,6 +63,7 @@ const SCHRITTE: readonly Schritt[] = [
   { name: 'Stadt, noch mal', blick: STADT },
 ];
 
+const NAMEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', voll: 'Voll' } as const, MENGE = { niedrig: 'Wenige', mittel: 'Mehr', hoch: 'Alle' } as const;
 const rang = (l: readonly number[], p: number): number => [...l].sort((a, b) => a - b)[Math.floor(l.length * p)]!;
 const komma = (v: number): string => v.toFixed(1).replace('.', ',');
 const ZEILEN: readonly (readonly [string, (l: readonly Bild[]) => string])[] = [
@@ -161,7 +163,7 @@ export class Messung {
   }
   private zeige(): void {
     const { eng, fertig } = this.m, gl = eng.gl.getContext(), c = eng.gl.domElement, x = gl.getExtension('WEBGL_debug_renderer_info');
-    const stufe = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' }[eng.quality], browser = /(?:SamsungBrowser|Firefox|Edg|Chrome|Version)\/\d+/.exec(navigator.userAgent)?.[0] ?? '';
+    const { level } = eng, wahl = chosen(), stufe = einig(level), gewählt = gemeint(wahl, 'hoch'), browser = /(?:SamsungBrowser|Firefox|Edg|Chrome|Version)\/\d+/.exec(navigator.userAgent)?.[0] ?? '';
     document.removeEventListener('visibilitychange', this.neu);
     removeEventListener('resize', this.neu);
     this.el.className = 'fertig';
@@ -169,7 +171,8 @@ export class Messung {
       h('h1', {}, 'Fertig! Bitte diese Tafel fotografieren.'),
       h('p', {}, document.createTextNode(`${String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))} · ${browser}`)),
       h('p', {}, `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}, gezeichnet ${c.width} × ${c.height}`),
-      h('p', {}, chosen().quality === 'auto' ? `Detailstufe: ${stufe}, von selbst gewählt` : `Detailstufe: ${stufe}`),
+      h('p', {}, !stufe ? `Eigene Einstellung: Auflösung ${NAMEN[level.pixel]}, Schatten ${NAMEN[level.shadow]}, Kleinteile ${gleicheTeile(level.parts, 'niedrig') ? 'Wenige' : 'Alle'}, Effekte ${MENGE[level.effects]}` : wahl.quality === 'auto' ? `Detailstufe: ${NAMEN[stufe]}, von selbst gewählt` : `Detailstufe: ${NAMEN[stufe]}`),
+      ...(wahl.quality !== 'auto' && JSON.stringify(gewählt) !== JSON.stringify(level) ? [h('p', {}, 'Nach einem Bildverlust sparsamer als gewählt.')] : []),
       h('table', {},
         h('thead', {}, h('tr', {}, h('td', {}), ...SCHRITTE.map((s) => h('th', { scope: 'col' }, s.name)))),
         h('tbody', {}, ...[...ZEILEN.map(([name]) => name), 'Bildpunkte (Tausend)'].map((name, i) => h('tr', {}, h('th', { scope: 'row' }, name), ...this.spalten.map((l) => h('td', {}, l[i]!)))))),

@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { Sound } from './audio.ts';
-import type { Order, PlaceId, Prefs, VehicleId } from './contract.ts';
+import type { Order, Own, PlaceId, Prefs, VehicleId } from './contract.ts';
 import { damp } from './core/math.ts';
 import type { Messung } from './diagnose.ts';
 import { Director, makeShots } from './film.ts';
@@ -14,13 +14,14 @@ import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { Takt } from './sim/takt.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
 import { fehlt, sprache } from './sprache/index.ts';
+import { einig, gemeint, gleicheWahl, sparsam, type Wahl } from './stufen.ts';
 import { mountUi } from './ui/mount.ts';
 import { Startbild } from './ui/startbild.ts';
-import { sparsam, wache, type Ort, type Rückkehr } from './verlust.ts';
+import { wache, type Ort, type Rückkehr } from './verlust.ts';
 import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
 import { CameraRig } from './view/camera/rig.ts';
-import { Engine, type Quality } from './view/engine.ts';
+import { Engine } from './view/engine.ts';
 import { fahrgäste } from './view/cabin/fahrgast.ts';
 import { places } from './view/cabin/places.ts';
 import { plätze } from './view/mittendrin/index.ts';
@@ -56,7 +57,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
-  let quality = chosen().quality, level: Quality = quality === 'auto' ? auto.level : sparsam(quality, sparsamer);
+  let wahl: Wahl = chosen(), level: Own = gemeint(wahl, auto.level, sparsamer), gelesen = false;
   let aus = false, messung: Messung | null = null, wo = (): Ort | null => null, save = (): void => {};
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
   const wächter = wache(canvas, () => wo(), () => {
@@ -67,7 +68,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     root.append(bescheid.el);
     // Verdeckt die übrige Bedienung, sie führt jetzt nirgends hin.
     root.dataset.start = '';
-  }, () => level);
+  }, () => einig(level) ?? Object.values(level).join('/'));
   start.progress(0.35, 0.55, 5);
   await pause();
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
@@ -78,7 +79,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   const eng = new Engine(canvas);
   // Vor der nächsten Pause: Auch während des Aufbaus zieht jemand das Fenster größer.
   addEventListener('resize', () => eng.resize());
-  eng.setQuality(level);
+  eng.setLevel(level);
   const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
   announce(sound, own);
   stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
@@ -132,10 +133,12 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     stage.scenery.calm = calm;
     view.setup(p, calm);
     // Nur eine neue Wahl zählt, sonst nähme jede andere Einstellung die automatisch gesenkte Stufe zurück.
-    if (p.quality === quality) return;
-    quality = p.quality;
-    const want = quality === 'auto' ? auto.reset() : quality;
-    if (want !== level) eng.setQuality((level = want));
+    // Der erste Ruf bringt dieselbe Wahl noch einmal aus dem Speicher. Danach ist ein neues `own` immer angetippt, auch mit alten Werten: So holt man sich nach einem Bildverlust „Voll“ zurück.
+    const alt = gelesen ? p.quality === wahl.quality && p.own === wahl.own : gleicheWahl(p, wahl);
+    gelesen = true;
+    wahl = p;
+    if (alt) return;
+    eng.setLevel((level = gemeint(wahl, wahl.quality === 'auto' ? auto.reset() : auto.level)));
   };
   const language = async (l: Prefs['sprache']): Promise<boolean> => {
     const before = sprache(), ok = await speak(l);
@@ -143,7 +146,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     return ok;
   };
   // Während der Messung sieht niemand die einmaligen Hinweise, also gelten sie auch nicht als gezeigt.
-  const ui = mountUi({ start, root, world: port, view, sound, store: diagnose ? { getItem: (k) => store.getItem(k), setItem: () => {} } : store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  const ui = mountUi({ start, root, world: port, view, sound, grafik: eng, store: diagnose ? { getItem: (k) => store.getItem(k), setItem: () => {} } : store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Was erst auf einen Klick gebraucht wird, holt die Seite gleich nach dem Start: Nach einer neuen Fassung liegen die Dateien der alten nicht mehr auf dem Server.
   setTimeout(() => void Promise.allSettled([import('./sprache/en.ts'), import('./credits/index.ts')]), 3000);
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
@@ -183,7 +186,12 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     stage.sky.mitflug = false;
     stage.sky.landung = null;
     stage.guests.length = 0;
-    const f = view.update(dt), w = shown.world;
+    const f = view.update(dt), w = shown.world, c = eng.camera;
+    // Der Wechsel der Detailstufe kostet ein langes Bild. Hinauf geht es deshalb nur im Schnitt oder wenn die Kamera ruht. Vor dem Zeichnen, sonst blitzt die geleerte Leinwand auf.
+    rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
+    stood.copy(c.position);
+    turned.copy(c.quaternion);
+    if (wahl.quality === 'auto' && !messung && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setLevel((level = gemeint(wahl, auto.level)));
     aperture = damp(aperture, f.aperture, 4, dt);
     eng.focus = damp(eng.focus, f.focus, f.film ? 30 : 8, dt);
     eng.aperture = aperture < 0.002 ? 0 : aperture;
@@ -215,13 +223,6 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
       shader += neu.length;
       console.warn('Engine.warm:', ...neu);
     }
-
-    // Der Wechsel der Detailstufe kostet ein langes Bild. Hinauf geht es deshalb nur im Schnitt oder wenn die Kamera ruht.
-    const c = eng.camera;
-    rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
-    stood.copy(c.position);
-    turned.copy(c.quaternion);
-    if (quality === 'auto' && !messung && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setQuality((level = auto.level));
     messung?.marke('rest');
   };
   requestAnimationFrame(loop);

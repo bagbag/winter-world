@@ -75,7 +75,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   let finger = false, tap: { x: number; y: number } | null = null;
 
   const ui: Ui = {
-    world, view, sound, memory, credits: host.credits,
+    world, view, sound, memory, credits: host.credits, grafik: host.grafik,
     get sel() { return sel; }, get also() { return also; }, get panel() { return panel; }, get calm() { return calm; }, get news() { return news; },
     open, say: (n) => slips.say(n), hide, surprise,
     prefs: (p) => {
