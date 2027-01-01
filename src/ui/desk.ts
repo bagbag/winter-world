@@ -6,10 +6,11 @@ import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import type { Panel, Ui } from './shell.ts';
 import { kofi, languages, setPic, tile } from './strip.ts';
+import { meinAngebot } from './vollbild.ts';
 
 const KEYS: [string, string][] = [
   ['Leertaste', 'Tour an und aus'], ['Pfeile, W A S D', 'schieben'], ['Pfeil rechts', 'in der Tour: nächster Ort'], ['Q, E', 'drehen'], ['Bild auf, Bild ab', 'kippen'], ['Plus, Minus', 'näher, weiter'], ['1 bis 9', 'Gegend besuchen'], ['0', 'ganzer Tisch'],
-  ['K, N, U, P', 'Karte, Notizheft, Uhr, Pult'], ['J', 'Spielen: hinein und mitfahren'], ['/', 'jemanden suchen'], ['F, M', 'Foto, Ton'], ['G', 'Griffe zeigen'], ['H', 'alles ausblenden'], ['Rücktaste', 'voriger Blick'], ['Esc', 'eine Ebene zurück'],
+  ['K, N, U, P', 'Karte, Notizheft, Uhr, Pult'], ['J', 'Spielen: hinein und mitfahren'], ['/', 'jemanden suchen'], ['F, M', 'Foto, Ton'], ['V', 'Vollbild'], ['G', 'Griffe zeigen'], ['H', 'alles ausblenden'], ['Rücktaste', 'voriger Blick'], ['Esc', 'eine Ebene zurück'],
 ];
 
 const GRUSS = 'Frohe Weihnachten!';
@@ -136,13 +137,13 @@ export class DeskPanel implements Panel {
       h('div', { class: 'blick' }, tile('ausblenden', 'Alles ausblenden', () => ui.hide(), 'ohne'), kipp('names', 'Namen zeigen')),
       h('h3', {}, 'Klang'), h('div', { class: 'klang' }, this.sound, h('div', {}, f.gesamt.row, f.musik.row, f.umgebung.row)),
       h('h3', {}, h('label', { for: 'gruß' }, 'Gruß am Bahnhof')), h('div', { class: 'gruß' }, this.greet, hang, link, out),
-      h('h3', {}, 'Darstellung'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['eigene', 'Eigene']], (v) => v !== 'eigene' || !!memory.prefs.own), fine, choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),
+      h('h3', {}, 'Darstellung'), meinAngebot() === 'symbol' && h('p', {}, 'Ganzes Bild ohne Leisten: „Teilen“ (oft im Seitenmenü), dann „Zu Home-Bildschirm hinzufügen“. Dort beginnt das Heft neu.'), speech, choice('motion', 'Bewegung', [['system', 'Wie das Gerät'], ['ruhig', 'Ruhig'], ['voll', 'Voll']]), choice('quality', 'Detailstufe', [['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['eigene', 'Eigene']], (v) => v !== 'eigene' || !!memory.prefs.own), fine, choice('blur', 'Unschärfe', [['dezent', 'Dezent'], ['aus', 'Aus']]),
       kipp('captions', 'Bildunterschrift im Film'), kipp('beacon', 'Hinweislampe am Rand'), kipp('autoFilm', 'Tour beginnt von selbst nach einer Weile'), kipp('keys', 'Kurztasten'),
       h('div', { class: 'gruß' }, empty, sure),
       kofi('Auf Ko-fi unterstützen'),
       h('details', {}, h('summary', {}, 'Hilfe und Kurztasten'),
         h('p', {}, 'Ziehen verschiebt den Tisch, Rad oder zwei Finger holen heran, rechte Maustaste oder zwei Finger drehen. Tipp irgendwohin, es antwortet. Begleiten und Hinreisen sind Knöpfe auf der Fahrkarte.'),
-        h('dl', {}, ...KEYS.flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))),
+        h('dl', {}, ...KEYS.filter(([k]) => k !== 'V' || ui.vollbild).flatMap(([k, t]) => [h('dt', {}, k), h('dd', {}, t)]))),
       creditsSheet(ui.credits));
   }
   opened(): void {

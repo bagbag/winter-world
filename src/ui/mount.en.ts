@@ -12,6 +12,7 @@ export default {
   'Auf der Karte findest du neun Gegenden.': 'The map shows nine regions to visit.',
   'Tipp irgendwohin. Es antwortet.': 'Tap anywhere. It answers.',
   'Der Browser lässt gerade keinen Ton zu.': 'The browser won’t allow any sound just now.',
+  'Der Browser lässt gerade kein Vollbild zu.': 'The browser won’t go full screen just now.',
   'Schließen': 'Close',
   'Zu jemand anderem': 'Go to someone else',
   'Bedienung': 'Controls',

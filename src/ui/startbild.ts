@@ -3,7 +3,8 @@ import type { Opening, Prefs } from '../contract.ts';
 import { Auspacken } from './auspacken.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon } from './icons.ts';
-import { kofi, languages } from './strip.ts';
+import { kofi, languages, setPic } from './strip.ts';
+import { istGroß, meinAngebot, schalteGroß } from './vollbild.ts';
 
 /** Warum das Startbild da ist: Begrüßung, Rückkehr nach verlorenem Bild oder ein Grund, warum es nicht weitergeht */
 export type Anlass = 'start' | 'wieder' | 'oft' | 'foto' | 'fern';
@@ -32,6 +33,9 @@ export class Startbild implements Opening {
   private readonly titel = h('h1', {});
   private readonly inhalt = h('p', { class: 'inhaltsangabe' });
   private readonly sprachen = h('div', { class: 'sprachen' });
+  /** Ganz außen in der Ecke, wo es auch in der Welt ist. Ohne die Meldung bei einer Absage: Das Zeichen bleibt dann einfach, wie es war. */
+  private readonly voll = meinAngebot() === 'knopf' && h('button', { type: 'button', class: 'druck voll', onclick: () => void schalteGroß().catch(() => {}) }, drawing(icon('groß')));
+  private readonly kopfreihe = h('div', { class: 'kopfreihe' }, this.sprachen, this.voll);
   private readonly hilfe = kofi('Unterstützen');
   private readonly bar = h('div', { class: 'nurlaut', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100 });
   /** Sagt den Stand an, und in den Sonderfällen den Satz. Bleibt über jeden Umbau derselbe Knoten, sonst liest ihn kein Vorleser vor. */
@@ -46,12 +50,19 @@ export class Startbild implements Opening {
     this.anlass = anlass;
     this.touched = touched;
     this.szene = new Auspacken(anlass !== 'start');
-    this.el.append(h('div', { class: 'tisch', 'aria-hidden': 'true' }), h('div', { class: 'deckel' }, this.titel, this.inhalt), this.hilfe, this.sprachen, this.szene.el, h('div', { class: 'fuß' }, this.bar, this.meldung, this.anleitung, this.schluss));
+    this.el.append(h('div', { class: 'tisch', 'aria-hidden': 'true' }), h('div', { class: 'deckel' }, this.titel, this.inhalt), this.hilfe, this.kopfreihe, this.szene.el, h('div', { class: 'fuß' }, this.bar, this.meldung, this.anleitung, this.schluss));
+    document.addEventListener('fullscreenchange', this.zeigGroß);
     this.uhr = setInterval(() => {
       this.szene.lies();
       this.sage();
     }, 400);
   }
+  private readonly zeigGroß = (): void => {
+    if (!this.voll) return;
+    attr(this.voll, 'aria-label', 'Vollbild');
+    attr(this.voll, 'aria-pressed', String(istGroß()));
+    setPic(this.voll, istGroß() ? 'klein' : 'groß');
+  };
   /** Schreibt alle Wörter in der gerade gültigen Sprache. Die Szene läuft weiter. */
   renew(): void {
     const { anlass, news } = this, hängt = anlass !== 'start' && anlass !== 'wieder';
@@ -68,6 +79,7 @@ export class Startbild implements Opening {
     // Nur einmal gebaut: Ein Tausch nähme der Tastatur mitten im Laden den Fokus.
     if (!this.language || anlass !== 'start') this.sprachen.replaceChildren();
     else if (!this.sprachen.firstChild) this.sprachen.append(...languages((l) => this.language!(l), ['de', 'en'], 'druck').map((q) => q.b));
+    this.zeigGroß();
     this.hilfe.hidden = anlass !== 'start';
     attr(this.hilfe, 'aria-label', 'Auf Ko-fi unterstützen');
     text(this.hilfe.lastElementChild as HTMLElement, 'Unterstützen');
@@ -108,6 +120,7 @@ export class Startbild implements Opening {
   }
   private go(loud: boolean): void {
     clearInterval(this.uhr);
+    document.removeEventListener('fullscreenchange', this.zeigGroß);
     this.begin!(loud);
     this.begun();
   }

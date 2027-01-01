@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Vorlage für 180.png, 192.png und 512.png. Alles Wichtige liegt im mittleren Kreis (80 %), denn jedes Gerät schneidet die Ecken anders ab. -->
+  <defs>
+    <linearGradient id="nacht" x2="0" y2="1"><stop stop-color="#141a33"/><stop offset="1" stop-color="#34406b"/></linearGradient>
+    <linearGradient id="holz" x2="0" y2="1"><stop stop-color="#a9713c"/><stop offset="1" stop-color="#6b4020"/></linearGradient>
+    <radialGradient id="schein"><stop stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#nacht)" d="M0 0h512v512H0z"/>
+  <path fill="url(#holz)" d="M0 352h512v160H0z"/>
+  <path stroke="#4d2c15" stroke-width="5" d="M0 404h512M0 462h512"/>
+  <path fill="#c98d50" d="M0 346h512v8H0z"/>
+  <g fill="#fff"><circle cx="112" cy="150" r="6"/><circle cx="164" cy="92" r="5"/><circle cx="362" cy="96" r="6"/><circle cx="412" cy="172" r="5"/><circle cx="88" cy="238" r="5"/><circle cx="430" cy="262" r="6"/></g>
+  <ellipse cx="256" cy="388" rx="186" ry="52" fill="#b9c9dc"/>
+  <ellipse cx="256" cy="376" rx="186" ry="52" fill="#f4f8fb"/>
+  <circle cx="226" cy="112" r="92" fill="url(#schein)"/>
+  <path fill="#6b4020" d="M210 340h32v40h-32z"/>
+  <path fill="#1f5a41" d="M226 128l-66 92h34l-54 66h34l-50 64h204l-50-64h34l-54-66h34z"/>
+  <path fill="#2f7a58" d="M226 128l-66 92h34l-54 66h34l-50 64h102z"/>
+  <path fill="#f4f8fb" d="M226 128l-34 47c12 8 22-4 34 4s22 6 34-4zM174 286c14 12 32-2 52 8s38 4 52-8l-14-17c-14 10-24 0-38 4s-26 4-38-4z"/>
+  <path fill="#ffc95c" d="M226 66l14 30 33 4-24 23 6 33-29-16-29 16 6-33-24-23 33-4z"/>
+  <g fill="#ffc95c"><circle cx="200" cy="238" r="9"/><circle cx="252" cy="250" r="9"/><circle cx="178" cy="324" r="9"/><circle cx="270" cy="322" r="9"/></g>
+  <circle cx="226" cy="320" r="9" fill="#e2574b"/>
+  <path fill="#a8362d" d="M310 300h84v82h-84z"/>
+  <path fill="#f4f8fb" d="M352 244l62 62H290z"/>
+  <path fill="#ffc95c" d="M324 322h22v24h-22zM360 322h22v24h-22z"/>
+</svg>

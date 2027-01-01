@@ -26,6 +26,8 @@ export interface Ui {
   say(n: Notice): void;
   prefs(p: Partial<Omit<Prefs, 'v'>>): void;
   setSound(on: boolean): void;
+  /** Vollbild an oder aus. Fehlt, wo der Browser es nicht hergibt. */
+  readonly vollbild: (() => void) | undefined;
   /** Fehlt, solange es nur eine Sprache gibt */
   readonly language: ((l: Prefs['sprache']) => void) | undefined;
   photo(motiv?: boolean): void;

@@ -27,6 +27,7 @@ export default {
   'Das Bild ist mehrmals ausgegangen. Schließ andere Seiten und Apps, dann versuch es noch einmal.': 'The picture has gone out several times. Close some other pages and apps, then try again.',
   'Das vorige Laden kam nicht ans Ende. Fotografier diese Seite, dann versuch es noch einmal.': 'Loading didn’t finish last time. Take a photo of this page, then try again.',
   'Die Anlage lässt sich gerade nicht laden. Prüf die Verbindung und versuch es noch einmal.': 'The railway won’t load just now. Check your connection and try again.',
+  'Vollbild': 'Full screen',
   'Unterstützen': 'Support me',
   'Auf Ko-fi unterstützen': 'Support me on Ko-fi',
   'Noch einmal versuchen': 'Try again',

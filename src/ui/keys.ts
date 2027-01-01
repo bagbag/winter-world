@@ -1,6 +1,6 @@
 /** Alles, was eine Taste auslösen kann. Kamerabewegung (Pfeile, WASD, Q, E, Plus, Minus, Bild auf/ab) gehört der Kamera. */
 export type KeyAction =
-  | { do: 'rundgang' | 'weiter' | 'foto' | 'ton' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
+  | { do: 'rundgang' | 'weiter' | 'foto' | 'ton' | 'vollbild' | 'griffe' | 'ausblenden' | 'suchen' | 'zurück' | 'ebene' | 'auslösen' | 'tisch' }
   | { do: 'fläche'; which: 'karte' | 'heft' | 'uhr' | 'pult' | 'spiel' }
   | { do: 'region'; index: number }
   | { do: 'schärfe'; dx: number; dy: number };
@@ -10,7 +10,7 @@ export type KeyFocus = 'frei' | 'text' | 'regler' | 'taste';
 
 const LETTERS: Record<string, KeyAction> = {
   k: { do: 'fläche', which: 'karte' }, n: { do: 'fläche', which: 'heft' }, u: { do: 'fläche', which: 'uhr' }, p: { do: 'fläche', which: 'pult' }, j: { do: 'fläche', which: 'spiel' },
-  f: { do: 'foto' }, m: { do: 'ton' }, g: { do: 'griffe' }, h: { do: 'ausblenden' }, '/': { do: 'suchen' }, 0: { do: 'tisch' },
+  f: { do: 'foto' }, m: { do: 'ton' }, v: { do: 'vollbild' }, g: { do: 'griffe' }, h: { do: 'ausblenden' }, '/': { do: 'suchen' }, 0: { do: 'tisch' },
 };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 

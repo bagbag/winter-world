@@ -66,7 +66,7 @@
 .stellpult .knauf { position: relative; width: 2.625rem; height: 2.625rem; border-radius: 50%; background: var(--lack); border: 3px solid var(--fuge); box-shadow: 0 0 0 1px var(--kante), inset 0 3px 0 #cf5a50, inset 0 -4px 0 #7c211d; }
 .stellpult .rot:active .knauf { translate: 0 2px; box-shadow: 0 0 0 1px var(--kante), inset 0 2px 0 #7c211d; }
 .stellpult[data-ruhe] .leiste { opacity: 0; pointer-events: none; }
-.stellpult[data-schlaf] :is(.leiste, .rückholer), .stellpult[data-schlaf='ganz'] * { pointer-events: none !important; }
+.stellpult[data-schlaf] :is(.leiste, .ecke .taste, .rückholer), .stellpult[data-schlaf='ganz'] * { pointer-events: none !important; }
 /* Hat die Anlage selbst den Fokus, steht der Rahmen über ihr: Außen am Bildrand sähe ihn niemand. */
 :focus-visible + .stellpult[data-tab]:not([data-ruhe])::after { content: ''; position: fixed; inset: 3px; border: 3px solid var(--lampe); outline: 3px solid var(--fuge); border-radius: 3px; }
 html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
@@ -601,20 +601,22 @@ html:has(.stellpult[data-ruhe]) canvas { cursor: none !important; }
   .stellpult .kopfteil, .stellpult .knöpfe { padding-left: 12px; }
   .stellpult .abschnitt { margin-left: 7px; }
 }
-/* Ton am Handy: immer dieselbe Ecke, mit und ohne Leiste. Was man auf einem Platz tun kann, rückt daneben. */
-.stellpult .tonecke { position: absolute; display: none; right: var(--r); top: var(--o); width: 3rem; min-width: 44px; min-height: 44px; height: 3rem; padding: 0; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); pointer-events: auto; transition: opacity .5s; }
-.stellpult .tonecke[aria-pressed='true'] { color: var(--lampe); }
+/* Ton und Vollbild am Handy: immer dieselbe Ecke, mit und ohne Leiste, untereinander. Was man auf einem Platz tun kann, rückt daneben. */
+.stellpult .ecke { position: absolute; display: none; flex-direction: column; gap: 8px; right: var(--r); top: var(--o); transition: opacity .5s; }
+.stellpult .ecke .taste { width: 3rem; min-width: 44px; min-height: 44px; height: 3rem; padding: 0; border: 2px solid var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); pointer-events: auto; }
+.stellpult .ecke .taste[hidden] { display: none; }
+.stellpult .ecke .taste[aria-pressed='true'] { color: var(--lampe); }
 @media (max-width: 44.9375em), (max-height: 31.25em) and (orientation: landscape) {
-  .stellpult .tonecke { display: flex; }
-  .stellpult:has(.fotoleiste:not([hidden])) .tonecke { display: none; }
+  .stellpult .ecke { display: flex; }
+  .stellpult:has(.fotoleiste:not([hidden])) .ecke { display: none; }
 }
-.stellpult:is([data-folge], :has(.sitzt:not([hidden]))) .tonecke { display: flex; }
-/* Eine Folge blendet alles andere aus. Der Ton bleibt, solange jemand den Zeiger bewegt oder tippt. */
-.stellpult[data-folge] > .tonecke.taste { visibility: visible; }
-.stellpult[data-ruhe] > .tonecke.taste { opacity: 0; pointer-events: none; }
+.stellpult:is([data-folge], :has(.sitzt:not([hidden]))) .ecke { display: flex; }
+/* Eine Folge blendet alles andere aus. Die Ecke bleibt, solange jemand den Zeiger bewegt oder tippt. */
+.stellpult[data-ruhe] > .ecke { opacity: 0; }
+.stellpult[data-ruhe] > .ecke .taste { pointer-events: none; }
 @media (max-width: 44.9375em) { .stellpult .rat { left: var(--l); translate: none; max-width: calc(100vw - var(--l) - var(--r) - 3rem - 8px); } }
 /* Quer steht rechts die Leiste. */
-@media (max-height: 31.25em) and (orientation: landscape) { .stellpult .tonecke { right: auto; left: var(--l); } }
+@media (max-height: 31.25em) and (orientation: landscape) { .stellpult .ecke { right: auto; left: var(--l); } }
 /* Handy quer: Tasten am Daumen, Flächen links */
 @media (max-height: 31.25em) and (orientation: landscape) {
   .stellpult { --o: max(8px, env(safe-area-inset-top)); --u: max(8px, env(safe-area-inset-bottom)); }

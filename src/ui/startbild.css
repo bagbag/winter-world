@@ -19,14 +19,19 @@
     #74492a;
 }
 /* Der Deckel des Kartons lehnt hinter dem Dorf. */
-.startbild .deckel { grid-area: 1 / 1; position: relative; margin-inline: 10rem; padding: .7rem 1.8rem .75rem; text-align: center; color: #2a1a10; background: linear-gradient(97deg, #d9b27b, #cda168 55%, #b98a52); border: 1px solid #7a5429; border-radius: 3px; box-shadow: inset 0 0 0 5px #d9b27b, inset 0 0 0 6px #7a542966, 0 5px 0 #8a6030, 0 16px 26px #0009; rotate: -.7deg; }
+.startbild .deckel { grid-area: 1 / 1; position: relative; margin-inline: 14.5rem; padding: .7rem 1.8rem .75rem; text-align: center; color: #2a1a10; background: linear-gradient(97deg, #d9b27b, #cda168 55%, #b98a52); border: 1px solid #7a5429; border-radius: 3px; box-shadow: inset 0 0 0 5px #d9b27b, inset 0 0 0 6px #7a542966, 0 5px 0 #8a6030, 0 16px 26px #0009; rotate: -.7deg; }
+@media (min-width: 60.01em) and (min-height: 31.26em) { .startbild .deckel { margin-inline: 10rem 14rem; } }
 .stellpult .startbild h1 { font: 400 clamp(1.75rem, min(4.2vw, 7.6vh), 3.75rem)/1.02 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
 .startbild .inhaltsangabe { margin-top: .3rem; font-size: .9375rem; line-height: 1.2; color: #4c2f1a; }
-.stellpult .startbild .sprachen { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.stellpult .startbild .kopfreihe { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.stellpult .startbild .sprachen { display: flex; gap: 6px; }
 .stellpult .startbild .kofi { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); margin: 0; padding: 4px 14px 4px 10px; }
 .stellpult .startbild .kofi[hidden] { display: none; }
 .stellpult .startbild .druck { background: var(--taste); color: var(--schrift); border-color: var(--fuge); box-shadow: inset 0 0 0 1px var(--kante); }
-.stellpult .startbild .sprachen .druck { min-height: 2.75rem; padding: 4px 12px; }
+.stellpult .startbild .kopfreihe .druck { min-height: 2.75rem; padding: 4px 12px; }
+@media (max-width: 24.9375em) { .stellpult .startbild .kopfreihe { gap: 4px; } .stellpult .startbild .kopfreihe .druck { padding: 4px 8px; } }
+.stellpult .startbild .kopfreihe .voll { min-width: 2.75rem; padding: 4px; }
+@media (max-width: 22.1875em) { .stellpult .startbild .kofi span:last-child { display: none; } }
 
 /* ---------------------------------------------------------------- Bühne */
 .startbild .bühne { grid-area: 2 / 1; position: relative; width: 100%; container-type: size; touch-action: manipulation; }
@@ -135,7 +140,7 @@
 .startbild.weg .platz { transform: scale(2.3); }
 .startbild.weg .tisch { transform: scale(1.5); }
 .startbild.weg .deckel { transform: translateY(-140%); opacity: 0; }
-.startbild.weg :is(.fuß, .sprachen, .kofi) { visibility: hidden; }
+.startbild.weg :is(.fuß, .kopfreihe, .kofi) { visibility: hidden; }
 
 @media (max-width: 44.9375em) and (orientation: portrait) {
   .stellpult .startbild { padding-top: calc(max(12px, env(safe-area-inset-top)) + 3.4rem); }
@@ -144,6 +149,11 @@
   .stellpult .startbild h1 { font-size: clamp(1.75rem, 9.4vw, 3rem); }
   .startbild .schluss > p { min-height: 4.05em; font-size: 1.0625rem; }
   .stellpult .startbild .schluss .druck { flex: 1 1 auto; padding: 8px 12px; gap: 8px; font-size: 1.1875rem; }
+}
+/* Tablet hochkant: Neben den Knöpfen wäre der Deckel zu schmal, er steht darunter. */
+@media (min-width: 45em) and (max-width: 60em) and (min-height: 31.26em) {
+  .stellpult .startbild { padding-top: calc(max(12px, env(safe-area-inset-top)) + 3.4rem); }
+  .startbild .deckel { margin-inline: 0; }
 }
 /* Handy quer: Bühne links, Wörter und Knöpfe rechts */
 @media (max-height: 31.25em) and (orientation: landscape) {

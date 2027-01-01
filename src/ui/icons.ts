@@ -12,6 +12,8 @@ const PATHS = {
   foto: `<path d="M3.500 8h4L9 5.500h6L16.500 8h4v11h-17z"/><circle cx="12" cy="13.200" r="3.500"/>`,
   ton: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.200 9a4.200 4.200 0 0 1 0 6M17.800 6.300a8 8 0 0 1 0 11.400"/>`,
   stumm: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.500l5 5M20.500 9.500l-5 5"/>`,
+  groß: `<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>`,
+  klein: `<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>`,
   pult: `<path d="M4 19.500h16M8 19.500l-2.500-10M16 19.500l2.500-10"/><circle cx="5" cy="7" r="2.500" ${F}/><circle cx="19" cy="7" r="2.500" ${F}/><path d="M12 19.500V8"/><circle cx="12" cy="5.500" r="2.500" ${F}/>`,
   geschenk: `<path d="M4 11h16v9.500H4zM3 7.500h18V11H3zM12 7.500v13"/><path d="M12 7.500C9 7.500 6.500 6 7.500 4s4 0 4.500 3.500c.5-3.500 3.500-5.500 4.500-3.500s-1.500 3.500-4.500 3.500z" fill="currentColor"/>`,
   /* Himmel */

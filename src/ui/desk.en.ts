@@ -47,6 +47,7 @@ export default {
   'Klang': 'Sound',
   'Gruß am Bahnhof': 'Station greeting',
   'Darstellung': 'Display',
+  'Ganzes Bild ohne Leisten: „Teilen“ (oft im Seitenmenü), dann „Zu Home-Bildschirm hinzufügen“. Dort beginnt das Heft neu.': 'Whole picture, no bars: “Share” (often in the page menu), then “Add to Home Screen”. Your notebook starts afresh there.',
   'Sprache': 'Language',
   // Steht immer in beiden Sprachen da.
   'Sprache · Language': null,

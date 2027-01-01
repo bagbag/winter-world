@@ -3,7 +3,7 @@
  * --lesen: etwa 4 % der Bildhöhe, am Handy nie unter 22 px. --streifen: je Bildschirm fest, damit das Bild beim Lesen nicht springt.
  */
 .stellpult { --papier: #f4ecd8; --lesen: clamp(1.375rem, min(4dvh, 7.2vw), 4rem); --streifen: calc(var(--lesen) * 2.5 + 2.25rem + env(safe-area-inset-bottom)); --perle: 1.375rem; --seite: clamp(12px, 3vw, 48px); }
-.stellpult[data-folge] > :not(.folge, .blende, .startbild) { visibility: hidden; }
+.stellpult[data-folge] > :not(.folge, .blende, .startbild, .ecke) { visibility: hidden; }
 /* Schilder machen sich selbst wieder sichtbar. */
 .stellpult[data-folge] > .schilder { display: none; }
 .stellpult .maß { position: absolute; bottom: 0; width: 1px; height: var(--streifen); visibility: hidden; }

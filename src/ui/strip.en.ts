@@ -8,6 +8,7 @@ export default {
   'Heft': 'Notes',
   'Spielen': 'Play',
   'Ton': 'Sound',
+  'Vollbild': 'Full screen',
   'Pult': 'Desk',
   'Meins': 'Mine',
   'Überraschung auslösen': 'Set off a surprise',

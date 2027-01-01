@@ -2,6 +2,7 @@ import type { Happening, Prefs } from '../contract.ts';
 import { attr, drawing, h, text } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { clockText, type PanelName, type Ui } from './shell.ts';
+import { istGroß } from './vollbild.ts';
 
 /** Eine Kachel des Stellpults: Leuchtschlitz im Gleis, Zeichen, Wort. */
 export function tile(pic: IconName | '', word: string, click: () => void, cls = ''): HTMLButtonElement {
@@ -25,9 +26,11 @@ export function setPic(b: HTMLElement, pic: IconName): void {
 /** Die Leiste am Bildrand */
 export class Strip {
   readonly el: HTMLElement;
-  readonly tiles: Record<'uhr' | 'karte' | 'tour' | 'spiel' | 'film' | 'heft' | 'ton' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
-  /** Derselbe Schalter für den Ton, wo die Leiste keinen Platz für ihn hat: am Handy, auf einem Platz und in einer Folge. Steht allein in der Ecke. */
-  readonly corner: HTMLButtonElement;
+  readonly tiles: Record<'uhr' | 'karte' | 'tour' | 'spiel' | 'film' | 'heft' | 'ton' | 'voll' | 'pult' | 'mein' | 'rot', HTMLButtonElement>;
+  /** Dieselben Schalter für Ton und Vollbild, wo die Leiste keinen Platz für sie hat: am Handy, auf einem Platz und in einer Folge. Stehen allein in der Ecke. */
+  readonly corner: HTMLElement;
+  private eckTon: HTMLButtonElement;
+  private eckVoll: HTMLButtonElement;
   private ui: Ui;
   private time = h('b', { class: 'ziffern' });
   private day = h('span', { class: 'wort' });
@@ -44,6 +47,7 @@ export class Strip {
       film: tile('film', 'Film', () => ui.film()),
       heft: tile('heft', 'Heft', flip('heft'), 'selten'),
       ton: tile('stumm', 'Ton', () => ui.setSound(!ui.sound.on), 'breit'),
+      voll: tile('groß', 'Vollbild', () => ui.vollbild?.(), 'breit'),
       pult: tile('pult', 'Pult', flip('pult')),
       mein: tile('geschenk', 'Meins', () => {
         const q = this.mein;
@@ -51,13 +55,17 @@ export class Strip {
       }, 'meins'),
       rot: h('button', { type: 'button', class: 'taste rot', 'aria-label': 'Überraschung auslösen', title: 'Irgendetwas passiert', onclick: () => ui.surprise() }, h('i', { class: 'schlitz' }), h('span', { class: 'knauf' })),
     };
-    this.corner = h('button', { type: 'button', class: 'taste ohne tonecke', 'aria-label': 'Ton', onclick: () => ui.setSound(!ui.sound.on) }, drawing(icon('stumm')));
+    const ecke = (pic: IconName, name: string, click: () => void) => h('button', { type: 'button', class: 'taste ohne', 'aria-label': name, onclick: click }, drawing(icon(pic)));
+    this.eckTon = ecke('stumm', 'Ton', () => ui.setSound(!ui.sound.on));
+    this.eckVoll = ecke('groß', 'Vollbild', () => ui.vollbild?.());
+    this.corner = h('div', { class: 'ecke' }, this.eckTon, this.eckVoll);
+    this.tiles.voll.hidden = this.eckVoll.hidden = !ui.vollbild;
     this.tiles.mein.hidden = true;
     attr(this.tiles.tour, 'aria-label', 'Tour: Zeig mir die Welt');
     this.el = h('nav', { class: 'leiste', 'aria-label': 'Stellpult' }, ...Object.values(this.tiles));
     // Nach einem Klick mit Zeiger soll die Leertaste wieder den Rundgang schalten und nicht dieselbe Kachel.
-    this.el.addEventListener('click', (e) => {
-      if (e.detail > 0 && this.el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    for (const el of [this.el, this.corner]) el.addEventListener('click', (e) => {
+      if (e.detail > 0 && el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     });
   }
   /** Was dem Zuschauer gehört. Ein Tipp führt immer dorthin zurück. */
@@ -82,9 +90,13 @@ export class Strip {
     attr(t.film, 'aria-label', neu ? 'Film, noch keinen gesehen' : 'Film');
     t.film.classList.toggle('winkt', neu);
     t.film.classList.toggle('atmet', neu && !memory.book.hints.includes('filmwand'));
-    for (const b of [t.ton, this.corner]) {
+    for (const b of [t.ton, this.eckTon]) {
       attr(b, 'aria-pressed', String(sound.on));
       setPic(b, sound.on ? 'ton' : 'stumm');
+    }
+    for (const b of [t.voll, this.eckVoll]) {
+      attr(b, 'aria-pressed', String(istGroß()));
+      setPic(b, istGroß() ? 'klein' : 'groß');
     }
     const { mein } = this;
     t.mein.hidden = !mein;

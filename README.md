@@ -15,7 +15,7 @@ Nötig sind Node, das TypeScript direkt ausführt (entwickelt mit Version 26), u
 
 ## Bedienen
 
-Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Handy schiebt ein Finger, zwei drehen und zoomen. Einmal antippen stellt jemanden vor, noch einmal begleitet. Die Karte (K) findet Leute und Orte, die Leertaste schaltet den Rundgang, H blendet die Bedienung aus. Mehr in [docs/bedienung.md](docs/bedienung.md).
+Ziehen verschiebt, rechte Maustaste dreht und kippt, das Rad holt heran. Am Handy schiebt ein Finger, zwei drehen und zoomen. Einmal antippen stellt jemanden vor, noch einmal begleitet. Die Karte (K) findet Leute und Orte, die Leertaste schaltet den Rundgang, H blendet die Bedienung aus, V schaltet das Vollbild. Mehr in [docs/bedienung.md](docs/bedienung.md).
 
 ## Prüfen
 

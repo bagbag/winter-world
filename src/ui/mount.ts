@@ -18,6 +18,7 @@ import { PlayPanel } from './spiel.ts';
 import { clockText, isPerson, meet, takeSeat, type Panel, type PanelName, type Ui } from './shell.ts';
 import { Strip } from './strip.ts';
 import { Ticket } from './ticket.ts';
+import { meinAngebot, schalteGroß } from './vollbild.ts';
 
 const TITLES = { uhr: ['Uhr und Wetter', 'klar'], karte: ['Gleisbild', 'karte'], heft: ['Bastelheft', 'heft'], pult: ['Schaltpult', 'pult'], spiel: ['Was willst du machen?', 'spielen'] } as const;
 /** Was gleich kommt, wo es erst nach ein paar Sekunden zu sehen ist */
@@ -89,6 +90,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       void sound.toggle(v).then(tick, () => slips.say({ text: 'Der Browser lässt gerade keinen Ton zu.' }));
       sound.volume(memory.prefs.volume);
     },
+    vollbild: meinAngebot() === 'knopf' ? () => void schalteGroß().catch(() => slips.say({ text: 'Der Browser lässt gerade kein Vollbild zu.' })) : undefined,
     language: host.language && ((l) => {
       memory.setPrefs({ sprache: l });
       tick();
@@ -472,7 +474,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (!started || e.defaultPrevented) return;
     if (folge.active || folge.wall) {
       // Der Film kennt nur wenige Tasten: Jede andere führte mitten in der Geschichte irgendwohin.
-      const a = e.key === 'Escape' ? () => folge.back() : e.key === ' ' && focusKind(e.target) === 'frei' ? () => folge.flip() : e.key.toLowerCase() === 'm' && memory.prefs.keys && !e.ctrlKey && !e.metaKey && !e.altKey ? () => ui.setSound(!sound.on) : null;
+      const was = keyAction(e, focusKind(e.target), false, memory.prefs.keys)?.do;
+      const a = was === 'ebene' ? () => folge.back() : was === 'rundgang' ? () => folge.flip() : was === 'ton' ? () => ui.setSound(!sound.on) : was === 'vollbild' ? ui.vollbild : null;
       if (a) e.preventDefault();
       if (a && !e.repeat) a();
       return;
@@ -487,6 +490,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     else if (a.do === 'auslösen') void photo.shoot();
     else if (a.do === 'schärfe') photo.move(a.dx, a.dy);
     else if (a.do === 'ton') ui.setSound(!sound.on);
+    else if (a.do === 'vollbild') ui.vollbild?.();
     else if (a.do === 'griffe') ui.reveal();
     else if (a.do === 'ausblenden') hidden === 'nein' ? hide() : show();
     else if (a.do === 'suchen') open('karte', 'suche');
@@ -498,6 +502,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
       if (r) view.order({ kind: 'reisen', to: r.id });
     }
   }, on);
+  // Im Vollbild gehört das erste Escape dem Browser: Er beendet es, und die Seite erfährt nur das hier. Erst das nächste schließt eine Ebene.
+  document.addEventListener('fullscreenchange', tick, on);
   /** Geweckte Tasten nehmen erst die nächste Berührung an, sonst träfe der Klick derselben Berührung die Leiste statt der Welt. */
   let drowsy = 0;
   const awake = () => {

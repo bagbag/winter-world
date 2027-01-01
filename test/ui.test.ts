@@ -6,6 +6,7 @@ import { DESCRIBED, recordings } from '../src/credits/recordings.ts';
 import { keyAction, type KeyFocus } from '../src/ui/keys.ts';
 import { clear, insetsOf, seat, spread, tuck } from '../src/ui/layout.ts';
 import { BOOK0, Memory, PREFS0 } from '../src/ui/memory.ts';
+import { angebot } from '../src/ui/vollbild.ts';
 
 const store = (init: Record<string, string> = {}): Store & { data: Record<string, string> } => {
   const data = { ...init };
@@ -91,6 +92,8 @@ test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
   assert.deepEqual(k('/'), { do: 'suchen' }); // liegt auf Umschalt+7
   assert.deepEqual(k('7'), { do: 'region', index: 6 });
   assert.deepEqual(k('j'), { do: 'fläche', which: 'spiel' });
+  assert.deepEqual([k('v'), k('f')], [{ do: 'vollbild' }, { do: 'foto' }]);
+  assert.equal(k('v', 'frei', false, true, { ctrlKey: true }), null); // einfügen
   assert.equal(k('k', 'text'), null);
   assert.equal(k('Backspace', 'text'), null);
   assert.deepEqual(k('Escape', 'text'), { do: 'ebene' });
@@ -110,6 +113,17 @@ test('Kurztasten: deutsche Tastatur, Eingabefelder, Foto, abschaltbar', () => {
   assert.equal(k('k', 'frei', false, false), null);
   assert.deepEqual(k('Escape', 'frei', false, false), { do: 'ebene' });
   assert.equal(k('f', 'frei', false, true, { ctrlKey: true }), null);
+});
+
+test('Vollbild: ein Knopf nur, wo er hält, was er verspricht', () => {
+  const finger = 5;
+  assert.equal(angebot({ maxTouchPoints: finger }, true), 'knopf'); // Android
+  assert.equal(angebot({ maxTouchPoints: 0 }, true), 'knopf');
+  assert.equal(angebot({ maxTouchPoints: 0 }, false), null); // eingebettet, ohne Erlaubnis
+  assert.equal(angebot({ standalone: false, maxTouchPoints: 0 }, true), 'knopf'); // Safari am Mac
+  assert.equal(angebot({ standalone: false, maxTouchPoints: finger }, undefined), 'symbol'); // iPhone
+  assert.equal(angebot({ standalone: false, maxTouchPoints: finger }, true), 'symbol'); // iPad: ein Wisch nach unten beendete es
+  assert.equal(angebot({ standalone: true, maxTouchPoints: finger }, true), null); // läuft schon vom Symbol aus
 });
 
 test('verdeckter Rand nimmt die günstigste Seite', () => {
