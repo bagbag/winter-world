@@ -121,8 +121,9 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
 **Geht das Bild aus,** weil der Browser die Grafik oder die ganze Seite wegnimmt, steht ein freundlicher Satz da, die Seite lädt neu und führt an denselben Ort zurück, auch auf den Platz oder in das Kapitel. Beim zweiten Mal innerhalb von fünf Minuten geht es eine Detailstufe sparsamer weiter, bei eigener Einstellung jede Reihe für sich („Voll“ zählt wie „Hoch“), beim dritten Mal also immer ganz unten, beim vierten Mal fragt ein Knopf, statt es endlos zu versuchen (`src/verlust.ts`). Dasselbe geschieht, wenn das Programm in jedem Bild abbricht und die Welt deshalb stillsteht.
 
 **Fehlersuche am Gerät:** Mit `?diagnose` hinter der Adresse steht oben links, welches Gerät es ist und was zuletzt geschah, neueste zuerst: Zeit (Weltzeit), Vorfall, Sekunden seit dem Laden, Detailstufe (bei eigener Einstellung Auflösung/Schatten/Kleinteile/Effekte), Ort, Zahl der Bilder und, falls noch keins fertig war, der Schritt beim Laden (`aufbau`, `vorlauf`, `übersetzen`, `probe`, `erstes-bild`; die Zahl dahinter zählt die Halte im Schritt). `verlust`: Der Browser nahm die Grafik weg. `beendet`: Das Gerät beendete die ganze Seite. `fehler`: Das Programm brach in jedem Bild ab. `ungültig` und `leer`: Das Bild war schwarz, obwohl alles lief. Die letzten sechs Vorfälle bleiben auf dem Gerät, verschickt wird nichts. Nach dem Herantreten fragt die Seite dort außerdem „Kurz“ (gut eine Minute) oder „Lang“ (rund drei), misst, was das Bild bremst, und zeigt eine Tafel zum Abfotografieren oder Kopieren (`src/diagnose.ts`). Schließt das Gerät die Seite mittendrin, steht nach dem Neuladen da, was bis dahin feststand und wobei es geschah. Oben stehen drei Sätze: was bremst, ob das Gerät durchhält, was am meisten half. Darunter die Zahlen:
+  - Die Stufen stellt die Messung selbst, auf jedem Gerät gleich. „Eingestellt“ sagt nur, was vorher galt; „Zurück zur Welt“ bringt es wieder.
   - **Kopf:** „Bildschirm“ ist, wie oft er ein Bild abholt; öfter wird im Spiel nie gezeichnet. 30 statt 60 Hz heißt meist Stromsparmodus, das sagt dann auch der erste Satz. „Rechenprobe“ (Prozessor) und „Eckenprobe“ (Grafikkarte, 1,2 Millionen winzige Dreiecke) sind immer gleiche Aufgaben ohne die Welt, ein M5 Pro braucht rund 6 und 1,3 ms. Werden sie bis nachher länger, drosselt das Gerät.
-  - **„Im Spiel“** ist eine Fahrt Stadt, Markt, ganzer Tisch, Stadt auf der eingestellten Stufe, im Takt des Bildschirms. Unter „Dabei“ steht, was in einem langen Bild oder den zwei davor geschah:
+  - **„Im Spiel“** ist eine Fahrt Stadt, Markt, ganzer Tisch, Stadt auf „Mittel“, im Takt des Bildschirms. Unter „Dabei“ steht, was in einem langen Bild oder den zwei davor geschah:
 
     | Auf der Tafel | Ursache |
     |---|---|
@@ -142,13 +143,14 @@ Er spielt in einer eigenen Filmwelt, die eigene steht so lange still ([aufbau.md
     | Auf der Tafel | Ursache |
     |---|---|
     | „Weniger Dreiecke“ hilft viel | Die Dreiecke bremsen. Boden, Häuser und Kleinkram sind gröber, im Bild wie im Schatten, es bleibt etwa ein Viertel. Auch gut ein Drittel der Aufrufe entfällt |
+    | „Feste Netze in Vierteln“ kostet viel | Dasselbe Bild, aber jede Zeichnung eines festen Netzes ist in vier geteilt, Sammelnetze nicht: über der Stadt rund 350 Zeichnungen mehr bei gleich vielen Dreiecken. Jedes einzelne Stück ist teuer, dann lohnen wenige große Stücke mehr als gesparte Dreiecke. `±0 %`: Stücke sind billig. Nur unter „Volle Kraft“ |
     | „Halbe Auflösung“ hilft viel | Die Bildpunkte bremsen (ein Viertel davon, gleich viele Dreiecke) |
     | „Ohne Schattenbild“ hilft viel | Das Zeichnen der Schattenkarte bremst |
     | „Ohne Sammelnetze“ hilft viel | Es fehlen Leute, Züge, Autos, Türen und Kleinkram: wenige Aufrufe, aber die meisten einzelnen Zeichnungen |
     | „Mit Welt und Hochladen“ kostet viel | Was im Spiel je Bild dazukommt: Welt und Bühne rechnen, Daten hochladen, Karten neu malen. Steigt „Rechnen“ weniger als „ms je Bild“, ist der Rest das Hochladen samt Karten |
     | „Markt“, „Der ganze Tisch“ | Dieselbe Stufe an anderen Orten: Dort ist es schwerer oder leichter als über der Stadt |
     | „Mit Unschärfe“, „vollen Shadern“, „Kantenglättung“, „Volle Auflösung“ | So viel kostet dieser eine Schritt zusätzlich zu „Niedrig“. Unschärfe gibt es im Spiel nur von nahem, im Film und im Foto |
-    | „Eingestellte Stufe“ | Alles zusammen, was gerade eingestellt ist (fehlt auf „Niedrig“) |
+    | „Stufe Mittel“, „Stufe Hoch“ | Alles zusammen, was diese Stufe mehr zeichnet als „Niedrig“ |
     | „Normal am Anfang, mittendrin, am Ende“ steigt | Das Gerät wurde während der Messung langsamer. Die Unterschiede gelten trotzdem |
 
   - Ein schnelles Gerät langweilt sich dabei und taktet seine Grafikkarte herunter. Unter etwa 5 ms je Bild zählen deshalb nur große Unterschiede.

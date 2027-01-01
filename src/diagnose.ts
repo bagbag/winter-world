@@ -14,7 +14,7 @@ import { chosen, speak } from './wahl.ts';
 
 /**
  * Was bremst genau dieses Gerät? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts.
- * Zuerst „Im Spiel“: eine Fahrt im Takt des Bildschirms auf der eingestellten Stufe, mit den längsten Bildern und ihrer Ursache. Danach fehlt kein Nahdetail mehr, darum vor allem anderen.
+ * Zuerst „Im Spiel“: eine Fahrt im Takt des Bildschirms auf „Mittel“, mit den längsten Bildern und ihrer Ursache. Danach fehlt kein Nahdetail mehr, darum vor allem anderen.
  * Dann „Ausdauer“: nur die Normalansicht im Takt, denn manches Telefon hält seine Kraft keine halbe Minute. Lang gemessen folgen darauf, am müden Gerät, die Varianten im Takt, immer neben einer Normalansicht.
  * Zuletzt „Volle Kraft“: Die Seite steht, und dasselbe Bild entsteht so schnell hintereinander, wie das Gerät kann. So zeigt auch eines, das im Spiel jedes Bild rechtzeitig schafft, was etwas kostet.
  */
@@ -30,7 +30,8 @@ type Mittel = {
 type Blick = { readonly x: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly dist: number };
 /** Dieselben Blicke wie in tools/measure.mjs */
 const STADT: Blick = { x: 0, z: 6, yaw: 0, pitch: 0.55, dist: 190 }, MARKT: Blick = { x: -12, z: 4, yaw: 0, pitch: 0.62, dist: 45 }, TISCH: Blick = { x: 0, z: 0, yaw: 0, pitch: 0.75, dist: 800 };
-const UHR = 15, STUFE = gleich('niedrig');
+/** Feste Stufen, damit sich Geräte vergleichen lassen, egal was dort eingestellt ist: `FAHRSTUFE` für die Fahrt, `STUFE` für alles danach */
+const UHR = 15, STUFE = gleich('niedrig'), FAHRSTUFE = gleich('mittel');
 /** Die Fahrt: Sekunde des Aufbruchs und Ziel */
 const FAHRT: readonly (readonly [number, Blick])[] = [[2.5, MARKT], [7, TISCH], [11, STADT]], FAHRZEIT = 15;
 /** Sekunden der Ausdauer, kurz und lang, und wie oft darin gezählt wird. Ein Stück im Takt dauert `TAKT` Sekunden, davor 0,3 zum Eingewöhnen. */
@@ -42,8 +43,8 @@ const RUNDEN = 3, DAUER = 300, PAUSE = 120;
 const VORAUS = 8, STAU = 100;
 /** So viel gröber ist „Weniger Dreiecke“. Viel weniger werden es auch beim Hundertfachen nicht. */
 const GROB = 40;
-/** `an` verändert das Bild und liefert den Rückweg. `bewegt`: Zwischen den Bildern geht die Welt weiter. */
-type Variante = { readonly name: string; readonly an?: (m: Mittel) => () => void; readonly blick?: Blick; readonly bewegt?: true };
+/** `an` verändert das Bild und liefert den Rückweg. `bewegt`: Zwischen den Bildern geht die Welt weiter. `teurer`: Hilft nie, fehlt darum im Takt und bei dem, was am meisten hilft. */
+type Variante = { readonly name: string; readonly an?: (m: Mittel) => () => void; readonly blick?: Blick; readonly bewegt?: true; readonly teurer?: true };
 const NORMAL: Variante = { name: 'Stadt, normal' };
 const abweichend = (o: Parameters<Engine['abweichend']>[0]) => ({ eng }: Mittel): (() => void) => {
   eng.abweichend(o);
@@ -51,6 +52,37 @@ const abweichend = (o: Parameters<Engine['abweichend']>[0]) => ({ eng }: Mittel)
 };
 const LEICHT: readonly Variante[] = [
   { name: 'Weniger Dreiecke', an: (m) => abweichend({ fein: Object.fromEntries(Object.entries(m.eng.fein).map(([k, v]) => [k, v * GROB])) as Fein })(m) },
+  {
+    // Dasselbe Bild aus mehr einzelnen Zeichnungen: Was kostet ein Stück? In Sammelnetzen hängt die Lage an der Nummer des Stücks, sie bleiben ganz.
+    name: 'Feste Netze in Vierteln',
+    teurer: true,
+    an: ({ eng: { gl } }) => {
+      const c = gl.getContext() as WebGL2RenderingContext, viele = c.getExtension('WEBGL_multi_draw') as { multiDrawElementsWEBGL: (art: number, zahl: Int32Array, a: number, typ: number, ab: Int32Array, b: number, n: number) => void };
+      const zeichne = gl.renderBufferDirect, eins = c.drawElements, mehrere = viele.multiDrawElementsWEBGL;
+      let fest = false;
+      const viertel = (art: number, zahl: ArrayLike<number>, typ: number, ab: ArrayLike<number>, n: number): void => {
+        const z: number[] = [], o: number[] = [], bytes = typ === c.UNSIGNED_INT ? 4 : 2;
+        for (let i = 0; i < n; i++) {
+          // Ein Stück beginnt auf einem Vielfachen von vier Byte, sonst schreibt Metall die Liste um.
+          const teil = Math.floor(zahl[i]! / 24) * 6;
+          for (let k = 0; k < (teil ? 4 : 1); k++) z.push(k < 3 && teil ? teil : zahl[i]! - k * teil), o.push(ab[i]! + k * teil * bytes);
+        }
+        mehrere.call(viele, art, Int32Array.from(z), 0, typ, Int32Array.from(o), 0, z.length);
+      };
+      gl.renderBufferDirect = (...a) => {
+        fest = !(a[4] instanceof BatchedMesh);
+        zeichne(...a);
+        fest = false;
+      };
+      c.drawElements = (art, zahl, typ, ab) => (fest && art === c.TRIANGLES ? viertel(art, [zahl], typ, [ab], 1) : eins.call(c, art, zahl, typ, ab));
+      viele.multiDrawElementsWEBGL = (art, zahl, a, typ, ab, b, n) => (fest ? viertel(art, zahl, typ, ab, n) : mehrere.call(viele, art, zahl, a, typ, ab, b, n));
+      return () => {
+        gl.renderBufferDirect = zeichne;
+        c.drawElements = eins;
+        viele.multiDrawElementsWEBGL = mehrere;
+      };
+    },
+  },
   {
     name: 'Halbe Auflösung',
     an: (m) => {
@@ -87,7 +119,7 @@ const LEICHT: readonly Variante[] = [
   { name: 'Der ganze Tisch', blick: TISCH },
 ];
 /** Eine nach der anderen, was am meisten Speicher braucht zuletzt: Ein iPhone schließt dann womöglich die Seite. */
-const schwer = (eng: Engine, vorher: Own): readonly Variante[] => [
+const schwer = (eng: Engine): readonly Variante[] => [
   {
     // Im Spiel gibt es sie nur von nahem, im Film und im Foto. Sie kostet überall gleich viel.
     name: 'Mit Unschärfe',
@@ -102,8 +134,9 @@ const schwer = (eng: Engine, vorher: Own): readonly Variante[] => [
   },
   { name: 'Mit vollen Shadern', an: abweichend({ leicht: false }) },
   { name: 'Mit Kantenglättung', an: abweichend({ samples: QUALITY.hoch.samples }) },
-  ...(einig(vorher) === 'niedrig' ? [] : [{ name: 'Eingestellte Stufe', an: () => (eng.setLevel(vorher), () => eng.setLevel(STUFE)) }]),
+  { name: 'Stufe Mittel', an: () => (eng.setLevel(FAHRSTUFE), () => eng.setLevel(STUFE)) },
   ...(eng.ratio({ ...STUFE, pixel: 'voll' }) > eng.ratio(STUFE) ? [{ name: 'Volle Auflösung', an: abweichend({ pixel: Infinity }) }] : []),
+  { name: 'Stufe Hoch', an: () => (eng.setLevel(gleich('hoch')), () => eng.setLevel(STUFE)) },
 ];
 
 /** Zählt je Bild, was three nicht verrät: die einzelnen Zeichnungen in den Sammelaufrufen, was an Daten zur Grafikkarte geht und was zurückkommt. */
@@ -238,7 +271,7 @@ function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): str
     const lahm = nachher && (nachher.rechnen > vorher.rechnen * 1.2 || nachher.ecken > vorher.ecken * 1.5), von = ausdauer[0]!, bis = ausdauer.at(-1)!, tief = Math.min(...ausdauer);
     out.push(bis < von * 0.9 ? `Es hält nicht durch: erst ${von}, am Ende ${bis} Bilder je Sekunde.` : tief < von * 0.9 ? `Es schwankt: erst ${von}, zwischendurch nur ${tief} Bilder je Sekunde.` : lahm ? 'Es wurde langsamer: Dieselbe Probe braucht nachher deutlich länger.' : `Im Ausdauertest blieb es gleich schnell: ${bis} Bilder je Sekunde.`);
   }
-  const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
+  const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && !v.teurer && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
   const a = hilft(takt), b = hilft(werte);
   if (a && a[1] < 0) out.push(`Am meisten half „${a[0]}“: ${prozent(a[1])} Zeit je Bild.`);
   else if (b) out.push(b[1] < 0 ? `Mit voller Kraft half am meisten „${b[0]}“: ${prozent(b[1])} Zeit je Bild.` : 'Nichts davon half deutlich.');
@@ -271,7 +304,7 @@ function tafel(s: Stand, abbruch: boolean): HTMLElement {
     abbruch && h('p', {}, `Abgebrochen bei „${bei}“`),
     h('div', { class: 'teile' },
       h('section', {},
-        h('h2', {}, 'Im Spiel, eingestellte Stufe'),
+        h('h2', {}, 'Im Spiel, Stufe Mittel'),
         ...spiel.map((z) => h('p', {}, z)),
         lang.length ? tabelle(['Längste Bilder', 'ms', 'Rechnen', 'Dabei'], lang.map(([ab, d, r, dabei]) => zeile(`nach ${ab} s`, d, r, document.createTextNode(dabei.map(t).join(', '))))) : null,
         ausdauer.length ? h('p', {}, `Ausdauer, Stadt auf Niedrig, alle 5 s: ${ausdauer.join(', ')} Bilder je Sekunde`) : null),
@@ -390,9 +423,9 @@ export class Messung {
   private async laufe(n: number): Promise<void> {
     this.dran = n;
     await this.atem();
-    const { eng, stage, view, rig, vorlauf } = this.m, { vorher } = this;
+    const { eng, stage, view, rig, vorlauf } = this.m;
     merke(null);
-    eng.setLevel(vorher);
+    eng.setLevel(FAHRSTUFE);
     view.order({ kind: 'frei' });
     rig.jump(STADT, true);
     await vorlauf(300);
@@ -405,7 +438,7 @@ export class Messung {
     this.stand.bei = 'Vorbereitung';
     merke(this.stand);
     text(this.el, 'Die Messung wird vorbereitet. Bitte nichts antippen.');
-    const l = schwer(eng, vorher);
+    const l = schwer(eng);
     await this.angehalten(async () => {
       eng.setLevel(STUFE);
       eng.aperture = 0;
@@ -503,7 +536,7 @@ export class Messung {
   }
   /** Was weglässt, jetzt am müden Gerät und im Takt des Bildschirms: immer zwei Sekunden neben zwei Sekunden Normalansicht */
   private async imTakt(): Promise<void> {
-    const l = LEICHT.filter((v) => v.an), miss = async (): Promise<number> => 1000 / jeSekunde(await this.sammle(TAKT, [], 300));
+    const l = LEICHT.filter((v) => v.an && !v.teurer), miss = async (): Promise<number> => 1000 / jeSekunde(await this.sammle(TAKT, [], 300));
     text(this.el, 'Was hilft dem Gerät jetzt? Bitte nichts antippen.');
     let davor = await miss();
     for (let r = 0; r < 2; r++) for (const { name, an } of l) {
