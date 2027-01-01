@@ -369,8 +369,6 @@ export class Messung {
     Object.assign(own.weather, { kind: 'klar', auto: false, snowfall: 0, wind: 0.15, cloud: 0, mist: 0, cover: 0.45 });
     document.querySelector<HTMLElement>('#pult')!.inert = true;
     eng.gl.domElement.style.pointerEvents = 'none';
-    // Sonst flöge nach einer Weile der Rundgang los.
-    m.view.busy(true);
     const form = new BufferGeometry().setAttribute('position', new BufferAttribute(Float32Array.from({ length: 2.7e6 }, (_, i) => ((i * 0.618034) % 1) * 0.1 + (i % 9 < 3 ? 0.01 : 0)), 3));
     this.ecken = { netz: new Mesh(form, new ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'void main(){ vec3 p=position; for(int i=0;i<4;i++) p=p*0.9+p.yzx*0.1; gl_Position=vec4(p,1.0); }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.0); }' })), ziel: new WebGLRenderTarget(64, 64, { depthBuffer: false }), kamera: new OrthographicCamera() };
     this.ecken.netz.frustumCulled = false;

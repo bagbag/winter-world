@@ -154,7 +154,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
     stage.sky.calm = calm;
     stage.room.calm = calm;
     stage.scenery.calm = calm;
-    view.setup(p, calm);
+    // Mitten in der Messung flöge sonst die Tour los, denn berühren soll das Gerät dabei niemand.
+    view.setup(diagnose ? { ...p, autoFilm: false } : p, calm);
     // Nur eine neue Wahl zählt, sonst nähme jede andere Einstellung die automatisch gesenkte Stufe zurück.
     // Der erste Ruf bringt dieselbe Wahl noch einmal aus dem Speicher. Danach ist ein neues `own` immer angetippt, auch mit alten Werten: So holt man sich nach einem Bildverlust „Voll“ zurück.
     const alt = gelesen ? p.quality === wahl.quality && p.own === wahl.own : gleicheWahl(p, wahl);
