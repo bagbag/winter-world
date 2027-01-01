@@ -83,11 +83,11 @@ test('eine vom Gerät beendete Seite steht beim nächsten Laden in den Akten', (
 });
 test('bricht die Seite beim Laden ab, steht der Schritt in den Akten, nach dem ersten Bild keiner mehr', () => {
   const w = wache(ziel as unknown as HTMLCanvasElement, () => null, () => {}, () => 'mittel');
-  w.schritt('Vorlauf');
+  w.schritt('vorlauf');
   // Ohne Zeitgeber: So lange rechnet ein Schritt am Stück.
   rückkehr();
   w.bild();
   mock.timers.tick(2000);
   rückkehr();
-  assert.deepEqual(akten().map((a) => a.schritt), [undefined, 'Vorlauf']);
+  assert.deepEqual(akten().map((a) => a.schritt), [undefined, 'vorlauf']);
 });

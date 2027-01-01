@@ -53,7 +53,7 @@ type Fall = 'verlust' | 'beendet' | 'fehler' | 'ungültig' | 'leer';
 /** Ein Eintrag für die Fehlersuche am Gerät, zu sehen mit `?diagnose`. Er bleibt dort, verschickt wird nichts. */
 type Akte = Stand & { readonly was: Fall; readonly am: string; readonly text?: string };
 /** Woran die Seite beim Laden gerade arbeitet. Die Zahl zählt die Halte darin, so zeigt sich die Stelle genauer. */
-type Schritt = 'Vorlauf' | 'Übersetzen' | 'erstes Bild' | `${'Aufbau' | 'Probe'} ${number}`;
+type Schritt = 'vorlauf' | 'übersetzen' | 'erstes-bild' | `${'aufbau' | 'probe'}-${number}`;
 /** Sekunden seit dem Laden, fertige Bilder, Detailstufe und Ort in ganzen Einheiten. `schritt` nur bis zum ersten fertigen Bild */
 type Stand = { readonly schritt?: Schritt; readonly sek: number; readonly bilder: number; readonly stufe: string; readonly x: number; readonly z: number };
 const AKTEN = 'tischrand.akten';
@@ -77,7 +77,7 @@ function hefte(was: Fall, s: Stand, text?: string): void {
  * Zurück kommt, was die Bildschleife meldet: jedes fertige Bild, und was `Engine.probe` auffiel.
  */
 export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () => void, stufe: () => string): { schritt(s: Schritt): void; bild(): void; auffällig(was: 'ungültig' | 'leer'): void } {
-  let verlust = false, bilder = 0, zuletzt = 0, fehler = '', gemeldet = false, schritt: Schritt | null = 'Aufbau 0';
+  let verlust = false, bilder = 0, zuletzt = 0, fehler = '', gemeldet = false, schritt: Schritt | null = 'aufbau-0';
   const stand = (o = ort()): Stand => ({ ...(schritt && { schritt }), sek: Math.round(performance.now() / 1000), bilder, stufe: stufe(), x: Math.round(o?.view.x ?? 0), z: Math.round(o?.view.z ?? 0) });
   const verloren = (was: Fall, text?: string): void => {
     if (verlust) return;
