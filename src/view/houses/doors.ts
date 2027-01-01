@@ -43,12 +43,19 @@ export function addDoor(p: Pen, l: Look, F: Frame): void {
   else put(1, 0.84);
 }
 
+type Door = { readonly x: number; readonly z: number; now: number; goal: number; /** Jemand steht davor */ da: boolean };
+/** So nah öffnet sie sich. */
+const NAH = 0.6, NIEMAND: readonly Door[] = [];
+const feld = (x: number, z: number): number => x * 4096 + z;
+
 /** Alle Haustüren einer Region in einem Zeichenaufruf. 0 zu, 1 offen. */
 export class Doors {
   readonly mesh: THREE.BatchedMesh;
   private props: Props;
   private leaves: readonly Leaf[];
-  private at = new Map<number, { x: number; z: number; now: number; goal: number }>();
+  private at = new Map<number, Door>();
+  /** Türen je Feld der Weite 1, in allen Feldern, aus denen man sie öffnet */
+  private felder = new Map<number, Door[]>();
   private m = new THREE.Matrix4();
   private turn = new THREE.Matrix4();
 
@@ -59,7 +66,12 @@ export class Doors {
     for (const d of leaves) {
       // Mitte der Schwelle, eine halbe Türbreite neben dem Scharnier
       const v = new THREE.Vector3(d.hand * 0.42, 0, 0.35).applyMatrix4(d.m);
-      this.at.set(d.house, { x: v.x, z: v.z, now: 0, goal: 0 });
+      const old = this.at.get(d.house), door = { x: v.x, z: v.z, now: 0, goal: 0, da: false };
+      this.at.set(d.house, door);
+      for (let x = Math.floor(v.x - NAH); x <= Math.floor(v.x + NAH); x++) for (let z = Math.floor(v.z - NAH); z <= Math.floor(v.z + NAH); z++) {
+        const l = this.felder.get(feld(x, z)) ?? [];
+        this.felder.set(feld(x, z), [...l.filter((q) => q !== old), door]);
+      }
     }
     this.write();
   }
@@ -69,10 +81,11 @@ export class Doors {
   }
   /** Öffnet Türen, vor denen jemand steht, und bewegt alle Blätter weich weiter. */
   update(dt: number, who: Iterable<{ x: number; z: number }> = []): void {
-    const near = [...who];
     let moved = false;
+    for (const d of this.at.values()) d.da = false;
+    for (const p of who) for (const d of this.felder.get(feld(Math.floor(p.x), Math.floor(p.z))) ?? NIEMAND) if (Math.abs(p.x - d.x) < NAH && Math.abs(p.z - d.z) < NAH) d.da = true;
     for (const d of this.at.values()) {
-      const goal = Math.max(d.goal, near.some((p) => Math.abs(p.x - d.x) < 0.6 && Math.abs(p.z - d.z) < 0.6) ? 1 : 0);
+      const goal = Math.max(d.goal, d.da ? 1 : 0);
       const next = approach(d.now, goal, dt * (goal > d.now ? 2.6 : 1.3));
       moved ||= next !== d.now;
       d.now = next;

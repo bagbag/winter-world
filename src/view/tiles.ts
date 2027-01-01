@@ -171,7 +171,7 @@ export class Tiles {
     const { sonne, fein: { teile, ganz } } = bild;
     for (const t of this.list) {
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
-      const seen = v.frustum.intersectsBox(t.box), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
+      const seen = v.seiten.kasten(t.box), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
       t.mesh.visible = seen || schattet;
       if (!t.mesh.visible) continue;
       // Ein Ort mit eigener Regel steht für sich.

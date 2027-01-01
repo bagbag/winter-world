@@ -63,13 +63,14 @@ export class Labels {
     const seen = this.tapes.map((t) => ({ t, s: this.ui.view.onScreen(t.ref) })).filter((q) => q.s !== null).sort((a, b) => Number(a.s!.edge) - Number(b.s!.edge));
     const at = tuck(seen.map(({ t, s }) => ({ x: s!.x, y: s!.y, w: small ? DOT(this.rem) + (s!.edge ? EDGE : 0) : t.w + (s!.edge ? 18 : 0) })), small ? DOT(this.rem) : 16 + 32 * this.rem, edge, taken);
     let moved = false;
+    const breit = innerWidth;
     for (const t of this.tapes) t.on = false;
     seen.forEach(({ t, s }, i) => {
       const p = at[i];
       t.on = !!p;
       if (this.moved(t, s!)) moved = true;
-      attr(t.e, 'data-rand', s!.edge ? (s!.x < innerWidth / 2 ? 'links' : 'rechts') : null);
-      if (s!.edge) t.e.style.setProperty('--richtung', s!.x <= 1 ? '180deg' : s!.x >= innerWidth - 1 ? '0deg' : s!.y <= 1 ? '-90deg' : '90deg');
+      attr(t.e, 'data-rand', s!.edge ? (s!.x < breit / 2 ? 'links' : 'rechts') : null);
+      if (s!.edge) t.e.style.setProperty('--richtung', s!.x <= 1 ? '180deg' : s!.x >= breit - 1 ? '0deg' : s!.y <= 1 ? '-90deg' : '90deg');
       if (p) this.put(t, p.x, p.y);
     });
     return moved;
@@ -77,8 +78,8 @@ export class Labels {
   private places(edge: Box, taken: readonly Box[], small: boolean): boolean {
     const placed: Tape[] = [], tall = small ? DOT(this.rem) : 16 + 32 * this.rem, wide = (t: Tape) => (small ? tall : t.w);
     let moved = false;
-    for (const t of this.tapes) {
-      const s = this.ui.view.onScreen(t.ref);
+    // Erst alle fragen, dann alle rücken: Die Frage liest die Größe des Fensters, und nach jedem gerückten Schild rechnete der Browser dafür die ganze Seite neu aus.
+    for (const [t, s] of this.tapes.map((t) => [t, this.ui.view.onScreen(t.ref)] as const)) {
       if (s && this.moved(t, s)) moved = true;
       if (s) this.put(t, s.x, s.y);
       t.on = !!s && !s.edge && t.x > edge.left + wide(t) / 2 && t.x < edge.right - wide(t) / 2 && t.y > edge.top + tall / 2 && t.y < edge.bottom - tall / 2 && placed.length < 6 && !taken.some((b) => t.x + wide(t) / 2 > b.left && t.x - wide(t) / 2 < b.right && t.y + tall / 2 > b.top && t.y - tall / 2 < b.bottom) && !placed.some((q) => Math.abs(q.x - t.x) < (wide(q) + wide(t)) / 2 && Math.abs(q.y - t.y) < tall);

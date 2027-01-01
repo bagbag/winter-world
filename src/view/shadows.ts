@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { U } from './material.ts';
-import type { View } from './view.ts';
+import { Seiten, type View } from './view.ts';
 
 /** Der kleinste Kasten liegt drei Stufen unter 28: fein genug für Nase und Hand, groß genug für alles, was in Nahaufnahmen Schatten wirft. */
 const GROW = 1.25, LEAST = 28 / GROW ** 3, MOST = 480;
@@ -35,9 +35,8 @@ export class SunShadow {
   private m = new THREE.Matrix4();
   private reversed = false;
   readonly far: FarShadow;
+  private readonly seiten = new Seiten();
   private view: View | null = null;
-  private readonly half3 = new THREE.Vector3();
-  private readonly mitte = new THREE.Vector3();
 
   constructor(light: THREE.DirectionalLight, far: FarShadow) {
     this.light = light;
@@ -92,21 +91,27 @@ export class SunShadow {
     c.lookAt(l.target.position);
     c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem, c.reversedDepth);
+    this.seiten.set(this.frustum);
     this.far.update(gl, this.dir, v.cut);
   }
   /** Fällt der Schatten dieser Kugel irgendwo ins Bild? Der Lichtkasten allein ist viel weiter als der Blick. */
-  trifft(b: THREE.Sphere): boolean {
-    return this.frustum.intersectsSphere(b) && this.streift(b.center, this.half3.setScalar(0), b.radius);
+  trifft(x: number, y: number, z: number, r: number): boolean {
+    return this.seiten.trifft(x, y, z, r) && this.streift(x, y, z, 0, 0, 0, r);
+  }
+  /** Sichtkegel, mit dem three die Schattenkarte zeichnet */
+  istLicht(f: unknown): boolean {
+    return f === this.light.shadow.getFrustum();
   }
   trifftKasten(b: THREE.Box3): boolean {
-    return this.frustum.intersectsBox(b) && this.streift(b.getCenter(this.mitte), b.getSize(this.half3).multiplyScalar(0.5), 0);
+    const { min: u, max: o } = b;
+    return this.seiten.kasten(b) && this.streift((u.x + o.x) / 2, (u.y + o.y) / 2, (u.z + o.z) / 2, (o.x - u.x) / 2, (o.y - u.y) / 2, (o.z - u.z) / 2, 0);
   }
   /** Körper längs des Lichts bis unter den Tisch gezogen: Liegen Anfang und Ende außerhalb derselben Bildkante, sieht man nichts von ihm. */
-  private streift(c: THREE.Vector3, h: THREE.Vector3, r: number): boolean {
-    const d = this.dir, way = Math.max(0, c.y + h.y + r - TIEF) / Math.max(FLACH, d.y), edge = r + this.texel * RAND;
-    for (const { normal: n, constant } of this.view!.frustum.planes) {
-      const at = n.dot(c) + constant;
-      if (Math.max(at, at - way * n.dot(d)) < -(edge + Math.abs(n.x) * h.x + Math.abs(n.y) * h.y + Math.abs(n.z) * h.z)) return false;
+  private streift(x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number): boolean {
+    const { dir: d } = this, { e } = this.view!.seiten, way = Math.max(0, y + hy + r - TIEF) / Math.max(FLACH, d.y), edge = r + this.texel * RAND;
+    for (let i = 0; i < 6; i++) {
+      const a = e[i * 4]!, b = e[i * 4 + 1]!, c = e[i * 4 + 2]!, at = a * x + b * y + c * z + e[i * 4 + 3]!;
+      if (Math.max(at, at - way * (a * d.x + b * d.y + c * d.z)) < -(edge + Math.abs(a) * hx + Math.abs(b) * hy + Math.abs(c) * hz)) return false;
     }
     return true;
   }

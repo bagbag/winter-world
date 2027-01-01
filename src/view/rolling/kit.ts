@@ -134,7 +134,6 @@ export class Depot {
       mesh.setColorAt(i, this.white);
     }
     sammelnetz(mesh);
-    mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }

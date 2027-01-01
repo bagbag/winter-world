@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { abgeben } from './kopie.ts';
 import { gilt } from './fassung.ts';
-import { bild } from './fein.ts';
+import { bild, nurSchatten } from './fein.ts';
 import { paint } from './material.ts';
+import { Ruhegruppe } from './ruhe.ts';
 import type { SunShadow } from './shadows.ts';
 import type { Rechteck } from './table/edges.ts';
 import type { View } from './view.ts';
@@ -141,14 +142,14 @@ class Schub {
   }
 }
 /** `ganz` zeichnet Kacheln ohne Schnitt, solange `LEICHT` gilt. */
-type Level = { mesh: THREE.Mesh; seen: Schub; ganz: THREE.Mesh; heil: Schub; cast: Schub };
+type Level = { mesh: THREE.Mesh; seen: Schub; ganz: THREE.Mesh; heil: Schub; caster: THREE.Mesh; cast: Schub };
 
 /**
  * Gelände als fünf Netze (Schrittweiten 1 bis 16), je Bild auf die sichtbaren Kacheln verteilt.
  * Gewählt wird je Kachel die gröbste Stufe, deren Fehler unter einem Bruchteil eines Bildpunkts bleibt.
  */
 export class Terrain {
-  readonly group = new THREE.Group();
+  readonly group = new Ruhegruppe();
   readonly material: THREE.MeshStandardMaterial;
   private levels: Level[] = [];
   private err = STEPS.map(errors);
@@ -204,9 +205,10 @@ export class Terrain {
       const mesh = netz(seen, this.material), ganz = netz(ohne, heil);
       const caster = new THREE.Mesh(cast.geometry, this.material);
       caster.customDepthMaterial = depth;
-      onlyShadow(caster, cast.geometry);
+      nurSchatten(caster);
+      caster.frustumCulled = false;
       this.group.add(mesh, ganz, caster);
-      this.levels.push({ mesh, seen, ganz, heil: ohne, cast });
+      this.levels.push({ mesh, seen, ganz, heil: ohne, caster, cast });
     }
     const heights = allHeights();
     for (let z = 0; z < NZ; z++)
@@ -274,18 +276,19 @@ export class Terrain {
       while (k < STEPS.length - 1 && this.err[k + 1]![i]! < most) k++;
       return k;
     };
-    const allowed = this.boxes.map((box, i) => {
-      const foot = box.distanceToPoint(v.pos) * v.px, most = Math.min(WORLD_LIMIT, foot * boden);
+    const weit = this.boxes.map((box) => box.distanceToPoint(v.pos));
+    const allowed = weit.map((fern, i) => {
+      const foot = fern * v.px, most = Math.min(WORLD_LIMIT, foot * boden);
       let k = coarsest(i, most, foot * KANTE);
       if (this.err[1]![i]! < LEDGE) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * masche) k++;
       this.level[i] = k;
       return most;
     });
     // Von vorn nach hinten: Der nächste Hang verdeckt die dahinter.
-    const leicht = gilt('leicht'), weit = this.boxes.map((box) => box.distanceToPoint(v.pos)), folge = [...this.boxes.keys()].sort((a, b) => weit[a]! - weit[b]!);
+    const leicht = gilt('leicht'), folge = [...this.boxes.keys()].sort((a, b) => weit[a]! - weit[b]!);
     for (const i of folge) {
       const box = this.boxes[i]!;
-      const inView = v.frustum.intersectsBox(box), casts = box.max.y - box.min.y > 4 && sonne.trifftKasten(box);
+      const inView = v.seiten.kasten(box), casts = box.max.y - box.min.y > 4 && sonne.trifftKasten(box);
       const x = (i % NX) * CELLS, z = Math.floor(i / NX) * CELLS;
       if (inView) {
         const k = this.level[i]!;
@@ -298,15 +301,7 @@ export class Terrain {
     for (const l of this.levels) {
       l.mesh.visible = (l.seen.geometry.instanceCount = l.seen.fertig()) > 0;
       l.ganz.visible = (l.heil.geometry.instanceCount = l.heil.fertig()) > 0;
-      l.cast.geometry.userData.count = l.cast.fertig();
+      l.caster.visible = (l.cast.geometry.instanceCount = l.cast.fertig()) > 0;
     }
   }
-}
-
-/** Netz, das nur in die Schattenkarte zeichnet. Eigene Auswahl, weil auch Unsichtbares ins Bild schatten kann. */
-export function onlyShadow(m: THREE.Mesh, g: THREE.InstancedBufferGeometry): void {
-  m.castShadow = true;
-  m.frustumCulled = false;
-  m.onBeforeRender = () => (g.instanceCount = 0);
-  m.onBeforeShadow = () => (g.instanceCount = (g.userData.count as number) ?? 0);
 }

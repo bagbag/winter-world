@@ -73,20 +73,21 @@ export class Picker {
     this.port = port;
     this.trees = trees;
   }
-  private project(s: Spot): Seen {
+  /** Die Größe des Fensters zu lesen kostet, deshalb fragt jede Sache nur einmal danach. */
+  private project(s: Spot, breit = innerWidth, hoch = innerHeight): Seen {
     const v = this.v.set(s.x, s.y, s.z).applyMatrix4(this.cam.matrixWorldInverse), depth = -v.z;
     v.applyMatrix4(this.cam.projectionMatrix);
-    return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, depth, ahead: depth > this.cam.near };
+    return { x: ((v.x + 1) / 2) * breit, y: ((1 - v.y) / 2) * hoch, depth, ahead: depth > this.cam.near };
   }
   onScreen(ref: Ref): OnScreen | null {
     const s = this.mark(ref);
     return s && this.inFrame(s);
   }
   private inFrame(s: Spot): OnScreen {
-    const p = this.project(s), inside = p.ahead && p.x >= 0 && p.y >= 0 && p.x <= innerWidth && p.y <= innerHeight;
+    const breit = innerWidth, hoch = innerHeight, p = this.project(s, breit, hoch), inside = p.ahead && p.x >= 0 && p.y >= 0 && p.x <= breit && p.y <= hoch;
     if (inside) return { x: p.x, y: p.y, edge: false };
     // Was hinter der Kamera liegt, erscheint gespiegelt; der Rand zeigt in die wahre Richtung.
-    const cx = innerWidth / 2, cy = innerHeight / 2, k = p.ahead ? 1 : -1, dx = (p.x - cx) * k, dy = (p.y - cy) * k, f = Math.min(cx / (Math.abs(dx) || 1e-6), cy / (Math.abs(dy) || 1e-6));
+    const cx = breit / 2, cy = hoch / 2, k = p.ahead ? 1 : -1, dx = (p.x - cx) * k, dy = (p.y - cy) * k, f = Math.min(cx / (Math.abs(dx) || 1e-6), cy / (Math.abs(dy) || 1e-6));
     return { x: cx + dx * f, y: cy + dy * f, edge: true };
   }
   /**
@@ -339,7 +340,7 @@ export class Picker {
   }
   /** Wo ein Hinweis auf `ref` hingehört */
   mark(ref: Ref): Spot | null {
-    const t = this.port.atlas.things.find((q) => q.id === ref);
+    const t = ref.startsWith('ding:') ? this.port.atlas.things.find((q) => q.id === ref) : undefined;
     return (t?.also && this.shows(t)) ?? this.port.spot(ref);
   }
   /** Die sichtbare Seite eines Orts, für Tastatur und Liste; null, wenn er nicht im Bild ist */

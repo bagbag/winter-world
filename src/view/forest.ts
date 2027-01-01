@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
 import { heightAt } from '../world/layout.ts';
 import { wuchs } from '../world/table/forest.ts';
+import { nurSchatten } from './fein.ts';
 import { Geo } from './geo.ts';
 import { U, paint } from './material.ts';
+import { Ruhegruppe } from './ruhe.ts';
 import type { SunShadow } from './shadows.ts';
 import type { View } from './view.ts';
 
@@ -119,8 +121,7 @@ class Bin {
     const q = (this.caster = new THREE.InstancedMesh(s, matTree, room));
     q.castShadow = true;
     q.frustumCulled = false;
-    q.onBeforeRender = () => (q.count = 0);
-    q.onBeforeShadow = () => (q.count = this.c);
+    nurSchatten(q);
   }
   see(m: Float32Array, i: number, fade = 0): void {
     this.lege('seen', this.mesh, m, i, this.n);
@@ -154,13 +155,14 @@ class Bin {
     this.mesh.visible = this.n > 0;
     if (this.neu.seen) send(this.mesh.instanceMatrix, this.n);
     if (this.n && this.fade) send(this.fade, this.n);
+    if (this.caster) this.caster.visible = (this.caster.count = this.c) > 0;
     if (this.caster && this.neu.cast) send(this.caster.instanceMatrix, this.c);
   }
 }
 
 /** Alle Bäume des Tisches in höchstens 15 Zeichenaufrufen, dazu 3 für Schatten. */
 export class Forest {
-  readonly group = new THREE.Group();
+  readonly group = new Ruhegruppe();
   readonly far: THREE.InstancedMesh[] = [];
   private solid: Bin[][] = [];
   private band: Bin[][] = [];
@@ -270,7 +272,7 @@ export class Forest {
     // Abstand, in dem ein Baum der Größe 1 die Grenzhöhe erreicht
     const d0 = TALL / (FINE * v.px), d1 = TALL / (MIDDLE * v.px), { x, y, z } = v.pos, { level, before, turned } = this;
     for (const c of this.cells) {
-      const seen = v.frustum.intersectsSphere(c.ball), casts = sonne.trifft(c.ball);
+      const { center: q, radius: r } = c.ball, seen = v.sieht(q.x, q.y, q.z, r), casts = sonne.trifft(q.x, q.y, q.z, r);
       if (!seen && !casts) continue;
       // Was neu ins Bild kommt, hat gleich die richtige Form.
       const fresh = v.cut || c.seen !== now - 1;

@@ -62,6 +62,11 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
 - **Budget je Areal** steht an seinem Grundstück in `plots.ts`. Was eine Region zwischen ihren Arealen baut, begrenzt `budget` in ihrem Plan, dort zählt der Test auch die Lampen. `test/budget.test.ts` zählt feste, nahe und bewegte Dreiecke nach (Bewegtes in feinster Stufe), auch in Regionen, die noch nicht eingeschaltet sind. Weihnachtsmarkt und Werkstatt bauen eigene Netze, dort greift nur die Grenze für Festes.
 - **Eine höhere Grenze braucht einen Grund**, der neben ihr steht. Erst ausdünnen, was niemand sieht: runde Körper mit zu vielen Seiten, Kleinstes unter 0,05 Einheiten.
 - **Aufrufe, Figuren und Rechenzeit** des Budgets prüft noch niemand automatisch, ebenso die Lampen der Areale.
+- **Das Rechnen je Bild** bremst Handys mehr als die Bildpunkte. Gespart wird nur, was am Bild nichts ändert:
+  - Sammelnetze stellen ihre Liste selbst zusammen (`sieben` in `fein.ts`) und entfallen, wenn kein Teil zu sehen ist. Unveränderte Lagen werden nicht hochgeladen. Nach einem Update von three zuerst `test/fein.test.ts` laufen lassen: Die Liste greift auf Inneres von `BatchedMesh` zu.
+  - Was nur Schatten wirft, liegt auf einer eigenen Ebene (`nurSchatten`).
+  - Gemessen am 1.1. auf „niedrig“, Prozessor vierfach gebremst, alt und neu abwechselnd. Bei 30 Bildern je Sekunde: Stadt 18,2 → 16,6 ms, Markt 14,7 → 13,2, Tisch 15,6 → 13,7, Fahrt 17,5 → 15,5, bei 15 Bildern 6 bis 10 % weniger. Der Rest verteilt sich auf viele kleine Posten; der größte verbliebene Hebel sind die rund 110 Aufrufe der Kacheln.
+  - Verworfen: Areale und Figuren öfter aussetzen lassen, solange sich kaum etwas rührt. Das sparte noch einmal 3 bis 8 %, aber auf langsamen Geräten kam die Antwort auf einen Tipp später, und aus acht Bildern Pause wurde für die Areale ein Zeitsprung.
 - **Bildzeiten** misst `tools/measure.mjs`. Auf dem Rechner arbeitet oft ein zweites Projekt auf der Grafikkarte, einzelne Millisekunden sagen deshalb wenig. Es gilt:
   - Erster Beleg sind Dreiecke, Aufrufe und gezeichnete Bildpunkte. Sie sind genau.
   - Zeiten vergleicht nur `vergleich`: alter und neuer Stand im selben Lauf abwechselnd, mehrmals wiederholt. Genannt wird das Verhältnis neu zu alt, für das ruhigste Zehntel der Bilder und für die Mitte.

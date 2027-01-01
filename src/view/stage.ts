@@ -62,6 +62,13 @@ type Bauteile = {
 /** Schein aus der Tür, vor der gerade ein Geschenk angekommen ist, bei vollem Tageslicht */
 const TÜRSCHEIN = 1.5;
 
+/** Wer vor einer Haustür stehen könnte */
+function* vorTüren(w: World): Generator<{ x: number; z: number }> {
+  for (const p of w.people.list) if (p.visible) yield p;
+  const { tür } = w.workshop.wunsch;
+  if (tür) yield tür;
+}
+
 /** Setzt den Zustand der Welt in Bilder um. */
 export class Stage {
   readonly maps: GroundMaps;
@@ -274,8 +281,7 @@ export class Stage {
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
     this.homes.view(this.eng.camera.position);
-    const { tür } = w.workshop.wunsch;
-    this.homes.doors.update(soft, [...w.people.list.filter((p) => p.visible), ...(tür ? [tür] : [])]);
+    this.homes.doors.update(soft, vorTüren(w));
     this.homes.laden.update(w, soft, this.eng.camera.position, (...a) => this.sky.puff(...a));
 
     this.tracks.update(w, dt, this.eng.camera);

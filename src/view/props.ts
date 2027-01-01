@@ -40,7 +40,6 @@ export class Props {
       this.at.push(first);
     }
     sammelnetz(this.mesh, built.map(([, , f]) => f));
-    this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
   has(name: string): boolean {

@@ -259,7 +259,6 @@ export class Workshop {
     this.group.add(this.near, this.inner.mesh, this.outer.mesh);
     this.inner.mesh.boundingSphere = this.bounds.clone();
     this.inner.mesh.boundingBox = new THREE.Box3(new THREE.Vector3(-122, -6, 55), new THREE.Vector3(-54, 34, 84));
-    this.outer.mesh.frustumCulled = false;
     const blob = new THREE.CircleGeometry(1, 14).rotateX(-HALF);
     this.blobs = new THREE.InstancedMesh(blob, matBlob, 90);
     this.blobs.frustumCulled = false;

@@ -136,6 +136,8 @@ export class GroundMaps implements Lights {
   /** Zwei Ebenen: Lampen am Boden, Feuer hoch oben. Eine Textur, denn dem Gelände bleiben sonst keine frei. */
   private light: THREE.WebGLArrayRenderTarget;
   private lightClose: THREE.WebGLRenderTarget;
+  /** Was in beiden Lichtkarten steht: Zahl der Lampen und Nahausschnitt. `n` −1: nichts Gültiges */
+  private readonly schein = { n: -1, kante: 0, x: 0, z: 0 };
   private snowMap: THREE.WebGLRenderTarget;
   private ink = new THREE.Scene();
   private shades = new THREE.Scene();
@@ -235,6 +237,7 @@ export class GroundMaps implements Lights {
     this.light.setSize(...this.wide(sizes.light), 2);
     this.lightClose.setSize(sizes.lightNear, sizes.lightNear);
     this.painted = this.closeUp = false;
+    this.schein.n = -1;
   }
   /** Bemalung übernehmen. Gemalt wird mit dem ersten Bild, vorher sind die Shader noch nicht übersetzt. */
   chart(chart: Chart): void {
@@ -397,26 +400,32 @@ export class GroundMaps implements Lights {
     const most = this.lamps.length + moving.length;
     if (this.lampAt.count < most) [this.lampAt, this.lampCol] = room(this.lampGeo, most, ['aAt', 3], ['aCol', 3]);
     const at = this.lampAt.array as Float32Array, col = this.lampCol.array as Float32Array;
-    let n = 0;
+    const w = U.uWin.value, kante = this.near ? this.edge : 0, { schein } = this;
+    let n = 0, neu = false;
+    const setz = (l: Float32Array, i: number, v: number): void => {
+      if (l[i] !== (v = Math.fround(v))) l[i] = v, (neu = true);
+    };
     for (const list of [this.lamps, moving])
       for (const l of list) {
         if (l.hoch !== undefined) continue;
         const k = l.power * (l.on ? l.on() : night) * (l.q >= 0 ? power[l.q]! : 1);
         if (k < 0.004) continue;
-        at[n * 3] = l.x;
-        at[n * 3 + 1] = l.z;
-        at[n * 3 + 2] = l.r;
-        col[n * 3] = l.color.r * k;
-        col[n * 3 + 1] = l.color.g * k;
-        col[n++ * 3 + 2] = l.color.b * k;
+        setz(at, n * 3, l.x);
+        setz(at, n * 3 + 1, l.z);
+        setz(at, n * 3 + 2, l.r);
+        setz(col, n * 3, l.color.r * k);
+        setz(col, n * 3 + 1, l.color.g * k);
+        setz(col, n++ * 3 + 2, l.color.b * k);
       }
-    this.lampGeo.instanceCount = n;
-    this.lampAt.needsUpdate = this.lampCol.needsUpdate = true;
+    if (neu) this.lampAt.needsUpdate = this.lampCol.needsUpdate = true;
     this.whole();
     this.burn(gl, moving.filter((l) => l.hoch !== undefined), night);
+    // Am Tag brennen wenige Lampen, und keine davon fährt: Dann steht der Schein schon da.
+    if (!neu && n === schein.n && kante === schein.kante && w.x === schein.x && w.y === schein.z) return;
+    Object.assign(schein, { n, kante, x: w.x, z: w.y });
+    this.lampGeo.instanceCount = n;
     this.draw(gl, this.glow, this.light, 0);
     if (!this.near) return;
-    const w = U.uWin.value;
     this.crop.value.set(w.x, w.y, this.edge / 2, this.edge / 2);
     this.draw(gl, this.glow, this.lightClose, 0);
   }

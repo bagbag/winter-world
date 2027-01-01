@@ -40,6 +40,11 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
 };
 /** `weit`: Eine ganze Region ist so nah wie ihre nächste Stelle. */
 type Mounted = { view: View; /** Was davon in der Szene hängt */ wurzeln: readonly THREE.Object3D[]; at: THREE.Vector3; weit: Bounds | null; owed: number; /** Grundstück und alles, was darüber hinaus je zu sehen war oder leuchtete */ raum: THREE.Box3; /** Ein Netz darin ist von `frustumCulled` ausgenommen: Wie weit es reicht, weiß niemand, etwa bei den Geschenken der Wichtel quer durch die Stadt. */ überall: boolean };
+const zeigtSelbst = (w: THREE.Object3D): boolean => {
+  let ja = false;
+  w.traverse((o) => void (ja ||= 'material' in o || o instanceof THREE.Light));
+  return ja;
+};
 /** Nahdetails eines Orts für `Tiles.later`, `seen` nur bei eigener Regel */
 type Place = { readonly x: number; readonly z: number; readonly build: () => Geo; readonly seen: ((at: THREE.Vector3) => boolean) | undefined };
 
@@ -141,7 +146,7 @@ export class Scenery {
       this.beasts.push(...(view.beasts ?? []));
       const wurzeln = this.group.children.slice(vorher);
       let überall = false;
-      for (const w of wurzeln) w.traverse((o) => void (überall ||= !o.frustumCulled));
+      for (const w of wurzeln) w.traverse((o) => void (überall ||= !o.frustumCulled || o instanceof THREE.BatchedMesh));
       this.mounted.push({ view, at, weit, owed: 0, raum, überall, wurzeln });
     };
     for (const [folder, region] of Object.entries(scenes)) {
@@ -157,6 +162,8 @@ export class Scenery {
     const parts = this.movers.finish(matMoving, this.group);
     if (parts) this.group.add(parts);
     this.group.updateMatrixWorld(true);
+    // Wurzeln, unter denen nichts selbst gezeichnet wird, muss three nicht in jedem Bild zweimal durchgehen. Ihre Lagen führt `update` weiter nach.
+    for (const { wurzeln } of this.mounted) for (const w of wurzeln) if (!zeigtSelbst(w)) this.group.remove(w);
   }
 
   /** Schaltet die Fenster, die einer eigenen Regel folgen. */
@@ -169,7 +176,7 @@ export class Scenery {
     const { view, sonne } = bild;
     if (!view) return true;
     KASTEN.copy(raum).expandByScalar(RAND);
-    return view.frustum.intersectsBox(KASTEN) || (sonne?.trifftKasten(KASTEN) ?? true);
+    return view.seiten.kasten(KASTEN) || (sonne?.trifftKasten(KASTEN) ?? true);
   }
 
   /** `fresh`: Alles steht sofort, wie es zur Welt passt, auch Fernes. */

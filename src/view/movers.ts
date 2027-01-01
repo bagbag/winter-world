@@ -6,7 +6,7 @@ import { ablegenAlle, packen } from './kopie.ts';
 
 /** Ist etwas der Größe `size` an dieser Stelle groß genug im Bild und nach seiner eigenen Regel zu sehen? */
 export const visible = (eye: Eye, x: number, y: number, z: number, size: number, pixels: number, s: Sight): boolean => {
-  const d = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
+  const d = Math.sqrt((eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2);
   return d < size * pixels && d < (s.until ?? Infinity) && (s.seen?.(eye) ?? true);
 };
 type Shape = { readonly id: number; readonly size: number };
@@ -18,7 +18,7 @@ const NOTHING: Shape = { id: -1, size: 0 };
  * das man verschiebt, dreht, verschachtelt und ausblendet. Hier wird nur seine Lage abgeschrieben.
  */
 /** Teile eines Areals unter einer Wurzel. `frei`: So viel näher durfte ihr zuletzt alles kommen, ohne dass etwas zu sehen wäre; `weg` und `at` sind Augenweg und Lage dabei. `aus`: Die Wurzel ist verborgen und alles darunter schon abgemeldet. */
-type Group = { readonly root: THREE.Object3D; readonly items: Item[]; frei: number; weg: number; readonly at: THREE.Vector3; aus: boolean };
+type Group = { readonly root: THREE.Object3D; readonly items: Item[]; frei: number; weg: number; readonly at: THREE.Vector3; aus: boolean; /** Hängt nicht in der Szene, niemand sonst führt sie nach */ readonly lose: boolean };
 /** So weit bewegt sich ein Teil gegen seine Wurzel, bis es wieder an der Reihe ist. */
 const REGUNG = 5, ORT = new THREE.Vector3();
 export class Movers {
@@ -73,7 +73,7 @@ export class Movers {
       while (r.parent && r.parent !== szene) r = r.parent;
       let g = roots.get(r);
       if (!g) {
-        roots.set(r, (g = { root: r, items: [], frei: 0, weg: 0, at: new THREE.Vector3(), aus: false }));
+        roots.set(r, (g = { root: r, items: [], frei: 0, weg: 0, at: new THREE.Vector3(), aus: false, lose: !r.parent }));
         (this.groups[i.areal] ??= []).push(g);
       }
       g.items.push(i);
@@ -82,8 +82,6 @@ export class Movers {
     this.known.clear();
     b.castShadow = b.receiveShadow = true;
     sammelnetz(b, this.folgen);
-    // Geprüft wird je Teil, nicht für alle zusammen.
-    b.frustumCulled = false;
     return b;
   }
   /** Einmal je Bild, vor den Arealen. `alle`: auch, was sonst warten darf */
@@ -110,7 +108,7 @@ export class Movers {
       }
       g.aus = false;
       // Was in der Szene hängt, hat `Scenery` schon nachgeführt.
-      if (!g.root.parent) g.root.updateMatrixWorld();
+      if (g.lose) g.root.updateMatrixWorld();
       g.frei = Infinity;
       g.weg = this.weg;
       g.at.copy(g.root.position);
@@ -118,8 +116,8 @@ export class Movers {
     });
   }
   private lay(b: THREE.BatchedMesh, i: Item, g: Group, eye: Eye, pixels: number, raum: THREE.Box3): void {
-    const m = i.o.matrixWorld.elements, x = m[12]!, y = m[13]!, z = m[14]!, d = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
-    const shape = i.steps.length > 1 ? (i.steps.find((s) => d < s.until)?.shape ?? NOTHING) : i.shape, size = shape.size * Math.hypot(m[0]!, m[1]!, m[2]!);
+    const m = i.o.matrixWorld.elements, x = m[12]!, y = m[13]!, z = m[14]!, d = Math.sqrt((eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2);
+    const shape = i.steps.length > 1 ? (i.steps.find((s) => d < s.until)?.shape ?? NOTHING) : i.shape, size = shape.size * Math.sqrt(m[0]! ** 2 + m[1]! ** 2 + m[2]! ** 2);
     // Nur nach der Größe: Eigene Regeln und Ausgeblendetes können sich mit einem Schlag ändern. Es zählt die größte, die das Teil je hatte, mindestens die gezeichnete, denn es wächst vielleicht gerade.
     const eigen = Math.abs(i.o.scale.x);
     i.groß = Math.max(i.groß, eigen);

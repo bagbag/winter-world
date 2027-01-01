@@ -16,17 +16,17 @@ function blick(dist: number) {
   light.shadow.mapSize.set(1024, 1024);
   const view = new View().set(cam, new THREE.Vector3(), 750, true), sonne = new SunShadow(light, { update: () => undefined } as unknown as FarShadow);
   sonne.update({} as THREE.WebGLRenderer, view, new THREE.Vector3(-1, 0.5, 0));
-  return { cam, view, sonne };
+  return { cam, view, sonne, licht: light.shadow.getFrustum() };
 }
 
 test('Schatten zählen, solange sie ins Bild fallen, auch wenn der Körper selbst draußen ist', () => {
   const { view, sonne } = blick(40), ball = (x: number, y: number, r = 1) => new THREE.Sphere(new THREE.Vector3(x, y, 0), r);
   // Westlich des Bildes, sein Schatten fällt nach Osten mitten hinein.
   assert.equal(view.frustum.intersectsSphere(ball(-24, 12)), false);
-  assert.equal(sonne.trifft(ball(-24, 12)), true);
+  assert.equal(sonne.trifft(-24, 12, 0, 1), true);
   // Ebenso weit im Osten: Der Schatten läuft vom Bild weg.
   assert.ok(sonne.frustum.intersectsSphere(ball(24, 12)));
-  assert.equal(sonne.trifft(ball(24, 12)), false);
+  assert.equal(sonne.trifft(24, 12, 0, 1), false);
   assert.equal(sonne.trifftKasten(new THREE.Box3(new THREE.Vector3(-25, 11, -1), new THREE.Vector3(-23, 13, 1))), true);
   assert.equal(sonne.trifftKasten(new THREE.Box3(new THREE.Vector3(23, 11, -1), new THREE.Vector3(25, 13, 1))), false);
 });
@@ -39,7 +39,7 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
   // Im Bild; hinter der Kamera; westlich des Bildes mit Schatten darin
   for (const [x, y, z] of [[0, 0, 0], [0, 200, 300], [-60, 30, 0]] as const) b.setMatrixAt(b.addInstance(0), new THREE.Matrix4().makeTranslation(x, y, z));
   sammelnetz(b, [folge]);
-  const { cam, view, sonne } = blick(100), counts = (): number[] => {
+  const { cam, view, sonne, licht } = blick(100), counts = (): number[] => {
     const l = b as unknown as { _multiDrawCount: number; _multiDrawCounts: Int32Array };
     return [...l._multiDrawCounts.subarray(0, l._multiDrawCount)].map((c) => c / 36);
   };
@@ -49,8 +49,9 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
       Object.assign(bild, { view, sonne, fein: QUALITY[q].fein });
       // Erst der Schatten, dann das Bild, wie three zeichnet
       const args = [{}, null, cam, b.geometry, b.material, null] as unknown as Parameters<THREE.BatchedMesh['onBeforeRender']>;
-      b.onBeforeShadow({} as never, b as never, cam, cam, b.geometry, b.material as never, null as never);
+      assert.equal(b.intersectsFrustum(licht), true);
       assert.deepEqual(counts(), schatten, `${q}, Schatten`);
+      assert.equal(b.intersectsFrustum(view.frustum), true);
       b.onBeforeRender(...args);
       assert.deepEqual(counts(), im, `${q}, Bild`);
     }
@@ -74,7 +75,7 @@ test('Ein Seil aus kurzen Stücken bleibt, auch wo gleich dünne einzelne Teile 
 test('Ein fernes Teil, das wächst, erscheint in demselben Bild', () => {
   for (const [klein, groß] of [[0, 1], [0.05, 1], [1, 3]] as const) for (let start = 1; start < 5; start++) {
     const m = new Movers(), o = m.add((g) => void g.box(1, 1, 1, 0, 0, 0, 0xffffff), 0), auge = { x: 0, y: 0, z: groß * 50, distance: 0, calm: false, camera: new THREE.PerspectiveCamera() };
-    const zeige = (): void => (m.begin(auge, false), m.update(0, auge, 40, true, new THREE.Box3()));
+    const zeige = (): void => void (m.begin(auge, false), m.update(0, auge, 40, true, new THREE.Box3()));
     const netz = m.finish(new THREE.MeshBasicMaterial(), new THREE.Group())!;
     o.scale.setScalar(klein);
     for (let i = 0; i < start; i++) zeige();

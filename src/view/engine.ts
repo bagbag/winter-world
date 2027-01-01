@@ -29,6 +29,8 @@ const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+/** Ebene, die nur das Sonnenlicht sieht und die Kamera nicht, siehe `nurSchatten` */
+export const NUR_SCHATTEN = 1;
 /** Was sich für sich vorbereiten lässt: in welchem Zustand, und welche Materialien es betrifft (ohne Angabe alle) */
 type Stück = 'voll' | 'leicht' | 'guckloch';
 const VOLL_AN: ReadonlySet<Schalter> = new Set(), LEICHT_ZU: ReadonlySet<Schalter> = new Set(['leicht', 'ganz', 'drinnen']), LEICHT_OFFEN: ReadonlySet<Schalter> = new Set(['leicht']);
@@ -214,6 +216,7 @@ export class Engine {
     this.gl.info.autoReset = false;
     this.gl.setClearColor(0x050608, 1);
     this.sun.castShadow = true;
+    this.sun.shadow.camera.layers.enable(NUR_SCHATTEN);
     this.scene.matrixAutoUpdate = false;
     this.scene.add(this.sun, this.sun.target, this.hemi);
   }

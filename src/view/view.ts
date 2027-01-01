@@ -1,5 +1,27 @@
 import * as THREE from 'three';
 
+/** Ein Sichtkegel als Zahlenreihe. Tausende Teile fragen ihn in jedem Bild, und jede Ebene von three ist dabei ein eigener Gang durch zwei Objekte. */
+export class Seiten {
+  /** Je Ebene Normale und Abstand */
+  readonly e = new Float64Array(24);
+  set({ planes }: THREE.Frustum): void {
+    planes.forEach(({ normal: n, constant }, i) => this.e.set([n.x, n.y, n.z, constant], i * 4));
+  }
+  trifft(x: number, y: number, z: number, r: number): boolean {
+    const { e } = this;
+    for (let i = 0; i < 24; i += 4) if (e[i]! * x + e[i + 1]! * y + e[i + 2]! * z + e[i + 3]! < -r) return false;
+    return true;
+  }
+  kasten({ min, max }: THREE.Box3): boolean {
+    const { e } = this;
+    for (let i = 0; i < 24; i += 4) {
+      const a = e[i]!, b = e[i + 1]!, c = e[i + 2]!;
+      if (a * (a > 0 ? max.x : min.x) + b * (b > 0 ? max.y : min.y) + c * (c > 0 ? max.z : min.z) + e[i + 3]! < 0) return false;
+    }
+    return true;
+  }
+}
+
 /**
  * Der Blick eines Bildes. Einziger Eingang aller Detailstufen, Karten und Schatten:
  * Niemand fragt die Kamerasteuerung, deshalb gilt für Film, Begleiten und freie Kamera dasselbe.
@@ -16,6 +38,8 @@ export class View {
   /** Harter Schnitt: alles sofort nachziehen statt weich folgen */
   cut = true;
   private m = new THREE.Matrix4();
+  /** Dasselbe wie `frustum`, schneller zu fragen */
+  readonly seiten = new Seiten();
 
   set(cam: THREE.PerspectiveCamera, look: THREE.Vector3, rows: number, cut = false): this {
     cam.updateMatrixWorld();
@@ -25,6 +49,11 @@ export class View {
     this.dist = Math.max(1, cam.position.distanceTo(look));
     this.px = (2 * Math.tan((cam.fov * Math.PI) / 360)) / rows;
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    this.seiten.set(this.frustum);
     return this;
+  }
+  /** Ragt diese Kugel ins Bild? */
+  sieht(x: number, y: number, z: number, r: number): boolean {
+    return this.seiten.trifft(x, y, z, r);
   }
 }
