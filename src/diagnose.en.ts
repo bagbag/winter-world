@@ -34,7 +34,7 @@ export default {
   'Eingestellt: {0}': 'Setting: {0}',
   'Eingestellt: Automatisch, gerade {0}': 'Setting: Automatic, currently {0}',
   'Eingestellt: Auflösung {0}, Schatten {1}, Kleinteile {2}, Effekte {3}': 'Setting: resolution {0}, shadows {1}, small parts {2}, effects {3}',
-  'Nach einem Bildverlust sparsamer als sonst.': 'Lower than usual, because the picture was lost.',
+  'Sparsamer geladen als sonst.': 'Loaded at a lower level than usual.',
   'Bildschirm {0} Hz, Rechenprobe {1} ms, Eckenprobe {2} ms': 'Screen {0} Hz, CPU check {1} ms, corner check {2} ms',
   'Vorher → nachher: Bildschirm {0} → {1} Hz, Rechenprobe {2} → {3} ms, Eckenprobe {4} → {5} ms': 'Before → after: screen {0} → {1} Hz, CPU check {2} → {3} ms, corner check {4} → {5} ms',
   Ausdauer: 'Stamina',

@@ -30,7 +30,8 @@ function schreib(k: string, v: unknown): void {
   }
 }
 const letzte = (): number[] => (lies<number[]>(VERLUSTE) ?? []).filter((t) => Date.now() - t < KURZ);
-const zähle = (): void => schreib(VERLUSTE, [...letzte(), Date.now()]);
+/** `beimLaden` zählt doppelt: Dieselbe Last noch einmal scheiterte meist genauso, und nach dem zweiten Verlust binnen zwei Minuten verweigert Chrome der Seite die Grafik. */
+const zähle = (beimLaden: boolean): void => schreib(VERLUSTE, [...letzte(), ...Array<number>(beimLaden ? 2 : 1).fill(Date.now())]);
 
 /** Wohin es nach dem Neuladen zurückgeht, wie viele Stufen sparsamer, und ob es noch lohnt, von selbst weiterzumachen */
 export type Rückkehr = { readonly ort: Ort | null; readonly sparsamer: number; readonly aufgeben: boolean };
@@ -38,11 +39,11 @@ export type Rückkehr = { readonly ort: Ort | null; readonly sparsamer: number; 
 export function rückkehr(): Rückkehr {
   const hier = lies<Hier>(HIER), ort = hier?.ort ?? null;
   if (hier && !hier.verlust) {
-    zähle();
+    zähle(!!hier.stand?.schritt);
     if (hier.stand) hefte('beendet', hier.stand);
   }
   const n = letzte().length, aufgeben = n > 3;
-  // Beim vierten Mal hat auch die sparsamste Stufe nicht geholfen. Wer es dann selbst noch einmal versucht, bleibt sparsam und bekommt genau diesen Versuch.
+  // Von selbst noch einmal hülfe kaum. Wer es dann selbst noch einmal versucht, bleibt sparsam und bekommt genau diesen Versuch.
   if (aufgeben) schreib(VERLUSTE, letzte().slice(-3));
   schreib(HIER, aufgeben ? { ort, verlust: true } : null);
   return { ort, sparsamer: Math.max(0, n - 1), aufgeben };
@@ -82,7 +83,8 @@ export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () 
   const verloren = (was: Fall, text?: string): void => {
     if (verlust) return;
     verlust = true;
-    zähle();
+    // Wer beim Laden die App wechselt, dem nimmt das Gerät die Grafik auch ohne zu große Last.
+    zähle(!!schritt && !document.hidden);
     hefte(was, stand(), text);
     schreib(HIER, { ort: ort(), verlust: true });
     weg();

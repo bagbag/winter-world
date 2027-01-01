@@ -36,12 +36,13 @@ function stelleHin(anlass: Anlass): Startbild {
   return start;
 }
 
-const diagnose = new URLSearchParams(location.search).has('diagnose'), spur = diagnose ? await nimmSpur() : null;
+// `?diagnose=niedrig` lädt ganz unten: Wer beim Laden abstürzt, kommt an die Detailstufe nicht heran.
+const wert = new URLSearchParams(location.search).get('diagnose'), diagnose = wert !== null, sparsamer = wert === 'niedrig' ? 2 : zurück.sparsamer, spur = diagnose ? await nimmSpur() : null;
 if (diagnose) {
   // Zum Abfotografieren: Gerät und die letzten Vorfälle, neueste zuerst. Kurze Merkwörter statt Sätze.
   const d = document.createElement('pre');
   d.id = 'diagnose';
-  d.textContent = [`${/OS [\d_]+|Android [\d.]+|Mac OS X [\d_.]+/.exec(navigator.userAgent)?.[0] ?? '?'} ${screen.width}x${screen.height}@${devicePixelRatio}`, ...(spur ? [['spur', spur.schritt, `${spur.sek}s`, spur.stufe, spur.am].join(' '), spur.grafik] : []), ...akten().map((a) => `${a.am} ${a.was} ${a.sek}s ${a.stufe} x${a.x} z${a.z} #${a.bilder} ${a.schritt ?? ''} ${a.text ?? ''}`)].join('\n');
+  d.textContent = [`${/OS [\d_]+|Android [\d.]+|Mac OS X [\d_.]+/.exec(navigator.userAgent)?.[0] ?? '?'} ${screen.width}x${screen.height}@${devicePixelRatio} start=${wert === 'niedrig' ? wert : -sparsamer}`, ...(spur ? [['spur', spur.schritt, `${spur.sek}s`, spur.stufe, spur.am].join(' '), spur.grafik] : []), ...akten().map((a) => `${a.am} ${a.was} ${a.sek}s ${a.stufe} x${a.x} z${a.z} #${a.bilder} ${a.schritt ?? ''} ${a.text ?? ''}`)].join('\n');
   document.body.append(d);
 }
 vorab(chosen().sprache, klein);
@@ -55,7 +56,7 @@ else {
   // Erst malen, dann laden: Aus dem Zwischenspeicher kommt das Programm sofort und rechnet dann am Stück.
   await new Promise((r) => setTimeout(r, 30));
   const programm = await Promise.all([import('./main.ts'), diagnose ? import('./diagnose.ts') : undefined]).catch((e: unknown) => void (console.error(e), start.scheitert()));
-  await programm?.[0].main(start, zurück, programm[1]?.Messung).catch((e: unknown) => {
+  await programm?.[0].main(start, { ...zurück, sparsamer }, programm[1]?.Messung).catch((e: unknown) => {
     console.error(e);
     const d = document.createElement('div');
     d.id = 'meldung';

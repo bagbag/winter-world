@@ -81,7 +81,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
   if (diagnose) await merkeSpur({ schritt: 'aufbau-0', stufe: stufe(), grafik: '' });
-  const eng = new Engine(canvas);
+  const eng = new Engine(canvas), grafik = diagnose ? eng.grafik : '';
   // Vor der nächsten Pause: Auch während des Aufbaus zieht jemand das Fenster größer.
   addEventListener('resize', () => eng.resize());
   eng.setLevel(level);
@@ -91,7 +91,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     if (diagnose) await eng.fertig();
     if (aus) return;
     wächter.schritt(s);
-    if (diagnose) await merkeSpur({ schritt: s, stufe: stufe(), grafik: eng.grafik });
+    if (diagnose) await merkeSpur({ schritt: s, stufe: stufe(), grafik });
   };
   const stage = await Stage.build(eng, own, async () => (await schritt(`aufbau-${++halte}`), pause())), sound = new Sound(shown);
   announce(sound, own);

@@ -474,7 +474,7 @@ export class Messung {
       kopf: [
         `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}, gezeichnet ${c.width} × ${c.height}`,
         stufe ? (wahl.auto ? `Eingestellt: Automatisch, gerade ${NAMEN[stufe]}` : `Eingestellt: ${NAMEN[stufe]}`) : `Eingestellt: Auflösung ${NAMEN[vorher.pixel]}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${gleicheTeile(vorher.parts, 'niedrig') ? 'Wenige' : 'Alle'}, Effekte ${MENGE[vorher.effects]}`,
-        ...(wahl.gespart ? ['Nach einem Bildverlust sparsamer als sonst.'] : []),
+        ...(wahl.gespart ? ['Sparsamer geladen als sonst.'] : []),
       ],
     };
   }

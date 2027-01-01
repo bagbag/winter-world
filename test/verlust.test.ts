@@ -14,9 +14,9 @@ Object.assign(globalThis, {
 });
 // Jeder Fall beginnt mit frischer Uhr, sonst schreibt die Wache aus dem vorigen weiter mit.
 beforeEach(() => (mock.timers.reset(), mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1e12 }), speicher.clear(), fest.clear(), hören.clear(), (geladen = 0), (ziel.hidden = false)));
-/** Ein Besuch bis zum Verlust. Beim Neuladen meldet sich erst `pagehide`, dann verschwindet die Seite. */
+/** Ein Besuch nach dem Laden bis zum Verlust. Beim Neuladen meldet sich erst `pagehide`, dann verschwindet die Seite. */
 function verliere(): void {
-  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel');
+  wache(ziel as unknown as HTMLCanvasElement, () => ort, () => {}, () => 'mittel').bild();
   ruf('webglcontextlost');
   mock.timers.tick(300);
   ruf('pagehide');
@@ -53,6 +53,16 @@ test('Verluste kurz hintereinander werden sparsamer und enden mit einer Frage st
   assert.deepEqual(folge.map((r) => [r.sparsamer, r.aufgeben]), [[0, false], [1, false], [2, false], [3, true]]);
   // Der Knopf „Noch einmal versuchen“ lädt neu: gleicher Ort, weiter sparsam.
   assert.deepEqual(rückkehr(), { ort, sparsamer: 2, aufgeben: false });
+});
+test('schon beim Laden verloren: gleich sparsamer, beim zweiten Mal die Frage', () => {
+  const w = wache(ziel as unknown as HTMLCanvasElement, () => null, () => {}, () => 'mittel');
+  w.schritt('karten');
+  ruf('webglcontextlost');
+  assert.deepEqual(rückkehr(), { ort: null, sparsamer: 1, aufgeben: false });
+  // Diesmal beendet das Gerät die ganze Seite.
+  hören.clear();
+  wache(ziel as unknown as HTMLCanvasElement, () => null, () => {}, () => 'niedrig').schritt('karten');
+  assert.deepEqual(rückkehr(), { ort: null, sparsamer: 3, aufgeben: true });
 });
 test('nach fünf ruhigen Minuten zählt ein alter Verlust nicht mehr', () => {
   verliere();
