@@ -12,12 +12,13 @@ import { Shown } from './shown.ts';
 import { SimPort, type Kept } from './sim/port.ts';
 import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { Takt } from './sim/takt.ts';
+import { merkeSpur } from './spur.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
 import { fehlt, sprache } from './sprache/index.ts';
 import { einig, gemeint, gleicheWahl, type Wahl } from './stufen.ts';
 import { mountUi } from './ui/mount.ts';
 import { Startbild } from './ui/startbild.ts';
-import { wache, type Ort, type Rückkehr } from './verlust.ts';
+import { wache, type Ort, type Rückkehr, type Schritt } from './verlust.ts';
 import { citySetting } from './view/camera/city.ts';
 import { FilmGuard } from './view/camera/film-guard.ts';
 import { CameraRig } from './view/camera/rig.ts';
@@ -61,6 +62,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   const auto = new Stufe(coarse ? 'mittel' : 'hoch', merker, sparsamer);
   let wahl: Wahl = chosen(), level: Own = gemeint(wahl, auto.level, sparsamer), gelesen = false;
   let aus = false, messung: Messung | null = null, wo = (): Ort | null => null, save = (): void => {};
+  const stufe = (): string => einig(level) ?? Object.values(level).join('/');
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
   const wächter = wache(canvas, () => wo(), () => {
     aus = true;
@@ -70,7 +72,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     root.append(bescheid.el);
     // Verdeckt die übrige Bedienung, sie führt jetzt nirgends hin.
     root.dataset.start = '';
-  }, () => einig(level) ?? Object.values(level).join('/'));
+  }, () => stufe());
   start.progress(0.35, 0.55, 5);
   await pause();
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
@@ -78,17 +80,25 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
   await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
 
+  if (diagnose) await merkeSpur({ schritt: 'aufbau-0', stufe: stufe(), grafik: '' });
   const eng = new Engine(canvas);
   // Vor der nächsten Pause: Auch während des Aufbaus zieht jemand das Fenster größer.
   addEventListener('resize', () => eng.resize());
   eng.setLevel(level);
   let halte = 0;
-  const stage = await Stage.build(eng, own, () => (wächter.schritt(`aufbau-${++halte}`), pause())), sound = new Sound(shown);
+  /** Mit `?diagnose` erst weiter, wenn die Grafikkarte alles Vorige fertig hat und der Schritt auf der Platte steht. Sonst zeigte die Spur nach einem Absturz auf den falschen. */
+  const schritt = async (s: Schritt): Promise<void> => {
+    if (diagnose) await eng.fertig();
+    if (aus) return;
+    wächter.schritt(s);
+    if (diagnose) await merkeSpur({ schritt: s, stufe: stufe(), grafik: eng.grafik });
+  };
+  const stage = await Stage.build(eng, own, async () => (await schritt(`aufbau-${++halte}`), pause())), sound = new Sound(shown);
   announce(sound, own);
   stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
   stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
 
-  wächter.schritt('vorlauf');
+  await schritt('vorlauf');
   // Vorlauf: Beim Herantreten ist schon alles unterwegs. Nur der Weihnachtsmann, der dabei um 18 Uhr aufbräche, wartet noch auf Zuschauer.
   start.progress(0.55, 0.6, 1);
   const vorlauf = async (schritte: number): Promise<void> => {
@@ -170,19 +180,20 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   addEventListener('pagehide', save);
 
   /* ---------------------------------------------------------------- Bild */
-  wächter.schritt('übersetzen');
+  await schritt('übersetzen');
   // Hier vergeht beim ersten Besuch die meiste Zeit. Gezeichnet wird erst danach, siehe `Engine.warm`.
   for (let r = 0; !aus && (r = eng.ready) < 1; await pause(80)) start.progress(0.6 + 0.35 * r, 0.95, 12);
   start.progress(0.95, 1, 2);
+  await schritt('karten');
   if (aus) return;
-  wächter.schritt(`probe-${(halte = 0)}`);
   // Karten und Fernschatten zuerst: Ohne sie lehnt die Grafikkarte die Probedreiecke ab.
   stage.update(own, 0, view.update(0).look, true);
-  await eng.prime(() => (wächter.schritt(`probe-${++halte}`), atem()));
+  await schritt(`probe-${(halte = 0)}`);
+  await eng.prime(async () => (await schritt(`probe-${++halte}`), atem()));
+  await schritt('erstes-bild');
   if (aus) return;
-  wächter.schritt('erstes-bild');
   holt();
-  let last = performance.now(), aperture = 0, rest = 0, probed = last;
+  let last = performance.now(), aperture = 0, rest = 0, probed = last, gezeichnet: Promise<void> | null = null;
   const stood = new Vector3(), turned = new Quaternion();
   const loop = (now: number) => {
     if (aus) return;
@@ -223,6 +234,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     stage.update(w, world, f.look, f.cut);
     messung?.marke('bühne');
     eng.render();
+    // Für die Spur endet das Laden erst, wenn auch die Grafikkarte mit dem ersten Bild fertig ist.
+    if (diagnose) gezeichnet ??= schritt('startbild');
     messung?.marke('zeichnen');
     view.drawn();
     const m = view.mode();
@@ -248,6 +261,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     begonnen = true;
     if (ort) zurück(ort);
     if (!diagnose) return;
+    void gezeichnet?.then(() => merkeSpur(null));
     save();
     // Wer nach einem Verlust selbst neu gewählt hat, spart nicht mehr.
     const von = wahl.quality === 'auto', gespart = von ? sparsamer > 0 : JSON.stringify(gemeint(wahl, auto.level)) !== JSON.stringify(level);

@@ -53,7 +53,7 @@ type Fall = 'verlust' | 'beendet' | 'fehler' | 'ungültig' | 'leer';
 /** Ein Eintrag für die Fehlersuche am Gerät, zu sehen mit `?diagnose`. Er bleibt dort, verschickt wird nichts. */
 type Akte = Stand & { readonly was: Fall; readonly am: string; readonly text?: string };
 /** Woran die Seite beim Laden gerade arbeitet. Die Zahl zählt die Halte darin, so zeigt sich die Stelle genauer. */
-type Schritt = 'vorlauf' | 'übersetzen' | 'erstes-bild' | `${'aufbau' | 'probe'}-${number}`;
+export type Schritt = 'vorlauf' | 'übersetzen' | 'karten' | 'erstes-bild' | 'startbild' | `${'aufbau' | 'probe'}-${number}`;
 /** Sekunden seit dem Laden, fertige Bilder, Detailstufe und Ort in ganzen Einheiten. `schritt` nur bis zum ersten fertigen Bild */
 type Stand = { readonly schritt?: Schritt; readonly sek: number; readonly bilder: number; readonly stufe: string; readonly x: number; readonly z: number };
 const AKTEN = 'tischrand.akten';

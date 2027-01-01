@@ -416,6 +416,18 @@ export class Engine {
   private get programs(): readonly { isReady(): boolean; getUniforms(): unknown }[] {
     return this.gl.info.programs as never;
   }
+  /** Löst sich, wenn die Grafikkarte alles Bestellte wirklich gezeichnet hat. Nur für `?diagnose`, im Betrieb bremste das Warten. */
+  async fertig(): Promise<void> {
+    const c = this.gl.getContext() as WebGL2RenderingContext, zaun = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    c.flush();
+    while (zaun && !c.isContextLost() && c.getSyncParameter(zaun, c.SYNC_STATUS) !== c.SIGNALED) await new Promise((r) => setTimeout(r));
+    c.deleteSync(zaun);
+  }
+  /** Grafikkarte, Schnittstelle und Treiber, wie der Browser sie nennt */
+  get grafik(): string {
+    const c = this.gl.getContext(), x = c.getExtension('WEBGL_debug_renderer_info');
+    return String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER));
+  }
   /** Anteil der fertig übersetzten Shader. Fragt nur, wartet nie. */
   get ready(): number {
     const all = this.programs;

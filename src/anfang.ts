@@ -10,6 +10,7 @@ import { öffne, sitzung } from './audio/tor.ts';
 import { t } from './sprache/index.ts';
 import klein from './ui/startbild.en.ts';
 import { Startbild, type Anlass } from './ui/startbild.ts';
+import { nimmSpur } from './spur.ts';
 import { akten, rückkehr } from './verlust.ts';
 import { chosen, speak, vorab, zweisprachig } from './wahl.ts';
 
@@ -35,16 +36,18 @@ function stelleHin(anlass: Anlass): Startbild {
   return start;
 }
 
-const diagnose = new URLSearchParams(location.search).has('diagnose');
+const diagnose = new URLSearchParams(location.search).has('diagnose'), spur = diagnose ? await nimmSpur() : null;
 if (diagnose) {
   // Zum Abfotografieren: Gerät und die letzten Vorfälle, neueste zuerst. Kurze Merkwörter statt Sätze.
   const d = document.createElement('pre');
   d.id = 'diagnose';
-  d.textContent = [`${/OS [\d_]+|Android [\d.]+|Mac OS X [\d_.]+/.exec(navigator.userAgent)?.[0] ?? '?'} ${screen.width}x${screen.height}@${devicePixelRatio}`, ...akten().map((a) => `${a.am} ${a.was} ${a.sek}s ${a.stufe} x${a.x} z${a.z} #${a.bilder} ${a.schritt ?? ''} ${a.text ?? ''}`)].join('\n');
+  d.textContent = [`${/OS [\d_]+|Android [\d.]+|Mac OS X [\d_.]+/.exec(navigator.userAgent)?.[0] ?? '?'} ${screen.width}x${screen.height}@${devicePixelRatio}`, ...(spur ? [['spur', spur.schritt, `${spur.sek}s`, spur.stufe, spur.am].join(' '), spur.grafik] : []), ...akten().map((a) => `${a.am} ${a.was} ${a.sek}s ${a.stufe} x${a.x} z${a.z} #${a.bilder} ${a.schritt ?? ''} ${a.text ?? ''}`)].join('\n');
   document.body.append(d);
 }
 vorab(chosen().sprache, klein);
-if (zurück.aufgeben) stelleHin('oft');
+// Sofort weiterzuladen hieße, dass es gleich wieder abstürzt und niemand die Spur lesen kann.
+if (spur) stelleHin('foto');
+else if (zurück.aufgeben) stelleHin('oft');
 else {
   const start = stelleHin(zurück.ort ? 'wieder' : 'start');
   start.progress(0, 0.35, 3);

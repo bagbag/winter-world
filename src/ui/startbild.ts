@@ -6,11 +6,12 @@ import { icon } from './icons.ts';
 import { kofi, languages } from './strip.ts';
 
 /** Warum das Startbild da ist: Begrüßung, Rückkehr nach verlorenem Bild oder ein Grund, warum es nicht weitergeht */
-export type Anlass = 'start' | 'wieder' | 'oft' | 'fern';
+export type Anlass = 'start' | 'wieder' | 'oft' | 'foto' | 'fern';
 const SATZ = {
   start: 'Eine Modellbahn, die weiterlebt, auch wenn niemand hinsieht. Schau zu, oder fass sie an.',
   wieder: 'Das Bild war kurz weg. Gleich bist du wieder da, wo du warst.',
   oft: 'Das Bild ist mehrmals ausgegangen. Schließ andere Seiten und Apps, dann versuch es noch einmal.',
+  foto: 'Das vorige Laden kam nicht ans Ende. Fotografier diese Seite, dann versuch es noch einmal.',
   fern: 'Die Anlage lässt sich gerade nicht laden. Prüf die Verbindung und versuch es noch einmal.',
 } as const;
 
@@ -53,7 +54,7 @@ export class Startbild implements Opening {
   }
   /** Schreibt alle Wörter in der gerade gültigen Sprache. Die Szene läuft weiter. */
   renew(): void {
-    const { anlass, news } = this, hängt = anlass === 'oft' || anlass === 'fern';
+    const { anlass, news } = this, hängt = anlass !== 'start' && anlass !== 'wieder';
     text(this.titel, 'Der Tisch am Rand der Welt');
     text(this.inhalt, 'Inhalt: 1 Dorf, 1 Zug, 1 Stern. Ohne Maus.');
     attr(this.bar, 'aria-label', 'Die Anlage wird aufgebaut.');
