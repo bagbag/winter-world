@@ -1,4 +1,6 @@
 import { lerp, smooth } from '../../../core/math.ts';
+import { perWorld } from '../../../core/per-world.ts';
+import type { Person } from '../../../sim/people.ts';
 import type { World } from '../../../sim/world.ts';
 import { GROUNDED } from './masse.ts';
 
@@ -22,7 +24,13 @@ const ROUTE: readonly (readonly [t: number, slew: number, reach: number, hook: n
 /** So heißt der Arbeitsplatz im Führerhaus (life.ts). */
 export const CRANE_JOB = 'harzmeer/hafen:kran';
 /** Sitzt jemand im Führerhaus? */
-const manned = (w: World): boolean => w.people.list.some((p) => p.aim === CRANE_JOB && p.visible && p.pose === 'sitz');
+const fährt = (p: Person): boolean => p.aim === CRANE_JOB && p.visible && p.pose === 'sitz';
+/** Wer zuletzt fuhr. Meist sitzt sie noch da, und niemand muss alle durchsehen. */
+const führerin = perWorld('harzmeer/hafen:führerin', (): { p: Person | undefined } => ({ p: undefined }));
+const manned = (w: World): boolean => {
+  const f = führerin(w);
+  return !!(f.p && fährt(f.p)) || !!(f.p = w.people.list.find(fährt));
+};
 /** Ohne Führerin fährt er nicht: Kommt sie zu spät oder nach einem Sturm erst wieder, wartet er. */
 export const craneRuns = (w: World): boolean => w.weather.kind !== 'sturm' && SHIFTS.some(([a, b]) => between(w.hour, a, b)) && manned(w);
 /** Tempo, mit dem er aus der Ruhelage in die laufende Runde schwenkt und zurück, für `damp` */

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { brush } from '../src/view/buildings.ts';
-import { Forest, townTrees, type Tree, type TreeShape } from '../src/view/forest.ts';
+import { Forest, townTrees, type Tree } from '../src/view/forest.ts';
+import type { TreeShape } from '../src/view/flora/skin.ts';
 import { Geo } from '../src/view/geo.ts';
 import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
 import { landShapes } from '../src/view/table/landscape.ts';
@@ -72,6 +73,27 @@ test('Der Wald lässt nur weg, was weder im Bild ist noch hineinschattet, und ze
     zuvor = da;
   }
   assert.ok(fort > 20000 && schattenlos > 10000, `Die Probe lässt kaum etwas weg (${fort}, ${schattenlos})`);
+});
+
+test('Die schlichte Form für die Schattenkarte hat überall denselben Umriss wie die ferne', () => {
+  // So breit ist ein Baum in dieser Höhe, von der Seite gesehen
+  const breit = (f: TreeShape, schlicht: boolean, um: number): number[] => {
+    const g = new Geo(), out = new Array<number>(90).fill(0);
+    f(g, 2, schlicht);
+    const p = g.build().applyMatrix4(new THREE.Matrix4().makeRotationY(um)).getAttribute('position');
+    for (let i = 0; i < p.count; i += 3) for (let k = 0; k < 3; k++) {
+      const a = i + k, b = i + ((k + 1) % 3);
+      for (let h = 0; h < out.length; h++) {
+        const u = (h * 0.1 - p.getY(a)) / (p.getY(b) - p.getY(a));
+        if (u >= 0 && u <= 1) out[h] = Math.max(out[h]!, p.getX(a) + (p.getX(b) - p.getX(a)) * u);
+      }
+    }
+    return out;
+  };
+  for (const [nr, f] of [...townTrees(brush), ...landShapes].entries()) for (const um of [0, 1, 2, 3, 4, 5]) {
+    const fern = breit(f, false, um);
+    breit(f, true, um).forEach((b, h) => assert.ok(Math.abs(b - fern[h]!) < 0.13, `Form ${nr}, Höhe ${h / 10}: ${b.toFixed(2)} statt ${fern[h]!.toFixed(2)}`));
+  }
 });
 
 test('Ein Baum, den jemand anders zeichnet, wirft nur dessen Schatten und steht danach wieder wie vorher', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ordnen, sammelnetz } from './fein.ts';
 import { Geo, bake } from './geo.ts';
-import { ablegenAlle, packen } from './kopie.ts';
+import { ablegenAlle, dazu, packen } from './kopie.ts';
 import { paint } from './material.ts';
 
 type Part = (g: Geo) => void;
@@ -31,7 +31,7 @@ export class Props {
       return [k, packen(bake(p)), folge] as const;
     });
     this.mesh = new THREE.BatchedMesh(max, built.reduce((s, [, g]) => s + g.getAttribute('position').count, 0), 0, (shared ??= paint({ roughness: 0.6, roam: true })));
-    for (const [k, g] of built) this.ids.set(k, this.mesh.addGeometry(g));
+    for (const [k, g] of built) this.ids.set(k, dazu(this.mesh, g));
     ablegenAlle(this.mesh, built.length);
     const first = this.ids.values().next().value!;
     for (let i = 0; i < max; i++) {

@@ -11,6 +11,8 @@ const BIAS = -0.0002;
 const TIEF = -10, FLACH = 0.05;
 /** So viele Schattenpunkte weit wirkt ein Schatten über seinen Rand: Weichzeichner und Versatz längs der Normale */
 const RAND = 8;
+/** So weit dreht sich die Sonne, bis die Fernkarte und jede Auswahl neu entstehen: 0,15 Grad. Der Schatten eines Hauses wandert dabei um weniger als einen Punkt der Fernkarte. */
+const SPIEL = 0.0026;
 /** Abstand des Lichts vom Schattenkasten; groß genug für Berg und Ballon */
 const BACK = 300;
 
@@ -25,6 +27,8 @@ export class SunShadow {
   half = 0;
   /** Kante eines Schattenpunkts im nahen Kasten */
   texel = 0;
+  /** Wie groß ein Schattenpunkt wäre, wüchse der Kasten stetig mit dem Abstand statt in Stufen. Danach wählt `fein.ts`, wer Schatten wirft: Mit `texel` verschwänden beim Zoomen viele mit einem Schlag. */
+  punkt = 0;
   /** Weichheit in Bildpunkten, gleichbleibend über alle Größenstufen */
   soft = 2.2;
   /** Vom Tisch zur Sonne, Länge 1 */
@@ -38,6 +42,9 @@ export class SunShadow {
   readonly far: FarShadow;
   private readonly seiten = new Seiten();
   private view: View | null = null;
+  /** Steigt, sobald eine Auswahl für Bild oder Schatten nicht mehr genügt: Der Blick ist ein anderer, oder die Sonne hat sich um mehr als `SPIEL` gedreht. */
+  stand = 0;
+  private readonly gewählt = { seiten: new Seiten(), px: 0, texel: 0, dir: new THREE.Vector3() };
 
   constructor(light: THREE.DirectionalLight, far: FarShadow) {
     this.light = light;
@@ -52,6 +59,7 @@ export class SunShadow {
     this.view = v;
     const l = this.light, c = l.shadow.camera, map = l.shadow.mapSize.x;
     const want = Math.min(MOST, Math.max(LEAST, v.dist * 1.15));
+    this.punkt = (want * 2) / map;
     const level = Math.log(want / LEAST) / Math.log(GROW);
     const now = Math.log(this.half / LEAST) / Math.log(GROW);
     // Trägheit: erst wechseln, wenn die nächste Stufe deutlich erreicht ist
@@ -93,6 +101,13 @@ export class SunShadow {
     c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), c.coordinateSystem, c.reversedDepth);
     this.seiten.set(this.frustum);
+    const g = this.gewählt;
+    if (v.cut || g.px !== v.px || g.texel !== texel || g.dir.dot(this.dir) < Math.cos(SPIEL) || !g.seiten.gleicht(v.seiten)) {
+      this.stand++;
+      g.seiten.e.set(v.seiten.e);
+      Object.assign(g, { px: v.px, texel });
+      g.dir.copy(this.dir);
+    }
     this.far.update(gl, this.dir, v.cut);
   }
   /** Fällt der Schatten dieser Kugel irgendwo ins Bild? Der Lichtkasten allein ist viel weiter als der Blick. */
@@ -111,7 +126,7 @@ export class SunShadow {
     const { min: u, max: o } = b;
     return this.seiten.kasten(b) && this.streift((u.x + o.x) / 2, (u.y + o.y) / 2, (u.z + o.z) / 2, (o.x - u.x) / 2, (o.y - u.y) / 2, (o.z - u.z) / 2, 0);
   }
-  /** Körper längs des Lichts bis unter den Tisch gezogen: Liegen Anfang und Ende außerhalb derselben Bildkante, sieht man nichts von ihm. */
+  /** Körper längs des Lichts bis unter den Tisch gezogen, das reicht auch noch, wenn sich die Sonne um `SPIEL` weiterdreht: Liegen Anfang und Ende außerhalb derselben Bildkante, sieht man nichts von ihm. */
   private streift(x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number): boolean {
     const { dir: d } = this, { e } = this.view!.seiten, way = Math.max(0, y + hy + r - TIEF) / Math.max(FLACH, d.y), edge = r + this.texel * RAND;
     for (let i = 0; i < 6; i++) {
@@ -135,8 +150,10 @@ export function sunMap(gl: THREE.WebGLRenderer, light: THREE.DirectionalLight, s
   s.map?.depthTexture?.dispose();
   s.map?.dispose();
   s.mapSize.set(size, size);
-  s.map = depthTarget(size, size);
-  s.map.depthTexture!.compareFunction = compare(gl);
+  const map = (s.map = depthTarget(size, size));
+  map.depthTexture!.compareFunction = compare(gl);
+  // Gleich anlegen: Zeichnet vor dem nächsten Bild schon jemand damit (`Engine.lade`), setzte three sonst ein gewöhnliches Bild ein, und WebGL verwürfe den Aufruf.
+  gl.initRenderTarget(map);
 }
 
 /**
@@ -156,13 +173,13 @@ export class FarShadow {
     this.scene.matrixWorldAutoUpdate = false;
     this.resize(size);
   }
-  /** Breite der Karte; 0 schaltet sie ab und behält nur eine kleine, denn ganz ohne geht es nicht (siehe `update`) */
+  /** Breite der Karte; 0 schaltet sie ab und behält nur eine winzige, denn ganz ohne geht es nicht (siehe `update`). Gezeichnet wird auch in diese einmal: So gehen die Ecken der Fernwerfer beim Laden zur Grafikkarte und nicht erst im Spiel. */
   resize(size: number): void {
     if (size === this.size) return;
     this.size = size;
     this.rt?.depthTexture?.dispose();
     this.rt?.dispose();
-    this.rt = depthTarget(size || 1024, (size || 1024) * 0.75);
+    this.rt = depthTarget(size || 4, (size || 4) * 0.75);
     U.uFarShadow.value = this.rt.depthTexture;
     this.draws = 0;
     this.last.set(0, 0, 0);
@@ -184,8 +201,7 @@ export class FarShadow {
     U.uFarInfo.value.y = this.size ? 1 : 0;
     // Einmal muss sie auch abgeschaltet entstehen: Eine nie gezeichnete Karte ist keine Vergleichstextur, und WebGL verwirft damit jeden Zeichenaufruf.
     if (!this.size && this.draws) return;
-    // 0,15 Grad: Der Schatten eines Hauses wandert dabei um weniger als einen Punkt dieser Karte.
-    if (!force && this.last.dot(dir) > Math.cos(0.0026)) return;
+    if (!force && this.last.dot(dir) > Math.cos(SPIEL)) return;
     if (this.last.dot(dir) > 0.9999999) return;
     this.last.copy(dir);
     this.draws++;
@@ -206,7 +222,8 @@ export class FarShadow {
     c.top = y;
     c.bottom = -y;
     c.near = 100;
-    c.far = 1300;
+    // Abgeschaltet liegt alles jenseits: Die Ecken gehen hinüber, aber kein Dreieck wird in die winzige Karte gerastert.
+    c.far = this.size ? 1300 : 101;
     c.updateProjectionMatrix();
     U.uFarInfo.value.x = (2 * x) / this.rt.width;
     this.rt.depthTexture!.compareFunction = compare(gl);

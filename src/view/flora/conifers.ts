@@ -40,7 +40,7 @@ function boughs(h: Habit, rng: Rng): Bough[] {
   return out;
 }
 
-const conifer = (h: Habit): TreeShape => (g, level) => {
+const conifer = (h: Habit): TreeShape => (g, level, schlicht = false) => {
   const rng = makeRng(h.seed), body = new Skin();
   const G = color(h.green), dark = G.clone().multiplyScalar(0.42), tip = G.clone().lerp(color(0x7fae86), 0.16);
   const at = (a: number, r: number, y: number, side = 0): P3 => [Math.cos(a) * r - Math.sin(a) * side, y, Math.sin(a) * r + Math.cos(a) * side];
@@ -96,6 +96,7 @@ const conifer = (h: Habit): TreeShape => (g, level) => {
       });
       rim.forEach((p, k) => {
         const q = rim[(k + 1) % n]!, a = p.a + ((((q.a - p.a) % TAU) + TAU) % TAU) / 2;
+        if (schlicht) return void body.blend([apex(a), p.t, q.t]);
         if (!p.g || !q.g) return void (body.blend([apex(a), p.b, q.b]), body.blend([p.b, p.t, q.t]), body.blend([p.b, q.t, q.b]));
         body.blend([apex(a), p.g[0], q.g[0]]);
         body.blend([p.g[0], p.g[2], q.g[1]]);

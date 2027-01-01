@@ -4,14 +4,13 @@ import { HOCKER } from '../world/fundstuecke.ts';
 import { HALF_X, HALF_Z } from '../world/layout.ts';
 import { starGeo } from './buildings.ts';
 import { fassbar } from './fassung.ts';
-import { gestuft } from './fein.ts';
 import { blueprint, crates, floorThings, tinkering } from './furnishing.ts';
-import { Geo, bake, type Part } from './geo.ts';
-import { ablegen, packen } from './kopie.ts';
+import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
 import { GLSL_COMMON, U } from './material.ts';
 import { FRAG_STUFF } from './surface.ts';
 import type { Prints } from './table/prints.ts';
+import { graded } from './zellen.ts';
 
 /**
  * Das Bastelzimmer um den Tisch: Boden, Wände, Fenster, Möbel und ihr Licht. Es macht den Tag mit,
@@ -395,19 +394,20 @@ export function buildParlor(prints: Prints): THREE.Group {
     g.cyl(19, 16, 20, 66, Y, 6, 0x8c6a42, {}, 14);
     for (let i = 0; i < 9; i++) g.cyl(3.4, 3.4, 30, 56 + (i % 5) * 5, Y + 12 + Math.floor(i / 5) * 6, 6 + (i % 3) * 2 - 15, i % 2 ? 0x7a5a3a : 0x927049, { rx: Math.PI / 2 }, 8);
   });
-  // Ein Netz je Wand: Beim Blick auf die Anlage ist meist keine im Bild.
-  const out = new THREE.Group(), material = roomMaterial(), walls = new Map<string, Part[]>(), m = new THREE.Vector3();
+  // Ein Netz je Wand: Beim Blick auf die Anlage ist meist keine im Bild, und ein Kasten um alle wäre es immer.
+  const out = new THREE.Group(), material = roomMaterial(), walls = new Map<string, Geo>(), m = new THREE.Vector3();
   for (const p of g.parts) {
     p.shape.computeBoundingSphere();
     m.copy(p.shape.boundingSphere!.center).applyMatrix4(p.at);
     const u = m.x / SIDE, v = (m.z - mid) / (depth / 2), k = Math.max(Math.abs(u), Math.abs(v)) < 0.7 ? 'mitte' : Math.abs(u) > Math.abs(v) ? `x${Math.sign(u)}` : `z${Math.sign(v)}`;
-    walls.get(k)?.push(p) ?? walls.set(k, [p]);
+    if (!walls.has(k)) walls.set(k, new Geo());
+    walls.get(k)!.parts.push(p);
   }
-  for (const parts of walls.values()) {
-    const mesh = new THREE.Mesh(ablegen(packen(bake(parts))), material);
+  for (const wall of walls.values()) {
+    const mesh = graded(wall, material, false, true);
+    mesh.castShadow = false;
     // Als letztes der festen Netze: Was die Anlage verdeckt, rechnet dann niemand.
     mesh.renderOrder = 1;
-    gestuft(mesh, null);
     out.add(mesh);
   }
   return out;

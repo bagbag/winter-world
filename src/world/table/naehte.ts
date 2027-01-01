@@ -12,7 +12,11 @@ const strecke = (von: number, bis: number, schritt: number, punkt: (t: number) =
   const n = Math.max(1, Math.round((bis - von) / schritt));
   return Array.from({ length: n + 1 }, (_, i) => punkt(von + ((bis - von) * i) / n));
 };
-const wellen = (...w: readonly (readonly [weite: number, zahl: number, versatz: number])[]): Kurve => (t) => w.reduce((s, [a, k, p]) => s + a * Math.sin(t * k + p), 0);
+const wellen = (...w: readonly (readonly [weite: number, zahl: number, versatz: number])[]): Kurve => (t) => {
+  let s = 0;
+  for (let i = 0; i < w.length; i++) s += w[i]![0] * Math.sin(t * w[i]![1] + w[i]![2]);
+  return s;
+};
 
 /* Wollweiden: Die Decke liegt mit einem Saum auf dem Schnee vor dem Streichholzwald. Im Osten reicht sie bis an die Böschung zum Harzmeer und hängt darüber. */
 const nord = (x: number): number => 85.6 + 1.9 * Math.sin(x * 0.047 + 0.6) + 0.8 * Math.sin(x * 0.121);
@@ -51,7 +55,11 @@ export const BUCHSAUM: readonly XZ[] = (() => {
 
 /* Vorläufig: einzelne Bögen Millimeterpapier, nicht ganz bündig aufgeklebt. Ihre Fugen liegen bei `BOGEN.x` und `BOGEN.z`. */
 export const BOGEN = { x: [252.5, 306], z: [135, 186], nord: [79.6, 78.2, 80.6], west: [199.4, 197.6, 200.2] } as const;
-const bogen = (fugen: readonly number[], kanten: readonly number[], t: number): number => kanten[fugen.filter((f) => t >= f).length]!;
+const bogen = (fugen: readonly number[], kanten: readonly number[], t: number): number => {
+  let n = 0;
+  for (let i = 0; i < fugen.length; i++) if (t >= fugen[i]!) n++;
+  return kanten[n]!;
+};
 /** Ecken der Papierkante von Süd nach Nord und Ost, das Papier liegt rechts davon. */
 export const PLANSAUM: readonly XZ[] = [
   [BOGEN.west[2], 240], [BOGEN.west[2], BOGEN.z[1]], [BOGEN.west[1], BOGEN.z[1]], [BOGEN.west[1], BOGEN.z[0]], [BOGEN.west[0], BOGEN.z[0]], [BOGEN.west[0], BOGEN.nord[0]],
@@ -61,7 +69,7 @@ export const PLANSAUM: readonly XZ[] = [
 export const planrand = (x: number, z: number): number => {
   let d = Infinity;
   for (let i = 1; i < PLANSAUM.length; i++) {
-    const [ax, az] = PLANSAUM[i - 1]!, [bx, bz] = PLANSAUM[i]!;
+    const a = PLANSAUM[i - 1]!, b = PLANSAUM[i]!, ax = a[0], az = a[1], bx = b[0], bz = b[1];
     d = Math.min(d, Math.hypot(x - Math.max(Math.min(ax, bx), Math.min(Math.max(ax, bx), x)), z - Math.max(Math.min(az, bz), Math.min(Math.max(az, bz), z))));
   }
   return z >= bogen(BOGEN.x, BOGEN.nord, x) && x >= bogen(BOGEN.z, BOGEN.west, z) ? d : -d;

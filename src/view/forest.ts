@@ -2,17 +2,16 @@ import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
 import { heightAt } from '../world/layout.ts';
 import { wuchs } from '../world/table/forest.ts';
-import { nurSchatten } from './fein.ts';
+import { Gewählt, nurSchatten } from './fein.ts';
 import { Geo, bake } from './geo.ts';
 import { ablegen, packen } from './kopie.ts';
 import { U, paint } from './material.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import type { SunShadow } from './shadows.ts';
+import type { TreeShape } from './flora/skin.ts';
 import type { View } from './view.ts';
 
 export type Tree = { x: number; z: number; s: number; kind: number; ry: number };
-/** Baum in drei Feinheiten, 0 nah. Fuß bei y = 0. */
-export type TreeShape = (g: Geo, level: 0 | 1 | 2) => void;
 
 /** Höhe eines Baums in Bildpunkten, ab der die nächstfeinere Form gilt */
 const FINE = 110, MIDDLE = 40;
@@ -230,6 +229,9 @@ export class Forest {
   private turned: Float32Array;
   private geschüttelt = KAHL + WEISS;
   private frame = 0;
+  private readonly gewählt = new Gewählt();
+  /** Ein Baum wechselt gerade die Form oder den, der ihn zeichnet. */
+  private wechselt = false;
   /** 1: Diesen Baum zeichnet gerade jemand anders. */
   private readonly fremd: Uint8Array;
   /** Nummer jedes Baums innerhalb seiner Art */
@@ -247,12 +249,13 @@ export class Forest {
     this.fremd = new Uint8Array(this.list.length);
     this.nr = new Uint32Array(this.list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
-    const formen = shapes.map((shape) => ([0, 1, 2] as const).map((l) => {
+    const form = (shape: TreeShape, l: 0 | 1 | 2, schlicht = false): THREE.BufferGeometry => {
       const g = new Geo();
-      shape(g, l);
+      shape(g, l, schlicht);
       // Gleiche Ecken nur einmal: Die Grafikkarte rechnet sie dann seltener.
       return ablegen(packen(bake(g.parts, false, true)));
-    }));
+    };
+    const formen = shapes.map((s) => ([0, 1, 2] as const).map((l) => form(s, l))), schatten = shapes.map((s) => form(s, 2, true));
     const umrisse = formen.map(umriss), maß = (this.maß = new Float32Array(this.list.length * JE));
     this.art = Uint8Array.from(this.list, (t) => t.kind);
     this.list.forEach((t, i) => {
@@ -276,7 +279,7 @@ export class Forest {
     }
     formen.forEach((geo, k) => {
       const room = Math.max(1, this.list.filter((t) => t.kind === k).length);
-      const lagen = new Float32Array(room * 16), far = new THREE.InstancedMesh(geo[2]!, new THREE.MeshDepthMaterial(), room);
+      const lagen = new Float32Array(room * 16), far = new THREE.InstancedMesh(schatten[k]!, new THREE.MeshDepthMaterial(), room);
       let n = 0;
       this.list.forEach((t, i) => {
         if (t.kind === k) lagen.set(this.m.subarray(i * 16, i * 16 + 16), (this.nr[i] = n++) * 16);
@@ -285,7 +288,7 @@ export class Forest {
       (far.instanceMatrix.array as Float32Array).set(lagen);
       this.solid.push(geo.map((g) => new Trupp(g, lagen, 'ganz')));
       this.band.push(geo.map((g) => new Trupp(g, lagen, 'übergang')));
-      this.wirft.push(new Trupp(geo[2]!, far.instanceMatrix.array as Float32Array, 'schatten'));
+      this.wirft.push(new Trupp(schatten[k]!, far.instanceMatrix.array as Float32Array, 'schatten'));
       this.group.add(...[...this.solid[k]!, ...this.band[k]!, this.wirft[k]!].map((q) => q.netz));
       far.count = n;
       this.far.push(far);
@@ -315,6 +318,7 @@ export class Forest {
   ersetzt(nr: number, schatten: THREE.Matrix4 | null): void {
     if (!this.fremd[nr] && !schatten) return;
     this.fremd[nr] = schatten ? 1 : 0;
+    this.wechselt = true;
     const { kind } = this.list[nr]!, far = this.far[kind]!, k = this.nr[nr]!;
     (far.instanceMatrix.array as Float32Array).set(schatten?.elements ?? this.m.subarray(nr * 16, nr * 16 + 16), k * 16);
     far.instanceMatrix.needsUpdate = true;
@@ -331,6 +335,8 @@ export class Forest {
     stoß.value.w = Math.min(1, t / 0.6, (KAHL + WEISS - t) / WEISS);
   }
   select(v: View, sonne: SunShadow, dt: number): void {
+    if (!this.gewählt.veraltet(sonne) && !this.wechselt) return;
+    this.wechselt = false;
     for (const q of this.alle) q.beginnt();
     // Bei angehaltener Welt ist dt 0. Ein begonnener Wechsel läuft trotzdem weiter.
     const step = (dt || 1 / 60) / FADE, now = ++this.frame;
@@ -364,6 +370,7 @@ export class Forest {
         const f = turned[i]!, shown = level[i]!;
         if (f === 1) solid[k]![shown]!.nimm(n);
         else {
+          this.wechselt = true;
           // Beide Anteile ergänzen sich genau: `shown` füllt, was `before` freigibt.
           if (f > 0) band[k]![shown]!.nimm(n, f);
           band[k]![before[i]!]!.nimm(n, f - 1);
@@ -374,13 +381,17 @@ export class Forest {
   }
 }
 
-/** Einfacher Kranz für die Ferne: grüner Kegel mit Schneesaum. Farbmittel und Umriss wie der feine Kranz. */
-function skirt(sides: number, color: number): THREE.BufferGeometry {
+/** Einfacher Kranz für die Ferne: grüner Kegel mit Schneesaum. Farbmittel und Umriss wie der feine Kranz. `schlicht`: ohne Saum, der Umriss bleibt bis auf ein Hundertstel. */
+function skirt(sides: number, color: number, schlicht: boolean): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], green = new THREE.Color(color), rim = green.clone().lerp(new THREE.Color(0xe4ebf5), 0.42), top = green.clone().multiplyScalar(0.8);
   const at = (i: number, r: number, y: number) => [Math.cos((i / sides) * TAU) * r, y, Math.sin((i / sides) * TAU) * r];
   const tri = (p: number[][], c: THREE.Color[]) => p.forEach((q, k) => (pos.push(...q), col.push(c[k]!.r, c[k]!.g, c[k]!.b)));
   for (let i = 0; i < sides; i++) {
     const a = at(i, 0.58, 0.41), b = at(i + 1, 0.58, 0.41), c = at(i, 1, 0), d = at(i + 1, 1, 0);
+    if (schlicht) {
+      tri([[0, 1, 0], d, c], [top, green, green]);
+      continue;
+    }
     tri([[0, 1, 0], b, a], [top, green, green]);
     tri([a, b, d], [green, green, rim]);
     tri([a, d, c], [green, rim, rim]);
@@ -396,14 +407,14 @@ function skirt(sides: number, color: number): THREE.BufferGeometry {
 
 /** Tannen und Laubbaum der Stadt. `brush` liefert die feinen Kränze. */
 export function townTrees(brush: (n: number, k: number, color: number) => THREE.BufferGeometry): TreeShape[] {
-  const fir = (k: 0 | 1): TreeShape => (g, level) => {
+  const fir = (k: 0 | 1): TreeShape => (g, level, schlicht = false) => {
     const tiers = k ? 5 : 4;
     g.snow = 0.3;
     if (level < 2) g.cyl(0.13, 0.2, 0.9, 0, -0.25, 0, 0x4f3625, {}, level ? 4 : 6);
     for (let i = 0; i < tiers; i++) {
       const t = i / tiers, r = (k ? 0.95 : 1.35) * (1 - t * 0.78), y = 0.42 + i * (k ? 0.86 : 0.8);
       const green = [0x1d4029, 0x22492f, 0x28523a, 0x2d5a41, 0x346349][i]!;
-      const shape = level === 0 ? brush(16, 0.26, green) : level === 1 ? brush(10, 0.26, green) : skirt(5, green);
+      const shape = level === 0 ? brush(16, 0.26, green) : level === 1 ? brush(10, 0.26, green) : skirt(5, green, schlicht);
       g.add(shape, 0, y, 0, r, 1.5 - t * 0.35, r, 0xffffff, { ry: i * 1.1 + k, snow: 0 });
     }
   };

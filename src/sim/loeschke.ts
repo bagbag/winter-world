@@ -78,6 +78,7 @@ type Stand = {
   /** Was noch in der Luft ist und trifft */ bälle: { readonly um: number; readonly ziel: number }[];
 };
 const stand = perWorld('löschke', (): Stand => ({ wer: new Map(), ketten: lichterketten(), ruf: 0, geläutet: false, brennt: false, zuletzt: 0, trupps: [], packt: [], reihe: MITTEL, bälle: [] }));
+export const löschende: (w: World) => Stand = stand;
 /** Beim nächsten Feuer ist dieses Mittel dran. Für Prüfungen */
 export const alsNächstes = (w: World, art: Löschmittel['art']): void => { const n = MITTEL.findIndex((m) => m().art === art); stand(w).reihe = [...MITTEL.slice(n), ...MITTEL.slice(0, n)]; };
 /** Wer gerade löscht, für die Kamera und für Prüfungen */
@@ -113,12 +114,12 @@ function wirft(w: World, e: Person, i: number, vorbei = false): number {
 const ohneMütze = (l: Lage): boolean => l.aus < Infinity && l.geholt < Infinity && l.stufe === 0 && l.platz === 'holz' && l.mütze === null && l.stups === null && !stummel(l);
 /** Was für diesen Chef als Nächstes dran ist: erst was brennt, dann wo ein Funke wartet oder noch die Mütze fehlt, sonst was glüht, und davon das Nächste auf seiner Seite vom Gleis. Was ein anderer Trupp schon hat, nicht. */
 function nächstes(w: World, e: Person): number {
-  const vergeben = new Set(ziele(w, e)), nord = imNorden(e.x, e.z), l = hölzer();
-  let best = -1, wert = Infinity, stufe = 2;
+  // Gefragt wird in jedem Schritt, und fast immer brennt nichts.
+  let best = -1, wert = Infinity, stufe = 2, vergeben: number[] | undefined, nord: boolean | undefined;
   for (const [i, q] of brände(w)) {
     const s = q.stufe === 3 ? 4 : wartet(q) || ohneMütze(q) ? 3 : q.mütze === null ? q.stufe : 0;
-    if (s < stufe || vergeben.has(i)) continue;
-    const h = l[i]!, d = Math.hypot(h.x - e.x, h.z - e.z) + (holzNord(i) === nord ? 0 : 300);
+    if (s < stufe || (vergeben ??= ziele(w, e)).includes(i)) continue;
+    const h = hölzer()[i]!, d = Math.hypot(h.x - e.x, h.z - e.z) + (holzNord(i) === (nord ??= imNorden(e.x, e.z)) ? 0 : 300);
     if (s > stufe || d < wert) [best, wert, stufe] = [i, d, s];
   }
   return best;
@@ -553,15 +554,18 @@ const hand = (e: Person): Spot => ({ x: e.x, y: floorAt(e.x, e.z) + 1, z: e.z })
 const hin = (e: Person, x: number, z: number): void => void (e.goal = Math.atan2(x - e.x, z - e.z));
 const imWald = (e: Person): boolean => zelle(e.x, e.z) >= 0;
 
-/** true: Der eigene Ablauf von `e` ruht in diesem Schritt. */
-export function löschtMit(w: World, e: Person, dt: number): boolean {
-  const s = stand(w), chef = e.name === NAME;
+/** true: Der eigene Ablauf von `e` ruht in diesem Schritt. `s`: `löschende(w)` */
+export function löschtMit(w: World, s: Stand, e: Person, dt: number): boolean {
+  const chef = e.name === NAME;
+
   if (chef) läuft(w, dt);
   let f = s.wer.get(e);
   if (f && (f.script !== e.script || (!e.visible && f.phase !== 'kommt' && f.phase !== 'geht'))) {
     // Ein neuer Tagesabschnitt hat ihn schon anderswo hingestellt.
     if (f.phase === 'läutet') glocke(w).bis = w.time;
     e.rush = false;
+    // Er fängt womöglich gleich neu an, dann fände sein alter Trupp bei ihm kein Ziel.
+    if (f.chef && f.trupp) löstAuf(w, f.trupp);
     if (!e.visible && !e.inside && !f.vorher.inside) e.visible = f.vorher.visible;
     s.wer.delete(e);
     f = undefined;

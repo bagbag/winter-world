@@ -84,6 +84,10 @@ export const LEGS: Leg[] = (() => {
 })();
 const legIndex = new Map(LEGS.map((l, i) => [l.id, i]));
 export const legNo = (id: string): number => legIndex.get(id)!;
+/** Auf welcher Bahn eine Station liegt, und welche Stationen zu einem Posten gehören, vorn im Ablauf zuerst */
+const bahnVon = new Map(LEGS.flatMap((l, i) => (l.station ? [[l.station.id, i] as const] : [])));
+const stationen = new Map<PostId | null, Station[]>();
+for (const { station: s } of LEGS) if (s) stationen.set(s.post, [...(stationen.get(s.post) ?? []), s]);
 export const stationTime = (s: Station, k: ToyKind): number => (typeof s.time === 'number' ? s.time : (s.time[k] ?? 0));
 export const EIN: Record<ToyKind, string> = { teddy: 'einen Teddy', bahn: 'eine Eisenbahn', kreisel: 'einen Kreisel', haus: 'ein Puppenhaus', drachen: 'einen Drachen', steine: 'Bauklötze', pferd: 'ein Schaukelpferd' };
 const PROBE: Record<ToyKind, string> = {
@@ -309,8 +313,14 @@ export class Factory {
 
   /* -------------------------------------------------------- Weg der Päckchen */
 
-  on(i: number): Parcel[] {
+  private on(i: number): Parcel[] {
     return this.w.parcels.list.filter((p) => p.state === 'werk' && p.leg === i).sort((a, b) => b.d - a.d);
+  }
+  /** Das vorderste davon */
+  private vorn(i: number): Parcel | null {
+    let v: Parcel | null = null;
+    for (const p of this.w.parcels.list) if (p.state === 'werk' && p.leg === i && (!v || p.d > v.d)) v = p;
+    return v;
   }
   private tail(i: number): number {
     let m = Infinity;
@@ -337,8 +347,11 @@ export class Factory {
     return da.length + davor > 0 && this.halt(j, vorn) - (da.length + davor - 1) * GAP < LEGS[j]!.gap - 1e-6;
   }
   private flow(dt: number, manned: (s: Station) => boolean): void {
-    let moving = 0;
+    // Abschnitte, auf denen etwas liegt. Weiter geht es nur nach hinten, dort war die Schleife schon.
+    let moving = 0, voll = 0;
+    for (const p of this.w.parcels.list) if (p.state === 'werk') voll |= 1 << p.leg;
     for (let i = LEGS.length - 1; i >= 0; i--) {
+      if (!(voll & (1 << i))) continue;
       const leg = LEGS[i]!, L = leg.track.len;
       let max = -1;
       for (const p of this.on(i)) {
@@ -368,7 +381,7 @@ export class Factory {
         }
       }
     }
-    const up = this.on(LEGS.length - 1)[0];
+    const up = this.vorn(LEGS.length - 1);
     // Erst wieder hinab, wenn das Päckchen ganz von der Plattform gerollt ist
     const leaving = this.w.parcels.list.some((p) => p.state === 'band' && p.belt < 1.2);
     this.cabin = up ? this.position(up)[1] : leaving ? this.cabin : approach(this.cabin, Y[0], dt * 2);
@@ -424,8 +437,7 @@ export class Factory {
     return l.station && p.d >= l.track.len - 1e-6 && stationTime(l.station, p.kind) > 0 ? l.station : null;
   }
   at(id: StationId): Parcel | null {
-    const i = LEGS.findIndex((l) => l.station?.id === id);
-    const p = this.on(i)[0];
+    const p = this.vorn(bahnVon.get(id)!);
     return p && this.station(p) ? p : null;
   }
 
@@ -520,7 +532,7 @@ export class Factory {
       e.heading = angleDamp(e.heading, e.gruss && e.pose === 'steh' ? Math.atan2(viewer.x - e.x, viewer.z - e.z) : e.goal, 7, dt);
       e.act = null;
       if (e.asleep && e.kleckse.length) e.kleckse = [];
-      if (e.asleep || ['geh', 'klettert', 'rutscht', 'liegt'].includes(e.pose) || e === this.apprentice) continue;
+      if (e.asleep || e.pose === 'geh' || e.pose === 'klettert' || e.pose === 'rutscht' || e.pose === 'liegt' || e === this.apprentice) continue;
       if (e.gruss) e.act = 'wink';
       else if (this.whistle > 0.15 * (e.id % 5)) e.act = 'jubel';
       else if (this.cocoa > 0.6 && this.cocoa < 12.4 && !this.eilig.some((s) => s.id === e.station)) e.act = 'trinkt';
@@ -830,10 +842,10 @@ export class Factory {
   }
   /** Wo wird der Wichtel gerade gebraucht? Das Geschenk eines Kindes geht vor, sonst was weiter vorn im Ablauf liegt. */
   private pick(e: Elf): Station {
-    const mine = LEGS.map((l) => l.station).filter((s): s is Station => s?.post === e.post);
+    const mine = stationen.get(e.post)!;
     // Auch wenn es erst anrollt oder noch ein Stück davor liegt: Ginge er noch einmal weg, stünde es dort allein. Nur wenn es im Stau steckt, den er weiter vorn auflösen kann, geht er erst dorthin.
-    for (const [n, s] of mine.entries()) {
-      const i = LEGS.findIndex((l) => l.station === s);
+    if (this.kinderpost) for (const [n, s] of mine.entries()) {
+      const i = bahnVon.get(s.id)!;
       // Auch was an der Station davor eben fertig wurde, rollt gleich hierher. Ginge er in diesem Augenblick woandershin, fehlte er hier, bis er dort war.
       const reihe = [...this.on(i), ...[this.wunsch.gift, this.wunsch.reist].filter((o) => o?.state === 'werk' && o.u === 1 && LEGS[o.leg]!.next(o.kind) === LEGS[i]!.id)] as Parcel[];
       // Das erste Stück bis zum Geschenk, an dem hier noch etwas zu tun ist
@@ -841,16 +853,14 @@ export class Factory {
       if (k < 0) continue;
       if (!this.staut(i, reihe[k]!.kind, k) || !mine.slice(n + 1).some((o) => (this.at(o.id)?.u ?? 1) < 1)) return s;
     }
-    for (const s of [...mine].reverse()) if (this.at(s.id)) return s;
+    for (let n = mine.length - 1; n >= 0; n--) if (this.at(mine[n]!.id)) return mine[n]!;
     let best = mine.find((s) => Math.abs(s.at[0] - e.x) < 0.05 && s.floor === e.floor) ?? mine[0]!, bd = Infinity;
     for (const p of this.w.parcels.list) {
       if (p.state !== 'werk') continue;
-      for (const s of mine) {
-        const l = LEGS[p.leg]!;
-        if (l.station === s && stationTime(s, p.kind) > 0 && l.track.len - p.d < bd) {
-          bd = l.track.len - p.d;
-          best = s;
-        }
+      const { station: s, track } = LEGS[p.leg]!;
+      if (s && mine.includes(s) && stationTime(s, p.kind) > 0 && track.len - p.d < bd) {
+        bd = track.len - p.d;
+        best = s;
       }
     }
     return best;

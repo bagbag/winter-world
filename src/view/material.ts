@@ -1,19 +1,22 @@
 import * as THREE from 'three';
+import { ohneLagen } from './strecken.ts';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { KORN, fassbar, korn } from './fassung.ts';
 import { abgeben, bogen } from './kopie.ts';
 import { PEEP, peepUniforms } from './camera/peep.ts';
+import { nimm } from './table/boden.ts';
 import { TUNNEL_GLSL, zugLicht } from './table/roehren.ts';
 import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
-import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights, QUARTERS } from '../world/layout.ts';
+import { GRID, GX, GZ, HALF_X, HALF_Z, QUARTERS } from '../world/layout.ts';
 import { beimWechsel, t } from '../sprache/index.ts';
+import { malNach } from './schriften.ts';
 
 let heightTex: THREE.Texture | null = null;
 /** Entsteht erst beim Zeichnen: Das ganze Gelände zu rechnen dauert, und wer nur baut und zählt, braucht es nicht. */
 function heightMap(): THREE.Texture {
   if (heightTex) return heightTex;
   // Halbe Genauigkeit: Lineares Filtern voller Fließkommazahlen fehlt auf vielen Handys.
-  const made = abgeben(new THREE.DataTexture(Uint16Array.from(allHeights(), THREE.DataUtils.toHalfFloat), GX, GZ, THREE.RedFormat, THREE.HalfFloatType));
+  const made = abgeben(new THREE.DataTexture(nimm('halb'), GX, GZ, THREE.RedFormat, THREE.HalfFloatType));
   made.minFilter = made.magFilter = THREE.LinearFilter;
   made.needsUpdate = true;
   return (heightTex = made);
@@ -232,7 +235,7 @@ const LEICHTES_LICHT = /* glsl */ `
 
 export type PaintOpts = {
   snow?: boolean; roughness?: number; metalness?: number; side?: THREE.Side; map?: THREE.Texture; frag?: string; head?: string; mist?: boolean; lamp?: number;
-  /** Netz aus `bake(…, true)`: Farben als Wurzel in Bytes, `aMat` in Bytes */
+  /** Kachel: Netz aus `bake(…, true)`, Farben als Wurzel in Bytes, `aMat` in Bytes, gezeichnet als `Streckennetz` */
   packed?: boolean;
   /** GLSL im Eckenshader: Deklarationen, nach der Normale, nach der Lage, nach `vWp` */
   vertex?: { head: string; normal?: string; place?: string; after?: string };
@@ -252,10 +255,12 @@ export type PaintOpts = {
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
   const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', o.heil ? 'heil' : 'ganz');
   const aux = !o.map && !o.vertex, room = aux || !!o.roam;
+  // Lage und Normale im Netz, für die Muster. Kacheln (`packed`) stehen unverschoben, beides ist dasselbe wie in der Welt und geht darum nicht zweimal von der Ecke zum Bildpunkt: Telefone legen jeden Wert je Ecke im Speicher ab.
+  const netz = o.packed ? '\n#define vSp vWp\n#define vSn vWn\n' : ' varying vec3 vSp; centroid varying vec3 vSn;';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, room ? INTERIOR_U : null, { uLampe: { value: o.lamp ?? 1 } });
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${aux ? 'attribute vec4 aMat;\nflat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
+    s.vertexShader = (o.packed ? ohneLagen(s.vertexShader) : s.vertexShader)
+      .replace('#include <common>', `#include <common>\n${aux ? `attribute vec4 aMat;\nflat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\n${o.vertex?.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertex?.normal ?? ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex?.place ?? ''}`)
       .replace('#include <color_vertex>', o.packed ? 'vColor = vec4(color.rgb*color.rgb, 1.0);' : '#include <color_vertex>')
@@ -272,10 +277,10 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         vWp = (modelMatrix * wp4).xyz;
         vWn = inverseTransformDirection(transformedNormal, viewMatrix);
         ${o.vertex?.after ?? ''}
-        ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat;') + ' vSp = transformed; vSn = objectNormal;' : ''}`,
+        ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat; vSp = transformed; vSn = objectNormal;') : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? 'flat varying vec4 vAux; varying vec3 vSp; centroid varying vec3 vSn;' : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? `flat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_physical_fragment>', '#ifndef LEICHT\n#include <lights_physical_fragment>\n#endif')
       .replace('#include <lights_fragment_begin>', `#ifdef LEICHT\n${LEICHTES_LICHT}\n#else\n${LIGHTS}\n#endif`)
@@ -338,14 +343,17 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.directDiffuse *= 1.0-berg; reflectedLight.directSpecular *= 1.0-berg; reflectedLight.indirectDiffuse *= (1.0-roomIn)*(1.0-0.96*berg); reflectedLight.indirectSpecular *= (1.0-roomIn)*(1.0-0.96*berg);' : ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn > 0.0 && uMist > 0.0 ? roomIn*roomClear() : 0.0)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam, o.boden]);
+  const key = JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam, o.boden]);
+  m.customProgramCacheKey = () => key;
   return m;
 }
 
 /** Unbewegtes in Kacheln */
 export const matTiles = paint({ packed: true, foot: true });
 export const matStatic = paint();
-export const matMoving = paint({ snow: false, roughness: 0.5 });
+/** Bewegtes. Ein Material zeichnet nur eine Art von Netz: Wechselt es zwischen einzelnen, Sammelnetz und Exemplaren, sucht three seinen Shader in jedem Bild neu. */
+const moving = (): THREE.MeshStandardMaterial => paint({ snow: false, roughness: 0.5 });
+export const matMoving = moving(), matMovingBatch = moving(), matMovingInstanced = moving();
 export const matDouble = paint({ side: THREE.DoubleSide });
 
 export type SignOpts = { bg?: string; fg?: string; font?: string; border?: string; px?: number; lamp?: number };
@@ -381,7 +389,7 @@ export function sign(text: Aufschrift, w: number, h: number, o: SignOpts = {}): 
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paint({ map: tex, roughness: 0.6, lamp: o.lamp ?? 1.3 }));
-  document.fonts?.ready.then(neu);
+  malNach(neu);
   beimWechsel(neu);
   return Object.assign(m, {
     write: (t: Aufschrift) => {

@@ -6,15 +6,18 @@ import { doorNode, floorAt, houseOf, houses, inRect, liftPath, MARKET, marketLan
 import { lives } from '../regions/all-lives.ts';
 import { plans } from '../regions/all-plans.ts';
 import { Cableway, STOPS, type Stop } from './cableway.ts';
-import { weichtAus, zuschauer } from './katzenpublikum.ts';
-import { tauscher, tauschtMit, trägtHolz } from './holztausch.ts';
-import { einsatz, löschtMit } from './loeschke.ts';
+import { publikum, weichtAus, zuschauer } from './katzenpublikum.ts';
+import { amWerk, holzleute, tauscher, tauschtMit, trägtHolz } from './holztausch.ts';
+import { gang } from './katzengang.ts';
+import { NAME as LÖSCHKE } from '../regions/streichholzwald/feuerwache/life.ts';
+import { einsatz, löschende, löschtMit } from './loeschke.ts';
 import { addLife } from './lives.ts';
 import { Loaders } from './loaders.ts';
 import { Meetings, built, type Scene } from './meet.ts';
 import type { Train } from './rail.ts';
 import { astronomer, refuge } from './summit.ts';
 import { dayTrips, settle, wirtin } from './town.ts';
+import { querungen } from './traffic.ts';
 import { Travel } from './travel.ts';
 import { inOrder, HOUR, Visits, type Call, type Circle, type OfferId, type PlanStep } from './visit.ts';
 import { Wild } from './wild.ts';
@@ -85,7 +88,7 @@ export type Person = {
   id: number; kind: Kind; name: string; x: number; y: number; z: number; heading: number; goal: number;
   phase: number; speed: number; pace: number; visible: boolean; pose: Pose; hold: Hold; carry: boolean;
   coat: number; hat: number; size: number; circle: Circle; home: House | null; node: number; inside: boolean; awake: boolean;
-  note: string; script: Script | null; /** Dieser Ablauf wartet bis `till`. Ein neuer beginnt sofort. */ doze: { script: Script | null; till: number }; /** Boden an der Stelle, an der zuletzt gefragt wurde */ ground: { x: number; z: number; y: number }; follow: Person | null; greet: number; calm: number; greetable: boolean;
+  note: string; script: Script | null; /** Dieser Ablauf wartet bis `till`. Ein neuer beginnt sofort. */ doze: { script: Script | null; till: number }; /** Der Teil von `script`, der gerade läuft (`Visits.direkt`) */ innen: { readonly script: Script | null; readonly lauf: Script; /** Kommt nach jedem Schritt davon */ readonly danach?: () => void } | null; /** Boden an der Stelle, an der zuletzt gefragt wurde */ ground: { x: number; z: number; y: number }; follow: Person | null; greet: number; calm: number; greetable: boolean;
   /** Rennt statt zu gehen (`pose` bleibt 'geh') */
   rush: boolean;
   /** Anteil der Strecke dieses Bilds, der noch nicht gegangen ist */
@@ -308,7 +311,7 @@ export class People {
     const p: Person = {
       id: this.list.length, kind, name, x: 0, y: 0, z: 0, heading: 0, goal: 0, phase: rng() * 9, speed: 0,
       pace: kind === 'kind' ? 1.75 : rng.range(1.35, 1.7), visible: true, pose: 'steh', hold: '', carry: false, coat, hat: rng(), circle,
-      size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
+      size: kind === 'kind' ? 0.68 : rng.range(0.94, 1.06), home, node: home ? doorNode[home.id]! : 0, inside: false, awake: true, note: '', script: null, doze: { script: null, till: 0 }, innen: null, ground: { x: NaN, z: NaN, y: 0 }, follow: null,
       senkel: null, licht: false, hutab: false, blick: null, gruss: 0, hüpft: false, greet: 0, calm: 0, left: 1, rush: false, aloft: false, greetable: true, pet: null, alpha: 0, fade: 4, lift: 0, mood: 'ruhig', within: '', aboard: '',
       aim: null, last: '', day: null, mate: null, scene: null, ready: -1, social: this.list.length * 0.7, ...o,
     };
@@ -355,7 +358,7 @@ export class People {
       return false;
     }
     p.goal = Math.atan2(dx, dz);
-    if (p.left === 1) p.speed = damp(p.speed, speed, 6, DT);
+    if (p.left === 1 && p.speed !== speed) p.speed = damp(p.speed, speed, 6, DT);
     // Folgen mehrere kurze Wegstücke in einem Bild aufeinander, teilen sie sich dessen Strecke.
     const s = Math.min(d, p.speed * DT * p.left);
     p.left -= s / (p.speed * DT || 1);
@@ -399,7 +402,7 @@ export class People {
         p.calm = 9;
       }
       const talk = z < 0 && !l.crossings.length && speed === p.pace && !p.follow;
-      const gates = l.crossings.map((c) => ({ ...c, state: 0 }));
+      const gates = l.crossings.map((c) => ({ ...c, state: 0 })), quer = querungen.get(l);
       try {
         p.pose = 'geh';
         let along = 0;
@@ -431,17 +434,18 @@ export class People {
           // Wo der Platz rechts der Mitte auf einer Kante oder in einem Bau läge, geht man in der Mitte.
           const own = tight(l.pts, i, side) ? 0 : side;
           let narrow: boolean | undefined;
+          const ahead = Math.atan2(b[0] - a[0], b[1] - a[1]);
           for (;;) {
             // Zu zweit geht der eine innen, der andere außen. Wo außen eine Kante oder ein Bau ist, geht er hinterher.
             const inner = !!p.mate && p.id < p.mate.id, file = !!p.mate && (narrow ??= tight(l.pts, i, OUTER));
-            if (this.w.traffic.amRand(p, l, (b[0] - a[0]) / seg, (b[1] - a[1]) / seg)) {
-              this.queue(p, Math.atan2(b[0] - a[0], b[1] - a[1]));
+            if (quer && this.w.traffic.amRand(p, quer, nz, -nx)) {
+              this.queue(p, ahead);
               yield;
               continue;
             }
-            if (this.waiting.delete(p)) p.pose = 'geh';
+            if (this.waiting.size && this.waiting.delete(p)) p.pose = 'geh';
             const k = end ? 0 : p.mate && z < 0 ? (inner ? 0.02 : file ? own : OUTER) : own;
-            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.some((g) => g.state === 1) ? Math.max(now(), 1.9) : p.mate ? this.abreast(p, p.mate, now(), file ? (inner ? 0.9 : -0.9) : 0) : now())) break;
+            if (this.stride(p, b[0] + nx * k, b[1] + nz * k, gates.length && gates.some((g) => g.state === 1) ? Math.max(now(), 1.9) : p.mate ? this.abreast(p, p.mate, now(), file ? (inner ? 0.9 : -0.9) : 0) : now())) break;
             if (p.greet > 0) yield* this.wave(p);
             else if (p.scene) {
               yield* this.meetings.play(p);
@@ -451,7 +455,7 @@ export class People {
                 yield* this.line(p, l.pts.slice(0, i).reverse().map(([x, y]): XZ => [x - nx * k, y - nz * k]), now());
                 return;
               }
-            } else if (talk && !this.w.traffic.quert(p, l)) p.ready = this.w.time;
+            } else if (talk && !(quer && this.w.traffic.quert(p, quer))) p.ready = this.w.time;
             yield;
           }
           along += seg;
@@ -1143,22 +1147,35 @@ export class People {
     this.wild.step(dt);
     this.throwing(dt);
     this.snowman = Math.max(0.1, this.snowman - this.w.daylight * (1 - this.w.weather.cloud) * 0.0001 * dt);
+    // Was für alle gleich ist, nur einmal: wer gerade anderswo mitmacht, und wie schnell man auf den Boden kommt (`damp` mit 18).
+    const { w } = this, katze = publikum(w), holz = holzleute(w), feuer = löschende(w), schwebt = Math.exp(-18 * dt);
     for (const p of this.list) {
-      p.greet = Math.max(0, p.greet - dt);
-      p.gruss = Math.max(0, p.gruss - dt);
+      if (p.greet) p.greet = Math.max(0, p.greet - dt);
+      if (p.gruss) p.gruss = Math.max(0, p.gruss - dt);
       p.calm -= dt;
       p.left = 1;
-      if (!weichtAus(this.w, p, dt) && !(!trägtHolz(this.w, p, dt) && löschtMit(this.w, p, dt)) && !tauschtMit(this.w, p, dt) && p.script && (p.script !== p.doze.script || this.w.time >= p.doze.till)) {
-        const script = p.script, till = script.next().value;
+      // Meist ruhen Katze, Holz und Feuer. Dann ist nur gefragt, wer den Takt dafür gibt: Löschke, die Sägemeisterin und der Erste in der Liste.
+      const ruht = !feuer.wer.size && !holz.wer.size && holz.zeit === w.time && !katze.wer.size && !katze.lief && gang(w) < 0 && p.name !== LÖSCHKE && !amWerk(p);
+      if ((ruht || (!weichtAus(w, katze, p, dt) && !(!trägtHolz(w, holz, p, dt) && löschtMit(w, feuer, p, dt)) && !tauschtMit(w, holz, p, dt))) && p.script && (p.script !== p.doze.script || w.time >= p.doze.till)) {
+        const { script } = p, innen = p.innen?.script === script ? p.innen : null;
+        let r = (innen ? innen.lauf : script).next();
+        // Der innere Teil ist zu Ende: Im selben Schritt macht der Ablauf danach weiter.
+        if (innen) r.done ? (r = script.next()) : innen.danach?.();
+        const till = r.value;
         p.doze.script = typeof till === 'number' ? script : null;
         p.doze.till = till ?? 0;
       }
       if (!p.lift) p.aloft = false;
-      p.heading = angleDamp(p.heading, richtung(this.w, p), 9, dt);
+      const ziel = richtung(w, p);
+      // Die meisten schauen schon dorthin. `+ 0` macht wie `angleDamp` aus -0 eine 0.
+      p.heading = p.heading === ziel ? ziel + 0 : angleDamp(p.heading, ziel, 9, dt);
       const moving = p.pose === 'geh' || p.pose === 'eis';
       const before = p.phase;
       p.phase += moving ? (p.speed * dt * (p.rush ? 5.8 : 3.4)) / p.size : dt;
-      p.y = p.kind === 'mensch' || p.kind === 'kind' || p.kind === 'fuchs' ? damp(p.y, this.ground(p) + p.lift + (seated(p.pose) ? aufSitz(SITZ, p.size) : 0), 18, dt) : p.y;
+      if (p.kind !== 'elf') {
+        const y = this.ground(p) + p.lift + (seated(p.pose) ? aufSitz(SITZ, p.size) : 0);
+        p.y = y + (p.y - y) * schwebt;
+      }
       p.alpha = clamp(p.alpha + (p.visible ? dt : -dt) * p.fade);
       if (p.pose === 'geh' && p.visible && Math.floor(before / Math.PI) !== Math.floor(p.phase / Math.PI) && this.tracks.length < 200 && (p.kind === 'fuchs' || this.onSnow(p.x, p.z)))
         this.tracks.push({ x: p.x, z: p.z, heading: p.heading, kind: p.kind === 'fuchs' ? 'fuchs' : 'mensch' });
@@ -1180,7 +1197,11 @@ export class People {
   /** Boden unter `p`. Die meisten stehen, sitzen oder sind daheim. */
   private ground(p: Person): number {
     const g = p.ground;
-    if (g.x !== p.x || g.z !== p.z) [g.x, g.z, g.y] = [p.x, p.z, floorAt(p.x, p.z)];
+    if (g.x !== p.x || g.z !== p.z) {
+      g.x = p.x;
+      g.z = p.z;
+      g.y = floorAt(p.x, p.z);
+    }
     return g.y;
   }
   private onSnow(x: number, z: number): boolean {

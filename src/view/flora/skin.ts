@@ -75,5 +75,5 @@ export class Skin {
   }
 }
 
-/** Baum in drei Feinheiten, 0 nah. Fuß bei y = 0, bei Größe 1 rund 4,4 hoch. */
-export type TreeShape = (g: Geo, level: 0 | 1 | 2) => void;
+/** Baum in drei Feinheiten, 0 nah. Fuß bei y = 0, bei Größe 1 rund 4,4 hoch. `schlicht`: nur für die Schattenkarte, da zählen weder Farben noch Wölbung eines Kranzes. */
+export type TreeShape = (g: Geo, level: 0 | 1 | 2, schlicht?: boolean) => void;

@@ -1,16 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bild, ordnen } from '../src/view/fein.ts';
+import { bild } from '../src/view/fein.ts';
 import { Geo, bake } from '../src/view/geo.ts';
 import { Tiles } from '../src/view/tiles.ts';
 import { View } from '../src/view/view.ts';
 const box = (x: number, n = 5) => { const g = new Geo(); for (let i = 0; i < n; i++) g.box(1, 1, 1, x + i * 0.1, 0, 10, 0xffffff); return g; };
+test('Eine leere Form kommt nicht ins Netz', () => {
+  const g = new Geo().add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)), 0, 0, 0, 1, 1, 1, 0xffffff);
+  assert.ok(g.empty);
+});
 test('Orte einer Kachel teilen ein Netz, Orte mit eigener Regel nicht', () => {
   const t = new Tiles([box(10)], new THREE.MeshBasicMaterial()), cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
   cam.position.set(20, 10, 40); cam.lookAt(20, 0, 10); cam.updateMatrixWorld();
   const v = new View().set(cam, new THREE.Vector3(20, 0, 10), 800, true);
   let open = false;
+  const vorher = { ...bild };
+  Object.assign(bild, { view: v, sonne: null });
   for (const x of [5, 20, 60]) t.later(x, 10, () => box(x));
   t.later(200, 10, () => box(200));
   t.later(20, 12, () => box(20), () => open);
@@ -21,9 +27,10 @@ test('Orte einer Kachel teilen ein Netz, Orte mit eigener Regel nicht', () => {
   assert.equal(t.list.length, 4); // Start, gemeinsame Kachel, ferne Kachel, eigene Regel
   assert.equal(t.triangles, (5 + 15 + 5 + 5) * 12);
   const own = t.list.find((q) => q.seen)!;
-  t.select(v, 2); assert.equal(own.mesh.visible, false);
-  open = true; t.select(v, 2); assert.equal(own.mesh.visible, true);
+  t.select(2); assert.equal(own.mesh.visible, false);
+  open = true; t.select(2); assert.equal(own.mesh.visible, true);
   assert.deepEqual(t.list.map((q) => q.mesh.castShadow).filter(Boolean).length, 1);
+  Object.assign(bild, vorher);
 });
 test('Gemeinsame Ecken ergeben dieselben Dreiecke wie einzelne', () => {
   const g = new Geo(), two = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), color = new Float32Array(36 * 3).fill(1);
@@ -54,16 +61,24 @@ test('Jede Ecke hat eine Normale, auch an Flächen ohne Ausdehnung', () => {
 test('In Häppchen nachgereicht entsteht dasselbe Netz wie am Stück', () => {
   const g = new Geo();
   for (let i = 0; i < 3000; i++) g.box(0.1 + ((i * 37) % 101) / 50, 1 + (i % 3), 0.5, 10 + (i % 50), 0, 10 + (i % 29), i * 911);
-  const t = new Tiles([], new THREE.MeshBasicMaterial()), v = { look: { x: 0, z: 0 } } as unknown as View;
-  t.later(10, 10, () => g);
+  const t = new Tiles([], new THREE.MeshBasicMaterial()), stück = new Tiles([], new THREE.MeshBasicMaterial()), v = { look: { x: 0, z: 0 } } as unknown as View;
+  for (const q of [t, stück]) q.later(10, 10, () => g);
+  while (stück.work(v, Infinity));
   let bilder = 0;
   while (t.work(v, 0.05)) assert.ok(bilder++ < 10000);
   assert.ok(bilder > 3, 'Alles in einem Bild');
-  const netz = t.list[0]!.mesh.geometry, ganz = bake(ordnen(g.parts).parts, true);
+  const netz = t.list[0]!.mesh.geometry, ganz = stück.list[0]!.mesh.geometry;
   for (const k of ['position', 'normal', 'color', 'aMat']) assert.deepEqual(netz.getAttribute(k).array, ganz.getAttribute(k).array, k);
   assert.deepEqual(netz.index!.array, ganz.index!.array);
-  ganz.computeBoundingBox();
-  assert.ok(netz.boundingBox!.equals(ganz.boundingBox!));
+  // Die Zellen stellen nur um: Vorn in der Liste steht jedes gebaute Dreieck genau einmal.
+  const dreiecke = (q: THREE.BufferGeometry, n: number): string[] => {
+    const p = q.getAttribute('position').array, i = q.index?.array;
+    return Array.from({ length: n }, (_, k) => [0, 1, 2].map((e) => (i ? i[k * 3 + e]! : k * 3 + e) * 3).map((a) => `${p[a]! + 0}/${p[a + 1]! + 0}/${p[a + 2]! + 0}`).join(' ')).sort();
+  }, einzeln = bake(g.parts, true, false);
+  assert.ok(t.list[0]!.zelle.kinder.length > 1, 'So viele Teile liegen in mehreren Zellen');
+  assert.deepEqual(dreiecke(netz, 3000 * 12), dreiecke(einzeln, 3000 * 12));
+  einzeln.computeBoundingBox();
+  assert.ok(netz.boundingBox!.equals(einzeln.boundingBox!));
 });
 test('Was nur Schatten ins Bild wirft, zeichnet die Kamera nicht', () => {
   const t = new Tiles([box(10)], new THREE.MeshBasicMaterial()), { mesh } = t.list[0]!, licht = new THREE.Frustum(), vorher = { ...bild };
@@ -75,11 +90,23 @@ test('Was nur Schatten ins Bild wirft, zeichnet die Kamera nicht', () => {
   };
   for (const [x, da] of [[10, true], [60, false]] as const) {
     const view = blick(x);
-    Object.assign(bild, { view, sonne: { trifftKasten: () => true, istLicht: (f: unknown) => f === licht } });
-    t.select(view, 1);
+    Object.assign(bild, { view, sonne: { texel: 0.1, trifftKasten: () => true, istLicht: (f: unknown) => f === licht } });
+    t.select(1);
     assert.equal(mesh.visible && mesh.castShadow, true);
     assert.equal(mesh.intersectsFrustum(view.frustum), da);
     assert.equal(mesh.intersectsFrustum(licht), true);
   }
   Object.assign(bild, vorher);
+});
+test('Kommt zu einer Kachel ein Netz dazu, wählen ihre übrigen neu', () => {
+  // So schwer, dass die Kachel in mehrere Netze zerfällt
+  const g = new Geo(), t = new Tiles([], new THREE.MeshBasicMaterial()), v = { look: { x: 0, z: 0 } } as unknown as View;
+  for (let i = 0; i < 7200; i++) g.box(0.5, 1, 0.5, 2 + (i % 75), 0, 2 + ((i * 7) % 75), 0xffffff);
+  t.later(10, 10, () => g);
+  while (!t.list.length) t.work(v, Infinity);
+  const [erste] = t.list, weit = erste!.whole.clone();
+  erste!.ruht = true;
+  while (t.list.length < 2) t.work(v, Infinity);
+  assert.ok(!weit.equals(erste!.whole), 'Die Kachel ist gewachsen');
+  assert.equal(erste!.ruht, false);
 });

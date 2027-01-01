@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Draw, Eye, Sight, Step } from '../regions/contract.ts';
 import { ordnen, sammelnetz, type Folge } from './fein.ts';
 import { Geo, bake } from './geo.ts';
-import { ablegenAlle, packen } from './kopie.ts';
+import { kugel } from './huelle.ts';
+import { ablegenAlle, dazu, packen } from './kopie.ts';
 
 /** Ist etwas der Größe `size` an dieser Stelle groß genug im Bild und nach seiner eigenen Regel zu sehen? */
 export const visible = (eye: Eye, x: number, y: number, z: number, size: number, pixels: number, s: Sight): boolean => {
@@ -51,10 +52,9 @@ export class Movers {
     draw(g);
     let s = NOTHING;
     if (!g.empty) {
-      const { parts, folge } = ordnen(g.parts), form = bake(parts, false, true);
+      const { parts, folge } = ordnen(g.parts), form = packen(bake(parts, false, true));
       this.folgen.push(folge);
-      form.computeBoundingSphere();
-      s = { id: this.forms.push(form) - 1, size: form.boundingSphere!.radius * 2 };
+      s = { id: this.forms.push(form) - 1, size: kugel(form).radius * 2 };
     }
     this.known.set(draw, by.set(q, s));
     return s;
@@ -64,8 +64,10 @@ export class Movers {
     if (!this.items.length) return null;
     const b = (this.batch = new THREE.BatchedMesh(this.items.length, this.forms.reduce((n, s) => n + s.getAttribute('position').count, 0), this.forms.reduce((n, s) => n + s.index!.count, 0), material));
     // Kennungen vergibt BatchedMesh fortlaufend ab 0, also gleich unseren.
-    for (const f of this.forms) b.addGeometry(packen(f));
-    ablegenAlle(b, this.forms.length);
+    const n = this.forms.length;
+    // Jede Form geht, sobald sie im gemeinsamen Netz liegt, sonst stünden am Ende beide ganz da.
+    for (let f; (f = this.forms.shift()); ) dazu(b, f);
+    ablegenAlle(b, n);
     const roots = new Map<THREE.Object3D, Group>();
     for (const i of this.items) {
       i.id = b.addInstance(i.shape.id);
@@ -78,10 +80,9 @@ export class Movers {
       }
       g.items.push(i);
     }
-    this.forms = [];
     this.known.clear();
     b.castShadow = b.receiveShadow = true;
-    sammelnetz(b, ganz ? undefined : this.folgen);
+    sammelnetz(b, this.folgen, ganz);
     return b;
   }
   /** Einmal je Bild, vor den Arealen. `alle`: auch, was sonst warten darf */

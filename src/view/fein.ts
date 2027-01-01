@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { NUR_SCHATTEN, QUALITY } from './engine.ts';
 import type { Part } from './geo.ts';
 import { Zeilen, vorJedemBild } from './hochladen.ts';
+import { kasten } from './huelle.ts';
 import type { SunShadow } from './shadows.ts';
 import type { View } from './view.ts';
 
 /**
  * Wie fein eine Qualitätsstufe zeichnet; die Werte stehen in `QUALITY`. Alles gilt je Bild und darf jederzeit wechseln.
  * `ganz` ist auf 0 aus: Dann bleibt jedes Teil, das nicht ohnehin nach `teile` geht.
- * Was zu sehen ist, wirft auch Schatten. Eine eigene Grenze nach Schattenpunkten ließe beim Zoomen mit einem Schlag viele verschwinden, denn deren Größe springt in Stufen.
+ * Schatten wirft davon nur, was dafür dick genug ist (`kleinsterWerfer`).
  */
 export type Fein = {
   /** Kleinstes Teil in Bildpunkten: Unbewegtes und Kleinkram. In der Entfernung `weit` ist es doppelt so groß, näher kaum größer: Aus der Totale zählt ein Balken am Haus nicht, über der Stadt schon. */
@@ -25,11 +26,23 @@ export type Fein = {
 /** Das laufende Bild. `Stage` stellt es ein, gelesen wird es erst beim Zeichnen. Ohne Bühne (Tests, Aufwärmen) bleibt alles ganz. `Scenery` fragt schon vorher danach: `view` gilt dann bereits, `sonne` noch vom letzten Bild. */
 export const bild: { view: View | null; sonne: SunShadow | null; fein: Fein } = { view: null, sonne: null, fein: QUALITY.mittel.fein };
 
+/** Merkt sich, wofür eine Auswahl entstand. Wer selbst noch etwas wechselt, wählt trotzdem neu. */
+export class Gewählt {
+  private alt: readonly unknown[] = [];
+  /** Muss die Auswahl neu entstehen? `zudem`: was für sie außer Blick, Sonne und Stufe zählt */
+  veraltet(sonne: SunShadow | null, zudem?: unknown): boolean {
+    const { alt } = this;
+    if (sonne && alt[0] === sonne && alt[1] === sonne.stand && alt[2] === bild.fein && alt[3] === zudem) return false;
+    this.alt = [sonne, sonne?.stand, bild.fein, zudem];
+    return true;
+  }
+}
+
 /**
  * Teile einer Form: Größe und letzte Ecke im Netz. Vorn stehen die `leinen` Leinen von der dünnsten zur dicksten, dahinter alles andere vom größten zum kleinsten.
  * So bleibt, was zu zeichnen ist, ein Stück am Stück (`anfang` bis `ecken`), obwohl für Leinen eine eigene Grenze gilt.
  */
-export type Folge = { readonly keys: Float32Array; readonly ends: Uint32Array; readonly leinen: number };
+export type Folge = { readonly keys: Float32Array; readonly ends: Uint32Array; readonly leinen: number; /** Hier beginnt die Liste. */ readonly ab: number };
 export type Keyed = { readonly p: Part; readonly key: number; readonly leine: boolean };
 
 /** Fester, bei jedem Start gleicher Streuwert je Bauteil */
@@ -51,8 +64,7 @@ function findeLeinen(parts: readonly Part[]): Set<Part> {
   const out = new Set<Part>(), lang = new Map<Part, number>(), nach = new Map<Part, Part[]>(), enden = new Map<string, { p: Part; at: THREE.Vector3; d: THREE.Vector3 }[]>();
   for (const p of parts) {
     if (p.size > DICK) continue;
-    if (!p.shape.boundingBox) p.shape.computeBoundingBox();
-    const b = p.shape.boundingBox!, e = p.at.elements, l = [0, 1, 2].map((k) => (b.max.getComponent(k) - b.min.getComponent(k)) * Math.hypot(e[k * 4]!, e[k * 4 + 1]!, e[k * 4 + 2]!));
+    const b = kasten(p.shape), e = p.at.elements, l = [0, 1, 2].map((k) => (b.max.getComponent(k) - b.min.getComponent(k)) * Math.hypot(e[k * 4]!, e[k * 4 + 1]!, e[k * 4 + 2]!));
     const long = Math.max(...l), k = l.indexOf(long);
     if (long < p.size * 1.05 || Math.min(...l) < p.size * 0.6) continue;
     if (long > p.size * LANG) out.add(p);
@@ -82,11 +94,11 @@ function findeLeinen(parts: readonly Part[]): Set<Part> {
   }
   return out;
 }
-export const folge = (sorted: readonly Keyed[]): Folge => {
+export const folge = (sorted: readonly Keyed[], ab = 0): Folge => {
   const ends = new Uint32Array(sorted.length);
-  let n = 0;
+  let n = ab;
   sorted.forEach((q, k) => (ends[k] = n += q.p.shape.getAttribute('position').count));
-  return { keys: Float32Array.from(sorted, (q) => q.key), ends, leinen: sorted.filter((q) => q.leine).length };
+  return { keys: Float32Array.from(sorted, (q) => q.key), ends, leinen: sorted.filter((q) => q.leine).length, ab };
 };
 /** Bauteile einer einzelnen Form ordnen */
 export function ordnen(parts: readonly Part[]): { readonly parts: Part[]; readonly folge: Folge } {
@@ -94,24 +106,29 @@ export function ordnen(parts: readonly Part[]): { readonly parts: Part[]; readon
   return { parts: sorted.map((q) => q.p), folge: folge(sorted) };
 }
 /** Hier beginnen die Leinen, die dicker als `size` sind. */
-export function anfang({ keys, ends, leinen }: Folge, size: number): number {
+export function anfang({ keys, ends, leinen, ab }: Folge, size: number): number {
   let i = 0;
   while (i < leinen && keys[i]! <= size) i++;
-  return i ? ends[i - 1]! : 0;
+  return i ? ends[i - 1]! : ab;
 }
 /** Hier enden die übrigen Teile, die größer als `size` sind. */
-export function ecken({ keys, ends, leinen }: Folge, size: number): number {
+export function ecken({ keys, ends, leinen, ab }: Folge, size: number): number {
   let lo = leinen, hi = keys.length;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
     if (keys[m]! > size) lo = m + 1;
     else hi = m;
   }
-  return lo ? ends[lo - 1]! : 0;
+  return lo ? ends[lo - 1]! : ab;
 }
 /** Kleinste Größe in Welteinheiten, die in diesem Abstand noch gezeichnet wird, und dasselbe für Leinen */
 export const imBild = (d: number, punkte: number): number => d * (bild.view?.px ?? 0) * punkte * (1 + (d / bild.fein.weit) ** 2);
 export const leineImBild = (d: number): number => d * (bild.view?.px ?? 0) * bild.fein.leinen;
+
+/** So viele Schattenpunkte dick muss ein Schattenwerfer mindestens sein. Dünneres trifft die Schattenkarte zu selten. */
+const SCHATTEN = 0.5;
+/** Die Grenze wächst stetig mit dem Abstand zum Blickpunkt: Beim Zoomen geht ein Schatten nach dem anderen, beim Schwenken keiner. */
+export const kleinsterWerfer = (): number => (bild.sonne?.punkt ?? 0) * SCHATTEN;
 
 /** Netz, das nur in die Schattenkarte zeichnet, mit eigener Auswahl: Auch Unsichtbares kann ins Bild schatten. */
 export function nurSchatten(m: THREE.Mesh): void {
@@ -249,12 +266,15 @@ export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: bool
   };
   vorJedemBild(b, stelle);
 }
-const KUGEL = new THREE.Sphere(), BOX = new THREE.Box3(), EINS = new THREE.Matrix4();
-/** Sammelnetz, dessen Teile an ihrer Lage stehen: Was weder zu sehen ist noch ins Bild schattet, entfällt. Mit `formen` (je Form, nach Kennung) entfällt nach `ganz` auch zu Kleines darin. */
-export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[]): void {
+const KUGEL = new THREE.Sphere(), EINS = new THREE.Matrix4();
+/** Sammelnetz, dessen Teile an ihrer Lage stehen: Was weder zu sehen ist noch ins Bild schattet, entfällt. Mit `formen` (je Form, nach Kennung) entfällt im Schatten, was dafür zu dünn ist, und nach `ganz` auch sonst zu Kleines, außer mit `alles`. */
+export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[], alles = false): void {
   const l = b as unknown as Innen, welt = b.matrixWorld.clone();
   // Je Teil: Mitte und Halbmesser in der Welt, Maßstab, Form. Bild und Schatten fragen dasselbe, und was ruht, auch im nächsten Bild noch. 0 in `gilt`: neu zu messen.
   let kugeln = new Float32Array(b.maxInstanceCount * 6), gilt = new Uint8Array(b.maxInstanceCount), schief = true;
+  // Je Teil und Durchgang die letzte Antwort und zu welcher Auswahl sie gehört. Was ruht, wird bei ruhendem Blick nicht noch einmal gefragt.
+  let antwort = new Float64Array(b.maxInstanceCount * 4), wann = new Uint32Array(b.maxInstanceCount * 2), jetzt = 0;
+  const gewählt = new Gewählt();
   const { setMatrixAt } = b;
   // Die meisten Teile stehen, wo sie standen. Dann ist nichts neu zu messen.
   b.setMatrixAt = (i, m) => {
@@ -280,42 +300,39 @@ export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[]): voi
     kugeln[o + 5] = id;
     gilt[i] = 1;
   };
-  sieben(b, (i, schatten, id) => {
+  const frage = (i: number, schatten: boolean, id: number): Strecke => {
     const { view, sonne, fein } = bild, o = i * 6;
-    if (!gilt[i] || kugeln[o + 5] !== id) miss(i, id);
     const x = kugeln[o]!, y = kugeln[o + 1]!, z = kugeln[o + 2]!, r = kugeln[o + 3]!;
     if (schatten ? sonne && !sonne.trifft(x, y, z, r) : !view!.sieht(x, y, z, r)) return NICHTS;
-    const f = fein.ganz ? formen?.[id] : undefined;
+    const f = formen?.[id];
     if (!f) return GANZ;
-    const { pos } = view!, d = Math.max(0, Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2 + (z - pos.z) ** 2) - r), k = kugeln[o + 4]!;
-    STRECKE.ab = anfang(f, leineImBild(d) / k);
-    STRECKE.bis = ecken(f, imBild(d, fein.ganz) / k);
+    const { pos } = view!, d = Math.max(0, Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2 + (z - pos.z) ** 2) - r), k = kugeln[o + 4]!, klein = fein.ganz && !alles, wirft = schatten ? kleinsterWerfer() : 0;
+    STRECKE.ab = anfang(f, Math.max(wirft, klein ? leineImBild(d) : 0) / k);
+    STRECKE.bis = ecken(f, Math.max(wirft, klein ? imBild(d, fein.ganz) : 0) / k);
+    return STRECKE;
+  };
+  sieben(b, (i, schatten, id) => {
+    const w = i * 2 + (schatten ? 1 : 0);
+    if (!gilt[i] || kugeln[i * 6 + 5] !== id) {
+      miss(i, id);
+      wann[i * 2] = wann[i * 2 + 1] = 0;
+    }
+    if (wann[w] !== jetzt) {
+      const { ab, bis } = frage(i, schatten, id);
+      antwort[w * 2] = ab;
+      antwort[w * 2 + 1] = bis;
+      wann[w] = jetzt;
+    }
+    STRECKE.ab = antwort[w * 2]!;
+    STRECKE.bis = antwort[w * 2 + 1]!;
     return STRECKE;
   }, () => {
+    if (gewählt.veraltet(bild.sonne)) jetzt++;
     if (!welt.equals(b.matrixWorld)) {
       welt.copy(b.matrixWorld);
       gilt.fill(0);
     }
     schief = !welt.equals(EINS);
-    if (gilt.length < b.maxInstanceCount) [kugeln, gilt] = [new Float32Array(b.maxInstanceCount * 6), new Uint8Array(b.maxInstanceCount)];
+    if (gilt.length < b.maxInstanceCount) [kugeln, gilt, antwort, wann] = [new Float32Array(b.maxInstanceCount * 6), new Uint8Array(b.maxInstanceCount), new Float64Array(b.maxInstanceCount * 4), new Uint32Array(b.maxInstanceCount * 2)];
   });
-}
-/**
- * Einzelnes Netz aus geordneten Teilen; ohne `f` bleibt es immer vollständig. `immer`: nur auf den höheren Stufen vollständig.
- * Geprüft wird mit dem Kasten: three nimmt die Kugel, und die einer langen Wand reicht durch das halbe Zimmer.
- */
-export function gestuft(mesh: THREE.Mesh, f: Folge | null, immer = false): void {
-  const { geometry: g } = mesh, all = g.index?.count ?? g.getAttribute('position').count;
-  const zeichne = (schatten: boolean): boolean => {
-    const { view, sonne, fein } = bild, punkte = immer ? fein.ganz : fein.teile;
-    if (!view) return true;
-    BOX.copy(g.boundingBox!).applyMatrix4(mesh.matrixWorld);
-    const da = schatten ? (sonne?.trifftKasten(BOX) ?? true) : view.frustum.intersectsBox(BOX), d = f && punkte ? BOX.distanceToPoint(view.pos) : 0, size = imBild(d, punkte), leine = leineImBild(d);
-    const ab = f && da ? anfang(f, leine) : 0;
-    g.setDrawRange(ab, !da ? 0 : f ? ecken(f, size) - ab : all);
-    return g.drawRange.count > 0;
-  };
-  // Erst fragt three, ob etwas davon zu sehen ist. Zwischen dieser Frage und dem Bild liegt der Schatten, deshalb gilt die Strecke danach nicht mehr.
-  mesh.intersectsFrustum = (f) => zeichne(bild.sonne?.istLicht(f) ?? false);
-  mesh.onBeforeRender = () => void zeichne(false);
 }

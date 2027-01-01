@@ -6,10 +6,10 @@ type V3 = readonly [number, number, number];
 const TAU = Math.PI * 2;
 /** Locken: gleichmäßig verteilte Buckel auf der Kugel */
 const LOCKEN = Array.from({ length: 110 }, (_, i): V3 => { const y = 1 - (2 * (i + 0.5)) / 110, r = Math.sqrt(1 - y * y), a = i * 2.39996 + Math.sin(i * 5.3) * 0.16; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
-const WEIT = 0.3;
+const MITTEN = Float64Array.from(LOCKEN.flat()), WEIT = 0.3;
 export const buckel = (x: number, y: number, z: number): number => {
   let d = 9;
-  for (const [a, b, c] of LOCKEN) d = Math.min(d, (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2);
+  for (let i = 0; i < MITTEN.length; i += 3) d = Math.min(d, (x - MITTEN[i]!) ** 2 + (y - MITTEN[i + 1]!) ** 2 + (z - MITTEN[i + 2]!) ** 2);
   return Math.sqrt(Math.max(0, 1 - d / (WEIT * WEIT)));
 };
 const { rx, ry_: hoch, rz, mitte } = HÜGEL;

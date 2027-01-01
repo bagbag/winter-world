@@ -7,6 +7,9 @@ export class Seiten {
   set({ planes }: THREE.Frustum): void {
     planes.forEach(({ normal: n, constant }, i) => this.e.set([n.x, n.y, n.z, constant], i * 4));
   }
+  gleicht({ e }: Seiten): boolean {
+    return this.e.every((v, i) => v === e[i]);
+  }
   trifft(x: number, y: number, z: number, r: number): boolean {
     const { e } = this;
     for (let i = 0; i < 24; i += 4) if (e[i]! * x + e[i + 1]! * y + e[i + 2]! * z + e[i + 3]! < -r) return false;
@@ -57,6 +60,11 @@ export class View {
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     this.seiten.set(this.frustum);
     return this;
+  }
+  /** Abstand in Blickrichtung, hinter der Kamera negativ. So herum aufsteigend ordnet auch three, was nicht durchscheint. */
+  tiefe(p: THREE.Vector3): number {
+    const e = this.m.elements;
+    return e[3]! * p.x + e[7]! * p.y + e[11]! * p.z + e[15]!;
   }
   /** Ragt diese Kugel ins Bild? */
   sieht(x: number, y: number, z: number, r: number): boolean {

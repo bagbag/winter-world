@@ -101,6 +101,10 @@ const bound = (id: OfferId): string => {
 /** So viel mehr zieht ein Platz an, der seit einem Tag leer ist */
 const QUIET = 5;
 
+function* inside(over: () => boolean, says: () => void): Script {
+  for (; !over(); says()) yield;
+}
+
 export class Visits implements Acting {
   readonly world: World;
   readonly rooms = new Map<OfferId, Room>();
@@ -249,7 +253,7 @@ export class Visits implements Acting {
       p.aim = r.offer.id;
       if (!here) p.note = step && 'unterwegs' in step ? step.text : bound(p.aim);
       try {
-        if (yield* this.go(p, r, end, here, step && typeof what === 'string' && !('unterwegs' in step) ? step.text : '')) {
+        if (yield* this.go(p, r, end, here, step, step && typeof what === 'string' && !('unterwegs' in step) ? step.text : '')) {
           p.last = r.offer.id;
           return true;
         }
@@ -265,14 +269,15 @@ export class Visits implements Acting {
     return false;
   }
 
-  private *go(p: Person, r: Room, end: () => boolean, here: boolean, text: string): Attempt {
-    const P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r), ahead = this.ahead(p, r);
+  private *go(p: Person, r: Room, end: () => boolean, here: boolean, step: PlanStep | undefined, text: string): Attempt {
+    // Mit `step` kommt der Ruf aus `live`: Darüber hört niemand zu.
+    const lauf = (s: Script, says?: () => void): Script => this.direkt(p, s, says, !!step), P = this.people, w = this.world, o = r.offer, [node] = this.nearest(p, r), ahead = this.ahead(p, r);
     const stop = () => end() || !this.soon(o, ahead) || p.aim !== o.id;
     if (o.bring) p.hold = o.bring;
     if (!here) {
       r.going.add(p);
       try {
-        yield* P.walkTo(p, node, p.pace, stop);
+        yield* lauf(P.walkTo(p, node, p.pace, stop));
       } finally {
         r.going.delete(p);
         P.part(p);
@@ -299,16 +304,16 @@ export class Visits implements Acting {
       if (o.inside !== undefined) {
         yield* this.enter(p, o.inside, here);
         p.hold = '';
-        if (o.script) yield* this.telling(p, o.script(p, this, null), says);
-        else for (; !over(); says()) yield;
+        if (o.script) yield* lauf(o.script(p, this, null), says);
+        else yield* lauf(inside(over, says));
         yield* this.leave(p);
       } else {
         if (p.pet) p.pet.side = s?.swap ? -1 : 1;
         if (s && !here) yield* P.line(p, [...(s.via ?? []), s.at], p.pace);
         p.lift = hub(s);
         if (o.hold !== undefined || !o.script) p.hold = o.hold ?? '';
-        if (o.script) yield* this.telling(p, o.script(p, this, s), says);
-        else yield* P.stay(p, () => (says(), over()), s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau'));
+        if (o.script) yield* lauf(o.script(p, this, s), says);
+        else yield* lauf(P.stay(p, () => (says(), over()), s?.face, o.pose ?? (o.kind === 'sitzen' ? 'sitz' : 'schau')));
         p.lift = 0;
         p.mood = 'ruhig';
         if (o.hold !== undefined || !o.script) p.hold = '';
@@ -326,15 +331,23 @@ export class Visits implements Acting {
       p.mood = 'ruhig';
     }
   }
-  /** Ein eigener Ablauf behält die Sätze des Ortes, solange er selbst nichts sagt. */
-  private *telling(p: Person, script: Script, says: () => void): Script {
+  /** Wie `yield* s`. Nur weckt `People.step` dann gleich `s` und nicht in jedem Schritt erst alle darüber. Ohne `gleich` bleibt es beim langen Weg: Dann hört darüber jemand zu, der nicht mit `yield*` wartet.
+   *  `says`: Ein eigener Ablauf behält die Sätze des Ortes, solange er selbst nichts sagt. */
+  private *direkt(p: Person, s: Script, says?: () => void, gleich = true): Script {
     let said = p.note;
-    for (const step of script) {
-      if (p.note === said) {
-        says();
-        said = p.note;
+    const danach = says && ((): void => {
+      if (p.note !== said) return;
+      says();
+      said = p.note;
+    });
+    if (gleich) p.innen = { script: p.script, lauf: s, danach };
+    try {
+      for (const step of s) {
+        danach?.();
+        yield step;
       }
-      yield step;
+    } finally {
+      if (gleich) p.innen = null;
     }
   }
   /** Sagt der Reihe nach, was es hier zu sagen gibt. Wer gerade mit jemandem beschäftigt ist, behält seinen Satz. */
@@ -433,12 +446,12 @@ export class Visits implements Acting {
         } else {
           if (!here) yield* P.goOut(p);
           p.note = 'ist unterwegs';
-          yield* P.walkTo(p, poi[s.at]!, p.pace, end);
+          yield* this.direkt(p, P.walkTo(p, poi[s.at]!, p.pace, end));
           if (!end()) {
             p.note = s.text;
             yield* P.beside(p, 1);
             p.hold = s.hold ?? '';
-            yield* P.stay(p, end, undefined, s.pose);
+            yield* this.direkt(p, P.stay(p, end, undefined, s.pose));
             p.hold = '';
           }
         }
@@ -448,7 +461,7 @@ export class Visits implements Acting {
       here = false;
       if (!p.inside) {
         p.note = 'ist auf dem Heimweg';
-        yield* P.goHome(p, end);
+        yield* this.direkt(p, P.goHome(p, end));
         // Unterwegs hat der nächste Schritt begonnen: gleich dorthin.
         if (!p.inside) continue;
       }
@@ -468,18 +481,18 @@ export class Visits implements Acting {
 
   /* -------------------------------------------------- Bausteine (Acting) */
 
-  *walk(p: Person, to: NodeName): Script {
-    yield* this.people.walkTo(p, poi[to]!);
+  walk(p: Person, to: NodeName): Script {
+    return this.people.walkTo(p, poi[to]!);
   }
-  *line(p: Person, to: XZ, speed = p.pace): Script {
-    yield* this.people.line(p, [to], speed);
+  line(p: Person, to: XZ, speed = p.pace): Script {
+    return this.people.line(p, [to], speed);
   }
-  *stay(p: Person, seconds: number, note: string, pose: Pose = 'steh', face?: XZ): Script {
+  stay(p: Person, seconds: number, note: string, pose: Pose = 'steh', face?: XZ): Script {
     p.note = note;
-    yield* this.people.stay(p, seconds, face, pose);
+    return this.people.stay(p, seconds, face, pose);
   }
-  *home(p: Person): Script {
-    yield* this.people.goHome(p);
+  home(p: Person): Script {
+    return this.people.goHome(p);
   }
   /** Bittet jemanden, der gerade irgendwo ist, noch so viele Sekunden zu bleiben. Öffnungszeit, Züge und Notfälle gehen vor, der Tagesplan auch, außer mit `trotzPlan`. */
   bleib(p: Person, sekunden: number, trotzPlan = false): void {

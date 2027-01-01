@@ -16,7 +16,7 @@ export type Vehicle = {
   id: number; kind: VehicleKind; name: string;
   /** Ganze Länge samt Anhänger, und die des vorderen Wagens */
   len: number; body: number; hue: number;
-  lane: Lane; s: number; trail: Lane[]; route: Lane[]; v: number; vmax: number;
+  lane: Lane; s: number; trail: Lane[]; /** Antwort von `spans` */ belegt: { trail: Lane[] | null; spuren: readonly (readonly [Lane, number])[] }; route: Lane[]; v: number; vmax: number;
   lat: number; latGoal: number; parked: boolean; stopAt: { lane: Lane; s: number } | null;
   waited: number; note: string; home: Bay; script: Generator<number | void, void, void>; light: number; braking: boolean;
   /** Räumt oder streut */
@@ -137,7 +137,7 @@ export class Traffic {
     this.w = w;
     const mk = (kind: VehicleKind, name: string, home: Bay, len: number, vmax: number, hue: number, script: (c: Vehicle) => Generator<number | void, void, void>) => {
       const c: Vehicle = {
-        id: this.cars.length, kind, name, len, body: len, hue, lane: home.lane, s: home.s, trail: [...(home.behind ?? [])], route: [], v: 0, vmax,
+        id: this.cars.length, kind, name, len, body: len, hue, lane: home.lane, s: home.s, trail: [...(home.behind ?? [])], belegt: { trail: null, spuren: [] }, route: [], v: 0, vmax,
         lat: home.lat, latGoal: home.lat, parked: true, stopAt: null, waited: 0, note: 'parkt', home, light: 0, braking: false, work: false, called: false, fill: 1, tour: null,
         script: null as unknown as Generator<number | void, void, void>,
       };
@@ -423,8 +423,10 @@ export class Traffic {
     for (const l of [c.lane, c.route[0], c.route[1]]) if (l) for (const x of l.crossings) if (this.committed(c, l, x)) this.held.add(x.i);
     for (const [l, s] of this.spans(c)) for (const x of l.crossings) if (s > linked(c, l, x, -1).s - 2.9 && s - c.len < x.s + CLEAR) this.held.add(x.i);
   }
-  /** Aktuelle Spur und die Spuren, auf denen das Heck noch steht (s relativ zu dieser Spur). */
-  private spans(c: Vehicle): [Lane, number][] {
+  /** Aktuelle Spur und die Spuren, auf denen das Heck noch steht (s relativ zu dieser Spur). Jeder fragt nach jedem, doch neu gerechnet wird nur, wer weitergefahren ist. */
+  private spans(c: Vehicle): readonly (readonly [Lane, number])[] {
+    const { spuren: alt, trail } = c.belegt;
+    if (trail === c.trail && alt[0]![0] === c.lane && alt[0]![1] === c.s) return alt;
     const out: [Lane, number][] = [[c.lane, c.s]];
     let s = c.s;
     for (const l of c.trail) {
@@ -432,6 +434,7 @@ export class Traffic {
       s += l.path.len;
       out.push([l, s]);
     }
+    c.belegt = { trail: c.trail, spuren: out };
     return out;
   }
 
@@ -440,16 +443,16 @@ export class Traffic {
     return joinsStart(c, x) && this.locks[l.from]!.car === c.id;
   }
   /** `p` steht am Rand einer Landstraße, die er in Richtung `dx`, `dz` queren will, und auf dem Übergang rollt schon ein Wagen, der nicht mehr hält. */
-  amRand(p: { readonly x: number; readonly z: number }, link: WalkLink, dx: number, dz: number): boolean {
-    return (querungen.get(link) ?? []).some((q) => {
+  amRand(p: { readonly x: number; readonly z: number }, stellen: readonly Querung[], dx: number, dz: number): boolean {
+    return stellen.some((q) => {
       const vor = (q.x - p.x) * dx + (q.z - p.z) * dz;
       if (vor < LANE_OFF + 1.1 || vor > LANE_OFF + 2) return false;
       return this.cars.some((c) => !c.parked && this.spans(c).some(([l, s]) => q.spuren.some((o) => o.l === l && s >= o.s - COURTESY + DRIN && s - c.len < o.s + 0.8)));
     });
   }
   /** Auf der Fahrbahn und kurz davor bleibt niemand für einen Plausch stehen. */
-  quert(p: { readonly x: number; readonly z: number }, link: WalkLink): boolean {
-    return (querungen.get(link) ?? []).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4);
+  quert(p: { readonly x: number; readonly z: number }, stellen: readonly Querung[]): boolean {
+    return stellen.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4);
   }
   /** Jemand geht hinüber oder gleich los. */
   private crossed(p: { readonly x: number; readonly z: number }): boolean {
@@ -490,8 +493,8 @@ export class Traffic {
   }
 
   step(dt: number): void {
-    const fall = this.w.weather.snowfall;
-    for (const l of lanes) this.snow[l.id] = Math.min(1, Math.max(0, this.snow[l.id]! + (fall * 0.02 - (fall < 0.05 ? 0.0012 : 0)) * dt * this.w.weather.settling));
+    const fall = this.w.weather.snowfall, { snow } = this, mehr = (fall * 0.02 - (fall < 0.05 ? 0.0012 : 0)) * dt * this.w.weather.settling;
+    for (let i = 0; i < snow.length; i++) snow[i] = Math.min(1, Math.max(0, snow[i]! + mehr));
     this.zebraCarWait.fill(0);
     for (const c of this.cars) {
       c.script.next();
@@ -521,30 +524,38 @@ export class Traffic {
 
     // Vordermann und Übergänge entlang der geplanten Spuren
     let base = -c.s;
-    const list = [c.lane, ...c.route];
+    const { route } = c;
     let lead = Infinity;
-    for (let i = 0; i < list.length && base < 26; i++) {
-      const l = list[i]!;
+    for (let i = 0; i <= route.length && base < 26; i++) {
+      const l = i ? route[i - 1]! : c.lane;
       for (const o of this.cars) {
         if (o === c || o.parked) continue;
-        for (const [ol, os] of this.spans(o)) if (ol === l && (i > 0 || os > c.s)) lead = Math.min(lead, base + os - o.len);
+        for (const q of this.spans(o)) if (q[0] === l && (i > 0 || q[1] > c.s)) lead = Math.min(lead, base + q[1] - o.len);
       }
       for (const x of l.crossings) {
 
         const first = linked(c, l, x, -1), last = linked(c, l, x, 1);
         if (i === 0 && c.s > first.s - 2.9) continue;
         // Vor einer Kreuzung ohne Zwischenraum erst über das Gleis, wenn sie ihm gehört.
-        const alone = joinsEnd(c, l, x) && i + 1 < list.length && this.locks[l.to]!.car !== c.id;
+        const alone = joinsEnd(c, l, x) && i < route.length && this.locks[l.to]!.car !== c.id;
         if (alone || (this.shut(x) && !this.committed(c, l, x)) || lead < base + last.s + c.len + 3.4) limit = Math.min(limit, base + first.s - STOP);
       }
-      for (const p of landPaths.get(l) ?? []) {
+      const paths = landPaths.get(l);
+      if (paths) for (const p of paths) {
         const d = base + p.s - COURTESY;
         if (d > -DRIN && d < 16 && this.crossed(p)) limit = Math.min(limit, Math.max(0, d));
       }
       base += l.path.len;
     }
     // Geht die Katze gleich über die Straße, hält er vor ihr.
-    if (gang(this.w) >= 0 && !steckt(this.spans(c), c.len)) for (let i = 0, way = -c.s; i < list.length && way < 26; way += list[i++]!.path.len) limit = Math.min(limit, autoHält(this.w, list[i]!, -way, c.v));
+    if (gang(this.w) >= 0 && !steckt(this.spans(c), c.len)) {
+      let way = -c.s;
+      for (const l of [c.lane, ...route]) {
+        if (way >= 26) break;
+        limit = Math.min(limit, autoHält(this.w, l, -way, c.v));
+        way += l.path.len;
+      }
+    }
     limit = Math.min(limit, lead - 1.5);
 
     // Kreuzung reservieren

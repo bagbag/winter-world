@@ -8,25 +8,34 @@ import { hochladen } from './hochladen.ts';
 import { sunMap } from './shadows.ts';
 
 export type { Quality };
-/** `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts */
-export type Settings = { leicht: boolean; pixel: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
+/**
+ * `pixel`: Bildpunkte je CSS-Pixel. `mehr` erlaubt kleinen Fenstern bis zu so viele, wenn `KLEIN` für mindestens `DICHT` reicht; 0: nie. `samples`: Proben je
+ * Bildpunkt für glatte Kanten, bei feinen Bildpunkten weniger (`proben`). `reihen`: Bildzeilen je CSS-Pixel, nach denen sich die Feinheit `fein` richtet.
+ * `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts
+ */
+export type Settings = { leicht: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
 /** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
 const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2 };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { leicht: true, pixel: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
-  mittel: { leicht: false, pixel: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
-  hoch: { leicht: false, pixel: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
+  niedrig: { leicht: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
+  mittel: { leicht: false, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
+  hoch: { leicht: false, pixel: 2, mehr: 0, reihen: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };
-/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat. Neue Shader braucht nur ein Wechsel der Effekte, siehe `hole`. */
+/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat. Neue Shader brauchen die Effekte und eine Auflösung, mit der sich die Zahl der Proben ändert, siehe `hole`. */
 function settings({ pixel, shadow, parts, effects }: Own): Settings {
-  const { leicht, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow];
-  return { leicht, pixel: pixel === 'voll' ? Infinity : QUALITY[pixel].pixel, shadow: near, farShadow, samples, dof, ao, bloom, fein: QUALITY[parts].fein };
+  const { leicht, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow], { fein, reihen } = QUALITY[parts];
+  const { pixel: p, mehr } = pixel === 'voll' ? { pixel: Infinity, mehr: 0 } : QUALITY[pixel];
+  return { leicht, pixel: p, mehr, reihen, shadow: near, farShadow, samples, dof, ao, bloom, fein };
 }
 /**
- * So viele Bildpunkte höchstens. Je Bildpunkt gehen gut 35 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
- * Eine Stufe braucht damit höchstens 430 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 490 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
+ * So viele Bildpunkte höchstens. Je Bildpunkt gehen knapp 30 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
+ * Eine Stufe braucht damit höchstens 400 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 440 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
  */
 const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
+/** Bis hierher zeichnet „mittel“ feiner als sonst: Ein Telefon kommt damit auf gut die doppelte Zahl Bildpunkte, größere Fenster bleiben, wie sie sind. */
+const KLEIN = 1.1e6;
+/** Bildpunkte je CSS-Pixel, siehe `proben` */
+const DICHT = 1.6, GANZ_DICHT = 2.5;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
@@ -62,13 +71,18 @@ for (const n of ['color_pars_vertex', 'color_pars_fragment', 'normal_pars_vertex
   THREE.ShaderChunk[n] = inside;
 }
 
+/** Halbmesser der Unschärfe in Bildpunkten für die Entfernung z */
+const SCHÄRFE = /* glsl */ `uniform float uNear,uFar,uFocus,uAp,uMax,uSharp;
+    ${LIN} float lin(float d){ return linear(d, uNear, uFar); }
+    float coc(float z){ float d=1.0-uFocus/z; return min(max(abs(d)-uSharp,0.0)*uAp,1.0)*uMax; }`;
+
 type Drawn = THREE.Object3D & { material: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry };
 /** Netze mit gleicher Sorte zeichnet die Grafikkarte auf dieselbe Weise. Was three beim Übersetzen unterscheidet, muss hier stehen, sonst entsteht ein Shader erst im Bild. */
 function sort(o: THREE.Mesh): string {
   const m = [o.material].flat() as (THREE.Material & { map?: unknown; emissiveMap?: unknown; fragmentShader?: string; flatShading?: boolean })[], i = o instanceof THREE.InstancedMesh;
   return JSON.stringify([
     m.map((q) => [q.type, q.customProgramCacheKey(), q.fragmentShader, q.blending, q.transparent, q.side, q.alphaToCoverage, q.vertexColors, q.flatShading, !!q.map, !!q.emissiveMap, schalter(q)]),
-    Object.keys(o.geometry.attributes).sort(), o.geometry.getAttribute('color')?.itemSize, !!o.geometry.index, i, i && !!o.instanceColor, o instanceof THREE.BatchedMesh, o.castShadow, o.receiveShadow, !!o.customDepthMaterial,
+    Object.keys(o.geometry.attributes).sort(), o.geometry.getAttribute('color')?.itemSize, !!o.geometry.index, i, i && !!o.instanceColor, 'isBatchedMesh' in o, o.castShadow, o.receiveShadow, !!o.customDepthMaterial,
   ]);
 }
 const stoffe = (o: THREE.Mesh): THREE.Material[] => [o.material].flat();
@@ -126,7 +140,9 @@ export class Engine {
   /** So viele ms Luft zwischen zwei Schritten von `lade`: etwa ein Bild. `?diagnose` hält die Bilder an und braucht keine. */
   luft = 16;
   /** Tiefenfarben aus `warm`. Sie halten die Schatten-Shader am Leben, die three danach unter demselben Schlüssel wiederfindet. */
-  private depths = new Map<THREE.Side, THREE.MeshDepthMaterial>();
+  private depths = new Map<string, THREE.MeshDepthMaterial>();
+  /** Wo es scharf ist, gemeinsam für `dof` und `final` */
+  private readonly schärfe = { uNear: { value: 1 }, uFar: { value: 1 }, uFocus: { value: 1 }, uAp: { value: 0 }, uMax: { value: 8 }, uSharp: { value: 0 } };
   private ao!: THREE.WebGLRenderTarget;
   private aoSoft!: THREE.WebGLRenderTarget;
   /** Umgebungsverdeckung in halber Auflösung, nur aus der Tiefe: Ecken, Traufen, Dinge auf dem Boden */
@@ -157,19 +173,20 @@ export class Engine {
       gl_FragColor=vec4(vec3(s/w),1.0); }`,
     { tA: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() } },
   );
+  /**
+   * Unschärfe in halber Auflösung: Unscharfes braucht keine feinen Punkte. Die Deckung sagt, wie viel von einem unscharfen Nachbarn davor herüberreicht.
+   * Was selbst scharf ist, nimmt `final` aus dem vollen Bild.
+   */
   private dof = mat(
-    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tD; uniform vec2 uPx; uniform float uNear,uFar,uFocus,uAp,uMax,uSharp;
-    ${LIN} float lin(float d){ return linear(d, uNear, uFar); }
-    float coc(float z){ float d=1.0-uFocus/z; return clamp(sign(d)*max(abs(d)-uSharp,0.0)*uAp,-1.0,1.0)*uMax; }
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tD; uniform vec2 uPx; ${SCHÄRFE}
     void main(){
-      vec3 c=texture2D(tC,vUv).rgb; float z=lin(texture2D(tD,vUv).r); float cc=abs(coc(z));
-      float tot=1.0; float r=0.6; const float GA=2.39996323; float rad=uMax/float(TAPS)*1.0; float a=0.0;
-      for(int i=0;i<TAPS;i++){ a+=GA; r=sqrt((float(i)+0.5)/float(TAPS))*uMax; vec2 o=vec2(cos(a),sin(a))*r;
-        vec2 u=vUv+o*uPx; vec3 s=min(texture2D(tC,u).rgb,vec3(9.0)); float sz=lin(texture2D(tD,u).r); float sc=abs(coc(sz));
+      vec3 c=texture2D(tC,vUv).rgb; float z=lin(texture2D(tD,vUv).r), cc=coc(z), tot=1.0, a=0.0, davor=0.0;
+      for(int i=0;i<TAPS;i++){ a+=2.39996323; float r=sqrt((float(i)+0.5)/float(TAPS))*uMax; vec2 u=vUv+vec2(cos(a),sin(a))*r*uPx;
+        vec3 s=min(texture2D(tC,u).rgb,vec3(9.0)); float sz=lin(texture2D(tD,u).r), sc=coc(sz);
         if(sz>z) sc=min(sc,cc*2.0);
-        float m=smoothstep(r-0.8,r+0.8,sc); c+=mix(c/tot,s,m); tot+=1.0; }
-      gl_FragColor=vec4(c/tot,1.0); }`,
-    { tC: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, uNear: { value: 1 }, uFar: { value: 1 }, uFocus: { value: 1 }, uAp: { value: 1 }, uMax: { value: 8 }, uSharp: { value: 0 } },
+        float m=smoothstep(r-0.8,r+0.8,sc); c+=mix(c/tot,s,m); tot+=1.0; if(sz<z) davor+=m*smoothstep(0.5,2.0,sc); }
+      gl_FragColor=vec4(c/tot,davor/float(TAPS)); }`,
+    { tC: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, ...this.schärfe },
     { TAPS: 22 },
   );
   private down = mat(
@@ -183,15 +200,16 @@ export class Engine {
     { tC: { value: null }, uPx: { value: new THREE.Vector2() } },
   );
   private final = mat(
-    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tB,tA; uniform float uExp,uBloom,uAspect,uAo;
+    /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tB,tA,tD,tU; uniform float uExp,uBloom,uAspect,uAo; ${SCHÄRFE}
     vec3 aces(vec3 x){ x*=0.72; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){ vec3 c=texture2D(tC,vUv).rgb;
+      if(uAp>0.0){ vec4 u=texture2D(tU,vUv); c=mix(c,u.rgb,max(smoothstep(0.3,1.5,coc(lin(texture2D(tD,vUv).r))),min(u.a*3.0,1.0))); }
       // Licht bleibt Licht: Fenster, Lämpchen und hell Beschienenes werden nicht abgedunkelt.
       if(uAo>0.0){ float a=(1.0-texture2D(tA,vUv).r)*uAo*(1.0-smoothstep(0.75,1.5,max(c.r,max(c.g,c.b)))); c*=1.0-a*vec3(0.92,0.96,1.0); }
       c+=texture2D(tB,vUv).rgb*uBloom; vec2 p=(vUv-0.5)*vec2(min(uAspect,1.6)/1.6,1.0); float v=1.0-smoothstep(0.35,0.95,length(p)*1.25)*0.62;
       c=aces(c*uExp*v); c=mix(vec3(dot(c,vec3(0.3,0.59,0.11))),c,1.10); c=pow(clamp(c,0.0,1.0),vec3(1.0/2.2)); c+=(h(gl_FragCoord.xy)-0.5)/255.0; gl_FragColor=vec4(c,1.0); }`,
-    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 } },
+    { tC: { value: null }, tB: { value: null }, uExp: { value: 1 }, uBloom: { value: 0 }, uAspect: { value: 1 }, tA: { value: null }, uAo: { value: 0 }, tD: { value: null }, tU: { value: null }, ...this.schärfe },
   );
 
   /** Je Bildpunkt aus der Liste `tAt`: wie weit weg ist, was dort zu sehen ist (siehe `distances`) */
@@ -243,8 +261,11 @@ export class Engine {
   ratio(o: Own): number {
     return this.pixels(settings(o));
   }
-  private pixels({ pixel }: Settings): number {
-    return Math.min(window.devicePixelRatio, pixel, Math.sqrt((pixel === Infinity ? MOST_VOLL : MOST) / (window.innerWidth * window.innerHeight)));
+  private pixels({ pixel, mehr }: Settings): number {
+    const passen = (n: number): number => Math.sqrt(n / (window.innerWidth * window.innerHeight));
+    // Nur, wenn es für `DICHT` reicht: Darunter kämen zu den Bildpunkten noch alle Proben.
+    const klein = Math.min(window.devicePixelRatio, mehr, passen(KLEIN));
+    return Math.min(window.devicePixelRatio, klein < DICHT ? pixel : klein, passen(pixel === Infinity ? MOST_VOLL : MOST));
   }
   private apply(o: Settings): void {
     this.set = o;
@@ -274,10 +295,13 @@ export class Engine {
   get geholt(): Promise<void> {
     return this.kette;
   }
-  /** So viele Proben je Bildpunkt verlangt die Stufe. */
+  /**
+   * So viele Proben je Bildpunkt verlangt die Stufe. Feine Bildpunkte glätten Kanten schon selbst: Ab `DICHT` je CSS-Pixel genügen halb so viele, ab `GANZ_DICHT` ein Viertel,
+   * eine allein ist keine. Sonst zahlte man doppelt, mit hoher Auflösung vor allem Speicher.
+   */
   private get proben(): number {
-    const { width, height } = this.gl.domElement;
-    return width * height > MOST ? Math.min(2, this.set.samples) : this.set.samples;
+    const { width, height } = this.gl.domElement, dichte = this.gl.getPixelRatio(), n = this.set.samples / (dichte >= GANZ_DICHT ? 4 : dichte >= DICHT ? 2 : 1);
+    return n < 2 ? 0 : width * height > MOST ? 2 : n;
   }
   private get bereit(): boolean {
     return !this.läuft || this.haben.has(`${this.set.leicht ? 'leicht' : 'voll'} ${this.proben}`);
@@ -321,8 +345,7 @@ export class Engine {
     }
     await warte(0);
     if (c.isContextLost()) return;
-    // Klein, aber von derselben Sorte wie das Bild: Danach richtet sich der letzte Teil des Übersetzens. In `main` liest noch jemand die Tiefe.
-    const { texture, depthTexture } = this.main, ziel = new THREE.WebGLRenderTarget(8, 8, { type: texture.type, samples, depthTexture: new THREE.DepthTexture(8, 8, depthTexture!.type) });
+    const ziel = this.probeziel(samples);
     try {
       for (const { o, zustand } of teile) {
         if (c.isContextLost()) return;
@@ -350,7 +373,7 @@ export class Engine {
     this.main?.depthTexture?.dispose();
     const depth = new THREE.DepthTexture(W, H, this.gl.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType);
     this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples, depthTexture: depth });
-    this.blurred = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.blurred = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { type: THREE.HalfFloatType, depthBuffer: false });
     const half = { format: THREE.RedFormat, depthBuffer: false } as const;
     this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
     this.aoSoft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
@@ -361,7 +384,7 @@ export class Engine {
   }
   /** Bildhöhe, nach der sich die Feinheit richtet. Wer nur die Auflösung erhöht, bekommt dieselben Teile schärfer und nicht mehr davon. */
   get rows(): number {
-    return Math.min(this.height, window.innerHeight * QUALITY[this.level.parts].pixel);
+    return Math.min(this.height, window.innerHeight * this.set.reihen);
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void {
     this.quad.material = m;
@@ -398,14 +421,16 @@ export class Engine {
     this.gl.compile(o, this.camera, this.scene);
     this.gl.setRenderTarget(before);
   }
-  /** Schattenwerfer mit dem Material, das three ihnen im Schattenbild gibt */
+  /** Schattenwerfer mit dem Material, das three ihnen im Schattenbild gibt. Sammelnetze und Exemplare behalten es: Teilten sie sich eins mit den einzelnen, suchte three den Shader in jedem Bild neu. */
   private warmShadows(): void {
     const worn: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
     this.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || !o.castShadow) return;
       const m = [o.material].flat()[0] as THREE.Material, side = m.shadowSide ?? SHADOW_SIDE[m.side];
-      let depth = o.customDepthMaterial ?? this.depths.get(side);
-      if (!depth) this.depths.set(side, (depth = new THREE.MeshDepthMaterial()));
+      const art = o instanceof THREE.BatchedMesh ? 'sammel' : o instanceof THREE.InstancedMesh ? (o.instanceColor ? 'bunt' : 'exemplar') : '', key = `${side} ${art}`;
+      let depth = o.customDepthMaterial ?? this.depths.get(key);
+      if (!depth) this.depths.set(key, (depth = new THREE.MeshDepthMaterial()));
+      if (art) o.customDepthMaterial = depth;
       depth.side = side;
       worn.push([o, o.material]);
       o.material = depth;
@@ -438,7 +463,7 @@ export class Engine {
    * gezeichnet wird; im ersten Bild und beim ersten Heranfahren stünde Safari dafür sekundenlang. Deshalb zeichnet hier von jeder Sorte das kleinste Netz ein Dreieck.
    */
   async prime(pause: () => Promise<void>): Promise<void> {
-    const c = this.gl.getContext();
+    const c = this.gl.getContext(), ziel = this.probeziel(this.main.samples);
     for (const p of [...this.programs]) {
       p.getUniforms();
       await pause();
@@ -446,14 +471,17 @@ export class Engine {
     const list = this.sorten(), offen = this.set.leicht ? list.filter((o) => stoffe(o).some((m) => hört(m, ['drinnen']))) : [];
     for (let i = 0; i < list.length && !c.isContextLost(); i += 3) {
       this.gl.shadowMap.needsUpdate = true;
-      this.probedreieck(list.slice(i, i + 3), this.main);
+      this.probedreieck(list.slice(i, i + 3), ziel);
       await pause();
     }
     for (const o of offen) {
-      for (const zustand of [LEICHT_ZU, LEICHT_OFFEN]) vorab(stoffe(o), zustand, () => this.probedreieck([o], this.main));
+      for (const zustand of [LEICHT_ZU, LEICHT_OFFEN]) vorab(stoffe(o), zustand, () => this.probedreieck([o], ziel));
       await pause();
     }
-    this.haben.add(`${this.set.leicht ? 'leicht' : 'voll'} ${this.main.samples}`);
+    ziel.depthTexture!.dispose();
+    ziel.dispose();
+    // Die Proben des Ziels: Ändert sich das Fenster beim Laden, hat das Bild inzwischen andere, und `hole` holt sie nach.
+    this.haben.add(`${this.set.leicht ? 'leicht' : 'voll'} ${ziel.samples}`);
     this.bekannt = this.programs.length;
     this.läuft = true;
     this.hole();
@@ -467,6 +495,11 @@ export class Engine {
       if (!known || size(o) < size(known)) sorts.set(k, o);
     });
     return [...sorts.values()];
+  }
+  /** Klein, aber von derselben Sorte wie das Bild: Danach richtet sich der letzte Teil des Übersetzens. In `main` liest beim Wechsel noch jemand die Tiefe. */
+  private probeziel(samples: number): THREE.WebGLRenderTarget {
+    const { texture, depthTexture } = this.main;
+    return new THREE.WebGLRenderTarget(8, 8, { type: texture.type, samples, depthTexture: new THREE.DepthTexture(8, 8, depthTexture!.type) });
   }
   private probedreieck(netze: readonly THREE.Mesh[], ziel: THREE.WebGLRenderTarget): void {
     const gl = this.gl, all: Drawn[] = [], before = gl.getRenderTarget();
@@ -545,7 +578,6 @@ export class Engine {
     // Ohne eigenes Löschen: three löscht nach dem Schatten selbst. Davor noch einmal hieße auf Telefonen, ein leeres Bild zu speichern.
     gl.render(this.scene, this.camera);
     this.scene.matrixWorldAutoUpdate = true;
-    let src = this.main;
     const ao = o.ao > 0 && this.occlusion > 0;
     if (ao) {
       const c = this.camera, a = this.aoPass.uniforms, b = this.aoBlur.uniforms, t = Math.tan((c.fov * Math.PI) / 360);
@@ -561,22 +593,24 @@ export class Engine {
     }
     this.final.uniforms.tA!.value = this.aoSoft.texture;
     this.final.uniforms.uAo!.value = ao ? this.occlusion : 0;
-    if (o.dof && this.aperture > 0.01) {
+    const { schärfe } = this;
+    schärfe.uAp.value = o.dof && this.aperture > 0.01 ? this.aperture : 0;
+    if (schärfe.uAp.value) {
       const u = this.dof.uniforms;
       u.tC!.value = this.main.texture;
       u.tD!.value = this.main.depthTexture;
       (u.uPx!.value as THREE.Vector2).set(1 / this.main.width, 1 / this.main.height);
-      u.uNear!.value = this.camera.near;
-      u.uFar!.value = this.camera.far;
-      u.uFocus!.value = this.focus;
-      u.uAp!.value = this.aperture;
-      u.uMax!.value = this.main.height * this.blur;
-      u.uSharp!.value = this.sharp;
+      schärfe.uNear.value = this.camera.near;
+      schärfe.uFar.value = this.camera.far;
+      schärfe.uFocus.value = this.focus;
+      schärfe.uMax.value = this.main.height * this.blur;
+      schärfe.uSharp.value = this.sharp;
       this.pass(this.dof, this.blurred);
-      src = this.blurred;
     }
-    if (o.bloom) this.glühen(src);
-    this.final.uniforms.tC!.value = src.texture;
+    if (o.bloom) this.glühen(this.main);
+    this.final.uniforms.tC!.value = this.main.texture;
+    this.final.uniforms.tD!.value = this.main.depthTexture;
+    this.final.uniforms.tU!.value = this.blurred.texture;
     this.final.uniforms.tB!.value = this.chain[0]!.texture;
     this.final.uniforms.uBloom!.value = o.bloom ? 0.35 : 0;
     this.final.uniforms.uExp!.value = this.exposure;
@@ -594,10 +628,12 @@ export class Engine {
     });
     const auto = gl.autoClear;
     gl.autoClear = false;
+    // Feinere Bildpunkte machten den Hof sonst schmaler. Weiter als anderthalbmal zeigt sich das Raster.
+    const weit = THREE.MathUtils.clamp(gl.getPixelRatio() / QUALITY.mittel.pixel, 1, 1.5);
     for (let i = LEVELS - 1; i > 0; i--) {
       const a = this.chain[i]!;
       this.up.uniforms.tC!.value = a.texture;
-      (this.up.uniforms.uPx!.value as THREE.Vector2).set(1 / a.width, 1 / a.height);
+      (this.up.uniforms.uPx!.value as THREE.Vector2).set(1 / a.width, 1 / a.height).multiplyScalar(weit);
       this.pass(this.up, this.chain[i - 1]!);
     }
     gl.autoClear = auto;

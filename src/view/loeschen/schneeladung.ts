@@ -45,7 +45,7 @@ export class Schneeladungen {
     const lack = paint(), netz = (n: number, form: (g: Geo) => void, bunt = false): THREE.InstancedMesh => {
       const g = new Geo();
       form(g);
-      const m = new THREE.InstancedMesh(g.build(), lack, n);
+      const m = new THREE.InstancedMesh(g.build(), bunt ? paint() : lack, n);
       m.frustumCulled = m.visible = false;
       m.castShadow = true;
       m.count = 0;

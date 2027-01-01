@@ -339,7 +339,8 @@ export class Market {
     b.fly = 1;
   }
   private near(x: number, z: number, r: number): boolean {
-    return this.people.list.some((p) => p.visible && p.pose === 'geh' && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r);
+    for (const p of this.people.list) if (Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && p.visible && p.pose === 'geh') return true;
+    return false;
   }
 
   /* --------------------------------------------------------------- Personal */

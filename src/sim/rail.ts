@@ -55,6 +55,9 @@ export const JOIN = LINK_IN.to - (LINK_IN.path.len - LINK_IN.meet), LEAVE = LINK
 /** So nah vor dem Übergang schließt ein Zug die Schranke. */
 const NEAR = 36;
 
+/** Der Übergang selbst, so weit ein Wagen darauf steht */
+const ÜBERGANG = crossingDefs.map(({ track, sTrack }): Zone['parts'] => [[track, sTrack - 2.6, sTrack + 2.6]]);
+
 export class Rail {
   readonly w: World;
   trains: Train[] = [];
@@ -194,10 +197,11 @@ export class Rail {
       c.busy = c.peds > 0 || this.w.traffic.onCrossing(i);
       let want = false;
       for (const t of all) {
-        const near = this.ahead(t, def.track, def.sTrack);
-        const stop = this.pending(t);
-        if (near < NEAR && !(stop && stop.dist < near && t.state !== 'abfahrbereit') && t.state !== 'hält' && !this.waits[i]!.has(t.id)) want = true;
-        if (this.overlaps(t, [[def.track, def.sTrack - 2.6, def.sTrack + 2.6]])) want = true;
+        if (t.state !== 'hält' && !this.waits[i]!.has(t.id)) {
+          const near = this.ahead(t, def.track, def.sTrack), stop = near < NEAR && t.state !== 'abfahrbereit' ? this.pending(t) : null;
+          if (near < NEAR && !(stop && stop.dist < near)) want = true;
+        }
+        if (this.overlaps(t, ÜBERGANG[i]!)) want = true;
       }
       c.closed = want;
       c.warn = want ? c.warn + dt : 0;

@@ -17,7 +17,10 @@ const HOCH = 4.2, BREIT = 1.2;
 const flugweg = () => Array.from({ length: 80 }, (_, i) => Events.balloon(8.2 + i * 0.01 + (i < 40 ? 0 : 7.8)));
 /** Stünde dem Korb oder am Boden der Hülle im Weg */
 const imFlugweg = (t: Tree, weg: ReturnType<typeof flugweg>): boolean => Math.hypot(t.x - weg[0]!.x, t.z - weg[0]!.z) < 4.4 || weg.some((p) => p.y - heightAt(p.x, p.z) < HOCH * t.s && Math.hypot(t.x - p.x, t.z - p.z) < BREIT * t.s + 0.9);
-export function plantTrees(): Tree[] {
+let gepflanzt: readonly Tree[] | null = null;
+/** Alle Bäume der Stadt, immer dieselben. Bühne, Kamera und Modellbauklub teilen sich die Liste. */
+export const plantTrees = (): readonly Tree[] => (gepflanzt ??= pflanze());
+function pflanze(): Tree[] {
   const rng = makeRng(2024);
   const out: Tree[] = [];
   const cell = new Map<string, Tree[]>();

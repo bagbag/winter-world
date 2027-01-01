@@ -293,8 +293,8 @@ export class FolkView {
     // Wer eine Fassung schon hat, behält sie etwas länger; das verhindert Hin und Her an der Schwelle.
     const a = was === 0 ? px / 0.88 : px, b = was <= 1 ? px / 0.88 : px;
     if (seen) {
-      this.ranks[0].push(a);
-      this.ranks[1].push(b);
+      if (a > NEAR) this.ranks[0].push(a);
+      if (b > MID) this.ranks[1].push(b);
     }
     let d: Detail = !seen ? 2 : a > this.bar[0] ? 0 : b > this.bar[1] ? 1 : 2, id = -1;
     while (d < 2 && id < 0) {

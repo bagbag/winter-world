@@ -68,7 +68,7 @@ export class Eistees {
     const lack = paint(), netz = (n: number, mat: THREE.Material, form: (g: Geo) => void, bunt = false): THREE.InstancedMesh => {
       const g = new Geo();
       form(g);
-      const m = new THREE.InstancedMesh(g.build(), mat, n);
+      const m = new THREE.InstancedMesh(g.build(), bunt ? paint() : mat, n);
       m.frustumCulled = m.visible = false;
       m.castShadow = mat === lack;
       m.count = 0;

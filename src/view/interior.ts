@@ -51,6 +51,8 @@ bool inCoach(vec2 p, float more){ p -= uCoach.xy; return uCoachRoom > 0.5 && abs
 `;
 
 /**
+ * Schleifen über die Lampen laufen bis zur festen Grenze und brechen ab. Steht sie erst im Bild fest, rechnet Metal den ganzen Shader langsamer, auch wo kein Raum ist.
+ *
  * Zeile eines Raums: 0 Ursprung, Zahl der Lichter · 1 sin, cos, weiterer Raum folgt, Stärke des Felds · 2 kleinste Ecke, Abschnitt im Feld ·
  * 3 größte Ecke, Zellweite · 4 Streulicht, Lampen nach Uhr und Netz. Danach je Licht drei Werte:
  * Fenster: Mitte, halbe Höhe · Farbe, halbe Breite · Richtung, Fläche. Sonst: Mitte, Art · Farbe, Größe² · Helligkeit, Flackern, Takt, 0.
@@ -61,13 +63,6 @@ uniform highp sampler2D uRoom; uniform highp sampler3D uField; uniform sampler2D
 float roomCode(vec2 p){ if (inCoach(p, 0.0)) return uCoachRoom; return floor(texelFetch(uRoomMap, ivec2(clamp(floor(p) + ${MAP / 2}.0, 0.0, ${MAP - 1}.0)), 0).r*255.0 + 0.5); }
 vec4 roomAt(int r, int i){ return texelFetch(uRoom, ivec2(i, r), 0); }
 /** Anteil Innenraum an dieser Stelle; außerhalb des Kastens 0, dort gilt das Licht der Straße */
-// Steht die Obergrenze erst im Bild fest, rechnet mancher Übersetzer den ganzen Shader langsamer, auch wo kein Raum ist (Metal: bis zu ein Drittel je Bild).
-// Voll bleibt es dabei, denn fest gerundet er anders und einzelne Bildpunkte wären nicht mehr dieselben.
-#ifdef LEICHT
-#define LAMPEN ${LIGHTS}
-#else
-#define LAMPEN int(a.w)
-#endif
 float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0; int roomRow = 0; vec3 roomP = vec3(0.0), roomEye = vec3(0.0), roomGleam = vec3(0.0);
 void enterRoom(float code, vec3 wp, vec3 n){
   if (code < ${(CODE - 0.5).toFixed(1)}) return;
@@ -101,7 +96,7 @@ vec3 roomLight(vec3 n, float gloss){
     vec4 f = textureLod(uField, q, 0.0); open = mix(open, f.a, b.w); clear = mix(clear, f.rgb, b.w);
   }
   vec4 amb = roomAt(roomRow,4); vec3 sum = amb.rgb * (0.82 - 0.18*n.y) * open; float near = 1e9, nearBulb = 1e9; roomBulb = amb.w;
-  for (int i=0;i<LAMPEN;i++) {
+  for (int i=0;i<${LIGHTS};i++) {
     if (i >= int(a.w)) break;
     int c = ${HEAD}+i*3; vec4 l = roomAt(roomRow,c), col = roomAt(roomRow,c+1), x = roomAt(roomRow,c+2);
     if (x.w > 0.0) {
@@ -126,7 +121,7 @@ vec3 roomLight(vec3 n, float gloss){
 vec3 roomSpark(vec3 n, vec3 m, out vec3 through){
   vec4 a = roomAt(roomRow,0), b = roomAt(roomRow,1); mat3 r = mat3(b.y,0.0,b.x, 0.0,1.0,0.0, -b.x,0.0,b.y);
   vec3 v = normalize(roomEye-roomP), sum = vec3(0.0); n = r*n; m = r*m; through = vec3(0.0);
-  for (int i=0;i<LAMPEN;i++) {
+  for (int i=0;i<${LIGHTS};i++) {
     if (i >= int(a.w)) break;
     int c = ${HEAD}+i*3; vec4 l = roomAt(roomRow,c), col = roomAt(roomRow,c+1), x = roomAt(roomRow,c+2); if (x.w > 0.0) continue;
     vec3 d = l.xyz-roomP; float dd = dot(d,d); d /= sqrt(dd+1e-4); vec3 f = col.rgb/(dd + col.w);

@@ -37,7 +37,8 @@ export const distanceTo = (b: Bounds, x: number, z: number): number => Math.hypo
 /** Besitzer eines Punktes. Auf einer Grenze gilt die frühere Region, außerhalb des Tisches die nächste Randstelle. */
 export function regionAt(x: number, z: number): RegionKey {
   const u = clamp(x, TABLE.x0, TABLE.x1), v = clamp(z, TABLE.z0, TABLE.z1);
-  for (const r of REGIONS) if (inside(r.bounds, u, v)) return r.key;
+  // Fragen je Aufbau Millionen Mal: `for … of` und das Zerlegen von Listen legen jedes Mal etwas an, das wieder weggeräumt werden muss.
+  for (let i = 0; i < REGIONS.length; i++) if (inside(REGIONS[i]!.bounds, u, v)) return REGIONS[i]!.key;
   throw new Error(`Kein Besitzer für ${x}, ${z}`);
 }
 /** Abstand zur nächsten Nachbarregion; der Tischrand zählt nicht. */

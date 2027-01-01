@@ -77,6 +77,7 @@ const stand = perWorld('sim:holztausch', (): Stand => ({ zeit: -1, glut: { orte:
 export const trupps = (w: World): readonly Trupp[] => stand(w).trupps;
 /** Wie weit das nächste Holz aus der großen Schachtel gerutscht ist. 1: Es liegt bereit. */
 export const rutscht = (w: World): number => clamp(1 - (stand(w).bereit - w.time) / RUTSCHT);
+export const holzleute: (w: World) => Stand = stand;
 export const tauscher = (w: World): ReadonlyMap<Person, unknown> => stand(w).wer;
 
 /* ----------------------------------------------------------------- Orte */
@@ -157,7 +158,7 @@ const TOR_SÜD: XZ = [-234.9, 76];
 /** Hier käme er los: Wer daheim ist, kommt aus seiner Tür, auch wenn er eben noch im Wald war. */
 const fern = (p: Person): boolean => zelle(...(p.inside && p.home ? p.home.door : [p.x, p.z] as const)) < 0;
 /** Sie hält das Werk am Laufen: Wer den Hebel bedient, geht weder mit in den Wald noch löschen, auch nachts nicht. So ein Einsatz dauert oft bis in den Tag, und ohne sie steht die Säge. */
-const amWerk = (p: Person): boolean => p.name === ERNA;
+export const amWerk = (p: Person): boolean => p.name === ERNA;
 /** `weit`: Bei viel Arbeit kommen auch Nachbarn aus den Orten ringsum. Von überall nur ein paar, und niemand, den man gerade ansieht oder der irgendwo mitmacht: nur wer daheim ist oder unterwegs. Löschke und die Wirtin haben ihre eigene Arbeit, und solange es brennt, wartet Haspel bei ihrer Schneeladung. */
 function beiHand(w: World, p: Person, weit: boolean): boolean {
   if (p.kind !== 'mensch' || p.name === LÖSCHKE || p.name === KÜHL || (p.name === HASPEL && brennt(w)) || amWerk(p) || p.pet || stand(w).wer.has(p) || einsatz(w).has(p) || (p.inside && !p.home) || (fern(p) && !(weit && p.id % 3 && !p.day?.call && (p.inside || p.pose === 'geh') && (p.inside || Math.hypot(p.x - w.viewer.x, p.z - w.viewer.z) > 60)))) return false;
@@ -1535,7 +1536,7 @@ function schritt(w: World, dt: number): void {
   const s = stand(w), f = fertigung(w), schaut = w.time - s.verteilt > 0.5;
   if (schaut) (s.verteilt = w.time), schautUm(w);
   // Am Topf hängt das Holz an der Klammer und wartet, solange einer der beiden löscht.
-  if (f.phase !== 'ruht' && w.people.list.some((p) => (p.name === GESELLE || p.name === LEHRLING) && einsatz(w).has(p))) (f.seit += dt), (f.beginn += dt);
+  if (f.phase !== 'ruht' && einsatz(w).size && w.people.list.some((p) => (p.name === GESELLE || p.name === LEHRLING) && einsatz(w).has(p))) (f.seit += dt), (f.beginn += dt);
   f.pause = brennt(w) || s.trupps.length > 0;
   for (const [p, r] of s.wer) if (!einsatz(w).has(p) && (p.script !== r.script || (!p.visible && r.raus === Infinity) || p.scene || p.aboard || p.follow)) {
     // Eine Geschichte oder ein neuer Tagesabschnitt hat ihn geholt.
@@ -1587,15 +1588,14 @@ export function gebunden(w: World, p: Person): boolean {
   const r = stand(w).wer.get(p);
   return !!r && !r.fertig && ((!r.trupp.feuer && !wartetNur(r.trupp)) || hältNoch(r.trupp, p) || (r.reise?.tor ?? 0) > 0);
 }
-/** Aus `People.step`, vor dem Löschen. true: Er löscht in diesem Schritt nicht, er ist gebunden. */
-export function trägtHolz(w: World, p: Person, dt: number): boolean {
-  const s = stand(w);
+/** Aus `People.step`, vor dem Löschen. true: Er löscht in diesem Schritt nicht, er ist gebunden. `s`: `holzleute(w)` */
+export function trägtHolz(w: World, s: Stand, p: Person, dt: number): boolean {
   if (s.zeit !== w.time) (s.zeit = w.time), schritt(w, dt), altholzTakt(w);
   return !einsatz(w).has(p) && gebunden(w, p);
 }
 /** Aus `People.step`, je Person und Schritt. true: Er gehört gerade zu einem Trupp, sein eigener Ablauf wartet. */
-export function tauschtMit(w: World, p: Person, dt: number): boolean {
-  const s = stand(w), r = s.wer.get(p);
+export function tauschtMit(w: World, s: Stand, p: Person, dt: number): boolean {
+  const r = s.wer.get(p);
   if (!r) return false;
   if (r.fertig) return heim(w, p, r, dt), s.wer.has(p);
   if (!r.trupp.feuer || hältNoch(r.trupp, p)) return true;

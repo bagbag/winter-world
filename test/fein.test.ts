@@ -66,7 +66,7 @@ test('Schatten zählen, solange sie ins Bild fallen, auch wenn der Körper selbs
   assert.equal(sonne.trifftKasten(new THREE.Box3(new THREE.Vector3(23, 11, -1), new THREE.Vector3(25, 13, 1))), false);
 });
 
-test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes auf niedrig, im Schatten genauso', () => {
+test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes auf niedrig, im Schatten nur, was einen halben Schattenpunkt dick ist', () => {
   const g = new Geo();
   g.box(0.02, 0.02, 0.02, 0, 1, 0, 0xffffff).box(0.4, 0.4, 0.4, 0, 0.5, 0, 0xffffff).box(3, 3, 3, 0, 0, 0, 0xffffff);
   const { parts, folge } = ordnen(g.parts), form = bake(parts), n = form.getAttribute('position').count, b = new THREE.BatchedMesh(3, n, 0, new THREE.MeshBasicMaterial());
@@ -78,7 +78,7 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
   const { view, sonne, licht } = blick(100), gpu = karte(), szene = new THREE.Scene().add(b), würfel = (schatten: boolean): number[] => zeichne(b, gpu, schatten).map((t) => t.ecken / 36);
   const vorher = { ...bild };
   try {
-    for (const [q, im, schatten] of [['mittel', [3], [3, 3]], ['niedrig', [2], [2, 2]]] as const) {
+    for (const [q, im, schatten] of [['mittel', [3], [2, 2]], ['niedrig', [2], [2, 2]]] as const) {
       Object.assign(bild, { view, sonne, fein: QUALITY[q].fein });
       hochladen(gpu.gl, szene);
       assert.equal(b.intersectsFrustum(licht), true);
@@ -86,6 +86,39 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
       assert.equal(b.intersectsFrustum(view.frustum), true);
       assert.deepEqual(würfel(false), im, `${q}, Bild`);
     }
+  } finally {
+    Object.assign(bild, vorher);
+  }
+});
+
+test('Beim Zoomen verliert ein dünnes Teil nach dem anderen seinen Schatten, beim Schwenken keins, und im Bild bleiben alle', () => {
+  // Die Karte wächst in Stufen von einem Viertel. Zählte ihr wirklicher Punkt, verschwände je Stufe ein ganzer Schwung auf einmal.
+  const g = new Geo(), ZAHL = 1000, vorher = { ...bild };
+  for (let i = 0; i < ZAHL; i++) g.box(0.01 * 500 ** (i / ZAHL), 0.01 * 500 ** (i / ZAHL), 6, 0, 0, 0, 0xffffff);
+  const { parts, folge } = ordnen(g.parts), form = bake(parts, false, true), b = new THREE.BatchedMesh(1, form.getAttribute('position').count, form.index!.count, new THREE.MeshBasicMaterial()), k = karte(), szene = new THREE.Scene().add(b);
+  b.addInstance(b.addGeometry(form));
+  b.castShadow = true;
+  sammelnetz(b, [folge]);
+  const { cam, view, sonne } = blick(20), wurf = (dist: number, um = 0): number => {
+    cam.position.set(Math.sin(um) * dist * 0.8, dist * 0.6, Math.cos(um) * dist * 0.8);
+    cam.lookAt(0, 0, 0);
+    sonne.update(k.gl, view.set(cam, new THREE.Vector3(), 750), new THREE.Vector3(-1, 0.5, 0));
+    Object.assign(bild, { view, sonne, fein: QUALITY.mittel.fein });
+    hochladen(k.gl, szene);
+    assert.equal(zeichne(b, k, false)[0]!.ecken, ZAHL * 36);
+    return (zeichne(b, k, true)[0]?.ecken ?? 0) / 36;
+  };
+  try {
+    for (const um of [0.5, 1.5, 3]) assert.equal(wurf(100, um), wurf(100));
+    let alt = wurf(20), stufen = 0, { half } = sonne;
+    const nah = alt;
+    for (let dist = 20; dist < 400; dist *= 1.01) {
+      const n = wurf(dist);
+      assert.ok(alt - n >= 0 && alt - n <= ZAHL * 0.005, `Abstand ${dist.toFixed(0)}: ${alt - n} auf einmal`);
+      if (sonne.half !== half) stufen++, ({ half } = sonne);
+      alt = n;
+    }
+    assert.ok(stufen > 10 && nah - alt > ZAHL / 3, `Die Probe zoomt zu wenig (${stufen} Stufen, ${nah - alt} Schatten)`);
   } finally {
     Object.assign(bild, vorher);
   }

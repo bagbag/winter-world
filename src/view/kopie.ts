@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { kugel } from './huelle.ts';
 
 /**
  * Was die Grafikkarte einmal hat, liegt sonst ein zweites Mal im Hauptspeicher. Am iPhone ist der knapp, und zu viel davon beendet die Seite.
@@ -12,15 +13,19 @@ import * as THREE from 'three';
 export function packen<T extends THREE.BufferGeometry>(g: T): T {
   const { normal, color, aMat } = g.attributes;
   if (normal?.array instanceof Float32Array) {
-    const n = normal.count, o = new Int16Array(n * 4);
-    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) o[i * 4 + k] = Math.round(normal.array[i * 3 + k]! * 32767);
+    const a = normal.array, n = normal.count, o = new Int16Array(n * 4);
+    for (let i = 0, j = 0; j < o.length; i += 3, j += 4) {
+      o[j] = Math.round(a[i]! * 32767);
+      o[j + 1] = Math.round(a[i + 1]! * 32767);
+      o[j + 2] = Math.round(a[i + 2]! * 32767);
+    }
     g.setAttribute('normal', new THREE.BufferAttribute(o, 4, true));
   }
   // Halbe Genauigkeit erkennt three nur an diesem Feld. Ältere Browser haben es nicht und behalten die breiten Zahlen.
   if (typeof Float16Array !== 'undefined')
     for (const [name, a] of [['color', color], ['aMat', aMat]] as const) if (a?.array instanceof Float32Array) {
-      const n = a.count, z = a.itemSize, o = new Float16Array(n * 4).fill(1);
-      for (let i = 0; i < n; i++) for (let k = 0; k < z; k++) o[i * 4 + k] = a.array[i * z + k]!;
+      const von = a.array, n = a.count, z = a.itemSize, o = new Float16Array(n * 4).fill(1);
+      for (let i = 0; i < n; i++) for (let k = 0; k < z; k++) o[i * 4 + k] = von[i * z + k]!;
       // Die Typen von three kennen das Feld noch nicht.
       g.setAttribute(name, new THREE.BufferAttribute(o as unknown as THREE.TypedArray, 4));
     }
@@ -30,8 +35,7 @@ export function packen<T extends THREE.BufferGeometry>(g: T): T {
 /** Für Netze, deren Ecken niemand mehr liest oder ändert. Ihre Zahl (`count`), Kasten und Kugel bleiben bekannt. */
 export function ablegen<T extends THREE.BufferGeometry>(g: T): T {
   // Danach ließe sich beides nicht mehr ausrechnen, und three braucht die Kugel bei jeder Sichtprüfung.
-  if (!g.boundingBox) g.computeBoundingBox();
-  if (!g.boundingSphere) g.computeBoundingSphere();
+  kugel(g);
   for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(leeren);
   return g;
 }
@@ -43,10 +47,21 @@ export function abgeben<T extends THREE.DataTexture>(t: T): T {
   t.onUpdate = () => ((t.image as { data: unknown }).data = null);
   return t;
 }
+/** Legt eine Form ins Sammelnetz, samt Kasten und Kugel: `BatchedMesh` rechnete beides sonst selbst aus der Liste ihrer Ecken. Jede Ecke muss darin vorkommen. */
+export function dazu(b: THREE.BatchedMesh, form: THREE.BufferGeometry): number {
+  kugel(form);
+  return b.addGeometry(form);
+}
 /** Dasselbe für ein Sammelnetz, dem keine Form mehr folgt */
 export function ablegenAlle(b: THREE.BatchedMesh, formen: number): void {
-  const s = new THREE.Sphere();
-  for (let i = 0; i < formen; i++) b.getBoundingSphereAt(i, s);
+  const box = new THREE.Box3(), s = new THREE.Sphere(), alle = new THREE.Box3();
+  for (let i = 0; i < formen; i++) {
+    b.getBoundingSphereAt(i, s);
+    alle.union(b.getBoundingBoxAt(i, box)!);
+  }
+  // Wo im Raum die Formen liegen, fragt im Sammelnetz niemand. Beides muss nur da sein, sonst rechnet three es aus allen Ecken.
+  b.geometry.boundingBox = alle;
+  b.geometry.boundingSphere = alle.getBoundingSphere(new THREE.Sphere());
   ablegen(b.geometry);
 }
 

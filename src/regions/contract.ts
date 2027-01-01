@@ -257,6 +257,10 @@ export type Eye = {
   readonly calm: boolean;
   readonly camera: THREE.Camera;
 };
+/**
+ * Was an `group` und `detail` hängt, steht am Ende von `build` fest. Äste ohne eigenes Netz nimmt `Scenery` dann aus der Szene und bewegt sie nur noch mit:
+ * Ein Netz, das später dort hineinkommt, bleibt unsichtbar, und `remove` trennt nichts. Ein- und ausgeblendet wird mit `visible`.
+ */
 export type View = {
   /** Bewegtes und Veränderliches. Verteilt ein Netz seine Teile über das Areal hinaus oder verschiebt sie erst im Shader, braucht es `frustumCulled = false`: Dann gilt das Areal nie als außerhalb des Bildes. Gefragt wird nur einmal nach dem Bauen, und Lampen oder Shaderwerte, die über das Areal hinaus wirken, zählen nicht mit. */
   readonly group?: THREE.Object3D;

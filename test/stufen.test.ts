@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Own } from '../src/contract.ts';
 import { gemeint, gleich, gleicheWahl, liesWahl, sparsam, ändere } from '../src/stufen.ts';
 import { Memory } from '../src/ui/memory.ts';
+import { Engine } from '../src/view/engine.ts';
 
 const scharf: Own = { pixel: 'voll', shadow: 'niedrig', parts: 'niedrig', effects: 'niedrig' };
 
@@ -12,14 +13,29 @@ test('Alte Einstellungen gelten weiter, Kaputtes wird zu Automatisch', () => {
   assert.deepEqual(liesWahl({ quality: 'eigene', own: { ...scharf, fremd: 1 } }), { quality: 'eigene', own: scharf });
 });
 /** Bildpunkte je CSS-Pixel auf einem Bildschirm dieser Dichte */
-const dichte = (dpr: number) => ({ pixel }: Own): number => Math.min(dpr, { niedrig: 1, mittel: 1.25, hoch: 1.5, voll: Infinity }[pixel]);
+const dichte = (dpr: number) => ({ pixel }: Own): number => Math.min(dpr, { niedrig: 1, mittel: 1.25, hoch: 2, voll: Infinity }[pixel]);
 test('Eine Reihe ändern ergibt „Eigene“, und sieht es aus wie eine Stufe, wieder diese', () => {
   const zwei = dichte(2);
   assert.deepEqual(ändere(gleich('niedrig'), 'pixel', 'voll', zwei), { quality: 'eigene', own: scharf });
   assert.deepEqual(ändere(scharf, 'pixel', 'niedrig', zwei), { quality: 'niedrig' });
   assert.deepEqual(ändere({ ...gleich('mittel'), parts: 'niedrig' }, 'parts', 'hoch', zwei), { quality: 'mittel' });
   assert.deepEqual(ändere({ ...gleich('hoch'), pixel: 'niedrig' }, 'pixel', 'voll', dichte(1.5)), { quality: 'hoch' });
-  assert.equal(ändere({ ...gleich('hoch'), pixel: 'niedrig' }, 'pixel', 'voll', zwei).quality, 'eigene');
+  assert.equal(ändere({ ...gleich('hoch'), pixel: 'niedrig' }, 'pixel', 'voll', dichte(3)).quality, 'eigene');
+});
+test('Jede Stufe zeichnet mindestens so fein wie die darunter, und niedrig bleibt sparsam', () => {
+  const engine = Object.create(Engine.prototype) as Engine, vorher = globalThis.window;
+  try {
+    for (const [innerWidth, innerHeight, devicePixelRatio] of [[440, 752, 3], [1493, 793, 1.875], [1440, 900, 2], [3840, 2160, 1], [360, 640, 1], [448, 998, 3], [412, 800, 1.5]] as const) {
+      globalThis.window = { innerWidth, innerHeight, devicePixelRatio } as unknown as typeof window;
+      const [n, m, h, v] = (['niedrig', 'mittel', 'hoch', 'voll'] as const).map((pixel) => engine.ratio({ ...gleich('hoch'), pixel })) as [number, number, number, number];
+      assert.ok(n <= 1 && n <= m && m <= h && h <= v && v <= devicePixelRatio, `${innerWidth}: ${n} ${m} ${h} ${v}`);
+      if (innerWidth === 440) assert.ok(m > 1.7 && h === 2);
+      // Mehr Punkte nur, wo sie Proben ersetzen
+      assert.ok(m <= 1.25 || m >= 1.6, `${innerWidth}: mittel ${m}`);
+    }
+  } finally {
+    globalThis.window = vorher;
+  }
 });
 test('Eigenes übersteht Neuladen und den Ausflug zu einer Stufe', () => {
   const data: Record<string, string> = {}, store = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) };

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Geo } from '../../../view/geo.ts';
-import { matStatic } from '../../../view/material.ts';
+import { paint } from '../../../view/material.ts';
 import type { Draw } from '../../contract.ts';
 import { setPose, type Model, type Pose } from '../../model.ts';
 import { DRY, model, turned } from './kit.ts';
@@ -112,10 +112,12 @@ export class Herde {
   constructor(max: number, geo: () => Geo, stall: (d: Draw) => Draw) {
     this.at.rotation.order = 'YXZ';
     this.at.add(this.limb);
+    // Ein eigenes Material, denn es zeichnet nur Exemplare (siehe `matMoving`).
+    const fell = paint();
     this.nets = ([[body, ['rumpf']], [head, ['kopf']], [tail, ['schwanz']], [leg, LEGS.map((l) => l[0])]] as const).map(([draw, names]) => {
       const g = geo();
       stall(draw)(g);
-      const mesh = new THREE.InstancedMesh(g.form(), matStatic, max * names.length);
+      const mesh = new THREE.InstancedMesh(g.form(), fell, max * names.length);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       // Farben von Anfang an: Erst im ersten Bild vergeben, verlangten sie einen neuen Shader.

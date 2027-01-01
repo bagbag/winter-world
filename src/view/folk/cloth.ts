@@ -107,16 +107,28 @@ function weld(layer: Layer, d: Detail): Chunk {
   g.torus = (r, t, x, y, z, c, o) => g.add(new THREE.TorusGeometry(1, t / r, d ? 3 : 4, d ? 6 : 12).toNonIndexed(), x, y, z, r, r, r, c, o);
   layer.make(g, d);
   const b = g.build(), p = b.getAttribute('position').array, n = b.getAttribute('normal').array, c = b.getAttribute('color').array, m = b.getAttribute('aMat').array;
-  const seen = new Map<string, number>(), from: number[] = [], index: number[] = [];
-  const total = p.length / 3;
+  const from: number[] = [], index: number[] = [], total = p.length / 3, W = 11;
+  // Gerundete Werte je Ecke, dazu eine offene Streutabelle mit den Nummern der verschiedenen Ecken
+  const keys = new Float64Array(total * W), size = 2 ** Math.ceil(Math.log2(total * 2 + 1)), slots = new Int32Array(size).fill(-1);
+  const same = (x: number, y: number): boolean => {
+    for (let q = 0; q < W; q++) if (keys[x * W + q] !== keys[y * W + q]) return false;
+    return true;
+  };
   for (let i = 0; i < total; i++) {
-    const a = i * 3, k = [p[a]! * 4000, p[a + 1]! * 4000, p[a + 2]! * 4000, n[a]! * 40, n[a + 1]! * 40, n[a + 2]! * 40, c[a]! * 900, c[a + 1]! * 900, c[a + 2]! * 900, m[i * 4 + 1]! * 9, m[i * 4 + 2]!].map(Math.round).join();
-    let v = seen.get(k);
-    if (v === undefined) {
-      seen.set(k, (v = from.length));
-      from.push(i);
+    const a = i * 3, k = i * W;
+    for (let q = 0; q < 3; q++) {
+      keys[k + q] = Math.round(p[a + q]! * 4000);
+      keys[k + 3 + q] = Math.round(n[a + q]! * 40);
+      keys[k + 6 + q] = Math.round(c[a + q]! * 900);
     }
-    index.push(v);
+    keys[k + 9] = Math.round(m[i * 4 + 1]! * 9);
+    keys[k + 10] = Math.round(m[i * 4 + 2]!);
+    let h = 7;
+    for (let q = 0; q < W; q++) h = Math.imul(h ^ keys[k + q]!, 0x9e3779b1);
+    let s = (h ^ (h >>> 15)) & (size - 1);
+    while (slots[s]! >= 0 && !same(from[slots[s]!]!, i)) s = (s + 1) & (size - 1);
+    if (slots[s]! < 0) slots[s] = from.push(i) - 1;
+    index.push(slots[s]!);
   }
   const N = from.length, out: Chunk = { n: N, pos: new Float32Array(N * 3), nor: new Float32Array(N * 3), col: new Float32Array(N * 3), glow: new Float32Array(N), tint: new Uint8Array(N), skin: new Uint8Array(N * 4), index: new Uint16Array(index.length) };
   from.forEach((i, v) => {

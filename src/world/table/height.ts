@@ -27,7 +27,10 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
     // Vorberge: Die Hochebene um Oberputz liegt auf Bahnhöhe.
     let h = 0.8 + (fbm(x * 0.03 + 11, z * 0.03, 3) - 0.35) * 6 + 6.5 * smooth(0.95, 0.3, Math.hypot((x - 40) / 175, (z + 160) / 72));
     let m = 0;
-    for (const [px, pz, H, R, p] of PEAKS) if (Math.abs(x - px) < R && Math.abs(z - pz) < R) m = Math.max(m, H * Math.max(0, 1 - Math.hypot(x - px, z - pz) / R) ** p);
+    for (let i = 0; i < PEAKS.length; i++) {
+      const p = PEAKS[i]!, dx = x - p[0], dz = z - p[1], R = p[3];
+      if (dx * dx + dz * dz < R * R) m = Math.max(m, p[2] * (1 - Math.hypot(dx, dz) / R) ** p[4]);
+    }
     if (m > 0) {
       const rib = 1 - Math.abs(fbm(x * 0.055 + 3, z * 0.055 + 31, 3) * 2 - 1);
       m *= 0.62 + rib * 0.52;
@@ -38,12 +41,13 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
   },
   buecherkuppen: (x, z) => {
     let h = 0.6 + (fbm(x * 0.03, z * 0.03 + 21, 2) - 0.4) * 3;
-    const [u, v] = local(OPEN_BOOK, x, z), q = Math.max(Math.abs(u), Math.abs(v));
+    const at = local(OPEN_BOOK, x, z), u = at[0], q = Math.max(Math.abs(u), Math.abs(at[1]));
     // Aufgeschlagene Seiten wölben sich zum Falz hin.
     h = lerp(1 + 2.2 * Math.abs(Math.sin(clamp(Math.abs(u)) * 2.3)), h, smooth(0.98, 1.03, q));
-    for (const b of books) {
+    for (let i = 0; i < books.length; i++) {
+      const b = books[i]!;
       if (Math.abs(x - b.x) + Math.abs(z - b.z) > b.w + b.d) continue;
-      const [a, c] = local(b, x, z);
+      const l = local(b, x, z), a = l[0], c = l[1];
       // Eingerückt: Die Böschung ist eine Masche breit und bleibt so im Buchblock. Den Rand deckt der Einband.
       if (Math.abs(a) * b.w <= b.w - 2 * BOOK_INSET && Math.abs(c) * b.d <= b.d - 2 * BOOK_INSET) h = Math.max(h, b.y1);
     }
@@ -59,7 +63,10 @@ export const relief: Readonly<Record<Exclude<RegionKey, 'stadt'>, Height>> = {
     // Eine Decke wirft Falten: lange, weiche Wellen, nie Fels.
     const w = Math.sin(x * 0.045 + z * 0.03 + noise2(x * 0.012, z * 0.012) * 5) * 0.5 + 0.5;
     let h = 0.6 + w * 4.5 + 9 * hump(x, z, -250, 212, 52, 40) + 8 * hump(x, z, -362, 110, 44, 40) + 6 * hump(x, z, -170, 212, 40, 40) + 6 * hump(x, z, -180, 92, 26, 18);
-    for (const [cx, cz, r] of YARN) h -= 1.4 * hump(x, z, cx, cz, r * 1.4, r * 1.4);
+    for (let i = 0; i < YARN.length; i++) {
+      const y = YARN[i]!;
+      h -= 1.4 * hump(x, z, y[0], y[1], y[2] * 1.4, y[2] * 1.4);
+    }
     return h;
   },
   vorlaeufig: (x, z) => {
@@ -91,8 +98,9 @@ export function joinRegions(town: Height, built: Built): RegionHeight {
     if (!built.has(key)) return rawLevel(key);
     const own = relief[key](x, z);
     let near = Infinity, sum = 0, weight = 0;
-    for (const n of earlier.get(key)!) {
-      const b = n.bounds, qx = clamp(x, b.x0, b.x1), qz = clamp(z, b.z0, b.z1);
+    const list = earlier.get(key)!;
+    for (let i = 0; i < list.length; i++) {
+      const n = list[i]!, b = n.bounds, qx = clamp(x, b.x0, b.x1), qz = clamp(z, b.z0, b.z1);
       if (Math.abs(x - qx) >= BLEND || Math.abs(z - qz) >= BLEND) continue;
       const d = Math.hypot(x - qx, z - qz);
       if (d >= BLEND) continue;

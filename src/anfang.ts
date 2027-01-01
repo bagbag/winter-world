@@ -7,6 +7,7 @@ import '@fontsource/unifrakturcook/latin-700.css';
 import './grund.css';
 import './ui/pult.css';
 import { öffne, sitzung } from './audio/tor.ts';
+import { bestelleBoden } from './boden.ts';
 import { t } from './sprache/index.ts';
 import klein from './ui/startbild.en.ts';
 import { Startbild, type Anlass } from './ui/startbild.ts';
@@ -51,12 +52,13 @@ if (spur) stelleHin('foto');
 else if (zurück.aufgeben) stelleHin('oft');
 else {
   const start = stelleHin(zurück.ort ? 'wieder' : 'start');
+  const boden = bestelleBoden();
   start.progress(0, 0.35, 3);
   void speak(chosen().sprache);
   // Erst malen, dann laden: Aus dem Zwischenspeicher kommt das Programm sofort und rechnet dann am Stück.
   await new Promise((r) => setTimeout(r, 30));
   const programm = await Promise.all([import('./main.ts'), diagnose ? import('./diagnose.ts') : undefined]).catch((e: unknown) => void (console.error(e), start.scheitert()));
-  await programm?.[0].main(start, { ...zurück, sparsamer }, programm[1]?.Messung).catch((e: unknown) => {
+  await programm?.[0].main(start, { ...zurück, sparsamer }, boden, programm[1]?.Messung).catch((e: unknown) => {
     console.error(e);
     const d = document.createElement('div');
     d.id = 'meldung';

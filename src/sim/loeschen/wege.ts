@@ -21,6 +21,8 @@ const mitte = (i: number): XZ => [X0 + ((i % SPALTEN) + 0.5) * ZELLE, Z0 + (Math
 const ZAUN = 2.2;
 /** 0 noch nicht gefragt, 1 versperrt, 2 frei. Gefragt wird nur, wohin wirklich jemand läuft. */
 let art: Uint8Array | null = null;
+/** Häuser, die in dieses Feld ragen: Nur sie können eine Zelle versperren. */
+const hier = houses.filter((h) => { const r = (h.w + h.d) / 2 + 1; return h.x > X0 - r && h.x < X0 + SPALTEN * ZELLE + r && h.z > Z0 - r && h.z < Z0 + REIHEN * ZELLE + r; });
 function frei(i: number): boolean {
   if (!art) {
     art = new Uint8Array(SPALTEN * REIHEN);
@@ -39,7 +41,7 @@ function frei(i: number): boolean {
   if (art[i]) return art[i] === 2;
   const [x, z] = mitte(i);
   // Übers Gleis läuft niemand. Was dahinter brennt, löscht er mit einem weiten Wurf.
-  const zu = built(x, z, 0.4) || houses.some((h) => inRect(h, x, z, 0.5)) || ring.nearest(x, z).d < 2.2
+  const zu = built(x, z, 0.4) || hier.some((h) => inRect(h, x, z, 0.5)) || ring.nearest(x, z).d < 2.2
     || Math.abs(floorAt(x + 0.6, z) - floorAt(x - 0.6, z)) > 1.1 || Math.abs(floorAt(x, z + 0.6) - floorAt(x, z - 0.6)) > 1.1;
   art[i] = zu ? 1 : 2;
   return !zu;

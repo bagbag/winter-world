@@ -22,12 +22,13 @@ class Soup {
   private c: number[] = [];
   private k = new THREE.Color();
   tri(a: V3, b: V3, c: V3, na: N3, nb: N3, nc: N3, ta: number, tb: number, tc: number, color?: number | readonly [number, number, number]): void {
-    this.p.push(...a, ...b, ...c);
-    this.n.push(...na, ...nb, ...nc);
-    [ta, tb, tc].forEach((t, i) => {
-      const { r, g, b: bl } = color === undefined ? { r: 1, g: 1, b: 1 } : this.k.set(typeof color === 'number' ? color : color[i]!);
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    this.n.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    if (color === undefined) return void this.c.push(ta, ta, ta, tb, tb, tb, tc, tc, tc);
+    for (let i = 0; i < 3; i++) {
+      const { r, g, b: bl } = this.k.set(typeof color === 'number' ? color : color[i]!), t = i === 0 ? ta : i === 1 ? tb : tc;
       this.c.push(r * t, g * t, bl * t);
-    });
+    }
   }
   /** Ebenes Viereck, das nach `to` schaut; die Reihenfolge der Ecken läuft rundum. */
   flat(q: readonly [V3, V3, V3, V3], to: N3): void {

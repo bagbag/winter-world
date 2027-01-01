@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { House } from '../../world/layout.ts';
-import { Geo } from '../geo.ts';
+import { Geo, Leer } from '../geo.ts';
 import type { Lights } from '../lightmap.ts';
 import { Signs } from '../signs.ts';
 import { KIND, type Win } from '../windows.ts';
@@ -178,11 +178,15 @@ export class Houses {
   readonly places: { readonly x: number; readonly z: number; readonly build: () => Geo }[] = [];
 
   constructor(list: readonly Shell[], site: Site, overrides: Readonly<Record<number, Partial<Look>>> = {}) {
-    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], work = clockwork(), form = new Geo(), trim = new Geo(), signs = new Signs();
+    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], work = clockwork(), form = new Geo(), trim = new Geo(), leer = new Leer(), signs = new Signs();
     for (const h of list) {
-      const near = new Geo();
-      drawHouse(h, site, { form, trim, near, wins: this.wins, smokes: this.smokes, leaves, boards, clockwork: work }, overrides[h.id]);
-      this.places.push({ x: h.x, z: h.z, build: () => near });
+      drawHouse(h, site, { form, trim, near: leer, wins: this.wins, smokes: this.smokes, leaves, boards, clockwork: work }, overrides[h.id]);
+      // Derselbe Würfelwurf ergibt noch einmal dasselbe Haus. Diesmal bleibt nur der Kleinkram.
+      this.places.push({ x: h.x, z: h.z, build: () => {
+        const near = new Geo();
+        drawHouse(h, site, { form: leer, trim: leer, near, wins: [], smokes: [], leaves: [], boards: [], clockwork: clockwork() }, overrides[h.id]);
+        return near;
+      } });
     }
     this.fixed.push(form, trim);
     // `Pen` verschiebt und dreht nur um die Hochachse.

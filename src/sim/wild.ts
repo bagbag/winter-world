@@ -44,7 +44,7 @@ export class Wild {
 
   step(dt: number): void {
     const P = this.people, t = P.w.time;
-    const quiet = !P.list.some((p) => p.visible && p.kind !== 'fuchs' && Math.hypot(p.x - CRIB[0], p.z - CRIB[1]) < 4.5);
+    const quiet = (): boolean => !P.list.some((p) => p.visible && p.kind !== 'fuchs' && Math.hypot(p.x - CRIB[0], p.z - CRIB[1]) < 4.5);
     this.deer.forEach((d, i) => {
       const l = this.legs[i]!, last = l.pts.length - 1, f = P.fox;
       if (f.visible && Math.hypot(f.x - d.x, f.z - d.z) < 14) l.scare = 6;
@@ -53,7 +53,7 @@ export class Wild {
       const want = this.hay > 0.02 && l.scare === 0 && P.w.weather.kind !== 'sturm' ? last : 0;
       const eating = l.i === last && last > 0;
       // Zögern am Waldrand, solange jemand an der Krippe steht
-      const shy = want === last && !quiet && l.i === l.edge;
+      const shy = want === last && l.i === l.edge && !quiet();
       let speed = 0;
       if (l.i !== want && l.wait === 0 && !shy) {
         const to = l.pts[l.i + Math.sign(want - l.i)]!, dx = to[0] - d.x, dz = to[1] - d.z, q = Math.hypot(dx, dz);

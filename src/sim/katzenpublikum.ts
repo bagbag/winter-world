@@ -90,6 +90,7 @@ type Zuschauer = {
 };
 type Stand = { readonly wer: Map<Person, Zuschauer>; mutig: readonly Person[]; /** Wer noch gefragt wird, und wie viele schon kommen */ frage: Person[]; kommen: number; lief: boolean };
 const stand = perWorld<Stand>('katzenpublikum', () => ({ wer: new Map(), mutig: [], frage: [], kommen: 0, lief: false }));
+export const publikum: (w: World) => Stand = stand;
 export const zuschauer = (w: World): ReadonlyMap<Person, { readonly phase: Phase }> => stand(w).wer;
 
 /** Wer sitzt, fährt oder oben steht, bleibt dort und schaut nur. */
@@ -134,9 +135,9 @@ function beginne(e: Person, phase: Phase, pts: XZ[], bei: number): Zuschauer {
   return f;
 }
 
-/** true: Der eigene Ablauf von `e` ruht in diesem Schritt. */
-export function weichtAus(w: World, e: Person, dt: number): boolean {
-  const s = stand(w), t = gang(w);
+/** true: Der eigene Ablauf von `e` ruht in diesem Schritt. `s`: `publikum(w)` */
+export function weichtAus(w: World, s: Stand, e: Person, dt: number): boolean {
+  const t = gang(w);
   if (t < 0 && !s.wer.size) {
     s.lief = false;
     return false;

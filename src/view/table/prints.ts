@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { beimWechsel, t } from '../../sprache/index.ts';
 import { bogen } from '../kopie.ts';
+import { malNach } from '../schriften.ts';
 
 const SIZE = 1024;
 /** Ausschnitte des Blatts: x, y, Breite, Höhe */
@@ -40,7 +41,7 @@ export function printed(): THREE.Texture {
   const { tex: map, neu } = bogen(SIZE, SIZE, write);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  document.fonts?.ready.then(neu);
+  malNach(neu);
   beimWechsel(neu);
   return map;
 }

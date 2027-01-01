@@ -4,6 +4,8 @@ export type XZ = readonly [number, number];
 export type Pose = { x: number; y: number; z: number; dx: number; dz: number };
 /** So viele Stützpunkte darf eine Suche auslassen, die um `far` zu weit weg ist: Je Punkt kommt ein Weg höchstens einen Schritt näher. */
 const leap = (far: number, step: number): number => Math.max(0, Math.floor((far - 1e-3) / step));
+/** Jeder wievielte Stützpunkt die erste Schätzung gibt */
+const GROB = 24;
 export const pose = (): Pose => ({ x: 0, y: 0, z: 0, dx: 1, dz: 0 });
 
 /** Nach Bogenlänge abgetasteter Weg in der Ebene mit eigenem Höhenprofil. */
@@ -83,16 +85,24 @@ export class Path {
   }
 
   nearest(x: number, z: number): { s: number; d: number } {
-    let best = Infinity, near = Infinity, bi = 0;
-    for (let i = 0; i < this.n; i++) {
-      const d = (this.xs[i]! - x) ** 2 + (this.zs[i]! - z) ** 2;
+    const { xs, zs, n, step } = this;
+    let best = Infinity, rough = Infinity, bi = 0;
+    // Erst wenige Stichproben: Ohne sie ginge die Suche Punkt für Punkt, solange der Weg näher kommt.
+    for (let i = 0; i < n; i += GROB) {
+      const d = (xs[i]! - x) ** 2 + (zs[i]! - z) ** 2;
+      if (d < rough) rough = d;
+    }
+    let near = Math.sqrt(rough);
+    for (let i = 0; i < n; i++) {
+      const d = (xs[i]! - x) ** 2 + (zs[i]! - z) ** 2;
       if (d < best) {
         best = d;
-        near = Math.sqrt(d);
         bi = i;
-      } else i += leap(Math.sqrt(d) - near, this.step);
+        if (d < rough) near = Math.sqrt((rough = d));
+      }
+      i += leap(Math.sqrt(d) - near, step);
     }
-    return { s: bi * this.step, d: Math.sqrt(best) };
+    return { s: bi * step, d: Math.sqrt(best) };
   }
 
   smoothY(passes: number, keepEnds = true): void {
@@ -107,6 +117,19 @@ export class Path {
       }
     }
   }
+}
+
+/** Abstand zum nächsten von vielen geraden Stücken, in einem flachen Feld, weil beim Aufbau Tausende fragen */
+export function legDistance(legs: readonly (readonly [XZ, XZ])[]): (x: number, z: number) => number {
+  const f = Float64Array.from(legs.flatMap(([[ax, az], [bx, bz]]) => [ax, az, bx - ax, bz - az, (bx - ax) ** 2 + (bz - az) ** 2 || 1]));
+  return (x, z) => {
+    let best = Infinity, qx = Infinity, qz = 0;
+    for (let i = 0; i < f.length; i += 5) {
+      const px = x - f[i]!, pz = z - f[i + 1]!, dx = f[i + 2]!, dz = f[i + 3]!, t = clamp((px * dx + pz * dz) / f[i + 4]!), rx = px - dx * t, rz = pz - dz * t, d = rx * rx + rz * rz;
+      if (d < best) best = d, qx = rx, qz = rz;
+    }
+    return Math.hypot(qx, qz);
+  };
 }
 
 /** Zentripetale Catmull-Rom-Kurve als dichte Punktliste. */

@@ -41,7 +41,7 @@ function onLedge(ledge: Ledge, x: number, z: number, h: number): number {
   if (least > 0 && h > s.high - least * BANK + 1e-6 && h < s.low + least * OPEN - 1e-6) return h;
   let near = Infinity, y = 0, side = 0;
   for (let i = 1; i < line.length; i++) {
-    const [ax, ay, az] = line[i - 1]!, [bx, by, bz] = line[i]!, dx = bx - ax, dz = bz - az;
+    const a = line[i - 1]!, b = line[i]!, ax = a[0], ay = a[1], az = a[2], by = b[1], dx = b[0] - ax, dz = b[2] - az;
     const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), pz = az + dz * t, qx = x - ax - dx * t, qz = z - pz;
     if (qx * qx + qz * qz > near * near * 1.000001) continue;
     const d = Math.hypot(qx, qz);
@@ -57,7 +57,9 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
   const joined: RegionHeight = (key, x, z) => {
     const bare = natural(key, x, z);
     let h = bare;
-    for (const p of flat.get(key) ?? []) {
+    const own = flat.get(key);
+    for (let i = 0; own && i < own.length; i++) {
+      const p = own[i]!;
       if (Math.abs(x - p.x) >= p.rx + p.soft || Math.abs(z - p.z) >= p.rz + p.soft) continue;
       const d = Math.hypot(x - clamp(x, p.x - p.rx, p.x + p.rx), z - clamp(z, p.z - p.rz, p.z + p.rz));
       if (d < p.soft) h = lerp(p.y, h, smooth(0, p.soft, d));
@@ -65,7 +67,8 @@ export function layWays(natural: RegionHeight, built: Built, links: readonly Pat
     if (key === 'gipsgebirge' && built.has(key) && x > -60 && x < 70 && z < -140 && z > -225) {
       // Der ebene Gipfel unter dem Wetteramt bleibt unberührt.
       const free = smooth(SIEVE.r, SIEVE.r + 2, Math.hypot(x - SIEVE.x, z - SIEVE.z));
-      h = lerp(bare, ledges.reduce((y, l) => onLedge(l, x, z, y), h), free);
+      for (let i = 0; i < ledges.length; i++) h = onLedge(ledges[i]!, x, z, h);
+      h = lerp(bare, h, free);
     }
     return h;
   };

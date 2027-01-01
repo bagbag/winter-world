@@ -33,18 +33,9 @@ export class Chart {
   /** Raster der Bodenarten: Farbe mal Deckung, dazu die Deckung */
   ground: { w: number; h: number; data: Uint8Array<ArrayBuffer> } | null = null;
 
-  /**
-   * Bodenarten des ganzen Tisches als weiche Grundfarbe unter aller Bemalung, alle `step` Einheiten eine Probe.
-   * `at` liefert Farbe und Deckung (0 = Schnee und Fels wie überall). Harte Kanten gehören in `area` oder `band`.
-   */
-  land(step: number, at: (x: number, z: number) => { color: THREE.Color; cover: number } | null): this {
-    const w = Math.round((HALF_X * 2) / step), h = Math.round((HALF_Z * 2) / step), data = new Uint8Array(w * h * 4);
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) {
-        const q = at(((i + 0.5) / w) * HALF_X * 2 - HALF_X, ((j + 0.5) / h) * HALF_Z * 2 - HALF_Z);
-        if (q) data.set([q.color.r * q.cover * 255, q.color.g * q.cover * 255, q.color.b * q.cover * 255, q.cover * 255], (j * w + i) * 4);
-      }
-    this.ground = { w, h, data };
+  /** Bodenarten des ganzen Tisches als weiche Grundfarbe unter aller Bemalung. Harte Kanten gehören in `area` oder `band`. */
+  land(ground: NonNullable<Chart['ground']>): this {
+    this.ground = ground;
     this.colored = true;
     return this;
   }
@@ -105,12 +96,22 @@ const INK_OUT = /* glsl */ `
     return v*vec4(equal(vec4(floor(vInk.x+0.5)), vec4(0.0,1.0,2.0,3.0)));
   }`;
 
-export type MapSizes = { table: number; near: number; light: number; lightNear: number };
+/**
+ * Breiten in Punkten: Bemalung, Farbe und Straßenschnee des ganzen Tisches, Nahausschnitt, Licht.
+ * Punkte der Bemalung (`table`) je Einheit: „hoch“ 5,4, „mittel“ 4, „niedrig“ 2,7. Der weiteste Nahausschnitt (`EDGES`) hat 5,3 auf „hoch“ und 2,7 sonst, an seinem Rand wird
+ * also nichts gröber. Die engeren (192 und 96) sind doppelt und viermal so fein. „mittel“ ist dichter als nötig,
+ * weil sonst ferne Haltelinien und die Ziffern auf der Platine leiden. Das sieht man nur außerhalb des Nahausschnitts.
+ * Alles andere hat andere Gründe:
+ * Die Farbe (`tint`) verblasst bei halber Breite an schmalen Bändern wie dem rosa Filz. Der Schnee hat keinen Nahausschnitt, und eine Reifenspur ist nur 0,42 breit.
+ */
+export type MapSizes = { table: number; tint: number; snow: number; near: number; light: number; lightNear: number };
 export const MAP_SIZES: Record<Quality, MapSizes> = {
-  hoch: { table: 4096, near: 2048, light: 1024, lightNear: 1024 },
-  mittel: { table: 4096, near: 1024, light: 1024, lightNear: 512 },
-  niedrig: { table: 2048, near: 1024, light: 512, lightNear: 512 },
+  hoch: { table: 4096, tint: 2048, snow: 4096, near: 2048, light: 1024, lightNear: 1024 },
+  mittel: { table: 3072, tint: 2048, snow: 4096, near: 1024, light: 1024, lightNear: 512 },
+  niedrig: { table: 2048, tint: 1024, snow: 2048, near: 1024, light: 512, lightNear: 512 },
 };
+/** Fußschatten laufen über 1,4 und mehr Einheiten weich aus, das sind selbst von ganz nah zwei Punkte. */
+const SHADE = 1024;
 /** Kantenlängen des Nahausschnitts. Fest gestuft, damit sein Punktraster beim Wandern stehen bleibt. */
 const EDGES = [96, 192, 384] as const;
 const STAMPS = 160;
@@ -149,6 +150,8 @@ export class GroundMaps implements Lights {
   private flat = new THREE.Scene();
   private land = new THREE.Scene();
   private stampScene = new THREE.Scene();
+  private copy = new THREE.Scene();
+  private alterSchnee = { value: null as THREE.Texture | null };
   private crop = { value: new THREE.Vector4(0, 0, HALF_X, HALF_Z) };
   private colored = { value: 0 };
   private cam = new THREE.OrthographicCamera();
@@ -181,13 +184,13 @@ export class GroundMaps implements Lights {
     const edge = Math.min(this.max, sizes.near), glow = { ...plain, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } as const;
     this.table = new THREE.WebGLRenderTarget(...wide(sizes.table), mip);
     this.close = new THREE.WebGLRenderTarget(edge, edge, mip);
-    this.tintTable = new THREE.WebGLRenderTarget(...wide(sizes.table / 2), mip);
+    this.tintTable = new THREE.WebGLRenderTarget(...wide(sizes.tint), mip);
     this.tintClose = new THREE.WebGLRenderTarget(edge / 2, edge / 2, mip);
-    this.shade = new THREE.WebGLRenderTarget(...wide(sizes.table / 2), { ...mip, format: THREE.RedFormat });
+    this.shade = new THREE.WebGLRenderTarget(...wide(SHADE), { ...mip, format: THREE.RedFormat });
     this.light = new THREE.WebGLArrayRenderTarget(...wide(sizes.light), 2, { ...glow, magFilter: THREE.LinearFilter });
     this.lightClose = new THREE.WebGLRenderTarget(sizes.lightNear, sizes.lightNear, glow);
     // Der Schnee taut in Schritten von einem Tausendstel; acht Bit würden daran hängen bleiben.
-    this.snowMap = new THREE.WebGLRenderTarget(...wide(sizes.table), { ...plain, format: THREE.RedFormat, type: THREE.HalfFloatType });
+    this.snowMap = this.schnee(sizes.snow);
 
     this.glow.add(sheet(this.lampGeo, new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uCrop: this.crop },
@@ -205,6 +208,11 @@ export class GroundMaps implements Lights {
       vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: 'uniform float v; void main(){ gl_FragColor=vec4(v,v,v,1.0); }',
     });
     this.flat.add(sheet(new THREE.PlaneGeometry(2, 2), this.level));
+    this.copy.add(sheet(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, uniforms: { uAlt: this.alterSchnee },
+      vertexShader: 'varying vec2 vU; void main(){ vU=position.xy*0.5+0.5; gl_Position=vec4(position.xy,0.0,1.0); }', // Beim Vergrößern der Nachbarpunkt unverändert: Gemischt würden die Spuren mit jedem Wechsel der Stufe blasser.
+      fragmentShader: 'uniform sampler2D uAlt; varying vec2 vU; void main(){ ivec2 a=textureSize(uAlt,0); gl_FragColor=float(a.x)*dFdx(vU.x)<0.75 ? texelFetch(uAlt,ivec2(vU*vec2(a)),0) : texture2D(uAlt,vU); }',
+    })));
     this.stampGeo.setAttribute('aBox', this.stampAt);
     this.stampGeo.setAttribute('aRot', this.stampK);
     this.stampScene.add(sheet(this.stampGeo, new THREE.ShaderMaterial({
@@ -227,20 +235,29 @@ export class GroundMaps implements Lights {
     while (w > this.max) w /= 2;
     return [w, Math.round((w * HALF_Z) / HALF_X)];
   }
-  /** Andere Größen, gemalt wird im nächsten Bild. Der Straßenschnee behält seine: In ihm stecken die Spuren, und die lassen sich nicht neu malen. */
-  resize(sizes: MapSizes): void {
+  private schnee(w: number): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(...this.wide(w), { depthBuffer: false, format: THREE.RedFormat, type: THREE.HalfFloatType });
+  }
+  /** Andere Größen, gemalt wird im nächsten Bild. Nur der Straßenschnee wird gleich umkopiert: In ihm stecken die Spuren, und die lassen sich nicht neu malen. */
+  resize(gl: THREE.WebGLRenderer, sizes: MapSizes): void {
     const edge = Math.min(this.max, sizes.near);
     this.table.setSize(...this.wide(sizes.table));
     this.close.setSize(edge, edge);
     if (this.hasTint) {
-      this.tintTable.setSize(...this.wide(sizes.table / 2));
+      this.tintTable.setSize(...this.wide(sizes.tint));
       this.tintClose.setSize(edge / 2, edge / 2);
     }
-    this.shade.setSize(...this.wide(sizes.table / 2));
     this.light.setSize(...this.wide(sizes.light), 2);
     this.lightClose.setSize(sizes.lightNear, sizes.lightNear);
     this.painted = this.closeUp = false;
     this.schein.n = -1;
+    const alt = this.snowMap, neu = this.schnee(sizes.snow);
+    if (neu.width === alt.width) return;
+    this.alterSchnee.value = alt.texture;
+    this.draw(gl, this.copy, neu, null);
+    this.snowMap = neu;
+    U.uRoadSnow.value = neu.texture;
+    alt.dispose();
   }
   /** Bemalung übernehmen. Gemalt wird mit dem ersten Bild, vorher sind die Shader noch nicht übersetzt. */
   chart(chart: Chart): void {
@@ -291,7 +308,8 @@ export class GroundMaps implements Lights {
         void main(){ vec2 e=aLine.zw-aLine.xy; float l=length(e); e/=l; vL=vec3(l,aWide); vInk=aInk; float m=aWide.x+${SPREAD};
           vQ=vec2(mix(-m,l+m,position.x*0.5+0.5), position.y*m); gl_Position=place(aLine.xy+e*vQ.x+vec2(-e.y,e.x)*vQ.y); }`,
         `varying vec2 vQ; flat varying vec3 vL; ${INK_OUT}
-        void main(){ float t=vQ.x-clamp(vQ.x,0.0,vL.x), d=length(vec2(t,vQ.y))-vL.y;
+        // Als Abstand zerfiele ein Strich, der schmaler ist als ein Punkt der Karte, in Stücke. Darum ist er mindestens so breit. Eigene Farbe ist Deckung und wird nur blasser.
+        void main(){ float t=vQ.x-clamp(vQ.x,0.0,vL.x), d=length(vec2(t,vQ.y))-(uColored>0.5 ? vL.y : max(vL.y, 0.5*length(dFdx(vQ))));
           if(mod(vL.z,2.0)>0.5) d=max(d,-vQ.x); if(vL.z>1.5) d=max(d,vQ.x-vL.x);
           gl_FragColor=ink(d, fwidth(vQ.y)+fwidth(vQ.x)); }`,
       )));
@@ -312,7 +330,7 @@ export class GroundMaps implements Lights {
   }
   /** Alles, was hier gemalt wird, für `Engine.warm` */
   get scenes(): readonly (readonly [THREE.Scene, THREE.Camera])[] {
-    return [this.ink, this.shades, this.glow, this.blaze, this.flat, this.land, this.stampScene].map((s) => [s, this.cam]);
+    return [this.ink, this.shades, this.glow, this.blaze, this.flat, this.land, this.stampScene, this.copy].map((s) => [s, this.cam]);
   }
 
   add(x: number, z: number, r: number, color: number, q: number, power = 1, on?: () => number): Lamp {

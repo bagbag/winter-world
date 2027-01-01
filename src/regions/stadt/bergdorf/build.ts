@@ -43,8 +43,8 @@ export const scene: Scene = {
       }
       const innen = o.group.clone(false);
       for (const [name, teil] of o.parts) if (teil.parent === o.group && !FERN.test(name)) innen.add(teil);
-      if (o.group.children.length) group.add(o.group);
-      if (innen.children.length) nah.add(innen);
+      group.add(o.group);
+      nah.add(innen);
       return o;
     });
     const herde = new Herde(TIERE, () => {

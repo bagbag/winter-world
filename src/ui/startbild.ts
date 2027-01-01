@@ -30,6 +30,7 @@ export class Startbild implements Opening {
   private readonly szene: Auspacken;
   private news: { readonly away: string; readonly meanwhile: string | undefined } | null = null;
   private begin: ((loud: boolean) => void) | null = null;
+  private schlusspunkt: Promise<void> | null = null;
   private readonly titel = h('h1', {});
   private readonly inhalt = h('p', { class: 'inhaltsangabe' });
   private readonly sprachen = h('div', { class: 'sprachen' });
@@ -103,14 +104,21 @@ export class Startbild implements Opening {
     this.szene.halt();
     this.renew();
   }
+  /** Der Schlusspunkt dauert knapp eine Sekunde. Wer ihn anstößt, während das erste Bild noch entsteht, lässt niemanden darauf warten. */
+  gleich(): void {
+    if (this.anlass !== 'start' || this.schlusspunkt) return;
+    this.schlusspunkt = new Promise((r) => this.szene.schluss(r));
+  }
   ready(begin: (loud: boolean) => void): void {
     const erstes = !this.begin;
     this.begin = begin;
     if (this.anlass !== 'start') return this.go(false);
     if (!erstes) return;
+    this.gleich();
+    // Erst jetzt: Bis die Knöpfe kommen, blättert die Anleitung weiter.
     clearInterval(this.uhr);
     attr(this.bar, 'aria-valuenow', '100');
-    this.szene.schluss(() => {
+    void this.schlusspunkt!.then(() => {
       this.el.classList.add('bereit');
       this.bar.hidden = true;
       this.sage();

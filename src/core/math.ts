@@ -9,7 +9,8 @@ export const smooth = (a: number, b: number, v: number): number => {
 export const damp = (a: number, b: number, rate: number, dt: number): number => b + (a - b) * Math.exp(-rate * dt);
 export const approach = (a: number, b: number, step: number): number => (a < b ? Math.min(b, a + step) : Math.max(b, a - step));
 export const angleDamp = (a: number, b: number, rate: number, dt: number): number => {
-  const d = ((((b - a) % TAU) + TAU + Math.PI) % TAU) - Math.PI;
+  // Meist liegt der Winkel schon in der ersten Runde, und `%` ist teuer. Das Ergebnis ist dasselbe.
+  const r = b - a, q = (r > -TAU && r < TAU ? r : r % TAU) + TAU + Math.PI, d = (q < TAU ? q : q < 2 * TAU ? q - TAU : q % TAU) - Math.PI;
   return a + d * (1 - Math.exp(-rate * dt));
 };
 

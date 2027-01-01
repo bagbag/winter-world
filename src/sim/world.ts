@@ -21,8 +21,10 @@ import { Weihnachtsmann } from './weihnachtsmann.ts';
 import { Factory } from './workshop.ts';
 
 export const DAY_SECONDS = 660;
-/** Größter erlaubter Zeitschritt */
+/** Üblicher Zeitschritt, mit ihm rechnen die Prüfungen. */
 export const STEP = 1 / 30;
+/** Größter Zeitschritt, den ein Bild auslöst. Länger als `STEP`, sonst rechnete die Welt doppelt, sobald ein Gerät 30 Bilder je Sekunde knapp verfehlt, und machte es noch langsamer. Liegt zwischen fünf und sechs Takten bei 120 Hz. */
+export const LÄNGSTER = 1 / 22;
 export type Listener = (kind: string, arg: number) => void;
 
 /** Der gesamte Zustand der Welt. Läuft auch ohne Browser. */
@@ -85,7 +87,7 @@ export class World {
 
   /** Vergangene Echtzeit einspeisen; große Sprünge (Tabwechsel) werden gekappt. */
   advance(dt: number): void {
-    const d = Math.min(dt, 0.25), n = Math.max(1, Math.ceil(d / STEP));
+    const d = Math.min(dt, 0.25), n = Math.max(1, Math.ceil(d / LÄNGSTER));
     for (let i = 0; i < n; i++) this.step(d / n);
   }
   step(dt: number): void {

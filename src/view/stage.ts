@@ -40,6 +40,7 @@ import { Sky } from './sky.ts';
 import { guckloch } from './camera/peep.ts';
 import { drinnen } from './parlor.ts';
 import { edgeCut, edgeRects } from './table/edges.ts';
+import { liefere, type Boden } from './table/boden.ts';
 import { tunnelCut, tunnelRects } from './table/roehren.ts';
 import { landBodies, landLights, istHolz, landShapes, landTrees, paintLand } from './table/landscape.ts';
 import { buildSea } from './table/sea.ts';
@@ -53,10 +54,11 @@ const HIMMELSLICHT = 2.2, SCHEIN = new THREE.Color();
 /** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
 export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
 
-/** Was `Stage.build` in eigenen Schritten vorbereitet */
+/** Was `Stage.build` in eigenen Schritten vorbereitet. `wald`: Bäume des Umlands, die Schnee tragen */
 type Bauteile = {
-  readonly room: Room; readonly maps: GroundMaps; readonly g: Geo; readonly wins: Win[]; readonly smokes: Smoke[]; readonly trees: ReturnType<typeof plantTrees>; readonly chart: ReturnType<typeof groundChart>;
+  readonly room: Room; readonly maps: GroundMaps; readonly wins: Win[]; readonly smokes: Smoke[]; readonly trees: ReturnType<typeof plantTrees>; readonly chart: ReturnType<typeof groundChart>;
   readonly core: ReturnType<typeof buildBuildings>; readonly homes: Houses; readonly porch: Lamp[]; readonly scenery: Scenery;
+  readonly tracks: TrackView; readonly ground: Ground; readonly wald: readonly Tree[]; readonly forest: Forest; readonly tiles: Tiles; readonly rolling: Rolling; readonly figures: FolkView;
 };
 
 /** Schein aus der Tür, vor der gerade ein Geschenk angekommen ist, bei vollem Tageslicht */
@@ -89,7 +91,7 @@ export class Stage {
   readonly rolling: Rolling;
   /** Innenraum des Wagens, in dem man mitfährt */
   readonly cabin: CabinView;
-  readonly tracks = new TrackView();
+  readonly tracks: TrackView;
   /** Wer nur in diesem Bild da ist, etwa am Zaun neben dem Betrachter */
   readonly guests: Folk[] = [];
   readonly figures: FolkView;
@@ -118,12 +120,15 @@ export class Stage {
   /** 0 Nacht … 1 Tag, für Klang und Oberfläche */
   dark = 0;
 
-  /** Baut in Schritten von höchstens etwa einer Sekunde. Dazwischen darf der Browser malen und Berührungen annehmen. */
-  static async build(eng: Engine, w: World, pause: () => Promise<void>): Promise<Stage> {
+  /** Baut in Schritten, am Telefon meist unter einer halben Sekunde, nur die Areale brauchen länger. Nach jedem hält `pause`, in den vielen kleinen `atem`: Dann darf der Browser malen und Berührungen annehmen. */
+  static async build(eng: Engine, w: World, boden: Promise<Boden | null>, pause: () => Promise<void>, atem: () => Promise<void>): Promise<Stage> {
+    // Der Boden kommt in irgendeiner Pause an. Bis dahin rechnet das Gelände selbst aus, wonach jemand fragt, mit demselben Ergebnis.
+    const gerechnet = boden.then((b) => void (b && liefere(b)));
     const room = new Room(eng.level.parts);
     await pause();
     const maps = new GroundMaps(eng.gl, MAP_SIZES[eng.level.parts]), g = new Geo(), wins: Win[] = [], smokes: Smoke[] = [];
     const trees = plantTrees(), chart = groundChart();
+    await pause();
     const core = buildBuildings(g);
     // Häuser mit eigener Hülle zeichnet ihr Areal. Fenster und Lampen zählen trotzdem nach Hausnummer.
     const homes = new Houses(houses.filter((h) => !h.shell), townSite(trees), TOWN), porch = Houses.lights(maps, houses);
@@ -134,12 +139,29 @@ export class Stage {
     await pause();
     for (const q of [...trees.map((t) => ({ x: t.x, z: t.z, r: 1.7 * t.s, k: 0.5 })), { x: -12, z: 5, r: 5, k: 0.6 }, { ...MARKET.carousel, r: 3, k: 0.6 }, { ...MARKET.pyramid, r: 2, k: 0.6 }, ...MARKET.tables.map(([x, z]) => ({ x, z, r: 0.7, k: 0.45 })), { x: PAVILION.x, z: PAVILION.z, r: 3.6, k: 0.7 }]) chart.shadeSpot(q.x, q.z, q.r, q.k);
     for (const b of [...houses, ...stalls.map((q) => ({ x: q.x, z: q.z, ry: 0, w: 2.8, d: 1.9 })), ...[MARKET.podium, MARKET.crib].map((q) => ({ ...q, ry: 0 })), ...blocks]) chart.shadeBox(b);
+    // Ab hier braucht es das Ganze.
+    await gerechnet;
     paintLand(chart);
     await pause();
-    const stage: Stage = new Stage(eng, w, { room, maps, g, wins, smokes, trees, chart, core, homes, porch, scenery });
+    const tracks = new TrackView(), ground = buildGround(edgeCut(built) + tunnelCut(), [...edgeRects(built), ...tunnelRects]);
+    await pause();
+    const shapes = townTrees(brush), wald = landTrees(shapes.length), forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]), fixed = [g, ...homes.fixed, ...scenery.fixed, tracks.fixed, zäune(), landBodies()];
+    await pause();
+    // Mit `atem`: `pause` meldet jeden Halt als Schritt des Aufbaus, und hier hinge ihre Zahl vom Gerät ab.
+    const tiles = await Tiles.gemach(fixed, matTiles, atem);
+    for (const p of homes.places) tiles.later(p.x, p.z, p.build);
+    for (const p of scenery.places) tiles.later(p.x, p.z, p.build, p.seen);
+    // Die Bauteile stecken jetzt in den Netzen oder warten bei `Tiles`. Hier hielte sie nur noch der Speicher fest.
+    for (const l of [homes.fixed, homes.places, scenery.fixed, scenery.places, ...fixed.map((q) => q.parts)]) l.length = 0;
+    await pause();
+    const rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : id === 'fahrzeug:freitag' ? (q.ring.freitag?.aboard ?? 0) / PLACES : 1) });
+    await pause();
+    const figures = new FolkView();
+    await pause();
+    const stage: Stage = new Stage(eng, w, { room, maps, wins, smokes, trees, chart, core, homes, porch, scenery, tracks, ground, wald: wald.filter((t) => !istHolz(t, shapes.length)), forest, tiles, rolling, figures });
     return stage;
   }
-  private constructor(eng: Engine, w: World, { room, maps, g, wins, smokes, trees, chart, core, homes, porch, scenery }: Bauteile) {
+  private constructor(eng: Engine, w: World, { room, maps, wins, smokes, trees, chart, core, homes, porch, scenery, tracks, ground, wald, forest, tiles, rolling, figures }: Bauteile) {
     this.eng = eng;
     this.room = room;
     this.fine = eng.level.parts;
@@ -153,23 +175,17 @@ export class Stage {
     landLights(this.maps);
     for (const { x, z } of LATERNEN) this.maps.add(x, z, 8.5, 0xffbe78, -1, 0.95);
     this.maps.chart(chart);
-    this.ground = buildGround(edgeCut(built) + tunnelCut(), [...edgeRects(built), ...tunnelRects]);
-    const shapes = townTrees(brush);
-    const wald = landTrees(shapes.length);
-    this.forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]);
-    this.schüttelbar = [...trees, ...wald.filter((t) => !istHolz(t, shapes.length))];
-    const fixed = [g, ...this.homes.fixed, ...this.scenery.fixed, this.tracks.fixed, zäune(), landBodies()];
-    this.tiles = new Tiles(fixed, matTiles);
-    for (const p of this.homes.places) this.tiles.later(p.x, p.z, p.build);
-    for (const p of this.scenery.places) this.tiles.later(p.x, p.z, p.build, p.seen);
-    // Die Bauteile stecken jetzt in den Netzen oder warten bei `Tiles`. Hier hielte sie nur noch der Speicher fest.
-    for (const l of [this.homes.fixed, this.homes.places, this.scenery.fixed, this.scenery.places, ...fixed.map((q) => q.parts)]) l.length = 0;
+    this.tracks = tracks;
+    this.ground = ground;
+    this.forest = forest;
+    this.schüttelbar = [...trees, ...wald];
+    this.tiles = tiles;
     const far = new FarShadow(eng.farShadow);
     this.shadow = new SunShadow(eng.sun, far);
     far.add(this.ground.terrain.farCaster(), ...this.forest.far, ...this.tiles.farCasters(0.9));
     s.add(this.ground.group, buildSea(U.uTint), this.tiles.group, this.forest.group, core, this.homes.group, this.scenery.group, this.windows.mesh);
-    this.rolling = new Rolling(w, { looks: RING_LOOKS, fill: (q, id, car) => (id === 'fahrzeug:samstag' ? (q.ring.freight.wagon[car - 1] ?? 1) : id === 'fahrzeug:freitag' ? (q.ring.freitag?.aboard ?? 0) / PLACES : 1) });
-    this.figures = new FolkView();
+    this.rolling = rolling;
+    this.figures = figures;
     this.smokes = smokes;
     this.sky = new Sky(smokes);
     this.cabin = new CabinView(this.scenery.interiors);
@@ -296,7 +312,7 @@ export class Stage {
     this.flieger.update(w, this.figures);
     if (this.fine !== parts) {
       this.room.cat.stufe((this.fine = parts));
-      this.maps.resize(MAP_SIZES[parts]);
+      this.maps.resize(this.eng.gl, MAP_SIZES[parts]);
     }
     this.szenen.update(w, this.room.calm);
     this.room.update(w, dt, this.eng.camera);
@@ -315,7 +331,7 @@ export class Stage {
     // Das erste Bild soll schnell stehen, Nahdetails kommen danach.
     if (this.shown) this.tiles.work(view);
     this.shown = true;
-    this.tiles.select(view, soft);
+    this.tiles.select(soft);
     this.ground.terrain.select(view, this.shadow);
     this.forest.select(view, this.shadow, dt);
     this.maps.follow(gl, view, dt);

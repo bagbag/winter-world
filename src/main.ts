@@ -26,6 +26,8 @@ import { Engine } from './view/engine.ts';
 import { fahrgäste } from './view/cabin/fahrgast.ts';
 import { places } from './view/cabin/places.ts';
 import { plätze } from './view/mittendrin/index.ts';
+import type { Boden } from './view/table/boden.ts';
+import { ladeSchriften } from './view/schriften.ts';
 import type { Bühne } from './view/mittendrin/quelle.ts';
 import { Stage } from './view/stage.ts';
 import { Stufe } from './view/stufe.ts';
@@ -54,7 +56,7 @@ const atem = async (): Promise<void> => {
 };
 
 /** Baut alles auf und treibt es an. Das Startbild steht schon und wartet darauf. `diagnose` kommt nur mit `?diagnose`. */
-export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diagnose?: typeof Messung): Promise<void> {
+export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, boden: Promise<Boden | null>, diagnose?: typeof Messung): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   // Während der Messung merkt sich die Seite nichts: weder gezeigte Hinweise noch eine Detailstufe.
@@ -78,7 +80,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   const own = new World(network.lines[0]!.trains), shown = new Shown(own), saved = loadWorld();
   if (saved) restore(own, saved);
   // Vor dem ersten Schild. Lädt das Wörterbuch nicht, bleibt alles deutsch.
-  await Promise.all([speak(chosen().sprache), document.fonts.load('600 20px "Barlow Semi Condensed"'), document.fonts.load('20px "Old Standard TT"')]).catch(() => undefined);
+  await Promise.all([speak(chosen().sprache), ladeSchriften()]).catch(() => undefined);
 
   if (diagnose) await merkeSpur({ schritt: 'aufbau-0', stufe: stufe(), grafik: '' });
   const eng = new Engine(canvas), grafik = diagnose ? eng.grafik : '';
@@ -93,7 +95,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     wächter.schritt(s);
     if (diagnose) await merkeSpur({ schritt: s, stufe: stufe(), grafik });
   };
-  const stage = await Stage.build(eng, own, async () => (await schritt(`aufbau-${++halte}`), pause())), sound = new Sound(shown);
+  const stage = await Stage.build(eng, own, boden, async () => (await schritt(`aufbau-${++halte}`), pause()), atem), sound = new Sound(shown);
   announce(sound, own);
   stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
   stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
@@ -186,6 +188,9 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   start.progress(0.95, 1, 2);
   await schritt('karten');
   if (aus) return;
+  // Der Schlusspunkt läuft, während hier gerechnet wird. Gemalt sein muss sein Anfang, sonst beginnt er erst danach.
+  start.gleich();
+  await pause(30);
   // Karten und Fernschatten zuerst: Ohne sie lehnt die Grafikkarte die Probedreiecke ab.
   stage.update(own, 0, view.update(0).look, true);
   await schritt(`probe-${(halte = 0)}`);

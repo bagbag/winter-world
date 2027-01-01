@@ -14,9 +14,11 @@ import { Geo, type Opt } from './geo.ts';
 import { bogen } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
 import { beimWechsel } from '../sprache/index.ts';
-import { U, lesbar, matStatic, paint, type Aufschrift } from './material.ts';
-import { graded } from './tiles.ts';
+import { U, lesbar, matStatic, type Aufschrift } from './material.ts';
+import { druck, gedruckt } from './signs.ts';
+import { graded } from './zellen.ts';
 import { Props, bun, candle, cone, gingerheart, heart, mug, teddy } from './props.ts';
+import { malNach } from './schriften.ts';
 
 const SNOW = 0xe6edf6, WARM = 0xffb765, GREEN = 0x24523a, WOOD = 0x7a5236, PALE = 0xb58a5a, CREAM = 0xf0e6d2, RED = 0xb5342f, GOLD = 0xe2b64c;
 const Q = 2;
@@ -54,6 +56,7 @@ class Sheet {
   private pos: number[] = [];
   private nor: number[] = [];
   private uv: number[] = [];
+  private farbe: number[] = [];
   private jobs: ((g: CanvasRenderingContext2D) => void)[] = [];
   private mesh: THREE.Mesh | null = null;
   /** Liefert einen Schalter, der die Tafel zeigt oder verbirgt. */
@@ -61,14 +64,14 @@ class Sheet {
     const px = 190, W = Math.round(w * px), H = Math.round(h * px);
     if (this.x + W > 2048) (this.x = 0), (this.y += this.row + 4), (this.row = 0);
     if (this.y + H > 1024) throw new Error(`Schilderbogen voll: ${String(text)}`);
-    const X = this.x, Y = this.y;
+    const X = this.x, Y = this.y, f = druck({ bg: '#4a2f20', ...o }, this.farbe);
     this.x += W + 4;
     this.row = Math.max(this.row, H);
     this.jobs.push((g) => {
-      g.fillStyle = o.bg ?? '#4a2f20';
+      g.fillStyle = f.bg;
       g.fillRect(X, Y, W, H);
-      if (o.border !== '') {
-        g.strokeStyle = o.border ?? o.fg ?? '#f3e6c4';
+      if (f.border) {
+        g.strokeStyle = f.border;
         g.lineWidth = Math.max(2, H * 0.04);
         g.strokeRect(X + H * 0.07, Y + H * 0.07, W - H * 0.14, H * 0.86);
       }
@@ -78,7 +81,7 @@ class Sheet {
       font(s);
       s *= Math.min(1, (W * 0.86) / Math.max(...lines.map((l) => g.measureText(l).width)));
       font(s);
-      g.fillStyle = o.fg ?? '#f3e6c4';
+      g.fillStyle = f.fg;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       lines.forEach((l, i) => g.fillText(l, X + W / 2, Y + H / 2 + (i - (lines.length - 1) / 2) * s * 1.1 + s * 0.04));
@@ -88,7 +91,7 @@ class Sheet {
       v.set((a - 0.5) * w, (b - 0.5) * h, 0).applyMatrix4(m);
       this.pos.push(v.x, v.y, v.z);
       this.nor.push(n.x, n.y, n.z);
-      this.uv.push((X + a * W) / 2048, 1 - (Y + (1 - b) * H) / 1024);
+      this.uv.push((X + a * W) / 2048, Y + (1 - b) * H);
     }
     const real = this.pos.slice(first);
     let on = true;
@@ -101,16 +104,14 @@ class Sheet {
     };
   }
   build(): THREE.Mesh {
-    const { tex: t, neu } = bogen(2048, 1024, (g) => this.jobs.forEach((j) => j(g)));
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    document.fonts?.ready.then(neu);
+    const high = this.y + this.row, { tex: t, neu } = bogen(2048, high, (g) => this.jobs.forEach((j) => j(g)));
+    malNach(neu);
     beimWechsel(neu);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    return (this.mesh = new THREE.Mesh(g, paint({ map: t, roughness: 0.65, lamp: 1.1 })));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv.map((v, i) => (i % 2 ? 1 - v / high : v)), 2));
+    return (this.mesh = gedruckt(g, t, this.farbe, { roughness: 0.65, lamp: 1.1 }));
   }
 }
 
@@ -1002,7 +1003,7 @@ export class MarketView {
       N.cyl(0.045, 0.055, 2.1, 0, 0, 0, 0x55402c, {}, 7);
       N.cone(0.1, 0.12, 0, 2.1, 0, 0x55402c, {}, 7);
     });
-    for (const [t, y, ry] of [['◀ Karussell', 1.85, 0.1], ['Seeufer ▶', 1.55, -0.15], ['◀ Bahnhof', 1.25, 0.35], ['Zurück: überall', 0.95, 0]] as const) {
+    for (const [t, y, ry] of [['◀\uFE0E Karussell', 1.85, 0.1], ['Seeufer ▶\uFE0E', 1.55, -0.15], ['◀\uFE0E Bahnhof', 1.25, 0.35], ['Zurück: überall', 0.95, 0]] as const) {
       sheet.add(t, 1, 0.22, at(0.7, y, -2.62, ry), { bg: '#e9d9b4', fg: '#3a2a1c', border: '#6b4a30' });
       N.box(1.02, 0.24, 0.03, 0.7, y - 0.12, -2.645, 0x8a6a48, { ry, snow: 0.5 });
     }

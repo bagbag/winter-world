@@ -257,7 +257,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   for (const e of [root, strip.el, vor, photo.el, ticket.el, plate, folge.gauge]) watch.observe(e);
 
   /* ------------------------------------------------------------ Flächen */
-  function open(p: PanelName | null, focus?: 'suche'): void {
+  function open(p: PanelName | null, focus?: 'suche', zettelBleibt = false): void {
     if (p === panel) {
       if (p && focus) (panels.karte as MapPanel).focusSearch();
       return;
@@ -265,7 +265,7 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
     if (p && hidden !== 'nein') show();
     // Die Titelkarte verblasst noch, wenn jemand gleich etwas öffnet. Dann weicht sie sofort.
     if (p && started) start.remove();
-    slips.clear();
+    if (!zettelBleibt) slips.clear();
     const inside = plate.contains(document.activeElement);
     if (panel === 'spiel') gerollt = inner.scrollTop;
     delete plate.dataset.schmal;
@@ -558,6 +558,8 @@ function build(host: UiHost, memory: Memory, rest: Rest | null) {
   addEventListener('pointerup', () => (drag = null), { capture: true, signal: stop.signal });
   addEventListener('resize', measure, on);
   reduce.addEventListener('change', apply, on);
+  // Wird das Fenster schmaler, etwa beim Drehen, ist neben dem Spiel kein Platz mehr für die Spalte: Sie läge auf der Leiste. Wie in jedem schmalen Fenster geht sie beim Spielen zu.
+  breit.addEventListener('change', () => breit.matches || plate.dataset.schmal === undefined || open(null, undefined, true), on);
 
   /* --------------------------------------------------------------- Takt */
   function tick(): void {

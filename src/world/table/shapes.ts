@@ -90,4 +90,8 @@ export const HEFTRAND = HEFT.map(([ax, az], i) => {
   return [nx, nz, 0.9 - nx * ax - nz * az] as const;
 });
 /** Abstand zum Rand des Blatts, innen positiv */
-export const heftrand = (x: number, z: number): number => Math.min(...HEFTRAND.map(([a, b, c]) => a * x + b * z + c));
+export const heftrand = (x: number, z: number): number => {
+  let d = Infinity;
+  for (let i = 0; i < HEFTRAND.length; i++) d = Math.min(d, HEFTRAND[i]![0] * x + HEFTRAND[i]![1] * z + HEFTRAND[i]![2]);
+  return d;
+};

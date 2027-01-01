@@ -28,6 +28,9 @@ export function surface(f: Field, min: readonly [number, number, number], max: r
   for (let k = 0; k < nz - 1; k++)
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
+        // Fast alle Zellen liegen ganz innen oder ganz außen.
+        const o = at(i, j, k), innen = v[o]! < 0;
+        if (v[o + 1]! < 0 === innen && v[o + nx]! < 0 === innen && v[o + nx + 1]! < 0 === innen && v[o + ny * nx]! < 0 === innen && v[o + ny * nx + 1]! < 0 === innen && v[o + ny * nx + nx]! < 0 === innen && v[o + ny * nx + nx + 1]! < 0 === innen) continue;
         let sx = 0, sy = 0, sz = 0, c = 0;
         const edge = (a: [number, number, number], b: [number, number, number]) => {
           const va = v[at(i + a[0], j + a[1], k + a[2])]!, vb = v[at(i + b[0], j + b[1], k + b[2])]!;
@@ -43,7 +46,6 @@ export function surface(f: Field, min: readonly [number, number, number], max: r
           edge([p, 0, q], [p, 1, q]);
           edge([p, q, 0], [p, q, 1]);
         }
-        if (!c) continue;
         const x = min[0] + (i + sx / c) * step, y = min[1] + (j + sy / c) * step, z = min[2] + (k + sz / c) * step, e = step * 0.5;
         N.set(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)).normalize();
         id[at(i, j, k)] = pos.length / 3;

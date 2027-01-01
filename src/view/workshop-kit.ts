@@ -3,7 +3,7 @@ import { SHADE_GLSL, SHADE_U, type ShadeRoom } from '../regions/stadt/werkstatt/
 import { FLOOR } from '../sim/workshop.ts';
 import { ordnen, sammelnetz } from './fein.ts';
 import { Geo, bake } from './geo.ts';
-import { ablegenAlle, färbe, packen } from './kopie.ts';
+import { ablegenAlle, dazu, färbe, packen } from './kopie.ts';
 import { paint } from './material.ts';
 import type { Stuff } from './surface.ts';
 
@@ -76,7 +76,7 @@ function swap(glsl: string, from: string, to: string): string {
   return glsl.replace(from, to);
 }
 /** Wie matStatic/matMoving, aber in der Fabrik leuchten die Lampen des jeweiligen Raums. aMat.x ist drinnen Glanz, aMat.z = 7 heißt Glühlampe. */
-export const matFactory = ((): THREE.MeshStandardMaterial => {
+const factory = (): THREE.MeshStandardMaterial => {
   const m = paint({
     snow: false, roughness: 0.6,
     head: /* glsl */ `
@@ -132,7 +132,9 @@ export const matFactory = ((): THREE.MeshStandardMaterial => {
   const key = m.customProgramCacheKey;
   m.customProgramCacheKey = () => `fabrik${key.call(m)}`;
   return m;
-})();
+};
+/** Festes und die Puppen, je Art von Netz ein Material wie `matMoving` */
+export const matFactory = factory(), matPuppen = factory();
 
 /* ---------------------------------------------------------- Bewegte Teile */
 
@@ -156,8 +158,8 @@ export class Puppets {
       const { parts, folge } = ordnen(g.parts);
       return [k, packen(bake(parts)), folge] as const;
     });
-    this.mesh = new THREE.BatchedMesh(max, geos.reduce((n, [, g]) => n + g.getAttribute('position').count, 0), 0, matFactory);
-    for (const [k, g] of geos) this.ids.set(k, this.mesh.addGeometry(g));
+    this.mesh = new THREE.BatchedMesh(max, geos.reduce((n, [, g]) => n + g.getAttribute('position').count, 0), 0, matPuppen);
+    for (const [k, g] of geos) this.ids.set(k, dazu(this.mesh, g));
     ablegenAlle(this.mesh, geos.length);
     const first = this.ids.values().next().value!;
     for (let i = 0; i < max; i++) {

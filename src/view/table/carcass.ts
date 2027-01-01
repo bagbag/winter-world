@@ -38,7 +38,15 @@ function sheet(nu: number, nv: number, p: (u: number, v: number) => readonly [nu
 export function plasterBack(frame: Geo, skin: Geo, prints: Prints): void {
   const g = frame, rng = makeRng(907), { x0, x1 } = boundsOf('gipsgebirge'), a = -x1, b = -x0;
   // `u` läuft von hinten gesehen nach rechts, also gegen x.
-  const ground = (u: number, z: number): number => regionHeight('gipsgebirge', Math.min(x1, Math.max(x0, -u)), z);
+  // Jede Ecke der Kruste fragt mehrmals nach derselben Stelle.
+  const gemessen = new Map<number, Map<number, number>>();
+  const ground = (u: number, z: number): number => {
+    let reihe = gemessen.get(z);
+    if (!reihe) gemessen.set(z, (reihe = new Map()));
+    let h = reihe.get(u);
+    if (h === undefined) reihe.set(u, (h = regionHeight('gipsgebirge', Math.min(x1, Math.max(x0, -u)), z)));
+    return h;
+  };
   const top = (u: number): number => ground(u, TABLE.z0);
   const low = (u: number, w: number): number => Math.min(top(u - w), top(u), top(u + w));
   // Spanten in unregelmäßigem Abstand, von der Klappe aus nach beiden Seiten

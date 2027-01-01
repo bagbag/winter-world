@@ -51,3 +51,14 @@ test('Die Mütze eines angebrannten Holzes geht auch herunter, außer es arbeite
   run(20);
   assert.ok([...ersatz(w)].some((e) => e.i === i), 'verpufft: Es wartet weiter auf seinen Ersatz');
 });
+
+test('Ruft etwas anderes Löschke mitten im Löschen ab, fängt er neu an, und der alte Trupp geht heim', () => {
+  const s = spiel(22), { w, run, l } = s, hilft = (): boolean => [...einsatz(w)].some(([e, f]) => e !== l && f.phase === 'hilft') && einsatz(w).get(l)?.phase !== 'heim';
+  for (const i of s.nah.slice(0, 2)) for (let k = 0; k < 3; k++) s.tipp(i);
+  run(60, hilft);
+  assert.ok(hilft());
+  // Nachts wacht er erst auf und hat so lange noch kein Ziel.
+  w.people.clear((p) => p === l);
+  bisFertig(s);
+  assert.ok(s.nah.slice(0, 2).every((i) => !lage(w, i).stufe));
+});

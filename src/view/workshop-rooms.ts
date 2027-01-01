@@ -53,7 +53,8 @@ export function buildRooms(): Rooms {
   }
   // Rahmen der Schnittkante
   const beamX = (x0: number, x1: number, y: number, h = 0.42) => base.box(x1 - x0 - 0.02, h, 0.42, (x0 + x1) / 2, y, ZF - 0.18, BEAM, { snow: 0.25 });
-  const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.45, x, y0, ZF - 0.175, BEAM, { snow: 0.25 });
+  // Eine Spur vor der Schnittkante: In einer Ebene mit ihr verschwand der Pfosten stellenweise.
+  const post = (x: number, y0: number, y1: number) => base.box(0.4, y1 - y0, 0.47, x, y0, ZF - 0.165, BEAM, { snow: 0.25 });
   beamX(W.x0 - 0.2, W.x1 + 0.2, W.y0);
   beamX(W.x0 - 0.2, W.x1 + 0.2, F[1] - 0.4);
   beamX(W.x0 - 0.2, W.x1 + 0.2, F[2] - 0.4);

@@ -22,7 +22,7 @@ import { Signs } from './signs.ts';
 import { Taschentuch } from './taschentuch.ts';
 import { hatch, plainSides, plasterBack } from './table/carcass.ts';
 import { Prints, printed } from './table/prints.ts';
-import { graded } from './tiles.ts';
+import { graded } from './zellen.ts';
 
 const FRAME = 8;
 const TOP = RAHMEN;

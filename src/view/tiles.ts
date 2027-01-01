@@ -1,12 +1,15 @@
 import * as THREE from 'three';
-import { anfang, bewerte, bild, ecken, folge, gestuft, imBild, leineImBild, ordnen, reihe, type Folge, type Keyed } from './fein.ts';
-import { Baker, bake, cornersOf, type Geo, type Part } from './geo.ts';
-import { ablegen, packen } from './kopie.ts';
+import { bewerte, bild, Gewählt, reihe, type Keyed } from './fein.ts';
+import { cornersOf, type Geo, type Part } from './geo.ts';
+import { kastenBei } from './huelle.ts';
+import { ablegen } from './kopie.ts';
 import { Ruhegruppe } from './ruhe.ts';
+import { Strecken, Streckennetz, Streckenzug, streckenTiefe } from './strecken.ts';
 import type { View } from './view.ts';
+import { nimmGroße, wähleZellen, zellennetz, type Zelle } from './zellen.ts';
 
 const SIZE = 80;
-/** Dreiecke, ab denen eine Kachel in Viertel zerfällt: Sonst zeichnet jede Nahaufnahme die halbe Stadt mit. */
+/** Dreiecke, ab denen eine Kachel in Viertel zerfällt: Kleinere Netze kommen meist mit 16 Bit je Nummer aus, das spart die Hälfte ihrer Liste. */
 const DENSE = 80000;
 /** Was abseits seiner Kachel liegt, weil es in Tischkoordinaten gebaut ist, kommt in große Felder. Es ist wenig, und jedes Netz kostet einen Aufruf. */
 const WIDE = 400;
@@ -21,10 +24,13 @@ const CROWD = 12000;
 /** Eigene Regel eines Orts, gefragt mit der Mitte seines Netzes */
 type Seen = (at: THREE.Vector3) => boolean;
 /**
- * Ein sortiertes Netz. Eine Kachel hat eines oder einige aus dem Start und wenige aus den nachgereichten Orten.
+ * Ein Netz aus Zellen. Eine Kachel hat eines oder einige aus dem Start und wenige aus den nachgereichten Orten.
  * `whole` umfasst alle Netze, die aus derselben Kachel entstanden: Danach misst die Auswahl, solange `ganz` aus ist.
  */
-type Tile = Folge & { mesh: THREE.Mesh; box: THREE.Box3; whole: THREE.Box3; at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; seen: Seen | undefined; /** Nachgereicht, ohne Schatten */ nah: boolean; /** Größtes Teil */ top: number; /** Ragt sein Kasten ins Bild? Sonst wirft es nur Schatten hinein. */ imBild: boolean };
+type Tile = {
+  readonly mesh: Streckennetz; readonly zelle: Zelle; readonly box: THREE.Box3; readonly whole: THREE.Box3; readonly at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; readonly seen: Seen | undefined;
+  /** Nachgereicht, ohne Schatten */ readonly nah: boolean; /** Größtes Teil */ readonly top: number; /** Ist etwas davon im Bild? Sonst wirft es nur Schatten hinein. */ imBild: boolean; /** Ganz angekommen: Die Auswahl gilt, bis Blick, Sonne oder `da` sich ändern. */ ruht: boolean; /** Was `seen` zuletzt sagte */ da: boolean; readonly bild: Strecken; readonly schatten: Strecken;
+};
 /** Arbeit, die nach jedem Häppchen innehält; `true`, wenn gerade ein Netz fertig wurde */
 type Gang = Generator<boolean, void>;
 type Place = { x: number; z: number; build: () => Geo; seen: Seen | undefined };
@@ -53,7 +59,7 @@ function* sortiere(l: Keyed[]): Generator<boolean, Keyed[]> {
 }
 
 /**
- * Alles Unbewegte. Je Kachel ein Netz, Bauteile nach Größe sortiert (`Folge`), Kleines am Ende der Liste fällt weg.
+ * Alles Unbewegte. Je Kachel ein Netz, Bauteile in Zellen und darin nach Größe sortiert (`Folge`): Zellen außerhalb des Bildes und Kleines am Ende jeder Zelle fallen weg.
  */
 export class Tiles {
   readonly group = new Ruhegruppe();
@@ -61,16 +67,26 @@ export class Tiles {
   triangles = 0;
   bytes = 0;
   private material: THREE.Material;
+  private readonly tiefe = streckenTiefe();
   private places: Place[] = [];
   /** Was gerade zu Netzen wird */
   private gang: Gang | null = null;
   /** Orte einer Kachel, die gerade zu einem gemeinsamen Netz zusammenkommen */
   private open: { cell: string; parts: Keyed[] } | null = null;
   private seed = 0;
+  private readonly gewählt = new Gewählt();
+  /** Zeichnet alle Netze, die schon einmal im Bild waren. Nur neue hängen noch selbst in `group`. */
+  private zug: Streckenzug | null = null;
 
   constructor(sources: readonly Geo[], material: THREE.Material) {
     this.material = material;
     for (const l of this.sort(sources)) for (const _ of this.split(l, 1));
+  }
+  /** Dasselbe wie `new`, aber `atem` läuft nach jedem Häppchen und darf warten. */
+  static async gemach(sources: readonly Geo[], material: THREE.Material, atem: () => Promise<void>): Promise<Tiles> {
+    const t = new Tiles([], material);
+    for (const l of t.sort(sources)) for (const _ of t.split(l, 1)) await atem();
+    return t;
   }
   /** Teile benoten; jedes bekommt dabei seine Nummer */
   private note(parts: readonly Part[]): Keyed[] {
@@ -93,8 +109,7 @@ export class Tiles {
     const whole = new THREE.Box3(), by = new Map<string, Keyed[]>(), dense = l.reduce((n, { p }) => n + p.shape.getAttribute('position').count, 0) > DENSE * 3;
     for (let i = 0; i < l.length; i++) {
       const q = l[i]!, e = q.p.at.elements;
-      if (!q.p.shape.boundingBox) q.p.shape.computeBoundingBox();
-      const m = BOX.copy(q.p.shape.boundingBox!).applyMatrix4(q.p.at).getCenter(MID), away = Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
+      const m = kastenBei(q.p.shape, q.p.at, BOX).getCenter(MID), away = Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
       by.get(k)?.push(q) ?? by.set(k, [q]);
       if (i % BISSEN === BISSEN - 1) yield false;
     }
@@ -109,29 +124,22 @@ export class Tiles {
       n = 0;
       yield false;
     }
-    const baker = new Baker(sorted.map((q) => q.p), true);
-    yield false;
-    while (!baker.step(BISSEN * 8)) yield false;
-    yield false;
-    const geometry = baker.geometry(), f = folge(sorted), pos = geometry.getAttribute('position').array, box = (geometry.boundingBox = new THREE.Box3());
-    for (let i = 0; i < pos.length; i += 3) {
-      box.expandByPoint(MID.set(pos[i]!, pos[i + 1]!, pos[i + 2]!));
-      if (i % (BISSEN * 96) === BISSEN * 96 - 3) yield false;
-    }
-    whole.union(geometry.boundingBox!);
-    // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
-    geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
-    for (const a of [...Object.values(geometry.attributes), geometry.index!]) this.bytes += a.array.byteLength;
-    ablegen(geometry);
-    const mesh = new THREE.Mesh(geometry, this.material);
+    const { form, zelle } = yield* zellennetz(sorted, true, BISSEN), { count, array: { BYTES_PER_ELEMENT: bytes } } = form.index!;
+    for (const a of [...Object.values(form.attributes), form.index!]) this.bytes += a.array.byteLength;
+    whole.union(form.boundingBox!);
+    // Mit der Kachel wächst der Abstand, nach dem auch ihre übrigen Netze wählen.
+    for (const t of this.list) if (t.whole === whole) t.ruht = false;
+    const mesh = new Streckennetz(ablegen(form), this.material);
+    mesh.customDepthMaterial = this.tiefe;
     // Nahdetails werfen keinen Schatten: Sie sind klein, und jedes Netz kostete einen zweiten Aufruf.
     mesh.castShadow = here === 1;
     mesh.receiveShadow = true;
     mesh.visible = false;
-    this.triangles += f.ends[f.ends.length - 1]! / 3;
-    const t: Tile = { ...f, mesh, box: geometry.boundingBox!.clone(), whole, at: geometry.boundingSphere!.center.clone(), here, seen, nah: here < 1, top: Math.max(f.keys[f.leinen] ?? 0, f.leinen ? f.keys[f.leinen - 1]! : 0), imBild: true };
+    this.triangles += count / 3;
+    const t: Tile = { mesh, zelle, box: form.boundingBox!.clone(), whole, at: form.boundingSphere!.center.clone(), here, seen, nah: here < 1, ruht: false, da: true, top: sorted.reduce((n, q) => Math.max(n, q.key), 0), imBild: true, bild: new Strecken(bytes), schatten: new Strecken(bytes) };
+    mesh.teile(t.bild, t.schatten);
     // three nähme die Kugel, und die ragt oft ins Bild, wenn nur der Schatten hineinfällt. Beides hat `select` schon geprüft.
-    mesh.intersectsFrustum = (k) => !bild.view || t.imBild || (bild.sonne?.istLicht(k) ?? false);
+    mesh.intersectsFrustum = (k) => !bild.view || (bild.sonne?.istLicht(k) ? mesh.castShadow : t.imBild);
     this.list.push(t);
     this.group.add(mesh);
     yield true;
@@ -189,45 +197,56 @@ export class Tiles {
   }
   /** Dieselben Ecken als Schattenwerfer der Fernkarte, nur Teile ab `size` */
   farCasters(size: number): THREE.Mesh[] {
-    const m = new THREE.MeshDepthMaterial();
+    const m = streckenTiefe();
     return this.list.map((t) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', t.mesh.geometry.getAttribute('position'));
-      g.setIndex(t.mesh.geometry.index);
-      const from = anfang(t, size);
-      g.setDrawRange(from, ecken(t, size) - from);
-      // Die Lagen werden nach dem Hochladen freigegeben; ohne eigene Hülle rechnet three sie neu aus leeren Daten.
-      g.boundingSphere = t.mesh.geometry.boundingSphere;
-      return new THREE.Mesh(g, m);
+      // Nur was ein Schatten braucht: An der ganzen Form lüde die Karte beim Start auch Farben und Normalen hoch.
+      const ganz = t.mesh.geometry, form = new THREE.BufferGeometry().setAttribute('position', ganz.getAttribute('position')).setIndex(ganz.index);
+      form.boundingSphere = ganz.boundingSphere;
+      const mesh = new Streckennetz(form, m), s = new Strecken(ganz.index!.array.BYTES_PER_ELEMENT);
+      nimmGroße(t.zelle, size, s);
+      mesh.zeige(s);
+      return mesh;
     });
   }
-  select(v: View, dt: number): void {
-    const { sonne, fein: { teile, ganz } } = bild;
+  select(dt: number): void {
+    const v = bild.view!, { ganz, teile } = bild.fein, neuer = this.gewählt.veraltet(bild.sonne);
+    let anders = neuer;
     for (const t of this.list) {
+      const da = t.seen?.(t.at) ?? true;
+      if (t.ruht && t.da === da && !neuer) continue;
+      t.da = da;
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
-      const seen = (t.imBild = v.seiten.kasten(t.box)), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
-      t.mesh.visible = seen || schattet;
-      if (!t.mesh.visible) continue;
-      // Ein Ort mit eigener Regel steht für sich.
-      const d = (ganz || t.seen ? t.box : t.whole).distanceToPoint(v.pos), near = imBild(d, teile), leine = leineImBild(d);
       // Neues erscheint wie beim Heranfahren: erst die großen Teile, dann immer kleinere.
       const neu = t.here < 1 ? t.top * (1 - t.here) ** 3 : 0;
-      const from = anfang(t, Math.max(leine, neu)), n = ecken(t, Math.max(near, neu)) - from;
-      t.mesh.geometry.setDrawRange(from, n);
-      t.mesh.visible = n > 0 && (t.seen?.(t.at) ?? true);
-      if (t.nah) continue;
-      t.mesh.castShadow = t.mesh.visible && schattet;
+      // Ein Ort mit eigener Regel steht für sich.
+      const d = (ganz || t.seen ? t.box : t.whole).distanceToPoint(v.pos);
+      t.imBild = da && v.seiten.kasten(t.box) && wähleZellen(t.zelle, false, t.bild, d, teile, neu);
+      t.mesh.castShadow = da && !t.nah && (bild.sonne?.trifftKasten(t.box) ?? true) && wähleZellen(t.zelle, true, t.schatten, d, teile, neu);
+      t.mesh.visible = t.imBild || t.mesh.castShadow;
+      t.ruht = t.here === 1;
+      anders = true;
     }
+    if (this.nachschub()) anders = true;
+    if (anders && this.zug) this.reihe(this.zug, v);
   }
-}
-/**
- * Kleinkram eines Areals mit eigenem Netz nach derselben Regel: größte Teile zuerst, gezeichnet wird nur, was groß genug ist.
- * Ohne Schatten, dafür ist er zu fein. `immer`: Größeres, das auf den höheren Stufen vollständig bleibt; es darf Schatten werfen.
- */
-export function graded(g: Geo, material: THREE.Material, receive = true, immer = false): THREE.Mesh {
-  const { parts, folge: f } = ordnen(g.parts), mesh = new THREE.Mesh(ablegen(packen(bake(parts, false, true))), material);
-  mesh.receiveShadow = receive;
-  mesh.castShadow = immer;
-  gestuft(mesh, f, immer);
-  return mesh;
+  /** Was schon einmal gezeichnet wurde, fährt ab jetzt im Zug mit: über der Stadt zwei Netze für three statt 149. Kam etwas dazu? */
+  private nachschub(): boolean {
+    const neu = this.group.children.filter((o): o is Streckennetz => o instanceof Streckennetz && o.oben);
+    if (!neu.length) return false;
+    this.group.remove(...neu);
+    if (!this.zug) {
+      const z = (this.zug = new Streckenzug(neu[0]!.geometry, this.material));
+      z.customDepthMaterial = this.tiefe;
+      z.intersectsFrustum = (k) => (bild.sonne?.istLicht(k) ? z.imSchatten : z.imBild).length > 0;
+      this.group.add(z);
+    }
+    return true;
+  }
+  /** Von vorn nach hinten wie three: Verdecktes kostet die Grafikkarte dann weniger. Im Schatten ordnet auch three nicht. */
+  private reihe(z: Streckenzug, v: View): void {
+    const da = this.list.filter((t) => t.mesh.oben);
+    z.imBild = da.filter((t) => t.imBild).sort((a, b) => v.tiefe(a.at) - v.tiefe(b.at));
+    z.imSchatten = da.filter((t) => t.mesh.castShadow);
+    z.castShadow = z.imSchatten.length > 0;
+  }
 }

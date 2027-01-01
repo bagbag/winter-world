@@ -57,14 +57,18 @@ const LEICHT: readonly Variante[] = [
     name: 'Feste Netze in Vierteln',
     teurer: true,
     an: ({ eng: { gl } }) => {
-      const c = gl.getContext() as WebGL2RenderingContext, viele = c.getExtension('WEBGL_multi_draw') as { multiDrawElementsWEBGL: (art: number, zahl: Int32Array, a: number, typ: number, ab: Int32Array, b: number, n: number) => void };
+      const c = gl.getContext() as WebGL2RenderingContext, viele = c.getExtension('WEBGL_multi_draw') as null | { multiDrawElementsWEBGL: (art: number, zahl: Int32Array, a: number, typ: number, ab: Int32Array, b: number, n: number) => void };
+      // Nach einem Grafikverlust gibt es sie nicht mehr.
+      if (!viele) return () => {};
       const zeichne = gl.renderBufferDirect, eins = c.drawElements, mehrere = viele.multiDrawElementsWEBGL;
-      let fest = false;
+      // Die Kacheln zeichnen an three vorbei (`Streckenzug`), und sie sind fest.
+      let fest = true;
       const viertel = (art: number, zahl: ArrayLike<number>, typ: number, ab: ArrayLike<number>, n: number): void => {
         const z: number[] = [], o: number[] = [], bytes = typ === c.UNSIGNED_INT ? 4 : 2;
         for (let i = 0; i < n; i++) {
           // Ein Stück beginnt auf einem Vielfachen von vier Byte, sonst schreibt Metall die Liste um.
-          const teil = Math.floor(zahl[i]! / 24) * 6;
+          // Geteilt wird nur das erste Stück jedes Aufrufs, sonst hinge die Zeile daran, in wie viele Stücke eine Kachel ohnehin zerfällt.
+          const teil = i ? 0 : Math.floor(zahl[i]! / 24) * 6;
           for (let k = 0; k < (teil ? 4 : 1); k++) z.push(k < 3 && teil ? teil : zahl[i]! - k * teil), o.push(ab[i]! + k * teil * bytes);
         }
         mehrere.call(viele, art, Int32Array.from(z), 0, typ, Int32Array.from(o), 0, z.length);
@@ -72,7 +76,7 @@ const LEICHT: readonly Variante[] = [
       gl.renderBufferDirect = (...a) => {
         fest = !(a[4] instanceof BatchedMesh);
         zeichne(...a);
-        fest = false;
+        fest = true;
       };
       c.drawElements = (art, zahl, typ, ab) => (fest && art === c.TRIANGLES ? viertel(art, [zahl], typ, [ab], 1) : eins.call(c, art, zahl, typ, ab));
       viele.multiDrawElementsWEBGL = (art, zahl, a, typ, ab, b, n) => (fest ? viertel(art, zahl, typ, ab, n) : mehrere.call(viele, art, zahl, a, typ, ab, b, n));

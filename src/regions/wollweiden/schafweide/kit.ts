@@ -72,20 +72,24 @@ export function normalAt(f: Surface, u: number, v: number): V3 {
 const hue = new THREE.Color();
 /** Gebogene Fläche über (u, v) in 0…1, Schauseite u × v. `tint` färbt je Feld. `both` zeichnet auch die Rückseite, gern in anderer Farbe. */
 export function surface(g: Geo, nu: number, nv: number, f: Surface, color: number, o: Opt & { tint?: (i: number, j: number) => number; both?: number | boolean; flip?: boolean; hard?: boolean } = {}): void {
-  const s = o.flip ? -1 : 1, pts: V3[] = [], nrm: V3[] = [], row = nu + 1;
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { pts.push(f(i / nu, j / nv)); if (!o.hard) nrm.push(normalAt(f, i / nu, j / nv)); }
+  const s = o.flip ? -1 : 1, row = nu + 1, pts = new Float64Array(row * (nv + 1) * 3), nrm = o.hard ? null : new Float64Array(pts.length);
+  for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k += 3) { pts.set(f(i / nu, j / nv), k); nrm?.set(normalAt(f, i / nu, j / nv), k); }
   const draw = (sign: number, tint: ((i: number, j: number) => number) | undefined, c: number) => {
-    const pos: number[] = [], nor: number[] = [], col: number[] = [];
+    const n = nu * nv * 18, pos = new Float32Array(n), nor = nrm && new Float32Array(n), col = new Float32Array(n), dreh = sign < 0 ? [row, row + 1, 0, row + 1, 1, 0] : [0, 1, row + 1, 0, row + 1, row];
+    let z = 0;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-      const a = j * row + i, q = [a, a + 1, a + row + 1, a, a + row + 1, a + row];
-      if (sign < 0) q.reverse();
       hue.set(tint ? tint(i, j) : c);
-      for (const k of q) { pos.push(...pts[k]!); if (!o.hard) nor.push(...nrm[k]!.map((w) => w * sign)); col.push(hue.r, hue.g, hue.b); }
+      for (const d of dreh) {
+        const k = (j * row + i + d) * 3;
+        for (let e = 0; e < 3; e++) { pos[z + e] = pts[k + e]!; if (nor) nor[z + e] = nrm[k + e]! * sign; }
+        hue.toArray(col, z);
+        z += 3;
+      }
     }
     const b = new THREE.BufferGeometry();
-    b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    b.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    if (o.hard) b.computeVertexNormals(); else b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    b.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    b.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (nor) b.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); else b.computeVertexNormals();
     g.add(b, 0, 0, 0, 1, 1, 1, 0xffffff, o);
     b.dispose();
   };
@@ -171,7 +175,15 @@ export function pompon(g: Geo, r: number, color: Yarnhue, fine: number): void {
  */
 export function fell(g: Geo, r: number, fein: number, color: Yarnhue, seed: number, o: { x?: number; y?: number; z?: number; flat?: number } = {}): void {
   const zahl = Math.round(fein * 2.6), locken = Array.from({ length: zahl }, (_, i): V3 => { const y = 1 - (2 * (i + 0.5)) / zahl, q = Math.sqrt(1 - y * y), a = i * 2.39996 + seed; return [Math.cos(a) * q, y, Math.sin(a) * q]; });
-  const nah = (x: number, y: number, z: number): { i: number; d: number } => locken.reduce((n, [a, b, c], i) => { const d = (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2; return d < n.d ? { i, d } : n; }, { i: 0, d: 9 });
+  const mitten = Float64Array.from(locken.flat());
+  const nah = (x: number, y: number, z: number): { i: number; d: number } => {
+    let i = 0, d = 9;
+    for (let k = 0; k < zahl; k++) {
+      const e = (x - mitten[k * 3]!) ** 2 + (y - mitten[k * 3 + 1]!) ** 2 + (z - mitten[k * 3 + 2]!) ** 2;
+      if (e < d) [i, d] = [k, e];
+    }
+    return { i, d };
+  };
   const flat = o.flat ?? 1, weit = 9 / zahl, richtung = (u: number, v: number): V3 => { const a = u * TAU, t = 0.001 + v * (Math.PI - 0.002), s = Math.sin(t); return [Math.cos(a) * s, Math.cos(t), Math.sin(a) * s]; };
   const nu = fein, nv = Math.round(fein * 0.6);
   g.at(o.x ?? 0, o.y ?? 0, o.z ?? 0, 0, () => surface(g, nu, nv, (u, v) => { const [x, y, z] = richtung(u, v), k = r * (0.9 + 0.13 * Math.sqrt(Math.max(0, 1 - nah(x, y, z).d / weit))); return [x * k, y * k * flat, z * k]; }, 0xffffff, {

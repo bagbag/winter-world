@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Geo } from '../../../view/geo.ts';
-import { matMoving } from '../../../view/material.ts';
+import { matMovingInstanced } from '../../../view/material.ts';
 import type { LampSpot } from '../../model.ts';
 import { WEICHE, gleis, type Ort, type Seite } from './gleis.ts';
 import { C, DRY, klotz, knopf, loft, put, stab, stumpf, type Model, type V3 } from './kit.ts';
@@ -187,7 +187,7 @@ function zahn(g: Geo): void {
 /** Bewegliche Zähne als ein einziger Zeichenaufruf. Steht alles still, kostet `set` nichts. */
 export function zahnreihe(t: Trasse, draw: Geo): { mesh: THREE.InstancedMesh; set(wagen: readonly Fahrt[]): void } {
   t.zaehne.draw(draw);
-  const mesh = new THREE.InstancedMesh(draw.form(), matMoving, t.zaehne.count), m = new THREE.Matrix4();
+  const mesh = new THREE.InstancedMesh(draw.form(), matMovingInstanced, t.zaehne.count), m = new THREE.Matrix4();
   mesh.castShadow = mesh.receiveShadow = true;
   let last: string | null = null, vorher: readonly Fahrt[] | null = null;
   const set = (wagen: readonly Fahrt[]) => {

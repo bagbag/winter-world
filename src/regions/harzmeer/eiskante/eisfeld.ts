@@ -10,7 +10,7 @@ export const RAHMEN = new THREE.Vector4(FELD.x0, FELD.z0, FELD.x1 - FELD.x0, FEL
 function abstand(x: number, z: number, p: readonly XZ[]): number {
   let d = Infinity, innen = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [ax, az] = p[i]!, [bx, bz] = p[j]!, ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
+    const a = p[i]!, b = p[j]!, ax = a[0], az = a[1], bx = b[0], bz = b[1], ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
     d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t));
     if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) innen = !innen;
   }

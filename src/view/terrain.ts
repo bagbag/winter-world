@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { abgeben } from './kopie.ts';
 import { gilt } from './fassung.ts';
-import { bild, nurSchatten } from './fein.ts';
+import { bild, Gewählt, nurSchatten } from './fein.ts';
 import { paint } from './material.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import type { SunShadow } from './shadows.ts';
+import { nimm } from './table/boden.ts';
 import type { Rechteck } from './table/edges.ts';
 import type { View } from './view.ts';
 
@@ -34,17 +35,8 @@ const SOFT = 3;
 
 /** Höhen und Normalen als Texturen; die Normale steht fest und springt deshalb bei keinem Stufenwechsel. */
 function textures(): { height: THREE.DataTexture; normal: THREE.DataTexture } {
-  const heights = allHeights();
-  const height = new THREE.DataTexture(heights, GX, GZ, THREE.RedFormat, THREE.FloatType);
-  const n = new Uint16Array(GX * GZ * 2), h = THREE.DataUtils.toHalfFloat;
-  for (let b = 0; b < GZ; b++)
-    for (let a = 0; a < GX; a++) {
-      const i = b * GX + a;
-      const dx = heights[i - (a > 0 ? 1 : 0)]! - heights[i + (a < GX - 1 ? 1 : 0)]!, dz = heights[i - (b > 0 ? GX : 0)]! - heights[i + (b < GZ - 1 ? GX : 0)]!, l = Math.hypot(dx, 2 * GRID, dz);
-      n[i * 2] = h(dx / l);
-      n[i * 2 + 1] = h(dz / l);
-    }
-  const normal = abgeben(new THREE.DataTexture(n, GX, GZ, THREE.RGFormat, THREE.HalfFloatType));
+  const height = new THREE.DataTexture(allHeights(), GX, GZ, THREE.RedFormat, THREE.FloatType);
+  const normal = abgeben(new THREE.DataTexture(nimm('normalen'), GX, GZ, THREE.RGFormat, THREE.HalfFloatType));
   normal.magFilter = THREE.LinearFilter;
   normal.minFilter = THREE.LinearMipmapLinearFilter;
   normal.generateMipmaps = true;
@@ -315,6 +307,7 @@ export class Terrain {
   private readonly imSchatten: Wahl;
   /** Je Kachel: Blöcke, die der Sonne nicht ganz zugewandt sind; gilt für `sonne` */
   private readonly abgewandt: Uint16Array;
+  private readonly gewählt = new Gewählt();
   private readonly sonne = new THREE.Vector3();
   /** Je Kachel: Abstand zur Kamera */
   private readonly weit: Float32Array;
@@ -482,6 +475,8 @@ export class Terrain {
    * Dreieckskante färbt die Grafikkarte Punkte mehrfach. Der Schattenrand ist weich, deshalb darf das Gelände dort etwas gröber sein.
    */
   select(v: View, sonne: SunShadow): void {
+    const leicht = gilt('leicht');
+    if (!this.gewählt.veraltet(sonne, leicht)) return;
     const { boden, masche } = bild.fein, { texel } = sonne, { bloecke, kacheln, wirft, abgewandt } = this, { e } = v.seiten;
     const coarsest = (r: Raster, i: number, most: number, point: number): number => {
       // Steilkanten hielten ihren Block sonst immer auf der feinsten Stufe. Ist deren Masche kleiner als ein Punkt, sieht man sie nicht mehr.
@@ -489,7 +484,7 @@ export class Terrain {
       while (k < STEPS.length - 1 && r.fehler[k + 1]![i]! < most) k++;
       return k;
     };
-    const erlaubt = (foot: number): number => Math.min(WORLD_LIMIT, foot * boden), leicht = gilt('leicht');
+    const erlaubt = (foot: number): number => Math.min(WORLD_LIMIT, foot * boden);
     this.waehle(this.imBild, v, [boden, masche, leicht], (t) => {
       const l = lage(e, kacheln.kasten(t));
       return l && this.bits(t, l === 2 ? () => true : (i) => v.seiten.kasten(bloecke.kasten(i)));

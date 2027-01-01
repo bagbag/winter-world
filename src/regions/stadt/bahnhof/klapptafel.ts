@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t } from '../../../sprache/index.ts';
 import { paint } from '../../../view/material.ts';
+import { malNach } from '../../../view/schriften.ts';
 
 /** Fallblattanzeige. Jede Stelle blättert durch ihr Alphabet, bis sie stimmt. */
 export type FlapSpec = { readonly rows: number; readonly cols: number; readonly w: number; readonly h: number };
@@ -78,7 +79,7 @@ export function flapBoard({ rows, cols, w, h }: FlapSpec): FlapBoard {
   };
   marks();
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paint({ map: tex, roughness: 0.55, lamp: 1.5 }));
-  document.fonts?.ready.then(() => {
+  malNach(() => {
     drawn.fill(-1);
     paintAll();
   });

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beimWechsel, t } from '../../sprache/index.ts';
 import { sammelnetz } from '../fein.ts';
 import { Geo, type Opt } from '../geo.ts';
-import { ablegenAlle, färbe, packen } from '../kopie.ts';
+import { ablegenAlle, dazu, färbe, packen } from '../kopie.ts';
 import { paint } from '../material.ts';
 
 /*
@@ -85,6 +85,40 @@ class Sheet extends Geo {
 const coarse = (seg: number, r: number): number => Math.min(seg, r > 0.4 ? 14 : r > 0.22 ? 10 : Math.max(5, Math.round(seg * 0.6)));
 const isRough = (g: Geo): boolean => g instanceof Sheet && g.rough;
 
+/** Legt Ecken zusammen, die auf ein Zehntausendstel in allem gleich sind. Wie `mergeVertices` von three, das aber jede Zahl einzeln über Umwege liest: Beim Aufbau war das ein Drittel der Zeit für die Fahrzeuge. */
+function verschweißt(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const felder = Object.entries(g.attributes) as [string, THREE.BufferAttribute][], n = felder[0]![1].count, breit = felder.reduce((s, [, a]) => s + a.itemSize, 0), rund = new Int32Array(n * breit);
+  let ab = 0;
+  for (const [, { array, itemSize }] of felder) {
+    for (let i = 0; i < n; i++) for (let k = 0; k < itemSize; k++) rund[i * breit + ab + k] = Math.trunc(array[i * itemSize + k]! * 1e4 + 0.5);
+    ab += itemSize;
+  }
+  const size = 2 ** Math.ceil(Math.log2(n * 2 + 1)), slots = new Int32Array(size).fill(-1), erste = new Uint32Array(n), index = new Uint32Array(n);
+  let zahl = 0;
+  const gleich = (a: number, b: number): boolean => {
+    for (let k = 0; k < breit; k++) if (rund[a * breit + k] !== rund[b * breit + k]) return false;
+    return true;
+  };
+  for (let i = 0; i < n; i++) {
+    let h = 7;
+    for (let k = 0; k < breit; k++) h = Math.imul(h ^ rund[i * breit + k]!, 0x9e3779b1);
+    let s = (h ^ (h >>> 15)) & (size - 1);
+    while (slots[s]! >= 0 && !gleich(erste[slots[s]!]!, i)) s = (s + 1) & (size - 1);
+    if (slots[s]! < 0) {
+      erste[zahl] = i;
+      slots[s] = zahl++;
+    }
+    index[i] = slots[s]!;
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, { array, itemSize }] of felder) {
+    const a = new Float32Array(zahl * itemSize);
+    for (let i = 0; i < zahl; i++) for (let k = 0; k < itemSize; k++) a[i * itemSize + k] = array[erste[i]! * itemSize + k]!;
+    out.setAttribute(name, new THREE.BufferAttribute(a, itemSize));
+  }
+  return out.setIndex(new THREE.BufferAttribute(index, 1));
+}
+
 /* --------------------------------------------------------------- Fuhrpark */
 
 /** Alle Teile aller Fahrzeuge in einem einzigen Netz, jedes fein und grob. Jedes Bild stellt sie mit `put` neu auf. */
@@ -115,7 +149,7 @@ export class Depot {
     const cast = (fn: Draw, rough: boolean): THREE.BufferGeometry => {
       const g = new Sheet(rough);
       fn(g);
-      return packen(mergeVertices(g.build(), 1e-4));
+      return packen(verschweißt(g.build()));
     };
     const size = (b: THREE.BufferGeometry) => b.index!.count / 3;
     const geos = Object.entries(parts).map(([k, fn]) => {
@@ -125,7 +159,7 @@ export class Depot {
     });
     const all = [...new Set(geos.flatMap(([, a, b]) => [a, b]))];
     const mesh = new THREE.BatchedMesh(max, all.reduce((n, b) => n + b.getAttribute('position').count, 0), all.reduce((n, b) => n + b.index!.count, 0), matRolling);
-    const at = new Map(all.map((b) => [b, mesh.addGeometry(b)]));
+    const at = new Map(all.map((b) => [b, dazu(mesh, b)]));
     ablegenAlle(mesh, all.length);
     for (const [k, a, b] of geos) this.ids.set(k, [at.get(a)!, at.get(b)!]);
     for (let i = 0; i < max; i++) {

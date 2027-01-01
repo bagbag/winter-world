@@ -53,27 +53,42 @@ const SHUTTER = [0x4c6a54, 0x7a3f38, 0x44607a, 0x6e5438, 0x38544f, 0x8a6a34];
 const DOOR = [0x7a2f2c, 0x2f5a46, 0x31506e, 0x6b4423, 0x8a6a2c, 0x43384e];
 const TIMBER = [0x4a3022, 0x3a2a24, 0x5e3a26, 0x6a2f28];
 
-/** Abstand vor einer Wand, bis `ok` nicht mehr gilt */
-function reach(h: Shell, side: Side, max: number, ok: (x: number, z: number) => boolean): number {
+const GAP = 3, YARD = 2.6;
+/** Abstand vor einer Wand, bis etwas Festes kommt (`gap`) und bis der freie Boden endet (`yard`) */
+function reach(h: Shell, side: Side, site: Site): { readonly gap: number; readonly yard: number } {
+  let yard = -1;
   const c = Math.cos(h.ry), s = Math.sin(h.ry), along = side === 'vorn' || side === 'hinten' ? h.w : h.d, deep = (side === 'vorn' || side === 'hinten' ? h.d : h.w) / 2;
-  for (let t = 0.1; t < max; t += 0.1)
+  for (let t = 0.1; t < GAP; t += 0.1)
     // Vor der Tür läuft immer ein Weg; dort zählen nur die Hausecken
     for (const k of side === 'vorn' ? [-0.5, 0.5] : [-0.5, -0.25, 0, 0.25, 0.5]) {
       const u = k * along, v = deep + t;
       const [lx, lz] = side === 'vorn' ? [u, v] : side === 'hinten' ? [u, -v] : side === 'links' ? [-v, u] : [v, u];
-      if (!ok(h.x + lx * c + lz * s, h.z - lx * s + lz * c)) return t - 0.1;
+      const use = site.use(h.x + lx * c + lz * s, h.z - lx * s + lz * c);
+      if (yard < 0 && use !== 'frei') yard = t < YARD ? t - 0.1 : YARD;
+      if (use === 'belegt') return { gap: t - 0.1, yard };
     }
-  return max;
+  return { gap: GAP, yard: yard < 0 ? YARD : yard };
 }
 
-export function lookOf(h: Shell, site: Site): Look {
+const decided = new WeakMap<Site, Map<Shell, Look>>();
+
+/** Bühne und Kamera fragen nach denselben Häusern: Gewürfelt und gemessen wird einmal. */
+export function lookOf(h: Shell, site: Site): Readonly<Look> {
+  let all = decided.get(site);
+  if (!all) decided.set(site, (all = new Map()));
+  let l = all.get(h);
+  if (!l) all.set(h, (l = decide(h, site)));
+  return l;
+}
+function decide(h: Shell, site: Site): Look {
   const r = dice(h, 'gestalt'), pick = <T>(l: readonly T[]): T => l[Math.floor(r() * l.length)]!;
   const by = (l: readonly number[], u: number): number => l[Math.min(l.length - 1, Math.floor(u * l.length))]!;
   const sides = ['vorn', 'hinten', 'links', 'rechts'] as const;
   const gap = {} as Look['gap'], yard = {} as Look['yard'];
   for (const s of sides) {
-    gap[s] = reach(h, s, 3, (x, z) => site.use(x, z) !== 'belegt');
-    yard[s] = reach(h, s, 2.6, (x, z) => site.use(x, z) === 'frei');
+    const r = reach(h, s, site);
+    gap[s] = r.gap;
+    yard[s] = r.yard;
   }
   const city = yard.vorn < 0.6 && h.floors > 1, wide = h.w > 6.2;
   const hand: 1 | -1 = gap.rechts >= gap.links ? 1 : -1, open = Math.max(gap.links, gap.rechts);

@@ -8,7 +8,7 @@ import { BELT_H, BOX, FLOOR, LEGS, LIFT, LIFT_TOP, LINE_Z, NIGHT, PODIUM, STUMP,
 import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
-import { graded } from './tiles.ts';
+import { graded } from './zellen.ts';
 import { FIGUREN, KLEIN } from '../sim/spielnacht.ts';
 import { griff } from '../sim/griffe.ts';
 import { FARBTOPF, RAD } from '../sim/wunsch.ts';

@@ -49,7 +49,7 @@ function streets(site: Site): void {
     for (const x of [BRIDGE.x0, (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.x1]) g.box(0.6, 1.156, 0.4, x, -0.006, BRIDGE.z + s * 3.95, 0x8d8478);
   }
   /* --------------------------------------------- Wegweiser und Bänke */
-  for (const [x, z, text] of [[-15.6, -4.1, 'Markt ◀  ▶ Kirche'], [54.4, 12.6, 'See ▶'], [-64, 9.2, '◀ Winterwald']] as const) {
+  for (const [x, z, text] of [[-15.6, -4.1, 'Markt ◀\uFE0E  ▶\uFE0E Kirche'], [54.4, 12.6, 'See ▶\uFE0E'], [-64, 9.2, '◀\uFE0E Winterwald']] as const) {
     g.cyl(0.05, 0.06, 1.7, x, 0, z, 0x55402c, {}, 6);
     site.sign({ text, w: 1.8, h: 0.36, o: { bg: '#e9d9b4', fg: '#3a2a1c', border: '#6b4a30', px: 120 }, at: [x, 1.55, z + 0.08], ry: 0 });
     // Rückwand, sonst ist die Tafel von hinten unsichtbar

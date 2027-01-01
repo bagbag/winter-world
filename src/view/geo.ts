@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { kasten } from './huelle.ts';
 import { ablegen, packen } from './kopie.ts';
 import { STUFF, type Stuff } from './surface.ts';
 
@@ -26,8 +27,7 @@ function code(s: Stuff, m: THREE.Matrix4): number {
   return Math.abs(e[k + 1]!) > 0.7 * top ? 2 : 1;
 }
 function sizeOf(shape: THREE.BufferGeometry, m: THREE.Matrix4): number {
-  if (!shape.boundingBox) shape.computeBoundingBox();
-  const b = shape.boundingBox!, e = m.elements;
+  const b = kasten(shape), e = m.elements;
   const x = (b.max.x - b.min.x) * Math.hypot(e[0]!, e[1]!, e[2]!), y = (b.max.y - b.min.y) * Math.hypot(e[4]!, e[5]!, e[6]!), z = (b.max.z - b.min.z) * Math.hypot(e[8]!, e[9]!, e[10]!);
   return x + y + z - Math.max(x, y, z) - Math.min(x, y, z);
 }
@@ -41,10 +41,16 @@ export function cornersOf(shape: THREE.BufferGeometry): Corners {
   const lists = ['position', 'normal', 'color'].flatMap((k) => shape.getAttribute(k)?.array ?? []), n = lists[0]!.length / 3;
   const size = 2 ** Math.ceil(Math.log2(n * 2 + 1)), slots = new Int32Array(size).fill(-1), pick = new Uint32Array(n), index = new Uint32Array(n);
   let found = 0;
-  const same = (a: number, b: number): boolean => lists.every((l) => l[a * 3] === l[b * 3] && l[a * 3 + 1] === l[b * 3 + 1] && l[a * 3 + 2] === l[b * 3 + 2]);
+  const same = (a: number, b: number): boolean => {
+    for (let q = 0; q < lists.length; q++) {
+      const l = lists[q]!;
+      if (l[a * 3] !== l[b * 3] || l[a * 3 + 1] !== l[b * 3 + 1] || l[a * 3 + 2] !== l[b * 3 + 2]) return false;
+    }
+    return true;
+  };
   for (let i = 0; i < n; i++) {
     let h = 7;
-    for (const l of lists) for (let k = 0; k < 3; k++) h = Math.imul(h ^ (l[i * 3 + k]! * 65521), 0x9e3779b1);
+    for (let q = 0; q < lists.length; q++) for (let k = 0, l = lists[q]!; k < 3; k++) h = Math.imul(h ^ (l[i * 3 + k]! * 65521), 0x9e3779b1);
     let s = (h ^ (h >>> 15)) & (size - 1);
     while (slots[s]! >= 0 && !same(pick[slots[s]!]!, i)) s = (s + 1) & (size - 1);
     if (slots[s]! < 0) {
@@ -71,6 +77,8 @@ export class Baker {
   private nor: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
   private col: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>;
   private mat: Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer>;
+  /** Wo im Netz die Ecken jedes Teils beginnen */
+  readonly erste: Uint32Array;
   private next = 0;
   private i = 0;
   private o = 0;
@@ -82,6 +90,7 @@ export class Baker {
       m += all;
     }
     this.index = indexed ? new (n < 65536 ? Uint16Array : Uint32Array)(m) : null;
+    this.erste = new Uint32Array(parts.length);
     this.parts = parts;
     this.packed = packed;
     this.pos = new Float32Array(n * 3);
@@ -95,10 +104,11 @@ export class Baker {
     const tone = packed ? (v: number) => 255 * Math.sqrt(Math.min(1, v)) + 0.5 : (v: number) => v;
     let o = this.o;
     while (this.next < this.parts.length && o < end) {
+      this.erste[this.next] = o;
       const part = this.parts[this.next++]!;
       const a = part.shape.getAttribute('position').array, b = part.shape.getAttribute('normal').array, c = part.shape.getAttribute('color')?.array;
       const e = part.at.elements, t = N3.getNormalMatrix(part.at).elements, only = this.index && cornersOf(part.shape), count = only ? only.pick.length : a.length / 3;
-      if (only) for (const k of only.index) this.index![this.i++] = o + k;
+      if (only) for (let k = 0; k < only.index.length; k++) this.index![this.i++] = o + only.index[k]!;
       const cr = tone(part.r), cg = tone(part.g), cb = tone(part.b), snow = packed ? part.snow * 100 : part.snow, glow = packed ? Math.max(-127, Math.min(127, Math.round(part.glow * 32))) : part.glow;
       for (let j = 0; j < count; j++, o++) {
         const i = only ? only.pick[j]! : j, x = a[i * 3]!, y = a[i * 3 + 1]!, z = a[i * 3 + 2]!, u = b[i * 3]!, v = b[i * 3 + 1]!, w = b[i * 3 + 2]!;
@@ -158,6 +168,8 @@ export class Geo {
     this.stack.pop();
   }
   add(g: THREE.BufferGeometry, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, o: Opt = {}): this {
+    // Eine leere Form, etwa die Innenwand eines Rings mit Radius 0, ergäbe allein in einem Netz einen Zeichenaufruf ohne Puffer („Insufficient buffer size“).
+    if (!g.getAttribute('position').count) return this;
     const m = new THREE.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), S.set(sx * (o.sx ?? 1), sy * (o.sy ?? 1), sz * (o.sz ?? 1)));
     m.premultiply(this.stack[this.stack.length - 1]!);
     C.set(color);
@@ -211,5 +223,14 @@ export class Geo {
     m.castShadow = cast;
     m.receiveShadow = receive;
     return m;
+  }
+}
+/** Nimmt alles hin und behält nichts: für Zeichnungen, von denen gerade nur ein Teil gebraucht wird. */
+export class Leer extends Geo {
+  override at(_x: number, _y: number, _z: number, _ry: number, fn: () => void): void {
+    fn();
+  }
+  override add(): this {
+    return this;
   }
 }

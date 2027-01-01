@@ -28,7 +28,8 @@ export const regionHeight = ways.of;
 
 /** Feld des Rasters, das auf einmal entsteht: 16 Maschen, die Randpunkte gehören beiden Nachbarn. */
 const PATCH = 16, PX = Math.ceil(GX / PATCH), PZ = Math.ceil(GZ / PATCH);
-const heights = new Float32Array(GX * GZ), done = new Uint8Array(PX * PZ);
+let heights = new Float32Array(GX * GZ);
+const done = new Uint8Array(PX * PZ);
 /** Das Gelände entsteht erst, wo jemand fragt: Tests und die Simulation brauchen nur einen kleinen Teil des Tisches. */
 function fill(p: number): void {
   if (done[p]) return;
@@ -43,6 +44,11 @@ function fill(p: number): void {
 export function allHeights(): Float32Array<ArrayBuffer> {
   for (let p = 0; p < done.length; p++) fill(p);
   return heights;
+}
+/** Setzt ein fertig gerechnetes Raster ein, siehe view/table/boden.ts. */
+export function übernimmHöhen(fertig: Float32Array<ArrayBuffer>): void {
+  heights = fertig;
+  done.fill(1);
 }
 export function heightAt(x: number, z: number): number {
   if (Math.abs(x) <= TOWN_X && Math.abs(z) <= TOWN_Z) return townHeightAt(x, z);

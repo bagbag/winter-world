@@ -8,19 +8,21 @@ import { bridgeLink, bridgePier } from '../../regions/harzmeer/bridge.ts';
 import { KANTE } from '../../regions/harzmeer/kante/masse.ts';
 import { flaschenbuerste, streichholz } from '../../regions/streichholzwald/trees.ts';
 import { FEST, SCHAF } from '../../sim/traffic.ts';
-import { LINK_IN, LINK_OUT, WORKSHOP, TOWN_Z, heightAt, lanes, quarterOf } from '../../world/layout.ts';
-import { cottages, distanceTo, glows, groundAt, inSpan, landRoads, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
+import { LINK_IN, LINK_OUT, WORKSHOP, TOWN_Z, lanes, quarterOf } from '../../world/layout.ts';
+import { cottages, distanceTo, glows, inSpan, landRoads, regionAt, REGIONS, ring, ringGates, ringHere, ringSpans, type RegionKey } from '../../world/table/index.ts';
 import { built, regionHeight, roadsAcross } from '../../world/terrain.ts';
 import { COPPER, copperLines, copperPads, offRoad, pieces, silk, thinLines } from '../../world/table/copper.ts';
 import { GOLD } from '../../world/table/ground.ts';
 import { CREEK, CREEK_HALF, RIBBON, RIBBON_HALF } from '../../world/table/shapes.ts';
 import { landWald, legs } from '../../world/wald.ts';
 import { fichte, saeule, tanne } from '../flora/conifers.ts';
-import type { Tree, TreeShape } from '../forest.ts';
+import type { TreeShape } from '../flora/skin.ts';
+import type { Tree } from '../forest.ts';
 import { Geo } from '../geo.ts';
 import type { Chart, GroundMaps } from '../maps.ts';
 import { U } from '../material.ts';
 import { layTrack, ringTrack } from '../rolling/trackwork.ts';
+import { FARBEN, nimm } from './boden.ts';
 import { buildBooks, buildCottages, buildHalfHill, buildLandmarks } from './bodies.ts';
 import { buildEdges } from './edges.ts';
 import { buildBench } from './props.ts';
@@ -42,11 +44,7 @@ export const istHolz = (t: Tree, first: number): boolean => ['streichholz', 'mue
 
 /** Bodenarten, Gleisbett und Landstraßen */
 export function paintLand(c: Chart): void {
-  const color = new THREE.Color();
-  c.land(0.5, (x, z) => {
-    const g = groundAt(x, z, heightAt(x, z), built);
-    return g.cover > 0 ? { color: color.setRGB(g.r, g.g, g.b, THREE.SRGBColorSpace), cover: g.cover } : null;
-  });
+  c.land({ ...FARBEN, data: nimm('farben') });
   const along = (p: { readonly n: number; readonly xs: ArrayLike<number>; readonly zs: ArrayLike<number> }, on: (x: number, z: number) => boolean, draw: (line: XZ[]) => void) => {
     let line: XZ[] = [];
     for (let k = 0; k < p.n + 2; k += 2) {

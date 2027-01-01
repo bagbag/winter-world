@@ -19,7 +19,7 @@ import { vorJedemBild } from './hochladen.ts';
 import { Interiors } from './interior.ts';
 import { Lettering } from './lettering.ts';
 import type { Lights } from './lightmap.ts';
-import { U, matMoving } from './material.ts';
+import { U, matMovingBatch } from './material.ts';
 import { Movers, visible } from './movers.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import { Signs } from './signs.ts';
@@ -40,11 +40,18 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 };
 /** `weit`: Eine ganze Region ist so nah wie ihre nächste Stelle. */
-type Mounted = { view: View; /** Was davon in der Szene hängt */ wurzeln: readonly THREE.Object3D[]; at: THREE.Vector3; weit: Bounds | null; owed: number; /** Grundstück und alles, was darüber hinaus je zu sehen war oder leuchtete */ raum: THREE.Box3; /** Ein Netz darin ist von `frustumCulled` ausgenommen: Wie weit es reicht, weiß niemand, etwa bei den Geschenken der Wichtel quer durch die Stadt. */ überall: boolean };
+type Mounted = { view: View; wurzeln: { readonly o: THREE.Object3D; /** Äste darunter, an denen nichts selbst gezeichnet wird. three sieht sie nicht, `update` führt sie nach. */ stumm: readonly THREE.Object3D[] }[]; at: THREE.Vector3; weit: Bounds | null; owed: number; /** Grundstück und alles, was darüber hinaus je zu sehen war oder leuchtete */ raum: THREE.Box3; /** Ein Netz darin ist von `frustumCulled` ausgenommen: Wie weit es reicht, weiß niemand, etwa bei den Geschenken der Wichtel quer durch die Stadt. */ überall: boolean };
 const zeigtSelbst = (w: THREE.Object3D): boolean => {
   let ja = false;
   w.traverse((o) => void (ja ||= 'material' in o || o instanceof THREE.Light));
   return ja;
+};
+/** Nimmt `o` die Äste ohne eigenes Netz und gibt sie zurück. Sie wissen weiter, woran sie hängen: Lage und Sichtbarkeit gelten wie zuvor. */
+const stutze = (o: THREE.Object3D): THREE.Object3D[] => {
+  if (!zeigtSelbst(o)) return [];
+  const ab = o.children.filter((c) => !zeigtSelbst(c));
+  if (ab.length) o.children = o.children.filter((c) => !ab.includes(c));
+  return [...ab, ...o.children.flatMap(stutze)];
 };
 /** Nahdetails eines Orts für `Tiles.later`, `seen` nur bei eigener Regel */
 type Place = { readonly x: number; readonly z: number; readonly build: () => Geo; readonly seen: ((at: THREE.Vector3) => boolean) | undefined };
@@ -148,7 +155,7 @@ export class Scenery {
       const wurzeln = this.group.children.slice(vorher);
       let überall = false;
       for (const w of wurzeln) w.traverse((o) => void (überall ||= !o.frustumCulled || o instanceof THREE.BatchedMesh));
-      this.mounted.push({ view, at, weit, owed: 0, raum, überall, wurzeln });
+      this.mounted.push({ view, at, weit, owed: 0, raum, überall, wurzeln: wurzeln.map((o) => ({ o, stumm: [] })) });
     };
     for (const [folder, region] of Object.entries(scenes)) {
       mount(folder, region, folder === 'stadt' ? QUARTERS.indexOf('Marktviertel') : quarterOf(folder as RegionKey), new THREE.Vector3(), boundsOf(folder as RegionKey));
@@ -161,11 +168,14 @@ export class Scenery {
     for (const n of naehte) if (n.zwischen.every((k) => built.has(k))) mount(n.id, n.scene, quarterOf(n.zwischen[0]), new THREE.Vector3(n.mitte[0], 0, n.mitte[1]));
     this.group.add(signs.finish());
     vorJedemBild(this.group, (gl) => this.interiors.lade(gl));
-    const parts = this.movers.finish(matMoving, this.group);
+    const parts = this.movers.finish(matMovingBatch, this.group);
     if (parts) this.group.add(parts);
     this.group.updateMatrixWorld(true);
-    // Wurzeln, unter denen nichts selbst gezeichnet wird, muss three nicht in jedem Bild zweimal durchgehen. Ihre Lagen führt `update` weiter nach.
-    for (const { wurzeln } of this.mounted) for (const w of wurzeln) if (!zeigtSelbst(w)) this.group.remove(w);
+    // Äste, an denen nichts selbst gezeichnet wird, muss three nicht in jedem Bild zweimal durchgehen. Ihre Lagen führt `update` weiter nach.
+    for (const m of this.mounted) for (const w of m.wurzeln) {
+      w.stumm = stutze(w.o);
+      if (!zeigtSelbst(w.o)) this.group.remove(w.o);
+    }
   }
 
   /** Schaltet die Fenster, die einer eigenen Regel folgen. */
@@ -199,7 +209,10 @@ export class Scenery {
       if (!stets && !fresh && (this.frame + i) % 4 && war === group?.visible) return;
       view.update?.(w, m.owed, e);
       m.owed = 0;
-      for (const o of m.wurzeln) if (o.visible) o.updateMatrixWorld();
+      for (const { o, stumm } of m.wurzeln) if (o.visible) {
+        o.updateMatrixWorld();
+        for (const ast of stumm) ast.updateMatrixWorld();
+      }
       this.movers.update(i, e, THREE_PIXELS, stets, raum);
       for (const l of [view.figures, view.beasts]) if (l) for (const f of l) if (f.alpha > 0) raum.expandByPoint(P.set(f.x, f.y, f.z));
     });

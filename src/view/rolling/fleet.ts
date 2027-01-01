@@ -131,7 +131,7 @@ class Rider implements Ride {
     this.puffs = puffs;
   }
   track(z: number): THREE.Matrix4 {
-    if (!this.rails) return this.body;
+    if (!this.rails || this.silent) return this.body;
     const d = this.head - z, { p, f, r } = this;
     this.rails(d, p);
     // Richtung aus zwei Punkten: Die Tangente des Wegs kennt den Verzug einer Ausweiche nicht.

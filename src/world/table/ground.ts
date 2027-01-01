@@ -66,7 +66,7 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
   },
   // Leinen, Buchseiten, Schlacke und Bauplan zeichnet der Shader. Hier steht ihr mittlerer Ton.
   buecherkuppen: (x, z) => {
-    const [u, v] = local(OPEN_BOOK, x, z), open = Math.max(Math.abs(u), Math.abs(v)) < 1;
+    const at = local(OPEN_BOOK, x, z), open = Math.max(Math.abs(at[0]), Math.abs(at[1])) < 1;
     if (heftrand(x, z) > 0) return { tone: C.heft, cover: 1, belag: 'papier' };
     return { tone: open ? C.page : C.linen, cover: open ? 1 : within(buchrand(x, z)), belag: 'papier' };
   },
@@ -86,7 +86,7 @@ const built: Record<Exclude<RegionKey, 'stadt'>, Paint> = {
     if (Math.hypot(x - HALF_HILL.x, z - HALF_HILL.z) < HALF_HILL.r) return { tone: s < -0.18 ? C.white : s < 0.3 ? C.news : C.ply, cover: 1, belag: s < -0.18 ? 'gips' : s < 0.3 ? 'papier' : 'drahtgitter' };
     if (Math.hypot((x - GLUE.x) / GLUE.rx, (z - GLUE.z) / GLUE.rz) + (n - 0.5) * 0.3 < 1) return { tone: C.glue, cover: 1, belag: 'leim' };
     // Bögen Millimeterpapier auf der Platte. In den Fugen sieht man das Holz.
-    const seam = Math.min(...[...BOGEN.x, 2 * BOGEN.x[1] - BOGEN.x[0]].map((s) => Math.abs(x - s)), ...BOGEN.z.map((s) => Math.abs(z - s))), cover = within(planrand(x, z));
+    const seam = Math.min(Math.abs(x - BOGEN.x[0]), Math.abs(x - BOGEN.x[1]), Math.abs(x - 2 * BOGEN.x[1] + BOGEN.x[0]), Math.abs(z - BOGEN.z[0]), Math.abs(z - BOGEN.z[1])), cover = within(planrand(x, z));
     return seam < FUGE / 2 ? { tone: C.ply, cover, belag: 'sperrholz' } : { tone: C.graph, cover, belag: 'pappe' };
   },
   harzmeer: (x, z, h, _e, n) => {
