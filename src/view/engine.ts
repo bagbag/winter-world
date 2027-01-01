@@ -4,6 +4,7 @@ import type { Own, Quality } from '../contract.ts';
 import { gleich } from '../stufen.ts';
 import { gilt, hört, schalter, umstellen, vorab, type Schalter } from './fassung.ts';
 import type { Fein } from './fein.ts';
+import { hochladen } from './hochladen.ts';
 import { sunMap } from './shadows.ts';
 
 export type { Quality };
@@ -22,8 +23,8 @@ function settings({ pixel, shadow, parts, effects }: Own): Settings {
   return { leicht, pixel: pixel === 'voll' ? Infinity : QUALITY[pixel].pixel, shadow: near, farShadow, samples, dof, ao, bloom, fein: QUALITY[parts].fein };
 }
 /**
- * So viele Bildpunkte höchstens. Je Bildpunkt gehen gut 39 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
- * Eine Stufe braucht damit höchstens 450 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 520 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
+ * So viele Bildpunkte höchstens. Je Bildpunkt gehen gut 35 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
+ * Eine Stufe braucht damit höchstens 430 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 490 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
  */
 const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
@@ -207,7 +208,7 @@ export class Engine {
     this.up.transparent = true;
     // Wer mitfährt, hat die nahe Ebene dicht vor den Augen. Gewöhnliche Tiefe unterscheidet dann in der Ferne halbe Einheiten nicht mehr, Zimmertür und Dächer
     // zerfallen in Zacken. Umgekehrt und als Fließkommazahl bleibt sie überall genau. Browser ohne EXT_clip_control nehmen von selbst die gewöhnliche.
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.shadowMap.enabled = true;
@@ -373,9 +374,11 @@ export class Engine {
     this.warmShadows();
     if (this.set.leicht) for (const o of this.sorten()) if (stoffe(o).some((m) => hört(m, ['drinnen']))) vorab(stoffe(o), LEICHT_OFFEN, () => this.warmAlso(o));
     for (const [scene, camera] of extra) gl.compile(scene, camera);
-    for (const [m, to] of [[this.aoPass, this.ao], [this.aoBlur, this.aoSoft], [this.dof, this.blurred], [this.down, this.chain[0]!], [this.up, this.chain[0]!], [this.depthAt, this.dots], [this.final, null]] as const) {
+    // Für die Shader gilt jedes Ziel gleich, es muss nur eins sein. Die eigenen für Unschärfe und Verdeckung entstünden sonst auch auf Stufen, die beides nicht zeichnen.
+    gl.setRenderTarget(this.chain[0]!);
+    for (const m of [this.aoPass, this.aoBlur, this.dof, this.down, this.up, this.depthAt, this.final]) {
       pass.material = m;
-      gl.setRenderTarget(to);
+      if (m === this.final) gl.setRenderTarget(null);
       gl.compile(pass, this.camera);
     }
     pass.geometry.dispose();
@@ -477,15 +480,6 @@ export class Engine {
     }
     return out;
   }
-  /** Dasselbe, ohne das Bild aufzuhalten: Die Antwort kommt ein, zwei Bilder später und gilt für das Bild, das beim Fragen zu sehen war. */
-  async distancesSoon(at: readonly ImagePoint[]): Promise<(number | null)[]> {
-    const parts: Promise<(number | null)[]>[] = [];
-    for (let i = 0; i < at.length; i += POINTS) {
-      const some = at.slice(i, i + POINTS), texels = new Uint8Array(some.length * 4), far = this.camera.far;
-      parts.push(this.measure(some) ? this.gl.readRenderTargetPixelsAsync(this.dots, 0, 0, some.length, 1, texels).then(() => this.decode(texels, far)) : Promise.resolve(this.decode(texels)));
-    }
-    return (await Promise.all(parts)).flat();
-  }
   private measure(at: readonly ImagePoint[]): boolean {
     const u = this.depthAt.uniforms, to = this.points.image.data as Float32Array;
     if (this.gl.getContext().isContextLost()) return false;
@@ -498,10 +492,10 @@ export class Engine {
     this.gl.setRenderTarget(null);
     return true;
   }
-  private decode(texels: Uint8Array, far = this.camera.far): (number | null)[] {
+  private decode(texels: Uint8Array): (number | null)[] {
     return Array.from({ length: texels.length / 4 }, (_, i) => {
       const [r, g, b, a] = texels.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number], z = r / 255 + g / 65025 + b / 16581375;
-      return !a ? null : z > 0.99 ? Infinity : z * far;
+      return !a ? null : z > 0.99 ? Infinity : z * this.camera.far;
     });
   }
   /** Vor allen Zeichenschritten eines Bildes, damit die Zählung vollständig ist */
@@ -524,9 +518,14 @@ export class Engine {
     const o = this.set, gl = this.gl;
     // In jedem Bild: Eine ältere Karte zeigt Züge und Leute, wo sie waren, und sie werfen dann Schatten auf sich selbst.
     gl.shadowMap.needsUpdate = true;
+    // Was dazu neu auf die Grafikkarte muss, richtet sich nach den Lagen in der Welt. three führt sie sonst erst im Zeichnen nach und muss es dann nicht noch einmal.
+    this.scene.updateMatrixWorld();
+    hochladen(gl, this.scene);
+    this.scene.matrixWorldAutoUpdate = false;
     gl.setRenderTarget(this.main);
-    gl.clear();
+    // Ohne eigenes Löschen: three löscht nach dem Schatten selbst. Davor noch einmal hieße auf Telefonen, ein leeres Bild zu speichern.
     gl.render(this.scene, this.camera);
+    this.scene.matrixWorldAutoUpdate = true;
     let src = this.main;
     const ao = o.ao > 0 && this.occlusion > 0;
     if (ao) {

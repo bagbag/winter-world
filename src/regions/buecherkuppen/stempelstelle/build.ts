@@ -24,7 +24,7 @@ export const scene: Scene = {
     oben.rotation.y = hand.rotation.y = ry;
     hand.position.set(fx, y + HANG, fz);
     zug.position.set(fx, y + ARM_H, fz);
-    const feld = site.sign({ text: 'BITTE WARTEN', w: 1.9, h: 0.74, o: { bg: '#f3ecd8', fg: '#c8352b', border: '#c8352b', px: 130 }, at: [fx, y + FORM_H + 0.008, fz], ry, rx: -Math.PI / 2 });
+    const feld = site.sign({ text: 'BITTE WARTEN', w: 1.9, h: 0.74, o: { bg: '#f3ecd8', fg: '#c8352b', border: '#c8352b', px: 130 }, at: [fx, y + FORM_H + 0.008, fz], ry, rx: -Math.PI / 2, wechselt: true });
     let da = -1;
     return {
       update: (welt, _dt, eye) => {

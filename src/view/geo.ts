@@ -35,7 +35,7 @@ function sizeOf(shape: THREE.BufferGeometry, m: THREE.Matrix4): number {
 /** Welche Ecken einer Form wirklich verschieden sind (`pick`), und je Dreiecksecke, welche davon gilt (`index`) */
 type Corners = { readonly pick: Uint32Array; readonly index: Uint32Array };
 const corners = new WeakMap<THREE.BufferGeometry, Corners>();
-function cornersOf(shape: THREE.BufferGeometry): Corners {
+export function cornersOf(shape: THREE.BufferGeometry): Corners {
   const old = corners.get(shape);
   if (old) return old;
   const lists = ['position', 'normal', 'color'].flatMap((k) => shape.getAttribute(k)?.array ?? []), n = lists[0]!.length / 3;

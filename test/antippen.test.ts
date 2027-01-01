@@ -30,7 +30,7 @@ const start = (bild?: Bild) => {
   for (let i = 0; i < 150; i++) w.step(1 / 30);
   const port = new SimPort(shown, { touch: (n) => klang.push(n), puff: () => {} }, { panel: spot, levers: Array(5).fill(spot), view: set.view });
   const rig = new CameraRig(new THREE.PerspectiveCamera(32, 844 / 390, 0.3, 2500), set), el = canvas();
-  const view = new Session(el, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: () => null, front: () => null, both: () => true }, undefined, undefined, bild && { jetzt: (at) => at.map(({ x, y }) => bild(x, y)), bald: async (at) => at.map(({ x, y }) => bild(x, y)) });
+  const view = new Session(el, shown, port, rig, new Director(makeShots(), new FilmGuard(set), makeRng(7)), [], { seat: () => null, front: () => null, both: () => true }, undefined, undefined, bild && { jetzt: (at) => at.map(({ x, y }) => bild(x, y)) });
   view.setup({ autoFilm: false, blur: 'dezent' }, false);
   view.order({ kind: 'frei' });
   const events: ViewEvent[] = [];
@@ -171,7 +171,7 @@ test('Wer hinter einer Theke steht, lässt sich antippen, obwohl das Haus der Ka
   }
 });
 
-test('Wen man sieht, den trifft man, wen man nicht sieht, den trifft man nicht: Das Bild entscheidet', async () => {
+test('Wen man sieht, den trifft man, wen man nicht sieht, den trifft man nicht: Das Bild entscheidet', () => {
   let bild: Bild = () => null;
   const { w, port, rig, view, tipp } = start((x, y) => bild(x, y));
   w.hour = 13;
@@ -182,16 +182,21 @@ test('Wen man sieht, den trifft man, wen man nicht sieht, den trifft man nicht: 
   rig.cam.updateMatrixWorld();
   const tief = (at: { x: number; y: number; z: number }): number => -new THREE.Vector3(at.x, at.y, at.z).applyMatrix4(rig.cam.matrixWorldInverse).z;
   const d = tief({ x, y, z }), mitte = auf(rig, x, y, z), kopf = auf(rig, x, y + 0.4, z), kinn = auf(rig, x, y + 0.25, z)[1];
-  const liste = async (): Promise<boolean> => (await view.inSight(12)).some((q) => q.target === wer);
+  const liste = (grob = false): boolean => view.inSight(12, grob).some((q) => q.target === wer);
   const trifft = (px: number, py: number): Ref | null | undefined => tipp(px, py).answers[0]?.thing;
 
   bild = () => d - 0.1;
   assert.equal(trifft(...mitte), wer, 'frei');
-  assert.ok(await liste());
+  assert.ok(liste());
   // Eine Rückwand dicht vor ihr, auch wenn die Kamera dort keinen eigenen Klotz kennt
   bild = () => d - 1.2;
   assert.notEqual(trifft(...mitte), wer, 'Rückwand');
-  assert.ok(!(await liste()));
+  assert.ok(!liste());
+  // Die grobe Liste fragt das Bild nie.
+  const vorher = bild;
+  bild = () => assert.fail('Bild gelesen');
+  assert.ok(liste(true));
+  bild = vorher;
   // Der Schneeball platzt an der Wand und trifft niemanden dahinter.
   const werfen = port.ask.bind(port), geworfen: (Ref | null)[] = [];
   port.ask = (q) => { if (q.kind === 'werfen') geworfen.push(q.on); return werfen(q); };

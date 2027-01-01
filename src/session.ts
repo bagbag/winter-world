@@ -972,8 +972,8 @@ export class Session implements ViewPort {
   board(): readonly BoardEntry[] {
     return [...tafel(this.w), ...zumTun(this.w), ...überraschungen(this.w, this.port.uhr)];
   }
-  inSight(max: number): Promise<readonly { readonly target: Target; readonly label: string }[]> {
-    return this.picker.inSight(max);
+  inSight(max: number, grob?: boolean): readonly { readonly target: Target; readonly label: string }[] {
+    return this.picker.inSight(max, grob);
   }
   onScreen(ref: Ref): OnScreen | null {
     return this.picker.onScreen(ref);

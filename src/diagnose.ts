@@ -1,4 +1,4 @@
-import { BatchedMesh, DataTexture, ShaderMaterial, WebGLRenderTarget, type PixelFormat } from 'three';
+import { BatchedMesh, ShaderMaterial, WebGLRenderTarget } from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import './diagnose.css';
 import type { CameraRig } from './view/camera/rig.ts';
@@ -11,8 +11,8 @@ import type { Engine } from './view/engine.ts';
 import type { Stage } from './view/stage.ts';
 
 /**
- * Was bremst: das Rechnen, die Shader, das Hochladen, die vielen einzelnen Zeichnungen oder die Zahl der Bildpunkte? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst,
- * immer auf „Niedrig“, und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts. In keinem Schritt darf noch ein Shader entstehen, darum bereitet `vor` alle Fassungen vorher.
+ * Was bremst: das Rechnen, das Lesen von der Grafikkarte, das Hochladen, die vielen einzelnen Zeichnungen, die Dreiecke oder die Zahl der Bildpunkte? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst,
+ * immer auf „Niedrig“, und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts. In keinem Schritt darf noch ein Shader entstehen.
  */
 type Mittel = {
   readonly own: World; readonly eng: Engine; readonly stage: Stage; readonly view: Session; readonly rig: CameraRig;
@@ -30,48 +30,28 @@ type Schritt = { readonly name: string; readonly an?: (m: Mittel) => () => void 
 
 /** Über der Stadt, derselbe Blick wie in tools/measure.mjs */
 const STADT = { x: 0, z: 6, yaw: 0, pitch: 0.55, dist: 190 };
-const UHR = 15, RUHE = 2500, DAUER = 6000, STUFE = gleich('niedrig');
-/** So lange bewegt sich die Bühne zu Beginn von „Standbild“ noch: Erst sie nimmt nach „Volle Shader“ die einfachen wieder. */
-const NOCH = 1000;
+const UHR = 15, RUHE = 1250, DAUER = 6000, STUFE = gleich('niedrig');
+/** So viel gröber ist „Weniger Dreiecke“. Dann bleiben rund vier von zehn; viel weniger werden es auch beim Hundertfachen nicht. */
+const GROB = 40;
 const SCHRITTE: readonly Schritt[] = [
   { name: 'Stadt, normal' },
   {
-    name: 'Volle Shader',
+    // Kein Lesen von der Grafikkarte: weder die Wache gegen ein schwarzes Bild noch Entfernungen
+    name: 'Ohne Nachfragen',
     an: ({ eng }) => {
-      eng.abweichend({ leicht: false });
-      return () => eng.setLevel(STUFE);
+      eng.probe = async () => null;
+      eng.distances = (at) => at.map(() => null);
+      return () => {
+        for (const k of ['probe', 'distances']) Reflect.deleteProperty(eng, k);
+      };
     },
   },
   {
-    // Dieselben Zeichnungen, aber nichts Neues für die Grafikkarte. Ein Sammelnetz hat nur eine Liste, und die ist im Schatten anders als im Bild:
-    // Damit sie nicht zweimal je Bild hinübermuss, bekommt hier jeder der beiden Durchgänge seine eigene.
+    // Dieselben Zeichnungen, aber nichts Neues für die Grafikkarte: Was sich nicht ändert, lädt `hochladen.ts` nicht noch einmal.
     name: 'Standbild',
-    an: ({ eng: { gl }, stage }) => {
-      const ab = performance.now() + NOCH, zeichne = gl.renderBufferDirect, listen = { bild: new Map<BatchedMesh, DataTexture>(), schatten: new Map<BatchedMesh, DataTexture>() };
-      let steht = false;
-      stage.update = (...a) => {
-        steht = performance.now() > ab;
-        if (!steht) Object.getPrototypeOf(stage).update.apply(stage, a);
-      };
-      gl.renderBufferDirect = (kamera, szene, form, stoff, o, gruppe) => {
-        if (!steht || !(o instanceof BatchedMesh)) return zeichne(kamera, szene, form, stoff, o, gruppe);
-        // Im Schatten nennt three keine Szene.
-        const l = o as unknown as { _indirectTexture: DataTexture }, echt = l._indirectTexture, je = listen[szene ? 'bild' : 'schatten'];
-        let liste = je.get(o);
-        if (!liste) {
-          const { data, width, height } = echt.image as { data: Uint32Array<ArrayBuffer>; width: number; height: number };
-          je.set(o, (liste = new DataTexture(data.slice(), width, height, echt.format as PixelFormat, echt.type)));
-          liste.needsUpdate = true;
-        }
-        l._indirectTexture = liste;
-        zeichne(kamera, szene, form, stoff, o, gruppe);
-        l._indirectTexture = echt;
-      };
-      return () => {
-        Reflect.deleteProperty(stage, 'update');
-        gl.renderBufferDirect = zeichne;
-        for (const je of Object.values(listen)) for (const t of je.values()) t.dispose();
-      };
+    an: ({ stage }) => {
+      stage.update = () => {};
+      return () => void Reflect.deleteProperty(stage, 'update');
     },
   },
   {
@@ -81,6 +61,15 @@ const SCHRITTE: readonly Schritt[] = [
       const zeichne = gl.renderBufferDirect;
       gl.renderBufferDirect = (...a) => void (a[4] instanceof BatchedMesh || zeichne(...a));
       return () => void (gl.renderBufferDirect = zeichne);
+    },
+  },
+  {
+    // `ganz` bleibt: Davon hängen Leute und Züge ab, und die haben ihren eigenen Schritt.
+    name: 'Weniger Dreiecke',
+    an: ({ eng }) => {
+      const { fein: f } = eng;
+      eng.abweichend({ fein: { ...f, teile: f.teile * GROB, leinen: f.leinen * GROB, boden: f.boden * GROB, masche: f.masche * GROB } });
+      return () => eng.setLevel(STUFE);
     },
   },
   {
@@ -339,9 +328,6 @@ export class Messung {
     const { eng } = this.m;
     eng.setLevel(STUFE);
     await eng.geholt;
-    eng.abweichend({ leicht: false });
-    await eng.geholt;
-    eng.setLevel(STUFE);
   }
   private vonVorn(): void {
     this.zurück?.();

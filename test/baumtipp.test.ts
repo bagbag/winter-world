@@ -11,6 +11,7 @@ import { CameraRig } from '../src/view/camera/rig.ts';
 import { TALL } from '../src/view/forest.ts';
 import { plantTrees } from '../src/view/nature.ts';
 import { Picker } from '../src/view/picking.ts';
+import { hölzer } from '../src/world/wald.ts';
 
 Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
 const w = new World(network.lines[0]!.trains), shown = new Shown(w), set = citySetting(shown), spot = { x: 384, y: -4, z: 33 };
@@ -42,4 +43,34 @@ test('Ein Tipp auf Fuß, Mitte oder Krone eines freien Baums trifft ihn, aus jed
   }
   assert.ok(getippt > 40, `nur ${getippt}`);
   assert.deepEqual(daneben, []);
+});
+
+test('Der Baum in der Bildmitte ist derselbe, den ein Gang durch alle Bäume findet', () => {
+  const füße = [...bäume, ...hölzer()].map(({ x, z }) => new THREE.Vector3(x, set.sight.terrain.height(x, z), z)), { cam } = rig, v = new THREE.Vector3();
+  let gefunden = 0, leer = 0;
+  for (let n = 0; n < 1500; n++) {
+    // Kreuz und quer über den Tisch, nah und fern, quer und hochkant
+    Object.assign(globalThis, n % 2 ? { innerWidth: 1280, innerHeight: 720 } : { innerWidth: 390, innerHeight: 844 });
+    const um = füße[(n * 37) % füße.length]!, a = n * 2.4, weit = 3 + ((n * 7) % 90);
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+    // Auch ein verschobenes Bild, wie es die Bedienung am Rand verlangt
+    if (n % 3 === 0) cam.projectionMatrix.elements[8] = 0.25;
+    cam.position.set(um.x + Math.sin(a) * weit, um.y + 1 + weit * (0.1 + (n % 5) * 0.2), um.z + Math.cos(a) * weit);
+    cam.lookAt(um.x + (n % 11) - 5, um.y + (n % 7) - 1, um.z + (n % 13) - 6);
+    cam.updateMatrixWorld(true);
+    let d = Math.min(innerWidth, innerHeight) * 0.3, best: THREE.Vector3 | null = null;
+    for (const f of füße) {
+      if (-v.copy(f).applyMatrix4(cam.matrixWorldInverse).z <= cam.near) continue;
+      v.applyMatrix4(cam.projectionMatrix);
+      const r = Math.hypot((v.x * innerWidth) / 2, (v.y * innerHeight) / 2);
+      if (r < d) [d, best] = [r, f];
+    }
+    const neu = picker.middleTree();
+    if (best) gefunden++;
+    else leer++;
+    assert.deepEqual(neu && [neu.x, neu.z], best && [best.x, best.z], `Blick ${n}`);
+  }
+  Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
+  assert.ok(gefunden > 500 && leer > 20, `${gefunden} mit, ${leer} ohne Baum`);
 });

@@ -189,6 +189,7 @@ export class Stage {
   private clear(): void {
     const z = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < PRINTS; i++) this.prints.setMatrixAt(i, z);
+    this.prints.instanceMatrix.addUpdateRange(0, PRINTS * 16);
     this.prints.instanceMatrix.needsUpdate = true;
   }
   private print(x: number, z: number, h: number, fox: boolean): void {
@@ -197,6 +198,7 @@ export class Stage {
     const px = x + Math.cos(h) * side * (fox ? 0.5 : 1), pz = z - Math.sin(h) * side * (fox ? 0.5 : 1);
     m.compose(new THREE.Vector3(px, floorAt(px, pz) + 0.035, pz), new THREE.Quaternion().setFromAxisAngle(up, h), new THREE.Vector3(r, 1, r * 1.7));
     this.prints.setMatrixAt(this.nextPrint, m);
+    this.prints.instanceMatrix.addUpdateRange(this.nextPrint * 16, 16);
     this.prints.instanceMatrix.needsUpdate = true;
     this.nextPrint = (this.nextPrint + 1) % PRINTS;
   }
@@ -280,7 +282,6 @@ export class Stage {
     }
     this.scenery.windows(w, (slot, lit) => this.windows.set(slot, lit, 0));
     this.windows.flush();
-    this.homes.view(this.eng.camera.position);
     this.homes.doors.update(soft, vorTüren(w));
     this.homes.laden.update(w, soft, this.eng.camera.position, (...a) => this.sky.puff(...a));
 
@@ -298,7 +299,7 @@ export class Stage {
       this.maps.resize(MAP_SIZES[parts]);
     }
     this.szenen.update(w, this.room.calm);
-    this.room.update(w, dt, this.eng.camera.position);
+    this.room.update(w, dt, this.eng.camera);
     this.sky.update(w, dt);
     this.pfoten.update(w);
     this.streichhölzer.update(w, dt, this.forest, this.sky, this.eng.camera.position, this.figures);

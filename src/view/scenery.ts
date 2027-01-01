@@ -15,6 +15,7 @@ import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
 import { bild } from './fein.ts';
 import { Geo } from './geo.ts';
+import { vorJedemBild } from './hochladen.ts';
 import { Interiors } from './interior.ts';
 import { Lettering } from './lettering.ts';
 import type { Lights } from './lightmap.ts';
@@ -159,6 +160,7 @@ export class Scenery {
     }
     for (const n of naehte) if (n.zwischen.every((k) => built.has(k))) mount(n.id, n.scene, quarterOf(n.zwischen[0]), new THREE.Vector3(n.mitte[0], 0, n.mitte[1]));
     this.group.add(signs.finish());
+    vorJedemBild(this.group, (gl) => this.interiors.lade(gl));
     const parts = this.movers.finish(matMoving, this.group);
     if (parts) this.group.add(parts);
     this.group.updateMatrixWorld(true);

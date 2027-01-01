@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { bild, ordnen } from '../src/view/fein.ts';
 import { Geo, bake } from '../src/view/geo.ts';
 import { Tiles } from '../src/view/tiles.ts';
 import { View } from '../src/view/view.ts';
@@ -49,4 +50,36 @@ test('Jede Ecke hat eine Normale, auch an Flächen ohne Ausdehnung', () => {
     const n = bake(new Geo().add(flat, 0, 0, 0, 1, 1, 1, 0xffffff).parts, packed).getAttribute('normal');
     for (let i = 0; i < n.count; i++) assert.ok(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.9);
   }
+});
+test('In Häppchen nachgereicht entsteht dasselbe Netz wie am Stück', () => {
+  const g = new Geo();
+  for (let i = 0; i < 3000; i++) g.box(0.1 + ((i * 37) % 101) / 50, 1 + (i % 3), 0.5, 10 + (i % 50), 0, 10 + (i % 29), i * 911);
+  const t = new Tiles([], new THREE.MeshBasicMaterial()), v = { look: { x: 0, z: 0 } } as unknown as View;
+  t.later(10, 10, () => g);
+  let bilder = 0;
+  while (t.work(v, 0.05)) assert.ok(bilder++ < 10000);
+  assert.ok(bilder > 3, 'Alles in einem Bild');
+  const netz = t.list[0]!.mesh.geometry, ganz = bake(ordnen(g.parts).parts, true);
+  for (const k of ['position', 'normal', 'color', 'aMat']) assert.deepEqual(netz.getAttribute(k).array, ganz.getAttribute(k).array, k);
+  assert.deepEqual(netz.index!.array, ganz.index!.array);
+  ganz.computeBoundingBox();
+  assert.ok(netz.boundingBox!.equals(ganz.boundingBox!));
+});
+test('Was nur Schatten ins Bild wirft, zeichnet die Kamera nicht', () => {
+  const t = new Tiles([box(10)], new THREE.MeshBasicMaterial()), { mesh } = t.list[0]!, licht = new THREE.Frustum(), vorher = { ...bild };
+  const blick = (x: number): View => {
+    const cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
+    cam.position.set(x, 10, 40);
+    cam.lookAt(x, 0, 10);
+    return new View().set(cam, new THREE.Vector3(x, 0, 10), 800, true);
+  };
+  for (const [x, da] of [[10, true], [60, false]] as const) {
+    const view = blick(x);
+    Object.assign(bild, { view, sonne: { trifftKasten: () => true, istLicht: (f: unknown) => f === licht } });
+    t.select(view, 1);
+    assert.equal(mesh.visible && mesh.castShadow, true);
+    assert.equal(mesh.intersectsFrustum(view.frustum), da);
+    assert.equal(mesh.intersectsFrustum(licht), true);
+  }
+  Object.assign(bild, vorher);
 });

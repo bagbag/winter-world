@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { vorab } from './hochladen.ts';
 import { abzug } from './kopie.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
@@ -147,6 +148,7 @@ export class Windows {
   readonly mesh: THREE.InstancedMesh;
   private state = new Uint8Array(SLOTS * 4);
   private tex = new THREE.DataTexture(this.state, SLOTS, 1);
+  private neu = false;
 
   constructor(list: Win[]) {
     const g = new THREE.PlaneGeometry(1, 1);
@@ -226,15 +228,22 @@ export class Windows {
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 3));
     this.mesh.computeBoundingSphere();
     this.tex.needsUpdate = true;
+    vorab(this.tex);
   }
   /** `katzen` und `vorhang` nur, wenn das Haus einen Tipp beantwortet */
   set(slot: number, lit: number, tree: number, katzen = 0, vorhang = 0): void {
-    this.state[slot * 4] = lit * 255;
-    this.state[slot * 4 + 1] = tree * 255;
-    this.state[slot * 4 + 2] = katzen * 255;
-    this.state[slot * 4 + 3] = vorhang * 255;
+    this.wert(slot * 4, lit);
+    this.wert(slot * 4 + 1, tree);
+    this.wert(slot * 4 + 2, katzen);
+    this.wert(slot * 4 + 3, vorhang);
+  }
+  private wert(o: number, v: number): void {
+    const alt = this.state[o];
+    this.state[o] = v * 255;
+    if (this.state[o] !== alt) this.neu = true;
   }
   flush(): void {
-    this.tex.needsUpdate = true;
+    if (this.neu) this.tex.needsUpdate = true;
+    this.neu = false;
   }
 }

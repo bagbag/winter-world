@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import type { InteriorPlan, LightPlan } from '../regions/contract.ts';
 import type { World } from '../sim/world.ts';
 import type { Part } from './geo.ts';
+import { vorab, Zeilen } from './hochladen.ts';
 
 /** Kleinste Raumnummer in `Part.q`. Gepackt ist das ein Int8, bis 127 bleiben 96 Räume. */
 const CODE = 32, ROOMS = 128 - CODE;
@@ -22,7 +23,9 @@ const NX = 64, NY = 32, NZ = 64, CELLS = NX * NY * NZ, SLOTS = 6;
 const REACH = 95;
 
 const table = new Float32Array(COLS * ROOMS * 4), field = new Uint8Array(CELLS * SLOTS * 4);
-const tableTex = new THREE.DataTexture(table, COLS, ROOMS, THREE.RGBAFormat, THREE.FloatType);
+/** Dasselbe auf der Grafikkarte. Hinüber geht, was `Interiors.zeile` meldet. */
+const tafel = new Zeilen('komma', COLS);
+tafel.platz(table.length);
 const fieldTex = new THREE.Data3DTexture(field, NX, NY, NZ * SLOTS);
 fieldTex.format = THREE.RGBAFormat;
 fieldTex.minFilter = fieldTex.magFilter = THREE.LinearFilter;
@@ -30,8 +33,9 @@ fieldTex.unpackAlignment = 1;
 /** Grundriss des Tischs, ein Punkt je Einheit: Raumnummer oder 0. Figuren finden darüber den Raum, in dem sie gerade stehen. */
 const MAP = 1024, map = new Uint8Array(MAP * MAP);
 const mapTex = new THREE.DataTexture(map, MAP, MAP, THREE.RedFormat, THREE.UnsignedByteType);
-tableTex.needsUpdate = fieldTex.needsUpdate = mapTex.needsUpdate = true;
-export const INTERIOR_U = { uRoomMap: { value: mapTex as THREE.Texture }, uRoom: { value: tableTex as THREE.Texture }, uField: { value: fieldTex as THREE.Texture },
+fieldTex.needsUpdate = mapTex.needsUpdate = true;
+vorab(fieldTex);
+export const INTERIOR_U = { uRoomMap: { value: mapTex as THREE.Texture }, uRoom: { value: tafel.textur as THREE.Texture }, uField: { value: fieldTex as THREE.Texture },
   /** Der eine Raum, der fährt: x, z, sin, cos · halbe Breite, halbe Länge, Boden, Decke · Raumnummer oder 0 */
   uCoach: { value: new THREE.Vector4(0, 0, 0, 1) }, uCoachBox: { value: new THREE.Vector4() }, uCoachRoom: { value: 0 },
   /** Wie tief der fahrende Raum im Berg steckt, 0 bis 1 */
@@ -201,6 +205,7 @@ export class Interiors {
           put(c + 2, 0, kind === 2 ? 0.16 : 0, (k * 1.7) % 3, 0);
         }
       });
+      this.zeile(r);
     });
     return CODE + first;
   }
@@ -217,6 +222,7 @@ export class Interiors {
     const e = it.frame.elements, ry = Math.atan2(e[8]!, e[10]!), sin = Math.sin(ry), cos = Math.cos(ry), { box: b } = r.plan;
     table.set([e[12]!, e[13]!, e[14]!], r.row * COLS * 4);
     table.set([sin, cos], (r.row * COLS + 1) * 4);
+    this.zeile(r);
     r.mid.set(e[12]!, e[13]! + (b.y0 + b.y1) / 2, e[14]!);
     uCoach.value.set(e[12]!, e[14]!, sin, cos);
     uCoachBox.value.set(b.x1, b.z1, b.y0 + e[13]!, b.y1 + e[13]!);
@@ -229,6 +235,13 @@ export class Interiors {
     }
   }
 
+  /** Nach jedem Schreiben in die Zeile eines Raums rufen, sonst bleibt auf der Grafikkarte die alte stehen. */
+  private zeile({ row }: Room): void {
+    tafel.setze(row * COLS * 4, table, row * COLS * 4, COLS * 4);
+  }
+  lade(gl: THREE.WebGLRenderer): void {
+    tafel.lade(gl);
+  }
   /** Je Bild: Quellen nachführen und höchstens rund `ms` Millisekunden an den Feldern rechnen */
   update(w: World, dt: number, eye: { x: number; y: number; z: number }, out: Outside, ms = 1.2): void {
     if (!this.rooms.length) return;
@@ -237,12 +250,13 @@ export class Interiors {
     this.frame++;
     for (const r of this.rooms) {
       r.dist = Math.hypot(eye.x - r.mid.x, eye.y - r.mid.y, eye.z - r.mid.z);
-      // Von weitem sieht man nur ein helles Fenster.
-      if (neu || r.dist < REACH || (this.frame + r.row) % 4 === 0) this.shine(r, w, out);
+      // Von weitem sieht man nur ein helles Fenster. Reihum kommt je ein Viertel dran, am Stück, weil nur Streifen hinübergehen.
+      const dran = neu || r.dist < REACH || Math.floor((r.row * 4) / this.rooms.length) === this.frame % 4, vorher = r.strength;
+      if (dran) this.shine(r, w, out);
       r.strength = clamp(r.strength + (r.ready ? dt : -dt) / 0.8);
       table[(r.row * COLS + 1) * 4 + 3] = r.strength * r.strength * (3 - 2 * r.strength);
+      if (dran || r.strength !== vorher) this.zeile(r);
     }
-    tableTex.needsUpdate = true;
     this.assign();
     const end = performance.now() + ms;
     do {
@@ -292,6 +306,7 @@ export class Interiors {
       r.slot = i;
       r.stale = true;
       table[(r.row * COLS + 2) * 4 + 3] = i;
+      this.zeile(r);
     } else if (!r.ready) r.stale = true;
   }
   private next(): { room: Room; run: Generator<void> } | null {

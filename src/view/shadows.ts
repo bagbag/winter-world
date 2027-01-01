@@ -7,8 +7,8 @@ import { Seiten, type View } from './view.ts';
 const GROW = 1.25, LEAST = 28 / GROW ** 3, MOST = 480;
 /** Abstand vom eigenen Schatten in Kartentiefe. Unter 28 schrumpft er schneller als der Schattenpunkt, sonst verschluckt er kleine Schatten. */
 const BIAS = -0.0002;
-/** Tiefer liegt nichts, worauf Schatten fällt (die Schürzen am Tischrand reichen bis -14). Flacher als `FLACH` steht kein Licht. */
-const TIEF = -20, FLACH = 0.05;
+/** Tiefer liegt nichts, worauf Schatten fällt: Der tiefste Grund am Tischrand liegt bei -8,85. Flacher als `FLACH` steht kein Licht. */
+const TIEF = -10, FLACH = 0.05;
 /** So viele Schattenpunkte weit wirkt ein Schatten über seinen Rand: Weichzeichner und Versatz längs der Normale */
 const RAND = 8;
 /** Abstand des Lichts vom Schattenkasten; groß genug für Berg und Ballon */
@@ -27,10 +27,11 @@ export class SunShadow {
   texel = 0;
   /** Weichheit in Bildpunkten, gleichbleibend über alle Größenstufen */
   soft = 2.2;
+  /** Vom Tisch zur Sonne, Länge 1 */
+  readonly dir = new THREE.Vector3();
   private light: THREE.DirectionalLight;
   private right = new THREE.Vector3();
   private up = new THREE.Vector3();
-  private dir = new THREE.Vector3();
   private mid = new THREE.Vector3();
   private m = new THREE.Matrix4();
   private reversed = false;
@@ -97,6 +98,10 @@ export class SunShadow {
   /** Fällt der Schatten dieser Kugel irgendwo ins Bild? Der Lichtkasten allein ist viel weiter als der Blick. */
   trifft(x: number, y: number, z: number, r: number): boolean {
     return this.seiten.trifft(x, y, z, r) && this.streift(x, y, z, 0, 0, 0, r);
+  }
+  /** Liegt die Kugel ganz im Kasten des Lichts? */
+  umfasst(x: number, y: number, z: number, r: number): boolean {
+    return this.seiten.umfasst(x, y, z, r);
   }
   /** Sichtkegel, mit dem three die Schattenkarte zeichnet */
   istLicht(f: unknown): boolean {

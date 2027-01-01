@@ -117,6 +117,9 @@ const STAMPS = 160;
 
 export type Track = { x: number; z: number; ry: number; w: number; l: number; k: number };
 
+/** Ändert sich eine Lampe um weniger, sieht man es nicht, und ihr Schein wird nicht neu gemalt. Am Tag flackern drei Lampen so leise. */
+const FLACKERT = 0.01;
+
 /**
  * Alle Draufsichten der Anlage: Bemalung, eigene Farbe der Regionen, Fußschatten, Lampenlicht und Straßenschnee.
  * Bemalung und Licht liegen zweimal vor, einmal für den ganzen Tisch und einmal scharf um den Blickpunkt. Feuer hoch oben hat eine eigene Ebene in
@@ -137,7 +140,7 @@ export class GroundMaps implements Lights {
   private light: THREE.WebGLArrayRenderTarget;
   private lightClose: THREE.WebGLRenderTarget;
   /** Was in beiden Lichtkarten steht: Zahl der Lampen und Nahausschnitt. `n` −1: nichts Gültiges */
-  private readonly schein = { n: -1, kante: 0, x: 0, z: 0 };
+  private readonly schein = { n: -1, kante: 0, x: 0, z: 0, at: new Float32Array(), col: new Float32Array() };
   private snowMap: THREE.WebGLRenderTarget;
   private ink = new THREE.Scene();
   private shades = new THREE.Scene();
@@ -402,27 +405,31 @@ export class GroundMaps implements Lights {
     const at = this.lampAt.array as Float32Array, col = this.lampCol.array as Float32Array;
     const w = U.uWin.value, kante = this.near ? this.edge : 0, { schein } = this;
     let n = 0, neu = false;
-    const setz = (l: Float32Array, i: number, v: number): void => {
-      if (l[i] !== (v = Math.fround(v))) l[i] = v, (neu = true);
+    // Verglichen wird mit dem zuletzt Gemalten, nicht mit dem vorigen Bild: Langsames Flackern käme sonst nie an.
+    const setz = (l: Float32Array, gemalt: Float32Array, i: number, v: number, spielraum = 0): void => {
+      l[i] = v;
+      if (!(Math.abs(l[i]! - gemalt[i]!) <= spielraum)) neu = true;
     };
     for (const list of [this.lamps, moving])
       for (const l of list) {
         if (l.hoch !== undefined) continue;
         const k = l.power * (l.on ? l.on() : night) * (l.q >= 0 ? power[l.q]! : 1);
         if (k < 0.004) continue;
-        setz(at, n * 3, l.x);
-        setz(at, n * 3 + 1, l.z);
-        setz(at, n * 3 + 2, l.r);
-        setz(col, n * 3, l.color.r * k);
-        setz(col, n * 3 + 1, l.color.g * k);
-        setz(col, n++ * 3 + 2, l.color.b * k);
+        setz(at, schein.at, n * 3, l.x);
+        setz(at, schein.at, n * 3 + 1, l.z);
+        setz(at, schein.at, n * 3 + 2, l.r);
+        setz(col, schein.col, n * 3, l.color.r * k, FLACKERT);
+        setz(col, schein.col, n * 3 + 1, l.color.g * k, FLACKERT);
+        setz(col, schein.col, n * 3 + 2, l.color.b * k, FLACKERT);
+        n++;
       }
-    if (neu) this.lampAt.needsUpdate = this.lampCol.needsUpdate = true;
     this.whole();
     this.burn(gl, moving.filter((l) => l.hoch !== undefined), night);
     // Am Tag brennen wenige Lampen, und keine davon fährt: Dann steht der Schein schon da.
     if (!neu && n === schein.n && kante === schein.kante && w.x === schein.x && w.y === schein.z) return;
-    Object.assign(schein, { n, kante, x: w.x, z: w.y });
+    Object.assign(schein, { n, kante, x: w.x, z: w.y, at: at.slice(), col: col.slice() });
+    // Ohne den Vorratsplatz dahinter. Ein Bereich der Länge 0 lüde alles.
+    if (n) for (const a of [this.lampAt, this.lampCol]) a.addUpdateRange(0, n * 3), (a.needsUpdate = true);
     this.lampGeo.instanceCount = n;
     this.draw(gl, this.glow, this.light, 0);
     if (!this.near) return;

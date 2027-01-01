@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { anfang, bewerte, bild, ecken, folge, gestuft, imBild, leineImBild, ordnen, reihe, type Folge, type Keyed } from './fein.ts';
-import { Baker, bake, type Geo, type Part } from './geo.ts';
+import { Baker, bake, cornersOf, type Geo, type Part } from './geo.ts';
 import { ablegen, packen } from './kopie.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import type { View } from './view.ts';
@@ -10,8 +10,8 @@ const SIZE = 80;
 const DENSE = 80000;
 /** Was abseits seiner Kachel liegt, weil es in Tischkoordinaten gebaut ist, kommt in große Felder. Es ist wenig, und jedes Netz kostet einen Aufruf. */
 const WIDE = 400;
-/** Ecken je Millisekunde beim Nachreichen, vorsichtig geschätzt; wird im Betrieb nachgeführt */
-const RATE = 6000;
+/** Ein Häppchen beim Nachreichen: so viele Teile, und das Achtfache an Ecken, bis wieder auf die Uhr gesehen wird. Auf langsamen Geräten etwa eine Millisekunde. */
+const BISSEN = 256;
 /** Sekunden, in denen nachgereichte Teile vom größten zum kleinsten erscheinen */
 const ARRIVE = 1.2;
 
@@ -24,11 +24,33 @@ type Seen = (at: THREE.Vector3) => boolean;
  * Ein sortiertes Netz. Eine Kachel hat eines oder einige aus dem Start und wenige aus den nachgereichten Orten.
  * `whole` umfasst alle Netze, die aus derselben Kachel entstanden: Danach misst die Auswahl, solange `ganz` aus ist.
  */
-type Tile = Folge & { mesh: THREE.Mesh; box: THREE.Box3; whole: THREE.Box3; at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; seen: Seen | undefined; /** Nachgereicht, ohne Schatten */ nah: boolean; /** Größtes Teil */ top: number };
-type Batch = { sorted: Keyed[]; baker: Baker; whole: THREE.Box3; seen?: Seen };
+type Tile = Folge & { mesh: THREE.Mesh; box: THREE.Box3; whole: THREE.Box3; at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; seen: Seen | undefined; /** Nachgereicht, ohne Schatten */ nah: boolean; /** Größtes Teil */ top: number; /** Ragt sein Kasten ins Bild? Sonst wirft es nur Schatten hinein. */ imBild: boolean };
+/** Arbeit, die nach jedem Häppchen innehält; `true`, wenn gerade ein Netz fertig wurde */
+type Gang = Generator<boolean, void>;
 type Place = { x: number; z: number; build: () => Geo; seen: Seen | undefined };
 const cell = (x: number, z: number, size = SIZE): string => `${Math.floor(x / size)}/${Math.floor(z / size)}`;
 const BOX = new THREE.Box3(), MID = new THREE.Vector3();
+/** Wie `l.sort(reihe)`, in Häppchen: kurze Stücke sortieren, dann paarweise zusammenlegen */
+function* sortiere(l: Keyed[]): Generator<boolean, Keyed[]> {
+  let laeufe: Keyed[][] = [];
+  for (let i = 0; i < l.length; i += BISSEN) {
+    laeufe.push(l.slice(i, i + BISSEN).sort(reihe));
+    yield false;
+  }
+  while (laeufe.length > 1) {
+    const neu: Keyed[][] = [];
+    for (let i = 0; i < laeufe.length; i += 2) {
+      const a = laeufe[i]!, b = laeufe[i + 1] ?? [], out: Keyed[] = [];
+      for (let x = 0, y = 0; x < a.length || y < b.length; ) {
+        out.push(y >= b.length || (x < a.length && reihe(a[x]!, b[y]!) <= 0) ? a[x++]! : b[y++]!);
+        if (out.length % (BISSEN * 8) === 0) yield false;
+      }
+      neu.push(out);
+    }
+    laeufe = neu;
+  }
+  return laeufe[0] ?? [];
+}
 
 /**
  * Alles Unbewegte. Je Kachel ein Netz, Bauteile nach Größe sortiert (`Folge`), Kleines am Ende der Liste fällt weg.
@@ -40,49 +62,62 @@ export class Tiles {
   bytes = 0;
   private material: THREE.Material;
   private places: Place[] = [];
-  private batches: Batch[] = [];
+  /** Was gerade zu Netzen wird */
+  private gang: Gang | null = null;
   /** Orte einer Kachel, die gerade zu einem gemeinsamen Netz zusammenkommen */
-  private open: { cell: string; parts: Part[] } | null = null;
+  private open: { cell: string; parts: Keyed[] } | null = null;
   private seed = 0;
-  private rate = RATE;
 
   constructor(sources: readonly Geo[], material: THREE.Material) {
     this.material = material;
-    for (const b of this.sort(sources)) {
-      b.baker.step();
-      this.finish(b, 1);
-    }
+    for (const l of this.sort(sources)) for (const _ of this.split(l, 1));
   }
-  /** Teile auf Kacheln verteilen und je Kachel nach Größe ordnen */
-  private sort(sources: readonly Geo[]): Batch[] {
+  /** Teile benoten; jedes bekommt dabei seine Nummer */
+  private note(parts: readonly Part[]): Keyed[] {
+    return bewerte(parts, (this.seed += parts.length) - parts.length);
+  }
+  /** Teile auf Kacheln verteilen */
+  private sort(sources: readonly Geo[]): Keyed[][] {
     const by = new Map<string, Keyed[]>();
     for (const g of sources)
-      for (const q of bewerte(g.parts, (this.seed += g.parts.length) - g.parts.length)) {
+      for (const q of this.note(g.parts)) {
         const e = q.p.at.elements, k = cell(e[12]!, e[14]!);
         let l = by.get(k);
         if (!l) by.set(k, (l = []));
         l.push(q);
       }
-    return [...by.values()].flatMap((l) => this.split(l));
+    return [...by.values()];
   }
   /** Schwere und weit verstreute Kacheln nach dem wirklichen Ort ihrer Teile zerlegen */
-  private split(l: Keyed[]): Batch[] {
+  private *split(l: readonly Keyed[], here: number): Gang {
     const whole = new THREE.Box3(), by = new Map<string, Keyed[]>(), dense = l.reduce((n, { p }) => n + p.shape.getAttribute('position').count, 0) > DENSE * 3;
-    for (const q of l) {
-      const e = q.p.at.elements;
+    for (let i = 0; i < l.length; i++) {
+      const q = l[i]!, e = q.p.at.elements;
       if (!q.p.shape.boundingBox) q.p.shape.computeBoundingBox();
       const m = BOX.copy(q.p.shape.boundingBox!).applyMatrix4(q.p.at).getCenter(MID), away = Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
       by.get(k)?.push(q) ?? by.set(k, [q]);
+      if (i % BISSEN === BISSEN - 1) yield false;
     }
-    return [...by.values()].map((q) => this.batch(q, whole));
+    for (const q of by.values()) yield* this.netz(q, whole, here);
   }
-  private batch(sorted: Keyed[], whole: THREE.Box3): Batch {
-    sorted.sort(reihe);
-    return { sorted, whole, baker: new Baker(sorted.map((q) => q.p), true) };
-  }
-  private finish({ sorted, baker, whole, seen }: Batch, here: number): void {
-    const geometry = baker.geometry(), f = folge(sorted);
-    geometry.computeBoundingBox();
+  /** Nach Größe ordnen und ein Netz daraus machen */
+  private *netz(l: Keyed[], whole: THREE.Box3, here: number, seen?: Seen): Gang {
+    const sorted = yield* sortiere(l);
+    // Sonst sucht `Baker` die gemeinsamen Ecken aller eigenen Formen auf einen Schlag.
+    let n = 0;
+    for (const { p } of sorted) if ((n += cornersOf(p.shape).index.length) > BISSEN * 8) {
+      n = 0;
+      yield false;
+    }
+    const baker = new Baker(sorted.map((q) => q.p), true);
+    yield false;
+    while (!baker.step(BISSEN * 8)) yield false;
+    yield false;
+    const geometry = baker.geometry(), f = folge(sorted), pos = geometry.getAttribute('position').array, box = (geometry.boundingBox = new THREE.Box3());
+    for (let i = 0; i < pos.length; i += 3) {
+      box.expandByPoint(MID.set(pos[i]!, pos[i + 1]!, pos[i + 2]!));
+      if (i % (BISSEN * 96) === BISSEN * 96 - 3) yield false;
+    }
     whole.union(geometry.boundingBox!);
     // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
     geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
@@ -94,9 +129,12 @@ export class Tiles {
     mesh.receiveShadow = true;
     mesh.visible = false;
     this.triangles += f.ends[f.ends.length - 1]! / 3;
-    const t: Tile = { ...f, mesh, box: geometry.boundingBox!.clone(), whole, at: geometry.boundingSphere!.center.clone(), here, seen, nah: here < 1, top: Math.max(f.keys[f.leinen] ?? 0, f.leinen ? f.keys[f.leinen - 1]! : 0) };
+    const t: Tile = { ...f, mesh, box: geometry.boundingBox!.clone(), whole, at: geometry.boundingSphere!.center.clone(), here, seen, nah: here < 1, top: Math.max(f.keys[f.leinen] ?? 0, f.leinen ? f.keys[f.leinen - 1]! : 0), imBild: true };
+    // three nähme die Kugel, und die ragt oft ins Bild, wenn nur der Schatten hineinfällt. Beides hat `select` schon geprüft.
+    mesh.intersectsFrustum = (k) => !bild.view || t.imBild || (bild.sonne?.istLicht(k) ?? false);
     this.list.push(t);
     this.group.add(mesh);
+    yield true;
   }
 
   /**
@@ -109,33 +147,29 @@ export class Tiles {
   }
   /** Zahl der angemeldeten Orte, die noch fehlen */
   get pending(): number {
-    return this.places.length + this.batches.length + (this.open ? 1 : 0);
+    return this.places.length + (this.gang ? 1 : 0) + (this.open ? 1 : 0);
   }
-  /** Je Bild rufen: arbeitet höchstens rund `ms` Millisekunden, nächste Orte zuerst. Liefert die Zahl offener Orte. */
-  work(v: View, ms = 2): number {
-    const start = performance.now(), left = () => ms - (performance.now() - start);
-    while (left() > 0.2) {
-      const b = this.batches[0];
-      if (b) {
-        const t = performance.now(), n = Math.max(500, left() * this.rate);
-        const done = b.baker.step(n), took = performance.now() - t;
-        if (!done && took > 0.1) this.rate += (n / took - this.rate) * 0.3;
-        if (!done) continue;
-        this.batches.shift();
-        this.finish(b, 0);
+  /** Je Bild rufen: arbeitet höchstens rund `ms` Millisekunden, nächste Orte zuerst. Länger wird es nur, wenn ein einzelnes `build` länger braucht. Liefert die Zahl offener Orte. */
+  work(v: View, ms = 4): number {
+    const start = performance.now();
+    while (performance.now() - start < ms) {
+      if (this.gang) {
+        const { done, value } = this.gang.next();
+        if (done) this.gang = null;
         // Höchstens ein neues Netz je Bild: Auch das Hochladen kostet.
-        break;
+        if (value) break;
+        continue;
       }
-      const k = this.next(v), open = this.open;
+      const k = this.next(v), { open } = this;
       if (open && (k < 0 || open.parts.length > CROWD)) {
         this.open = null;
-        if (open.parts.length) this.batches.push(...this.split(bewerte(open.parts, (this.seed += open.parts.length) - open.parts.length)));
+        this.gang = this.split(open.parts, 0);
         continue;
       }
       if (k < 0) break;
-      const p = this.places.splice(k, 1)[0]!, { parts } = p.build();
+      const p = this.places.splice(k, 1)[0]!, parts = this.note(p.build().parts);
       if (p.seen) {
-        if (parts.length) this.batches.push({ ...this.batch(bewerte(parts, (this.seed += parts.length) - parts.length), new THREE.Box3()), seen: p.seen });
+        if (parts.length) this.gang = this.netz(parts, new THREE.Box3(), 0, p.seen);
       } else {
         this.open ??= { cell: cell(p.x, p.z), parts: [] };
         for (const q of parts) this.open.parts.push(q);
@@ -171,7 +205,7 @@ export class Tiles {
     const { sonne, fein: { teile, ganz } } = bild;
     for (const t of this.list) {
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
-      const seen = v.seiten.kasten(t.box), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
+      const seen = (t.imBild = v.seiten.kasten(t.box)), schattet = !t.nah && (sonne?.trifftKasten(t.box) ?? true);
       t.mesh.visible = seen || schattet;
       if (!t.mesh.visible) continue;
       // Ein Ort mit eigener Regel steht für sich.

@@ -194,9 +194,15 @@ export function zahnreihe(t: Trasse, draw: Geo): { mesh: THREE.InstancedMesh; se
     const key = wagen.map((w) => `${w.at.toFixed(3)}/${w.seite}`).join();
     if (key === last) return;
     last = key;
-    for (let i = 0; i < t.zaehne.count; i++) if (!vorher || t.zaehne.offen(i, wagen) || t.zaehne.offen(i, vorher)) mesh.setMatrixAt(i, t.zaehne.lage(i, wagen, m));
+    const a = mesh.instanceMatrix;
+    // three leert die Liste beim Hochladen. Steht noch etwas darin, war die Bahn nicht im Bild: Dann geht beim Wiedersehen alles hinüber.
+    if (a.updateRanges.length) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length);
+    for (let i = 0; i < t.zaehne.count; i++) if (!vorher || t.zaehne.offen(i, wagen) || t.zaehne.offen(i, vorher)) {
+      mesh.setMatrixAt(i, t.zaehne.lage(i, wagen, m));
+      a.addUpdateRange(i * 16, 16);
+    }
     vorher = wagen;
-    mesh.instanceMatrix.needsUpdate = true;
+    a.needsUpdate = true;
   };
   set([]);
   mesh.computeBoundingSphere();

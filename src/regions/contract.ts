@@ -240,7 +240,7 @@ export interface Site {
   window(w: WindowSpot, lit: string | Level): void;
   /** Schornstein, raucht tagsüber */
   chimney(x: number, y: number, z: number): void;
-  /** Alle Schilder teilen sich wenige Bögen. `write` malt den ganzen Bogen neu in den Grafikspeicher: nur bei neuem Text rufen. */
+  /** Alle Schilder teilen sich wenige Bögen. `write` malt den ganzen Bogen neu in den Grafikspeicher: nur bei neuem Text rufen, und nur für Schilder mit `wechselt`, deren Bogen ist klein. */
   sign(s: SignSpot): { write(text: Aufschrift): void };
   /**
    * Schrift aus Körpern statt Farbe. Wie `near`, aber in einem eigenen Netz, das nach einem Sprachwechsel neu entsteht: In `draw` gehört nur,

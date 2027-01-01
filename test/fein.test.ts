@@ -4,9 +4,44 @@ import * as THREE from 'three';
 import { QUALITY } from '../src/view/engine.ts';
 import { anfang, bild, ecken, ordnen, sammelnetz } from '../src/view/fein.ts';
 import { Geo, bake } from '../src/view/geo.ts';
+import { hochladen } from '../src/view/hochladen.ts';
 import { Movers } from '../src/view/movers.ts';
 import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
 import { View } from '../src/view/view.ts';
+
+/** Grafikkarte, die nur mitschreibt: was hinübergeht und was danach wirklich dort steht */
+function karte() {
+  const log: THREE.Texture[] = [], drin = new Map<THREE.Texture, Float32Array>(), zahlen = (t: THREE.Texture): Float32Array => (t.image as { data: Float32Array }).data;
+  const stand = new Map<THREE.Texture, number>();
+  const gl = {
+    // Wie three: Was in dieser Fassung schon drüben ist, geht nicht noch einmal.
+    initTexture: (t: THREE.Texture) => {
+      if (stand.get(t) === t.version) return;
+      stand.set(t, t.version);
+      log.push(t);
+      drin.set(t, zahlen(t).slice());
+    },
+    copyTextureToTexture: (von: THREE.DataTexture, nach: THREE.DataTexture, { min, max }: THREE.Box2) => {
+      log.push(nach);
+      const je = zahlen(von).length / von.image.height;
+      drin.get(nach)!.set(zahlen(von).subarray(min.y * je, max.y * je), min.y * je);
+    },
+  } as unknown as THREE.WebGLRenderer;
+  return { gl, log, drin };
+}
+type Innen = { _multiDrawCount: number; _multiDrawCounts: Int32Array; _indirectTexture: THREE.Texture; _matricesTexture: THREE.Texture };
+/** Zeichnet `b` im Schatten oder im Bild: Ecken und Ort je Teil, gelesen aus dem, was die Grafikkarte dafür hat */
+function zeichne(b: THREE.BatchedMesh, { gl, drin }: ReturnType<typeof karte>, schatten: boolean): { ecken: number; x: number }[] {
+  const args = [gl, null, null, b.geometry, b.material, null] as never as [never, never, never, never, never, never], l = b as unknown as Innen;
+  // Im Schatten nennt three noch die Kamera des Lichts.
+  if (schatten) b.onBeforeShadow(...args, null as never);
+  else b.onBeforeRender(...args);
+  const plätze = drin.get(l._indirectTexture)!, lagen = drin.get(l._matricesTexture)!;
+  const out = Array.from({ length: l._multiDrawCount }, (_, k) => ({ ecken: l._multiDrawCounts[k]!, x: lagen[plätze[k]! * 16 + 12]! }));
+  if (schatten) b.onAfterShadow(...args, null as never);
+  else b.onAfterRender(...args);
+  return out;
+}
 
 /** Kamera blickt aus `dist` auf den Nullpunkt, die Sonne steht im Westen. */
 function blick(dist: number) {
@@ -39,22 +74,65 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
   // Im Bild; hinter der Kamera; westlich des Bildes mit Schatten darin
   for (const [x, y, z] of [[0, 0, 0], [0, 200, 300], [-60, 30, 0]] as const) b.setMatrixAt(b.addInstance(0), new THREE.Matrix4().makeTranslation(x, y, z));
   sammelnetz(b, [folge]);
-  const { cam, view, sonne, licht } = blick(100), counts = (): number[] => {
-    const l = b as unknown as { _multiDrawCount: number; _multiDrawCounts: Int32Array };
-    return [...l._multiDrawCounts.subarray(0, l._multiDrawCount)].map((c) => c / 36);
-  };
+  b.castShadow = true;
+  const { view, sonne, licht } = blick(100), gpu = karte(), szene = new THREE.Scene().add(b), würfel = (schatten: boolean): number[] => zeichne(b, gpu, schatten).map((t) => t.ecken / 36);
   const vorher = { ...bild };
   try {
     for (const [q, im, schatten] of [['mittel', [3], [3, 3]], ['niedrig', [2], [2, 2]]] as const) {
       Object.assign(bild, { view, sonne, fein: QUALITY[q].fein });
-      // Erst der Schatten, dann das Bild, wie three zeichnet
-      const args = [{}, null, cam, b.geometry, b.material, null] as unknown as Parameters<THREE.BatchedMesh['onBeforeRender']>;
+      hochladen(gpu.gl, szene);
       assert.equal(b.intersectsFrustum(licht), true);
-      assert.deepEqual(counts(), schatten, `${q}, Schatten`);
+      assert.deepEqual(würfel(true), schatten, `${q}, Schatten`);
       assert.equal(b.intersectsFrustum(view.frustum), true);
-      b.onBeforeRender(...args);
-      assert.deepEqual(counts(), im, `${q}, Bild`);
+      assert.deepEqual(würfel(false), im, `${q}, Bild`);
     }
+  } finally {
+    Object.assign(bild, vorher);
+  }
+});
+
+test('Schatten und Bild haben eigene Listen, und was sich nicht ändert, geht kein zweites Mal hinüber', () => {
+  const form = new THREE.BoxGeometry(2, 2, 2).toNonIndexed(), b = new THREE.BatchedMesh(4, 36, 0, new THREE.MeshBasicMaterial()), setze = (i: number, x: number, y = 0, z = 0): void => void b.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z));
+  b.addGeometry(form);
+  // Hinter der Kamera; westlich des Bildes mit Schatten darin; zwei im Bild
+  for (const [x, y, z] of [[1, 200, 300], [-60, 30, 0], [3, 0, 0], [4, 0, 0]] as const) setze(b.addInstance(0), x, y, z);
+  sammelnetz(b);
+  b.castShadow = true;
+  const { view, sonne, licht } = blick(100), gpu = karte(), szene = new THREE.Scene().add(b), vorher = { ...bild };
+  /** Ein Bild: So viele Texturen gehen vorher hinüber, und gezeichnet wird an diesen Orten. */
+  const zeigt = (schatten: number[], imBild: number[]): number => {
+    gpu.log.length = 0;
+    hochladen(gpu.gl, szene);
+    const n = gpu.log.length;
+    assert.ok((b as unknown as Innen)._indirectTexture.version, 'Auch zwischen den Bildern steht eine Liste bereit, die es dort gibt');
+    assert.deepEqual([true, false].map((s) => zeichne(b, gpu, s).map((t) => t.x)), [schatten, imBild]);
+    assert.equal(gpu.log.length, n, 'Im Zeichnen kommt nichts mehr nach');
+    return n;
+  };
+  try {
+    Object.assign(bild, { view, sonne, fein: QUALITY.mittel.fein });
+    // Beim Aufwärmen bindet `Engine.prime` die Liste, bevor etwas darin steht.
+    gpu.gl.initTexture((b as unknown as Innen)._indirectTexture);
+    assert.ok(zeigt([-60, 3, 4], [3, 4]) > 0);
+    assert.equal(zeigt([-60, 3, 4], [3, 4]), 0, 'Im zweiten Bild hat sich nichts geändert');
+    setze(3, 5);
+    assert.equal(zeigt([-60, 3, 5], [3, 5]), 1, 'Nur die Lagen');
+    setze(0, 2, 200, 300);
+    assert.equal(zeigt([-60, 3, 5], [3, 5]), 0, 'Was niemand sieht, bleibt hier');
+    b.setVisibleAt(1, false);
+    zeigt([3, 5], [3, 5]);
+    assert.equal(zeigt([3, 5], [3, 5]), 0);
+    b.setInstanceCount(200);
+    const viele = Array.from({ length: 100 }, (_, i) => i / 16);
+    for (const x of viele) setze(b.addInstance(0), x);
+    zeigt([3, 5, ...viele], [3, 5, ...viele]);
+    assert.equal(zeigt([3, 5, ...viele], [3, 5, ...viele]), 0, 'Auch ein gewachsenes Netz ruht');
+    b.visible = false;
+    setze(3, 6);
+    gpu.log.length = 0;
+    hochladen(gpu.gl, szene);
+    assert.equal(gpu.log.length, 0, 'Verborgenes wartet');
+    assert.equal(b.intersectsFrustum(licht), true);
   } finally {
     Object.assign(bild, vorher);
   }

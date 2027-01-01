@@ -1,9 +1,9 @@
 /** Gebaute Tunnel: Röhre mit Laibung und Lampen, die Portale davor und was der Fahrgast unterwegs entdeckt. */
-import * as THREE from 'three';
 import { pose } from '../../core/path.ts';
 import { grid, steps } from '../../regions/flaechen.ts';
 import type { Geo } from '../geo.ts';
-import { sign } from '../material.ts';
+import type { SignOpts } from '../material.ts';
+import type { Signs } from '../signs.ts';
 import { KAEMPFER, SCHEITEL, WEIT, roehren, type Mund, type Roehre } from './roehren.ts';
 
 const DRY = { snow: 0 } as const;
@@ -58,13 +58,9 @@ const zapfen = (g: Geo, breit: number, y: number, z: number): void => {
     g.cone(0.055 + 0.03 * k, l, (i / 12 - 0.5) * breit + (k - 0.5) * 0.2, y - l, z, 0xcfe4f4, { ...DRY, rx: Math.PI }, 6);
   }
 };
-const tafel = (group: THREE.Group, m: Mund, vor: number, hoch: number, text: string, w: number, h: number, o: Parameters<typeof sign>[3]): void => {
-  const s = sign(text, w, h, o);
-  s.position.set(m.x + m.dx * vor, m.y + hoch, m.z + m.dz * vor);
-  s.rotation.y = Math.atan2(m.dx, m.dz);
-  group.add(s);
-};
-function stadtportal(g: Geo, group: THREE.Group, m: Mund): void {
+const tafel = (signs: Signs, m: Mund, vor: number, hoch: number, text: string, w: number, h: number, o: SignOpts): void =>
+  void signs.add({ text, w, h, o, at: [m.x + m.dx * vor, m.y + hoch, m.z + m.dz * vor], ry: Math.atan2(m.dx, m.dz) });
+function stadtportal(g: Geo, signs: Signs, m: Mund): void {
   const st = 0x8a8178, rand = 0x776f67;
   g.at(m.x + m.dx * 0.6, 0, m.z + m.dz * 0.6, Math.atan2(m.dx, m.dz), () => {
     const stein = { stuff: 'bruchstein' } as const;
@@ -86,10 +82,10 @@ function stadtportal(g: Geo, group: THREE.Group, m: Mund): void {
     g.box(4.5, 1.12, 0.1, 0, 5.2, 0.53, 0x3b2f27, { snow: 0.4 });
     g.ball(0.1, 0, 6.55, 0.78, 0xffdf9e, { ...DRY, glow: 2.4 }, 7).box(0.5, 0.06, 0.4, 0, 6.66, 0.7, 0x2f2a26, { snow: 0.6 });
   });
-  tafel(group, m, 1.2, 5.76, 'Murmeltiertunnel\nBitte leise. Hier wird geschlafen.', 4.3, 0.94, { bg: '#3f5a4c', fg: '#f3e6c4', px: 150 });
+  tafel(signs, m, 1.2, 5.76, 'Murmeltiertunnel\nBitte leise. Hier wird geschlafen.', 4.3, 0.94, { bg: '#3f5a4c', fg: '#f3e6c4', px: 150 });
 }
 /** Ein Türrahmen aus Stuck: Der Berg ist aus Gips, und Gips will ins Wohnzimmer. */
-function gipsportal(g: Geo, group: THREE.Group, m: Mund): void {
+function gipsportal(g: Geo, signs: Signs, m: Mund): void {
   const G = 0xf2ece1, H = 0xe2d9ca, T = 0xd2c7b6;
   g.at(m.x + m.dx * 0.6, m.y, m.z + m.dz * 0.6, Math.atan2(m.dx, m.dz), () => {
     const putz = { stuff: 'putz' } as const;
@@ -113,17 +109,17 @@ function gipsportal(g: Geo, group: THREE.Group, m: Mund): void {
     g.roof(7.3, 1.5, 1.4, 0, 5.8, 0.15, G, putz);
     zapfen(g, 7, 4.46, 0.92);
   });
-  tafel(group, m, 1.2, 5.16, 'Gipstunnel. Frisch gestrichen, bitte nicht anlehnen.', 5.6, 0.5, { bg: '#f6f1e6', fg: '#a23a52', px: 100 });
+  tafel(signs, m, 1.2, 5.16, 'Gipstunnel. Frisch gestrichen, bitte nicht anlehnen.', 5.6, 0.5, { bg: '#f6f1e6', fg: '#a23a52', px: 100 });
 }
 
-/** Alle Röhren und Portale. Festes kommt in `g`, Schilder in die Gruppe. */
-export function buildTunnels(g: Geo, group: THREE.Group): void {
+/** Alle Röhren und Portale. Festes kommt in `g`, Schilder auf den Bogen. */
+export function buildTunnels(g: Geo, signs: Signs): void {
   const o = pose();
   for (const r of roehren) {
     // Den Tunnel am Salzstollen baut dessen Modell.
     if (r.art === 'stollen') continue;
     roehre(g, r, TON[r.art]);
-    for (const m of r.mund) (r.art === 'stadt' ? stadtportal : gipsportal)(g, group, m);
+    for (const m of r.mund) (r.art === 'stadt' ? stadtportal : gipsportal)(g, signs, m);
     if (r.art === 'stadt') {
       r.path.at((r.von + r.bis) / 2, o);
       g.at(o.x - o.dz * (WEIT - 0.32), o.y + 1.1, o.z + o.dx * (WEIT - 0.32), Math.atan2(o.dx, o.dz), () => murmeltier(g));

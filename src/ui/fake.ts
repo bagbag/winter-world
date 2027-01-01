@@ -595,7 +595,7 @@ export class FakeView implements ViewPort {
       { ...tun('polarlicht', 'Polarlicht'), group: 'staunen', order: { kind: 'überraschung', was: 'polarlicht' }, läuft: true },
     ];
   }
-  async inSight(max: number): Promise<readonly { target: Target; label: string }[]> {
+  inSight(max: number): readonly { target: Target; label: string }[] {
     const vis = <T extends { id: Ref }>(l: T[]) => l.filter((q) => { const s = this.onScreen(q.id); return s && !s.edge; });
     return [
       ...vis(THINGS.filter((t) => t.kind !== 'schild')).slice(0, 5).map((t) => ({ target: t.id as Target, label: t.verb })), ...vis(PEOPLE.filter((p) => !p.inside)).slice(0, 4).map((p) => ({ target: p.id as Target, label: `${p.name}, ${this.w.person(p.id)!.now}` })), ...vis(PLACES).slice(0, 3).map((p) => ({ target: p.id as Target, label: p.name })),

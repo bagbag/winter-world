@@ -61,7 +61,7 @@ const SLOT = { y: 1.04, z: 0.42 } as const;
 /** Vorrat für ferne Fassungen je Figur im Mittel; Tiere brauchen mehr, Leute weniger */
 const FAR_V = 130, FAR_I = 420;
 
-/** Knochen aus der Textur; die Zeile ist die Nummer der Figur im BatchedMesh. */
+/** Knochen aus der Textur. Die Zeile ist der Platz der Figur unter denen, die gerade gezeichnet werden (`sieben`). */
 const SKIN = /* glsl */ `
 attribute vec4 aSkin;
 uniform highp sampler2D uBones;
@@ -86,8 +86,10 @@ function skinned<T extends THREE.Material>(m: T, bones: Bones, hand?: { value: T
     s.uniforms.uBones = bones;
     s.vertexShader = s.vertexShader
       .replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${SKIN}`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(pose()) * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose() * vec4(transformed, 1.0)).xyz;');
+      // Der Schatten braucht keine Normalen. Einmal gelesen wird vor beidem.
+      .replace('#include <batching_vertex>', '#include <batching_vertex>\nmat4 knochen = pose();')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(knochen) * objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (knochen * vec4(transformed, 1.0)).xyz;');
     if (!hand) return;
     // Die Lichtkarte leuchtet den Boden aus. Ein Gesicht über einer Laterne braucht den Schein von unten vorn.
     s.uniforms.uHand = hand;
@@ -159,12 +161,18 @@ export class FolkView {
   private items: Props;
   private known: Record<string, Item>;
   private poses: Readonly<Record<string, CustomPose>>;
-  private bones: Bones;
+  /** Setzt `sieben`, vor dem ersten Zeichnen ist sie leer. */
+  private bones: Bones = { value: new THREE.DataTexture(new Float32Array(WIDTH * 4), WIDTH, 1, THREE.RGBAFormat, THREE.FloatType) };
   /** Licht dicht vor einem Gesicht, Windlicht oder Lämpchen: Ort und Stärke. Es gibt höchstens eines, das Windlicht geht vor. */
   private hand = { value: new THREE.Vector4() };
+  /** Knochen je Platz im Netz */
   private data: Float32Array;
   /** Umkugel je Platz im Netz: x, y, z, Halbmesser */
   private readonly orte: number[] = [];
+  /** In welchem von drei Bildern sich jeder regt; 3: in jedem. Siehe `show` */
+  private readonly takt: number[] = [];
+  /** Wie oft sich jemandes Knochen schon geregt haben */
+  private readonly stand: number[] = [];
   private cap = 384;
   private tracks = new Map<object, Track>();
   private pools: [Pool, Pool];
@@ -191,13 +199,12 @@ export class FolkView {
     this.known = { ...ITEMS };
     for (const k in o.items) this.known[k] = { on: 'rechts', make: o.items[k]! };
     this.data = new Float32Array(this.cap * STRIDE);
-    this.bones = { value: this.texture() };
     this.mesh = new THREE.BatchedMesh(this.cap, near * ROOM[0].v + mid * ROOM[1].v + this.cap * FAR_V, near * ROOM[0].i + mid * ROOM[1].i + this.cap * FAR_I, skinned(paint({ snow: false, roughness: 0.46, roam: true }), this.bones, this.hand));
     this.mesh.customDepthMaterial = skinned(new THREE.MeshDepthMaterial(), this.bones);
     sieben(this.mesh, (i, schatten) => {
       const { orte } = this, { view, sonne } = bild, x = orte[i * 4]!, y = orte[i * 4 + 1]!, z = orte[i * 4 + 2]!, r = orte[i * 4 + 3]!;
       return !sonne || (schatten ? sonne.trifft(x, y, z, r) : view!.sieht(x, y, z, r)) ? GANZ : NICHTS;
-    });
+    }, undefined, { je: STRIDE, daten: () => this.data, textur: this.bones, stand: (i) => this.stand[i] ?? 0, gruppen: 4, gruppe: (i) => this.takt[i]! });
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     const dot = dress(outfitOf('Niemand'), 2);
     this.pools = [new Pool(this.mesh, near, ROOM[0], dot), new Pool(this.mesh, mid, ROOM[1], dot)];
@@ -205,18 +212,11 @@ export class FolkView {
     this.group.add(this.mesh, this.items.mesh);
     for (let i = 0; i < 60; i++) this.lamps.push({ x: 0, z: 0, r: 2.8, color: new THREE.Color(0xffa040), q: -1, power: 0 });
   }
-  private texture(): THREE.DataTexture {
-    const t = new THREE.DataTexture(this.data as Float32Array<ArrayBuffer>, WIDTH, this.cap, THREE.RGBAFormat, THREE.FloatType);
-    t.needsUpdate = true;
-    return t;
-  }
   private grow(): void {
     this.cap *= 2;
     const old = this.data;
     this.data = new Float32Array(this.cap * STRIDE);
     this.data.set(old);
-    this.bones.value.dispose();
-    this.bones.value = this.texture();
     this.mesh.setInstanceCount(this.cap);
   }
 
@@ -313,10 +313,13 @@ export class FolkView {
     orte[o + 1] = y + tall / 2;
     orte[o + 2] = z;
     orte[o + 3] = tall * 2 + 0.5;
+    this.takt[t.inst] = d < 2 ? 3 : t.inst % 3;
     this.stats[(['near', 'mid', 'far'] as const)[d]]++;
     this.stats.triangles += this.mesh.getGeometryRangeAt(id)!.count / 3;
     // Fernes und Verdecktes bewegt sich nur jedes dritte Bild
-    return !t.posed || (seen && (d < 2 || (this.frame + t.inst) % 3 === 0));
+    const regt = !t.posed || (seen && (d < 2 || (this.frame + t.inst) % 3 === 0));
+    if (regt) this.stand[t.inst] = (this.stand[t.inst] ?? 0) + 1;
+    return regt;
   }
 
   /**
@@ -418,7 +421,6 @@ export class FolkView {
       this.bar[d] = Math.max(d ? MID : NEAR, r[this.room[d]] ?? 0);
       r.length = 0;
     }
-    this.bones.value.needsUpdate = true;
   }
   /** Zwischen den Händen einer Figur im letzten Bild oder, mit `links`, an der linken; +z zeigt nach vorn. false: Sie ist nicht zu sehen. */
   hände(f: Folk, links: boolean, out: THREE.Matrix4): boolean {

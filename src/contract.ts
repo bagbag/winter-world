@@ -295,8 +295,8 @@ export interface ViewPort {
   activate(target: Target): void;
   highlight(target: Target | null): void;
   revealThings(seconds: number): void;
-  /** Was sich im Bild antippen lässt. Kommt ein, zwei Bilder später, damit es dafür nicht stockt. */
-  inSight(max: number): Promise<readonly { readonly target: Target; readonly label: string }[]>;
+  /** Was sich im Bild antippen lässt. Wartet dafür auf das Bild, also nur nach einer Eingabe. `grob` wartet nicht und darf regelmäßig fragen, nennt aber auch manches Verdeckte. */
+  inSight(max: number, grob?: boolean): readonly { readonly target: Target; readonly label: string }[];
   onScreen(ref: Ref): OnScreen | null;
   /** Wohin man gerade schaut: Punkt auf dem Tisch, Standort der Kamera und Gegend; null: der ganze Tisch */
   where(): { readonly at: XZ; readonly from: XZ; readonly region: RegionId | null };

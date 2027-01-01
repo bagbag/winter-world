@@ -261,6 +261,7 @@ export class InSight {
   private ui: Ui;
   private rows: Rows<{ target: Target; label: string }>;
   private next = 0;
+  private grob = true;
   constructor(ui: Ui) {
     this.ui = ui;
     const ul = h('ul', {});
@@ -273,11 +274,21 @@ export class InSight {
       }
     });
     this.el = h('nav', { class: 'insicht', 'aria-label': 'In Sicht' }, h('h2', {}, 'In Sicht'), ul);
+    // Vorleser setzen den Fokus auch ohne Taste. Wer schon darin steht, behält seinen Knopf, alles Verdeckte ringsum verschwindet.
+    this.el.addEventListener('focusin', () => this.grob && this.frage(false));
   }
   tick(now: number): void {
     if (now < this.next || this.el.contains(document.activeElement)) return;
     this.next = now + 1000;
-    // Wer inzwischen darin steht, behält seine Liste. Antwortet die Grafik nicht, bleibt die alte.
-    void this.ui.view.inSight(12).then((l) => this.el.contains(document.activeElement) || this.rows.set(l), () => {});
+    // Ob ein Vorleser mitliest, weiß niemand, die Liste muss also immer stimmen. Auf das Bild zu warten kostet manche Geräte aber jedes Mal einen Ruckler.
+    this.frage(true);
+  }
+  /** Gleich kommt der Fokus vielleicht hier an. Dann zählt nur, was man wirklich sieht. */
+  genau(): void {
+    if (!this.el.inert && !this.el.contains(document.activeElement)) this.frage(false);
+  }
+  private frage(grob: boolean): void {
+    this.grob = grob;
+    this.rows.set(this.ui.view.inSight(12, grob));
   }
 }

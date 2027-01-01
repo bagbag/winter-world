@@ -12,6 +12,12 @@ export class Seiten {
     for (let i = 0; i < 24; i += 4) if (e[i]! * x + e[i + 1]! * y + e[i + 2]! * z + e[i + 3]! < -r) return false;
     return true;
   }
+  /** Liegt die Kugel ganz darin? */
+  umfasst(x: number, y: number, z: number, r: number): boolean {
+    const { e } = this;
+    for (let i = 0; i < 24; i += 4) if (e[i]! * x + e[i + 1]! * y + e[i + 2]! * z + e[i + 3]! < r) return false;
+    return true;
+  }
   kasten({ min, max }: THREE.Box3): boolean {
     const { e } = this;
     for (let i = 0; i < 24; i += 4) {

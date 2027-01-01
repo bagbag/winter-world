@@ -70,9 +70,10 @@ export class Sky {
   private meteor: THREE.Mesh;
   private readonly bilder = new Map<Figur, Sternbild>();
   private sparks: THREE.Points;
-  private sparkPos = new Float32Array(SPARKS * 3);
+  /** Einer mehr, als fliegen können: Der letzte bleibt immer schwarz. */
+  private sparkPos = new Float32Array((SPARKS + 1) * 3);
   private sparkVel = new Float32Array(SPARKS * 3);
-  private sparkCol = new Float32Array(SPARKS * 3);
+  private sparkCol = new Float32Array((SPARKS + 1) * 3);
   private sparkLife = new Float32Array(SPARKS);
   private nextSpark = 0;
   /** Wo der Schlitten im letzten Bild war: Schwebt er am Schornstein, glitzert nichts. */
@@ -217,6 +218,7 @@ export class Sky {
     const spg = new THREE.BufferGeometry();
     spg.setAttribute('position', new THREE.BufferAttribute(this.sparkPos, 3));
     spg.setAttribute('color', new THREE.BufferAttribute(this.sparkCol, 3));
+    spg.setDrawRange(SPARKS, 1);
     this.sparks = new THREE.Points(
       spg,
       new THREE.ShaderMaterial({
@@ -272,8 +274,7 @@ export class Sky {
       n++;
     }
     this.puffs.count = n;
-    this.puffs.instanceMatrix.needsUpdate = true;
-    this.puffInfo.needsUpdate = true;
+    if (n) for (const a of [this.puffs.instanceMatrix, this.puffInfo]) a.clearUpdateRanges(), a.addUpdateRange(0, n * a.itemSize), (a.needsUpdate = true);
 
     this.auroraMat.uniforms.uA!.value = w.events.aurora;
     this.aurora.visible = w.events.aurora > 0.002;
@@ -328,8 +329,11 @@ export class Sky {
 
     const loco = b.on ? 0.18 * (1 - w.daylight) : 0;
     Object.assign(this.lamps[1]!, { x: b.x, z: b.z, power: loco });
+    let von = SPARKS, bis = 0;
     for (let i = 0; i < SPARKS; i++) {
       if (this.sparkLife[i]! <= 0) continue;
+      von = Math.min(von, i);
+      bis = i + 1;
       this.sparkLife[i]! -= dt;
       const j = i * 3, drag = Math.exp(-dt * 1.35);
       this.sparkVel[j]! *= drag;
@@ -341,8 +345,15 @@ export class Sky {
         this.sparkCol[j + k]! *= f;
       }
     }
-    this.sparks.geometry.getAttribute('position').needsUpdate = true;
-    this.sparks.geometry.getAttribute('color').needsUpdate = true;
+    this.fliegen(von, bis);
+  }
+  /** Gezeichnet und hochgeladen werden nur die Funken von … bis, dazwischen liegen auch erloschene. */
+  private fliegen(von: number, bis: number): void {
+    const { geometry: g } = this.sparks;
+    // Ohne Funken bleibt der eine schwarze: Was nie gezeichnet wurde, hält beim ersten Mal das Bild an.
+    if (bis <= von) return g.setDrawRange(SPARKS, 1);
+    g.setDrawRange(von, bis - von);
+    for (const a of [g.getAttribute('position'), g.getAttribute('color')] as THREE.BufferAttribute[]) a.clearUpdateRanges(), a.addUpdateRange(von * 3, (bis - von) * 3), (a.needsUpdate = true);
   }
   /** Ein Schwung Funken, etwa aus einem Feuer: `n` Stück, die im Umkreis `um` aufsteigen und verglühen. */
   funken(x: number, y: number, z: number, n = 34, um = 0.12): void {
@@ -358,5 +369,8 @@ export class Sky {
     this.sparkVel.set([vx, vy, vz], j);
     this.sparkCol.set([c[0]!, c[1]!, c[2]!], j);
     this.sparkLife[i] = life;
+    // Manche kommen erst nach `update` und sollen trotzdem in dieses Bild.
+    const { start, count } = this.sparks.geometry.drawRange, leer = start >= SPARKS;
+    this.fliegen(leer ? i : Math.min(start, i), leer ? i + 1 : Math.max(start + count, i + 1));
   }
 }

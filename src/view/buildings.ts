@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TAU } from '../core/math.ts';
 import { QUARTERS, trafos } from '../world/layout.ts';
 import { Geo } from './geo.ts';
-import { sign } from './material.ts';
+import { Signs } from './signs.ts';
 import { buildTunnels } from './table/tunnel.ts';
 
 const SNOW = 0xe6edf6;
@@ -11,7 +11,7 @@ export type Smoke = { x: number; y: number; z: number };
 
 /** Trafohäuschen und Tunnel. Alles Feste landet in `g`, die Schilder in der Gruppe. */
 export function buildBuildings(g: Geo): THREE.Group {
-  const group = new THREE.Group();
+  const signs = new Signs();
 
   /* --------------------------------------------------------- Trafohäuschen */
   for (const t of trafos) {
@@ -23,14 +23,11 @@ export function buildBuildings(g: Geo): THREE.Group {
       g.box(0.32, 0.32, 0.04, 0, 1.1, 0.82, 0xe9b83a, { rz: Math.PI / 4, snow: 0 });
       g.ball(0.07, 0.6, 1.85, 0.8, 0x7cff9a, { glow: 3, q: t.q, snow: 0 }, 6);
     });
-    const s = sign(QUARTERS[t.q]!, 1.3, 0.24, { bg: '#e9e2d2', fg: '#2a2a2a', px: 120 });
-    s.position.set(t.x + Math.sin(t.ry) * 0.79, 1.86, t.z + Math.cos(t.ry) * 0.79);
-    s.rotation.y = t.ry;
-    group.add(s);
+    signs.add({ text: QUARTERS[t.q]!, w: 1.3, h: 0.24, o: { bg: '#e9e2d2', fg: '#2a2a2a', px: 120 }, at: [t.x + Math.sin(t.ry) * 0.79, 1.86, t.z + Math.cos(t.ry) * 0.79], ry: t.ry });
   }
 
-  buildTunnels(g, group);
-  return group;
+  buildTunnels(g, signs);
+  return signs.finish();
 }
 
 /** Flaschenbürsten-Etage: ausgefranster Kegel, dessen Spitzen Schnee tragen. */

@@ -59,8 +59,8 @@ export class Movers {
     this.known.set(draw, by.set(q, s));
     return s;
   }
-  /** Nach dem Aufbau aller Areale einmal rufen. `szene` ist die Gruppe, in der sie alle hängen. */
-  finish(material: THREE.Material, szene: THREE.Object3D): THREE.BatchedMesh | null {
+  /** Nach dem Aufbau aller Areale einmal rufen. `szene` ist die Gruppe, in der sie alle hängen. `ganz`: Auch auf „niedrig“ bleibt aus der Ferne jedes Bauteil. */
+  finish(material: THREE.Material, szene: THREE.Object3D, ganz = false): THREE.BatchedMesh | null {
     if (!this.items.length) return null;
     const b = (this.batch = new THREE.BatchedMesh(this.items.length, this.forms.reduce((n, s) => n + s.getAttribute('position').count, 0), this.forms.reduce((n, s) => n + s.index!.count, 0), material));
     // Kennungen vergibt BatchedMesh fortlaufend ab 0, also gleich unseren.
@@ -81,7 +81,7 @@ export class Movers {
     this.forms = [];
     this.known.clear();
     b.castShadow = b.receiveShadow = true;
-    sammelnetz(b, this.folgen);
+    sammelnetz(b, ganz ? undefined : this.folgen);
     return b;
   }
   /** Einmal je Bild, vor den Arealen. `alle`: auch, was sonst warten darf */

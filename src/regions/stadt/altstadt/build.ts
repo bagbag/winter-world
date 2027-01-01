@@ -125,7 +125,7 @@ export const scene: Scene = {
       return o;
     });
     site.sign(BITTE);
-    const tafel = site.sign({ ...TAFEL, text: aushang(12, 0) });
+    const tafel = site.sign({ ...TAFEL, text: aushang(12, 0), wechselt: true });
 
     return {
       group,

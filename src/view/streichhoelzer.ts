@@ -15,6 +15,7 @@ import { hölzer } from '../world/wald.ts';
 import type { FolkView } from './folk/folk.ts';
 import { KURZ, geweht, matTree, type Forest } from './forest.ts';
 import { Geo } from './geo.ts';
+import { packen } from './kopie.ts';
 import type { Lamp } from './lightmap.ts';
 import { Brandhölzer, krümmung } from './loeschen/brandholz.ts';
 import { Eimerketten, type Ausflug } from './loeschen/eimerkette.ts';
@@ -115,7 +116,8 @@ export class Streichhölzer {
     const netz = (form: (g: Geo) => void, zahl = this.sitze.length, bunt = false): THREE.InstancedMesh => {
       const g = new Geo();
       form(g);
-      const netzform = g.build().setAttribute(KURZ, new THREE.InstancedBufferAttribute(new Float32Array(zahl), 1)), n = new THREE.InstancedMesh(netzform, matTree, zahl);
+      // Schmal wie die Bäume (`Forest`), sonst bräuchte derselbe Anstrich einen zweiten Shader.
+      const netzform = packen(g.build()).setAttribute(KURZ, new THREE.InstancedBufferAttribute(new Float32Array(zahl), 1)), n = new THREE.InstancedMesh(netzform, matTree, zahl);
       n.frustumCulled = false;
       n.count = 0;
       if (bunt) for (let i = 0; i < zahl; i++) n.setColorAt(i, BUNT[0]!);
@@ -293,7 +295,7 @@ export class Streichhölzer {
       this.brand.leg(lage, l.rest, l.ruß, glut, Math.max(this.wasser.nass(i), this.eistees.tee.nass(i)));
       m.multiplyMatrices(lage, o.matrix.makeScale(1, l.rest, 1));
     }
-    forest.ersetzt(nr, m, this.kurz);
+    forest.ersetzt(nr, m);
     if (l.schild === Infinity) return;
     const x = h.x + Math.sin(l.schildRy) * 1.05, z = h.z + Math.cos(l.schildRy) * 1.05, auf = smooth(0, 0.35, l.schild), wippt = 0.12 * Math.sin(l.schild * 11) * Math.exp(-l.schild * 2.2);
     o.position.set(x, floorAt(x, z), z);

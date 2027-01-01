@@ -352,10 +352,10 @@ export type SignOpts = { bg?: string; fg?: string; font?: string; border?: strin
 /** Deutscher Text, der beim Malen übersetzt wird, oder eine Funktion, die schon fertigen Text liefert (Gruß eines Besuchers) */
 export type Aufschrift = string | (() => string);
 export const lesbar = (a: Aufschrift): string => (typeof a === 'string' ? t(a) : a());
-/** Malt eine Tafel in das Rechteck (x, y, w, h) der Leinwand. */
-export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: Aufschrift, o: SignOpts = {}): void {
+/** Malt eine Tafel in das Rechteck (x, y, w, h) der Leinwand. So weit wie `rand` läuft ihr Grund darüber hinaus. */
+export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: Aufschrift, o: SignOpts = {}, rand = 0): void {
   g.fillStyle = o.bg ?? '#2b4a3a';
-  g.fillRect(x, y, w, h);
+  g.fillRect(x - rand, y - rand, w + rand * 2, h + rand * 2);
   if (o.border !== '') {
     g.strokeStyle = o.border ?? o.fg ?? '#f3e6c4';
     g.lineWidth = h * 0.045;
@@ -372,7 +372,7 @@ export function letter(g: CanvasRenderingContext2D, x: number, y: number, w: num
   g.font = font(size);
   lines.forEach((l, i) => g.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.12 + size * 0.04));
 }
-/** Beschriftete Tafel, deren Text sich mit `write` ändern lässt. */
+/** Beschriftete Tafel mit eigenem Netz und Bild, deren Text sich mit `write` ändern lässt. Kostet einen Zeichenaufruf; was nur an der Wand hängt, gehört auf einen Bogen (`Signs`). */
 export function sign(text: Aufschrift, w: number, h: number, o: SignOpts = {}): THREE.Mesh & { write: (t: Aufschrift) => void } {
   const px = o.px ?? 96;
   const W = Math.round(w * px), H = Math.round(h * px);

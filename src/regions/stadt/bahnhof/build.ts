@@ -37,7 +37,7 @@ export const scene: Scene = {
     const [greeting, ...names] = platform.signs;
     put({ ...platform, signs: names }, 'bahnsteig');
     const [deck] = at('bahnsteig');
-    const banner = site.sign({ ...greeting!, text: grussText, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
+    const banner = site.sign({ ...greeting!, text: grussText, wechselt: true, at: [deck[0] + greeting!.at[0], deck[1] + greeting!.at[1], deck[2] + greeting!.at[2]] });
     const shop = put(kiosk, 'kiosk'), [laden, ry] = at('kiosk'), imLaden = site.interior({ ...kioskLicht, at: laden, ry }), dort = (draw: Draw): Draw => imLaden((g) => g.at(...laden, ry, () => draw(g)));
     dort(kioskHaut)(site.g);
     site.near(laden[0], laden[2], dort(kioskWaren));

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { House } from '../../world/layout.ts';
 import { Geo } from '../geo.ts';
 import type { Lights } from '../lightmap.ts';
-import { sign } from '../material.ts';
+import { Signs } from '../signs.ts';
 import { KIND, type Win } from '../windows.ts';
 import { Doors, addDoor } from './doors.ts';
 import { balcony, claims, crossGable, erker, loggia, porch, shop, turret } from './extras.ts';
@@ -166,9 +166,6 @@ function gableTimber(p: Pen, l: Look, S: number, y: number, RH: number, wins: re
 
 /* ----------------------------------------------------------------- Szene */
 
-/** Bis hierher sind die Schilder zu sehen, in Einheiten bis zur Kamera. */
-const SIGNS = 245;
-
 /** Viele Häuser. Umriss, Gliederung und Kleinkram gehen an `Tiles`, hier bleiben Türen und Schilder. */
 export class Houses {
   readonly group = new THREE.Group();
@@ -179,32 +176,23 @@ export class Houses {
   readonly fixed: Geo[] = [];
   /** Kleinkram je Haus, kommt nach dem ersten Bild */
   readonly places: { readonly x: number; readonly z: number; readonly build: () => Geo }[] = [];
-  private signs: THREE.Mesh[] = [];
 
   constructor(list: readonly Shell[], site: Site, overrides: Readonly<Record<number, Partial<Look>>> = {}) {
-    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], work = clockwork(), form = new Geo(), trim = new Geo();
+    const leaves: Leaf[] = [], boards: Sinks['boards'] = [], work = clockwork(), form = new Geo(), trim = new Geo(), signs = new Signs();
     for (const h of list) {
       const near = new Geo();
       drawHouse(h, site, { form, trim, near, wins: this.wins, smokes: this.smokes, leaves, boards, clockwork: work }, overrides[h.id]);
       this.places.push({ x: h.x, z: h.z, build: () => near });
     }
     this.fixed.push(form, trim);
-    for (const b of boards) {
-      const m = sign(b.text, b.w, b.h, { px: 110, ...b.o });
-      b.m.decompose(m.position, m.quaternion, m.scale);
-      this.group.add(m);
-      this.signs.push(m);
-    }
+    // `Pen` verschiebt und dreht nur um die Hochachse.
+    for (const { text, w, h, o, m: { elements: e } } of boards) signs.add({ text, w, h, o: { px: 110, ...o }, at: [e[12], e[13], e[14]], ry: Math.atan2(e[8], e[0]) });
     this.doors = new Doors(leaves);
     this.laden = new Laden(work);
-    this.group.add(this.doors.mesh, this.laden.group);
+    this.group.add(this.doors.mesh, this.laden.group, signs.finish());
   }
   /** Lichtflecken vor den Häusern, in der Reihenfolge der Liste */
   static lights(light: Lights, list: readonly Shell[]): ReturnType<Lights['add']>[] {
     return list.map((h) => light.add(h.x + Math.sin(h.ry) * (h.d / 2 + 1.5), h.z + Math.cos(h.ry) * (h.d / 2 + 1.5), 4.2, 0xffb765, h.quarter, 0.55, () => 0));
-  }
-  /** Schilder in der Ferne ausblenden */
-  view(cam: THREE.Vector3): void {
-    for (const s of this.signs) s.visible = cam.distanceTo(s.position) < SIGNS;
   }
 }

@@ -177,13 +177,17 @@ export function roomMaterial(k = 1, scale = 0.25, map: THREE.Texture | null = nu
   return fassbar(new THREE.ShaderMaterial({
     defines: map ? { MAP: 1 } : {},
     uniforms: { ...U, ...L, uK: { value: k }, uScale: { value: scale }, uMap: { value: map } },
-    vertexShader: `attribute vec3 color; attribute vec4 aMat; varying vec3 vCol,vN,vW; varying vec4 vAux;
+    vertexShader: `#include <batching_pars_vertex>
+      attribute vec3 color; attribute vec4 aMat; varying vec3 vCol,vN,vW; varying vec4 vAux;
       #ifdef MAP
         varying vec2 vUv0;
       #endif
       void main(){ vCol=color; vAux=aMat; mat4 m=modelMatrix;
       #ifdef USE_INSTANCING
         m=m*instanceMatrix;
+      #endif
+      #ifdef USE_BATCHING
+        m=m*getBatchingMatrix(getIndirectIndex(gl_DrawID));
       #endif
       vN=normalize(mat3(m)*normal); vec4 w=m*vec4(position,1.0); vW=w.xyz;
       #ifdef MAP

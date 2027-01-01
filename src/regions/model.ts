@@ -17,7 +17,9 @@ export type LampSpot = { readonly x: number; readonly y: number; readonly z: num
 export type Area = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly top: number; readonly solid?: boolean };
 /** `m` ist die Lage im Bauwerk, ohne Skalierung. */
 export type WindowSpot = { readonly m: THREE.Matrix4; readonly w: number; readonly h: number; readonly kind: number };
-export type SignSpot = { readonly text: Aufschrift; readonly w: number; readonly h: number; readonly o?: SignOpts; readonly at: V3; readonly ry: number; readonly rx?: number };
+export type SignSpot = { readonly text: Aufschrift; readonly w: number; readonly h: number; readonly o?: SignOpts; readonly at: V3; readonly ry: number; readonly rx?: number;
+  /** Der Text ändert sich im Lauf der Zeit: Die Tafel kommt auf einen kleinen Bogen für sich, den `write` schnell neu malt. */
+  readonly wechselt?: boolean };
 
 /** Fuß bei y = 0, Schauseite nach +z, alle Orte lokal. Das Stromviertel setzt der Aufrufer über `g.q`. */
 export type Model<S = void> = {

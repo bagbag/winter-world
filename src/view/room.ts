@@ -14,9 +14,11 @@ import type { World } from '../sim/world.ts';
 import type { Quality } from './engine.ts';
 import { Geo } from './geo.ts';
 import type { Mood } from './light.ts';
-import { U, matStatic, sign } from './material.ts';
+import { U, matStatic } from './material.ts';
+import { Movers } from './movers.ts';
 import { Nachtlicht } from './nachtlicht.ts';
 import { PARLOR_SIDE, buildParlor, lightParlor, roomMaterial } from './parlor.ts';
+import { Signs } from './signs.ts';
 import { Taschentuch } from './taschentuch.ts';
 import { hatch, plainSides, plasterBack } from './table/carcass.ts';
 import { Prints, printed } from './table/prints.ts';
@@ -26,6 +28,8 @@ const FRAME = 8;
 const TOP = RAHMEN;
 const BACK_STARS = -(HALF_Z + 180);
 const EX = HALF_X + FRAME, EZ = HALF_Z + FRAME;
+/** `Movers` meldet darin, wo etwas steht. Hier fragt niemand danach. */
+const RAUM = new THREE.Box3();
 
 /** Runder Keks mit einer Bissstelle vorn rechts: drei Zähne nebeneinander. Liegt auf y = 0. */
 function gebissen(r: number, dick: number): THREE.BufferGeometry {
@@ -48,9 +52,10 @@ export class Room {
   private stars: THREE.Points;
   private bench: THREE.Mesh;
   private tuch: Taschentuch;
-  private desk = new THREE.Group();
   /** Klappe in der Rückseite des Gipsgebirges */
   private door = new THREE.Group();
+  /** Hebel und Lämpchen: Bewegliches am Schaltpult und am Schalter des Klebebandrads, in einem Zeichenaufruf */
+  private readonly griffe = new Movers();
   private moving: (readonly [Part, THREE.Object3D])[] = [];
   readonly panel = new THREE.Vector3(EX - 3.4, TOP + 1.8, 33);
 
@@ -102,46 +107,41 @@ export class Room {
     const m = new THREE.Mesh(g.build(), roomMaterial());
     this.group.add(m);
 
-    const plate = sign('DER TISCH AM RAND DER WELT\nMaßstab 1:87 · Bitte nicht füttern', 32, 3.8, { bg: '#b8893f', fg: '#3a2510', border: '#6e4d1c', px: 40, font: '"Old Standard TT", serif' });
-    plate.position.set(0, TOP - 4.4, EZ - 0.36);
-    this.group.add(plate);
+    const signs = new Signs();
+    signs.add({ text: 'DER TISCH AM RAND DER WELT\nMaßstab 1:87 · Bitte nicht füttern', w: 32, h: 3.8, o: { bg: '#b8893f', fg: '#3a2510', border: '#6e4d1c', px: 40, font: '"Old Standard TT", serif' }, at: [0, TOP - 4.4, EZ - 0.36], ry: 0 });
 
-    // Schaltpult auf dem rechten Rahmen
-    const desk = new Geo();
-    desk.snow = 0;
-    pult.model.base(desk);
-    pult.model.detail(desk);
-    this.desk.add(new THREE.Mesh(desk.build(), roomMaterial(1.5, 1)));
+    // Schaltpult auf dem rechten Rahmen. Festes und Bewegliches je in einem Netz: Aus der Ferne sind es nur ein paar Bildpunkte.
+    const fest = new Geo(), desk = new THREE.Group(), lack = roomMaterial(1.5, 1);
+    fest.snow = 0;
+    fest.at(this.panel.x, TOP, this.panel.z, pult.ry, () => {
+      pult.model.base(fest);
+      pult.model.detail(fest);
+    });
+    desk.position.set(this.panel.x, TOP, this.panel.z);
+    desk.rotation.y = pult.ry;
+    desk.updateMatrixWorld();
     for (const part of pult.model.parts) {
-      const d = new Geo();
-      d.snow = 0;
-      part.draw(d);
-      const o = new THREE.Mesh(d.build(), roomMaterial(1.5, 1));
+      const o = this.griffe.add(part.draw, 0);
       setPose(o, part);
-      this.desk.add(o);
+      desk.add(o);
       this.moving.push([part, o]);
     }
-    for (const { text, w, h, o, at, ry } of pult.model.signs) {
-      const label = sign(text, w, h, o);
-      label.position.set(...at);
-      label.rotation.y = ry;
-      this.desk.add(label);
-    }
-    this.desk.position.set(this.panel.x, TOP, this.panel.z);
-    this.desk.rotation.y = pult.ry;
-    this.group.add(this.desk);
+    for (const s of pult.model.signs) signs.add({ ...s, at: desk.localToWorld(new THREE.Vector3(...s.at)).toArray(), ry: s.ry + pult.ry });
+    this.group.add(signs.finish());
 
     // Der Schalter des Klebebandrads: ein großer Kipphebel. Rot umgelegt heißt aus.
-    const dreh = new Geo(), hebel = new Geo(), [sx, sy, sz] = RADSCHALTER, hoch = sy - TOP;
-    dreh.snow = hebel.snow = 0;
-    dreh.box(4.6, hoch - 0.9, 4.2, 0, 0, 0, 0x9c6a3e).box(5.2, 0.9, 4.8, 0, hoch - 0.9, 0, 0xf3ead6).box(1.1, 0.3, 3.2, 0, hoch, 0, 0x2b2622);
-    for (const [z, c] of [[-1.5, 0x3f9a62], [1.5, 0xc8302a]] as const) for (const x of [-1.7, 1.7]) dreh.ball(0.4, x, hoch, z, c, { glow: 0.5 }, 9);
-    hebel.cyl(0.26, 0.34, 2.1, 0, 0, 0, 0xb9c2c8, {}, 10).ball(0.78, 0, 2.4, 0, 0xc8302a, {}, 14);
-    const kasten = new THREE.Mesh(dreh.build(), roomMaterial(1.5, 1));
-    kasten.position.set(sx, TOP, sz);
-    this.radhebel = new THREE.Mesh(hebel.build(), roomMaterial(1.5, 1));
+    const [sx, sy, sz] = RADSCHALTER, hoch = sy - TOP;
+    fest.at(sx, TOP, sz, 0, () => {
+      fest.box(4.6, hoch - 0.9, 4.2, 0, 0, 0, 0x9c6a3e).box(5.2, 0.9, 4.8, 0, hoch - 0.9, 0, 0xf3ead6).box(1.1, 0.3, 3.2, 0, hoch, 0, 0x2b2622);
+      for (const [z, c] of [[-1.5, 0x3f9a62], [1.5, 0xc8302a]] as const) for (const x of [-1.7, 1.7]) fest.ball(0.4, x, hoch, z, c, { glow: 0.5 }, 9);
+    });
+    this.radhebel = this.griffe.add((g) => void g.cyl(0.26, 0.34, 2.1, 0, 0, 0, 0xb9c2c8, { snow: 0 }, 10).ball(0.78, 0, 2.4, 0, 0xc8302a, { snow: 0 }, 14), 0);
     this.radhebel.position.set(sx, sy, sz);
-    this.group.add(kasten, this.radhebel);
+    // Kein Schatten: Das Material des Zimmers liest keine Schattenkarte.
+    const griffe = this.griffe.finish(lack, this.group, true)!, kasten = graded(fest, lack, false, true);
+    griffe.castShadow = griffe.receiveShadow = kasten.castShadow = false;
+    this.stelle(new THREE.Camera());
+    this.group.add(kasten, griffe);
 
     // Leuchtsterne an der Zimmerdecke bilden ein vertrautes Tier
     const dots: number[] = [], sizes: number[] = [];
@@ -188,15 +188,22 @@ export class Room {
   // Genau 3 vor der Wand liegt schon die Lochwand mit dem Werkzeug, beides flackerte ineinander.
   private readonly nachtlicht = new Nachtlicht(PARLOR_SIDE - 3.3, 78, -112);
   private o = pose();
-  private readonly radhebel: THREE.Mesh;
+  private readonly radhebel: THREE.Object3D;
   private readonly maus = new Gastmaus(roomMaterial());
-  update(w: World, dt: number, camera: THREE.Vector3): void {
+  /** Schreibt die Lage der Hebel und Lämpchen ab. Keines verschwindet mit der Entfernung: Auch über dem ganzen Tisch sieht man sie noch als rote und gelbe Tupfer. */
+  private stelle(camera: THREE.Camera): void {
+    const { x, y, z } = camera.position;
+    this.griffe.update(0, { x, y, z, distance: 0, calm: this.calm, camera }, Infinity, false, RAUM);
+  }
+  update(w: World, dt: number, eye: THREE.Camera): void {
+    const camera = eye.position;
     const stand = pult.pose(w);
     for (const [part, o] of this.moving) setPose(o, part, stand[part.name]);
     // Wer klopft, dem wird geantwortet: Die Klappe ruckt im Takt aus `ANTWORT` nach außen.
     const { seit, schwung } = griff(w, 'ding:bergklappe'), klopf = seit % ANTWORT_JE;
     this.door.rotation.y = schwung && !this.calm ? -0.035 * ANTWORT.reduce((s, a) => s + (klopf > a ? Math.exp(-(klopf - a) * 16) : 0), 0) : 0;
     this.radhebel.rotation.x = -0.6 + 1.2 * radschalter(w);
+    this.stelle(eye);
     const t = w.events.t.katze!;
     // Blick folgt erst einem Zug, dann dem Pult, dem Baum und dem Zuschauer; die Reihenfolge steht im Ablauf des Besuchs.
     w.rail.point(w.rail.trains[t < 7 ? 0 : 2]!, 3, this.o);

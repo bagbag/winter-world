@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NUR_SCHATTEN, QUALITY } from './engine.ts';
 import type { Part } from './geo.ts';
+import { Zeilen, vorJedemBild } from './hochladen.ts';
 import type { SunShadow } from './shadows.ts';
 import type { View } from './view.ts';
 
@@ -118,71 +119,144 @@ export function nurSchatten(m: THREE.Mesh): void {
   m.layers.set(NUR_SCHATTEN);
 }
 
-/** Was `BatchedMesh` vor jedem Zeichnen zusammenstellt. three gibt es nicht nach außen. */
-type Liste = { _visibilityChanged: boolean; _multiDrawCount: number; _multiDrawBytesPerElement: number; readonly _instanceInfo: readonly { readonly visible: boolean; readonly active: boolean; readonly geometryIndex: number }[]; readonly _geometryInfo: readonly { readonly start: number; readonly count: number }[]; readonly _multiDrawStarts: Int32Array; readonly _multiDrawCounts: Int32Array; readonly _indirectTexture: THREE.DataTexture; readonly _matricesTexture: THREE.DataTexture };
+/** Womit `BatchedMesh` zeichnet. three gibt es nicht nach außen. */
+type Innen = {
+  _multiDrawCount: number; _multiDrawBytesPerElement: number; _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _indirectTexture: THREE.DataTexture; _matricesTexture: THREE.DataTexture; _colorsTexture: THREE.DataTexture | null;
+  readonly _instanceInfo: readonly { readonly visible: boolean; readonly active: boolean; readonly geometryIndex: number }[]; readonly _geometryInfo: readonly { readonly start: number; readonly count: number }[];
+};
 /** Von welcher bis zu welcher Ecke ein Teil gezeichnet wird */
 export type Strecke = { ab: number; bis: number };
 export const GANZ: Strecke = { ab: 0, bis: Infinity }, NICHTS: Strecke = { ab: 0, bis: 0 };
 const STRECKE: Strecke = { ab: 0, bis: 0 };
 /**
- * Stellt vor jedem Zeichnen eines Sammelnetzes zusammen, welche Ecken jedes Teil wirklich braucht, im Bild und im Schatten getrennt. `form` ist die Kennung seiner Form.
- * `vorher` läuft einmal vor jedem Durchgang. Ersetzt Liste und Sichtprüfung von three, die im Schatten nur den Lichtkasten kennt. Braucht ein Durchgang kein Teil, entfällt der Aufruf.
+ * Weitere `je` Kommazahlen je Teil aus `daten`, eine Zeile je Teil. Im Shader gilt für die Zeile dieselbe Nummer wie für die Lage.
+ * `stand` ist je Teil eine andere Zahl, sobald sich seine Werte ändern: So viele Werte in jedem Bild zu vergleichen, kostete mehr als alles andere hier.
+ * `gruppe` (0 bis unter `gruppen`) legt zusammen, was im selben Bild neu wird. So geht es in wenigen Streifen hinüber und das übrige bleibt.
  */
-export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: boolean, form: number) => Strecke, vorher?: () => void): void {
-  const l = b as unknown as Liste;
-  if (!(l._multiDrawCounts instanceof Int32Array && l._multiDrawStarts instanceof Int32Array && l._indirectTexture && Array.isArray(l._instanceInfo) && Array.isArray(l._geometryInfo))) throw new Error('BatchedMesh von three hat sich geändert, siehe fein.ts');
-  const siebe = (schatten: boolean): void => {
+export type Beilage = { readonly je: number; readonly daten: () => Float32Array; readonly textur: { value: THREE.DataTexture }; readonly stand: (i: number) => number; readonly gruppen: number; readonly gruppe: (i: number) => number };
+/** Bildpunkte je Zeile. Die Shader fragen die Textur nach ihrer Breite. */
+const BREITE = 64;
+/** Was ein Durchgang zeichnet: Strecken im Netz, in der Reihenfolge der Teile, und wo deren Lagen stehen */
+class Durchgang {
+  starts = new Int32Array(0);
+  counts = new Int32Array(0);
+  n = 0;
+  readonly plätze = new Zeilen('ganz', BREITE);
+  private teile = new Int32Array(0);
+  leere(zahl: number): void {
+    if (this.starts.length < zahl) [this.starts, this.counts, this.teile] = [new Int32Array(zahl), new Int32Array(zahl), new Int32Array(zahl)];
+    this.n = 0;
+  }
+  /** Nimmt auf, was von Teil `i` zu zeichnen ist. false: nichts */
+  nimmt(i: number, { ab, bis }: Strecke, { start, count }: { readonly start: number; readonly count: number }, bytes: number): boolean {
+    const c = Math.min(count, bis) - ab;
+    if (c <= 0) return false;
+    this.starts[this.n] = (start + ab) * bytes;
+    this.counts[this.n] = c;
+    this.teile[this.n++] = i;
+    return true;
+  }
+  verweist(platz: Int32Array): void {
+    this.plätze.platz(this.n);
+    for (let k = 0; k < this.n; k++) this.plätze.setze(k, platz, this.teile[k]!, 1);
+  }
+}
+/**
+ * Stellt vor jedem Bild zusammen, welche Ecken jedes Teil eines Sammelnetzes wirklich braucht, im Bild und im Schatten getrennt. `form` ist die Kennung seiner Form, `vorher` läuft einmal davor.
+ * Ersetzt Liste und Sichtprüfung von three, die im Schatten nur den Lichtkasten kennt. Braucht ein Durchgang kein Teil, entfällt der Aufruf.
+ *
+ * Zur Grafikkarte gehen nur Lagen, Farben und Beilage der Teile, die einer der beiden Durchgänge zeigt, lückenlos hintereinander. Die vollen Texturen von three bleiben hier im Speicher,
+ * dort liest und schreibt sie jeder wie gewohnt; nur während ein Durchgang das Netz zeichnet, stehen die dichten an ihrer Stelle. Die Liste von three braucht niemand.
+ */
+export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: boolean, form: number) => Strecke, vorher?: () => void, beilage?: Beilage): void {
+  const l = b as unknown as Innen;
+  if (!(l._multiDrawCounts instanceof Int32Array && l._multiDrawStarts instanceof Int32Array && l._indirectTexture && l._matricesTexture && '_colorsTexture' in l && Array.isArray(l._instanceInfo) && Array.isArray(l._geometryInfo))) throw new Error('BatchedMesh von three hat sich geändert, siehe fein.ts');
+  const imBild = new Durchgang(), imSchatten = new Durchgang(), lagen = new Zeilen('komma', BREITE), farben = l._colorsTexture && new Zeilen('komma', BREITE), mit = beilage && new Zeilen('komma', beilage.je / 4);
+  /** Was einer der beiden zeigt, und je Teil sein Platz in den dichten Texturen */
+  let gezeigt = new Int32Array(0), platz = gezeigt;
+  /** Wessen Beilage an einem Platz liegt und in welchem Stand */
+  const liegt: number[] = [], stand: number[] = [];
+  let bereit = false, bytes = 1, echte: Pick<Innen, '_matricesTexture' | '_colorsTexture'> | null = null;
+  const stelle = (gl: THREE.WebGLRenderer): void => {
     vorher?.();
-    const { _multiDrawStarts: starts, _multiDrawCounts: counts, _instanceInfo: teile, _geometryInfo: formen, _indirectTexture: { image } } = l, wer = image.data as Uint32Array, bytes = b.geometry.index?.array.BYTES_PER_ELEMENT ?? 1;
-    let n = 0, neu = false;
+    const { _instanceInfo: teile, _geometryInfo: formen } = l, ganz = !bild.view, zahl = b.maxInstanceCount;
+    if (platz.length < zahl) [gezeigt, platz] = [new Int32Array(zahl), new Int32Array(zahl)];
+    bytes = b.geometry.index?.array.BYTES_PER_ELEMENT ?? 1;
+    imBild.leere(zahl);
+    imSchatten.leere(zahl);
+    let n = 0;
     for (let i = 0; i < teile.length; i++) {
       const t = teile[i]!;
       if (!t.visible || !t.active) continue;
-      const { ab, bis } = braucht(i, schatten, t.geometryIndex), { start, count } = formen[t.geometryIndex]!, c = Math.min(count, bis) - ab;
-      if (c <= 0) continue;
-      starts[n] = (start + ab) * bytes;
-      counts[n] = c;
-      if (wer[n] !== i) wer[n] = i, (neu = true);
-      n++;
+      // Nacheinander, denn eine Antwort gilt nur bis zur nächsten Frage.
+      const id = t.geometryIndex, form = formen[id]!, zu = imBild.nimmt(i, ganz ? GANZ : braucht(i, false, id), form, bytes);
+      if ((b.castShadow && imSchatten.nimmt(i, ganz ? GANZ : braucht(i, true, id), form, bytes)) || zu) gezeigt[n++] = i;
     }
-    // Auch eine Liste, die zufällig schon stimmt, muss einmal hinüber.
-    if (neu || !l._indirectTexture.version) l._indirectTexture.needsUpdate = true;
-    l._multiDrawBytesPerElement = bytes;
-    l._multiDrawCount = n;
-    // Zeichnet jemand ohne `bild`, stellt three seine eigene Liste neu zusammen.
-    l._visibilityChanged = true;
+    lege(n);
+    imBild.verweist(platz);
+    imSchatten.verweist(platz);
+    for (const z of [imBild.plätze, imSchatten.plätze, lagen, farben, mit]) z?.lade(gl);
+    if (mit) beilage!.textur.value = mit.textur;
+    // Bleibt auch zwischen den Bildern stehen: `Engine` zeichnet dort Probedreiecke, und die leere Liste von three kennt die Grafikkarte nicht.
+    l._indirectTexture = imBild.plätze.textur;
+    bereit = true;
   };
-  const irgendwas = (): boolean => {
-    vorher?.();
-    return l._instanceInfo.some((t, i) => {
-      if (!t.visible || !t.active) return false;
-      const { ab, bis } = braucht(i, false, t.geometryIndex);
-      return bis > ab;
-    });
+  const lege = (n: number): void => {
+    const m = l._matricesTexture.image.data as Float32Array, bunt = l._colorsTexture?.image.data as Float32Array, je = beilage?.je ?? 0, dazu = beilage?.daten();
+    lagen.platz(n * 16);
+    farben?.platz(n * 4);
+    mit?.platz(n * je);
+    for (let g = 0, p = 0; g < (beilage?.gruppen ?? 1); g++) for (let k = 0; k < n; k++) {
+      const i = gezeigt[k]!;
+      if (beilage && beilage.gruppe(i) !== g) continue;
+      lagen.setze(p * 16, m, i * 16, 16);
+      farben?.setze(p * 4, bunt, i * 4, 4);
+      if (mit && (liegt[p] !== i || stand[p] !== beilage!.stand(i))) {
+        mit.setze(p * je, dazu!, i * je, je);
+        liegt[p] = i;
+        stand[p] = beilage!.stand(i);
+      }
+      platz[i] = p++;
+    }
+  };
+  const nimm = (gl: THREE.WebGLRenderer, d: Durchgang): void => {
+    // Ohne Bühne, oder es zeichnet jemand an `Engine` vorbei
+    if (!bereit || !bild.view) stelle(gl);
+    echte ??= { _matricesTexture: l._matricesTexture, _colorsTexture: l._colorsTexture };
+    l._indirectTexture = d.plätze.textur;
+    l._matricesTexture = lagen.textur;
+    if (farben) l._colorsTexture = farben.textur;
+    l._multiDrawStarts = d.starts;
+    l._multiDrawCounts = d.counts;
+    l._multiDrawCount = d.n;
+    l._multiDrawBytesPerElement = bytes;
+  };
+  const zurück = (): void => {
+    if (echte) Object.assign(l, echte);
+    echte = null;
   };
   b.perObjectFrustumCulled = b.sortObjects = false;
   b.frustumCulled = true;
-  // Der Schatten kommt gleich nach dieser Frage, das Bild erst, wenn der Schatten die Liste schon benutzt hat.
-  b.intersectsFrustum = (f) => {
-    if (!bild.view) return true;
-    if (!bild.sonne?.istLicht(f)) return irgendwas();
-    siebe(true);
-    return l._multiDrawCount > 0;
+  b.intersectsFrustum = (f) => !bereit || !bild.view || (bild.sonne?.istLicht(f) ? imSchatten : imBild).n > 0;
+  b.onBeforeRender = (gl) => nimm(gl, imBild);
+  b.onBeforeShadow = (gl) => nimm(gl, imSchatten);
+  b.onAfterRender = b.onAfterShadow = zurück;
+  l._indirectTexture = imBild.plätze.textur;
+  const { dispose } = b;
+  b.dispose = () => {
+    for (const z of [imBild.plätze, imSchatten.plätze, lagen, farben, mit]) z?.textur.dispose();
+    return dispose.call(b);
   };
-  const { onBeforeRender, onBeforeShadow } = THREE.BatchedMesh.prototype;
-  b.onBeforeRender = (...a) => (bild.view ? siebe(false) : onBeforeRender.apply(b, a));
-  b.onBeforeShadow = (...a) => {
-    if (!bild.view) onBeforeShadow.apply(b, a);
-  };
+  vorJedemBild(b, stelle);
 }
 const KUGEL = new THREE.Sphere(), BOX = new THREE.Box3(), EINS = new THREE.Matrix4();
 /** Sammelnetz, dessen Teile an ihrer Lage stehen: Was weder zu sehen ist noch ins Bild schattet, entfällt. Mit `formen` (je Form, nach Kennung) entfällt nach `ganz` auch zu Kleines darin. */
 export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[]): void {
-  const l = b as unknown as Liste, welt = b.matrixWorld.clone();
+  const l = b as unknown as Innen, welt = b.matrixWorld.clone();
   // Je Teil: Mitte und Halbmesser in der Welt, Maßstab, Form. Bild und Schatten fragen dasselbe, und was ruht, auch im nächsten Bild noch. 0 in `gilt`: neu zu messen.
   let kugeln = new Float32Array(b.maxInstanceCount * 6), gilt = new Uint8Array(b.maxInstanceCount), schief = true;
   const { setMatrixAt } = b;
-  // Die meisten Teile stehen, wo sie standen. Dann ist weder etwas hochzuladen noch neu zu messen.
+  // Die meisten Teile stehen, wo sie standen. Dann ist nichts neu zu messen.
   b.setMatrixAt = (i, m) => {
     const alt = l._matricesTexture.image.data as Float32Array, neu = m.elements;
     for (let k = 0, o = i * 16; k < 16; k++) if (alt[o + k] !== Math.fround(neu[k]!)) {
@@ -213,7 +287,7 @@ export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[]): voi
     if (schatten ? sonne && !sonne.trifft(x, y, z, r) : !view!.sieht(x, y, z, r)) return NICHTS;
     const f = fein.ganz ? formen?.[id] : undefined;
     if (!f) return GANZ;
-    const { pos } = view!, d = Math.max(0, Math.hypot(x - pos.x, y - pos.y, z - pos.z) - r), k = kugeln[o + 4]!;
+    const { pos } = view!, d = Math.max(0, Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2 + (z - pos.z) ** 2) - r), k = kugeln[o + 4]!;
     STRECKE.ab = anfang(f, leineImBild(d) / k);
     STRECKE.bis = ecken(f, imBild(d, fein.ganz) / k);
     return STRECKE;

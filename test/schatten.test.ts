@@ -12,7 +12,7 @@ test('Die nahe Schattenkarte entsteht auf jeder Stufe in jedem Bild neu', () => 
     let world = 0;
     const scene = new THREE.Scene(), shadowMap = { needsUpdate: false };
     const gl = {
-      shadowMap, autoClear: true, setRenderTarget: () => undefined, clear: () => undefined,
+      shadowMap, autoClear: true, setRenderTarget: () => undefined, clear: () => undefined, initTexture: () => undefined,
       render: (s: THREE.Object3D) => {
         if (s !== scene) return;
         world++;

@@ -63,7 +63,7 @@ export function zeichenstift(site: Site): (w: World, eye: Eye) => void {
   const [ax, az] = ABSTELL, tafel = plate(MOTIVE[0]!.text, ax + 0.4, 2.7, az + 3.2, 0, 5.4, 1.35);
   for (const s of [-1, 1]) site.g.box(0.16, 2.6, 0.16, ax + 0.4 + s * 2.3, 0, az + 3.02, C.leisteDunkel, { snow: 0.4 });
   board(site.g, tafel);
-  const schild = site.sign(tafel);
+  const schild = site.sign({ ...tafel, wechselt: true });
   let war = '', motiv = -1, krümelt = -Infinity;
   return (w, eye) => {
     const b = bild(w), { striche } = WEGE[b.motiv]!, dunkel = dusk(w) > 0, spitze = stiftAt(b);

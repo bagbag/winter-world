@@ -14,8 +14,8 @@ import { TALL, type Tree } from './forest.ts';
 type Seen = { x: number; y: number; depth: number; ahead: boolean };
 /** `at`: die getroffene Stelle, bei Orten und Häusern die Oberfläche und nicht ihre Mitte */
 export type Hit = { readonly target: Target; readonly at: Spot | null };
-/** Entfernung längs der Blickachse von dem, was an diesen Bildpunkten zu sehen ist, siehe `Engine.distances`. `jetzt` wartet auf das Bild, `bald` hält es nicht auf. */
-export type Tiefe = { jetzt(at: readonly Probe[]): readonly (number | null)[]; bald(at: readonly Probe[]): Promise<readonly (number | null)[]> };
+/** Entfernung längs der Blickachse von dem, was an diesen Bildpunkten zu sehen ist, siehe `Engine.distances`. Wartet auf das Bild, also nur nach einer Eingabe fragen. */
+export type Tiefe = { jetzt(at: readonly Probe[]): readonly (number | null)[] };
 /** Eine Stelle an einer Sache: wo sie im Bild liegt und wie weit sie selbst weg ist */
 type Probe = { readonly x: number; readonly y: number; readonly depth: number };
 /** `size`: Fang in der Welt. `wer`: Maß eines Lebendigen, dessen Körper das Bild zeigen muss; ohne ihn genügt die Mitte. */
@@ -54,6 +54,11 @@ function beside(r: { readonly x: number; readonly z: number; readonly ry: number
   return Math.max(Math.abs(dx * c - dz * s) - r.w / 2, Math.abs(dx * s + dz * c) - r.d / 2);
 }
 
+/** Kante eines Felds, in dem Bäume zusammen geprüft werden */
+const FELD = 20;
+type Feld = { readonly füße: readonly Spot[]; readonly ball: THREE.Sphere };
+const MITTE = new THREE.Matrix4(), RAND = new THREE.Matrix4(), BLICK = new THREE.Frustum();
+
 /** Was unter einem Bildpunkt liegt, wo etwas im Bild ist und ob man es von hier aus sieht. */
 export class Picker {
   private readonly cam: THREE.PerspectiveCamera;
@@ -63,7 +68,7 @@ export class Picker {
   private readonly trees: readonly Tree[];
   private readonly tiefe: Tiefe | undefined;
   private readonly v = new THREE.Vector3();
-  private füße: readonly Spot[] | null = null;
+  private felder: readonly Feld[] | null = null;
 
   constructor(shown: Shown, rig: CameraRig, port: SimPort, trees: readonly Tree[], tiefe?: Tiefe) {
     this.tiefe = tiefe;
@@ -348,8 +353,8 @@ export class Picker {
     const s = this.onScreen(ref);
     return s && !s.edge ? this.surface(s.x, s.y) : null;
   }
-  /** Was sich im Bild antippen lässt, für Tastatur und Vorleser. Das Bild antwortet erst später, damit es dafür nicht stockt. */
-  async inSight(max: number): Promise<{ target: Target; label: string }[]> {
+  /** Was sich im Bild antippen lässt, für Tastatur und Vorleser. `grob`: Statt des Bildes, auf das man warten müsste, entscheiden die groben Körper der Kamera; etwa jedes achte Ding oder Lebewesen darin ist in Wahrheit verdeckt. */
+  inSight(max: number, grob = false): { target: Target; label: string }[] {
     const { port } = this, close = this.near(), off = (s: Spot): number => { const p = this.inFrame(s); return p.edge ? Infinity : Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2); };
     const first = <T extends { at: Spot }>(l: T[], n: number): T[] => l.map((q) => [off(q.at), q] as const).filter(([d]) => d < Infinity).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
     const dinge = first(port.atlas.things.filter((t) => t.kind !== 'schild' && (t.kind !== 'griff' || close)).flatMap((t) => port.stellen(t).map((at): Ziel => ({ ref: t.id, at, size: 0 }))), DICHT);
@@ -357,7 +362,7 @@ export class Picker {
     const alle = [...dinge, ...(close ? first([...this.living()], DICHT) : [])].map((z) => ({ z, proben: this.proben(z) }));
     const orte = first(port.atlas.places.filter((p) => p.rank < 3 || close).map((p) => ({ target: p.id, label: p.name, at: p.at })), close ? 3 : 6).map(({ target, label }) => ({ target, label }));
     const g = close && this.rig.pick(innerWidth / 2, innerHeight / 2), baum = g && this.middleTree();
-    const proben = alle.flatMap((k) => k.proben), tiefen = (await this.tiefe?.bald(proben)) ?? proben.map(() => null);
+    const proben = alle.flatMap((k) => k.proben), tiefen = grob ? proben.map(() => null) : this.messen(proben);
     let i = 0;
     const refs = [...new Set(alle.filter((k) => this.gesehen(k.z, k.proben, tiefen.slice(i, (i += k.proben.length))).length).map((k) => k.z.ref))];
     const out: { target: Target; label: string }[] = refs.filter((r) => r.startsWith('ding:')).slice(0, 5).map((r) => ({ target: r, label: port.atlas.things.find((t) => t.id === r)!.verb }));
@@ -373,13 +378,24 @@ export class Picker {
   }
   /** Baum, der der Bildmitte am nächsten steht. Für die Liste und die Tastatur. */
   middleTree(): Spot | null {
-    let best: Spot | null = null, d = Math.min(innerWidth, innerHeight) * 0.3;
-    // Die Höhe des Bodens zu suchen kostet, und kein Baum wandert.
-    this.füße ??= [...this.trees, ...hölzer()].map(({ x, z }) => ({ x, y: this.rig.set.sight.terrain.height(x, z), z }));
-    for (const at of this.füße) {
-      const p = this.project(at), r = Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2);
+    const breit = innerWidth, hoch = innerHeight, { cam } = this;
+    let best: Spot | null = null, d = Math.min(breit, hoch) * 0.3;
+    // Nur Felder, die in das Quadrat um die Bildmitte ragen: Alle Bäume zu fragen hielte ein Telefon jedes Mal für Millisekunden auf.
+    MITTE.multiplyMatrices(RAND.makeScale(breit / (2 * d), hoch / (2 * d), 1), cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    BLICK.setFromProjectionMatrix(MITTE, cam.coordinateSystem, cam.reversedDepth);
+    for (const { ball, füße } of (this.felder ??= this.pflanzung())) if (BLICK.intersectsSphere(ball)) for (const at of füße) {
+      const p = this.project(at, breit, hoch), r = Math.hypot(p.x - breit / 2, p.y - hoch / 2);
       if (p.ahead && r < d) [d, best] = [r, at];
     }
     return best;
+  }
+  /** Die Füße aller Bäume nach Feldern. Die Höhe des Bodens zu suchen kostet, und kein Baum wandert. */
+  private pflanzung(): readonly Feld[] {
+    const felder = new Map<string, Spot[]>();
+    for (const { x, z } of [...this.trees, ...hölzer()]) {
+      const k = `${Math.floor(x / FELD)}/${Math.floor(z / FELD)}`, at = { x, y: this.rig.set.sight.terrain.height(x, z), z };
+      felder.get(k)?.push(at) ?? felder.set(k, [at]);
+    }
+    return [...felder.values()].map((füße) => ({ füße, ball: new THREE.Box3().setFromPoints(füße.map(({ x, y, z }) => new THREE.Vector3(x, y, z))).expandByScalar(0.1).getBoundingSphere(new THREE.Sphere()) }));
   }
 }

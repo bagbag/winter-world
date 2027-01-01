@@ -14,7 +14,7 @@ import { read, restore, snapshot, type Saved } from './sim/save.ts';
 import { Takt } from './sim/takt.ts';
 import { DAY_SECONDS, World } from './sim/world.ts';
 import { fehlt, sprache } from './sprache/index.ts';
-import { einig, gemeint, gleicheWahl, sparsam, type Wahl } from './stufen.ts';
+import { einig, gemeint, gleicheWahl, type Wahl } from './stufen.ts';
 import { mountUi } from './ui/mount.ts';
 import { Startbild } from './ui/startbild.ts';
 import { wache, type Ort, type Rückkehr } from './verlust.ts';
@@ -56,7 +56,9 @@ const atem = async (): Promise<void> => {
 export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diagnose?: typeof Messung): Promise<void> {
   const canvas = document.querySelector('canvas')!, root = document.querySelector<HTMLElement>('#pult')!;
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const auto = new Stufe(sparsam(coarse ? 'mittel' : 'hoch', sparsamer));
+  // Während der Messung merkt sich die Seite nichts: weder gezeigte Hinweise noch eine Detailstufe.
+  const merker = diagnose ? { getItem: (k: string) => store.getItem(k), setItem: () => {} } : store;
+  const auto = new Stufe(coarse ? 'mittel' : 'hoch', merker, sparsamer);
   let wahl: Wahl = chosen(), level: Own = gemeint(wahl, auto.level, sparsamer), gelesen = false;
   let aus = false, messung: Messung | null = null, wo = (): Ort | null => null, save = (): void => {};
   // Vor der ersten Pause: Ein Verlust während des Aufbaus käme sonst unbemerkt.
@@ -115,7 +117,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   const mitfahrt = fahrgäste(bühne);
   const view = new Session(canvas, shown, port, rig, film, stage.schüttelbar, {
     seat: (train, out, sight) => mitfahrt(shown.world, train, out, () => mitKnopf(shown.world, train, stage.rolling.passenger(train, out, sight), (p) => bühne.klang('halteknopf', p), () => bühne.bitte({ kind: 'grüßen', who: train as VehicleId })) ?? stage.rolling.eye(train, out)),
-    front: (train, out) => mitfahrt(shown.world, train, out, () => stage.rolling.eye(train, out)), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), { jetzt: (at) => eng.distances(at), bald: (at) => eng.distancesSoon(at) });
+    front: (train, out) => mitfahrt(shown.world, train, out, () => stage.rolling.eye(train, out)), both: (train) => stage.rolling.seats(train) }, sound.folge, () => stage.rolling.beside(), { jetzt: (at) => eng.distances(at) });
   eng.scene.add(view.hints.group);
   eng.warmAlso(view.hints.group);
   Object.assign(places, plätze(bühne));
@@ -126,6 +128,13 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   });
   port.on((e) => e.kind === 'geschehen' && e.on && e.what.mein === 'ruft' && sound.gong());
 
+  // Auch was im Hintergrund vorbereitet wird, ohne dass das Bild darauf wartet, bremst: Diese Bilder zählen nicht für die Automatik.
+  let lädt = false;
+  const holt = (): void => {
+    const was = eng.geholt;
+    lädt = true;
+    void was.then(() => (was === eng.geholt ? (lädt = false) : holt()));
+  };
   const prefs = (p: Prefs): void => {
     const calm = p.motion === 'ruhig' || (p.motion === 'system' && reduce.matches);
     stage.sky.calm = calm;
@@ -139,14 +148,14 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     wahl = p;
     if (alt) return;
     eng.setLevel((level = gemeint(wahl, wahl.quality === 'auto' ? auto.reset() : auto.level)));
+    holt();
   };
   const language = async (l: Prefs['sprache']): Promise<boolean> => {
     const before = sprache(), ok = await speak(l);
     if (sprache() !== before) ui.renew();
     return ok;
   };
-  // Während der Messung sieht niemand die einmaligen Hinweise, also gelten sie auch nicht als gezeigt.
-  const ui = mountUi({ start, root, world: port, view, sound, grafik: eng, store: diagnose ? { getItem: (k) => store.getItem(k), setItem: () => {} } : store, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
+  const ui = mountUi({ start, root, world: port, view, sound, grafik: eng, store: merker, prefs, ...(gone && { away: gone }), ...(zweisprachig && { language }), credits: async () => (await import('./credits/index.ts')).credits });
   // Was erst auf einen Klick gebraucht wird, holt die Seite gleich nach dem Start: Nach einer neuen Fassung liegen die Dateien der alten nicht mehr auf dem Server.
   setTimeout(() => void Promise.allSettled([import('./sprache/en.ts'), import('./credits/index.ts')]), 3000);
   // Der Gruß aus dem Link gilt nur für diesen Besuch.
@@ -167,6 +176,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   stage.update(own, 0, view.update(0).look, true);
   await eng.prime(atem);
   if (aus) return;
+  holt();
   let last = performance.now(), aperture = 0, rest = 0, probed = last;
   const stood = new Vector3(), turned = new Quaternion();
   const loop = (now: number) => {
@@ -190,7 +200,10 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
     rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
     stood.copy(c.position);
     turned.copy(c.quaternion);
-    if (wahl.quality === 'auto' && !messung && !eng.wechselt && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) eng.setLevel((level = gemeint(wahl, auto.level)));
+    if (wahl.quality === 'auto' && !messung && !eng.wechselt && !lädt && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) {
+      eng.setLevel((level = gemeint(wahl, auto.level)));
+      holt();
+    }
     aperture = damp(aperture, f.aperture, 4, dt);
     eng.focus = damp(eng.focus, f.focus, f.film ? 30 : 8, dt);
     eng.aperture = aperture < 0.002 ? 0 : aperture;

@@ -53,9 +53,9 @@ test('Auch nichts Gebautes ragt in den Lichtraum der Züge', async () => {
   // Schilder brauchen beim Laden eine Leinwand; gezeichnet wird hier nichts.
   const canvas = { width: 1, height: 1, getContext: () => new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true }) };
   Object.assign(globalThis, { document: { createElement: () => canvas } });
-  const [{ Group }, { Geo }, { buildTunnels }, { stollen }, { HOF }] = await Promise.all([import('three'), import('../src/view/geo.ts'), import('../src/view/table/tunnel.ts'), import('../src/regions/gipsgebirge/salzstollen/stollen.ts'), import('../src/regions/gipsgebirge/salzstollen/masse.ts')]);
+  const [{ Signs }, { Geo }, { buildTunnels }, { stollen }, { HOF }] = await Promise.all([import('../src/view/signs.ts'), import('../src/view/geo.ts'), import('../src/view/table/tunnel.ts'), import('../src/regions/gipsgebirge/salzstollen/stollen.ts'), import('../src/regions/gipsgebirge/salzstollen/masse.ts')]);
   const g = new Geo(), o = pose();
-  buildTunnels(g, new Group());
+  buildTunnels(g, new Signs());
   g.at(...HOF, 0, () => { stollen.base(g); for (const p of stollen.parts ?? []) if (p.name === 'wand') g.at(...p.at, 0, () => p.draw(g)); });
   const p = g.build().toNonIndexed().getAttribute('position');
   // Züge reichen gemessen höchstens 0,96 zur Seite, in Kurven eingerechnet, und 2,9 hoch.
