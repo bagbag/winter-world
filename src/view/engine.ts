@@ -209,6 +209,10 @@ export class Engine {
     // Wer mitfährt, hat die nahe Ebene dicht vor den Augen. Gewöhnliche Tiefe unterscheidet dann in der Ferne halbe Einheiten nicht mehr, Zimmertür und Dächer
     // zerfallen in Zacken. Umgekehrt und als Fließkommazahl bleibt sie überall genau. Browser ohne EXT_clip_control nehmen von selbst die gewöhnliche.
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
+    // `flat`-Werte kommen sonst von der letzten Ecke, das kann Metal nicht: Safari schreibt dafür die Ecken jeder Zeichnung um, in Ständen vor WebKit 7626.1.17 mit Gigabytes
+    // an Grafikspeicher in Sekunden. Bei uns ist jeder dieser Werte an allen drei Ecken gleich, also darf es die erste sein.
+    const ecke = this.gl.getContext().getExtension('WEBGL_provoking_vertex');
+    ecke?.provokingVertexWEBGL(ecke.FIRST_VERTEX_CONVENTION_WEBGL);
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.shadowMap.enabled = true;
