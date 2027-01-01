@@ -39,8 +39,6 @@ const VOLL_AN: ReadonlySet<Schalter> = new Set(), LEICHT_ZU: ReadonlySet<Schalte
 const STÜCKE: Record<Stück, readonly (readonly [ReadonlySet<Schalter>, (readonly Schalter[])?])[]> = {
   voll: [[VOLL_AN]], leicht: [[LEICHT_ZU], [LEICHT_OFFEN, ['drinnen']]], guckloch: [[LEICHT_OFFEN, ['ganz']]],
 };
-/** Etwa ein Bild lang Luft zwischen zwei Schritten im laufenden Betrieb */
-const bildlang = (): Promise<void> => new Promise((r) => setTimeout(r, 16));
 /** Stelle im Bild in CSS-Pixeln */
 export type ImagePoint = { readonly x: number; readonly y: number };
 /** So viele Bildpunkte misst `distances` in einem Zug. */
@@ -125,6 +123,8 @@ export class Engine {
   private läuft = false;
   /** So viele Shader sind bestellt. Mehr heißt: Einer entstand erst im Bild. */
   bekannt = 0;
+  /** So viele ms Luft zwischen zwei Schritten von `lade`: etwa ein Bild. `?diagnose` hält die Bilder an und braucht keine. */
+  luft = 16;
   /** Tiefenfarben aus `warm`. Sie halten die Schatten-Shader am Leben, die three danach unter demselben Schlüssel wiederfindet. */
   private depths = new Map<THREE.Side, THREE.MeshDepthMaterial>();
   private ao!: THREE.WebGLRenderTarget;
@@ -296,6 +296,9 @@ export class Engine {
     if (drinnen) an.add('drinnen');
     umstellen(an);
   }
+  private atme(): Promise<void> {
+    return new Promise((r) => setTimeout(r, this.luft));
+  }
   private async lade(was: Stück, samples: number): Promise<void> {
     const gl = this.gl, c = gl.getContext(), alle = this.sorten();
     const teile = STÜCKE[was].flatMap(([zustand, auf]) => alle.filter((o) => !auf || stoffe(o).some((m) => hört(m, auf))).map((o) => ({ o, zustand })));
@@ -303,7 +306,7 @@ export class Engine {
     // Höchstens so viele Bestellungen zugleich: Der Browser arbeitet sie der Reihe nach ab, und die Bilder stehen dahinter an.
     const warte = async (höchstens: number): Promise<void> => {
       do {
-        await bildlang();
+        await this.atme();
         if (c.isContextLost()) return;
         offen = offen.filter((p) => !p.isReady());
       } while (offen.length > höchstens);
@@ -324,7 +327,7 @@ export class Engine {
       for (const { o, zustand } of teile) {
         if (c.isContextLost()) return;
         vorab(stoffe(o), zustand, () => this.probedreieck([o], ziel));
-        await bildlang();
+        await this.atme();
       }
     } finally {
       ziel.depthTexture!.dispose();

@@ -1,18 +1,22 @@
-import { BatchedMesh, ShaderMaterial, WebGLRenderTarget } from 'three';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { BatchedMesh, BufferAttribute, BufferGeometry, Mesh, OrthographicCamera, ShaderMaterial, WebGLRenderTarget, type Vector3 } from 'three';
 import './diagnose.css';
 import type { CameraRig } from './view/camera/rig.ts';
 import type { Session } from './session.ts';
 import type { World } from './sim/world.ts';
 import type { Own } from './contract.ts';
+import { t } from './sprache/index.ts';
 import { h, text } from './ui/dom.ts';
 import { einig, gleich, gleicheTeile } from './stufen.ts';
-import type { Engine } from './view/engine.ts';
+import { QUALITY, type Engine } from './view/engine.ts';
+import type { Fein } from './view/fein.ts';
 import type { Stage } from './view/stage.ts';
+import { chosen, speak } from './wahl.ts';
 
 /**
- * Was bremst: das Rechnen, das Lesen von der Grafikkarte, das Hochladen, die vielen einzelnen Zeichnungen, die Dreiecke oder die Zahl der Bildpunkte? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst,
- * immer auf „Niedrig“, und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts. In keinem Schritt darf noch ein Shader entstehen.
+ * Was bremst genau dieses Gerät? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts.
+ * Zuerst „Im Spiel“: eine Fahrt im Takt des Bildschirms auf der eingestellten Stufe, mit den längsten Bildern und ihrer Ursache. Danach fehlt kein Nahdetail mehr, darum vor allem anderen.
+ * Dann „Ausdauer“: nur die Normalansicht im Takt, denn manches Telefon hält seine Kraft keine halbe Minute. Lang gemessen folgen darauf, am müden Gerät, die Varianten im Takt, immer neben einer Normalansicht.
+ * Zuletzt „Volle Kraft“: Die Seite steht, und dasselbe Bild entsteht so schnell hintereinander, wie das Gerät kann. So zeigt auch eines, das im Spiel jedes Bild rechtzeitig schafft, was etwas kostet.
  */
 type Mittel = {
   readonly own: World; readonly eng: Engine; readonly stage: Stage; readonly view: Session; readonly rig: CameraRig;
@@ -23,145 +27,93 @@ type Mittel = {
   /** Die Tafel steht, gezeichnet werden muss nichts mehr. */
   readonly fertig: () => void;
 };
-type Teil = 'welt' | 'bühne' | 'zeichnen' | 'rest';
-type Bild = Record<Teil, number> & { dauer: number; aufrufe: number; einzeln: number; kb: number; dreiecke: number; grafik: Grafik | null };
-/** `an` verändert das Bild und liefert den Rückweg. */
-type Schritt = { readonly name: string; readonly an?: (m: Mittel) => () => void };
+type Blick = { readonly x: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly dist: number };
+/** Dieselben Blicke wie in tools/measure.mjs */
+const STADT: Blick = { x: 0, z: 6, yaw: 0, pitch: 0.55, dist: 190 }, MARKT: Blick = { x: -12, z: 4, yaw: 0, pitch: 0.62, dist: 45 }, TISCH: Blick = { x: 0, z: 0, yaw: 0, pitch: 0.75, dist: 800 };
+const UHR = 15, STUFE = gleich('niedrig');
+/** Die Fahrt: Sekunde des Aufbruchs und Ziel */
+const FAHRT: readonly (readonly [number, Blick])[] = [[2.5, MARKT], [7, TISCH], [11, STADT]], FAHRZEIT = 15;
+/** Sekunden der Ausdauer, kurz und lang, und wie oft darin gezählt wird. Ein Stück im Takt dauert `TAKT` Sekunden, davor 0,3 zum Eingewöhnen. */
+const KURZ = 20, LANG = 60, ABSCHNITT = 5, TAKT = 1.7;
 
-/** Über der Stadt, derselbe Blick wie in tools/measure.mjs */
-const STADT = { x: 0, z: 6, yaw: 0, pitch: 0.55, dist: 190 };
-const UHR = 15, RUHE = 1250, DAUER = 6000, STUFE = gleich('niedrig');
-/** So viel gröber ist „Weniger Dreiecke“. Dann bleiben rund vier von zehn; viel weniger werden es auch beim Hundertfachen nicht. */
+/** Messungen je Variante, Länge einer Messung und die Pause davor in ms. Kurz und mit Pausen, sonst misst man nur noch, wie heiß das Gerät schon ist. */
+const RUNDEN = 3, DAUER = 300, PAUSE = 120;
+/** So viele Bilder sind höchstens bestellt und noch nicht fertig, zusammen nicht länger als `STAU` ms. Ganz ohne Vorlauf misst man auf schnellen Geräten nur das Warten, zu viel davon kostet Speicher. */
+const VORAUS = 8, STAU = 100;
+/** So viel gröber ist „Weniger Dreiecke“. Viel weniger werden es auch beim Hundertfachen nicht. */
 const GROB = 40;
-const SCHRITTE: readonly Schritt[] = [
-  { name: 'Stadt, normal' },
+/** `an` verändert das Bild und liefert den Rückweg. `bewegt`: Zwischen den Bildern geht die Welt weiter. */
+type Variante = { readonly name: string; readonly an?: (m: Mittel) => () => void; readonly blick?: Blick; readonly bewegt?: true };
+const NORMAL: Variante = { name: 'Stadt, normal' };
+const abweichend = (o: Parameters<Engine['abweichend']>[0]) => ({ eng }: Mittel): (() => void) => {
+  eng.abweichend(o);
+  return () => eng.setLevel(STUFE);
+};
+const LEICHT: readonly Variante[] = [
+  { name: 'Weniger Dreiecke', an: (m) => abweichend({ fein: Object.fromEntries(Object.entries(m.eng.fein).map(([k, v]) => [k, v * GROB])) as Fein })(m) },
   {
-    // Kein Lesen von der Grafikkarte: weder die Wache gegen ein schwarzes Bild noch Entfernungen
-    name: 'Ohne Nachfragen',
-    an: ({ eng }) => {
-      eng.probe = async () => null;
-      eng.distances = (at) => at.map(() => null);
+    name: 'Halbe Auflösung',
+    an: (m) => {
+      // Die Feinheit richtet sich nach der Bildhöhe. Bliebe sie nicht stehen, sänken mit den Bildpunkten auch die Dreiecke.
+      const { eng } = m, fest = ['height', 'rows'] as const;
+      for (const k of fest) Object.defineProperty(eng, k, { value: eng[k], configurable: true });
+      const zurück = abweichend({ pixel: eng.gl.getPixelRatio() / 2 })(m);
       return () => {
-        for (const k of ['probe', 'distances']) Reflect.deleteProperty(eng, k);
+        for (const k of fest) Reflect.deleteProperty(eng, k);
+        zurück();
       };
     },
   },
   {
-    // Dieselben Zeichnungen, aber nichts Neues für die Grafikkarte: Was sich nicht ändert, lädt `hochladen.ts` nicht noch einmal.
-    name: 'Standbild',
-    an: ({ stage }) => {
-      stage.update = () => {};
-      return () => void Reflect.deleteProperty(stage, 'update');
+    // Das Schattenbild bleibt stehen, nur gezeichnet wird es nicht mehr.
+    name: 'Ohne Schattenbild',
+    an: ({ eng: { gl: { shadowMap } } }) => {
+      const { render } = shadowMap;
+      shadowMap.render = () => {};
+      return () => void (shadowMap.render = render);
     },
   },
   {
-    // Alle Sammelnetze, auch Autos, Türen und Kleinkram: je ein Aufruf, aber für manche Grafikkarte Hunderte einzelne Zeichnungen
-    name: 'Ohne Leute und Züge',
+    // Leute, Züge, Autos, Türen und Kleinkram: je ein Aufruf, aber für manche Grafikkarte Hunderte einzelne Zeichnungen
+    name: 'Ohne Sammelnetze',
     an: ({ eng: { gl } }) => {
       const zeichne = gl.renderBufferDirect;
       gl.renderBufferDirect = (...a) => void (a[4] instanceof BatchedMesh || zeichne(...a));
       return () => void (gl.renderBufferDirect = zeichne);
     },
   },
+  { name: 'Mit Welt und Hochladen', bewegt: true },
+  { name: 'Markt, ganz nah', blick: MARKT },
+  { name: 'Der ganze Tisch', blick: TISCH },
+];
+/** Eine nach der anderen, was am meisten Speicher braucht zuletzt: Ein iPhone schließt dann womöglich die Seite. */
+const schwer = (eng: Engine, vorher: Own): readonly Variante[] => [
   {
-    // `ganz` bleibt: Davon hängen Leute und Züge ab, und die haben ihren eigenen Schritt.
-    name: 'Weniger Dreiecke',
-    an: ({ eng }) => {
-      const { fein: f } = eng;
-      eng.abweichend({ fein: { ...f, teile: f.teile * GROB, leinen: f.leinen * GROB, boden: f.boden * GROB, masche: f.masche * GROB } });
-      return () => eng.setLevel(STUFE);
-    },
-  },
-  {
-    name: 'Halbe Auflösung',
-    an: ({ eng }) => {
-      // Die Feinheit richtet sich nach der Bildhöhe. Bliebe sie nicht stehen, sänken mit den Bildpunkten auch die Dreiecke.
-      for (const k of ['height', 'rows'] as const) Object.defineProperty(eng, k, { value: eng[k], configurable: true });
-      eng.abweichend({ pixel: eng.gl.getPixelRatio() / 2 });
+    // Im Spiel gibt es sie nur von nahem, im Film und im Foto. Sie kostet überall gleich viel.
+    name: 'Mit Unschärfe',
+    an: (m) => {
+      const zurück = abweichend({ dof: QUALITY.hoch.dof })(m);
+      eng.aperture = 0.25;
       return () => {
-        for (const k of ['height', 'rows']) Reflect.deleteProperty(eng, k);
-        eng.setLevel(STUFE);
+        eng.aperture = 0;
+        zurück();
       };
     },
   },
-  { name: 'Stadt, noch mal' },
+  { name: 'Mit vollen Shadern', an: abweichend({ leicht: false }) },
+  { name: 'Mit Kantenglättung', an: abweichend({ samples: QUALITY.hoch.samples }) },
+  ...(einig(vorher) === 'niedrig' ? [] : [{ name: 'Eingestellte Stufe', an: () => (eng.setLevel(vorher), () => eng.setLevel(STUFE)) }]),
+  ...(eng.ratio({ ...STUFE, pixel: 'voll' }) > eng.ratio(STUFE) ? [{ name: 'Volle Auflösung', an: abweichend({ pixel: Infinity }) }] : []),
 ];
 
-type Pass = 'karten' | 'schatten' | 'bild' | 'glühen';
-/** Was die Grafikkarte an einem Bild tat, in ms. `offen`: So viele Antworten fehlen noch. */
-type Grafik = Partial<Record<Pass, number>> & { offen: number };
-/**
- * Zeit der Grafikkarte je Durchgang, wo der Browser sie verrät (Chrome). Eine Stoppuhr läuft immer nur von einem Zielbild zum nächsten,
- * die Antwort kommt Bilder später. Handys zeichnen in Kacheln und zählen dabei nicht genau: Es gilt das Verhältnis, nicht die Millisekunde.
- */
-class Stoppuhr {
-  private readonly c: WebGL2RenderingContext;
-  private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
-  private bild: Grafik | null = null;
-  private pass: Pass | null = null;
-  private wartend: { q: WebGLQuery; pass: Pass; bild: Grafik }[] = [];
-
-  constructor(eng: Engine) {
-    const { gl } = eng;
-    this.c = gl.getContext() as WebGL2RenderingContext;
-    this.ext = this.c.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.ext;
-    if (!this.ext) return;
-    // Vor `Engine.render` entstehen die Karten, darin zuerst das Bild samt Schatten und danach das Glühen.
-    let malt = false, haupt: unknown = null, schatten = false;
-    const ziel = gl.setRenderTarget.bind(gl), render = eng.render.bind(eng), karte = gl.shadowMap.render.bind(gl.shadowMap);
-    gl.setRenderTarget = (t, ...rest) => {
-      if (malt) haupt ??= t;
-      this.wechsel(schatten ? 'schatten' : !malt ? 'karten' : t === haupt ? 'bild' : 'glühen');
-      ziel(t, ...rest);
-    };
-    gl.shadowMap.render = (...a) => {
-      // Auch jeder Durchgang des Glühens kommt hier vorbei, dann ohne etwas zu zeichnen.
-      if (!gl.shadowMap.needsUpdate) return karte(...a);
-      schatten = true;
-      karte(...a);
-      schatten = false;
-      this.wechsel('bild');
-    };
-    eng.render = () => {
-      malt = true;
-      haupt = null;
-      render();
-      malt = false;
-      this.wechsel(null);
-    };
-  }
-  private wechsel(pass: Pass | null): void {
-    if (pass === this.pass) return;
-    if (this.pass) this.c.endQuery(this.ext!.TIME_ELAPSED_EXT);
-    this.pass = this.bild && pass;
-    if (!this.bild || !pass) return;
-    const q = this.c.createQuery()!;
-    this.c.beginQuery(this.ext!.TIME_ELAPSED_EXT, q);
-    this.wartend.push({ q, pass, bild: this.bild });
-    this.bild.offen++;
-  }
-  /** Ein neues Bild; `null`, wenn es nicht zählt */
-  beginn(zählt: boolean): Grafik | null {
-    if (!this.ext) return null;
-    const { c } = this;
-    this.wechsel(null);
-    const gestört = c.getParameter(this.ext.GPU_DISJOINT_EXT) as boolean;
-    while (this.wartend[0] && c.getQueryParameter(this.wartend[0].q, c.QUERY_RESULT_AVAILABLE)) {
-      const { q, pass, bild } = this.wartend.shift()!;
-      // Gestört heißt: Die Karte schlief oder änderte ihren Takt. Dann zählt das ganze Bild nicht.
-      if (!gestört) bild.offen--;
-      bild[pass] = (bild[pass] ?? 0) + (c.getQueryParameter(q, c.QUERY_RESULT) as number) / 1e6;
-      c.deleteQuery(q);
-    }
-    return (this.bild = zählt ? { offen: 0 } : null);
-  }
-}
-
-/** Zählt je Bild, was three nicht verrät: die einzelnen Zeichnungen in den Sammelaufrufen und was an Daten zur Grafikkarte geht. */
+/** Zählt je Bild, was three nicht verrät: die einzelnen Zeichnungen in den Sammelaufrufen, was an Daten zur Grafikkarte geht und was zurückkommt. */
 class Zähler {
   /** Zeichnungen über die gezählten Aufrufe hinaus */
   mehr = 0;
   bytes = 0;
+  /** So oft las jemand von der Grafikkarte, und so lange stand die Seite dabei, in ms */
+  gelesen = 0;
+  gewartet = 0;
 
   constructor(eng: Engine) {
     const c = eng.gl.getContext() as WebGL2RenderingContext, viele = c.getExtension('WEBGL_multi_draw') as Record<'multiDrawElementsWEBGL' | 'multiDrawArraysWEBGL', (...a: unknown[]) => void> | null;
@@ -178,246 +130,516 @@ class Zähler {
     davor(c, 'texSubImage2D', (a) => fläche(a[4], a[5], a[6], a[8]));
     davor(c, 'bufferData', ([, d]) => (this.bytes += ArrayBuffer.isView(d) ? d.byteLength : 0));
     davor(c, 'bufferSubData', ([, , d, , n]) => (this.bytes += n ? (n as number) * (d as Uint8Array).BYTES_PER_ELEMENT : (d as Uint8Array).byteLength));
+    for (const k of ['readPixels', 'getBufferSubData'] as const) {
+      const echt = (c[k] as (...a: unknown[]) => void).bind(c);
+      c[k] = (...a: unknown[]): void => {
+        const ab = performance.now();
+        echt(...a);
+        this.gelesen++;
+        this.gewartet += performance.now() - ab;
+      };
+    }
   }
   /** Seit dem letzten Ruf */
-  nimm(): { mehr: number; kb: number } {
-    const q = { mehr: this.mehr, kb: this.bytes / 1024 };
-    this.mehr = this.bytes = 0;
+  nimm(): { mehr: number; kb: number; gelesen: number; gewartet: number } {
+    const q = { mehr: this.mehr, kb: this.bytes / 1024, gelesen: this.gelesen, gewartet: this.gewartet };
+    this.mehr = this.bytes = this.gelesen = this.gewartet = 0;
     return q;
   }
 }
 
-/** Bilder je Sekunde, die der Bildschirm abholt, und wie lange Prozessor und Grafikkarte für immer dieselbe Arbeit brauchen, in ms */
-type Probe = { readonly hz: number; readonly rechnen: number; readonly grafik: number };
-/** Vor und nach der Messung: Nur daran sieht man, ob das Gerät selbst gedrosselt ist. */
-class Proben {
-  private readonly eng: Engine;
-  private readonly feld = new Float32Array(4096);
-  private readonly ziel = new WebGLRenderTarget(1024, 1024, { depthBuffer: false });
-  private readonly blatt = new FullScreenQuad(new ShaderMaterial({
-    depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.0,1.0); }',
-    fragmentShader: 'void main(){ vec4 v=gl_FragCoord.xyxy*vec4(0.013,0.017,0.019,0.023); for(int i=0;i<1024;i++) v=fract(v.yzwx*3.7+v*1.3+0.1); gl_FragColor=v; }',
-  }));
-
-  constructor(eng: Engine) {
-    this.eng = eng;
-    // Sonst hielte main.ts diesen Shader für einen vergessenen.
-    eng.bekannt++;
-  }
-  /** Hält die Seite an, damit nichts anderes mitzählt. Wer derweil ein Bild bestellt, bekommt es danach. */
-  async nimm(): Promise<Probe> {
-    const bestelle = window.requestAnimationFrame, später: FrameRequestCallback[] = [], bild = (): Promise<number> => new Promise((r) => bestelle.call(window, r));
-    window.requestAnimationFrame = (f) => später.push(f);
-    try {
-      // Ein Bild der Seite ist schon bestellt.
-      for (let i = 0; i < 3; i++) await bild();
-      const rechnen = this.stoppe(() => this.rechne()), grafik = this.stoppe(() => this.male()), takte: number[] = [];
-      for (let i = 0; i < 5; i++) await bild();
-      for (let t = await bild(), ende = t + 700; t < ende; ) {
-        const n = await bild();
-        takte.push(n - t);
-        t = n;
-      }
-      return { hz: 1000 / rang(takte, 0.5), rechnen, grafik };
-    } finally {
-      window.requestAnimationFrame = bestelle;
-      for (const f of später) bestelle.call(window, f);
-    }
-  }
-  /** Erst warmlaufen: Aus der Ruhe takten Prozessor und Grafikkarte niedrig. */
-  private stoppe(arbeit: () => void): number {
-    const zeit = (): number => ((t) => (arbeit(), performance.now() - t))(performance.now());
-    for (const ab = performance.now(); performance.now() - ab < 300; ) arbeit();
-    return rang(Array.from({ length: 9 }, zeit), 0.5);
-  }
-  private rechne(): void {
-    const { feld } = this;
-    for (let i = 0, x = 1; i < 4e6; i++) {
-      x ^= x << 13;
-      x ^= x >>> 17;
-      x ^= x << 5;
-      feld[x & 4095] = Math.sqrt(feld[(x >>> 12) & 4095]! + i);
-    }
-  }
-  private male(): void {
-    const { gl } = this.eng;
-    gl.setRenderTarget(this.ziel);
-    this.blatt.render(gl);
-    // Wer ein Ergebnis liest, wartet, bis es da ist.
-    gl.readRenderTargetPixels(this.ziel, 0, 0, 1, 1, new Uint8Array(4));
-    gl.setRenderTarget(null);
+type Teil = 'welt' | 'bühne' | 'zeichnen' | 'rest';
+/** Ein Bild im Spiel: Sekunden seit Beginn der Aufnahme, Zeiten in ms und was darin neu war */
+type Bild = Record<Teil, number> & { ab: number; dauer: number; nah: number; shader: number; texturen: number; kb: number; gelesen: number; gewartet: number; /** So viele Bilder hatte die Grafikkarte zu Beginn noch nicht fertig. */ hinter: number };
+type Messwert = { readonly ms: number; readonly rechnen: number };
+/** `normal`: ms der Normalansicht davor und danach */
+type Paar = Messwert & { readonly normal: number };
+type Probe = { readonly hz: number; readonly rechnen: number; readonly ecken: number };
+/** Ein langes Bild: wann, wie lang, Rechnen darin, Ursachen */
+type Lang = readonly [ab: string, dauer: string, rechnen: string, dabei: readonly string[]];
+/** Alles für die Tafel, auf Deutsch. Bis sie steht, liegt es im Speicher des Tabs: Schließt das Gerät die Seite, ist nichts verloren. */
+type Stand = {
+  gerät: string; kopf: string[]; vorher: Probe; nachher?: Probe;
+  spiel: string[]; lang: Lang[]; /** Im Spiel: Bilder je Sekunde, Mitte und Rechnen in ms */ fahrt?: readonly [jeSekunde: number, mitte: number, rechnen: number];
+  /** Bilder je Sekunde, alle fünf Sekunden neu gezählt */ ausdauer: number[];
+  zahlen: string; normal: Messwert[]; werte: Record<string, Paar[]>; /** Dasselbe im Takt des Bildschirms, nur lang gemessen */ takt: Record<string, Paar[]>;
+  /** Woran gerade gearbeitet wird */
+  bei: string;
+};
+const MERK = 'tischrand.messung';
+function merke(s: Stand | null): void {
+  try {
+    if (s) sessionStorage.setItem(MERK, JSON.stringify(s));
+    else sessionStorage.removeItem(MERK);
+  } catch {
+    // Ohne Speicher gibt es nach einem Abbruch eben keine Tafel.
   }
 }
 
 const NAMEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', voll: 'Voll' } as const, MENGE = { niedrig: 'Wenige', mittel: 'Mehr', hoch: 'Alle' } as const;
-const rang = (l: readonly number[], p: number): number => [...l].sort((a, b) => a - b)[Math.floor(l.length * p)]!;
+const rang = (l: readonly number[], p = 0.5): number => [...l].sort((a, b) => a - b)[Math.floor(l.length * p)]!;
 const komma = (v: number): string => v.toFixed(1).replace('.', ',');
 const rechnen = (b: Bild): number => b.welt + b.bühne + b.zeichnen + b.rest;
-const lange = (l: readonly Bild[]): readonly Bild[] => ((m) => l.filter((b) => b.dauer > 2 * m))(rang(l.map((b) => b.dauer), 0.5));
-const mitte = (l: readonly number[]): string => (l.length ? komma(rang(l, 0.5)) : '–');
-const PASS: readonly Pass[] = ['schatten', 'bild', 'karten', 'glühen'];
-const grafik = (...p: readonly Pass[]) => (l: readonly Bild[]): string => mitte(l.flatMap(({ grafik: g }) => (g && !g.offen && g.bild !== undefined ? [p.reduce((s, q) => s + (g[q] ?? 0), 0)] : [])));
-const ZEILEN: readonly (readonly [string, (l: readonly Bild[]) => string])[] = [
-  ['Bilder je Sekunde', (l) => komma((l.length * 1000) / l.reduce((s, b) => s + b.dauer, 0))],
-  ['Bilddauer, Mitte (ms)', (l) => komma(rang(l.map((b) => b.dauer), 0.5))],
-  ['Bilddauer, 95 % (ms)', (l) => komma(rang(l.map((b) => b.dauer), 0.95))],
-  ['Bilder über doppelter Mitte', (l) => String(lange(l).length)],
-  ['– Rechnen darin (ms)', (l) => mitte(lange(l).map(rechnen))],
-  ['Rechnen gesamt (ms)', (l) => mitte(l.map(rechnen))],
-  ['– Welt', (l) => komma(rang(l.map((b) => b.welt), 0.5))],
-  ['– Bühne', (l) => komma(rang(l.map((b) => b.bühne), 0.5))],
-  ['– Zeichnen', (l) => komma(rang(l.map((b) => b.zeichnen), 0.5))],
-  ['Grafik gesamt (ms)', grafik(...PASS)],
-  ['– Schatten', grafik('schatten')],
-  ['– Bild', grafik('bild')],
-  ['– Karten', grafik('karten')],
-  ['– Glühen und Ausgabe', grafik('glühen')],
-  ['Zeichenaufrufe', (l) => String(rang(l.map((b) => b.aufrufe), 0.5))],
-  ['Einzelne Zeichnungen', (l) => String(rang(l.map((b) => b.einzeln), 0.5))],
-  ['Hochgeladen (KB)', (l) => String(Math.round(rang(l.map((b) => b.kb), 0.5)))],
-  ['Dreiecke (Tausend)', (l) => String(Math.round(rang(l.map((b) => b.dreiecke), 0.5) / 1000))],
-];
+const jeSekunde = (l: readonly Bild[]): number => (l.length * 1000) / l.reduce((s, b) => s + b.dauer, 0);
+/** Bilder je Sekunde, alle fünf Sekunden neu gezählt: Lässt das Gerät nach? */
+const verlauf = (l: readonly Bild[], sekunden: number): number[] => Array.from({ length: sekunden / ABSCHNITT }, (_, k) => l.filter((b) => Math.floor(b.ab / ABSCHNITT) === k)).map((q) => (q.length ? Math.round(jeSekunde(q)) : 0));
+
+/** Was in einem langen Bild geschah. Eine Grafikkarte stockt oft erst ein, zwei Bilder nach dem Anlass, deshalb zählen die zwei davor mit. */
+function ursachen(l: readonly Bild[], i: number): string[] {
+  const b = l[i]!, nahe = l.slice(Math.max(0, i - 2), i + 1), summe = (k: keyof Bild): number => nahe.reduce((s, q) => s + q[k], 0), kb = Math.max(...nahe.map((q) => q.kb));
+  const wer = ([['welt', 'Welt rechnet'], ['bühne', 'Bühne rechnet'], ['zeichnen', 'Zeichnen rechnet'], ['rest', 'Übriges rechnet']] as const).reduce((x, y) => (b[y[0]] > b[x[0]] ? y : x))[1];
+  const out = [
+    rechnen(b) > b.dauer / 2 && wer,
+    summe('nah') > 0 && `Nahdetails (${summe('nah')})`,
+    summe('shader') > 0 && `neue Shader (${summe('shader')})`,
+    summe('texturen') > 0 && `neue Texturen (${summe('texturen')})`,
+    kb > 2 * rang(l.map((q) => q.kb)) + 50 && `${Math.round(kb)} KB hochgeladen`,
+    summe('gelesen') > 0 && `zurückgelesen (${komma(summe('gewartet'))} ms)`,
+    b.hinter > rang(l.map((q) => q.hinter)) + 1 && `Grafik ${b.hinter} Bilder zurück`,
+  ].filter((q) => q !== false);
+  return out.length ? out : ['Gerät wartet'];
+}
+/** Wie oft es ruckelte, und ob in gleichen Abständen */
+function ruckler(l: readonly Bild[], m: number): string {
+  const i = l.flatMap((b, k) => (b.dauer > 2 * m ? [k] : [])), s = i.slice(1).map((k, j) => l[k]!.ab - l[i[j]!]!.ab);
+  if (i.length < 2) return i.length ? 'Ein Ruckler' : 'Keine Ruckler';
+  return i.length > 3 && rang(s, 0.75) - rang(s, 0.25) < rang(s) / 4 ? `${i.length} Ruckler, regelmäßig alle ${komma(rang(s))} s (${rang(i.slice(1).map((k, j) => k - i[j]!))} Bilder)` : `${i.length} Ruckler, ohne festen Abstand`;
+}
+function auswerten(l: readonly Bild[]): Pick<Stand, 'spiel' | 'lang' | 'fahrt'> {
+  const d = l.map((b) => b.dauer), m = rang(d), hinter = l.map((b) => b.hinter), mitte = (k: Teil): string => komma(rang(l.map((b) => b[k])));
+  return {
+    fahrt: [jeSekunde(l), m, rang(l.map(rechnen))],
+    spiel: [
+      `${komma(jeSekunde(l))} Bilder je Sekunde (alle 5 s: ${verlauf(l, FAHRZEIT).join(', ')})`,
+      `Bilddauer: Mitte ${komma(m)} ms, 95 % bis ${komma(rang(d, 0.95))} ms. ${ruckler(l, m)}`,
+      `Rechnen ${komma(rang(l.map(rechnen)))} ms (Welt ${mitte('welt')}, Bühne ${mitte('bühne')}, Zeichnen ${mitte('zeichnen')})`,
+      `Grafik hinkt nach: meist ${rang(hinter)}, höchstens ${Math.max(...hinter)} Bilder`,
+    ],
+    lang: l.map((_, i) => i).filter((i) => d[i]! > 1.5 * m).sort((a, b) => d[b]! - d[a]!).slice(0, 5).map((i) => [komma(l[i]!.ab), String(Math.round(d[i]!)), String(Math.round(rechnen(l[i]!))), ursachen(l, i)]),
+  };
+}
+/** Unterschied zur Normalansicht daneben. Was unter drei Hundertsteln liegt oder mal so, mal so ausging, ist keiner: 0, und `null`, wenn es dabei weit auseinanderlag. */
+function gegen(l: readonly Paar[]): number | null {
+  // Bei zwei Runden zählt die vorsichtigere: Ein Sprung des Geräts trifft nur eine von beiden.
+  const q = l.map((w) => w.ms / w.normal - 1), lo = Math.min(...q), hi = Math.max(...q), m = q.length === 2 ? (Math.abs(lo) < Math.abs(hi) ? lo : hi) : rang(q);
+  return lo < 0 && hi > 0 ? (hi - lo > 0.15 ? null : 0) : Math.abs(m) < 0.03 ? 0 : m;
+}
+const prozent = (v: number | null): string => (v === null ? 'unklar' : v ? `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)} %` : '±0 %');
+
+/** Das Ergebnis in drei Sätzen: was bremst, ob es durchhält, was am meisten half. Am müden Gerät gilt der Takt, sonst die volle Kraft. */
+function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): string[] {
+  const out: string[] = [];
+  if (fahrt) {
+    const [je, mitte, r] = fahrt;
+    out.push(je > vorher.hz * 0.93 && vorher.hz < 50 ? `Das Gerät zeigt höchstens ${Math.round(vorher.hz)} Bilder je Sekunde, vielleicht spart es Strom.` : je > vorher.hz * 0.93 ? 'Im Spiel bremst nichts: Das Gerät schafft fast jedes Bild.' : r > mitte * 0.7 ? 'Im Spiel bremst vor allem das Rechnen.' : r > mitte * 0.4 ? 'Im Spiel bremsen Rechnen und Grafik.' : 'Im Spiel bremst nicht das Rechnen, sondern die Grafik oder der Takt des Bildschirms.');
+  }
+  if (ausdauer.length) {
+    // Wer schon vor dem Ausdauertest langsamer wurde, läuft darin gleichmäßig. Das verrät nur dieselbe Probe vorher und nachher.
+    const lahm = nachher && (nachher.rechnen > vorher.rechnen * 1.2 || nachher.ecken > vorher.ecken * 1.5), von = ausdauer[0]!, bis = ausdauer.at(-1)!, tief = Math.min(...ausdauer);
+    out.push(bis < von * 0.9 ? `Es hält nicht durch: erst ${von}, am Ende ${bis} Bilder je Sekunde.` : tief < von * 0.9 ? `Es schwankt: erst ${von}, zwischendurch nur ${tief} Bilder je Sekunde.` : lahm ? 'Es wurde langsamer: Dieselbe Probe braucht nachher deutlich länger.' : `Im Ausdauertest blieb es gleich schnell: ${bis} Bilder je Sekunde.`);
+  }
+  const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
+  const a = hilft(takt), b = hilft(werte);
+  if (a && a[1] < 0) out.push(`Am meisten half „${a[0]}“: ${prozent(a[1])} Zeit je Bild.`);
+  else if (b) out.push(b[1] < 0 ? `Mit voller Kraft half am meisten „${b[0]}“: ${prozent(b[1])} Zeit je Bild.` : 'Nichts davon half deutlich.');
+  return out;
+}
+
+/** `abbruch`: Mehr als das hier kam nicht zustande, meist weil das Gerät die Seite schloss. */
+function tafel(s: Stand, abbruch: boolean): HTMLElement {
+  const { gerät, kopf, vorher: v, nachher: n, spiel, lang, ausdauer, zahlen, normal, werte, takt, bei } = s, imTakt = Object.keys(takt).length > 0;
+  const zeile = (name: string, ...z: (string | Node)[]): HTMLElement => h('tr', {}, h('th', { scope: 'row' }, name), ...z.map((q) => h('td', {}, q)));
+  const tabelle = (spalten: readonly string[], zeilen: readonly HTMLElement[]): HTMLElement => h('table', {}, h('thead', {}, h('tr', {}, ...spalten.map((q) => h('th', { scope: 'col' }, q)))), h('tbody', {}, ...zeilen));
+  const mitte = (l: readonly Messwert[], k: keyof Messwert): string => komma(rang(l.map((w) => w[k]))), ms = normal.map((w) => w.ms), halb = Math.max(0, (ms.length >> 1) - 1);
+  const kopiere = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText([...el.querySelectorAll('h1, h2, p:not(.knöpfe), tr, pre')].map((z) => (z.matches('tr') ? [...z.children].map((q) => q.textContent).join(' | ') : z.textContent)).join('\n'));
+      text(knopf, 'Kopiert!');
+    } catch {
+      // Ohne sichere Verbindung gibt es keine Zwischenablage. Dann steht alles markiert da.
+      getSelection()?.selectAllChildren(el);
+      text(knopf, 'Markiert, bitte selbst kopieren');
+    }
+  };
+  const knopf = h('button', { type: 'button', onclick: () => void kopiere() }, 'Ergebnis kopieren');
+  const el = h('div', { id: 'messung', class: 'fertig', role: 'status' },
+    h('h1', {}, 'Fertig! Bitte diese Tafel fotografieren.'),
+    ...klartext(s).map((z) => h('p', { class: 'klar' }, z)),
+    h('p', {}, document.createTextNode(gerät)),
+    ...kopf.map((z) => h('p', {}, z)),
+    n ? h('p', {}, `Vorher → nachher: Bildschirm ${Math.round(v.hz)} → ${Math.round(n.hz)} Hz, Rechenprobe ${komma(v.rechnen)} → ${komma(n.rechnen)} ms, Eckenprobe ${komma(v.ecken)} → ${komma(n.ecken)} ms`) : h('p', {}, `Bildschirm ${Math.round(v.hz)} Hz, Rechenprobe ${komma(v.rechnen)} ms, Eckenprobe ${komma(v.ecken)} ms`),
+    abbruch && h('p', {}, `Abgebrochen bei „${bei}“`),
+    h('div', { class: 'teile' },
+      h('section', {},
+        h('h2', {}, 'Im Spiel, eingestellte Stufe'),
+        ...spiel.map((z) => h('p', {}, z)),
+        lang.length ? tabelle(['Längste Bilder', 'ms', 'Rechnen', 'Dabei'], lang.map(([ab, d, r, dabei]) => zeile(`nach ${ab} s`, d, r, document.createTextNode(dabei.map(t).join(', '))))) : null,
+        ausdauer.length ? h('p', {}, `Ausdauer, Stadt auf Niedrig, alle 5 s: ${ausdauer.join(', ')} Bilder je Sekunde`) : null),
+      normal.length ? h('section', {},
+        h('h2', {}, 'Volle Kraft, Stufe Niedrig'),
+        tabelle(['Ansicht', 'ms je Bild', 'Unterschied', ...(imTakt ? ['im Takt'] : []), 'Rechnen'], [zeile(NORMAL.name, mitte(normal, 'ms'), '', ...(imTakt ? [''] : []), mitte(normal, 'rechnen')), ...Object.entries(werte).map(([name, l]) => zeile(name, mitte(l, 'ms'), prozent(gegen(l)), ...(imTakt ? [takt[name] ? prozent(gegen(takt[name])) : ''] : []), mitte(l, 'rechnen')))]),
+        h('p', {}, `Normal am Anfang ${komma(rang(ms.slice(0, 3)))}, mittendrin ${komma(rang(ms.slice(halb, halb + 3)))}, am Ende ${komma(rang(ms.slice(-3)))} ms (${komma(Math.min(...ms))} bis ${komma(Math.max(...ms))})`),
+        h('p', {}, zahlen)) : null),
+    // Neu geladen steht alles wieder so da, wie es vor der Messung gespeichert wurde.
+    h('p', { class: 'knöpfe' }, knopf, h('button', { type: 'button', onclick: () => location.assign(location.pathname) }, 'Zurück zur Welt')),
+    document.querySelector('#diagnose')!);
+  return el;
+}
+
+/** Jemand drehte das Gerät oder legte es weg, und alles beginnt von vorn. */
+const NEU = Symbol();
 
 export class Messung {
   private readonly m: Mittel;
   private readonly el = h('div', { id: 'messung', class: 'läuft', role: 'status' });
-  /** −1, solange noch vorbereitet wird */
-  private n = -1;
-  /** Beginn des Schritts, Beginn des letzten Bildes und die letzte Marke */
-  private ab = 0;
-  private last = 0;
-  private t = 0;
-  private bereit = false;
-  private bild: (Record<Teil, number> & { grafik: Grafik | null }) | null = null;
-  private readonly uhr: Stoppuhr;
   private readonly zähler: Zähler;
-  private readonly prüfer: Proben;
-  private proben: Probe[] = [];
-  /** Gerade läuft eine Probe. */
-  private probt = false;
-  /** Zählt die Anfänge: Eine Probe von vor dem letzten gilt nicht mehr. */
-  private anlauf = 0;
   /** Was vor der Messung eingestellt war */
   private readonly vorher: Own;
-  private bilder: Bild[] = [];
-  private spalten: string[][] = [];
-  private zurück: (() => void) | undefined;
+  /** Der gewöhnliche Bildtakt, auch während die Seite angehalten ist */
+  private readonly takt = window.requestAnimationFrame.bind(window);
+  private stand!: Stand;
+  /** Sekunden der Ausdauer */
+  private dauer = KURZ;
+  /** Je Bild im Spiel einer: offen, solange die Grafikkarte daran arbeitet */
+  private zäune: WebGLSync[] = [];
+  /** Viele Ecken auf wenig Fläche */
+  private readonly ecken: { readonly netz: Mesh; readonly ziel: WebGLRenderTarget; readonly kamera: OrthographicCamera };
+  /** Die Bilder im Spiel, solange sie jemand sammelt */
+  private bilder: Bild[] | null = null;
+  private bild: Bild | null = null;
+  private start = 0;
+  /** Beginn des letzten Bildes und die letzte Marke */
+  private last = 0;
+  private t = 0;
+  private vorrat = { nah: 0, shader: 0, texturen: 0 };
+  /** Zählt die Anfänge; `dran` ist der, der gerade läuft. */
+  private anlauf = 0;
+  private dran = 0;
+  private läuft: Promise<void> = Promise.resolve();
+  private getan = 0;
+  private gesamt = 1;
   private readonly neu = (): void => this.vonVorn();
+  private readonly weg = (): void => void (this.m.eng.gl.getContext().isContextLost() || merke(null));
 
   constructor(m: Mittel) {
     this.m = m;
-    const { own, eng, vorlauf } = m;
+    const { own, eng } = m;
     this.vorher = eng.level;
-    this.uhr = new Stoppuhr(eng);
     this.zähler = new Zähler(eng);
-    this.prüfer = new Proben(eng);
     // Diese Welt wird nicht mehr gespeichert, siehe main.ts. Darum muss hier auch nichts zurückgestellt werden.
     own.hour = UHR;
     own.events.auto = false;
     Object.assign(own.weather, { kind: 'klar', auto: false, snowfall: 0, wind: 0.15, cloud: 0, mist: 0, cover: 0.45 });
     document.querySelector<HTMLElement>('#pult')!.inert = true;
     eng.gl.domElement.style.pointerEvents = 'none';
+    // Sonst flöge nach einer Weile der Rundgang los.
+    m.view.busy(true);
+    const form = new BufferGeometry().setAttribute('position', new BufferAttribute(Float32Array.from({ length: 2.7e6 }, (_, i) => ((i * 0.618034) % 1) * 0.1 + (i % 9 < 3 ? 0.01 : 0)), 3));
+    this.ecken = { netz: new Mesh(form, new ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'void main(){ vec3 p=position; for(int i=0;i<4;i++) p=p*0.9+p.yzx*0.1; gl_Position=vec4(p,1.0); }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.0); }' })), ziel: new WebGLRenderTarget(64, 64, { depthBuffer: false }), kamera: new OrthographicCamera() };
+    this.ecken.netz.frustumCulled = false;
+    // Sonst hielte main.ts diesen Shader für einen vergessenen.
+    eng.bekannt++;
+    const wahl = (name: string, dauer: number): HTMLElement => h('button', { type: 'button', onclick: () => this.los(dauer) }, name);
+    this.el.append(h('p', {}, 'Was bremst dieses Gerät? Die lange Messung sagt mehr.'), h('p', { class: 'knöpfe' }, wahl('Kurz, gut eine Minute', KURZ), wahl('Lang, rund drei Minuten', LANG)));
     document.body.append(this.el);
+  }
+  private los(dauer: number): void {
+    this.dauer = dauer;
     // Ein verdeckter Tab zeichnet nicht, und ein gedrehtes Gerät zeichnet ein anderes Bild. Beides verdirbt den Vergleich.
     document.addEventListener('visibilitychange', this.neu);
     addEventListener('resize', this.neu);
+    // Wer selbst geht, braucht keine Tafel mehr.
+    addEventListener('pagehide', this.weg);
     this.vonVorn();
-    void Promise.all([vorlauf(300), this.vor()]).then(() => (this.bereit = true));
-  }
-  private async vor(): Promise<void> {
-    const { eng } = this.m;
-    eng.setLevel(STUFE);
-    await eng.geholt;
   }
   private vonVorn(): void {
-    this.zurück?.();
-    this.zurück = undefined;
-    this.n = -1;
-    this.anlauf++;
-    this.spalten = [];
-    this.proben = [];
-    this.stelle();
-    text(this.el, 'Die Messung wird vorbereitet, das dauert bis zu einer Minute. Bitte nichts antippen.');
+    const n = ++this.anlauf;
+    text(this.el, 'Die Messung wird vorbereitet. Bitte nichts antippen.');
     // Ohne Berührung ginge sonst mittendrin der Bildschirm aus. Wo es das nicht gibt oder der Akku spart, geht es ohne.
     if (!document.hidden) void navigator.wakeLock?.request('screen').catch(() => {});
+    this.läuft = this.läuft.then(() => this.laufe(n)).catch((e: unknown) => {
+      if (e === NEU) return;
+      console.error(e);
+      if (this.stand) this.zeige(true);
+      else text(this.el, 'Das hat nicht geklappt. Bitte die Seite neu laden.');
+    });
   }
-  private stelle(): void {
-    const { view, rig } = this.m;
+  /** Ein Bild der Seite lang warten, oder nur so lange, dass der Browser zum Zug kommt */
+  private async atem(kurz = false): Promise<number> {
+    if (this.dran !== this.anlauf) throw NEU;
+    const now = await new Promise<number>((r) => (kurz ? setTimeout(r, 0, 0) : this.takt(r)));
+    if (this.dran !== this.anlauf) throw NEU;
+    return now;
+  }
+  private async bis(zeit: number): Promise<void> {
+    while (performance.now() < zeit) await this.atem();
+  }
+  /** Hält die Seite an, damit nichts anderes mitzählt. Wer derweil ein Bild bestellt, bekommt es danach. */
+  private async angehalten(tu: () => Promise<void>): Promise<void> {
+    const bestelle = window.requestAnimationFrame, später: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (f) => später.push(f);
+    try {
+      // Ein Bild der Seite ist schon bestellt.
+      for (let i = 0; i < 3; i++) await this.atem();
+      await tu();
+    } finally {
+      window.requestAnimationFrame = bestelle;
+      for (const f of später) this.takt(f);
+    }
+  }
+  private async laufe(n: number): Promise<void> {
+    this.dran = n;
+    await this.atem();
+    const { eng, stage, view, rig, vorlauf } = this.m, { vorher } = this;
+    merke(null);
+    eng.setLevel(vorher);
     view.order({ kind: 'frei' });
-    // Sonst flöge nach einer Weile der Rundgang los.
-    view.busy(true);
     rig.jump(STADT, true);
-    this.ab = performance.now();
-    this.bild = null;
-    this.bilder = [];
+    await vorlauf(300);
+    await eng.geholt;
+    await this.angehalten(async () => void (this.stand = { ...this.kopf(), vorher: await this.probe(), spiel: [], lang: [], ausdauer: [], zahlen: '', normal: [], werte: {}, takt: {}, bei: 'Fahrt' }));
+    merke(this.stand);
+    text(this.el, 'Fahrt über den Tisch. Bitte nichts antippen.');
+    const ruhig = document.documentElement.dataset.motion === 'ruhig';
+    Object.assign(this.stand, auswerten(await this.sammle(FAHRZEIT, FAHRT.map(([s, ziel]) => [s, () => rig.travel(ziel, '', ruhig)]))));
+    this.stand.bei = 'Vorbereitung';
+    merke(this.stand);
+    text(this.el, 'Die Messung wird vorbereitet. Bitte nichts antippen.');
+    const l = schwer(eng, vorher);
+    await this.angehalten(async () => {
+      eng.setLevel(STUFE);
+      eng.aperture = 0;
+      eng.luft = 0;
+      this.zeichne(STADT);
+      for (; stage.tiles.pending; await this.atem(true)) for (const ab = performance.now(); performance.now() - ab < 30 && stage.tiles.work(stage.view, 30); );
+      // Auch Zimmer und Leute an den anderen Orten entstehen nach und nach.
+      for (const b of [MARKT, TISCH, STADT]) for (let i = 0; i < 20; i++, await this.atem(true)) this.sieh(b, 1 / 30);
+      for (const v of l) v.an?.(this.m)();
+      this.zeichne(STADT);
+      await eng.geholt;
+    });
+    text(this.el, `Hält das Gerät durch? Das dauert ${this.dauer} s. Bitte nichts antippen.`);
+    this.stand.bei = 'Ausdauer';
+    merke(this.stand);
+    this.stand.ausdauer = verlauf(await this.sammle(this.dauer), this.dauer);
+    if (this.dauer === LANG) await this.imTakt();
+    this.getan = 0;
+    this.gesamt = RUNDEN * (LEICHT.length + Math.ceil(LEICHT.length / 2) + 1) + l.length * (RUNDEN + Math.ceil(RUNDEN / 2) + 1);
+    await this.angehalten(async () => {
+      for (let r = 0; r < RUNDEN; r++) await this.reihe([...LEICHT.slice(r * 2), ...LEICHT.slice(0, r * 2)]);
+      for (const v of l) await this.reihe(Array.from({ length: RUNDEN }, () => v));
+      this.stand.nachher = await this.probe();
+    });
+    this.zeige(false);
   }
 
+  private kopf(): Pick<Stand, 'gerät' | 'kopf'> {
+    const { eng, wahl } = this.m, { vorher } = this, gl = eng.gl.getContext(), c = eng.gl.domElement, x = gl.getExtension('WEBGL_debug_renderer_info'), stufe = einig(vorher), ua = navigator.userAgent;
+    return {
+      // Auf dem Home-Bildschirm und in anderen Apps nennt ein iPhone keine Version, dann steht da, was es sonst sagt.
+      gerät: `${String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,]+),.*$/, '$1')} · ${/(?:SamsungBrowser|Firefox|FxiOS|CriOS|Edg|Chrome|Version)\/[\d.]+/.exec(ua)?.[0] ?? ua.split(') ').at(-1)} · ${import.meta.env.VITE_STAND as string}`,
+      kopf: [
+        `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}, gezeichnet ${c.width} × ${c.height}`,
+        stufe ? (wahl.auto ? `Eingestellt: Automatisch, gerade ${NAMEN[stufe]}` : `Eingestellt: ${NAMEN[stufe]}`) : `Eingestellt: Auflösung ${NAMEN[vorher.pixel]}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${gleicheTeile(vorher.parts, 'niedrig') ? 'Wenige' : 'Alle'}, Effekte ${MENGE[vorher.effects]}`,
+        ...(wahl.gespart ? ['Nach einem Bildverlust sparsamer als sonst.'] : []),
+      ],
+    };
+  }
+  /** Bilder je Sekunde, die der Bildschirm abholt, und wie lange Prozessor und Grafikkarte für immer dieselbe Arbeit brauchen, in ms. Nur daran sieht man, ob das Gerät selbst gedrosselt ist. */
+  private async probe(): Promise<Probe> {
+    const feld = new Float32Array(4096), takte: number[] = [], { eng: { gl } } = this.m, { netz, ziel, kamera } = this.ecken;
+    // Erst warmlaufen: Aus der Ruhe takten Prozessor und Grafikkarte niedrig.
+    const stoppe = (arbeit: () => void): number => {
+      const zeiten: number[] = [];
+      for (const ab = performance.now(); performance.now() - ab < 300 || zeiten.length < 9; ) {
+        const t = performance.now();
+        arbeit();
+        zeiten.push(performance.now() - t);
+      }
+      return rang(zeiten.slice(-9));
+    };
+    for (let t = await this.atem(), ende = t + 700; t < ende; ) {
+      const n = await this.atem();
+      takte.push(n - t);
+      t = n;
+    }
+    const rechnen = stoppe(() => {
+      for (let i = 0, x = 1; i < 4e6; i++) {
+        x ^= x << 13;
+        x ^= x >>> 17;
+        x ^= x << 5;
+        feld[x & 4095] = Math.sqrt(feld[(x >>> 12) & 4095]! + i);
+      }
+    });
+    await this.atem();
+    const ecken = stoppe(() => {
+      gl.setRenderTarget(ziel);
+      for (let i = 0; i < 4; i++) gl.render(netz, kamera);
+      gl.readRenderTargetPixels(ziel, 0, 0, 1, 1, new Uint8Array(4));
+      gl.setRenderTarget(null);
+    });
+    return { hz: 1000 / rang(takte), rechnen, ecken };
+  }
+
+  /* -------------------------------------------------------------- Im Spiel */
+  /** Sammelt so viele Sekunden lang jedes Bild und tut dabei, was zu seiner Sekunde ansteht. */
+  private async sammle(sekunden: number, plan: readonly (readonly [number, () => void])[] = [], vorlauf = 1000): Promise<readonly Bild[]> {
+    // Der erste Augenblick nach dem Umstellen zählt nicht.
+    await this.bis(performance.now() + vorlauf);
+    const l: Bild[] = [], start = performance.now();
+    this.start = start;
+    this.bild = null;
+    this.bilder = l;
+    try {
+      for (const [s, tu] of plan) {
+        await this.bis(start + s * 1000);
+        tu();
+      }
+      await this.bis(start + sekunden * 1000);
+    } finally {
+      this.bilder = null;
+    }
+    return l;
+  }
+  /** Was weglässt, jetzt am müden Gerät und im Takt des Bildschirms: immer zwei Sekunden neben zwei Sekunden Normalansicht */
+  private async imTakt(): Promise<void> {
+    const l = LEICHT.filter((v) => v.an), miss = async (): Promise<number> => 1000 / jeSekunde(await this.sammle(TAKT, [], 300));
+    text(this.el, 'Was hilft dem Gerät jetzt? Bitte nichts antippen.');
+    let davor = await miss();
+    for (let r = 0; r < 2; r++) for (const { name, an } of l) {
+      this.stand.bei = name;
+      merke(this.stand);
+      const zurück = an!(this.m);
+      let ms: number;
+      try {
+        ms = await miss();
+      } finally {
+        zurück();
+      }
+      const danach = await miss();
+      (this.stand.takt[name] ??= []).push({ ms, rechnen: 0, normal: (davor + danach) / 2 });
+      davor = danach;
+    }
+  }
   /** Zu Beginn jedes Bildes. Erst jetzt steht fest, wie lange das vorige gedauert hat. */
   beginn(now: number): void {
-    const { own, eng, stage } = this.m, { calls, triangles } = eng.gl.info.render, { mehr, kb } = this.zähler.nimm();
+    const { own, eng: { gl }, stage: { tiles } } = this.m, { kb, gelesen, gewartet } = this.zähler.nimm(), alt = this.vorrat, c = gl.getContext() as WebGL2RenderingContext;
     // Jedes Mal, denn `SimPort.tick` stellt den Gang der Uhr immer wieder ein.
     own.hour = UHR;
-    if (this.bild) this.bilder.push({ ...this.bild, dauer: now - this.last, aufrufe: calls, einzeln: calls + mehr, kb, dreiecke: triangles });
+    this.vorrat = { nah: tiles.pending, shader: gl.info.programs!.length, texturen: gl.info.memory.textures };
+    if (this.bild) this.bilder?.push({ ...this.bild, dauer: now - this.last, nah: Math.max(0, alt.nah - this.vorrat.nah), shader: Math.max(0, this.vorrat.shader - alt.shader), texturen: Math.max(0, this.vorrat.texturen - alt.texturen), kb, gelesen, gewartet });
     this.last = now;
-    // Nahdetails entstehen sonst nach und nach, und der erste Schritt trüge mehr Arbeit als der letzte.
-    if (this.probt) this.ab = now;
-    else if (this.n < 0 && stage.tiles.pending) stage.tiles.work(stage.view, 20);
-    else if (this.n < 0 ? this.bereit && now - this.ab > RUHE : now - this.ab > RUHE + DAUER) this.weiter();
-    const zählt = this.n >= 0 && !this.probt && now - this.ab > RUHE, g = this.uhr.beginn(zählt);
-    this.bild = zählt ? { welt: 0, bühne: 0, zeichnen: 0, rest: 0, grafik: g } : null;
+    while (this.zäune[0] && c.getSyncParameter(this.zäune[0], c.SYNC_STATUS) === c.SIGNALED) c.deleteSync(this.zäune.shift()!);
+    this.bild = this.bilder && { ab: (now - this.start) / 1000, dauer: 0, welt: 0, bühne: 0, zeichnen: 0, rest: 0, nah: 0, shader: 0, texturen: 0, kb: 0, gelesen: 0, gewartet: 0, hinter: this.zäune.length };
     this.t = performance.now();
   }
   /** Was seit der letzten Marke verging, gehört zu `teil`. */
   marke(teil: Teil): void {
     const t = performance.now();
-    if (this.bild) this.bild[teil] += t - this.t;
+    if (this.bild) {
+      const c = this.m.eng.gl.getContext() as WebGL2RenderingContext, zaun = teil === 'zeichnen' && c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (zaun) this.zäune.push(zaun);
+      this.bild[teil] += t - this.t;
+    }
     this.t = t;
   }
-  private weiter(): void {
-    const { eng } = this.m;
-    if (this.n >= 0) this.spalten.push([...ZEILEN.map(([, f]) => f(this.bilder)), String(Math.round((eng.gl.domElement.width * eng.gl.domElement.height) / 1000))]);
-    this.zurück?.();
-    this.zurück = undefined;
-    if (this.n < 0 || this.n === SCHRITTE.length - 1) void this.probe();
-    else this.schritt();
+
+  /* ------------------------------------------------------------ Volle Kraft */
+  /** Stellt Kamera und Bühne für einen Blick, ohne dass die Welt weitergeht. Ohne `dt` gilt es als Schnitt: Alles ist sofort so, wie es bleibt. */
+  private sieh(b: Blick, dt = 0): Vector3 {
+    const { own, stage, view, rig } = this.m;
+    rig.jump(b, true);
+    const { look } = view.update(0);
+    stage.update(own, dt, look, !dt);
+    return look;
   }
-  /** Vor dem ersten und nach dem letzten Schritt */
-  private async probe(): Promise<void> {
-    const { anlauf } = this;
-    this.probt = true;
-    const p = await this.prüfer.nimm();
-    this.probt = false;
-    if (anlauf !== this.anlauf) return;
-    if (this.proben.push(p) > 1) this.zeige();
-    else this.schritt();
+  /** Nach einem Wechsel der Schattenkarte muss sofort ein Bild entstehen: Eine leere Karte lehnt die Grafikkarte ab, und was sich im Hintergrund vorbereitet, liefe ins Leere. */
+  private zeichne(b: Blick): void {
+    this.sieh(b);
+    this.m.eng.begin();
+    this.m.eng.render();
   }
-  private schritt(): void {
-    const s = SCHRITTE[++this.n]!;
-    this.stelle();
-    this.zurück = s.an?.(this.m);
-    text(this.el, `Messung ${this.n + 1} von ${SCHRITTE.length}. Bitte nichts antippen.`);
+  /** Nach höchstens zwei Varianten kommt wieder die Normalansicht, und nur mit der davor und danach wird verglichen. */
+  private async reihe(l: readonly Variante[]): Promise<void> {
+    const { normal, werte } = this.stand;
+    let davor = await this.miss(NORMAL);
+    normal.push(davor);
+    for (let i = 0; i < l.length; i += 2) {
+      const paar = l.slice(i, i + 2), neu: Messwert[] = [];
+      for (const v of paar) neu.push(await this.miss(v));
+      const danach = await this.miss(NORMAL);
+      normal.push(danach);
+      paar.forEach((v, k) => (werte[v.name] ??= []).push({ ...neu[k]!, normal: (davor.ms + danach.ms) / 2 }));
+      davor = danach;
+    }
   }
-  private zeige(): void {
-    const { eng, fertig, wahl } = this.m, gl = eng.gl.getContext(), c = eng.gl.domElement, x = gl.getExtension('WEBGL_debug_renderer_info');
-    const { vorher, proben: [v, n] } = this, stufe = einig(vorher), browser = /(?:SamsungBrowser|Firefox|Edg|Chrome|Version)\/\d+/.exec(navigator.userAgent)?.[0] ?? '';
+  private async miss({ name, an, blick = STADT, bewegt }: Variante): Promise<Messwert> {
+    const { own, eng, stage } = this.m, c = eng.gl.getContext(), eins = new Uint8Array(4), zeit: number[] = [];
+    this.stand.bei = name;
+    merke(this.stand);
+    text(this.el, `Messung läuft, ${Math.round((this.getan++ / this.gesamt) * 100)} %. Bitte nichts antippen.`);
+    await this.bis(performance.now() + PAUSE);
+    const zurück = an?.(this.m);
+    try {
+      const look = this.sieh(blick);
+      const male = (): void => {
+        if (bewegt) {
+          own.step(1 / 60);
+          stage.update(own, 1 / 60, look);
+        }
+        eng.begin();
+        eng.render();
+      };
+      // Wer ein Ergebnis liest, wartet, bis es da ist.
+      const fertig = (): void => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, eins);
+      // Das erste Bild nach dem Umstellen legt noch an, was es braucht.
+      male();
+      fertig();
+      await this.atem();
+      this.zähler.nimm();
+      const t = performance.now();
+      male();
+      fertig();
+      const { calls, triangles } = eng.gl.info.render, voraus = Math.max(1, Math.min(VORAUS, Math.floor(STAU / (performance.now() - t))));
+      this.stand.zahlen ||= `Normal: ${calls} Aufrufe, ${calls + this.zähler.nimm().mehr} einzelne Zeichnungen, ${Math.round(triangles / 1000)} Tausend Dreiecke`;
+      let n = 0;
+      const ab = performance.now();
+      do {
+        for (let i = 0; i < voraus; i++, n++) {
+          const t = performance.now();
+          male();
+          // Nur das erste: Ist noch etwas bestellt, kann das Zeichnen auf die Grafikkarte warten.
+          if (!i) zeit.push(performance.now() - t);
+        }
+        fertig();
+      } while (performance.now() - ab < DAUER);
+      return { ms: (performance.now() - ab) / n, rechnen: rang(zeit) };
+    } finally {
+      zurück?.();
+    }
+  }
+
+  private zeige(abbruch: boolean): void {
     document.removeEventListener('visibilitychange', this.neu);
     removeEventListener('resize', this.neu);
-    this.el.className = 'fertig';
-    this.el.replaceChildren(
-      h('h1', {}, 'Fertig! Bitte diese Tafel fotografieren.'),
-      h('p', {}, document.createTextNode(`${String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))} · ${browser} · ${import.meta.env.VITE_STAND as string}`)),
-      h('p', {}, `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}, gezeichnet ${c.width} × ${c.height}`),
-      h('p', {}, stufe ? wahl.auto ? `Gemessen auf Niedrig, eingestellt war Automatisch und gerade ${NAMEN[stufe]}` : `Gemessen auf Niedrig, eingestellt war ${NAMEN[stufe]}` : `Gemessen auf Niedrig, eingestellt war Auflösung ${NAMEN[vorher.pixel]}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${gleicheTeile(vorher.parts, 'niedrig') ? 'Wenige' : 'Alle'}, Effekte ${MENGE[vorher.effects]}`),
-      h('p', {}, `Vorher → nachher: Bildschirm ${Math.round(v!.hz)} → ${Math.round(n!.hz)} Hz, Rechenprobe ${komma(v!.rechnen)} → ${komma(n!.rechnen)} ms, Grafikprobe ${komma(v!.grafik)} → ${komma(n!.grafik)} ms`),
-      ...(wahl.gespart ? [h('p', {}, 'Nach einem Bildverlust sparsamer als sonst.')] : []),
-      h('table', {},
-        h('thead', {}, h('tr', {}, h('td', {}), ...SCHRITTE.map((s) => h('th', { scope: 'col' }, s.name)))),
-        // Was das Gerät in keiner Spalte verrät, bekommt keine Zeile.
-        h('tbody', {}, ...[...ZEILEN.map(([name]) => name), 'Bildpunkte (Tausend)'].flatMap((name, i) => (this.spalten.every((l) => l[i] === '–') ? [] : [h('tr', {}, h('th', { scope: 'row' }, name), ...this.spalten.map((l) => h('td', {}, l[i]!)))])))),
-      // Neu geladen steht alles wieder so da, wie es vor der Messung gespeichert wurde.
-      h('button', { type: 'button', onclick: () => location.assign(location.pathname) }, 'Zurück zur Welt'),
-      document.querySelector('#diagnose')!,
-    );
-    fertig();
+    removeEventListener('pagehide', this.weg);
+    merke(null);
+    this.el.replaceWith(tafel(this.stand, abbruch));
+    this.m.fertig();
   }
+}
+
+// Ein Ergebnis von vor dem Neuladen: Das Gerät schloss die Seite mitten in der Messung. Dann steht die Tafel sofort da, und die Welt bleibt ungebaut, denn der Speicher reichte eben schon nicht.
+const rest = ((): Stand | null => {
+  try {
+    return JSON.parse(sessionStorage.getItem(MERK) ?? 'null') as Stand | null;
+  } catch {
+    return null;
+  }
+})();
+if (rest) {
+  merke(null);
+  await speak(chosen().sprache);
+  document.body.append(tafel(rest, true));
+  await new Promise(() => {});
 }

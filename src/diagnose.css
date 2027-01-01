@@ -1,15 +1,28 @@
 #messung { position: fixed; z-index: 100; font: 600 1.125rem/1.35 'Barlow Semi Condensed', system-ui, sans-serif; color: #fff; -webkit-text-size-adjust: 100%; }
-#messung.läuft { left: 50%; top: 40%; translate: -50%; width: max-content; max-width: 88vw; padding: 10px 16px; border-radius: 8px; background: #0b0e0d; text-align: center; pointer-events: none; }
+#messung.läuft { left: 50%; top: 40%; translate: -50%; width: max-content; max-width: 88vw; padding: 10px 16px; border-radius: 8px; background: #0b0e0d; text-align: center; }
 #messung.fertig { inset: 0; overflow: auto; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #0b0e0d; user-select: text; -webkit-user-select: text; }
-#messung h1 { margin: 0 0 4px; font-size: 1.375rem; color: #ffb84a; }
+#messung :is(h1, h2) { margin: 0 0 4px; font-size: 1.375rem; line-height: 1.2; color: #ffb84a; }
+#messung h2 { margin-top: 8px; font-size: 1.125rem; }
 #messung p { margin: 0; font-weight: 400; overflow-wrap: anywhere; }
-#messung table { width: 100%; margin: 8px 0; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
-#messung :is(th, td) { padding: 1px 4px; border-bottom: 1px solid #55665f; text-align: right; vertical-align: bottom; }
-#messung tr > :first-child { text-align: left; }
-#messung button { padding: 10px 18px; border: 0; border-radius: 6px; background: #ffb84a; color: #23201b; font: inherit; cursor: pointer; }
-#messung #diagnose { position: static; max-width: none; margin-top: 8px; padding: 0; background: none; font-size: 12px; }
-@media (max-width: 600px) {
-  #messung p { font-size: 1rem; line-height: 1.2; }
-  #messung table { margin: 4px 0; font-size: 0.8125rem; line-height: 1.15; }
-  #messung thead th { writing-mode: vertical-rl; rotate: 180deg; text-align: left; white-space: nowrap; border: 0; }
+#messung .teile { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+#messung table { width: 100%; margin: 4px 0; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+#messung :is(th, td) { padding: 1px 0 1px 8px; border-bottom: 1px solid #55665f; text-align: right; vertical-align: top; }
+#messung tr > :first-child { padding-left: 0; text-align: left; white-space: nowrap; }
+#messung p.klar { font-weight: 600; }
+#messung .knöpfe { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+#messung.läuft .knöpfe { justify-content: center; }
+#messung button { padding: 8px 16px; border: 0; border-radius: 6px; background: #ffb84a; color: #23201b; font: inherit; font-weight: 600; cursor: pointer; }
+#messung #diagnose { position: static; max-width: none; margin-top: 6px; padding: 0; background: none; font-size: 12px; }
+@media (max-width: 700px) {
+  #messung.fertig { padding-top: max(6px, env(safe-area-inset-top)); font-size: 0.8125rem; line-height: 1.17; }
+  #messung h1 { font-size: 1.125rem; }
+  #messung p.klar { font-size: 0.9375rem; }
+  #messung h2 { margin: 4px 0 1px; font-size: 0.9375rem; }
+  #messung .teile { grid-template-columns: 1fr; }
+  #messung table { margin: 1px 0; }
+  #messung.fertig :is(th, td) { padding-block: 0; }
+  #messung.fertig .knöpfe { margin-top: 4px; }
+  #messung.fertig button { padding: 5px 12px; }
+  /* Die Vorfälle stehen in der Kopie vollständig. */
+  #messung #diagnose { max-height: 4em; margin-top: 4px; overflow: hidden; font-size: 10px; line-height: 1.3; }
 }
