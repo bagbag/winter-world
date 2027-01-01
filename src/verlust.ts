@@ -52,8 +52,10 @@ export function rückkehr(): Rückkehr {
 type Fall = 'verlust' | 'beendet' | 'fehler' | 'ungültig' | 'leer';
 /** Ein Eintrag für die Fehlersuche am Gerät, zu sehen mit `?diagnose`. Er bleibt dort, verschickt wird nichts. */
 type Akte = Stand & { readonly was: Fall; readonly am: string; readonly text?: string };
-/** Sekunden seit dem Laden, fertige Bilder, Detailstufe und Ort in ganzen Einheiten */
-type Stand = { readonly sek: number; readonly bilder: number; readonly stufe: string; readonly x: number; readonly z: number };
+/** Woran die Seite beim Laden gerade arbeitet. Die Zahl zählt die Halte darin, so zeigt sich die Stelle genauer. */
+type Schritt = 'Vorlauf' | 'Übersetzen' | 'erstes Bild' | `${'Aufbau' | 'Probe'} ${number}`;
+/** Sekunden seit dem Laden, fertige Bilder, Detailstufe und Ort in ganzen Einheiten. `schritt` nur bis zum ersten fertigen Bild */
+type Stand = { readonly schritt?: Schritt; readonly sek: number; readonly bilder: number; readonly stufe: string; readonly x: number; readonly z: number };
 const AKTEN = 'tischrand.akten';
 export function akten(): Akte[] {
   try {
@@ -74,9 +76,9 @@ function hefte(was: Fall, s: Stand, text?: string): void {
  * Passt auf das Bild auf. `ort` sagt, wo man ist, null auf dem Startbild. `weg` läuft im Augenblick des Verlusts: anhalten, sichern, Bescheid sagen. Danach lädt die Seite neu.
  * Zurück kommt, was die Bildschleife meldet: jedes fertige Bild, und was `Engine.probe` auffiel.
  */
-export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () => void, stufe: () => string): { bild(): void; auffällig(was: 'ungültig' | 'leer'): void } {
-  let verlust = false, bilder = 0, zuletzt = 0, fehler = '', gemeldet = false;
-  const stand = (o = ort()): Stand => ({ sek: Math.round(performance.now() / 1000), bilder, stufe: stufe(), x: Math.round(o?.view.x ?? 0), z: Math.round(o?.view.z ?? 0) });
+export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () => void, stufe: () => string): { schritt(s: Schritt): void; bild(): void; auffällig(was: 'ungültig' | 'leer'): void } {
+  let verlust = false, bilder = 0, zuletzt = 0, fehler = '', gemeldet = false, schritt: Schritt | null = 'Aufbau 0';
+  const stand = (o = ort()): Stand => ({ ...(schritt && { schritt }), sek: Math.round(performance.now() / 1000), bilder, stufe: stufe(), x: Math.round(o?.view.x ?? 0), z: Math.round(o?.view.z ?? 0) });
   const verloren = (was: Fall, text?: string): void => {
     if (verlust) return;
     verlust = true;
@@ -103,8 +105,17 @@ export function wache(canvas: HTMLCanvasElement, ort: () => Ort | null, weg: () 
     e.preventDefault();
     verloren('verlust');
   });
+  merke();
   return {
-    bild: () => void bilder++,
+    // Sofort merken: Während eines langen Schritts kommt der Zeitgeber nicht dran.
+    schritt: (s) => {
+      schritt = s;
+      merke();
+    },
+    bild: () => {
+      bilder++;
+      schritt = null;
+    },
     auffällig: (was) => {
       if (!gemeldet) hefte(was, stand());
       gemeldet = true;

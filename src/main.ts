@@ -82,11 +82,13 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   // Vor der nächsten Pause: Auch während des Aufbaus zieht jemand das Fenster größer.
   addEventListener('resize', () => eng.resize());
   eng.setLevel(level);
-  const stage = await Stage.build(eng, own, pause), sound = new Sound(shown);
+  let halte = 0;
+  const stage = await Stage.build(eng, own, () => (wächter.schritt(`Aufbau ${++halte}`), pause())), sound = new Sound(shown);
   announce(sound, own);
   stage.feuerwerk.onRakete = (...a) => sound.rakete(...a);
   stage.feuerwerk.onKnall = (x, y, z) => sound.burst(x, y, z);
 
+  wächter.schritt('Vorlauf');
   // Vorlauf: Beim Herantreten ist schon alles unterwegs. Nur der Weihnachtsmann, der dabei um 18 Uhr aufbräche, wartet noch auf Zuschauer.
   start.progress(0.55, 0.6, 1);
   const vorlauf = async (schritte: number): Promise<void> => {
@@ -168,14 +170,17 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, diag
   addEventListener('pagehide', save);
 
   /* ---------------------------------------------------------------- Bild */
+  wächter.schritt('Übersetzen');
   // Hier vergeht beim ersten Besuch die meiste Zeit. Gezeichnet wird erst danach, siehe `Engine.warm`.
   for (let r = 0; !aus && (r = eng.ready) < 1; await pause(80)) start.progress(0.6 + 0.35 * r, 0.95, 12);
   start.progress(0.95, 1, 2);
   if (aus) return;
+  wächter.schritt(`Probe ${(halte = 0)}`);
   // Karten und Fernschatten zuerst: Ohne sie lehnt die Grafikkarte die Probedreiecke ab.
   stage.update(own, 0, view.update(0).look, true);
-  await eng.prime(atem);
+  await eng.prime(() => (wächter.schritt(`Probe ${++halte}`), atem()));
   if (aus) return;
+  wächter.schritt('erstes Bild');
   holt();
   let last = performance.now(), aperture = 0, rest = 0, probed = last;
   const stood = new Vector3(), turned = new Quaternion();
