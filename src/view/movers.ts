@@ -10,9 +10,10 @@ export const visible = (eye: Eye, x: number, y: number, z: number, size: number,
   const d = Math.sqrt((eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2);
   return d < size * pixels && d < (s.until ?? Infinity) && (s.seen?.(eye) ?? true);
 };
-type Shape = { readonly id: number; readonly size: number };
+/** `weit`: So weit reicht die Form höchstens von ihrem Nullpunkt. */
+type Shape = { readonly id: number; readonly size: number; readonly weit: number };
 type Item = { readonly o: THREE.Object3D; readonly areal: number; readonly steps: readonly { readonly shape: Shape; readonly until: number }[]; readonly sight: Sight; id: number; shape: Shape; /** Größter eigener Maßstab bisher */ groß: number };
-const NOTHING: Shape = { id: -1, size: 0 };
+const NOTHING: Shape = { id: -1, size: 0, weit: 0 };
 
 /**
  * Alle bewegten Teile der Areale in einem Zeichenaufruf. Jedes Teil ist nach außen ein gewöhnliches Object3D,
@@ -54,7 +55,8 @@ export class Movers {
     if (!g.empty) {
       const { parts, folge } = ordnen(g.parts), form = packen(bake(parts, false, true));
       this.folgen.push(folge);
-      s = { id: this.forms.push(form) - 1, size: kugel(form).radius * 2 };
+      const { center, radius } = kugel(form);
+      s = { id: this.forms.push(form) - 1, size: radius * 2, weit: center.length() + radius };
     }
     this.known.set(draw, by.set(q, s));
     return s;
@@ -116,6 +118,14 @@ export class Movers {
       for (const i of g.items) this.lay(b, i, g, eye, pixels, raum);
     });
   }
+  /** Gilt `frage` für eines der gezeigten Teile dieses Areals, da, wo sie zuletzt standen? */
+  einer(areal: number, frage: (x: number, y: number, z: number, r: number) => boolean): boolean {
+    const { batch: b } = this;
+    return !!b && !!this.groups[areal]?.some((g) => g.items.some((i) => {
+      const m = i.o.matrixWorld.elements;
+      return b.getVisibleAt(i.id) && frage(m[12]!, m[13]!, m[14]!, i.shape.weit * Math.sqrt(m[0]! ** 2 + m[1]! ** 2 + m[2]! ** 2));
+    }));
+  }
   private lay(b: THREE.BatchedMesh, i: Item, g: Group, eye: Eye, pixels: number, raum: THREE.Box3): void {
     const m = i.o.matrixWorld.elements, x = m[12]!, y = m[13]!, z = m[14]!, d = Math.sqrt((eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2);
     const shape = i.steps.length > 1 ? (i.steps.find((s) => d < s.until)?.shape ?? NOTHING) : i.shape, size = shape.size * Math.sqrt(m[0]! ** 2 + m[1]! ** 2 + m[2]! ** 2);
@@ -127,7 +137,8 @@ export class Movers {
     for (let o: THREE.Object3D | null = i.o; o && show; o = o.parent) show = o.visible;
     b.setVisibleAt(i.id, show);
     if (!show) return;
-    raum.expandByPoint(ORT.set(x, y, z));
+    const weit = (shape.weit / shape.size) * size;
+    raum.expandByPoint(ORT.set(x - weit, y - weit, z - weit)).expandByPoint(ORT.set(x + weit, y + weit, z + weit));
     if (shape !== i.shape) b.setGeometryIdAt(i.id, (i.shape = shape).id);
     b.setMatrixAt(i.id, i.o.matrixWorld);
   }

@@ -326,7 +326,8 @@ export class Tiles {
     f.mesh.receiveShadow = art === 'fern' && t.schattig;
     if (art === 'wurf') f.mesh.customDepthMaterial = this.tiefe;
     f.mesh.intersectsFrustum = (k) => (bild.sonne?.istLicht(k) ?? false) === (art === 'wurf') && f.an;
-    this.group.add(f.mesh);
+    // Bleibt nichts, kommt das Netz nie dran. Im Baum zeichnete `Engine.probedreieck` trotzdem ein Dreieck aus seiner leeren Liste.
+    if (f.bytes) this.group.add(f.mesh);
     return f;
   }
   private async paket(v: View): Promise<void> {

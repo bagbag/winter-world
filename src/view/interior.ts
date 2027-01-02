@@ -252,10 +252,12 @@ export class Interiors {
       table[(r.row * COLS + 1) * 4 + 3] = r.strength * r.strength * (3 - 2 * r.strength);
       if (dran || r.strength !== vorher) this.zeile(r);
     }
-    this.assign();
+    const want = this.assign();
+    // Wovon sich der Blick entfernt hat, das rechnet niemand mehr zu Ende. Kommt er zurück, beginnt es von vorn.
+    if (this.job && !want.includes(this.job.room)) this.job = null;
     const end = performance.now() + ms;
     do {
-      this.job ??= this.next();
+      this.job ??= this.next(want);
       if (!this.job) break;
       if (this.job.run.next().done) this.job = null;
     } while (performance.now() < end);
@@ -282,10 +284,10 @@ export class Interiors {
     table[a + 3] = out.night * grid;
   }
 
-  /** Verteilt die Abschnitte des Felds an die nächsten Räume. */
-  private assign(): void {
+  /** Verteilt die Abschnitte des Felds an die nächsten Räume und liefert diese. */
+  private assign(): readonly Room[] {
     const key = (r: Room) => r.dist * (r.slot < 0 ? 1.25 : 1);
-    const want = this.rooms.filter((r) => r.dist < REACH && (r.solid || r.todo.length)).sort((a, b) => key(a) - key(b)).slice(0, SLOTS);
+    const want = this.rooms.filter((r) => r.dist < REACH * (r.slot < 0 ? 1 : 1.1) && (r.solid || r.todo.length)).sort((a, b) => key(a) - key(b)).slice(0, SLOTS);
     this.slots.forEach((r, i) => {
       if (!r || want.includes(r)) return;
       r.ready = false;
@@ -303,10 +305,11 @@ export class Interiors {
       table[(r.row * COLS + 2) * 4 + 3] = i;
       this.zeile(r);
     } else if (!r.ready) r.stale = true;
+    return want;
   }
-  private next(): { room: Room; run: Generator<void> } | null {
+  private next(want: readonly Room[]): { room: Room; run: Generator<void> } | null {
     let best: Room | null = null;
-    for (const r of this.slots) if (r && (r.todo.length || r.stale) && (!best || r.dist < best.dist)) best = r;
+    for (const r of want) if (r.slot >= 0 && (r.todo.length || r.stale) && (!best || r.dist < best.dist)) best = r;
     return best && { room: best, run: this.bake(best) };
   }
   /** Rechnet das Feld eines Raums neu, in kleinen Häppchen */

@@ -7,7 +7,7 @@ import type { Lamp } from '../src/view/lightmap.ts';
 import { eye, rund } from './wechsel-ansicht.ts';
 import { eigene, fremde } from './wechsel-welt.ts';
 
-const { Scenery } = await import('../src/view/scenery.ts');
+const { Scenery } = await import('../src/view/scenery.ts'), { bild } = await import('../src/view/fein.ts'), { View } = await import('../src/view/view.ts');
 
 function areale(w: World) {
   const lamps: Lamp[] = [], s = new Scenery(w, { add: (x, z, r, color, q, power = 1, on) => {
@@ -43,4 +43,43 @@ test('Areale zeigen nach einem Wechsel die neue Welt, als wären sie für sie ge
   a.s.update(film, 1 / 60, eye, true);
   assert.deepEqual(ungleich(a.licht(), b.licht()), []);
   assert.deepEqual(ungleich(a.figuren(), b.figuren()), []);
+});
+
+test('Was niemand sieht, ruht, und was ins Bild kommt, ist in diesem Bild an der Reihe', () => {
+  const w = eigene().finish(), { s } = areale(w), cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900), vorher = { ...bild };
+  type Areal = { view: { update?: (w: World, dt: number, e: unknown) => void }; raum: THREE.Box3; überall: boolean };
+  const alle = (s as unknown as { mounted: Areal[] }).mounted.filter((m) => m.view.update && !m.überall), rufe = alle.map((): number[] => []);
+  alle.forEach((m, i) => {
+    const { update } = m.view;
+    m.view.update = (a, dt, e) => (rufe[i]!.push(dt), update!(a, dt, e));
+  });
+  const blick = (y: number): InstanceType<typeof View> => {
+    cam.position.set(0, 30, 80);
+    cam.lookAt(0, y, 0);
+    cam.updateMatrixWorld();
+    return new View().set(cam, new THREE.Vector3(0, y, 0), 800, true);
+  };
+  try {
+    Object.assign(bild, { view: blick(400), sonne: { trifft: () => false, trifftKasten: () => false } });
+    s.update(w, 1 / 60, cam, true);
+    rufe.forEach((r) => (r.length = 0));
+    let meist = 0;
+    for (let n = 0; n < 600; n++) {
+      const da = rufe.reduce((a, r) => a + r.length, 0);
+      s.update(w, 1 / 60, cam);
+      meist = Math.max(meist, rufe.reduce((a, r) => a + r.length, 0) - da);
+    }
+    // Wer Rauch macht, läuft weiter, deshalb nicht alle.
+    const selten = rufe.filter((r) => r.length <= 26);
+    assert.ok(selten.length > alle.length * 0.7, `${selten.length} von ${alle.length} ruhen`);
+    assert.ok(selten.every((r) => r.length >= 24 && Math.abs(r.reduce((a, b) => a + b, 0) - 10) < 0.6), 'keine Zeit geht verloren');
+    assert.ok(meist < alle.length * 0.35, `${meist} in einem Bild`);
+    rufe.forEach((r) => (r.length = 0));
+    Object.assign(bild, { view: blick(0) });
+    s.update(w, 1 / 60, cam);
+    const da = alle.flatMap((m, i) => (bild.view!.seiten.kasten(m.raum) ? [rufe[i]!.length] : []));
+    assert.ok(da.length > 3 && da.every((n) => n === 1), da.join());
+  } finally {
+    Object.assign(bild, vorher);
+  }
 });

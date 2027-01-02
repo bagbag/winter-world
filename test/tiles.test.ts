@@ -139,6 +139,29 @@ test('Mit Paket zeichnet eine Kachel nur, was darin steht, ohne passendes alles'
   }
   Object.assign(bild, vorher);
 });
+test('Eine Liste, von der nichts bleibt, hängt nicht im Baum', async () => {
+  const g = new Geo(), vorher = { ...bild }, cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
+  g.box(1, 1, 1, 10, 0, 10, 0xffffff);
+  cam.position.set(10, 120, 160);
+  cam.lookAt(10, 0, 10);
+  const view = new View().set(cam, new THREE.Vector3(10, 0, 10), 800, true), sonne = { texel: 0.5, punkt: 0.5, dir: new THREE.Vector3(0, 1, 0), trifftKasten: () => true, istLicht: () => false };
+  const t = new Tiles([g], new THREE.MeshBasicMaterial()), [kachel] = t.list;
+  Object.assign(bild, { view, sonne });
+  try {
+    t.lade(async (k) => Maske.schreib(t.stand(k), (_, teil) => new Uint8Array(t.stand(k).dreiecke[teil]!)), () => 0);
+    for (let i = 0; i < 40; i++) {
+      t.select(1);
+      t.work(view, 50);
+      await new Promise((ok) => setTimeout(ok));
+    }
+    t.select(1);
+    assert.ok(kachel!.fern && kachel!.wurf && !kachel!.mesh.visible, 'alles verdeckt: Die leeren Listen gelten');
+    // Beim Stufenwechsel zeichnet die Engine aus Netzen im Baum ein Dreieck (`probedreieck`), das eine leere Liste nicht hat.
+    assert.deepEqual(t.group.children.filter((o) => !(o as THREE.Mesh).geometry.index!.count), []);
+  } finally {
+    Object.assign(bild, vorher);
+  }
+});
 test('Eigener Werkstoff bleibt in jeder Liste erhalten, steht für sich und wirft nur auf Wunsch Schatten', async () => {
   const kacheln = new THREE.MeshBasicMaterial(), vorher = { ...bild }, cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
   cam.position.set(20, 120, 160);

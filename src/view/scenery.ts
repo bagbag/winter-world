@@ -16,6 +16,7 @@ import type { Figure, Folk } from './folk/folk.ts';
 import { bild, schattetInsBild } from './fein.ts';
 import { Geo, type Festes } from './geo.ts';
 import { vorJedemBild } from './hochladen.ts';
+import { kastenBei } from './huelle.ts';
 import { Interiors } from './interior.ts';
 import { Lettering } from './lettering.ts';
 import type { Lights } from './lightmap.ts';
@@ -27,10 +28,14 @@ import { SLOTS, type Win } from './windows.ts';
 
 /** Bei 810 Zeilen ist ein Ding der Größe 1 bis hierher noch drei Bildpunkte groß. */
 const THREE_PIXELS = 470;
-/** Ab hier genügt jedes vierte Bild, ebenso außerhalb des Bildes. */
+/** Ab hier genügt jedes vierte Bild. */
 const FAR = 260;
-/** So weit reicht ein Teil höchstens über seine Mitte hinaus und kommt in drei ausgelassenen Bildern dazu. */
-const RAND = 15, KASTEN = new THREE.Box3(), P = new THREE.Vector3();
+/** Wovon weder etwas im Bild steht noch ein Schatten hineinfällt, das kommt nur alle so viele Sekunden dran: damit sein `raum` mitwächst, wenn etwas hinauswandert. Unter einer halben, denn längere Pausen halten manche Ansichten für einen Sprung. */
+const SELTEN = 0.4;
+/** So lange steht Rauch höchstens in der Luft. Wer welchen macht, tut es auch ungesehen weiter: Nach einem Schwenk fehlte sonst die halbe Fahne. */
+const RAUCHT = 8;
+/** So weit kommt etwas höchstens, bis sein Areal wieder dran ist. */
+const RAND = 5, KASTEN = new THREE.Box3(), P = new THREE.Vector3();
 /** Nach so vielen Sekunden ist jede weiche Bewegung am Ziel. */
 export const SETTLED = 30;
 /** Der Dunst hat die Farbe des Himmels. So viel heller ist ein Fenster, durch das man ihn sieht. */
@@ -40,7 +45,8 @@ const middle = (l: readonly Bounds[]): THREE.Vector3 => {
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 };
 /** `weit`: Eine ganze Region ist so nah wie ihre nächste Stelle. */
-type Mounted = { view: View; wurzeln: { readonly o: THREE.Object3D; /** Äste darunter, an denen nichts selbst gezeichnet wird. three sieht sie nicht, `update` führt sie nach. */ stumm: readonly THREE.Object3D[] }[]; at: THREE.Vector3; weit: Bounds | null; owed: number; /** Grundstück und alles, was darüber hinaus je zu sehen war oder leuchtete */ raum: THREE.Box3; /** Ein Netz darin ist von `frustumCulled` ausgenommen: Wie weit es reicht, weiß niemand, etwa bei den Geschenken der Wichtel quer durch die Stadt. */ überall: boolean };
+type Mounted = { view: View; wurzeln: { readonly o: THREE.Object3D; /** Äste darunter, an denen nichts selbst gezeichnet wird. three sieht sie nicht, `update` führt sie nach. */ stumm: readonly THREE.Object3D[] }[]; at: THREE.Vector3; weit: Bounds | null; owed: number; /** Im letzten Bild war nichts davon zu sehen. */ ruht: boolean; /** Fiel zuletzt ein Schatten ins Bild? */ wirft: boolean; /** Die wievielte halbe Sekunde zuletzt dran war */ runde: number; /** Uhr der Ansicht, als zuletzt Rauch aufstieg */ rauch: number; /** Eigene Netze. Manches reicht weit über `raum` hinaus. */ readonly netze: readonly Gezeichnet[]; /** Grundstück und alles, was darüber hinaus je zu sehen war oder leuchtete, in voller Größe */ raum: THREE.Box3; /** Ein Netz darin ist von `frustumCulled` ausgenommen: Wie weit es reicht, weiß niemand, etwa bei den Geschenken der Wichtel quer durch die Stadt. */ überall: boolean };
+type Gezeichnet = THREE.Object3D & { readonly geometry: THREE.BufferGeometry };
 const zeigtSelbst = (w: THREE.Object3D): boolean => {
   let ja = false;
   w.traverse((o) => void (ja ||= 'material' in o || o instanceof THREE.Light));
@@ -74,6 +80,8 @@ export class Scenery {
   /** Ruhige Bewegung */
   calm = false;
   private frame = 0;
+  /** Sekunden, die die Ansicht bisher lief */
+  private uhr = 0;
   private eye: Eye | null = null;
   /** Die Welt des laufenden Bildes; `site.world` fragt hier. */
   private world: World;
@@ -100,7 +108,12 @@ export class Scenery {
       const nr = this.mounted.length, raum = new THREE.Box3(), vorher = this.group.children.length;
       for (const b of grund) raum.expandByPoint(P.set(b.x0, 0, b.z0)).expandByPoint(P.set(b.x1, 10, b.z1));
       const site: Site = {
-        g, rng, q, puff,
+        g, rng, q,
+        puff: (...a) => {
+          const m = this.mounted[nr];
+          if (m) m.rauch = this.uhr;
+          puff(...a);
+        },
         get world() {
           return now();
         },
@@ -154,8 +167,12 @@ export class Scenery {
       this.beasts.push(...(view.beasts ?? []));
       const wurzeln = this.group.children.slice(vorher);
       let überall = false;
-      for (const w of wurzeln) w.traverse((o) => void (überall ||= !o.frustumCulled || o instanceof THREE.BatchedMesh));
-      this.mounted.push({ view, at, weit, owed: 0, raum, überall, wurzeln: wurzeln.map((o) => ({ o, stumm: [] })) });
+      const netze: Gezeichnet[] = [];
+      for (const w of wurzeln) w.traverse((o) => {
+        überall ||= !o.frustumCulled || o instanceof THREE.BatchedMesh;
+        if ('geometry' in o) netze.push(o as Gezeichnet);
+      });
+      this.mounted.push({ view, at, weit, owed: 0, ruht: false, wirft: true, runde: 0, rauch: -Infinity, netze, raum, überall, wurzeln: wurzeln.map((o) => ({ o, stumm: [] })) });
     };
     for (const [folder, region] of Object.entries(scenes)) {
       mount(folder, region, folder === 'stadt' ? QUARTERS.indexOf('Marktviertel') : quarterOf(folder as RegionKey), new THREE.Vector3(), boundsOf(folder as RegionKey));
@@ -187,18 +204,31 @@ export class Scenery {
     for (const [rule, slot] of this.rules) set(slot, rule(w));
   }
 
-  /** Steht etwas davon im Bild oder kann sein Schatten hineinfallen? Ohne Bühne gilt alles. */
-  private gilt(raum: THREE.Box3): boolean {
+  /** Ist etwas davon im Bild, oder fällt ein Schatten hinein? Ohne Bühne gilt alles. */
+  private zuSehen(m: Mounted, i: number): boolean {
     const { view, sonne } = bild;
-    if (!view) return true;
-    KASTEN.copy(raum).expandByScalar(RAND);
-    return view.seiten.kasten(KASTEN) || (sonne?.trifftKasten(KASTEN) ?? true);
+    if (!view || !sonne || m.überall || view.seiten.kasten(KASTEN.copy(m.raum).expandByScalar(RAND))) return true;
+    // Der Kasten ist überall so hoch wie der höchste Mast darin, und lang fällt dann sein Schatten. Ob wirklich einer ins Bild reicht, sagen erst die Teile.
+    if (!sonne.trifftKasten(KASTEN)) m.wirft = false;
+    else if ((this.frame + i) % 4 === 0) {
+      const { figures = [], beasts = [] } = m.view;
+      m.wirft = this.movers.einer(i, (x, y, z, r) => sonne.trifft(x, y, z, r + RAND)) || [...figures, ...beasts].some((f) => f.alpha > 0 && sonne.trifft(f.x, f.y, f.z, RAND));
+    }
+    return m.wirft || m.netze.some((o) => {
+      if (!o.visible) return false;
+      // Wie three: Bei vielen Gleichen gilt die Kugel um alle, und die entsteht erst beim Zeichnen.
+      if (!(o instanceof THREE.InstancedMesh)) kastenBei(o.geometry, o.matrixWorld, KASTEN);
+      else if (o.boundingSphere) o.boundingSphere.getBoundingBox(KASTEN).applyMatrix4(o.matrixWorld);
+      else return true;
+      return view.seiten.kasten(KASTEN) || (o.castShadow && sonne.trifftKasten(KASTEN));
+    });
   }
 
   /** `fresh`: Alles steht sofort, wie es zur Welt passt, auch Fernes. */
   update(w: World, dt: number, camera: THREE.Camera, fresh = false): void {
     const cam = camera.position, e = { x: cam.x, y: cam.y, z: cam.z, distance: 0, calm: this.calm, camera };
     this.frame++;
+    this.uhr += dt;
     this.eye = e;
     this.world = w;
     this.movers.begin(e, fresh);
@@ -209,8 +239,14 @@ export class Scenery {
       e.distance = cam.distanceTo(m.at);
       const group = view.detail?.group, war = group?.visible;
       if (group) group.visible = visible(e, m.at.x, m.at.y, m.at.z, 1, Infinity, view.detail!);
-      const stets = e.distance <= FAR && (m.überall || this.gilt(raum));
-      if (!stets && !fresh && (this.frame + i) % 4 && war === group?.visible) return;
+      const zu = this.zuSehen(m, i), stets = zu && e.distance <= FAR;
+      // Was eben ins Bild kommt, steht sonst noch da, wo es vor einer halben Sekunde war.
+      const kommt = zu && m.ruht;
+      m.ruht = !zu;
+      // Ungesehen jedes zu seiner Zeit, sonst fielen nach einem Schnitt alle auf dasselbe Bild.
+      const runde = Math.floor(this.uhr / SELTEN + i / this.mounted.length), wartet = zu || this.uhr - m.rauch < RAUCHT ? (this.frame + i) % 4 > 0 : runde === m.runde;
+      if (wartet && !stets && !kommt && !fresh && war === group?.visible) return;
+      m.runde = runde;
       view.update?.(w, m.owed, e);
       m.owed = 0;
       for (const { o, stumm } of m.wurzeln) if (o.visible) {
