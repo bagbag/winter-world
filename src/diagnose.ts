@@ -8,13 +8,15 @@ import { t } from './sprache/index.ts';
 import { h, text } from './ui/dom.ts';
 import { einig, gleich, gleicheTeile } from './stufen.ts';
 import { QUALITY, type Engine } from './view/engine.ts';
-import type { Fein } from './view/fein.ts';
+import { bild, type Fein } from './view/fein.ts';
 import type { Stage } from './view/stage.ts';
+import { Streckennetz, Streckenzug, type Wagen } from './view/strecken.ts';
 import { chosen, speak } from './wahl.ts';
 
 /**
  * Was bremst genau dieses Gerät? Mit `?diagnose` misst die Seite das nach dem Herantreten selbst und zeigt eine Tafel zum Abfotografieren. Verschickt wird nichts.
- * Zuerst „Im Spiel“: eine Fahrt im Takt des Bildschirms auf „Mittel“, mit den längsten Bildern und ihrer Ursache. Danach fehlt kein Nahdetail mehr, darum vor allem anderen.
+ * Zuerst „Im Spiel“: eine Fahrt im Takt des Bildschirms auf „Mittel“, mit den längsten Bildern und ihrer Ursache. Sie läuft zweimal: sofort, während noch nachgeladen wird, und noch einmal, wenn alles da ist.
+ * Nur die zweite Fahrt sagt, was im Spiel bremst.
  * Dann „Ausdauer“: nur die Normalansicht im Takt, denn manches Telefon hält seine Kraft keine halbe Minute. Lang gemessen folgen darauf, am müden Gerät, die Varianten im Takt, immer neben einer Normalansicht.
  * Zuletzt „Volle Kraft“: Die Seite steht, und dasselbe Bild entsteht so schnell hintereinander, wie das Gerät kann. So zeigt auch eines, das im Spiel jedes Bild rechtzeitig schafft, was etwas kostet.
  */
@@ -35,7 +37,7 @@ const UHR = 15, STUFE = gleich('niedrig'), FAHRSTUFE = gleich('mittel');
 /** Die Fahrt: Sekunde des Aufbruchs und Ziel */
 const FAHRT: readonly (readonly [number, Blick])[] = [[2.5, MARKT], [7, TISCH], [11, STADT]], FAHRZEIT = 15;
 /** Sekunden der Ausdauer, kurz und lang, und wie oft darin gezählt wird. Ein Stück im Takt dauert `TAKT` Sekunden, davor 0,3 zum Eingewöhnen. */
-const KURZ = 20, LANG = 60, ABSCHNITT = 5, TAKT = 1.7;
+const KURZ = 10, LANG = 50, ABSCHNITT = 5, TAKT = 1.7;
 
 /** Messungen je Variante, Länge einer Messung und die Pause davor in ms. Kurz und mit Pausen, sonst misst man nur noch, wie heiß das Gerät schon ist. */
 const RUNDEN = 3, DAUER = 300, PAUSE = 120;
@@ -73,6 +75,31 @@ function einfarbig({ scene }: Engine): () => void {
   });
   return () => {
     for (const [m, q] of alt) Object.assign(m, q).needsUpdate = true;
+  };
+}
+/** Ab diesem Abstand zur Kamera lässt „Ohne ferne Häuser“ eine Kachel weg. Über der Stadt (Blickpunkt 190) bleibt damit die nahe Hälfte, und ein Fünftel bis knapp ein Drittel aller Dreiecke entfällt. */
+const FERN = 170;
+/** Die festen Kacheln in der Ferne fehlen im Bild, im Schatten bleiben sie. So viel wäre mit einfacheren fernen Häusern höchstens zu holen. Gilt für den Blick, der beim Anschalten steht. */
+function ohneFerne({ stage: { tiles }, eng: { camera } }: Mittel): () => void {
+  const fern = (): Set<unknown> => new Set(tiles.list.filter((t) => t.whole.distanceToPoint(camera.position) > FERN).flatMap((t) => [t.mesh, t.fern?.mesh]));
+  // Netze, die selbst zeichnen
+  const einzeln = [...fern()].flatMap((m) => (m instanceof Streckennetz ? [[m, m.intersectsFrustum] as const] : []));
+  for (const [m, alt] of einzeln) m.intersectsFrustum = (k) => !!bild.sonne?.istLicht(k) && alt!.call(m, k);
+  // Was schon im Zug mitfährt, fragt niemand einzeln. Seine Liste entsteht neu, sobald sich etwas regt.
+  const zug = tiles.group.children.find((o) => o instanceof Streckenzug);
+  let alle: readonly Wagen[] = [], nah: readonly Wagen[] = [];
+  const setze = (l: readonly Wagen[]): void => {
+    const weg = fern();
+    alle = l;
+    nah = l.filter((w) => !weg.has(w.mesh));
+  };
+  if (zug) {
+    setze(zug.imBild);
+    Object.defineProperty(zug, 'imBild', { get: () => nah, set: setze, configurable: true });
+  }
+  return () => {
+    for (const [m, alt] of einzeln) m.intersectsFrustum = alt;
+    if (zug) Object.defineProperty(zug, 'imBild', { value: alle, writable: true, configurable: true });
   };
 }
 const LEICHT: readonly Variante[] = [
@@ -144,28 +171,20 @@ const LEICHT: readonly Variante[] = [
       return () => void (gl.renderBufferDirect = zeichne);
     },
   },
-  { name: 'Mit Welt und Hochladen', bewegt: true },
+  { name: 'Ohne ferne Häuser', grenze: true, an: ohneFerne },
+  { name: 'Mit Welt und ganzer Bühne', bewegt: true },
   { name: 'Markt, ganz nah', blick: MARKT },
   { name: 'Der ganze Tisch', blick: TISCH },
 ];
 /** Eine nach der anderen, was am meisten Speicher braucht zuletzt: Ein iPhone schließt dann womöglich die Seite. */
 const schwer = (eng: Engine): readonly Variante[] => [
-  {
-    // Im Spiel gibt es sie nur von nahem, im Film und im Foto. Sie kostet überall gleich viel.
-    name: 'Mit Unschärfe',
-    an: (m) => {
-      const zurück = abweichend({ dof: QUALITY.hoch.dof })(m);
-      eng.aperture = 0.25;
-      return () => {
-        eng.aperture = 0;
-        zurück();
-      };
-    },
-  },
   { name: 'Mit vollen Shadern', an: abweichend({ leicht: false }) },
-  { name: 'Mit Kantenglättung', an: abweichend({ samples: QUALITY.hoch.samples }) },
+  { name: 'Mit Kantenglättung', an: abweichend({ samples: QUALITY.mittel.samples }) },
+  { name: 'Mit Schatten von Mittel', an: abweichend({ shadow: QUALITY.mittel.shadow }) },
+  { name: 'Mit Kleinteilen von Mittel', an: abweichend({ fein: QUALITY.mittel.fein, reihen: QUALITY.mittel.reihen }) },
+  // „Mittel“ zeichnet so fein wie „Hoch“, siehe `gleich`.
+  ...(eng.ratio(FAHRSTUFE) > eng.ratio(STUFE) ? [{ name: 'Mit Auflösung von Mittel', an: abweichend({ pixel: QUALITY.hoch.pixel }) }] : []),
   { name: 'Stufe Mittel', an: () => (eng.setLevel(FAHRSTUFE), () => eng.setLevel(STUFE)) },
-  ...(eng.ratio({ ...STUFE, pixel: 'voll' }) > eng.ratio(STUFE) ? [{ name: 'Volle Auflösung', an: abweichend({ pixel: Infinity }) }] : []),
   { name: 'Stufe Hoch', an: () => (eng.setLevel(gleich('hoch')), () => eng.setLevel(STUFE)) },
 ];
 
@@ -212,8 +231,8 @@ class Zähler {
 }
 
 type Teil = 'welt' | 'bühne' | 'zeichnen' | 'rest';
-/** Ein Bild im Spiel: Sekunden seit Beginn der Aufnahme, Zeiten in ms und was darin neu war */
-type Bild = Record<Teil, number> & { ab: number; dauer: number; nah: number; shader: number; texturen: number; kb: number; gelesen: number; gewartet: number; /** So viele Bilder hatte die Grafikkarte zu Beginn noch nicht fertig. */ hinter: number };
+/** Ein Bild im Spiel: Sekunden seit Beginn der Aufnahme, Zeiten in ms und was darin neu war. `nachladen` ist der Teil von `bühne`, in dem `Tiles.work` nachreicht. */
+type Bild = Record<Teil, number> & { nachladen: number; ab: number; dauer: number; nah: number; shader: number; texturen: number; kb: number; gelesen: number; gewartet: number; /** So viele Bilder hatte die Grafikkarte zu Beginn noch nicht fertig. */ hinter: number };
 type Messwert = { readonly ms: number; readonly rechnen: number };
 /** `normal`: ms der Normalansicht davor und danach */
 type Paar = Messwert & { readonly normal: number };
@@ -223,7 +242,8 @@ type Lang = readonly [ab: string, dauer: string, rechnen: string, dabei: readonl
 /** Alles für die Tafel, auf Deutsch. Bis sie steht, liegt es im Speicher des Tabs: Schließt das Gerät die Seite, ist nichts verloren. */
 type Stand = {
   gerät: string; kopf: string[]; vorher: Probe; nachher?: Probe;
-  spiel: string[]; lang: Lang[]; /** Im Spiel: Bilder je Sekunde, Mitte und Rechnen in ms */ fahrt?: readonly [jeSekunde: number, mitte: number, rechnen: number];
+  /** Die Fahrt beim Nachladen */ spiel: string[]; lang: Lang[]; /** Im Spiel: Bilder je Sekunde, Mitte und Rechnen in ms */ fahrt?: readonly [jeSekunde: number, mitte: number, rechnen: number];
+  /** Dieselbe Fahrt, wenn alles geladen ist */ geladen?: Pick<Stand, 'spiel' | 'lang' | 'fahrt'>;
   /** Bilder je Sekunde, alle fünf Sekunden neu gezählt */ ausdauer: number[];
   zahlen: string; normal: Messwert[]; werte: Record<string, Paar[]>; /** Dasselbe im Takt des Bildschirms, nur lang gemessen */ takt: Record<string, Paar[]>;
   /** Woran gerade gearbeitet wird */
@@ -250,7 +270,7 @@ const verlauf = (l: readonly Bild[], sekunden: number): number[] => Array.from({
 /** Was in einem langen Bild geschah. Eine Grafikkarte stockt oft erst ein, zwei Bilder nach dem Anlass, deshalb zählen die zwei davor mit. */
 function ursachen(l: readonly Bild[], i: number): string[] {
   const b = l[i]!, nahe = l.slice(Math.max(0, i - 2), i + 1), summe = (k: keyof Bild): number => nahe.reduce((s, q) => s + q[k], 0), kb = Math.max(...nahe.map((q) => q.kb));
-  const wer = ([['welt', 'Welt rechnet'], ['bühne', 'Bühne rechnet'], ['zeichnen', 'Zeichnen rechnet'], ['rest', 'Übriges rechnet']] as const).reduce((x, y) => (b[y[0]] > b[x[0]] ? y : x))[1];
+  const wer = ([[b.welt, 'Welt rechnet'], [b.bühne - b.nachladen, 'Bühne rechnet'], [b.nachladen, 'Nachladen rechnet'], [b.zeichnen, 'Zeichnen rechnet'], [b.rest, 'Übriges rechnet']] as const).reduce((x, y) => (y[0] > x[0] ? y : x))[1];
   const out = [
     rechnen(b) > b.dauer / 2 && wer,
     summe('nah') > 0 && `Nahdetails (${summe('nah')})`,
@@ -269,16 +289,16 @@ function ruckler(l: readonly Bild[], m: number): string {
   return i.length > 3 && rang(s, 0.75) - rang(s, 0.25) < rang(s) / 4 ? `${i.length} Ruckler, regelmäßig alle ${komma(rang(s))} s (${rang(i.slice(1).map((k, j) => k - i[j]!))} Bilder)` : `${i.length} Ruckler, ohne festen Abstand`;
 }
 function auswerten(l: readonly Bild[]): Pick<Stand, 'spiel' | 'lang' | 'fahrt'> {
-  const d = l.map((b) => b.dauer), m = rang(d), hinter = l.map((b) => b.hinter), mitte = (k: Teil): string => komma(rang(l.map((b) => b[k])));
+  const d = l.map((b) => b.dauer), m = rang(d), hinter = l.map((b) => b.hinter), mitte = (k: (b: Bild) => number): string => komma(rang(l.map(k)));
   return {
     fahrt: [jeSekunde(l), m, rang(l.map(rechnen))],
     spiel: [
       `${komma(jeSekunde(l))} Bilder je Sekunde (alle 5 s: ${verlauf(l, FAHRZEIT).join(', ')})`,
       `Bilddauer: Mitte ${komma(m)} ms, 95 % bis ${komma(rang(d, 0.95))} ms. ${ruckler(l, m)}`,
-      `Rechnen ${komma(rang(l.map(rechnen)))} ms (Welt ${mitte('welt')}, Bühne ${mitte('bühne')}, Zeichnen ${mitte('zeichnen')})`,
+      `Rechnen ${mitte(rechnen)} ms (Welt ${mitte((b) => b.welt)}, Bühne ${mitte((b) => b.bühne - b.nachladen)}, Nachladen ${mitte((b) => b.nachladen)}, Zeichnen ${mitte((b) => b.zeichnen)})`,
       `Grafik hinkt nach: meist ${rang(hinter)}, höchstens ${Math.max(...hinter)} Bilder`,
     ],
-    lang: l.map((_, i) => i).filter((i) => d[i]! > 1.5 * m).sort((a, b) => d[b]! - d[a]!).slice(0, 5).map((i) => [komma(l[i]!.ab), String(Math.round(d[i]!)), String(Math.round(rechnen(l[i]!))), ursachen(l, i)]),
+    lang: l.map((_, i) => i).filter((i) => d[i]! > 1.5 * m).sort((a, b) => d[b]! - d[a]!).slice(0, 3).map((i) => [komma(l[i]!.ab), String(Math.round(d[i]!)), String(Math.round(rechnen(l[i]!))), ursachen(l, i)]),
   };
 }
 /** Unterschied zur Normalansicht daneben. Was unter drei Hundertsteln liegt oder mal so, mal so ausging, ist keiner: 0, und `null`, wenn es dabei weit auseinanderlag. */
@@ -289,12 +309,14 @@ function gegen(l: readonly Paar[]): number | null {
 }
 const prozent = (v: number | null): string => (v === null ? 'unklar' : v ? `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)} %` : '±0 %');
 
-/** Das Ergebnis in drei Sätzen: was bremst, ob es durchhält, was am meisten half. Am müden Gerät gilt der Takt, sonst die volle Kraft. */
-function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): string[] {
+/** Das Ergebnis in wenigen Sätzen: was bremst, ob Nachladen stört, ob es durchhält, was am meisten half. Am müden Gerät gilt der Takt, sonst die volle Kraft. */
+function klartext({ fahrt, geladen, vorher, nachher, ausdauer, werte, takt }: Stand): string[] {
   const out: string[] = [];
-  if (fahrt) {
-    const [je, mitte, r] = fahrt;
+  // Was bremst, sagt nur die Fahrt ohne Nachladen.
+  if (geladen?.fahrt) {
+    const [je, mitte, r] = geladen.fahrt;
     out.push(je > vorher.hz * 0.93 && vorher.hz < 50 ? `Das Gerät zeigt höchstens ${Math.round(vorher.hz)} Bilder je Sekunde, vielleicht spart es Strom.` : je > vorher.hz * 0.93 ? 'Im Spiel bremst nichts: Das Gerät schafft fast jedes Bild.' : r > mitte * 0.7 ? 'Im Spiel bremst vor allem das Rechnen.' : r > mitte * 0.4 ? 'Im Spiel bremsen Rechnen und Grafik.' : 'Im Spiel bremst nicht das Rechnen, sondern die Grafik oder der Takt des Bildschirms.');
+    if (fahrt && fahrt[0] < je * 0.85) out.push(`Beim Nachladen ruckelt es mehr: ${Math.round(fahrt[0])} statt ${Math.round(je)} Bilder je Sekunde.`);
   }
   if (ausdauer.length) {
     // Wer schon vor dem Ausdauertest langsamer wurde, läuft darin gleichmäßig. Das verrät nur dieselbe Probe vorher und nachher.
@@ -312,7 +334,7 @@ function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): str
 
 /** `abbruch`: Mehr als das hier kam nicht zustande, meist weil das Gerät die Seite schloss. */
 function tafel(s: Stand, abbruch: boolean): HTMLElement {
-  const { gerät, kopf, vorher: v, nachher: n, spiel, lang, ausdauer, zahlen, normal, werte, takt, bei } = s, imTakt = Object.keys(takt).length > 0;
+  const { gerät, kopf, vorher: v, nachher: n, spiel, lang, geladen, ausdauer, zahlen, normal, werte, takt, bei } = s, imTakt = Object.keys(takt).length > 0;
   const zeile = (name: string, ...z: (string | Node)[]): HTMLElement => h('tr', {}, h('th', { scope: 'row' }, name), ...z.map((q) => h('td', {}, q)));
   const tabelle = (spalten: readonly string[], zeilen: readonly HTMLElement[]): HTMLElement => h('table', {}, h('thead', {}, h('tr', {}, ...spalten.map((q) => h('th', { scope: 'col' }, q)))), h('tbody', {}, ...zeilen));
   const mitte = (l: readonly Messwert[], k: keyof Messwert): string => komma(rang(l.map((w) => w[k]))), ms = normal.map((w) => w.ms), halb = Math.max(0, (ms.length >> 1) - 1);
@@ -327,6 +349,11 @@ function tafel(s: Stand, abbruch: boolean): HTMLElement {
     }
   };
   const knopf = h('button', { type: 'button', onclick: () => void kopiere() }, 'Ergebnis kopieren');
+  const fahrtTeil = (name: string, { spiel, lang }: Pick<Stand, 'spiel' | 'lang'>): (HTMLElement | null)[] => [
+    h('h2', {}, name),
+    ...spiel.map((z) => h('p', {}, z)),
+    lang.length ? tabelle(['Längste Bilder', 'ms', 'Rechnen', 'Dabei'], lang.map(([ab, d, r, dabei]) => zeile(`nach ${ab} s`, d, r, document.createTextNode(dabei.map(t).join(', '))))) : null,
+  ];
   const el = h('div', { id: 'messung', class: 'fertig', role: 'status' },
     h('h1', {}, 'Fertig! Bitte diese Tafel fotografieren.'),
     ...klartext(s).map((z) => h('p', { class: 'klar' }, z)),
@@ -336,9 +363,8 @@ function tafel(s: Stand, abbruch: boolean): HTMLElement {
     abbruch && h('p', {}, `Abgebrochen bei „${bei}“`),
     h('div', { class: 'teile' },
       h('section', {},
-        h('h2', {}, 'Im Spiel, Stufe Mittel'),
-        ...spiel.map((z) => h('p', {}, z)),
-        lang.length ? tabelle(['Längste Bilder', 'ms', 'Rechnen', 'Dabei'], lang.map(([ab, d, r, dabei]) => zeile(`nach ${ab} s`, d, r, document.createTextNode(dabei.map(t).join(', '))))) : null,
+        ...fahrtTeil('Im Spiel auf Mittel, beim Nachladen', { spiel, lang }),
+        ...(geladen ? fahrtTeil('Im Spiel auf Mittel, alles geladen', geladen) : []),
         ausdauer.length ? h('p', {}, `Ausdauer, Stadt auf Niedrig, alle 5 s: ${ausdauer.join(', ')} Bilder je Sekunde`) : null),
       normal.length ? h('section', {},
         h('h2', {}, 'Volle Kraft, Stufe Niedrig'),
@@ -391,6 +417,12 @@ export class Messung {
     const { own, eng } = m;
     this.vorher = eng.level;
     this.zähler = new Zähler(eng);
+    const { tiles } = m.stage, { work } = tiles;
+    tiles.work = (...a) => {
+      const ab = performance.now(), offen = work.apply(tiles, a);
+      if (this.bild) this.bild.nachladen += performance.now() - ab;
+      return offen;
+    };
     // Diese Welt wird nicht mehr gespeichert, siehe main.ts. Darum muss hier auch nichts zurückgestellt werden.
     own.hour = UHR;
     own.events.auto = false;
@@ -464,7 +496,34 @@ export class Messung {
     merke(this.stand);
     text(this.el, 'Fahrt über den Tisch. Bitte nichts antippen.');
     const ruhig = document.documentElement.dataset.motion === 'ruhig';
-    Object.assign(this.stand, auswerten(await this.sammle(FAHRZEIT, FAHRT.map(([s, ziel]) => [s, () => rig.travel(ziel, '', ruhig)]))));
+    const fahre = async (): Promise<Pick<Stand, 'spiel' | 'lang' | 'fahrt'>> => auswerten(await this.sammle(FAHRZEIT, FAHRT.map(([s, ziel]) => [s, () => rig.travel(ziel, '', ruhig)])));
+    // Nach einem Neubeginn gibt es nichts mehr nachzuladen.
+    const schonDa = !stage.tiles.pending && !stage.tiles.lückenhaft;
+    Object.assign(this.stand, await fahre());
+    if (schonDa) {
+      this.stand.spiel.push('Beim Start war schon alles geladen.');
+      // Dann vergleicht auch niemand die beiden Fahrten.
+      delete this.stand.fahrt;
+    }
+    this.stand.bei = 'Vorbereitung';
+    merke(this.stand);
+    text(this.el, 'Die Messung wird vorbereitet. Bitte nichts antippen.');
+    await this.angehalten(async () => {
+      for (; stage.tiles.pending; await this.atem(true)) for (const ab = performance.now(); performance.now() - ab < 30 && stage.tiles.work(stage.view, 30); );
+      // Ohne die Pakete für Verdecktes mäße jede Runde etwas anderes. Kommen sie nicht, misst er trotzdem.
+      for (const bis = performance.now() + 20_000; stage.tiles.lückenhaft && performance.now() < bis; await this.atem(true)) stage.tiles.work(stage.view, 30);
+      this.stand.kopf.push(`Listen für Verdecktes: ${stage.tiles.passend} von ${stage.tiles.kachelzahl} passen`);
+      // Auch Zimmer und Leute an den anderen Orten entstehen nach und nach. Gezeichnet liegt alles auf der Grafikkarte.
+      for (const b of [MARKT, TISCH, STADT]) {
+        for (let i = 0; i < 20; i++, await this.atem(true)) this.sieh(b, 1 / 30);
+        this.zeichne(b);
+      }
+    });
+    rig.jump(STADT, true);
+    this.stand.bei = 'Fahrt, alles geladen';
+    merke(this.stand);
+    text(this.el, 'Dieselbe Fahrt noch einmal, jetzt ist alles geladen. Bitte nichts antippen.');
+    this.stand.geladen = await fahre();
     this.stand.bei = 'Vorbereitung';
     merke(this.stand);
     text(this.el, 'Die Messung wird vorbereitet. Bitte nichts antippen.');
@@ -474,11 +533,7 @@ export class Messung {
       eng.aperture = 0;
       eng.luft = 0;
       this.zeichne(STADT);
-      for (; stage.tiles.pending; await this.atem(true)) for (const ab = performance.now(); performance.now() - ab < 30 && stage.tiles.work(stage.view, 30); );
-      // Ohne die Pakete für Verdecktes mäße jede Runde etwas anderes. Kommen sie nicht, misst er trotzdem.
-      for (const bis = performance.now() + 20_000; stage.tiles.lückenhaft && performance.now() < bis; await this.atem(true)) stage.tiles.work(stage.view, 30);
-      this.stand.kopf.push(`Listen für Verdecktes: ${stage.tiles.passend} von ${stage.tiles.kachelzahl} passen`);
-      // Auch Zimmer und Leute an den anderen Orten entstehen nach und nach.
+      // Die Listen richten sich nach der Stufe.
       for (const b of [MARKT, TISCH, STADT]) for (let i = 0; i < 20; i++, await this.atem(true)) this.sieh(b, 1 / 30);
       for (const v of l) v.an?.(this.m)();
       this.zeichne(STADT);
@@ -511,13 +566,18 @@ export class Messung {
   }
 
   private kopf(): Pick<Stand, 'gerät' | 'kopf'> {
-    const { eng, wahl } = this.m, { vorher } = this, gl = eng.gl.getContext(), c = eng.gl.domElement, x = gl.getExtension('WEBGL_debug_renderer_info'), stufe = einig(vorher), ua = navigator.userAgent;
+    const { eng, wahl } = this.m, { vorher } = this, gl = eng.gl.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), stufe = einig(vorher), ua = navigator.userAgent;
+    const teile = gleicheTeile(vorher.parts, 'niedrig') ? 'Wenige' : 'Alle';
+    // Gerundet wie `setSize` von three
+    const maß = (o: Own): string => `${Math.floor(innerWidth * eng.ratio(o))} × ${Math.floor(innerHeight * eng.ratio(o))}`;
     return {
       // Auf dem Home-Bildschirm und in anderen Apps nennt ein iPhone keine Version, dann steht da, was es sonst sagt.
       gerät: `${String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,]+),.*$/, '$1')} · ${/(?:SamsungBrowser|Firefox|FxiOS|CriOS|Edg|Chrome|Version)\/[\d.]+/.exec(ua)?.[0] ?? ua.split(') ').at(-1)} · ${import.meta.env.VITE_STAND as string}`,
       kopf: [
-        `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}, gezeichnet ${c.width} × ${c.height}`,
-        stufe ? (wahl.auto ? `Eingestellt: Automatisch, gerade ${NAMEN[stufe]}` : `Eingestellt: ${NAMEN[stufe]}`) : `Eingestellt: Auflösung ${NAMEN[vorher.pixel]}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${gleicheTeile(vorher.parts, 'niedrig') ? 'Wenige' : 'Alle'}, Effekte ${MENGE[vorher.effects]}`,
+        `Fenster ${innerWidth} × ${innerHeight}, Pixeldichte ${String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')}. Gezeichnet: Niedrig ${maß(STUFE)}, Mittel ${maß(FAHRSTUFE)}, Hoch ${maß(gleich('hoch'))}`,
+        stufe ? (wahl.auto ? `Eingestellt: Automatisch, gerade ${NAMEN[stufe]}` : `Eingestellt: ${NAMEN[stufe]}`)
+          : wahl.auto ? `Eingestellt: Automatisch, gerade ${maß(vorher)}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${teile}, Effekte ${MENGE[vorher.effects]}`
+            : `Eingestellt: Auflösung ${NAMEN[vorher.pixel]}, Schatten ${NAMEN[vorher.shadow]}, Kleinteile ${teile}, Effekte ${MENGE[vorher.effects]}`,
         ...(wahl.gespart ? ['Sparsamer geladen als sonst.'] : []),
       ],
     };
@@ -607,7 +667,7 @@ export class Messung {
     if (this.bild) this.bilder?.push({ ...this.bild, dauer: now - this.last, nah: Math.max(0, alt.nah - this.vorrat.nah), shader: Math.max(0, this.vorrat.shader - alt.shader), texturen: Math.max(0, this.vorrat.texturen - alt.texturen), kb, gelesen, gewartet });
     this.last = now;
     while (this.zäune[0] && c.getSyncParameter(this.zäune[0], c.SYNC_STATUS) === c.SIGNALED) c.deleteSync(this.zäune.shift()!);
-    this.bild = this.bilder && { ab: (now - this.start) / 1000, dauer: 0, welt: 0, bühne: 0, zeichnen: 0, rest: 0, nah: 0, shader: 0, texturen: 0, kb: 0, gelesen: 0, gewartet: 0, hinter: this.zäune.length };
+    this.bild = this.bilder && { ab: (now - this.start) / 1000, dauer: 0, welt: 0, bühne: 0, zeichnen: 0, rest: 0, nachladen: 0, nah: 0, shader: 0, texturen: 0, kb: 0, gelesen: 0, gewartet: 0, hinter: this.zäune.length };
     this.t = performance.now();
   }
   /** Was seit der letzten Marke verging, gehört zu `teil`. */
