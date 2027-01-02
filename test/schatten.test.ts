@@ -7,17 +7,17 @@ import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
 import { View } from '../src/view/view.ts';
 
 /** Ohne WebGL: nur die Felder, die `render` und `distances` lesen. Die Klasse selbst brauchte eine Leinwand. */
-function attrappe(q: Quality, { aperture, occlusion }: { aperture: number; occlusion: number }, bild: (shadowMap: { needsUpdate: boolean }) => void, verworfen: () => void): Engine {
+function attrappe(q: Quality, { aperture, occlusion }: { aperture: number; occlusion: number }, bild: (shadowMap: { needsUpdate: boolean }) => void, verworfen: (ziel: number, was: readonly number[]) => void, samples = 0): Engine {
   const scene = new THREE.Scene(), shadowMap = { needsUpdate: false };
   const gl = {
-    shadowMap, autoClear: true, getPixelRatio: () => 1, setRenderTarget: () => undefined, clear: () => undefined, initTexture: () => undefined, readRenderTargetPixels: () => undefined,
-    getContext: () => ({ isContextLost: () => false, invalidateFramebuffer: verworfen }),
+    shadowMap, autoClear: true, getPixelRatio: () => 1, setRenderTarget: () => undefined, clear: () => undefined, initTexture: () => undefined, extensions: { has: () => false }, readRenderTargetPixels: () => undefined,
+    getContext: () => ({ isContextLost: () => false, invalidateFramebuffer: verworfen, COLOR_ATTACHMENT0: 1, DEPTH_ATTACHMENT: 2 }),
     render: (s: THREE.Object3D) => void (s === scene && bild(shadowMap)),
   };
   const target = () => new THREE.WebGLRenderTarget(8, 8, { depthTexture: new THREE.DepthTexture(8, 8) });
   const pass = () => ({ uniforms: new Proxy({}, { get: () => ({ value: new THREE.Vector3() }) }) });
   return Object.assign(Object.create(Engine.prototype) as object, {
-    gl, scene, camera: new THREE.PerspectiveCamera(), set: QUALITY[q], main: target(), blurred: target(), ao: target(), aoSoft: target(), chain: Array.from({ length: 5 }, target),
+    gl, scene, camera: new THREE.PerspectiveCamera(), set: QUALITY[q], main: new THREE.WebGLRenderTarget(8, 8, { samples, depthTexture: new THREE.DepthTexture(8, 8) }), blurred: target(), ao: target(), aoSoft: target(), chain: Array.from({ length: 5 }, target),
     quad: { render: () => undefined }, aperture, occlusion, schärfe: pass().uniforms, aoPass: pass(), aoBlur: pass(), dof: pass(), down: pass(), up: pass(), final: pass(),
     depthAt: pass(), dots: target(), points: new THREE.DataTexture(new Float32Array(4), 1, 1),
   }) as unknown as Engine;
@@ -51,6 +51,15 @@ test('Die Tiefe des Bilds bleibt genau so lange, wie sie jemand liest', () => {
     e.render();
     e.distances([{ x: 1, y: 1 }]);
     assert.deepEqual([bilder, verworfen], bleibt ? [2, 0] : [3, 1]);
+  }
+});
+
+test('Mit Kantenglättung gehen in jedem Bild alle Proben weg, auch wenn jemand die Tiefe liest', () => {
+  Object.assign(globalThis, { window: { innerWidth: 8, innerHeight: 8 } });
+  for (const aperture of [0, 1]) {
+    const weg: (readonly number[])[] = [];
+    attrappe('mittel', { aperture, occlusion: 0 }, (s) => (s.needsUpdate = false), (_, was) => weg.push(was), 2).render();
+    assert.deepEqual(weg, [[1, 2]], `Blende ${aperture}`);
   }
 });
 

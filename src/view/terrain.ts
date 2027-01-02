@@ -290,7 +290,7 @@ class Wahl {
     this.naht = new Float32Array(bloecke * 2);
   }
 }
-/** Die vier Netze nach `MASCHEN`: `seen` mit Schnitt, solange `LEICHT` gilt `heil` ohne und `stadt` auch ohne eigene Böden, `cast` für den Schatten */
+/** Die vier Netze nach `MASCHEN`: `seen` mit Schnitt, `heil` ohne, solange `LEICHT` gilt `stadt` auch ohne eigene Böden, `cast` für den Schatten */
 type Art = 'seen' | 'heil' | 'stadt' | 'cast';
 const BILD = ['seen', 'heil', 'stadt'] as const, SCHATTEN = ['cast'] as const;
 type Level = Readonly<Record<Art, { readonly mesh: THREE.Mesh; readonly schub: Schub }>>;
@@ -496,7 +496,7 @@ export class Terrain {
       let k = coarsest(r, i, erlaubt(foot), foot * KANTE);
       if (!r.kantig[i]) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * masche) k++;
       return k;
-    }, (r, i) => (!leicht || r.geschnitten[i] ? 'seen' : r.eigen[i] ? 'heil' : 'stadt'));
+    }, (r, i) => (r.geschnitten[i] ? 'seen' : leicht && !r.eigen[i] ? 'stadt' : 'heil'));
     if (this.sonne.distanceToSquared(sonne.dir) > WANDERT ** 2) {
       this.sonne.copy(sonne.dir);
       wirft.forEach((w, t) => (abgewandt[t] = w ? this.bits(t, (i) => !bloecke.sonnig(i, sonne.dir)) : 0));

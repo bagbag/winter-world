@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
+import type { XZ } from '../../../core/path.ts';
 import { abgeben, stift } from '../../../view/kopie.ts';
 import { paint } from '../../../view/material.ts';
+import { flaecheMitLoch } from '../../../view/wasser.ts';
 import { LAKE, lakeDist, poi, walk } from '../../../world/layout.ts';
 import { HOLE, HOLE_R, RINK } from './masse.ts';
 
@@ -168,7 +170,6 @@ float bubbles(vec2 p, float size, float gather, float layer){
 
 const FRAG = /* glsl */ `
 vec2 p = vWp.xz;
-if (distance(p, ${v2(HOLE.x, HOLE.z)}) < ${f1(HOLE_R)}) discard;
 vec3 V3 = normalize(cameraPosition - vWp);
 vec3 rd = refract(-V3, vec3(0.0,1.0,0.0), 0.7634);
 vec2 slope = rd.xz / max(-rd.y, 0.2);
@@ -279,20 +280,16 @@ export function createIce(share: Partial<IceState> = {}, size = 2048): Ice {
   m.addEventListener('dispose', () => map.dispose());
 
   // Der Rand taucht unter die Böschung
-  const seg = 128, pos: number[] = [LAKE.x, LAKE.y, LAKE.z], idx: number[] = [];
-  for (let i = 0; i <= seg; i++) {
+  const seg = 128, rand: XZ[] = [];
+  for (let i = 0; i < seg; i++) {
     const a = (i / seg) * TAU, c = Math.cos(a) * LAKE.rx, s = Math.sin(a) * LAKE.rz;
     let r = 0.6;
     while (r < 1.3 && lakeDist(LAKE.x + c * r, LAKE.z + s * r) < 1.05) r += 0.01;
-    pos.push(LAKE.x + c * r, LAKE.y, LAKE.z + s * r);
-    if (i) idx.push(0, i + 1, i);
+    rand.push([LAKE.x + c * r, LAKE.z + s * r]);
   }
-  const g = new THREE.BufferGeometry(), n = pos.length / 3;
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  const g = flaecheMitLoch(rand, LAKE.y, { ...HOLE, r: HOLE_R }).deleteAttribute('uv'), n = g.getAttribute('position').count;
   g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(n * 4), 4));
-  g.setIndex(idx);
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'eis';
   mesh.receiveShadow = true;

@@ -20,12 +20,16 @@ test('Ein Material wechselt nur, worauf es hört, und Vorbereiten lässt das Bil
   assert.deepEqual([an(alles), an(wasser)], ['', '']);
 });
 
-test('Gelände ohne Schnitte und ohne eigenen Boden teilt sich in der vollen Fassung den Shader mit dem übrigen', () => {
+test('Gelände ohne Schnitte bleibt in jeder Fassung ohne discard, ohne eigenen Boden hat es nur in der einfachen einen eigenen Shader', () => {
   const heil = fassbar(new THREE.ShaderMaterial(), 'leicht', 'heil', 'stadt');
   umstellen(new Set(['leicht']));
   assert.deepEqual(Object.keys(heil.defines), ['LEICHT', 'HEIL', 'STADT']);
   umstellen(new Set());
-  assert.deepEqual(heil.defines, {});
+  assert.deepEqual(Object.keys(heil.defines), ['HEIL']);
+  // Hin und zurück: dieselbe Reihenfolge, sonst gälte es als anderer Shader.
+  umstellen(new Set(['leicht']));
+  assert.deepEqual(Object.keys(heil.defines), ['LEICHT', 'HEIL', 'STADT']);
+  umstellen(new Set());
 });
 
 test('Scheitert das Vorbereiten, steht das Material wieder wie zuvor', () => {

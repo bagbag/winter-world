@@ -138,11 +138,19 @@ export class SunShadow {
 }
 
 const compare = (gl: THREE.WebGLRenderer): THREE.TextureComparisonFunction => (gl.capabilities.reversedDepthBuffer ? THREE.GreaterEqualCompare : THREE.LessEqualCompare);
-/** Bild für eine Schattenkarte. Gelesen wird nur die Tiefe, doch three hängt immer ein Farbbild daran. Mit einem Kanal kostet es ein Viertel. */
+/** Bild für eine Schattenkarte, erst mit `nurTiefe` ohne Farbbild */
 function depthTarget(w: number, h: number): THREE.WebGLRenderTarget {
   const rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
   rt.depthTexture!.minFilter = rt.depthTexture!.magFilter = THREE.LinearFilter;
   return rt;
+}
+/** Gelesen wird nur die Tiefe, doch three legt immer ein Farbbild dazu an. Telefone müssten es mit jeder Karte in den Speicher schreiben. */
+function nurTiefe(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): void {
+  gl.initRenderTarget(rt);
+  const c = gl.getContext(), vorher = gl.getRenderTarget();
+  gl.setRenderTarget(rt);
+  c.framebufferTexture2D(c.FRAMEBUFFER, c.COLOR_ATTACHMENT0, c.TEXTURE_2D, null, 0);
+  gl.setRenderTarget(vorher);
 }
 /** Neue Karte für die Sonne. Ohne sie legt three beim Zeichnen selbst eine an, viermal so groß. */
 export function sunMap(gl: THREE.WebGLRenderer, light: THREE.DirectionalLight, size: number): void {
@@ -153,7 +161,7 @@ export function sunMap(gl: THREE.WebGLRenderer, light: THREE.DirectionalLight, s
   const map = (s.map = depthTarget(size, size));
   map.depthTexture!.compareFunction = compare(gl);
   // Gleich anlegen: Zeichnet vor dem nächsten Bild schon jemand damit (`Engine.lade`), setzte three sonst ein gewöhnliches Bild ein, und WebGL verwürfe den Aufruf.
-  gl.initRenderTarget(map);
+  nurTiefe(gl, map);
 }
 
 /**
@@ -204,7 +212,7 @@ export class FarShadow {
     if (!force && this.last.dot(dir) > Math.cos(SPIEL)) return;
     if (this.last.dot(dir) > 0.9999999) return;
     this.last.copy(dir);
-    this.draws++;
+    const erste = !this.draws++;
     const c = this.cam;
     c.position.copy(dir).multiplyScalar(700);
     c.up.set(0, 1, 0);
@@ -226,7 +234,10 @@ export class FarShadow {
     c.far = this.size ? 1300 : 101;
     c.updateProjectionMatrix();
     U.uFarInfo.value.x = (2 * x) / this.rt.width;
-    this.rt.depthTexture!.compareFunction = compare(gl);
+    if (erste) {
+      this.rt.depthTexture!.compareFunction = compare(gl);
+      nurTiefe(gl, this.rt);
+    }
     for (const f of this.before) f();
     const prev = gl.getRenderTarget(), need = gl.shadowMap.needsUpdate, auto = gl.autoClear;
     gl.shadowMap.needsUpdate = false;

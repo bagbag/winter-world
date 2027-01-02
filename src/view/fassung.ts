@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { felsKachel, HELL, KANTE, STEIL } from './fels.ts';
 
 /**
- * Fassungen einer Oberfläche: Jeder Schalter steht groß geschrieben als `#define` im Shader, dreis Schlüssel zählt ihn mit. Ist keiner an, gilt die volle Fassung.
+ * Fassungen einer Oberfläche: Jeder Schalter steht groß geschrieben als `#define` im Shader, dreis Schlüssel zählt ihn mit.
  * `LEICHT` rechnet je Bildpunkt nur das Nötigste. `DRINNEN` gilt nur dazu: Die Kamera steht im Zimmer. Dann verwirft die Zimmerhülle keinen Punkt
  * mehr, und Grafikkarten wie Adreno könnten Verdecktes aussortieren, bevor sie es färben (nicht belegt).
- * `HEIL` und `STADT` folgen `LEICHT` und stehen nur an Gelände ohne Schnitte und ohne Gegenden mit eigenem Boden (`GEGENDEN` in floors.ts): So braucht es
- * bloß in der einfachen Fassung eigene Shader.
+ * `HEIL` steht immer an Gelände ohne Schnitte. `STADT` steht an dem ohne Gegenden mit eigenem Boden (`GEGENDEN` in floors.ts) und folgt `LEICHT`: So braucht es
+ * bloß in der einfachen Fassung einen eigenen Shader.
  */
 export type Schalter = 'leicht' | 'drinnen' | 'heil' | 'stadt';
 const name = (s: Schalter): string => s.toUpperCase();
@@ -14,16 +14,12 @@ const kennt = new Map<THREE.Material, readonly Schalter[]>();
 let an: ReadonlySet<Schalter> = new Set();
 
 function stelle(m: THREE.Material, zustand: ReadonlySet<Schalter>): void {
-  const d = (m.defines ??= {});
-  let neu = false;
-  for (const s of kennt.get(m)!) {
-    const soll = zustand.has(s === 'heil' || s === 'stadt' ? 'leicht' : s);
-    if (soll === name(s) in d) continue;
-    neu = true;
-    if (soll) d[name(s)] = 1;
-    else delete d[name(s)];
-  }
-  if (neu) m.needsUpdate = true;
+  const d = (m.defines ??= {}), alle = kennt.get(m)!, soll = alle.filter((s) => s === 'heil' || zustand.has(s === 'stadt' ? 'leicht' : s));
+  if (alle.every((s) => soll.includes(s) === name(s) in d)) return;
+  // dreis Schlüssel zählt die Reihenfolge mit: Derselbe Zustand muss sie immer gleich legen, sonst entsteht der Shader im Bild noch einmal.
+  for (const s of alle) delete d[name(s)];
+  for (const s of soll) d[name(s)] = 1;
+  m.needsUpdate = true;
 }
 /** Meldet ein Material mit den Schaltern an, die sein Shader kennt. Es steht sofort richtig. */
 export function fassbar<T extends THREE.Material>(m: T, ...schalter: readonly Schalter[]): T {

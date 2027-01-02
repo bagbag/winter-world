@@ -647,7 +647,8 @@ export class Engine {
   }
   /**
    * Die Szene nach `main`. Ohne `tiefe` braucht sie danach niemand mehr: Telefone zeichnen in Kacheln und müssten sie sonst für das ganze Bild in den Speicher schreiben.
-   * Verworfen wird, solange `main` das Ziel ist, später ist sie schon geschrieben.
+   * Verworfen wird, solange `main` das Ziel ist, später ist sie schon geschrieben. Mit Kantenglättung ist das Ziel das Bild mit allen Proben. three hat es da schon
+   * zusammengerechnet, und die Proben braucht keiner mehr, weder Farbe noch Tiefe. three verwirft sie nur in einem einzigen Browser (`OculusBrowser`) selbst.
    */
   private zeichne(tiefe: boolean): void {
     const { gl, main, scene } = this, c = gl.getContext() as WebGL2RenderingContext;
@@ -657,7 +658,9 @@ export class Engine {
     // Ohne eigenes Löschen: three löscht nach dem Schatten selbst. Davor noch einmal hieße auf Telefonen, ein leeres Bild zu speichern.
     gl.render(scene, this.camera);
     scene.matrixWorldAutoUpdate = true;
-    if (!tiefe) c.invalidateFramebuffer(c.FRAMEBUFFER, [c.DEPTH_ATTACHMENT]);
+    // Mit dieser Erweiterung zeichnet three gleich in das fertige Bild.
+    const proben = main.samples > 0 && !gl.extensions.has('WEBGL_multisampled_render_to_texture');
+    if (proben || !tiefe) c.invalidateFramebuffer(c.FRAMEBUFFER, proben ? [c.COLOR_ATTACHMENT0, c.DEPTH_ATTACHMENT] : [c.DEPTH_ATTACHMENT]);
     this.ohneTiefe = !tiefe;
   }
   private glühen(src: THREE.WebGLRenderTarget): void {

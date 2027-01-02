@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { boundsOf } from '../../world/table/index.ts';
 import { plans } from '../../regions/all-plans.ts';
 import { BUBBLE, SEA } from '../../world/table/shapes.ts';
-import { EIS, KIELWASSER, LEUCHTEN, RINGE, eis, kielwasser, leuchten, ringe, wasserMaterial } from '../wasser.ts';
+import { EIS, KIELWASSER, LEUCHTEN, RINGE, eis, flaecheMitLoch, kielwasser, leuchten, ringe, wasserMaterial } from '../wasser.ts';
 
 /** Zollstockbrücke, Kai und Imbissfloß in groben Kästen. Die Maße stehen in regions/harzmeer/{masse,bridge}.ts und hafen/masse.ts. */
 const UFER = /* glsl */ `
@@ -31,7 +31,10 @@ const UFER = /* glsl */ `
 
 /** `tint` ist die Bodenfarbe des ganzen Tisches, vorab mit ihrer Deckung malgenommen */
 export function buildSea(tint: THREE.IUniform): THREE.Mesh {
-  const b = boundsOf('harzmeer'), g = new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0 - 0.5).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, SEA.level, (b.z0 + b.z1) / 2 + 0.25);
+  const b = boundsOf('harzmeer'), z0 = b.z0 + 0.5;
+  // In der Luftblase steht ein Schreibtisch.
+  const g = plans.harzmeer ? flaecheMitLoch([[b.x0, z0], [b.x1, z0], [b.x1, b.z1], [b.x0, b.z1]], SEA.level, { ...BUBBLE, r: 2 })
+    : new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - z0).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, SEA.level, (z0 + b.z1) / 2);
   const m = new THREE.Mesh(g, wasserMaterial({
     flach: [0.11, 0.50, 0.47], tief: [0.006, 0.075, 0.115], sicht: 0.55, welle: 15, seegang: 0.085,
     grund: 'grundfarbe(p, tiefe)',
@@ -46,7 +49,7 @@ export function buildSea(tint: THREE.IUniform): THREE.Mesh {
         // Im Harz eingeschlossene Luftbläschen
         if (uFein > 0.5 && seen(0.16, fern) > 0.0) { vec2 q = (p + hinein*0.55)*0.8; q += 0.8*vec2(vnoise(q*0.7), vnoise(q*0.7+9.0)); vec2 z = floor(q); float r = h21(z+0.7);
           if (r > 0.97 - 0.30*smoothstep(0.45,0.75,vnoise(p*0.16))) { float R = 0.02+0.05*fract(r*37.0), d = length(fract(q)-0.12-0.76*vec2(h21(z+1.3),h21(z+4.1))); c += vec3(0.30,0.55,0.52)*((1.0-smoothstep(R*0.8,R,d))*(0.15+0.7*smoothstep(R*0.5,R,d)))*seen(0.16,fern)*(uDay*0.6+0.1); } }
-        ${plans.harzmeer ? `vec2 k = p - vec2(${BUBBLE.x}.0, ${BUBBLE.z}.0); if (length(k) < 2.0) discard; // Schreibtisch in der Luftblase
+        ${plans.harzmeer ? `vec2 k = p - vec2(${BUBBLE.x}.0, ${BUBBLE.z}.0);
         // Unter Wasser wölbt sich die Blase als Glaskugel: heller Rand und ein Glanzbogen
         { vec2 u = k + hinein*0.9; float s = length(u)/5.2; if (s < 1.0) { float kante = pow(s, 7.0)*(1.0-smoothstep(0.94,1.0,s)); c = mix(c, vec3(0.12,0.46,0.45), 0.22 + 0.3*s*s) + vec3(0.30,0.48,0.45)*kante*(uDay*0.9+0.25);
             float bogen = (1.0-smoothstep(0.0,0.10,abs(s-0.80)))*smoothstep(0.75,0.97,dot(normalize(u), vec2(-0.6,-0.8))); c += vec3(0.5,0.65,0.62)*bogen*(uDay*0.7+0.12); hang *= 0.6; } }` : ''}

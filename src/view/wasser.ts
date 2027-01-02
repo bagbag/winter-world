@@ -1,6 +1,6 @@
 /** Das Wasser der ganzen Welt. Jedes Gewässer ist eine flache Fläche und ein Satz Regler; Wellen, Glanz, Spiegelung und Schaum stehen nur hier. */
 import * as THREE from 'three';
-import { pose, type Path } from '../core/path.ts';
+import { pose, type Path, type XZ } from '../core/path.ts';
 import { fassbar } from './fassung.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
@@ -155,6 +155,18 @@ export function wasserMaterial(w: Wasser): THREE.ShaderMaterial {
         gl_FragColor = vec4(applyMist(o, vWp, cameraPosition), 1.0);
       }`,
   }), 'leicht');
+}
+
+/**
+ * Ebene auf Höhe `y` innerhalb von `rand` mit einem runden Loch. Im Netz statt mit `discard` im Shader: Der bremste auf vielen Grafikkarten die ganze Fläche.
+ * Um das Loch liegt ein Quadrat, sonst liefen lange Splitter von dort bis an den Rand.
+ */
+export function flaecheMitLoch(rand: readonly XZ[], y: number, { x, z, r }: { readonly x: number; readonly z: number; readonly r: number }): THREE.BufferGeometry {
+  const zug = <T extends THREE.Path>(p: T, l: readonly XZ[]): T => p.setFromPoints(l.map(([a, b]) => new THREE.Vector2(a, -b))) as T, k = r * 1.3;
+  const eck: readonly XZ[] = [[x - k, z - k], [x + k, z - k], [x + k, z + k], [x - k, z + k]], aussen = zug(new THREE.Shape(), rand), innen = zug(new THREE.Shape(), eck);
+  aussen.holes.push(zug(new THREE.Path(), eck));
+  innen.holes.push(new THREE.Path().absarc(x, -z, r, 0, Math.PI * 2));
+  return new THREE.ShapeGeometry([aussen, innen], 48).rotateX(-Math.PI / 2).translate(0, y, 0);
 }
 
 /** Band entlang eines Wegs. Das Merkmal `lauf` trägt Abstand zur Mitte, Weglänge und Richtung für `strom`. */
