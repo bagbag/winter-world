@@ -298,7 +298,9 @@ function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): str
   }
   if (ausdauer.length) {
     // Wer schon vor dem Ausdauertest langsamer wurde, läuft darin gleichmäßig. Das verrät nur dieselbe Probe vorher und nachher.
-    const lahm = nachher && (nachher.rechnen > vorher.rechnen * 1.2 || nachher.ecken > vorher.ecken * 1.5), von = ausdauer[0]!, bis = ausdauer.at(-1)!, tief = Math.min(...ausdauer);
+    // Die Uhr im iPhone kennt nur ganze Millisekunden: Ein Schritt von 1 auf 2 ist noch keine Verlangsamung.
+    const mehr = (v: number, n: number, f: number): boolean => n > v * f && n - v > 1.5;
+    const lahm = nachher && (mehr(vorher.rechnen, nachher.rechnen, 1.2) || mehr(vorher.ecken, nachher.ecken, 1.5)), von = ausdauer[0]!, bis = ausdauer.at(-1)!, tief = Math.min(...ausdauer);
     out.push(bis < von * 0.9 ? `Es hält nicht durch: erst ${von}, am Ende ${bis} Bilder je Sekunde.` : tief < von * 0.9 ? `Es schwankt: erst ${von}, zwischendurch nur ${tief} Bilder je Sekunde.` : lahm ? 'Es wurde langsamer: Dieselbe Probe braucht nachher deutlich länger.' : `Im Ausdauertest blieb es gleich schnell: ${bis} Bilder je Sekunde.`);
   }
   const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && !v.teurer && !v.grenze && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
