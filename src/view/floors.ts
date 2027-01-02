@@ -12,6 +12,17 @@ const vec = (h: number): string => { const c = new THREE.Color(h); return `vec3(
 /** Bedingung: Bildpunkt liegt in dieser Region */
 export const boxed = (k: Exclude<RegionKey, 'stadt'>): string => { const b = boundsOf(k); return `(vWp.x > ${f(b.x0)} && vWp.x < ${f(b.x1)} && vWp.z > ${f(b.z0)} && vWp.z < ${f(b.z1)})`; };
 
+/** Gegenden mit eigenem Boden, mit ihrem Namen im Shader */
+export const GEGENDEN = { wool: 'wollweiden', board: 'klemmenau', book: 'buecherkuppen', plan: 'vorlaeufig', ember: 'glutwinkel', gips: 'gipsgebirge', wood: 'streichholzwald' } as const;
+/** In welcher davon liegt der Bildpunkt? Mit `STADT` steht fest, dass in keiner, und alles für sie fällt beim Übersetzen weg. */
+export const GEGEND = `
+#ifdef STADT
+  const bool ${Object.keys(GEGENDEN).map((n) => `${n} = false`).join(', ')};
+#else
+  bool ${Object.entries(GEGENDEN).map(([n, k]) => `${n} = ${boxed(k)}`).join(', ')};
+#endif
+`;
+
 /** Ungefähre Lage der Kanten aus world/table/naehte.ts, ohne ihre Wellen: Hier zählt nur, was nah am Rand liegt. */
 export const EDGE = (() => {
   const line = (l: readonly XZ[], axis: 0 | 1, on: (p: XZ) => boolean) => { const v = l.filter(on).map((p) => p[axis]); return v.reduce((a, b) => a + b, 0) / v.length; };

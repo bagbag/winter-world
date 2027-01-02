@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { umstellen } from '../src/view/fassung.ts';
 import { bild } from '../src/view/fein.ts';
 import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
 import { Terrain } from '../src/view/terrain.ts';
 import { View } from '../src/view/view.ts';
 import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../src/world/layout.ts';
 
-const gelaende = new Terrain({ cut: '', wo: [] }, '', '', {}), heights = allHeights(), fein = bild.fein;
+const gelaende = new Terrain({ cut: '', wo: [], gegenden: [] }, '', '', {}), heights = allHeights(), fein = bild.fein;
 type Ecke = readonly [a: number, b: number];
 /** Alle Dreiecke eines Durchgangs in Rasterschritten, gerechnet wie im Shader (`cellOf` in terrain.ts) */
 function dreiecke(schatten: boolean, von = gelaende): Ecke[][] {
@@ -126,11 +127,33 @@ test('In Fahrt gleicht die gemerkte Wahl einer frischen, auch nach einem Wechsel
     const wo = [i * 3 - 60 + (i % 16 < 8 ? 0 : 90), i, 60 + i * 9, i * 0.05] as const;
     waehle(...wo);
     if (i % 4 && i % 8) continue;
-    const frisch = new Terrain({ cut: '', wo: [] }, '', '', {});
+    const frisch = new Terrain({ cut: '', wo: [], gegenden: [] }, '', '', {});
     waehle(...wo, frisch);
     for (const schatten of [false, true]) assert.deepEqual(reihe(dreiecke(schatten)), reihe(dreiecke(schatten, frisch)), `${schatten ? 'Schatten' : 'Bild'} in Schritt ${i}`);
     fahrt++;
   }
   assert.ok(fahrt > 5);
   bild.fein = fein;
+});
+
+test('Auf „niedrig“ zeichnet der Shader ohne eigene Böden nur, wo keine solche Gegend hineinreicht, und die Decke bleibt dieselbe', () => {
+  const r = { x0: 20, x1: 61, z0: -240, z1: 10 }, mit = new Terrain({ cut: '', wo: [], gegenden: [r] }, '', '', {});
+  umstellen(new Set(['leicht']));
+  try {
+    for (const [x, z, dist, yaw] of BLICKE) {
+      waehle(x, z, dist, yaw, mit);
+      assert.deepEqual(offen(dreiecke(false, mit)).slice(0, 3), []);
+      let ohne = 0;
+      mit.group.traverse((m) => {
+        if (!(m instanceof THREE.Mesh) || m.castShadow || !('STADT' in m.material.defines)) return;
+        for (const e of dreiecke(false, { group: m } as unknown as Terrain)) {
+          ohne++;
+          assert.ok(['x', 'z'].some((k) => { const l = e.map((p) => (k === 'x' ? p[0] * GRID - HALF_X : p[1] * GRID - HALF_Z)); return Math.max(...l) <= r[`${k as 'x' | 'z'}0`] || Math.min(...l) >= r[`${k as 'x' | 'z'}1`]; }), `Dreieck ${String(e)} ragt hinein`);
+        }
+      });
+      if (x !== -250 || z !== -150) assert.ok(ohne > 0);
+    }
+  } finally {
+    umstellen(new Set());
+  }
 });

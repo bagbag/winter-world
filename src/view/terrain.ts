@@ -3,7 +3,7 @@ import { GRID, GX, GZ, HALF_X, HALF_Z, allHeights } from '../world/layout.ts';
 import { abgeben } from './kopie.ts';
 import { gilt } from './fassung.ts';
 import { bild, Gewählt, nurSchatten } from './fein.ts';
-import { paint } from './material.ts';
+import { paint, type PaintOpts } from './material.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import type { SunShadow } from './shadows.ts';
 import { nimm } from './table/boden.ts';
@@ -58,6 +58,8 @@ class Raster {
   readonly kantig: Uint8Array;
   /** Schneidet `cut` etwas heraus? */
   readonly geschnitten: Uint8Array;
+  /** Reicht eine Gegend mit eigenem Boden herein? */
+  readonly eigen: Uint8Array;
   private readonly box = new THREE.Box3();
   readonly size: number;
   constructor(size: number) {
@@ -69,6 +71,7 @@ class Raster {
     this.hoch = new Float32Array(n).fill(-Infinity);
     this.kantig = new Uint8Array(n);
     this.geschnitten = new Uint8Array(n);
+    this.eigen = new Uint8Array(n);
   }
   get length(): number {
     return this.tief.length;
@@ -133,7 +136,7 @@ function saum(heights: Float32Array, von: number, laengs: number, quer: number, 
   return worst;
 }
 /** Misst das Gelände einmal beim Start. Die Tischmaße sind Vielfache der Blockkante, nur die Kacheln stehen im Osten über. */
-function messen(wo: readonly Rechteck[]): { bloecke: Raster; kacheln: Raster; wirft: Uint8Array } {
+function messen(wo: readonly Rechteck[], gegenden: readonly Rechteck[]): { bloecke: Raster; kacheln: Raster; wirft: Uint8Array } {
   if ((GX - 1) % BLOCK || (GZ - 1) % BLOCK) throw new Error('Die Tischmaße müssen Vielfache der Blockkante sein');
   const heights = allHeights(), q = new Raster(BLOCK), k = new Raster(KACHEL), f = new Raster(FELD), wirft = new Uint8Array(k.length);
   const jeBlock = (fn: (i: number, a: number, b: number, feld: number, kachel: number) => void): void => {
@@ -174,8 +177,9 @@ function messen(wo: readonly Rechteck[]): { bloecke: Raster; kacheln: Raster; wi
       rand(b > 0, b % TEILUNG === 0, o, 1, -GX);
       rand(b < q.nz - 1, b % TEILUNG === TEILUNG - 1, o + BLOCK * GX, 1, GX);
     });
-    const { min, max } = q.kasten(i);
-    if (wo.some((r) => r.x0 < max.x && r.x1 > min.x && r.z0 < max.z && r.z1 > min.z)) q.geschnitten[i] = k.geschnitten[kachel] = 1;
+    const { min, max } = q.kasten(i), trifft = (r: Rechteck): boolean => r.x0 < max.x && r.x1 > min.x && r.z0 < max.z && r.z1 > min.z;
+    if (wo.some(trifft)) q.geschnitten[i] = k.geschnitten[kachel] = 1;
+    if (gegenden.some(trifft)) q.eigen[i] = k.eigen[kachel] = 1;
   });
   jeBlock((i, _a, _b, feld, kachel) => {
     if (f.kantig[feld]) q.kantig[i] = k.kantig[kachel] = 1;
@@ -198,7 +202,7 @@ function patch(n: number): { position: THREE.BufferAttribute; index: THREE.Buffe
 /**
  * `aTile`: Block in der Nordwestecke, Schrittweite, Nachbarn im Westen und Osten, im Norden und Süden. Je Nachbarblock drei Bit: seine Stufe, wenn sie gröber ist, sonst 0.
  * Am Rand zu ihm rücken die Ecken auf seine Ecken, im Norden und Westen zurück, im Süden und Osten vor: Anders klappte das Dreieck in der Ecke zweier solcher Ränder um. So passen alle Stufen ohne Spalt und ohne Schürzen aneinander, die in die Räume unter den Schnittkanten ragten.
- * `invariant`, weil Nachbarn aus zwei Shadern kommen können (mit und ohne Schnitt).
+ * `invariant`, weil Nachbarn aus verschiedenen Shadern kommen können (`Art`).
  */
 const PLACE_HEAD = `invariant gl_Position; attribute vec4 aTile; uniform sampler2D uGrid;
   ivec2 cellOf(vec3 p){
@@ -286,9 +290,9 @@ class Wahl {
     this.naht = new Float32Array(bloecke * 2);
   }
 }
-/** Die vier Netze nach `MASCHEN`: `seen` mit Schnitt, `heil` ohne (solange `LEICHT` gilt), `cast` für den Schatten */
-type Art = 'seen' | 'heil' | 'cast';
-const BILD = ['seen', 'heil'] as const, SCHATTEN = ['cast'] as const;
+/** Die vier Netze nach `MASCHEN`: `seen` mit Schnitt, solange `LEICHT` gilt `heil` ohne und `stadt` auch ohne eigene Böden, `cast` für den Schatten */
+type Art = 'seen' | 'heil' | 'stadt' | 'cast';
+const BILD = ['seen', 'heil', 'stadt'] as const, SCHATTEN = ['cast'] as const;
 type Level = Readonly<Record<Art, { readonly mesh: THREE.Mesh; readonly schub: Schub }>>;
 
 /**
@@ -313,9 +317,9 @@ export class Terrain {
   private readonly weit: Float32Array;
   private grid: { value: THREE.Texture };
 
-  /** `cut` schneidet Löcher (`discard`) an den Stellen `wo`, `frag` färbt den Boden (setzt `diffuseColor`), `uniforms` gehören dazu */
-  constructor({ cut, wo }: { readonly cut: string; readonly wo: readonly Rechteck[] }, frag: string, head: string, uniforms: Record<string, THREE.IUniform>) {
-    ({ bloecke: this.bloecke, kacheln: this.kacheln, wirft: this.wirft } = messen(wo));
+  /** `cut` schneidet Löcher (`discard`) an den Stellen `wo`, in `gegenden` liegen eigene Böden (`GEGENDEN` in floors.ts), `frag` färbt den Boden (setzt `diffuseColor`), `uniforms` gehören dazu */
+  constructor({ cut, wo, gegenden }: { readonly cut: string; readonly wo: readonly Rechteck[]; readonly gegenden: readonly Rechteck[] }, frag: string, head: string, uniforms: Record<string, THREE.IUniform>) {
+    ({ bloecke: this.bloecke, kacheln: this.kacheln, wirft: this.wirft } = messen(wo, gegenden));
     this.imBild = new Wahl(this.kacheln.length, this.bloecke.length);
     this.imSchatten = new Wahl(this.kacheln.length, this.bloecke.length);
     this.abgewandt = new Uint16Array(this.kacheln.length);
@@ -323,9 +327,9 @@ export class Terrain {
     const { height, normal } = textures();
     this.grid = { value: height };
     const own = { uGrid: this.grid, uGroundNormal: { value: normal }, ...uniforms };
-    const anstrich = (heil: boolean): THREE.MeshStandardMaterial => {
+    const anstrich = (boden: NonNullable<PaintOpts['boden']>): THREE.MeshStandardMaterial => {
       const m = paint({
-        snow: false, roughness: 0.92, boden: true, heil, frag: `\n#ifndef HEIL\n${cut}\n#endif\n${frag}`, head: `uniform sampler2D uGroundNormal; \n${head}`,
+        snow: false, roughness: 0.92, boden, frag: `\n#ifndef HEIL\n${cut}\n#endif\n${frag}`, head: `uniform sampler2D uGroundNormal; \n${head}`,
         vertex: {
           head: PLACE_HEAD,
           normal: `{ ivec2 c = cellOf(position); objectNormal = normalize(vec3(gridAt(c-ivec2(1,0))-gridAt(c+ivec2(1,0)), ${(2 * GRID).toFixed(2)}, gridAt(c-ivec2(0,1))-gridAt(c+ivec2(0,1)))); }`,
@@ -342,9 +346,9 @@ export class Terrain {
       };
       return m;
     };
-    this.material = anstrich(false);
+    this.material = anstrich('geschnitten');
     // Ein Shader, der Punkte verwirft, darf Verdecktes erst nach dem Färben aussortieren. Nur wenige Kacheln haben Schnitte, die übrigen kommen ohne aus.
-    const heil = anstrich(true);
+    const heil = anstrich('heil'), stadt = anstrich('stadt');
     const depth = this.depthMaterial();
     this.levels = MASCHEN.map((n) => {
       const p = patch(n), netz = (m: THREE.Material): { mesh: THREE.Mesh; schub: Schub } => {
@@ -353,8 +357,8 @@ export class Terrain {
         this.group.add(mesh);
         return { mesh, schub };
       };
-      const l = { seen: netz(this.material), heil: netz(heil), cast: netz(this.material) };
-      for (const { mesh } of [l.seen, l.heil]) {
+      const l = { seen: netz(this.material), heil: netz(heil), stadt: netz(stadt), cast: netz(this.material) };
+      for (const { mesh } of [l.seen, l.heil, l.stadt]) {
         mesh.receiveShadow = true;
         // Nach allem, was darauf steht, und vor dem Zimmer: Was verdeckt ist, wird dann gar nicht erst gefärbt.
         mesh.renderOrder = 0.5;
@@ -492,7 +496,7 @@ export class Terrain {
       let k = coarsest(r, i, erlaubt(foot), foot * KANTE);
       if (!r.kantig[i]) while (k < STEPS.length - 1 && STEPS[k]! * GRID < foot * masche) k++;
       return k;
-    }, (r, i) => (!leicht || r.geschnitten[i] ? 'seen' : 'heil'));
+    }, (r, i) => (!leicht || r.geschnitten[i] ? 'seen' : r.eigen[i] ? 'heil' : 'stadt'));
     if (this.sonne.distanceToSquared(sonne.dir) > WANDERT ** 2) {
       this.sonne.copy(sonne.dir);
       wirft.forEach((w, t) => (abgewandt[t] = w ? this.bits(t, (i) => !bloecke.sonnig(i, sonne.dir)) : 0));

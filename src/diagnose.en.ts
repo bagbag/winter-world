@@ -75,6 +75,7 @@ export default {
   'Weniger Dreiecke': 'Fewer triangles',
   'Feste Netze in Vierteln': 'Static meshes in quarters',
   'Halbe Auflösung': 'Half resolution',
+  Einfarbig: 'Single color',
   'Ohne Schattenbild': 'No shadow pass',
   'Ohne Sammelnetze': 'No batched meshes',
   'Mit Welt und Hochladen': 'With world and uploads',

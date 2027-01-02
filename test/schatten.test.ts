@@ -6,30 +6,51 @@ import { Mood } from '../src/view/light.ts';
 import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
 import { View } from '../src/view/view.ts';
 
+/** Ohne WebGL: nur die Felder, die `render` und `distances` lesen. Die Klasse selbst brauchte eine Leinwand. */
+function attrappe(q: Quality, { aperture, occlusion }: { aperture: number; occlusion: number }, bild: (shadowMap: { needsUpdate: boolean }) => void, verworfen: () => void): Engine {
+  const scene = new THREE.Scene(), shadowMap = { needsUpdate: false };
+  const gl = {
+    shadowMap, autoClear: true, getPixelRatio: () => 1, setRenderTarget: () => undefined, clear: () => undefined, initTexture: () => undefined, readRenderTargetPixels: () => undefined,
+    getContext: () => ({ isContextLost: () => false, invalidateFramebuffer: verworfen }),
+    render: (s: THREE.Object3D) => void (s === scene && bild(shadowMap)),
+  };
+  const target = () => new THREE.WebGLRenderTarget(8, 8, { depthTexture: new THREE.DepthTexture(8, 8) });
+  const pass = () => ({ uniforms: new Proxy({}, { get: () => ({ value: new THREE.Vector3() }) }) });
+  return Object.assign(Object.create(Engine.prototype) as object, {
+    gl, scene, camera: new THREE.PerspectiveCamera(), set: QUALITY[q], main: target(), blurred: target(), ao: target(), aoSoft: target(), chain: Array.from({ length: 5 }, target),
+    quad: { render: () => undefined }, aperture, occlusion, schärfe: pass().uniforms, aoPass: pass(), aoBlur: pass(), dof: pass(), down: pass(), up: pass(), final: pass(),
+    depthAt: pass(), dots: target(), points: new THREE.DataTexture(new Float32Array(4), 1, 1),
+  }) as unknown as Engine;
+}
+
 test('Die nahe Schattenkarte entsteht auf jeder Stufe in jedem Bild neu', () => {
   // Eine ältere Karte zeigt Züge und Leute, wo sie waren: Dann blinken Wände in der fahrenden Lok.
   for (const q of Object.keys(QUALITY) as Quality[]) {
     let world = 0;
-    const scene = new THREE.Scene(), shadowMap = { needsUpdate: false };
-    const gl = {
-      shadowMap, autoClear: true, getPixelRatio: () => 1, setRenderTarget: () => undefined, clear: () => undefined, initTexture: () => undefined,
-      render: (s: THREE.Object3D) => {
-        if (s !== scene) return;
-        world++;
-        assert.ok(shadowMap.needsUpdate, `${q}, Bild ${world}: alte Schattenkarte`);
-        // Wie WebGLShadowMap: Nach dem Zeichnen gilt die Karte als frisch.
-        shadowMap.needsUpdate = false;
-      },
-    };
-    const target = () => new THREE.WebGLRenderTarget(8, 8, { depthTexture: new THREE.DepthTexture(8, 8) });
-    // Ohne WebGL: nur die Felder, die `render` liest. Die Klasse selbst brauchte eine Leinwand.
-    const pass = () => ({ uniforms: new Proxy({}, { get: () => ({ value: new THREE.Vector3() }) }) });
-    const e = Object.assign(Object.create(Engine.prototype) as object, {
-      gl, scene, camera: new THREE.PerspectiveCamera(), set: QUALITY[q], main: target(), blurred: target(), ao: target(), aoSoft: target(), chain: Array.from({ length: 5 }, target),
-      quad: { render: () => undefined }, aperture: 1, occlusion: 1, schärfe: pass().uniforms, aoPass: pass(), aoBlur: pass(), dof: pass(), down: pass(), up: pass(), final: pass(),
-    }) as unknown as Engine;
+    const e = attrappe(q, { aperture: 1, occlusion: 1 }, (shadowMap) => {
+      world++;
+      assert.ok(shadowMap.needsUpdate, `${q}, Bild ${world}: alte Schattenkarte`);
+      // Wie WebGLShadowMap: Nach dem Zeichnen gilt die Karte als frisch.
+      shadowMap.needsUpdate = false;
+    }, () => undefined);
     for (let i = 0; i < 6; i++) e.render();
     assert.equal(world, 6);
+  }
+});
+
+test('Die Tiefe des Bilds bleibt genau so lange, wie sie jemand liest', () => {
+  Object.assign(globalThis, { window: { innerWidth: 8, innerHeight: 8 } });
+  for (const [q, aperture, occlusion, bleibt] of [['niedrig', 1, 1, false], ['mittel', 0, 1, false], ['mittel', 1, 0, true], ['hoch', 0, 1, true], ['hoch', 0, 0, false]] as const) {
+    let bilder = 0, verworfen = 0;
+    const e = attrappe(q, { aperture, occlusion }, (s) => (bilder++, (s.needsUpdate = false)), () => verworfen++);
+    e.render();
+    assert.equal(verworfen, bleibt ? 0 : 1, `${q}, Blende ${aperture}, Verdeckung ${occlusion}`);
+    // Wer jetzt tippt, bekommt das Bild noch einmal mit Tiefe, und das nächste behält sie.
+    e.distances([{ x: 1, y: 1 }]);
+    assert.equal(bilder, bleibt ? 1 : 2);
+    e.render();
+    e.distances([{ x: 1, y: 1 }]);
+    assert.deepEqual([bilder, verworfen], bleibt ? [2, 0] : [3, 1]);
   }
 });
 

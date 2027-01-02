@@ -59,7 +59,8 @@ export const tunnelCut = (): string => schnitte.map((m) => `{ vec2 q = vWp.xz-ve
 const ZUEGE = 3;
 /** Je Zug drei Punkte zu vier Zahlen: Spitze (x, y, z, Stärke), Mitte und Schluss (x, y, z, 0). Mit der Mitte folgt das Licht der Kurve. */
 export const zugLicht = { value: new Float32Array(ZUEGE * 12) };
-const kasten = roehren.map((r) => {
+/** Um jede Röhre ihr Kasten. Darin rechnet `tunnelTief`, unter der Erde (`unten`) nur unter dem Gelände. */
+export const kasten = roehren.map((r) => {
   const b = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, y0: Infinity, y1: -Infinity }, o = pose();
   for (let s = r.von; s <= r.bis; s += 1) {
     r.path.at(s, o);

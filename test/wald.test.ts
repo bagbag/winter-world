@@ -6,7 +6,9 @@ import { Forest, townTrees, type Tree } from '../src/view/forest.ts';
 import type { TreeShape } from '../src/view/flora/skin.ts';
 import { Geo } from '../src/view/geo.ts';
 import { SunShadow, type FarShadow } from '../src/view/shadows.ts';
-import { landShapes } from '../src/view/table/landscape.ts';
+import { plantTrees } from '../src/view/nature.ts';
+import { landShapes, landTrees } from '../src/view/table/landscape.ts';
+import { kasten } from '../src/view/table/roehren.ts';
 import { View } from '../src/view/view.ts';
 import { heightAt } from '../src/world/layout.ts';
 import { wuchs } from '../src/world/table/forest.ts';
@@ -119,4 +121,15 @@ test('Ein Baum, den jemand anders zeichnet, wirft nur dessen Schatten und steht 
   assert.notDeepEqual(dabei[1], vorher[1]);
   wald.ersetzt(nr, null);
   assert.deepEqual(zeige(), vorher);
+});
+
+test('Kein Baum steht in einem Raum oder Tunnel, denn deren Licht fehlt seinem Shader', () => {
+  for (const f of [...townTrees(brush), ...landShapes]) for (const l of [0, 1, 2] as const) {
+    const g = new Geo();
+    f(g, l);
+    assert.ok(g.parts.every((p) => p.q < 32), 'Ein Teil trägt eine Raumnummer');
+  }
+  const offen = kasten.filter(({ r }) => !r.unten);
+  assert.ok(offen.length);
+  for (const { x, z } of [...plantTrees(), ...landTrees(0)]) for (const { b } of offen) assert.ok(x < b.x0 - 5 || x > b.x1 + 5 || z < b.z0 - 5 || z > b.z1 + 5, `Baum bei ${x}/${z}`);
 });

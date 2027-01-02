@@ -5,8 +5,9 @@ import {
   poi, railFront, railMain, railTown, river, roads, sidingOffset, walk, zebras,
 } from '../world/layout.ts';
 import { BODEN_LEICHT, KOPF_LEICHT } from './boden-leicht.ts';
-import { EDGE, HEAD_LAND, HELFER, boxed, floorUniforms } from './floors.ts';
+import { EDGE, GEGEND, GEGENDEN, HEAD_LAND, HELFER, boxed, floorUniforms } from './floors.ts';
 import { Chart } from './maps.ts';
+import { boundsOf } from '../world/table/regions.ts';
 import { OPEN_BOOK } from '../world/table/shapes.ts';
 import type { Rechteck } from './table/edges.ts';
 import { Terrain } from './terrain.ts';
@@ -84,11 +85,23 @@ const HEAD_ROCK = /* glsl */ `
   }
 `;
 
+/**
+ * Bemalung und eigene Farbe an einer Stelle. Gelesen wird nur die Karte, die dort gilt, beide nur im Übergang. In einer Verzweigung kennt die Grafikkarte die Schrittweite
+ * je Bildpunkt nicht von selbst, und an der Grenze entstünden Säume. Darum kommt sie mit: `gx` und `gy`, in Welteinheiten.
+ */
+const BEMALUNG = /* glsl */ `
+  void bemalung(vec2 p, vec2 gx, vec2 gy, float nah, out vec4 ink, out vec4 own){
+    ink = own = vec4(0.0);
+    if (nah < 1.0) { vec2 u = mapUv(p), x = gx/(2.0*HALF), y = gy/(2.0*HALF); ink = textureGrad(uInk, u, x, y); own = textureGrad(uTint, u, x, y); }
+    if (nah > 0.0) { vec2 u = nearUv(p); float k = uWin.w*0.5; ink = mix(ink, textureGrad(uInkNear, u, gx*k, gy*k), nah); own = mix(own, textureGrad(uTintNear, u, gx*k, gy*k), nah); }
+  }
+`;
+
 const FRAG_GROUND = /* glsl */ `
   vec2 muv = mapUv(vWp.xz);
   // Beide Karten tragen Abstände zur Kante, keine Deckung. Darum liegt die Kante in beiden an derselben Stelle.
-  vec4 ink = texture2D(uInk, muv), inkN = texture2D(uInkNear, nearUv(vWp.xz)); float nearK = nearShare(vWp.xz);
-  ink = mix(ink, inkN, nearK);
+  // Dazu die eigene Farbe der Region, vorab mit ihrer Deckung malgenommen.
+  vec3 gx = dFdx(vWp), gy = dFdy(vWp); vec4 ink, own; bemalung(vWp.xz, gx.xz, gy.xz, nearShare(vWp.xz), ink, own);
   float ao = texture2D(uShade, muv).r;
   float dist = vDist, foot = dist*uPx;
   float fine = 1.0 - smoothstep(35.0, 90.0, dist);
@@ -96,11 +109,8 @@ const FRAG_GROUND = /* glsl */ `
   vec4 on = clamp((ink-0.5)/wide + 0.5, 0.0, 1.0);
   float road = on.r, stone = on.g*(1.0-road), gravel = smoothstep(0.36,0.62,ink.b)*(1.0-road)*(1.0-stone);
   float mark = on.a*road;
-  // Eigene Farbe der Region, vorab mit ihrer Deckung malgenommen
-  vec4 own = mix(texture2D(uTint, muv), texture2D(uTintNear, nearUv(vWp.xz)), nearK);
-  vec3 gx = dFdx(vWp), gy = dFdy(vWp);
   // Böden mit eigenem Werkstoff. Ihre Deckung ist ein Abstand zur Kante, ab full liegt darunter nichts mehr zum Rechnen.
-  bool wool = ${boxed('wollweiden')}, board = ${boxed('klemmenau')}, book = ${boxed('buecherkuppen')}, plan = ${boxed('vorlaeufig')}, ember = ${boxed('glutwinkel')}, gips = ${boxed('gipsgebirge')}, wood = ${boxed('streichholzwald')};
+  ${GEGEND}
   // Bei diesen fünf ist die Deckung ein Abstand zur Kante, in Wald und Gips mischt sie sich in den Schnee.
   bool hard = wool || board || book || plan || ember, site = hard || gips || wood, land = site && own.a > 0.02, full = land && own.a > 0.95;
   if (site) stone = 0.0;
@@ -216,8 +226,9 @@ const FRAG_GROUND = /* glsl */ `
     base = mix(base, stoneC, stone);
   }
   // Straße: Asphalt mit Splitt, Flicken und gefrorenen Rissen, zum Bordstein hin Schneerand
-  float onRoad = 0.0, rs = texture2D(uRoadSnow, muv).r;
+  float onRoad = 0.0;
   if (road > 0.0) {
+    float rs = textureLod(uRoadSnow, muv, 0.0).r;
     vec2 pc = floor(vWp.xz*vec2(0.21,0.17)+3.0); float patchy = step(0.86,h21(pc))*seen(1.5,dist), split = seen(0.12,dist), cracks = seen(0.25,dist);
     float grit = split > 0.0 ? vnoise(vWp.xz*15.0)*0.6+vnoise(vWp.xz*29.0)*0.4 : 0.5, crackR = cracks > 0.0 ? abs(vnoise(vWp.xz*0.9+n2*0.35)-0.5) : 0.5;
     vec3 roadC = vec3(0.125,0.128,0.142)*(0.92+0.16*n1)*(1.0-0.20*patchy)*(1.0+(grit-0.5)*0.75*split+(n3-0.5)*0.12*fine);
@@ -249,13 +260,13 @@ export type Ground = { group: THREE.Group; terrain: Terrain };
 /** `cut` ist GLSL, das Gelände an Schnittkanten ausspart (`edgeCut` in table/edges.ts), `wo` nennt diese Stellen. Die Kanten selbst baut `buildEdges`. */
 export function buildGround(cut: string, wo: readonly Rechteck[]): Ground {
   const group = new THREE.Group();
-  const terrain = new Terrain({ cut, wo }, `
+  const terrain = new Terrain({ cut, wo, gegenden: Object.values(GEGENDEN).map(boundsOf) }, `
 #ifdef LEICHT
 ${BODEN_LEICHT}
 #else
 ${FRAG_GROUND}
 #endif
-`, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${HELFER}
+`, `uniform sampler2D uInk, uInkNear, uTint, uTintNear, uShade, uRoadSnow;${BEMALUNG}${HELFER}
 #ifdef LEICHT
 ${KOPF_LEICHT}
 #else

@@ -1,4 +1,4 @@
-import { BatchedMesh, BufferAttribute, BufferGeometry, Mesh, OrthographicCamera, ShaderMaterial, WebGLRenderTarget, type Vector3 } from 'three';
+import { BatchedMesh, BufferAttribute, BufferGeometry, Mesh, OrthographicCamera, ShaderMaterial, WebGLRenderTarget, type Material, type Vector3 } from 'three';
 import './diagnose.css';
 import type { CameraRig } from './view/camera/rig.ts';
 import type { Session } from './session.ts';
@@ -43,13 +43,38 @@ const RUNDEN = 3, DAUER = 300, PAUSE = 120;
 const VORAUS = 8, STAU = 100;
 /** So viel gröber ist „Weniger Dreiecke“. Viel weniger werden es auch beim Hundertfachen nicht. */
 const GROB = 40;
-/** `an` verändert das Bild und liefert den Rückweg. `bewegt`: Zwischen den Bildern geht die Welt weiter. `teurer`: Hilft nie, fehlt darum im Takt und bei dem, was am meisten hilft. */
-type Variante = { readonly name: string; readonly an?: (m: Mittel) => () => void; readonly blick?: Blick; readonly bewegt?: true; readonly teurer?: true };
+/** `an` verändert das Bild und liefert den Rückweg. `bewegt`: Zwischen den Bildern geht die Welt weiter. `teurer`: Hilft nie, fehlt darum im Takt und bei dem, was am meisten hilft. `grenze`: Mehr ist an dieser Stelle nicht zu holen; gemessen wird sie überall, als Hilfe zählt sie nicht. */
+type Variante = { readonly name: string; readonly an?: (m: Mittel) => () => void; readonly blick?: Blick; readonly bewegt?: true; readonly teurer?: true; readonly grenze?: true };
 const NORMAL: Variante = { name: 'Stadt, normal' };
 const abweichend = (o: Parameters<Engine['abweichend']>[0]) => ({ eng }: Mittel): (() => void) => {
   eng.abweichend(o);
   return () => eng.setLevel(STUFE);
 };
+/**
+ * Dieselben Netze, Durchgänge und Ecken, aber jeder Bildpunkt der Szene bekommt ungerechnet dieselbe Farbe: Was dann an Zeit fehlt, kostet der Bildpunkt-Shader.
+ * Schatten und Nachbearbeitung bleiben, wie sie sind. Wieder angeschaltet übersetzt three nichts neu, jedes Material behält seine Shader.
+ */
+function einfarbig({ scene }: Engine): () => void {
+  const alt = new Map<Material, Pick<Material, 'onBeforeCompile' | 'customProgramCacheKey'>>();
+  scene.traverse((o) => {
+    if (!('material' in o)) return;
+    for (const m of [o.material as Material | Material[]].flat()) {
+      if (alt.has(m)) continue;
+      const { onBeforeCompile, customProgramCacheKey } = m, schlüssel = `einfarbig ${m.customProgramCacheKey()}`;
+      alt.set(m, { onBeforeCompile, customProgramCacheKey });
+      // Die Ecken rechnen weiter mit allem, was das Material an ihnen ändert.
+      m.onBeforeCompile = (s, gl) => {
+        onBeforeCompile.call(m, s, gl);
+        s.fragmentShader = 'void main(){ gl_FragColor=vec4(0.2,0.25,0.3,1.0); }';
+      };
+      m.customProgramCacheKey = () => schlüssel;
+      m.needsUpdate = true;
+    }
+  });
+  return () => {
+    for (const [m, q] of alt) Object.assign(m, q).needsUpdate = true;
+  };
+}
 const LEICHT: readonly Variante[] = [
   { name: 'Weniger Dreiecke', an: (m) => abweichend({ fein: Object.fromEntries(Object.entries(m.eng.fein).map(([k, v]) => [k, v * GROB])) as Fein })(m) },
   {
@@ -100,6 +125,7 @@ const LEICHT: readonly Variante[] = [
       };
     },
   },
+  { name: 'Einfarbig', grenze: true, an: ({ eng }) => einfarbig(eng) },
   {
     // Das Schattenbild bleibt stehen, nur gezeichnet wird es nicht mehr.
     name: 'Ohne Schattenbild',
@@ -275,7 +301,7 @@ function klartext({ fahrt, vorher, nachher, ausdauer, werte, takt }: Stand): str
     const lahm = nachher && (nachher.rechnen > vorher.rechnen * 1.2 || nachher.ecken > vorher.ecken * 1.5), von = ausdauer[0]!, bis = ausdauer.at(-1)!, tief = Math.min(...ausdauer);
     out.push(bis < von * 0.9 ? `Es hält nicht durch: erst ${von}, am Ende ${bis} Bilder je Sekunde.` : tief < von * 0.9 ? `Es schwankt: erst ${von}, zwischendurch nur ${tief} Bilder je Sekunde.` : lahm ? 'Es wurde langsamer: Dieselbe Probe braucht nachher deutlich länger.' : `Im Ausdauertest blieb es gleich schnell: ${bis} Bilder je Sekunde.`);
   }
-  const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && !v.teurer && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
+  const hilft = (l: Record<string, Paar[]>) => LEICHT.filter((v) => v.an && !v.teurer && !v.grenze && l[v.name]).map((v) => [v.name, gegen(l[v.name]!) ?? 0] as const).sort((a, b) => a[1] - b[1])[0];
   const a = hilft(takt), b = hilft(werte);
   if (a && a[1] < 0) out.push(`Am meisten half „${a[0]}“: ${prozent(a[1])} Zeit je Bild.`);
   else if (b) out.push(b[1] < 0 ? `Mit voller Kraft half am meisten „${b[0]}“: ${prozent(b[1])} Zeit je Bild.` : 'Nichts davon half deutlich.');
@@ -455,6 +481,17 @@ export class Messung {
       for (const v of l) v.an?.(this.m)();
       this.zeichne(STADT);
       await eng.geholt;
+      // Erst jetzt, denn gebraucht werden diese Shader nur hier. `warmAlso` wartet nicht auf sie, sonst stünde die Seite.
+      const zurück = einfarbig(eng);
+      try {
+        eng.warmAlso(eng.scene);
+        while (eng.ready < 1) await this.atem(true);
+        this.zeichne(STADT);
+      } finally {
+        zurück();
+      }
+      this.zeichne(STADT);
+      eng.bekannt = eng.gl.info.programs!.length;
     });
     text(this.el, `Hält das Gerät durch? Das dauert ${this.dauer} s. Bitte nichts antippen.`);
     this.stand.bei = 'Ausdauer';

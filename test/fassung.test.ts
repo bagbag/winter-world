@@ -20,10 +20,10 @@ test('Ein Material wechselt nur, worauf es hört, und Vorbereiten lässt das Bil
   assert.deepEqual([an(alles), an(wasser)], ['', '']);
 });
 
-test('Gelände ohne Schnitte teilt sich in der vollen Fassung den Shader mit dem übrigen', () => {
-  const heil = fassbar(new THREE.ShaderMaterial(), 'leicht', 'heil');
+test('Gelände ohne Schnitte und ohne eigenen Boden teilt sich in der vollen Fassung den Shader mit dem übrigen', () => {
+  const heil = fassbar(new THREE.ShaderMaterial(), 'leicht', 'heil', 'stadt');
   umstellen(new Set(['leicht']));
-  assert.deepEqual(Object.keys(heil.defines), ['LEICHT', 'HEIL']);
+  assert.deepEqual(Object.keys(heil.defines), ['LEICHT', 'HEIL', 'STADT']);
   umstellen(new Set());
   assert.deepEqual(heil.defines, {});
 });

@@ -8,7 +8,7 @@ import { BOW, COLS, LEAN, ROWS, STITCH } from '../world/table/knit.ts';
 import { BOGEN } from '../world/table/naehte.ts';
 import { boundsOf } from '../world/table/regions.ts';
 import { FUGE, FURNACE, GLUE, HALF_HILL, HEFTRAND, OPEN_BOOK, WIRE_WINDOW } from '../world/table/shapes.ts';
-import { EDGE, boxed } from './floors.ts';
+import { EDGE, GEGEND } from './floors.ts';
 
 const f = (v: number): string => v.toFixed(4);
 const vec = (h: number): string => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -90,9 +90,9 @@ export const KOPF_LEICHT = /* glsl */ `
 
 export const BODEN_LEICHT = /* glsl */ `
   vec2 p = vWp.xz, muv = mapUv(p), gx = dFdx(p), gy = dFdy(p); float nearK = nearShare(p), dist = vDist, foot = dist*uPx, px = max(max(length(gx), length(gy)), foot), far = px/uPx;
-  vec4 ink = mix(texture2D(uInk, muv), texture2D(uInkNear, nearUv(p)), nearK), own = mix(texture2D(uTint, muv), texture2D(uTintNear, nearUv(p)), nearK), on = clamp((ink-0.5)/max(fwidth(ink)*0.75, vec4(0.045)) + 0.5, 0.0, 1.0);
-  float ao = texture2D(uShade, muv).r, rs = texture2D(uRoadSnow, muv).r, road = on.r, stone = on.g*(1.0-road), gravel = smoothstep(0.36,0.62,ink.b)*(1.0-road)*(1.0-stone);
-  bool wool = ${boxed('wollweiden')}, board = ${boxed('klemmenau')}, book = ${boxed('buecherkuppen')}, plan = ${boxed('vorlaeufig')}, ember = ${boxed('glutwinkel')}, gips = ${boxed('gipsgebirge')}, wood = ${boxed('streichholzwald')};
+  vec4 ink, own; bemalung(p, gx, gy, nearK, ink, own); vec4 on = clamp((ink-0.5)/max(fwidth(ink)*0.75, vec4(0.045)) + 0.5, 0.0, 1.0);
+  float ao = texture2D(uShade, muv).r, road = on.r, stone = on.g*(1.0-road), gravel = smoothstep(0.36,0.62,ink.b)*(1.0-road)*(1.0-stone);
+  ${GEGEND}
   bool hard = wool || board || book || plan || ember, site = hard || gips || wood, land = site && own.a > 0.02, full = land && own.a > 0.95;
   if (site) stone = 0.0;
   float way = book || ember || gips || wood ? ink.a*(1.0-road) : 0.0;
@@ -163,8 +163,12 @@ export const BODEN_LEICHT = /* glsl */ `
     vec3 stoneC = mix(vec3(0.36,0.34,0.345), vec3(0.58,0.54,0.50), mix(0.5,h21(floor(q)),seen(0.7,dist)))*(1.0-joint*0.5);
     base = mix(base, mix(stoneC, snowC, smoothstep(0.50,0.78, uCover*0.95 + (n2-0.5)*0.9 + (n3-0.5)*0.30 + joint*0.14)*0.88), stone);
   }
-  float onRoad = max(smoothstep(0.10,0.62, rs + ((road > 0.0 ? korn(p*1.1, px*1.1).r : 0.5)*0.6 + n3*0.4-0.5)*0.16*step(0.02,rs))*0.96, (1.0-smoothstep(0.52,0.86,ink.r + (n2-0.5)*0.34))*smoothstep(0.1,0.5,uCover)*0.72);
-  base = mix(base, mix(mix(vec3(0.125,0.128,0.142)*(0.92+0.16*n1)*(0.70 + 0.12*n3 + 0.48*korn(p*13.0, px*13.0).r), vec3(0.80,0.78,0.72), on.a*0.9), snowC*mix(vec3(0.80,0.79,0.78),vec3(0.97),smoothstep(0.2,0.7,rs)), onRoad), road);
+  float onRoad = 0.0;
+  if (road > 0.0) {
+    float rs = textureLod(uRoadSnow, muv, 0.0).r;
+    onRoad = max(smoothstep(0.10,0.62, rs + (korn(p*1.1, px*1.1).r*0.6 + n3*0.4-0.5)*0.16*step(0.02,rs))*0.96, (1.0-smoothstep(0.52,0.86,ink.r + (n2-0.5)*0.34))*smoothstep(0.1,0.5,uCover)*0.72);
+    base = mix(base, mix(mix(vec3(0.125,0.128,0.142)*(0.92+0.16*n1)*(0.70 + 0.12*n3 + 0.48*korn(p*13.0, px*13.0).r), vec3(0.80,0.78,0.72), on.a*0.9), snowC*mix(vec3(0.80,0.79,0.78),vec3(0.97),smoothstep(0.2,0.7,rs)), onRoad), road);
+  }
   base *= 1.0 - 0.28*smoothstep(0.36,0.47,ink.r)*(1.0-smoothstep(0.50,0.56,ink.r))*smoothstep(0.3,0.6,ink.g)*seen(0.3,dist)*(site ? 0.0 : 1.0);
   float powder = (1.0-steep)*(1.0-bare)*max((1.0-road)*(1.0-stone*0.75), road*onRoad*0.5)*(1.0-gravel*0.6)*smoothstep(0.35,0.7,wn.y)*(land ? mix(1.0, schnee, inside) : 1.0);
   wn = normalize(wn - vec3(slope.x, 0.0, slope.y)*powder*wn.y - felsHang*0.7*steep*(land ? 1.0-inside : 1.0));

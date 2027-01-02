@@ -11,21 +11,22 @@ export type { Quality };
 /**
  * `pixel`: Bildpunkte je CSS-Pixel. `mehr` erlaubt kleinen Fenstern bis zu so viele, wenn `KLEIN` für mindestens `DICHT` reicht; 0: nie. `samples`: Proben je
  * Bildpunkt für glatte Kanten, bei feinen Bildpunkten weniger (`proben`). `reihen`: Bildzeilen je CSS-Pixel, nach denen sich die Feinheit `fein` richtet.
- * `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts
+ * `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts.
+ * `schmal`: Bild und Glühen mit vier statt acht Byte je Bildpunkt (R11G11B10F). Blau stuft dann gröber ab, zu sehen ist das erst bei zehnfach verstärktem Kontrast.
  */
-export type Settings = { leicht: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
+export type Settings = { leicht: boolean; schmal: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
 /** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
 const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2, zelle: 18000 };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { leicht: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4, zelle: 9000 } },
-  mittel: { leicht: false, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
-  hoch: { leicht: false, pixel: 2, mehr: 0, reihen: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
+  niedrig: { leicht: true, schmal: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4, zelle: 9000 } },
+  mittel: { leicht: false, schmal: false, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
+  hoch: { leicht: false, schmal: false, pixel: 2, mehr: 0, reihen: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };
 /** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat. Neue Shader brauchen die Effekte und eine Auflösung, mit der sich die Zahl der Proben ändert, siehe `hole`. */
 function settings({ pixel, shadow, parts, effects }: Own): Settings {
-  const { leicht, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow], { fein, reihen } = QUALITY[parts];
+  const { leicht, schmal, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow], { fein, reihen } = QUALITY[parts];
   const { pixel: p, mehr } = pixel === 'voll' ? { pixel: Infinity, mehr: 0 } : QUALITY[pixel];
-  return { leicht, pixel: p, mehr, reihen, shadow: near, farShadow, samples, dof, ao, bloom, fein };
+  return { leicht, schmal, pixel: p, mehr, reihen, shadow: near, farShadow, samples, dof, ao, bloom, fein };
 }
 /**
  * So viele Bildpunkte höchstens. Je Bildpunkt gehen knapp 30 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
@@ -39,6 +40,11 @@ const DICHT = 1.6, GANZ_DICHT = 2.5;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
+/** Wie `main` gebaut ist: Proben je Bildpunkt und Format. Der letzte Teil eines Shaders richtet sich nach beidem. */
+type Bauart = { readonly samples: number; readonly schmal: boolean };
+const format = (schmal: boolean) => (schmal ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : { format: THREE.RGBAFormat, type: THREE.HalfFloatType });
+const gleichGebaut = (a: Bauart, b: Bauart): boolean => a.samples === b.samples && a.schmal === b.schmal;
+const stück = (was: Stück, { samples, schmal }: Bauart) => `${was} ${samples}${schmal ? ' schmal' : ''}` as const;
 /** Ebene, die nur das Sonnenlicht sieht und die Kamera nicht, siehe `nurSchatten` */
 export const NUR_SCHATTEN = 1;
 /** Was sich für sich vorbereiten lässt: in welchem Zustand, und welche Materialien es betrifft (ohne Angabe alle) */
@@ -52,6 +58,8 @@ const STÜCKE: Record<Stück, readonly (readonly [ReadonlySet<Schalter>, (readon
 export type ImagePoint = { readonly x: number; readonly y: number };
 /** So viele Bildpunkte misst `distances` in einem Zug. */
 const POINTS = 1024;
+/** So viele ms behält jedes Bild seine Tiefe, nachdem `distances` danach gefragt hat: Wer auf ein Ding zeigt, fragt mehrmals je Sekunde. */
+const GEFRAGT = 1000;
 /** Auf welcher Seite eine Fläche Schatten wirft, wie in WebGLShadowMap von three */
 const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide } as const;
 /** Tiefenwert zu Entfernung, für beide Richtungen der Tiefe (siehe `reversedDepthBuffer`) */
@@ -128,10 +136,15 @@ export class Engine {
   private main!: THREE.WebGLRenderTarget;
   private blurred!: THREE.WebGLRenderTarget;
   private chain: THREE.WebGLRenderTarget[] = [];
+  /** Die Tiefe von `main` ist verworfen, und wann zuletzt jemand nach ihr fragte */
+  private ohneTiefe = false;
+  /** Die Mitte des Bildes für `probe` */
+  private readonly mitte = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false });
+  private gefragt = -Infinity;
   private quad = new FullScreenQuad();
   private set: Settings = settings(this.level);
   /** Fertig übersetzt und in Betrieb genommen, je Zahl der Proben: Auch an ihr hängt der letzte Teil des Übersetzens. */
-  private readonly haben = new Set<`${Stück} ${number}`>();
+  private readonly haben = new Set<ReturnType<typeof stück>>();
   private kette: Promise<void> = Promise.resolve();
   /** Erst nach `prime` zeichnet die Seite, und ein Wechsel darf nichts mehr aufhalten. */
   private läuft = false;
@@ -284,11 +297,11 @@ export class Engine {
   }
   /** Bereitet im Hintergrund vor, was für die gewählte Stufe noch fehlt. Bis dahin bleibt das alte Bild. */
   private hole(): void {
-    const proben = this.proben;
-    for (const was of this.set.leicht ? (['leicht', 'guckloch'] as const) : (['voll'] as const)) this.kette = this.kette.then(() => (this.haben.has(`${was} ${proben}`) ? undefined : this.lade(was, proben))).catch((e: unknown) => {
+    const art = this.soll;
+    for (const was of this.set.leicht ? (['leicht', 'guckloch'] as const) : (['voll'] as const)) this.kette = this.kette.then(() => (this.haben.has(stück(was, art)) ? undefined : this.lade(was, art))).catch((e: unknown) => {
       // Dann eben unvorbereitet: Ein stockendes Bild ist besser als eine Stufe, die nie kommt.
       console.error(e);
-      this.haben.add(`${was} ${proben}`);
+      this.haben.add(stück(was, art));
     });
   }
   /** Löst sich, wenn alles Bestellte bereitsteht */
@@ -303,27 +316,34 @@ export class Engine {
     const { width, height } = this.gl.domElement, dichte = this.gl.getPixelRatio(), n = this.set.samples / (dichte >= GANZ_DICHT ? 4 : dichte >= DICHT ? 2 : 1);
     return n < 2 ? 0 : width * height > MOST ? 2 : n;
   }
-  private get bereit(): boolean {
-    return !this.läuft || this.haben.has(`${this.set.leicht ? 'leicht' : 'voll'} ${this.proben}`);
+  /** Das schmale Format kann nicht jede Grafikkarte beschreiben. */
+  private get soll(): Bauart {
+    return { samples: this.proben, schmal: this.set.schmal && this.gl.extensions.has('EXT_color_buffer_float') };
   }
-  /** Andere Shader oder andere Kantenglättung stehen noch aus. */
+  private get ist(): Bauart {
+    return { samples: this.main.samples, schmal: this.main.texture.type === THREE.UnsignedInt101111Type };
+  }
+  private get bereit(): boolean {
+    return !this.läuft || this.haben.has(stück(this.set.leicht ? 'leicht' : 'voll', this.soll));
+  }
+  /** Andere Shader, andere Kantenglättung oder ein anderes Format stehen noch aus. */
   get wechselt(): boolean {
-    return this.set.leicht !== gilt('leicht') || this.proben !== this.main.samples;
+    return this.set.leicht !== gilt('leicht') || !gleichGebaut(this.soll, this.ist);
   }
   /** Je Bild vor dem Zeichnen: Gibt es ein Guckloch, und steht die Kamera im Zimmer? Hier wechselt auch die Fassung, sobald sie fertig ist. */
   sicht(guckloch: boolean, drinnen: boolean): void {
     const { bereit } = this, leicht = bereit ? this.set.leicht : gilt('leicht');
-    if (bereit && this.proben !== this.main.samples) this.resize();
+    if (bereit && !gleichGebaut(this.soll, this.ist)) this.resize();
     if (!leicht) return umstellen(VOLL_AN);
     const an = new Set<Schalter>(['leicht']);
-    if (!guckloch || !this.haben.has(`guckloch ${this.main.samples}`)) an.add('ganz');
+    if (!guckloch || !this.haben.has(stück('guckloch', this.ist))) an.add('ganz');
     if (drinnen) an.add('drinnen');
     umstellen(an);
   }
   private atme(): Promise<void> {
     return new Promise((r) => setTimeout(r, this.luft));
   }
-  private async lade(was: Stück, samples: number): Promise<void> {
+  private async lade(was: Stück, art: Bauart): Promise<void> {
     const gl = this.gl, c = gl.getContext(), alle = this.sorten();
     const teile = STÜCKE[was].flatMap(([zustand, auf]) => alle.filter((o) => !auf || stoffe(o).some((m) => hört(m, auf))).map((o) => ({ o, zustand })));
     let offen: { isReady(): boolean }[] = [];
@@ -345,7 +365,7 @@ export class Engine {
     }
     await warte(0);
     if (c.isContextLost()) return;
-    const ziel = this.probeziel(samples);
+    const ziel = this.probeziel(art);
     try {
       for (const { o, zustand } of teile) {
         if (c.isContextLost()) return;
@@ -356,7 +376,7 @@ export class Engine {
       ziel.depthTexture!.dispose();
       ziel.dispose();
     }
-    this.haben.add(`${was} ${samples}`);
+    this.haben.add(stück(was, art));
   }
   resize(): void {
     const w = window.innerWidth, h = window.innerHeight, o = this.set;
@@ -366,18 +386,20 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.final.uniforms.uAspect!.value = w / h;
     // Genau so groß wie die Leinwand, sonst wird beim Übertragen alles ein wenig weich.
-    const { width: W, height: H } = this.gl.domElement, { bereit } = this, samples = bereit ? this.proben : this.main.samples;
+    const { width: W, height: H } = this.gl.domElement, { bereit } = this, art = bereit ? this.soll : this.ist, { samples } = art;
     if (!bereit) this.hole();
-    if (this.main?.width === W && this.main.height === H && this.main.samples === samples) return;
+    if (this.main?.width === W && this.main.height === H && gleichGebaut(art, this.ist)) return;
     for (const t of [this.main, this.blurred, this.ao, this.aoSoft, ...this.chain]) t?.dispose();
     this.main?.depthTexture?.dispose();
     const depth = new THREE.DepthTexture(W, H, this.gl.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType);
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples, depthTexture: depth });
+    this.ohneTiefe = false;
+    this.main = new THREE.WebGLRenderTarget(W, H, { ...format(art.schmal), samples, depthTexture: depth });
     this.blurred = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { type: THREE.HalfFloatType, depthBuffer: false });
     const half = { format: THREE.RedFormat, depthBuffer: false } as const;
     this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
     this.aoSoft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, half);
-    this.chain = Array.from({ length: LEVELS }, (_, i) => new THREE.WebGLRenderTarget(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)), { type: THREE.HalfFloatType, depthBuffer: false }));
+    // Das kleinste liest `probe` zurück, und three liest nur vier Kanäle.
+    this.chain = Array.from({ length: LEVELS }, (_, i) => new THREE.WebGLRenderTarget(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)), { ...format(art.schmal && i < LEVELS - 1), depthBuffer: false }));
   }
   get height(): number {
     return this.main.height;
@@ -463,7 +485,7 @@ export class Engine {
    * gezeichnet wird; im ersten Bild und beim ersten Heranfahren stünde Safari dafür sekundenlang. Deshalb zeichnet hier von jeder Sorte das kleinste Netz ein Dreieck.
    */
   async prime(pause: () => Promise<void>): Promise<void> {
-    const c = this.gl.getContext(), ziel = this.probeziel(this.main.samples);
+    const c = this.gl.getContext(), art = this.ist, ziel = this.probeziel(art);
     for (const p of [...this.programs]) {
       p.getUniforms();
       await pause();
@@ -481,7 +503,7 @@ export class Engine {
     ziel.depthTexture!.dispose();
     ziel.dispose();
     // Die Proben des Ziels: Ändert sich das Fenster beim Laden, hat das Bild inzwischen andere, und `hole` holt sie nach.
-    this.haben.add(`${this.set.leicht ? 'leicht' : 'voll'} ${ziel.samples}`);
+    this.haben.add(stück(this.set.leicht ? 'leicht' : 'voll', art));
     this.bekannt = this.programs.length;
     this.läuft = true;
     this.hole();
@@ -497,9 +519,8 @@ export class Engine {
     return [...sorts.values()];
   }
   /** Klein, aber von derselben Sorte wie das Bild: Danach richtet sich der letzte Teil des Übersetzens. In `main` liest beim Wechsel noch jemand die Tiefe. */
-  private probeziel(samples: number): THREE.WebGLRenderTarget {
-    const { texture, depthTexture } = this.main;
-    return new THREE.WebGLRenderTarget(8, 8, { type: texture.type, samples, depthTexture: new THREE.DepthTexture(8, 8, depthTexture!.type) });
+  private probeziel({ samples, schmal }: Bauart): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(8, 8, { ...format(schmal), samples, depthTexture: new THREE.DepthTexture(8, 8, this.main.depthTexture!.type) });
   }
   private probedreieck(netze: readonly THREE.Mesh[], ziel: THREE.WebGLRenderTarget): void {
     const gl = this.gl, all: Drawn[] = [], before = gl.getRenderTarget();
@@ -535,6 +556,9 @@ export class Engine {
   private measure(at: readonly ImagePoint[]): boolean {
     const u = this.depthAt.uniforms, to = this.points.image.data as Float32Array;
     if (this.gl.getContext().isContextLost()) return false;
+    this.gefragt = performance.now();
+    // Nur für die erste Frage nach einer Weile: Dasselbe Bild noch einmal, ohne Schatten, jetzt mit Tiefe.
+    if (this.ohneTiefe) this.zeichne(true);
     at.forEach(({ x, y }, i) => { to[i * 4] = x / window.innerWidth; to[i * 4 + 1] = 1 - y / window.innerHeight; });
     this.points.needsUpdate = true;
     u.tD!.value = this.main.depthTexture;
@@ -559,12 +583,21 @@ export class Engine {
    * `leer`: In der Mitte ist nichts gezeichnet, denn dort liegt sonst immer etwas, und sei es die Zimmerwand.
    */
   async probe(): Promise<'ungültig' | 'leer' | null> {
-    const small = this.chain[LEVELS - 1]!, m = this.main, a = new Uint16Array(small.width * small.height * 4), b = new Uint16Array(8 * 8 * 4);
+    const small = this.chain[LEVELS - 1]!, { mitte, main } = this, a = new Uint16Array(small.width * small.height * 4), b = new Uint16Array(8 * 8 * 4);
+    // Die Mitte kommt Punkt für Punkt in ein eigenes Ziel mit vier Kanälen, denn three liest `main` nicht in jedem Format.
+    mitte.viewport.set(4 - (main.width >> 1), 4 - (main.height >> 1), main.width, main.height);
+    this.down.uniforms.tC!.value = main.texture;
+    (this.down.uniforms.uPx!.value as THREE.Vector2).set(0, 0);
+    this.down.uniforms.uCut!.value = 0;
+    this.pass(this.down, mitte);
+    this.gl.setRenderTarget(null);
     // Ohne Glühen ist die Kette nicht gezeichnet.
-    await Promise.all([...(this.set.bloom ? [this.gl.readRenderTargetPixelsAsync(small, 0, 0, small.width, small.height, a)] : []), this.gl.readRenderTargetPixelsAsync(m, (m.width >> 1) - 4, (m.height >> 1) - 4, 8, 8, b)]);
-    const broken = (v: number): boolean => (v & 0x7c00) === 0x7c00, clear = this.gl.getClearColor(new THREE.Color()).toArray().map(THREE.DataUtils.toHalfFloat);
+    await Promise.all([...(this.set.bloom ? [this.gl.readRenderTargetPixelsAsync(small, 0, 0, small.width, small.height, a)] : []), this.gl.readRenderTargetPixelsAsync(mitte, 0, 0, 8, 8, b)]);
+    const { schmal } = this.ist, broken = (v: number): boolean => (v & 0x7c00) === 0x7c00, clear = this.gl.getClearColor(new THREE.Color()).toArray().map(THREE.DataUtils.toHalfFloat);
     if (a.some(broken) || b.some(broken)) return 'ungültig';
-    return b.every((v, i) => i % 4 === 3 || Math.abs(v - clear[i % 4]!) < 2) ? 'leer' : null;
+    // Schmal hat Blau fünf statt zehn binäre Stellen, eine davon sind also 32.
+    const ungenau = schmal ? 32 : 2;
+    return b.every((v, i) => i % 4 === 3 || Math.abs(v - clear[i % 4]!) < ungenau) ? 'leer' : null;
   }
   render(): void {
     const o = this.set, gl = this.gl;
@@ -573,12 +606,8 @@ export class Engine {
     // Was dazu neu auf die Grafikkarte muss, richtet sich nach den Lagen in der Welt. three führt sie sonst erst im Zeichnen nach und muss es dann nicht noch einmal.
     this.scene.updateMatrixWorld();
     hochladen(gl, this.scene);
-    this.scene.matrixWorldAutoUpdate = false;
-    gl.setRenderTarget(this.main);
-    // Ohne eigenes Löschen: three löscht nach dem Schatten selbst. Davor noch einmal hieße auf Telefonen, ein leeres Bild zu speichern.
-    gl.render(this.scene, this.camera);
-    this.scene.matrixWorldAutoUpdate = true;
-    const ao = o.ao > 0 && this.occlusion > 0;
+    const ao = o.ao > 0 && this.occlusion > 0, unscharf = o.dof > 0 && this.aperture > 0.01;
+    this.zeichne(ao || unscharf || performance.now() - this.gefragt < GEFRAGT);
     if (ao) {
       const c = this.camera, a = this.aoPass.uniforms, b = this.aoBlur.uniforms, t = Math.tan((c.fov * Math.PI) / 360);
       a.tD!.value = b.tD!.value = this.main.depthTexture;
@@ -594,8 +623,8 @@ export class Engine {
     this.final.uniforms.tA!.value = this.aoSoft.texture;
     this.final.uniforms.uAo!.value = ao ? this.occlusion : 0;
     const { schärfe } = this;
-    schärfe.uAp.value = o.dof && this.aperture > 0.01 ? this.aperture : 0;
-    if (schärfe.uAp.value) {
+    schärfe.uAp.value = unscharf ? this.aperture : 0;
+    if (unscharf) {
       const u = this.dof.uniforms;
       u.tC!.value = this.main.texture;
       u.tD!.value = this.main.depthTexture;
@@ -609,12 +638,28 @@ export class Engine {
     }
     if (o.bloom) this.glühen(this.main);
     this.final.uniforms.tC!.value = this.main.texture;
-    this.final.uniforms.tD!.value = this.main.depthTexture;
+    // Verworfenes gar nicht erst anbieten: Der Browser leert es sonst vor dem Lesen, auch wenn der Shader es nie liest.
+    this.final.uniforms.tD!.value = unscharf ? this.main.depthTexture : null;
     this.final.uniforms.tU!.value = this.blurred.texture;
     this.final.uniforms.tB!.value = this.chain[0]!.texture;
     this.final.uniforms.uBloom!.value = o.bloom ? 0.35 : 0;
     this.final.uniforms.uExp!.value = this.exposure;
     this.pass(this.final, null);
+  }
+  /**
+   * Die Szene nach `main`. Ohne `tiefe` braucht sie danach niemand mehr: Telefone zeichnen in Kacheln und müssten sie sonst für das ganze Bild in den Speicher schreiben.
+   * Verworfen wird, solange `main` das Ziel ist, später ist sie schon geschrieben.
+   */
+  private zeichne(tiefe: boolean): void {
+    const { gl, main, scene } = this, c = gl.getContext() as WebGL2RenderingContext;
+    main.resolveDepthBuffer = tiefe;
+    scene.matrixWorldAutoUpdate = false;
+    gl.setRenderTarget(main);
+    // Ohne eigenes Löschen: three löscht nach dem Schatten selbst. Davor noch einmal hieße auf Telefonen, ein leeres Bild zu speichern.
+    gl.render(scene, this.camera);
+    scene.matrixWorldAutoUpdate = true;
+    if (!tiefe) c.invalidateFramebuffer(c.FRAMEBUFFER, [c.DEPTH_ATTACHMENT]);
+    this.ohneTiefe = !tiefe;
   }
   private glühen(src: THREE.WebGLRenderTarget): void {
     const gl = this.gl;

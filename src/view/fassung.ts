@@ -5,9 +5,10 @@ import { felsKachel, HELL, KANTE, STEIL } from './fels.ts';
  * Fassungen einer Oberfläche: Jeder Schalter steht groß geschrieben als `#define` im Shader, dreis Schlüssel zählt ihn mit. Ist keiner an, gilt die volle Fassung.
  * `LEICHT` rechnet je Bildpunkt nur das Nötigste. `GANZ` und `DRINNEN` gelten nur dazu: Gerade gibt es kein Guckloch, und die Kamera steht im
  * Zimmer. Dann verwerfen die meisten Shader keinen Punkt mehr, und Grafikkarten wie Adreno könnten Verdecktes aussortieren, bevor sie es färben (nicht belegt).
- * `HEIL` folgt `LEICHT` und steht nur an Gelände ohne Schnitte: So braucht es bloß in der einfachen Fassung einen eigenen Shader.
+ * `HEIL` und `STADT` folgen `LEICHT` und stehen nur an Gelände ohne Schnitte und ohne Gegenden mit eigenem Boden (`GEGENDEN` in floors.ts): So braucht es
+ * bloß in der einfachen Fassung eigene Shader.
  */
-export type Schalter = 'leicht' | 'ganz' | 'drinnen' | 'heil';
+export type Schalter = 'leicht' | 'ganz' | 'drinnen' | 'heil' | 'stadt';
 const name = (s: Schalter): string => s.toUpperCase();
 const kennt = new Map<THREE.Material, readonly Schalter[]>();
 let an: ReadonlySet<Schalter> = new Set();
@@ -16,7 +17,7 @@ function stelle(m: THREE.Material, zustand: ReadonlySet<Schalter>): void {
   const d = (m.defines ??= {});
   let neu = false;
   for (const s of kennt.get(m)!) {
-    const soll = zustand.has(s === 'heil' ? 'leicht' : s);
+    const soll = zustand.has(s === 'heil' || s === 'stadt' ? 'leicht' : s);
     if (soll === name(s) in d) continue;
     neu = true;
     if (soll) d[name(s)] = 1;

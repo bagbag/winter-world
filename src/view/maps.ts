@@ -487,7 +487,18 @@ export class GroundMaps implements Lights {
       else pass(1 - 0.002 * this.drift, THREE.ZeroFactor, THREE.SrcColorFactor);
       this.drift = 0;
     }
+    if (!tracks.length) return;
     this.whole();
+    // Nur das Rechteck um alle Spuren: Telefone holen und speichern sonst für ein paar Reifen die ganze Karte.
+    const { snowMap: karte } = this, { width: W, height: H } = karte, kante = (v: number, halb: number, n: number): number => Math.min(n, Math.max(0, (v / halb + 1) * 0.5 * n));
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const t of tracks) {
+      const r = Math.hypot(t.w, t.l) / 2;
+      x0 = Math.min(x0, t.x - r), x1 = Math.max(x1, t.x + r), z0 = Math.min(z0, t.z - r), z1 = Math.max(z1, t.z + r);
+    }
+    const links = Math.floor(kante(x0, HALF_X, W)), unten = Math.floor(kante(z0, HALF_Z, H));
+    karte.scissor.set(links, unten, Math.ceil(kante(x1, HALF_X, W)) - links, Math.ceil(kante(z1, HALF_Z, H)) - unten);
+    karte.scissorTest = true;
     for (let from = 0; from < tracks.length; from += STAMPS) {
       const n = Math.min(STAMPS, tracks.length - from);
       for (let i = 0; i < n; i++) {
@@ -499,6 +510,7 @@ export class GroundMaps implements Lights {
       this.stampAt.needsUpdate = this.stampK.needsUpdate = true;
       this.draw(gl, this.stampScene, this.snowMap, null);
     }
+    karte.scissorTest = false;
   }
 }
 

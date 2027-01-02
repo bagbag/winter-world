@@ -83,12 +83,12 @@ const LADEN = `if (diffuseColor.g > diffuseColor.r*1.12) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.86,0.95), a*(1.0-vKahl)); }
   // Abgeschüttelt: Wo Schnee lag, ist wieder Grün.
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.13,0.26,0.17), vKahl*smoothstep(0.12, 0.5, diffuseColor.r));`;
-/** Schwankt im Wind wie der Wald, auch für alles, was auf seinen Wipfeln sitzt */
-export const matTree = windy(paint({ frag: LADEN }));
+/** Schwankt im Wind wie der Wald, auch für alles, was auf seinen Wipfeln sitzt. Bäume stehen nie in einem Raum oder Tunnel (`test/wald.test.ts`). */
+export const matTree = windy(paint({ frag: LADEN, draussen: true }));
 
 /** Feines Korn für den Übergang: Beide Formen zusammen decken jeden Bildpunkt genau einmal. */
 const matBand = ((): THREE.Material => {
-  const m = windy(paint({ frag: LADEN }));
+  const m = windy(paint({ frag: LADEN, draussen: true }));
   const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);

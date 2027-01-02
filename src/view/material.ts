@@ -97,7 +97,7 @@ float nearShare(vec2 p){ vec2 q = abs(p-uWin.xy)*uWin.w; return uWin.z*(1.0 - sm
 vec2 nearUv(vec2 p){ return (p-uWin.xy)*uWin.w*0.5 + 0.5; }
 /** Lampenlicht am Boden. Einziger Zugang zu den Lichtkarten. */
 vec3 lightAt(vec2 p){
-  vec3 c = textureLod(uLight, vec3(mapUv(p), 0.0), 0.0).rgb; float k = nearShare(p);
+  float k = nearShare(p); vec3 c = k < 1.0 ? textureLod(uLight, vec3(mapUv(p), 0.0), 0.0).rgb : vec3(0.0);
   return k > 0.0 ? mix(c, textureLod(uLightNear, nearUv(p), 0.0).rgb, k) : c;
 }
 /** Viele Feuer zusammen glühen, statt zu blenden. Schwach ist ihr Licht golden, sonst machte es blauen Schnee rosa; stark ist es orange. */
@@ -245,16 +245,16 @@ export type PaintOpts = {
   foot?: boolean;
   /** Trägt keine Raumnummer und nimmt das Raumlicht dort an, wo es gerade ist */
   roam?: boolean;
-  /** Das Gelände selbst: liegt überall auf Höhe null über dem Boden */
-  boden?: boolean;
-  /** Gelände ohne Schnitte, siehe `Schalter` in fassung.ts */
-  heil?: boolean;
+  /** Steht und fährt nie in einem Raum oder Tunnel. Der Shader kommt dann ohne deren Licht aus. */
+  draussen?: boolean;
+  /** Das Gelände selbst: liegt überall auf Höhe null über dem Boden. Mit Schnitten, ohne (`heil`) oder auch ohne eigene Böden (`stadt`), siehe `Schalter` in fassung.ts */
+  boden?: 'geschnitten' | 'heil' | 'stadt';
 };
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
-  const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', o.heil ? 'heil' : 'ganz');
-  const aux = !o.map && !o.vertex, room = aux || !!o.roam;
+  const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', ...(o.boden === 'stadt' ? (['heil', 'stadt'] as const) : [o.boden === 'heil' ? 'heil' : 'ganz'] as const));
+  const aux = !o.map && !o.vertex, room = (aux && !o.draussen) || !!o.roam;
   // Lage und Normale im Netz, für die Muster. Kacheln (`packed`) stehen unverschoben, beides ist dasselbe wie in der Welt und geht darum nicht zweimal von der Ecke zum Bildpunkt: Telefone legen jeden Wert je Ecke im Speicher ab.
   const netz = o.packed ? '\n#define vSp vWp\n#define vSn vWn\n' : ' varying vec3 vSp; centroid varying vec3 vSn;';
   m.onBeforeCompile = (s) => {
@@ -280,7 +280,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat; vSp = transformed; vSn = objectNormal;') : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : ''}${aux ? `flat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : aux ? 'const float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0;' : ''}${aux ? `flat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_physical_fragment>', '#ifndef LEICHT\n#include <lights_physical_fragment>\n#endif')
       .replace('#include <lights_fragment_begin>', `#ifdef LEICHT\n${LEICHTES_LICHT}\n#else\n${LIGHTS}\n#endif`)
@@ -310,12 +310,14 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
             diffuseColor.rgb = mix(diffuseColor.rgb, weiss, a*0.95); gloss *= 1.0-a; relief *= 1.0-a; }`
         }
         ${o.foot ? `
-        #ifdef LEICHT
-        float fuss = korn(vSp.xz*2.1, vDist*uPx*2.1).r;
-        #else
-        float fuss = vnoise(vSp.xz*2.1);
-        #endif
-        if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5) { float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (fuss-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))*min(vAux.x*4.0,1.0)${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
+        // Höher reicht der Schnee am Wandfuß nie.
+        if (uRich > 0.5 && roomIn < 0.5 && abs(wn.y) < 0.5 && vAbove < 0.6) {
+          #ifdef LEICHT
+          float fuss = korn(vSp.xz*2.1, vDist*uPx*2.1).r;
+          #else
+          float fuss = vnoise(vSp.xz*2.1);
+          #endif
+          float k = smoothstep(0.10+0.30*uCover, 0.0, vAbove + (fuss-0.4)*0.30)*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0))*min(vAux.x*4.0,1.0)${room ? '*(1.0-berg)' : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78,0.84,0.94), k*0.9); relief *= 1.0-k; }` : ''}
         ${o.foot ? 'diffuseColor.rgb *= mix(1.0, mix(0.60, 1.0, smoothstep(-0.1, 1.5, vAbove)), uRich*(1.0-roomIn)*(1.0-abs(wn.y))*step(-0.3,vAbove)*(1.0-min(abs(vAux.y),1.0)));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${aux ? 'roughnessFactor = clamp(roughnessFactor - gloss, 0.2, 1.0);' : ''}`)
@@ -343,7 +345,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${room ? 'reflectedLight.directDiffuse *= 1.0-berg; reflectedLight.directSpecular *= 1.0-berg; reflectedLight.indirectDiffuse *= (1.0-roomIn)*(1.0-0.96*berg); reflectedLight.indirectSpecular *= (1.0-roomIn)*(1.0-0.96*berg);' : ''}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${o.mist === false ? '' : `gl_FragColor.rgb = ${room ? 'mix(applyMist(gl_FragColor.rgb, vWp, cameraPosition), gl_FragColor.rgb, roomIn > 0.0 && uMist > 0.0 ? roomIn*roomClear() : 0.0)' : 'applyMist(gl_FragColor.rgb, vWp, cameraPosition)'};`}`);
   };
-  const key = JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam, o.boden]);
+  const key = JSON.stringify([o.snow, o.frag, o.head, o.mist, aux, o.packed, o.vertex, o.normal, o.foot, o.roam, o.draussen, !!o.boden]);
   m.customProgramCacheKey = () => key;
   return m;
 }
