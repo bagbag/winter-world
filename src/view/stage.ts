@@ -37,7 +37,6 @@ import { SETTLED, Scenery } from './scenery.ts';
 import { FarShadow, SunShadow } from './shadows.ts';
 import { Feuerwerk } from './feuerwerk/index.ts';
 import { Sky } from './sky.ts';
-import { guckloch } from './camera/peep.ts';
 import { drinnen } from './parlor.ts';
 import { edgeCut, edgeRects } from './table/edges.ts';
 import { liefere, type Boden } from './table/boden.ts';
@@ -326,7 +325,7 @@ export class Stage {
     for (const s of w.people.tracks) this.print(s.x, s.z, s.heading, s.kind === 'fuchs');
     w.people.tracks.length = 0;
 
-    this.eng.sicht(guckloch(), drinnen(this.eng.camera.position));
+    this.eng.sicht(drinnen(this.eng.camera.position));
     const gl = this.eng.gl;
     this.shadow.far.resize(this.eng.farShadow);
     this.shadow.update(gl, view, this.mood.sunDir);

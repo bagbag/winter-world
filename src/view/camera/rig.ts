@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, short } from '../../core/math.ts';
 import type { ZoomStage } from '../../contract.ts';
 import { Arc, type View } from './arc.ts';
-import { Evader, covered, hidden, type Aim, type Frame, type Limits } from './evade.ts';
+import { Evader, type Aim, type Frame, type Limits } from './evade.ts';
 import type { Sight, Solid } from './sight.ts';
 import type { Linse } from './rahmen.ts';
 import type { Point, Subject } from './subjects.ts';
@@ -22,8 +22,6 @@ export type Setting = {
   /** Höhe des Tischrands; darunter taucht die Kamera nicht */
   readonly rim: number;
 };
-/** Durchblick als letztes Mittel, siehe peep.ts. amount 0 … 1 */
-export type Peep = { readonly from: THREE.Vector3; readonly to: THREE.Vector3; radius: number; amount: number };
 type Past = { readonly view: View; readonly name: string; readonly subject: Subject | null; readonly hoch: boolean };
 
 export const FAR = 2500;
@@ -67,7 +65,6 @@ export class CameraRig {
   readonly now: View = { ...this.goal };
   /** Das fertige Bild samt Ausweichen */
   readonly shown: View = { ...this.goal };
-  readonly peep: Peep = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 1, amount: 0 };
   /** Abblende beim Versetzen in ruhiger Darstellung */
   private schleier = 0;
   /** Jemand sitzt selbst im Zug: Dann führt von außen niemand die Kamera durch den Tunnel. */
@@ -115,9 +112,7 @@ export class CameraRig {
   private out = 0;
   private seen: Point = { x: 0, y: 0, z: 0 };
   private speed: Point = { x: 0, y: 0, z: 0 };
-  private blocked = 0;
   private check = 0;
-  private hold = 0;
   private lift = 0;
   private rise = 0;
   private last = { x: 0, z: 0 };
@@ -895,26 +890,15 @@ export class CameraRig {
     const aim = s ? this.aimAt(s, g) : (_: number, o: Aim) => void Object.assign(o, g);
     // Wer weit wegzoomt, hat freie Sicht; das Ausweichen klingt dann aus.
     this.evade.update(dt, aim, this.frame(g.dist), this.limits(g), this.prepare, may);
-    this.see(dt, close);
+    this.see(dt);
   }
-  /** Durchblick erst, wenn etwas eine Weile wirklich im Weg ist, und dann nicht unter einer Dreiviertelsekunde */
-  private see(dt: number, close: boolean): void {
+  /** Zehnmal je Sekunde: Was zeigt die Bildmitte? Siehe `schärfe`. */
+  private see(dt: number): void {
     this.check -= dt;
-    if (this.check <= 0) {
-      this.check = 0.1;
-      const v = this.shown;
-      this.miss();
-      this.prepare(0);
-      // Frei schaut man auch auf Dächer; nur beim Begleiten steht fest, was zu sehen sein soll.
-      const ask = (f: typeof hidden) => f(this.set.sight, v.x, v.y, v.z, v.yaw, v.pitch, v.dist, this.frame(v.dist));
-      // Zwei verdeckte Ecken sind schon die halbe Figur, auch wenn ihre Mitte frei ist: So stehen die Verkäufer in den Buden.
-      const bad = this.subject && !this.fahrt.an && close && !this.dragging && (ask(covered) > 0.29 || ask(hidden) >= 0.4);
-      this.blocked = bad ? this.blocked + 0.1 : 0;
-    }
-    if (this.blocked > 0.25) this.hold = 0.75;
-    this.hold -= dt;
-    this.peep.amount = damp(this.peep.amount, this.hold > 0 ? 1 : 0, this.hold > 0 ? 6 : 3, dt);
-    if (this.peep.amount < 0.004) this.peep.amount = 0;
+    if (this.check > 0) return;
+    this.check = 0.1;
+    this.miss();
+    this.prepare(0);
   }
   private compose(dt: number): void {
     const n = this.now, e = this.evade, v = this.shown, { room, rim } = this.set;
@@ -956,9 +940,6 @@ export class CameraRig {
       S.rohr = this.subject && fahrt.imRohr(pos.x, pos.y, pos.z) ? fahrt.imRohr : null;
     } else S.rohr = null;
     this.cam.lookAt(v.x, v.y, v.z);
-    this.peep.from.copy(pos);
-    this.peep.to.set(v.x, v.y, v.z);
-    this.peep.radius = this.subject ? Math.max(this.subject.wide, this.subject.tall) * 1.9 : v.dist * this.half * 0.3;
     this.lens(v.dist, fahrt.an ? 0 : pos.y - (h ?? rim - 1), dt);
     // Die Stufe bleibt die des gewählten Blicks, sonst wechselte an jedem Portal die Bedienung.
     this.stuft(dist);

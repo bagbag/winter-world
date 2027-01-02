@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { guckloch } from './camera/peep.ts';
 import { bewerte, bild, genau, genauImSchatten, Gewählt, kleinsterWerfer, reihe, type Keyed } from './fein.ts';
 import { cornersOf, eckenListe, type Ecken, type Festes, type Geo, type Part } from './geo.ts';
 import { kastenBei } from './huelle.ts';
@@ -340,7 +339,7 @@ export class Tiles {
   }
   /** Die gröbste Bildstufe, die für dieses Netz noch genau genug ist; −1: keine */
   private bildstufe(t: Tile): number {
-    return guckloch() ? -1 : stufe(BILD, genau(t.box.distanceToPoint(bild.view!.pos)));
+    return stufe(BILD, genau(t.box.distanceToPoint(bild.view!.pos)));
   }
   /** Liste für die Schattenkarte; −1: keine */
   private wurfliste(): number {
@@ -371,7 +370,7 @@ export class Tiles {
     });
   }
   select(dt: number): void {
-    const v = bild.view!, { teile } = bild.fein, wurf = this.wurfliste(), neuer = this.gewählt.veraltet(bild.sonne, `${wurf} ${guckloch()}`);
+    const v = bild.view!, { teile } = bild.fein, wurf = this.wurfliste(), neuer = this.gewählt.veraltet(bild.sonne, wurf);
     let anders = neuer;
     for (const t of this.list) {
       const da = t.seen?.(t.at) ?? true;

@@ -3,7 +3,6 @@ import { ohneLagen } from './strecken.ts';
 import { INTERIOR_GLSL, INTERIOR_U } from './interior.ts';
 import { KORN, fassbar, korn } from './fassung.ts';
 import { abgeben, bogen } from './kopie.ts';
-import { PEEP, peepUniforms } from './camera/peep.ts';
 import { nimm } from './table/boden.ts';
 import { TUNNEL_GLSL, zugLicht } from './table/roehren.ts';
 import { FRAG_STUFF, NORMAL_STUFF, STUFF } from './surface.ts';
@@ -72,7 +71,6 @@ export const U = {
   uRich: { value: 1 },
   /** Züge in den Tunneln, siehe table/roehren.ts */
   uZug: zugLicht,
-  ...peepUniforms,
 };
 
 export const GLSL_COMMON = /* glsl */ `
@@ -253,7 +251,7 @@ export type PaintOpts = {
 
 /** Lackierter Modellbau-Look: Schneeauflage, Lampenlicht aus der Lichtkarte, Nebel in Bodennähe. */
 export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
-  const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', ...(o.boden === 'stadt' ? (['heil', 'stadt'] as const) : [o.boden === 'heil' ? 'heil' : 'ganz'] as const));
+  const m = fassbar( new THREE.MeshStandardMaterial({ vertexColors: !o.map && !o.vertex, roughness: o.roughness ?? 0.72, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, map: o.map ?? null }), 'leicht', ...(o.boden === 'stadt' ? (['heil', 'stadt'] as const) : o.boden === 'heil' ? (['heil'] as const) : []));
   const aux = !o.map && !o.vertex, room = (aux && !o.draussen) || !!o.roam;
   // Lage und Normale im Netz, für die Muster. Kacheln (`packed`) stehen unverschoben, beides ist dasselbe wie in der Welt und geht darum nicht zweimal von der Ecke zum Bildpunkt: Telefone legen jeden Wert je Ecke im Speicher ab.
   const netz = o.packed ? '\n#define vSp vWp\n#define vSn vWn\n' : ' varying vec3 vSp; centroid varying vec3 vSn;';
@@ -280,7 +278,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${aux ? (o.packed ? 'vAux = aMat*vec4(0.01, 0.03125, 1.0, 1.0);' : 'vAux = aMat; vSp = transformed; vSn = objectNormal;') : ''}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : aux ? 'const float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0;' : ''}${aux ? `flat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${PEEP}\n${o.head ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${room ? INTERIOR_GLSL + TUNNEL_GLSL : aux ? 'const float roomIn = 0.0, roomLamp = 0.0, roomBulb = 0.0;' : ''}${aux ? `flat varying vec4 vAux;${netz}` : ''}\nvarying vec3 vWp; centroid varying vec3 vWn;\nuniform float uLampe;\n${o.head ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${o.normal ? '#define NORMAL_IM_PUNKT\n' : ''}${SHADE_HEAD}`)
       .replace('#include <lights_physical_fragment>', '#ifndef LEICHT\n#include <lights_physical_fragment>\n#endif')
       .replace('#include <lights_fragment_begin>', `#ifdef LEICHT\n${LEICHTES_LICHT}\n#else\n${LIGHTS}\n#endif`)
@@ -291,10 +289,6 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${o.boden ? '\n#ifdef LEICHT\nfloat vDist = distance(vWp, cameraPosition), vAbove = 0.0; gAbove = 0.0;\n#else\n' : ''}float vDist = distance(vWp, cameraPosition), vAbove = vWp.y - groundAt(vWp.xz); gAbove = vAbove;${o.boden ? '\n#endif' : ''}
         ${room ? `enterRoom(${o.roam ? 'roomCode(vWp.xz)' : 'vAux.z'}, vWp, wn);` : ''}
         ${room ? 'float berg = tunnelTief(vWp, vAbove);' : ''}
-        // Das Gelände selbst bleibt ganz, sonst schaute man durch den Tisch.
-        #if !defined( GANZ ) && !defined( HEIL )
-        if (abs(vAbove) > 0.15) peep(vWp);
-        #endif
         ${o.frag ?? ''}
         ${aux ? FRAG_STUFF : ''}
         ${

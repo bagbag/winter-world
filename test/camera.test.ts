@@ -78,7 +78,6 @@ test('Wer dreht, behält seinen Winkel, auch wenn etwas im Weg ist', () => {
   const yaw = r.shown.yaw, pitch = r.shown.pitch;
   run(r, 5);
   assert.ok(Math.abs(r.shown.yaw - yaw) < 0.02 && Math.abs(r.shown.pitch - pitch) < 0.02, `${yaw} → ${r.shown.yaw}`);
-  assert.ok(r.peep.amount > 0.9, 'dafür wird das Hindernis durchsichtig');
 });
 
 test('Flug: jede Eingabe hält ihn an, Zurück führt zum vorigen Blick', () => {
@@ -187,20 +186,6 @@ test('Marktbude: das offene Vordach verdeckt die Verkäuferin von vorn oben, dur
   const from = (yaw: number, pitch: number, d: number) => sight.clear(s.x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d, s.x, y, z, undefined, 1 - 0.25 / d);
   assert.equal(from(-2.49, 0.42, 11.3), false);
   assert.equal(from(1.25, 0.2, 15), true);
-});
-
-test('Durchblick: eine halb verdeckte Figur genügt, eine fast freie nicht', () => {
-  // Die Wand deckt von unten: einmal bis knapp unter die Mitte, einmal nur die Füße
-  for (const [top, open] of [[0.85, true], [0.4, false]] as const) {
-    const r = rigOf([{ kind: 'quader', x: 0, z: 1, ry: 0, w: 60, d: 0.2, y0: 0, y1: top + 0.4 }]);
-    r.follow(still(0, 0), 15, 'Ziel', false);
-    run(r, 5);
-    // Selbst zurückgedreht: Die Kamera behält den Winkel und weicht nicht aus.
-    r.turn(-r.shown.yaw, 0.42 - r.shown.pitch);
-    run(r, 4);
-    assert.equal(cover(r) >= 0.4, false, 'die Mitte ist frei');
-    assert.equal(r.peep.amount > 0.9, open, `Wand ${top}: ${r.peep.amount}`);
-  }
 });
 
 test('Tasten: Plus und Minus auf deutscher und englischer Tastatur', () => {

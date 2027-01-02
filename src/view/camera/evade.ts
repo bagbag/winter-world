@@ -32,7 +32,7 @@ const FINE = [1, 0.75, 1.3] as const;
 /** So viele aussichtsreiche Plätze werden auch für später geprüft */
 const KEEP = 300;
 /** Anteil des Ziels selbst, der verdeckt ist: 0 frei … 1 ganz. Die Mitte zählt 0,4, jede Ecke 0,15. */
-export function covered(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
+function covered(s: Sight, x: number, y: number, z: number, yaw: number, pitch: number, dist: number, f: Frame): number {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
   const px = x + sy * cp * dist, py = y + sp * dist, pz = z + cy * cp * dist;
   // Rechts und oben im Bild

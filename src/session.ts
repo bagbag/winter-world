@@ -15,7 +15,6 @@ import { Erzähler, stumm, winkel } from './folge/erzaehler.ts';
 import { FOLGEN } from './folge/alle.ts';
 import type { FolgeTon } from './folge/typen.ts';
 import { Hints } from './view/hints.ts';
-import { showPeep } from './view/camera/peep.ts';
 import { Picker, type Hit, type Tiefe } from './view/picking.ts';
 import type { Tree } from './view/forest.ts';
 import { places } from './view/cabin/places.ts';
@@ -1125,7 +1124,6 @@ export class Session implements ViewPort {
     } else if (this.prefs.blur === 'aus') aperture = 0;
     this.tunnel = damp(this.tunnel, tunnel, 7, dt);
     cam.updateMatrixWorld();
-    showPeep(rig.peep, this.m.kind !== 'film' && !this.führt());
     this.watch(dt);
     // Verdeckung zu prüfen kostet, und Messing läuft nicht weg.
     if ((this.scan -= dt) <= 0) {

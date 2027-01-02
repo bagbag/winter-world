@@ -48,11 +48,11 @@ const stück = (was: Stück, { samples, schmal }: Bauart) => `${was} ${samples}$
 /** Ebene, die nur das Sonnenlicht sieht und die Kamera nicht, siehe `nurSchatten` */
 export const NUR_SCHATTEN = 1;
 /** Was sich für sich vorbereiten lässt: in welchem Zustand, und welche Materialien es betrifft (ohne Angabe alle) */
-type Stück = 'voll' | 'leicht' | 'guckloch';
-const VOLL_AN: ReadonlySet<Schalter> = new Set(), LEICHT_ZU: ReadonlySet<Schalter> = new Set(['leicht', 'ganz', 'drinnen']), LEICHT_OFFEN: ReadonlySet<Schalter> = new Set(['leicht']);
-/** Von draußen schaut man schon beim Herantreten ins Zimmer. Das Guckloch kommt selten, seine Shader folgen deshalb erst im Betrieb, und bis dahin bleibt es zu. */
+type Stück = 'voll' | 'leicht';
+const VOLL_AN: ReadonlySet<Schalter> = new Set(), LEICHT_ZU: ReadonlySet<Schalter> = new Set(['leicht', 'drinnen']), LEICHT_OFFEN: ReadonlySet<Schalter> = new Set(['leicht']);
+/** Von draußen schaut man schon beim Herantreten ins Zimmer, deshalb wird beides zusammen vorbereitet. */
 const STÜCKE: Record<Stück, readonly (readonly [ReadonlySet<Schalter>, (readonly Schalter[])?])[]> = {
-  voll: [[VOLL_AN]], leicht: [[LEICHT_ZU], [LEICHT_OFFEN, ['drinnen']]], guckloch: [[LEICHT_OFFEN, ['ganz']]],
+  voll: [[VOLL_AN]], leicht: [[LEICHT_ZU], [LEICHT_OFFEN, ['drinnen']]],
 };
 /** Stelle im Bild in CSS-Pixeln */
 export type ImagePoint = { readonly x: number; readonly y: number };
@@ -297,8 +297,8 @@ export class Engine {
   }
   /** Bereitet im Hintergrund vor, was für die gewählte Stufe noch fehlt. Bis dahin bleibt das alte Bild. */
   private hole(): void {
-    const art = this.soll;
-    for (const was of this.set.leicht ? (['leicht', 'guckloch'] as const) : (['voll'] as const)) this.kette = this.kette.then(() => (this.haben.has(stück(was, art)) ? undefined : this.lade(was, art))).catch((e: unknown) => {
+    const art = this.soll, was = this.set.leicht ? 'leicht' : 'voll';
+    this.kette = this.kette.then(() => (this.haben.has(stück(was, art)) ? undefined : this.lade(was, art))).catch((e: unknown) => {
       // Dann eben unvorbereitet: Ein stockendes Bild ist besser als eine Stufe, die nie kommt.
       console.error(e);
       this.haben.add(stück(was, art));
@@ -330,13 +330,12 @@ export class Engine {
   get wechselt(): boolean {
     return this.set.leicht !== gilt('leicht') || !gleichGebaut(this.soll, this.ist);
   }
-  /** Je Bild vor dem Zeichnen: Gibt es ein Guckloch, und steht die Kamera im Zimmer? Hier wechselt auch die Fassung, sobald sie fertig ist. */
-  sicht(guckloch: boolean, drinnen: boolean): void {
+  /** Je Bild vor dem Zeichnen: Steht die Kamera im Zimmer? Hier wechselt auch die Fassung, sobald sie fertig ist. */
+  sicht(drinnen: boolean): void {
     const { bereit } = this, leicht = bereit ? this.set.leicht : gilt('leicht');
     if (bereit && !gleichGebaut(this.soll, this.ist)) this.resize();
     if (!leicht) return umstellen(VOLL_AN);
     const an = new Set<Schalter>(['leicht']);
-    if (!guckloch || !this.haben.has(stück('guckloch', this.ist))) an.add('ganz');
     if (drinnen) an.add('drinnen');
     umstellen(an);
   }
