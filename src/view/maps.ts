@@ -482,10 +482,10 @@ export class GroundMaps implements Lights {
       pass(level, THREE.OneFactor, THREE.ZeroFactor);
     }
     // Einzelschritte eines Bildes wären kleiner als die Genauigkeit der Karte und gingen verloren.
-    // Jeder Schritt schreibt die ganze Karte. Tauen nimmt in zwei Sekunden nur vier Tausendstel weg, solche Schritte sieht man nicht.
-    if ((this.drift += dt) > (fall > 0.01 ? 0.5 : 2)) {
+    // Jeder Schritt schreibt die ganze Karte. Tauen nimmt in einer Sekunde nur acht Tausendstel weg, solche Schritte sieht man nicht.
+    if ((this.drift += dt) > (fall > 0.01 ? 0.5 : 1)) {
       if (fall > 0.01) pass(fall * 0.03 * this.drift, THREE.OneMinusDstColorFactor, THREE.OneFactor);
-      else pass(1 - 0.002 * this.drift, THREE.ZeroFactor, THREE.SrcColorFactor);
+      else pass(1 - 0.008 * this.drift, THREE.ZeroFactor, THREE.SrcColorFactor);
       this.drift = 0;
     }
     if (!tracks.length) return;
