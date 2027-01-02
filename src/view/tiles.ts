@@ -38,6 +38,8 @@ export type Licht = (dir: THREE.Vector3) => number;
 const stufe = (stufen: readonly number[], e: number): number => stufen.findLastIndex((s) => s <= e);
 /** So viel dürfen alle Listen zusammen auf der Grafikkarte belegen. Darüber weicht, was am längsten nicht zu sehen war. Am Telefon braucht ein Blick höchstens 7 MB. */
 const MEIST = 8e6;
+/** So viele Pakete dürfen zugleich unterwegs sein. */
+const ZUGLEICH = 4;
 /** Arbeit, die nach jedem Häppchen innehält; `true`, wenn gerade ein Netz fertig wurde */
 type Gang = Generator<boolean, void>;
 type Place = { x: number; z: number; build: () => Geo; seen: Seen | undefined; /** Der wievielte seiner Kachel, ohne die mit eigener Regel */ nr: number };
@@ -96,7 +98,8 @@ export class Tiles {
   private licht: Licht = () => -1;
   /** Kacheln, deren Paket noch fehlt */
   private offen: string[] = [];
-  private lädt = false;
+  /** Davon bestellt, höchstens `ZUGLEICH`: Nacheinander wartete eine langsame Verbindung vor allem auf Antworten. */
+  private readonly unterwegs = new Set<string>();
   /** So viele Pakete passten, von so vielen Kacheln */
   passend = 0;
   kachelzahl = 0;
@@ -291,7 +294,7 @@ export class Tiles {
       t.ruht = false;
       return true;
     }
-    if (!this.lädt && this.offen.length) void this.paket(v);
+    if (this.unterwegs.size < Math.min(ZUGLEICH, this.offen.length)) void this.paket(v);
     // Das Nächste zuerst, und was zu sehen ist, vor dem, was nur Schatten wirft.
     if (!this.passend) return true;
     const wurf = this.wurfliste();
@@ -327,10 +330,11 @@ export class Tiles {
     return f;
   }
   private async paket(v: View): Promise<void> {
-    this.lädt = true;
-    const weg = (k: string): number => this.kacheln.get(k)?.distanceToPoint(v.look) ?? Infinity, k = this.offen.reduce((a, b) => (weg(b) < weg(a) ? b : a)), b = await this.holen!(k).catch(() => null), m = b && Maske.lies(b, this.stand(k));
+    const weg = (k: string): number => this.kacheln.get(k)?.distanceToPoint(v.look) ?? Infinity, k = this.offen.filter((n) => !this.unterwegs.has(n)).reduce((a, b) => (weg(b) < weg(a) ? b : a));
+    this.unterwegs.add(k);
+    const b = await this.holen!(k).catch(() => null), m = b && Maske.lies(b, this.stand(k));
     this.offen.splice(this.offen.indexOf(k), 1);
-    this.lädt = false;
+    this.unterwegs.delete(k);
     if (m) this.passend++;
     for (const t of this.list) if (t.bau?.kachel === k) {
       t.maske = m;

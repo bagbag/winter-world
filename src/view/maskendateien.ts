@@ -3,8 +3,8 @@ const dateien = new Map(Object.entries(import.meta.glob<string>('../../masken/*.
 export async function holePaket(kachel: string): Promise<Uint8Array | null> {
   const url = dateien.get(kachel);
   if (!url || typeof DecompressionStream === 'undefined') return null;
-  // Sie kommen nacheinander: Bliebe eines hängen, warteten alle anderen mit.
-  const r = await fetch(url, { priority: 'low', signal: AbortSignal.timeout(20_000) });
+  // Nur wenige sind zugleich unterwegs: Blieben sie hängen, warteten alle anderen mit.
+  const r = await fetch(url, { priority: 'low', signal: AbortSignal.timeout(60_000) });
   if (!r.ok || !r.body) return null;
   return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
