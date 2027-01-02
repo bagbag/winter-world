@@ -314,8 +314,8 @@ export interface ViewPort {
 /** Lautstärken, je 0…1. Musik und Umgebung liegen hinter Gesamt. */
 export type Volume = { readonly gesamt: number; readonly musik: number; readonly umgebung: number };
 export type Quality = 'niedrig' | 'mittel' | 'hoch';
-/** Jede Reihe für sich, je so wie auf der genannten Stufe: Auflösung („voll“: jeder Punkt des Bildschirms), Schatten, Kleinteile, Effekte */
-export type Own = { readonly pixel: Quality | 'voll'; readonly shadow: Quality; readonly parts: Quality; readonly effects: Quality };
+/** Jede Reihe für sich, von sparsam nach schön (Werte: `QUALITY` in view/engine.ts). Woraus eine Stufe besteht, steht in stufen.ts. Auflösung („voll“: jeder Punkt des Bildschirms), Schatten, Kleinteile, Effekte */
+export type Own = { readonly pixel: Quality | 'voll'; readonly shadow: Quality; readonly parts: Quality; readonly effects: Quality; /** höchstens so viele Bildpunkte je CSS-Pixel: die Zwischenschritte der Automatik, nie gespeicherte Wahl */ readonly dichte?: number };
 export type Prefs = {
   readonly v: 2;
   /** auto: Deutsch oder Englisch, wie der Browser es wünscht */

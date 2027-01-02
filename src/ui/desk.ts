@@ -102,14 +102,17 @@ export class DeskPanel implements Panel {
       group(name, [['niedrig', words[0]], ['mittel', words[1]], ['hoch', words[2]]] as const, (v) => grafik.level[k] === v, (v) => own(k, v));
     const parts = group('Kleinteile', [['niedrig', 'Wenige'], ['hoch', 'Alle']] as const, (v) => gleicheTeile(grafik.level.parts, v), (v) => own('parts', v));
     // Auf vielen Bildschirmen ergeben mehrere Stufen dasselbe Bild. Dann steht nur die höchste davon da.
-    const sharp = (pixel: Own['pixel']) => grafik.ratio({ ...grafik.level, pixel });
-    const tip = h('p', { class: 'leise' }, 'Ruckelt es, versuche zuerst eine niedrigere Auflösung.');
-    const pixels = group('Auflösung', [['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['voll', 'Voll']] as const, (v) => sharp(v) === sharp(grafik.level.pixel), (v) => own('pixel', v),
+    const sharp = (pixel: Own['pixel']) => grafik.ratio({ ...grafik.level, pixel, dichte: undefined });
+    const tip = h('p', { class: 'leise' });
+    const pixels = group('Auflösung', [['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['voll', 'Voll']] as const, (v) => sharp(v) === grafik.ratio(grafik.level), (v) => own('pixel', v),
       (v) => v === 'voll' || sharp(v) < sharp(AUFLÖSUNGEN[AUFLÖSUNGEN.indexOf(v) + 1]!));
     this.sync.push(() => {
-      tip.hidden = pixels.hidden;
+      const jetzt = grafik.ratio(grafik.level), { dichte } = grafik.level;
+      // Zwischen zwei Knöpfen leuchtet keiner.
+      text(tip, dichte ? `Automatisch nimmt gerade ${Math.round((100 * jetzt) / sharp('voll'))} % der vollen Auflösung.` : 'Ruckelt es, versuche zuerst eine niedrigere Auflösung.');
+      tip.hidden = pixels.hidden && !dichte;
       // Der Platz bleibt: Sonst rückten die Knöpfe unter dem Finger hoch, der gerade „Niedrig“ tippt.
-      tip.style.visibility = sharp(grafik.level.pixel) === sharp('niedrig') ? 'hidden' : '';
+      tip.style.visibility = !dichte && jetzt === sharp('niedrig') ? 'hidden' : '';
     });
     const fine = h('details', {}, h('summary', {}, 'Genauer einstellen'), tip, pixels,
       part('shadow', 'Schatten', ['Niedrig', 'Mittel', 'Hoch']), parts, part('effects', 'Effekte', ['Wenige', 'Mehr', 'Alle']));

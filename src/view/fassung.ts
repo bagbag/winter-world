@@ -3,7 +3,7 @@ import { felsKachel, HELL, KANTE, STEIL } from './fels.ts';
 
 /**
  * Fassungen einer Oberfläche: Jeder Schalter steht groß geschrieben als `#define` im Shader, dreis Schlüssel zählt ihn mit.
- * `LEICHT` rechnet je Bildpunkt nur das Nötigste. `DRINNEN` gilt nur dazu: Die Kamera steht im Zimmer. Dann verwirft die Zimmerhülle keinen Punkt
+ * `LEICHT` rechnet Boden, Wasser und Licht je Bildpunkt einfacher, die Werkstoffe (surface.ts) bleiben. `DRINNEN` gilt nur dazu: Die Kamera steht im Zimmer. Dann verwirft die Zimmerhülle keinen Punkt
  * mehr, und Grafikkarten wie Adreno könnten Verdecktes aussortieren, bevor sie es färben (nicht belegt).
  * `HEIL` steht immer an Gelände ohne Schnitte. `STADT` steht an dem ohne Gegenden mit eigenem Boden (`GEGENDEN` in floors.ts) und folgt `LEICHT`: So braucht es
  * bloß in der einfachen Fassung einen eigenen Shader.

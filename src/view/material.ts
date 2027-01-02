@@ -322,7 +322,7 @@ export function paint(o: PaintOpts = {}): THREE.MeshStandardMaterial {
         ${room ? `if (roomIn > 0.0) {
           // Mit der Normale samt Relief: Erst das Streiflicht der Kerzen macht Fugen und Maserung sichtbar.
           vec3 lit = roomLight(inverseTransformDirection(normal, viewMatrix), ${aux ? 'gloss + 0.12' : '0.12'}); totalEmissiveRadiance += (diffuseColor.rgb*lit + roomGleam)*roomIn;
-          ${aux ? '\n#ifndef LEICHT\nif (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }\n#endif\n' : ''} }
+          ${aux ? 'if (spark.w > 0.0) { vec3 through, flash = roomSpark(wn, spark.xyz, through); totalEmissiveRadiance += (flash*spark.w + diffuseColor.rgb*diffuseColor.rgb*through*0.55)*roomIn; }' : ''} }
         if (roomIn < 1.0)` : ''}
         totalEmissiveRadiance += ${room ? '(1.0-roomIn) * ' : ''}(diffuseColor.rgb * lampLight(vWp, wn)*uLampe + feuerAuf(diffuseColor.rgb, vWp, wn, ${aux ? `step(${STUFF.nadel}.0 - 0.5, vAux.w)` : '0.0'})*uLampe);
         ${room ? 'if (berg > 0.0) totalEmissiveRadiance += (1.0-roomIn) * berg * diffuseColor.rgb * tunnelLicht(vWp, wn);' : ''}

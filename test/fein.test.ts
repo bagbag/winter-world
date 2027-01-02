@@ -94,7 +94,7 @@ test('Ein einzelnes Netz kommt nur in die Schattenkarte, wenn sein Schatten ins 
   }
 });
 
-test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes auf niedrig, im Schatten nur, was einen halben Schattenpunkt dick ist', () => {
+test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf hoch, ohne Kleinstes auf niedrig, im Schatten nur, was einen halben Schattenpunkt dick ist', () => {
   const g = new Geo();
   g.box(0.02, 0.02, 0.02, 0, 1, 0, 0xffffff).box(0.4, 0.4, 0.4, 0, 0.5, 0, 0xffffff).box(3, 3, 3, 0, 0, 0, 0xffffff);
   const { parts, folge } = ordnen(g.parts), form = bake(parts), n = form.getAttribute('position').count, b = new THREE.BatchedMesh(3, n, 0, new THREE.MeshBasicMaterial());
@@ -106,7 +106,7 @@ test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes
   const { view, sonne, licht } = blick(100), gpu = karte(), szene = new THREE.Scene().add(b), würfel = (schatten: boolean): number[] => zeichne(b, gpu, schatten).map((t) => t.ecken / 36);
   const vorher = { ...bild };
   try {
-    for (const [q, im, schatten] of [['mittel', [3], [2, 2]], ['niedrig', [2], [2, 2]]] as const) {
+    for (const [q, im, schatten] of [['hoch', [3], [2, 2]], ['niedrig', [2], [2, 2]]] as const) {
       Object.assign(bild, { view, sonne, fein: QUALITY[q].fein });
       hochladen(gpu.gl, szene);
       assert.equal(b.intersectsFrustum(licht), true);
@@ -131,7 +131,7 @@ test('Beim Zoomen verliert ein dünnes Teil nach dem anderen seinen Schatten, be
     cam.position.set(Math.sin(um) * dist * 0.8, dist * 0.6, Math.cos(um) * dist * 0.8);
     cam.lookAt(0, 0, 0);
     sonne.update(k.gl, view.set(cam, new THREE.Vector3(), 750), new THREE.Vector3(-1, 0.5, 0));
-    Object.assign(bild, { view, sonne, fein: QUALITY.mittel.fein });
+    Object.assign(bild, { view, sonne, fein: QUALITY.hoch.fein });
     hochladen(k.gl, szene);
     assert.equal(zeichne(b, k, false)[0]!.ecken, ZAHL * 36);
     return (zeichne(b, k, true)[0]?.ecken ?? 0) / 36;

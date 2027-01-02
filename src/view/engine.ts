@@ -10,33 +10,37 @@ import { sunMap } from './shadows.ts';
 export type { Quality };
 /**
  * `pixel`: Bildpunkte je CSS-Pixel. `mehr` erlaubt kleinen Fenstern bis zu so viele, wenn `KLEIN` für mindestens `DICHT` reicht; 0: nie. `samples`: Proben je
- * Bildpunkt für glatte Kanten, bei feinen Bildpunkten weniger (`proben`). `reihen`: Bildzeilen je CSS-Pixel, nach denen sich die Feinheit `fein` richtet.
+ * Bildpunkt für glatte Kanten, erst bei groben, dann bei feinen Bildpunkten (ab `DICHT`); 0: keine. `reihen`: Bildzeilen je CSS-Pixel, nach denen sich die Feinheit `fein` richtet.
  * `farShadow` ist die Breite der Fernkarte, `ao` die Zahl der Abtastungen der Umgebungsverdeckung; 0 lässt den Schritt weg. `leicht`: einfache Shader, siehe fassung.ts.
  * `schmal`: Bild und Glühen mit vier statt acht Byte je Bildpunkt (R11G11B10F). Blau stuft dann gröber ab, zu sehen ist das erst bei zehnfach verstärktem Kontrast.
  */
-export type Settings = { leicht: boolean; schmal: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
-/** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
+export type Settings = { leicht: boolean; schmal: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: readonly [grob: number, fein: number]; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
+/** Zeichnet alles ab gut einem halben Bildpunkt. Die Werte bei `niedrig` sind für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. Nah fehlen dort Kleinigkeiten an Figuren. */
 const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2, zelle: 18000 };
+/**
+ * Werte je Reihe des Grafikmenüs. Die Stufen stellen sich daraus zusammen (`gleich` in stufen.ts). „mittel“ zeichnet nah und in der Stadt dieselben Teile wie „hoch“
+ * und spart bei `fein` nur in der Ferne. Größere Schattenkarten als 2048 zeigen sich erst in doppelter Vergrößerung.
+ */
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { leicht: true, schmal: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4, zelle: 9000 } },
-  mittel: { leicht: false, schmal: false, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
-  hoch: { leicht: false, schmal: false, pixel: 2, mehr: 0, reihen: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
+  niedrig: { leicht: true, schmal: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: [0, 0], dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4, zelle: 9000 } },
+  mittel: { leicht: true, schmal: true, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: [2, 2], dof: 22, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.6, weit: 800, leinen: 0.6, ganz: 0.3, boden: 0.9, masche: 3, zelle: 9000 } },
+  hoch: { leicht: false, schmal: true, pixel: 2, mehr: 0, reihen: 1.5, shadow: 2048, samples: [4, 2], dof: 22, ao: 9, bloom: true, farShadow: 2048, fein: VOLL },
 };
-/** Jede Reihe nimmt ihre Werte von ihrer Stufe. So kommt keiner vor, den nicht auch eine Stufe hat. Neue Shader brauchen die Effekte und eine Auflösung, mit der sich die Zahl der Proben ändert, siehe `hole`. */
-function settings({ pixel, shadow, parts, effects }: Own): Settings {
+/** Neue Shader brauchen die Effekte und eine Auflösung, mit der sich die Zahl der Proben ändert, siehe `hole`. */
+function settings({ pixel, shadow, parts, effects, dichte = Infinity }: Own): Settings {
   const { leicht, schmal, samples, dof, ao, bloom } = QUALITY[effects], { shadow: near, farShadow } = QUALITY[shadow], { fein, reihen } = QUALITY[parts];
   const { pixel: p, mehr } = pixel === 'voll' ? { pixel: Infinity, mehr: 0 } : QUALITY[pixel];
-  return { leicht, schmal, pixel: p, mehr, reihen, shadow: near, farShadow, samples, dof, ao, bloom, fein };
+  return { leicht, schmal, pixel: Math.min(p, dichte), mehr, reihen, shadow: near, farShadow, samples, dof, ao, bloom, fein };
 }
 /**
  * So viele Bildpunkte höchstens. Je Bildpunkt gehen knapp 30 Byte für Farbe, Tiefe, Unschärfe, Glühen und Leinwand weg und 12 je Abtastung der Kantenglättung.
  * Eine Stufe braucht damit höchstens 400 MB. „Voll“ darf bis 4K, dort mit höchstens zwei Abtastungen: 440 MB. Mehr riskiert, dass der Browser die Grafik wegnimmt.
  */
 const MOST = 5.2e6, MOST_VOLL = 3840 * 2160;
-/** Bis hierher zeichnet „mittel“ feiner als sonst: Ein Telefon kommt damit auf gut die doppelte Zahl Bildpunkte, größere Fenster bleiben, wie sie sind. */
+/** Bis hierher zeichnet die Auflösung „mittel“ feiner als sonst: Ein Telefon kommt damit auf gut die doppelte Zahl Bildpunkte, größere Fenster bleiben, wie sie sind. */
 const KLEIN = 1.1e6;
-/** Bildpunkte je CSS-Pixel, siehe `proben` */
-const DICHT = 1.6, GANZ_DICHT = 2.5;
+/** Ab so vielen Bildpunkten je CSS-Pixel gilt ein Bildpunkt als fein. */
+const DICHT = 1.6;
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false });
 const LEVELS = 5;
@@ -209,8 +213,15 @@ export class Engine {
     { tC: { value: null }, uPx: { value: new THREE.Vector2() }, uCut: { value: 0 } },
   );
   private up = mat(
-    `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; void main(){ vec3 c=vec3(0.0); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ float w=(x==0?2.0:1.0)*(y==0?2.0:1.0); c+=texture2D(tC,vUv+vec2(float(x),float(y))*uPx).rgb*w; } gl_FragColor=vec4(c/16.0,1.0); }`,
-    { tC: { value: null }, uPx: { value: new THREE.Vector2() } },
+    `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; uniform float uWeit;
+    vec3 C(float x,float y){ return texture2D(tC,vec2(x,y)).rgb; }
+    // Zelt aus 3x3 gefilterten Punkten (1 2 1)/4. Liegen sie genau einen Bildpunkt auseinander, sind das je Achse vier Bildpunkte, und zwei Zugriffe dazwischen treffen deren Gewichte genau: 4 statt 9.
+    void main(){ vec3 c=vec3(0.0);
+      if(uWeit==1.0){ vec2 p=vUv/uPx-0.5, f=fract(p), m=floor(p)+0.5, a=(3.0-2.0*f)*0.25, u=(m-(1.0-f)/(3.0-2.0*f))*uPx, v=(m+1.0+f/(1.0+2.0*f))*uPx;
+        c=mix(mix(C(v.x,v.y),C(u.x,v.y),a.x),mix(C(v.x,u.y),C(u.x,u.y),a.x),a.y); }
+      else for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec2 q=vUv+vec2(float(x),float(y))*uPx*uWeit; c+=C(q.x,q.y)*(x==0?0.5:0.25)*(y==0?0.5:0.25); }
+      gl_FragColor=vec4(c,1.0); }`,
+    { tC: { value: null }, uPx: { value: new THREE.Vector2() }, uWeit: { value: 1 } },
   );
   private final = mat(
     /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tB,tA,tD,tU; uniform float uExp,uBloom,uAspect,uAo; ${SCHÄRFE}
@@ -308,13 +319,10 @@ export class Engine {
   get geholt(): Promise<void> {
     return this.kette;
   }
-  /**
-   * So viele Proben je Bildpunkt verlangt die Stufe. Feine Bildpunkte glätten Kanten schon selbst: Ab `DICHT` je CSS-Pixel genügen halb so viele, ab `GANZ_DICHT` ein Viertel,
-   * eine allein ist keine. Sonst zahlte man doppelt, mit hoher Auflösung vor allem Speicher.
-   */
+  /** So viele Proben je Bildpunkt gelten gerade. Feine Bildpunkte glätten Kanten zum Teil schon selbst, und mit ihnen wächst vor allem der Speicher. */
   private get proben(): number {
-    const { width, height } = this.gl.domElement, dichte = this.gl.getPixelRatio(), n = this.set.samples / (dichte >= GANZ_DICHT ? 4 : dichte >= DICHT ? 2 : 1);
-    return n < 2 ? 0 : width * height > MOST ? 2 : n;
+    const { width, height } = this.gl.domElement, [grob, fein] = this.set.samples, n = this.gl.getPixelRatio() < DICHT ? grob : fein;
+    return width * height > MOST ? Math.min(2, n) : n;
   }
   /** Das schmale Format kann nicht jede Grafikkarte beschreiben. */
   private get soll(): Bauart {
@@ -677,10 +685,11 @@ export class Engine {
     gl.autoClear = false;
     // Feinere Bildpunkte machten den Hof sonst schmaler. Weiter als anderthalbmal zeigt sich das Raster.
     const weit = THREE.MathUtils.clamp(gl.getPixelRatio() / QUALITY.mittel.pixel, 1, 1.5);
+    this.up.uniforms.uWeit!.value = weit;
     for (let i = LEVELS - 1; i > 0; i--) {
       const a = this.chain[i]!;
       this.up.uniforms.tC!.value = a.texture;
-      (this.up.uniforms.uPx!.value as THREE.Vector2).set(1 / a.width, 1 / a.height).multiplyScalar(weit);
+      (this.up.uniforms.uPx!.value as THREE.Vector2).set(1 / a.width, 1 / a.height);
       this.pass(this.up, this.chain[i - 1]!);
     }
     gl.autoClear = auto;

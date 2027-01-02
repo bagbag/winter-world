@@ -63,6 +63,7 @@ export default {
   'Eigene': 'Custom',
   'Genauer einstellen': 'Fine-tune',
   'Ruckelt es, versuche zuerst eine niedrigere Auflösung.': 'If it stutters, try a lower resolution first.',
+  'Automatisch nimmt gerade {0} % der vollen Auflösung.': 'Automatic is using {0}% of full resolution right now.',
   'Auflösung': 'Resolution',
   'Schatten': 'Shadows',
   'Kleinteile': 'Small parts',

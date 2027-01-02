@@ -63,7 +63,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
   const coarse = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   // Während der Messung merkt sich die Seite nichts: weder gezeigte Hinweise noch eine Detailstufe.
   const merker = diagnose ? { getItem: (k: string) => store.getItem(k), setItem: () => {} } : store;
-  const auto = new Stufe(coarse ? 'mittel' : 'hoch', merker, sparsamer);
+  const auto = new Stufe(coarse ? 'mittel' : 'hoch', (o) => eng.ratio(o), merker, sparsamer);
   let wahl: Wahl = chosen(), level: Own = gemeint(wahl, auto.level, sparsamer), gelesen = false;
   let aus = false, messung: Messung | null = null, wo = (): Ort | null => null, save = (): void => {};
   const stufe = (): string => einig(level) ?? Object.values(level).join('/');
@@ -201,12 +201,12 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
   await schritt('erstes-bild');
   if (aus) return;
   holt();
-  let last = performance.now(), aperture = 0, rest = 0, probed = last, gezeichnet: Promise<void> | null = null;
+  let last = performance.now(), js = 0, aperture = 0, rest = 0, probed = last, gezeichnet: Promise<void> | null = null;
   const stood = new Vector3(), turned = new Quaternion();
   const loop = (now: number) => {
     if (aus) return;
     requestAnimationFrame(loop);
-    const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.1, raw), world = view.frozen ? 0 : dt;
+    const ab = performance.now(), raw = Math.max(0, now - last) / 1000, dt = Math.min(0.1, raw), world = view.frozen ? 0 : dt;
     last = now;
     messung?.beginn(now);
     if (world) {
@@ -224,7 +224,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
     rest = c.position.distanceToSquared(stood) < 1e-6 && Math.abs(c.quaternion.dot(turned)) > 1 - 1e-9 ? rest + dt : 0;
     stood.copy(c.position);
     turned.copy(c.quaternion);
-    if (wahl.quality === 'auto' && !messung && !eng.wechselt && !lädt && document.visibilityState === 'visible' && auto.frame(raw, f.cut || rest > 1)) {
+    if (wahl.quality === 'auto' && !messung && !eng.wechselt && !lädt && document.visibilityState === 'visible' && auto.frame({ raw, js, still: f.cut || rest > 1, lädt: stage.tiles.pending > 0 })) {
       eng.setLevel((level = gemeint(wahl, auto.level)));
       holt();
     }
@@ -262,6 +262,7 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
       console.warn('Engine.warm:', ...neu);
     }
     messung?.marke('rest');
+    js = (performance.now() - ab) / 1000;
   };
   // Kommt erst an die Reihe, wenn alle Nahdetails da sind, siehe `Tiles.work`.
   stage.tiles.lade(holePaket, lichtteil());
