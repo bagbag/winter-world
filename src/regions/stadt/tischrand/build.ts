@@ -25,8 +25,10 @@ export const scene: Scene = {
     const OBEN = 9.4, bein = [-1, 1].map((s) => site.part((q) => {
       q.snow = 0.5;
       q.at(0, -OBEN, 0, 0, () => {
-        q.beam([s * 0.12, -0.3, 0], [s * 0.72, 4.6, 0], 0.16, steel);
-        q.beam([s * 0.72, 4.6, 0], [s * 0.2, 9.4, 0], 0.19, steel);
+        q.alsGanzes(0.55, () => {
+          q.beam([s * 0.12, -0.3, 0], [s * 0.72, 4.6, 0], 0.16, steel);
+          q.beam([s * 0.72, 4.6, 0], [s * 0.2, 9.4, 0], 0.19, steel);
+        });
         for (let i = 0; i < 6; i++) q.box(0.1, 0.09, 0.5, s * (0.74 + i * 0.01) + s * 0.1, 3 + i * 0.26, 0, 0x8c969f, { rz: -s * 0.1 });
         q.box(0.14, 9.6, 0.5, s * 0.5, 0, 0, steel, { rz: s * 0.012, sy: 0.02 });
       });

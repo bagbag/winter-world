@@ -36,9 +36,11 @@ export function packen<T extends THREE.BufferGeometry>(g: T): T {
 export function ablegen<T extends THREE.BufferGeometry>(g: T): T {
   // Danach ließe sich beides nicht mehr ausrechnen, und three braucht die Kugel bei jeder Sichtprüfung.
   kugel(g);
-  for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(leeren);
+  for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) einmal(a);
   return g;
 }
+/** Dasselbe für ein einzelnes Feld */
+export const einmal = (a: THREE.BufferAttribute): THREE.BufferAttribute => a.onUpload(leeren);
 function leeren(this: THREE.BufferAttribute): void {
   this.array = new (this.array.constructor as Float32ArrayConstructor)(0);
 }

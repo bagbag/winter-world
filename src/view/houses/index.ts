@@ -62,7 +62,7 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
         p.at(0, 0, across ? 0 : (F.front(f) - d / 2) / 2, ry[side], () =>
           p.at(0, 0, z, 0, () => {
             drawWall(p, l, [[-S / 2, y0], [S / 2, y0], [S / 2, y1], [-S / 2, y1]], holes, color, rr);
-            if (h.style === 'fachwerk' && !(f === 0 && l.ground !== null) && (side === 'vorn' || l.gap[side] > 0.35)) timberFloor(p, l, S, y0, y1, holes, side === 'vorn');
+            if (h.style === 'fachwerk' && !(f === 0 && l.ground !== null) && (side === 'vorn' || l.gap[side] > 0.35)) p.gefüge(() => timberFloor(p, l, S, y0, y1, holes, side === 'vorn'));
           }),
         );
       }
@@ -71,7 +71,7 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
     articulate(p, l, F, walls, r('gliederung'));
     for (let f = 1; f < F.floors; f++) if (l.jetty) {
       p.form.box(w - 0.01, 0.06, l.jetty + 0.1, 0, floorBase(F, f), F.front(f) - l.jetty / 2 - 0.055, l.timber, { snow: 0 });
-      beamHeads(p, l, w, floorBase(F, f), F.front(f - 1) + 0.09);
+      p.gefüge(() => beamHeads(p, l, w, floorBase(F, f), F.front(f - 1) + 0.09));
     }
     // Kern: hält Licht und Blicke draußen
     if (club) {
@@ -108,7 +108,7 @@ export function drawHouse(h: Shell, site: Site, out: Sinks, over: Partial<Look> 
               const fancy = l.gable !== 'glatt';
               const list = see && attic && !fancy && !(side === 'vorn' && (h.role === 'post' || h.role === 'gasthof')) ? (two ? [-0.62, 0.62] : [0]).map((x) => ({ x, y: top + 0.42, w: 0.7, h: 0.9, as: 'fenster' as const, kind: KIND.zufall, wing: [0, 0] as const })) : [];
               drawWall(p, { ...l, shutters: false }, full, list, l.wall, rr);
-              if (h.style === 'fachwerk' && see) gableTimber(p, l, S, top, RH, list.map((q) => q.x));
+              if (h.style === 'fachwerk' && see) p.gefüge(() => gableTimber(p, l, S, top, RH, list.map((q) => q.x)));
               else if (side === 'vorn' && RH > 3 && h.role === 'wohn') p.at(0, 0, 0, 0, () => {
                 p.form.cyl(0.24, 0.24, 0.05, 0, top + RH * 0.64, 0.03, l.trimC, { rx: Math.PI / 2, snow: 0.3 }, 10);
                 p.trim.cyl(0.17, 0.17, 0.05, 0, top + RH * 0.64, 0.045, 0x2c2f38, { rx: Math.PI / 2, snow: 0 }, 10);

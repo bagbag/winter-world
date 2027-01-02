@@ -46,15 +46,17 @@ export const fischkran: Model<KranState> = {
       draw: (g) => {
         const tip = HOCH - MAST;
         g.cyl(0.42, 0.42, 0.3, 0, -0.1, 0, C.schwarz, DRY, 14);
-        for (const s of [-1, 1]) {
-          g.beam([s * 0.3, 0.1, -1.7], [s * 0.12, tip, REICH], 0.09, C.kupfer, { snow: 0.3 });
-          g.beam([s * 0.3, 0.95, -0.2], [s * 0.12, tip + 0.12, REICH - 0.2], 0.05, C.kupfer, DRY);
-        }
-        for (let i = 0; i < 9; i++) {
-          const a = i / 9, z = -0.1 + a * (REICH - 0.6), u = 0.32 + a * (tip - 0.24), o = 0.96 + a * (tip - 0.85);
-          for (const s of [-1, 1]) g.beam([s * (0.27 - a * 0.14), i % 2 ? u : o, z], [s * (0.26 - a * 0.14), i % 2 ? o : u, z + 0.8], 0.032, C.kupfer, DRY);
-          g.beam([-0.27 + a * 0.14, u - 0.05, z], [0.27 - a * 0.14, u - 0.05, z], 0.03, C.kupfer, DRY);
-        }
+        g.alsGanzes(0.55, () => {
+          for (const s of [-1, 1]) {
+            g.beam([s * 0.3, 0.1, -1.7], [s * 0.12, tip, REICH], 0.09, C.kupfer, { snow: 0.3 });
+            g.beam([s * 0.3, 0.95, -0.2], [s * 0.12, tip + 0.12, REICH - 0.2], 0.05, C.kupfer, DRY);
+          }
+          for (let i = 0; i < 9; i++) {
+            const a = i / 9, z = -0.1 + a * (REICH - 0.6), u = 0.32 + a * (tip - 0.24), o = 0.96 + a * (tip - 0.85);
+            for (const s of [-1, 1]) g.beam([s * (0.27 - a * 0.14), i % 2 ? u : o, z], [s * (0.26 - a * 0.14), i % 2 ? o : u, z + 0.8], 0.032, C.kupfer, DRY);
+            g.beam([-0.27 + a * 0.14, u - 0.05, z], [0.27 - a * 0.14, u - 0.05, z], 0.03, C.kupfer, DRY);
+          }
+        });
         // Umlenkrolle: ein Zahnrädchen; Gegengewicht: eine Sechskantmutter
         const o = { rz: Math.PI / 2, snow: 0 };
         g.cyl(0.34, 0.34, 0.16, 0, tip - 0.08, REICH, C.messing, o, 16);

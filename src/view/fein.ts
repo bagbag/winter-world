@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NUR_SCHATTEN, QUALITY } from './engine.ts';
-import type { Part } from './geo.ts';
+import type { Bund, Part } from './geo.ts';
 import { Zeilen, vorJedemBild } from './hochladen.ts';
 import { kasten } from './huelle.ts';
 import type { SunShadow } from './shadows.ts';
@@ -12,13 +12,15 @@ import type { View } from './view.ts';
  * Schatten wirft davon nur, was dafür dick genug ist (`kleinsterWerfer`).
  */
 export type Fein = {
-  /** Kleinstes Teil in Bildpunkten: Unbewegtes und Kleinkram. In der Entfernung `weit` ist es doppelt so groß, näher kaum größer: Aus der Totale zählt ein Balken am Haus nicht, über der Stadt schon. */
+  /** Kleinstes Teil in Bildpunkten: Unbewegtes und Kleinkram. In der Entfernung `weit` ist es doppelt so groß, näher kaum größer: Aus der Totale zählt ein Balken am Haus nicht, über der Stadt schon. Den Abstand misst die ganze Kachel, sonst fehlte dem halben Haus, was die andere Hälfte noch zeigt. */
   readonly teile: number;
   readonly weit: number;
   /** Kleinste Leine in Bildpunkten, ohne `weit`. An Seilen hängt etwas, Lücken darin sähe man: 0 zeichnet jede. */
   readonly leinen: number;
-  /** Dasselbe für Teile, die sonst immer vollständig bleiben: Bewegtes und große feste Netze. Kacheln zählen dann auch ab ihrem eigenen Rand. */
+  /** Dasselbe für Teile, die sonst immer vollständig bleiben: Bewegtes und große feste Netze. */
   readonly ganz: number;
+  /** Ab so vielen Ecken zerfällt eine Zelle in den Listen der mittleren Entfernung (`masken.ts`). Kleinere zeichnen weniger neben dem Bild, sind aber mehr einzelne Stücke. */
+  readonly zelle: number;
   /** Gelände: erlaubter Fehler und kleinste Masche in Bildpunkten */
   readonly boden: number;
   readonly masche: number;
@@ -43,19 +45,32 @@ export class Gewählt {
  * So bleibt, was zu zeichnen ist, ein Stück am Stück (`anfang` bis `ecken`), obwohl für Leinen eine eigene Grenze gilt.
  */
 export type Folge = { readonly keys: Float32Array; readonly ends: Uint32Array; readonly leinen: number; /** Hier beginnt die Liste. */ readonly ab: number };
-export type Keyed = { readonly p: Part; readonly key: number; readonly leine: boolean };
+export type Keyed = { readonly p: Part; readonly key: number; readonly leine: boolean; /** Nummer, nach der gestreut wurde */ readonly nr: number };
 
 /** Fester, bei jedem Start gleicher Streuwert je Bauteil */
 const scatter = (i: number): number => {
   const h = Math.imul(i ^ (i >>> 15), 0x2c1b3c6d);
   return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
 };
-/** Größe eines Teils, um ±25 % gestreut: Aus einem Zaun verschwindet eine Latte nach der anderen, nie der ganze Zaun. Leuchtendes bleibt länger, es strahlt über seinen Bildpunkt hinaus. */
-export const bewerte = (parts: readonly Part[], seed = 0): Keyed[] => {
-  const leinen = findeLeinen(parts);
-  return parts.map((p, i) => ({ p, key: p.size * (1 + Math.abs(p.glow) * 0.8) * (0.75 + 0.5 * scatter(seed + i + 1)), leine: leinen.has(p) }));
+/**
+ * Größe eines Teils, um ±25 % gestreut: Aus einem Zaun verschwindet eine Latte nach der anderen, nie der ganze Zaun. Leinen streuen nicht, sonst fehlten mitten im Seil Stücke. Leuchtendes bleibt länger, es strahlt über seinen Bildpunkt hinaus.
+ * Ein Bund zählt als Ganzes, und zwar etwas mehr als sein größtes Teil: Vom Fachwerk sieht man das Muster noch, wenn einzelne Balken kaum einen Bildpunkt breit sind.
+ * `nummer`: danach wird gestreut, ohne zählt die Stelle in `parts`.
+ */
+export const bewerte = (parts: readonly Part[], nummer: (i: number) => number = (i) => i): Keyed[] => {
+  const leinen = findeLeinen(parts), bunde = new Map<Bund, { size: number; streu: number }>();
+  parts.forEach(({ bund, size }, i) => {
+    if (!bund) return;
+    const b = bunde.get(bund);
+    if (b) b.size = Math.max(b.size, size);
+    else bunde.set(bund, { size: Math.max(size, bund.weite ?? 0), streu: 1.1 + 0.4 * scatter(nummer(i) + 1) });
+  });
+  return parts.map((p, i) => {
+    const b = p.bund && bunde.get(p.bund), leine = !b && leinen.has(p), nr = nummer(i);
+    return { p, key: b ? b.size * b.streu : p.size * (1 + Math.abs(p.glow) * 0.8) * (leine ? 1 : 0.75 + 0.5 * scatter(nr + 1)), leine, nr };
+  });
 };
-export const reihe = (a: Keyed, b: Keyed): number => (a.leine !== b.leine ? (a.leine ? -1 : 1) : a.leine ? a.key - b.key : b.key - a.key);
+export const reihe = (a: Pick<Keyed, 'key' | 'leine'>, b: Pick<Keyed, 'key' | 'leine'>): number => (a.leine !== b.leine ? (a.leine ? -1 : 1) : a.leine ? a.key - b.key : b.key - a.key);
 
 /** Dicker ist kein Seil mehr, kürzer sind es Haken, Bügel und Ringe. Ab `LANG` mal so lang wie dick gilt auch ein einzelnes Stück als Leine. */
 const DICK = 0.8, KURZ = 3, LANG = 40;
@@ -127,6 +142,12 @@ export const leineImBild = (d: number): number => d * (bild.view?.px ?? 0) * bil
 
 /** So viele Schattenpunkte dick muss ein Schattenwerfer mindestens sein. Dünneres trifft die Schattenkarte zu selten. */
 const SCHATTEN = 0.5;
+/** So viele Bildpunkte neben dem Gebauten darf eine Fassung aus `masken.ts` liegen. Sie lässt nur weg, was man nicht sieht. */
+const VERSATZ = 0.5;
+/** Was davon in diesem Abstand in Welteinheiten bleibt */
+export const genau = (d: number): number => d * bild.view!.px * VERSATZ;
+/** Dasselbe für die Schattenkarte, mit ihrem wirklichen Punkt */
+export const genauImSchatten = (): number => (bild.sonne?.texel ?? 0) * SCHATTEN;
 /** Die Grenze wächst stetig mit dem Abstand zum Blickpunkt: Beim Zoomen geht ein Schatten nach dem anderen, beim Schwenken keiner. */
 export const kleinsterWerfer = (): number => (bild.sonne?.punkt ?? 0) * SCHATTEN;
 

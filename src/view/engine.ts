@@ -15,9 +15,9 @@ export type { Quality };
  */
 export type Settings = { leicht: boolean; pixel: number; mehr: number; reihen: number; shadow: number; samples: number; dof: number; ao: number; bloom: boolean; farShadow: number; fein: Fein };
 /** Mittel und hoch zeichnen alles ab gut einem halben Bildpunkt. Niedrig ist für Tablets und Telefone, deren Grafik an vielen kleinen Dreiecken schwer trägt. */
-const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2 };
+const VOLL: Fein = { teile: 0.6, weit: Infinity, leinen: 0.6, ganz: 0, boden: 0.6, masche: 2, zelle: 18000 };
 export const QUALITY: Record<Quality, Settings> = {
-  niedrig: { leicht: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4 } },
+  niedrig: { leicht: true, pixel: 1, mehr: 0, reihen: 1, shadow: 1024, samples: 0, dof: 0, ao: 0, bloom: true, farShadow: 0, fein: { teile: 0.75, weit: 800, leinen: 0.2, ganz: 0.6, boden: 1.2, masche: 4, zelle: 9000 } },
   mittel: { leicht: false, pixel: 1.25, mehr: 1.8, reihen: 1.25, shadow: 2048, samples: 2, dof: 22, ao: 0, bloom: true, farShadow: 2048, fein: VOLL },
   hoch: { leicht: false, pixel: 2, mehr: 0, reihen: 1.5, shadow: 4096, samples: 4, dof: 22, ao: 9, bloom: true, farShadow: 4096, fein: VOLL },
 };

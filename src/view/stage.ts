@@ -54,6 +54,9 @@ const HIMMELSLICHT = 2.2, SCHEIN = new THREE.Color();
 /** Aussehen der Ringzüge nach ihrer Kennung in regions/network.ts */
 export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
 
+/** Alle festen Körper, aus denen `Tiles` Netze macht. `tools/masken.mjs` rechnet für dieselben. */
+export const festes = (g: Geo, homes: Houses, scenery: Scenery, tracks: TrackView): Geo[] => [g, ...homes.fixed, ...scenery.fixed, tracks.fixed, zäune(), landBodies()];
+
 /** Was `Stage.build` in eigenen Schritten vorbereitet. `wald`: Bäume des Umlands, die Schnee tragen */
 type Bauteile = {
   readonly room: Room; readonly maps: GroundMaps; readonly wins: Win[]; readonly smokes: Smoke[]; readonly trees: ReturnType<typeof plantTrees>; readonly chart: ReturnType<typeof groundChart>;
@@ -145,7 +148,7 @@ export class Stage {
     await pause();
     const tracks = new TrackView(), ground = buildGround(edgeCut(built) + tunnelCut(), [...edgeRects(built), ...tunnelRects]);
     await pause();
-    const shapes = townTrees(brush), wald = landTrees(shapes.length), forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]), fixed = [g, ...homes.fixed, ...scenery.fixed, tracks.fixed, zäune(), landBodies()];
+    const shapes = townTrees(brush), wald = landTrees(shapes.length), forest = new Forest([...trees.filter((t) => !istBaum(t)), ...wald], [...shapes, ...landShapes]), fixed = festes(g, homes, scenery, tracks);
     await pause();
     // Mit `atem`: `pause` meldet jeden Halt als Schritt des Aufbaus, und hier hinge ihre Zahl vom Gerät ab.
     const tiles = await Tiles.gemach(fixed, matTiles, atem);

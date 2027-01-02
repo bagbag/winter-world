@@ -45,7 +45,7 @@ function weite({ min, max }: THREE.Box3, pos: ArrayLike<number>, ab: number, bis
   max.set(x1, y1, z1);
 }
 /** Verschmilzt geordnete Teile (`reihe`) zu einem Netz aus Zellen. `schmal`: siehe `Baker`. Hält nach jeweils `bissen` Teilen inne. */
-export function* zellennetz(sorted: readonly Keyed[], schmal: boolean, bissen = Infinity): Generator<boolean, { readonly form: THREE.BufferGeometry; readonly zelle: Zelle }> {
+export function* zellennetz(sorted: readonly Keyed[], schmal: boolean, bissen = Infinity): Generator<boolean, { readonly form: THREE.BufferGeometry; readonly zelle: Zelle; /** In der Ordnung der Liste */ readonly teile: readonly Keyed[]; /** Wo im Netz die Ecken jedes Teils beginnen */ readonly erste: Uint32Array }> {
   const alles = new THREE.Box3(), kleinste: [Zelle, readonly Keyed[]][] = [];
   for (let i = 0; i < sorted.length; i++) {
     const { p } = sorted[i]!;
@@ -74,7 +74,7 @@ export function* zellennetz(sorted: readonly Keyed[], schmal: boolean, bissen = 
   form.boundingBox = umfasse(zelle).clone();
   // Aus dem Kasten statt aus allen Ecken: spart beim Nachreichen den zweiten Durchlauf.
   form.boundingSphere = zelle.box.getBoundingSphere(new THREE.Sphere());
-  return { form, zelle };
+  return { form, zelle, teile: kleinste.flatMap(([, t]) => t), erste: baker.erste };
 }
 /** Leinen ab `leine`, alles andere ab `size` */
 function nimm(f: Folge, leine: number, size: number, out: Strecken): void {
@@ -92,11 +92,10 @@ function sammle(z: Zelle, schatten: boolean, out: Strecken, leine: number, size:
   for (const k of z.kinder) sammle(k, schatten, out, leine, size, lage);
 }
 /**
- * Stellt zusammen, was davon zu zeichnen ist: Teile ab `punkte` Bildpunkten, bei 0 alle. `neu`: Kleineres fehlt noch. `lage`: wo das Netz steht, wenn es sich bewegt. false: nichts
+ * Stellt zusammen, was davon zu zeichnen ist: Teile ab `punkte` Bildpunkten, bei 0 alle, und keins unter `mindestens`. `lage`: wo das Netz steht, wenn es sich bewegt. false: nichts
  * Wie klein etwas sein darf, misst für alle Zellen derselbe Abstand `d`. Von jeder Zelle aus gemessen, fehlte manchem Haus über der Stadt das Fachwerk.
  */
-export function wähleZellen(z: Zelle, schatten: boolean, out: Strecken, d: number, punkte: number, neu = 0, lage?: THREE.Matrix4): boolean {
-  const mindestens = schatten ? Math.max(neu, kleinsterWerfer()) : neu;
+export function wähleZellen(z: Zelle, schatten: boolean, out: Strecken, d: number, punkte: number, mindestens = 0, lage?: THREE.Matrix4): boolean {
   out.leere();
   sammle(z, schatten, out, Math.max(leineImBild(d), mindestens), Math.max(imBild(d, punkte), mindestens), lage);
   return out.n > 0;
@@ -123,7 +122,7 @@ export function graded(g: Geo, material: THREE.Material, receive = true, immer =
   mesh.intersectsFrustum = (f) => {
     if (!bild.view) return true;
     const s = bild.sonne?.istLicht(f) ?? false, punkte = immer ? bild.fein.ganz : bild.fein.teile, d = punkte ? BOX.copy(zelle.box).applyMatrix4(mesh.matrixWorld).distanceToPoint(bild.view.pos) : 0;
-    return wähleZellen(zelle, s, s ? schatten : im, d, punkte, 0, mesh.matrixWorld);
+    return wähleZellen(zelle, s, s ? schatten : im, d, punkte, s ? kleinsterWerfer() : 0, mesh.matrixWorld);
   };
   return mesh;
 }

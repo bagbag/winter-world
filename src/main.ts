@@ -27,6 +27,8 @@ import { fahrgäste } from './view/cabin/fahrgast.ts';
 import { places } from './view/cabin/places.ts';
 import { plätze } from './view/mittendrin/index.ts';
 import type { Boden } from './view/table/boden.ts';
+import { lichtteil } from './view/lichtbahn.ts';
+import { holePaket } from './view/maskendateien.ts';
 import { ladeSchriften } from './view/schriften.ts';
 import type { Bühne } from './view/mittendrin/quelle.ts';
 import { Stage } from './view/stage.ts';
@@ -261,6 +263,8 @@ export async function main(start: Startbild, { ort, sparsamer }: Rückkehr, bode
     }
     messung?.marke('rest');
   };
+  // Kommt erst an die Reihe, wenn alle Nahdetails da sind, siehe `Tiles.work`.
+  stage.tiles.lade(holePaket, lichtteil());
   requestAnimationFrame(loop);
   let begonnen = false;
   start.begun = () => {

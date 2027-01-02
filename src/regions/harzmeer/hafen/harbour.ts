@@ -118,15 +118,17 @@ export const crane = moving<CraneState & { /** Nickt nach vorn, solange das Gege
       name: 'ausleger', parent: 'dreh', at: JIB,
       base: (g) => {
         const r = (t: number) => 0.42 - 0.27 * t;
-        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) g.beam([a * r(0), b * r(0) * 0.9, 0.1], [a * r(1), b * r(1), JIB_L - 0.15], 0.075, HUE.wood, { snow: 0.5 });
-        g.beam([-0.45, 0, 0], [0.45, 0, 0], 0.13, HUE.brass);
-        for (let i = 0; i < 7; i++) {
-          const p = i / 7, q = (i + 1) / 7, z = (t: number) => 0.2 + t * (JIB_L - 0.5), f = i % 2 ? 1 : -1;
-          for (const s of [-1, 1]) {
-            g.beam([s * r(p), -f * r(p) * 0.9, z(p)], [s * r(q), f * r(q) * 0.9, z(q)], 0.05, HUE.wood, { snow: 0.4 });
-            g.beam([-f * r(p), s * r(p) * 0.9, z(p)], [f * r(q), s * r(q) * 0.9, z(q)], 0.05, HUE.wood, { snow: 0.4 });
+        g.alsGanzes(0.6, () => {
+          for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) g.beam([a * r(0), b * r(0) * 0.9, 0.1], [a * r(1), b * r(1), JIB_L - 0.15], 0.075, HUE.wood, { snow: 0.5 });
+          g.beam([-0.45, 0, 0], [0.45, 0, 0], 0.13, HUE.brass);
+          for (let i = 0; i < 7; i++) {
+            const p = i / 7, q = (i + 1) / 7, z = (t: number) => 0.2 + t * (JIB_L - 0.5), f = i % 2 ? 1 : -1;
+            for (const s of [-1, 1]) {
+              g.beam([s * r(p), -f * r(p) * 0.9, z(p)], [s * r(q), f * r(q) * 0.9, z(q)], 0.05, HUE.wood, { snow: 0.4 });
+              g.beam([-f * r(p), s * r(p) * 0.9, z(p)], [f * r(q), s * r(q) * 0.9, z(q)], 0.05, HUE.wood, { snow: 0.4 });
+            }
           }
-        }
+        });
         turn(g, [[0, -0.09], [0.24, -0.09], [0.16, 0], [0.24, 0.09], [0, 0.09]], 0, 0, JIB_L, HUE.band, { rz: Math.PI / 2, seg: 14 });
       },
       detail: (g) => {

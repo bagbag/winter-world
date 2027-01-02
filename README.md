@@ -9,7 +9,10 @@ npm install
 npm run dev       # Entwicklung, Adresse steht in der Ausgabe
 npm run build     # Typen prüfen, fertige Seite nach dist/
 npm run preview   # fertige Seite ansehen
+npm run masken    # was verdeckt ist, spart rund ein Viertel der Dreiecke
 ```
+
+`masken` ist freiwillig: Ohne die Pakete in `masken/` sieht alles gleich aus. Der erste Lauf rechnet auf allen Kernen ein paar Minuten, danach nur, was sich geändert hat. Beim Veröffentlichen läuft es von selbst.
 
 Nötig sind Node, das TypeScript direkt ausführt (entwickelt mit Version 26), und ein Browser mit WebGL 2.
 

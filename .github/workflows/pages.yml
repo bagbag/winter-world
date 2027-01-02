@@ -28,6 +28,19 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # Welche Dreiecke man nie sieht, je Kachel ein Paket (tools/masken.mjs). Hier liegt, was frühere Läufe schon gerechnet haben, neu entsteht nur, was sich geändert hat.
+      # Jeder veröffentlichte Lauf sichert seinen Stand (rund 1,5 MB), auch einen halben. GitHub räumt auf, was sieben Tage niemand brauchte.
+      - uses: actions/cache@v6
+        with:
+          path: masken
+          key: masken-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: masken-
+      # Scheitert das oder reicht die Zeit nicht, erscheint die Seite trotzdem: Sie zeichnet dort alles. Der Lauf zeigt dann eine Warnung.
+      # Erst beiseite: Stirbt das Werkzeug schon beim Start, veröffentlicht so niemand Pakete einer früheren Welt.
+      - run: mkdir -p masken/alt && find masken -maxdepth 1 -name '*.maske' -exec mv {} masken/alt/ \;
+      - run: npm run masken -- --frist 900
+        timeout-minutes: 20
+        continue-on-error: true
       # Die Seite liegt dort in einem Unterordner, deshalb relative Pfade.
       - run: npm run build -- --base=./
       - uses: actions/configure-pages@v6

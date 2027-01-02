@@ -39,16 +39,16 @@ Zwei verschiedenfarbige Flächen in fast derselben Ebene flimmern, sobald sich d
 
 ## Aufwand prüfen
 
-**Stand, gezählt um 15 Uhr am gebauten Stand** (`npm run build -- --base=./`). Tausend Dreiecke in Bild und nahem Schatten, einzelne Zeichnungen in beiden zusammen, dazu alle Texturen und Zeichenpuffer in MB nach der Fahrt über alle Blicke:
+**Stand, gezählt um 15 Uhr am gebauten Stand** (`npm run masken`, dann `npm run build -- --base=./`), sobald alle Listen für Verdecktes da sind. Tausend Dreiecke in Bild und nahem Schatten, einzelne Zeichnungen in beiden zusammen, dazu alle Texturen und Zeichenpuffer in MB nach der Fahrt über alle Blicke:
 
 | | Stadt | Markt | Tisch | Bildspeicher |
 |---|---|---|---|---|
-| Telefon 440x752, „niedrig“ | 972 + 565, 1.438 | 468 + 402, 810 | 776 + 505, 1.321 | 144 |
-| Telefon 440x752, „mittel“ | 1.288 + 714, 1.574 | 503 + 440, 806 | 1.364 + 732, 2.297 | 230 |
-| Telefon 440x752, „hoch“ | 1.352 + 890, 1.620 | 515 + 453, 808 | 1.486 + 833, 2.376 | 425 |
-| Tablet 1280x800, „niedrig“ | 1.436 + 695, 1.661 | 579 + 461, 829 | 1.288 + 796, 1.835 | 154 |
-| Tablet 1280x800, „mittel“ | 1.681 + 846, 1.743 | 585 + 479, 817 | 2.327 + 1.183, 3.091 | 277 |
-| Tablet 1280x800, „hoch“ | 1.766 + 1.049, 1.796 | 587 + 476, 809 | 2.550 + 1.317, 3.178 | 539 |
+| Telefon 440x752, „niedrig“ | 709 + 356, 1.433 | 438 + 276, 857 | 644 + 295, 1.260 | 144 |
+| Telefon 440x752, „mittel“ | 940 + 451, 1.558 | 507 + 306, 878 | 1.067 + 440, 2.168 | 230 |
+| Telefon 440x752, „hoch“ | 988 + 623, 1.618 | 517 + 315, 879 | 1.168 + 542, 2.289 | 425 |
+| Tablet 1280x800, „niedrig“ | 1.033 + 438, 1.629 | 573 + 303, 785 | 1.074 + 474, 1.814 | 154 |
+| Tablet 1280x800, „mittel“ | 1.242 + 535, 1.717 | 579 + 310, 800 | 1.792 + 710, 2.935 | 277 |
+| Tablet 1280x800, „hoch“ | 1.325 + 715, 1.773 | 581 + 309, 794 | 2.029 + 857, 3.101 | 539 |
 
 Blicke: Stadt `0, 6`, Neigung 0,55, Abstand 190; Markt `-12, 4`, 0,62, 45; Tisch `0, 0`, 0,75, 800. Telefon mit Dichte 3, Tablet mit 2. Wer etwas Größeres ändert, zählt neu und ersetzt die Tabelle. Zeiten entscheiden die echten Geräte mit `?diagnose`.
 
@@ -89,7 +89,13 @@ Blicke: Stadt `0, 6`, Neigung 0,55, Abstand 190; Markt `-12, 4`, 0,62, 45; Tisch
   - Auf allen Stufen entfällt, was außerhalb des Bildes liegt und auch keinen Schatten hineinwirft (`SunShadow.trifft`). Was nur Schatten ins Bild wirft, zeichnet die Kamera nicht (`imBild` in `tiles.ts`).
   - Seile, Kabel und Girlanden haben eine eigene Grenze (`leinen`), damit nichts zu schweben scheint. `findeLeinen` in `view/fein.ts` erkennt sie an der Form: dünn, rund und sehr lang, oder gleiche Stücke gleicher Farbe Ende an Ende, zusammen mindestens 3 Einheiten lang. Wer ein Seil anders baut, prüft es auf „niedrig“ aus der Ferne.
   - Weiter geht es auf „niedrig“ nicht unbemerkt: Ab `teile` 0,9 fehlen über der Stadt die Stützen der Seilbahn, bei 1,1 schwebt ein Laternenkopf, ab `ganz` 1 fehlt die rote Kirchentür. Gibt steiles Gelände früher nach als auf „mittel“ (`KANTE` in `terrain.ts`), schließt sich der Anschnitt der Geschenkefabrik.
-- **Schatten wirft auf jeder Stufe nur, was mindestens einen halben Schattenpunkt dick ist** (`kleinsterWerfer` in `fein.ts`). Der Punkt zählt dafür so, als wüchse der Schattenkasten stetig (`punkt` in `shadows.ts`). Der Kasten wächst in Stufen von einem Viertel: Nach dem wirklichen Punkt verschwänden beim Zoomen viele Schatten mit einem Schlag (`test/fein.test.ts`). Auf „niedrig“ fehlen dadurch aus der Ferne Schatten von Zaunlatten und Gittern, vom Ausleger des Hafenkrans und ab etwa Abstand 320 von der Pinzette.
+- **Was von den Kacheln niemand sehen kann, entfällt** (`view/masken.ts`): Rückwände, Böden, was hinter anderem steckt, und ebenso, was im Schatten von anderem liegt. `npm run masken` rechnet das je Kachel vor, das Gerät lädt die Pakete (zusammen rund 1,5 MB) nach dem ersten Bild, die nächsten zuerst. Fehlt eines oder passt es nicht, zeichnet die Kachel wie gebaut.
+  - Maßstab ist das gebaute Bild: höchstens ein halber Bildpunkt daneben. Vier Stufen je nach Abstand, im Schatten ebenso viele, jede für Vormittag, Nachmittag und Mond. Steht die Kamera im Guckloch, gelten die Masken fürs Bild nicht.
+  - Zwei Netze auf denselben Ecken: das gebaute und eines nur mit dem, was bleibt (`Fassung`). Ihre Zellen teilen sich neu nach dem, was bleibt, auf „niedrig“ feiner (`zelle` in `QUALITY`). Feiner als dort kostet mehr Zeichnungen als vorher.
+  - Zusammen brauchen sie unter 20 MB. Liegen über 8 MB auf der Grafikkarte, geht die am längsten unbenutzte Liste. Ohne Pakete bleiben rund 3 MB für die Nummern der Bauteile.
+  - Bewegtes, Areale mit eigenem Netz und das Zimmer haben keine Masken.
+  - **Was zusammen ein Muster ergibt, zählt als Ganzes** (`Geo.alsGanzes`): Fachwerk und das Gitter eines Auslegers bleiben oder fehlen gemeinsam und werfen auch gemeinsam Schatten. Für Bewegtes ist das der einzige Weg dorthin, so bei Hafenkran, Fischkran und Pinzette; am Kran im Bauhof steht der Ausleger fest.
+- **Schatten ohne Maske wirft auf jeder Stufe nur, was mindestens einen halben Schattenpunkt dick ist** (`kleinsterWerfer` in `fein.ts`), also Bewegtes und Kacheln, deren Paket noch fehlt. Der Punkt zählt dafür so, als wüchse der Schattenkasten stetig (`punkt` in `shadows.ts`). Der Kasten wächst in Stufen von einem Viertel: Nach dem wirklichen Punkt verschwänden beim Zoomen viele Schatten mit einem Schlag (`test/fein.test.ts`). Auf „niedrig“ erscheinen Schatten von Zaunlatten und Gittern aus der Ferne deshalb erst mit dem Paket.
 - **Festes zerfällt in Zellen** (`view/zellen.ts`), in Kacheln wie in Arealen und im Zimmer. Was mehr als 36.000 Ecken hat, teilt sich nach dem Ort seiner Teile in Viertel, Großes (ab 0,7) und Leinen getrennt vom Übrigen. Bild und Schatten nehmen je nur die Zellen, die sie brauchen, und ein einziger Aufruf zeichnet die Stücke (`Streckennetz` in `strecken.ts`).
   - Wie klein etwas sein darf, misst ein Abstand für die ganze Kachel: Von jeder Zelle aus gemessen, verlor ein Haus über der Stadt sein Fachwerk.
   - Kleinere Zellen sparen Dreiecke und kosten Zeichnungen, die WebKit einzeln nachbildet. Mit 18.000 Ecken wären es am Tisch fast dreimal so viele Zeichnungen für fast gleich viele Dreiecke. Lücken zwischen zwei Stücken mitzuzeichnen spart fast keine Zeichnung und zeigt Kleinkram, der fehlen soll.

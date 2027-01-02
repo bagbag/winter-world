@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Geo, Opt } from '../geo.ts';
+import type { Bund, Geo, Opt } from '../geo.ts';
 import type { SignOpts } from '../material.ts';
 import type { Win } from '../windows.ts';
 import type { House } from '../../world/layout.ts';
@@ -29,6 +29,7 @@ export class Pen {
   readonly out: Sinks;
   readonly h: Shell;
   private m = new THREE.Matrix4();
+  private readonly fachwerk: Bund = {};
 
   constructor(out: Sinks, h: Shell) {
     this.out = out;
@@ -43,6 +44,10 @@ export class Pen {
     this.m = was.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z));
     this.form.at(x, y, z, ry, () => this.trim.at(x, y, z, ry, () => this.near.at(x, y, z, ry, fn)));
     this.m = was;
+  }
+  /** Was `fn` an Balken anbringt, bleibt oder fehlt am ganzen Haus gemeinsam. */
+  gefüge(fn: () => void): void {
+    this.trim.alsGanzes(0, fn, this.fachwerk);
   }
   world(x: number, y: number, z: number): THREE.Vector3 {
     return new THREE.Vector3(x, y, z).applyMatrix4(this.m);

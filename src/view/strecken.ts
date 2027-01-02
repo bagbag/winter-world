@@ -83,7 +83,7 @@ export type Wagen = { readonly mesh: Streckennetz; readonly bild: Strecken; read
 export class Streckenzug extends Streckennetz {
   imBild: readonly Wagen[] = [];
   imSchatten: readonly Wagen[] = [];
-  private readonly ecken = new WeakMap<WebGLProgram, Map<Streckennetz, WebGLVertexArrayObject>>();
+  private readonly ecken = new WeakMap<WebGLProgram, WeakMap<Streckennetz, WebGLVertexArrayObject>>();
   /** Läuft gerade ein gewöhnlicher Durchgang? `Engine` nimmt beim Aufwärmen `onBeforeRender` weg und will nur das eine Dreieck. */
   private dran = false;
   private viele: WEBGL_multi_draw | null = null;
@@ -105,7 +105,7 @@ export class Streckenzug extends Streckennetz {
     // Die Grafik ist weg, das Ereignis dazu steht noch aus.
     if (!programm) return;
     let bekannt = this.ecken.get(programm);
-    if (!bekannt) this.ecken.set(programm, (bekannt = new Map()));
+    if (!bekannt) this.ecken.set(programm, (bekannt = new WeakMap()));
     // three merkt sich, welche Ecken es zuletzt gewählt hat. Genau die müssen gelten, sobald es wieder an der Reihe ist.
     let zuletzt = c.getParameter(c.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject;
     for (const wagen of liste) {

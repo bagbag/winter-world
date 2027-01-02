@@ -447,6 +447,9 @@ export class Messung {
       eng.luft = 0;
       this.zeichne(STADT);
       for (; stage.tiles.pending; await this.atem(true)) for (const ab = performance.now(); performance.now() - ab < 30 && stage.tiles.work(stage.view, 30); );
+      // Ohne die Pakete für Verdecktes mäße jede Runde etwas anderes. Kommen sie nicht, misst er trotzdem.
+      for (const bis = performance.now() + 20_000; stage.tiles.lückenhaft && performance.now() < bis; await this.atem(true)) stage.tiles.work(stage.view, 30);
+      this.stand.kopf.push(`Listen für Verdecktes: ${stage.tiles.passend} von ${stage.tiles.kachelzahl} passen`);
       // Auch Zimmer und Leute an den anderen Orten entstehen nach und nach.
       for (const b of [MARKT, TISCH, STADT]) for (let i = 0; i < 20; i++, await this.atem(true)) this.sieh(b, 1 / 30);
       for (const v of l) v.an?.(this.m)();

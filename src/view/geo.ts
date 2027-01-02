@@ -5,7 +5,9 @@ import { STUFF, type Stuff } from './surface.ts';
 
 export type Opt = { ry?: number; rx?: number; rz?: number; snow?: number; glow?: number; q?: number; sx?: number; sy?: number; sz?: number; stuff?: Stuff };
 /** Ein Bauteil, bevor es ins Netz eingeht. `size` ist seine zweitgrößte Ausdehnung in Welteinheiten. */
-export type Part = { shape: THREE.BufferGeometry; at: THREE.Matrix4; r: number; g: number; b: number; snow: number; glow: number; q: number; stuff: number; size: number };
+export type Part = { shape: THREE.BufferGeometry; at: THREE.Matrix4; r: number; g: number; b: number; snow: number; glow: number; q: number; stuff: number; size: number; bund?: Bund };
+/** Alles vom selben Bund gehört zusammen: Es bleibt oder fehlt gemeinsam, etwa das Fachwerk eines Hauses. `weite`: So dick wirkt es als Ganzes, wenn seine Teile zusammen viel breiter sind als jedes für sich, etwa Gitterwerk. */
+export type Bund = { readonly weite?: number };
 
 const cache = new Map<string, THREE.BufferGeometry>();
 const unit = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
@@ -62,6 +64,27 @@ export function cornersOf(shape: THREE.BufferGeometry): Corners {
   const made = { pick: pick.slice(0, found), index };
   corners.set(shape, made);
   return made;
+}
+
+/** Breite Felder für wenige Ecken zu nehmen, kostete über alle Kacheln das Zehnfache. */
+export type Ecken = Uint8Array | Uint16Array | Uint32Array;
+const listen = new WeakMap<THREE.BufferGeometry, Ecken>(), gleiche = new Map<number, WeakRef<Ecken>[]>();
+/** `cornersOf(shape).index`, so schmal wie möglich. Formen mit derselben Liste teilen sie sich: Jeder Quader hat dieselbe, gleich wie groß. Wer sie behält, hält damit nicht die Form. */
+export function eckenListe(shape: THREE.BufferGeometry): Ecken {
+  const old = listen.get(shape);
+  if (old) return old;
+  const { pick, index } = cornersOf(shape);
+  let h = index.length;
+  for (let i = 0; i < index.length; i++) h = Math.imul(h ^ index[i]!, 0x01000193);
+  const da = (gleiche.get(h) ?? []).filter((r) => r.deref());
+  let l = da.map((r) => r.deref()!).find((q) => q.length === index.length && q.every((v, i) => v === index[i]));
+  if (!l) {
+    l = new (pick.length <= 256 ? Uint8Array : pick.length <= 65536 ? Uint16Array : Uint32Array)(index);
+    da.push(new WeakRef(l));
+  }
+  gleiche.set(h, da);
+  listen.set(shape, l);
+  return l;
 }
 
 /**
@@ -157,7 +180,18 @@ export class Geo {
   glow = 0;
   q = 5;
   stuff: Stuff = 'lack';
+  private bund: Bund | undefined;
 
+  /**
+   * Was `fn` baut, bleibt oder fehlt gemeinsam und wirft seinen Schatten als Ganzes, so weit weg wie ein Körper von dieser `weite`.
+   * Für Gitterwerk: Jeder Stab ist zu dünn für einen Schatten, alle zusammen werfen einen breiten. `bund`: gehört zu einem, den es schon gibt.
+   */
+  alsGanzes(weite: number, fn: () => void, bund: Bund = { weite }): void {
+    const vorher = this.bund;
+    this.bund = bund;
+    fn();
+    this.bund = vorher;
+  }
   get empty(): boolean {
     return this.parts.length === 0;
   }
@@ -173,7 +207,7 @@ export class Geo {
     const m = new THREE.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), S.set(sx * (o.sx ?? 1), sy * (o.sy ?? 1), sz * (o.sz ?? 1)));
     m.premultiply(this.stack[this.stack.length - 1]!);
     C.set(color);
-    this.parts.push({ shape: g, at: m, r: C.r, g: C.g, b: C.b, snow: o.snow ?? this.snow, glow: o.glow ?? this.glow, q: o.q ?? this.q, stuff: code(o.stuff ?? this.stuff, m), size: sizeOf(g, m) });
+    this.parts.push({ shape: g, at: m, r: C.r, g: C.g, b: C.b, snow: o.snow ?? this.snow, glow: o.glow ?? this.glow, q: o.q ?? this.q, stuff: code(o.stuff ?? this.stuff, m), size: sizeOf(g, m), ...(this.bund && { bund: this.bund }) });
     return this;
   }
   /** Quader; y ist die Unterkante. */

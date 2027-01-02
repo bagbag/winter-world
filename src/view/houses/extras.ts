@@ -29,7 +29,7 @@ export function erker(p: Pen, l: Look, F: Frame, r: Rng): void {
     p.at(0, 0, D, 0, () => {
       const list = holes([-0.36, 0.36], 0.56);
       drawWall(p, plain, [[-w / 2, y0], [w / 2, y0], [w / 2, y1], [-w / 2, y1]], list, c, r, { plain: true });
-      if (style === 'fachwerk') for (let i = 0; i < last; i++) timberFloor(p, l, w, i ? floorBase(F, i + 1) : y0, i === last - 1 ? y1 : floorBase(F, i + 2), list.slice(i * 2, i * 2 + 2), true);
+      if (style === 'fachwerk') for (let i = 0; i < last; i++) p.gefüge(() => timberFloor(p, l, w, i ? floorBase(F, i + 1) : y0, i === last - 1 ? y1 : floorBase(F, i + 2), list.slice(i * 2, i * 2 + 2), true));
       else for (let i = 0; i < last; i++) plate(p.trim, w - 0.2, 0.3, 0.03, 0, floorBase(F, i + 1) + 0.2 + (i ? 0 : 0.1), 0, l.trimC, STEIN);
     });
     for (const s of [-1, 1])

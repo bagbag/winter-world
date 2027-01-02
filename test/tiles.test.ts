@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { bild } from '../src/view/fein.ts';
 import { Geo, bake } from '../src/view/geo.ts';
+import { Maske } from '../src/view/masken.ts';
 import { Tiles } from '../src/view/tiles.ts';
 import { View } from '../src/view/view.ts';
 const box = (x: number, n = 5) => { const g = new Geo(); for (let i = 0; i < n; i++) g.box(1, 1, 1, x + i * 0.1, 0, 10, 0xffffff); return g; };
@@ -109,4 +110,32 @@ test('Kommt zu einer Kachel ein Netz dazu, wählen ihre übrigen neu', () => {
   while (t.list.length < 2) t.work(v, Infinity);
   assert.ok(!weit.equals(erste!.whole), 'Die Kachel ist gewachsen');
   assert.equal(erste!.ruht, false);
+});
+test('Mit Paket zeichnet eine Kachel nur, was darin steht, ohne passendes alles', async () => {
+  const g = new Geo(), vorher = { ...bild }, cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
+  for (let i = 0; i < 300; i++) g.box(1, 1, 1, 2 + (i % 20) * 3, 0, 2 + Math.floor(i / 20) * 3, 0xffffff);
+  cam.position.set(30, 120, 160);
+  cam.lookAt(30, 0, 20);
+  const view = new View().set(cam, new THREE.Vector3(30, 0, 20), 800, true), sonne = { texel: 0.5, punkt: 0.5, dir: new THREE.Vector3(0, 1, 0), trifftKasten: () => true, istLicht: () => false };
+  for (const passt of [true, false]) {
+    const t = new Tiles([g], new THREE.MeshBasicMaterial()), [kachel] = t.list, stand = t.stand(t.namen[0]!), n = stand.dreiecke as number[];
+    Object.assign(bild, { view, sonne });
+    t.lade(async () => Maske.schreib({ ...stand, lage: stand.lage + (passt ? 1e-6 : 0.5) }, (_, teil) => Array.from({ length: n[teil]! }, (_, i) => (i < 2 ? 1 : 0))), () => 0);
+    for (let i = 0; i < 40; i++) {
+      t.select(1);
+      t.work(view, 50);
+      await new Promise((ok) => setTimeout(ok));
+    }
+    t.select(1);
+    const { fern, wurf, bau } = kachel!, summe = (s: { n: number; counts: Int32Array }): number => s.counts.subarray(0, s.n).reduce((a, b) => a + b, 0) / 3;
+    assert.equal(t.passend, passt ? 1 : 0);
+    if (passt) {
+      assert.ok(fern!.an && wurf!.an && !kachel!.mesh.visible);
+      assert.deepEqual([summe(fern!.bild), summe(wurf!.schatten)], [600, 600]);
+    } else {
+      assert.ok(!fern && !wurf && !bau && kachel!.mesh.visible);
+      assert.equal(summe(kachel!.bild), 3600);
+    }
+  }
+  Object.assign(bild, vorher);
 });

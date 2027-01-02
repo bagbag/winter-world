@@ -32,6 +32,7 @@ export default {
   Vorbereitung: 'Preparation',
   'Fenster {0} × {1}, Pixeldichte {2}, gezeichnet {3} × {4}': 'Window {0} × {1}, pixel ratio {2}, drawn at {3} × {4}',
   'Eingestellt: {0}': 'Setting: {0}',
+  'Listen für Verdecktes: {0} von {1} passen': 'Lists of hidden parts: {0} of {1} match',
   'Eingestellt: Automatisch, gerade {0}': 'Setting: Automatic, currently {0}',
   'Eingestellt: Auflösung {0}, Schatten {1}, Kleinteile {2}, Effekte {3}': 'Setting: resolution {0}, shadows {1}, small parts {2}, effects {3}',
   'Sparsamer geladen als sonst.': 'Loaded at a lower level than usual.',
