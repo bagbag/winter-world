@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { guckloch } from './camera/peep.ts';
 import { bewerte, bild, genau, genauImSchatten, Gewählt, kleinsterWerfer, reihe, type Keyed } from './fein.ts';
-import { cornersOf, eckenListe, type Ecken, type Geo, type Part } from './geo.ts';
+import { cornersOf, eckenListe, type Ecken, type Festes, type Geo, type Part } from './geo.ts';
 import { kastenBei } from './huelle.ts';
-import { ablegen } from './kopie.ts';
+import { ablegen, packen } from './kopie.ts';
 import { BILD, Fassung, LICHTER, lagewert, Maske, SCHATTEN, type Bau, type Stand } from './masken.ts';
 import { Ruhegruppe } from './ruhe.ts';
 import { Strecken, Streckennetz, Streckenzug, streckenTiefe } from './strecken.ts';
@@ -31,7 +31,7 @@ type Seen = (at: THREE.Vector3) => boolean;
  */
 type Tile = {
   readonly mesh: Streckennetz; readonly zelle: Zelle; readonly box: THREE.Box3; readonly whole: THREE.Box3; readonly at: THREE.Vector3; /** 0 gerade angekommen … 1 ganz da */ here: number; readonly seen: Seen | undefined;
-  /** Nachgereicht, ohne Schatten */ readonly nah: boolean; /** Größtes Teil */ readonly top: number; /** Ist etwas davon im Bild? Sonst wirft es nur Schatten hinein. */ imBild: boolean; /** Ganz angekommen: Die Auswahl gilt, bis Blick, Sonne oder `da` sich ändern. */ ruht: boolean; /** Was `seen` zuletzt sagte */ da: boolean; readonly bild: Strecken; readonly schatten: Strecken;
+  /** Nachgereicht, ohne Schatten */ readonly nah: boolean; /** Wirft und bekommt es Schatten? Bei eigenem Werkstoff sagt das `Festes`. */ readonly schattig: boolean; /** Größtes Teil */ readonly top: number; /** Ist etwas davon im Bild? Sonst wirft es nur Schatten hinein. */ imBild: boolean; /** Ganz angekommen: Die Auswahl gilt, bis Blick, Sonne oder `da` sich ändern. */ ruht: boolean; /** Was `seen` zuletzt sagte */ da: boolean; readonly bild: Strecken; readonly schatten: Strecken;
   /** Damit entstehen die Fassungen aus `masken.ts`. Orte mit eigener Regel bekommen keine. Nach dem Paket zählen die Nummern für die ganze Kachel. */ bau: (Bau & { readonly kachel: string; readonly gruppe: string }) | null; maske: Maske | null; fern: Fassung | null; wurf: Fassung | null;
 };
 /** Läuft das Licht aus dieser Richtung, gilt die Maske mit dieser Nummer; −1: keine. */
@@ -91,6 +91,8 @@ export class Tiles {
   private readonly orte = new Map<string, number[][]>();
   /** Dazu je Kachel die Summe der Lagen, siehe `lagewert` */
   private readonly lagen = new Map<string, number>();
+  /** Kacheln mit eigenem Werkstoff, siehe `Festes` */
+  private readonly stoffe = new Map<string, NonNullable<Festes['eigen']>>();
   private holen: ((kachel: string) => Promise<Uint8Array | null>) | null = null;
   private licht: Licht = () => -1;
   /** Kacheln, deren Paket noch fehlt */
@@ -105,22 +107,23 @@ export class Tiles {
   /** Zeichnet alle Netze, die schon einmal im Bild waren. Nur neue hängen noch selbst in `group`. */
   private zug: Streckenzug | null = null;
 
-  constructor(sources: readonly Geo[], material: THREE.Material) {
+  constructor(sources: readonly Festes[], material: THREE.Material) {
     this.material = material;
     for (const [k, l] of this.sort(sources)) for (const _ of this.split(l, 1, k));
   }
   /** Dasselbe wie `new`, aber `atem` läuft nach jedem Häppchen und darf warten. */
-  static async gemach(sources: readonly Geo[], material: THREE.Material, atem: () => Promise<void>): Promise<Tiles> {
+  static async gemach(sources: readonly Festes[], material: THREE.Material, atem: () => Promise<void>): Promise<Tiles> {
     const t = new Tiles([], material);
     for (const [k, l] of t.sort(sources)) for (const _ of t.split(l, 1, k)) await atem();
     return t;
   }
   /** Teile auf Kacheln verteilen. Jedes bekommt seine Nummer in der Kachel: Ändert sich ein Haus, bleibt in allen anderen Kacheln alles, wie es war. */
-  private sort(sources: readonly Geo[]): Map<string, Keyed[]> {
+  private sort(sources: readonly Festes[]): Map<string, Keyed[]> {
     const by = new Map<string, Keyed[]>();
-    for (const { parts } of sources) {
+    for (const { parts, eigen } of sources) {
+      if (eigen) this.stoffe.set(eigen.name, eigen);
       const bunde = new Map<object, string>(), wo = parts.map(({ at: { elements: e }, bund }) => {
-        const k = (bund && bunde.get(bund)) ?? cell(e[12]!, e[14]!);
+        const k = eigen?.name ?? (bund && bunde.get(bund)) ?? cell(e[12]!, e[14]!);
         if (bund) bunde.set(bund, k);
         return k;
       }), nummern = wo.map((k, i) => {
@@ -139,7 +142,7 @@ export class Tiles {
     const nah = new THREE.Box3(), by = new Map<string, Keyed[]>(), dense = l.reduce((n, { p }) => n + p.shape.getAttribute('position').count, 0) > DENSE * 3;
     for (let i = 0; i < l.length; i++) {
       const q = l[i]!, e = q.p.at.elements;
-      const m = kastenBei(q.p.shape, q.p.at, BOX).getCenter(MID), away = Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
+      const m = kastenBei(q.p.shape, q.p.at, BOX).getCenter(MID), away = !this.stoffe.has(kachel) && Math.hypot(m.x - e[12]!, m.z - e[14]!) > SIZE / 2, k = away ? `weit ${cell(m.x, m.z, WIDE)}` : dense ? cell(m.x, m.z, SIZE / 2) : '';
       by.get(k)?.push(q) ?? by.set(k, [q]);
       if (i % BISSEN === BISSEN - 1) yield false;
     }
@@ -160,7 +163,9 @@ export class Tiles {
       n = 0;
       yield false;
     }
-    const { form, zelle, teile, erste } = yield* zellennetz(sorted, true, BISSEN), { count, array: { BYTES_PER_ELEMENT: bytes } } = form.index!;
+    // Dicht gepackte Ecken liest nur der Werkstoff der Kacheln.
+    const eigen = wo && this.stoffe.get(wo.kachel), schattig = eigen?.schatten ?? true, { form, zelle, teile, erste } = yield* zellennetz(sorted, !eigen, BISSEN), { count, array: { BYTES_PER_ELEMENT: bytes } } = form.index!;
+    if (eigen) packen(form);
     for (const a of [...Object.values(form.attributes), form.index!]) this.bytes += a.array.byteLength;
     whole.union(form.boundingBox!);
     // Mit der Kachel wächst der Abstand, nach dem auch ihre übrigen Netze wählen.
@@ -178,14 +183,14 @@ export class Tiles {
       }
       bau = { ...wo, form, breit: bytes === 4, zelle, nummern: Uint32Array.from(teile, (q) => q.nr), ecken, erste: bytes === 4 ? erste : Uint16Array.from(erste), kästen };
     }
-    const mesh = new Streckennetz(ablegen(form), this.material);
+    const mesh = new Streckennetz(ablegen(form), eigen?.material ?? this.material);
     mesh.customDepthMaterial = this.tiefe;
     // Nahdetails werfen keinen Schatten: Sie sind klein, und jedes Netz kostete einen zweiten Aufruf.
-    mesh.castShadow = here === 1;
-    mesh.receiveShadow = true;
+    mesh.castShadow = here === 1 && schattig;
+    mesh.receiveShadow = schattig;
     mesh.visible = false;
     this.triangles += count / 3;
-    const t: Tile = { mesh, zelle, box: form.boundingBox!.clone(), whole, at: form.boundingSphere!.center.clone(), here, seen, nah: here < 1, ruht: false, da: true, top: sorted.reduce((n, q) => Math.max(n, q.key), 0), imBild: true, bild: new Strecken(bytes), schatten: new Strecken(bytes), bau, maske: null, fern: null, wurf: null };
+    const t: Tile = { mesh, zelle, box: form.boundingBox!.clone(), whole, at: form.boundingSphere!.center.clone(), here, seen, nah: here < 1, schattig, ruht: false, da: true, top: sorted.reduce((n, q) => Math.max(n, q.key), 0), imBild: true, bild: new Strecken(bytes), schatten: new Strecken(bytes), bau, maske: null, fern: null, wurf: null };
     mesh.teile(t.bild, t.schatten);
     // three nähme die Kugel, und die ragt oft ins Bild, wenn nur der Schatten hineinfällt. Beides hat `select` schon geprüft.
     mesh.intersectsFrustum = (k) => !bild.view || (bild.sonne?.istLicht(k) ? mesh.castShadow : t.imBild);
@@ -283,7 +288,7 @@ export class Tiles {
       this.falte = null;
       // Die alte galt, bis die neue fertig ist, solange sie fein genug war.
       t[art]?.fort();
-      t[art] = this.fertig(value, art);
+      t[art] = this.fertig(value, t, art);
       t.ruht = false;
       return true;
     }
@@ -312,11 +317,11 @@ export class Tiles {
     }
     if (!was) return true;
     const { t, art, liste } = was;
-    this.falte = { gang: Fassung.falte(t.bau!, t.maske!, liste, this.material, t.at, BISSEN), t, art };
+    this.falte = { gang: Fassung.falte(t.bau!, t.maske!, liste, t.mesh.material as THREE.Material, t.at, BISSEN), t, art };
     return false;
   }
-  private fertig(f: Fassung, art: 'fern' | 'wurf'): Fassung {
-    f.mesh.receiveShadow = art === 'fern';
+  private fertig(f: Fassung, t: Tile, art: 'fern' | 'wurf'): Fassung {
+    f.mesh.receiveShadow = art === 'fern' && t.schattig;
     if (art === 'wurf') f.mesh.customDepthMaterial = this.tiefe;
     f.mesh.intersectsFrustum = (k) => (bild.sonne?.istLicht(k) ?? false) === (art === 'wurf') && f.an;
     this.group.add(f.mesh);
@@ -355,7 +360,7 @@ export class Tiles {
   /** Dieselben Ecken als Schattenwerfer der Fernkarte, nur Teile ab `size` */
   farCasters(size: number): THREE.Mesh[] {
     const m = streckenTiefe();
-    return this.list.map((t) => {
+    return this.list.filter((t) => t.schattig).map((t) => {
       // Nur was ein Schatten braucht: An der ganzen Form lüde die Karte beim Start auch Farben und Normalen hoch.
       const ganz = t.mesh.geometry, form = new THREE.BufferGeometry().setAttribute('position', ganz.getAttribute('position')).setIndex(ganz.index);
       form.boundingSphere = ganz.boundingSphere;
@@ -375,7 +380,7 @@ export class Tiles {
       if (t.here < 1) t.here = Math.min(1, t.here + dt / ARRIVE);
       // Neues erscheint wie beim Heranfahren: erst die großen Teile, dann immer kleinere.
       const neu = t.here < 1 ? t.top * (1 - t.here) ** 3 : 0;
-      const d = t.whole.distanceToPoint(v.pos), imBild = da && v.seiten.kasten(t.box), wirft = da && !t.nah && (bild.sonne?.trifftKasten(t.box) ?? true);
+      const d = t.whole.distanceToPoint(v.pos), imBild = da && v.seiten.kasten(t.box), wirft = da && !t.nah && t.schattig && (bild.sonne?.trifftKasten(t.box) ?? true);
       // Eine Fassung gilt, solange sie mindestens so fein ist wie nötig.
       const fern = t.fern && t.fern.liste <= this.bildstufe(t) ? t.fern : null, kurz = t.wurf && wurf >= t.wurf.liste && (wurf - t.wurf.liste) % LICHTER === 0 ? t.wurf : null;
       if (t.fern) t.fern.mesh.visible = t.fern.an = !!fern && imBild && wähleZellen(fern.zelle, false, fern.bild, d, teile, neu);
@@ -390,9 +395,13 @@ export class Tiles {
     if (this.nachschub()) anders = true;
     if (anders && this.zug) this.reihe(this.zug, v);
   }
+  /** Darf es im Zug mitfahren? */
+  private fährt({ oben, material }: Streckennetz): boolean {
+    return oben && material === this.material;
+  }
   /** Was schon einmal gezeichnet wurde, fährt ab jetzt im Zug mit: über der Stadt zwei Netze für three statt 149. Kam etwas dazu? */
   private nachschub(): boolean {
-    const neu = this.group.children.filter((o): o is Streckennetz => o instanceof Streckennetz && o.oben);
+    const neu = this.group.children.filter((o): o is Streckennetz => o instanceof Streckennetz && this.fährt(o));
     if (!neu.length) return false;
     this.group.remove(...neu);
     if (!this.zug) {
@@ -412,8 +421,8 @@ export class Tiles {
       if (t.wurf?.an) wirft.push(t.wurf);
       else if (t.mesh.castShadow) wirft.push(t);
     }
-    z.imBild = im.filter((t) => t.mesh.oben).sort((a, b) => v.tiefe(a.at) - v.tiefe(b.at));
-    z.imSchatten = wirft.filter((t) => t.mesh.oben);
+    z.imBild = im.filter((t) => this.fährt(t.mesh)).sort((a, b) => v.tiefe(a.at) - v.tiefe(b.at));
+    z.imSchatten = wirft.filter((t) => this.fährt(t.mesh));
     z.castShadow = z.imSchatten.length > 0;
   }
 }

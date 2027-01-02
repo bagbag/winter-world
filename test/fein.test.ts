@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { QUALITY } from '../src/view/engine.ts';
-import { anfang, bild, ecken, ordnen, sammelnetz } from '../src/view/fein.ts';
+import { anfang, bild, ecken, ordnen, sammelnetz, schattetInsBild } from '../src/view/fein.ts';
 import { Geo, bake } from '../src/view/geo.ts';
 import { hochladen } from '../src/view/hochladen.ts';
 import { Movers } from '../src/view/movers.ts';
@@ -64,6 +64,34 @@ test('Schatten zählen, solange sie ins Bild fallen, auch wenn der Körper selbs
   assert.equal(sonne.trifft(24, 12, 0, 1), false);
   assert.equal(sonne.trifftKasten(new THREE.Box3(new THREE.Vector3(-25, 11, -1), new THREE.Vector3(-23, 13, 1))), true);
   assert.equal(sonne.trifftKasten(new THREE.Box3(new THREE.Vector3(23, 11, -1), new THREE.Vector3(25, 13, 1))), false);
+});
+
+test('Ein einzelnes Netz kommt nur in die Schattenkarte, wenn sein Schatten ins Bild fällt', () => {
+  const { view, sonne, licht } = blick(40), vorher = { ...bild }, würfel = new THREE.BoxGeometry(1, 1, 1);
+  // three fragt beim Zeichnen nach diesem Kasten, und er umfasst beide Körper.
+  licht.copy(sonne.frustum);
+  const exemplare = (): THREE.InstancedMesh => {
+    const m = new THREE.InstancedMesh(würfel, undefined, 1);
+    m.setMatrixAt(0, new THREE.Matrix4());
+    return m;
+  };
+  for (const baue of [() => new THREE.Mesh(würfel), exemplare]) for (const [x, da] of [[-24, true], [24, false]] as const) {
+    const m = baue();
+    m.position.set(x, 12, 0);
+    m.updateMatrixWorld();
+    assert.equal(m.intersectsFrustum(licht), true);
+    schattetInsBild(m);
+    try {
+      Object.assign(bild, { view, sonne });
+      assert.equal(m.intersectsFrustum(licht), da);
+      assert.equal(m.intersectsFrustum(view.frustum), false);
+      // Ohne Bühne bleibt es bei dem, was three sagt.
+      bild.view = null;
+      assert.equal(m.intersectsFrustum(licht), true);
+    } finally {
+      Object.assign(bild, vorher);
+    }
+  }
 });
 
 test('Ein Sammelnetz zeichnet, was zu sehen ist: ganz auf mittel, ohne Kleinstes auf niedrig, im Schatten nur, was einen halben Schattenpunkt dick ist', () => {

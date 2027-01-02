@@ -13,8 +13,8 @@ import { built } from '../world/terrain.ts';
 import type { Smoke } from './buildings.ts';
 import type { Beast } from './folk/beasts.ts';
 import type { Figure, Folk } from './folk/folk.ts';
-import { bild } from './fein.ts';
-import { Geo } from './geo.ts';
+import { bild, schattetInsBild } from './fein.ts';
+import { Geo, type Festes } from './geo.ts';
 import { vorJedemBild } from './hochladen.ts';
 import { Interiors } from './interior.ts';
 import { Lettering } from './lettering.ts';
@@ -63,7 +63,7 @@ export class Scenery {
   readonly figures: (Figure | Folk)[] = [];
   readonly beasts: Beast[] = [];
   /** Festes aller Areale */
-  readonly fixed: Geo[] = [];
+  readonly fixed: Festes[] = [];
   /** Nahdetails, die nach dem ersten Bild dazukommen */
   readonly places: Place[] = [];
   private mounted: Mounted[] = [];
@@ -88,7 +88,7 @@ export class Scenery {
         for (const p of d.parts) if (p.glow && p.q === q) p.q = supply(p.at.elements[12]!, p.at.elements[14]!);
         return d;
       };
-      const g = new Geo(), rng = makeRng(seedOf(id)), glass = makeRng(seedOf(`${id}/fenster`));
+      const g: Festes = new Geo(), rng = makeRng(seedOf(id)), glass = makeRng(seedOf(`${id}/fenster`));
       g.q = q;
       const slot = (lit: string | Level): number => {
         if (typeof lit === 'string') return site.house(lit).id;
@@ -170,6 +170,10 @@ export class Scenery {
     vorJedemBild(this.group, (gl) => this.interiors.lade(gl));
     const parts = this.movers.finish(matMovingBatch, this.group);
     if (parts) this.group.add(parts);
+    // Was seine Stücke selbst auswählt, fragt schon danach.
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh && !Object.hasOwn(o, 'intersectsFrustum')) schattetInsBild(o);
+    });
     this.group.updateMatrixWorld(true);
     // Äste, an denen nichts selbst gezeichnet wird, muss three nicht in jedem Bild zweimal durchgehen. Ihre Lagen führt `update` weiter nach.
     for (const m of this.mounted) for (const w of m.wurzeln) {

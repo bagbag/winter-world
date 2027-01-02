@@ -11,7 +11,7 @@ import type { Acting, Offer, PlanStep, Script, Stand } from '../sim/visit.ts';
 import type { World } from '../sim/world.ts';
 import type { Beast } from '../view/folk/beasts.ts';
 import type { Figure, Folk } from '../view/folk/folk.ts';
-import type { Geo } from '../view/geo.ts';
+import type { Festes, Geo } from '../view/geo.ts';
 import type { Aufschrift } from '../view/material.ts';
 import type { Lamp } from '../view/lightmap.ts';
 import type { House, Quarter, Rect } from '../world/layout.ts';
@@ -217,7 +217,7 @@ export type InteriorPlan = {
 /** Alle Lagen in Tischkoordinaten. */
 export interface Site {
   /** Unbewegtes. Der Kern macht daraus Netze und bestimmt, was aus der Ferne entfällt. */
-  readonly g: Geo;
+  readonly g: Festes;
   /** Nahdetail. `draw` läuft erst nach dem ersten Bild, nächste Orte zuerst. Je Aufruf höchstens rund 15 000 Dreiecke, sonst ruckelt es. */
   near(x: number, z: number, draw: Draw, sight?: Sight): void;
   /**

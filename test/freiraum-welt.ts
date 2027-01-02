@@ -30,7 +30,7 @@ export type Teil = { readonly wo: string; readonly shape: THREE.BufferGeometry; 
 /** Die Ansicht eines Areals und die Teile, die sie bewegt */
 export type Bewegt = { view: View | null; readonly teile: THREE.Object3D[] };
 
-/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch Festes so, in Netzen über den ganzen Platz. `figuren` sammelt, wen das Areal selbst hinstellt, `bewegt` bekommt Ansicht und bewegte Teile. */
+/** Alles Feste eines Areals, auch die Nahdetails. Eigene Netze (`view.group`) bewegen sich und zählen nicht; nur der Markt baut auch seine Kleinigkeiten so, in einem Netz über den ganzen Platz. `figuren` sammelt, wen das Areal selbst hinstellt, `bewegt` bekommt Ansicht und bewegte Teile. */
 export function areal(id: string, scene: Scene, figuren?: Folk[], bewegt?: Bewegt): Teil[] {
   const region = id.split('/')[0]!, q = id === region ? 0 : QUARTERS.indexOf(plots.find((p) => p.id === id)!.power), g = new Geo(), later: Draw[] = [];
   g.q = q;

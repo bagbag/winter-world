@@ -288,6 +288,17 @@ export function sieben(b: THREE.BatchedMesh, braucht: (i: number, schatten: bool
   vorJedemBild(b, stelle);
 }
 const KUGEL = new THREE.Sphere(), EINS = new THREE.Matrix4();
+/** Einzelnes Netz, das three selbst prüft: In die Schattenkarte kommt es nur, wenn sein Schatten ins Bild fallen kann. three fragt dort allein nach dem Kasten des Lichts. */
+export function schattetInsBild(m: THREE.Mesh): void {
+  m.intersectsFrustum = (f) => {
+    if (!f.intersectsObject(m)) return false;
+    const { view, sonne } = bild;
+    if (!view || !sonne?.istLicht(f)) return true;
+    // Beide Kugeln kennt three spätestens seit der Frage davor.
+    const { center: { x, y, z }, radius } = KUGEL.copy((m instanceof THREE.InstancedMesh ? m : m.geometry).boundingSphere!).applyMatrix4(m.matrixWorld);
+    return sonne.trifft(x, y, z, radius);
+  };
+}
 /** Sammelnetz, dessen Teile an ihrer Lage stehen: Was weder zu sehen ist noch ins Bild schattet, entfällt. Mit `formen` (je Form, nach Kennung) entfällt im Schatten, was dafür zu dünn ist, und nach `ganz` auch sonst zu Kleines, außer mit `alles`. */
 export function sammelnetz(b: THREE.BatchedMesh, formen?: readonly Folge[], alles = false): void {
   const l = b as unknown as Innen, welt = b.matrixWorld.clone();

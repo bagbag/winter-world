@@ -17,7 +17,7 @@ import { bild } from './fein.ts';
 import { FolkView, type Folk } from './folk/folk.ts';
 import { hausantwort } from './houses/antwort.ts';
 import { Forest, townTrees, type Tree } from './forest.ts';
-import { Geo } from './geo.ts';
+import { Geo, type Festes } from './geo.ts';
 import { buildGround, groundChart, type Ground } from './ground.ts';
 import { Houses } from './houses/index.ts';
 import { townSite } from './houses/site.ts';
@@ -55,7 +55,7 @@ const HIMMELSLICHT = 2.2, SCHEIN = new THREE.Color();
 export const RING_LOOKS = { 'fahrzeug:express': CONSISTS['tellerrand-express'].map((c) => c[2]), 'fahrzeug:samstag': CONSISTS['langer-samstag'].map((c) => c[2]), 'fahrzeug:freitag': CONSISTS['kurzer-freitag'].map((c) => c[2]) };
 
 /** Alle festen Körper, aus denen `Tiles` Netze macht. `tools/masken.mjs` rechnet für dieselben. */
-export const festes = (g: Geo, homes: Houses, scenery: Scenery, tracks: TrackView): Geo[] => [g, ...homes.fixed, ...scenery.fixed, tracks.fixed, zäune(), landBodies()];
+export const festes = (g: Geo, homes: Houses, scenery: Scenery, tracks: TrackView): Festes[] => [g, ...homes.fixed, ...scenery.fixed, tracks.fixed, zäune(), landBodies()];
 
 /** Was `Stage.build` in eigenen Schritten vorbereitet. `wald`: Bäume des Umlands, die Schnee tragen */
 type Bauteile = {

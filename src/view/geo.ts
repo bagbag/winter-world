@@ -259,6 +259,11 @@ export class Geo {
     return m;
   }
 }
+/**
+ * Festes für `Tiles`. Mit `eigen` steht alles darin nicht im Werkstoff der Kacheln, sondern in diesem, und wird unter `name` eine Kachel für sich. `schatten`: Wirft es welchen und bekommt es welchen?
+ * Steht nicht an `Geo`, denn außer `Tiles` beachtet es niemand: Nahdetails und Bewegtes haben ihren festen Werkstoff.
+ */
+export type Festes = Geo & { eigen?: { readonly name: string; readonly material: THREE.Material; readonly schatten: boolean } };
 /** Nimmt alles hin und behält nichts: für Zeichnungen, von denen gerade nur ein Teil gebraucht wird. */
 export class Leer extends Geo {
   override at(_x: number, _y: number, _z: number, _ry: number, fn: () => void): void {

@@ -8,6 +8,7 @@ import { BELT_H, BOX, FLOOR, LEGS, LIFT, LIFT_TOP, LINE_Z, NIGHT, PODIUM, STUMP,
 import type { World } from '../sim/world.ts';
 import type { Lights } from './lightmap.ts';
 import { matStatic, sign } from './material.ts';
+import type { Festes } from './geo.ts';
 import { graded } from './zellen.ts';
 import { FIGUREN, KLEIN } from '../sim/spielnacht.ts';
 import { griff } from '../sim/griffe.ts';
@@ -244,14 +245,16 @@ export class Workshop {
   private frustum = new THREE.Frustum();
   private bounds = new THREE.Sphere(new THREE.Vector3(-88, 5.5, 69), 34);
 
-  constructor(light: Lights) {
+  /** `fest` nimmt Räume und Möbel auf. Ihr Licht rechnet `matFactory`. */
+  constructor(light: Lights, fest: Festes) {
     const r = buildRooms();
     const add = (m: THREE.Mesh, to: THREE.Group = this.group) => {
       m.matrixAutoUpdate = false;
       to.add(m);
       return m;
     };
-    add(graded(r.base, matFactory, false));
+    fest.eigen = { name: 'fabrik', material: matFactory, schatten: false };
+    fest.parts.push(...r.base.parts);
     add(graded(r.near, matFactory, false), this.near);
     add(r.outside.mesh(matStatic));
     add(new THREE.Mesh(merge(r.glass), matGlass)).renderOrder = 3;

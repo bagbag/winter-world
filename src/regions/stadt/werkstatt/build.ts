@@ -5,7 +5,7 @@ import { freude } from './freude.ts';
 
 export const scene: Scene = {
   build: (site) => {
-    const workshop = new Workshop(lights(site)), kind = freude();
+    const workshop = new Workshop(lights(site), site.g), kind = freude();
     return {
       group: workshop.group,
       figures: [kind.figur],

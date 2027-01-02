@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { bild } from '../src/view/fein.ts';
-import { Geo, bake } from '../src/view/geo.ts';
+import { Geo, bake, type Festes } from '../src/view/geo.ts';
 import { Maske } from '../src/view/masken.ts';
 import { Tiles } from '../src/view/tiles.ts';
 import { View } from '../src/view/view.ts';
@@ -138,4 +138,33 @@ test('Mit Paket zeichnet eine Kachel nur, was darin steht, ohne passendes alles'
     }
   }
   Object.assign(bild, vorher);
+});
+test('Eigener Werkstoff bleibt in jeder Liste erhalten, steht für sich und wirft nur auf Wunsch Schatten', async () => {
+  const kacheln = new THREE.MeshBasicMaterial(), vorher = { ...bild }, cam = new THREE.PerspectiveCamera(40, 1.5, 0.5, 900);
+  cam.position.set(20, 120, 160);
+  cam.lookAt(20, 0, 10);
+  const view = new View().set(cam, new THREE.Vector3(20, 0, 10), 800, true), sonne = { texel: 0.5, punkt: 0.5, dir: new THREE.Vector3(0, 1, 0), trifftKasten: () => true, istLicht: () => false };
+  for (const schatten of [true, false]) {
+    const g: Festes = box(20), material = new THREE.MeshBasicMaterial();
+    g.eigen = { name: 'eigen', material, schatten };
+    const t = new Tiles([box(10), g], kacheln), q = t.list.find((n) => n.bau!.kachel === 'eigen')!;
+    assert.deepEqual([t.list.length, q.mesh.material, q.mesh.receiveShadow, t.farCasters(0).length], [2, material, schatten, schatten ? 2 : 1]);
+    Object.assign(bild, { view, sonne });
+    try {
+      t.lade(async (k) => Maske.schreib(t.stand(k), (_, teil) => new Uint8Array(t.stand(k).dreiecke[teil]!).fill(1)), () => 0);
+      for (let i = 0; i < 40; i++) {
+        t.select(1);
+        t.work(view, 50);
+        await new Promise((ok) => setTimeout(ok));
+        // So sieht es aus, wenn die Grafikkarte alles schon einmal gezeichnet hat: Nur im Werkstoff der Kacheln fährt es im Zug mit.
+        for (const o of t.group.children) if ('oben' in o) o.oben = true;
+      }
+      assert.ok(q.fern!.an && q.fern!.mesh.visible);
+      assert.deepEqual([q.fern!.mesh.material, q.fern!.mesh.receiveShadow, q.fern!.mesh.parent, q.mesh.parent], [material, schatten, t.group, t.group]);
+      assert.equal(!!q.wurf?.an, schatten);
+      assert.equal(t.list.find((n) => n !== q)!.fern!.mesh.parent, null);
+    } finally {
+      Object.assign(bild, vorher);
+    }
+  }
 });

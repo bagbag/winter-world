@@ -10,7 +10,7 @@ import { Tanne, type Birne } from '../regions/stadt/weihnachtsmarkt/tanne.ts';
 import { brush, starGeo } from './buildings.ts';
 import type { Person } from '../sim/people.ts';
 import { kranz, setzAb, trage } from './folk/folk.ts';
-import { Geo, type Opt } from './geo.ts';
+import { Geo, type Festes, type Opt } from './geo.ts';
 import { bogen } from './kopie.ts';
 import type { Lamp, Lights } from './lightmap.ts';
 import { beimWechsel } from '../sprache/index.ts';
@@ -631,11 +631,9 @@ const PARTS: Record<string, (g: Geo) => void> = {
   }])))),
 };
 
-/** Alles Sichtbare am Markt. `far` trägt die Silhouette, `near` die Kleinigkeiten, `props` was sich bewegt. */
+/** Alles Sichtbare am Markt. Die Silhouette geht an die Kacheln, hier bleiben die Kleinigkeiten, die Schilder und was sich bewegt. */
 export class MarketView {
   readonly group = new THREE.Group();
-  readonly far = new THREE.Group();
-  readonly near = new THREE.Group();
   private tanne: Tanne;
   private ritt = new Ritt();
   private geschüttelt = -1;
@@ -657,8 +655,11 @@ export class MarketView {
   private m = new THREE.Matrix4();
   private r = new THREE.Matrix4();
 
-  constructor(light: Lights) {
-    const B = new Geo(), N = new Geo(), sheet = new Sheet(), rng = makeRng(41);
+  /** `B` nimmt die Silhouette auf. */
+  constructor(light: Lights, B: Festes) {
+    const N = new Geo(), sheet = new Sheet(), rng = makeRng(41);
+    // Nicht im Werkstoff der Kacheln: Der legte Schnee und Schatten an den Fuß von Buden und Karussell.
+    B.eigen = { name: 'markt', material: matStatic, schatten: true };
     B.q = N.q = Q;
     this.place = stalls.map((s) => at(s.x, 0, s.z, s.ry));
     /** Verschiebt Grundform und Nahdetails gemeinsam. */
@@ -1008,10 +1009,8 @@ export class MarketView {
       N.box(1.02, 0.24, 0.03, 0.7, y - 0.12, -2.645, 0x8a6a48, { ry, snow: 0.5 });
     }
 
-    this.far.add(graded(B, matStatic, true, true), sheet.build(), this.tanne.group, this.carousel);
     // Zu fein für die Schattenkarte; was Schatten braucht, steckt in der Grundform.
-    this.near.add(graded(N, matStatic));
-    this.group.add(this.far, this.near, this.props.mesh);
+    this.group.add(graded(N, matStatic), sheet.build(), this.tanne.group, this.carousel, this.props.mesh);
   }
 
   /** Bude i, lokale Lage → Welt */

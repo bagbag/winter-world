@@ -89,7 +89,7 @@ Ein Angebot sagt, was es gibt, wann, für wie viele und wie lange. Ein Plan nenn
 
 ## Bild
 
-- **Festes** (`Site.g`) landet in Kacheln, nach Größe der Bauteile sortiert. Was im Bild zu klein wird, entfällt Teil für Teil (`view/tiles.ts`), und was verdeckt ist, sobald das Paket der Kachel geladen ist (`view/masken.ts`, gerechnet von `tools/masken.mjs`).
+- **Festes** (`Site.g`) landet in Kacheln, nach Größe der Bauteile sortiert. Was im Bild zu klein wird, entfällt Teil für Teil (`view/tiles.ts`), und was verdeckt ist, sobald das Paket der Kachel geladen ist (`view/masken.ts`, gerechnet von `tools/masken.mjs`). Braucht ein Areal dafür einen anderen Werkstoff, setzt es `eigen` (`Festes` in `view/geo.ts`) und wird eine Kachel für sich: der Markt ohne Schnee am Wandfuß, die Fabrik mit ihrem Raumlicht.
 - **Nahes** (`Site.near`) folgt derselben Regel, wird aber später aufgebaut und wirft keinen Schatten.
 - **Gebaute Schrift** (`Site.schrift`, im Modell `schrift`) ist ein eigenes kleines Netz, das nach einem Sprachwechsel neu entsteht (`view/lettering.ts`). In `base` oder `detail` bliebe sie deutsch.
 - **Bewegtes** (`Site.part`) kostet zusammen einen einzigen Zeichenaufruf (`view/movers.ts`). Eigene Netze sind nur für Glas, Eis, Schnüre und Ähnliches da.
