@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeRng } from '../../../core/math.ts';
-import { abzug } from '../../../view/kopie.ts';
+import { abzug, stift } from '../../../view/kopie.ts';
 import { paint } from '../../../view/material.ts';
 
 /** Bemaltes Fensterglas. Jedes Bild erzählt etwas aus der Stadt, keines aus einem Lehrbuch. */
@@ -49,7 +49,7 @@ export function atlas(): THREE.CanvasTexture {
   const c = document.createElement('canvas'), rng = makeRng(1748);
   c.width = W;
   c.height = H;
-  const g = c.getContext('2d')!;
+  const g = stift(c);
   g.fillStyle = BLEI;
   g.fillRect(0, 0, W, H);
   for (const { bild, x, w, ton, rand } of FELDER) {

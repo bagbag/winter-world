@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TAU, makeRng } from '../../../core/math.ts';
-import { abzug } from '../../../view/kopie.ts';
+import { abgeben, stift } from '../../../view/kopie.ts';
 import { paint } from '../../../view/material.ts';
 import { LAKE, lakeDist, poi, walk } from '../../../world/layout.ts';
 import { HOLE, HOLE_R, RINK } from './masse.ts';
@@ -28,24 +28,27 @@ export type IceState = {
   readonly wear: THREE.IUniform<number>;
 };
 
-function iceMap(size: number): THREE.CanvasTexture {
+/**
+ * Risse rot, Kufenspuren grün, Pulver blau. Risse und Spuren sind gut fünftausend kurze Strecken, die zur Mitte hin heller werden. Gerechnet statt gemalt:
+ * Als Striche waren es 49.000, jeder mit `lighten`. In diesem Schritt verlor ein Pixel 7 (Mali-G710) beim Laden die Grafik.
+ */
+function iceMap(size: number): THREE.DataTexture {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = Math.round((size * SZ) / SX);
-  const g = c.getContext('2d', { alpha: false })!, k = size / SX, rng = makeRng(1911);
+  const g = stift(c, { alpha: false }), k = size / SX, rng = makeRng(1911);
   g.scale(k, k);
   g.translate(-X0, -Z0);
-  g.lineCap = g.lineJoin = 'round';
-  g.globalCompositeOperation = 'lighten';
+  const { width: W, height: H } = c, rot = new Uint8Array(W * H), grün = new Uint8Array(W * H);
   type P = readonly [number, number];
-  const stroke = (p: readonly P[], r: number, steps: number, color: (v: number) => string, peak = 1): void => {
-    g.beginPath();
-    p.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
-    for (let i = 1; i <= steps; i++) {
-      g.lineWidth = Math.max(0.6 / k, r * 2 * (1 - (i - 0.5) / steps));
-      g.strokeStyle = color(Math.round((255 * peak * i) / steps));
-      g.stroke();
-    }
+  /** Strecke mit rundem Ende, in der Mitte `peak`, am Rand bei `r` null. Wo sich Strecken treffen, gilt die hellere. */
+  const strecke = (ziel: Uint8Array, [ax, az]: P, [bx, bz]: P, r: number, peak: number): void => {
+    const x0 = (ax - X0) * k, y0 = (az - Z0) * k, dx = (bx - ax) * k, dy = (bz - az) * k, q = dx * dx + dy * dy || 1, weit = Math.max(r * k, 0.8);
+    for (let y = Math.max(0, Math.floor(Math.min(y0, y0 + dy) - weit)), yn = Math.min(H - 1, Math.ceil(Math.max(y0, y0 + dy) + weit)); y <= yn; y++)
+      for (let x = Math.max(0, Math.floor(Math.min(x0, x0 + dx) - weit)), xn = Math.min(W - 1, Math.ceil(Math.max(x0, x0 + dx) + weit)); x <= xn; x++) {
+        const u = x + 0.5 - x0, v = y + 0.5 - y0, t = Math.min(1, Math.max(0, (u * dx + v * dy) / q)), w = 255 * peak * (1 - Math.hypot(u - dx * t, v - dy * t) / weit), i = y * W + x;
+        if (w > ziel[i]!) ziel[i] = Math.round(w);
+      }
   };
 
   // Risse: lange Brüche von Ufer zu Ufer, die sich verzweigen
@@ -60,7 +63,7 @@ function iceMap(size: number): THREE.CanvasTexture {
       if (depth < 3 && rng() < 0.055) crack(x, z, q + (rng() < 0.5 ? -1 : 1) * rng.range(0.45, 1.15), len * rng.range(0.16, 0.42), peak * 0.97, depth + 1);
     }
     // Zur Spitze hin läuft der Riss haarfein aus. Sterne beginnen in der Mitte, Seitenrisse an ihrem Hauptriss: dort sind sie am breitesten.
-    for (let i = 1; i < p.length; i++) stroke([p[i - 1]!, p[i]!], 0.32, 14, (v) => `rgb(${v},0,0)`, peak * (1 - 0.1 * ((i - 0.5) / (p.length - 1)) ** 1.5));
+    for (let i = 1; i < p.length; i++) strecke(rot, p[i - 1]!, p[i]!, 0.32, peak * (1 - 0.1 * ((i - 0.5) / (p.length - 1)) ** 1.5));
   };
   for (let i = 0; i < 9; i++) {
     const a = rng() * TAU, b = a + Math.PI + rng.range(-0.9, 0.9), P = [Math.cos(a) * LAKE.rx, Math.sin(a) * LAKE.rz], Q = [Math.cos(b) * LAKE.rx, Math.sin(b) * LAKE.rz];
@@ -74,7 +77,7 @@ function iceMap(size: number): THREE.CanvasTexture {
     // Zu den Enden hin leichter: Die Kufe setzt auf und hebt ab
     for (let i = 1; i < p.length; i++) {
       const t = (i - 0.5) / (p.length - 1), k1 = Math.min(1, t * 5, (1 - t) * 5);
-      stroke([p[i - 1]!, p[i]!], 0.15, 8, (v) => `rgb(0,${v},0)`, peak * (0.55 + 0.45 * k1));
+      strecke(grün, p[i - 1]!, p[i]!, 0.15, peak * (0.55 + 0.45 * k1));
     }
   };
   for (let i = 0; i < 180; i++) {
@@ -117,6 +120,7 @@ function iceMap(size: number): THREE.CanvasTexture {
   }
 
   // Besenstriche: Pulver in Bögen entlang der Bahn
+  g.lineCap = 'round';
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 300; i++) {
     const m = rng.range(LANE.inner, LANE.outer), a = rng() * TAU, l = rng.range(0.1, 0.55);
@@ -130,8 +134,16 @@ function iceMap(size: number): THREE.CanvasTexture {
       g.stroke();
     }
   }
-  const t = abzug(c);
-  t.flipY = false;
+  const bild = g.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < rot.length; i++) {
+    bild[i * 4] = rot[i]!;
+    bild[i * 4 + 1] = grün[i]!;
+  }
+  const t = abgeben(new THREE.DataTexture(bild, W, H));
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
   t.anisotropy = 8;
   return t;
 }

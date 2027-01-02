@@ -4,7 +4,7 @@ import { smooth } from '../core/math.ts';
 import { NEST, TUCH } from '../regions/harzmeer/kante/masse.ts';
 import { katzeImFilm, type Katze } from '../regions/klemmenau/katzenwarte/index.ts';
 import type { World } from '../sim/world.ts';
-import { abzug } from './kopie.ts';
+import { abzug, stift } from './kopie.ts';
 import { SEA } from '../world/table/shapes.ts';
 
 const NU = 36, NV = 27;
@@ -39,7 +39,7 @@ const mische = (f: Form, g: Form, u: number): Form => (u <= 0 ? f : u >= 1 ? g :
 
 /** Weiß, an jeder Kante ein breiter und ein schmaler blauer Streifen, die sich in den Ecken kreuzen */
 function stoff(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'), W = (c.width = 768), H = (c.height = 576), g = c.getContext('2d')!;
+  const c = document.createElement('canvas'), W = (c.width = 768), H = (c.height = 576), g = stift(c);
   g.fillStyle = '#efebe0';
   g.fillRect(0, 0, W, H);
   g.fillStyle = `#${TUCH.blau.toString(16).padStart(6, '0')}`;

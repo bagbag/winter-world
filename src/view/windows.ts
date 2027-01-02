@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { vorab } from './hochladen.ts';
-import { abzug } from './kopie.ts';
+import { abzug, stift } from './kopie.ts';
 import { GLSL_COMMON, U } from './material.ts';
 
 /** Fenster mit räumlichem Innenleben: Zimmer, Lampe und Silhouetten entstehen im Shader. */
@@ -14,7 +14,7 @@ function atlas(): THREE.CanvasTexture {
   const s = 128;
   c.width = s * 4;
   c.height = s * 2;
-  const g = c.getContext('2d')!;
+  const g = stift(c);
   const cell = (i: number, fn: () => void) => {
     g.save();
     g.translate((i % 4) * s, Math.floor(i / 4) * s);

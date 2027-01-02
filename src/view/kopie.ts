@@ -74,6 +74,11 @@ export function färbe(b: THREE.BatchedMesh, i: number, { r, g, b: blau }: THREE
   if (ALT.r !== Math.fround(r) || ALT.g !== Math.fround(g) || ALT.b !== Math.fround(blau)) b.setColorAt(i, ALT.setRGB(r, g, blau));
 }
 
+/**
+ * Stift für eine Leinwand, die nur beim Aufbau bemalt wird. Gemalt wird im Hauptspeicher: Sonst malt Chrome mit der Grafikkarte, und viele
+ * Striche nacheinander können sie auf Telefonen so lange aufhalten, bis der Browser der Seite die Grafik nimmt (vermutlich am Pixel 7, siehe `see/ice.ts`).
+ */
+export const stift = (c: HTMLCanvasElement, o?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D => c.getContext('2d', { ...o, willReadFrequently: true })!;
 /** Textur einer Leinwand, die fertig bemalt ist und sich nie ändert */
 export function abzug(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
@@ -88,7 +93,7 @@ export function bogen(w: number, h: number, male: (g: CanvasRenderingContext2D) 
   const c = document.createElement('canvas'), tex = abzug(c), neu = (): void => {
     c.width = w;
     c.height = h;
-    male(c.getContext('2d', o)!);
+    male(stift(c, o));
     tex.needsUpdate = true;
   };
   neu();
