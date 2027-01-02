@@ -17,6 +17,8 @@ export class RingRail {
   /** Er kommt auch in die Stadt. Ohne die Züge des Rings fährt auch er nicht. */
   readonly freitag: Freitag | null;
   readonly gaben: Gaben | null;
+  /** Alle Züge, die den Ring befahren, mit der Strecke, auf der sie es tun. Der Freitag ist der letzte. */
+  readonly trains: readonly { readonly line: Line; readonly v: LineVehicle }[];
   readonly blocks: Blocks;
   private readonly crossings: Crossings;
 
@@ -24,17 +26,15 @@ export class RingRail {
     const { path, stops } = network.lines[0]!;
     this.line = new Line(path, stops, trains);
     this.freitag = trains.length ? new Freitag(rail, stops) : null;
+    const { line, freitag } = this, own = line.vehicles.map((v) => ({ line, v }));
+    // Der Freitag wechselt zwischen See und Stadt die Strecke, und mit ihr sein Fahrzeug.
+    this.trains = freitag ? [...own, { get line() { return freitag.line; }, get v() { return freitag.train; } }] : own;
     this.gaben = this.freitag && new Gaben(this.freitag);
     this.blocks = new Blocks(path.len, [RING_POINTS.herein, RING_POINTS.hinaus]);
     const track: Track = { margin: (s, half) => Math.min(this.line.margin(s, half), this.freitag?.track.margin(s, half) ?? Infinity) };
     this.crossings = new Crossings(ringGates.map(({ s }) => ({ track, s })));
     this.gates = this.crossings.gates;
     this.settle();
-  }
-  /** Alle Züge, die den Ring befahren, mit der Strecke, auf der sie es tun. Der Freitag ist der letzte. */
-  get trains(): readonly { readonly line: Line; readonly v: LineVehicle }[] {
-    const { line, freitag } = this, own = line.vehicles.map((v) => ({ line, v }));
-    return freitag ? [...own, { line: freitag.line, v: freitag.train }] : own;
   }
   /** `hält`: Wie weit ein Zug aus einem weiteren Grund darf, `ahead` ist sein Weg bis zu einer Stelle des Rings. `leaving`: Der Päckchenzug steht an der Umladehalle und nimmt Ware mit. `onGate`: Auf diesem Übergang ist ein Auto. */
   step(dt: number, leaving: boolean, onGate?: (gate: number) => boolean, hält: Halten = () => Infinity): void {

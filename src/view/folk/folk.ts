@@ -5,7 +5,7 @@ import type { World } from '../../sim/world.ts';
 import { geweckt, gähntMüde } from '../../sim/loeschke.ts';
 import { DAUER, angesteckt, gähntSeit, weit } from '../../regions/wollweiden/land/gaehnen.ts';
 import { floorAt } from '../../world/layout.ts';
-import { GANZ, NICHTS, bild, sieben } from '../fein.ts';
+import { GANZ, NICHTS, bild, dabei, sieben } from '../fein.ts';
 import type { Geo } from '../geo.ts';
 import type { Lamp } from '../lightmap.ts';
 import { paint } from '../material.ts';
@@ -529,8 +529,9 @@ export class FolkView {
       t.now[J.eyes] = eyes;
       if (o.loose) this.doff(t, !!f.hutab);
     }
-    this.hang(t, base, f.hold || (OWN[act] ?? ''));
-    if (act === 'eis' && t.level < 2)
+    const da = dabei(f.x, y, f.z, tall * 2);
+    if (da) this.hang(t, base, f.hold || (OWN[act] ?? ''));
+    if (da && act === 'eis' && t.level < 2)
       for (const k of [B.footL, B.footR]) {
         const x = k === B.footL ? 0.075 : -0.075;
         this.items.put('kufe', lay(this.data, t.inst * STRIDE + k * 12).multiply(M.makeTranslation(x, 0, 0)).premultiply(base));
@@ -544,7 +545,7 @@ export class FolkView {
     // Das Lämpchen über dem Hebel scheint ihr ins Gesicht, hell erst, wenn der Strom wieder da ist.
     if (f.schein && !this.hand.value.w) this.hand.value.set(f.schein[0], f.schein[1], f.schein[2], f.schein[3] ?? 1 - day);
     if (act === 'hebel' && !this.hand.value.w) this.hand.value.set(...V.set(0.1, 1.45, 0.42).applyMatrix4(base).toArray(), (1 - day) * smooth(0, 0.3, t.since) * lerp(0.4, 1, smooth(1.1, 1.7, t.since)) * (1 - smooth(3, 3.2, t.since)));
-    if (f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
+    if (da && f.senkel && t.level < 2) this.laces(t, base, f.senkel === 'offen', time);
     if (f.farbnase && time >= f.farbnase.von && time < f.farbnase.bis && t.level < 2) this.items.put('farbnase', lay(this.data, t.inst * STRIDE + B.head * 12).premultiply(base));
     if (f.pet) this.dog(f, t, base, dt, time, eye);
     if (f.tow) this.pull(f, t, base, dt);

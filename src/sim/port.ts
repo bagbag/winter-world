@@ -125,6 +125,8 @@ const sea = (): XZ[] => {
   return [...rows.map((z) => edge(z, b.x0, 1)), ...rows.reverse().map((z) => edge(z, b.x1, -1))];
 };
 
+/** So oft wird gefragt, was geschieht, in Sekunden. Jede Gegend prüft dafür ihre Leute und Maschinen, und die Meldung ist nur ein Satz auf einem Streifen. */
+const FRAGT = 0.25;
 /** Was der Port zu einer Welt führt. Wechselt die gezeigte Welt, wechselt alles davon mit und wartet auf ihre Rückkehr. */
 type Side = {
   readonly w: World;
@@ -135,6 +137,8 @@ type Side = {
   readonly later: { at: number; run: () => void }[];
   news: Paper[];
   hour: number;
+  /** Weltzeit, zu der zuletzt gefragt wurde, was geschieht */
+  gefragt: number;
   pace: Pace;
   warp: { hour: number; then: () => void } | null;
 };
@@ -199,7 +203,7 @@ export class SimPort implements WorldPort {
     };
     for (const p of w.people.list) enter(p.name, { kind: 'mensch', it: p });
     for (const e of w.workshop.elves) enter(`wichtel ${e.name}`, { kind: 'wichtel', it: e });
-    const s: Side = { w, bodies, ids, happening: new Map(), levers: LEVERS.map(() => 'an'), later: [], news: [], hour: 0, pace: 'läuft', warp: null };
+    const s: Side = { w, bodies, ids, happening: new Map(), levers: LEVERS.map(() => 'an'), later: [], news: [], hour: 0, gefragt: -Infinity, pace: 'läuft', warp: null };
     this.sides.set(w, s);
     return s;
   }
@@ -270,6 +274,7 @@ export class SimPort implements WorldPort {
       w.dayRate = (Math.max(1.2, Math.min(7, left * 2.2)) * DAY_SECONDS) / 24;
       if (left < 0.12 || left > 23.7) {
         w.hour = h.hour;
+        this.now.gefragt = -Infinity;
         this.now.warp = null;
         h.then();
       }
@@ -286,6 +291,10 @@ export class SimPort implements WorldPort {
       const now = w.power.failed[i] ? 'aus' : 'an';
       if (now !== this.now.levers[i]) this.emit({ kind: 'griff', thing: lever(i), position: (this.now.levers[i] = now) });
     });
+    // Steht die Zeit, hat jemand in die Welt eingegriffen.
+    const seit = w.time - this.now.gefragt;
+    if (seit > 0 && seit < FRAGT) return;
+    this.now.gefragt = w.time;
     const now = this.current();
     for (const q of now) if (!this.now.happening.has(q.id)) this.emit({ kind: 'geschehen', what: q, on: true });
     for (const [id, q] of this.now.happening) if (!now.some((n) => n.id === id)) this.emit({ kind: 'geschehen', what: q, on: false });
@@ -305,8 +314,8 @@ export class SimPort implements WorldPort {
   }
   private current(): Happening[] {
     const w = this.w, happening = ({ id, text, at, weight, mein, zeigt }: Omit<Happening, 'region'>): Happening => {
-      const place = this.atlas.places.find((p) => p.id === at), [x, z] = this.locate(at)!;
-      return { id, text, at, weight, ...(mein && { mein }), ...(zeigt && { zeigt }), region: place?.region ?? regionId(regionAt(x, z)) };
+      const place = this.atlas.places.find((p) => p.id === at);
+      return { id, text, at, weight, ...(mein && { mein }), ...(zeigt && { zeigt }), region: place?.region ?? regionId(regionAt(...this.locate(at)!)) };
     };
     // Den Ort des Stromausfalls gibt es nur als Person. Alles andere melden die Gegenden selbst.
     const strom = w.power.out ? [happening({ id: 'strom', text: 'Stromausfall. Elektrikerin Volta ist unterwegs', at: this.idOf(w.people.volta), weight: 9 })] : [];

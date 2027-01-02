@@ -28,6 +28,14 @@ export type Fein = {
 /** Das laufende Bild. `Stage` stellt es ein, gelesen wird es erst beim Zeichnen. Ohne Bühne (Tests, Aufwärmen) bleibt alles ganz. `Scenery` fragt schon vorher danach: `view` gilt dann bereits, `sonne` noch vom letzten Bild. */
 export const bild: { view: View | null; sonne: SunShadow | null; fein: Fein } = { view: null, sonne: null, fein: QUALITY.mittel.fein };
 
+/** So weit weicht der Schatten des letzten Bildes höchstens ab. */
+const SPIEL = 5;
+/** Kann von dem, was hier steht, in diesem Bild etwas zu sehen sein, es selbst oder sein Schatten? Sonst braucht es niemand aufzustellen. */
+export const dabei = (x: number, y: number, z: number, r: number): boolean => {
+  const { view, sonne } = bild;
+  return !view || !sonne || view.cut || view.sieht(x, y, z, r + SPIEL) || sonne.trifft(x, y, z, r + SPIEL);
+};
+
 /** Merkt sich, wofür eine Auswahl entstand. Wer selbst noch etwas wechselt, wählt trotzdem neu. */
 export class Gewählt {
   private alt: readonly unknown[] = [];

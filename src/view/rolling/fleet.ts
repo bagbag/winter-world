@@ -11,6 +11,7 @@ import { gehupt } from '../../sim/antworten.ts';
 import type { World } from '../../sim/world.ts';
 import { S_STATION, floorAt, heightAt, houses, railFront, walk } from '../../world/layout.ts';
 import { ringStops } from '../../world/table/network.ts';
+import { dabei } from '../fein.ts';
 import type { Folk } from '../folk/folk.ts';
 import type { Lamp } from '../lightmap.ts';
 import { abgerückt, commute, face, livelier, type Commuter } from '../cabin/company.ts';
@@ -110,6 +111,8 @@ class Rider implements Ride {
   host: ((name: string, x: number, y: number, z: number, ry: number) => void) | null = null;
   /** Fernfassung: Teile bleiben weg, große Dampfwolken nicht */
   silent = false;
+  /** Weder im Bild noch sein Schatten: Dampf und Licht gelten trotzdem, sie reichen weiter. */
+  fort = false;
   dist = 0;
   dt = 0;
   rails: Rails | null = null;
@@ -131,7 +134,7 @@ class Rider implements Ride {
     this.puffs = puffs;
   }
   track(z: number): THREE.Matrix4 {
-    if (!this.rails || this.silent) return this.body;
+    if (!this.rails || this.silent || this.fort) return this.body;
     const d = this.head - z, { p, f, r } = this;
     this.rails(d, p);
     // Richtung aus zwei Punkten: Die Tangente des Wegs kennt den Verzug einer Ausweiche nicht.
@@ -141,7 +144,7 @@ class Rider implements Ride {
     return mat(m, p.x, p.y, p.z, -Math.atan2(f.y - r.y, 0.4), Math.atan2(f.x - r.x, f.z - r.z));
   }
   put(name: string, at: THREE.Matrix4, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, color?: THREE.Color): void {
-    if (this.silent || this.hides.includes(name)) return;
+    if (this.silent || this.fort || this.hides.includes(name)) return;
     if (this.host && name.startsWith('gast/')) return this.host(name, x, y, z, ry);
     this.depot.put(name, this.t.multiplyMatrices(at, mat(this.a, x, y, z, rx, ry, rz, sx, sy, sz)), this.dist > FACE && CROWD.test(name) ? 1 : this.level, color);
   }
@@ -260,6 +263,8 @@ const GAZE = { up: 0.65, aisle: 0.22, back: 0.05, wide: 0.86, tall: 0.5, ahead: 
  * Alles, was auf Schienen und Straßen fährt. `lamps`, `tracks` (Reifenspuren) und `puffs` (Dampf und Rauch) gelten für das laufende Bild.
  * Die Kamera bestimmt die Feinheit, `eye` liefert den Blick aus dem Führerstand.
  */
+/** So weit ragt etwas höchstens über den Wagen hinaus. */
+const ÜBER = 4;
 /** Winkender Arm des Lokführers ab dem Fenster, Hand nach oben */
 const arm: Draw = (g) => {
   rod(g, [0.06, -0.04, 0], [0, 0.3, 0], 0.052, 0x2f4f7a);
@@ -430,6 +435,7 @@ export class Rolling {
         r.folk = q.dist < FOLK;
         this.settle(u, i, look);
         const mine = this.mine?.unit === u && this.mine.car === i ? this.mine : null;
+        r.fort = !mine && !dabei(o.x, o.y, o.z, c.len + ÜBER);
         if (mine) this.host(mine, look);
         this.show(id, look, g);
         // Wer selbst im Führerstand sitzt, sähe nur einen losen Arm.
@@ -451,6 +457,7 @@ export class Rolling {
     }
 
     r.rails = null;
+    r.fort = false;
     this.gifts(w);
     r.taken.clear();
     for (const c of w.traffic.cars) this.road(w, c, dt, camera, cover);
@@ -680,6 +687,7 @@ export class Rolling {
     r.dist = m.dist;
     r.folk = m.dist < FOLK;
     const mine = kind === 'bus' && this.mine?.unit.id === `fahrzeug:auto-${c.id}` ? this.mine : null;
+    r.fort = !mine && !dabei(o.x, o.y, o.z, c.body * 2 + ÜBER);
     if (mine) {
       r.taken.clear();
       this.host(mine, look);

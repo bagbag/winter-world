@@ -29,6 +29,15 @@ export class Seiten {
     }
     return true;
   }
+  /** Liegt der Kasten ganz darin? */
+  umfasstKasten({ min, max }: THREE.Box3): boolean {
+    const { e } = this;
+    for (let i = 0; i < 24; i += 4) {
+      const a = e[i]!, b = e[i + 1]!, c = e[i + 2]!;
+      if (a * (a > 0 ? min.x : max.x) + b * (b > 0 ? min.y : max.y) + c * (c > 0 ? min.z : max.z) + e[i + 3]! < 0) return false;
+    }
+    return true;
+  }
 }
 
 /**

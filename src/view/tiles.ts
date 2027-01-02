@@ -35,7 +35,11 @@ type Tile = {
 };
 /** Läuft das Licht aus dieser Richtung, gilt die Maske mit dieser Nummer; −1: keine. */
 export type Licht = (dir: THREE.Vector3) => number;
-const stufe = (stufen: readonly number[], e: number): number => stufen.findLastIndex((s) => s <= e);
+const stufe = (stufen: readonly number[], e: number): number => {
+  let i = stufen.length - 1;
+  while (i >= 0 && !(stufen[i]! <= e)) i--;
+  return i;
+};
 /** So viel dürfen alle Listen zusammen auf der Grafikkarte belegen. Darüber weicht, was am längsten nicht zu sehen war. Am Telefon braucht ein Blick höchstens 7 MB. */
 const MEIST = 8e6;
 /** So viele Pakete dürfen zugleich unterwegs sein. */
@@ -106,6 +110,8 @@ export class Tiles {
   /** Liste, die gerade entsteht */
   private falte: { readonly gang: Generator<boolean, Fassung>; readonly t: Tile; readonly art: 'fern' | 'wurf' } | null = null;
   private readonly gewählt = new Gewählt();
+  /** Fehlt vielleicht noch eine Liste? Nur wenn sich die Auswahl geändert hat oder ein Paket kam, lohnt es, alle Kacheln danach zu fragen. */
+  private sucht = true;
   /** Zeichnet alle Netze, die schon einmal im Bild waren. Nur neue hängen noch selbst in `group`. */
   private zug: Streckenzug | null = null;
 
@@ -296,7 +302,7 @@ export class Tiles {
     }
     if (this.unterwegs.size < Math.min(ZUGLEICH, this.offen.length)) void this.paket(v);
     // Das Nächste zuerst, und was zu sehen ist, vor dem, was nur Schatten wirft.
-    if (!this.passend) return true;
+    if (!this.passend || !this.sucht) return true;
     const wurf = this.wurfliste();
     let best = Infinity, was: { readonly t: Tile; readonly art: 'fern' | 'wurf'; readonly liste: number } | null = null, bytes = 0, längste = 0, weg: { readonly t: Tile; readonly art: 'fern' | 'wurf' } | null = null;
     for (const t of this.list) if (t.maske) {
@@ -317,7 +323,10 @@ export class Tiles {
       t[art]!.fort();
       t[art] = null;
     }
-    if (!was) return true;
+    if (!was) {
+      this.sucht = bytes > MEIST;
+      return true;
+    }
     const { t, art, liste } = was;
     this.falte = { gang: Fassung.falte(t.bau!, t.maske!, liste, t.mesh.material as THREE.Material, t.at, BISSEN), t, art };
     return false;
@@ -337,6 +346,7 @@ export class Tiles {
     this.offen.splice(this.offen.indexOf(k), 1);
     this.unterwegs.delete(k);
     if (m) this.passend++;
+    this.sucht = true;
     for (const t of this.list) if (t.bau?.kachel === k) {
       t.maske = m;
       t.bau = m && { ...t.bau, nummern: this.stellen(t.bau, t.nah) };
@@ -397,6 +407,7 @@ export class Tiles {
       anders = true;
     }
     if (this.nachschub()) anders = true;
+    this.sucht ||= anders;
     if (anders && this.zug) this.reihe(this.zug, v);
   }
   /** Darf es im Zug mitfahren? */

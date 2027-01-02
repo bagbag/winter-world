@@ -18,10 +18,13 @@ export function lichtteil(): (dir: THREE.Vector3) => number {
   const bahn = lichtbahn(), nah = Math.cos(THREE.MathUtils.degToRad(DANEBEN));
   return (dir) => {
     let best = nah, teil = -1;
-    bahn.forEach((l, i) => l.forEach((d) => {
+    for (let i = 0; i < bahn.length; i++) for (const d of bahn[i]!) {
       const c = d.dot(dir);
-      if (c > best) [best, teil] = [c, i];
-    }));
+      if (c > best) {
+        best = c;
+        teil = i;
+      }
+    }
     return teil;
   };
 }

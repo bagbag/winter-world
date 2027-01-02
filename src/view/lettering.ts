@@ -7,17 +7,23 @@ import { visible } from './movers.ts';
 
 type Item = { readonly mesh: THREE.Mesh; readonly draws: Draw[]; /** Hängt an einem bewegten Teil */ readonly an: boolean; readonly q: number; readonly x: number; readonly z: number; readonly sight: Sight | undefined; fresh: boolean; /** Größter Strich, also etwa die Höhe der Buchstaben */ size: number };
 
+/** So lange wird je Bild gebaut, in Millisekunden. Ein angefangenes Schild wird fertig. */
+const HAPPEN = 2;
+
 /**
  * Gebaute Schrift (`Site.schrift`). Sie steckt nicht in den Kacheln, damit sie nach einem Sprachwechsel neu entstehen kann.
- * Je Bild entsteht höchstens ein Netz und nur, was nah genug ist. So ruckelt weder der Aufbau noch der Wechsel.
+ * Es entsteht nur, was nah genug ist, und je Bild nur so viel, wie in `HAPPEN` passt: Ein Netz kann aus vielen Schildern bestehen, und die Buchstaben zu formen kostet am meisten. So ruckelt weder der Aufbau noch der Wechsel.
  */
 export class Lettering {
   private items: Item[] = [];
+  /** Gerade im Bau, `n` Schilder davon stehen schon */
+  private bau: { readonly i: Item; readonly g: Geo; n: number } | null = null;
   private readonly finish: (parts: Geo['parts']) => void;
   /** `finish` trägt Teile eines Innenraums dort ein, wie bei `Site.near`. */
   constructor(finish: (parts: Geo['parts']) => void) {
     this.finish = finish;
     beimWechsel(() => {
+      this.bau = null;
       for (const i of this.items) i.fresh = false;
     });
   }
@@ -44,10 +50,12 @@ export class Lettering {
       group.add(mesh);
     }
   }
-  private build(i: Item): void {
-    const g = new Geo();
-    g.q = i.q;
-    for (const draw of i.draws) draw(g);
+  private build(bis: number): void {
+    const { i, g } = this.bau!;
+    do i.draws[this.bau!.n++]!(g);
+    while (this.bau!.n < i.draws.length && performance.now() < bis);
+    if (this.bau!.n < i.draws.length) return;
+    this.bau = null;
     this.finish(g.parts);
     i.size = Math.max(0, ...g.parts.map((p) => p.size));
     i.mesh.geometry.dispose();
@@ -57,15 +65,16 @@ export class Lettering {
   }
   /** `pixels`: Bis hierher ist ein Ding der Größe 1 noch groß genug. */
   update(eye: Eye, pixels: number): void {
-    let built = false;
+    const bis = performance.now() + HAPPEN;
+    if (this.bau) this.build(bis);
     for (const i of this.items) {
       const m = i.mesh.matrixWorld.elements, ball = i.mesh.geometry.boundingSphere, own = i.an;
       // Ein Netz über das ganze Areal zählt ab seinem Rand.
       const x = own ? m[12]! : (ball?.center.x ?? i.x), z = own ? m[14]! : (ball?.center.z ?? i.z), y = own ? m[13]! : (ball?.center.y ?? 0), reach = Math.hypot(eye.x - x, eye.y - y, eye.z - z) - (ball?.radius ?? 0);
       const near = reach < Math.min(i.size, 3) * pixels && visible(eye, x, y, z, 1, Infinity, i.sight ?? {});
-      if (near && !i.fresh && !built) {
-        this.build(i);
-        built = true;
+      if (near && !i.fresh && !this.bau && performance.now() < bis) {
+        this.bau = { i, g: Object.assign(new Geo(), { q: i.q }), n: 0 };
+        this.build(bis);
       }
       i.mesh.visible = near && ball !== null;
     }

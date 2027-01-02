@@ -84,12 +84,15 @@ function nimm(f: Folge, leine: number, size: number, out: Strecken): void {
   if (STRECKE.ab % 2 && STRECKE.bis > STRECKE.ab) STRECKE.ab -= 3;
   out.nimmt(STRECKE);
 }
-/** Sammelt, was das laufende Bild oder sein Schatten von der Zelle braucht. */
-function sammle(z: Zelle, schatten: boolean, out: Strecken, leine: number, size: number, lage?: THREE.Matrix4): void {
-  const { view, sonne } = bild, box = lage ? BOX.copy(z.box).applyMatrix4(lage) : z.box;
-  if (!(schatten ? sonne?.trifftKasten(box) ?? true : view!.seiten.kasten(box))) return;
+/** Sammelt, was das laufende Bild oder sein Schatten von der Zelle braucht. `drin`: Sie liegt ganz im Bild, dann fragt darunter niemand mehr. */
+function sammle(z: Zelle, schatten: boolean, out: Strecken, leine: number, size: number, drin: boolean, lage?: THREE.Matrix4): void {
+  if (!drin) {
+    const { view, sonne } = bild, box = lage ? BOX.copy(z.box).applyMatrix4(lage) : z.box;
+    if (!(schatten ? sonne?.trifftKasten(box) ?? true : view!.seiten.kasten(box))) return;
+    drin = !schatten && z.kinder.length > 0 && view!.seiten.umfasstKasten(box);
+  }
   if (z.folge) nimm(z.folge, leine, size, out);
-  for (const k of z.kinder) sammle(k, schatten, out, leine, size, lage);
+  for (const k of z.kinder) sammle(k, schatten, out, leine, size, drin, lage);
 }
 /**
  * Stellt zusammen, was davon zu zeichnen ist: Teile ab `punkte` Bildpunkten, bei 0 alle, und keins unter `mindestens`. `lage`: wo das Netz steht, wenn es sich bewegt. false: nichts
@@ -97,7 +100,7 @@ function sammle(z: Zelle, schatten: boolean, out: Strecken, leine: number, size:
  */
 export function wähleZellen(z: Zelle, schatten: boolean, out: Strecken, d: number, punkte: number, mindestens = 0, lage?: THREE.Matrix4): boolean {
   out.leere();
-  sammle(z, schatten, out, Math.max(leineImBild(d), mindestens), Math.max(imBild(d, punkte), mindestens), lage);
+  sammle(z, schatten, out, Math.max(leineImBild(d), mindestens), Math.max(imBild(d, punkte), mindestens), false, lage);
   return out.n > 0;
 }
 /** Alle Teile ab `size` */
